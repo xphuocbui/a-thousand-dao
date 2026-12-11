@@ -326,6 +326,11 @@ static func heir_candidates(
 					)
 		var heir_perks: Array = Array(rec.get("perks", [])).duplicate(true)
 		var heir_unheld: int = unheld_perks(gd, heir_perks).size() if gd != null else 0
+		var heir_traits: Array = _heir_traits_list(rec)
+		var heir_linh_can: Dictionary = _heir_linh_can_dto(gd, rec)
+		var heir_thien_phu: Dictionary = _heir_thien_phu_dto(rec)
+		var heir_top_talents: Array = _heir_top_talents(heir_thien_phu)
+		var heir_perk_labels: Dictionary = _heir_perk_labels(gd, heir_perks)
 		(
 			out
 			. append(
@@ -343,9 +348,13 @@ static func heir_candidates(
 					"cost": cost,
 					"affordable": affordable,
 					"greyed": not affordable,
+					"linh_can": heir_linh_can,
+					"thien_phu": heir_thien_phu,
+					"top_talents": heir_top_talents,
 					"perks": heir_perks,
+					"perk_labels": heir_perk_labels,
 					"unheld_perks": heir_unheld,
-					"traits": Array(rec.get("traits", [])).duplicate(),
+					"traits": heir_traits,
 					"notable_ties": notable_ties,
 				}
 			)
@@ -363,3 +372,107 @@ static func _gd_realm_label(gd: GameData, realm_idx: int, stage: int) -> String:
 	if gd == null or gd.realms().is_empty():
 		return "Realm %d" % realm_idx
 	return gd.realm_label(realm_idx, stage)
+
+
+static func _heir_linh_can_dto(gd: GameData, rec: Dictionary) -> Dictionary:
+	var raw_lc: Variant = rec.get("linh_can", null)
+	if not (raw_lc is Dictionary) or (raw_lc as Dictionary).is_empty():
+		return {"elements": {}, "variants": {}, "grade": "", "label": "", "base_count": 0, "strongest": ""}
+	var lc: LinhCan = LinhCan.from_dict(raw_lc as Dictionary)
+	var elems_out: Dictionary = {}
+	for raw_e in lc.elements.keys():
+		var eid: String = str(raw_e)
+		elems_out[eid] = lc.purity(eid)
+	var vars_out: Dictionary = {}
+	for raw_v in lc.variants.keys():
+		var vid: String = str(raw_v)
+		vars_out[vid] = lc.purity(vid)
+	var grade_s: String = ""
+	var label_s: String = ""
+	if not lc.elements.is_empty():
+		if gd != null and not gd.elements_file().is_empty():
+			grade_s = lc.tier_name(gd)
+			label_s = lc.describe(gd)
+		else:
+			const FALLBACK_TIERS := {1: "Heavenly root", 2: "Dual root", 3: "Triple root", 4: "Quad root", 5: "Five-element root"}
+			grade_s = str(FALLBACK_TIERS.get(lc.base_count(), "Mortal"))
+	return {
+		"elements": elems_out,
+		"variants": vars_out,
+		"grade": grade_s,
+		"label": label_s,
+		"base_count": lc.base_count(),
+		"strongest": lc.strongest_element(),
+	}
+
+
+static func _heir_thien_phu_dto(rec: Dictionary) -> Dictionary:
+	var raw_tp: Variant = rec.get("thien_phu", null)
+	var out: Dictionary = {}
+	if raw_tp is Dictionary:
+		for k in (raw_tp as Dictionary).keys():
+			out[str(k)] = int((raw_tp as Dictionary)[k])
+	return out
+
+
+static func _heir_top_talents(tp: Dictionary) -> Array:
+	if tp.is_empty():
+		return []
+	const CANONICAL_ORDER := ["ngo_tinh", "can_cot", "than_hon", "khi_van", "dao_tam", "mi_luc"]
+	var rows: Array = []
+	for k in tp.keys():
+		var ks: String = str(k)
+		var ord_idx: int = CANONICAL_ORDER.find(ks)
+		rows.append({"id": ks, "value": int(tp[k]), "_ord": ord_idx if ord_idx >= 0 else 99})
+	rows.sort_custom(
+		func(a: Dictionary, b: Dictionary) -> bool:
+			if int(a["value"]) != int(b["value"]):
+				return int(a["value"]) > int(b["value"])
+			return int(a["_ord"]) < int(b["_ord"])
+	)
+	var out: Array = []
+	for r in rows.slice(0, 3):
+		out.append({"id": str(r["id"]), "value": int(r["value"])})
+	return out
+
+
+static func _heir_traits_list(rec: Dictionary) -> Array:
+	var out: Array = []
+	var seen: Dictionary = {}
+	for raw_t in Array(rec.get("traits", [])):
+		var ts: String = str(raw_t).strip_edges()
+		if ts != "" and not seen.has(ts):
+			seen[ts] = true
+			out.append(ts)
+	var raw_nt: Variant = rec.get("npc_traits", null)
+	if raw_nt is Dictionary:
+		var nt: Dictionary = raw_nt as Dictionary
+		for raw_p in Array(nt.get("personality", [])):
+			var ps: String = str(raw_p).strip_edges()
+			if ps != "" and not seen.has(ps):
+				seen[ps] = true
+				out.append(ps)
+		var calling_s: String = str(nt.get("calling", "")).strip_edges()
+		if calling_s != "" and not seen.has(calling_s):
+			seen[calling_s] = true
+			out.append(calling_s)
+		for raw_f in Array(nt.get("fate", [])):
+			var fs: String = str(raw_f).strip_edges()
+			if fs != "" and not seen.has(fs):
+				seen[fs] = true
+				out.append(fs)
+	return out
+
+
+static func _heir_perk_labels(gd: GameData, perk_ids: Array) -> Dictionary:
+	var out: Dictionary = {}
+	if gd == null or perk_ids.is_empty():
+		return out
+	for raw_pid in perk_ids:
+		var pid: String = str(raw_pid).strip_edges()
+		if pid == "":
+			continue
+		var pdef: Dictionary = ProgressionEdges.perk(gd, pid)
+		if not pdef.is_empty():
+			out[pid] = str(pdef.get("name", pid))
+	return out

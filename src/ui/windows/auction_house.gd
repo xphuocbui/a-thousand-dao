@@ -605,6 +605,27 @@ func _build_live_bidding_view(v: Dictionary, ground_col: VBoxContainer) -> void:
 		"%s · %s · T%d" % [rword, str(lot.get("kind", "")).replace("_", " ").capitalize(), int(lot.get("tier", 0))]
 	)
 	lot_meta.add_child(_paper_label(sub_s, 16, Illustrated.GILT))
+	var lot_learned: bool = bool(lot.get("already_learned", false))
+	var lot_owned: int = int(lot.get("owned_qty", 0))
+	if lot_learned or lot_owned > 0:
+		var own_flow := _UI.hflow(lot_meta, 6, 2)
+		own_flow.name = "LotOwnershipBadges"
+		if lot_learned:
+			own_flow.add_child(
+				_UI.pill(
+					_t("ui.market.already_learned"),
+					ROSEWOOD_ACTIVE,
+					Color("#E8C166"),
+					Illustrated.BONE,
+					16,
+					6.0,
+					1.0,
+					&"",
+					"AlreadyLearnedBadge"
+				)
+			)
+		if lot_owned > 0:
+			own_flow.add_child(_UI.status_pill(_t("ui.market.owned_n", {"p0": lot_owned})))
 	var src_s: String = str(lot.get("source", "house"))
 	var cons_text: String = (
 		_t("ui.auction.consignor_your_consigned_lot")
@@ -663,6 +684,10 @@ func _build_live_bidding_view(v: Dictionary, ground_col: VBoxContainer) -> void:
 		)
 	)
 	var lot_lines: Array[String] = HudReadouts.format_breakdown_steps(lot_bd, _stone_fmt, true)
+	if lot_learned:
+		lot_lines.append(_t("ui.market.already_learned"))
+	if lot_owned > 0:
+		lot_lines.append(_t("ui.market.owned_n", {"p0": lot_owned}))
 	if str(lot.get("kind", "")) == "cong_phap":
 		lot_lines.append(_t_dyn(MANUAL_RESALE_WARN))
 	tip_stop.accessibility_name = (

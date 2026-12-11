@@ -36,6 +36,16 @@ const CUSTOM_VARIANTS := [
 ]
 const CUSTOM_STAT_DEFAULT := 45
 const CUSTOM_PURITY_DEFAULT := 50
+const HEIR_PERK_FALLBACK_NAMES := {
+	"dao_cot": "Đạo Cốt Thiên Sinh",
+	"bat_diet_dao_tam": "Bất Diệt Đạo Tâm",
+	"to_truyen_linh_dien": "Tổ Truyền Linh Điền",
+	"co_ngoc_tan_hon": "Cổ Ngọc Tàn Hồn",
+	"thien_do_ky_duyen": "Thiên Đố Kỳ Duyên",
+	"dan_tam": "Đan Tâm Thông Linh",
+	"tho_nguyen": "Thọ Nguyên Dư Dả",
+	"linh_can_thuan_tinh": "Linh Căn Thuần Tịnh",
+}
 
 ## Reduced motion flag propagated from PlayerSettings (freezes Samsara spirit-array backdrop when true).
 var reduced_motion: bool = false
@@ -719,6 +729,7 @@ func _build_heirs_section(parent: Control, heirs: Array) -> void:
 			true
 		)
 		details_l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		_build_heir_identity_rows(info, h, hid)
 		var notable_ties: Array = Array(h.get("notable_ties", []))
 		if not notable_ties.is_empty():
 			var tie_chips := _UI.hflow(info, 5, 3, "HeirTieChips_" + hid)
@@ -1551,3 +1562,218 @@ static func _resolve_realm_index(d: Dictionary, realm_text: String) -> int:
 	if low.contains("two great realms"):
 		return 2
 	return 0
+
+
+func _build_heir_identity_rows(info: Control, h: Dictionary, hid: String) -> void:
+	# 1. Spiritual Root (Linh Căn): grade badge + elemental/variant purity pills
+	var raw_lc: Variant = h.get("linh_can", null)
+	if raw_lc is Dictionary:
+		var lcd: Dictionary = raw_lc as Dictionary
+		var raw_elems: Variant = lcd.get("elements", null)
+		var elems: Dictionary = raw_elems as Dictionary if raw_elems is Dictionary else {}
+		var raw_vars: Variant = lcd.get("variants", null)
+		var vars: Dictionary = raw_vars as Dictionary if raw_vars is Dictionary else {}
+		var grade_s: String = str(lcd.get("grade", "")).strip_edges()
+		var label_s: String = str(lcd.get("label", "")).strip_edges()
+		if not elems.is_empty() or not vars.is_empty() or grade_s != "" or label_s != "":
+			var root_flow := _UI.hflow(info, 5, 3, "HeirLinhCanRow_" + hid)
+			var root_hdr := _UI.lbl(
+				root_flow, _t("ui.succession.spiritual_root") + ":", 12, Illustrated.SEPIA, false, &"RowLabel"
+			)
+			root_hdr.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			if grade_s != "":
+				var grade_pill := _UI.icon_pill(
+					root_flow, "sym_dao_mark", _t_dyn(grade_s), Color("#24150E"), Illustrated.BRASS, Illustrated.BONE, 11, 14
+				)
+				grade_pill.name = "HeirRootGrade_" + hid
+			if not elems.is_empty():
+				var e_rows: Array = []
+				for raw_e in elems.keys():
+					e_rows.append({"id": str(raw_e), "p": float(elems[raw_e])})
+				e_rows.sort_custom(
+					func(a: Dictionary, b: Dictionary) -> bool:
+						if not is_equal_approx(float(a["p"]), float(b["p"])):
+							return float(a["p"]) > float(b["p"])
+						return CUSTOM_ELEMENT_IDS.find(str(a["id"])) < CUSTOM_ELEMENT_IDS.find(str(b["id"]))
+				)
+				for er in e_rows:
+					var eid: String = str(er["id"])
+					var ptxt: String = "%s %s" % [_heir_element_name(eid), LinhCan.fmt(float(er["p"]))]
+					_UI.icon_pill(
+						root_flow,
+						"elem_" + eid,
+						ptxt,
+						Color("#E5D5AE"),
+						Illustrated.SEPIA,
+						Illustrated.INK,
+						11,
+						14
+					)
+			if not vars.is_empty():
+				var v_keys: Array = vars.keys()
+				v_keys.sort()
+				for raw_v in v_keys:
+					var vid: String = str(raw_v)
+					var vtxt: String = "%s %s" % [_heir_variant_name(vid), LinhCan.fmt(float(vars[raw_v]))]
+					_UI.icon_pill(
+						root_flow,
+						"elem_" + vid,
+						vtxt,
+						Color("#1F2B28"),
+						Illustrated.BRASS,
+						Color("#D9F0E2"),
+						11,
+						14
+					)
+			if elems.is_empty() and vars.is_empty() and label_s != "":
+				_UI.wlbl(root_flow, label_s, 12, Illustrated.INK, &"", "HeirRootLabel_" + hid)
+	elif raw_lc is String and str(raw_lc).strip_edges() != "":
+		var root_flow_s := _UI.hflow(info, 5, 3, "HeirLinhCanRow_" + hid)
+		_UI.lbl(root_flow_s, _t("ui.succession.spiritual_root") + ":", 12, Illustrated.SEPIA, false, &"RowLabel")
+		_UI.wlbl(root_flow_s, str(raw_lc).strip_edges(), 12, Illustrated.INK, &"", "HeirRootLabel_" + hid)
+
+	# 2. Top Talents (Thiên Phú): compact top-3 inline summary with full 6-stat tooltip
+	var raw_tp: Variant = h.get("thien_phu", null)
+	var tp_dict: Dictionary = raw_tp as Dictionary if raw_tp is Dictionary else {}
+	var top_list: Array = []
+	var raw_top: Variant = h.get("top_talents", null)
+	if raw_top is Array and not (raw_top as Array).is_empty():
+		for rt in raw_top as Array:
+			if rt is Dictionary and str((rt as Dictionary).get("id", "")) != "":
+				top_list.append({"id": str((rt as Dictionary)["id"]), "value": int((rt as Dictionary).get("value", 0))})
+	elif not tp_dict.is_empty():
+		for tk in tp_dict.keys():
+			var tks: String = str(tk)
+			var ord_i: int = CUSTOM_THIEN_PHU_IDS.find(tks)
+			top_list.append({"id": tks, "value": int(tp_dict[tk]), "_ord": ord_i if ord_i >= 0 else 99})
+		top_list.sort_custom(
+			func(a: Dictionary, b: Dictionary) -> bool:
+				if int(a["value"]) != int(b["value"]):
+					return int(a["value"]) > int(b["value"])
+				return int(a.get("_ord", 99)) < int(b.get("_ord", 99))
+		)
+	if not top_list.is_empty():
+		var parts := PackedStringArray()
+		for td in top_list.slice(0, 3):
+			var sid: String = str(td["id"])
+			var sval: int = int(td["value"])
+			var sname: String = _heir_talent_name(sid)
+			var sym_bb: String = UiSymbols.bb("tp_" + sid, 13)
+			parts.append(("%s %s %d" % [sym_bb, sname, sval]) if sym_bb != "" else ("%s %d" % [sname, sval]))
+		var tp_bb: String = "[color=#5A4228]%s:[/color] %s" % [_t("ui.succession.talents"), "  ·  ".join(parts)]
+		var tp_rtl: RichTextLabel = _UI.rtxt(info, tp_bb, 12, Illustrated.INK, true, "HeirTalents_" + hid, true)
+		tp_rtl.theme_type_variation = &"PaperRichText"
+		if not tp_dict.is_empty():
+			var tip_lines: Array = []
+			for sid_all in CUSTOM_THIEN_PHU_IDS:
+				if tp_dict.has(sid_all):
+					tip_lines.append("%s: %d" % [_heir_talent_name(sid_all), int(tp_dict[sid_all])])
+			if not tip_lines.is_empty():
+				tp_rtl.mouse_filter = Control.MOUSE_FILTER_PASS
+				TooltipLayer.set_tip(
+					tp_rtl,
+					{"title": _t("ui.succession.talents"), "lines": tip_lines}
+				)
+
+	# 3. Traits & Perks: compact wrapped chips for held Destiny Perks and Traits
+	var perks_arr: Array = Array(h.get("perks", []))
+	var traits_arr: Array = Array(h.get("traits", []))
+	var raw_pl: Variant = h.get("perk_labels", null)
+	var perk_labels: Dictionary = raw_pl as Dictionary if raw_pl is Dictionary else {}
+	var raw_tl: Variant = h.get("trait_labels", null)
+	var trait_labels: Dictionary = raw_tl as Dictionary if raw_tl is Dictionary else {}
+	if not perks_arr.is_empty() or not traits_arr.is_empty():
+		var tp_flow := _UI.hflow(info, 5, 3, "HeirTraitsPerks_" + hid)
+		var tp_hdr := _UI.lbl(
+			tp_flow, _t("ui.succession.traits_perks") + ":", 12, Illustrated.SEPIA, false, &"RowLabel"
+		)
+		tp_hdr.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		for raw_p in perks_arr:
+			var pid: String = str(raw_p).strip_edges()
+			if pid == "":
+				continue
+			var pname: String = _heir_perk_name(pid, perk_labels)
+			_UI.icon_pill(
+				tp_flow, "status_star", pname, Color("#2D1D10"), Illustrated.BRASS, Illustrated.BONE, 11, 14
+			)
+		var shown_traits: int = 0
+		var max_trait_chips: int = 6
+		for raw_tr in traits_arr:
+			var tid: String = str(raw_tr).strip_edges()
+			if tid == "":
+				continue
+			if shown_traits >= max_trait_chips:
+				var rem_n: int = traits_arr.size() - shown_traits
+				if rem_n > 0:
+					_UI.icon_pill(
+						tp_flow, "sym_scroll", "+%d" % rem_n, Color("#D5C49D"), Illustrated.SEPIA, Illustrated.INK, 11, 13
+					)
+				break
+			var tname: String = _heir_trait_name(tid, trait_labels)
+			_UI.icon_pill(
+				tp_flow, "sym_scroll", tname, Color("#D5C49D"), Illustrated.SEPIA, Illustrated.INK, 11, 13
+			)
+			shown_traits += 1
+
+
+func _heir_element_name(eid: String) -> String:
+	var key: String = "ui.menu.custom.elem." + eid
+	var tr_s: String = _t(key)
+	if tr_s != key and not tr_s.begins_with("[MISSING:"):
+		return tr_s
+	var l: Loc = _loc()
+	if l != null and l.fmt != null:
+		var disp: String = l.fmt.element_display(eid, "tight_hud")
+		if disp != "" and disp != eid:
+			return disp
+	return eid.replace("_", " ").capitalize()
+
+
+func _heir_variant_name(vid: String) -> String:
+	var key: String = "ui.menu.custom.var." + vid
+	var tr_s: String = _t(key)
+	if tr_s != key and not tr_s.begins_with("[MISSING:"):
+		return tr_s
+	var l: Loc = _loc()
+	if l != null and l.fmt != null:
+		var disp: String = l.fmt.element_display(vid, "tight_hud")
+		if disp != "" and disp != vid:
+			return disp
+	return vid.replace("_", " ").capitalize()
+
+
+func _heir_talent_name(sid: String) -> String:
+	var key: String = "ui.menu.custom.stat." + sid
+	var tr_s: String = _t(key)
+	if tr_s != key and not tr_s.begins_with("[MISSING:"):
+		return tr_s
+	var l: Loc = _loc()
+	if l != null and l.fmt != null:
+		var st_nm: String = l.fmt.stat_name(sid)
+		if st_nm != "" and st_nm != sid:
+			return st_nm
+	return sid.replace("_", " ").capitalize()
+
+
+func _heir_perk_name(pid: String, perk_labels: Dictionary) -> String:
+	if perk_labels.has(pid) and str(perk_labels[pid]).strip_edges() != "":
+		return str(perk_labels[pid]).strip_edges()
+	var l: Loc = _loc()
+	if l != null:
+		var ov: String = l.resolve_optional_data("character_edges", pid, "name")
+		if ov != "" and not ov.begins_with("[MISSING:"):
+			return ov
+	if HEIR_PERK_FALLBACK_NAMES.has(pid):
+		return str(HEIR_PERK_FALLBACK_NAMES[pid])
+	return pid.replace("_", " ").capitalize()
+
+
+func _heir_trait_name(tid: String, trait_labels: Dictionary) -> String:
+	if trait_labels.has(tid) and str(trait_labels[tid]).strip_edges() != "":
+		return str(trait_labels[tid]).strip_edges()
+	var l: Loc = _loc()
+	if l != null:
+		var ov: String = l.resolve_optional_data("traits", tid, "name")
+		if ov != "" and not ov.begins_with("[MISSING:"):
+			return ov
+	return tid.replace("_", " ").capitalize()

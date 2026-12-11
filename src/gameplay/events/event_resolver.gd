@@ -65,6 +65,28 @@ static func pick_reason(vi: String, en: String) -> String:
 	return en if en != "" else vi
 
 
+## Formats the post-fight Combat Belt Pill outcome clause using the active UI translation domain
+## (`ui.fight.belt_pill_outcome`), with clean locale-pure fallback when headless/unit tests omit UI catalogs.
+static func format_belt_pill_outcome(pill_name: String, dan_doc: float) -> String:
+	if dan_doc > 0.0:
+		var tox_str: String = "%.1f" % dan_doc
+		var key := &"ui.fight.belt_pill_outcome"
+		var dom: TranslationDomain = TranslationServer.get_or_add_domain(&"game_ui")
+		if dom != null:
+			var translated: String = String(dom.translate(key))
+			if translated != "" and translated != String(key):
+				var filled: String = translated.replace("{p0}", pill_name).replace("{p1}", tox_str)
+				return filled if filled.begins_with(";") else ("; " + filled)
+		return pick_reason(
+			"; dùng đan đai %s (+%s đan độc)" % [pill_name, tox_str],
+			"; belt pill %s (+%s pill toxicity)" % [pill_name, tox_str]
+		)
+	return pick_reason(
+		"; dùng đan đai %s" % pill_name,
+		"; belt pill %s" % pill_name
+	)
+
+
 ## True if the player can choose option [param index] (not locked and can afford its "always" costs).
 ## Returns [code]{ok, reason, ...}[/code] plus special-branch metadata when present.
 func can_choose(c: Character, event: Dictionary, index: int) -> Dictionary:
@@ -1118,11 +1140,7 @@ func fight_check(
 	var belt_note: String = ""
 	if bool(belt_pill_used.get("used", false)):
 		var dd_v: float = float(belt_pill_used.get("dan_doc", 0.0))
-		belt_note = (
-			"; belt pill %s (+%.1f đan độc)" % [str(belt_pill_used.get("name", "")), dd_v]
-			if dd_v > 0.0
-			else "; belt pill %s" % str(belt_pill_used.get("name", ""))
-		)
+		belt_note = format_belt_pill_outcome(str(belt_pill_used.get("name", "")), dd_v)
 	return {
 		"ran": true,
 		"win": code == "A",

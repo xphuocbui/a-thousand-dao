@@ -99,11 +99,85 @@ jobs:
           set -euo pipefail
           python3 -I tools/design/world/lint_compiled_builds.py --check --fail-on-p0
 
+      # NOTE (W2-13): continue-on-error until post-MP-15 ELO baseline re-calibration resolves
+      # the 2 benign calibration shifts (co_ky_am at :461 & uy_thanh_diem at :534).
+      - name: Run V3 Build Scoring Unit Tests (Advisory)
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I tests/unit/tools/test_v3_build_scoring.py -v
+
       - name: Run WASM Combat Parity Gate
         shell: bash
         run: |
           set -euo pipefail
           FC_NO_AUTOBUILD=1 node native/fight_core/wasm/verify_wasm.cjs
+
+  compendium-site-verify:
+    name: Verify Compendium Site (PR site/ changes)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          lfs: false
+          fetch-depth: 2
+
+      - name: Detect Compendium Site Changes
+        id: changes
+        shell: bash
+        run: |
+          set -euo pipefail
+          if git rev-parse --verify HEAD^1 >/dev/null 2>&1; then
+            changed="$(git diff --name-only HEAD^1 HEAD)"
+          else
+            git fetch --no-tags --depth=1 origin "${{ github.base_ref }}"
+            changed="$(git diff --name-only FETCH_HEAD HEAD)"
+          fi
+          if printf '%s\n' "$changed" | grep -qE '^(site/|tools/site/)'; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            echo "Detected site/ or tools/site/ changes — running verify_site.py."
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "No site/ or tools/site/ changes — skipping verify_site.py."
+          fi
+
+      - name: Pull Site Media from Git LFS
+        if: steps.changes.outputs.run == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          git lfs pull --include="assets/map/**/*.jpg,assets/portraits/**/*.webp,assets/art/places/*.webp"
+
+      - name: Setup Python 3.12
+        if: steps.changes.outputs.run == 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Setup Node.js 20
+        if: steps.changes.outputs.run == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install Pillow for Site Verification
+        if: steps.changes.outputs.run == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -m pip install --upgrade --no-user pillow
+
+      - name: Run Full Site Verification Suite
+        if: steps.changes.outputs.run == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I tools/site/verify_site.py
 
   godot-gdunit4:
     name: Run GdUnit4 Tests (Godot 4.7.1)

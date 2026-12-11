@@ -8,6 +8,9 @@ on:
       - "tools/site/**"
       - "assets/data/**"
       - "assets/map/**"
+      - "assets/portraits/**"
+      - "assets/art/places/**"
+      - "assets/l10n/**"
   workflow_dispatch:
 
 permissions:

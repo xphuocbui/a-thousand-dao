@@ -385,7 +385,7 @@
       "name": "Phong Đạo",
       "title": "Thanh Phong",
       "gloss": "Wind — Clear Breeze",
-      "summary": "Speed past cooldown_min converted to damage, evade-fuelled Wind stacks, rapid Bleed wind blades, Thunder-crit tempests, and instant escape."
+      "summary": "Speed past the minimum cooldown floor converted to damage, evade-fuelled Wind stacks, rapid Bleed wind blades, Thunder-crit tempests, and instant escape."
     },
     "phong_nguyet": {
       "name": "Phong Nguyệt Đạo",
@@ -1273,7 +1273,7 @@
       "name": "Nông Đạo",
       "title": "Tứ Thời Canh Tác",
       "gloss": "Way of Spirit Husbandry",
-      "summary": "Seasonal sowing and reaping stacked growth, herb_growth and regeneration, and deep root nourishment."
+      "summary": "Seasonal sowing and reaping stacked growth, accelerated spirit-herb growth and regeneration, and deep root nourishment."
     },
     "pham_tam": {
       "name": "Phàm Tâm Đạo",

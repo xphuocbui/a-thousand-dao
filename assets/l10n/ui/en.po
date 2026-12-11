@@ -15666,3 +15666,72 @@ msgstr "Heavenly Tribulation"
 
 msgid "ui.trib.site_tag.own_abode"
 msgstr "Cave Abode"
+
+msgid "ui.dao_do.unallocate_node"
+msgstr "Refund Node"
+
+msgid "ui.dao_do.unallocate_hint_pill"
+msgstr "Refund leaf node (1× Tẩy Tủy Đan or {p0} Spirit Stones)"
+
+msgid "ui.dao_do.unallocate_hint_stones"
+msgstr "Refund leaf node ({p0} Spirit Stones)"
+
+msgid "ui.dao_do.unallocate_not_leaf"
+msgstr "Only outer leaf nodes can be refunded without disconnecting the tree."
+
+msgid "ui.dao_do.unallocate_confirm"
+msgstr "Refund {p0}?"
+
+msgid "ui.dao_do.refund_pill_btn"
+msgstr "Use 1× Tẩy Tủy Đan"
+
+msgid "ui.dao_do.refund_stones_btn"
+msgstr "Pay {p0} Spirit Stones"
+
+msgid "ui.dao_do.respec_footer_note"
+msgstr "Leaf nodes can be refunded via Tẩy Tủy Đan or Spirit Stones."
+
+msgid "ui.succession.spiritual_root"
+msgstr "Spiritual Root"
+
+msgid "ui.succession.talents"
+msgstr "Talents"
+
+msgid "ui.succession.traits_perks"
+msgstr "Traits & Perks"
+
+msgid "ui.abode.plant_all"
+msgstr "Plant All ({p0})"
+
+msgid "ui.fight.decisive_clash_log"
+msgstr "Decisive clash — open Fight Log (L) for full pulse breakdown"
+
+msgid "ui.fight.belt_pill_triggered"
+msgstr "Belt Pill: {p0}"
+
+msgid "ui.fight.belt_pill_outcome"
+msgstr "; belt pill {p0} (+{p1} pill toxicity)"
+
+msgid "ui.fight.blood_essence"
+msgstr "Blood-Essence"
+
+msgid "ui.settings.fight_speed"
+msgstr "Default Fight Speed"
+
+msgid "ui.map.quicksave_ok"
+msgstr "Quick-saved ({p0})."
+
+msgid "ui.map.quickload_blocked_ironman"
+msgstr "Quick-load disabled in One Life mode."
+
+msgid "ui.map.quickload_none"
+msgstr "No quick-save found."
+
+msgid "ui.market.already_learned"
+msgstr "Already Learned"
+
+msgid "ui.market.owned_n"
+msgstr "Owned: {p0}"
+
+msgid "ui.wiki.controls_shortcuts"
+msgstr "Controls & Shortcuts"

@@ -5,103 +5,103 @@
   "records": {
     "1": {
       "name": "Song Khí Hợp Bích",
-      "desc": "Two magic treasures of the same kind work as a pair: +15% attack for the pair."
+      "desc": "Trang bị hai pháp bảo cùng loại sẽ cộng hưởng thành một cặp: tăng +15% công kích cho cả cặp."
     },
     "2": {
       "name": "Thần Thức Phân Hóa",
-      "desc": "+1 magic treasure slot and +20% divine sense."
+      "desc": "Mở thêm +1 ô pháp bảo và tăng +20% thần thức."
     },
     "3": {
       "name": "Dưỡng Bảo Nội Thể",
-      "desc": "One chosen treasure is nurtured within the body: +1 extra item slot, and it grows +1% per year, up to +50%."
+      "desc": "Chọn một pháp bảo để ôn dưỡng trong cơ thể: thêm +1 ô trang bị phụ, và pháp bảo đó mạnh thêm +1% mỗi năm, tối đa +50%."
     },
     "4": {
       "name": "Huyết Ngự Linh",
-      "desc": "20% of vitality counts as spiritual power; below 30% vitality, -20% attack."
+      "desc": "20% khí huyết được tính làm linh lực; khi khí huyết dưới 30%, công kích giảm 20%."
     },
     "5": {
       "name": "Linh Hồn Xuất Khiếu",
-      "desc": "Once per realm, survive a death in an event at 5% vitality, losing one stage."
+      "desc": "Mỗi đại cảnh giới một lần, sống sót qua tử kiếp trong sự kiện với 5% khí huyết nhưng rớt một tiểu cảnh giới."
     },
     "6": {
       "name": "Song Tu Công Pháp",
-      "desc": "A second main method at 50% speed with its full bonuses."
+      "desc": "Mở thêm một ô chủ tu công pháp thứ hai vận hành với 50% tốc độ tu luyện nhưng giữ trọn mọi hiệu ứng cộng thêm."
     },
     "7": {
       "name": "Thai Tức Quy Nguyên",
-      "desc": "Age at three-quarters speed during closed-door cultivation."
+      "desc": "Trong thời gian bế quan tu luyện, tốc độ lão hóa chỉ còn ba phần tư bình thường."
     },
     "8": {
       "name": "Mộng Trung Ngộ Đạo",
-      "desc": "Seasons spent travelling also cultivate, at 50% rate."
+      "desc": "Những mùa du hành trên đường vẫn đồng thời tu luyện với 50% tốc độ."
     },
     "9": {
       "name": "Hấp Tinh Đại Pháp",
-      "desc": "Defeating a cultivator gives cultivation base worth 5% of the current stage; heart demon +2."
+      "desc": "Đánh bại một tu sĩ cho thêm tu vi tương đương 5% tiểu cảnh giới hiện tại; tâm ma tăng +2."
     },
     "10": {
       "name": "Đan Hỏa Phân Lô",
-      "desc": "Brew two recipes in one season."
+      "desc": "Luyện chế đồng thời hai phương đan trong cùng một mùa."
     },
     "11": {
       "name": "Dị Đan Hóa Sinh",
-      "desc": "A failed brew has a 30% chance of a random lesser pill instead of ash."
+      "desc": "Khi luyện đan thất bại, có 30% cơ hội thu được một viên đan dược phẩm cấp thấp hơn ngẫu nhiên thay vì phế tro."
     },
     "12": {
       "name": "Bách Thảo Tàng Linh",
-      "desc": "Harvested herbs keep aging in the bag at half speed."
+      "desc": "Linh thảo đã thu hoạch vẫn tiếp tục tăng niên đại trong túi trữ vật với tốc độ bằng một nửa."
     },
     "13": {
       "name": "Phù Lục Bất Tận",
-      "desc": "+30 talisman preservation (dampened chance a used talisman is not consumed)."
+      "desc": "Tăng +30 bảo toàn phù lục (tăng xác suất phù lục không bị tiêu hao khi kích hoạt)."
     },
     "14": {
       "name": "Động Phủ Tùy Thân",
-      "desc": "Formations and spirit fields work wherever you are; the field can be tended anywhere."
+      "desc": "Trận pháp và linh điền vẫn vận hành dù ngươi ở bất cứ đâu; có thể chăm sóc linh điền từ xa."
     },
     "15": {
       "name": "Trận Trung Trận",
-      "desc": "Formations may exceed their maximum by 2 levels; upkeep for those levels x2."
+      "desc": "Trận pháp có thể nâng vượt cấp tối đa thêm 2 bậc; phí duy trì của các bậc vượt mức nhân đôi."
     },
     "16": {
       "name": "Vạn Thú Đồng Tâm",
-      "desc": "+2 spirit beasts kept, loyalty floor 30, +50% swarm control budget, +1 insect colony slot. Closes: -15% non-companion art/basic damage-more and +15% art linh lực cost; mutually exclusive with Beast Soul Union."
+      "desc": "Tăng +2 giới hạn linh thú nuôi dưỡng, sàn trung thành 30, +50% sức khống chế bầy trùng và +1 ô bầy linh trùng. Bù lại: giảm 15% sát thương đòn đánh và chiêu thức của bản thân, tăng +15% tiêu hao linh lực; loại trừ lẫn nhau với Thú Hồn Hợp Thể."
     },
     "17": {
       "name": "Thú Hồn Hợp Thể",
-      "desc": "Doubles your sole deployed companion's base strike share (and unlocks +1 realm advancement, or +20% compile-time power & speed if Natal). Closes: -1 art slot and only 1 companion fights with you; mutually exclusive with Ten Thousand Beasts, One Heart."
+      "desc": "Nhân đôi tỷ lệ ra đòn cơ bản của đồng hành duy nhất xuất trận (mở thêm +1 đại cảnh giới tiến cấp, hoặc +20% uy lực và tốc độ nếu là Bản Mệnh Linh Thú). Bù lại: giảm 1 ô chiêu thức và chỉ được đưa 1 đồng hành ra trận; loại trừ lẫn nhau với Vạn Thú Đồng Tâm."
     },
     "18": {
       "name": "Thiên Cơ Diễn Toán",
-      "desc": "See every choice's success and failure outcomes before choosing."
+      "desc": "Nhìn trước toàn bộ kết quả thành công và thất bại của mọi lựa chọn trước khi quyết định."
     },
     "19": {
       "name": "Khí Vận Chi Tử",
-      "desc": "Once per realm, reroll a failed event check."
+      "desc": "Mỗi đại cảnh giới một lần, tung lại một lượt kiểm tra sự kiện vừa thất bại."
     },
     "20": {
       "name": "Liễm Tức Ẩn Thân",
-      "desc": "Others see you two stages lower; hostile events -30% frequency."
+      "desc": "Người khác cảm nhận tu vi của ngươi thấp hơn hai tiểu cảnh giới; tần suất gặp sự kiện thù địch giảm 30%."
     },
     "21": {
       "name": "Thuấn Di Ấn",
-      "desc": "Once a year, travel instantly to any visited place."
+      "desc": "Mỗi năm một lần, dịch chuyển tức thời tới bất kỳ địa điểm nào từng đặt chân."
     },
     "22": {
       "name": "Hồi Quang Phản Chiếu",
-      "desc": "With under 5 years of lifespan left, one pill attempt per realm is up to x2, capped."
+      "desc": "Khi thọ nguyên còn dưới 5 năm, một lần dùng đan đột phá trong cảnh giới đó có xác suất thành công tăng tối đa gấp đôi (theo trần)."
     },
     "23": {
       "name": "Thiêu Thọ Phá Cảnh",
-      "desc": "After a failed pill attempt, burn 10 years (5% of the realm's lifespan if more) to retry at once."
+      "desc": "Ngay sau khi dùng đan đột phá thất bại, có thể đốt 10 năm thọ nguyên (hoặc 5% thọ nguyên cảnh giới nếu lớn hơn) để thử lại lập tức."
     },
     "24": {
       "name": "Biến Dị Khai Mở",
-      "desc": "Each completed realm breakthrough gives one more roll to every unowned, non-declined derived variant whose requirement is met."
+      "desc": "Mỗi lần vượt đại cảnh giới thành công, nhận thêm một cơ hội thức tỉnh cho mọi dị linh căn chưa sở hữu và chưa từng từ chối mà đã đủ điều kiện."
     },
     "25": {
       "name": "Tâm Ma Hóa Lực",
-      "desc": "Heart demon above 50 adds attack; qi deviation chance x2."
+      "desc": "Khi tâm ma vượt ngưỡng 50 sẽ cộng thêm công kích; nguy cơ tẩu hỏa nhập ma tăng gấp đôi."
     }
   }
 }

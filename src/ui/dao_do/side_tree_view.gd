@@ -30,6 +30,8 @@ func _t_dyn(raw: String) -> String:
 signal plan_changed
 ## Emitted when the player clicks/hovers the graph so transient TooltipLayer hover tips close cleanly.
 signal graph_interacted
+## Emitted when the player commits a Side-Tree action (e.g. `side_tree_unallocate`) to route through [DaoDoScreen].
+signal action_requested(action: String, args: Array)
 
 const _W := preload("res://src/ui/windows/window_ui_helpers.gd")
 const BG_GROUND := Color("#090C14")
@@ -74,7 +76,12 @@ var compact: bool = false
 var reduced_motion: bool = false
 var colourblind: bool = false
 var locked: bool = false
+var realm_index: int = 0
+var respec_cost_lt_override: int = -1
 
+var _has_respec_pills_override: bool = false
+var _respec_pills_override: int = 0
+var _armed_refund_node: String = ""
 var _data: Dictionary = {}
 var _trees: Array = []
 var _active_tree_id: String = ""
@@ -103,6 +110,13 @@ var _insp_mods := VBoxContainer.new()
 var _insp_status := Label.new()
 var _btn_add_rank := Button.new()
 var _btn_sub_rank := Button.new()
+var _respec_hint := Label.new()
+var _btn_refund := Button.new()
+var _refund_confirm_box := VBoxContainer.new()
+var _refund_confirm_lbl := Label.new()
+var _btn_refund_stones := Button.new()
+var _btn_refund_pill := Button.new()
+var _btn_refund_cancel := Button.new()
 var _empty_label := Label.new()
 
 
@@ -219,7 +233,7 @@ func _build_layout() -> void:
 	insp_row.add_child(VSeparator.new())
 
 	var col_act := _W.vbox(insp_row, 6)
-	col_act.custom_minimum_size = Vector2(215, 0)
+	col_act.custom_minimum_size = Vector2(228, 0)
 	_insp_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_insp_status.add_theme_font_size_override("font_size", 15)
 	col_act.add_child(_insp_status)
@@ -265,6 +279,46 @@ func _build_layout() -> void:
 	)
 	act_btns.add_child(_btn_sub_rank)
 
+	_respec_hint.name = "SideTreeRefundHint"
+	_respec_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_W.ctl(_respec_hint, {"fs": 12, "fc": NOTE_COLOUR, "vis": false})
+	col_act.add_child(_respec_hint)
+
+	_btn_refund.name = "SideTreeRefundBtn"
+	_btn_refund.text = _t("ui.dao_do.unallocate_node")
+	_W.ctl(_btn_refund, {"min": Vector2(0, 30), "sfh": Control.SIZE_EXPAND_FILL, "vis": false})
+	_apply_refund_btn_style(_btn_refund)
+	_btn_refund.pressed.connect(_arm_refund_selected)
+	col_act.add_child(_btn_refund)
+
+	_refund_confirm_box.name = "SideTreeRefundConfirm"
+	_refund_confirm_box.add_theme_constant_override("separation", 4)
+	_refund_confirm_box.visible = false
+	col_act.add_child(_refund_confirm_box)
+
+	_refund_confirm_lbl.name = "SideTreeRefundConfirmLabel"
+	_refund_confirm_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_W.ctl(_refund_confirm_lbl, {"fs": 13, "fc": STAT_COLOUR})
+	_refund_confirm_box.add_child(_refund_confirm_lbl)
+
+	_btn_refund_stones.name = "SideTreeRefundStonesBtn"
+	_btn_refund_stones.theme_type_variation = &"CommitButton"
+	_W.ctl(_btn_refund_stones, {"min": Vector2(0, 28), "sfh": Control.SIZE_EXPAND_FILL})
+	_btn_refund_stones.pressed.connect(_commit_refund_selected.bind(false))
+	_refund_confirm_box.add_child(_btn_refund_stones)
+
+	_btn_refund_pill.name = "SideTreeRefundPillBtn"
+	_btn_refund_pill.text = _t("ui.dao_do.refund_pill_btn")
+	_W.ctl(_btn_refund_pill, {"min": Vector2(0, 28), "sfh": Control.SIZE_EXPAND_FILL})
+	_btn_refund_pill.pressed.connect(_commit_refund_selected.bind(true))
+	_refund_confirm_box.add_child(_btn_refund_pill)
+
+	_btn_refund_cancel.name = "SideTreeRefundCancelBtn"
+	_btn_refund_cancel.text = _t("ui.dao_do.cancel")
+	_W.ctl(_btn_refund_cancel, {"min": Vector2(0, 26), "sfh": Control.SIZE_EXPAND_FILL})
+	_btn_refund_cancel.pressed.connect(_cancel_refund)
+	_refund_confirm_box.add_child(_btn_refund_cancel)
+
 
 ## Refreshes static Side-Trees chrome labels and button tooltips in place for the active [Loc].
 func refresh_chrome_locale() -> void:
@@ -287,6 +341,9 @@ func refresh_chrome_locale() -> void:
 			"summary": _t("ui.side_tree.removes_the_latest_planned_rank_on_this_node")
 		}
 	)
+	_btn_refund.text = _t("ui.dao_do.unallocate_node")
+	_btn_refund_pill.text = _t("ui.dao_do.refund_pill_btn")
+	_btn_refund_cancel.text = _t("ui.dao_do.cancel")
 
 
 ## Refreshes static chrome, switcher, header, inspector, and graph canvas on [signal Loc.locale_changed].
@@ -299,10 +356,43 @@ func refresh_locale() -> void:
 			_graph.queue_redraw()
 
 
+## Overrides the known respec pill count forwarded by [DaoDoScreen] (`< 0` clears override).
+func set_respec_pills(count: int) -> void:
+	_has_respec_pills_override = count >= 0
+	_respec_pills_override = maxi(0, count)
+
+
+## Clears any forwarded respec pill count override (falls back to side-tree DTO or fail-closed false).
+func clear_respec_pills_override() -> void:
+	_has_respec_pills_override = false
+	_respec_pills_override = 0
+
+
+## Selects node [param node_id] on the active side tree and refreshes the inspector panel.
+func select_node(node_id: String) -> void:
+	_selected_node_id = node_id
+	_hovered_node_id = ""
+	if _armed_refund_node != node_id:
+		_armed_refund_node = ""
+	_sync_header_and_inspector()
+	if _graph != null:
+		_graph.queue_redraw()
+
+
+## Evaluates whether dropping 1 committed rank of [param node_id] in [param tree_id] (default: active tree)
+## preserves DAG root connectivity (`MP-16b`). Returns `{ok, reason_code, cost_lt, refunds_shared}`.
+func can_unallocate_node(node_id: String, tree_id: String = "") -> Dictionary:
+	var td: Dictionary = active_tree() if tree_id == "" else _tree_by_id(tree_id)
+	return _eval_unallocate_step(td, node_id)
+
+
 ## Refreshes the view from [param side_data] (output of [method GameQuery.side_trees]).
 func set_view(side_data: Dictionary, is_locked: bool) -> void:
 	refresh_chrome_locale()
 	_data = side_data.duplicate(true)
+	_armed_refund_node = ""
+	if _data.has("realm"):
+		realm_index = int(_data.get("realm", realm_index))
 	locked = is_locked or bool(_data.get("event_waiting", false))
 	_trees = Array(_data.get("trees", []))
 	_switcher_panel.custom_minimum_size.x = 224.0 if compact else 284.0
@@ -368,6 +458,7 @@ func select_tree(tree_id: String) -> void:
 	var nodes_a: Array = Array(td.get("nodes", []))
 	_selected_node_id = str((nodes_a[0] as Dictionary).get("id", "")) if not nodes_a.is_empty() else ""
 	_hovered_node_id = ""
+	_armed_refund_node = ""
 	_rebuild_switcher()
 	_sync_header_and_inspector()
 	_graph.queue_redraw()
@@ -389,10 +480,20 @@ func has_uncommitted() -> bool:
 	return not _plan.is_empty()
 
 
+## Cancels an armed inline Side-Tree refund prompt if open. Returns true when handled.
+func cancel_inline() -> bool:
+	if _armed_refund_node != "":
+		_armed_refund_node = ""
+		_sync_header_and_inspector()
+		return true
+	return false
+
+
 ## Clears the pending side-tree plan.
 func reset_plan() -> void:
 	_plan.clear()
 	_plan_tree_id = ""
+	_armed_refund_node = ""
 	_rebuild_switcher()
 	_sync_header_and_inspector()
 	_graph.queue_redraw()
@@ -444,6 +545,8 @@ func plan_add_rank(node_id: String) -> bool:
 	_plan_tree_id = _active_tree_id
 	_plan.append(node_id)
 	_selected_node_id = node_id
+	if _armed_refund_node != "" and _armed_refund_node != node_id:
+		_armed_refund_node = ""
 	_rebuild_switcher()
 	_sync_header_and_inspector()
 	_graph.queue_redraw()
@@ -771,7 +874,11 @@ func _sync_header_and_inspector() -> void:
 	)
 	_header_badge.add_theme_color_override("font_color", _element_colour(el))
 
-	var inspect_id: String = _hovered_node_id if _hovered_node_id != "" else _selected_node_id
+	var inspect_id: String = (
+		_selected_node_id
+		if _armed_refund_node != ""
+		else (_hovered_node_id if _hovered_node_id != "" else _selected_node_id)
+	)
 	var nd: Dictionary = {}
 	for raw_n in Array(td.get("nodes", [])):
 		if str((raw_n as Dictionary).get("id", "")) == inspect_id:
@@ -835,9 +942,210 @@ func _sync_header_and_inspector() -> void:
 	else:
 		_insp_status.text = "✗ " + str(check.get("reason", ""))
 	_insp_status.add_theme_color_override("font_color", st_col)
+	_sync_refund_controls(td, nd, base_r)
 	_inspector.accessibility_name = (
 		"%s. %s. %s. %s"
 		% [_insp_title.text, _insp_meta.text, ", ".join(PackedStringArray(per_lines)), _insp_status.text]
+	)
+
+
+func _respec_cost_lt(td: Dictionary) -> int:
+	if respec_cost_lt_override >= 0:
+		return respec_cost_lt_override
+	if _data.has("respec_cost_lt") and int(_data.get("respec_cost_lt", -1)) >= 0:
+		return int(_data.get("respec_cost_lt", 0))
+	if td.has("respec_cost_lt") and int(td.get("respec_cost_lt", -1)) >= 0:
+		return int(td.get("respec_cost_lt", 0))
+	var r: int = clampi(realm_index, 0, DaoDoTree.RESPEC_COST_LT_BY_REALM.size() - 1)
+	return int(DaoDoTree.RESPEC_COST_LT_BY_REALM[r])
+
+
+func _can_offer_respec_pill() -> bool:
+	if _data.has("respec_pills"):
+		return int(_data.get("respec_pills", 0)) > 0
+	if _has_respec_pills_override:
+		return _respec_pills_override > 0
+	return false
+
+
+func _eval_unallocate_step(td: Dictionary, node_id: String) -> Dictionary:
+	if td.is_empty() or node_id == "":
+		return {"ok": false, "reason_code": "unknown_tree", "cost_lt": 0, "refunds_shared": false}
+	var node_map: Dictionary = {}
+	var children_map: Dictionary = {}
+	var roots: Array[String] = []
+	var ranks: Dictionary = {}
+	for raw_n in Array(td.get("nodes", [])):
+		if not (raw_n is Dictionary):
+			continue
+		var nd: Dictionary = raw_n as Dictionary
+		var nid: String = str(nd.get("id", ""))
+		node_map[nid] = nd
+		var rk: int = maxi(0, int(nd.get("rank", 0)))
+		if rk > 0:
+			ranks[nid] = rk
+		var ps: Array = Array(nd.get("parents", []))
+		if ps.is_empty():
+			roots.append(nid)
+		for p in ps:
+			var ps_id: String = str(p)
+			if not children_map.has(ps_id):
+				children_map[ps_id] = []
+			(children_map[ps_id] as Array).append(nid)
+	if not node_map.has(node_id):
+		return {"ok": false, "reason_code": "unknown_node", "cost_lt": 0, "refunds_shared": false}
+	var target_nd: Dictionary = node_map[node_id] as Dictionary
+	if target_nd.has("can_unallocate"):
+		var ok_ovr: bool = bool(target_nd.get("can_unallocate", false))
+		var ref_sh: bool = bool(target_nd.get("refunds_shared", true))
+		var cost_ovr: int = int(target_nd.get("respec_cost_lt", _respec_cost_lt(td) if ref_sh else 0)) if ok_ovr else 0
+		return {
+			"ok": ok_ovr,
+			"reason_code": "" if ok_ovr else "would_disconnect",
+			"cost_lt": cost_ovr,
+			"refunds_shared": ref_sh,
+		}
+	var cur_rank: int = maxi(0, int(ranks.get(node_id, 0)))
+	if cur_rank <= 0:
+		return {"ok": false, "reason_code": "not_allocated", "cost_lt": 0, "refunds_shared": false}
+	if cur_rank == 1:
+		var remain: Dictionary = {}
+		for k in ranks:
+			var ks: String = str(k)
+			if ks != node_id and int(ranks[k]) >= 1:
+				remain[ks] = true
+		if not remain.is_empty():
+			var visited: Dictionary = {}
+			var queue: Array[String] = []
+			for rid in roots:
+				if remain.has(rid) and not visited.has(rid):
+					visited[rid] = true
+					queue.append(rid)
+			var qh: int = 0
+			while qh < queue.size():
+				var cur: String = queue[qh]
+				qh += 1
+				for raw_ch in Array(children_map.get(cur, [])):
+					var ch: String = str(raw_ch)
+					if remain.has(ch) and not visited.has(ch):
+						visited[ch] = true
+						queue.append(ch)
+			if visited.size() < remain.size():
+				return {
+					"ok": false,
+					"reason_code": "would_disconnect",
+					"disconnected": remain.size() - visited.size(),
+					"cost_lt": 0,
+					"refunds_shared": false,
+				}
+	var spent: int = int(td.get("points_spent", 0))
+	if spent <= 0:
+		for k in ranks:
+			spent += int(ranks[k])
+	var free_allow: int = int(td.get("free_allowance", 0))
+	var free_rem: int = int(td.get("free_remaining", free_allow))
+	var free_spent: int = maxi(0, free_allow - free_rem)
+	var refunds_shared: bool = spent > free_spent
+	var fee_lt: int = _respec_cost_lt(td) if refunds_shared else 0
+	return {
+		"ok": true,
+		"reason_code": "",
+		"cost_lt": fee_lt,
+		"refunds_shared": refunds_shared,
+	}
+
+
+func _sync_refund_controls(td: Dictionary, nd: Dictionary, base_r: int) -> void:
+	var nid: String = str(nd.get("id", ""))
+	if base_r <= 0:
+		_respec_hint.visible = false
+		_btn_refund.visible = false
+		_refund_confirm_box.visible = false
+		return
+	var chk: Dictionary = _eval_unallocate_step(td, nid)
+	if not bool(chk.get("ok", false)):
+		_btn_refund.visible = false
+		_refund_confirm_box.visible = false
+		_respec_hint.visible = true
+		_respec_hint.text = _t("ui.dao_do.unallocate_not_leaf")
+		_respec_hint.add_theme_color_override("font_color", NOTE_COLOUR)
+		return
+	var fee_lt: int = int(chk.get("cost_lt", 0))
+	var refunds_shared: bool = bool(chk.get("refunds_shared", true))
+	var offer_pill: bool = refunds_shared and fee_lt > 0 and _can_offer_respec_pill()
+	var hint_s: String = _t(
+		"ui.dao_do.unallocate_hint_pill" if offer_pill else "ui.dao_do.unallocate_hint_stones",
+		{"p0": fee_lt}
+	)
+	_respec_hint.visible = true
+	_respec_hint.text = hint_s
+	_respec_hint.add_theme_color_override("font_color", HINT_COLOUR)
+	var is_armed: bool = _armed_refund_node == nid and _selected_node_id == nid
+	if is_armed:
+		_btn_refund.visible = false
+		_refund_confirm_box.visible = true
+		var short_nm: String = _short_name(str(nd.get("name", nid)))
+		_refund_confirm_lbl.text = _t("ui.dao_do.unallocate_confirm", {"p0": short_nm})
+		_btn_refund_stones.text = _t("ui.dao_do.refund_stones_btn", {"p0": fee_lt})
+		_btn_refund_stones.disabled = locked
+		TooltipLayer.set_tip(_btn_refund_stones, {"title": _t("ui.dao_do.unallocate_node"), "summary": hint_s})
+		_btn_refund_pill.visible = offer_pill
+		_btn_refund_pill.text = _t("ui.dao_do.refund_pill_btn")
+		_btn_refund_pill.disabled = locked
+		TooltipLayer.set_tip(_btn_refund_pill, {"title": _t("ui.dao_do.refund_pill_btn"), "summary": hint_s})
+		_btn_refund_cancel.text = _t("ui.dao_do.cancel")
+	else:
+		_refund_confirm_box.visible = false
+		_btn_refund.visible = true
+		_btn_refund.text = _t("ui.dao_do.unallocate_node")
+		_btn_refund.disabled = locked
+		TooltipLayer.set_tip(
+			_btn_refund,
+			{
+				"title": _t("ui.dao_do.unallocate_node"),
+				"summary": _t("ui.side_tree.locked_while_an_event_waits") if locked else hint_s
+			}
+		)
+
+
+func _arm_refund_selected() -> void:
+	if locked or _selected_node_id == "":
+		return
+	_armed_refund_node = _selected_node_id
+	_hovered_node_id = ""
+	_sync_header_and_inspector()
+
+
+func _cancel_refund() -> void:
+	_armed_refund_node = ""
+	_sync_header_and_inspector()
+
+
+func _commit_refund_selected(use_pill: bool) -> void:
+	if locked or _active_tree_id == "" or _selected_node_id == "":
+		return
+	var tid: String = _active_tree_id
+	var nid: String = _selected_node_id
+	_armed_refund_node = ""
+	_sync_header_and_inspector()
+	action_requested.emit("side_tree_unallocate", [tid, nid, use_pill])
+
+
+static func _apply_refund_btn_style(btn: Button) -> void:
+	btn.set_meta(&"keep_custom_style", true)
+	var norm := _W.sb(Color("#3A1B16"), Illustrated.CINNABAR, 1, 3, 10.0, 4.0)
+	var hov := _W.sb(Color("#4D231C"), Color("#E68B78"), 1, 3, 10.0, 4.0)
+	var dis := _W.sb(Color("#241810"), Illustrated.BRASS_DIM, 1, 3, 10.0, 4.0)
+	_W.apply_btn_styles(
+		btn,
+		norm,
+		hov,
+		norm,
+		dis,
+		false,
+		{"c": Illustrated.BONE, "h": Color("#FFF5E6"), "p": Illustrated.BONE, "d": Color(Illustrated.BONE, 0.55)},
+		13,
+		hov
 	)
 
 
@@ -925,6 +1233,8 @@ func _on_graph_click(node_id: String, right_click: bool) -> void:
 	if node_id == "":
 		return
 	_selected_node_id = node_id
+	if _armed_refund_node != "" and _armed_refund_node != node_id:
+		_armed_refund_node = ""
 	if right_click:
 		plan_remove_rank(node_id)
 		return

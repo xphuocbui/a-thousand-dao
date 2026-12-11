@@ -533,12 +533,48 @@ PANEL_FULL_ADVISOR_ENTRY_KEYS: tuple[str, ...] = (
     "wishlist_additions",
 )
 
+_FALLBACK_CANON_OLD_CAST: frozenset[str] = frozenset({"mac_quy_khu", "thoi_khinh_hong", "ngu_tran_bac"})
+
+
+def _load_canon_old_cast() -> frozenset[str]:
+    """Dynamically parse CANON_OLD_CAST keys from src/gameplay/session/query_common.gd.
+
+    Falls back to the 3 core keys if the GDScript source is unavailable or unparseable.
+    """
+    qc_path = REPO_ROOT / "src" / "gameplay" / "session" / "query_common.gd"
+    try:
+        text = qc_path.read_text(encoding="utf-8")
+    except OSError:
+        return _FALLBACK_CANON_OLD_CAST
+    m = re.search(r"const\s+CANON_OLD_CAST(?:\s*:\s*Dictionary)?\s*:?=\s*\{(?P<body>[^}]*)\}", text, re.DOTALL)
+    if not m:
+        return _FALLBACK_CANON_OLD_CAST
+    keys: set[str] = set()
+    for raw_line in m.group("body").splitlines():
+        line = raw_line.split("#", 1)[0]
+        for km in re.finditer(r'["\']([^"\']+)["\']\s*:\s*true\b', line):
+            keys.add(km.group(1))
+    return frozenset(keys) if keys else _FALLBACK_CANON_OLD_CAST
+
+
+PORTRAIT_YOUNG_MAX_AGE: int = 24
+CANON_OLD_CAST: frozenset[str] = _load_canon_old_cast()
 PORTRAIT_PHASE_LABELS: dict[str, tuple[str, str]] = {
-    "p0": ("Youth", "Thiếu Niên"),
+    "p0": ("Young", "Thiếu Niên"),
     "p1": ("Prime", "Tráng Niên"),
-    "p2": ("Transcendent", "Siêu Phàm"),
+    "p2": ("Old", "Lão Niên"),
 }
+PORTRAIT_ALT_PRIME_LABEL: tuple[str, str] = ("Alternate Prime", "Tráng Niên II")
 PORTRAIT_SINGLE_LABEL: tuple[str, str] = ("Portrait", "Chân Dung")
+
+
+def _portrait_base_stage(cid: str, born: int | None, start_year: int = 1200) -> int:
+    """Mirror GameQuery.portrait_fields() base_stage (0=Young <24, 1=Prime >=24, 2=Canon Old)."""
+    if cid in CANON_OLD_CAST:
+        return 2
+    if born is not None:
+        return 0 if (start_year - born) < PORTRAIT_YOUNG_MAX_AGE else 1
+    return 0
 
 
 def _portrait_phase_sort_key(item: tuple[str, str]) -> tuple[int, int, str]:
@@ -551,9 +587,19 @@ def _portrait_phase_sort_key(item: tuple[str, str]) -> tuple[int, int, str]:
     return (2, 0, phase)
 
 
-def _portrait_phase_labels(phase: str, is_multi: bool) -> tuple[str, str]:
+def _portrait_phase_labels(phase: str, is_multi: bool, base_stage: int = 0) -> tuple[str, str]:
     if not is_multi and phase == "p0":
         return PORTRAIT_SINGLE_LABEL
+    if phase == "p0":
+        if base_stage >= 2:
+            return PORTRAIT_PHASE_LABELS["p2"]
+        if base_stage == 1:
+            return PORTRAIT_PHASE_LABELS["p1"]
+        return PORTRAIT_PHASE_LABELS["p0"]
+    if phase == "p1":
+        if base_stage == 0:
+            return PORTRAIT_PHASE_LABELS["p1"]
+        return PORTRAIT_ALT_PRIME_LABEL
     if phase in PORTRAIT_PHASE_LABELS:
         return PORTRAIT_PHASE_LABELS[phase]
     m = re.fullmatch(r"p(\d+)", phase)
@@ -1527,14 +1573,15 @@ def build_datasets(repo_root: Path = REPO_ROOT) -> tuple[dict[str, Any], dict[st
             "path": rel,
         }
 
-    def resolve_portraits(cid: str) -> list[dict[str, str]]:
+    def resolve_portraits(cid: str, born: int | None = None) -> list[dict[str, str]]:
         variants = portrait_variants_by_cid.get(cid, [])
         if not variants:
             return []
         is_multi = len(variants) > 1
+        base_stage = _portrait_base_stage(cid, born, start_year)
         out: list[dict[str, str]] = []
         for phase, rel in variants:
-            lbl_en, lbl_vi = _portrait_phase_labels(phase, is_multi)
+            lbl_en, lbl_vi = _portrait_phase_labels(phase, is_multi, base_stage)
             out.append(
                 {
                     "path": rel,
@@ -1926,7 +1973,7 @@ def build_datasets(repo_root: Path = REPO_ROOT) -> tuple[dict[str, Any], dict[st
                 "realm": realm_obj,
                 "rating": resolve_rating(cid),
                 "portrait": resolve_portrait(cid),
-                "portraits": resolve_portraits(cid),
+                "portraits": resolve_portraits(cid, born),
                 "location": resolve_location(
                     int(p["home"]) if p.get("home") is not None else None,
                     int(p["birthplace"]) if p.get("birthplace") is not None else None,
@@ -2039,7 +2086,7 @@ def build_datasets(repo_root: Path = REPO_ROOT) -> tuple[dict[str, Any], dict[st
                 "realm": realm_obj,
                 "rating": resolve_rating(cid),
                 "portrait": resolve_portrait(cid),
-                "portraits": resolve_portraits(cid),
+                "portraits": resolve_portraits(cid, born),
                 "location": resolve_location(home_id, None),
                 "master": None,
                 "beasts": [],

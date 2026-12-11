@@ -9,7 +9,7 @@
     },
     "A Breath Bought": {
       "name": "Hơi Thở Mua Đứt",
-      "summary": "Hành Trang Hàng Rong, đủ bộ (3 món): mỗi khi sinh lực kẻ địch lần đầu xuống dưới 75%, 50% và 25%, đèn lồng hút một hơi. Bạn có thể tiêu hao một hơi để thi triển lại một hồn thuật ngay lập tức và không tốn chi phí. Mỗi trận một lần, ..."
+      "summary": "Hành Trang Hàng Rong, đủ bộ (3 món): mỗi khi sinh lực kẻ địch lần đầu xuống dưới 75%, 50% và 25%, đèn lồng hút một hơi. Bạn có thể tiêu hao một hơi để thi triển lại một hồn thuật ngay lập tức và không tốn chi phí. Mỗi trận một lần,..."
     },
     "A Breath That Costs No One": {
       "name": "Hơi Thở Không Tốn Của Ai",
@@ -41,7 +41,7 @@
     },
     "A Hair Light": {
       "name": "Nhẹ Một Sợi Tóc",
-      "summary": "Gia Cân (ck-house-weight): mỗi trận một lần, bạn có thể khiến một lần tung xúc xắc bất lợi nghiêng nhẹ về phía có lợi cho bạn (một lần né, một lần kháng hoặc một lần bạo kích)."
+      "summary": "Gia Cân: mỗi trận một lần, bạn có thể khiến một lần tung xúc xắc bất lợi nghiêng nhẹ về phía có lợi cho bạn (một lần né, một lần kháng hoặc một lần bạo kích)."
     },
     "A Room Full of Fume": {
       "name": "Căn Phòng Đầy Khói",
@@ -113,7 +113,7 @@
     },
     "Anchored Span": {
       "name": "Nhịp Cầu Neo Vững",
-      "summary": "Vân Kiều Công Xưởng, đủ bộ (3 món): khi bạn giữ từ 2 nạp Cờ trở lên, mỗi nhịp kẻ địch hành động (foe_pressed) chúng nhận 2 tầng Thổ (8 giây) và 1 tầng Thời Gian Chậm Lại (3 giây), tối đa mỗi 2 giây một lần;..."
+      "summary": "Vân Kiều Công Xưởng, đủ bộ (3 món): khi bạn giữ từ 2 nạp Cờ trở lên, mỗi nhịp kẻ địch hành động chúng nhận 2 tầng Thổ (8 giây) và 1 tầng Thời Gian Chậm Lại (3 giây), tối đa mỗi 2 giây một lần;..."
     },
     "Answering Wave": {
       "name": "Ứng Ba",
@@ -157,7 +157,7 @@
     },
     "Autumn Light on the Screen": {
       "name": "Ánh Thu Trên Bình Phong",
-      "summary": "Ngân Chúc (ht-silver-candle): khi nến còn sáng, lá bùa gây sát thương đầu tiên bạn ném vào kẻ địch mỗi trận được vẽ hai lần: nó đánh thêm một lần nữa sau 1 giây với một nửa uy lực. Thưởng chế tác ngoài trận (ta..."
+      "summary": "Ngân Chúc: khi nến còn sáng, lá bùa gây sát thương đầu tiên bạn ném vào kẻ địch mỗi trận được vẽ hai lần: nó đánh thêm một lần nữa sau 1 giây với một nửa uy lực. Thưởng chế tác ngoài trận (ta..."
     },
     "Backflow": {
       "name": "Chảy Ngược",
@@ -393,7 +393,7 @@
     },
     "Chars in a Season": {
       "name": "Cháy Rụi Theo Mùa",
-      "summary": "Áo Dệt Sơ Khai (chc-first-weave-robe): áo phải được dệt lại mỗi mùa; nếu không dệt lại, các chỉ số cộng thêm của nó sẽ giảm đi một phần tư mỗi mùa cho đến khi hóa thành tro bụi."
+      "summary": "Áo Dệt Sơ Khai: áo phải được dệt lại mỗi mùa; nếu không dệt lại, các chỉ số cộng thêm của nó sẽ giảm đi một phần tư mỗi mùa cho đến khi hóa thành tro bụi."
     },
     "Chilled Blood": {
       "name": "Huyết Lạnh",
@@ -465,7 +465,7 @@
     },
     "Contract Paid in Full": {
       "name": "Khế Ước Trọn Vẹn",
-      "summary": "Khế Ước Ấn Của Thung Lũng (py-contract-seal): khi bảo vệ người thuê, chịu ít hơn 20% sát thương và hồi phục khi đánh trúng (nhờ hiệu ứng hút máu 15% của Ấn)."
+      "summary": "Khế Ước Ấn Của Thung Lũng: khi bảo vệ người thuê, chịu ít hơn 20% sát thương và hồi phục khi đánh trúng (nhờ hiệu ứng hút máu 15% của Ấn)."
     },
     "Cool Head": {
       "name": "Đầu Mát",
@@ -517,7 +517,7 @@
     },
     "Dark on Dark Water": {
       "name": "Tối Trên Nước Đen",
-      "summary": "Buồm Không Đèn (ls-unlit-sail): ngoài chiến đấu, người giữ và thuyền của nàng không thể bị nhìn thấy quá tầm một mũi tên trên mặt nước; trong chiến đấu, công pháp đầu tiên nhắm vào nàng sẽ đánh trượt."
+      "summary": "Buồm Không Đèn: ngoài chiến đấu, người giữ và thuyền của nàng không thể bị nhìn thấy quá tầm một mũi tên trên mặt nước; trong chiến đấu, công pháp đầu tiên nhắm vào nàng sẽ đánh trượt."
     },
     "Dawn Breath": {
       "name": "Hơi Thở Bình Minh",
@@ -605,19 +605,19 @@
     },
     "Draw the Ink": {
       "name": "Dẫn Mặc",
-      "summary": "Dẫn Mặc Châm (dm-ink-needle): Địch trúng châm sẽ rỉ một giọt mực: Huyết Mặc Văn tiếp theo của bạn lên mục tiêu đó kéo dài gấp đôi và không tốn khí huyết."
+      "summary": "Dẫn Mặc Châm: Địch trúng châm sẽ rỉ một giọt mực: Huyết Mặc Văn tiếp theo của bạn lên mục tiêu đó kéo dài gấp đôi và không tốn khí huyết."
     },
     "Drawn from the River": {
       "name": "Vớt Từ Sông",
-      "summary": "Kìm Sông (tht-river-tongs): mỗi trận một lần, khi khí huyết xuống dưới một phần ba, bạn xóa toàn bộ cộng dồn Thiêu Đốt và nhận +60 % độ bền hộ thuẫn trong 5 s (xấp xỉ chỉ số đỡ đòn nhân mười điểm hộ thuẫn)."
+      "summary": "Kìm Sông: mỗi trận một lần, khi khí huyết xuống dưới một phần ba, bạn xóa toàn bộ cộng dồn Thiêu Đốt và nhận +60 % độ bền hộ thuẫn trong 5 s (xấp xỉ chỉ số đỡ đòn nhân mười điểm hộ thuẫn)."
     },
     "Drink After the Raid": {
       "name": "Ẩm Hậu Tập",
-      "summary": "Dạ Quang Bôi Đầu Tiên (`dq-night-glow-cup`): khi địch bị Phá Vỡ (lần đầu xuống 25 % khí huyết), chén đầy: ba công pháp tiếp theo chuyển 90 % tiêu hao linh lực sang khí huyết (`art_cost_hp` 900) và hồi cho bạn..."
+      "summary": "Dạ Quang Bôi Đầu Tiên: khi địch bị Phá Vỡ (lần đầu xuống 25 % khí huyết), chén đầy: ba công pháp tiếp theo chuyển 90 % tiêu hao linh lực sang khí huyết và hồi cho bạn..."
     },
     "Drink from the Dark": {
       "name": "Ẩm Ám",
-      "summary": "U Lan Động Bội (dm-cave-orchid-pendant): Khi một công pháp Ám của bạn đang duy trì (một trận vực bạn đặt, hoặc lời nguyền Ám bạn áp lên địch), linh lực của bạn hồi phục từ bóng tối thay vì từ bản thân: hồi phục gấp đôi..."
+      "summary": "U Lan Động Bội: Khi một công pháp Ám của bạn đang duy trì (một trận vực bạn đặt, hoặc lời nguyền Ám bạn áp lên địch), linh lực của bạn hồi phục từ bóng tối thay vì từ bản thân: hồi phục gấp đôi..."
     },
     "Drum Roll": {
       "name": "Hồi Trống",
@@ -657,7 +657,7 @@
     },
     "Echo": {
       "name": "Hồi Âm",
-      "summary": "Khi một công pháp của bạn đánh trúng, có 25 % tỷ lệ đánh thêm một lần miễn phí: c_trig 0.5, cùng nhãn, một lần mỗi lượt thi triển, trong giới hạn kích hoạt."
+      "summary": "Khi một công pháp của bạn đánh trúng, có 25 % tỷ lệ đánh thêm một lần miễn phí: uy lực 50%, cùng nhãn, một lần mỗi lượt thi triển, trong giới hạn kích hoạt."
     },
     "Edge Bites": {
       "name": "Lưỡi Cắn",
@@ -673,7 +673,7 @@
     },
     "Eight of Nine": {
       "name": "Bát Cửu",
-      "summary": "Tiêu Thiều Quản (pm-tieu-thieu-quan): Thi triển như một công pháp, mỗi khúc đặt một cộng dồn Thiều lên địch; địch có tám cộng dồn phải giữ lại công pháp: những công pháp sẵn sàng trong 2 s tiếp theo phải đợi hết 2 s. Khúc thứ chín..."
+      "summary": "Tiêu Thiều Quản: Thi triển như một công pháp, mỗi khúc đặt một cộng dồn Thiều lên địch; địch có tám cộng dồn phải giữ lại công pháp: những công pháp sẵn sàng trong 2 s tiếp theo phải đợi hết 2 s. Khúc thứ chín..."
     },
     "Embers Feed the Hearth": {
       "name": "Than Nuôi Bếp",
@@ -777,7 +777,7 @@
     },
     "Fan the Pyre": {
       "name": "Quạt Lửa Thiêu",
-      "summary": "Mỗi đòn Hỏa bạn đánh trúng làm mới thời gian duy trì của mọi đợt Thiêu Đốt bạn đang có trên mục tiêu. Bù trừ: đòn Hỏa trực tiếp gây ít hơn 8 % sát thương (đã giảm nhẹ từ 15 %, theo quyết định ngày 2026-11-13)."
+      "summary": "Mỗi đòn Hỏa bạn đánh trúng làm mới thời gian duy trì của mọi đợt Thiêu Đốt bạn đang có trên mục tiêu. Bù trừ: đòn Hỏa trực tiếp gây ít hơn 8 % sát thương."
     },
     "Fate's Debt": {
       "name": "Nợ Vận Mệnh",
@@ -785,7 +785,7 @@
     },
     "Fed in Blood": {
       "name": "Huyết Dưỡng",
-      "summary": "Từ Mẫu Đăng (dm-sons-lamp): Ngọn đèn cháy bằng huyết của chủ nhân (-6 % khí huyết tối đa). Khi dưới 85 % khí huyết, ánh đèn tăng +12 % sát thương tầng L2 và +1,5 % hồi linh lực/giây; mỗi 3 giây khi trúng đòn, tiếng nói trong đèn quật lại đòn Hồn 0,45 c và hút về 1,5 % khí huyết."
+      "summary": "Từ Mẫu Đăng: Ngọn đèn cháy bằng huyết của chủ nhân (-6 % khí huyết tối đa). Khi dưới 85 % khí huyết, ánh đèn tăng +12 % sát thương tầng L2 và +1,5 % hồi linh lực/giây; mỗi 3 giây khi trúng đòn, tiếng nói trong đèn quật lại đòn Hồn 0,45 c và hút về 1,5 % khí huyết."
     },
     "Ferry Across": {
       "name": "Độ Nhân Chi Dược (2 món): khi bạn hồi phục dưới nửa khí huyết, bạn giải bỏ một cộng dồn suy yếu Mộc và nhận một cộng dồn tăng ích Mộc; mỗi 6 s một lần.",
@@ -849,7 +849,7 @@
     },
     "First Thunder": {
       "name": "Sơ Lôi",
-      "summary": "Chiêu thức đầu tiên của ngươi mỗi trận thi triển ở mức hồi chiêu tối thiểu (cooldown_min)."
+      "summary": "Chiêu thức đầu tiên của ngươi mỗi trận thi triển ở mức hồi chiêu tối thiểu."
     },
     "First Watch": {
       "name": "Canh Đầu",
@@ -857,7 +857,7 @@
     },
     "First and Often": {
       "name": "Tiên Phát Liên Hoàn",
-      "summary": "Bộ Dải Đỏ, đủ bộ (3 món): ba đòn Hỏa trảm đầu tiên mỗi trận không tiêu hao sinh lực (`hp_cost_red` 1) và mỗi đòn gây 2 tầng Thiêu Đốt (6 giây); sau đó, mỗi đòn Hỏa trảm bạo kích sẽ gây thêm 1 tầng Thiêu Đốt (6 giây)."
+      "summary": "Bộ Dải Đỏ, đủ bộ (3 món): ba đòn Hỏa trảm đầu tiên mỗi trận không tiêu hao sinh lực và mỗi đòn gây 2 tầng Thiêu Đốt (6 giây); sau đó, mỗi đòn Hỏa trảm bạo kích sẽ gây thêm 1 tầng Thiêu Đốt (6 giây)."
     },
     "Fished from the Shallows": {
       "name": "Vớt Từ Bãi Cạn",
@@ -865,7 +865,7 @@
     },
     "Flame Leans": {
       "name": "Ngọn Đèn Nghiêng Bóng",
-      "summary": "Đèn Đồng Cổ (ln-old-bronze-lamp): tại nơi phong ấn hoặc chôn vùi, ngọn lửa đèn sẽ nghiêng về phía hốc rỗng hoặc cửa gần nhất, và chập chờn trước khi chạm phải kết giới hay trận pháp bẫy đang hoạt động."
+      "summary": "Đèn Đồng Cổ: tại nơi phong ấn hoặc chôn vùi, ngọn lửa đèn sẽ nghiêng về phía hốc rỗng hoặc cửa gần nhất, và chập chờn trước khi chạm phải kết giới hay trận pháp bẫy đang hoạt động."
     },
     "Flow On": {
       "name": "Lưu Chuyển Không Ngừng",
@@ -909,7 +909,7 @@
     },
     "Forty Answer": {
       "name": "Tứ Thập Ứng Thanh",
-      "summary": "Bộ Chuông Cầu, đủ bộ (2 món): chuông treo bằng Treo Chuông sẽ đáp lại chuông tay của ngươi: mỗi giây kẻ địch hành động (foe_pressed), mỗi tầng Chuông ngươi đang giữ sẽ rung một lần gây 0.25 sát thương Vật Lý, tối đa mỗi giây một lần."
+      "summary": "Bộ Chuông Cầu, đủ bộ (2 món): chuông treo bằng Treo Chuông sẽ đáp lại chuông tay của ngươi: mỗi giây kẻ địch hành động, mỗi tầng Chuông ngươi đang giữ sẽ rung một lần gây 0.25 sát thương Vật Lý, tối đa mỗi giây một lần."
     },
     "Free Pass": {
       "name": "Qua Tự Do",
@@ -969,11 +969,11 @@
     },
     "Geese in File": {
       "name": "Nhạn Trong Hàng",
-      "summary": "Hàn Nhạn Kiếm (lh-cold-geese-sword): khi Trận Vực của ngươi còn đứng vững (field_up, quy tắc đứng R1) và đồng minh đứng trong hàng ngũ (quy ước 1v1: không có đồng minh trong đơn đấu, nên phần thưởng kích hoạt khi Trận Vực của ngươi đang bật),..."
+      "summary": "Hàn Nhạn Kiếm: khi Trận Vực của ngươi còn đứng vững và đồng minh đứng trong hàng ngũ (quy ước 1v1: không có đồng minh trong đơn đấu, nên phần thưởng kích hoạt khi Trận Vực của ngươi đang bật),..."
     },
     "Geese in the Cold": {
       "name": "Nhạn Giữa Trời Đông",
-      "summary": "Bộ Thứ Bước Ra Từ Trận Vực, đủ bộ (3 món): khi Trận Vực của ngươi còn đứng vững (field_up, quy tắc đứng R1), sát thương ngươi chịu được giảm 10 %; lần đầu tiên ngươi bị Trọng Thương khi Trận Vực còn đứng vững, các đòn kiếm của ngươi nhận..."
+      "summary": "Bộ Thứ Bước Ra Từ Trận Vực, đủ bộ (3 món): khi Trận Vực của ngươi còn đứng vững, sát thương ngươi chịu được giảm 10 %; lần đầu tiên ngươi bị Trọng Thương khi Trận Vực còn đứng vững, các đòn kiếm của ngươi nhận..."
     },
     "Glacier": {
       "name": "Băng Xuyên",
@@ -997,7 +997,7 @@
     },
     "Gone Before Thanks": {
       "name": "Biến Mất Trước Lời Cảm Ơn",
-      "summary": "Tay Áo Xám (py-grey-sleeve): khi kẻ địch ngươi đánh trúng rơi vào trạng thái Phá Vỡ (hoặc chết/bỏ chạy), ngươi biến mất trong 2 giây: nhận 1 phân thân và +40 né tránh trong 2 giây, và đòn Kim kế tiếp của ngươi chắc chắn bạo kích."
+      "summary": "Tay Áo Xám: khi kẻ địch ngươi đánh trúng rơi vào trạng thái Phá Vỡ (hoặc chết/bỏ chạy), ngươi biến mất trong 2 giây: nhận 1 phân thân và +40 né tránh trong 2 giây, và đòn Kim kế tiếp của ngươi chắc chắn bạo kích."
     },
     "Good Cause, Good Fruit": {
       "name": "Thiện Nhân Thiện Quả",
@@ -1069,7 +1069,7 @@
     },
     "Guarded Counter": {
       "name": "Phản Thủ",
-      "summary": "Mỗi đòn đánh bị hộ thuẫn của ngươi chặn hoàn toàn sẽ kích hoạt một đòn phản công hệ Lực (c_trig 0.4)."
+      "summary": "Mỗi đòn đánh bị hộ thuẫn của ngươi chặn hoàn toàn sẽ kích hoạt một đòn phản công hệ Lực (uy lực 40%)."
     },
     "Guarded Door": {
       "name": "Cửa Có Canh",
@@ -1201,7 +1201,7 @@
     },
     "His Sister's Water": {
       "name": "Nước Của Tỷ Tỷ",
-      "summary": "Hồ Lô Giếng Đắng (dm-bitter-well-gourd): Mỗi trận một lần, uống vào: hồi phục 30% linh lực, và trong 5 giây không ai có thể hút linh lực từ bạn."
+      "summary": "Hồ Lô Giếng Đắng: Mỗi trận một lần, uống vào: hồi phục 30% linh lực, và trong 5 giây không ai có thể hút linh lực từ bạn."
     },
     "Hold the Gate": {
       "name": "Giữ Cổng",
@@ -1225,7 +1225,7 @@
     },
     "Horse and Rider Bear It Together": {
       "name": "Nhân Mã Đồng Đảm",
-      "summary": "Vòng Cương Đạp Vân (ước nguyện d42): khi đồng hành chiến đấu bên cạnh bạn (đã ra đòn trong 6 giây gần nhất), các đòn đánh trực diện nhắm vào bạn giảm 15% sát thương (dampen_taken 17.65), và mỗi đòn trực diện bạn chịu sẽ cộng thêm một phần mệt mỏi..."
+      "summary": "Vòng Cương Đạp Vân (ước nguyện d42): khi đồng hành chiến đấu bên cạnh bạn (đã ra đòn trong 6 giây gần nhất), các đòn đánh trực diện nhắm vào bạn giảm 15% sát thương, và mỗi đòn trực diện bạn chịu sẽ cộng thêm một phần mệt mỏi..."
     },
     "Hot Hands": {
       "name": "Nhiệt Chưởng",
@@ -1241,7 +1241,7 @@
     },
     "Hundred Weapons Answer": {
       "name": "Bách Binh Hưởng Ứng",
-      "summary": "Tối đa 2 kỹ năng chủ động của pháp bảo có thời gian hồi >= 10 giây nhận được ô artifact_active miễn phí."
+      "summary": "Tối đa 2 kỹ năng chủ động của pháp bảo có thời gian hồi >= 10 giây nhận được ô kích hoạt pháp bảo miễn phí."
     },
     "Hundred-Feather Fan": {
       "name": "Bách Vũ Phiến",
@@ -1405,7 +1405,7 @@
     },
     "Layered Against the Tide": {
       "name": "Trùng Điệp Kháng Triều",
-      "summary": "Đê Chắn Sóng, bộ đủ 3 món (vtd-breakwater-seal, vtd-sea-wall-shield, vtd-jetty-stone): mỗi đòn mà thuẫn hoặc hộ tráo của bạn đỡ được sẽ thêm một tầng tan sau 5 giây, và mỗi tầng giảm thêm sát thương bạn phải chịu..."
+      "summary": "Đê Chắn Sóng, bộ đủ 3 món: mỗi đòn mà thuẫn hoặc hộ tráo của bạn đỡ được sẽ thêm một tầng tan sau 5 giây, và mỗi tầng giảm thêm sát thương bạn phải chịu..."
     },
     "Layered Earth": {
       "name": "Trùng Thổ",
@@ -1429,7 +1429,7 @@
     },
     "Let You Burn Out": {
       "name": "Để Ngươi Cháy Rụi",
-      "summary": "Tọa Chủ Chi Đạo, bộ đủ 3 món (pvd-cinder-knuckle-ring, pvd-sitting-stone-mail, pvd-weiqi-board-shield): mỗi đòn bạn đỡ được hoặc chịu lên hộ thuẫn thân thể sẽ thêm 1 tầng nhiệt (feather_heat) vào kho tích trữ của bạn..."
+      "summary": "Tọa Chủ Chi Đạo, bộ đủ 3 món: mỗi đòn bạn đỡ được hoặc chịu lên hộ thuẫn thân thể sẽ thêm 1 tầng nhiệt vào kho tích trữ của bạn..."
     },
     "Light Heart": {
       "name": "Lòng Nhẹ",
@@ -1489,7 +1489,7 @@
     },
     "Living Arsenal": {
       "name": "Vũ Khố Sống",
-      "summary": "+1 pháp bảo trang bị vượt quá equip.max_slots. Đóng: Pháp bảo của bạn đòi hỏi thêm 30% thần thức."
+      "summary": "+1 pháp bảo trang bị vượt quá giới hạn ô pháp bảo thông thường. Đóng: Pháp bảo của bạn đòi hỏi thêm 30% thần thức."
     },
     "Living Forge": {
       "name": "Lò Rèn Sống",
@@ -1505,7 +1505,7 @@
     },
     "Lost on the Road": {
       "name": "Lạc Lối Trên Đường",
-      "summary": "Chiêu thức bị động (mist-lock-array-canon L5; authored wish d2): mỗi chiêu thức của kẻ địch đánh hụt bạn, bị né hoặc tránh được, khi sương trận của bạn đang mở sẽ cộng thêm một tầng Lạc Lối; ở tầng thứ năm, chiêu thức thoát thân của bạn hồi ngay lập tức và không thể thất bại..."
+      "summary": "Chiêu thức bị động (Vụ Tỏa Trận Kinh, tầng công pháp 5): mỗi chiêu thức của kẻ địch đánh hụt bạn, bị né hoặc tránh được, khi sương trận của bạn đang mở sẽ cộng thêm một tầng Lạc Lối; ở tầng thứ năm, chiêu thức thoát thân của bạn hồi ngay lập tức và không thể thất bại..."
     },
     "Loyal": {
       "name": "Trung Thành",
@@ -1549,7 +1549,7 @@
     },
     "Measured Flood": {
       "name": "Đo Lường Lũ Lụt",
-      "summary": "Hồ Lô Đo Mưa: Lũ Thủy Vực bạn tạo ra (Mở Cống hoặc bất kỳ chiêu thức Thủy Vực nào) kéo dài thêm 3 giây (+3 flood_sec), và khi lũ rút, kẻ địch vẫn giữ trạng thái làm chậm (3 tầng Thời Gian Chậm Lại) thêm 1 giây."
+      "summary": "Hồ Lô Đo Mưa: Lũ Thủy Vực bạn tạo ra (Mở Cống hoặc bất kỳ chiêu thức Thủy Vực nào) kéo dài thêm 3 giây, và khi lũ rút, kẻ địch vẫn giữ trạng thái làm chậm (3 tầng Thời Gian Chậm Lại) thêm 1 giây."
     },
     "Metal Begets Water": {
       "name": "Kim Sinh Thủy",
@@ -1609,7 +1609,7 @@
     },
     "Needle of Mending": {
       "name": "Châm Cứu Trị Thương",
-      "summary": "Cam Lộ Châm: các chiêu thức châm của bạn hồi phục cho bạn lượng khí huyết bằng sát thương chúng gây ra và xóa 1 tầng giảm ích (authored wish a1; cơ chế bỏ qua đòn đánh không được mô phỏng, nên đòn đánh vẫn đánh trúng và kích hoạt hit_landed cho các chiêu thức có nhãn châm..."
+      "summary": "Cam Lộ Châm: các chiêu thức châm của bạn hồi phục cho bạn lượng khí huyết bằng sát thương chúng gây ra và xóa 1 tầng giảm ích (authored wish a1; cơ chế bỏ qua đòn đánh không được mô phỏng, nên đòn đánh vẫn đánh trúng và kích hoạt đòn đánh trúng cho các chiêu thức có nhãn châm..."
     },
     "Never Had a Healer": {
       "name": "Chưa Từng Cần Y Sư",
@@ -1645,7 +1645,7 @@
     },
     "Nine Wicks": {
       "name": "Cửu Bấc Đèn",
-      "summary": "Đèn Bấc Mượn (dm-borrowed-wick-lamp): Ngọn đèn đốt cháy mọi sợi hồn ti bạn mang theo, mỗi sợi một bấc, và mỗi bấc cháy sẽ giữ lại 1% linh lực của bạn. Khi đèn còn ít nhất một bấc, khí huyết của bạn không thể bị giảm xuống dưới 1..."
+      "summary": "Đèn Bấc Mượn: Ngọn đèn đốt cháy mọi sợi hồn ti bạn mang theo, mỗi sợi một bấc, và mỗi bấc cháy sẽ giữ lại 1% linh lực của bạn. Khi đèn còn ít nhất một bấc, khí huyết của bạn không thể bị giảm xuống dưới 1..."
     },
     "Ninety Thousand Li": {
       "name": "Cửu Vạn Lý",
@@ -1661,7 +1661,7 @@
     },
     "No Fare": {
       "name": "Miễn Phí Đò",
-      "summary": "Đèn Đuôi Thuyền Thủy Khẩu (ls-thuy-khau-stern-lamp): khi có đồng hành, mỗi giây hồi 1% khí huyết."
+      "summary": "Đèn Đuôi Thuyền Thủy Khẩu: khi có đồng hành, mỗi giây hồi 1% khí huyết."
     },
     "No Hiding on the Quay": {
       "name": "Bến Vắng Khó Ẩn",
@@ -1725,7 +1725,7 @@
     },
     "Nothing False Survives": {
       "name": "Vạn Giả Nan Tồn",
-      "summary": "Bách Luyện Lô (ck-hundred-fold-crucible): mọi bùa lợi, hộ thuẫn hoặc chỉ số mượn mà kẻ địch nhận được khi ở gần ngươi đều tiêu tan nhanh gấp đôi. Ngươi có thể nhận biết bất kỳ vật phẩm nào được đưa ra có đúng như lời chủ nhân nó nói hay không."
+      "summary": "Bách Luyện Lô: mọi bùa lợi, hộ thuẫn hoặc chỉ số mượn mà kẻ địch nhận được khi ở gần ngươi đều tiêu tan nhanh gấp đôi. Ngươi có thể nhận biết bất kỳ vật phẩm nào được đưa ra có đúng như lời chủ nhân nó nói hay không."
     },
     "Nothing Passes You": {
       "name": "Nhất Phu Đương Quan",
@@ -1809,7 +1809,7 @@
     },
     "Overheat": {
       "name": "Quá Nhiệt",
-      "summary": "Tốc độ chiêu thức bị cooldown_min cắt bớt trên một chiêu biến thành L5 trên chiêu đó, đổi ngang từng điểm, tối đa +30. Đóng (đỉnh điểm nhánh): tiêu hao chiêu thức +35%."
+      "summary": "Tốc độ chiêu thức vượt ngưỡng hồi chiêu tối thiểu bớt trên một chiêu biến thành L5 trên chiêu đó, đổi ngang từng điểm, tối đa +30. Đóng (đỉnh điểm nhánh): tiêu hao chiêu thức +35%."
     },
     "Overlap": {
       "name": "Chồng Khiên",
@@ -1845,7 +1845,7 @@
     },
     "Paint It Back": {
       "name": "Họa Lại Hồn",
-      "summary": "Nhàn Vân Tam Bảo (bộ đủ 3 món): khi phân thân phản chiếu của ngươi tan biến (do hết giờ hoặc vỡ thuẫn), Tố Quyển giữ lại hộ thuẫn nó đã nuôi (scroll_ward) và trao cho ngươi làm hộ thuẫn thế trận; và..."
+      "summary": "Nhàn Vân Tam Bảo (bộ đủ 3 món): khi phân thân phản chiếu của ngươi tan biến (do hết giờ hoặc vỡ thuẫn), Tố Quyển giữ lại hộ thuẫn nó đã nuôi và trao cho ngươi làm hộ thuẫn thế trận; và..."
     },
     "Paint Their Portrait": {
       "name": "Vẽ Chân Dung",
@@ -1897,7 +1897,7 @@
     },
     "Pines in Ten Thousand Ravines": {
       "name": "Vạn Hác Tùng Phong",
-      "summary": "Tùng Phong Cầm (vh-tung-phong-cam): Mỗi khúc nhạc ngươi gảy vang vọng một lần ở nhịp tiếp theo dưới dạng đòn Lực 0.8 c (khoảng nửa sức một nốt) và thêm 1 tầng Cộng Hưởng lên kẻ địch. Tiếng vang không thể tự vang vọng lại."
+      "summary": "Tùng Phong Cầm: Mỗi khúc nhạc ngươi gảy vang vọng một lần ở nhịp tiếp theo dưới dạng đòn Lực 0.8 c (khoảng nửa sức một nốt) và thêm 1 tầng Cộng Hưởng lên kẻ địch. Tiếng vang không thể tự vang vọng lại."
     },
     "Pipes of Heaven": {
       "name": "Thiên Lại",
@@ -1965,7 +1965,7 @@
     },
     "Puppet Theatre": {
       "name": "Rối Diễn Kịch",
-      "summary": "Tối đa 2 pháp bảo khôi lỗi đã trang bị tự động tấn công độc lập theo chu kỳ basic_cooldown x 1.5."
+      "summary": "Tối đa 2 pháp bảo khôi lỗi đã trang bị tự động tấn công độc lập theo chu kỳ 1,5 lần chu kỳ đòn đánh thường."
     },
     "Purge the Dross": {
       "name": "Lọc Bỏ Cặn Bã",
@@ -2049,7 +2049,7 @@
     },
     "Reading the Weather": {
       "name": "Xem Thiên Tượng",
-      "summary": "Kính Sóng Mù (cl-misty-wave-mirror): cứ mỗi 12 giây ngươi nhìn thấu một đòn của địch và né sang một bên."
+      "summary": "Kính Sóng Mù: cứ mỗi 12 giây ngươi nhìn thấu một đòn của địch và né sang một bên."
     },
     "Ready Shield": {
       "name": "Khiên Sẵn",
@@ -2073,7 +2073,7 @@
     },
     "Red Cloud Rising": {
       "name": "Xích Hà Dâng Trào",
-      "summary": "Xích Hà Kỳ (pvd-xich-ha-ky): trong quyết đấu (viết lại từ 'đồng minh trong mây' theo quy tắc một bên đấu một bên, 2026-11-26), mỗi 3 giây ngươi nhận 1 tầng buff Hỏa cuồng nộ (15 giây, tăng công) và 1 giây..."
+      "summary": "Xích Hà Kỳ: trong quyết đấu, mỗi 3 giây ngươi nhận 1 tầng buff Hỏa cuồng nộ (15 giây, tăng công) và 1 giây..."
     },
     "Reflection": {
       "name": "Phản Chiếu",
@@ -2241,7 +2241,7 @@
     },
     "Sealed in His Name": {
       "name": "Ấn Định Danh Nghĩa",
-      "summary": "Huyết Mặc Ấn của Mặc (dm-blood-seal): Lệnh bài đã đóng ấn không thể bị phá bởi bất kỳ ai có cảnh giới thấp hơn người đóng ấn; ấn chỉ được giải khi người đóng ấn chết hoặc đóng ấn lại."
+      "summary": "Huyết Mặc Ấn của Mặc: Lệnh bài đã đóng ấn không thể bị phá bởi bất kỳ ai có cảnh giới thấp hơn người đóng ấn; ấn chỉ được giải khi người đóng ấn chết hoặc đóng ấn lại."
     },
     "Second Sitting": {
       "name": "Vẽ Lần Hai",
@@ -2329,7 +2329,7 @@
     },
     "Shatter": {
       "name": "Toái Băng",
-      "summary": "Khi đòn bạo kích kiếm của bạn trúng mục tiêu đang mang từ 10 tầng Băng trở lên, tiêu hao chúng và đánh thêm một đòn Hàn (c_trig 0.6)."
+      "summary": "Khi đòn bạo kích kiếm của bạn trúng mục tiêu đang mang từ 10 tầng Băng trở lên, tiêu hao chúng và đánh thêm một đòn Hàn (uy lực 60%)."
     },
     "Shattered Space": {
       "name": "Không Gian Vỡ Vụn",
@@ -2337,7 +2337,7 @@
     },
     "Shattering Ward": {
       "name": "Hộ Thuẫn Vỡ Nổ",
-      "summary": "Khi một hộ thuẫn của bạn bị phá vỡ, nó bùng nổ về phía kẻ địch: đòn Lực miễn phí, c_trig 0.6, tối đa 1 lần mỗi nhịp, 3 lần mỗi trận."
+      "summary": "Khi một hộ thuẫn của bạn bị phá vỡ, nó bùng nổ về phía kẻ địch: đòn Lực miễn phí, uy lực 60%, tối đa 1 lần mỗi nhịp, 3 lần mỗi trận."
     },
     "Sheets in the Wind": {
       "name": "Trang Giấy Trong Gió",
@@ -2357,7 +2357,7 @@
     },
     "Shield and Spear": {
       "name": "Khiên Và Giáo",
-      "summary": "Phản Thủ tăng hệ số lên c_trig 0.7 và kích hoạt bất cứ khi nào hộ thuẫn chặn từ 80% sát thương trở lên. Đánh đổi: Chiêu thức của ngươi gây ít hơn 30% sát thương (L2 -30)."
+      "summary": "Phản Thủ tăng lên uy lực 70% và kích hoạt bất cứ khi nào hộ thuẫn chặn từ 80% sát thương trở lên. Đánh đổi: Chiêu thức của ngươi gây ít hơn 30% sát thương (L2 -30)."
     },
     "Shifting Grain": {
       "name": "Vân Đổi",
@@ -2385,11 +2385,11 @@
     },
     "Sit Beside": {
       "name": "Ngồi Bên Lư Hương",
-      "summary": "Hương Lư Tro Tàn (pm-ash-seat-censer): Thành viên trong tông môn của người giữ lư hương khi đột phá bên lư hương đang cháy sẽ giảm một phần tư tỉ lệ sinh tâm ma, và nếu thất bại cũng không để lại vết thương kinh mạch."
+      "summary": "Hương Lư Tro Tàn: Thành viên trong tông môn của người giữ lư hương khi đột phá bên lư hương đang cháy sẽ giảm một phần tư tỉ lệ sinh tâm ma, và nếu thất bại cũng không để lại vết thương kinh mạch."
     },
     "Sit and Watch": {
       "name": "Ngồi Tĩnh Quán",
-      "summary": "Áo Vân Khởi (vk-rising-cloud-robe): khi bạn không di chuyển trong 3 giây (Tĩnh Tâm 3 giây), bạn chịu ít hơn 12% sát thương (dampen_taken 13.64), và mỗi lần trạng thái trên bạn kết thúc, bạn hồi phục 2% linh lực và +6%..."
+      "summary": "Áo Vân Khởi: khi bạn không di chuyển trong 3 giây (Tĩnh Tâm 3 giây), bạn chịu ít hơn 12% sát thương, và mỗi lần trạng thái trên bạn kết thúc, bạn hồi phục 2% linh lực và +6%..."
     },
     "Sit as Thôi Sat": {
       "name": "Ngồi Như Thôi Sat",
@@ -2401,7 +2401,7 @@
     },
     "Sky Iron Sings": {
       "name": "Thiên Thiết Ngân Vang",
-      "summary": "Thuế Ba Năm (tht-three-years-tax): khi một chiêu thức Lôi đánh trúng bạn hoặc lưỡi kiếm của bạn (hoặc Tôi Luyện Lưỡi Kiếm làm nguội), thanh kiếm ngân vang: 3 đòn chiêu thức Kim tiếp theo của bạn gây thêm sát thương Lôi (0.45 c Lôi miễn phí)."
+      "summary": "Thuế Ba Năm: khi một chiêu thức Lôi đánh trúng bạn hoặc lưỡi kiếm của bạn (hoặc Tôi Luyện Lưỡi Kiếm làm nguội), thanh kiếm ngân vang: 3 đòn chiêu thức Kim tiếp theo của bạn gây thêm sát thương Lôi (0.45 c Lôi miễn phí)."
     },
     "Slack Water": {
       "name": "Nước Lặng",
@@ -2429,7 +2429,7 @@
     },
     "Smoke on the Road": {
       "name": "Khói Trên Đường",
-      "summary": "Cô Yên (ts-lone-smoke-sabre): khi vòng Trấn Sa của bạn (một Trận Địa) đang mở, lúc bạn bị đánh trúng, đòn Phản Trảm tiếp theo vào kẻ tấn công đó không thể bị trượt."
+      "summary": "Cô Yên: khi vòng Trấn Sa của bạn (một Trận Địa) đang mở, lúc bạn bị đánh trúng, đòn Phản Trảm tiếp theo vào kẻ tấn công đó không thể bị trượt."
     },
     "Smouldering": {
       "name": "Âm Ỉ",
@@ -2481,7 +2481,7 @@
     },
     "Spare Sense": {
       "name": "Thần Thức Dư Dả",
-      "summary": "+1% x_soul cho mỗi 5% thần thức dư thừa trên mức tải pháp bảo (tối đa +12%)."
+      "summary": "+1% uy lực thần hồn cho mỗi 5% thần thức dư thừa trên mức tải pháp bảo (tối đa +12%)."
     },
     "Spend a Year": {
       "name": "Tiêu Một Năm",
@@ -2529,7 +2529,7 @@
     },
     "Stamp of Trust": {
       "name": "Ấn Tín Niềm Tin",
-      "summary": "Ấn Vân Giả (ls-false-cloud-seal): giấy tờ hay bản đồ đóng ấn này sẽ qua mặt được người không giữ Ấn Vân Bờ Nam thật như tác phẩm của Nam Phố; với người giữ ấn thật, liếc qua là nhận ra ngay đồ giả."
+      "summary": "Ấn Vân Giả: giấy tờ hay bản đồ đóng ấn này sẽ qua mặt được người không giữ Ấn Vân Bờ Nam thật như tác phẩm của Nam Phố; với người giữ ấn thật, liếc qua là nhận ra ngay đồ giả."
     },
     "Stand Back Up": {
       "name": "Đứng Dậy Lần Nữa",
@@ -2601,7 +2601,7 @@
     },
     "Strings of the Soul": {
       "name": "Huyền Âm Nhiếp Hồn",
-      "summary": "Mỗi đòn đánh Lực thứ 3 gây 1 tầng Thư Hồn; phần sát thương thần hồn nhận +2% hệ số thần hồn (x_soul) mỗi 5 Cộng Hưởng (tối đa +8%)."
+      "summary": "Mỗi đòn đánh Lực thứ 3 gây 1 tầng Thư Hồn; phần sát thương thần hồn nhận +2% hệ số thần hồn mỗi 5 Cộng Hưởng (tối đa +8%)."
     },
     "Struck, She Rings": {
       "name": "Chạm Vào Là Ngân",
@@ -2677,7 +2677,7 @@
     },
     "Ten Thousand Swords": {
       "name": "Vạn Kiếm",
-      "summary": "Mỗi lần kích hoạt kiếm chiêu cũng phóng ra một đòn kích hoạt huyễn kiếm (c_trig 0.35). Đóng: Bạn không được lắp chiêu thức nào không phải kiếm chiêu."
+      "summary": "Mỗi lần kích hoạt kiếm chiêu cũng phóng ra một đòn kích hoạt huyễn kiếm (uy lực 35%). Đóng: Bạn không được lắp chiêu thức nào không phải kiếm chiêu."
     },
     "Ten Thousand Swords Return": {
       "name": "Vạn Kiếm Quy Tông",
@@ -2697,7 +2697,7 @@
     },
     "Thaw the Ice": {
       "name": "Tan Băng Giá",
-      "summary": "Lò Tan Băng (ln-thawing-brazier): được nuôi bằng Hỏa khí của người giữ, nó làm tan một gang băng cũ mỗi giờ và giữ cho không khí trong đại điện đóng băng luôn dễ thở khi đang cháy."
+      "summary": "Lò Tan Băng: được nuôi bằng Hỏa khí của người giữ, nó làm tan một gang băng cũ mỗi giờ và giữ cho không khí trong đại điện đóng băng luôn dễ thở khi đang cháy."
     },
     "The Answer": {
       "name": "Lời Đáp",
@@ -2721,7 +2721,7 @@
     },
     "The Birds Bring the Fire": {
       "name": "Chim Mang Lửa Đến",
-      "summary": "Nhẫn Cành Ngô Đồng (pm-wutong-twig-ring): Mỗi đòn đánh trúng của đồng hành chim cho bạn 1 tầng Hỏa trong 4 giây."
+      "summary": "Nhẫn Cành Ngô Đồng: Mỗi đòn đánh trúng của đồng hành chim cho bạn 1 tầng Hỏa trong 4 giây."
     },
     "The Birds Fight First": {
       "name": "Chim Đánh Trước",
@@ -2781,7 +2781,7 @@
     },
     "The Drawn Thread": {
       "name": "Sợi Chỉ Kéo Căng",
-      "summary": "Kim Châm Quấn Chỉ (cl-golden-reeling-needle): mỗi đòn của chiêu Hỏa kéo ra một Sợi Chỉ (tồn tại 8 giây mỗi sợi); mỗi Sợi Chỉ giảm 2% tỷ lệ né tránh của địch."
+      "summary": "Kim Châm Quấn Chỉ: mỗi đòn của chiêu Hỏa kéo ra một Sợi Chỉ (tồn tại 8 giây mỗi sợi); mỗi Sợi Chỉ giảm 2% tỷ lệ né tránh của địch."
     },
     "The Earned Rest": {
       "name": "Nghỉ Ngơi Xứng Đáng",
@@ -2809,7 +2809,7 @@
     },
     "The Fight Runs on Your Clock": {
       "name": "Trận Đấu Chạy Theo Nhịp Của Ngươi",
-      "summary": "Ngưỡng hồi chiêu tối thiểu (cooldown_min) của ngươi thấp hơn 25%. Đóng: Chiêu thức của ngươi tiêu hao thêm 40% linh lực."
+      "summary": "Ngưỡng hồi chiêu tối thiểu của ngươi thấp hơn 25%. Đóng: Chiêu thức của ngươi tiêu hao thêm 40% linh lực."
     },
     "The Fire Lingers": {
       "name": "Ngọn Lửa Còn Vương",
@@ -2821,7 +2821,7 @@
     },
     "The Five Marks Shine": {
       "name": "Ngũ Sắc Tỏa Sáng",
-      "summary": "Ngũ Sắc Bào (pm-five-colour-robe): Mỗi khi ngươi tiêu hao đủ bộ lông vũ ngũ sắc, ngươi nhận được hộ thuẫn bằng 6% khí huyết trong 4 giây."
+      "summary": "Ngũ Sắc Bào: Mỗi khi ngươi tiêu hao đủ bộ lông vũ ngũ sắc, ngươi nhận được hộ thuẫn bằng 6% khí huyết trong 4 giây."
     },
     "The Flame Turns Green": {
       "name": "Ngọn Lửa Hóa Xanh",
@@ -2829,7 +2829,7 @@
     },
     "The Flood Feeds the Garden": {
       "name": "Lũ Lụt Tưới Vườn",
-      "summary": "Vũ Ký, đủ bộ (3 món): mỗi giây trận lụt (flood_sec) hoặc thế Trận Địa của ngươi tồn tại, ngươi nhận 1 tầng tăng ích Mộc trong 6 giây. Khi trận lụt kết thúc, mỗi tầng tăng ích Mộc trên người ngươi hồi phục 1% khí huyết tối đa..."
+      "summary": "Vũ Ký, đủ bộ (3 món): mỗi giây trận lụt hoặc thế Trận Địa của ngươi tồn tại, ngươi nhận 1 tầng tăng ích Mộc trong 6 giây. Khi trận lụt kết thúc, mỗi tầng tăng ích Mộc trên người ngươi hồi phục 1% khí huyết tối đa..."
     },
     "The Forest Closes": {
       "name": "Rừng Khép Lại",
@@ -2865,11 +2865,11 @@
     },
     "The Goat Knows": {
       "name": "Dê Biết Đường",
-      "summary": "Thụ Âm Dương Linh (ls-thu-am-goat-bell): chuông reo một lần trước khi người giữ bước vào vùng đất có độc; trong trận đấu, tầng độc hoặc lời nguyền đầu tiên áp dụng lên người giữ mỗi trận bị từ chối."
+      "summary": "Thụ Âm Dương Linh: chuông reo một lần trước khi người giữ bước vào vùng đất có độc; trong trận đấu, tầng độc hoặc lời nguyền đầu tiên áp dụng lên người giữ mỗi trận bị từ chối."
     },
     "The Good Rain Knows Its Season": {
       "name": "Mưa Lành Biết Mùa",
-      "summary": "Cờ Chiêu Cốc Vũ: trong 10 giây đầu trận, lượng hồi phục của ngươi giảm một nửa (heal_taken -50); từ giây thứ 10 trở đi khi đang cầm, ngươi hồi phục 1% khí huyết tối đa mỗi giây."
+      "summary": "Cờ Chiêu Cốc Vũ: trong 10 giây đầu trận, lượng hồi phục của ngươi giảm một nửa; từ giây thứ 10 trở đi khi đang cầm, ngươi hồi phục 1% khí huyết tối đa mỗi giây."
     },
     "The Great Sound Is Silent": {
       "name": "Đại Âm Hi Thanh",
@@ -2881,7 +2881,7 @@
     },
     "The Harvest Bell": {
       "name": "Chuông Thu Hoạch",
-      "summary": "Sơ Thúc Linh (cl-first-sheaf-bell): mỗi trận một lần, khi ngươi rơi xuống dưới nửa khí huyết, ngươi hồi phục 2% khí huyết tối đa mỗi giây trong 4 giây."
+      "summary": "Sơ Thúc Linh: mỗi trận một lần, khi ngươi rơi xuống dưới nửa khí huyết, ngươi hồi phục 2% khí huyết tối đa mỗi giây trong 4 giây."
     },
     "The Held Voice": {
       "name": "Tiếng Vọng Được Giữ",
@@ -2917,7 +2917,7 @@
     },
     "The Lamp That Is Not Out": {
       "name": "Ngọn Đèn Chưa Tắt",
-      "summary": "Bất Miên Đăng (vtd-unsleeping-lamp): khi đèn sáng, ấn hộ thân của nàng kéo dài thêm 4 giây, và ấn đầu tiên của nàng tắt mỗi trận sẽ tự thắp sáng lại một lần."
+      "summary": "Bất Miên Đăng: khi đèn sáng, ấn hộ thân của nàng kéo dài thêm 4 giây, và ấn đầu tiên của nàng tắt mỗi trận sẽ tự thắp sáng lại một lần."
     },
     "The Last Bridge": {
       "name": "Cây Cầu Cuối Cùng",
@@ -3025,7 +3025,7 @@
     },
     "The Robe Drinks First": {
       "name": "Áo Bào Uống Máu Trước",
-      "summary": "Huyết Bào (dm-blood-red-robe): Lần đầu tiên mỗi trận ngươi chịu một đòn khiến khí huyết xuống dưới một nửa, áo bào sẽ uống máu thay: sát thương của đòn đó giảm một nửa, và sắc đỏ của áo bào đậm dần cho đến khi..."
+      "summary": "Huyết Bào: Lần đầu tiên mỗi trận ngươi chịu một đòn khiến khí huyết xuống dưới một nửa, áo bào sẽ uống máu thay: sát thương của đòn đó giảm một nửa, và sắc đỏ của áo bào đậm dần cho đến khi..."
     },
     "The Robe Is Never Dry": {
       "name": "Áo Bào Không Bao Giờ Khô",
@@ -3033,7 +3033,7 @@
     },
     "The Scroll Before the Painting": {
       "name": "Cuộn Tranh Trước Bức Họa",
-      "summary": "Tố Quyên Quyển: khi phân thân phản chiếu của ngươi còn tồn tại (double_up == 1), mỗi nhịp hộ thuẫn thân pháp của ngươi mất một phần mười đỉnh điểm khi đang trên nửa đỉnh điểm và tăng thêm 3% khí huyết tối đa, trong khi..."
+      "summary": "Tố Quyên Quyển: khi phân thân phản chiếu của ngươi còn tồn tại, mỗi nhịp hộ thuẫn thân pháp của ngươi mất một phần mười đỉnh điểm khi đang trên nửa đỉnh điểm và tăng thêm 3% khí huyết tối đa, trong khi..."
     },
     "The Scroll of Ten Thousand Verses": {
       "name": "Vạn Thi Quyển",
@@ -3081,7 +3081,7 @@
     },
     "The Swallow Returns": {
       "name": "Chim Én Trở Về",
-      "summary": "Quạt Yến Đường (cl-swallow-hall-fan): mỗi trận một lần, chiêu thức đầu tiên của ngươi được thi triển lại sau 3 giây với 40% uy lực."
+      "summary": "Quạt Yến Đường: mỗi trận một lần, chiêu thức đầu tiên của ngươi được thi triển lại sau 3 giây với 40% uy lực."
     },
     "The Swallow Returns to Its Nest": {
       "name": "Chim Én Về Tổ",
@@ -3093,7 +3093,7 @@
     },
     "The Thread Catches": {
       "name": "Chỉ Bắt Lửa",
-      "summary": "Thoi Hồng Vân (chc-red-cloud-shuttle): khi kẻ địch bị trói bởi hai sợi chỉ của người giữ cùng lúc, cả hai sợi chỉ đều bắt lửa: 2 tầng Hỏa (6 giây) và một đợt thiêu đốt ngắn (1 tầng Hỏa trong 3 giây)."
+      "summary": "Thoi Hồng Vân: khi kẻ địch bị trói bởi hai sợi chỉ của người giữ cùng lúc, cả hai sợi chỉ đều bắt lửa: 2 tầng Hỏa (6 giây) và một đợt thiêu đốt ngắn (1 tầng Hỏa trong 3 giây)."
     },
     "The Tide Turns": {
       "name": "Thủy Triều Đảo Chiều",
@@ -3105,7 +3105,7 @@
     },
     "The Toll": {
       "name": "Tiếng Chuông Thu Phí",
-      "summary": "Ấn Thu Phí Đá Khóa (cl-keystone-toll-seal): mỗi đòn tấn công ngươi đỡ được sẽ hút 1% linh lực của kẻ tấn công sang cho ngươi."
+      "summary": "Ấn Thu Phí Đá Khóa: mỗi đòn tấn công ngươi đỡ được sẽ hút 1% linh lực của kẻ tấn công sang cho ngươi."
     },
     "The Treasury Key": {
       "name": "Chìa Khóa Bảo Khố",
@@ -3129,7 +3129,7 @@
     },
     "The Unplayed Note": {
       "name": "Nốt Nhạc Chưa Gảy",
-      "summary": "Cầm Không Dây Cầm Tượng (vh-stringless-zither): Khi ngươi giữ sự tĩnh lặng của Tăng Nhân Nghỉ Ngơi, cây đàn này sẽ gảy nốt nhạc mà ngươi chưa gảy: chiêu thức cầm khúc tiếp theo ngươi thi triển sau khi hết tĩnh lặng không tốn linh lực."
+      "summary": "Cầm Không Dây Cầm Tượng: Khi ngươi giữ sự tĩnh lặng của Tăng Nhân Nghỉ Ngơi, cây đàn này sẽ gảy nốt nhạc mà ngươi chưa gảy: chiêu thức cầm khúc tiếp theo ngươi thi triển sau khi hết tĩnh lặng không tốn linh lực."
     },
     "The Unspent Bolt": {
       "name": "Tia Sét Chưa Phóng",
@@ -3197,7 +3197,7 @@
     },
     "Thread of the Nest": {
       "name": "Sợi Chỉ Tổ Chim",
-      "summary": "Cờ Chỉ Tổ (pm-nest-thread-banner): Khi trận pháp (một Trận Vực) của người giữ đang mở, người giữ chịu ít hơn 10% sát thương Hỏa và các hộ thuẫn của người giữ kéo dài thêm một giây."
+      "summary": "Cờ Chỉ Tổ: Khi trận pháp (một Trận Vực) của người giữ đang mở, người giữ chịu ít hơn 10% sát thương Hỏa và các hộ thuẫn của người giữ kéo dài thêm một giây."
     },
     "Thrown Pill": {
       "name": "Ném Đan",
@@ -3301,7 +3301,7 @@
     },
     "Twin Soul Strike": {
       "name": "Song Hồn Kích",
-      "summary": "Thời gian khóa Hồn của ngươi ngắn hơn 25%; thi triển ngay khi hết khóa nhận +10% x_soul."
+      "summary": "Thời gian khóa Hồn của ngươi ngắn hơn 25%; thi triển ngay khi hết khóa nhận +10% uy lực thần hồn."
     },
     "Twin Talisman": {
       "name": "Phù Đôi",
@@ -3333,7 +3333,7 @@
     },
     "Under the Locust": {
       "name": "Dưới Bóng Hòe",
-      "summary": "Ấn Cổ Hòe (cl-old-locust-seal): trong 10 giây đầu trận đấu, kết giới Thủy và Mộc của ngươi mạnh hơn 20%."
+      "summary": "Ấn Cổ Hòe: trong 10 giây đầu trận đấu, kết giới Thủy và Mộc của ngươi mạnh hơn 20%."
     },
     "Under the Umbrella": {
       "name": "Dưới Tán Ô",
@@ -3385,7 +3385,7 @@
     },
     "Until It Stops Wanting": {
       "name": "Cho Đến Khi Ngừng Mong Đợi",
-      "summary": "Bộ Thủ Vọng Lê Hoa, đủ bộ (3 món): mỗi công pháp Hàn Chung Bảo Điển ngươi thi triển khi địch đang bị khống chế bởi Ấn Băng (seal_hold, Thở Nặng, hoặc Thời Gian Chậm Lại) khiến thời gian giữ ấn kéo dài thêm 1 giây, và giảm sát thương..."
+      "summary": "Bộ Thủ Vọng Lê Hoa, đủ bộ (3 món): mỗi công pháp Hàn Chung Bảo Điển ngươi thi triển khi địch đang bị khống chế bởi Ấn Băng (Thở Nặng, hoặc Thời Gian Chậm Lại) khiến thời gian giữ ấn kéo dài thêm 1 giây, và giảm sát thương..."
     },
     "Unwavering Edge": {
       "name": "Lưỡi Kiếm Kiên Định",
@@ -3521,7 +3521,7 @@
     },
     "What Hurts You, Wrap": {
       "name": "Bao Bọc Nỗi Đau",
-      "summary": "Nguyệt Ánh Minh Châu, trọn bộ (3 món): mỗi công pháp địch bị hộ thuẫn của ngươi hấp thụ sẽ tích 1 Xà Cừ lên Quyền Châu; khi Quyền Châu tiêu hao Xà Cừ, hộ thuẫn thế thủ của ngươi đóng băng bất khả phá trong 2 giây (ward_fixed) và chiêu Thi Pháp tiếp theo..."
+      "summary": "Nguyệt Ánh Minh Châu, trọn bộ (3 món): mỗi công pháp địch bị hộ thuẫn của ngươi hấp thụ sẽ tích 1 Xà Cừ lên Quyền Châu; khi Quyền Châu tiêu hao Xà Cừ, hộ thuẫn thế thủ của ngươi đóng băng bất khả phá trong 2 giây và chiêu Thi Pháp tiếp theo..."
     },
     "What Is Drawn Becomes Real": {
       "name": "Họa Long Điểm Tinh",
@@ -3601,7 +3601,7 @@
     },
     "Within a Breath": {
       "name": "Trong Khoảnh Khắc",
-      "summary": "Hắc Phong Đao (dm-black-wind-sabre): Hút máu từ thanh đao này được nhân đôi trong giây đầu tiên sau một đòn bạo kích và không có tác dụng đối với kẻ địch đã dưới 10% khí huyết."
+      "summary": "Hắc Phong Đao: Hút máu từ thanh đao này được nhân đôi trong giây đầu tiên sau một đòn bạo kích và không có tác dụng đối với kẻ địch đã dưới 10% khí huyết."
     },
     "Wood Begets Fire": {
       "name": "Mộc Sinh Hỏa",
@@ -4373,7 +4373,7 @@
     },
     "Cloud Body": {
       "name": "Vân Thân",
-      "summary": "Nhận 1 ô thoát thân khóa loại (free_slots[escape] +1) để chiêu thức thoát thân không chiếm ô thường. Đánh đổi: Trận thắng không bao giờ tính là hạ gục địch."
+      "summary": "Nhận 1 ô thoát thân khóa loại để chiêu thức thoát thân không chiếm ô thường. Đánh đổi: Trận thắng không bao giờ tính là hạ gục địch."
     },
     "Cloud Cushion": {
       "name": "Đệm Mây",
@@ -4497,7 +4497,7 @@
     },
     "Curse on the Killer": {
       "name": "Nguyền Kẻ Sát Nhân",
-      "summary": "Lời nguyền ngươi đặt lên địch kháng lại việc bị thanh tẩy (curse_fast)."
+      "summary": "Lời nguyền ngươi đặt lên địch kháng lại việc bị thanh tẩy."
     },
     "Cut All Ties": {
       "name": "Tuyệt Tình",
@@ -5449,7 +5449,7 @@
     },
     "Hard Frame": {
       "name": "Khung Cứng",
-      "summary": "Nhận +50% kháng trì hoãn (timer_resist_pct), giảm một nửa làm chậm hồi chiêu, Chậm Thời Gian và Nặng Nề lên ngươi."
+      "summary": "Nhận +50% kháng trì hoãn, giảm một nửa làm chậm hồi chiêu, Chậm Thời Gian và Nặng Nề lên ngươi."
     },
     "Hard Head": {
       "name": "Cứng Đầu",
@@ -5497,7 +5497,7 @@
     },
     "Heartless Strength": {
       "name": "Vô Tình Chi Lực",
-      "summary": "Khi không mang đồng hành, gây L5 +15 và nhận +10% x_soul."
+      "summary": "Khi không mang đồng hành, gây L5 +15 và nhận +10% uy lực thần hồn."
     },
     "Heat Haze": {
       "name": "Nhiệt Khí Mờ Mịt",
@@ -6217,7 +6217,7 @@
     },
     "Mirage Strike": {
       "name": "Kích Ảo",
-      "summary": "Sau khi né tránh, đòn Thần Hồn kế tiếp nhận +5% x_soul."
+      "summary": "Sau khi né tránh, đòn Thần Hồn kế tiếp nhận +5% uy lực thần hồn."
     },
     "Mirror Ward": {
       "name": "Hộ Gương",
@@ -6349,7 +6349,7 @@
     },
     "Netherworld": {
       "name": "U Minh Giới",
-      "summary": "Quỷ Môn và đòn đồng hành tự do nhóm Quỷ Hỏa (+25% x_soul). Đánh đổi: Đòn đánh không phải hồn kích giảm 30% sát thương (L2 -30)."
+      "summary": "Quỷ Môn và đòn đồng hành tự do nhóm Quỷ Hỏa (+25% uy lực thần hồn). Đánh đổi: Đòn đánh không phải hồn kích giảm 30% sát thương (L2 -30)."
     },
     "Never Forgive": {
       "name": "Vĩnh Bất Tha Thứ",
@@ -6713,7 +6713,7 @@
     },
     "Perjurer's Bane": {
       "name": "Khắc Tinh Kẻ Bội Thề",
-      "summary": "Lời nguyền ngươi đặt lên kẻ bội thề kháng lại việc bị thanh tẩy (curse_fast)."
+      "summary": "Lời nguyền ngươi đặt lên kẻ bội thề kháng lại việc bị thanh tẩy."
     },
     "Petal Rain": {
       "name": "Hoa Vũ",
@@ -7061,7 +7061,7 @@
     },
     "Rewrite a Law": {
       "name": "Cải Pháp",
-      "summary": "Dịch chuyển một hằng số chiến đấu (cooldown_min, soul_lockout, trigger_depth, cleanse_share, hoặc stack cap) 10% có lợi cho ngươi. Đánh đổi: Đòn đánh gây ít hơn 15% sát thương (L2 -15)."
+      "summary": "Dịch chuyển một hằng số chiến đấu (hồi chiêu tối thiểu, khóa thần hồn, tầng kích hoạt, tỉ lệ thanh tẩy, hoặc giới hạn tầng) 10% có lợi cho ngươi. Đánh đổi: Đòn đánh gây ít hơn 15% sát thương (L2 -15)."
     },
     "Rhythm of Palms": {
       "name": "Chưởng Vận",
@@ -7257,7 +7257,7 @@
     },
     "Send On": {
       "name": "Tiễn Đưa",
-      "summary": "Đòn Thần Hồn nhận +1% x_soul mỗi 2 điểm phần trăm sinh lực của địch dưới 50% (tối đa +25%)."
+      "summary": "Đòn Thần Hồn nhận +1% uy lực thần hồn mỗi 2 điểm phần trăm sinh lực của địch dưới 50% (tối đa +25%)."
     },
     "Set Against the Charge": {
       "name": "Nghênh Xung",
@@ -7569,7 +7569,7 @@
     },
     "Sow Demons": {
       "name": "Gieo Tâm Ma",
-      "summary": "Đòn Thần Hồn của ngươi thêm 2 tâm ma chiến đấu cho địch; mỗi 10 điểm gây Trì Hoãn và ban +2% x_soul."
+      "summary": "Đòn Thần Hồn của ngươi thêm 2 tâm ma chiến đấu cho địch; mỗi 10 điểm gây Trì Hoãn và ban +2% uy lực thần hồn."
     },
     "Spare Them": {
       "name": "Tha",
@@ -8617,7 +8617,7 @@
     },
     "Which Blow Was Real": {
       "name": "Hư Thực Mạc Trắc",
-      "summary": "Tối đa 3 Hư Chiêu không chiếm ô chiêu thức (free_slots[feint] +3). Đánh đổi: Chiêu thức không phải hư chiêu tốn thêm 30% linh lực."
+      "summary": "Tối đa 3 Hư Chiêu không chiếm ô chiêu thức. Đánh đổi: Chiêu thức không phải hư chiêu tốn thêm 30% linh lực."
     },
     "Which One Is Dreaming": {
       "name": "Trang Chu Mộng Điệp",

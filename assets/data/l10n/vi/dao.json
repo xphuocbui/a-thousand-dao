@@ -6,145 +6,145 @@
     "am_duong": {
       "name": "Âm Dương Đạo",
       "title": "Lưỡng Nghi",
-      "gloss": "Yin and Yang — the Two Forms",
-      "summary": "Balanced Cold/Chaos and Fire/Light strikes, day-night rhythm, and paired Burn-Ice stacks."
+      "gloss": "Âm Dương — Lưỡng Nghi",
+      "summary": "Cân bằng đòn Hàn/Hỗn Độn và Hỏa/Quang, nhịp luân chuyển nhật nguyệt và cộng hưởng chồng tầng Bỏng–Băng."
     },
     "bang": {
       "name": "Băng Đạo",
       "title": "Băng Tâm",
-      "gloss": "Ice — Ice Heart",
+      "gloss": "Băng — Băng Tâm",
       "summary": "Tầng Băng gây bất lợi làm tăng tiêu hao linh lực, hộ thuẫn Băng Xuyên nhiều lớp, Đông Kết làm chậm thời gian xuất chiêu và bùng nổ sát thương Hàn."
     },
     "cam": {
       "name": "Cầm Đạo",
       "title": "Thiên Lại",
-      "gloss": "Music — the Pipes of Heaven",
+      "gloss": "Âm Nhạc — Thiên Lại",
       "summary": "Chuỗi Cộng Hưởng, nhịp điệu Cầm kết hợp Lực và Thần Hồn, Chiến Cổ tăng tốc linh thú, khúc Tiêu trấn tĩnh và Vô Thanh khóa chiêu theo nhịp."
     },
     "can_khon": {
       "name": "Càn Khôn Đạo",
       "title": "Tụ Lý Càn Khôn",
-      "gloss": "Space — Heaven and Earth in a Sleeve",
-      "summary": "Spatial blinks, Force rifts that crack wards, sleeve storage, earth-folding travel, and sealed duels."
+      "gloss": "Không Gian — Tụ Lý Càn Khôn",
+      "summary": "Thuấn di không gian, khe nứt Lực phá hộ thuẫn, nạp vật trong tay áo, súc địa thành thốn và phong ấn quyết đấu."
     },
     "dan": {
       "name": "Đan Đạo",
       "title": "Cửu Chuyển",
-      "gloss": "Alchemy — the Nine Turnings",
+      "gloss": "Đan Đạo — Cửu Chuyển",
       "summary": "Đai Đan chiến đấu, linh điền trù phú, ném đan Hàn/Độc/Hỏa, linh thiện bồi bổ và y thuật thanh tẩy bất lợi."
     },
     "hoa": {
       "name": "Hỏa Đạo",
       "title": "Phần Thiên",
-      "gloss": "Fire — Burning Heaven",
-      "summary": "Unbounded Burn stacks, Lava conversion, Pill Fire alchemy, Ash bursts, and Phoenix rebirth."
+      "gloss": "Hỏa — Phần Thiên",
+      "summary": "Chồng tầng Thiêu Đốt vô hạn, chuyển hóa Dung Nham, Đan Hỏa luyện chế, bộc phát Tro Tàn và Niết Bàn tái sinh."
     },
     "hoa_paint": {
       "name": "Họa Đạo",
       "title": "Thi Họa",
-      "gloss": "Painting — Poetry and Painting",
+      "gloss": "Hội Họa — Thi Họa",
       "summary": "Mặc thú vẽ từ thần thức, trải tranh sơn thủy trên trận địa, chân dung sao chép chỉ số, chuỗi bút pháp tuần hoàn và thi quyển sống."
     },
     "hon": {
       "name": "Hồn Đạo",
       "title": "Nguyên Thần",
-      "gloss": "Soul — the Primordial Spirit",
-      "summary": "Thần thức supremacy, soul-strike sniping, soul reflection wards, spirit servants, and puppetry."
+      "gloss": "Thần Hồn — Nguyên Thần",
+      "summary": "Thần thức áp đảo, điểm sát thần hồn, hộ thuẫn phản chấn tâm thần, linh bộc và khôi lỗi."
     },
     "hon_don": {
       "name": "Hỗn Độn Đạo",
       "title": "Hồng Mông",
-      "gloss": "Primordial Chaos — the Primal Haze",
+      "gloss": "Hỗn Độn — Hồng Mông",
       "summary": "Sát thương Hỗn Độn xuyên hộ thuẫn, chiêu thức Vô Hình hưởng đủ mọi hệ, Xâm Thực bào mòn kháng tính và hợp nhất tầng Hỗn Độn."
     },
     "kiem": {
       "name": "Kiếm Đạo",
       "title": "Kiếm Tâm Thông Minh",
-      "gloss": "The Sword — a Sword Heart, Clear and Bright",
-      "summary": "Precision blades, flying swords, cold steel, edge body, and unmoving sword intent."
+      "gloss": "Kiếm Đạo — Kiếm Tâm Thông Minh",
+      "summary": "Kiếm chiêu tinh chuẩn, phi kiếm ngự không, hàn thiết sắc bén, kiếm cốt hộ thân và kiếm ý bất động."
     },
     "kim": {
       "name": "Kim Đạo",
       "title": "Bách Luyện",
-      "gloss": "Metal — Hundred Temperings",
-      "summary": "Refined Physical penetration, anvil body shields, forge artifact scaling, and Metal edge stacks."
+      "gloss": "Kim — Bách Luyện",
+      "summary": "Xuyên giáp vật lý tinh luyện, nhục thân thiết châm, cộng hưởng pháp bảo rèn đúc và tích tầng Kim Phong."
     },
     "ky_craft": {
       "name": "Kỹ Đạo",
       "title": "Thiên Công",
-      "gloss": "Craft — Heaven's Craftsmanship",
+      "gloss": "Luyện Khí Tạo Vật — Thiên Công",
       "summary": "Pháp bảo tự rèn vượt trội, tinh thông chu sa vẽ phù, chế tác khôi lỗi, bày trận cấp tốc và lấy linh thạch làm nhiên liệu."
     },
     "loi": {
       "name": "Lôi Đạo",
       "title": "Cửu Thiên Lôi",
-      "gloss": "Thunder — Thunder of the Nine Heavens",
-      "summary": "Crit-storm Lightning speed, self-carried tribulation bolts, Thunder Body, and purging cleanses."
+      "gloss": "Lôi — Cửu Thiên Lôi",
+      "summary": "Bão bạo kích tốc độ cao, tự dẫn thiên lôi, Lôi Thể tôi luyện và thanh tẩy tà uế."
     },
     "moc": {
       "name": "Mộc Đạo",
       "title": "Khô Vinh",
-      "gloss": "Wood — Wither and Bloom",
-      "summary": "Growing regeneration and Poison stacks, thorny retaliation, forest companions, and Blossom bursts."
+      "gloss": "Mộc — Khô Vinh",
+      "summary": "Hồi phục sinh trưởng cùng chồng tầng Độc, gai nhọn phản thương, linh thú rừng sâu và bộc phát Nở Hoa."
     },
     "nghich": {
       "name": "Nghịch Đạo",
       "title": "Nghịch Thiên Cải Mệnh",
-      "gloss": "Defying Heaven — Defy Heaven, Change Fate",
-      "summary": "Power from fighting behind or upward against higher realms, single-hit caps, and fate rerolls."
+      "gloss": "Nghịch Thiên — Nghịch Thiên Cải Mệnh",
+      "summary": "Sức mạnh bùng nổ khi nghịch cảnh hay vượt cấp đối đầu cường giả, giới hạn sát thương đơn kích và đảo ngược số mệnh."
     },
     "nhan_qua": {
       "name": "Nhân Quả Đạo",
       "title": "Gieo Nhân Gặt Quả",
-      "gloss": "Karma — Sow the Cause, Reap the Fruit",
+      "gloss": "Nhân Quả — Gieo Nhân Gặt Quả",
       "summary": "Tích Nghiệp bùng phát sát thương Hỗn Độn, Mượn Lực ứng trước uy lực rồi hoàn trả, Báo Ứng phản đòn, gieo thiện nhân và Đoạn thanh tẩy."
     },
     "tho": {
       "name": "Thổ Đạo",
       "title": "Bất Động Sơn",
-      "gloss": "Earth — Unmoving Mountain",
-      "summary": "Gravity health-scaled Force, mountain block, timer-delaying quakes, Dust Wall stacks, and Deep Roots."
+      "gloss": "Thổ — Bất Động Sơn",
+      "summary": "Trọng lực quy đổi từ khí huyết, sơn nhạc đỡ đòn, địa chấn trì hoãn nhịp địch, tầng Trần Tường và Căn Cơ Thâm Hậu."
     },
     "thoi": {
       "name": "Thời Đạo",
       "title": "Quang Âm",
-      "gloss": "Time — Passing Light",
-      "summary": "Herb ageing, lifespan, art-speed haste, Slowed Time control, and combat Rewind."
+      "gloss": "Thời Gian — Quang Âm",
+      "summary": "Thúc chín linh thảo, kéo dài thọ nguyên, gia tốc thi triển, Trì Hoãn Thời Gian và Nghịch Chuyển chiến cuộc."
     },
     "thu": {
       "name": "Thú Đạo",
       "title": "Bách Thú",
-      "gloss": "Beasts — a Hundred Beasts",
+      "gloss": "Ngự Thú — Bách Thú",
       "summary": "Nâng trần chia sẻ uy lực linh thú, cộng hưởng Bầy Đàn tại động phủ, Dã Hình hóa thú, khế ước trọn đời và săn bắt yêu thú."
     },
     "thu_keep": {
       "name": "Thủ Đạo",
       "title": "Thủ Hộ",
-      "gloss": "Keeping — the Keeper",
+      "gloss": "Thủ Hộ — Người Gìn Giữ",
       "summary": "Hộ thuẫn Thuẫn Tường gia cường lẫn nhau, bảo hộ cứ điểm vững chãi, Phản Thủ chặn đứng đòn đánh và Canh Giữ tự hồi hộ thuẫn."
     },
     "thuy": {
       "name": "Thủy Đạo",
       "title": "Nhược Thủy",
-      "gloss": "Water — Like Water",
-      "summary": "Deep linh lực pools, art-chain flows, 12-second tidal waves, monsoon healing, and river travel."
+      "gloss": "Thủy — Nhược Thủy",
+      "summary": "Linh lực thâm hậu, liên hoàn chiêu thức, sóng triều 12 giây, mưa mùa trị thương và tốc hành đường thủy."
     },
     "tieu_dao": {
       "name": "Tiêu Dao Đạo",
       "title": "Tiêu Dao Du",
-      "gloss": "Free Wandering — Free and Easy Wandering",
+      "gloss": "Tiêu Dao — Tiêu Dao Du",
       "summary": "Giao thương khắp các tông môn không cần nhập môn, ngự mây du hành, cơ duyên trên đường, tự tiêu tâm ma và thoát thân không thể cản."
     },
     "tran_array": {
       "name": "Trận Đạo",
       "title": "Phong Thủy",
-      "gloss": "Arrays — Wind and Water",
+      "gloss": "Trận Pháp — Phong Thủy",
       "summary": "Liên Trận song hành, dẫn linh mạch chiến đấu, Phù Trận phóng phù liên hoàn, Hộ Trận bảo lưu linh lực và giữ vững động phủ."
     },
     "vo_vi": {
       "name": "Vô Vi Đạo",
       "title": "Vô Vi Nhi Trị",
-      "gloss": "Non-Action — Rule by Not Acting",
+      "gloss": "Vô Vi — Vô Vi Nhi Trị",
       "summary": "Tích tầng Tĩnh khi chưa xuất chiêu, khuếch đại sát thương ngoài chiêu thức, Thuận Thế Hoàn Lực, nhu năng khắc cương và miễn nhiễm phản đòn."
     },
     "am": {
@@ -390,13 +390,13 @@
     "phong_nguyet": {
       "name": "Phong Nguyệt Đạo",
       "title": "Phong Hoa Tuyết Nguyệt",
-      "gloss": "Wind, Flowers, Snow, Moon",
+      "gloss": "Phong Hoa Tuyết Nguyệt",
       "summary": "Bộ cộng hưởng Tứ Cảnh, bạo kích hồi máu, chuỗi Phong Tống Hoa luân chuyển tốc độ với hồi phục và Tuyết Lạc tĩnh tâm."
     },
     "quang": {
       "name": "Quang Đạo",
       "title": "Quang Minh",
-      "gloss": "Radiance — Light Laid Bare",
+      "gloss": "Quang Minh — Chân Quang Hiển Lộ",
       "summary": "Duy trì Hiển Lộ trừ kháng, Tịnh Trừ bóc tầng cường hóa, Hào Quang chặn sát thương Hỗn Độn và Thần Hồn, Phán Xét trừng phạt nguyền rủa."
     },
     "quy": {
@@ -408,25 +408,25 @@
     "sat": {
       "name": "Sát Đạo",
       "title": "Tu La",
-      "gloss": "Killing — the Asura Way",
+      "gloss": "Sát Lục — Tu La Chi Đạo",
       "summary": "Trảm Sát kết liễu địch thấp máu, chuỗi thắng Chiến Liên, Lưỡng Bại Câu Thương tăng uy lực theo máu đã mất và Sát Ý áp chế khai trận."
     },
     "si": {
       "name": "Si Đạo",
       "title": "Si",
-      "gloss": "Obsession — One Thought Above All",
+      "gloss": "Chấp Niệm — Nhất Niệm Độc Tôn",
       "summary": "Chuyên chú Nhất Niệm vào một hệ duy nhất, tầng Si Mê tăng dần, lấy tâm ma làm nhiên liệu Si Cuồng và luyện Tuyệt Kỹ để đời."
     },
     "sinh_tu": {
       "name": "Sinh Tử Đạo",
       "title": "Sinh Diệt",
-      "gloss": "Life and Death — Arising and Passing",
+      "gloss": "Sinh Tử — Sinh Diệt Luân Chuyển",
       "summary": "Chuyển hóa hồi máu tràn thành sát thương Quang, Khô Thủ khắc chế hồi phục, Hành Ranh vượt cửa tử, Thi Khí và dưỡng thọ Trường Sinh."
     },
     "su": {
       "name": "Sư Đạo",
       "title": "Truyền Đăng",
-      "gloss": "Teaching — Passing the Lamp",
+      "gloss": "Truyền Đạo — Truyền Đăng Kế Hỏa",
       "summary": "Thu nhận đệ tử trong thiên hạ, Giáo Học Tương Trưởng tăng ngộ tính, khuếch đại chiêu thức đã truyền thụ, chỉ điểm đột phá và lưu truyền di sản."
     },
     "tam": {
@@ -456,7 +456,7 @@
     "thau": {
       "name": "Thâu Đạo",
       "title": "Diệu Thủ",
-      "gloss": "Theft — the Wondrous Hand",
+      "gloss": "Thâu Đạo — Diệu Thủ Không Không",
       "summary": "Thâu Khí đoạt tầng cường hóa, Thâu Thuật sao chép chiêu thức vào ô trống, Khoái Thủ né đòn đầu và Biến Mất thoát thân chắc chắn."
     },
     "the": {
@@ -474,7 +474,7 @@
     "thien": {
       "name": "Thiền Đạo",
       "title": "Minh Tâm",
-      "gloss": "Zen — the Bright Heart",
+      "gloss": "Thiền Đạo — Minh Tâm Kiến Tính",
       "summary": "Lập Thệ Nguyện tự ước thúc để đổi lấy uy lực, Kim Cương Bất Hoại chặn Hỗn Độn, tâm Không trôi mọi nguyền rủa và bế quan Đốn Ngộ."
     },
     "thien_dao": {
@@ -486,7 +486,7 @@
     "thuong": {
       "name": "Thương Đạo",
       "title": "Phá Quân",
-      "gloss": "The Spear — the Army-Breaker",
+      "gloss": "Thương Đạo — Phá Quân Chi Thương",
       "summary": "Xuyên Hộ bỏ qua hộ thuẫn, Tiên Phát xuất chiêu trước, Phá Quân phá phòng tuyến, Thương Trận phản đâm và chuỗi Long Liên theo thứ tự ô chiêu."
     },
     "ti": {
@@ -498,7 +498,7 @@
     "tinh": {
       "name": "Tinh Đạo",
       "title": "Tinh Hà",
-      "gloss": "Stars — River of Stars",
+      "gloss": "Tinh Thần — Tinh Hà Lấp Lánh",
       "summary": "Thiên Trận mang trận pháp theo người ngay cả khi bị phục kích, bảy đòn giáng sao Lưu Tinh, Tinh Quang khắc né tránh và Bắc Đẩu dẫn lối."
     },
     "tinh_cam": {
@@ -510,13 +510,13 @@
     "tran_seal": {
       "name": "Trấn Đạo",
       "title": "Trấn Thiên",
-      "gloss": "Sealing — Suppressing Heaven",
+      "gloss": "Phong Ấn — Trấn Thiên Phong Pháp",
       "summary": "Vĩnh Cấm khóa chiêu liên hoàn, Phong Khí ép chi phí linh lực, thu phục linh thú, Lao Ngục khóa đường thoát và Tự Phong tích lực bùng nổ."
     },
     "tu_thoi": {
       "name": "Tứ Thời Đạo",
       "title": "Xuân Hạ Thu Đông",
-      "gloss": "Four Seasons — Spring, Summer, Autumn, Winter",
+      "gloss": "Tứ Thời — Xuân Hạ Thu Đông",
       "summary": "Thuận theo lịch bốn mùa: Xuân dưỡng sinh linh điền, Hạ bùng hỏa nộ, Thu thu hoạch kết liễu, Đông tĩnh tọa hộ thân và Luân Niên tích lũy theo năm tháng."
     },
     "tuu": {

@@ -1001,24 +1001,89 @@ func _connect_bound_signal(node: Node, nid: int, sig_name: StringName, cb: Calla
 		_bound_ui_entries.append({"id": nid, "sig": sig_name, "cb": cb})
 
 
+## Compacts freed controls out of `_bound_ui_entries` and `_dragging_sliders`.
+## Returns the number of dead entries removed.
+func prune_dead_ui_entries() -> int:
+	var before: int = _bound_ui_entries.size()
+	var write_idx: int = 0
+	for i in before:
+		var entry: Dictionary = _bound_ui_entries[i]
+		var eid: int = int(entry.get("id", 0))
+		var obj: Object = instance_from_id(eid)
+		if obj == null or not is_instance_valid(obj):
+			_dragging_sliders.erase(eid)
+			continue
+		if write_idx != i:
+			_bound_ui_entries[write_idx] = entry
+		write_idx += 1
+	if write_idx < before:
+		_bound_ui_entries.resize(write_idx)
+	var dead_sliders: Array[int] = []
+	for raw_sid in _dragging_sliders:
+		var sid: int = int(raw_sid)
+		var sobj: Object = instance_from_id(sid)
+		if sobj == null or not is_instance_valid(sobj):
+			dead_sliders.append(sid)
+	for sid in dead_sliders:
+		_dragging_sliders.erase(sid)
+	return before - write_idx
+
+
+func _on_bound_node_exiting(node_id: int) -> void:
+	_dragging_sliders.erase(node_id)
+	var obj: Object = instance_from_id(node_id)
+	var obj_valid: bool = obj != null and is_instance_valid(obj)
+	var write_idx: int = 0
+	for i in _bound_ui_entries.size():
+		var entry: Dictionary = _bound_ui_entries[i]
+		var eid: int = int(entry.get("id", 0))
+		if eid == node_id:
+			if obj_valid:
+				var sig_name: StringName = entry.get("sig", &"") as StringName
+				var cb: Callable = entry.get("cb", Callable()) as Callable
+				if sig_name != &"" and cb.is_valid() and obj.is_connected(sig_name, cb):
+					obj.disconnect(sig_name, cb)
+			continue
+		var other: Object = instance_from_id(eid)
+		if other == null or not is_instance_valid(other):
+			_dragging_sliders.erase(eid)
+			continue
+		if write_idx != i:
+			_bound_ui_entries[write_idx] = entry
+		write_idx += 1
+	if write_idx < _bound_ui_entries.size():
+		_bound_ui_entries.resize(write_idx)
+	if obj_valid and obj.has_meta(_UI_AUDIO_BOUND_META):
+		obj.remove_meta(_UI_AUDIO_BOUND_META)
+
+
 func _attach_ui_node(node: Node) -> void:
 	if node == null or not is_instance_valid(node) or node.has_meta(_UI_AUDIO_BOUND_META):
 		return
+	if _bound_ui_entries.size() >= 64:
+		prune_dead_ui_entries()
 	var nid: int = node.get_instance_id()
+	var bound: bool = false
 	if node is BaseButton:
 		node.set_meta(_UI_AUDIO_BOUND_META, true)
 		_connect_bound_signal(node, nid, &"pressed", _on_bound_button_pressed.bind(nid))
+		bound = true
 	elif node is TabContainer:
 		node.set_meta(_UI_AUDIO_BOUND_META, true)
 		_connect_bound_signal(node, nid, &"tab_changed", _on_bound_tab_changed.bind(nid))
+		bound = true
 	elif node is TabBar and not (node.get_parent() is TabContainer):
 		node.set_meta(_UI_AUDIO_BOUND_META, true)
 		_connect_bound_signal(node, nid, &"tab_changed", _on_bound_tab_changed.bind(nid))
+		bound = true
 	elif node is Slider:
 		node.set_meta(_UI_AUDIO_BOUND_META, true)
 		_connect_bound_signal(node, nid, &"drag_started", _on_bound_slider_drag_started.bind(nid))
 		_connect_bound_signal(node, nid, &"drag_ended", _on_bound_slider_drag_ended.bind(nid))
 		_connect_bound_signal(node, nid, &"value_changed", _on_bound_slider_value_changed.bind(nid))
+		bound = true
+	if bound:
+		_connect_bound_signal(node, nid, &"tree_exiting", _on_bound_node_exiting.bind(nid))
 
 
 static func _is_ui_audio_silent(node: Node) -> bool:

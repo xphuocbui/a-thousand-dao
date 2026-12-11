@@ -82,6 +82,8 @@ var _manual_sow_result: Dictionary = {}  # latest evaluate_manual_sow() result f
 var _manual_sow_plot: int = 0
 var _manual_sow_target: String = ""
 var _field_sow_selected: String = ""
+var _plant_all_queue: Array[String] = []
+var _plant_all_prev_free: int = -1
 var _alchemy_filter: String = "all"  # "all" | "ready" | "breakthrough" | "cultivation" | "recovery"
 var _alchemy_second_recipe: String = ""
 var _jump_buttons: Dictionary = {}  # section key -> Button in A1b SectionJumpBar
@@ -94,6 +96,8 @@ var _tracked_alchemy_brews: int = -1
 
 
 func _exit_tree() -> void:
+	_plant_all_queue.clear()
+	_plant_all_prev_free = -1
 	NonCombatVfxFx.cleanup_vfx_in(self)
 	_spirit_array_layer = null
 	_hero_panel = null
@@ -270,6 +274,8 @@ func reset_session() -> void:
 	_manual_sow_result.clear()
 	_manual_sow_plot = 0
 	_manual_sow_target = ""
+	_plant_all_queue.clear()
+	_plant_all_prev_free = -1
 	_jump_buttons.clear()
 	_trigger_btns.clear()
 	_g = null
@@ -284,10 +290,16 @@ func reset_session() -> void:
 	super.reset_session()
 
 
+## Number of remaining queued Spirit Field plots waiting for `[Plant All]` completion.
+func pending_plant_all_count() -> int:
+	return _plant_all_queue.size()
+
+
 ## Renders the Cave Abode view from [param v], syncing active spirit-array glow and firing ritual VFX on upgrades.
 func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 	super.show_view(v, section, is_locked)
 	_detect_abode_ritual_transitions(v)
+	_advance_plant_all_after_view(v)
 
 
 ## Highlights the matching section jump button and scrolls to [param key].
@@ -1597,7 +1609,7 @@ func _open_elements(work_id: String) -> void:
 
 
 ## Renders the Spirit Field (Linh Điền) plot manager: per-plot herb age/fit/Harvest,
-## [Harvest All Ripe], and manual Seed Sow / Bag Transplant controls (MP-02, ADR-0006).
+## [Harvest All Ripe], [Plant All (N)], and manual Seed Sow / Bag Transplant controls (MP-02, W2-16, ADR-0006).
 func _build_spirit_field(_v: Dictionary, fp: Dictionary) -> void:
 	var n_plots: int = int(fp.get("plot_count", 0))
 	var occ: int = int(fp.get("occupied_count", 0))
@@ -1605,6 +1617,74 @@ func _build_spirit_field(_v: Dictionary, fp: Dictionary) -> void:
 	var ripe_n: int = int(fp.get("ripe_count", 0))
 	var gmult: float = float(fp.get("growth_mult", 1.0))
 	var can_work: bool = bool(fp.get("can_work_here", false))
+
+	# Pre-build sow/transplant entries so [Plant All (N)] can mirror the selected or best available seed.
+	var sow_entries: Array = []
+	for raw_s in Array(fp.get("seed_catalog", [])):
+		if raw_s is Dictionary:
+			var sd: Dictionary = raw_s as Dictionary
+			var s_plantable: bool = bool(sd.get("plantable", sd.get("can_plant", false)))
+			var s_affordable: bool = bool(sd.get("affordable", sd.get("can_plant", false)))
+			sow_entries.append(
+				{
+					"arg": str(sd.get("id", "")),
+					"label": "%s · %s LT (%s)" % [
+						_humanize_herb_id(str(sd.get("name", sd.get("id", "?")))),
+						HudReadouts.stones_text(float(sd.get("seed_price", 0))),
+						str(sd.get("fit_label", "")) if s_plantable else _t("ui.abode.unsuitable_short"),
+					],
+					"can": bool(sd.get("can_plant", false)),
+					"plantable": s_plantable,
+					"affordable": s_affordable,
+					"seed_price": int(sd.get("seed_price", 0)),
+					"fit": float(sd.get("fit", 0.0)),
+					"reason": str(sd.get("reason", "")),
+					"is_transplant": false,
+				}
+			)
+	for raw_b in Array(fp.get("bag_herbs", [])):
+		if raw_b is Dictionary:
+			var bd: Dictionary = raw_b as Dictionary
+			var b_can: bool = bool(bd.get("can_transplant", false))
+			var b_plantable: bool = bool(bd.get("plantable", b_can))
+			sow_entries.append(
+				{
+					"arg": str(bd.get("item_id", "")),
+					"label": "[%s] %s (%.1fy)" % [
+						_t("ui.abode.transplant_tag"),
+						_humanize_herb_id(str(bd.get("name", bd.get("template", "?")))),
+						float(bd.get("age", 0.0)),
+					],
+					"can": b_can,
+					"plantable": b_plantable,
+					"affordable": true,
+					"seed_price": 0,
+					"fit": float(bd.get("fit", 0.0)),
+					"reason": "" if b_can else "cannot_transplant",
+					"is_transplant": true,
+				}
+			)
+	var sel_idx: int = 0
+	var cur_se: Dictionary = {}
+	if not sow_entries.is_empty():
+		var matched_sel: bool = false
+		for i in sow_entries.size():
+			if str((sow_entries[i] as Dictionary).arg) == _field_sow_selected:
+				sel_idx = i
+				matched_sel = true
+				break
+		if not matched_sel:
+			for i in sow_entries.size():
+				if bool((sow_entries[i] as Dictionary).get("can", false)):
+					sel_idx = i
+					break
+		cur_se = sow_entries[sel_idx] as Dictionary
+		_field_sow_selected = str(cur_se.arg)
+
+	var plant_all_plan: Dictionary = _build_plant_all_plan(fp, sow_entries, cur_se, free_n)
+	var plant_all_targets: Array = Array(plant_all_plan.get("targets", []))
+	var plant_all_summary: String = str(plant_all_plan.get("summary", ""))
+
 	_sec("field", _t("ui.abode.spirit_field_plots_title"))
 	var hdr_row := _UI.hflow(_into, 8, 4, "SpiritFieldHeaderRow")
 	_UI.lbl(
@@ -1637,6 +1717,29 @@ func _build_spirit_field(_v: Dictionary, fp: Dictionary) -> void:
 	)
 	if harv_all_why != "":
 		_style_disabled_button(harv_all_btn)
+
+	if free_n > 0 and not plant_all_targets.is_empty():
+		var plant_all_why: String = ""
+		if locked:
+			plant_all_why = _t("ui.window.locked_event_waits")
+		elif not can_work:
+			plant_all_why = _t("ui.abode.you_are_away_travel_home_to_change_it")
+		var plant_all_lbl: String = _t("ui.abode.plant_all", {"p0": plant_all_targets.size()})
+		var plant_all_btn := _UI.btn(
+			hdr_row,
+			plant_all_lbl,
+			func(): _start_plant_all(plant_all_targets, free_n),
+			"PlantAllBtn",
+			&"CommitButton" if plant_all_why == "" else &"",
+			Vector2(0, 30),
+			{
+				"title": plant_all_lbl,
+				"summary": plant_all_why if plant_all_why != "" else plant_all_summary
+			},
+			plant_all_why != ""
+		)
+		if plant_all_why != "":
+			_style_disabled_button(plant_all_btn)
 
 	var plots: Array = Array(fp.get("plots", []))
 	if plots.is_empty():
@@ -1724,61 +1827,20 @@ func _build_spirit_field(_v: Dictionary, fp: Dictionary) -> void:
 				hb2.name = "HarvestPlotBtn_%d" % pidx
 
 	# Manual Sow / Transplant bar
-	var sow_entries: Array = []
-	for raw_s in Array(fp.get("seed_catalog", [])):
-		if raw_s is Dictionary:
-			var sd: Dictionary = raw_s as Dictionary
-			sow_entries.append(
-				{
-					"arg": str(sd.get("id", "")),
-					"label": "%s · %s LT (%s)" % [
-						_humanize_herb_id(str(sd.get("name", sd.get("id", "?")))),
-						HudReadouts.stones_text(float(sd.get("seed_price", 0))),
-						str(sd.get("fit_label", "")) if bool(sd.get("plantable", false)) else _t("ui.abode.unsuitable_short"),
-					],
-					"can": bool(sd.get("can_plant", false)),
-					"reason": str(sd.get("reason", "")),
-					"is_transplant": false,
-				}
-			)
-	for raw_b in Array(fp.get("bag_herbs", [])):
-		if raw_b is Dictionary:
-			var bd: Dictionary = raw_b as Dictionary
-			sow_entries.append(
-				{
-					"arg": str(bd.get("item_id", "")),
-					"label": "[%s] %s (%.1fy)" % [
-						_t("ui.abode.transplant_tag"),
-						_humanize_herb_id(str(bd.get("name", bd.get("template", "?")))),
-						float(bd.get("age", 0.0)),
-					],
-					"can": bool(bd.get("can_transplant", false)),
-					"reason": "" if bool(bd.get("can_transplant", false)) else "cannot_transplant",
-					"is_transplant": true,
-				}
-			)
 	if not sow_entries.is_empty():
 		var sow_box := _UI.hflow(_into, 8, 4, "ManualSowActionRow")
-		var sel_idx: int = 0
 		var opt := OptionButton.new()
 		opt.name = "FieldSowSelect"
 		opt.custom_minimum_size = Vector2(240, 30)
 		for i in sow_entries.size():
 			var se: Dictionary = sow_entries[i] as Dictionary
 			opt.add_item(str(se.label), i)
-			if str(se.arg) == _field_sow_selected:
-				sel_idx = i
-		if _field_sow_selected == "":
-			for i in sow_entries.size():
-				if bool((sow_entries[i] as Dictionary).get("can", false)):
-					sel_idx = i
-					break
 		opt.select(sel_idx)
-		var cur_se: Dictionary = sow_entries[sel_idx] as Dictionary
-		_field_sow_selected = str(cur_se.arg)
 		opt.item_selected.connect(
 			func(idx: int):
 				if idx >= 0 and idx < sow_entries.size():
+					_plant_all_queue.clear()
+					_plant_all_prev_free = -1
 					var picked: Dictionary = sow_entries[idx] as Dictionary
 					_field_sow_selected = str(picked.arg)
 					if manual_sow_evaluator.is_valid():
@@ -1813,6 +1875,108 @@ func _build_spirit_field(_v: Dictionary, fp: Dictionary) -> void:
 		)
 		if plant_why != "":
 			_style_disabled_button(plant_btn)
+
+
+func _build_plant_all_plan(fp: Dictionary, sow_entries: Array, cur_se: Dictionary, free_n: int) -> Dictionary:
+	var targets: Array[String] = []
+	if free_n <= 0 or sow_entries.is_empty():
+		return {"targets": targets, "summary": ""}
+	var stones_known: bool = fp.has("linh_thach")
+	var stones: int = int(fp.get("linh_thach", 0)) if stones_known else -1
+	var is_entry_eligible := func(se: Dictionary) -> bool:
+		return not se.is_empty() and str(se.get("arg", "")) != "" and (
+			bool(se.get("can", false))
+			or (bool(se.get("plantable", false)) and bool(se.get("affordable", false)))
+		)
+	var chosen_seed: Dictionary = {}
+	if is_entry_eligible.call(cur_se):
+		if not bool(cur_se.get("is_transplant", false)):
+			chosen_seed = cur_se
+		else:
+			var first_arg: String = str(cur_se.arg)
+			targets.append(first_arg)
+			for raw_e in sow_entries:
+				if targets.size() >= free_n:
+					break
+				var se: Dictionary = raw_e as Dictionary
+				if bool(se.get("is_transplant", false)) and str(se.arg) != first_arg and is_entry_eligible.call(se):
+					targets.append(str(se.arg))
+			return {"targets": targets, "summary": str(cur_se.get("label", ""))}
+	if chosen_seed.is_empty():
+		var best_fit: float = -INF
+		var best_price: int = 1 << 30
+		for raw_e in sow_entries:
+			var se: Dictionary = raw_e as Dictionary
+			if bool(se.get("is_transplant", false)) or not is_entry_eligible.call(se):
+				continue
+			var f: float = float(se.get("fit", 0.0))
+			var pr: int = int(se.get("seed_price", 0))
+			if f > best_fit or (is_equal_approx(f, best_fit) and pr < best_price):
+				best_fit = f
+				best_price = pr
+				chosen_seed = se
+	if not chosen_seed.is_empty():
+		var price: int = int(chosen_seed.get("seed_price", 0))
+		var max_count: int = free_n if (price <= 0 or not stones_known) else mini(free_n, int(floorf(float(stones) / float(price))))
+		var seed_arg: String = str(chosen_seed.arg)
+		for _i in max_count:
+			targets.append(seed_arg)
+		return {"targets": targets, "summary": str(chosen_seed.get("label", ""))}
+	# Fallback to any plantable bag herbs if no seed is plantable/affordable.
+	var first_lbl: String = ""
+	for raw_e in sow_entries:
+		if targets.size() >= free_n:
+			break
+		var se: Dictionary = raw_e as Dictionary
+		if bool(se.get("is_transplant", false)) and is_entry_eligible.call(se):
+			if first_lbl == "":
+				first_lbl = str(se.get("label", ""))
+			targets.append(str(se.arg))
+	return {"targets": targets, "summary": first_lbl}
+
+
+func _start_plant_all(targets: Array, cur_free: int) -> void:
+	if locked or targets.is_empty():
+		return
+	_plant_all_queue.clear()
+	for t in targets:
+		var ts: String = str(t)
+		if ts != "":
+			_plant_all_queue.append(ts)
+	if _plant_all_queue.is_empty():
+		_plant_all_prev_free = -1
+		return
+	_plant_all_prev_free = cur_free
+	_emit_next_plant_all()
+
+
+func _emit_next_plant_all() -> void:
+	if _plant_all_queue.is_empty() or locked:
+		_plant_all_queue.clear()
+		_plant_all_prev_free = -1
+		return
+	var next_arg: String = str(_plant_all_queue.pop_front())
+	if next_arg != "":
+		action_requested.emit("plant", [next_arg])
+
+
+func _advance_plant_all_after_view(v: Dictionary) -> void:
+	if _plant_all_queue.is_empty():
+		return
+	var fp: Dictionary = Dictionary(v.get("field_plots", {}))
+	var cur_free: int = int(fp.get("free_plots", 0))
+	var can_work_now: bool = bool(fp.get("can_work_here", false))
+	if (
+		locked
+		or not can_work_now
+		or cur_free <= 0
+		or (_plant_all_prev_free >= 0 and cur_free >= _plant_all_prev_free)
+	):
+		_plant_all_queue.clear()
+		_plant_all_prev_free = -1
+		return
+	_plant_all_prev_free = cur_free
+	_emit_next_plant_all.call_deferred()
 
 
 ## Renders the Alchemy Cauldron (Luyện Đan) recipe browser & dual-furnace controls (MP-02, ADR-0006).

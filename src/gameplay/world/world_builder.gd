@@ -5,6 +5,7 @@ extends RefCounted
 
 const HISTORY_FILE := "world_history"
 const TRAVEL_FILE := "travel_rules"
+const _QCommon := preload("res://src/gameplay/session/query_common.gd")
 
 ## The year play starts (world_history.json start_year, Core Rule 11).
 var current_year: int = 0
@@ -375,7 +376,7 @@ func _step_cast() -> void:
 			c.age = float(int(p.get("died", 0)) - int(p.born))
 			var dead_r_life: float = maxf(1.0, float(_gd.realm(c.realm_index).get("lifespan", 120.0)))
 			if (
-				str(p.key) in ["mac_quy_khu", "thoi_khinh_hong", "ngu_tran_bac"]
+				_QCommon.CANON_OLD_CAST.has(str(p.key))
 				or c.age >= 0.92 * dead_r_life
 			):
 				c.aged_old = true
@@ -433,7 +434,7 @@ func _step_cast() -> void:
 		rec["role"] = str(p.get("role", ""))
 		var cast_r_life: float = maxf(1.0, float(_gd.realm(int(rec.get("realm_index", 0))).get("lifespan", 120.0)))
 		if (
-			str(p.key) in ["mac_quy_khu", "thoi_khinh_hong", "ngu_tran_bac"]
+			_QCommon.CANON_OLD_CAST.has(str(p.key))
 			or float(rec.get("age", 16.0)) >= 0.92 * cast_r_life
 		):
 			rec["aged_old"] = true

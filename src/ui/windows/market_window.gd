@@ -1275,6 +1275,11 @@ func _build_buy_tab(
 			var it: Dictionary = raw_it as Dictionary
 			var iid: String = str(it.get("id", ""))
 			var badges: Array[String] = []
+			if bool(it.get("already_learned", false)):
+				badges.append(_t("ui.market.already_learned"))
+			var owned_n: int = int(it.get("owned_qty", 0))
+			if owned_n > 0:
+				badges.append(_t("ui.market.owned_n", {"p0": owned_n}))
 			if bool(it.get("shelf_protected", false)):
 				badges.append(_t("ui.refining.rarity.r3"))
 			if bool(it.get("is_raw", false)):
@@ -1746,6 +1751,11 @@ func _build_pavilion_tab(
 				else _t("ui.market.curated")
 			)
 			var badges: Array[String] = [src_tag]
+			if bool(s_it.get("already_learned", false)):
+				badges.append(_t("ui.market.already_learned"))
+			var sc_owned: int = int(s_it.get("owned_qty", 0))
+			if sc_owned > 0:
+				badges.append(_t("ui.market.owned_n", {"p0": sc_owned}))
 			if str(s_it.get("kind", "")) == "cong_phap":
 				badges.append("0.55× Resale")
 			var btn: Button = _build_item_list_row(sc_sec, s_it, "showcase", int(s_it.get("price", 0)), badges, true)
@@ -2066,6 +2076,7 @@ func _build_auctions_tab(
 			for i in lots.size():
 				var lot: Dictionary = lots[i] as Dictionary
 				var lrow := _UI.hbox(csec, 8)
+				var linfo := _UI.vbox(lrow, 2, "", true)
 				var is_yours: bool = bool(lot.get("is_player_consignor", false))
 				var src_s: String = (
 					_t("ui.market.yours")
@@ -2120,7 +2131,16 @@ func _build_auctions_tab(
 				if lot_lore != "":
 					lot_tip["lore"] = lot_lore
 				TooltipLayer.set_tip(llbl, lot_tip)
-				lrow.add_child(llbl)
+				linfo.add_child(llbl)
+				var lot_learned: bool = bool(lot.get("already_learned", false))
+				var lot_owned: int = int(lot.get("owned_qty", 0))
+				if lot_learned or lot_owned > 0:
+					var badge_flow := _UI.hflow(linfo, 6, 2, "AuctionLotBadges_" + str(lot.get("lot_id", i)))
+					badge_flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+					if lot_learned:
+						badge_flow.add_child(_make_learned_pill(_t("ui.market.already_learned")))
+					if lot_owned > 0:
+						badge_flow.add_child(_make_status_pill(_t("ui.market.owned_n", {"p0": lot_owned})))
 				if is_yours and ast == "announced":
 					var c_why: String = (
 						_t("ui.market.not_at_this_settlement")
@@ -2397,11 +2417,17 @@ func _build_item_list_row(
 	var sub_lbl := _UI.lbl(meta_flow, "%s · T%d" % [rword, int(it.get("tier", 0))], 16, Illustrated.GILT)
 	sub_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var rare_badge_txt: String = _t("ui.refining.rarity.r3")
+	var learned_badge_txt: String = _t("ui.market.already_learned")
 	for bg_txt in badges:
-		if bool(it.get("shelf_protected", false)) and bg_txt == rare_badge_txt:
-			meta_flow.add_child(_make_status_pill(bg_txt, "sym_artifact", colourblind))
+		var pill_ctl: PanelContainer
+		if bg_txt == learned_badge_txt:
+			pill_ctl = _make_learned_pill(bg_txt)
+		elif bool(it.get("shelf_protected", false)) and bg_txt == rare_badge_txt:
+			pill_ctl = _make_status_pill(bg_txt, "sym_artifact", colourblind)
 		else:
-			meta_flow.add_child(_make_status_pill(bg_txt))
+			pill_ctl = _make_status_pill(bg_txt)
+		pill_ctl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		meta_flow.add_child(pill_ctl)
 	var right_col := _UI.vbox(hbox, 2)
 	_UI.ctl(right_col, {"sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE})
 	var price_row := _UI.hbox(right_col, 4)
@@ -2508,6 +2534,15 @@ func _add_selected_item_header(box: Control, it: Dictionary, qty: int, wt_unit: 
 	if origin != "":
 		meta_s += " · " + (origin if compact else (_t("ui.market.origin", {"p0": origin})))
 	col.add_child(_paper_label(meta_s, 16, Illustrated.INK))
+	var sel_learned: bool = bool(it.get("already_learned", false))
+	var sel_owned: int = int(it.get("owned_qty", 0))
+	if (_selected_bucket in ["buy", "showcase", ""]) and (sel_learned or sel_owned > 0):
+		var own_flow := _UI.hflow(col, 6, 2)
+		own_flow.name = "SelectedOwnershipBadges"
+		if sel_learned:
+			own_flow.add_child(_make_learned_pill(_t("ui.market.already_learned")))
+		if sel_owned > 0:
+			own_flow.add_child(_make_status_pill(_t("ui.market.owned_n", {"p0": sel_owned})))
 
 
 func _add_breakdown_row(
@@ -2789,6 +2824,10 @@ static func _make_status_pill(text: String, sym_id: String = "", cb: bool = fals
 	if sym_id != "":
 		return _UI.icon_pill(null, sym_id, text, ROSEWOOD_BG, Illustrated.BRASS, Illustrated.BONE, 16, 14, "", cb)
 	return _UI.status_pill(text)
+
+
+static func _make_learned_pill(text: String) -> PanelContainer:
+	return _UI.pill(text, ROSEWOOD_ACTIVE, ACTIVE_TAB_GOLD, Illustrated.BONE, 16, 6.0, 1.0, &"", "AlreadyLearnedBadge")
 
 
 static func _style_wood_button(b: Button, active: bool) -> void:

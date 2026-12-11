@@ -2762,6 +2762,112 @@ func play_heal_wash(side: String, amount: float, max_hp: float) -> Dictionary:
 	return {"played": true, "kind": "heal", "side": s, "ratio": ratio, "flipbook": used_fb, "beats_scheduled": beats_cnt}
 
 
+## Plays an elixir shimmer burst on [param side] when a Combat Belt Pill triggers mid-fight (W2-05).
+## Renders luminous jade-gold rising motes, an expanding shimmer ring, and a warm portrait rim glow.
+func play_elixir_shimmer(side: String, pill_id: String = "") -> Dictionary:
+	var s: String = _norm_side(side)
+	if _suppressed:
+		return {"played": false, "kind": "elixir", "side": s, "pill_id": pill_id, "beats_scheduled": 0}
+	var reduced: bool = _effective_reduced_motion()
+	var elixir_col: Color = palette_color_for("heal") if _colourblind else Color("#6FE6A6")
+	var core_col: Color = Color("#F5E2A8") if not _colourblind else elixir_col.lerp(_COLOR_IVORY, 0.70)
+	var p_rect: Rect2 = _portrait_local_rect(s)
+	var center: Vector2 = p_rect.get_center()
+	var scale_r: float = clampf(_portrait_scale_ratio(s), 0.72, 1.25)
+	var beats_cnt: int = 0
+
+	var motes: Array[Dictionary] = []
+	var seed_v: int = _next_seed()
+	var cnt: int = 6 if reduced else 14
+	for i in cnt:
+		var u: float = (float(i) + 0.5) / float(cnt)
+		var px: float = p_rect.position.x + p_rect.size.x * lerpf(0.06, 0.94, u)
+		var py: float = p_rect.position.y + p_rect.size.y * lerpf(0.45, 0.96, _hash01(seed_v + i * 5))
+		motes.append({
+			"pos": Vector2(px, py),
+			"vel": Vector2((_hash01(seed_v + i * 7) - 0.5) * 28.0, -lerpf(48.0, 112.0, _hash01(seed_v + i * 11))),
+			"grav": -14.0,
+			"size": 2.6 + 2.4 * _hash01(seed_v + i * 13),
+			"phase": float(i) * 0.85,
+			"sway": 10.0,
+			"alpha": 0.92,
+			"col": core_col if (i % 3 == 0) else elixir_col,
+		})
+	_spawn_mote_burst(motes, "petal", elixir_col, core_col, 0.0, _scale_beat_ms(560), 0.80 if reduced else 0.94, "vfx_stage")
+	beats_cnt += 1
+	var ring_ms: int = _scale_beat_ms(440)
+	_spawn_ink_ring(center, center, elixir_col, core_col, 108.0 * scale_r, 1.0, 0.060, 0.0, ring_ms, 0.52 if reduced else 0.82)
+	beats_cnt += 1
+	_trigger_portrait_hero_glow(s, elixir_col, 0.65, 0.74)
+	return {"played": true, "kind": "elixir", "side": s, "pill_id": pill_id, "beats_scheduled": beats_cnt}
+
+
+## Resolves weapon-aware basic-attack choreography (`"staff"`, `"sword"`, `"saber"`, `"palm"`) from [param meta]
+## (`weapon_class`, `weapon_kind`, `weapon`, `weapon_tags`, `tags`), falling back to `fallback_step % 3`
+## (`sword` / `saber` / `palm`) only when no weapon hint is present (W2-18).
+static func resolve_basic_choreography(meta: Dictionary, fallback_step: int = 0) -> String:
+	var tokens: Array[String] = []
+	for k in ["weapon_class", "weapon_kind", "weapon"]:
+		var raw_v: Variant = meta.get(k, null)
+		if raw_v is String and str(raw_v).strip_edges() != "":
+			tokens.append(str(raw_v).strip_edges().to_lower())
+		elif raw_v is Dictionary:
+			var wd: Dictionary = raw_v as Dictionary
+			for wk in ["weapon_class", "kind", "class", "id", "name"]:
+				var wv: String = str(wd.get(wk, "")).strip_edges().to_lower()
+				if wv != "":
+					tokens.append(wv)
+			for wt in Array(wd.get("tags", [])):
+				var wts: String = str(wt).strip_edges().to_lower()
+				if wts != "":
+					tokens.append(wts)
+	for tk in ["weapon_tags", "tags"]:
+		var raw_t: Variant = meta.get(tk, null)
+		if raw_t is Array:
+			for it in raw_t as Array:
+				var ts: String = str(it).strip_edges().to_lower()
+				if ts != "":
+					tokens.append(ts)
+		elif raw_t is String and str(raw_t).strip_edges() != "":
+			tokens.append(str(raw_t).strip_edges().to_lower())
+	var hay: String = " ".join(tokens)
+	if hay != "":
+		for kw in ["staff", "polearm", "spear", "halberd", "lance", "quarterstaff", "pike", "rod", "thuong", "con"]:
+			if _contains_word_token(hay, kw):
+				return "staff"
+		for kw in ["saber", "sabre", "cleaver", "broadblade", "axe", "dao"]:
+			if _contains_word_token(hay, kw):
+				return "saber"
+		for kw in ["sword", "blade", "rapier", "dagger", "kiem"]:
+			if _contains_word_token(hay, kw):
+				return "sword"
+		for kw in ["unarmed", "palm", "fist", "claw", "hand", "chuong", "quyen"]:
+			if _contains_word_token(hay, kw):
+				return "palm"
+	var cycle: Array[String] = ["sword", "saber", "palm"]
+	return cycle[posmod(fallback_step, 3)]
+
+
+static func _contains_word_token(hay: String, token: String) -> bool:
+	var norm: String = hay.replace("-", " ").replace("_", " ").replace("/", " ").replace(":", " ")
+	for part in norm.split(" ", false):
+		if part == token:
+			return true
+	return false
+
+
+static func _meta_has_weapon_hint(meta: Dictionary) -> bool:
+	for k in ["weapon_class", "weapon_kind", "weapon", "weapon_tags"]:
+		var v: Variant = meta.get(k, null)
+		if v is String and str(v).strip_edges() != "":
+			return true
+		if v is Array and not (v as Array).is_empty():
+			return true
+		if v is Dictionary and not (v as Dictionary).is_empty():
+			return true
+	return false
+
+
 ## Sets the matchup-reactive Duel Scroll arena weather (`"snow"`, `"rain"`, `"embers"`,
 ## `"sword_motes"`, `"mist"`, or `"none"` to disable). Strictly disabled under `reduced_motion`.
 func set_arena_weather(weather_kind: String, tint: Color = Color.TRANSPARENT) -> void:
@@ -4283,6 +4389,7 @@ func _execute_recipe(
 	var saw_cutin_beat: bool = false
 	var saw_qi_spark: bool = false
 	var saw_strike_beat: bool = false
+	var basic_choreo_used: String = ""
 	var strike_arrival_ms: int = _scale_delay_ms(140)
 	var tier3_charge_ms: int = 0
 
@@ -4526,6 +4633,14 @@ func _execute_recipe(
 					else:
 						strike_delay_ms = mini(delay_ms, _scale_delay_ms(60))
 				var strike_dur_ms: int = _scale_beat_ms(maxi(raw_dur_ms, 280 + tier * 75))
+				var use_signature_path: bool = (
+					has_signature
+					and not (
+						tier == 0
+						and archetype == "single_slash"
+						and (art_id == "basic_attack" or _meta_has_weapon_hint(meta))
+					)
+				)
 				var spawned_info: Dictionary = (
 					_spawn_signature_attack_choreography(
 						sig,
@@ -4551,7 +4666,7 @@ func _execute_recipe(
 						target_side,
 						ward_intercept
 					)
-					if has_signature
+					if use_signature_path
 					else _spawn_archetype_choreography(
 						archetype,
 						element,
@@ -4573,9 +4688,12 @@ func _execute_recipe(
 						particle_mult,
 						art_id,
 						target_side,
-						ward_intercept
+						ward_intercept,
+						meta
 					)
 				)
+				if str(spawned_info.get("basic_choreography", "")) != "":
+					basic_choreo_used = str(spawned_info.get("basic_choreography", ""))
 				beats_scheduled += int(spawned_info.get("count", 0))
 				min_scheduled_ms = mini(min_scheduled_ms, int(spawned_info.get("min_ms", strike_dur_ms)))
 				strike_arrival_ms = strike_delay_ms + int(spawned_info.get("arrival_ms", int(round(float(strike_dur_ms) * 0.42))))
@@ -4720,7 +4838,7 @@ func _execute_recipe(
 		min_scheduled_ms = 0
 	_active_proj_ctx = prev_proj_ctx
 
-	return {
+	var exec_out := {
 		"tier": tier,
 		"archetype": archetype,
 		"cast_role": "attack",
@@ -4734,6 +4852,9 @@ func _execute_recipe(
 		"ward_intercept": ward_intercept,
 		"used_flipbook": used_flipbook,
 	}
+	if basic_choreo_used != "":
+		exec_out["basic_choreography"] = basic_choreo_used
+	return exec_out
 
 
 func _execute_non_attack_recipe(
@@ -7142,11 +7263,13 @@ func _spawn_archetype_choreography(
 	particle_mult: float = 1.0,
 	art_id: String = "",
 	target_side: String = "B",
-	ward_intercept: bool = false
+	ward_intercept: bool = false,
+	weapon_meta: Dictionary = {}
 ) -> Dictionary:
 	var reduced: bool = _effective_reduced_motion()
 	var count: int = 0
 	var min_ms: int = 999999
+	var basic_choreo_style: String = ""
 	var s_eff: float = clampf(b_scale, 0.65, 1.85)
 	var sc_p := func(n: int) -> int: return maxi(4, int(round(float(n) * particle_mult)))
 	var hit_pt_fn := func() -> Vector2:
@@ -7188,17 +7311,37 @@ func _spawn_archetype_choreography(
 		# ---- SWORD / BLADE FAMILY (Multi-Lane High/Low Pincer Volleys + Crossing Blade Arcs) ----
 		"single_slash":
 			if tier == 0:
-				# MP-15 (LF-07): alternating sword / saber / palm weapon clash choreography on basic attacks,
-				# respecting reduced_motion (`reduced`).
+				# W2-18 + MP-15: weapon-aware basic-attack choreography (staff/polearm thrust & blunt sweep,
+				# sword lunge, saber cleave, palm shockwave), falling back to choreo_idx % 3 when unspecified.
 				var c_side_b: String = "A" if dir_sign > 0.0 else "B"
 				var arc_sgn: float = float(_basic_arc_toggle.get(c_side_b, 1.0))
 				_basic_arc_toggle[c_side_b] = -arc_sgn
-				var choreo_idx: int = int(_basic_choreo_step.get(c_side_b, 0)) % 3
-				_basic_choreo_step[c_side_b] = choreo_idx + 1
-				var t0_travel: int = _scale_flight_ms(235 if choreo_idx == 0 else (260 if choreo_idx == 1 else 245))
+				var step_i: int = int(_basic_choreo_step.get(c_side_b, 0))
+				_basic_choreo_step[c_side_b] = step_i + 1
+				basic_choreo_style = resolve_basic_choreography(weapon_meta, step_i)
+				var t0_travel: int = _scale_flight_ms(
+					225 if basic_choreo_style == "staff" else (235 if basic_choreo_style == "sword" else (260 if basic_choreo_style == "saber" else 245))
+				)
 				var t0_arrive: float = d_sec + float(t0_travel) * 0.00068
 				arrival_ms = int(round(float(t0_travel) * 0.68))
-				if choreo_idx == 0:
+				if basic_choreo_style == "staff":
+					# Staff / Polearm — alternates linear shaft thrust vs wide blunt sweep (zero blade arc).
+					var is_sweep: bool = (step_i % 2) == 1
+					var st_ctrl: Vector2 = mid_pt + Vector2(0.0, (46.0 if is_sweep else 10.0) * arc_sgn)
+					if not reduced:
+						var st_pts: PackedVector2Array = _quad_bezier(origin_pt, st_ctrl, target_pt, 14)
+						_spawn_ink_ribbon(st_pts, tint, bright_core, (13.0 if is_sweep else 10.5) * s_eff, d_sec, t0_travel, 0.26, 0.84, 0.56, shadow_col)
+						count += 1
+					_spawn_energy_bolt(1, origin_pt, st_ctrl, target_pt, Vector2(88.0, 88.0) * s_eff, shadow_col, tint, bright_core, d_sec, t0_travel, 0.82, 1, energy_boost, tier)
+					var st_ring_ms: int = _scale_beat_ms(215)
+					_spawn_ink_ring(target_pt, target_pt, tint, bright_core, (98.0 if is_sweep else 76.0) * s_eff, 1.0, 0.065, t0_arrive, st_ring_ms, 0.86)
+					if not reduced:
+						var st_sparks: Array[Dictionary] = _build_directional_motes(target_pt, Vector2(dir_sign, 0.18 * arc_sgn if is_sweep else 0.0), bright_core, sc_p.call(11))
+						_spawn_mote_burst(st_sparks, "shard", tint, bright_core, t0_arrive, _scale_beat_ms(205), 0.84, "vfx_stage", shadow_col)
+						count += 1
+					count += 2
+					min_ms = mini(min_ms, mini(t0_travel, st_ring_ms))
+				elif basic_choreo_style == "sword":
 					# Beat 0 — Sword lunge & angled parry flick
 					var sw_ctrl: Vector2 = mid_pt + Vector2(0.0, -34.0 * arc_sgn)
 					if not reduced:
@@ -7215,7 +7358,7 @@ func _spawn_archetype_choreography(
 						count += 1
 					count += 2
 					min_ms = mini(min_ms, mini(t0_travel, sw_arc_ms))
-				elif choreo_idx == 1:
+				elif basic_choreo_style == "saber":
 					# Beat 1 — Heavy Saber crescent cleave
 					var sb_ctrl: Vector2 = mid_pt + Vector2(0.0, -58.0 * arc_sgn)
 					if not reduced:
@@ -8554,7 +8697,10 @@ func _spawn_archetype_choreography(
 		count += 1
 		min_ms = mini(min_ms, shock_ring_ms)
 
-	return {"count": count, "min_ms": min_ms if count > 0 else dur_s, "arrival_ms": arrival_ms}
+	var arch_out := {"count": count, "min_ms": min_ms if count > 0 else dur_s, "arrival_ms": arrival_ms}
+	if basic_choreo_style != "":
+		arch_out["basic_choreography"] = basic_choreo_style
+	return arch_out
 
 
 static func _art_is_coin(art_id: String) -> bool:

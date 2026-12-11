@@ -41,7 +41,7 @@
     },
     "A Hair Light": {
       "name": "A Hair Light",
-      "summary": "The House Weight (ck-house-weight): once a fight, you may make one roll that weighs against you come out slightly in your favour (a dodge, a resist or a crit)."
+      "summary": "The House Weight: once a fight, you may make one roll that weighs against you come out slightly in your favour (a dodge, a resist or a crit)."
     },
     "A Room Full of Fume": {
       "name": "A Room Full of Fume",
@@ -113,7 +113,7 @@
     },
     "Anchored Span": {
       "name": "Anchored Span",
-      "summary": "The Cloud Bridge Works, full set (3 pieces): while you hold 2 or more Flag charges, each pulse in which the foe acted (foe_pressed) it takes 2 Earth stacks (8 s) and 1 Slowed Time stack (3 s), at most once every 2 s;..."
+      "summary": "The Cloud Bridge Works, full set (3 pieces): while you hold 2 or more Flag charges, each pulse in which the foe acted it takes 2 Earth stacks (8 s) and 1 Slowed Time stack (3 s), at most once every 2 s;..."
     },
     "Answering Wave": {
       "name": "Answering Wave",
@@ -157,7 +157,7 @@
     },
     "Autumn Light on the Screen": {
       "name": "Autumn Light on the Screen",
-      "summary": "The Silver Candle (ht-silver-candle): while the candle is lit, the first damaging talisman you throw at the foe each fight is painted twice: it strikes again 1 s later at half strength. Out-of-fight crafting bonus (ta..."
+      "summary": "The Silver Candle: while the candle is lit, the first damaging talisman you throw at the foe each fight is painted twice: it strikes again 1 s later at half strength. Out-of-fight crafting bonus (ta..."
     },
     "Backflow": {
       "name": "Backflow",
@@ -209,7 +209,7 @@
     },
     "Before the Forms": {
       "name": "Before the Forms",
-      "summary": "20% of your Chaos damage bypasses ward shields (bypass_share 20%, cap 50%)."
+      "summary": "20% of your Chaos damage bypasses ward shields (up to 50% bypass)."
     },
     "Before the Sun": {
       "name": "Before the Sun",
@@ -229,7 +229,7 @@
     },
     "Bitter Medicine": {
       "name": "Bitter Medicine",
-      "summary": "Hundred Herbs Tasting (passive art, unlock layer 3, authored wish d33): while you carry fewer than 10 Poison (Wood debuff) stacks, each Poison tick on you deals nothing and heals you for half the damage it would have..."
+      "summary": "Hundred Herbs Tasting (passive art, unlock layer 3): while you carry fewer than 10 Poison (Wood debuff) stacks, each Poison tick on you deals nothing and heals you for half the damage it would have..."
     },
     "Black Thaw": {
       "name": "Black Thaw",
@@ -305,7 +305,7 @@
     },
     "Brittle from Its Own Blow": {
       "name": "Brittle from Its Own Blow",
-      "summary": "Star-Quench Canon (passive art, layer 4, authored wish d30): each hit from a foe you block gives the foe 1 Quench mark (Metal debuff stack, 8 s), at most once a second. When your hit lays a Quench mark on a foe carryi..."
+      "summary": "Star-Quench Canon (passive art, layer 4): each hit from a foe you block gives the foe 1 Quench mark (Metal debuff stack, 8 s), at most once a second. When your hit lays a Quench mark on a foe carryi..."
     },
     "Brush Away the Dust": {
       "name": "Brush Away the Dust",
@@ -317,7 +317,7 @@
     },
     "Burn and Get Back Up": {
       "name": "Burn and Get Back Up",
-      "summary": "Standing in the Fire, full set (3 pieces: pvd-xich-ha-ky, pvd-moving-fire-hide, pvd-cradle-feather): each time your body shield breaks (drops from positive to 0 on a hit taken), you regain 15 % of your maximum health..."
+      "summary": "Standing in the Fire, full set (3 pieces): each time your body shield breaks (drops from positive to 0 on a hit taken), you regain 15 % of your maximum health..."
     },
     "Burning Feathers": {
       "name": "Burning Feathers",
@@ -393,7 +393,7 @@
     },
     "Chars in a Season": {
       "name": "Chars in a Season",
-      "summary": "Robe of the First Weave (chc-first-weave-robe): the robe must be rewoven each season; unrewoven, its modifiers fall by a quarter each season until it is ash."
+      "summary": "Robe of the First Weave: the robe must be rewoven each season; unrewoven, its modifiers fall by a quarter each season until it is ash."
     },
     "Chilled Blood": {
       "name": "Chilled Blood",
@@ -437,7 +437,7 @@
     },
     "Cold Feet": {
       "name": "Cold Feet",
-      "summary": "Your escape art's first firing comes at cooldown_min."
+      "summary": "Your escape art's first firing comes at the minimum cooldown floor."
     },
     "Cold Night": {
       "name": "Cold Night",
@@ -465,7 +465,7 @@
     },
     "Contract Paid in Full": {
       "name": "Contract Paid in Full",
-      "summary": "Contract Seal of the Valley (py-contract-seal): while protecting a hirer, take 20 % less damage and heal when you strike (carried by the Seal's 15 % leech)."
+      "summary": "Contract Seal of the Valley: while protecting a hirer, take 20 % less damage and heal when you strike (carried by the Seal's 15 % leech)."
     },
     "Cool Head": {
       "name": "Cool Head",
@@ -517,7 +517,7 @@
     },
     "Dark on Dark Water": {
       "name": "Dark on Dark Water",
-      "summary": "Unlit Sail (ls-unlit-sail): out of combat the holder and her boat cannot be seen past a bowshot on the water; in a fight, the first art aimed at her misses."
+      "summary": "Unlit Sail: out of combat the holder and her boat cannot be seen past a bowshot on the water; in a fight, the first art aimed at her misses."
     },
     "Dawn Breath": {
       "name": "Dawn Breath",
@@ -549,7 +549,7 @@
     },
     "Debt Stone": {
       "name": "Debt Stone",
-      "summary": "Mountain Heart Canon (passive art, layer 1, authored wish d11): every 20 % of maximum health lost in a fight counts (approximated as 6 damaging hits); your next hit deals +25 % of that threshold (approximated as a fre..."
+      "summary": "Mountain Heart Canon (passive art, layer 1): every 20 % of maximum health lost in a fight counts (approximated as 6 damaging hits); your next hit deals +25 % of that threshold (approximated as a fre..."
     },
     "Debt of Stone": {
       "name": "Debt of Stone",
@@ -573,7 +573,7 @@
     },
     "Defy Heaven": {
       "name": "Defy Heaven",
-      "summary": "Leap the Realm also counts 10 pp against equals, and pierce may exceed pierce_cap by 10 pp against higher realms. Closes: Against lower realms, your hits deal 30% less."
+      "summary": "Leap the Realm also counts 10 pp against equals, and pierce may exceed the pierce cap by 10 pp against higher realms. Closes: Against lower realms, your hits deal 30% less."
     },
     "Defy the Roll": {
       "name": "Defy the Roll",
@@ -605,19 +605,19 @@
     },
     "Draw the Ink": {
       "name": "Draw the Ink",
-      "summary": "The Ink-Drawing Needle (dm-ink-needle): A foe struck by the needle bleeds one drop of ink: your next Blood-Ink Writ against that foe lasts twice as long and costs no health."
+      "summary": "The Ink-Drawing Needle: A foe struck by the needle bleeds one drop of ink: your next Blood-Ink Writ against that foe lasts twice as long and costs no health."
     },
     "Drawn from the River": {
       "name": "Drawn from the River",
-      "summary": "River Tongs (tht-river-tongs): once a fight, when you fall below a third of your health, you lose all Burn stacks and gain +60 % ward strength for 5 s (approximating block rating times ten ward points)."
+      "summary": "River Tongs: once a fight, when you fall below a third of your health, you lose all Burn stacks and gain +60 % ward strength for 5 s (approximating block rating times ten ward points)."
     },
     "Drink After the Raid": {
       "name": "Drink After the Raid",
-      "summary": "The First Night-Glow Cup (`dq-night-glow-cup`): when the foe is Broken (first drop to 25 % health), the cup fills: your next three arts shift 90 % of their linh lực cost to health (`art_cost_hp` 900) and heal you for..."
+      "summary": "The First Night-Glow Cup: when the foe is Broken (first drop to 25 % health), the cup fills: your next three arts shift 90 % of their linh lực cost to health and heal you for..."
     },
     "Drink from the Dark": {
       "name": "Drink from the Dark",
-      "summary": "Cave Orchid Pendant (dm-cave-orchid-pendant): While a Darkness art of yours holds (a field you laid, or a Darkness curse you carry on the foe), your linh lực regenerates from the dark instead of from you: double regen..."
+      "summary": "Cave Orchid Pendant: While a Darkness art of yours holds (a field you laid, or a Darkness curse you carry on the foe), your linh lực regenerates from the dark instead of from you: double regen..."
     },
     "Drum Roll": {
       "name": "Drum Roll",
@@ -657,7 +657,7 @@
     },
     "Echo": {
       "name": "Echo",
-      "summary": "When one of your arts lands a hit, it has a 25 % chance to strike again for free: c_trig 0.5, same tags, once per firing, inside the trigger budget."
+      "summary": "When one of your arts lands a hit, it has a 25 % chance to strike again for free: 50% power, same tags, once per firing, inside the trigger budget."
     },
     "Edge Bites": {
       "name": "Edge Bites",
@@ -673,7 +673,7 @@
     },
     "Eight of Nine": {
       "name": "Eight of Nine",
-      "summary": "Tiêu Thiều Quản (pm-tieu-thieu-quan): Played as an art, each movement lays one Shao stack on the foe; a foe with eight stacks holds its arts: those that come ready in the next 2 s wait until the 2 s end. The ninth mov..."
+      "summary": "Tiêu Thiều Quản: Played as an art, each movement lays one Shao stack on the foe; a foe with eight stacks holds its arts: those that come ready in the next 2 s wait until the 2 s end. The ninth mov..."
     },
     "Embers Feed the Hearth": {
       "name": "Embers Feed the Hearth",
@@ -777,7 +777,7 @@
     },
     "Fan the Pyre": {
       "name": "Fan the Pyre",
-      "summary": "Each Fire hit you land refreshes the duration of every Burn batch you have on the target. Closes: your direct Fire hits deal 8 % less (softened from 15 %, user decision 2026-11-13)."
+      "summary": "Each Fire hit you land refreshes the duration of every Burn batch you have on the target. Closes: your direct Fire hits deal 8 % less."
     },
     "Fate's Debt": {
       "name": "Fate's Debt",
@@ -785,7 +785,7 @@
     },
     "Fed in Blood": {
       "name": "Fed in Blood",
-      "summary": "A Mother's Lamp (dm-sons-lamp): The lamp burns on its holder's blood (-6 % max health). While below 85 % health, its pale wick grants +12 % more damage (L2) and +1.5 % linh lực regeneration per second; every 3 s when struck, the voice inside lashes back with a 0.45 c Soul hit and draws back 1.5 % health."
+      "summary": "A Mother's Lamp: The lamp burns on its holder's blood (-6 % max health). While below 85 % health, its pale wick grants +12 % more damage (L2) and +1.5 % linh lực regeneration per second; every 3 s when struck, the voice inside lashes back with a 0.45 c Soul hit and draws back 1.5 % health."
     },
     "Ferry Across": {
       "name": "Ferry Across",
@@ -849,7 +849,7 @@
     },
     "First Thunder": {
       "name": "First Thunder",
-      "summary": "Your first art each fight fires at cooldown_min."
+      "summary": "Your first art each fight fires at the minimum cooldown floor."
     },
     "First Watch": {
       "name": "First Watch",
@@ -857,7 +857,7 @@
     },
     "First and Often": {
       "name": "First and Often",
-      "summary": "Red Band, full set (3 pieces): your first three Fire cuts each fight cost no health (`hp_cost_red` 1) and each puts 2 Burn stacks (6 s); after that, every Fire cut that crits puts one more Burn stack (6 s)."
+      "summary": "Red Band, full set (3 pieces): your first three Fire cuts each fight cost no health and each puts 2 Burn stacks (6 s); after that, every Fire cut that crits puts one more Burn stack (6 s)."
     },
     "Fished from the Shallows": {
       "name": "Fished from the Shallows",
@@ -865,7 +865,7 @@
     },
     "Flame Leans": {
       "name": "Flame Leans",
-      "summary": "Old Bronze Lamp (ln-old-bronze-lamp): in a sealed or buried place, the lamp's flame leans toward the nearest hollow or door, and it gutters before a live ward or trap array is touched."
+      "summary": "Old Bronze Lamp: in a sealed or buried place, the lamp's flame leans toward the nearest hollow or door, and it gutters before a live ward or trap array is touched."
     },
     "Flow On": {
       "name": "Flow On",
@@ -909,7 +909,7 @@
     },
     "Forty Answer": {
       "name": "Forty Answer",
-      "summary": "Bridge Bells, full set (2 pieces): bells hung with Hang the Bells answer your hand bell: each second the foe acts (foe_pressed), every Bell charge you hold rings once for 0.25 Physical, at most once per second."
+      "summary": "Bridge Bells, full set (2 pieces): bells hung with Hang the Bells answer your hand bell: each second the foe acts, every Bell charge you hold rings once for 0.25 Physical, at most once per second."
     },
     "Free Pass": {
       "name": "Free Pass",
@@ -969,11 +969,11 @@
     },
     "Geese in File": {
       "name": "Geese in File",
-      "summary": "Cold Geese Sword (lh-cold-geese-sword): while your Field stands (field_up, standing ruling R1) and allies stand in your line (1v1 approximation: no allies present in duel, so the bonus fires while your Field is up), y..."
+      "summary": "Cold Geese Sword: while your Field stands, y..."
     },
     "Geese in the Cold": {
       "name": "Geese in the Cold",
-      "summary": "What Came Off the Field, full set (3 pieces): while your Field stands (field_up, standing ruling R1), damage you take is dampened by 10 %; the first time you are Wounded while your Field stands, your sword hits gain t..."
+      "summary": "What Came Off the Field, full set (3 pieces): while your Field stands, damage you take is dampened by 10 %; the first time you are Wounded while your Field stands, your sword hits gain t..."
     },
     "Glacier": {
       "name": "Glacier",
@@ -997,7 +997,7 @@
     },
     "Gone Before Thanks": {
       "name": "Gone Before Thanks",
-      "summary": "The Grey Sleeve (py-grey-sleeve): when a foe you struck falls Broken (or dies/flees), you vanish for 2 s: you gain 1 decoy and +40 evade for 2 s, and your next Metal strike is a certain critical hit."
+      "summary": "The Grey Sleeve: when a foe you struck falls Broken (or dies/flees), you vanish for 2 s: you gain 1 decoy and +40 evade for 2 s, and your next Metal strike is a certain critical hit."
     },
     "Good Cause, Good Fruit": {
       "name": "Good Cause, Good Fruit",
@@ -1069,7 +1069,7 @@
     },
     "Guarded Counter": {
       "name": "Guarded Counter",
-      "summary": "Each hit fully stopped by your wards fires a Force counter trigger (c_trig 0.4)."
+      "summary": "Each hit fully stopped by your wards fires a Force counter trigger (40% power)."
     },
     "Guarded Door": {
       "name": "Guarded Door",
@@ -1145,7 +1145,7 @@
     },
     "Heat the Edge": {
       "name": "Heat the Edge",
-      "summary": "Fallen Star Forge, full set (3 pieces, authored wish d43): each Fire art you fire heats your sword one step (Heat), each step giving +4 % pierce. Once it holds 5 steps or more, your next sword art quenches it: a certa..."
+      "summary": "Fallen Star Forge, full set (3 pieces): each Fire art you fire heats your sword one step (Heat), each step giving +4 % pierce. Once it holds 5 steps or more, your next sword art quenches it: a certa..."
     },
     "Heaven Keeps Accounts": {
       "name": "Heaven Keeps Accounts",
@@ -1201,7 +1201,7 @@
     },
     "His Sister's Water": {
       "name": "His Sister's Water",
-      "summary": "The Bitter Well Gourd (dm-bitter-well-gourd): Once per fight, drink: restore 30 % linh lực, and for 5 seconds no one can drain linh lực from you."
+      "summary": "The Bitter Well Gourd: Once per fight, drink: restore 30 % linh lực, and for 5 seconds no one can drain linh lực from you."
     },
     "Hold the Gate": {
       "name": "Hold the Gate",
@@ -1225,7 +1225,7 @@
     },
     "Horse and Rider Bear It Together": {
       "name": "Horse and Rider Bear It Together",
-      "summary": "Bridle Ring of Đạp Vân (authored wish d42): while a companion fights beside you (has struck within the last 6 s), direct hits on you deal 15 % less (dampen_taken 17.65), and each direct hit you take adds one tired sha..."
+      "summary": "Bridle Ring of Đạp Vân: while a companion fights beside you (has struck within the last 6 s), direct hits on you deal 15 % less, and each direct hit you take adds one tired sha..."
     },
     "Hot Hands": {
       "name": "Hot Hands",
@@ -1241,7 +1241,7 @@
     },
     "Hundred Weapons Answer": {
       "name": "Hundred Weapons Answer",
-      "summary": "Up to 2 artifact actives with cooldown >= 10 s gain free artifact_active slots."
+      "summary": "Up to 2 artifact actives with cooldown >= 10 s gain free artifact-active slots."
     },
     "Hundred-Feather Fan": {
       "name": "Hundred-Feather Fan",
@@ -1361,7 +1361,7 @@
     },
     "Know the Way Out": {
       "name": "Know the Way Out",
-      "summary": "Envoy's Jade Tally (authored wish d2): each escape you fail this fight makes your next escape 10 % likelier (escape +10, no cap); a success ends the fight, which clears it."
+      "summary": "Envoy's Jade Tally: each escape you fail this fight makes your next escape 10 % likelier (escape +10, no cap); a success ends the fight, which clears it."
     },
     "Ký Tế": {
       "name": "Ký Tế",
@@ -1405,7 +1405,7 @@
     },
     "Layered Against the Tide": {
       "name": "Layered Against the Tide",
-      "summary": "The Breakwater, full set (3 pieces: vtd-breakwater-seal, vtd-sea-wall-shield, vtd-jetty-stone): each blow your shield or wards turn adds a layer that fades after 5 s, and each layer cuts the damage you take by a furth..."
+      "summary": "The Breakwater, full set (3 pieces): each blow your shield or wards turn adds a layer that fades after 5 s, and each layer cuts the damage you take by a furth..."
     },
     "Layered Earth": {
       "name": "Layered Earth",
@@ -1429,7 +1429,7 @@
     },
     "Let You Burn Out": {
       "name": "Let You Burn Out",
-      "summary": "Master of the Sittings, full set (3 pieces: pvd-cinder-knuckle-ring, pvd-sitting-stone-mail, pvd-weiqi-board-shield): each hit you block or take on your body shield adds 1 heat stack (feather_heat) to your store (coun..."
+      "summary": "Master of the Sittings, full set (3 pieces): each hit you block or take on your body shield adds 1 heat stack to your store (coun..."
     },
     "Light Heart": {
       "name": "Light Heart",
@@ -1489,7 +1489,7 @@
     },
     "Living Arsenal": {
       "name": "Living Arsenal",
-      "summary": "+1 artifact equipped beyond equip.max_slots. Closes: Your artifacts demand 30% more thần thức."
+      "summary": "+1 artifact equipped beyond the normal artifact slot limit. Closes: Your artifacts demand 30% more thần thức."
     },
     "Living Forge": {
       "name": "Living Forge",
@@ -1505,7 +1505,7 @@
     },
     "Lost on the Road": {
       "name": "Lost on the Road",
-      "summary": "Passive art (mist-lock-array-canon L5; authored wish d2): each foe art that misses you, evaded or avoided, while your mist field is up adds one Lost; at five, your escape art comes ready at once and cannot fail, and t..."
+      "summary": "Passive art (mist-lock-array-canon L5;): each foe art that misses you, evaded or avoided, while your mist field is up adds one Lost; at five, your escape art comes ready at once and cannot fail, and t..."
     },
     "Loyal": {
       "name": "Loyal",
@@ -1549,7 +1549,7 @@
     },
     "Measured Flood": {
       "name": "Measured Flood",
-      "summary": "Rain-Measure Gourd: Water field floods you lay (Open the Sluice or any Water field art) last 3 s longer (+3 flood_sec), and when the flood ends the foe keeps its slow (3 stacks of Slowed Time) for 1 more second."
+      "summary": "Rain-Measure Gourd: Water field floods you lay (Open the Sluice or any Water field art) last 3 s longer, and when the flood ends the foe keeps its slow (3 stacks of Slowed Time) for 1 more second."
     },
     "Metal Begets Water": {
       "name": "Metal Begets Water",
@@ -1609,7 +1609,7 @@
     },
     "Needle of Mending": {
       "name": "Needle of Mending",
-      "summary": "Sweet Dew Needles: your needle arts heal you for the damage they deal and clear 1 debuff stack (authored wish a1; loadout strike-skip is not modelled, so the hit still strikes and triggers on hit_landed for needle-tag..."
+      "summary": "Sweet Dew Needles: your needle arts heal you for the damage they deal and clear 1 debuff stack (; loadout strike-skip is not modelled, so the hit still strikes and triggers on hit for needle-tag..."
     },
     "Never Had a Healer": {
       "name": "Never Had a Healer",
@@ -1645,7 +1645,7 @@
     },
     "Nine Wicks": {
       "name": "Nine Wicks",
-      "summary": "Lamp of Borrowed Wicks (dm-borrowed-wick-lamp): The lamp burns every soul thread you carry, one to a wick, and each lit wick reserves 1 % of your linh lực. While it holds at least one, you cannot be reduced below 1 he..."
+      "summary": "Lamp of Borrowed Wicks: The lamp burns every soul thread you carry, one to a wick, and each lit wick reserves 1 % of your linh lực. While it holds at least one, you cannot be reduced below 1 he..."
     },
     "Ninety Thousand Li": {
       "name": "Ninety Thousand Li",
@@ -1661,7 +1661,7 @@
     },
     "No Fare": {
       "name": "No Fare",
-      "summary": "Stern Lamp of Thủy Khẩu (ls-thuy-khau-stern-lamp): while you have a companion, you regain 1 % of your health each second."
+      "summary": "Stern Lamp of Thủy Khẩu: while you have a companion, you regain 1 % of your health each second."
     },
     "No Hiding on the Quay": {
       "name": "No Hiding on the Quay",
@@ -1713,7 +1713,7 @@
     },
     "Not One Lamp Out": {
       "name": "Not One Lamp Out",
-      "summary": "The Lamp Chain, full set (3 pieces: vtd-unsleeping-lamp, vtd-kim-sa-seal, vtd-pearl-diver-robe): while you cast no escape art, your ward seals do not burn out, and each seal that turns a blow passes one more turn to t..."
+      "summary": "The Lamp Chain, full set (3 pieces): while you cast no escape art, your ward seals do not burn out, and each seal that turns a blow passes one more turn to t..."
     },
     "Not Striking": {
       "name": "Not Striking",
@@ -1721,11 +1721,11 @@
     },
     "Not a Drop Spilled": {
       "name": "Not a Drop Spilled",
-      "summary": "Rain-Chain Sword Scripture (passive art, layer 4, authored wish d10): Each second in which you fire no damaging art fills a bronze cup: each cup raises your linh lực regeneration by 5 %. Your next art with a damage pa..."
+      "summary": "Rain-Chain Sword Scripture (passive art, layer 4): Each second in which you fire no damaging art fills a bronze cup: each cup raises your linh lực regeneration by 5 %. Your next art with a damage pa..."
     },
     "Nothing False Survives": {
       "name": "Nothing False Survives",
-      "summary": "Hundred-Fold Crucible (ck-hundred-fold-crucible): every buff, ward or borrowed stat a foe gains while near you burns off twice as fast. You can tell whether any item you are shown is what its owner says it is."
+      "summary": "Hundred-Fold Crucible: every buff, ward or borrowed stat a foe gains while near you burns off twice as fast. You can tell whether any item you are shown is what its owner says it is."
     },
     "Nothing Passes You": {
       "name": "Nothing Passes You",
@@ -1809,7 +1809,7 @@
     },
     "Overheat": {
       "name": "Overheat",
-      "summary": "Art speed that cooldown_min clips on an art becomes L5 on that art, point for point, cap +30. Closes (tree keystone): your art costs +35 %."
+      "summary": "Art speed that the minimum cooldown floor clips on an art becomes L5 on that art, point for point, cap +30. Closes (tree keystone): your art costs +35 %."
     },
     "Overlap": {
       "name": "Overlap",
@@ -1845,7 +1845,7 @@
     },
     "Paint It Back": {
       "name": "Paint It Back",
-      "summary": "The Idle Cloud (Nhàn Vân Tam Bảo), full set (3 pieces): when your reflection-double falls (by timeout or ward break), the Plain Silk Scroll keeps the ward it grew (scroll_ward) and gives it to you as a stance ward; an..."
+      "summary": "The Idle Cloud (Nhàn Vân Tam Bảo), full set (3 pieces): when your reflection-double falls (by timeout or ward break), the Plain Silk Scroll keeps the ward it grew and gives it to you as a stance ward; an..."
     },
     "Paint Their Portrait": {
       "name": "Paint Their Portrait",
@@ -1897,7 +1897,7 @@
     },
     "Pines in Ten Thousand Ravines": {
       "name": "Pines in Ten Thousand Ravines",
-      "summary": "Pine-Wind Zither (vh-tung-phong-cam): Each song art you play echoes once on the next pulse as a 0.8 c Force strike (about half a note's strength) and adds 1 Resonance stack to the foe. Echoes cannot themselves echo."
+      "summary": "Pine-Wind Zither: Each song art you play echoes once on the next pulse as a 0.8 c Force strike (about half a note's strength) and adds 1 Resonance stack to the foe. Echoes cannot themselves echo."
     },
     "Pipes of Heaven": {
       "name": "Pipes of Heaven",
@@ -1965,7 +1965,7 @@
     },
     "Puppet Theatre": {
       "name": "Puppet Theatre",
-      "summary": "Up to 2 equipped puppet artifacts attack independently on basic_cooldown x 1.5."
+      "summary": "Up to 2 equipped puppet artifacts attack independently on 1.5× basic attack interval."
     },
     "Purge the Dross": {
       "name": "Purge the Dross",
@@ -2049,7 +2049,7 @@
     },
     "Reading the Weather": {
       "name": "Reading the Weather",
-      "summary": "Misty-Wave Mirror (cl-misty-wave-mirror): once every 12 s you foresee a foe's blow and slip aside from it."
+      "summary": "Misty-Wave Mirror: once every 12 s you foresee a foe's blow and slip aside from it."
     },
     "Ready Shield": {
       "name": "Ready Shield",
@@ -2073,7 +2073,7 @@
     },
     "Red Cloud Rising": {
       "name": "Red Cloud Rising",
-      "summary": "Red Cloud Banner (pvd-xich-ha-ky): in a duel (rewritten from 'allies within its cloud' per the one-side-against-one-side ruling, 2026-11-26), every 3 s you gain 1 Fire buff stack of fury (15 s, raising attack) and 1 s..."
+      "summary": "Red Cloud Banner: in a duel, every 3 s you gain 1 Fire buff stack of fury (15 s, raising attack) and 1 s..."
     },
     "Reflection": {
       "name": "Reflection",
@@ -2105,7 +2105,7 @@
     },
     "Return to the Scabbard": {
       "name": "Return to the Scabbard",
-      "summary": "Rain-Chain Sword Scripture (passive art, layer 6, authored wish d29): After 3 s in which you fire no damaging art, the foe counts as unstruck again: your pieces that read your first hit on a foe, or your first sword a..."
+      "summary": "Rain-Chain Sword Scripture (passive art, layer 6): After 3 s in which you fire no damaging art, the foe counts as unstruck again: your pieces that read your first hit on a foe, or your first sword a..."
     },
     "Returned in Kind": {
       "name": "Returned in Kind",
@@ -2241,7 +2241,7 @@
     },
     "Sealed in His Name": {
       "name": "Sealed in His Name",
-      "summary": "The Blood-Ink Seal of Mặc (dm-blood-seal): A writ stamped with the seal cannot be broken by anyone of a lower realm than the stamper; it lifts only when the stamper dies or stamps it again."
+      "summary": "The Blood-Ink Seal of Mặc: A writ stamped with the seal cannot be broken by anyone of a lower realm than the stamper; it lifts only when the stamper dies or stamps it again."
     },
     "Second Sitting": {
       "name": "Second Sitting",
@@ -2329,7 +2329,7 @@
     },
     "Shatter": {
       "name": "Shatter",
-      "summary": "When your sword crit lands on a target bearing 10+ Ice stacks, consume them and strike again as Cold (c_trig 0.6)."
+      "summary": "When your sword crit lands on a target bearing 10+ Ice stacks, consume them and strike again as Cold (60% power)."
     },
     "Shattered Space": {
       "name": "Shattered Space",
@@ -2337,7 +2337,7 @@
     },
     "Shattering Ward": {
       "name": "Shattering Ward",
-      "summary": "When one of your shields breaks, it bursts against the enemy: free Force hit, c_trig 0.6, 1 a pulse, 3 a fight."
+      "summary": "When one of your shields breaks, it bursts against the enemy: free Force hit, 60% power, 1 a pulse, 3 a fight."
     },
     "Sheets in the Wind": {
       "name": "Sheets in the Wind",
@@ -2357,7 +2357,7 @@
     },
     "Shield and Spear": {
       "name": "Shield and Spear",
-      "summary": "Guarded Counter scales to c_trig 0.7 and triggers whenever a ward stops 80%+ of a hit. Closes: Your arts deal 30% less (L2 -30)."
+      "summary": "Guarded Counter scales to 70% power and triggers whenever a ward stops 80%+ of a hit. Closes: Your arts deal 30% less (L2 -30)."
     },
     "Shifting Grain": {
       "name": "Shifting Grain",
@@ -2385,11 +2385,11 @@
     },
     "Sit Beside": {
       "name": "Sit Beside",
-      "summary": "Ash-Seat Censer (pm-ash-seat-censer): A member of the holder's sect who attempts a breakthrough beside the lit censer has heart-demon odds cut by a quarter, and a failed attempt leaves no meridian scar."
+      "summary": "Ash-Seat Censer: A member of the holder's sect who attempts a breakthrough beside the lit censer has heart-demon odds cut by a quarter, and a failed attempt leaves no meridian scar."
     },
     "Sit and Watch": {
       "name": "Sit and Watch",
-      "summary": "Robe of the Rising Clouds (vk-rising-cloud-robe): while you have not moved for 3 s (Composed 3 s), you take 12 % less damage (dampen_taken 13.64), and each time statuses end on you, you recover 2 % linh lực and +6 % s..."
+      "summary": "Robe of the Rising Clouds: while you have not moved for 3 s (Composed 3 s), you take 12 % less damage, and each time statuses end on you, you recover 2 % linh lực and +6 % s..."
     },
     "Sit as Thôi Sat": {
       "name": "Sit as Thôi Sat",
@@ -2401,7 +2401,7 @@
     },
     "Sky Iron Sings": {
       "name": "Sky Iron Sings",
-      "summary": "Three Years' Tax (tht-three-years-tax): when a Thunder art strikes you or your blade (or Heat the Edge quenches), the sword rings: your next 3 Metal art hits deal extra Thunder damage (0.45 c Lightning free hit)."
+      "summary": "Three Years' Tax: when a Thunder art strikes you or your blade (or Heat the Edge quenches), the sword rings: your next 3 Metal art hits deal extra Thunder damage (0.45 c Lightning free hit)."
     },
     "Slack Water": {
       "name": "Slack Water",
@@ -2429,7 +2429,7 @@
     },
     "Smoke on the Road": {
       "name": "Smoke on the Road",
-      "summary": "Lone Smoke (ts-lone-smoke-sabre): while your Hold the Sand ring (a Field) is up, when you are struck, your next Answering Cut against that attacker cannot miss."
+      "summary": "Lone Smoke: while your Hold the Sand ring (a Field) is up, when you are struck, your next Answering Cut against that attacker cannot miss."
     },
     "Smouldering": {
       "name": "Smouldering",
@@ -2481,7 +2481,7 @@
     },
     "Spare Sense": {
       "name": "Spare Sense",
-      "summary": "+1% x_soul per 5% unused thần thức above artifact load (cap +12%)."
+      "summary": "+1% soul power per 5% unused thần thức above artifact load (cap +12%)."
     },
     "Spend a Year": {
       "name": "Spend a Year",
@@ -2529,7 +2529,7 @@
     },
     "Stamp of Trust": {
       "name": "Stamp of Trust",
-      "summary": "False Cloud Seal (ls-false-cloud-seal): a paper or map stamped with this seal passes for Nam Phố's work to anyone who does not hold the true Southern Shore Cloud Seal; to the one who does, it reads as a forgery at a g..."
+      "summary": "False Cloud Seal: a paper or map stamped with this seal passes for Nam Phố's work to anyone who does not hold the true Southern Shore Cloud Seal; to the one who does, it reads as a forgery at a g..."
     },
     "Stand Back Up": {
       "name": "Stand Back Up",
@@ -2537,7 +2537,7 @@
     },
     "Stand Fast": {
       "name": "Stand Fast",
-      "summary": "Timer delays and slows against you are reduced by 50% (+50 timer_resist_pct)."
+      "summary": "Timer delays and slows against you are reduced by 50%."
     },
     "Steady Breath": {
       "name": "Steady Breath",
@@ -2601,7 +2601,7 @@
     },
     "Strings of the Soul": {
       "name": "Strings of the Soul",
-      "summary": "Every 3rd Force hit applies 1 Slackened Soul stack; soul parts gain +2% x_soul per 5 Resonance (cap +8%)."
+      "summary": "Every 3rd Force hit applies 1 Slackened Soul stack; soul parts gain +2% soul power per 5 Resonance (cap +8%)."
     },
     "Struck, She Rings": {
       "name": "Struck, She Rings",
@@ -2677,7 +2677,7 @@
     },
     "Ten Thousand Swords": {
       "name": "Ten Thousand Swords",
-      "summary": "Every sword art firing also launches a phantom sword trigger hit (c_trig 0.35). Closes: You may slot no art that is not a sword art."
+      "summary": "Every sword art firing also launches a phantom sword trigger hit (35% power). Closes: You may slot no art that is not a sword art."
     },
     "Ten Thousand Swords Return": {
       "name": "Ten Thousand Swords Return",
@@ -2697,7 +2697,7 @@
     },
     "Thaw the Ice": {
       "name": "Thaw the Ice",
-      "summary": "Thawing Brazier (ln-thawing-brazier): fed with the holder's Fire qi, it thaws a hand's depth of old ice an hour and keeps a frozen hall's air breathable while it burns."
+      "summary": "Thawing Brazier: fed with the holder's Fire qi, it thaws a hand's depth of old ice an hour and keeps a frozen hall's air breathable while it burns."
     },
     "The Answer": {
       "name": "The Answer",
@@ -2721,7 +2721,7 @@
     },
     "The Birds Bring the Fire": {
       "name": "The Birds Bring the Fire",
-      "summary": "Wutong Twig Ring (pm-wutong-twig-ring): Each hit your bird companions land gives you one Fire buff stack for 4 s."
+      "summary": "Wutong Twig Ring: Each hit your bird companions land gives you one Fire buff stack for 4 s."
     },
     "The Birds Fight First": {
       "name": "The Birds Fight First",
@@ -2753,7 +2753,7 @@
     },
     "The Called Blow": {
       "name": "The Called Blow",
-      "summary": "Army-Breaker Spear (authored wish d21): after 3 s in which you strike nothing (no damaging or movement art and no evade, the Composed clock; your companions', summons' and the basic attack's hits do not count), your n..."
+      "summary": "Army-Breaker Spear: after 3 s in which you strike nothing (no damaging or movement art and no evade, the Composed clock; your companions', summons' and the basic attack's hits do not count), your n..."
     },
     "The Called Thrust": {
       "name": "The Called Thrust",
@@ -2781,7 +2781,7 @@
     },
     "The Drawn Thread": {
       "name": "The Drawn Thread",
-      "summary": "Golden Reeling Needle (cl-golden-reeling-needle): each hit of a Fire art draws a Thread (8 s each on its own); each Thread cuts the foe's evade chance by 2%."
+      "summary": "Golden Reeling Needle: each hit of a Fire art draws a Thread (8 s each on its own); each Thread cuts the foe's evade chance by 2%."
     },
     "The Earned Rest": {
       "name": "The Earned Rest",
@@ -2809,7 +2809,7 @@
     },
     "The Fight Runs on Your Clock": {
       "name": "The Fight Runs on Your Clock",
-      "summary": "Your cooldown_min floor is 25% lower. Closes: Your arts cost 40% more linh lực."
+      "summary": "Your minimum cooldown floor is 25% lower. Closes: Your arts cost 40% more linh lực."
     },
     "The Fire Lingers": {
       "name": "The Fire Lingers",
@@ -2821,7 +2821,7 @@
     },
     "The Five Marks Shine": {
       "name": "The Five Marks Shine",
-      "summary": "Robe of the Five Marks (pm-five-colour-robe): Each time you spend a full five-colour plumage, you gain a ward equal to 6 % of your health for 4 s."
+      "summary": "Robe of the Five Marks: Each time you spend a full five-colour plumage, you gain a ward equal to 6 % of your health for 4 s."
     },
     "The Flame Turns Green": {
       "name": "The Flame Turns Green",
@@ -2829,7 +2829,7 @@
     },
     "The Flood Feeds the Garden": {
       "name": "The Flood Feeds the Garden",
-      "summary": "The Rain Record, full set (3 pieces): each second your flood (flood_sec) or a Field stance is up, you gain 1 Wood buff stack for 6 s. When the flood ends, each Wood buff stack on you heals you for 1 % of your maximum..."
+      "summary": "The Rain Record, full set (3 pieces): each second your flood or a Field stance is up, you gain 1 Wood buff stack for 6 s. When the flood ends, each Wood buff stack on you heals you for 1 % of your maximum..."
     },
     "The Forest Closes": {
       "name": "The Forest Closes",
@@ -2861,15 +2861,15 @@
     },
     "The Glow Deepens": {
       "name": "The Glow Deepens",
-      "summary": "Drifting Sunset Cloud True Canon (passive art, layer 3, authored wish d3): your glow clock is the fight's time plus 1.5 s per damaging blow taken this fight (approximating 1 s per 2 % max health lost to blows; healing..."
+      "summary": "Drifting Sunset Cloud True Canon (passive art, layer 3): your glow clock is the fight's time plus 1.5 s per damaging blow taken this fight (approximating 1 s per 2 % max health lost to blows; healing..."
     },
     "The Goat Knows": {
       "name": "The Goat Knows",
-      "summary": "Thụ Âm Goat Bell (ls-thu-am-goat-bell): the bell rings once before the holder steps onto ground that would poison them; in a fight, the first poison or curse stack applied to the holder each fight is refused."
+      "summary": "Thụ Âm Goat Bell: the bell rings once before the holder steps onto ground that would poison them; in a fight, the first poison or curse stack applied to the holder each fight is refused."
     },
     "The Good Rain Knows Its Season": {
       "name": "The Good Rain Knows Its Season",
-      "summary": "Banner That Calls the Grain Rain: for the first 10 s of a fight your heals are halved (heal_taken -50); from 10 s onward while held, you heal 1 % of your maximum health each second."
+      "summary": "Banner That Calls the Grain Rain: for the first 10 s of a fight your heals are halved; from 10 s onward while held, you heal 1 % of your maximum health each second."
     },
     "The Great Sound Is Silent": {
       "name": "The Great Sound Is Silent",
@@ -2881,7 +2881,7 @@
     },
     "The Harvest Bell": {
       "name": "The Harvest Bell",
-      "summary": "First-Sheaf Bell (cl-first-sheaf-bell): once a fight, when you drop below half health, you heal 2% max HP a second for 4 s."
+      "summary": "First-Sheaf Bell: once a fight, when you drop below half health, you heal 2% max HP a second for 4 s."
     },
     "The Held Voice": {
       "name": "The Held Voice",
@@ -2917,7 +2917,7 @@
     },
     "The Lamp That Is Not Out": {
       "name": "The Lamp That Is Not Out",
-      "summary": "Unsleeping Lamp (vtd-unsleeping-lamp): while the lamp is lit, her ward seals last 4 s longer, and the first seal of hers to burn out each fight relights once."
+      "summary": "Unsleeping Lamp: while the lamp is lit, her ward seals last 4 s longer, and the first seal of hers to burn out each fight relights once."
     },
     "The Last Bridge": {
       "name": "The Last Bridge",
@@ -2953,7 +2953,7 @@
     },
     "The Long Road": {
       "name": "The Long Road",
-      "summary": "Staff Canon of the Calmed Wind and Waves (passive art, layer 5, authored wish d23): While you are Pressing, your arts cost 5 % less linh lực, and a further 1 % less for each Walk Slowly stack you hold."
+      "summary": "Staff Canon of the Calmed Wind and Waves (passive art, layer 5): While you are Pressing, your arts cost 5 % less linh lực, and a further 1 % less for each Walk Slowly stack you hold."
     },
     "The Losing Hand": {
       "name": "The Losing Hand",
@@ -3009,7 +3009,7 @@
     },
     "The Pole Draws from the Vein": {
       "name": "The Pole Draws from the Vein",
-      "summary": "Heavenly Pivot True Canon, a passive art from layer 4 (authored wish d8): while you are Composed, you regain 0.2 % of your maximum linh lực each second for every 3 Earth stacks (Weights) on the foe, rounded down, with..."
+      "summary": "Heavenly Pivot True Canon, a passive art from layer 4: while you are Composed, you regain 0.2 % of your maximum linh lực each second for every 3 Earth stacks (Weights) on the foe, rounded down, with..."
     },
     "The Rain Answers": {
       "name": "The Rain Answers",
@@ -3025,7 +3025,7 @@
     },
     "The Robe Drinks First": {
       "name": "The Robe Drinks First",
-      "summary": "The Blood-Red Robe (dm-blood-red-robe): The first time each fight you take a hit that would drop you below half health, the robe drinks the blood instead: that hit's damage is halved, and the robe's red deepens until..."
+      "summary": "The Blood-Red Robe: The first time each fight you take a hit that would drop you below half health, the robe drinks the blood instead: that hit's damage is halved, and the robe's red deepens until..."
     },
     "The Robe Is Never Dry": {
       "name": "The Robe Is Never Dry",
@@ -3033,7 +3033,7 @@
     },
     "The Scroll Before the Painting": {
       "name": "The Scroll Before the Painting",
-      "summary": "Plain Silk Scroll (Tố Quyên Quyển): while your reflection-double stands (double_up == 1), each pulse your stance ward loses a tenth of its peak when above half peak and gains 3 % of your maximum health, while the blan..."
+      "summary": "Plain Silk Scroll (Tố Quyên Quyển): while your reflection-double stands, each pulse your stance ward loses a tenth of its peak when above half peak and gains 3 % of your maximum health, while the blan..."
     },
     "The Scroll of Ten Thousand Verses": {
       "name": "The Scroll of Ten Thousand Verses",
@@ -3081,7 +3081,7 @@
     },
     "The Swallow Returns": {
       "name": "The Swallow Returns",
-      "summary": "Swallow Hall Fan (cl-swallow-hall-fan): once a fight, your first art is cast again 3 s later at 40% power."
+      "summary": "Swallow Hall Fan: once a fight, your first art is cast again 3 s later at 40% power."
     },
     "The Swallow Returns to Its Nest": {
       "name": "The Swallow Returns to Its Nest",
@@ -3093,7 +3093,7 @@
     },
     "The Thread Catches": {
       "name": "The Thread Catches",
-      "summary": "Red Cloud Shuttle (chc-red-cloud-shuttle): when a foe is bound by two of the holder's threads at once, both threads catch fire: 2 Fire stacks (6 s) and a short burn (1 Fire stack for 3 s)."
+      "summary": "Red Cloud Shuttle: when a foe is bound by two of the holder's threads at once, both threads catch fire: 2 Fire stacks (6 s) and a short burn (1 Fire stack for 3 s)."
     },
     "The Tide Turns": {
       "name": "The Tide Turns",
@@ -3105,7 +3105,7 @@
     },
     "The Toll": {
       "name": "The Toll",
-      "summary": "Keystone Toll Seal (cl-keystone-toll-seal): each attack you block drains 1% of the attacker's linh lực into your own."
+      "summary": "Keystone Toll Seal: each attack you block drains 1% of the attacker's linh lực into your own."
     },
     "The Treasury Key": {
       "name": "The Treasury Key",
@@ -3117,7 +3117,7 @@
     },
     "The Twelve Hours": {
       "name": "The Twelve Hours",
-      "summary": "Armillary Array Canon, passive art from layer 4 (authored wish d16): the armillary counts the fight in hours of 5 s, and each ring belongs to the hour it was laid. A ring deals 30 % more within its own hour. When ring..."
+      "summary": "Armillary Array Canon, passive art from layer 4: the armillary counts the fight in hours of 5 s, and each ring belongs to the hour it was laid. A ring deals 30 % more within its own hour. When ring..."
     },
     "The Two Fish Turn": {
       "name": "The Two Fish Turn",
@@ -3129,7 +3129,7 @@
     },
     "The Unplayed Note": {
       "name": "The Unplayed Note",
-      "summary": "The Stringless Zither of Cầm Tượng (vh-stringless-zither): While you hold the Monk's Rest silence, this zither plays the note you did not: the next song art you cast after the silence ends costs no linh lực."
+      "summary": "The Stringless Zither of Cầm Tượng: While you hold the Monk's Rest silence, this zither plays the note you did not: the next song art you cast after the silence ends costs no linh lực."
     },
     "The Unspent Bolt": {
       "name": "The Unspent Bolt",
@@ -3165,7 +3165,7 @@
     },
     "The Wind Lifts the Mist": {
       "name": "The Wind Lifts the Mist",
-      "summary": "Passive art (road-mist-primer L1, mist-lock-array-canon L1; authored wish d49): when the foe fires an art with the wind element tag, it lifts one mist of yours: your newest Field tagged mist ends, or your mist self-st..."
+      "summary": "Passive art (road-mist-primer L1, mist-lock-array-canon L1;): when the foe fires an art with the wind element tag, it lifts one mist of yours: your newest Field tagged mist ends, or your mist self-st..."
     },
     "The World Before": {
       "name": "The World Before",
@@ -3197,7 +3197,7 @@
     },
     "Thread of the Nest": {
       "name": "Thread of the Nest",
-      "summary": "Nest-Thread Banner (pm-nest-thread-banner): While the holder's array (a Field) is up, the holder takes 10 % less Fire damage and the holder's wards last a second longer."
+      "summary": "Nest-Thread Banner: While the holder's array (a Field) is up, the holder takes 10 % less Fire damage and the holder's wards last a second longer."
     },
     "Thrown Pill": {
       "name": "Thrown Pill",
@@ -3209,7 +3209,7 @@
     },
     "Thunder God's Body": {
       "name": "Thunder God's Body",
-      "summary": "Your basic attack gains basic_speed_pct equal to your lightning art_speed_pct. Closes: You can slot at most 2 arts."
+      "summary": "Your basic attack gains basic attack speed equal to your lightning art speed. Closes: You can slot at most 2 arts."
     },
     "Tide": {
       "name": "Tide",
@@ -3229,11 +3229,11 @@
     },
     "Toll for the Dead": {
       "name": "Toll for the Dead",
-      "summary": "When the foe is Broken or you are first Wounded, your slotted arts come ready (not sooner than cooldown_min) and your next soul art deals +30 % soul damage."
+      "summary": "When the foe is Broken or you are first Wounded, your slotted arts come ready (not sooner than minimum cooldown) and your next soul art deals +30 % soul damage."
     },
     "Toll of the Frozen Bolt": {
       "name": "Toll of the Frozen Bolt",
-      "summary": "Bell of the Frozen Bolt (authored wish a1): every fifth Winter Toll Canon art you cast rings the bell: the foe gains 2 Ice stacks (8 s), and its clock stops for 0.5 s so arts coming ready in that half-second wait unti..."
+      "summary": "Bell of the Frozen Bolt: every fifth Winter Toll Canon art you cast rings the bell: the foe gains 2 Ice stacks (8 s), and its clock stops for 0.5 s so arts coming ready in that half-second wait unti..."
     },
     "Torn Ward": {
       "name": "Torn Ward",
@@ -3257,7 +3257,7 @@
     },
     "Tried and Stamped": {
       "name": "Tried and Stamped",
-      "summary": "Assayer's Tools, full set (3 pieces: ck-hundred-fold-crucible, ck-hallmark-seal, ck-refiner-robe): a foe your art hits while it carries a buff is stamped for 6 s; the next buff it gains burns off at once, and you gain..."
+      "summary": "Assayer's Tools, full set (3 pieces): a foe your art hits while it carries a buff is stamped for 6 s; the next buff it gains burns off at once, and you gain..."
     },
     "True Gold Does Not Fear the Furnace": {
       "name": "True Gold Does Not Fear the Furnace",
@@ -3301,7 +3301,7 @@
     },
     "Twin Soul Strike": {
       "name": "Twin Soul Strike",
-      "summary": "Your soul lockout is 25% shorter; firing as lockout ends grants +10% x_soul."
+      "summary": "Your soul lockout is 25% shorter; firing as lockout ends grants +10% soul power."
     },
     "Twin Talisman": {
       "name": "Twin Talisman",
@@ -3333,7 +3333,7 @@
     },
     "Under the Locust": {
       "name": "Under the Locust",
-      "summary": "Old Locust Seal (cl-old-locust-seal): during the first 10 s of a fight, your Water and Wood wards are 20% stronger."
+      "summary": "Old Locust Seal: during the first 10 s of a fight, your Water and Wood wards are 20% stronger."
     },
     "Under the Umbrella": {
       "name": "Under the Umbrella",
@@ -3385,7 +3385,7 @@
     },
     "Until It Stops Wanting": {
       "name": "Until It Stops Wanting",
-      "summary": "Pear-Blossom Vigil, full set (3 pieces): each Winter Toll Canon art you cast while the foe is held by your Frost Seal (seal_hold, Heavy Breath, or Slowed Time) makes the seal hold last 1 s longer, and reduces damage t..."
+      "summary": "Pear-Blossom Vigil, full set (3 pieces): each Winter Toll Canon art you cast while the foe is held by your Frost Seal (Heavy Breath, or Slowed Time) makes the seal hold last 1 s longer, and reduces damage t..."
     },
     "Unwavering Edge": {
       "name": "Unwavering Edge",
@@ -3461,7 +3461,7 @@
     },
     "Warden Geese Line": {
       "name": "Warden Geese Line",
-      "summary": "Pine Warden's Staff and Bow Canon (passive art, layer 2, authored wish d17 1v1 adaptation): while your warden file is braced (after firing a Pine Warden art), your Caravan Bell rally holds, or your companion fights wi..."
+      "summary": "Pine Warden's Staff and Bow Canon (passive art, layer 2): while your warden file is braced (after firing a Pine Warden art), your Caravan Bell rally holds, or your companion fights wi..."
     },
     "Warm the Grove": {
       "name": "Warm the Grove",
@@ -3493,7 +3493,7 @@
     },
     "Water Wears the Stone": {
       "name": "Water Wears the Stone",
-      "summary": "Canon of the Good Rain (passive art, unlock layer 6, authored wish d24): each heal restored to you (at most 3 a pulse) drips on the foe as a free Physical hit of 0.15 + 0.01 per Wood buff stack you hold."
+      "summary": "Canon of the Good Rain (passive art, unlock layer 6): each heal restored to you (at most 3 a pulse) drips on the foe as a free Physical hit of 0.15 + 0.01 per Wood buff stack you hold."
     },
     "Weapon Rack": {
       "name": "Weapon Rack",
@@ -3521,7 +3521,7 @@
     },
     "What Hurts You, Wrap": {
       "name": "What Hurts You, Wrap",
-      "summary": "Moon over Pearl, full set (3 pieces): each foe art your ward absorbs lays 1 Nacre on the Fist Pearl; when the Fist Pearl spends its Nacre, your stance ward freezes unbreakable for 2 s (ward_fixed) and the next Cast th..."
+      "summary": "Moon over Pearl, full set (3 pieces): each foe art your ward absorbs lays 1 Nacre on the Fist Pearl; when the Fist Pearl spends its Nacre, your stance ward freezes unbreakable for 2 s and the next Cast th..."
     },
     "What Is Drawn Becomes Real": {
       "name": "What Is Drawn Becomes Real",
@@ -3601,7 +3601,7 @@
     },
     "Within a Breath": {
       "name": "Within a Breath",
-      "summary": "Black Wind Sabre (dm-black-wind-sabre): Leech from this sabre is doubled in the first second after a critical hit and does nothing against a foe already below 10 % health."
+      "summary": "Black Wind Sabre: Leech from this sabre is doubled in the first second after a critical hit and does nothing against a foe already below 10 % health."
     },
     "Wood Begets Fire": {
       "name": "Wood Begets Fire",
@@ -3629,7 +3629,7 @@
     },
     "Written in the Ledger": {
       "name": "Written in the Ledger",
-      "summary": "Ruin Ledger Scripture (passive art, layer 3, authored wish d12): every damaging hit you take (at most 1 per pulse) marks a Debt counter for 10 s; firing Gathered Ruin Verdict spends those Debt counters to deal +15 % m..."
+      "summary": "Ruin Ledger Scripture (passive art, layer 3): every damaging hit you take (at most 1 per pulse) marks a Debt counter for 10 s; firing Gathered Ruin Verdict spends those Debt counters to deal +15 % m..."
     },
     "Yang Fire": {
       "name": "Yang Fire",
@@ -3689,7 +3689,7 @@
     },
     "A Thousand Hands": {
       "name": "A Thousand Hands",
-      "summary": "Every 5th palm hit lands an extra Force palm trigger strike (c_trig 0.6)."
+      "summary": "Every 5th palm hit lands an extra Force palm trigger strike (60% power)."
     },
     "A Thousand Li in a Step": {
       "name": "A Thousand Li in a Step",
@@ -3805,7 +3805,7 @@
     },
     "Answer Every Blow": {
       "name": "Answer Every Blow",
-      "summary": "Return Stroke has no cooldown limit (bounded by trig_cap) and strikes at c_trig 0.7. Closes: You cannot slot more than 2 arts."
+      "summary": "Return Stroke has no cooldown limit (bounded by the trigger cap) and strikes at 70% power. Closes: You cannot slot more than 2 arts."
     },
     "Answer Move": {
       "name": "Answer Move",
@@ -4373,7 +4373,7 @@
     },
     "Cloud Body": {
       "name": "Cloud Body",
-      "summary": "Gain 1 kind-locked escape slot (free_slots[escape] +1) so your escape art takes no normal slot. Closes: Fights you win never count as a knockout of the foe."
+      "summary": "Gain 1 kind-locked escape slot so your escape art takes no normal slot. Closes: Fights you win never count as a knockout of the foe."
     },
     "Cloud Cushion": {
       "name": "Cloud Cushion",
@@ -4497,7 +4497,7 @@
     },
     "Curse on the Killer": {
       "name": "Curse on the Killer",
-      "summary": "Curses you apply resist cleansing (curse_fast)."
+      "summary": "Curses you apply resist cleansing."
     },
     "Cut All Ties": {
       "name": "Cut All Ties",
@@ -5001,11 +5001,11 @@
     },
     "Falling Stars": {
       "name": "Falling Stars",
-      "summary": "Each art hit adds 1 Star (cap 7); at 7, drop a Light/Force meteor trigger hit (c_trig 1.2) and reset."
+      "summary": "Each art hit adds 1 Star (cap 7); at 7, drop a Light/Force meteor trigger hit (120% power) and reset."
     },
     "Falling with Intent": {
       "name": "Falling with Intent",
-      "summary": "For the first 20 s, your crits scatter 3 Petal trigger hits (c_trig 0.15 each)."
+      "summary": "For the first 20 s, your crits scatter 3 Petal trigger hits (15% power each)."
     },
     "Fame Travels": {
       "name": "Fame Travels",
@@ -5053,7 +5053,7 @@
     },
     "Feather Dance": {
       "name": "Feather Dance",
-      "summary": "Grace's evade bonus may exceed evade_cap by +5 pp. Closes: Your max health is 25% lower."
+      "summary": "Grace's evade bonus may exceed the evade cap by +5 pp. Closes: Your max health is 25% lower."
     },
     "Feed the Demon": {
       "name": "Feed the Demon",
@@ -5185,7 +5185,7 @@
     },
     "Flowing Wind": {
       "name": "Flowing Wind",
-      "summary": "Each 1 pp of evade above evade_cap converts into +2 block rating. Closes: Your max health is 30% lower."
+      "summary": "Each 1 pp of evade above the evade cap converts into +2 block rating. Closes: Your max health is 30% lower."
     },
     "For the Sect": {
       "name": "For the Sect",
@@ -5449,7 +5449,7 @@
     },
     "Hard Frame": {
       "name": "Hard Frame",
-      "summary": "Gain +50 timer_resist_pct, halving delays, Slowed Time, and Weighed on you."
+      "summary": "Gain +50 delay resistance, halving delays, Slowed Time, and Weighed on you."
     },
     "Hard Head": {
       "name": "Hard Head",
@@ -5497,7 +5497,7 @@
     },
     "Heartless Strength": {
       "name": "Heartless Strength",
-      "summary": "With no companion attached, deal L5 +15 and gain +10% x_soul."
+      "summary": "With no companion attached, deal L5 +15 and gain +10% soul power."
     },
     "Heat Haze": {
       "name": "Heat Haze",
@@ -5977,7 +5977,7 @@
     },
     "Line Snaps Back": {
       "name": "Line Snaps Back",
-      "summary": "If the foe cleanses Hooked, strike back with a trigger hit (c_trig 0.5)."
+      "summary": "If the foe cleanses Hooked, strike back with a trigger hit (50% power)."
     },
     "Lineage Blessing": {
       "name": "Lineage Blessing",
@@ -6217,7 +6217,7 @@
     },
     "Mirage Strike": {
       "name": "Mirage Strike",
-      "summary": "After you evade, your next Soul hit gains +5% x_soul."
+      "summary": "After you evade, your next Soul hit gains +5% soul power."
     },
     "Mirror Ward": {
       "name": "Mirror Ward",
@@ -6349,7 +6349,7 @@
     },
     "Netherworld": {
       "name": "Netherworld",
-      "summary": "Ghost Gate and companion strikes kindle Ghost Fire freely (+25% x_soul). Closes: Your non-soul hits deal 30% less (L2 -30)."
+      "summary": "Ghost Gate and companion strikes kindle Ghost Fire freely (+25% soul power). Closes: Your non-soul hits deal 30% less (L2 -30)."
     },
     "Never Forgive": {
       "name": "Never Forgive",
@@ -6369,7 +6369,7 @@
     },
     "Never a Miss": {
       "name": "Never a Miss",
-      "summary": "Spare accuracy above the foe's evade converts 2:1 into crit chance inside crit_cap."
+      "summary": "Spare accuracy above the foe's evade converts 2:1 into crit chance up to the crit chance cap."
     },
     "Never in One Place": {
       "name": "Never in One Place",
@@ -6565,7 +6565,7 @@
     },
     "One Cut, One Life": {
       "name": "One Cut, One Life",
-      "summary": "Your crits on a target below 30% health double their crit multiplier (past crit_mult_cap). Closes: Your crit chance is halved above 30% target health."
+      "summary": "Your crits on a target below 30% health double their crit multiplier (past the crit multiplier cap). Closes: Your crit chance is halved above 30% target health."
     },
     "One Foot Already Below": {
       "name": "One Foot Already Below",
@@ -6601,7 +6601,7 @@
     },
     "Open the Ghost Gate": {
       "name": "Open the Ghost Gate",
-      "summary": "Every 5 s a wandering spirit emerges from the Ghost Gate to deal a soul trigger strike (c_trig 0.35)."
+      "summary": "Every 5 s a wandering spirit emerges from the Ghost Gate to deal a soul trigger strike (35% power)."
     },
     "Opened Vein": {
       "name": "Opened Vein",
@@ -6641,7 +6641,7 @@
     },
     "Over the Limit": {
       "name": "Over the Limit",
-      "summary": "Art speed clipped by cooldown_min converts to L5 +1 per 10% clipped (cap +40)."
+      "summary": "Art speed clipped by minimum cooldown converts to L5 +1 per 10% clipped (cap +40)."
     },
     "Overcome": {
       "name": "Overcome",
@@ -6713,11 +6713,11 @@
     },
     "Perjurer's Bane": {
       "name": "Perjurer's Bane",
-      "summary": "Curses you lay on oath-breakers resist cleansing (curse_fast)."
+      "summary": "Curses you lay on oath-breakers resist cleansing."
     },
     "Petal Rain": {
       "name": "Petal Rain",
-      "summary": "Each art hit scatters Petal trigger hits scaled to its cooldown (c_trig 0.12 each, inside trig_budget)."
+      "summary": "Each art hit scatters Petal trigger hits scaled to its cooldown (12% power each, within the trigger budget)."
     },
     "Petal Shield": {
       "name": "Petal Shield",
@@ -6905,7 +6905,7 @@
     },
     "Radiance": {
       "name": "Radiance",
-      "summary": "Your Light hits cannot be evaded and gain 10% bypass_share on every part. Closes: Your arts cannot be Light and another element at once (no Light conversion)."
+      "summary": "Your Light hits cannot be evaded and gain 10% ward-bypass share on every part. Closes: Your arts cannot be Light and another element at once (no Light conversion)."
     },
     "Radiant Body": {
       "name": "Radiant Body",
@@ -7037,7 +7037,7 @@
     },
     "Return Stroke": {
       "name": "Return Stroke",
-      "summary": "When your block reduces an incoming hit, counter with a saber trigger hit (c_trig 0.5, once per 0.75 s)."
+      "summary": "When your block reduces an incoming hit, counter with a saber trigger hit (50% power, once per 0.75 s)."
     },
     "Return to One": {
       "name": "Return to One",
@@ -7061,7 +7061,7 @@
     },
     "Rewrite a Law": {
       "name": "Rewrite a Law",
-      "summary": "Shift one combat constant (cooldown_min, soul_lockout, trigger_depth, cleanse_share, or stack cap) 10% in your favour. Closes: Your hits deal 15% less (L2 -15)."
+      "summary": "Shift one combat constant (minimum cooldown, soul lockout, trigger depth, cleanse share, or stack cap) 10% in your favour. Closes: Your hits deal 15% less (L2 -15)."
     },
     "Rhythm of Palms": {
       "name": "Rhythm of Palms",
@@ -7257,7 +7257,7 @@
     },
     "Send On": {
       "name": "Send On",
-      "summary": "Your Soul hits gain +1% x_soul per 2 pp of foe health below 50% (cap +25%)."
+      "summary": "Your Soul hits gain +1% soul power per 2 pp of foe health below 50% (cap +25%)."
     },
     "Set Against the Charge": {
       "name": "Set Against the Charge",
@@ -7569,7 +7569,7 @@
     },
     "Sow Demons": {
       "name": "Sow Demons",
-      "summary": "Your Soul hits add 2 fight heart demon to the foe; every 10 applies Slowed Time and grants +2% x_soul."
+      "summary": "Your Soul hits add 2 fight heart demon to the foe; every 10 applies Slowed Time and grants +2% soul power."
     },
     "Spare Them": {
       "name": "Spare Them",
@@ -7581,7 +7581,7 @@
     },
     "Spear Wall": {
       "name": "Spear Wall",
-      "summary": "When a quick-tagged hit lands on you, counter-thrust with a spear trigger hit (c_trig 0.45, once per 0.5 s)."
+      "summary": "When a quick-tagged hit lands on you, counter-thrust with a spear trigger hit (45% power, once per 0.5 s)."
     },
     "Speed Is Lightning": {
       "name": "Speed Is Lightning",
@@ -7757,7 +7757,7 @@
     },
     "Strings Attached": {
       "name": "Strings Attached",
-      "summary": "Tether a string to enemy tempo: when struck (once per 3 s), your tied thread snaps back for a free Physical hit (c_trig 0.5)."
+      "summary": "Tether a string to enemy tempo: when struck (once per 3 s), your tied thread snaps back for a free Physical hit (50% power)."
     },
     "Successor": {
       "name": "Successor",
@@ -7877,7 +7877,7 @@
     },
     "Ten Thousand Images": {
       "name": "Ten Thousand Images",
-      "summary": "Afterimages cap at 10 and may exceed evade_cap by 5 pp. Closes: Your max health is 25% lower."
+      "summary": "Afterimages cap at 10 and may exceed the evade cap by 5 pp. Closes: Your max health is 25% lower."
     },
     "Ten Thousand Poisons Converge": {
       "name": "Ten Thousand Poisons Converge",
@@ -8173,7 +8173,7 @@
     },
     "The Wind Has No Floor": {
       "name": "The Wind Has No Floor",
-      "summary": "Your cooldown_min is 20% lower. Closes: Your arts cost 40% more."
+      "summary": "Your minimum cooldown is 20% lower. Closes: Your arts cost 40% more."
     },
     "The World Ends": {
       "name": "The World Ends",
@@ -8253,7 +8253,7 @@
     },
     "Through the Ward": {
       "name": "Through the Ward",
-      "summary": "25% of each spear hit skips ward shields (bypass_share 25%)."
+      "summary": "25% of each spear hit skips ward shields (ward-bypass share 25%)."
     },
     "Thunder of Judgement": {
       "name": "Thunder of Judgement",
@@ -8617,7 +8617,7 @@
     },
     "Which Blow Was Real": {
       "name": "Which Blow Was Real",
-      "summary": "Up to 3 Feint arts take no art slot (free_slots[feint] +3). Closes: Your non-feint arts cost 30% more linh lực."
+      "summary": "Up to 3 Feint arts take no art slot. Closes: Your non-feint arts cost 30% more linh lực."
     },
     "Which One Is Dreaming": {
       "name": "Which One Is Dreaming",
@@ -8769,7 +8769,7 @@
     },
     "Absolute Backlash Decree": {
       "name": "Absolute Backlash Decree",
-      "summary": "Whenever the foe fires an art or lands a crit, immediately fire a free counter-hit (c_trig 0.40, once per 1.2 s)."
+      "summary": "Whenever the foe fires an art or lands a crit, immediately fire a free counter-hit (40% power, once per 1.2 s)."
     },
     "Absolute Certainty of Crit": {
       "name": "Absolute Certainty of Crit",
@@ -8945,7 +8945,7 @@
     },
     "Air-Splitting Shockwave": {
       "name": "Air-Splitting Shockwave",
-      "summary": "Every 4 hits you land, unleash a raw shockwave hit (c_trig 0.55) that applies 1 Sundered stack for 4 s."
+      "summary": "Every 4 hits you land, unleash a raw shockwave hit (55% power) that applies 1 Sundered stack for 4 s."
     },
     "Air-Step Chain Kick": {
       "name": "Air-Step Chain Kick",
@@ -8965,7 +8965,7 @@
     },
     "All Echoes Return to One": {
       "name": "All Echoes Return to One",
-      "summary": "Every 6 hits landed, unleash a convergent soul pulse (c_trig 0.4) and gain 1 Wind buff stack."
+      "summary": "Every 6 hits landed, unleash a convergent soul pulse (40% power) and gain 1 Wind buff stack."
     },
     "All Forms Fade": {
       "name": "All Forms Fade",
@@ -9041,7 +9041,7 @@
     },
     "Ancestral Radiance": {
       "name": "Ancestral Radiance",
-      "summary": "At 8 or more Memory stacks, your soul hits gain +20% crit damage and trigger a radiant soul echo (c_trig 0.3, once per 2 s)."
+      "summary": "At 8 or more Memory stacks, your soul hits gain +20% crit damage and trigger a radiant soul echo (30% power, once per 2 s)."
     },
     "Ancestral River Transformation": {
       "name": "Ancestral River Transformation",
@@ -9145,7 +9145,7 @@
     },
     "Anvil-Guard Counter": {
       "name": "Anvil-Guard Counter",
-      "summary": "When you block, inflict 1 Sundered stack for 4 s and trigger a heavy hammer counter (c_trig 0.40, once per 1.5 s)."
+      "summary": "When you block, inflict 1 Sundered stack for 4 s and trigger a heavy hammer counter (40% power, once per 1.5 s)."
     },
     "Apex Blood-Frenzy": {
       "name": "Apex Blood-Frenzy",
@@ -9225,7 +9225,7 @@
     },
     "Ash-and-Flame Paper Ignition": {
       "name": "Ash-and-Flame Paper Ignition",
-      "summary": "Whenever your decoy is struck, inflict 2 Ghost Fire stacks (4 s) and unleash a fiery counter spark (c_trig 0.40, once per 1 s)."
+      "summary": "Whenever your decoy is struck, inflict 2 Ghost Fire stacks (4 s) and unleash a fiery counter spark (40% power, once per 1 s)."
     },
     "Ashen Step": {
       "name": "Ashen Step",
@@ -9293,7 +9293,7 @@
     },
     "Astral Scatter": {
       "name": "Astral Scatter",
-      "summary": "When you evade an attack, scatter a starlight micro-hit (c_trig 0.28, once per 1.2 s)."
+      "summary": "When you evade an attack, scatter a starlight micro-hit (28% power, once per 1.2 s)."
     },
     "Astral Sight": {
       "name": "Astral Sight",
@@ -9389,7 +9389,7 @@
     },
     "Backhand Hook Riposte": {
       "name": "Backhand Hook Riposte",
-      "summary": "Every time you block, unleash a free hook slash (c_trig 0.45, once per 1.2 s)."
+      "summary": "Every time you block, unleash a free hook slash (45% power, once per 1.2 s)."
     },
     "Backlash of Excess": {
       "name": "Backlash of Excess",
@@ -9669,7 +9669,7 @@
     },
     "Blood-Moon Chain Sickle": {
       "name": "Blood-Moon Chain Sickle",
-      "summary": "Every Bleed tick you deal triggers a free sickle graze (c_trig 0.25, once per 1.0 s)."
+      "summary": "Every Bleed tick you deal triggers a free sickle graze (25% power, once per 1.0 s)."
     },
     "Blood-Sacrifice Surge": {
       "name": "Blood-Sacrifice Surge",
@@ -9865,7 +9865,7 @@
     },
     "Break Form Through Doubt": {
       "name": "Break Form Through Doubt",
-      "summary": "Each time the foe fires an art, fire a sharp counter-probe hit (c_trig 0.4, once per 2.5 s) and apply 1 Slackened Soul stack."
+      "summary": "Each time the foe fires an art, fire a sharp counter-probe hit (40% power, once per 2.5 s) and apply 1 Slackened Soul stack."
     },
     "Break New Ground": {
       "name": "Break New Ground",
@@ -10049,7 +10049,7 @@
     },
     "Butterfly Dream Shift": {
       "name": "Butterfly Dream Shift",
-      "summary": "When your decoy is struck, immediately loose a counter soul-hit (c_trig 0.4, once per 2 s)."
+      "summary": "When your decoy is struck, immediately loose a counter soul-hit (40% power, once per 2 s)."
     },
     "Cadence Beat": {
       "name": "Cadence Beat",
@@ -10057,7 +10057,7 @@
     },
     "Caldera Rupture": {
       "name": "Caldera Rupture",
-      "summary": "When your shield breaks, erupt for a free fire hit (c_trig 0.5) and apply Sundered (once per 3 s)."
+      "summary": "When your shield breaks, erupt for a free fire hit (50% power) and apply Sundered (once per 3 s)."
     },
     "Call and Answer": {
       "name": "Call and Answer",
@@ -10285,11 +10285,11 @@
     },
     "Chain-Fuse Sky Barrage": {
       "name": "Chain-Fuse Sky Barrage",
-      "summary": "Every art triggers a 1.5 s fuse detonation (c_trig 0.55, once per 2 s) and applies 1 Fire debuff stack; max health is reduced by 12%."
+      "summary": "Every art triggers a 1.5 s fuse detonation (55% power, once per 2 s) and applies 1 Fire debuff stack; max health is reduced by 12%."
     },
     "Chain-Trigger Concealed Volley": {
       "name": "Chain-Trigger Concealed Volley",
-      "summary": "When you fire an art, trigger 1 concealed mechanism hit (c_trig 0.38) and gain +10% critical chance for 3 s."
+      "summary": "When you fire an art, trigger 1 concealed mechanism hit (38% power) and gain +10% critical chance for 3 s."
     },
     "Chain-Whip Parry": {
       "name": "Chain-Whip Parry",
@@ -10605,11 +10605,11 @@
     },
     "Clockwork Pivot": {
       "name": "Clockwork Pivot",
-      "summary": "When you evade or block an attack, fire a counter clockwork dart (c_trig 0.35, once per 1.5 s)."
+      "summary": "When you evade or block an attack, fire a counter clockwork dart (35% power, once per 1.5 s)."
     },
     "Clockwork Snare": {
       "name": "Clockwork Snare",
-      "summary": "Whenever a foe fires an art, snap back with a counter hit (c_trig 0.45) and apply 1 Snared stack for 3 s (once per 2.5 s)."
+      "summary": "Whenever a foe fires an art, snap back with a counter hit (45% power) and apply 1 Snared stack for 3 s (once per 2.5 s)."
     },
     "Closed Loop": {
       "name": "Closed Loop",
@@ -10641,7 +10641,7 @@
     },
     "Cloud-Ape Echo": {
       "name": "Cloud-Ape Echo",
-      "summary": "Every 3 hits you land trigger a heavy companion follow-up strike (c_trig 0.50, once per 1.5 s)."
+      "summary": "Every 3 hits you land trigger a heavy companion follow-up strike (50% power, once per 1.5 s)."
     },
     "Cloud-Piercer": {
       "name": "Cloud-Piercer",
@@ -10673,7 +10673,7 @@
     },
     "Cocked-Spring Hidden Bolt": {
       "name": "Cocked-Spring Hidden Bolt",
-      "summary": "Every 3rd hit you land releases a concealed bolt (c_trig 0.40) that applies 1 Exposed stack for 3 s."
+      "summary": "Every 3rd hit you land releases a concealed bolt (40% power) that applies 1 Exposed stack for 3 s."
     },
     "Coiled Force": {
       "name": "Coiled Force",
@@ -10697,7 +10697,7 @@
     },
     "Coin-Shield Reserve": {
       "name": "Coin-Shield Reserve",
-      "summary": "At fight start, gain a 10% max-health shield for 8 s; when a shield breaks, deal a golden burst hit (c_trig 0.45)."
+      "summary": "At fight start, gain a 10% max-health shield for 8 s; when a shield breaks, deal a golden burst hit (45% power)."
     },
     "Cold Blue Flame": {
       "name": "Cold Blue Flame",
@@ -10853,7 +10853,7 @@
     },
     "Cosmic Dust Convergence": {
       "name": "Cosmic Dust Convergence",
-      "summary": "Consuming 5 Stardust stacks also triggers 2 rapid astral micro-hits (c_trig 0.30 each)."
+      "summary": "Consuming 5 Stardust stacks also triggers 2 rapid astral micro-hits (30% power each)."
     },
     "Cost Penalty": {
       "name": "Cost Penalty",
@@ -10921,7 +10921,7 @@
     },
     "Crimson Execution": {
       "name": "Crimson Execution",
-      "summary": "Crits against foes with 3+ Bleed stacks apply 1 Exposed stack for 3 s and trigger a free strike (c_trig 0.30, once per 2 s)."
+      "summary": "Crits against foes with 3+ Bleed stacks apply 1 Exposed stack for 3 s and trigger a free strike (30% power, once per 2 s)."
     },
     "Crimson Laceration": {
       "name": "Crimson Laceration",
@@ -10937,7 +10937,7 @@
     },
     "Crimson Reverse Scale": {
       "name": "Crimson Reverse Scale",
-      "summary": "Whenever you are wounded, loose a free counter hit (c_trig 0.55, once per 1.2 s) and apply 1 Drowned stack; all resistances are reduced by 12%."
+      "summary": "Whenever you are wounded, loose a free counter hit (55% power, once per 1.2 s) and apply 1 Drowned stack; all resistances are reduced by 12%."
     },
     "Crimson Stage Climax": {
       "name": "Crimson Stage Climax",
@@ -10997,7 +10997,7 @@
     },
     "Crossed-Blade Riposte": {
       "name": "Crossed-Blade Riposte",
-      "summary": "When you evade an attack, strike back with a twin-blade riposte (c_trig 0.42, once per 1.2 s)."
+      "summary": "When you evade an attack, strike back with a twin-blade riposte (42% power, once per 1.2 s)."
     },
     "Crown of Sacred Madness": {
       "name": "Crown of Sacred Madness",
@@ -11069,7 +11069,7 @@
     },
     "Cumulative Seal Carving": {
       "name": "Cumulative Seal Carving",
-      "summary": "Each art you fire engraves 1 Rune Seal stack (cap 5); at 5 stacks, detonate them for a bonus burst hit (c_trig 0.55) and apply Bound for 2 s."
+      "summary": "Each art you fire engraves 1 Rune Seal stack (cap 5); at 5 stacks, detonate them for a bonus burst hit (55% power) and apply Bound for 2 s."
     },
     "Curb Excess": {
       "name": "Curb Excess",
@@ -11141,7 +11141,7 @@
     },
     "Cyclone Echo": {
       "name": "Cyclone Echo",
-      "summary": "Every 5th hit triggers a wind-shear micro-hit (c_trig 0.35)."
+      "summary": "Every 5th hit triggers a wind-shear micro-hit (35% power)."
     },
     "Cypress Core": {
       "name": "Cypress Core",
@@ -11233,7 +11233,7 @@
     },
     "Death-Ground Counter": {
       "name": "Death-Ground Counter",
-      "summary": "When wounded below 40% health, unleash a free counter hit (c_trig 0.55) and gain +20% evade for 3 s (once per 5 s)."
+      "summary": "When wounded below 40% health, unleash a free counter hit (55% power) and gain +20% evade for 3 s (once per 5 s)."
     },
     "Decisive Cut": {
       "name": "Decisive Cut",
@@ -11461,7 +11461,7 @@
     },
     "Delayed Star-Shell": {
       "name": "Delayed Star-Shell",
-      "summary": "When you fire an art, plant a 2 s fuse timer that detonates for a free flash hit (c_trig 0.45, once per 3 s)."
+      "summary": "When you fire an art, plant a 2 s fuse timer that detonates for a free flash hit (45% power, once per 3 s)."
     },
     "Delirious Surge": {
       "name": "Delirious Surge",
@@ -11837,7 +11837,7 @@
     },
     "Earth-Splitting Shockwave": {
       "name": "Earth-Splitting Shockwave",
-      "summary": "Every 3rd hit triggers a heavy shockwave (c_trig 0.75) that deals +25% more damage against shielded foes."
+      "summary": "Every 3rd hit triggers a heavy shockwave (75% power) that deals +25% more damage against shielded foes."
     },
     "Earthen Attrition": {
       "name": "Earthen Attrition",
@@ -11893,7 +11893,7 @@
     },
     "Effortless Counter-Flow": {
       "name": "Effortless Counter-Flow",
-      "summary": "When you evade an attack, immediately return a glancing counter hit (c_trig 0.35, once per 1 s)."
+      "summary": "When you evade an attack, immediately return a glancing counter hit (35% power, once per 1 s)."
     },
     "Effortless Dodge": {
       "name": "Effortless Dodge",
@@ -11929,7 +11929,7 @@
     },
     "Eight-Gate Formation Lock": {
       "name": "Eight-Gate Formation Lock",
-      "summary": "Whenever a ward absorbs damage, fire a counter pulse (c_trig 0.45, once per 1.5 s) and gain +8% elemental affinity for 4 s."
+      "summary": "Whenever a ward absorbs damage, fire a counter pulse (45% power, once per 1.5 s) and gain +8% elemental affinity for 4 s."
     },
     "Eight-Trigram Grand Cycle": {
       "name": "Eight-Trigram Grand Cycle",
@@ -11941,7 +11941,7 @@
     },
     "Eight-Trigram Wheel": {
       "name": "Eight-Trigram Wheel",
-      "summary": "Each art fired advances the Trigram Wheel (cap 8); every 2nd step grants +12% evade for 2.5 s, and at 8 steps release a counter strike (c_trig 0.55) and reset."
+      "summary": "Each art fired advances the Trigram Wheel (cap 8); every 2nd step grants +12% evade for 2.5 s, and at 8 steps release a counter strike (55% power) and reset."
     },
     "Elder Bone": {
       "name": "Elder Bone",
@@ -12349,7 +12349,7 @@
     },
     "Exhaustion Backlash": {
       "name": "Exhaustion Backlash",
-      "summary": "When the foe's linh lực is drained or taxed, deal a free backlash strike (c_trig 0.30, once per 1.8 s)."
+      "summary": "When the foe's linh lực is drained or taxed, deal a free backlash strike (30% power, once per 1.8 s)."
     },
     "Expanded Dantian": {
       "name": "Expanded Dantian",
@@ -12433,7 +12433,7 @@
     },
     "Falling Sky-Thunder Dive": {
       "name": "Falling Sky-Thunder Dive",
-      "summary": "Empyrean Thunder Plunge no longer consumes all stacks—it consumes only 3 stacks and fires an extra thunder shockwave (c_trig 0.40)."
+      "summary": "Empyrean Thunder Plunge no longer consumes all stacks—it consumes only 3 stacks and fires an extra thunder shockwave (40% power)."
     },
     "False Swing": {
       "name": "False Swing",
@@ -12441,7 +12441,7 @@
     },
     "Falsehood Made Real": {
       "name": "Falsehood Made Real",
-      "summary": "When your attack is evaded, immediately land a guaranteed true-strike follow-up (c_trig 0.45, once per 2 s); block rating is reduced by 15."
+      "summary": "When your attack is evaded, immediately land a guaranteed true-strike follow-up (45% power, once per 2 s); block rating is reduced by 15."
     },
     "Fan-Shadow Concealed Needles": {
       "name": "Fan-Shadow Concealed Needles",
@@ -12517,7 +12517,7 @@
     },
     "Feint-and-Concealed Strike": {
       "name": "Feint-and-Concealed Strike",
-      "summary": "When your attack is blocked or evaded, trigger a concealed spring-hit (c_trig 0.42, once per 1.2 s) that bypasses block."
+      "summary": "When your attack is blocked or evaded, trigger a concealed spring-hit (42% power, once per 1.2 s) that bypasses block."
     },
     "Feral Second Wind": {
       "name": "Feral Second Wind",
@@ -12813,7 +12813,7 @@
     },
     "Five-Tone Grand Symphony": {
       "name": "Five-Tone Grand Symphony",
-      "summary": "+25% art speed and +18% basic speed; every 3rd art fires an echo note (c_trig 0.45); pierce is reduced by 15%."
+      "summary": "+25% art speed and +18% basic speed; every 3rd art fires an echo note (45% power); pierce is reduced by 15%."
     },
     "Fivefold Cycle Breaker": {
       "name": "Fivefold Cycle Breaker",
@@ -12913,7 +12913,7 @@
     },
     "Flowing Water Counter-Splash": {
       "name": "Flowing Water Counter-Splash",
-      "summary": "Every block or evade splashes a water wave (c_trig 0.40, once per 1 s) and grants 1 Water buff stack."
+      "summary": "Every block or evade splashes a water wave (40% power, once per 1 s) and grants 1 Water buff stack."
     },
     "Fluid Aspect": {
       "name": "Fluid Aspect",
@@ -13033,7 +13033,7 @@
     },
     "Formless Shifting": {
       "name": "Formless Shifting",
-      "summary": "Every 4th hit or art grants 1 Wind buff stack and a 25% chance to trigger a free flicker hit (c_trig 0.35, once per 1.5 s)."
+      "summary": "Every 4th hit or art grants 1 Wind buff stack and a 25% chance to trigger a free flicker hit (35% power, once per 1.5 s)."
     },
     "Formless Stillness": {
       "name": "Formless Stillness",
@@ -13073,7 +13073,7 @@
     },
     "Four Lines Complete the Poem": {
       "name": "Four Lines Complete the Poem",
-      "summary": "Every 4th art fires a bonus ink-stroke hit (c_trig 0.45) and grants +15% art speed for 4 s."
+      "summary": "Every 4th art fires a bonus ink-stroke hit (45% power) and grants +15% art speed for 4 s."
     },
     "Four Poles Converge": {
       "name": "Four Poles Converge",
@@ -13081,7 +13081,7 @@
     },
     "Four Taels Move a Thousand Catties": {
       "name": "Four Taels Move a Thousand Catties",
-      "summary": "When you block or evade a foe's art, immediately fire a free counter strike (c_trig 0.55) and apply Sundered for 3 s (once per 2 s)."
+      "summary": "When you block or evade a foe's art, immediately fire a free counter strike (55% power) and apply Sundered for 3 s (once per 2 s)."
     },
     "Four-Line Cadence": {
       "name": "Four-Line Cadence",
@@ -13589,7 +13589,7 @@
     },
     "Great Renunciation Burst": {
       "name": "Great Renunciation Burst",
-      "summary": "Every 8 s, gain a 10% max-health ward shield; when you fire an art, release the ward to deal a heavy burst hit (c_trig 0.85, once per 5 s)."
+      "summary": "Every 8 s, gain a 10% max-health ward shield; when you fire an art, release the ward to deal a heavy burst hit (85% power, once per 5 s)."
     },
     "Great Skill Appears Clumsy": {
       "name": "Great Skill Appears Clumsy",
@@ -13689,7 +13689,7 @@
     },
     "Halberd Cross-Parry": {
       "name": "Halberd Cross-Parry",
-      "summary": "When you block an attack, immediately answer with a crescent counter-thrust (c_trig 0.45, once per 1.2 s)."
+      "summary": "When you block an attack, immediately answer with a crescent counter-thrust (45% power, once per 1.2 s)."
     },
     "Hale Body": {
       "name": "Hale Body",
@@ -13869,7 +13869,7 @@
     },
     "Heaven-Earth Spring-Trap": {
       "name": "Heaven-Earth Spring-Trap",
-      "summary": "Whenever a foe fires an art, fire a heavy counter (c_trig 0.65) and apply 1 Paralytic stack for 2 s (once per 2 s); evade is reduced by 15%."
+      "summary": "Whenever a foe fires an art, fire a heavy counter (65% power) and apply 1 Paralytic stack for 2 s (once per 2 s); evade is reduced by 15%."
     },
     "Heaven-Shattering Crater": {
       "name": "Heaven-Shattering Crater",
@@ -13941,11 +13941,11 @@
     },
     "Heavenly Thread Without Shadow": {
       "name": "Heavenly Thread Without Shadow",
-      "summary": "Your hits have a 25% chance to trigger an extra micro-hit (c_trig 0.30, once per 0.6 s)."
+      "summary": "Your hits have a 25% chance to trigger an extra micro-hit (30% power, once per 0.6 s)."
     },
     "Heavenly Verdict": {
       "name": "Heavenly Verdict",
-      "summary": "At 6 Guilt stacks, consume them to deal a free judgment strike (c_trig 0.55) and apply 1 Paralytic stack for 2 s."
+      "summary": "At 6 Guilt stacks, consume them to deal a free judgment strike (55% power) and apply 1 Paralytic stack for 2 s."
     },
     "Heavy Astral Iron": {
       "name": "Heavy Astral Iron",
@@ -14121,7 +14121,7 @@
     },
     "Hoarfrost Shatter-Seal": {
       "name": "Hoarfrost Shatter-Seal",
-      "summary": "Hits against Exposed foes trigger a free ice shard micro-hit (c_trig 0.35, once per 1.2 s)."
+      "summary": "Hits against Exposed foes trigger a free ice shard micro-hit (35% power, once per 1.2 s)."
     },
     "Hoarfrost Veil": {
       "name": "Hoarfrost Veil",
@@ -14289,11 +14289,11 @@
     },
     "Hundred-Gear Synchronized Volley": {
       "name": "Hundred-Gear Synchronized Volley",
-      "summary": "Every 4 hits you land fire a clockwork bolt (c_trig 0.45) and grant +20% companion speed; your evade is reduced by 10%."
+      "summary": "Every 4 hits you land fire a clockwork bolt (45% power) and grant +20% companion speed; your evade is reduced by 10%."
     },
     "Hundred-Mechanism Box": {
       "name": "Hundred-Mechanism Box",
-      "summary": "Every 4th hit triggers two sequential concealed micro-hits (c_trig 0.30 each, once per 2 s)."
+      "summary": "Every 4th hit triggers two sequential concealed micro-hits (30% power each, once per 2 s)."
     },
     "Hundred-Pace Precision Bolt": {
       "name": "Hundred-Pace Precision Bolt",
@@ -14305,7 +14305,7 @@
     },
     "Hundred-Thorn Plate Counter": {
       "name": "Hundred-Thorn Plate Counter",
-      "summary": "Whenever you are hit or block, reflect 35% of incoming damage and unleash a thorny counter strike (c_trig 0.35, once per 1.2 s)."
+      "summary": "Whenever you are hit or block, reflect 35% of incoming damage and unleash a thorny counter strike (35% power, once per 1.2 s)."
     },
     "Hundred-Thought Volley": {
       "name": "Hundred-Thought Volley",
@@ -14501,7 +14501,7 @@
     },
     "Indestructible Iron Fist": {
       "name": "Indestructible Iron Fist",
-      "summary": "While above 40% health, blocking an attack grants 1 Earth buff stack and fires a free fist counter (c_trig 0.45, once per 1 s)."
+      "summary": "While above 40% health, blocking an attack grants 1 Earth buff stack and fires a free fist counter (45% power, once per 1 s)."
     },
     "Indestructible Northern Abyss": {
       "name": "Indestructible Northern Abyss",
@@ -14929,7 +14929,7 @@
     },
     "Kiting Backstep Dart": {
       "name": "Kiting Backstep Dart",
-      "summary": "Whenever you evade an attack, fire a free dart hit (c_trig 0.40, once per 1 s) and gain +8% evade for 3 s."
+      "summary": "Whenever you evade an attack, fire a free dart hit (40% power, once per 1 s) and gain +8% evade for 3 s."
     },
     "Know When to Yield": {
       "name": "Know When to Yield",
@@ -15089,7 +15089,7 @@
     },
     "Levee Breach": {
       "name": "Levee Breach",
-      "summary": "Whenever you strip a foe buff, unleash a free water surge hit (c_trig 0.4, once per 2 s)."
+      "summary": "Whenever you strip a foe buff, unleash a free water surge hit (40% power, once per 2 s)."
     },
     "Level Eye": {
       "name": "Level Eye",
@@ -15117,7 +15117,7 @@
     },
     "Licorice Root": {
       "name": "Licorice Root",
-      "summary": "+12% dan_doc resistance."
+      "summary": "+12% pill toxicity resistance."
     },
     "Life-and-Qi Seizure": {
       "name": "Life-and-Qi Seizure",
@@ -15281,7 +15281,7 @@
     },
     "Linked Needle Thread": {
       "name": "Linked Needle Thread",
-      "summary": "When you fire an art, fire a free needle micro-hit (c_trig 0.35) if you landed at least 3 hits since your last art."
+      "summary": "When you fire an art, fire a free needle micro-hit (35% power) if you landed at least 3 hits since your last art."
     },
     "Linked Sap": {
       "name": "Linked Sap",
@@ -15745,7 +15745,7 @@
     },
     "Meteor Fall from the Firmament": {
       "name": "Meteor Fall from the Firmament",
-      "summary": "At 8+ Starlight stacks, your next art unleashes a 3-bolt meteor salvo (c_trig 0.35 each) and consumes 4 stacks."
+      "summary": "At 8+ Starlight stacks, your next art unleashes a 3-bolt meteor salvo (35% power each) and consumes 4 stacks."
     },
     "Meteor Momentum": {
       "name": "Meteor Momentum",
@@ -15793,7 +15793,7 @@
     },
     "Miraculous Aftershock": {
       "name": "Miraculous Aftershock",
-      "summary": "When you fire an art, unleash a secondary aftershock hit (c_trig 0.35, once per 3 s)."
+      "summary": "When you fire an art, unleash a secondary aftershock hit (35% power, once per 3 s)."
     },
     "Mirage Bearing": {
       "name": "Mirage Bearing",
@@ -15857,7 +15857,7 @@
     },
     "Mirror the Foe's Stage": {
       "name": "Mirror the Foe's Stage",
-      "summary": "When the foe fires an art, gain +18% art speed for 3 s and loose a free counter micro-hit (c_trig 0.35, once per 3 s)."
+      "summary": "When the foe fires an art, gain +18% art speed for 3 s and loose a free counter micro-hit (35% power, once per 3 s)."
     },
     "Mirror-Heart Reflection": {
       "name": "Mirror-Heart Reflection",
@@ -15901,7 +15901,7 @@
     },
     "Momentum Pursuing Strike": {
       "name": "Momentum Pursuing Strike",
-      "summary": "Every art fired triggers a guaranteed free basic follow-up hit (c_trig 0.45, once per 1.2 s); -12% evade."
+      "summary": "Every art fired triggers a guaranteed free basic follow-up hit (45% power, once per 1.2 s); -12% evade."
     },
     "Monolith": {
       "name": "Monolith",
@@ -16025,7 +16025,7 @@
     },
     "Mountain-Shaking Tremor": {
       "name": "Mountain-Shaking Tremor",
-      "summary": "Every 5th hit triggers a shockwave free hit (c_trig 0.55) and applies 1 Pressed stack for 2 s."
+      "summary": "Every 5th hit triggers a shockwave free hit (55% power) and applies 1 Pressed stack for 2 s."
     },
     "Mountain-Splitting Cleave": {
       "name": "Mountain-Splitting Cleave",
@@ -16077,7 +16077,7 @@
     },
     "Myriad Seals Detonate Together": {
       "name": "Myriad Seals Detonate Together",
-      "summary": "Every 3rd art you fire triggers an automatic seal pulse hit (c_trig 0.45) that ignores block."
+      "summary": "Every 3rd art you fire triggers an automatic seal pulse hit (45% power) that ignores block."
     },
     "Myriad Stars Return": {
       "name": "Myriad Stars Return",
@@ -16113,11 +16113,11 @@
     },
     "Nebula Resonance": {
       "name": "Nebula Resonance",
-      "summary": "Every 3rd art fires an extra astral mote (c_trig 0.35) and restores 3% max linh lực."
+      "summary": "Every 3rd art fires an extra astral mote (35% power) and restores 3% max linh lực."
     },
     "Needle Rain": {
       "name": "Needle Rain",
-      "summary": "When you evade an attack, immediately loose a counter needle hit (c_trig 0.4, once per 1 s)."
+      "summary": "When you evade an attack, immediately loose a counter needle hit (40% power, once per 1 s)."
     },
     "Needle Seam": {
       "name": "Needle Seam",
@@ -16257,7 +16257,7 @@
     },
     "Nine-Heaven Celestial Loom": {
       "name": "Nine-Heaven Celestial Loom",
-      "summary": "Loom Thread cap increases to 12; at 12 stacks, every art fired also triggers a free woven hit (c_trig 0.45, once per 1.5 s)."
+      "summary": "Loom Thread cap increases to 12; at 12 stacks, every art fired also triggers a free woven hit (45% power, once per 1.5 s)."
     },
     "Nine-Heaven Cloud-Treading": {
       "name": "Nine-Heaven Cloud-Treading",
@@ -16353,7 +16353,7 @@
     },
     "Nine-Turn Shadowless Kick": {
       "name": "Nine-Turn Shadowless Kick",
-      "summary": "Kick Momentum no longer resets on Sky-Weight Axe Kick; instead, every 4th hit at max stacks fires a free whirlwind kick (c_trig 0.45)."
+      "summary": "Kick Momentum no longer resets on Sky-Weight Axe Kick; instead, every 4th hit at max stacks fires a free whirlwind kick (45% power)."
     },
     "Nine-Turn Spring Revival": {
       "name": "Nine-Turn Spring Revival",
@@ -16453,7 +16453,7 @@
     },
     "Not One Blow Unpaid": {
       "name": "Not One Blow Unpaid",
-      "summary": "Whenever you are hit, reflect 35% of incoming damage and unleash a counter strike (c_trig 0.40, once per 1.8 s)."
+      "summary": "Whenever you are hit, reflect 35% of incoming damage and unleash a counter strike (40% power, once per 1.8 s)."
     },
     "Notary Seal": {
       "name": "Notary Seal",
@@ -16501,7 +16501,7 @@
     },
     "Number of the Great Expansion": {
       "name": "Number of the Great Expansion",
-      "summary": "Nine-Palace Grand Calculation triggers at 7 counts instead of 9 and also fires a free precision bolt (c_trig 0.45)."
+      "summary": "Nine-Palace Grand Calculation triggers at 7 counts instead of 9 and also fires a free precision bolt (45% power)."
     },
     "Nurture Herbs": {
       "name": "Nurture Herbs",
@@ -16617,7 +16617,7 @@
     },
     "One Breath Splits into Three Echoes": {
       "name": "One Breath Splits into Three Echoes",
-      "summary": "Every 3rd art fired unleashes 3 cascading micro-echoes (c_trig 0.22 each, once per 2 s)."
+      "summary": "Every 3rd art fired unleashes 3 cascading micro-echoes (22% power each, once per 2 s)."
     },
     "One Call, Immediate Echo": {
       "name": "One Call, Immediate Echo",
@@ -16661,7 +16661,7 @@
     },
     "One Principle Pierces Ten Thousand Laws": {
       "name": "One Principle Pierces Ten Thousand Laws",
-      "summary": "Every 4th hit or art triggers a balanced Dao pulse (c_trig 0.4, once per 1.5 s) that ignores 25% of foe resistances."
+      "summary": "Every 4th hit or art triggers a balanced Dao pulse (40% power, once per 1.5 s) that ignores 25% of foe resistances."
     },
     "One Question Shatters Illusion": {
       "name": "One Question Shatters Illusion",
@@ -16793,7 +16793,7 @@
     },
     "Opening Three-Dart Salvo": {
       "name": "Opening Three-Dart Salvo",
-      "summary": "At the start of combat, gain +35% opening haste for 4 s and loose an immediate free dart hit (c_trig 0.45)."
+      "summary": "At the start of combat, gain +35% opening haste for 4 s and loose an immediate free dart hit (45% power)."
     },
     "Opening-Gate Haste": {
       "name": "Opening-Gate Haste",
@@ -16813,7 +16813,7 @@
     },
     "Orbiting Starlight": {
       "name": "Orbiting Starlight",
-      "summary": "Every 2 s in combat, gain 1 Starlight stack (cap 8); at 4+ stacks, firing an art releases a celestial bolt (c_trig 0.40, consumes 2 stacks)."
+      "summary": "Every 2 s in combat, gain 1 Starlight stack (cap 8); at 4+ stacks, firing an art releases a celestial bolt (40% power, consumes 2 stacks)."
     },
     "Ordered Form": {
       "name": "Ordered Form",
@@ -16933,7 +16933,7 @@
     },
     "Paired-Edge Convergence": {
       "name": "Paired-Edge Convergence",
-      "summary": "When you crit on an even Right Blade hit, trigger a bonus Left Blade cut (c_trig 0.35, once per 1.5 s)."
+      "summary": "When you crit on an even Right Blade hit, trigger a bonus Left Blade cut (35% power, once per 1.5 s)."
     },
     "Pale Ember": {
       "name": "Pale Ember",
@@ -17049,7 +17049,7 @@
     },
     "Perpetual Celestial Automaton": {
       "name": "Perpetual Celestial Automaton",
-      "summary": "+20% art speed and +25% defense; every 4 pulses trigger a free mechanical bolt (c_trig 0.35); basic speed is reduced by 15%."
+      "summary": "+20% art speed and +25% defense; every 4 pulses trigger a free mechanical bolt (35% power); basic speed is reduced by 15%."
     },
     "Perpetual Clockwork Core": {
       "name": "Perpetual Clockwork Core",
@@ -17221,7 +17221,7 @@
     },
     "Plunder Heaven and Earth": {
       "name": "Plunder Heaven and Earth",
-      "summary": "When you strip a buff or break the foe's shield, immediately fire a free plunder strike (c_trig 0.45) and steal 6% of their max health as healing."
+      "summary": "When you strip a buff or break the foe's shield, immediately fire a free plunder strike (45% power) and steal 6% of their max health as healing."
     },
     "Plunder the Ward": {
       "name": "Plunder the Ward",
@@ -17293,7 +17293,7 @@
     },
     "Polar Inversion": {
       "name": "Polar Inversion",
-      "summary": "When the foe gains a buff, steal the initiative: gain +15% art speed for 4 s and fire a free strike (c_trig 0.25, once per 3 s)."
+      "summary": "When the foe gains a buff, steal the initiative: gain +15% art speed for 4 s and fire a free strike (25% power, once per 3 s)."
     },
     "Polarity Ward": {
       "name": "Polarity Ward",
@@ -17385,7 +17385,7 @@
     },
     "Primordial Aftershock": {
       "name": "Primordial Aftershock",
-      "summary": "Your critical hits inflict 1 Sundered stack for 4 s and trigger a shockwave micro-hit (c_trig 0.35, once per 1.5 s)."
+      "summary": "Your critical hits inflict 1 Sundered stack for 4 s and trigger a shockwave micro-hit (35% power, once per 1.5 s)."
     },
     "Primordial Beast Dominance": {
       "name": "Primordial Beast Dominance",
@@ -17521,11 +17521,11 @@
     },
     "Punish the Mending": {
       "name": "Punish the Mending",
-      "summary": "When the foe restores health, strike them for a free backlash hit (c_trig 0.35, once per 1.5 s) and inflict 1 Withering stack for 4 s."
+      "summary": "When the foe restores health, strike them for a free backlash hit (35% power, once per 1.5 s) and inflict 1 Withering stack for 4 s."
     },
     "Punish the Pursuer": {
       "name": "Punish the Pursuer",
-      "summary": "When the enemy misses you or fires an art while you are Veiled, fire a counter-ambush hit (c_trig 0.45, once per 2 s) that applies Off-Guard."
+      "summary": "When the enemy misses you or fires an art while you are Veiled, fire a counter-ambush hit (45% power, once per 2 s) that applies Off-Guard."
     },
     "Puppet-Shell Guard": {
       "name": "Puppet-Shell Guard",
@@ -17973,7 +17973,7 @@
     },
     "Radiant Return of the Forebears": {
       "name": "Radiant Return of the Forebears",
-      "summary": "At 12 Memory stacks, consume all stacks on your next art to unleash a massive soul echo (c_trig 0.85) that ignores 30% soul resistance."
+      "summary": "At 12 Memory stacks, consume all stacks on your next art to unleash a massive soul echo (85% power) that ignores 30% soul resistance."
     },
     "Rain Shield": {
       "name": "Rain Shield",
@@ -18121,7 +18121,7 @@
     },
     "Reckoning Counter": {
       "name": "Reckoning Counter",
-      "summary": "When hit while below 70% health, unleash a counter strike (c_trig 0.45, once per 3 s)."
+      "summary": "When hit while below 70% health, unleash a counter strike (45% power, once per 3 s)."
     },
     "Recoil Spring": {
       "name": "Recoil Spring",
@@ -18193,7 +18193,7 @@
     },
     "Refute the Formless": {
       "name": "Refute the Formless",
-      "summary": "When the enemy fires an art, immediately fire a free counter-probe hit (c_trig 0.40, once per 2 s) that applies Exposed."
+      "summary": "When the enemy fires an art, immediately fire a free counter-probe hit (40% power, once per 2 s) that applies Exposed."
     },
     "Regular Breath": {
       "name": "Regular Breath",
@@ -18213,7 +18213,7 @@
     },
     "Release the Ward": {
       "name": "Release the Ward",
-      "summary": "When you fire an art while shielded, consume your ward shield to deal a bonus shockwave hit (c_trig 0.55, once per 3 s)."
+      "summary": "When you fire an art while shielded, consume your ward shield to deal a bonus shockwave hit (55% power, once per 3 s)."
     },
     "Relentless Cadence": {
       "name": "Relentless Cadence",
@@ -18245,11 +18245,11 @@
     },
     "Repeating Bolt Magazine": {
       "name": "Repeating Bolt Magazine",
-      "summary": "Each hit loads 1 Bolt into your magazine (cap 5); at 5 Bolts, empty the magazine to fire a rapid 2-bolt salvo (c_trig 0.35 each) with +15% pierce."
+      "summary": "Each hit loads 1 Bolt into your magazine (cap 5); at 5 Bolts, empty the magazine to fire a rapid 2-bolt salvo (35% power each) with +15% pierce."
     },
     "Repeating Crossbow Rack": {
       "name": "Repeating Crossbow Rack",
-      "summary": "Every 2 arts you fire, loose a free mechanical bolt (c_trig 0.40, once per 2 s)."
+      "summary": "Every 2 arts you fire, loose a free mechanical bolt (40% power, once per 2 s)."
     },
     "Replenish Origin": {
       "name": "Replenish Origin",
@@ -19105,7 +19105,7 @@
     },
     "Shadowless Flash Kick": {
       "name": "Shadowless Flash Kick",
-      "summary": "Against Off-Guard foes, your hits gain +20% critical chance and trigger a bonus follow-up kick (c_trig 0.35, once per 1.5 s)."
+      "summary": "Against Off-Guard foes, your hits gain +20% critical chance and trigger a bonus follow-up kick (35% power, once per 1.5 s)."
     },
     "Shadowless Mechanism Kill": {
       "name": "Shadowless Mechanism Kill",
@@ -19249,7 +19249,7 @@
     },
     "Shatter the Cocoon": {
       "name": "Shatter the Cocoon",
-      "summary": "Each art fired while below 60% health deals +28% more damage and triggers a free follow-up strike (c_trig 0.40, once per 3 s)."
+      "summary": "Each art fired while below 60% health deals +28% more damage and triggers a free follow-up strike (40% power, once per 3 s)."
     },
     "Shatter the Dream": {
       "name": "Shatter the Dream",
@@ -19277,11 +19277,11 @@
     },
     "Shattered-Decoy Counter": {
       "name": "Shattered-Decoy Counter",
-      "summary": "Whenever a decoy is struck, fire a free counter hit (c_trig 0.35, once per 2 s)."
+      "summary": "Whenever a decoy is struck, fire a free counter hit (35% power, once per 2 s)."
     },
     "Shattering Mirror Decoy": {
       "name": "Shattering Mirror Decoy",
-      "summary": "Start each fight with 2 Phantom Decoys; whenever a decoy is struck, fire a free counter hit (c_trig 0.50); max health is reduced by 15%."
+      "summary": "Start each fight with 2 Phantom Decoys; whenever a decoy is struck, fire a free counter hit (50% power); max health is reduced by 15%."
     },
     "Sheathe the Brush": {
       "name": "Sheathe the Brush",
@@ -19409,7 +19409,7 @@
     },
     "Siege-Breaker Quarrel": {
       "name": "Siege-Breaker Quarrel",
-      "summary": "Every 4th hit fires a heavy siege quarrel (c_trig 0.50) that ignores block and bypasses 35% of ward."
+      "summary": "Every 4th hit fires a heavy siege quarrel (50% power) that ignores block and bypasses 35% of ward."
     },
     "Sightline": {
       "name": "Sightline",
@@ -19549,7 +19549,7 @@
     },
     "Six Qi Seasonal Cycle": {
       "name": "Six Qi Seasonal Cycle",
-      "summary": "At 6+ Cosmic Motion stacks, firing an art emits an elemental echo hit (c_trig 0.45, once per 1.5 s)."
+      "summary": "At 6+ Cosmic Motion stacks, firing an art emits an elemental echo hit (45% power, once per 1.5 s)."
     },
     "Six-Line Auspicious Omen": {
       "name": "Six-Line Auspicious Omen",
@@ -19617,7 +19617,7 @@
     },
     "Sky-Treading Counter": {
       "name": "Sky-Treading Counter",
-      "summary": "When you evade an attack while holding 2+ Sky Height stacks, immediately launch a plunging counter hit (c_trig 0.45, once per 1.2 s)."
+      "summary": "When you evade an attack while holding 2+ Sky Height stacks, immediately launch a plunging counter hit (45% power, once per 1.2 s)."
     },
     "Sky-Weight Axe Kick": {
       "name": "Sky-Weight Axe Kick",
@@ -20789,7 +20789,7 @@
     },
     "String-of-Pearls Dart Volley": {
       "name": "String-of-Pearls Dart Volley",
-      "summary": "Every 5 hits you land launch an extra free dart hit (c_trig 0.40) that is guaranteed to crit if the foe is bleeding."
+      "summary": "Every 5 hits you land launch an extra free dart hit (40% power) that is guaranteed to crit if the foe is bleeding."
     },
     "Strip the Guard": {
       "name": "Strip the Guard",
@@ -20901,7 +20901,7 @@
     },
     "Supernova Corona": {
       "name": "Supernova Corona",
-      "summary": "Every 5th hit against a Heat Haze foe triggers a free fire flare (c_trig 0.45, once per 2 s)."
+      "summary": "Every 5th hit against a Heat Haze foe triggers a free fire flare (45% power, once per 2 s)."
     },
     "Supple Current": {
       "name": "Supple Current",
@@ -21153,7 +21153,7 @@
     },
     "Synchronized Automaton Volley": {
       "name": "Synchronized Automaton Volley",
-      "summary": "Every 4 hits you land trigger an extra clockwork bolt (c_trig 0.40) and grant +10% companion power for 4 s."
+      "summary": "Every 4 hits you land trigger an extra clockwork bolt (40% power) and grant +10% companion power for 4 s."
     },
     "Synchronized Breath": {
       "name": "Synchronized Breath",
@@ -21189,7 +21189,7 @@
     },
     "Talisman and Array Entwined": {
       "name": "Talisman and Array Entwined",
-      "summary": "Every 3rd art fired triggers a woven talisman bolt (c_trig 0.4) and reduces the next art's cost by 20%."
+      "summary": "Every 3rd art fired triggers a woven talisman bolt (40% power) and reduces the next art's cost by 20%."
     },
     "Talisman-Paper Surge": {
       "name": "Talisman-Paper Surge",
@@ -21293,7 +21293,7 @@
     },
     "Ten Thousand Fortunate Turns": {
       "name": "Ten Thousand Fortunate Turns",
-      "summary": "Your arts have a 30% chance to fire an extra free follow-up hit (c_trig 0.45, once per 2 s)."
+      "summary": "Your arts have a 30% chance to fire an extra free follow-up hit (45% power, once per 2 s)."
     },
     "Ten Thousand Ills Returned": {
       "name": "Ten Thousand Ills Returned",
@@ -21333,7 +21333,7 @@
     },
     "Ten Thousand Treasures Converge": {
       "name": "Ten Thousand Treasures Converge",
-      "summary": "While holding a shield, gain +22% damage more; every 5th hit triggers a golden treasure burst (c_trig 0.45); your status resistance is reduced by 15%."
+      "summary": "While holding a shield, gain +22% damage more; every 5th hit triggers a golden treasure burst (45% power); your status resistance is reduced by 15%."
     },
     "Ten Thousand Waves Stir Not": {
       "name": "Ten Thousand Waves Stir Not",
@@ -21409,7 +21409,7 @@
     },
     "Ten-Thousand-Realm Blink": {
       "name": "Ten-Thousand-Realm Blink",
-      "summary": "Every time you evade, unleash a free arcane gate bolt (c_trig 0.45, once per 1.5 s)."
+      "summary": "Every time you evade, unleash a free arcane gate bolt (45% power, once per 1.5 s)."
     },
     "Ten-Thousand-Scroll Illumination": {
       "name": "Ten-Thousand-Scroll Illumination",
@@ -21569,7 +21569,7 @@
     },
     "Thousand-Peak Echoing Palm": {
       "name": "Thousand-Peak Echoing Palm",
-      "summary": "Every 2nd hit you land triggers a crushing follow-up (c_trig 0.65, once per 1.0 s) and deals +15% damage; art speed is reduced by 15%."
+      "summary": "Every 2nd hit you land triggers a crushing follow-up (65% power, once per 1.0 s) and deals +15% damage; art speed is reduced by 15%."
     },
     "Thousand-Spark Salvo": {
       "name": "Thousand-Spark Salvo",
@@ -21881,7 +21881,7 @@
     },
     "Tread the Void, Ride the Wind": {
       "name": "Tread the Void, Ride the Wind",
-      "summary": "Gain +15% evade and +15% basic speed; evading an attack triggers a swift counter hit (c_trig 0.35, once per 1.5 s)."
+      "summary": "Gain +15% evade and +15% basic speed; evading an attack triggers a swift counter hit (35% power, once per 1.5 s)."
     },
     "Treading Snow Without Trace": {
       "name": "Treading Snow Without Trace",
@@ -21953,7 +21953,7 @@
     },
     "Trip-Mechanism Counter": {
       "name": "Trip-Mechanism Counter",
-      "summary": "When you evade an attack, apply 1 Off-Guard stack to the attacker and fire a concealed dart (c_trig 0.35, once per 1.2 s)."
+      "summary": "When you evade an attack, apply 1 Off-Guard stack to the attacker and fire a concealed dart (35% power, once per 1.2 s)."
     },
     "Triple Aftershock": {
       "name": "Triple Aftershock",
@@ -21977,7 +21977,7 @@
     },
     "True Art of the Triple Breath": {
       "name": "True Art of the Triple Breath",
-      "summary": "Your free micro-echoes gain +35% damage and every crit also fires 1 soul micro-echo (c_trig 0.25, once per 1.2 s)."
+      "summary": "Your free micro-echoes gain +35% damage and every crit also fires 1 soul micro-echo (25% power, once per 1.2 s)."
     },
     "True Edge": {
       "name": "True Edge",
@@ -22125,7 +22125,7 @@
     },
     "Twin Shadows, One Strike": {
       "name": "Twin Shadows, One Strike",
-      "summary": "Every art you fire triggers an immediate free companion-assisted strike (c_trig 0.55, once per 1.5 s)."
+      "summary": "Every art you fire triggers an immediate free companion-assisted strike (55% power, once per 1.5 s)."
     },
     "Twin-Aspect Shift": {
       "name": "Twin-Aspect Shift",
@@ -22133,7 +22133,7 @@
     },
     "Twin-Blade Convergence": {
       "name": "Twin-Blade Convergence",
-      "summary": "On fight start and every 6 s, summon a synchronized strike (c_trig 0.5) and apply 1 Exposed stack."
+      "summary": "On fight start and every 6 s, summon a synchronized strike (50% power) and apply 1 Exposed stack."
     },
     "Twin-Blade Polarity Flow": {
       "name": "Twin-Blade Polarity Flow",
@@ -22141,11 +22141,11 @@
     },
     "Twin-Blade Tempest": {
       "name": "Twin-Blade Tempest",
-      "summary": "Every 6th hit fires an art-speed twin slash (c_trig 0.50) that applies Bleed for 4 s."
+      "summary": "Every 6th hit fires an art-speed twin slash (50% power) that applies Bleed for 4 s."
     },
     "Twin-Echo Heavenly Discharge": {
       "name": "Twin-Echo Heavenly Discharge",
-      "summary": "Firing an art unleashes a secondary shockwave hit (c_trig 0.55, once per 3 s); basic hits deal 25% less damage."
+      "summary": "Firing an art unleashes a secondary shockwave hit (55% power, once per 3 s); basic hits deal 25% less damage."
     },
     "Twin-Edge Sight": {
       "name": "Twin-Edge Sight",
@@ -22373,7 +22373,7 @@
     },
     "Uncertain God-Strike": {
       "name": "Uncertain God-Strike",
-      "summary": "Your crits have a 35% chance to trigger an extra flash hit (c_trig 0.45, once per 1 s) and inflict Off Guard."
+      "summary": "Your crits have a 35% chance to trigger an extra flash hit (45% power, once per 1 s) and inflict Off Guard."
     },
     "Uncharmed": {
       "name": "Uncharmed",
@@ -22697,7 +22697,7 @@
     },
     "Unshaken Subduing Scepter": {
       "name": "Unshaken Subduing Scepter",
-      "summary": "Every 5th hit triggers a heavy shockwave (c_trig 0.55) that strips 1 buff and applies Stagnation for 3 s."
+      "summary": "Every 5th hit triggers a heavy shockwave (55% power) that strips 1 buff and applies Stagnation for 3 s."
     },
     "Unstained Through Myriad Kalpas": {
       "name": "Unstained Through Myriad Kalpas",
@@ -22721,7 +22721,7 @@
     },
     "Unstoppable Momentum": {
       "name": "Unstoppable Momentum",
-      "summary": "Every 3rd art fired deals +25% more damage and triggers a free follow-up strike (c_trig 0.4)."
+      "summary": "Every 3rd art fired deals +25% more damage and triggers a free follow-up strike (40% power)."
     },
     "Unstoppable Titan Frame": {
       "name": "Unstoppable Titan Frame",
@@ -22885,7 +22885,7 @@
     },
     "Vanishing Breath": {
       "name": "Vanishing Breath",
-      "summary": "Evading an attack triggers a free ambush hit (c_trig 0.35, once per 1.5 s) and restores 3% max health. Closes: Your max health is reduced by 10%."
+      "summary": "Evading an attack triggers a free ambush hit (35% power, once per 1.5 s) and restores 3% max health. Closes: Your max health is reduced by 10%."
     },
     "Vanishing Step": {
       "name": "Vanishing Step",
@@ -23429,7 +23429,7 @@
     },
     "Whirling Canopy Deflection": {
       "name": "Whirling Canopy Deflection",
-      "summary": "When you block or evade, fire a spinning parasol arc (c_trig 0.40, once per 1 s) and apply 1 Wind debuff stack."
+      "summary": "When you block or evade, fire a spinning parasol arc (40% power, once per 1 s) and apply 1 Wind debuff stack."
     },
     "Whirling Lash Veil": {
       "name": "Whirling Lash Veil",
@@ -23481,11 +23481,11 @@
     },
     "Wild Cursive Brush": {
       "name": "Wild Cursive Brush",
-      "summary": "Every 3 arts you fire grant a free brush micro-hit (c_trig 0.4) and restore 4% max linh lực."
+      "summary": "Every 3 arts you fire grant a free brush micro-hit (40% power) and restore 4% max linh lực."
     },
     "Wild Cursive Unbound": {
       "name": "Wild Cursive Unbound",
-      "summary": "Every 3rd art costs 30% less linh lực and looses a sweeping ink strike (c_trig 0.5); your max health is reduced by 12%."
+      "summary": "Every 3rd art costs 30% less linh lực and looses a sweeping ink strike (50% power); your max health is reduced by 12%."
     },
     "Will-o'-the-Wisp": {
       "name": "Will-o'-the-Wisp",
@@ -23625,7 +23625,7 @@
     },
     "World-Cracking Eruption": {
       "name": "World-Cracking Eruption",
-      "summary": "Every 5th art fired triggers a molten eruption (c_trig 0.6) applying Sundered and Heat Haze."
+      "summary": "Every 5th art fired triggers a molten eruption (60% power) applying Sundered and Heat Haze."
     },
     "World-Drowning Deluge": {
       "name": "World-Drowning Deluge",
@@ -23681,11 +23681,11 @@
     },
     "Yield First, Arrive First": {
       "name": "Yield First, Arrive First",
-      "summary": "When you block an attack, unleash a measured counter-hit (c_trig 0.45, once per 1.5 s)."
+      "summary": "When you block an attack, unleash a measured counter-hit (45% power, once per 1.5 s)."
     },
     "Yield First, Strike Last": {
       "name": "Yield First, Strike Last",
-      "summary": "When you block or take a hit, unleash a counter-hit (c_trig 0.50, once per 1.5 s) and gain +10% art speed for 3 s."
+      "summary": "When you block or take a hit, unleash a counter-hit (50% power, once per 1.5 s) and gain +10% art speed for 3 s."
     },
     "Yield the Step": {
       "name": "Yield the Step",

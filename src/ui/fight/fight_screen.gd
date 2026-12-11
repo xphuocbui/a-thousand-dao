@@ -50,6 +50,8 @@ signal formation_diagram_toggled(shown: bool)
 signal fight_prep_changed(action: String, params: Variant)
 ## Player confirmed Fight Preparation and wants to enter the fight.
 signal fight_prep_confirmed
+## Player changed the fight playback speed multiplier.
+signal speed_changed(speed: float)
 
 const _W := preload("res://src/ui/windows/window_ui_helpers.gd")
 const DUEL_BACKDROP_SHADER := preload("res://src/ui/fight/shaders/duel_scroll_backdrop.gdshader")
@@ -143,6 +145,8 @@ var modal_open_check: Callable = Callable()
 var auto_play_live_fights: bool = true
 
 var _cfg: Dictionary = {}
+var _gd: GameData = null
+var _settings: PlayerSettings = null
 var _colourblind: bool = false
 var _fight: Dictionary = {}
 var _pb: FightPlayback = null
@@ -1186,6 +1190,7 @@ static func _diamond_texture(px: int, fill: Color, edge: Color) -> ImageTexture:
 ## `vfx_recipes.json` and `sfx_recipes.json` for [FightVfxLayer] and [CombatSfxMixer].
 func configure(cfg: Dictionary, gd: GameData = null) -> void:
 	_cfg = cfg
+	_gd = gd
 	_effect_icon_cache.clear()
 	var er_v: Variant = cfg.get("engine_rules", null)
 	if er_v is Dictionary and not (er_v as Dictionary).is_empty():
@@ -2523,12 +2528,39 @@ func _sync_diagram_toggle_ui() -> void:
 	)
 
 
-func _set_speed(sp: float) -> void:
+## Binds [PlayerSettings] to persist `fight_speed` across fights and sessions (W2-08).
+func set_settings(ps: PlayerSettings) -> void:
+	_settings = ps
+	if _settings != null:
+		var raw_sp: Variant = _settings.value("fight_speed")
+		if raw_sp is float or raw_sp is int:
+			var saved_sp: float = float(raw_sp)
+			if saved_sp > 0.0:
+				_set_speed(saved_sp, false)
+
+
+## Sets the fight playback speed multiplier, persisting to [PlayerSettings] when [param persist] is true.
+func set_speed(sp: float, persist: bool = true) -> void:
+	_set_speed(sp, persist)
+
+
+## Returns the current fight playback speed multiplier.
+func speed() -> float:
+	return _speed
+
+
+func _set_speed(sp: float, persist: bool = true) -> void:
 	_speed = sp
 	_vfx_layer.set_speed(_speed)
 	_sfx_mixer.set_speed(_speed)
 	for i in mini(_speed_buttons.size(), SPEEDS.size()):
 		_speed_buttons[i].set_pressed_no_signal(is_equal_approx(_speed, SPEEDS[i]))
+	if persist:
+		if _settings != null:
+			var cur_v: Variant = _settings.value("fight_speed")
+			if not (cur_v is float or cur_v is int) or not is_equal_approx(float(cur_v), _speed):
+				_settings.set_value("fight_speed", _speed)
+		speed_changed.emit(_speed)
 
 
 ## The screen's keys are read before the focused button sees them, so Space on a focused Play button toggles once.
@@ -2546,12 +2578,33 @@ func _input(event: InputEvent) -> void:
 			return
 		if event is InputEventKey and event.pressed and not event.echo:
 			var kev_p: InputEventKey = event as InputEventKey
-			if kev_p.physical_keycode == KEY_ESCAPE:
+			var pk_p: Key = kev_p.physical_keycode if kev_p.physical_keycode != KEY_NONE else kev_p.keycode
+			if pk_p == KEY_ESCAPE:
 				close_screen()
 				if vp_p != null:
 					vp_p.set_input_as_handled()
 				return
-			if kev_p.physical_keycode in [KEY_SPACE, KEY_S, KEY_PERIOD, KEY_COMMA, KEY_1, KEY_2, KEY_3, KEY_4, KEY_L, KEY_M]:
+			if pk_p in [KEY_ENTER, KEY_KP_ENTER]:
+				if not _prep_odds_busy and (vp_p == null or not InputGuards.is_text_input_active(vp_p)):
+					close_fight_prep()
+					fight_prep_confirmed.emit()
+				if vp_p != null:
+					vp_p.set_input_as_handled()
+				return
+			if pk_p == KEY_SPACE:
+				var fo_p: Control = vp_p.gui_get_focus_owner() if vp_p != null else null
+				if (
+					not _prep_odds_busy
+					and fo_p != null
+					and fo_p.name == "BeginFightBtn"
+					and (vp_p == null or not InputGuards.is_text_input_active(vp_p))
+				):
+					close_fight_prep()
+					fight_prep_confirmed.emit()
+				if vp_p != null:
+					vp_p.set_input_as_handled()
+				return
+			if pk_p in [KEY_S, KEY_PERIOD, KEY_COMMA, KEY_1, KEY_2, KEY_3, KEY_4, KEY_L, KEY_M]:
 				if vp_p != null:
 					vp_p.set_input_as_handled()
 				return
@@ -4056,6 +4109,9 @@ func _dispatch_forward_vfx_sfx(prev_t: float, cur_t: float) -> void:
 								"tier": 0,
 								"absorbed_by_ward": hit_absorbed,
 							}
+							var side_w_cls: String = _infer_side_weapon_class(side)
+							if side_w_cls != "":
+								basic_meta["weapon_class"] = side_w_cls
 							_vfx_layer.play_art("basic_attack", side, target_side, basic_meta)
 							_sfx_mixer.play_art("basic_attack", basic_meta)
 						dispatched_arts[ak] = true
@@ -4159,6 +4215,18 @@ func _dispatch_forward_vfx_sfx(prev_t: float, cur_t: float) -> void:
 				_vfx_layer.play_reflect_counter(side, tgt_rf, _element_of_art(art_id))
 				_sfx_mixer.play_mechanic_cue("reflect")
 				emit_state_callout(side, "REFLECT!", Color("#F0E6CC"), false)
+			"effect":
+				if art_id.begins_with("combat_belt:") and side in ["A", "B"]:
+					var pill_nm: String = _combat_belt_pill_name(side, art_id)
+					_vfx_layer.play_elixir_shimmer(side, art_id)
+					if _audio_manager != null and is_instance_valid(_audio_manager):
+						_audio_manager.play_sfx("craft_pill", 1.08, -2.5)
+					else:
+						_sfx_mixer.play_mechanic_cue("heal")
+					var belt_callout: String = _tr("ui.fight.belt_pill_triggered", {"p0": pill_nm})
+					if belt_callout == "ui.fight.belt_pill_triggered" or belt_callout.begins_with("[MISSING:"):
+						belt_callout = pill_nm
+					emit_state_callout(side, belt_callout, Color("#6FE6A6"), false)
 
 	_vfx_last_t = cur_t
 	for s in ["A", "B"]:
@@ -5301,9 +5369,99 @@ func _effect_tint(eid: String, ename: String) -> Color:
 	return Color("#C9A25A")
 
 
+## Resolves a `combat_belt:<rid>` effect id into its localized pill recipe name (never raw `combat_belt:<rid>`).
+func _combat_belt_pill_name(side: String, eid: String) -> String:
+	var rid: String = eid.substr("combat_belt:".length()).strip_edges() if eid.begins_with("combat_belt:") else eid.strip_edges()
+	var side_d: Dictionary = (_fight.get("a", {}) if side == "A" else _fight.get("b", {})) as Dictionary
+	var info: Dictionary = Dictionary(side_d.get("effect_info", {})).get(eid, {}) as Dictionary
+	var raw_info_nm: String = str(info.get("name", "")).strip_edges()
+	if raw_info_nm != "" and not raw_info_nm.begins_with("combat_belt:") and raw_info_nm != rid:
+		return _t_dyn(raw_info_nm)
+	var l: Loc = _loc()
+	if l != null and rid != "":
+		var loc_nm: String = l.resolve_optional_data("items_recipes", rid, "name")
+		if loc_nm != "":
+			return loc_nm
+	if _gd != null and _gd.registry != null and _gd.registry.has_file("items_recipes") and rid != "":
+		var rec_file: Variant = _gd.file("items_recipes")
+		if rec_file is Dictionary:
+			for raw_rec in Array((rec_file as Dictionary).get("recipes", [])):
+				if raw_rec is Dictionary and str((raw_rec as Dictionary).get("id", "")) == rid:
+					var base_nm: String = str((raw_rec as Dictionary).get("name", "")).strip_edges()
+					if base_nm != "":
+						if l != null:
+							var resolved_nm: String = l.resolve_data("items_recipes", rid, "name", raw_rec as Dictionary)
+							if not resolved_nm.is_empty():
+								return resolved_nm
+						return base_nm
+	var used_bp: Variant = _fight.get("belt_pill_used", null)
+	if used_bp is Dictionary:
+		var ubd: Dictionary = used_bp as Dictionary
+		if str(ubd.get("recipe_id", "")) == rid and str(ubd.get("name", "")).strip_edges() != "":
+			return _t_dyn(str(ubd.get("name", "")).strip_edges())
+	return FightLog.humanize_id(rid if rid != "" else eid)
+
+
+## Infers the attacker's weapon class token for weapon-aware basic-attack choreography (W2-18).
+func _infer_side_weapon_class(side: String) -> String:
+	var side_d: Dictionary = (_fight.get("a", {}) if side == "A" else _fight.get("b", {})) as Dictionary
+	if side_d.is_empty():
+		return ""
+	for wk in ["weapon_class", "weapon_kind", "weapon", "weapon_tags"]:
+		if side_d.has(wk):
+			var probe: Dictionary = {wk: side_d[wk]}
+			if FightVfxLayer._meta_has_weapon_hint(probe):
+				var r0: String = FightVfxLayer.resolve_basic_choreography(probe, 0)
+				var r1: String = FightVfxLayer.resolve_basic_choreography(probe, 1)
+				if r0 == r1:
+					return r0
+	var hints: Array[String] = []
+	for raw_a in Array(side_d.get("arts", [])):
+		if raw_a is Dictionary:
+			var ad: Dictionary = raw_a as Dictionary
+			var aid: String = str(ad.get("id", "")).strip_edges().to_lower()
+			if aid != "":
+				hints.append(aid)
+			for t in Array(ad.get("tags", [])):
+				var ts: String = str(t).strip_edges().to_lower()
+				if ts != "":
+					hints.append(ts)
+	for raw_t in Array(side_d.get("techniques", [])):
+		var tn: String = str(raw_t).strip_edges().to_lower()
+		if tn != "":
+			hints.append(tn)
+	if hints.is_empty():
+		return ""
+	var probe_hay: String = " ".join(hints)
+	for kw in ["staff", "polearm", "spear", "halberd", "lance", "thuong", "con"]:
+		if FightVfxLayer._contains_word_token(probe_hay, kw):
+			return "staff"
+	for kw in ["saber", "sabre", "cleaver", "axe"]:
+		if FightVfxLayer._contains_word_token(probe_hay, kw):
+			return "saber"
+	for kw in ["sword", "blade", "kiem", "dagger"]:
+		if FightVfxLayer._contains_word_token(probe_hay, kw):
+			return "sword"
+	for kw in ["unarmed", "palm", "fist", "claw", "chuong", "quyen"]:
+		if FightVfxLayer._contains_word_token(probe_hay, kw):
+			return "palm"
+	return ""
+
+
 ## The Effect a fight record id belongs to ({name, rule, art_id, art_icon}, from the fight's effect_info), always humanized for players.
 func _effect_info(side: String, eid: String) -> Dictionary:
-	var info: Dictionary = (_fight.a if side == "A" else _fight.b).get("effect_info", {}).get(eid, {})
+	var side_d: Dictionary = (_fight.get("a", {}) if side == "A" else _fight.get("b", {})) as Dictionary
+	var info: Dictionary = Dictionary(side_d.get("effect_info", {})).get(eid, {}) as Dictionary
+	if eid.begins_with("combat_belt:"):
+		var belt_out: Dictionary = {
+			"name": _combat_belt_pill_name(side, eid),
+			"rule": str(info.get("rule", "")),
+		}
+		if str(info.get("art_id", "")) != "":
+			belt_out["art_id"] = str(info.get("art_id", ""))
+		if str(info.get("art_icon", "")) != "":
+			belt_out["art_icon"] = str(info.get("art_icon", ""))
+		return belt_out
 	if info.is_empty():
 		return {"name": FightLog.humanize_id(eid), "rule": ""}
 	var nm: String = str(info.get("name", ""))
@@ -5521,7 +5679,7 @@ func _line(r: Dictionary) -> String:
 					"t": slots.t,
 					"who": slots.who,
 					"qi": _amount(float(v[0]) if v.size() > 0 else 0.0),
-					"hp_part": (", −%s Blood-Essence" % _amount(hp_b)) if hp_b > 0.0 else "",
+					"hp_part": (", −%s %s" % [_amount(hp_b), _tr("ui.fight.blood_essence")]) if hp_b > 0.0 else "",
 					"until": "%.1f" % (float(v[2]) / 1000.0 if v.size() > 2 else 0.0)
 				}
 			)
@@ -5647,7 +5805,7 @@ func _result_parts() -> Dictionary:
 		if line_s != "":
 			said.append(line_s.replace(" %", "%").replace("\u00a0%", "%"))
 	if said.is_empty() and saw_zero_dealt_taken:
-		said.append("Decisive clash — open Fight Log (L) for full pulse breakdown")
+		said.append(_tr("ui.fight.decisive_clash_log"))
 	return {"head": head, "reasons": said, "winner": w}
 
 
@@ -6902,7 +7060,7 @@ func _draw_overlay() -> void:
 					_draw_callout_plate(
 						s_side,
 						font,
-						"-%s Blood-Essence" % HudReadouts.stones_text(float(v[1])),
+						"-%s %s" % [HudReadouts.stones_text(float(v[1])), _tr("ui.fight.blood_essence")],
 						14,
 						Color(BLOOD_ESSENCE_COLOR, alpha_b),
 						Color(CALLOUT_BG, 0.95 * alpha_b),

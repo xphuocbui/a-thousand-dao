@@ -31,6 +31,7 @@
     "letter_hotkeys": {"default": true},
     "borders": {"default": true},
     "fight_formation_diagram": {"default": true},
+    "fight_speed": {"default": 1.0, "options": [0.5, 1.0, 1.5, 2.0, 3.0, 4.0]},
     "outliner_open": {"default": true},
     "spirit_stone_format": {"default": "plain", "options": ["plain", "graded"]},
     "new_player_hints": {"default": true},

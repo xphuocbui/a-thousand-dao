@@ -367,6 +367,7 @@ var _multi_kind: String = ""
 var _multi_elapsed: int = 0
 var _multi_planned: int = 0
 var _multi_paused: bool = false
+var _multi_user_paused: bool = false
 var _multi_stop_latched: bool = false
 var _multi_stop_reason: String = ""
 var _multi_digest_lines: Array = []
@@ -374,6 +375,8 @@ var _multi_auto_countdown: float = -1.0
 var _sealing_auto_countdown: float = -1.0
 var _pending_prep_choice_index: int = -1
 var _pending_confirmed_prep_choice: int = -1
+var _pending_prep_action: Dictionary = {}
+var _pending_confirmed_prep_action: Dictionary = {}
 var _pending_post_fight_choice: Dictionary = {}
 var _pending_post_fight_quest: Dictionary = {}
 const CLOSED_DOOR_YEAR_CHOICES := [1, 3, 5, 10]
@@ -1806,6 +1809,18 @@ func _build_layout() -> void:
 	_centre.closed.connect(_on_centre_closed)
 	_centre.option_chosen.connect(_on_option_chosen)
 	_centre.mercy_chosen.connect(_on_mercy_chosen)
+	_centre.modal_open_check = func() -> bool:
+		return (
+			_is_any_modal_open()
+			or (_fight != null and _fight.visible)
+			or (_full != null and _full.visible)
+			or (_z7_modal_holder != null and _z7_modal_holder.visible)
+			or (_mat_picker != null and _mat_picker.visible)
+			or (_perk_picker != null and _perk_picker.visible)
+			or (_way_glimpse_modal != null and _way_glimpse_modal.visible)
+			or (_debug_console != null and _debug_console.is_open())
+			or (_tips != null and _tips.is_open())
+		)
 
 	# Loading overlay
 	_loading.name = "LoadingCover"
@@ -1913,7 +1928,9 @@ func _build_layout() -> void:
 	_fight.fight_prep_confirmed.connect(_on_fight_prep_confirmed)
 	_fight.closed.connect(
 		func():
-			if _pending_prep_choice_index < 0 and _pending_confirmed_prep_choice < 0 and not _fight_result_sfx_played:
+			var had_choice_prep: bool = _pending_prep_choice_index >= 0 or _pending_confirmed_prep_choice >= 0
+			var had_action_prep: bool = not _pending_prep_action.is_empty() or not _pending_confirmed_prep_action.is_empty()
+			if not had_choice_prep and not had_action_prep and not _fight_result_sfx_played:
 				_fight_result_sfx_played = true
 				if _audio != null and _active_fight_winner != "":
 					if _active_fight_winner == "A":
@@ -1921,14 +1938,30 @@ func _build_layout() -> void:
 					elif _active_fight_winner == "B":
 						_audio.play_sfx("combat_loss")
 				_active_fight_winner = ""
-			elif _pending_prep_choice_index >= 0 or _pending_confirmed_prep_choice >= 0:
+			elif had_choice_prep or had_action_prep:
 				_active_fight_winner = ""
-			if _pending_prep_choice_index >= 0 or _pending_confirmed_prep_choice >= 0:
+			if had_choice_prep:
 				_pending_prep_choice_index = -1
 				_pending_confirmed_prep_choice = -1
 				if session != null and (session.has_pending_event() or session.has_pending_mercy()):
 					_show_event()
 				_refresh()
+				return
+			if had_action_prep:
+				var canceled_act: Dictionary = (
+					_pending_prep_action.duplicate(true)
+					if not _pending_prep_action.is_empty()
+					else _pending_confirmed_prep_action.duplicate(true)
+				)
+				_pending_prep_action.clear()
+				_pending_confirmed_prep_action.clear()
+				_refresh()
+				if session != null and not _busy():
+					var ck: String = str(canceled_act.get("kind", ""))
+					if ck == "quest_start_stage":
+						_open_window("quests")
+					elif ck == "verb" and str(canceled_act.get("person_id", "")) != "":
+						_open_person(str(canceled_act.get("person_id", "")), _end_turn)
 				return
 			if not _pending_post_fight_choice.is_empty():
 				var pending_ch: Dictionary = _pending_post_fight_choice.duplicate(true)
@@ -1989,6 +2022,13 @@ func _build_layout() -> void:
 		func(shown: bool):
 			if _settings != null and bool(_settings.value("fight_formation_diagram")) != shown:
 				_settings.set_value("fight_formation_diagram", shown)
+	)
+	_fight.speed_changed.connect(
+		func(sp: float):
+			if _settings != null:
+				var cur_sp: Variant = _settings.value("fight_speed")
+				if not (cur_sp is float or cur_sp is int) or not is_equal_approx(float(cur_sp), sp):
+					_settings.set_value("fight_speed", sp)
 	)
 	_fight.modal_open_check = func() -> bool:
 		return _is_any_modal_open()
@@ -4048,9 +4088,32 @@ func _on_verb(person_id: String, verb_id: String, params: Dictionary = {}) -> vo
 	if _is_ended_playthrough():
 		_toast_or_note(_t("ui.map.this_life_has_ended_actions_are_disabled_in"))
 		return
+	if verb_id in ["spar", "challenge"] and _fight != null and not bool(params.get("_prep_confirmed", false)):
+		var prep_ctx: Dictionary = GameQuery.fight_prep_context(session, -1, "foreseen", {})
+		prep_ctx["enemy_id"] = person_id
+		_pending_prep_action = {
+			"kind": "verb",
+			"person_id": person_id,
+			"verb_id": verb_id,
+			"params": params.duplicate(true),
+		}
+		_tips.close_all()
+		_win.close_panel()
+		_fight.open_fight_prep(prep_ctx)
+		_screen_open_id += 1
+		_refresh_onboarding_hint()
+		return
+	_dispatch_verb(person_id, verb_id, params)
+
+
+func _dispatch_verb(person_id: String, verb_id: String, params: Dictionary = {}) -> void:
+	if _busy() or person_id == "" or verb_id == "":
+		return
+	var clean_params: Dictionary = params.duplicate(true)
+	clean_params.erase("_prep_confirmed")
 	_job_kind = "interact"
 	_talk_target = person_id
-	_job.start(session.run.bind(session.interact.bind(person_id, verb_id, params)))
+	_job.start(session.run.bind(session.interact.bind(person_id, verb_id, clean_params)))
 
 
 func _on_interact_done(result: Dictionary) -> void:
@@ -4082,7 +4145,7 @@ func _on_interact_done(result: Dictionary) -> void:
 		_tips.close_all()
 		_fight_person = _talk_target
 		_win.close_panel()
-		_open_fight_screen(result.fight_view, _t("ui.map.spar_non_lethal_foreseen_fight"))
+		_open_fight_screen(result.fight_view, _t("ui.map.spar_non_lethal_foreseen_fight"), true)
 
 
 func _on_talk_done(result: Dictionary) -> void:
@@ -4342,6 +4405,8 @@ func _on_turn_done(result: Dictionary) -> void:
 	turn.resolving = false
 	_pending_prep_choice_index = -1
 	_pending_confirmed_prep_choice = -1
+	_pending_prep_action.clear()
+	_pending_confirmed_prep_action.clear()
 	_last_turn_msec = Time.get_ticks_msec()
 	_advance_guidance_season_counters()
 	turn.after_turn(result, _here_id())
@@ -4555,18 +4620,80 @@ func _on_option_chosen(index: int) -> void:
 
 
 func _on_fight_prep_confirmed() -> void:
-	if _pending_prep_choice_index < 0:
+	if _pending_prep_choice_index >= 0:
+		var idx: int = _pending_prep_choice_index
+		_pending_prep_choice_index = -1
+		if _fight != null:
+			_fight.close_fight_prep()
+			_fight.visible = false
+		if _job.is_running():
+			_pending_confirmed_prep_choice = idx
+			return
+		_pending_confirmed_prep_choice = -1
+		_dispatch_event_choice(idx)
 		return
-	var idx: int = _pending_prep_choice_index
-	_pending_prep_choice_index = -1
-	if _fight != null:
-		_fight.close_fight_prep()
-		_fight.visible = false
-	if _job.is_running():
-		_pending_confirmed_prep_choice = idx
+	if not _pending_prep_action.is_empty():
+		var act: Dictionary = _pending_prep_action.duplicate(true)
+		_pending_prep_action.clear()
+		if _fight != null:
+			_fight.close_fight_prep()
+			_fight.visible = false
+		if _job.is_running():
+			_pending_confirmed_prep_action = act
+			return
+		_pending_confirmed_prep_action.clear()
+		_dispatch_pending_prep_action(act)
+
+
+func _dispatch_pending_prep_action(act: Dictionary) -> void:
+	if act.is_empty() or _busy():
 		return
-	_pending_confirmed_prep_choice = -1
-	_dispatch_event_choice(idx)
+	match str(act.get("kind", "")):
+		"quest_start_stage":
+			_on_window_action("__prep_confirmed__", "quest_start_stage", Array(act.get("args", [])).duplicate(true))
+		"verb":
+			var vparams: Dictionary = Dictionary(act.get("params", {})).duplicate(true)
+			vparams["_prep_confirmed"] = true
+			_dispatch_verb(str(act.get("person_id", "")), str(act.get("verb_id", "")), vparams)
+
+
+static func _situation_name_from_raw(raw_sit: Variant) -> String:
+	if raw_sit is int or raw_sit is float:
+		match int(raw_sit):
+			FightRequest.Situation.AMBUSH:
+				return "ambush"
+			FightRequest.Situation.BLIND:
+				return "blind"
+			_:
+				return "foreseen"
+	var s: String = str(raw_sit).strip_edges().to_lower()
+	return s if s != "" else "foreseen"
+
+
+func _inspect_quest_defeat_stage(quest_id: String) -> Dictionary:
+	if session == null or quest_id == "":
+		return {}
+	var journal: Dictionary = GameQuery.quests_journal(session)
+	for raw_q in Array(journal.get("active", [])):
+		if not (raw_q is Dictionary):
+			continue
+		var qd: Dictionary = raw_q as Dictionary
+		if str(qd.get("id", "")) != quest_id:
+			continue
+		var cur_st: Dictionary = Dictionary(qd.get("current_stage", {}))
+		if str(cur_st.get("kind", "")) != "defeat":
+			return {}
+		var cur_pl: String = str(cur_st.get("place_id", ""))
+		if cur_pl != "" and cur_pl != _here_id():
+			return {}
+		var sit: String = _situation_name_from_raw(cur_st.get("situation", "foreseen"))
+		return {
+			"is_defeat": true,
+			"situation": sit,
+			"enemy_id": str(cur_st.get("target_id", "")),
+			"skip_prep": sit == "blind",
+		}
+	return {}
 
 
 func _dispatch_event_choice(index: int) -> void:
@@ -4920,6 +5047,7 @@ func _open_window(kind: String, subject: String = "", section: String = "", open
 	_win.open(kind, subject, section, opener)
 	_update_hint_banner_visibility()
 	_refresh_onboarding_hint()
+	_sync_music_context()
 
 
 ## Syncs compact mode (< compact_width, e.g. 1280x720) to all Z6 windows (including ProvinceWindow) and PlacesPanel;
@@ -5060,6 +5188,24 @@ func _on_window_action(_kind: String, action: String, args: Array) -> void:
 		_pending_bt_args = args.duplicate()
 		_open_full("tribulation", "confirm")
 		return
+	if action == "quest_start_stage" and _kind != "__prep_confirmed__" and _fight != null and not args.is_empty():
+		var q_info: Dictionary = _inspect_quest_defeat_stage(str(args[0]))
+		if bool(q_info.get("is_defeat", false)) and not bool(q_info.get("skip_prep", false)):
+			var q_prep_ctx: Dictionary = GameQuery.fight_prep_context(
+				session, -1, str(q_info.get("situation", "foreseen")), {}
+			)
+			if str(q_info.get("enemy_id", "")) != "":
+				q_prep_ctx["enemy_id"] = str(q_info.get("enemy_id", ""))
+			_pending_prep_action = {
+				"kind": "quest_start_stage",
+				"args": args.duplicate(true),
+			}
+			_tips.close_all()
+			_win.close_panel()
+			_fight.open_fight_prep(q_prep_ctx)
+			_screen_open_id += 1
+			_refresh_onboarding_hint()
+			return
 	if action in ["hatch_beast", "hatch_insect"] and _kind == "inventory":
 		_win.close_panel()
 	if action == "tree_apply":
@@ -5323,6 +5469,22 @@ func _on_window_action_done(result: Dictionary) -> void:
 			_dispatch_event_choice(q_prep_idx)
 			return
 	if (
+		not _pending_confirmed_prep_action.is_empty()
+		and done_action
+		in [
+			"set_fight_prep_talisman",
+			"set_phu_bao_safety_latch",
+			"set_fight_prep_choice",
+			"apply_advisor_prep_preset",
+			"set_combat_belt_pill"
+		]
+	):
+		var q_prep_act: Dictionary = _pending_confirmed_prep_action.duplicate(true)
+		_pending_confirmed_prep_action.clear()
+		if session != null and not _job.is_running():
+			_dispatch_pending_prep_action(q_prep_act)
+			return
+	if (
 		_fight != null
 		and _fight.is_fight_prep_open()
 		and _pending_prep_choice_index >= 0
@@ -5381,6 +5543,7 @@ func _on_window_visibility() -> void:
 	_sync_map_blocked_rects()
 	_position_alert_row.call_deferred()
 	_update_hint_banner_visibility()
+	_sync_music_context()
 
 
 func _run_barter_tier1_batch(npc_id: String, side: String, item_id: String, qty: int, flags: Dictionary) -> Dictionary:
@@ -6301,6 +6464,8 @@ func _apply_settings() -> void:
 			"set_show_formation_diagram",
 			not _args.has("--no-formation-diagram") and bool(_settings.value("fight_formation_diagram"))
 		)
+	if _fight != null and _fight.has_method("set_settings"):
+		_fight.call("set_settings", _settings)
 	if _arg_value("--shots", "") == "":
 		_apply_accessibility(
 			bool(_settings.value("reduced_motion")),
@@ -6596,11 +6761,14 @@ func _clear_frontend_life_flags() -> void:
 	_hint_shown_keys = {}
 	_multi_active = false
 	_multi_paused = false
+	_multi_user_paused = false
 	_multi_stop_latched = false
 	_multi_auto_countdown = -1.0
 	_sealing_auto_countdown = -1.0
 	_pending_prep_choice_index = -1
 	_pending_confirmed_prep_choice = -1
+	_pending_prep_action.clear()
+	_pending_confirmed_prep_action.clear()
 	_pending_post_fight_choice.clear()
 	_pending_post_fight_quest.clear()
 	_event_preview_override = {}
@@ -6681,7 +6849,7 @@ func _start_rolling_autosave(quit_after: bool = false) -> bool:
 	return true
 
 
-func _dispatch_save_job(display_name: String, slot: String, is_autosave: bool) -> void:
+func _dispatch_save_job(display_name: String, slot: String, is_autosave: bool, is_quicksave: bool = false) -> void:
 	var req: Dictionary = _SaveCoord.build_save_request(
 		session,
 		_saves_dir(),
@@ -6691,9 +6859,53 @@ func _dispatch_save_job(display_name: String, slot: String, is_autosave: bool) -
 		_snapshot_frontend_block(_world_key()),
 		_current_world_versions()
 	)
-	_save_target = {"name": display_name, "slot": slot, "autosave": is_autosave}
+	_save_target = {"name": display_name, "slot": slot, "autosave": is_autosave, "quicksave": is_quicksave}
 	_job_kind = "save"
 	_job.start(_save_game_job.bind(req))
+
+
+## Pure policy guard for F9 Quick-Load: strictly disabled in One Life (Ironman) mode (W2-15).
+static func can_quickload_mode(mode: String) -> bool:
+	return mode.strip_edges().to_lower() == KarmicRules.MODE_CONTINUE
+
+
+## Quick-saves the active session into the dedicated `"quicksave"` slot when idle on the clear map (W2-15).
+func _try_quicksave() -> bool:
+	if session == null or _busy() or _is_ended_playthrough() or not _is_map_clear_for_hotkeys() or _is_any_modal_open():
+		return false
+	var clock: Dictionary = GameQuery.clock(session)
+	var me: Dictionary = GameQuery.player(session)
+	var me_nm: String = str(me.get("name", "")).strip_edges()
+	var s_nm: String = str(clock.get("season_name", "")).strip_edges()
+	var yr: int = int(clock.get("year", 0))
+	var display_name: String = (
+		"Quicksave — %s, %s %d" % [me_nm, s_nm, yr]
+		if (me_nm != "" and s_nm != "")
+		else "Quicksave"
+	)
+	_dispatch_save_job(display_name, "quicksave", false, true)
+	return true
+
+
+## Quick-loads the `"quicksave"` slot when idle on the clear map; strictly blocked in One Life / Ironman mode (W2-15).
+func _try_quickload() -> bool:
+	if session == null or _busy() or not _is_map_clear_for_hotkeys() or _is_any_modal_open():
+		return false
+	var pmeta: Dictionary = GameQuery.playthrough_meta(session)
+	var mode: String = str(pmeta.get("playthrough_mode", KarmicRules.MODE_ONE_LIFE))
+	if not can_quickload_mode(mode):
+		if _audio != null:
+			_audio.play_ui("refusal")
+		_toast_or_note(_t("ui.map.quickload_blocked_ironman"))
+		return false
+	var store := SaveStore.new(_saves_dir())
+	if not store.list_slots().has("quicksave"):
+		if _audio != null:
+			_audio.play_ui("refusal")
+		_toast_or_note(_t("ui.map.quickload_none"))
+		return false
+	_on_load_requested("quicksave")
+	return true
 
 
 func _save_game_job(req: Dictionary) -> Dictionary:
@@ -6717,6 +6929,7 @@ func _on_save_done(out: Dictionary) -> void:
 	var slot: String = str(out.get("slot", _save_target.get("slot", "save")))
 	var display_name: String = str(out.get("name", _save_target.get("name", slot)))
 	var is_autosave: bool = bool(out.get("autosave", _save_target.get("autosave", false)))
+	var is_quicksave: bool = bool(_save_target.get("quicksave", false))
 	_menu.saves = (
 		localize_save_rows(Array(out.get("rows", [])), _loc())
 		if (out.has("rows") and out.get("rows") is Array)
@@ -6732,7 +6945,12 @@ func _on_save_done(out: Dictionary) -> void:
 	)
 	_audio.play_ui("save_ok" if err == OK else "refusal")
 	_save_target = {}
-	if is_autosave and not _menu.visible:
+	if is_quicksave and not _menu.visible:
+		if err == OK:
+			_toast_or_note(_t("ui.map.quicksave_ok", {"p0": display_name}))
+		else:
+			_toast_or_note(msg)
+	elif is_autosave and not _menu.visible:
 		if err != OK:
 			_toast_or_note(_t("ui.map.autosave_failed_error", {"p0": err}))
 	else:
@@ -7370,13 +7588,34 @@ static func route_full_screen_key(
 	return ""
 
 
+func _is_map_clear_for_hotkeys() -> bool:
+	return not (
+		(_debug_console != null and _debug_console.is_open())
+		or (_menu != null and _menu.visible)
+		or (_fight != null and _fight.visible)
+		or (_full != null and _full.visible)
+		or (_centre != null and _centre.visible)
+		or (_comparison != null and _comparison.visible)
+		or (_win != null and _win.visible)
+		or (_panel != null and _panel.visible)
+		or (_places != null and _places.visible)
+		or (_people_list != null and _people_list.visible)
+		or (_context_menu != null and _context_menu.is_open())
+		or (_mat_picker != null and _mat_picker.visible)
+		or (_perk_picker != null and _perk_picker.visible)
+		or (_way_glimpse_modal != null and _way_glimpse_modal.visible)
+		or (_z7_modal_holder != null and (_z7_modal_holder.visible or _z7_modal_holder.get_child_count() > 0))
+		or (_profile_notice_panel != null and is_instance_valid(_profile_notice_panel) and _profile_notice_panel.visible)
+	)
+
+
 func _unhandled_key_input(event: InputEvent) -> void:
 	if _debug_console != null and _debug_console.is_open():
 		return
 	if not (event is InputEventKey) or not event.pressed or event.echo:
 		return
 	var ke := event as InputEventKey
-	var key: Key = ke.physical_keycode
+	var key: Key = ke.physical_keycode if ke.physical_keycode != KEY_NONE else ke.keycode
 	if _menu.visible:
 		if key == KEY_ESCAPE:
 			_menu.back_or_close()
@@ -7473,8 +7712,23 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		(_win.current() as CharacterWindow).jump_to_verbs()
 		get_viewport().set_input_as_handled()
 		return
+	if key == KEY_F5 and not ke.ctrl_pressed and not ke.alt_pressed and not ke.meta_pressed:
+		if not text_active:
+			_try_quicksave()
+			get_viewport().set_input_as_handled()
+		return
+	if key == KEY_F9 and not ke.ctrl_pressed and not ke.alt_pressed and not ke.meta_pressed:
+		if not text_active:
+			_try_quickload()
+			get_viewport().set_input_as_handled()
+		return
+	if key == KEY_SPACE and not ke.ctrl_pressed and not ke.alt_pressed and not ke.meta_pressed:
+		if not text_active and _multi_active and _is_map_clear_for_hotkeys():
+			_toggle_multi_stepper_pause()
+			get_viewport().set_input_as_handled()
+		return
 	if key in [KEY_ENTER, KEY_KP_ENTER]:
-		if not text_active and (owner_ctl == null or owner_ctl == _end_turn or owner_ctl == _map):
+		if not text_active and _is_map_clear_for_hotkeys():
 			_try_end_turn()
 			get_viewport().set_input_as_handled()
 	elif key in [KEY_EQUAL, KEY_KP_ADD, KEY_MINUS, KEY_KP_SUBTRACT, KEY_0, KEY_KP_0]:
@@ -7511,6 +7765,7 @@ func _on_panel_visibility() -> void:
 	_sync_map_blocked_rects()
 	_position_alert_row.call_deferred()
 	_update_hint_banner_visibility()
+	_sync_music_context()
 
 
 func _on_escape(owner_ctl: Control) -> void:
@@ -8735,6 +8990,7 @@ func _open_full(kind: String, subject: String = "", section: String = "") -> voi
 		_position_alert_row()
 		_update_hint_banner_visibility()
 		_refresh_onboarding_hint()
+		_sync_music_context()
 		if (
 			kind == "abode"
 			and section != ""
@@ -8851,7 +9107,8 @@ func _on_tribulation_watch_fight(wave_index: int, fight_data: Dictionary) -> voi
 		_t(
 			"ui.map.heavenly_tribulation",
 			{"p0": str(fight_data.get("header", _t("ui.map.wave", {"p0": wave_index + 1})))}
-		)
+		),
+		true
 	)
 
 
@@ -10994,10 +11251,30 @@ func _start_multi_focus() -> void:
 	else:
 		params["recipe_id"] = turn.retreat_recipe_id
 	_multi_kind = kind
+	_multi_user_paused = false
 	_multi_digest_lines.clear()
 	_tips.close_all()
 	_job_kind = "multi_run"
 	_job.start(session.run.bind(session.multi_begin.bind(kind, params)))
+
+
+## Toggles pause/resume for active MP-03 closed-door / retreat-until-ripe auto-stepping (Space hotkey, W2-17).
+func _toggle_multi_stepper_pause() -> bool:
+	if not _multi_active:
+		return false
+	if _multi_user_paused or _multi_paused:
+		_multi_user_paused = false
+		_multi_stop_latched = false
+		_refresh_multi_strip()
+		if not _busy() and session != null and str(session.pending_blocker().get("kind", "none")) == "none":
+			_step_or_continue_multi()
+		else:
+			_multi_auto_countdown = _multi_auto_delay()
+	else:
+		_multi_user_paused = true
+		_multi_auto_countdown = -1.0
+		_refresh_multi_strip()
+	return true
 
 
 func _refresh_multi_strip() -> void:
@@ -11008,7 +11285,9 @@ func _refresh_multi_strip() -> void:
 	var title_k: String = _t(
 		"ui.map.retreat_until_ripe" if _multi_kind == "retreat_until_ripe" else "ui.map.closed_door_retreat"
 	)
-	var status_s: String = (" · " + _t("ui.map.paused", {"p0": _multi_stop_reason})) if _multi_paused else ""
+	var is_paused_now: bool = _multi_paused or _multi_user_paused
+	var pause_tag: String = _multi_stop_reason if (_multi_paused and _multi_stop_reason != "") else "Space"
+	var status_s: String = (" · " + _t("ui.map.paused", {"p0": pause_tag})) if is_paused_now else ""
 	_multi_label.text = (
 		"%s: %d / %d %s%s" % [title_k, _multi_elapsed, maxi(1, _multi_planned), _t("ui.map.seasons"), status_s]
 	)
@@ -11017,7 +11296,7 @@ func _refresh_multi_strip() -> void:
 	_multi_bar.value = float(_multi_elapsed)
 	_multi_stop_btn.text = _t("ui.map.stop_latched" if _multi_stop_latched else "ui.map.stop_esc")
 	_multi_stop_btn.disabled = _multi_stop_latched or _multi_paused
-	_multi_step_btn.text = _t("ui.map.continue" if _multi_paused else "ui.map.advance_season")
+	_multi_step_btn.text = _t("ui.map.continue" if is_paused_now else "ui.map.advance_season")
 	_multi_step_btn.disabled = _busy()
 
 
@@ -11045,7 +11324,7 @@ func _tick_multi_auto_stepper(delta: float) -> void:
 	):
 		return
 	if _multi_auto_countdown >= 0.0:
-		if not _multi_active or _multi_paused or _multi_stop_latched:
+		if not _multi_active or _multi_paused or _multi_user_paused or _multi_stop_latched:
 			_multi_auto_countdown = -1.0
 			return
 		_multi_auto_countdown -= delta
@@ -11120,6 +11399,8 @@ func _latch_multi_stop() -> void:
 	_sealing_auto_countdown = -1.0
 	_pending_prep_choice_index = -1
 	_pending_confirmed_prep_choice = -1
+	_pending_prep_action.clear()
+	_pending_confirmed_prep_action.clear()
 	_pending_post_fight_choice.clear()
 	_pending_post_fight_quest.clear()
 	session.multi_latch_stop()
@@ -11130,6 +11411,7 @@ func _latch_multi_stop() -> void:
 func _step_or_continue_multi() -> void:
 	if session == null or _busy() or not _multi_active:
 		return
+	_multi_user_paused = false
 	_multi_auto_countdown = -1.0
 	_tips.close_all()
 	_job_kind = "multi_run"
@@ -11164,6 +11446,7 @@ func _on_multi_run_done(out: Dictionary) -> void:
 	if not bool(out.get("ok", false)):
 		_multi_active = false
 		_multi_paused = false
+		_multi_user_paused = false
 		_multi_stop_latched = false
 		_refresh()
 		_toast_or_note(str(lines[0]) if not lines.is_empty() else _t("ui.map.seclusion_could_not_continue"))
@@ -11187,6 +11470,7 @@ func _on_multi_run_done(out: Dictionary) -> void:
 		_show_event()
 		return
 	if done:
+		_multi_user_paused = false
 		var d_lines: Array = _append_season_achievement_echo(_multi_digest_lines.duplicate())
 		_multi_digest_lines.clear()
 		_centre_summary(
@@ -11194,6 +11478,7 @@ func _on_multi_run_done(out: Dictionary) -> void:
 		)
 	elif (
 		not _multi_paused
+		and not _multi_user_paused
 		and not _multi_stop_latched
 		and str(session.pending_blocker().get("kind", "none")) == "none"
 	):

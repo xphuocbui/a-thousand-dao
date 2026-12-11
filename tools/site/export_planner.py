@@ -62,6 +62,21 @@ from common import (  # noqa: E402
 
 BENCHMARK_KINDS: tuple[str, ...] = ("typical", "top_end", "top_end_the_tu")
 
+# MP-30 / W2-19: Combat Belt Pill mode & trigger tables (parity with native/fight_core & fighter_compiler.gd)
+BELT_PILL_MODES: dict[str, int] = {
+    "heal_hp_pct": 1,
+    "gain_qi_pct": 2,
+    "cleanse_debuffs": 3,
+    "soul_shield_pct": 4,
+}
+BELT_PILL_TRIGGERS: dict[str, tuple[str, str]] = {
+    "hp_below": ("own.hp_share", "<="),
+    "qi_below": ("own.qi_share", "<="),
+    "debuffs_gte": ("own.cleansable", ">="),
+}
+BELT_PILL_QUALITY_STEP: float = 0.15
+BELT_PILL_EFFECT_PCT_FLOOR: float = 0.5
+
 ART_EXTRA_KEYS: tuple[str, ...] = (
     "buff",
     "debuff",
@@ -227,6 +242,47 @@ def _extract_effect_entry(
     return entry
 
 
+def _extract_combat_belt_pills(
+    recipes_raw: dict[str, Any],
+    rec_en: dict[str, Any],
+    rec_vi: dict[str, Any],
+) -> list[dict[str, Any]]:
+    """Extract all Combat Belt-eligible pill recipes with bilingual metadata and C++ belt_pill_mode."""
+    out: list[dict[str, Any]] = []
+    for rec in recipes_raw.get("recipes") or []:
+        if not isinstance(rec, dict) or not isinstance(rec.get("combat_belt"), dict):
+            continue
+        rid = str(rec.get("id") or "")
+        if not rid:
+            continue
+        cb = rec["combat_belt"]
+        eff_kind = str(cb.get("effect") or "").strip().lower()
+        trigger_k = str(cb.get("trigger") or "").strip().lower()
+        mode = BELT_PILL_MODES.get(eff_kind, 0)
+        if mode <= 0 or trigger_k not in BELT_PILL_TRIGGERS:
+            continue
+        en_n, vi_n = l10n_pair(rec_en, rec_vi, rid, "name", fallback=str(rec.get("name") or rid))
+        en_d, vi_d = l10n_pair(rec_en, rec_vi, rid, "desc", fallback=str(rec.get("desc") or ""))
+        out.append(
+            {
+                "id": rid,
+                "name": bilingual(en_n, vi_n),
+                "desc": bilingual(en_d, vi_d),
+                "min_level": int(rec.get("min_level", 1)),
+                "price": int(rec.get("price", 0)),
+                "combat_belt": {
+                    "trigger": trigger_k,
+                    "threshold": float(cb.get("threshold", 0.0)),
+                    "effect": eff_kind,
+                    "belt_pill_mode": mode,
+                    "value": float(cb.get("value", 0.0)),
+                    "dan_doc": int(cb.get("dan_doc", 0)),
+                },
+            }
+        )
+    return out
+
+
 def build_dataset(repo_root: Path = REPO_ROOT) -> dict[str, Any]:
     eng = load_data("combat_engine.json")
     lib = load_data("combat_library.json")
@@ -246,11 +302,13 @@ def build_dataset(repo_root: Path = REPO_ROOT) -> dict[str, Any]:
     wh = load_data("world_history.json")
     cast_ratings = load_data("cast_ratings.json")
     named_raw = load_data("items_named.json")
+    recipes_raw = load_data("items_recipes.json")
 
     rlm_en, rlm_vi = load_l10n("cultivation_realms.json")
     sl_en, sl_vi = load_l10n("character_stat_labels.json")
     fx_en, fx_vi = load_l10n("combat_effects.json")
     attr_en, attr_vi = load_l10n("character_attributes.json")
+    rec_en, rec_vi = load_l10n("items_recipes.json")
 
     # 1. Engine constants (exact game numbers)
     k_src = eng["K"]
@@ -501,6 +559,12 @@ def build_dataset(repo_root: Path = REPO_ROOT) -> dict[str, Any]:
         "rankings": {
             "anchors": [float(a) for a in rankings_raw["anchors"]],
             "power_bases": power_bases,
+        },
+        "combat_belt": {
+            "quality_step": BELT_PILL_QUALITY_STEP,
+            "pill_effect_pct_floor": BELT_PILL_EFFECT_PCT_FLOOR,
+            "modes": dict(BELT_PILL_MODES),
+            "triggers": {k: {"read": v[0], "op": v[1]} for k, v in BELT_PILL_TRIGGERS.items()},
         },
         "perks": perks_out,
     }
@@ -757,6 +821,7 @@ def build_dataset(repo_root: Path = REPO_ROOT) -> dict[str, Any]:
         cast_presets.append(preset)
 
     cast_presets.sort(key=lambda x: (x["rk"], x["n"], x["id"]))
+    combat_belt_pills = _extract_combat_belt_pills(recipes_raw, rec_en, rec_vi)
 
     return {
         "schema_version": 1,
@@ -768,6 +833,7 @@ def build_dataset(repo_root: Path = REPO_ROOT) -> dict[str, Any]:
             "perks": len(perks_out),
             "art_extras": len(art_extras),
             "item_combat": len(item_combat),
+            "combat_belt_pills": len(combat_belt_pills),
         },
         "engine": engine_payload,
         "benchmarks": benchmarks,
@@ -778,6 +844,7 @@ def build_dataset(repo_root: Path = REPO_ROOT) -> dict[str, Any]:
         "base_wards": base_wards,
         "effects": effects_out,
         "trait_rows": trait_rows,
+        "combat_belt_pills": combat_belt_pills,
         "cast": cast_presets,
     }
 
@@ -788,9 +855,29 @@ def build_wasm_lib(repo_root: Path = REPO_ROOT) -> dict[str, Any]:
     lib = _strip_doc(load_data("combat_library.json"))
     fx = _strip_doc(load_data("combat_effects.json"))
     sets = _strip_doc(load_data("items_sets.json"))
+    recipes_raw = load_data("items_recipes.json")
     rankings = load_data("combat_rankings.json")
     ref = load_data("combat_reference_fighters.json")
     realms_raw = load_data("cultivation_realms.json")
+
+    belt_pills_wasm: dict[str, dict[str, Any]] = {}
+    for rec in recipes_raw.get("recipes") or []:
+        if not isinstance(rec, dict) or not isinstance(rec.get("combat_belt"), dict):
+            continue
+        rid = str(rec.get("id") or "")
+        cb = rec["combat_belt"]
+        eff_kind = str(cb.get("effect") or "").strip().lower()
+        trigger_k = str(cb.get("trigger") or "").strip().lower()
+        mode = BELT_PILL_MODES.get(eff_kind, 0)
+        if rid and mode > 0 and trigger_k in BELT_PILL_TRIGGERS:
+            belt_pills_wasm[rid] = {
+                "trigger": trigger_k,
+                "threshold": float(cb.get("threshold", 0.0)),
+                "effect": eff_kind,
+                "belt_pill_mode": mode,
+                "value": float(cb.get("value", 0.0)),
+                "dan_doc": int(cb.get("dan_doc", 0)),
+            }
 
     fighters_src = ref.get("fighters") or {}
     typical = fighters_src.get("typical") or []
@@ -816,6 +903,7 @@ def build_wasm_lib(repo_root: Path = REPO_ROOT) -> dict[str, Any]:
             "combat_library": lib,
             "combat_effects": fx,
             "items_sets": sets,
+            "combat_belt_pills": belt_pills_wasm,
         },
         "ladder": ladder,
         "typical": typical,
@@ -840,6 +928,15 @@ def run_selftest(dataset: dict[str, Any], wasm_lib: dict[str, Any] | None = None
         errors.append(f"Expected >= 1000 combat_effects entries, got {counts.get('effects')}")
     if counts.get("perks") != 8:
         errors.append(f"Expected 8 destiny perks, got {counts.get('perks')}")
+    belt_pills = dataset.get("combat_belt_pills") or []
+    if counts.get("combat_belt_pills", 0) < 6 or len(belt_pills) != counts.get("combat_belt_pills", 0):
+        errors.append(f"Expected >= 6 combat_belt_pills, got {len(belt_pills)}")
+    for bp in belt_pills:
+        cb = bp.get("combat_belt") or {}
+        if cb.get("trigger") not in BELT_PILL_TRIGGERS or cb.get("effect") not in BELT_PILL_MODES:
+            errors.append(f"Invalid combat_belt_pill entry: {bp.get('id')}")
+        elif int(cb.get("belt_pill_mode", 0)) != BELT_PILL_MODES[cb["effect"]] or float(cb.get("value", 0.0)) <= 0.0:
+            errors.append(f"Invalid combat_belt_pill mode/value: {bp.get('id')}")
 
     eng = dataset.get("engine") or {}
     for arr_key in ("U", "SUPP", "BLOCK_UNIT"):
@@ -877,6 +974,9 @@ def run_selftest(dataset: dict[str, Any], wasm_lib: dict[str, Any] | None = None
             errors.append(f"wasm_lib combat_effects.effects expected >= 2000, got {len(fx)}")
         if len(sets) < 150:
             errors.append(f"wasm_lib items_sets.sets expected >= 150, got {len(sets)}")
+        w_belt = w_lib.get("combat_belt_pills") or {}
+        if len(w_belt) != counts.get("combat_belt_pills", 0):
+            errors.append(f"wasm_lib combat_belt_pills count {len(w_belt)} != planner count {counts.get('combat_belt_pills')}")
         lad = wasm_lib.get("ladder") or {}
         k_max = int(lad.get("k_max", 0))
         k_min = int(lad.get("k_min", -k_max))

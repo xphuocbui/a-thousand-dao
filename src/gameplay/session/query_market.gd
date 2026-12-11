@@ -30,8 +30,112 @@ static func _equip_ctx(s: Object) -> Dictionary:
 		"equipped_named_ids": _QCommon.equipped_named_ids(s.db, placed),
 		"holders": holders,
 		"icon_cache": icon_cache,
+		"owned_counts": _owned_counts(s.db, s.player),
 		"art_icon_fn": func(aid: String) -> String: return _QCommon.art_icon(aid, icon_cache),
 	}
+
+
+## Canonical signature used to aggregate player-owned bag quantities across market and auction rows.
+static func _item_ownership_key(it: Dictionary) -> String:
+	var kind: String = str(it.get("kind", ""))
+	match kind:
+		"pill", "herb", "material", "treasure":
+			var tpl: String = str(it.get("template", ""))
+			return ("%s:%s" % [kind, tpl]) if tpl != "" else ""
+		"talisman":
+			if bool(it.get("is_phu_bao", false)):
+				var pb_id: String = str(it.get("template", it.get("art_id", "")))
+				return ("phu_bao:%s" % pb_id) if pb_id != "" else ""
+			var tal_id: String = str(it.get("template", ""))
+			return ("talisman:%s" % tal_id) if tal_id != "" else ""
+		"talisman_pattern":
+			var pat_id: String = str(it.get("template_id", it.get("template", "")))
+			return ("talisman_pattern:%s" % pat_id) if pat_id != "" else ""
+		"cong_phap":
+			var tid: String = str(it.get("tech_id", it.get("template", "")))
+			return ("cong_phap:%s" % tid) if tid != "" else ""
+		"diagram_manual", "diagram":
+			var did: String = str(it.get("diagram_id", it.get("template", "")))
+			return ("diagram_manual:%s" % did) if did != "" else ""
+		"artifact_blueprint", "blueprint":
+			var bp_id: String = str(it.get("template", ""))
+			return ("artifact_blueprint:%s" % bp_id) if bp_id != "" else ""
+		"recipe", "recipe_manual", "alchemy_recipe":
+			var rid: String = str(it.get("recipe_id", it.get("template", "")))
+			return ("recipe:%s" % rid) if rid != "" else ""
+		"artifact":
+			var named_id: String = str(it.get("named", ""))
+			return ("artifact_named:%s" % named_id) if named_id != "" else ""
+		"storage":
+			var st_id: String = str(it.get("template", it.get("name", "")))
+			return ("storage:%s" % st_id) if st_id != "" else ""
+		"beast_egg":
+			var sp_id: String = str(it.get("species", it.get("family_id", "")))
+			return ("beast_egg:%s" % sp_id) if sp_id != "" else ""
+		"insect_brood":
+			var ins_id: String = str(it.get("species_id", ""))
+			return ("insect_brood:%s" % ins_id) if ins_id != "" else ""
+		_:
+			var fallback_tpl: String = str(it.get("template", ""))
+			return ("%s:%s" % [kind, fallback_tpl]) if (kind != "" and fallback_tpl != "") else ""
+
+
+static func _owned_counts(db: WorldDB, c: Character) -> Dictionary:
+	var counts: Dictionary = {}
+	if db == null or c == null or c.id == "":
+		return counts
+	for raw_it in db.items_of(c.id):
+		if not (raw_it is Dictionary):
+			continue
+		var inv_it: Dictionary = raw_it as Dictionary
+		if inv_it.has("destroyed_year") and inv_it.get("destroyed_year", null) != null:
+			continue
+		var sig: String = _item_ownership_key(inv_it)
+		if sig != "":
+			counts[sig] = int(counts.get(sig, 0)) + maxi(1, int(inv_it.get("qty", 1)))
+	return counts
+
+
+static func _owned_qty_for(owned_counts: Dictionary, it: Dictionary) -> int:
+	if owned_counts.is_empty() or it.is_empty():
+		return 0
+	var sig: String = _item_ownership_key(it)
+	return int(owned_counts.get(sig, 0)) if sig != "" else 0
+
+
+## True when [param c] already knows the technique, diagram, blueprint, talisman pattern, or recipe taught by [param it].
+static func _is_item_already_learned(c: Character, it: Dictionary) -> bool:
+	if c == null or it.is_empty():
+		return false
+	match str(it.get("kind", "")):
+		"cong_phap":
+			var tid: String = str(it.get("tech_id", ""))
+			return tid != "" and c.techniques.has(tid)
+		"diagram_manual", "diagram":
+			var did: String = str(it.get("diagram_id", ""))
+			if did == "":
+				return false
+			for k in c.known_diagrams:
+				if k is Dictionary and str((k as Dictionary).get("id", "")) == did:
+					return true
+			return false
+		"artifact_blueprint", "blueprint":
+			var bp_id: String = str(it.get("template", ""))
+			return bp_id != "" and c.has_blueprint(bp_id)
+		"talisman_pattern":
+			var pat_id: String = str(it.get("template_id", it.get("template", "")))
+			return pat_id != "" and c.has_talisman_pattern(pat_id)
+		"recipe", "recipe_manual", "alchemy_recipe":
+			var rid: String = str(it.get("recipe_id", it.get("template", "")))
+			if rid == "":
+				return false
+			var kr: Variant = c.get("known_recipes")
+			if kr is Array:
+				return (kr as Array).has(rid)
+			if kr is Dictionary:
+				return (kr as Dictionary).has(rid)
+			return false
+	return false
 
 
 static func _base_item_row(s: Object, it: Dictionary, ectx: Dictionary, include_meta: bool = true) -> Dictionary:
@@ -39,15 +143,20 @@ static func _base_item_row(s: Object, it: Dictionary, ectx: Dictionary, include_
 	var text: String = s.items.describe(it)
 	var gd_info: Dictionary = _market_item_grade_detail(gd, s.items, it, text)
 	var icon_path: String = _QCommon.item_icon(it, ectx.icon_cache)
+	var owned_qty: int = _owned_qty_for(ectx.get("owned_counts", {}) as Dictionary, it)
+	var already_learned: bool = _is_item_already_learned(s.player, it)
 	var card_ctx: Dictionary = _market_card_ctx(
 		gd, s.db, s.items, s.player, it, ectx.equipped_named_ids, ectx.holders, icon_path, ectx.art_icon_fn
 	)
+	card_ctx["known"] = already_learned
 	var row := {
 		"id": str(it.get("id", "")),
 		"name": str(it.get("name", "")),
 		"kind": str(it.get("kind", "")),
 		"rarity": ItemRarity.of(gd, it),
 		"qty": maxi(1, int(it.get("qty", 1))) if include_meta else int(it.get("qty", 1)),
+		"owned_qty": owned_qty,
+		"already_learned": already_learned,
 		"grade": str(gd_info.grade),
 		"detail": str(gd_info.detail),
 		"text": text,
@@ -312,6 +421,7 @@ static func auction_view(s: Object, auction_id: String) -> Dictionary:
 	var acc: Dictionary = s.market.market_access_check(pid, c.sect_id) if s.market != null else {"ok": true}
 	var max_consign: int = maxi(1, int(_MarketAuctions.config(gd).get("consign_max_lots", 2)))
 	var icon_cache: Dictionary = _QCommon.icon_cache(s)
+	var owned_counts: Dictionary = _owned_counts(db, c)
 	var lot_rows: Array = []
 	var player_consigned: int = 0
 	for raw_l in Array(auc.get("lots", [])):
@@ -337,6 +447,8 @@ static func auction_view(s: Object, auction_id: String) -> Dictionary:
 					"template": str(it.get("template", "")),
 					"rarity": ItemRarity.of(gd, it) if not it.is_empty() else 1,
 					"tier": _market_item_tier(gd, it) if not it.is_empty() else 0,
+					"owned_qty": _owned_qty_for(owned_counts, it) if not it.is_empty() else 0,
+					"already_learned": _is_item_already_learned(c, it) if not it.is_empty() else false,
 					"text": s.items.describe(it) if (s.items != null and not it.is_empty()) else "",
 					"icon": _QCommon.item_icon(it, icon_cache) if not it.is_empty() else "",
 					"consignor_id": cid,

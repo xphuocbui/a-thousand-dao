@@ -171,6 +171,7 @@ var _mastery_open_cid: int = -1  # cluster id currently open in the Mastery Pick
 var _hover_mastery_cid: int = -1
 var _sel: int = -1
 var _card_id: int = -2
+var _card_pinned: bool = false
 var _card_anchor_at: Vector2 = Vector2.ZERO
 var _matches: Array = []
 var _match_at: int = -1
@@ -505,15 +506,21 @@ func cancel_inline() -> bool:
 		close_mastery_popover()
 		return true
 	if _armed != "":
+		var was_refund: bool = _armed.begins_with("refund:")
 		_armed = ""
 		_build_bar()
+		if was_refund and _card_pinned and _sel >= 0:
+			_card_id = -2
+			_show_card(_sel, _card_anchor_at)
 		return true
 	if _mastery_mode:
 		set_mastery_mode(false)
 		return true
+	if _active_tab == TAB_SIDE_TREES and _side_tree_view.cancel_inline():
+		return true
 	if _active_tab == TAB_THE_WAY and _way_graph_view.clear_selection():
 		return true
-	if _sel >= 0:
+	if _sel >= 0 or _card_pinned:
 		_sel = -1
 		_canvas.select(-1)
 		_hide_card()
@@ -535,6 +542,8 @@ func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 		_mastery_badge.set_pressed_no_signal(false)
 		_hover_mastery_cid = -1
 		_canvas.set_mastery_mode(false)
+	if _armed.begins_with("refund:"):
+		_armed = ""
 	var open: Array = Array(v.get("open", []))
 	_plan = _plan.filter(func(n): return not open.has(int(n)))
 	_prune_mastery_plan()
@@ -585,6 +594,7 @@ func _set_up_layout() -> void:
 		tv.plan_changed.connect(tab_view[1])
 		tv.graph_interacted.connect(_close_transient_hover_tips)
 		holder.add_child(tv)
+	_side_tree_view.action_requested.connect(func(action: String, args: Array): action_requested.emit(action, args))
 	_way_graph_view.effect_rules = way_effect_rules
 	_card.add_theme_stylebox_override("panel", _W.sb(CARD_BG, Color("#C9A25A"), 2, 3, 10.0, 10.0))
 	_card.clip_contents = true
@@ -716,6 +726,7 @@ func reset_session() -> void:
 	_hover_mastery_cid = -1
 	_sel = -1
 	_card_id = -2
+	_card_pinned = false
 	_matches.clear()
 	_match_at = -1
 	_search_filter = SEARCH_FILTER_ALL
@@ -837,6 +848,15 @@ func _refresh_side_trees() -> void:
 	if _active_tab != TAB_SIDE_TREES:
 		return
 	_side_tree_view.compact = _is_compact_vp()
+	_side_tree_view.realm_index = int(view.get("realm", _side_tree_view.realm_index))
+	if view.has("respec_pills"):
+		_side_tree_view.set_respec_pills(int(view.get("respec_pills", 0)))
+	else:
+		_side_tree_view.clear_respec_pills_override()
+	if view.has("respec_cost_lt"):
+		_side_tree_view.respec_cost_lt_override = int(view.get("respec_cost_lt", -1))
+	else:
+		_side_tree_view.respec_cost_lt_override = -1
 	_side_tree_view.set_accessibility(_W.is_reduced_motion(reduced_motion), colourblind)
 	_side_tree_view.set_view(_side_view_data, locked)
 
@@ -1334,10 +1354,9 @@ func _build_bar() -> void:
 					else ("ui.dao_do.rank" if cost == 1 else "ui.dao_do.ranks")
 				)
 			)
-			prompt_s = _t(
-				"ui.dao_do.open_for_permanent_the_ao_o_is_never_refunde",
-				{"p0": cost, "p1": noun, "p2": points_text(cost, _loc())}
-			)
+			prompt_s = "%d %s (%s) — %s" % [
+				cost, noun, points_text(cost, _loc()), _t("ui.dao_do.respec_footer_note")
+			]
 		_confirm_row(
 			prompt_s,
 			[
@@ -1459,7 +1478,7 @@ func _apply_tooltip(_at: Vector2, why: String, tab_id: String) -> Dictionary:
 		else (
 			_t("ui.way.apply_plan_tip", {"cost": _way_graph_view.node_cost()})
 			if tab_id == TAB_THE_WAY
-			else _t("ui.dao_do.opens_the_planned_marks_in_order_permanent_t")
+			else _t("ui.dao_do.respec_footer_note")
 		)
 	)
 	return {"title": _t("ui.dao_do.apply_the_plan"), "summary": sum_s, "lines": lines}
@@ -1578,11 +1597,159 @@ func _apply_plan() -> void:
 		action_requested.emit("tree_apply", [ids])
 
 
+## Selects a Đạo Đồ node [param id] programmatically (pins the inspector card for allocated nodes, or plans unallocated ones).
+func select_node(id: int) -> void:
+	_on_click(id)
+
+
+## Evaluates whether allocated Đạo Đồ node [param id] is a connectivity-safe outer leaf eligible for respec (`MP-16b`).
+## Pure read-only BFS over [member view] and [member tree]; returns `{ok, reason_code, cost_lt}`.
+func can_unallocate_node(id: int, nd: Dictionary = {}) -> Dictionary:
+	return _eval_unallocate_node(id, nd)
+
+
+func _respec_cost_lt() -> int:
+	if view.has("respec_cost_lt") and int(view.get("respec_cost_lt", -1)) >= 0:
+		return int(view.get("respec_cost_lt", 0))
+	var realm_i: int = clampi(int(view.get("realm", 0)), 0, DaoDoTree.RESPEC_COST_LT_BY_REALM.size() - 1)
+	return int(DaoDoTree.RESPEC_COST_LT_BY_REALM[realm_i])
+
+
+func _can_offer_respec_pill() -> bool:
+	if view.has("respec_pills"):
+		return int(view.get("respec_pills", 0)) > 0
+	return false
+
+
+func _eval_unallocate_node(id: int, nd: Dictionary = {}) -> Dictionary:
+	if nd.has("unallocate_preview") and nd.get("unallocate_preview") is Dictionary:
+		var prev: Dictionary = (nd["unallocate_preview"] as Dictionary).duplicate()
+		if not prev.has("cost_lt"):
+			prev["cost_lt"] = _respec_cost_lt() if bool(prev.get("ok", false)) else 0
+		return prev
+	if nd.has("can_unallocate"):
+		var ok_flag: bool = bool(nd.get("can_unallocate", false))
+		var cost_override: int = int(nd.get("respec_cost_lt", _respec_cost_lt())) if ok_flag else 0
+		return {
+			"ok": ok_flag,
+			"reason_code": str(nd.get("unallocate_reason_code", "" if ok_flag else "would_disconnect")),
+			"cost_lt": cost_override,
+		}
+	var open_arr: Array = Array(view.get("open", []))
+	var open_set: Dictionary = {}
+	for raw_id in open_arr:
+		open_set[int(raw_id)] = true
+	if not open_set.has(id):
+		return {"ok": false, "reason_code": "not_allocated", "cost_lt": 0}
+	var start_id: int = int(view.get("start", -1))
+	if start_id < 0 and not open_arr.is_empty():
+		start_id = int(open_arr[0])
+	if id == start_id:
+		return {"ok": false, "reason_code": "root_node", "cost_lt": 0}
+	if tree == null:
+		return {"ok": false, "reason_code": "no_tree", "cost_lt": 0}
+	var tnd: Dictionary = tree.node(id)
+	var masteries: Dictionary = Dictionary(view.get("masteries", {}))
+	if tnd.has("cluster") and tnd["cluster"] != null and str(tnd.get("kind", "")) == "notable":
+		var cid: int = int(tnd["cluster"])
+		if masteries.has(str(cid)) and str(masteries.get(str(cid), "")) != "":
+			var other_notable: bool = false
+			for raw_oid in open_set:
+				var oid: int = int(raw_oid)
+				if oid == id:
+					continue
+				var ond: Dictionary = tree.node(oid)
+				if (
+					ond.has("cluster")
+					and ond["cluster"] != null
+					and int(ond["cluster"]) == cid
+					and str(ond.get("kind", "")) == "notable"
+				):
+					other_notable = true
+					break
+			if not other_notable:
+				return {"ok": false, "reason_code": "would_orphan_mastery", "cost_lt": 0}
+	var remain_set: Dictionary = {}
+	for raw_aid in open_set:
+		var aid: int = int(raw_aid)
+		if aid != id:
+			remain_set[aid] = true
+	if start_id >= 0 and remain_set.has(start_id):
+		var visited: Dictionary = {start_id: true}
+		var queue: Array[int] = [start_id]
+		var qh: int = 0
+		while qh < queue.size():
+			var cur: int = queue[qh]
+			qh += 1
+			for raw_nb in tree.neighbors(cur):
+				var nb: int = int(raw_nb)
+				if remain_set.has(nb) and not visited.has(nb):
+					visited[nb] = true
+					queue.append(nb)
+		var disconnected: int = remain_set.size() - visited.size()
+		if disconnected > 0:
+			return {
+				"ok": false,
+				"reason_code": "would_disconnect",
+				"disconnected": disconnected,
+				"cost_lt": 0,
+			}
+	return {"ok": true, "reason_code": "", "cost_lt": _respec_cost_lt()}
+
+
+func _arm_refund(id: int) -> void:
+	if locked:
+		return
+	_armed = "refund:%d" % id
+	_card_pinned = true
+	_card_id = -2
+	_show_card(id, _card_anchor_at if _card_anchor_at != Vector2.ZERO else _canvas.screen_pos_of(id))
+
+
+func _cancel_refund(id: int) -> void:
+	if _armed.begins_with("refund:"):
+		_armed = ""
+	if _card_pinned and id >= 0:
+		_card_id = -2
+		_show_card(id, _card_anchor_at if _card_anchor_at != Vector2.ZERO else _canvas.screen_pos_of(id))
+
+
+func _commit_unallocate(id: int, use_pill: bool) -> void:
+	if locked:
+		return
+	_armed = ""
+	_hide_card()
+	action_requested.emit("tree_unallocate", [id, use_pill])
+
+
 func _on_click(id: int) -> void:
 	if is_mastery_popover_open():
 		close_mastery_popover()
+	if id < 0:
+		_sel = -1
+		_canvas.select(-1)
+		if _armed.begins_with("refund:"):
+			_armed = ""
+		_hide_card()
+		return
 	_sel = id
-	if id < 0 or locked:
+	var is_open_node: bool = false
+	for raw_oid in Array(view.get("open", [])):
+		if int(raw_oid) == id:
+			is_open_node = true
+			break
+	if is_open_node:
+		_canvas.select(id)
+		if _armed.begins_with("refund:") and _armed != "refund:%d" % id:
+			_armed = ""
+		_card_pinned = true
+		_card_id = -2
+		_show_card(id, _canvas.screen_pos_of(id))
+		return
+	_card_pinned = false
+	if _armed.begins_with("refund:"):
+		_armed = ""
+	if locked:
 		return
 	var at: int = _plan.find(id)
 	if at >= 0:
@@ -1681,6 +1848,8 @@ func _prune_mastery_plan() -> void:
 
 
 func _on_hover(id: int, at: Vector2) -> void:
+	if _card_pinned:
+		return
 	if id < 0:
 		if _hover_mastery_cid < 0:
 			_hide_card()
@@ -2243,6 +2412,10 @@ func _position_floating_panel(
 func _hide_card() -> void:
 	_card.visible = false
 	_card_id = -2
+	_card_pinned = false
+	_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_card_scroll.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_card_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_canvas.set_route([])
 
 
@@ -2267,6 +2440,9 @@ func _show_card(id: int, at: Vector2) -> void:
 			)
 			pic.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 			_W.ctl(pic, {"sfh": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE})
+		_card.mouse_filter = Control.MOUSE_FILTER_STOP if _card_pinned else Control.MOUSE_FILTER_IGNORE
+		_card_scroll.mouse_filter = Control.MOUSE_FILTER_PASS if _card_pinned else Control.MOUSE_FILTER_IGNORE
+		_card_box.mouse_filter = Control.MOUSE_FILTER_PASS if _card_pinned else Control.MOUSE_FILTER_IGNORE
 		var title: String = str(nd.get("name", ""))
 		if title == "" or title == "Đạo văn":
 			title = (
@@ -2278,7 +2454,29 @@ func _show_card(id: int, at: Vector2) -> void:
 				}
 				. get(k, _t("ui.dao_do.mark_2"))
 			)
-		_card_label(title, CLASS_COLOURS.get(k, Color("#E8D9B5")), 20 if k in ["notable", "keystone", "start"] else 17)
+		var title_col: Color = CLASS_COLOURS.get(k, Color("#E8D9B5"))
+		var title_px: int = 20 if k in ["notable", "keystone", "start"] else 17
+		if _card_pinned:
+			var hdr_row := _W.hbox(_card_box, 6, "CardHeaderRow", true)
+			var tl := _W.wlbl(hdr_row, title, title_px, title_col, &"", "", true)
+			_W.ctl(tl, {"mf": Control.MOUSE_FILTER_IGNORE})
+			var cls_btn := _W.btn(
+				hdr_row,
+				"×",
+				func():
+					if _armed.begins_with("refund:"):
+						_armed = ""
+					_sel = -1
+					_canvas.select(-1)
+					_hide_card(),
+				"CardCloseBtn",
+				&"",
+				Vector2(26, 26),
+				_t("ui.dao_do.cancel")
+			)
+			cls_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		else:
+			_card_label(title, title_col, title_px)
 		var area_s: String = "%s · %s" % [_t_dyn(k).capitalize(), _area_words(str(nd.get("area", "")))]
 		_card_label(area_s, AFFINITY_COLOUR, 16)
 		_card_box.add_child(HSeparator.new())
@@ -2333,6 +2531,88 @@ func _show_card(id: int, at: Vector2) -> void:
 		if bool(nd.get("open", false)):
 			status_s = _t("ui.dao_do.allocated")
 			_card_label(status_s, STAT_COLOUR, 16)
+			var respec: Dictionary = _eval_unallocate_node(id, nd)
+			if bool(respec.get("ok", false)):
+				var fee_lt: int = int(respec.get("cost_lt", _respec_cost_lt()))
+				var offer_pill: bool = _can_offer_respec_pill()
+				var hint_s: String = _t(
+					"ui.dao_do.unallocate_hint_pill" if offer_pill else "ui.dao_do.unallocate_hint_stones",
+					{"p0": fee_lt}
+				)
+				_card_label(hint_s, HINT_COLOUR, 14)
+				spoken.append(hint_s)
+				if _card_pinned:
+					var respec_box := _W.vbox(_card_box, 5, "RefundActionBox", true)
+					if _armed == "refund:%d" % id:
+						var conf_s: String = _t("ui.dao_do.unallocate_confirm", {"p0": title})
+						_W.wlbl(respec_box, conf_s, 14, STAT_COLOUR, &"", "RefundConfirmLabel")
+						var stones_btn := _W.btn(
+							respec_box,
+							_t("ui.dao_do.refund_stones_btn", {"p0": fee_lt}),
+							_commit_unallocate.bind(id, false),
+							"RefundStonesBtn",
+							&"CommitButton",
+							Vector2(0, 30),
+							{"title": _t("ui.dao_do.unallocate_node"), "summary": hint_s},
+							locked
+						)
+						stones_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+						if offer_pill:
+							var pill_btn := _W.btn(
+								respec_box,
+								_t("ui.dao_do.refund_pill_btn"),
+								_commit_unallocate.bind(id, true),
+								"RefundPillBtn",
+								&"",
+								Vector2(0, 30),
+								{"title": _t("ui.dao_do.refund_pill_btn"), "summary": hint_s},
+								locked
+							)
+							pill_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+						var cancel_btn := _W.btn(
+							respec_box,
+							_t("ui.dao_do.cancel"),
+							_cancel_refund.bind(id),
+							"CancelRefundBtn",
+							&"",
+							Vector2(0, 28)
+						)
+						cancel_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+					else:
+						var refund_btn := _W.btn(
+							respec_box,
+							_t("ui.dao_do.unallocate_node"),
+							_arm_refund.bind(id),
+							"RefundNodeBtn",
+							&"",
+							Vector2(0, 32),
+							{
+								"title": _t("ui.dao_do.unallocate_node"),
+								"summary": _t("ui.window.locked_event_waits") if locked else hint_s
+							},
+							locked
+						)
+						refund_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+						refund_btn.set_meta(&"keep_custom_style", true)
+						var r_norm: StyleBoxFlat = _pad_box(Color("#3A1B16"), Illustrated.CINNABAR, 1, 3, 10.0, 4.0)
+						var r_hov: StyleBoxFlat = _pad_box(Color("#4D231C"), Color("#E68B78"), 1, 3, 10.0, 4.0)
+						var r_dis: StyleBoxFlat = _pad_box(Color("#241810"), Illustrated.BRASS_DIM, 1, 3, 10.0, 4.0)
+						_W.apply_btn_styles(
+							refund_btn,
+							r_norm,
+							r_hov,
+							r_norm,
+							r_dis,
+							false,
+							{"c": Illustrated.BONE, "h": Color("#FFF5E6"), "p": Illustrated.BONE, "d": Color(Illustrated.BONE, 0.55)},
+							14,
+							r_hov
+						)
+			else:
+				var not_leaf_s: String = _t("ui.dao_do.unallocate_not_leaf")
+				var nl_lbl := _W.wlbl(_card_box, not_leaf_s, 13, NOTE_COLOUR, &"", "RefundNotLeafHint", true)
+				_W.ctl(nl_lbl, {"mf": Control.MOUSE_FILTER_IGNORE})
+				spoken.append(not_leaf_s)
 		elif bool(nd.get("planned", false)):
 			status_s = _t("ui.dao_do.in_the_plan_click_to_take_it_out")
 			_card_label(status_s, HINT_COLOUR, 16)
@@ -2398,6 +2678,8 @@ func _show_card(id: int, at: Vector2) -> void:
 						)
 						_card_label(avail_s, HINT_COLOUR, 14)
 						spoken.append(avail_s)
+		if _card_pinned:
+			_style_wood_buttons(_card)
 		_card.accessibility_name = ". ".join(spoken)
 		_present_card(at)
 	else:

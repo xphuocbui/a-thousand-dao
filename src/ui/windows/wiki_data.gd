@@ -31,6 +31,87 @@ const ITEM_GROUPS := [
 	["treasure", "items_treasures", "treasures", "Treasures"]
 ]
 
+## Wave 2 (W2-14) supplemental Wiki guides & glossary terms localized via assets/data/l10n/{vi,en}/ui_terms.json.
+const SUPPLEMENTAL_GUIDES := [
+	{
+		"id": "controls_shortcuts",
+		"title_po_key": "ui.wiki.controls_shortcuts",
+		"title": "Controls & Shortcuts",
+		"summary": "Full keyboard reference for the Continent Map, Combat playback, Events, and quick save/load.",
+		"body": "Map & Windows: C Character · I Inventory · R Relationships · S Sect · V Province (Person Verbs in Character) · J Quests · K Rankings · N News · P Places · D Đạo Đồ · A Cave Abode · X Codex · F1 Wiki · F Refining · B Beasts & Insects · E World Economy · O Outliner.\nNavigation & Saves: + / - / 0 Map Zoom / Fit · Enter End Turn · Space Pause/Resume Auto-Stepper · F5 Quick-Save · F9 Quick-Load (disabled in One Life) · Ctrl+S Save Menu · Ctrl+L Load Menu · Ctrl+F Search/Filter.\nCombat: 1–4 Playback Speed · Space Pause/Resume · Enter Start/Continue · S Resolve/Skip · L Fight Log · M Mute Audio · , / . Step Pulse Back/Forward.\nEvents & Tooltips: 1–9 Pick Choice · Enter Confirm · Q Pin Tooltip · Esc Close/Back.",
+	},
+	{
+		"id": "combat_belt_pills",
+		"title": "Combat Belt Pills (Đan Đai)",
+		"summary": "Bind recovery elixirs in Fight Prep to trigger automatically mid-battle at critical HP or Linh Lực thresholds.",
+		"body": "Before entering a duel, tribulation, or quest fight, bind an eligible healing or qi-recovery pill to your Combat Belt in Fight Prep. Once triggered mid-battle when your threshold is crossed, the pill fires immediately — restoring vitality or spiritual power at the cost of normal pill toxicity.",
+	},
+	{
+		"id": "dao_do_respec",
+		"title": "Đạo Đồ Leaf Respec (Tẩy Mạch)",
+		"summary": "Refund outer leaf nodes on your Đạo Đồ or Side-Trees using a Tẩy Tủy Đan or Spirit Stones.",
+		"body": "Outer leaf nodes on the Đạo Đồ and technique or artifact Side-Trees can be refunded without disconnecting the rest of your path. Spend either 1× Tẩy Tủy Đan (Marrow-Cleansing Pill) or [[linh_thach|spirit stones]] to reclaim the point and re-route your build.",
+	},
+	{
+		"id": "alchemy_spirit_fields",
+		"title": "Alchemy Cauldron & Spirit Fields",
+		"summary": "Tend Spirit Fields in your Cave Abode and brew breakthroughs or combat pills in the Alchemy Cauldron.",
+		"body": "Your [[dong_phu|cave abode]] pairs Spirit Fields (Linh Điền) with an Alchemy Cauldron. Plant seeds in bulk with Plant All, harvest ripe aged herbs each [[mua|season]], and brew recipes singly or across multi-season batches while monitoring fire stability and pill toxicity.",
+	},
+	{
+		"id": "closed_door_stepper",
+		"title": "Closed-Door Auto-Stepper",
+		"summary": "Advance multiple seasons smoothly during closed-door retreats, pausing automatically on events or bottlenecks.",
+		"body": "Start a multi-season Closed-Door Retreat or multi-season crafting job to step through quiet [[mua|seasons]] automatically. Press Space at any time to pause or resume stepping, or Esc to halt; the stepper pauses on its own whenever an event, realm [[binh_canh|bottleneck]], or threat requires your decision.",
+	},
+	{
+		"id": "cultivator_aging",
+		"title": "Cultivator Aging (3-Stage Portrait Arc)",
+		"summary": "Cultivators pass through Youth (<24), Prime (24 up to 92% lifespan), and Old (>=92% lifespan, sticky).",
+		"body": "Every cultivator ages across three visual stages tied to [[tho_nguyen|lifespan]]: Youth under age 24, Prime from age 24 up to 92% of their current [[canh_gioi|realm]] lifespan, and Old once they reach 92% of their lifespan. Entering the Old stage is sticky — a later [[dot_pha|breakthrough]] extends lifespan but preserves the weathered elder visage.",
+	},
+]
+
+const SUPPLEMENTAL_TERMS := [
+	{
+		"id": "combat_belt_pills",
+		"title": "Combat Belt Pill (Đan Đai)",
+		"summary": "A recovery pill armed in Fight Prep that activates automatically during combat.",
+		"body": "Armed before battle in Fight Prep, a Combat Belt Pill triggers once during the duel when your threshold is reached, restoring vitality or spiritual power and adding its usual pill toxicity.",
+	},
+	{
+		"id": "tay_mach",
+		"title": "Meridian Cleansing / Leaf Respec (Tẩy Mạch)",
+		"summary": "Refunding an outer leaf node on the Đạo Đồ or a Side-Tree.",
+		"body": "Refund any outer leaf node without breaking tree connectivity by paying 1× Tẩy Tủy Đan or [[linh_thach|spirit stones]].",
+	},
+	{
+		"id": "linh_dien",
+		"title": "Spirit Field (Linh Điền)",
+		"summary": "Cultivated herb plots inside your Cave Abode where spirit herbs age each season.",
+		"body": "Spirit herbs grow and accumulate years only while planted in your [[dong_phu|cave abode]] Spirit Field. Harvest ripe herbs to supply the Alchemy Cauldron.",
+	},
+	{
+		"id": "closed_door_stepper",
+		"title": "Closed-Door Auto-Stepper",
+		"summary": "Multi-season automatic turn advancement with Space pause/resume and automatic event stops.",
+		"body": "Steps through quiet [[mua|seasons]] during retreats or multi-season jobs; press Space to pause or resume, and it halts automatically for events or [[binh_canh|bottlenecks]].",
+	},
+	{
+		"id": "cultivator_aging",
+		"title": "3-Stage Cultivator Aging",
+		"summary": "Youth (<24), Prime (24 to <92% lifespan), and sticky Old (>=92% lifespan).",
+		"body": "Tracks cultivator appearance across Youth (<24), Prime (24 until 92% of realm [[tho_nguyen|lifespan]]), and sticky Old (>=92% lifespan, retained even after a later [[dot_pha|breakthrough]]).",
+	},
+]
+
+
+static func _supplemental_entry(list_data: Array, entry_id: String) -> Dictionary:
+	for raw in list_data:
+		if raw is Dictionary and str((raw as Dictionary).get("id", "")) == entry_id:
+			return raw as Dictionary
+	return {}
+
 static var _trait_index_loaded: bool = false
 static var _trait_index: Dictionary = {}
 static var _item_icon_cache: Dictionary = {}  # "kind|id" -> res:// path or "placeholder" (locale-independent)
@@ -203,6 +284,8 @@ static func _build_view(gd: GameData, key: String, l: Loc) -> Dictionary:
 	match kind:
 		"term":
 			var t: Dictionary = gd.file("ui_terms").get("terms", {}).get(id, {})
+			if t.is_empty():
+				t = _supplemental_entry(SUPPLEMENTAL_TERMS, id)
 			if not t.is_empty():
 				var title_s: String = _localized_term_title(gd, id, str(t.get("title", id)), l)
 				var g: Dictionary = _glossary_entry(gd, id)
@@ -236,10 +319,17 @@ static func _build_view(gd: GameData, key: String, l: Loc) -> Dictionary:
 			var w_entry: Dictionary = ui_t.get("wiki", {}).get(id, {})
 			var rec_id: String = "wiki." + id
 			if w_entry.is_empty():
+				w_entry = _supplemental_entry(SUPPLEMENTAL_GUIDES, id)
+			if w_entry.is_empty():
 				w_entry = ui_t.get("terms", {}).get(id, {})
 				rec_id = id
 			if not w_entry.is_empty():
-				var w_title: String = _resolve_ui_term_field(l, rec_id, "title", w_entry, str(w_entry.get("title", id)))
+				var fallback_title: String = (
+					_wt(l, str(w_entry.get("title_po_key", "")), {}, str(w_entry.get("title", id)))
+					if str(w_entry.get("title_po_key", "")) != ""
+					else str(w_entry.get("title", id))
+				)
+				var w_title: String = _resolve_ui_term_field(l, rec_id, "title", w_entry, fallback_title)
 				var w_summary: String = _resolve_ui_term_field(
 					l, rec_id, "summary", w_entry, str(w_entry.get("summary", ""))
 				)
@@ -406,6 +496,19 @@ static func categories(gd: GameData, loc_override: Loc = null) -> Array:
 				"summary": t_sum
 			}
 		)
+	for sup_t in SUPPLEMENTAL_TERMS:
+		var st_dict: Dictionary = sup_t as Dictionary
+		var st_id: String = str(st_dict.get("id", ""))
+		if st_id == "" or td.has(st_id):
+			continue
+		terms.append(
+			{
+				"key": "term:" + st_id,
+				"title": _localized_term_title(gd, st_id, str(st_dict.get("title", st_id)), l),
+				"name_vi": "",
+				"summary": _resolve_ui_term_field(l, st_id, "summary", st_dict, str(st_dict.get("summary", ""))),
+			}
+		)
 	out.append({"id": "terms", "title": HudReadouts.t_dyn("Terms", l), "entries": terms})
 	for g in TRAIT_GROUPS:
 		var rows: Array = []
@@ -484,9 +587,28 @@ static func categories(gd: GameData, loc_override: Loc = null) -> Array:
 		)
 	out.append({"id": "formations", "title": HudReadouts.t_dyn("Formations", l), "entries": forms})
 	var guides: Array = []
+	var seen_guides: Dictionary = {}
+	var controls_sup: Dictionary = _supplemental_entry(SUPPLEMENTAL_GUIDES, "controls_shortcuts")
+	if not controls_sup.is_empty():
+		var c_rec: String = "wiki.controls_shortcuts"
+		var c_fb_title: String = _wt(l, "ui.wiki.controls_shortcuts", {}, str(controls_sup.get("title", "")))
+		guides.append(
+			{
+				"key": "wiki:controls_shortcuts",
+				"title": _resolve_ui_term_field(l, c_rec, "title", controls_sup, c_fb_title),
+				"title_key": "wiki.controls_shortcuts.title",
+				"name_vi": "",
+				"summary": _resolve_ui_term_field(l, c_rec, "summary", controls_sup, str(controls_sup.get("summary", ""))),
+				"summary_key": "wiki.controls_shortcuts.summary",
+			}
+		)
+		seen_guides["controls_shortcuts"] = true
 	var wd: Dictionary = gd.file("ui_terms").get("wiki", {})
 	for wid in wd:
 		var w_str: String = str(wid)
+		if seen_guides.has(w_str):
+			continue
+		seen_guides[w_str] = true
 		var wrec: Dictionary = wd[wid] as Dictionary
 		var rec_key: String = "wiki." + w_str
 		(
@@ -501,6 +623,23 @@ static func categories(gd: GameData, loc_override: Loc = null) -> Array:
 					"summary_key": str(wrec.get("summary_key", "wiki.%s.summary" % w_str)),
 				}
 			)
+		)
+	for sup_g in SUPPLEMENTAL_GUIDES:
+		var sg_dict: Dictionary = sup_g as Dictionary
+		var sg_id: String = str(sg_dict.get("id", ""))
+		if sg_id == "" or seen_guides.has(sg_id):
+			continue
+		seen_guides[sg_id] = true
+		var sg_rec: String = "wiki." + sg_id
+		guides.append(
+			{
+				"key": "wiki:" + sg_id,
+				"title": _resolve_ui_term_field(l, sg_rec, "title", sg_dict, str(sg_dict.get("title", sg_id))),
+				"title_key": "wiki.%s.title" % sg_id,
+				"name_vi": "",
+				"summary": _resolve_ui_term_field(l, sg_rec, "summary", sg_dict, str(sg_dict.get("summary", ""))),
+				"summary_key": "wiki.%s.summary" % sg_id,
+			}
 		)
 	if not guides.is_empty():
 		out.append({"id": "guides", "title": HudReadouts.t_dyn("Guides", l), "entries": guides})

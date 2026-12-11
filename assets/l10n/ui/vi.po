@@ -15669,3 +15669,72 @@ msgstr "Thiên Kiếp"
 
 msgid "ui.trib.site_tag.own_abode"
 msgstr "Động phủ"
+
+msgid "ui.dao_do.unallocate_node"
+msgstr "Hoàn trả đạo ấn"
+
+msgid "ui.dao_do.unallocate_hint_pill"
+msgstr "Hoàn trả ấn nhánh ngoài (1× Tẩy Tủy Đan hoặc {p0} Linh Thạch)"
+
+msgid "ui.dao_do.unallocate_hint_stones"
+msgstr "Hoàn trả ấn nhánh ngoài ({p0} Linh Thạch)"
+
+msgid "ui.dao_do.unallocate_not_leaf"
+msgstr "Chỉ có thể hoàn trả ấn nhánh ngoài mà không làm đứt mạch Đạo Đồ."
+
+msgid "ui.dao_do.unallocate_confirm"
+msgstr "Hoàn trả {p0}?"
+
+msgid "ui.dao_do.refund_pill_btn"
+msgstr "Dùng 1× Tẩy Tủy Đan"
+
+msgid "ui.dao_do.refund_stones_btn"
+msgstr "Trả {p0} Linh Thạch"
+
+msgid "ui.dao_do.respec_footer_note"
+msgstr "Ấn nhánh ngoài có thể hoàn trả bằng Tẩy Tủy Đan hoặc Linh Thạch."
+
+msgid "ui.succession.spiritual_root"
+msgstr "Linh Căn"
+
+msgid "ui.succession.talents"
+msgstr "Thiên Phú"
+
+msgid "ui.succession.traits_perks"
+msgstr "Đặc tính & Thiên tư"
+
+msgid "ui.abode.plant_all"
+msgstr "Gieo tất cả ({p0})"
+
+msgid "ui.fight.decisive_clash_log"
+msgstr "Giao chiến quyết định — mở Nhật ký Chiến đấu (L) để xem chi tiết từng nhịp"
+
+msgid "ui.fight.belt_pill_triggered"
+msgstr "Đan Đai: {p0}"
+
+msgid "ui.fight.belt_pill_outcome"
+msgstr "; dùng đan đai {p0} (+{p1} đan độc)"
+
+msgid "ui.fight.blood_essence"
+msgstr "Tinh Huyết"
+
+msgid "ui.settings.fight_speed"
+msgstr "Tốc độ chiến đấu mặc định"
+
+msgid "ui.map.quicksave_ok"
+msgstr "Đã lưu nhanh ({p0})."
+
+msgid "ui.map.quickload_blocked_ironman"
+msgstr "Không thể tải nhanh trong chế độ Nhất Sinh."
+
+msgid "ui.map.quickload_none"
+msgstr "Chưa có bản lưu nhanh."
+
+msgid "ui.market.already_learned"
+msgstr "Đã học"
+
+msgid "ui.market.owned_n"
+msgstr "Đang có: {p0}"
+
+msgid "ui.wiki.controls_shortcuts"
+msgstr "Phím tắt & Điều khiển"

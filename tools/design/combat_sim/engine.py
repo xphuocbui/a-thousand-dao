@@ -43,6 +43,23 @@ MAX_EFFECT_DEPTH = 64
 # MP-15 (SB-06 Phase 1): fastest active non-escape art opens at 0.45x initial CD (enforced in native/fight_core).
 FIRST_ART_OPENING_CD_MULT = 0.45
 
+# MP-30 / W2-19: Combat Belt Pill parity (matches native/fight_core pack_common.hpp:2094-2111 & fighter_compiler.gd:445-486).
+BELT_PILL_MODES = {
+    "heal_hp_pct": 1,
+    "gain_qi_pct": 2,
+    "cleanse_debuffs": 3,
+    "soul_shield_pct": 4,
+}
+BELT_PILL_TRIGGERS = {
+    "hp_below": ("own.hp_share", "<="),
+    "qi_below": ("own.qi_share", "<="),
+    "debuffs_gte": ("own.cleansable", ">="),
+}
+BELT_PILL_QUALITY_STEP = 0.15
+BELT_PILL_EFFECT_PCT_FLOOR = 0.5
+_RECIPES_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "assets", "data", "items_recipes.json")
+_BELT_RECIPES_CACHE = None
+
 
 class EngineError(Exception):
     pass
@@ -324,6 +341,103 @@ def _check_conds(b, e, conds):
             _check_read(b, e, c["read"])
 
 
+def belt_pill_mode(effect_kind):
+    """Map Combat Belt Pill effect kind string to C++ `belt_pill_mode` (1..4, or 0 for legacy smoke)."""
+    if not effect_kind:
+        return 0
+    return BELT_PILL_MODES.get(str(effect_kind).strip().lower(), 0)
+
+
+def load_combat_belt_recipes():
+    """Load belt-eligible alchemy recipes from assets/data/items_recipes.json keyed by recipe id."""
+    global _BELT_RECIPES_CACHE
+    if _BELT_RECIPES_CACHE is None:
+        with open(_RECIPES_PATH, encoding="utf-8") as rf:
+            raw = json.load(rf)
+        out = {}
+        for rec in raw.get("recipes", []):
+            if isinstance(rec, dict) and isinstance(rec.get("combat_belt"), dict) and rec.get("id"):
+                out[str(rec["id"])] = rec
+        _BELT_RECIPES_CACHE = out
+    return _BELT_RECIPES_CACHE
+
+
+def compile_combat_belt_pill(recipe_or_spec, quality=0, pill_effect_pct=0.0, recipe_id=""):
+    """Compile a Combat Belt Pill into the exact inline Effect executed by native/fight_core.
+
+    Mirrors FighterCompiler.compile_combat_belt_pill() (fighter_compiler.gd:445-486):
+      scale = (1 + 0.15 * quality) * max(0.5, 1 + pill_effect_pct / 100.0)
+      cleanse_debuffs rounds to max(1, round(value * scale))
+    """
+    rid = str(recipe_id or "")
+    pill_name = ""
+    if isinstance(recipe_or_spec, str):
+        rid = recipe_or_spec
+        rdef = load_combat_belt_recipes().get(rid)
+        if rdef is None:
+            raise EngineError("compile_combat_belt_pill: unknown combat belt recipe %r" % (rid,))
+        cb = rdef["combat_belt"]
+        pill_name = str(rdef.get("name") or rid)
+    elif isinstance(recipe_or_spec, dict) and isinstance(recipe_or_spec.get("combat_belt"), dict):
+        cb = recipe_or_spec["combat_belt"]
+        rid = rid or str(recipe_or_spec.get("id") or "")
+        pill_name = str(recipe_or_spec.get("name") or rid)
+    elif isinstance(recipe_or_spec, dict):
+        cb = recipe_or_spec
+        pill_name = rid
+    else:
+        raise EngineError("compile_combat_belt_pill: expected recipe id or dict, got %r" % (type(recipe_or_spec).__name__,))
+
+    trigger_k = str(cb.get("trigger", "")).strip().lower()
+    if trigger_k not in BELT_PILL_TRIGGERS:
+        raise EngineError("compile_combat_belt_pill: unknown trigger %r (expected one of %s)"
+                          % (trigger_k, sorted(BELT_PILL_TRIGGERS)))
+    eff_kind = str(cb.get("effect", "")).strip().lower()
+    mode = BELT_PILL_MODES.get(eff_kind, 0)
+    if mode <= 0:
+        raise EngineError("compile_combat_belt_pill: unknown belt_effect %r (expected one of %s)"
+                          % (eff_kind, sorted(BELT_PILL_MODES)))
+
+    threshold = float(cb.get("threshold", 0.0))
+    base_val = float(cb.get("value", 0.0))
+    q_int = int(quality)
+    scale = (1.0 + BELT_PILL_QUALITY_STEP * float(q_int)) * max(BELT_PILL_EFFECT_PCT_FLOOR, 1.0 + float(pill_effect_pct) / 100.0)
+    eff_val = max(0.0, base_val * scale)
+    if eff_kind == "cleanse_debuffs":
+        eff_val = float(max(1, int(math.floor(eff_val + 0.5))))
+
+    read_key, op = BELT_PILL_TRIGGERS[trigger_k]
+    eff_id = "combat_belt:" + (rid if rid else eff_kind)
+    inline_eff = {
+        "id": eff_id,
+        "on": "pulse",
+        "once": True,
+        "if": [{"read": read_key, "op": op, "value": threshold}],
+        "do": [{"burn_pill": {"belt_effect": eff_kind, "value": eff_val}}],
+    }
+    return {
+        "ok": True,
+        "recipe_id": rid,
+        "name": pill_name or rid or eff_kind,
+        "quality": q_int,
+        "dan_doc": int(cb.get("dan_doc", 0)),
+        "trigger": trigger_k,
+        "threshold": threshold,
+        "effect_kind": eff_kind,
+        "belt_pill_mode": mode,
+        "value": eff_val,
+        "effect": inline_eff,
+    }
+
+
+def attach_combat_belt_pill(build, recipe_or_spec, quality=0, pill_effect_pct=0.0, recipe_id=""):
+    """Attach (or replace) a Combat Belt Pill inline Effect on a Build in-place and return its compiled spec."""
+    compiled = compile_combat_belt_pill(recipe_or_spec, quality=quality, pill_effect_pct=pill_effect_pct, recipe_id=recipe_id)
+    build.effects = [e for e in (build.effects or []) if not str(e.get("id", "")).startswith("combat_belt:")]
+    build.effects.append(compiled["effect"])
+    return compiled
+
+
 def validate(b):
     for e in b.effects:
         if "id" not in e:
@@ -359,6 +473,15 @@ def validate(b):
                 raise EngineError("%s: Effect %s: status dtype %r is not one of %s" % (b.name, e["id"], arg["dtype"], sorted(DTYPES)))
             if verb == "ground_tag" and (not isinstance(arg, dict) or not arg.get("tag")):
                 raise EngineError("%s: Effect %s: ground_tag missing tag" % (b.name, e["id"]))
+            if verb == "burn_pill" and isinstance(arg, dict) and arg.get("belt_effect") is not None:
+                be = str(arg.get("belt_effect", "")).strip().lower()
+                if be not in BELT_PILL_MODES:
+                    raise EngineError("%s: Effect %s: burn_pill belt_effect %r is not one of %s"
+                                      % (b.name, e["id"], arg.get("belt_effect"), sorted(BELT_PILL_MODES)))
+                bv = arg.get("value", 0.0)
+                if isinstance(bv, bool) or not isinstance(bv, (int, float)) or float(bv) < 0.0:
+                    raise EngineError("%s: Effect %s: burn_pill value %r must be a non-negative number"
+                                      % (b.name, e["id"], bv))
     for st in b.states:
         if abs(st.get("mods", {}).get("cost_red", 0)) > 1:
             raise EngineError("%s: state %s: cost_red %r is a share of the cost (0.1 = 10 %%), not points"

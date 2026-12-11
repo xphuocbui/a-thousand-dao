@@ -51,6 +51,8 @@ var showing_event: bool = false
 var showing_mercy: bool = false
 ## Reduced-motion flag propagated from PlayerSettings (bypasses entrance fade when true).
 var reduced_motion: bool = false
+## Optional gate checked before handling modal hotkeys (returns true when an overlaying modal owns input).
+var modal_open_check: Callable = Callable()
 
 var _header_banner := PanelContainer.new()
 var _header_emblem_frame := PanelContainer.new()
@@ -265,6 +267,48 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_VISIBILITY_CHANGED and (not visible or (is_inside_tree() and not is_visible_in_tree())):
 		_UI.stop_entrance_fade(self)
 		NonCombatVfxFx.cleanup_vfx_in(self)
+
+
+func _input(event: InputEvent) -> void:
+	if not visible or (is_inside_tree() and not is_visible_in_tree()):
+		return
+	if modal_open_check.is_valid() and bool(modal_open_check.call()):
+		return
+	if not (event is InputEventKey):
+		return
+	var ke: InputEventKey = event as InputEventKey
+	if not ke.pressed or ke.echo or ke.ctrl_pressed or ke.alt_pressed or ke.meta_pressed:
+		return
+	var vp: Viewport = get_viewport()
+	if vp != null:
+		if InputGuards.is_text_input_active(vp):
+			return
+		var fo: Control = vp.gui_get_focus_owner()
+		if fo is LineEdit or fo is TextEdit:
+			return
+	var key: Key = ke.keycode if ke.keycode != KEY_NONE else ke.physical_keycode
+	if showing_event and not showing_mercy and _last_mode == "event":
+		var idx: int = -1
+		if key >= KEY_1 and key <= KEY_9:
+			idx = int(key - KEY_1)
+		elif key >= KEY_KP_1 and key <= KEY_KP_9:
+			idx = int(key - KEY_KP_1)
+		if idx >= 0:
+			var choice_btn: Button = _buttons.find_child("Choice_%d" % idx, true, false) as Button
+			if choice_btn != null and choice_btn.visible:
+				if not choice_btn.disabled:
+					choice_btn.pressed.emit()
+				if vp != null:
+					vp.set_input_as_handled()
+			return
+	elif not showing_event and not showing_mercy and _last_mode == "summary":
+		if key in [KEY_ENTER, KEY_KP_ENTER]:
+			var cont_btn: Button = _buttons.find_child("ContinueButton", true, false) as Button
+			if cont_btn != null and cont_btn.visible and not cont_btn.disabled:
+				cont_btn.pressed.emit()
+				if vp != null:
+					vp.set_input_as_handled()
+			return
 
 
 ## Shows the season summary [param lines] under [param title], with a primary CommitButton Continue control.

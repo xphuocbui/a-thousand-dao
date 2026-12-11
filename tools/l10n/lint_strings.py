@@ -57,6 +57,12 @@ BANNED_PO_SPEC_JARGON_RE = re.compile(
     re.IGNORECASE,
 )
 
+# Guard against raw combat/economy engine tokens and internal chronicle IDs leaking into Tier-2 overlays (W2-07).
+BANNED_OVERLAY_ENGINE_TOKEN_RE = re.compile(
+    r"(?:\b(?:c_trig|cooldown_min|x_soul|damage_more|ward_more|flee_score|travel_speed_pct|"
+    r"W4_shield|W4_tal|foe_pressed|dampen_taken|flood_sec)\b|\(N-[a-z_]+-\d+\))"
+)
+
 # Extract string-literal localization lookup keys in src/ui/
 KEY_CALL_RE = re.compile(
     r'(?:(?<![A-Za-z0-9_])(?:_t|_tr|_tn|_ui_text)\s*\(|\b(?:loc|_loc\(\)|default_loc\(\))\.(?:t|tn)\s*\()'
@@ -499,6 +505,9 @@ def run_repo_lint(repo_root: pathlib.Path, src_dir: pathlib.Path, ui_dir: pathli
     p0_stats = lint_p0_overlays(data_dir)
     violations.extend(p0_stats["violations"])
 
+    # 5: Guard all Tier-2 overlays under assets/data/l10n/{vi,en}/ against raw engine tokens & internal slugs (W2-07)
+    violations.extend(lint_overlay_prose_tokens(data_dir))
+
     return {
         "ok": len(violations) == 0,
         "required_ui_keys": len(req_keys),
@@ -678,6 +687,45 @@ def _walk_overlay_printf(obj: Any, path_str: str, violations: list[dict[str, Any
     elif isinstance(obj, dict):
         for val in obj.values():
             _walk_overlay_printf(val, path_str, violations)
+
+
+def _walk_overlay_engine_tokens(obj: Any, path_str: str, violations: list[dict[str, Any]]) -> None:
+    if isinstance(obj, str):
+        m = BANNED_OVERLAY_ENGINE_TOKEN_RE.search(obj)
+        if m:
+            violations.append({
+                "file": path_str,
+                "line": 1,
+                "rule": "OVERLAY_RAW_ENGINE_TOKEN",
+                "message": f"Raw engine token or internal slug {m.group(0)!r} forbidden in Tier-2 overlay prose.",
+            })
+    elif isinstance(obj, list):
+        for item in obj:
+            _walk_overlay_engine_tokens(item, path_str, violations)
+    elif isinstance(obj, dict):
+        for val in obj.values():
+            _walk_overlay_engine_tokens(val, path_str, violations)
+
+
+def lint_overlay_prose_tokens(data_dir: pathlib.Path) -> list[dict[str, Any]]:
+    """Scans all Tier-2 overlay JSON values under assets/data/l10n/{vi,en}/ for raw engine tokens & dev slugs."""
+    violations: list[dict[str, Any]] = []
+    l10n_root = data_dir / "l10n"
+    if not l10n_root.exists():
+        return violations
+    for loc_code in ("vi", "en"):
+        loc_dir = l10n_root / loc_code
+        if not loc_dir.exists():
+            continue
+        for fpath in sorted(loc_dir.glob("*.json")):
+            try:
+                doc = json.loads(fpath.read_text(encoding="utf-8"))
+            except Exception:
+                continue
+            records = doc.get("records") if isinstance(doc, dict) else None
+            if isinstance(records, dict):
+                _walk_overlay_engine_tokens(records, fpath.as_posix(), violations)
+    return violations
 
 
 def lint_p0_overlays(data_dir: pathlib.Path) -> dict[str, Any]:

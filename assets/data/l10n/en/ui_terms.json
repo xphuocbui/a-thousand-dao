@@ -485,6 +485,61 @@
       "title": "Succession, Karma & Codex",
       "summary": "Carry discoveries and Karmic Points across lives in Continue mode, or test yourself in One-Life Ironman.",
       "body": "When [[tho_nguyen|lifespan]] ends or a battle proves fatal, your deeds are inscribed into the persistent Codex (books of items, recipes, realms, beasts, secrets, and legends). In Continue mode, accrued Karma from Codex milestones and achievements funds Destiny Perks and lineage carryover for your successor, while One-Life mode records your journey as an unassisted ironman chronicle."
+    },
+    "wiki.controls_shortcuts": {
+      "title": "Controls & Shortcuts",
+      "summary": "Full keyboard reference for the Continent Map, Combat playback, Events, and quick save/load.",
+      "body": "Map & Windows: C Character · I Inventory · R Relationships · S Sect · V Province (Person Verbs in Character) · J Quests · K Rankings · N News · P Places · D Đạo Đồ · A Cave Abode · X Codex · F1 Wiki · F Refining · B Beasts & Insects · E World Economy · O Outliner.\nNavigation & Saves: + / - / 0 Map Zoom / Fit · Enter End Turn · Space Pause/Resume Auto-Stepper · F5 Quick-Save · F9 Quick-Load (disabled in One Life) · Ctrl+S Save Menu · Ctrl+L Load Menu · Ctrl+F Search/Filter.\nCombat: 1–4 Playback Speed · Space Pause/Resume · Enter Start/Continue · S Resolve/Skip · L Fight Log · M Mute Audio · , / . Step Pulse Back/Forward.\nEvents & Tooltips: 1–9 Pick Choice · Enter Confirm · Q Pin Tooltip · Esc Close/Back."
+    },
+    "wiki.combat_belt_pills": {
+      "title": "Combat Belt Pills (Đan Đai)",
+      "summary": "Bind recovery elixirs in Fight Prep to trigger automatically mid-battle at critical HP or Linh Lực thresholds.",
+      "body": "Before entering a duel, tribulation, or quest fight, bind an eligible healing or qi-recovery pill to your Combat Belt in Fight Prep. Once triggered mid-battle when your threshold is crossed, the pill fires immediately — restoring vitality or spiritual power at the cost of normal pill toxicity."
+    },
+    "wiki.dao_do_respec": {
+      "title": "Đạo Đồ Leaf Respec (Tẩy Mạch)",
+      "summary": "Refund outer leaf nodes on your Đạo Đồ or Side-Trees using a Tẩy Tủy Đan or Spirit Stones.",
+      "body": "Outer leaf nodes on the Đạo Đồ and technique or artifact Side-Trees can be refunded without disconnecting the rest of your path. Spend either 1× Tẩy Tủy Đan (Marrow-Cleansing Pill) or [[linh_thach|spirit stones]] to reclaim the point and re-route your build."
+    },
+    "wiki.alchemy_spirit_fields": {
+      "title": "Alchemy Cauldron & Spirit Fields",
+      "summary": "Tend Spirit Fields in your Cave Abode and brew breakthroughs or combat pills in the Alchemy Cauldron.",
+      "body": "Your [[dong_phu|cave abode]] pairs Spirit Fields (Linh Điền) with an Alchemy Cauldron. Plant seeds in bulk with Plant All, harvest ripe aged herbs each [[mua|season]], and brew recipes singly or across multi-season batches while monitoring fire stability and pill toxicity."
+    },
+    "wiki.closed_door_stepper": {
+      "title": "Closed-Door Auto-Stepper",
+      "summary": "Advance multiple seasons smoothly during closed-door retreats, pausing automatically on events or bottlenecks.",
+      "body": "Start a multi-season Closed-Door Retreat or multi-season crafting job to step through quiet [[mua|seasons]] automatically. Press Space at any time to pause or resume stepping, or Esc to halt; the stepper pauses on its own whenever an event, realm [[binh_canh|bottleneck]], or threat requires your decision."
+    },
+    "wiki.cultivator_aging": {
+      "title": "Cultivator Aging (3-Stage Portrait Arc)",
+      "summary": "Cultivators pass through Youth (<24), Prime (24 up to 92% lifespan), and Old (>=92% lifespan, sticky).",
+      "body": "Every cultivator ages across three visual stages tied to [[tho_nguyen|lifespan]]: Youth under age 24, Prime from age 24 up to 92% of their current [[canh_gioi|realm]] lifespan, and Old once they reach 92% of their lifespan. Entering the Old stage is sticky — a later [[dot_pha|breakthrough]] extends lifespan but preserves the weathered elder visage."
+    },
+    "combat_belt_pills": {
+      "title": "Combat Belt Pill (Đan Đai)",
+      "summary": "A recovery pill armed in Fight Prep that activates automatically during combat.",
+      "body": "Armed before battle in Fight Prep, a Combat Belt Pill triggers once during the duel when your threshold is reached, restoring vitality or spiritual power and adding its usual pill toxicity."
+    },
+    "tay_mach": {
+      "title": "Meridian Cleansing / Leaf Respec (Tẩy Mạch)",
+      "summary": "Refunding an outer leaf node on the Đạo Đồ or a Side-Tree.",
+      "body": "Refund any outer leaf node without breaking tree connectivity by paying 1× Tẩy Tủy Đan or [[linh_thach|spirit stones]]."
+    },
+    "linh_dien": {
+      "title": "Spirit Field (Linh Điền)",
+      "summary": "Cultivated herb plots inside your Cave Abode where spirit herbs age each season.",
+      "body": "Spirit herbs grow and accumulate years only while planted in your [[dong_phu|cave abode]] Spirit Field. Harvest ripe herbs to supply the Alchemy Cauldron."
+    },
+    "closed_door_stepper": {
+      "title": "Closed-Door Auto-Stepper",
+      "summary": "Multi-season automatic turn advancement with Space pause/resume and automatic event stops.",
+      "body": "Steps through quiet [[mua|seasons]] during retreats or multi-season jobs; press Space to pause or resume, and it halts automatically for events or [[binh_canh|bottlenecks]]."
+    },
+    "cultivator_aging": {
+      "title": "3-Stage Cultivator Aging",
+      "summary": "Youth (<24), Prime (24 to <92% lifespan), and sticky Old (>=92% lifespan).",
+      "body": "Tracks cultivator appearance across Youth (<24), Prime (24 until 92% of realm [[tho_nguyen|lifespan]]), and sticky Old (>=92% lifespan, retained even after a later [[dot_pha|breakthrough]])."
     }
   }
 }

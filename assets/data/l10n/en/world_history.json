@@ -2491,7 +2491,7 @@
       "text": "At the pass of Đan Sơn Mạch one node of the Pivot's closing array goes slack for the time it takes four of Kỷ Vãn Tình's people to carry the wounded out. The disciple who held it, Lộc Bất Quy, is not at the muster."
     },
     "N-phuong_minh-11": {
-      "text": "When the Pivot's arrays close on Kỷ Vãn Tình's rear guard at the pass (N-thinh_vu-08), Hách Chu Lăng takes the Thính Vũ swordsman Chử Trì Âm alive; he refuses the Tower's ransom, and in 1160 becomes the palace's guest."
+      "text": "When the Pivot's arrays close on Kỷ Vãn Tình's rear guard at the pass, Hách Chu Lăng takes the Thính Vũ swordsman Chử Trì Âm alive; he refuses the Tower's ransom, and in 1160 becomes the palace's guest."
     },
     "N-thinh_vu-08": {
       "text": "At the pass of Đan Sơn Mạch, Kỷ Vãn Tình holds the Tower's rear guard until the Pivot's arrays close. Four of her people come out with the wounded."
@@ -3221,7 +3221,7 @@
       "role": "Head of Thiên Xu Tông and keeper of the Bắc Thần Ấn",
       "appearance": "A narrow, grey-robed man who looks fifty and always slightly tired, with an accountant's ink-stained middle finger and the stone seal on a cord at his chest.",
       "wants": "To hand on a Compact that holds without him, and to keep Thính Vũ from the war it is building toward without fighting it.",
-      "secret": "He knows that in 803 the whole guard of Tinh Tủy Mạch was called down to Chiết Kích Nguyên as reinforcements and none came back, so the post stood empty until 806, though no order ever withdrew it (N-thien_xu-04). Under the Compact's own wording an unwatched wild vein might have let Băng Tâm's claim stand. He refused the petition so the Pivot would never lose land by a ruling, and sealed the archive's guard roll for 803 with his own hand. He does not know a second copy was filed among the dead lists of that year, or that it has left the archive. Since a night at the ridge palace in 1154, when Hoa Triêu Dương (hoa_trieu_duong) played him eight airs on what he took for a ridge flute, he cannot hear the seat's single dusk bell without counting eight strokes. He decided for the war the next morning. He lets Bách Vong Ngôn's forbidden zither go, and could not say why. He refuses Ngũ Trấn Bắc's writ each spring because Thính Vũ's spymaster Nhiếp Vô Thanh writes to him through the clerk Tào Mặc Toán, and her numbers are half of Phòng Bách Kế's."
+      "secret": "He knows that in 803 the whole guard of Tinh Tủy Mạch was called down to Chiết Kích Nguyên as reinforcements and none came back, so the post stood empty until 806, though no order ever withdrew it. Under the Compact's own wording an unwatched wild vein might have let Băng Tâm's claim stand. He refused the petition so the Pivot would never lose land by a ruling, and sealed the archive's guard roll for 803 with his own hand. He does not know a second copy was filed among the dead lists of that year, or that it has left the archive. Since a night at the ridge palace in 1154, when Hoa Triêu Dương played him eight airs on what he took for a ridge flute, he cannot hear the seat's single dusk bell without counting eight strokes. He decided for the war the next morning. He lets Bách Vong Ngôn's forbidden zither go, and could not say why. He refuses Ngũ Trấn Bắc's writ each spring because Thính Vũ's spymaster Nhiếp Vô Thanh writes to him through the clerk Tào Mặc Toán, and her numbers are half of Phòng Bách Kế's."
     },
     "person.dam_tung_lai": {
       "name": "Đàm Tùng Lại",
@@ -3299,7 +3299,7 @@
       "appearance": "Remembered as a thin old man in grass-stained hemp who sat facing west every evening of his life.",
       "wants": "Dead. In life: to sit where the sun goes down and teach whoever came to sit with him.",
       "secret": "He wrote in the canon's margin that its upper layers crawl without living Wood, and planted the maples so the sect would never have to read the note; it was found in 1131. And in 802 he had his elders bury an array of rot under Chiết Kích Nguyên, to be sprung if his daughter's field broke. She sprang it. That, more than the silence of the boats, is why he cut the ninth verse. The array drew on its maker: it took two centuries of his life, which is why he died at 790.",
-      "cause": "his lifespan worn down after the field of 803 (C017) took his only child; died on Tịch Chiếu Đảo at 790"
+      "cause": "his lifespan worn down after the field of 803 took his only child; died on Tịch Chiếu Đảo at 790"
     },
     "person.pho_tieu_tuong": {
       "name": "Phó Tiêu Tương",
@@ -3347,7 +3347,7 @@
       "role": "Disciple of the founder; second head of Tùng Đào Cung (690-900), retired to the retreat at Thính Đào Nhãn; the sect's one Hóa Thần",
       "appearance": "A small, straight old woman with white hair cut at the jaw, a grey-green sash that stirs when there is no wind, and a wolf's tooth on a cord.",
       "wants": "To hear the fifteenth layer of the Pine Wave canon before she dies, and to hand it to someone who can hold it without a war.",
-      "secret": "Kỳ Tùng Ẩn did not die of old age. At Thiết Tỏa Quan in 508 Chung Hoài Cực's strike cracked his core (C105), and the wound ate his life for 180 years. He marched on the Cold Ford in 668 knowing he was dying, to leave the sect a coast, and Chung let it stand because he knew it too (C136). She retired in 900 because she could neither order a war to keep land taken that way nor order the sect to give it up."
+      "secret": "Kỳ Tùng Ẩn did not die of old age. At Thiết Tỏa Quan in 508 Chung Hoài Cực's strike cracked his core, and the wound ate his life for 180 years. He marched on the Cold Ford in 668 knowing he was dying, to leave the sect a coast, and Chung let it stand because he knew it too. She retired in 900 because she could neither order a war to keep land taken that way nor order the sect to give it up."
     },
     "person.tham_bac_than": {
       "name": "Thẩm Bắc Thần",
@@ -3356,7 +3356,7 @@
       "role": "Head of Củng Tinh Quán since 560, formations and star divination; keeper of the armillary Tuyền Cơ Nghi",
       "appearance": "A small, bald, very old Daoist with a face like a dried river bed, who looks at people as if they were a little out of focus and the sky behind them were not.",
       "wants": "To have the new ring found at a dusk winding and the Rudder written into the book as the abbey's oldest knowledge, not its newest shame; and to be heeded once before he dies.",
-      "secret": "Úc Tri Vi (uc_tri_vi) showed him in 650 that Khuy Thiên's star near the pole is real, and he kept it out of the book for 550 years rather than correct the founder's sky and the Pivot's. Since Luân Hải Yến's (luan_hai_yen) sea chart came east he has been recutting the armillary at night: a new inner ring with the star on it and 650 cut on its rim in the old hand, turned by day by Phan Khắc Luân (phan_khac_luan) as a spare. In 1188, on the night Doãn Ngọc Hành held the Bắc Thần Ấn and the Weight in one hand (N-thien_xu-09), the Pole Star went out in the lake. He saw it in the mirror and told no one, because the omen is about the Pivot itself."
+      "secret": "Úc Tri Vi showed him in 650 that Khuy Thiên's star near the pole is real, and he kept it out of the book for 550 years rather than correct the founder's sky and the Pivot's. Since Luân Hải Yến's sea chart came east he has been recutting the armillary at night: a new inner ring with the star on it and 650 cut on its rim in the old hand, turned by day by Phan Khắc Luân as a spare. In 1188, on the night Doãn Ngọc Hành held the Bắc Thần Ấn and the Weight in one hand, the Pole Star went out in the lake. He saw it in the mirror and told no one, because the omen is about the Pivot itself."
     },
     "person.tong_toa_van": {
       "name": "Tống Tọa Vân",
@@ -3365,13 +3365,13 @@
       "role": "Abbot and founder of Vân Khởi Quán (540); the empty mountain's last student",
       "appearance": "A thin, very old man in patched grey hemp who walks slowly uphill and sits down wherever the path ends, as if he had been waiting there.",
       "wants": "To leave the abbey to someone who can sit as Thôi sat, and to die on Thủy Cùng Phong at the place where the water ends.",
-      "secret": "Thôi taught him the first nine layers of the Empty Mountain Sutra before the gift of 500 (the last six went only to Phùng Yên Hà), and Thúy Vi does not know that he has them. Every year since 520, on the night of Thôi's death, a monk of the abbey has gone through the haze behind the sealed gate and read those nine layers aloud in the empty academy, as Tống promised Thôi: on the empty mountain no one is seen, but voices are heard. The traveller of 1195 heard Văn Nhân Hưởng (A048). Thường Độc Hoạt shows the readers the way."
+      "secret": "Thôi taught him the first nine layers of the Empty Mountain Sutra before the gift of 500 (the last six went only to Phùng Yên Hà), and Thúy Vi does not know that he has them. Every year since 520, on the night of Thôi's death, a monk of the abbey has gone through the haze behind the sealed gate and read those nine layers aloud in the empty academy, as Tống promised Thôi: on the empty mountain no one is seen, but voices are heard. The traveller of 1195 heard Văn Nhân Hưởng. Thường Độc Hoạt shows the readers the way."
     },
     "person.phan_vat_hoa": {
       "name": "Phan Vật Hoa",
       "name_han": "潘物華",
       "gloss": "The riches of the land are the treasures of heaven (Vương Bột)",
-      "role": "Mistress of Thiên Bảo Trai since 1050 (A185); holds the season auction, the red gold mine and Lạc Hà's debt of 1179",
+      "role": "Mistress of Thiên Bảo Trai since 1050; holds the season auction, the red gold mine and Lạc Hà's debt of 1179",
       "appearance": "A small, upright woman who looks forty, dressed in plain grey with a single red-gold pin, whose eyes go to what you are carrying before they go to your face.",
       "wants": "To own the Lone Duck Ring outright when the loan's term runs out, and with it the key to her lord's treasury. If she must be paid instead, to be paid in people: thirty Lạc Hà contracts that run to 1230, so that her lord's children work her furnace and her floor for a generation after the ring goes home. After that, to be the one house in the west that no sect can afford to quarrel with.",
       "secret": "She is writing the terms of the thirty-contract lot now, and its one condition is a trap: all thirty signed and delivered by this year's autumn auction, a date the fifty-day road to Cựu Hà Viện barely allows, or nothing is struck off and the term runs on to the ring. She has had Tiền Ngũ Phân price Tô Hiểu Chu, the head's blood, highest of the thirty, so that Lạc Hà keeps him on the list and his father has to sign him away; and she lets Tiền sell Hách Ánh Hà her top price, because it is the price she wants Hách to hear. She knows everything about the debt that her lord does not. Kim Vạn Lý has been buying a third of the notes for Trầm Tịch Dương; she sold them to him at a premium and lets him think she does not know whose they are. Tiền sold Hách the name of the surety in 1180; she kept him on, because a steward with a known price is useful. And in 1190 she had her first refiner cut a second key from the ring. Khang Thiên Chùy told her the copy failed. She believes him."
@@ -3383,7 +3383,7 @@
       "role": "Head of Thối Tinh Môn since 1050, weapon forging from star iron; the only smith on the mountain who can hold the Rite of the Fallen Star",
       "appearance": "A short, thick man with a burnt beard and forearms speckled white with old spark scars, who listens to every blade he picks up before he looks at it.",
       "wants": "To put the Rite of the Fallen Star into Đinh Hỏa Lân's hands before his own fail, so that the forge fire outlives him, and to keep his first son at the anvil while he does it.",
-      "secret": "Vưu was right. The sky seam of Thiên Ngoại Khoáng gave out in 790 (N-thoi_tinh-04), before he was born; the mine has given mountain iron since, and only the Thanh Bách star sings. The gate has sold the mountain iron to the Pivot as star iron, at star-iron prices, for four centuries, and he still does."
+      "secret": "Vưu was right. The sky seam of Thiên Ngoại Khoáng gave out in 790, before he was born; the mine has given mountain iron since, and only the Thanh Bách star sings. The gate has sold the mountain iron to the Pivot as star iron, at star-iron prices, for four centuries, and he still does."
     },
     "person.thang_vo_ta": {
       "name": "Thang Vô Tạ",
@@ -3392,7 +3392,7 @@
       "role": "Head of Phất Y Cốc since 1090, sword cultivation and swordsmen for hire; the valley's one Wind root",
       "appearance": "A tall, quiet man in an old grey robe with one long sleeve, who stands sideways to everyone as if he were about to leave.",
       "wants": "To put the whole of the Brushed Sleeve Step into Lộ Khinh Trần before Cửu Cao can say the boy was theirs, and to keep the valley out of the Pivot's war with Thính Vũ.",
-      "secret": "Since the winter of 1199 he has held the founder's robe open for Lộ Khinh Trần, whose breath of Wind is far under the bar the robe answers to, by lending each fold his own Wind. Each fold costs him what a season of seclusion would have given him, and the boy bleeds at the nose after it; Liêu Vọng Phong (lieu_vong_phong) holds the lamp at the hall door. And he lost on Cùng Mục Phong: on the third day Tư Không cut his left sleeve through and then lowered his sword, called it even and walked away without a sect, so that the valley would keep its head. The mended seam is under his arm."
+      "secret": "Since the winter of 1199 he has held the founder's robe open for Lộ Khinh Trần, whose breath of Wind is far under the bar the robe answers to, by lending each fold his own Wind. Each fold costs him what a season of seclusion would have given him, and the boy bleeds at the nose after it; Liêu Vọng Phong holds the lamp at the hall door. And he lost on Cùng Mục Phong: on the third day Tư Không cut his left sleeve through and then lowered his sword, called it even and walked away without a sect, so that the valley would keep its head. The mended seam is under his arm."
     },
     "person.ung_hac_minh": {
       "name": "Ung Hạc Minh",
@@ -3410,7 +3410,7 @@
       "role": "Mistress of Hàm Nguyệt Trang since 1150: the moon pool, the spirit fish and the pearl beds of Hạo Nguyệt Hồ",
       "appearance": "A broad, unhurried woman with a diver's shoulders and a pearl in each ear the size of a quail's egg, who laughs before she says no.",
       "wants": "To find someone who will teach her grand-niece Ice before the girl's frost goes to waste in the pines, and to keep the manor a manor, not a room of the Lake Hall.",
-      "secret": "Half of the doubled harvest comes from beds off the north shore that Băng Tâm may fish since 944 (C171). Since 1152 Lục Hàn Chu's skiffs have left them alone, and he takes one pearl in ten. That is why the manor's numbers never match the Lake Hall's. To make the tenth and the tithe both, she has had the shallows below the stilt-halls overseeded this year, and the spirit fish that feed there are dying."
+      "secret": "Half of the doubled harvest comes from beds off the north shore that Băng Tâm may fish since 944. Since 1152 Lục Hàn Chu's skiffs have left them alone, and he takes one pearl in ten. That is why the manor's numbers never match the Lake Hall's. To make the tenth and the tithe both, she has had the shallows below the stilt-halls overseeded this year, and the spirit fish that feed there are dying."
     },
     "person.ha_thinh_tung": {
       "name": "Hà Thính Tùng",
@@ -3443,7 +3443,7 @@
       "name": "Bùi Phiêu Bình",
       "name_han": "裴飄萍",
       "gloss": "Drifting duckweed",
-      "role": "Head of Bình Thủy Môn since 1110 (A156); master of the strait crossing and the sect's sea trade",
+      "role": "Head of Bình Thủy Môn since 1110; master of the strait crossing and the sect's sea trade",
       "appearance": "A brown, loose-jointed man who looks fifty, with salt in his beard, a sailcloth fan in his belt and a laugh that carries across a harbour.",
       "wants": "To keep the crossing running every day until someone better takes the oar, and to see the whale-child Sa Kình Nhi build a foundation before he dies.",
       "secret": "He still has the ledger Phong Ý Nhàn gave him. Its last pages, which he learned to read at forty, record what the Geese Hall drew from Vô Định's stores in the spring of 802 under the founder's seal: nine hundred jars of grave-lotus resin and the stones of a buried array. He knows what rose over Chiết Kích Nguyên. He has shown it to no one, not even Trầm Tịch Dương, whose wife saved him."
@@ -3473,7 +3473,7 @@
       "role": "Head of Xuyên Lâm Môn since 1170: staff and footwork, guides through the rain forest; the Tower's chính vassal and its least willing one",
       "appearance": "A broad, weathered man in a straw cape with a bamboo staff worn pale at the grip, who walks everywhere and is never out of breath.",
       "wants": "His nephew home and the Gate out from under the Tower without a war; and, for himself, someone who can teach the Thunder in his root.",
-      "secret": "Khúc Phụ Thạch's daughter passes him the dates of the Tower's storm drills. While the Tower's Thunder disciples are up on Liệt Khuyết Phong, he searches the Gate's mines for the door Hầu Xuân Lôi sealed in 470 (C035). He has heard drumming under Tử Tinh Khoáng, and he wants what is behind it for his own root, not for the Gate."
+      "secret": "Khúc Phụ Thạch's daughter passes him the dates of the Tower's storm drills. While the Tower's Thunder disciples are up on Liệt Khuyết Phong, he searches the Gate's mines for the door Hầu Xuân Lôi sealed in 470. He has heard drumming under Tử Tinh Khoáng, and he wants what is behind it for his own root, not for the Gate."
     },
     "person.nghe_hong_dau": {
       "name": "Nghê Hồng Đậu",
@@ -3509,13 +3509,13 @@
       "role": "Founder (970) and head of Dạ Quang Môn; the desert raider who knelt to Băng Tâm in 1121",
       "appearance": "A huge grey-bearded rider with a burn across one side of his face and a jade cup that glows on his belt at night.",
       "wants": "His son home before he dies, and one day to watch the Keeper of the Vessel kneel.",
-      "secret": "The Pavilion burned the wrong fort. Dạ Quang's real hoard lies under the sand at Mai Sa Bảo, buried in 1050 (V073): enough stones to hire a war."
+      "secret": "The Pavilion burned the wrong fort. Dạ Quang's real hoard lies under the sand at Mai Sa Bảo, buried in 1050: enough stones to hire a war."
     },
     "person.dong_hong_lo": {
       "name": "Đồng Hồng Lô",
       "name_han": "童紅爐",
       "gloss": "The red furnace",
-      "role": "Head of Hồng Lô Cốc since 930 (A028); the furnace that is said never to cool",
+      "role": "Head of Hồng Lô Cốc since 930; the furnace that is said never to cool",
       "appearance": "A short, broad old man with a burn-glazed face and no eyebrows, who carries a bronze censer on his belt and warms his hands on it while he talks.",
       "wants": "To form his Nascent Soul over the Red Furnace before his years run out, as Úy Thanh Diễm did over the green one.",
       "secret": "The bill of sale he sealed in 1144 gives Băng Tâm one boat of ash at the 1144 price in every ten years. This season Viên Chước has come for a whole boat, and Đồng is making up the difference to the ash count from the fire jade he saved for his Nascent Soul pill. Phòng Tẫn Thủ sells it for him to the outside crews."
@@ -3739,7 +3739,7 @@
       "role": "A wandering sword sage (age 500), bound to no sect; sits in the market of Tống Khách Thị and teaches no one",
       "appearance": "A tall, stooped man in a grey travelling coat with a crane on the sword guard at his back, who sits at the same corner table every day with one cup and does not drink from it until dusk.",
       "wants": "To see Cô Hạc's wind woken once, in a Wind-rooted hand that deserves his master's sword, before he lays it down; and the fruit's price paid. In 1088 its price was the first disciple Lăng Đạp Tuyết would ever make, and at the new year of 1200 he wrote from the market for Phó Ngạo Sương by name, by way of a Băng Tâm envoy to the pines.",
-      "secret": "The traveller the market toasts (A138) was his master, the founder of Phất Y Cốc, who lived 110 years past the day his valley counts as his death. On Cùng Mục Phong Tư Không won, by cutting his own master's sleeve. He also knows what the Metal he put into Lăng Đạp Tuyết's root cost the boy in years, which Lăng has told no one."
+      "secret": "The traveller the market toasts was his master, the founder of Phất Y Cốc, who lived 110 years past the day his valley counts as his death. On Cùng Mục Phong Tư Không won, by cutting his own master's sleeve. He also knows what the Metal he put into Lăng Đạp Tuyết's root cost the boy in years, which Lăng has told no one."
     },
     "person.trieu_huyet_y": {
       "name": "Triệu Huyết Y",
@@ -3757,7 +3757,7 @@
       "role": "The pill-seller of Vật Hoa Thị: a pigment-grinder's son who charges whatever he likes, and holder of the only map of the Peach Spring",
       "appearance": "A round, cheerful man with vermilion under his fingernails that no washing removes, who wears a painter's smock over a silk robe worth a house.",
       "wants": "To go into the Peach Spring when it opens in 1200 and come out remembering the way; failing that, to sell the painting for more than any lot has ever fetched at Vật Hoa Thị. This spring he sent Diêm Tử Tô word that he will tell him what Vi Ngưng Yên asked for in 1150, for one pill brewed in the Cold Furnace, for himself.",
-      "secret": "He has been inside Đào Nguyên Cảnh once, at the opening of 1120, and came out with three peach stones and no memory of the road, as everyone does. The pill that made his name after 1120 is ground from those kernels, and one stone is left. His ledger of 1150 shows that Vi Ngưng Yên asked for the dusk herb by name, and that he wrote a warning beside the sale. He has never shown it, because it would clear him and shame her. The breakthrough pills he sells to cultivators who have already failed once hold a soul thread he buys each year from Hám Tàn Chung (ham_tan_chung) in the same market as the apricot clinic."
+      "secret": "He has been inside Đào Nguyên Cảnh once, at the opening of 1120, and came out with three peach stones and no memory of the road, as everyone does. The pill that made his name after 1120 is ground from those kernels, and one stone is left. His ledger of 1150 shows that Vi Ngưng Yên asked for the dusk herb by name, and that he wrote a warning beside the sale. He has never shown it, because it would clear him and shame her. The breakthrough pills he sells to cultivators who have already failed once hold a soul thread he buys each year from Hám Tàn Chung in the same market as the apricot clinic."
     },
     "person.gia_hoi_xuan": {
       "name": "Giả Hồi Xuân",
@@ -3765,8 +3765,8 @@
       "gloss": "Brings back the spring",
       "role": "Healer of Hạnh Hoa Thị, the apricot-blossom market: cures what the alchemists of three sects will not touch",
       "appearance": "Small and plain, in a robe the colour of apricot blossom gone brown, with a roll of needles at her hip and lips faintly blue.",
-      "wants": "To leave the clinic and the tree to Nhiêu Tử Uyển (nhieu_tu_uyen), and to teach her to cure without tasting.",
-      "secret": "She learns each new poison Ô Thiềm Tử sends by tasting it first. A hundred and fifty years of them sit in her meridians, held down by her own needles, and that is why her lips are blue. She has perhaps forty years left, not three hundred, and has told only the abbess. She also knows how to wake the gardener Tề Vong Quy (te_vong_quy) and has not done it: his daughter asked, and his mistress did not."
+      "wants": "To leave the clinic and the tree to Nhiêu Tử Uyển, and to teach her to cure without tasting.",
+      "secret": "She learns each new poison Ô Thiềm Tử sends by tasting it first. A hundred and fifty years of them sit in her meridians, held down by her own needles, and that is why her lips are blue. She has perhaps forty years left, not three hundred, and has told only the abbess. She also knows how to wake the gardener Tề Vong Quy and has not done it: his daughter asked, and his mistress did not."
     },
     "person.kim_van_ly": {
       "name": "Kim Vạn Lý",
@@ -3775,7 +3775,7 @@
       "role": "The richest merchant of the western plains: wool, wine, hulls and other people's debts, out of Nhạn Thanh Thành",
       "appearance": "A big, laughing man in plain wool with one gold coin on a cord at his throat, who remembers the name of every herder's child on the plain.",
       "wants": "To hand Kim Tích Phúc a house that does not need its founder, and to be buried with more owed to him than he owes.",
-      "secret": "Since the cold year of 1120 (A171) killed the herds he had paid for, the house has run on credit from Từ Bỉnh Quyền (tu_binh_quyen) of Thiên Quyền Thị. He pays no debt until it is called. The lost bets are the one payment he never delays: losing to a sect head at her own festival is a gift no treasurer can call a bribe, and it buys the patience of everyone who could call his loans. Trầm's money sits in his hands for months between purchases, and he has used it to cover his own payments, though he has never yet failed to pass it on."
+      "secret": "Since the cold year of 1120 killed the herds he had paid for, the house has run on credit from Từ Bỉnh Quyền of Thiên Quyền Thị. He pays no debt until it is called. The lost bets are the one payment he never delays: losing to a sect head at her own festival is a gift no treasurer can call a bribe, and it buys the patience of everyone who could call his loans. Trầm's money sits in his hands for months between purchases, and he has used it to cover his own payments, though he has never yet failed to pass it on."
     },
     "person.doan_thuong_hai": {
       "name": "Đoạn Thương Hải",
@@ -3819,7 +3819,7 @@
       "gloss": "The soul melts away (Giang Yêm, Biệt Phú)",
       "role": "Master of the soul vaults and keeper of Kinh Lôi Mạch (age 380); heads the Thunder Hall",
       "appearance": "A thin, stooped man with bronze-stained fingers and white eyebrows, who smells of lamp oil and speaks so quietly that people lean in.",
-      "wants": "The Xuân Lôi Cổ and the rest of Khải Lôi's canon, sealed inside the ridge in 470 (C035), and with them a way through his own tribulation.",
+      "wants": "The Xuân Lôi Cổ and the rest of Khải Lôi's canon, sealed inside the ridge in 470, and with them a way through his own tribulation.",
       "secret": "He has lit a lamp for the head. He took the hair for it in 1156, while Mạnh Dạ Vũ lay wounded after Đan Sơn Mạch. The vault law says a head has no lamp, and no one else knows this one burns."
     },
     "person.ly_han_bich": {
@@ -3856,7 +3856,7 @@
       "role": "Head of Vọng Triều Đường; keeper of the lamp chain and the sea-wards of the gulf coast",
       "appearance": "A tall, salt-greyed man who never sits with his back to the sea and carries a lit bronze storm lamp even at noon.",
       "wants": "Every tower in the chain lit again: three have been dark for want of keepers.",
-      "secret": "In 913 he was keeper of the Kim Sa lamp, and he sold its winter oil to a wrecker of the Lô Châu Biện, who burned it in false lamps on the reefs. On the festival night he asked his sworn brother Dịch Thủy Thanh (dich_thuy_thanh) to keep the lamp while he rowed the last casks out to the wrecker's boat. The storm tide came, Kim Sa Trấn drowned (V171), and Dịch drowned at a lamp with too little oil to last the night. Ôn still pays the wrecker's line. Each autumn he sails oil he renders himself down to the burned landing of Hải Diêm for Biện Ám Phàm (bien_am_pham), to keep her boats off his coast and 913 in her family, and he leaves the northern keeper's letter about her sails unanswered."
+      "secret": "In 913 he was keeper of the Kim Sa lamp, and he sold its winter oil to a wrecker of the Lô Châu Biện, who burned it in false lamps on the reefs. On the festival night he asked his sworn brother Dịch Thủy Thanh to keep the lamp while he rowed the last casks out to the wrecker's boat. The storm tide came, Kim Sa Trấn drowned, and Dịch drowned at a lamp with too little oil to last the night. Ôn still pays the wrecker's line. Each autumn he sails oil he renders himself down to the burned landing of Hải Diêm for Biện Ám Phàm, to keep her boats off his coast and 913 in her family, and he leaves the northern keeper's letter about her sails unanswered."
     },
     "person.vien_co_yen": {
       "name": "Viên Cô Yên",
@@ -3928,7 +3928,7 @@
       "role": "A founder (980) and head of Chân Kim Các, assaying and refining spirit ores",
       "appearance": "A lean, grey old man with silver burns on his fingertips, who holds every cup of tea a moment too long, as if weighing it.",
       "wants": "To leave the house rich and its name clean, and to be thought honest when he is dead.",
-      "secret": "The second time, in 1194, he found out. His granddaughter Tưởng Ngọc Cân (tuong_ngoc_can) shaves the house weight and swaps a true copy in when anyone tests it. He denied it to the Pivot anyway, and it is the only lie he has told aloud. This spring he sent his grandson Tưởng Tri Chuẩn (tuong_tri_chuan), who tests the weights, to keep the house's counter at Bạch Ngân, fifty-five days off, and he is building a fourth furnace with the good-side money."
+      "secret": "The second time, in 1194, he found out. His granddaughter Tưởng Ngọc Cân shaves the house weight and swaps a true copy in when anyone tests it. He denied it to the Pivot anyway, and it is the only lie he has told aloud. This spring he sent his grandson Tưởng Tri Chuẩn, who tests the weights, to keep the house's counter at Bạch Ngân, fifty-five days off, and he is building a fourth furnace with the good-side money."
     },
     "person.duong_hao_vu": {
       "name": "Dương Hảo Vũ",
@@ -3946,7 +3946,7 @@
       "role": "A founder (960) and head of Minh Loan Các; casts the ward bells of Lạc Hà's ships, caravans and Cloud Bridge",
       "appearance": "A stout, quick woman with burn-scarred forearms, three blue jade pendants at her throat and a laugh that carries across a market.",
       "wants": "To finish the Hundred-Bell Eaves on the mountain before she dies, whatever bronze it takes, and to learn what has been ringing the Cloud Bridge bells from below.",
-      "secret": "Since last spring she has cast war bells for Hình Trọng Sơn's (hinh_trong_son) war party at the Miasma Watch, behind her lord's back, and taken his payment in the bronze the miasma gives back at its edge: the fittings of 803's dead. She tunes each bell by ringing it at the outer disciples in the casting pit and keeps the note that makes them run. The second half of the Hundred-Bell Eaves is going up in that bronze. Mao Tiểu Hưởng (mao_tieu_huong), who ran first, now wakes at that note, and Yến keeps her at the pit anyway because her ear is the truest on the floor."
+      "secret": "Since last spring she has cast war bells for Hình Trọng Sơn's war party at the Miasma Watch, behind her lord's back, and taken his payment in the bronze the miasma gives back at its edge: the fittings of 803's dead. She tunes each bell by ringing it at the outer disciples in the casting pit and keeps the note that makes them run. The second half of the Hundred-Bell Eaves is going up in that bronze. Mao Tiểu Hưởng, who ran first, now wakes at that note, and Yến keeps her at the pit anyway because her ear is the truest on the floor."
     },
     "person.tao_mo_tu": {
       "name": "Tào Mộ Tử",
@@ -3955,7 +3955,7 @@
       "role": "Head of Yên Quang Các since 1150; moved it to the wild mulberry wood in 1187; Lạc Hà's pill supplier",
       "appearance": "A lean, unhurried man in a smoke-grey robe with his sleeves tied, whose lips are stained faintly purple from seventy years of tasting pills.",
       "wants": "To make the miasma antidote, the one pill the Maple Hall cannot make, before his lord stops needing the pavilion at all.",
-      "secret": "He knows what Hình Lạc Nhạn's tincture is for. The strength she asked for in 1197 is enough for a thousand paces of the grey, not three hundred. He made it and took his fee in miasma-root from the grey's edge, which he needs for the antidote. He has told no one, least of all Cảnh Trường Thiên, who has forbidden her the plain. Since the winter he has been testing the antidote on himself, a dose a week, and he has kept Khổng Ích Mẫu (khong_ich_mau) home from the Watch this year to write down every dose and every fit, so that if it kills him the next maker knows where to stop."
+      "secret": "He knows what Hình Lạc Nhạn's tincture is for. The strength she asked for in 1197 is enough for a thousand paces of the grey, not three hundred. He made it and took his fee in miasma-root from the grey's edge, which he needs for the antidote. He has told no one, least of all Cảnh Trường Thiên, who has forbidden her the plain. Since the winter he has been testing the antidote on himself, a dose a week, and he has kept Khổng Ích Mẫu home from the Watch this year to write down every dose and every fit, so that if it kills him the next maker knows where to stop."
     },
     "person.la_tu_vi": {
       "name": "La Tử Vi",
@@ -3973,7 +3973,7 @@
       "role": "Head of Sương Tùng Các since 1170: talismans on pine-resin paper, the ward lanterns of the lake villages, and the only writing the pines allow",
       "appearance": "A quiet, round-shouldered man with ink to the second knuckle, who carries a paper lantern in daylight out of habit.",
       "wants": "To hang a wall lantern in every village on the lake before the thaw, as he promised, and never to have to open the founder's box.",
-      "secret": "He is teaching Chu Ánh Tuyết to read the founder's hand from her old letters, so that someone can read the sealed box if he dies. In it are three ward-scripts the founder copied in 1135, line for line, from the wards an old ward-singer of the pines' Array Hall laid with three songs; he died the next year with them (N-tung_dao-05). Written as wards the scripts were allowed. A reader who knows the Array Hall's chant could sing the songs back from them: the pines' canon, written down."
+      "secret": "He is teaching Chu Ánh Tuyết to read the founder's hand from her old letters, so that someone can read the sealed box if he dies. In it are three ward-scripts the founder copied in 1135, line for line, from the wards an old ward-singer of the pines' Array Hall laid with three songs; he died the next year with them. Written as wards the scripts were allowed. A reader who knows the Array Hall's chant could sing the songs back from them: the pines' canon, written down."
     },
     "person.than_van_cam": {
       "name": "Thân Vân Cẩm",
@@ -4009,7 +4009,7 @@
       "role": "Hall-mistress of Họa Tinh Đường since 1137, talismans painted with the Dipper in Mặc Yên soot",
       "appearance": "A slight, grey-haired woman in a black robe flecked with soot, who sits so still at the painting table that moths settle on her sleeves.",
       "wants": "To stop the forged Dipper without opening the box, by some proof that does not say why the true one holds; and to keep painting until the candle burns down.",
-      "secret": "The rain-fast ink every talisman of the Hall carries is a forbidden song art with the blood taken out, and every copy of the Compact the Pivot's archive has made since 910 is written in it. Sử Ngưng Mặc (su_ngung_mac) has known since the first ink the Hall sold her: she came north to the founder's burial in 1137 to tell Kỷ that she would go on buying it."
+      "secret": "The rain-fast ink every talisman of the Hall carries is a forbidden song art with the blood taken out, and every copy of the Compact the Pivot's archive has made since 910 is written in it. Sử Ngưng Mặc has known since the first ink the Hall sold her: she came north to the founder's burial in 1137 to tell Kỷ that she would go on buying it."
     },
     "person.co_phuong_nghi": {
       "name": "Cơ Phượng Nghi",
@@ -4209,7 +4209,7 @@
       "name_han": "宣百鳴",
       "gloss": "A hundred calls",
       "role": "The old catcher who founded Bách Vũ Các with the Tạ sisters (1110) and refused to lead it",
-      "cause": "fell from Triều Phượng Đỉnh at dawn, at 150 (N-bach_vu-02)"
+      "cause": "fell from Triều Phượng Đỉnh at dawn, at 150"
     },
     "person.o_tung_lam": {
       "name": "Ổ Tùng Lâm",
@@ -4929,7 +4929,7 @@
       "role": "Master of the Plum Sword Hall; the last of Lãnh Hương Các (age 480)",
       "appearance": "A lean old swordsman with a plum-blossom scar on his left hand where his father's cape-pin burned him in the fire of Cô Thành.",
       "wants": "The red plum sword back from Phượng Minh before he dies; a disciple worthy of the pair.",
-      "secret": "He has written to Phượng Minh's head Hoa Triêu Dương (hoa_trieu_duong) three times offering a duel for the sword, and has never sent the letters."
+      "secret": "He has written to Phượng Minh's head Hoa Triêu Dương three times offering a duel for the sword, and has never sent the letters."
     },
     "person.khuong_luu_ly": {
       "name": "Khương Lưu Ly",
@@ -4947,7 +4947,7 @@
       "role": "Keeper of the Desert Pavilion (the old seat): caravans, trade and desert recruits",
       "appearance": "Sun-browned, the only elder who smiles in public, with sand always in the folds of her white robe.",
       "wants": "To keep the Desert Pavilion alive as the Pavilion's door to the desert, and to be buried in the sand, not the glacier.",
-      "secret": "She is skimming a tenth of the caravan toll into sealed jars under her cellar floor, against the day the seat calls the old hall home. Phí Thanh Sa (phi_thanh_sa) keeps the books and has begun counting the jars."
+      "secret": "She is skimming a tenth of the caravan toll into sealed jars under her cellar floor, against the day the seat calls the old hall home. Phí Thanh Sa keeps the books and has begun counting the jars."
     },
     "person.kha_tinh_ba": {
       "name": "Kha Tĩnh Ba",
@@ -4956,7 +4956,7 @@
       "role": "Steward and warden of the Ice Soul vein, Băng Phách Mạch",
       "appearance": "A quiet man whose left arm twitches when storms come; the scar of a lightning lash runs from his shoulder to his wrist.",
       "wants": "To make the seat believe the vein is warming without being asked what he did to it.",
-      "secret": "Each night he opens a vent-sluice on Băng Phách Mạch by a hand's width to bleed the heat, which the Array Hall forbids. Quan Lăng Ba (quan_lang_ba) logs the drop and has told no one."
+      "secret": "Each night he opens a vent-sluice on Băng Phách Mạch by a hand's width to bleed the heat, which the Array Hall forbids. Quan Lăng Ba logs the drop and has told no one."
     },
     "person.lam_tuyet_dieu": {
       "name": "Lam Tuyết Điêu",
@@ -4965,7 +4965,7 @@
       "role": "Elder of the Beast Hall: the ice beasts and the sect's mounts",
       "appearance": "Wiry and wind-burned, a white sable usually draped across her shoulders, smelling of hide and snow.",
       "wants": "To breed a white sable pair that will not flee the vein's heat.",
-      "secret": "She has been feeding the oldest wolf from her own plate and telling the hall it died in spring; it sleeps in the lamp-room under Diêu Hàn Đàm's (dieu_han_dam) bed, and the two women have not spoken of it."
+      "secret": "She has been feeding the oldest wolf from her own plate and telling the hall it died in spring; it sleeps in the lamp-room under Diêu Hàn Đàm's bed, and the two women have not spoken of it."
     },
     "person.nguy_thanh_han": {
       "name": "Ngụy Thanh Hàn",
@@ -4974,7 +4974,7 @@
       "role": "Envoy of Băng Tâm Các to the Pivot and the vassals",
       "appearance": "Neat, soft-spoken, ink on his cuff; he bows exactly as deep as each listener's rank and never deeper.",
       "wants": "A second claim to Tinh Tủy Mạch that the Pivot cannot refuse.",
-      "secret": "He is paying a Pivot land clerk in Pavilion silver to copy the rolls, and his aide Vương Thanh Lẫm (vuong_thanh_lam) has begun selling copies of the copies to the treasurer Quách Lẫm (quach_lam). Over wine he also lets the Hall of Trust's courier Thư Ngạn Hành (thu_ngan_hanh) read him each letter before it is delivered, paying in northern pepper, and files whatever names Cô Thành for the day the Pivot needs a lever."
+      "secret": "He is paying a Pivot land clerk in Pavilion silver to copy the rolls, and his aide Vương Thanh Lẫm has begun selling copies of the copies to the treasurer Quách Lẫm. Over wine he also lets the Hall of Trust's courier Thư Ngạn Hành read him each letter before it is delivered, paying in northern pepper, and files whatever names Cô Thành for the day the Pivot needs a lever."
     },
     "person.vien_chuoc": {
       "name": "Viên Chước",
@@ -5010,7 +5010,7 @@
       "role": "Phó Ám Hương's last disciple, heir to the white plum",
       "appearance": "Sharp-featured, a guard captain's daughter's bearing, red ink on her fingers from copying her master's manual.",
       "wants": "To bring the red plum home to Phó Ám Hương by duel, before Tưởng Hàn Phong's side can challenge her.",
-      "secret": "She is breaking Bùi Hàn's (bui_han) sword wrist a little each practice bout, out of sight, so that he cannot call her out before she rides for Cô Thành. Phó Ám Hương (pho_am_huong) has not looked at the boy's hand."
+      "secret": "She is breaking Bùi Hàn's sword wrist a little each practice bout, out of sight, so that he cannot call her out before she rides for Cô Thành. Phó Ám Hương has not looked at the boy's hand."
     },
     "person.hang_minh_sa": {
       "name": "Hạng Minh Sa",
@@ -5019,7 +5019,7 @@
       "role": "Dạ Quang Môn's heir, kept at Băng Tâm Các as surety since 1121",
       "appearance": "A desert man with a sabre scar and a ready laugh, the only warm-coloured robe in the Vessel Hall.",
       "wants": "To go home to Dạ Quang before his father dies, with Cung Mặc Sương beside him.",
-      "secret": "After the lamps are out he spars with Liễu Ngư Ca (lieu_ngu_ca) in the Vessel Hall's back yard to learn the sword forms hostages may not be taught."
+      "secret": "After the lamps are out he spars with Liễu Ngư Ca in the Vessel Hall's back yard to learn the sword forms hostages may not be taught."
     },
     "person.do_suong_nhi": {
       "name": "Đỗ Sương Nhi",
@@ -5027,8 +5027,8 @@
       "gloss": "Frost child",
       "role": "Steward of the outer gate; keeper of the Frost Test on the frozen mere of Hàn Giao Chử",
       "appearance": "Round-faced and kind, with frostbitten earlobes from a hundred solstice nights on the lake.",
-      "wants": "To get Trương Lãnh Hà (truong_lanh_ha) through the inner gate before she is too old to argue for him.",
-      "secret": "Each solstice she pays Trác Ôn Tuyền (trac_on_tuyen) to keep a kettle warm behind the reeds for sitters who wet themselves, and signs the bill as repairs."
+      "wants": "To get Trương Lãnh Hà through the inner gate before she is too old to argue for him.",
+      "secret": "Each solstice she pays Trác Ôn Tuyền to keep a kettle warm behind the reeds for sitters who wet themselves, and signs the bill as repairs."
     },
     "person.ho_tieu_dam": {
       "name": "Hồ Tiểu Đàm",
@@ -5378,7 +5378,7 @@
       "role": "Guest elder: the indigo dyer of Lam Điện, hired for the pavilion's colours",
       "appearance": "An old woman with hands dyed blue to the wrist, who smells of indigo vats.",
       "wants": "Indigo for Lam Điện's children for one more year, and a dye of hers that outlasts the banner it colours.",
-      "secret": "She is dyeing a bolt in a fast red she has told no one she can make, the red that would let the pavilion's silk be told from the palace's. She is waiting to see which way Thân Vân Cẩm (than_van_cam) answers the dowry before she hands it over."
+      "secret": "She is dyeing a bolt in a fast red she has told no one she can make, the red that would let the pavilion's silk be told from the palace's. She is waiting to see which way Thân Vân Cẩm answers the dowry before she hands it over."
     },
     "person.tang_mong_kien": {
       "name": "Tang Mộng Kiển",
@@ -5387,7 +5387,7 @@
       "role": "Elder of the worm sheds; cousin of the palace's array keeper",
       "appearance": "A small, careful woman who carries silkworms in her sleeve to keep them warm.",
       "wants": "The sheds fed through the sixty years she will not sign for, and her cousin's line out of the pavilion's cellars.",
-      "secret": "She is raising a second brood of worms in a shed corner on Hồ Tâm bank mulberry, a strain that spins a thicker thread, and has told the shed girls it is a sick brood. Tang Kế Ti (tang_ke_ti) would pay a bride's price for it."
+      "secret": "She is raising a second brood of worms in a shed corner on Hồ Tâm bank mulberry, a strain that spins a thicker thread, and has told the shed girls it is a sick brood. Tang Kế Ti would pay a bride's price for it."
     },
     "person.thanh_kim_toa": {
       "name": "Thành Kim Toa",
@@ -5450,13 +5450,13 @@
       "name_han": "顏絲娘",
       "gloss": "Silk woman",
       "role": "Master reeler of Hỏa Ti Trấn; the ancestor of Tang Điền's weaving houses",
-      "cause": "burned with Hỏa Ti Trấn (V165, N-phuong_minh-01)"
+      "cause": "burned with Hỏa Ti Trấn"
     },
     "person.luc_da_coc": {
       "name": "Lục Đa Cốc",
       "name_han": "陸多穀",
       "gloss": "Much grain",
-      "role": "Cleared the first Lục paddies; the harvest of 600 (A288)",
+      "role": "Cleared the first Lục paddies; the harvest of 600",
       "cause": "marsh fever, caught clearing the last of the flooded paddies; died at 162"
     },
     "person.luc_thuong_lam": {
@@ -5530,7 +5530,7 @@
       "name": "Hỗ Độ Hải",
       "name_han": "扈渡海",
       "gloss": "He who crosses the sea",
-      "role": "Hỗ captain who married the Thẩm daughter of Bạch Sa (A029)",
+      "role": "Hỗ captain who married the Thẩm daughter of Bạch Sa",
       "cause": "lost at sea with three ships, 1120 (age 130)"
     },
     "person.ho_te_xuyen": {
@@ -5597,7 +5597,7 @@
       "name": "Nhan Dư Ti",
       "name_han": "顏餘絲",
       "gloss": "The thread that remains",
-      "role": "A Hỏa Ti reeler's daughter who taught the Đới to reel (N-chuc_ha-01)",
+      "role": "A Hỏa Ti reeler's daughter who taught the Đới to reel",
       "cause": "the reeling-house damp settled in her lungs; died at 167"
     },
     "person.doi_van_ti": {
@@ -5614,7 +5614,7 @@
       "role": "Head of the Đới silk house of Tang Điền; its best reeler",
       "appearance": "A small, burn-scarred woman with a reeler's quick fingers and a voice that carries across the whole silk market.",
       "wants": "To sell every thread to Chức Hà and none to the palace's factor, and to live to see the factor beg.",
-      "secret": "In her cellar she has reeled three bolts of true fire-silk, thread with fire set into it as Hỏa Ti once made it, from the old songs. The palace holds that the last fire-silk was given to its founder in 592 (N-phuong_minh-04). If it learns the Đới can make more, it will want the house, or the songs."
+      "secret": "In her cellar she has reeled three bolts of true fire-silk, thread with fire set into it as Hỏa Ti once made it, from the old songs. The palace holds that the last fire-silk was given to its founder in 592. If it learns the Đới can make more, it will want the house, or the songs."
     },
     "person.doi_hau_cam": {
       "name": "Đới Hậu Cẩm",
@@ -5678,7 +5678,7 @@
       "name": "Tiêu Chủng Hòe",
       "name_han": "蕭種槐",
       "gloss": "He who plants the locust",
-      "role": "Founder of the Tiêu of Hòe Âm; planted the locust road in 520 (A102)",
+      "role": "Founder of the Tiêu of Hòe Âm; planted the locust road in 520",
       "cause": "old age at 185"
     },
     "person.tieu_thua_am": {
@@ -5747,7 +5747,7 @@
       "name": "Ôn Giá Hồng",
       "name_han": "溫架虹",
       "gloss": "He who spans the rainbow",
-      "role": "Builder of the twin bridges of Song Kiều (900, A229)",
+      "role": "Builder of the twin bridges of Song Kiều (900)",
       "cause": "drowned holding the north bridge's pillar in the flood of 1112 (age 262)"
     },
     "person.on_trong_luong": {
@@ -5816,7 +5816,7 @@
       "name": "Tạ Bất Vong",
       "name_han": "謝不忘",
       "gloss": "He who does not forget",
-      "role": "Led the Tạ to Phong Lâm in 470 (A193)",
+      "role": "Led the Tạ to Phong Lâm in 470",
       "cause": "old age at 186"
     },
     "person.ta_cuu_duong": {
@@ -6084,8 +6084,8 @@
       "gloss": "The Dipper's handle",
       "role": "Master of the array hall, which lays formations for hire across the plateau",
       "appearance": "A busy, round man with a measuring cord around his neck and a cart of star-iron discs behind him.",
-      "wants": "To be the one trade the plateau cannot do without: every granary, mine and camp ringed by his crews, and Vệ Văn Cơ (ve_van_co) out of work.",
-      "secret": "He skims one disc in ten from the star iron Sầm Lạc Thiết (sam_lac_thiet) sends up and sells them at the Pivot's iron fair, and is lowering the count in Thường Cự Luân's (thuong_cu_luan) silver book to cover the gap."
+      "wants": "To be the one trade the plateau cannot do without: every granary, mine and camp ringed by his crews, and Vệ Văn Cơ out of work.",
+      "secret": "He skims one disc in ten from the star iron Sầm Lạc Thiết sends up and sells them at the Pivot's iron fair, and is lowering the count in Thường Cự Luân's silver book to cover the gap."
     },
     "person.dong_tinh_ho": {
       "name": "Đổng Tịnh Hồ",
@@ -6094,7 +6094,7 @@
       "role": "Watcher of Tinh Lạc Hồ, who reads the Dipper in the lake each night",
       "appearance": "A pale, quiet woman who lives in a reed hut on the lake shore and is never seen by day.",
       "wants": "To be told truthfully whether the pole star is gone from the lake, or to see it back in the water.",
-      "secret": "Each clear night she scratches the lake's true reading, pole gap and all, on a slate and buries it under her hut floor for whoever asks one day; Ngô Hoàng Thảo (ngo_hoang_thao) brings the tea and has seen the slates stacking."
+      "secret": "Each clear night she scratches the lake's true reading, pole gap and all, on a slate and buries it under her hut floor for whoever asks one day; Ngô Hoàng Thảo brings the tea and has seen the slates stacking."
     },
     "person.sam_lac_thiet": {
       "name": "Sầm Lạc Thiết",
@@ -6103,7 +6103,7 @@
       "role": "Keeper of Vẫn Tinh Khoáng, the abbey's mine of true star iron",
       "appearance": "A heavy, slow man who hums along with the array discs when they ring.",
       "wants": "Barley enough that the mine is never hungry, and one honest seat at the abbey's table.",
-      "secret": "He is padding this spring's sack for Thối Tinh's buyer with plain iron painted dark, and Lỗ Tinh Sa (lo_tinh_sa), who weighs out the discs by hand, does not yet know why the heavy ones keep disappearing from her pile."
+      "secret": "He is padding this spring's sack for Thối Tinh's buyer with plain iron painted dark, and Lỗ Tinh Sa, who weighs out the discs by hand, does not yet know why the heavy ones keep disappearing from her pile."
     },
     "person.bui_thien_do": {
       "name": "Bùi Thiên Đồ",
@@ -6217,7 +6217,7 @@
       "role": "First rider and master of the winter terrace on Thương Ưng Đài, who finds the plateau's Wind children",
       "appearance": "A silent man in a cloak of crane down who smells of wind and felt, and squints even indoors.",
       "wants": "A Wind-born child from the mine this winter, found before Phất Y's head can reach the family.",
-      "secret": "Each winter he tells the families of the children he takes that they will be home by spring, and keeps a tin of the children's toys in his terrace hut, sending one back every year so that it seems true. Mộ Cao Yến (mo_cao_yen) has begun to ask why her mother's toy never came."
+      "secret": "Each winter he tells the families of the children he takes that they will be home by spring, and keeps a tin of the children's toys in his terrace hut, sending one back every year so that it seems true. Mộ Cao Yến has begun to ask why her mother's toy never came."
     },
     "person.mai_lo_tuyet": {
       "name": "Mai Lô Tuyết",
@@ -6226,7 +6226,7 @@
       "role": "Master of the grooms and the marsh; the strongest cultivator in the school who cannot ride",
       "appearance": "A slow, broad woman always wet to the knee, with reed cuts on her hands and a crane chick under her arm.",
       "wants": "To bring the old cranes home from the circuit to die on the reeds, not the road.",
-      "secret": "She has hidden the three most worn-out cranes in a reed bed no one else knows, so the circuit cannot ask for them again, and Ngụy Hà Lô (nguy_ha_lo), who keeps the second ledger, has written them down as buried."
+      "secret": "She has hidden the three most worn-out cranes in a reed bed no one else knows, so the circuit cannot ask for them again, and Ngụy Hà Lô, who keeps the second ledger, has written them down as buried."
     },
     "person.tong_phi_thu": {
       "name": "Tống Phi Thư",
@@ -6235,7 +6235,7 @@
       "role": "The letter rider: flies the Pivot's post to its vassals and the north",
       "appearance": "A cheerful rider with a satchel of sealed jade tallies across his back and wine on his breath.",
       "wants": "Khổng Tường Vũ on the same crane as him for one flight, before the roc eats her.",
-      "secret": "At every vassal's gate where he drinks he repeats what the gate said to Vi Thừa Phong (vi_thua_phong), who has begun to write it up for the Pivot's records as the school's own report."
+      "secret": "At every vassal's gate where he drinks he repeats what the gate said to Vi Thừa Phong, who has begun to write it up for the Pivot's records as the school's own report."
     },
     "person.khong_tuong_vu": {
       "name": "Khổng Tường Vũ",
@@ -6418,14 +6418,14 @@
       "name_han": "婁明珠",
       "gloss": "Bright pearl",
       "role": "Hạng Dạ Bôi's first wife, mother of Hạng Minh Sa; keeper of the loot at Huyết Đao Trại",
-      "cause": "burned at Huyết Đao Trại when Băng Tâm fired the stockade (V074), at 61"
+      "cause": "burned at Huyết Đao Trại when Băng Tâm fired the stockade, at 61"
     },
     "person.co_mac_phong": {
       "name": "Cổ Mạc Phong",
       "name_han": "古漠風",
       "gloss": "Old desert wind",
       "role": "The first cup-bearer: Hạng Dạ Bôi's sworn brother and co-founder",
-      "cause": "killed holding the gate of Huyết Đao Trại against Băng Tâm (V074), at 241"
+      "cause": "killed holding the gate of Huyết Đao Trại against Băng Tâm, at 241"
     },
     "person.khang_lang_sa": {
       "name": "Khang Lãng Sa",
@@ -6685,7 +6685,7 @@
       "role": "Keeper of the moon pool and the spirit fish; the elder who lights the false moon",
       "appearance": "A thin, stooped man whose hands are always wet and whose robe smells of the pool.",
       "wants": "To see the shallows below the stilt-halls left fallow before spring, and to die with more fish in the pool than he found there.",
-      "secret": "He is carrying the spirit fish fry out of the overseeded shallows by night, a hundred in a basket each week, to a pond he dug behind Backwater Village; Đào Nguyệt Lân (dao_nguyet_lan) names each one on the way and says nothing to the mistress."
+      "secret": "He is carrying the spirit fish fry out of the overseeded shallows by night, a hundred in a basket each week, to a pond he dug behind Backwater Village; Đào Nguyệt Lân names each one on the way and says nothing to the mistress."
     },
     "person.lam_ham_suong": {
       "name": "Lam Hàm Sương",
@@ -6874,14 +6874,14 @@
       "name_han": "聞人止水",
       "gloss": "Still water (Trang Tử: no one mirrors himself in running water, only in still water)",
       "role": "A Hóa Thần master of water from before the calendar, whose name only Mạc Quy Khư remembers; left the world from Hạo Nguyệt Hồ in the year 40",
-      "cause": "left the world: walked over the long lake into the moon (C025, A001); no body, and no word of where"
+      "cause": "left the world: walked over the long lake into the moon; no body, and no word of where"
     },
     "person.yen_tang_dien": {
       "name": "Yến Tang Điền",
       "name_han": "晏桑田",
       "gloss": "Mulberry fields (the second half of thương hải tang điền)",
       "role": "The last disciple of Cô Phàm Các, left ashore in 705; searched the western sea for the lost fleet; Đoạn Thương Hải's master",
-      "cause": "killed by his own Hóa Thần tribulation over the island sea (C180), at 460"
+      "cause": "killed by his own Hóa Thần tribulation over the island sea, at 460"
     },
     "person.do_xuan_trieu": {
       "name": "Đỗ Xuân Triều",
@@ -6939,7 +6939,7 @@
       "role": "Raft master; rides the spring flood with the year's wood",
       "appearance": "A loud, weathered woman, river-scarred hands, a green banner rolled under her arm.",
       "wants": "To keep her son alive past this spring's flood, and to ride one more lead raft with him aboard.",
-      "secret": "She is paying Nghệ Hoàng Phong (nghe_hoang_phong) in river pearls for a jar of the spirit honey meant for the lord, hoping it buys Lục Lưu Mộc a year; the hall's tally is a jar short each autumn."
+      "secret": "She is paying Nghệ Hoàng Phong in river pearls for a jar of the spirit honey meant for the lord, hoping it buys Lục Lưu Mộc a year; the hall's tally is a jar short each autumn."
     },
     "person.lai_hoanh_chi": {
       "name": "Lại Hoành Chi",
@@ -6948,7 +6948,7 @@
       "role": "Warden of the eastern woods; sells spirit logs past the lord",
       "appearance": "A handsome, restless warden with a merchant's rings under his bark gloves.",
       "wants": "To be paid what the hall's wood is worth, and to be the man Thúy Vi's furnaces ask for by name.",
-      "secret": "He is hand-picking Thiệu Tùng Lâm's (thieu_tung_lam) poacher watch to look away on the night of the second log, paying them out of the first log's price; the notch he forged in the 1199 tally is the only thing that would show it."
+      "secret": "He is hand-picking Thiệu Tùng Lâm's poacher watch to look away on the night of the second log, paying them out of the first log's price; the notch he forged in the 1199 tally is the only thing that would show it."
     },
     "person.mi_tuc_thu": {
       "name": "Mi Túc Thụ",
@@ -6957,7 +6957,7 @@
       "role": "The Listener: keeps the rite of asking",
       "appearance": "A thin woman with moss on her sleeves, who speaks so quietly that people lean in and looks at trees as if they were talking.",
       "wants": "To find one living spirit seedling in Sơ Hiểu Lâm before Lục Thanh Sam dies, so he can stop pretending the Grandmother Fir said yes.",
-      "secret": "Each spring she plants a seedling she raised in a sleeve-pot at the edge of Sơ Hiểu Lâm and swears it was found there, so that Lục may believe the forest forgives him; Tô Miêu Nhi (to_mieu_nhi) carries the pot and thinks it is an offering."
+      "secret": "Each spring she plants a seedling she raised in a sleeve-pot at the edge of Sơ Hiểu Lâm and swears it was found there, so that Lục may believe the forest forgives him; Tô Miêu Nhi carries the pot and thinks it is an offering."
     },
     "person.nghe_hoang_phong": {
       "name": "Nghệ Hoàng Phong",
@@ -7013,7 +7013,7 @@
       "name_han": "師雪松",
       "gloss": "Snow pine",
       "role": "Co-founder of Hộ Lâm Đường (910); Lục Thanh Sam's sworn brother",
-      "cause": "killed by the brown bears of Tông Hùng Lâm guarding a felled spirit log (N-ho_lam-02)"
+      "cause": "killed by the brown bears of Tông Hùng Lâm guarding a felled spirit log"
     },
     "person.trac_dao_sa": {
       "name": "Trác Đào Sa",
@@ -7205,7 +7205,7 @@
       "role": "Ink master of the Mặc Yên soot kilns in the vermilion pines",
       "appearance": "A black-handed old charcoal burner with burnt eyebrows and a cabinet of a thousand ink sticks, each labelled with its year.",
       "wants": "To make one ink in his last twenty years that no one, himself included, can date by its smell.",
-      "secret": "Each winter he burns one kiln on the ash of the old pitch town and bottles the soot as 'burnt-town ink' for a grave-seller in Khai Dương, so the Hall's pine count has run short since 1190. Diệp Tùng Yên (diep_tung_yen), who counts the pines, has begun asking where the wood goes."
+      "secret": "Each winter he burns one kiln on the ash of the old pitch town and bottles the soot as 'burnt-town ink' for a grave-seller in Khai Dương, so the Hall's pine count has run short since 1190. Diệp Tùng Yên, who counts the pines, has begun asking where the wood goes."
     },
     "person.han_thuy_mac": {
       "name": "Hàn Thủy Mặc",
@@ -7214,7 +7214,7 @@
       "role": "The Hall's resident ink-maker at the Pivot's seat, who supplies the archive of the Compact",
       "appearance": "A neat, soft-spoken clerk in Pivot grey with the Hall's black cord at his wrist.",
       "wants": "To walk home to Khai Dương one day each month without the archive's eyes on his back.",
-      "secret": "He has begun a second copy of the ink-order book and keeps it at his mother's house in Khai Dương, in case the first is ever taken for the Pivot's questions. Nhậm Thanh Lưu (nham_thanh_luu) copies it for him at night and does not yet know why."
+      "secret": "He has begun a second copy of the ink-order book and keeps it at his mother's house in Khai Dương, in case the first is ever taken for the Pivot's questions. Nhậm Thanh Lưu copies it for him at night and does not yet know why."
     },
     "person.luc_thanh_chi": {
       "name": "Lục Thanh Chi",
@@ -7335,7 +7335,7 @@
       "role": "Mistress of the gracious door at the manor house (27): she greets the guests and pours the tea",
       "appearance": "Round-faced and laughing, in rose silk, with a fan she never opens all the way.",
       "wants": "The second cup poured forever, and Nghê Xuân Chi's garden brought under her door.",
-      "secret": "She wets Tề Vong Quy's (te_vong_quy) night tea with a sleeping draught so he does not wander the guests' wing in the dark."
+      "secret": "She wets Tề Vong Quy's night tea with a sleeping draught so he does not wander the guests' wing in the dark."
     },
     "person.tien_kho_dang": {
       "name": "Tiền Khổ Đằng",
@@ -7344,7 +7344,7 @@
       "role": "Poison-cook of the back garden",
       "appearance": "A squat, silent man with toad-skin gloves and stained teeth.",
       "wants": "Ô's price paid at his own stall, and the garden's pastes sold under his name.",
-      "secret": "He sells his pastes at the Night Rain Market under Ô Thiềm Tử's (o_thiem_tu) mark at Ô's price, thinned by a third with garden water."
+      "secret": "He sells his pastes at the Night Rain Market under Ô Thiềm Tử's mark at Ô's price, thinned by a third with garden water."
     },
     "person.quan_song_dau": {
       "name": "Quản Song Đậu",
@@ -7360,7 +7360,7 @@
       "role": "A Phượng Minh disciple who came to the gracious door in 1153 and has gardened there since",
       "appearance": "A tall man in a gardener's apron with a Fire sword's calluses on his right hand and a red bean on a string at his throat.",
       "wants": "His daughter gone from the garden before anyone learns whose she is, and one night with his sword in the open.",
-      "secret": "He has found out Tề Niệm Quy (te_niem_quy) is the one scattering the beans, and walks the path behind her each night picking up the ones she drops; he tips Liễu Đa Thải's (lieu_da_thai) night tea into the trellis so that he can."
+      "secret": "He has found out Tề Niệm Quy is the one scattering the beans, and walks the path behind her each night picking up the ones she drops; he tips Liễu Đa Thải's night tea into the trellis so that he can."
     },
     "person.kha_tieu_dau": {
       "name": "Kha Tiểu Đậu",
@@ -7469,7 +7469,7 @@
       "role": "The head's true disciple; the old Red Sun way",
       "appearance": "A lean young man with scorched forearms and a cinnabar-red robe he dyes himself, too bright for the valley.",
       "wants": "To be named heir of the Red Furnace and strip the snow jackets off it.",
-      "secret": "He is cutting a Red Sun seal in the cellar to forge patents for the old one-batch way, and has Khổng Viêm Sinh (khong_viem_sinh) grind the cinnabar for the ink without saying what it is for."
+      "secret": "He is cutting a Red Sun seal in the cellar to forge patents for the old one-batch way, and has Khổng Viêm Sinh grind the cinnabar for the ink without saying what it is for."
     },
     "person.giai_bach_bo": {
       "name": "Giải Bách Bộ",
@@ -7487,7 +7487,7 @@
       "role": "Captain of the ash boats; an outer disciple for a hundred years",
       "appearance": "A huge man in oiled seal-skin with a harpoon of whale rib across his back and salt in his beard.",
       "wants": "To raise his great-grandfather's boat and its fire jade from the reef off Kình Cốt point.",
-      "secret": "He has drawn the reef's marks on a whale-rib chart and is paying an outside crew from Hàn Tân Thành out of his own ash share to meet him there, without telling Nghiêu Lãng Hoa (nghieu_lang_hoa)."
+      "secret": "He has drawn the reef's marks on a whale-rib chart and is paying an outside crew from Hàn Tân Thành out of his own ash share to meet him there, without telling Nghiêu Lãng Hoa."
     },
     "person.phong_tan_thu": {
       "name": "Phòng Tẫn Thủ",
@@ -7545,7 +7545,7 @@
       "gloss": "Breaks the waves",
       "role": "Last head of Kình Cốt Đường, the whale hunters' hall; his crews joined Hồng Lô",
       "appearance": "Remembered as a giant, beard streaked white, a harpoon scar across the right shoulder.",
-      "cause": "went out on the whale road after a great spirit whale and never came back (V013)"
+      "cause": "went out on the whale road after a great spirit whale and never came back"
     },
     "person.thai_bach_thuoc": {
       "name": "Thai Bạch Thược",
@@ -7553,7 +7553,7 @@
       "gloss": "White peony root",
       "role": "Last head of Thanh Nang Đường, the healers' hall in the cape's forest",
       "appearance": "Remembered as a tiny, severe woman in satchel green, a long unfinished braid down her back.",
-      "cause": "died in closed-door cultivation without naming an heir (V018)"
+      "cause": "died in closed-door cultivation without naming an heir"
     },
     "person.lu_tan_chu": {
       "name": "Lữ Tẫn Chu",
@@ -7562,7 +7562,7 @@
       "role": "Boat Hall disciple; the orphan of the Đào Sa raid",
       "appearance": "A quiet young man with river-brown skin and a bandolier of black needles ground from old boat nails.",
       "wants": "To learn who gave the order to burn the landing, and then to decide what he owes them.",
-      "secret": "He has known since he was fifteen that the elder who sat beside him led the raid. He stayed in Lạc Hà to decide whether to forgive Lô Xướng Vãn or kill him. Last year he learned from a Counting House receipt that the order came from the head. On his fifteenth birthday Lô Xướng Vãn showed him ten years of passes stamped with the Nine Bends seal for a toll the pines never set, and that is why he has never answered Giang Cửu Khúc's spring letters, which offer him a boat. This spring he sent one pass down the river inside Giang Tiểu Loan's letters, addressed to Thương Bạch Phàm (thuong_bach_pham)."
+      "secret": "He has known since he was fifteen that the elder who sat beside him led the raid. He stayed in Lạc Hà to decide whether to forgive Lô Xướng Vãn or kill him. Last year he learned from a Counting House receipt that the order came from the head. On his fifteenth birthday Lô Xướng Vãn showed him ten years of passes stamped with the Nine Bends seal for a toll the pines never set, and that is why he has never answered Giang Cửu Khúc's spring letters, which offer him a boat. This spring he sent one pass down the river inside Giang Tiểu Loan's letters, addressed to Thương Bạch Phàm."
     },
     "person.hinh_lac_nhan": {
       "name": "Hình Lạc Nhạn",
@@ -7580,7 +7580,7 @@
       "role": "Steward of the outer gate at Cựu Hà Viện, the old seat; Tô Mộ Vân's father",
       "appearance": "A mild, round-faced man with chalk dust on his sleeves from the outer gate's slate boards.",
       "wants": "To see his daughter reach Kết Đan and his son off the envoy's list, in that order.",
-      "secret": "Two hours each night he drills Tô Hiểu Chu (to_hieu_chu) in the sword forms the list-drawers test, so that the boy stops looking ordinary."
+      "secret": "Two hours each night he drills Tô Hiểu Chu in the sword forms the list-drawers test, so that the boy stops looking ordinary."
     },
     "person.tang_van_tieu": {
       "name": "Tăng Vân Tiêu",
@@ -7588,8 +7588,8 @@
       "gloss": "Cloud-high sky",
       "role": "The head's second disciple; runs the sect's caravans and market stalls",
       "appearance": "A well-fed man with a merchant's quick smile and three money pouches, one of them always empty.",
-      "wants": "To touch the last stage of Trúc Cơ's peak once, before Tô Mộ Vân (to_mo_van) outranks him; he would sell a stall for it.",
-      "secret": "He pays his caravan drivers in paper chits redeemable only at his own stalls and sells the cash he saves to Lạc Đan Thanh (lac_dan_thanh) for pills; the drivers' wives sell the chits at half price in Hà Khúc."
+      "wants": "To touch the last stage of Trúc Cơ's peak once, before Tô Mộ Vân outranks him; he would sell a stall for it.",
+      "secret": "He pays his caravan drivers in paper chits redeemable only at his own stalls and sells the cash he saves to Lạc Đan Thanh for pills; the drivers' wives sell the chits at half price in Hà Khúc."
     },
     "person.mieu_thach_lan": {
       "name": "Miêu Thạch Lan",
@@ -7598,7 +7598,7 @@
       "role": "Array runner of the Bridge Hall; tends the galleries under the seat",
       "appearance": "A small, plain woman with a miner's lamp on a strap round her forehead and dust in every crease of her robe.",
       "wants": "To open the locked gallery once and learn what the head reads there.",
-      "secret": "On new moons she takes a wax impression of the locked door's lock to cut a copy of the key from silver-pine, and Mạch Ngân Sương (mach_ngan_suong), who shares her shifts, files the blanks."
+      "secret": "On new moons she takes a wax impression of the locked door's lock to cut a copy of the key from silver-pine, and Mạch Ngân Sương, who shares her shifts, files the blanks."
     },
     "person.nhiep_ngoc_am": {
       "name": "Nhiếp Ngọc Âm",
@@ -7607,7 +7607,7 @@
       "role": "The inner gate's best voice; sings the Evening Song at Tử Điện Thành",
       "appearance": "A slender woman with a clear, carrying voice and a zither always half out of its bag.",
       "wants": "To bring her mother out across the Petal Shore line before the next war closes it.",
-      "secret": "Each month her packet to the soul-vault keeper grows a page longer, now padded with true news of who visits Sử Thu Thủy's (su_thu_thuy) rooms, the one thing her master never thought to keep from her."
+      "secret": "Each month her packet to the soul-vault keeper grows a page longer, now padded with true news of who visits Sử Thu Thủy's rooms, the one thing her master never thought to keep from her."
     },
     "person.phuong_toan_ngoc": {
       "name": "Phương Toán Ngọc",
@@ -7616,7 +7616,7 @@
       "role": "Clerk of the Counting House",
       "appearance": "A brisk woman who clicks an abacus in her sleeve while she talks.",
       "wants": "To open the treasury vault with her own hands and count what is in it.",
-      "secret": "At night she copies the trading purse's payment book line by line into a second book kept in Tả Mặc Trù's (ta_mac_tru) desk, because he never looks in his own drawers."
+      "secret": "At night she copies the trading purse's payment book line by line into a second book kept in Tả Mặc Trù's desk, because he never looks in his own drawers."
     },
     "person.sai_thanh_phong": {
       "name": "Sài Thanh Phong",
@@ -7625,7 +7625,7 @@
       "role": "Maple Hall disciple; the Wood root the move saved",
       "appearance": "A gangly man with green-stained nails who talks with his hands and his whole face.",
       "wants": "To be asked to speak for the move at the high table instead of in letters.",
-      "secret": "He sends his defences of the move to Ngạc Viễn Sơn (ngac_vien_son) under the name of an invented outer-gate steward, and Ngạc has answered the steward politely for two winters."
+      "secret": "He sends his defences of the move to Ngạc Viễn Sơn under the name of an invented outer-gate steward, and Ngạc has answered the steward politely for two winters."
     },
     "person.giang_vong_pham": {
       "name": "Giang Vọng Phàm",
@@ -7634,7 +7634,7 @@
       "role": "Island hall disciple; the last blood of Cô Phàm Các's founder",
       "appearance": "A weathered woman who stands facing the sea whenever she stops walking.",
       "wants": "To sail on the third boat as more than ballast.",
-      "secret": "She sleeps in the third boat's hold some nights, to be found aboard on sailing day so that her master cannot take her off at the quay again; Luân Hải Yến (luan_hai_yen) brings her bread."
+      "secret": "She sleeps in the third boat's hold some nights, to be found aboard on sailing day so that her master cannot take her off at the quay again; Luân Hải Yến brings her bread."
     },
     "person.lo_niem_ca": {
       "name": "Lô Niệm Ca",
@@ -7643,7 +7643,7 @@
       "role": "Boat Hall disciple; Lô Xướng Vãn's grandson",
       "appearance": "A thickset man with his grandfather's voice and none of his songs.",
       "wants": "To fight the Ferry War again and win it.",
-      "secret": "He keeps a Tùng Đào raider, taken on the Ngư Ca bank last spring, in a drowned cellar under the old boathouse and asks him each new moon who held the ropes when his mother fell, since the man who cut them is dead and cannot be made to pay; Hình Trọng Sơn (hinh_trong_son) lends him lamp-oil from the Watch and asks nothing, which is a quiet breach of the 1175 peace."
+      "secret": "He keeps a Tùng Đào raider, taken on the Ngư Ca bank last spring, in a drowned cellar under the old boathouse and asks him each new moon who held the ropes when his mother fell, since the man who cut them is dead and cannot be made to pay; Hình Trọng Sơn lends him lamp-oil from the Watch and asks nothing, which is a quiet breach of the 1175 peace."
     },
     "person.dang_liet_hang": {
       "name": "Đặng Liệt Hàng",
@@ -7792,7 +7792,7 @@
       "role": "Outer disciple; sister of the boy the miasma took",
       "appearance": "A thin, sunburnt girl who trains at dusk until the outer gate's steward sends her to bed.",
       "wants": "To be posted to the Miasma Watch, and to walk the plain behind Hình Lạc Nhạn when she goes back in.",
-      "secret": "She has been saving ration millet in a clay jar to pay a Tân Khẩu boatman to row her to the miasma's edge on the next dark moon, with or without leave; Hồ Đăng Sơn (ho_dang_son) keeps the jar."
+      "secret": "She has been saving ration millet in a clay jar to pay a Tân Khẩu boatman to row her to the miasma's edge on the next dark moon, with or without leave; Hồ Đăng Sơn keeps the jar."
     },
     "person.ta_quy_yen": {
       "name": "Tạ Quy Yến",
@@ -7801,7 +7801,7 @@
       "role": "Outer disciple of the Tạ family of Phong Lâm; due to be placed with a vassal",
       "appearance": "A courteous young man in an old-fashioned clan robe, with swallows embroidered at the hem.",
       "wants": "To be placed with a vassal that lets him write, not carry.",
-      "secret": "He practises Châu Phi Vân's (chau_phi_van) seal in the margins of his exercises, so that when Placement Day comes his name will reach Nam Phố already approved."
+      "secret": "He practises Châu Phi Vân's seal in the margins of his exercises, so that when Placement Day comes his name will reach Nam Phố already approved."
     },
     "person.to_hieu_chu": {
       "name": "Tô Hiểu Chu",
@@ -8279,7 +8279,7 @@
       "role": "War elder, master of the Geese Hall; the last of Nhan Tề Phi's field at Chiết Kích Nguyên",
       "appearance": "A lean grey man with a goose-feather pin in his topknot and an empty sword scabbard across his back, who stands at the edge of every room.",
       "wants": "That no one goes back onto Chiết Kích Nguyên for the sword, least of all his disciple Hình Lạc Nhạn. And that his word to Mục holds, which means no war on the plain.",
-      "secret": "The miasma did not rise off the dead. In 802 the founder had an array of rot buried under the plain, to be sprung only if the field broke. When Quý Trường Kích's halberds broke it, Nhan Tề Phi sprang the array, pushed Thanh Sương into Cảnh's hands and told him to carry it home. The grey came up over both armies. He dropped the sword and ran. He went back that night for her body and not for the sword, and he told the sect she had fallen with the blade in her hand. He has been ashamed for 397 years, and his whole discipline grew out of that shame. He does not know that the Pivot's Đỗ Tinh Hà knew the array was there. Mục Hàn Nhạn (muc_han_nhan) has known since 1040, from Nhạn Trận's founder on his deathbed. Since 1175, the year after the gate lost a file on a rope bridge for Lạc Hà's hire fee, Mục has sold his silence for Cảnh's word that Lạc Hà will never again call or hire the gate's files for a war, and each spring Cảnh flies a month down to Lạc Nhạn Hồ to drill its levy for nothing."
+      "secret": "The miasma did not rise off the dead. In 802 the founder had an array of rot buried under the plain, to be sprung only if the field broke. When Quý Trường Kích's halberds broke it, Nhan Tề Phi sprang the array, pushed Thanh Sương into Cảnh's hands and told him to carry it home. The grey came up over both armies. He dropped the sword and ran. He went back that night for her body and not for the sword, and he told the sect she had fallen with the blade in her hand. He has been ashamed for 397 years, and his whole discipline grew out of that shame. He does not know that the Pivot's Đỗ Tinh Hà knew the array was there. Mục Hàn Nhạn has known since 1040, from Nhạn Trận's founder on his deathbed. Since 1175, the year after the gate lost a file on a rope bridge for Lạc Hà's hire fee, Mục has sold his silence for Cảnh's word that Lạc Hà will never again call or hire the gate's files for a war, and each spring Cảnh flies a month down to Lạc Nhạn Hồ to drill its levy for nothing."
     },
     "person.hach_anh_ha": {
       "name": "Hách Ánh Hà",
@@ -8306,7 +8306,7 @@
       "role": "Warden of the Miasma Watch at the ruin of Vô Định Thành; the sect's war party",
       "appearance": "A square, weathered man in ash-grey hemp who smells of lamp oil and keeps the Watch's green-flamed lantern at his belt.",
       "wants": "To break the Compact that Thiên Xu wrote over Lạc Hà's dead and take the river tolls back from Tùng Đào, with the Watch ready to call the plain to war the night the pact is signed.",
-      "secret": "Since 1190 he has met Thính Vũ's war elder Cố Dạ Lan three times at the edge of the miasma. They are drafting a second pact like the founders' oath of 788 (C155). He has told no one: not his master, not his daughter, not the head. Since last spring he has bought war bells for the Watch from Minh Loan Các, alarms tuned to frighten men, which the head has not ordered. He pays Yến Bội Ngọc (yen_boi_ngoc) in the bronze the miasma gives back, which the Watch used to bury. And since last spring he has signed a night truce with the Tùng Đào captain at the Watch to keep the river quiet until the pact is ready: the lantern burns green on the nights the captain's ferries pass, so Lô Xướng Vãn (lo_xuong_van) sends his patrol boats out into an empty river and begins to think they are cursed."
+      "secret": "Since 1190 he has met Thính Vũ's war elder Cố Dạ Lan three times at the edge of the miasma. They are drafting a second pact like the founders' oath of 788. He has told no one: not his master, not his daughter, not the head. Since last spring he has bought war bells for the Watch from Minh Loan Các, alarms tuned to frighten men, which the head has not ordered. He pays Yến Bội Ngọc in the bronze the miasma gives back, which the Watch used to bury. And since last spring he has signed a night truce with the Tùng Đào captain at the Watch to keep the river quiet until the pact is ready: the lantern burns green on the nights the captain's ferries pass, so Lô Xướng Vãn sends his patrol boats out into an empty river and begins to think they are cursed."
     },
     "person.tong_thu_tin": {
       "name": "Tông Thủ Tín",
@@ -8315,7 +8315,7 @@
       "role": "Master of the Counting House, the sect's books",
       "appearance": "A thin, ink-fingered man with spectacles of polished crystal and a voice that never rises.",
       "wants": "To keep the books clean one more year without anyone asking what the vault holds.",
-      "secret": "Each week he pays a Hà Khúc widow, whose husband's wage chit he lost years ago, a copper from his own purse and enters it as rope waste; Uông Bình Trù (uong_binh_tru) has found the entry and thinks it is a bribe."
+      "secret": "Each week he pays a Hà Khúc widow, whose husband's wage chit he lost years ago, a copper from his own purse and enters it as rope waste; Uông Bình Trù has found the entry and thinks it is a bribe."
     },
     "person.lo_xuong_van": {
       "name": "Lô Xướng Vãn",
@@ -8324,7 +8324,7 @@
       "role": "Master of the Boat Hall: the river boats, the tolls and the Evening Song",
       "appearance": "A barrel-chested riverman with a singer's deep voice and soot that never quite washes out of his beard.",
       "wants": "To teach the ninth verse to someone before he dies.",
-      "secret": "On the river at night he is teaching Thương Ngư Ca (thuong_ngu_ca) the ninth verse, the one the sect cut from the boats' song in 805."
+      "secret": "On the river at night he is teaching Thương Ngư Ca the ninth verse, the one the sect cut from the boats' song in 805."
     },
     "person.chu_hong_diep": {
       "name": "Chử Hồng Diệp",
@@ -8333,7 +8333,7 @@
       "role": "Master of the Maple Hall: spirit fields, herbs and the sect's pills",
       "appearance": "A wiry woman with sap-stained palms and a red maple leaf pressed in the clasp of her robe each autumn.",
       "wants": "To see one maple standing on the new seat.",
-      "secret": "She is grafting cuttings of the last maple's stump onto a mountain birch behind the Maple Hall, and Ngụy Thụ Căn (nguy_thu_can) carries the cuttings up from the old seat in his oil can."
+      "secret": "She is grafting cuttings of the last maple's stump onto a mountain birch behind the Maple Hall, and Ngụy Thụ Căn carries the cuttings up from the old seat in his oil can."
     },
     "person.bo_tan_chieu": {
       "name": "Bồ Tàn Chiếu",
@@ -8342,7 +8342,7 @@
       "role": "Keeper of the Evening Isle, Tịch Chiếu Đảo, where the sect's elders go to die",
       "appearance": "A bent old man in a reed rain-cape who speaks very little and counts on his fingers when he does.",
       "wants": "To choose his own rower.",
-      "secret": "He is teaching Khúc Tịch Ba (khuc_tich_ba) to hold the boat in the surf, so that she and not her grandfather takes the oars on his last crossing, since Khúc Lão Điếu's hands shake."
+      "secret": "He is teaching Khúc Tịch Ba to hold the boat in the surf, so that she and not her grandfather takes the oars on his last crossing, since Khúc Lão Điếu's hands shake."
     },
     "person.vuu_chuoc_kim": {
       "name": "Vưu Chước Kim",
@@ -8351,7 +8351,7 @@
       "role": "Guest elder (khách khanh): armourer of Tử Điện Thành",
       "appearance": "A big, burn-scarred, homely smith with a lightning-shaped scar down one forearm, who talks to blades more politely than to people.",
       "wants": "To hold Tử Điện once more and finish cleaning it.",
-      "secret": "He is forging a star-iron blade in the forge's back room as the apology he has owed Cát Lưu Quang (cat_luu_quang) for thirty years, and Cổ Tiểu Thiết (co_tieu_thiet) carries the whetstone and keeps it quiet."
+      "secret": "He is forging a star-iron blade in the forge's back room as the apology he has owed Cát Lưu Quang for thirty years, and Cổ Tiểu Thiết carries the whetstone and keeps it quiet."
     },
     "person.su_thu_thuy": {
       "name": "Sử Thu Thủy",
@@ -8360,7 +8360,7 @@
       "role": "Warden of the bay at Tử Điện Thành and of the Long River vein, on the Thính Vũ border",
       "appearance": "A sharp-eyed woman in a sea-grey coat who reads every letter twice and every face once.",
       "wants": "To see Thính Vũ's lamps counted at last, and one of them put out.",
-      "secret": "She pays a Thính Vũ orchardist in Lạc Hà silver to keep her grandmother's lost orchard from the axe, and Sử Thanh Lâm (su_thanh_lam) thinks the silver goes to a tutor."
+      "secret": "She pays a Thính Vũ orchardist in Lạc Hà silver to keep her grandmother's lost orchard from the axe, and Sử Thanh Lâm thinks the silver goes to a tutor."
     },
     "person.tu_binh_hanh": {
       "name": "Từ Bình Hành",
@@ -8369,7 +8369,7 @@
       "role": "Master of the Hall of Scales, the sect's law",
       "appearance": "A square-bearded man who carries a grain-weigher's brass scale and sets it on the table before any hearing.",
       "wants": "To be shown one case where the Hall of Scales was wrong, and to rule on it.",
-      "secret": "For eleven years he has quietly filed the left pan of his grain scale down by a grain so that defendants win the ties; Mộ Hành Vân (mo_hanh_van), who has broken no rule in sixty years, has not noticed."
+      "secret": "For eleven years he has quietly filed the left pan of his grain scale down by a grain so that defendants win the ties; Mộ Hành Vân, who has broken no rule in sixty years, has not noticed."
     },
     "person.lan_vien_pham": {
       "name": "Lận Viễn Phàm",
@@ -8378,7 +8378,7 @@
       "role": "Warden of Cô Vụ Đảo at Triều Âm Thành; keeper of what is left of Cô Phàm Các",
       "appearance": "A sunburnt islander with a sailor's squint and a roll of old sea charts always under one arm.",
       "wants": "To see the Rudder drawn on a sea chart that sails.",
-      "secret": "He is selling shares in the third boat to the island's fishwives, more shares than the boat has ribs, and Lục Bồng Sa (luc_bong_sa) keeps the second book."
+      "secret": "He is selling shares in the third boat to the island's fishwives, more shares than the boat has ribs, and Lục Bồng Sa keeps the second book."
     },
     "person.thinh_kinh_han": {
       "name": "Thịnh Kinh Hàn",
@@ -8387,7 +8387,7 @@
       "role": "Cảnh Trường Thiên's true disciple; drill master of the Geese Hall",
       "appearance": "A tall, straight-backed man who walks in step with whoever is beside him without meaning to.",
       "wants": "To learn, once, whether he is any good in a real war.",
-      "secret": "At night he fights the shadows of his own file in the Cloud Bridge's lower gallery to learn what he would do, and Thịnh Thiếu Hàng (thinh_thieu_hang) has twice watched from the dark."
+      "secret": "At night he fights the shadows of his own file in the Cloud Bridge's lower gallery to learn what he would do, and Thịnh Thiếu Hàng has twice watched from the dark."
     },
     "person.nhan_te_phi": {
       "name": "Nhan Tề Phi",
@@ -8395,42 +8395,42 @@
       "gloss": "Flying together (the sunset clouds fly together with the lone duck)",
       "role": "The founder's daughter; war elder; wrote the elders' war art and carried Thanh Sương",
       "appearance": "Remembered in the Geese Hall's one painting: a broad woman in red-brown armour, a pale sword at her back.",
-      "cause": "fell at Chiết Kích Nguyên at the head of the sect's field (C017)"
+      "cause": "fell at Chiết Kích Nguyên at the head of the sect's field"
     },
     "person.thieu_song_phong": {
       "name": "Thiệu Song Phong",
       "name_han": "邵雙鋒",
       "gloss": "Twin edges",
       "role": "The first armourer; forged Tử Điện and Thanh Sương and the gates of Thiết Tỏa Quan",
-      "cause": "died holding the iron gate of Thiết Tỏa Quan when Thiên Xu broke the fort (C105)"
+      "cause": "died holding the iron gate of Thiết Tỏa Quan when Thiên Xu broke the fort"
     },
     "person.truong_anh_dao": {
       "name": "Trương Ánh Đào",
       "name_han": "張映桃",
       "gloss": "Lit by peach blossom",
       "role": "Elder who held Hồng Vũ Thành in the War of the Petal Shore",
-      "cause": "burned in Hồng Vũ Thành, holding it against Thính Vũ (C127)"
+      "cause": "burned in Hồng Vũ Thành, holding it against Thính Vũ"
     },
     "person.ha_hau_truong_phong": {
       "name": "Hạ Hầu Trường Phong",
       "name_han": "夏侯長風",
       "gloss": "Long wind",
       "role": "Fleet master of Lạc Hà in the Pirate Purge",
-      "cause": "burned with his flagship holding the harbour mouth of Thôn Hải Môn (C153)"
+      "cause": "burned with his flagship holding the harbour mouth of Thôn Hải Môn"
     },
     "person.lo_tieu_ca": {
       "name": "Lô Tiểu Ca",
       "name_han": "盧小歌",
       "gloss": "Little song",
       "role": "Boat Hall singer, Lô Xướng Vãn's daughter",
-      "cause": "fell from the last rope bridge on the Ngư Ca border when Tùng Đào's raiders cut it in the Ferry War (A202)"
+      "cause": "fell from the last rope bridge on the Ngư Ca border when Tùng Đào's raiders cut it in the Ferry War"
     },
     "person.phong_y_nhan": {
       "name": "Phong Ý Nhàn",
       "name_han": "封意閑",
       "gloss": "An unhurried mind",
       "role": "Steward of Vô Định Thành's tallies; Trầm Tịch Dương's wife",
-      "cause": "stayed in burning Vô Định Thành to send its archives out by boat (C158)"
+      "cause": "stayed in burning Vô Định Thành to send its archives out by boat"
     },
     "person.tiet_an_thuy": {
       "name": "Tiết Ấn Thủy",
@@ -8488,7 +8488,7 @@
       "role": "Mistress of the boats: the fleet, its building and its crews; saved the one ferry that did not burn",
       "appearance": "A tall helmsman's daughter with white hair cropped like a deckhand's and a burn across both palms.",
       "wants": "To see ten years of the Ngư Ca toll paid back to Lạc Hà in free crossings, and to tell Giang Cửu Khúc herself before he guesses.",
-      "secret": "She is building a second, unnamed ferry in the Đà Công yard from Đào Sa wreck timber, to carry Lữ Tẫn Chu (lu_tan_chu) across the river if he ever comes, and has charged the hull to the fleet's repair account."
+      "secret": "She is building a second, unnamed ferry in the Đà Công yard from Đào Sa wreck timber, to carry Lữ Tẫn Chu across the river if he ever comes, and has charged the hull to the fleet's repair account."
     },
     "person.giang_hoi_lan": {
       "name": "Giang Hồi Lan",
@@ -8497,7 +8497,7 @@
       "role": "The ferry master's son and heir; captain of the Đào Sa landing",
       "appearance": "His father's build and his mother's burned hands, and a half-healed scar where a Lạc Hà oar took him in 1173.",
       "wants": "To fight the Ferry War again and win it, and to put the names of the men who fired the landing on a post at Đào Sa.",
-      "secret": "He keeps a Lạc Hà oarsman taken in 1173 in a flooded cellar under the gold-washers' sheds, and breaks one of the man's fingers each season until he gives up the names of the raiders; Thường Thiên Đào (thuong_thien_dao) holds the cellar key and has told no one."
+      "secret": "He keeps a Lạc Hà oarsman taken in 1173 in a flooded cellar under the gold-washers' sheds, and breaks one of the man's fingers each season until he gives up the names of the raiders; Thường Thiên Đào holds the cellar key and has told no one."
     },
     "person.lai_bat_khuc": {
       "name": "Lại Bát Khúc",
@@ -8567,7 +8567,7 @@
       "name_han": "呂乘浪",
       "gloss": "Rides the waves",
       "role": "Ferryman of the Đào Sa landing; father of Lữ Niệm Hà and Lữ Tẫn Chu",
-      "cause": "burned on his ferry at the Đào Sa landing when Lạc Hà's raiders fired the boats, at 48 (A080)"
+      "cause": "burned on his ferry at the Đào Sa landing when Lạc Hà's raiders fired the boats, at 48"
     },
     "person.man_tinh_ba": {
       "name": "Mẫn Tĩnh Ba",
@@ -8634,7 +8634,7 @@
       "role": "Steward of the school's boats and the head's wife",
       "appearance": "A brisk marsh woman with reed-flower pins in her hair and an abacus at her belt.",
       "wants": "To keep the school solvent and her husband sitting, and to see the Pavilion's clerk leave her books alone.",
-      "secret": "Each spring she writes a tenth of the school's catch into the ledger as lost to ice, and sells it to Liên Giang for the boats' repairs. Phạm Lãnh Vân (pham_lanh_van) reads the books every spring and has begun to count the ice."
+      "secret": "Each spring she writes a tenth of the school's catch into the ledger as lost to ice, and sells it to Liên Giang for the boats' repairs. Phạm Lãnh Vân reads the books every spring and has begun to count the ice."
     },
     "person.su_pha_bang": {
       "name": "Sử Phá Băng",
@@ -8643,7 +8643,7 @@
       "role": "Captain of the ice-fish boat escort",
       "appearance": "A loud, red-faced boatman who breaks the morning ice in the harbour of Tuyết Đăng Trấn with his elbow.",
       "wants": "To hunt a whale with the terrace crews before he is too old to hold the harpoon.",
-      "secret": "He sells every tenth sack of ice-fish roe to the smugglers he fights each season, and has Cù Băng Ngư (cu_bang_ngu) row the pay ashore."
+      "secret": "He sells every tenth sack of ice-fish roe to the smugglers he fights each season, and has Cù Băng Ngư row the pay ashore."
     },
     "person.tien_ngan_lan": {
       "name": "Tiền Ngân Lân",
@@ -8760,7 +8760,7 @@
       "role": "The abbess's true disciple and bell-ringer of the Upper Hermitage",
       "appearance": "A round-faced woman with jade dust still in the creases of her knuckles, who hums the bell's note without knowing it.",
       "wants": "To keep the bell rung while the abbess rides to Hòe Âm, and never to be the one who sits against the seal.",
-      "secret": "After the evening bell she teaches Diệp Quang Nhi (diep_quang_nhi) the bell's note on the quiet side of the wall, the one novice the hermitage does not know how to teach, and tells no one."
+      "secret": "After the evening bell she teaches Diệp Quang Nhi the bell's note on the quiet side of the wall, the one novice the hermitage does not know how to teach, and tells no one."
     },
     "person.huong_thiet_lan": {
       "name": "Hướng Thiết Lan",
@@ -8769,7 +8769,7 @@
       "role": "Captain of the grey sisters at the Gate Hermitage; a Metal root with no Ice",
       "appearance": "Broad in the shoulder, sunburnt from standing in the gate's glare, with a miner's short grey sword.",
       "wants": "To be let off the Hall of Cold Law's oath without swearing that no man has passed her gate in thirty years.",
-      "secret": "Night by night she scrapes the spring entries out of the gate tally, one page at a time, so that no basket of larch mushrooms from Tịch Lang Tung (tich_lang_tung) shows in the book. Khâu Ngân Linh (khau_ngan_linh) is the sister who counts."
+      "secret": "Night by night she scrapes the spring entries out of the gate tally, one page at a time, so that no basket of larch mushrooms from Tịch Lang Tung shows in the book. Khâu Ngân Linh is the sister who counts."
     },
     "person.uc_han_chan": {
       "name": "Úc Hàn Chân",
@@ -8901,7 +8901,7 @@
       "role": "Mai Lễ Tuyền's true disciple; keeper of the sick-hall at the Dawn Hall and leader of the road healers",
       "appearance": "A thin woman with cropped hair and herb-stained cuffs, always half-packed for the road.",
       "wants": "A second sick-hall at Hàm Trạch, paid from the cellars' money.",
-      "secret": "One night a week she carries cots and medicine stock to a rented barn at Hàm Trạch, so that if the factor takes the Dawn Hall as surety for Kim Vạn Lý (kim_van_ly) the fever beds are not in it."
+      "secret": "One night a week she carries cots and medicine stock to a rented barn at Hàm Trạch, so that if the factor takes the Dawn Hall as surety for Kim Vạn Lý the fever beds are not in it."
     },
     "person.can_tri_vi": {
       "name": "Cận Tri Vị",
@@ -8910,7 +8910,7 @@
       "role": "The school's taster: every cask, every pill, every poison; blind since 1150",
       "appearance": "A still woman with milky eyes who turns her head toward a cask before anyone has opened it.",
       "wants": "The cutting acknowledged as Mai's order, in writing, before the Pivot's steward dies.",
-      "secret": "She is teaching her apprentice Bạc Triều Âm (bac_trieu_am) to taste poison by slipping a drop of foxglove into the girl's tea each month and telling her to find it. The girl has been sick for a week each time and does not know why."
+      "secret": "She is teaching her apprentice Bạc Triều Âm to taste poison by slipping a drop of foxglove into the girl's tea each month and telling her to find it. The girl has been sick for a week each time and does not know why."
     },
     "person.nhac_du_huong": {
       "name": "Nhạc Dư Hương",
@@ -8973,7 +8973,7 @@
       "name_han": "仲濟世",
       "gloss": "Aid the world",
       "role": "The healer who went into Cựu Khê first in 812 and died there",
-      "cause": "died of the fever at Cựu Khê Trấn (V136)"
+      "cause": "died of the fever at Cựu Khê Trấn"
     },
     "person.duong_tam_dao": {
       "name": "Dương Tam Đao",
@@ -8994,7 +8994,7 @@
       "name_han": "齊短尾",
       "gloss": "Bobtail, named for the ridge he held",
       "role": "Old chief of the Bobtail robbers, who raised Khấu Thiên Tứ and Triều Ngũ Lang",
-      "cause": "killed by a Thúy Vi road patrol on the Thạch Công road (N-loose_north-02)"
+      "cause": "killed by a Thúy Vi road patrol on the Thạch Công road"
     },
     "person.dinh_van_tac": {
       "name": "Đinh Vạn Tác",
@@ -9022,7 +9022,7 @@
       "name_han": "邵殘燈",
       "gloss": "A guttering lamp",
       "role": "Phàn Cổ Đăng's Dao partner; died forcing the fire hall of Băng Hỏa Môn",
-      "cause": "burned by the ward of Băng Hỏa Môn's sealed fire hall (N-loose_north-01)"
+      "cause": "burned by the ward of Băng Hỏa Môn's sealed fire hall"
     },
     "person.khong_vong_bang": {
       "name": "Khổng Vọng Băng",
@@ -9071,7 +9071,7 @@
       "name_han": "何苦寒",
       "gloss": "Bitter cold",
       "role": "Frost Test failure turned caravan guard; Mông Thủy Hương's husband",
-      "cause": "buried in a sandstorm at Phong Sa Nhãn guarding a salt caravan (N-loose_north-03)"
+      "cause": "buried in a sandstorm at Phong Sa Nhãn guarding a salt caravan"
     },
     "person.xa_linh_nhi": {
       "name": "Xa Linh Nhi",
@@ -9386,7 +9386,7 @@
       "role": "Ferryman of the free crossing at Thủy Khẩu on the Ngư Ca border; carried the Đào Sa raiders over in 1173",
       "appearance": "A narrow brown man in a split straw hat, his palms grooved by the pole, a stern lamp lit on his boat in daylight.",
       "wants": "To tell the whole of the Ferry War once, both halves of it, to someone who will make it count, before the war is fought again.",
-      "secret": "He kept the slip. It is in Kha Triêu Phi's (kha_trieu_phi) hand. He also knows the toll that started the war was never set by the pines: Giang Cửu Khúc (giang_cuu_khuc) set it, and Yến was the first man told to collect it."
+      "secret": "He kept the slip. It is in Kha Triêu Phi's hand. He also knows the toll that started the war was never set by the pines: Giang Cửu Khúc set it, and Yến was the first man told to collect it."
     },
     "person.gian_van_lo": {
       "name": "Giản Vạn Lộ",
@@ -9458,13 +9458,13 @@
       "role": "Wreck-diver of Bích Không Cảng, the empty harbour of Cô Phàm Các; his father sailed on the first lost boat",
       "appearance": "Long-limbed and hollow-chested from diving, ears scarred by the deep, a Cô Phàm bronze sail-ring on his thumb.",
       "wants": "A berth on the third boat, and the last chart of his father's course.",
-      "secret": "He leaves his best dive finds at Hầu Bách Chu's (hau_bach_chu) door for the third boat's hull, unsigned, and has told no one he is the one who sold Lận Viễn Phàm the bronze ring's twin."
+      "secret": "He leaves his best dive finds at Hầu Bách Chu's door for the third boat's hull, unsigned, and has told no one he is the one who sold Lận Viễn Phàm the bronze ring's twin."
     },
     "person.chuc_du_am": {
       "name": "Chúc Dư Âm",
       "name_han": "祝餘音",
       "gloss": "The lingering note",
-      "role": "The musician of Thiều Âm Thị (A248): believed sent across the gulf in 1195, kept at Kích Khánh Đường",
+      "role": "The musician of Thiều Âm Thị: believed sent across the gulf in 1195, kept at Kích Khánh Đường",
       "appearance": "Thin, with a flute-player's calluses and the habit of stopping mid-word when a bird sings.",
       "wants": "To walk out of Kích Khánh Đường by the front gate in daylight, once.",
       "secret": "He steps on the broken chimes in an order that spells a letter to his sister Chúc Hiểu Nghi, and Lộ Văn Khánh has begun to notice that the same chimes ring every night."
@@ -9474,7 +9474,7 @@
       "name_han": "屠鐵吼",
       "gloss": "Iron roar",
       "role": "Chief of the Hắc Phong rogues until the stockade fell in 940, father of Đồ Liệt Cơ and Đồ Vô Cữu",
-      "cause": "killed at the gate when Thiên Xu cleared Hắc Phong Trại (V126), age 150"
+      "cause": "killed at the gate when Thiên Xu cleared Hắc Phong Trại, age 150"
     },
     "person.banh_liep_ho": {
       "name": "Bành Liệp Hổ",
@@ -9488,7 +9488,7 @@
       "name_han": "汪遠浪",
       "gloss": "Far waves",
       "role": "A loose sailor of Cô Vụ Đảo hired onto Lận Viễn Phàm's first boat",
-      "cause": "lost at sea with the first deep-water boat (N-binh_thuy-05), age 38"
+      "cause": "lost at sea with the first deep-water boat, age 38"
     },
     "person.kim_tich_phuc": {
       "name": "Kim Tích Phúc",
@@ -9810,7 +9810,7 @@
       "role": "Elder and casting master on Tằng Loan Phong",
       "appearance": "A gaunt, silent man the colour of clay, with a face plain as a fired brick, deaf in his left ear from a bell he stood too close to.",
       "wants": "To strike his master's unstruck bell once, in the pit where Hoa Minh Hòa died, and then never cast again.",
-      "secret": "At night he is teaching Đậu Tiểu Hỏa (dau_tieu_hoa) to pour on the cold furnace, against his own rule, because his good ear is failing and he wants a successor who can hear the bronze."
+      "secret": "At night he is teaching Đậu Tiểu Hỏa to pour on the cold furnace, against his own rule, because his good ear is failing and he wants a successor who can hear the bronze."
     },
     "person.tham_huong_nhi": {
       "name": "Thẩm Hưởng Nhi",
@@ -9828,7 +9828,7 @@
       "role": "Steward of the Bell Wharf, the pavilion's old seat on the coast",
       "appearance": "A loud, salt-tanned woman with a captain's ledger in one hand and a bell clapper in the other.",
       "wants": "A boat of her own, and the nerve to sail it past the edge of the charts after Nhạc Hải Âm's bell.",
-      "secret": "For nine years she has kept a second ledger of what each captain confessed over her ale, and sells a page a month to a rival wharf's steward; Chiêm Thính Ba (chiem_thinh_ba), who writes the fair copy, adds a false line to each page to learn which captain comes asking."
+      "secret": "For nine years she has kept a second ledger of what each captain confessed over her ale, and sells a page a month to a rival wharf's steward; Chiêm Thính Ba, who writes the fair copy, adds a false line to each page to learn which captain comes asking."
     },
     "person.lo_hong_pham": {
       "name": "Lỗ Hồng Phạm",
@@ -9958,7 +9958,7 @@
       "role": "Herd master: the breeding herds, the remounts and the long ride",
       "appearance": "A bow-legged herder with a split lip from a mare's hoof and hands like saddle leather.",
       "wants": "The white bear gone from the north paddock before the spring foaling.",
-      "secret": "Each autumn he has the oldest mares led down the south road to a knacker at Mã Độ and writes them into the book as winter deaths. Khấu Thanh Thảo (khau_thanh_thao), who keeps the herd books, has begun asking for the hides."
+      "secret": "Each autumn he has the oldest mares led down the south road to a knacker at Mã Độ and writes them into the book as winter deaths. Khấu Thanh Thảo, who keeps the herd books, has begun asking for the hides."
     },
     "person.khau_thanh_thao": {
       "name": "Khấu Thanh Thảo",
@@ -9967,7 +9967,7 @@
       "role": "Steward of the manor; keeps the herd books and the tribute ledger",
       "appearance": "A broad, quiet woman with ink on her cuffs and a reed pen behind her ear.",
       "wants": "Her father paid back at a festival, and her son free of the horse's long shadow.",
-      "secret": "She is writing the manor's herds and debts into a second set of books in her son's hand, because she has seen her father's saddle restitched and has not asked why. Khấu Tiểu Câu (khau_tieu_cau) thinks it is practice."
+      "secret": "She is writing the manor's herds and debts into a second set of books in her son's hand, because she has seen her father's saddle restitched and has not asked why. Khấu Tiểu Câu thinks it is practice."
     },
     "person.mac_khien_phong": {
       "name": "Mạc Khiên Phong",
@@ -9983,7 +9983,7 @@
       "role": "The manor's race rider; won every race at the lord's festival in 1185",
       "appearance": "A wiry, grinning rider of thirty-five with a broken nose and a festival ribbon braided into her hair every day of the year.",
       "wants": "To race Lạc Hà's Geese Hall cadets on their own drill field and win on the third lap.",
-      "secret": "She takes Kim Vạn Lý's bets through his grandson Kim Đắc Lộc (kim_dac_loc) and splits the winnings with the boy, so the old merchant is paying for her festival ribbons."
+      "secret": "She takes Kim Vạn Lý's bets through his grandson Kim Đắc Lộc and splits the winnings with the boy, so the old merchant is paying for her festival ribbons."
     },
     "person.kim_dac_loc": {
       "name": "Kim Đắc Lộc",
@@ -10101,7 +10101,7 @@
       "role": "The hall's champion scribe; lost the prize seal to Tô Mộ Vân in 1190",
       "appearance": "A tight-mouthed woman of fifty with a callus on her brush finger the size of a pea.",
       "wants": "The prize seal back from Tô Mộ Vân at the next contest, won by her own hand and not by a rematch her mistress arranged.",
-      "secret": "She pays Ứng Triêu Hồng (ung_trieu_hong) to sit by Tô Mộ Vân's stall at Hạc Đinh Thị and copy the girl's stroke in her sleeve notebook, so that Kha's promised rematch is won before it is fought. Hồng has begun to fill the notebook with what she admires."
+      "secret": "She pays Ứng Triêu Hồng to sit by Tô Mộ Vân's stall at Hạc Đinh Thị and copy the girl's stroke in her sleeve notebook, so that Kha's promised rematch is won before it is fought. Hồng has begun to fill the notebook with what she admires."
     },
     "person.doi_huyen_nghien": {
       "name": "Đới Huyền Nghiên",
@@ -10133,7 +10133,7 @@
       "role": "The hall-mistress's youngest disciple; writes talismans on petals",
       "appearance": "A round-faced girl of sixteen with petal stains on her sleeves and a habit of humming while she paints.",
       "wants": "To be taught the dusk half by anyone at all, before Kha's fragments are lost with him.",
-      "secret": "She writes dusk-ward petals at night from the fragments Doanh Mộ Vũ (doanh_mo_vu) lent her, and floats them in the brook to see whether they answer. One has begun to sink slowly instead of floating."
+      "secret": "She writes dusk-ward petals at night from the fragments Doanh Mộ Vũ lent her, and floats them in the brook to see whether they answer. One has begun to sink slowly instead of floating."
     },
     "person.ta_quy_hong": {
       "name": "Tạ Quy Hồng",
@@ -10246,7 +10246,7 @@
       "role": "The founder's first disciple and the school's best sword; the price the sword sage wrote for",
       "appearance": "A tall weaver's daughter with a plum-branch hairpin and a long white scar on her neck from a tiger's claw.",
       "wants": "A master past Trúc Cơ, which the school cannot give her.",
-      "secret": "Every month she slips Phí Tầm Mai (phi_tam_mai) a short sword-form to send with her letters to Ninh Hàn Chi in the pines, so the girl turned away at the plum gate is learning the plum blade by post."
+      "secret": "Every month she slips Phí Tầm Mai a short sword-form to send with her letters to Ninh Hàn Chi in the pines, so the girl turned away at the plum gate is learning the plum blade by post."
     },
     "person.mac_chiet_chi": {
       "name": "Mạc Chiết Chi",
@@ -10354,7 +10354,7 @@
       "role": "Elder and master of the spring levy on Lạc Nhạn Hồ; the gate's war voice",
       "appearance": "A huge farmer-built man with a drumstick through his belt and a laugh like a buffalo.",
       "wants": "To march the gate's files into a real war with his own drum at the front before he dies.",
-      "secret": "Each levy day he drinks the gate's wine to the lees and tops the casks up from the lake; Cát Trì Cổ (cat_tri_co) beats the drum on his bad mornings and keeps a tally of the casks."
+      "secret": "Each levy day he drinks the gate's wine to the lees and tops the casks up from the lake; Cát Trì Cổ beats the drum on his bad mornings and keeps a tally of the casks."
     },
     "person.muc_tan_vu": {
       "name": "Mục Tân Vũ",
@@ -10363,7 +10363,7 @@
       "role": "The head's daughter and true disciple; the point of the first file",
       "appearance": "A tall, rangy woman with her father's square jaw, a grey feather in her braid and a point-sword worn high on the back.",
       "wants": "To lead a file into something real, and to prove that the founders' art works by walking it into the grey.",
-      "secret": "She has promised Hình Lạc Nhạn a file of ten to walk into the miasma with her, breathing in turns the way the founders did. For two years she has drilled the ten at night on Hắc Thứu Đài from Thạch Liệt Hàng's notes, which Lương Thủ Hàng (luong_thu_hang) took out of the Roll of Files for her. Đổng Kiên Lũy knows and has said nothing."
+      "secret": "She has promised Hình Lạc Nhạn a file of ten to walk into the miasma with her, breathing in turns the way the founders did. For two years she has drilled the ten at night on Hắc Thứu Đài from Thạch Liệt Hàng's notes, which Lương Thủ Hàng took out of the Roll of Files for her. Đổng Kiên Lũy knows and has said nothing."
     },
     "person.luong_thu_hang": {
       "name": "Lương Thủ Hàng",
@@ -10372,7 +10372,7 @@
       "role": "Keeper of the Roll of Files and the burial rows",
       "appearance": "A thin, bald, plain-faced man with a writing board on a cord round his neck and the names of the dead under his fingernails.",
       "wants": "To see every gap in the burial rows filled with a name, and the Roll of Files made to carry them.",
-      "secret": "In a second book hidden among the row markers he writes the real names the Roll refuses, and Lương Bổ Khuyết (luong_bo_khuyet), who asks each spring whose gap is whose, carries the ink up from the lake."
+      "secret": "In a second book hidden among the row markers he writes the real names the Roll refuses, and Lương Bổ Khuyết, who asks each spring whose gap is whose, carries the ink up from the lake."
     },
     "person.cat_tri_co": {
       "name": "Cát Trì Cổ",
@@ -10388,7 +10388,7 @@
       "role": "The one survivor of the file lost on the Ngư Ca border in the Ferry War",
       "appearance": "A short, heavy man who walks with a stiff left leg and stands in file even when he is alone.",
       "wants": "To hear Tùng Đào's name said aloud at the gate once, and answered.",
-      "secret": "On rest days he walks the Ngư Ca bank counting the raiders' ferries, and has asked Lô Tiểu Ca (lo_tieu_ca) to hold a boat for him one night this autumn."
+      "secret": "On rest days he walks the Ngư Ca bank counting the raiders' ferries, and has asked Lô Tiểu Ca to hold a boat for him one night this autumn."
     },
     "person.la_nhat_hang": {
       "name": "La Nhất Hàng",
@@ -10502,7 +10502,7 @@
       "role": "Elder and keeper of the Pool House at Đàm Ảnh Thành; runs the abbey's scroll trade",
       "appearance": "A handsome, well-fed man in a grey silk robe of better cut than the abbey allows, with a jade weight on his scroll-case.",
       "wants": "To sell the abbey's scrolls at the Counting House's own rate with himself named steward of the trade, and Diệp Tố Quyên out of its way.",
-      "secret": "He has the servants' rice store locked and doles it out by the ladle at dusk to make up the tenth; when Ô Lão Nghiễn (o_lao_nghien) asked for the old measure, he was moved to the boat shed for the first frost."
+      "secret": "He has the servants' rice store locked and doles it out by the ladle at dusk to make up the tenth; when Ô Lão Nghiễn asked for the old measure, he was moved to the boat shed for the first frost."
     },
     "person.tan_dao_anh": {
       "name": "Tần Đảo Ảnh",
@@ -10519,8 +10519,8 @@
       "gloss": "Green bamboo",
       "role": "Steward of the abbey's paper mill at Lục Trúc Thôn and the canes of Vạn Can Lâm",
       "appearance": "A broad, stooped man with pulp to the elbows and a straw hat he wears indoors.",
-      "wants": "One honest sheet-count year, and his grandson Cù Tiểu Can (cu_tieu_can) given a brush instead of the mill.",
-      "secret": "He has ground a quarter of the abbey's finest silver-pine inkstick into the mill's size so his sheets take ink better than any other; Khương Trầm Mặc (khuong_tram_mac) counts her stock each month and blames her apprentices."
+      "wants": "One honest sheet-count year, and his grandson Cù Tiểu Can given a brush instead of the mill.",
+      "secret": "He has ground a quarter of the abbey's finest silver-pine inkstick into the mill's size so his sheets take ink better than any other; Khương Trầm Mặc counts her stock each month and blames her apprentices."
     },
     "person.khuong_tram_mac": {
       "name": "Khương Trầm Mặc",
@@ -10536,7 +10536,7 @@
       "role": "Carries the abbey's door scrolls to the island markets; signs some of them",
       "appearance": "A quick young-looking man with gilt scroll-ends on his pack and a different hat in every market.",
       "wants": "A stall on the mainland with his own name on the sign, and no master above it.",
-      "secret": "He is selling a copy of the abbey's island route book, the tides and customs days, to a Triều Âm smuggler, and Doãn Trục Nhi (doan_truc_nhi), who carries his scrolls, rides along and keeps the price."
+      "secret": "He is selling a copy of the abbey's island route book, the tides and customs days, to a Triều Âm smuggler, and Doãn Trục Nhi, who carries his scrolls, rides along and keeps the price."
     },
     "person.lieu_bach_mieu": {
       "name": "Liễu Bạch Miêu",
@@ -10643,7 +10643,7 @@
       "role": "First elder of Phần Vũ Đường; master of the sittings; negotiates the hall's lease with the palace",
       "appearance": "A compact, grey-cropped man with a burned-smooth face, who listens with his head tilted as if hearing the vent.",
       "wants": "To be head after Hùng, confirmed by the palace, with the vents still the hall's.",
-      "secret": "In 1162 the palace treasurer Vưu Cẩm Thư (vuu_cam_thu) promised him, privately, that the palace would back his succession over the girl if he saw her sent. He did. Now he is settling her rent for the hall. His draft gave the palace the cooled lava where the outer gate sits and the dead stand, and names the leaseholder as the head 'whom its lord confirms'; sealed, it makes the palace's word the hall's succession. Hùng struck the lava out and added a line about the canon given with the banner in 1020, and Tào carries it up without knowing what it means."
+      "secret": "In 1162 the palace treasurer Vưu Cẩm Thư promised him, privately, that the palace would back his succession over the girl if he saw her sent. He did. Now he is settling her rent for the hall. His draft gave the palace the cooled lava where the outer gate sits and the dead stand, and names the leaseholder as the head 'whom its lord confirms'; sealed, it makes the palace's word the hall's succession. Hùng struck the lava out and added a line about the canon given with the banner in 1020, and Tào carries it up without knowing what it means."
     },
     "person.trang_hoi_y": {
       "name": "Trang Hôi Y",
@@ -10652,7 +10652,7 @@
       "role": "Keeper of the Lower Mouth, the hall's sitting places on the vent's flank below the palace's Nest",
       "appearance": "A grey-dusted woman who smells of sulphur and keeps a knotted cord with one knot for every disciple now in the vent.",
       "wants": "Every knot kept tied for one more year, and one sitter of each year's class past the sixth layer.",
-      "secret": "She is writing a second roll in her own hand of every sitter who burned in the vent since 1162, with the cause, to put in the Hall of Spoils' book as proof that the palace's rent counts the hall's dead as structures. Three of the names are men Tào Tẫn Kiên (tao_tan_kien) sent in, and she has not told him she is writing it."
+      "secret": "She is writing a second roll in her own hand of every sitter who burned in the vent since 1162, with the cause, to put in the Hall of Spoils' book as proof that the palace's rent counts the hall's dead as structures. Three of the names are men Tào Tẫn Kiên sent in, and she has not told him she is writing it."
     },
     "person.doi_liet_cuong": {
       "name": "Đới Liệt Cương",
@@ -10661,7 +10661,7 @@
       "role": "Captain of the hall's levy; guards the road between Tang Điền and the Fire Court",
       "appearance": "A loud silk-trader's son with a broken nose who wears the hall's red sash over a merchant's coat.",
       "wants": "The levy off the palace road, and one duel on the Fire Court's stair.",
-      "secret": "He is forging the tribute stubs to show his levy at half strength, so the envoy Bình Viễn Khách (binh_vien_khach) counts fewer days, and his silk-trader father in Tang Điền ties the forged bundles. The envoy's own clerk has begun to count the road posts."
+      "secret": "He is forging the tribute stubs to show his levy at half strength, so the envoy Bình Viễn Khách counts fewer days, and his silk-trader father in Tang Điền ties the forged bundles. The envoy's own clerk has begun to count the road posts."
     },
     "person.hac_dan_thach": {
       "name": "Hác Đan Thạch",
@@ -10717,14 +10717,14 @@
       "name_han": "嵇守烈",
       "gloss": "Keeps the fire",
       "role": "Hùng Phần Vũ's first disciple; the first who died in the vents",
-      "cause": "died in the vent at the hall's first sitting (A310)"
+      "cause": "died in the vent at the hall's first sitting"
     },
     "person.tuan_ha_y": {
       "name": "Tuân Hà Y",
       "name_han": "荀霞衣",
       "gloss": "Robe of red clouds",
       "role": "Hùng Phần Vũ's Dao partner; mother of Hùng Diễm Nhi",
-      "cause": "died in the vent's mouth attempting the Red Wall Rebirth (N-phan_vu-04)"
+      "cause": "died in the vent's mouth attempting the Red Wall Rebirth"
     },
     "person.tiet_hoanh_sa": {
       "name": "Tiết Hoành Sa",
@@ -10791,7 +10791,7 @@
       "role": "Swordswoman back from twenty years on the caravan roads",
       "appearance": "Burnt dark by the road, with a scar that pulls one corner of her mouth into a smile she does not mean.",
       "wants": "To ride south and see for herself that the company's contract is kept, and a first hire for Viên Tịch Chiếu.",
-      "secret": "She is collecting the names of the nine southern dead from the drivers' talk at the valley mouth, over the wine Yên Lạc Tụ (yen_lac_tu) buys, and has seven in a list in her saddle bag."
+      "secret": "She is collecting the names of the nine southern dead from the drivers' talk at the valley mouth, over the wine Yên Lạc Tụ buys, and has seven in a list in her saddle bag."
     },
     "person.au_duong_kien": {
       "name": "Âu Dương Kiên",
@@ -10800,7 +10800,7 @@
       "role": "Warden of Can Tương Khoáng, the ore the valley's swords are made of",
       "appearance": "A square, slow-spoken miner with a sword he uses mostly to point at ore.",
       "wants": "Hứa Ngân Sơn out of the shaft before the roof goes, and his son wed to a polisher.",
-      "secret": "He keeps back one sack in twenty from the Thối Tinh Môn cart, in a hollow he cut in the old shaft, and tests it with a pestle. The lump he rang this spring sang a clear note, which he has told no one. His son Âu Dương Tuyền (au_duong_tuyen), who loads the carts, has noticed the loads run light."
+      "secret": "He keeps back one sack in twenty from the Thối Tinh Môn cart, in a hollow he cut in the old shaft, and tests it with a pestle. The lump he rang this spring sang a clear note, which he has told no one. His son Âu Dương Tuyền, who loads the carts, has noticed the loads run light."
     },
     "person.kieu_tinh_son": {
       "name": "Kiều Tĩnh Sơn",
@@ -10848,9 +10848,9 @@
       "name": "Quách Lĩnh Thù",
       "name_han": "郭領酬",
       "gloss": "Takes the fee (and nothing past it)",
-      "role": "Founder of Phất Y Cốc (560, A225); a Wind-rooted hired sword who cut the valley's saying on its lintel",
+      "role": "Founder of Phất Y Cốc (560); a Wind-rooted hired sword who cut the valley's saying on its lintel",
       "appearance": "Remembered as a lean swordsman of the grass with a hawk's pinion in his hair, said never to have been seen hurrying.",
-      "cause": "walked out of the valley in 790 and was never seen there again (the valley counts his death from that day); seen off from Tống Khách Thị in 900 (A138) and went to die alone, age 430"
+      "cause": "walked out of the valley in 790 and was never seen there again (the valley counts his death from that day); seen off from Tống Khách Thị in 900 and went to die alone, age 430"
     },
     "person.lieu_hanh_van": {
       "name": "Liễu Hành Vân",
@@ -10885,7 +10885,7 @@
       "role": "Sử Hoành Dực's daughter; second at the vein fort of Đan Sơn Mạch",
       "appearance": "Her father's build and her mother's calm, with her mother's old hairpin worn every day.",
       "wants": "Her father out of the war, and a peace letter written in her own hand.",
-      "secret": "She is writing to Cố Dạ Lan (co_da_lan), who killed her mother, asking to meet under a white banner on the pass. She has burned two drafts and sent none."
+      "secret": "She is writing to Cố Dạ Lan, who killed her mother, asking to meet under a white banner on the pass. She has burned two drafts and sent none."
     },
     "person.mao_khai_dan": {
       "name": "Mao Khải Đán",
@@ -10894,7 +10894,7 @@
       "role": "Steward of the outer gate; plays the dawn flute and holds the Feather Kindling",
       "appearance": "A bent, smiling old man with a stonemason's hands and a bamboo flute worn smooth at the holes.",
       "wants": "Kha Thanh Miêu kept out of the Wutong Court, and a flute-player to follow him.",
-      "secret": "He passes or fails each child at the Feather Kindling by the first note of the dawn flute: a flat note fails. He has never written the rule down, and Minh Tảo Hà (minh_tao_ha) has begun to play the flat note on purpose."
+      "secret": "He passes or fails each child at the Feather Kindling by the first note of the dawn flute: a flat note fails. He has never written the rule down, and Minh Tảo Hà has begun to play the flat note on purpose."
     },
     "person.an_thuy_vu": {
       "name": "An Thúy Vũ",
@@ -10903,7 +10903,7 @@
       "role": "Bird keeper of the Wutong Court",
       "appearance": "A quiet woman in green with a blue-backed spirit bird that never leaves her collar.",
       "wants": "Vu Ngô Đồng to take his palms off the tree for one night.",
-      "secret": "She is raising a red-crested chick on the great wutong's fallen seed, to see whether a bird can carry the tree's life. It is the seed Kế Chu Sa (ke_chu_sa) cannot brew without."
+      "secret": "She is raising a red-crested chick on the great wutong's fallen seed, to see whether a bird can carry the tree's life. It is the seed Kế Chu Sa cannot brew without."
     },
     "person.thu_ngan_hanh": {
       "name": "Thư Ngạn Hành",
@@ -10912,7 +10912,7 @@
       "role": "Envoy of the Hall of Trust to the northern sects",
       "appearance": "A long, courteous man with a port-city accent and the cleanest hand in the palace.",
       "wants": "A letter from Băng Tâm that names Cô Thành, in someone's hand.",
-      "secret": "He reads every Hall of Trust letter aloud to Ngụy Thanh Hàn (nguy_thanh_han) over wine before delivering it, and Ngụy pays in northern pepper."
+      "secret": "He reads every Hall of Trust letter aloud to Ngụy Thanh Hàn over wine before delivering it, and Ngụy pays in northern pepper."
     },
     "person.dang_phi_diem": {
       "name": "Đằng Phi Diễm",
@@ -10921,7 +10921,7 @@
       "role": "The inner gate's best fan; holds the top step of the stair",
       "appearance": "Tall, red-haired from the vent and unsmiling, with not one burn on her sleeves.",
       "wants": "Kết Đan before Du Diễm Ca.",
-      "secret": "She practises the Feather Fan at night against a post of black stone from the Ash Seat's lip, which is forbidden, and her sleeves have begun to scorch. Vi Tịch Hôi (vi_tich_hoi) has seen and says nothing."
+      "secret": "She practises the Feather Fan at night against a post of black stone from the Ash Seat's lip, which is forbidden, and her sleeves have begun to scorch. Vi Tịch Hôi has seen and says nothing."
     },
     "person.hung_diem_nhi": {
       "name": "Hùng Diễm Nhi",
@@ -10930,7 +10930,7 @@
       "role": "Hùng Phần Vũ's daughter, the palace's ward since she asked to go at twelve; serves at the Nest on the vent's lip",
       "appearance": "Thick-armed and short-haired, with the burn-mottled skin of the vents under her inner-gate red.",
       "wants": "Her father's hall free, and the chair of it her own.",
-      "secret": "She feeds her cousin Hùng Liệt Nha (hung_liet_nha) small true things so he keeps writing Tào Tẫn Kiên that she trusts him, and writes the real ones to Trang Hôi Y (trang_hoi_y) down the hundred paces."
+      "secret": "She feeds her cousin Hùng Liệt Nha small true things so he keeps writing Tào Tẫn Kiên that she trusts him, and writes the real ones to Trang Hôi Y down the hundred paces."
     },
     "person.tang_tuc_lac": {
       "name": "Tang Tục Lạc",
@@ -10939,7 +10939,7 @@
       "role": "Tang Kế Ti's son; carries silk between the Nest and Chức Hà Các",
       "appearance": "A good-looking, easy man who always has a fire-silk scarf that is not quite the palace's colour.",
       "wants": "Thân Vân Cẩm's yes, and a trade that is his own.",
-      "secret": "He practises the Nest's splice on a spare reel in the stable at night to prove to his mother Tang Kế Ti (tang_ke_ti) he can keep the array, and has ruined two reels."
+      "secret": "He practises the Nest's splice on a spare reel in the stable at night to prove to his mother Tang Kế Ti he can keep the array, and has ruined two reels."
     },
     "person.bac_dich_thanh": {
       "name": "Bạc Địch Thanh",
@@ -11088,7 +11088,7 @@
       "role": "An outer disciple of pure Wood whom the great wutong answers",
       "appearance": "A round-faced girl of eighteen with green under her fingernails, who talks to the potted wutong saplings in the outer court.",
       "wants": "To not be the tree's food.",
-      "secret": "She goes to the great wutong at night and asks it questions, and it answers; she has begun answering back, telling it the court's news. An Thúy Vũ (an_thuy_vu) has seen her footprints in the dew."
+      "secret": "She goes to the great wutong at night and asks it questions, and it answers; she has begun answering back, telling it the court's news. An Thúy Vũ has seen her footprints in the dew."
     },
     "person.ma_tieu_hoa": {
       "name": "Ma Tiểu Hòa",
@@ -11618,7 +11618,7 @@
       "role": "Master of the Hall of Benevolence (Nhân Đường): granaries, healers, the outer gate's rice",
       "appearance": "A short, sun-browned man who still rolls his trousers to the knee and walks the paddies before every council.",
       "wants": "Granaries full to the next famine.",
-      "secret": "He keeps a sealed granary of four hundred sacks off the books at Hoàng Vân Thành for a famine the palace says will not come. Cốc Thu Thành (coc_thu_thanh) is the only other who knows."
+      "secret": "He keeps a sealed granary of four hundred sacks off the books at Hoàng Vân Thành for a famine the palace says will not come. Cốc Thu Thành is the only other who knows."
     },
     "person.ke_chu_sa": {
       "name": "Kế Chu Sa",
@@ -11627,7 +11627,7 @@
       "role": "The palace's alchemist, at the furnace on Chu Sa Tuyền",
       "appearance": "A sharp-chinned woman whose lips are stained red from tasting cinnabar, with a fever flush she never loses.",
       "wants": "Vu Ngô Đồng's Nguyên Anh pill, brewed without the dying tree.",
-      "secret": "She is trying a substitute for the pill on the outer gate's tea servants, a thimble at a time, and logs their headaches in her book. Kiều Đan Lô (kieu_dan_lo) has noticed the servants' cups."
+      "secret": "She is trying a substitute for the pill on the outer gate's tea servants, a thimble at a time, and logs their headaches in her book. Kiều Đan Lô has noticed the servants' cups."
     },
     "person.vuu_cam_thu": {
       "name": "Vưu Cẩm Thư",
@@ -11636,7 +11636,7 @@
       "role": "Master of the Hall of Trust (Tín Đường): treasury, the Hall of Spoils, tribute and envoys",
       "appearance": "A handsome, heavy-lidded woman in brocade the colour of old embers, who carries the Hall of Spoils' three keys on a red cord.",
       "wants": "The Nest paid for without a rent on the vents.",
-      "secret": "She keeps a private book pricing everything in the Hall of Spoils, the unnamed red sword included, in case the palace must sell to pay for the Nest. Bối Tàng Ngôn (boi_tang_ngon) dusts the sword and does not know."
+      "secret": "She keeps a private book pricing everything in the Hall of Spoils, the unnamed red sword included, in case the palace must sell to pay for the Nest. Bối Tàng Ngôn dusts the sword and does not know."
     },
     "person.phan_vong_hai": {
       "name": "Phàn Vọng Hải",
@@ -11645,7 +11645,7 @@
       "role": "Admiral of the palace fleet at Thạch Cơ Thành (Hall of Righteousness)",
       "appearance": "Big-shouldered and salt-cracked, with a diver's slow breath and a laugh you hear before you see the ship.",
       "wants": "A coast with no unlit sails, and the pirate's sabre in his own hands.",
-      "secret": "He pays Ô Trầm Châu (o_tram_chau) to bring up the lost sabre for himself and not for the palace, and means to keep it if it is found."
+      "secret": "He pays Ô Trầm Châu to bring up the lost sabre for himself and not for the palace, and means to keep it if it is found."
     },
     "person.hach_chu_lang": {
       "name": "Hách Chu Lăng",
@@ -11654,7 +11654,7 @@
       "role": "Warden of Đan Sơn Mạch, the cinnabar vein on the Pivot's border",
       "appearance": "A square, red-handed woman with a thunder burn across her jaw and cinnabar dust in every seam of her armour.",
       "wants": "Cố Dạ Lan before the vein's snow.",
-      "secret": "She sends Mông Chu Tiêu (mong_chu_tieu) a dozen men a month under false names, off the palace's muster, to hold the vein wall if the palace stops paying."
+      "secret": "She sends Mông Chu Tiêu a dozen men a month under false names, off the palace's muster, to hold the vein wall if the palace stops paying."
     },
     "person.chu_tri_am": {
       "name": "Chử Trì Âm",
@@ -11663,7 +11663,7 @@
       "role": "Guest elder: a Thính Vũ swordsman taken in 1156 who stayed; writes to Quan Vũ Thanh for the head's disciple",
       "appearance": "A grey, narrow man who sits with his back to walls and wears the Tower's blue under a guest's plain robe.",
       "wants": "Word that someone at the Tower reads his letters.",
-      "secret": "He makes a small clay figure of Kỷ Vãn Tình (ky_van_tinh) each night and sets it in his window facing the pass, and has filled a shelf."
+      "secret": "He makes a small clay figure of Kỷ Vãn Tình each night and sets it in his window facing the pass, and has filled a shelf."
     },
     "person.thich_hong_linh": {
       "name": "Thích Hồng Linh",
@@ -11672,7 +11672,7 @@
       "role": "Fan master of the inner gate (Hall of Righteousness)",
       "appearance": "Lean and burn-freckled, with both sleeves scorched to the elbow and a closed fan she uses as a pointer.",
       "wants": "Her best fan to outlast the stair duels.",
-      "secret": "She writes to Tào Tẫn Kiên (tao_tan_kien) in the vent-village tongue, asking him not to sit the last sitting. She has sent it three times and he answers with weiqi moves."
+      "secret": "She writes to Tào Tẫn Kiên in the vent-village tongue, asking him not to sit the last sitting. She has sent it three times and he answers with weiqi moves."
     },
     "person.lo_van_khanh": {
       "name": "Lộ Văn Khánh",
@@ -11781,7 +11781,7 @@
       "role": "Paper-mistress of the pavilion: birch bark, resin, frost and the paper road to the palace",
       "appearance": "A tall woman with resin-stained hands and a birch-bark hat, who can tell a sheet's maker by its smell.",
       "wants": "To buy next winter's bark with the north shore's silver and clear the lake villages' old debts from the ledger.",
-      "secret": "She is training Bùi Tố Chỉ (bui_to_chi) to smell a sheet's maker in secret, against the founder's rule that first-years learn no craft, because the girl's hands are better than her own."
+      "secret": "She is training Bùi Tố Chỉ to smell a sheet's maker in secret, against the founder's rule that first-years learn no craft, because the girl's hands are better than her own."
     },
     "person.khong_da_hanh": {
       "name": "Khổng Dạ Hành",
@@ -11898,7 +11898,7 @@
       "role": "Guest elder and sword teacher of the hall; the man Tư Không Hạc Niên beat in 1130",
       "appearance": "A tall, grey, beautifully dressed swordsman gone to seed, who drinks with his left hand so that his right stays steady.",
       "wants": "A second duel with Tư Không Hạc Niên before one of them dies.",
-      "secret": "For a year he has sent the sage unsigned insults under Quách Độ Ảnh's (quach_do_anh) name, so that Tư Không comes for the pupil and takes him away from the hall."
+      "secret": "For a year he has sent the sage unsigned insults under Quách Độ Ảnh's name, so that Tư Không comes for the pupil and takes him away from the hall."
     },
     "person.tich_lang_tung": {
       "name": "Tịch Lang Tung",
@@ -11907,7 +11907,7 @@
       "role": "Co-founder and chief guide of the hall",
       "appearance": "A cheerful, bow-legged mountain guide who carries a basket on his back in every season.",
       "wants": "To get Hướng Thiết Lan off the Hall of Cold Law's oath without making her lie.",
-      "secret": "Every spring he builds a hut a little higher in the larches above the gate, where neither the hermitage nor the lodge may go, and Ngưu Phá Sơn (nguu_pha_son) carries the planks up in the mushroom basket."
+      "secret": "Every spring he builds a hut a little higher in the larches above the gate, where neither the hermitage nor the lodge may go, and Ngưu Phá Sơn carries the planks up in the mushroom basket."
     },
     "person.thang_phuc_tuyet": {
       "name": "Thang Phục Tuyết",
@@ -11916,7 +11916,7 @@
       "role": "A Pavilion outer disciple who failed the Frost Test three times",
       "appearance": "A stiff, careful man who still sits like a Băng Tâm disciple and hates that he does.",
       "wants": "To prove that a Pavilion reject can make a swordsman.",
-      "secret": "Each solstice night he sits his pupils through a Frost Test of his own on the lodge pond and fails whom he likes, so that none can leave him for the Pavilion. Ngô Hàn Đạc (ngo_han_dac) has now failed it twice here too."
+      "secret": "Each solstice night he sits his pupils through a Frost Test of his own on the lodge pond and fails whom he likes, so that none can leave him for the Pavilion. Ngô Hàn Đạc has now failed it twice here too."
     },
     "person.lu_hoi_lo": {
       "name": "Lữ Hồi Lộ",
@@ -11964,7 +11964,7 @@
       "name": "Tiêu Kiến Quang",
       "name_han": "蕭見光",
       "gloss": "Saw the light",
-      "role": "The Hòe Âm hunter who found the sealed sword cave in 930 (A108); great-grandfather of Tiêu Vấn Phong",
+      "role": "The Hòe Âm hunter who found the sealed sword cave in 930; great-grandfather of Tiêu Vấn Phong",
       "appearance": "Remembered as a short, wiry hunter with one white eyebrow where the cave's cold light singed it.",
       "cause": "old age (105), still searching the mountain for the cave"
     },
@@ -12024,7 +12024,7 @@
       "role": "Guest elder and the valley's furnace-master; the last alchemist of Lăng Tiêu Các",
       "appearance": "A gaunt man with burn-scarred forearms who keeps a bronze censer with a live coal in it on a chain at his belt.",
       "wants": "To learn whether anyone of Lăng Tiêu still lives who remembers whose furnace it was, before they come looking for him.",
-      "secret": "He is copying the pill hall's forbidden recipes onto Phùng Lục Ngạc's (phung_luc_ngac) practice sheets, a page a night, so something of Lăng Tiêu outlives him; he tells her they are exercises."
+      "secret": "He is copying the pill hall's forbidden recipes onto Phùng Lục Ngạc's practice sheets, a page a night, so something of Lăng Tiêu outlives him; he tells her they are exercises."
     },
     "person.lu_niem_ha": {
       "name": "Lữ Niệm Hà",
@@ -12033,7 +12033,7 @@
       "role": "The mistress's true disciple; a ferryman's daughter of Đào Sa, orphaned in the Ferry War",
       "appearance": "A wiry woman with a ferryman's hands, who keeps a burnt nail from the Đào Sa landing on a string round her neck.",
       "wants": "To walk her brother out of Lạc Hà and onto the valley's landing, and never again to put a child under fifteen on the dike list.",
-      "secret": "She is buying the oldest orphans' dike days back from Ông Khổ Sâm (ong_kho_sam) one name at a time out of her own pill-sale stipend, and has bought nine; Ông has noticed the coin and priced the days up."
+      "secret": "She is buying the oldest orphans' dike days back from Ông Khổ Sâm one name at a time out of her own pill-sale stipend, and has bought nine; Ông has noticed the coin and priced the days up."
     },
     "person.mai_thu_dien": {
       "name": "Mai Thủ Điền",
@@ -12042,7 +12042,7 @@
       "role": "Field-warden of the herb terraces; holds the Grain Rain canon after the mistress",
       "appearance": "A bent old farmer with a hoe he will not let anyone else carry and a knee that tells him the rain.",
       "wants": "To keep the terraces tended by weeders of fifteen and over, and to die in his own field with a seed of his herb in each hand.",
-      "secret": "Each flood season he hides six of his best weeders in the disused drying-shed on dike-list mornings and has them written down as sick; Nghiêm Kim Ngân (nghiem_kim_ngan) signs the sick-roll and asks no questions."
+      "secret": "Each flood season he hides six of his best weeders in the disused drying-shed on dike-list mornings and has them written down as sick; Nghiêm Kim Ngân signs the sick-roll and asks no questions."
     },
     "person.phung_luc_ngac": {
       "name": "Phùng Lục Ngạc",
@@ -13069,7 +13069,7 @@
       "role": "Keeper of Tàng Ước Các, the archive of the North Star Compact",
       "appearance": "Bent and frail, sharp-eyed, black to the wrists from grinding ink; she keeps the archive's keys on a cord around her neck and touches them when she speaks.",
       "wants": "To find the tally's lost half before her years run out, and to leave the archive to a keeper who will keep it as she has.",
-      "secret": "In 1188 the head came to the archive at night, took the guard roll of Tinh Tủy Mạch for 803, and she sealed the shelf behind him without asking why. She has forgotten that she herself copied a duplicate of it in 803, among the dead lists, without reading what she copied. She has also known since the first ink Họa Tinh Đường sold her archive that its rain-fast stroke is the blood-ink writ of Thorn and Ink Verses with the blood taken out: the copy the Pivot seized at Cửu Thiều Cung's fall (C005) is on her own shelves. She came north to the founder's burial in 1137 to tell Kỷ Ngân Chúc that she would go on buying the ink, and she does."
+      "secret": "In 1188 the head came to the archive at night, took the guard roll of Tinh Tủy Mạch for 803, and she sealed the shelf behind him without asking why. She has forgotten that she herself copied a duplicate of it in 803, among the dead lists, without reading what she copied. She has also known since the first ink Họa Tinh Đường sold her archive that its rain-fast stroke is the blood-ink writ of Thorn and Ink Verses with the blood taken out: the copy the Pivot seized at Cửu Thiều Cung's fall is on her own shelves. She came north to the founder's burial in 1137 to tell Kỷ Ngân Chúc that she would go on buying the ink, and she does."
     },
     "person.cong_ton_duan": {
       "name": "Công Tôn Duẫn",
@@ -13116,7 +13116,7 @@
       "gloss": "He who hears the thunder",
       "role": "Author of the Văn Lôi Kinh and first master of the Hall of Echoes; a drummer's boy of fallen Khải Lôi",
       "appearance": "Remembered with drum-callused palms and one ear always turned to the sky.",
-      "cause": "killed at Chiết Kích Nguyên covering the founder's withdrawal (C017)"
+      "cause": "killed at Chiết Kích Nguyên covering the founder's withdrawal"
     },
     "person.dieu_tram_hoa": {
       "name": "Diêu Trảm Hoa",
@@ -13124,7 +13124,7 @@
       "gloss": "He who cuts down flowers",
       "role": "The founder's war captain on the Petal Shore",
       "appearance": "Remembered as a red-bearded man who fought bareheaded in the rain.",
-      "cause": "burned with Hồng Vũ Thành in the War of the Petal Shore (C127)"
+      "cause": "burned with Hồng Vũ Thành in the War of the Petal Shore"
     },
     "person.van_hai_kho": {
       "name": "Văn Hải Khô",
@@ -13140,7 +13140,7 @@
       "gloss": "Iron pillar",
       "role": "The Tower's first lightning-rod man; held Thủ Lôi Bảo for nine days",
       "appearance": "Remembered as a huge man who stood bareheaded on the wall in storms.",
-      "cause": "burned with Thủ Lôi Bảo in the Thunder Vein War (V161)"
+      "cause": "burned with Thủ Lôi Bảo in the Thunder Vein War"
     },
     "person.ky_van_tinh": {
       "name": "Kỷ Vãn Tình",
@@ -13148,7 +13148,7 @@
       "gloss": "The evening clears after rain",
       "role": "The head's Dao partner and Mạnh Lưu Ly's mother; commanded the rear guard at Đan Sơn Mạch",
       "appearance": "Remembered as a tall ferryman's daughter who laughed loudly and wore her hair cut short for the sword.",
-      "cause": "killed holding the pass at Đan Sơn Mạch (N-thinh_vu-08)"
+      "cause": "killed holding the pass at Đan Sơn Mạch"
     },
     "person.khuc_thanh_dien": {
       "name": "Khúc Thanh Điện",
@@ -13175,7 +13175,7 @@
       "role": "Clerk of the Tower's stores; the Pivot's counter",
       "appearance": "A neat, forgettable man with an ink callus on his middle finger and a habit of moving his lips as people pass.",
       "wants": "To die in his bed in Thạch Kiều Thành with both his ledgers burned unread.",
-      "secret": "He pads the Tower's stores count by one sack in fifty so the Pivot's envoys never learn the exact number, and sends them a second copy each season. Tiết Thu Bạch (tiet_thu_bach), who tallies the stores, has found the padding."
+      "secret": "He pads the Tower's stores count by one sack in fifty so the Pivot's envoys never learn the exact number, and sends them a second copy each season. Tiết Thu Bạch, who tallies the stores, has found the padding."
     },
     "person.uc_da_diep": {
       "name": "Úc Đả Diệp",
@@ -13184,7 +13184,7 @@
       "role": "Xuyên Lâm Môn's surety at the new seat since 1170; the head of Xuyên Lâm's nephew",
       "appearance": "A big, easy man in a green Xuyên Lâm tunic under a borrowed black cloak, a bamboo staff over his shoulder.",
       "wants": "To go home to Xuyên Lâm when his son Úc Yên Vũ is grown, and not be thanked for staying.",
-      "secret": "Nights on the ridge road he teaches the outer gate's mine boys the Xuyên Lâm staff forms, against the rule that the surety be taught nothing back; Sa Bất Ngữ (sa_bat_ngu) keeps the door and listens to the road."
+      "secret": "Nights on the ridge road he teaches the outer gate's mine boys the Xuyên Lâm staff forms, against the rule that the surety be taught nothing back; Sa Bất Ngữ keeps the door and listens to the road."
     },
     "person.dam_van_chung": {
       "name": "Đàm Vãn Chung",
@@ -13202,7 +13202,7 @@
       "role": "Steward of the outer gate; rings the Kinh Trập Bell Test",
       "appearance": "A stooped, kindly man with a herder's crook he uses as a pointer.",
       "wants": "For Nhạc Cửu Hương to hear the bell once more before the yard is closed to him.",
-      "secret": "For three springs he has rung the bell a hair louder for Nhiêu Hạ Lôi (nhieu_ha_loi), who has not reached Metal 45, to see whether the girl will walk in on it. Tưởng Lậu Thanh has begun to test his bronze."
+      "secret": "For three springs he has rung the bell a hair louder for Nhiêu Hạ Lôi, who has not reached Metal 45, to see whether the girl will walk in on it. Tưởng Lậu Thanh has begun to test his bronze."
     },
     "person.ton_tuyet_bich": {
       "name": "Tôn Tuyệt Bích",
@@ -13211,7 +13211,7 @@
       "role": "Cố Dạ Lan's youngest disciple; the inner gate's best duelist",
       "appearance": "A hard, hawk-nosed man with two names stitched in red on his left sleeve.",
       "wants": "A third loss he can learn from, to someone worth a red stitch.",
-      "secret": "He is writing to the two men who beat him to arrange a third duel on neutral ground, and has told Phương Đoạn Vũ (phuong_doan_vu), who would forbid it, that the letters are to a cousin."
+      "secret": "He is writing to the two men who beat him to arrange a third duel on neutral ground, and has told Phương Đoạn Vũ, who would forbid it, that the letters are to a cousin."
     },
     "person.diep_an_thu": {
       "name": "Diệp Ẩn Thư",
@@ -13220,7 +13220,7 @@
       "role": "Inner disciple who reads a righteous sword manual by night",
       "appearance": "A quiet woman with ink-stained cuffs, who sheathes her sword before she bows.",
       "wants": "To teach a righteous sword to one student who will not be sent south as a weapon.",
-      "secret": "She leaves a copied page of the manual each week in the washing shed for Khúc Tiểu Thạch (khuc_tieu_thach), who has no Fire and nowhere to be a weapon, and checks that it has been turned."
+      "secret": "She leaves a copied page of the manual each week in the washing shed for Khúc Tiểu Thạch, who has no Fire and nowhere to be a weapon, and checks that it has been turned."
     },
     "person.luc_nhi_thinh": {
       "name": "Lục Nhĩ Thính",
@@ -13299,7 +13299,7 @@
       "role": "Keeps the Tower's house at Lãng Hoa Thành on the coast",
       "appearance": "Salt in her hair, a coast-house key on a cord, and never a seat with her back to the window.",
       "wants": "The second half of the stroke next spring, and the glue buyer's trips north ended for good.",
-      "secret": "Three painters in the coast house forge the Dipper talismans of Họa Tinh Đường, the Pivot's vassal, in glue bought from a yard at Lộc Uyển, where the Pivot forbids anyone to hunt the deer (A086). Lạc Tố Bình thinks the Tower wants the stroke for its own writs."
+      "secret": "Three painters in the coast house forge the Dipper talismans of Họa Tinh Đường, the Pivot's vassal, in glue bought from a yard at Lộc Uyển, where the Pivot forbids anyone to hunt the deer. Lạc Tố Bình thinks the Tower wants the stroke for its own writs."
     },
     "person.ong_vu_hoa": {
       "name": "Ông Vũ Hoa",
@@ -13394,7 +13394,7 @@
       "role": "Outer disciple from Thu Trì, admitted on Metal 31; homesick for the rain",
       "appearance": "A soft-faced boy who keeps a cup on the window sill to catch rain and is disappointed by the ridge's dry thunder.",
       "wants": "To be sent back to the old tower to serve in the rain.",
-      "secret": "He hears the Kinh Trập bell in his chest each spring and deliberately does not walk in, so the ridge will send him south. Bộc Thủ Chung (boc_thu_chung) has noticed his Metal is rising anyway."
+      "secret": "He hears the Kinh Trập bell in his chest each spring and deliberately does not walk in, so the ridge will send him south. Bộc Thủ Chung has noticed his Metal is rising anyway."
     },
     "person.nghiem_to_to": {
       "name": "Nghiêm Tố Tố",
@@ -13403,7 +13403,7 @@
       "role": "Outer disciple whose brother deserted to Xuyên Lâm Môn in 1177; his lamp still burns",
       "appearance": "A tall, solemn girl with a bamboo comb she says is from home, though it is from Xuyên Lâm.",
       "wants": "To see her brother's lamp, and him, within the same year.",
-      "secret": "Each month she tops her brother's lamp with a thimble of oil stolen from Thang Tiểu Chúc's (thang_tieu_chuc) jar, so it burns bright when the vault's law would let it dim."
+      "secret": "Each month she tops her brother's lamp with a thimble of oil stolen from Thang Tiểu Chúc's jar, so it burns bright when the vault's law would let it dim."
     },
     "person.tran_sau_vu": {
       "name": "Trần Sậu Vũ",
@@ -13889,7 +13889,7 @@
       "gloss": "Waiting for spring (and its thunder)",
       "role": "True disciple of the Thunder Hall; a ridge-born Thunder who claims Khải Lôi's blood",
       "appearance": "Broad and sunburnt, scarred from the left ear to the collarbone in a white fern of lightning, with a peach-wood drumstick pushed through his belt.",
-      "wants": "To open the realm Hầu Xuân Lôi sealed in 470 (C035), take the Xuân Lôi Cổ and the rest of Khải Lôi's canon, and raise the Gate That Opens the Thunder again, inside the Tower or out of it.",
+      "wants": "To open the realm Hầu Xuân Lôi sealed in 470, take the Xuân Lôi Cổ and the rest of Khải Lôi's canon, and raise the Gate That Opens the Thunder again, inside the Tower or out of it.",
       "secret": "The drumstick hums near three places on the ridge. He has told his master about one."
     },
     "person.kieu_man_lau": {
@@ -13908,7 +13908,7 @@
       "role": "Forge master at Tử Kim Khoáng: the Tower's rain-chains, swords and lightning rods",
       "appearance": "A short, square man with burn-mottled arms and no eyebrows, who stops talking when the sky darkens and goes to his anvil.",
       "wants": "One lightning rod that does not bring the strike to the man who holds it.",
-      "secret": "He is recasting Mạnh Lưu Ly's (manh_luu_ly) glass sword a third time, in a storm, and has not told her. It carries the flaw he put in the second on purpose, so that it breaks if she is ever made to raise it against the head."
+      "secret": "He is recasting Mạnh Lưu Ly's glass sword a third time, in a storm, and has not told her. It carries the flaw he put in the second on purpose, so that it breaks if she is ever made to raise it against the head."
     },
     "person.phuong_doan_vu": {
       "name": "Phương Đoạn Vũ",
@@ -13917,7 +13917,7 @@
       "role": "Drillmaster of the War Hall; one of four who came out of the rear guard at Đan Sơn Mạch",
       "appearance": "A lean, sunken-cheeked man in a soaked grey robe, always soaked, because he drills in the rain and does not change.",
       "wants": "To die on the climb of Liệt Khuyết Phong, not in the rain of the pass.",
-      "secret": "He is writing out Kỷ Vãn Tình's last order a line a month in a letter to Mạnh Lưu Ly (manh_luu_ly), and has stopped on the line that names the head."
+      "secret": "He is writing out Kỷ Vãn Tình's last order a line a month in a letter to Mạnh Lưu Ly, and has stopped on the line that names the head."
     },
     "person.hua_thanh_diem": {
       "name": "Hứa Thanh Diêm",
@@ -13926,7 +13926,7 @@
       "role": "Envoy of the Tower to the south and the vassals; went with Quan Vũ Thanh to Phượng Minh in 1185",
       "appearance": "A round-faced woman in a green-lined rain cloak who carries her own tea and never drinks a host's.",
       "wants": "Vu Ngô Đồng's terms in writing, in the Tower's own hand, before Quan Vũ Thanh's span ends.",
-      "secret": "She passes Vu Ngô Đồng (vu_ngo_dong) the Rain faction's moods in her tea notes, a season at a time, under cover of talking about leaf, and he has begun to answer in the same code."
+      "secret": "She passes Vu Ngô Đồng the Rain faction's moods in her tea notes, a season at a time, under cover of talking about leaf, and he has begun to answer in the same code."
     },
     "person.tuong_lau_thanh": {
       "name": "Tưởng Lậu Thanh",
@@ -13935,7 +13935,7 @@
       "role": "Master of the Hall of Rules and keeper of the Tower's water clock; runs the Kinh Trập Bell Test",
       "appearance": "A bony old man who speaks in the rhythm of dripping water and taps a bronze cup with one finger while he listens.",
       "wants": "The water clock never again to need a hand between its drops.",
-      "secret": "He keeps a second water clock, set a drop behind the first, to learn whether it is the Tower's rule or its clock that is slipping, and it has drifted by an hour a year. Thái Canh Lậu (thai_canh_lau), who tends the first, has not been told."
+      "secret": "He keeps a second water clock, set a drop behind the first, to learn whether it is the Tower's rule or its clock that is slipping, and it has drifted by an hour a year. Thái Canh Lậu, who tends the first, has not been told."
     },
     "person.lu_tan_ha": {
       "name": "Lư Tàn Hà",
@@ -13944,7 +13944,7 @@
       "role": "Grand elder; one of the founder's four living disciples, keeper of the withered lotus and the lake graves of Tàn Hà Hồ",
       "appearance": "A tiny, brown old woman who sits on the lake shore in every rain without a hat, her hands folded in her sleeves.",
       "wants": "To be put into the lake herself on a night of rain, with a lotus to hear it.",
-      "secret": "By night she has Lư Hà Tịnh (lu_ha_tinh) row out the ashes of the deserters the Tower's law refuses a burial, and lowers them beside the founder."
+      "secret": "By night she has Lư Hà Tịnh row out the ashes of the deserters the Tower's law refuses a burial, and lowers them beside the founder."
     },
     "person.o_thiem_tu": {
       "name": "Ô Thiềm Tử",
@@ -13953,7 +13953,7 @@
       "role": "Guest alchemist (khách khanh): the Night Rain Market's pills and poisons",
       "appearance": "A fat, damp, yellow-eyed man who keeps live toads in his sleeves and tastes everything he brews.",
       "wants": "A poison no one will ever think to cure, and the quiet to finish tasting it.",
-      "secret": "He has brewed one pill that is not a poison, a cure for the Hollow Tide deviation, and is keeping it from Kiều Mãn Lâu because it would sell for too little. Mai Độc Ca (mai_doc_ca) has found the first batch and is selling it under the counter."
+      "secret": "He has brewed one pill that is not a poison, a cure for the Hollow Tide deviation, and is keeping it from Kiều Mãn Lâu because it would sell for too little. Mai Độc Ca has found the first batch and is selling it under the counter."
     },
     "person.ninh_tich_dang": {
       "name": "Ninh Tịch Đăng",
@@ -13962,7 +13962,7 @@
       "role": "Keeper of the life lamps in the soul vaults; holds the wick shears",
       "appearance": "A tall woman with ink on her fingers and wax in her hair, who blinks slowly in daylight after a month underground.",
       "wants": "Never again to be asked to cut a wick.",
-      "secret": "She writes the lamp roll twice, one for Lệ Tiêu Hồn and a true set kept by Giang Hạnh Hoa (giang_hanh_hoa), who keeps her own list of the lamps that have gone out."
+      "secret": "She writes the lamp roll twice, one for Lệ Tiêu Hồn and a true set kept by Giang Hạnh Hoa, who keeps her own list of the lamps that have gone out."
     },
     "person.phan_lo_kien": {
       "name": "Phàn Lô Kiên",
@@ -14020,7 +14020,7 @@
       "role": "First son of the head and master of the anvil hall; has no Fire, and signs for the coal",
       "appearance": "His father's frame without the scars, in a black felt apron that never comes off.",
       "wants": "The anvil hall's coal never short for the Pivot's blades, and the Rite kept from a steppe boy who will carry it down the mountain.",
-      "secret": "He is keeping ten sacks a month of the forge's coal in his own cellar under the anvil hall, so that when the old man falls Đinh Hỏa Lân will have none to learn by. Phàn Lô Kiên (phan_lo_kien), who counts every basket, has noticed the road weighs light."
+      "secret": "He is keeping ten sacks a month of the forge's coal in his own cellar under the anvil hall, so that when the old man falls Đinh Hỏa Lân will have none to learn by. Phàn Lô Kiên, who counts every basket, has noticed the road weighs light."
     },
     "person.bang_lanh_toi": {
       "name": "Bàng Lãnh Tôi",
@@ -14029,7 +14029,7 @@
       "role": "Quench-keeper of the snow-melt pool below the forge; holder of the founder's tongs",
       "appearance": "A thin old man with blue-white hands who stands knee-deep in the pool from dawn and never seems to feel it.",
       "wants": "Kha Ô Lan holding the River Tongs after him, and his pool kept by a coal-carrier's daughter.",
-      "secret": "He is already teaching Kha Ô Lan (kha_o_lan) the quench by night, knee-deep in the pool in the cold hours, so that whatever the head answers the girl will have it done."
+      "secret": "He is already teaching Kha Ô Lan the quench by night, knee-deep in the pool in the cold hours, so that whatever the head answers the girl will have it done."
     },
     "person.hau_thiet_anh": {
       "name": "Hầu Thiết Anh",
@@ -14038,7 +14038,7 @@
       "role": "Overseer of Thiên Ngoại Khoáng, the mine of the iron from beyond the sky",
       "appearance": "A broad, laughing woman with iron dust in her hair, who carries the mine's tally sticks in her belt.",
       "wants": "The Pivot's weighers at Song Kiều never to ask, and one long run of good dice.",
-      "secret": "She skims one ingot in thirty off the mine's tally into a disused gallery, to buy her way out if the weighers ever come. Mẫn Hắc Châu (man_hac_chau) has found that the gallery's tally sticks do not match the count."
+      "secret": "She skims one ingot in thirty off the mine's tally into a disused gallery, to buy her way out if the weighers ever come. Mẫn Hắc Châu has found that the gallery's tally sticks do not match the count."
     },
     "person.dinh_hoa_lan": {
       "name": "Đinh Hỏa Lân",
@@ -14047,7 +14047,7 @@
       "role": "Journeyman smith from Phất Y Cốc's steppe; the gate's best Fire root after the head, being taught the Rite",
       "appearance": "A lean, sun-dark man from the dry steppe who laughs at the snow and works the forge bare-chested in winter.",
       "wants": "The Rite whole, and one day a forge of his own on the hot steppe.",
-      "secret": "He copies each lesson of the Rite onto scraps in the steppe's fire-marks and sends them home to Thập Giáp Thôn in the coal baskets, by the road swords who pass the gate. Hoắc Ngọ Lộ (hoac_ngo_lo) carries the latest one."
+      "secret": "He copies each lesson of the Rite onto scraps in the steppe's fire-marks and sends them home to Thập Giáp Thôn in the coal baskets, by the road swords who pass the gate. Hoắc Ngọ Lộ carries the latest one."
     },
     "person.cat_thanh_diem": {
       "name": "Cát Thanh Diệm",
@@ -15081,14 +15081,14 @@
       "name_han": "歐陽青爐",
       "gloss": "Green furnace",
       "role": "The first Furnace Master and the founder's Dao partner; wrote the Green Furnace Canon",
-      "cause": "killed at Bách Thảo Viện when a cauldron of untamed pill fire burst (V029)"
+      "cause": "killed at Bách Thảo Viện when a cauldron of untamed pill fire burst"
     },
     "person.huong_dong_lam": {
       "name": "Hướng Đông Lâm",
       "name_han": "向東林",
       "gloss": "Eastern wood",
       "role": "The first Warden of the Cold Ford",
-      "cause": "fell on the quay of Hàn Tân when Tùng Đào took the Cold Ford (C136)"
+      "cause": "fell on the quay of Hàn Tân when Tùng Đào took the Cold Ford"
     },
     "person.tan_han_chu": {
       "name": "Tân Hàn Chu",
@@ -15102,14 +15102,14 @@
       "name_han": "簡照青",
       "gloss": "Shines on the green",
       "role": "Head of Minh Kính Đường, the sect's branch hall on the forest river",
-      "cause": "killed by his own tribulation breaking through to Nguyên Anh (V033)"
+      "cause": "killed by his own tribulation breaking through to Nguyên Anh"
     },
     "person.man_trieu_am": {
       "name": "Mẫn Triều Âm",
       "name_han": "閔潮音",
       "gloss": "Voice of the tide",
       "role": "Keeper of Lam Triều Các, the sect's coast pavilion",
-      "cause": "killed when Thôn Hải's pirates burned Lam Triều Các (V010)"
+      "cause": "killed when Thôn Hải's pirates burned Lam Triều Các"
     },
     "person.boc_kinh_thang": {
       "name": "Bốc Kình Thăng",
@@ -15633,7 +15633,7 @@
       "gloss": "Guards the road",
       "role": "Caravan guard and Hứa Vãn Cung's sworn brother; the hall counts him as its first warden",
       "appearance": "Remembered on the road as a big lantern-jawed man with a bow-stiffened hand, buried under a pine.",
-      "cause": "killed by the wolves on the second night of the Tùng Hạ road, at 50 (A064)"
+      "cause": "killed by the wolves on the second night of the Tùng Hạ road, at 50"
     },
     "person.nhiep_van_dao": {
       "name": "Nhiếp Vãn Đào",
@@ -15720,7 +15720,7 @@
       "role": "First hand of the Array Hall, Cận Tùng Hàn's chosen successor",
       "appearance": "A narrow-faced woman who draws array lines in the air with one finger while she talks.",
       "wants": "To be asked to lay a road that holds one person, not a patrol, and to be left the hall without having to use it.",
-      "secret": "She lays the river-mouth crossing flag by flag exactly as Cận Tùng Hàn retunes it, marking each flag in a private sign to learn which breaks first; Tạ Chuẩn Thằng (ta_chuan_thang) has seen the signs and means to tell Nhiếp."
+      "secret": "She lays the river-mouth crossing flag by flag exactly as Cận Tùng Hàn retunes it, marking each flag in a private sign to learn which breaks first; Tạ Chuẩn Thằng has seen the signs and means to tell Nhiếp."
     },
     "person.hong_mac_ky": {
       "name": "Hồng Mặc Kỳ",
@@ -15771,7 +15771,7 @@
       "role": "The envoy's disciple; a survivor of Đoạn Vân Viện",
       "appearance": "A composed woman with a white streak in her hair from the night the cliff fell.",
       "wants": "To hear her mother's voice answer a name that is not hers, and to know what the rubble says.",
-      "secret": "She writes the names the cliff answers to on flat pebbles and buries three each spring under the green pines with Hứa Niệm Tùng (hua_niem_tung), so the dead of Đoạn Vân Viện have a roll of their own."
+      "secret": "She writes the names the cliff answers to on flat pebbles and buries three each spring under the green pines with Hứa Niệm Tùng, so the dead of Đoạn Vân Viện have a roll of their own."
     },
     "person.vu_hanh_lam": {
       "name": "Vu Hành Lâm",
@@ -15825,7 +15825,7 @@
       "role": "The River Hall's steward at Đào Sa Thị; owes her life to a ma đạo fugitive",
       "appearance": "A sun-darkened woman with gold dust in the creases of her knuckles and a red thread tied round one wrist.",
       "wants": "To repay the red-robed woman's debt in a coin Triệu Huyết Y cannot refuse.",
-      "secret": "She hides a hurt ma-đạo man in the Đào Sa reed beds, as the woman once hid her, and feeds him on the gold-washers' rice; Ông Khổ Sâm (ong_kho_sam) has noticed missing sacks and thinks they went to the dikes."
+      "secret": "She hides a hurt ma-đạo man in the Đào Sa reed beds, as the woman once hid her, and feeds him on the gold-washers' rice; Ông Khổ Sâm has noticed missing sacks and thinks they went to the dikes."
     },
     "person.luong_tac_bang": {
       "name": "Lương Tạc Băng",
@@ -15834,7 +15834,7 @@
       "role": "Lake Hall inner disciple; the loudest voice for a Water gate",
       "appearance": "A big-shouldered woman in an ice-cutter's leather apron who speaks to elders as if they were across a frozen lake, and never sits out a whole council.",
       "wants": "A Water inner gate at Noãn Ốc, taught the Rain on the Pine Sea canon.",
-      "secret": "She teaches the canon's first verse to the lake children at the ice-cutting, which is forbidden; Úc Hàm Ba (uc_ham_ba) holds the lamp."
+      "secret": "She teaches the canon's first verse to the lake children at the ice-cutting, which is forbidden; Úc Hàm Ba holds the lamp."
     },
     "person.mac_thang_kieu": {
       "name": "Mạc Thằng Kiều",
@@ -15850,7 +15850,7 @@
       "role": "Outer disciple who hears more in the pines than the primer says",
       "appearance": "A skinny woodcutter's boy with sap on his sleeves who turns his head toward the trees in the middle of a sentence.",
       "wants": "To hear the pines say the whole of what they say, and to find someone who will write it down.",
-      "secret": "He hums the pines' longer phrase to himself on the hill each night and has begun to hear it answered from further up; Kha Lâm Đông (kha_lam_dong) follows him and swears he hears nothing."
+      "secret": "He hums the pines' longer phrase to himself on the hill each night and has begun to hear it answered from further up; Kha Lâm Đông follows him and swears he hears nothing."
     },
     "person.lang_tieu_lang": {
       "name": "Lăng Tiểu Lãng",
@@ -16312,7 +16312,7 @@
       "role": "Master of the Coiled Root Hall (war, patrols, discipline); Cold Ford-born, the voice of the sect's old reach",
       "appearance": "A broad, weathered man who still walks like a fisher on a wet quay, with a governor's seal of green stone at his belt where a sword would hang.",
       "wants": "The Cold Ford back, by writ or without one, and the named heir's zither opened before the council while Đàm still sits.",
-      "secret": "In 1172 he sent a patrol of six onto the river-mouth ice to map Thúy Vi's crossings for a winter war, without the head's leave. They never came back (N-thuy_vi-11). He let the sect list them as deserters rather than own the order, and one of them was Lộ Thu Hà's son. He also holds the letter Đàm wrote to Ngu Lam Sơn in 906 and never sent."
+      "secret": "In 1172 he sent a patrol of six onto the river-mouth ice to map Thúy Vi's crossings for a winter war, without the head's leave. They never came back. He let the sect list them as deserters rather than own the order, and one of them was Lộ Thu Hà's son. He also holds the letter Đàm wrote to Ngu Lam Sơn in 906 and never sent."
     },
     "person.du_tinh_luu": {
       "name": "Dụ Tĩnh Lưu",
@@ -16348,7 +16348,7 @@
       "role": "Lake Warden: keeps the Lake Hall at Noãn Ốc and watches Băng Tâm's boats on the north shore of Hạo Nguyệt Hồ",
       "appearance": "A short, wind-burned woman in a sealskin cloak with a bronze mirror at her hip.",
       "wants": "An inner gate at Noãn Ốc for the lake's Water-rooted children, and Băng Tâm's skiffs fishing only the north shore.",
-      "secret": "Every dusk she flashes three signals across the lake with the bronze mirror, and Mẫn Băng Hà (man_bang_ha), skiff captain of the frost coast, answers from the far shore; she is arranging a quiet truce for the ice-fishing season and has told neither the palace nor Kiều Nguyệt Châu."
+      "secret": "Every dusk she flashes three signals across the lake with the bronze mirror, and Mẫn Băng Hà, skiff captain of the frost coast, answers from the far shore; she is arranging a quiet truce for the ice-fishing season and has told neither the palace nor Kiều Nguyệt Châu."
     },
     "person.tu_tich_coc": {
       "name": "Từ Tích Cốc",
@@ -16357,7 +16357,7 @@
       "role": "Steward of the palace: the granaries at Lâm Hạ Trấn, the resin trade and the treasury",
       "appearance": "A neat, round-faced man with an abacus of pine-nut beads that he works without looking.",
       "wants": "To die with the treasury solvent and the Root's winter war never funded.",
-      "secret": "He is skimming one measure in a hundred from the Lâm Hạ granaries into a hidden famine store, so the sect can eat through a winter war it must not fight; Tôn Mạch Sinh (ton_mach_sinh) guards the door and thinks it is mouse-bait."
+      "secret": "He is skimming one measure in a hundred from the Lâm Hạ granaries into a hidden famine store, so the sect can eat through a winter war it must not fight; Tôn Mạch Sinh guards the door and thinks it is mouse-bait."
     },
     "person.dich_kinh_lam": {
       "name": "Địch Kinh Lâm",
@@ -16366,7 +16366,7 @@
       "role": "Captain of the Coiled Root Hall's patrols and tiger hunter of the deep pines",
       "appearance": "A lean, scarred man in a tiger-skin half-cape with the claw marks still in it.",
       "wants": "To put the six men's names on a post at the reed camp, and to learn whose order he really read.",
-      "secret": "Each night he carves six names on pine stakes and buries them under the green pines of Thanh Tùng Thôn, so that Hứa Niệm Tùng (hua_niem_tung) tends graves the roll says do not exist."
+      "secret": "Each night he carves six names on pine stakes and buries them under the green pines of Thanh Tùng Thôn, so that Hứa Niệm Tùng tends graves the roll says do not exist."
     },
     "person.bac_hai_am": {
       "name": "Bạc Hải Âm",
@@ -16375,7 +16375,7 @@
       "role": "Keeper of the Tide Rite at the empty pavilion of Vọng Triều Các; the last who holds its method whole",
       "appearance": "A gaunt man with salt in his beard, barefoot in all weathers.",
       "wants": "To hold the Tide Rite until Nhâm Thu Lãng can carry it, and then to walk out into the sea.",
-      "secret": "Each midwinter he teaches Phan Ba Sinh (phan_ba_sinh) the Rite's last tide in secret, because Nhâm Thu Lãng is too slow, and means to leave the method to the faster boy."
+      "secret": "Each midwinter he teaches Phan Ba Sinh the Rite's last tide in secret, because Nhâm Thu Lãng is too slow, and means to leave the method to the faster boy."
     },
     "person.lich_huong_tram": {
       "name": "Lịch Hương Trầm",
@@ -16384,7 +16384,7 @@
       "role": "Keeper of the Incense Hall in the gardens of Lãnh Hương Viện; makes the sticks that time the listening",
       "appearance": "A tall woman whose sleeves smell of agarwood and cold plum, with soot under her nails.",
       "wants": "To make one stick that burns an extra breath, and to learn why the new resin burns short.",
-      "secret": "She has traced the thin resin to Hầu Thiện Kế's (hau_thien_ke) side trade and is quietly buying back the good lots with her own stipend."
+      "secret": "She has traced the thin resin to Hầu Thiện Kế's side trade and is quietly buying back the good lots with her own stipend."
     },
     "person.chu_lan_giang": {
       "name": "Chử Lan Giang",
@@ -16393,7 +16393,7 @@
       "role": "Envoy of Tùng Đào Cung to its seven vassals and to the Pivot",
       "appearance": "A handsome woman in river-blue silk who pours tea for everyone before she lets them speak.",
       "wants": "To make Doãn Ngọc Hành's smile cost the Pivot something, and to leave an envoy better than herself.",
-      "secret": "She keeps one meeting in ten for herself, a private tithe of tea-money from the vassals' gifts, which she calls the envoy's costs; Trịnh Ức Vân (trinh_uc_van) keeps the true accounts and has not yet asked."
+      "secret": "She keeps one meeting in ten for herself, a private tithe of tea-money from the vassals' gifts, which she calls the envoy's costs; Trịnh Ức Vân keeps the true accounts and has not yet asked."
     },
     "person.lo_thu_ha": {
       "name": "Lộ Thu Hà",
@@ -16402,7 +16402,7 @@
       "role": "Second of the River Hall: the flood marks and the dikes; mother of a patrolman listed as a deserter",
       "appearance": "A grey-haired woman with river silt on her boots and a patrolman's wooden token on a cord around her neck.",
       "wants": "To hear her son's name sung in the roll with the others, and to learn who wrote the order.",
-      "secret": "She marks in the River Hall's dike-book every hour the Root Hall's patrols pass at night, to name the hour the six left; Lộ Thanh Ngạn (lo_thanh_ngan) walks the marks with her."
+      "secret": "She marks in the River Hall's dike-book every hour the Root Hall's patrols pass at night, to name the hour the six left; Lộ Thanh Ngạn walks the marks with her."
     },
     "person.tan_mac_bach": {
       "name": "Tân Mặc Bách",
@@ -16411,7 +16411,7 @@
       "role": "Warden of Thương Tùng Mạch, the grey pine vein on Thiên Xu's border",
       "appearance": "A dark, square man in a cloak the grey of the pines he guards.",
       "wants": "To keep the grey pine vein fenced and Thiên Xu's boots outside it.",
-      "secret": "He trades lumps of the vein's malachite to Ân Lăng Thạch (an_lang_thach), the Thiên Cơ Hall's stone-cutter, for their survey tokens; Đồng Kiên Thạch (dong_kien_thach) carries the lumps and thinks it is a friendship."
+      "secret": "He trades lumps of the vein's malachite to Ân Lăng Thạch, the Thiên Cơ Hall's stone-cutter, for their survey tokens; Đồng Kiên Thạch carries the lumps and thinks it is a friendship."
     },
     "person.bo_hanh_lam": {
       "name": "Bồ Hạnh Lâm",
@@ -16420,21 +16420,21 @@
       "role": "Master of the Pill Room, who holds two hundred recipes in his head",
       "appearance": "A stooped man with orange-stained fingertips and one eyebrow singed away.",
       "wants": "To pass all two hundred recipes to Đàm Thanh Giang before his lingering poison takes his memory.",
-      "secret": "He has begun writing recipes inside his own sleeves in a cipher of herb names, the first written thing in the Pill Room in a thousand years; Khâu Hạnh Nhi (khau_hanh_nhi) has read three."
+      "secret": "He has begun writing recipes inside his own sleeves in a cipher of herb names, the first written thing in the Pill Room in a thousand years; Khâu Hạnh Nhi has read three."
     },
     "person.giap_tung_chi": {
       "name": "Giáp Tùng Chi",
       "name_han": "甲松脂",
       "gloss": "Pine resin",
       "role": "Governor of the Cold Ford coast 672-905, whose pine name the resin tax carried",
-      "cause": "fell on the governor's quay at Hàn Tân when the Cold Ford was lost (C166), age 345"
+      "cause": "fell on the governor's quay at Hàn Tân when the Cold Ford was lost, age 345"
     },
     "person.vuu_lien_hoan": {
       "name": "Vưu Liên Hoàn",
       "name_han": "尤連環",
       "gloss": "Linked rings",
       "role": "The smith who forged the thousand-fathom chain of Thiết Tỏa Quan",
-      "cause": "went down with the chain when Thiên Xu broke Thiết Tỏa Quan (C105), age 128"
+      "cause": "went down with the chain when Thiên Xu broke Thiết Tỏa Quan, age 128"
     },
     "person.he_tung_ba": {
       "name": "Hề Tùng Ba",
@@ -16448,14 +16448,14 @@
       "name_han": "路青川",
       "gloss": "Green stream",
       "role": "Patrolman of the Coiled Root Hall, one of the six of 1172",
-      "cause": "killed on the river-mouth ice of the Cold Ford by Hướng Dạ Đăng (N-thuy_vi-11); listed by the sect as a deserter"
+      "cause": "killed on the river-mouth ice of the Cold Ford by Hướng Dạ Đăng; listed by the sect as a deserter"
     },
     "person.nhiep_thua_phong": {
       "name": "Nhiếp Thừa Phong",
       "name_han": "聶承風",
       "gloss": "Who takes the wind",
       "role": "Nhiếp Cô Tân's son, who cut the Ngư Ca bridges",
-      "cause": "killed by Lạc Hà on the last rope bridge of the Ngư Ca border in the Ferry War (A202), age 64"
+      "cause": "killed by Lạc Hà on the last rope bridge of the Ngư Ca border in the Ferry War, age 64"
     },
     "person.chiem_hau_duc": {
       "name": "Chiêm Hậu Đức",
@@ -16520,7 +16520,7 @@
       "role": "Master of the instrument rooms on the ravine rim; the last zither-maker of Cầm Tượng Trấn",
       "appearance": "A heavy man with sawdust in his eyebrows and two fingers of his left hand crushed flat.",
       "wants": "To carve one zither that sounds as the pines' own did in 1011, and to leave a maker's son on the rim who can weigh a board by hand.",
-      "secret": "He is carving a second zither at night from storm-pine in the instrument rooms, a copy of the 1011 zither, so that the copy goes up the ravine at the next restringing and the original is buried with him; Phương Tùng Bản (phuong_tung_ban) dries the boards for it and has been told they are for a spare."
+      "secret": "He is carving a second zither at night from storm-pine in the instrument rooms, a copy of the 1011 zither, so that the copy goes up the ravine at the next restringing and the original is buried with him; Phương Tùng Bản dries the boards for it and has been told they are for a spare."
     },
     "person.quan_tich_am": {
       "name": "Quan Tịch Âm",
@@ -16529,7 +16529,7 @@
       "role": "The head's true disciple and heir; the academy's best player of the Monk's Rest",
       "appearance": "A small woman who has not raised her voice in a hundred years and whose rests make other players stop.",
       "wants": "To reach midwinter without anyone learning that she dreads the twelfth movement, and to be the heir the pines remember for her silences.",
-      "secret": "She is teaching Cát Minh Huyền (cat_minh_huyen) the last page of the twelfth movement in the dark before dawn, so someone can finish it if she falls silent; he thinks it is a tuning exercise and has not asked why the page has no title."
+      "secret": "She is teaching Cát Minh Huyền the last page of the twelfth movement in the dark before dawn, so someone can finish it if she falls silent; he thinks it is a tuning exercise and has not asked why the page has no title."
     },
     "person.khuong_lac_huyen": {
       "name": "Khương Lạc Huyền",
@@ -16538,7 +16538,7 @@
       "role": "Elder of the outer gate; the student whose playing made Thiên Xu's envoy forget his message in 1080",
       "appearance": "A handsome old student in a scarlet sash, who still tells the envoy story at every banquet.",
       "wants": "To be remembered in the academy's scores as the player who made an envoy forget, and to hold the village families' trust before the Root Hall's patrol does.",
-      "secret": "He is writing the envoy story into the tablature as a thirteenth movement under his own name, in Hà Thính Tùng's (ha_thinh_tung) ink style, so that after Hà dies it reads as part of the canon."
+      "secret": "He is writing the envoy story into the tablature as a thirteenth movement under his own name, in Hà Thính Tùng's ink style, so that after Hà dies it reads as part of the canon."
     },
     "person.man_ti_truc": {
       "name": "Mẫn Ti Trúc",
@@ -16594,14 +16594,14 @@
       "name_han": "空壑",
       "gloss": "Empty ravine (a monk's name)",
       "role": "Abbot of Khô Mộc Tự; the monk whose zither the academy was founded round (620)",
-      "cause": "withered with his tree when his own art turned on him, at 121 (V039)"
+      "cause": "withered with his tree when his own art turned on him, at 121"
     },
     "person.cu_co_dong": {
       "name": "Cù Cổ Đồng",
       "name_han": "瞿古桐",
       "gloss": "Old paulownia",
       "role": "Master zither-maker of Cầm Tượng Trấn and the academy's guest craftsman; made Vi Thanh Âm's zither",
-      "cause": "buried when the ravine wall fell on Cầm Tượng Trấn, at 112 (V041)"
+      "cause": "buried when the ravine wall fell on Cầm Tượng Trấn, at 112"
     },
     "person.han_thanh_dai": {
       "name": "Hàn Thanh Đài",
@@ -16668,7 +16668,7 @@
       "role": "Prior (giám viện); runs the school and the novices",
       "appearance": "A square grey man with a jade-cutter's forearms who teaches letters with a stick and never uses it.",
       "wants": "To end the yearly reading before it puts the abbey wholly at Thúy Vi's mercy.",
-      "secret": "For a year he has covered the abbey's missing jars of lamp oil out of his own allowance, not knowing where they go, to spare Hàn Thanh Đài (han_thanh_dai) the blame."
+      "secret": "For a year he has covered the abbey's missing jars of lamp oil out of his own allowance, not knowing where they go, to spare Hàn Thanh Đài the blame."
     },
     "person.lanh_xuan_gian": {
       "name": "Lãnh Xuân Giản",
@@ -16677,7 +16677,7 @@
       "role": "Keeper of the mica and the Cloud Mother Seal",
       "appearance": "A pale woman who holds every stone up to the light before she speaks to the person who brought it.",
       "wants": "To keep the last clear mica hidden until the abbot dies.",
-      "secret": "She is selling the small clear panes to Tuân Vân Mẫu (tuan_van_mau) for Thúy Vi silver and writing them into the ledger as spoiled."
+      "secret": "She is selling the small clear panes to Tuân Vân Mẫu for Thúy Vi silver and writing them into the ledger as spoiled."
     },
     "person.nong_bach_thach": {
       "name": "Nông Bạch Thạch",
@@ -16809,7 +16809,7 @@
       "role": "Elder of the storm wards; wants the hall to stop watching for pirates and wall the coast against the sea",
       "appearance": "A square-shouldered woman in a salt-stiff coat, who measures every wall she passes with her eyes.",
       "wants": "A breakwater array along the gulf, paid for with the lamps' oil, before the next storm tide.",
-      "secret": "She has written to the palace admiral Phàn Vọng Hải (phan_vong_hai), asking him to persuade the palace to order the hall to the sea-walls over Ôn's head."
+      "secret": "She has written to the palace admiral Phàn Vọng Hải, asking him to persuade the palace to order the hall to the sea-walls over Ôn's head."
     },
     "person.kien_muc_hai": {
       "name": "Kiển Mục Hải",
@@ -16818,7 +16818,7 @@
       "role": "Keeper of the northern lamp in the crumbling fort of Liệu Phàm Bảo",
       "appearance": "A gaunt man in a seal-skin coat whose eyes have gone pale from staring at the dark sea.",
       "wants": "A relief posted before another winter, and an answer to his letters.",
-      "secret": "He is trimming the fort lamp's wick short so it burns dim and the unlit sails think the fort empty. He is also drawing their hulls on the tower stair, to send to the palace admiral Phàn Vọng Hải (phan_vong_hai) himself when he is sure."
+      "secret": "He is trimming the fort lamp's wick short so it burns dim and the unlit sails think the fort empty. He is also drawing their hulls on the tower stair, to send to the palace admiral Phàn Vọng Hải himself when he is sure."
     },
     "person.le_bach_diem": {
       "name": "Lê Bạch Diêm",
@@ -16827,7 +16827,7 @@
       "role": "Steward of the hall: lamp oil, salt and laver, and the accounts",
       "appearance": "A brisk woman with salt-cracked hands and an abacus at her belt.",
       "wants": "A furlong of breakwater built from one year's oil.",
-      "secret": "She buys lamp oil at a quiet price from Biện Ám Phàm's (bien_am_pham) boats 'because oil is oil', and writes it down as burned, to put a year's oil aside for walls. She is paying the people who run the poisons past the fort."
+      "secret": "She buys lamp oil at a quiet price from Biện Ám Phàm's boats 'because oil is oil', and writes it down as burned, to put a year's oil aside for walls. She is paying the people who run the poisons past the fort."
     },
     "person.tram_chau_nhi": {
       "name": "Trạm Châu Nhi",
@@ -16890,7 +16890,7 @@
       "name_han": "易水清",
       "gloss": "Clear water",
       "role": "Ôn Thủ Đăng's sworn brother; drowned keeping the Kim Sa lamp",
-      "cause": "drowned at the Kim Sa lamp in the storm tide (V171)"
+      "cause": "drowned at the Kim Sa lamp in the storm tide"
     },
     "person.chuc_minh_lo": {
       "name": "Chúc Minh Lộ",
@@ -17015,14 +17015,14 @@
       "name_han": "咸守路",
       "gloss": "Keeps the road",
       "role": "Founder of Vụ Ẩn Môn (1050); the road guard who learned the Haze Walk",
-      "cause": "old age (198), on the Đồng Sơn road; the cape believes the mist took him (N-vu_an-03)"
+      "cause": "old age (198), on the Đồng Sơn road; the cape believes the mist took him"
     },
     "person.boi_truong_dinh": {
       "name": "Bối Trường Đình",
       "name_han": "貝長亭",
       "gloss": "The long pavilion (where travellers part)",
       "role": "Road guard; died holding the mist in 1190",
-      "cause": "killed by the robbers of Đoản Vĩ Cương holding the mist over a caravan on the Đồng Sơn road (N-vu_an-04)"
+      "cause": "killed by the robbers of Đoản Vĩ Cương holding the mist over a caravan on the Đồng Sơn road"
     },
     "person.chung_dong_am": {
       "name": "Chung Đồng Âm",
@@ -17080,7 +17080,7 @@
       "role": "Grand elder; the founder's son, head 1060-1128, who gave the hall to Ân Thanh Linh",
       "appearance": "A huge, slow old caster with one ear gone to a cracked pour, who keeps an unlit blue lamp on his tea table.",
       "wants": "To light his father's lamp once, in front of someone who can see its colour.",
-      "secret": "He is buying a measure of blue lamp oil from Lục Nhĩ Thính (luc_nhi_thinh) with his tea-table silver, and means to light the lamp the night the hidden line comes down."
+      "secret": "He is buying a measure of blue lamp oil from Lục Nhĩ Thính with his tea-table silver, and means to light the lamp the night the hidden line comes down."
     },
     "person.trinh_thu_linh": {
       "name": "Trịnh Thủ Linh",
@@ -17089,7 +17089,7 @@
       "role": "Keeper of the warding bells on the walls of Thu Trì Thành",
       "appearance": "A tidy man in a grey coat with a ring of small keys at his belt, one for each bell tower on the wall.",
       "wants": "Every deaf stretch walked until the bells come back, and no one asking what he told the ear.",
-      "secret": "He tells Lục Nhĩ Thính (luc_nhi_thinh) one old bell a month, the ones due for the furnace, so the Tower's ear can buy them first and hang them at the ferry inn."
+      "secret": "He tells Lục Nhĩ Thính one old bell a month, the ones due for the furnace, so the Tower's ear can buy them first and hang them at the ferry inn."
     },
     "person.chung_hong_lo": {
       "name": "Chung Hồng Lô",
@@ -17098,7 +17098,7 @@
       "role": "Mistress of the furnace: the hall's master caster at the pour",
       "appearance": "Broad and red-armed, with her hair burned short and a leather apron black with bronze.",
       "wants": "The lightning bell poured, and her own mark stamped on a casting.",
-      "secret": "She has cast a plain bell in her own mark and buried it under the furnace floor with Chung Tàn Hưởng's (chung_tan_huong) cracked bell beside it, to be found when the hall's castings are finally counted."
+      "secret": "She has cast a plain bell in her own mark and buried it under the furnace floor with Chung Tàn Hưởng's cracked bell beside it, to be found when the hall's castings are finally counted."
     },
     "person.dang_quai_linh": {
       "name": "Đằng Quải Linh",
@@ -17114,7 +17114,7 @@
       "role": "The mistress's true disciple, who has tried nine times to cast a listening bell",
       "appearance": "A quick young woman with nine small cracked bells on a cord round her neck.",
       "wants": "A bell that listens, poured before the mistress does it for her.",
-      "secret": "She copies one line a night from the mistress's letter chest, where the last words of the listening seal are kept, and means to pour the tenth bell without leave before the next wall bell reaches the furnace. Ân Thanh Linh (an_thanh_linh) counts the chest's seals each dusk."
+      "secret": "She copies one line a night from the mistress's letter chest, where the last words of the listening seal are kept, and means to pour the tenth bell without leave before the next wall bell reaches the furnace. Ân Thanh Linh counts the chest's seals each dusk."
     },
     "person.thang_tieu_hoa": {
       "name": "Thang Tiểu Hỏa",
@@ -17223,7 +17223,7 @@
       "role": "The Tower's deserter of 1177, now a staff of the Gate; his life lamp still burns in the Tower's soul vaults",
       "appearance": "A quiet man with a bronze cup still hung at his throat, which he has never taken off.",
       "wants": "To die when his own lamp goes out, not when the Tower's shears close.",
-      "secret": "He is teaching the outer boys a counting rhyme that is really the order of the Tower's lamp-shear cuts, so the Gate will know how to keep a lamp from the shears after him. Thôi Vọng Phàm (thoi_vong_pham) has learned the first verse and sells it to nobody yet."
+      "secret": "He is teaching the outer boys a counting rhyme that is really the order of the Tower's lamp-shear cuts, so the Gate will know how to keep a lamp from the shears after him. Thôi Vọng Phàm has learned the first verse and sells it to nobody yet."
     },
     "person.dinh_van_do": {
       "name": "Đinh Vãn Độ",
@@ -17232,7 +17232,7 @@
       "role": "Warden of the Gate's ferry post at Hà Châu, who planted its claim on the risen isle",
       "appearance": "A thick-armed ferryman with a staff that doubles as a pole and a gourd of rice wine that never seems to empty.",
       "wants": "The isle held in the Gate's name until the river changes again.",
-      "secret": "He is poling Tower stone-cutters out to the isle by night for a skin of rice wine a trip, while swearing at its envoy Hứa Thanh Diêm (hua_thanh_diem) by day."
+      "secret": "He is poling Tower stone-cutters out to the isle by night for a skin of rice wine a trip, while swearing at its envoy Hứa Thanh Diêm by day."
     },
     "person.lo_kim_tuyen": {
       "name": "Lỗ Kim Tuyền",
@@ -17248,7 +17248,7 @@
       "role": "The head's last disciple and the fastest guide on the forest road; the Gate's courier to its hostage",
       "appearance": "Long-legged and sunburnt, with her sandals tied on with red thread and her staff across her shoulders like a yoke.",
       "wants": "The hostage home, and one letter she may sign herself.",
-      "secret": "She is cutting a path to the ridge for Úc Yên Vũ (uc_yen_vu) in case her holding the girl back fails, one bend a season, each marked with a bit of red thread."
+      "secret": "She is cutting a path to the ridge for Úc Yên Vũ in case her holding the girl back fails, one bend a season, each marked with a bit of red thread."
     },
     "person.khuc_phu_thach": {
       "name": "Khúc Phụ Thạch",
@@ -17362,7 +17362,7 @@
       "role": "Grand elder and co-founder (1065); keeps the Dusk Field at the old seat and has not lit a furnace since 1150",
       "appearance": "A tall old man with a perilla leaf pinned to his collar, who sits beside a cold bronze furnace on the steppe every evening and polishes it until the light goes.",
       "wants": "To light a furnace once more before he dies, for Văn Đương Quy's Kết Đan, and to know why Vi changed the recipe.",
-      "secret": "Sorting her notes for the move in 1187, he found that Vi changed the recipe of her breakthrough pill the night before. She added a dusk herb she had bought at Lạc Đan Thanh's stall in Vật Hoa Thị (A186), because the drought had thinned the bed grown from Hàn Thanh Cao's seed. He does not know whether Lạc sold her a bad herb or whether she asked him for one. He has never asked, because either answer would end something. This spring Lạc sent word that he will tell, for one pill brewed in the Cold Furnace, and Chử Hồng Diệp's (chu_hong_diep) letter came the same month with a recipe very like Vi's."
+      "secret": "Sorting her notes for the move in 1187, he found that Vi changed the recipe of her breakthrough pill the night before. She added a dusk herb she had bought at Lạc Đan Thanh's stall in Vật Hoa Thị, because the drought had thinned the bed grown from Hàn Thanh Cao's seed. He does not know whether Lạc sold her a bad herb or whether she asked him for one. He has never asked, because either answer would end something. This spring Lạc sent word that he will tell, for one pill brewed in the Cold Furnace, and Chử Hồng Diệp's letter came the same month with a recipe very like Vi's."
     },
     "person.van_duong_quy": {
       "name": "Văn Đương Quy",
@@ -17371,7 +17371,7 @@
       "role": "The pavilion's best picker; keeps the Dusk Field with the grand elder",
       "appearance": "A brown, wiry woman in a straw cape, always kneeling, with a gourd at her hip and grass seeds in her hair.",
       "wants": "To pick one sunset on the steppe without being asked a question, and to see the dusk-wormwood seed itself.",
-      "secret": "Each dusk she wraps a pinch of the Dusk Field's best evening herb for a Tang Ma Thành mother whose son is wasting, and Tiền Tiểu Đồng (tien_tieu_dong) carries it into the city for her for nothing."
+      "secret": "Each dusk she wraps a pinch of the Dusk Field's best evening herb for a Tang Ma Thành mother whose son is wasting, and Tiền Tiểu Đồng carries it into the city for her for nothing."
     },
     "person.sam_bach_chi": {
       "name": "Sầm Bạch Chỉ",
@@ -17387,7 +17387,7 @@
       "role": "Keeper of the mulberry wood; sells the pavilion's pills",
       "appearance": "A sharp-faced woman in a silk robe dyed the green of mulberry leaves, with a price list sewn inside her sleeve.",
       "wants": "A bench among the Thúy Vi guild's elders, as one of them and not as a supplier.",
-      "secret": "She is grafting wild mistletoe in a locked shed to sell the pavilion's rarest herb as her own stock; Cố Tằm Nhi (co_tam_nhi) is paid to water it and told it is for the head."
+      "secret": "She is grafting wild mistletoe in a locked shed to sell the pavilion's rarest herb as her own stock; Cố Tằm Nhi is paid to water it and told it is for the head."
     },
     "person.phung_cam_thao": {
       "name": "Phùng Cam Thảo",

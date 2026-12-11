@@ -6,106 +6,106 @@
     "region.1": {
       "name": "Lãnh Nguyệt Lâm",
       "name_han": "冷月林",
-      "gloss": "Forest of the Cold Moon"
+      "gloss": "Rừng Trăng Lạnh"
     },
     "region.2": {
       "name": "Tuyết Hỏa Giác",
       "name_han": "雪火角",
-      "gloss": "Cape of Snow and Fire"
+      "gloss": "Mũi Tuyết Hỏa"
     },
     "region.3": {
       "name": "Thanh Loan Lĩnh",
       "name_han": "青巒嶺",
-      "gloss": "Ridges of the Blue Peaks"
+      "gloss": "Dãy Đỉnh Xanh"
     },
     "region.4": {
       "name": "Thâm Tùng Hải",
       "name_han": "深松海",
-      "gloss": "Deep Sea of Pines"
+      "gloss": "Biển Tùng Sâu Thẳm"
     },
     "region.5": {
       "name": "Cửu Khúc Xuyên",
       "name_han": "九曲川",
-      "gloss": "Land of the Nine-Bend River"
+      "gloss": "Miền Sông Chín Khúc"
     },
     "region.6": {
       "name": "Dao Quang Lĩnh",
       "name_han": "瑤光嶺",
-      "gloss": "Ridge of the Jade Light"
+      "gloss": "Đỉnh Ngọc Quang"
     },
     "region.7": {
       "name": "Ngọc Hồ Sơn",
       "name_han": "玉壺山",
-      "gloss": "Mountains of the Jade Vessel"
+      "gloss": "Núi Ngọc Hồ"
     },
     "region.8": {
       "name": "Cô Yên Mạc",
       "name_han": "孤煙漠",
-      "gloss": "Desert of the Lone Smoke"
+      "gloss": "Sa Mạc Khói Cô Đơn"
     },
     "region.9": {
       "name": "Hàn Sương Châu",
       "name_han": "寒霜洲",
-      "gloss": "Land of Cold Frost"
+      "gloss": "Miền Sương Lạnh"
     },
     "region.10": {
       "name": "Cô Vụ Đảo",
       "name_han": "孤鶩島",
-      "gloss": "Isle of the Lone Wild Duck"
+      "gloss": "Đảo Nhạn Cô Đơn"
     },
     "region.11": {
       "name": "Trường Thiên Nguyên",
       "name_han": "長天原",
-      "gloss": "Plain of the Endless Sky"
+      "gloss": "Đồng Bằng Trời Dài"
     },
     "region.12": {
       "name": "Thu Thủy Loan",
       "name_han": "秋水灣",
-      "gloss": "Bay of Autumn Water"
+      "gloss": "Vịnh Nước Thu"
     },
     "region.13": {
       "name": "Ngư Ca Xuyên",
       "name_han": "漁歌川",
-      "gloss": "River Land of the Fishermen's Songs"
+      "gloss": "Miền Sông Khúc Chài"
     },
     "region.14": {
       "name": "Thiên Tuyền Nguyên",
       "name_han": "天璇原",
-      "gloss": "Plain of the Heavenly Jade Wheel"
+      "gloss": "Bình Nguyên Thiên Tuyền"
     },
     "region.15": {
       "name": "Ngọc Hành Sơn",
       "name_han": "玉衡山",
-      "gloss": "Mountains of the Jade Balance"
+      "gloss": "Núi Ngọc Hành"
     },
     "region.16": {
       "name": "Thê Ngô Lĩnh",
       "name_han": "棲梧嶺",
-      "gloss": "Ridge Where the Phoenix Roosts"
+      "gloss": "Đỉnh Phượng Đậu Cây Ngô Đồng"
     },
     "region.17": {
       "name": "Triêu Dương Nguyên",
       "name_han": "朝陽原",
-      "gloss": "Plain of the Morning Sun"
+      "gloss": "Đồng Bằng Triêu Dương"
     },
     "region.18": {
       "name": "Tiêu Vũ Lâm",
       "name_han": "蕉雨林",
-      "gloss": "Forest of Rain on Banana Leaves"
+      "gloss": "Rừng Mưa Lá Chuối"
     },
     "region.19": {
       "name": "Kinh Trập Sơn",
       "name_han": "驚蟄山",
-      "gloss": "Mountains of the Waking Thunder"
+      "gloss": "Núi Kinh Trập Sấm Dậy"
     },
     "region.20": {
       "name": "Đan Huyệt Châu",
       "name_han": "丹穴洲",
-      "gloss": "Coast of the Vermilion Caves"
+      "gloss": "Bờ Biển Đan Huyệt"
     },
     "place.1": {
       "name": "Thúy Vi Nhai Đường",
-      "gloss": "the Cliff Hall"
+      "gloss": "Nhai Đường vách đá"
     },
     "place.2": {
       "name": "Tùng Đào Cung",
@@ -113,11 +113,11 @@
     },
     "place.3": {
       "name": "Cựu Các",
-      "gloss": "the Desert Pavilion"
+      "gloss": "Cựu Các giữa sa mạc"
     },
     "place.4": {
       "name": "Cựu Hà Viện",
-      "gloss": "the Old Glow Court"
+      "gloss": "Viện Cựu Hà"
     },
     "place.5": {
       "name": "Thiên Xu Tông",
@@ -125,15 +125,15 @@
     },
     "place.6": {
       "name": "Ngô Đồng Đình",
-      "gloss": "the Wutong Court"
+      "gloss": "Đình Ngô Đồng"
     },
     "place.7": {
       "name": "Vũ Lâu",
-      "gloss": "the Rain Tower"
+      "gloss": "Lầu Mưa"
     },
     "place.8": {
       "name": "Ngạn Đường",
-      "gloss": "the Shore House"
+      "gloss": "Ngạn Đường ven bờ"
     },
     "place.9": {
       "name": "Hồng Lô Cốc",
@@ -161,7 +161,7 @@
     },
     "place.15": {
       "name": "Môn Am",
-      "gloss": "the Gate Hermitage"
+      "gloss": "Môn Am nơi cửa núi"
     },
     "place.16": {
       "name": "Dạ Quang Môn",
@@ -173,7 +173,7 @@
     },
     "place.18": {
       "name": "Khách Tương Đường",
-      "gloss": "the Strangers' Hall"
+      "gloss": "Đường Khách Tương"
     },
     "place.19": {
       "name": "Mục Vân Trang",
@@ -205,11 +205,11 @@
     },
     "place.26": {
       "name": "Tuyền Phòng",
-      "gloss": "the Spring House"
+      "gloss": "Tuyền Phòng bên suối"
     },
     "place.27": {
       "name": "Nhã Môn",
-      "gloss": "the Gracious Door"
+      "gloss": "Cánh Cổng Nhã Nhặn"
     },
     "place.28": {
       "name": "Xuyên Lâm Môn",
@@ -222,127 +222,127 @@
     "place.30": {
       "name": "Yên Ba Thành",
       "name_han": "煙波城",
-      "gloss": "City of the Misty Waves"
+      "gloss": "Thành Sóng Khói"
     },
     "place.31": {
       "name": "Hàn Tân Thành",
       "name_han": "寒津城",
-      "gloss": "City of the Cold Ford"
+      "gloss": "Thành Bến Lạnh"
     },
     "place.32": {
       "name": "Tùng Gian Thành",
       "name_han": "松間城",
-      "gloss": "City Among the Pines"
+      "gloss": "Thành Giữa Rừng Tùng"
     },
     "place.33": {
       "name": "Đào Thanh Thành",
       "name_han": "濤聲城",
-      "gloss": "City of the Wave Sound"
+      "gloss": "Thành Tiếng Sóng"
     },
     "place.34": {
       "name": "Khai Dương Thành",
       "name_han": "開陽城",
-      "gloss": "City Opening to the Sun"
+      "gloss": "Thành Đón Nắng Mai"
     },
     "place.35": {
       "name": "Trường Vân Thành",
       "name_han": "長雲城",
-      "gloss": "City of the Long Clouds"
+      "gloss": "Thành Mây Dài"
     },
     "place.36": {
       "name": "Liên Giang Thành",
       "name_han": "連江城",
-      "gloss": "City Where the Rain Meets the River"
+      "gloss": "Thành Mưa Nối Sông"
     },
     "place.37": {
       "name": "Đàm Ảnh Thành",
       "name_han": "潭影城",
-      "gloss": "City of the Pool's Reflections"
+      "gloss": "Thành Bóng Đầm"
     },
     "place.38": {
       "name": "Nhạn Thanh Thành",
       "name_han": "雁聲城",
-      "gloss": "City of the Wild Geese's Cry"
+      "gloss": "Thành Tiếng Nhạn"
     },
     "place.39": {
       "name": "Tử Điện Thành",
       "name_han": "紫電城",
-      "gloss": "City of the Purple Lightning"
+      "gloss": "Thành Chớp Tím"
     },
     "place.40": {
       "name": "Tinh Hán Thành",
       "name_han": "星漢城",
-      "gloss": "City of the Star River"
+      "gloss": "Thành Ngân Hà"
     },
     "place.41": {
       "name": "Lai Nghi Thành",
       "name_han": "來儀城",
-      "gloss": "City Where the Phoenix Comes"
+      "gloss": "Thành Phượng Về"
     },
     "place.42": {
       "name": "Thu Trì Thành",
       "name_han": "秋池城",
-      "gloss": "City of the Autumn Pools"
+      "gloss": "Thành Ao Thu"
     },
     "place.43": {
       "name": "Không Mông Thành",
       "name_han": "空濛城",
-      "gloss": "City of the Hazy Rain"
+      "gloss": "Thành Mưa Mù"
     },
     "place.44": {
       "name": "Ngũ Thải Thành",
       "name_han": "五采城",
-      "gloss": "City of the Five Colours"
+      "gloss": "Thành Ngũ Sắc"
     },
     "place.45": {
       "name": "Lam Yên Thị",
       "name_han": "嵐煙市",
-      "gloss": "Market of the Mountain Mist"
+      "gloss": "Chợ Khói Núi"
     },
     "place.46": {
       "name": "Tùng Hạ Thị",
       "name_han": "松下市",
-      "gloss": "Market Beneath the Pines"
+      "gloss": "Chợ Dưới Tán Tùng"
     },
     "place.47": {
       "name": "Đào Sa Thị",
       "name_han": "淘沙市",
-      "gloss": "Market of the Washed Sands"
+      "gloss": "Chợ Đãi Cát"
     },
     "place.48": {
       "name": "Tống Khách Thị",
       "name_han": "送客市",
-      "gloss": "Market of Farewells"
+      "gloss": "Chợ Tiễn Khách"
     },
     "place.49": {
       "name": "Tương Phùng Thị",
       "name_han": "相逢市",
-      "gloss": "Market of Chance Meetings"
+      "gloss": "Chợ Tương Phùng"
     },
     "place.50": {
       "name": "Vật Hoa Thị",
       "name_han": "物華市",
-      "gloss": "Market of the Land's Riches"
+      "gloss": "Chợ Vật Hoa"
     },
     "place.51": {
       "name": "Hạc Đinh Thị",
       "name_han": "鶴汀市",
-      "gloss": "Market of the Crane Shoal"
+      "gloss": "Chợ Bãi Hạc"
     },
     "place.52": {
       "name": "Thiên Quyền Thị",
       "name_han": "天權市",
-      "gloss": "Market of the Heavenly Balance"
+      "gloss": "Chợ Thiên Quyền"
     },
     "place.53": {
       "name": "Thiều Âm Thị",
       "name_han": "韶音市",
-      "gloss": "Market of the Shao Music"
+      "gloss": "Chợ Thiều Âm"
     },
     "place.54": {
       "name": "Hạnh Hoa Thị",
       "name_han": "杏花市",
-      "gloss": "Market of the Apricot Blossom"
+      "gloss": "Chợ Hoa Hạnh"
     },
     "place.55": {
       "name": "Quy Điểu Trấn",
@@ -1486,7 +1486,7 @@
     },
     "place.284": {
       "name": "Mai Môn",
-      "gloss": "the Plum Gate"
+      "gloss": "Cổng Mai"
     },
     "place.285": {
       "name": "Lang Hồi Cương",
@@ -2698,7 +2698,7 @@
     },
     "place.527": {
       "name": "Chung Bến",
-      "gloss": "the Bell Wharf"
+      "gloss": "Bến Chuông"
     },
     "place.528": {
       "name": "Bạch Dương Thôn",
@@ -2747,7 +2747,7 @@
     },
     "place.537": {
       "name": "Vãn Điền",
-      "gloss": "the Dusk Field"
+      "gloss": "Cánh Đồng Chiều Tà"
     },
     "place.538": {
       "name": "Lô Địch Thôn",
@@ -7534,295 +7534,295 @@
     "sect.thien_xu": {
       "name": "Thiên Xu Tông",
       "name_han": "天樞宗",
-      "gloss": "Sect of the Heavenly Pivot"
+      "gloss": "Tông Môn Thiên Xu"
     },
     "sect.tung_dao": {
       "name": "Tùng Đào Cung",
       "name_han": "松濤宮",
-      "gloss": "Palace of the Pine Waves"
+      "gloss": "Cung Sóng Tùng"
     },
     "sect.lac_ha": {
       "name": "Lạc Hà Tông",
       "name_han": "落霞宗",
-      "gloss": "Sect of the Drifting Sunset Clouds"
+      "gloss": "Tông Môn Ráng Chiều"
     },
     "sect.thinh_vu": {
       "name": "Thính Vũ Lâu",
       "name_han": "聽雨樓",
-      "gloss": "Tower Where One Listens to the Rain"
+      "gloss": "Lầu Nghe Mưa"
     },
     "sect.bang_tam": {
       "name": "Băng Tâm Các",
       "name_han": "冰心閣",
-      "gloss": "Pavilion of the Ice Heart"
+      "gloss": "Các Băng Tâm"
     },
     "sect.thuy_vi": {
       "name": "Thúy Vi Tông",
       "name_han": "翠微宗",
-      "gloss": "Sect of the Emerald Haze"
+      "gloss": "Tông Môn Sương Lục"
     },
     "sect.phuong_minh": {
       "name": "Phượng Minh Cung",
       "name_han": "鳳鳴宮",
-      "gloss": "Palace of the Phoenix's Call"
+      "gloss": "Cung Phượng Gáy"
     },
     "sect.thoi_tinh": {
       "name": "Thối Tinh Môn",
       "name_han": "淬星門",
-      "gloss": "Gate of the Quenched Stars",
-      "craft": "weapon forging (Luyện Bảo) from star iron"
+      "gloss": "Cửa Tôi Sao",
+      "craft": "rèn binh khí (Luyện Bảo) từ tinh thiết"
     },
     "sect.phat_y": {
       "name": "Phất Y Cốc",
       "name_han": "拂衣谷",
-      "gloss": "Valley of the Brushed Sleeve",
-      "craft": "sword cultivation; wandering swordsmen for hire"
+      "gloss": "Cốc Phủi Áo",
+      "craft": "kiếm tu; kiếm khách du phương nhận ủy thác"
     },
     "sect.cung_tinh": {
       "name": "Củng Tinh Quán",
       "name_han": "拱星觀",
-      "gloss": "Abbey of the Bowing Stars",
-      "craft": "formations (trận pháp) and star divination"
+      "gloss": "Quán Chầu Sao",
+      "craft": "trận pháp và tinh tượng chiêm bốc"
     },
     "sect.cuu_cao": {
       "name": "Cửu Cao Phái",
       "name_han": "九皋派",
-      "gloss": "School of the Nine Marshes",
-      "craft": "spirit beasts: crane riders and beast tamers"
+      "gloss": "Phái Chín Đầm",
+      "craft": "linh thú: ngự hạc và thuần dưỡng linh thú"
     },
     "sect.ham_nguyet": {
       "name": "Hàm Nguyệt Trang",
       "name_han": "含月莊",
-      "gloss": "Manor That Holds the Moon",
-      "craft": "water arts; spirit fish and lake pearls"
+      "gloss": "Trang Ngậm Trăng",
+      "craft": "thủy pháp; linh ngư và trân châu hồ"
     },
     "sect.van_hac": {
       "name": "Vạn Hác Viện",
       "name_han": "萬壑院",
-      "gloss": "Academy of the Ten Thousand Ravines",
-      "craft": "sound cultivation: the zither (cầm) and its arts"
+      "gloss": "Viện Vạn Khe",
+      "craft": "âm tu: cổ cầm và cầm âm chiêu thức"
     },
     "sect.thai_chi": {
       "name": "Thải Chi Cốc",
       "name_han": "採芝谷",
-      "gloss": "Valley of the Lingzhi Pickers",
-      "craft": "herb fields and alchemy (luyện đan)"
+      "gloss": "Cốc Hái Linh Chi",
+      "craft": "linh điền và luyện đan"
     },
     "sect.lang_dao": {
       "name": "Lãng Đào Môn",
       "name_han": "浪淘門",
-      "gloss": "Gate of the Washing Waves",
-      "craft": "river fleets, ferries and river trade"
+      "gloss": "Cửa Sóng Rửa",
+      "craft": "thuyền đội đường sông, bến phà và thủy vận"
     },
     "sect.binh_thuy": {
       "name": "Bình Thủy Môn",
       "name_han": "萍水門",
-      "gloss": "Gate of Duckweed and Water",
-      "craft": "sea trade, ships and the strait crossing"
+      "gloss": "Cửa Bèo Nước",
+      "craft": "hải thương, thuyền biển và hải trình vượt eo biển"
     },
     "sect.muc_van": {
       "name": "Mục Vân Trang",
       "name_han": "牧雲莊",
-      "gloss": "Manor of the Cloud Herders",
-      "craft": "spirit horses and herd beasts of the open plain"
+      "gloss": "Trang Chăn Mây",
+      "craft": "linh mã và bầy linh thú trên thảo nguyên"
     },
     "sect.thien_bao": {
       "name": "Thiên Bảo Trai",
       "name_han": "天寶齋",
-      "gloss": "Studio of Heaven's Treasures",
-      "craft": "artifact refining and a treasure market"
+      "gloss": "Trai Thiên Bảo",
+      "craft": "luyện bảo và phường thị trân bảo"
     },
     "sect.nam_pho": {
       "name": "Nam Phố Đường",
       "name_han": "南浦堂",
-      "gloss": "Hall of the Southern Shore",
-      "craft": "talismans (phù lục) and scribes"
+      "gloss": "Đường Bờ Nam",
+      "craft": "phù lục và họa phù sư"
     },
     "sect.xuyen_lam": {
       "name": "Xuyên Lâm Môn",
       "name_han": "穿林門",
-      "gloss": "Gate Through the Forest",
-      "craft": "staff and footwork; guides through the rain forest"
+      "gloss": "Cửa Xuyên Rừng",
+      "craft": "côn pháp cùng thân pháp; dẫn đường xuyên rừng mưa"
     },
     "sect.hong_dau": {
       "name": "Hồng Đậu Trang",
       "name_han": "紅豆莊",
-      "gloss": "Manor of the Red Beans",
-      "craft": "poisons and charms behind a gracious door"
+      "gloss": "Trang Hồng Đậu",
+      "craft": "độc thuật và mị hoặc sau cánh cổng nhã nhặn"
     },
     "sect.le_hoa": {
       "name": "Lê Hoa Am",
       "name_han": "梨花庵",
-      "gloss": "Hermitage of the Pear Blossom",
-      "craft": "ice cultivation; a hermitage near the ice fields"
+      "gloss": "Am Hoa Lê",
+      "craft": "băng tu; thảo am bên cánh đồng băng"
     },
     "sect.trac_anh": {
       "name": "Trạc Anh Đài",
       "name_han": "濯纓臺",
-      "gloss": "Terrace Where the Hat Strings Are Washed",
-      "craft": "fishers and sea hunters of the frost coast"
+      "gloss": "Đài Giặt Dải Mũ",
+      "craft": "ngư phủ và thợ săn biển vùng bờ sương giá"
     },
     "sect.da_quang": {
       "name": "Dạ Quang Môn",
       "name_han": "夜光門",
-      "gloss": "Gate of the Night-Glowing Cup",
-      "craft": "blood sabres and caravan raiding in the desert"
+      "gloss": "Cửa Chén Dạ Quang",
+      "craft": "huyết đao và cướp thương đội giữa sa mạc"
     },
     "sect.hong_lo": {
       "name": "Hồng Lô Cốc",
       "name_han": "紅爐谷",
-      "gloss": "Valley of the Red Furnace",
-      "craft": "alchemy over volcanic fire"
+      "gloss": "Cốc Lò Đỏ",
+      "craft": "luyện đan trên hỏa mạch núi lửa"
     },
     "sect.van_khoi": {
       "name": "Vân Khởi Quán",
       "name_han": "雲起觀",
-      "gloss": "Abbey Where the Clouds Rise",
-      "craft": "a Daoist abbey of mountain hermits and teachers"
+      "gloss": "Quán Mây Nổi",
+      "craft": "đạo quán của ẩn sĩ sơn lâm và truyền đạo sư"
     },
     "sect.truc_thuc": {
       "name": "Trúc Thực Viên",
       "name_han": "竹實園",
-      "gloss": "Garden of the Bamboo Seed",
-      "craft": "spirit farming: spirit grain and beast feed"
+      "gloss": "Vườn Hạt Trúc",
+      "craft": "linh nông: trồng linh cốc và lương thảo linh thú"
     },
     "sect.le_tuyen": {
       "name": "Lễ Tuyền Phái",
       "name_han": "醴泉派",
-      "gloss": "School of the Sweet Spring",
-      "craft": "healing, spirit wine and the lake springs"
+      "gloss": "Phái Suối Ngọt",
+      "craft": "y đạo, linh tửu và mạch suối ven hồ"
     },
     "sect.phan_vu": {
       "name": "Phần Vũ Đường",
       "name_han": "焚羽堂",
-      "gloss": "Hall of the Burning Feathers",
-      "craft": "body tempering in the volcanic vents"
+      "gloss": "Đường Lông Cháy",
+      "craft": "luyện thể trong hỏa huyệt núi lửa"
     },
     "sect.thu_phan": {
       "name": "Thu Phần Các",
       "name_han": "秋墳閣",
-      "gloss": "Pavilion of the Autumn Graves",
-      "craft": "soul arts and grave wards"
+      "gloss": "Các Mộ Thu",
+      "craft": "hồn pháp và trận pháp trấn mộ"
     },
     "sect.ngao_tuyet": {
       "name": "Ngạo Tuyết Phái",
       "name_han": "傲雪派",
-      "gloss": "School That Defies the Snow",
-      "craft": "sword cultivation (kiếm tu); plum-blossom sword forms"
+      "gloss": "Phái Ngạo Tuyết",
+      "craft": "kiếm tu; mai hoa kiếm thức"
     },
     "sect.bach_vu": {
       "name": "Bách Vũ Các",
       "name_han": "百羽閣",
-      "gloss": "Pavilion of the Hundred Feathers",
-      "craft": "spirit birds: messenger birds and feather fans"
+      "gloss": "Các Trăm Lông",
+      "craft": "linh điểu: chim đưa tin và vũ phiến"
     },
     "sect.vong_trieu": {
       "name": "Vọng Triều Đường",
       "name_han": "望潮堂",
-      "gloss": "Hall Watching the Tide",
-      "craft": "coastal watch and sea-ward formations"
+      "gloss": "Đường Ngắm Triều",
+      "craft": "canh gác duyên hải và trận pháp phòng hải"
     },
     "sect.tran_sa": {
       "name": "Trấn Sa Đường",
       "name_han": "鎮沙堂",
-      "gloss": "Hall That Holds the Sand",
-      "craft": "caravan guards and desert sabre arts"
+      "gloss": "Đường Trấn Cát",
+      "craft": "hộ tiêu thương đội và đao pháp sa mạc"
     },
     "sect.lanh_giang": {
       "name": "Lãnh Giang Phái",
       "name_han": "冷江派",
-      "gloss": "School of the Chill River",
-      "craft": "ice-hole cultivation and escorts for the ice-fish boats"
+      "gloss": "Phái Sông Lạnh",
+      "craft": "tu luyện băng huyệt và hộ tống thuyền đánh cá băng"
     },
     "sect.nhan_van": {
       "name": "Nhàn Vân Quán",
       "name_han": "閑雲觀",
-      "gloss": "Abbey of the Idle Clouds",
-      "craft": "painting cultivation: living scrolls and mirror images"
+      "gloss": "Quán Mây Nhàn",
+      "craft": "họa tu: linh quyển sống động và kính ảnh"
     },
     "sect.nhan_tran": {
       "name": "Nhạn Trận Môn",
       "name_han": "雁陣門",
-      "gloss": "Gate of the Goose Formation",
-      "craft": "battle formations (chiến trận) for disciple squads; drills the plain's levies"
+      "gloss": "Cửa Nhạn Trận",
+      "craft": "chiến trận cho đội đệ tử; thao luyện dân binh đồng bằng"
     },
     "sect.vu_linh": {
       "name": "Vũ Linh Đường",
       "name_han": "雨鈴堂",
-      "gloss": "Hall of the Rain Bells",
-      "craft": "rain-bell warning arrays and bronze casting"
+      "gloss": "Đường Chuông Mưa",
+      "craft": "trận chuông báo động và đúc đồng"
     },
     "sect.tuan_tung": {
       "name": "Tuần Tùng Đường",
       "name_han": "巡松堂",
-      "gloss": "Hall of the Pine Wardens",
-      "craft": "road wardens and caravan guards; staff and bow arts"
+      "gloss": "Đường Tuần Tùng",
+      "craft": "tuần đạo và hộ tiêu; côn pháp cùng cung thuật"
     },
     "sect.tam_kiem": {
       "name": "Tầm Kiếm Đường",
       "name_han": "尋劍堂",
-      "gloss": "Hall of the Sword Seekers",
-      "craft": "mountain hunters and guides who seek a lost sword cave"
+      "gloss": "Đường Tìm Kiếm",
+      "craft": "thợ săn sơn lâm và người dẫn đường tìm cổ kiếm động"
     },
     "sect.chan_kim": {
       "name": "Chân Kim Các",
       "name_han": "真金閣",
-      "gloss": "Pavilion of True Gold",
-      "craft": "assaying and refining spirit ores"
+      "gloss": "Các Chân Kim",
+      "craft": "giám định và tinh luyện linh khoáng"
     },
     "sect.coc_vu": {
       "name": "Cốc Vũ Quán",
       "name_han": "穀雨觀",
-      "gloss": "Abbey of the Grain Rain",
-      "craft": "rain-calling rites and spirit-rice fields"
+      "gloss": "Quán Cốc Vũ",
+      "craft": "nghi lễ cầu mưa và ruộng linh mễ"
     },
     "sect.minh_loan": {
       "name": "Minh Loan Các",
       "name_han": "鳴鸞閣",
-      "gloss": "Pavilion of the Singing Bells",
-      "craft": "bell casting and sound arts; ward bells for ships and caravans"
+      "gloss": "Các Chuông Ngân",
+      "craft": "đúc chuông và âm pháp; chuông hộ vệ cho thuyền buôn và thương đội"
     },
     "sect.yen_quang": {
       "name": "Yên Quang Các",
       "name_han": "煙光閣",
-      "gloss": "Pavilion of the Hazy Light",
-      "craft": "alchemy (luyện đan) from steppe herbs picked at dusk"
+      "gloss": "Các Ánh Sương",
+      "craft": "luyện đan từ thảo dược thảo nguyên hái lúc hoàng hôn"
     },
     "sect.hoa_cai": {
       "name": "Hoa Cái Đường",
       "name_han": "華蓋堂",
-      "gloss": "Hall of the Canopy Star",
-      "craft": "pill refining (luyện đan) from badland cinnabar and sulphur"
+      "gloss": "Đường Sao Hoa Cái",
+      "craft": "luyện đan từ chu sa và lưu huỳnh vùng đất dữ"
     },
     "sect.suong_tung": {
       "name": "Sương Tùng Các",
       "name_han": "霜松閣",
-      "gloss": "Pavilion of the Frosted Pines",
-      "craft": "talismans (phù lục) on pine-resin paper; ward lanterns"
+      "gloss": "Các Tùng Sương",
+      "craft": "vẽ phù lục trên giấy nhựa thông; đèn hộ trận"
     },
     "sect.chuc_ha": {
       "name": "Chức Hà Các",
       "name_han": "織霞閣",
-      "gloss": "Pavilion of the Woven Clouds",
-      "craft": "fire-silk weaving: robes and banners"
+      "gloss": "Các Dệt Ráng",
+      "craft": "dệt hỏa ti: đạo bào và chiến kỳ"
     },
     "sect.vu_an": {
       "name": "Vụ Ẩn Môn",
       "name_han": "霧隱門",
-      "gloss": "Gate Hidden in Mist",
-      "craft": "mist formations, road wardens and concealment arrays"
+      "gloss": "Cửa Ẩn Sương",
+      "craft": "vụ trận, tuần đạo và trận pháp ẩn thân"
     },
     "sect.ho_lam": {
       "name": "Hộ Lâm Đường",
       "name_han": "護林堂",
-      "gloss": "Hall of the Forest Wardens",
-      "craft": "forest wardens; herb and spirit-wood gatherers for Thúy Vi's furnaces"
+      "gloss": "Đường Hộ Lâm",
+      "craft": "thủ lâm; hái linh thảo và linh mộc cung cấp cho lò đan Thúy Vi"
     },
     "sect.hoa_tinh": {
       "name": "Họa Tinh Đường",
       "name_han": "畫星堂",
-      "gloss": "Hall of the Painted Stars",
-      "craft": "talismans (phù lục) painted with the Dipper"
+      "gloss": "Đường Họa Tinh",
+      "craft": "vẽ phù lục theo tinh đồ Bắc Đẩu"
     }
   }
 }

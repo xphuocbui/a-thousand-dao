@@ -3710,6 +3710,7 @@ static func dao_do(s: GameSession, loc: Variant = null) -> Dictionary:
 			},
 			"capabilities": caps_out,
 			"realm": c.realm_index,
+			"respec_pills": _respec_pill_count(s),
 			"event_waiting": s.has_pending_event() or s.has_pending_mercy() or s.has_pending_way_glimpse(),
 			"migration_refund_pts": s.player_migration_refund_pts(),
 			"mastery_budget": mastery_budget,
@@ -3941,6 +3942,24 @@ static func _aggregate_dao_do_nodes(c: Character, gd: GameData, tr0: DaoDoTree, 
 
 ## Pure-peek read of all cultivation-technique and tree-bearing item Side-Trees for the player (`m2-gd-007`).
 ## Returns a deep copy leaving `session.to_dict()` and `session.rng.state` bitwise identical (ADR-0006).
+## Counts unreserved respec pills owned by [param s].player matching `DaoDoTree._consume_respec_pill`.
+static func _respec_pill_count(s: GameSession) -> int:
+	if s == null or s.player == null or s.db == null or s.player.id == "":
+		return 0
+	var total: int = 0
+	for raw_it in s.db.items_of(s.player.id):
+		if not (raw_it is Dictionary):
+			continue
+		var it: Dictionary = raw_it as Dictionary
+		if bool(it.get("reserved", false)):
+			continue
+		var tpl: String = str(it.get("template", ""))
+		var q: int = int(it.get("qty", 0))
+		if str(it.get("kind", "")) == "pill" and DaoDoTree.RESPEC_PILL_IDS.has(tpl) and q >= 1:
+			total += q
+	return total
+
+
 static func side_trees(s: GameSession) -> Dictionary:
 	if s == null or s.player == null or s.gd == null:
 		return {}
@@ -3976,6 +3995,7 @@ static func side_trees(s: GameSession) -> Dictionary:
 			"side_tree_points_spent": int(budget.side_tree_points_spent),
 			"way_points_spent": int(budget.way_points_spent),
 			"points_total": int(budget.points_total),
+			"respec_pills": _respec_pill_count(s),
 			"next_points": DaoDoTree.next_points_line(gd, c),
 			"event_waiting": s.has_pending_event() or s.has_pending_mercy() or s.has_pending_way_glimpse(),
 			"trees": trees_out,

@@ -485,6 +485,61 @@
       "title": "Kế Thừa, Nghiệp Lực & Bách Khoa Điển",
       "summary": "Lưu truyền khám phá và điểm Nghiệp Lực qua nhiều kiếp ở chế độ Kế Thừa, hoặc thử thách bản thân ở chế độ Một Kiếp.",
       "body": "Khi [[tho_nguyen|thọ nguyên]] cạn hoặc ngã xuống trên chiến trường, mọi dấu ấn của ngươi được khắc vào Bách Khoa Điển xuyên kiếp (danh bảo, đan khí phương, cảnh giới, linh thú, bí sử và truyền thuyết). Ở chế độ Kế Thừa, điểm Nghiệp Lực tích lũy từ Bách Khoa Điển và thành tựu dùng để chọn Thiên Mệnh cùng di sản cho đời sau, còn chế độ Một Kiếp ghi lại hành trình độc lập không kế thừa."
+    },
+    "wiki.controls_shortcuts": {
+      "title": "Phím tắt & Điều khiển",
+      "summary": "Danh mục phím tắt đầy đủ cho Bản đồ Đại lục, Chiến đấu, Sự kiện và Lưu/Tải nhanh.",
+      "body": "Bản đồ & Cửa sổ: C Nhân vật · I Túi đồ · R Nhân duyên · S Tông môn · V Châu phủ (Hành động nhân vật khi mở Nhân vật) · J Nhiệm vụ · K Bảng xếp hạng · N Tin tức · P Địa điểm · D Đạo Đồ · A Động phủ · X Thiên Thư · F1 Bách khoa · F Luyện bảo · B Linh thú & Linh trùng · E Kinh tế thế giới · O Bảng theo dõi.\nĐiều hướng & Lưu trữ: + / - / 0 Phóng to/Thu nhỏ/Vừa khung bản đồ · Enter Kết thúc lượt · Space Tạm dừng/Tiếp tục Bế quan tự động · F5 Lưu nhanh · F9 Tải nhanh (tắt ở chế độ Nhất Sinh) · Ctrl+S Mở bảng Lưu · Ctrl+L Mở bảng Tải · Ctrl+F Tìm kiếm/Lọc.\nChiến đấu: 1–4 Tốc độ phát · Space Tạm dừng/Tiếp tục · Enter Bắt đầu/Tiếp tục · S Kết nhanh · L Nhật ký chiến đấu · M Tắt/Bật âm · , / . Tua lùi/tiến từng nhịp.\nSự kiện & Chú giải: 1–9 Chọn phương án · Enter Xác nhận · Q Ghim chú giải · Esc Đóng/Quay lại."
+    },
+    "wiki.combat_belt_pills": {
+      "title": "Đan Đai Chiến Đấu",
+      "summary": "Gắn linh đan hồi phục trong Chuẩn Bị Xuất Chiến để tự động kích hoạt giữa trận khi chạm ngưỡng nguy hiểm.",
+      "body": "Trước khi bước vào tỷ thí, độ kiếp hay chiến đấu nhiệm vụ, hãy gắn một viên đan hồi khí huyết hoặc linh lực vào Đan Đai ở màn Chuẩn Bị Xuất Chiến. Khi chạm ngưỡng giữa trận, đan dược sẽ tự động phát huy công hiệu — hồi phục tức thời và cộng đan độc như bình thường."
+    },
+    "wiki.dao_do_respec": {
+      "title": "Tẩy Mạch & Hoàn Trả Ấn Đạo Đồ",
+      "summary": "Hoàn trả các đạo ấn nhánh ngoài trên Đạo Đồ hoặc Nhánh Phụ bằng Tẩy Tủy Đan hoặc Linh Thạch.",
+      "body": "Các đạo ấn nhánh ngoài trên Đạo Đồ và Nhánh Phụ của công pháp hay pháp bảo có thể được hoàn trả mà không làm đứt mạch liên kết. Dùng 1× Tẩy Tủy Đan hoặc trả [[linh_thach|linh thạch]] để thu hồi điểm và điều chỉnh lối tu."
+    },
+    "wiki.alchemy_spirit_fields": {
+      "title": "Lò Luyện Đan & Linh Điền",
+      "summary": "Chăm sóc Linh Điền trong Động Phủ và luyện đan đột phá hay đan chiến đấu tại Lò Luyện Đan.",
+      "body": "[[dong_phu|Động phủ]] kết nối Linh Điền với Lò Luyện Đan. Gieo hạt nhanh bằng nút Gieo tất cả, thu hoạch linh thảo chín niên đại qua từng [[mua|mùa]], và luyện từng mẻ hoặc theo chuỗi nhiều mùa trong khi canh giữ hỏa hầu cùng mức đan độc."
+    },
+    "wiki.closed_door_stepper": {
+      "title": "Bế Quan Tự Động Nhiều Mùa",
+      "summary": "Tự động chuyển tiếp nhiều mùa yên ả khi bế quan, tự dừng khi gặp sự kiện hay bình cảnh.",
+      "body": "Khởi động Bế Quan nhiều mùa hoặc lệnh chế tác dài hạn để lướt nhanh qua các [[mua|mùa]] tĩnh tu. Nhấn Space bất cứ lúc nào để tạm dừng hoặc tiếp tục, hay Esc để dừng hẳn; hệ thống tự động dừng lại khi có sự kiện, chạm [[binh_canh|bình cảnh]] hoặc phát sinh mối đe dọa."
+    },
+    "wiki.cultivator_aging": {
+      "title": "Lão Hóa Tu Sĩ (3 Giai Đoạn Chân Dung)",
+      "summary": "Tu sĩ trải qua Thiếu Niên (<24 tuổi), Tráng Niên (từ 24 đến dưới 92% thọ nguyên) và Lão Niên (từ 92% thọ nguyên trở lên, giữ vĩnh viễn).",
+      "body": "Mỗi tu sĩ chuyển qua ba giai đoạn diện mạo gắn liền với [[tho_nguyen|thọ nguyên]]: Thiếu Niên dưới 24 tuổi, Tráng Niên từ 24 tuổi tới dưới 92% thọ nguyên của [[canh_gioi|cảnh giới]] hiện tại, và Lão Niên khi chạm mốc 92% thọ nguyên. Trạng thái Lão Niên được giữ cố định — [[dot_pha|đột phá]] về sau vẫn kéo dài thọ nguyên nhưng giữ nguyên dung mạo bậc trưởng lão."
+    },
+    "combat_belt_pills": {
+      "title": "Đan Đai Chiến Đấu",
+      "summary": "Linh đan hồi phục gắn ở Chuẩn Bị Xuất Chiến, tự kích hoạt giữa trận.",
+      "body": "Được nạp trước trận trong Chuẩn Bị Xuất Chiến, Đan Đai tự động kích hoạt một lần khi chạm ngưỡng khí huyết hoặc linh lực, đồng thời cộng mức đan độc tương ứng."
+    },
+    "tay_mach": {
+      "title": "Tẩy Mạch (Hoàn Trả Đạo Ấn)",
+      "summary": "Thu hồi một đạo ấn nhánh ngoài trên Đạo Đồ hoặc Nhánh Phụ.",
+      "body": "Hoàn trả bất kỳ đạo ấn nhánh ngoài nào mà không làm đứt mạch Đạo Đồ bằng 1× Tẩy Tủy Đan hoặc [[linh_thach|linh thạch]]."
+    },
+    "linh_dien": {
+      "title": "Linh Điền",
+      "summary": "Luống đất linh khí trong Động Phủ giúp linh thảo tăng niên đại qua từng mùa.",
+      "body": "Linh thảo chỉ sinh trưởng và tích lũy năm tuổi khi trồng trong Linh Điền tại [[dong_phu|động phủ]]. Thu hoạch thảo dược chín để cung ứng cho Lò Luyện Đan."
+    },
+    "closed_door_stepper": {
+      "title": "Bế Quan Tự Động",
+      "summary": "Chuyển mùa tự động nhiều lượt với phím Space tạm dừng/tiếp tục và tự dừng khi có biến cố.",
+      "body": "Tự động bước qua các [[mua|mùa]] tĩnh tu hoặc chế tác nhiều mùa; nhấn Space để tạm dừng hay tiếp tục, và tự dừng khi gặp sự kiện hoặc [[binh_canh|bình cảnh]]."
+    },
+    "cultivator_aging": {
+      "title": "Lão Hóa 3 Giai Đoạn",
+      "summary": "Thiếu Niên (<24), Tráng Niên (24 đến <92% thọ nguyên), và Lão Niên cố định (>=92% thọ nguyên).",
+      "body": "Phản ánh dung mạo tu sĩ qua ba chặng Thiếu Niên (<24), Tráng Niên (24 đến trước 92% [[tho_nguyen|thọ nguyên]] cảnh giới), và Lão Niên cố định (>=92% thọ nguyên, giữ nguyên kể cả sau khi [[dot_pha|đột phá]])."
     }
   }
 }
