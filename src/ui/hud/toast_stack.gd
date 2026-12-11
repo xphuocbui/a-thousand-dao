@@ -40,6 +40,8 @@ var toast_seconds: float = TOAST_SECONDS
 var reduced_motion_override: bool = false
 ## Compact width mode (< 1600x900 layout).
 var compact: bool = false
+## Player colourblind palette override (swaps UiSymbols CB icon & delta variants).
+var colourblind: bool = false
 ## Dependency-injected localization runtime (set by MapScreen; falls back to HudReadouts.default_loc()).
 var loc: Loc = null
 
@@ -254,11 +256,18 @@ static func _normalize_record(record: Dictionary) -> Dictionary:
 			params["desc"] = str(badge.get("desc", ""))
 	elif not params.has("text"):
 		params["text"] = str(record.get("text", ""))
-	return {
+	var out: Dictionary = {
 		"key": key,
 		"params": params,
 		"badge": badge,
 	}
+	var icon_s: String = str(record.get("icon", "")).strip_edges()
+	if icon_s != "":
+		out["icon"] = icon_s
+	var kind_s: String = str(record.get("kind", "")).strip_edges()
+	if kind_s != "":
+		out["kind"] = kind_s
+	return out
 
 
 func _show_record(rec: Dictionary) -> void:
@@ -294,7 +303,11 @@ func _build_card(rec: Dictionary, seq: int) -> PanelContainer:
 	var is_ach: bool = key == "toast.achievement.unlocked" or not badge.is_empty()
 	var bid: String = str(params.get("id", badge.get("id", "")))
 
-	var sb := _W.sb(Color("#22150E", 0.96), Illustrated.BRASS, 2, 4, 12.0, 8.0, 6, Color(0.05, 0.03, 0.02, 0.55))
+	var accent_col: Color = Color("#E8C46A") if is_ach else Color("#D4AE5E")
+	var sb := _W.sb(Color("#22150E", 0.96), Color("#8C6A36"), 1, 4, 12.0, 8.0, 6, Color(0.05, 0.03, 0.02, 0.55))
+	sb.border_width_top = 2
+	sb.border_width_left = 2
+	sb.border_color = accent_col
 	var card := _W.panel(null, sb, ("ToastCard_%s_%d" % [bid, seq]) if bid != "" else ("ToastCard_%d" % seq))
 	_W.ctl(
 		card, {"mf": Control.MOUSE_FILTER_IGNORE, "sfh": Control.SIZE_SHRINK_CENTER, "min": Vector2(card_width(), 0)}
@@ -302,24 +315,6 @@ func _build_card(rec: Dictionary, seq: int) -> PanelContainer:
 	card.set_meta(&"toast_key", key)
 	if bid != "":
 		card.set_meta(&"achievement_id", bid)
-
-	var row := _W.hbox(card, 10)
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if is_ach:
-		row.add_child(_make_badge_icon(24.0))
-	var col := _W.vbox(row, 2, "", true)
-	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-	var eyebrow := _W.lbl(
-		col,
-		_ui_text("toast.achievement.eyebrow" if is_ach else "toast.generic.eyebrow"),
-		12,
-		Color("#E8C268"),
-		false,
-		&"",
-		"ToastEyebrow"
-	)
-	eyebrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	var resolved_params: Dictionary = params.duplicate(true)
 	var desc_text: String = str(resolved_params.get("desc", badge.get("desc", ""))).strip_edges()
@@ -339,15 +334,167 @@ func _build_card(rec: Dictionary, seq: int) -> PanelContainer:
 			desc_text = rd
 			resolved_params["desc"] = rd
 	var msg_text: String = _ui_text(key, resolved_params)
-	var title_l := _W.wlbl(col, msg_text, 16, Color("#F4EAD0"), &"", "ToastMessage", true)
-	title_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	title_l.accessibility_live = AccessibilityServer.LIVE_POLITE
-	if desc_text != "":
-		var desc_l := _W.wlbl(col, desc_text, 13, Color("#D8C6A0"), &"", "ToastDesc", true)
-		desc_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		desc_l.max_lines_visible = 2
+
+	var row := _W.hbox(card, 10)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if is_ach:
+		row.add_child(_make_badge_icon(24.0))
+	else:
+		var notice_sym: String = _infer_notice_symbol(rec, msg_text)
+		row.add_child(_make_notice_icon(notice_sym, 22.0, colourblind))
+	var col := _W.vbox(row, 2, "", true)
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	var eyebrow := _W.lbl(
+		col,
+		_ui_text("toast.achievement.eyebrow" if is_ach else "toast.generic.eyebrow"),
+		12,
+		Color("#E8C268"),
+		false,
+		&"",
+		"ToastEyebrow"
+	)
+	eyebrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	if is_ach:
+		var title_l := _W.wlbl(col, msg_text, 16, Color("#F4EAD0"), &"", "ToastMessage", true)
+		title_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		title_l.accessibility_live = AccessibilityServer.LIVE_POLITE
+		if desc_text != "":
+			var desc_l := _W.wlbl(col, desc_text, 13, Color("#D8C6A0"), &"", "ToastDesc", true)
+			desc_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			desc_l.max_lines_visible = 2
+	else:
+		var text_col_w: float = maxf(180.0, card_width() - 66.0)
+		var body_bb: String = UiSymbols.auto_decorate_line(msg_text, 15, false, colourblind)
+		var title_r: RichTextLabel = _make_bounded_rtxt(
+			col, msg_text, body_bb, 15, Color("#F4EAD0"), "ToastMessage", text_col_w, 3, 22.0, 74.0
+		)
+		title_r.accessibility_live = AccessibilityServer.LIVE_POLITE
+		if desc_text != "":
+			var desc_bb: String = UiSymbols.auto_decorate_line(desc_text, 13, false, colourblind)
+			_make_bounded_rtxt(col, desc_text, desc_bb, 13, Color("#D8C6A0"), "ToastDesc", text_col_w, 2, 18.0, 46.0)
 	card.accessibility_name = "%s: %s%s" % [eyebrow.text, msg_text, (" — " + desc_text) if desc_text != "" else ""]
 	return card
+
+
+static func _estimate_rtxt_height(
+	r: RichTextLabel,
+	plain_text: String,
+	bbcode: String,
+	font_size: int,
+	avail_w: float,
+	max_lines: int,
+	min_h: float,
+	max_h: float
+) -> float:
+	var font: Font = r.get_theme_font(&"normal_font")
+	var line_h: float = float(font_size) + 6.0
+	var text_w: float = float(plain_text.length()) * (float(font_size) * 0.56)
+	if font != null:
+		line_h = maxf(float(font_size) + 5.0, ceilf(font.get_height(font_size)) + 2.0)
+		text_w = font.get_string_size(plain_text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+	var img_count: int = bbcode.count("[img")
+	text_w += float(img_count) * float(UiSymbols.icon_px(font_size) + 5)
+	var lines: int = clampi(int(ceil(text_w / maxf(140.0, avail_w - 14.0))), 1, max_lines)
+	return clampf(float(lines) * line_h + 2.0, min_h, max_h)
+
+
+static func _make_bounded_rtxt(
+	parent: Control,
+	plain_text: String,
+	bbcode: String,
+	font_size: int,
+	col: Color,
+	ctl_name: String,
+	est_w: float,
+	max_lines: int,
+	min_h: float,
+	max_h: float
+) -> RichTextLabel:
+	var r: RichTextLabel = _W.rtxt(parent, bbcode, font_size, col, true, ctl_name, true)
+	r.fit_content = false
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var est_h: float = _estimate_rtxt_height(r, plain_text, bbcode, font_size, est_w, max_lines, min_h, max_h)
+	r.custom_minimum_size = Vector2(0.0, est_h)
+	r.resized.connect(
+		func() -> void:
+			if not is_instance_valid(r) or not r.is_inside_tree() or r.size.x < 140.0:
+				return
+			var ch: float = float(r.get_content_height())
+			if ch <= 0.0:
+				return
+			var target_h: float = clampf(ceilf(ch) + 2.0, min_h, max_h)
+			if absf(r.custom_minimum_size.y - target_h) > 0.5:
+				r.custom_minimum_size.y = target_h
+	)
+	return r
+
+
+static func _infer_notice_symbol(rec: Dictionary, msg_text: String) -> String:
+	var params: Dictionary = Dictionary(rec.get("params", {})) if rec.get("params") is Dictionary else {}
+	var explicit_icon: String = str(rec.get("icon", params.get("icon", ""))).strip_edges()
+	if explicit_icon != "" and UiSymbols.path(explicit_icon) != "":
+		return explicit_icon
+	var explicit_kind: String = str(rec.get("kind", params.get("kind", ""))).strip_edges().to_lower()
+	if explicit_kind != "":
+		var mapped_win: String = UiSymbols.window_icon_id(explicit_kind)
+		if mapped_win != "" and UiSymbols.path(mapped_win) != "":
+			return mapped_win
+		if UiSymbols.path(explicit_kind) != "":
+			return explicit_kind
+	var low: String = msg_text.to_lower()
+	if low.contains("spirit stone") or low.contains("linh thạch") or low.contains("linh thach") or low.contains(" lt"):
+		return "linh_thach"
+	if low.contains("breakthrough") or low.contains("đột phá") or low.contains("dot pha"):
+		return "sym_breakthrough"
+	if low.contains("cultivat") or low.contains("tu vi"):
+		return "cultivation"
+	if low.contains("quest") or low.contains("ủy thác") or low.contains("uy thac") or low.contains("nhiệm vụ"):
+		return "win_quests"
+	if low.contains("lifespan") or low.contains("thọ nguyên") or low.contains("tho nguyen"):
+		return "lifespan"
+	if low.contains("talisman") or low.contains("phù"):
+		return "sym_talisman"
+	if low.contains("alchemy") or low.contains("pill") or low.contains("đan"):
+		return "sym_alchemy"
+	if low.contains("refin") or low.contains("forge") or low.contains("artifact") or low.contains("pháp khí"):
+		return "sym_forge"
+	if low.contains("beast") or low.contains("colony") or low.contains("companion") or low.contains("linh thú"):
+		return "win_beasts"
+	if low.contains("sect") or low.contains("tông") or low.contains("cống hiến"):
+		return "win_sect"
+	if low.contains("abode") or low.contains("động phủ") or low.contains("herb") or low.contains("linh thảo"):
+		return "win_abode"
+	if low.contains("cannot") or low.contains("fail") or low.contains("warn") or low.contains("không đủ"):
+		return "status_warn"
+	return "status_star"
+
+
+static func _make_notice_icon(sym_id: String, size_px: float, cb: bool = false) -> PanelContainer:
+	var frame := _W.panel(
+		null, _W.sb(RosewoodTheme.ELEMENT_CHIP_BG, Illustrated.BRASS_DIM, 1, 3, 2.0, 2.0), "ToastNoticeIcon"
+	)
+	_W.ctl(
+		frame,
+		{
+			"mf": Control.MOUSE_FILTER_IGNORE,
+			"sfv": Control.SIZE_SHRINK_CENTER,
+			"min": Vector2(size_px + 4.0, size_px + 4.0)
+		}
+	)
+	var tex: Texture2D = UiSymbols.tex(sym_id, cb)
+	if tex == null:
+		tex = UiSymbols.tex("status_star", cb)
+	var tr_rect := _W.tex_rect(
+		frame,
+		tex if tex != null else PlaceholderArt.texture(),
+		Vector2(size_px, size_px),
+		TextureRect.STRETCH_KEEP_ASPECT_CENTERED if tex != null else TextureRect.STRETCH_TILE,
+		"NoticeIconTexture" if tex != null else "NoticeIconPlaceholder"
+	)
+	tr_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return frame
 
 
 static func _make_badge_icon(size_px: float) -> PanelContainer:
@@ -362,7 +509,11 @@ static func _make_badge_icon(size_px: float) -> PanelContainer:
 			"min": Vector2(size_px + 4.0, size_px + 4.0)
 		}
 	)
-	var tex: Texture2D = Illustrated.tex(EARNED_ICON_PATH)
+	var tex: Texture2D = UiSymbols.tex("achievement_earned")
+	if tex == null:
+		tex = Illustrated.tex(EARNED_ICON_PATH)
+	if tex == null:
+		tex = UiSymbols.tex("status_star")
 	var tr_rect := _W.tex_rect(
 		frame,
 		tex if tex != null else PlaceholderArt.texture(),

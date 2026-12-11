@@ -21,68 +21,98 @@ signal alert_activated(alert: Dictionary)
 signal alert_snoozed(alert_id: String)
 
 const _W := preload("res://src/ui/windows/window_ui_helpers.gd")
-const DEFAULT_ICON_W: float = 40.0
+const DEFAULT_ICON_W: float = 38.0
 const DEFAULT_ROW_H: float = 40.0
+const COMPACT_ICON_W: float = 34.0
+const COMPACT_ROW_H: float = 36.0
 const DEFAULT_GAP: float = 6.0
 const DEFAULT_MAX_WIDE: int = 8
 const DEFAULT_MAX_COMPACT: int = 4
 
-## Rosewood & Brass WCAG >= 4.5:1 alert palettes (paired with distinct semantic glyphs — never colour alone).
+## Rosewood & antique-brass hanging pennant palettes (paired with distinct painted icons + corner pips — never colour alone).
 const GROUP_STYLE := {
 	"blocking":
 	{
-		"bg": Color("#6B1214"),
-		"hover_bg": Color("#8A1A1C"),
-		"border": Color("#F0C86E"),
+		"bg": Color("#5C1418"),
+		"hover_bg": Color("#7A1D22"),
+		"border": Color("#E8C46A"),
+		"rod": Color("#F6DF9A"),
 		"fg": Color("#FFF6E6"),
-		"mark": "!"
+		"pip": "status_warn",
+		"pip_bg": Color("#2E080A", 0.94),
 	},
 	"warning":
 	{
-		"bg": Color("#3D2510"),
-		"hover_bg": Color("#543316"),
-		"border": Color("#E0A040"),
+		"bg": Color("#523514"),
+		"hover_bg": Color("#6B471C"),
+		"border": Color("#D9A74E"),
+		"rod": Color("#F0C86E"),
 		"fg": Color("#FFF1D0"),
-		"mark": "▲"
+		"pip": "status_warn",
+		"pip_bg": Color("#2A1908", 0.94),
 	},
 	"opportunity":
 	{
-		"bg": Color("#163526"),
-		"hover_bg": Color("#1E4A35"),
-		"border": Color("#7BC496"),
+		"bg": Color("#174031"),
+		"hover_bg": Color("#215843"),
+		"border": Color("#C9A25A"),
+		"rod": Color("#E6C87E"),
 		"fg": Color("#ECF9F0"),
-		"mark": "◆"
+		"pip": "sym_positive_up",
+		"pip_bg": Color("#0D241B", 0.94),
 	},
 }
-const ICON_GLYPHS := {
-	"event": "!",
-	"alert_event": "!",
-	"mercy": "武",
-	"perk": "✦",
-	"succession": "嗣",
-	"lifespan": "壽",
-	"hourglass": "壽",
-	"health": "血",
-	"toxicity": "毒",
-	"heart_demon": "魔",
-	"breakthrough": "▲",
-	"field": "苗",
-	"alchemy": "鼎",
-	"cauldron": "鼎",
-	"abode": "洞",
-	"market_auction": "槌",
-	"auction_gavel": "槌",
-	"claim_box": "函",
-	"companion": "獸",
-	"beast_paw": "獸",
-	"formation": "陣",
-	"dao": "道",
-	"dao_do": "圖",
-	"tribulation": "雷",
-	"sect": "宗",
-	"quest": "卷",
-	"gear": "器",
-	"money": "◆",
+
+## Maps alert icon_key / kind slugs to canonical UiSymbols IDs (zero raw CJK or ASCII glyph fallbacks).
+const ALERT_SYMBOL_MAP := {
+	"event": "sym_event",
+	"alert_event": "sym_event",
+	"modal": "sym_event",
+	"mercy": "status_combat",
+	"combat": "status_combat",
+	"combat_shield": "status_shield",
+	"perk": "status_star",
+	"succession": "sym_karma",
+	"lifespan": "lifespan",
+	"hourglass": "lifespan",
+	"bottleneck": "sym_bottleneck",
+	"breakthrough": "sym_breakthrough",
+	"harvest": "building:spirit_fields",
+	"herbs": "building:spirit_fields",
+	"herb_plot": "building:spirit_fields",
+	"field": "building:spirit_fields",
+	"alchemy": "sym_alchemy",
+	"cauldron": "sym_alchemy",
+	"dao_do": "win_dao_do",
+	"dao": "sym_dao_mark",
+	"auction": "bubble_market",
+	"market": "bubble_market",
+	"market_auction": "bubble_market",
+	"auction_gavel": "bubble_market",
+	"claim_box": "sym_reward",
+	"tribulation": "sym_tribulation",
+	"sect": "win_sect",
+	"quest": "win_quests",
+	"mission": "win_quests",
+	"injury": "sym_hp",
+	"hp": "sym_hp",
+	"health": "sym_hp",
+	"heart": "sym_hp",
+	"dan_doc": "sym_dan_doc",
+	"toxicity": "sym_dan_doc",
+	"pill_tox": "sym_dan_doc",
+	"heart_demon": "sym_heart_demon",
+	"beast": "win_beasts",
+	"companion": "win_beasts",
+	"beast_paw": "win_beasts",
+	"formation": "sym_formation",
+	"abode": "win_abode",
+	"gear": "sym_artifact",
+	"artifact": "sym_artifact",
+	"money": "linh_thach",
+	"spirit_stone": "linh_thach",
+	"technique": "sym_scroll",
+	"great_project": "prov_dev",
 }
 
 ## Maximum alert icons shown in wide layout (ui_hud.json alerts_shown_max).
@@ -97,6 +127,8 @@ var alert_row_gap: float = DEFAULT_GAP
 var alert_row_height: float = DEFAULT_ROW_H
 ## Player reduced-motion override (combined with DisplayServer.accessibility_should_reduce_animation() == 1).
 var reduced_motion_override: bool = false
+## Player colourblind palette override (swaps UiSymbols CB icon variants).
+var colourblind: bool = false
 ## Dependency-injected localization runtime (set by MapScreen; falls back to HudReadouts.default_loc()).
 var loc: Loc = null
 
@@ -127,6 +159,20 @@ func _t(key: String, params: Dictionary = {}, ctx: String = "") -> String:
 func refresh_locale() -> void:
 	if not _last_raw_alerts.is_empty():
 		show_alerts(_last_raw_alerts, _last_compact, _last_available_width, _last_snoozed_ids, _last_muted_kinds)
+
+
+## Updates the colourblind icon mode and re-renders active alerts when changed.
+func set_colourblind(cb: bool) -> void:
+	if colourblind == cb:
+		return
+	colourblind = cb
+	if not _last_raw_alerts.is_empty():
+		show_alerts(_last_raw_alerts, _last_compact, _last_available_width, _last_snoozed_ids, _last_muted_kinds)
+
+
+## True when at least one alert pennant or overflow chip is currently populated (even if hidden behind a modal).
+func has_alerts() -> bool:
+	return _hbox != null and _hbox.get_child_count() > 0
 
 
 func _init() -> void:
@@ -323,21 +369,67 @@ func _make_alert_button(a: Dictionary) -> Button:
 	var icon_key: String = str(a.get("icon_key", kind))
 	var snoozable: bool = bool(a.get("snoozable", grp != "blocking")) and grp != "blocking"
 	var sty: Dictionary = Dictionary(GROUP_STYLE.get(grp, GROUP_STYLE["opportunity"]))
-	var glyph: String = str(ICON_GLYPHS.get(icon_key, ICON_GLYPHS.get(kind, sty.mark)))
-	var prefix: String = str(sty.mark)
+	var sym_id: String = _resolve_symbol_id(icon_key, kind, aid, grp, sev)
 
 	var btn := Button.new()
 	btn.name = "AlertBtn_" + _safe_name(aid)
-	var btn_h: float = maxf(30.0, alert_row_height - 6.0)
-	btn.custom_minimum_size = Vector2(alert_icon_w, btn_h)
-	btn.text = glyph if glyph == prefix else ("%s%s" % [prefix, glyph])
-	btn.add_theme_font_size_override(&"font_size", 13)
+	var btn_w: float = COMPACT_ICON_W if _last_compact else DEFAULT_ICON_W
+	var btn_h: float = COMPACT_ROW_H if _last_compact else DEFAULT_ROW_H
+	btn.custom_minimum_size = Vector2(btn_w, btn_h)
+	btn.text = ""
 	btn.focus_mode = Control.FOCUS_ALL
 	btn.set_meta(&"alert_id", aid)
 	btn.set_meta(&"alert_group", grp)
 	btn.set_meta(&"alert_kind", kind)
+	btn.set_meta(&"alert_symbol", sym_id)
 	btn.set_meta(&"snoozable", snoozable)
-	_apply_chip_style(btn, sty, grp == "blocking")
+	_apply_pennant_style(btn, sty, grp == "blocking")
+
+	# Top antique-brass hanging rod accent bar
+	var rod := ColorRect.new()
+	rod.name = "PennantRod"
+	rod.color = Color(sty.get("rod", Illustrated.BRASS))
+	rod.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	rod.offset_left = 1.0
+	rod.offset_right = -1.0
+	rod.offset_top = 1.0
+	rod.offset_bottom = 3.0
+	rod.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	btn.add_child(rod)
+
+	# Centered painted icon (22x22 desktop, 20x20 compact)
+	var icon_px: float = 20.0 if _last_compact else 22.0
+	var icon_tex: Texture2D = UiSymbols.tex(sym_id, colourblind)
+	if icon_tex == null:
+		icon_tex = UiSymbols.tex("status_warn" if (grp != "opportunity" or sev in ["urgent", "warn"]) else "status_star", colourblind)
+	if icon_tex != null:
+		var center := CenterContainer.new()
+		center.name = "AlertIconCenter"
+		center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		center.offset_top = 2.0
+		center.offset_bottom = -2.0
+		center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		btn.add_child(center)
+		var icon_rect := _W.tex_rect(center, icon_tex, Vector2(icon_px, icon_px), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "AlertIcon")
+		icon_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	# Bottom-right 10x10 severity corner pip (WCAG + colourblind shape cue)
+	var pip_id: String = str(sty.get("pip", "status_warn"))
+	var pip_tex: Texture2D = UiSymbols.tex(pip_id, colourblind)
+	if pip_tex != null:
+		var pip_holder := _W.panel(
+			btn,
+			_W.sb(Color(sty.get("pip_bg", Color("#1A0F0A", 0.92))), Color(sty.get("border", Illustrated.BRASS)), 1, 6, 1.0, 1.0),
+			"AlertSeverityPip"
+		)
+		pip_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		pip_holder.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+		pip_holder.offset_right = -1.0
+		pip_holder.offset_bottom = -1.0
+		pip_holder.offset_left = -13.0
+		pip_holder.offset_top = -13.0
+		var pip_rect := _W.tex_rect(pip_holder, pip_tex, Vector2(10.0, 10.0), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "AlertSeverityPipIcon")
+		pip_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	var title_txt: String = _alert_title(a, _loc())
 	var body_txt: String = _alert_body(a, _loc(), title_txt)
@@ -355,6 +447,13 @@ func _make_alert_button(a: Dictionary) -> Button:
 		"fact": " · ".join(fact_parts),
 		"summary": body_txt,
 	}
+	var icon_path: String = UiSymbols.path(sym_id, colourblind)
+	if icon_path != "":
+		tip["icon"] = icon_path
+	if sym_id == "lifespan":
+		var time_path: String = UiSymbols.path("sym_time", colourblind)
+		if time_path != "":
+			tip["secondary_icon"] = time_path
 	TooltipLayer.set_tip(btn, tip)
 	btn.accessibility_name = "%s (%s): %s" % [title_txt, grp, body_txt]
 
@@ -387,12 +486,12 @@ func _make_overflow_chip(chip_text: String, is_blocking: bool, hidden_alerts: Ar
 	var sty: Dictionary = GROUP_STYLE["blocking"] if is_blocking else GROUP_STYLE["warning"]
 	var btn := Button.new()
 	btn.name = "AlertOverflowBlocking" if is_blocking else "AlertOverflowNonBlocking"
-	var btn_h: float = maxf(30.0, alert_row_height - 6.0)
+	var btn_h: float = COMPACT_ROW_H if _last_compact else DEFAULT_ROW_H
 	btn.custom_minimum_size = Vector2(maxf(alert_icon_w, 46.0), btn_h)
 	btn.text = chip_text
 	btn.add_theme_font_size_override(&"font_size", 13)
 	btn.focus_mode = Control.FOCUS_ALL
-	_apply_chip_style(btn, sty, is_blocking)
+	_apply_pennant_style(btn, sty, is_blocking)
 
 	var lines: Array = []
 	for raw_a in hidden_alerts:
@@ -404,24 +503,22 @@ func _make_overflow_chip(chip_text: String, is_blocking: bool, hidden_alerts: Ar
 		if is_blocking
 		else _t("ui.alert_row.more_alerts", {"p0": hidden_alerts.size()})
 	)
-	(
-		TooltipLayer
-		. set_tip(
-			btn,
-			{
-				"id": "z1a_overflow:" + ("blocking" if is_blocking else "non_blocking"),
-				"title": title_txt,
-				"fact": _t("ui.alert_row.click_to_open_the_first_folded_alert"),
-				"summary":
-				(
-					_t("ui.alert_row.blocking_alerts_are_never_hidden")
-					if is_blocking
-					else _t("ui.alert_row.folded_to_stay_within_the_hud_alert_budget")
-				),
-				"lines": lines,
-			}
-		)
-	)
+	var ov_tip := {
+		"id": "z1a_overflow:" + ("blocking" if is_blocking else "non_blocking"),
+		"title": title_txt,
+		"fact": _t("ui.alert_row.click_to_open_the_first_folded_alert"),
+		"summary":
+		(
+			_t("ui.alert_row.blocking_alerts_are_never_hidden")
+			if is_blocking
+			else _t("ui.alert_row.folded_to_stay_within_the_hud_alert_budget")
+		),
+		"lines": lines,
+	}
+	var ov_icon: String = UiSymbols.path("status_warn" if is_blocking else "status_star", colourblind)
+	if ov_icon != "":
+		ov_tip["icon"] = ov_icon
+	TooltipLayer.set_tip(btn, ov_tip)
 	btn.accessibility_name = "%s: %s" % [title_txt, "; ".join(lines)]
 	if not hidden_alerts.is_empty() and hidden_alerts[0] is Dictionary:
 		var first_copy: Dictionary = (hidden_alerts[0] as Dictionary).duplicate(true)
@@ -429,11 +526,70 @@ func _make_overflow_chip(chip_text: String, is_blocking: bool, hidden_alerts: Ar
 	return btn
 
 
-static func _apply_chip_style(btn: Button, sty: Dictionary, bold_border: bool) -> void:
-	var bg: Color = sty.bg
-	var sb := _W.sb(bg, sty.border, 2 if bold_border else 1, 3, 6.0, 2.0)
-	var sb_hov := _W.sb_dup(sb, sty.hover_bg, Color("#FFF4D4"))
-	var sb_prs := _W.sb_dup(sb, bg.darkened(0.15))
+static func _resolve_symbol_id(icon_key: String, kind: String, aid: String, grp: String, sev: String) -> String:
+	var ik: String = icon_key.strip_edges().to_lower()
+	if ik != "" and ALERT_SYMBOL_MAP.has(ik):
+		var mapped: String = str(ALERT_SYMBOL_MAP[ik])
+		if mapped == "sym_event" and sev == "urgent" and ik == "modal":
+			return "status_warn"
+		return mapped
+	var kk: String = kind.strip_edges().to_lower()
+	if kk != "" and ALERT_SYMBOL_MAP.has(kk):
+		var mapped_k: String = str(ALERT_SYMBOL_MAP[kk])
+		if mapped_k == "sym_event" and sev == "urgent" and kk == "modal":
+			return "status_warn"
+		return mapped_k
+	var low_id: String = aid.strip_edges().to_lower()
+	if low_id.contains("bottleneck"):
+		return "sym_bottleneck"
+	if low_id.contains("breakthrough"):
+		return "sym_breakthrough"
+	if low_id.contains("lifespan"):
+		return "lifespan"
+	if low_id.contains("harvest") or low_id.contains("herb") or low_id.contains("field"):
+		return "building:spirit_fields"
+	if low_id.contains("dao_do"):
+		return "win_dao_do"
+	if low_id.contains("auction") or low_id.contains("market"):
+		return "bubble_market"
+	if low_id.contains("tribulation"):
+		return "sym_tribulation"
+	if low_id.contains("sect"):
+		return "win_sect"
+	if low_id.contains("quest") or low_id.contains("mission"):
+		return "win_quests"
+	if low_id.contains("injury") or low_id.contains("health") or low_id.contains("hp"):
+		return "sym_hp"
+	if low_id.contains("dan_doc") or low_id.contains("toxic"):
+		return "sym_dan_doc"
+	if low_id.contains("heart_demon") or low_id.contains("tam_ma"):
+		return "sym_heart_demon"
+	if low_id.contains("beast") or low_id.contains("companion") or low_id.contains("colony"):
+		return "win_beasts"
+	if low_id.contains("formation"):
+		return "sym_formation"
+	if low_id.contains("abode"):
+		return "win_abode"
+	if low_id.contains("gp_") or low_id.contains("great_project"):
+		return "prov_dev"
+	if grp in ["blocking", "warning"] or sev in ["urgent", "warn"]:
+		return "status_warn"
+	return "status_star"
+
+
+static func _apply_pennant_style(btn: Button, sty: Dictionary, is_blocking: bool) -> void:
+	var bg: Color = Color(sty.bg)
+	var border_col: Color = Color(sty.border)
+	var sb := _W.sb(bg, border_col, 2, 2, 4.0, 3.0, 3, Color(0.03, 0.01, 0.01, 0.55))
+	sb.border_width_top = 4 if is_blocking else 3
+	sb.corner_radius_top_left = 2
+	sb.corner_radius_top_right = 2
+	sb.corner_radius_bottom_left = 7
+	sb.corner_radius_bottom_right = 7
+	var sb_hov := _W.sb_dup(sb, Color(sty.hover_bg), Color("#FFF4D4"))
+	sb_hov.border_width_top = sb.border_width_top
+	var sb_prs := _W.sb_dup(sb, bg.darkened(0.18), Color(sty.get("rod", Illustrated.BRASS)))
+	sb_prs.border_width_top = sb.border_width_top
 	_W.apply_btn_styles(btn, sb, sb_hov, sb_prs, null, false, {"c": sty.fg, "h": sty.fg, "f": sty.fg, "p": sty.fg})
 	btn.add_theme_stylebox_override(&"focus", sb_hov)
 

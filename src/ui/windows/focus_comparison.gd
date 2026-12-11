@@ -66,6 +66,8 @@ const SCROLL_THUMB_HI_BORDER := Color("#E6C882")
 const SCROLL_THUMB_DOWN := Color("#7D602E")
 
 var _root := VBoxContainer.new()
+var _header_banner := PanelContainer.new()
+var _header_emblem := TextureRect.new()
 var _title := Label.new()
 var _close := Button.new()
 var _check_focus_banner := PanelContainer.new()
@@ -97,16 +99,51 @@ func _init() -> void:
 	_root.name = "ModalRoot"
 	_root.add_theme_constant_override(&"separation", 8)
 	add_child(_root)
-	var header := _UI.hbox(_root, 8, "HeaderRow")
+	# Carved dark-rosewood & antique-brass Header Banner (with 26x26 painted emblem and bone title).
+	_header_banner.name = "HeaderBanner"
+	_header_banner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_header_banner.add_theme_stylebox_override(&"panel", _make_header_banner_sb(false))
+	_root.add_child(_header_banner)
+	var header := _UI.hbox(_header_banner, 8, "HeaderRow", true)
+	var emblem_frame := _UI.panel(
+		header, _UI.sb(Color("#1A0F0A"), Illustrated.BRASS, 1, 3, 2.0, 2.0), "HeaderEmblemFrame"
+	)
+	emblem_frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	emblem_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	emblem_frame.focus_mode = Control.FOCUS_NONE
+	var h_tex: Texture2D = UiSymbols.tex("sym_time")
+	if h_tex == null:
+		h_tex = UiSymbols.tex("cultivation")
+	_header_emblem.name = "HeaderEmblem"
+	_header_emblem.texture = h_tex
+	_header_emblem.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_header_emblem.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_header_emblem.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_header_emblem.custom_minimum_size = Vector2(26, 26)
+	_header_emblem.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_header_emblem.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	emblem_frame.add_child(_header_emblem)
+	emblem_frame.visible = h_tex != null
 	_title.name = "HeaderTitle"
 	_title.text = _t("ui.focus.season_focus")
 	_title.theme_type_variation = &"HeadingLabel"
-	_title.add_theme_color_override(&"font_color", TONE_INK)
+	_title.add_theme_color_override(&"font_color", Illustrated.BONE)
+	_title.add_theme_color_override(&"font_outline_color", Color("#140B06"))
+	_title.add_theme_constant_override(&"outline_size", 2)
 	_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_UI.ctl(_title, {"min": Vector2(CARD_TEXT_WIDTH, 0), "sfh": Control.SIZE_EXPAND_FILL})
+	_UI.ctl(
+		_title,
+		{
+			"min": Vector2(260.0, 0),
+			"sfh": Control.SIZE_EXPAND_FILL,
+			"sfv": Control.SIZE_SHRINK_CENTER,
+			"mf": Control.MOUSE_FILTER_IGNORE
+		}
+	)
 	header.add_child(_title)
 	_close.name = "CloseButton"
 	_close.text = "×"
+	_UI.style_chrome_btn(_close, Vector2(30, 30), false)
 	_UI.ctl(
 		_close,
 		{
@@ -123,14 +160,21 @@ func _init() -> void:
 	_check_focus_banner.visible = false
 	var cf_sb := Illustrated.box(AMBER_WARN_BG, TONE_CINNABAR, 2, 7.0, 3)
 	_UI.ctl(_check_focus_banner, {"sb": cf_sb, "sfh": Control.SIZE_EXPAND_FILL})
+	var cf_row := _UI.hbox(_check_focus_banner, 6, "CheckFocusRow", true)
+	cf_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var cf_warn_tex: Texture2D = UiSymbols.tex("status_warn")
+	if cf_warn_tex != null:
+		var cf_ic := _UI.tex_rect(cf_row, cf_warn_tex, Vector2(18, 18), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "CheckFocusIcon")
+		cf_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		cf_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_check_focus_label.name = "CheckFocusLabel"
 	_check_focus_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_UI.ctl(
 		_check_focus_label,
-		{"min": Vector2(LIST_WIDTH - 20.0, 0), "sfh": Control.SIZE_EXPAND_FILL, "fs": 13, "fc": TONE_CINNABAR}
+		{"min": Vector2(LIST_WIDTH - 48.0, 0), "sfh": Control.SIZE_EXPAND_FILL, "fs": 13, "fc": TONE_CINNABAR}
 	)
 	_check_focus_label.accessibility_live = AccessibilityServer.LIVE_ASSERTIVE
-	_check_focus_banner.add_child(_check_focus_label)
+	cf_row.add_child(_check_focus_label)
 	_root.add_child(_check_focus_banner)
 	_hint.name = "HintLabel"
 	_hint.text = _t("ui.focus.pick_what_this_season_is_for_end_turn_then_r")
@@ -299,6 +343,7 @@ func fit_height(layout_h: float = 0.0) -> void:
 	var compact: bool = vh <= COMPACT_LAYOUT_H
 	_compact = compact
 	_root.add_theme_constant_override(&"separation", 5 if compact else 8)
+	_header_banner.add_theme_stylebox_override(&"panel", _make_header_banner_sb(compact))
 	_well.add_theme_stylebox_override(
 		&"panel", Illustrated.recess(Illustrated.PAPER_TILE, Color(CARD_BORDER, 0.72), 1, 6.0 if compact else 8.0, 2)
 	)
@@ -362,6 +407,24 @@ func _build_option_card(o: Dictionary, id: String, enabled: bool, is_current: bo
 	card.set_meta(&"option_id", id)
 	var col := _UI.vbox(card, 4, "CardContent", true)
 	var top := _UI.hbox(col, 8, "CardHeader", true)
+	var emblem_tex: Texture2D = UiSymbols.tex(_focus_symbol_id(id))
+	if emblem_tex == null:
+		emblem_tex = UiSymbols.tex("status_star")
+	if emblem_tex != null:
+		var ef_bg: Color = Color("#24150E") if enabled else Color("#3B2E22")
+		var ef_bd: Color = Illustrated.BRASS if enabled else Illustrated.BRASS_DIM
+		var emblem_frame := _UI.panel(top, _UI.sb(ef_bg, ef_bd, 1, 3, 1.0, 1.0), "OptionEmblemFrame")
+		emblem_frame.custom_minimum_size = Vector2(32, 32)
+		emblem_frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		emblem_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		emblem_frame.focus_mode = Control.FOCUS_NONE
+		var emblem_ic := _UI.tex_rect(
+			emblem_frame, emblem_tex, Vector2(28, 28), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "OptionEmblem"
+		)
+		emblem_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		emblem_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if not enabled:
+			emblem_ic.modulate = Color(1.0, 1.0, 1.0, 0.55)
 	_UI.ctl(
 		_UI.wlbl(
 			top,
@@ -372,7 +435,7 @@ func _build_option_card(o: Dictionary, id: String, enabled: bool, is_current: bo
 			"OptionTitle",
 			true
 		),
-		{"min": Vector2(180.0, 0), "sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE}
+		{"min": Vector2(140.0, 0), "sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE}
 	)
 	var badge: PanelContainer = _make_current_badge(_loc())
 	badge.visible = is_current
@@ -454,9 +517,18 @@ func _build_option_card(o: Dictionary, id: String, enabled: bool, is_current: bo
 			flow.add_child(_make_delta_chip(i, str(d.get("text", "")), str(d.get("tone", "ink")), enabled))
 		col.add_child(flow)
 	if not enabled and reason_text != "":
+		var reason_row := _UI.hbox(col, 5, "OptionReasonRow", true)
+		reason_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var lock_tex: Texture2D = UiSymbols.tex("status_lock")
+		if lock_tex != null:
+			var lic := _UI.tex_rect(
+				reason_row, lock_tex, Vector2(15, 15), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "OptionReasonIcon"
+			)
+			lic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			lic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_UI.ctl(
-			_UI.wlbl(col, reason_text, 13, TONE_CINNABAR, &"", "OptionReason", true),
-			{"min": Vector2(CARD_TEXT_WIDTH, 0), "mf": Control.MOUSE_FILTER_IGNORE}
+			_UI.wlbl(reason_row, reason_text, 13, TONE_CINNABAR, &"", "OptionReason", true),
+			{"min": Vector2(CARD_TEXT_WIDTH - 24.0, 0), "mf": Control.MOUSE_FILTER_IGNORE}
 		)
 	if o.get("travel_talismans") is Dictionary and not (o.get("travel_talismans") as Dictionary).is_empty():
 		_build_travel_talismans_block(o.get("travel_talismans") as Dictionary, col, enabled)
@@ -477,7 +549,14 @@ func _build_retreat_preview_block(rp: Dictionary, parent: Control) -> void:
 		)
 	)
 	var col := _UI.vbox(panel, 3)
-	_UI.lbl(col, _t("ui.focus.retreat_until_ripe_preview"), 11, TONE_GILT, false, &"RowLabel", "RetreatPreviewHeader")
+	var hrow := _UI.hbox(col, 5, "RetreatPreviewHeaderRow", true)
+	hrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var rp_tex: Texture2D = UiSymbols.tex("sym_time" if ok else "status_warn")
+	if rp_tex != null:
+		var rpic := _UI.tex_rect(hrow, rp_tex, Vector2(15, 15))
+		rpic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		rpic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_UI.lbl(hrow, _t("ui.focus.retreat_until_ripe_preview"), 11, TONE_GILT, false, &"RowLabel", "RetreatPreviewHeader")
 	var seasons_n: int = int(rp.get("seasons_spent", rp.get("seasons", 0)))
 	var life_y: float = float(rp.get("lifespan_years", float(seasons_n) * 0.25))
 	var end_age: float = float(rp.get("end_age", 0.0))
@@ -525,25 +604,55 @@ func _build_travel_talismans_block(tt: Dictionary, parent: Control, card_enabled
 		"suc_dia": bool(tt.get("suc_dia_on", false)) and (not is_tp) and held_sd > 0,
 		"an_than": bool(tt.get("an_than_on", false)) and held_at > 0
 	}
-	_UI.lbl(box, _t("ui.focus.travel_utility_talismans_opt_in_default_off"), 11, null, false, &"RowLabel")
+	var hdr_row := _UI.hbox(box, 5, "TravelTalismansHeader", true)
+	hdr_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var tal_sym: Texture2D = UiSymbols.tex("sym_talisman")
+	if tal_sym != null:
+		var tic := _UI.tex_rect(hdr_row, tal_sym, Vector2(14, 14))
+		tic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		tic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_UI.lbl(hdr_row, _t("ui.focus.travel_utility_talismans_opt_in_default_off"), 11, null, false, &"RowLabel")
 	var toggle_row := _UI.hflow(box, 8, 4, "TravelTalismanToggles")
-	var preview_lbl := _UI.wlbl(null, "", 12, TONE_INK, &"", "TravelTalismanPreview")
+	var preview_row := _UI.hbox(null, 5, "TravelPreviewRow", true)
+	preview_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var trv_sym: Texture2D = UiSymbols.tex("sym_travel")
+	if trv_sym != null:
+		var trvic := _UI.tex_rect(preview_row, trv_sym, Vector2(15, 15))
+		trvic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		trvic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var preview_lbl := _UI.wlbl(preview_row, "", 12, TONE_INK, &"", "TravelTalismanPreview", true)
+	var warn_tex: Texture2D = UiSymbols.tex("status_warn")
 	var warn_sd := _UI.panel(
 		null, Illustrated.box(AMBER_WARN_BG, AMBER_WARN_BORDER, 1, 5.0, 2), "TravelCapWarn_suc_dia"
 	)
+	var warn_sd_row := _UI.hbox(warn_sd, 5, "", true)
+	warn_sd_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if warn_tex != null:
+		var wic1 := _UI.tex_rect(warn_sd_row, warn_tex, Vector2(15, 15))
+		wic1.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		wic1.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_UI.wlbl(
-		warn_sd,
+		warn_sd_row,
 		_t(
 			"ui.focus.cap_truncation_route_seasons_exceeds_the_sea",
 			{"p0": "%.1f" % (base_seasons), "p1": "%.1f" % (sd_cap_seasons)}
 		),
 		11,
-		AMBER_WARN_INK
+		AMBER_WARN_INK,
+		&"",
+		"",
+		true
 	)
 	var warn_at := _UI.panel(
 		null, Illustrated.box(AMBER_WARN_BG, AMBER_WARN_BORDER, 1, 5.0, 2), "TravelCapWarn_an_than"
 	)
-	var warn_at_lbl := _UI.wlbl(warn_at, "", 11, AMBER_WARN_INK)
+	var warn_at_row := _UI.hbox(warn_at, 5, "", true)
+	warn_at_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if warn_tex != null:
+		var wic2 := _UI.tex_rect(warn_at_row, warn_tex, Vector2(15, 15))
+		wic2.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		wic2.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var warn_at_lbl := _UI.wlbl(warn_at_row, "", 11, AMBER_WARN_INK, &"", "", true)
 	var refresh_preview := func() -> void:
 		# Combined application order: `suc_dia` shortens route first, then `an_than` calms remaining stretches.
 		var eff_seasons: float = base_seasons
@@ -609,7 +718,11 @@ func _build_travel_talismans_block(tt: Dictionary, parent: Control, card_enabled
 			refresh_preview.call()
 			utility_talisman_toggled.emit("suc_dia", on)
 	)
-	toggle_row.add_child(sd_btn)
+	toggle_row.add_child(
+		_wrap_talisman_toggle(
+			"suc_dia", "res://assets/icons/items/talisman_suc_dia.png", sd_btn, not sd_btn.disabled
+		)
+	)
 	var at_btn := CheckButton.new()
 	at_btn.name = "TravelToggle_an_than"
 	at_btn.text = _t("ui.focus.an_than_phu", {"p0": held_at})
@@ -644,8 +757,12 @@ func _build_travel_talismans_block(tt: Dictionary, parent: Control, card_enabled
 			refresh_preview.call()
 			utility_talisman_toggled.emit("an_than", on)
 	)
-	toggle_row.add_child(at_btn)
-	box.add_child(preview_lbl)
+	toggle_row.add_child(
+		_wrap_talisman_toggle(
+			"an_than", "res://assets/icons/items/talisman_an_than.png", at_btn, not at_btn.disabled
+		)
+	)
+	box.add_child(preview_row)
 	box.add_child(warn_sd)
 	box.add_child(warn_at)
 	refresh_preview.call()
@@ -768,9 +885,133 @@ static func _make_delta_chip(index: int, text: String, tone: String, enabled: bo
 		edge = Color(CARD_BORDER, 0.45)
 	var sb := _UI.sb(bg, edge, 1, 3, 7.0, 2.0)
 	pill.add_theme_stylebox_override(&"panel", sb)
-	var lbl := _UI.lbl(pill, text, 12, fg, false, &"RowLabel", "DeltaLabel")
-	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var bbcode: String = _decorate_delta_bbcode(text, tone, enabled)
+	var r: RichTextLabel = _UI.rtxt(pill, bbcode, 12, fg, false, "DeltaRichText", false, text)
+	r.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	# Hidden compatibility Label retains DeltaLabel node name & semantic font_color for tests without adding layout size.
+	var compat_lbl := _UI.lbl(pill, text, 12, fg, false, &"RowLabel", "DeltaLabel")
+	compat_lbl.visible = false
+	compat_lbl.custom_minimum_size = Vector2.ZERO
+	compat_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pill.accessibility_name = text
 	return pill
+
+
+static func _make_header_banner_sb(compact: bool) -> StyleBoxFlat:
+	var sb: StyleBoxFlat = _UI.sb(
+		Color("#24150E"),
+		Illustrated.BRASS,
+		1,
+		3,
+		10.0,
+		4.0 if compact else 6.0,
+		2,
+		Color(0.05, 0.03, 0.02, 0.35)
+	)
+	sb.border_width_bottom = 2
+	return sb
+
+
+static func _focus_symbol_id(option_id: String) -> String:
+	var raw: String = option_id.strip_edges().to_lower()
+	var head: String = raw.get_slice(":", 0)
+	if head == "cultivate" or head == "closed_door" or head == "retreat_until_ripe" or raw.contains("cultivat") or raw.contains("retreat") or raw.contains("seclusion"):
+		return "cultivation"
+	if head == "explore" or raw.contains("explore") or raw.contains("delve"):
+		return "bubble_explore"
+	if head == "sect" or head.begins_with("sect_") or raw.contains("sect"):
+		return "bubble_sect"
+	if head == "travel" or raw.begins_with("travel"):
+		return "sym_travel"
+	if head == "rest" or raw.contains("rest") or raw.contains("recover") or raw.contains("heal"):
+		return "lifespan"
+	if head == "work" or raw.contains("work") or raw.contains("labor") or raw.contains("market"):
+		return "bubble_work"
+	if head == "alchemy" or head == "brew" or raw.contains("alchemy") or raw.contains("brew"):
+		return "sym_alchemy"
+	if head == "forge" or head == "refine" or raw.contains("forge") or raw.contains("refine"):
+		return "sym_forge"
+	if head == "talisman" or raw.contains("talisman") or raw.contains("seal"):
+		return "sym_talisman"
+	if head == "mission" or head == "quest" or raw.contains("mission") or raw.contains("quest") or raw.contains("bounty"):
+		return "win_quests"
+	return "status_star"
+
+
+static func _wrap_talisman_toggle(
+	slug: String, icon_path: String, toggle_btn: CheckButton, enabled: bool
+) -> HBoxContainer:
+	var row := _UI.hbox(null, 5, "TravelToggleWrap_" + slug)
+	row.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var tex: Texture2D = Illustrated.tex(icon_path)
+	if tex == null:
+		tex = UiSymbols.tex("sym_talisman")
+	if tex != null:
+		var frame := _UI.panel(
+			row,
+			_UI.sb(Color("#1A0F0A"), Illustrated.BRASS if enabled else Illustrated.BRASS_DIM, 1, 3, 1.0, 1.0),
+			"TravelIconFrame_" + slug
+		)
+		frame.custom_minimum_size = Vector2(24, 24)
+		frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		frame.focus_mode = Control.FOCUS_NONE
+		var ic := _UI.tex_rect(
+			frame, tex, Vector2(22, 22), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "TravelIcon_" + slug
+		)
+		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if not enabled:
+			ic.modulate = Color(1.0, 1.0, 1.0, 0.50)
+	row.add_child(toggle_btn)
+	return row
+
+
+static func _decorate_delta_bbcode(text: String, tone: String, enabled: bool) -> String:
+	var px: int = UiSymbols.icon_px(12)
+	if not enabled:
+		var dis_sym: String = _delta_fallback_symbol(text, tone)
+		var dis_ic: String = UiSymbols.bb(dis_sym, px) if dis_sym != "" else ""
+		var esc: String = UiSymbols.escape_bbcode(text)
+		return ("%s %s" % [dis_ic, esc]) if dis_ic != "" else esc
+	var decorated: String = UiSymbols.auto_decorate_line(text, 12, true, false)
+	if not decorated.contains("[img"):
+		var sym_id: String = _delta_fallback_symbol(text, tone)
+		if sym_id != "":
+			var ic: String = UiSymbols.bb(sym_id, px)
+			if ic != "":
+				decorated = "%s %s" % [ic, decorated]
+	return decorated
+
+
+static func _delta_fallback_symbol(text: String, tone: String) -> String:
+	var low: String = text.to_lower()
+	if low.contains("tu vi") or low.contains("cultivat") or low.contains("breakthrough"):
+		return "cultivation"
+	if low.contains("linh thạch") or low.contains("stone") or low.contains(" lt"):
+		return "linh_thach"
+	if low.contains("contribution") or low.contains("công hiến") or low.contains("sect"):
+		return "sect_contrib"
+	if low.contains("lifespan") or low.contains("thọ") or low.contains(" y ") or low.ends_with(" y"):
+		return "lifespan"
+	if low.contains("journey") or low.contains("hành trình") or low.contains("road"):
+		return "status_warn" if (low.contains("risk") or low.contains("hazard") or low.contains("nguy")) else "sym_travel"
+	if low.contains("season") or low.contains("mùa") or low.contains("year") or low.contains("năm"):
+		return "sym_time"
+	if low.contains("safe") or low.contains("an toàn") or low.contains("low risk"):
+		return "status_shield"
+	if low.contains("risk") or low.contains("hazard") or low.contains("danger") or low.contains("nguy") or low.contains("hiểm"):
+		return "status_warn"
+	if low.contains("herb") or low.contains("discovery") or low.contains("khám phá") or low.contains("dược"):
+		return "sym_herb"
+	match tone:
+		"cinnabar":
+			return "status_warn"
+		"gilt":
+			return "sym_time"
+		"jade":
+			return "sym_positive_up"
+	return ""
 
 
 static func _option_deltas(o: Dictionary, enabled: bool, loc_override: Loc = null) -> Array:

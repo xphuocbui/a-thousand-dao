@@ -36,6 +36,15 @@ func window_title(_v: Dictionary) -> String:
 	return _t("ui.beasts.inventory")
 
 
+## Spacious layout pixel width reported to [WindowHost] so the left item grid always keeps >= 360 px beside Selected.
+func desired_width_px(viewport_w: float) -> float:
+	if viewport_w >= 480.0 and viewport_w < 840.0:
+		return clampf(viewport_w - 32.0, 340.0, 740.0)
+	if compact or (viewport_w >= 480.0 and viewport_w < 1500.0):
+		return clampf(viewport_w * 0.62, 700.0, 820.0)
+	return clampf(viewport_w * 0.56, 760.0, 960.0)
+
+
 ## The expanded item id ("" when none), for tests.
 func expanded() -> String:
 	return _expanded
@@ -170,36 +179,39 @@ func _build() -> void:
 	header.add_theme_constant_override("separation", 3 if compact else 6)
 	var gear: Dictionary = v.get("gear", {})
 	var top_row := _UI.hbox(header, 8)
-	var top := Label.new()
 	var sfmt: String = str(v.get("spirit_stone_format", "plain"))
 	var consigned_n: int = int(v.get("consigned_count", 0))
-	top.text = (
-		_t("ui.inv.linh_thach", {"p0": HudReadouts.format_stones(float(v.get("stones", 0)), sfmt)})
-		+ "  ·  "
-		+ _t(
-			"ui.inv.gear_of_base_of_extra",
-			{
-				"p0": int(gear.get("base_used", 0)),
-				"p1": int(gear.get("base_total", 0)),
-				"p2": int(gear.get("extra_used", 0)),
-				"p3": int(gear.get("extra_limit", 0))
-			}
-		)
-		+ (("  ·  " + _t("ui.inv.consigned_0_wt", {"p0": consigned_n})) if consigned_n > 0 else "")
+	var stones_txt: String = _t("ui.inv.linh_thach", {"p0": HudReadouts.format_stones(float(v.get("stones", 0)), sfmt)})
+	var gear_txt: String = _t(
+		"ui.inv.gear_of_base_of_extra",
+		{
+			"p0": int(gear.get("base_used", 0)),
+			"p1": int(gear.get("base_total", 0)),
+			"p2": int(gear.get("extra_used", 0)),
+			"p3": int(gear.get("extra_limit", 0))
+		}
 	)
-	top.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var consigned_txt: String = (
+		("  ·  " + _t("ui.inv.consigned_0_wt", {"p0": consigned_n})) if consigned_n > 0 else ""
+	)
+	var top_spec: String = "{sym:linh_thach} %s  ·  {sym:win_inventory} %s%s" % [stones_txt, gear_txt, consigned_txt]
+	var top: RichTextLabel = _UI.sym_rtxt(
+		top_row, top_spec, 14 if compact else 15, true, true, "InventorySummary", true
+	)
 	_UI.ctl(
 		top,
 		{
-			"sfh": Control.SIZE_EXPAND_FILL,
+			"mf": Control.MOUSE_FILTER_STOP,
+			"fm": Control.FOCUS_ALL,
+			"a11y": "%s · %s%s" % [stones_txt, gear_txt, consigned_txt],
 			"tip":
 			{"title": _t("ui.inv.gear_slots"), "summary": _t("ui.inv.base_slots_1_weapon_1_armour_2_rings_1_neckl")}
 		}
 	)
-	top_row.add_child(top)
 	if int(gear.get("unslotted", 0)) > 0:
 		var uw := _warning_badge(_t("ui.inv.unslotted", {"p0": int(gear.unslotted)}))
 		uw.name = "UnslottedBadge"
+		uw.mouse_filter = Control.MOUSE_FILTER_STOP
 		TooltipLayer.set_tip(
 			uw,
 			{"title": _t("ui.inv.unslotted_gear"), "summary": _t("ui.inv.equipped_pieces_beyond_your_extra_slot_limit")}
@@ -214,7 +226,7 @@ func _build() -> void:
 	_count.accessibility_live = AccessibilityServer.LIVE_POLITE
 	header.add_child(_count)
 	var items: Array = Array(v.get("items", []))
-	var chips := _UI.hflow(header, 6, 4, "CategoryChips")
+	var chips := _UI.hflow(header, 5 if compact else 6, 4, "CategoryChips")
 	var present: Dictionary = {}
 	for it in items:
 		present[_display_kind(it)] = true
@@ -223,7 +235,8 @@ func _build() -> void:
 		var all := _UI.btn(chips, "", _show_all, "Chip_all")
 		all.text = _t("ui.inv.all")
 		all.accessibility_name = _t("ui.inv.show_all_kinds") + (", " + _t("ui.dao_do.selected") if all_active else "")
-		_style_chip_button(all, all_active)
+		_set_btn_icon(all, "win_inventory", 15)
+		_style_chip_button(all, all_active, compact)
 	for pair in _kind_order():
 		if not present.has(str(pair[0])):
 			continue
@@ -235,7 +248,8 @@ func _build() -> void:
 		var shown: bool = not _chips_off.has(k)
 		chip.button_pressed = shown
 		var chip_active: bool = shown and (not all_active or present.size() <= 1)
-		_style_chip_button(chip, chip_active)
+		_set_btn_icon(chip, _kind_icon_id(k), 15)
+		_style_chip_button(chip, chip_active, compact)
 		chip.modulate.a = 1.0 if shown else 0.6
 		chip.accessibility_name = "%s, %s" % [chip.text, _t("ui.menu.shown") if shown else _t("ui.inv.hidden")]
 		chip.toggled.connect(_on_chip.bind(k))
@@ -246,8 +260,11 @@ func _build() -> void:
 			"panel", Illustrated.box(Illustrated.GROUND, Illustrated.BRASS_DIM, 1, 5.0, 3)
 		)
 	var left: VBoxContainer = _g
-	# Keep a side-by-side split at BOTH 1080p and 720p (compact) so the Item Grid is NEVER hidden by Selected!
-	use_side(236 if compact else 360)
+	# Keep a clean side-by-side split at BOTH 1600x900/1080p and 1280x720 (compact), locking _side_scroll so Selected
+	# never expands past its share and squeezes the left item grid.
+	use_side(300 if compact else 360)
+	_side_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	_side_scroll.size_flags_horizontal = Control.SIZE_FILL
 	var right: VBoxContainer = Illustrated.ground(side, 6 if compact else 10)
 	if compact and right.get_parent() is PanelContainer:
 		(right.get_parent() as PanelContainer).add_theme_stylebox_override(
@@ -257,7 +274,7 @@ func _build() -> void:
 	if items.is_empty():
 		line(_t("ui.inv.you_carry_nothing_yet"), left)
 	# Selected first (compact at 720p so Equipped also fits visibly right below it), Equipped under it
-	_detail_box = Illustrated.inset(right, _t("ui.focus.selected"))
+	_detail_box = Illustrated.inset(right, _t("ui.focus.selected"), true, "sym_artifact")
 	_detail_box.name = "Selected"
 	if compact:
 		_detail_box.add_theme_constant_override("separation", 3)
@@ -288,10 +305,12 @@ func _build() -> void:
 					return int(a.rarity) > int(b.rarity)
 				return str(a.name) < str(b.name)
 		)
-		var sec: VBoxContainer = section_in(left, k, "%s (%d)" % [_t_dyn(str(pair[1])), of_kind.size()])
+		var sec: VBoxContainer = section_in(
+			left, k, "%s (%d)" % [_t_dyn(str(pair[1])), of_kind.size()], true, _kind_icon_id(k)
+		)
 		if k == "talisman":
 			var ws_row := _UI.hbox(sec, 8, "TalismanInsetActions")
-			_UI.btn(
+			var ws_btn: Button = _UI.btn(
 				ws_row,
 				_t("ui.inv.open_workshop"),
 				func(): open_requested.emit("talismans", "return:inventory", ""),
@@ -305,6 +324,7 @@ func _build() -> void:
 				false,
 				12
 			)
+			_set_btn_icon(ws_btn, "sym_talisman", 14)
 		_into = _UI.hflow(sec, 6 if compact else 8, 6 if compact else 8, "Grid_" + k)
 		for it in of_kind:
 			_item_row(it)
@@ -314,16 +334,120 @@ func _build() -> void:
 
 
 ## Styles a category filter chip with a crisp 2 px antique-brass (#C9A25A) active border when selected.
-static func _style_chip_button(b: Button, active: bool) -> void:
-	_UI.style_tab_active(b, active)
+static func _style_chip_button(b: Button, active: bool, is_compact: bool = false) -> void:
+	_UI.style_tab_active(b, active, 7.0 if is_compact else 9.0, 3.0 if is_compact else 4.0)
 
 
-## Themed brass-and-cinnabar warning pill replacing raw OS warning emoji.
+## Attaches a crisp square painted symbol icon to [param b] via [UiSymbols] without distorting aspect ratio.
+static func _set_btn_icon(b: Button, sym_id: String, px: int = 15) -> void:
+	if sym_id == "":
+		return
+	var t: Texture2D = UiSymbols.tex(sym_id)
+	if t != null:
+		b.icon = t
+		b.add_theme_constant_override(&"icon_max_width", px)
+		b.add_theme_constant_override(&"h_separation", 5)
+
+
+## Maps an inventory display kind slug to its canonical [UiSymbols] icon ID.
+static func _kind_icon_id(k: String) -> String:
+	match k:
+		"artifact":
+			return "sym_artifact"
+		"cong_phap":
+			return "sym_scroll"
+		"diagram_manual":
+			return "sym_formation"
+		"artifact_blueprint":
+			return "sym_forge"
+		"pill":
+			return "sym_pill"
+		"treasure":
+			return "sym_reward"
+		"talisman", "talisman_pattern":
+			return "sym_talisman"
+		"beast_egg":
+			return "sym_beast"
+		"insect_brood":
+			return "sym_insect"
+		"herb":
+			return "sym_herb"
+		"material":
+			return "good:class_ore1"
+	return "win_inventory"
+
+
+## Maps an equipment slot slug to its etched empty-socket [UiSymbols] icon ID.
+static func _slot_icon_id(slot_key: String) -> String:
+	match slot_key:
+		"weapon":
+			return "sym_artifact"
+		"armour":
+			return "sym_def"
+		"ward", "guard", "extra":
+			return "sym_ward"
+		"ring", "necklace":
+			return "sym_rarity_star"
+		"talisman":
+			return "sym_talisman"
+	return "sym_artifact"
+
+
+## Maps an inventory item verb ID to its crisp button [UiSymbols] icon ID.
+static func _verb_icon_id(verb_id: String) -> String:
+	match verb_id:
+		"equip":
+			return "sym_artifact"
+		"unequip":
+			return "sym_cross_no"
+		"attune_natal", "nurture":
+			return "status_star"
+		"upgrade_temper":
+			return "sym_forge"
+		"learn_blueprint":
+			return "sym_forge"
+		"learn_talisman_pattern":
+			return "sym_talisman"
+		"learn":
+			return "sym_scroll"
+		"use_item":
+			return "sym_pill"
+		"hatch_beast":
+			return "sym_beast"
+		"hatch_insect":
+			return "sym_insect"
+		"discard_bound":
+			return "sym_cross_no"
+	return ""
+
+
+## Decorates a `·`-separated stat/fact line with Vic3/EU5 inline icons and jade/cinnabar delta colouring.
+static func _decorate_stat_line(raw: String, font_size: int) -> String:
+	var parts: PackedStringArray = raw.split(" · ")
+	if parts.size() <= 1:
+		return UiSymbols.auto_decorate_line(raw, font_size, true)
+	var out: PackedStringArray = PackedStringArray()
+	for part in parts:
+		var seg: String = part.strip_edges()
+		if seg != "":
+			out.append(UiSymbols.auto_decorate_line(seg, font_size, true))
+	return "  ·  ".join(out)
+
+
+## Themed brass-and-cinnabar warning pill with a crisp 16×16 `status_warn` icon (zero raw ASCII `[!]`).
 static func _warning_badge(text: String = "") -> PanelContainer:
+	if text != "":
+		return _UI.icon_pill(
+			null, "status_warn", text, Illustrated.CINNABAR, Illustrated.BRASS, Illustrated.BONE, 13, 16
+		)
 	var pill := PanelContainer.new()
-	var sb := _UI.sb(Illustrated.CINNABAR, Illustrated.BRASS, 1, 3, 6, 1)
-	_UI.ctl(pill, {"sb": sb, "sfv": Control.SIZE_SHRINK_CENTER})
-	_UI.lbl(pill, "[!]" if text == "" else "[!] " + text, 13, Illustrated.BONE)
+	var sb := _UI.sb(Illustrated.CINNABAR, Illustrated.BRASS, 1, 3, 4.0, 2.0)
+	_UI.ctl(pill, {"sb": sb, "sfv": Control.SIZE_SHRINK_CENTER, "a11y": "Warning"})
+	var warn_tex: Texture2D = UiSymbols.tex("status_warn")
+	if warn_tex != null:
+		var ic := _UI.tex_rect(pill, warn_tex, Vector2(16, 16))
+		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return pill
 
 
@@ -334,22 +458,27 @@ var _detail_box: VBoxContainer = null  # the Selected panel
 
 # The Equipped panel: each gear slot (EquipSlots base slots, then extra) with its pieces, empty places as sockets.
 func _build_equipped(parent: Control) -> void:
-	var box: VBoxContainer = Illustrated.inset(parent, _t("ui.barter.equipped"))
+	var box: VBoxContainer = Illustrated.inset(parent, _t("ui.barter.equipped"), true, "win_character")
 	box.add_theme_constant_override("separation", 4)
 	box.get_parent().name = "Equipped"
 	var sock_px: int = 36 if compact else 42
+	var etch_px: int = 20 if compact else 24
 	var label_w: int = 68 if compact else 82
-	var glyphs := {"weapon": "◇", "armour": "◈", "ring": "○", "necklace": "❖", "extra": "+"}
+	var etch_col := Color(0.50, 0.39, 0.26, 0.55)
 	for sl in Array(view.get("slots", [])):
 		var r := _UI.hbox(null, 5)
 		var l := _UI.lbl(r, _t_dyn(str(sl.slot)).capitalize(), 0, null, false, &"RowLabel")
 		_UI.ctl(l, {"min": Vector2(label_w, 0), "sfv": Control.SIZE_SHRINK_CENTER})
+		var sockets_flow := _UI.hflow(r, 4, 4)
+		sockets_flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var held: Array = Array(sl.get("items", []))
+		var sl_key: String = str(sl.slot)
+		var empty_tex: Texture2D = UiSymbols.tex(_slot_icon_id(sl_key))
 		for i in maxi(int(sl.get("size", 0)), held.size()):
 			if i < held.size():
 				var h: Dictionary = held[i]
 				var b := _UI.btn(
-					null, "", Callable(), "Socket_%s_%d" % [str(sl.slot), i], &"", Vector2(sock_px, sock_px)
+					null, "", Callable(), "Socket_%s_%d" % [sl_key, i], &"", Vector2(sock_px, sock_px)
 				)
 				b.icon = _icon_tex(str(h.get("icon", "")))
 				b.expand_icon = true
@@ -367,14 +496,19 @@ func _build_equipped(parent: Control) -> void:
 					TooltipLayer.set_tip(b, {"title": str(h.name), "fact": l.text})
 				var hid: String = str(h.id)
 				b.pressed.connect(_toggle_row.bind(hid))
-				r.add_child(b)
+				sockets_flow.add_child(b)
 			else:
-				var empty := _UI.panel(r, Illustrated.box(Color("#C9B890"), Illustrated.BRASS_DIM, 1, 0.0, 3))
+				var empty := _UI.panel(sockets_flow, Illustrated.box(Color("#C9B890"), Illustrated.BRASS_DIM, 1, 0.0, 3))
 				empty.custom_minimum_size = Vector2(sock_px, sock_px)
-				_UI.ctl(
-					_UI.lbl(empty, str(glyphs.get(str(sl.slot), "·")), 15, Color(Illustrated.GILT, 0.45)),
-					{"halign": HORIZONTAL_ALIGNMENT_CENTER, "valign": VERTICAL_ALIGNMENT_CENTER}
-				)
+				empty.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+				if empty_tex != null:
+					var etch := _UI.tex_rect(
+						empty, empty_tex, Vector2(etch_px, etch_px), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "SocketEtch"
+					)
+					etch.modulate = etch_col
+					etch.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+					etch.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+					etch.mouse_filter = Control.MOUSE_FILTER_IGNORE
 				TooltipLayer.set_tip(empty, {"title": l.text, "summary": _t("ui.inv.empty_equip_a_piece_that_fits_it")})
 		box.add_child(r)
 	var gear: Dictionary = view.get("gear", {})
@@ -456,28 +590,53 @@ func _build_detail(it: Dictionary) -> void:
 	var k := _UI.wlbl(col, k_txt, 12 if compact else 0, null, &"RowLabel")
 	if compact:
 		k.add_theme_constant_override("line_spacing", -2)
-	if str(it.get("fact", "")) != "":
-		var fl := _UI.wlbl(null, str(it.fact))
-		if compact:
-			fl.add_theme_font_size_override("font_size", 13)
-		col.add_child(fl)
+	var fact_fs: int = 13 if compact else 14
+	var fact_raw: String = str(it.get("fact", ""))
+	if fact_raw != "":
+		var fl: RichTextLabel = _UI.rtxt(
+			col, _decorate_stat_line(fact_raw, fact_fs), fact_fs, Illustrated.INK, true, "ItemFact", true
+		)
+		fl.theme_type_variation = &"PaperRichText"
+	var item_val: float = float(it.get("value", it.get("base_value", 0)))
+	if item_val > 0.0 and not fact_raw.to_lower().contains("lt") and not fact_raw.to_lower().contains("linh thạch"):
+		var sfmt_d: String = str(view.get("spirit_stone_format", "plain"))
+		var val_txt: String = "%s LT" % HudReadouts.format_stones(item_val, sfmt_d)
+		var vl: RichTextLabel = _UI.rtxt(
+			col, UiSymbols.auto_decorate_line(val_txt, 12 if compact else 13, true), 12 if compact else 13, Illustrated.GILT, true, "ItemValue", true
+		)
+		vl.theme_type_variation = &"PaperRichText"
+	if bool(it.get("is_natal", false)):
+		var nat_s: int = int(it.get("natal_seasons", 0))
+		var nat_pct: float = float(it.get("natal_bonus_pct", 0.0))
+		var nat_paused: bool = bool(it.get("natal_paused", false))
+		var nat_spec: String = (
+			"{sym:status_star} {gold:%s} · %s · {good:+%.1f%% ATK/DEF}%s"
+			% [
+				"Bản Mệnh",
+				_RefiningWindow.format_natal_tenure(nat_s),
+				nat_pct,
+				" ({bad:Paused})" if nat_paused else ""
+			]
+		)
+		_UI.sym_rtxt(_detail_box, nat_spec, 12 if compact else 13, true, true, "ItemNatalBond", true)
+	var cmp_fs: int = 13 if compact else 14
 	if compact:
 		for c in Array(it.get("compare", [])):
 			var d: float = float(c.mine) - float(c.equipped)
-			var cl: Label = line(
-				(
-					"%s %s %s  (%s %s)"
-					% [
-						str(c.label),
-						num(float(c.mine)),
-						("▲ +" + num(d)) if d > 0.0 else (("▼ " + num(d)) if d < 0.0 else "="),
-						_t("ui.inv.vs"),
-						str(c.against)
-					]
-				),
-				_detail_box
+			var cmp_txt: String = (
+				"%s %s %s  (%s %s)"
+				% [
+					str(c.label),
+					num(float(c.mine)),
+					("▲ +" + num(d)) if d > 0.0 else (("▼ " + num(d)) if d < 0.0 else "="),
+					_t("ui.inv.vs"),
+					str(c.against)
+				]
 			)
-			cl.add_theme_font_size_override("font_size", 13)
+			var cl: RichTextLabel = _UI.rtxt(
+				_detail_box, UiSymbols.auto_decorate_line(cmp_txt, cmp_fs, true), cmp_fs, Illustrated.INK, true, "", true
+			)
+			cl.theme_type_variation = &"PaperRichText"
 		_build_talisman_detail_extras(it)
 		_into = _detail_box
 		_verbs(it)
@@ -489,19 +648,20 @@ func _build_detail(it: Dictionary) -> void:
 			_UI.wlbl(_detail_box, str(it.text), 0, null, &"", "FlavorText")
 		for c in Array(it.get("compare", [])):
 			var d: float = float(c.mine) - float(c.equipped)
-			line(
-				(
-					"%s %s %s  (%s %s)"
-					% [
-						str(c.label),
-						num(float(c.mine)),
-						("▲ +" + num(d)) if d > 0.0 else (("▼ " + num(d)) if d < 0.0 else "="),
-						_t("ui.inv.vs"),
-						str(c.against)
-					]
-				),
-				_detail_box
+			var cmp_txt: String = (
+				"%s %s %s  (%s %s)"
+				% [
+					str(c.label),
+					num(float(c.mine)),
+					("▲ +" + num(d)) if d > 0.0 else (("▼ " + num(d)) if d < 0.0 else "="),
+					_t("ui.inv.vs"),
+					str(c.against)
+				]
 			)
+			var cl: RichTextLabel = _UI.rtxt(
+				_detail_box, UiSymbols.auto_decorate_line(cmp_txt, cmp_fs, true), cmp_fs, Illustrated.INK, true, "", true
+			)
+			cl.theme_type_variation = &"PaperRichText"
 		_build_talisman_detail_extras(it)
 		_into = _detail_box
 		_verbs(it)
@@ -890,7 +1050,16 @@ func _build_talisman_detail_extras(it: Dictionary) -> void:
 				"ui.inv.ac_tg_26_resale_preview_charges_capped_offer",
 				{"p0": chg, "p1": max_c, "p2": "%.0f" % (ratio * 100.0)}
 			)
-		_UI.wlbl(_detail_box, offer_txt, 12, Color(Illustrated.INK, 0.84), &"", "PhuBaoCappedOfferNote")
+		var note_r: RichTextLabel = _UI.rtxt(
+			_detail_box,
+			UiSymbols.auto_decorate_line(offer_txt, 12, true),
+			12,
+			Color(Illustrated.INK, 0.84),
+			true,
+			"PhuBaoCappedOfferNote",
+			true
+		)
+		note_r.theme_type_variation = &"PaperRichText"
 
 
 ## The rarity word of rank [param r] (item-database.md Formulas A; ui_windows.json rarity_words).
@@ -911,7 +1080,7 @@ func _item_row(it: Dictionary) -> void:
 	if is_natal:
 		marks.append("Natal Treasure (%s)" % ("Paused — unslotted" if natal_paused else "Active"))
 	if unslotted:
-		marks.append("[!] " + _t("ui.inv.unslotted_adds_nothing"))
+		marks.append(_t("ui.inv.unslotted_adds_nothing"))
 	elif bool(it.get("equipped", false)):
 		marks.append("[%s]" % _t_dyn(str(it.slot)))
 	var iid: String = str(it.id)
@@ -1148,13 +1317,9 @@ func _verbs(it: Dictionary) -> void:
 	if compact:
 		box.add_theme_constant_override("separation", 3)
 	_into.add_child(box)
-	var row: Container
-	if compact:
-		var flow := _UI.hflow(null, 4, 4)
-		row = flow
-	else:
-		row = HBoxContainer.new()
-	box.add_child(row)
+	# Always wrap verbs in HFlowContainer (both desktop and compact) so long verb lists never stretch the side pane!
+	var row: HFlowContainer = _UI.hflow(box, 4 if compact else 6, 4 if compact else 5)
+	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var verbs: Array = Array(it.get("verbs", []))
 	var is_consigned: bool = bool(it.get("consigned", false))
 	var is_tal_item: bool = str(it.get("kind", "")) in ["talisman", "talisman_pattern"]
@@ -1177,7 +1342,8 @@ func _verbs(it: Dictionary) -> void:
 	for vb in verbs:
 		var reason: String = str(vb.get("reason", ""))
 		var b: Button
-		match str(vb.id):
+		var vid: String = str(vb.id)
+		match vid:
 			"equip":
 				b = _verb_button(_t_dyn(str(vb.label)), row, reason)
 				b.name = "Verb_equip"
@@ -1272,11 +1438,14 @@ func _verbs(it: Dictionary) -> void:
 				b.pressed.connect(_arm.bind("hatch_insect", [iid], " ".join(hi_parts), _t("ui.inv.hatch")))
 			_:
 				b = _verb_button(_t_dyn(str(vb.label)), row, reason)
-				b.name = "Verb_" + str(vb.id)
-				b.pressed.connect(func(): action_requested.emit(str(vb.id), [iid]))
+				b.name = "Verb_" + vid
+				b.pressed.connect(func(): action_requested.emit(vid, [iid]))
+		if b != null:
+			_set_btn_icon(b, _verb_icon_id(vid), 14)
 	if is_tal_item:
 		var ow := _verb_button(_t("ui.inv.open_workshop"), row, "", false)
 		ow.name = "Verb_open_workshop"
+		_set_btn_icon(ow, "sym_talisman", 14)
 		ow.pressed.connect(func(): open_requested.emit("talismans", "return:inventory", ""))
 	if _chooser == "slot":
 		_slot_chooser(it, box)
@@ -1284,15 +1453,17 @@ func _verbs(it: Dictionary) -> void:
 		_element_chooser(it, box)
 	if not _armed.is_empty():
 		_UI.wlbl(box, "    " + str(_armed.text))
-		var cr := _UI.hbox(box)
+		var cr := _UI.hflow(box, 6, 4)
 		var ok := _UI.btn(
 			cr, str(_armed.get("confirm_label", _t("ui.dao_do.confirm"))), Callable(), "Confirm", &"CommitButton"
 		)
+		_set_btn_icon(ok, "sym_check_ok", 14)
 		var verb: String = str(_armed.verb)
 		var args: Array = Array(_armed.args)
 		ok.pressed.connect(_confirm.bind(verb, args))
 		var cancel := _UI.btn(cr, "", cancel_inline, "Cancel")
 		cancel.text = _t("ui.dao_do.cancel")
+		_set_btn_icon(cancel, "sym_cross_no", 14)
 		focus_later(cancel)
 
 
@@ -1342,12 +1513,14 @@ func _slot_chooser(it: Dictionary, box: Control) -> void:
 	for slot in Array(it.get("fits", [])):
 		var b := _UI.btn(null, "", Callable(), "Slot_" + str(slot))
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		var sl: String = str(slot)
+		_set_btn_icon(b, _slot_icon_id(sl), 14)
 		var held: String = str(disp.get(slot, ""))
 		b.text = (
-			"    %s — %s"
-			% [_t_dyn(str(slot)), (_t("ui.inv.replaces", {"p0": held})) if held != "" else _t("ui.char.free")]
+			"%s — %s"
+			% [_t_dyn(sl), (_t("ui.inv.replaces", {"p0": held})) if held != "" else _t("ui.char.free")]
 		)
-		var sl: String = str(slot)
 		if held != "":
 			var ask_rep: String = _t("ui.inv.replace_with", {"p0": held, "p1": str(it.name)})
 			if bool(disp_natal.get(sl, false)):
@@ -1370,10 +1543,11 @@ func _element_chooser(it: Dictionary, box: Control) -> void:
 	var ch := _UI.vbox(box, -1, "ElementChooser")
 	var iid: String = str(it.id)
 	for e in _elements:
-		var b := _UI.btn(ch, "    " + str(e.line), Callable(), "Element_" + str(e.id))
+		var eid: String = str(e.id)
+		var b := _UI.btn(ch, str(e.line), Callable(), "Element_" + eid)
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		var eid: String = str(e.id)
+		_set_btn_icon(b, "elem:" + eid, 15)
 		b.pressed.connect(_pick.bind("use_item", [iid, eid]))
 	_UI.btn(ch, "    " + _t("ui.char.cancel_esc"), cancel_inline)
 

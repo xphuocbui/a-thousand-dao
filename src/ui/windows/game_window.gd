@@ -121,20 +121,32 @@ func _init() -> void:
 	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	body.add_theme_constant_override("separation", 3)
 	scroll.add_child(body)
-	# Reply strip (pattern): up to 3 wrapped lines and a dismiss button, announced via AccessKit live region.
+	# Reply strip (pattern): recessed rosewood-rimmed parchment callout with status icon and non-stretching dismiss button.
 	_reply.visible = false
-	var rrow := HBoxContainer.new()
+	_reply.add_theme_constant_override(&"separation", 4)
+	var reply_sb := _UI.sb(Color("#D8C7A0"), Color("#4A2B1B"), 1, 3, 8.0, 6.0)
+	reply_sb.border_width_left = 3
+	var reply_callout := _UI.panel(_reply, reply_sb, "ReplyCallout", true)
+	var rrow := _UI.hbox(reply_callout, 8, "ReplyRow", true)
+	var star_tex: Texture2D = UiSymbols.tex("status_star")
+	if star_tex != null:
+		var star_ic: TextureRect = _UI.tex_rect(
+			rrow, star_tex, Vector2(18, 18), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "ReplyIcon"
+		)
+		star_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		star_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_reply_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_reply_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_reply_text.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_reply_text.max_lines_visible = 6
 	_reply_text.accessibility_live = AccessibilityServer.LIVE_POLITE
 	rrow.add_child(_reply_text)
-	var dismiss := _UI.btn(rrow, "×", func(): _reply.visible = false, "", &"", Vector2(32, 32))
+	var dismiss := _UI.btn(rrow, "×", func(): _reply.visible = false, "ReplyDismiss", &"", Vector2(30, 30))
+	_UI.style_chrome_btn(dismiss, Vector2(30, 30), false)
+	dismiss.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	dismiss.accessibility_name = _t("ui.window.dismiss_reply")
 	TooltipLayer.set_tip(dismiss, _t("ui.common.dismiss"))
 	_dismiss_btn = dismiss
-	_reply.add_child(HSeparator.new())
-	_reply.add_child(rrow)
 	add_child(_reply)
 	add_child(_bar_sep)
 	add_child(bar)
@@ -331,34 +343,55 @@ func _build() -> void:
 	pass
 
 
-## A section heading (gilt caps, a focus stop and a jump target) under [param key].
-func section(key: String, title: String) -> Label:
+## A section heading (gilt caps, a focus stop and a jump target) under [param key], with optional 18×18 painted icon.
+func section(key: String, title: String, icon_id: String = "") -> Label:
 	var h := _UI.lbl(null, title.to_upper(), 0, null, false, &"RowLabel")
 	_UI.ctl(h, {"fm": Control.FOCUS_ALL, "a11y": title})
 	if not _heading_order.is_empty():
 		var gap := Control.new()
 		gap.custom_minimum_size = Vector2(0, 6)
 		body.add_child(gap)
-	body.add_child(h)
+	var ic_tex: Texture2D = UiSymbols.tex(icon_id) if icon_id != "" else null
+	if ic_tex != null:
+		var hrow := _UI.hbox(body, 6, "SectionHeader_" + key)
+		var ic: TextureRect = _UI.tex_rect(
+			hrow, ic_tex, Vector2(18, 18), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "SectionIcon"
+		)
+		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		h.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		hrow.add_child(h)
+	else:
+		body.add_child(h)
 	_headings[key] = h
 	_heading_order.append(key)
 	return h
 
 
 ## A section as an illustrated parchment inset (Illustrated.inset) in [param parent], its heading a focus stop and a
-## jump target under [param key] like [method section]. Returns the inset's content column.
-func section_in(parent: Control, key: String, title: String, expand: bool = true) -> VBoxContainer:
+## jump target under [param key] like [method section], divided by a brass filigree rule. Returns the inset's column.
+func section_in(
+	parent: Control, key: String, title: String, expand: bool = true, icon_id: String = ""
+) -> VBoxContainer:
 	var col: VBoxContainer = Illustrated.inset(parent, "", expand)
 	var h := _UI.lbl(null, title.to_upper(), 0, null, false, &"RowLabel")
 	if expand:
 		h.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		h.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_UI.ctl(h, {"fm": Control.FOCUS_ALL, "a11y": title})
-	col.add_child(h)
-	var rule := ColorRect.new()
-	rule.color = Color(Illustrated.BRASS, 0.7)
-	rule.custom_minimum_size = Vector2(0, 1)
-	col.add_child(rule)
+	var ic_tex: Texture2D = UiSymbols.tex(icon_id) if icon_id != "" else null
+	if ic_tex != null:
+		var hrow := _UI.hbox(col, 6, "SectionHeader_" + key, expand)
+		var ic: TextureRect = _UI.tex_rect(
+			hrow, ic_tex, Vector2(18, 18), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "SectionIcon"
+		)
+		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		h.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		hrow.add_child(h)
+	else:
+		col.add_child(h)
+	_UI.filigree_rule(col, 10.0)
 	_headings[key] = h
 	_heading_order.append(key)
 	return col
@@ -378,12 +411,94 @@ func row(label: String, value: String, tip: Variant = null, parent: Control = nu
 	return r
 
 
+## A rich label / value row with optional 16×16 painted label icon, inline `{sym:...}` / BBCode value rendering,
+## and subtle warm parchment alternating/hover tinting.
+func rich_row(
+	label: String,
+	value_spec: String,
+	tip: Variant = null,
+	parent: Control = null,
+	label_icon_id: String = "",
+	value_is_bbcode: bool = false,
+	cb: bool = false
+) -> HBoxContainer:
+	var target: Control = parent if parent != null else body
+	var is_alt: bool = (target.get_child_count() % 2) == 1
+	var r := HBoxContainer.new()
+	r.add_theme_constant_override(&"separation", 6)
+	r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	r.set_meta(&"_alt", is_alt)
+	r.set_meta(&"_hov", false)
+	r.draw.connect(
+		func():
+			if bool(r.get_meta(&"_hov", false)):
+				r.draw_rect(Rect2(Vector2.ZERO, r.size), Color(0.79, 0.64, 0.35, 0.16))
+			elif bool(r.get_meta(&"_alt", false)):
+				r.draw_rect(Rect2(Vector2.ZERO, r.size), Color(0.55, 0.43, 0.25, 0.07))
+	)
+	r.mouse_entered.connect(
+		func():
+			r.set_meta(&"_hov", true)
+			r.queue_redraw()
+	)
+	r.mouse_exited.connect(
+		func():
+			r.set_meta(&"_hov", false)
+			r.queue_redraw()
+	)
+	var lbl_box := _UI.hbox(r, 5, "RowLabelGroup")
+	lbl_box.custom_minimum_size = Vector2(170, 0)
+	lbl_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	lbl_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if label_icon_id != "":
+		var ic_tex: Texture2D = UiSymbols.tex(label_icon_id, cb)
+		if ic_tex != null:
+			var ic: TextureRect = _UI.tex_rect(
+				lbl_box, ic_tex, Vector2(16, 16), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "RowIcon"
+			)
+			ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var l := _UI.wlbl(lbl_box, label, 0, null, &"", "RowLabel", true)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var val_rtl: RichTextLabel = null
+	if value_is_bbcode:
+		val_rtl = _UI.rtxt(r, value_spec, 15, Illustrated.INK, true, "RowValue", true)
+		val_rtl.theme_type_variation = &"PaperRichText"
+	else:
+		val_rtl = _UI.sym_rtxt(r, value_spec, 15, true, true, "RowValue", true, cb)
+	val_rtl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var a11y_val: String = val_rtl.get_parsed_text()
+	if tip != null:
+		_UI.ctl(
+			r,
+			{
+				"tip": tip,
+				"mf": Control.MOUSE_FILTER_STOP,
+				"fm": Control.FOCUS_ALL,
+				"a11y": "%s %s" % [label, a11y_val],
+			}
+		)
+	else:
+		r.mouse_filter = Control.MOUSE_FILTER_PASS
+		r.accessibility_name = "%s %s" % [label, a11y_val]
+	target.add_child(r)
+	return r
+
+
 ## A plain wrapped line in the body (or [param parent]).
 func line(text: String, parent: Control = null) -> Label:
 	var l := _UI.wlbl(null, text)
 	l.custom_minimum_size = Vector2(200, 0)
 	(parent if parent != null else body).add_child(l)
 	return l
+
+
+## A wrapped rich prose line with inline `{sym:...}` / semantic polarity expansion via [method _UI.sym_rtxt].
+func rich_line(spec: String, parent: Control = null, fs: int = 15, cb: bool = false) -> RichTextLabel:
+	var target: Control = parent if parent != null else body
+	var r: RichTextLabel = _UI.sym_rtxt(target, spec, fs, true, true, "", true, cb)
+	r.custom_minimum_size = Vector2(200, 0)
+	return r
 
 
 ## An action-bar button that opens window [param target_kind].
@@ -411,7 +526,7 @@ func bar_jump(text: String, key: String, reason: String = "") -> Button:
 
 
 ## A compact dark rosewood & antique-brass badge pill marking an action locked (zero raw OS emoji).
-## Renders a themed 16 px brass lock glyph alongside the bone [code]ui.common.locked[/code] label (>= 4.5:1 contrast).
+## Renders a painted 16×16 [code]status_lock[/code] icon alongside the bone [code]ui.common.locked[/code] label (>= 4.5:1 contrast).
 static func lock_badge(tip: Variant = null, loc_override: Loc = null) -> PanelContainer:
 	var l: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
 	var pill := _UI.panel(null, null, "LockBadge")
@@ -419,13 +534,18 @@ static func lock_badge(tip: Variant = null, loc_override: Loc = null) -> PanelCo
 	var sb := _UI.sb(Color("#2A1A12"), Illustrated.BRASS, 1, 3, 6.0, 1.0)
 	pill.add_theme_stylebox_override(&"panel", sb)
 	var row_box := _UI.hbox(pill, 4)
-	_UI.ctl(
-		_UI.lbl(row_box, "◈", 16, Illustrated.BRASS, false, &"", "LockGlyph"),
-		{"min": Vector2(16, 16), "halign": HORIZONTAL_ALIGNMENT_CENTER, "valign": VERTICAL_ALIGNMENT_CENTER}
-	)
+	var lock_tex: Texture2D = UiSymbols.tex("status_lock")
+	if lock_tex != null:
+		var ic: TextureRect = _UI.tex_rect(
+			row_box, lock_tex, Vector2(16, 16), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "LockGlyph"
+		)
+		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var lbl := _UI.lbl(
 		row_box, l.t("ui.common.locked") if l != null else "Locked", 16, Illustrated.BONE, false, &"", "LockLabel"
 	)
+	lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pill.accessibility_name = lbl.text
 	if tip != null:
 		TooltipLayer.set_tip(pill, tip)

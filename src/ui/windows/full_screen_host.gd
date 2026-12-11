@@ -45,15 +45,32 @@ var backdrop_parent: Control = null
 var _screens: Dictionary = {}
 var _current: GameWindow = null
 var _subject: String = ""
+var _top_bar := PanelContainer.new()
+var _screen_icon_frame := PanelContainer.new()
+var _screen_icon := TextureRect.new()
 var _title := Label.new()
 var _back := Button.new()
+var _res_pill := PanelContainer.new()
+var _stones_box := HBoxContainer.new()
+var _stones_lbl := Label.new()
+var _res_sep := ColorRect.new()
+var _season_box := HBoxContainer.new()
+var _season_icon := TextureRect.new()
+var _season_lbl := Label.new()
 var _box := VBoxContainer.new()
 var _column := PanelContainer.new()
 var _backdrop: ColorRect = null
 var _syncing_width: bool = false
 
 const BACKDROP := Color("#1A0F0A")
+const ROSEWOOD_TEX_PATH := "res://assets/ui/textures/tex_rosewood.png"
+const BACKDROP_WOOD_MODULATE := Color(0.32, 0.25, 0.20, 0.96)
+const SEASON_SYM_IDS := ["season_spring", "season_summer", "season_autumn", "season_winter"]
 const TOP_BAR_BOTTOM := 72.0  # Z1 top bar (BAR_TOP 16 + bar_h 56): flush below it with zero map bleed
+
+
+static func _rosewood_tex() -> Texture2D:
+	return load(ROSEWOOD_TEX_PATH) as Texture2D if ResourceLoader.exists(ROSEWOOD_TEX_PATH) else null
 
 
 func _init() -> void:
@@ -61,27 +78,116 @@ func _init() -> void:
 	clip_contents = true
 	theme_type_variation = &"WoodPanel"  # opaque: the map and the other zones are hidden behind it (hud.md full screens)
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	var bg := _UI.sb(BACKDROP, Illustrated.BRASS_DIM)
-	bg.border_width_top = 1
-	bg.content_margin_left = 14
-	bg.content_margin_right = 14
-	bg.content_margin_top = 10
-	bg.content_margin_bottom = 12
-	add_theme_stylebox_override(&"panel", bg)
+	var rw_tex: Texture2D = _rosewood_tex()
+	if rw_tex != null:
+		var bg_tex := StyleBoxTexture.new()
+		bg_tex.texture = rw_tex
+		bg_tex.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+		bg_tex.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+		bg_tex.modulate_color = BACKDROP_WOOD_MODULATE
+		bg_tex.content_margin_left = 14.0
+		bg_tex.content_margin_right = 14.0
+		bg_tex.content_margin_top = 8.0
+		bg_tex.content_margin_bottom = 12.0
+		add_theme_stylebox_override(&"panel", bg_tex)
+	else:
+		var bg := _UI.sb(BACKDROP, Illustrated.BRASS_DIM)
+		bg.border_width_top = 1
+		bg.content_margin_left = 14
+		bg.content_margin_right = 14
+		bg.content_margin_top = 8
+		bg.content_margin_bottom = 12
+		add_theme_stylebox_override(&"panel", bg)
 	_box.add_theme_constant_override("separation", 8)
 	_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	add_child(_box)
-	var top := _UI.hbox(_box)
+	_top_bar.name = "FullScreenTopBar"
+	_top_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var top_sb := _UI.sb(Color("#24150E"), Illustrated.BRASS, 1, 3, 10.0, 5.0, 2, Color(0.05, 0.03, 0.02, 0.35))
+	top_sb.border_width_bottom = 2
+	_top_bar.add_theme_stylebox_override(&"panel", top_sb)
+	_box.add_child(_top_bar)
+	var top := _UI.hbox(_top_bar, 10, "TopBarRow", true)
+	var left_slot := _UI.hbox(top, 6, "TopLeftSlot", true)
+	left_slot.alignment = BoxContainer.ALIGNMENT_BEGIN
 	_back.text = "← " + _t("ui.fullhost.back_to_map")
+	_back.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_back.custom_minimum_size = Vector2(0, 32)
 	_UI.ctl(_back, {"a11y": _t("ui.fullhost.back_to_the_map"), "tip": _t("ui.fight.back_to_the_map_esc")})
 	_back.pressed.connect(request_back)
-	top.add_child(_back)
+	left_slot.add_child(_back)
+	var center_slot := _UI.hbox(top, 8, "TopCenterSlot")
+	center_slot.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	center_slot.alignment = BoxContainer.ALIGNMENT_CENTER
+	_screen_icon_frame.name = "ScreenCrestFrame"
+	_screen_icon_frame.add_theme_stylebox_override(&"panel", _UI.sb(Color("#1A0F0A"), Illustrated.BRASS, 1, 3, 2.0, 2.0))
+	_screen_icon_frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_screen_icon_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_screen_icon_frame.visible = false
+	_screen_icon.name = "ScreenCrest"
+	_screen_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_screen_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_screen_icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_screen_icon.custom_minimum_size = Vector2(28, 28)
+	_screen_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_screen_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_screen_icon_frame.add_child(_screen_icon)
+	center_slot.add_child(_screen_icon_frame)
+	_title.name = "FullScreenTitle"
 	_title.theme_type_variation = &"WoodHeading"
-	_UI.ctl(_title, {"fc": Illustrated.BONE, "sfh": Control.SIZE_EXPAND_FILL, "halign": HORIZONTAL_ALIGNMENT_CENTER})
-	top.add_child(_title)
-	var spacer := Control.new()
-	spacer.custom_minimum_size = Vector2(_back.get_minimum_size().x + 120, 0)
-	top.add_child(spacer)
+	_UI.ctl(_title, {"fc": Illustrated.BONE, "sfv": Control.SIZE_SHRINK_CENTER, "halign": HORIZONTAL_ALIGNMENT_CENTER})
+	center_slot.add_child(_title)
+	var right_slot := _UI.hbox(top, 6, "TopRightSlot", true)
+	right_slot.alignment = BoxContainer.ALIGNMENT_END
+	_res_pill.name = "HeaderResourcesPill"
+	_res_pill.add_theme_stylebox_override(&"panel", _UI.sb(Color("#1A0F0A"), Illustrated.BRASS_DIM, 1, 3, 8.0, 3.0))
+	_res_pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_res_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_res_pill.visible = false
+	var res_row := _UI.hbox(_res_pill, 10, "HeaderResourcesRow")
+	res_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_stones_box.name = "HeaderStones"
+	_stones_box.add_theme_constant_override(&"separation", 4)
+	_stones_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var stone_tex: Texture2D = UiSymbols.tex("linh_thach")
+	if stone_tex != null:
+		var stone_ic: TextureRect = _UI.tex_rect(
+			_stones_box, stone_tex, Vector2(16, 16), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "StonesIcon"
+		)
+		stone_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		stone_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_stones_lbl.name = "StonesLabel"
+	_stones_lbl.add_theme_font_size_override(&"font_size", 14)
+	_stones_lbl.add_theme_color_override(&"font_color", Illustrated.BONE)
+	_stones_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_stones_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_stones_box.add_child(_stones_lbl)
+	res_row.add_child(_stones_box)
+	_res_sep.name = "HeaderResSep"
+	_res_sep.color = Color(Illustrated.BRASS_DIM, 0.65)
+	_res_sep.custom_minimum_size = Vector2(1, 14)
+	_res_sep.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_res_sep.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	res_row.add_child(_res_sep)
+	_season_box.name = "HeaderSeason"
+	_season_box.add_theme_constant_override(&"separation", 4)
+	_season_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_season_icon.name = "SeasonIcon"
+	_season_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_season_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_season_icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_season_icon.custom_minimum_size = Vector2(16, 16)
+	_season_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_season_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_season_box.add_child(_season_icon)
+	_season_lbl.name = "SeasonLabel"
+	_season_lbl.add_theme_font_size_override(&"font_size", 14)
+	_season_lbl.add_theme_color_override(&"font_color", Illustrated.BONE)
+	_season_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_season_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_season_box.add_child(_season_lbl)
+	res_row.add_child(_season_box)
+	right_slot.add_child(_res_pill)
 	var centre := _UI.hbox(_box)
 	centre.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	for i in 2:
@@ -154,10 +260,41 @@ func _refresh_chrome_locale() -> void:
 	_UI.ctl(_back, {"a11y": _t("ui.fullhost.back_to_the_map"), "tip": _t("ui.fight.back_to_the_map_esc")})
 
 
-## Refreshes the full-screen header title from the active screen.
+## Updates the optional read-only header resource pill (spirit stones + season date); hides cleanly when both are empty.
+func set_header_resources(stones_text: String, season_text: String = "", season_idx: int = 0) -> void:
+	var has_stones: bool = stones_text.strip_edges() != ""
+	var has_season: bool = season_text.strip_edges() != ""
+	_stones_lbl.text = stones_text
+	_stones_box.visible = has_stones
+	_season_lbl.text = season_text
+	_season_box.visible = has_season
+	var s_tex: Texture2D = UiSymbols.tex(SEASON_SYM_IDS[posmod(season_idx, SEASON_SYM_IDS.size())]) if has_season else null
+	_season_icon.texture = s_tex
+	_season_icon.visible = s_tex != null
+	_res_sep.visible = has_stones and has_season
+	_res_pill.visible = has_stones or has_season
+	if has_stones and has_season:
+		_res_pill.accessibility_name = "%s · %s" % [stones_text, season_text]
+	elif has_stones:
+		_res_pill.accessibility_name = stones_text
+	elif has_season:
+		_res_pill.accessibility_name = season_text
+	else:
+		_res_pill.accessibility_name = ""
+
+
+func _sync_header_crest(w: GameWindow) -> void:
+	var icon_id: String = UiSymbols.window_icon_id(w.kind()) if w != null else ""
+	var tex: Texture2D = UiSymbols.tex(icon_id) if icon_id != "" else null
+	_screen_icon.texture = tex
+	_screen_icon_frame.visible = tex != null
+
+
+## Refreshes the full-screen header title and crest medallion from the active screen.
 func sync_title() -> void:
 	if _current == null:
 		return
+	_sync_header_crest(_current)
 	_title.text = _current.window_title(_current.view)
 	accessibility_name = _title.text
 
@@ -227,6 +364,16 @@ func _sync_backdrop() -> void:
 		_backdrop.color = BACKDROP
 		_backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
 		_backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		var grain_tex: Texture2D = _rosewood_tex()
+		if grain_tex != null:
+			var grain := TextureRect.new()
+			grain.name = "BackdropWoodGrain"
+			grain.texture = grain_tex
+			grain.stretch_mode = TextureRect.STRETCH_TILE
+			grain.modulate = BACKDROP_WOOD_MODULATE
+			grain.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			grain.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			_backdrop.add_child(grain)
 		host_parent.add_child(_backdrop)
 	elif _backdrop.get_parent() != host_parent:
 		if _backdrop.get_parent() != null:
@@ -329,8 +476,11 @@ func reset_session() -> void:
 	_sync_backdrop()
 	_current = null
 	_subject = ""
+	_screen_icon.texture = null
+	_screen_icon_frame.visible = false
 	_title.text = ""
 	accessibility_name = ""
+	set_header_resources("", "", 0)
 	for k in _screens:
 		var w: GameWindow = _screens[k] as GameWindow
 		if w != null:
@@ -397,5 +547,6 @@ func _show(kind: String, v: Dictionary, section: String) -> void:
 	_current.scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	_current.scroll.custom_minimum_size.y = 0.0
 	_current.show_view(v, section, bool(is_locked.call()))
+	_sync_header_crest(_current)
 	_title.text = _current.window_title(v)
 	accessibility_name = _title.text

@@ -42,8 +42,80 @@ const TABS := [
 	["equipment", "Equipment", ["dao_do", "gear", "crafts"]],
 	["fate", "Fate & life", ["fate", "lifespan"]]
 ]
-## Hán marks per element (a shape beside the colour; accessibility-requirements.md colour audit).
+## Hán marks per element (fallback when painted emblems are absent).
 const ELEMENT_MARKS := {"kim": "金", "moc": "木", "thuy": "水", "hoa": "火", "tho": "土"}
+## Painted UiSymbols icon IDs per CharacterWindow tab.
+const TAB_ICONS := {
+	"interact": "bubble_people",
+	"overview": "win_character",
+	"combat": "status_combat",
+	"equipment": "win_inventory",
+	"fate": "sym_karma"
+}
+## Painted UiSymbols icon IDs for all 6 Vitals tiles (zero iconless vital tiles).
+const VITAL_SYM_IDS := {
+	"health": "sym_hp",
+	"linh_luc": "sym_qi",
+	"than_thuc": "sym_than_thuc",
+	"vitality": "lifespan",
+	"dan_doc": "sym_dan_doc",
+	"backlash": "sym_heart_demon"
+}
+## Painted UiSymbols icon IDs for Combat Numbers groups and tiles.
+const COMBAT_GROUP_ICONS := {
+	"Defence": "sym_def",
+	"Offence": "sym_atk",
+	"Sustain": "sym_regen",
+	"Resistances": "status_shield"
+}
+const COMBAT_STAT_SYM_IDS := {
+	"ward_pts": "sym_ward",
+	"ward_layer": "status_shield",
+	"block": "sym_def",
+	"body_shield": "sym_ward",
+	"evade": "sym_dodge",
+	"soul_res": "dmg_soul",
+	"crit": "sym_crit",
+	"crit_mult": "sym_atk",
+	"hregen": "sym_regen",
+	"atk": "sym_atk",
+	"def": "sym_def",
+	"speed": "sym_speed",
+	"penetration": "sym_penetration",
+	"hp": "sym_hp",
+	"qi": "sym_qi",
+	"rating": "rating"
+}
+const RESIST_ELEM_SYM_IDS := {
+	"metal": "elem_kim", "kim": "elem_kim",
+	"wood": "elem_moc", "moc": "elem_moc",
+	"water": "elem_thuy", "thuy": "elem_thuy",
+	"fire": "elem_hoa", "hoa": "elem_hoa",
+	"earth": "elem_tho", "tho": "elem_tho",
+	"ice": "elem_bang", "cold": "elem_bang", "bang": "elem_bang",
+	"thunder": "elem_loi", "lightning": "elem_loi", "loi": "elem_loi",
+	"wind": "elem_phong", "phong": "elem_phong",
+	"light": "elem_quang", "quang": "elem_quang",
+	"dark": "elem_am", "shadow": "elem_am", "am": "elem_am",
+	"chaos": "elem_hon_don", "hon_don": "elem_hon_don",
+	"blood": "elem_huyet", "huyet": "elem_huyet",
+	"void": "elem_hu_khong", "hu_khong": "elem_hu_khong",
+	"physical": "dmg_physical", "force": "dmg_force", "soul": "dmg_soul"
+}
+const VERB_GROUP_ICONS := {
+	"social": "bubble_people",
+	"favour": "sym_reputation",
+	"conflict": "status_combat",
+	"bond": "win_relationships"
+}
+const CRAFT_ICONS := {
+	"luyen_khi": "sym_forge",
+	"khi_dao": "sym_forge",
+	"dan_dao": "sym_alchemy",
+	"phu_dao": "sym_talisman",
+	"tran_dao": "sym_formation",
+	"linh_thuc": "sym_herb"
+}
 ## Concise tile labels for Vitals (full Hán-Việt labels & formulas stay in TooltipLayer).
 const VITAL_SHORT_LABELS := {
 	"health": "Health",
@@ -76,6 +148,8 @@ var lifespan_warn_share: float = 0.1
 var layout_h: float = 0.0
 ## Reduced motion flag (also checks OS accessibility setting via [method is_reduced_motion]).
 var reduced_motion: bool = false
+## Colourblind palette flag propagated from [PlayerSettings] (honoured by element emblems & semantic deltas).
+var colourblind: bool = false
 ## Optional injectable OS reduced-motion probe returning tri-state int (-1, 0, 1).
 var os_reduce_animation_probe: Callable = Callable()
 
@@ -162,6 +236,135 @@ func apply_player_settings(settings: PlayerSettings) -> void:
 	if settings == null:
 		return
 	reduced_motion = bool(settings.value("reduced_motion"))
+	colourblind = str(settings.value("colourblind")) == "red_green"
+
+
+static func _resolve_realm_index(v: Dictionary) -> int:
+	if v.has("realm_index"):
+		return clampi(int(v.get("realm_index", 0)), 0, 4)
+	var pouch: Dictionary = v.get("talisman_pouch", {}) if v.get("talisman_pouch") is Dictionary else {}
+	if pouch.has("realm_index"):
+		return clampi(int(pouch.get("realm_index", 0)), 0, 4)
+	var rid: String = UiSymbols.realm_id_from_text(str(v.get("realm_label", "")))
+	if rid != "":
+		var idx: int = UiSymbols.REALM_IDS.find(rid)
+		if idx >= 0:
+			return idx
+	var lv: int = int(v.get("level", 1))
+	if lv >= 41:
+		return 4
+	if lv >= 31:
+		return 3
+	if lv >= 21:
+		return 2
+	if lv >= 11:
+		return 1
+	return 0
+
+
+static func _set_btn_icon(b: Button, sym_id: String, px: int = 16, cb: bool = false, sep: int = 5) -> void:
+	if b == null or sym_id == "":
+		return
+	var t: Texture2D = UiSymbols.tex(sym_id, cb)
+	if t == null:
+		return
+	b.icon = t
+	b.add_theme_constant_override(&"icon_max_width", px)
+	b.add_theme_constant_override(&"h_separation", sep)
+
+
+static func _add_sym_icon(
+	parent: Control, sym_id: String, px: int = 16, cb: bool = false, node_name: String = ""
+) -> TextureRect:
+	if sym_id == "":
+		return null
+	var t: Texture2D = UiSymbols.tex(sym_id, cb)
+	if t == null:
+		return null
+	var tr: TextureRect = _UI.tex_rect(
+		parent, t, Vector2(px, px), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, node_name
+	)
+	tr.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return tr
+
+
+static func _combat_stat_sym_id(k: String) -> String:
+	if COMBAT_STAT_SYM_IDS.has(k):
+		return str(COMBAT_STAT_SYM_IDS[k])
+	if k.begins_with("resist:"):
+		var sub: String = k.substr(7).strip_edges().to_lower()
+		if RESIST_ELEM_SYM_IDS.has(sub):
+			return str(RESIST_ELEM_SYM_IDS[sub])
+		return "status_shield"
+	return "rating"
+
+
+static func _verb_icon_id(vd: Dictionary) -> String:
+	var vid: String = str(vd.get("id", "")).to_lower()
+	match vid:
+		"trade", "haggle":
+			return "bubble_market"
+		"gift":
+			return "lt"
+		"teach", "ask_history":
+			return "sym_scroll"
+		"help", "repay":
+			return "sym_reputation"
+		"wager":
+			return "sym_odds"
+		"spar", "challenge", "provoke":
+			return "status_combat"
+		"threaten":
+			return "status_warn"
+		"declare_enmity":
+			return "tie_enmity"
+		"companion", "dao_lu", "ket_nghia", "swear_brotherhood":
+			return "win_relationships"
+		"greet", "chat", "share_tea", "ask_about":
+			return "bubble_people"
+	return str(VERB_GROUP_ICONS.get(str(vd.get("group", "social")), "bubble_people"))
+
+
+static func _talent_grade_color(grade: String, cb: bool = false) -> Color:
+	var g: String = grade.strip_edges().to_lower()
+	if g.contains("thiên") or g.contains("thánh") or g.contains("cực") or g.contains("heaven"):
+		return RosewoodTheme.rarity_color_paper(4, cb)
+	if g.contains("thượng") or g.contains("high") or g.contains("superior"):
+		return RosewoodTheme.SEMANTIC_GOOD_PAPER_CB if cb else RosewoodTheme.SEMANTIC_GOOD_PAPER
+	if g.contains("trung") or g.contains("mid"):
+		return Illustrated.GILT
+	return Color(Illustrated.INK, 0.72)
+
+
+func _icon_row(
+	label: String,
+	value: String,
+	sym_id: String,
+	tip: Variant = null,
+	parent: Control = null,
+	val_col: Variant = null
+) -> HBoxContainer:
+	var target: Control = parent if parent != null else body
+	var r := HBoxContainer.new()
+	r.add_theme_constant_override(&"separation", 6)
+	r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var lbl_box := _UI.hbox(r, 5, "RowLabelGroup")
+	lbl_box.custom_minimum_size = Vector2(170, 0)
+	lbl_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	lbl_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_add_sym_icon(lbl_box, sym_id, 16, colourblind, "RowIcon")
+	var l := _UI.wlbl(lbl_box, label, 0, null, &"", "", true)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var v_lbl := _UI.wlbl(r, value, 0, val_col, &"", "", true)
+	v_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	v_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if tip != null:
+		_UI.ctl(
+			r, {"tip": tip, "mf": Control.MOUSE_FILTER_STOP, "fm": Control.FOCUS_ALL, "a11y": "%s %s" % [label, value]}
+		)
+	target.add_child(r)
+	return r
 
 
 ## Fires a non-blocking additive realm/stage breakthrough celebration over the character sheet.
@@ -770,10 +973,10 @@ func _bar_buttons() -> void:
 	if shows_other():
 		_person_bar()
 		return
-	bar_open(_t("ui.beasts.inventory"), "inventory")
-	bar_open(_t("ui.dao_do.ao_o"), "dao_do")
-	bar_open(_t("ui.char.rankings"), "rankings")
-	bar_open(_t("ui.fight.companions"), "beasts")
+	_set_btn_icon(bar_open(_t("ui.beasts.inventory"), "inventory"), "win_inventory", 15, colourblind)
+	_set_btn_icon(bar_open(_t("ui.dao_do.ao_o"), "dao_do"), "win_dao_do", 15, colourblind)
+	_set_btn_icon(bar_open(_t("ui.char.rankings"), "rankings"), "win_rankings", 15, colourblind)
+	_set_btn_icon(bar_open(_t("ui.fight.companions"), "beasts"), "win_beasts", 15, colourblind)
 
 
 # Another person's action bar (person.md P5): Pin / Unpin, Relations, Practice fight, Travel there.
@@ -784,6 +987,7 @@ func _person_bar() -> void:
 	var pin := _UI.btn(bar, "", Callable(), "Pin")
 	var on: bool = bool(v.get("pinned", false))
 	pin.text = _t("ui.char.unpin") if on else _t("ui.char.pin")
+	_set_btn_icon(pin, "status_star", 15, colourblind)
 	TooltipLayer.set_tip(pin, _t("ui.char.follow_this_person_in_the_outliner_where_the"))
 	pin.pressed.connect(func(): action_requested.emit("person_pin", [pid, not on]))
 	var rel := _UI.btn(
@@ -795,10 +999,11 @@ func _person_bar() -> void:
 		Vector2.ZERO,
 		_t("ui.char.your_relationships_page_filtered_to_this_per")
 	)
+	_set_btn_icon(rel, "win_relationships", 15, colourblind)
 	var pname: String = str(v.get("name", ""))
 	rel.pressed.connect(func(): action_requested.emit("person_relations", [pname]))
 	if bool(v.get("alive", true)) and not bool(p.get("is_beast", false)):
-		_UI.btn(
+		var pf_btn := _UI.btn(
 			bar,
 			_t("ui.map.practice_fight"),
 			func(): action_requested.emit("person_fight", [pid]),
@@ -807,8 +1012,10 @@ func _person_bar() -> void:
 			Vector2.ZERO,
 			_t("ui.char.watch_a_practice_fight_with_this_person_on_t")
 		)
+		_set_btn_icon(pf_btn, "status_combat", 15, colourblind)
 	if not bool(p.get("here", false)) and str(p.get("place_id", "")) != "" and bool(v.get("alive", true)):
 		var travel := _UI.btn(bar, _t("ui.char.travel_there"), Callable(), "TravelThere")
+		_set_btn_icon(travel, "sym_travel", 15, colourblind)
 		var plid: String = str(p.place_id)
 		travel.pressed.connect(func(): action_requested.emit("person_travel", [plid]))
 
@@ -825,35 +1032,53 @@ func _build_interact(v: Dictionary, g: Control) -> void:
 	pf.name = "Portrait"
 	pf.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	top.add_child(pf)
-	var who: VBoxContainer = section_in(top, "interact", _t("ui.char.who_they_are"))
-	_UI.lbl(who, str(v.get("realm_label", "")), 0, null, false, &"HeadingLabel" if compact else &"TitleLabel")
+	var who: VBoxContainer = section_in(top, "interact", _t("ui.char.who_they_are"), true, "win_character")
+	var npc_hero := _UI.hbox(who, 8 if compact else 10, "NpcRealmHeroRow")
+	npc_hero.add_child(Illustrated.realm_crest(_resolve_realm_index(v), 38.0 if compact else 46.0, true))
+	var npc_hero_col := _UI.vbox(npc_hero, 2, "NpcRealmHeroText", true)
+	npc_hero_col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_UI.lbl(
+		npc_hero_col,
+		str(v.get("realm_label", "")),
+		0,
+		null,
+		false,
+		&"HeadingLabel" if compact else &"TitleLabel"
+	)
 	var arch_s: String = _localize_archetype(str(p.get("archetype", "")))
-	line(_standing_rest(v) + ((" · " + arch_s) if arch_s != "" else ""), who)
-	var att: String = (
-		_t("ui.sect.gate_not_met")
-		if not bool(p.get("met", false))
-		else "%s %+d" % [str(p.get("band", "")), int(p.get("attitude", 0))]
+	line(_standing_rest(v) + ((" · " + arch_s) if arch_s != "" else ""), npc_hero_col)
+	var met_flag: bool = bool(p.get("met", false))
+	var att_val: int = int(p.get("attitude", 0))
+	var att_bb: String = ""
+	if not met_flag:
+		att_bb = "[color=#5A4E3E]%s[/color]" % UiSymbols.escape_bbcode(_t("ui.sect.gate_not_met"))
+	else:
+		var att_raw: String = "%s %+d" % [str(p.get("band", "")), att_val]
+		var att_hex: String = (
+			UiSymbols.good_hex(true, colourblind)
+			if att_val > 0
+			else (UiSymbols.bad_hex(true, colourblind) if att_val < 0 else "")
+		)
+		var att_esc: String = UiSymbols.escape_bbcode(att_raw)
+		att_bb = ("[color=%s][b]%s[/b][/color]" % [att_hex, att_esc]) if att_hex != "" else att_esc
+	rich_row(_t("ui.char.attitude"), att_bb, null, who, "sym_reputation", true, colourblind)
+	var where_place: String = UiSymbols.escape_bbcode(str(p.get("place", "")))
+	var where_bb: String = (
+		"%s  [color=%s](%s)[/color]"
+		% [where_place, UiSymbols.good_hex(true, colourblind), UiSymbols.escape_bbcode(_t("ui.map.here"))]
+		if bool(p.get("here", false))
+		else where_place
 	)
-	row(_t("ui.char.attitude"), att, null, who)
-	row(
-		_t("ui.char.where"),
-		str(p.get("place", "")) + ("  (" + _t("ui.map.here") + ")" if bool(p.get("here", false)) else ""),
-		null,
-		who
-	)
-	row(
-		_t("ui.outliner.home"),
-		str(p.get("home", "")) if str(p.get("home", "")) != "" else _t("ui.fight.none"),
-		null,
-		who
-	)
+	rich_row(_t("ui.char.where"), where_bb, null, who, "win_places", true, colourblind)
+	var home_s: String = str(p.get("home", "")) if str(p.get("home", "")) != "" else _t("ui.fight.none")
+	rich_row(_t("ui.outliner.home"), UiSymbols.escape_bbcode(home_s), null, who, "win_abode", true, colourblind)
 	var ts: Array = Array(v.get("traits", []))
 	if not ts.is_empty():
 		var flow := _UI.hflow(who, 6, 6)
 		for t in ts:
 			flow.add_child(_trait_chip(t, 36.0 if compact else 44.0))
 	var cols: GridContainer = Illustrated.grid(g, 1 if compact else 2, 8)
-	var ties_box: VBoxContainer = Illustrated.inset(cols, _t("ui.char.ties"))
+	var ties_box: VBoxContainer = Illustrated.inset(cols, _t("ui.char.ties"), true, "win_relationships")
 	ties_box.name = "TiesBox"
 	var ties: Array = Array(p.get("ties", []))
 	if ties.is_empty():
@@ -862,6 +1087,8 @@ func _build_interact(v: Dictionary, g: Control) -> void:
 		var r := _UI.hbox(ties_box, 8)
 		r.add_child(Illustrated.medallion(PortraitPicker.texture_for(t.get("portrait", {})), 34.0))
 		var kinds: Array = Array(t.kinds)
+		if not kinds.is_empty():
+			_add_sym_icon(r, "tie:" + str(kinds[0]).to_lower(), 16, colourblind, "TieKindIcon")
 		var l := _UI.lbl(r, ", ".join(kinds.map(func(k): return _localize_tie_kind(str(k)))) + ":")
 		l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		var b := _UI.link(null, str(t.partner), Callable(), "TieLink_" + str(t.partner_id))
@@ -870,7 +1097,7 @@ func _build_interact(v: Dictionary, g: Control) -> void:
 		var tid: String = str(t.partner_id)
 		b.pressed.connect(func(): open_requested.emit("person", tid, ""))
 		r.add_child(b)
-	var hist_box: VBoxContainer = Illustrated.inset(cols, _t("ui.char.recent_history"))
+	var hist_box: VBoxContainer = Illustrated.inset(cols, _t("ui.char.recent_history"), true, "sym_chronicle")
 	var hist: Array = Array(p.get("history", []))
 	if hist.is_empty():
 		line(_t("ui.fight.none"), hist_box)
@@ -886,7 +1113,7 @@ func _build_interact(v: Dictionary, g: Control) -> void:
 	var verbs_heading: String = (
 		_t("ui.char.verbs") + (("  ·  " + _t("ui.char.look_only_an_event_waits")) if _event_locked else "")
 	)
-	var vb: VBoxContainer = section_in(g, "verbs", verbs_heading)
+	var vb: VBoxContainer = section_in(g, "verbs", verbs_heading, true, "bubble_people")
 	var alive: bool = bool(v.get("alive", true))
 	var is_beast: bool = bool(p.get("is_beast", false))
 	var here: bool = bool(p.get("here", false))
@@ -919,8 +1146,10 @@ func _build_interact(v: Dictionary, g: Control) -> void:
 	var focus_used: float = float(v_block.get("season_time_used", 0.0))
 	var focus_pct: int = int(v_block.get("focus_yield_pct", int(roundf(clampf(1.0 - focus_used, 0.0, 1.0) * 100.0))))
 	var meta_row := _UI.hbox(vb, 14, "VerbsMeta")
+	var ic_wrap := _UI.hbox(meta_row, 5)
+	_add_sym_icon(ic_wrap, "bubble_people", 15, colourblind)
 	_UI.lbl(
-		meta_row,
+		ic_wrap,
 		_t("ui.char.interactions_this_season", {"p0": used_cnt, "p1": max_cnt}),
 		0,
 		null,
@@ -929,8 +1158,10 @@ func _build_interact(v: Dictionary, g: Control) -> void:
 		"InteractionsCounter"
 	)
 	if focus_used > 0.0 or focus_pct < 100:
+		var fy_wrap := _UI.hbox(meta_row, 5)
+		_add_sym_icon(fy_wrap, "sym_time", 15, colourblind)
 		var fy_lbl := _UI.lbl(
-			meta_row,
+			fy_wrap,
 			_t("ui.char.season_focus_left", {"p0": focus_pct}),
 			0,
 			Color("#9A5B00"),
@@ -954,16 +1185,28 @@ func _build_interact(v: Dictionary, g: Control) -> void:
 			if not (loan is Dictionary):
 				continue
 			var ld: Dictionary = loan as Dictionary
-			var l_lbl := _UI.wlbl(null, "")
-			if str(ld.get("status", "")) == "overdue":
-				l_lbl.text = _t("ui.char.overdue_loan_linh_thach", {"p0": int(ld.get("amount", 0))})
-				l_lbl.add_theme_color_override("font_color", Illustrated.CINNABAR)
-			else:
-				l_lbl.text = _t(
+			var is_overdue: bool = str(ld.get("status", "")) == "overdue"
+			var l_raw: String = (
+				_t("ui.char.overdue_loan_linh_thach", {"p0": int(ld.get("amount", 0))})
+				if is_overdue
+				else _t(
 					"ui.char.open_loan_linh_thach_due_in_season_s",
 					{"p0": int(ld.get("amount", 0)), "p1": maxi(0, int(ld.get("seasons_left", 0)))}
 				)
-			fl_box.add_child(l_lbl)
+			)
+			var l_bb: String = UiSymbols.auto_decorate_line(l_raw, 14, true, colourblind)
+			if is_overdue:
+				var warn_bb: String = UiSymbols.bb("status_warn", 16, colourblind)
+				l_bb = ("%s %s" % [warn_bb, l_bb]) if warn_bb != "" else l_bb
+			_UI.rtxt(
+				fl_box,
+				l_bb,
+				14,
+				(RosewoodTheme.SEMANTIC_BAD_PAPER_CB if colourblind else Illustrated.CINNABAR) if is_overdue else Illustrated.INK,
+				true,
+				"",
+				true
+			)
 		if not npc_flags.is_empty():
 			var flag_labels: Array = []
 			for fl in npc_flags:
@@ -1034,7 +1277,9 @@ func _build_interact(v: Dictionary, g: Control) -> void:
 		var gid: String = str(grp.get("id", "social"))
 		var glabel: String = str(grp.get("label", gid.capitalize()))
 		var gbox := _UI.vbox(vb, 4, "VerbGroup_" + gid)
-		_UI.lbl(gbox, _t_dyn(glabel).to_upper(), 0, null, false, &"RowLabel", "VerbGroupHeader_" + gid)
+		var gh_row := _UI.hbox(gbox, 5)
+		_add_sym_icon(gh_row, str(VERB_GROUP_ICONS.get(gid, "bubble_people")), 16, colourblind)
+		_UI.lbl(gh_row, _t_dyn(glabel).to_upper(), 0, null, false, &"RowLabel", "VerbGroupHeader_" + gid)
 		for raw_vd in grp_verbs:
 			if not (raw_vd is Dictionary):
 				continue
@@ -1071,6 +1316,7 @@ func _build_verb_row(pid: String, vd: Dictionary, v_block: Dictionary, parent: C
 	var f7_warn: String = str(vd.get("f7_warning", ""))
 	var tip: Dictionary = _verb_tooltip(vd, disp, is_greyed, is_disabled, dis_reason, time_text)
 	var b := _UI.btn(null, disp, Callable(), "Verb_" + vid, &"", Vector2(0, 32), null, is_disabled)
+	_set_btn_icon(b, _verb_icon_id(vd), 15, colourblind)
 	if not is_disabled and (bool(vd.get("always_accept", false)) or bool(vd.get("will_accept", false))):
 		b.theme_type_variation = &"CommitButton"
 	_UI.ctl(
@@ -1088,7 +1334,9 @@ func _build_verb_row(pid: String, vd: Dictionary, v_block: Dictionary, parent: C
 			line_h, Illustrated.box(Color("#3A2718"), Illustrated.BRASS, 1, 3.0, 2), "TraitBadge_" + vid
 		)
 		badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		_UI.lbl(badge, "[Trait: %s]" % tname, 13, Illustrated.BONE)
+		var tb_row := _UI.hbox(badge, 4)
+		_add_sym_icon(tb_row, "status_star", 14, colourblind)
+		_UI.lbl(tb_row, "[Trait: %s]" % tname, 13, Illustrated.BONE)
 		TooltipLayer.set_tip(
 			badge,
 			{
@@ -1097,22 +1345,45 @@ func _build_verb_row(pid: String, vd: Dictionary, v_block: Dictionary, parent: C
 				"summary": _t("ui.char.unlocked_by", {"p0": tname, "p1": thook})
 			}
 		)
+	var st_wrap := _UI.hbox(line_h, 4, "", true)
+	st_wrap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var st_icon_id: String = (
+		"status_lock"
+		if (is_greyed or is_disabled)
+		else (
+			"sym_odds"
+			if (vid == "threaten" and float(vd.get("threat_chance", -1.0)) >= 0.0)
+			else (
+				"sym_check_ok"
+				if (bool(vd.get("always_accept", false)) or bool(vd.get("will_accept", false)))
+				else "sym_cross_no"
+			)
+		)
+	)
+	_add_sym_icon(st_wrap, st_icon_id, 15, colourblind)
 	var st_lbl := _UI.wlbl(null, status_text, 0, null, &"", "VerbStatus_" + vid, true)
+	st_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_UI.ctl(
 		st_lbl, {"fm": Control.FOCUS_ALL if is_disabled else Control.FOCUS_NONE, "a11y": "%s: %s" % [disp, status_text]}
 	)
+	var good_col: Color = RosewoodTheme.SEMANTIC_GOOD_PAPER_CB if colourblind else RosewoodTheme.SEMANTIC_GOOD_PAPER
+	var bad_col: Color = RosewoodTheme.SEMANTIC_BAD_PAPER_CB if colourblind else Illustrated.CINNABAR
 	if is_greyed or is_disabled:
 		st_lbl.add_theme_color_override("font_color", Color(Illustrated.INK, 0.58))
 	elif bool(vd.get("always_accept", false)) or bool(vd.get("will_accept", false)):
-		st_lbl.add_theme_color_override("font_color", Color("#1F5E2E"))
+		st_lbl.add_theme_color_override("font_color", good_col)
 	elif vid == "threaten":
-		st_lbl.add_theme_color_override("font_color", Illustrated.CINNABAR)
+		st_lbl.add_theme_color_override("font_color", bad_col)
 	else:
-		st_lbl.add_theme_color_override("font_color", Illustrated.CINNABAR)
+		st_lbl.add_theme_color_override("font_color", bad_col)
 	TooltipLayer.set_tip(st_lbl, tip)
-	line_h.add_child(st_lbl)
+	st_wrap.add_child(st_lbl)
+	var cost_wrap := _UI.hbox(line_h, 4)
+	cost_wrap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	if v_time > 0.0:
+		_add_sym_icon(cost_wrap, "sym_time", 15, colourblind)
 	var cost_lbl := _UI.lbl(
-		line_h,
+		cost_wrap,
 		time_text,
 		0,
 		Color("#8A4F00") if v_time > 0.0 else Color(Illustrated.INK, 0.65),
@@ -1120,9 +1391,12 @@ func _build_verb_row(pid: String, vd: Dictionary, v_block: Dictionary, parent: C
 		&"",
 		"VerbCost_" + vid
 	)
+	cost_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	TooltipLayer.set_tip(cost_lbl, tip)
 	if f7_warn != "":
-		_UI.wlbl(row_wrap, "[!] " + f7_warn, 0, Color("#9A5B00"), &"", "VerbF7_" + vid)
+		var f7_row := _UI.hbox(row_wrap, 5)
+		_add_sym_icon(f7_row, "status_warn", 16, colourblind)
+		_UI.wlbl(f7_row, f7_warn, 0, Color("#9A5B00"), &"", "VerbF7_" + vid, true)
 	if _active_verb == vid and not is_disabled:
 		_build_verb_panel(pid, vd, v_block, row_wrap)
 	return b
@@ -1279,6 +1553,7 @@ func _build_verb_panel(pid: String, vd: Dictionary, v_block: Dictionary, parent:
 					null,
 					p_stones < amt
 				)
+				_set_btn_icon(pb, "lt", 14, colourblind, 4)
 				_UI.ctl(pb, {"toggle": true, "pressed": cur_item == "" and cur_stones == amt})
 				pb.pressed.connect(
 					func():
@@ -1383,8 +1658,10 @@ func _build_verb_panel(pid: String, vd: Dictionary, v_block: Dictionary, parent:
 						)
 					col.add_child(ib)
 			if bool(selected_gift_guard.get("needs_confirm", false)):
+				var gn_row := _UI.hbox(col, 5)
+				_add_sym_icon(gn_row, "status_warn", 16, colourblind)
 				_UI.wlbl(
-					col, str(selected_gift_guard.confirm_text), 0, Illustrated.CINNABAR, &"", "GiftNatalConfirmNotice"
+					gn_row, str(selected_gift_guard.confirm_text), 0, Illustrated.CINNABAR, &"", "GiftNatalConfirmNotice", true
 				)
 			can_confirm = (
 				(cur_item != "" and not bool(selected_gift_guard.get("blocked", false)))
@@ -1517,6 +1794,7 @@ func _build_verb_panel(pid: String, vd: Dictionary, v_block: Dictionary, parent:
 						null,
 						p_stones_t < price
 					)
+					_set_btn_icon(bb, "lt", 14, colourblind, 4)
 					bb.alignment = HORIZONTAL_ALIGNMENT_LEFT
 					bb.pressed.connect(
 						func():
@@ -1555,6 +1833,7 @@ func _build_verb_panel(pid: String, vd: Dictionary, v_block: Dictionary, parent:
 					)
 				else:
 					sb.text = _t("ui.char.sell_lt", {"p0": str(sd_it.get("name", siid)), "p1": sprice})
+					_set_btn_icon(sb, "lt", 14, colourblind, 4)
 					sb.disabled = n_stones_t < sprice or sprice <= 0
 					sb.pressed.connect(
 						func():
@@ -1689,10 +1968,12 @@ func _build_verb_panel(pid: String, vd: Dictionary, v_block: Dictionary, parent:
 						)
 					)
 			if str(vd.get("f7_warning", "")) != "":
-				notes.append("[!] " + str(vd.f7_warning))
+				notes.append("{sym:status_warn} " + str(vd.f7_warning))
 			if notes.is_empty():
 				notes.append(_t("ui.char.confirm", {"p0": _t_dyn(str(vd.get("name", vid)))}))
-			line(" ".join(notes), col)
+			var note_bb: String = UiSymbols.auto_decorate_line(" ".join(notes), 14, true, colourblind)
+			var note_r: RichTextLabel = _UI.rtxt(col, note_bb, 14, Illustrated.INK, true, "", true)
+			note_r.theme_type_variation = &"PaperRichText"
 	var btns := _UI.hbox(col, 8)
 	var confirm_b := _UI.btn(
 		btns,
@@ -1717,14 +1998,18 @@ func _build_verb_panel(pid: String, vd: Dictionary, v_block: Dictionary, parent:
 
 # The tab row in the sticky header: one toggle per tab, the open one pressed (Ctrl+Tab / Ctrl+Shift+Tab step them).
 func _build_tabs() -> void:
-	var row := _UI.hbox(header, 4, "Tabs")
+	var row := _UI.hbox(header, 3 if compact else 4, "Tabs")
 	for t in TABS:
-		if str(t[0]) == "interact" and not shows_other():
+		var tkey: String = str(t[0])
+		if tkey == "interact" and not shows_other():
 			continue
-		var b := _UI.btn(row, _t_dyn(str(t[1])), open_tab.bind(str(t[0])), "Tab_" + str(t[0]))
-		_UI.ctl(b, {"toggle": true, "pressed": str(t[0]) == _tab})
+		var b := _UI.btn(row, _t_dyn(str(t[1])), open_tab.bind(tkey), "Tab_" + tkey)
+		_UI.ctl(b, {"toggle": true, "pressed": tkey == _tab})
 		b.accessibility_name = b.text + ((", " + _t("ui.dao_do.selected")) if b.button_pressed else "")
 		_style_tab_button(b, compact)
+		if compact:
+			b.add_theme_font_size_override(&"font_size", 13)
+		_set_btn_icon(b, str(TAB_ICONS.get(tkey, "")), 14 if compact else 16, colourblind, 4 if compact else 5)
 
 
 ## Styles a section tab toggle so the active tab shows a crisp 2 px antique-brass (#C9A25A) border and lit wood fill.
@@ -1794,7 +2079,9 @@ func step_tab(dir: int) -> void:
 func _build_header(v: Dictionary) -> void:
 	var who_name: String = str(v.get("name", ""))
 	var nums := _UI.hbox(null, -1, "HeaderMeta")
-	var age_group := _UI.hbox(null, 6, "", true)
+	var ic_px: int = 14 if compact else 16
+	var age_group := _UI.hbox(null, 5 if compact else 6, "", true)
+	_add_sym_icon(age_group, "lifespan", ic_px, colourblind, "HeaderLifespanIcon")
 	var age := Label.new()
 	var age_v: float = float(v.get("age", 0.0))
 	var life: float = float(v.get("lifespan", 0.0))
@@ -1802,6 +2089,7 @@ func _build_header(v: Dictionary) -> void:
 	age.text = (
 		_t("ui.char.age", {"p0": int(age_v), "p1": int(life)}) + " (" + HudReadouts.years_left_text(age_v, life) + ")"
 	)
+	age.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	if compact:
 		age.add_theme_font_size_override("font_size", 13)
 	var life_tip: Dictionary = breakdown_tip(
@@ -1811,7 +2099,9 @@ func _build_header(v: Dictionary) -> void:
 		_loc()
 	)
 	if warn:
-		age.add_theme_color_override("font_color", Illustrated.CINNABAR)
+		age.add_theme_color_override(
+			"font_color", RosewoodTheme.SEMANTIC_BAD_PAPER_CB if colourblind else Illustrated.CINNABAR
+		)
 	TooltipLayer.set_tip(age, life_tip)
 	age_group.add_child(age)
 	if warn:
@@ -1819,6 +2109,9 @@ func _build_header(v: Dictionary) -> void:
 		TooltipLayer.set_tip(badge, life_tip)
 		age_group.add_child(badge)
 	nums.add_child(age_group)
+	var power_group := _UI.hbox(null, 5, "HeaderRatingGroup")
+	power_group.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_add_sym_icon(power_group, "rating", ic_px, colourblind, "HeaderRatingIcon")
 	var power := Label.new()
 	var p: int = int(v.get("power", -1))
 	power.text = (
@@ -1830,12 +2123,17 @@ func _build_header(v: Dictionary) -> void:
 			else (("~" if bool(v.get("provisional", false)) else "") + HudReadouts.stones_text(float(p), _loc()))
 		)
 	)
+	power.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	if compact:
 		power.add_theme_font_size_override("font_size", 13)
-	TooltipLayer.set_tip(
-		power, {"title": _t("ui.hud.box.power"), "summary": _t("ui.char.your_power_number_from_rated_fights_while_pr")}
-	)
-	nums.add_child(power)
+	var power_tip := {
+		"title": _t("ui.hud.box.power"),
+		"summary": _t("ui.char.your_power_number_from_rated_fights_while_pr")
+	}
+	TooltipLayer.set_tip(power, power_tip)
+	TooltipLayer.set_tip(power_group, power_tip)
+	power_group.add_child(power)
+	nums.add_child(power_group)
 	header.add_child(nums)
 	header.accessibility_name = _t("ui.char.character_sheet") + ((", " + who_name) if who_name != "" else "")
 
@@ -1845,9 +2143,11 @@ static func _lifespan_warning_badge(is_compact: bool = false, loc_override: Loc 
 	var pill := _UI.panel(null, null, "LifespanWarnBadge")
 	var sb := _UI.sb(Illustrated.CINNABAR, Illustrated.BRASS, 1, 3, 5, 1)
 	_UI.ctl(pill, {"sb": sb, "sfv": Control.SIZE_SHRINK_CENTER})
-	var lbl := _UI.lbl(pill, "", 0, null, false, &"", "LifespanWarnLabel")
+	var row_box := _UI.hbox(pill, 4)
+	_add_sym_icon(row_box, "status_warn", 12 if is_compact else 14, false, "LifespanWarnIcon")
+	var lbl := _UI.lbl(row_box, "", 0, null, false, &"", "LifespanWarnLabel")
 	var l: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
-	lbl.text = "[!] " + (l.t("ui.char.low") if l != null else "Low")
+	lbl.text = l.t("ui.char.low") if l != null else "low"
 	_UI.ctl(lbl, {"fc": Illustrated.BONE, "fs": 11 if is_compact else 13})
 	return pill
 
@@ -1898,7 +2198,7 @@ static func _apply_paper_person_link(b: LinkButton, variant: String) -> void:
 
 func _build_cultivation(v: Dictionary, parent: Control) -> void:
 	var mid_h: bool = _is_mid_height()
-	var box: VBoxContainer = section_in(parent, "cultivation", _t("ui.hud.box.cultivation"))
+	var box: VBoxContainer = section_in(parent, "cultivation", _t("ui.hud.box.cultivation"), true, "cultivation")
 	if compact:
 		box.add_theme_constant_override("separation", 2)
 		if box.get_parent() is PanelContainer:
@@ -1913,6 +2213,11 @@ func _build_cultivation(v: Dictionary, parent: Control) -> void:
 			sb.content_margin_top = 5.0
 			sb.content_margin_bottom = 5.0
 			(box.get_parent() as PanelContainer).add_theme_stylebox_override("panel", sb)
+	var hero_row := _UI.hbox(box, 8 if compact else 10, "RealmHeroRow")
+	var crest_px: float = 40.0 if compact else (46.0 if mid_h else 54.0)
+	hero_row.add_child(Illustrated.realm_crest(_resolve_realm_index(v), crest_px, true))
+	var hero_col := _UI.vbox(hero_row, 1 if compact else 2, "RealmHeroText", true)
+	hero_col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var realm := _UI.lbl(
 		null,
 		(
@@ -1927,8 +2232,8 @@ func _build_cultivation(v: Dictionary, parent: Control) -> void:
 	)
 	if compact:
 		realm.add_theme_font_size_override("font_size", 16)
-	box.add_child(realm)
-	var standing_l: Label = line(_standing_rest(v), box)
+	hero_col.add_child(realm)
+	var standing_l: Label = line(_standing_rest(v), hero_col)
 	if compact:
 		standing_l.add_theme_font_size_override("font_size", 13)
 	_build_tribulation_buff_badge(v, box)
@@ -1947,28 +2252,47 @@ func _build_cultivation(v: Dictionary, parent: Control) -> void:
 	)
 	box.add_child(bar_box)
 	# tu vi and rate on one line under the bar (weak-point review 2026-11-24 #2: two rows pushed the sections below off
-	# screen): "tu vi 120 / 400 (30 %) · +12 a season here · next level in 24 seasons"
-	var rate_text: String = (
+	# screen): "[cult] Tu vi 120 / 400 (30 %) · +12 a season here · [time] next level in 24 seasons"
+	var is_held: bool = bool(cu.get("held", false))
+	var rate_part: String = (
 		("+" + num(float(cu.get("rate", 0.0))) + " " + _t("ui.char.a_season_here"))
-		if not bool(cu.get("held", false))
+		if not is_held
 		else _t("ui.char.held_at_the_bottleneck_or_a_realm_cap")
 	)
 	var nxt: int = int(cu.get("seasons_to_next", -1))
-	if nxt > 0 and not bool(cu.get("held", false)):
-		rate_text += " · " + _t("ui.char.next_level_in_seasons", {"p0": nxt})
-	var tl: Label = line(
-		_t("ui.char.tu_vi") + " %s / %s (%d %%) · %s" % [num(float(cu.tu_vi)), num(req), int(share * 100.0), rate_text],
-		box
+	var next_part: String = (
+		_t("ui.char.next_level_in_seasons", {"p0": nxt}) if (nxt > 0 and not is_held) else ""
 	)
-	tl.name = "TuViRate"
-	if compact:
-		tl.add_theme_font_size_override("font_size", 13)
+	var tuvi_base: String = (
+		_t("ui.char.tu_vi") + " %s / %s (%d %%)" % [num(float(cu.tu_vi)), num(req), int(share * 100.0)]
+	)
+	var tuvi_plain: String = (
+		"%s · %s%s" % [tuvi_base, rate_part, (" · " + next_part) if next_part != "" else ""]
+	)
+	var tuvi_fs: int = 13 if compact else (14 if mid_h else 15)
+	var tuvi_ic_px: int = UiSymbols.icon_px(tuvi_fs)
+	var cult_bb: String = UiSymbols.bb("cult", tuvi_ic_px, colourblind)
+	var rate_hex: String = UiSymbols.gilt_hex(true) if is_held else UiSymbols.good_hex(true, colourblind)
+	var tuvi_bb: String = (
+		("%s " % cult_bb if cult_bb != "" else "")
+		+ UiSymbols.escape_bbcode(tuvi_base)
+		+ " · [color=%s][b]%s[/b][/color]" % [rate_hex, UiSymbols.escape_bbcode(rate_part)]
+	)
+	if next_part != "":
+		var time_bb: String = UiSymbols.bb("time", tuvi_ic_px, colourblind)
+		tuvi_bb += " · " + (("%s " % time_bb) if time_bb != "" else "") + UiSymbols.escape_bbcode(next_part)
+	var tl: RichTextLabel = _UI.rtxt(box, tuvi_bb, tuvi_fs, Illustrated.INK, true, "TuViRate", true, tuvi_plain)
+	tl.theme_type_variation = &"PaperRichText"
+	tl.mouse_filter = Control.MOUSE_FILTER_STOP
+	tl.focus_mode = Control.FOCUS_ALL
 	TooltipLayer.set_tip(tl, breakdown_tip(_t("ui.char.cultivation_per_season_here"), bds.get("rate", {}), "", _loc()))
 	var bn: Dictionary = cu.get("bottleneck", {})
 	if bn.is_empty():
 		return
 	var block := _UI.vbox(box, -1, "Bottleneck")
-	line(_t("ui.char.bottleneck_great_perfection"), block).theme_type_variation = &"RowLabel"
+	var bn_hdr := _UI.hbox(block, 5)
+	_add_sym_icon(bn_hdr, "sym_bottleneck", 16, colourblind)
+	line(_t("ui.char.bottleneck_great_perfection"), bn_hdr).theme_type_variation = &"RowLabel"
 	row(
 		_t("ui.char.bar"),
 		(
@@ -2007,17 +2331,18 @@ func _build_cultivation(v: Dictionary, parent: Control) -> void:
 			# Default ON on first pill attempt when a Breakthrough Talisman is held and unused this step.
 			_bt_use_talisman = has_pill and bt_held and not bt_used
 		_bt_talisman_synced = true
-	row(
+	_icon_row(
 		_t("ui.char.pill"),
 		(
 			(str(bn.pill) + " (" + _t("ui.char.quality", {"p0": int(bn.pill_quality)}) + ")")
 			if has_pill
 			else _t("ui.char.none_held_a_bare_attempt")
 		),
+		"sym_pill",
 		null,
 		block
 	)
-	row(
+	_icon_row(
 		_t("ui.char.talisman"),
 		(
 			{
@@ -2027,6 +2352,7 @@ func _build_cultivation(v: Dictionary, parent: Control) -> void:
 			}
 			. get(bt_state, "")
 		),
+		"sym_talisman",
 		null,
 		block
 	)
@@ -2105,18 +2431,22 @@ func _build_cultivation(v: Dictionary, parent: Control) -> void:
 		block.add_child(bt_row)
 	var chance: float = float(bn.get("chance", 0.0)) * 100.0
 	var risk: float = float(bn.get("backlash", 0.0))
-	var bt_attempt_row: HBoxContainer = row(
+	var bt_attempt_row: HBoxContainer = _icon_row(
 		_t("ui.char.this_attempt"),
 		"%.1f %% " % chance + _t("ui.char.success"),
+		"sym_breakthrough",
 		breakthrough_breakdown_tip(_t("ui.char.breakthrough_chance"), bds.get("breakthrough", {}), "", _loc()),
-		block
+		block,
+		RosewoodTheme.SEMANTIC_GOOD_PAPER_CB if colourblind else RosewoodTheme.SEMANTIC_GOOD_PAPER
 	)
 	bt_attempt_row.name = "BreakthroughAttemptRow"
-	row(
+	_icon_row(
 		_t("ui.char.qi_deviation"),
 		"%.0f %% " % risk + _t("ui.char.if_it_fails"),
+		"sym_heart_demon",
 		breakdown_tip(_t("ui.char.qi_deviation_chance"), bds.get("backlash", {}), "", _loc()),
-		block
+		block,
+		(RosewoodTheme.SEMANTIC_BAD_PAPER_CB if colourblind else Illustrated.CINNABAR) if risk > 0.0 else null
 	)
 	row(_t("ui.char.bare_attempts"), "%d / %d" % [int(bn.bare_attempts), int(bn.bare_cap)], null, block)
 	var tk: Dictionary = bn.get("tribulation", {}) if bn.get("tribulation") is Dictionary else {}
@@ -2215,13 +2545,16 @@ func _build_tribulation_bottleneck(tk: Dictionary, block: Control) -> void:
 		}
 	)
 	if bool(tk.get("has_escape_art", false)):
+		var esc_row := _UI.hbox(scol, 5)
+		_add_sym_icon(esc_row, "status_warn", 16, colourblind)
 		_UI.wlbl(
-			scol,
-			"[!] " + _t("ui.char.escape_arts_cannot_flee_a_heavenly_tribulati"),
+			esc_row,
+			_t("ui.char.escape_arts_cannot_flee_a_heavenly_tribulati"),
 			0,
 			Color("#FFD98A"),
 			&"",
-			"TribulationEscapeWarning"
+			"TribulationEscapeWarning",
+			true
 		)
 	var toggle := _UI.btn(
 		scol,
@@ -2417,7 +2750,7 @@ func _rebuild_keep(sect: String) -> void:
 # The traits row (the mock-up's medallions): personality, calling, fate and gained traits as chips.
 func _build_traits(v: Dictionary, parent: Control) -> void:
 	var mid_h: bool = _is_mid_height()
-	var box: VBoxContainer = section_in(parent, "traits", _t("ui.char.traits"))
+	var box: VBoxContainer = section_in(parent, "traits", _t("ui.char.traits"), true, "status_star")
 	var ts: Array = Array(v.get("traits", []))
 	if ts.is_empty():
 		box.add_theme_constant_override("separation", 2 if (compact or mid_h) else 3)
@@ -2435,6 +2768,11 @@ func _build_traits(v: Dictionary, parent: Control) -> void:
 			var rule: Control = box.get_child(1) as Control
 			rule.visible = false
 			box.remove_child(heading)
+			heading.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+			for hc in heading.get_children():
+				if hc is Label:
+					(hc as Label).size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+					(hc as Label).autowrap_mode = TextServer.AUTOWRAP_OFF
 			var slim := _UI.hbox(box, 6, "EmptyTraitsRow")
 			slim.add_child(heading)
 			var empty := _UI.lbl(slim, "·  " + note_text, 12, Color(Illustrated.INK, 0.72), false, &"", "", true)
@@ -2557,7 +2895,11 @@ func _build_roots(v: Dictionary, parent: Control) -> void:
 	var mid_h: bool = _is_mid_height()
 	var r: Dictionary = v.get("roots", {})
 	var box: VBoxContainer = section_in(
-		parent, "roots", _t("ui.char.linh_can") + " · %s · x%.2f" % [str(r.get("tier", "")), float(r.get("speed", 1.0))]
+		parent,
+		"roots",
+		_t("ui.char.linh_can") + " · %s · x%.2f" % [str(r.get("tier", "")), float(r.get("speed", 1.0))],
+		true,
+		"sym_dao_mark"
 	)
 	if compact and box.get_parent() is PanelContainer:
 		var sb := Illustrated.box(Illustrated.PAPER, Illustrated.BRASS_DIM, 1, 5.0, 2)
@@ -2572,36 +2914,52 @@ func _build_roots(v: Dictionary, parent: Control) -> void:
 		(box.get_parent() as PanelContainer).add_theme_stylebox_override("panel", sb)
 		box.add_theme_constant_override("separation", 3)
 	var cols: Dictionary = style.get("element_colours", {})
+	var elem_px: float = 16.0 if compact else 20.0
 	for e in Array(r.get("elements", [])):
-		var rr := _UI.hbox(null, 3 if compact else 6)
-		var mark := _UI.lbl(null, str(ELEMENT_MARKS.get(str(e.id), "·")))
-		mark.custom_minimum_size = Vector2(16 if compact else 20, 0)
-		if compact:
-			mark.add_theme_font_size_override("font_size", 13)
-		rr.add_child(mark)
+		var rr := _UI.hbox(null, 4 if compact else 6)
+		var elem_id: String = str(e.id).to_lower()
+		var elem_tex: Texture2D = RosewoodTheme.element_icon_texture(elem_id, colourblind)
+		if elem_tex == null:
+			elem_tex = UiSymbols.tex("elem_" + elem_id, colourblind)
+		var mark: Control = null
+		if elem_tex != null:
+			var ic := _UI.tex_rect(
+				rr, elem_tex, Vector2(elem_px, elem_px), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "ElemIcon_" + elem_id
+			)
+			ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			mark = ic
+		else:
+			var ml := _UI.lbl(rr, str(ELEMENT_MARKS.get(elem_id, "·")))
+			ml.custom_minimum_size = Vector2(16 if compact else 20, 0)
+			if compact:
+				ml.add_theme_font_size_override("font_size", 13)
+			mark = ml
 		var nm := _UI.lbl(null, str(e.name))
 		nm.custom_minimum_size = Vector2(38 if compact else 52, 0)
+		nm.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		if compact:
 			nm.add_theme_font_size_override("font_size", 13)
 		rr.add_child(nm)
-		var col_hex: String = str(cols.get(str(e.id), "#C9A25A"))
+		var col_hex: String = str(cols.get(elem_id, "#C9A25A"))
 		var bar_col: Color = (
 			Color("#EAE8E2")
-			if str(e.id) == "kim" and col_hex.to_upper() in ["", "#D8C27A", "#C9A25A"]
+			if elem_id == "kim" and col_hex.to_upper() in ["", "#D8C27A", "#C9A25A"]
 			else Color(col_hex)
 		)
 		var pb: ProgressBar = Illustrated.gauge(
 			float(e.purity) / 100.0, bar_col, 10.0 if compact else (12.0 if mid_h else 14.0)
 		)
 		pb.custom_minimum_size = Vector2(52 if compact else 82, 10 if compact else (12 if mid_h else 14))
-		if float(e.purity) <= 0.0:  # an absent element: an empty trough, its name and mark faded
+		if float(e.purity) <= 0.0:  # an absent element: an empty trough, its name and emblem faded
 			nm.modulate.a = 0.55
-			mark.modulate.a = 0.55
+			mark.modulate.a = 0.45
 		rr.add_child(pb)
 		var val := _UI.lbl(
 			null, ("%s %s" % [LinhCan.fmt(float(e.purity)), str(e.grade)]) if float(e.purity) > 0.0 else "—"
 		)
 		val.custom_minimum_size = Vector2(62 if compact else 80, 0)
+		val.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		if compact:
 			val.add_theme_font_size_override("font_size", 12)
 		rr.add_child(val)
@@ -2626,15 +2984,25 @@ func _build_roots(v: Dictionary, parent: Control) -> void:
 		div.custom_minimum_size = Vector2(0, 1)
 		box.add_child(div)
 		for x in variants:
+			var vid: String = str(x.get("id", str(x.name)))
 			var vcard := _UI.panel(
 				null,
 				Illustrated.recess(Illustrated.PAPER_TILE, Color(Illustrated.BRASS_DIM, 0.7), 1, 6.0, 2),
-				"Variant_" + str(x.get("id", str(x.name))),
+				"Variant_" + vid,
 				true
 			)
 			vcard.focus_mode = Control.FOCUS_ALL
 			var vcol := _UI.vbox(vcard, 2)
 			var vh := _UI.hbox(vcol, 6)
+			var v_tex: Texture2D = RosewoodTheme.element_icon_texture(vid.to_lower(), colourblind)
+			if v_tex == null:
+				v_tex = UiSymbols.tex("elem_" + vid.to_lower(), colourblind)
+			if v_tex != null:
+				var vic := _UI.tex_rect(
+					vh, v_tex, Vector2(elem_px, elem_px), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "VariantIcon_" + vid
+				)
+				vic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+				vic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			_UI.lbl(vh, str(x.name), 14 if compact else 15, Illustrated.INK, false, &"", "", true)
 			var vmeta := Label.new()
 			var origin_s: String = str(x.get("origin", ""))
@@ -2656,7 +3024,7 @@ func _build_roots(v: Dictionary, parent: Control) -> void:
 
 
 func _build_talents(v: Dictionary, parent: Control) -> void:
-	var box: VBoxContainer = section_in(parent, "talents", _t("ui.char.thien_phu"))
+	var box: VBoxContainer = section_in(parent, "talents", _t("ui.char.thien_phu"), true, "tp_khi_van")
 	if compact and box.get_parent() is PanelContainer:
 		var sb := Illustrated.box(Illustrated.PAPER, Illustrated.BRASS_DIM, 1, 4.0, 2)
 		sb.content_margin_top = 3.0
@@ -2672,10 +3040,15 @@ func _build_talents(v: Dictionary, parent: Control) -> void:
 		if not t.has("grade_display"):
 			var bonus: int = int(t.get("bonus", 0))
 			note = str(t.grade) + (("  %+d" % bonus) if bonus != 0 else "")
-		var tl: PanelContainer = Illustrated.tile(
-			Illustrated.tex(_icon_path(str(icons.get(str(t.id), "")))), str(t.name), "%d" % int(t.value), note, 0.0
-		)
-		tl.name = "Talent_" + str(t.id)
+		var tid_s: String = str(t.id)
+		var t_tex: Texture2D = Illustrated.tex(_icon_path(str(icons.get(tid_s, ""))))
+		if t_tex == null:
+			t_tex = UiSymbols.tex("tp_" + tid_s, colourblind)
+		var tl: PanelContainer = Illustrated.tile(t_tex, str(t.name), "%d" % int(t.value), note, 0.0)
+		tl.name = "Talent_" + tid_s
+		var nl_grade: Label = tl.find_child("TileNote", true, false) as Label
+		if nl_grade != null:
+			nl_grade.add_theme_color_override("font_color", _talent_grade_color(str(t.get("grade", "")), colourblind))
 		if compact:
 			var tsb := Illustrated.recess(Illustrated.PAPER_TILE, Color(Illustrated.BRASS_DIM, 0.72), 1, 3.0, 2)
 			tsb.content_margin_top = 2.0
@@ -2686,20 +3059,21 @@ func _build_talents(v: Dictionary, parent: Control) -> void:
 				ic.custom_minimum_size = Vector2(16, 16)
 				if ic.get_parent() is HBoxContainer:
 					(ic.get_parent() as HBoxContainer).add_theme_constant_override("separation", 3)
+				elif ic.get_parent() != null and ic.get_parent().get_parent() is HBoxContainer:
+					(ic.get_parent().get_parent() as HBoxContainer).add_theme_constant_override("separation", 3)
 			var ll: Label = tl.find_child("TileLabel", true, false) as Label
 			if ll != null:
 				_UI.ctl(ll, {"fs": 11, "overrun": TextServer.OVERRUN_NO_TRIMMING})
 			var vl: Label = tl.find_child("TileValue", true, false) as Label
 			if vl != null:
 				vl.add_theme_font_size_override("font_size", 15)
-			var nl: Label = tl.find_child("TileNote", true, false) as Label
-			if nl != null:
-				nl.add_theme_font_size_override("font_size", 10)
+			if nl_grade != null:
+				nl_grade.add_theme_font_size_override("font_size", 10)
 		_UI.ctl(
 			tl,
 			{
 				"a11y": "%s %d, %s" % [str(t.name), int(t.value), gd_text],
-				"tip": breakdown_tip(str(t.name), bds.get("talent:" + str(t.id), {}))
+				"tip": breakdown_tip(str(t.name), bds.get("talent:" + tid_s, {}))
 			}
 		)
 		g.add_child(tl)
@@ -2729,7 +3103,7 @@ static func _compact_vital_num(val: float) -> String:
 
 func _build_vitals(v: Dictionary, parent: Control) -> void:
 	var mid_h: bool = _is_mid_height()
-	var box: VBoxContainer = section_in(parent, "vitals", _t("ui.char.vitals"))
+	var box: VBoxContainer = section_in(parent, "vitals", _t("ui.char.vitals"), true, "sym_hp")
 	if compact and box.get_parent() is PanelContainer:
 		var sb := Illustrated.box(Illustrated.PAPER, Illustrated.BRASS_DIM, 1, 5.0, 2)
 		sb.content_margin_top = 4.0
@@ -2761,9 +3135,11 @@ func _build_vitals(v: Dictionary, parent: Control) -> void:
 		if str(st.get("unit", "")) != "":
 			exact_text = "%d %s" % [int(float(st.value)), str(st.unit)]
 			shown_text = exact_text
-		var tl: PanelContainer = Illustrated.tile(
-			Illustrated.tex(_icon_path(str(icons.get(key, "")))), short_label, shown_text, str(st.get("note", "")), 0.0
-		)
+		var sym_id: String = str(VITAL_SYM_IDS.get(key, ""))
+		var v_tex: Texture2D = UiSymbols.tex(sym_id, colourblind) if sym_id != "" else null
+		if v_tex == null:
+			v_tex = Illustrated.tex(_icon_path(str(icons.get(key, ""))))
+		var tl: PanelContainer = Illustrated.tile(v_tex, short_label, shown_text, str(st.get("note", "")), 0.0)
 		tl.name = "Vital_" + key
 		var vl: Label = tl.find_child("TileValue", true, false) as Label
 		if vl != null:
@@ -2771,6 +3147,10 @@ func _build_vitals(v: Dictionary, parent: Control) -> void:
 				14 if compact else (16 if shown_text.length() >= 11 else (18 if shown_text.length() >= 8 else 20))
 			)
 			_UI.ctl(vl, {"fs": vfs, "overrun": TextServer.OVERRUN_NO_TRIMMING})
+			if key in ["dan_doc", "backlash"] and float(st.value) > 0.0:
+				vl.add_theme_color_override(
+					"font_color", RosewoodTheme.SEMANTIC_BAD_PAPER_CB if colourblind else Illustrated.CINNABAR
+				)
 		var ll: Label = tl.find_child("TileLabel", true, false) as Label
 		if ll != null:
 			_UI.ctl(ll, {"fs": 11 if compact else 14, "overrun": TextServer.OVERRUN_NO_TRIMMING})
@@ -2784,17 +3164,19 @@ func _build_vitals(v: Dictionary, parent: Control) -> void:
 				ic.custom_minimum_size = Vector2(20, 20)
 				if ic.get_parent() is HBoxContainer:
 					(ic.get_parent() as HBoxContainer).add_theme_constant_override("separation", 4)
+				elif ic.get_parent() != null and ic.get_parent().get_parent() is HBoxContainer:
+					(ic.get_parent().get_parent() as HBoxContainer).add_theme_constant_override("separation", 4)
 			var nl: Label = tl.find_child("TileNote", true, false) as Label
 			if nl != null:
 				nl.add_theme_font_size_override("font_size", 11)
 		elif mid_h:
-			var vsb := Illustrated.recess(Illustrated.PAPER_TILE, Color(Illustrated.SEPIA, 0.72), 1, 6.0, 2)
-			vsb.content_margin_top = 4.0
-			vsb.content_margin_bottom = 4.0
+			var vsb := Illustrated.recess(Illustrated.PAPER_TILE, Color(Illustrated.SEPIA, 0.72), 1, 5.0, 2)
+			vsb.content_margin_top = 3.0
+			vsb.content_margin_bottom = 3.0
 			tl.add_theme_stylebox_override("panel", vsb)
 			var ic: Control = tl.find_child("TileIcon", true, false) as Control
 			if ic != null:
-				ic.custom_minimum_size = Vector2(28, 28)
+				ic.custom_minimum_size = Vector2(24, 24)
 			var nl: Label = tl.find_child("TileNote", true, false) as Label
 			if nl != null:
 				nl.add_theme_font_size_override("font_size", 12)
@@ -2911,7 +3293,7 @@ static func _polish_xuan_tile(tl: PanelContainer, min_h: float = 0.0, pad: float
 
 # The formation editor: dual Foreseen vs. Ambush/Blind preset switcher, notices, collection (left), board (centre), arts (right), prices.
 func _build_formations(f: Dictionary, parent: Control) -> void:
-	var box: VBoxContainer = section_in(parent, "formation", _t("ui.char.formation_tran_o"))
+	var box: VBoxContainer = section_in(parent, "formation", _t("ui.char.formation_tran_o"), true, "sym_formation")
 	var look_only: bool = locked or bool(f.get("event_waiting", false))
 	var presets: Dictionary = Dictionary(f.get("presets", {}))
 	var fp: Dictionary = Dictionary(presets.get("foreseen", {}))
@@ -2965,6 +3347,7 @@ func _build_formations(f: Dictionary, parent: Control) -> void:
 	)
 	f_btn.text = _t("ui.char.foreseen", {"p0": foreseen_nm, "p1": f_mode_txt})
 	_style_combat_button(f_btn, 34.0, not is_ambush_slot, 13)
+	_set_btn_icon(f_btn, "sym_formation", 15, colourblind)
 	TooltipLayer.set_tip(
 		f_btn,
 		{
@@ -2988,6 +3371,7 @@ func _build_formations(f: Dictionary, parent: Control) -> void:
 	var a_mode_txt: String = _t("ui.char.carried_70_50_0_lt") if not ambush_cur.is_empty() else _t("ui.char.plain_0_lt")
 	a_btn.text = _t("ui.char.ambush_blind", {"p0": ambush_nm, "p1": a_mode_txt})
 	_style_combat_button(a_btn, 34.0, is_ambush_slot, 13)
+	_set_btn_icon(a_btn, "status_warn", 15, colourblind)
 	TooltipLayer.set_tip(
 		a_btn,
 		{
@@ -3106,7 +3490,10 @@ func _build_formations(f: Dictionary, parent: Control) -> void:
 				),
 				"PresetNotice_%d" % ni
 			)
-			_UI.wlbl(np, str(nd_info.get("text", "")), 12, Color("#FFE4B5") if is_warn else Color("#E5D8BF"))
+			var n_row := _UI.hbox(np, 6, "", true)
+			_add_sym_icon(n_row, "status_warn" if is_warn else "status_star", 16, colourblind)
+			var n_txt: String = str(nd_info.get("text", "")).trim_prefix("[!] ").trim_prefix("[i] ")
+			_UI.wlbl(n_row, n_txt, 12, Color("#FFE4B5") if is_warn else Color("#E5D8BF"), &"", "", true)
 	var stage := _UI.panel(box, null, "FormationStage")
 	var stage_sb: StyleBoxFlat = Illustrated.box(Color("#1D130D"), Color("#9E7F45"), 1, 8.0 if compact else 10.0, 3)
 	stage_sb.content_margin_top = 5.0 if compact else 8.0
@@ -3838,6 +4225,7 @@ func _build_guard_inspector(pouch: Dictionary, parent: Control, look_only: bool)
 	)
 	toggle.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_style_combat_button(toggle, 34.0, _guard_inspector_open, 13)
+	_set_btn_icon(toggle, "sym_talisman", 15, colourblind)
 	TooltipLayer.set_tip(
 		toggle,
 		{
@@ -3940,6 +4328,8 @@ func _build_guard_inspector(pouch: Dictionary, parent: Control, look_only: bool)
 			var risk_box := _UI.panel(
 				pcol, Illustrated.box(Color("#F2E4C4"), Color("#B08D57"), 1, 6.0, 2), "PhuBaoRiskDisclosure"
 			)
+			var risk_row := _UI.hbox(risk_box, 6, "", true)
+			_add_sym_icon(risk_row, "status_warn", 16, colourblind)
 			var rl := Label.new()
 			var wu_s: float = float(spb.get("pb_windup_s", 1.5 if gap == 1 else 2.5))
 			var qi_pct: int = roundi(float(spb.get("qi_cost_share", 0.35 if gap == 1 else 0.60)) * 100.0)
@@ -3947,14 +4337,17 @@ func _build_guard_inspector(pouch: Dictionary, parent: Control, look_only: bool)
 				"ui.char.gap_seal_pb_windup_s_channel_spiritual_power", {"p0": gap, "p1": "%.1f" % (wu_s), "p2": qi_pct}
 			)
 			rl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			rl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			_UI.ctl(rl, {"fc": Color("#4A2F00"), "fs": 12})
-			risk_box.add_child(rl)
+			risk_row.add_child(rl)
 		if is_trivial_guard(active_guard):
 			var warn_box := _UI.panel(
 				pcol, Illustrated.box(Color("#F2E4C4"), Color("#C98A28"), 1, 6.0, 2), "PhuBaoGuardWarning"
 			)
+			var warn_row := _UI.hbox(warn_box, 6, "", true)
+			_add_sym_icon(warn_row, "status_warn", 16, colourblind)
 			var wl := _UI.wlbl(
-				warn_box, _t("ui.char.always_true_guard_this_phu_bao_will_fire_imm"), 12, Color("#6E4600")
+				warn_row, _t("ui.char.always_true_guard_this_phu_bao_will_fire_imm"), 12, Color("#6E4600"), &"", "", true
 			)
 			warn_box.accessibility_name = wl.text
 		var blind_row := _UI.hbox(null, 6, "BlindAutoArmRow")
@@ -4605,7 +4998,7 @@ func _combat_hint_text(k: String) -> String:
 
 
 func _build_combat_numbers(v: Dictionary, parent: Control) -> void:
-	var box: VBoxContainer = section_in(parent, "combat", _t("ui.char.combat_numbers"))
+	var box: VBoxContainer = section_in(parent, "combat", _t("ui.char.combat_numbers"), true, "status_combat")
 	var rows: Array = Array(v.get("combat", []))
 	if rows.is_empty():
 		line("—", box)
@@ -4619,13 +5012,17 @@ func _build_combat_numbers(v: Dictionary, parent: Control) -> void:
 	)
 	if not res_keys.is_empty():
 		groups.append(["Resistances", res_keys])
+	var stat_ic_px: float = 20.0 if compact else 24.0
 	for g in groups:
 		var keys: Array = Array(g[1]).filter(func(k): return by_key.has(k))
 		if keys.is_empty():
 			continue
-		_UI.lbl(box, _combat_group_label(str(g[0])), 0, null, false, &"RowLabel")
+		var grp_id: String = str(g[0])
+		var gh := _UI.hbox(box, 5)
+		_add_sym_icon(gh, str(COMBAT_GROUP_ICONS.get(grp_id, "status_combat")), 16, colourblind)
+		_UI.lbl(gh, _combat_group_label(grp_id), 0, null, false, &"RowLabel")
 		var grid: GridContainer = Illustrated.grid(box, 2 if compact else 4, 8)
-		grid.name = "CombatGroup_" + str(g[0]).replace(" ", "_")
+		grid.name = "CombatGroup_" + grp_id.replace(" ", "_")
 		for k in keys:
 			var st: Dictionary = by_key[k]
 			var val: float = float(st.value)
@@ -4633,8 +5030,12 @@ func _build_combat_numbers(v: Dictionary, parent: Control) -> void:
 			if k == "crit_mult":
 				shown = "x%.2f" % val
 			var label: String = _t_dyn(str(st.label)).trim_prefix(_t("ui.char.resistance"))
-			var tl: PanelContainer = Illustrated.tile(null, label, shown, "", 0.0)
+			var st_tex: Texture2D = UiSymbols.tex(_combat_stat_sym_id(str(k)), colourblind)
+			var tl: PanelContainer = Illustrated.tile(st_tex, label, shown, "", 0.0)
 			_polish_xuan_tile(tl, 0.0, 7.0)
+			var st_ic: Control = tl.find_child("TileIcon", true, false) as Control
+			if st_ic != null:
+				st_ic.custom_minimum_size = Vector2(stat_ic_px, stat_ic_px)
 			tl.name = "Stat_" + str(k).replace(":", "_")
 			TooltipLayer.set_tip(
 				tl,
@@ -4654,8 +5055,14 @@ func _build_combat_numbers(v: Dictionary, parent: Control) -> void:
 
 
 func _build_cong_phap(v: Dictionary, parent: Control) -> void:
-	var box: VBoxContainer = section_in(parent, "cong_phap", _t("ui.char.cong_phap"))
-	line(_t("ui.char.speed_factor") + " " + str(v.get("speed_label", "")), box)
+	var box: VBoxContainer = section_in(parent, "cong_phap", _t("ui.char.cong_phap"), true, "sym_scroll")
+	var speed_raw: String = _t("ui.char.speed_factor") + " " + str(v.get("speed_label", ""))
+	var speed_ic: String = UiSymbols.bb("cult", UiSymbols.icon_px(14), colourblind)
+	var speed_bb: String = (
+		("%s " % speed_ic if speed_ic != "" else "") + UiSymbols.auto_decorate_line(speed_raw, 14, true, colourblind)
+	)
+	var speed_r: RichTextLabel = _UI.rtxt(box, speed_bb, 14, Illustrated.INK, true, "", true, speed_raw)
+	speed_r.theme_type_variation = &"PaperRichText"
 	var slot_names := {"main": _t("ui.char.main"), "second": _t("ui.char.second_main"), "aux": _t("ui.char.art")}
 	var slot_list: Array = Array(v.get("slots", []))
 	var cards: Container = Illustrated.grid(box, 2, 6) if compact else HBoxContainer.new()
@@ -4839,10 +5246,19 @@ func _pick(slot: String, index: int, key: String) -> void:
 
 
 func _build_dao_do(v: Dictionary, parent: Control) -> void:
-	var box: VBoxContainer = section_in(parent, "dao_do", _t("ui.dao_do.ao_o"))
+	var box: VBoxContainer = section_in(parent, "dao_do", _t("ui.dao_do.ao_o"), true, "win_dao_do")
 	var d: Dictionary = v.get("dao_do", {})
-	row(_t("ui.char.dao_marks_open"), "%d" % int(d.get("open", 0)), null, box)
-	row(_t("ui.char.points_unspent"), "%d" % int(d.get("unspent", 0)), null, box)
+	var unspent_pts: int = int(d.get("unspent", 0))
+	var good_col: Color = RosewoodTheme.SEMANTIC_GOOD_PAPER_CB if colourblind else RosewoodTheme.SEMANTIC_GOOD_PAPER
+	_icon_row(_t("ui.char.dao_marks_open"), "%d" % int(d.get("open", 0)), "sym_dao_mark", null, box)
+	_icon_row(
+		_t("ui.char.points_unspent"),
+		"%d" % unspent_pts,
+		"status_star",
+		null,
+		box,
+		good_col if unspent_pts > 0 else null
+	)
 	var pf_d: Dictionary = v.get("preflight", {}) if v.get("preflight") is Dictionary else {}
 	if not pf_d.is_empty():
 		var nm_map: Dictionary = Dictionary(pf_d.get("notable_matches", {}))
@@ -4871,7 +5287,8 @@ func _build_dao_do(v: Dictionary, parent: Control) -> void:
 					null,
 					11
 				)
-	_UI.btn(box, _t("ui.char.open_ao_o"), func(): open_requested.emit("dao_do", "", ""))
+	var dd_btn := _UI.btn(box, _t("ui.char.open_ao_o"), func(): open_requested.emit("dao_do", "", ""))
+	_set_btn_icon(dd_btn, "win_dao_do", 15, colourblind)
 
 
 func _gear_slot_label(slot_raw: String) -> String:
@@ -4907,7 +5324,7 @@ func _craft_label(cid: String) -> String:
 
 
 func _build_gear(v: Dictionary, parent: Control) -> void:
-	var box: VBoxContainer = section_in(parent, "gear", _t("ui.char.gear"))
+	var box: VBoxContainer = section_in(parent, "gear", _t("ui.char.gear"), true, "win_inventory")
 	var gear: Array = Array(v.get("gear", []))
 	if gear.is_empty():
 		line(_t("ui.fight.none"), box)
@@ -4947,8 +5364,10 @@ func _build_gear(v: Dictionary, parent: Control) -> void:
 				Color(0.043, 0.051, 0.063, 0.90), Color("#DB686A") if npaused else Illustrated.BRASS, 1, 3, 5.0, 1.0
 			)
 			nbadge.add_theme_stylebox_override(&"panel", nsb)
+			var nb_row := _UI.hbox(nbadge, 3)
+			_add_sym_icon(nb_row, "status_warn" if npaused else "status_star", 13, colourblind)
 			_UI.lbl(
-				nbadge,
+				nb_row,
 				_t("ui.item_card.natal_paused") if npaused else _t("ui.char.natal_active_pct", {"pct": "%.1f" % npct}),
 				11,
 				Color("#F4F1E8")
@@ -4994,6 +5413,12 @@ func _build_gear(v: Dictionary, parent: Control) -> void:
 					_loc(),
 					"GearMatchPill_" + (gid_key if gid_key != "" else gname_key)
 				)
+		var g_summary: String = str(g.get("text", "")).strip_edges()
+		if g_summary != "":
+			var g_pad := _UI.margin(box, 30, 0, 0, 2, true)
+			var g_bb: String = UiSymbols.auto_decorate_line(g_summary, 13, true, colourblind)
+			var g_rtl: RichTextLabel = _UI.rtxt(g_pad, g_bb, 13, Color(Illustrated.INK, 0.80), true, "", true)
+			g_rtl.theme_type_variation = &"PaperRichText"
 
 
 func _effective_layout_h() -> float:
@@ -5052,7 +5477,7 @@ static func _prepend_row_icon(r: HBoxContainer, tex: Texture2D, tile_name: Strin
 
 
 func _build_crafts(v: Dictionary, parent: Control) -> void:
-	var box: VBoxContainer = section_in(parent, "crafts", _t("ui.char.crafts_ao_nghe"))
+	var box: VBoxContainer = section_in(parent, "crafts", _t("ui.char.crafts_ao_nghe"), true, "sym_forge")
 	var crafts: Array = Array(v.get("crafts", [])).duplicate(true)
 	var ref_c: Dictionary = Dictionary(v.get("refining_crafter", {}))
 	var has_kd: bool = false
@@ -5105,6 +5530,7 @@ func _build_crafts(v: Dictionary, parent: Control) -> void:
 					kd_tip
 				)
 				btn.text = _t("ui.char.khi_dao.btn", {"val": val_txt})
+				_set_btn_icon(btn, "sym_forge", 15, colourblind)
 				_UI.ctl(
 					btn,
 					{
@@ -5115,10 +5541,16 @@ func _build_crafts(v: Dictionary, parent: Control) -> void:
 				)
 			else:
 				# NPC Look-Only Guard: strictly read-only text row on NPC CharacterWindow (never opens RefiningWindow).
-				var ro_row: HBoxContainer = row(_t("ui.char.khi_dao.row_label"), val_txt, kd_tip, box)
+				var ro_row: HBoxContainer = _icon_row(_t("ui.char.khi_dao.row_label"), val_txt, "sym_forge", kd_tip, box)
 				ro_row.name = "CraftRow_luyen_khi"
 		else:
-			row(_craft_label(cid), _t("ui.abode.level", {"p0": clv}), null, box)
+			_icon_row(
+				_craft_label(cid),
+				_t("ui.abode.level", {"p0": clv}),
+				str(CRAFT_ICONS.get(cid, "sym_forge")),
+				null,
+				box
+			)
 
 
 ## Formats a Breakthrough Preview `Breakdown.to_dict()` dictionary into lockable [TooltipLayer] content
@@ -5131,35 +5563,39 @@ static func breakthrough_breakdown_tip(
 
 
 func _build_fate(v: Dictionary, parent: Control) -> void:
-	var box: VBoxContainer = section_in(parent, "fate", _t("ui.char.fate"))
+	var box: VBoxContainer = section_in(parent, "fate", _t("ui.char.fate"), true, "sym_karma")
 	var f: Dictionary = v.get("fate", {})
-	row(_t("ui.char.origin"), str(f.get("origin", "")), null, box)
+	var good_col: Color = RosewoodTheme.SEMANTIC_GOOD_PAPER_CB if colourblind else RosewoodTheme.SEMANTIC_GOOD_PAPER
+	_icon_row(_t("ui.char.origin"), str(f.get("origin", "")), "win_places", null, box)
 	if str(f.get("background", "")) != "":
-		row(_t("ui.char.background"), str(f.background), null, box)
-	row(
+		_icon_row(_t("ui.char.background"), str(f.background), "sym_chronicle", null, box)
+	_icon_row(
 		_t("ui.char.birth"),
 		(
 			_t("ui.char.thien_inh_achievements_on")
 			if str(f.get("birth_mode", "")) == "thien_dinh"
 			else _t("ui.char.tu_inh_casual")
 		),
+		"sym_karma",
 		null,
 		box
 	)
 	var perks: Array = Array(f.get("perks", []))
 	if perks.is_empty():
-		var none_row: HBoxContainer = row(_t("ui.char.thien_menh"), _t("ui.fight.none"), null, box)
+		var none_row: HBoxContainer = _icon_row(_t("ui.char.thien_menh"), _t("ui.fight.none"), "status_star", null, box)
 		none_row.name = "FatePerkRow_none"
 	for p in perks:
 		var pd: Dictionary = p if p is Dictionary else {}
 		var pid: String = str(pd.get("id", ""))
 		var pname: String = str(pd.get("name", pid))
 		var ptext: String = str(pd.get("text", ""))
-		var p_row: HBoxContainer = row(
+		var p_row: HBoxContainer = _icon_row(
 			_t("ui.char.thien_menh"),
 			pname,
+			"status_star",
 			{"id": "fate_perk:" + pid, "title": pname, "fact": _t("ui.char.destiny_perk_thien_menh"), "summary": ptext},
-			box
+			box,
+			Illustrated.GILT
 		)
 		p_row.name = "FatePerkRow_" + (pid if pid != "" else "perk")
 	# Pillar 2 Protagonist Edge visibility (design/gdd/progression-edges.md Rule 8c, AC-PE-10a):
@@ -5170,32 +5606,36 @@ func _build_fate(v: Dictionary, parent: Control) -> void:
 		var gate_bonus_pp: float = float(f.get("gate_bonus_pp", 0.0))
 		if gate_bonus_pp > 0.0:
 			var gb_val: String = "+%s pp" % num(gate_bonus_pp)
-			var gb_row: HBoxContainer = row(
+			var gb_row: HBoxContainer = _icon_row(
 				_t("ui.char.protagonist_bonus"),
 				_t("ui.char.next_pill_breakthrough", {"p0": gb_val}),
+				"sym_breakthrough",
 				{
 					"id": "fate_gate_bonus",
 					"title": _t("ui.char.thien_menh_nhan_vat_chinh"),
 					"fact": gb_val,
 					"summary": _t("ui.char.protagonist_breakthrough_edge_on_pill_attemp")
 				},
-				box
+				box,
+				good_col
 			)
 			gb_row.name = "FateGateBonusRow"
 		var cd_limit: int = int(f.get("co_duyen_limit", 0))
 		if cd_limit > 0:
 			var cd_left: int = clampi(int(f.get("co_duyen_left", 0)), 0, cd_limit)
 			var cd_val: String = "%d / %d" % [cd_left, cd_limit]
-			var cd_row: HBoxContainer = row(
+			var cd_row: HBoxContainer = _icon_row(
 				_t("ui.char.co_duyen_left"),
 				_t("ui.char.remaining_this_realm", {"p0": cd_val}),
+				"tp_khi_van",
 				{
 					"id": "fate_co_duyen",
 					"title": _t("ui.char.fortuitous_encounters_co_duyen"),
 					"fact": _t("ui.char.remaining", {"p0": cd_val}),
 					"summary": _t("ui.char.bottleneck_fortuitous_gift_encounters_remain")
 				},
-				box
+				box,
+				good_col if cd_left > 0 else Color(Illustrated.INK, 0.72)
 			)
 			cd_row.name = "FateCoDuyenRow"
 	var l_fate_tk: Loc = _loc()
@@ -5214,15 +5654,17 @@ func _build_fate(v: Dictionary, parent: Control) -> void:
 				if raw_m is Dictionary:
 					bparts.append(TribulationScreen.format_mod_line(raw_m as Dictionary, l_fate_tk))
 			var btext: String = b_lbl + ((" · " + ", ".join(bparts)) if not bparts.is_empty() else "")
-			var r_tk: HBoxContainer = row(
+			var r_tk: HBoxContainer = _icon_row(
 				_t("ui.char.thien_kiep"),
 				btext,
+				"sym_tribulation",
 				{"title": b_lbl, "lines": bparts},
-				box
+				box,
+				Illustrated.GILT
 			)
 			r_tk.name = "FateTribulationBuff" if tk_buff_idx == 0 else ("FateTribulationBuff_%d" % tk_buff_idx)
 			tk_buff_idx += 1
-	row(_t("ui.map.renown_danh_vong"), _t("ui.char.not_tracked_yet"), null, box)
+	_icon_row(_t("ui.map.renown_danh_vong"), _t("ui.char.not_tracked_yet"), "renown", null, box)
 
 
 ## Parses a Breakdown.lines() entry into {label, value, is_step} for aligned two-column rendering.
@@ -5253,17 +5695,24 @@ static func parse_breakdown_line(raw: String) -> Dictionary:
 
 
 func _build_lifespan(v: Dictionary, parent: Control) -> void:
-	var box: VBoxContainer = section_in(parent, "lifespan", _t("ui.hud.box.lifespan"))
+	var box: VBoxContainer = section_in(parent, "lifespan", _t("ui.hud.box.lifespan"), true, "lifespan")
 	var bd: Dictionary = v.get("breakdowns", {}).get("lifespan", {})
-	row(
+	var age_v: float = float(v.get("age", 0.0))
+	var life_v: float = float(v.get("lifespan", 0.0))
+	var warn: bool = HudReadouts.lifespan_warning(age_v, life_v, lifespan_warn_share)
+	var good_col: Color = RosewoodTheme.SEMANTIC_GOOD_PAPER_CB if colourblind else RosewoodTheme.SEMANTIC_GOOD_PAPER
+	var bad_col: Color = RosewoodTheme.SEMANTIC_BAD_PAPER_CB if colourblind else Illustrated.CINNABAR
+	_icon_row(
 		_t("ui.hud.box.lifespan"),
 		(
-			_t("ui.char.years", {"p0": int(float(v.get("lifespan", 0.0)))})
+			_t("ui.char.years", {"p0": int(life_v)})
 			+ " · "
-			+ _t("ui.char.age_3", {"p0": int(float(v.get("age", 0.0)))})
+			+ _t("ui.char.age_3", {"p0": int(age_v)})
 		),
+		"lifespan",
 		null,
-		box
+		box,
+		bad_col if warn else null
 	)
 	var bd_lines: Array = Array(bd.get("lines", []))
 	if bd_lines.is_empty():
@@ -5280,6 +5729,7 @@ func _build_lifespan(v: Dictionary, parent: Control) -> void:
 		var lbl_wrap: Control = null
 		var lbl := _UI.wlbl(null, str(parsed.get("label", "")), 0, null, &"", "BreakdownLabel", true)
 		if not is_step:
+			_add_sym_icon(r, "lifespan", 15, colourblind)
 			lbl.theme_type_variation = &"RowLabel"
 			lbl.add_theme_color_override("font_color", Illustrated.INK)
 		else:
@@ -5297,6 +5747,10 @@ func _build_lifespan(v: Dictionary, parent: Control) -> void:
 			if not is_step:
 				val.theme_type_variation = &"RowLabel"
 				val.add_theme_color_override("font_color", Illustrated.GILT)
+			elif val_s.begins_with("+") or val_s.begins_with("×"):
+				val.add_theme_color_override("font_color", good_col)
+			elif val_s.begins_with("-") or val_s.begins_with("−"):
+				val.add_theme_color_override("font_color", bad_col)
 			else:
 				val.add_theme_color_override("font_color", Illustrated.INK)
 			r.add_child(val)

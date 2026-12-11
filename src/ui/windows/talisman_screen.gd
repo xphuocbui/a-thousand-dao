@@ -348,7 +348,7 @@ func show_refusal(msg: String) -> void:
 		and _refusal_label != null
 		and is_instance_valid(_refusal_label)
 	):
-		_refusal_label.text = ("[!] " + _refusal_text) if _refusal_text != "" else ""
+		_refusal_label.text = _strip_ascii_prefix(_refusal_text) if _refusal_text != "" else ""
 		_refusal_strip.visible = _refusal_text != ""
 	elif not view.is_empty():
 		_build()
@@ -911,18 +911,95 @@ func _build() -> void:
 # ─────────────────────────────────────────────────────────────────────────────
 
 
+func _is_hosted_in_fullscreen() -> bool:
+	var p: Node = get_parent()
+	while p != null:
+		if p is FullScreenHost:
+			return true
+		p = p.get_parent()
+	return false
+
+
+static func _strip_ascii_prefix(raw: String) -> String:
+	var s: String = raw.strip_edges()
+	for pfx in ["[!] ", "[!]", "[i] ", "[i]"]:
+		if s.begins_with(pfx):
+			return s.substr(pfx.length()).strip_edges()
+	return s
+
+
+func _stats_chip_spec(raw_stats: String) -> String:
+	var parts: PackedStringArray = raw_stats.split(" · ", false)
+	var syms: Array[String] = ["tp_than_hon", "elem_thuy", "cult", "lt"]
+	if parts.size() == syms.size():
+		var out: PackedStringArray = []
+		for i in range(parts.size()):
+			out.append("{sym:%s} %s" % [syms[i], parts[i].strip_edges()])
+		return "  ·  ".join(out)
+	return raw_stats
+
+
+func _footer_summary_bbcode(summary_text: String) -> String:
+	if summary_text == "":
+		return ""
+	var px: int = UiSymbols.icon_px(15)
+	if _footer_reply_text != "":
+		return UiSymbols.auto_decorate_line(summary_text, 15, false, colourblind)
+	var parts: PackedStringArray = summary_text.split(" · ", false)
+	if tab_idx == TAB_DRAW and parts.size() >= 2:
+		var lt_bb: String = UiSymbols.bb("lt", px, colourblind)
+		var odds_bb: String = UiSymbols.bb("sym_odds", px, colourblind)
+		var p0: String = ("%s %s" % [lt_bb, UiSymbols.escape_bbcode(parts[0].strip_edges())]) if lt_bb != "" else UiSymbols.escape_bbcode(parts[0].strip_edges())
+		var p1: String = ("%s %s" % [odds_bb, UiSymbols.escape_bbcode(parts[1].strip_edges())]) if odds_bb != "" else UiSymbols.escape_bbcode(parts[1].strip_edges())
+		var out: PackedStringArray = [p0, p1]
+		for i in range(2, parts.size()):
+			out.append(UiSymbols.escape_bbcode(parts[i].strip_edges()))
+		return "  ·  ".join(out)
+	if tab_idx == TAB_SEAL and not (view.get("sealing_job", null) is Dictionary) and parts.size() >= 3:
+		var time_bb: String = UiSymbols.bb("sym_time", px, colourblind)
+		var lt_bb: String = UiSymbols.bb("lt", px, colourblind)
+		var odds_bb: String = UiSymbols.bb("sym_odds", px, colourblind)
+		var out_s: PackedStringArray = []
+		for i in range(parts.size()):
+			var seg: String = UiSymbols.escape_bbcode(parts[i].strip_edges())
+			var ic_bb: String = time_bb if i == 0 else (lt_bb if i == 1 else (odds_bb if i == 2 else ""))
+			out_s.append(("%s %s" % [ic_bb, seg]) if ic_bb != "" else seg)
+		return "  ·  ".join(out_s)
+	return UiSymbols.auto_decorate_line(summary_text, 15, false, colourblind)
+
+
+func _make_card_heading_row(parent: VBoxContainer, sym_id: String, title: String, font_px: int = 17, add_rule: bool = true) -> HBoxContainer:
+	var row := _UI.hbox(parent, 6, "", true)
+	var ic_tex: Texture2D = UiSymbols.tex(sym_id, colourblind)
+	if ic_tex != null:
+		var ic: TextureRect = _UI.tex_rect(row, ic_tex, Vector2(18, 18))
+		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var lbl := _UI.wlbl(row, title, font_px, INK_PAPER, &"HeadingLabel", "", true)
+	lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	if add_rule:
+		_UI.filigree_rule(parent, 10.0)
+	return row
+
+
 func _build_t1_header() -> PanelContainer:
 	var pnl := _make_wood_bar()
 	pnl.name = "T1Header"
 	var vb := _UI.vbox(pnl, 6)
 	var top_row := _UI.hflow(vb, 8, 6)
+	var hosted_in_fs: bool = _is_hosted_in_fullscreen()
 	var back_btn := _make_button(_back_label(), func(): back_requested.emit(return_to))
 	back_btn.name = "BackBtn"
 	back_btn.accessibility_name = _back_label()
+	back_btn.visible = not hosted_in_fs
 	top_row.add_child(back_btn)
-	_zone_stops.append(back_btn)
+	if back_btn.visible:
+		_zone_stops.append(back_btn)
 	var venue: Dictionary = Dictionary(view.get("venue", {}))
-	var venue_chip := _make_wood_chip(str(venue.get("label", _t("ui.talisman.venue.portable_brush"))), BONE_WOOD)
+	var venue_sym: String = "building:talisman_hall" if UiSymbols.path("building:talisman_hall") != "" else "sym_talisman"
+	var venue_chip := _make_wood_icon_chip(
+		venue_sym, str(venue.get("label", _t("ui.talisman.venue.portable_brush"))), BONE_WOOD, 18
+	)
 	var v_tip: String = str(venue.get("label", ""))
 	if str(venue.get("non_stacking_note", "")) != "":
 		v_tip += "\n" + str(venue.get("non_stacking_note", ""))
@@ -933,28 +1010,52 @@ func _build_t1_header() -> PanelContainer:
 	var max_lv: int = int(sk.get("max_level", 9))
 	var xp: int = int(sk.get("xp", 0))
 	var next_xp: int = maxi(1, int(sk.get("next_xp", 100)))
-	var skill_chip := _make_wood_chip(
-		_t("ui.talisman.skill_chip", {"lv": lv, "max": max_lv, "xp": xp, "next": next_xp}), BONE_WOOD
+	var skill_chip := PanelContainer.new()
+	skill_chip.name = "SkillChip"
+	skill_chip.add_theme_stylebox_override(&"panel", _UI.sb(Color("#1A0F0A"), Illustrated.BRASS_DIM, 1, 4, 8.0, 4.0))
+	var sk_row := _UI.hbox(skill_chip, 6)
+	var sk_tex: Texture2D = UiSymbols.tex("sym_mastery", colourblind)
+	if sk_tex != null:
+		var sk_ic: TextureRect = _UI.tex_rect(sk_row, sk_tex, Vector2(18, 18))
+		sk_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		sk_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sk_lbl := _UI.lbl(
+		sk_row, _t("ui.talisman.skill_chip", {"lv": lv, "max": max_lv, "xp": xp, "next": next_xp}), 14, BONE_WOOD
 	)
+	sk_lbl.autowrap_mode = TextServer.AUTOWRAP_OFF
+	sk_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var xp_share: float = clampf(float(xp) / float(next_xp), 0.0, 1.0)
+	var xp_bar: ProgressBar = Illustrated.gauge(xp_share, Illustrated.BRASS, 8.0)
+	xp_bar.name = "SkillXpMiniBar"
+	xp_bar.custom_minimum_size = Vector2(64.0, 8.0)
+	xp_bar.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	xp_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	xp_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sk_row.add_child(xp_bar)
 	TooltipLayer.set_tip(skill_chip, _t("ui.talisman.skill_chip_tip"))
 	top_row.add_child(skill_chip)
 	var stats: Dictionary = Dictionary(view.get("stats", {}))
-	var stats_chip := _make_wood_chip(
-		_t(
-			"ui.talisman.stats_chip",
-			{
-				"soul": "%.0f" % float(stats.get("than_hon", 50.0)),
-				"water": "%.0f" % float(stats.get("thuy_purity", 0.0)),
-				"focus": int(view.get("focus_yield_pct", 100)),
-				"stones": int(view.get("stones", 0))
-			}
-		),
-		BONE_WOOD
+	var stats_raw: String = _t(
+		"ui.talisman.stats_chip",
+		{
+			"soul": "%.0f" % float(stats.get("than_hon", 50.0)),
+			"water": "%.0f" % float(stats.get("thuy_purity", 0.0)),
+			"focus": int(view.get("focus_yield_pct", 100)),
+			"stones": int(view.get("stones", 0))
+		}
 	)
+	var stats_chip := PanelContainer.new()
+	stats_chip.name = "StatsChip"
+	stats_chip.add_theme_stylebox_override(&"panel", _UI.sb(Color("#1A0F0A"), Illustrated.BRASS_DIM, 1, 4, 8.0, 4.0))
+	stats_chip.mouse_filter = Control.MOUSE_FILTER_STOP
+	var stats_rtxt: RichTextLabel = _UI.sym_rtxt(
+		stats_chip, _stats_chip_spec(stats_raw), 14, false, false, "StatsChipRich", false, colourblind, stats_raw
+	)
+	stats_rtxt.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	TooltipLayer.set_tip(stats_chip, _t("ui.talisman.stats_chip_tip"))
 	top_row.add_child(stats_chip)
 	if bool(stats.get("has_calligrapher", false)):
-		var cal_chip := _make_wood_chip(_t("ui.talisman.calligrapher_chip"), Color("#B8E0C0"))
+		var cal_chip := _make_wood_icon_chip("sym_scroll", _t("ui.talisman.calligrapher_chip"), Color("#B8E0C0"), 18)
 		TooltipLayer.set_tip(cal_chip, _t("ui.talisman.calligrapher_chip_tip"))
 		top_row.add_child(cal_chip)
 
@@ -962,18 +1063,30 @@ func _build_t1_header() -> PanelContainer:
 	var ex_s: int = int(view.get("exhaustion_seasons", 0))
 	if ex_s > 0:
 		var ex_pen: int = int(view.get("exhaustion_penalty_pct", -30))
+		var ex_row := _UI.hbox(vb, 6, "", true)
+		var ex_ic_tex: Texture2D = UiSymbols.tex("status_warn", colourblind)
+		if ex_ic_tex != null:
+			var ex_ic: TextureRect = _UI.tex_rect(ex_row, ex_ic_tex, Vector2(16, 16))
+			ex_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			ex_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_UI.wlbl(
-			vb,
-			_t("ui.talisman.exhaustion_banner", {"seasons": ex_s, "penalty": ex_pen}),
+			ex_row,
+			_strip_ascii_prefix(_t("ui.talisman.exhaustion_banner", {"seasons": ex_s, "penalty": ex_pen})),
 			15,
 			AMBER_WOOD,
 			&"",
-			"ExhaustionHeaderBanner"
+			"ExhaustionHeaderBanner",
+			true
 		)
 	var sj_v: Variant = view.get("sealing_job", null)
 	if sj_v is Dictionary:
 		var sj: Dictionary = sj_v as Dictionary
 		var sj_row := _UI.hflow(vb, 8)
+		var sj_ic_tex: Texture2D = UiSymbols.tex("sym_rarity_star", colourblind)
+		if sj_ic_tex != null:
+			var sj_ic: TextureRect = _UI.tex_rect(sj_row, sj_ic_tex, Vector2(16, 16))
+			sj_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			sj_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var sj_lbl := _make_inline_label(
 			_t(
 				"ui.talisman.active_sealing_banner",
@@ -993,7 +1106,21 @@ func _build_t1_header() -> PanelContainer:
 		if tab_idx != TAB_SEAL:
 			sj_row.add_child(_make_button(_t("ui.talisman.inspect_sealing_btn"), func(): select_tab(TAB_SEAL)))
 	if bool(view.get("look_only", false)) or locked:
-		_UI.wlbl(vb, _t("ui.talisman.look_only_prefix") + _look_only_reason(), 15, AMBER_WOOD, &"", "LookOnlyBanner")
+		var lo_row := _UI.hbox(vb, 6, "", true)
+		var lo_ic_tex: Texture2D = UiSymbols.tex("status_lock", colourblind)
+		if lo_ic_tex != null:
+			var lo_ic: TextureRect = _UI.tex_rect(lo_row, lo_ic_tex, Vector2(16, 16))
+			lo_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			lo_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_UI.wlbl(
+			lo_row,
+			_t("ui.talisman.look_only_prefix") + _look_only_reason(),
+			15,
+			AMBER_WOOD,
+			&"",
+			"LookOnlyBanner",
+			true
+		)
 	return pnl
 
 
@@ -1015,20 +1142,27 @@ func _build_t2_tabs_and_filters() -> VBoxContainer:
 		_t("ui.talisman.tab_seal") if seal_unlocked else (_t("ui.talisman.locked_prefix") + _t("ui.talisman.tab_seal"))
 	)
 	var tab_defs := [
-		[TAB_DRAW, _t("ui.talisman.tab_draw"), _t("ui.talisman.tab_draw_tip")],
-		[TAB_PATTERNS, pat_label, _t("ui.talisman.tab_patterns_tip")],
+		[TAB_DRAW, _t("ui.talisman.tab_draw"), _t("ui.talisman.tab_draw_tip"), "sym_talisman"],
+		[TAB_PATTERNS, pat_label, _t("ui.talisman.tab_patterns_tip"), "sym_scroll"],
 		[
 			TAB_SEAL,
 			seal_label,
-			_t("ui.talisman.tab_seal_tip") if seal_unlocked else _t("ui.talisman.tab_seal_locked_tip")
+			_t("ui.talisman.tab_seal_tip") if seal_unlocked else _t("ui.talisman.tab_seal_locked_tip"),
+			"sym_rarity_star" if seal_unlocked else "status_lock",
 		]
 	]
 	for td in tab_defs:
 		var idx: int = int(td[0])
 		var lbl_t: String = str(td[1])
+		var sym_id: String = str(td[3])
 		var btn := _make_button(lbl_t, func(): select_tab(idx))
 		btn.name = "TabBtn%d" % idx
+		var t_ic: Texture2D = UiSymbols.tex(sym_id, colourblind)
+		if t_ic != null:
+			btn.icon = t_ic
+			btn.add_theme_constant_override(&"icon_max_width", 16)
 		_UI.ctl(btn, {"toggle": true, "pressed": tab_idx == idx, "a11y": lbl_t, "tip": str(td[2])})
+		_UI.style_tab_active(btn, tab_idx == idx, 10.0, 5.0, true)
 		tab_row.add_child(btn)
 		if idx == tab_idx:
 			_zone_stops.append(btn)
@@ -1046,6 +1180,7 @@ func _build_t2_tabs_and_filters() -> VBoxContainer:
 			)
 			cbtn.name = "CatChip_%s" % cid
 			_UI.ctl(cbtn, {"toggle": true, "pressed": category_filter == cid})
+			_UI.style_chip_btn(cbtn, category_filter == cid, 14)
 			filter_row.add_child(cbtn)
 	elif tab_idx == TAB_PATTERNS:
 		for pid in PATTERN_CHIPS:
@@ -1058,6 +1193,7 @@ func _build_t2_tabs_and_filters() -> VBoxContainer:
 			)
 			pbtn.name = "PatChip_%s" % pid
 			_UI.ctl(pbtn, {"toggle": true, "pressed": pattern_filter == pid})
+			_UI.style_chip_btn(pbtn, pattern_filter == pid, 14)
 			filter_row.add_child(pbtn)
 	_search_edit = LineEdit.new()
 	_search_edit.name = "SearchEdit"
@@ -1198,7 +1334,7 @@ func _build_pouch_snapshot_card() -> PanelContainer:
 	var card := _make_paper_card(CARD_BG, CARD_BORDER)
 	card.name = "CombatPouchSnapshotCard"
 	var vb := _UI.vbox(card, 6)
-	_UI.wlbl(vb, _t("ui.talisman.pouch_heading"), 17, INK_PAPER, &"HeadingLabel")
+	_make_card_heading_row(vb, "sym_talisman", _t("ui.talisman.pouch_heading"), 17, true)
 	var slotted: Array = Array(pouch.get("slotted_combat", []))
 	var slot_cap: int = int(pouch.get("slot_cap", 2))
 	var stock_cap: int = int(pouch.get("fight_stock_cap", 3))
@@ -1285,10 +1421,19 @@ func _populate_tab1_right() -> void:
 	_UI.lbl(title_hb, str(tpl.get("name", selected_template_id)), 19, INK_PAPER, false, &"HeadingLabel")
 	if str(tpl.get("element", "")) != "":
 		title_hb.add_child(_build_element_chip(str(tpl.get("element", ""))))
+	_UI.filigree_rule(hvb, 8.0)
 	hvb.add_child(_make_label(str(tpl.get("desc", "")), 16, INK_PAPER))
 	var pay_s: String = str(_preview.get("payload_summary", ""))
 	if pay_s != "":
-		hvb.add_child(_make_label(_t("ui.talisman.effect_prefix") + pay_s, 15, _good_ink(), true))
+		var pay_row := _UI.hbox(hvb, 6, "", true)
+		var pay_ic_tex: Texture2D = UiSymbols.tex("sym_talisman", colourblind)
+		if pay_ic_tex != null:
+			var pic: TextureRect = _UI.tex_rect(pay_row, pay_ic_tex, Vector2(16, 16))
+			pic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var pay_lbl := _make_label(_t("ui.talisman.effect_prefix") + pay_s, 15, _good_ink(), true)
+		pay_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		pay_row.add_child(pay_lbl)
 
 	# Tier selector (Q cycles)
 	var tier_row := _UI.hflow(hvb, 6, -1, "TierSelectorRow")
@@ -1329,21 +1474,33 @@ func _populate_tab1_right() -> void:
 func _build_draw_preview_card() -> PanelContainer:
 	var card := _make_paper_card(CARD_BG, CARD_BORDER)
 	card.name = "DrawPreviewCard"
-	var vb := _UI.vbox(card, 6)
-	_UI.wlbl(vb, _t("ui.talisman.draw_preview_title"), 17, INK_PAPER, &"HeadingLabel")
+	var vb := _UI.vbox(card, 7)
+	_make_card_heading_row(vb, "sym_talisman", _t("ui.talisman.draw_preview_title"), 17, true)
 	var succ_pct: float = float(_preview.get("success_pct", 0.0))
-	var succ_lbl := _make_label(
-		_t("ui.talisman.success_chance", {"pct": "%.1f" % succ_pct}),
-		17,
-		_good_ink() if succ_pct >= 50.0 else AMBER_PAPER,
-		true
+	var succ_col: Color = _good_ink() if succ_pct >= 60.0 else (AMBER_PAPER if succ_pct >= 40.0 else _bad_ink())
+	var succ_row := _UI.hbox(vb, 8, "SuccessChanceRow", true)
+	var odds_tex: Texture2D = UiSymbols.tex("sym_odds", colourblind)
+	if odds_tex != null:
+		var oic: TextureRect = _UI.tex_rect(succ_row, odds_tex, Vector2(18, 18))
+		oic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		oic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var succ_lbl := _make_inline_label(
+		_t("ui.talisman.success_chance", {"pct": "%.1f" % succ_pct}), 17, succ_col
 	)
 	succ_lbl.name = "SuccessChanceValue"
 	succ_lbl.mouse_filter = Control.MOUSE_FILTER_STOP
+	succ_lbl.focus_mode = Control.FOCUS_ALL
 	LinkStyle.apply(succ_lbl, "number", "", "paper")
 	var succ_bd: Dictionary = Dictionary(_preview.get("success_breakdown", {}))
 	TooltipLayer.set_tip(succ_lbl, format_breakdown_steps(succ_bd, _t("ui.talisman.success_breakdown_title"), _loc()))
-	vb.add_child(succ_lbl)
+	succ_row.add_child(succ_lbl)
+	var succ_bar: ProgressBar = Illustrated.gauge(clampf(succ_pct / 100.0, 0.0, 1.0), succ_col, 12.0)
+	succ_bar.name = "SuccessChanceGauge"
+	succ_bar.custom_minimum_size = Vector2(120.0, 12.0)
+	succ_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	succ_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	succ_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	succ_row.add_child(succ_bar)
 	var ink_req: int = int(_preview.get("ink", 0))
 	var fail_ref: int = int(_preview.get("ink_fail_refund", 0))
 	var ink_text: String = _t(
@@ -1356,13 +1513,17 @@ func _build_draw_preview_card() -> PanelContainer:
 	)
 	if fail_ref > 0:
 		ink_text += _t("ui.talisman.ink_fail_refund_suffix", {"refund": fail_ref})
-	var ink_lbl := _make_label(ink_text, 16, INK_PAPER)
-	ink_lbl.name = "InkCostValue"
-	ink_lbl.mouse_filter = Control.MOUSE_FILTER_STOP
-	LinkStyle.apply(ink_lbl, "number", "", "paper")
+	var ink_bb: String = UiSymbols.auto_decorate_line(ink_text, 15, true, colourblind)
+	if not ink_bb.contains("[img"):
+		var lt_bb: String = UiSymbols.bb("lt", UiSymbols.icon_px(15), colourblind)
+		if lt_bb != "":
+			ink_bb = "%s %s" % [lt_bb, ink_bb]
+	var ink_rtxt: RichTextLabel = _UI.rtxt(vb, ink_bb, 15, INK_PAPER, true, "InkCostValue", true, ink_text)
+	ink_rtxt.theme_type_variation = &"PaperRichText"
+	ink_rtxt.mouse_filter = Control.MOUSE_FILTER_STOP
+	ink_rtxt.focus_mode = Control.FOCUS_ALL
 	var ink_bd: Dictionary = Dictionary(_preview.get("ink_breakdown", {}))
-	TooltipLayer.set_tip(ink_lbl, format_breakdown_steps(ink_bd, _t("ui.talisman.ink_breakdown_title"), _loc()))
-	vb.add_child(ink_lbl)
+	TooltipLayer.set_tip(ink_rtxt, format_breakdown_steps(ink_bd, _t("ui.talisman.ink_breakdown_title"), _loc()))
 	var yb: int = int(_preview.get("yield_base", 1))
 	var exp_y: float = float(_preview.get("expected_yield", float(yb)))
 	var allow_b: bool = bool(_preview.get("allow_bonus_yield", true))
@@ -1371,20 +1532,29 @@ func _build_draw_preview_card() -> PanelContainer:
 		if allow_b
 		else _t("ui.talisman.yield_fixed", {"base": yb})
 	)
-	vb.add_child(_make_label(yield_line, 16, INK_PAPER))
-	vb.add_child(
-		_make_label(
-			_t(
-				"ui.talisman.xp_line",
-				{"succ": int(_preview.get("xp_success", 0)), "fail": int(_preview.get("xp_fail", 0))}
-			),
-			15,
-			INK_PAPER_MUTED
-		)
+	var tal_bb: String = UiSymbols.bb("sym_talisman", UiSymbols.icon_px(15), colourblind)
+	var yield_bb: String = (
+		("%s %s" % [tal_bb, UiSymbols.escape_bbcode(yield_line)]) if tal_bb != "" else UiSymbols.escape_bbcode(yield_line)
 	)
+	var yield_rtxt: RichTextLabel = _UI.rtxt(vb, yield_bb, 15, INK_PAPER, true, "YieldValue", true, yield_line)
+	yield_rtxt.theme_type_variation = &"PaperRichText"
+	var xp_line: String = _t(
+		"ui.talisman.xp_line",
+		{"succ": int(_preview.get("xp_success", 0)), "fail": int(_preview.get("xp_fail", 0))}
+	)
+	var mast_bb: String = UiSymbols.bb("sym_mastery", UiSymbols.icon_px(15), colourblind)
+	var xp_dec: String = UiSymbols.auto_decorate_line(xp_line, 15, true, colourblind)
+	var xp_bb: String = ("%s %s" % [mast_bb, xp_dec]) if (mast_bb != "" and not xp_dec.contains("[img")) else xp_dec
+	var xp_rtxt: RichTextLabel = _UI.rtxt(vb, xp_bb, 15, INK_PAPER_MUTED, true, "XpValue", true, xp_line)
+	xp_rtxt.theme_type_variation = &"PaperRichText"
 	if not bool(_preview.get("ok", false)) and str(_preview.get("reason", "")) != "":
-		vb.add_child(
-			_make_label(_t("ui.talisman.blocked_prefix") + str(_preview.get("reason", "")), 15, _bad_ink(), true)
+		_UI.warn_banner(
+			vb,
+			_strip_ascii_prefix(_t("ui.talisman.blocked_prefix") + str(_preview.get("reason", ""))),
+			14,
+			"DrawBlockedBanner",
+			false,
+			colourblind
 		)
 	return card
 
@@ -1454,7 +1624,7 @@ func _populate_tab2_right() -> void:
 		vb.add_child(_make_label(_t("ui.talisman.select_pattern_prompt"), 16, INK_PAPER))
 		_t4_col.add_child(card)
 		return
-	_UI.wlbl(vb, str(pd.get("name", "")), 19, INK_PAPER, &"HeadingLabel")
+	_make_card_heading_row(vb, "sym_scroll", str(pd.get("name", "")), 19, true)
 	var st: String = str(pd.get("status", "codex_only"))
 	var rar: int = int(pd.get("rarity", 3))
 	var status_label: String = (
@@ -1493,7 +1663,15 @@ func _populate_tab3_left() -> void:
 		var lk_card := _make_paper_card(WARN_BG_PAPER, WARN_BORDER_PAPER)
 		lk_card.name = "LockedSealChecklistCard"
 		var lvb := _UI.vbox(lk_card, 6)
-		lvb.add_child(_make_label(_t("ui.talisman.seal.locked_preview_title"), 18, AMBER_PAPER, true))
+		var lk_head := _UI.hbox(lvb, 6, "", true)
+		var lk_tex: Texture2D = UiSymbols.tex("status_lock", colourblind)
+		if lk_tex != null:
+			var lic: TextureRect = _UI.tex_rect(lk_head, lk_tex, Vector2(18, 18))
+			lic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			lic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var lk_lbl := _make_label(_t("ui.talisman.seal.locked_preview_title"), 18, AMBER_PAPER, true)
+		lk_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		lk_head.add_child(lk_lbl)
 		lvb.add_child(_make_label(_t("ui.talisman.seal.locked_preview_desc"), 15, INK_PAPER))
 		lvb.add_child(
 			_make_label(
@@ -1589,7 +1767,11 @@ func _populate_tab3_left() -> void:
 		if seal_lore != "":
 			seal_tip["lore"] = seal_lore
 		TooltipLayer.set_tip(abtn, seal_tip)
-		vb.add_child(abtn)
+		var art_top := _UI.hflow(vb, 8)
+		art_top.add_child(abtn)
+		var a_elem: String = str(ad.get("element", ""))
+		if a_elem != "":
+			art_top.add_child(_build_element_chip(a_elem))
 		if is_sel:
 			_zone_stops.append(abtn)
 		vb.add_child(
@@ -1684,7 +1866,7 @@ func _populate_tab3_right() -> void:
 	var head := _make_paper_card(CARD_BG, CARD_BORDER)
 	head.name = "SealPreviewCard"
 	var vb := _UI.vbox(head, 6)
-	vb.add_child(_make_label(_t("ui.talisman.seal.preview_title"), 18, INK_PAPER, true))
+	_make_card_heading_row(vb, "sym_rarity_star", _t("ui.talisman.seal.preview_title"), 18, true)
 	var tier_row := _UI.hflow(vb, 6)
 	tier_row.add_child(_make_inline_label(_t("ui.talisman.seal.treasure_tier_label"), 16, INK_PAPER))
 	var realm_i: int = int(view.get("realm_index", 0))
@@ -1697,14 +1879,19 @@ func _populate_tab3_right() -> void:
 		TooltipLayer.set_tip(btn, _t("ui.talisman.seal.tier_tip", {"tier": ti}))
 		tier_row.add_child(btn)
 	var succ_pct: float = float(_seal_preview.get("success_pct", 0.0))
-	var succ_lbl := _make_label(
-		_t("ui.talisman.seal.success", {"pct": "%.1f" % succ_pct}),
-		17,
-		_good_ink() if succ_pct >= 50.0 else AMBER_PAPER,
-		true
+	var seal_succ_col: Color = _good_ink() if succ_pct >= 60.0 else (AMBER_PAPER if succ_pct >= 40.0 else _bad_ink())
+	var seal_succ_row := _UI.hbox(vb, 8, "SealSuccessRow", true)
+	var seal_odds_tex: Texture2D = UiSymbols.tex("sym_odds", colourblind)
+	if seal_odds_tex != null:
+		var soic: TextureRect = _UI.tex_rect(seal_succ_row, seal_odds_tex, Vector2(18, 18))
+		soic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		soic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var succ_lbl := _make_inline_label(
+		_t("ui.talisman.seal.success", {"pct": "%.1f" % succ_pct}), 17, seal_succ_col
 	)
 	succ_lbl.name = "SealSuccessValue"
 	succ_lbl.mouse_filter = Control.MOUSE_FILTER_STOP
+	succ_lbl.focus_mode = Control.FOCUS_ALL
 	LinkStyle.apply(succ_lbl, "number", "", "paper")
 	TooltipLayer.set_tip(
 		succ_lbl,
@@ -1714,7 +1901,14 @@ func _populate_tab3_right() -> void:
 			_loc()
 		)
 	)
-	vb.add_child(succ_lbl)
+	seal_succ_row.add_child(succ_lbl)
+	var seal_bar: ProgressBar = Illustrated.gauge(clampf(succ_pct / 100.0, 0.0, 1.0), seal_succ_col, 12.0)
+	seal_bar.name = "SealSuccessGauge"
+	seal_bar.custom_minimum_size = Vector2(120.0, 12.0)
+	seal_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	seal_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	seal_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	seal_succ_row.add_child(seal_bar)
 	(
 		vb
 		. add_child(
@@ -1871,21 +2065,20 @@ func _build_active_sealing_right_card(sj: Dictionary) -> PanelContainer:
 
 
 func _append_warning_banners(parent: VBoxContainer, pv: Dictionary) -> void:
-	var banners: Array[String] = []
+	var entries: Array = []  # Array of [String, bool (is_info)]
 	var surplus: int = int(pv.get("surplus_lt", 0))
 	if surplus > 0:
-		banners.append(_t("ui.talisman.warn.surplus", {"surplus": surplus}))
+		entries.append([_t("ui.talisman.warn.surplus", {"surplus": surplus}), false])
 	if bool(pv.get("origin_split_warn", false)):
-		banners.append(_t("ui.talisman.warn.origin_split"))
+		entries.append([_t("ui.talisman.warn.origin_split"), true])
 	if bool(pv.get("r4_shelf_cap_warn", false)):
-		banners.append(_t("ui.talisman.warn.r4_shelf_cap", {"tier": int(pv.get("tier", 3))}))
+		entries.append([_t("ui.talisman.warn.r4_shelf_cap", {"tier": int(pv.get("tier", 3))}), true])
 	if bool(pv.get("focus_low_warn", false)):
-		banners.append(_t("ui.talisman.warn.focus_low", {"focus": int(pv.get("focus_yield_pct", 0))}))
-	for idx in range(banners.size()):
-		var bcard := _make_paper_card(WARN_BG_PAPER, WARN_BORDER_PAPER)
-		bcard.name = "WarnBanner_%d" % idx
-		bcard.add_child(_make_label(banners[idx], 15, AMBER_PAPER, true))
-		parent.add_child(bcard)
+		entries.append([_t("ui.talisman.warn.focus_low", {"focus": int(pv.get("focus_yield_pct", 0))}), false])
+	for idx in range(entries.size()):
+		var raw_msg: String = str(entries[idx][0])
+		var is_info: bool = bool(entries[idx][1])
+		_UI.warn_banner(parent, _strip_ascii_prefix(raw_msg), 14, "WarnBanner_%d" % idx, is_info, colourblind)
 
 
 func _build_material_picker_card(pv: Dictionary) -> PanelContainer:
@@ -1893,6 +2086,11 @@ func _build_material_picker_card(pv: Dictionary) -> PanelContainer:
 	card.name = "MaterialPickerCard"
 	var vb := _UI.vbox(card, 6)
 	var top := _UI.hflow(vb, 8)
+	var mat_ic_tex: Texture2D = UiSymbols.tex("win_inventory", colourblind)
+	if mat_ic_tex != null:
+		var mic: TextureRect = _UI.tex_rect(top, mat_ic_tex, Vector2(18, 18))
+		mic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		mic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var mode_tag: String = (
 		_t("ui.talisman.smart_default_btn")
 		if bool(pv.get("smart_default_used", true))
@@ -1910,6 +2108,7 @@ func _build_material_picker_card(pv: Dictionary) -> PanelContainer:
 		var reset_btn := _make_button(_t("ui.talisman.smart_default_btn"), func(): reset_to_smart_default())
 		reset_btn.name = "ResetSmartDefaultBtn"
 		top.add_child(reset_btn)
+	_UI.filigree_rule(vb, 8.0)
 
 	# Selected summary
 	var v_struct: int = int(pv.get("v_struct", 0))
@@ -1929,20 +2128,18 @@ func _build_material_picker_card(pv: Dictionary) -> PanelContainer:
 		for raw_pm in picked_mats:
 			if raw_pm is Dictionary:
 				var pm: Dictionary = raw_pm as Dictionary
-				vb.add_child(
-					_make_label(
-						(
-							"• %s ×%d (%d LT)"
-							% [
-								str(pm.get("name", pm.get("id", ""))),
-								int(pm.get("qty", 1)),
-								int(pm.get("value", pm.get("total_value", 0)))
-							]
-						),
-						14,
-						INK_PAPER_MUTED
-					)
+				var pm_line: String = (
+					"• %s ×%d (%d LT)"
+					% [
+						str(pm.get("name", pm.get("id", ""))),
+						int(pm.get("qty", 1)),
+						int(pm.get("value", pm.get("total_value", 0)))
+					]
 				)
+				var pm_rtxt: RichTextLabel = _UI.rtxt(
+					vb, UiSymbols.auto_decorate_line(pm_line, 14, true, colourblind), 14, INK_PAPER_MUTED, true, "", true
+				)
+				pm_rtxt.theme_type_variation = &"PaperRichText"
 	if bool(pv.get("requires_catalyst", false)) or str(pv.get("sealed_element", "")) != "":
 		var cat_d: Dictionary = Dictionary(pv.get("catalyst", {}))
 		var v_cat: int = int(pv.get("v_cat", 0))
@@ -2063,17 +2260,32 @@ func _build_t5_footer() -> PanelContainer:
 	var vb := _UI.vbox(pnl, 6)
 	_refusal_strip = _make_paper_card(WARN_BG_PAPER, WARN_BORDER_PAPER)
 	_refusal_strip.name = "RefusalStrip"
-	_refusal_label = _make_label(("[!] " + _refusal_text) if _refusal_text != "" else "", 15, AMBER_PAPER, true)
-	_refusal_strip.add_child(_refusal_label)
+	var ref_row := _UI.hbox(_refusal_strip, 6, "", true)
+	var warn_tex: Texture2D = UiSymbols.tex("status_warn", colourblind)
+	if warn_tex != null:
+		var wic: TextureRect = _UI.tex_rect(ref_row, warn_tex, Vector2(18, 18))
+		wic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		wic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_refusal_label = _make_label(_strip_ascii_prefix(_refusal_text) if _refusal_text != "" else "", 15, AMBER_PAPER, true)
+	_refusal_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ref_row.add_child(_refusal_label)
 	_refusal_strip.visible = _refusal_text != ""
 	vb.add_child(_refusal_strip)
 	var row := _UI.hbox(vb, 12)
 	var summary_text: String = _footer_summary_text()
-	var sum_lbl := _UI.lbl(row, summary_text, 15, BONE_WOOD, false, &"", "", true)
-	sum_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var sum_rtxt: RichTextLabel = _UI.rtxt(
+		row, _footer_summary_bbcode(summary_text), 15, BONE_WOOD, true, "FooterSummaryRich", true, summary_text
+	)
+	sum_rtxt.theme_type_variation = &"WoodRichText"
+	sum_rtxt.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var primary_btn := _build_primary_footer_button()
 	primary_btn.name = "PrimaryActionBtn"
 	primary_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var p_sym: String = "sym_talisman" if tab_idx == TAB_DRAW else ("sym_scroll" if tab_idx == TAB_PATTERNS else "sym_rarity_star")
+	var p_ic: Texture2D = UiSymbols.tex(p_sym, colourblind)
+	if p_ic != null:
+		primary_btn.icon = p_ic
+		primary_btn.add_theme_constant_override(&"icon_max_width", 16)
 	row.add_child(primary_btn)
 	_zone_stops.append(primary_btn)
 	return pnl
@@ -2397,26 +2609,18 @@ func _build_item_tile(icon_path: String, item_name: String, rarity: int) -> Cont
 	return frame
 
 
-func _build_element_chip(elem: String) -> PanelContainer:
-	var meta: Dictionary = Dictionary(RosewoodTheme.ELEMENT_HUES.get(elem, {}))
-	var col: Color = Color("#FFFFFF")
-	if colourblind and RosewoodTheme.ELEMENT_HUES_CB_RED_GREEN.has(elem):
-		col = RosewoodTheme.ELEMENT_HUES_CB_RED_GREEN[elem] as Color
-	elif meta.get("color", null) is Color:
-		col = meta["color"] as Color
-	var lbl_s: String = str(meta.get("label", elem.capitalize()))
-	var glyph: String = str(meta.get("glyph", ""))
-	var chip := PanelContainer.new()
-	var sb := _UI.sb(RosewoodTheme.ELEMENT_CHIP_BG, col, 1, 4, 4)
-	chip.add_theme_stylebox_override("panel", sb)
-	_UI.lbl(chip, ("%s %s" % [glyph, lbl_s]).strip_edges(), 14, col)
-	TooltipLayer.set_tip(chip, _t("ui.talisman.element_tip", {"elem": lbl_s}))
+func _build_element_chip(elem: String) -> Control:
+	var chip: HBoxContainer = RosewoodTheme.make_element_chip(elem, true, "", colourblind, _loc())
+	var meta: Dictionary = RosewoodTheme.element_meta(elem, colourblind, _loc())
+	chip.mouse_filter = Control.MOUSE_FILTER_STOP
+	TooltipLayer.set_tip(chip, _t("ui.talisman.element_tip", {"elem": str(meta.label)}))
 	return chip
 
 
 func _make_wood_bar() -> PanelContainer:
 	var pnl := _UI.panel(null, null, "", true)
-	var sb := _UI.sb(Color("#2A1A12"), Color("#7A5C38"), 1, 4, 8)
+	var sb := _UI.sb(Color("#23140D"), Illustrated.BRASS, 1, 4, 10.0, 8.0, 2, Color(0.05, 0.03, 0.02, 0.35))
+	sb.border_width_bottom = 2
 	pnl.add_theme_stylebox_override("panel", sb)
 	return pnl
 
@@ -2437,10 +2641,27 @@ func _make_paper_card(bg: Color, border: Color) -> PanelContainer:
 
 func _make_wood_chip(text_val: String, color: Color) -> PanelContainer:
 	var pnl := PanelContainer.new()
-	var sb := _UI.sb(Color("#1F130D"), Color("#7A5C38"), 1, 4, 6)
+	var sb := _UI.sb(Color("#1A0F0A"), Illustrated.BRASS_DIM, 1, 4, 8.0, 4.0)
 	pnl.add_theme_stylebox_override("panel", sb)
 	var l := _UI.lbl(pnl, text_val, 14, color)
 	l.autowrap_mode = TextServer.AUTOWRAP_OFF
+	return pnl
+
+
+func _make_wood_icon_chip(sym_id: String, text_val: String, color: Color, icon_px: int = 18) -> PanelContainer:
+	var pnl := PanelContainer.new()
+	var sb := _UI.sb(Color("#1A0F0A"), Illustrated.BRASS_DIM, 1, 4, 8.0, 4.0)
+	pnl.add_theme_stylebox_override("panel", sb)
+	var row := _UI.hbox(pnl, 6)
+	var ic_tex: Texture2D = UiSymbols.tex(sym_id, colourblind)
+	if ic_tex != null:
+		var ic: TextureRect = _UI.tex_rect(row, ic_tex, Vector2(icon_px, icon_px))
+		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var l := _UI.lbl(row, text_val, 14, color)
+	l.autowrap_mode = TextServer.AUTOWRAP_OFF
+	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	pnl.accessibility_name = text_val
 	return pnl
 
 

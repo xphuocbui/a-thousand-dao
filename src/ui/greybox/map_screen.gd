@@ -294,6 +294,9 @@ var _turn_note := Label.new()
 var _sheet_button := Button.new()
 var _portrait := Button.new()
 var _hud_portrait_src: Texture2D = null
+var _hud_realm_crest_badge: PanelContainer = null
+var _hud_realm_crest: TextureRect = null
+var _outliner_portrait_cache: Dictionary = {}
 var _panel := TextPanel.new()
 var _province := ProvinceWindow.new()  # the province window in the host (design/ux/province-panel.md, draft)
 var _fight := FightScreen.new()
@@ -690,6 +693,7 @@ func _apply_scale() -> void:
 	_layout_right_rail.call_deferred()
 	_layout_bottom_toolbar.call_deferred()
 	_sync_compact_windows.call_deferred(true)
+	_position_alert_row.call_deferred()
 
 
 ## --shot-and-quit=<path>: closes the first summary, saves one frame of the map screen and quits, printing the window
@@ -1134,6 +1138,26 @@ func _build_layout() -> void:
 	_portrait.add_theme_stylebox_override(&"focus", face_hover)
 	_portrait.add_theme_stylebox_override(&"pressed", _W.sb_dup(face_hover, Color("#24150E")))
 	_portrait.pressed.connect(_open_sheet_from.bind(_portrait))
+	_hud_realm_crest_badge = _W.panel(
+		_portrait,
+		_W.sb(Color("#1A0F0A", 0.94), Illustrated.BRASS, 1, 14, 2.0, 2.0, 2, Color(0.03, 0.01, 0.01, 0.60)),
+		"HudRealmCrestBadge"
+	)
+	_hud_realm_crest_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hud_realm_crest_badge.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	_hud_realm_crest_badge.offset_right = 2.0
+	_hud_realm_crest_badge.offset_bottom = 2.0
+	_hud_realm_crest_badge.offset_left = -26.0
+	_hud_realm_crest_badge.offset_top = -26.0
+	_hud_realm_crest_badge.visible = false
+	_hud_realm_crest = _W.tex_rect(
+		_hud_realm_crest_badge,
+		null,
+		Vector2(24, 24),
+		TextureRect.STRETCH_KEEP_ASPECT_CENTERED,
+		"HudRealmCrestIcon"
+	)
+	_hud_realm_crest.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(_portrait)
 
 	# Z4 map modes & zoom
@@ -1149,12 +1173,12 @@ func _build_layout() -> void:
 	var modes := ButtonGroup.new()
 	_mode_buttons = {}
 	for m in [
-		["Terrain", true, ""],
-		["Sect", false, ""],
-		["Qi", false, ""],
-		["Prices", false, ""],
-		["Development", true, "development"],
-		["Goods", true, "goods"]
+		["Terrain", true, "", "win_places"],
+		["Sect", false, "", "win_sect"],
+		["Qi", false, "", "sym_qi"],
+		["Prices", false, "", "win_economy"],
+		["Development", true, "development", "prov_dev"],
+		["Goods", true, "goods", "good:class_herb1"]
 	]:
 		var b := Button.new()
 		b.text = _t_dyn(m[0])
@@ -1162,6 +1186,7 @@ func _build_layout() -> void:
 		b.button_pressed = m[0] == "Terrain"
 		b.disabled = not m[1]
 		b.visible = m[1] or _args.has("--show-unbuilt")
+		_apply_z4_icon(b, str(m[3]), "win_economy" if str(m[2]) == "goods" else "")
 		_style_z4_button(b, true)
 		if m[1]:
 			b.button_group = modes
@@ -1173,6 +1198,7 @@ func _build_layout() -> void:
 		_mode_btn_tips.append([b, str(m[0])])
 		_z4.add_child(b)
 	_zoom_button.text = _t("ui.map.region_view")
+	_apply_z4_icon(_zoom_button, "sym_travel")
 	_style_z4_button(_zoom_button, false)
 	TooltipLayer.set_tip(_zoom_button, _t("ui.map.zoom_in_around_you_to_see_what_you_can_do_ne"))
 	_zoom_button.pressed.connect(_toggle_zoom)
@@ -1207,19 +1233,23 @@ func _build_layout() -> void:
 			"ui.map.region_and_province_borders_on_the_map_a_set",
 			func(on: bool):
 				if _settings != null:
-					_settings.set_value("borders", on)],
+					_settings.set_value("borders", on),
+			"win_provinces"
+		],
 		[
 			_names_button,
 			"ui.map.names",
 			false,
 			"ui.map.show_every_village_s_name_on_the_map_off_a_v",
-			func(on: bool): _map.set_all_names(on)
+			func(on: bool): _map.set_all_names(on),
+			"sym_scroll"
 		]
 	]:
 		var b: Button = tb[0]
 		b.text = _t(tb[1])
 		b.toggle_mode = true
 		b.button_pressed = tb[2]
+		_apply_z4_icon(b, str(tb[5]))
 		_style_z4_button(b, true)
 		TooltipLayer.set_tip(b, _t(tb[3]))
 		b.toggled.connect(tb[4])
@@ -1445,6 +1475,7 @@ func _build_layout() -> void:
 	_win.shown.connect(_on_window_shown)
 	_win.closed.connect(_on_window_closed)
 	_win.visibility_changed.connect(_on_window_visibility)
+	_win.resized.connect(func(): _position_alert_row.call_deferred())
 	_panel.visibility_changed.connect(_on_panel_visibility)
 	_panel.closed.connect(_hide_legacy_people_list)
 	_panel.person_requested.connect(func(pid: String): _open_person(pid, _end_turn))
@@ -1454,6 +1485,7 @@ func _build_layout() -> void:
 	_panel.action_requested.connect(_on_panel_action_requested)
 	_panel.link_activated.connect(_on_panel_link_activated)
 	_anchor_z6(_places)
+	_places.visibility_changed.connect(func(): _position_alert_row.call_deferred())
 	_places.place_selected.connect(_on_places_selected)
 	_places.travel_requested.connect(func(id: String): _open_comparison(TurnController.FOCUS_TRAVEL, id))
 	_places.details_requested.connect(func(id: String): _open_place_details(id, _places_button))
@@ -1483,6 +1515,7 @@ func _build_layout() -> void:
 	_z7_modal_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for z7c in [_centre, _comparison, _mat_picker, _perk_picker, _way_glimpse_modal, _z7_modal_holder]:
 		centre_box.add_child(z7c)
+		(z7c as Control).visibility_changed.connect(_position_alert_row)
 	_mat_picker.connect("committed", _on_material_picker_committed)
 	_mat_picker.connect("cancelled", _on_material_picker_cancelled)
 	_perk_picker.perk_confirmed.connect(_on_perk_confirmed)
@@ -1574,9 +1607,11 @@ func _build_layout() -> void:
 	_full.open_requested.connect(_on_full_open)
 	_full.visibility_changed.connect(_sync_toast_deferral)
 	_full.visibility_changed.connect(_sync_music_context)
+	_full.visibility_changed.connect(_position_alert_row)
 	add_child(_fight)
 	_fight.visibility_changed.connect(_sync_toast_deferral)
 	_fight.visibility_changed.connect(_sync_music_context)
+	_fight.visibility_changed.connect(_position_alert_row)
 	_audio.name = "AudioManager"
 	add_child(_audio)
 	_fight.set_audio_manager(_audio)
@@ -1680,10 +1715,7 @@ func _process_dim() -> void:
 		or _job_kind in ["choose", "mercy", "commit_perk", "way_pick_glimpse"]
 	)
 	if _dim.visible != was_dim:
-		if _dim.visible:
-			_alert_row.z_index = 0
-		else:
-			_position_alert_row()
+		_position_alert_row()
 
 
 func _has_blocking_event() -> bool:
@@ -1708,6 +1740,7 @@ func _refresh() -> void:
 	_season.text = _t("ui.map.year", {"p0": _loc().fmt.season_name(int(clock.get("season", 0))), "p1": int(clock.year)})
 	_cartouche.custom_minimum_size.x = maxf(170.0, _season.get_minimum_size().x + 94.0)
 	_refresh_boxes(snap)
+	_sync_full_header_resources(snap, clock)
 	_refresh_guidance_hud(snap)
 	var s_tex: Texture2D = _season_tex.get(int(clock.season))
 	_season_icon.texture = s_tex
@@ -1852,6 +1885,10 @@ func _refresh_boxes(snap: Dictionary) -> void:
 		)
 	)
 	_box_cult.bar.value = HudReadouts.cultivation_share(float(snap.tu_vi), req) * 100.0
+	if _hud_realm_crest != null and _hud_realm_crest_badge != null:
+		var rtex: Texture2D = UiSymbols.realm_tex(int(snap.get("realm_index", 0)))
+		_hud_realm_crest.texture = rtex
+		_hud_realm_crest_badge.visible = rtex != null
 	if int(res.power) < 0:
 		_box_power.show_value("—", "", _t("ui.map.rating_not_rated_yet"))
 		if compact and not icon_only:
@@ -1928,8 +1965,68 @@ func _is_compact() -> bool:
 
 func _refresh_focus() -> void:
 	_focus.text = _t("ui.map.focus") + " " + turn.focus_label() + "  ▾"
+	var f_tex: Texture2D = UiSymbols.tex(_focus_icon_id(turn.focus))
+	_focus.icon = f_tex
+	_focus.expand_icon = false
+	_focus.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_focus.add_theme_constant_override(&"icon_max_width", 18)
+	_focus.add_theme_constant_override(&"h_separation", 6)
 	_zoom_button.text = _t("ui.map.continent_view" if _map.is_region_zoom() else "ui.map.region_view")
 	_layout_bottom_toolbar.call_deferred()
+
+
+static func _focus_icon_id(focus_id: String) -> String:
+	var f: String = focus_id.strip_edges().to_lower()
+	match f:
+		TurnController.FOCUS_CULTIVATE, TurnController.FOCUS_CLOSED_DOOR:
+			return "cultivation"
+		TurnController.FOCUS_RETREAT_UNTIL_RIPE:
+			return "sym_herb"
+		TurnController.FOCUS_EXPLORE:
+			return "bubble_explore"
+		TurnController.FOCUS_MISSION, "sect":
+			return "bubble_sect"
+		TurnController.FOCUS_TRAVEL:
+			return "sym_travel"
+		TurnController.FOCUS_DRAW_TALISMAN, "talisman":
+			return "sym_talisman"
+		"rest":
+			return "lifespan"
+		"alchemy":
+			return "sym_alchemy"
+		"forge", "refine", "refining", "craft":
+			return "sym_forge"
+		"work":
+			return "bubble_work"
+		_:
+			return "cultivation"
+
+
+static func _apply_z4_icon(b: Button, sym_id: String, fallback_id: String = "") -> void:
+	var t: Texture2D = UiSymbols.tex(sym_id)
+	if t == null and fallback_id != "":
+		t = UiSymbols.tex(fallback_id)
+	if t != null:
+		b.icon = t
+		b.expand_icon = false
+		b.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		b.add_theme_constant_override(&"icon_max_width", 16)
+		b.add_theme_constant_override(&"h_separation", 4)
+
+
+func _sync_full_header_resources(snap: Dictionary = {}, clock: Dictionary = {}) -> void:
+	if _full == null or not _full.has_method("set_header_resources") or session == null or _busy():
+		return
+	var s_snap: Dictionary = snap if not snap.is_empty() else StateSnapshot.take(session)
+	var s_clock: Dictionary = clock if not clock.is_empty() else GameQuery.clock(session)
+	var stones_str: String = HudReadouts.decompose_lt(
+		float(s_snap.get("linh_thach", 0.0)), _stone_format(), false, true, "", false, _loc()
+	)
+	var season_idx: int = int(s_clock.get("season", 0))
+	var date_str: String = _t(
+		"ui.map.year", {"p0": _loc().fmt.season_name(season_idx), "p1": int(s_clock.get("year", 1))}
+	)
+	_full.call("set_header_resources", stones_str, date_str, season_idx)
 
 
 func _refresh_turn_button() -> void:
@@ -4197,6 +4294,7 @@ func _sync_compact_windows(refresh_open: bool = false) -> void:
 		_win.sync_width()
 	if _full != null:
 		_full.sync_width(float(_wcfg.get("compact_width", 1500)))
+	_position_alert_row.call_deferred()
 
 
 func _toggle_window(kind: String, opener: Control) -> void:
@@ -4493,6 +4591,7 @@ func _on_window_visibility() -> void:
 		_people_list.visible = false
 		_tips.close_all()
 	_sync_map_blocked_rects()
+	_position_alert_row.call_deferred()
 
 
 func _run_barter_tier1_batch(npc_id: String, side: String, item_id: String, qty: int, flags: Dictionary) -> Dictionary:
@@ -4548,6 +4647,7 @@ func _on_window_shown(kind: String, subject: String) -> void:
 		_map.set_selected_province(0)
 	if kind == "news":
 		_attach_news_gp_links.call_deferred()
+	_position_alert_row.call_deferred()
 
 
 func _on_window_closed() -> void:
@@ -4555,6 +4655,7 @@ func _on_window_closed() -> void:
 	_invalidate_barter_appraisal(false)
 	_map.set_selected_province(0)
 	_sync_map_blocked_rects()
+	_position_alert_row()
 
 
 ## Builds a carved Rosewood-and-Brass framed icon button for the top bar ("wiki" scroll/book or "menu" bars).
@@ -4605,7 +4706,7 @@ func _make_topbar_icon_button(icon_kind: String, tip: String) -> Button:
 
 ## Styles a bottom Z4 toolbar button so active map modes and toggles show a crisp lit antique-brass border & fill.
 func _style_z4_button(b: Button, is_toggle: bool) -> void:
-	var norm := _W.sb(Color("#24160F"), Color("#876738"), 1, 3, 9.0, 5.0)
+	var norm := _W.sb(Color("#24160F"), Color("#876738"), 1, 3, 7.0, 4.0)
 	var prs := _W.sb_dup(
 		norm, Color("#422819") if is_toggle else Color("#1C100B"), Color("#F6DC8A"), 2 if is_toggle else 1
 	)
@@ -4627,11 +4728,16 @@ func _layout_bottom_toolbar() -> void:
 	if not is_inside_tree():
 		return
 	var vw: float = get_viewport_rect().size.x
-	var z4_w: float = _z4.get_combined_minimum_size().x
-	if vw <= 0.0 or z4_w <= 0.0:
-		return
 	var min_x: float = _z3.offset_right + 16.0
 	var max_x: float = vw + _z5.offset_left - 16.0
+	var avail_z4: float = maxf(0.0, max_x - min_x)
+	_z4.add_theme_constant_override("separation", 4)
+	var z4_w: float = _z4.get_combined_minimum_size().x
+	if z4_w > avail_z4 and avail_z4 > 0.0:
+		_z4.add_theme_constant_override("separation", 2)
+		z4_w = _z4.get_combined_minimum_size().x
+	if vw <= 0.0 or z4_w <= 0.0:
+		return
 	var left_x: float = maxf(min_x, minf((vw - z4_w) * 0.5, max_x - z4_w))
 	_z4.offset_left = left_x
 	_z4.offset_right = left_x + z4_w
@@ -4796,6 +4902,7 @@ func _layout_right_rail() -> void:
 			)
 		)
 	_position_music_player()
+	_position_alert_row.call_deferred()
 	_update_map_safe_margins()
 	_sync_map_blocked_rects()
 
@@ -5121,6 +5228,7 @@ func _on_locale_changed(new_locale: String) -> void:
 	if live_s:
 		var snap: Dictionary = StateSnapshot.take(session)
 		_refresh_boxes(snap)
+		_sync_full_header_resources(snap, GameQuery.clock(session))
 		_refresh_guidance_hud(snap)
 		_hint_banner.refresh_locale()
 		_toast_stack.refresh_locale()
@@ -5252,6 +5360,13 @@ func _apply_accessibility(reduced_motion: bool, colourblind: bool) -> void:
 		_panel.call("set_colourblind", colourblind)
 	if _toast_stack != null:
 		_toast_stack.reduced_motion_override = reduced_motion
+		_toast_stack.colourblind = colourblind
+	if _alert_row != null:
+		_alert_row.reduced_motion_override = reduced_motion
+		_alert_row.set_colourblind(colourblind)
+	if _hint_banner != null:
+		_hint_banner.reduced_motion_override = reduced_motion
+		_hint_banner.colourblind = colourblind
 	if _active_map_mode == "goods" and session != null:
 		_set_province_mode("goods")
 	_map.queue_redraw()
@@ -5279,6 +5394,7 @@ func _open_menu(page: String, opener: Control, settings_only: bool = false) -> v
 func _on_menu_visibility() -> void:
 	_menu_dim.visible = _menu.visible
 	_sync_toast_deferral()
+	_position_alert_row()
 	_audio.play_ui("window_open" if _menu.visible else "window_close")
 	_sync_music_context()
 
@@ -5382,6 +5498,7 @@ func _clear_frontend_life_flags() -> void:
 	_gp_banner_active = {}
 	_gp_banner_elapsed = 0.0
 	_gp_banner_hovered = false
+	_outliner_portrait_cache.clear()
 	if _gp_banner != null and is_instance_valid(_gp_banner):
 		_gp_banner.visible = false
 
@@ -6103,6 +6220,7 @@ func _on_panel_visibility() -> void:
 		_win.close_panel()
 		_tips.close_all()
 	_sync_map_blocked_rects()
+	_position_alert_row.call_deferred()
 
 
 func _on_escape(owner_ctl: Control) -> void:
@@ -7320,6 +7438,7 @@ func _open_full(kind: String, subject: String = "", section: String = "") -> voi
 	if _full.open(kind, subject, section):
 		_screen_open_id += 1
 		_set_zones_shown(false)
+		_sync_full_header_resources()
 		_position_alert_row()
 		_refresh_onboarding_hint()
 		if (
@@ -8753,6 +8872,19 @@ func _refresh_outliner() -> void:
 		ov["people"] = Array(ov.get("people", [])).filter(
 			func(p): return not (p is Dictionary and owned_beast_ids.has(str((p as Dictionary).get("id", ""))))
 		)
+	var ov_people: Array = Array(ov.get("people", []))
+	if not ov_people.is_empty():
+		for i in ov_people.size():
+			if ov_people[i] is Dictionary:
+				var pd: Dictionary = ov_people[i] as Dictionary
+				var ppid: String = str(pd.get("id", ""))
+				if ppid != "" and not pd.has("portrait"):
+					if not _outliner_portrait_cache.has(ppid):
+						var pv: Dictionary = GameQuery.person(session, ppid)
+						_outliner_portrait_cache[ppid] = Dictionary(pv.get("portrait", {})).duplicate(true)
+					var cached_p: Dictionary = Dictionary(_outliner_portrait_cache.get(ppid, {}))
+					if not cached_p.is_empty():
+						pd["portrait"] = cached_p
 	_outliner.show_view(ov)
 	_layout_right_rail.call_deferred()
 
@@ -8965,36 +9097,72 @@ func _position_alert_row() -> void:
 		return
 	if _full != null:
 		_full.offset_top = BAR_TOP + _bar_h + 20.0
-	if not _alert_row.visible:
+	if not _alert_row.has_alerts():
+		_alert_row.visible = false
 		return
-	if (_full != null and _full.visible) or _dim.visible:
-		_alert_row.z_index = 0
+	var occluded: bool = (
+		(_menu != null and _menu.visible)
+		or (_centre != null and _centre.visible)
+		or (_full != null and _full.visible)
+		or (_perk_picker != null and _perk_picker.visible)
+		or (_way_glimpse_modal != null and _way_glimpse_modal.visible)
+		or (_fight != null and _fight.visible)
+		or (_mat_picker != null and _mat_picker.visible)
+		or (_z7_modal_holder != null and _z7_modal_holder.visible)
+		or (_comparison != null and _comparison.visible)
+		or (_dim != null and _dim.visible)
+	)
+	if occluded:
+		_alert_row.visible = false
 		return
-	_alert_row.reset_size()
-	var w: float = maxf(_alert_row.size.x, _alert_row.get_combined_minimum_size().x)
-	_alert_row.offset_left = -w * 0.5
-	_alert_row.offset_right = w * 0.5
-	_alert_row.offset_top = BAR_TOP + _bar_h + float(_cfg.get("alert_row_gap", 6))
 	var vw: float = get_viewport_rect().size.x
-	var limit: float = minf(_cartouche.get_global_rect().position.x, vw - (84.0 if _rail_compact else 244.0)) - 8.0
+	if vw <= 0.0:
+		return
+	var right_dock_x: float = vw - (128.0 if _rail_compact else 244.0)
+	if _z2_box != null and _z2_box.visible and _z2_box.size.x > 0.0:
+		right_dock_x = minf(right_dock_x, _z2_box.get_global_rect().position.x)
+	var limit: float = right_dock_x - 8.0
+	if _cartouche != null and _cartouche.is_inside_tree() and _cartouche.size.x > 0.0:
+		limit = minf(limit, _cartouche.get_global_rect().position.x - 8.0)
 	if _music_player != null and _music_player.visible and _music_player.size.x > 0.0:
 		limit = minf(limit, _music_player.get_global_rect().position.x - 8.0)
-	var right: float = vw * 0.5 + w * 0.5
-	if right > limit:
-		var shift: float = right - limit
-		_alert_row.offset_left -= shift
-		_alert_row.offset_right -= shift
+
+	var left_min: float = 16.0
+	var left_panel_open: bool = false
+	for lp_raw in [_win, _panel, _places]:
+		var lp: Control = lp_raw as Control
+		if lp != null and lp.visible:
+			var lp_right: float = maxf(lp.get_global_rect().end.x, vw * lp.anchor_right + lp.offset_right)
+			if lp_right > 16.0:
+				left_min = maxf(left_min, lp_right + 12.0)
+				left_panel_open = true
+
+	if left_panel_open:
+		var lane_w: float = limit - left_min
+		if lane_w < 160.0:
+			_alert_row.visible = false
+			return
+		_alert_row.visible = true
+		_alert_row.reset_size()
+		var w_lane: float = maxf(_alert_row.size.x, _alert_row.get_combined_minimum_size().x)
+		if w_lane > lane_w:
+			_alert_row.visible = false
+			return
+		var target_left: float = left_min + (lane_w - w_lane) * 0.5
+		_alert_row.offset_left = target_left - vw * 0.5
+		_alert_row.offset_right = target_left + w_lane - vw * 0.5
+		_alert_row.offset_top = BAR_TOP + _bar_h + float(_cfg.get("alert_row_gap", 6))
+		_alert_row.z_index = 35
+		return
+
+	_alert_row.visible = true
+	_alert_row.reset_size()
+	var w: float = maxf(_alert_row.size.x, _alert_row.get_combined_minimum_size().x)
+	var centered_left: float = clampf((vw - w) * 0.5, 16.0, maxf(16.0, limit - w))
+	_alert_row.offset_left = centered_left - vw * 0.5
+	_alert_row.offset_right = centered_left + w - vw * 0.5
+	_alert_row.offset_top = BAR_TOP + _bar_h + float(_cfg.get("alert_row_gap", 6))
 	_alert_row.z_index = 35
-	if _win != null and _win.visible:
-		var win_right: float = _win.get_global_rect().end.x + 10.0
-		var cur_left: float = vw * 0.5 + _alert_row.offset_left
-		if cur_left < win_right:
-			if win_right + w <= limit:
-				var push_r: float = win_right - cur_left
-				_alert_row.offset_left += push_r
-				_alert_row.offset_right += push_r
-			else:
-				_alert_row.z_index = 0
 
 
 func _evaluate_check_focus_escalation(snap: Dictionary, alerts_list: Array) -> void:

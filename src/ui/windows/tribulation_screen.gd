@@ -607,12 +607,382 @@ func _l10n_opt(domain: String, rec_id: String, field: String, fallback: String) 
 	return fallback
 
 
+static func _strip_ascii_prefix(raw: String) -> String:
+	var s: String = raw.strip_edges()
+	for pfx in ["[!] ", "[!]", "[i] ", "[i]"]:
+		if s.begins_with(pfx):
+			return s.substr(pfx.length()).strip_edges()
+	return s
+
+
+static func _humanize_id(raw: String) -> String:
+	var s: String = raw.strip_edges()
+	if s == "":
+		return ""
+	if not s.contains("_") and not s.contains("-"):
+		return s
+	var parts: PackedStringArray = s.replace("-", "_").split("_", false)
+	var words: PackedStringArray = []
+	for p in parts:
+		if p != "":
+			words.append(p.substr(0, 1).to_upper() + p.substr(1))
+	return " ".join(words)
+
+
+func _display_name_for(raw: Variant, domain: String = "") -> String:
+	if raw is Dictionary:
+		var d: Dictionary = raw as Dictionary
+		var d_id: String = str(d.get("id", d.get("template", "")))
+		var d_name: String = str(d.get("name", d.get("label", d.get("title", ""))))
+		if domain != "" and d_id != "":
+			var loc_hit: String = _l10n_opt(domain, d_id, "name", "")
+			if loc_hit != "":
+				return loc_hit
+		if d_name != "":
+			return _humanize_id(d_name)
+		return _humanize_id(d_id)
+	var s: String = str(raw).strip_edges()
+	if s == "":
+		return ""
+	if domain != "":
+		var hit: String = _l10n_opt(domain, s, "name", "")
+		if hit != "":
+			return hit
+		var under: String = s.replace("-", "_")
+		if under != s:
+			hit = _l10n_opt(domain, under, "name", "")
+			if hit != "":
+				return hit
+	return _humanize_id(s)
+
+
+static func _resolve_realm_index(realm_raw: String, fallback_idx: int) -> int:
+	var clean: String = realm_raw.strip_edges()
+	if clean != "":
+		var rid: String = UiSymbols.realm_id_from_text(clean)
+		if rid != "":
+			var found_i: int = UiSymbols.REALM_IDS.find(rid)
+			if found_i >= 0:
+				return found_i
+		if clean.is_valid_int():
+			return clampi(int(clean), 0, UiSymbols.REALM_IDS.size() - 1)
+	return clampi(fallback_idx, 0, UiSymbols.REALM_IDS.size() - 1)
+
+
+static func _infer_step_realms(v: Dictionary, prev: Dictionary) -> Vector2i:
+	var setup: Dictionary = prev.get("setup", {}) if prev.get("setup") is Dictionary else {}
+	var step_id: String = str(prev.get("step_id", v.get("step_id", ""))).to_lower()
+	var from_raw: String = str(prev.get("from_realm", v.get("from_realm", "")))
+	var to_raw: String = str(prev.get("to_realm", v.get("to_realm", "")))
+	var fallback_from: int = int(setup.get("realm_index", prev.get("realm_index", v.get("realm_index", -1))))
+	if fallback_from < 0:
+		if step_id.contains("ket_dan_to_nguyen_anh"):
+			fallback_from = 2
+		elif step_id.contains("nguyen_anh_to_hoa_than"):
+			fallback_from = 3
+		else:
+			var rlbl: String = str(setup.get("realm_label", ""))
+			var rid_lbl: String = UiSymbols.realm_id_from_text(rlbl)
+			var idx_lbl: int = UiSymbols.REALM_IDS.find(rid_lbl) if rid_lbl != "" else -1
+			fallback_from = idx_lbl if idx_lbl >= 0 else 3
+	var from_idx: int = _resolve_realm_index(from_raw, fallback_from)
+	var to_idx: int = _resolve_realm_index(to_raw, clampi(from_idx + 1, 0, UiSymbols.REALM_IDS.size() - 1))
+	return Vector2i(from_idx, to_idx)
+
+
+static func _art_icon_tex(art_id: String) -> Texture2D:
+	var clean: String = art_id.strip_edges().to_lower()
+	if clean != "":
+		var slug: String = clean.replace("-", "_")
+		var t: Texture2D = UiSymbols.tex("art:" + slug)
+		if t != null:
+			return t
+	return UiSymbols.tex("sym_atk")
+
+
+static func _talisman_icon_tex(tal_id: String) -> Texture2D:
+	var clean: String = tal_id.strip_edges().to_lower()
+	if clean != "":
+		var slug: String = clean.replace("-", "_")
+		var p1: String = "res://assets/icons/items/talisman_%s.png" % slug
+		if ResourceLoader.exists(p1):
+			var t1: Texture2D = load(p1) as Texture2D
+			if t1 != null:
+				return t1
+		if slug.ends_with("_phu"):
+			var p2: String = "res://assets/icons/items/talisman_%s.png" % slug.trim_suffix("_phu")
+			if ResourceLoader.exists(p2):
+				var t2: Texture2D = load(p2) as Texture2D
+				if t2 != null:
+					return t2
+	return UiSymbols.tex("sym_talisman")
+
+
+static func _boss_element_ids(b: Dictionary) -> Array[String]:
+	var out: Array[String] = []
+	var add_el := func(eid: String) -> void:
+		if eid != "" and not out.has(eid) and out.size() < 2:
+			out.append(eid)
+	var raw_el: String = str(b.get("element", "")).strip_edges().to_lower()
+	if raw_el != "" and RosewoodTheme.ELEMENT_HUES.has(raw_el):
+		add_el.call(raw_el)
+	var resist: Dictionary = b.get("resist", {}) if b.get("resist") is Dictionary else {}
+	const DTYPE_TO_ELEM := {
+		"lightning": "loi",
+		"thunder": "loi",
+		"loi": "loi",
+		"fire": "hoa",
+		"hoa": "hoa",
+		"cold": "bang",
+		"ice": "bang",
+		"bang": "bang",
+		"water": "thuy",
+		"thuy": "thuy",
+		"wood": "moc",
+		"moc": "moc",
+		"earth": "tho",
+		"tho": "tho",
+		"metal": "kim",
+		"kim": "kim",
+		"wind": "phong",
+		"phong": "phong",
+		"chaos": "hon_don",
+		"hon_don": "hon_don",
+		"dark": "am",
+		"am": "am",
+		"light": "quang",
+		"quang": "quang",
+	}
+	for rk in resist.keys():
+		var mapped: String = str(DTYPE_TO_ELEM.get(str(rk).strip_edges().to_lower(), ""))
+		add_el.call(mapped)
+	var bid: String = str(b.get("id", "")).to_lower()
+	for pair in [
+		["hoa", "hoa"], ["fire", "hoa"], ["flame", "hoa"],
+		["bang", "bang"], ["han", "bang"], ["ice", "bang"], ["frost", "bang"],
+		["kim", "kim"], ["iron", "kim"], ["metal", "kim"], ["canh", "kim"],
+		["tho", "tho"], ["earth", "tho"], ["peak", "tho"], ["son", "tho"],
+		["moc", "moc"], ["wood", "moc"],
+		["thuy", "thuy"], ["water", "thuy"],
+		["phong", "phong"], ["wind", "phong"],
+		["am", "am"], ["tam_ma", "am"], ["shadow", "am"],
+		["hon_don", "hon_don"], ["chaos", "hon_don"],
+		["loi", "loi"], ["thunder", "loi"],
+	]:
+		if bid.contains(str(pair[0])):
+			add_el.call(str(pair[1]))
+	if out.is_empty():
+		var mk: String = str(b.get("main_kind", "")).to_lower()
+		if mk == "body":
+			add_el.call("kim")
+		elif mk == "soul":
+			add_el.call("am")
+		else:
+			add_el.call("loi")
+	return out
+
+
+static func _add_corner_flourishes(host: PanelContainer, alpha: float = 0.72, sz: float = 18.0) -> void:
+	var c_tex: Texture2D = UiSymbols.ornament_tex("corner_flourish_brass", true)
+	if c_tex == null:
+		return
+	var corners := Control.new()
+	corners.name = "HeroCornerFlourishes"
+	corners.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for spec in [
+		["CornerTL", 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, sz, sz, false, false],
+		["CornerTR", 1.0, 0.0, 1.0, 0.0, -sz, 0.0, 0.0, sz, true, false],
+		["CornerBL", 0.0, 1.0, 0.0, 1.0, 0.0, -sz, sz, 0.0, false, true],
+		["CornerBR", 1.0, 1.0, 1.0, 1.0, -sz, -sz, 0.0, 0.0, true, true],
+	]:
+		var c := TextureRect.new()
+		c.name = str(spec[0])
+		c.texture = c_tex
+		c.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		c.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		c.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		c.anchor_left = float(spec[1])
+		c.anchor_top = float(spec[2])
+		c.anchor_right = float(spec[3])
+		c.anchor_bottom = float(spec[4])
+		c.offset_left = float(spec[5])
+		c.offset_top = float(spec[6])
+		c.offset_right = float(spec[7])
+		c.offset_bottom = float(spec[8])
+		c.flip_h = bool(spec[9])
+		c.flip_v = bool(spec[10])
+		c.modulate = Color(1.0, 0.94, 0.80, alpha)
+		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		corners.add_child(c)
+	host.add_child(corners)
+
+
+static func _make_icon_chip(tex: Texture2D, text: String, chip_name: String = "") -> PanelContainer:
+	var p := _UI.panel(null, _UI.sb(Illustrated.PAPER_TILE, Illustrated.BRASS_DIM, 1, 3, 6.0, 3.0), chip_name)
+	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var r := _UI.hbox(p, 5)
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if tex != null:
+		var fr := _UI.panel(r, _UI.sb(Color("#1A110B"), Illustrated.BRASS_DIM, 1, 2, 1.0, 1.0))
+		fr.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		fr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var ic: TextureRect = _UI.tex_rect(fr, tex, Vector2(20, 20))
+		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var l := _UI.lbl(r, text, 14, Illustrated.INK)
+	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.accessibility_name = text
+	return p
+
+
+func _icon_kv_row(
+	parent: Control,
+	icon_id: String,
+	label_txt: String,
+	value_txt: String,
+	val_col: Variant = null,
+	tip: Variant = null,
+	extra_ctl: Control = null
+) -> HBoxContainer:
+	var r := HBoxContainer.new()
+	r.add_theme_constant_override(&"separation", 6)
+	r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var lbl_group := _UI.hbox(r, 5)
+	lbl_group.custom_minimum_size = Vector2(168, 0)
+	lbl_group.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	lbl_group.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if icon_id != "":
+		var ic_tex: Texture2D = UiSymbols.tex(icon_id)
+		if ic_tex != null:
+			var ic: TextureRect = _UI.tex_rect(lbl_group, ic_tex, Vector2(18, 18))
+			ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var l := _UI.wlbl(lbl_group, label_txt, 0, null, &"", "", true)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if extra_ctl != null:
+		var val_box := _UI.hbox(r, 8, "", true)
+		val_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		val_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var v_lbl := _UI.lbl(val_box, value_txt, 0, val_col)
+		v_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		v_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		extra_ctl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		val_box.add_child(extra_ctl)
+	else:
+		var v_lbl := _UI.wlbl(r, value_txt, 0, val_col, &"", "", true)
+		v_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		v_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if tip != null:
+		_UI.ctl(
+			r,
+			{
+				"tip": tip,
+				"mf": Control.MOUSE_FILTER_STOP,
+				"fm": Control.FOCUS_ALL,
+				"a11y": "%s %s" % [label_txt, value_txt],
+			}
+		)
+	else:
+		r.accessibility_name = "%s %s" % [label_txt, value_txt]
+	parent.add_child(r)
+	return r
+
+
+func _icon_flow_row(parent: Control, icon_id: String, label_txt: String) -> HFlowContainer:
+	var r := HBoxContainer.new()
+	r.add_theme_constant_override(&"separation", 6)
+	r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var lbl_group := _UI.hbox(r, 5)
+	lbl_group.custom_minimum_size = Vector2(168, 0)
+	lbl_group.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	lbl_group.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if icon_id != "":
+		var ic_tex: Texture2D = UiSymbols.tex(icon_id)
+		if ic_tex != null:
+			var ic: TextureRect = _UI.tex_rect(lbl_group, ic_tex, Vector2(18, 18))
+			ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var l := _UI.wlbl(lbl_group, label_txt, 0, null, &"", "", true)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var flow := _UI.hflow(r, 5, 4)
+	flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	parent.add_child(r)
+	return flow
+
+
+static func _make_element_badge(elem_id: String, px: float = 18.0, loc_override: Loc = null) -> PanelContainer:
+	var meta: Dictionary = RosewoodTheme.element_meta(elem_id, false, loc_override)
+	var col: Color = meta.color as Color
+	var badge := _UI.panel(null, _UI.sb(RosewoodTheme.ELEMENT_CHIP_BG, col, 2, 3, 2.0, 2.0), "BossElem_" + elem_id)
+	badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var ic_tex: Texture2D = RosewoodTheme.element_icon_texture(elem_id)
+	var ic: TextureRect = _UI.tex_rect(badge, ic_tex, Vector2(px, px))
+	ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	badge.mouse_filter = Control.MOUSE_FILTER_STOP
+	badge.accessibility_name = str(meta.get("a11y_label", str(meta.label)))
+	TooltipLayer.set_tip(badge, str(meta.get("a11y_label", str(meta.label))))
+	return badge
+
+
+static func _make_offence_share_bar(shares: Dictionary) -> HBoxContainer:
+	var bar_row := _UI.hbox(null, 2, "OffenceShareBar", true)
+	bar_row.custom_minimum_size = Vector2(0.0, 6.0)
+	bar_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var body_s: float = maxf(0.0, float(shares.get("body", 0.0)))
+	var qi_s: float = maxf(0.0, float(shares.get("qi", 0.0)))
+	var soul_s: float = maxf(0.0, float(shares.get("soul", 0.0)))
+	var total: float = body_s + qi_s + soul_s
+	if total <= 0.001:
+		return bar_row
+	for seg in [
+		[body_s, Color("#B04A2A")],
+		[qi_s, Color("#2B6E8C")],
+		[soul_s, Color("#6D4298")],
+	]:
+		var w: float = float(seg[0])
+		if w <= 0.001:
+			continue
+		var cr := ColorRect.new()
+		cr.color = seg[1] as Color
+		cr.custom_minimum_size = Vector2(0.0, 6.0)
+		cr.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		cr.size_flags_stretch_ratio = w / total
+		cr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		bar_row.add_child(cr)
+	return bar_row
+
+
+static func _reward_kind_icon(rkind: String) -> String:
+	match rkind:
+		"pill":
+			return "sym_pill"
+		"talisman":
+			return "sym_talisman"
+		"herb":
+			return "sym_herb"
+		"artifact":
+			return "sym_artifact"
+		"cong_phap":
+			return "sym_scroll"
+		"treasure":
+			return "sym_rarity_star"
+		"material":
+			return "sym_forge"
+	return "sym_reward"
+
+
 func _build_confirmation(v: Dictionary, g: VBoxContainer) -> void:
 	var prev: Dictionary = v.get("preview", v) if v.get("preview") is Dictionary else v
 	var step_id: String = str(prev.get("step_id", v.get("step_id", "")))
 	var wave_count: int = int(prev.get("wave_count", v.get("wave_count", 3)))
 	var from_realm: String = str(prev.get("from_realm", ""))
 	var to_realm: String = str(prev.get("to_realm", ""))
+	var realm_pair: Vector2i = _infer_step_realms(v, prev)
+	var from_realm_idx: int = realm_pair.x
+	var to_realm_idx: int = realm_pair.y
 	var step_name: String = _l10n_opt("tribulation_rules", step_id, "name", str(prev.get("step_name", "")))
 	var step_lore: String = _l10n_opt("tribulation_rules", step_id, "lore", str(prev.get("step_lore", "")))
 	var has_escape: bool = bool(prev.get("has_escape_art", false))
@@ -621,23 +991,14 @@ func _build_confirmation(v: Dictionary, g: VBoxContainer) -> void:
 		escape_warn = _t("ui.char.escape_arts_cannot_flee_a_heavenly_tribulati")
 		if escape_warn == "ui.char.escape_arts_cannot_flee_a_heavenly_tribulati":
 			escape_warn = str(prev.get("escape_warning", escape_warn))
+		escape_warn = _strip_ascii_prefix(escape_warn)
 
-	# Sticky header
+	# Dramatic Realm-Transition Hero Crest Banner in sticky header
 	var confirm_title_txt: String = (
 		_t("ui.trib.step_header_waves", {"p0": step_name, "p1": wave_count})
 		if step_name != ""
 		else _t("ui.trib.heavenly_tribulation_thien_kiep_waves", {"p0": wave_count})
 	)
-	_UI.lbl(
-		header,
-		confirm_title_txt,
-		0,
-		null,
-		false,
-		&"HeadingLabel",
-		"ConfirmTitle"
-	)
-	var hsub := Label.new()
 	var from_lbl: String = (
 		_l10n_opt("cultivation_realms", from_realm, "name", from_realm.replace("_", " ").capitalize())
 		if from_realm != ""
@@ -648,20 +1009,79 @@ func _build_confirmation(v: Dictionary, g: VBoxContainer) -> void:
 		if to_realm != ""
 		else ""
 	)
-	var step_text: String = "%s → %s · " % [from_lbl, to_lbl] if (from_lbl != "" and to_lbl != "") else ""
-	hsub.text = step_text + _t("ui.trib.foreseen_no_healing_between_waves_boss_draw")
-	hsub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	header.add_child(hsub)
+	var hero_sb := _UI.sb(Color("#1D110E"), Illustrated.BRASS, 2, 4, 14.0, 10.0, 3, Color(0.04, 0.02, 0.01, 0.48))
+	var hero := _UI.panel(header, hero_sb, "TribulationHeroBanner", true)
+	var hero_row := _UI.hbox(hero, 14, "HeroBannerRow", true)
+	var from_crest: Control = Illustrated.realm_crest(from_realm_idx, 48.0, true)
+	from_crest.name = "FromRealmCrest"
+	if from_lbl != "":
+		from_crest.mouse_filter = Control.MOUSE_FILTER_STOP
+		TooltipLayer.set_tip(from_crest, from_lbl)
+	hero_row.add_child(from_crest)
+	var center_col := _UI.vbox(hero_row, 3, "HeroCenterCol", true)
+	center_col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var title_row := _UI.hbox(center_col, 8, "HeroTitleRow", true)
+	var thunder_tex: Texture2D = UiSymbols.tex("sym_tribulation")
+	if thunder_tex != null:
+		var t_ic: TextureRect = _UI.tex_rect(title_row, thunder_tex, Vector2(24, 24))
+		t_ic.name = "HeroThunderSeal"
+		t_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		t_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var title_lbl := _UI.wlbl(
+		title_row,
+		confirm_title_txt,
+		0,
+		Color("#F5E6C4"),
+		&"HeadingLabel",
+		"ConfirmTitle",
+		true
+	)
+	title_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var sub_base: String = _t("ui.trib.foreseen_no_healing_between_waves_boss_draw")
+	var sub_spec: String = (
+		"{gold:%s} {sym:sym_breakthrough} {gold:%s}  ·  {sym:sym_warning} %s" % [from_lbl, to_lbl, sub_base]
+		if (from_lbl != "" and to_lbl != "")
+		else "{sym:sym_warning} %s" % sub_base
+	)
+	_UI.sym_rtxt(center_col, sub_spec, 14, false, true, "ConfirmSubtitle", true)
 	if step_lore != "":
-		var sl_lbl := _UI.wlbl(header, step_lore, 13, Color(Illustrated.INK, 0.85), &"", "StepLoreLabel")
-		sl_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_UI.wlbl(center_col, step_lore, 13, Color(Illustrated.BONE, 0.84), &"", "StepLoreLabel", true)
+	var to_halo := _UI.panel(
+		hero_row,
+		_UI.sb(Color(0.24, 0.16, 0.08, 0.88), Color("#E6C068"), 2, 32, 3.0, 3.0, 4, Color(0.88, 0.68, 0.25, 0.38)),
+		"ToRealmHalo"
+	)
+	to_halo.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var to_crest: Control = Illustrated.realm_crest(to_realm_idx, 56.0, true)
+	to_crest.name = "ToRealmCrest"
+	if to_lbl != "":
+		to_halo.mouse_filter = Control.MOUSE_FILTER_STOP
+		TooltipLayer.set_tip(to_halo, to_lbl)
+	else:
+		to_halo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	to_halo.add_child(to_crest)
+	_add_corner_flourishes(hero, 0.72, 18.0)
 
-	# High-stakes warning banner
+	# High-stakes warning banner (painted status_warn + sym_tribulation, zero raw ASCII "[!]")
 	var warn_box := _UI.panel(
 		g, Illustrated.box(Illustrated.CINNABAR, Illustrated.BRASS, 2, 10.0, 3), "TribulationWarningBanner", true
 	)
-	var wcol := _UI.vbox(warn_box, 4)
-	_UI.lbl(wcol, _t("ui.trib.high_stakes_warning_heavenly_tribulation"), 0, Illustrated.BONE, false, &"TitleLabel")
+	var wcol := _UI.vbox(warn_box, 5)
+	var warn_head_row := _UI.hbox(wcol, 8, "WarningHeadRow", true)
+	var warn_ic_tex: Texture2D = UiSymbols.tex("status_warn")
+	if warn_ic_tex != null:
+		var w_ic: TextureRect = _UI.tex_rect(warn_head_row, warn_ic_tex, Vector2(26, 26))
+		w_ic.name = "WarningStatusIcon"
+		w_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		w_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var warn_title_txt: String = _strip_ascii_prefix(_t("ui.trib.high_stakes_warning_heavenly_tribulation"))
+	var warn_title_lbl := _UI.wlbl(warn_head_row, warn_title_txt, 0, Illustrated.BONE, &"TitleLabel", "", true)
+	warn_title_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	if thunder_tex != null:
+		var wt_ic: TextureRect = _UI.tex_rect(warn_head_row, thunder_tex, Vector2(26, 26))
+		wt_ic.name = "WarningTribulationIcon"
+		wt_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		wt_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_UI.wlbl(
 		wcol,
 		_t("ui.trib.if_your_breakthrough_roll_succeeds_you_immed", {"p0": wave_count, "p1": wave_count}),
@@ -677,12 +1097,19 @@ func _build_confirmation(v: Dictionary, g: VBoxContainer) -> void:
 		}
 	)
 
-	# Escape-art warning (AC-TK-81)
+	# Escape-art warning (AC-TK-81, painted 18x18 status_warn, zero raw ASCII "[!]")
 	if has_escape:
 		var esc_box := _UI.panel(
 			g, Illustrated.box(Color("#4A1416"), Color("#E6A94C"), 2, 10.0, 3), "EscapeArtWarning", true
 		)
-		var esc_lbl := _UI.wlbl(esc_box, "[!] " + escape_warn, 0, Color("#FFD98A"), &"", "EscapeArtWarningLabel")
+		var esc_row := _UI.hbox(esc_box, 8, "EscapeArtWarningRow", true)
+		if warn_ic_tex != null:
+			var e_ic: TextureRect = _UI.tex_rect(esc_row, warn_ic_tex, Vector2(18, 18))
+			e_ic.name = "EscapeArtWarningIcon"
+			e_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			e_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var esc_lbl := _UI.wlbl(esc_row, escape_warn, 0, Color("#FFD98A"), &"", "EscapeArtWarningLabel", true)
+		esc_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		_UI.ctl(
 			esc_box,
 			{
@@ -700,7 +1127,7 @@ func _build_confirmation(v: Dictionary, g: VBoxContainer) -> void:
 	# Odds + Setup side by side
 	var top_grid: GridContainer = Illustrated.grid(g, 1 if compact else 2, 10)
 	_build_odds_inset(v, prev, wave_count, top_grid)
-	_build_setup_inset(Dictionary(prev.get("setup", {})), top_grid)
+	_build_setup_inset(Dictionary(prev.get("setup", {})), top_grid, from_realm_idx)
 
 	# Full Boss Pool (AC-TK-80: full profile & draw weight, NEVER any pre-rolled draw)
 	var baseline_ref: Dictionary = (
@@ -717,6 +1144,9 @@ func _build_confirmation(v: Dictionary, g: VBoxContainer) -> void:
 	)
 	confirm_btn.name = "ConfirmAttempt"
 	confirm_btn.theme_type_variation = &"CommitButton"
+	if thunder_tex != null:
+		confirm_btn.icon = thunder_tex
+		confirm_btn.add_theme_constant_override(&"icon_max_width", 18)
 	_UI.ctl(
 		confirm_btn,
 		{
@@ -746,115 +1176,180 @@ func _build_confirmation(v: Dictionary, g: VBoxContainer) -> void:
 
 
 func _build_odds_inset(v: Dictionary, prev: Dictionary, wave_count: int, parent: Control) -> void:
-	var box: VBoxContainer = section_in(parent, "odds", _t("ui.trib.attempt_odds"))
+	var box: VBoxContainer = section_in(parent, "odds", _t("ui.trib.attempt_odds"), true, "sym_odds")
 	box.name = "OddsSummary"
 	var chance: float = float(v.get("chance", prev.get("chance", -1.0)))
 	if chance >= 0.0:
 		var pct: float = chance * 100.0 if chance <= 1.0 else chance
-		row(
+		var pct_col: Color = (
+			RosewoodTheme.SEMANTIC_GOOD_PAPER
+			if pct >= 60.0
+			else (Illustrated.GILT if pct >= 30.0 else Illustrated.CINNABAR)
+		)
+		var pct_bar: ProgressBar = Illustrated.gauge(clampf(pct / 100.0, 0.0, 1.0), pct_col, 10.0)
+		pct_bar.name = "PillRollChanceGauge"
+		pct_bar.custom_minimum_size = Vector2(96.0, 10.0)
+		pct_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_icon_kv_row(
+			box,
+			"sym_odds",
 			_t("ui.trib.pill_roll_chance"),
 			"%.1f %%" % pct,
+			pct_col,
 			breakdown_tip(_t("ui.char.breakthrough_chance"), v.get("breakthrough_breakdown", {})),
-			box
+			pct_bar
 		)
 	else:
-		row(_t("ui.trib.pill_roll_chance"), _t("ui.trib.see_bottleneck_sheet"), null, box)
+		_icon_kv_row(box, "sym_odds", _t("ui.trib.pill_roll_chance"), _t("ui.trib.see_bottleneck_sheet"))
 	if v.has("backlash"):
-		row(_t("ui.trib.qi_deviation_if_roll_fails"), "%.0f %%" % float(v.get("backlash", 0.0)), null, box)
+		var bl_val: float = float(v.get("backlash", 0.0))
+		_icon_kv_row(
+			box,
+			"sym_heart_demon",
+			_t("ui.trib.qi_deviation_if_roll_fails"),
+			"%.0f %%" % bl_val,
+			Illustrated.CINNABAR if bl_val > 0.0 else Illustrated.INK
+		)
 	var pill_name: String = str(v.get("pill", ""))
 	if pill_name != "":
 		var pq: int = int(v.get("pill_quality", -1))
-		row(
+		_icon_kv_row(
+			box,
+			"sym_pill",
 			_t("ui.focus.breakthrough_pill"),
 			_t("ui.trib.pill_with_quality", {"p0": pill_name, "p1": pq}) if pq >= 0 else pill_name,
-			null,
-			box
+			Illustrated.GILT
 		)
 	elif v.has("pill"):
-		row(_t("ui.focus.breakthrough_pill"), _t("ui.trib.none_held_bare_attempt"), null, box)
+		_icon_kv_row(
+			box,
+			"sym_pill",
+			_t("ui.focus.breakthrough_pill"),
+			_t("ui.trib.none_held_bare_attempt"),
+			Color(Illustrated.INK, 0.72)
+		)
 	if v.has("talisman"):
 		var tal_raw: String = str(v.get("talisman", "none"))
 		var tal_disp: String = tal_raw
+		var tal_col: Color = Illustrated.INK
 		match tal_raw:
 			"held":
 				tal_disp = _t("ui.trib.talisman_held")
+				tal_col = RosewoodTheme.SEMANTIC_GOOD_PAPER
 			"used":
 				tal_disp = _t("ui.trib.talisman_used")
+				tal_col = Illustrated.GILT
 			"none":
 				tal_disp = _t("ui.trib.talisman_none")
-		row(_t("ui.trib.breakthrough_talisman"), tal_disp, null, box)
-	row(
+				tal_col = Color(Illustrated.INK, 0.72)
+		_icon_kv_row(box, "sym_talisman", _t("ui.trib.breakthrough_talisman"), tal_disp, tal_col)
+	_icon_kv_row(
+		box,
+		"sym_tribulation",
 		_t("ui.trib.tribulation_waves"),
 		_t("ui.trib.consecutive_boss_waves", {"p0": wave_count}),
+		Illustrated.INK,
 		{
 			"title": _t("ui.trib.wave_count"),
 			"fact": "%d" % wave_count,
 			"summary": _t("ui.trib.distinct_bosses_drawn_weighted_without_repla")
-		},
-		box
+		}
 	)
-	var draw_note: Label = line(_t("ui.trib.boss_draw_is_sealed_until_each_wave_starts_n"), box)
-	draw_note.name = "DrawHiddenNote"
-	draw_note.add_theme_color_override("font_color", Color(Illustrated.INK, 0.78))
+	var draw_row := _UI.hbox(box, 6, "DrawHiddenRow", true)
+	var lock_tex: Texture2D = UiSymbols.tex("status_lock")
+	if lock_tex != null:
+		var lock_ic: TextureRect = _UI.tex_rect(draw_row, lock_tex, Vector2(15, 15))
+		lock_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		lock_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var draw_note := _UI.wlbl(
+		draw_row,
+		_t("ui.trib.boss_draw_is_sealed_until_each_wave_starts_n"),
+		13,
+		Color(Illustrated.INK, 0.78),
+		&"",
+		"DrawHiddenNote",
+		true
+	)
+	draw_note.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 
 
-func _build_setup_inset(setup: Dictionary, parent: Control) -> void:
-	var box: VBoxContainer = section_in(parent, "setup", _t("ui.trib.your_setup_locked_on_confirm"))
+func _build_setup_inset(setup: Dictionary, parent: Control, realm_idx: int = 3) -> void:
+	var box: VBoxContainer = section_in(parent, "setup", _t("ui.trib.your_setup_locked_on_confirm"), true, "status_combat")
 	box.name = "SetupSummary"
 	if setup.is_empty():
 		line(_t("ui.trib.current_character_build_and_equipment"), box)
 		return
 	var rlabel: String = str(setup.get("realm_label", ""))
 	if rlabel != "":
-		row(
+		_icon_kv_row(
+			box,
+			UiSymbols.realm_id(realm_idx),
 			_t("ui.trib.fighting_as"),
 			rlabel,
+			Illustrated.INK,
 			{
 				"title": _t("ui.trib.pre_breakthrough_realm"),
 				"summary": _t("ui.trib.you_fight_every_wave_at_your_pre_breakthroug")
-			},
-			box
+			}
 		)
-	row(_t("ui.trib.starting_vitality"), format_pct(float(setup.get("vitality", 1.0))), null, box)
+	var vit: float = clampf(float(setup.get("vitality", 1.0)), 0.0, 1.0)
+	var vit_col: Color = (
+		RosewoodTheme.SEMANTIC_GOOD_PAPER
+		if vit >= 0.80
+		else (Color("#8B5A1E") if vit >= 0.50 else Illustrated.CINNABAR)
+	)
+	var vit_bar: ProgressBar = Illustrated.gauge(vit, vit_col, 9.0)
+	vit_bar.name = "StartingVitalityGauge"
+	vit_bar.custom_minimum_size = Vector2(88.0, 9.0)
+	vit_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_icon_kv_row(box, "sym_hp", _t("ui.trib.starting_vitality"), format_pct(vit), vit_col, null, vit_bar)
 	var diag_id: String = str(setup.get("diagram_id", ""))
-	row(_t("ui.trib.formation"), diag_id if diag_id != "" else _t("ui.fight.plain_row"), null, box)
+	var diag_disp: String = _display_name_for(diag_id, "combat_diagrams") if diag_id != "" else _t("ui.fight.plain_row")
+	_icon_kv_row(box, "sym_formation", _t("ui.trib.formation"), diag_disp)
+	if diag_id != "" and not diag_disp.contains(diag_id):
+		var id_meta := _UI.lbl(box, diag_id, 0, null, false, &"", "FormationIdMeta")
+		id_meta.visible = false
+		id_meta.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var ptags: Array = Array(setup.get("place_tags", []))
 	var tag_strs: PackedStringArray = []
 	for pt in ptags:
 		tag_strs.append(str(pt))
 	if not tag_strs.has("tribulation"):
 		tag_strs.append("tribulation")
-	row(_t("ui.trib.ground_tags"), ", ".join(tag_strs), null, box)
+	_icon_kv_row(box, "win_places", _t("ui.trib.ground_tags"), ", ".join(tag_strs))
 	var arts: Array = Array(setup.get("arts", []))
-	row(
-		_t("ui.trib.slotted_arts", {"p0": arts.size()}),
-		", ".join(arts.map(func(a): return str(a))) if not arts.is_empty() else _t("ui.fight.none"),
-		null,
-		box
-	)
+	if arts.is_empty():
+		_icon_kv_row(box, "sym_atk", _t("ui.trib.slotted_arts", {"p0": 0}), _t("ui.fight.none"), Color(Illustrated.INK, 0.72))
+	else:
+		var arts_flow: HFlowContainer = _icon_flow_row(box, "sym_atk", _t("ui.trib.slotted_arts", {"p0": arts.size()}))
+		for raw_a in arts:
+			var a_id: String = str((raw_a as Dictionary).get("id", "")) if raw_a is Dictionary else str(raw_a)
+			var a_disp: String = _display_name_for(raw_a, "combat_library")
+			arts_flow.add_child(_make_icon_chip(_art_icon_tex(a_id), a_disp))
 	var tals: Dictionary = setup.get("talismans", {}) if setup.get("talismans") is Dictionary else {}
-	var tal_parts: PackedStringArray = []
-	for tk in tals.keys():
-		tal_parts.append("%s ×%d" % [str(tk), int(tals[tk])])
-	row(
-		_t("ui.trib.prepared_talismans"),
-		", ".join(tal_parts) if not tal_parts.is_empty() else _t("ui.fight.none"),
-		null,
-		box
-	)
+	if tals.is_empty():
+		_icon_kv_row(box, "sym_talisman", _t("ui.trib.prepared_talismans"), _t("ui.fight.none"), Color(Illustrated.INK, 0.72))
+	else:
+		var tals_flow: HFlowContainer = _icon_flow_row(box, "sym_talisman", _t("ui.trib.prepared_talismans"))
+		for tk in tals.keys():
+			var tk_s: String = str(tk)
+			var tk_disp: String = _display_name_for(tk_s, "talismans")
+			tals_flow.add_child(_make_icon_chip(_talisman_icon_tex(tk_s), "%s ×%d" % [tk_disp, int(tals[tk])]))
 	if setup.has("run_pb_charges") or setup.get("slotted_phu_bao") is Dictionary:
 		var spb: Dictionary = Dictionary(setup.get("slotted_phu_bao", {}))
 		var pb_c: int = int(setup.get("run_pb_charges", spb.get("charges", 0)))
 		var pb_m: int = maxi(1, int(setup.get("max_pb_charges", spb.get("max_charges", 3))))
 		var pb_armed: bool = bool(setup.get("phu_bao_armed", false))
-		row(
+		_icon_kv_row(
+			box,
+			"sym_rarity_star",
 			_t("ui.trib.phu_bao_carry_over"),
 			"%d/%d · %s" % [pb_c, pb_m, _t("ui.fight.armed") if pb_armed else _t("ui.fight.safe")],
+			Illustrated.GILT if pb_armed else Illustrated.INK,
 			{
 				"title": _t("ui.trib.tribulation_phu_bao_carry_over"),
 				"summary": _t("ui.trib.phu_bao_charges_and_combat_talisman_per_figh")
-			},
-			box
+			}
 		)
 
 
@@ -864,7 +1359,9 @@ func _build_boss_pool_inset(
 	var box: VBoxContainer = section_in(
 		parent,
 		"pool",
-		_t("ui.trib.tribulation_boss_pool_bosses_drawn_without_r", {"p0": pool.size(), "p1": wave_count})
+		_t("ui.trib.tribulation_boss_pool_bosses_drawn_without_r", {"p0": pool.size(), "p1": wave_count}),
+		true,
+		"sym_tribulation"
 	)
 	box.name = "BossPool"
 	if pool.is_empty():
@@ -901,16 +1398,19 @@ func _boss_pool_card(b: Dictionary, total_weight: float, baseline_ref: Dictionar
 	var shares: Dictionary = b.get("off_shares", {}) if b.get("off_shares") is Dictionary else {}
 	var resist: Dictionary = b.get("resist", {}) if b.get("resist") is Dictionary else {}
 	var reward_lbl: String = _l10n_opt("tribulation_bosses", bid, "reward_label", str(b.get("reward_label", "")))
-	var card := _UI.panel(
-		null, Illustrated.box(Illustrated.PAPER_TILE, Illustrated.BRASS_DIM, 1, 8.0, 2), "BossCard_" + bid, true
-	)
+	var elem_ids: Array[String] = _boss_element_ids(b)
+	var accent_col: Color = Color("#9A4024") if mk == "body" else (Color("#6A4094") if mk == "soul" else Illustrated.GILT)
+	var card_sb := _UI.sb(Illustrated.PAPER_TILE, Illustrated.BRASS_DIM, 1, 3, 9.0, 8.0, 1, Color(0.10, 0.06, 0.03, 0.14))
+	card_sb.border_width_left = 3
+	card_sb.border_color = accent_col
+	var card := _UI.panel(null, card_sb, "BossCard_" + bid, true)
 	card.focus_mode = Control.FOCUS_ALL
-	var col := _UI.vbox(card, 3)
+	var col := _UI.vbox(card, 4)
 	var boss_tex: Texture2D = PortraitPicker.tribulation_texture(bid, 1)
 	var head_col: VBoxContainer = col
 	if boss_tex != null:
 		var head_row := _UI.hbox(col, 8, "", true)
-		var med: Control = Illustrated.medallion(boss_tex, 48.0 if compact else 52.0, false, l_card)
+		var med: Control = Illustrated.medallion(boss_tex, 50.0 if compact else 56.0, false, l_card)
 		med.name = "BossPortrait_" + bid
 		_UI.ctl(med, {"sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE})
 		head_row.add_child(med)
@@ -918,32 +1418,62 @@ func _boss_pool_card(b: Dictionary, total_weight: float, baseline_ref: Dictionar
 	var top := _UI.hbox(head_col, 6)
 	var prov_tag: String = (" " + _t("ui.trib.provisional_tag")) if bool(b.get("provisional", false)) else ""
 	_UI.wlbl(top, bname + prov_tag, 0, null, &"HeadingLabel", "", true)
-	_UI.lbl(
-		top,
+	if not elem_ids.is_empty():
+		var elem_row := _UI.hbox(top, 3)
+		elem_row.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		for eid in elem_ids:
+			elem_row.add_child(_make_element_badge(eid, 16.0, l_card))
+	var weight_row := _UI.hbox(head_col, 6, "", true)
+	var w_lbl := _UI.lbl(
+		weight_row,
 		_t("ui.trib.weight", {"p0": "%.1f" % (w), "p1": format_pct(w_share)}),
-		0,
-		null,
+		13,
+		Illustrated.GILT,
 		false,
 		&"RowLabel",
 		"BossWeight_" + bid
 	)
+	w_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var w_bar: ProgressBar = Illustrated.gauge(clampf(w_share * 2.5, 0.08, 1.0), accent_col, 7.0)
+	w_bar.name = "BossWeightBar_" + bid
+	w_bar.custom_minimum_size = Vector2(44.0, 7.0)
+	w_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	weight_row.add_child(w_bar)
+	var threat_row := _UI.hbox(head_col, 5, "", true)
+	var threat_sym: String = "sym_atk" if mk == "body" else ("sym_than_thuc" if mk == "soul" else "sym_qi")
+	var th_tex: Texture2D = UiSymbols.tex(threat_sym)
+	if th_tex != null:
+		var th_ic: TextureRect = _UI.tex_rect(threat_row, th_tex, Vector2(15, 15))
+		th_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		th_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if r_b > 0.0:
 		_UI.wlbl(
-			head_col,
+			threat_row,
 			_t(
 				"ui.trib.threat_pool_power",
 				{"p0": mk_label, "p1": "%.2f" % (mult), "p2": format_pct(r_b)}
-			)
+			),
+			14,
+			null,
+			&"",
+			"",
+			true
 		)
 	else:
 		_UI.wlbl(
-			head_col,
+			threat_row,
 			_t(
 				"ui.trib.threat_pool_off_ehp",
 				{"p0": mk_label, "p1": "%.2f" % (mult), "p2": "%.0f" % (off_est), "p3": "%.0f" % (ehp_est)}
-			)
+			),
+			14,
+			null,
+			&"",
+			"",
+			true
 		)
 	if not shares.is_empty():
+		col.add_child(_make_offence_share_bar(shares))
 		_UI.wlbl(
 			col,
 			_t(
@@ -954,24 +1484,42 @@ func _boss_pool_card(b: Dictionary, total_weight: float, baseline_ref: Dictionar
 					"p2": format_pct(float(shares.get("soul", 0.0)))
 				}
 			),
-			0,
+			13,
 			Color(Illustrated.INK, 0.8)
 		)
 	if btact != "":
-		_UI.wlbl(col, _t("ui.trib.tactical_cue", {"p0": btact}), 12, Color("#5C4018"), &"", "BossTactical_" + bid)
+		var tact_row := _UI.hbox(col, 5, "", true)
+		var star_tex: Texture2D = UiSymbols.tex("status_star")
+		if star_tex != null:
+			var s_ic: TextureRect = _UI.tex_rect(tact_row, star_tex, Vector2(14, 14))
+			s_ic.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+			s_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_UI.wlbl(tact_row, _t("ui.trib.tactical_cue", {"p0": btact}), 12, Color("#5C4018"), &"", "BossTactical_" + bid, true)
 	var art_labels: PackedStringArray = []
 	for raw_a in arts:
 		var aid: String = str(raw_a)
-		art_labels.append(_l10n_opt("combat_library", aid, "name", aid))
+		art_labels.append(_l10n_opt("combat_library", aid, "name", _humanize_id(aid)))
 	var arts_text: String = ", ".join(art_labels) if not art_labels.is_empty() else _t("ui.fight.none")
-	_UI.wlbl(col, _t("ui.trib.arts", {"p0": arts.size(), "p1": arts_text}))
+	_UI.wlbl(col, _t("ui.trib.arts", {"p0": arts.size(), "p1": arts_text}), 13)
 	var res_parts: PackedStringArray = []
 	for rk in resist.keys():
 		res_parts.append("%s %+.0f" % [dtype_label(str(rk), l_card), float(resist[rk])])
 	if not res_parts.is_empty():
-		_UI.wlbl(col, _t("ui.trib.resistances", {"p0": ", ".join(res_parts)}), 0, Color(Illustrated.INK, 0.82))
+		var res_row := _UI.hbox(col, 5, "", true)
+		var sh_tex: Texture2D = UiSymbols.tex("sym_def")
+		if sh_tex != null:
+			var sh_ic: TextureRect = _UI.tex_rect(res_row, sh_tex, Vector2(14, 14))
+			sh_ic.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+			sh_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_UI.wlbl(res_row, _t("ui.trib.resistances", {"p0": ", ".join(res_parts)}), 13, Color(Illustrated.INK, 0.82), &"", "", true)
 	if reward_lbl != "":
-		_UI.wlbl(col, _t("ui.trib.defeat_reward_offer", {"p0": reward_lbl}), 0, Illustrated.GILT)
+		var rew_row := _UI.hbox(col, 5, "", true)
+		var rw_tex: Texture2D = UiSymbols.tex("sym_reward")
+		if rw_tex != null:
+			var rw_ic: TextureRect = _UI.tex_rect(rew_row, rw_tex, Vector2(14, 14))
+			rw_ic.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+			rw_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_UI.wlbl(rew_row, _t("ui.trib.defeat_reward_offer", {"p0": reward_lbl}), 13, Illustrated.GILT, &"", "", true)
 	card.accessibility_name = (
 		"%s, %s, weight %.1f (%s), pool mult %.2f, arts %s" % [bname, mk_label, w, format_pct(w_share), mult, arts_text]
 	)
@@ -1000,7 +1548,7 @@ func _boss_pool_card(b: Dictionary, total_weight: float, baseline_ref: Dictionar
 		for raw_e in effects:
 			var eid: String = str(raw_e)
 			if eid != "":
-				eff_labels.append(_l10n_opt("combat_effects", eid, "name", eid))
+				eff_labels.append(_l10n_opt("combat_effects", eid, "name", _humanize_id(eid)))
 		if not eff_labels.is_empty():
 			tip_lines.append(_t("ui.trib.effects", {"p0": ", ".join(eff_labels)}))
 	if not res_parts.is_empty():
@@ -1031,9 +1579,30 @@ func _build_result(v: Dictionary, g: VBoxContainer) -> void:
 	var shown_n: int = clampi(_revealed_count, 0, waves.size())
 	if shown_n == 0 and not waves.is_empty():
 		shown_n = waves.size()
+	var realm_pair: Vector2i = _infer_step_realms(v, v)
 
-	# Sticky header
-	var htitle := _UI.lbl(null, "", 0, null, false, &"", "ResultTitle")
+	# Dramatic Outcome Crest Banner in sticky header
+	var hero_bg: Color = (
+		Color("#172C1E") if (_final_shown and survived) else (Color("#2B1113") if _final_shown else Color("#1D110E"))
+	)
+	var hero_edge: Color = Color("#E6C068") if (_final_shown and survived) else Illustrated.BRASS
+	var res_hero := _UI.panel(
+		header, _UI.sb(hero_bg, hero_edge, 2, 4, 14.0, 9.0, 2, Color(0.04, 0.02, 0.01, 0.42)), "TribulationResultHero", true
+	)
+	var rrow := _UI.hbox(res_hero, 12, "ResultHeroRow", true)
+	var left_sym_id: String = (
+		"achievement_earned" if (_final_shown and survived) else ("status_warn" if _final_shown else "sym_tribulation")
+	)
+	var left_tex: Texture2D = UiSymbols.tex(left_sym_id)
+	if left_tex != null:
+		var lic_fr := _UI.panel(rrow, _UI.sb(Color("#1A0F0A"), hero_edge, 1, 4, 4.0, 4.0))
+		lic_fr.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		lic_fr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var lic: TextureRect = _UI.tex_rect(lic_fr, left_tex, Vector2(36, 36))
+		lic.name = "ResultOutcomeCrest"
+		lic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var htitle := _UI.wlbl(rrow, "", 0, Color("#F5E6C4"), &"HeadingLabel", "ResultTitle", true)
+	htitle.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	if _final_shown:
 		htitle.text = (
 			(_t("ui.trib.heavenly_tribulation_survived_waves_cleared", {"p0": waves_cleared, "p1": wave_count}))
@@ -1042,12 +1611,21 @@ func _build_result(v: Dictionary, g: VBoxContainer) -> void:
 		)
 	else:
 		htitle.text = _t("ui.trib.heavenly_tribulation_wave_of", {"p0": shown_n, "p1": wave_count})
-	htitle.theme_type_variation = &"HeadingLabel"
-	header.add_child(htitle)
+	if _final_shown and survived:
+		var rcrest: Control = Illustrated.realm_crest(realm_pair.y, 44.0, true)
+		rcrest.name = "ResultTargetRealmCrest"
+		rrow.add_child(rcrest)
+	else:
+		var rt_tex: Texture2D = UiSymbols.tex("sym_tribulation")
+		if rt_tex != null:
+			var ric: TextureRect = _UI.tex_rect(rrow, rt_tex, Vector2(32, 32))
+			ric.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			ric.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_add_corner_flourishes(res_hero, 0.65, 16.0)
 
 	# Waves section
 	var waves_box: VBoxContainer = section_in(
-		g, "waves", _t("ui.trib.tribulation_waves_2", {"p0": shown_n, "p1": wave_count})
+		g, "waves", _t("ui.trib.tribulation_waves_2", {"p0": shown_n, "p1": wave_count}), true, "sym_tribulation"
 	)
 	waves_box.name = "WavesSection"
 	if waves.is_empty():
@@ -1103,9 +1681,11 @@ func _build_result(v: Dictionary, g: VBoxContainer) -> void:
 		_build_failure_outcome(v, g)
 	var notes: Array = Array(v.get("notes", []))
 	if not notes.is_empty():
-		var notes_box: VBoxContainer = section_in(g, "notes", _t("ui.trib.tribulation_log_notes"))
+		var notes_box: VBoxContainer = section_in(g, "notes", _t("ui.trib.tribulation_log_notes"), true, "sym_chronicle")
 		for n in notes:
-			line("• " + str(n), notes_box)
+			var note_bb: String = UiSymbols.auto_decorate_line("• " + str(n), 14, true)
+			var note_r: RichTextLabel = _UI.rtxt(notes_box, note_bb, 14, Illustrated.INK, true, "", true)
+			note_r.theme_type_variation = &"PaperRichText"
 
 	# Action bar
 	var cont := _UI.btn(
@@ -1143,7 +1723,7 @@ func _wave_card(idx: int, w: Dictionary, wave_count: int) -> PanelContainer:
 	var header_text: String = format_wave_header(w_disp, wave_count, l_wave)
 	var card := _UI.panel(null, null, "WaveCard_%d" % k)
 	var edge: Color = Color("#2C6E49") if cleared else Illustrated.CINNABAR
-	_UI.ctl(card, {"sb": Illustrated.box(Illustrated.PAPER_TILE, edge, 2, 6.0, 2), "sfh": Control.SIZE_EXPAND_FILL})
+	_UI.ctl(card, {"sb": Illustrated.box(Illustrated.PAPER_TILE, edge, 2, 7.0, 3), "sfh": Control.SIZE_EXPAND_FILL})
 	var boss_tex: Texture2D = PortraitPicker.tribulation_texture(bid, wave_portrait_phase(w, 1))
 	var col: VBoxContainer
 	if boss_tex != null:
@@ -1152,13 +1732,20 @@ func _wave_card(idx: int, w: Dictionary, wave_count: int) -> PanelContainer:
 		med.name = "WaveBossPortrait_%d" % k
 		_UI.ctl(med, {"sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE})
 		outer.add_child(med)
-		col = _UI.vbox(outer, 2, "", true)
+		col = _UI.vbox(outer, 3, "", true)
 	else:
-		col = _UI.vbox(card, 2)
+		col = _UI.vbox(card, 3)
 	var top := _UI.hbox(col, 8)
 	_UI.wlbl(top, header_text, 0, null, &"HeadingLabel", "WaveHeader_%d" % k, true)
+	var st_box := _UI.hbox(top, 4)
+	st_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var st_tex: Texture2D = UiSymbols.tex("sym_check_ok" if cleared else "sym_cross_no")
+	if st_tex != null:
+		var st_ic: TextureRect = _UI.tex_rect(st_box, st_tex, Vector2(16, 16))
+		st_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		st_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_UI.lbl(
-		top,
+		st_box,
 		("✓ " + _t("ui.trib.cleared")) if cleared else ("✗ " + _t("ui.trib.failed")),
 		0,
 		Color("#1F5E2E") if cleared else Illustrated.CINNABAR,
@@ -1167,9 +1754,11 @@ func _wave_card(idx: int, w: Dictionary, wave_count: int) -> PanelContainer:
 		"WaveStatus_%d" % k
 	)
 
-	# Health / Qi start-vs-end summary
-	var hp_pct: String = format_pct(hp_end / hp_max) if hp_max > 0.0 else "—"
-	var qi_pct: String = format_pct(qi_end / qi_max) if qi_max > 0.0 else "—"
+	# Health / Qi start-vs-end summary + compact visual gauges
+	var hp_share: float = clampf(hp_end / hp_max, 0.0, 1.0) if hp_max > 0.0 else 0.0
+	var qi_share: float = clampf(qi_end / qi_max, 0.0, 1.0) if qi_max > 0.0 else 0.0
+	var hp_pct: String = format_pct(hp_share) if hp_max > 0.0 else "—"
+	var qi_pct: String = format_pct(qi_share) if qi_max > 0.0 else "—"
 	_UI.wlbl(
 		col,
 		_t(
@@ -1191,6 +1780,27 @@ func _wave_card(idx: int, w: Dictionary, wave_count: int) -> PanelContainer:
 		&"",
 		"WaveSummary_%d" % k
 	)
+	if hp_max > 0.0 or qi_max > 0.0:
+		var bars_row := _UI.hbox(col, 10, "WaveVitalsRow_%d" % k, true)
+		if hp_max > 0.0:
+			var hp_tex: Texture2D = UiSymbols.tex("sym_hp")
+			if hp_tex != null:
+				var hp_ic: TextureRect = _UI.tex_rect(bars_row, hp_tex, Vector2(14, 14))
+				hp_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+				hp_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var hp_col: Color = Color("#2C6E49") if hp_share >= 0.50 else (Color("#9C6822") if hp_share >= 0.25 else Illustrated.CINNABAR)
+			var hp_bar: ProgressBar = Illustrated.gauge(hp_share, hp_col, 8.0)
+			hp_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			bars_row.add_child(hp_bar)
+		if qi_max > 0.0:
+			var qi_tex: Texture2D = UiSymbols.tex("sym_qi")
+			if qi_tex != null:
+				var qi_ic: TextureRect = _UI.tex_rect(bars_row, qi_tex, Vector2(14, 14))
+				qi_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+				qi_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var qi_bar: ProgressBar = Illustrated.gauge(qi_share, Color("#2B6E8C"), 8.0)
+			qi_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			bars_row.add_child(qi_bar)
 	var has_run_pb: bool = w.has("run_pb_charges")
 	var run_rem: Dictionary = w.get("run_remaining", {}) if w.get("run_remaining") is Dictionary else {}
 	if has_run_pb or not run_rem.is_empty():
@@ -1200,13 +1810,20 @@ func _wave_card(idx: int, w: Dictionary, wave_count: int) -> PanelContainer:
 			tal_bits.append(_t("ui.trib.phu_bao", {"p0": int(w.get("run_pb_charges", 0)), "p1": max_pb}))
 		for slot_k in run_rem.keys():
 			tal_bits.append("%s ×%d" % [str(slot_k), int(run_rem[slot_k])])
+		var wtal_row := _UI.hbox(col, 5, "", true)
+		var tal_tex: Texture2D = UiSymbols.tex("sym_talisman")
+		if tal_tex != null:
+			var tic: TextureRect = _UI.tex_rect(wtal_row, tal_tex, Vector2(15, 15))
+			tic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			tic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_UI.wlbl(
-			col,
+			wtal_row,
 			_t("ui.trib.carry_over_stock_after_wave", {"p0": " · ".join(tal_bits)}),
 			12,
 			Color("#5C4018"),
 			&"",
-			"WaveTalismans_%d" % k
+			"WaveTalismans_%d" % k,
+			true
 		)
 	var meta_row := _UI.hbox(col, 10)
 	var meta_lbl := Label.new()
@@ -1216,6 +1833,10 @@ func _wave_card(idx: int, w: Dictionary, wave_count: int) -> PanelContainer:
 	_UI.ctl(meta_lbl, {"fc": Color(Illustrated.INK, 0.78), "sfh": Control.SIZE_EXPAND_FILL})
 	meta_row.add_child(meta_lbl)
 	var watch := _UI.btn(meta_row, _t("ui.trib.watch_fight"), Callable(), "WatchFight_%d" % k)
+	var combat_tex: Texture2D = UiSymbols.tex("status_combat")
+	if combat_tex != null:
+		watch.icon = combat_tex
+		watch.add_theme_constant_override(&"icon_max_width", 16)
 	watch.accessibility_name = _t("ui.trib.watch_fight_wave_of_against", {"p0": k, "p1": wave_count, "p2": bname})
 	var log_n: int = Array(w.get("log_rows", [])).size()
 	TooltipLayer.set_tip(
@@ -1270,19 +1891,36 @@ static func _wave_replay_payload(idx: int, w: Dictionary, wave_count: int, loc: 
 
 
 func _build_survival_outcome(v: Dictionary, g: VBoxContainer) -> void:
-	var box: VBoxContainer = section_in(g, "outcome", _t("ui.trib.tribulation_survived_ascension_spoils"))
+	var box: VBoxContainer = section_in(
+		g, "outcome", _t("ui.trib.tribulation_survived_ascension_spoils"), true, "achievement_earned"
+	)
 	box.name = "TribulationOutcome"
-	var banner := _UI.panel(box, Illustrated.box(Color("#1F3B28"), Illustrated.BRASS, 2, 6.0, 3), "SurvivalBanner")
-	_UI.wlbl(
-		banner,
+	var banner := _UI.panel(box, Illustrated.box(Color("#1F3B28"), Illustrated.BRASS, 2, 10.0, 3), "SurvivalBanner", true)
+	var b_row := _UI.hbox(banner, 10, "SurvivalBannerRow", true)
+	var ach_tex: Texture2D = UiSymbols.tex("achievement_earned")
+	if ach_tex != null:
+		var a_ic: TextureRect = _UI.tex_rect(b_row, ach_tex, Vector2(36, 36))
+		a_ic.name = "SurvivalCrestIcon"
+		a_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		a_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var s_lbl := _UI.wlbl(
+		b_row,
 		_t(
 			"ui.trib.all_waves_cleared_you_cross_into_the_next_re",
 			{"p0": int(v.get("waves_cleared", v.get("wave_count", 3)))}
 		),
 		0,
 		Illustrated.BONE,
-		&"TitleLabel"
+		&"TitleLabel",
+		"",
+		true
 	)
+	s_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var bt_tex: Texture2D = UiSymbols.tex("sym_breakthrough")
+	if bt_tex != null:
+		var bt_ic: TextureRect = _UI.tex_rect(b_row, bt_tex, Vector2(32, 32))
+		bt_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		bt_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	# Lasting Buff (per-step W budget, e.g. 40 W Step 1 / 60 W Step 2)
 	var pend: Dictionary = v.get("pending_reward", {}) if v.get("pending_reward") is Dictionary else {}
@@ -1290,10 +1928,15 @@ func _build_survival_outcome(v: Dictionary, g: VBoxContainer) -> void:
 	if buff.is_empty() and pend.get("buff") is Dictionary:
 		buff = pend.buff
 	var buff_panel := _UI.panel(
-		box, Illustrated.box(Illustrated.PAPER_TILE, Illustrated.BRASS, 1, 6.0, 2), "TemperedBuffPanel"
+		box, Illustrated.box(Illustrated.PAPER_TILE, Illustrated.BRASS, 1, 8.0, 3), "TemperedBuffPanel", true
 	)
 	buff_panel.focus_mode = Control.FOCUS_ALL
-	var bcol := _UI.vbox(buff_panel, 2)
+	var bcol := _UI.vbox(buff_panel, 4)
+	var bhead_row := _UI.hbox(bcol, 6, "", true)
+	if bt_tex != null:
+		var bi_ic: TextureRect = _UI.tex_rect(bhead_row, bt_tex, Vector2(20, 20))
+		bi_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		bi_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var btitle := Label.new()
 	var buff_step_id: String = str(buff.get("step_id", pend.get("step_id", v.get("step_id", ""))))
 	var buff_src: String = str(buff.get("source", "tribulation_tempered"))
@@ -1308,13 +1951,21 @@ func _build_survival_outcome(v: Dictionary, g: VBoxContainer) -> void:
 	btitle.text = _t("ui.trib.lasting_buff_w", {"p0": buff_label, "p1": buff_src, "p2": budget_w})
 	btitle.theme_type_variation = &"HeadingLabel"
 	btitle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	bcol.add_child(btitle)
+	btitle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bhead_row.add_child(btitle)
+	_UI.filigree_rule(bcol, 8.0)
 	var l_buff: Loc = _loc()
 	var mod_lines: Array = []
 	for raw_m in Array(buff.get("mods", [])):
 		if raw_m is Dictionary:
 			mod_lines.append(format_mod_line(raw_m as Dictionary, l_buff))
-	var m_lbl := _UI.wlbl(bcol, "")
+	var m_row := _UI.hbox(bcol, 6, "", true)
+	var mark_tex: Texture2D = UiSymbols.tex("sym_dao_mark")
+	if mark_tex != null:
+		var mk_ic: TextureRect = _UI.tex_rect(m_row, mark_tex, Vector2(16, 16))
+		mk_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		mk_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var m_lbl := _UI.wlbl(m_row, "", 0, RosewoodTheme.SEMANTIC_GOOD_PAPER, &"", "", true)
 	m_lbl.text = (
 		"  • " + _t("ui.trib.tribulation_tempered_active_for_the_rest_of")
 		if mod_lines.is_empty()
@@ -1341,7 +1992,13 @@ func _build_survival_outcome(v: Dictionary, g: VBoxContainer) -> void:
 	if choices.is_empty() and not claimed:
 		choices = Array(v.get("reward_choices", []))
 	var picker := _UI.vbox(box, 6, "RewardPicker")
-	_UI.lbl(picker, _t("ui.trib.choose_one_tribulation_reward"), 0, null, false, &"RowLabel")
+	var pick_head := _UI.hbox(picker, 6)
+	var rw_tex: Texture2D = UiSymbols.tex("sym_reward")
+	if rw_tex != null:
+		var rw_ic: TextureRect = _UI.tex_rect(pick_head, rw_tex, Vector2(16, 16))
+		rw_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		rw_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_UI.lbl(pick_head, _t("ui.trib.choose_one_tribulation_reward"), 0, null, false, &"RowLabel")
 	if claimed:
 		line(_t("ui.trib.tribulation_reward_claimed"), picker)
 	elif choices.is_empty():
@@ -1367,16 +2024,30 @@ func _reward_choice_card(idx: int, ch: Dictionary) -> PanelContainer:
 	var rkind_lbl: String = reward_kind_label(rkind, _loc())
 	var qty: int = int(ch.get("qty", 1))
 	var rarity: int = int(ch.get("rarity", 1))
-	var card := _UI.panel(
-		null, Illustrated.box(Illustrated.PAPER_TILE, Illustrated.BRASS, 2, 6.0, 2), "RewardCard_%d" % idx, true
-	)
-	var col := _UI.vbox(card, 3)
-	_UI.wlbl(col, "%d) %s" % [idx + 1, label], 0, null, &"HeadingLabel")
+	var rar_col: Color = RosewoodTheme.rarity_bar_color(clampi(rarity - 1, 0, 5))
+	var card_sb := _UI.sb(Illustrated.PAPER_TILE, rar_col, 2, 3, 8.0, 8.0, 1, Color(0.10, 0.06, 0.03, 0.14))
+	var card := _UI.panel(null, card_sb, "RewardCard_%d" % idx, true)
+	var col := _UI.vbox(card, 4)
+	var top_row := _UI.hbox(col, 6, "", true)
+	var rk_tex: Texture2D = UiSymbols.tex(_reward_kind_icon(rkind))
+	if rk_tex != null:
+		var fr := _UI.panel(top_row, _UI.sb(Color("#1A110B"), rar_col, 1, 3, 2.0, 2.0))
+		fr.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		fr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var ric: TextureRect = _UI.tex_rect(fr, rk_tex, Vector2(22, 22))
+		ric.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_UI.wlbl(top_row, "%d) %s" % [idx + 1, label], 0, null, &"HeadingLabel", "", true)
+	var meta_row := _UI.hbox(col, 5, "", true)
+	var star_tex: Texture2D = UiSymbols.tex("sym_rarity_star")
+	if star_tex != null:
+		var sic: TextureRect = _UI.tex_rect(meta_row, star_tex, Vector2(15, 15))
+		sic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		sic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_UI.lbl(
-		col,
+		meta_row,
 		_t("ui.trib.qty_rarity", {"p0": rkind_lbl, "p1": qty, "p2": rarity}),
 		0,
-		Color(Illustrated.INK, 0.78)
+		RosewoodTheme.rarity_color_paper(clampi(rarity - 1, 0, 5))
 	)
 	var pick: Button = action_button(_t("ui.trib.choose_reward"), "choose_tribulation_reward", [idx], col)
 	pick.name = "ChooseReward_%d" % idx
@@ -1400,9 +2071,9 @@ func _reward_choice_card(idx: int, ch: Dictionary) -> PanelContainer:
 
 
 func _build_failure_outcome(v: Dictionary, g: VBoxContainer) -> void:
-	var box: VBoxContainer = section_in(g, "outcome", _t("ui.trib.tribulation_failed"))
+	var box: VBoxContainer = section_in(g, "outcome", _t("ui.trib.tribulation_failed"), true, "status_warn")
 	box.name = "TribulationOutcome"
-	var panel := _UI.panel(box, Illustrated.box(Illustrated.CINNABAR, Illustrated.BRASS, 2, 10.0, 3), "FailureSummary")
+	var panel := _UI.panel(box, Illustrated.box(Illustrated.CINNABAR, Illustrated.BRASS, 2, 10.0, 3), "FailureSummary", true)
 	var fatal_wave: int = int(v.get("fatal_wave", int(v.get("waves_cleared", 0)) + 1))
 	var fb: Dictionary = v.get("fatal_boss", {}) if v.get("fatal_boss") is Dictionary else {}
 	var fb_id: String = str(fb.get("id", ""))
@@ -1426,14 +2097,26 @@ func _build_failure_outcome(v: Dictionary, g: VBoxContainer) -> void:
 	)
 	var fail_reason: String = str(v.get("fail_reason", "failed"))
 	var last_layer: int = int(last_wave.get("deciding_layer", -1))
-	var title := _UI.wlbl(
-		col,
+	var head_row := _UI.hbox(col, 8, "", true)
+	var warn_tex: Texture2D = UiSymbols.tex("status_warn")
+	if warn_tex != null:
+		var wic: TextureRect = _UI.tex_rect(head_row, warn_tex, Vector2(26, 26))
+		wic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		wic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_UI.wlbl(
+		head_row,
 		_t("ui.trib.fallen_under_heavenly_tribulation_on_wave_ag", {"p0": fatal_wave, "p1": fb_name}),
 		0,
 		Illustrated.BONE,
 		&"TitleLabel",
-		"FailureHeadline"
+		"FailureHeadline",
+		true
 	)
+	var trib_tex: Texture2D = UiSymbols.tex("sym_tribulation")
+	if trib_tex != null:
+		var tic: TextureRect = _UI.tex_rect(head_row, trib_tex, Vector2(26, 26))
+		tic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		tic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var l_fail: Loc = _loc()
 	_UI.wlbl(
 		col,

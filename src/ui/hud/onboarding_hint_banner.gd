@@ -25,17 +25,24 @@ const BORDER_COLOR := Illustrated.BRASS
 const BADGE_BG := Color("#3D2816")
 const TEXT_COLOR := Color("#F4E9D2")
 const ACCENT_COLOR := Color("#E8C87A")
+const MSG_FONT_SIZE: int = 13
+const MIN_MSG_HEIGHT: float = 22.0
+const MAX_MSG_HEIGHT: float = 52.0
 
 ## Player reduced-motion override (combined with OS accessibility_should_reduce_animation() == 1).
 var reduced_motion_override: bool = false
+## Player colourblind palette override (swaps UiSymbols CB icon & delta variants).
+var colourblind: bool = false
 ## Dependency-injected localization runtime (set by MapScreen; falls back to HudReadouts.default_loc()).
 var loc: Loc = null
 
 var _hint_id: String = ""
 var _wiki_target: String = ""
 var _last_hint: Dictionary = {}
+var _last_plain_msg: String = ""
+var _badge: PanelContainer = null
 var _badge_lbl := Label.new()
-var _msg_lbl := Label.new()
+var _msg_rtxt: RichTextLabel = null
 var _wiki_btn := Button.new()
 var _got_it_btn := Button.new()
 
@@ -49,9 +56,15 @@ func _t(key: String, params: Dictionary = {}, ctx: String = "") -> String:
 	return l.t(key, params, ctx) if l != null else key
 
 
+func _badge_text() -> String:
+	var raw: String = _t("ui.hint_banner.badge")
+	var cleaned: String = raw.replace("[?] ", "").replace("[?]", "").strip_edges()
+	return cleaned if cleaned != "" else "Hint"
+
+
 ## Refreshes banner chrome and active hint text on [signal Loc.locale_changed] without changing counters.
 func refresh_locale() -> void:
-	_badge_lbl.text = _t("ui.hint_banner.badge")
+	_badge_lbl.text = _badge_text()
 	_wiki_btn.text = _t("ui.hint_banner.wiki_btn")
 	_got_it_btn.text = _t("ui.hint_banner.got_it")
 	(
@@ -72,38 +85,48 @@ func refresh_locale() -> void:
 func _init() -> void:
 	name = "OnboardingHintBanner"
 	var sb := _W.sb(BG_COLOR, BORDER_COLOR, 1, 4, 10.0, 5.0, 5, Color(0.04, 0.02, 0.01, 0.55))
+	sb.border_width_top = 2
 	sb.content_margin_right = 8.0
 	_W.ctl(self, {"vis": false, "mf": Control.MOUSE_FILTER_STOP, "sb": sb})
-	var row := _W.hbox(self, 8, "HintRow")
+	var row := _W.hbox(self, 8, "HintRow", true)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 
-	var badge := _W.panel(row, _W.sb(BADGE_BG, BORDER_COLOR, 1, 3, 6.0, 1.0), "HintBadge")
-	badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var badge_sb := _W.sb(BADGE_BG, BORDER_COLOR, 1, 4, 7.0, 2.0, 2, Color(0.04, 0.02, 0.01, 0.40))
+	badge_sb.border_width_top = 2
+	_badge = _W.panel(row, badge_sb, "HintBadge")
+	_badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var badge_row := _W.hbox(_badge, 4, "HintBadgeRow")
+	badge_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var star_tex: Texture2D = UiSymbols.tex("status_star")
+	if star_tex != null:
+		var star_ic := _W.tex_rect(
+			badge_row, star_tex, Vector2(18, 18), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "HintBadgeIcon"
+		)
+		star_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		star_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_badge_lbl.name = "HintBadgeLabel"
-	_badge_lbl.text = _t("ui.hint_banner.badge")
-	_W.ctl(_badge_lbl, {"fs": 12, "fc": ACCENT_COLOR})
-	badge.add_child(_badge_lbl)
+	_badge_lbl.text = _badge_text()
+	_W.ctl(_badge_lbl, {"fs": 12, "fc": ACCENT_COLOR, "sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE})
+	badge_row.add_child(_badge_lbl)
 
-	_msg_lbl.name = "HintMessage"
-	_msg_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_msg_lbl.max_lines_visible = 2
-	_msg_lbl.accessibility_live = AccessibilityServer.LIVE_POLITE
-	_W.ctl(
-		_msg_lbl,
-		{
-			"sfh": Control.SIZE_EXPAND_FILL,
-			"sfv": Control.SIZE_SHRINK_CENTER,
-			"clip": false,
-			"overrun": TextServer.OVERRUN_NO_TRIMMING,
-			"fs": 13,
-			"fc": TEXT_COLOR,
-			"mf": Control.MOUSE_FILTER_STOP
-		}
-	)
-	row.add_child(_msg_lbl)
+	_msg_rtxt = _W.rtxt(row, "", MSG_FONT_SIZE, TEXT_COLOR, true, "HintMessage", true)
+	_msg_rtxt.fit_content = false
+	_msg_rtxt.custom_minimum_size = Vector2(0.0, MIN_MSG_HEIGHT)
+	_msg_rtxt.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_msg_rtxt.mouse_filter = Control.MOUSE_FILTER_STOP
+	_msg_rtxt.accessibility_live = AccessibilityServer.LIVE_POLITE
+	_msg_rtxt.resized.connect(_sync_msg_height)
 
 	_wiki_btn.name = "HintWikiButton"
 	_wiki_btn.text = _t("ui.hint_banner.wiki_btn")
+	var wiki_ic: Texture2D = UiSymbols.tex("win_wiki")
+	if wiki_ic != null:
+		_wiki_btn.icon = wiki_ic
+		_wiki_btn.expand_icon = false
+		_wiki_btn.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		_wiki_btn.add_theme_constant_override(&"icon_max_width", 14)
+		_wiki_btn.add_theme_constant_override(&"h_separation", 4)
 	_W.ctl(
 		_wiki_btn,
 		{
@@ -114,7 +137,8 @@ func _init() -> void:
 			{
 				"id": "onboarding_hint_wiki",
 				"title": _t("ui.hint_banner.open_wiki_f1"),
-				"summary": _t("ui.hint_banner.open_the_in_game_wiki_article_explaining_thi")
+				"summary": _t("ui.hint_banner.open_the_in_game_wiki_article_explaining_thi"),
+				"icon": UiSymbols.path("win_wiki"),
 			}
 		}
 	)
@@ -172,17 +196,20 @@ func show_hint(hint: Dictionary) -> void:
 		clear_hint()
 		return
 	_last_hint = hint.duplicate(true)
+	_last_plain_msg = msg
 	_hint_id = hid
 	_wiki_target = str(hint.get("wiki_target", hint.get("wiki_key", hint.get("wiki", "")))).strip_edges()
-	_msg_lbl.text = msg
+	var bbcode: String = _decorate_hint_message(msg, colourblind)
+	_msg_rtxt.text = bbcode
 	(
 		TooltipLayer
 		. set_tip(
-			_msg_lbl,
+			_msg_rtxt,
 			{
 				"id": "onboarding_hint_body:" + hid,
 				"title": _t("ui.hint_banner.contextual_hint"),
 				"summary": msg,
+				"icon": UiSymbols.path("status_star"),
 			}
 		)
 	)
@@ -198,12 +225,15 @@ func show_hint(hint: Dictionary) -> void:
 				"title": _t("ui.hint_banner.wiki_btn"),
 				"fact": _wiki_target,
 				"summary": _t("ui.hint_banner.open_the_wiki_article_for_this_topic"),
+				"icon": UiSymbols.path("win_wiki"),
 			}
 		)
 	)
 	accessibility_name = "%s: %s" % [_badge_lbl.text, msg]
 	modulate.a = 1.0
 	visible = true
+	_sync_msg_height()
+	_sync_msg_height.call_deferred()
 
 
 ## Hides the banner and clears active hint state.
@@ -211,8 +241,54 @@ func clear_hint() -> void:
 	_hint_id = ""
 	_wiki_target = ""
 	_last_hint = {}
-	_msg_lbl.text = ""
+	_last_plain_msg = ""
+	_msg_rtxt.text = ""
+	_msg_rtxt.custom_minimum_size = Vector2(0.0, MIN_MSG_HEIGHT)
 	visible = false
+
+
+func _estimate_msg_height(plain_msg: String, bbcode: String) -> float:
+	if plain_msg == "":
+		return MIN_MSG_HEIGHT
+	var avail_w: float = _msg_rtxt.size.x
+	if avail_w < 160.0:
+		var banner_w: float = 640.0
+		if size.x >= 280.0:
+			banner_w = size.x
+		elif custom_minimum_size.x >= 280.0:
+			banner_w = custom_minimum_size.x
+		elif is_inside_tree():
+			var vw: float = get_viewport_rect().size.x
+			if vw > 0.0:
+				banner_w = minf(640.0, maxf(280.0, vw - 520.0))
+		var chrome_w: float = 20.0
+		chrome_w += maxf(_badge.get_combined_minimum_size().x if _badge != null else 66.0, 66.0) + 8.0
+		if _wiki_btn.visible:
+			chrome_w += maxf(_wiki_btn.get_combined_minimum_size().x, 86.0) + 8.0
+		chrome_w += maxf(_got_it_btn.get_combined_minimum_size().x, 72.0) + 8.0
+		avail_w = maxf(180.0, banner_w - chrome_w)
+	var font: Font = _msg_rtxt.get_theme_font(&"normal_font")
+	var line_h: float = 20.0
+	var text_w: float = float(plain_msg.length()) * 7.2
+	if font != null:
+		line_h = maxf(20.0, ceilf(font.get_height(MSG_FONT_SIZE)) + 2.0)
+		text_w = font.get_string_size(plain_msg, HORIZONTAL_ALIGNMENT_LEFT, -1, MSG_FONT_SIZE).x
+	var img_count: int = bbcode.count("[img")
+	text_w += float(img_count) * float(UiSymbols.icon_px(MSG_FONT_SIZE) + 5)
+	var lines: int = clampi(int(ceil(text_w / maxf(150.0, avail_w - 16.0))), 1, 2)
+	return clampf(float(lines) * line_h + 2.0, MIN_MSG_HEIGHT, MAX_MSG_HEIGHT)
+
+
+func _sync_msg_height() -> void:
+	if not visible or _msg_rtxt == null:
+		return
+	var target_h: float = _estimate_msg_height(_last_plain_msg, _msg_rtxt.text)
+	if _msg_rtxt.is_inside_tree() and _msg_rtxt.size.x >= 160.0:
+		var ch: float = float(_msg_rtxt.get_content_height())
+		if ch > 0.0:
+			target_h = clampf(ceilf(ch) + 2.0, MIN_MSG_HEIGHT, MAX_MSG_HEIGHT)
+	if absf(_msg_rtxt.custom_minimum_size.y - target_h) > 0.5:
+		_msg_rtxt.custom_minimum_size.y = target_h
 
 
 ## Currently displayed hint ID (`""` when hidden).
@@ -225,9 +301,34 @@ func current_wiki_target() -> String:
 	return _wiki_target
 
 
-## Message label (for layout/contrast tests).
-func message_label() -> Label:
-	return _msg_lbl
+## Message text control (for layout/contrast tests).
+func message_label() -> Control:
+	return _msg_rtxt
+
+
+static func _decorate_hint_message(msg: String, cb: bool) -> String:
+	var decorated: String = UiSymbols.auto_decorate_line(msg, 13, false, cb)
+	if decorated.contains("[img"):
+		return decorated
+	var low: String = msg.to_lower()
+	var extra_sym: String = ""
+	if low.contains("đạo đồ") or low.contains("dao do"):
+		extra_sym = "win_dao_do"
+	elif low.contains("breakthrough") or low.contains("đột phá"):
+		extra_sym = "sym_breakthrough"
+	elif low.contains("abode") or low.contains("động phủ"):
+		extra_sym = "win_abode"
+	elif low.contains("focus") or low.contains("trọng tâm") or low.contains("end turn"):
+		extra_sym = "cultivation"
+	elif low.contains("wiki"):
+		extra_sym = "win_wiki"
+	elif low.contains("tooltip"):
+		extra_sym = "sym_scroll"
+	if extra_sym != "":
+		var ic: String = UiSymbols.bb(extra_sym, UiSymbols.icon_px(13), cb)
+		if ic != "":
+			return "%s %s" % [ic, decorated]
+	return decorated
 
 
 ## `[Wiki (F1)]` button.

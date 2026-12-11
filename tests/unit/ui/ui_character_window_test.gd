@@ -746,13 +746,11 @@ func test_lifespan_warning_uses_themed_badge_without_raw_emoji_and_inventory_dro
 	add_child(inv)
 	inv.show_view({"stones": 100, "gear": {"base_used": 0, "base_total": 5, "extra_used": 0, "extra_limit": 0, "unslotted": 0},
 		"slots": [{"slot": "weapon", "size": 1, "items": []}], "items": []}, "", false)
-	var found_glyph: bool = false
 	for lbl in inv.find_children("*", "Label", true, false):
 		var t: String = (lbl as Label).text
 		assert_false(t.contains("⚔"), "InventoryWindow has no raw sword emoji: %s" % t)
-		if t == "◇":
-			found_glyph = true
-	assert_true(found_glyph, "empty weapon socket renders clean monochrome diamond glyph")
+	var etch: TextureRect = _find(inv, "SocketEtch") as TextureRect
+	assert_true(etch != null and etch.texture != null, "empty weapon socket renders clean etched TextureRect icon")
 
 
 func test_125_scale_vitals_row_3_fits_above_fold_and_caches_fallback_icons() -> void:

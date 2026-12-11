@@ -19,6 +19,7 @@ const GROUND := Color("#D9C9A3")
 
 static var _round: Shader = null
 static var _squares: Dictionary = {}  # texture resource path (or id) -> its square crop
+static var _scrim_tex: GradientTexture2D = null
 
 
 static func _flat(bg: Color, edge: Color, w: int, pad: float, radius: int, shadow: int) -> StyleBoxFlat:
@@ -71,9 +72,43 @@ static func ground(parent: Control, gap: int = 8) -> VBoxContainer:
 	return col
 
 
-## A parchment inset with a small brass-gilt heading (or none when [param title] is ""), added to [param parent];
-## returns its content column.
-static func inset(parent: Control, title: String, expand: bool = true) -> VBoxContainer:
+static func _filigree_rule(parent: Control, h: float = 10.0, ctl_name: String = "FiligreeRule") -> Control:
+	var t: Texture2D = UiSymbols.ornament_tex("divider_brass_filigree", true)
+	if t == null:
+		var r := ColorRect.new()
+		r.name = ctl_name
+		r.color = Color(SEPIA, 0.55)
+		r.custom_minimum_size = Vector2(0, 1)
+		r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		parent.add_child(r)
+		return r
+	var tr := _icon_rect(t, TextureRect.STRETCH_KEEP_ASPECT_CENTERED, Vector2(0.0, maxf(h, 4.0)))
+	tr.name = ctl_name
+	tr.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tr.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(tr)
+	return tr
+
+
+static func _bottom_scrim_tex() -> GradientTexture2D:
+	if _scrim_tex == null:
+		var grad := Gradient.new()
+		grad.colors = PackedColorArray([Color(0.08, 0.05, 0.03, 0.0), Color(0.08, 0.05, 0.03, 0.72)])
+		grad.offsets = PackedFloat32Array([0.0, 1.0])
+		_scrim_tex = GradientTexture2D.new()
+		_scrim_tex.gradient = grad
+		_scrim_tex.width = 4
+		_scrim_tex.height = 64
+		_scrim_tex.fill_from = Vector2(0.5, 0.0)
+		_scrim_tex.fill_to = Vector2(0.5, 1.0)
+	return _scrim_tex
+
+
+## A parchment inset with a small brass-gilt heading (or none when [param title] is ""), optional 18×18 painted icon,
+## and brass filigree divider rule, added to [param parent]; returns its content column.
+static func inset(parent: Control, title: String, expand: bool = true, icon_id: String = "") -> VBoxContainer:
 	var p := PanelContainer.new()
 	p.add_theme_stylebox_override("panel", recess(PAPER, Color(SEPIA, 0.85), 1, 8.0, 2))
 	if expand:
@@ -86,19 +121,37 @@ static func inset(parent: Control, title: String, expand: bool = true) -> VBoxCo
 		var h := Label.new()
 		h.text = title.to_upper()
 		h.theme_type_variation = &"RowLabel"
-		col.add_child(h)
-		var rule := ColorRect.new()
-		rule.color = Color(SEPIA, 0.55)
-		rule.custom_minimum_size = Vector2(0, 1)
-		col.add_child(rule)
+		var ic_tex: Texture2D = UiSymbols.tex(icon_id) if icon_id != "" else null
+		if ic_tex != null:
+			var hrow := HBoxContainer.new()
+			hrow.add_theme_constant_override(&"separation", 6)
+			var ic := _icon_rect(ic_tex, TextureRect.STRETCH_KEEP_ASPECT_CENTERED, Vector2(18, 18))
+			ic.name = "InsetIcon"
+			ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			hrow.add_child(ic)
+			h.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			hrow.add_child(h)
+			col.add_child(hrow)
+		else:
+			col.add_child(h)
+		_filigree_rule(col, 10.0)
 	return col
 
 
 ## A framed painting [param tex] at [param min_size] (cropped to cover); when [param tex] is null an ink emblem with
 ## [param fallback] stands in. When [param top_crop] is true (or [param tex] is a tall portrait with explicit frame
 ## dimensions), crops from the top edge (y = 0) via an AtlasTexture so faces and heads are never sliced off.
+## Optional [param corner_flourishes] overlays 4 mirrored brass corner ornaments and [param bottom_scrim] adds a
+## subtle dark gradient scrim across the lower 40% so overlaid title plaques read cleanly.
 static func framed(
-	tex: Texture2D, min_size: Vector2, fallback: String = "", top_crop: bool = false, loc_override: Loc = null
+	tex: Texture2D,
+	min_size: Vector2,
+	fallback: String = "",
+	top_crop: bool = false,
+	loc_override: Loc = null,
+	corner_flourishes: bool = false,
+	bottom_scrim: bool = false
 ) -> PanelContainer:
 	var loc: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
 	var f := PanelContainer.new()
@@ -118,7 +171,127 @@ static func framed(
 	else:
 		var no_paint: String = loc.t("ui.illus.no_painting_yet") if loc != null else "No painting yet"
 		f.add_child(PlaceholderArt.make(inner, fallback if fallback not in ["", "?"] else no_paint, loc))
+	if bottom_scrim:
+		var scrim_host := Control.new()
+		scrim_host.name = "BottomScrimOverlay"
+		scrim_host.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		scrim_host.clip_contents = true
+		var scrim := TextureRect.new()
+		scrim.name = "BottomScrim"
+		scrim.texture = _bottom_scrim_tex()
+		scrim.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		scrim.stretch_mode = TextureRect.STRETCH_SCALE
+		scrim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		scrim.anchor_left = 0.0
+		scrim.anchor_right = 1.0
+		scrim.anchor_top = 0.6
+		scrim.anchor_bottom = 1.0
+		scrim.offset_left = 0.0
+		scrim.offset_right = 0.0
+		scrim.offset_top = 0.0
+		scrim.offset_bottom = 0.0
+		scrim_host.add_child(scrim)
+		f.add_child(scrim_host)
+	if corner_flourishes:
+		var c_tex: Texture2D = UiSymbols.ornament_tex("corner_flourish_brass", true)
+		if c_tex != null:
+			var corners := Control.new()
+			corners.name = "CornerFlourishes"
+			corners.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			for spec in [
+				["CornerTL", 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 22.0, 22.0, false, false],
+				["CornerTR", 1.0, 0.0, 1.0, 0.0, -22.0, 0.0, 0.0, 22.0, true, false],
+				["CornerBL", 0.0, 1.0, 0.0, 1.0, 0.0, -22.0, 22.0, 0.0, false, true],
+				["CornerBR", 1.0, 1.0, 1.0, 1.0, -22.0, -22.0, 0.0, 0.0, true, true],
+			]:
+				var c := _icon_rect(c_tex, TextureRect.STRETCH_KEEP_ASPECT_CENTERED)
+				c.name = str(spec[0])
+				c.anchor_left = float(spec[1])
+				c.anchor_top = float(spec[2])
+				c.anchor_right = float(spec[3])
+				c.anchor_bottom = float(spec[4])
+				c.offset_left = float(spec[5])
+				c.offset_top = float(spec[6])
+				c.offset_right = float(spec[7])
+				c.offset_bottom = float(spec[8])
+				c.flip_h = bool(spec[9])
+				c.flip_v = bool(spec[10])
+				c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				corners.add_child(c)
+			f.add_child(corners)
 	return f
+
+
+## Renders the painted realm emblem for [param realm_index] (`0..4`) nested cleanly inside `crest_socket_realm_1x.png`
+## (when [param with_socket] is true) at exact [param px]×[param px], `MOUSE_FILTER_IGNORE`, and zero `zero_size`.
+static func realm_crest(realm_index: int, px: float = 48.0, with_socket: bool = true) -> Control:
+	var sz: float = maxf(px, 16.0)
+	var root := Control.new()
+	root.name = "RealmCrest"
+	root.custom_minimum_size = Vector2(sz, sz)
+	root.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	root.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var emblem_inset: float = 0.0
+	if with_socket:
+		var sock_tex: Texture2D = UiSymbols.ornament_tex("crest_socket_realm", true)
+		if sock_tex != null:
+			var sock := _icon_rect(sock_tex, TextureRect.STRETCH_KEEP_ASPECT_CENTERED)
+			sock.name = "CrestSocket"
+			sock.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			sock.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			root.add_child(sock)
+			emblem_inset = roundf(sz * 0.17)
+	var r_tex: Texture2D = UiSymbols.realm_tex(realm_index)
+	if r_tex != null:
+		var emb := _icon_rect(r_tex, TextureRect.STRETCH_KEEP_ASPECT_CENTERED)
+		emb.name = "RealmEmblem"
+		emb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		emb.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		emb.offset_left = emblem_inset
+		emb.offset_top = emblem_inset
+		emb.offset_right = -emblem_inset
+		emb.offset_bottom = -emblem_inset
+		root.add_child(emb)
+	return root
+
+
+## Renders a rarity-tinted Vic3/CK3 ribbon banner using [method RosewoodTheme.rarity_ribbon_stylebox] with high-contrast
+## warm bone text (`#F5ECD6`) and crisp dark outline for item and perk headers.
+static func rarity_ribbon(rarity_idx: int, text: String, cb: bool = false, fs: int = 13) -> PanelContainer:
+	var p := PanelContainer.new()
+	p.name = "RarityRibbon"
+	var ribbon_sb: StyleBox = RosewoodTheme.rarity_ribbon_stylebox(rarity_idx, cb)
+	if ribbon_sb is StyleBoxTexture:
+		ribbon_sb.content_margin_left = 12.0
+		ribbon_sb.content_margin_right = 12.0
+		ribbon_sb.content_margin_top = 3.0
+		ribbon_sb.content_margin_bottom = 3.0
+	elif ribbon_sb is StyleBoxFlat:
+		var flat_sb := ribbon_sb as StyleBoxFlat
+		flat_sb.border_color = BRASS
+		flat_sb.set_border_width_all(1)
+		flat_sb.set_corner_radius_all(3)
+		flat_sb.content_margin_left = 10.0
+		flat_sb.content_margin_right = 10.0
+		flat_sb.content_margin_top = 3.0
+		flat_sb.content_margin_bottom = 3.0
+	p.add_theme_stylebox_override(&"panel", ribbon_sb)
+	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var l := Label.new()
+	l.name = "RarityRibbonLabel"
+	l.text = text
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.add_theme_font_size_override(&"font_size", fs)
+	l.add_theme_color_override(&"font_color", Color("#F5ECD6"))
+	l.add_theme_color_override(&"font_outline_color", Color("#1A0F0A"))
+	l.add_theme_constant_override(&"outline_size", 2)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.add_child(l)
+	p.accessibility_name = text
+	return p
 
 
 ## A portrait frame: crops from the top (y = 0) so tall character portraits never have their heads or faces cut off.
@@ -222,13 +395,22 @@ static func plaque(text: String) -> PanelContainer:
 	return p
 
 
-## A stat tile: an [param icon] (or none), a small [param label] and a big [param value]. Returns the tile (focusable,
-## for its tooltip); [param note] is a third small line under the value.
+## A stat tile: an [param icon] (or [param sym_id] resolved via [UiSymbols]), a small [param label] and a big
+## [param value]. Returns the tile (focusable, for its tooltip); [param note] is a third small line under the value.
 static func tile(
-	icon: Texture2D, label: String, value: String, note: String = "", min_w: float = 140.0
+	icon: Texture2D,
+	label: String,
+	value: String,
+	note: String = "",
+	min_w: float = 140.0,
+	sym_id: String = ""
 ) -> PanelContainer:
 	var t := PanelContainer.new()
-	t.add_theme_stylebox_override("panel", recess(PAPER_TILE, Color(SEPIA, 0.72), 1, 6.0, 2))
+	var tile_sb := recess(PAPER_TILE, Color(SEPIA, 0.78), 1, 6.0, 3)
+	tile_sb.border_width_bottom = 2
+	tile_sb.shadow_size = 1
+	tile_sb.shadow_color = Color(0.10, 0.06, 0.03, 0.14)
+	t.add_theme_stylebox_override("panel", tile_sb)
 	t.custom_minimum_size = Vector2(min_w, 0)
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	t.focus_mode = Control.FOCUS_ALL
@@ -238,11 +420,19 @@ static func tile(
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
 	outer.add_child(row)
-	if icon != null:
-		var ic := _icon_rect(icon, TextureRect.STRETCH_KEEP_ASPECT_CENTERED, Vector2(34, 34))
+	var resolved_icon: Texture2D = icon if icon != null else (UiSymbols.tex(sym_id) if sym_id != "" else null)
+	if resolved_icon != null:
+		var ic_frame := PanelContainer.new()
+		ic_frame.name = "TileIconFrame"
+		ic_frame.add_theme_stylebox_override(&"panel", recess(Color("#24150E"), BRASS_DIM, 1, 2.0, 3))
+		ic_frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		ic_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var ic := _icon_rect(resolved_icon, TextureRect.STRETCH_KEEP_ASPECT_CENTERED, Vector2(30, 30))
 		ic.name = "TileIcon"
 		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		row.add_child(ic)
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ic_frame.add_child(ic)
+		row.add_child(ic_frame)
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 0)
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL

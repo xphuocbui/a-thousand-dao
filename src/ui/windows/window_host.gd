@@ -56,10 +56,14 @@ var default_share: float = 0.33
 
 var _windows: Dictionary = {}  # kind -> GameWindow
 var _history: Array = []  # [{kind, subject, section}]
+var _history_titles: Array[String] = []  # parallel localized titles for dynamic Back/Forward tips
 var _at: int = -1
 var _opener: Control = null
+var _header_banner := PanelContainer.new()
 var _back := Button.new()
 var _fwd := Button.new()
+var _win_icon_frame := PanelContainer.new()
+var _win_icon := TextureRect.new()
 var _title := Label.new()
 var _close := Button.new()
 var _holder := MarginContainer.new()
@@ -71,7 +75,28 @@ func _init() -> void:
 	var box := _UI.vbox(null, 6)
 	box.clip_contents = false
 	add_child(box)
-	var frame := _UI.hbox(box, 4)
+	_header_banner.name = "HeaderBanner"
+	_header_banner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var banner_sb: StyleBox = RosewoodTheme.header_ribbon_stylebox()
+	if banner_sb is StyleBoxTexture:
+		banner_sb.content_margin_left = 14.0
+		banner_sb.content_margin_right = 14.0
+		banner_sb.content_margin_top = 5.0
+		banner_sb.content_margin_bottom = 5.0
+	elif banner_sb is StyleBoxFlat:
+		var flat_sb := banner_sb as StyleBoxFlat
+		flat_sb.bg_color = Color("#24150E")
+		flat_sb.border_color = Illustrated.BRASS
+		flat_sb.set_border_width_all(1)
+		flat_sb.border_width_bottom = 2
+		flat_sb.set_corner_radius_all(3)
+		flat_sb.content_margin_left = 8.0
+		flat_sb.content_margin_right = 8.0
+		flat_sb.content_margin_top = 5.0
+		flat_sb.content_margin_bottom = 5.0
+	_header_banner.add_theme_stylebox_override(&"panel", banner_sb)
+	box.add_child(_header_banner)
+	var frame := _UI.hbox(_header_banner, 6, "HeaderRow", true)
 	_back.text = "<"
 	_UI.ctl(_back, {"a11y": _t("ui.menu.back"), "tip": _t("ui.host.back_alt")})
 	_style_chrome_button(_back)
@@ -82,9 +107,27 @@ func _init() -> void:
 	_style_chrome_button(_fwd)
 	_fwd.pressed.connect(forward)
 	frame.add_child(_fwd)
+	_win_icon_frame.name = "WindowIconFrame"
+	_win_icon_frame.add_theme_stylebox_override(&"panel", _UI.sb(Color("#1A0F0A"), Illustrated.BRASS, 1, 3, 2.0, 2.0))
+	_win_icon_frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_win_icon_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_win_icon_frame.visible = false
+	_win_icon.name = "WindowIcon"
+	_win_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_win_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_win_icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_win_icon.custom_minimum_size = Vector2(28, 28)
+	_win_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_win_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_win_icon_frame.add_child(_win_icon)
+	frame.add_child(_win_icon_frame)
+	_title.name = "WindowTitle"
 	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_title.theme_type_variation = &"HeadingLabel"
+	_title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_title.theme_type_variation = &"WoodHeading"
+	_title.add_theme_color_override(&"font_color", Illustrated.BONE)
 	_title.clip_text = true
+	_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	frame.add_child(_title)
 	_close.text = "×"
 	_UI.ctl(_close, {"a11y": _t("ui.focus.close"), "tip": _t("ui.focus.close_esc")})
@@ -159,22 +202,37 @@ func refresh_locale() -> void:
 				w.refresh_locale()
 		else:
 			w.refresh_locale()
+		_history_titles.clear()
+		for _i in _history.size():
+			_history_titles.append("")
 		sync_title()
+		_sync_arrows()
 
 
 func _refresh_chrome_locale() -> void:
-	_UI.ctl(_back, {"a11y": _t("ui.menu.back"), "tip": _t("ui.host.back_alt")})
-	_UI.ctl(_fwd, {"a11y": _t("ui.host.forward"), "tip": _t("ui.host.forward_alt")})
+	_UI.ctl(_back, {"a11y": _t("ui.menu.back")})
+	_UI.ctl(_fwd, {"a11y": _t("ui.host.forward")})
 	_UI.ctl(_close, {"a11y": _t("ui.focus.close"), "tip": _t("ui.focus.close_esc")})
+	_sync_arrows()
 
 
-## Refreshes the frame title from the currently shown window (e.g. after switching a sub-tab).
+func _sync_header_visuals(w: GameWindow, title_text: String) -> void:
+	_title.text = title_text
+	accessibility_name = title_text
+	var icon_id: String = UiSymbols.window_icon_id(w.kind()) if w != null else ""
+	var tex: Texture2D = UiSymbols.tex(icon_id) if icon_id != "" else null
+	_win_icon.texture = tex
+	_win_icon_frame.visible = tex != null
+	if _at >= 0 and _at < _history_titles.size():
+		_history_titles[_at] = title_text
+
+
+## Refreshes the frame title and emblem from the currently shown window (e.g. after switching a sub-tab).
 func sync_title() -> void:
 	var w: GameWindow = current()
 	if w == null:
 		return
-	_title.text = w.window_title(w.view)
-	accessibility_name = _title.text
+	_sync_header_visuals(w, w.window_title(w.view))
 
 
 ## True when the host has a window of [param kind].
@@ -201,11 +259,20 @@ func open(kind: String, subject: String = "", section: String = "", opener: Cont
 	var entry := {"kind": kind, "subject": subject, "section": section}
 	if _at >= 0 and _at < _history.size() and _history[_at].kind == kind and _history[_at].subject == subject:
 		_history[_at] = entry
+		while _history_titles.size() < _history.size():
+			_history_titles.append("")
+		_history_titles[_at] = _title.text
 	else:
 		_history = _history.slice(0, _at + 1)
+		_history_titles = _history_titles.slice(0, mini(_at + 1, _history_titles.size()))
+		while _history_titles.size() < _history.size():
+			_history_titles.append("")
 		_history.append(entry)
+		_history_titles.append(_title.text)
 		while _history.size() > history_max:
 			_history.pop_front()
+			if not _history_titles.is_empty():
+				_history_titles.pop_front()
 		_at = _history.size() - 1
 	_sync_arrows()
 	visible = true
@@ -224,15 +291,20 @@ func open_view(kind: String, v: Dictionary, section: String = "", opener: Contro
 	var w: GameWindow = _windows[kind]
 	w.show_view(v, section, bool(is_locked.call()))
 	_apply_window_width(w)
-	_title.text = w.window_title(v)
-	accessibility_name = _title.text
+	_sync_header_visuals(w, w.window_title(v))
 	if not visible or opener != null:
 		_opener = opener if opener != null else _opener
 	var entry := {"kind": kind, "subject": "", "section": section}
 	_history = _history.slice(0, _at + 1)
+	_history_titles = _history_titles.slice(0, mini(_at + 1, _history_titles.size()))
+	while _history_titles.size() < _history.size():
+		_history_titles.append("")
 	_history.append(entry)
+	_history_titles.append(_title.text)
 	while _history.size() > history_max:
 		_history.pop_front()
+		if not _history_titles.is_empty():
+			_history_titles.pop_front()
 	_at = _history.size() - 1
 	_sync_arrows()
 	visible = true
@@ -286,7 +358,10 @@ func reset_session() -> void:
 	visible = false
 	_opener = null
 	_history.clear()
+	_history_titles.clear()
 	_at = -1
+	_win_icon.texture = null
+	_win_icon_frame.visible = false
 	_title.text = ""
 	accessibility_name = ""
 	_sync_arrows()
@@ -360,8 +435,7 @@ func _step() -> void:
 		if not bool(is_busy.call()):
 			w.show_view({"gone": true}, "", true)
 		_apply_window_width(w)
-		_title.text = w.window_title(w.view)
-		accessibility_name = _title.text
+		_sync_header_visuals(w, w.window_title(w.view))
 		shown.emit(str(e.kind), str(e.subject))
 	_sync_arrows()
 	var f: Control = current().first_focus() if current() != null else null
@@ -380,8 +454,7 @@ func _show(kind: String, subject: String, section: String, is_refresh: bool = fa
 		w.call("set_pending_focus", subject, section)
 	w.show_view(v, section, bool(is_locked.call()))
 	_apply_window_width(w)
-	_title.text = w.window_title(v)
-	accessibility_name = _title.text
+	_sync_header_visuals(w, w.window_title(v))
 	shown.emit(kind, subject)
 	return true
 
@@ -420,9 +493,37 @@ func _apply_window_width(w: GameWindow) -> void:
 			w.call_deferred("sync_exterior_chrome")
 
 
+func _history_label(idx: int) -> String:
+	if idx < 0 or idx >= _history.size():
+		return ""
+	if idx < _history_titles.size() and _history_titles[idx] != "":
+		return _history_titles[idx]
+	var e: Dictionary = _history[idx]
+	var k: String = str(e.get("kind", ""))
+	var w: GameWindow = _windows.get(k) as GameWindow
+	if w != null:
+		var wt: String = w.window_title(w.view)
+		if wt != "":
+			return wt
+	return _t_dyn(k.capitalize())
+
+
+func _nav_tip(base_alt: String, target_label: String) -> String:
+	if target_label == "":
+		return base_alt
+	var paren_idx: int = base_alt.find(" (")
+	if paren_idx > 0:
+		return "%s: %s%s" % [base_alt.substr(0, paren_idx), target_label, base_alt.substr(paren_idx)]
+	return "%s: %s" % [base_alt, target_label]
+
+
 func _sync_arrows() -> void:
 	_back.disabled = _at <= 0
 	_fwd.disabled = _at >= _history.size() - 1
+	var prev_lbl: String = _history_label(_at - 1) if _at > 0 else ""
+	var next_lbl: String = _history_label(_at + 1) if (_at >= 0 and _at < _history.size() - 1) else ""
+	TooltipLayer.set_tip(_back, _nav_tip(_t("ui.host.back_alt"), prev_lbl))
+	TooltipLayer.set_tip(_fwd, _nav_tip(_t("ui.host.forward_alt"), next_lbl))
 
 
 func _restore_scroll(w: GameWindow, y: int) -> void:

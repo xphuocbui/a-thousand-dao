@@ -38,8 +38,10 @@ const BODY_MAX_HEIGHT_720 := 320.0
 const COMPACT_LAYOUT_H := 780.0
 const CHROME_RESERVE_H := 250.0
 const CHOICE_ROW_H := 42.0
+const SCENE_BANNER_HEIGHT := 120.0
 ## The choice stack scrolls inside its own container once it is taller than this share of the viewport.
 const BUTTONS_MAX_VIEWPORT_FRACTION := 0.45
+const BUTTONS_MAX_VIEWPORT_FRACTION_WIDE := 0.50
 const _EXTERNAL_BAR_NAMES := ["EventTalismanBar", "EventPrepOverrideBar"]
 
 ## True while the window shows a blocking event or mercy card, false for a non-blocking summary.
@@ -47,13 +49,20 @@ var showing_event: bool = false
 ## True while the window shows the post-duel cultivator Mercy buttons.
 var showing_mercy: bool = false
 
+var _header_banner := PanelContainer.new()
+var _header_emblem_frame := PanelContainer.new()
+var _header_emblem := TextureRect.new()
+var _header_portrait_host := HBoxContainer.new()
 var _badges := HFlowContainer.new()
 var _title := Label.new()
+var _scene_banner := PanelContainer.new()
+var _scene_box := VBoxContainer.new()
 var _scroll := ScrollContainer.new()
 var _content := VBoxContainer.new()
 var _check_banner := PanelContainer.new()
+var _check_icon := TextureRect.new()
 var _check_label := Label.new()
-var _body := RichTextLabel.new()
+var _body: RichTextLabel = null
 var _effects_box := VBoxContainer.new()
 var _buttons := VBoxContainer.new()
 var _buttons_scroll := ScrollContainer.new()
@@ -66,6 +75,7 @@ var _last_odds: Array = []
 var _last_mercy: Dictionary = {}
 var _fit_queued: bool = false
 var _open_serial: int = 0
+var _preserve_scroll_serial: int = -1
 
 
 ## Re-renders an open summary, blocking Event Card, or Mercy modal in place on [signal Loc.locale_changed]
@@ -79,6 +89,7 @@ func refresh_locale() -> void:
 		"event":
 			if not _last_event.is_empty():
 				show_event(_last_event, _last_odds)
+				_preserve_scroll_serial = _open_serial
 				_scroll.scroll_vertical = saved_scroll
 				_buttons_scroll.scroll_vertical = saved_btn_scroll
 				_restore_scroll_deferred.bind(_open_serial, saved_scroll, saved_btn_scroll).call_deferred()
@@ -91,11 +102,13 @@ func refresh_locale() -> void:
 					str(_last_mercy.get("outcome_text", "")),
 					Dictionary(_last_mercy.get("mercy_info", {}))
 				)
+				_preserve_scroll_serial = _open_serial
 				_scroll.scroll_vertical = saved_scroll
 				_buttons_scroll.scroll_vertical = saved_btn_scroll
 				_restore_scroll_deferred.bind(_open_serial, saved_scroll, saved_btn_scroll).call_deferred()
 		"summary":
 			show_summary(_last_summary_title, _last_summary_lines)
+			_preserve_scroll_serial = _open_serial
 			_scroll.scroll_vertical = saved_scroll
 			_buttons_scroll.scroll_vertical = saved_btn_scroll
 			_restore_scroll_deferred.bind(_open_serial, saved_scroll, saved_btn_scroll).call_deferred()
@@ -106,20 +119,79 @@ func _init() -> void:
 	custom_minimum_size = Vector2(MODAL_WIDTH, 0)
 	var box := _UI.vbox(null, 8)
 	add_child(box)
+
+	# Carved dark-rosewood & antique-brass Event Header Banner with subtle 4-corner framing.
+	_header_banner.name = "EventHeaderBanner"
+	_header_banner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var banner_sb: StyleBoxFlat = _UI.sb(
+		Color("#24150E"), Illustrated.BRASS, 1, 3, 12.0, 8.0, 2, Color(0.05, 0.03, 0.02, 0.35)
+	)
+	banner_sb.border_width_bottom = 2
+	_header_banner.add_theme_stylebox_override(&"panel", banner_sb)
+	box.add_child(_header_banner)
+	_attach_corner_flourishes(_header_banner, 14.0, 0.55)
+
+	var hrow := _UI.hbox(_header_banner, 10, "EventHeaderRow", true)
+	hrow.alignment = BoxContainer.ALIGNMENT_BEGIN
+	_header_emblem_frame.name = "HeaderEmblemFrame"
+	_header_emblem_frame.add_theme_stylebox_override(
+		&"panel", _UI.sb(Color("#1A0F0A"), Illustrated.BRASS, 1, 3, 3.0, 3.0)
+	)
+	_header_emblem_frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_header_emblem_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_header_emblem.name = "HeaderEmblem"
+	_header_emblem.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_header_emblem.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_header_emblem.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_header_emblem.custom_minimum_size = Vector2(30, 30)
+	_header_emblem.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_header_emblem.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_header_emblem_frame.add_child(_header_emblem)
+	hrow.add_child(_header_emblem_frame)
+
+	_header_portrait_host.name = "HeaderPortraitHost"
+	_header_portrait_host.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_header_portrait_host.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_header_portrait_host.visible = false
+	hrow.add_child(_header_portrait_host)
+
+	var hcol := _UI.vbox(hrow, 5, "HeaderTitleCol", true)
+	hcol.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_title.name = "HeaderTitle"
+	_title.theme_type_variation = &"HeadingLabel"
+	_title.add_theme_color_override(&"font_color", Illustrated.BONE)
+	_title.add_theme_color_override(&"font_outline_color", Color("#140B06"))
+	_title.add_theme_constant_override(&"outline_size", 2)
+	_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hcol.add_child(_title)
+
 	_badges.name = "EventBadges"
 	_badges.add_theme_constant_override(&"h_separation", 6)
 	_badges.add_theme_constant_override(&"v_separation", 4)
+	_badges.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_badges.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_badges.visible = false
-	box.add_child(_badges)
-	_title.name = "HeaderTitle"
-	_title.theme_type_variation = &"HeadingLabel"
-	_title.add_theme_color_override(&"font_color", Illustrated.INK)
-	_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	box.add_child(_title)
+	hcol.add_child(_badges)
+
 	_UI.rule(box, Illustrated.BRASS_DIM, 1.0, "HeaderDivider")
+
+	# Optional 120px scene illustration banner or carved brass-and-rosewood crest strip (zero PlaceholderArt).
+	_scene_banner.name = "EventSceneBanner"
+	_scene_banner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_scene_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_scene_banner.add_theme_stylebox_override(&"panel", StyleBoxEmpty.new())
+	_scene_banner.visible = false
+	_scene_box.name = "EventSceneContent"
+	_scene_box.add_theme_constant_override(&"separation", 0)
+	_scene_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_scene_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_scene_banner.add_child(_scene_box)
+	box.add_child(_scene_banner)
+
 	var well := _UI.panel(
-		box, Illustrated.recess(Illustrated.PAPER_TILE, Color(Illustrated.SEPIA, 0.72), 1, 10.0, 2), "BodyWell", true
+		box, Illustrated.recess(Illustrated.PAPER, Color(Illustrated.BRASS_DIM, 0.85), 1, 10.0, 3), "BodyWell", true
 	)
 	_scroll.name = "BodyScroll"
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -128,35 +200,48 @@ func _init() -> void:
 		_scroll,
 		{"min": Vector2(BODY_WIDTH, BODY_MIN_HEIGHT), "sfh": Control.SIZE_EXPAND_FILL, "sfv": Control.SIZE_SHRINK_BEGIN}
 	)
+	_UI.style_scrollbar(_scroll.get_v_scroll_bar())
 	well.add_child(_scroll)
 	_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_content.add_theme_constant_override(&"separation", 8)
 	_scroll.add_child(_content)
 	_check_banner.name = "CheckBanner"
 	_UI.ctl(_check_banner, {"vis": false, "sb": Illustrated.box(Illustrated.PAPER_TILE, Illustrated.BRASS, 1, 8.0, 3)})
+	var check_row := _UI.hbox(_check_banner, 6, "CheckRow", true)
+	check_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_check_icon.name = "CheckIcon"
+	_check_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_check_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_check_icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_check_icon.custom_minimum_size = Vector2(18, 18)
+	_check_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_check_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	check_row.add_child(_check_icon)
 	_check_label.name = "CheckLine"
 	_check_label.theme_type_variation = &"RowLabel"
 	_check_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_check_banner.add_child(_check_label)
+	_check_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_check_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	check_row.add_child(_check_label)
 	_content.add_child(_check_banner)
-	_body.name = "BodyText"
-	_body.fit_content = true
-	_body.scroll_active = false
-	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_body.add_theme_color_override(&"default_color", Illustrated.INK)
-	_content.add_child(_body)
+
+	_body = _UI.rtxt(_content, "", 15, Illustrated.INK, true, "BodyText", true)
+	_body.theme_type_variation = &"PaperRichText"
 	_effects_box.name = "EffectLines"
 	_effects_box.visible = false
 	_effects_box.add_theme_constant_override(&"separation", 4)
 	_content.add_child(_effects_box)
-	_UI.rule(box, Color(Illustrated.BRASS_DIM, 0.6), 1.0, "FooterDivider")
+	_UI.filigree_rule(box, 10.0, "FooterDivider")
 	_buttons.name = "ButtonsBox"
 	_buttons.add_theme_constant_override(&"separation", 6)
 	_buttons.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_buttons_scroll.name = "ButtonsScroll"
 	_buttons_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_buttons_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	_buttons_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_buttons_scroll.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	_buttons_scroll.follow_focus = true
+	_UI.style_scrollbar(_buttons_scroll.get_v_scroll_bar())
 	_buttons_scroll.add_child(_buttons)
 	box.add_child(_buttons_scroll)
 
@@ -169,6 +254,7 @@ func _ready() -> void:
 ## Shows the season summary [param lines] under [param title], with a primary CommitButton Continue control.
 func show_summary(title: String, lines: Array) -> void:
 	_open_serial += 1
+	_preserve_scroll_serial = -1
 	_last_mode = "summary"
 	_last_summary_title = title
 	_last_summary_lines = lines.duplicate(true)
@@ -179,9 +265,15 @@ func show_summary(title: String, lines: Array) -> void:
 	_clear_badges()
 	_clear_effects()
 	_check_banner.visible = false
+	_set_header_emblem("sym_chronicle")
+	_set_header_portrait({})
+	_set_scene_banner({}, "sym_chronicle", false)
 	_title.text = title
 	var l: Loc = _loc()
-	_body.text = "\n".join(lines.map(func(line): return format_summary_line(str(line), l)))
+	var formatted_lines: PackedStringArray = PackedStringArray()
+	for line in lines:
+		formatted_lines.append(UiSymbols.escape_bbcode(format_summary_line(str(line), l)))
+	_body.text = "\n".join(formatted_lines)
 	_scroll.scroll_vertical = 0
 	_buttons_scroll.scroll_vertical = 0
 	_clear_buttons()
@@ -225,6 +317,7 @@ func show_event(ev: Dictionary, odds: Array) -> void:
 		)
 		return
 	_open_serial += 1
+	_preserve_scroll_serial = -1
 	_last_mode = "event"
 	_last_event = ev.duplicate(true)
 	_last_odds = odds.duplicate(true)
@@ -234,9 +327,13 @@ func show_event(ev: Dictionary, odds: Array) -> void:
 	_clear_badges()
 	_clear_effects()
 	_check_banner.visible = false
+	var emblem_id: String = _event_emblem_id(ev, odds)
+	_set_header_emblem(emblem_id)
+	_set_header_portrait(ev)
+	_set_scene_banner(ev, emblem_id, true)
 	_populate_event_badges(ev)
 	_title.text = str(ev.get("title", ""))
-	_body.text = str(ev.get("text", ""))
+	_body.text = UiSymbols.escape_bbcode(str(ev.get("text", "")))
 	_scroll.scroll_vertical = 0
 	_buttons_scroll.scroll_vertical = 0
 	_clear_buttons()
@@ -256,6 +353,7 @@ func show_mercy_result(
 	title: String, check_line: String, effect_lines: Array, outcome_text: String, mercy_info: Dictionary = {}
 ) -> void:
 	_open_serial += 1
+	_preserve_scroll_serial = -1
 	_last_mode = "mercy"
 	_last_mercy = {
 		"title": title,
@@ -270,42 +368,62 @@ func show_mercy_result(
 	_clear_external_bars()
 	_clear_badges()
 	_clear_effects()
-	_add_badge(_t("ui.outliner.inh_oat_sinh_tu_mercy"), Illustrated.CINNABAR, Illustrated.BONE)
+	_set_header_emblem("sym_karma")
+	_set_header_portrait(mercy_info)
+	_set_scene_banner(mercy_info, "sym_karma", true)
+	_add_badge(_t("ui.outliner.inh_oat_sinh_tu_mercy"), Illustrated.CINNABAR, Illustrated.BONE, "sym_karma")
 	var target_name: String = str(mercy_info.get("mercy_target_name", mercy_info.get("target_name", "")))
 	if target_name != "":
-		_add_badge(_t("ui.centre.oi_thu", {"p0": target_name}), Illustrated.PAPER_TILE, Illustrated.INK)
+		_add_badge(
+			_t("ui.centre.oi_thu", {"p0": target_name}),
+			Color("#362315"),
+			Color("#F0D99E"),
+			"status_combat"
+		)
 	_badges.visible = _badges.get_child_count() > 0
 	_title.text = title if title != "" else _t("ui.map.inh_oat_sinh_tu")
-	if check_line.strip_edges() != "":
-		_check_label.text = check_line
+	var clean_check: String = _strip_marker_prefix(check_line.strip_edges())
+	if clean_check != "":
+		var chk_tex: Texture2D = UiSymbols.tex("status_combat")
+		_check_icon.texture = chk_tex
+		_check_icon.visible = chk_tex != null
+		_check_label.text = clean_check
 		_check_banner.visible = true
 	else:
 		_check_banner.visible = false
-	_body.text = outcome_text
+	_body.text = UiSymbols.escape_bbcode(outcome_text)
 	_scroll.scroll_vertical = 0
 	_buttons_scroll.scroll_vertical = 0
 	if not effect_lines.is_empty():
-		var inset_col: VBoxContainer = Illustrated.inset(_effects_box, _t("ui.centre.ket_qua_anh_huong"))
+		var inset_col: VBoxContainer = Illustrated.inset(_effects_box, _t("ui.centre.ket_qua_anh_huong"), true, "sym_reward")
 		for raw_line in effect_lines:
 			var sline: String = str(raw_line).strip_edges()
 			if sline == "":
 				continue
-			_UI.wlbl(inset_col, "• " + sline, 0, Illustrated.INK)
+			_UI.rtxt(inset_col, _decorate_mercy_effect_line(sline, 14), 14, Illustrated.INK, true)
 		_effects_box.visible = true
 	_clear_buttons()
 	var prompt_panel := _UI.panel(
 		null, Illustrated.box(Illustrated.PAPER_TILE, Illustrated.CINNABAR, 2, 10.0, 3), "MercyPrompt"
 	)
 	var pcol := _UI.vbox(prompt_panel, 8)
+	var prompt_row := _UI.hbox(pcol, 6, "MercyPromptRow", true)
+	var karma_tex: Texture2D = UiSymbols.tex("sym_karma")
+	if karma_tex != null:
+		var kic := _UI.tex_rect(prompt_row, karma_tex, Vector2(18, 18))
+		kic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		kic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_UI.wlbl(
-		pcol,
+		prompt_row,
 		_t(
 			"ui.centre.a_bai_tran_nguoi_chon_tha_mang_hay_ket_lieu",
 			{"p0": target_name if target_name != "" else _t("ui.centre.oi_thu_2")}
 		),
 		0,
 		Illustrated.CINNABAR,
-		&"RowLabel"
+		&"RowLabel",
+		"",
+		true
 	)
 	var row := _UI.hbox(pcol, 12)
 	var spare_btn := _UI.btn(
@@ -321,6 +439,10 @@ func show_mercy_result(
 		}
 	)
 	spare_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var spare_ic: Texture2D = UiSymbols.tex("sym_karma")
+	if spare_ic != null:
+		spare_btn.icon = spare_ic
+		spare_btn.add_theme_constant_override(&"icon_max_width", 18)
 	var kill_btn := _UI.btn(
 		row,
 		_t("ui.centre.ket_lieu_kill"),
@@ -334,6 +456,10 @@ func show_mercy_result(
 		}
 	)
 	kill_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var kill_ic: Texture2D = UiSymbols.tex("status_combat")
+	if kill_ic != null:
+		kill_btn.icon = kill_ic
+		kill_btn.add_theme_constant_override(&"icon_max_width", 18)
 	_buttons.add_child(prompt_panel)
 	_open(spare_btn)
 
@@ -346,6 +472,7 @@ func fit_height(layout_h: float = 0.0) -> void:
 		vh = get_viewport_rect().size.y if is_inside_tree() else 1080.0
 	if vh <= 0.0:
 		vh = 1080.0
+	var safe_vh: float = maxf(320.0, vh - 24.0)
 	# Bars attached by the map screen (talisman toggles, prep override) sit outside the scroll:
 	# measure them first (with the outer VBoxContainer separation of 8px) so ButtonsScroll respects the remaining budget.
 	var bars_h: float = 0.0
@@ -353,30 +480,37 @@ func fit_height(layout_h: float = 0.0) -> void:
 		var bar: Control = find_child(bar_name, true, false) as Control
 		if bar != null and bar.visible:
 			bars_h += bar.get_combined_minimum_size().y + 8.0
+	var scene_h: float = (_scene_banner.get_combined_minimum_size().y + 8.0) if _scene_banner.visible else 0.0
+	var header_h: float = maxf(54.0, _header_banner.get_combined_minimum_size().y) + 8.0
+	var chrome_budget: float = maxf(CHROME_RESERVE_H, header_h + scene_h + 110.0)
 	# Rich special-branch cards are far taller than one row: measure the real stack, and bound it so the
 	# body keeps room (the stack scrolls inside ButtonsScroll once it would exceed its viewport budget).
 	var measured_h: float = _buttons.get_combined_minimum_size().y
 	var buttons_full_h: float = maxf(float(_choice_count) * CHOICE_ROW_H, measured_h)
+	var btn_frac: float = (
+		BUTTONS_MAX_VIEWPORT_FRACTION if vh <= COMPACT_LAYOUT_H else BUTTONS_MAX_VIEWPORT_FRACTION_WIDE
+	)
 	var scroll_cap: float = minf(
-		vh * BUTTONS_MAX_VIEWPORT_FRACTION,
-		maxf(140.0, vh - CHROME_RESERVE_H - BODY_MIN_HEIGHT - bars_h)
+		vh * btn_frac,
+		maxf(140.0, safe_vh - chrome_budget - BODY_MIN_HEIGHT - bars_h)
 	)
 	var buttons_h: float = minf(buttons_full_h, scroll_cap)
 	_buttons_scroll.custom_minimum_size = Vector2(0.0, buttons_h)
 	var cap: float = BODY_MAX_HEIGHT_720 if vh <= COMPACT_LAYOUT_H else BODY_MAX_HEIGHT_1080
-	var max_h: float = clampf(vh - CHROME_RESERVE_H - buttons_h - bars_h, BODY_MIN_HEIGHT, cap)
+	var max_h: float = clampf(safe_vh - chrome_budget - buttons_h - bars_h, BODY_MIN_HEIGHT, cap)
 	var content_h: float = float(_body.get_content_height())
 	if content_h <= 0.0:
-		content_h = _estimate_body_height(_body.text)
+		var parsed: String = _body.get_parsed_text()
+		content_h = _estimate_body_height(parsed if parsed != "" else _body.text)
 	if showing_mercy and not _effects_box.get_children().is_empty():
-		content_h = maxf(content_h, 280.0)
+		content_h = maxf(content_h, 260.0)
 	var target_h: float = clampf(content_h + 12.0, BODY_MIN_HEIGHT, max_h)
 	_scroll.custom_minimum_size = Vector2(BODY_WIDTH, target_h)
-	# Overflow safety guard: if wrapped headers, badges, or external bars still push the modal past vh,
+	# Overflow safety guard: if wrapped headers, badges, scene art, or external bars still push the modal past safe_vh,
 	# trim ButtonsScroll first (down to a minimum readable strip) and BodyScroll second so it never clips.
 	var total_h: float = get_combined_minimum_size().y
-	if total_h > vh:
-		var excess: float = total_h - vh
+	if total_h > safe_vh:
+		var excess: float = total_h - safe_vh
 		var btn_trim: float = minf(excess, maxf(0.0, buttons_h - 110.0))
 		if btn_trim > 0.0:
 			buttons_h -= btn_trim
@@ -401,6 +535,9 @@ func _flush_fit_height() -> void:
 	_fit_queued = false
 	if visible:
 		fit_height()
+		if _preserve_scroll_serial != _open_serial:
+			_scroll.scroll_vertical = 0
+			_buttons_scroll.scroll_vertical = 0
 
 
 ## Rebuilds the modal Tab focus ring over all visible, enabled controls (including attached external bars).
@@ -421,29 +558,45 @@ func hide_window() -> void:
 
 func _populate_event_badges(ev: Dictionary) -> void:
 	var story_name: String = str(ev.get("story_name", ""))
+	var chain_name: String = str(ev.get("chain", ""))
 	var story_stage: String = str(ev.get("story_stage", ""))
 	if story_name != "":
 		var st_txt: String = _t("ui.centre.chuoi_su_kien", {"p0": story_name})
 		if story_stage != "":
 			st_txt += " · " + story_stage
-		_add_badge(st_txt, Illustrated.CINNABAR, Illustrated.BONE)
+		_add_badge(st_txt, Illustrated.CINNABAR, Illustrated.BONE, "sym_chronicle")
+	elif chain_name != "":
+		var ch_txt: String = _t("ui.centre.chuoi_su_kien", {"p0": chain_name})
+		if story_stage != "":
+			ch_txt += " · " + story_stage
+		_add_badge(ch_txt, Illustrated.CINNABAR, Illustrated.BONE, "sym_chronicle")
 	var followup_of: String = str(ev.get("followup_of", ""))
 	if followup_of != "":
-		_add_badge(_t("ui.centre.tiep_noi", {"p0": followup_of}), Illustrated.PAPER_TILE, Illustrated.GILT)
+		_add_badge(
+			_t("ui.centre.tiep_noi", {"p0": followup_of}),
+			Color("#362315"),
+			Color("#F0D99E"),
+			"sym_chronicle"
+		)
 	var ev_kind: String = str(ev.get("kind", ""))
 	var origin_badge: String = str(ev.get("origin_badge", ""))
 	if origin_badge != "":
-		_add_badge(origin_badge, Illustrated.PAPER_TILE, Illustrated.INK)
+		_add_badge(origin_badge, Color("#362315"), Illustrated.BONE, "sym_event")
 	elif ev_kind == "hook" and str(ev.get("hook", "")) != "":
-		_add_badge(_t("ui.centre.co_duyen", {"p0": str(ev.get("hook", ""))}), Illustrated.PAPER_TILE, Illustrated.INK)
+		_add_badge(
+			_t("ui.centre.co_duyen", {"p0": str(ev.get("hook", ""))}),
+			Color("#362315"),
+			Illustrated.BONE,
+			"sym_event"
+		)
 	elif ev_kind == "followup_only" and followup_of == "":
-		_add_badge(_t("ui.centre.hau_qua_tiep_noi"), Illustrated.PAPER_TILE, Illustrated.GILT)
+		_add_badge(_t("ui.centre.hau_qua_tiep_noi"), Color("#362315"), Color("#F0D99E"), "sym_chronicle")
 	_badges.visible = _badges.get_child_count() > 0
 
 
-func _add_badge(text: String, bg: Color, fg: Color) -> void:
-	var p := _UI.panel(_badges, Illustrated.box(bg, Illustrated.BRASS, 1, 4.0, 3))
-	_UI.lbl(p, text, 0, fg, false, &"RowLabel")
+func _add_badge(text: String, bg: Color, fg: Color, sym_id: String = "") -> void:
+	var p: PanelContainer = _UI.icon_pill(_badges, sym_id, text, bg, Illustrated.BRASS, fg, 13, 15)
+	p.focus_mode = Control.FOCUS_NONE
 
 
 func _build_choice_card(index: int, ch: Dictionary, o: Dictionary) -> Button:
@@ -464,20 +617,19 @@ func _build_choice_card(index: int, ch: Dictionary, o: Dictionary) -> Button:
 		if unlock_reason == "":
 			# Explicit lock_hint_* strings (and pre-unlock_reason saves) only carry the "Requires ..." form.
 			unlock_reason = _localized_choice_field(ch, o, "lock_reason", "unlock_reason", "")
-	var card_bg: Color = Illustrated.PAPER_TILE if affordable else Color("#CFC3A8")
-	var card_border: Color = Illustrated.BRASS if affordable else Illustrated.BRASS_DIM
+	var card_bg: Color = Illustrated.PAPER if affordable else Color("#CFC3A8")
+	var card_border: Color = Illustrated.BRASS if affordable else Illustrated.SEPIA
 	var card_bw: int = 1
 	if is_special and affordable:
 		card_bg = Color("#F5EBD0")
-		card_border = Illustrated.GILT
+		card_border = Illustrated.BRASS
 		card_bw = 2
 	elif is_special:
 		card_border = Illustrated.GILT
-	var card := _UI.panel(
-		null,
-		Illustrated.box(card_bg, card_border, card_bw, 8.0, 3),
-		"ChoiceCard_%d" % index
-	)
+	var card_sb: StyleBoxFlat = Illustrated.box(card_bg, card_border, card_bw, 8.0, 3)
+	if affordable and card_bw == 1:
+		card_sb.border_width_bottom = 2
+	var card := _UI.panel(null, card_sb, "ChoiceCard_%d" % index)
 	if not affordable:
 		card.modulate = Color(1.0, 1.0, 1.0, 0.86 if is_locked else 0.84)
 	var col := _UI.vbox(card, 4)
@@ -511,7 +663,7 @@ func _build_choice_card(index: int, ch: Dictionary, o: Dictionary) -> Button:
 		if sit_key == "":
 			sit_key = "foreseen"
 		var sit_label: String = _situation_label(sit_key)
-		var pill_txt: String = "◆ %d%% · %s" % [roundi(f_chance * 100.0), sit_label]
+		var pill_txt: String = "%d%% · %s" % [roundi(f_chance * 100.0), sit_label]
 		var enemy_name: String = str(fight_odds.get("enemy_name", ""))
 		var f_lines: Array = []
 		if enemy_name != "":
@@ -533,8 +685,14 @@ func _build_choice_card(index: int, ch: Dictionary, o: Dictionary) -> Button:
 			"summary": str(o.get("text", _t("ui.centre.giao_au_quyet_inh_thanh_bai"))),
 			"lines": f_lines
 		}
+		var is_ambush: bool = sit_key in ["ambush", "blind"]
 		var pill := _odds_pill(
-			pill_txt, Illustrated.CINNABAR if sit_key in ["ambush", "blind"] else Illustrated.GILT, tip_payload
+			pill_txt,
+			Illustrated.CINNABAR if is_ambush else Illustrated.GILT,
+			tip_payload,
+			"status_combat",
+			Color("#F0DDD3") if is_ambush else Color("#EFE5CC"),
+			Illustrated.CINNABAR if is_ambush else Illustrated.BRASS
 		)
 		pill.name = "OddsBadge_%d" % index
 		top.add_child(pill)
@@ -554,40 +712,35 @@ func _build_choice_card(index: int, ch: Dictionary, o: Dictionary) -> Button:
 			str(o.get("text", _t("ui.centre.o_kho", {"p0": "%.0f" % (float(check_bd.get("difficulty", 50.0)))}))),
 			"lines": bd_lines,
 		}
-		var pill := _odds_pill(pill_txt, Illustrated.GILT, tip_payload)
+		var stat_sym: String = _stat_symbol_id(cstat)
+		var pill := _odds_pill(
+			pill_txt, Illustrated.GILT, tip_payload, stat_sym, Color("#EFE5CC"), Illustrated.BRASS
+		)
 		pill.name = "OddsBadge_%d" % index
 		top.add_child(pill)
 		if not bd_lines.is_empty():
-			_UI.wlbl(
-				col,
-				_t("ui.centre.chi_tiet_kiem_tra") + " · ".join(bd_lines.map(func(x): return str(x))),
-				0,
-				Color(Illustrated.INK, 0.78),
-				&"RowLabel",
-				"CheckBreakdown_%d" % index
+			var bd_joined: String = _t("ui.centre.chi_tiet_kiem_tra") + " · ".join(
+				bd_lines.map(func(x): return str(x))
 			)
+			var bd_bb: String = _prefixed_bb(stat_sym, bd_joined, 13)
+			_UI.rtxt(col, bd_bb, 13, Color(Illustrated.INK, 0.80), true, "CheckBreakdown_%d" % index)
 
 	if is_special and not is_locked and affordable and unlock_reason != "":
-		_UI.wlbl(
-			col,
-			_unlocked_by_text(unlock_reason),
-			0,
-			Illustrated.GILT,
-			&"RowLabel",
-			"SpecialBranchUnlock_%d" % index
-		)
+		var unlock_bb: String = _prefixed_bb("status_star", _unlocked_by_text(unlock_reason), 13)
+		_UI.rtxt(col, unlock_bb, 13, Illustrated.GILT, true, "SpecialBranchUnlock_%d" % index)
 
-	# Always costs line (AC-EV-42).
+	# Always costs line (AC-EV-42) with Paradox inline symbols & WCAG polarity.
 	var always_costs: Array = Array(ch.get("always_costs", ch.get("always", [])))
 	var cost_loc: String = _loc().active_locale() if _loc() != null else "vi"
 	var cost_txt: String = _format_always_costs(always_costs, cost_loc)
 	if cost_txt != "" and not is_locked:
-		_UI.wlbl(
+		var cost_line: String = _t("ui.centre.chi_phi_chac_chan", {"p0": cost_txt})
+		_UI.rtxt(
 			col,
-			_t("ui.centre.chi_phi_chac_chan", {"p0": cost_txt}),
-			0,
+			_decorate_event_line(cost_line, 13, "sym_cost"),
+			13,
 			Illustrated.GILT,
-			&"RowLabel",
+			true,
 			"AlwaysCost_%d" % index
 		)
 
@@ -598,18 +751,43 @@ func _build_choice_card(index: int, ch: Dictionary, o: Dictionary) -> Button:
 	if is_locked:
 		pass
 	elif is_hidden:
-		var hl := _UI.wlbl(
-			null, "", 0, null, &"RowLabel", "DeadlyWarn_%d" % index if is_deadly else "HiddenOutcome_%d" % index
-		)
 		if is_deadly:
-			hl.text = _t("ui.centre.co_the_tu_vong")
-			hl.add_theme_color_override("font_color", Illustrated.CINNABAR)
+			var raw_deadly: String = _t("ui.centre.co_the_tu_vong")
+			var clean_deadly: String = raw_deadly.replace("[!] ", "").replace("[!]", "").strip_edges()
+			var warn_chip: PanelContainer = _UI.icon_pill(
+				col,
+				"status_warn",
+				clean_deadly,
+				Color("#EFE0CF"),
+				Illustrated.CINNABAR,
+				Illustrated.CINNABAR,
+				13,
+				16,
+				"DeadlyWarn_%d" % index
+			)
+			warn_chip.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		else:
-			hl.text = _t("ui.centre.ket_qua_an")
-			hl.add_theme_color_override("font_color", Color(Illustrated.INK, 0.72))
-		col.add_child(hl)
+			var hid_chip: PanelContainer = _UI.icon_pill(
+				col,
+				"sym_odds",
+				_t("ui.centre.ket_qua_an"),
+				Color("#DDD1B5"),
+				Illustrated.BRASS_DIM,
+				Color(Illustrated.INK, 0.80),
+				13,
+				15,
+				"HiddenOutcome_%d" % index
+			)
+			hid_chip.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	elif out_summary != "":
-		_UI.wlbl(col, out_summary, 0, Color(Illustrated.INK, 0.88), &"RowLabel", "OutcomeSummary_%d" % index)
+		_UI.rtxt(
+			col,
+			_decorate_event_line(out_summary, 13, ""),
+			13,
+			Color(Illustrated.INK, 0.88),
+			true,
+			"OutcomeSummary_%d" % index
+		)
 
 	# Disabled locked special-branch or unaffordable state + explicit reason (AC-EV-42).
 	if is_locked:
@@ -623,12 +801,12 @@ func _build_choice_card(index: int, ch: Dictionary, o: Dictionary) -> Button:
 		top.add_child(
 			_special_branch_pill(index, _t("ui.centre.special_branch_locked_badge"), false, label_txt, formatted_why)
 		)
-		_UI.wlbl(
+		_UI.rtxt(
 			col,
-			formatted_why,
-			0,
+			_prefixed_bb("status_lock", formatted_why, 13),
+			13,
 			Illustrated.CINNABAR,
-			&"RowLabel",
+			true,
 			"DisableReason_%d" % index
 		)
 	elif not affordable:
@@ -637,12 +815,13 @@ func _build_choice_card(index: int, ch: Dictionary, o: Dictionary) -> Button:
 		var why: String = disable_reason if disable_reason != "" else _t("ui.centre.khong_u_ieu_kien")
 		TooltipLayer.set_tip(b, {"title": label_txt, "summary": why})
 		top.add_child(_make_odds_badge(index, false, -1, label_txt, "", why, _loc()))
-		_UI.wlbl(
+		var unavail_line: String = _t("ui.centre.khong_the_chon", {"p0": why})
+		_UI.rtxt(
 			col,
-			_t("ui.centre.khong_the_chon", {"p0": why}),
-			0,
+			_prefixed_bb("status_lock", unavail_line, 13),
+			13,
 			Illustrated.CINNABAR,
-			&"RowLabel",
+			true,
 			"DisableReason_%d" % index
 		)
 	else:
@@ -715,6 +894,7 @@ func _special_branch_pill(
 ) -> PanelContainer:
 	var pill := _UI.panel(null, null, "SpecialBranchBadge_%d" % index)
 	pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	pill.focus_mode = Control.FOCUS_NONE
 	var sb := StyleBoxFlat.new()
 	sb.set_border_width_all(1)
 	sb.set_corner_radius_all(3)
@@ -722,27 +902,49 @@ func _special_branch_pill(
 	sb.content_margin_right = 8.0
 	sb.content_margin_top = 4.0
 	sb.content_margin_bottom = 4.0
-	var lbl := _UI.lbl(null, text, 13, null, false, &"RowLabel", "SpecialBranchLabel")
+	var row := _UI.hbox(pill, 4)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sym_tex: Texture2D = UiSymbols.tex("status_star" if unlocked else "status_lock")
+	if sym_tex != null:
+		var ic := _UI.tex_rect(row, sym_tex, Vector2(14, 14))
+		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var lbl := _UI.lbl(row, text, 13, null, false, &"RowLabel", "SpecialBranchLabel")
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if unlocked:
 		sb.bg_color = Color("#3A2814")
-		sb.border_color = Illustrated.GILT
+		sb.border_color = Illustrated.BRASS
 		lbl.add_theme_color_override(&"font_color", Color("#F4D78B"))
 	else:
 		sb.bg_color = RosewoodTheme.DISABLED_PAPER_BG
 		sb.border_color = Illustrated.GILT
 		lbl.add_theme_color_override(&"font_color", RosewoodTheme.DISABLED_PAPER_INK)
 	pill.add_theme_stylebox_override(&"panel", sb)
-	pill.add_child(lbl)
 	if tip_summary != "":
 		TooltipLayer.set_tip(pill, {"title": choice_label, "summary": tip_summary})
 	return pill
 
 
-func _odds_pill(text: String, fg: Color, tip: Variant) -> PanelContainer:
-	var p := _UI.panel(null, Illustrated.box(Illustrated.PAPER, Illustrated.BRASS, 1, 5.0, 3))
-	_UI.ctl(p, {"fm": Control.FOCUS_NONE, "mf": Control.MOUSE_FILTER_STOP})
-	_UI.lbl(p, text, 0, fg, false, &"RowLabel", "OddsLabel")
+func _odds_pill(
+	text: String,
+	fg: Color,
+	tip: Variant,
+	sym_id: String = "sym_odds",
+	bg: Color = Illustrated.PAPER,
+	border: Color = Illustrated.BRASS
+) -> PanelContainer:
+	var p := _UI.panel(null, Illustrated.box(bg, border, 1, 5.0, 3))
+	_UI.ctl(p, {"fm": Control.FOCUS_NONE, "mf": Control.MOUSE_FILTER_STOP, "sfv": Control.SIZE_SHRINK_CENTER})
+	var row := _UI.hbox(p, 4)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sym_tex: Texture2D = UiSymbols.tex(sym_id) if sym_id != "" else null
+	if sym_tex != null:
+		var ic := _UI.tex_rect(row, sym_tex, Vector2(16, 16))
+		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var lbl := _UI.lbl(row, text, 0, fg, false, &"RowLabel", "OddsLabel")
+	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	TooltipLayer.set_tip(p, tip)
 	return p
 
@@ -831,12 +1033,16 @@ func _close() -> void:
 
 func _open(focus_target: Control) -> void:
 	visible = true
-	# Measure only after the containers have laid out (deferred): a synchronous pass would read stale
-	# minimum sizes of the freshly built choice cards. The deferred call runs before the frame is drawn.
+	fit_height()
+	if _preserve_scroll_serial != _open_serial:
+		_scroll.scroll_vertical = 0
+		_buttons_scroll.scroll_vertical = 0
+	# Re-measure after containers lay out wrapped text (deferred); the deferred flush also pins scroll_vertical = 0
+	# on fresh opens so Choice 1 is never clipped at the top of ButtonsScroll.
 	queue_fit_height()
 	_trap_focus()
 	if focus_target != null:
-		_focus_now.bind(focus_target).call_deferred()
+		_focus_now.bind(focus_target, _open_serial).call_deferred()
 
 
 func _restore_scroll_deferred(expected_serial: int, body_y: int, btn_y: int) -> void:
@@ -849,8 +1055,16 @@ func _trap_focus() -> void:
 	_UI.trap_focus(self)
 
 
-func _focus_now(c: Control) -> void:
+func _focus_now(c: Control, expected_serial: int = -1) -> void:
+	if expected_serial >= 0 and expected_serial != _open_serial:
+		return
+	var prev_follow: bool = _buttons_scroll.follow_focus
+	_buttons_scroll.follow_focus = false
 	_UI.focus_now(c)
+	if _preserve_scroll_serial != _open_serial:
+		_scroll.scroll_vertical = 0
+		_buttons_scroll.scroll_vertical = 0
+	_buttons_scroll.follow_focus = prev_follow
 
 
 func _on_viewport_resized() -> void:
@@ -881,6 +1095,296 @@ func _clear_effects() -> void:
 	_effects_box.visible = false
 
 
+func _set_header_emblem(sym_id: String) -> void:
+	var t: Texture2D = UiSymbols.tex(sym_id)
+	if t == null:
+		t = UiSymbols.tex("sym_event")
+	_header_emblem.texture = t
+	_header_emblem_frame.visible = t != null
+
+
+func _set_header_portrait(info: Dictionary) -> void:
+	_UI.clear(_header_portrait_host)
+	var ptex: Texture2D = _resolve_portrait_texture(info)
+	if ptex == null:
+		_header_portrait_host.visible = false
+		return
+	var med: Control = Illustrated.medallion(ptex, 56.0, false, _loc())
+	med.name = "HeaderPortraitMedallion"
+	med.focus_mode = Control.FOCUS_NONE
+	med.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_header_portrait_host.add_child(med)
+	_header_portrait_host.visible = true
+
+
+func _set_scene_banner(info: Dictionary, emblem_id: String, show_crest_fallback: bool) -> void:
+	_UI.clear(_scene_box)
+	var scene_tex: Texture2D = _resolve_scene_texture(info)
+	if scene_tex != null:
+		var framed: PanelContainer = Illustrated.framed(
+			scene_tex, Vector2(BODY_WIDTH, SCENE_BANNER_HEIGHT), "", false, _loc(), true, true
+		)
+		framed.name = "EventSceneFrame"
+		framed.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		framed.focus_mode = Control.FOCUS_NONE
+		framed.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_scene_box.add_child(framed)
+		_scene_banner.visible = true
+		return
+	if not show_crest_fallback:
+		_scene_banner.visible = false
+		return
+	var strip_sb: StyleBoxFlat = _UI.sb(Color("#24150E"), Illustrated.BRASS_DIM, 1, 3, 10.0, 3.0)
+	var strip := _UI.panel(_scene_box, strip_sb, "EventCrestStrip", true)
+	strip.focus_mode = Control.FOCUS_NONE
+	strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var srow := _UI.hbox(strip, 8, "EventCrestRow", true)
+	srow.alignment = BoxContainer.ALIGNMENT_CENTER
+	srow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_UI.filigree_rule(srow, 10.0, "CrestFiligreeLeft")
+	var crest_tex: Texture2D = UiSymbols.tex(emblem_id)
+	if crest_tex == null:
+		crest_tex = UiSymbols.tex("sym_event")
+	if crest_tex != null:
+		var sock := _UI.panel(srow, _UI.sb(Color("#1A0F0A"), Illustrated.BRASS, 1, 3, 2.0, 2.0), "CrestEmblemSocket")
+		sock.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		sock.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var ic := _UI.tex_rect(sock, crest_tex, Vector2(18, 18), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "CrestEmblem")
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_UI.filigree_rule(srow, 10.0, "CrestFiligreeRight")
+	_scene_banner.visible = true
+
+
+static func _attach_corner_flourishes(target: PanelContainer, px: float = 14.0, alpha: float = 0.55) -> void:
+	var c_tex: Texture2D = UiSymbols.ornament_tex("corner_flourish_brass", true)
+	if c_tex == null:
+		return
+	var corners := Control.new()
+	corners.name = "HeaderCornerFlourishes"
+	corners.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	corners.focus_mode = Control.FOCUS_NONE
+	for spec in [
+		["CornerTL", 0.0, 0.0, 0.0, 0.0, -8.0, -5.0, px - 8.0, px - 5.0, false, false],
+		["CornerTR", 1.0, 0.0, 1.0, 0.0, 8.0 - px, -5.0, 8.0, px - 5.0, true, false],
+		["CornerBL", 0.0, 1.0, 0.0, 1.0, -8.0, 5.0 - px, px - 8.0, 5.0, false, true],
+		["CornerBR", 1.0, 1.0, 1.0, 1.0, 8.0 - px, 5.0 - px, 8.0, 5.0, true, true],
+	]:
+		var tr := TextureRect.new()
+		tr.name = str(spec[0])
+		tr.texture = c_tex
+		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		tr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		tr.anchor_left = float(spec[1])
+		tr.anchor_top = float(spec[2])
+		tr.anchor_right = float(spec[3])
+		tr.anchor_bottom = float(spec[4])
+		tr.offset_left = float(spec[5])
+		tr.offset_top = float(spec[6])
+		tr.offset_right = float(spec[7])
+		tr.offset_bottom = float(spec[8])
+		tr.flip_h = bool(spec[9])
+		tr.flip_v = bool(spec[10])
+		tr.modulate = Color(1.0, 1.0, 1.0, alpha)
+		tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tr.focus_mode = Control.FOCUS_NONE
+		corners.add_child(tr)
+	target.add_child(corners)
+
+
+static func _event_emblem_id(ev: Dictionary, odds: Array) -> String:
+	var choices: Array = Array(ev.get("choices", []))
+	for i in choices.size():
+		if choices[i] is Dictionary:
+			var ch: Dictionary = choices[i] as Dictionary
+			if not Dictionary(ch.get("fight_odds", {})).is_empty():
+				return "status_combat"
+			if str(Dictionary(ch.get("check", {})).get("type", "")) == "combat":
+				return "status_combat"
+		if i < odds.size() and odds[i] is Dictionary:
+			var od: Dictionary = odds[i] as Dictionary
+			if bool(od.get("has_fight", false)) or not Dictionary(od.get("fight_odds", {})).is_empty():
+				return "status_combat"
+	if (
+		str(ev.get("story_name", "")) != ""
+		or str(ev.get("chain", "")) != ""
+		or str(ev.get("followup_of", "")) != ""
+		or str(ev.get("kind", "")) == "story"
+	):
+		return "sym_chronicle"
+	return "sym_event"
+
+
+static func _resolve_portrait_texture(info: Dictionary) -> Texture2D:
+	if info.is_empty():
+		return null
+	for tex_key in ["portrait_tex", "target_portrait_tex", "npc_portrait_tex"]:
+		var tv: Variant = info.get(tex_key, null)
+		if tv is Texture2D:
+			return tv as Texture2D
+	for dict_key in ["portrait", "target_portrait", "npc_portrait", "mercy_target_portrait"]:
+		var dv: Variant = info.get(dict_key, null)
+		if dv is Dictionary and not (dv as Dictionary).is_empty():
+			var resolved: Texture2D = PortraitPicker.texture_for(dv as Dictionary)
+			if resolved != null:
+				return resolved
+	for path_key in ["portrait_path", "target_portrait_path"]:
+		var pv: String = str(info.get(path_key, "")).strip_edges()
+		if pv != "":
+			var loaded: Texture2D = Illustrated.tex(pv)
+			if loaded != null:
+				return loaded
+	return null
+
+
+static func _resolve_scene_texture(info: Dictionary) -> Texture2D:
+	if info.is_empty():
+		return null
+	for tex_key in ["scene_texture", "illustration_tex", "scene_tex"]:
+		var tv: Variant = info.get(tex_key, null)
+		if tv is Texture2D:
+			return tv as Texture2D
+	for path_key in ["illustration", "scene_art", "painting", "banner"]:
+		var pv: String = str(info.get(path_key, "")).strip_edges()
+		if pv != "":
+			var loaded: Texture2D = Illustrated.tex(pv)
+			if loaded != null:
+				return loaded
+	var art_ctx_v: Variant = info.get("art_context", null)
+	if art_ctx_v is Dictionary and not (art_ctx_v as Dictionary).is_empty():
+		var ctx_tex: Texture2D = PortraitPicker.tile_painting_for(art_ctx_v as Dictionary)
+		if ctx_tex != null:
+			return ctx_tex
+	for cid_key in ["continent_id", "place_continent_id"]:
+		if info.has(cid_key):
+			var cid_v: Variant = info.get(cid_key, -1)
+			if (cid_v is int or cid_v is float) and int(cid_v) >= 0:
+				var ptex: Texture2D = PortraitPicker.place_painting(int(cid_v))
+				if ptex != null:
+					return ptex
+	var biome: String = str(info.get("biome", "")).strip_edges()
+	if biome != "":
+		var btex: Texture2D = PortraitPicker.tile_painting(biome, int(info.get("tx", 0)), int(info.get("ty", 0)))
+		if btex != null:
+			return btex
+	var pid_s: String = str(info.get("place_id", "")).strip_edges()
+	if pid_s.is_valid_int() and int(pid_s) >= 0:
+		var ptex2: Texture2D = PortraitPicker.place_painting(int(pid_s))
+		if ptex2 != null:
+			return ptex2
+	return null
+
+
+static func _stat_symbol_id(stat_id: String) -> String:
+	match stat_id:
+		"ngo_tinh":
+			return "tp_ngo_tinh"
+		"can_cot":
+			return "tp_can_cot"
+		"than_hon":
+			return "tp_than_hon"
+		"than_thuc":
+			return "sym_than_thuc"
+		"khi_van":
+			return "tp_khi_van"
+		"dao_tam":
+			return "tp_dao_tam"
+		"mi_luc":
+			return "tp_mi_luc"
+		"attack":
+			return "sym_atk"
+		"defense":
+			return "sym_def"
+	return "sym_odds"
+
+
+static func _strip_marker_prefix(raw: String) -> String:
+	var s: String = raw
+	for prefix in ["◆ ", "⚔ ", "[!] "]:
+		if s.begins_with(prefix):
+			s = s.substr(prefix.length()).strip_edges()
+	return s
+
+
+static func _prefixed_bb(sym_id: String, raw: String, font_size: int = 13) -> String:
+	var escaped: String = UiSymbols.escape_bbcode(raw)
+	var icon: String = UiSymbols.bb(sym_id, UiSymbols.icon_px(font_size)) if sym_id != "" else ""
+	return ("%s %s" % [icon, escaped]) if icon != "" else escaped
+
+
+static func _infer_clause_symbol(clause: String, fallback_sym: String = "") -> String:
+	var low: String = clause.to_lower()
+	if (
+		low.contains("trọng thương")
+		or low.contains("tử vong")
+		or low.contains("bị thương")
+		or low.contains("thất bại")
+		or low.contains("injury")
+		or low.contains("wound")
+		or low.contains("failure")
+		or low.contains("danger")
+	):
+		return "status_warn"
+	if low.contains("định đoạt sinh tử") or low.contains("mercy"):
+		return "sym_karma"
+	if low.contains("giao đấu") or low.contains("phục kích") or low.contains("combat") or low.contains("ambush"):
+		return "status_combat"
+	if low.contains("manh mối") or low.contains("giai đoạn") or low.contains("chronicle") or low.contains("clue"):
+		return "sym_chronicle"
+	if low.contains("hảo cảm") or low.contains("attitude") or low.contains("uy vọng") or low.contains("standing"):
+		return "sym_reputation"
+	if low.contains("thoát") or low.contains("an toàn") or low.contains("safe") or low.contains("escape"):
+		return "sym_check_ok"
+	if low.contains("thành công") or low.contains("success"):
+		return "sym_reward"
+	return fallback_sym
+
+
+static func _decorate_event_line(raw: String, font_size: int = 13, fallback_sym: String = "") -> String:
+	var clean: String = raw.replace("[!] ", "").replace("[!]", "").strip_edges()
+	if clean == "":
+		return ""
+	var parts: PackedStringArray = clean.split(" | ")
+	var decorated_parts: PackedStringArray = PackedStringArray()
+	var px: int = UiSymbols.icon_px(font_size)
+	for raw_part in parts:
+		var part: String = raw_part.strip_edges()
+		if part == "":
+			continue
+		var dec: String = UiSymbols.auto_decorate_line(part, font_size, true, false)
+		if not dec.contains("[img"):
+			var sym_id: String = _infer_clause_symbol(part, fallback_sym)
+			if sym_id != "":
+				var ic: String = UiSymbols.bb(sym_id, px)
+				if ic != "":
+					dec = "%s %s" % [ic, dec]
+		decorated_parts.append(dec)
+	return "  [color=#8A6D3B]|[/color]  ".join(decorated_parts)
+
+
+static func _decorate_mercy_effect_line(sline: String, font_size: int = 14) -> String:
+	var clean: String = sline.replace("[!] ", "").replace("[!]", "").strip_edges()
+	if clean == "":
+		return ""
+	# Short signed effect tokens (e.g. "+180 LT", "-12% khí huyết"): colour the whole token with a leading icon
+	# so both readability and substring queries (like "+180 LT") stay intact.
+	var starts_pos: bool = clean.begins_with("+") or clean.begins_with("▲")
+	var starts_neg: bool = clean.begins_with("-") or clean.begins_with("−") or clean.begins_with("▼")
+	if starts_pos or starts_neg:
+		var probe: String = UiSymbols.auto_decorate_line(clean, font_size, true, false)
+		var icon_tag: String = ""
+		var img_end: int = probe.find("[/img]")
+		if probe.begins_with("[img") and img_end > 0:
+			icon_tag = probe.substr(0, img_end + 6)
+		else:
+			var sym_id: String = _infer_clause_symbol(clean, "sym_positive_up" if starts_pos else "sym_negative_down")
+			icon_tag = UiSymbols.bb(sym_id, UiSymbols.icon_px(font_size))
+		var col_hex: String = UiSymbols.good_hex(true, false) if starts_pos else UiSymbols.bad_hex(true, false)
+		var body_bb: String = "[color=%s]%s[/color]" % [col_hex, UiSymbols.escape_bbcode(clean)]
+		return ("%s %s" % [icon_tag, body_bb]) if icon_tag != "" else body_bb
+	return _decorate_event_line(clean, font_size, "sym_reward")
+
+
 static func _estimate_body_height(txt: String) -> float:
 	if txt == "":
 		return BODY_MIN_HEIGHT
@@ -896,6 +1400,7 @@ static func _make_odds_badge(
 	var l: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
 	var pill := _UI.panel(null, null, "OddsBadge_%d" % index)
 	pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	pill.focus_mode = Control.FOCUS_NONE
 	var sb := StyleBoxFlat.new()
 	sb.set_border_width_all(1)
 	sb.set_corner_radius_all(3)
@@ -903,8 +1408,16 @@ static func _make_odds_badge(
 	sb.content_margin_right = 8.0
 	sb.content_margin_top = 4.0
 	sb.content_margin_bottom = 4.0
-	var lbl := _UI.lbl(null, "", 13, null, false, &"RowLabel", "OddsLabel")
+	var row := _UI.hbox(pill, 4)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var ic_tex: Texture2D = UiSymbols.tex("sym_odds" if ok else "status_lock")
+	if ic_tex != null:
+		var ic := _UI.tex_rect(row, ic_tex, Vector2(15, 15))
+		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var lbl := _UI.lbl(row, "", 13, null, false, &"RowLabel", "OddsLabel")
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if not ok:
 		sb.bg_color = RosewoodTheme.DISABLED_PAPER_BG
 		sb.border_color = Illustrated.SEPIA
@@ -927,5 +1440,4 @@ static func _make_odds_badge(
 			lbl.add_theme_color_override(&"font_color", Color("#F5C4BC"))
 		TooltipLayer.set_tip(pill, {"title": choice_label, "fact": "%d%%" % pct, "summary": note})
 	pill.add_theme_stylebox_override(&"panel", sb)
-	pill.add_child(lbl)
 	return pill

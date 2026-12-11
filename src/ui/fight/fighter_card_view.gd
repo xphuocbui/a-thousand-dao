@@ -197,7 +197,32 @@ static func build_header(
 	)
 	var realm_str: String = str(card.get("realm", "")).strip_edges()
 	if realm_str != "":
-		_lbl(mid, realm_str, 14, REALM_BONE, &"", "FighterRealmLabel", true)
+		var realm_tex: Texture2D = _resolve_realm_crest(card, realm_str)
+		if realm_tex != null:
+			var realm_row := _hbox(mid, 5, "FighterRealmRow")
+			var crest := _W.tex_rect(
+				realm_row,
+				realm_tex,
+				Vector2(22.0, 22.0),
+				TextureRect.STRETCH_KEEP_ASPECT_CENTERED,
+				"FighterRealmCrest"
+			)
+			crest.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+			crest.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			crest.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			_lbl(
+				realm_row,
+				realm_str,
+				14,
+				REALM_BONE,
+				&"",
+				"FighterRealmLabel",
+				true,
+				Control.SIZE_EXPAND_FILL,
+				Control.SIZE_SHRINK_CENTER
+			)
+		else:
+			_lbl(mid, realm_str, 14, REALM_BONE, &"", "FighterRealmLabel", true)
 	var sect_raw: String = str(card.get("sect_name", "")).strip_edges()
 	_lbl(
 		mid,
@@ -226,7 +251,31 @@ static func build_header(
 				ppill,
 				{"mf": Control.MOUSE_FILTER_IGNORE, "sfh": Control.SIZE_SHRINK_END, "sfv": Control.SIZE_SHRINK_BEGIN}
 			)
-			_lbl(ppill, power_text, 12, NAME_GOLD, &"RowLabel", "FighterPowerLabel")
+			var prow := _W.hbox(ppill, 4, "FighterPowerRow")
+			prow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			prow.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			var rating_tex: Texture2D = UiSymbols.tex("rating", cb)
+			if rating_tex != null:
+				var ric := _W.tex_rect(
+					prow,
+					rating_tex,
+					Vector2(16.0, 16.0),
+					TextureRect.STRETCH_KEEP_ASPECT_CENTERED,
+					"FighterPowerIcon"
+				)
+				ric.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+				ric.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			_lbl(
+				prow,
+				power_text,
+				12,
+				NAME_GOLD,
+				&"RowLabel",
+				"FighterPowerLabel",
+				false,
+				Control.SIZE_SHRINK_BEGIN,
+				Control.SIZE_SHRINK_CENTER
+			)
 	return outer
 
 
@@ -237,11 +286,11 @@ static func populate_body(body_box: VBoxContainer, card: Dictionary, width: floa
 	var eff_w: float = _eff_w(width)
 	var cb: bool = bool(card.get("colourblind", false))
 	body_box.add_child(_build_linh_can_section(card, eff_w, cb, loc_override))
-	body_box.add_child(_build_vitals_grid(card, eff_w, loc_override))
+	body_box.add_child(_build_vitals_grid(card, eff_w, cb, loc_override))
 	var live_sec: Control = _build_live_telegraphs_section(card, eff_w, cb, loc_override)
 	if live_sec != null:
 		body_box.add_child(live_sec)
-	body_box.add_child(_build_stats_strip(card, eff_w, loc_override))
+	body_box.add_child(_build_stats_strip(card, eff_w, cb, loc_override))
 	body_box.add_child(_build_resist_section(card, eff_w, cb, loc_override))
 	var clean_techs: PackedStringArray = PackedStringArray()
 	for raw_t in Array(card.get("techniques", [])):
@@ -249,13 +298,14 @@ static func populate_body(body_box: VBoxContainer, card: Dictionary, width: floa
 		if ts != "":
 			clean_techs.append(ts)
 	if not clean_techs.is_empty():
-		body_box.add_child(_build_techniques_section(clean_techs, eff_w, loc_override))
+		body_box.add_child(_build_techniques_section(clean_techs, eff_w, cb, loc_override))
 
 
 ## Builds the Formation Footer Strip (`FighterCardFooter`): shaded `#E4D8BE` bottom band
 ## showing active formation & share plus the quiet lock/close hint.
 static func build_footer(card: Dictionary, width: float, loc_override: Loc = null) -> Control:
 	var eff_w: float = _eff_w(width)
+	var cb: bool = bool(card.get("colourblind", false))
 	var sb := _W.sb(FOOTER_BG, Illustrated.BRASS_DIM, 0, 0, 9, 5)
 	sb.border_width_top = 1
 	sb.corner_radius_bottom_left = 2
@@ -265,14 +315,29 @@ static func build_footer(card: Dictionary, width: float, loc_override: Loc = nul
 	var form_str: String = str(card.get("formation_label", "")).strip_edges()
 	if form_str == "":
 		form_str = _tr(loc_override, "ui.fight.plain_row", "Plain row")
+	var form_row := _hbox(col, 5, "FighterFormationRow")
+	var form_tex: Texture2D = UiSymbols.tex("sym_formation", cb)
+	if form_tex != null:
+		var fic := _W.tex_rect(
+			form_row,
+			form_tex,
+			Vector2(16.0, 16.0),
+			TextureRect.STRETCH_KEEP_ASPECT_CENTERED,
+			"FighterFormationIcon"
+		)
+		fic.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		fic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		fic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_lbl(
-		col,
+		form_row,
 		"%s · %s" % [_tr(loc_override, "ui.fight_card.formation", "Formation"), form_str],
 		12,
 		Illustrated.GILT,
 		&"RowLabel",
 		"FighterFormationLabel",
-		true
+		true,
+		Control.SIZE_EXPAND_FILL,
+		Control.SIZE_SHRINK_CENTER
 	)
 	_lbl(
 		col,
@@ -343,7 +408,9 @@ static func _build_linh_can_section(
 	return sec
 
 
-static func _build_vitals_grid(card: Dictionary, width: float, loc_override: Loc = null) -> PanelContainer:
+static func _build_vitals_grid(
+	card: Dictionary, width: float, cb: bool = false, loc_override: Loc = null
+) -> PanelContainer:
 	var sec := _panel("FighterVitalsGrid", width, _W.sb(PARCHMENT_STRIP, DIVIDER_SEPIA, 1, 3, 8, 6))
 	var col := _vbox(sec, 5)
 	var row1 := _hbox(col, 8)
@@ -356,7 +423,11 @@ static func _build_vitals_grid(card: Dictionary, width: float, loc_override: Loc
 				_fmt_amount(maxf(0.0, float(card.get("hp_max", 0.0))), loc_override)
 			]
 		),
-		""
+		"",
+		14,
+		false,
+		"sym_hp",
+		cb
 	)
 	hp_cell.name = "VitalHealth"
 	row1.add_child(hp_cell)
@@ -371,7 +442,11 @@ static func _build_vitals_grid(card: Dictionary, width: float, loc_override: Loc
 				_fmt_amount(maxf(0.0, float(card.get("qi_max", 0.0))), loc_override)
 			]
 		),
-		("res %.0f%%" % res_pct) if res_pct >= 0.5 else ""
+		("res %.0f%%" % res_pct) if res_pct >= 0.5 else "",
+		14,
+		false,
+		"sym_qi",
+		cb
 	)
 	qi_cell.name = "VitalQi"
 	row1.add_child(qi_cell)
@@ -385,14 +460,22 @@ static func _build_vitals_grid(card: Dictionary, width: float, loc_override: Loc
 			_fmt_amount(float(card.get("drain", 0.0)), loc_override)
 		]
 	)
-	var ward_cell := _vital_cell(_tr(loc_override, "ui.fight_card.ward", "Ward"), ward_txt, "", 13)
+	var ward_cell := _vital_cell(
+		_tr(loc_override, "ui.fight_card.ward", "Ward"), ward_txt, "", 13, false, "sym_ward", cb
+	)
 	ward_cell.name = "VitalWard"
 	row2.add_child(ward_cell)
 	row2.add_child(_v_hairline())
 	var bs_raw: String = str(card.get("body_shield_val", "")).strip_edges()
 	var bs_txt: String = bs_raw if bs_raw != "" else "—"
 	var bs_cell := _vital_cell(
-		_tr(loc_override, "ui.fight_card.body_shield", "Body Shield"), bs_txt, "", 13, bs_txt == "—"
+		_tr(loc_override, "ui.fight_card.body_shield", "Body Shield"),
+		bs_txt,
+		"",
+		13,
+		bs_txt == "—",
+		"sym_def",
+		cb
 	)
 	bs_cell.name = "VitalBodyShield"
 	row2.add_child(bs_cell)
@@ -408,7 +491,10 @@ static func _build_vitals_grid(card: Dictionary, width: float, loc_override: Loc
 				FightHudTelegraphs.tr_hud(loc_override, "ui.fight_hud.soul_integrity_title", "Soul Integrity"),
 				"%d%%" % s_pct,
 				FightHudTelegraphs.tr_hud(loc_override, "ui.fight_hud.parity_short", "parity {p}%", {"p": p_pct}),
-				13
+				13,
+				false,
+				"tp_than_hon",
+				cb
 			)
 			soul_cell.name = "VitalSoulIntegrity"
 			row3.add_child(soul_cell)
@@ -425,7 +511,9 @@ static func _build_vitals_grid(card: Dictionary, width: float, loc_override: Loc
 				r_lbl,
 				str(card.get("death_refusal_source", "")),
 				13,
-				ref_state == 2
+				ref_state == 2,
+				"sym_karma",
+				cb
 			)
 			ref_cell.name = "VitalDeathRefusal"
 			row3.add_child(ref_cell)
@@ -494,26 +582,48 @@ static func _make_telegraph_pill(text: String, hue: Color, node_name: String) ->
 	return pill
 
 
-static func _build_stats_strip(card: Dictionary, width: float, loc_override: Loc = null) -> PanelContainer:
+static func _build_stats_strip(
+	card: Dictionary, width: float, cb: bool = false, loc_override: Loc = null
+) -> PanelContainer:
 	var sec := _panel("FighterStatsStrip", width, _W.sb(STATS_BAND_BG, Color(Illustrated.SEPIA, 0.55), 1, 3, 6, 5))
 	var row := _hbox(sec, 4)
-	var cols := [
-		[_tr(loc_override, "ui.fight_card.block", "Block"), "%.2f" % float(card.get("block", 0.0))],
-		[_tr(loc_override, "ui.fight_card.evade", "Evade"), "%.0f%%" % (float(card.get("evade", 0.0)) * 100.0)],
+	var cols: Array = [
+		[_tr(loc_override, "ui.fight_card.block", "Block"), "%.2f" % float(card.get("block", 0.0)), "sym_def"],
+		[
+			_tr(loc_override, "ui.fight_card.evade", "Evade"),
+			"%.0f%%" % (float(card.get("evade", 0.0)) * 100.0),
+			"sym_dodge"
+		],
 		[
 			_tr(loc_override, "ui.fight_card.crit", "Crit"),
-			"%.0f%% (×%.1f)" % [float(card.get("crit", 0.0)) * 100.0, float(card.get("crit_mult", 1.7))]
+			"%.0f%% (×%.1f)" % [float(card.get("crit", 0.0)) * 100.0, float(card.get("crit_mult", 1.7))],
+			"sym_crit"
 		],
-		[_tr(loc_override, "ui.fight_card.than_thuc", "Thần Thức"), "%.2f" % float(card.get("divine_sense", 1.0))],
+		[
+			_tr(loc_override, "ui.fight_card.than_thuc", "Thần Thức"),
+			"%.2f" % float(card.get("divine_sense", 1.0)),
+			"sym_than_thuc"
+		],
 	]
+	if card.has("atk") or card.has("attack"):
+		var atk_v: float = float(card.get("atk", card.get("attack", 0.0)))
+		cols.push_front(["ATK", _fmt_amount(atk_v, loc_override), "sym_atk"])
+	if card.has("speed"):
+		cols.append(["Speed", "%.2f" % float(card.get("speed", 0.0)), "sym_speed"])
 	for idx in cols.size():
 		if idx > 0:
 			row.add_child(_v_hairline())
 		var cell := _vbox(row, 1)
 		cell.alignment = BoxContainer.ALIGNMENT_CENTER
-		var lbl := _lbl(cell, str(cols[idx][0]), 11, Illustrated.GILT, &"RowLabel")
+		var hdr_txt: String = str(cols[idx][0])
+		var sym_id: String = str(cols[idx][2])
+		var hdr_bb: String = "[b]%s[/b]" % UiSymbols.stat_bb(sym_id, hdr_txt, 11, "#" + Illustrated.GILT.to_html(false), cb)
+		var hdr_r: RichTextLabel = _W.rtxt(cell, hdr_bb, 11, Illustrated.GILT, false, "", false, hdr_txt)
+		hdr_r.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		var hvsb: VScrollBar = hdr_r.get_v_scroll_bar()
+		if hvsb != null:
+			hvsb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var val := _lbl(cell, str(cols[idx][1]), 13, Illustrated.INK, &"RowLabel")
-		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		val.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	return sec
 
@@ -524,8 +634,19 @@ static func _build_resist_section(card: Dictionary, width: float, cb: bool, loc_
 	var rh := _micro_heading(_tr(loc_override, "ui.fight_card.resistances", "Resistances"))
 	rh.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(rh)
+	var soul_row := _W.hbox(top, 4, "FighterSoulResRow")
+	soul_row.size_flags_horizontal = Control.SIZE_SHRINK_END
+	soul_row.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	soul_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var soul_tex: Texture2D = UiSymbols.tex("dmg_soul", cb)
+	if soul_tex != null:
+		var sic := _W.tex_rect(
+			soul_row, soul_tex, Vector2(14.0, 14.0), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "FighterSoulResIcon"
+		)
+		sic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		sic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var soul_lbl := _lbl(
-		top,
+		soul_row,
 		(
 			"%s: %s"
 			% [
@@ -538,7 +659,8 @@ static func _build_resist_section(card: Dictionary, width: float, cb: bool, loc_
 		&"RowLabel",
 		"FighterSoulResLabel",
 		false,
-		Control.SIZE_SHRINK_END
+		Control.SIZE_SHRINK_END,
+		Control.SIZE_SHRINK_CENTER
 	)
 	soul_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	var resist: Dictionary = card.get("resist", {}) if card.get("resist") is Dictionary else {}
@@ -554,11 +676,11 @@ static func _build_resist_section(card: Dictionary, width: float, cb: bool, loc_
 
 
 static func _build_techniques_section(
-	techs: PackedStringArray, width: float, loc_override: Loc = null
+	techs: PackedStringArray, width: float, cb: bool = false, loc_override: Loc = null
 ) -> VBoxContainer:
 	var sec := _vbox(null, 3, "FighterTechniquesSection", width)
 	sec.add_child(_h_hairline())
-	sec.add_child(_micro_heading(_tr(loc_override, "ui.fight_card.cong_phap", "Công pháp")))
+	sec.add_child(_micro_heading_sym(_tr(loc_override, "ui.fight_card.cong_phap", "Công pháp"), "sym_scroll", cb))
 	var list_lbl := _lbl(sec, " · ".join(techs), 13, Illustrated.INK, &"", "FighterTechniquesList", true)
 	list_lbl.custom_minimum_size = Vector2(width, 0.0)
 	list_lbl.size.x = width
@@ -568,11 +690,27 @@ static func _build_techniques_section(
 # --- Helpers ------------------------------------------------------------------------------------
 
 
+static func _resolve_realm_crest(card: Dictionary, realm_str: String) -> Texture2D:
+	if card.has("realm_index"):
+		return UiSymbols.realm_tex(int(card.get("realm_index", 0)))
+	var rid: String = UiSymbols.realm_id_from_text(realm_str)
+	return UiSymbols.tex(rid) if rid != "" else null
+
+
 static func _vital_cell(
-	label_txt: String, val_txt: String, note_txt: String, val_fs: int = 14, muted_val: bool = false
+	label_txt: String,
+	val_txt: String,
+	note_txt: String,
+	val_fs: int = 14,
+	muted_val: bool = false,
+	sym_id: String = "",
+	cb: bool = false
 ) -> VBoxContainer:
 	var cell := _vbox(null, 1)
-	cell.add_child(_micro_heading(label_txt))
+	if sym_id != "":
+		cell.add_child(_micro_heading_sym(label_txt, sym_id, cb))
+	else:
+		cell.add_child(_micro_heading(label_txt))
 	var vcol: Color = MUTED_INK if muted_val else Illustrated.INK
 	if note_txt != "":
 		var vrow := _hbox(cell, 6)
@@ -583,6 +721,18 @@ static func _vital_cell(
 	return cell
 
 
+static func _resist_icon_texture(kl: String, cb: bool) -> Texture2D:
+	if _RESIST_ELEM.has(kl):
+		return RosewoodTheme.element_icon_texture(str(_RESIST_ELEM[kl]), cb)
+	if kl == "phys" or kl == "physical":
+		return UiSymbols.tex("dmg_physical", cb)
+	if kl == "force":
+		return UiSymbols.tex("dmg_force", cb)
+	if kl == "soul":
+		return UiSymbols.tex("dmg_soul", cb)
+	return null
+
+
 static func _make_resist_chip(key: String, val: float, cb: bool) -> PanelContainer:
 	var kl: String = key.strip_edges().to_lower()
 	var hue: Color = _resist_hue(kl, cb)
@@ -590,11 +740,32 @@ static func _make_resist_chip(key: String, val: float, cb: bool) -> PanelContain
 	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var row := _W.hbox(pill, 5)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var swatch := ColorRect.new()
-	swatch.color = hue
-	_W.ctl(swatch, {"min": Vector2(6.0, 6.0), "sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE})
-	row.add_child(swatch)
-	_lbl(row, "%s %s" % [str(_RESIST_LABELS.get(kl, FightLog.humanize_id(key))), _fmt_amount(val)], 12, CHIP_TEXT)
+	var icon_tex: Texture2D = _resist_icon_texture(kl, cb)
+	if icon_tex != null:
+		var ic := _W.tex_rect(
+			row, icon_tex, Vector2(16.0, 16.0), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "ResistIcon_" + kl
+		)
+		ic.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	else:
+		var swatch := ColorRect.new()
+		swatch.color = hue
+		_W.ctl(
+			swatch, {"min": Vector2(6.0, 6.0), "sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE}
+		)
+		row.add_child(swatch)
+	_lbl(
+		row,
+		"%s %s" % [str(_RESIST_LABELS.get(kl, FightLog.humanize_id(key))), _fmt_amount(val)],
+		12,
+		CHIP_TEXT,
+		&"",
+		"",
+		false,
+		Control.SIZE_SHRINK_BEGIN,
+		Control.SIZE_SHRINK_CENTER
+	)
 	return pill
 
 
@@ -612,6 +783,15 @@ static func _resist_hue(kl: String, cb: bool) -> Color:
 
 static func _micro_heading(text: String) -> Label:
 	return _lbl(null, text, 11, Illustrated.GILT, &"RowLabel")
+
+
+static func _micro_heading_sym(text: String, sym_id: String, cb: bool = false) -> Control:
+	var bb: String = "[b]%s[/b]" % UiSymbols.stat_bb(sym_id, text, 11, "#" + Illustrated.GILT.to_html(false), cb)
+	var r: RichTextLabel = _W.rtxt(null, bb, 11, Illustrated.GILT, false, "", false, text)
+	var vsb: VScrollBar = r.get_v_scroll_bar()
+	if vsb != null:
+		vsb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return r
 
 
 static func _h_hairline() -> ColorRect:

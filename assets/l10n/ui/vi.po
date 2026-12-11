@@ -12077,6 +12077,9 @@ msgstr "Chưa rõ"
 msgid "ui.common.yes"
 msgstr "Có"
 
+msgid "ui.item_card.affixes"
+msgstr "TỪ ĐIỀU"
+
 msgid "ui.item_card.badge.art"
 msgstr "CÔNG"
 
@@ -12092,8 +12095,14 @@ msgstr "KHÍ DỰ BỊ"
 msgid "ui.item_card.badge.ward"
 msgstr "HỘ"
 
+msgid "ui.item_card.grants"
+msgstr "BAN TẶNG"
+
 msgid "ui.item_card.jewellery_modifier_focus"
 msgstr "Trang Sức · Tập Trung Thuộc Tính"
+
+msgid "ui.item_card.modifiers"
+msgstr "THUỘC TÍNH"
 
 msgid "ui.item_card.natal_a11y_active"
 msgstr "Bản Mệnh Pháp Bảo, đang hoạt động"

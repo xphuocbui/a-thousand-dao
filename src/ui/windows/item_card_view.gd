@@ -30,7 +30,102 @@ const GRANT_BG := Color("#D6C59E")
 
 static func _t(key: String, params: Dictionary = {}, loc_override: Loc = null) -> String:
 	var l: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
-	return l.t(key, params)
+	return l.t(key, params) if l != null else key
+
+
+static func _infer_stat_sym(text: String) -> String:
+	var t: String = text.strip_edges().to_lower()
+	if t == "":
+		return ""
+	var realm_hit: String = UiSymbols.realm_id_from_text(t)
+	if realm_hit != "":
+		return realm_hit
+	if t.contains("linh thạch") or t.contains("spirit stone"):
+		return "linh_thach"
+	if t.contains("tu vi") or t.contains("cultivation"):
+		return "tu_vi"
+	if t.contains("thọ nguyên") or t.contains("lifespan"):
+		return "tho_nguyen"
+	if t.contains("hỏa") or t.contains("fire"):
+		return "elem_hoa"
+	if t.contains("băng") or t.contains("ice") or t.contains("cold"):
+		return "elem_bang"
+	if t.contains("lôi") or t.contains("lightning"):
+		return "elem_loi"
+	if t.contains("thủy") or t.contains("water"):
+		return "elem_thuy"
+	if t.contains("mộc") or t.contains("wood"):
+		return "elem_moc"
+	if t.contains("thổ") or t.contains("earth"):
+		return "elem_tho"
+	if t.contains("kim") or t.contains("metal"):
+		return "elem_kim"
+	if t.contains("phong") or t.contains("wind"):
+		return "elem_phong"
+	if t.contains("quang") or t.contains("light"):
+		return "elem_quang"
+	if t.contains("ám") or t.contains("dark") or t.contains("shadow"):
+		return "elem_am"
+	if t.contains("hỗn độn") or t.contains("chaos"):
+		return "elem_hon_don"
+	if t.contains("huyết") or t.contains("blood"):
+		return "elem_huyet"
+	if t.contains("hư không") or t.contains("void"):
+		return "elem_hu_khong"
+	if t.contains("thần thức") or t.contains("divine sense"):
+		return "sym_than_thuc"
+	if t.contains("hộ thuẫn") or t.contains("ward"):
+		return "sym_ward"
+	if t.contains("bạo kích") or t.contains("crit"):
+		return "sym_crit"
+	if t.contains("né tránh") or t.contains("dodge") or t.contains("evade"):
+		return "sym_dodge"
+	if t.contains("tốc độ") or t.contains("speed") or t.contains("cooldown") or t.contains("cd "):
+		return "sym_speed"
+	if t.contains("xuyên") or t.contains("penetration") or t.contains("pierc"):
+		return "sym_penetration"
+	if t.contains("hồi phục") or t.contains("regen") or t.contains("heal"):
+		return "sym_regen"
+	if t.contains("khí huyết") or t.contains("health") or t.contains("vitality") or t == "hp" or t.contains(" hp"):
+		return "sym_hp"
+	if t.contains("linh lực") or t == "qi" or t.contains(" qi") or t.contains("qi "):
+		return "sym_qi"
+	if t.contains("tấn công") or t.contains("attack") or t.contains("damage") or t == "atk" or t.contains("atk"):
+		return "sym_atk"
+	if t.contains("phòng thủ") or t.contains("defense") or t.contains("armour") or t.contains("block") or t == "def" or t.contains("def"):
+		return "sym_def"
+	if t.contains("physical") or t.contains("phys"):
+		return "dmg_physical"
+	if t.contains("force"):
+		return "dmg_force"
+	if t.contains("soul") or t.contains("thần hồn"):
+		return "dmg_soul"
+	return ""
+
+
+static func _decorate_line(
+	raw: String, font_size: int, on_paper: bool, cb: bool, wrap_color_hex: String = ""
+) -> String:
+	var decorated: String = UiSymbols.auto_decorate_line(raw, font_size, on_paper, cb)
+	var prefix_img: String = ""
+	var body_bb: String = decorated
+	if decorated.begins_with("[img "):
+		var close_i: int = decorated.find("[/img]")
+		if close_i > 0:
+			var split_at: int = close_i + 6
+			if split_at < decorated.length() and decorated.substr(split_at, 1) == " ":
+				split_at += 1
+			prefix_img = decorated.substr(0, split_at)
+			body_bb = decorated.substr(split_at)
+	else:
+		var extra_sym: String = _infer_stat_sym(raw)
+		if extra_sym != "":
+			var img_tag: String = UiSymbols.bb(extra_sym, UiSymbols.icon_px(font_size), cb)
+			if img_tag != "":
+				prefix_img = img_tag + " "
+	if wrap_color_hex != "":
+		return "%s[color=%s]%s[/color]" % [prefix_img, wrap_color_hex, body_bb]
+	return prefix_img + body_bb
 
 
 static func _slot_label(slot_raw: String, loc_override: Loc = null) -> String:
@@ -60,7 +155,8 @@ static func build_header(
 	compact: bool = false,
 	icon_tex: Texture2D = null,
 	lock_pill: Control = null,
-	show_placeholder_if_missing: bool = false
+	show_placeholder_if_missing: bool = false,
+	colourblind: bool = false
 ) -> PanelContainer:
 	var hdr: Dictionary = card.get("header", {}) if card.get("header") is Dictionary else {}
 	var rarity: int = int(hdr.get("rarity", 1))
@@ -68,7 +164,8 @@ static func build_header(
 	var st: Dictionary = LinkStyle.style_of("item", str(rarity), "wood")
 	var rarity_col: Color = st.colour if st.colour is Color else Illustrated.BRASS
 	var title_col: Color = st.colour if st.colour is Color else Illustrated.BONE
-	var double_trim: bool = is_unique or rarity >= 5
+	var is_mythic: bool = is_unique or rarity >= 5
+	var double_trim: bool = is_mythic or rarity >= 4
 	var washed_bg: Color = HEADER_BG.lerp(rarity_col, 0.13)
 	var outer := _UI.panel(null, null, "ItemCardHeader", true)
 	outer.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -79,12 +176,15 @@ static func build_header(
 	var pad_y: float = 6.0 if compact else 8.0
 	var content_parent: PanelContainer = outer
 	if double_trim:
-		var outer_col: Color = rarity_col.lerp(Illustrated.BRASS, 0.35)
-		var outer_sb := _UI.sb(washed_bg, outer_col, 3, 3, 2.0)
+		var outer_col: Color = rarity_col.lerp(Illustrated.BRASS, 0.35 if is_mythic else 0.28)
+		var outer_bw: int = 3 if is_mythic else 2
+		var outer_sb := _UI.sb(washed_bg, outer_col, outer_bw, 3, 2.0)
 		outer.add_theme_stylebox_override(&"panel", outer_sb)
 		var inner := _UI.panel(outer, null, "ItemCardHeaderInner", true)
 		inner.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var inner_sb := _UI.sb(washed_bg, Color(Illustrated.BRASS, 0.72), 1, 2, pad_x - 1.0, pad_y - 1.0)
+		var inner_sb := _UI.sb(
+			washed_bg, Color(Illustrated.BRASS, 0.78 if is_mythic else 0.58), 1, 2, pad_x - 1.0, pad_y - 1.0
+		)
 		inner.add_theme_stylebox_override(&"panel", inner_sb)
 		content_parent = inner
 	else:
@@ -109,17 +209,38 @@ static func build_header(
 	var hrow := _UI.hbox(content_parent, gap, "", true)
 	hrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
-	# Left column: Item Name -> Subtitle -> Status Flag Pills -> BG3 Hero Stat Callout
+	# Left column: Item Name (+ Rarity Star for Thượng/Cực/Thánh) -> Subtitle -> Status Flag Pills -> BG3 Hero Stat Callout
 	var col := _UI.vbox(hrow, 2 if compact else 3, "", true)
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var star_tex: Texture2D = UiSymbols.tex("sym_rarity_star", colourblind) if double_trim else null
 	var title := _UI.wlbl(
 		null, str(hdr.get("name", "")), 15 if compact else 16, title_col, &"RowLabel", "TooltipTitle", true
 	)
 	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if text_w > 0.0:
-		title.custom_minimum_size = Vector2(text_w, 0.0)
-		title.size.x = text_w
-	col.add_child(title)
+	if star_tex != null:
+		var star_px: float = 14.0 if compact else 16.0
+		var title_row := _UI.hbox(col, 4, "ItemCardTitleRow", true)
+		title_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if text_w > 0.0:
+			title_row.custom_minimum_size = Vector2(text_w, 0.0)
+			title_row.size.x = text_w
+		var star_ic := _UI.tex_rect(
+			title_row, star_tex, Vector2(star_px, star_px), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "ItemRarityStar"
+		)
+		star_ic.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		star_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		star_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var title_inner_w: float = maxf(60.0, text_w - star_px - 4.0) if text_w > 0.0 else 0.0
+		if title_inner_w > 0.0:
+			title.custom_minimum_size = Vector2(title_inner_w, 0.0)
+			title.size.x = title_inner_w
+		title_row.add_child(title)
+	else:
+		if text_w > 0.0:
+			title.custom_minimum_size = Vector2(text_w, 0.0)
+			title.size.x = text_w
+		col.add_child(title)
 	var subtitle_text: String = str(hdr.get("subtitle", ""))
 	if subtitle_text != "":
 		var sub := _UI.wlbl(null, subtitle_text, 11 if compact else 12, SUBTITLE_BONE, &"", "ItemCardSubtitle", true)
@@ -193,7 +314,14 @@ static func build_header(
 				var hdet: String = str(hs.get("detail", ""))
 				if hval == "" and hlbl == "":
 					continue
-				var bb: String = "[b][color=%s][font_size=%d]%s[/font_size][/color][/b]" % [val_hex, vfs, _esc(hval)]
+				var hs_sym: String = _infer_stat_sym(hlbl + " " + hdet)
+				var hs_icon: String = (
+					(UiSymbols.bb(hs_sym, UiSymbols.icon_px(vfs), colourblind) + " ") if hs_sym != "" else ""
+				)
+				var bb: String = (
+					"%s[b][color=%s][font_size=%d]%s[/font_size][/color][/b]"
+					% [hs_icon, val_hex, vfs, _esc(hval)]
+				)
 				if hlbl != "":
 					bb += " [b][color=%s][font_size=%d]%s[/font_size][/color][/b]" % [lbl_hex, lfs, _esc(hlbl)]
 				if hdet != "":
@@ -245,7 +373,9 @@ static func build_header(
 ## Builds the pinned BG3 bottom metadata bar ([code]ItemCardFooter[/code]) showing slot fit /
 ## stack quantity on the left and formatted spirit-stone value in gilt on the right.
 ## Returns null when [code]card.footer[/code] has neither left nor right text.
-static func build_footer(card: Dictionary, width: float, compact: bool = false) -> Control:
+static func build_footer(
+	card: Dictionary, width: float, compact: bool = false, colourblind: bool = false
+) -> Control:
 	var ftr: Dictionary = card.get("footer", {}) if card.get("footer") is Dictionary else {}
 	var left_txt: String = str(ftr.get("left", "")).strip_edges()
 	var right_txt: String = str(ftr.get("right", "")).strip_edges()
@@ -271,18 +401,16 @@ static func build_footer(card: Dictionary, width: float, compact: bool = false) 
 		{"sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE}
 	)
 	if right_txt != "":
-		var right_lbl := _UI.lbl(
-			row, right_txt, 12 if compact else 13, Illustrated.GILT, false, &"RowLabel", "ItemCardFooterRight"
+		var rfs: int = 12 if compact else 13
+		var right_bb: String = _decorate_line(right_txt, rfs, true, colourblind)
+		var right_r: RichTextLabel = _UI.rtxt(
+			row, "[b]%s[/b]" % right_bb, rfs, Illustrated.GILT, false, "ItemCardFooterRight", false, right_txt
 		)
-		_UI.ctl(
-			right_lbl,
-			{
-				"halign": HORIZONTAL_ALIGNMENT_RIGHT,
-				"sfh": Control.SIZE_SHRINK_END,
-				"sfv": Control.SIZE_SHRINK_CENTER,
-				"mf": Control.MOUSE_FILTER_IGNORE
-			}
-		)
+		right_r.size_flags_horizontal = Control.SIZE_SHRINK_END
+		right_r.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var rvsb: VScrollBar = right_r.get_v_scroll_bar()
+		if rvsb != null:
+			rvsb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return outer
 
 
@@ -334,11 +462,20 @@ static func build_compare(
 			col = bad_col
 			suffix = "▼ -%s" % _fmt_num(absf(delta))
 			bold = true
-		var item_lbl := _UI.lbl(null, "%s %s %s" % [r_lbl, mine_s, suffix])
+		var plain_cmp: String = "%s %s %s" % [r_lbl, mine_s, suffix]
+		var cmp_sym: String = _infer_stat_sym(r_lbl)
+		var cmp_icon: String = (
+			(UiSymbols.bb(cmp_sym, UiSymbols.icon_px(fs), colourblind) + " ") if cmp_sym != "" else ""
+		)
+		var cmp_body: String = _esc(plain_cmp)
 		if bold:
-			item_lbl.theme_type_variation = &"RowLabel"
-		_UI.ctl(item_lbl, {"fs": fs, "fc": col, "mf": Control.MOUSE_FILTER_IGNORE})
-		flow.add_child(item_lbl)
+			cmp_body = "[b]%s[/b]" % cmp_body
+		var cmp_r: RichTextLabel = _UI.rtxt(
+			flow, "%s%s" % [cmp_icon, cmp_body], fs, col, false, "", false, plain_cmp
+		)
+		var cvsb: VScrollBar = cmp_r.get_v_scroll_bar()
+		if cvsb != null:
+			cvsb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return sec
 
 
@@ -453,8 +590,23 @@ static func populate_body(
 			var pval: String = str((pd as Dictionary).get("value", ""))
 			var pdet: String = str((pd as Dictionary).get("detail", ""))
 			var ptone: String = str((pd as Dictionary).get("tone", ""))
-			var det_hex: String = "#1B5E38" if ptone == "good" else ("#1B4B7B" if ptone == "nurture" else "#6B5237")
-			var bb: String = "[color=#5B432A]%s:[/color] [b][color=#2B2118]%s[/color][/b]" % [_esc(plbl), _esc(pval)]
+			var det_hex: String = (
+				UiSymbols.good_hex(true, colourblind)
+				if ptone == "good"
+				else (
+					UiSymbols.bad_hex(true, colourblind)
+					if ptone == "bad"
+					else ("#1B4B7B" if ptone == "nurture" else "#6B5237")
+				)
+			)
+			var p_sym: String = _infer_stat_sym(plbl + " " + pval)
+			var p_icon: String = (
+				(UiSymbols.bb(p_sym, UiSymbols.icon_px(pfs), colourblind) + " ") if p_sym != "" else ""
+			)
+			var bb: String = (
+				"%s[color=#5B432A]%s:[/color] [b][color=#2B2118]%s[/color][/b]"
+				% [p_icon, _esc(plbl), _esc(pval)]
+			)
 			if pdet != "":
 				bb += "  [color=%s](%s)[/color]" % [det_hex, _esc(pdet)]
 			psec.add_child(_make_rich_line(bb, pfs, width))
@@ -476,7 +628,13 @@ static func populate_body(
 			if raw_m is Dictionary and str((raw_m as Dictionary).get("source", "")) != "affix":
 				all_affix = false
 				break
-		msec.add_child(_make_heading("AFFIXES" if all_affix else "MODIFIERS", SEPIA_MUTED, width))
+		msec.add_child(
+			_make_heading(
+				_t("ui.item_card.affixes" if all_affix else "ui.item_card.modifiers", {}, loc_override),
+				SEPIA_MUTED,
+				width
+			)
+		)
 		var mfs: int = 12 if compact else 13
 		var rfs: int = 11 if compact else 12
 		for raw_m in mods:
@@ -485,18 +643,12 @@ static func populate_body(
 			var md: Dictionary = raw_m as Dictionary
 			var mtxt: String = str(md.get("text", ""))
 			var rtxt: String = str(md.get("range_text", ""))
+			var bb: String = _decorate_line(mtxt, mfs, true, colourblind, "#1B3F7B")
 			if rtxt != "":
-				var bb: String = (
-					"[color=#1B3F7B]%s[/color]  [color=#6B5237][font_size=%d]%s[/font_size][/color]"
-					% [_esc(mtxt), rfs, _esc(rtxt)]
-				)
-				var rl: RichTextLabel = _make_rich_line(bb, mfs, width)
-				rl.name = "ModifierLine"
-				msec.add_child(rl)
-			else:
-				var ml: Label = _make_label(mtxt, MOD_COBALT, mfs, width, false)
-				ml.name = "ModifierLine"
-				msec.add_child(ml)
+				bb += "  [color=#6B5237][font_size=%d]%s[/font_size][/color]" % [rfs, _esc(rtxt)]
+			var rl: RichTextLabel = _make_rich_line(bb, mfs, width, MOD_COBALT)
+			rl.name = "ModifierLine"
+			msec.add_child(rl)
 		body_box.add_child(msec)
 		sections += 1
 
@@ -510,11 +662,13 @@ static func populate_body(
 		if width > 0.0:
 			gsec.custom_minimum_size = Vector2(width, 0.0)
 			gsec.size.x = width
-		gsec.add_child(_make_heading("GRANTS", SEPIA_MUTED, width))
+		gsec.add_child(_make_heading(_t("ui.item_card.grants", {}, loc_override), SEPIA_MUTED, width))
 		var card_inner_w: float = maxf(0.0, width - 14.0) if width > 0.0 else 0.0
 		for raw_g in granted:
 			if raw_g is Dictionary:
-				gsec.add_child(_make_granted_card(raw_g as Dictionary, card_inner_w, compact, loc_override))
+				gsec.add_child(
+					_make_granted_card(raw_g as Dictionary, card_inner_w, compact, loc_override, colourblind)
+				)
 		body_box.add_child(gsec)
 		sections += 1
 
@@ -541,7 +695,7 @@ static func populate_body(
 	if not set_info.is_empty():
 		if sections > 0:
 			body_box.add_child(_make_divider())
-		body_box.add_child(_make_set_section(set_info, width, compact, loc_override))
+		body_box.add_child(_make_set_section(set_info, width, compact, loc_override, colourblind))
 		sections += 1
 
 	# 7. Notes block
@@ -554,10 +708,11 @@ static func populate_body(
 		if width > 0.0:
 			nsec.custom_minimum_size = Vector2(width, 0.0)
 			nsec.size.x = width
+		var nfs: int = 11 if compact else 12
 		for n in notes:
 			var ns: String = str(n)
 			if ns != "":
-				nsec.add_child(_make_label(ns, SEPIA_MUTED, 11 if compact else 12, width, false))
+				nsec.add_child(_make_rich_line(_decorate_line(ns, nfs, true, colourblind), nfs, width, SEPIA_MUTED))
 		if nsec.get_child_count() > 0:
 			body_box.add_child(nsec)
 			sections += 1
@@ -612,13 +767,7 @@ static func _make_label(text: String, col: Color, font_size: int, width: float, 
 static func _make_rich_line(
 	bbcode: String, font_size: int, width: float, default_col: Color = Illustrated.INK
 ) -> RichTextLabel:
-	var rtl := _UI.rtl(null, bbcode, default_col, font_size, "", true)
-	rtl.selection_enabled = false
-	rtl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	rtl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	rtl.add_theme_font_size_override(&"bold_font_size", font_size)
-	rtl.add_theme_font_size_override(&"italics_font_size", font_size)
-	rtl.add_theme_font_size_override(&"bold_italics_font_size", font_size)
+	var rtl: RichTextLabel = _UI.rtxt(null, bbcode, font_size, default_col, true, "", true)
 	var vsb: VScrollBar = rtl.get_v_scroll_bar()
 	if vsb != null:
 		vsb.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -787,7 +936,7 @@ static func _make_pill(text: String, bg: Color, border: Color, fg: Color, font_s
 
 
 static func _make_granted_card(
-	g: Dictionary, inner_w: float, compact: bool, loc_override: Loc = null
+	g: Dictionary, inner_w: float, compact: bool, loc_override: Loc = null, colourblind: bool = false
 ) -> PanelContainer:
 	var gid: String = str(g.get("id", "")).strip_edges()
 	var gkind: String = str(g.get("kind", "art"))
@@ -867,7 +1016,8 @@ static func _make_granted_card(
 		ml.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var rule_s: String = str(g.get("rule", ""))
 	if rule_s != "":
-		col.add_child(_make_label(rule_s, Illustrated.INK, 12 if compact else 13, text_w, false))
+		var gfs: int = 12 if compact else 13
+		col.add_child(_make_rich_line(_decorate_line(rule_s, gfs, true, colourblind), gfs, text_w, Illustrated.INK))
 	if gkind == "art" and gid != "":
 		var l: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
 		var art_lore: String = l.resolve_optional_data("combat_library", gid, "lore") if l != null else ""
@@ -910,7 +1060,7 @@ static func _make_effect_card(
 
 
 static func _make_set_section(
-	set_info: Dictionary, width: float, compact: bool, loc_override: Loc = null
+	set_info: Dictionary, width: float, compact: bool, loc_override: Loc = null, colourblind: bool = false
 ) -> VBoxContainer:
 	var sec := _UI.vbox(null, 3, "SetSection", true)
 	sec.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -954,10 +1104,12 @@ static func _make_set_section(
 			var text_col: Color = Illustrated.INK if active else Color(Illustrated.INK, 0.52)
 			var prefix: String = _t("ui.item_card.set_pieces", {"n": req_p}, loc_override)
 			if lines.size() == 1 and ef_name == "":
-				var bb := (
-					"[b][color=%s]%s[/color][/b] [color=%s]%s[/color]"
-					% [_hex(prefix_col), _esc(prefix), _hex(text_col), _esc(str(lines[0]))]
+				var line0_bb: String = (
+					_decorate_line(str(lines[0]), bfs, true, colourblind, _hex(text_col))
+					if active
+					else ("[color=%s]%s[/color]" % [_hex(text_col), _esc(str(lines[0]))])
 				)
+				var bb := "[b][color=%s]%s[/color][/b] %s" % [_hex(prefix_col), _esc(prefix), line0_bb]
 				bbox.add_child(_make_rich_line(bb, bfs, width))
 			elif lines.is_empty() and ef_name != "":
 				var ef_txt: String = (

@@ -48,25 +48,34 @@ func test_tooltip_card_uses_high_contrast_fact_title_divider_and_locked_badge_pi
 	layer._sync()
 	var card: Control = layer.view(0)
 	assert_true(card != null, "tooltip card built")
-	var title: Label = card.find_child("TooltipTitle", true, false) as Label
-	assert_true(title != null, "title label exists")
+	var plaque: PanelContainer = card.find_child("TooltipHeaderPlaque", true, false) as PanelContainer
+	assert_true(plaque != null, "header plaque exists")
+	var plaque_sb := plaque.get_theme_stylebox(&"panel") as StyleBoxFlat
+	assert_true(plaque_sb != null, "header plaque uses StyleBoxFlat")
+	assert_eq(plaque_sb.bg_color, Color("#24150E"), "header plaque background is dark rosewood")
+	assert_eq(plaque_sb.border_color, Illustrated.BRASS, "header plaque border is antique brass")
+	var title: Label = plaque.find_child("TooltipTitle", true, false) as Label
+	assert_true(title != null, "title label exists inside header plaque")
 	assert_eq(title.theme_type_variation, &"RowLabel", "title uses strong bold face")
 	assert_eq(title.get_theme_font_size(&"font_size"), 16, "title uses 16px hierarchy")
-	assert_eq(title.get_theme_color(&"font_color"), Illustrated.INK, "title uses high-contrast dark ink")
-	var fact: Label = card.find_child("TooltipFact", true, false) as Label
-	assert_true(fact != null, "fact label exists")
+	assert_eq(title.get_theme_color(&"font_color"), Illustrated.BONE, "title uses high-contrast bone on dark rosewood plaque")
+	var fact: RichTextLabel = card.find_child("TooltipFact", true, false) as RichTextLabel
+	assert_true(fact != null, "fact RichTextLabel exists")
 	assert_eq(fact.modulate, Color.WHITE, "fact label never washes out ink via pale modulate")
-	assert_eq(fact.get_theme_color(&"font_color"), Illustrated.GILT, "fact uses explicit high-contrast dark sepia on parchment")
-	var divider: ColorRect = card.find_child("HeaderDivider", true, false) as ColorRect
-	assert_true(divider != null, "1px antique-brass divider separates header from body")
-	assert_eq(divider.color, Illustrated.BRASS_DIM, "divider uses #8A6D3B antique brass")
-	assert_eq(divider.custom_minimum_size.y, 1.0, "divider is crisp 1px hairline")
+	assert_eq(fact.get_theme_color(&"default_color"), Illustrated.GILT, "fact uses explicit high-contrast dark sepia on parchment")
+	assert_true(fact.get_parsed_text().contains("Risk +12%"), "fact RichTextLabel renders fact text")
+	var divider: TextureRect = card.find_child("HeaderDivider", true, false) as TextureRect
+	assert_true(divider != null, "brass filigree divider separates header from body")
+	assert_true(divider.texture != null, "filigree divider has a texture")
+	assert_true(divider.custom_minimum_size.y >= 8.0, "filigree divider has expected height")
 	var badge: PanelContainer = card.find_child("LockBadge", true, false) as PanelContainer
 	assert_true(badge != null and badge.visible, "keyboard-opened tooltip shows compact locked badge pill")
 	var sb := badge.get_theme_stylebox(&"panel") as StyleBoxFlat
 	assert_true(sb != null, "locked badge uses StyleBoxFlat")
 	assert_eq(sb.bg_color, Color("#2A1A12"), "locked badge background is dark rosewood")
 	assert_eq(sb.border_color, Illustrated.BRASS, "locked badge border is antique brass")
+	var pin_icon: TextureRect = badge.find_child("LockPinIcon", true, false) as TextureRect
+	assert_true(pin_icon != null and pin_icon.texture != null, "locked badge shows brass pushpin icon")
 	var badge_lbl: Label = badge.find_child("LockLabel", true, false) as Label
 	assert_true(badge_lbl != null, "locked badge has label")
 	assert_eq(badge_lbl.get_theme_color(&"font_color"), Illustrated.BONE, "locked badge text is warm bone on dark rosewood")

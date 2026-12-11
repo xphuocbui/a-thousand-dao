@@ -166,6 +166,8 @@ func test_ac2_tooltip_layer_caches_links_throttles_hit_and_guards_focus() -> voi
 	var view_lbl_text: String = ""
 	for lbl in tl.find_children("*", "Label", true, false):
 		view_lbl_text += (lbl as Label).text + "\n"
+	for rtl in tl.find_children("*", "RichTextLabel", true, false):
+		view_lbl_text += (rtl as RichTextLabel).get_parsed_text() + "\n"
 	assert_true(view_lbl_text.contains("2,5"), "TooltipLayer formats structured breakdown via LocaleFormat in VI")
 
 	# Throttling: unchanged mouse position skips _hit() / _place_all() work

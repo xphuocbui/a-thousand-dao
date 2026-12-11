@@ -45,6 +45,8 @@ const CLICKABLE_META := &"tip_clickable"
 
 ## The rules; configure it from ui_hud.json's "tooltips" block.
 var chain := TooltipChain.new()
+## Red-green colourblind mode for inline symbols and semantic polarity colours (set by host or per-tooltip metadata).
+var colourblind: bool = false
 ## Returns the Control that gets focus when a closing tooltip held focus and where it came from is gone (End turn).
 var fallback_focus: Callable = func() -> Control: return null
 ## Returns true while the game state must not be read (the session's background job runs). While it does, the layer
@@ -61,6 +63,10 @@ const TOP_BAR_SAFE_Y := 74.0
 const NARROW_CASCADE_WIDTH := 1450.0
 const CASCADE_STEP_X := 24.0
 const CASCADE_STEP_Y := 28.0
+
+const HEADER_PLAQUE_BG := Color("#24150E")
+const HEADER_ICON_BG := Color("#120B07")
+static var _re_body_sym: RegEx = null
 
 var _width: float = 340.0
 var _margin: float = 16.0
@@ -563,6 +569,117 @@ func _make_body_scroll(
 	return body_box
 
 
+func _is_colourblind(c: Dictionary = {}) -> bool:
+	if c.has("colourblind"):
+		return bool(c.get("colourblind", false))
+	if colourblind:
+		return true
+	return bool(get_meta(&"colourblind", false))
+
+
+static func _resolve_icon_value(raw: Variant, cb: bool) -> Texture2D:
+	if raw is Texture2D:
+		return raw as Texture2D
+	var s: String = str(raw).strip_edges()
+	if s == "":
+		return null
+	if s.begins_with("res://"):
+		return Illustrated.tex(s)
+	return UiSymbols.tex(s, cb)
+
+
+static func _resolve_header_icon(c: Dictionary, cb: bool) -> Texture2D:
+	if c.has("icon"):
+		var t_ic: Texture2D = _resolve_icon_value(c.get("icon"), cb)
+		if t_ic != null:
+			return t_ic
+	if c.has("symbol"):
+		var t_sym: Texture2D = _resolve_icon_value(c.get("symbol"), cb)
+		if t_sym != null:
+			return t_sym
+	var id_s: String = str(c.get("id", "")).strip_edges()
+	if id_s != "":
+		var tid: String = UiSymbols.term_icon_id(id_s)
+		if tid != "":
+			var t_id: Texture2D = UiSymbols.tex(tid, cb)
+			if t_id != null:
+				return t_id
+		var t_direct_id: Texture2D = UiSymbols.tex(id_s, cb)
+		if t_direct_id != null:
+			return t_direct_id
+	var wiki_s: String = str(c.get("wiki", "")).strip_edges()
+	if wiki_s != "":
+		var wid: String = UiSymbols.term_icon_id(wiki_s)
+		if wid != "":
+			var t_wk: Texture2D = UiSymbols.tex(wid, cb)
+			if t_wk != null:
+				return t_wk
+		var t_direct_wk: Texture2D = UiSymbols.tex(wiki_s, cb)
+		if t_direct_wk != null:
+			return t_direct_wk
+	return null
+
+
+static func _resolve_segment_icon(seg: Dictionary, term_key: String, term_kind: String, cb: bool) -> Texture2D:
+	if seg.has("icon"):
+		var t_ic: Texture2D = _resolve_icon_value(seg.get("icon"), cb)
+		if t_ic != null:
+			return t_ic
+	var sym_id: String = UiSymbols.term_icon_id(term_key, term_kind)
+	if sym_id != "":
+		var t_term: Texture2D = UiSymbols.tex(sym_id, cb)
+		if t_term != null:
+			return t_term
+	if term_key != "":
+		return UiSymbols.tex(term_key, cb)
+	return null
+
+
+static func _split_body_sym_tokens(text: String) -> Array:
+	if not text.contains("{sym"):
+		return [text]
+	if _re_body_sym == null:
+		_re_body_sym = RegEx.new()
+		_re_body_sym.compile("\\{sym:([A-Za-z0-9_:\\-]+)\\}|\\{sym_([A-Za-z0-9_]+)\\}")
+	var out: Array = []
+	var cursor: int = 0
+	for m in _re_body_sym.search_all(text):
+		var start_i: int = m.get_start()
+		var end_i: int = m.get_end()
+		if start_i > cursor:
+			out.append(text.substr(cursor, start_i - cursor))
+		var col_id: String = m.get_string(1)
+		var und_id: String = m.get_string(2)
+		var sym_id: String = col_id if col_id != "" else ("sym_" + und_id)
+		out.append({"sym": sym_id, "alt": und_id})
+		cursor = end_i
+	if cursor < text.length():
+		out.append(text.substr(cursor))
+	return out
+
+
+static func _make_inline_icon(tex: Texture2D, px: float = 16.0, node_name: String = "") -> TextureRect:
+	var tr := _W.tex_rect(null, tex, Vector2(px, px), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, node_name)
+	tr.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	tr.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return tr
+
+
+static func _make_rtxt_line(
+	parent: Control, raw_text: String, font_size: int, col: Color, width: float, ctl_name: String, cb: bool
+) -> RichTextLabel:
+	var bb: String = UiSymbols.auto_decorate_line(raw_text, font_size, true, cb)
+	var r: RichTextLabel = _W.rtxt(parent, bb, font_size, col, true, ctl_name, true, raw_text)
+	r.theme_type_variation = &"PaperRichText"
+	r.custom_minimum_size = Vector2(width, 0.0)
+	r.size.x = width
+	var vsb: VScrollBar = r.get_v_scroll_bar()
+	if vsb != null:
+		vsb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return r
+
+
 func _build_view(i: int) -> Control:
 	var c: Dictionary = chain.levels[i].content
 	var item_card: Dictionary = c.get("item_card", {}) if c.get("item_card") is Dictionary else {}
@@ -571,15 +688,44 @@ func _build_view(i: int) -> Control:
 	var fighter_card: Dictionary = c.get("fighter_card", {}) if c.get("fighter_card") is Dictionary else {}
 	if not fighter_card.is_empty():
 		return _build_fighter_card_view(c, fighter_card)
+	var cb: bool = _is_colourblind(c)
 	var content_w: float = maxf(120.0, _width - 24.0)
 	var inner_w: float = maxf(120.0, _width - 36.0)
 	var shell: Array = _make_card_shell(_width, content_w, 5, str(c.get("title", "")), str(c.get("summary", "")))
 	var panel: PanelContainer = shell[0]
 	var box: VBoxContainer = shell[1]
-	var head := _W.hbox(box, 8)
-	head.size.x = content_w
-	var title := _W.wlbl(head, str(c.get("title", "")), 16, Illustrated.INK, &"RowLabel", "TooltipTitle", true)
-	title.size.x = content_w
+
+	# Carved dark-rosewood header plaque with antique-brass bottom trim, optional 24x24 icon badge, bone title, and pushpin lock pill.
+	var hdr_sb := _W.sb(HEADER_PLAQUE_BG, Illustrated.BRASS, 1, 3, 8.0, 6.0)
+	hdr_sb.border_width_bottom = 2
+	var header_plaque := _W.panel(box, hdr_sb, "TooltipHeaderPlaque", true)
+	header_plaque.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	header_plaque.custom_minimum_size = Vector2(content_w, 0.0)
+	header_plaque.size.x = content_w
+	var head := _W.hbox(header_plaque, 8, "TooltipHeaderRow", true)
+	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var hdr_tex: Texture2D = _resolve_header_icon(c, cb)
+	if hdr_tex != null:
+		var icon_badge := _W.panel(
+			head, _W.sb(HEADER_ICON_BG, Illustrated.BRASS, 1, 3, 2.0, 2.0), "TooltipHeaderIconBadge"
+		)
+		_W.ctl(
+			icon_badge,
+			{
+				"sfh": Control.SIZE_SHRINK_BEGIN,
+				"sfv": Control.SIZE_SHRINK_CENTER,
+				"mf": Control.MOUSE_FILTER_IGNORE,
+			}
+		)
+		var hdr_ic := _W.tex_rect(
+			icon_badge, hdr_tex, Vector2(24.0, 24.0), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "TooltipHeaderIcon"
+		)
+		hdr_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		hdr_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var title := _W.wlbl(head, str(c.get("title", "")), 16, Illustrated.BONE, &"RowLabel", "TooltipTitle", true)
+	title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	title.custom_minimum_size = Vector2(40.0, 0.0)
 	var lock_pill: PanelContainer = _make_lock_pill()
 	head.add_child(lock_pill)
 	panel.set_meta(&"lock_mark", lock_pill)
@@ -599,25 +745,19 @@ func _build_view(i: int) -> Control:
 		if fact_text == "" and str(bd_tip.get("fact", "")) != "":
 			fact_text = str(bd_tip.get("fact", ""))
 	if fact_text != "":
-		var fact_lbl := _W.wlbl(box, fact_text, 14, Illustrated.GILT, &"RowLabel", "TooltipFact")
-		fact_lbl.custom_minimum_size = Vector2(content_w, 0)
-		fact_lbl.size.x = content_w
+		_make_rtxt_line(box, fact_text, 14, Illustrated.GILT, content_w, "TooltipFact", cb)
 
 	var wiki_key: String = str(c.get("wiki", ""))
 	var lore_text: String = str(c.get("lore", "")).strip_edges()
 	var has_scroll_body: bool = summary_text != "" or not body.is_empty() or not lines.is_empty() or lore_text != ""
 	if has_scroll_body or wiki_key != "":
-		var divider := _W.rule(box, Illustrated.BRASS_DIM, 1.0, "HeaderDivider")
-		divider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		divider.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_W.filigree_rule(box, 8.0, "HeaderDivider")
 	var focusables: Array = []
 	var link_buttons: Array = []
 	if has_scroll_body:
 		var body_box := _make_body_scroll(panel, box, content_w, inner_w, 5)
 		if summary_text != "":
-			var summary_lbl := _W.wlbl(body_box, summary_text, 0, Illustrated.INK, &"", "TooltipSummary", true)
-			summary_lbl.custom_minimum_size = Vector2(inner_w, 0)
-			summary_lbl.size.x = inner_w
+			_make_rtxt_line(body_box, summary_text, 15, Illustrated.INK, inner_w, "TooltipSummary", cb)
 		if not body.is_empty():
 			var flow := _W.hflow(body_box, 0)
 			flow.custom_minimum_size = Vector2(inner_w, 0)
@@ -626,35 +766,52 @@ func _build_view(i: int) -> Control:
 			var wiki_level: bool = chain.is_wiki_level(i)
 			for seg in body:
 				if seg is Dictionary:
+					var seg_d: Dictionary = seg as Dictionary
+					var term_key: String = str(seg_d.get("key", ""))
+					var term_kind: String = str(seg_d.get("kind", LinkStyle.kind_of_key(term_key)))
 					var w := LinkButton.new()
-					w.text = str(seg.get("text", "")) + (" ↗" if wiki_level else "")
-					LinkStyle.apply(
-						w,
-						str(seg.get("kind", LinkStyle.kind_of_key(str(seg.get("key", ""))))),
-						str(seg.get("variant", "")),
-						"paper"
-					)
+					w.text = str(seg_d.get("text", "")) + (" ↗" if wiki_level else "")
+					LinkStyle.apply(w, term_kind, str(seg_d.get("variant", "")), "paper")
 					w.focus_mode = Control.FOCUS_ALL
-					w.set_meta(WORD_META, str(seg.get("key", "")))
+					w.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+					w.set_meta(WORD_META, term_key)
 					w.accessibility_description = _t(
 						"ui.tooltip.opens_in_the_wiki" if wiki_level else "ui.tooltip.has_details_q"
 					)
 					w.pressed.connect(_press_word.bind(w, false))
-					flow.add_child(w)
+					var link_tex: Texture2D = _resolve_segment_icon(seg_d, term_key, term_kind, cb)
+					if link_tex != null:
+						var link_group := _W.hbox(flow, 3)
+						link_group.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+						link_group.mouse_filter = Control.MOUSE_FILTER_IGNORE
+						link_group.add_child(_make_inline_icon(link_tex, 16.0))
+						link_group.add_child(w)
+					else:
+						flow.add_child(w)
 					focusables.append(w)
 					link_buttons.append(w)
 				else:
-					for word in _words_with_spaces(str(seg)):
-						_W.lbl(flow, word, 0, Illustrated.INK)
+					for tok in _split_body_sym_tokens(str(seg)):
+						if tok is Dictionary:
+							var tok_d: Dictionary = tok as Dictionary
+							var tok_tex: Texture2D = UiSymbols.tex(str(tok_d.get("sym", "")), cb)
+							if tok_tex == null and str(tok_d.get("alt", "")) != "":
+								tok_tex = UiSymbols.tex(str(tok_d.get("alt", "")), cb)
+							if tok_tex != null:
+								var im := _W.margin(flow, 0, 2, 0, 0, true)
+								im.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+								im.add_child(_make_inline_icon(tok_tex, 16.0))
+						else:
+							for word in _words_with_spaces(str(tok)):
+								var wl := _W.lbl(flow, word, 0, Illustrated.INK)
+								wl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		if not lines.is_empty():
 			if summary_text != "" or not body.is_empty():
 				var sub_div := _W.rule(body_box, Color(Illustrated.BRASS_DIM, 0.55), 1.0, "LinesDivider")
 				sub_div.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 				sub_div.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			for line in lines:
-				var l := _W.wlbl(body_box, str(line), 14, Illustrated.INK, &"", "", true)
-				l.custom_minimum_size = Vector2(inner_w, 0)
-				l.size.x = inner_w
+				_make_rtxt_line(body_box, str(line), 14, Illustrated.INK, inner_w, "", cb)
 		if lore_text != "":
 			if summary_text != "" or not body.is_empty() or not lines.is_empty():
 				var lore_div := _W.rule(body_box, Color(Illustrated.BRASS_DIM, 0.55), 1.0, "LoreDivider")
@@ -679,7 +836,8 @@ func _build_view(i: int) -> Control:
 	var footer_hint: String = str(c.get("footer_hint", ""))
 	if footer_hint != "":
 		var hint_row := _W.hbox(box, 4, "TooltipFooterHint")
-		_W.wlbl(hint_row, footer_hint, 14, Illustrated.GILT, &"", "", true)
+		hint_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_make_rtxt_line(hint_row, footer_hint, 14, Illustrated.GILT, content_w, "", cb)
 	panel.set_meta(&"_cached_links", link_buttons)
 	add_child(panel)
 	if not focusables.is_empty():
@@ -692,13 +850,34 @@ func _build_view(i: int) -> Control:
 
 
 func _make_lock_pill() -> PanelContainer:
-	var lock_pill := _W.panel(null, _W.sb(Color("#2A1A12"), Illustrated.BRASS, 1, 3, 6.0, 1.0), "LockBadge")
-	_W.ctl(lock_pill, {"sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE, "vis": false})
-	_W.lbl(lock_pill, _t("ui.common.locked"), 14, Illustrated.BONE, false, &"", "LockLabel")
+	var lock_pill := _W.panel(null, _W.sb(Color("#2A1A12"), Illustrated.BRASS, 1, 3, 6.0, 2.0), "LockBadge")
+	_W.ctl(
+		lock_pill,
+		{
+			"sfh": Control.SIZE_SHRINK_END,
+			"sfv": Control.SIZE_SHRINK_CENTER,
+			"mf": Control.MOUSE_FILTER_IGNORE,
+			"vis": false,
+		}
+	)
+	var row := _W.hbox(lock_pill, 4, "LockRow")
+	row.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var pin_tex: Texture2D = UiSymbols.ornament_tex("tooltip_pin_brass", true)
+	if pin_tex != null:
+		var pin := _W.tex_rect(
+			row, pin_tex, Vector2(16.0, 16.0), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "LockPinIcon"
+		)
+		pin.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		pin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var lock_lbl := _W.lbl(row, _t("ui.common.locked"), 14, Illustrated.BONE, false, &"", "LockLabel")
+	lock_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	lock_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return lock_pill
 
 
 func _build_item_card_view(c: Dictionary, item_card: Dictionary) -> Control:
+	var cb: bool = _is_colourblind(c)
 	var card_w: float = maxf(_width, 416.0)
 	var content_w: float = maxf(120.0, card_w - 24.0)
 	var inner_w: float = maxf(120.0, card_w - 36.0)
@@ -713,11 +892,13 @@ func _build_item_card_view(c: Dictionary, item_card: Dictionary) -> Control:
 	var lock_pill: PanelContainer = _make_lock_pill()
 	panel.set_meta(&"lock_mark", lock_pill)
 	box.add_child(
-		ItemCardView.build_header(item_card, content_w, false, icon_tex, lock_pill, hdr.has("icon") or c.has("icon"))
+		ItemCardView.build_header(
+			item_card, content_w, false, icon_tex, lock_pill, hdr.has("icon") or c.has("icon"), cb
+		)
 	)
 	var body_box := _make_body_scroll(panel, box, content_w, inner_w, 5, true)
-	ItemCardView.populate_body(body_box, item_card, inner_w, false, true, false, _loc())
-	var footer: Control = ItemCardView.build_footer(item_card, content_w, false)
+	ItemCardView.populate_body(body_box, item_card, inner_w, false, true, cb, _loc())
+	var footer: Control = ItemCardView.build_footer(item_card, content_w, false, cb)
 	if footer != null:
 		box.add_child(footer)
 	add_child(panel)
