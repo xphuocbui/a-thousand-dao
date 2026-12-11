@@ -402,8 +402,8 @@ func _build() -> void:
 		not pp.is_empty()
 		and (bool(pp.get("has_recipe", false)) or str(pp.get("recipe_id", "")) != "" or int(pp.get("n_plots", 0)) > 0)
 	)
-	var build_in_right: bool = works.size() <= 1 and not has_pp and not has_gp_section
-	var two: Array = _columns(build_in_right)
+	var build_in_right: bool = has_gp_section or (works.size() <= 1 and not has_pp)
+	var two: Array = _columns(build_in_right and not has_gp_section)
 	_col = two[0]
 	if has_pp:
 		_build_plant_plan(v, pp)
@@ -469,8 +469,9 @@ func _build() -> void:
 	)
 	_UI.ctl(leave, {"a11y": _t("ui.abode.leave_this_home_not_in_the_game_yet"), "sfh": Control.SIZE_SHRINK_BEGIN})
 	_style_disabled_button(leave)
-	# Works
-	_col = two[1]  # the works sit in the right column
+	# Works: sits in LeftCol when an Own-Ground Monument occupies RightCol so both columns stay richly balanced;
+	# otherwise sits in RightCol.
+	_col = two[0] if has_gp_section else two[1]
 	_sec("works", _t("ui.abode.works", {"p0": works.size()}))
 	if works.any(func(w): return bool(w.dormant)):
 		_into.add_child(_warning_row(_t("ui.abode.a_slot_is_short_so_a_work_sleeps_choose_whic")))
@@ -496,7 +497,12 @@ func _build() -> void:
 					"summary": _t("ui.abode.from_cave_abode_md", {"p0": str(parsed.ref)})
 				}
 			)
-	# Build a work: balances into the right column below Works when works are empty or few (<= 1)
+	# Phase-2 Own-Ground Monument (top of RightCol when present, paired with Works in LeftCol so LeftCol never voids)
+	if has_gp_section:
+		_col = two[1]
+		var gp_raw: Variant = v.get("great_project", {})
+		_build_monument(v, gp_raw as Dictionary if gp_raw is Dictionary else {"ok": false, "error": "invalid_payload"})
+	# Build a work: sits below Monument in RightCol when Monument is present, or balances into RightCol when works <= 1
 	_col = two[1] if build_in_right else two[0]
 	_sec("build", _t("ui.abode.build_a_work"))
 	var cat: Array = Array(v.get("catalogue", []))
@@ -509,11 +515,6 @@ func _build() -> void:
 		_build_rent(v)
 	if not (v.get("claim", {}) as Dictionary).is_empty():
 		_build_claim(v)
-	# Phase-2 Own-Ground Monument (Right column below Works; stacks to 1 col in compact <= 1500 px)
-	if has_gp_section:
-		_col = two[1]
-		var gp_raw: Variant = v.get("great_project", {})
-		_build_monument(v, gp_raw as Dictionary if gp_raw is Dictionary else {"ok": false, "error": "invalid_payload"})
 
 
 # The banner: the home place's own painting (the place catalogue) with its name, then the grade, slots, upkeep and

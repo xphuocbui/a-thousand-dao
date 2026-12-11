@@ -689,13 +689,14 @@ func _build_live_bidding_view(v: Dictionary, ground_col: VBoxContainer) -> void:
 	)
 	bid_in.get_parent().name = "RivalBiddersPane"
 	bid_in.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	bid_in.add_theme_constant_override(&"separation", 4)
+	bid_in.add_theme_constant_override(&"separation", 3)
 	_UI.wlbl(bid_in, _t("ui.auction.hover_press_q_f2_or_click_a_rival_bidder_to"), 16, Illustrated.GILT)
 	var b_scroll := _UI.scroll(
 		bid_in, "RivalBiddersScroll", ScrollContainer.SCROLL_MODE_SHOW_NEVER, ScrollContainer.SCROLL_MODE_AUTO, false
 	)
-	b_scroll.custom_minimum_size = Vector2(0, 148 if compact else 186)
-	var b_list := _UI.vbox(b_scroll, 4, "", true)
+	b_scroll.custom_minimum_size = Vector2(0, 178 if compact else 238)
+	b_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var b_list := _UI.vbox(b_scroll, 3, "", true)
 	if bidders.is_empty():
 		b_list.add_child(_paper_label(_t("ui.auction.no_rival_finalists_entered_for_this_lot"), 16, Illustrated.INK))
 	else:
@@ -925,20 +926,20 @@ func _build_rival_bidder_row(
 
 	# Tooltip-only focusable PanelContainer (not a BaseButton -> left-click locks TooltipLayer directly, NEVER navigates to Z6!)
 	var row := _UI.panel(null, null, "RivalBidder_" + nid, true)
-	_UI.ctl(row, {"min": Vector2(0, 52), "fm": Control.FOCUS_ALL, "mf": Control.MOUSE_FILTER_STOP})
+	_UI.ctl(row, {"min": Vector2(0, 48), "fm": Control.FOCUS_ALL, "mf": Control.MOUSE_FILTER_STOP})
 	var sb := _UI.sb(
 		ROW_PAPER_SEL if leading else (ROW_PAPER_DIS if passed else ROW_PAPER),
 		Color("#B58932") if leading else Illustrated.BRASS_DIM,
 		2 if leading else 1,
 		3,
 		8.0,
-		5.0
+		3.0
 	)
 	row.add_theme_stylebox_override(&"panel", sb)
 	var hbox := _UI.hbox(row, 8)
 	hbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var ptex: Texture2D = PortraitPicker.texture_for(b_info.get("portrait", {}))
-	var med: Control = Illustrated.medallion(ptex, 38.0)
+	var med: Control = Illustrated.medallion(ptex, 34.0)
 	_UI.ctl(med, {"sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE})
 	hbox.add_child(med)
 	var col := _UI.vbox(hbox, 1, "", true)

@@ -524,7 +524,8 @@ static func _spend_effect_not_newer(arm_key: String, target_art: String, effects
 static func derive_stillness_and_modes(
 	info: Dictionary, side_state: Dictionary, stances: Array[Dictionary], t_ms: float
 ) -> Dictionary:
-	var down: bool = bool(side_state.get("down", false))
+	var hp_zero: bool = side_state.has("hp") and float(side_state.get("hp", 1.0)) <= 0.0
+	var down: bool = bool(side_state.get("down", false)) or hp_zero
 	var stances_clean: Array[Dictionary] = []
 	if side_state.has("active_stances") and side_state.get("active_stances") is Array:
 		for raw_st in side_state.get("active_stances") as Array:

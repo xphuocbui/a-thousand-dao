@@ -46,14 +46,15 @@ var _lag_drain_elapsed: float = 0.0
 var _lag_draining: bool = false
 var _lag_initialized: bool = false
 
-const TROUGH_BG := Color("#18110C")
-const TROUGH_RIM := Color("#8A6D3B", 0.85)
-const LEAD_HIGHLIGHT := Color(1.0, 0.97, 0.90, 0.58)
-const TEXT_OUTLINE := Color("#100A06")
-const TEXT_SHADOW := Color(0.05, 0.03, 0.02, 0.90)
-const BRIGHT_FILL_SCRIM := Color(0.08, 0.05, 0.03, 0.52)
+const TROUGH_BG := Color("#160E0A")
+const TROUGH_RIM := Color("#A28044", 0.90)
+const TROUGH_INSET := Color(0.03, 0.02, 0.01, 0.78)
+const LEAD_HIGHLIGHT := Color(1.0, 0.97, 0.90, 0.68)
+const TEXT_OUTLINE := Color("#0E0805")
+const TEXT_SHADOW := Color(0.03, 0.02, 0.01, 0.95)
+const BRIGHT_FILL_SCRIM := Color(0.08, 0.05, 0.03, 0.56)
 const BRIGHT_FILL_LUMINANCE_THRESHOLD := 0.18
-const TEXT_DEFAULT := Color("#F8F4EC")
+const TEXT_DEFAULT := Color("#FAF3E2")
 const NOTCH_SHADOW := Color(0.05, 0.03, 0.02, 0.88)
 const PARITY_GOLD := Color("#F4DC96")
 const PARITY_INDIGO := Color("#A89AFF")
@@ -191,9 +192,9 @@ func step_lag(delta: float, reduced_motion: bool = false) -> void:
 func _draw() -> void:
 	var outer := Rect2(Vector2.ZERO, size)
 	draw_rect(outer, TROUGH_BG)
-	var r: Rect2 = outer.grow(-2.0)
+	var r: Rect2 = outer.grow(-1.0)
 	if r.size.x > 0.0 and r.size.y > 0.0:
-		draw_rect(Rect2(r.position, Vector2(r.size.x, 2.0)), Color(0.0, 0.0, 0.0, 0.42))
+		draw_rect(Rect2(r.position, Vector2(r.size.x, 2.0)), Color(0.0, 0.0, 0.0, 0.50))
 	if lag_enabled and lag_value > value and r.size.x > 0.0 and r.size.y > 0.0:
 		var lag_share: float = clampf(lag_value / max_value, 0.0, 1.0)
 		var lw: float = r.size.x * lag_share
@@ -203,21 +204,21 @@ func _draw() -> void:
 			draw_rect(Rect2(lr.position, Vector2(lr.size.x, maxf(1.0, lr.size.y * 0.30))), Color(1.0, 0.96, 0.85, 0.24))
 			var lbot_h: float = maxf(1.0, lr.size.y * 0.24)
 			draw_rect(
-				Rect2(Vector2(lr.position.x, lr.end.y - lbot_h), Vector2(lr.size.x, lbot_h)), Color(0.0, 0.0, 0.0, 0.18)
+				Rect2(Vector2(lr.position.x, lr.end.y - lbot_h), Vector2(lr.size.x, lbot_h)), Color(0.0, 0.0, 0.0, 0.20)
 			)
 	var share: float = clampf(value / max_value, 0.0, 1.0)
 	var w: float = r.size.x * share
 	var fr := Rect2(Vector2(r.end.x - w if mirrored else r.position.x, r.position.y), Vector2(w, r.size.y))
 	if w > 0.0 and r.size.y > 0.0:
 		draw_rect(fr, fill)
-		draw_rect(Rect2(fr.position, Vector2(fr.size.x, maxf(1.0, fr.size.y * 0.32))), Color(1.0, 1.0, 1.0, 0.14))
-		var bot_h: float = maxf(1.0, fr.size.y * 0.26)
+		draw_rect(Rect2(fr.position, Vector2(fr.size.x, maxf(1.0, fr.size.y * 0.34))), Color(1.0, 0.98, 0.92, 0.18))
+		var bot_h: float = maxf(1.0, fr.size.y * 0.28)
 		draw_rect(
-			Rect2(Vector2(fr.position.x, fr.end.y - bot_h), Vector2(fr.size.x, bot_h)), Color(0.0, 0.0, 0.0, 0.20)
+			Rect2(Vector2(fr.position.x, fr.end.y - bot_h), Vector2(fr.size.x, bot_h)), Color(0.0, 0.0, 0.0, 0.26)
 		)
 		if w > 1.5 and share < 0.995:
 			var edge_x: float = fr.position.x + 0.5 if mirrored else fr.end.x - 0.5
-			draw_line(Vector2(edge_x, fr.position.y), Vector2(edge_x, fr.end.y), LEAD_HIGHLIGHT, 1.0)
+			draw_line(Vector2(edge_x, fr.position.y), Vector2(edge_x, fr.end.y), LEAD_HIGHLIGHT, 1.2)
 	if hatched and w > 0.0:  # ward shields are hatched, so they never read as linh lực (art bible Section 4)
 		var hx: float = fr.position.x
 		while hx < fr.end.x:
@@ -238,6 +239,7 @@ func _draw() -> void:
 				1.0
 			)
 			x += 6.0
+	draw_rect(r.grow(-0.5), TROUGH_INSET, false, 1.0)
 	draw_rect(outer.grow(-0.5), TROUGH_RIM, false, 1.0)
 	if r.size.x > 8.0 and r.size.y > 4.0:
 		_draw_threshold_notches(r)
@@ -246,7 +248,7 @@ func _draw() -> void:
 		if death_refusal_state > 0:
 			_draw_death_refusal_pip(r)
 	var font: Font = get_theme_default_font()
-	var fs: int = 10 if size.y <= 14.0 else (12 if size.y <= 19.0 else 14)
+	var fs: int = 11 if size.y <= 14.5 else (13 if size.y <= 19.5 else 15)
 	var text: String = (
 		"%s  %s / %s%s"
 		% [
@@ -266,7 +268,7 @@ func _draw() -> void:
 		var scrim: Rect2 = Rect2(Vector2(sx0, r.position.y), Vector2(maxf(0.0, sx1 - sx0), r.size.y)).intersection(fr)
 		if scrim.size.x > 0.0 and scrim.size.y > 0.0:
 			draw_rect(scrim, BRIGHT_FILL_SCRIM)
-	draw_string(font, Vector2(tx + 1.0, ty + 1.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, TEXT_SHADOW)
+	draw_string(font, Vector2(tx + 1.2, ty + 1.4), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, TEXT_SHADOW)
 	draw_string_outline(font, Vector2(tx, ty), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, text_outline_size, TEXT_OUTLINE)
 	var ink: Color = TEXT_DEFAULT
 	if has_theme_color_override(&"text"):

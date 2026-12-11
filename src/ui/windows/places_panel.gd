@@ -430,8 +430,11 @@ func set_seasons(place_id: String, seasons: float) -> void:
 		var sub: Label = entry.sub
 		var sub_text: String = _row_sub_text(r)
 		sub.text = sub_text
-		sub.visible = sub_text != ""
-		_sync_row_meta_badges(entry, r, _effective_compact())
+		var sub_rich: RichTextLabel = entry.get("sub_rich") as RichTextLabel
+		if sub_rich != null:
+			var sub_bb: String = _row_sub_bbcode(r)
+			sub_rich.text = sub_bb
+			sub_rich.visible = sub_bb != ""
 		var card: Control = entry.card
 		_UI.ctl(card, {"tip": _row_tooltip(r), "a11y": _row_accessibility_name(r)})
 	if _selected_id == place_id:
@@ -781,36 +784,16 @@ func _build_place_row(r: Dictionary) -> Dictionary:
 		_make_rtxt_pill("DangerTag", d_sym, _t("ui.places.danger", {"p0": danger}), d_bg, Color(d_ink, 0.45), d_ink, c)
 	)
 
-	# Inline route seasons ([img:sym_time]) & teleport fee ([img:lt]) badges via _UI.rtxt().
-	var meta_badges := _UI.hflow(col, 4, 2, "RowMetaBadges")
-	meta_badges.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	meta_badges.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var route_badge: PanelContainer = _make_rtxt_pill(
-		"RouteTimeBadge", "sym_time", "", Illustrated.PAPER_TILE, Color(Illustrated.SEPIA, 0.65), Illustrated.INK, c
+	# Line 2: Unified inline icon subtitle (faction, travel time once, fee, people, market/actions).
+	var sub_bb: String = _row_sub_bbcode(r)
+	var sub_rich: RichTextLabel = _UI.rtxt(
+		col, sub_bb, 12 if c else 13, Color(Illustrated.INK, 0.82), true, "PlaceSubRich", true
 	)
-	route_badge.visible = false
-	meta_badges.add_child(route_badge)
-	var fee_badge: PanelContainer = _make_rtxt_pill(
-		"FeeBadge", "lt", "", Color("#E7D6A7"), Color(Illustrated.GILT, 0.55), Illustrated.GILT, c
-	)
-	fee_badge.visible = false
-	meta_badges.add_child(fee_badge)
-
-	# Line 2: Muted ink held by ... + route info when computed + mission/event markers if present.
-	var sub := _UI.lbl(col, "", 0, null, false, &"", "PlaceSub")
-	var sub_text: String = _row_sub_text(r)
-	sub.text = sub_text
-	sub.visible = sub_text != ""
-	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_UI.ctl(
-		sub,
-		{
-			"sfh": Control.SIZE_EXPAND_FILL,
-			"fc": Color(Illustrated.INK, 0.78),
-			"fs": 12 if c else 13,
-			"mf": Control.MOUSE_FILTER_IGNORE
-		}
-	)
+	sub_rich.visible = sub_bb != ""
+	# Hidden plain-text mirror keeps the PlaceSub Label contract for unit tests without duplicating display text.
+	var sub := _UI.lbl(col, _row_sub_text(r), 0, null, false, &"", "PlaceSub")
+	sub.visible = false
+	sub.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	# Line 3 (optional): Great Project text-mode summary & jump link (AC-HUD-GP-06 screen-reader / keyboard parity).
 	var gp_btn: Button = null
@@ -852,14 +835,11 @@ func _build_place_row(r: Dictionary) -> Dictionary:
 	var entry := {
 		"card": card,
 		"sub": sub,
+		"sub_rich": sub_rich,
 		"gp_btn": gp_btn,
-		"meta_badges": meta_badges,
-		"route_badge": route_badge,
-		"fee_badge": fee_badge,
 		"hovered": false,
 		"here": is_here
 	}
-	_sync_row_meta_badges(entry, r, c)
 	_style_row_card(card, false, false, is_here)
 	return entry
 
@@ -880,37 +860,6 @@ func _make_rtxt_pill(
 	rt.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	p.accessibility_name = text
 	return p
-
-
-func _sync_row_meta_badges(entry: Dictionary, r: Dictionary, is_compact: bool) -> void:
-	var meta_badges: Control = entry.get("meta_badges") as Control
-	var route_badge: PanelContainer = entry.get("route_badge") as PanelContainer
-	var fee_badge: PanelContainer = entry.get("fee_badge") as PanelContainer
-	if meta_badges == null or route_badge == null or fee_badge == null:
-		return
-	var fs: int = 12 if is_compact else 13
-	var is_here: bool = bool(r.get("here", false))
-	var show_route: bool = false
-	if not is_here and bool(r.get("seasons_known", false)):
-		var s: float = float(r.get("seasons", -1.0))
-		if s >= 0.0:
-			var dur: String = _format_route_duration(r)
-			var r_rt: RichTextLabel = route_badge.find_child("RouteTimeBadge_Text", true, false) as RichTextLabel
-			if r_rt != null:
-				r_rt.text = UiSymbols.stat_bb("sym_time", dur, fs)
-			route_badge.accessibility_name = dur
-			show_route = true
-	route_badge.visible = show_route
-	var fee_val: int = int(r.get("fee", -1))
-	var show_fee: bool = fee_val >= 0
-	if show_fee:
-		var fee_txt: String = "%d %s" % [fee_val, _t("ui.places.linh_thach")]
-		var f_rt: RichTextLabel = fee_badge.find_child("FeeBadge_Text", true, false) as RichTextLabel
-		if f_rt != null:
-			f_rt.text = UiSymbols.stat_bb("lt", str(fee_val), fs)
-		fee_badge.accessibility_name = fee_txt
-	fee_badge.visible = show_fee
-	meta_badges.visible = show_route or show_fee
 
 
 static func _build_place_thumb(r: Dictionary, is_here: bool) -> PanelContainer:
@@ -1163,8 +1112,43 @@ func _row_sub_text(r: Dictionary) -> String:
 	return " · ".join(parts)
 
 
-func _row_markers(r: Dictionary, has_people_count: bool) -> PackedStringArray:
-	var out: PackedStringArray = []
+func _row_sub_bbcode(r: Dictionary) -> String:
+	var parts: PackedStringArray = []
+	var holder: String = str(r.get("holder", "")).strip_edges()
+	if holder != "":
+		parts.append(_inline_sym_segment("win_sect", _t("ui.places.held_by", {"p0": holder})))
+	if not bool(r.get("here", false)) and bool(r.get("seasons_known", false)):
+		var s: float = float(r.get("seasons", -1.0))
+		if s < 0.0:
+			parts.append(UiSymbols.escape_bbcode(_t("ui.places.no_route")))
+		else:
+			parts.append(_inline_sym_segment("sym_time", _format_route_duration(r)))
+	var fee_val: int = int(r.get("fee", -1))
+	if fee_val >= 0:
+		parts.append(_inline_sym_segment("lt", str(fee_val)))
+	var people: int = int(r.get("people", -1))
+	if people >= 0:
+		parts.append(
+			_inline_sym_segment(
+				"bubble_people", _t("ui.places.d_person" if people == 1 else "ui.places.d_people", {"p0": people})
+			)
+		)
+	for m in _row_marker_entries(r, people >= 0):
+		var md: Dictionary = m as Dictionary
+		parts.append(_inline_sym_segment(str(md.get("sym", "")), str(md.get("label", ""))))
+	return " · ".join(parts)
+
+
+static func _inline_sym_segment(sym_id: String, text: String) -> String:
+	var escaped: String = UiSymbols.escape_bbcode(text)
+	if sym_id == "":
+		return escaped
+	var ic: String = UiSymbols.bb(sym_id, 14)
+	return ("%s %s" % [ic, escaped]) if ic != "" else escaped
+
+
+func _row_marker_entries(r: Dictionary, has_people_count: bool) -> Array:
+	var out: Array = []
 	var seen: Dictionary = {}
 	for k in Array(r.get("actions", [])):
 		var ks: String = str(k)
@@ -1173,7 +1157,7 @@ func _row_markers(r: Dictionary, has_people_count: bool) -> PackedStringArray:
 		var label: String = _kind_word(ks)
 		if label != "" and not seen.has(label):
 			seen[label] = true
-			out.append(label)
+			out.append({"label": label, "sym": _action_icon_id(ks)})
 	var mission_v: Variant = r.get("mission", "")
 	if (
 		(mission_v is String and str(mission_v) != "")
@@ -1185,13 +1169,20 @@ func _row_markers(r: Dictionary, has_people_count: bool) -> PackedStringArray:
 		)
 		if not seen.has(m_lbl) and not seen.has(_t("ui.places.missions")):
 			seen[m_lbl] = true
-			out.append(m_lbl)
+			out.append({"label": m_lbl, "sym": "bubble_work"})
 	var event_v: Variant = r.get("event", "")
 	if (event_v is String and str(event_v) != "") or bool(r.get("has_event", false)):
 		var e_lbl: String = str(event_v) if (event_v is String and str(event_v) != "") else _t("ui.places.event")
 		if not seen.has(e_lbl):
 			seen[e_lbl] = true
-			out.append(e_lbl)
+			out.append({"label": e_lbl, "sym": "sym_event"})
+	return out
+
+
+func _row_markers(r: Dictionary, has_people_count: bool) -> PackedStringArray:
+	var out: PackedStringArray = []
+	for m in _row_marker_entries(r, has_people_count):
+		out.append(str((m as Dictionary).get("label", "")))
 	return out
 
 

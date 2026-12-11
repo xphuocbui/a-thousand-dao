@@ -736,7 +736,9 @@ func _build_npc_header(v: Dictionary, stale_ro: bool) -> void:
 		(
 			_t_dyn(ZERO_CASH_NOTE)
 			if cash_max <= 0
-			else _t("ui.barter.npc_purse_boot_30", {"p0": HudReadouts.format_stones(cash_max, _stone_fmt)})
+			else _t("ui.barter.npc_purse_boot_30", {"p0": HudReadouts.format_stones(cash_max, _stone_fmt)}).replace(
+				"<=", "≤"
+			)
 		),
 		16,
 		AMBER_PAPER if cash_max <= 0 else Illustrated.INK
@@ -1381,9 +1383,26 @@ func _build_tier2_card(
 		_UI.ctl(lock_ic, {"sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE})
 		hbox.add_child(lock_ic)
 	else:
-		var chk := _inline_label("[✓]" if is_sel else "[ ]", 16, Illustrated.INK)
-		_UI.ctl(chk, {"sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE})
-		hbox.add_child(chk)
+		var chk_bg: Color = ROSEWOOD_BG if is_sel else Color("#EFE6CD")
+		var chk_border: Color = Illustrated.BRASS if is_sel else Illustrated.BRASS_DIM
+		var chk_box := _UI.panel(
+			hbox, _UI.sb(chk_bg, chk_border, 2 if is_sel else 1, 3, 2.0, 2.0), "SelectCheckbox"
+		)
+		_UI.ctl(chk_box, {"min": Vector2(20, 20), "sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE})
+		if is_sel:
+			var chk_tex: Texture2D = UiSymbols.tex("sym_check_ok", colourblind)
+			if chk_tex != null:
+				var chk_ic := _UI.tex_rect(
+					chk_box, chk_tex, Vector2(14, 14), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "CheckIcon"
+				)
+				_UI.ctl(
+					chk_ic,
+					{
+						"sfh": Control.SIZE_SHRINK_CENTER,
+						"sfv": Control.SIZE_SHRINK_CENTER,
+						"mf": Control.MOUSE_FILTER_IGNORE
+					}
+				)
 	hbox.add_child(_make_item_icon(str(it.get("icon", "")), rarity, 40 if compact else 48))
 
 	# 2-line stacked card body (zero horizontal overflow at 1280x720 & 1920x1080)

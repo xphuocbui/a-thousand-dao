@@ -63,7 +63,7 @@ const NOTE_COLOUR := Color("#C9B99A")
 const WARN_COLOUR := Color("#FF8A5C")
 const TOOLBAR_CONTROL_H := 34.0
 const TOOLBAR_GROUP_H := 44.0
-const TOOLBAR_GAP := 8
+const TOOLBAR_GAP := 6
 const ACTIVE_START_BG := Color("#342116")
 const ACTIVE_START_BORDER := Illustrated.BRASS
 const LAND_LABELS := {
@@ -89,6 +89,7 @@ const _DPAD_DIRS := {
 }
 
 var _holder: Control = null
+var _view_overlay: PanelContainer = null
 var _canvas := DaoDoCanvas.new()
 var _side_tree_view := SideTreeView.new()
 var _way_graph_view := WayGraphView.new()
@@ -444,6 +445,7 @@ func _set_up_layout() -> void:
 	add_child(holder)
 	move_child(holder, body_area().get_index())
 	_holder = holder
+	holder.item_rect_changed.connect(_position_view_overlay)
 	var l: Loc = _loc()
 	_canvas.loc = l
 	_canvas.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -495,7 +497,7 @@ func _set_up_layout() -> void:
 		_search,
 		{
 			"a11y": _t("ui.dao_do.search_the_ao_o"),
-			"min": Vector2(210, TOOLBAR_CONTROL_H),
+			"min": Vector2(144 if _is_compact_vp() else 200, TOOLBAR_CONTROL_H),
 			"sfv": Control.SIZE_SHRINK_CENTER,
 			"tip": _t("ui.dao_do.search_marks_by_name_stat_or_capability_ctrl")
 		}
@@ -608,6 +610,58 @@ func _sync_tab_visibility() -> void:
 	if not is_main:
 		_card.visible = false
 		close_mastery_popover()
+	_position_view_overlay()
+
+
+func _position_view_overlay() -> void:
+	if _view_overlay == null or not is_instance_valid(_view_overlay):
+		return
+	var show_ov: bool = is_visible_in_tree() and (_active_tab == TAB_DAO_DO or _active_tab == TAB_THE_WAY)
+	_view_overlay.visible = show_ov
+	if not show_ov or _holder == null or not is_instance_valid(_holder):
+		return
+	var hr: Rect2 = _holder.get_global_rect()
+	if hr.size.x < 40.0 or hr.size.y < 40.0:
+		return
+	var min_sz: Vector2 = _view_overlay.get_combined_minimum_size()
+	_view_overlay.size = min_sz
+	_view_overlay.global_position = Vector2(hr.position.x + 14.0, hr.end.y - min_sz.y - 14.0)
+
+
+func _set_btn_icon(b: Button, sym_id: String, px: int = 16) -> void:
+	var t: Texture2D = UiSymbols.tex(sym_id, colourblind)
+	b.icon = t
+	if t != null:
+		b.expand_icon = false
+		b.add_theme_constant_override(&"icon_max_width", px)
+		b.add_theme_constant_override(&"h_separation", 4)
+
+
+static func _start_elem_symbol(key: String) -> String:
+	match key.strip_edges().to_lower():
+		"earth", "tho":
+			return "elem_tho"
+		"metal", "kim":
+			return "elem_kim"
+		"water", "thuy":
+			return "elem_thuy"
+		"wood", "moc":
+			return "elem_moc"
+		"fire", "hoa":
+			return "elem_hoa"
+		"ice", "bang":
+			return "elem_bang"
+		"thunder", "lightning", "loi":
+			return "elem_loi"
+		"wind", "phong":
+			return "elem_phong"
+		"light", "quang":
+			return "elem_quang"
+		"dark", "darkness", "am":
+			return "elem_am"
+		"chaos", "hon_don":
+			return "elem_hon_don"
+	return ""
 
 
 func _refresh_side_trees() -> void:
@@ -717,21 +771,27 @@ func points_tooltip_content(_at: Vector2 = Vector2.INF) -> Dictionary:
 			var cname: String = str(cap_d.get("name_en", cap_d.get("name", "?")))
 			lines.append(
 				(
-					("  • %s [SUPPRESSED — %s]" % [cname, str(cap_d.get("reason", _t("ui.dao_do.suppressed")))])
+					("  {sym:status_lock} %s — {bad:SUPPRESSED}: %s" % [cname, str(cap_d.get("reason", _t("ui.dao_do.suppressed")))])
 					if bool(cap_d.get("suppressed", false))
 					else ("  • %s: %s" % [cname, str(cap_d.get("rule_text", ""))])
 				)
 			)
 	var next_line: String = str(v.get("next_points", ""))
+	var summary_line: String = (
+		_t("ui.way.shared_pool_summary")
+		if not src_parts.is_empty()
+		else (next_line if next_line != "" else _t("ui.way.shared_pool_summary"))
+	)
 	return {
 		"id": "dao_do_points_summary",
+		"icon": "win_dao_do",
 		"title": _t("ui.dao_do.ao_o_points_shared_pool"),
 		"fact":
 		_t(
 			"ui.way.shared_pool_fact",
 			{"unspent": points_text(pts, _loc()), "dao": open_marks, "side": side_spent, "way": way_spent}
 		),
-		"summary": next_line if next_line != "" else _t("ui.way.shared_pool_summary"),
+		"summary": summary_line,
 		"lines": lines
 	}
 
@@ -749,6 +809,7 @@ static func _pad_box(
 
 func _build_bar() -> void:
 	_detach_keepers()
+	_view_overlay = null
 	_W.clear(header)
 	var v: Dictionary = view
 	var is_main: bool = _active_tab == TAB_DAO_DO
@@ -768,16 +829,23 @@ func _build_bar() -> void:
 	var way_spent: int = int(v.get("way_points_spent", _ways_view_data.get("way_points_spent", 0)))
 	var side_count: int = Array(_side_view_data.get("trees", [])).size()
 	var way_count: int = Array(_ways_view_data.get("ways", [])).size()
+	var is_compact: bool = _is_compact_vp()
+	var icon_px: int = 14 if is_compact else 16
+	var btn_pad_x: float = 6.0 if is_compact else 10.0
 	var strip_col := _W.panel_vbox(
-		header, _W.sb(Color("#1E120C"), Color(Illustrated.BRASS_DIM, 0.75), 1, 3, 12.0, 6.0), 6, "ToolbarStrip"
+		header,
+		_W.sb(Color("#1E120C"), Color(Illustrated.BRASS_DIM, 0.75), 1, 3, 6.0 if is_compact else 10.0, 4.0),
+		4,
+		"ToolbarStrip"
 	)
 	var vw: float = get_viewport_rect().size.x
-	var use_flow: bool = vw > 0.0 and vw < 1640.0
-	var row: Container = _W.hflow(strip_col, 8, 6, "ToolbarRow") if use_flow else _W.hbox(strip_col, 8, "ToolbarRow")
+	var use_flow: bool = vw > 0.0 and vw < 1260.0
+	var row_sep: int = 4 if is_compact else 6
+	var row: Container = _W.hflow(strip_col, row_sep, 4, "ToolbarRow") if use_flow else _W.hbox(strip_col, row_sep, "ToolbarRow")
 	var group := func(gname: String) -> HBoxContainer:
 		var gsb := Illustrated.recess(Color("#2A1A12"), Color(Illustrated.BRASS_DIM, 0.65), 1, 0.0, 3)
-		gsb.content_margin_left = 10.0
-		gsb.content_margin_right = 10.0
+		gsb.content_margin_left = 5.0 if is_compact else 8.0
+		gsb.content_margin_right = 5.0 if is_compact else 8.0
 		gsb.content_margin_top = 4.0
 		gsb.content_margin_bottom = 4.0
 		var plate := _W.panel(row, gsb, "Group_" + gname)
@@ -805,13 +873,14 @@ func _build_bar() -> void:
 		else _t("ui.way.tab_tooltip")
 	)
 	for tab_spec in [
-		[TAB_DAO_DO, _t("ui.dao_do.ao_o"), _t("ui.dao_do.main_frozen_v5_ao_o_passive_tree_8_051_nodes")],
+		[TAB_DAO_DO, _t("ui.dao_do.ao_o"), _t("ui.dao_do.main_frozen_v5_ao_o_passive_tree_8_051_nodes"), "win_dao_do"],
 		[
 			TAB_SIDE_TREES,
 			_t("ui.dao_do.side_trees", {"p0": side_count}) if side_count > 0 else _t("ui.dao_do.side_trees_2"),
-			_t("ui.dao_do.cultivation_technique_and_tree_bearing_item")
+			_t("ui.dao_do.cultivation_technique_and_tree_bearing_item"),
+			"sym_scroll"
 		],
-		[TAB_THE_WAY, way_tab_lbl, way_tab_tip]
+		[TAB_THE_WAY, way_tab_lbl, way_tab_tip, "sym_dao_mark"]
 	]:
 		var tid: String = str(tab_spec[0])
 		var is_cur_tab: bool = _active_tab == tid
@@ -825,6 +894,7 @@ func _build_bar() -> void:
 			{"title": str(tab_spec[1]), "summary": str(tab_spec[2])},
 			is_cur_tab
 		)
+		_set_btn_icon(tb, str(tab_spec[3]), icon_px)
 		tb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		if is_cur_tab:
 			tb.set_meta(&"active_start", true)
@@ -853,7 +923,7 @@ func _build_bar() -> void:
 	_W.ctl(
 		_counters,
 		{
-			"fs": 16,
+			"fs": 14 if is_compact else 16,
 			"valign": VERTICAL_ALIGNMENT_CENTER,
 			"sfv": Control.SIZE_SHRINK_CENTER,
 			"mf": Control.MOUSE_FILTER_STOP,
@@ -888,27 +958,27 @@ func _build_bar() -> void:
 				"sfv": Control.SIZE_SHRINK_CENTER,
 				"mf": Control.MOUSE_FILTER_STOP,
 				"fm": Control.FOCUS_ALL,
-				"fs": 15,
+				"fs": 13 if is_compact else 15,
 				"a11y": _t("ui.dao_do.mastery.badge_a11y", {"remaining": mastery_rem_after, "budget": mastery_budget}),
 				"tip": mastery_badge_tooltip_content
 			}
 		)
 		var m_norm: StyleBoxFlat = (
-			_pad_box(ACTIVE_START_BG, ACTIVE_START_BORDER, 2)
+			_pad_box(ACTIVE_START_BG, ACTIVE_START_BORDER, 2, 3, btn_pad_x)
 			if _mastery_mode
 			else (
-				_pad_box(Color("#2B1C12"), Color("#D9B25F"), 1)
+				_pad_box(Color("#2B1C12"), Color("#D9B25F"), 1, 3, btn_pad_x)
 				if (mastery_rem_after > 0 and has_unlocked)
-				else _pad_box(Color("#241710"), Color(Illustrated.BRASS_DIM, 0.85), 1)
+				else _pad_box(Color("#241710"), Color(Illustrated.BRASS_DIM, 0.85), 1, 3, btn_pad_x)
 			)
 		)
 		var m_hov: StyleBoxFlat = (
-			_pad_box(Color("#422A1B"), Color("#F3CE74"), 2)
+			_pad_box(Color("#422A1B"), Color("#F3CE74"), 2, 3, btn_pad_x)
 			if _mastery_mode
 			else (
-				_pad_box(Color("#382417"), Color("#F2CE74"), 1)
+				_pad_box(Color("#382417"), Color("#F2CE74"), 1, 3, btn_pad_x)
 				if (mastery_rem_after > 0 and has_unlocked)
-				else _pad_box(Color("#322016"), Illustrated.BRASS, 1)
+				else _pad_box(Color("#322016"), Illustrated.BRASS, 1, 3, btn_pad_x)
 			)
 		)
 		var m_fc: Color = Color("#FFE89C") if _mastery_mode else (STAT_COLOUR if mastery_rem_after > 0 else HINT_COLOUR)
@@ -939,6 +1009,7 @@ func _build_bar() -> void:
 	add_spacer.call()
 	if is_main or is_way:
 		var g_find: HBoxContainer = group.call("search")
+		_search.custom_minimum_size = Vector2(144.0 if is_compact else 200.0, TOOLBAR_CONTROL_H)
 		g_find.add_child(_search)
 		_count.theme_type_variation = &"WoodLabel"
 		_W.ctl(_count, {"sfv": Control.SIZE_SHRINK_CENTER, "vis": _count.text != ""})
@@ -974,6 +1045,7 @@ func _build_bar() -> void:
 		why = _t("ui.dao_do.the_plan_costs_you_have_rule_3_nothing_is_sp", {"p0": points_text(cost, _loc()), "p1": pts})
 	_apply.disabled = why != ""
 	_apply.theme_type_variation = &"CommitButton"
+	_set_btn_icon(_apply, "sym_check_ok", icon_px)
 	_W.ctl(
 		_apply,
 		{
@@ -1000,32 +1072,61 @@ func _build_bar() -> void:
 		_reset.pressed.connect(reset_plan)
 	g_plan.add_child(_reset)
 	if is_main or is_way:
-		add_spacer.call()
-		var g_view: HBoxContainer = group.call("view")
+		# Float zoom/camera controls in a translucent bottom-left pill overlay on top of the canvas (freeing a toolbar row)
+		# while keeping Group_view parented under strip_col so header queries and theme passes find it cleanly.
+		var view_sb := _W.sb(
+			Color("#1A100B", 0.88),
+			Color(Illustrated.BRASS, 0.78),
+			1,
+			6,
+			10.0,
+			4.0,
+			6,
+			Color(0.03, 0.015, 0.008, 0.50)
+		)
+		var view_plate := _W.panel(strip_col, view_sb, "Group_view")
+		view_plate.top_level = true
+		view_plate.z_index = 4
+		_W.ctl(view_plate, {"sfv": Control.SIZE_FILL, "min": Vector2(0, TOOLBAR_GROUP_H)})
+		var g_view := _W.hbox(view_plate, TOOLBAR_GAP)
+		g_view.alignment = BoxContainer.ALIGNMENT_CENTER
+		g_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		var view_btns: Array = (
 			[
-				["−", func(): _canvas.zoom_by(1.0 / 1.4), _t("ui.dao_do.zoom_out")],
-				["+", func(): _canvas.zoom_by(1.4), _t("ui.dao_do.zoom_in")],
-				[_t("ui.dao_do.whole_tree"), func(): _canvas.fit(), _t("ui.dao_do.fit_the_whole_ao_o_0")],
+				["−", func(): _canvas.zoom_by(1.0 / 1.4), _t("ui.dao_do.zoom_out"), ""],
+				["+", func(): _canvas.zoom_by(1.4), _t("ui.dao_do.zoom_in"), ""],
+				[_t("ui.dao_do.whole_tree"), func(): _canvas.fit(), _t("ui.dao_do.fit_the_whole_ao_o_0"), "zoom_fit"],
 				[
 					_t("ui.dao_do.my_marks"),
 					func(): _canvas.centre_on_set(Array(view.get("open", [])), float(cfg.get("open_scale", 18.0))),
-					_t("ui.dao_do.centre_on_your_open_marks_home")
+					_t("ui.dao_do.centre_on_your_open_marks_home"),
+					"status_star"
 				]
 			]
 			if is_main
 			else [
-				["−", func(): _way_graph_view.zoom_by(1.0 / 1.35), _t("ui.dao_do.zoom_out")],
-				["+", func(): _way_graph_view.zoom_by(1.35), _t("ui.dao_do.zoom_in")],
-				[_t("ui.way.whole_way"), func(): _way_graph_view.fit_graph(), _t("ui.way.fit_whole_way_tip")],
-				[_t("ui.way.my_nodes"), func(): _way_graph_view.centre_on_open(), _t("ui.way.centre_open_way_tip")]
+				["−", func(): _way_graph_view.zoom_by(1.0 / 1.35), _t("ui.dao_do.zoom_out"), ""],
+				["+", func(): _way_graph_view.zoom_by(1.35), _t("ui.dao_do.zoom_in"), ""],
+				[_t("ui.way.whole_way"), func(): _way_graph_view.fit_graph(), _t("ui.way.fit_whole_way_tip"), "zoom_fit"],
+				[_t("ui.way.my_nodes"), func(): _way_graph_view.centre_on_open(), _t("ui.way.centre_open_way_tip"), "status_star"]
 			]
 		)
 		for zb in view_btns:
 			var label_s: String = str(zb[0])
-			_W.btn(g_view, label_s, zb[1], "", &"", Vector2(TOOLBAR_CONTROL_H if label_s.length() <= 1 else 0.0, TOOLBAR_CONTROL_H), str(zb[2])).size_flags_vertical = (
-				Control.SIZE_SHRINK_CENTER
+			var vb: Button = _W.btn(
+				g_view,
+				label_s,
+				zb[1],
+				"",
+				&"",
+				Vector2(TOOLBAR_CONTROL_H if label_s.length() <= 1 else 0.0, TOOLBAR_CONTROL_H),
+				str(zb[2])
 			)
+			vb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			if str(zb[3]) != "":
+				_set_btn_icon(vb, str(zb[3]), 16)
+		_view_overlay = view_plate
+		_position_view_overlay.call_deferred()
 	if _armed == "apply":
 		var prompt_s: String
 		if is_way:
@@ -1132,6 +1233,9 @@ func _build_bar() -> void:
 				is_current or locked
 			)
 			b3.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			var st_sym: String = _start_elem_symbol(key)
+			if st_sym != "":
+				_set_btn_icon(b3, st_sym, icon_px)
 			if is_current:
 				b3.set_meta(&"active_start", true)
 				b3.accessibility_name = str(st_d.name) + ", " + _t("ui.dao_do.selected")
@@ -1832,10 +1936,23 @@ func _build_mastery_popover(dto: Dictionary, at: Vector2) -> void:
 
 
 func _style_wood_buttons(root_ctl: Control) -> void:
+	var is_header_bar: bool = root_ctl == header
+	var is_compact_bar: bool = is_header_bar and _is_compact_vp()
+	var pad_x: float = 6.0 if is_compact_bar else 10.0
 	for b in root_ctl.find_children("*", "Button", true, false):
 		var btn := b as Button
+		if is_header_bar and btn != _mastery_badge:
+			for st_name in [&"normal", &"hover", &"pressed"]:
+				btn.remove_theme_stylebox_override(st_name)
+				if is_compact_bar:
+					var base_sb: StyleBox = btn.get_theme_stylebox(st_name)
+					if base_sb != null:
+						var tight_sb: StyleBox = base_sb.duplicate()
+						tight_sb.content_margin_left = pad_x if tight_sb.content_margin_left < 0.0 else minf(tight_sb.content_margin_left, pad_x)
+						tight_sb.content_margin_right = pad_x if tight_sb.content_margin_right < 0.0 else minf(tight_sb.content_margin_right, pad_x)
+						btn.add_theme_stylebox_override(st_name, tight_sb)
 		if bool(btn.get_meta(&"active_start", false)):
-			btn.add_theme_stylebox_override(&"disabled", _pad_box(ACTIVE_START_BG, ACTIVE_START_BORDER, 2))
+			btn.add_theme_stylebox_override(&"disabled", _pad_box(ACTIVE_START_BG, ACTIVE_START_BORDER, 2, 3, pad_x))
 			btn.add_theme_color_override(&"font_disabled_color", Illustrated.BONE)
 		else:
 			btn.add_theme_color_override(&"font_disabled_color", Color(Illustrated.BONE, 0.72))
@@ -2295,6 +2412,10 @@ func _unhandled_input(event: InputEvent) -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_RESIZED and _set_up:
 		_update_minimap_size()
+		_search.custom_minimum_size = Vector2(144.0 if _is_compact_vp() else 200.0, TOOLBAR_CONTROL_H)
+		_position_view_overlay.call_deferred()
+	elif what == NOTIFICATION_VISIBILITY_CHANGED and _set_up:
+		_position_view_overlay.call_deferred()
 	elif what == NOTIFICATION_PREDELETE:
 		for c in [
 			_search,

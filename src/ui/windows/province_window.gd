@@ -999,7 +999,7 @@ static func _decorate_bbcode_lines(raw_lines: Array, key: String, fs: int) -> St
 
 
 func _build_section_tabs() -> HBoxContainer:
-	var row := _UI.hbox(null, 2 if compact else 4, "SectionTabs")
+	var row := _UI.hbox(null, 2 if compact else 3, "SectionTabs")
 	for i in SECTIONS.size():
 		var key: String = str(SECTIONS[i])
 		var b := _UI.btn(
@@ -1011,7 +1011,7 @@ func _build_section_tabs() -> HBoxContainer:
 			Vector2.ZERO,
 			null,
 			false,
-			12 if compact else 14
+			11 if compact else 13
 		)
 		_UI.ctl(b, {"toggle": true, "pressed": i == 0, "sfh": Control.SIZE_EXPAND_FILL})
 		if compact:
@@ -1022,7 +1022,7 @@ func _build_section_tabs() -> HBoxContainer:
 			+ ((", " + _t("ui.dao_do.selected")) if b.button_pressed else "")
 		)
 		_style_tab_button(b, compact)
-		_set_btn_icon(b, str(SECTION_TAB_ICONS.get(key, "")), 15, 3 if compact else 4)
+		_set_btn_icon(b, str(SECTION_TAB_ICONS.get(key, "")), 12 if compact else 13, 2 if compact else 3)
 		b.pressed.connect(jump_to.bind(key))
 		row.add_child(b)
 		_tab_buttons[key] = b
@@ -1032,13 +1032,13 @@ func _build_section_tabs() -> HBoxContainer:
 ## Styles a section jump tab so the active section shows a crisp 2 px antique-brass (#C9A25A) border and lit wood fill.
 static func _style_tab_button(b: Button, is_compact: bool = false) -> void:
 	_UI.style_tab_toggle(b, is_compact)
-	if is_compact:
-		for sb_name in [&"normal", &"hover", &"pressed", &"hover_pressed"]:
-			var sb: StyleBox = b.get_theme_stylebox(sb_name)
-			if sb is StyleBoxFlat:
-				var flat: StyleBoxFlat = sb as StyleBoxFlat
-				flat.content_margin_left = 4.0
-				flat.content_margin_right = 4.0
+	var pad_x: float = 3.0 if is_compact else 6.0
+	for sb_name in [&"normal", &"hover", &"pressed", &"hover_pressed"]:
+		var sb: StyleBox = b.get_theme_stylebox(sb_name)
+		if sb is StyleBoxFlat:
+			var flat: StyleBoxFlat = sb as StyleBoxFlat
+			flat.content_margin_left = pad_x
+			flat.content_margin_right = pad_x
 
 
 func _build_bbcode_section(v: Dictionary, key: String, box: VBoxContainer) -> void:

@@ -379,7 +379,7 @@ func test_fight_screen_mechanical_tooltips_accessibility_name_and_key_numbers_co
 		var s: String = str(fs._status_chip(str(sid), {"stacks": 1.0, "until": 4000.0})["tip"].get("summary", ""))
 		assert_true(s != "" and s != generic_status, "STATUS %s has non-generic rule summary (got: %s)" % [str(sid), s])
 
-	# Screen-reader accessibility_name on chips & KeyNumbers Illustrated.GILT contrast
+	# Screen-reader accessibility_name on chips & KeyNumbers warm antique-gold contrast on dark plates
 	var fight := {
 		"a": {"name": "You", "arts": [{"id": "cut", "cd": 2.0}]},
 		"b": {"name": "Foe", "arts": [{"id": "stone", "cd": 3.0}]},
@@ -404,9 +404,9 @@ func test_fight_screen_mechanical_tooltips_accessibility_name_and_key_numbers_co
 		for lbl in tile.find_children("*", "Label", true, false):
 			var l := lbl as Label
 			if l.theme_type_variation == &"RowLabel":
-				assert_eq(l.get_theme_color("font_color"), Illustrated.GILT, "KeyNumbers label %s uses Illustrated.GILT (#5E4316)" % l.text)
+				assert_eq(l.get_theme_color("font_color"), Color("#C9A25A"), "KeyNumbers label %s uses warm antique-gold (#C9A25A)" % l.text)
 				checked_labels += 1
-	assert_eq(checked_labels, 4, "all 4 KeyNumbers labels verified with Illustrated.GILT")
+	assert_eq(checked_labels, 4, "all 4 KeyNumbers labels verified with warm antique-gold (#C9A25A)")
 
 
 func test_short_screen_1280x720_chip_trays_keep_titles_above_and_scale_to_26px() -> void:
@@ -437,7 +437,12 @@ func test_short_screen_1280x720_chip_trays_keep_titles_above_and_scale_to_26px()
 	for pair_k in [["buffs", "buffs_title"], ["debuffs", "debuffs_title"], ["status", "status_title"]]:
 		var flow: HFlowContainer = col_a[pair_k[0]] as HFlowContainer
 		var t_lbl: Label = col_a[pair_k[1]] as Label
-		assert_true(t_lbl.get_parent() is VBoxContainer, "1280x720 %s keeps title ABOVE flow in VBoxContainer" % pair_k[0])
+		var title_host: Node = t_lbl.get_parent()
+		var title_above_in_vbox: bool = (
+			title_host is VBoxContainer
+			or (title_host is HBoxContainer and title_host.get_parent() is VBoxContainer)
+		)
+		assert_true(title_above_in_vbox, "1280x720 %s keeps title ABOVE flow in VBoxContainer" % pair_k[0])
 		assert_eq(t_lbl.get_theme_font_size("font_size"), 11, "1280x720 %s title uses compact 11px font" % pair_k[0])
 		assert_eq(flow.get_theme_constant("h_separation"), 4, "1280x720 %s flow h_separation is 4" % pair_k[0])
 		assert_eq(flow.get_theme_constant("v_separation"), 4, "1280x720 %s flow v_separation is 4" % pair_k[0])

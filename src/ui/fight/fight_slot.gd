@@ -40,6 +40,12 @@ var clickable: bool = false:
 var is_selected: bool = false
 ## Optional side accent colour drawn as an inner rim when [member is_selected] is true.
 var select_accent: Color = Color.TRANSPARENT
+## True when mounted inside dark-lacquer combat plates (`#221610`) so empty recesses and brass rims match dark wood.
+var dark_plate: bool = false
+
+const DARK_PLATE_RECESS := Color("#170E0A")
+const DARK_PLATE_DASH := Color("#9C7B45", 0.85)
+const DARK_PLATE_EDGE := Color("#8C6B38")
 
 const KIM_CUONG_COLOR := Color("#BFB39A")
 const THAN_HANH_COLOR := Color("#B08D57")
@@ -120,13 +126,13 @@ func _draw() -> void:
 		_draw_node()
 		return
 	if frame == "empty" or unarmed or exhausted or (icon == null and talisman_kind == ""):  # an empty / unarmed / exhausted slot: dark recess with dashed line (art bible 7.12)
-		var recess_c: Color = _col(&"recess", Color(0.1, 0.11, 0.13))
+		var recess_c: Color = DARK_PLATE_RECESS if dark_plate else _col(&"recess", Color(0.1, 0.11, 0.13))
 		draw_rect(r, recess_c)
 		# pressed in: a shadow along the top and left inner edges, a light along the bottom and right
-		draw_line(r.position + Vector2(0, 1), Vector2(r.end.x, r.position.y + 1), Color(0, 0, 0, 0.28), 2.0)
-		draw_line(r.position + Vector2(1, 0), Vector2(r.position.x + 1, r.end.y), Color(0, 0, 0, 0.28), 2.0)
-		draw_line(Vector2(r.position.x, r.end.y - 0.5), r.end - Vector2(0, 0.5), Color(1, 1, 1, 0.22), 1.5)
-		draw_line(Vector2(r.end.x - 0.5, r.position.y), r.end - Vector2(0.5, 0), Color(1, 1, 1, 0.22), 1.5)
+		draw_line(r.position + Vector2(0, 1), Vector2(r.end.x, r.position.y + 1), Color(0, 0, 0, 0.38 if dark_plate else 0.28), 2.0)
+		draw_line(r.position + Vector2(1, 0), Vector2(r.position.x + 1, r.end.y), Color(0, 0, 0, 0.38 if dark_plate else 0.28), 2.0)
+		draw_line(Vector2(r.position.x, r.end.y - 0.5), r.end - Vector2(0, 0.5), Color(0.79, 0.64, 0.35, 0.22) if dark_plate else Color(1, 1, 1, 0.22), 1.5)
+		draw_line(Vector2(r.end.x - 0.5, r.position.y), r.end - Vector2(0.5, 0), Color(0.79, 0.64, 0.35, 0.22) if dark_plate else Color(1, 1, 1, 0.22), 1.5)
 		var dash_c: Color = _empty_dash_color(recess_c)
 		_dashed(r.grow(-3), dash_c)
 		if (unarmed or exhausted) and talisman_kind == "phu_bao":
@@ -145,7 +151,7 @@ func _draw() -> void:
 	if talisman_kind == "phu_bao":
 		# Strictly interior-only monochrome hanging imperial-seal banner + embossed crest (0-alpha outside inner rect; ZERO cinnabar).
 		_draw_phu_bao_interior(r.grow(-2), 1.0)
-	var edge: Color = _col(&"edge", Color(0.55, 0.56, 0.62))
+	var edge: Color = DARK_PLATE_EDGE if dark_plate else _col(&"edge", Color(0.55, 0.56, 0.62))
 	if talisman_kind == "kim_cuong":
 		_chamfer(r, KIM_CUONG_COLOR)
 		_chamfer(r.grow(-3), KIM_CUONG_COLOR.darkened(0.28))
@@ -494,6 +500,8 @@ func _draw_phu_bao_interior(inner: Rect2, alpha: float) -> void:
 func _empty_dash_color(recess_c: Color) -> Color:
 	if talisman_kind == "phu_bao":
 		return PB_CREST_COLOR.darkened(0.25)
+	if dark_plate and recess_c.get_luminance() <= 0.35:
+		return DARK_PLATE_DASH
 	var dash_c: Color = _col(&"dash", Color(0.4, 0.4, 0.46))
 	if recess_c.get_luminance() > 0.35:
 		return Color("#5E4316") if dash_c.a < 0.95 else Color(dash_c.r, dash_c.g, dash_c.b, 1.0)

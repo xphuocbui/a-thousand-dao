@@ -66,9 +66,12 @@ const CASCADE_STEP_Y := 28.0
 
 const HEADER_PLAQUE_BG := Color("#24150E")
 const HEADER_ICON_BG := Color("#120B07")
+const LOCKED_BORDER_COLOR := Color("#D4AD5A")
+const STANDARD_MIN_WIDTH := 368.0
+const STANDARD_MAX_WIDTH := 396.0
 static var _re_body_sym: RegEx = null
 
-var _width: float = 340.0
+var _width: float = STANDARD_MIN_WIDTH
 var _margin: float = 16.0
 var _views: Array = []  # one PanelContainer per open level
 var _view_keys: Array = []  # the level identity each view was built for
@@ -507,9 +510,12 @@ func _sync() -> void:
 		):
 			focus_back.grab_focus()
 	for i in n:
+		var is_lv_locked: bool = bool(chain.levels[i].locked)
 		var mark: Control = _views[i].get_meta(&"lock_mark") as Control
 		if mark != null:
-			mark.visible = bool(chain.levels[i].locked)
+			mark.visible = is_lv_locked
+		if _views[i] is PanelContainer:
+			_apply_card_depth_style(_views[i] as PanelContainer, i, is_lv_locked)
 	var now_open: bool = chain.is_open()
 	var now_locked: bool = chain.is_locked()
 	if now_open and not _was_open:
@@ -537,9 +543,31 @@ func _identity(i: int) -> String:
 	return "%s|%s" % [str(chain.levels[i].source), str(chain.levels[i].key)]
 
 
-func _make_card_shell(card_w: float, content_w: float, sep: int, a11y_name: String, a11y_desc: String) -> Array:
+static func _apply_card_depth_style(panel: PanelContainer, depth: int, locked_state: bool) -> void:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Illustrated.PAPER
+	sb.border_color = LOCKED_BORDER_COLOR if locked_state else Illustrated.BRASS
+	sb.set_border_width_all(2 if locked_state else 1)
+	sb.set_corner_radius_all(4)
+	sb.set_content_margin_all(12.0)
+	sb.shadow_size = 8 + depth * 4
+	sb.shadow_color = Color(0.0, 0.0, 0.0, clampf(0.32 + float(depth) * 0.08, 0.32, 0.62))
+	sb.shadow_offset = Vector2(float(2 + depth), float(3 + depth * 2))
+	panel.add_theme_stylebox_override(&"panel", sb)
+
+
+func _make_card_shell(
+	card_w: float,
+	content_w: float,
+	sep: int,
+	a11y_name: String,
+	a11y_desc: String,
+	depth: int = 0,
+	locked_state: bool = false
+) -> Array:
 	var panel := PanelContainer.new()
 	panel.theme_type_variation = &"TooltipPanel"
+	_apply_card_depth_style(panel, depth, locked_state)
 	_W.ctl(
 		panel, {"mf": Control.MOUSE_FILTER_STOP, "fm": Control.FOCUS_ALL, "min": Vector2(card_w, 0), "a11y": a11y_name}
 	)
@@ -666,11 +694,60 @@ static func _make_inline_icon(tex: Texture2D, px: float = 16.0, node_name: Strin
 	return tr
 
 
+static func _is_self_term_link(c: Dictionary, term_key: String, seg_text: String = "") -> bool:
+	var key_norm: String = TextNorm.fold(term_key).strip_edges()
+	var key_sp: String = key_norm.replace("_", " ").strip_edges()
+	var seg_norm: String = TextNorm.fold(seg_text).strip_edges()
+	if key_norm == "" and seg_norm == "":
+		return false
+	for field_name in ["id", "wiki"]:
+		var f_norm: String = TextNorm.fold(str(c.get(field_name, ""))).strip_edges()
+		if f_norm != "":
+			var f_sp: String = f_norm.replace("_", " ").strip_edges()
+			if key_norm != "" and (key_norm == f_norm or key_sp == f_sp):
+				return true
+	var title_raw: String = str(c.get("title", "")).strip_edges()
+	if title_raw != "":
+		var title_norm: String = TextNorm.fold(title_raw).strip_edges()
+		var paren_open: int = title_raw.find("(")
+		var paren_close: int = title_raw.find(")", paren_open + 1) if paren_open >= 0 else -1
+		var title_base: String = TextNorm.fold(title_raw.substr(0, paren_open)).strip_edges() if paren_open > 0 else title_norm
+		var title_paren: String = (
+			TextNorm.fold(title_raw.substr(paren_open + 1, paren_close - paren_open - 1)).strip_edges()
+			if (paren_open >= 0 and paren_close > paren_open + 1)
+			else ""
+		)
+		for cand in [title_norm, title_base, title_paren]:
+			if cand == "":
+				continue
+			if key_sp != "" and (key_sp == cand or key_norm == cand):
+				return true
+			if seg_norm != "" and seg_norm == cand:
+				return true
+	return false
+
+
 static func _make_rtxt_line(
 	parent: Control, raw_text: String, font_size: int, col: Color, width: float, ctl_name: String, cb: bool
 ) -> RichTextLabel:
-	var bb: String = UiSymbols.auto_decorate_line(raw_text, font_size, true, cb)
-	var r: RichTextLabel = _W.rtxt(parent, bb, font_size, col, true, ctl_name, true, raw_text)
+	var clean_text: String = raw_text
+	var has_warn_sym: bool = (
+		clean_text.contains("{sym:status_warn}")
+		or clean_text.contains("{sym:sym_warning}")
+		or clean_text.contains("{sym_warning}")
+	)
+	var prepend_warn_icon: bool = false
+	if has_warn_sym:
+		clean_text = clean_text.replace("[!] ", "").replace("[!]", "")
+	elif clean_text.strip_edges().begins_with("[!]"):
+		clean_text = clean_text.strip_edges().trim_prefix("[!]").strip_edges()
+		prepend_warn_icon = true
+	var bb: String = UiSymbols.auto_decorate_line(clean_text, font_size, true, cb)
+	if prepend_warn_icon and not bb.begins_with("[img "):
+		var warn_bb: String = UiSymbols.bb("status_warn", UiSymbols.icon_px(font_size), cb)
+		if warn_bb != "":
+			bb = "%s %s" % [warn_bb, bb]
+	var r: RichTextLabel = _W.rtxt(parent, bb, font_size, col, true, ctl_name, true, clean_text)
 	r.theme_type_variation = &"PaperRichText"
 	r.custom_minimum_size = Vector2(width, 0.0)
 	r.size.x = width
@@ -682,27 +759,31 @@ static func _make_rtxt_line(
 
 func _build_view(i: int) -> Control:
 	var c: Dictionary = chain.levels[i].content
+	var is_lv_locked: bool = bool(chain.levels[i].locked)
 	var item_card: Dictionary = c.get("item_card", {}) if c.get("item_card") is Dictionary else {}
 	if not item_card.is_empty():
-		return _build_item_card_view(c, item_card)
+		return _build_item_card_view(c, item_card, i, is_lv_locked)
 	var fighter_card: Dictionary = c.get("fighter_card", {}) if c.get("fighter_card") is Dictionary else {}
 	if not fighter_card.is_empty():
-		return _build_fighter_card_view(c, fighter_card)
+		return _build_fighter_card_view(c, fighter_card, i, is_lv_locked)
 	var cb: bool = _is_colourblind(c)
-	var content_w: float = maxf(120.0, _width - 24.0)
-	var inner_w: float = maxf(120.0, _width - 36.0)
-	var shell: Array = _make_card_shell(_width, content_w, 5, str(c.get("title", "")), str(c.get("summary", "")))
+	var card_w: float = clampf(maxf(_width, STANDARD_MIN_WIDTH), STANDARD_MIN_WIDTH, STANDARD_MAX_WIDTH)
+	var content_w: float = maxf(120.0, card_w - 24.0)
+	var inner_w: float = maxf(120.0, card_w - 36.0)
+	var shell: Array = _make_card_shell(
+		card_w, content_w, 5, str(c.get("title", "")), str(c.get("summary", "")), i, is_lv_locked
+	)
 	var panel: PanelContainer = shell[0]
 	var box: VBoxContainer = shell[1]
 
 	# Carved dark-rosewood header plaque with antique-brass bottom trim, optional 24x24 icon badge, bone title, and pushpin lock pill.
-	var hdr_sb := _W.sb(HEADER_PLAQUE_BG, Illustrated.BRASS, 1, 3, 8.0, 6.0)
+	var hdr_sb := _W.sb(HEADER_PLAQUE_BG, Illustrated.BRASS, 1, 3, 7.0, 5.0)
 	hdr_sb.border_width_bottom = 2
 	var header_plaque := _W.panel(box, hdr_sb, "TooltipHeaderPlaque", true)
 	header_plaque.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	header_plaque.custom_minimum_size = Vector2(content_w, 0.0)
 	header_plaque.size.x = content_w
-	var head := _W.hbox(header_plaque, 8, "TooltipHeaderRow", true)
+	var head := _W.hbox(header_plaque, 6, "TooltipHeaderRow", true)
 	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var hdr_tex: Texture2D = _resolve_header_icon(c, cb)
 	if hdr_tex != null:
@@ -769,8 +850,23 @@ func _build_view(i: int) -> Control:
 					var seg_d: Dictionary = seg as Dictionary
 					var term_key: String = str(seg_d.get("key", ""))
 					var term_kind: String = str(seg_d.get("kind", LinkStyle.kind_of_key(term_key)))
+					var seg_text: String = str(seg_d.get("text", ""))
+					var link_tex: Texture2D = _resolve_segment_icon(seg_d, term_key, term_kind, cb)
+					if _is_self_term_link(c, term_key, seg_text):
+						var emp := _W.lbl(null, seg_text, 0, Illustrated.GILT, false, &"RowLabel")
+						emp.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+						emp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+						if link_tex != null:
+							var emp_group := _W.hbox(flow, 3)
+							emp_group.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+							emp_group.mouse_filter = Control.MOUSE_FILTER_IGNORE
+							emp_group.add_child(_make_inline_icon(link_tex, 16.0))
+							emp_group.add_child(emp)
+						else:
+							flow.add_child(emp)
+						continue
 					var w := LinkButton.new()
-					w.text = str(seg_d.get("text", "")) + (" ↗" if wiki_level else "")
+					w.text = seg_text + (" ↗" if wiki_level else "")
 					LinkStyle.apply(w, term_kind, str(seg_d.get("variant", "")), "paper")
 					w.focus_mode = Control.FOCUS_ALL
 					w.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -779,7 +875,6 @@ func _build_view(i: int) -> Control:
 						"ui.tooltip.opens_in_the_wiki" if wiki_level else "ui.tooltip.has_details_q"
 					)
 					w.pressed.connect(_press_word.bind(w, false))
-					var link_tex: Texture2D = _resolve_segment_icon(seg_d, term_key, term_kind, cb)
 					if link_tex != null:
 						var link_group := _W.hbox(flow, 3)
 						link_group.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -850,7 +945,7 @@ func _build_view(i: int) -> Control:
 
 
 func _make_lock_pill() -> PanelContainer:
-	var lock_pill := _W.panel(null, _W.sb(Color("#2A1A12"), Illustrated.BRASS, 1, 3, 6.0, 2.0), "LockBadge")
+	var lock_pill := _W.panel(null, _W.sb(Color("#2A1A12"), Illustrated.BRASS, 1, 3, 4.0, 1.0), "LockBadge")
 	_W.ctl(
 		lock_pill,
 		{
@@ -860,23 +955,25 @@ func _make_lock_pill() -> PanelContainer:
 			"vis": false,
 		}
 	)
-	var row := _W.hbox(lock_pill, 4, "LockRow")
+	var row := _W.hbox(lock_pill, 2, "LockRow")
 	row.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var pin_tex: Texture2D = UiSymbols.ornament_tex("tooltip_pin_brass", true)
 	if pin_tex != null:
 		var pin := _W.tex_rect(
-			row, pin_tex, Vector2(16.0, 16.0), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "LockPinIcon"
+			row, pin_tex, Vector2(12.0, 12.0), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "LockPinIcon"
 		)
 		pin.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		pin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var lock_lbl := _W.lbl(row, _t("ui.common.locked"), 14, Illustrated.BONE, false, &"", "LockLabel")
+	var lock_lbl := _W.lbl(row, _t("ui.common.locked"), 11, Illustrated.BONE, false, &"", "LockLabel")
 	lock_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	lock_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return lock_pill
 
 
-func _build_item_card_view(c: Dictionary, item_card: Dictionary) -> Control:
+func _build_item_card_view(
+	c: Dictionary, item_card: Dictionary, depth: int = 0, locked_state: bool = false
+) -> Control:
 	var cb: bool = _is_colourblind(c)
 	var card_w: float = maxf(_width, 416.0)
 	var content_w: float = maxf(120.0, card_w - 24.0)
@@ -885,7 +982,13 @@ func _build_item_card_view(c: Dictionary, item_card: Dictionary) -> Control:
 	var icon_path: String = str(c.get("icon", hdr.get("icon", "")))
 	var icon_tex: Texture2D = Illustrated.tex(icon_path) if icon_path != "" else null
 	var shell: Array = _make_card_shell(
-		card_w, content_w, 6, str(hdr.get("name", c.get("title", ""))), str(hdr.get("subtitle", c.get("summary", "")))
+		card_w,
+		content_w,
+		6,
+		str(hdr.get("name", c.get("title", ""))),
+		str(hdr.get("subtitle", c.get("summary", ""))),
+		depth,
+		locked_state
 	)
 	var panel: PanelContainer = shell[0]
 	var box: VBoxContainer = shell[1]
@@ -905,7 +1008,9 @@ func _build_item_card_view(c: Dictionary, item_card: Dictionary) -> Control:
 	return panel
 
 
-func _build_fighter_card_view(c: Dictionary, fighter_card: Dictionary) -> Control:
+func _build_fighter_card_view(
+	c: Dictionary, fighter_card: Dictionary, depth: int = 0, locked_state: bool = false
+) -> Control:
 	var card_w: float = maxf(_width, FighterCardView.MIN_WIDTH)
 	var content_w: float = maxf(120.0, card_w - 24.0)
 	var pval: Variant = fighter_card.get("portrait", null)
@@ -923,7 +1028,9 @@ func _build_fighter_card_view(c: Dictionary, fighter_card: Dictionary) -> Contro
 		content_w,
 		6,
 		str(fighter_card.get("name", c.get("title", ""))),
-		str(c.get("fact", fighter_card.get("realm", "")))
+		str(c.get("fact", fighter_card.get("realm", ""))),
+		depth,
+		locked_state
 	)
 	var panel: PanelContainer = shell[0]
 	var box: VBoxContainer = shell[1]

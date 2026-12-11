@@ -71,6 +71,7 @@ func debug_open_fight(dto: Dictionary, situation: String) -> void:
 	if _full != null and _full.visible:
 		_close_full()
 	_fight.open_fight(dto, situation)
+	_update_hint_banner_visibility()
 
 
 ## Opens the live Event Card UI for the current `session.pending_event` from [DebugConsole].
@@ -258,6 +259,7 @@ var _alert_row := _AlertRow.new()
 var _hint_banner := _OnboardingHintBanner.new()
 var _reminder_pip := PanelContainer.new()
 var _reminder_pip_lbl := Label.new()
+var _reminder_pip_icon: TextureRect = null
 var _z3 := PanelContainer.new()
 var _z4 := HBoxContainer.new()
 var _z5 := PanelContainer.new()
@@ -308,6 +310,9 @@ var _wcfg: Dictionary = {}  # ui_windows.json
 var _win_buttons: Dictionary = {}  # window kind -> its Z2 button
 var _win_btn_meta: Dictionary = {}  # window kind -> {label, key, built, badge}
 var _z2_box: GridContainer = null
+var _z2_dividers: Array[Control] = []
+var _z2_outliner_btn: Button = null
+var _z2_outliner_badge: Control = null
 var _outliner_plate: PanelContainer = null
 var _rail_compact: bool = false
 var _win_action: String = ""  # the window action whose job runs
@@ -928,6 +933,24 @@ func _cfg_btn(
 func _build_layout() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	theme = _greybox_theme()
+	RenderingServer.set_default_clear_color(Color("#1C1510"))
+	var table_bg := ColorRect.new()
+	table_bg.name = "MapTableBackdrop"
+	table_bg.color = Color("#1C1510")
+	table_bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	table_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if ResourceLoader.exists(FullScreenHost.ROSEWOOD_TEX_PATH):
+		var wood_tex: Texture2D = load(FullScreenHost.ROSEWOOD_TEX_PATH) as Texture2D
+		if wood_tex != null:
+			var grain := TextureRect.new()
+			grain.name = "MapTableWoodGrain"
+			grain.texture = wood_tex
+			grain.stretch_mode = TextureRect.STRETCH_TILE
+			grain.modulate = Color(0.28, 0.20, 0.14, 0.42)
+			grain.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			grain.set_anchors_preset(Control.PRESET_FULL_RECT)
+			table_bg.add_child(grain)
+	add_child(table_bg)
 	_map.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_map.place_clicked.connect(_on_place_clicked)
 	_map.province_clicked.connect(_open_province)
@@ -943,6 +966,28 @@ func _build_layout() -> void:
 				_tips.close_all()
 	)
 	add_child(_map)
+	var desk_vignette := Control.new()
+	desk_vignette.name = "MapTableVignette"
+	desk_vignette.set_anchors_preset(Control.PRESET_FULL_RECT)
+	desk_vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	desk_vignette.draw.connect(
+		func():
+			var sz: Vector2 = desk_vignette.size
+			if sz.x < 64.0 or sz.y < 64.0:
+				return
+			var steps: int = 5
+			var band: float = 4.0
+			for i in steps:
+				var a: float = (1.0 - float(i) / float(steps)) * 0.28
+				var col := Color(0.09, 0.06, 0.04, a)
+				var off: float = float(i) * band
+				desk_vignette.draw_rect(Rect2(0.0, off, sz.x, band), col)
+				desk_vignette.draw_rect(Rect2(0.0, sz.y - off - band, sz.x, band), col)
+				desk_vignette.draw_rect(Rect2(off, 0.0, band, sz.y), col)
+				desk_vignette.draw_rect(Rect2(sz.x - off - band, 0.0, band, sz.y), col)
+			desk_vignette.draw_rect(Rect2(Vector2(2.0, 2.0), sz - Vector2(4.0, 4.0)), Color("#C9A25A", 0.22), false, 1.0)
+	)
+	add_child(desk_vignette)
 
 	var full_backdrop_host := Control.new()
 	full_backdrop_host.name = "FullScreenBackdropHost"
@@ -986,11 +1031,14 @@ func _build_layout() -> void:
 			dv.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			_dividers.append(dv)
 			_z1_boxes.add_child(dv)
+			box.set_leading_divider(dv)
 			if box == _box_sect:
 				_sect_divider = dv
 		first = false
 		TooltipLayer.set_tip(box, pair[1])
 		_z1_boxes.add_child(box)
+	_box_power.set_collapse_when_empty(true)
+	_box_renown.set_collapse_when_empty(true)
 	for pair in [
 		[_box_life, "character", "lifespan"],
 		[_box_cult, "character", "cultivation"],
@@ -1061,7 +1109,7 @@ func _build_layout() -> void:
 		&"",
 		"GreyboxNote"
 	)
-	note.visible = note.text != ""
+	note.visible = _show_dev_hud() and note.text != ""
 	note.clip_text = false
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	note.add_theme_color_override("font_shadow_color", Color(0.06, 0.04, 0.02, 0.78))
@@ -1203,6 +1251,18 @@ func _build_layout() -> void:
 	TooltipLayer.set_tip(_zoom_button, _t("ui.map.zoom_in_around_you_to_see_what_you_can_do_ne"))
 	_zoom_button.pressed.connect(_toggle_zoom)
 	_z4.add_child(_zoom_button)
+	var z4_sep_wrap := MarginContainer.new()
+	z4_sep_wrap.name = "Z4ModeZoomDivider"
+	z4_sep_wrap.add_theme_constant_override("margin_left", 3)
+	z4_sep_wrap.add_theme_constant_override("margin_right", 3)
+	z4_sep_wrap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	z4_sep_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var z4_sep := ColorRect.new()
+	z4_sep.color = Color(Illustrated.BRASS, 0.55)
+	z4_sep.custom_minimum_size = Vector2(2, 20)
+	z4_sep.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	z4_sep_wrap.add_child(z4_sep)
+	_z4.add_child(z4_sep_wrap)
 	for zb in [
 		["−", "out", func(): _map.zoom_by(1.0 / float(_greybox().get("map_zoom", {}).get("zoom_step", 1.25))), ""],
 		["+", "in", func(): _map.zoom_by(float(_greybox().get("map_zoom", {}).get("zoom_step", 1.25))), ""],
@@ -1300,10 +1360,22 @@ func _build_layout() -> void:
 	_reminder_pip.name = "Z5ReminderPip"
 	_reminder_pip.visible = false
 	_reminder_pip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_reminder_pip.add_theme_stylebox_override(&"panel", _W.sb(Color("#2D2114"), Color("#C9A25A"), 1, 10, 7.0, 2.0))
+	_reminder_pip.add_theme_stylebox_override(&"panel", _W.sb(Color("#2B1C11", 0.96), Color("#D9B368"), 1, 10, 7.0, 3.0))
+	var pip_row := _W.hbox(_reminder_pip, 4, "Z5ReminderPipRow")
+	pip_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	pip_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var pip_tex: Texture2D = UiSymbols.tex("sym_time")
+	if pip_tex == null:
+		pip_tex = UiSymbols.tex("status_star")
+	if pip_tex != null:
+		_reminder_pip_icon = _W.tex_rect(
+			pip_row, pip_tex, Vector2(14, 14), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "Z5ReminderPipIcon"
+		)
+		_reminder_pip_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		_reminder_pip_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_reminder_pip_lbl.name = "Z5ReminderPipLabel"
-	_W.ctl(_reminder_pip_lbl, {"fs": 11, "fc": Color("#F4E5C0")})
-	_reminder_pip.add_child(_reminder_pip_lbl)
+	_W.ctl(_reminder_pip_lbl, {"fs": 12, "fc": Color("#F6E6BE"), "sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE})
+	pip_row.add_child(_reminder_pip_lbl)
 	focus_row.add_child(_reminder_pip)
 	_end_turn.custom_minimum_size = Vector2(296, 48)
 	_end_turn.theme_type_variation = &"CommitButton"
@@ -1516,6 +1588,7 @@ func _build_layout() -> void:
 	for z7c in [_centre, _comparison, _mat_picker, _perk_picker, _way_glimpse_modal, _z7_modal_holder]:
 		centre_box.add_child(z7c)
 		(z7c as Control).visibility_changed.connect(_position_alert_row)
+		(z7c as Control).visibility_changed.connect(_update_hint_banner_visibility)
 	_mat_picker.connect("committed", _on_material_picker_committed)
 	_mat_picker.connect("cancelled", _on_material_picker_cancelled)
 	_perk_picker.perk_confirmed.connect(_on_perk_confirmed)
@@ -1608,10 +1681,12 @@ func _build_layout() -> void:
 	_full.visibility_changed.connect(_sync_toast_deferral)
 	_full.visibility_changed.connect(_sync_music_context)
 	_full.visibility_changed.connect(_position_alert_row)
+	_full.visibility_changed.connect(_update_hint_banner_visibility)
 	add_child(_fight)
 	_fight.visibility_changed.connect(_sync_toast_deferral)
 	_fight.visibility_changed.connect(_sync_music_context)
 	_fight.visibility_changed.connect(_position_alert_row)
+	_fight.visibility_changed.connect(_update_hint_banner_visibility)
 	_audio.name = "AudioManager"
 	add_child(_audio)
 	_fight.set_audio_manager(_audio)
@@ -1716,6 +1791,7 @@ func _process_dim() -> void:
 	)
 	if _dim.visible != was_dim:
 		_position_alert_row()
+		_update_hint_banner_visibility()
 
 
 func _has_blocking_event() -> bool:
@@ -1745,11 +1821,19 @@ func _refresh() -> void:
 	var s_tex: Texture2D = _season_tex.get(int(clock.season))
 	_season_icon.texture = s_tex
 	_season_icon.visible = s_tex != null
+	var et_tex: Texture2D = s_tex if s_tex != null else UiSymbols.tex("sym_time")
+	if et_tex != null:
+		_end_turn.icon = et_tex
+		_end_turn.expand_icon = false
+		_end_turn.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		_end_turn.add_theme_constant_override(&"icon_max_width", 20)
+		_end_turn.add_theme_constant_override(&"h_separation", 8)
 	turn.set_focus_yield(int(GameQuery.season_focus_yield(session).get("pct", 100)))
 	_refresh_focus()
 	_refresh_outliner()
 	_refresh_map(str(snap.location_id))
 	_refresh_turn_button()
+	_update_hint_banner_visibility()
 
 
 ## Unified lifespan severity for HUD Z1 Lifespan Box (guidance-layer.md Rule 3, F4, AC-GL-11):
@@ -1801,6 +1885,8 @@ func _refresh_boxes(snap: Dictionary) -> void:
 	for box: ResourceBox in [_stones, _box_life, _box_power, _box_renown, _box_sect]:
 		box.set_compact(compact)
 		box.set_width(w)
+	if compact:
+		_box_life.set_width(maxf(w, 124.0))
 	_box_cult.set_compact(compact)
 	_box_cult.set_width(
 		(
@@ -1851,8 +1937,17 @@ func _refresh_boxes(snap: Dictionary) -> void:
 	var life_sev: String = lifespan_severity_for(float(snap.age), float(snap.lifespan), adv_cfg)
 	var warn: bool = life_sev != "none"
 	var left: String = HudReadouts.years_left_text(float(snap.age), float(snap.lifespan), loc_inst)
+	var life_disp: String = left
+	if warn:
+		life_disp = left + (" (!!)" if life_sev == "urgent" else " (!)")
+	else:
+		var left_word: String = _t("ui.abode.left")
+		if left.ends_with(" y") and left_word != "" and left_word != "ui.abode.left":
+			life_disp = left.substr(0, left.length() - 2) + "y " + left_word
+		elif loc_inst != null and loc_inst.active_locale() == "zh_CN" and left_word != "" and left_word != "ui.abode.left":
+			life_disp = "%s %s" % [left, left_word]
 	_box_life.show_value(
-		left + (" (!!)" if life_sev == "urgent" else (" (!)" if life_sev == "warn" else "")),
+		life_disp,
 		shown.call(d, 0, " y"),
 		(
 			_t("ui.hud.box.lifespan")
@@ -2053,8 +2148,10 @@ func _refresh_turn_button() -> void:
 	var rem_n: int = turn.reminder_count()
 	_reminder_pip.visible = rem_n > 0 and not _is_ended_playthrough()
 	if _reminder_pip.visible:
-		_reminder_pip_lbl.text = _t("ui.map.label", {"p0": rem_n})
-		TooltipLayer.set_tip(_reminder_pip, turn.reminder_tooltip())
+		_reminder_pip_lbl.text = "%d" % rem_n
+		var rem_tip: Variant = turn.reminder_tooltip()
+		TooltipLayer.set_tip(_reminder_pip, rem_tip)
+		_reminder_pip.accessibility_name = _t("ui.map.label", {"p0": rem_n})
 	_refresh_sealing_strip()
 	_refresh_multi_strip()
 
@@ -3275,7 +3372,11 @@ func _set_province_mode(mode: String) -> void:
 				}
 	_active_map_mode = mode
 	for k in _mode_buttons:
-		(_mode_buttons[k] as Button).set_pressed_no_signal(k == mode)
+		var mb: Button = _mode_buttons[k] as Button
+		mb.set_pressed_no_signal(k == mode)
+		var bar_ctl: Node = mb.get_node_or_null("ActiveAccentBar")
+		if bar_ctl is Control:
+			(bar_ctl as Control).queue_redraw()
 	_map.set_province_colours(colours, mode)
 	_map.set_province_goods(goods_map if mode == "goods" else {})
 	_update_mode_legend(mode)
@@ -3526,6 +3627,7 @@ func _open_practice_fight(person_id: String) -> void:
 	_fight_person = person_id
 	_win.close_panel()
 	_fight.open_fight(f, _t("ui.map.practice_fight_a_preview_nothing_changes"))
+	_update_hint_banner_visibility()
 
 
 func _on_verb(person_id: String, verb_id: String, params: Dictionary = {}) -> void:
@@ -3748,6 +3850,7 @@ func _open_comparison(preselect: String, travel_place: String) -> void:
 		),
 		turn.check_focus_reason
 	)
+	_update_hint_banner_visibility()
 	_refresh_turn_button()
 
 
@@ -3777,6 +3880,7 @@ func _on_comparison_confirmed(option_id: String) -> void:
 
 func _on_comparison_closed() -> void:
 	turn.window_open = false
+	_update_hint_banner_visibility()
 	_refresh()
 	_end_turn.grab_focus()
 
@@ -3857,11 +3961,13 @@ func _centre_summary(title: String, lines: Array) -> void:
 	_summary_pending_event = session.has_pending_event() or session.has_pending_mercy()
 	_centre.show_summary(title, lines)
 	_attach_summary_gp_links(_season_gp_events)
+	_update_hint_banner_visibility()
 	_refresh_turn_button()
 
 
 func _on_centre_closed() -> void:
 	turn.window_open = false
+	_update_hint_banner_visibility()
 	if str(session.pending_blocker().get("kind", "none")) == "way_glimpse" and _open_way_glimpse_if_pending(false):
 		return
 	if _summary_pending_event or session.has_pending_event() or session.has_pending_mercy():
@@ -3885,6 +3991,7 @@ func _show_event() -> void:
 	_current_event_view = ev.duplicate(true)
 	_current_event_odds = odds.duplicate(true)
 	_centre.show_event(ev, odds)
+	_update_hint_banner_visibility()
 	_audio.play_sfx("event_open")
 	if session.has_pending_event():
 		_apply_guidance_event_card(ev, odds)
@@ -4126,6 +4233,9 @@ func _setup_windows() -> void:
 		lc.refresh_locale()
 	_apply_settings.call_deferred()
 	_W.clear(_z2_box, [_sheet_button])
+	_z2_dividers.clear()
+	_z2_outliner_btn = null
+	_z2_outliner_badge = null
 	_win_btn_meta.clear()
 	for w in Array(_wcfg.get("window_buttons", {}).get("list", [])):
 		var kind: String = str(w.get("kind", ""))
@@ -4168,9 +4278,59 @@ func _setup_windows() -> void:
 		}
 		_win_buttons["economy"] = econ_btn
 		_z2_box.add_child(econ_btn)
-		var prov_btn: Button = _win_buttons.get("provinces", null) as Button
-		if prov_btn != null and prov_btn.get_parent() == _z2_box:
-			_z2_box.move_child(econ_btn, prov_btn.get_index() + 1)
+	# Group the 13 Z2 rail buttons into 3 brass-separated clusters (Self / World / Chronicles) on desktop.
+	var z2_clusters: Array = [
+		["character", "inventory", "dao_do", "abode"],
+		["places", "provinces", "economy", "sect", "relationships"],
+		["quests", "news", "rankings", "codex"],
+	]
+	var child_idx: int = 0
+	for ci in z2_clusters.size():
+		if ci > 0:
+			var sep_wrap := MarginContainer.new()
+			sep_wrap.name = "Z2ClusterDivider_%d" % (ci - 1)
+			sep_wrap.add_theme_constant_override("margin_top", 2)
+			sep_wrap.add_theme_constant_override("margin_bottom", 2)
+			sep_wrap.add_theme_constant_override("margin_left", 6)
+			sep_wrap.add_theme_constant_override("margin_right", 6)
+			sep_wrap.custom_minimum_size = Vector2(0.0, 6.0)
+			sep_wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			sep_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var hairline := ColorRect.new()
+			hairline.color = Color(Illustrated.BRASS, 0.45)
+			hairline.custom_minimum_size = Vector2(0.0, 2.0)
+			hairline.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			hairline.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			sep_wrap.add_child(hairline)
+			_z2_box.add_child(sep_wrap)
+			_z2_box.move_child(sep_wrap, child_idx)
+			_z2_dividers.append(sep_wrap)
+			child_idx += 1
+		for wk in Array(z2_clusters[ci]):
+			var wb: Button = _win_buttons.get(str(wk), null) as Button
+			if wb != null and wb.get_parent() == _z2_box:
+				_z2_box.move_child(wb, child_idx)
+				child_idx += 1
+	# Compact 7x2 slot #14: Outliner toggle button (eliminates orphan row & "Outlin..." truncation at 720p).
+	_z2_outliner_btn = Button.new()
+	_z2_outliner_btn.name = "CompactOutlinerToggleBtn"
+	_z2_outliner_btn.toggle_mode = true
+	_z2_outliner_btn.visible = false
+	var out_ic: Texture2D = UiSymbols.tex("sym_scroll")
+	if out_ic != null:
+		_z2_outliner_btn.icon = out_ic
+		_z2_outliner_btn.expand_icon = false
+		_z2_outliner_btn.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_z2_outliner_badge = _attach_hotkey_badge(_z2_outliner_btn, "O")
+	_z2_outliner_btn.pressed.connect(
+		func():
+			var next_open: bool = not _outliner.is_open()
+			_outliner.set_open(next_open)
+			if _settings != null:
+				_settings.set_value("outliner_open", next_open)
+			_layout_right_rail.call_deferred()
+	)
+	_z2_box.add_child(_z2_outliner_btn)
 	if _outliner_plate == null:
 		_outliner_plate = _W.panel(null, _W.sb(Color("#22140D", 0.94), Color("#A88444"), 1, 4, 8.0, 6.0))
 		_outliner_plate.theme_type_variation = &"WoodPanel"
@@ -4247,6 +4407,7 @@ func _open_window(kind: String, subject: String = "", section: String = "", open
 		w.lifespan_warn_share = float(_cfg.get("lifespan_warn_share", 0.1))
 	_screen_open_id += 1
 	_win.open(kind, subject, section, opener)
+	_update_hint_banner_visibility()
 	_refresh_onboarding_hint()
 
 
@@ -4592,6 +4753,7 @@ func _on_window_visibility() -> void:
 		_tips.close_all()
 	_sync_map_blocked_rects()
 	_position_alert_row.call_deferred()
+	_update_hint_banner_visibility()
 
 
 func _run_barter_tier1_batch(npc_id: String, side: String, item_id: String, qty: int, flags: Dictionary) -> Dictionary:
@@ -4656,6 +4818,7 @@ func _on_window_closed() -> void:
 	_map.set_selected_province(0)
 	_sync_map_blocked_rects()
 	_position_alert_row()
+	_update_hint_banner_visibility()
 
 
 ## Builds a carved Rosewood-and-Brass framed icon button for the top bar ("wiki" scroll/book or "menu" bars).
@@ -4708,9 +4871,12 @@ func _make_topbar_icon_button(icon_kind: String, tip: String) -> Button:
 func _style_z4_button(b: Button, is_toggle: bool) -> void:
 	var norm := _W.sb(Color("#24160F"), Color("#876738"), 1, 3, 7.0, 4.0)
 	var prs := _W.sb_dup(
-		norm, Color("#422819") if is_toggle else Color("#1C100B"), Color("#F6DC8A"), 2 if is_toggle else 1
+		norm, Color("#4A2D19") if is_toggle else Color("#1C100B"), Color("#D9B368") if is_toggle else Color("#F6DC8A"), 1
 	)
 	if is_toggle:
+		prs.border_width_left = 1
+		prs.border_width_right = 1
+		prs.border_width_top = 1
 		prs.border_width_bottom = 3
 	_W.apply_btn_styles(
 		b,
@@ -4719,14 +4885,31 @@ func _style_z4_button(b: Button, is_toggle: bool) -> void:
 		prs,
 		null,
 		false,
-		{"c": Color("#E8D9B5"), "h": Color("#FFF3D0"), "p": Color("#FFF5D6")}
+		{"c": Color("#E8D9B5"), "h": Color("#FFF3D0"), "p": Color("#FFF7DC")}
 	)
+	if is_toggle and b.get_node_or_null("ActiveAccentBar") == null:
+		var accent := Control.new()
+		accent.name = "ActiveAccentBar"
+		accent.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		accent.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		accent.draw.connect(
+			func():
+				if not b.button_pressed or accent.size.x < 8.0 or accent.size.y < 8.0:
+					return
+				accent.draw_rect(Rect2(3.0, accent.size.y - 3.0, accent.size.x - 6.0, 2.0), Color("#D9B368"))
+				accent.draw_line(
+					Vector2(4.0, accent.size.y - 3.0), Vector2(accent.size.x - 4.0, accent.size.y - 3.0), Color("#F6DC8A", 0.75), 1.0
+				)
+		)
+		b.toggled.connect(func(_on: bool): accent.queue_redraw())
+		b.add_child(accent)
 
 
 ## Centres Z4 along the bottom edge while keeping at least a 16 px clear gap from Z3 (left) and Z5 End Turn (right).
 func _layout_bottom_toolbar() -> void:
 	if not is_inside_tree():
 		return
+	_update_hint_banner_visibility()
 	var vw: float = get_viewport_rect().size.x
 	var min_x: float = _z3.offset_right + 16.0
 	var max_x: float = vw + _z5.offset_left - 16.0
@@ -4858,6 +5041,13 @@ func _layout_right_rail() -> void:
 	_z2_box.offset_left = -16.0 - rail_w
 	_z2_box.offset_top = BAR_TOP + _bar_h + (16.0 if compact_rail else 18.0)
 	var visible_btns: int = 0
+	var visible_divs: int = 0
+	for div_c in _z2_dividers:
+		if div_c != null and is_instance_valid(div_c):
+			div_c.visible = not compact_rail
+			div_c.custom_minimum_size = Vector2(rail_w, 6.0)
+			if div_c.visible:
+				visible_divs += 1
 	for kind in _win_buttons:
 		var b: Button = _win_buttons[kind]
 		var meta: Dictionary = _win_btn_meta.get(kind, {})
@@ -4880,10 +5070,41 @@ func _layout_right_rail() -> void:
 			badge.visible = compact_rail and built and key_str != ""
 		if b.visible:
 			visible_btns += 1
+	if _z2_outliner_btn != null and is_instance_valid(_z2_outliner_btn):
+		_z2_outliner_btn.visible = compact_rail
+		if compact_rail:
+			var out_open: bool = _outliner.is_open()
+			_style_z2_button(_z2_outliner_btn, true)
+			if out_open:
+				var act_sb := _W.sb(Color("#3B2415", 0.98), Color("#F6DC8A"), 2, 5, 4.0, 4.0)
+				_z2_outliner_btn.add_theme_stylebox_override(&"normal", act_sb)
+				_z2_outliner_btn.add_theme_stylebox_override(&"pressed", act_sb)
+			_z2_outliner_btn.set_pressed_no_signal(out_open)
+			_z2_outliner_btn.custom_minimum_size = Vector2(btn_w, btn_h)
+			_z2_outliner_btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			_z2_outliner_btn.alignment = HORIZONTAL_ALIGNMENT_CENTER
+			_z2_outliner_btn.add_theme_constant_override("icon_max_width", 26)
+			_z2_outliner_btn.text = ""
+			var out_lbl: String = _t("ui.outliner.outliner")
+			_z2_outliner_btn.accessibility_name = out_lbl
+			TooltipLayer.set_tip(_z2_outliner_btn, out_lbl)
+			if _z2_outliner_badge != null and is_instance_valid(_z2_outliner_badge):
+				_z2_outliner_badge.visible = true
+			visible_btns += 1
+		elif _z2_outliner_badge != null and is_instance_valid(_z2_outliner_badge):
+			_z2_outliner_badge.visible = false
 	var rows_n: int = int(ceil(float(visible_btns) / float(cols_n))) if visible_btns > 0 else 0
-	_z2_box.offset_bottom = _z2_box.offset_top + float(rows_n) * btn_h + float(maxi(0, rows_n - 1)) * float(sep)
+	var total_rows: int = rows_n + (visible_divs if not compact_rail else 0)
+	_z2_box.offset_bottom = (
+		_z2_box.offset_top
+		+ float(rows_n) * btn_h
+		+ (float(visible_divs) * 6.0 if not compact_rail else 0.0)
+		+ float(maxi(0, total_rows - 1)) * float(sep)
+	)
 	if _outliner_plate != null:
-		var out_w: float = 228.0 if (not compact_rail or _outliner.is_open()) else 108.0
+		var show_plate: bool = _z2_box.visible and (not compact_rail or _outliner.is_open())
+		_outliner_plate.visible = show_plate
+		var out_w: float = 228.0
 		_outliner_plate.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 		_outliner_plate.grow_vertical = Control.GROW_DIRECTION_END
 		_outliner_plate.offset_right = -16.0
@@ -4953,7 +5174,8 @@ func _style_z5_end_turn() -> void:
 				var r := Rect2(Vector2.ZERO, trim.size)
 				if r.size.x < 24.0 or r.size.y < 24.0:
 					return
-				trim.draw_rect(r.grow(-4.0), Color("#C9A25A", 0.28), false, 1.0)
+				trim.draw_rect(r.grow(-4.0), Color("#D9B368", 0.56), false, 1.0)
+				trim.draw_line(Vector2(5.0, 4.0), Vector2(r.size.x - 5.0, 4.0), Color("#F6DC8A", 0.34), 1.0)
 				var col := Color("#E8C87A", 0.92)
 				var arm := 10.0
 				var m := 3.0
@@ -4997,7 +5219,8 @@ func _style_z5_end_turn() -> void:
 				var s: Vector2 = bevel.size
 				if s.x < 16.0 or s.y < 16.0:
 					return
-				bevel.draw_line(Vector2(3, 3), Vector2(s.x - 3, 3), Color(1.0, 0.90, 0.68, 0.30), 1.0)
+				bevel.draw_rect(Rect2(3.0, 3.0, s.x - 6.0, s.y - 6.0), Color("#E8C87A", 0.42), false, 1.0)
+				bevel.draw_line(Vector2(3, 3), Vector2(s.x - 3, 3), Color(1.0, 0.90, 0.68, 0.36), 1.0)
 				bevel.draw_line(Vector2(3, 3), Vector2(3, s.y - 3), Color(1.0, 0.90, 0.68, 0.22), 1.0)
 				bevel.draw_line(Vector2(3, s.y - 3), Vector2(s.x - 3, s.y - 3), Color(0.14, 0.02, 0.02, 0.50), 1.2)
 				bevel.draw_line(Vector2(s.x - 3, 3), Vector2(s.x - 3, s.y - 3), Color(0.14, 0.02, 0.02, 0.38), 1.2)
@@ -5105,13 +5328,21 @@ func _on_player_setting_changed(key: String, val: Variant) -> void:
 	_apply_settings()
 
 
+func _show_dev_hud() -> bool:
+	return (
+		_args.has("--show-dev-hud")
+		or OS.get_cmdline_args().has("--show-dev-hud")
+		or OS.get_environment("DEV_HUD") == "1"
+	)
+
+
 ## Refreshes the developer `GreyboxNote` tag text and visibility for the active locale.
 func _refresh_greybox_note() -> void:
 	var note: Label = get_node_or_null("GreyboxNote") as Label
 	if note == null or not is_instance_valid(note):
 		return
 	note.text = _t("ui.map.dev_ratings_off") if _ratings_off() else ""
-	note.visible = (_full == null or not _full.visible) and note.text != ""
+	note.visible = _show_dev_hud() and (_full == null or not _full.visible) and note.text != ""
 
 
 func _mode_tip_text(mode_name: String) -> String:
@@ -5202,6 +5433,10 @@ func _sync_hud_chrome_locale() -> void:
 			econ_btn.accessibility_name = econ_lbl + " (E)"
 		else:
 			econ_btn.text = econ_lbl + " (E)"
+	if _z2_outliner_btn != null and is_instance_valid(_z2_outliner_btn):
+		var out_lbl: String = _t("ui.outliner.outliner")
+		_z2_outliner_btn.accessibility_name = out_lbl
+		TooltipLayer.set_tip(_z2_outliner_btn, out_lbl)
 	if session != null and not _busy() and not GameQuery.player(session).is_empty():
 		var clock: Dictionary = GameQuery.clock(session)
 		_season.text = _t(
@@ -5389,12 +5624,14 @@ func _open_menu(page: String, opener: Control, settings_only: bool = false) -> v
 		_menu.read_only_ended = _is_ended_playthrough()
 	_menu.saves = _save_rows()
 	_menu.open_menu(page, opener if opener != null else _end_turn, settings_only)
+	_update_hint_banner_visibility()
 
 
 func _on_menu_visibility() -> void:
 	_menu_dim.visible = _menu.visible
 	_sync_toast_deferral()
 	_position_alert_row()
+	_update_hint_banner_visibility()
 	_audio.play_ui("window_open" if _menu.visible else "window_close")
 	_sync_music_context()
 
@@ -5896,6 +6133,7 @@ func _open_perk_picker_if_pending(resumed: bool = false) -> bool:
 	_perk_picker.reduced_motion = bool(_settings.value("reduced_motion")) if _settings != null else false
 	_perk_picker.open_picker(pview, _end_turn)
 	_process_dim()
+	_update_hint_banner_visibility()
 	return true
 
 
@@ -5973,6 +6211,7 @@ func _open_way_glimpse_if_pending(resumed: bool = false) -> bool:
 	_way_glimpse_modal.reduced_motion = bool(_settings.value("reduced_motion")) if _settings != null else false
 	_way_glimpse_modal.open_modal(gview, _end_turn)
 	_process_dim()
+	_update_hint_banner_visibility()
 	return true
 
 
@@ -6221,6 +6460,7 @@ func _on_panel_visibility() -> void:
 		_tips.close_all()
 	_sync_map_blocked_rects()
 	_position_alert_row.call_deferred()
+	_update_hint_banner_visibility()
 
 
 func _on_escape(owner_ctl: Control) -> void:
@@ -7440,6 +7680,7 @@ func _open_full(kind: String, subject: String = "", section: String = "") -> voi
 		_set_zones_shown(false)
 		_sync_full_header_resources()
 		_position_alert_row()
+		_update_hint_banner_visibility()
 		_refresh_onboarding_hint()
 		if (
 			kind == "abode"
@@ -7458,6 +7699,7 @@ func _open_full_fixture(kind: String, v: Dictionary) -> void:
 	_full.open_view(kind, v)
 	_set_zones_shown(false)
 	_position_alert_row()
+	_update_hint_banner_visibility()
 
 
 ## True when this Continue playthrough is awaiting succession (ADR-0006: reads via GameQuery only;
@@ -8779,6 +9021,7 @@ func _close_full() -> void:
 	_full.close_screen()
 	_set_zones_shown(true)
 	_position_alert_row()
+	_update_hint_banner_visibility()
 	_refresh()
 	_end_turn.grab_focus()
 
@@ -9029,11 +9272,13 @@ func _next_tree_step() -> void:
 
 func _set_zones_shown(on: bool) -> void:
 	for z in _zones:
-		if z != _z1 and z is Control:
+		if z == _outliner_plate and z is Control:
+			(z as Control).visible = on and (not _rail_compact or _outliner.is_open())
+		elif z != _z1 and z is Control:
 			(z as Control).visible = on
 	var note: Node = get_node_or_null("GreyboxNote")
 	if note is Control:
-		(note as Control).visible = on and (note as Label).text != ""
+		(note as Control).visible = on and _show_dev_hud() and (note as Label).text != ""
 	_mode_legend.visible = on and (_active_map_mode == "development" or _active_map_mode == "goods")
 	if _gp_banner != null and is_instance_valid(_gp_banner):
 		_gp_banner.visible = on and not _gp_banner_active.is_empty()
@@ -9376,25 +9621,50 @@ func _build_hint_ui_context() -> Dictionary:
 	}
 
 
+func _is_hint_banner_suppressed() -> bool:
+	if _fight != null and _fight.visible:
+		return true
+	if _full != null and _full.visible:
+		return true
+	if _menu != null and _menu.visible:
+		return true
+	if _centre != null and _centre.visible:
+		return true
+	if _perk_picker != null and _perk_picker.visible:
+		return true
+	if _way_glimpse_modal != null and _way_glimpse_modal.visible:
+		return true
+	if _mat_picker != null and _mat_picker.visible:
+		return true
+	if _comparison != null and _comparison.visible:
+		return true
+	if _z7_modal_holder != null and _z7_modal_holder.visible:
+		return true
+	if _dim != null and _dim.visible:
+		return true
+	if _win != null and _win.visible and _win.current_kind() == "auction":
+		return true
+	return false
+
+
+func _update_hint_banner_visibility() -> void:
+	if _hint_banner == null or not is_instance_valid(_hint_banner):
+		return
+	var has_hint: bool = _hint_banner.current_hint_id() != ""
+	var should_show: bool = has_hint and not _is_hint_banner_suppressed()
+	if _hint_banner.visible != should_show:
+		_hint_banner.visible = should_show
+		if should_show and is_inside_tree():
+			_layout_bottom_toolbar.call_deferred()
+
+
 func _refresh_onboarding_hint(is_locale_rebuild: bool = false) -> void:
-	var on_sub_tab: bool = (
-		_full != null
-		and _full.visible
-		and _full.current() is DaoDoScreen
-		and _dao_do_screen.active_tab() != DaoDoScreen.TAB_DAO_DO
-	)
-	if (
-		session == null
-		or _busy()
-		or _settings == null
-		or _centre.visible
-		or _comparison.visible
-		or _fight.visible
-		or _tips.is_open()
-		or on_sub_tab
-		or (_way_glimpse_modal != null and _way_glimpse_modal.visible)
-	):
+	if session == null or _busy() or _settings == null or _tips.is_open():
 		_hint_banner.clear_hint()
+		_layout_bottom_toolbar.call_deferred()
+		return
+	if _is_hint_banner_suppressed():
+		_update_hint_banner_visibility()
 		_layout_bottom_toolbar.call_deferred()
 		return
 	var lives_done: int = int(GameQuery.playthrough_meta(session).get("lives_completed", 0))
@@ -9414,6 +9684,7 @@ func _refresh_onboarding_hint(is_locale_rebuild: bool = false) -> void:
 			str(chosen.get("id", "")), int(GameQuery.clock(session).get("index", 0)), _screen_open_id, is_locale_rebuild
 		)
 		_hint_banner.show_hint(chosen)
+	_update_hint_banner_visibility()
 	_layout_bottom_toolbar.call_deferred()
 
 

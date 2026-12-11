@@ -61,7 +61,7 @@ func configure(cfg: Dictionary) -> void:
 		rtl.add_theme_font_size_override("bold_font_size", _font_px)
 
 
-## Shows [param lines] ([{id, text, color, bg?, time?, bbcode?, side_accent?, is_result?, indent?}]),
+## Shows [param lines] ([{id, text, color, bg?, time?, bbcode?, side_accent?, is_result?, indent?, icon_id?, icon?, colourblind?}]),
 ## top to bottom, reusing existing row widgets.
 func set_lines(lines: Array) -> void:
 	var time_px: int = maxi(11, _font_px - 2)
@@ -89,14 +89,29 @@ func set_lines(lines: Array) -> void:
 		bar.name = "SideAccent"
 		_W.ctl(bar, {"min": Vector2(2, 0), "sfv": Control.SIZE_EXPAND_FILL, "mf": Control.MOUSE_FILTER_PASS})
 		row.add_child(bar)
+		var icon_wrap := _W.margin(row, 0, 0, 2, 0)
+		icon_wrap.name = "EventIconWrap"
+		icon_wrap.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		icon_wrap.mouse_filter = Control.MOUSE_FILTER_PASS
+		icon_wrap.visible = false
+		var icon_rect := TextureRect.new()
+		icon_rect.name = "EventIcon"
+		icon_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon_rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		icon_rect.custom_minimum_size = Vector2(14, 14)
+		icon_rect.mouse_filter = Control.MOUSE_FILTER_PASS
+		icon_wrap.add_child(icon_rect)
 		var rtl := _W.rtl(row, "", null, _font_px, "LineText", true)
 		rtl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		rtl.mouse_filter = Control.MOUSE_FILTER_PASS
 		rtl.selection_enabled = false
 		rtl.add_theme_font_size_override("bold_font_size", _font_px)
-		for ctrl in [wrap, row, time_lbl, bar, rtl]:
+		for ctrl in [wrap, row, time_lbl, bar, icon_wrap, icon_rect, rtl]:
 			(ctrl as Control).gui_input.connect(func(e: InputEvent): _on_row_input(idx, ctrl as Control, e))
-		_rows.append({"wrap": wrap, "row": row, "time_lbl": time_lbl, "bar": bar, "rtl": rtl})
+		_rows.append(
+			{"wrap": wrap, "row": row, "time_lbl": time_lbl, "bar": bar, "icon_wrap": icon_wrap, "icon_rect": icon_rect, "rtl": rtl}
+		)
 	_ids.resize(lines.size())
 	_texts.resize(lines.size())
 	_bgs.resize(lines.size())
@@ -128,6 +143,15 @@ func set_lines(lines: Array) -> void:
 		if bar.visible:
 			bar.custom_minimum_size = Vector2(3 if is_res else 2, 0)
 			bar.color = accent as Color if accent is Color else RESULT_ACCENT
+		var icon_wrap: MarginContainer = rd.icon_wrap as MarginContainer
+		var icon_rect: TextureRect = rd.icon_rect as TextureRect
+		var ev_tex: Texture2D = x.get("icon", null) as Texture2D
+		if ev_tex == null:
+			var icon_id: String = str(x.get("icon_id", "")).strip_edges()
+			if icon_id != "":
+				ev_tex = UiSymbols.tex(icon_id, bool(x.get("colourblind", false)))
+		icon_rect.texture = ev_tex
+		icon_wrap.visible = ev_tex != null
 		var rtl: RichTextLabel = rd.rtl as RichTextLabel
 		rtl.add_theme_color_override("default_color", x.get("color", Color("#2B2118")))
 		rtl.bbcode_enabled = bb != ""

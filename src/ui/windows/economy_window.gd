@@ -1175,12 +1175,15 @@ func _build_good_dossier(g: Dictionary, v: Dictionary) -> void:
 	badges.add_child(_make_mini_badge(_rarity_label(grarity), PARCHMENT_LIGHT, Illustrated.SEPIA, AMBER_PAPER, 12))
 	if gel != "":
 		badges.add_child(
-			_make_mini_badge(
+			_UI.icon_pill(
+				null,
+				"elem:" + gel,
 				_t("ui.economy.dossier.element_badge", {"el": _element_label(gel)}),
 				PARCHMENT_LIGHT,
 				Illustrated.SEPIA,
 				Illustrated.INK,
-				12
+				12,
+				14
 			)
 		)
 	if is_spec:
@@ -1191,17 +1194,21 @@ func _build_good_dossier(g: Dictionary, v: Dictionary) -> void:
 		)
 	var base_val_s: String = _t("ui.economy.dossier.base_val_weight", {"val": _fmt_lt(uval), "weight": _fmt_weight(wt)})
 	var lt_bb14: String = UiSymbols.bb("lt", 14)
-	_UI.rtxt(
-		hero_col,
-		("%s %s" % [lt_bb14, UiSymbols.auto_decorate_line(base_val_s, 13, true)])
-		if lt_bb14 != ""
-		else UiSymbols.auto_decorate_line(base_val_s, 13, true),
-		13,
-		Color("#4D3922"),
-		true,
-		"",
-		true
-	)
+	var base_val_bb: String = UiSymbols.escape_bbcode(base_val_s)
+	if lt_bb14 != "":
+		var clean_s: String = base_val_s.replace(" LT", "")
+		var val_tok: String = _fmt_lt(uval)
+		var v_idx: int = clean_s.find(val_tok)
+		if v_idx >= 0:
+			base_val_bb = "%s%s %s%s" % [
+				UiSymbols.escape_bbcode(clean_s.substr(0, v_idx)),
+				lt_bb14,
+				UiSymbols.escape_bbcode(val_tok),
+				UiSymbols.escape_bbcode(clean_s.substr(v_idx + val_tok.length())),
+			]
+		else:
+			base_val_bb = "%s %s" % [lt_bb14, UiSymbols.escape_bbcode(clean_s)]
+	_UI.rtxt(hero_col, base_val_bb, 13, Color("#4D3922"), true, "", true)
 	if is_spec and not spec_reg_names.is_empty():
 		_UI.wlbl(
 			hero_col,
@@ -1272,37 +1279,6 @@ func _build_good_dossier(g: Dictionary, v: Dictionary) -> void:
 			{"lo_reg": min_reg, "lo_mult": _fmt_mult(lo_m), "hi_reg": max_reg, "hi_mult": _fmt_mult(hi_m)}
 		)
 	metrics.add_child(_make_metric_well(_t("ui.economy.dossier.arbitrage"), arb_val, arb_note, AMBER_PAPER, "bubble_market"))
-
-	# Enriched Producer / Supply-Demand / Price-Driver strip via UiSymbols.auto_decorate_line()
-	var drivers_box := _UI.panel_vbox(
-		dossier, Illustrated.recess(PARCHMENT_LIGHT, Color(Illustrated.SEPIA, 0.55), 1, 6.0, 3), 3, "PriceDriversBox", true
-	)
-	var pl_bb: String = UiSymbols.bb("win_places", 15)
-	var acc_bb: String = UiSymbols.bb("prov_access", 15)
-	var lt_bb15: String = UiSymbols.bb("lt", 15)
-	var prod_driver_raw: String = "%s · %s" % [
-		reg_note,
-		_t(
-			"ui.economy.dossier.scarcity_stock",
-			{"scarcity": _fmt_mult(loc_sf), "stock": _fmt_lt(float(g.get("local_stock", 0.0)))}
-		)
-	]
-	var prod_line: String = UiSymbols.auto_decorate_line(prod_driver_raw, 13, true)
-	if pl_bb != "":
-		prod_line = "%s %s" % [pl_bb, prod_line]
-	_UI.rtxt(drivers_box, prod_line, 13, Illustrated.INK, true, "ProducerDriverLine", true)
-	var delta_sign: String = ("+%d%%" % loc_delta_pct) if loc_delta_pct > 0 else ("%d%%" % loc_delta_pct)
-	var price_driver_raw: String = "%s (%s)" % [
-		_t("ui.economy.lt_val", {"v": _fmt_lt(loc_price)}),
-		delta_sign
-	]
-	if min_reg != "" and max_reg != "":
-		price_driver_raw += " · %s (+%d%%)" % [arb_note, arb_spread_pct]
-	var price_line: String = UiSymbols.auto_decorate_line(price_driver_raw, 13, true)
-	var drv_prefix: String = (acc_bb + " ") if acc_bb != "" else ""
-	if lt_bb15 != "" and not price_line.contains("res_linh_thach"):
-		drv_prefix += lt_bb15 + " "
-	_UI.rtxt(drivers_box, drv_prefix + price_line, 13, Color("#4D3922"), true, "PriceDriverLine", true)
 
 	# Top Producing Provinces
 	_add_sub_heading(dossier, _t("ui.economy.dossier.top_provinces"), "win_places")

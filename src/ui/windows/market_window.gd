@@ -290,8 +290,19 @@ func select_item(item_id: String, bucket: String = "") -> void:
 	_armed = {}
 	_reserve_amt = 0
 	_rebuild()
+	var row_key: String = "%s:%s" % [_selected_bucket, _selected_id]
+	if _rows.has(row_key):
+		_ensure_row_visible.call_deferred(row_key)
 	if _side_first_btn != null and not _side_first_btn.disabled:
 		focus_later(_side_first_btn)
+
+
+func _ensure_row_visible(row_key: String) -> void:
+	if not is_inside_tree() or not _rows.has(row_key):
+		return
+	var ctl: Control = _rows[row_key] as Control
+	if ctl != null and is_instance_valid(ctl) and ctl.is_inside_tree() and scroll.is_ancestor_of(ctl):
+		scroll.ensure_control_visible(ctl)
 
 
 ## Updates the display format ("plain" | "graded") from PlayerSettings without emitting setting_changed.
@@ -359,6 +370,11 @@ func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 	var cb: Dictionary = Dictionary(v.get("claim_box", {}))
 	if int(cb.get("count", Array(cb.get("items", [])).size())) <= 0:
 		_claim_open = false
+	if _selected_id == "" and _tab == "buy" and v.has("default_selected_id"):
+		var def_id: String = str(v.get("default_selected_id", ""))
+		if def_id != "":
+			_selected_id = def_id
+			_selected_bucket = "buy"
 	_detach_keepers()
 	super.show_view(v, "", is_locked)
 
@@ -1092,7 +1108,7 @@ func _build_buy_tab(
 			var iid: String = str(it.get("id", ""))
 			var badges: Array[String] = []
 			if bool(it.get("shelf_protected", false)):
-				badges.append(_t("ui.market.rule_18"))
+				badges.append(_t("ui.refining.rarity.r3"))
 			if bool(it.get("is_raw", false)):
 				badges.append(_t("ui.market.raw_pool"))
 			var sub_k: String = str(SUB_KIND_LABELS.get(str(it.get("kind", "")), ""))
@@ -2209,8 +2225,12 @@ func _build_item_list_row(
 	meta_flow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var sub_lbl := _UI.lbl(meta_flow, "%s · T%d" % [rword, int(it.get("tier", 0))], 16, Illustrated.GILT)
 	sub_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var rare_badge_txt: String = _t("ui.refining.rarity.r3")
 	for bg_txt in badges:
-		meta_flow.add_child(_make_status_pill(bg_txt))
+		if bool(it.get("shelf_protected", false)) and bg_txt == rare_badge_txt:
+			meta_flow.add_child(_make_status_pill(bg_txt, "sym_artifact", colourblind))
+		else:
+			meta_flow.add_child(_make_status_pill(bg_txt))
 	var right_col := _UI.vbox(hbox, 2)
 	_UI.ctl(right_col, {"sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE})
 	var price_row := _UI.hbox(right_col, 4)
@@ -2560,7 +2580,9 @@ static func _paper_label(text: String, px: int, color: Color) -> Label:
 	return l
 
 
-static func _make_status_pill(text: String) -> PanelContainer:
+static func _make_status_pill(text: String, sym_id: String = "", cb: bool = false) -> PanelContainer:
+	if sym_id != "":
+		return _UI.icon_pill(null, sym_id, text, ROSEWOOD_BG, Illustrated.BRASS, Illustrated.BONE, 16, 14, "", cb)
 	return _UI.status_pill(text)
 
 
@@ -2757,6 +2779,10 @@ func _make_item_icon(icon_path: String, rarity: int, px: int, item: Dictionary =
 		&"panel", Illustrated.box(ROSEWOOD_DARK, _rarity_colour(rarity, "wood"), 2, 2.0, 3)
 	)
 	var tex: Texture2D = Illustrated.tex(icon_path)
+	if tex == null and icon_path != "":
+		tex = _load_trade_texture(icon_path)
+	if tex == null or PlaceholderArt.is_placeholder(tex):
+		tex = _fallback_item_icon_tex(item)
 	var pic := TextureRect.new()
 	pic.name = "ItemIconTexture"
 	pic.texture = tex if tex != null else PlaceholderArt.texture()
@@ -2766,6 +2792,40 @@ func _make_item_icon(icon_path: String, rarity: int, px: int, item: Dictionary =
 	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	frame.add_child(pic)
 	return frame
+
+
+func _fallback_item_icon_tex(item: Dictionary) -> Texture2D:
+	var raw_k: String = str(item.get("kind", ""))
+	if raw_k == "" and item.get("item", null) is Dictionary:
+		raw_k = str((item["item"] as Dictionary).get("kind", ""))
+	var sym_id: String = ""
+	match raw_k:
+		"artifact_blueprint", "do_pho", "cong_phap", "talisman_pattern":
+			sym_id = "sym_scroll"
+		"diagram_manual", "tran_do":
+			sym_id = "sym_formation"
+		"pill":
+			sym_id = "sym_pill"
+		"talisman":
+			sym_id = "sym_talisman"
+		"artifact":
+			sym_id = "sym_artifact"
+		"treasure", "storage":
+			sym_id = "sym_reward"
+		"beast_egg":
+			sym_id = "sym_beast"
+		"insect_brood":
+			sym_id = "sym_insect"
+		"herb":
+			sym_id = "sym_herb"
+		"material":
+			sym_id = "good:class_ore1"
+		_:
+			sym_id = _category_icon_id(display_kind(item))
+	var t: Texture2D = UiSymbols.tex(sym_id, colourblind)
+	if t == null:
+		t = UiSymbols.tex("sym_artifact", colourblind)
+	return t
 
 
 func _rarity_colour(r: int, surface: String = "paper") -> Color:
@@ -2901,6 +2961,7 @@ static func sample_view(stone_format_mode: String = "plain", embargoed: bool = f
 		"on_continent": true,
 		"pool_balance": 184200.0,
 		"pool_start_of_season": 184200.0,
+		"default_selected_id": "pill_1",
 		"buy":
 		[
 			{
@@ -2919,23 +2980,6 @@ static func sample_view(stone_format_mode: String = "plain", embargoed: bool = f
 				"icon": "res://assets/icons/items/cong_phap_kim.png",
 				"text": "Core Formation Metal main cultivation manual.",
 				"item": {"kind": "cong_phap", "tier": 2}
-			},
-			{
-				"id": "mat_1",
-				"name": "Tinh Thiết",
-				"kind": "material",
-				"rarity": 1,
-				"tier": 0,
-				"qty": 20,
-				"price": 16,
-				"breakdown": bd_ore,
-				"is_raw": true,
-				"shelf_protected": false,
-				"origin_market": "Lạc Hà",
-				"weight_unit": 2,
-				"icon": "res://assets/icons/items/material_tinh_thiet.png",
-				"text": "Refined iron ore from the regional commons pool.",
-				"item": {"kind": "material", "qty": 20}
 			},
 			{
 				"id": "pill_1",
@@ -2987,6 +3031,23 @@ static func sample_view(stone_format_mode: String = "plain", embargoed: bool = f
 				"icon": "res://assets/icons/items/material_yeu_dan.png",
 				"text": "Starter T0 Spirit Beast Egg.",
 				"item": {"kind": "beast_egg"}
+			},
+			{
+				"id": "mat_1",
+				"name": "Tinh Thiết",
+				"kind": "material",
+				"rarity": 1,
+				"tier": 0,
+				"qty": 20,
+				"price": 16,
+				"breakdown": bd_ore,
+				"is_raw": true,
+				"shelf_protected": false,
+				"origin_market": "Lạc Hà",
+				"weight_unit": 2,
+				"icon": "res://assets/icons/items/material_tinh_thiet.png",
+				"text": "Refined iron ore from the regional commons pool.",
+				"item": {"kind": "material", "qty": 20}
 			},
 		],
 		"sell":

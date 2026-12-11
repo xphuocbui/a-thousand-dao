@@ -23,6 +23,8 @@ var _change := Label.new()
 var _row := HBoxContainer.new()
 var _compact: bool = false
 var _icon_px: float = 32.0
+var _collapse_when_empty: bool = false
+var _leading_divider: Control = null
 
 
 ## A box for [param title] with icon glyph [param icon] (a stand-in for the painted icon) at [param width] layout px;
@@ -147,6 +149,39 @@ func show_value(number: String, change: String, spoken: String) -> void:
 	_change.text = change
 	_change.visible = change != ""
 	accessibility_name = spoken
+	_sync_empty_visibility()
+
+
+## Enables or disables auto-collapsing this chip (and its leading divider) when its value is empty or untracked (`—`).
+func set_collapse_when_empty(on: bool) -> void:
+	_collapse_when_empty = on
+	_sync_empty_visibility()
+
+
+## Returns true when this chip automatically hides on empty/untracked (`—`) values.
+func is_collapse_when_empty() -> bool:
+	return _collapse_when_empty
+
+
+## Binds the optional leading top-bar [param divider] so collapsing this chip hides its divider too.
+func set_leading_divider(divider: Control) -> void:
+	_leading_divider = divider
+	_sync_empty_visibility()
+
+
+## Returns true when the current displayed number is empty or an untracked placeholder (`—` / `-`) with no change.
+func is_empty_value() -> bool:
+	var t: String = _number.text.strip_edges()
+	return (t == "" or t == "—" or t == "-") and _change.text.strip_edges() == ""
+
+
+func _sync_empty_visibility() -> void:
+	if not _collapse_when_empty:
+		return
+	var show_now: bool = not is_empty_value()
+	visible = show_now
+	if _leading_divider != null and is_instance_valid(_leading_divider):
+		_leading_divider.visible = show_now
 
 
 ## Updates [member resource_name] live on locale switch (ADR-0010, AC-L10N-12, AC-L10N-20),

@@ -237,10 +237,10 @@ func open(options: Array, preselect_id: String, check_focus_reason: String = "")
 	_group = ButtonGroup.new()
 	_selected = ""
 	_current_id = ""
-	_check_focus_reason = check_focus_reason.strip_edges()
+	_check_focus_reason = _strip_warn_prefix(check_focus_reason)
 	if _check_focus_reason != "":
-		_check_focus_label.text = _t(
-			"ui.focus.check_focus_confirm_a_focus_below_to_acknowl", {"p0": _check_focus_reason}
+		_check_focus_label.text = _strip_warn_prefix(
+			_t("ui.focus.check_focus_confirm_a_focus_below_to_acknowl", {"p0": _check_focus_reason})
 		)
 		_check_focus_banner.visible = true
 	else:
@@ -613,6 +613,9 @@ func _build_travel_talismans_block(tt: Dictionary, parent: Control, card_enabled
 		tic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_UI.lbl(hdr_row, _t("ui.focus.travel_utility_talismans_opt_in_default_off"), 11, null, false, &"RowLabel")
 	var toggle_row := _UI.hflow(box, 8, 4, "TravelTalismanToggles")
+	var pills_row := _UI.hflow(null, 6, 4, "TravelPreviewPills")
+	pills_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pills_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var preview_row := _UI.hbox(null, 5, "TravelPreviewRow", true)
 	preview_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var trv_sym: Texture2D = UiSymbols.tex("sym_travel")
@@ -633,9 +636,11 @@ func _build_travel_talismans_block(tt: Dictionary, parent: Control, card_enabled
 		wic1.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_UI.wlbl(
 		warn_sd_row,
-		_t(
-			"ui.focus.cap_truncation_route_seasons_exceeds_the_sea",
-			{"p0": "%.1f" % (base_seasons), "p1": "%.1f" % (sd_cap_seasons)}
+		_strip_warn_prefix(
+			_t(
+				"ui.focus.cap_truncation_route_seasons_exceeds_the_sea",
+				{"p0": "%.1f" % (base_seasons), "p1": "%.1f" % (sd_cap_seasons)}
+			)
 		),
 		11,
 		AMBER_WARN_INK,
@@ -665,20 +670,61 @@ func _build_travel_talismans_block(tt: Dictionary, parent: Control, card_enabled
 		if bool(state.an_than):
 			var cov: float = minf(1.0, float(at_cap_stretches) / float(maxi(1, eff_stretches)))
 			eff_hazard = maxf(0.0, base_hazard - at_cut * cov)
+		var both_on: bool = bool(state.suc_dia) and bool(state.an_than)
 		var order_note: String = (
 			(" · " + _t("ui.focus.applied_in_order_suc_ia_phu_first_then_an_th"))
-			if (bool(state.suc_dia) and bool(state.an_than))
+			if both_on
 			else ""
 		)
 		preview_lbl.text = _t(
 			"ui.focus.route_preview_seasons_stretches_hazard",
 			{"p0": "%.2f" % (eff_seasons), "p1": eff_stretches, "p2": "%.0f" % (eff_hazard), "p3": order_note}
 		)
+		preview_row.visible = both_on
+		_UI.clear(pills_row)
+		var shortened: bool = bool(state.suc_dia) and eff_seasons < base_seasons - 1e-4
+		var dur_txt: String = (
+			("%.1f → %.2f seasons (%d stretches)" % [base_seasons, eff_seasons, eff_stretches])
+			if shortened
+			else ("%.2f seasons (%d stretches)" % [eff_seasons, eff_stretches])
+		)
+		_UI.icon_pill(
+			pills_row,
+			"sym_time",
+			dur_txt,
+			Color("#D3DFCE") if shortened else Color("#E4CE9C"),
+			Color("#4E7D5E", 0.78) if shortened else Color(Illustrated.BRASS_DIM, 0.78),
+			TONE_JADE if shortened else TONE_GILT,
+			12,
+			15,
+			"TravelDurationPill"
+		)
+		var calmed: bool = bool(state.an_than) and eff_hazard < base_hazard - 1e-4
+		var haz_txt: String = (
+			("Hazard %.0f%% → %.0f%%" % [base_hazard, eff_hazard]) if calmed else ("Hazard %.0f%%" % eff_hazard)
+		)
+		var haz_bg: Color = Color("#D3DFCE")
+		var haz_bd: Color = Color("#4E7D5E", 0.78)
+		var haz_fg: Color = TONE_JADE
+		var haz_sym: String = "status_shield"
+		if eff_hazard >= 35.0:
+			haz_bg = Color("#E6C5BC")
+			haz_bd = Color(TONE_CINNABAR, 0.65)
+			haz_fg = TONE_CINNABAR
+			haz_sym = "status_warn"
+		elif eff_hazard >= 15.0:
+			haz_bg = AMBER_WARN_BG
+			haz_bd = AMBER_WARN_BORDER
+			haz_fg = AMBER_WARN_INK
+			haz_sym = "status_warn"
+		_UI.icon_pill(pills_row, haz_sym, haz_txt, haz_bg, haz_bd, haz_fg, 12, 15, "TravelHazardPill")
 		warn_sd.visible = bool(state.suc_dia) and base_seasons > sd_cap_seasons + 1e-6
 		warn_at.visible = bool(state.an_than) and eff_stretches > at_cap_stretches
-		warn_at_lbl.text = _t(
-			"ui.focus.cap_truncation_stretches_exceed_the_stretch",
-			{"p0": eff_stretches, "p1": at_cap_stretches, "p2": at_cap_stretches}
+		warn_at_lbl.text = _strip_warn_prefix(
+			_t(
+				"ui.focus.cap_truncation_stretches_exceed_the_stretch",
+				{"p0": eff_stretches, "p1": at_cap_stretches, "p2": at_cap_stretches}
+			)
 		)
 	var sd_btn := CheckButton.new()
 	sd_btn.name = "TravelToggle_suc_dia"
@@ -762,6 +808,7 @@ func _build_travel_talismans_block(tt: Dictionary, parent: Control, card_enabled
 			"an_than", "res://assets/icons/items/talisman_an_than.png", at_btn, not at_btn.disabled
 		)
 	)
+	box.add_child(pills_row)
 	box.add_child(preview_row)
 	box.add_child(warn_sd)
 	box.add_child(warn_at)
@@ -1014,6 +1061,32 @@ static func _delta_fallback_symbol(text: String, tone: String) -> String:
 	return ""
 
 
+static func _strip_warn_prefix(raw: String) -> String:
+	var s: String = raw.strip_edges()
+	while s.begins_with("[!]") or s.begins_with("⚠"):
+		if s.begins_with("[!]"):
+			s = s.trim_prefix("[!]").strip_edges()
+		elif s.begins_with("⚠"):
+			s = s.trim_prefix("⚠").strip_edges()
+	return s
+
+
+static func _extract_cultivate_gain_text(o: Dictionary) -> String:
+	var src_list: Array = [o]
+	if o.get("preview") is Dictionary and not (o.get("preview") as Dictionary).is_empty():
+		src_list.append(o.get("preview") as Dictionary)
+	for src in src_list:
+		var d: Dictionary = src as Dictionary
+		for pct_key in ["tu_vi_pct", "gain_pct", "cultivation_pct"]:
+			if d.has(pct_key) and float(d.get(pct_key, 0.0)) > 0.0:
+				return "+%.0f%% Tu vi" % float(d.get(pct_key, 0.0))
+		for rate_key in ["tu_vi_gain", "cultivation_gain", "tu_vi_per_season", "cultivation_rate", "tu_vi_rate", "rate"]:
+			if d.has(rate_key) and float(d.get(rate_key, 0.0)) > 0.0:
+				var rv: float = float(d.get(rate_key, 0.0))
+				return ("+%.1f Tu vi / season" % rv) if rv >= 10.0 else ("+%.2f Tu vi / season" % rv)
+	return ""
+
+
 static func _option_deltas(o: Dictionary, enabled: bool, loc_override: Loc = null) -> Array:
 	var l: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
 	var out: Array = []
@@ -1034,45 +1107,58 @@ static func _option_deltas(o: Dictionary, enabled: bool, loc_override: Loc = nul
 					out.append({"text": s, "tone": _infer_tone(s)})
 		if not out.is_empty():
 			return out
+	var has_gain_chip: bool = false
+	var has_time_chip: bool = false
+	var has_risk_chip: bool = false
 	for spec in [["gain", "jade"], ["yield", "jade"], ["seasons", "gilt"], ["lifespan", "gilt"], ["risk", "cinnabar"]]:
 		var k: String = spec[0]
 		var val: String = str(o.get(k, "")).strip_edges()
 		if val != "":
 			var tone: String = _infer_tone(val, spec[1])
 			out.append({"text": val, "tone": tone})
+			if k in ["gain", "yield"]:
+				has_gain_chip = true
+			elif k == "seasons":
+				has_time_chip = true
+			elif k == "risk":
+				has_risk_chip = true
+	var id: String = str(o.get("id", ""))
+	if not has_gain_chip and id == TurnController.FOCUS_CULTIVATE:
+		var concrete_gain: String = _extract_cultivate_gain_text(o)
+		if concrete_gain != "":
+			out.push_front({"text": concrete_gain, "tone": "jade"})
+			has_gain_chip = true
 	var rb_key: String = str(o.get("risk_band", "")).strip_edges()
+	var rb_chip: Dictionary = {}
 	if rb_key != "":
 		var rb: Dictionary = HudReadouts.format_risk_band(rb_key, l)
-		out.append({"text": str(rb.label), "tone": str(rb.tone)})
-	if not out.is_empty():
-		return out
-	if not enabled:
-		return out
+		rb_chip = {"text": str(rb.label), "tone": str(rb.tone)}
+		has_risk_chip = true
 	var tr_key := func(key: String) -> String: return l.t(key) if l != null else key
-	var id: String = str(o.get("id", ""))
-	if id == TurnController.FOCUS_CULTIVATE:
-		return [
-			{"text": tr_key.call("ui.focus.cultivation_gain"), "tone": "jade"},
-			{"text": tr_key.call("ui.focus.n_1_season"), "tone": "gilt"},
-			{"text": tr_key.call("ui.focus.low_risk"), "tone": "ink"}
-		]
-	if id == TurnController.FOCUS_EXPLORE:
-		return [
-			{"text": tr_key.call("ui.focus.discovery_herbs"), "tone": "jade"},
-			{"text": tr_key.call("ui.focus.n_1_season"), "tone": "gilt"},
-			{"text": tr_key.call("ui.focus.encounter_risk"), "tone": "cinnabar"}
-		]
-	if id == TurnController.FOCUS_MISSION:
-		return [
-			{"text": tr_key.call("ui.focus.stones_contribution"), "tone": "jade"},
-			{"text": tr_key.call("ui.focus.n_1_season"), "tone": "gilt"},
-			{"text": tr_key.call("ui.focus.task_risk"), "tone": "cinnabar"}
-		]
-	if id.begins_with(TurnController.FOCUS_TRAVEL):
-		return [
-			{"text": tr_key.call("ui.focus.journey"), "tone": "gilt"},
-			{"text": tr_key.call("ui.focus.road_risk"), "tone": "cinnabar"}
-		]
+	if enabled and out.is_empty():
+		if id == TurnController.FOCUS_CULTIVATE:
+			out.append({"text": tr_key.call("ui.focus.cultivation_gain"), "tone": "jade"})
+			out.append({"text": tr_key.call("ui.focus.n_1_season"), "tone": "gilt"})
+			if not has_risk_chip:
+				out.append({"text": tr_key.call("ui.focus.low_risk"), "tone": "ink"})
+		elif id == TurnController.FOCUS_EXPLORE:
+			out.append({"text": tr_key.call("ui.focus.discovery_herbs"), "tone": "jade"})
+			out.append({"text": tr_key.call("ui.focus.n_1_season"), "tone": "gilt"})
+			if not has_risk_chip:
+				out.append({"text": tr_key.call("ui.focus.encounter_risk"), "tone": "cinnabar"})
+		elif id == TurnController.FOCUS_MISSION:
+			out.append({"text": tr_key.call("ui.focus.stones_contribution"), "tone": "jade"})
+			out.append({"text": tr_key.call("ui.focus.n_1_season"), "tone": "gilt"})
+			if not has_risk_chip:
+				out.append({"text": tr_key.call("ui.focus.task_risk"), "tone": "cinnabar"})
+		elif id.begins_with(TurnController.FOCUS_TRAVEL):
+			out.append({"text": tr_key.call("ui.focus.journey"), "tone": "gilt"})
+			if not has_risk_chip:
+				out.append({"text": tr_key.call("ui.focus.road_risk"), "tone": "cinnabar"})
+	elif enabled and id == TurnController.FOCUS_CULTIVATE and not has_time_chip:
+		out.append({"text": tr_key.call("ui.focus.n_1_season"), "tone": "gilt"})
+	if not rb_chip.is_empty():
+		out.append(rb_chip)
 	return out
 
 

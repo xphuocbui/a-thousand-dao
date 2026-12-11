@@ -57,6 +57,10 @@ var _res_sep := ColorRect.new()
 var _season_box := HBoxContainer.new()
 var _season_icon := TextureRect.new()
 var _season_lbl := Label.new()
+var _context_box := HBoxContainer.new()
+var _context_icon := TextureRect.new()
+var _context_lbl := Label.new()
+var _context_active: bool = false
 var _box := VBoxContainer.new()
 var _column := PanelContainer.new()
 var _backdrop: ColorRect = null
@@ -87,23 +91,23 @@ func _init() -> void:
 		bg_tex.modulate_color = BACKDROP_WOOD_MODULATE
 		bg_tex.content_margin_left = 14.0
 		bg_tex.content_margin_right = 14.0
-		bg_tex.content_margin_top = 8.0
-		bg_tex.content_margin_bottom = 12.0
+		bg_tex.content_margin_top = 4.0
+		bg_tex.content_margin_bottom = 10.0
 		add_theme_stylebox_override(&"panel", bg_tex)
 	else:
 		var bg := _UI.sb(BACKDROP, Illustrated.BRASS_DIM)
 		bg.border_width_top = 1
 		bg.content_margin_left = 14
 		bg.content_margin_right = 14
-		bg.content_margin_top = 8
-		bg.content_margin_bottom = 12
+		bg.content_margin_top = 4
+		bg.content_margin_bottom = 10
 		add_theme_stylebox_override(&"panel", bg)
-	_box.add_theme_constant_override("separation", 8)
+	_box.add_theme_constant_override("separation", 6)
 	_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	add_child(_box)
 	_top_bar.name = "FullScreenTopBar"
 	_top_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var top_sb := _UI.sb(Color("#24150E"), Illustrated.BRASS, 1, 3, 10.0, 5.0, 2, Color(0.05, 0.03, 0.02, 0.35))
+	var top_sb := _UI.sb(Color("#24150E"), Illustrated.BRASS, 1, 3, 10.0, 2.0, 2, Color(0.05, 0.03, 0.02, 0.35))
 	top_sb.border_width_bottom = 2
 	_top_bar.add_theme_stylebox_override(&"panel", top_sb)
 	_box.add_child(_top_bar)
@@ -112,7 +116,7 @@ func _init() -> void:
 	left_slot.alignment = BoxContainer.ALIGNMENT_BEGIN
 	_back.text = "← " + _t("ui.fullhost.back_to_map")
 	_back.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_back.custom_minimum_size = Vector2(0, 32)
+	_back.custom_minimum_size = Vector2(0, 28)
 	_UI.ctl(_back, {"a11y": _t("ui.fullhost.back_to_the_map"), "tip": _t("ui.fight.back_to_the_map_esc")})
 	_back.pressed.connect(request_back)
 	left_slot.add_child(_back)
@@ -128,7 +132,7 @@ func _init() -> void:
 	_screen_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_screen_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_screen_icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	_screen_icon.custom_minimum_size = Vector2(28, 28)
+	_screen_icon.custom_minimum_size = Vector2(24, 24)
 	_screen_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_screen_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_screen_icon_frame.add_child(_screen_icon)
@@ -187,6 +191,29 @@ func _init() -> void:
 	_season_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_season_box.add_child(_season_lbl)
 	res_row.add_child(_season_box)
+	_stones_box.visible = false
+	_res_sep.visible = false
+	_season_box.visible = false
+	_context_box.name = "HeaderContext"
+	_context_box.add_theme_constant_override(&"separation", 5)
+	_context_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_context_box.visible = false
+	_context_icon.name = "ContextIcon"
+	_context_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_context_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_context_icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_context_icon.custom_minimum_size = Vector2(16, 16)
+	_context_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_context_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_context_icon.visible = false
+	_context_box.add_child(_context_icon)
+	_context_lbl.name = "ContextLabel"
+	_context_lbl.add_theme_font_size_override(&"font_size", 13)
+	_context_lbl.add_theme_color_override(&"font_color", Illustrated.BONE)
+	_context_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_context_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_context_box.add_child(_context_lbl)
+	res_row.add_child(_context_box)
 	right_slot.add_child(_res_pill)
 	var centre := _UI.hbox(_box)
 	centre.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -260,27 +287,37 @@ func _refresh_chrome_locale() -> void:
 	_UI.ctl(_back, {"a11y": _t("ui.fullhost.back_to_the_map"), "tip": _t("ui.fight.back_to_the_map_esc")})
 
 
-## Updates the optional read-only header resource pill (spirit stones + season date); hides cleanly when both are empty.
-func set_header_resources(stones_text: String, season_text: String = "", season_idx: int = 0) -> void:
-	var has_stones: bool = stones_text.strip_edges() != ""
-	var has_season: bool = season_text.strip_edges() != ""
-	_stones_lbl.text = stones_text
-	_stones_box.visible = has_stones
-	_season_lbl.text = season_text
-	_season_box.visible = has_season
-	var s_tex: Texture2D = UiSymbols.tex(SEASON_SYM_IDS[posmod(season_idx, SEASON_SYM_IDS.size())]) if has_season else null
-	_season_icon.texture = s_tex
-	_season_icon.visible = s_tex != null
-	_res_sep.visible = has_stones and has_season
-	_res_pill.visible = has_stones or has_season
-	if has_stones and has_season:
-		_res_pill.accessibility_name = "%s · %s" % [stones_text, season_text]
-	elif has_stones:
-		_res_pill.accessibility_name = stones_text
-	elif has_season:
-		_res_pill.accessibility_name = season_text
-	else:
+## Backwards-compatibility hook; Z1 top bar already displays global Spirit Stones and Season Date
+## directly above this host, so duplicate global values stay hidden (use [method set_header_context]
+## for screen-specific contextual metrics).
+func set_header_resources(_stones_text: String, _season_text: String = "", _season_idx: int = 0) -> void:
+	_stones_lbl.text = ""
+	_stones_box.visible = false
+	_season_lbl.text = ""
+	_season_box.visible = false
+	_season_icon.texture = null
+	_season_icon.visible = false
+	_res_sep.visible = false
+	if not _context_active:
+		_res_pill.visible = false
 		_res_pill.accessibility_name = ""
+
+
+## Displays a screen-contextual metric pill on the right side of the sub-header (e.g. workshop
+## furnace or seal status), or hides the right pill cleanly when [param text] is empty.
+func set_header_context(text: String, icon_id: String = "") -> void:
+	var clean: String = text.strip_edges()
+	_stones_box.visible = false
+	_res_sep.visible = false
+	_season_box.visible = false
+	_context_active = clean != ""
+	_context_lbl.text = clean
+	var c_tex: Texture2D = UiSymbols.tex(icon_id) if (_context_active and icon_id != "") else null
+	_context_icon.texture = c_tex
+	_context_icon.visible = c_tex != null
+	_context_box.visible = _context_active
+	_res_pill.visible = _context_active
+	_res_pill.accessibility_name = clean
 
 
 func _sync_header_crest(w: GameWindow) -> void:
@@ -480,6 +517,7 @@ func reset_session() -> void:
 	_screen_icon_frame.visible = false
 	_title.text = ""
 	accessibility_name = ""
+	set_header_context("")
 	set_header_resources("", "", 0)
 	for k in _screens:
 		var w: GameWindow = _screens[k] as GameWindow
@@ -540,6 +578,9 @@ func _apply_column_width(w: GameWindow) -> void:
 
 
 func _show(kind: String, v: Dictionary, section: String) -> void:
+	var switching_kind: bool = _current == null or _current.kind() != kind
+	if switching_kind:
+		set_header_context("")
 	for k in _screens:
 		(_screens[k] as Control).visible = k == kind
 	_current = _screens[kind]

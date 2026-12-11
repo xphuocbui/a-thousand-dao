@@ -188,6 +188,11 @@ func _build_chronicles_section(parent: Control, annals_list: Array) -> void:
 		var data: Dictionary = Dictionary(ev.get("data", {}))
 		var cid: String = str(data.get("id", ev.get("id", "chron_%d" % i)))
 		var title: String = str(data.get("title", data.get("name", cid)))
+		var tier_raw: String = str(data.get("tier", "annal"))
+		var tier_tag: String = _chronicle_tier_tag(tier_raw)
+		var display_title: String = (
+			_t("ui.news.bi_su_co_ai") if (title == cid or _looks_like_raw_chronicle_id(title)) else title
+		)
 		var text: String = _loc().render_chronicle(ev)
 		var year_n: int = int(ev.get("year", 0))
 		var season_n: int = int(ev.get("season", 0))
@@ -201,9 +206,9 @@ func _build_chronicles_section(parent: Control, annals_list: Array) -> void:
 		var col := _UI.vbox(outer, 4, "", true)
 		var top := _UI.hbox(col, 8, "", true)
 		_UI.icon_pill(
-			top, "sym_chronicle", cid, Color("#24150E"), Illustrated.BRASS, Illustrated.BONE, 12, 14, "ChronicleIdTag"
+			top, "sym_chronicle", tier_tag, Color("#24150E"), Illustrated.BRASS, Illustrated.BONE, 12, 14, "ChronicleIdTag"
 		)
-		_UI.wlbl(top, title if title != cid else _t("ui.news.bi_su_co_ai"), 0, null, &"HeadingLabel", "", true)
+		_UI.wlbl(top, display_title, 0, null, &"HeadingLabel", "", true)
 		_UI.icon_pill(
 			top,
 			"status_star",
@@ -225,7 +230,7 @@ func _build_chronicles_section(parent: Control, annals_list: Array) -> void:
 			s_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var meta_lbl := _UI.wlbl(
 			meta_row,
-			_t("ui.news.nam_hang_su", {"p0": year_n, "p1": season_txt, "p2": str(data.get("tier", "annal"))}),
+			_t("ui.news.nam_hang_su", {"p0": year_n, "p1": season_txt, "p2": tier_tag}),
 			0,
 			Illustrated.GILT,
 			&"RowLabel",
@@ -240,16 +245,19 @@ func _build_chronicles_section(parent: Control, annals_list: Array) -> void:
 		var body_plain := _UI.lbl(col, text, 0, null, false, &"", "ChronicleBodyPlain")
 		body_plain.visible = false
 		body_plain.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var id_meta := _UI.lbl(col, cid, 0, null, false, &"", "ChronicleIdMeta")
+		id_meta.visible = false
+		id_meta.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		TooltipLayer.set_tip(
 			card,
 			{
-				"title": "%s (%s)" % [title, cid],
+				"title": display_title,
 				"fact": _t("ui.news.bi_su_a_giai_mat_nam", {"p0": year_n}),
 				"summary": text
 			}
 		)
 		box.add_child(card)
-		_rows.append([card, TextNorm.fold(cid + " " + title + " " + text)])
+		_rows.append([card, TextNorm.fold(cid + " " + display_title + " " + text)])
 
 
 func _build_news_section(parent: Control, news_list: Array) -> void:
@@ -332,6 +340,28 @@ func _build_news_section(parent: Control, news_list: Array) -> void:
 		)
 		box.add_child(card)
 		_rows.append([card, TextNorm.fold(text + " " + narration + " " + tag_txt)])
+
+
+func _chronicle_tier_tag(tier_raw: String) -> String:
+	var l: Loc = _loc()
+	var is_en: bool = l != null and l.active_locale().strip_edges().to_lower().begins_with("en")
+	match tier_raw.strip_edges().to_lower():
+		"annal", "annals":
+			return "Annal" if is_en else "Biên Niên"
+		"legend", "myth":
+			return "Legend" if is_en else "Truyền Thuyết"
+		"secret", "chronicle":
+			return "Chronicle" if is_en else "Bí Sử"
+	return "Chronicle" if is_en else "Bí Sử"
+
+
+static func _looks_like_raw_chronicle_id(s: String) -> bool:
+	var t: String = s.strip_edges()
+	if t == "":
+		return true
+	var re := RegEx.new()
+	re.compile("^[A-Z]-[a-z0-9_]+-\\d+$|^chron_\\d+$")
+	return re.search(t) != null
 
 
 static func _set_btn_icon(b: Button, sym_id: String, px: int = 15) -> void:

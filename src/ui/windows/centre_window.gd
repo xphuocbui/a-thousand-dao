@@ -39,9 +39,10 @@ const COMPACT_LAYOUT_H := 780.0
 const CHROME_RESERVE_H := 250.0
 const CHOICE_ROW_H := 42.0
 const SCENE_BANNER_HEIGHT := 120.0
+const SCENE_BANNER_HEIGHT_COMPACT := 96.0
 ## The choice stack scrolls inside its own container once it is taller than this share of the viewport.
-const BUTTONS_MAX_VIEWPORT_FRACTION := 0.45
-const BUTTONS_MAX_VIEWPORT_FRACTION_WIDE := 0.50
+const BUTTONS_MAX_VIEWPORT_FRACTION := 0.54
+const BUTTONS_MAX_VIEWPORT_FRACTION_WIDE := 0.60
 const _EXTERNAL_BAR_NAMES := ["EventTalismanBar", "EventPrepOverrideBar"]
 
 ## True while the window shows a blocking event or mercy card, false for a non-blocking summary.
@@ -467,12 +468,20 @@ func show_mercy_result(
 ## Clamps the scrollable body height so the modal stays comfortably inside [param layout_h] (e.g. 720p or 1080p),
 ## keeping the antique-brass vertical scrollbar active whenever the text exceeds the clamped viewport.
 func fit_height(layout_h: float = 0.0) -> void:
+	_polish_guidance_pills()
 	var vh: float = layout_h
 	if vh <= 0.0:
 		vh = get_viewport_rect().size.y if is_inside_tree() else 1080.0
 	if vh <= 0.0:
 		vh = 1080.0
 	var safe_vh: float = maxf(320.0, vh - 24.0)
+	var scene_frame: Control = _scene_box.get_node_or_null("EventSceneFrame") as Control
+	if scene_frame != null:
+		var want_bh: float = SCENE_BANNER_HEIGHT_COMPACT if vh <= COMPACT_LAYOUT_H else SCENE_BANNER_HEIGHT
+		scene_frame.custom_minimum_size = Vector2(0.0, want_bh)
+		var art_rect: Control = scene_frame.get_node_or_null("Art") as Control
+		if art_rect != null:
+			art_rect.custom_minimum_size = Vector2(0.0, maxf(0.0, want_bh - 4.0))
 	# Bars attached by the map screen (talisman toggles, prep override) sit outside the scroll:
 	# measure them first (with the outer VBoxContainer separation of 8px) so ButtonsScroll respects the remaining budget.
 	var bars_h: float = 0.0
@@ -482,11 +491,11 @@ func fit_height(layout_h: float = 0.0) -> void:
 			bars_h += bar.get_combined_minimum_size().y + 8.0
 	var scene_h: float = (_scene_banner.get_combined_minimum_size().y + 8.0) if _scene_banner.visible else 0.0
 	var header_h: float = maxf(54.0, _header_banner.get_combined_minimum_size().y) + 8.0
-	var chrome_budget: float = maxf(CHROME_RESERVE_H, header_h + scene_h + 110.0)
+	var chrome_budget: float = maxf(190.0, header_h + scene_h + 76.0)
 	# Rich special-branch cards are far taller than one row: measure the real stack, and bound it so the
 	# body keeps room (the stack scrolls inside ButtonsScroll once it would exceed its viewport budget).
 	var measured_h: float = _buttons.get_combined_minimum_size().y
-	var buttons_full_h: float = maxf(float(_choice_count) * CHOICE_ROW_H, measured_h)
+	var buttons_full_h: float = maxf(float(_choice_count) * CHOICE_ROW_H, measured_h + 6.0)
 	var btn_frac: float = (
 		BUTTONS_MAX_VIEWPORT_FRACTION if vh <= COMPACT_LAYOUT_H else BUTTONS_MAX_VIEWPORT_FRACTION_WIDE
 	)
@@ -506,21 +515,20 @@ func fit_height(layout_h: float = 0.0) -> void:
 		content_h = maxf(content_h, 260.0)
 	var target_h: float = clampf(content_h + 12.0, BODY_MIN_HEIGHT, max_h)
 	_scroll.custom_minimum_size = Vector2(BODY_WIDTH, target_h)
-	# Overflow safety guard: if wrapped headers, badges, scene art, or external bars still push the modal past safe_vh,
-	# trim ButtonsScroll first (down to a minimum readable strip) and BodyScroll second so it never clips.
+	# Overflow safety guard: trim BodyScroll first so choices #1-#4 stay unclipped, then ButtonsScroll only if needed.
 	var total_h: float = get_combined_minimum_size().y
 	if total_h > safe_vh:
 		var excess: float = total_h - safe_vh
-		var btn_trim: float = minf(excess, maxf(0.0, buttons_h - 110.0))
-		if btn_trim > 0.0:
-			buttons_h -= btn_trim
-			_buttons_scroll.custom_minimum_size = Vector2(0.0, buttons_h)
-			excess -= btn_trim
+		var body_trim: float = minf(excess, maxf(0.0, target_h - BODY_MIN_HEIGHT))
+		if body_trim > 0.0:
+			target_h -= body_trim
+			_scroll.custom_minimum_size = Vector2(BODY_WIDTH, target_h)
+			excess -= body_trim
 		if excess > 0.0:
-			var body_trim: float = minf(excess, maxf(0.0, target_h - BODY_MIN_HEIGHT))
-			if body_trim > 0.0:
-				target_h -= body_trim
-				_scroll.custom_minimum_size = Vector2(BODY_WIDTH, target_h)
+			var btn_trim: float = minf(excess, maxf(0.0, buttons_h - 110.0))
+			if btn_trim > 0.0:
+				buttons_h -= btn_trim
+				_buttons_scroll.custom_minimum_size = Vector2(0.0, buttons_h)
 
 
 ## Schedules a single deferred [method fit_height] pass for the current frame, coalescing duplicate calls.
@@ -542,6 +550,7 @@ func _flush_fit_height() -> void:
 
 ## Rebuilds the modal Tab focus ring over all visible, enabled controls (including attached external bars).
 func refresh_focus_trap() -> void:
+	_polish_guidance_pills()
 	_trap_focus()
 
 
@@ -634,16 +643,40 @@ func _build_choice_card(index: int, ch: Dictionary, o: Dictionary) -> Button:
 		card.modulate = Color(1.0, 1.0, 1.0, 0.86 if is_locked else 0.84)
 	var col := _UI.vbox(card, 4)
 	var top := _UI.hbox(col, 8)
+	var is_en: bool = _loc() != null and _loc().active_locale().strip_edges().to_lower().begins_with("en")
 	var trait_badge: String = str(ch.get("trait_badge", ""))
-	var trait_display: String = str(ch.get("trait_label", trait_badge))
-	var label_txt: String = str(ch.get("label", ""))
+	var trait_display: String = str(ch.get("trait_label", trait_badge)).strip_edges()
+	var raw_label: String = str(ch.get("label", ""))
+	var parsed_trait: Dictionary = _extract_bracket_trait(raw_label)
+	if trait_display == "" and str(parsed_trait.get("trait", "")) != "":
+		trait_display = str(parsed_trait.get("trait", ""))
+		raw_label = str(parsed_trait.get("label", raw_label))
+	elif str(parsed_trait.get("trait", "")) != "":
+		raw_label = str(parsed_trait.get("label", raw_label))
+	var label_txt: String = _sanitize_chronicle_ids(raw_label, is_en)
 	var btn_text: String = "%d) %s" % [index + 1, label_txt]
-	if trait_display != "":
-		btn_text = "%d) [%s] %s" % [index + 1, trait_display, label_txt]
 	var b := _UI.btn(top, btn_text, Callable(), "Choice_%d" % index)
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if trait_display != "":
+		var trait_pill: PanelContainer = _UI.icon_pill(
+			top,
+			"status_star",
+			trait_display,
+			Color("#3A2614"),
+			Illustrated.BRASS,
+			Color("#F2D89B"),
+			12,
+			14,
+			"TraitBadge_%d" % index
+		)
+		trait_pill.focus_mode = Control.FOCUS_NONE
+		trait_pill.mouse_filter = Control.MOUSE_FILTER_STOP
+		TooltipLayer.set_tip(trait_pill, {"title": trait_display, "summary": label_txt})
+		var trait_meta := _UI.lbl(col, "[%s]" % trait_display, 0, null, false, &"", "TraitMeta_%d" % index)
+		trait_meta.visible = false
+		trait_meta.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	if is_special and not is_locked:
 		var badge_txt: String = _t("ui.centre.special_branch_badge")
@@ -780,9 +813,10 @@ func _build_choice_card(index: int, ch: Dictionary, o: Dictionary) -> Button:
 			)
 			hid_chip.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	elif out_summary != "":
+		var clean_summary: String = _sanitize_chronicle_ids(out_summary, is_en)
 		_UI.rtxt(
 			col,
-			_decorate_event_line(out_summary, 13, ""),
+			_decorate_event_line(clean_summary, 13, ""),
 			13,
 			Color(Illustrated.INK, 0.88),
 			true,
@@ -1120,9 +1154,19 @@ func _set_header_portrait(info: Dictionary) -> void:
 func _set_scene_banner(info: Dictionary, emblem_id: String, show_crest_fallback: bool) -> void:
 	_UI.clear(_scene_box)
 	var scene_tex: Texture2D = _resolve_scene_texture(info)
+	if scene_tex == null and show_crest_fallback:
+		var banner_path: String = _resolve_event_banner_path(info)
+		if banner_path != "" and ResourceLoader.exists(banner_path):
+			scene_tex = Illustrated.tex(banner_path)
+			if scene_tex == null:
+				scene_tex = load(banner_path) as Texture2D
 	if scene_tex != null:
+		var vh_now: float = get_viewport_rect().size.y if is_inside_tree() else 1080.0
+		var banner_h: float = (
+			SCENE_BANNER_HEIGHT_COMPACT if (vh_now > 0.0 and vh_now <= COMPACT_LAYOUT_H) else SCENE_BANNER_HEIGHT
+		)
 		var framed: PanelContainer = Illustrated.framed(
-			scene_tex, Vector2(BODY_WIDTH, SCENE_BANNER_HEIGHT), "", false, _loc(), true, true
+			scene_tex, Vector2(0.0, banner_h), "", false, _loc(), true, true
 		)
 		framed.name = "EventSceneFrame"
 		framed.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1235,6 +1279,150 @@ static func _resolve_portrait_texture(info: Dictionary) -> Texture2D:
 			if loaded != null:
 				return loaded
 	return null
+
+
+static func _resolve_event_banner_path(ev: Dictionary) -> String:
+	var direct_banner: String = str(ev.get("banner", "")).strip_edges()
+	if direct_banner.begins_with("res://") and ResourceLoader.exists(direct_banner):
+		return direct_banner
+	var parts: PackedStringArray = PackedStringArray([
+		direct_banner,
+		str(ev.get("category", "")),
+		str(ev.get("tag", "")),
+		str(ev.get("story_stage", "")),
+		str(ev.get("title", "")),
+		str(ev.get("text", "")),
+	])
+	for raw_t in Array(ev.get("tags", [])):
+		parts.append(str(raw_t))
+	var blob: String = TextNorm.fold(" ".join(parts))
+	const CATEGORY_RULES := [
+		["ambush", ["ambush", "phuc kich", "mai phuc", "fight", "raid", "giao dau", "chan duong", "duel"]],
+		["market", ["market", "bazaar", "merchant", "shop", "trade", "thuong hoi", "cho", "phien cho"]],
+		["alchemy", ["alchemy", "pill", "furnace", "herb", "cauldron", "luyen dan", "lo dan", "linh thao", "duoc"]],
+		["hermitage", ["hermitage", "abode", "cave", "meditat", "seclu", "dong phu", "be quan", "tinh that"]],
+		["sect", ["sect", "elder", "disciple", "pavilion", "hall", "tong mon", "truong lao", "de tu", "cac", "phai"]],
+		["spirit_vein", ["vein", "crystal", "qi", "spring", "gorge", "linh mach", "suoi", "hem nui"]],
+		["ruin", ["stele", "ruin", "ancient", "array", "tomb", "relic", "co tich", "tran phap", "bi canh", "co pho"]],
+	]
+	for rule in CATEGORY_RULES:
+		var slug: String = str(rule[0])
+		for kw in Array(rule[1]):
+			if blob.contains(str(kw)):
+				return "res://assets/art/ui_banners/event_%s.png" % slug
+	return "res://assets/art/ui_banners/event_road.png"
+
+
+static func _extract_bracket_trait(raw_label: String) -> Dictionary:
+	var s: String = raw_label.strip_edges()
+	if not s.contains("[") or not s.contains("]"):
+		return {"trait": "", "label": raw_label}
+	var re := RegEx.new()
+	re.compile("^\\[([^\\]]+)\\]\\s*(.*)$")
+	var m: RegExMatch = re.search(s)
+	if m != null:
+		var tr_name: String = m.get_string(1).strip_edges()
+		var rest: String = m.get_string(2).strip_edges()
+		if tr_name != "" and tr_name != "!" and rest != "":
+			return {"trait": tr_name, "label": rest}
+	return {"trait": "", "label": raw_label}
+
+
+static func _sanitize_chronicle_ids(raw: String, is_en: bool) -> String:
+	if raw == "" or not raw.contains("-"):
+		return raw
+	var out: String = raw
+	var re_clue := RegEx.new()
+	re_clue.compile("(?i)(mở manh mối|manh mối|uncover(?:s|ed)?\\s+chronicle|chronicle\\s+clue|clue)\\s+[A-Z]-[a-z0-9_]+-\\d+")
+	var repl_clue: String = "Uncover Chronicle" if is_en else "mở manh mối bí sử"
+	out = re_clue.sub(out, repl_clue, true)
+	var re_id := RegEx.new()
+	re_id.compile("\\b[A-Z]-[a-z0-9_]+-\\d+\\b")
+	out = re_id.sub(out, "Chronicle" if is_en else "bí sử", true)
+	return out
+
+
+func _polish_guidance_pills() -> void:
+	for node in _buttons.find_children("GuidanceOddsPill_*", "PanelContainer", true, false):
+		var pill := node as PanelContainer
+		if pill == null or pill.has_meta(&"_polished_odds_pill"):
+			continue
+		var lbl: Label = null
+		for ch in pill.get_children():
+			if ch is Label:
+				lbl = ch as Label
+				break
+		if lbl == null:
+			continue
+		var raw_txt: String = lbl.text.strip_edges()
+		var clean_txt: String = raw_txt
+		if clean_txt.begins_with("◆ "):
+			clean_txt = clean_txt.substr(2).strip_edges()
+		var has_qa_stats: bool = (
+			clean_txt.contains("trials")
+			or clean_txt.contains("floor")
+			or clean_txt.contains("CI_95")
+			or clean_txt.contains("±")
+			or clean_txt.contains("non-spoiler")
+		)
+		var detail_extra: String = ""
+		if has_qa_stats:
+			var segs: PackedStringArray = clean_txt.split(" · ")
+			if segs.size() >= 2:
+				clean_txt = "%s · %s" % [segs[0].strip_edges(), segs[1].strip_edges()]
+				var rem_segs: PackedStringArray = PackedStringArray()
+				for si in range(2, segs.size()):
+					rem_segs.append(segs[si].strip_edges())
+				detail_extra = " · ".join(rem_segs)
+		lbl.text = clean_txt
+		var fg: Color = lbl.get_theme_color(&"font_color")
+		pill.remove_child(lbl)
+		var row := _UI.hbox(pill, 5)
+		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var sym_tex: Texture2D = UiSymbols.tex("sym_odds")
+		if sym_tex != null:
+			var ic := _UI.tex_rect(row, sym_tex, Vector2(15, 15))
+			ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		lbl.add_theme_color_override(&"font_color", fg)
+		lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(lbl)
+		if detail_extra != "" and pill.has_meta(TooltipLayer.META):
+			var tip_v: Variant = pill.get_meta(TooltipLayer.META)
+			if tip_v is Dictionary:
+				var tip_d: Dictionary = (tip_v as Dictionary).duplicate(true)
+				if str(tip_d.get("fact", "")).strip_edges() == "":
+					tip_d["fact"] = detail_extra
+				TooltipLayer.set_tip(pill, tip_d)
+		pill.set_meta(&"_polished_odds_pill", true)
+	for wnode in _buttons.find_children("W6CautionChip_*", "PanelContainer", true, false):
+		var chip := wnode as PanelContainer
+		if chip == null or chip.has_meta(&"_polished_w6_chip"):
+			continue
+		var wlbl: Label = null
+		for ch in chip.get_children():
+			if ch is Label:
+				wlbl = ch as Label
+				break
+		if wlbl == null:
+			continue
+		var wtxt: String = wlbl.text.replace("[!] ", "").replace("[!]", "").replace("(non-spoiler W6)", "").replace("non-spoiler W6", "").strip_edges()
+		wlbl.text = wtxt
+		var wfg: Color = wlbl.get_theme_color(&"font_color")
+		chip.remove_child(wlbl)
+		var wrow := _UI.hbox(chip, 5)
+		wrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var warn_tex: Texture2D = UiSymbols.tex("status_warn")
+		if warn_tex != null:
+			var wic := _UI.tex_rect(wrow, warn_tex, Vector2(14, 14))
+			wic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			wic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		wlbl.add_theme_color_override(&"font_color", wfg)
+		wlbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		wlbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		wrow.add_child(wlbl)
+		chip.set_meta(&"_polished_w6_chip", true)
 
 
 static func _resolve_scene_texture(info: Dictionary) -> Texture2D:

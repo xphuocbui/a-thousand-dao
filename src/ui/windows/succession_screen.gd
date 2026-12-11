@@ -295,11 +295,18 @@ func _build() -> void:
 	_build_action_bar()
 
 
+func _is_en() -> bool:
+	var l: Loc = _loc()
+	return l != null and l.active_locale().strip_edges().to_lower().begins_with("en")
+
+
 func _build_sticky_header() -> void:
 	var k_total: int = karma_total()
 	var k_earn: int = karma_earned()
 	var k_carry: int = karma_carried()
 	var spent: int = total_cost()
+	var base_c: int = base_cost()
+	var extra_c: int = perk_extra()
 	var rem: int = maxi(0, k_total - spent)
 	var full_txt: String = _t(
 		"ui.succession.karma_nghiep_duyen_d_earned_d_carried_d_sele",
@@ -309,6 +316,31 @@ func _build_sticky_header() -> void:
 	var total_txt: String = parts[0].strip_edges() if parts.size() >= 3 else full_txt
 	var spent_txt: String = parts[1].strip_edges() if parts.size() >= 3 else str(spent)
 	var rem_txt: String = parts[2].strip_edges() if parts.size() >= 3 else str(rem)
+	if spent > 0:
+		var en: bool = _is_en()
+		var role_lbl: String = (
+			("heir" if _selected_kind == "heir" else "lineage")
+			if en
+			else ("hậu duệ" if _selected_kind == "heir" else "huyết mạch")
+		)
+		if base_c > 0 and extra_c > 0:
+			spent_txt = (
+				("Spend: %d Karma (%d %s + %d %s)" % [spent, base_c, role_lbl, extra_c, "perk" if extra_c == 1 else "perks"])
+				if en
+				else ("Chi: %d Nghiệp (%d %s + %d thiên mệnh)" % [spent, base_c, role_lbl, extra_c])
+			)
+		elif base_c > 0:
+			spent_txt = (
+				("Spend: %d Karma (%d %s)" % [spent, base_c, role_lbl])
+				if en
+				else ("Chi: %d Nghiệp (%d %s)" % [spent, base_c, role_lbl])
+			)
+		elif extra_c > 0:
+			spent_txt = (
+				("Spend: %d Karma (%d %s)" % [spent, extra_c, "perk" if extra_c == 1 else "perks"])
+				if en
+				else ("Chi: %d Nghiệp (%d thiên mệnh)" % [spent, extra_c])
+			)
 	var karma_tip := {
 		"title": _t("ui.succession.karma_nghiep_duyen"),
 		"fact": _t("ui.succession.total_earned_carried", {"p0": k_total, "p1": k_earn, "p2": k_carry}),
@@ -398,26 +430,40 @@ func _build_epitaph_and_karma(parent: Control, v: Dictionary) -> void:
 	_UI.wlbl(center, shown_ep, 14 if compact else 15, Illustrated.BONE, &"", "EpitaphText", true)
 	_UI.filigree_rule(center, 8.0, "MemorialFiligree")
 
-	# Inline lifetime highlights strip ([img:lifespan] / [img:renown] / [img:achievement_earned])
+	# Inline lifetime highlights strip: Age/Passing Year · Peak Realm · Karma Earned (never a dead "—")
+	var en_ep: bool = _is_en()
+	var realm_idx: int = _resolve_realm_index(v, dead_realm_s if dead_realm_s != "" else shown_ep)
 	var age_s: String = str(v.get("age_text", "")).strip_edges()
 	if age_s == "":
-		var yrs: int = int(roundf(float(v.get("age", v.get("years_lived", 0)))))
-		age_s = str(yrs) if yrs > 0 else "—"
-	var ren_v: int = int(v.get("renown", v.get("lineage_score", 0)))
-	var ren_s: String = str(ren_v) if ren_v > 0 else ("+%d" % karma_earned())
-	var ach_v: int = int(v.get("achievements_earned", v.get("achievements_count", -1)))
-	var ach_s: String = str(ach_v) if ach_v >= 0 else str(karma_total())
+		var yrs: int = int(roundf(float(v.get("age", v.get("years_lived", v.get("dead_age", 0))))))
+		if yrs > 0:
+			var max_life: int = int(roundf(float(v.get("lifespan", 0))))
+			if max_life > 0:
+				age_s = ("%d / %d yr" % [yrs, max_life]) if en_ep else ("%d / %d tuổi" % [yrs, max_life])
+			else:
+				age_s = ("Age %d" % yrs) if en_ep else ("%d tuổi" % yrs)
+		else:
+			var yr_val: int = int(v.get("year", v.get("death_year", 0)))
+			if yr_val <= 0:
+				yr_val = _extract_year_from_epitaph(shown_ep)
+			if yr_val > 0:
+				age_s = ("Year %d" % yr_val) if en_ep else ("Năm %d" % yr_val)
+			else:
+				age_s = "Life Complete" if en_ep else "Trọn kiếp"
+	var peak_realm_s: String = dead_realm_s if dead_realm_s != "" else _realm_display_name(realm_idx, en_ep)
+	var karma_earn_s: String = (
+		("+%d Karma" % karma_earned()) if en_ep else ("+%d Nghiệp duyên" % karma_earned())
+	)
 	var hi_parts: PackedStringArray = PackedStringArray([
 		UiSymbols.stat_bb("lifespan", age_s, 13, "#E8D9B5"),
-		UiSymbols.stat_bb("renown", ren_s, 13, "#E8D9B5"),
-		UiSymbols.stat_bb("achievement_earned", ach_s, 13, "#C9A25A"),
+		UiSymbols.stat_bb(UiSymbols.realm_id(realm_idx), peak_realm_s, 13, "#F0D99E"),
+		UiSymbols.stat_bb("sym_karma", karma_earn_s, 13, "#C9A25A"),
 	])
 	var hi_r: RichTextLabel = _UI.rtxt(
 		center, "   ·   ".join(hi_parts), 13, Illustrated.BONE, true, "MemorialHighlights", true
 	)
 	hi_r.theme_type_variation = &"WoodRichText"
 
-	var realm_idx: int = _resolve_realm_index(v, dead_realm_s if dead_realm_s != "" else shown_ep)
 	var rcrest: Control = Illustrated.realm_crest(realm_idx, 48.0, true)
 	rcrest.name = "MemorialRealmCrest"
 	prow.add_child(rcrest)
@@ -1147,31 +1193,55 @@ static func _make_karma_stat_pill(
 
 
 static func _origin_icon_id(oid: String) -> String:
-	match oid:
-		"tong_mon":
+	match oid.strip_edges().to_lower():
+		"tong_mon", "sect", "sect_disciple":
 			return "win_sect"
-		"tan_tu":
-			return "bubble_people"
-		"gia_toc", "noble":
+		"tan_tu", "wanderer", "loose", "loose_cultivator":
+			return "sym_travel"
+		"gia_toc", "noble", "clan", "clan_heir":
 			return "win_abode"
 	return "sym_karma"
 
 
 static func _make_origin_emblem(sym_id: String, active: bool = false) -> PanelContainer:
 	var bg: Color = Color("#341B12") if active else Color("#24150E")
-	var edge: Color = Illustrated.BRASS if active else Illustrated.BRASS_DIM
-	var p := _UI.panel(null, _UI.sb(bg, edge, 2 if active else 1, 14, 4.0, 4.0), "OriginEmblem")
-	p.custom_minimum_size = Vector2(28, 28)
+	var edge: Color = Color("#E6C068") if active else Illustrated.BRASS
+	var p := _UI.panel(
+		null,
+		_UI.sb(bg, edge, 2, 21, 5.0, 5.0, 2 if active else 1, Color(0.08, 0.04, 0.02, 0.35)),
+		"OriginEmblem"
+	)
+	p.custom_minimum_size = Vector2(42, 42)
 	p.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var t: Texture2D = UiSymbols.tex(sym_id)
+	if t == null:
+		t = UiSymbols.tex("sym_karma")
 	if t != null:
-		var ic: TextureRect = _UI.tex_rect(p, t, Vector2(18, 18), TextureRect.STRETCH_KEEP_ASPECT_CENTERED)
+		var ic: TextureRect = _UI.tex_rect(p, t, Vector2(26, 26), TextureRect.STRETCH_KEEP_ASPECT_CENTERED)
 		ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return p
+
+
+static func _extract_year_from_epitaph(ep: String) -> int:
+	if ep == "":
+		return 0
+	var re := RegEx.new()
+	re.compile("(?i)(?:year|năm)\\s+(\\d{2,5})")
+	var m: RegExMatch = re.search(ep)
+	if m != null and m.get_string(1).is_valid_int():
+		return int(m.get_string(1))
+	return 0
+
+
+static func _realm_display_name(idx: int, is_en: bool) -> String:
+	const EN_REALMS := ["Qi Refining", "Foundation Establishment", "Core Formation", "Nascent Soul", "Deity Transformation"]
+	const VI_REALMS := ["Luyện Khí", "Trúc Cơ", "Kết Đan", "Nguyên Anh", "Hóa Thần"]
+	var i: int = clampi(idx, 0, EN_REALMS.size() - 1)
+	return EN_REALMS[i] if is_en else VI_REALMS[i]
 
 
 static func _resolve_realm_index(d: Dictionary, realm_text: String) -> int:
@@ -1182,4 +1252,11 @@ static func _resolve_realm_index(d: Dictionary, realm_text: String) -> int:
 		var idx: int = UiSymbols.REALM_IDS.find(rid)
 		if idx >= 0:
 			return idx
+	var low: String = realm_text.to_lower()
+	if low.contains("four great realms"):
+		return 4
+	if low.contains("three great realms") or low.contains("three bottlenecks"):
+		return 3
+	if low.contains("two great realms"):
+		return 2
 	return 0

@@ -103,28 +103,34 @@ const SETTING_ICONS := {
 }
 
 const SETTING_GROUPS := {
-	"ui_scale": "display",
-	"reduced_motion": "display",
-	"colourblind": "display",
-	"tooltip_delay": "tooltips",
-	"tooltip_lock_delay": "tooltips",
-	"tooltip_close_grace": "tooltips",
-	"lock_timer": "tooltips",
-	"lock_middle": "tooltips",
-	"lock_click": "tooltips",
-	"letter_hotkeys": "gameplay",
-	"borders": "gameplay",
-	"fight_formation_diagram": "gameplay",
-	"outliner_open": "gameplay",
-	"spirit_stone_format": "gameplay",
-	"new_player_hints": "gameplay",
-	"audio_mute": "audio_lang",
-	"audio_master": "audio_lang",
-	"audio_music": "audio_lang",
-	"audio_ambience": "audio_lang",
-	"audio_sfx": "audio_lang",
-	"audio_ui": "audio_lang",
-	"locale": "audio_lang",
+	"ui_scale": "accessibility_tooltips",
+	"reduced_motion": "accessibility_tooltips",
+	"colourblind": "accessibility_tooltips",
+	"tooltip_delay": "accessibility_tooltips",
+	"tooltip_lock_delay": "accessibility_tooltips",
+	"tooltip_close_grace": "accessibility_tooltips",
+	"lock_timer": "accessibility_tooltips",
+	"lock_middle": "accessibility_tooltips",
+	"lock_click": "accessibility_tooltips",
+	"letter_hotkeys": "map_interface",
+	"borders": "map_interface",
+	"fight_formation_diagram": "map_interface",
+	"outliner_open": "map_interface",
+	"spirit_stone_format": "map_interface",
+	"new_player_hints": "map_interface",
+	"audio_mute": "audio",
+	"audio_master": "audio",
+	"audio_music": "audio",
+	"audio_ambience": "audio",
+	"audio_sfx": "audio",
+	"audio_ui": "audio",
+	"locale": "language_notifications",
+}
+const SETTING_GROUP_HEADERS := {
+	"accessibility_tooltips": "Accessibility & Tooltips",
+	"map_interface": "Map & Interface",
+	"audio": "Audio",
+	"language_notifications": "Language & Notifications",
 }
 const SCROLL_TRACK_BG := Color(0.165, 0.102, 0.071, 0.22)
 const SCROLL_TRACK_BORDER := Color(0.369, 0.263, 0.086, 0.35)
@@ -188,6 +194,7 @@ var _new_origin: String = "tan_tu"
 var _new_name: String = "Lâm Phong"
 var _new_seed: String = ""
 var _notif_open: bool = false
+var _reset_scroll_pending: bool = false
 var _connected_viewport: Viewport = null
 
 
@@ -263,6 +270,7 @@ func _init() -> void:
 	frame.add_child(_close)
 	_UI.filigree_rule(box, 6.0, "HeaderFiligree")
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll.follow_focus = false
 	_UI.ctl(_scroll, {"min": Vector2(480, 410), "sfv": Control.SIZE_EXPAND_FILL})
 	_style_scrollbar(_scroll.get_v_scroll_bar())
 	box.add_child(_scroll)
@@ -529,6 +537,7 @@ func _build() -> void:
 	_back.visible = (_page != "menu") and (not _settings_only)
 	_back.disabled = _busy
 	_scroll.scroll_vertical = 0
+	_reset_scroll_pending = true
 	var hdr_sym: String = "win_character"
 	match _page:
 		"menu":
@@ -583,6 +592,9 @@ func _trap_focus() -> void:
 func _refit_current() -> void:
 	if visible:
 		fit_height(_layout_h)
+		if _reset_scroll_pending:
+			_reset_scroll_pending = false
+			_scroll.scroll_vertical = 0
 
 
 func _on_viewport_resized() -> void:
@@ -1190,6 +1202,26 @@ func _row_a11y_name(label_text: String, s: Dictionary) -> String:
 	return ("%s, %s" % [base, badge]) if badge != "" else base
 
 
+func _add_settings_section_header(group_id: String, add_top_gap: bool) -> void:
+	var title_raw: String = str(SETTING_GROUP_HEADERS.get(group_id, ""))
+	if title_raw == "":
+		return
+	var wrap := MarginContainer.new()
+	wrap.name = "SettingsSection_" + group_id
+	wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	wrap.add_theme_constant_override(&"margin_top", 4 if add_top_gap else 0)
+	wrap.add_theme_constant_override(&"margin_bottom", 1)
+	_box.add_child(wrap)
+	var hdr := _UI.hbox(wrap, 6, "SettingsHeader_" + group_id, true)
+	hdr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var title_lbl := _UI.lbl(
+		hdr, _t_dyn(title_raw).to_upper(), 11, Illustrated.GILT, false, &"RowLabel", "SettingsHeaderLabel_" + group_id
+	)
+	_UI.ctl(title_lbl, {"sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE})
+	var rule := _UI.filigree_rule(hdr, 6.0, "SettingsDivider_" + group_id)
+	rule.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+
+
 func _build_settings() -> void:
 	if settings == null:
 		_line(_t("ui.menu.settings_are_not_available"))
@@ -1199,9 +1231,10 @@ func _build_settings() -> void:
 			"panel", Illustrated.recess(Illustrated.GROUND, Illustrated.SEPIA, 1, 4.0, 2)
 		)
 	if _box != null and _box.get_parent() is PanelContainer:
-		(_box.get_parent() as PanelContainer).add_theme_stylebox_override(
-			"panel", Illustrated.recess(Illustrated.PAPER, Color(Illustrated.SEPIA, 0.85), 1, 6.0, 2)
-		)
+		var box_sb: StyleBoxFlat = Illustrated.recess(Illustrated.PAPER, Color(Illustrated.SEPIA, 0.85), 1, 6.0, 2)
+		box_sb.content_margin_top = 8.0
+		box_sb.content_margin_bottom = 6.0
+		(_box.get_parent() as PanelContainer).add_theme_stylebox_override("panel", box_sb)
 	if _box is VBoxContainer:
 		(_box as VBoxContainer).add_theme_constant_override("separation", 2)
 	var labels := {
@@ -1239,9 +1272,8 @@ func _build_settings() -> void:
 	var setting_keys: Array = settings.keys()
 	for key in setting_keys:
 		var grp: String = str(SETTING_GROUPS.get(key, ""))
-		if prev_group != "" and grp != "" and grp != prev_group:
-			_UI.filigree_rule(_box, 6.0, "SettingsDivider_" + grp)
-		if grp != "":
+		if grp != "" and grp != prev_group:
+			_add_settings_section_header(grp, prev_group != "")
 			prev_group = grp
 		if key == "new_player_hints":
 			has_hints_key = true
@@ -1387,8 +1419,8 @@ func _build_settings() -> void:
 			}
 		)
 	# Collapsible Notification Settings (mute non-blocking alert kinds; blocking alerts can never be muted).
-	if not setting_keys.is_empty():
-		_UI.filigree_rule(_box, 6.0, "SettingsDivider_notifications")
+	if not setting_keys.is_empty() and prev_group != "language_notifications":
+		_add_settings_section_header("language_notifications", prev_group != "")
 	var muted_cnt: int = 0
 	for mk in muted_alert_kinds:
 		if bool(muted_alert_kinds.get(mk, false)):

@@ -693,10 +693,11 @@ func _build_b2_header(
 	tiles.add_child(t_swarm)
 	var vit_pct: float = float(vit.get("pct", 0.0))
 	var v_mit: float = float(vit.get("v_mit", 1.0))
+	var vit_mit_lbl: String = _clean_beasts_text(_t("ui.beasts.v_mit", {"p0": "%.2f" % (v_mit)}))
 	var t_vit: PanelContainer = _summary_tile(
 		_t("ui.char.vital_short.khi_huyet"),
 		"%+.0f%%" % vit_pct,
-		_t("ui.beasts.v_mit", {"p0": "%.2f" % (v_mit)}),
+		vit_mit_lbl,
 		is_comp,
 		"sym_hp"
 	)
@@ -708,7 +709,7 @@ func _build_b2_header(
 		{
 			"id": "bd_vitality",
 			"title": _t("ui.beasts.companion_vitality_endurance"),
-			"fact": "%+.1f%% (V_mit ×%.2f)" % [vit_pct, v_mit],
+			"fact": "%+.1f%% (%s)" % [vit_pct, vit_mit_lbl],
 			"lines": vit_lines
 		}
 	)
@@ -768,7 +769,7 @@ func _build_b2_header(
 		&"TextButton"
 	)
 	_set_btn_icon(feed_btn, "lt", 16)
-	var feed_lines: Array = [_t("ui.beasts.step_13b_payment_order_1_natal_spirit_beast")]
+	var feed_lines: Array = [_clean_beasts_text(_t("ui.beasts.step_13b_payment_order_1_natal_spirit_beast"))]
 	feed_lines.append_array(_RefiningWindow.format_breakdown_steps(Dictionary(bds.get("feed", {})), _loc()))
 	(
 		TooltipLayer
@@ -776,7 +777,7 @@ func _build_b2_header(
 			feed_btn,
 			{
 				"id": "bd_total_feed",
-				"title": _t("ui.beasts.seasonal_companion_upkeep_f4_f5"),
+				"title": _clean_beasts_text(_t("ui.beasts.seasonal_companion_upkeep_f4_f5")),
 				"fact":
 				_t(
 					"ui.beasts.linh_thach_season_feed_cut",
@@ -796,6 +797,23 @@ func _build_b2_header(
 static func _has_warn_prefix(raw: String) -> bool:
 	var s: String = raw.strip_edges()
 	return s.begins_with("[!]")
+
+
+func _clean_beasts_text(raw: String) -> String:
+	var l: Loc = _loc()
+	var is_en: bool = l == null or l.active_locale().strip_edges().to_lower().begins_with("en")
+	var out: String = raw
+	out = out.replace("V_mit", "Vitality Shield" if is_en else "Giảm thương")
+	out = out.replace("(craft_fuel)", "(Refining Fuel)" if is_en else "(Nhiên liệu luyện chế)")
+	out = out.replace("craft_fuel", "Refining Fuel" if is_en else "Nhiên liệu luyện chế")
+	out = out.replace("V_evolve", "Evolution Value" if is_en else "Giá trị tiến hóa")
+	out = out.replace("V_core", "Advancement Value" if is_en else "Giá trị đột phá")
+	out = out.replace("N_deploy_min", "minimum deployment" if is_en else "mức xuất chiến tối thiểu")
+	out = out.replace("(resource_kind == \"beast\")", "")
+	out = out.replace("Step 13b payment order:", "Upkeep priority:" if is_en else "Thứ tự thanh toán:")
+	out = out.replace("Step 13b order:", "Upkeep priority:" if is_en else "Thứ tự thanh toán:")
+	out = out.replace(" (F4/F5)", "").replace(" (F4)", "").replace(" (F5)", "").replace(" (F3)", "")
+	return out.strip_edges()
 
 
 static func _strip_warn_prefix(raw: String) -> String:
@@ -1514,10 +1532,10 @@ func _build_beast_detail(
 
 	# Seasonal Upkeep (Breakdown #5)
 	var feed_lines: Array = _RefiningWindow.format_breakdown_steps(Dictionary(bds.get("feed", {})), _loc())
-	feed_lines.append(_t("ui.beasts.step_13b_order_1_natal_spirit_beast_2_remain"))
+	feed_lines.append(_clean_beasts_text(_t("ui.beasts.step_13b_order_1_natal_spirit_beast_2_remain")))
 	var feed_tip := {
 		"id": "bd_beast_feed:" + bid,
-		"title": _t("ui.beasts.seasonal_beast_upkeep_f4"),
+		"title": _clean_beasts_text(_t("ui.beasts.seasonal_beast_upkeep_f4")),
 		"fact": _t("ui.beasts.linh_thach_season", {"p0": int(b.get("feed_bill", 0))}),
 		"lines": feed_lines
 	}
@@ -1557,11 +1575,13 @@ func _build_beast_detail(
 	else:
 		var adv_bd: Dictionary = Dictionary(bds.get("advance_odds", {}))
 		var adv_lines: Array = [
-			_t(
-				"ui.beasts.spends_1_season_fuel_linh_thach_craft_fuel",
-				{"p0": HudReadouts.stones_text(float(b.get("advance_fuel", 0)))}
+			_clean_beasts_text(
+				_t(
+					"ui.beasts.spends_1_season_fuel_linh_thach_craft_fuel",
+					{"p0": HudReadouts.stones_text(float(b.get("advance_fuel", 0)))}
+				)
 			),
-			_t("ui.beasts.requires_1_beast_material_resource_kind_beas")
+			_clean_beasts_text(_t("ui.beasts.requires_1_beast_material_resource_kind_beas"))
 		]
 		adv_lines.append_array(_RefiningWindow.format_breakdown_steps(adv_bd, _loc()))
 		TooltipLayer.set_tip(
@@ -1670,7 +1690,7 @@ func _build_beast_detail(
 			{
 				"id": "tend_pre:" + bid,
 				"title": _t("ui.beasts.tend_spirit_beast"),
-				"fact": _t("ui.beasts.spends_1_season_linh_thach_craft_fuel", {"p0": tend_cost}),
+				"fact": _clean_beasts_text(_t("ui.beasts.spends_1_season_linh_thach_craft_fuel", {"p0": tend_cost})),
 				"summary": _t("ui.beasts.clears_injury_and_restores_15_loyalty")
 			}
 		)
@@ -1680,7 +1700,9 @@ func _build_beast_detail(
 				"key": "tend:" + bid,
 				"action": "tend_beast",
 				"args": [bid],
-				"text": _t("ui.beasts.tend_spends_1_season_and_linh_thach_craft_fu", {"p0": disp, "p1": tend_cost}),
+				"text": _clean_beasts_text(
+					_t("ui.beasts.tend_spends_1_season_and_linh_thach_craft_fu", {"p0": disp, "p1": tend_cost})
+				),
 				"commit_label": _t("ui.beasts.tend_beast"),
 				"spends_season": true
 			}
@@ -1988,7 +2010,7 @@ func _build_colony_detail(
 					{
 						"id": "wake_pre:" + cid + ":" + m_key,
 						"title": _t("ui.beasts.wake_colony", {"p0": m_key.capitalize()}),
-						"fact": _t("ui.beasts.upfront_fee_linh_thach_craft_fuel", {"p0": m_feed}),
+						"fact": _clean_beasts_text(_t("ui.beasts.upfront_fee_linh_thach_craft_fuel", {"p0": m_feed})),
 						"summary": _t("ui.beasts.burns_maintain_feed_immediately_and_locks_re"),
 					}
 				)
@@ -2241,7 +2263,7 @@ func _build_colony_detail(
 	if dep > 0 and dep < n_dep_min:
 		_warn_notice(
 			dep_sec,
-			_t("ui.beasts.deploy_is_below_n_deploy_min_status_effect_p", {"p0": dep, "p1": n_dep_min}),
+			_clean_beasts_text(_t("ui.beasts.deploy_is_below_n_deploy_min_status_effect_p", {"p0": dep, "p1": n_dep_min})),
 			Illustrated.CINNABAR,
 			0,
 			"PayloadSuppressedWarning",
@@ -2263,12 +2285,14 @@ func _build_colony_detail(
 	else:
 		var ev_bd: Dictionary = Dictionary(bds.get("evolve_odds", {}))
 		var ev_lines: Array = [
-			_t(
-				"ui.beasts.spends_1_season_fuel_linh_thach_craft_fuel_v",
-				{
-					"p0": HudReadouts.stones_text(float(c.get("evolve_fuel", 0))),
-					"p1": HudReadouts.stones_text(float(c.get("v_evolve", 0)))
-				}
+			_clean_beasts_text(
+				_t(
+					"ui.beasts.spends_1_season_fuel_linh_thach_craft_fuel_v",
+					{
+						"p0": HudReadouts.stones_text(float(c.get("evolve_fuel", 0))),
+						"p1": HudReadouts.stones_text(float(c.get("v_evolve", 0)))
+					}
+				)
 			),
 			_t("ui.beasts.survivors_0_20_on_success_0_60_on_failure")
 		]
@@ -3691,8 +3715,8 @@ static func sample_view() -> Dictionary:
 				"total": 20.0,
 				"steps":
 				[
-					{"label": "companion_health_pct", "op": "=", "value": 20.0, "after": 20.0},
-					{"label": "V_mit", "op": "x", "value": 0.833, "after": 16.66}
+					{"label": "Companion Vitality", "op": "=", "value": 20.0, "after": 20.0},
+					{"label": "Vitality Shield", "op": "x", "value": 0.833, "after": 16.66}
 				]
 			},
 			"mount":

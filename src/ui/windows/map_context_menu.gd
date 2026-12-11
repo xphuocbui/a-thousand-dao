@@ -214,6 +214,7 @@ func open_at(
 	_header_emblem.texture = hdr_tex
 	_header_emblem_frame.visible = hdr_tex != null
 
+	var header_has_coords: bool = _has_coords(clean_title) or _has_coords(clean_sub)
 	var first_enabled: Button = null
 	for idx in items.size():
 		if not (items[idx] is Dictionary):
@@ -221,6 +222,8 @@ func open_at(
 		var item: Dictionary = items[idx] as Dictionary
 		var action_id: String = str(item.get("id", ""))
 		var label_txt: String = str(item.get("label", "")).strip_edges()
+		if action_id == "tile" and header_has_coords:
+			label_txt = _strip_trailing_coords(label_txt)
 		var tag_txt: String = str(item.get("tag", "")).strip_edges()
 		var payload_copy: Dictionary = Dictionary(item.get("payload", {})).duplicate(true)
 		var is_disabled: bool = bool(item.get("disabled", false))
@@ -419,16 +422,49 @@ func _build_option_button(
 				2.0
 			)
 		)
-		var tag_lbl := Label.new()
-		tag_lbl.name = "OptionTagLabel"
-		tag_lbl.text = tag_txt
-		tag_lbl.add_theme_font_size_override("font_size", 11)
-		tag_lbl.add_theme_color_override(
-			"font_color", Color("#8E7E67") if is_disabled else (pal["fg"] as Color)
-		)
-		tag_lbl.theme_type_variation = &"WoodLabel"
-		tag_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		tag_panel.add_child(tag_lbl)
+		var tag_fg: Color = Color("#8E7E67") if is_disabled else (pal["fg"] as Color)
+		var qi_tex: Texture2D = UiSymbols.tex("sym_qi") if action_id == "tile" else null
+		var qi_idx: int = _find_qi_token_index(tag_txt) if qi_tex != null else -1
+		if qi_tex != null and qi_idx >= 0:
+			var tag_row := _UI.hbox(tag_panel, 3, "OptionTagRow")
+			tag_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var prefix_s: String = tag_txt.substr(0, qi_idx).strip_edges()
+			var qi_s: String = tag_txt.substr(qi_idx).strip_edges()
+			if prefix_s != "":
+				var pre_lbl := Label.new()
+				pre_lbl.name = "OptionTagPrefix"
+				pre_lbl.text = prefix_s
+				pre_lbl.add_theme_font_size_override("font_size", 11)
+				pre_lbl.add_theme_color_override("font_color", tag_fg)
+				pre_lbl.theme_type_variation = &"WoodLabel"
+				pre_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+				pre_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				tag_row.add_child(pre_lbl)
+			var qi_ic: TextureRect = _UI.tex_rect(
+				tag_row, qi_tex, Vector2(14, 14), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "OptionTagQiIcon"
+			)
+			qi_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			qi_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			if is_disabled:
+				qi_ic.modulate = Color(1.0, 1.0, 1.0, 0.45)
+			var tag_lbl := Label.new()
+			tag_lbl.name = "OptionTagLabel"
+			tag_lbl.text = qi_s
+			tag_lbl.add_theme_font_size_override("font_size", 11)
+			tag_lbl.add_theme_color_override("font_color", tag_fg)
+			tag_lbl.theme_type_variation = &"WoodLabel"
+			tag_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			tag_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			tag_row.add_child(tag_lbl)
+		else:
+			var tag_lbl := Label.new()
+			tag_lbl.name = "OptionTagLabel"
+			tag_lbl.text = tag_txt
+			tag_lbl.add_theme_font_size_override("font_size", 11)
+			tag_lbl.add_theme_color_override("font_color", tag_fg)
+			tag_lbl.theme_type_variation = &"WoodLabel"
+			tag_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			tag_panel.add_child(tag_lbl)
 		content.add_child(tag_panel)
 
 	TooltipLayer.set_clickable(btn, not is_disabled)
@@ -446,6 +482,26 @@ func _build_option_button(
 			option_selected.emit(act, pl)
 	)
 	return btn
+
+
+static func _has_coords(text: String) -> bool:
+	var re := RegEx.new()
+	re.compile("\\(\\s*-?\\d+\\s*,\\s*-?\\d+\\s*\\)")
+	return re.search(text) != null
+
+
+static func _strip_trailing_coords(text: String) -> String:
+	var re := RegEx.new()
+	re.compile("\\s*\\(\\s*-?\\d+\\s*,\\s*-?\\d+\\s*\\)\\s*$")
+	var stripped: String = re.sub(text, "", false).strip_edges()
+	return stripped if stripped != "" else text
+
+
+static func _find_qi_token_index(text: String) -> int:
+	var re := RegEx.new()
+	re.compile("(?i)(?:\\bqi\\b|linh\\s+khí|灵气)")
+	var m: RegExMatch = re.search(text)
+	return m.get_start() if m != null else -1
 
 
 static func _header_emblem_id(items: Array) -> String:

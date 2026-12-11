@@ -11,10 +11,10 @@ signal layout_changed(expanded: bool)
 
 const _W := preload("res://src/ui/windows/window_ui_helpers.gd")
 
-## Expanded HUD card width in layout pixels (fits cleanly beside Z2 at both 1280x720 and 1920x1080).
-const EXPANDED_WIDTH: float = 248.0
+## Expanded single-line HUD pill width in layout pixels (keeps NE coastline clear at 1280x720 and 1920x1080).
+const EXPANDED_WIDTH: float = 216.0
 ## Collapsed icon pill width/height in layout pixels.
-const COLLAPSED_SIZE: float = 34.0
+const COLLAPSED_SIZE: float = 32.0
 ## Music volume increment/decrement applied by the `-` and `+` buttons.
 const VOLUME_STEP: int = 10
 
@@ -35,6 +35,7 @@ var loc: Loc = null
 var _audio: AudioManager = null
 var _settings: PlayerSettings = null
 var _expanded: bool = true
+var _volume_open: bool = false
 var _paused: bool = false
 var _muted: bool = false
 var _volume_pct: int = 80
@@ -45,6 +46,7 @@ var _syncing_settings: bool = false
 var _root_vbox := VBoxContainer.new()
 var _top_row := HBoxContainer.new()
 var _volume_row := HBoxContainer.new()
+var _vol_drawer := HBoxContainer.new()
 var _toggle_btn := Button.new()
 var _toggle_glyph := Control.new()
 var _track_label := Label.new()
@@ -54,6 +56,8 @@ var _skip_btn := Button.new()
 var _skip_glyph := Control.new()
 var _mute_btn := Button.new()
 var _mute_glyph := Control.new()
+var _vol_drawer_btn := Button.new()
+var _vol_drawer_glyph := Control.new()
 var _vol_down_btn := Button.new()
 var _vol_slider := HSlider.new()
 var _vol_up_btn := Button.new()
@@ -136,6 +140,26 @@ func toggle_expanded() -> void:
 	set_expanded(not _expanded)
 
 
+## Expands or collapses the secondary volume-slider drawer underneath the single-line pill.
+func set_volume_open(open: bool) -> void:
+	if _volume_open == open:
+		return
+	_volume_open = open
+	if _volume_open and not _expanded:
+		_expanded = true
+	_apply_expanded_state(true)
+
+
+## Returns true when the secondary volume-slider drawer is expanded beneath the pill.
+func is_volume_open() -> bool:
+	return _volume_open
+
+
+## Toggles the secondary volume-slider drawer beneath the single-line pill.
+func toggle_volume_open() -> void:
+	set_volume_open(not _volume_open)
+
+
 ## Returns the target horizontal width in layout pixels for the current expanded/collapsed state.
 func preferred_width() -> float:
 	return EXPANDED_WIDTH if _expanded else COLLAPSED_SIZE
@@ -184,21 +208,23 @@ func _disconnect_sources() -> void:
 
 
 func _build_ui() -> void:
-	_sb_expanded = _W.sb(_COL_WOOD_BG, _COL_BRASS, 2, 4, 8.0, 5.0, 6, Color(0.05, 0.03, 0.02, 0.58))
-	_sb_collapsed = _W.sb(_COL_WOOD_BG, _COL_BRASS, 2, 5, 4.0, 4.0, 6, Color(0.05, 0.03, 0.02, 0.58))
+	_sb_expanded = _W.sb(_COL_WOOD_BG, _COL_BRASS, 1, 14, 6.0, 3.0, 5, Color(0.05, 0.03, 0.02, 0.52))
+	_sb_expanded.border_width_top = 2
+	_sb_collapsed = _W.sb(_COL_WOOD_BG, _COL_BRASS, 1, 14, 3.0, 3.0, 5, Color(0.05, 0.03, 0.02, 0.52))
+	_sb_collapsed.border_width_top = 2
 
 	_root_vbox.name = "MusicPlayerVBox"
 	_root_vbox.add_theme_constant_override("separation", 4)
 	add_child(_root_vbox)
 
-	# Row 1: Collapse/expand music-note button + Track Title + Play/Pause + Skip
+	# Row 1 (single-line pill): [♪] [Track Title (clipped)] [⏸] [⏭] [🔊] [▾]
 	_top_row.name = "MusicTopRow"
-	_top_row.add_theme_constant_override("separation", 4)
+	_top_row.add_theme_constant_override("separation", 3)
 	_top_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	_root_vbox.add_child(_top_row)
 
 	_toggle_btn.name = "MusicToggleBtn"
-	_toggle_btn.custom_minimum_size = Vector2(24, 24)
+	_toggle_btn.custom_minimum_size = Vector2(22, 22)
 	_toggle_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_style_icon_button(_toggle_btn, false)
 	_attach_glyph(_toggle_btn, _toggle_glyph, _draw_note_glyph)
@@ -212,12 +238,12 @@ func _build_ui() -> void:
 	_track_label.clip_text = true
 	_track_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_track_label.mouse_filter = Control.MOUSE_FILTER_PASS
-	_track_label.add_theme_font_size_override(&"font_size", 12)
+	_track_label.add_theme_font_size_override(&"font_size", 11)
 	_track_label.add_theme_color_override(&"font_color", _COL_BONE)
 	_top_row.add_child(_track_label)
 
 	_play_pause_btn.name = "MusicPlayPauseBtn"
-	_play_pause_btn.custom_minimum_size = Vector2(24, 24)
+	_play_pause_btn.custom_minimum_size = Vector2(22, 22)
 	_play_pause_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_style_icon_button(_play_pause_btn, false)
 	_attach_glyph(_play_pause_btn, _play_pause_glyph, _draw_play_pause_glyph)
@@ -225,63 +251,79 @@ func _build_ui() -> void:
 	_top_row.add_child(_play_pause_btn)
 
 	_skip_btn.name = "MusicSkipBtn"
-	_skip_btn.custom_minimum_size = Vector2(24, 24)
+	_skip_btn.custom_minimum_size = Vector2(22, 22)
 	_skip_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_style_icon_button(_skip_btn, false)
 	_attach_glyph(_skip_btn, _skip_glyph, _draw_skip_glyph)
 	_skip_btn.pressed.connect(_on_skip_pressed)
 	_top_row.add_child(_skip_btn)
 
-	# Row 2: Mute toggle + Volume Down (-) + HSlider (0..100) + Volume Up (+) + Percentage readout
+	# Inline volume cluster on the single-line pill: Mute toggle + Volume slider drawer chevron
 	_volume_row.name = "MusicVolumeRow"
-	_volume_row.add_theme_constant_override("separation", 4)
+	_volume_row.add_theme_constant_override("separation", 2)
 	_volume_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	_root_vbox.add_child(_volume_row)
+	_top_row.add_child(_volume_row)
 
 	_mute_btn.name = "MusicMuteBtn"
 	_mute_btn.toggle_mode = true
-	_mute_btn.custom_minimum_size = Vector2(24, 24)
+	_mute_btn.custom_minimum_size = Vector2(22, 22)
 	_mute_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_style_icon_button(_mute_btn, true)
 	_attach_glyph(_mute_btn, _mute_glyph, _draw_mute_glyph)
 	_mute_btn.toggled.connect(_on_mute_toggled)
 	_volume_row.add_child(_mute_btn)
 
+	_vol_drawer_btn.name = "MusicVolDrawerBtn"
+	_vol_drawer_btn.toggle_mode = true
+	_vol_drawer_btn.custom_minimum_size = Vector2(16, 22)
+	_vol_drawer_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_style_icon_button(_vol_drawer_btn, false)
+	_attach_glyph(_vol_drawer_btn, _vol_drawer_glyph, _draw_vol_drawer_glyph)
+	_vol_drawer_btn.pressed.connect(toggle_volume_open)
+	_volume_row.add_child(_vol_drawer_btn)
+
+	# Collapsible Row 2 drawer (hidden by default): Volume Down (-) + HSlider (0..100) + Volume Up (+) + %
+	_vol_drawer.name = "MusicVolumeDrawer"
+	_vol_drawer.add_theme_constant_override("separation", 4)
+	_vol_drawer.alignment = BoxContainer.ALIGNMENT_CENTER
+	_vol_drawer.visible = false
+	_root_vbox.add_child(_vol_drawer)
+
 	_vol_down_btn.name = "MusicVolDownBtn"
 	_vol_down_btn.text = "−"
-	_vol_down_btn.custom_minimum_size = Vector2(22, 22)
+	_vol_down_btn.custom_minimum_size = Vector2(20, 20)
 	_vol_down_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_style_step_button(_vol_down_btn)
 	_vol_down_btn.pressed.connect(_step_volume.bind(-VOLUME_STEP))
-	_volume_row.add_child(_vol_down_btn)
+	_vol_drawer.add_child(_vol_down_btn)
 
 	_vol_slider.name = "MusicVolSlider"
 	_vol_slider.min_value = 0.0
 	_vol_slider.max_value = 100.0
 	_vol_slider.step = 1.0
 	_vol_slider.value = float(_volume_pct)
-	_vol_slider.custom_minimum_size = Vector2(100, 20)
+	_vol_slider.custom_minimum_size = Vector2(96, 18)
 	_vol_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_vol_slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_style_volume_slider(_vol_slider)
 	_vol_slider.value_changed.connect(_on_slider_value_changed)
-	_volume_row.add_child(_vol_slider)
+	_vol_drawer.add_child(_vol_slider)
 
 	_vol_up_btn.name = "MusicVolUpBtn"
 	_vol_up_btn.text = "+"
-	_vol_up_btn.custom_minimum_size = Vector2(22, 22)
+	_vol_up_btn.custom_minimum_size = Vector2(20, 20)
 	_vol_up_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_style_step_button(_vol_up_btn)
 	_vol_up_btn.pressed.connect(_step_volume.bind(VOLUME_STEP))
-	_volume_row.add_child(_vol_up_btn)
+	_vol_drawer.add_child(_vol_up_btn)
 
 	_vol_pct_label.name = "MusicVolPctLabel"
-	_vol_pct_label.custom_minimum_size = Vector2(36, 0)
+	_vol_pct_label.custom_minimum_size = Vector2(34, 0)
 	_vol_pct_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_vol_pct_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_vol_pct_label.add_theme_font_size_override(&"font_size", 11)
 	_vol_pct_label.add_theme_color_override(&"font_color", Color("#DFC896"))
-	_volume_row.add_child(_vol_pct_label)
+	_vol_drawer.add_child(_vol_pct_label)
 
 
 func _apply_expanded_state(emit_sig: bool) -> void:
@@ -289,9 +331,18 @@ func _apply_expanded_state(emit_sig: bool) -> void:
 	_play_pause_btn.visible = _expanded
 	_skip_btn.visible = _expanded
 	_volume_row.visible = _expanded
+	_vol_drawer.visible = _expanded and _volume_open
+	_vol_drawer_btn.set_pressed_no_signal(_volume_open)
+	if _sb_expanded != null:
+		var r: int = 8 if _vol_drawer.visible else 14
+		_sb_expanded.corner_radius_top_left = r
+		_sb_expanded.corner_radius_top_right = r
+		_sb_expanded.corner_radius_bottom_left = r
+		_sb_expanded.corner_radius_bottom_right = r
 	add_theme_stylebox_override(&"panel", _sb_expanded if _expanded else _sb_collapsed)
 	custom_minimum_size = Vector2(EXPANDED_WIDTH, 0.0) if _expanded else Vector2(COLLAPSED_SIZE, COLLAPSED_SIZE)
 	_toggle_glyph.queue_redraw()
+	_vol_drawer_glyph.queue_redraw()
 	_sync_tooltips_and_a11y()
 	reset_size()
 	if emit_sig:
@@ -454,6 +505,8 @@ func _sync_tooltips_and_a11y() -> void:
 	var sl_txt: String = _t("ui.audio.volume_slider", {"pct": _volume_pct})
 	_vol_slider.accessibility_name = sl_txt
 	TooltipLayer.set_tip(_vol_slider, sl_txt)
+	_vol_drawer_btn.accessibility_name = sl_txt
+	TooltipLayer.set_tip(_vol_drawer_btn, sl_txt)
 
 
 func _build_toggle_tooltip(_local_pos: Vector2) -> Dictionary:
@@ -650,3 +703,11 @@ func _draw_mute_glyph() -> void:
 	else:
 		_mute_glyph.draw_arc(c + Vector2(1.5, 0.0), 3.0, -0.75, 0.75, 8, _COL_BRASS, 1.3, true)
 		_mute_glyph.draw_arc(c + Vector2(1.5, 0.0), 5.2, -0.75, 0.75, 8, col, 1.3, true)
+
+
+func _draw_vol_drawer_glyph() -> void:
+	var c: Vector2 = _vol_drawer_glyph.size * 0.5
+	var col: Color = _glyph_color(_vol_drawer_btn)
+	var dy: float = -2.2 if _volume_open else 2.2
+	_vol_drawer_glyph.draw_line(c + Vector2(-3.4, -dy * 0.7), c + Vector2(0.0, dy), col, 1.6, true)
+	_vol_drawer_glyph.draw_line(c + Vector2(0.0, dy), c + Vector2(3.4, -dy * 0.7), col, 1.6, true)

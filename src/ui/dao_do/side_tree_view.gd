@@ -65,6 +65,10 @@ const ELEMENT_COLOURS_CB := {
 const ELEMENT_NAMES := {
 	"kim": "Metal (Kim)", "moc": "Wood (Mộc)", "thuy": "Water (Thủy)", "hoa": "Fire (Hỏa)", "tho": "Earth (Thổ)"
 }
+const BAGUA_WATERMARK_PATH := "res://assets/ui/ornaments/watermark_bagua.png"
+
+static var _bagua_checked: bool = false
+static var _bagua_tex: Texture2D = null
 
 var compact: bool = false
 var reduced_motion: bool = false
@@ -86,7 +90,9 @@ var _switcher_sub := Label.new()
 var _switcher_list := VBoxContainer.new()
 var _switcher_count := Label.new()
 var _header_title := Label.new()
+var _header_type_icon := TextureRect.new()
 var _header_sub := Label.new()
+var _header_elem_icon := TextureRect.new()
 var _header_badge := Label.new()
 var _graph: _SideTreeCanvas = null
 var _inspector := PanelContainer.new()
@@ -145,10 +151,29 @@ func _build_layout() -> void:
 	var hdr_left := _W.vbox(hdr_row, 2, "", true)
 	_W.ctl(_header_title, {"fs": 18, "fc": Illustrated.BONE})
 	hdr_left.add_child(_header_title)
+	var hdr_sub_row := _W.hbox(hdr_left, 5)
+	_header_type_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_header_type_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_header_type_icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_header_type_icon.custom_minimum_size = Vector2(14, 14)
+	_header_type_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_header_type_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_header_type_icon.visible = false
+	hdr_sub_row.add_child(_header_type_icon)
 	_W.ctl(_header_sub, {"fs": 14, "fc": NOTE_COLOUR})
-	hdr_left.add_child(_header_sub)
+	hdr_sub_row.add_child(_header_sub)
+	var hdr_right := _W.hbox(hdr_row, 6)
+	hdr_right.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_header_elem_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_header_elem_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_header_elem_icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_header_elem_icon.custom_minimum_size = Vector2(18, 18)
+	_header_elem_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_header_elem_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_header_elem_icon.visible = false
+	hdr_right.add_child(_header_elem_icon)
 	_W.ctl(_header_badge, {"fs": 16, "fc": STAT_COLOUR, "valign": VERTICAL_ALIGNMENT_CENTER})
-	hdr_row.add_child(_header_badge)
+	hdr_right.add_child(_header_badge)
 
 	_graph = _SideTreeCanvas.new(self)
 	_graph.name = "SideTreeGraph"
@@ -498,6 +523,10 @@ func inspector_text() -> String:
 		var t: String = (l as Label).text
 		if t != "":
 			out.append(t)
+	for r in _inspector.find_children("*", "RichTextLabel", true, false):
+		var rt: String = (r as RichTextLabel).get_parsed_text()
+		if rt != "":
+			out.append(rt)
 	return "\n".join(out)
 
 
@@ -615,9 +644,11 @@ func _rebuild_switcher() -> void:
 		var td: Dictionary = _trees[i] as Dictionary
 		var tid: String = str(td.get("tree_id", ""))
 		var tname: String = str(td.get("name", tid))
+		var el: String = str(td.get("element", "kim"))
+		var is_tech: bool = str(td.get("kind", "")) == "technique"
 		var is_sel: bool = tid == _active_tree_id
 		var planned_n: int = _plan.size() if _plan_tree_id == tid else 0
-		var kind_tag: String = str(td.get("badge", "Technique" if str(td.get("kind", "")) == "technique" else "Item"))
+		var kind_tag: String = str(td.get("badge", "Technique" if is_tech else "Item"))
 		var pts_tag: String = (
 			"%d/%d pts" % [int(td.get("points_spent", 0)), int(td.get("max_points", 0))]
 			+ ((" (+%d)" % planned_n) if planned_n > 0 else "")
@@ -626,11 +657,11 @@ func _rebuild_switcher() -> void:
 			_W
 			. btn(
 				_switcher_list,
-				"%s\n%s · %s" % [tname, kind_tag, pts_tag],
+				"",
 				select_tree.bind(tid),
 				"SideTreeBtn_%d" % i,
 				&"",
-				Vector2(0, 56),
+				Vector2(0, 60),
 				{
 					"title": tname,
 					"fact": "%s · %s" % [kind_tag, pts_tag],
@@ -640,7 +671,6 @@ func _rebuild_switcher() -> void:
 				14
 			)
 		)
-		btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_W.ctl(
 			btn,
 			{
@@ -649,6 +679,39 @@ func _rebuild_switcher() -> void:
 				"a11y": "%s, %s, %s" % [tname, kind_tag, pts_tag]
 			}
 		)
+		var card_row := _W.hbox(btn, 8)
+		card_row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		card_row.offset_left = 10.0
+		card_row.offset_right = -10.0
+		card_row.offset_top = 6.0
+		card_row.offset_bottom = -6.0
+		card_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var el_tex: Texture2D = UiSymbols.tex("elem:" + el, colourblind)
+		if el_tex != null:
+			var el_sock := _W.panel(card_row, _W.sb(Color("#150D09"), Color(_element_colour(el), 0.70), 1, 3, 3.0, 3.0))
+			el_sock.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			el_sock.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var el_tr := _W.tex_rect(el_sock, el_tex, Vector2(20, 20), TextureRect.STRETCH_KEEP_ASPECT_CENTERED)
+			el_tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var txt_col := _W.vbox(card_row, 2, "", true)
+		txt_col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		txt_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var name_lbl := _W.lbl(txt_col, tname, 14, Illustrated.BONE)
+		name_lbl.clip_text = true
+		name_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		name_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var meta_row := _W.hbox(txt_col, 4)
+		meta_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var type_tex: Texture2D = UiSymbols.tex("sym_scroll" if is_tech else "sym_artifact", colourblind)
+		if type_tex != null:
+			var t_tr := _W.tex_rect(meta_row, type_tex, Vector2(13, 13), TextureRect.STRETCH_KEEP_ASPECT_CENTERED)
+			t_tr.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			t_tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var meta_lbl := _W.lbl(meta_row, "%s · %s" % [kind_tag, pts_tag], 12, STAT_COLOUR if is_sel else NOTE_COLOUR)
+		meta_lbl.clip_text = true
+		meta_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		meta_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		meta_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var sb := Illustrated.box(
 			Color("#342116") if is_sel else Color("#22150E"),
 			Illustrated.BRASS if is_sel else Illustrated.BRASS_DIM,
@@ -677,6 +740,8 @@ func _sync_header_and_inspector() -> void:
 		_header_title.text = _t("ui.side_tree.no_side_tree_selected")
 		_header_sub.text = _t("ui.side_tree.cultivation_techniques_and_tree_bearing_item")
 		_header_badge.text = ""
+		_header_type_icon.visible = false
+		_header_elem_icon.visible = false
 		_empty_label.visible = true
 		_inspector.visible = false
 		return
@@ -684,9 +749,16 @@ func _sync_header_and_inspector() -> void:
 	_inspector.visible = true
 	var tid: String = str(td.get("tree_id", ""))
 	var el: String = str(td.get("element", "kim"))
+	var is_tech_hdr: bool = str(td.get("kind", "")) == "technique"
 	var pl_n: int = _plan.size() if _plan_tree_id == tid else 0
 	_header_title.text = "%s  —  %s" % [str(td.get("name", "")), str(td.get("template_title", ""))]
 	_header_sub.text = "%s  ·  %s" % [str(td.get("badge", "")), str(td.get("subtitle", ""))]
+	var h_type_tex: Texture2D = UiSymbols.tex("sym_scroll" if is_tech_hdr else "sym_artifact", colourblind)
+	_header_type_icon.texture = h_type_tex
+	_header_type_icon.visible = h_type_tex != null
+	var h_el_tex: Texture2D = UiSymbols.tex("elem:" + el, colourblind)
+	_header_elem_icon.texture = h_el_tex
+	_header_elem_icon.visible = h_el_tex != null
 	_header_badge.text = (
 		"%s  ·  %d/%d pts%s"
 		% [
@@ -732,15 +804,19 @@ func _sync_header_and_inspector() -> void:
 	var per_lines: Array = Array(nd.get("mod_lines_per_rank", []))
 	_W.lbl(_insp_mods, _t("ui.side_tree.per_rank") if mr > 1 else _t("ui.side_tree.bonus"), 14, HINT_COLOUR)
 	for line in per_lines:
-		_W.wlbl(_insp_mods, "  " + str(line), 15, STAT_COLOUR)
+		var line_s: String = str(line)
+		var bb_s: String = _decorate_mod_line(line_s, 15, el)
+		var rtl := _W.rtl(_insp_mods, bb_s, STAT_COLOUR, 15, "", true)
+		rtl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		rtl.selection_enabled = false
+		rtl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var active_lines: Array = Array(nd.get("mod_lines_active", []))
 	if base_r > 0 and not active_lines.is_empty():
-		_W.wlbl(
-			_insp_mods,
-			_t("ui.side_tree.active_r", {"p0": base_r, "p1": ", ".join(PackedStringArray(active_lines))}),
-			14,
-			AFFINITY_COLOUR
-		)
+		var act_raw: String = _t("ui.side_tree.active_r", {"p0": base_r, "p1": ", ".join(PackedStringArray(active_lines))})
+		var act_rtl := _W.rtl(_insp_mods, _decorate_mod_line(act_raw, 14, el), AFFINITY_COLOUR, 14, "", true)
+		act_rtl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		act_rtl.selection_enabled = false
+		act_rtl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	var check: Dictionary = _can_plan_node(td, nid)
 	var can_add: bool = not locked and bool(check.get("ok", false))
@@ -767,6 +843,66 @@ func _sync_header_and_inspector() -> void:
 func _element_colour(el: String) -> Color:
 	var table: Dictionary = ELEMENT_COLOURS_CB if colourblind else ELEMENT_COLOURS
 	return table.get(el, Color("#E3C77A"))
+
+
+static func _bagua_watermark() -> Texture2D:
+	if not _bagua_checked:
+		_bagua_checked = true
+		if ResourceLoader.exists(BAGUA_WATERMARK_PATH):
+			_bagua_tex = load(BAGUA_WATERMARK_PATH) as Texture2D
+	return _bagua_tex
+
+
+static func _stat_symbol_for_text(text: String) -> String:
+	var low: String = text.to_lower()
+	if low.contains("crit") or low.contains("bạo kích"):
+		return "sym_crit"
+	if low.contains("pierce") or low.contains("penetration") or low.contains("xuyên"):
+		return "sym_penetration"
+	if low.contains("ward") or low.contains("shield") or low.contains("hộ thuẫn"):
+		return "sym_ward"
+	if low.contains("speed") or low.contains("tốc"):
+		return "sym_speed"
+	if low.contains("dodge") or low.contains("evade") or low.contains("né"):
+		return "sym_dodge"
+	if low.contains("block") or low.contains("def") or low.contains("resist") or low.contains("kháng") or low.contains("phòng"):
+		return "sym_def"
+	if low.contains("regen") or low.contains("heal") or low.contains("hồi"):
+		return "sym_regen"
+	if low.contains("hp") or low.contains("health") or low.contains("vitality") or low.contains("khí huyết"):
+		return "sym_hp"
+	if low.contains("qi") or low.contains("linh lực") or low.contains("spiritual power"):
+		return "sym_qi"
+	if low.contains("damage") or low.contains("attack") or low.contains("sword") or low.contains("sát thương") or low.contains("công"):
+		return "sym_atk"
+	return ""
+
+
+func _decorate_mod_line(raw: String, font_size: int, fallback_elem: String = "") -> String:
+	var bb: String = UiSymbols.auto_decorate_line(raw, font_size, false, colourblind)
+	if not bb.contains("[img"):
+		var sid: String = _stat_symbol_for_text(raw)
+		if sid == "" and fallback_elem != "":
+			sid = "elem:" + fallback_elem
+		if sid != "":
+			var ic: String = UiSymbols.bb(sid, UiSymbols.icon_px(font_size), colourblind)
+			if ic != "":
+				bb = "%s %s" % [ic, bb]
+	return bb
+
+
+func _node_glyph_tex(td: Dictionary, nd: Dictionary) -> Texture2D:
+	var k: String = str(nd.get("kind", "minor"))
+	var el: String = str(td.get("element", "kim"))
+	if k == "root":
+		var t_root: Texture2D = UiSymbols.tex("elem:" + el, colourblind)
+		return t_root if t_root != null else UiSymbols.tex("sym_dao_mark", colourblind)
+	var probe_txt: String = str(nd.get("name", "")) + " " + " ".join(PackedStringArray(Array(nd.get("mod_lines_per_rank", []))))
+	var sym: String = _stat_symbol_for_text(probe_txt)
+	if sym == "":
+		sym = "sym_mastery" if k == "keystone" else ("elem:" + el if el != "" else "sym_dao_mark")
+	var t: Texture2D = UiSymbols.tex(sym, colourblind)
+	return t if t != null else UiSymbols.tex("elem:" + el, colourblind)
 
 
 static func _short_name(full_name: String) -> String:
@@ -860,6 +996,15 @@ class _SideTreeCanvas:
 		var el_col: Color = _owner_view._element_colour(str(td.get("element", "kim")))
 		for k in 4:
 			draw_circle(center, glow_r * (1.0 - float(k) * 0.18), Color(SideTreeView.BG_GLOW.lerp(el_col, 0.12), 0.12))
+		var bagua: Texture2D = SideTreeView._bagua_watermark()
+		if bagua != null:
+			var bsz: float = minf(size.x, size.y) * 0.78
+			draw_texture_rect(
+				bagua,
+				Rect2(center - Vector2(bsz, bsz) * 0.5, Vector2(bsz, bsz)),
+				false,
+				Color(1.0, 0.94, 0.80, 0.14)
+			)
 		draw_rect(Rect2(Vector2.ONE, size - Vector2(2, 2)), Color("#8A6D3B"), false, 2.0)
 		if td.is_empty():
 			return
@@ -948,19 +1093,43 @@ class _SideTreeCanvas:
 			if is_sel or is_hov:
 				draw_arc(sp, r + 5.5, 0.0, TAU, 32, Color(1.0, 1.0, 1.0, 0.95 if is_sel else 0.65), 2.4)
 
+			# Painted elemental / martial glyph centered inside the node circle/polygon
+			var glyph_tex: Texture2D = _owner_view._node_glyph_tex(td, nd)
+			if glyph_tex != null:
+				var gsz: float = r * (1.16 if k == "keystone" else 1.18)
+				var gtint: Color = (
+					Color.WHITE
+					if (base_r > 0 or pl_r > 0)
+					else (Color(0.92, 0.87, 0.78, 0.90) if can_add else Color(0.68, 0.62, 0.56, 0.66))
+				)
+				draw_texture_rect(glyph_tex, Rect2(sp - Vector2(gsz, gsz) * 0.5, Vector2(gsz, gsz)), false, gtint)
+
 			if font != null:
 				var rtxt: String = "%d/%d" % [eff_r, mr]
 				var rcol: Color = (
 					SideTreeView.LINK_PLAN if pl_r > 0 else (Illustrated.BONE if eff_r > 0 else Color("#D6CBB8"))
 				)
-				var rsz: Vector2 = font.get_string_size(rtxt, HORIZONTAL_ALIGNMENT_CENTER, -1, rank_size)
+				var pip_fs: int = maxi(9, rank_size - 2)
+				var rsz: Vector2 = font.get_string_size(rtxt, HORIZONTAL_ALIGNMENT_CENTER, -1, pip_fs)
+				var pip_w: float = rsz.x + 8.0
+				var pip_h: float = rsz.y + 2.0
+				var pip_x: float = sp.x + r * 0.34
+				var pip_y: float = sp.y + r * 0.34
+				var pip_r := Rect2(Vector2(pip_x, pip_y), Vector2(pip_w, pip_h))
+				var pip_rim: Color = (
+					SideTreeView.LINK_PLAN
+					if pl_r > 0
+					else (SideTreeView.LINK_OPEN if eff_r > 0 else Color("#8C6B38"))
+				)
+				draw_rect(pip_r, Color("#140D09", 0.95))
+				draw_rect(pip_r, pip_rim, false, 1.2)
 				draw_string(
 					font,
-					Vector2(sp.x - rsz.x * 0.5, sp.y + rsz.y * 0.30),
+					Vector2(pip_r.position.x + 4.0, pip_r.position.y + pip_h - 3.0),
 					rtxt,
 					HORIZONTAL_ALIGNMENT_LEFT,
 					-1,
-					rank_size,
+					pip_fs,
 					rcol
 				)
 
@@ -973,7 +1142,7 @@ class _SideTreeCanvas:
 				var pill_w: float = lsz.x + 10.0
 				var pill_h: float = lsz.y + 3.0
 				var px: float = clampf(sp.x - pill_w * 0.5, 6.0, maxf(6.0, size.x - pill_w - 6.0))
-				var py: float = minf(size.y - pill_h - 3.0, sp.y + r + 3.0)
+				var py: float = minf(size.y - pill_h - 3.0, sp.y + r + 8.0)
 				# On tight vertical viewports (720p), place top-row keystone label neatly to the right so row 2 stays 100% clear
 				if is_tight and k == "keystone":
 					px = minf(size.x - pill_w - 8.0, sp.x + r + 8.0)

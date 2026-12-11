@@ -53,8 +53,11 @@ const SCROLL_THUMB_DOWN := Color("#7D602E")
 
 const RESUME_BG := Color("#2C1E12")
 const RESUME_BORDER := Color("#C9A25A")
-const CARD_SEL_BG := Color("#EFE3C2")
-const CARD_HOV_BG := Color("#E8D9B5")
+const CARD_SEL_BG := Color("#F6ECD2")
+const CARD_HOV_BG := Color("#EDE0BE")
+const CREST_BG := Color("#24150E")
+const CREST_SEL_BG := Color("#2E1910")
+const GOLD_GLOW := Color("#E6C068")
 const BADGE_BG := Color("#2A1A12")
 const PILL_BG := Color("#D3C096")
 
@@ -675,6 +678,15 @@ func _build_shell() -> void:
 	_confirm_btn.custom_minimum_size = Vector2(240, 38)
 	_confirm_btn.text = _t("ui.perk.select_a_destiny_perk")
 	_confirm_btn.disabled = true
+	const SEAL_PATH := "res://assets/ui/ornaments/seal_vermilion.png"
+	if ResourceLoader.exists(SEAL_PATH):
+		var seal_tex: Texture2D = Illustrated.tex(SEAL_PATH)
+		if seal_tex == null:
+			seal_tex = load(SEAL_PATH) as Texture2D
+		if seal_tex != null:
+			_confirm_btn.icon = seal_tex
+			_confirm_btn.add_theme_constant_override(&"icon_max_width", 18)
+			_confirm_btn.add_theme_constant_override(&"h_separation", 8)
 	_confirm_btn.pressed.connect(func(): confirm_selection())
 	foot.add_child(_confirm_btn)
 
@@ -765,23 +777,69 @@ func _make_perk_card(pd: Dictionary, compact_card: bool) -> PanelContainer:
 	card.set_meta(&"hovered", false)
 	if is_premier:
 		_add_corner_flourishes(card)
-	var col := _UI.vbox(card, 3 if compact_card else 6, "CardCol", true, true)
+	var col := _UI.vbox(card, 0, "CardCol", true, true)
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var top_row := _UI.hbox(col, 8)
-	top_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	top_row.add_child(_make_perk_emblem(_perk_emblem_icon_id(pd), is_premier))
-	var title := _UI.wlbl(null, pname, 0, null, &"HeadingLabel", "CardTitle", true)
-	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	if compact_card:
-		title.add_theme_font_size_override("font_size", 16)
-	top_row.add_child(title)
-	_UI.ctl(
-		_UI.lbl(top_row, _t("ui.perk.label"), 16, Illustrated.CINNABAR, false, &"", "SelectedMark"),
-		{"mf": Control.MOUSE_FILTER_IGNORE, "vis": false}
+
+	# Sculpted dark-rosewood top Crest Plaque with antique-brass bottom trim
+	var plaque_sb := _make_crest_plaque_sb(false, compact_card)
+	var plaque := _UI.panel(col, plaque_sb, "CardCrestPlaque", true)
+	plaque.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sel_badge := _UI.panel(
+		null, _UI.sb(Illustrated.CINNABAR, GOLD_GLOW, 1, 3, 7.0, 2.0), "SelectedBadge"
 	)
-	_UI.filigree_rule(col, 6.0 if compact_card else 8.0, "CardFiligree")
-	var fx_box := _UI.vbox(col, 2 if compact_card else 3, "EffectsBox")
+	sel_badge.visible = false
+	sel_badge.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	sel_badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	sel_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sel_row := _UI.hbox(sel_badge, 4)
+	sel_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sel_star: Texture2D = UiSymbols.tex("status_star")
+	if sel_star != null:
+		var sic: TextureRect = _UI.tex_rect(sel_row, sel_star, Vector2(12, 12))
+		sic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		sic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sel_mark := _UI.lbl(sel_row, _t("ui.perk.label"), 12, Color("#FFF4D6"), false, &"", "SelectedMark")
+	sel_mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if compact_card:
+		var top_row := _UI.hbox(plaque, 8, "CrestRow", true)
+		top_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		top_row.add_child(_make_perk_emblem(_perk_emblem_icon_id(pd), is_premier, 36))
+		var title := _UI.wlbl(null, pname, 15, Color("#F5E6C4"), &"HeadingLabel", "CardTitle", true)
+		title.add_theme_color_override(&"font_outline_color", Color("#140B06"))
+		title.add_theme_constant_override(&"outline_size", 2)
+		title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		top_row.add_child(title)
+		top_row.add_child(sel_badge)
+	else:
+		var top_col := _UI.vbox(plaque, 5, "CrestStack", true)
+		top_col.alignment = BoxContainer.ALIGNMENT_CENTER
+		top_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var emb: PanelContainer = _make_perk_emblem(_perk_emblem_icon_id(pd), is_premier, 48)
+		emb.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		top_col.add_child(emb)
+		var title := _UI.wlbl(top_col, pname, 17, Color("#F5E6C4"), &"HeadingLabel", "CardTitle", true)
+		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		title.add_theme_color_override(&"font_outline_color", Color("#140B06"))
+		title.add_theme_constant_override(&"outline_size", 2)
+		title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		top_col.add_child(sel_badge)
+
+	var body_pad := _UI.margin(
+		col,
+		6 if compact_card else 10,
+		4 if compact_card else 8,
+		6 if compact_card else 10,
+		6 if compact_card else 10
+	)
+	body_pad.name = "CardBodyPad"
+	body_pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body_pad.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body_pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var body_col := _UI.vbox(body_pad, 3 if compact_card else 6, "CardBodyCol", true, true)
+	body_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_UI.filigree_rule(body_col, 6.0 if compact_card else 8.0, "CardFiligree")
+	var fx_box := _UI.vbox(body_col, 2 if compact_card else 3, "EffectsBox")
 	fx_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var fx_fs: int = 13 if compact_card else 14
 	for raw_line in effects:
@@ -795,7 +853,7 @@ func _make_perk_card(pd: Dictionary, compact_card: bool) -> PanelContainer:
 		fl.theme_type_variation = &"PaperRichText"
 		fl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_UI.ctl(
-		_UI.wlbl(col, pdesc, 13 if compact_card else 14, Color(Illustrated.INK, 0.88), &"", "CardDesc", true),
+		_UI.wlbl(body_col, pdesc, 13 if compact_card else 14, Color(Illustrated.INK, 0.88), &"", "CardDesc", true),
 		{"sfv": Control.SIZE_EXPAND_FILL, "mf": Control.MOUSE_FILTER_IGNORE}
 	)
 	var fx_fact: String = " · ".join(effects.map(func(x): return str(x)))
@@ -922,11 +980,28 @@ static func _perk_emblem_icon_id(pd: Dictionary) -> String:
 	return "status_star"
 
 
-static func _make_perk_emblem(sym_id: String, is_premier: bool = false) -> PanelContainer:
-	var bg: Color = Color("#2C190F") if is_premier else Color("#24150E")
-	var edge: Color = Color("#DFB967") if is_premier else Illustrated.BRASS
-	var med := _UI.panel(null, _UI.sb(bg, edge, 2, 22, 5.0, 5.0), "PerkEmblem")
-	med.custom_minimum_size = Vector2(44, 44)
+static func _make_crest_plaque_sb(selected: bool, compact_card: bool) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = CREST_SEL_BG if selected else CREST_BG
+	sb.border_color = GOLD_GLOW if selected else Illustrated.BRASS
+	sb.border_width_bottom = 2
+	sb.corner_radius_top_left = 3
+	sb.corner_radius_top_right = 3
+	sb.content_margin_left = 8.0 if compact_card else 12.0
+	sb.content_margin_right = 8.0 if compact_card else 12.0
+	sb.content_margin_top = 5.0 if compact_card else 9.0
+	sb.content_margin_bottom = 5.0 if compact_card else 8.0
+	return sb
+
+
+static func _make_perk_emblem(sym_id: String, is_premier: bool = false, px: int = 48) -> PanelContainer:
+	var bg: Color = Color("#2C190F") if is_premier else Color("#1D100A")
+	var edge: Color = GOLD_GLOW if is_premier else Illustrated.BRASS
+	var rad: int = int(px / 2)
+	var med := _UI.panel(
+		null, _UI.sb(bg, edge, 2, rad, 5.0, 5.0, 4, Color(0.90, 0.72, 0.28, 0.34)), "PerkEmblem"
+	)
+	med.custom_minimum_size = Vector2(px, px)
 	med.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	med.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	med.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -934,8 +1009,9 @@ static func _make_perk_emblem(sym_id: String, is_premier: bool = false) -> Panel
 	if t == null:
 		t = UiSymbols.tex("status_star")
 	if t != null:
+		var ic_px: int = maxi(20, px - 16)
 		var ic: TextureRect = _UI.tex_rect(
-			med, t, Vector2(30, 30), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "PerkEmblemIcon"
+			med, t, Vector2(ic_px, ic_px), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "PerkEmblemIcon"
 		)
 		ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -1041,14 +1117,30 @@ func _apply_card_visual(card: PanelContainer, pid: String) -> void:
 	var foc: bool = bool(card.get_meta(&"focused", false))
 	var hc: bool = is_high_contrast()
 	var compact_card: bool = _card_order.size() >= 4
-	var pad: float = 5.0 if compact_card else 10.0
 	var bg: Color = CARD_SEL_BG if sel else (CARD_HOV_BG if (hov or foc) else Illustrated.PAPER)
-	var border: Color = Illustrated.CINNABAR if sel else (Illustrated.BRASS if (hov or foc) else Illustrated.SEPIA)
-	var bw: int = 3 if (sel or (hc and foc)) else (2 if (hov or foc or hc) else 1)
-	card.add_theme_stylebox_override(&"panel", Illustrated.box(bg, border, bw, pad, 3))
+	var border: Color = GOLD_GLOW if sel else (Illustrated.BRASS if (hov or foc) else Illustrated.SEPIA)
+	var bw: int = 2 if (sel or hov or foc or hc) else 1
+	var card_sb := _UI.sb(
+		bg,
+		border,
+		bw,
+		4,
+		0.0,
+		0.0,
+		6 if sel else (2 if (hov or foc) else 1),
+		Color(0.86, 0.68, 0.28, 0.42) if sel else Color(0.08, 0.05, 0.03, 0.16)
+	)
+	card.add_theme_stylebox_override(&"panel", card_sb)
+	var plaque: PanelContainer = card.find_child("CardCrestPlaque", true, false) as PanelContainer
+	if plaque != null:
+		plaque.add_theme_stylebox_override(&"panel", _make_crest_plaque_sb(sel, compact_card))
+	var sel_badge: PanelContainer = card.find_child("SelectedBadge", true, false) as PanelContainer
+	if sel_badge != null:
+		sel_badge.visible = sel
 	var mark: Label = card.find_child("SelectedMark", true, false) as Label
 	if mark != null:
 		mark.visible = sel
+		mark.text = _t("ui.perk.selected") if sel else _t("ui.perk.label")
 
 	# Godot 4.7 container-safe hover/focus lift (disabled under Reduced Motion).
 	var lift: bool = (hov or foc) and not is_reduced_motion() and not busy
@@ -1057,10 +1149,6 @@ func _apply_card_visual(card: PanelContainer, pid: String) -> void:
 	var pname: String = str(card.get_meta(&"perk_name", pid))
 	var base_a11y: String = str(card.accessibility_name).replace(" [Selected]", "")
 	card.accessibility_name = (base_a11y + " [Selected]") if sel else base_a11y
-	if sel and mark != null:
-		mark.text = _t("ui.perk.selected")
-	elif mark != null:
-		mark.text = _t("ui.perk.label")
 	# Keep card title bold/clear; no stale metadata mutation.
 	if pname == "":
 		pass

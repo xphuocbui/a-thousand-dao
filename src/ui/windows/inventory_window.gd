@@ -209,8 +209,17 @@ func _build() -> void:
 		}
 	)
 	if int(gear.get("unslotted", 0)) > 0:
-		var uw := _warning_badge(_t("ui.inv.unslotted", {"p0": int(gear.unslotted)}))
-		uw.name = "UnslottedBadge"
+		var uw := _UI.icon_pill(
+			null,
+			"sym_artifact",
+			_t("ui.inv.unslotted", {"p0": int(gear.unslotted)}),
+			Illustrated.CINNABAR,
+			Illustrated.BRASS,
+			Illustrated.BONE,
+			13,
+			16,
+			"UnslottedBadge"
+		)
 		uw.mouse_filter = Control.MOUSE_FILTER_STOP
 		TooltipLayer.set_tip(
 			uw,
@@ -254,10 +263,10 @@ func _build() -> void:
 		chip.accessibility_name = "%s, %s" % [chip.text, _t("ui.menu.shown") if shown else _t("ui.inv.hidden")]
 		chip.toggled.connect(_on_chip.bind(k))
 		chips.add_child(chip)
-	_g = Illustrated.ground(body, 6 if compact else 10)
+	_g = Illustrated.ground(body, 4 if compact else 10)
 	if compact and _g.get_parent() is PanelContainer:
 		(_g.get_parent() as PanelContainer).add_theme_stylebox_override(
-			"panel", Illustrated.box(Illustrated.GROUND, Illustrated.BRASS_DIM, 1, 5.0, 3)
+			"panel", Illustrated.box(Illustrated.GROUND, Illustrated.BRASS_DIM, 1, 4.0, 3)
 		)
 	var left: VBoxContainer = _g
 	# Keep a clean side-by-side split at BOTH 1600x900/1080p and 1280x720 (compact), locking _side_scroll so Selected
@@ -265,10 +274,10 @@ func _build() -> void:
 	use_side(300 if compact else 360)
 	_side_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	_side_scroll.size_flags_horizontal = Control.SIZE_FILL
-	var right: VBoxContainer = Illustrated.ground(side, 6 if compact else 10)
+	var right: VBoxContainer = Illustrated.ground(side, 4 if compact else 10)
 	if compact and right.get_parent() is PanelContainer:
 		(right.get_parent() as PanelContainer).add_theme_stylebox_override(
-			"panel", Illustrated.box(Illustrated.GROUND, Illustrated.BRASS_DIM, 1, 5.0, 3)
+			"panel", Illustrated.box(Illustrated.GROUND, Illustrated.BRASS_DIM, 1, 4.0, 3)
 		)
 	_into = left
 	if items.is_empty():
@@ -308,6 +317,13 @@ func _build() -> void:
 		var sec: VBoxContainer = section_in(
 			left, k, "%s (%d)" % [_t_dyn(str(pair[1])), of_kind.size()], true, _kind_icon_id(k)
 		)
+		if compact:
+			sec.add_theme_constant_override("separation", 3)
+			if sec.get_parent() is PanelContainer:
+				var sec_sb := Illustrated.recess(Illustrated.PAPER, Color(Illustrated.SEPIA, 0.85), 1, 5.0, 2)
+				sec_sb.content_margin_top = 3.0
+				sec_sb.content_margin_bottom = 4.0
+				(sec.get_parent() as PanelContainer).add_theme_stylebox_override("panel", sec_sb)
 		if k == "talisman":
 			var ws_row := _UI.hbox(sec, 8, "TalismanInsetActions")
 			var ws_btn: Button = _UI.btn(
@@ -325,7 +341,7 @@ func _build() -> void:
 				12
 			)
 			_set_btn_icon(ws_btn, "sym_talisman", 14)
-		_into = _UI.hflow(sec, 6 if compact else 8, 6 if compact else 8, "Grid_" + k)
+		_into = _UI.hflow(sec, 5 if compact else 8, 5 if compact else 8, "Grid_" + k)
 		for it in of_kind:
 			_item_row(it)
 	_build_equipped(right)
@@ -399,7 +415,7 @@ static func _verb_icon_id(verb_id: String) -> String:
 		"equip":
 			return "sym_artifact"
 		"unequip":
-			return "sym_cross_no"
+			return "status_lock"
 		"attune_natal", "nurture":
 			return "status_star"
 		"upgrade_temper":
@@ -417,7 +433,7 @@ static func _verb_icon_id(verb_id: String) -> String:
 		"hatch_insect":
 			return "sym_insect"
 		"discard_bound":
-			return "sym_cross_no"
+			return "sym_warning"
 	return ""
 
 
@@ -459,11 +475,16 @@ var _detail_box: VBoxContainer = null  # the Selected panel
 # The Equipped panel: each gear slot (EquipSlots base slots, then extra) with its pieces, empty places as sockets.
 func _build_equipped(parent: Control) -> void:
 	var box: VBoxContainer = Illustrated.inset(parent, _t("ui.barter.equipped"), true, "win_character")
-	box.add_theme_constant_override("separation", 4)
+	box.add_theme_constant_override("separation", 2 if compact else 4)
 	box.get_parent().name = "Equipped"
-	var sock_px: int = 36 if compact else 42
-	var etch_px: int = 20 if compact else 24
-	var label_w: int = 68 if compact else 82
+	if compact and box.get_parent() is PanelContainer:
+		var eq_sb := Illustrated.recess(Illustrated.PAPER, Color(Illustrated.SEPIA, 0.85), 1, 5.0, 2)
+		eq_sb.content_margin_top = 3.0
+		eq_sb.content_margin_bottom = 4.0
+		(box.get_parent() as PanelContainer).add_theme_stylebox_override("panel", eq_sb)
+	var sock_px: int = 30 if compact else 42
+	var etch_px: int = 16 if compact else 24
+	var label_w: int = 62 if compact else 82
 	var etch_col := Color(0.50, 0.39, 0.26, 0.55)
 	for sl in Array(view.get("slots", [])):
 		var r := _UI.hbox(null, 5)
@@ -1067,6 +1088,31 @@ func rarity_word(r: int) -> String:
 	return str(cfg.get("rarity_words", {}).get(str(r), "r%d" % r))
 
 
+static func _make_tile_seal_badge(
+	node_name: String, sym_id: String, border_col: Color, a11y_text: String, icon_px: float = 16.0
+) -> PanelContainer:
+	var plate := _UI.panel(null, _UI.sb(Color(0.043, 0.051, 0.063, 0.90), border_col, 1, 3, 2.0, 2.0), node_name)
+	_UI.ctl(
+		plate,
+		{
+			"mf": Control.MOUSE_FILTER_IGNORE,
+			"sfh": Control.SIZE_SHRINK_BEGIN,
+			"sfv": Control.SIZE_SHRINK_BEGIN,
+			"a11y": a11y_text
+		}
+	)
+	var tex: Texture2D = UiSymbols.tex(sym_id)
+	if tex == null:
+		tex = UiSymbols.tex("status_star")
+	if tex != null:
+		var ic := _UI.tex_rect(
+			plate, tex, Vector2(icon_px, icon_px), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, node_name + "Icon"
+		)
+		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return plate
+
+
 func _item_row(it: Dictionary) -> void:
 	var marks: Array = []
 	var unslotted: bool = str(it.get("slot", "")) == "unslotted"
@@ -1075,13 +1121,14 @@ func _item_row(it: Dictionary) -> void:
 	var is_natal: bool = bool(it.get("is_natal", false)) or (natal_id_v != "" and str(it.id) == natal_id_v)
 	var natal_paused: bool = bool(it.get("natal_paused", natal_block.get("natal_paused", false))) if is_natal else false
 	var is_consigned: bool = bool(it.get("consigned", false))
+	var is_equipped: bool = bool(it.get("equipped", false))
 	if is_consigned:
 		marks.append(_t("ui.inv.consigned_0_wt_2"))
 	if is_natal:
 		marks.append("Natal Treasure (%s)" % ("Paused — unslotted" if natal_paused else "Active"))
 	if unslotted:
 		marks.append(_t("ui.inv.unslotted_adds_nothing"))
-	elif bool(it.get("equipped", false)):
+	elif is_equipped:
 		marks.append("[%s]" % _t_dyn(str(it.slot)))
 	var iid: String = str(it.id)
 	var name_s: String = str(it.name)
@@ -1092,33 +1139,33 @@ func _item_row(it: Dictionary) -> void:
 	)
 	var is_reserved_sealing: bool = bool(it.get("reserved_sealing", false))
 	var is_known_pattern: bool = k_it == "talisman_pattern" and bool(it.get("known", false))
-	# Talismans inset cards follow §8/AC-3: 116×132, 64 px icon, #1B120C ground, LinkStyle wood frame, 16 px numeral ONLY.
-	# Non-talisman tiles keep existing 136×94 (compact) / 142×120 (1080p) sizing.
-	var b := _UI.btn(
-		null,
-		"",
-		Callable(),
-		"Item_" + iid,
-		&"",
-		Vector2(116, 132) if is_tal_card else (Vector2(136, 94) if compact else Vector2(142, 120))
+	var r_rank: int = int(it.get("rarity", 1))
+	# Talismans inset cards follow §8/AC-3 on desktop (116×132, 64 px icon); compact 720p tightens slightly to prevent mid-row clipping.
+	var tile_sz: Vector2 = (
+		(Vector2(110, 106) if compact else Vector2(116, 132))
+		if is_tal_card
+		else (Vector2(132, 82) if compact else Vector2(142, 120))
 	)
-	var rc: Color = _rarity_colour(int(it.rarity), "wood")
-	var edge: Color = Color("#E3B860") if bool(it.get("equipped", false)) else rc
-	var w: int = 3 if bool(it.get("equipped", false)) or _expanded == iid else 2
+	var b := _UI.btn(null, "", Callable(), "Item_" + iid, &"", tile_sz)
+	var rc: Color = _rarity_colour(r_rank, "wood")
+	var edge: Color = Color("#E3B860") if is_equipped else rc
+	var w: int = 3 if is_equipped or _expanded == iid else 2
 	var card_bg: Color = Color("#1B120C") if is_tal_card else Color("#2A1C12")
 	for st in ["normal", "hover", "pressed", "focus"]:
 		var sb: StyleBoxFlat = Illustrated.box(
 			card_bg if st != "hover" else Color("#3A2718"), edge if _expanded != iid else Color("#F4D28A"), w, 4.0, 3
 		)
+		if r_rank >= 2 and not is_equipped and _expanded != iid:
+			sb.border_width_top = 3
 		b.add_theme_stylebox_override(st, sb)
-	var col := _UI.vbox(b, 2 if compact else 3)
+	var col := _UI.vbox(b, 1 if compact else 3)
 	col.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	col.offset_left = 5
 	col.offset_right = -5
-	col.offset_top = 4 if compact else 6
-	col.offset_bottom = -4
+	col.offset_top = 3 if compact else 6
+	col.offset_bottom = -3 if compact else -4
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var ipx: int = 64 if is_tal_card else (44 if compact else 48)
+	var ipx: int = (50 if compact else 64) if is_tal_card else (38 if compact else 48)
 	var pic := _UI.tex_rect(
 		col, _icon_tex(str(it.get("icon", ""))), Vector2(ipx, ipx), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "ItemIcon"
 	)
@@ -1149,7 +1196,7 @@ func _item_row(it: Dictionary) -> void:
 				% [
 					str(it.name),
 					_t_dyn(_kind_title(str(it.kind))),
-					rarity_word(int(it.rarity)),
+					rarity_word(r_rank),
 					str(it.get("fact", "")),
 					(", " + ", ".join(marks)) if not marks.is_empty() else ""
 				]
@@ -1159,49 +1206,35 @@ func _item_row(it: Dictionary) -> void:
 	)
 	b.pressed.connect(_toggle_row.bind(iid))
 	b.set_meta(
-		&"search", TextNorm.fold(str(it.name) + " " + _kind_title(str(it.kind)) + " " + rarity_word(int(it.rarity)))
+		&"search", TextNorm.fold(str(it.name) + " " + _kind_title(str(it.kind)) + " " + rarity_word(r_rank))
 	)
 	b.set_meta(&"text", str(it.get("text", "")))
 	b.gui_input.connect(_row_input.bind(b))
-	if is_consigned:
-		var cplate := _UI.panel(b, Illustrated.box(Color("#2A1A12"), Illustrated.BRASS, 1, 3.0, 2), "ConsignedBadge")
-		cplate.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
-		cplate.offset_left = 4
-		cplate.offset_top = 4
-		cplate.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var clbl := _UI.lbl(cplate, _t("ui.inv.consigned_0_wt_3"), 11, Illustrated.BONE)
-		clbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if is_natal:  # Top-left Bản Mệnh Active/Paused plate (Art Bible §7.6; <= 30% tile, zero overlap with top-right ×N / unslotted)
-		var nplate: PanelContainer = ItemCardView.make_natal_tile_badge(natal_paused, compact)
-		nplate.set_anchors_preset(Control.PRESET_TOP_LEFT)
-		nplate.offset_left = 6
-		nplate.offset_top = 6
-		b.add_child(nplate)
-	if is_reserved_sealing:
-		var rplate := _UI.panel(
-			b, Illustrated.box(Color(0.11, 0.08, 0.05, 0.94), Color("#C98A28"), 1, 2.0, 2), "ReservedSealingBadge"
-		)
-		rplate.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
-		rplate.offset_left = 4
-		rplate.offset_top = 4
-		rplate.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var rl := _UI.lbl(rplate, _t("ui.inv.locked_reserved_sealing"), 10, Color("#F4E5C0"))
-		rl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if is_known_pattern:
-		var kplate := _UI.panel(b, Illustrated.box(Color("#2E2822"), Color("#8E867B"), 1, 3.0, 2), "KnownBadge")
-		kplate.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
-		kplate.offset_left = 4
-		kplate.offset_top = 4
-		kplate.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var kl := _UI.lbl(kplate, _t("ui.char.known_2"), 11, Color("#CFC8BD"))
-		kl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if is_pb_card or int(it.get("qty", 1)) > 1:  # crisp near-black numeral plate (16 px outlined on talisman cards; NO pips on cards)
+	# Micro-signals capped strictly at <= 2 per tile so icons stay clean and scannable.
+	var tile_signals: int = 0
+	var top_right_used: bool = false
+	var top_left_used: bool = false
+	if unslotted:
+		var wb := _warning_badge()
+		wb.name = "UnslottedPill"
+		wb.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+		wb.offset_top = 4
+		wb.offset_right = -4
+		wb.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+		wb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		for ch in wb.get_children():
+			if ch is Control:
+				(ch as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(wb)
+		tile_signals += 1
+		top_right_used = true
+	elif is_pb_card or int(it.get("qty", 1)) > 1:  # crisp near-black numeral plate (16 px outlined on talisman cards; NO pips on cards)
 		var qbox := _UI.panel(null, null, "PhuBaoCardNumeral" if is_pb_card else "QtyBadge")
 		var qsb := _UI.sb(Color(0.043, 0.051, 0.063, 0.92), Color("#1E2227"), 1, 2, 4, 0)
 		qbox.add_theme_stylebox_override(&"panel", qsb)
 		qbox.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-		qbox.offset_top = 6
-		qbox.offset_right = -6
+		qbox.offset_top = 4
+		qbox.offset_right = -4
 		qbox.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 		qbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var q := Label.new()
@@ -1220,18 +1253,100 @@ func _item_row(it: Dictionary) -> void:
 		q.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		qbox.add_child(q)
 		b.add_child(qbox)
-	if unslotted:
-		var wb := _warning_badge()
-		wb.name = "UnslottedPill"
-		wb.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-		wb.offset_top = 6
-		wb.offset_right = -6
-		wb.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-		wb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		for ch in wb.get_children():
-			if ch is Control:
-				(ch as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
-		b.add_child(wb)
+		tile_signals += 1
+		top_right_used = true
+	if is_natal and tile_signals < 2:
+		# Painted 16x16 Natal Seal icon badge (preserves NatalBadgePlate node name without raw "BM" text stamp)
+		var nplate: PanelContainer = _make_tile_seal_badge(
+			"NatalBadgePlate",
+			"status_warn" if natal_paused else "status_star",
+			Color("#DB686A") if natal_paused else Illustrated.BRASS,
+			_t("ui.item_card.natal_a11y_paused") if natal_paused else _t("ui.item_card.natal_a11y_active"),
+			16.0
+		)
+		nplate.set_meta(&"natal_paused", natal_paused)
+		b.add_child(nplate)
+		if not top_right_used:
+			nplate.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+			nplate.offset_top += 4
+			nplate.offset_bottom += 4
+			nplate.offset_left -= 4
+			nplate.offset_right -= 4
+			nplate.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+			top_right_used = true
+		else:
+			nplate.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+			nplate.offset_left += 4
+			nplate.offset_right += 4
+			nplate.offset_top += 4
+			nplate.offset_bottom += 4
+			top_left_used = true
+		tile_signals += 1
+	elif is_equipped and not top_right_used and tile_signals < 2:
+		var eplate: PanelContainer = _make_tile_seal_badge(
+			"EquippedSealBadge",
+			"sym_sect_rank",
+			Illustrated.BRASS,
+			_t("ui.inv.equipped", {"p0": _t_dyn(str(it.get("slot", "")))}),
+			16.0
+		)
+		b.add_child(eplate)
+		eplate.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+		eplate.offset_top += 4
+		eplate.offset_bottom += 4
+		eplate.offset_left -= 4
+		eplate.offset_right -= 4
+		eplate.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+		tile_signals += 1
+		top_right_used = true
+	if tile_signals < 2 and not top_left_used:
+		if is_consigned:
+			var cplate := _UI.panel(b, Illustrated.box(Color("#2A1A12"), Illustrated.BRASS, 1, 3.0, 2), "ConsignedBadge")
+			cplate.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+			cplate.offset_left = 4
+			cplate.offset_top = 4
+			cplate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var clbl := _UI.lbl(cplate, _t("ui.inv.consigned_0_wt_3"), 11, Illustrated.BONE)
+			clbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			tile_signals += 1
+			top_left_used = true
+		elif is_reserved_sealing:
+			var rplate := _UI.panel(
+				b, Illustrated.box(Color(0.11, 0.08, 0.05, 0.94), Color("#C98A28"), 1, 2.0, 2), "ReservedSealingBadge"
+			)
+			rplate.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+			rplate.offset_left = 4
+			rplate.offset_top = 4
+			rplate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var rl := _UI.lbl(rplate, _t("ui.inv.locked_reserved_sealing"), 10, Color("#F4E5C0"))
+			rl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			tile_signals += 1
+			top_left_used = true
+		elif is_known_pattern:
+			var kplate := _UI.panel(b, Illustrated.box(Color("#2E2822"), Color("#8E867B"), 1, 3.0, 2), "KnownBadge")
+			kplate.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+			kplate.offset_left = 4
+			kplate.offset_top = 4
+			kplate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var kl := _UI.lbl(kplate, _t("ui.char.known_2"), 11, Color("#CFC8BD"))
+			kl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			tile_signals += 1
+			top_left_used = true
+		elif r_rank >= 2:
+			var rstar_tex: Texture2D = UiSymbols.tex("sym_rarity_star")
+			if rstar_tex != null:
+				var rpip := _UI.tex_rect(
+					b, rstar_tex, Vector2(10, 10), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "RarityCornerPip"
+				)
+				rpip.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+				rpip.offset_left = 5
+				rpip.offset_top = 5
+				rpip.offset_right = 15
+				rpip.offset_bottom = 15
+				rpip.modulate = rc
+				rpip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				tile_signals += 1
+				top_left_used = true
 	_into.add_child(b)
 	_rows[iid] = b
 

@@ -23,6 +23,8 @@ static func _push_toasts(ms: Variant, list: Array) -> void:
 
 static func _reset_batch(ms: Variant) -> void:
 	ms._close_full()
+	if ms._fight != null:
+		ms._fight.close_screen()
 	ms._menu.close_menu()
 	ms._win.close_panel()
 	ms._panel.close_panel()

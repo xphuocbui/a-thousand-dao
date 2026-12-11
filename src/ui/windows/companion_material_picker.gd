@@ -415,22 +415,34 @@ func _populate() -> void:
 		)
 		_commit_btn.text = _t("ui.mat_pick.devouring_evolution")
 	var fuel: int = int(_data.get("fuel_lt", 0))
-	_sub_lbl.text = _t(
-		"ui.mat_pick.spends_1_season_fuel_linh_thach_craft_fuel", {"p0": HudReadouts.stones_text(float(fuel))}
+	_sub_lbl.text = _clean_picker_text(
+		_t("ui.mat_pick.spends_1_season_fuel_linh_thach_craft_fuel", {"p0": HudReadouts.stones_text(float(fuel))})
 	)
 
 	# Requirements strip
 	var min_r: int = int(_data.get("min_rarity", 1))
 	var rword: String = RosewoodTheme.RARITY_WORDS[clampi(min_r - 1, 0, RosewoodTheme.RARITY_WORDS.size() - 1)]
 	var req_flow := _UI.hflow(_req_box, 8, 4, "ReqBadges")
-	var min_pill := _make_pill(_t("ui.mat_pick.min_rarity_itemrarity", {"p0": min_r, "p1": rword}), PILL_LAPIS, "sym_rarity_star")
+	var min_pill_txt: String = (
+		("Min Rarity: %s+ (Tier %d+)" % [rword, min_r])
+		if _is_en()
+		else ("Độ hiếm tối thiểu: %s+ (Bậc %d+)" % [rword, min_r])
+	)
+	var min_pill := _make_pill(min_pill_txt, PILL_LAPIS, "sym_rarity_star")
 	min_pill.name = "MinRarityPill"
 	req_flow.add_child(min_pill)
 	if bool(_data.get("needs_beast_catalyst", false)):
-		var cat_pill := _make_pill(_t("ui.mat_pick.needs_1_beast_material_resource_kind_beast"), PILL_CINNABAR, "sym_beast")
+		var cat_pill := _make_pill(
+			_clean_picker_text(_t("ui.mat_pick.needs_1_beast_material_resource_kind_beast")), PILL_CINNABAR, "sym_beast"
+		)
 		cat_pill.name = "CatalystCheckPill"
 		req_flow.add_child(cat_pill)
-	_UI.wlbl(_req_box, _t("ui.mat_pick.excludes_linh_thach_khoang_bound_reserved_pl"), 13, Color(Illustrated.INK, 0.78))
+	_UI.wlbl(
+		_req_box,
+		_clean_picker_text(_t("ui.mat_pick.excludes_linh_thach_khoang_bound_reserved_pl")),
+		13,
+		Color(Illustrated.INK, 0.78)
+	)
 
 	# Eligible & ineligible items
 	var items: Array = Array(_data.get("items", []))
@@ -445,7 +457,7 @@ func _populate() -> void:
 	if not any_eligible:
 		var empty_l := _UI.wlbl(
 			_list_box,
-			_t("ui.mat_pick.no_eligible_materials_of_itemrarity_in_inven", {"p0": min_r}),
+			_clean_picker_text(_t("ui.mat_pick.no_eligible_materials_of_itemrarity_in_inven", {"p0": min_r})),
 			0,
 			Illustrated.CINNABAR,
 			&"",
@@ -544,13 +556,17 @@ func _add_item_row(it: Dictionary) -> void:
 					set_item_qty(iid, 0)
 		)
 	var tip_lines: Array = [
-		_t("ui.mat_pick.rarity_itemrarity", {"p0": rword, "p1": irar}),
+		_clean_picker_text(_t("ui.mat_pick.rarity_itemrarity", {"p0": rword, "p1": irar})),
 		_t("ui.mat_pick.credit_value_held_value", {"p0": cval, "p1": int(it.get("held_value", cval))})
 	]
 	if kind == "herb":
-		tip_lines.append(_t("ui.mat_pick.herb_credit_max_1_floor_base_value_min_1_0_e"))
+		tip_lines.append(
+			"Herb credit scales with age up to full base value."
+			if _is_en()
+			else "Giá trị linh thảo tăng theo tuổi tới tối đa giá gốc."
+		)
 	if is_cat:
-		tip_lines.append(_t("ui.mat_pick.counts_as_beast_catalyst_resource_kind_beast"))
+		tip_lines.append(_clean_picker_text(_t("ui.mat_pick.counts_as_beast_catalyst_resource_kind_beast")))
 	if not elig:
 		tip_lines.append(_t("ui.mat_pick.ineligible", {"p0": detail_l.text}))
 	TooltipLayer.set_tip(row_panel, {"id": "picker_mat:" + iid, "title": iname, "lines": tip_lines})
@@ -593,14 +609,17 @@ func _build_outcome_preview(is_beast: bool) -> void:
 		"OddsChanceLabel",
 		true
 	)
-	var bd_lines: Array = _RefiningWindow.format_breakdown_steps(odds_bd, _loc())
+	var raw_bd_lines: Array = _RefiningWindow.format_breakdown_steps(odds_bd, _loc())
+	var bd_lines: Array = []
+	for bl in raw_bd_lines:
+		bd_lines.append(_clean_picker_text(str(bl)))
 	_UI.ctl(
 		odds_row,
 		{
 			"tip":
 			{
 				"id": "picker_f2_odds",
-				"title": str(odds_bd.get("label", _t("ui.mat_pick.f2_success_odds_breakdown"))),
+				"title": _clean_picker_text(str(odds_bd.get("label", _t("ui.mat_pick.f2_success_odds_breakdown")))),
 				"fact": "%.1f%%" % chance_pct,
 				"lines": bd_lines
 			},
@@ -675,7 +694,9 @@ func _build_outcome_preview(is_beast: bool) -> void:
 			)
 		var frow := _UI.hbox(_preview_box, 6, "ColonyFailRow")
 		_UI.icon_pill(frow, "status_warn", "0.60×", PILL_CINNABAR, Illustrated.BRASS, Illustrated.BONE, 12, 14, "ColonyFailBadge", colourblind)
-		var cfail_txt: String = _t("ui.mat_pick.on_failure_0_60_tier_unchanged_survivors_ins", {"p0": cur_n, "p1": fail_n})
+		var cfail_txt: String = _clean_picker_text(
+			_t("ui.mat_pick.on_failure_0_60_tier_unchanged_survivors_ins", {"p0": cur_n, "p1": fail_n})
+		)
 		_UI.rtxt(
 			frow,
 			UiSymbols.auto_decorate_line(cfail_txt, 14, true, colourblind),
@@ -695,7 +716,13 @@ func _sync_totals() -> void:
 	var share: float = clampf(float(cur_v) / float(target_v), 0.0, 1.0)
 	_bar.value = share
 	var delta: int = cur_v - target_v
-	var bar_kind: String = "V_core" if str(_data.get("target_kind", "beast")) == "beast" else "V_evolve"
+	var en_bar: bool = _is_en()
+	var is_beast_bar: bool = str(_data.get("target_kind", "beast")) == "beast"
+	var bar_kind: String = (
+		("Advancement Value" if is_beast_bar else "Evolution Value")
+		if en_bar
+		else ("Giá trị đột phá" if is_beast_bar else "Giá trị tiến hóa")
+	)
 	if delta >= 0:
 		_bar_lbl.text = _t(
 			"ui.mat_pick.material_value_overshoot",
@@ -720,7 +747,7 @@ func _sync_totals() -> void:
 	if cat_pill != null:
 		var clbl: Label = cat_pill.find_child("PillLabel", true, false) as Label
 		if clbl != null:
-			clbl.text = (
+			clbl.text = _clean_picker_text(
 				_t("ui.mat_pick.beast_catalyst_selected_resource_kind_beast")
 				if has_cat
 				else _t("ui.mat_pick.needs_1_beast_material_resource_kind_beast")
@@ -739,7 +766,7 @@ func _sync_totals() -> void:
 			{"p0": HudReadouts.stones_text(float(target_v)), "p1": bar_kind}
 		)
 	elif needs_cat and not has_cat:
-		why = _t("ui.mat_pick.include_at_least_1_beast_material_resource_k")
+		why = _clean_picker_text(_t("ui.mat_pick.include_at_least_1_beast_material_resource_k"))
 	_commit_btn.disabled = why != ""
 	if why != "":
 		TooltipLayer.set_tip(_commit_btn, {"title": _commit_btn.text, "summary": why})
@@ -917,10 +944,40 @@ static func _recolor_pill(p: PanelContainer, bg: Color) -> void:
 	p.add_theme_stylebox_override(&"panel", sb)
 
 
+func _is_en() -> bool:
+	var l: Loc = _loc()
+	return l == null or l.active_locale().strip_edges().to_lower().begins_with("en")
+
+
+func _clean_picker_text(raw: String) -> String:
+	var en: bool = _is_en()
+	var out: String = raw
+	out = out.replace("(craft_fuel)", "(Refining Fuel)" if en else "(Nhiên liệu luyện chế)")
+	out = out.replace("craft_fuel", "Refining Fuel" if en else "Nhiên liệu luyện chế")
+	out = out.replace("linh_thach_khoang", "Spirit-Stone Ore" if en else "Linh Thạch Khoáng")
+	out = out.replace("ItemRarity ≥ ", "Tier " if en else "Bậc ")
+	out = out.replace("(ItemRarity ", "(Tier " if en else "(Bậc ")
+	out = out.replace("ItemRarity ", "Tier " if en else "Bậc ")
+	out = out.replace("V_evolve", "Evolution Value" if en else "Giá trị tiến hóa")
+	out = out.replace("V_core", "Advancement Value" if en else "Giá trị đột phá")
+	out = out.replace("V_STRUCT", "Structural Value" if en else "Giá trị kết cấu")
+	out = out.replace("V_struct", "Structural Value" if en else "Giá trị kết cấu")
+	out = out.replace("no Step 13b shock", "No market shock" if en else "Không biến động thị trường")
+	out = out.replace("Pillar 2 Live Preview", "Live Preview" if en else "Xem trước trực tiếp")
+	out = out.replace("Formula I ", "").replace("Formula I", "Market Value" if en else "Giá thị trường")
+	out = out.replace("F4 · ACTIVE AT ≥ 25% ", "Active at ≥ 25% ")
+	out = out.replace("(c=2.6, ", "(").replace("c=2.6, ", "").replace("c=2.6", "")
+	out = out.replace(" (resource_kind == \"beast\")", "")
+	out = out.replace("(resource_kind == \"beast\")", "")
+	if out.begins_with("F2 "):
+		out = out.substr(3).strip_edges()
+	return out.strip_edges()
+
+
 static func _format_ineligible_reason(reason: String, min_rarity: int) -> String:
 	match reason:
 		"low_rarity":
-			return "Below min rarity (needs ItemRarity ≥ %d)" % min_rarity
+			return "Below min rarity (needs Tier %d+)" % min_rarity
 		"element_mismatch":
 			return "Element mismatch"
 		"diet_mismatch":
@@ -934,5 +991,5 @@ static func _format_ineligible_reason(reason: String, min_rarity: int) -> String
 		"breakthrough_herb":
 			return "Breakthrough main herb (excluded)"
 		"forbidden_material":
-			return "Spirit stone ore (linh_thach_khoang) excluded"
+			return "Spirit-Stone Ore excluded"
 	return reason.replace("_", " ").capitalize() if reason != "" else "Ineligible"
