@@ -4,9 +4,29 @@
   "domain": "events_cultivation",
   "records": {
     "ev_dao_glimpse_insight": {
-      "title": "Ngộ Đạo Khoảnh Khắc (Glimpse of The Way)",
-      "text": "Giữa lúc tĩnh tọa cảm ứng thiên địa linh khí, một tia đạo vận chợt lóe lên trong thức hải. Những mạch lý vốn tách rời bỗng nối liền thành hình, mở ra mấy con đường lớn để ngươi lựa chọn một Đạo làm căn cơ.",
-      "log": "{root} cảm ngộ thiên địa đạo vận và chạm tới ngưỡng cửa của Đạo."
+      "title": "Glimpse of The Way",
+      "text": "While meditating in silence and attuning to heaven-and-earth spiritual qi, a spark of Dao resonance flashes across your sea of consciousness. Scattered principles knit together into living form, revealing great paths from which you may choose a Way (Đạo) as your root.",
+      "log": "{root} sensed heaven-and-earth Dao resonance and touched the threshold of The Way.",
+      "choices": [
+        {
+          "label": "Still your mind and gaze upon The Way",
+          "success": {
+            "text": "Visions of The Way crystallize within your sea of consciousness, awaiting your choice."
+          },
+          "failure": {
+            "text": "Visions of The Way crystallize within your sea of consciousness, awaiting your choice."
+          }
+        },
+        {
+          "label": "Withdraw your spirit and let the vision pass",
+          "success": {
+            "text": "You slowly draw back your Divine Sense, letting the Dao resonance dissolve into the quiet air."
+          },
+          "failure": {
+            "text": "You slowly draw back your Divine Sense, letting the Dao resonance dissolve into the quiet air."
+          }
+        }
+      ]
     }
   }
 }

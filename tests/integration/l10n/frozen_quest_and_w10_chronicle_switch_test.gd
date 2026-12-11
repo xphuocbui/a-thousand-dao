@@ -110,6 +110,7 @@ func test_frozen_quest_variant_indices_save_round_trip_and_live_locale_switch() 
 		f_people.append(offerer_id)
 	authored_fact["people"] = f_people
 
+	var db_snap: Dictionary = db.to_dict()
 	var gen := QuestGenerator.new(gd, db, s.builds)
 	var res1: Dictionary = gen.generate_offer(s.player, s.sheet(), "person", offerer_id, pl_id, s.seed_value, s.season_index(), 0, {"source_fact": authored_fact})
 	assert_true(bool(res1.ok), "generated multi-stage quest: %s" % str(res1.get("reason", "")))
@@ -122,8 +123,12 @@ func test_frozen_quest_variant_indices_save_round_trip_and_live_locale_switch() 
 		assert_true((st as Dictionary).has("text_variant_idx"), "each stage persists text_variant_idx")
 		assert_eq(int((st as Dictionary).text_variant_idx), 0)
 
-	# Determinism check: second call with identical seed/season/offer_idx yields identical quest
-	var res2: Dictionary = gen.generate_offer(s.player, s.sheet(), "person", offerer_id, pl_id, s.seed_value, s.season_index(), 0, {"source_fact": authored_fact})
+	# Determinism check: second call against an identical pre-offer WorldDB snapshot yields identical quest
+	# (templates with `new_person` slots such as qt_major_hidden_ledger materialize a new NPC into WorldDB
+	# per Rule 13 / AC-QS-17, advancing db._next_id["people"] on the live DB).
+	var db_det: WorldDB = WorldDB.from_dict(db_snap)
+	var gen_det := QuestGenerator.new(gd, db_det, BuildGenerator.new(gd, s.tree, db_det))
+	var res2: Dictionary = gen_det.generate_offer(s.player, s.sheet(), "person", offerer_id, pl_id, s.seed_value, s.season_index(), 0, {"source_fact": authored_fact})
 	assert_eq(JSON.stringify(res2.quest, "", false, true), JSON.stringify(q, "", false, true), "0 RNG drift on quest generation")
 
 	# Store quest in WorldDB, save (SAVE_VERSION = 3), reload, and assert TR-save-001 JSON equality

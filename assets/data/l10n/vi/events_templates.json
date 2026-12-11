@@ -4989,6 +4989,180 @@
           }
         }
       ]
+    },
+    "ev_insect_swarm_01": {
+      "title": "Đàn Thiết Khải Giáp Trùng Ở Mạch Quặng",
+      "text": "Từ một khe đá ẩm lạnh gần {place}, tiếng lách cách như trăm mảnh sắt nhỏ va vào nhau vang lên dồn dập. Soi linh quang xuống hốc quặng, ngươi thấy cả một ổ Thiết Khải Giáp Trùng đang gặm lớp tinh thiết mới lộ ra, vỏ cánh ánh lên sắc xám trầm như thép rèn.",
+      "log": "{root} bắt gặp đàn Thiết Khải Giáp Trùng hoang dã tại {place}.",
+      "choices": [
+        {
+          "label": "Rải thần thức dẫn dụ một ổ Thiết Khải Giáp Trùng vào túi linh trùng",
+          "success": {
+            "text": "Con đầu đàn khựng râu trước áp lực thần thức ôn hòa rồi kéo cả bầy non chui vào hộp ngọc. Lớp giáp sắt trên lưng chúng khẽ rung, nhận lấy ấn ký dẫn dụ."
+          },
+          "failure": {
+            "text": "Bầy giáp trùng đồng loạt khép cánh lao lên cắn nát lớp hộ thể linh lực; ngươi vội thu tay lui lại với vài vết trầy sắc lạnh trên cổ tay."
+          }
+        },
+        {
+          "label": "Chờ đàn trùng rút sâu vào khe rồi nhặt lớp vỏ lột ánh kim",
+          "success": {
+            "text": "Mớ vỏ xác lột trộn lẫn vụn khoáng tinh kim tuy không còn linh tính sống nhưng vẫn là phụ liệu tốt cho lò luyện khí."
+          }
+        },
+        {
+          "label": "Đứng ngoài khe quan sát cách đàn trùng tụ kim khí rồi rời đi",
+          "success": {
+            "text": "Nhịp thở ăn quặng nhả khí của bầy linh trùng gợi cho ngươi vài ý niệm về cách giữ chân nguyên rắn chắc trước khi bước tiếp."
+          }
+        }
+      ]
+    },
+    "ev_insect_swarm_02": {
+      "title": "Tổ Hàn Tằm Trong Lớp Sương Giá",
+      "text": "Dưới tán cổ thụ phủ sương trắng gần {place}, từng chùm tơ mảnh như băng sợi giăng kín hốc cây. Giữa kén sương trong suốt, hàng chục con Hàn Tằm thân trắng muốt đang nhả hơi lạnh làm mặt đá xung quanh kết một lớp băng mỏng.",
+      "log": "{root} phát hiện ổ Hàn Tằm hoang dã trong sương lạnh tại {place}.",
+      "choices": [
+        {
+          "label": "Dùng linh khí ôn hòa bóc lấy một ổ Hàn Tằm non đem về dưỡng",
+          "success": {
+            "text": "Ngươi thuận theo luồng hàn khí của đàn tằm mà cắt gọn một nhánh kén non; bầy Hàn Tằm không hề kinh động, ngoan ngoãn cuộn mình trong hộp ngọc lạnh."
+          },
+          "failure": {
+            "text": "Chỉ một chút chân nguyên lệch nhịp đã khiến đàn tằm phun ra một làn băng vụn buốt tận xương, buộc ngươi lùi bước điều tức."
+          }
+        },
+        {
+          "label": "Chỉ gom lớp băng tơ rụng ngoài mép tổ mang đi bán",
+          "success": {
+            "text": "Nắm tơ lạnh nhặt dưới gốc cây ánh sắc lam dịu, đủ để đổi lấy linh tài hay lót tay áo chắn hỏa khí."
+          }
+        },
+        {
+          "label": "Ngồi tĩnh tọa ngoài vòng sương cảm nhận hàn ý thanh minh rồi đi",
+          "success": {
+            "text": "Hơi lạnh tĩnh lặng tỏa ra từ ổ Hàn Tằm gột sạch tạp niệm, giúp kinh mạch thông suốt hơn một phần."
+          }
+        }
+      ]
+    },
+    "ev_insect_swarm_03": {
+      "title": "Đàn Xích Diệm Nga Trên Khe Hỏa Khí",
+      "text": "Ánh lửa bập bùng hắt lên từ khe địa hỏa gần {place}, nơi một đám mây đốm đỏ xoay tròn không dứt. Nhìn kỹ, đó là đàn Xích Diệm Nga cánh đốm than hồng đang hút hỏa linh khí bốc lên từ đá nóng, mỗi nhịp vỗ cánh lại rắc xuống một làn tro sáng rực.",
+      "log": "{root} chạm trán đàn Xích Diệm Nga bên khe hỏa khí tại {place}.",
+      "choices": [
+        {
+          "label": "Chịu sức nóng khe đá, dùng linh hỏa dẫn dụ một bầy Xích Diệm Nga",
+          "success": {
+            "text": "Khí huyết vững vàng giúp ngươi đứng yên giữa luồng nhiệt gắt; đàn Xích Diệm Nga say mùi linh hỏa liền nối đuôi nhau đậu kín vào bình ngọc chịu nhiệt."
+          },
+          "failure": {
+            "text": "Bụi cánh bùng cháy gặp gió nóng hóa thành vòng lửa quét qua vai áo; ngươi đành lăn khỏi miệng khe với vài vết bỏng rát."
+          }
+        },
+        {
+          "label": "Thu lấy lớp phấn cánh kết tinh trên đá nguội ven khe",
+          "success": {
+            "text": "Những hạt tinh hỏa đóng vảy trên đá đen chứa hỏa tính thuần khiết, rất được thợ luyện đan và luyện khí ưa chuộng."
+          }
+        },
+        {
+          "label": "Đứng ngoài luồng nhiệt ngắm quỹ đạo tụ hỏa của bầy nga rồi rời bước",
+          "success": {
+            "text": "Cách đàn Xích Diệm Nga đón gió nóng để nâng thân khiến ngươi ngộ ra vài phép dẫn khí nhẹ nhàng hơn."
+          }
+        }
+      ]
+    },
+    "ev_insect_swarm_04": {
+      "title": "Tổ Lôi Châm Phong Dưới Thân Cổ Mộc Bị Sét Đánh",
+      "text": "Một thân cổ thụ cháy sém nửa bên gần {place} vẫn vang tiếng vo ve trầm đục như sấm xa. Dưới hốc gỗ ám mùi khét lẹt, đàn Lôi Châm Phong thân sọc tím đen đang bám quanh tổ nhựa thông tích điện, đầu kim đuôi thỉnh thoảng tóe ra tia lôi quang bé xíu.",
+      "log": "{root} bắt gặp tổ Lôi Châm Phong tích điện gần {place}.",
+      "choices": [
+        {
+          "label": "Định chặt thần hồn, tách lấy ong chúa cùng bầy Lôi Châm Phong non",
+          "success": {
+            "text": "Thần thức sắc bén của ngươi khóa chặt ong chúa trước khi cả tổ kịp nổi loạn; đàn Lôi Châm Phong lập tức thu kim, ngoan ngoãn bay vào ống trúc phong lôi."
+          },
+          "failure": {
+            "text": "Vài con ong thợ xẹt qua lớp hộ thể như mũi kim sét, làm nửa cánh tay ngươi tê dại suốt nửa canh giờ."
+          }
+        },
+        {
+          "label": "Đợi đàn ong bay đi kiếm mật rồi lấy khối nhựa thông ngấm lôi khí",
+          "success": {
+            "text": "Khối nhựa hổ phách ám tia sét ở rìa tổ tuy nhỏ nhưng chứa lôi tính cô đọng, đáng giá không ít linh thạch."
+          }
+        },
+        {
+          "label": "Lùi ra ngoài tầm tuần tra của đàn ong, mượn dư âm lôi ý mà điều tức",
+          "success": {
+            "text": "Tiếng rung trầm đục của cả đàn ong kích thích thần thức tỉnh táo, giúp tu vi nhích thêm một bước nhỏ."
+          }
+        }
+      ]
+    },
+    "ev_insect_swarm_05": {
+      "title": "Huyết Sát Duệ Và Bích Độc Trùng Tranh Xác Yêu Thú",
+      "text": "Trong một hẻm đá phủ chướng khí mờ xanh gần {place}, hai đàn linh trùng hoang dã đang giằng xé quanh bộ xương yêu thú chưa tan linh huyết. Phía trên là màn sương đỏ rực của Huyết Sát Duệ rít gió, còn dưới đất là đàn Bích Độc Trùng vỏ ngọc lục bảo bò kín tảng đá ướt.",
+      "log": "{root} chứng kiến Huyết Sát Duệ và Bích Độc Trùng tranh mồi tại {place}.",
+      "choices": [
+        {
+          "label": "Nhân lúc hỗn loạn, dùng thần thức thu lấy một bầy Huyết Sát Duệ",
+          "success": {
+            "text": "Ngươi nhỏ một giọt tinh huyết giả trộn linh khí làm mồi rồi đóng nắp bình ngọc đúng lúc; bầy Huyết Sát Duệ bị cắt rời khỏi đàn chính đành chịu khuất phục."
+          },
+          "failure": {
+            "text": "Đám muỗi huyết quay ngoắt mũi nhọn lao thẳng vào hộ thể, rút đi một mảng khí huyết trước khi ngươi kịp vung tay xua tan."
+          }
+        },
+        {
+          "label": "Nín thở hộ thể, lùa một ổ Bích Độc Trùng đang phân tán vào hộp đá",
+          "success": {
+            "text": "Nhờ căn cốt vững chống lại chướng độc, ngươi nhanh tay gạt trọn một nhóm Bích Độc Trùng vỏ bích vào hộp phong ấn mà không dính giọt nọc nào."
+          },
+          "failure": {
+            "text": "Một luồng chướng khí xanh rì bốc lên từ vết cắn của đàn bọ độc, làm đan điền ngươi âm ỉ mùi độc tạp phải tốn công hóa giải."
+          }
+        },
+        {
+          "label": "Lách ngược chiều gió tránh xa cả hai đàn trùng độc",
+          "success": {
+            "text": "Ngươi nhận rõ dấu hiệu tụ độc dưới đáy hẻm, ghi nhớ kỹ thế tương sinh tương khắc của loài linh trùng rồi bình an rời khỏi."
+          }
+        }
+      ]
+    },
+    "ev_insect_swarm_06": {
+      "title": "Thôn Linh Thiền Và U Ảnh Điệp Lúc Chạng Vạng",
+      "text": "Khi nắng chiều vừa khuất sau linh mạch gần {place}, tiếng ve trong vắt bất chợt vang lên, hút cả sương linh quanh gốc tùng thành từng vòng xoáy nhỏ: đó là đàn Thôn Linh Thiền hiếm gặp. Dưới bóng râm bên cạnh, một bầy U Ảnh Điệp cánh đen lặng lẽ lượn sát mặt đất, gần như tan vào bóng tối.",
+      "log": "{root} bắt gặp Thôn Linh Thiền và U Ảnh Điệp tụ hội lúc chạng vạng tại {place}.",
+      "choices": [
+        {
+          "label": "Nương nhịp linh khí, dùng ngộ tính dẫn dụ một ổ Thôn Linh Thiền",
+          "success": {
+            "text": "Ngươi điều chỉnh hơi thở đồng điệu với tiếng ve hút linh; cả ổ Thôn Linh Thiền tưởng gặp nhánh linh mộc cổ liền lần lượt bám vào cành ngọc trong tay ngươi."
+          },
+          "failure": {
+            "text": "Tiếng ve đột ngột rít cao làm linh lực quanh thân ngươi rối loạn, mất một hồi tĩnh tâm mới gom lại được."
+          }
+        },
+        {
+          "label": "Tỏa thần thức xuyên bóng tối, vây bắt một bầy U Ảnh Điệp",
+          "success": {
+            "text": "Không bị lớp ảo ảnh đánh lừa, thần thức ngươi khóa đúng thân thật của bầy U Ảnh Điệp và thu gọn chúng vào hộp hắc ngọc."
+          },
+          "failure": {
+            "text": "Phấn cánh U Ảnh Điệp khuấy động bóng tối thành muôn lớp hư ảnh khiến tâm thần ngươi chao đảo, để cả đàn tan biến vào đêm."
+          }
+        },
+        {
+          "label": "Ngồi im nghe tiếng ve và ngắm cánh điệp dưới trăng lên",
+          "success": {
+            "text": "Một bên nuốt linh thành thanh, một bên ẩn hình vào bóng; khoảnh khắc chạng vạng ấy khiến đạo tâm thêm sáng tỏ."
+          }
+        }
+      ]
     }
   }
 }

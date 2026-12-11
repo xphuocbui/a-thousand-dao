@@ -551,7 +551,7 @@ msgid "odds.band.favored"
 msgstr "Favored (Chiếm ưu thế)"
 
 msgid "odds.band.overwhelming"
-msgstr "Overwhelming (Áp đảo)"
+msgstr "Overwhelming"
 
 msgid "odds.band.risky"
 msgstr "Risky (Nguy hiểm)"
@@ -773,13 +773,13 @@ msgid "ui.abode.away_from_home"
 msgstr "Away from home"
 
 msgid "ui.abode.b_remaining_p_none_active_plots"
-msgstr "B_remaining = {p0} · P_none = {p1}% · {p2} active plots"
+msgstr "Expected brews = {p0} · Dry-spell risk = {p1}% · {p2} active plots"
 
 msgid "ui.abode.breakthrough_pill"
 msgstr "Breakthrough Pill"
 
 msgid "ui.abode.brews_before_lifespan_b_remaining"
-msgstr "Brews before lifespan (B_remaining)"
+msgstr "Expected brews before lifespan"
 
 msgid "ui.abode.build"
 msgstr "Build…"
@@ -803,7 +803,7 @@ msgid "ui.abode.cave_abode_ong_phu"
 msgstr "cave abode (động phủ)"
 
 msgid "ui.abode.check_whether_manually_sowing_a_herb_on_an_o"
-msgstr "Check whether manually sowing a herb on an open plot reduces B_remaining below the optimal plan."
+msgstr "Check whether manually sowing an herb on an open plot reduces expected brews below the optimal plan."
 
 msgid "ui.abode.claim"
 msgstr "Claim"
@@ -851,7 +851,7 @@ msgid "ui.abode.free_level_here_each_level_above_costs_x2_mo"
 msgstr "free level {p0} here; each level above costs x2 more"
 
 msgid "ui.abode.from_cave_abode_md"
-msgstr "From cave-abode.md {p0}."
+msgstr "Cave Abode calculation ({p0})."
 
 msgid "ui.abode.grade"
 msgstr "Grade"
@@ -878,7 +878,7 @@ msgid "ui.abode.leave_this_home"
 msgstr "Leave this home"
 
 msgid "ui.abode.leave_this_home_not_in_the_game_yet"
-msgstr "Leave this home: not in the game yet"
+msgstr "Leave this home (relocate by opening, claiming, or renting another)"
 
 msgid "ui.abode.left"
 msgstr "left"
@@ -937,10 +937,10 @@ msgid "ui.abode.no_active_plots_available"
 msgstr "No active plots available."
 
 msgid "ui.abode.no_herb_can_ripen_at_current_growth_h_0_held"
-msgstr "No herb can ripen at current growth (h = 0). Held ripe herbs still count toward B_remaining."
+msgstr "No herb can ripen at zero growth rate. Held ripe herbs still count toward expected brews."
 
 msgid "ui.abode.no_pill_risk_p_none"
-msgstr "No-pill risk (P_none):"
+msgstr "No-pill risk:"
 
 msgid "ui.abode.no_residences_here_they_are_let_in_settlemen"
 msgstr "No residences here: they are let in settlements and sect grounds."
@@ -952,13 +952,13 @@ msgid "ui.abode.none_yet_build_one_below"
 msgstr "none yet: build one below"
 
 msgid "ui.abode.not_in_the_game_yet_a_home_is_left_when_you"
-msgstr "Not in the game yet: a home is left when you open, claim or rent another (cave-abode.md rule 10)."
+msgstr "Your current abode is vacated automatically whenever you open, claim, or rent another."
 
 msgid "ui.abode.nothing"
 msgstr "nothing"
 
 msgid "ui.abode.only_while_a_slot_is_short_rule_9"
-msgstr "only while a slot is short (rule 9)"
+msgstr "only while a slot is short"
 
 msgid "ui.abode.open_a_cave_abode"
 msgstr "Open a cave abode"
@@ -991,7 +991,7 @@ msgid "ui.abode.open_workbench"
 msgstr "Open Workbench ›"
 
 msgid "ui.abode.optimal_staggered_multi_plot_schedule_maximi"
-msgstr "Optimal staggered multi-plot schedule maximizing breakthrough pill brews before lifespan runs out (canh-gioi.md Formulas D)."
+msgstr "Optimal staggered multi-plot schedule maximizing breakthrough pill brews before your lifespan runs out."
 
 msgid "ui.abode.per_level"
 msgstr "per level"
@@ -1188,7 +1188,7 @@ msgid "ui.achievements.eligibility.continue_mode"
 msgstr "Continue Mode"
 
 msgid "ui.achievements.eligibility.death_reloaded"
-msgstr "One Life Reloaded (death_reloaded)"
+msgstr "One Life (Reloaded After Death)"
 
 msgid "ui.achievements.eligibility.fated"
 msgstr "Fated (Thiên Định)"
@@ -1221,7 +1221,7 @@ msgid "ui.achievements.empty"
 msgstr "No achievements loaded."
 
 msgid "ui.achievements.header.tip"
-msgstr "Achievements record cultivation milestones in user://achievements.json outside save slots and never roll back on reload. Strictly badge-only."
+msgstr "Achievements record cultivation milestones in your profile outside save slots and never roll back on reload. Strictly badge-only."
 
 msgid "ui.achievements.reason.cheated"
 msgstr "Debug commands, buildgen, or --set overrides were used in this playthrough: achievements are disabled."
@@ -1260,7 +1260,7 @@ msgid "ui.achievements.tier_progress"
 msgstr "{earned} / {total} root tiers"
 
 msgid "ui.achievements.title"
-msgstr "Achievements (Thành Tựu)"
+msgstr "Achievements"
 
 msgid "ui.alert_row.blocking_alerts_are_never_hidden"
 msgstr "Blocking alerts are never hidden."
@@ -1299,10 +1299,10 @@ msgid "ui.auction.all_in_bid_is_only_available_when_your_spend"
 msgstr "All-In Bid is only available when your spendable purse sits strictly between the current bid and the next minimum step."
 
 msgid "ui.auction.appraisal_v_appraised"
-msgstr "Appraisal (V_appraised): {p0}"
+msgstr "Appraised Value: {p0}"
 
 msgid "ui.auction.appraised_value_v_appraised"
-msgstr "Appraised value (V_appraised)"
+msgstr "Appraised value"
 
 msgid "ui.auction.auction_concluded"
 msgstr "AUCTION CONCLUDED"
@@ -1317,7 +1317,7 @@ msgid "ui.auction.auction_house"
 msgstr "Auction House"
 
 msgid "ui.auction.auction_house_fee_fee_eff"
-msgstr "Auction House Fee (fee_eff)"
+msgstr "Auction House Fee"
 
 msgid "ui.auction.backed_by_sect_treasury_surplus_at_this_grea"
 msgstr "Backed by sect treasury surplus at this Great Seat."
@@ -1389,10 +1389,10 @@ msgid "ui.auction.delivery_net_proceeds_credited_to_your_purse"
 msgstr "Delivery: Net proceeds credited to your Purse."
 
 msgid "ui.auction.effective_house_fee_fee_eff"
-msgstr "Effective House Fee (fee_eff)"
+msgstr "Effective House Fee"
 
 msgid "ui.auction.effective_house_fee_fee_eff_breakdown"
-msgstr "Effective House Fee (fee_eff): −{p0} (Breakdown)"
+msgstr "Effective House Fee: −{p0} (Breakdown)"
 
 msgid "ui.auction.escrow_deposit_forfeited_item_returned"
 msgstr "Escrow: {p0} deposit forfeited · Item returned ({p1})"
@@ -1401,7 +1401,7 @@ msgid "ui.auction.escrow_deposit_forfeited_unsold_item_returne"
 msgstr "Escrow ({p0} deposit): Forfeited (unsold) · Item returned"
 
 msgid "ui.auction.escrow_deposit_released_credited_toward_fee"
-msgstr "Escrow ({p0} deposit): Released & credited toward fee_eff"
+msgstr "Escrow ({p0} deposit): Released & credited toward house fee"
 
 msgid "ui.auction.exact_spendable"
 msgstr "Exact spendable: {p0}"
@@ -1617,7 +1617,7 @@ msgid "ui.auction.unsold_reserve_not_met"
 msgstr "Unsold — reserve not met"
 
 msgid "ui.auction.v_appraised_reserve"
-msgstr "V_appraised {p0} · Reserve {p1}"
+msgstr "Appraised {p0} · Reserve {p1}"
 
 msgid "ui.auction.view_final_summary"
 msgstr "View Final Summary"
@@ -1812,7 +1812,7 @@ msgid "ui.barter.cargo_wt"
 msgstr "Cargo: {p0}/{p1} wt ›"
 
 msgid "ui.barter.clamped_30_haggle_0_84_buy_floor_0_792_sell"
-msgstr "Clamped #30 haggle (0.84× buy floor, 0.792× sell cap) on finished goods · On-continent raw (1.10×/0.90×) & Linh Thạch Khoáng (fixed 9 / 7) exempt."
+msgstr "Haggling is bounded (0.84× buy floor, 0.792× sell cap) on finished goods · On-continent raw goods (1.10×/0.90×) & Spirit-Stone Ore (fixed 9 / 7) are exempt."
 
 msgid "ui.barter.click_propose_appraise_barter_first"
 msgstr "Click Propose / Appraise Barter first."
@@ -1851,7 +1851,7 @@ msgid "ui.barter.declining_or_backing_out_of_a_barter_proposa"
 msgstr "Declining or backing out of a barter proposal costs nothing and leaves attitude unchanged."
 
 msgid "ui.barter.direct_trade_eligibility_30"
-msgstr "Direct Trade Eligibility (#30)"
+msgstr "Direct Trade Eligibility"
 
 msgid "ui.barter.editing_boot_updates_the_fairness_meter_live"
 msgstr "Editing boot updates the Fairness Meter live without re-running mirror duels."
@@ -1866,7 +1866,7 @@ msgid "ui.barter.fairness_meter_spirit_stone_boot"
 msgstr "Fairness Meter & Spirit Stone Boot"
 
 msgid "ui.barter.finished_tier_1_goods_clamp_30_haggle_within"
-msgstr "Finished Tier-1 goods clamp #30 haggle within (0.84× buy floor, 0.792× sell cap)."
+msgstr "Finished Tier-1 goods bound haggling within (0.84× buy floor, 0.792× sell cap)."
 
 msgid "ui.barter.fixed_9_7"
 msgstr "Fixed 9/7"
@@ -1875,7 +1875,7 @@ msgid "ui.barter.fixed_ore_tariff_9_7"
 msgstr "Fixed ore tariff (9/7)"
 
 msgid "ui.barter.formula_g_raw_no_haggle"
-msgstr "Formula G raw (no haggle)"
+msgstr "Raw market rate (no haggle)"
 
 msgid "ui.barter.gift_greet_or_aid_their_sect_to_raise_attitu"
 msgstr "Gift, Greet, or aid their sect to raise attitude."
@@ -1953,7 +1953,7 @@ msgid "ui.barter.n_0_80_recent_auction_resale_lock_season_s_r"
 msgstr "0.80× recent auction resale lock ({p0} season(s) remaining)."
 
 msgid "ui.barter.n_30_haggle_clamped_0_84_0_792"
-msgstr "#30 Haggle (clamped [0.84×..0.792×])"
+msgstr "Haggle (bounded 0.84×..0.792×)"
 
 msgid "ui.barter.natal"
 msgstr "Natal"
@@ -1992,7 +1992,7 @@ msgid "ui.barter.offer_s_vs_ask_s"
 msgstr "Offer {p0} vs Ask {p1}"
 
 msgid "ui.barter.on_continent_raw_goods_use_1_10_buy_0_90_sel"
-msgstr "On-continent raw goods use 1.10× buy / 0.90× sell Formula G rates (haggle exempt; origin_market kept)."
+msgstr "On-continent raw goods trade at 1.10× buy / 0.90× sell market rates (haggle exempt; origin market preserved)."
 
 msgid "ui.barter.open_character_sheet"
 msgstr "open character sheet"
@@ -2154,10 +2154,10 @@ msgid "ui.barter.unique"
 msgstr "Unique"
 
 msgid "ui.barter.v_app"
-msgstr "{p0} · V_app: {p1}"
+msgstr "{p0} · Appraised: {p1}"
 
 msgid "ui.barter.v_npc"
-msgstr "{p0} · V_npc: {p1} ({p2}×)"
+msgstr "{p0} · Offer: {p1} ({p2}×)"
 
 msgid "ui.barter.will_accept"
 msgstr "✓ Will accept"
@@ -2262,7 +2262,7 @@ msgid "ui.beasts.beast_slots"
 msgstr "Beast Slots"
 
 msgid "ui.beasts.beast_soul_union_1_combat_companion_max_2_sh"
-msgstr "Beast Soul Union: 1 combat companion max · ×2 share (+20% cap17_natal_bonus when Natal; sole swarm doubles c_swarm_base only, payload_scale 1×) · −1 art slot"
+msgstr "Beast Soul Union: 1 combat companion max · ×2 stat share (+20% bonus when Natal; sole swarm doubles base swarm output only) · −1 art slot"
 
 msgid "ui.beasts.beast_taming_mastery_ngu_thu"
 msgstr "Beast Taming Mastery (Ngự Thú)"
@@ -2298,7 +2298,7 @@ msgid "ui.beasts.breed_target_0_off"
 msgstr "Breed Target (0 = off):"
 
 msgid "ui.beasts.burns_maintain_feed_immediately_and_locks_re"
-msgstr "Burns maintain_feed immediately and locks re-hibernation until after Step 13b."
+msgstr "Consumes upkeep immediately and locks re-hibernation until next season."
 
 msgid "ui.beasts.cannot_cull_a_colony_below_1_insect_use_disb"
 msgstr "Cannot cull a colony below 1 insect (use Disband to remove)"
@@ -2397,7 +2397,7 @@ msgid "ui.beasts.deploy_count_for_of"
 msgstr "Deploy count for {p0}, {p1} of {p2}"
 
 msgid "ui.beasts.deploy_is_below_n_deploy_min_status_effect_p"
-msgstr "[!] Deploy {p0} is below N_deploy_min ({p1}): status/effect payload suppressed."
+msgstr "[!] Deployment {p0} is below the minimum threshold ({p1}): status and effect payloads are suppressed."
 
 msgid "ui.beasts.devouring_evolution"
 msgstr "Devouring Evolution…"
@@ -2493,7 +2493,7 @@ msgid "ui.beasts.linh_thach_season"
 msgstr "{p0} linh thạch / season"
 
 msgid "ui.beasts.linh_thach_season_feed_cut"
-msgstr "{p0} linh thạch / season (feed_cut {p1}%)"
+msgstr "{p0} spirit stones / season ({p1}% upkeep reduction)"
 
 msgid "ui.beasts.locked_heirloom_dormant_requires_or_higher_e"
 msgstr "[Locked] Heirloom Dormant — requires {p0} or higher; exempt from decay (counter paused)."
@@ -2685,7 +2685,7 @@ msgid "ui.beasts.renew_in_abode"
 msgstr "Renew in Abode ›"
 
 msgid "ui.beasts.requires_1_beast_material_resource_kind_beas"
-msgstr "Requires ≥ 1 beast material (resource_kind == \"beast\") meeting V_core & min_rarity."
+msgstr "Requires at least 1 beast material meeting required value and minimum rarity."
 
 msgid "ui.beasts.requires_50_season_focus_remaining"
 msgstr "Requires ≥ 50% season focus remaining"
@@ -2700,7 +2700,7 @@ msgid "ui.beasts.resonating_with_colony_ies_10_load_10_payloa"
 msgstr "Resonating with {p0} colony(ies) (−10% load, +10% payload)"
 
 msgid "ui.beasts.reverse_priority_colonies_trimmed_at_compile"
-msgstr "Reverse-priority colonies trimmed at compile time (primary #1 keeps direct strikes)."
+msgstr "Lower-priority colonies are trimmed first when over budget (primary colony keeps direct strikes)."
 
 msgid "ui.beasts.same_realm"
 msgstr "same realm"
@@ -2757,16 +2757,16 @@ msgid "ui.beasts.spends_1_season_5_heart_demon_0_tu_vi_loss"
 msgstr "Spends 1 season · +5 Heart Demon · 0 tu vi loss"
 
 msgid "ui.beasts.spends_1_season_fuel_linh_thach_craft_fuel"
-msgstr "Spends 1 season · Fuel: {p0} linh thạch (craft_fuel)"
+msgstr "Spends 1 season · Fuel: {p0} spirit stones"
 
 msgid "ui.beasts.spends_1_season_fuel_linh_thach_craft_fuel_v"
-msgstr "Spends 1 season · Fuel: {p0} linh thạch (craft_fuel) · V_evolve {p1}"
+msgstr "Spends 1 season · Fuel: {p0} spirit stones · Evolution Value {p1}"
 
 msgid "ui.beasts.spends_1_season_lifelong_1_slot_natal_commit"
 msgstr "Spends 1 season.\n• Lifelong 1-slot Natal commitment (only 1 Natal Spirit Beast at a time).\n• Unlocks +1 realm ceiling above your own realm.\n• Bond grows as 5 × √years power & cadence speed; Loyalty floor becomes 50.\n• Severance terms: Peaceful Unbind costs 1 season & +5 Heart Demon; Violent Severance or death inflicts +15 Heart Demon and −10% current bar tu vi."
 
 msgid "ui.beasts.spends_1_season_linh_thach_craft_fuel"
-msgstr "Spends 1 season · {p0} linh thạch (craft_fuel)"
+msgstr "Spends 1 season · {p0} spirit stones (Refining Fuel)"
 
 msgid "ui.beasts.spends_1_season_odds"
 msgstr "Spends 1 season · Odds {p0}%"
@@ -2826,7 +2826,7 @@ msgid "ui.beasts.swarm_combat_load_breakdown_f5"
 msgstr "Swarm Combat & Load Breakdown (F5)"
 
 msgid "ui.beasts.swarm_control_budget_b_swarm_load"
-msgstr "Swarm Control Budget (B_swarm) & Load"
+msgstr "Swarm Control Budget & Load"
 
 msgid "ui.beasts.swarm_control_budget_load"
 msgstr "SWARM CONTROL BUDGET: {p0} / {p1} Load ({p2}%)"
@@ -2853,7 +2853,7 @@ msgid "ui.beasts.tags"
 msgstr "Tags: {p0}"
 
 msgid "ui.beasts.ten_thousand_beasts_one_heart_16_1_beast_col"
-msgstr "Ten Thousand Beasts, One Heart (#16): +1 beast & colony slot · +50% swarm control · Loyalty floor 30"
+msgstr "Ten Thousand Beasts, One Heart: +1 beast & colony slot · +50% swarm control · Loyalty floor 30"
 
 msgid "ui.beasts.tend_beast"
 msgstr "Tend Beast"
@@ -2862,7 +2862,7 @@ msgid "ui.beasts.tend_lt"
 msgstr "Tend ({p0} LT)…"
 
 msgid "ui.beasts.tend_spends_1_season_and_linh_thach_craft_fu"
-msgstr "Tend {p0}? Spends 1 season and {p1} linh thạch (craft_fuel). Clears Injury and restores +15 Loyalty."
+msgstr "Tend {p0}? Spends 1 season and {p1} spirit stones. Clears Injury and restores +15 Loyalty."
 
 msgid "ui.beasts.tend_spirit_beast"
 msgstr "Tend Spirit Beast"
@@ -2886,7 +2886,7 @@ msgid "ui.beasts.unpin_s_from_outliner"
 msgstr "Unpin {p0} from Outliner"
 
 msgid "ui.beasts.upfront_fee_linh_thach_craft_fuel"
-msgstr "Upfront fee: {p0} linh thạch (craft_fuel)"
+msgstr "Upfront fee: {p0} spirit stones"
 
 msgid "ui.beasts.upkeep_waived"
 msgstr "Upkeep waived"
@@ -2898,7 +2898,7 @@ msgid "ui.beasts.upkeep_waived_this_season_newly_hatched_evol"
 msgstr "Upkeep waived this season (newly hatched / evolved)"
 
 msgid "ui.beasts.v_mit"
-msgstr "V_mit ×{p0}"
+msgstr "Vitality Shield ×{p0}"
 
 msgid "ui.beasts.violently_severs_the_contract_and_releases_t"
 msgstr "Violently severs the contract and releases the beast to the wilds."
@@ -2916,7 +2916,7 @@ msgid "ui.beasts.wake_colony_before_attempting_devouring_evol"
 msgstr "Wake colony before attempting Devouring Evolution"
 
 msgid "ui.beasts.wake_into_mode_burns_linh_thach_now_craft_fu"
-msgstr "Wake {p0} into {p1} mode? Burns {p2} linh thạch now (craft_fuel). Re-hibernation locked until next season."
+msgstr "Wake {p0} into {p1} mode? Spends {p2} spirit stones now. Re-hibernation locked until next season."
 
 msgid "ui.beasts.when_breed_mode_elemental_diet_materials_fal"
 msgstr "When Breed-mode elemental diet materials fall short, automatically pay 3.5× spirit stones instead of triggering Hunger Shock / Swarm Backlash."
@@ -2934,7 +2934,7 @@ msgid "ui.beasts.you_tend_no_spirit_insect_colonies_yet_hatch"
 msgstr "You tend no Spirit Insect colonies yet. Hatch an Insect Brood (Trùng Noãn) from your Inventory or a Sect Beast Hall."
 
 msgid "ui.centre.a_bai_tran_nguoi_chon_tha_mang_hay_ket_lieu"
-msgstr "{p0} đã bại trận. Ngươi chọn tha mạng hay kết liễu?"
+msgstr "{p0} has been defeated. Will you spare their life or finish them?"
 
 msgid "ui.centre.ao_o_d"
 msgstr "Đạo Đồ (D)"
@@ -2943,7 +2943,7 @@ msgid "ui.centre.before_opening_your_first_dao_mark_you_may_s"
 msgstr "Before opening your first Dao mark, you may switch starting element inside Đạo Đồ (D)."
 
 msgid "ui.centre.chi_phi_chac_chan"
-msgstr "Chi phí chắc chắn: {p0}"
+msgstr "Guaranteed cost: {p0}"
 
 msgid "ui.centre.chi_so"
 msgstr "chỉ số"
@@ -2955,52 +2955,52 @@ msgid "ui.centre.chien_luc_vs"
 msgstr "Chiến lực: {p0} vs {p1}"
 
 msgid "ui.centre.chuoi_su_kien"
-msgstr "Chuỗi sự kiện: {p0}"
+msgstr "Story chain: {p0}"
 
 msgid "ui.centre.co_duyen"
 msgstr "Cơ duyên · {p0}"
 
 msgid "ui.centre.co_the_tu_vong"
-msgstr "? · [!] Có thể tử vong"
+msgstr "? · [!] Potentially lethal"
 
 msgid "ui.centre.giao_au_quyet_inh_thanh_bai"
-msgstr "Giao đấu quyết định thành bại."
+msgstr "Combat decides the outcome."
 
 msgid "ui.centre.giu_lai_tinh_mang_oi_thu_ghi_dau_an_oan_spar"
-msgstr "Giữ lại tính mạng đối thủ, ghi dấu ân oán (spared_by); người này có thể xuất hiện lại trong sự kiện sau."
+msgstr "Spare your opponent's life and record the bond of mercy; they may cross your path again in a later event."
 
 msgid "ui.centre.hau_qua_tiep_noi"
-msgstr "Hậu quả tiếp nối"
+msgstr "Follow-up Consequences"
 
 msgid "ui.centre.ket_lieu_kill"
-msgstr "Kết liễu (Kill)"
+msgstr "Execute"
 
 msgid "ui.centre.ket_qua_an"
-msgstr "? · Kết quả ẩn"
+msgstr "? · Hidden outcome"
 
 msgid "ui.centre.ket_qua_anh_huong"
-msgstr "Kết quả & Ảnh hưởng"
+msgstr "Outcome & Effects"
 
 msgid "ui.centre.khong_the_chon"
-msgstr "Không thể chọn: {p0}"
+msgstr "Cannot choose: {p0}"
 
 msgid "ui.centre.khong_u_ieu_kien"
-msgstr "Không đủ điều kiện"
+msgstr "Requirements not met"
 
 msgid "ui.centre.kiem_tra"
 msgstr "Kiểm tra {p0}"
 
 msgid "ui.centre.o_kho"
-msgstr "Độ khó: {p0}"
+msgstr "Difficulty: {p0}"
 
 msgid "ui.centre.oan_tuyet_sinh_co_cua_oi_thu_ghi_vao_su_ky_t"
-msgstr "Đoạn tuyệt sinh cơ của đối thủ; ghi vào sử ký thế giới và có thể kết huyết thù với thân hữu của họ."
+msgstr "End your opponent's life; recorded in world history and may spark blood feuds with their allies."
 
 msgid "ui.centre.oi_thu"
-msgstr "Đối thủ: {p0}"
+msgstr "Opponent: {p0}"
 
 msgid "ui.centre.oi_thu_2"
-msgstr "Đối thủ"
+msgstr "Opponent"
 
 msgid "ui.centre.requires_line"
 msgstr "Requires: {p0}"
@@ -3015,10 +3015,10 @@ msgid "ui.centre.special_branch_unlocked_reason"
 msgstr "Unlocked by: {p0}"
 
 msgid "ui.centre.tha_mang_spare"
-msgstr "Tha mạng (Spare)"
+msgstr "Spare"
 
 msgid "ui.centre.ti_le_giao_au"
-msgstr "Tỉ lệ giao đấu"
+msgstr "Combat Odds"
 
 msgid "ui.centre.tiep_noi"
 msgstr "Tiếp nối: {p0}"
@@ -3372,10 +3372,10 @@ msgid "ui.char.full"
 msgstr "full"
 
 msgid "ui.char.gap_1_realm_requires_pb_windup_channel_qi_co"
-msgstr "Gap ≥ 1 ({p0} realm): requires pb_windup channel, qi_cost, and Blood-Essence HP if Spiritual Power is short."
+msgstr "Gap ≥ 1 ({p0} realm): requires channeling windup, spiritual power cost, and Vitality if Spiritual Power runs short."
 
 msgid "ui.char.gap_seal_pb_windup_s_channel_spiritual_power"
-msgstr "Gap +{p0} seal: pb_windup {p1} s channel, {p2}% Spiritual Power qi_cost; shortfall drains Blood-Essence HP (unrefunded on interrupt)."
+msgstr "Gap +{p0} seal: {p1} s channel windup, {p2}% Spiritual Power cost; shortfall drains Vitality (unrefunded on interrupt)."
 
 msgid "ui.char.gated_a_higher_realm"
 msgstr "(gated: a higher realm)"
@@ -3414,7 +3414,7 @@ msgid "ui.char.guard_presets"
 msgstr "GUARD PRESETS"
 
 msgid "ui.char.heavenly_tribulation_thien_kiep"
-msgstr "Heavenly Tribulation (Thiên Kiếp)"
+msgstr "Heavenly Tribulation"
 
 msgid "ui.char.held_at_the_bottleneck_or_a_realm_cap"
 msgstr "held: at the bottleneck or a realm cap"
@@ -3465,7 +3465,7 @@ msgid "ui.char.laid_100"
 msgstr "Laid 100%"
 
 msgid "ui.char.lasting_buff_tribulation_tempered"
-msgstr "Lasting buff (tribulation_tempered)"
+msgstr "Lasting Buff (Tribulation-Tempered)"
 
 msgid "ui.char.lay_fuel"
 msgstr "Lay fuel"
@@ -3873,7 +3873,7 @@ msgid "ui.char.thien_menh"
 msgstr "Thiên mệnh"
 
 msgid "ui.char.thien_menh_nhan_vat_chinh"
-msgstr "Thiên mệnh: nhân vật chính"
+msgstr "Destiny: Protagonist"
 
 msgid "ui.char.thien_phu"
 msgstr "Thiên phú"
@@ -4014,7 +4014,7 @@ msgid "ui.codex.awakened"
 msgstr "awakened"
 
 msgid "ui.codex.book.achievements"
-msgstr "Achievements (Thành Tựu)"
+msgstr "Achievements"
 
 msgid "ui.codex.book.achievements.counts"
 msgstr "Earned: {earned} / {total} (badge-only, zero Karma)"
@@ -4062,7 +4062,7 @@ msgid "ui.codex.history.entry_title"
 msgstr "{id} (Year {year})"
 
 msgid "ui.codex.known_a_thong"
-msgstr "Known · Đã Thông"
+msgstr "Known"
 
 msgid "ui.codex.known_seen_total"
 msgstr "Known: {p0} · Seen: {p1} · Total: {p2}"
@@ -4098,7 +4098,7 @@ msgid "ui.codex.search_this_codex_book"
 msgstr "Search this Codex book"
 
 msgid "ui.codex.seen_a_thay"
-msgstr "Seen · Đã Thấy"
+msgstr "Seen"
 
 msgid "ui.codex.special"
 msgstr "special"
@@ -4140,7 +4140,7 @@ msgid "ui.dao_do.ao_o_side_trees"
 msgstr "Đạo Đồ — Side-Trees"
 
 msgid "ui.dao_do.ao_o_updated_to_v5_refunded"
-msgstr "Đạo Đồ updated to v5: {p0} refunded."
+msgstr "Đạo Đồ layout migrated: {p0} refunded."
 
 msgid "ui.dao_do.apply"
 msgstr "Apply ({p0})"
@@ -4152,7 +4152,7 @@ msgid "ui.dao_do.border_of"
 msgstr "Border of {a} & {b}"
 
 msgid "ui.dao_do.breakthrough_curve_bt_tree_raw_curved_k"
-msgstr "Breakthrough Curve (bt_tree): +{p0}% raw → +{p1}% curved (k = {p2})"
+msgstr "Breakthrough Curve: +{p0}% raw → +{p1}% effective (scale {p2})"
 
 msgid "ui.dao_do.cancel"
 msgstr "Cancel"
@@ -4230,7 +4230,7 @@ msgid "ui.dao_do.keystone"
 msgstr "Keystone"
 
 msgid "ui.dao_do.main_frozen_v5_ao_o_passive_tree_8_051_nodes"
-msgstr "Main frozen v5 Đạo Đồ passive tree (8,051 nodes)."
+msgstr "Main Đạo Đồ celestial passive tree."
 
 msgid "ui.dao_do.mark"
 msgstr "mark"
@@ -4373,7 +4373,7 @@ msgid "ui.dao_do.the_ao_o_hover_a_mark_for_its_stats_search_f"
 msgstr "The Đạo Đồ: hover a mark for its stats; search finds marks by name or stat"
 
 msgid "ui.dao_do.the_plan_costs_you_have_rule_3_nothing_is_sp"
-msgstr "the plan costs {p0}; you have {p1} (rule 3: nothing is spent partway)"
+msgstr "The plan costs {p0}; you have {p1} (nothing is spent partway)."
 
 msgid "ui.dao_do.the_whole_ao_o_gold_your_marks_blue_your_pla"
 msgstr "The whole Đạo Đồ: gold your marks, blue your plan, the frame what you see. Click or drag to move the view."
@@ -4598,7 +4598,7 @@ msgid "ui.dyn.end_turn"
 msgstr "End turn"
 
 msgid "ui.dyn.equipped_items_are_never_offered_30_rule_9"
-msgstr "Equipped items are never offered (#30 Rule 9)"
+msgstr "Equipped items are never offered in trade."
 
 msgid "ui.dyn.event_waiting"
 msgstr "Event waiting"
@@ -4667,13 +4667,13 @@ msgid "ui.dyn.health_traits"
 msgstr "Health traits"
 
 msgid "ui.dyn.heart_demon_tam_ma"
-msgstr "Heart demon (tâm ma)"
+msgstr "Heart Demon"
 
 msgid "ui.dyn.heavenly_tribulation"
 msgstr "Heavenly Tribulation"
 
 msgid "ui.dyn.heavenly_tribulation_thien_kiep"
-msgstr "Heavenly Tribulation (Thiên Kiếp)"
+msgstr "Heavenly Tribulation"
 
 msgid "ui.dyn.held"
 msgstr "Held:"
@@ -4685,16 +4685,16 @@ msgid "ui.dyn.hostile"
 msgstr "Hostile"
 
 msgid "ui.dyn.inh_oat_sinh_tu"
-msgstr "Định đoạt sinh tử"
+msgstr "Life or Death"
 
 msgid "ui.dyn.inh_oat_sinh_tu_mercy"
-msgstr "Định đoạt sinh tử (Mercy)"
+msgstr "Life or Death (Mercy)"
 
 msgid "ui.dyn.inventory"
 msgstr "Inventory"
 
 msgid "ui.dyn.ket_qua_anh_huong"
-msgstr "Kết quả & Ảnh hưởng"
+msgstr "Outcome & Effects"
 
 msgid "ui.dyn.known_a_thong"
 msgstr "Known · Đã Thông"
@@ -4961,13 +4961,13 @@ msgid "ui.dyn.sect_duties_threats"
 msgstr "Sect duties & threats"
 
 msgid "ui.dyn.seen_a_thay"
-msgstr "Seen · Đã Thấy"
+msgstr "Seen"
 
 msgid "ui.dyn.seen_onboarding_hints_reset"
 msgstr "Seen onboarding hints reset."
 
 msgid "ui.dyn.self_made_tu_inh"
-msgstr "Self-made (Tự Định)"
+msgstr "Self-made"
 
 msgid "ui.dyn.settings"
 msgstr "Settings"
@@ -4997,7 +4997,7 @@ msgid "ui.dyn.spirit_stone_reserves"
 msgstr "Spirit stone reserves"
 
 msgid "ui.dyn.spirit_stones_linh_thach"
-msgstr "Spirit stones (linh thạch)"
+msgstr "Spirit Stones"
 
 msgid "ui.dyn.start_new_game"
 msgstr "Start new game"
@@ -5453,10 +5453,10 @@ msgid "ui.fight.full"
 msgstr "Full"
 
 msgid "ui.fight.gap_pb_windup_channel_spiritual_power_qi_cos"
-msgstr "Gap +{p0}: pb_windup channel, Spiritual Power qi_cost, Blood-Essence HP shortfall risk (unrefunded on interrupt)."
+msgstr "Gap +{p0}: channel windup, Spiritual Power cost, Vitality shortfall risk (unrefunded on interrupt)."
 
 msgid "ui.fight.gap_pb_windup_channel_spiritual_power_qi_cos_2"
-msgstr "Gap +{p0}: pb_windup channel, Spiritual Power qi_cost, and Blood-Essence HP shortfall (unrefunded on interrupt)."
+msgstr "Gap +{p0}: channel windup, Spiritual Power cost, and Vitality shortfall (unrefunded on interrupt)."
 
 msgid "ui.fight.health"
 msgstr "health"
@@ -5633,7 +5633,7 @@ msgid "ui.fight.phu_bao_burned_to_ash_0_charges_remaining"
 msgstr "[!] Phù Bảo burned to ash (0/{p0} charges remaining)."
 
 msgid "ui.fight.phu_bao_channel_pb_windup"
-msgstr "Phù Bảo Channel (pb_windup)"
+msgstr "Phù Bảo Channel Windup"
 
 msgid "ui.fight.phu_bao_charges"
 msgstr "• Phù Bảo charges: {p0}/{p1} → {p2}/{p3}"
@@ -5663,7 +5663,7 @@ msgid "ui.fight.playing"
 msgstr "Playing"
 
 msgid "ui.fight.preserved_p_keep"
-msgstr " · {p0} preserved (p_keep)"
+msgstr " · {p0} preserved"
 
 msgid "ui.fight.previous_event"
 msgstr "Previous event (,)"
@@ -6230,7 +6230,7 @@ msgid "ui.illus.no_painting_yet"
 msgstr "No painting yet"
 
 msgid "ui.inv.ac_tg_26_resale_preview_charges_capped_offer"
-msgstr "AC-TG-26 resale preview: {p0}/{p1} charges ({p2}% capped offer scale)."
+msgstr "Resale preview: {p0}/{p1} charges ({p2}% capped offer scale)."
 
 msgid "ui.inv.active_beast_slots_are_full_the_new_beast_wi"
 msgstr "Active beast slots are full ({p0}); the new beast will start Benched."
@@ -6242,10 +6242,10 @@ msgid "ui.inv.base_slots_1_weapon_1_armour_2_rings_1_neckl"
 msgstr "Base slots: 1 weapon, 1 armour, 2 rings, 1 necklace. Extra slots grow by realm and with artifact slots. Equipping costs no thần thức. A piece past the extra count stays equipped but adds nothing (unslotted)."
 
 msgid "ui.inv.cap_17_beast_soul_union_active"
-msgstr "Cap #17 (Beast Soul Union) active."
+msgstr "Beast Soul Union capability active."
 
 msgid "ui.inv.cap_17_beast_soul_union_active_1_active_slot"
-msgstr "Cap #17 (Beast Soul Union) active: 1 active slot limit applies."
+msgstr "Beast Soul Union capability active: 1 active companion slot limit applies."
 
 msgid "ui.inv.consigned_0_wt"
 msgstr "{p0} consigned (0 wt)"
@@ -6638,7 +6638,7 @@ msgid "ui.map.how_widely_your_deeds_are_known_its_sources"
 msgstr "How widely your deeds are known. Its sources are still to be designed."
 
 msgid "ui.map.inh_oat_sinh_tu"
-msgstr "Định đoạt sinh tử"
+msgstr "Life or Death"
 
 msgid "ui.map.injured_s"
 msgstr "Injured {p0}s"
@@ -6923,7 +6923,7 @@ msgid "ui.map.spirit_field_herbs_ready_to_harvest"
 msgstr "Spirit Field herbs ready to harvest"
 
 msgid "ui.map.spirit_stones_linh_thach"
-msgstr "Spirit stones (linh thạch)"
+msgstr "Spirit Stones"
 
 msgid "ui.map.stand_and_fight_foreseen_duel"
 msgstr "Stand and fight (Foreseen duel)"
@@ -7472,7 +7472,7 @@ msgid "ui.market.reserved_for_active_crafting"
 msgstr "Reserved for active crafting"
 
 msgid "ui.market.rule_18"
-msgstr "Rule 18"
+msgstr "Origin-Market Tariff"
 
 msgid "ui.market.search_items_ctrl_f"
 msgstr "Search items… (Ctrl+F)"
@@ -7628,7 +7628,7 @@ msgid "ui.mat_pick.beast_catalyst"
 msgstr "Beast Catalyst ✓"
 
 msgid "ui.mat_pick.beast_catalyst_selected_resource_kind_beast"
-msgstr "✓ Beast Catalyst selected (resource_kind == \"beast\")"
+msgstr "✓ Beast Catalyst selected"
 
 msgid "ui.mat_pick.cancel_and_close_material_picker"
 msgstr "Cancel and close material picker"
@@ -7637,7 +7637,7 @@ msgid "ui.mat_pick.commits_the_selected_materials_and_resolves"
 msgstr "Commits the selected materials and resolves the 1-season attempt."
 
 msgid "ui.mat_pick.counts_as_beast_catalyst_resource_kind_beast"
-msgstr "Counts as Beast Catalyst (resource_kind == \"beast\")"
+msgstr "Counts as Beast Catalyst"
 
 msgid "ui.mat_pick.credit_value_held_value"
 msgstr "Credit Value: {p0} (Held Value {p1})"
@@ -7664,10 +7664,10 @@ msgid "ui.mat_pick.herb_credit_age_yr"
 msgstr "Herb Credit {p0} (age {p1} yr)"
 
 msgid "ui.mat_pick.herb_credit_max_1_floor_base_value_min_1_0_e"
-msgstr "Herb credit = max(1, floor(base_value × min(1.0, E(age))))"
+msgstr "Herb credit scales with maturity age up to its full base value."
 
 msgid "ui.mat_pick.include_at_least_1_beast_material_resource_k"
-msgstr "Include at least 1 beast material (resource_kind == \"beast\")"
+msgstr "Include at least 1 beast material"
 
 msgid "ui.mat_pick.ineligible"
 msgstr "Ineligible: {p0}"
@@ -7682,7 +7682,7 @@ msgid "ui.mat_pick.min_rarity_itemrarity"
 msgstr "Min Rarity: ItemRarity ≥ {p0} ({p1}+)"
 
 msgid "ui.mat_pick.needs_1_beast_material_resource_kind_beast"
-msgstr "✗ Needs ≥ 1 beast material (resource_kind == \"beast\")"
+msgstr "✗ Needs ≥ 1 beast material"
 
 msgid "ui.mat_pick.no_eligible_materials_of_itemrarity_in_inven"
 msgstr "No eligible materials of ItemRarity ≥ {p0} in inventory."
@@ -7721,7 +7721,7 @@ msgid "ui.mat_pick.select_materials_totalling_at_least"
 msgstr "Select materials totalling at least {p0} ({p1})"
 
 msgid "ui.mat_pick.spends_1_season_fuel_linh_thach_craft_fuel"
-msgstr "Spends 1 season  ·  Fuel: {p0} linh thạch (craft_fuel)"
+msgstr "Spends 1 season  ·  Fuel: {p0} spirit stones"
 
 msgid "ui.mat_pick.spends_1_season_linh_thach"
 msgstr "Spends 1 season · {p0} linh thạch"
@@ -7808,7 +7808,7 @@ msgid "ui.menu.custom_build_reads_the_codex_but_writes_only"
 msgstr "Custom build; reads the Codex but writes only Lives and earns 0 Karma."
 
 msgid "ui.menu.default_crossing_from_nguyen_anh_to_hoa_than"
-msgstr "Default: crossing from Nguyên Anh to Hóa Thần triggers the 3-wave Heavenly Tribulation gauntlet. Fixed for the playthrough."
+msgstr "Default: crossing Kết Đan → Nguyên Anh (2-wave trial) and Nguyên Anh → Hóa Thần (3-wave gauntlet) triggers Heavenly Tribulation. Fixed for the playthrough."
 
 msgid "ui.menu.delete"
 msgstr "Delete?"
@@ -7871,7 +7871,7 @@ msgid "ui.menu.off_classic_breakthrough_roll"
 msgstr "Off — Classic breakthrough roll"
 
 msgid "ui.menu.on_3_wave_hoa_than_gauntlet"
-msgstr "On — 3-wave Hóa Thần gauntlet"
+msgstr "On · 2-step Thiên Kiếp (NA & HT)"
 
 msgid "ui.menu.on_death_continue_in_the_same_world_as_an_he"
 msgstr "On death, continue in the same world as an heir or reborn successor using Karma."
@@ -7946,7 +7946,7 @@ msgid "ui.menu.seen_onboarding_hints_reset"
 msgstr "Seen onboarding hints reset."
 
 msgid "ui.menu.self_made_tu_inh"
-msgstr "Self-made (Tự Định)"
+msgstr "Self-made"
 
 msgid "ui.menu.settings"
 msgstr "Settings"
@@ -7964,7 +7964,7 @@ msgid "ui.menu.shows_one_line_contextual_hints_on_first_use"
 msgstr "Shows one-line contextual hints on first use (defaults ON for Life 1, OFF for Life 2+)."
 
 msgid "ui.menu.single_letter_window_hotkeys_q_and_v_stay_on"
-msgstr "Single-letter window hotkeys (Q and V stay on)"
+msgstr "Single-letter window hotkeys (Q inspect & NPC V-verbs stay on)"
 
 msgid "ui.menu.spirit_stone_display"
 msgstr "Spirit stone display"
@@ -8009,70 +8009,70 @@ msgid "ui.menu.writes_to_the_codex_and_earns_karma_and_achi"
 msgstr "Writes to the Codex and earns Karma and achievements."
 
 msgid "ui.news.bi_su_a_giai_mat"
-msgstr "✦ Bí sử đã giải mật"
+msgstr "✦ Chronicle Uncovered"
 
 msgid "ui.news.bi_su_a_giai_mat_nam"
-msgstr "Bí sử đã giải mật · Năm {p0}"
+msgstr "Chronicle Uncovered · Year {p0}"
 
 msgid "ui.news.bi_su_a_giai_mat_uncovered_chronicles"
-msgstr "Bí sử đã giải mật — Uncovered Chronicles ({p0})"
+msgstr "Uncovered Chronicles ({p0})"
 
 msgid "ui.news.bi_su_a_khai_mo"
-msgstr "Bí sử đã khai mở ({p0})"
+msgstr "Uncovered Chronicles ({p0})"
 
 msgid "ui.news.bi_su_co_ai"
-msgstr "Bí sử cổ đại"
+msgstr "Ancient Chronicles"
 
 msgid "ui.news.chua_co_tin_tuc_moi_tu_nguoi_quen_hoac_su_ki"
-msgstr "Chưa có tin tức mới từ người quen hoặc sự kiện lớn nào."
+msgstr "No recent news from acquaintances or major events yet."
 
 msgid "ui.news.chua_giai_mat_thien_bi_su_nao_trong_kiep_nay"
-msgstr "Chưa giải mật thiên bí sử nào trong kiếp này. Theo đuổi các chuỗi sự kiện cổ sử để khai mở."
+msgstr "No ancient chronicles uncovered in this life yet. Follow ancient story chains to bring hidden history to light."
 
 msgid "ui.news.ghi_nhan_bien_co_cua_nhan_vat_a_quen_biet_su"
-msgstr "Ghi nhận biến cố của nhân vật đã quen biết, sự kiện lớn toàn giới (AC-EV-36), và các thiên bí sử đã được giải mật trong kiếp này (AC-WG-56)."
+msgstr "Tracks events involving people you know, major continental happenings, and ancient chronicles uncovered in this life."
 
 msgid "ui.news.ket_qua_khop"
-msgstr "{p0} kết quả khớp"
+msgstr "{p0} matches"
 
 msgid "ui.news.nam"
-msgstr "Năm {p0} · {p1}"
+msgstr "Year {p0} · {p1}"
 
 msgid "ui.news.nam_hang_su"
-msgstr "Năm {p0} · {p1}  ·  Hạng sử: {p2}"
+msgstr "Year {p0} · {p1}  ·  Tier: {p2}"
 
 msgid "ui.news.news_chronicles_tin_giang_ho_bi_su"
-msgstr "News & Chronicles (Tin Giang Hồ & Bí Sử)"
+msgstr "News & Chronicles"
 
 msgid "ui.news.search_news_and_uncovered_chronicles"
 msgstr "Search news and uncovered chronicles"
 
 msgid "ui.news.tat_ca"
-msgstr "Tất cả ({p0})"
+msgstr "All ({p0})"
 
 msgid "ui.news.tim_kiem_tin_tuc_hoac_bi_su_ctrl_f"
-msgstr "Tìm kiếm tin tức hoặc bí sử…  (Ctrl+F)"
+msgstr "Search news or chronicles…  (Ctrl+F)"
 
 msgid "ui.news.tin_chan_ong_newsworthy"
-msgstr "Tin chấn động (Newsworthy)"
+msgstr "Newsworthy"
 
 msgid "ui.news.tin_giang_ho"
-msgstr "Tin giang hồ ({p0})"
+msgstr "World News ({p0})"
 
 msgid "ui.news.tin_giang_ho_bi_su"
-msgstr "Tin Giang Hồ & Bí Sử"
+msgstr "News & Chronicles"
 
 msgid "ui.news.tin_giang_ho_bi_su_a_khai_mo_kiep_nay"
-msgstr "Tin giang hồ: {p0}  ·  Bí sử đã khai mở kiếp này: {p1}"
+msgstr "World News: {p0}  ·  Chronicles uncovered this life: {p1}"
 
 msgid "ui.news.tin_giang_ho_n_chi_hien_thi_tin_nguoi_quen_s"
-msgstr "Tin giang hồ (N) · Chỉ hiển thị tin người quen, sự kiện chấn động và bí sử đã giải mật"
+msgstr "World News (N) · Shows acquaintance news, major continental events, and uncovered chronicles"
 
 msgid "ui.news.tin_giang_ho_world_news"
 msgstr "Tin giang hồ — World News ({p0})"
 
 msgid "ui.news.tin_nguoi_quen"
-msgstr "Tin người quen"
+msgstr "Acquaintances"
 
 msgid "ui.outliner.click_to_choose_spare_or_kill"
 msgstr "Click to choose spare or kill."
@@ -8093,22 +8093,22 @@ msgid "ui.outliner.event_waiting_2"
 msgstr "Event waiting"
 
 msgid "ui.outliner.gap_han_nhan_e_mo_so_uy_thac"
-msgstr "[!] Gấp hạn! Nhấn để mở Sổ Ủy Thác."
+msgstr "[!] Tight deadline! Click to open Quests."
 
 msgid "ui.outliner.home"
 msgstr "Home"
 
 msgid "ui.outliner.inh_oat_sinh_tu_mercy"
-msgstr "Định đoạt sinh tử (Mercy)"
+msgstr "Life or Death (Mercy)"
 
 msgid "ui.outliner.mercy"
 msgstr "Mercy: {p0}"
 
 msgid "ui.outliner.ngan_sach_chuoi_con_lt_nhan_e_xem_trong_muc"
-msgstr "Ngân sách chuỗi còn: {p0} LT · Nhấn để xem trong mục Chuỗi sự kiện."
+msgstr "Story chain budget left: {p0} LT · Click to view in Story Chains."
 
 msgid "ui.outliner.nhan_e_mo_so_uy_thac"
-msgstr "Nhấn để mở Sổ Ủy Thác."
+msgstr "Click to open Quests."
 
 msgid "ui.outliner.no_route"
 msgstr "no route"
@@ -8477,178 +8477,178 @@ msgid "ui.province.wilderness"
 msgstr "Wilderness"
 
 msgid "ui.quests.a_u_uy_thac_ang_lam"
-msgstr "Đã đủ {p0}/{p1} ủy thác đang làm."
+msgstr "Already at {p0}/{p1} active quests."
 
 msgid "ui.quests.bang_uy_thac"
-msgstr "Bảng ủy thác"
+msgstr "Quest Board"
 
 msgid "ui.quests.bang_uy_thac_ia_phuong_3"
-msgstr "Bảng ủy thác địa phương ({p0}/3)"
+msgstr "Local Quest Board ({p0}/3)"
 
 msgid "ui.quests.bang_uy_thac_tai_tong_mon_tran_thi_ang_toi_a"
-msgstr "Bảng ủy thác tại Tông môn / Trấn thị đăng tối đa 3 phiếu (Tạp vụ / Thường vụ). Xem hoặc bỏ qua phiếu trên bảng KHÔNG kích hoạt hồi chiêu."
+msgstr "Sect and market quest boards post up to 3 routine commissions. Viewing or skipping board postings incurs no cooldown."
 
 msgid "ui.quests.bat_au_buoc_nay_1_mua"
-msgstr "Bắt đầu bước này (1 mùa)"
+msgstr "Begin this stage (1 season)"
 
 msgid "ui.quests.bo_uy_thac_khong_phat"
-msgstr "Bỏ ủy thác (không phạt)"
+msgstr "Drop quest (no penalty)"
 
 msgid "ui.quests.buoc"
-msgstr "Bước {p0}: [{p1}]{p2}"
+msgstr "Stage {p0}: {p1}{p2}"
 
 msgid "ui.quests.buoc_1_chi_tiet_ay_u"
-msgstr "Bước 1 (Chi tiết đầy đủ): {p0}"
+msgstr "Stage 1 (Full Details): {p0}"
 
 msgid "ui.quests.buoc_d_s_s"
-msgstr "Bước {p0}: [{p1}]{p2}"
+msgstr "Stage {p0}: {p1}{p2}"
 
 msgid "ui.quests.buoc_hien_tai"
-msgstr "Bước hiện tại ({p0}/{p1}): {p2}"
+msgstr "Current Stage ({p0}/{p1}): {p2}"
 
 msgid "ui.quests.cac_buoc_sau_chi_hien_loai_ia_iem"
-msgstr "Các bước sau (chỉ hiện loại & địa điểm): "
+msgstr "Later stages (type & place only): "
 
 msgid "ui.quests.cac_buoc_sau_chi_loai_noi"
-msgstr "Các bước sau (chỉ loại & nơi): "
+msgstr "Later stages (type & place): "
 
 msgid "ui.quests.canh_bao_gap_han_chi_con_mua_nhung_cac_buoc"
-msgstr "[!] Cảnh báo gấp hạn! Chỉ còn {p0} mùa nhưng các bước còn lại cần ít nhất {p1} mùa."
+msgstr "[!] Tight deadline! Only {p0} season(s) left, while remaining stages need at least {p1} season(s)."
 
 msgid "ui.quests.chi_tiet_ngan_sach_uy_thac_budget_breakdown"
-msgstr "Chi tiết ngân sách ủy thác (Budget Breakdown)"
+msgstr "Quest Reward Breakdown"
 
 msgid "ui.quests.chua_co_chuoi_su_kien_nao_ang_mo_kham_pha_th"
-msgstr "Chưa có chuỗi sự kiện nào đang mở. Khám phá thế giới, trò chuyện với nhân vật hoặc kích hoạt cơ duyên để mở mạch truyện."
+msgstr "No active story chains yet. Explore the world, converse with cultivators, or follow fortuitous encounters to begin new storylines."
 
 msgid "ui.quests.chua_nhan_uy_thac_nao_xem_muc_loi_moi_hoac_b"
-msgstr "Chưa nhận ủy thác nào. Xem mục Lời mời hoặc Bảng ủy thác tại địa điểm hiện tại."
+msgstr "No active quests yet. Check Offers or the local Quest Board at your current location."
 
 msgid "ui.quests.chuoi_su_kien_ang_chay"
-msgstr "Chuỗi sự kiện đang chạy"
+msgstr "Active Story Chains"
 
 msgid "ui.quests.chuoi_su_kien_ang_dien_ra"
-msgstr "Chuỗi sự kiện đang diễn ra ({p0})"
+msgstr "Active Story Chains ({p0})"
 
 msgid "ui.quests.co_co_hoi_nhan_thuong_vinh_vien_quest_boon_i"
-msgstr "✦ Có cơ hội nhận thưởng vĩnh viễn (Quest Boon / Điểm Đạo Đồ · Đã dùng {p0} / {p1} W)."
+msgstr "✦ Eligible for a permanent reward (Quest Boon / Đạo Đồ Point · Used {p0} / {p1} cap)."
 
 msgid "ui.quests.cua_so_mua"
-msgstr " (Cửa sổ: {p0} mùa)"
+msgstr " (Window: {p0} seasons)"
 
 msgid "ui.quests.danh_muc_sections"
 msgstr "Danh mục (Sections)"
 
 msgid "ui.quests.giai_oan"
-msgstr "Giai đoạn {p0}/{p1}"
+msgstr "Stage {p0}/{p1}"
 
 msgid "ui.quests.giao_nop_vat_pham_1_mua"
-msgstr "Giao nộp vật phẩm (1 mùa)"
+msgstr "Deliver items (1 season)"
 
 msgid "ui.quests.han_mua"
-msgstr "Hạn: {p0} mùa"
+msgstr "Due: {p0} seasons"
 
 msgid "ui.quests.hien_khong_co_loi_moi_uy_thac_nao_gap_go_nha"
-msgstr "Hiện không có lời mời ủy thác nào. Gặp gỡ nhân vật hoặc hỏi việc (Hỏi việc / Ask for work) để nhận đề nghị."
+msgstr "No quest offers right now. Meet cultivators or ask for work to receive personal and sect commissions."
 
 msgid "ui.quests.i_toi"
-msgstr "Đi tới {p0}"
+msgstr "Travel to {p0}"
 
 msgid "ui.quests.ia_iem"
-msgstr "Địa điểm: {p0}"
+msgstr "Location: {p0}"
 
 msgid "ui.quests.ia_iem_hien_tai_khong_co_phieu_nao_tren_bang"
-msgstr "Địa điểm hiện tại không có phiếu nào trên bảng ủy thác."
+msgstr "There are no postings on the quest board here."
 
 msgid "ui.quests.khong_con_han_muc_thuong_vinh_vien_w_con_0_w"
-msgstr "[!] Không còn hạn mức thưởng vĩnh viễn ({p0} / {p1} W — còn 0 W): hoàn thành ủy thác này sẽ KHÔNG trao thưởng chỉ số vĩnh viễn hay điểm Đạo Đồ."
+msgstr "[!] Permanent reward cap reached ({p0} / {p1} — 0 remaining): completing this quest will not grant permanent stats or Đạo Đồ points."
 
 msgid "ui.quests.khuyet_chu_orphaned"
 msgstr "Khuyết chủ (Orphaned)"
 
 msgid "ui.quests.lam_nhiem_vu_uy_thac_1_mua"
-msgstr "Làm nhiệm vụ ủy thác (1 mùa)"
+msgstr "Perform quest task (1 season)"
 
 msgid "ui.quests.loi_moi_uy_thac_ca_nhan_tong_mon"
-msgstr "Lời mời ủy thác cá nhân & tông môn ({p0})"
+msgstr "Personal & Sect Quest Offers ({p0})"
 
 msgid "ui.quests.ngan_sach_b_d_lt_cac_buoc_s_chot_d_lt_tran_t"
-msgstr "Ngân sách B = {p0} LT  (Các bước: {p1} · Chốt: {p2} LT · Trần tiền mặt: {p3} LT)"
+msgstr "Reward pool {p0} LT  (Stages: {p1} · Final: {p2} LT · Cash cap: {p3} LT)"
 
 msgid "ui.quests.ngan_sach_bi_khoa_co_inh_ngay_khi_nhan_uy_th"
-msgstr "Ngân sách bị khóa cố định ngay khi nhận ủy thác (Formula A)."
+msgstr "The reward budget is locked in as soon as you accept the quest."
 
 msgid "ui.quests.ngan_sach_chuoi_con_lai_d_lt_vat_pham_con_la"
-msgstr "Ngân sách chuỗi còn lại: {p0} LT  ·  Vật phẩm còn lại: {p1}  ·  Hết hạn sau: {p2} mùa"
+msgstr "Story budget left: {p0} LT  ·  Items left: {p1}  ·  Expires in: {p2} seasons"
 
 msgid "ui.quests.nguoi_giao"
-msgstr "Người giao ({p0}): {p1}"
+msgstr "{p0}: {p1}"
 
 msgid "ui.quests.nguoi_giao_s_con_lai_d_mua_can_d_mua_ngan_sa"
-msgstr "Người giao: {p0}  ·  Còn lại: {p1} mùa (cần ~{p2} mùa)  ·  Ngân sách: {p3} LT (đã nhận {p4} LT)"
+msgstr "Issuer: {p0}  ·  Left: {p1} seasons (needs ~{p2})  ·  Reward: {p3} LT ({p4} LT paid)"
 
 msgid "ui.quests.nguyen_do_source_fact"
 msgstr "Nguyên do (Source fact): {p0}"
 
 msgid "ui.quests.nhan_toi_a_uy_thac_cung_luc_chuoi_su_kien_ta"
-msgstr "Nhận tối đa {p0} ủy thác cùng lúc. Chuỗi sự kiện tách biệt khỏi hạn mức ủy thác."
+msgstr "Hold up to {p0} active quests at once. Story chains are tracked separately from quest slots."
 
 msgid "ui.quests.nhan_uy_thac_accept"
-msgstr "Nhận ủy thác (Accept)"
+msgstr "Accept Quest"
 
 msgid "ui.quests.nhat_ky_uy_thac_ang_lam"
-msgstr "Nhật ký ủy thác đang làm ({p0}/{p1})"
+msgstr "Active Quest Journal ({p0}/{p1})"
 
 msgid "ui.quests.oi_thu_lien_quan_adversary"
-msgstr "Đối thủ liên quan (Adversary): {p0}"
+msgstr "Adversary: {p0}"
 
 msgid "ui.quests.quests_uy_thac"
 msgstr "Quests (Ủy thác)"
 
 msgid "ui.quests.so_uy_thac_chuoi_su_kien"
-msgstr "Sổ Ủy Thác & Chuỗi Sự Kiện"
+msgstr "Quests & Story Chains"
 
 msgid "ui.quests.su_kien_gan_nhat"
-msgstr "Sự kiện gần nhất: {p0}"
+msgstr "Latest event: {p0}"
 
 msgid "ui.quests.tac_ong_the_gioi_resolved_world_outcomes"
-msgstr "Tác động thế giới (Resolved World Outcomes)"
+msgstr "World Outcomes"
 
 msgid "ui.quests.tai"
-msgstr "Tại: {p0}"
+msgstr "At: {p0}"
 
 msgid "ui.quests.thuong_cac_buoc"
-msgstr "Thưởng các bước: {p0}"
+msgstr "Stage rewards: {p0}"
 
 msgid "ui.quests.thuong_chot_final_lt"
-msgstr "Thưởng chốt (Final): {p0} LT"
+msgstr "Completion bonus: {p0} LT"
 
 msgid "ui.quests.thuong_vinh_vien_cap"
-msgstr "Thưởng vĩnh viễn (Cap)"
+msgstr "Permanent Reward Cap"
 
 msgid "ui.quests.thuong_vinh_vien_w"
-msgstr "Thưởng vĩnh viễn: {p0} / {p1} W"
+msgstr "Permanent rewards: {p0} / {p1}"
 
 msgid "ui.quests.tong_ngan_sach_b_lt_s_plan_mua"
-msgstr "Tổng ngân sách B: {p0} LT (S_plan = {p1} mùa)"
+msgstr "Total reward pool: {p0} LT (Est. {p1} seasons)"
 
 msgid "ui.quests.tran_tien_mat_20_lt_tran_giao_nop_50_lt"
-msgstr "Trần tiền mặt (20%): {p0} LT  ·  Trần giao nộp (50%): {p1} LT"
+msgstr "Cash cap (20%): {p0} LT  ·  Delivery cap (50%): {p1} LT"
 
 msgid "ui.quests.tu_bo_abandon"
-msgstr "Từ bỏ (Abandon)"
+msgstr "Abandon"
 
 msgid "ui.quests.tu_choi_decline"
 msgstr "Từ chối (Decline)"
 
 msgid "ui.quests.uy_thac_a_ket_thuc"
-msgstr "Ủy thác đã kết thúc ({p0})"
+msgstr "Completed Quests ({p0})"
 
 msgid "ui.quests.uy_thac_ang_lam_d_d_loi_moi_d_bang_uy_thac_d"
-msgstr "Ủy thác đang làm: {p0}/{p1}  ·  Lời mời: {p2}  ·  Bảng ủy thác: {p3}  ·  Chuỗi sự kiện: {p4}"
+msgstr "Active: {p0}/{p1}  ·  Offers: {p2}  ·  Board: {p3}  ·  Story Chains: {p4}"
 
 msgid "ui.quests.uy_thac_j_toi_a_uy_thac_ang_nhan_thuong_vinh"
-msgstr "Ủy thác (J) · Tối đa {p0} ủy thác đang nhận · Thưởng vĩnh viễn: {p1} / {p2} W"
+msgstr "Quests (J) · Up to {p0} active quests · Permanent rewards: {p1} / {p2}"
 
 msgid "ui.rank.about"
 msgstr "about"
@@ -8804,7 +8804,7 @@ msgid "ui.rel.relationships"
 msgstr "Relationships"
 
 msgid "ui.rel.relationships_are_switched_off_in_this_build"
-msgstr "Relationships are switched off in this build (npc_relationships.json is not loaded)."
+msgstr "Relationships are disabled in this configuration."
 
 msgid "ui.rel.room_for_more_soft_ties_or_debts"
 msgstr "Room for {p0} more soft ties or debts."
@@ -8831,7 +8831,7 @@ msgid "ui.rel.the_cap"
 msgstr "The cap"
 
 msgid "ui.rel.the_weakest_soft_tie_or_debt_then_the_oldest"
-msgstr "The weakest soft tie or debt, then the oldest, then the lower id (rule 7)."
+msgstr "The weakest soft tie or debt is trimmed first, then the oldest."
 
 msgid "ui.rel.ties"
 msgstr "Ties {p0} / {p1}"
@@ -9034,7 +9034,7 @@ msgid "ui.sect.open_the_talisman_workshop_tab_1_using_this"
 msgstr "Open the Talisman Workshop (Tab 1) using this sect's Talisman Hall bonus when at the sect seat."
 
 msgid "ui.sect.other_contribution_services_residence_treasu"
-msgstr "Other contribution services (residence, treasure loans, teaching) are not in the game yet."
+msgstr "Additional sect contribution services (residence, treasure loans, private teachings) are unlocked through higher sect standing."
 
 msgid "ui.sect.other_sects"
 msgstr "Other sects"
@@ -9091,7 +9091,7 @@ msgid "ui.sect.standing_of_100_to_100"
 msgstr "standing {p0} of −100 to 100"
 
 msgid "ui.sect.the_head_s_trial_is_not_in_the_game_yet"
-msgstr "(The head's trial is not in the game yet.)"
+msgstr "(The Sect Head's succession trial requires further sect standing.)"
 
 msgid "ui.sect.the_sect"
 msgstr "The sect"
@@ -9232,7 +9232,7 @@ msgid "ui.succession.clan"
 msgstr "{p0} clan"
 
 msgid "ui.succession.clan_active_ton_tai"
-msgstr "[Clan Active · Tồn Tại]"
+msgstr "[Clan Active]"
 
 msgid "ui.succession.clan_lineage_rebirth"
 msgstr "Clan Lineage Rebirth"
@@ -9370,10 +9370,10 @@ msgid "ui.succession.s_age_d_s_s"
 msgstr "{p0} · Age {p1} · {p2} · {p3}"
 
 msgid "ui.succession.sect_active_ton_tai"
-msgstr "[Sect Active · Tồn Tại]"
+msgstr "[Sect Active]"
 
 msgid "ui.succession.sect_fallen_a_diet"
-msgstr "[Sect Fallen · Đã Diệt]"
+msgstr "[Sect Fallen]"
 
 msgid "ui.succession.sect_lineage_rebirth"
 msgstr "Sect Lineage Rebirth"
@@ -9646,7 +9646,7 @@ msgid "ui.trib.formation"
 msgstr "Formation"
 
 msgid "ui.trib.ground_tags"
-msgstr "Ground tags"
+msgstr "Site aura"
 
 msgid "ui.trib.heavenly_tribulation_failed_waves_cleared"
 msgstr "Heavenly Tribulation Failed — {p0} / {p1} Waves Cleared"
@@ -9835,7 +9835,7 @@ msgid "ui.trib.tribulation_survived_ascension_spoils"
 msgstr "Tribulation Survived — Ascension & Spoils"
 
 msgid "ui.trib.tribulation_tempered_active_for_the_rest_of"
-msgstr "tribulation_tempered active for the rest of this life"
+msgstr "Tribulation-Tempered active for the rest of this life"
 
 msgid "ui.trib.tribulation_waves"
 msgstr "Tribulation waves"
@@ -10348,7 +10348,7 @@ msgid "ui.dyn.all"
 msgstr "All"
 
 msgid "ui.dyn.artifact_refining_luyen_bao"
-msgstr "Artifact Refining (Luyện Bảo)"
+msgstr "Artifact Refining"
 
 msgid "ui.dyn.1_forge"
 msgstr "1. Forge"
@@ -11899,16 +11899,16 @@ msgid "ui.char.craft.dan_dao"
 msgstr "Alchemy (Đan Đạo)"
 
 msgid "ui.char.craft.khi_dao"
-msgstr "Artifact Refining (Khí Đạo)"
+msgstr "Artifact Refining"
 
 msgid "ui.char.craft.linh_thuc"
-msgstr "Spirit Botany (Linh Thực)"
+msgstr "Spirit Botany"
 
 msgid "ui.char.craft.phu_dao"
-msgstr "Talisman Art (Phù Đạo)"
+msgstr "Talisman Art"
 
 msgid "ui.char.craft.tran_dao"
-msgstr "Formation Art (Trận Đạo)"
+msgstr "Formation Art"
 
 msgid "ui.char.craft_lv_ratio"
 msgstr "Lv.{lv}/{max}"
@@ -12355,7 +12355,7 @@ msgid "ui.refining.advisory.high_rho"
 msgstr "High material surplus (ρ = {rho}× ≥ 2.0) — will require confirmation before ignition."
 
 msgid "ui.refining.advisory.personal_bound"
-msgstr "Personal Soul-Imprint binds permanently (bound: true) — cannot sell, gift, or deliver for quests."
+msgstr "Personal Soul-Imprint binds permanently — cannot sell, gift, or deliver for quests."
 
 msgid "ui.refining.advisory.zero_stat_jewellery"
 msgstr "Jewellery has 0 base ATK/DEF — higher tiers add +0 combat stats, Tier 2 already unlocks Cực phẩm, and jewellery cannot be Tier-Raised or Natal-attuned."
@@ -12394,13 +12394,13 @@ msgid "ui.refining.bias.empty"
 msgstr "Allocate qualifying materials to preview F4 affix weight multipliers."
 
 msgid "ui.refining.bias.heading"
-msgstr "AFFIX WEIGHT BIAS (F4 · ACTIVE AT ≥ 25% V_STRUCT)"
+msgstr "AFFIX WEIGHT BIAS (ACTIVE AT ≥ 25% STRUCTURAL VALUE)"
 
 msgid "ui.refining.bias.tip_fact"
 msgstr "×{wt} weight"
 
 msgid "ui.refining.bias.tip_summary"
-msgstr "Material element / resource share >= 25% of V_struct boosts this affix weight."
+msgstr "Material element or resource share ≥ 25% of structural value boosts this affix weight."
 
 msgid "ui.refining.bias.tip_title"
 msgstr "F4 Affix Bias: {stat}"
@@ -12511,7 +12511,7 @@ msgid "ui.refining.commission.master_btn"
 msgstr "{mark} Master Refiner Commission (Luyện khí phòng Lv.{lv} · Max T{tier} · 0 XP · 1.5× cost)"
 
 msgid "ui.refining.commission.master_tip_summary"
-msgstr "Resident master raises the artifact (+1 tier). Routes 1.0× burn_craft + 0.5× refining_commission fee; awards 0 XP."
+msgstr "Resident master raises the artifact (+1 tier). Costs forge fuel plus a 50% commission fee; awards 0 XP."
 
 msgid "ui.refining.commission.master_tip_title"
 msgstr "Master Refiner Commission"
@@ -12622,7 +12622,7 @@ msgid "ui.refining.confirm.personal_bind"
 msgstr "Personal Soul-Imprint binds permanently — cannot sell, gift, or deliver for quests."
 
 msgid "ui.refining.confirm.reforge_bind"
-msgstr "Bind-on-Reforge sets permanent bound: true on success."
+msgstr "Bind-on-Reforge binds the artifact permanently on success."
 
 msgid "ui.refining.diff.heading"
 msgstr "BEFORE → AFTER PREVIEW"
@@ -12670,7 +12670,7 @@ msgid "ui.refining.focus.ok"
 msgstr "Focus: {pct}% (≥ 50% ✓)"
 
 msgid "ui.refining.focus.summary"
-msgstr "1-season refining operations require at least 50% remaining season focus (Rule 9 Group 3). 0-season Learn Blueprint and Discard remain available."
+msgstr "1-season refining operations require at least 50% remaining season focus. 0-season Learn Blueprint and Discard remain available."
 
 msgid "ui.refining.focus.title"
 msgstr "Season Focus Remaining"
@@ -12688,7 +12688,7 @@ msgid "ui.refining.forge_mode.personal_tip_summary"
 msgstr "Saves 50–65% spirit stones. Permanently binds treasure — cannot be sold, gifted, or delivered for quests."
 
 msgid "ui.refining.forge_mode.personal_tip_title"
-msgstr "Personal Soul-Imprint (bound: true)"
+msgstr "Personal Soul-Imprint (Soulbound)"
 
 msgid "ui.refining.forge_mode.unbound_btn"
 msgstr "{mark} Unbound Tradeable (Default): {cost} LT"
@@ -12703,13 +12703,13 @@ msgid "ui.refining.forge_mode.unbound_tip_title"
 msgstr "Unbound Tradeable (bound: false)"
 
 msgid "ui.refining.fuel.burn_line"
-msgstr "Forge Fuel (1.0× burn_craft): {cost} LT"
+msgstr "Forge Fuel: {cost} LT"
 
 msgid "ui.refining.fuel.commission_line"
 msgstr "Master Commission Fee (0.5× {payee}): {fee} LT"
 
 msgid "ui.refining.fuel.fee_extra"
-msgstr " + refining_commission ({payee})"
+msgstr " + commission ({payee})"
 
 msgid "ui.refining.fuel.heading"
 msgstr "ITEMIZED FUEL & XP"
@@ -12724,7 +12724,7 @@ msgid "ui.refining.fuel.tip_fact"
 msgstr "{amt} linh thạch"
 
 msgid "ui.refining.fuel.tip_summary"
-msgstr "Burned via burn_craft{extra}. Current purse: {have} LT."
+msgstr "Consumed as forge fuel{extra}. Current purse: {have} LT."
 
 msgid "ui.refining.fuel.tip_title"
 msgstr "Itemized Fuel Ledger"
@@ -12886,13 +12886,13 @@ msgid "ui.refining.mat.autofill_btn"
 msgstr "Auto-Fill (X)"
 
 msgid "ui.refining.mat.autofill_tip_summary"
-msgstr "Deterministically picks lowest qualifying rarity materials to meet V_req with minimal overshoot (Gamepad X)."
+msgstr "Deterministically picks lowest qualifying rarity materials to meet required value with minimal overshoot (Gamepad X)."
 
 msgid "ui.refining.mat.autofill_tip_title"
 msgstr "Auto-Fill (Min Overshoot)"
 
 msgid "ui.refining.mat.catalyst_heading"
-msgstr "ELEMENT CATALYST (V_CAT · RARITY ≥ 1)"
+msgstr "ELEMENT CATALYST (RARITY ≥ 1)"
 
 msgid "ui.refining.mat.catalyst_kind"
 msgstr "Catalyst"
@@ -12922,10 +12922,10 @@ msgid "ui.refining.mat.struct_heading"
 msgstr "STRUCTURAL MATERIALS (RARITY ≥ {min_r})"
 
 msgid "ui.refining.mat.v_cat_summary"
-msgstr "Catalyst V_cat: {v_cat} (element only — never pads V_struct or origin_market)"
+msgstr "Catalyst value: {v_cat} (element affinity only — never pads structural value or origin market)"
 
 msgid "ui.refining.mat.v_struct_summary"
-msgstr "V_struct: {v_struct} / {v_req}  (ρ = {rho}×)"
+msgstr "Structural Value: {v_struct} / {v_req}  (ρ = {rho}×)"
 
 msgid "ui.refining.natal.already_attuned"
 msgstr "Already attuned as Natal Treasure"
@@ -12955,16 +12955,16 @@ msgid "ui.refining.natal.candidate_target"
 msgstr "Target: {name} (Slot: {slot} · ATK {atk} · DEF {def})"
 
 msgid "ui.refining.natal.cap3_active"
-msgstr "Đạo Đồ Capability #3 Active: +1 extra artifact slot active (keyed on Natal bond{paused_note}) · 2× nourishment rate while Active."
+msgstr "Natal Bond Capability Active: +1 extra artifact slot active (keyed on Natal bond{paused_note}) · 2× nourishment rate while Active."
 
 msgid "ui.refining.natal.cap3_locked"
-msgstr "Đạo Đồ Capability #3: Grants +1 extra artifact slot whenever a Natal Treasure is attuned and 2× active nourishment rate."
+msgstr "Natal Bond Capability: Grants +1 extra artifact slot whenever a Natal Treasure is attuned and 2× active nourishment rate."
 
 msgid "ui.refining.natal.cap3_paused_note"
 msgstr " — persists while Paused"
 
 msgid "ui.refining.natal.cap3_unlocked"
-msgstr "Đạo Đồ Capability #3 Unlocked: Attune a Natal Treasure to activate +1 extra artifact slot and 2× nourishment rate."
+msgstr "Natal Bond Capability Unlocked: Attune a Natal Treasure to activate +1 extra artifact slot and 2× nourishment rate."
 
 msgid "ui.refining.natal.choose_candidate"
 msgstr "Choose an eligible equipped combat artifact on the left."
@@ -13030,22 +13030,22 @@ msgid "ui.refining.outbound_natal_confirm"
 msgstr "'{name}' is your Bản Mệnh Pháp Bảo ({tenure}, +{pct}%). Letting it leave your hands will reset Bản Mệnh tenure to 0 seasons."
 
 msgid "ui.refining.personal_savings_lt"
-msgstr "Saves {lt} LT vs. Unbound (50–65% cheaper fuel, permanent bound: true)."
+msgstr "Saves {lt} LT vs. Unbound (50–65% cheaper fuel, permanently soulbound)."
 
 msgid "ui.refining.personal_savings_no_diff"
-msgstr "Personal Soul-Imprint saves ~50–65% spirit stones on grade-elevated forges (permanent bound: true)."
+msgstr "Personal Soul-Imprint saves ~50–65% spirit stones on grade-elevated forges (permanently soulbound)."
 
 msgid "ui.refining.placeholder_missing_icon"
 msgstr "PLACEHOLDER: No icon painted for this item yet."
 
 msgid "ui.refining.preview.binding_reforge"
-msgstr "Binding: Bind-on-Reforge (sets permanent bound: true on success)."
+msgstr "Binding: Bind-on-Reforge (permanently soulbound on success)."
 
 msgid "ui.refining.preview.binding_temper_a"
 msgstr "Binding: Does not soul-bind (preserves current bound state)."
 
 msgid "ui.refining.preview.blueprint_crit_disabled"
-msgstr "Khí Vận crit disabled on named blueprints · Bind-on-Forge (bound: true)."
+msgstr "Fortune crit disabled on named blueprints · Bind-on-Forge (soulbound)."
 
 msgid "ui.refining.preview.breakdown_hint"
 msgstr "(hover / Q: Breakdown · +{rho_pp} pp from ρ)"
@@ -13066,19 +13066,19 @@ msgid "ui.refining.preview.odds_tip_title"
 msgstr "Success Chance Breakdown"
 
 msgid "ui.refining.preview.origin_local"
-msgstr "Local (from V_struct)"
+msgstr "Local (from structural materials)"
 
 msgid "ui.refining.preview.origin_market"
-msgstr "Origin Market (Formula I): {origin}"
+msgstr "Origin Market: {origin}"
 
 msgid "ui.refining.preview.origin_tip_summary"
-msgstr "Computed strictly from structural materials (V_struct); catalysts never alter origin_market."
+msgstr "Determined strictly by structural materials; catalysts never alter origin market."
 
 msgid "ui.refining.preview.origin_tip_title"
-msgstr "Origin Market (Formula I)"
+msgstr "Origin Market"
 
 msgid "ui.refining.preview.phong_note"
-msgstr "Phong (Wind) convergence: 1.0× nguyen_to element affinity weight."
+msgstr "Wind (Phong) convergence: 1.0× elemental affinity weight."
 
 msgid "ui.refining.preview.safe_banner"
 msgstr "[Safe] Original treasure safe on failure — tier, grade, equip state, bound state, and Natal seasons are preserved."
@@ -13159,7 +13159,7 @@ msgid "ui.refining.r6.level_up"
 msgstr "Khí Đạo Level Up: Lv.{old} → Lv.{new}"
 
 msgid "ui.refining.r6.natal_cap3"
-msgstr "Đạo Đồ Capability #3: +1 extra artifact slot active · 2× nourishment rate."
+msgstr "Natal Bond Capability: +1 extra artifact slot active · 2× nourishment rate."
 
 msgid "ui.refining.r6.natal_prev_reset"
 msgstr "Previous Natal bond reset cleanly (+0 heart demon)."
@@ -13213,7 +13213,7 @@ msgid "ui.refining.rarity.r6"
 msgstr "Mythic"
 
 msgid "ui.refining.refusal.autofill_fixture"
-msgstr "No qualifying structural materials in bag to meet V_req."
+msgstr "No qualifying structural materials in bag to meet the required value."
 
 msgid "ui.refining.resolving_season"
 msgstr "Resolving season…"
@@ -13471,7 +13471,7 @@ msgid "ui.talisman.element_tip"
 msgstr "Element affinity: {elem}"
 
 msgid "ui.talisman.elemental_catalyst_line"
-msgstr "Elemental Catalyst ({elem}): V_cat {v_cat} / {v_cat_req}"
+msgstr "Elemental Catalyst ({elem}): {v_cat} / {v_cat_req}"
 
 msgid "ui.talisman.elementless"
 msgstr "Elementless"
@@ -13573,10 +13573,10 @@ msgid "ui.talisman.modal.before_after"
 msgstr ""
 "Duration: {seasons} seasons (Age {age0} → {age1} / Lifespan {life} yr)\n"
 "Stones Escrowed: {s0} → {s1} LT ({ink} LT)\n"
-"Materials Escrowed: {stacks} stacks (V_struct {vs} / {vr})"
+"Materials Escrowed: {stacks} stacks (Structural {vs} / {vr})"
 
 msgid "ui.talisman.modal.expected_outcome"
-msgstr "Expected Phù Bảo ({pct}% success): c_pb={cpb}, max power={mpb}% · XP: +{xps} (fail +{xpf})"
+msgstr "Expected Phù Bảo ({pct}% success): power factor {cpb}, max power {mpb}% · XP: +{xps} (fail +{xpf})"
 
 msgid "ui.talisman.modal.stop_triggers_title"
 msgstr "Stop triggers that pause sealing:"
@@ -13666,7 +13666,7 @@ msgid "ui.talisman.pouch_slotted_row"
 msgstr "• {name} (T{tier} · {owned} owned · {uses}/fight)"
 
 msgid "ui.talisman.r4_exclusion_note"
-msgstr "Rule 4: Tier-1/2 Talismans cannot use R4+ materials."
+msgstr "Tier-1/2 Talismans cannot use Rare (R4+) materials."
 
 msgid "ui.talisman.refusal.acquire_pattern_first"
 msgstr "Acquire a copy of the pattern in your bag first."
@@ -13684,7 +13684,7 @@ msgid "ui.talisman.refusal.forbidden_catalyst"
 msgstr "R4+ forbidden as catalyst for T1/T2 talismans."
 
 msgid "ui.talisman.refusal.forbidden_material"
-msgstr "R4+ material forbidden on Tier-1/2 (Rule 4)."
+msgstr "Rare (R4+) materials cannot be used on Tier-1/2 talismans."
 
 msgid "ui.talisman.refusal.seal_reqs_not_met"
 msgstr "Sealing requirements not met"
@@ -13774,7 +13774,7 @@ msgstr "Whitelisted Direct-Hit Artifacts ({count})"
 
 msgid "ui.talisman.seal.sealed_art_line"
 msgstr ""
-"Sealed Art: {art} ({elem}) · c_pb={cpb} · Max Power={mpb}% · L4 pts={l4}\n"
+"Sealed Art: {art} ({elem}) · Power factor {cpb} · Max Power {mpb}% · Layer-4 pts {l4}\n"
 "Charges: {charges} ({uses}/fight)"
 
 msgid "ui.talisman.seal.success"
@@ -13841,7 +13841,7 @@ msgid "ui.talisman.stats_chip_tip"
 msgstr "Current Soul, Water Purity, Season Focus remaining, and Spirit Stones."
 
 msgid "ui.talisman.structural_substrate_line"
-msgstr "Structural Substrate: V_struct {v_struct} / {v_req}  (min R{min_r})"
+msgstr "Structural Substrate: {v_struct} / {v_req}  (min R{min_r})"
 
 msgid "ui.talisman.success_breakdown_title"
 msgstr "Success Chance Breakdown"
@@ -14214,7 +14214,7 @@ msgid "ui.perk.note.dao_cot.0"
 msgstr "Applies +12 pp to pill breakthrough attempts only (never bare attempts)."
 
 msgid "ui.perk.note.dao_cot.1"
-msgstr "Sits outside the 10 pp extras ceiling (q_extras_ceiling_pp); scaled by gate_factor at Gates 2–3."
+msgstr "Sits outside the 10 pp extras ceiling; scaled down at higher breakthrough gates."
 
 msgid "ui.perk.note.bat_diet_dao_tam.0"
 msgstr "Rule-change Effect: failed breakthroughs lose 0 tu vi (cultivation base) and take ×0.5 heart demon."
@@ -14752,3 +14752,917 @@ msgstr "Deep Cave"
 
 msgid "ui.tile.feature.miasma_source"
 msgstr "Miasma Source"
+
+msgid "ui.abode.alchemy_cauldron_tab"
+msgstr "Alchemy Cauldron"
+
+msgid "ui.abode.alchemy_cauldron_title"
+msgstr "Alchemy Cauldron (Luyện Đan)"
+
+msgid "ui.abode.alchemy_filter_all"
+msgstr "All ({p0})"
+
+msgid "ui.abode.alchemy_filter_breakthrough"
+msgstr "Breakthrough"
+
+msgid "ui.abode.alchemy_filter_cultivation"
+msgstr "Cultivation"
+
+msgid "ui.abode.alchemy_filter_ready"
+msgstr "Ready ({p0})"
+
+msgid "ui.abode.alchemy_filter_recovery"
+msgstr "Recovery & Utility"
+
+msgid "ui.abode.alchemy_header_stats"
+msgstr "Alchemy Lv.{p0} · Ready: {p1} / {p2}"
+
+msgid "ui.abode.alchemy_recipe_meta"
+msgstr "Lv.{p0} · Success {p1}% · Yield ×{p2} · Fuel {p3} LT"
+
+msgid "ui.abode.breakthrough_tag"
+msgstr "Breakthrough"
+
+msgid "ui.abode.brew_btn"
+msgstr "Brew"
+
+msgid "ui.abode.brew_confirm_text"
+msgstr "Brew {p0} ({p1}% success, {p2} LT fuel, 1 season)?"
+
+msgid "ui.abode.cannot_brew_now"
+msgstr "Cannot brew right now."
+
+msgid "ui.abode.cannot_plant_selected_herb"
+msgstr "Cannot plant this herb here."
+
+msgid "ui.abode.dual_furnace_second_pill"
+msgstr "Second Furnace (Dual Furnace):"
+
+msgid "ui.abode.dual_furnace_tip"
+msgstr "Brew a second pill in the same season using the Dual Furnace Đạo Đồ capability."
+
+msgid "ui.abode.harvest_all_ripe"
+msgstr "Harvest All Ripe ({p0})"
+
+msgid "ui.abode.harvest_all_ripe_tip"
+msgstr "Harvests every mature herb from your Spirit Field into inventory; immature herbs stay planted."
+
+msgid "ui.abode.harvest_btn"
+msgstr "Harvest"
+
+msgid "ui.abode.harvest_ripe_plot_tip"
+msgstr "Harvest mature {p0} into your inventory."
+
+msgid "ui.abode.harvest_young_confirm"
+msgstr "Force-harvest immature {p0} ({p1} / {p2} yr)?"
+
+msgid "ui.abode.ingredients_line"
+msgstr "Ingredients: {p0}"
+
+msgid "ui.abode.no_free_plot_available"
+msgstr "No free plot available."
+
+msgid "ui.abode.no_matching_recipes"
+msgstr "No recipes match this filter."
+
+msgid "ui.abode.no_ripe_herbs_to_harvest"
+msgstr "No ripe herbs ready to harvest."
+
+msgid "ui.abode.plant_seed_btn"
+msgstr "Plant Seed"
+
+msgid "ui.abode.plot_empty_label"
+msgstr "Plot {p0} — Empty"
+
+msgid "ui.abode.plot_frozen"
+msgstr "Frozen"
+
+msgid "ui.abode.plot_herb_line"
+msgstr "Plot {p0}: {p1} · {p2} / {p3} yr (+{p4}/yr)"
+
+msgid "ui.abode.plot_ripe"
+msgstr "Ripe"
+
+msgid "ui.abode.sow_or_transplant_herb"
+msgstr "Sow Seed or Transplant Herb"
+
+msgid "ui.abode.sow_or_transplant_tip"
+msgstr "Pick a seed to buy and plant, or an unplanted herb from your bag to transplant into a free plot."
+
+msgid "ui.abode.spirit_field_plots_title"
+msgstr "Spirit Field · Plots"
+
+msgid "ui.abode.spirit_field_stats"
+msgstr "Plots: {p0} / {p1} · Growth ×{p2} · Ripe: {p3}"
+
+msgid "ui.abode.spirit_field_tab"
+msgstr "Spirit Field"
+
+msgid "ui.abode.transplant_btn"
+msgstr "Transplant"
+
+msgid "ui.abode.transplant_tag"
+msgstr "Transplant"
+
+msgid "ui.abode.unsuitable_short"
+msgstr "unsuitable"
+
+msgid "ui.centre.mercy_kill_chip_kin"
+msgstr "Loot drops · Blood Feud risk ({p0} close ties)"
+
+msgid "ui.centre.mercy_kill_chip_lone"
+msgstr "Loot drops · Recorded in chronicle"
+
+msgid "ui.centre.mercy_kill_chip_sect"
+msgstr "Loot drops · Blood Feud risk: {p0}"
+
+msgid "ui.centre.mercy_spare_chip"
+msgstr "+Rep / Spared Debt chance · Foe survives"
+
+msgid "ui.char.recovery_seasons_hint"
+msgstr "~{p0} season(s) of rest to recover"
+
+msgid "ui.char.use_pill_quick_heal_tip"
+msgstr "Consume 1 pill immediately to restore Vitals."
+
+msgid "ui.char.use_pill_short"
+msgstr "Use {p0}"
+
+msgid "ui.codex.accrued_karma_fact"
+msgstr "This life: +{p0} · Banked: {p1}"
+
+msgid "ui.codex.accrued_karma_pill"
+msgstr "Accrued Karma: +{p0}"
+
+msgid "ui.codex.accrued_karma_summary"
+msgstr "Realm milestone + {p0} newly known Codex entries (1 Karma per {p1} entries) carry into Succession."
+
+msgid "ui.codex.accrued_karma_title"
+msgstr "Accrued Karma (Continue Mode)"
+
+msgid "ui.dao_do.respec_leaf_btn"
+msgstr "Unallocate (-{p0} LT)"
+
+msgid "ui.dao_do.respec_pill_btn"
+msgstr "Unallocate (Tẩy Mạch Đan)"
+
+msgid "ui.fight.combat_belt_none_held"
+msgstr "None held (brew Hồi Xuân, Tụ Khí, Thanh Độc, or Tĩnh Tâm pills in Abode)"
+
+msgid "ui.fight.combat_belt_pill_heading"
+msgstr "Combat Belt Pill (max 1 · default OFF)"
+
+msgid "ui.fight.combat_belt_pill_tip"
+msgstr "Auto-triggers once when threshold is met during combat; consumed on trigger with minor post-fight Pill Toxicity."
+
+msgid "ui.fight.combat_belt_trigger_debuffs"
+msgstr "Triggers at >= {p0} debuffs"
+
+msgid "ui.fight.combat_belt_trigger_hp"
+msgstr "Triggers at HP <= {p0}%"
+
+msgid "ui.fight.combat_belt_trigger_qi"
+msgstr "Triggers at Qi <= {p0}%"
+
+msgid "ui.fight.live_ambush"
+msgstr "Live Combat · Ambush"
+
+msgid "ui.fight.live_blind"
+msgstr "Live Combat · Blind Encounter"
+
+msgid "ui.fight.live_foreseen"
+msgstr "Live Combat · Foreseen Duel"
+
+msgid "ui.focus.closed_door_duration_tip"
+msgstr "Enter closed-door seclusion for {p0} years ({p1} seasons). Pauses automatically on events, bottlenecks, or Stop (Esc)."
+
+msgid "ui.focus.duration"
+msgstr "Duration:"
+
+msgid "ui.focus.years_short"
+msgstr "{p0}y"
+
+msgid "ui.map.context.blink_to"
+msgstr "Blink to {p0}"
+
+msgid "ui.map.context.open_abode_here"
+msgstr "Open Cave Abode Here"
+
+msgid "ui.map.context.tag_travel_seasons"
+msgstr "~{p0} seasons"
+
+msgid "ui.map.context.teleport_to"
+msgstr "Teleport to {p0}"
+
+msgid "ui.map.context.travel_to"
+msgstr "Travel to {p0}"
+
+msgid "ui.map.open_abode_tile_btn"
+msgstr "Open Cave Abode Here ({p0} LT)"
+
+msgid "ui.menu.ironman_badge"
+msgstr "Ironman · Achievements"
+
+msgid "ui.menu.quiet_season_modal"
+msgstr "Modal"
+
+msgid "ui.menu.quiet_season_mode"
+msgstr "Quiet season summary"
+
+msgid "ui.menu.quiet_season_toast"
+msgstr "Toast (non-blocking)"
+
+msgid "ui.menu.recommended_badge"
+msgstr "Recommended · Succession & Karma"
+
+msgid "ui.places.blink_btn"
+msgstr "Blink (1/yr)"
+
+msgid "ui.places.search_wilds_btn"
+msgstr "Search Wilds (1 season)"
+
+msgid "ui.places.search_wilds_tip"
+msgstr "Spend 1 season searching the current region with your held clues to uncover hidden secrets."
+
+msgid "ui.places.teleport_btn"
+msgstr "Teleport"
+
+msgid "ui.places.teleport_fee_btn"
+msgstr "Teleport ({p0} LT)"
+
+msgid "ui.side_tree.free_mastery_pts"
+msgstr "Free Mastery pts: {p0}/{p1}"
+
+msgid "ui.text_panel.blink_ready_pill"
+msgstr "Blink (1/yr)"
+
+msgid "ui.text_panel.blink_tip_summary"
+msgstr "Instant yearly travel to any visited place via the Blink Mark capability."
+
+msgid "ui.way.reroll_glimpse_btn"
+msgstr "Reroll Glimpse (1 left)"
+
+msgid "ui.dao_do.search_prev_tip"
+msgstr "Previous match (Shift+Enter)"
+
+msgid "ui.dao_do.search_next_tip"
+msgstr "Next match (Enter)"
+
+msgid "ui.dao_do.filter_label"
+msgstr "Filter:"
+
+msgid "ui.dao_do.filter_tip"
+msgstr "Filter Đạo Đồ search matches by mark class"
+
+msgid "ui.dao_do.filter.all"
+msgstr "All"
+
+msgid "ui.dao_do.filter.notable"
+msgstr "Notable"
+
+msgid "ui.dao_do.filter.keystone"
+msgstr "Keystone"
+
+msgid "ui.dao_do.filter.mastery"
+msgstr "Mastery"
+
+msgid "ui.dao_do.filter.capability"
+msgstr "Cap"
+
+msgid "ui.way.glimpse.reroll_btn"
+msgstr "Reroll Glimpse ({left} left)"
+
+msgid "ui.way.glimpse.reroll_used_btn"
+msgstr "Reroll Used"
+
+msgid "ui.way.glimpse.reroll_tip"
+msgstr "Draw a fresh set of Dao Way offers once per realm glimpse."
+
+msgid "ui.way.glimpse.reroll_used_tip"
+msgstr "You have already used your reroll for this realm glimpse."
+
+msgid "ui.way.glimpse.rerolling"
+msgstr "Drawing a new glimpse of the Dao…"
+
+msgid "ui.formation.plain_row_seal"
+msgstr "UNFORMED · PLAIN ROW"
+
+msgid "ui.formation.plain_row_hint"
+msgstr "No diagram laid — arts strike in plain sequence"
+
+msgid "ui.sort.label"
+msgstr "Sort:"
+
+msgid "ui.sort.default"
+msgstr "Default"
+
+msgid "ui.sort.rarity"
+msgstr "Rarity"
+
+msgid "ui.sort.tier"
+msgstr "Tier"
+
+msgid "ui.sort.value"
+msgstr "Value"
+
+msgid "ui.sort.weight"
+msgstr "Weight"
+
+msgid "ui.sort.bargain"
+msgstr "Bargain %"
+
+msgid "ui.sort.price_asc"
+msgstr "Price ↑"
+
+msgid "ui.sort.price_desc"
+msgstr "Price ↓"
+
+msgid "ui.sort.distance"
+msgstr "Distance"
+
+msgid "ui.sort.qi"
+msgstr "Qi"
+
+msgid "ui.sort.development"
+msgstr "Development"
+
+msgid "ui.sort.danger"
+msgstr "Danger"
+
+msgid "ui.sort.tooltip_title"
+msgstr "Sort order"
+
+msgid "ui.sort.tooltip_summary"
+msgstr "Change how rows are ordered in this list."
+
+msgid "ui.inv.open_refining"
+msgstr "Open Refining"
+
+msgid "ui.inv.open_refining_tip"
+msgstr "Open the Artifact Refining workshop to forge, upgrade, or attune gear."
+
+msgid "ui.inv.open_abode"
+msgstr "Open Abode"
+
+msgid "ui.inv.open_abode_tip"
+msgstr "Open your Cave Abode to brew pills and tend your Spirit Fields."
+
+msgid "ui.inv.open_beasts"
+msgstr "Open Beasts"
+
+msgid "ui.inv.open_beasts_tip"
+msgstr "Open the Spirit Beasts & Insects window to hatch and manage companions."
+
+msgid "ui.fullhost.ctx_abode"
+msgstr "{p0}/{p1} slots · {p2}× Qi"
+
+msgid "ui.fullhost.ctx_dao_do"
+msgstr "{p0} pts unspent"
+
+msgid "ui.fullhost.ctx_tribulation"
+msgstr "{p0} waves"
+
+msgid "ui.menu.title.heading"
+msgstr "Ten Thousand Daos"
+
+msgid "ui.menu.title.subtitle"
+msgstr "Grand Cultivation Sandbox"
+
+msgid "ui.menu.title.continue_latest"
+msgstr "Continue Latest Save"
+
+msgid "ui.menu.title.continue_latest_tip"
+msgstr "Resume your most recent cultivation life: {p0}"
+
+msgid "ui.menu.title.new_life"
+msgstr "New Life"
+
+msgid "ui.menu.title.codex"
+msgstr "Codex"
+
+msgid "ui.menu.title.codex_tip"
+msgstr "Browse your cross-life Thiên Thư discoveries and Achievements."
+
+msgid "ui.menu.title.language"
+msgstr "Language"
+
+msgid "ui.menu.title.no_saves_tip"
+msgstr "No saved games found yet."
+
+msgid "ui.menu.gender_label"
+msgstr "Gender"
+
+msgid "ui.menu.tribulation_on_2step"
+msgstr "On · 2-step Thiên Kiếp (NA & HT)"
+
+msgid "ui.menu.tribulation_on_2step_desc"
+msgstr "Default: crossing Kết Đan → Nguyên Anh (2-wave trial) and Nguyên Anh → Hóa Thần (3-wave gauntlet) triggers Heavenly Tribulation. Fixed for the playthrough."
+
+msgid "ui.menu.origin.tan_tu.perks"
+msgstr "30 Spirit Stones · 2 Qi-Gathering Herbs · +5 Fortune · No sect ties"
+
+msgid "ui.menu.origin.tong_mon.perks"
+msgstr "65 Spirit Stones · 18 LT/yr Stipend · Xuan-tier Technique · Sect Missions"
+
+msgid "ui.menu.origin.gia_toc.perks"
+msgstr "120 Spirit Stones · Growing Spirit Field · 8-year Ginseng"
+
+msgid "ui.menu.custom.header"
+msgstr "Self-Made (Tự Định) Customizer"
+
+msgid "ui.menu.custom.thien_phu"
+msgstr "Innate Talents (Thiên Phú · 1–100)"
+
+msgid "ui.menu.custom.linh_can"
+msgstr "Spiritual Root (Linh Căn · pick 1–5 elements, purity 10–100)"
+
+msgid "ui.menu.custom.variants"
+msgstr "Variant Roots (Biến Dị Linh Căn)"
+
+msgid "ui.menu.custom.min_one_elem_tip"
+msgstr "At least one base element must remain selected."
+
+msgid "ui.menu.custom.variant_req_tip"
+msgstr "Requires: {p0}"
+
+msgid "ui.menu.custom.variant_void_req"
+msgstr "At most 2 base elements"
+
+msgid "ui.menu.custom.variant_innate_tip"
+msgstr "Innate variant root — always eligible at birth."
+
+msgid "ui.menu.custom.stat.ngo_tinh"
+msgstr "Comprehension (Ngộ tính)"
+
+msgid "ui.menu.custom.stat.can_cot"
+msgstr "Physique (Căn cốt)"
+
+msgid "ui.menu.custom.stat.than_hon"
+msgstr "Soul (Thần hồn)"
+
+msgid "ui.menu.custom.stat.khi_van"
+msgstr "Fortune (Khí vận)"
+
+msgid "ui.menu.custom.stat.dao_tam"
+msgstr "Dao Heart (Đạo tâm)"
+
+msgid "ui.menu.custom.stat.mi_luc"
+msgstr "Presence (Mị lực)"
+
+msgid "ui.menu.custom.elem.moc"
+msgstr "Wood (Mộc)"
+
+msgid "ui.menu.custom.elem.hoa"
+msgstr "Fire (Hỏa)"
+
+msgid "ui.menu.custom.elem.tho"
+msgstr "Earth (Thổ)"
+
+msgid "ui.menu.custom.elem.kim"
+msgstr "Metal (Kim)"
+
+msgid "ui.menu.custom.elem.thuy"
+msgstr "Water (Thủy)"
+
+msgid "ui.menu.custom.var.phong"
+msgstr "Wind (Phong)"
+
+msgid "ui.menu.custom.var.huyet"
+msgstr "Blood (Huyết)"
+
+msgid "ui.menu.custom.var.hu_khong"
+msgstr "Void (Hư Không)"
+
+msgid "ui.menu.custom.var.loi"
+msgstr "Thunder (Lôi)"
+
+msgid "ui.menu.custom.var.am"
+msgstr "Darkness (Ám)"
+
+msgid "ui.menu.custom.var.hon_don"
+msgstr "Chaos (Hỗn Độn)"
+
+msgid "ui.menu.custom.var.quang"
+msgstr "Light (Quang)"
+
+msgid "ui.menu.custom.var.bang"
+msgstr "Ice (Băng)"
+
+msgid "ui.menu.window_mode"
+msgstr "Display mode"
+
+msgid "ui.menu.window_mode.fullscreen"
+msgstr "Fullscreen"
+
+msgid "ui.menu.window_mode.borderless"
+msgstr "Borderless"
+
+msgid "ui.menu.window_mode.windowed"
+msgstr "Windowed"
+
+msgid "ui.menu.vsync"
+msgstr "VSync"
+
+msgid "ui.menu.letter_hotkeys_tip"
+msgstr "Toggles single-letter window hotkeys (C, I, R, S, V, J, K, N, P, D, A, X, E, F, B, O). Q (tooltip inspect) and V (NPC verbs on a Person sheet) always remain active."
+
+# --- Stage 3B Runtime L10n & World/News Keys ---
+
+msgid "ui.news.tag_newsworthy"
+msgstr "Newsworthy"
+
+msgid "ui.news.tier_annal"
+msgstr "Annal"
+
+msgid "ui.news.tier_legend"
+msgstr "Legend"
+
+msgid "ui.news.tier_chronicle"
+msgstr "Chronicle"
+
+msgid "ui.news.cat_world"
+msgstr "World ({p0})"
+
+msgid "ui.news.cat_sects"
+msgstr "Sects ({p0})"
+
+msgid "ui.news.cat_cast"
+msgstr "Cast ({p0})"
+
+msgid "ui.news.cat_personal"
+msgstr "Personal ({p0})"
+
+msgid "ui.news.cat_tag_world"
+msgstr "World"
+
+msgid "ui.news.cat_tag_sects"
+msgstr "Sects"
+
+msgid "ui.news.cat_tag_cast"
+msgstr "Cast"
+
+msgid "ui.news.cat_tag_personal"
+msgstr "Personal"
+
+msgid "ui.news.page_prev"
+msgstr "‹ Prev"
+
+msgid "ui.news.page_next"
+msgstr "Next ›"
+
+msgid "ui.news.page_indicator"
+msgstr "Page {p0} / {p1} ({p2})"
+
+msgid "ui.news.unread_pill"
+msgstr "NEW"
+
+msgid "ui.news.unread_badge_tip"
+msgstr "{p0} unread news items"
+
+msgid "ui.news.open_person_tip"
+msgstr "Inspect {p0}"
+
+msgid "ui.news.open_place_tip"
+msgstr "Inspect place {p0}"
+
+msgid "ui.news.empty_category"
+msgstr "No news entries in this category yet."
+
+msgid "ui.summary.rumour_prefix"
+msgstr "[Rumour]"
+
+msgid "ui.summary.sect_stipend_shortfall"
+msgstr "  Your sect's treasury could pay only {p0} of your {p1} spirit-stone stipend."
+
+msgid "ui.centre.sit.foreseen"
+msgstr "Foreseen"
+
+msgid "ui.centre.sit.ambush"
+msgstr "Ambush"
+
+msgid "ui.centre.sit.blind"
+msgstr "Caught Off Guard"
+
+msgid "ui.centre.stat.ngo_tinh"
+msgstr "Comprehension"
+
+msgid "ui.centre.stat.can_cot"
+msgstr "Physique"
+
+msgid "ui.centre.stat.than_hon"
+msgstr "Soul Strength"
+
+msgid "ui.centre.stat.than_thuc"
+msgstr "Divine Sense"
+
+msgid "ui.centre.stat.khi_van"
+msgstr "Fortune"
+
+msgid "ui.centre.stat.dao_tam"
+msgstr "Dao Heart"
+
+msgid "ui.centre.stat.mi_luc"
+msgstr "Presence"
+
+msgid "ui.centre.stat.attack"
+msgstr "Attack"
+
+msgid "ui.centre.stat.defense"
+msgstr "Defense"
+
+msgid "ui.centre.cost.linh_thach"
+msgstr "{p0} Spirit Stones"
+
+msgid "ui.centre.cost.khi_huyet_loss_pct"
+msgstr "-{p0}% Vitality"
+
+msgid "ui.centre.cost.tam_ma"
+msgstr "{p0} Heart Demon"
+
+msgid "ui.centre.cost.dan_doc"
+msgstr "{p0} Pill Toxicity"
+
+msgid "ui.centre.cost.relationship"
+msgstr "Attitude {p0}"
+
+msgid "ui.centre.cost.tu_vi"
+msgstr "{p0} Cultivation"
+
+msgid "ui.centre.cost.sect_standing"
+msgstr "Sect Standing {p0}"
+
+msgid "ui.centre.locked_reason"
+msgstr "Locked: {p0}"
+
+msgid "ui.centre.uncover_chronicle"
+msgstr "Uncover Chronicle"
+
+msgid "ui.centre.chronicle_noun"
+msgstr "Chronicle"
+
+msgid "ui.quests.root_title"
+msgstr "Quests"
+
+msgid "ui.quests.tab.journal"
+msgstr "Journal"
+
+msgid "ui.quests.tab.offers"
+msgstr "Offers"
+
+msgid "ui.quests.tab.board"
+msgstr "Board"
+
+msgid "ui.quests.tab.stories"
+msgstr "Stories"
+
+msgid "ui.quests.tab_summary.journal"
+msgstr "Active and orphaned quests with stage progress and deadline alerts."
+
+msgid "ui.quests.tab_summary.offers"
+msgstr "Person and sect quest offers showing rewards, world outcomes, and stage 1."
+
+msgid "ui.quests.tab_summary.board"
+msgstr "Local quest board (up to 3 postings; browsing incurs zero cooldown)."
+
+msgid "ui.quests.tab_summary.stories"
+msgstr "Ongoing storylines tracked separately from quest slots."
+
+msgid "ui.quests.sections"
+msgstr "Sections"
+
+msgid "ui.quests.perm_cap_title"
+msgstr "Permanent Cap"
+
+msgid "ui.quests.perm_cap_reached"
+msgstr "Permanent Cap Reached"
+
+msgid "ui.quests.perm_cap_pct"
+msgstr "Permanent Cap {p0}%"
+
+msgid "ui.quests.perm_cap_dot_reached"
+msgstr "Permanent Cap · Reached"
+
+msgid "ui.quests.perm_cap_dot_pct"
+msgstr "Permanent Cap · {p0}%"
+
+msgid "ui.quests.footer_bar"
+msgstr "Quests (J) · Max {p0} active · {p1}"
+
+msgid "ui.quests.accept_btn"
+msgstr "Accept"
+
+msgid "ui.quests.decline_btn"
+msgstr "Decline"
+
+msgid "ui.quests.abandon_btn"
+msgstr "Abandon"
+
+msgid "ui.quests.story_budget_left"
+msgstr "Budget: {p0} LT"
+
+msgid "ui.quests.orphaned_badge"
+msgstr "Orphaned"
+
+msgid "ui.quests.reward_breakdown"
+msgstr "Reward Breakdown"
+
+msgid "ui.quests.seasons_count"
+msgstr "{p0} seasons"
+
+msgid "ui.quests.source_line"
+msgstr "Source: {p0}"
+
+msgid "ui.quests.adversary_line"
+msgstr "Adversary: {p0}"
+
+msgid "ui.quests.world_outcomes_title"
+msgstr "World Outcomes"
+
+msgid "ui.quests.at_place_suffix"
+msgstr " at {p0}"
+
+msgid "ui.succession.root_title"
+msgstr "Succession"
+
+msgid "ui.succession.karma_title"
+msgstr "Karma"
+
+msgid "ui.succession.karma_total_pill"
+msgstr "Karma: {p0}  (earned {p1} + carried {p2})"
+
+msgid "ui.succession.karma_spend_zero"
+msgstr "Spend: {p0} Karma"
+
+msgid "ui.succession.karma_remain"
+msgstr "Remaining: {p0}"
+
+msgid "ui.succession.role_heir"
+msgstr "heir"
+
+msgid "ui.succession.role_lineage"
+msgstr "lineage"
+
+msgid "ui.succession.karma_spend_both"
+msgstr "Spend: {p0} Karma ({p1} {p2} + {p3} perks)"
+
+msgid "ui.succession.karma_spend_both_one"
+msgstr "Spend: {p0} Karma ({p1} {p2} + {p3} perk)"
+
+msgid "ui.succession.karma_spend_role"
+msgstr "Spend: {p0} Karma ({p1} {p2})"
+
+msgid "ui.succession.karma_spend_perks"
+msgstr "Spend: {p0} Karma ({p1} perks)"
+
+msgid "ui.succession.karma_spend_perk_one"
+msgstr "Spend: {p0} Karma ({p1} perk)"
+
+msgid "ui.succession.epitaph_scroll"
+msgstr "Epitaph Scroll"
+
+msgid "ui.succession.age_of_lifespan"
+msgstr "{p0} / {p1} yr"
+
+msgid "ui.succession.age_only"
+msgstr "Age {p0}"
+
+msgid "ui.succession.year_only"
+msgstr "Year {p0}"
+
+msgid "ui.succession.life_complete"
+msgstr "Life Complete"
+
+msgid "ui.succession.karma_earned_pill"
+msgstr "+{p0} Karma"
+
+msgid "ui.succession.heirs_heading"
+msgstr "Heirs — {p0} candidates"
+
+msgid "ui.succession.rebirth_heading"
+msgstr "Rebirth — +{p0} years"
+
+msgid "ui.succession.birth_mode_fated"
+msgstr "Fated"
+
+msgid "ui.succession.birth_mode_self_made"
+msgstr "Self-made"
+
+msgid "ui.succession.lineage_rebirth_heading"
+msgstr "Lineage Rebirth — {p0} karma"
+
+msgid "ui.succession.badge_no_sect"
+msgstr "No Sect"
+
+msgid "ui.succession.badge_sect_active"
+msgstr "Sect Active"
+
+msgid "ui.succession.badge_sect_fallen"
+msgstr "Sect Fallen"
+
+msgid "ui.succession.badge_clan_active"
+msgstr "Clan Active"
+
+msgid "ui.succession.badge_clan_unavailable"
+msgstr "Clan Unavailable"
+
+msgid "ui.succession.destiny_perk_options"
+msgstr "Destiny Perk Options"
+
+msgid "ui.codex.root_title"
+msgstr "Codex"
+
+msgid "ui.codex.eleven_scrolls"
+msgstr "Eleven Scrolls"
+
+msgid "ui.codex.book.recipes"
+msgstr "Recipes"
+
+msgid "ui.codex.book.variants"
+msgstr "Variants"
+
+msgid "ui.codex.book.secrets"
+msgstr "Secrets"
+
+msgid "ui.codex.book.cast"
+msgstr "Cast"
+
+msgid "ui.codex.book.history"
+msgstr "History"
+
+msgid "ui.codex.book.techniques"
+msgstr "Techniques"
+
+msgid "ui.codex.book.items"
+msgstr "Items"
+
+msgid "ui.codex.book.beasts"
+msgstr "Spirit Beasts"
+
+msgid "ui.codex.book.herbs"
+msgstr "Herbs"
+
+msgid "ui.codex.book.lives"
+msgstr "Past Lives"
+
+msgid "ui.codex.badge_known"
+msgstr "Known"
+
+msgid "ui.codex.badge_seen"
+msgstr "Seen"
+
+msgid "ui.codex.mode_continue"
+msgstr "Continue"
+
+msgid "ui.codex.mode_one_life"
+msgstr "One Life"
+
+msgid "ui.mat_pick.min_rarity_pill"
+msgstr "Min Rarity: {p0}+ (Tier {p1}+)"
+
+msgid "ui.mat_pick.herb_credit_age_tip"
+msgstr "Herb credit scales with age up to full base value."
+
+msgid "ui.mat_pick.advancement_value"
+msgstr "Advancement Value"
+
+msgid "ui.mat_pick.evolution_value"
+msgstr "Evolution Value"
+
+msgid "ui.mat_pick.refining_fuel"
+msgstr "Refining Fuel"
+
+msgid "ui.mat_pick.spirit_stone_ore"
+msgstr "Spirit-Stone Ore"
+
+msgid "ui.mat_pick.tier_prefix"
+msgstr "Tier "
+
+msgid "ui.mat_pick.structural_value"
+msgstr "Structural Value"
+
+msgid "ui.mat_pick.no_market_shock"
+msgstr "No market shock"
+
+msgid "ui.mat_pick.live_preview"
+msgstr "Live Preview"
+
+msgid "ui.mat_pick.market_value"
+msgstr "Market Value"
+
+msgid "ui.beasts.vitality_shield"
+msgstr "Vitality Shield"
+
+msgid "ui.beasts.min_deployment"
+msgstr "minimum deployment"
+
+msgid "ui.beasts.upkeep_priority"
+msgstr "Upkeep priority:"
+
+msgid "ui.trib.site_tag.vein"
+msgstr "Spirit Vein (Ambient Qi)"
+
+msgid "ui.trib.site_tag.tribulation"
+msgstr "Heavenly Tribulation"
+
+msgid "ui.trib.site_tag.own_abode"
+msgstr "Cave Abode"

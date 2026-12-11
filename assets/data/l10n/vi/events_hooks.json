@@ -2368,7 +2368,7 @@
           }
         },
         {
-          "label": "Rót nốt tuần trà cuối rồi chúc ngủ ngon",
+          "label": "Rót nốt tuần trà cuối rồi chúc {other} ngủ ngon",
           "success": {
             "text": "Cả hai lặng lẽ ngắm trăng tàn một chốc trước khi trở về phòng riêng."
           }
@@ -2461,7 +2461,7 @@
           }
         },
         {
-          "label": "Chỉ tiệm ngọc khéo tay trong thành rồi ngồi trò chuyện thêm",
+          "label": "Chỉ tiệm ngọc khéo tay trong thành rồi ngồi trò chuyện thêm cùng {other}",
           "success": {
             "text": "{other} gói lại chiếc trâm vào khăn lụa, cảm ơn lời chỉ dẫn chu đáo của ngươi."
           }
@@ -2520,7 +2520,7 @@
           }
         },
         {
-          "label": "Cùng dạo một vòng chợ hội rồi chúc bình an",
+          "label": "Cùng {other} dạo một vòng chợ hội rồi chúc bình an",
           "success": {
             "text": "Không cần lễ vật cầu kỳ, tiếng cười dọc dãy đèn lồng đã đủ ấm lòng."
           }
@@ -9611,7 +9611,8 @@
           "label": "Vận Kiếm Đạo hoặc Thương Đạo bản thân ứng hòa tiếng ngân",
           "success": {
             "text": "Binh đạo sẵn có trong ngươi cộng hưởng tròn đầy cùng tiếng ngân, khóa chặt tầng đột phá sắc bén như lưỡi thép mới tôi."
-          }
+          },
+          "lock_hint": "Cần: đã lĩnh ngộ Kiếm Đạo hoặc Thương Đạo"
         }
       ]
     },
@@ -9639,7 +9640,8 @@
           "label": "Dẫn Hỏa Đạo hoặc Băng Đạo của mình điều ngự làn khí hàn nhiệt",
           "success": {
             "text": "Dưới sự dẫn dắt của bản đạo, hai luồng nóng lạnh chẳng hề xung đột mà quyện nhau đẩy tu vi vọt tiến êm ái."
-          }
+          },
+          "lock_hint": "Cần: đã lĩnh ngộ Hỏa Đạo hoặc Băng Đạo"
         }
       ]
     },
@@ -9667,7 +9669,8 @@
           "label": "Dùng Đan Đạo hoặc Ấn Đạo kết ấn thanh tẩy kinh mạch hoàn toàn",
           "success": {
             "text": "Ấn quyết bản môn khép trọn kẽ hở, đẩy sạch đan độc tồn đọng và tặng ngươi thêm phần tinh thuần hiếm có."
-          }
+          },
+          "lock_hint": "Cần: đã lĩnh ngộ Đan Đạo hoặc Ấn Đạo"
         }
       ]
     },
@@ -9695,7 +9698,8 @@
           "label": "Dùng uy thế chức vị nội môn trấn tĩnh đối thủ khỏi động thủ vô ích",
           "success": {
             "text": "Nghe rõ lễ quy truyền thừa từ bậc tiền bối trong tông, {npc} lập tức thu khí cúi chào và nhượng bộ."
-          }
+          },
+          "lock_hint": "Cần: Đạt chức vị đệ tử nội môn trở lên"
         }
       ]
     },
@@ -9726,7 +9730,8 @@
           "label": "Vận Thanh Âm Đạo thu gọn dư chấn chiến trường về lặng im trong nháy mắt",
           "success": {
             "text": "Âm vang tàn dư tắt lịm giữa không trung khiến {npc} ngỡ ngàng chắp tay khen ngợi rồi nhường lối."
-          }
+          },
+          "lock_hint": "Cần: Đã lĩnh ngộ Thanh Âm Đạo"
         }
       ]
     },
@@ -9785,7 +9790,8 @@
           "label": "Vận Hồn Đạo hoặc Ân Oán Đạo thu hóa dư nghiệp chiến trường",
           "success": {
             "text": "Dư khí oán niệm không thể làm vẩn thức hải mà hóa thành nhiên liệu tôi luyện đạo tâm thêm sáng tỏ."
-          }
+          },
+          "lock_hint": "Cần: đã lĩnh ngộ Hồn Đạo hoặc Ân Oán Đạo"
         }
       ]
     },
@@ -9816,7 +9822,8 @@
           "label": "Vận Ám Đạo lần ngược khí tức sát thủ, đánh phủ đầu trước khi hắn ra chiêu",
           "success": {
             "text": "Bị nhìn thấu bước chân trong bóng tối, {npc} hoảng hốt đánh rơi bình dược độc rồi bỏ chạy mất dạng."
-          }
+          },
+          "lock_hint": "Cần: Đã lĩnh ngộ Ám Đạo"
         }
       ]
     },
@@ -9844,7 +9851,8 @@
           "label": "Dùng Tinh Tú Đạo hoặc Chính Đạo xoay khớp tinh bàn mở hộc ẩn",
           "success": {
             "text": "Đĩa đồng kêu khẽ một tiếng khớp khít, bật ra ngăn ẩn chứa một lá Huyền Thuẫn Phù cổ và dư vận tinh quang thanh khiết."
-          }
+          },
+          "lock_hint": "Cần: đã lĩnh ngộ Tinh Tú Đạo hoặc Chính Đạo"
         }
       ]
     },
@@ -9872,7 +9880,8 @@
           "label": "Tỏa ý Hạc Đạo hoặc Lũy Đạo đáp lễ thủ quan không cần đổ máu",
           "success": {
             "text": "Nhận ra đồng đạo chân chính, {npc} thu binh khí cúi đầu nhường cầu và tặng ngươi một khối bảo tài cổ giữ trong tháp canh."
-          }
+          },
+          "lock_hint": "Cần: đã lĩnh ngộ Hạc Đạo hoặc Lũy Đạo"
         }
       ]
     },
@@ -9897,7 +9906,8 @@
           "label": "Vận Vụ Đạo gia cố lại màn sương che cửa hốc để hậu nhân giữ kín kho",
           "success": {
             "text": "Màn sương che chắn dày mịn trở lại; ngươi nhận thêm một đạo phù hộ thân giấu dưới phiến đá đáy hốc."
-          }
+          },
+          "lock_hint": "Cần: Đã lĩnh ngộ Vụ Đạo"
         }
       ]
     },
@@ -9925,7 +9935,8 @@
           "label": "Đứng vững đạo tâm Hóa Thần đối chiếu trực tiếp với tàn ý thượng cổ",
           "success": {
             "text": "Khí độ Hóa Thần bất động như sơn hà khiến cổ ảnh {npc} thu kiếm bái lễ rồi hóa thành dòng tinh hoa dung nhập khí hải."
-          }
+          },
+          "lock_hint": "Cần: Đạt cảnh giới Hóa Thần trở lên"
         }
       ]
     },
@@ -9953,7 +9964,8 @@
           "label": "Vận Băng Đạo hay Hỏa Đạo luyện trọn dư khí hố kiếp thành tinh hoa",
           "success": {
             "text": "Băng hỏa tương tế xoay tròn trong khí hải làm sạch vết cháy thiên kiếp và thúc đẩy tu vi nhảy vọt rõ rệt."
-          }
+          },
+          "lock_hint": "Cần: Đã lĩnh ngộ Hỏa Đạo hoặc Băng Đạo"
         }
       ]
     },
@@ -9981,7 +9993,8 @@
           "label": "Vận Hồn Đạo gom tro trắng dư nghiệp luyện sáng bản nguyên thần thức",
           "success": {
             "text": "Hồn Đạo hấp thu dư quang thanh khiết giúp thức hải trong vắt như gương và đẩy tu vi tiến vững một bước."
-          }
+          },
+          "lock_hint": "Cần: Đã lĩnh ngộ Hồn Đạo"
         }
       ]
     },
@@ -10006,7 +10019,8 @@
           "label": "Lấy thân phận Trưởng Lão ký dấu ấn cảm tạ vào sổ tuần tra",
           "success": {
             "text": "Thấy bậc Trưởng Lão đích thân đề danh ghi nhận, đội trưởng Tuần Tùng – Hoa Cái xúc động trao tặng thêm lá Kim Cương Phù hộ thân."
-          }
+          },
+          "lock_hint": "Cần: đạt chức vị Trưởng Lão trở lên"
         }
       ]
     },
@@ -10068,7 +10082,8 @@
           "label": "Vận Mộc Đạo điểm nhẹ sinh cơ vào rễ trúc non rồi nhận bó tơ linh quý",
           "success": {
             "text": "Mầm trúc bừng xanh ngay dưới đầu ngón tay; người trông trạm cảm kích tặng mảnh tơ dẫn khí thượng phẩm."
-          }
+          },
+          "lock_hint": "Cần: Đã lĩnh ngộ Mộc Đạo"
         }
       ]
     },
@@ -10099,7 +10114,8 @@
           "label": "Xuất trình bài vị đường khẩu đồng minh để đi qua khu bảo hộ đường hoàng",
           "success": {
             "text": "Nhận ra thân phận đệ tử nòng cốt có uy tín, {npc} thu kiếm chắp tay nhường lối và chỉ thêm lối tắt khô ráo."
-          }
+          },
+          "lock_hint": "Cần: Đạt chức vị đệ tử nội môn trở lên"
         }
       ]
     },
@@ -10155,7 +10171,8 @@
           "label": "Vận Đan Đạo hay Ấn Đạo đọc trọn tâm pháp ẩn dưới đáy thạch bản cổ",
           "success": {
             "text": "Lớp mật văn dưới đáy đá hé mở trọn vẹn, giúp ngươi thu đồng thời dược thảo thượng phẩm và tăng tiến tu vi rõ rệt."
-          }
+          },
+          "lock_hint": "Cần: Đã lĩnh ngộ Đan Đạo hoặc Ấn Đạo"
         }
       ]
     },
@@ -10245,7 +10262,8 @@
           "label": "Lấy tầm nhìn Nguyên Anh chỉ điểm một nút thắt đại đạo cho {other}",
           "success": {
             "text": "Vài lời điểm hóa trầm ổn của bậc Nguyên Anh khiến {other} bừng tỉnh chắp tay bái phục, lập tức trở nên vô cùng thân cận."
-          }
+          },
+          "lock_hint": "Cần: tu vi từ Nguyên Anh trở lên"
         }
       ]
     },
@@ -10298,7 +10316,8 @@
           "label": "Vận Cầm Đạo gảy một tiếng thanh âm chấn rụng búa sắt khỏi tay hắn",
           "success": {
             "text": "Tiếng đàn vô hình cộng hưởng cùng cổ thạch khiến cổ tay {npc} tê rần buông búa tháo chạy; ngươi lĩnh hội sâu thêm nhịp điệu Cửu Thiều xưa."
-          }
+          },
+          "lock_hint": "Cần: Đã lĩnh ngộ Cầm Đạo"
         },
         {
           "label": "Chỉ ra vết rạn âm hưởng khiến đập búa sẽ vỡ nát cả lõi ngọc (Ngộ tính)",
@@ -10354,7 +10373,8 @@
           "label": "Vận Thủy Đạo hòa nhịp sóng ngầm, giải mã luôn đường triều ẩn trên hải đồ",
           "success": {
             "text": "Dưới cảm nhận Thủy Đạo, những ký hiệu mây sóng mờ nhạt trên mảnh giấy cũ sáng rõ thành đường dẫn linh mạch ven sông; {npc} kính cẩn tặng trọn hải đồ."
-          }
+          },
+          "lock_hint": "Cần: Đã lĩnh ngộ Thủy Đạo"
         },
         {
           "label": "Mời lão chén rượu ấm rồi hỏi kỹ các dấu mốc triều xưa (Mị lực)",
@@ -10490,7 +10510,8 @@
           "label": "Vận Kiếm Đạo dùng một cành khô điểm phá ba sơ hở rồi thu tay",
           "success": {
             "text": "Chỉ một nhánh cây khô cũng đủ khóa gọn mũi kiếm đối phương; {npc} sững người ngộ ra điểm nghẽn bấy lâu, kính cẩn tặng mảnh đá mài kiếm quý rồi kết giao."
-          }
+          },
+          "lock_hint": "Cần: Đã lĩnh ngộ Kiếm Đạo"
         },
         {
           "label": "Không rút kiếm mà dùng lời bình thế kiếm gợi mở cho đối phương (Đạo tâm)",
@@ -10574,7 +10595,8 @@
           "label": "Vận Lôi Đạo thu trọn tia thiên lôi còn sót hóa thành bản nguyên tinh thuần",
           "success": {
             "text": "Lôi Đạo trong thức hải hút sạch dư điện không hề tổn thương kinh mạch, đẩy tu vi sau kiếp nhảy vọt một khúc rõ rệt."
-          }
+          },
+          "lock_hint": "Cần: Đã lĩnh ngộ Lôi Đạo"
         },
         {
           "label": "Giữ tâm bất động lắng nghe nhịp sấm tan dần trên tầng mây (Đạo tâm)",
@@ -10633,7 +10655,8 @@
           "label": "Vận Họa Đạo thử chấm bút lông vũ, tự tay điểm sáng một lá phù tinh phẩm",
           "success": {
             "text": "Nét vẽ thanh thoát như cánh chim lướt mây lập tức khóa gọn linh quang lên mặt giấy; chủ sạp kinh ngạc biếu trọn lá phù đẹp mắt ấy."
-          }
+          },
+          "lock_hint": "Cần: Đã lĩnh ngộ Họa Đạo"
         },
         {
           "label": "Nghiên cứu góc đặt ngòi lông và tỷ lệ pha mực trận (Ngộ tính)",
@@ -10794,7 +10817,8 @@
           "label": "Vận Trùng Đạo gọi nhẹ đàn huỳnh trùng tách lộ lớp tinh khoáng dưới vách đá",
           "success": {
             "text": "Đàn linh trùng dạt ra thành vòng sáng tuyệt đẹp để lộ mảnh tinh khoáng thuần khiết và giúp ngươi thu trọn khí ấm không làm kinh động linh hồ."
-          }
+          },
+          "lock_hint": "Cần: Đã lĩnh ngộ Trùng Đạo"
         },
         {
           "label": "Ngồi yên ngoài rìa đá lắng tâm cảm nhận nhịp cộng sinh tự nhiên (Thần hồn)",
@@ -10989,7 +11013,8 @@
           "label": "Vận Mộc Đạo mượn sức dây leo sống lướt qua dòng xiết và đón sinh khí",
           "success": {
             "text": "Những nhánh dây cổ tự động căng chắc dưới chân ngươi, truyền ngược luồng sinh cơ dồi dào hòa vào kinh mạch."
-          }
+          },
+          "lock_hint": "Cần: Đã lĩnh ngộ Mộc Đạo"
         },
         {
           "label": "Nương theo nhịp đung đưa của cầu dây và tiếng sóng để ngộ đạo (Ngộ tính)",
@@ -11051,7 +11076,8 @@
           "label": "Vận Hư Thực Đạo nhìn xuyên nét vẽ ảo, bước thẳng vào lối thật dẫn tụ linh",
           "success": {
             "text": "Lớp sương mực tan ngay dưới gót chân để lộ một gốc linh thảo mọc bên tảng đá cổ và giúp thần thức càng thêm sắc bén."
-          }
+          },
+          "lock_hint": "Cần: Đã lĩnh ngộ Hư Thực Đạo"
         },
         {
           "label": "Quan sát độ ướt của cỏ ven đường để phân định lối thật (Ngộ tính)",
@@ -11206,7 +11232,8 @@
           "label": "Vận Kim Đạo thu trọn mũi nhọn dư chiến vào khí hải làm sắc đạo cơ",
           "success": {
             "text": "Kim Đạo gọt giũa dư lực trận đấu thành chân khí tinh thuần, giúp tu vi tăng vọt ngay tại chỗ."
-          }
+          },
+          "lock_hint": "Cần: Đã lĩnh ngộ Kim Đạo"
         },
         {
           "label": "Giữ nguyên thế tấn nhìn kỹ đường nứt trên đá để nghiệm thế công thủ (Ngộ tính)",
@@ -11265,7 +11292,8 @@
           "label": "Vận Thủ Đạo bù kín vết rạn bằng chân khí, biến chỗ yếu thành mắt khóa",
           "success": {
             "text": "Hộ văn bừng sáng rực rỡ khép khít hoàn toàn, đồng thời truyền lại tia lĩnh ngộ vững chắc giúp tu vi tăng tiến."
-          }
+          },
+          "lock_hint": "Cần: Đã lĩnh ngộ Thủ Đạo"
         },
         {
           "label": "Ghi vẽ lại đường nứt để cải tiến cách bố trí trận văn phòng ngự (Ngộ tính)",
@@ -11417,7 +11445,8 @@
           "label": "Vận Quang Đạo đốt sạch cặn bã cảnh giới cũ ngay trong vòng sáng",
           "success": {
             "text": "Ánh sáng tinh khiết thanh lọc kinh mạch hoàn hảo, đẩy tu vi sau đột phá vọt tiến vượt bậc."
-          }
+          },
+          "lock_hint": "Cần: Đã lĩnh ngộ Quang Đạo"
         },
         {
           "label": "Giữ tâm quân bình đón cả nóng ấm lẫn mát lạnh hòa vào nhau (Đạo tâm)",
@@ -11572,7 +11601,8 @@
           "label": "Vận Bồ Đề Đạo giữ trọn khoảnh khắc minh triệt, gột sạch mọi tâm ma",
           "success": {
             "text": "Tâm ma lắng sạch hoàn toàn, chân khí tầng mới lưu chuyển nhẹ nhàng như gió xuân qua lá."
-          }
+          },
+          "lock_hint": "Cần: Đã lĩnh ngộ Bồ Đề Đạo"
         },
         {
           "label": "Rót một chén trà trong tự mừng cảnh giới mới giữa không gian tĩnh (Đạo tâm)",
@@ -12040,7 +12070,8 @@
           "label": "Vận Thái Âm Đạo đón trọn ánh trăng rửa sạch hỏa độc lôi kiếp",
           "success": {
             "text": "Ánh trăng mát lành trung hòa sạch hỏa khí cháy rát trong kinh mạch, đẩy tu vi sau kiếp nhảy vọt rõ rệt."
-          }
+          },
+          "lock_hint": "Cần: Đã lĩnh ngộ Thái Âm Đạo"
         },
         {
           "label": "Ngẩng mặt đón ánh sáng trong vắt điều hòa thần hồn sau cơn kiếp (Thần hồn)",
@@ -12619,7 +12650,8 @@
           "label": "Vận Băng Đạo hóa giải tầng sương hàn chắn lối, chia đều kho không đổ máu",
           "success": {
             "text": "Thấy ngươi mở lớp băng cổ dễ như trở bàn tay, {npc} lập tức hạ kích phục tài, chia ngươi phần kỳ tài đẹp nhất và kết giao."
-          }
+          },
+          "lock_hint": "Cần: Đã lĩnh ngộ Băng Đạo"
         },
         {
           "label": "Chịu lạnh mở kẽ đá rìa ngoài lấy một mảnh tinh băng rồi rút (Căn cốt)",
@@ -12641,7 +12673,8 @@
           "label": "Vận Kiếm Đạo để lại một vết kiếm chân thực lên mặt đá cho hậu bối ngộ",
           "success": {
             "text": "Nét kiếm tinh thuần khắc sâu ba phân không vỡ đá; khí thế đạo tâm của ngươi vút cao và tu vi tăng vững."
-          }
+          },
+          "lock_hint": "Cần: Đã lĩnh ngộ Kiếm Đạo"
         },
         {
           "label": "Ngắm đường khắc mộc mạc của người đời để soi lại chỗ sơ hở năm xưa (Ngộ tính)",
@@ -12836,7 +12869,8 @@
           "label": "Vận Thời Đạo cho cổ tu thấy nhịp luân chuyển trăm năm không gì đảo ngược",
           "success": {
             "text": "Một thoáng dòng chảy tuế nguyệt mở ra khiến {npc} bàng hoàng thu khí bái phục, tâm ma ngươi lắng sạch hoàn toàn."
-          }
+          },
+          "lock_hint": "Cần: Đã lĩnh ngộ Thời Đạo"
         },
         {
           "label": "Chỉ tay lên bầu trời xanh vừa tan mây kiếp mà không nói nửa lời",
@@ -12886,7 +12920,8 @@
           "label": "Vận Thủy Đạo chỉ giúp luồng nước xoáy mới nổi để đoàn thuyền đi êm",
           "success": {
             "text": "Nhờ ngươi chỉ đúng luồng lạch an toàn, {npc} cảm kích biếu ngay gốc dược thảo quý và lan truyền danh thơm."
-          }
+          },
+          "lock_hint": "Cần: Đã lĩnh ngộ Thủy Đạo"
         },
         {
           "label": "Trao đổi tin tức bến bãi các vùng rồi chọn mua lại chút hàng hiếm (Mị lực)",
@@ -12976,7 +13011,8 @@
           "label": "Vận Mộc Đạo hòa nhịp sinh cơ khai xuân để mở rộng kinh mạch",
           "success": {
             "text": "Sinh khí đầu xuân gột rửa vết mỏi mùa đông và đẩy tu vi tăng tiến nhẹ nhàng."
-          }
+          },
+          "lock_hint": "Cần: Đã lĩnh ngộ Mộc Đạo"
         },
         {
           "label": "Ngồi thiền một nén nhang đón làn gió xuân đầu tiên vào Đạo Nguyên (Đạo tâm)",
@@ -13178,7 +13214,8 @@
           "label": "Vận Ngọc Đạo gột sạch từng vết mờ nhỏ nhất còn sót lại trong đạo tâm",
           "success": {
             "text": "Tâm cảnh trong sáng như ngọc không vết nứt, tu vi tăng rõ rệt và tâm ma tan sạch."
-          }
+          },
+          "lock_hint": "Cần: Đã lĩnh ngộ Ngọc Đạo"
         },
         {
           "label": "Đứng yên dưới nắng sớm nghiệm lại một năm thuận nghịch theo lẽ trời (Đạo tâm)",
@@ -13265,7 +13302,8 @@
           "label": "Vận Sư Đạo chỉ thẳng một chỗ lệch khí giúp {npc} thông suốt tức thì",
           "success": {
             "text": "Dạy người cũng là tự soi lại mình; {npc} bái tạ rưng rưng còn tu vi và uy tín của ngươi cùng tăng vọt."
-          }
+          },
+          "lock_hint": "Cần: Đã lĩnh ngộ Sư Đạo"
         },
         {
           "label": "Giảng rõ lẽ có sinh có tử mới quý từng hơi thở tu luyện hiện tại (Đạo tâm)",
@@ -13513,7 +13551,8 @@
           "label": "Vận Trấn Đạo gia cố thẳng phong ấn cổ khiến gã tham lam bó tay lui bước",
           "success": {
             "text": "Ấn cổ sáng rực trấn áp gọn khí tức tham lam; {npc} kinh hãi rút chạy để lại tấm phù quý, còn tu vi ngươi tiến sâu."
-          }
+          },
+          "lock_hint": "Cần: Đã lĩnh ngộ Trấn Đạo"
         },
         {
           "label": "Không chịu bị ép buộc, đánh gục tay săn cổ mộ ngang ngược ngay tại chỗ",
@@ -13544,7 +13583,8 @@
           "label": "Vận Tinh Đạo nối nhịp độn quang với chòm sao dẫn đường phía chân trời",
           "success": {
             "text": "Tinh quang rót vào nguyên anh khiến thân pháp nhẹ bẫng, tu vi tiến rõ rệt và tâm cảnh trong veo."
-          }
+          },
+          "lock_hint": "Cần: Đã lĩnh ngộ Tinh Đạo"
         },
         {
           "label": "Tạm dừng giữa biển mây thả thần thức đo gió cao tìm đạo ý (Thần hồn)",
@@ -13702,7 +13742,8 @@
           "label": "Vận Sinh Tử Đạo chuyển hóa sát khí vừa qua thành đạo lực thuần hậu",
           "success": {
             "text": "Mọi sát khí còn sót hóa thành dưỡng chất cho nguyên thần, giúp tu vi tăng vọt và tâm ma tan sạch."
-          }
+          },
+          "lock_hint": "Cần: Đã lĩnh ngộ Sinh Tử Đạo"
         },
         {
           "label": "Đứng yên ba nhịp thở cảm nhận tim đập vững vàng mà ngộ đạo (Đạo tâm)",
@@ -13826,7 +13867,8 @@
           "label": "Vận Thiên Đạo hấp thu trọn dải thanh quang cố định căn cơ cảnh giới mới",
           "success": {
             "text": "Căn cơ cảnh giới mới lập tức rắn chắc hoàn mỹ, đẩy tu vi tiến sâu và gột sạch mọi gợn tâm ma."
-          }
+          },
+          "lock_hint": "Cần: Đã lĩnh ngộ Thiên Đạo"
         },
         {
           "label": "Đón lấy sắc ngọc thanh quang tinh luyện lại khí hải vừa mở rộng (Đạo tâm)",
@@ -13978,7 +14020,8 @@
           "label": "Vận Đao Đạo thu trọn tiếng ngân binh khí rèn sắc đạo ý cảnh giới mới",
           "success": {
             "text": "Đao ý hòa cùng chân nguyên mới tạo nên mũi nhọn vô song, đẩy tu vi tiến sâu và tâm cảnh kiên định."
-          }
+          },
+          "lock_hint": "Cần: Đã lĩnh ngộ Đao Đạo"
         },
         {
           "label": "Lắng nghe âm vang kim khí để bắt lấy tia cảm ngộ binh đạo (Thần hồn)",
@@ -14037,7 +14080,8 @@
           "label": "Vận Hồng Trần Đạo gửi một tia an lành xuống vạn mái nhà dưới chân núi",
           "success": {
             "text": "Gắn đạo lớn với nhân gian làm nguyên thần Hóa Thần viên mãn tuyệt đối, tu vi tăng sâu và tâm ma sạch bóng."
-          }
+          },
+          "lock_hint": "Cần: Đã lĩnh ngộ Hồng Trần Đạo"
         },
         {
           "label": "Phóng thần thức lặng lẽ chiêm nghiệm mạch nối trời đất nhân gian (Thần hồn)",
@@ -14211,7 +14255,8 @@
           "label": "Nhận dấu cảnh báo Hoàng Tuyền của Lạc Đan Thanh, cản tán tu trẻ mua nhầm",
           "success": {
             "text": "Ký ức về sợi hồn ẩn trong sổ Hoàng Tuyền khiến ngươi nhận ngay vết chấm mực góc nhãn. Một tán tu trẻ dừng tay kịp lúc trước bình đan lỗi, giữ nguyên kinh mạch và gửi lại ngươi tấm phù hộ thân."
-          }
+          },
+          "lock_hint": "Cần: từng giải phóng mẫu chung hoặc phá bỏ đường buôn hồn trong sổ Hoàng Tuyền"
         }
       ]
     },
@@ -14364,7 +14409,8 @@
           "label": "Viện dấu thệ ước đạo tâm buộc họ mở sạch sổ nợ thật trước khi bàn liên minh",
           "success": {
             "text": "Trước ấn ký đạo tâm nặng lời thề, đối phương không dám giấu khoản nợ cũ mà chịu bày sổ thật ra chia sòng phẳng. Ngươi vừa tránh được bẫy nợ vừa ngộ thêm một tầng đạo lý giao ước."
-          }
+          },
+          "lock_hint": "Cần: đang mang ấn thệ ước vẹn nguyên của Thệ Đạo (chưa phá bỏ)"
         }
       ]
     },
@@ -14520,7 +14566,8 @@
           "label": "Giữ thẳng ấn ký đạo tâm đã thề giữa công đường, từ chối xóa bỏ lời ước cũ",
           "success": {
             "text": "Cả sảnh lặng đi khi khí cơ lời thề đạo tâm của ngươi rung nhẹ trước bảng cáo thị. Mấy vị chấp sự không hài lòng cắt nhẹ điểm công, nhưng tâm cảnh ngươi sáng rõ thêm một tầng đạo ý."
-          }
+          },
+          "lock_hint": "Cần: đang mang ấn thệ ước vẹn nguyên của Thệ Đạo (chưa phá bỏ)"
         }
       ]
     },
@@ -14645,7 +14692,8 @@
           "label": "Nói sự thật về những bảo khí từng uống thay lôi kiếp ngoài biển Đông",
           "success": {
             "text": "Nghe tới hai chữ Quy Khư Bình và Thương Tang Kính, bàn tay nâng gương của người ấy run lên dữ dội. Niềm tin năm trăm năm sụp đổ trong một đêm—nhưng vị trưởng lão cũng hiểu mình không cần chết vì một ảo ảnh nữa."
-          }
+          },
+          "lock_hint": "Cần: Đã phơi bày hoặc đoạt lấy chân tướng Quy Khư Bình và Thương Tang Kính."
         }
       ]
     },
@@ -14682,7 +14730,8 @@
           "label": "Trả bốn mươi linh thạch mua đứt tờ nợ, giữ lấy chữ nợ của gã tán tu",
           "success": {
             "text": "Người đòi nợ đếm đủ linh thạch rồi trao tờ sáp đỏ sang tay ngươi. Gã tán tu thoát trận đánh trước chợ, để lại một món nợ ân rõ ràng trên sổ đường đời."
-          }
+          },
+          "lock_hint": "Cần: 40 linh thạch để mua lại tờ bảo lãnh"
         },
         {
           "label": "Giật tờ bêu tên xuống trước mặt chủ nợ rồi đi thẳng không trả một viên",
@@ -14742,7 +14791,8 @@
           "label": "Cố ý chọn mua chiếc ấn giả để phòng khi cần qua trạm gác gắt",
           "success": {
             "text": "Đôi khi đồ giả sạch dấu lại dễ dùng hơn đồ thật mang theo nợ họ hàng. Ngươi bỏ vài linh thạch lấy chiếc ấn rởm, tâm cảnh Chân Giả thêm phần sắc sảo."
-          }
+          },
+          "lock_hint": "Cần: 10 linh thạch mua chiếc ấn giả"
         }
       ]
     },
@@ -14808,7 +14858,8 @@
           "label": "Gửi năm linh thạch nhờ ông lão giữ miếu treo lại quả lắc lên mái đình tránh mưa",
           "success": {
             "text": "Ông lão gài lại dây gai treo quả lắc lên xà ngang; gió thung lũng lùa qua đánh khẽ một tiếng gỗ trầm ấm sau lưng ngươi."
-          }
+          },
+          "lock_hint": "Cần: 5 linh thạch trả công treo lại quả lắc"
         },
         {
           "label": "Buộc lại gói vải đặt nguyên chỗ cũ — nỗi buồn cũ không thuộc về ngươi",
@@ -14826,7 +14877,8 @@
           "label": "Đưa lão mười linh thạch mua than tốt, ngồi ăn bánh gừng bên bếp",
           "success": {
             "text": "Miếng bánh gừng cay nồng và hơi khói than rẻ tiền không tăng nổi một phân tu vi, nhưng xua tan lớp băng lạnh tích tụ trong đạo tâm suốt nhiều mùa."
-          }
+          },
+          "lock_hint": "Cần: 10 linh thạch mua than ấm cho lão thợ"
         },
         {
           "label": "Đổi phiếu củi ngang giá lấy ba miếng bánh gừng để đôi bên không nợ ơn",
@@ -14880,7 +14932,8 @@
           "label": "Quẳng mười lăm linh thạch \"phí đóng lại\" để tiết kiệm nửa ngày đường",
           "success": {
             "text": "Cổng mở ngay tức khắc; ngươi giữ trọn lịch trình, chỉ khó chịu vì vừa nuôi béo thêm một bàn tay bẩn."
-          }
+          },
+          "lock_hint": "Cần: 15 linh thạch nộp phí đóng lại dấu"
         },
         {
           "label": "Ấn cổ tay cầm bút của gã xuống bàn, nhận phạt trước đội trưởng cổng",
@@ -14955,7 +15008,8 @@
           "label": "Thả mười linh thạch xuống lòng giếng cạn mua bình an cho quẻ đầu năm",
           "success": {
             "text": "Tiếng đá chạm đáy giếng khô vang gọn; ba mảnh mai rùa lập tức dừng hẳn ở thế bình hòa, lòng ngươi dịu xuống khỏi gợn bất an."
-          }
+          },
+          "lock_hint": "Cần: 10 linh thạch thả xuống giếng hóa giải thế quẻ"
         },
         {
           "label": "Bước thẳng qua không nhìn xuống — quẻ chưa đọc thì không trói nổi ai",

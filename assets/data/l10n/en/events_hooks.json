@@ -14667,7 +14667,7 @@
           }
         },
         {
-          "label": "Stand shoulder-to-shoulder against the elder's pressure (Dao Heart)",
+          "label": "Stand shoulder-to-shoulder beside {other} against the elder's pressure (Dao Heart)",
           "success": {
             "text": "Your unyielding calm makes the bully falter before the gathered crowd."
           },
@@ -14825,7 +14825,7 @@
           }
         },
         {
-          "label": "Skip the bet and share candied hawthorns by the gate",
+          "label": "Skip the bet and share candied hawthorns with {other} by the gate",
           "success": {
             "text": "Sweet, tart treats in the afternoon sun make winning or losing completely beside the point."
           }
@@ -15100,7 +15100,7 @@
             "text": "Both prows slice white water beneath rolling thunder. {other} whistles in sheer delight and hails you the fiercest rival on nine bends."
           },
           "failure": {
-            "text": "Her cutter pulls half a hull ahead, yet your storm grit earns a promised rematch."
+            "text": "Her cutter pulls half a hull ahead, yet your storm grit earns a promised rematch from {other}."
           }
         },
         {
@@ -15379,7 +15379,7 @@
             "text": "Wood clacks hard against your guard; swallowing the sting in her wrists, {other} glares back with steel resolve and marks you as a rival."
           },
           "failure": {
-            "text": "Her desperate lunge bruises your shoulder before she drops to one knee panting, swearing to surpass you."
+            "text": "{other}'s desperate lunge bruises your shoulder before she drops to one knee panting, swearing to surpass you."
           }
         },
         {
@@ -21795,7 +21795,8 @@
           "label": "Answer the ringing steel with your own Sword or Spear Dao",
           "success": {
             "text": "Your own martial Way rings back in full harmony, locking the fresh breakthrough sharp as newly quenched steel."
-          }
+          },
+          "lock_hint": "Requires: Sword Dao or Spear Dao unlocked"
         }
       ]
     },
@@ -21823,7 +21824,8 @@
           "label": "Steer the colliding heat and frost with your Fire or Ice Dao",
           "success": {
             "text": "Guided by your own elemental Way, heat and chill braid cleanly together without a flicker of recoil."
-          }
+          },
+          "lock_hint": "Requires: Fire Dao or Ice Dao unlocked"
         }
       ]
     },
@@ -21851,7 +21853,8 @@
           "label": "Weave your Alchemy or Seals Dao to flush every impurity clean",
           "success": {
             "text": "Your practiced craft seals every channel tight, purging lingering pill dregs cleanly while lifting your cultivation."
-          }
+          },
+          "lock_hint": "Requires: Alchemy Dao or Seals Dao unlocked"
         }
       ]
     },
@@ -21879,7 +21882,8 @@
           "label": "Invoke inner-hall authority to cool the rival without drawing steel",
           "success": {
             "text": "Checked by firm inner-hall poise, {npc} folds their aura, bows stiffly, and steps back."
-          }
+          },
+          "lock_hint": "Requires: Inner Disciple rank or higher"
         }
       ]
     },
@@ -21910,7 +21914,8 @@
           "label": "Hush the lingering battle-echo cleanly via the Way of Sound",
           "success": {
             "text": "Every stray echo dies midair; impressed, {npc} lowers their bronze bell and waves you through."
-          }
+          },
+          "lock_hint": "Requires: Way of Sound"
         }
       ]
     },
@@ -21969,7 +21974,8 @@
           "label": "Refine the field's karmic echo with your Soul or Grudge Dao",
           "success": {
             "text": "Instead of clouding your mind, the lingering karmic edge feeds your clarity and polishes your Dao Heart."
-          }
+          },
+          "lock_hint": "Requires: Soul Dao or Debt & Grudge Dao unlocked"
         }
       ]
     },
@@ -22000,7 +22006,8 @@
           "label": "Trace the cutter's own gloom via Shadow Way and strike first",
           "success": {
             "text": "Out-stalked inside their own darkness, {npc} drops a sealed poison vial and bolts down the alley."
-          }
+          },
+          "lock_hint": "Requires: Way of Shadow"
         }
       ]
     },
@@ -22028,7 +22035,8 @@
           "label": "Align the bronze dial with your Constellations or Orthodoxy Dao",
           "success": {
             "text": "The bronze dial clicks neatly into phase, popping open a recessed compartment holding a ward talisman and crisp star-born clarity."
-          }
+          },
+          "lock_hint": "Requires: Constellations Dao or Righteous Orthodoxy Dao unlocked"
         }
       ]
     },
@@ -22056,7 +22064,8 @@
           "label": "Answer the warden with Immortal Crane or Citadel Rampart Dao",
           "success": {
             "text": "Recognizing a true fellow walker, {npc} lowers their arms, yields the bridge, and presents a rare relic kept inside the gatehouse."
-          }
+          },
+          "lock_hint": "Requires: Immortal Crane Dao or Citadel Rampart Dao unlocked"
         }
       ]
     },
@@ -22081,7 +22090,8 @@
           "label": "Reinforce the cache's hiding fog via the Way of Mist",
           "success": {
             "text": "The concealing veil thickens seamlessly; beneath the floor slab you spot a tucked-away ward talisman."
-          }
+          },
+          "lock_hint": "Requires: Way of Mist"
         }
       ]
     },
@@ -22109,7 +22119,8 @@
           "label": "Meet the elder shade's ancient intent eye to eye at Deity Transformation",
           "success": {
             "text": "Your unshaken Deity Transformation poise makes projection {npc} lower its blade in salute before dissolving into pure qi."
-          }
+          },
+          "lock_hint": "Requires: Deity Transformation realm or higher"
         }
       ]
     },
@@ -22137,7 +22148,8 @@
           "label": "Distill the crater's frost-and-flame clash via Ice or Fire Way",
           "success": {
             "text": "Frost and flame coil cleanly inside your channels, quenching scorch-marks and boosting cultivation briskly."
-          }
+          },
+          "lock_hint": "Requires: Way of Fire or Way of Ice"
         }
       ]
     },
@@ -22165,7 +22177,8 @@
           "label": "Refine the white ash of burned karma via the Way of Soul",
           "success": {
             "text": "Your Soul Way absorbs the spotless afterglow, polishing your sea of consciousness and lifting cultivation."
-          }
+          },
+          "lock_hint": "Requires: Way of Soul"
         }
       ]
     },
@@ -22190,7 +22203,8 @@
           "label": "Sign the patrol register as a sect Elder to honor the charter",
           "success": {
             "text": "Honored by an Elder's personal endorsement in the patrol log, the captain presents a Diamond Ward Talisman alongside recovery herbs."
-          }
+          },
+          "lock_hint": "Requires: Elder rank or higher"
         }
       ]
     },
@@ -22252,7 +22266,8 @@
           "label": "Infuse gentle spring qi into the shoots via Wood Way for rare silk",
           "success": {
             "text": "Fresh shoots brighten under your touch; a grateful keeper leaves prime spirit-threaded silk in return."
-          }
+          },
+          "lock_hint": "Requires: Way of Wood"
         }
       ]
     },
@@ -22283,7 +22298,8 @@
           "label": "Present senior sect credentials to pass the protected ridge openly",
           "success": {
             "text": "Recognizing trusted senior credentials, {npc} sheaths steel and points out a clean dry shortcut."
-          }
+          },
+          "lock_hint": "Requires: Inner Disciple rank or higher"
         }
       ]
     },
@@ -22339,7 +22355,8 @@
           "label": "Unlock the hidden footnote beneath the slate via Alchemy or Seals Way",
           "success": {
             "text": "Hidden notations beneath the slate unlock cleanly, granting prime preserved herbs and brisk cultivation gains."
-          }
+          },
+          "lock_hint": "Requires: Way of Alchemy or Way of Seals"
         }
       ]
     },
@@ -22429,7 +22446,8 @@
           "label": "Offer {other} a Nascent Soul master's perspective on the Dao",
           "success": {
             "text": "A few calm words from a Nascent Soul master strike home; {other} bows in genuine awe and warms deeply toward you."
-          }
+          },
+          "lock_hint": "Requires: Nascent Soul realm or higher"
         }
       ]
     },
@@ -22482,7 +22500,8 @@
           "label": "Pluck a pure chord via the Way of Zither to jar the hammer loose",
           "success": {
             "text": "An unseen chord rings in harmony with the stone, numbing {npc}'s grip until they flee empty-handed while ancient cadence floods your mind."
-          }
+          },
+          "lock_hint": "Requires: Way of Zither"
         },
         {
           "label": "Warn that a hammer blow will shatter the jade core inside (Insight)",
@@ -22538,7 +22557,8 @@
           "label": "Attune to the undercurrent via Water Way to read the hidden tide-route",
           "success": {
             "text": "Under your Water Way, faded wave-marks resolve into a crisp coastal vein map; awed, {npc} presses the chart and a fine talisman into your palm."
-          }
+          },
+          "lock_hint": "Requires: Way of Water"
         },
         {
           "label": "Share warm liquor and draw out the old river-beacon lore (Charisma)",
@@ -22674,7 +22694,8 @@
           "label": "Use the Way of the Sword with a dry twig to tap three openings cleanly",
           "success": {
             "text": "A bare twig locks their guard in three beats; stunned into an epiphany, {npc} gifts a fine whetstone material and vows friendship."
-          }
+          },
+          "lock_hint": "Requires: Way of the Sword"
         },
         {
           "label": "Decline the blade and offer calm pointers on sword-stance instead (Dao Heart)",
@@ -22758,7 +22779,8 @@
           "label": "Draw the stray tribulation arcs inward via the Way of Thunder",
           "success": {
             "text": "Your Thunder Way drinks the stray sparks without scorching a meridian, driving a brisk leap in post-tribulation cultivation."
-          }
+          },
+          "lock_hint": "Requires: Way of Thunder"
         },
         {
           "label": "Hold an unshaken heart and listen as the thunder fades overhead (Dao Heart)",
@@ -22817,7 +22839,8 @@
           "label": "Test a spirit-plume brush via Painting Way to illuminate a fine talisman",
           "success": {
             "text": "A sweeping brushstroke glides like wings through cloud, sealing bright light onto the sheet; delighted, the stallkeeper gifts you the finished talisman."
-          }
+          },
+          "lock_hint": "Requires: Way of Painting"
         },
         {
           "label": "Examine the quill angle and array-ink mix across the display (Insight)",
@@ -22978,7 +23001,8 @@
           "label": "Signal the glow-beetles via Insect Way to reveal mineral crystals",
           "success": {
             "text": "The luminous swarm parts in a glowing ring, uncovering pure mineral crystals while letting you meditate beside the unbothered foxes."
-          }
+          },
+          "lock_hint": "Requires: Way of Insects"
         },
         {
           "label": "Sit motionless on the rim and attune to their quiet symbiosis (Spirit Soul)",
@@ -23173,7 +23197,8 @@
           "label": "Borrow living vine vitality via Wood Way to glide cleanly across",
           "success": {
             "text": "Living tendrils firm beneath your boots, feeding lush spring qi straight into your channels."
-          }
+          },
+          "lock_hint": "Requires: Way of Wood"
         },
         {
           "label": "Match the swaying bridge and roaring torrent to draw Dao insight (Insight)",
@@ -23235,7 +23260,8 @@
           "label": "Pierce the painted veil via Illusion-Truth Way onto the true vein-path",
           "success": {
             "text": "The false mist peels away at your step, revealing a hidden spirit herb and sharpening your awareness."
-          }
+          },
+          "lock_hint": "Requires: Way of Illusion-Truth"
         },
         {
           "label": "Check dew-bruised grass blades to tell real cart tracks from mirage (Insight)",
@@ -23390,7 +23416,8 @@
           "label": "Draw the battle's razor edge inward via the Way of Metal",
           "success": {
             "text": "Your Metal Way trims raw battle momentum into pure refined qi on the spot."
-          }
+          },
+          "lock_hint": "Requires: Way of Metal"
         },
         {
           "label": "Study the blade-cracks in bedrock to refine offense and poise (Insight)",
@@ -23449,7 +23476,8 @@
           "label": "Seal the stress-line via Warding Way, turning flaw into anchor",
           "success": {
             "text": "The ward-glyphs flare shut stronger than before while feeding a crisp surge of cultivation insight."
-          }
+          },
+          "lock_hint": "Requires: Way of Warding"
         },
         {
           "label": "Sketch the fracture angle to improve future defensive arrays (Insight)",
@@ -23601,7 +23629,8 @@
           "label": "Burn away old-stage dregs inside the halo via the Way of Light",
           "success": {
             "text": "Pure radiance scours every trace of old impurity, propelling your fresh stage cleanly ahead."
-          }
+          },
+          "lock_hint": "Requires: Way of Light"
         },
         {
           "label": "Balance warm radiance and lunar chill evenly in your core (Dao Heart)",
@@ -23756,7 +23785,8 @@
           "label": "Hold that lucid instant via Bodhi Way to scour every shadow clean",
           "success": {
             "text": "Every trace of inner demon vanishes while your fresh qi glides effortlessly like spring breeze."
-          }
+          },
+          "lock_hint": "Requires: Way of Bodhi"
         },
         {
           "label": "Pour a solitary cup of clear tea to toast the new stage (Dao Heart)",
@@ -24224,7 +24254,8 @@
           "label": "Draw the moonbeam inward via Lunar Way to cool lightning-scorch",
           "success": {
             "text": "Cool lunar light quenches every sting of lightning-heat and drives crisp post-tribulation gains."
-          }
+          },
+          "lock_hint": "Requires: Lunar Way"
         },
         {
           "label": "Lift your face to the clear beam and settle your Spirit Soul (Spirit Soul)",
@@ -24803,7 +24834,8 @@
           "label": "Part the lethal frost-mist via Ice Way to split the vault peacefully",
           "success": {
             "text": "Watching you melt ancient frost effortlessly, {npc} lowers their halberd, yields the finest crystal, and pledges friendship."
-          }
+          },
+          "lock_hint": "Requires: Way of Ice"
         },
         {
           "label": "Brave the biting draft at the rim to pry one clean shard loose (Constitution)",
@@ -24825,7 +24857,8 @@
           "label": "Leave one genuine Way-of-the-Sword mark on the cairn for future seekers",
           "success": {
             "text": "One clean stroke bites three inches deep without a crack, elevating both your renown and cultivation."
-          }
+          },
+          "lock_hint": "Requires: Way of the Sword"
         },
         {
           "label": "Read the rough carving to spot a flaw in your own past form (Insight)",
@@ -25020,7 +25053,8 @@
           "label": "Reveal the century's unstoppable turn via the Way of Time",
           "success": {
             "text": "A glimpse of rolling decades stuns {npc} into quiet reverence, leaving your spirit luminous and whole."
-          }
+          },
+          "lock_hint": "Requires: Way of Time"
         },
         {
           "label": "Point silently toward the washed blue sky above the fading storm",
@@ -25070,7 +25104,8 @@
           "label": "Read new seasonal eddies via Water Way to plot their safe channel",
           "success": {
             "text": "Your Water Way reading saves their keel; grateful, {npc} gifts rare river herbs and spreads your praise."
-          }
+          },
+          "lock_hint": "Requires: Way of Water"
         },
         {
           "label": "Trade harbor news across river towns to secure a fair bargain (Charisma)",
@@ -25160,7 +25195,8 @@
           "label": "Sync with the spring pulse via Wood Way to nourish your meridians",
           "success": {
             "text": "Fresh spring vitality washes winter stiffness away and lifts your cultivation smoothly."
-          }
+          },
+          "lock_hint": "Requires: Way of Wood"
         },
         {
           "label": "Meditate one incense-stick welcoming the first spring draft (Dao Heart)",
@@ -25362,7 +25398,8 @@
           "label": "Polish away every lingering fleck in your Dao heart via Jade Way",
           "success": {
             "text": "Your core gleams spotless as pure white jade, lifting cultivation and wiping away inner clouds."
-          }
+          },
+          "lock_hint": "Requires: Way of Jade"
         },
         {
           "label": "Stand beneath dawn sun weighing the past year by Heaven's Law (Dao Heart)",
@@ -25449,7 +25486,8 @@
           "label": "Pinpoint one subtle breath flaw via Teaching Way to clear {npc}'s block",
           "success": {
             "text": "Teaching clarifies your own root; {npc} bows moved while your cultivation and standing climb."
-          }
+          },
+          "lock_hint": "Requires: Way of Teaching"
         },
         {
           "label": "Explain how mortality makes every breath of practice precious (Dao Heart)",
@@ -25697,7 +25735,8 @@
           "label": "Reinforce the ancient ward via Sealing Way until the greedy hunter yields",
           "success": {
             "text": "The ward flares bedrock-firm, scattering {npc} minus a rare talisman while deepening your qi."
-          }
+          },
+          "lock_hint": "Requires: Way of Sealing"
         },
         {
           "label": "Refuse coercion and put the arrogant relic-hunter down cleanly",
@@ -25728,7 +25767,8 @@
           "label": "Align your flight-light with guiding horizon stars via Stars Way",
           "success": {
             "text": "Starlight pours cleanly into your Nascent Soul, lifting cultivation and clearing every shadow."
-          }
+          },
+          "lock_hint": "Requires: Way of Stars"
         },
         {
           "label": "Pause mid-cloud to measure high-altitude wind currents (Spirit Soul)",
@@ -25886,7 +25926,8 @@
           "label": "Refine raw battle-edge into pure vitality via Life-and-Death Way",
           "success": {
             "text": "Lingering blood-heat refines cleanly into Dao power, lifting cultivation and wiping heart-demons."
-          }
+          },
+          "lock_hint": "Requires: Way of Life and Death"
         },
         {
           "label": "Stand three slow heartbeats savoring the fragile edge of breath (Dao Heart)",
@@ -26010,7 +26051,8 @@
           "label": "Drink the descending radiance via Heaven's Law to lock your new root",
           "success": {
             "text": "Your new realm's foundation locks flawless, surging cultivation forward and clearing every flaw."
-          }
+          },
+          "lock_hint": "Requires: Way of Heaven's Law"
         },
         {
           "label": "Bathe your newly expanded core in the clear jade glow (Dao Heart)",
@@ -26162,7 +26204,8 @@
           "label": "Draw the ringing blade-chorus inward via Saber Way to hone your core",
           "success": {
             "text": "Steel resonance fuses with your newborn qi, surging cultivation ahead with razor focus."
-          }
+          },
+          "lock_hint": "Requires: Way of the Saber"
         },
         {
           "label": "Listen closely to the ringing iron to catch martial Dao resonance (Spirit Soul)",
@@ -26221,7 +26264,8 @@
           "label": "Send a quiet blessing over mortal roofs below via Red Dust Way",
           "success": {
             "text": "Tying vast Dao to mortal warmth crowns your sage spirit—lifting cultivation and leaving zero shadow."
-          }
+          },
+          "lock_hint": "Requires: Way of Red Dust"
         },
         {
           "label": "Cast mirror-clear awareness across sky, peak, and village alike (Spirit Soul)",
@@ -26395,7 +26439,8 @@
           "label": "Spot Lạc Đan Thanh's Yellow-Springs mark and warn a green rogue off",
           "success": {
             "text": "Remembering the soul-threaded entries of the Yellow Springs ledger, you catch the warning dot on the bottle's rim. A green rogue pulls a hand back in time and presses a spare ward talisman on you."
-          }
+          },
+          "lock_hint": "Requires: freed the mother bell or broken the soul-trade in the Yellow Springs ledger"
         }
       ]
     },
@@ -26548,7 +26593,8 @@
           "label": "Invoke your sworn oath-mark to demand their honest debt-ledger first",
           "success": {
             "text": "Under the weight of your sworn mark, the envoys dare not hide their back ledgers and lay honest books on the table. You sidestep a trap and glimpse deeper order in sworn compacts."
-          }
+          },
+          "lock_hint": "Requires: bearing an intact Oath Dao mark (contract bound or debt assumed)"
         }
       ]
     },
@@ -26704,7 +26750,8 @@
           "label": "Stand openly by your sworn oath-mark in hall and refuse to renounce past vows",
           "success": {
             "text": "The hall stills as the resonance of your sworn mark steadies before the circular. Stiff elders dock a sliver of standing, yet your Dao Heart brightens with quiet clarity."
-          }
+          },
+          "lock_hint": "Requires: bearing an intact Oath Dao mark (contract bound or debt assumed)"
         }
       ]
     },
@@ -26829,7 +26876,8 @@
           "label": "Name the hidden vessels off the eastern sea that drank heaven's strike",
           "success": {
             "text": "At the names Quy Khư Bình and Thương Tang Kính, their hands shake violently around the mirror. Five centuries of faith collapse overnight—yet the elder will not die chasing a phantom."
-          }
+          },
+          "lock_hint": "Requires: Uncovered or seized the truth of Quy Khư Bình and Thương Tang Kính."
         }
       ]
     },
@@ -26866,7 +26914,8 @@
           "label": "Pay forty spirit stones to buy out the defaulted note and hold the rogue's bond",
           "success": {
             "text": "The collector counts out your stones and hands over the red-wax slip. The debtor slips clear of a public beating, leaving a clean bond of obligation in your sleeve."
-          }
+          },
+          "lock_hint": "Requires: 40 spirit stones to buy out the surety slip"
         },
         {
           "label": "Tear the shaming slip off the pillar under the collector's gaze and walk on",
@@ -26926,7 +26975,8 @@
           "label": "Deliberately buy the counterfeit seal to keep for a tight road-check",
           "success": {
             "text": "Sometimes an untraceable fake serves cleaner than a real seal carrying bloodline baggage. You pick up the counterfeit with a sharper feel for Truth and Falsehood."
-          }
+          },
+          "lock_hint": "Requires: 10 spirit stones to purchase the counterfeit seal"
         }
       ]
     },
@@ -26992,7 +27042,8 @@
           "label": "Pay five spirit stones for the caretaker to hang the clapper dry",
           "success": {
             "text": "The old caretaker knots fresh hemp around the ridgepole; valley wind swings the wood once, a low dry knock following you down the trail."
-          }
+          },
+          "lock_hint": "Requires: 5 spirit stones for the caretaker's upkeep"
         },
         {
           "label": "Tie the damp bundle shut where it lay—old grief belongs to another road",
@@ -27010,7 +27061,8 @@
           "label": "Give him ten spirit stones for charcoal and share the ginger cake",
           "success": {
             "text": "Sharp ginger and cheap charcoal smoke add zero cultivation, yet thaw a layer of cold detachment that had crusted over your Dao Heart for seasons."
-          }
+          },
+          "lock_hint": "Requires: 10 spirit stones to buy charcoal and warmth"
         },
         {
           "label": "Trade a fair firewood chit for the ginger cakes so neither owes charity",
@@ -27064,7 +27116,8 @@
           "label": "Toss fifteen spirit stones for the \"re-stamping fee\" to save half a day's travel",
           "success": {
             "text": "The barrier lifts immediately; you keep your schedule, sour only for feeding one more crooked clerk."
-          }
+          },
+          "lock_hint": "Requires: 15 spirit stones for the gate re-stamping levy"
         },
         {
           "label": "Press the clerk's brush-wrist to the desk and take the captain's fine",
@@ -27139,7 +27192,8 @@
           "label": "Drop ten spirit stones down the dry shaft to buy off the tilted omen",
           "success": {
             "text": "Stones clatter off dry gravel at the bottom; all three tallies drop flat to a quiet line, lifting the winter unease off your chest."
-          }
+          },
+          "lock_hint": "Requires: 10 spirit stones to drop into the dry well"
         },
         {
           "label": "Walk past without glancing down—an unread hexagram binds nobody",

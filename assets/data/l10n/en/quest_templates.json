@@ -1513,7 +1513,7 @@
       "name": "Recover Stolen Inheritance Manual from {adversary}",
       "stake_text": "{adversary} seized {offerer}'s heirloom Cultivation Technique during recent strife near {place}.",
       "offer_text": [
-        "{offerer} urges you to track {adversary} to {target_place} and reclaim the original manual."
+        "{offerer} urges you to follow the trail to {target_place} and reclaim the original manual."
       ],
       "stages": [
         {
@@ -1558,7 +1558,7 @@
         {
           "title": "Journey to the summit seat at {target_place}",
           "text": [
-            "Meet the assembled sect delegates ahead of the formal conclave."
+            "Meet the assembled sect delegates gathered at {target_place} ahead of the formal conclave."
           ]
         },
         {

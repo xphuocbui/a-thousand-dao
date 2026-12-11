@@ -41,6 +41,21 @@ BANNED_OF_CONCAT_RE = re.compile(r'"%s\s+%s\s+of\s+%s"')
 BANNED_LOCALE_BRANCH_RE = re.compile(
     r'(?:\blocale\s*[!=]=\s*"vi"|\blocale\.begins_with\s*\(\s*"vi"|\bget_locale\s*\(\s*\)\.begins_with\s*\(\s*"vi")'
 )
+BANNED_UI_EN_BRANCH_RE = re.compile(
+    r'(?:\bfunc\s+_is_en\b|\b_is_en\s*\(|\blocale\s*[!=]=\s*"en"|\bactive_locale\s*\(\s*\)\s*[!=]=\s*"en"'
+    r'|\bget_locale\s*\(\s*\)\s*[!=]=\s*"en"|\.begins_with\s*\(\s*"en")'
+)
+BANNED_PO_SPEC_JARGON_RE = re.compile(
+    r'(?:\b(?:cave-abode|canh-gioi|npc_relationships)\.(?:md|json)\b'
+    r'|\bAC-[A-Z]{2,4}-\d+\b'
+    r'|\bFormulas?\s+[A-Z]\b'
+    r'|\bCông thức\s+[A-Z]\b'
+    r'|\b(?:B_remaining|P_none|V_appraised|V_struct|V_STRUCT|V_cat|V_CAT|V_req|V_core|V_evolve|V_mit|N_deploy_min|B_swarm|S_plan|c_pb|pb_windup|fee_eff|craft_fuel|burn_craft|refining_commission|q_extras_ceiling_pp)\b'
+    r'|\bbound:\s*true\b'
+    r'|user://[a-z0-9_.-]+\.json\b'
+    r'|\bnot in the game yet\b)',
+    re.IGNORECASE,
+)
 
 # Extract string-literal localization lookup keys in src/ui/
 KEY_CALL_RE = re.compile(
@@ -152,6 +167,13 @@ def lint_gd_file(path: pathlib.Path, *, is_ui: bool, check_locale_branch: bool) 
                     "rule": "BANNED_CONCAT",
                     "message": "Hardcoded English word-order concatenation forbidden; use a parameterized .po template.",
                 })
+        if is_ui and BANNED_UI_EN_BRANCH_RE.search(code):
+            violations.append({
+                "file": path.as_posix(),
+                "line": lineno,
+                "rule": "BANNED_LOCALE_BRANCH",
+                "message": 'Hardcoded 2-branch `_is_en()` / `begins_with("en")` / `== "en"` UI locale switch forbidden; use Loc.t() / LocaleFormat.',
+            })
         if check_locale_branch and BANNED_LOCALE_BRANCH_RE.search(code):
             violations.append({
                 "file": path.as_posix(),
@@ -352,6 +374,14 @@ def lint_po_single(path: pathlib.Path, valid_wiki_keys: set[str], expected_plura
                     "line": line,
                     "rule": "PO_PRINTF_SPEC",
                     "message": f"Positional printf specifier {m.group(0)!r} forbidden in .po value for {msgid!r}; use named {{token}}.",
+                })
+            jm = BANNED_PO_SPEC_JARGON_RE.search(TOKEN_RE.sub("", v))
+            if jm:
+                violations.append({
+                    "file": path.as_posix(),
+                    "line": line,
+                    "rule": "PO_SPEC_JARGON",
+                    "message": f"Internal spec/formula jargon {jm.group(0)!r} forbidden in player-facing .po value for {msgid!r}.",
                 })
             if valid_wiki_keys:
                 for wkey in WIKI_LINK_RE.findall(v):

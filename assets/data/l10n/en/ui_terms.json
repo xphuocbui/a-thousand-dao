@@ -445,6 +445,46 @@
     },
     "ui.fight_hud.ward_reserved_summary": {
       "title": "Reserved-Linh-Lực Anchor Ward: locks a slice of maximum Linh Lực for standing Frame-0 protection."
+    },
+    "wiki.heavenly_tribulation": {
+      "title": "Heavenly Tribulation (Thiên Kiếp)",
+      "summary": "Survive two-step Heavenly Tribulations when crossing into Nascent Soul (Nguyên Anh) and Deity Transformation (Hóa Thần).",
+      "body": "Major late-game [[dot_pha|breakthroughs]] summon a Heavenly Tribulation (Thiên Kiếp) — a two-step ordeal pitting your build against authored tribulation manifestations drawn from a previewable boss pool. Inspect the tribulation preview before committing: stock defensive talismans, wards, and healing elixirs, watch your Soul Integrity alongside health, and remember that escape arts carry strict penalties under Heaven's gaze."
+    },
+    "wiki.talismans_phu_bao": {
+      "title": "Talismans & Phù Bảo",
+      "summary": "Inscribe single-use talismans for fights and travel, or seal a senior art into a Phù Bảo over multiple seasons.",
+      "body": "Talismans (phù lục) offer flexible bursts outside your main technique bar: slot offensive or defensive seals in Fight Prep, or carry utility seals for travel speed and mind steadiness during events. A Sealed Treasure Talisman (Phù Bảo) stores a high-realm strike sealed across several [[mua|seasons]] and can be armed with a Safety Latch so it triggers only when a duel turns perilous."
+    },
+    "wiki.spirit_beasts_insects": {
+      "title": "Spirit Beasts & Insects (Linh Thú & Linh Trùng)",
+      "summary": "Hatch, tame, and rear Spirit Beasts and Insect Colonies to fight alongside you as bonded companions.",
+      "body": "Spirit Beasts (Linh Thú) and Spirit Insect colonies (Linh Trùng) grow in your [[dong_phu|cave abode]] beast pens when fed matching spirit foods and raised across [[mua|seasons]]. Bonded companions strike independently during combat with species-specific attacks and status effects, and a trusted beast can be sworn as a Natal Spirit Beast to share your cultivation path across [[canh_gioi|realms]]."
+    },
+    "wiki.artifact_refining": {
+      "title": "Artifact Refining (Luyện Bảo)",
+      "summary": "Forge custom magic artifacts from bases, spirit ores, and inlays to unlock high-grade stats and combat arts.",
+      "body": "Open the Refining Furnace to forge weapons, armors, and ornaments from an artifact base, core spirit materials, and optional inlays paid in [[linh_thach|spirit stones]]. Balancing furnace heat and stability raises grade and affix quality — Grade 3 and higher masterworks can awaken rare combat arts — while overheating risks a safe failure or cracked billet."
+    },
+    "wiki.combat_stances_wards": {
+      "title": "Combat Stances & Wards",
+      "summary": "Pair compatible martial stances with the right ward architecture and check Build Pre-Flight before dueling.",
+      "body": "Combat flows through rhythmic exchanges rather than spatial grids: stances shape tempo (Composed vs Pressing) and either coexist across distinct groups or overwrite clashing stances. Wards come in five architectures — Reserved Anchor, Drain Veil, Cast Ward, Reflect/Thorns, and break-payoff Canopy — protecting both Health and Soul Integrity, so check Build Pre-Flight before tough fights to catch stance clashes or zero-offense bars."
+    },
+    "wiki.great_projects": {
+      "title": "Great Projects (Kỳ Công)",
+      "summary": "Multi-stage continental and abode monuments that reshape regional qi, trade, and sect prestige.",
+      "body": "Great Projects (Kỳ Công) are monumental multi-stage works raised by Great Sects, wealthy cities, or a cultivator's own [[dong_phu|cave abode]]. Backing a project with [[linh_thach|spirit stones]] and materials advances its stages over the years, unlocking lasting regional bonuses to [[linh_khi|spiritual qi]], trade, and renown — while setbacks or wars can stall construction unless patrons intervene."
+    },
+    "wiki.ties_mercy_duels": {
+      "title": "Relationships, Ties & Mercy Duels",
+      "summary": "Forge lasting bonds with mentors, companions, and rivals — and weigh Spare vs Execute after every duel.",
+      "body": "Every notable cultivator remembers how you treat them. Building attitude unlocks pinned Ties — Mentor, Dao Companion (Đạo Lữ), Sworn Ally, or Rival — granting favors, barter access, and build hooks. After winning a serious duel, your Mercy choice echoes across the realm: sparing a defeated foe earns grace and future debts, while executing them claims spoils at the price of blood feuds and sect enmity."
+    },
+    "wiki.succession_karma_codex": {
+      "title": "Succession, Karma & Codex",
+      "summary": "Carry discoveries and Karmic Points across lives in Continue mode, or test yourself in One-Life Ironman.",
+      "body": "When [[tho_nguyen|lifespan]] ends or a battle proves fatal, your deeds are inscribed into the persistent Codex (books of items, recipes, realms, beasts, secrets, and legends). In Continue mode, accrued Karma from Codex milestones and achievements funds Destiny Perks and lineage carryover for your successor, while One-Life mode records your journey as an unassisted ironman chronicle."
     }
   }
 }

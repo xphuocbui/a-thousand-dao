@@ -2658,6 +2658,22 @@
     "pack-fang-pounce": {
       "name": "Pack-Fang Pounce (Bầy Thú Hợp Kích)",
       "lore": "Một tiếng huýt trầm qua kẽ răng khiến bầy linh thú kết khế đồng loạt lao tới, ép con mồi không còn khoảng thở để chống đỡ cả chủ lẫn đàn."
+    },
+    "staff-sweep-arc": {
+      "name": "Hoành Côn Tảo (Sweeping Staff Arc)",
+      "lore": "Đòn quét côn tầm thấp khởi nguồn từ đội tuần sơn miền bắc; chỉ cần nửa vòng xoay cổ tay đã đủ gạt băng gai và giữ nhịp đánh liền mạch ngay từ đầu trận."
+    },
+    "staff-ridge-parry": {
+      "name": "Sơn Tích Giá Côn (Ridge-Pole Parry)",
+      "lore": "Thợ dựng kèo nhà vùng đá xám mượn thế chống xà ngang đưa vào trường côn, lấy thân gậy đỡ trọn lực xung kích rồi mượn địa khí phản đòn."
+    },
+    "staff-earth-pin": {
+      "name": "Định Địa Côn (Earth-Pinning Ferrule)",
+      "lore": "Đầu côn bọc sắt nguội giáng thẳng xuống như cọc đóng nền cầu đá; kẻ địch khó tránh sức ép trầm trọng dội ngược từ mặt đất."
+    },
+    "staff-sky-breaker": {
+      "name": "Phá Vân Trường Côn (Cloud-Parting Staff)",
+      "lore": "Chiêu bổ côn hai tay truyền lại từ các võ tăng hộ tự, dồn trọn Kim khí xuống đầu côn để chẻ toạc hộ thuẫn và ép lộ sơ hở của đối thủ."
     }
   }
 }

@@ -49,9 +49,9 @@
       "body": "Mỗi lần vượt qua đại [[canh_gioi|cảnh giới]] sẽ gia tăng thọ nguyên đáng kể."
     },
     "mua": {
-      "title": "Season (mùa)",
-      "summary": "One turn: a quarter of a year.",
-      "body": "You choose one season focus, do any free actions, then end the turn. Each season costs [[tho_nguyen|lifespan]]."
+      "title": "Mùa",
+      "summary": "Một lượt hành động tương ứng một quý trong năm.",
+      "body": "Mỗi mùa ngươi chọn một trọng tâm tu hành, thực hiện các hành động tự do rồi kết thúc lượt. Mỗi mùa trôi qua đều tiêu hao [[tho_nguyen|thọ nguyên]]."
     },
     "linh_can": {
       "title": "Linh căn",
@@ -59,44 +59,44 @@
       "body": "Càng ít hệ linh căn cơ bản thì tốc độ hấp thu [[linh_khi|linh khí]] càng thuần khiết."
     },
     "wiki.tooltips": {
-      "title": "Tooltips & Pinning",
-      "summary": "Rest 1s, middle-click, or press Q to pin a tooltip and follow underlined term links.",
-      "body": "Hovering any number or term opens a live breakdown. Rest for 1 second, middle-click, or press Q from the keyboard to pin the tooltip in place, then follow highlighted links like [[linh_khi|spiritual qi]] or [[tu_vi|cultivation base]] to inspect nested rules."
+      "title": "Chú Giải & Ghim Cửa Sổ",
+      "summary": "Rê chuột 1 giây, nhấn chuột giữa hoặc phím Q để ghim chú giải và mở các thuật ngữ liên kết.",
+      "body": "Rê chuột lên bất kỳ con số hay thuật ngữ nào sẽ mở bảng giải thích trực tiếp. Giữ yên 1 giây, nhấn chuột giữa hoặc phím Q để ghim chú giải cố định, rồi nhấn vào các liên kết nổi bật như [[linh_khi|linh khí]] hay [[tu_vi|tu vi]] để tra cứu sâu hơn."
     },
     "wiki.seasons": {
-      "title": "Seasons & Focuses",
-      "summary": "Pick one Season Focus each quarter-year, take free actions around it, then press End Turn.",
-      "body": "Every [[mua|season]] advances time by a quarter of a year and spends [[tho_nguyen|lifespan]]. Choose a Season Focus in the bottom-right, perform free actions around it, and end the turn. Timed free actions trim the remaining focus share for that season."
+      "title": "Mùa & Trọng Tâm Tu Hành",
+      "summary": "Chọn một Trọng Tâm mỗi quý, thực hiện hành động tự do xen kẽ rồi Kết Thúc Lượt.",
+      "body": "Mỗi [[mua|mùa]] đưa thời gian tiến thêm một quý và tiêu hao [[tho_nguyen|thọ nguyên]]. Chọn Trọng Tâm ở góc dưới bên phải, hoàn thành các hành động tự do cần thiết rồi kết thúc lượt; những hành động tốn thời gian sẽ cắt bớt phần tiến độ của trọng tâm mùa đó."
     },
     "wiki.breakthroughs": {
-      "title": "Breakthroughs & Bottlenecks",
-      "summary": "At a realm bottleneck, cultivation pauses until a breakthrough succeeds.",
-      "body": "Reaching the end of a [[canh_gioi|realm]] triggers a [[binh_canh|bottleneck]]. Your [[tu_vi|cultivation base]] stops growing until you attempt a [[dot_pha|breakthrough]] with a breakthrough pill or a bare attempt. Failed attempts raise heart demon and can trigger qi deviation."
+      "title": "Đột Phá & Bình Cảnh",
+      "summary": "Chạm bình cảnh cuối đại cảnh giới, tu vi sẽ dừng tăng cho đến khi đột phá thành công.",
+      "body": "Đạt đỉnh cuối một [[canh_gioi|cảnh giới]] sẽ gặp [[binh_canh|bình cảnh]]. [[tu_vi|Tu vi]] ngừng tích lũy cho tới khi ngươi xung kích [[dot_pha|đột phá]] bằng đan dược trợ phá hoặc cưỡng phá. Thất bại làm tăng tâm ma và có nguy cơ tẩu hỏa nhập ma."
     },
     "wiki.herbs_alchemy": {
-      "title": "Spirit Herbs & Alchemy",
-      "summary": "Spirit herbs age only while planted; use the Plant Plan to maximize breakthrough brews.",
-      "body": "Spirit herbs planted in your [[dong_phu|cave abode]] Spirit Field age each [[mua|season]] according to climate fit and herb growth. Use the staggered Plant Plan to align main and companion herbs before your [[tho_nguyen|lifespan]] runs out."
+      "title": "Linh Thảo & Luyện Đan",
+      "summary": "Linh thảo chỉ tăng năm tuổi khi đang trồng trong linh điền; dùng Kế Hoạch Trồng để tối ưu số lò đan đột phá.",
+      "body": "Linh thảo trồng tại linh điền trong [[dong_phu|động phủ]] tăng niên đại qua từng [[mua|mùa]] tùy độ hợp khí hậu và tốc độ sinh trưởng. Hãy sắp xếp Kế Hoạch Trồng xen kẽ để chủ dược và phụ dược chín đồng bộ trước khi [[tho_nguyen|thọ nguyên]] cạn kiệt."
     },
     "wiki.dao_do": {
-      "title": "Đạo Đồ (Dao Diagram)",
-      "summary": "Spend Đạo Đồ points on connected Dao marks to shape your build.",
-      "body": "Advancing levels and [[canh_gioi|realms]] grants Đạo Đồ points. Spend them on connected Dao marks radiating from your chosen start; hover any distant node to preview the shortest route and cumulative stat gains."
+      "title": "Đạo Đồ",
+      "summary": "Dùng điểm Đạo Đồ thắp sáng các đạo văn liên kết để định hình lối tu.",
+      "body": "Thăng tầng và vượt [[canh_gioi|cảnh giới]] ban thưởng điểm Đạo Đồ. Hãy phân bổ điểm lên các đạo văn nối liền từ điểm khởi đầu; rê chuột lên nút xa để xem trước đường đi ngắn nhất và tổng chỉ số cộng dồn."
     },
     "wiki.combat_formations": {
-      "title": "Combat & Formation Diagrams",
-      "summary": "Configure separate Foreseen and Ambush Formation Diagrams and watch zero-qi defence.",
-      "body": "Foreseen fights let you lay a full combat formation diagram for [[linh_thach|spirit stones]] fuel, while sudden Ambushes and Blind fights snap to your carried Ambush preset. Standing wards consume spiritual power on hits, so balance ward efficiency with body defence."
+      "title": "Chiến Đấu & Trận Đồ",
+      "summary": "Thiết lập riêng Trận Đồ Chủ Động và Trận Đồ Phục Kích, đồng thời chú ý phòng thủ khi cạn linh lực.",
+      "body": "Trận đấu chủ động cho phép bày trận đồ đầy đủ bằng nhiên liệu [[linh_thach|linh thạch]], còn khi bị phục kích hoặc bất ngờ sẽ tự kích hoạt bộ Trận Đồ Phục Kích mang theo. Hộ thuẫn duy trì tiêu tốn linh lực khi đỡ đòn, nên hãy cân bằng giữa hộ thuẫn và phòng ngự nhục thân."
     },
     "wiki.market_auctions": {
-      "title": "Markets, Barter & Auctions",
-      "summary": "Stalls carry common goods; rare Tier 2+ treasures move through Barter, Pavilions, and Auctions.",
-      "body": "Tier-1 market stalls trade common goods priced in [[linh_thach|spirit stones]]. Rare Tier-2+ gear, manuals, and elixirs trade via direct NPC Barter, sect Pavilions, and staggered quadrennial Great-Seat or Trade-City Auctions, with won lots held safely in each place's Claim Box."
+      "title": "Phường Thị, Trao Đổi & Đấu Giá",
+      "summary": "Sạp hàng bán vật phẩm thông dụng; bảo vật Bậc 2 trở lên lưu thông qua Trao Đổi, Tàng Bảo Các và Đấu Giá.",
+      "body": "Sạp hàng Bậc 1 mua bán vật phẩm phổ thông bằng [[linh_thach|linh thạch]]. Pháp bảo, bí tịch và linh đan Bậc 2 trở lên trao đổi trực tiếp với tu sĩ, mua tại Bảo Các tông môn hoặc tranh mua trong các kỳ Đấu Giá tứ niên tại đại thành và chủ sơn, vật trúng thầu được giữ an toàn trong Hộp Nhận Đồ tại chỗ."
     },
     "wiki.cave_abode": {
-      "title": "Cave Abode & Works",
-      "summary": "Abode grade sets work slots and free levels; unpaid upkeep fades works and lowers grade.",
-      "body": "Your [[dong_phu|cave abode]] houses spirit-gathering arrays, Spirit Fields, and crafting works. Raising grade unlocks more slots and free work levels up to your [[canh_gioi|realm]] cap; unpaid upkeep fades upkept works and lowers Grade 2+ abodes after four unpaid seasons."
+      "title": "Động Phủ & Công Trình",
+      "summary": "Phẩm cấp động phủ quyết định số ô công trình và cấp miễn phí; nợ phí duy trì sẽ làm suy hao công trình và giáng cấp.",
+      "body": "[[dong_phu|Động phủ]] là nơi đặt Tụ Linh Trận, Linh Điền và các lò luyện chế. Nâng phẩm cấp mở thêm ô công trình cùng cấp miễn phí theo hạn mức [[canh_gioi|cảnh giới]]; nếu để quá bốn mùa không đóng phí duy trì, công trình sẽ dần suy giảm và động phủ từ Phẩm 2 trở lên sẽ bị giáng cấp."
     },
     "ui.preflight.title": {
       "title": "Kiểm tra lối tu",
@@ -445,6 +445,46 @@
     },
     "ui.fight_hud.ward_reserved_summary": {
       "title": "Hộ Thuẫn Trữ Linh Lực: khóa một phần Linh Lực tối đa để bảo hộ ngay từ giây đầu."
+    },
+    "wiki.heavenly_tribulation": {
+      "title": "Thiên Kiếp",
+      "summary": "Vượt qua Thiên Kiếp hai chặng khi xung kích Nguyên Anh và Hóa Thần.",
+      "body": "Những lần [[dot_pha|đột phá]] đại cảnh giới hậu kỳ sẽ dẫn động Thiên Kiếp — thử thách hai chặng đối đầu các hóa thân lôi kiếp rút từ danh sách kiếp chủ có thể xem trước. Hãy soi bảng xem trước độ kiếp trước khi bước vào: chuẩn bị đủ phù lục hộ thân, hộ thuẫn và linh đan hồi phục, giữ vững cả Khí Huyết lẫn Thần Hồn, và lưu ý các chiêu độn thoát đều chịu phạt nặng dưới thiên uy."
+    },
+    "wiki.talismans_phu_bao": {
+      "title": "Phù Lục & Phù Bảo",
+      "summary": "Vẽ phù lục dùng một lần cho chiến đấu và sự kiện, hoặc phong ấn tuyệt học thành Phù Bảo qua nhiều mùa.",
+      "body": "Phù lục đem lại đòn ứng biến linh hoạt ngoài thanh công pháp chính: gắn phù công hoặc phù thủ trong Chuẩn Bị Xuất Chiến, hay mang phù tiện ích tăng tốc độ hành trình và định tâm khi gặp biến cố. Phù Bảo phong ấn uy lực của một chiêu thức cao giai qua nhiều [[mua|mùa]] và có thể bật Chốt An Toàn để chỉ kích phát khi trận đấu rơi vào nguy cấp."
+    },
+    "wiki.spirit_beasts_insects": {
+      "title": "Linh Thú & Linh Trùng",
+      "summary": "Ấp nở, thuần dưỡng Linh Thú và bầy Linh Trùng để đồng hành tác chiến.",
+      "body": "Linh Thú và bầy Linh Trùng trưởng thành trong khu nuôi dưỡng tại [[dong_phu|động phủ]] khi được cho ăn linh thực phù hợp qua từng [[mua|mùa]]. Đồng hành đã khế ước sẽ tự ra đòn độc lập trong trận với đòn đánh và hiệu ứng đặc trưng từng loài; một linh thú gắn bó sâu sắc còn có thể lập khế ước Bản Mệnh Linh Thú để đồng tu vượt các [[canh_gioi|cảnh giới]]."
+    },
+    "wiki.artifact_refining": {
+      "title": "Luyện Bảo",
+      "summary": "Tự rèn pháp bảo từ phôi khí, linh khoáng và khảm văn để mở chỉ số cao giai cùng chiêu thức hiếm.",
+      "body": "Mở Luyện Khí Lô để rèn binh khí, hộ giáp và pháp sức từ phôi khí, nguyên liệu chủ đạo cùng ngọc khảm, tiêu phí [[linh_thach|linh thạch]]. Giữ nhịp hỏa hầu và ổn định lò giúp nâng phẩm cấp cùng dòng thuộc tính — kiệt tác Phẩm 3 trở lên có cơ hội thức tỉnh chiêu thức chiến đấu hiếm — trong khi quá nhiệt có thể dẫn tới hỏng mẻ hoặc nứt phôi."
+    },
+    "wiki.combat_stances_wards": {
+      "title": "Thế Võ & Hộ Thuẫn",
+      "summary": "Phối hợp các thế võ tương thích cùng hệ hộ thuẫn phù hợp và kiểm tra Lối Tu trước khi xuất chiến.",
+      "body": "Chiến đấu vận hành theo nhịp giao chiêu thay vì di chuyển ô lưới: các thế võ định hình tiết tấu (Tĩnh Tâm hay Áp Đảo) và có thể song hành khác nhóm hoặc đè lên nhau nếu xung đột. Hộ thuẫn chia làm năm hệ — Trữ Khí, Màn Duy Trì, Thi Pháp Thuẫn, Phản Kích và Hoa Cái kích nổ khi vỡ — bảo vệ cả Khí Huyết lẫn Thần Hồn; hãy mở Kiểm Tra Lối Tu trước trận lớn để phát hiện sớm xung đột thế võ hoặc thanh chiêu thiếu sát thương."
+    },
+    "wiki.great_projects": {
+      "title": "Kỳ Công & Đại Công Trình",
+      "summary": "Các công trình đa chặng tầm đại lục và động phủ làm đổi thay linh khí, giao thương cùng uy vọng tông môn.",
+      "body": "Kỳ Công là những đại công trình nhiều giai đoạn do đại tông môn, trọng trấn hoặc chính [[dong_phu|động phủ]] của tu sĩ khởi dựng. Góp [[linh_thach|linh thạch]] và tài nguyên giúp đẩy nhanh từng chặng qua năm tháng, mở khóa phúc lợi dài lâu cho [[linh_khi|linh khí]], giao thương và danh tiếng vùng — còn biến cố hay chiến loạn có thể làm đình trệ công trình nếu thiếu người bảo trợ."
+    },
+    "wiki.ties_mercy_duels": {
+      "title": "Nhân Duyên, Mối Quan Hệ & Sinh Tử Quyết",
+      "summary": "Gây dựng duyên phận với sư trưởng, đạo lữ, kình địch — và cân nhắc Tha Mạng hay Kết Liễu sau mỗi trận đấu.",
+      "body": "Mọi tu sĩ có danh phận đều ghi nhớ cách ngươi đối đãi. Nâng hảo cảm sẽ mở khóa các mối liên kết sâu như Sư Đồ, Đạo Lữ, Đồng Minh hay Kình Địch, đem lại quyền nhờ vả, trao đổi hiếm và nhánh sự kiện riêng. Khi chiến thắng trận đấu nghiêm trọng, lựa chọn sinh tử sẽ vang vọng khắp giang hồ: tha mạng lưu lại ân tình và nhân quả về sau, còn kết liễu đoạt chiến lợi phẩm nhưng dễ kết huyết thù và ác cảm tông môn."
+    },
+    "wiki.succession_karma_codex": {
+      "title": "Kế Thừa, Nghiệp Lực & Bách Khoa Điển",
+      "summary": "Lưu truyền khám phá và điểm Nghiệp Lực qua nhiều kiếp ở chế độ Kế Thừa, hoặc thử thách bản thân ở chế độ Một Kiếp.",
+      "body": "Khi [[tho_nguyen|thọ nguyên]] cạn hoặc ngã xuống trên chiến trường, mọi dấu ấn của ngươi được khắc vào Bách Khoa Điển xuyên kiếp (danh bảo, đan khí phương, cảnh giới, linh thú, bí sử và truyền thuyết). Ở chế độ Kế Thừa, điểm Nghiệp Lực tích lũy từ Bách Khoa Điển và thành tựu dùng để chọn Thiên Mệnh cùng di sản cho đời sau, còn chế độ Một Kiếp ghi lại hành trình độc lập không kế thừa."
     }
   }
 }

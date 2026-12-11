@@ -127,6 +127,26 @@
       "name": "Ngũ Giai Động Phủ",
       "desc": "Sở hữu hoặc nâng cấp một Động Phủ ngũ giai."
     },
+    "linh_thuc_tong_su": {
+      "name": "Linh Thực Tông Sư",
+      "desc": "Đạt Linh Thực cấp 5."
+    },
+    "dao_gian_cam_ung": {
+      "name": "Đạo Giản Cảm Ứng",
+      "desc": "Cộng hưởng lĩnh ngộ thành công với một khối Đạo Giản kỳ trân."
+    },
+    "van_thu_chi_chu": {
+      "name": "Vạn Thú Chi Chủ",
+      "desc": "Thu phục và nuôi dưỡng đồng thời ba linh thú."
+    },
+    "linh_thu_dot_pha": {
+      "name": "Linh Thú Đột Phá",
+      "desc": "Giúp một linh thú dưới trướng đột phá cảnh giới thành công."
+    },
+    "trung_vuong_thuc_tinh": {
+      "name": "Trùng Vương Thức Tỉnh",
+      "desc": "Thức tỉnh thành công một vị Trùng Vương qua tiến hóa đàn linh trùng."
+    },
     "vuot_cap_chien_thang": {
       "name": "Vượt Cấp Nghịch Chiến",
       "desc": "Thắng một trận thực chiến trước đối thủ cao hơn ít nhất một đại cảnh giới."
@@ -134,6 +154,14 @@
     "do_kiep_thanh_cong": {
       "name": "Độ Kiếp Thành Công",
       "desc": "Vượt qua một lần Thiên Kiếp."
+    },
+    "do_kiep_nguyen_anh": {
+      "name": "Độ Kiếp Kết Anh",
+      "desc": "Vượt qua Thiên Kiếp bậc nhất để tấn cấp Nguyên Anh khi bật Thiên Kiếp."
+    },
+    "do_kiep_hoa_than": {
+      "name": "Lôi Kiếp Hóa Thần",
+      "desc": "Vượt qua Thiên Kiếp bậc hai để đăng đỉnh Hóa Thần khi bật Thiên Kiếp."
     },
     "van_dinh_thap_cuong": {
       "name": "Vấn Đỉnh Thập Cường",
@@ -166,6 +194,10 @@
     "hong_tran_huu_ban": {
       "name": "Hồng Trần Hữu Bạn",
       "desc": "Kết duyên Đạo Lữ hoặc thu nhận đệ tử thân truyền."
+    },
+    "ky_quan_hoan_thanh": {
+      "name": "Kỳ Quan Hoàn Thành",
+      "desc": "Hoàn thành một Đại Công Trình do bản thân kiến tạo hoặc bảo trợ."
     },
     "khai_mo_dao_an": {
       "name": "Khai Mở Đạo Ấn",

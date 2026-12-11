@@ -18592,6 +18592,358 @@
     },
     "N-hermits_sages-12": {
       "text": "On the night Phá Quân Môn is purged, Hàn Tử Ngưu walks in alone to pull three village children out, splits the rebels' blood-array in a single straight cut that cracks his own left palm meridian, and vanishes before Thiên Xu's banners arrive to claim the credit; arriving behind the vanguard, Từ Nhật Minh finds only a razor-straight blade scar cleaving the altar in two, still humming with desert wind."
+    },
+    "beast.tieu_loan": {
+      "name": "Tiểu Loan",
+      "title": "Tiểu Loan — Little Luan",
+      "gloss": "Little Luan",
+      "appearance": "A small blue-crested bird with a tail twice its length, the colour of the whistle at her owner's throat.",
+      "backstory": "The chick of the blue-crested bird that died of age on Tạ Thanh Loan's arm in 1105, whose wing bone became her whistle. She reared it in her sleeve that winter and took her name from its mother.",
+      "bond": "Bonded by hand-rearing; it answers the bone whistle and no other note."
+    },
+    "beast.que_tuoc": {
+      "name": "Quế Tước",
+      "title": "Quế Tước — Cinnamon Sparrow",
+      "gloss": "Cinnamon Sparrow",
+      "appearance": "A plump brown sparrow that smells of cinnamon bark and sleeps on her left shoulder.",
+      "backstory": "Netted as a fledgling in the cinnamon woods of Nhục Quế Thôn, where the sisters learned to catch birds. It is the one that finds the others when they stray.",
+      "bond": "Bonded by hand-rearing."
+    },
+    "beast.mac_vu": {
+      "name": "Mặc Vũ",
+      "title": "Mặc Vũ — Ink Feather",
+      "gloss": "Ink Feather",
+      "appearance": "A fork-tailed black bird with a red eye, the only one of the three that is ever awake.",
+      "backstory": "She took it out of Huyền Viên Lâm in 1168, the winter the dark apes killed her sister's husband: it was mobbing them alone above the place he fell. It still dives at anything with fur.",
+      "bond": "Bonded by hand-rearing."
+    },
+    "beast.quy_thuoc": {
+      "name": "Quy Thước",
+      "title": "Quy Thước — The Magpie That Came Home",
+      "gloss": "The Magpie That Came Home",
+      "appearance": "A long-tailed blue magpie with one white primary, which perches on the lofts' sill and watches the road.",
+      "backstory": "Ổ Tùng Lâm's magpie. It flew home alone from Huyền Viên Lâm in 1168, three days before the news did, and has not left the moulting lofts since.",
+      "bond": "It was Ổ Tùng Lâm's; it chose her after he died."
+    },
+    "beast.ngoc_dieu": {
+      "name": "Ngọc Điêu",
+      "title": "Ngọc Điêu — Jade Sable",
+      "gloss": "Jade Sable",
+      "appearance": "A white sable draped across her shoulders, so still it is taken for a fur.",
+      "backstory": "The sable kit Lam Tuyết Điêu carried inside her coat when she came to the Pavilion. It has grown with her into a Kết Đan beast, which no other sable of the Beast Hall has done.",
+      "bond": "Raised from a kit inside her coat."
+    },
+    "beast.han_tich": {
+      "name": "Hàn Tích",
+      "title": "Hàn Tích — Cold Spine",
+      "gloss": "Cold Spine",
+      "appearance": "A big grey-white wolf with a black stripe down its spine and frost in its ruff.",
+      "backstory": "Grandson of the tundra wolf that came with her from Tuyết Lang Nguyên. It leads the Beast Hall's frost-wolf pack, and it was the first to grow restless when the vein began to warm.",
+      "bond": "Raised at the Beast Hall from a pup."
+    },
+    "beast.han_vu": {
+      "name": "Hàn Vũ",
+      "title": "Hàn Vũ — Cold Feather",
+      "gloss": "Cold Feather",
+      "appearance": "A grey crane with frost-white wingtips that stands on one leg in any gale.",
+      "backstory": "The winter terrace's lead crane. Cừ Vân Lý breathed with it on his first winter flight in 1160 and has flown it every winter since; it has never flown the vein circuit, and he means it never to.",
+      "bond": "Bonded by shared breath; it takes no other rider after its rider dies."
+    },
+    "beast.bat_phi": {
+      "name": "Bất Phi",
+      "title": "Bất Phi — Won't Fly",
+      "gloss": "Won't Fly",
+      "appearance": "A lame, half-fledged crane chick, all knees and down, usually under her arm.",
+      "backstory": "Hatched lame in the breeding reeds in 1199. The crane doctor wanted to cull it; Mai Lô Tuyết, who has never been off the ground, carried it home instead.",
+      "bond": "Kept, not bonded: she has no Wind to breathe with it, so it is hers by feeding only."
+    },
+    "beast.thanh_dien": {
+      "name": "Thanh Điền",
+      "title": "Thanh Điền — Green Field, after the marsh ground where it was first seen",
+      "gloss": "Green Field, after the marsh ground where it was first seen",
+      "appearance": "A grey-crowned crane half again the height of the flock, wings broad as a boat's sail, with the founder's Green Field Bell tied to its leg.",
+      "backstory": "The crane king of the nine marshes, which had thrown every rider who tried it for three centuries. In 1197 Ung Hạc Minh breathed with it on its first flight and it let her stay on. It still throws anyone else, and has thrown the envoy Vi Thừa Phong twice.",
+      "bond": "It carries no other rider. A crane bonds once by shared breath and takes no other rider after its rider dies."
+    },
+    "beast.tiem_anh": {
+      "name": "Tiềm Ảnh",
+      "title": "Tiềm Ảnh — Hidden Shadow",
+      "gloss": "Hidden Shadow",
+      "appearance": "A grey lynx with black ear tufts, always at his heel.",
+      "backstory": "The one kit of a litter Quản Tuyết Tung kept instead of selling at Quy Điểu Trấn's ice market. It hunts with him in Lãnh Nguyệt Lâm and will not go near Quần Lang Lâm.",
+      "bond": "Raised from a kit he did not sell."
+    },
+    "beast.bat_phe": {
+      "name": "Bất Phệ",
+      "title": "Bất Phệ — Never Barks",
+      "gloss": "Never Barks",
+      "appearance": "A grey ridge hound with a scarred muzzle that never barks.",
+      "backstory": "A pup of the cave hunters' hounds of Thủ Động Trại. It hunted the tiger-kind of Phục Hổ Cương beside Ân Thủ Sơn and Bành Liệp Hổ, and it helped him carry Bành's body down in 1195.",
+      "bond": "Raised from a pup on the beast trails."
+    },
+    "beast.dap_van": {
+      "name": "Đạp Vân",
+      "title": "Đạp Vân — Cloud-Treader",
+      "gloss": "Cloud-Treader",
+      "appearance": "A grey stallion a hand taller than any horse on the plain, dappled like cloud, its muzzle gone white.",
+      "backstory": "Foaled in the manor's stable in Thanh Điền the night Khấu Mục Vân was born, and named Cloud-Treader by him. It has carried him in thirty-one festival races and lost none. The grooms say it has grown slow this decade.",
+      "bond": "Born the same night as its rider; it has let no one else ride it."
+    },
+    "beast.hong_tong": {
+      "name": "Hồng Tông",
+      "title": "Hồng Tông — Red Mane",
+      "gloss": "Red Mane",
+      "appearance": "A short-coupled chestnut mare with a mane like a grass fire and a temper to match.",
+      "backstory": "The mare whose hoof split Tần Thiên Lý's lip when he broke her in 1116. In the snow of 1121 she was the one horse of his string that lived, and he built the herds back from her foals.",
+      "bond": "Broken to the saddle by him in 1116, at the cost of his lip."
+    },
+    "beast.xich_quan": {
+      "name": "Xích Quan",
+      "title": "Xích Quan — Red Crest",
+      "gloss": "Red Crest",
+      "appearance": "A red-crested messenger bird with a green back, riding his right shoulder.",
+      "backstory": "The eldest writ bird of the Wutong Court. It carries only the head's own letters and goes to no other shoulder.",
+      "bond": "Hatched in the Wutong aviary and raised by his hand."
+    },
+    "beast.tieu_vi": {
+      "name": "Tiêu Vĩ",
+      "title": "Tiêu Vĩ — Scorched Tail",
+      "gloss": "Scorched Tail",
+      "appearance": "A hawk-sized red bird on his left shoulder whose tail feathers end in black char.",
+      "backstory": "One of the fighting birds that roost in the great wutong. Its tail was scorched in the Cinnabar Vein War in 1154 and grew back black, and the ridge children call it the coal bird.",
+      "bond": "Hatched in the great wutong and raised by his hand."
+    },
+    "beast.ngu_cau": {
+      "name": "Ngư Cẩu",
+      "title": "Ngư Cẩu — Fish-Dog (an old name for the kingfisher)",
+      "gloss": "Fish-Dog (an old name for the kingfisher)",
+      "appearance": "A blue-backed kingfisher that never leaves her collar.",
+      "backstory": "An Thúy Vũ calls it by the old name for its kind. Vu Ngô Đồng calls it the fish-dog, loudly, and it bites him.",
+      "bond": "Hatched in the aviary; it chose her collar and has not left it."
+    },
+    "beast.ngan_ti": {
+      "name": "Ngân Tị",
+      "title": "Ngân Tị — Silver Nose",
+      "gloss": "Silver Nose",
+      "appearance": "A silver marten asleep around her neck, which passes for a fur collar until it opens an eye.",
+      "backstory": "The eleventh marten to sleep on Lô Dã Hương's collar, and the best nose the Yard has bred. Hồng Lô Cốc has offered for it twice.",
+      "bond": "Bred in the Marten Yard and raised on her shoulder."
+    },
+    "beast.lao_hoang": {
+      "name": "Lão Hoàng",
+      "title": "Lão Hoàng — Old Yellow",
+      "gloss": "Old Yellow",
+      "appearance": "A dun spirit cow with one horn broken short, who walks at the head of the herd and stops when the flute stops.",
+      "backstory": "The lead cow of Thúy Vi's spirit herd on the cape. Uông Mục Địch has played to her for ninety years, and she has stood listening at each of his three failed breakthroughs.",
+      "bond": "Raised to the flute."
+    },
+    "beast.lang_nhi": {
+      "name": "Lãng Nhi",
+      "title": "Lãng Nhi — Wave Child",
+      "gloss": "Wave Child",
+      "appearance": "A sleek grey fur seal with a torn flipper, who brings her the first fish of every dive.",
+      "backstory": "The first of the two fur seals Đoàn Tố Ba tamed. It fishes for her and follows her deeper than any diver goes.",
+      "bond": "Raised from a pup on the terrace."
+    },
+    "beast.tiem_nhi": {
+      "name": "Tiềm Nhi",
+      "title": "Tiềm Nhi — Diving Child",
+      "gloss": "Diving Child",
+      "appearance": "A small dark fur seal that barks at the Old Ivory and at no one else.",
+      "backstory": "The younger seal. It will not go near the boats of Ngạc Hải Tiêu's crew.",
+      "bond": "Raised from a pup on the terrace."
+    },
+    "beast.thuong_muc": {
+      "name": "Thương Mục",
+      "title": "Thương Mục — Grey Eye",
+      "gloss": "Grey Eye",
+      "appearance": "A grey-backed eagle on her shoulder, hooded indoors.",
+      "backstory": "Taken as an eyas above Liệp Hộ Thôn. It followed her south after the wolf pack in the winter of 1190 and spotted for her on the third night.",
+      "bond": "Taken from the nest in the northern forest and raised by her."
+    },
+    "beast.van_tin_tuoc": {
+      "name": "Vân Tín Tước",
+      "title": "Vân Tín Tước — Cloud-Post Sparrow-Flock",
+      "gloss": "Cloud-Post Sparrow-Flock",
+      "appearance": "A tight chevron of slate-backed post swallows led by a white-throated cock with a lacquered wax-seal band on its left leg.",
+      "backstory": "Hatched in the upper eaves of Bách Vũ Các's letter-loft in 1158, the white-throated lead swallow learned every relay roost between the jungle ridge and the river ports before its second moult, and its brood now flies only at Giải Vân Tiêu's whistle.",
+      "bond": "Bonded by shared grain and waxed message-tubes; the whole flock turns on the click of his tongue."
+    },
+    "beast.tuyet_truong_lang": {
+      "name": "Tuyết Trường Lang",
+      "title": "Tuyết Trường Lang — Long-Snow Wolf",
+      "gloss": "Long-Snow Wolf",
+      "appearance": "A long-backed white timber wolf with hoarfrost crusted along its ruff and broad snow-padded paws that leave no sound on ice.",
+      "backstory": "Pulled half-frozen from a drift outside the Beast Hall in 1165, the lean white wolf shed its winter coat across Ninh Bạch Hồ's sleeves every spring since and refuses any saddle cinched by another hand.",
+      "bond": "Bonded in the snow-pens of Băng Tâm; it kneels low so its rider's clicking knee never has to vault."
+    },
+    "beast.ngoc_ham_hac": {
+      "name": "Ngọc Hàm Hạc",
+      "title": "Ngọc Hàm Hạc — Jade-Dispatch Crane",
+      "gloss": "Jade-Dispatch Crane",
+      "appearance": "A broad-winged grey-and-white marsh crane with a brass dispatch ring on its ankle and wine-stained down under its chin.",
+      "backstory": "Assigned to Tống Phi Thư on his first winter relay out of Cửu Cao in 1157, the sturdy crane outflew two snow-squalls across the northern pass and still waits beside every inn gate where he stops to drink.",
+      "bond": "Bonded on the northern post road; she lands only where she smells his travel flask."
+    },
+    "beast.nhai_dien_ung": {
+      "name": "Nhai Điện Ưng",
+      "title": "Nhai Điện Ưng — Cliff-Lightning Hawk",
+      "gloss": "Cliff-Lightning Hawk",
+      "appearance": "A slate-feathered cliff hawk with notched primary plumes and fierce yellow eyes that track updrafts along the roc's ledge.",
+      "backstory": "Snared on the wind-scoured goat-trails beneath the roc's cliff in 1177, the hawk learned to gauge the giant bird's wing-gusts for Khổng Tường Vũ and strikes down any scavenger that nears their camp.",
+      "bond": "Bonded by cliff-edge hawking; she stoops whenever her keeper squints toward the upper shelf."
+    },
+    "beast.nguyet_ly": {
+      "name": "Nguyệt Lý",
+      "title": "Nguyệt Lý — Moon-Pool Spirit Carp",
+      "gloss": "Moon-Pool Spirit Carp",
+      "appearance": "An arm-long silver carp with pale crescent markings along its gill-plates and trailing veil-fins that ripple like moonlight in water.",
+      "backstory": "The sole survivor of a cold winter blight in Hàm Nguyệt's moon pool in 1078, she was hand-fed dew-moss by Mục Tiềm Uyên for six seasons and now leads the entire school whenever he lights the false moon.",
+      "bond": "Bonded by a century of false-moon lantern light; she rises through mist whenever he lifts his wet sleeve."
+    },
+    "beast.ngan_lan_ngu": {
+      "name": "Ngân Lân Ngư",
+      "title": "Ngân Lân Ngư — Silver-Scale Fry",
+      "gloss": "Silver-Scale Fry",
+      "appearance": "A bright pearl-scaled young spirit fish that leaps in tight silver arcs whenever someone hums beside the basin.",
+      "backstory": "Hatched from the first spawn Đào Nguyệt Lân tended alone under Mục Tiềm Uyên's watch in 1177, its shed silver scales are the ones forever drying on her cuffs.",
+      "bond": "Bonded by humming at the stone lip of the breeding trough; it follows her damp hem in a floating ribbon of pool-water."
+    },
+    "beast.nam_hai_au": {
+      "name": "Nam Hải Âu",
+      "title": "Nam Hải Âu — Southern-Sea Petrel",
+      "gloss": "Southern-Sea Petrel",
+      "appearance": "A salt-bleached dark-winged sea petrel with a notched beak and long ocean-gliding pinions that reek of kelp and spray.",
+      "backstory": "Blown onto Đồ Nam Đảo in a summer typhoon in 1148 with one wing-feather snapped, the petrel stayed after Trâu Vọng Bằng splinted it with driftwood and now keeps his long watch for the returning Bằng.",
+      "bond": "Bonded on the salt rocks of Đồ Nam Đảo; it perches on his shoulder and watches the southern horizon with him."
+    },
+    "beast.thanh_man_dieu": {
+      "name": "Thanh Mạn Điêu",
+      "title": "Thanh Mạn Điêu — Green-Vine Marten",
+      "gloss": "Green-Vine Marten",
+      "appearance": "A slender moss-brown spirit marten with silver whiskers and a brush tail that coils effortlessly around rafters and vine-trellises.",
+      "backstory": "Found curled inside a hollow herb-basket in Thúy Vi Tông's Marten Yard in 1193, the silver-whiskered marten chose Sầm Mạn Đằng's sleeve over every elder's cage and sleeps draped across her collar in the rafters.",
+      "bond": "Bonded in the Marten Yard rafters; two of its shed silver whiskers are threaded into her vine-ring hairpin."
+    },
+    "beast.thuy_lan_hac": {
+      "name": "Thúy Lan Hạc",
+      "title": "Thúy Lan Hạc — Jade-Orchid Crane",
+      "gloss": "Jade-Orchid Crane",
+      "appearance": "A tall mountain crane with pale jade-tinted shoulder coverts and silver-edged flight feathers that scatter orchid mist when she banks.",
+      "backstory": "Reared in Thúy Vi Tông's inner beast sanctuary in 1135 after a storm toppled its cedar nest, the emerald crane learned to hunt alongside Lâm Thúy Uyển's mist-leopards and answers no other cultivator's bell.",
+      "bond": "Bonded by the tiny silver beast-bell in her keeper's hair; one soft chime brings the crane diving out of the mountain mist."
+    },
+    "beast.lam_vu_tuoc": {
+      "name": "Lâm Vũ Tước",
+      "title": "Lâm Vũ Tước — Canopy-Plume Jay",
+      "gloss": "Canopy-Plume Jay",
+      "appearance": "A swift russet-and-blue canopy jay whose tail-streamers match the overlapping feathers of Tống Thúy Vũ's elder mantle.",
+      "backstory": "A fierce canopy jay that defended a moulting-loft fledgling from a jungle viper in 1141, taking a wing-nick that Tống Thúy Vũ bound herself; ever since, it has patrolled the ridge line perched above her left gauntlet.",
+      "bond": "Bonded on the jungle ridge air-routes; it spots movement through the canopy a mile ahead of her bowstring."
+    },
+    "beast.cuu_tieu_hac": {
+      "name": "Cửu Tiêu Hạc",
+      "title": "Cửu Tiêu Hạc — Nine-Skies Marsh Crane",
+      "gloss": "Nine-Skies Marsh Crane",
+      "appearance": "A slender dove-grey and silver-white marsh crane whose shed wing-plume adorns Sở Cửu Tiêu's silver hair-crest.",
+      "backstory": "Chosen from the nine-marsh breeding flocks in 1131 when it answered the lowest note of Sở Cửu Tiêu's jade flute across half a league of reed fog, it has carried every high dispatch between the central peaks and the northern plateau.",
+      "bond": "Bonded to the cadence of her pale-jade vertical flute; each phrase turns its wing-beat without a spoken word."
+    },
+    "beast.thanh_thao_cau": {
+      "name": "Thanh Thảo Câu",
+      "title": "Thanh Thảo Câu — Green-Grass Colt",
+      "gloss": "Green-Grass Colt",
+      "appearance": "A compact bay steppe mare with steady iron-dark hooves, braided mane-cords, and saddlebags worn smooth by tribute ledgers.",
+      "backstory": "Foaled in the lower grass-pens of Mục Vân Trang in 1160, she was passed over by flashier outriders for her unhurried trot and became Khấu Thanh Thảo's lifelong tally-mount across every grazing border.",
+      "bond": "Bonded during the autumn herd tallies; she stands stock-still while her steward tallies brands from the saddle."
+    },
+    "beast.truy_van_ky": {
+      "name": "Truy Vân Ký",
+      "title": "Truy Vân Ký — Cloud-Chasing Thoroughbred",
+      "gloss": "Cloud-Chasing Thoroughbred",
+      "appearance": "A tall cloud-white steppe stallion with wind-swept silver fetlocks and a pale jade-horse brand gleaming along its shoulder.",
+      "backstory": "Outran the entire remount string of Mục Vân Trang as a three-year-old colt in 1139 until Lục Truy Vân raced him beside the western ridge wind; since that afternoon, he has led every long remount run across the plain.",
+      "bond": "Bonded bareback on a three-day steppe gale run; he breaks stride for no rein but her knee and laugh."
+    },
+    "beast.sa_diem_linh_mieu": {
+      "name": "Sa Diễm Linh Miêu",
+      "title": "Sa Diễm Linh Miêu — Dune-Ember Lynx",
+      "gloss": "Dune-Ember Lynx",
+      "appearance": "A lithe ochre-coated desert lynx with black-tufted ears, heat-bright amber eyes, and a copper-beaded collar echoing Lý Hồng Sa's braids.",
+      "backstory": "Rescued from a collapsed well-shaft on the salt road in 1177, the ochre desert lynx grew up trotting beside camel trains with Lý Hồng Sa and sheds the milk-teeth she wears braided into her hair clasp.",
+      "bond": "Bonded beside a dry caravan well in Cô Yên Mạc; she circles every oasis camp at dusk at the chime of her keeper's bronze hip-bell."
+    },
+    "beast.suong_ngai_nga": {
+      "name": "Sương Ngải Nga",
+      "title": "Sương Ngải Nga — Frost-Mugwort Moth-Swarm",
+      "gloss": "Frost-Mugwort Moth-Swarm",
+      "appearance": "A luminous pale-jade spirit frost-moth attended by a fluttering veil of silvery valley moths that dust chilled pollen over damp herb terraces.",
+      "backstory": "Emerged from a winter mugwort cocoon tucked beneath a damp terrace stone in 1195, the pale frost-moth and its drifting swarm followed Diệp Sương Ngải back to the drying shed and chill every basket of fresh roots she gathers.",
+      "bond": "Bonded in the mist terraces of Thải Chi Cốc; the moths gather around her pale ice-jade hairpin whenever root-rot stirs in the beds."
+    },
+    "beast.bach_ho_vuong": {
+      "name": "Bạch Hổ Vương",
+      "title": "Bạch Hổ Vương — White Tiger Sovereign",
+      "gloss": "White Tiger Sovereign",
+      "appearance": "A scarred silver-white mountain tiger whose shoulder stripes gleam like cold steel under highland mist.",
+      "backstory": "Has held the granite ridge of Phục Hổ Cương unchallenged for over a century, sharpening its claws against exposed metal-vein boulders and driving away careless prospectors.",
+      "bond": "Unbonded sovereign of Phục Hổ Cương; respects only a cultivator who withstands its opening pounce."
+    },
+    "beast.han_suong_lang": {
+      "name": "Hàn Sương Lang",
+      "title": "Hàn Sương Lang — Frost-Rime Wolf",
+      "gloss": "Frost-Rime Wolf",
+      "appearance": "A lean pale-blue wolf trailing hoarfrost from its paws, its amber eyes calm beneath a mane of frozen silver fur.",
+      "backstory": "Raised on the wind-scoured snowfields of Tuyết Lang Nguyên, this lone she-wolf outlived her pack and now shadows winter caravans along the frozen frontier.",
+      "bond": "Unbonded alpha of Tuyết Lang Nguyên; approaches only those who share a cold root or offer frost-tempered cores."
+    },
+    "beast.thanh_phong_bang": {
+      "name": "Thanh Phong Bằng",
+      "title": "Thanh Phong Bằng — Azure-Gale Roc",
+      "gloss": "Azure-Gale Roc",
+      "appearance": "A towering jade-feathered roc whose wingbeats shear cloudbanks apart above the sheer ledges of Bằng Sào Nhai.",
+      "backstory": "Four centuries ago its ancestor nested atop Bằng Sào Nhai after a sect war shattered the lower pass. Today the Azure-Gale Roc circles the spire alone, watching the mortal dust below.",
+      "bond": "Unbonded Nascent Soul cliff-lord; will not bow to brute force alone, answering only a soul steady in high-altitude gales."
+    },
+    "beast.xich_diem_loan": {
+      "name": "Xích Diệm Loan",
+      "title": "Xích Diệm Loan — Cinnabar-Flame Luan",
+      "gloss": "Cinnabar-Flame Luan",
+      "appearance": "A radiant vermilion spirit bird draped in ember-tipped tail plumes that drift like sparks above the caldera of Chúc Long Sơn.",
+      "backstory": "Hatched in a fissure of cooling magma on Chúc Long Sơn, the Cinnabar-Flame Luan drinks earth-fire qi each solstice and sings only when a volcano stirs.",
+      "bond": "Unbonded caldera spirit; drawn to pure Fire or Wood spirit roots and unbroken Dao Heart."
+    },
+    "beast.huyen_bang_quy": {
+      "name": "Huyền Băng Quy",
+      "title": "Huyền Băng Quy — Dark-Ice Tortoise",
+      "gloss": "Dark-Ice Tortoise",
+      "appearance": "An ancient dark-shelled tortoise half-encrusted with translucent lake ice, its carapace etched with natural frost whorls.",
+      "backstory": "Fishermen at Phiến Băng Hồ mistake its moss-and-ice shell for a drifting reef. It has slumbered through two dynasties of local sects, steadily condensing its core in silence.",
+      "bond": "Unbonded sleeper beneath Phiến Băng Hồ; wakes briefly each winter thaw and follows only a patient cultivator."
+    },
+    "beast.thuong_hai_giao": {
+      "name": "Thương Hải Giao",
+      "title": "Thương Hải Giao — Azure-Sea Flood-Seal",
+      "gloss": "Azure-Sea Flood-Seal",
+      "appearance": "A sleek blue-scaled coastal spirit beast with whiskered fins and a crescent pearl gleam beneath its throat.",
+      "backstory": "Roaming the shoals off Phù Chử Đảo since youth, the Azure-Sea Flood-Seal collects sunken spirit jade from wrecked merchant skiffs in a submerged coral grotto.",
+      "bond": "Unbonded dweller of the Phù Chử reefs; tests intruders in surging tide currents before granting trust."
+    },
+    "beast.loi_van_ky": {
+      "name": "Lôi Vân Kỳ",
+      "title": "Lôi Vân Kỳ — Thunder-Cloud Steed",
+      "gloss": "Thunder-Cloud Steed",
+      "appearance": "A slate-black courser whose fetlocks crackle with violet static whenever storm clouds gather over Lôi Ngô Lâm.",
+      "backstory": "Foaled beneath a lightning-split parasol tree in Lôi Ngô Lâm, it races summer squalls along the ridge and has outrun three generations of sect beast-hunters.",
+      "bond": "Unbonded thunder-runner; can only be cornered or earned by a cultivator swift enough to match its stride."
+    },
+    "beast.bich_lam_dieu": {
+      "name": "Bích Lam Điêu",
+      "title": "Bích Lam Điêu — Jade-Mist Marten",
+      "gloss": "Jade-Mist Marten",
+      "appearance": "A nimble emerald-furred spirit marten with a silver-tipped brush tail that blends effortlessly into cliffside ferns.",
+      "backstory": "Known to local herb-pickers for stealing dew-soaked sprouts right out of woven baskets in Vạn Trùng Hạp, yet quick to guide lost travellers clear of venomous hollows.",
+      "bond": "Unbonded forager of Vạn Trùng Hạp; curious toward herb-gatherers and patient tamers alike."
     }
   }
 }

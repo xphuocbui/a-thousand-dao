@@ -127,6 +127,26 @@
       "name": "Grade-5 Cave Abode",
       "desc": "Hold or raise a Grade-5 Cave Abode (Động Phủ)."
     },
+    "linh_thuc_tong_su": {
+      "name": "Spirit Herb Grandmaster",
+      "desc": "Reach Spirit Gardening (Linh Thực) level 5."
+    },
+    "dao_gian_cam_ung": {
+      "name": "Dao Slip Resonance",
+      "desc": "Resonate with a Dao Comprehension Slip treasure (Đạo Giản)."
+    },
+    "van_thu_chi_chu": {
+      "name": "Pack Sovereign",
+      "desc": "Tame and keep three Spirit Beasts (linh thú) at once."
+    },
+    "linh_thu_dot_pha": {
+      "name": "Beast Breakthrough",
+      "desc": "Guide an owned Spirit Beast through a successful realm advancement."
+    },
+    "trung_vuong_thuc_tinh": {
+      "name": "Swarm Sovereign",
+      "desc": "Awaken a Swarm Sovereign (Trùng Vương) through Spirit Insect colony evolution."
+    },
     "vuot_cap_chien_thang": {
       "name": "Cross-Realm Victory",
       "desc": "Win a real combat encounter against an opponent at least one major realm above you."
@@ -134,6 +154,14 @@
     "do_kiep_thanh_cong": {
       "name": "Tribulation Survived",
       "desc": "Survive a Heavenly Tribulation (Thiên Kiếp)."
+    },
+    "do_kiep_nguyen_anh": {
+      "name": "First Tribulation Cleared",
+      "desc": "Survive the Step-1 Heavenly Tribulation (Kết Đan -> Nguyên Anh) with Tribulation enabled."
+    },
+    "do_kiep_hoa_than": {
+      "name": "Second Tribulation Cleared",
+      "desc": "Survive the Step-2 Heavenly Tribulation (Nguyên Anh -> Hóa Thần) with Tribulation enabled."
     },
     "van_dinh_thap_cuong": {
       "name": "Top Ten of Vấn Đỉnh",
@@ -166,6 +194,10 @@
     "hong_tran_huu_ban": {
       "name": "Kindred on the Dao",
       "desc": "Form a Dao Companion bond (Đạo Lữ) or take a personal disciple as master."
+    },
+    "ky_quan_hoan_thanh": {
+      "name": "Great Project Completed",
+      "desc": "See a Great Project you own or patronize through to completion."
     },
     "khai_mo_dao_an": {
       "name": "Dao Seal Inscribed",

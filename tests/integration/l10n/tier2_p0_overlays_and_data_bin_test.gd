@@ -61,7 +61,7 @@ func test_meta_achievements_40_badges_and_6_categories_resolve_in_vi_and_en() ->
 	var cats: Array = Array(meta.get("categories", []))
 	var achs: Array = Array(meta.get("achievements", []))
 	assert_eq(cats.size(), 6, "6 achievement categories")
-	assert_eq(achs.size(), 40, "40 achievement badges")
+	assert_eq(achs.size(), 48, "48 achievement badges")
 
 	var loc := _make_loc("en")
 	loc.set_strict_missing_markers(true)

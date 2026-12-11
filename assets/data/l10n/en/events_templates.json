@@ -4,164 +4,759 @@
   "domain": "events_templates",
   "records": {
     "lao_gia_ban_thao": {
-      "title": "Lão giả bán thảo dược",
-      "text": "Ở góc chợ {place}, một lão giả tên {npc} bày vài gốc linh thảo cũ kỹ. Ông nheo mắt nhìn ngươi: \"Gốc này đã tích tụ linh khí nhiều năm, chỉ bán cho người có duyên.\"",
-      "log": "{root} gặp lão giả bán linh thảo {npc} tại {place}."
+      "title": "Old Herb Peddler",
+      "text": "At a corner of {place}'s market, an old peddler named {npc} lays out a few weathered spirit herbs. Squinting at you, the elder says: \"This root has gathered spiritual qi for years — I only sell to one with affinity.\"",
+      "log": "{root} met the old spirit-herb peddler {npc} at {place}.",
+      "choices": [
+        {
+          "label": "Buy the spirit herb (fair price)",
+          "success": {
+            "text": "You pay the spirit stones and receive a spirit herb still fragrant with mountain soil."
+          }
+        },
+        {
+          "label": "Haggle (Presence)",
+          "success": {
+            "text": "{npc} chuckles and agrees to let it go for a bargain."
+          },
+          "failure": {
+            "text": "{npc} flicks a sleeve: \"No affinity here,\" and packs up to leave."
+          }
+        },
+        {
+          "label": "Walk away",
+          "success": {
+            "text": "You shake your head and move on."
+          }
+        }
+      ]
     },
     "cuop_tu_chan_duong": {
-      "title": "Cướp tu chặn đường",
-      "text": "Trên đường qua {place}, {npc} ({npc_realm}) từ trong rừng bước ra, kiếm quang lóe lên: \"Để lại túi trữ vật, tha cho ngươi một mạng.\"",
-      "log": "{root} bị cướp tu {npc} chặn đường gần {place}."
+      "title": "Rogue Cultivators Blocking the Road",
+      "text": "Along the road past {place}, {npc} ({npc_realm}) steps out from the treeline, sword light flashing: \"Leave your storage pouch, and I'll spare your life.\"",
+      "log": "{root} was ambushed on the road by rogue cultivator {npc} near {place}.",
+      "choices": [
+        {
+          "label": "Fight for your life",
+          "success": {
+            "text": "You drive {npc} back and claim the spoils left behind."
+          },
+          "failure": {
+            "text": "{npc} is too strong. You suffer heavy wounds as part of your storage pouch is looted."
+          }
+        },
+        {
+          "label": "Flee (Soul Strength)",
+          "success": {
+            "text": "You veil your aura and slip away into the mist."
+          },
+          "failure": {
+            "text": "Your pursuer catches up and lands a heavy palm strike."
+          }
+        },
+        {
+          "label": "Hand over spirit stones",
+          "success": {
+            "text": "{npc} laughs coldly, pockets the spirit stones, and vanishes."
+          }
+        }
+      ]
     },
     "linh_thao_hoang_da": {
-      "title": "Linh thảo hoang dã",
-      "text": "Giữa vách đá ở {place}, ngươi ngửi thấy linh khí nồng đậm. Một gốc linh thảo mọc khuất sau rêu, không rõ đã bao nhiêu năm tuổi.",
-      "log": "{root} phát hiện linh thảo hoang dã tại {place}."
+      "title": "Wild Spirit Herb",
+      "text": "Among the cliff ledges of {place}, you catch a rich scent of spiritual qi. A wild spirit herb grows hidden behind thick moss, its age impossible to tell at a glance.",
+      "log": "{root} discovered a wild spirit herb at {place}.",
+      "choices": [
+        {
+          "label": "Inspect carefully before harvesting (Comprehension)",
+          "success": {
+            "text": "You discern how to uproot it without bruising a single fiber; its medicinal potency remains intact."
+          },
+          "failure": {
+            "text": "Harvested too hastily, the roots snap and more than half its potency leaks away."
+          }
+        },
+        {
+          "label": "Test your luck (Fortune)",
+          "success": {
+            "text": "Tucked behind the first stalk grows an even older spirit herb!"
+          },
+          "failure": {
+            "text": "A venomous serpent lunges from the moss and sinks its fangs into your hand."
+          }
+        }
+      ]
     },
     "dong_phu_co": {
-      "title": "Động phủ cổ",
-      "text": "Một trận pháp đã mục nát che lấp cửa động ở {place}. Bên trong thấp thoáng ánh sáng của cấm chế còn sót lại từ một vị tiền bối vô danh.",
-      "log": "{root} thăm dò một động phủ cổ gần {place}."
+      "title": "Ancient Cave Abode",
+      "text": "A decaying formation conceals a cavern entrance at {place}. Faint light pulses within from protective wards left behind by an unnamed senior.",
+      "log": "{root} explored an ancient cave abode near {place}.",
+      "choices": [
+        {
+          "label": "Probe the wards with Divine Sense (Soul Strength)",
+          "success": {
+            "text": "You locate a seam in the prohibition. Upon the stone dais rest a cultivation manual and a spirit tool."
+          },
+          "failure": {
+            "text": "The ward rebounds fiercely, shaking your soul."
+          }
+        },
+        {
+          "label": "Force the stone gate open (Physique)",
+          "success": {
+            "text": "The stone door shatters. You snatch what you can before the cavern collapses."
+          },
+          "failure": {
+            "text": "Rock tumbles down in a roar, half-burying you in rubble."
+          }
+        },
+        {
+          "label": "Record the location and depart",
+          "success": {
+            "text": "You etch the coordinates onto a jade slip for another day."
+          }
+        }
+      ]
     },
     "yeu_thu": {
-      "title": "Yêu thú xuất hiện",
-      "text": "Đất ở {place} rung chuyển. Một con yêu thú ({npc_realm}) gầm lên, mắt đỏ rực nhìn chằm chằm vào ngươi.",
-      "log": "{root} chạm trán yêu thú tại {place}."
+      "title": "Demon Beast Appears",
+      "text": "The ground at {place} trembles. A demon beast ({npc_realm}) lets out a roar, fixing crimson eyes squarely upon you.",
+      "log": "{root} encountered a demon beast at {place}.",
+      "choices": [
+        {
+          "label": "Hunt the demon beast",
+          "success": {
+            "text": "The beast crashes to the earth. You carve out its still-warm demon core."
+          },
+          "failure": {
+            "text": "Claws shred your protective qi barrier; you barely limp away alive."
+          }
+        },
+        {
+          "label": "Withdraw quietly (Soul Strength)",
+          "success": {
+            "text": "Holding your breath, you slip cleanly out of its territory."
+          },
+          "failure": {
+            "text": "It senses you immediately, and a whipping tail slams into your side."
+          }
+        }
+      ]
     },
     "don_ngo": {
-      "title": "Đốn ngộ",
-      "text": "Gió núi {place} thổi qua, mây trôi rồi tan. Trong khoảnh khắc ấy, một ý niệm lóe lên trong tâm trí ngươi như sấm sét giữa trời quang.",
-      "log": "{root} nảy sinh đốn ngộ giữa non nước {place}."
+      "title": "Sudden Enlightenment",
+      "text": "Mountain wind sweeps across {place}, gathering and dispersing the clouds. In that fleeting instant, an insight strikes your mind like lightning out of a clear sky.",
+      "log": "{root} experienced a sudden enlightenment amid the peaks of {place}.",
+      "choices": [
+        {
+          "label": "Meditate and seize the insight (Comprehension)",
+          "success": {
+            "text": "The Đạo Đồ resonates within you, as though a new Dao mark (đạo văn) has opened on its own."
+          },
+          "failure": {
+            "text": "The spark slips through your grasp, leaving a restless ache behind."
+          }
+        },
+        {
+          "label": "Keep a tranquil heart (Dao Heart)",
+          "success": {
+            "text": "You do not force it, letting the clarity settle quietly within."
+          },
+          "failure": {
+            "text": "Your thoughts refuse to still, and the insight dissolves into mist."
+          }
+        }
+      ]
     },
     "dong_mon_nho_giup": {
-      "title": "Đồng môn nhờ giúp",
-      "text": "{npc} ({npc_realm}), đồng môn ở {sect}, tìm đến ngươi với vẻ mặt ngượng ngùng: \"Sư huynh, ta đang thiếu linh thạch mua dược liệu cho sư phụ, có thể giúp một tay?\"",
-      "log": "Đồng môn {npc} nhờ {root} giúp đỡ tại {place}."
+      "title": "Fellow Disciple's Request",
+      "text": "{npc} ({npc_realm}), a fellow disciple of {sect}, approaches you with an embarrassed expression: \"Fellow disciple, I'm short on spirit stones for our master's medicinal herbs — could you lend a hand?\"",
+      "log": "Fellow disciple {npc} asked {root} for help at {place}.",
+      "choices": [
+        {
+          "label": "Lend spirit stones",
+          "success": {
+            "text": "{npc} clasps hands in gratitude, vowing never to forget this kindness."
+          }
+        },
+        {
+          "label": "Decline tactfully (Presence)",
+          "success": {
+            "text": "{npc} forces a polite smile and takes no offense."
+          },
+          "failure": {
+            "text": "{npc} turns away with a cold glance."
+          }
+        }
+      ]
     },
     "bi_canh_mo": {
-      "title": "Bí cảnh khai mở",
-      "text": "Cửa vào {place} rung chuyển, ánh sáng ngũ sắc tuôn ra. Nhiều tu sĩ đổ dồn tới, trong đó có {npc} ({npc_realm}) đang canh giữ lối vào sâu nhất.",
-      "log": "{root} chứng kiến bí cảnh khai mở tại {place} và chạm mặt {npc}."
+      "title": "Secret Domain Opens",
+      "text": "The threshold at {place} shudders as five-colored light pours forth. Cultivators converge from every direction, among them {npc} ({npc_realm}) guarding the deepest passage.",
+      "log": "{root} witnessed a Secret Domain opening at {place} and crossed paths with {npc}.",
+      "choices": [
+        {
+          "label": "Contest {npc} for the prize",
+          "success": {
+            "text": "You overcome {npc} and seize the treasure hidden in the deepest chamber."
+          },
+          "failure": {
+            "text": "You are hurled out of the Secret Domain, robes stained with blood."
+          }
+        },
+        {
+          "label": "Scavenge the outer ring (Fortune)",
+          "success": {
+            "text": "Even along the outer perimeter, you gather a prized spirit herb."
+          },
+          "failure": {
+            "text": "The outer perimeter has already been stripped bare."
+          }
+        }
+      ]
     },
     "dau_gia_nho": {
-      "title": "Phiên đấu giá nhỏ",
-      "text": "Một phiên đấu giá nhỏ được tổ chức ở {place}. Món cuối cùng là một kiện pháp khí phủ đầy bụi, không ai để ý.",
-      "log": "{root} ghé xem một phiên đấu giá nhỏ ở {place}."
+      "title": "Small Auction",
+      "text": "A modest auction is underway at {place}. The final lot is a dust-caked spirit artifact that nobody else bothers to examine.",
+      "log": "{root} stopped by a small auction at {place}.",
+      "choices": [
+        {
+          "label": "Place a bid (Fortune governs the find)",
+          "success": {
+            "text": "Brushing away the dust, you uncover workmanship far finer than the price you paid."
+          },
+          "failure": {
+            "text": "It truly is just an old piece — serviceable, nothing more."
+          }
+        },
+        {
+          "label": "Watch only",
+          "success": {
+            "text": "You commit the highest bidders' faces to memory."
+          }
+        }
+      ]
     },
     "tam_ma_xam_nhap": {
-      "title": "Tâm ma xâm nhập",
-      "text": "Nửa đêm, ngươi giật mình tỉnh giấc. Trong bóng tối, hình bóng của chính ngươi đang mỉm cười, thì thầm những điều ngươi muốn quên.",
-      "log": "Tâm ma quấy nhiễu {root} trong đêm thanh vắng."
+      "title": "Heart Demon Intrusion",
+      "text": "At midnight you jolt awake. Out of the darkness, your own reflection smiles back, whispering every regret you wished to bury.",
+      "log": "A Heart Demon (tâm ma) tormented {root} in the dead of night.",
+      "choices": [
+        {
+          "label": "Suppress the Heart Demon (Dao Heart)",
+          "success": {
+            "text": "You stare straight into the phantom until it unravels into nothing."
+          },
+          "failure": {
+            "text": "Its whispers cling to your mind until dawn breaks."
+          }
+        },
+        {
+          "label": "Chant scriptures to calm the mind",
+          "success": {
+            "text": "The long night passes, and your spirit finds uneasy rest."
+          }
+        }
+      ]
     },
     "co_nhan": {
-      "title": "Gặp gỡ cố nhân",
-      "text": "{npc} ({npc_realm}) đang ngồi uống trà ở {place}. Nghe nói người này từng {npc_history}. Ánh mắt hai người chạm nhau.",
-      "log": "{root} tình cờ gặp lại cố nhân {npc} tại {place}."
+      "title": "Encounter with an Old Acquaintance",
+      "text": "{npc} ({npc_realm}) is seated over tea at {place}. Word has it this cultivator once {npc_history}. Your eyes meet.",
+      "log": "{root} chanced upon old acquaintance {npc} at {place}.",
+      "choices": [
+        {
+          "label": "Strike up a conversation (Presence)",
+          "success": {
+            "text": "{npc} shares a rumour of an untouched vein of spirit-stone ore."
+          },
+          "failure": {
+            "text": "{npc} offers only a perfunctory nod."
+          }
+        },
+        {
+          "label": "Observe in silence",
+          "success": {
+            "text": "You quietly note {npc}'s aura and bearing."
+          }
+        }
+      ]
     },
     "thuong_nhan_bi_nan": {
-      "title": "Thương nhân bị nạn",
-      "text": "Bên vệ đường gần {place}, thương nhân {npc} nằm thoi thóp bên cỗ xe đổ nát. Hàng hóa vương vãi, không có ai canh giữ.",
-      "log": "{root} bắt gặp thương nhân {npc} gặp nạn gần {place}."
+      "title": "Stranded Merchant",
+      "text": "Beside the road near {place}, merchant {npc} lies gasping beside a shattered cart. Goods lie scattered across the dirt with no one keeping watch.",
+      "log": "{root} came upon stricken merchant {npc} near {place}.",
+      "choices": [
+        {
+          "label": "Treat the merchant's wounds",
+          "success": {
+            "text": "{npc} regains consciousness, bows deeply in thanks, and presses a share of the cargo into your hands."
+          }
+        },
+        {
+          "label": "Take the goods and leave",
+          "success": {
+            "text": "You gather everything of value. That night, sleep does not come easily."
+          }
+        }
+      ]
     },
     "linh_can_qua_chin": {
-      "title": "Linh Căn Quả chín",
-      "text": "Sâu trong {place}, một gốc cây cổ thụ kết duy nhất một trái sáng như ngọc: Linh Căn Quả ngàn năm mới chín. Dưới gốc, {npc} cuộn mình canh giữ.",
-      "log": "{root} bắt gặp Linh Căn Quả chín giữa {place}."
+      "title": "Ripe Spirit Root Fruit",
+      "text": "Deep within {place}, an ancient tree bears a single jade-bright fruit: a Spirit Root Fruit that ripens once in a thousand years. Coiled beneath its roots, {npc} stands guard.",
+      "log": "{root} came upon a ripe Spirit Root Fruit deep in {place}.",
+      "choices": [
+        {
+          "label": "Seize the fruit by force (Combat)",
+          "success": {
+            "text": "You drive {npc} back and pluck the Spirit Root Fruit."
+          },
+          "failure": {
+            "text": "{npc} proves too formidable; you retreat nursing heavy wounds."
+          }
+        },
+        {
+          "label": "Wait for it to sleep and sneak in (Soul Strength)",
+          "success": {
+            "text": "Holding your breath, you pluck the fruit and melt into the canopy."
+          },
+          "failure": {
+            "text": "{npc} wakes instantly, forcing you to flee empty-handed."
+          }
+        },
+        {
+          "label": "Mark the spot and leave",
+          "success": {
+            "text": "You depart in silence; perhaps fate has not yet aligned."
+          }
+        }
+      ]
     },
     "co_duyen_chi_diem": {
-      "title": "Cơ duyên: tiền bối chỉ điểm",
-      "text": "['Đêm ấy ở {place}, ngươi nghe tiếng sáo từ đỉnh núi. Một lão nhân áo xám ngồi trên tảng đá, nhìn ngươi như đã chờ từ lâu: \"Bình cảnh của ngươi, lão phu nhìn thấy rồi.\"', 'Giữa làn sương mặn ven {place}, một lão đạo sĩ cầm phất trần dừng bước nhìn khí tức đang nghẽn trong kinh mạch ngươi: \"Tâm khí đã tròn mà cửa ải còn đóng, để ta điểm hóa vài lời.\"', 'Trong góc trà quán yên tĩnh ở {place}, một vị tiền bối ẩn danh đặt chén trà xuống, khẽ gõ mặt bàn chỉ ra chỗ tắc nghẽn trong tu vi của ngươi: \"Phá cảnh không chỉ dựa sức mạnh.\"']",
-      "log": "{root} gặp tiền bối ẩn thế chỉ điểm phá cảnh tại {place}."
+      "title": "Fortuitous Encounter: A Senior's Guidance",
+      "text": "That night at {place}, flute notes drift down from the ridge. A grey-robed elder sits upon a boulder, gazing at you as though long expected: \"I can see the bottleneck holding you back — allow this old one to offer a few words of guidance.\"",
+      "log": "{root} met a reclusive senior who offered breakthrough guidance at {place}.",
+      "choices": [
+        {
+          "label": "Seek instruction with humility (Comprehension)",
+          "success": {
+            "text": "The elder speaks a handful of incisive words, leaving behind a vermilion-inked talisman before vanishing."
+          },
+          "failure": {
+            "text": "You cannot yet fathom the elder's teaching; with a soft sigh, the senior leaves a talisman and departs."
+          }
+        },
+        {
+          "label": "Remain wary and quietly withdraw",
+          "success": {
+            "text": "You step away into the dark, and the flute music fades into silence."
+          }
+        }
+      ]
     },
     "co_duyen_linh_duoc": {
-      "title": "Cơ duyên: linh dược tự tìm đến",
-      "text": "['Một con linh thú nhỏ dẫn ngươi qua khe núi gần {place}. Dưới tán cây là đúng thứ linh dược ngươi đang thiếu cho lần đột phá này, tuổi vừa đủ.', 'Sau cơn mưa đêm tại {place}, mùi dược hương thanh mát theo gió dẫn ngươi tới một hốc đá ẩm. Giữa lớp rêu xanh mọc lên đúng gốc linh thảo ngươi đang tìm kiếm bấy lâu.', 'Lần theo mạch linh khí mỏng manh nơi rìa {place}, ngươi phát hiện một mảnh dược điền bỏ hoang từ thời cổ. Trong lớp đất cát còn sót lại đúng một gốc linh dược đã đủ năm tuổi.']",
-      "log": "{root} gặp cơ duyên tìm thấy linh dược phá cảnh gần {place}."
+      "title": "Fortuitous Encounter: Spirit Herb Appears",
+      "text": "Following a faint trace of medicinal fragrance near {place}, you discover a sheltered crevice veiled in moss. Growing untouched within is the exact spirit herb you need for your next breakthrough, already matured to full age.",
+      "log": "{root} chanced upon a breakthrough spirit herb near {place}.",
+      "choices": [
+        {
+          "label": "Dig it up with care (Physique)",
+          "success": {
+            "text": "Every root hair comes free intact, with zero loss of spiritual qi."
+          },
+          "failure": {
+            "text": "Loose earth shifts and bruises you lightly, yet you secure the herb."
+          }
+        },
+        {
+          "label": "Leave it to heaven and earth",
+          "success": {
+            "text": "You leave the spirit herb untouched where it grew."
+          }
+        }
+      ]
     },
     "co_duyen_di_dan": {
-      "title": "Cơ duyên: đan dược di lưu",
-      "text": "['Trong một động phủ sụp đổ gần {place}, giữa tro bụi trăm năm, một bình ngọc vẫn còn niêm phong. Trên nhãn là tên viên đan ngươi cần để phá cảnh.', 'Khi bước qua phế tích một tòa đan đường cũ gần {place}, thần thức ngươi chạm phải một ngăn đá ẩn sau lò luyện đổ nát. Bên trong đặt ngay ngắn một bình linh đan còn nguyên ấn phong.', 'Bên rìa rạn đá ngầm quanh {place}, sóng lớn đánh lộ một hộp ngọc khắc phù bảo tồn. Mở lớp bùn cát ra, trên thân bình hiện rõ tên viên đan phá cảnh ngươi đang mong đợi.']",
-      "log": "{root} tìm thấy bình đan dược di lưu trong động phủ gần {place}."
+      "title": "Fortuitous Encounter: Bequeathed Elixir",
+      "text": "Inside a collapsed ancient cave abode near {place}, amid a century of ash and rubble, a jade bottle remains intact under its seal. Inscribed across its label is the very breakthrough pill you seek.",
+      "log": "{root} uncovered a sealed breakthrough elixir inside a ruined cave abode near {place}.",
+      "choices": [
+        {
+          "label": "Break the seal (Soul Strength)",
+          "success": {
+            "text": "The prohibition dissolves cleanly; the pill inside retains its full potency."
+          },
+          "failure": {
+            "text": "The seal snaps back against your spirit, yet the pill falls into your hands."
+          }
+        },
+        {
+          "label": "Leave it untouched",
+          "success": {
+            "text": "You step back and leave the ruined cave abode behind."
+          }
+        }
+      ]
     },
     "co_duyen_ngo_dao": {
-      "title": "Cơ duyên: hóa thần ngộ đạo",
-      "text": "['Đứng trước biển mây cuộn trào tại {place}, Nguyên Anh trong đan điền ngươi bỗng cộng minh cùng thiên địa. Một tia đạo vận Hóa Thần thoáng hiện giữa khoảnh khắc trời đất giao hòa.', 'Trước tấm bia cổ nứt vỡ bị bỏ quên ở {place}, những nét khắc mờ nhạt bỗng sáng lên trong thần thức ngươi. Giữa tầng mây tĩnh lặng, ranh giới giữa Nguyên Anh và thiên địa chợt hé mở.', 'Đêm sao sáng rực trên vùng đất {place}, linh khí quanh thân ngươi ngừng chảy rồi xoay vần theo nhịp tinh tú. Đạo cơ Hóa Thần vốn xa vời nay chỉ cách ngươi một niệm tĩnh tâm.']",
-      "log": "{root} cảm ngộ đạo cơ Hóa Thần tại {place}."
+      "title": "Fortuitous Encounter: Deity Transformation Epiphany",
+      "text": "Standing before a rolling sea of clouds at {place}, the Nascent Soul within your Dao Source (Đạo Nguyên) suddenly resonates with heaven and earth. A fleeting thread of Deity Transformation (Hóa Thần) Dao rhythm shines forth as sky and land align.",
+      "log": "{root} sensed the Dao foundation of Deity Transformation at {place}.",
+      "choices": [
+        {
+          "label": "Still your mind and contemplate the Great Dao (Comprehension)",
+          "success": {
+            "text": "Your Nascent Soul hums in harmony with heaven and earth; the insight of Deity Transformation etches itself deep into your sea of consciousness."
+          },
+          "failure": {
+            "text": "Your spirit wavers on the edge of a Heart Demon, yet you still grasp a precious fragment of Deity Transformation insight."
+          }
+        },
+        {
+          "label": "Withdraw your awareness and wait",
+          "success": {
+            "text": "You rein in your thoughts and quietly depart as the Dao rhythm dissolves into cloud and wind."
+          }
+        }
+      ]
     },
     "co_dong_phu": {
-      "title": "Cổ động phủ",
-      "text": "Sau vách đá {place} là một động phủ cổ, trên vách khắc đồ hình kinh mạch chưa từng thấy.",
-      "log": "{root} tìm thấy đồ hình cổ trong động phủ tại {place}."
+      "title": "Ancient Cavern",
+      "text": "Behind a sheer cliff at {place} lies an ancient cave abode, its stone walls carved with an unseen diagram of spirit channels.",
+      "log": "{root} uncovered an ancient diagram inside a cave abode at {place}.",
+      "choices": [
+        {
+          "label": "Meditate along the carved diagram (Comprehension)",
+          "success": {
+            "text": "A dormant channel within your body suddenly clears open."
+          },
+          "failure": {
+            "text": "The lines blur before your eyes, yielding nothing."
+          }
+        },
+        {
+          "label": "Depart",
+          "success": {
+            "text": "You leave the cave abode for whoever fate brings next."
+          }
+        }
+      ]
     },
     "thien_co_chi_hinh": {
-      "title": "Thiên cơ chi hình",
-      "text": "Một giấc mộng lạ: dòng khí trong người ngươi vẽ nên một hình chưa ai từng đặt tên.",
-      "log": "{root} chiêm bao thấy thiên cơ đồ hình trong lúc tu hành."
+      "title": "Pattern of Heavenly Secrets",
+      "text": "A strange dream visits your meditation: the flow of qi within you traces a luminous pattern no cultivator has ever named.",
+      "log": "{root} dreamed of a heavenly pattern while cultivating.",
+      "choices": [
+        {
+          "label": "Follow the flow of qi (Soul Strength)",
+          "success": {
+            "text": "An uncharted tract of your spiritual pathways now belongs to you."
+          },
+          "failure": {
+            "text": "You awaken with only a fading echo of the pattern."
+          }
+        },
+        {
+          "label": "Calm your mind and let it pass",
+          "success": {
+            "text": "The dream gently dissolves."
+          }
+        }
+      ]
     },
     "dao_an_co_vat": {
-      "title": "Cổ ngọc Đạo Đồ",
-      "text": "Giữa đống phế vật ở {place}, một phiến ngọc khắc đạo văn cổ tỏa sáng ấm áp khi ngươi chạm vào.",
-      "log": "{root} phát hiện một phiến cổ ngọc khắc đạo văn tại {place}."
+      "title": "Ancient Đạo Đồ Jade",
+      "text": "Amid discarded debris at {place}, a weathered jade tablet etched with an ancient Dao mark (đạo văn) warms with soft light at your touch.",
+      "log": "{root} discovered an ancient jade tablet inscribed with a Dao mark at {place}.",
+      "choices": [
+        {
+          "label": "Contemplate the Dao mark upon the jade (Comprehension)",
+          "success": {
+            "text": "The carved Dao mark turns into streaming light and enters your sea of consciousness, deepening your mastery of the Đạo Đồ."
+          },
+          "failure": {
+            "text": "The ancient jade cracks apart before you finish reading it, leaving only wisps of stray qi."
+          }
+        },
+        {
+          "label": "Stow the jade shard and move on",
+          "success": {
+            "text": "You wrap the jade carefully, unwilling to force comprehension out in the open."
+          }
+        }
+      ]
     },
     "loan_collection": {
-      "title": "Chủ nợ tìm tới đòi linh thạch",
-      "text": "{npc} ({npc_realm}) chặn trước mặt ngươi tại {place}, sắc mặt lạnh băng: \"Khoản linh thạch năm xưa đã quá hạn. Hôm nay ngươi định trả hay định quỵt?\"",
-      "log": "{npc} tìm đến {root} tại {place} để đòi khoản nợ linh thạch."
+      "title": "Creditor Demands Repayment",
+      "text": "{npc} ({npc_realm}) bars your path at {place} with an icy glare: \"That debt of spirit stones is long overdue. Do you intend to pay today, or default?\"",
+      "log": "{npc} confronted {root} at {place} to collect an overdue spirit-stone debt.",
+      "choices": [
+        {
+          "label": "Repay in full and apologize",
+          "success": {
+            "text": "You count out the full sum. {npc}'s expression softens slightly: \"At least you still keep your word.\""
+          }
+        },
+        {
+          "label": "Negotiate for more time (Presence)",
+          "success": {
+            "text": "{npc} snorts coldly yet lets it pass for now: \"Do not make me ask a second time.\""
+          },
+          "failure": {
+            "text": "Losing patience, {npc} delivers a warning palm strike that draws blood."
+          }
+        },
+        {
+          "label": "Refuse and fight",
+          "success": {
+            "text": "You drive {npc} back, though from this day forward the two of you are sworn enemies."
+          },
+          "failure": {
+            "text": "{npc} leaves you badly beaten and strips the spirit stones from your storage pouch."
+          }
+        }
+      ]
     },
     "provoke_duel": {
-      "title": "Sinh tử quyết đấu",
-      "text": "Lời khiêu khích khiến {npc} ({npc_realm}) nổi giận, sát khí tràn ngập {place}. Đối phương đã rút binh khí, chỉ chờ ngươi bước ra nghênh chiến.",
-      "log": "{root} và {npc} bước vào sinh tử quyết đấu tại {place}."
+      "title": "Duel of Life and Death",
+      "text": "Your provocation sends {npc} ({npc_realm}) into a fury as killing intent floods {place}. Weapon already drawn, your foe waits for you to step forward.",
+      "log": "{root} and {npc} entered a life-and-death duel at {place}.",
+      "choices": [
+        {
+          "label": "Accept the mortal duel",
+          "success": {
+            "text": "You overwhelm {npc} completely, forcing your opponent down beneath your blade."
+          },
+          "failure": {
+            "text": "{npc} wounds you grievously and walks away with a cold laugh under the onlookers' gaze."
+          }
+        },
+        {
+          "label": "Rein in your qi and step back",
+          "success": {
+            "text": "You swallow your words and retreat. {npc} flicks a sleeve in contempt, leaving bitter resentment burning in your chest."
+          }
+        }
+      ]
     },
     "threat_ambush": {
-      "title": "Phản kích bất ngờ",
-      "text": "{npc} ({npc_realm}) không chịu khuất phục lời uy hiếp, lập tức bạo khởi ra tay ngay tại {place}!",
-      "log": "{npc} phản kích bất ngờ nhắm vào {root} tại {place}."
+      "title": "Sudden Counterstrike",
+      "text": "Refusing to bow to your threat, {npc} ({npc_realm}) erupts into an immediate attack right here at {place}!",
+      "log": "{npc} launched a sudden counterstrike against {root} at {place}.",
+      "choices": [
+        {
+          "label": "Meet the attack head-on",
+          "success": {
+            "text": "You deflect the ambush and force {npc} stumbling back."
+          },
+          "failure": {
+            "text": "Caught off guard, you absorb a brutal blow and scramble into retreat."
+          }
+        },
+        {
+          "label": "Evade and slip away (Soul Strength)",
+          "success": {
+            "text": "Veiling your presence in a heartbeat, you escape {npc}'s counterstrike."
+          },
+          "failure": {
+            "text": "Too slow to dodge, the shockwave hurls you back with fresh injuries."
+          }
+        }
+      ]
     },
     "on_talk_mac_quy_khu_first": {
-      "title": "Lão giả bên bờ Quy Khư",
-      "text": "{npc} ({npc_realm}) ngồi trước sóng lớn tại {place}, ánh mắt như nhìn xuyên qua hơn nghìn năm hưng phế: \"Ta chỉ đáp một câu hỏi mỗi năm. Hậu bối đến từ biển ngoài, ngươi muốn hỏi điều gì?\"",
-      "log": "{root} lần đầu vấn đạo cùng Mạc Quy Khư tại {place}."
+      "title": "The Elder by Quy Khư's Shore",
+      "text": "{npc} ({npc_realm}) sits facing the surging tide at {place}, eyes seeming to pierce a thousand years of rising and falling sects: \"I answer only one question a year. Junior from beyond the sea, what do you wish to ask?\"",
+      "log": "{root} sought the Dao from Mạc Quy Khư for the first time at {place}.",
+      "choices": [
+        {
+          "label": "Ask about the root of heaven-and-earth spiritual qi (Comprehension)",
+          "success": {
+            "text": "{npc} offers only a few terse sentences, yet they part the clouds over a vast new horizon in your mind."
+          },
+          "failure": {
+            "text": "The elder's words are too abstruse; you catch only a faint resonance."
+          }
+        },
+        {
+          "label": "Listen respectfully to tales from before the sects",
+          "success": {
+            "text": "{npc} smiles and recounts fragments of ancient memory as your heart settles to the rhythm of the waves."
+          }
+        }
+      ]
     },
     "on_talk_thoi_khinh_hong_retreat": {
-      "title": "Vấn tâm trước tĩnh thất",
-      "text": "{npc} ({npc_realm}) đặt chén trà xuống, nhìn thẳng vào mắt ngươi tại {place}: \"Kẻ tu hành vội vã cầu thành thường ngã ngay trước cửa ải. Ngươi nói xem, vì sao ngươi bước lên tiên đồ?\"",
-      "log": "{root} nghe Thôi Khinh Hồng vấn tâm trước tĩnh thất tại {place}."
+      "title": "Questioning the Heart Before the Quiet Chamber",
+      "text": "{npc} ({npc_realm}) sets down the teacup and meets your gaze steadily at {place}: \"Those who rush for quick gains stumble right before the gate. Tell me — why did you step onto the immortal path?\"",
+      "log": "{root} underwent Thôi Khinh Hồng's heart-questioning at {place}.",
+      "choices": [
+        {
+          "label": "Answer with an unshaken heart (Dao Heart)",
+          "success": {
+            "text": "{npc} nods in quiet approval: \"Only an untroubled heart refines pure qi.\" A clear current eases your stray thoughts."
+          },
+          "failure": {
+            "text": "{npc} shakes her head gently: \"Fair words, yet your heart still wavers. Remember today.\""
+          }
+        },
+        {
+          "label": "Bow humbly and take the counsel to heart",
+          "success": {
+            "text": "{npc} speaks softly, offering grounded advice on keeping your foundation steady."
+          }
+        }
+      ]
     },
     "on_talk_so_ngoc_ho_vessel": {
-      "title": "Băng tâm chiếu ảnh",
-      "text": "Hàn khí thanh khiết quanh {npc} ({npc_realm}) khiến không gian tại {place} tĩnh lặng như mặt gương. Bà khẽ hỏi: \"Giữa hỗn loạn trăm tông, ngươi giữ được mấy phần tĩnh khí?\"",
-      "log": "{root} diện kiến Sở Ngọc Hồ giữa hàn khí tại {place}."
+      "title": "Ice-Heart Reflection",
+      "text": "A crystalline chill around {npc} ({npc_realm}) renders the air at {place} still as a mirror. She asks softly: \"Amid the turmoil of a hundred sects, how much stillness can you preserve?\"",
+      "log": "{root} met Sở Ngọc Hồ amid quiet frost at {place}.",
+      "choices": [
+        {
+          "label": "Steady your mind against the frost (Dao Heart)",
+          "success": {
+            "text": "The chill sweeps past without ruffling your spirit. {npc} gives a satisfied nod."
+          },
+          "failure": {
+            "text": "A faint shiver runs through you beneath her cold presence, though you hold your composure."
+          }
+        },
+        {
+          "label": "Salute with measured courtesy",
+          "success": {
+            "text": "{npc} returns your salute: \"Knowing restraint in speech is itself part of cultivation.\""
+          }
+        }
+      ]
     },
     "on_talk_phan_vat_hoa_ledger": {
-      "title": "Sổ vàng Thiên Bảo Trai",
-      "text": "{npc} ({npc_realm}) khép cuốn sổ ngọc, mỉm cười nhìn ngươi tại {place}: \"Khách mới ghé cửa, ta thích thử nhãn lực trước khi bàn chuyện lớn. Theo ngươi, thứ gì ở tu chân giới giữ giá bền nhất?\"",
-      "log": "{root} đàm đạo chữ tín và thương đạo cùng Phan Vật Hoa tại {place}."
+      "title": "The Golden Ledger of Thiên Bảo Trai",
+      "text": "{npc} ({npc_realm}) closes her jade ledger and smiles at you in {place}: \"When a new guest calls, I like to test their eye before talking real business. In the cultivation world, what keeps its value longest?\"",
+      "log": "{root} discussed trust and the merchant's Dao with Phan Vật Hoa at {place}.",
+      "choices": [
+        {
+          "label": "Speak of the flow of spirit stones and kept trust (Presence)",
+          "success": {
+            "text": "{npc} laughs in delight: \"Looking past a single bargain — now that makes an honored guest!\" She gifts you a pouch of spirit stones in welcome."
+          },
+          "failure": {
+            "text": "{npc} smiles faintly: \"Not quite razor-sharp yet, though you have ambition.\""
+          }
+        },
+        {
+          "label": "Offer a modest greeting and promise future trade",
+          "success": {
+            "text": "{npc} enters your name into her guest ledger with warm courtesy."
+          }
+        }
+      ]
     },
     "on_talk_spared_rival": {
-      "title": "Ân bất sát ngày cũ",
-      "text": "Gặp lại ngươi tại {place}, {npc} ({npc_realm}) dừng bước thật lâu rồi chắp tay cúi đầu: \"Trận cũ ngươi đã nương tay giữ lại mạng này. Ân ấy ta vẫn chưa quên.\"",
-      "log": "{root} gặp lại {npc}, người từng được tha mạng năm xưa tại {place}."
+      "title": "Debt of a Spared Life",
+      "text": "Meeting you again at {place}, {npc} ({npc_realm}) pauses for a long moment before clasping hands in a deep bow: \"In our past clash you stayed your hand and spared my life. I have not forgotten that grace.\"",
+      "log": "{root} crossed paths again with {npc}, a rival once spared at {place}.",
+      "choices": [
+        {
+          "label": "Set aside past grievances and forge goodwill",
+          "success": {
+            "text": "{npc} exhales in relief, tension melting away: \"Whenever you have need of me, I shall repay this debt.\""
+          }
+        },
+        {
+          "label": "Nod calmly and urge them to walk rightly",
+          "success": {
+            "text": "{npc} nods solemnly and steps aside to yield the path. Your Dao Heart feels all the clearer."
+          }
+        }
+      ]
     },
     "tien_kiep_co_nhan": {
-      "title": "Cố nhân tiền kiếp",
-      "text": "Tại {place}, {npc} ({npc_realm}) chợt dừng bước nhìn ngươi thật lâu, ánh mắt thoáng hiện nét kinh ngạc: \"Thần thái của đạo hữu... thật giống một cố nhân ta từng quen biết nhiều năm trước.\"",
-      "log": "Cố nhân tiền kiếp {npc} nhận ra thần thái quen thuộc của {root} tại {place}."
+      "title": "Acquaintance from a Past Life",
+      "text": "At {place}, {npc} ({npc_realm}) halts and studies you for a long beat, astonishment flickering in their eyes: \"Fellow Daoist, your bearing... is uncannily like an old friend I knew many years ago.\"",
+      "log": "Past-life acquaintance {npc} recognized a familiar bearing in {root} at {place}.",
+      "choices": [
+        {
+          "label": "Return the greeting calmly and speak of old days (Presence)",
+          "success": {
+            "text": "{npc} sighs softly and breaks into a warm smile: \"Fate spans a thousand miles — let today renew a thread of goodwill.\""
+          },
+          "failure": {
+            "text": "{npc} shakes their head with a light laugh: \"I must be growing old, mistaking strangers for old friends.\""
+          }
+        },
+        {
+          "label": "Take your leave politely without claiming familiarity",
+          "success": {
+            "text": "You clasp hands in farewell; {npc} watches you go in silence before shaking their head and moving on."
+          }
+        }
+      ]
     },
     "tien_kiep_cuu_thu": {
-      "title": "Ánh mắt ngờ vực từ kiếp trước",
-      "text": "Giữa dòng người ở {place}, {npc} ({npc_realm}) đột ngột chắn trước mặt ngươi, giọng trầm lạnh: \"Thủ pháp và khí tức của ngươi mang bóng dáng kẻ từng kết oán với ta năm xưa. Ngươi có quan hệ gì với người ấy?\"",
-      "log": "{npc} ngờ vực khí tức kiếp trước của {root} tại {place}."
+      "title": "Suspicious Gaze from a Past Life",
+      "text": "Amid the crowd at {place}, {npc} ({npc_realm}) abruptly steps across your path, voice low and cold: \"Your mannerisms and aura carry the shadow of an enemy who wronged me years ago. What are you to them?\"",
+      "log": "{npc} grew suspicious of {root}'s past-life aura at {place}.",
+      "choices": [
+        {
+          "label": "Answer with composure and hold your ground (Dao Heart)",
+          "success": {
+            "text": "{npc} narrows their eyes, sizing you up before snorting coldly: \"Uncommon mettle. I will remember your name today.\""
+          },
+          "failure": {
+            "text": "The pressure radiating from {npc} rattles your spirit slightly before they turn away."
+          }
+        },
+        {
+          "label": "Step back to avoid conflict",
+          "success": {
+            "text": "You explain modestly that you are merely a junior newly entered onto the path; {npc} scoffs and waves you off."
+          }
+        }
+      ]
     },
     "tien_kiep_di_vat": {
-      "title": "Dư âm kiếp cũ",
-      "text": "Đi ngang qua {place}, {npc} ({npc_realm}) ngẩn người khi nghe giọng ngươi, bâng khuâng nhắc về một tu sĩ đã khuất năm nào. \"Thói quen và khẩu khí ấy thật khiến người ta hoài niệm.\"",
-      "log": "{npc} bâng khuâng trước dư âm tiền kiếp của {root} tại {place}."
+      "title": "Echoes of a Former Life",
+      "text": "Passing by {place}, {npc} ({npc_realm}) freezes at the sound of your voice, wistfully recalling a cultivator who passed away years ago: \"Those habits and turns of phrase truly stir old memories.\"",
+      "log": "{npc} grew wistful over echoes of a past life in {root} at {place}.",
+      "choices": [
+        {
+          "label": "Sit awhile to hear old tales and befriend them",
+          "success": {
+            "text": "The two of you share cups and converse awhile at {place}; {npc} warms noticeably toward you."
+          }
+        },
+        {
+          "label": "Offer a respectful salute and continue onward",
+          "success": {
+            "text": "You smile in farewell, keeping a quiet distance from ties of a vanished life."
+          }
+        }
+      ]
     },
     "ev_dao_glimpse_natural_pulse": {
       "title": "Heaven-Earth Resonance: A Glimpse of The Way",
       "text": "While attuning your breath and observing the terrain at {place}, the ambient spiritual qi suddenly falls into step with your circulation. Reflections scattered across years of cultivation knit together into a luminous pattern within your mind — the threshold of a Great Way quietly opens before you.",
-      "log": "{root} sensed heaven-and-earth Dao resonance and touched a Glimpse of The Way at {place}."
+      "log": "{root} sensed heaven-and-earth Dao resonance and touched a Glimpse of The Way at {place}.",
+      "choices": [
+        {
+          "label": "Still your heart and gaze upon the Dao pattern within",
+          "success": {
+            "text": "You set aside every stray thought as the Dao visions clarify within your sea of consciousness, ready to choose a Way as your root."
+          }
+        },
+        {
+          "label": "Gather your spirit, turning the insight into cultivation and clarity",
+          "success": {
+            "text": "Setting aside the glimpse for now, you channel that limpid insight into pure cultivation and a calmer heart."
+          }
+        },
+        {
+          "label": "Quietly withdraw and let the Dao rhythm fade on the mountain wind",
+          "success": {
+            "text": "You close your eyes, draw a steady breath, and continue onward with an unhurried heart."
+          }
+        }
+      ]
     },
     "ev_a7p_01": {
       "title": "Stagnant Aperture Before the Bottleneck",
@@ -4986,6 +5581,180 @@
           "label": "Slide the stone slab back over the mouth and leave the stove untouched",
           "success": {
             "text": "The basalt slab clicks home against the mountain wind; at the end of a long cultivation road, a sheltered niche is all most elders ask."
+          }
+        }
+      ]
+    },
+    "ev_insect_swarm_01": {
+      "title": "Iron-Shell Beetle Swarm in the Ore Vein",
+      "text": "From a cool rock crevice near {place} rises a brisk clatter like a hundred tiny iron plates striking together. Holding a light over the cleft, you spot a wild brood of Iron-Shell Beetles gnawing exposed spirit-iron seams, their wing-cases gleaming dull forged grey.",
+      "log": "{root} encountered a wild Iron-Shell Beetle swarm near {place}.",
+      "choices": [
+        {
+          "label": "Extend steady spiritual sense to coax a brood of Iron-Shell Beetles into a jade vessel",
+          "success": {
+            "text": "The lead beetle stills its antennae beneath your measured spiritual sense and guides a young brood into the jade case, their iron shells humming as they accept your mark."
+          },
+          "failure": {
+            "text": "The beetles snap their wing-cases shut and surge upward in a metallic hail, nicking your wrists before you pull clear."
+          }
+        },
+        {
+          "label": "Wait for the swarm to burrow deeper and gather their shed metallic carapaces",
+          "success": {
+            "text": "The cast-off shells and refined ore shavings hold no living spark, yet artificers gladly pay for such dense mineral dust."
+          }
+        },
+        {
+          "label": "Watch how the swarm condenses metal qi from a safe distance, then move on",
+          "success": {
+            "text": "Watching the beetles draw metal qi from bare stone gives you a quiet insight into hardening your own circulation before you depart."
+          }
+        }
+      ]
+    },
+    "ev_insect_swarm_02": {
+      "title": "Frost-Silk Worm Nest in the Hoarfrost",
+      "text": "Beneath a rime-coated bough near {place}, gossamer threads like spun ice veil a hollow trunk. Inside translucent frost cocoons, dozens of pale Frost-Silk Worms exhale thin plumes of cold vapor that glaze the roots in crisp white frost.",
+      "log": "{root} discovered a wild Frost-Silk Worm nest amid the frost at {place}.",
+      "choices": [
+        {
+          "label": "Match their chill breath and lift a live Frost-Silk Worm brood into a cool case",
+          "success": {
+            "text": "Following the rhythm of their cold qi, you detach a fresh cluster of cocoons undisturbed; the Frost-Silk Worms curl peacefully inside your jade box."
+          },
+          "failure": {
+            "text": "A single uneven pulse of qi startles the nest into spitting a mist of bone-numbing frost, forcing you back to steady your blood."
+          }
+        },
+        {
+          "label": "Gather only the shed frost-silk strands along the outer bark",
+          "success": {
+            "text": "The fallen icy strands shimmer with pale azure sheen—handy crafting material without disturbing the slumbering brood."
+          }
+        },
+        {
+          "label": "Meditate outside the frost ring to absorb the crisp stillness, then leave",
+          "success": {
+            "text": "The clear cold radiating from the nest settles your stray thoughts and leaves your meridians noticeably calmer."
+          }
+        }
+      ]
+    },
+    "ev_insect_swarm_03": {
+      "title": "Ember-Wing Moth Swarm Above the Magma Vent",
+      "text": "Flickering orange light spills from a geothermal fissure near {place}, crowned by a swirling cloud of glowing specks. Closer inspection reveals a wild swarm of Ember-Wing Moths drinking rising fire qi, scattering bright ash with every wingbeat.",
+      "log": "{root} encountered a wild Ember-Wing Moth swarm above a heat vent at {place}.",
+      "choices": [
+        {
+          "label": "Brave the scorching draft and lure an Ember-Wing Moth brood into a fire-jade jar",
+          "success": {
+            "text": "Your sturdy constitution holds firm against the searing updraft; drawn to your controlled spark, a vigorous brood files neatly into the heat-sealed vessel."
+          },
+          "failure": {
+            "text": "Ignited wing-dust catches a sudden hot gust and flares across your robes, driving you back with stinging burns."
+          }
+        },
+        {
+          "label": "Scrape crystallized ember-scales from the cooled stone along the rim",
+          "success": {
+            "text": "The bright flakes crusted onto the basalt carry clean fire essence prized by alchemists and refiners alike."
+          }
+        },
+        {
+          "label": "Study how the moths ride the thermal currents from safety, then continue on",
+          "success": {
+            "text": "Observing the moths turn harsh heat into effortless lift yields a subtle insight into refining your own breath."
+          }
+        }
+      ]
+    },
+    "ev_insect_swarm_04": {
+      "title": "Thunder-Needle Hornet Hive in the Charred Tree",
+      "text": "A lightning-split trunk near {place} hums like distant thunder. Inside the scorched hollow, a swarm of violet-striped Thunder-Needle Hornets clings to a resinous comb crackling with tiny arcs of pale static.",
+      "log": "{root} came upon a wild Thunder-Needle Hornet hive near {place}.",
+      "choices": [
+        {
+          "label": "Steady your spiritual sense and isolate the young queen with a Thunder-Needle brood",
+          "success": {
+            "text": "Your sharp spiritual sense pins the young queen before the hive can rally; the hornets sheath their stingers and stream into your insulated bamboo tube."
+          },
+          "failure": {
+            "text": "A handful of sentry hornets dart past your guard like lightning needles, leaving your arm numb for an hour."
+          }
+        },
+        {
+          "label": "Wait for the foragers to depart and harvest the storm-charged resin from the edge",
+          "success": {
+            "text": "The amber clump pried from the outer bark hums with condensed thunder qi—fine raw material for crafting."
+          }
+        },
+        {
+          "label": "Step clear of their patrol perimeter and steady your breath against the static",
+          "success": {
+            "text": "The crisp buzz of lightning qi clears your head, lending a modest boost to your cultivation before you travel on."
+          }
+        }
+      ]
+    },
+    "ev_insect_swarm_05": {
+      "title": "Crimson Gnats and Venom Scarabs Over a Beast Carcass",
+      "text": "In a mist-choked cleft near {place}, two wild spirit-insect swarms clash over the fresh bones of a fallen beast. Overhead swirls a humming red veil of Crimson-Leech Gnats, while emerald-shelled Venom-Jade Scarabs blanket the damp stones below.",
+      "log": "{root} witnessed Crimson-Leech Gnats and Venom-Jade Scarabs clashing at {place}.",
+      "choices": [
+        {
+          "label": "Use the commotion to draw a splinter brood of Crimson-Leech Gnats into a spirit vial",
+          "success": {
+            "text": "Baiting them with a scented qi droplet, you seal the jade vial at the exact moment the splinter swarm turns—forcing the isolated Crimson-Leech Gnats to submit."
+          },
+          "failure": {
+            "text": "The crimson cloud wheels sharply onto your wards, draining a painful measure of blood vitality before you scatter them."
+          }
+        },
+        {
+          "label": "Hold your breath against the miasma and scoop a Venom-Jade Scarab brood into a stone box",
+          "success": {
+            "text": "Your resilient body shrugs off the biting fumes as you sweep a cluster of emerald Venom-Jade Scarabs cleanly into a sealed box."
+          },
+          "failure": {
+            "text": "A burst of jade-green venom mist seeps past your breath-seal, leaving lingering toxicity churning in your meridians."
+          }
+        },
+        {
+          "label": "Circle upwind and slip past both venomous swarms",
+          "success": {
+            "text": "Reading the wind currents keeps you clear of both broods, leaving you wiser to how wild swarms contest spirit-rich prey."
+          }
+        }
+      ]
+    },
+    "ev_insect_swarm_06": {
+      "title": "Spirit-Siphon Cicadas and Shadow-Veil Moths at Dusk",
+      "text": "As twilight settles over the spirit vein near {place}, a crystalline chorus draws ambient qi mist into tiny eddies around an old pine—rare Spirit-Siphon Cicadas. Beside the dark roots, a silent drift of charcoal-winged Shadow-Veil Moths skims the ground, nearly indistinguishable from shifting shadows.",
+      "log": "{root} encountered Spirit-Siphon Cicadas and Shadow-Veil Moths gathering at dusk near {place}.",
+      "choices": [
+        {
+          "label": "Attune your breath to their resonance and coax a Spirit-Siphon Cicada brood onto a jade branch",
+          "success": {
+            "text": "Matching the pulse of their qi-drinking song, you draw a cluster of Spirit-Siphon Cicadas onto your jade sprig as calmly as if it were ancient spirit-wood."
+          },
+          "failure": {
+            "text": "The chorus spikes sharply, scrambling your outer qi circulation and leaving your thoughts unsettled."
+          }
+        },
+        {
+          "label": "Sweep your spiritual sense through the shadows to net a Shadow-Veil Moth brood",
+          "success": {
+            "text": "Seeing past the shimmering decoys, your spiritual sense locks onto the true Shadow-Veil Moths and seals the brood cleanly inside an obsidian box."
+          },
+          "failure": {
+            "text": "Shaken wing-powder weaves illusory reflections across the dusk, leaving your mind rattled as the entire drift melts into night."
+          }
+        },
+        {
+          "label": "Sit quietly and listen to the cicadas as the moths vanish beneath the rising moon",
+          "success": {
+            "text": "One swarm drinks bright qi aloud while the other slips into shadow; that quiet dusk sharpens your comprehension before you rise."
           }
         }
       ]

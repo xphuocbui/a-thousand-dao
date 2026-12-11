@@ -2658,6 +2658,22 @@
     "pack-fang-pounce": {
       "name": "Pack-Fang Pounce (Bầy Thú Hợp Kích)",
       "lore": "One low whistle through clenched teeth sends bonded hounds, hawks, and forest kin surging together so prey has no breath left to face both master and pack."
+    },
+    "staff-sweep-arc": {
+      "name": "Sweeping Staff Arc (Hoành Côn Tảo)",
+      "lore": "A low sweeping cut born among northern mountain wardens; a half-turn of the wrists clears brush and opens an exchange without leaving the guard open."
+    },
+    "staff-ridge-parry": {
+      "name": "Ridge-Pole Parry (Sơn Tích Giá Côn)",
+      "lore": "Timber-framers in the grey-stone foothills lent their ridge-beam brace to the long staff, catching a full charge on the shaft before answering with grounded Earth qi."
+    },
+    "staff-earth-pin": {
+      "name": "Earth-Pinning Ferrule (Định Địa Côn)",
+      "lore": "The cold-iron ferrule drops straight as a bridge-piling ram, pinning the foe's footing beneath a heavy downward shock."
+    },
+    "staff-sky-breaker": {
+      "name": "Cloud-Parting Staff (Phá Vân Trường Côn)",
+      "lore": "A two-handed overhead staff smash handed down by temple guardians, channeling sharp Metal qi into the banded tip to split wards wide open."
     }
   }
 }
