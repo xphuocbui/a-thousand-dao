@@ -985,30 +985,15 @@ func _build_layout() -> void:
 			var steps: int = 5
 			var band: float = 4.0
 			for i in steps:
-				var a: float = (1.0 - float(i) / float(steps)) * 0.28
+				var a: float = (1.0 - float(i) / float(steps)) * 0.22
 				var col := Color(0.09, 0.06, 0.04, a)
 				var off: float = float(i) * band
 				desk_vignette.draw_rect(Rect2(0.0, off, sz.x, band), col)
 				desk_vignette.draw_rect(Rect2(0.0, sz.y - off - band, sz.x, band), col)
 				desk_vignette.draw_rect(Rect2(off, 0.0, band, sz.y), col)
 				desk_vignette.draw_rect(Rect2(sz.x - off - band, 0.0, band, sz.y), col)
-			if _continent_grid != null and _map != null:
-				var sc: float = _map.tile_scale()
-				var map_sz := Vector2(float(_continent_grid.width) * sc, float(_continent_grid.height) * sc)
-				if map_sz.x > 32.0 and map_sz.y > 32.0:
-					var tl: Vector2 = _map.tile_to_local(Vector2i.ZERO) - Vector2(0.5, 0.5) * sc
-					var mr := Rect2(tl, map_sz)
-					# Subtle outer drop-shadow so the parchment map sits inset on the lacquer table.
-					desk_vignette.draw_rect(mr.grow(5.0), Color(0.03, 0.02, 0.01, 0.14), false, 3.0)
-					desk_vignette.draw_rect(mr.grow(3.0), Color(0.03, 0.02, 0.01, 0.26), false, 2.5)
-					desk_vignette.draw_rect(mr.grow(1.5), Color(0.04, 0.02, 0.01, 0.50), false, 1.5)
-					# Crisp 2px antique-gold (#9E7C42 @ 55% alpha) inner frame hugging the rendered map bounds.
-					desk_vignette.draw_rect(mr.grow(-1.0), Color("#9E7C42", 0.55), false, 2.0)
-					desk_vignette.draw_rect(mr.grow(-3.5), Color("#D9B368", 0.24), false, 1.0)
-					return
-			desk_vignette.draw_rect(Rect2(Vector2(2.0, 2.0), sz - Vector2(4.0, 4.0)), Color("#9E7C42", 0.42), false, 2.0)
+			desk_vignette.draw_rect(Rect2(Vector2(2.0, 2.0), sz - Vector2(4.0, 4.0)), Color("#9E7C42", 0.35), false, 2.0)
 	)
-	_map.draw.connect(desk_vignette.queue_redraw)
 	add_child(desk_vignette)
 
 	var full_backdrop_host := Control.new()
