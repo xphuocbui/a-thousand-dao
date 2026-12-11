@@ -882,9 +882,10 @@ def build_cast_phase_prompt(
             )
         else:
             target_age = min(74, base_ap_age + 8)
+            hair_age_desc = "hair" if sex_code == "f" else "hair/beard"
             stage_desc = (
                 f"in grand war-council / formal patriarch splendor appearing about {target_age} — deeper dignified "
-                f"weathering, fuller silver-grey streaks in hair/beard, and imposing gravitas while preserving "
+                f"weathering, fuller silver-grey streaks in {hair_age_desc}, and imposing gravitas while preserving "
                 f"{pron} EXACT facial identity, eye shape, nose, and brows"
             )
             robes_desc = (
@@ -936,9 +937,10 @@ def build_cast_phase_prompt(
             )
         else:
             target_age = min(84, base_ap_age + 14)
+            snow_hair_desc = "snow-white/silver hair" if sex_code == "f" else "snow-white/silver hair and beard"
             stage_desc = (
                 f"transcendent half-step immortal patriarch/matriarch majesty appearing about {target_age} — full "
-                f"gleaming snow-white/silver hair and beard, serene weathered nobility illuminated by ethereal "
+                f"gleaming {snow_hair_desc}, serene weathered nobility illuminated by ethereal "
                 f"spirit-light, awe-inspiring eyes, while keeping {pron} EXACT facial identity and bone structure "
                 f"immediately recognisable"
             )

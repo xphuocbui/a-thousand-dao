@@ -36,6 +36,7 @@ from __future__ import annotations
 
 import argparse
 import concurrent.futures
+import hashlib
 import importlib.util
 import io
 import json
@@ -105,26 +106,51 @@ BUNDLED_FONT_FILES: tuple[str, ...] = (
     "fonts/cjk/noto_serif_cjk_subset.otf",
 )
 
-DIST_CONFIG_JS = """/**
- * Cultivation World Compendium — Runtime Site Configuration (dist build).
- *
- * Packaged by `tools/site/build_site.py --dist` for standalone static hosting
- * (GitHub Pages, Netlify, local offline zip, etc.).
- */
-window.SITE_CONFIG = {
-  mediaBaseFromRoot: "./media",
-  mediaBaseFromPage: "../media",
-  buildMode: "dist"
-};
-"""
+def _compute_media_version() -> str:
+    h = hashlib.sha256()
+    for p in (ASSETS_DIR / "portraits" / "portraits.json", SITE_DATA_DIR / "characters.data.js"):
+        if p.is_file():
+            h.update(p.read_bytes())
+    return h.hexdigest()[:10]
+
+
+def _render_dist_config_js(has_portrait_thumbs: bool = False, media_version: str = "") -> str:
+    thumbs_literal = "true" if has_portrait_thumbs else "false"
+    lines = [
+        '  mediaBaseFromRoot: "./media",',
+        '  mediaBaseFromPage: "../media",',
+        '  buildMode: "dist",',
+        f"  hasPortraitThumbs: {thumbs_literal}",
+    ]
+    if media_version:
+        lines[-1] += ","
+        lines.append(f"  mediaVersion: {json.dumps(str(media_version))}")
+    body = "\n".join(lines)
+    return (
+        "/**\n"
+        " * Cultivation World Compendium — Runtime Site Configuration (dist build).\n"
+        " *\n"
+        " * Packaged by `tools/site/build_site.py --dist` for standalone static hosting\n"
+        " * (GitHub Pages, Netlify, local offline zip, etc.).\n"
+        " */\n"
+        "window.SITE_CONFIG = {\n"
+        f"{body}\n"
+        "};\n"
+    )
+
+
+DIST_CONFIG_JS = _render_dist_config_js(has_portrait_thumbs=False)
 
 # Strict zero-blur web-optimization parameters (used only with --dist --web-optimize)
 WEB_OPT_MAP_JPEG_QUALITY: int = 86
 WEB_OPT_MAP_MIN_SAVINGS_RATIO: float = 0.05  # Keep original verbatim unless >= 5% smaller
-WEB_OPT_PORTRAIT_FULLRES_QUALITY: int = 88
-WEB_OPT_PORTRAIT_RETINA_QUALITY: int = 86
+WEB_OPT_PORTRAIT_FULLRES_QUALITY: int = 80
+WEB_OPT_PORTRAIT_RETINA_QUALITY: int = 80
 WEB_OPT_PORTRAIT_WEBP_METHOD: int = 5
 WEB_OPT_PORTRAIT_RETINA_MAX_SIZE: tuple[int, int] = (768, 1152)
+WEB_OPT_PORTRAIT_THUMB_MAX_SIZE: tuple[int, int] = (320, 480)
+WEB_OPT_PORTRAIT_THUMB_QUALITY: int = 78
+WEB_OPT_PORTRAIT_THUMB_PREFIXES: tuple[str, ...] = ("portraits/cast/", "portraits/tribulation/")
 WEB_OPT_PLACE_BANNER_QUALITY: int = 82
 WEB_OPT_PLACE_BANNER_WEBP_METHOD: int = 5
 WEB_OPT_PLACE_BANNER_MAX_SIZE: tuple[int, int] = (1280, 720)
@@ -133,8 +159,8 @@ DEFAULT_WEB_OPT_JOBS: int = min(8, os.cpu_count() or 4)
 WEB_OPT_CATEGORIES: tuple[tuple[str, str, str], ...] = (
     ("map_jpeg", "Maps (JPEG, native px, prog q=86)", "native px, prog JPEG q=86 (>=5% saved)"),
     ("lossless_png", "Icons/Symbols/Stages (PNG, lossless)", "native px, lossless PNG optimize"),
-    ("portrait_fullres", "Tier-A/Beast/Trib Portraits (native)", "native 1024x1536 WebP q=88"),
-    ("portrait_retina", "Tier-B/C Portraits (WebP retina)", "768x1152 LANCZOS WebP q=86"),
+    ("portrait_fullres", "Tier-A/Beast/Trib Portraits (native)", "native 1024x1536 WebP q=80"),
+    ("portrait_retina", "Tier-B/C Portraits (WebP retina)", "768x1152 LANCZOS WebP q=80"),
     ("place_banner", "Place Paintings (WebP 1280x720)", "1280x720 LANCZOS WebP q=82"),
     ("verbatim", "Verbatim Media (sprites/fonts/other)", "byte-for-byte verbatim copy"),
 )
@@ -1170,6 +1196,71 @@ def optimize_media_file(
     }
 
 
+def _is_portrait_thumb_candidate(rel: str) -> bool:
+    """Return True if `rel` is a WebP cast or tribulation portrait eligible for a lightweight thumb."""
+    rel_norm = rel.strip().replace("\\", "/").lstrip("/")
+    if rel_norm.startswith("assets/"):
+        rel_norm = rel_norm[len("assets/"):]
+    return (
+        Path(rel_norm).suffix.lower() == ".webp"
+        and rel_norm.startswith(WEB_OPT_PORTRAIT_THUMB_PREFIXES)
+    )
+
+
+def portrait_thumb_rel(rel: str) -> str:
+    """Map `portraits/<rest>` to `portraits/thumbs/<rest>`."""
+    rel_norm = rel.strip().replace("\\", "/").lstrip("/")
+    if rel_norm.startswith("assets/"):
+        rel_norm = rel_norm[len("assets/"):]
+    rest = rel_norm[len("portraits/"):] if rel_norm.startswith("portraits/") else rel_norm
+    return f"portraits/thumbs/{rest}"
+
+
+def generate_portrait_thumb(src: Path, dst: Path, rel: str) -> dict[str, Any]:
+    """Generate a lightweight WebP thumbnail (<= 320x480, q=78) for a portrait asset."""
+    try:
+        from PIL import Image  # noqa: PLC0415
+    except ImportError as exc:
+        raise RuntimeError(
+            "Pillow is required for --web-optimize. Install it with: python -I -m pip install pillow"
+        ) from exc
+
+    lanczos = getattr(Image, "Resampling", Image).LANCZOS
+    max_w, max_h = WEB_OPT_PORTRAIT_THUMB_MAX_SIZE
+    orig_bytes = src.stat().st_size
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    buf = io.BytesIO()
+
+    with Image.open(src) as im:
+        orig_size = im.size
+        if orig_size[0] > max_w or orig_size[1] > max_h:
+            scale = min(max_w / orig_size[0], max_h / orig_size[1])
+            tw = max(1, round(orig_size[0] * scale))
+            th = max(1, round(orig_size[1] * scale))
+            img_out = im.resize((tw, th), lanczos)
+            out_size = (tw, th)
+        else:
+            img_out = im
+            out_size = orig_size
+        img_out.save(
+            buf,
+            format="WEBP",
+            quality=WEB_OPT_PORTRAIT_THUMB_QUALITY,
+            method=WEB_OPT_PORTRAIT_WEBP_METHOD,
+        )
+        out_data = buf.getvalue()
+
+    dst.write_bytes(out_data)
+    return {
+        "rel": rel,
+        "thumb_rel": portrait_thumb_rel(rel),
+        "orig_bytes": orig_bytes,
+        "out_bytes": len(out_data),
+        "orig_size": orig_size,
+        "out_size": out_size,
+    }
+
+
 def _detected_wasm_artifacts(site_files: list[Path]) -> list[str]:
     """List present WASM engine and library data files included in `site_files`."""
     wanted = (
@@ -1225,6 +1316,7 @@ def package_dist(
             return 0
 
         fullres_portraits = load_fullres_portrait_paths()
+        thumb_rels = [rel for rel in media_files if _is_portrait_thumb_candidate(rel)]
         cat_counts: dict[str, int] = {k: 0 for k, _, _ in WEB_OPT_CATEGORIES}
         cat_bytes: dict[str, int] = {k: 0 for k, _, _ in WEB_OPT_CATEGORIES}
         for rel in media_files:
@@ -1248,10 +1340,18 @@ def package_dist(
             f"  Total input : {len(site_files) + len(media_files):,} files "
             f"({total_bytes / (1024 * 1024):.2f} MB)"
         )
+        lines.append(
+            f"  Thumbs      : {len(thumb_rels):,} portrait thumbnails "
+            f"(<={WEB_OPT_PORTRAIT_THUMB_MAX_SIZE[0]}x{WEB_OPT_PORTRAIT_THUMB_MAX_SIZE[1]} "
+            f"LANCZOS WebP q={WEB_OPT_PORTRAIT_THUMB_QUALITY})"
+        )
         lines.append("  Sharpness   : 0 map/icon downscales (Tier-A/Beast portraits stay native 1024x1536)")
         lines.append(f"  WASM assets : {wasm_label}")
         lines.append("  GitHub Pages: writes empty .nojekyll")
-        lines.append("  Config mode : buildMode='dist' (mediaBaseFromRoot='./media', mediaBaseFromPage='../media')")
+        lines.append(
+            "  Config mode : buildMode='dist' (mediaBaseFromRoot='./media', "
+            "mediaBaseFromPage='../media', hasPortraitThumbs=true)"
+        )
         print("\n".join(lines))
         return 0
 
@@ -1272,9 +1372,14 @@ def package_dist(
         dst.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(src, dst)
 
+    media_version = _compute_media_version()
     cfg_dst = resolved_out / "assets" / "config.js"
     cfg_dst.parent.mkdir(parents=True, exist_ok=True)
-    cfg_dst.write_text(DIST_CONFIG_JS, encoding="utf-8")
+    cfg_dst.write_text(
+        _render_dist_config_js(has_portrait_thumbs=web_optimize, media_version=media_version),
+        encoding="utf-8",
+        newline="\n",
+    )
 
     # Always write empty .nojekyll for GitHub Pages compatibility
     nojekyll_dst = resolved_out / ".nojekyll"
@@ -1299,8 +1404,10 @@ def package_dist(
         return 0
 
     fullres_portraits = load_fullres_portrait_paths()
+    thumb_rels = [rel for rel in media_files if _is_portrait_thumb_candidate(rel)]
     # Pre-create parent directories cleanly before parallel worker execution
     parent_dirs = {(resolved_out / "media" / rel).parent for rel in media_files}
+    parent_dirs.update((resolved_out / "media" / portrait_thumb_rel(rel)).parent for rel in thumb_rels)
     for pdir in sorted(parent_dirs):
         pdir.mkdir(parents=True, exist_ok=True)
 
@@ -1308,9 +1415,11 @@ def package_dist(
         key: {"files": 0, "orig_bytes": 0, "out_bytes": 0, "optimized": 0, "downscaled": 0}
         for key, _, _ in WEB_OPT_CATEGORIES
     }
+    thumb_count = 0
+    thumb_bytes = 0
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=worker_jobs) as pool:
-        futs = [
+        media_futs = [
             pool.submit(
                 optimize_media_file,
                 ASSETS_DIR / rel,
@@ -1320,7 +1429,16 @@ def package_dist(
             )
             for rel in media_files
         ]
-        for fut in concurrent.futures.as_completed(futs):
+        thumb_futs = [
+            pool.submit(
+                generate_portrait_thumb,
+                ASSETS_DIR / rel,
+                resolved_out / "media" / portrait_thumb_rel(rel),
+                rel,
+            )
+            for rel in thumb_rels
+        ]
+        for fut in concurrent.futures.as_completed(media_futs):
             res = fut.result()
             st = cat_stats[res["category"]]
             st["files"] += 1
@@ -1330,6 +1448,10 @@ def package_dist(
                 st["optimized"] += 1
             if res["downscaled"]:
                 st["downscaled"] += 1
+        for fut in concurrent.futures.as_completed(thumb_futs):
+            tres = fut.result()
+            thumb_count += 1
+            thumb_bytes += int(tres["out_bytes"])
 
     map_icon_downscales = (
         cat_stats["map_jpeg"]["downscaled"] + cat_stats["lossless_png"]["downscaled"]
@@ -1345,7 +1467,7 @@ def package_dist(
     final_site_bytes = sum(
         (resolved_out / src.relative_to(SITE_DIR)).stat().st_size for src in site_files
     )
-    opt_total_bytes = final_site_bytes + opt_media_bytes
+    opt_total_bytes = final_site_bytes + opt_media_bytes + thumb_bytes
     total_saved_pct = ((total_bytes - opt_total_bytes) / total_bytes * 100.0) if total_bytes else 0.0
 
     lines = [
@@ -1360,12 +1482,22 @@ def package_dist(
         pct = ((st["orig_bytes"] - st["out_bytes"]) / st["orig_bytes"] * 100.0) if st["orig_bytes"] else 0.0
         lines.append(f"  {label:<40} {st['files']:>7,} {orig_mb:>9.2f}M {opt_mb:>9.2f}M {pct:>7.1f}%")
     lines.append(
+        f"  {'Portrait Thumbs (<=320x480 WebP q=78)':<40} {thumb_count:>7,} "
+        f"{0.0:>9.2f}M {thumb_bytes / (1024 * 1024):>9.2f}M {'derived':>8}"
+    )
+    lines.append(
         f"  {'Site Code/Data/WASM (verbatim)':<40} {len(site_files):>7,} "
         f"{site_bytes / (1024 * 1024):>9.2f}M {final_site_bytes / (1024 * 1024):>9.2f}M {0.0:>7.1f}%"
     )
     lines.append(
-        f"  {'TOTAL BUNDLE':<40} {len(site_files) + len(media_files):>7,} "
+        f"  {'TOTAL BUNDLE':<40} {len(site_files) + len(media_files) + thumb_count:>7,} "
         f"{total_bytes / (1024 * 1024):>9.2f}M {opt_total_bytes / (1024 * 1024):>9.2f}M {total_saved_pct:>7.1f}%"
+    )
+    lines.append(
+        f"  Thumbs      : {thumb_count:,} portrait thumbnails "
+        f"({thumb_bytes / (1024 * 1024):.2f} MB, "
+        f"<={WEB_OPT_PORTRAIT_THUMB_MAX_SIZE[0]}x{WEB_OPT_PORTRAIT_THUMB_MAX_SIZE[1]} "
+        f"WebP q={WEB_OPT_PORTRAIT_THUMB_QUALITY})"
     )
     lines.append(
         f"  Sharpness   : 0 map/icon downscales "
