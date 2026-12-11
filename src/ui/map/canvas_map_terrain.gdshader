@@ -113,16 +113,20 @@ void fragment() {
 	vec2 safe_fine = max(fine, vec2(1e-4));
 	vec2 safe_grid = max(grid, vec2(1e-4));
 	vec2 t = (px - map_origin) / safe_px;               // game tile coordinates
-	vec2 fu = t * 4.0 / safe_fine;                      // data uv
+	float out_dist = length(max(vec2(0.0) - t, vec2(0.0)) + max(t - safe_grid, vec2(0.0)));
+	bool inside = out_dist <= 0.0;
+	vec2 fu = clamp(t * 4.0 / safe_fine, vec2(0.0), vec2(1.0));  // data uv clamped to avoid edge artifacts
 	vec2 nz = texture(noise_map, t * 0.07).rg * 2.0 - 1.0;
 	vec2 nz2 = texture(noise_map, t * 0.43 + vec2(0.53, 0.29)).rg * 2.0 - 1.0;
-	float e = texture(elev_map, fu).r;
-	vec2 rl = texture(relief_map, fu).rg;
+	float raw_e = texture(elev_map, fu).r;
+	float edge_e = min(raw_e, -120.0);
+	float e = inside ? raw_e : mix(edge_e, -depth_full, smoothstep(0.0, 48.0, out_dist));
+	vec2 rl = inside ? texture(relief_map, fu).rg : vec2(0.5, 0.0);
 	float slope = rl.g * 0.25;
 	vec2 uv = t / max(tex_tiles, 1e-4);
 	vec2 uv_dx = dFdx(uv);
 	vec2 uv_dy = dFdy(uv);
-	vec3 land;
+	vec3 land = vec3(0.0);
 	vec3 rock = vec3(0.0);
 	if (!painted_land) {   // a uniform branch: live painted mode skips all ~16 procedural land/biome fetches
 		// land: blend the four nearest data cells' textures, borders broken up by noise and by the textures' own light
@@ -152,20 +156,20 @@ void fragment() {
 		float snow = smoothstep(snow_from, snow_full, e + nz.y * 300.0) * (1.0 - smoothstep(0.55, 0.9, slope) * 0.5);
 		land = mix(land, tex_at(uv, 15.0) * 1.05, snow);
 		land *= mix(1.0, clamp(rl.r * 2.0, 0.35, 1.6), relief);
-	} else {
+	} else if (inside) {
 		land = texture(TEXTURE, UV).rgb;
 	}
 	// seasonal snow (alive layer): where this season's temperature is below snow_on_c, a paper-white wash with fine
 	// blue ink hatching; the edge wanders with the noise so it is not a contour line
-	if (snow_strength > 0.001) {
-		float tc = texture(temp_map, t / safe_grid).r * 127.5 - 50.0 + snow_shift_c + (nz.x * 0.8 + nz2.y * 0.4) * 1.2;
+	if (inside && snow_strength > 0.001) {
+		float tc = texture(temp_map, clamp(t / safe_grid, vec2(0.0), vec2(1.0))).r * 127.5 - 50.0 + snow_shift_c + (nz.x * 0.8 + nz2.y * 0.4) * 1.2;
 		float sn = (1.0 - smoothstep(snow_full_c, snow_on_c, tc)) * snow_strength;   // edges in order: full (colder) < on
 		float hatch = smoothstep(0.82, 0.95, sin((t.x * 0.9 + t.y * 0.5) * 18.0 + nz2.x * 2.0) * 0.5 + 0.5);
 		land = mix(land, mix(snow_col, snow_hatch_col, hatch * 0.35) * (0.96 + 0.08 * nz2.y), sn);
 	}
 	// rivers
-	float rv = texture(river_map, fu).r;   // traced lines: no noise offset, so a river never breaks
-	float river_mask = smoothstep(river_cut, river_cut + 0.18, rv) * river_strength;
+	float rv = inside ? texture(river_map, fu).r : 0.0;   // traced lines: no noise offset, so a river never breaks
+	float river_mask = inside ? smoothstep(river_cut, river_cut + 0.18, rv) * river_strength : 0.0;
 	if (river_mask > 0.001) {
 		// rivers from the traced lines (connected exactly as the data): drawn by the game over painted land too; the
 		// alive layer moves a slow light shimmer along them
@@ -174,9 +178,9 @@ void fragment() {
 		land = mix(land, rcol, river_mask);
 	}
 	// Path A: terrain-integrated GPU Linh Khí flow (ink-line preserved, elevation/slope/river occluded, zero decals)
-	vec2 qi_uv = t / safe_grid;
-	vec4 qi_c = texture(qi_color_map, qi_uv);
-	float qi_str = qi_c.a * qi_essence_strength;
+	vec2 qi_uv = clamp(t / safe_grid, vec2(0.0), vec2(1.0));
+	vec4 qi_c = inside ? texture(qi_color_map, qi_uv) : vec4(0.0);
+	float qi_str = inside ? qi_c.a * qi_essence_strength : 0.0;
 	vec4 qi_flow = vec4(0.0);
 	float qi_filaments = 0.0;
 	if (qi_str > 0.004) {
@@ -248,8 +252,9 @@ void fragment() {
 		land += qi_core * clamp(thread_a * 0.07, 0.0, 0.07);
 	}
 	// water: depth colour, the sea texture's ripples, shallows and surf along the true coast
-	float d = texture(coast_map, fu).r + nz.x * 0.08;  // + water, tiles
-	float water_cov = smoothstep(-0.02, 0.02, d);
+	float raw_d = texture(coast_map, fu).r + nz.x * 0.08;
+	float d = inside ? raw_d : (max(raw_d, 0.6) + out_dist);  // + water, tiles
+	float water_cov = inside ? smoothstep(-0.02, 0.02, d) : 1.0;
 	vec3 water = deep_col;
 	if (water_cov > 0.001) {
 		float depth = max(0.0, -min(e, 0.0));
@@ -284,7 +289,7 @@ void fragment() {
 		}
 	}
 	// shores: a thin pale beach where the coast is gentle, rock where it is steep; the land darkens at the waterline
-	float shore = smoothstep(-0.22, -0.04, d) * (1.0 - smoothstep(-0.04, 0.0, d) * 0.3);
+	float shore = inside ? smoothstep(-0.22, -0.04, d) * (1.0 - smoothstep(-0.04, 0.0, d) * 0.3) : 0.0;
 	if (shore > 0.001) {
 		float steep = smoothstep(0.15, 0.35, slope);
 		if (painted_land && steep > 0.001) {
@@ -292,7 +297,7 @@ void fragment() {
 		}
 		land = mix(land, mix(beach_col * (0.9 + 0.2 * nz2.y), rock, steep), shore * 0.75);
 	}
-	float wet = smoothstep(-0.06, 0.0, d);
+	float wet = inside ? smoothstep(-0.06, 0.0, d) : 0.0;
 	land *= 1.0 - 0.15 * wet;
 	vec3 col = mix(land, water, water_cov);
 	// an ink line on the true coast (paper style): darkest at d = 0, about ink_width tiles wide
@@ -303,6 +308,5 @@ void fragment() {
 		float cl = texture(noise_map, cw).r * 0.65 + texture(noise_map, cw * 2.3 + vec2(0.41, 0.79)).g * 0.35;
 		col *= 1.0 - smoothstep(cloud_cover, cloud_cover + 0.18, cl) * cloud_shadow;
 	}
-	bool inside = t.x >= 0.0 && t.y >= 0.0 && t.x < grid.x && t.y < grid.y;
-	COLOR = vec4(clamp(inside ? col : deep_col, vec3(0.0), vec3(1.0)), 1.0);
+	COLOR = vec4(clamp(col, vec3(0.0), vec3(1.0)), 1.0);
 }

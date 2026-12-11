@@ -580,8 +580,8 @@ func set_layers(layers: Array) -> void:
 func _draw() -> void:
 	if not _ready_ok:
 		return
+	draw_rect(Rect2(Vector2.ZERO, size), Color.WHITE)
 	if not is_painted():
-		draw_rect(Rect2(Vector2.ZERO, size), Color.WHITE)
 		return
 	for l in _layers:
 		if l[2] == null:
