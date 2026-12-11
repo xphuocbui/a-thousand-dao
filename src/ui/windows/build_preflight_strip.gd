@@ -218,7 +218,56 @@ static func apply_stat_tile_override(
 	)
 
 
-## Builds a compact inline pill (`error` / `warn` / `ok` / `neutral`) with optional vector icon.
+## Resolves a [UiSymbols] ID from an explicit [param icon_kind] (or legacy MicroIcon tag) and pill [param tone].
+static func _resolve_sym_id(icon_kind: String, tone: String) -> String:
+	var k: String = icon_kind.strip_edges().to_lower()
+	match k:
+		"lock":
+			return "status_lock"
+		"warn":
+			return "status_warn"
+		"strike":
+			return "sym_cross_no"
+		"ok", "check", "ready":
+			return "sym_check_ok"
+		"cost", "stones", "res_linh_thach", "lt":
+			return "lt"
+		"time", "seasons":
+			return "sym_time"
+		"realm", "gate", "cult", "cultivation":
+			return "cultivation"
+	if k != "" and UiSymbols.path(k) != "":
+		return k
+	match tone:
+		"ok":
+			return "sym_check_ok"
+		"error":
+			return "sym_cross_no"
+		"warn":
+			return "status_warn"
+		"neutral":
+			return "status_combat"
+	return ""
+
+
+static func _stat_override_sym_id(stat_key: String, is_err: bool) -> String:
+	match stat_key.strip_edges().to_lower():
+		"block", "block_rating":
+			return "sym_def"
+		"crit", "crit_chance":
+			return "sym_crit"
+		"ward_strength", "ward_pts", "ward_layer":
+			return "sym_ward"
+		"passive_qi_regen", "qi":
+			return "sym_qi"
+		"evade", "dodge":
+			return "sym_dodge"
+		"healing_taken", "hregen", "health":
+			return "sym_hp"
+	return "sym_cross_no" if is_err else "status_warn"
+
+
+## Builds a Paradox `_UI.icon_pill()` chip (`error` / `warn` / `ok` / `neutral`) with painted [UiSymbols] icon.
 static func make_pill(
 	parent: Control,
 	text: String,
@@ -244,18 +293,86 @@ static func make_pill(
 			bg = COL_OK_BG
 			edge = COL_OK_EDGE
 			fg = COL_OK_TEXT
-	var sb := _UI.sb(bg, edge, 1, 3, 6.0, 2.0)
-	var p := _UI.panel(parent, sb, pill_name)
-	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var hb := _UI.hbox(p, 4)
-	hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if icon_kind != "":
+	var sym_id: String = _resolve_sym_id(icon_kind, tone)
+	var icon_px: int = clampi(font_px + 3, 14, 18)
+	var p: PanelContainer = _UI.icon_pill(parent, sym_id, text, bg, edge, fg, font_px, icon_px, pill_name)
+	if sym_id == "" and icon_kind != "" and p.get_child_count() > 0 and p.get_child(0) is HBoxContainer:
+		var hb: HBoxContainer = p.get_child(0) as HBoxContainer
 		hb.add_child(MicroIcon.new(icon_kind, edge, float(font_px)))
-	var lbl := _UI.lbl(hb, text, font_px, fg)
-	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hb.move_child(hb.get_child(hb.get_child_count() - 1), 0)
 	if tip != null:
+		p.mouse_filter = Control.MOUSE_FILTER_STOP
 		TooltipLayer.set_tip(p, tip)
 	return p
+
+
+## Builds a wrapping row of Paradox `_UI.icon_pill()` chips for stone cost, seasons, realm/prerequisite gates,
+## and Ready (jade) / Short (cinnabar) status badges.
+static func build_cost_gate_chips(parent: Control, cfg: Dictionary, font_px: int = 12) -> HFlowContainer:
+	var flow := _UI.hflow(parent, 6, 4, "PreflightCostGateRow")
+	flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var icon_px: int = clampi(font_px + 3, 14, 18)
+	var cost_txt: String = str(cfg.get("cost_text", ""))
+	if cost_txt == "" and cfg.has("cost_lt"):
+		cost_txt = "%s LT" % _UI.fmt_int(int(cfg.get("cost_lt", 0)))
+	if cost_txt != "":
+		var cost_ok: bool = bool(cfg.get("cost_ok", true))
+		_UI.icon_pill(
+			flow,
+			"lt",
+			cost_txt,
+			COL_NEUTRAL_BG if cost_ok else COL_ERR_BG,
+			COL_NEUTRAL_EDGE if cost_ok else COL_ERR_EDGE,
+			COL_NEUTRAL_TEXT if cost_ok else COL_ERR_TEXT,
+			font_px,
+			icon_px,
+			"PreflightCostChip"
+		)
+	var time_txt: String = str(cfg.get("seasons_text", ""))
+	if time_txt == "" and int(cfg.get("seasons", 0)) > 0:
+		var n_s: int = int(cfg.get("seasons", 0))
+		time_txt = "%d %s" % [n_s, "season" if n_s == 1 else "seasons"]
+	if time_txt != "":
+		_UI.icon_pill(
+			flow,
+			"sym_time",
+			time_txt,
+			COL_NEUTRAL_BG,
+			COL_NEUTRAL_EDGE,
+			COL_NEUTRAL_TEXT,
+			font_px,
+			icon_px,
+			"PreflightSeasonsChip"
+		)
+	var gate_txt: String = str(cfg.get("realm_gate", cfg.get("prereq_gate", "")))
+	if gate_txt != "":
+		var gate_ok: bool = bool(cfg.get("gate_ok", true))
+		_UI.icon_pill(
+			flow,
+			"cultivation" if gate_ok else "status_lock",
+			gate_txt,
+			COL_OK_BG if gate_ok else COL_ERR_BG,
+			COL_OK_EDGE if gate_ok else COL_ERR_EDGE,
+			COL_OK_TEXT if gate_ok else COL_ERR_TEXT,
+			font_px,
+			icon_px,
+			"PreflightGateChip"
+		)
+	if cfg.has("ready"):
+		var is_ready: bool = bool(cfg.get("ready", false))
+		var st_txt: String = str(cfg.get("ready_text", "Ready" if is_ready else "Short"))
+		_UI.icon_pill(
+			flow,
+			"sym_check_ok" if is_ready else "status_warn",
+			st_txt,
+			COL_OK_BG if is_ready else COL_ERR_BG,
+			COL_OK_EDGE if is_ready else COL_ERR_EDGE,
+			COL_OK_TEXT if is_ready else COL_ERR_TEXT,
+			font_px,
+			icon_px,
+			"PreflightReadyChip"
+		)
+	return flow
 
 
 ## Builds the compact inline Match / Inactive pill for E9 notable or gear rows.
@@ -280,7 +397,7 @@ static func make_match_pill(
 		shown = "✓ " + shown
 	else:
 		shown = "✗ " + shown
-	return make_pill(parent, shown, tone, pill_name, "", null, 11)
+	return make_pill(parent, shown, tone, pill_name, "sym_check_ok" if tone == "ok" else "sym_cross_no", null, 11)
 
 
 ## Builds the Combat Tab Pre-Flight Summary Strip (`BuildPreflightStrip`) covering E7, E8, E9, E10.
@@ -301,11 +418,19 @@ static func build_summary_strip(
 	)
 	var root_box := _UI.vbox(strip, 6 if not compact else 4, "PreflightBody", true)
 
-	# 1. Header row: Title + Active Arts X / Y badge + status pill
+	# 1. Header row: Painted icon + Title + Active Arts X / Y badge + Ready/Issues status pill
 	var head: Container = _UI.hflow(root_box, 8, 4, "PreflightHeader") if compact else _UI.hbox(root_box, 8, "PreflightHeader")
 	head.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var title_lbl := _UI.lbl(head, pf_text(loc_ref, "ui.preflight.title"), 14 if not compact else 13, Color("#F4E5C0"))
+	var title_box := _UI.hbox(head, 5)
+	title_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var title_ic: Texture2D = UiSymbols.tex("status_combat")
+	if title_ic != null:
+		var ttr := _UI.tex_rect(title_box, title_ic, Vector2(16, 16))
+		ttr.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		ttr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var title_lbl := _UI.lbl(title_box, pf_text(loc_ref, "ui.preflight.title"), 14 if not compact else 13, Color("#F4E5C0"))
 	title_lbl.name = "PreflightTitle"
+	title_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	if not compact:
 		var sp := Control.new()
 		sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -313,30 +438,64 @@ static func build_summary_strip(
 	var ratio_s: String = str(preflight.get("active_art_ratio", "0 / 0"))
 	var has_stripped: bool = not PackedStringArray(preflight.get("stripped_art_ids", PackedStringArray())).is_empty()
 	var has_locked: bool = not Array(preflight.get("root_locked_arts", [])).is_empty()
+	var arts_sym: String = "sym_cross_no" if has_stripped else ("status_lock" if has_locked else "status_combat")
 	make_pill(
 		head,
 		pf_text(loc_ref, "ui.preflight.active_arts", {"ratio": ratio_s}),
 		"error" if (has_stripped or has_locked) else "neutral",
 		"PreflightActiveArtsBadge",
-		"strike" if has_stripped else "",
+		arts_sym,
 		null,
 		11
 	)
 	if is_clean:
-		make_pill(head, "✓ " + pf_text(loc_ref, "ui.preflight.status_clean"), "ok", "PreflightStatusBadge", "", null, 11)
+		make_pill(head, "✓ " + pf_text(loc_ref, "ui.preflight.status_clean"), "ok", "PreflightStatusBadge", "sym_check_ok", null, 11)
 	else:
 		make_pill(
 			head,
 			pf_text(loc_ref, "ui.preflight.issue_counts", {"errors": err_cnt, "warnings": warn_cnt}),
 			"error" if err_cnt > 0 else "warn",
 			"PreflightStatusBadge",
-			"warn",
+			"status_warn",
 			null,
 			11
 		)
 
+	# Optional Cost / Gate Paradox chip strip when cost/gate keys are present
+	if (
+		preflight.has("cost_lt")
+		or preflight.has("cost_text")
+		or preflight.has("seasons")
+		or preflight.has("seasons_text")
+		or preflight.has("realm_gate")
+		or preflight.has("prereq_gate")
+		or preflight.has("ready")
+	):
+		build_cost_gate_chips(root_box, preflight, 11)
+
+	var has_zero_offense: bool = bool(preflight.get("has_zero_offense", false))
+	var ovs: Dictionary = Dictionary(preflight.get("stat_overrides", {}))
+	var notable_m: Dictionary = Dictionary(preflight.get("notable_matches", {}))
+	var item_m: Dictionary = Dictionary(preflight.get("item_matches", {}))
+	var scoped_m: Array = Array(preflight.get("scoped_matches", []))
+	var phantom: Dictionary = Dictionary(preflight.get("phantom_companions", {}))
+	var dead_h: Dictionary = Dictionary(preflight.get("dead_healing", {}))
+	var has_e9: bool = (
+		not notable_m.is_empty()
+		or not item_m.is_empty()
+		or not scoped_m.is_empty()
+		or bool(phantom.get("detected", false))
+		or bool(dead_h.get("detected", false))
+	)
+	var coex: Array = Array(preflight.get("coexisting_stance_pairs", []))
+	var clashes: Array = Array(preflight.get("stance_clashes", []))
+	var clocks: Array = Array(preflight.get("clock_conflicts", []))
+	var has_e10: bool = not coex.is_empty() or not clashes.is_empty() or not clocks.is_empty()
+	if has_zero_offense or not ovs.is_empty() or has_e9 or has_e10:
+		_UI.filigree_rule(root_box, 8.0, "PreflightDivider")
+
 	# 2. E8 Zero-Offense Banner
-	if bool(preflight.get("has_zero_offense", false)):
+	if has_zero_offense:
 		var zban := _UI.panel(
 			root_box,
 			Illustrated.box(Color("#4B171A"), Color("#E65C5F"), 2, 7.0, 3),
@@ -344,13 +503,18 @@ static func build_summary_strip(
 			true
 		)
 		var zb_row := _UI.hbox(zban, 8)
-		zb_row.add_child(MicroIcon.new("warn", Color("#F5C16C"), 16.0))
+		var warn_tex: Texture2D = UiSymbols.tex("status_warn")
+		if warn_tex != null:
+			var wic := _UI.tex_rect(zb_row, warn_tex, Vector2(20, 20))
+			wic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			wic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		else:
+			zb_row.add_child(MicroIcon.new("warn", Color("#F5C16C"), 16.0))
 		var zb_col := _UI.vbox(zb_row, 2, "", true)
 		_UI.wlbl(zb_col, pf_text(loc_ref, "ui.preflight.zero_offense_banner"), 13, Color("#FFE2E2"), &"", "ZeroOffenseTitle", true)
 		_UI.wlbl(zb_col, pf_text(loc_ref, "ui.preflight.zero_offense_summary"), 11, Color("#F2C4C4"), &"", "ZeroOffenseDesc", true)
 
 	# 3. E7 Keystone Stat Overrides row
-	var ovs: Dictionary = Dictionary(preflight.get("stat_overrides", {}))
 	if not ovs.is_empty():
 		var ov_flow := _UI.hflow(root_box, 6, 4, "PreflightOverridesRow")
 		ov_flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -369,22 +533,11 @@ static func build_summary_strip(
 					"source": str(ov.get("source_name", "")),
 				}
 			)
-			var tone: String = "error" if str(ov.get("severity", "warn")) == "error" else "warn"
-			make_pill(ov_flow, txt, tone, "PreflightOverride_" + sk, "warn" if tone == "warn" else "strike", null, 11)
+			var is_err_ov: bool = str(ov.get("severity", "warn")) == "error"
+			var tone: String = "error" if is_err_ov else "warn"
+			make_pill(ov_flow, txt, tone, "PreflightOverride_" + sk, _stat_override_sym_id(sk, is_err_ov), null, 11)
 
 	# 4. E9 Scoped Match / Phantom Companion / Dead Healing pills
-	var notable_m: Dictionary = Dictionary(preflight.get("notable_matches", {}))
-	var item_m: Dictionary = Dictionary(preflight.get("item_matches", {}))
-	var scoped_m: Array = Array(preflight.get("scoped_matches", []))
-	var phantom: Dictionary = Dictionary(preflight.get("phantom_companions", {}))
-	var dead_h: Dictionary = Dictionary(preflight.get("dead_healing", {}))
-	var has_e9: bool = (
-		not notable_m.is_empty()
-		or not item_m.is_empty()
-		or not scoped_m.is_empty()
-		or bool(phantom.get("detected", false))
-		or bool(dead_h.get("detected", false))
-	)
 	if has_e9:
 		var e9_flow := _UI.hflow(root_box, 6, 4, "PreflightMatchPillsRow")
 		e9_flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -430,7 +583,7 @@ static func build_summary_strip(
 			)
 			var p_txt: String = pf_text(loc_ref, "ui.preflight.no_bonded_beast")
 			var shown_p: String = ("✗ %s · %s" % [p_prefix, p_txt]) if p_prefix != "" else ("✗ " + p_txt)
-			make_pill(e9_flow, shown_p, "error", "PreflightPhantomCompanionPill", "", null, 11)
+			make_pill(e9_flow, shown_p, "error", "PreflightPhantomCompanionPill", "sym_beast", null, 11)
 		if bool(dead_h.get("detected", false)):
 			var pct_s: String = format_stat_val(dead_h.get("healing_pct", 0.0))
 			make_pill(
@@ -438,16 +591,13 @@ static func build_summary_strip(
 				"✗ " + pf_text(loc_ref, "ui.preflight.dead_healing", {"pct": pct_s}),
 				"error",
 				"PreflightDeadHealingPill",
-				"",
+				"sym_hp",
 				null,
 				11
 			)
 
 	# 5. E10 Coexisting Dual-Stance & Stance/Clock Conflict chips
-	var coex: Array = Array(preflight.get("coexisting_stance_pairs", []))
-	var clashes: Array = Array(preflight.get("stance_clashes", []))
-	var clocks: Array = Array(preflight.get("clock_conflicts", []))
-	if not coex.is_empty() or not clashes.is_empty() or not clocks.is_empty():
+	if has_e10:
 		var e10_flow := _UI.hflow(root_box, 6, 4, "PreflightStanceClockRow")
 		e10_flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		for i in coex.size():
@@ -457,7 +607,7 @@ static func build_summary_strip(
 				pf_text(loc_ref, "ui.preflight.coexists_pair", {"a": str(cp.get("name_a", cp.get("art_a", ""))), "b": str(cp.get("name_b", cp.get("art_b", "")))}),
 				"ok",
 				"PreflightCoexistsChip_%d" % i,
-				"",
+				"sym_check_ok",
 				null,
 				11
 			)
@@ -468,7 +618,7 @@ static func build_summary_strip(
 				pf_text(loc_ref, "ui.preflight.stance_clash_pair", {"a": str(cl.get("name_a", cl.get("art_a", ""))), "b": str(cl.get("name_b", cl.get("art_b", "")))}),
 				"warn",
 				"PreflightStanceClashChip_%d" % i,
-				"warn",
+				"status_warn",
 				null,
 				11
 			)
@@ -485,6 +635,6 @@ static func build_summary_strip(
 				if win_v > 0.0
 				else pf_text(loc_ref, "ui.preflight.sequence_conflict", {"source": str(ck.get("source_name", ""))})
 			)
-			make_pill(e10_flow, ctxt, "warn", "PreflightClockChip_%d" % i, "warn", null, 11)
+			make_pill(e10_flow, ctxt, "warn", "PreflightClockChip_%d" % i, "sym_time", null, 11)
 
 	return strip

@@ -8,6 +8,13 @@ extends GameWindow
 ## claim_abode).
 
 const ELEMENTS := [["kim", "Kim 金"], ["moc", "Mộc 木"], ["thuy", "Thủy 水"], ["hoa", "Hỏa 火"], ["tho", "Thổ 土"]]
+const JUMP_TAB_ICONS := {
+	"home": "win_abode",
+	"works": "building:spirit_fields",
+	"clamps": "sym_formation",
+	"build": "sym_alchemy",
+	"monument": "status_star",
+}
 const DISABLED_BTN_BG := Color("#CFC09A")
 const DISABLED_BTN_BORDER := Color("#7A5C38")
 const DISABLED_BTN_TEXT := Color("#4A3A2A")  # >= 5.9:1 muted sepia ink on recessed parchment (never faint tan-on-tan)
@@ -349,13 +356,12 @@ func _build() -> void:
 		]
 	)
 	head.visible = false  # the banner carries the name and kind
-	var line1 := Label.new()
 	var cost_txt: String = ""
 	if ab:
 		cost_txt = " · " + _t("ui.abode.upkeep_linh_thach_a_season", {"p0": HudReadouts.stones_text(float(v.upkeep))})
 	elif int(v.get("rent_paid", 0)) > 0:
 		cost_txt = " · " + _t("ui.abode.rent_linh_thach_a_season", {"p0": HudReadouts.stones_text(float(v.rent_paid))})
-	line1.text = (
+	var line1_txt: String = (
 		_t("ui.abode.grade_of_slots", {"p0": int(v.grade), "p1": int(v.used), "p2": int(v.slots)})
 		+ cost_txt
 		+ (
@@ -364,12 +370,14 @@ func _build() -> void:
 			else ""
 		)
 	)
-	line1.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var line1_bb: String = _decorate_abode_summary(line1_txt, 15)
+	var line1 := _UI.rtxt(header, line1_bb, 15, Illustrated.INK, true, "AbodeTopSummary", false, line1_txt)
+	line1.mouse_filter = Control.MOUSE_FILTER_STOP
+	line1.focus_mode = Control.FOCUS_ALL
 	TooltipLayer.set_tip(
 		line1,
 		{"title": _t("ui.abode.grade_and_slots"), "summary": _t("ui.abode.each_work_takes_one_slot_the_grade_sets_the")}
 	)
-	header.add_child(line1)
 	if int(v.get("unpaid", 0)) > 0:
 		var u_msg: String = (
 			_t("ui.abode.upkeep_unpaid_for_season_s_upkept_works_may", {"p0": int(v.unpaid)})
@@ -378,7 +386,9 @@ func _build() -> void:
 		)
 		header.add_child(_warning_row(u_msg))
 	if bool(v.get("here", false)):
-		var where := _UI.wlbl(header, _t("ui.abode.you_are_here"))
+		var here_row := _UI.hbox(header, 5, "HereStatusRow")
+		_add_sym_icon(here_row, "sym_check_ok", 15)
+		_UI.wlbl(here_row, _t("ui.abode.you_are_here"), 0, null, &"", "", true)
 	else:
 		var away_row := _UI.hbox(header, 6, "AwayStatusRow")
 		var away_msg: String = _t("ui.abode.you_are_away_at_changes_need_you_here", {"p0": str(v.get("at", ""))})
@@ -513,7 +523,12 @@ func _build_hero(v: Dictionary, ab: bool, has_gp_section: bool = false) -> void:
 	var hp: Dictionary = v.get("home_place", {})
 	var hero_h: float = HERO_HEIGHT_COMPACT if compact_h else HERO_HEIGHT_FULL
 	var hero: PanelContainer = Illustrated.framed(
-		PortraitPicker.place_painting(int(hp.get("art", -1))), Vector2(0, hero_h), str(hp.get("name", ""))
+		PortraitPicker.place_painting(int(hp.get("art", -1))),
+		Vector2(0, hero_h),
+		str(hp.get("name", "")),
+		false,
+		_loc(),
+		true
 	)
 	hero.name = "Hero"
 	_UI.ctl(hero, {"fm": Control.FOCUS_NONE, "a11y": ""})
@@ -577,7 +592,11 @@ func _build_hero(v: Dictionary, ab: bool, has_gp_section: bool = false) -> void:
 	)
 	tiles.add_child(grade_tile)
 	var slots_tile: PanelContainer = Illustrated.tile(
-		null, _t("ui.abode.slots"), "%d / %d" % [int(v.get("used", 0)), int(v.get("slots", 0))], "", 0.0
+		UiSymbols.tex("building:spirit_fields"),
+		_t("ui.abode.slots"),
+		"%d / %d" % [int(v.get("used", 0)), int(v.get("slots", 0))],
+		"",
+		0.0
 	)
 	slots_tile.name = "SlotsTile"
 	_UI.ctl(
@@ -682,6 +701,7 @@ func _build_hero(v: Dictionary, ab: bool, has_gp_section: bool = false) -> void:
 				jbar, jlbl, jump_to.bind(jk), "Jump_" + jk, &"", Vector2(0, 32), null, false, 13 if compact_h else 14
 			)
 			_UI.ctl(jb, {"toggle": true, "pressed": ji == 0, "a11y": _t("ui.province.jump_to", {"p0": jlbl})})
+			_set_btn_icon(jb, str(JUMP_TAB_ICONS.get(jk, "")), 15, 4)
 			_jump_buttons[jk] = jb
 
 
@@ -767,16 +787,124 @@ func _detect_abode_ritual_transitions(v: Dictionary) -> void:
 	_tracked_alchemy_brews = cur_brews
 
 
-## Themed brass-and-cinnabar warning row replacing raw OS warning emoji.
-static func _warning_row(msg: String) -> HBoxContainer:
-	var row := _UI.hbox(null, 6)
-	var pill := PanelContainer.new()
-	var sb := _UI.sb(Illustrated.CINNABAR, Illustrated.BRASS, 1, 3, 6, 1)
-	_UI.ctl(pill, {"sb": sb, "sfv": Control.SIZE_SHRINK_CENTER})
-	_UI.lbl(pill, "[!]", 13, Illustrated.BONE)
-	row.add_child(pill)
-	_UI.wlbl(row, msg, 0, null, &"", "", true)
-	return row
+static func _set_btn_icon(b: Button, sym_id: String, px: int = 15, sep: int = 4) -> void:
+	if b == null or sym_id == "":
+		return
+	var t: Texture2D = UiSymbols.tex(sym_id)
+	if t == null:
+		return
+	b.icon = t
+	b.add_theme_constant_override(&"icon_max_width", px)
+	b.add_theme_constant_override(&"h_separation", sep)
+
+
+static func _add_sym_icon(parent: Control, sym_id: String, px: int = 16, node_name: String = "") -> TextureRect:
+	if sym_id == "":
+		return null
+	var t: Texture2D = UiSymbols.tex(sym_id)
+	if t == null:
+		return null
+	var tr: TextureRect = _UI.tex_rect(
+		parent, t, Vector2(px, px), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, node_name
+	)
+	tr.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return tr
+
+
+static func _add_corner_flourishes(host: Control) -> void:
+	var c_tex: Texture2D = UiSymbols.ornament_tex("corner_flourish_brass", true)
+	if c_tex == null:
+		return
+	var corners := Control.new()
+	corners.name = "CornerFlourishes"
+	corners.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	corners.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for spec in [
+		["CornerTL", 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 20.0, 20.0, false, false],
+		["CornerTR", 1.0, 0.0, 1.0, 0.0, -20.0, 0.0, 0.0, 20.0, true, false],
+		["CornerBL", 0.0, 1.0, 0.0, 1.0, 0.0, -20.0, 20.0, 0.0, false, true],
+		["CornerBR", 1.0, 1.0, 1.0, 1.0, -20.0, -20.0, 0.0, 0.0, true, true],
+	]:
+		var c := TextureRect.new()
+		c.name = str(spec[0])
+		c.texture = c_tex
+		c.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		c.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		c.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		c.anchor_left = float(spec[1])
+		c.anchor_top = float(spec[2])
+		c.anchor_right = float(spec[3])
+		c.anchor_bottom = float(spec[4])
+		c.offset_left = float(spec[5])
+		c.offset_top = float(spec[6])
+		c.offset_right = float(spec[7])
+		c.offset_bottom = float(spec[8])
+		c.flip_h = bool(spec[9])
+		c.flip_v = bool(spec[10])
+		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		corners.add_child(c)
+	host.add_child(corners)
+
+
+static func _decorate_abode_line(raw: String, fs: int, fallback_sym: String = "", add_time: bool = false) -> String:
+	var bb: String = UiSymbols.auto_decorate_line(raw, fs, true, false)
+	var px: int = UiSymbols.icon_px(fs)
+	if fallback_sym != "" and not bb.contains("[img "):
+		var ic: String = UiSymbols.bb(fallback_sym, px)
+		if ic != "":
+			bb = "%s %s" % [ic, bb]
+	if add_time and not bb.contains("sym_time.png"):
+		var t_ic: String = UiSymbols.bb("sym_time", px)
+		if t_ic != "":
+			var low: String = bb.to_lower()
+			var at_s: int = low.find("season")
+			if at_s < 0:
+				at_s = low.find("mùa")
+			if at_s > 0:
+				bb = bb.substr(0, at_s) + t_ic + " " + bb.substr(at_s)
+	return bb
+
+
+static func _decorate_abode_summary(raw: String, fs: int) -> String:
+	var px: int = UiSymbols.icon_px(fs)
+	var parts: PackedStringArray = raw.split(" · ", false)
+	var out: PackedStringArray = PackedStringArray()
+	for i in parts.size():
+		var seg: String = str(parts[i])
+		if i == 0:
+			var ic: String = UiSymbols.bb("win_abode", px)
+			var esc: String = UiSymbols.escape_bbcode(seg)
+			out.append(("%s %s" % [ic, esc]) if ic != "" else esc)
+		else:
+			out.append(_decorate_abode_line(seg, fs, "building:spirit_fields", true))
+	return " · ".join(out)
+
+
+static func _work_icon_id(w: Dictionary) -> String:
+	if bool(w.get("dormant", false)):
+		return "status_lock"
+	var wid: String = str(w.get("id", "")).to_lower()
+	if wid.contains("furnace") or wid.contains("forge") or wid.contains("dan_lo"):
+		return "sym_forge"
+	if wid.contains("talisman"):
+		return "sym_talisman"
+	if wid.contains("beast") or wid.contains("insect"):
+		return "sym_beast"
+	if wid.contains("alchemy") or wid.contains("pill") or wid.contains("cauldron"):
+		return "sym_alchemy"
+	if wid.contains("field") or wid.contains("garden") or wid.contains("herb"):
+		return "building:spirit_fields"
+	if str(w.get("kind", "")) == "array" or wid.contains("array") or wid.contains("tu_linh"):
+		return "sym_formation"
+	if wid.contains("spring") or wid.contains("tended"):
+		return "sym_qi"
+	return "building:spirit_fields"
+
+
+## Themed brass-and-cinnabar warning banner with painted status_warn icon (replaces raw ASCII "[!]").
+static func _warning_row(msg: String) -> PanelContainer:
+	return _UI.warn_banner(null, msg, 13, "WarnBanner")
 
 
 ## Turns internal clamp strings ("Layer 1 upkept density +0.85 clamped at 0.75 (Formula B)") into readable player text
@@ -861,7 +989,9 @@ func _work_row(w: Dictionary) -> void:
 		parts.append(state)
 	if int(w.get("upkeep", 0)) > 0:
 		parts.append(_t("ui.abode.upkeep_2", {"p0": _upkeep_value(w)}))
-	var l := _UI.wlbl(box, "  ·  ".join(parts))
+	var title_row := _UI.hbox(box, 6)
+	_add_sym_icon(title_row, _work_icon_id(w), 18)
+	var l := _UI.wlbl(title_row, "  ·  ".join(parts), 0, null, &"", "", true)
 	l.accessibility_name = l.text.strip_edges()
 	var row2 := _UI.hbox(box, 6)
 	var why: String = _away_reason()
@@ -910,6 +1040,7 @@ func _work_row(w: Dictionary) -> void:
 			}
 		)
 		open_wb.accessibility_name = _t("ui.abode.open_artifact_refining_workbench_from_earth")
+		_set_btn_icon(open_wb, "sym_forge", 15, 4)
 	elif str(w.get("id", "")) == "beast_pen":
 		var bp_status := _UI.lbl(
 			row2,
@@ -949,6 +1080,7 @@ func _work_row(w: Dictionary) -> void:
 		)
 		open_beasts.text = _t("ui.abode.open_beasts")
 		open_beasts.accessibility_name = _t("ui.abode.open_companions_window_from_spirit_beast_pen")
+		_set_btn_icon(open_beasts, "sym_beast", 15, 4)
 	elif str(w.get("id", "")) == "talisman_altar":
 		var open_ts := _UI.btn(
 			row2,
@@ -963,6 +1095,7 @@ func _work_row(w: Dictionary) -> void:
 			}
 		)
 		open_ts.accessibility_name = _t("ui.abode.open_talisman_workshop_from_spirit_brush_alt")
+		_set_btn_icon(open_ts, "sym_talisman", 15, 4)
 	# Layer-1 Tụ Linh Trận yearly upkeep reduction hook at a completed Tụ Linh Đại Trận (AC-AB-GP-05 / UX R7)
 	var gp_cut_v: Variant = w.get("gp_upkeep_cut", null)
 	if gp_cut_v is Dictionary and not (gp_cut_v as Dictionary).is_empty():
@@ -1002,7 +1135,10 @@ func _catalogue_row(c: Dictionary) -> void:
 	var up_suffix: String = ""
 	if int(c.get("upkeep", 0)) > 0:
 		up_suffix = " · " + _t("ui.abode.upkeep_2", {"p0": _upkeep_value(c)})
+	var cat_row := _UI.hbox(box, 6)
+	_add_sym_icon(cat_row, _work_icon_id(c), 18)
 	var l := Label.new()
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	l.text = (
 		(
 			"%s%s  ·  %s %s  ·  %s  ·  %s"
@@ -1024,7 +1160,7 @@ func _catalogue_row(c: Dictionary) -> void:
 		+ up_suffix
 	)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	box.add_child(l)
+	cat_row.add_child(l)
 	var why: String = _away_reason()
 	if why == "" and not bool(c.get("ok", true)):
 		why = str(c.reason)
@@ -1335,7 +1471,7 @@ func _build_plant_plan(v: Dictionary, pp: Dictionary) -> void:
 	)
 	delta_row.name = "PlantPlanScalingRow"
 	if zero_g:
-		var zg_w: HBoxContainer = _warning_row(_t("ui.abode.no_herb_can_ripen_at_current_growth_h_0_held"))
+		var zg_w: PanelContainer = _warning_row(_t("ui.abode.no_herb_can_ripen_at_current_growth_h_0_held"))
 		zg_w.name = "PlantPlanZeroGrowthWarn"
 		_into.add_child(zg_w)
 	for raw_w in Array(pp.get("warnings", [])):
@@ -1376,24 +1512,29 @@ func _build_plant_plan(v: Dictionary, pp: Dictionary) -> void:
 				Illustrated.recess(Illustrated.PAPER_TILE, Color(Illustrated.SEPIA, 0.72), 1, 5.0, 2),
 				"PlantPlanPlot_%d" % p_i
 			)
-			var p_lbl := _UI.wlbl(
+			var p_txt: String = _t(
+				"ui.abode.plot",
+				{
+					"p0": p_i + 1,
+					"p1": " → ".join(tokens) if not tokens.is_empty() else _t("ui.abode.idle_holds_ripe_stock")
+				}
+			)
+			_UI.rtxt(
 				p_card,
-				_t(
-					"ui.abode.plot",
-					{
-						"p0": p_i + 1,
-						"p1": " → ".join(tokens) if not tokens.is_empty() else _t("ui.abode.idle_holds_ripe_stock")
-					}
-				),
+				_decorate_abode_line(p_txt, 13, "building:spirit_fields", true),
 				13,
-				Illustrated.INK
+				Illustrated.INK,
+				true,
+				"",
+				false,
+				p_txt
 			)
 			TooltipLayer.set_tip(
 				p_card,
 				{
 					"id": "abode_plant_plot:%d" % p_i,
 					"title": _t("ui.abode.spirit_field_plot", {"p0": p_i + 1}),
-					"summary": p_lbl.text
+					"summary": p_txt
 				}
 			)
 
@@ -1502,12 +1643,9 @@ func _build_plant_plan(v: Dictionary, pp: Dictionary) -> void:
 		var wsb := _UI.sb(Color("#F5E2BC"), Illustrated.CINNABAR, 2, 4, 10.0, 6.0)
 		warn_card.add_theme_stylebox_override(&"panel", wsb)
 		var wh := _UI.hbox(warn_card, 8)
-		var pill := PanelContainer.new()
-		pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		var psb := _UI.sb(Illustrated.CINNABAR, Illustrated.BRASS, 1, 3, 6.0, 2.0)
-		pill.add_theme_stylebox_override(&"panel", psb)
-		_UI.lbl(pill, _t("ui.abode.downgrade"), 12, Illustrated.BONE)
-		wh.add_child(pill)
+		_UI.icon_pill(
+			wh, "status_warn", _t("ui.abode.downgrade"), Illustrated.CINNABAR, Illustrated.BRASS, Illustrated.BONE, 12, 14
+		)
 		var wl := _UI.wlbl(wh, w_txt, 13, Illustrated.CINNABAR, &"", "ManualSowWarningLabel", true)
 		wl.accessibility_live = AccessibilityServer.LIVE_ASSERTIVE
 		TooltipLayer.set_tip(
@@ -1755,8 +1893,10 @@ func _build_tu_linh_gp_cut(w: Dictionary, cut: Dictionary, parent: Control) -> v
 		bd_src = {"total": mult, "steps": Array(cut.get("breakdown_steps", []))}
 	var cut_text: String = _t("ui.abode.monument.array_cut_note", {"mult": mult_s})
 	var acc_s: String = _gp_access_label(access_status, access_fee)
+	var cut_row := _UI.hbox(parent, 5)
+	_add_sym_icon(cut_row, "sym_formation", 16)
 	var cut_lbl := _UI.wlbl(
-		parent,
+		cut_row,
 		("%s · %s" % [cut_text, acc_s]) if acc_s != "" else cut_text,
 		13,
 		Color("#14523B") if bool(cut.get("active", false)) else Color(Illustrated.INK, 0.85),
@@ -1834,14 +1974,11 @@ func _build_tu_linh_gp_cut(w: Dictionary, cut: Dictionary, parent: Control) -> v
 			true
 		)
 		if auto_paused:
-			var ap_ban := _UI.wlbl(
+			var ap_ban: PanelContainer = _UI.warn_banner(
 				parent,
-				"[!] " + _t("ui.province.gp.access.auto_pause_banner", {"reason": _gp_resolve(ap_reason, ap_reason)}),
+				_t("ui.province.gp.access.auto_pause_banner", {"reason": _gp_resolve(ap_reason, ap_reason)}),
 				13,
-				Color("#6E4600"),
-				&"",
-				"TuLinhAutoPauseBanner",
-				true
+				"TuLinhAutoPauseBanner"
 			)
 			ap_ban.accessibility_live = AccessibilityServer.LIVE_ASSERTIVE
 
@@ -1874,14 +2011,17 @@ func _build_monument(v: Dictionary, gp: Dictionary) -> void:
 		return
 
 	# Dedicated slot disclosure (always shown across States 1-3)
-	_UI.wlbl(
+	var slot_note_fs: int = 12 if is_compact_height() else 13
+	var slot_note_txt: String = _t("ui.abode.monument.slot_note")
+	_UI.rtxt(
 		_into,
-		_t("ui.abode.monument.slot_note"),
-		12 if is_compact_height() else 13,
+		_decorate_abode_line(slot_note_txt, slot_note_fs, "status_star"),
+		slot_note_fs,
 		Color(Illustrated.INK, 0.85),
-		&"",
+		true,
 		"MonumentSlotNote",
-		true
+		false,
+		slot_note_txt
 	)
 	var here: bool = bool(gp.get("here", v.get("here", false)))
 	var away_locked: bool = bool(gp.get("away_locked", not here))
@@ -1892,11 +2032,11 @@ func _build_monument(v: Dictionary, gp: Dictionary) -> void:
 
 	# Persistent amber Grade-Drop Parity banner (AC-AB-GP-04(b))
 	if grade_drop:
-		var gd_card := _UI.panel(
-			_into, Illustrated.recess(Color("#F2E4C2"), Color("#6E4600"), 1, 7.0, 3), "MonumentGradeDropBanner"
+		var gd_card: PanelContainer = _UI.warn_banner(
+			_into, _t("ui.abode.monument.grade_drop_banner"), 13, "MonumentGradeDropBanner"
 		)
+		gd_card.mouse_filter = Control.MOUSE_FILTER_STOP
 		gd_card.focus_mode = Control.FOCUS_ALL
-		_UI.wlbl(gd_card, "[!] " + _t("ui.abode.monument.grade_drop_banner"), 13, Color("#6E4600"), &"", "", true)
 		TooltipLayer.set_tip(
 			gd_card,
 			{"title": _t("ui.abode.monument.section_title"), "summary": _t("ui.abode.monument.grade_drop_banner")}
@@ -1923,8 +2063,16 @@ func _build_monument_locked(v: Dictionary, gp: Dictionary) -> void:
 	var is_sect_seat: bool = bool(gp.get("is_founded_sect_seat", false))
 	# State 1A: Rented / Bought Residence or Starting Room
 	if home_kind != "abode" and not is_sect_seat:
-		_UI.wlbl(
-			_into, _t("ui.abode.monument.locked_residence"), 0, Illustrated.INK, &"", "MonumentLockedResidence", true
+		var lock_res_txt: String = _t("ui.abode.monument.locked_residence")
+		_UI.rtxt(
+			_into,
+			_decorate_abode_line(lock_res_txt, 14, "status_lock"),
+			14,
+			Illustrated.INK,
+			true,
+			"MonumentLockedResidence",
+			false,
+			lock_res_txt
 		)
 		return
 
@@ -1942,8 +2090,10 @@ func _build_monument_locked(v: Dictionary, gp: Dictionary) -> void:
 		_into, Illustrated.recess(Illustrated.PAPER_TILE, Illustrated.BRASS_DIM, 1, 7.0, 3), 5, "MonumentChecklist"
 	)
 	var row1 := _UI.hflow(ccol, 8, 4)
+	var r1_wrap := _UI.hbox(row1, 5)
+	_add_sym_icon(r1_wrap, "sym_check_ok" if g_ok else "status_lock", 16)
 	var r1_lbl := _UI.lbl(
-		row1,
+		r1_wrap,
 		("✓ " if g_ok else "✗ ") + _t("ui.abode.monument.req_grade", {"grade": g, "min_grade": g_min}),
 		0,
 		Color("#14523B") if g_ok else Illustrated.CINNABAR,
@@ -1973,8 +2123,10 @@ func _build_monument_locked(v: Dictionary, gp: Dictionary) -> void:
 	)
 	_style_disabled_button(rjump)
 	row1.add_child(rjump)
+	var r2_wrap := _UI.hbox(ccol, 5)
+	_add_sym_icon(r2_wrap, "cult" if d_ok else "status_lock", 16)
 	var r2_lbl := _UI.wlbl(
-		ccol,
+		r2_wrap,
 		(
 			("✓ " if d_ok else "✗ ")
 			+ _t(
@@ -1985,7 +2137,8 @@ func _build_monument_locked(v: Dictionary, gp: Dictionary) -> void:
 		0,
 		Color("#14523B") if d_ok else Illustrated.CINNABAR,
 		&"",
-		"MonumentReqDensity"
+		"MonumentReqDensity",
+		true
 	)
 	_UI.ctl(
 		r2_lbl,
@@ -2072,30 +2225,25 @@ func _build_monument_unlocked(gp: Dictionary, away_locked: bool, look_locked: bo
 			head_flow.add_child(_gp_pill("❖ " + _t("gp.maintenance.upkept"), Color("#5E4316")))
 		else:
 			head_flow.add_child(_gp_pill("◆ " + _t("gp.maintenance.permanent"), Color("#14523B")))
-		var cost_lbl := _UI.wlbl(ccol, "")
-		cost_lbl.focus_mode = Control.FOCUS_ALL
 		var up_txt: String = (
 			_t("ui.abode.monument.upkeep_earth_line", {"upkeep": _fmt_int(s1_up), "earth_pct": earth_pct})
 			if maint == "upkept"
 			else _t("ui.province.gp.upkeep_permanent")
 		)
-		cost_lbl.text = "%s LT (%d) · %s" % [_fmt_int(s1_cost), s1_seas, up_txt]
-		_UI.ctl(
-			cost_lbl,
-			{
-				"fs": 13,
-				"fc": Illustrated.INK,
-				"tip": structured_breakdown_tip(cname, cd.get("cost_breakdown", {}), up_txt, _loc())
-			}
+		var cost_txt: String = "%s LT (%d) · %s" % [_fmt_int(s1_cost), s1_seas, up_txt]
+		var cost_rt: RichTextLabel = _UI.rtxt(
+			ccol, _decorate_abode_line(cost_txt, 13, "lt", true), 13, Illustrated.INK, true, "", false, cost_txt
 		)
+		cost_rt.mouse_filter = Control.MOUSE_FILTER_STOP
+		cost_rt.focus_mode = Control.FOCUS_ALL
+		TooltipLayer.set_tip(cost_rt, structured_breakdown_tip(cname, cd.get("cost_breakdown", {}), up_txt, _loc()))
 		if perk_nm != "":
-			_UI.ctl(
-				_UI.wlbl(ccol, "✦ %s — %s" % [perk_nm, perk_desc], 12, Color(Illustrated.INK, 0.84)),
-				{
-					"fm": Control.FOCUS_ALL,
-					"tip": structured_breakdown_tip(perk_nm, cd.get("perk_breakdown", {}), perk_desc, _loc())
-				}
-			)
+			var pk_plain: String = "%s — %s" % [perk_nm, perk_desc]
+			var pk_bb: String = "%s %s" % [UiSymbols.bb("status_star", UiSymbols.icon_px(12)), UiSymbols.escape_bbcode(pk_plain)]
+			var pk_rt: RichTextLabel = _UI.rtxt(ccol, pk_bb, 12, Color(Illustrated.INK, 0.84), true, "", false, pk_plain)
+			pk_rt.mouse_filter = Control.MOUSE_FILTER_STOP
+			pk_rt.focus_mode = Control.FOCUS_ALL
+			TooltipLayer.set_tip(pk_rt, structured_breakdown_tip(perk_nm, cd.get("perk_breakdown", {}), perk_desc, _loc()))
 		var ckey: String = "mon_commission:" + ck
 		if str(_armed.get("key", "")) == ckey:
 			_confirm_rows(ccol)
@@ -2250,6 +2398,7 @@ func _build_monument_active(
 		dmg_tint.color = Color(0.38, 0.09, 0.08, 0.16)
 		dmg_tint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		art_box.add_child(dmg_tint)
+	_add_corner_flourishes(art_box)
 
 	# Band 3 (Bottom Control Bar, DIRECTLY BELOW art): Circular stage medallions (1..N_k + +{R} golden seal).
 	if max_stages > 0:
@@ -2269,7 +2418,9 @@ func _build_monument_active(
 			srow.add_child(_gp_pill("✓ " + _t("gp.state.intact"), Color("#14523B")))
 		"unpaid":
 			var ubg: Color = Illustrated.CINNABAR if unpaid_s >= maxi(1, ruin_s - 1) else Color("#5E4316")
-			srow.add_child(_gp_pill("[!] %s (%d/%d)" % [_t("gp.state.unpaid"), unpaid_s, ruin_s], ubg))
+			_UI.icon_pill(
+				srow, "status_warn", "%s (%d/%d)" % [_t("gp.state.unpaid"), unpaid_s, ruin_s], ubg, Illustrated.BRASS_DIM, Illustrated.BONE, 12, 14
+			)
 		"damaged":
 			srow.add_child(_gp_pill("✗ %s (%d)" % [_t("gp.state.damaged"), damaged_s], Illustrated.CINNABAR))
 	if wp == "funding":
@@ -2277,12 +2428,19 @@ func _build_monument_active(
 		srow.add_child(_gp_pill(wtxt, Color("#1F4580")))
 	elif wp == "building":
 		var paused_u: bool = bool(rec.get("work_paused_unpaid", false)) or ss == "unpaid"
-		var btxt: String = (
-			("[!] %s (%s, %d)" % [_t("gp.work.building"), _t("gp.state.unpaid"), seas_left])
-			if paused_u
-			else ("▸ %s (%d)" % [_t("gp.work.building"), seas_left])
-		)
-		srow.add_child(_gp_pill(btxt, Color("#5E4316") if paused_u else Color("#14523B")))
+		if paused_u:
+			_UI.icon_pill(
+				srow,
+				"status_warn",
+				"%s (%s, %d)" % [_t("gp.work.building"), _t("gp.state.unpaid"), seas_left],
+				Color("#5E4316"),
+				Illustrated.BRASS_DIM,
+				Illustrated.BONE,
+				12,
+				14
+			)
+		else:
+			srow.add_child(_gp_pill("▸ %s (%d)" % [_t("gp.work.building"), seas_left], Color("#14523B")))
 	else:
 		srow.add_child(_gp_pill("— " + _t("gp.work.idle"), Color("#2A1A12")))
 	if max_stages > 0:
@@ -2306,44 +2464,53 @@ func _build_monument_active(
 
 	# Unpaid Upkept warning banner
 	if ss == "unpaid":
-		var ucard := _UI.panel(
-			col, Illustrated.recess(Color("#F5E2BC"), Illustrated.CINNABAR, 1, 6.0, 3), "MonumentUnpaidBanner"
-		)
-		var ulbl := _UI.wlbl(
-			ucard,
-			"[!] " + _t("ui.abode.monument.unpaid_banner", {"unpaid": unpaid_s, "ruin": ruin_s}),
+		var ucard: PanelContainer = _UI.warn_banner(
+			col,
+			_t("ui.abode.monument.unpaid_banner", {"unpaid": unpaid_s, "ruin": ruin_s}),
 			12,
-			Illustrated.CINNABAR
+			"MonumentUnpaidBanner"
 		)
-		ulbl.accessibility_live = AccessibilityServer.LIVE_ASSERTIVE
+		ucard.accessibility_live = AccessibilityServer.LIVE_ASSERTIVE
 
 	# Levers & Signature Perk (Breakdown.to_dict().steps)
+	var lever_fallback_sym: String = "sym_forge" if kind_s == "dan_lo" else "sym_qi"
 	for raw_lv in Array(rec.get("lever_breakdowns", [])):
 		if not (raw_lv is Dictionary):
 			continue
 		var lvd: Dictionary = raw_lv as Dictionary
 		var lnm: String = _gp_resolve(str(lvd.get("label_key", "")), str(lvd.get("label", "")))
 		var lval: String = str(lvd.get("value_text", ""))
-		_UI.ctl(
-			_UI.wlbl(col, ("%s: %s" % [lnm, lval]) if lval != "" else lnm, 13, Illustrated.INK),
-			{"fm": Control.FOCUS_ALL, "tip": structured_breakdown_tip(lnm, lvd.get("breakdown", lvd), "", _loc())}
+		var lv_txt: String = ("%s: %s" % [lnm, lval]) if lval != "" else lnm
+		var lv_rt: RichTextLabel = _UI.rtxt(
+			col, _decorate_abode_line(lv_txt, 13, lever_fallback_sym), 13, Illustrated.INK, true, "", false, lv_txt
 		)
+		lv_rt.mouse_filter = Control.MOUSE_FILTER_STOP
+		lv_rt.focus_mode = Control.FOCUS_ALL
+		TooltipLayer.set_tip(lv_rt, structured_breakdown_tip(lnm, lvd.get("breakdown", lvd), "", _loc()))
 	if kind_s != "":
 		var pnm: String = _gp_resolve(str(rec.get("perk_name", "gp.kind.%s.perk_name" % kind_s)), kind_s)
 		var pdesc: String = _gp_resolve(str(rec.get("perk_desc", "gp.kind.%s.perk_desc" % kind_s)), "")
-		var pl := _UI.wlbl(null, "", 13, null, &"", "MonumentPerkLine")
-		pl.focus_mode = Control.FOCUS_ALL
-		if bool(rec.get("perk_unlocked", false)):
-			pl.text = "✦ %s — %s" % [pnm, pdesc]
-			pl.add_theme_color_override(&"font_color", Color("#14523B"))
+		var pk_unlocked: bool = bool(rec.get("perk_unlocked", false))
+		var pk_plain: String = ""
+		var pk_bb: String = ""
+		var pk_col: Color = Color(Illustrated.INK, 0.82)
+		var pk_px: int = UiSymbols.icon_px(13)
+		if pk_unlocked:
+			pk_plain = "%s — %s" % [pnm, pdesc]
+			pk_bb = "%s %s" % [UiSymbols.bb("status_star", pk_px), UiSymbols.escape_bbcode(pk_plain)]
+			pk_col = Color("#14523B")
 		else:
-			pl.text = "◈ " + _t("ui.province.gp.perk_locked", {"max_stages": max_stages, "perk_name": pnm})
-			pl.add_theme_color_override(&"font_color", Color(Illustrated.INK, 0.82))
+			pk_plain = _t("ui.province.gp.perk_locked", {"max_stages": max_stages, "perk_name": pnm})
+			pk_bb = "%s %s" % [UiSymbols.bb("status_lock", pk_px), UiSymbols.escape_bbcode(pk_plain)]
+		var pl: RichTextLabel = _UI.rtxt(col, pk_bb, 13, pk_col, true, "MonumentPerkLine", false, pk_plain)
+		pl.mouse_filter = Control.MOUSE_FILTER_STOP
+		pl.focus_mode = Control.FOCUS_ALL
 		TooltipLayer.set_tip(pl, structured_breakdown_tip(pnm, rec.get("perk_breakdown", {}), pdesc, _loc()))
-		col.add_child(pl)
 
-		# Earth-discounted F2 seasonal upkeep line
-		var upl := _UI.wlbl(null, "", 13, Illustrated.INK, &"", "MonumentUpkeepLine")
+		# Earth-discounted F2 seasonal upkeep line (keep MonumentUpkeepLine as Label for test parity)
+		var up_row := _UI.hbox(col, 5)
+		_add_sym_icon(up_row, "lt" if maint == "upkept" else "sym_check_ok", 15)
+		var upl := _UI.wlbl(up_row, "", 13, Illustrated.INK, &"", "MonumentUpkeepLine", true)
 		upl.focus_mode = Control.FOCUS_ALL
 		if maint == "upkept":
 			var up_tot: int = int(rec.get("upkeep_season", 0))
@@ -2357,19 +2524,21 @@ func _build_monument_active(
 			TooltipLayer.set_tip(
 				upl, {"title": _t("gp.maintenance.permanent"), "summary": _t("ui.province.gp.upkeep_permanent")}
 			)
-		col.add_child(upl)
 
 	# Work Phase Body: Funding Pool Stepper / Building Countdown / Idle Next Work Order
 	if wp == "funding":
 		_build_monument_pledge_stepper(rec, col, away_locked, look_locked)
 	elif wp == "building":
-		_UI.wlbl(
+		var b_txt: String = "%s (%d) · %s" % [_t("gp.work.building"), seas_left, _t("ui.province.gp.lag_note")]
+		_UI.rtxt(
 			col,
-			"%s (%d) · %s" % [_t("gp.work.building"), seas_left, _t("ui.province.gp.lag_note")],
+			_decorate_abode_line(b_txt, 13, "sym_time", true),
 			13,
 			Color("#6E4600") if ss == "unpaid" else Color("#14523B"),
-			&"",
-			"MonumentBuildCountdown"
+			true,
+			"MonumentBuildCountdown",
+			false,
+			b_txt
 		)
 	else:
 		_build_monument_next_work(rec, col, away_locked, look_locked, prov_busy)
@@ -2385,7 +2554,7 @@ func _build_monument_pledge_stepper(rec: Dictionary, parent: Control, away_locke
 		"ui.abode.monument.pool_label", {"pool": _fmt_int(p_lt), "target": _fmt_int(t_cost), "pct": pct}
 	)
 	parent.add_child(_gp_pool_bar(p_lt, t_cost, pool_txt))
-	_UI.wlbl(parent, pool_txt, 13, Illustrated.INK, &"", "MonumentPoolLabel")
+	_UI.rtxt(parent, _decorate_abode_line(pool_txt, 13, "lt"), 13, Illustrated.INK, true, "MonumentPoolLabel", false, pool_txt)
 	if rem_lt <= 0:
 		return
 	var base_min: int = maxi(1, int(rec.get("min_pledge", 100)))
@@ -2602,6 +2771,7 @@ func _build_monument_next_work(
 	var wbtn := _UI.btn(
 		null, btn_txt, Callable(), "MonumentNextWorkBtn", &"", Vector2(0, 32), null, lock_reason_k != ""
 	)
+	_set_btn_icon(wbtn, "bubble_work", 15, 5)
 	if lock_reason_k == "":
 		wbtn.theme_type_variation = &"CommitButton"
 	var tip_sum: String = (

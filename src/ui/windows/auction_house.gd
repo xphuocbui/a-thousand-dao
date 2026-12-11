@@ -452,7 +452,18 @@ func _build_banner(v: Dictionary) -> void:
 	var p := _UI.panel(header, null, "AuctionLiveBanner")
 	var border_col: Color = AMBER_PAPER if _banner_is_alert else Illustrated.BRASS
 	p.add_theme_stylebox_override(&"panel", Illustrated.box(Color("#EFE2BE"), border_col, 2, 8.0, 3))
-	var l := _UI.wlbl(p, txt, 16, AMBER_PAPER if _banner_is_alert else Illustrated.INK, &"", "AuctionLiveBannerText")
+	var row := _UI.hbox(p, 8, "AuctionBannerRow", true)
+	var ban_ic_tex: Texture2D = UiSymbols.tex("sym_reward", colourblind)
+	if ban_ic_tex != null:
+		var ban_ic := _UI.tex_rect(
+			row, ban_ic_tex, Vector2(22, 22), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "AuctionBannerIcon"
+		)
+		_UI.ctl(ban_ic, {"sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE})
+	var txt_col: Color = AMBER_PAPER if _banner_is_alert else Illustrated.INK
+	var l: RichTextLabel = _UI.rtxt(
+		row, _decorate_banner_lt(txt, 16), 16, txt_col, true, "AuctionLiveBannerText", true, txt
+	)
+	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	l.accessibility_live = AccessibilityServer.LIVE_ASSERTIVE
 
 
@@ -540,7 +551,9 @@ func _build_live_bidding_view(v: Dictionary, ground_col: VBoxContainer) -> void:
 		_t(
 			"ui.auction.current_lot_of",
 			{"p0": int(ls.get("lot_idx", 0)) + 1, "p1": maxi(1, Array(v.get("lots", [])).size())}
-		)
+		),
+		true,
+		"sym_reward"
 	)
 	lot_in.get_parent().name = "CurrentLotCard"
 	lot_in.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -577,20 +590,13 @@ func _build_live_bidding_view(v: Dictionary, ground_col: VBoxContainer) -> void:
 	)
 	lot_meta.add_child(_paper_label(cons_text, 16, Illustrated.INK))
 	var v_app: int = int(lot.get("v_appraised", 0))
-	lot_in.add_child(
-		_paper_label(
-			_t("ui.auction.appraisal_v_appraised", {"p0": HudReadouts.format_stones(v_app, _stone_fmt)}),
-			16,
-			Illustrated.INK
-		)
+	var app_val_s: String = HudReadouts.format_stones(v_app, _stone_fmt)
+	var app_txt: String = (
+		_t("ui.auction.appraisal_v_appraised", {"p0": app_val_s}).replace(" (V_appraised)", "")
 	)
-	lot_in.add_child(
-		_paper_label(
-			_t("ui.auction.opening_reserve", {"p0": HudReadouts.format_stones(reserve, _stone_fmt)}),
-			16,
-			Illustrated.INK
-		)
-	)
+	_add_lt_rtxt(lot_in, app_txt, app_val_s, 16, Illustrated.INK)
+	var res_val_s: String = HudReadouts.format_stones(reserve, _stone_fmt)
+	_add_lt_rtxt(lot_in, _t("ui.auction.opening_reserve", {"p0": res_val_s}), res_val_s, 16, Illustrated.INK)
 
 	# Focusable structured Breakdown & Item Stats tooltip stop (with 0.55x manual pre-purchase warning!)
 	var tip_stop := _UI.wlbl(
@@ -679,7 +685,7 @@ func _build_live_bidding_view(v: Dictionary, ground_col: VBoxContainer) -> void:
 			else:
 				active_n += 1
 	var bid_in: VBoxContainer = Illustrated.inset(
-		top_cols, _t("ui.auction.rival_bidders_active_passed", {"p0": active_n, "p1": passed_n})
+		top_cols, _t("ui.auction.rival_bidders_active_passed", {"p0": active_n, "p1": passed_n}), true, "bubble_people"
 	)
 	bid_in.get_parent().name = "RivalBiddersPane"
 	bid_in.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -700,7 +706,7 @@ func _build_live_bidding_view(v: Dictionary, ground_col: VBoxContainer) -> void:
 
 	# --- A5 Bidding & Escrow Console (Zero Real-Time Timers) ---
 	var con_in: VBoxContainer = Illustrated.inset(
-		ground_col, _t("ui.auction.bidding_escrow_console_turn_stepped_zero_tim")
+		ground_col, _t("ui.auction.bidding_escrow_console_turn_stepped_zero_tim"), true, "win_economy"
 	)
 	con_in.get_parent().name = "BiddingConsole"
 	con_in.add_theme_constant_override(&"separation", 5)
@@ -710,52 +716,59 @@ func _build_live_bidding_view(v: Dictionary, ground_col: VBoxContainer) -> void:
 		else (_t("ui.fight.you") if leader_id == player_id else _resolve_bidder_name(leader_id))
 	)
 	var bid_status_row := _UI.hflow(con_in, 16, 2)
-	var cur_lbl := _inline_label(
-		_t(
-			"ui.auction.current_bid_s_leader_s",
-			{
-				"p0": HudReadouts.format_stones(current_bid, _stone_fmt) if leader_id != "" else _t("ui.auction.label"),
-				"p1": leader_disp
-			}
-		),
-		16,
-		Illustrated.INK
+	var cur_bid_s: String = HudReadouts.format_stones(current_bid, _stone_fmt) if leader_id != "" else _t("ui.auction.label")
+	var cur_txt: String = _t("ui.auction.current_bid_s_leader_s", {"p0": cur_bid_s, "p1": leader_disp})
+	var cur_bb: String = (
+		_inject_lt_before(cur_txt, cur_bid_s, 15) if leader_id != "" else UiSymbols.escape_bbcode(cur_txt)
 	)
-	cur_lbl.name = "CurrentBidLabel"
-	bid_status_row.add_child(cur_lbl)
-	var next_lbl := _inline_label(
-		(
-			(_t("ui.auction.opening_bid", {"p0": HudReadouts.format_stones(reserve, _stone_fmt)}))
-			if leader_id == ""
-			else (_t(
-				"ui.auction.next_min_bid_5_step",
-				{
-					"p0": HudReadouts.format_stones(next_min, _stone_fmt),
-					"p1": HudReadouts.format_stones(step_v, _stone_fmt)
-				}
-			))
-		),
-		16,
-		Illustrated.GILT
+	var cur_lbl: RichTextLabel = _UI.rtxt(bid_status_row, cur_bb, 16, Illustrated.INK, false, "CurrentBidLabel", false, cur_txt)
+	cur_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var next_amt_s: String = (
+		HudReadouts.format_stones(reserve, _stone_fmt)
+		if leader_id == ""
+		else HudReadouts.format_stones(next_min, _stone_fmt)
 	)
-	next_lbl.name = "NextMinBidLabel"
-	bid_status_row.add_child(next_lbl)
+	var next_txt: String = (
+		_t("ui.auction.opening_bid", {"p0": next_amt_s})
+		if leader_id == ""
+		else _t(
+			"ui.auction.next_min_bid_5_step",
+			{"p0": next_amt_s, "p1": HudReadouts.format_stones(step_v, _stone_fmt)}
+		)
+	)
+	var next_bb: String = _inject_lt_before(next_txt, next_amt_s, 15)
+	var next_lbl: RichTextLabel = _UI.rtxt(
+		bid_status_row, next_bb, 16, Illustrated.GILT, false, "NextMinBidLabel", false, next_txt
+	)
+	next_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 
 	# A5 Focusable Spendable / Locked Escrow Structured Breakdown Stop
-	var escrow_stop := _UI.wlbl(con_in, "", 16, Illustrated.CINNABAR, &"", "SpendableEscrowRow")
-	_UI.ctl(escrow_stop, {"fm": Control.FOCUS_ALL, "mf": Control.MOUSE_FILTER_STOP})
+	var spend_s: String = HudReadouts.format_stones(spendable, _stone_fmt)
+	var lock_s: String = HudReadouts.format_stones(locked_escrow, _stone_fmt)
 	var esc_suffix: String = (
-		(_t(
-			"ui.auction.locked_escrow_for_pending_consigned_lots_rel",
-			{"p0": HudReadouts.format_stones(locked_escrow, _stone_fmt)}
-		))
+		(_t("ui.auction.locked_escrow_for_pending_consigned_lots_rel", {"p0": lock_s}))
 		if locked_escrow > 0
 		else _t("ui.auction.locked_escrow_0")
 	)
-	escrow_stop.text = _t(
-		"ui.auction.spendable_purse_breakdown",
-		{"p0": HudReadouts.format_stones(spendable, _stone_fmt), "p1": esc_suffix}
-	)
+	var escrow_plain: String = _t("ui.auction.spendable_purse_breakdown", {"p0": spend_s, "p1": esc_suffix})
+	var escrow_bb: String = _inject_lt_before(escrow_plain, spend_s, 15)
+	if locked_escrow > 0:
+		var esc_lt_bb: String = UiSymbols.bb("lt", 15, colourblind)
+		if esc_lt_bb != "":
+			var esc_tok: String = ": " + UiSymbols.escape_bbcode(lock_s)
+			var esc_pos: int = escrow_bb.find(esc_tok, escrow_bb.find(UiSymbols.escape_bbcode(spend_s)) + spend_s.length())
+			if esc_pos >= 0:
+				escrow_bb = (
+					escrow_bb.substr(0, esc_pos + 2)
+					+ esc_lt_bb
+					+ " "
+					+ escrow_bb.substr(esc_pos + 2)
+				)
+	var escrow_stop: RichTextLabel = _UI.rtl(con_in, escrow_bb, Illustrated.CINNABAR, 16, "SpendableEscrowRow", true)
+	escrow_stop.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	escrow_stop.selection_enabled = false
+	_UI.ctl(escrow_stop, {"fm": Control.FOCUS_ALL, "mf": Control.MOUSE_FILTER_STOP})
+	escrow_stop.add_theme_stylebox_override(&"focus", RosewoodTheme.focus_ring(Illustrated.BONE, RosewoodTheme.FOCUS_INNER))
 	var esc_bd: Dictionary = {
 		"label": _t("ui.auction.spendable_purse_escrow"),
 		"total": float(spendable),
@@ -781,7 +794,7 @@ func _build_live_bidding_view(v: Dictionary, ground_col: VBoxContainer) -> void:
 		"ui.auction.spendable_purse_locked_escrow",
 		{"p0": HudReadouts.format_stones_tooltip(spendable), "p1": HudReadouts.format_stones_tooltip(locked_escrow)}
 	)
-	escrow_stop.set_meta(&"copy_text", "%s\n%s" % [escrow_stop.text, "\n".join(esc_lines)])
+	escrow_stop.set_meta(&"copy_text", "%s\n%s" % [escrow_plain, "\n".join(esc_lines)])
 	escrow_stop.gui_input.connect(_on_copyable_gui_input.bind(escrow_stop))
 	(
 		TooltipLayer
@@ -814,6 +827,7 @@ func _build_live_bidding_view(v: Dictionary, ground_col: VBoxContainer) -> void:
 			open_why,
 			use_gold
 		)
+		_set_btn_icon(ob, "lt", 16)
 		ob.pressed.connect(func(): action_requested.emit("auction_bid", [_auction_id, reserve]))
 		if not _leave_confirm_open and open_why == "":
 			_first_focus_ctl = ob
@@ -834,6 +848,7 @@ func _build_live_bidding_view(v: Dictionary, ground_col: VBoxContainer) -> void:
 			min_why,
 			use_gold
 		)
+		_set_btn_icon(mb, "lt", 16)
 		mb.pressed.connect(func(): action_requested.emit("auction_bid", [_auction_id, next_min]))
 		if not _leave_confirm_open and min_why == "":
 			_first_focus_ctl = mb
@@ -880,6 +895,7 @@ func _build_live_bidding_view(v: Dictionary, ground_col: VBoxContainer) -> void:
 		else _t("ui.auction.all_in_bid_2")
 	)
 	var aib: Button = _make_action_btn(aib_text, "AllInBidBtn", btn_flow, all_in_why, false)
+	_set_btn_icon(aib, "lt", 16)
 	aib.pressed.connect(func(): action_requested.emit("auction_bid", [_auction_id, spendable]))
 
 	# Pass Lot / Watch & Advance Lot (primary gold ONLY if no bid button is primary gold!)
@@ -940,9 +956,34 @@ func _build_rival_bidder_row(
 		if leading
 		else (_t("ui.auction.passed") if passed else _t("ui.map.active"))
 	)
-	row1.add_child(_make_status_pill(status_pill))
+	if leading:
+		row1.add_child(_make_leading_ribbon(status_pill, HudReadouts.format_stones(current_bid, _stone_fmt)))
+	else:
+		_UI.icon_pill(
+			row1,
+			"sym_cross_no" if passed else "sym_check_ok",
+			status_pill,
+			ROSEWOOD_BG,
+			Illustrated.BRASS_DIM if passed else Illustrated.BRASS,
+			Illustrated.BONE,
+			16,
+			15,
+			"",
+			colourblind
+		)
 	if sect_sup > 0:
-		row1.add_child(_make_status_pill(_t("ui.auction.sect_backed")))
+		_UI.icon_pill(
+			row1,
+			"win_sect",
+			_t("ui.auction.sect_backed"),
+			ROSEWOOD_BG,
+			Illustrated.BRASS,
+			Illustrated.BONE,
+			16,
+			15,
+			"",
+			colourblind
+		)
 	var meta_parts: Array[String] = []
 	if realm_s != "":
 		meta_parts.append(realm_s)
@@ -950,7 +991,15 @@ func _build_rival_bidder_row(
 		meta_parts.append(sect_s)
 	elif str(b_info.get("sect_id", "")) == "":
 		meta_parts.append(_t("ui.auction.loose_cultivator"))
-	var sub_l := _UI.wlbl(col, " · ".join(meta_parts), 16, Illustrated.GILT)
+	var meta_row := _UI.hbox(col, 5)
+	meta_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var rival_realm_idx: int = _resolve_rival_realm_index(b_info, realm_s)
+	if rival_realm_idx >= 0:
+		var rc: Control = Illustrated.realm_crest(rival_realm_idx, 20.0, true)
+		rc.name = "RivalRealmCrest"
+		meta_row.add_child(rc)
+	var sub_l := _UI.wlbl(meta_row, " · ".join(meta_parts), 16, Illustrated.GILT, &"", "", true)
+	sub_l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	sub_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var tip_lines: Array[String] = []
 	if realm_s != "":
@@ -990,6 +1039,7 @@ func _build_bid_log(ground_col: VBoxContainer, raw_log: Array, player_id: String
 		16
 	)
 	tog.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_set_btn_icon(tog, "sym_chronicle", 16)
 	_style_wood_button(tog, _log_expanded)
 	tog.pressed.connect(
 		func():
@@ -1018,13 +1068,9 @@ func _build_bid_log(ground_col: VBoxContainer, raw_log: Array, player_id: String
 		var tag: String = (
 			_t("ui.auction.all_in") if bool(ed.get("all_in", false)) else (_t("ui.auction.opening") if i == 0 else "")
 		)
-		lv.add_child(
-			_paper_label(
-				"• %s %s %s%s" % [who, _t("ui.auction.bid"), HudReadouts.format_stones(amt, _stone_fmt), tag],
-				16,
-				Illustrated.INK
-			)
-		)
+		var amt_s: String = HudReadouts.format_stones(amt, _stone_fmt)
+		var log_plain: String = "• %s %s %s%s" % [who, _t("ui.auction.bid"), amt_s, tag]
+		_add_lt_rtxt(lv, log_plain, amt_s, 16, Illustrated.INK)
 
 
 # --- Wireframe E2: Lot Settled Interstitial (A3s / A5s) --------------------------
@@ -1049,7 +1095,9 @@ func _build_lot_settled_view(v: Dictionary, ground_col: VBoxContainer) -> void:
 		_t(
 			"ui.auction.lot_settlement",
 			{"p0": _settled_lot_number, "p1": str(lot_m.get("name", st.get("item_id", "")))}
-		)
+		),
+		true,
+		"sym_reward"
 	)
 	card.get_parent().name = "LotSettledCard"
 	card.add_theme_constant_override(&"separation", 6)
@@ -1061,16 +1109,12 @@ func _build_lot_settled_view(v: Dictionary, ground_col: VBoxContainer) -> void:
 			else (_t("ui.auction.sold_to", {"p0": _resolve_bidder_name(winner_id)}))
 		)
 	card.add_child(_paper_label(_t("ui.auction.outcome", {"p0": outcome_s}), 17, Illustrated.INK))
-	card.add_child(
-		_paper_label(
-			_t(
-				"ui.auction.hammer_price",
-				{"p0": HudReadouts.format_stones(hammer, _stone_fmt) if sold else _t("ui.auction.label")}
-			),
-			16,
-			Illustrated.INK
-		)
-	)
+	var hammer_s: String = HudReadouts.format_stones(hammer, _stone_fmt) if sold else _t("ui.auction.label")
+	var hammer_txt: String = _t("ui.auction.hammer_price", {"p0": hammer_s})
+	if sold:
+		_add_lt_rtxt(card, hammer_txt, hammer_s, 16, Illustrated.INK)
+	else:
+		card.add_child(_paper_label(hammer_txt, 16, Illustrated.INK))
 
 	# Structured Breakdown tooltip on Effective Fee (fee_eff)
 	var fee_lbl := _UI.wlbl(
@@ -1172,7 +1216,7 @@ func _build_final_summary_view(v: Dictionary, ground_col: VBoxContainer) -> void
 		if raw_r is Dictionary:
 			res_by_id[str((raw_r as Dictionary).get("lot_id", ""))] = raw_r
 	var sum_in: VBoxContainer = Illustrated.inset(
-		ground_col, _t("ui.auction.final_settlement_summary_lots", {"p0": lots.size()})
+		ground_col, _t("ui.auction.final_settlement_summary_lots", {"p0": lots.size()}), true, "sym_chronicle"
 	)
 	sum_in.get_parent().name = "FinalSummaryCard"
 	sum_in.add_theme_constant_override(&"separation", 6)
@@ -1468,6 +1512,79 @@ static func _style_card_button(b: Button, selected: bool, disabled_look: bool) -
 
 static func _style_wood_button(b: Button, active: bool) -> void:
 	_UI.style_wood_btn(b, active)
+
+
+func _set_btn_icon(b: Button, sym_id: String, px: int = 16) -> void:
+	var t: Texture2D = UiSymbols.tex(sym_id, colourblind)
+	if t != null:
+		b.icon = t
+		b.add_theme_constant_override(&"icon_max_width", px)
+
+
+func _inject_lt_before(plain: String, needle: String, px: int = 15) -> String:
+	var escaped: String = UiSymbols.escape_bbcode(plain)
+	var lt_bb: String = UiSymbols.bb("lt", px, colourblind)
+	if lt_bb == "":
+		return escaped
+	var esc_needle: String = UiSymbols.escape_bbcode(needle)
+	if esc_needle != "":
+		var pos: int = escaped.find(esc_needle)
+		if pos >= 0:
+			return "%s%s %s" % [escaped.substr(0, pos), lt_bb, escaped.substr(pos)]
+	return "%s %s" % [lt_bb, escaped]
+
+
+func _add_lt_rtxt(
+	parent: Control, plain: String, needle: String, fs: int, color: Color, node_name: String = ""
+) -> RichTextLabel:
+	return _UI.rtxt(parent, _inject_lt_before(plain, needle, 15), fs, color, true, node_name, true, plain)
+
+
+func _decorate_banner_lt(plain: String, _fs: int = 16) -> String:
+	var escaped: String = UiSymbols.escape_bbcode(plain)
+	var lt_bb: String = UiSymbols.bb("lt", 15, colourblind)
+	if lt_bb == "":
+		return escaped
+	var re := RegEx.new()
+	re.compile("((?:to|for|\\+)\\s*)(\\d[\\d.,]*)")
+	var out: String = ""
+	var cursor: int = 0
+	for m in re.search_all(escaped):
+		var st_i: int = m.get_start()
+		var en_i: int = m.get_end()
+		out += escaped.substr(cursor, st_i - cursor)
+		out += "%s%s %s" % [m.get_string(1), lt_bb, m.get_string(2)]
+		cursor = en_i
+	out += escaped.substr(cursor)
+	return out
+
+
+func _make_leading_ribbon(status_text: String, bid_str: String) -> PanelContainer:
+	var p := _UI.panel(null, _UI.sb(Color("#523614"), Color("#E6C068"), 2, 3, 7.0, 1.0), "LeadingRibbon")
+	_UI.ctl(p, {"sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE})
+	var row := _UI.hbox(p, 4)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var star_tex: Texture2D = UiSymbols.tex("sym_rarity_star", colourblind)
+	if star_tex == null:
+		star_tex = UiSymbols.tex("status_star", colourblind)
+	if star_tex != null:
+		var st_ic := _UI.tex_rect(row, star_tex, Vector2(16, 16), TextureRect.STRETCH_KEEP_ASPECT_CENTERED)
+		_UI.ctl(st_ic, {"sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE})
+	var bb: String = _inject_lt_before(status_text, bid_str, 15)
+	var r: RichTextLabel = _UI.rtxt(row, "[b]%s[/b]" % bb, 16, Color("#FFF5D6"), false, "LeadingRibbonText", false, status_text)
+	r.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	p.accessibility_name = status_text
+	return p
+
+
+static func _resolve_rival_realm_index(b_info: Dictionary, realm_s: String) -> int:
+	var port: Variant = b_info.get("portrait", null)
+	if port is Dictionary and (port as Dictionary).has("realm"):
+		var r: int = int((port as Dictionary).get("realm", -1))
+		if r >= 0 and r < UiSymbols.REALM_IDS.size():
+			return r
+	var rid: String = UiSymbols.realm_id_from_text(realm_s)
+	return UiSymbols.REALM_IDS.find(rid) if rid != "" else -1
 
 
 func _make_item_icon(icon_path: String, rarity: int, px: int) -> PanelContainer:

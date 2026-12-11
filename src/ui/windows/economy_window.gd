@@ -589,14 +589,16 @@ func _build_summary_strip(v: Dictionary) -> void:
 	var player_mid: String = str(v.get("player_market_id", ""))
 	var player_reg: String = str(v.get("player_region_name", ""))
 	var player_idx_str: String = "—"
+	var player_avg_mult: float = 1.0
 	for m_v in markets:
 		if m_v is Dictionary and str((m_v as Dictionary).get("market_id", "")) == player_mid and player_mid != "":
 			var md: Dictionary = m_v as Dictionary
 			if player_reg == "":
 				player_reg = str(md.get("region_name", ""))
+			player_avg_mult = float(md.get("avg_price_mult", 1.0))
 			player_idx_str = _t(
 				"ui.economy.summary.avg_index",
-				{"pct": _fmt_int(int(round(float(md.get("avg_price_mult", 1.0)) * 100.0)))}
+				{"pct": _fmt_int(int(round(player_avg_mult * 100.0)))}
 			)
 			break
 	if player_reg == "":
@@ -606,10 +608,17 @@ func _build_summary_strip(v: Dictionary) -> void:
 	var mkt_n: int = int(sum.get("market_count", markets.size()))
 	var link_n: int = int(sum.get("active_links", 0))
 	var spec_n: int = int(sum.get("specialty_count", 0))
+	var trend_sym: String = (
+		"sym_positive_up"
+		if player_avg_mult > 1.03
+		else ("sym_negative_down" if player_avg_mult < 0.97 else "")
+	)
 	var specs: Array = [
 		{
 			"name": "SummaryWorldOutput",
+			"sym": "lt",
 			"icon": "res://assets/icons/trade_goods/class_ore1.png",
+			"trend": "",
 			"label": _t("ui.economy.summary.world_output"),
 			"value": out_str,
 			"note":
@@ -627,7 +636,9 @@ func _build_summary_strip(v: Dictionary) -> void:
 		},
 		{
 			"name": "SummaryMarkets",
+			"sym": "bubble_market",
 			"icon": "res://assets/icons/trade_goods/class_special1.png",
+			"trend": "",
 			"label": _t("ui.economy.summary.markets_links"),
 			"value": _t("ui.economy.summary.markets_count", {"n": _fmt_int(mkt_n)}),
 			"note": _t("ui.economy.summary.active_links", {"n": _fmt_int(link_n)}),
@@ -641,7 +652,9 @@ func _build_summary_strip(v: Dictionary) -> void:
 		},
 		{
 			"name": "SummarySpecialties",
+			"sym": "win_economy",
 			"icon": "res://assets/icons/trade_goods/class_herb3.png",
+			"trend": "",
 			"label": _t("ui.economy.summary.specialties"),
 			"value": _t("ui.economy.summary.specialties_active", {"n": _fmt_int(spec_n)}),
 			"note": _t("ui.economy.summary.regional_signature"),
@@ -654,7 +667,9 @@ func _build_summary_strip(v: Dictionary) -> void:
 		},
 		{
 			"name": "SummaryPlayerMarket",
+			"sym": "prov_access",
 			"icon": "res://assets/icons/trade_goods/class_beast1.png",
+			"trend": trend_sym,
 			"label": _t("ui.economy.summary.your_market"),
 			"value": player_reg,
 			"note": player_idx_str,
@@ -671,8 +686,11 @@ func _build_summary_strip(v: Dictionary) -> void:
 		var strip_row := _UI.hbox(header, 5, "SummaryStrip", true)
 		for sp_d in specs:
 			var sp: Dictionary = sp_d as Dictionary
+			var ic_t: Texture2D = UiSymbols.tex(str(sp["sym"]))
+			if ic_t == null:
+				ic_t = load_icon_texture(str(sp["icon"]))
 			var pill := _make_compact_summary_pill(
-				load_icon_texture(str(sp["icon"])), str(sp["label"]), str(sp["value"]), str(sp["note"])
+				ic_t, str(sp["label"]), str(sp["value"]), str(sp["note"]), str(sp["trend"])
 			)
 			pill.name = str(sp["name"])
 			TooltipLayer.set_tip(pill, sp["tip"])
@@ -682,16 +700,37 @@ func _build_summary_strip(v: Dictionary) -> void:
 	strip.name = "SummaryStrip"
 	for sp_d in specs:
 		var sp: Dictionary = sp_d as Dictionary
+		var ic_t: Texture2D = UiSymbols.tex(str(sp["sym"]))
+		if ic_t == null:
+			ic_t = load_icon_texture(str(sp["icon"]))
 		var t: PanelContainer = Illustrated.tile(
-			load_icon_texture(str(sp["icon"])), str(sp["label"]), str(sp["value"]), str(sp["note"]), 120.0
+			ic_t, str(sp["label"]), str(sp["value"]), str(sp["note"]), 120.0
 		)
+		var tr_id: String = str(sp["trend"])
+		if tr_id != "":
+			var tr_tex: Texture2D = UiSymbols.tex(tr_id)
+			var note_node: Node = t.find_child("TileNote", true, false)
+			if tr_tex != null and note_node is Label and note_node.get_parent() != null:
+				var note_parent: Node = note_node.get_parent()
+				var idx_n: int = note_node.get_index()
+				note_parent.remove_child(note_node)
+				var nrow := HBoxContainer.new()
+				nrow.add_theme_constant_override(&"separation", 4)
+				nrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				var tr_ic := _UI.tex_rect(
+					nrow, tr_tex, Vector2(16, 16), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "TrendIcon"
+				)
+				_UI.ctl(tr_ic, {"sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE})
+				nrow.add_child(note_node)
+				note_parent.add_child(nrow)
+				note_parent.move_child(nrow, idx_n)
 		t.name = str(sp["name"])
 		TooltipLayer.set_tip(t, sp["tip"])
 		strip.add_child(t)
 
 
 static func _make_compact_summary_pill(
-	icon: Texture2D, label_txt: String, value_txt: String, note_txt: String
+	icon: Texture2D, label_txt: String, value_txt: String, note_txt: String, trend_sym: String = ""
 ) -> PanelContainer:
 	var p := _UI.panel(null, null, "", true)
 	_UI.ctl(p, {"min": Vector2(0, 38), "fm": Control.FOCUS_ALL})
@@ -705,7 +744,7 @@ static func _make_compact_summary_pill(
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if icon != null:
 		_UI.ctl(
-			_UI.tex_rect(row, icon, Vector2(20, 20), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "TileIcon"),
+			_UI.tex_rect(row, icon, Vector2(18, 18), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "TileIcon"),
 			{"sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE}
 		)
 	var col := _UI.vbox(row, 0, "", true)
@@ -714,10 +753,19 @@ static func _make_compact_summary_pill(
 		_UI.lbl(col, label_txt, 10, Illustrated.GILT, false, &"", "TileLabel"),
 		{"overrun": TextServer.OVERRUN_TRIM_ELLIPSIS, "mf": Control.MOUSE_FILTER_IGNORE}
 	)
+	var vrow := _UI.hbox(col, 3)
+	vrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_UI.ctl(
-		_UI.lbl(col, value_txt, 13, Illustrated.INK, false, &"", "TileValue"),
+		_UI.lbl(vrow, value_txt, 13, Illustrated.INK, false, &"", "TileValue", true),
 		{"overrun": TextServer.OVERRUN_TRIM_ELLIPSIS, "mf": Control.MOUSE_FILTER_IGNORE}
 	)
+	if trend_sym != "":
+		var tr_tex: Texture2D = UiSymbols.tex(trend_sym)
+		if tr_tex != null:
+			_UI.ctl(
+				_UI.tex_rect(vrow, tr_tex, Vector2(14, 14), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "TrendIcon"),
+				{"sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE}
+			)
 	p.accessibility_name = "%s %s%s" % [label_txt, value_txt, (" " + note_txt) if note_txt != "" else ""]
 	return p
 
@@ -730,12 +778,14 @@ func _build_tab_bar(v: Dictionary) -> void:
 		[
 			"goods",
 			_t("ui.economy.tab.goods_count", {"n": _fmt_int(g_count)}),
+			"win_economy",
 			"res://assets/icons/trade_goods/class_ore1.png",
 			_t("ui.economy.tab.goods_tip")
 		],
 		[
 			"markets",
 			_t("ui.economy.tab.markets_count", {"n": _fmt_int(m_count)}),
+			"bubble_market",
 			"res://assets/icons/trade_goods/class_special1.png",
 			_t("ui.economy.tab.markets_tip")
 		],
@@ -745,12 +795,14 @@ func _build_tab_bar(v: Dictionary) -> void:
 		var active: bool = _tab == tid
 		var b := _UI.btn(null, str(d[1]), Callable(), "Tab_" + tid, &"", Vector2(140, 34))
 		_UI.ctl(b, {"toggle": true, "pressed": active, "a11y": str(d[1])})
-		var ic: Texture2D = load_icon_texture(str(d[2]))
+		var ic: Texture2D = UiSymbols.tex(str(d[2]))
+		if ic == null:
+			ic = load_icon_texture(str(d[3]))
 		if ic != null:
 			b.icon = ic
-			b.add_theme_constant_override(&"icon_max_width", 20)
+			b.add_theme_constant_override(&"icon_max_width", 18)
 		_style_rosewood_button(b, active)
-		TooltipLayer.set_tip(b, {"title": str(d[1]), "summary": str(d[3])})
+		TooltipLayer.set_tip(b, {"title": str(d[1]), "summary": str(d[4])})
 		b.pressed.connect(func(): set_tab(tid))
 		row.add_child(b)
 		_tab_buttons[tid] = b
@@ -901,7 +953,7 @@ func _populate_goods_content(v: Dictionary) -> void:
 	filtered.sort_custom(_compare_goods)
 	_count_label.text = "%s / %s" % [_fmt_int(filtered.size()), _fmt_int(all_goods.size())]
 	var list_inset: VBoxContainer = Illustrated.inset(
-		body, _t("ui.economy.ledger_heading", {"n": _fmt_int(filtered.size())})
+		body, _t("ui.economy.ledger_heading", {"n": _fmt_int(filtered.size())}), true, "win_economy"
 	)
 	list_inset.name = "GoodsListBox"
 	list_inset.add_theme_constant_override(&"separation", 4)
@@ -984,9 +1036,11 @@ func _make_good_row(g: Dictionary, selected: bool) -> Button:
 	var gel: String = str(g.get("element", ""))
 	var w_out: float = float(g.get("world_output", 0.0))
 	var loc_mult: float = float(g.get("local_price_mult", 1.0))
+	var loc_scarcity: float = float(g.get("local_scarcity", loc_mult))
 	var loc_stk: float = float(g.get("local_stock", 0.0))
+	var loc_price: float = float(g.get("local_unit_price", g.get("unit_value", 0.0)))
 	var is_spec: bool = bool(g.get("is_specialty", false))
-	var btn := _UI.btn(null, "", func(): select_good(gid), "GoodRow_" + gid, &"", Vector2(0, 48))
+	var btn := _UI.btn(null, "", func(): select_good(gid), "GoodRow_" + gid, &"", Vector2(0, 60))
 	_UI.ctl(
 		btn,
 		{
@@ -1019,7 +1073,7 @@ func _make_good_row(g: Dictionary, selected: bool) -> Button:
 	)
 
 	# Name + metadata column
-	var mid := _UI.vbox(hb, 1, "", true)
+	var mid := _UI.vbox(hb, 2, "", true)
 	_UI.ctl(mid, {"sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE})
 	var top_line := _UI.hbox(mid, 5)
 	top_line.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1036,31 +1090,58 @@ func _make_good_row(g: Dictionary, selected: bool) -> Button:
 	var meta_parts: PackedStringArray = PackedStringArray([kind_lbl, _rarity_label(grarity)])
 	if gel != "":
 		meta_parts.append(_element_label(gel))
+	var meta_row := _UI.hbox(mid, 6)
+	meta_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_UI.ctl(
-		_UI.lbl(mid, " · ".join(meta_parts), 12, Color("#5A4329")),
+		_UI.lbl(meta_row, " · ".join(meta_parts), 12, Color("#5A4329"), false, &"", "", true),
 		{"overrun": TextServer.OVERRUN_TRIM_ELLIPSIS, "mf": Control.MOUSE_FILTER_IGNORE}
 	)
 
-	# Right metrics column (output, local price mult, local stock)
-	var right := _UI.vbox(hb, 1)
+	# Right metrics column (output + inline LT price, deviation pill, supply-vs-demand balance bar)
+	var right := _UI.vbox(hb, 2)
 	_UI.ctl(right, {"sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE})
+	var out_row := _UI.hbox(right, 4)
+	out_row.alignment = BoxContainer.ALIGNMENT_END
+	out_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var lt_tex: Texture2D = UiSymbols.tex("lt")
+	if lt_tex != null:
+		_UI.ctl(
+			_UI.tex_rect(out_row, lt_tex, Vector2(14, 14), TextureRect.STRETCH_KEEP_ASPECT_CENTERED),
+			{"sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE}
+		)
+	var price_str: String = _fmt_lt(loc_price) if loc_price > 0.0 else _fmt_lt(w_out)
 	_UI.ctl(
-		_UI.lbl(right, _t("ui.economy.lt_val", {"v": _fmt_lt(w_out)}), 14, Illustrated.INK, false, &"", "OutputLabel"),
+		_UI.lbl(
+			out_row,
+			"%s · %s" % [price_str, _t("ui.economy.lt_val", {"v": _fmt_lt(w_out)})],
+			13,
+			Illustrated.INK,
+			false,
+			&"",
+			"OutputLabel"
+		),
 		{"halign": HORIZONTAL_ALIGNMENT_RIGHT, "mf": Control.MOUSE_FILTER_IGNORE}
 	)
 	var p_row := _UI.hbox(right, 5)
 	p_row.alignment = BoxContainer.ALIGNMENT_END
 	p_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var mult_lbl := _UI.lbl(p_row, _fmt_mult(loc_mult), 13, _price_mult_color(loc_mult), false, &"", "PriceMultLabel")
+	var mult_lbl := _UI.lbl(p_row, _fmt_mult(loc_mult), 12, _price_mult_color(loc_mult), false, &"", "PriceMultLabel")
 	mult_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var stk_lbl := _UI.lbl(p_row, _t("ui.economy.row.stock_short", {"v": _fmt_lt(loc_stk)}), 12, Color("#5A4329"))
+	var delta_pct: int = int(round((loc_mult - 1.0) * 100.0))
+	if absi(delta_pct) >= 2:
+		p_row.add_child(_make_price_delta_badge(delta_pct))
+	var stk_lbl := _UI.lbl(p_row, _t("ui.economy.row.stock_short", {"v": _fmt_lt(loc_stk)}), 11, Color("#5A4329"))
 	stk_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var bar_row := _UI.hbox(right, 0)
+	bar_row.alignment = BoxContainer.ALIGNMENT_END
+	bar_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bar_row.add_child(_make_supply_demand_bar(loc_scarcity))
 	TooltipLayer.set_tip(btn, _build_good_tooltip(g))
 	return btn
 
 
 func _build_good_dossier(g: Dictionary, v: Dictionary) -> void:
-	var dossier: VBoxContainer = Illustrated.inset(side, _t("ui.economy.dossier.heading"))
+	var dossier: VBoxContainer = Illustrated.inset(side, _t("ui.economy.dossier.heading"), true, "sym_scroll")
 	dossier.name = "GoodDossier"
 	dossier.add_theme_constant_override(&"separation", 8)
 	if g.is_empty():
@@ -1108,11 +1189,18 @@ func _build_good_dossier(g: Dictionary, v: Dictionary) -> void:
 				_t("ui.economy.dossier.regional_specialty"), ROSEWOOD_BG, Illustrated.BRASS, Illustrated.BONE, 12
 			)
 		)
-	_UI.wlbl(
+	var base_val_s: String = _t("ui.economy.dossier.base_val_weight", {"val": _fmt_lt(uval), "weight": _fmt_weight(wt)})
+	var lt_bb14: String = UiSymbols.bb("lt", 14)
+	_UI.rtxt(
 		hero_col,
-		_t("ui.economy.dossier.base_val_weight", {"val": _fmt_lt(uval), "weight": _fmt_weight(wt)}),
+		("%s %s" % [lt_bb14, UiSymbols.auto_decorate_line(base_val_s, 13, true)])
+		if lt_bb14 != ""
+		else UiSymbols.auto_decorate_line(base_val_s, 13, true),
 		13,
-		Color("#4D3922")
+		Color("#4D3922"),
+		true,
+		"",
+		true
 	)
 	if is_spec and not spec_reg_names.is_empty():
 		_UI.wlbl(
@@ -1137,12 +1225,14 @@ func _build_good_dossier(g: Dictionary, v: Dictionary) -> void:
 	var min_m: Dictionary = Dictionary(g.get("min_market", {}))
 	var max_m: Dictionary = Dictionary(g.get("max_market", {}))
 	var reg_note: String = _producing_regions_text(is_spec, qual_regs, prod_regs)
+	var loc_delta_pct: int = int(round((loc_mult - 1.0) * 100.0))
 	metrics.add_child(
 		_make_metric_well(
 			_t("ui.economy.dossier.world_output"),
 			_t("ui.economy.lt_val", {"v": _fmt_lt(w_out)}),
 			reg_note,
-			Illustrated.INK
+			Illustrated.INK,
+			"lt"
 		)
 	)
 	metrics.add_child(
@@ -1150,7 +1240,8 @@ func _build_good_dossier(g: Dictionary, v: Dictionary) -> void:
 			_t("ui.economy.dossier.world_stock"),
 			_t("ui.economy.lt_val", {"v": _fmt_lt(w_stk)}),
 			_t("ui.economy.dossier.avg_index", {"mult": _fmt_mult(avg_mult)}),
-			Illustrated.INK
+			Illustrated.INK,
+			"win_inventory"
 		)
 	)
 	metrics.add_child(
@@ -1161,26 +1252,60 @@ func _build_good_dossier(g: Dictionary, v: Dictionary) -> void:
 				"ui.economy.dossier.scarcity_stock",
 				{"scarcity": _fmt_mult(loc_sf), "stock": _fmt_lt(float(g.get("local_stock", 0.0)))}
 			),
-			_price_mult_color(loc_mult)
+			_price_mult_color(loc_mult),
+			"lt",
+			loc_delta_pct
 		)
 	)
 	var arb_val: String = "—"
 	var arb_note: String = _t("ui.economy.dossier.no_spread")
 	var min_reg: String = str(min_m.get("region_name", ""))
 	var max_reg: String = str(max_m.get("region_name", ""))
+	var arb_spread_pct: int = 0
 	if min_reg != "" and max_reg != "":
 		var lo_m: float = float(min_m.get("price_mult", 1.0))
 		var hi_m: float = float(max_m.get("price_mult", 1.0))
-		var spread_pct: int = int(round(((hi_m / maxf(0.01, lo_m)) - 1.0) * 100.0))
-		arb_val = _t("ui.economy.dossier.spread_pct", {"pct": _fmt_int(maxi(0, spread_pct))})
+		arb_spread_pct = maxi(0, int(round(((hi_m / maxf(0.01, lo_m)) - 1.0) * 100.0)))
+		arb_val = _t("ui.economy.dossier.spread_pct", {"pct": _fmt_int(arb_spread_pct)})
 		arb_note = _t(
 			"ui.economy.dossier.spread_range",
 			{"lo_reg": min_reg, "lo_mult": _fmt_mult(lo_m), "hi_reg": max_reg, "hi_mult": _fmt_mult(hi_m)}
 		)
-	metrics.add_child(_make_metric_well(_t("ui.economy.dossier.arbitrage"), arb_val, arb_note, AMBER_PAPER))
+	metrics.add_child(_make_metric_well(_t("ui.economy.dossier.arbitrage"), arb_val, arb_note, AMBER_PAPER, "bubble_market"))
+
+	# Enriched Producer / Supply-Demand / Price-Driver strip via UiSymbols.auto_decorate_line()
+	var drivers_box := _UI.panel_vbox(
+		dossier, Illustrated.recess(PARCHMENT_LIGHT, Color(Illustrated.SEPIA, 0.55), 1, 6.0, 3), 3, "PriceDriversBox", true
+	)
+	var pl_bb: String = UiSymbols.bb("win_places", 15)
+	var acc_bb: String = UiSymbols.bb("prov_access", 15)
+	var lt_bb15: String = UiSymbols.bb("lt", 15)
+	var prod_driver_raw: String = "%s · %s" % [
+		reg_note,
+		_t(
+			"ui.economy.dossier.scarcity_stock",
+			{"scarcity": _fmt_mult(loc_sf), "stock": _fmt_lt(float(g.get("local_stock", 0.0)))}
+		)
+	]
+	var prod_line: String = UiSymbols.auto_decorate_line(prod_driver_raw, 13, true)
+	if pl_bb != "":
+		prod_line = "%s %s" % [pl_bb, prod_line]
+	_UI.rtxt(drivers_box, prod_line, 13, Illustrated.INK, true, "ProducerDriverLine", true)
+	var delta_sign: String = ("+%d%%" % loc_delta_pct) if loc_delta_pct > 0 else ("%d%%" % loc_delta_pct)
+	var price_driver_raw: String = "%s (%s)" % [
+		_t("ui.economy.lt_val", {"v": _fmt_lt(loc_price)}),
+		delta_sign
+	]
+	if min_reg != "" and max_reg != "":
+		price_driver_raw += " · %s (+%d%%)" % [arb_note, arb_spread_pct]
+	var price_line: String = UiSymbols.auto_decorate_line(price_driver_raw, 13, true)
+	var drv_prefix: String = (acc_bb + " ") if acc_bb != "" else ""
+	if lt_bb15 != "" and not price_line.contains("res_linh_thach"):
+		drv_prefix += lt_bb15 + " "
+	_UI.rtxt(drivers_box, drv_prefix + price_line, 13, Color("#4D3922"), true, "PriceDriverLine", true)
 
 	# Top Producing Provinces
-	_add_sub_heading(dossier, _t("ui.economy.dossier.top_provinces"))
+	_add_sub_heading(dossier, _t("ui.economy.dossier.top_provinces"), "win_places")
 	var top_provs: Array = Array(g.get("top_provinces", []))
 	if top_provs.is_empty():
 		dossier.add_child(_paper_label(_t("ui.economy.dossier.no_provinces"), 13, Color("#5A4329")))
@@ -1230,6 +1355,12 @@ func _build_good_dossier(g: Dictionary, v: Dictionary) -> void:
 			_UI.ctl(p_left, {"sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE})
 			var p_title := _UI.hbox(p_left, 5)
 			p_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var place_ic_t: Texture2D = UiSymbols.tex("win_places")
+			if place_ic_t != null:
+				_UI.ctl(
+					_UI.tex_rect(p_title, place_ic_t, Vector2(14, 14), TextureRect.STRETCH_KEEP_ASPECT_CENTERED),
+					{"sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE}
+				)
 			var plbl := _UI.lbl(p_title, pname, 14, Illustrated.INK)
 			plbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			if is_main:
@@ -1244,14 +1375,22 @@ func _build_good_dossier(g: Dictionary, v: Dictionary) -> void:
 					_UI.lbl(p_left, sub_txt, 12, Color("#5A4329")),
 					{"overrun": TextServer.OVERRUN_TRIM_ELLIPSIS, "mf": Control.MOUSE_FILTER_IGNORE}
 				)
+			var pv_row := _UI.hbox(pr_row, 3)
+			_UI.ctl(pv_row, {"sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE})
+			var pv_lt_t: Texture2D = UiSymbols.tex("lt")
+			if pv_lt_t != null:
+				_UI.ctl(
+					_UI.tex_rect(pv_row, pv_lt_t, Vector2(13, 13), TextureRect.STRETCH_KEEP_ASPECT_CENTERED),
+					{"sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE}
+				)
 			_UI.ctl(
-				_UI.lbl(pr_row, "%s ›" % _t("ui.economy.lt_val", {"v": _fmt_lt(pval)}), 13, AMBER_PAPER),
+				_UI.lbl(pv_row, "%s ›" % _t("ui.economy.lt_val", {"v": _fmt_lt(pval)}), 13, AMBER_PAPER),
 				{"sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE}
 			)
 			prov_list.add_child(pb)
 
 	# Regional Market Prices comparison table
-	_add_sub_heading(dossier, _t("ui.economy.dossier.regional_prices"))
+	_add_sub_heading(dossier, _t("ui.economy.dossier.regional_prices"), "bubble_market")
 	var m_prices: Array = Array(g.get("market_prices", []))
 	var player_mid: String = str(v.get("player_market_id", ""))
 	if m_prices.is_empty():
@@ -1332,7 +1471,7 @@ func _build_good_dossier(g: Dictionary, v: Dictionary) -> void:
 				{"overrun": TextServer.OVERRUN_TRIM_ELLIPSIS, "mf": Control.MOUSE_FILTER_IGNORE}
 			)
 			_add_cell_label(mr, _fmt_mult(pmult), col_idx, _price_mult_color(pmult))
-			_add_cell_label(mr, _fmt_lt(uprice), col_unit, Illustrated.INK)
+			_add_lt_cell_label(mr, _fmt_lt(uprice), col_unit, Illustrated.INK)
 			_add_cell_label(mr, _fmt_lt(stk), col_stk, Color("#4D3922"))
 			if not compact:
 				_add_cell_label(mr, _fmt_lt(sup), col_sup, Color("#4D3922"))
@@ -1340,7 +1479,7 @@ func _build_good_dossier(g: Dictionary, v: Dictionary) -> void:
 
 	# Crafting Uses chips
 	var uses: Array = Array(g.get("used_in_crafts", []))
-	_add_sub_heading(dossier, _t("ui.economy.dossier.crafting_uses"))
+	_add_sub_heading(dossier, _t("ui.economy.dossier.crafting_uses"), "sym_forge")
 	if uses.is_empty():
 		dossier.add_child(_paper_label(_t("ui.economy.dossier.general_commodity"), 13, Color("#5A4329")))
 	else:
@@ -1403,47 +1542,52 @@ func _make_market_card(m: Dictionary, is_focused: bool) -> PanelContainer:
 		_UI.wlbl(title_box, _t("ui.economy.markets.holder", {"name": hname}), 13, Color("#5A4329"))
 	var stats_row := _UI.hflow(col, 6, 4)
 	stats_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	stats_row.add_child(
-		_make_mini_badge(
-			_t("ui.economy.markets.provinces_badge", {"n": _fmt_int(prov_n)}),
-			PARCHMENT_LIGHT,
-			Illustrated.SEPIA,
-			Illustrated.INK,
-			12
-		)
+	_UI.icon_pill(
+		stats_row,
+		"win_provinces",
+		_t("ui.economy.markets.provinces_badge", {"n": _fmt_int(prov_n)}),
+		PARCHMENT_LIGHT,
+		Illustrated.SEPIA,
+		Illustrated.INK,
+		12,
+		14
 	)
-	stats_row.add_child(
-		_make_mini_badge(
-			_t("ui.economy.markets.access_badge", {"pct": _fmt_pct_int(avg_acc * 100.0)}),
-			PARCHMENT_LIGHT,
-			Illustrated.SEPIA,
-			Illustrated.INK,
-			12
-		)
+	_UI.icon_pill(
+		stats_row,
+		"prov_access",
+		_t("ui.economy.markets.access_badge", {"pct": _fmt_pct_int(avg_acc * 100.0)}),
+		PARCHMENT_LIGHT,
+		Illustrated.SEPIA,
+		Illustrated.INK,
+		12,
+		14
 	)
-	stats_row.add_child(
-		_make_mini_badge(
-			_t("ui.economy.markets.output_badge", {"v": _fmt_lt(tot_out)}),
-			PARCHMENT_LIGHT,
-			Illustrated.SEPIA,
-			AMBER_PAPER,
-			12
-		)
+	_UI.icon_pill(
+		stats_row,
+		"lt",
+		_t("ui.economy.markets.output_badge", {"v": _fmt_lt(tot_out)}),
+		PARCHMENT_LIGHT,
+		Illustrated.SEPIA,
+		AMBER_PAPER,
+		12,
+		14
 	)
-	stats_row.add_child(
-		_make_mini_badge(
-			_t("ui.economy.markets.index_badge", {"pct": _fmt_pct_int(avg_p * 100.0)}),
-			PARCHMENT_LIGHT,
-			Illustrated.SEPIA,
-			_price_mult_color(avg_p),
-			12
-		)
+	var mkt_trend_ic: String = "sym_positive_up" if avg_p > 1.03 else ("sym_negative_down" if avg_p < 0.97 else "win_economy")
+	_UI.icon_pill(
+		stats_row,
+		mkt_trend_ic,
+		_t("ui.economy.markets.index_badge", {"pct": _fmt_pct_int(avg_p * 100.0)}),
+		PARCHMENT_LIGHT,
+		Illustrated.SEPIA,
+		_price_mult_color(avg_p),
+		12,
+		14
 	)
 
 	# Top Produced Goods strip (clicking any jumps to that good in Trade Goods tab!)
 	var top_goods: Array = Array(m.get("top_goods", []))
 	if not top_goods.is_empty():
-		_add_sub_heading(col, _t("ui.economy.markets.top_produced"))
+		_add_sub_heading(col, _t("ui.economy.markets.top_produced"), "good:class_ore1")
 		var tg_flow := _UI.hflow(col, 6, 5)
 		for tg_v in top_goods:
 			if not (tg_v is Dictionary):
@@ -1467,7 +1611,7 @@ func _make_market_card(m: Dictionary, is_focused: bool) -> PanelContainer:
 	# Specialties strip (if any)
 	var specs: Array = Array(m.get("specialties", []))
 	if not specs.is_empty():
-		_add_sub_heading(col, _t("ui.economy.markets.specialties"))
+		_add_sub_heading(col, _t("ui.economy.markets.specialties"), "sym_rarity_star")
 		var sp_flow := _UI.hflow(col, 6, 5)
 		for sp_v in specs:
 			if not (sp_v is Dictionary):
@@ -1489,7 +1633,7 @@ func _make_market_card(m: Dictionary, is_focused: bool) -> PanelContainer:
 	# Class Price Indices compact pill row
 	var cls_prices: Dictionary = Dictionary(m.get("class_prices", {}))
 	if not cls_prices.is_empty():
-		_add_sub_heading(col, _t("ui.economy.markets.class_prices"))
+		_add_sub_heading(col, _t("ui.economy.markets.class_prices"), "lt")
 		var cp_flow := _UI.hflow(col, 5, 4)
 		for cid in CLASS_ORDER:
 			if not cls_prices.has(cid):
@@ -1499,7 +1643,7 @@ func _make_market_card(m: Dictionary, is_focused: bool) -> PanelContainer:
 
 	# Active Trade Links list
 	var links: Array = Array(m.get("links", []))
-	_add_sub_heading(col, _t("ui.economy.markets.active_links", {"n": _fmt_int(links.size())}))
+	_add_sub_heading(col, _t("ui.economy.markets.active_links", {"n": _fmt_int(links.size())}), "prov_access")
 	if links.is_empty():
 		col.add_child(_paper_label(_t("ui.economy.markets.no_links"), 13, Color("#5A4329")))
 	else:
@@ -1539,6 +1683,10 @@ func _make_market_card(m: Dictionary, is_focused: bool) -> PanelContainer:
 				13
 			)
 			lb.accessibility_name = _t("ui.economy.markets.link_a11y", {"region": other_name, "state": link_state})
+			var lk_ic: Texture2D = UiSymbols.tex("prov_access")
+			if lk_ic != null:
+				lb.icon = lk_ic
+				lb.add_theme_constant_override(&"icon_max_width", 14)
 			_style_parchment_row_button(lb, false)
 			lb.add_theme_color_override(&"font_color", Illustrated.INK)
 	return card
@@ -1726,8 +1874,16 @@ static func _paper_label(text: String, px: int, color: Color) -> Label:
 	return l
 
 
-static func _add_sub_heading(parent: Control, text: String) -> void:
-	_UI.lbl(parent, text, 12, AMBER_PAPER, false, &"RowLabel")
+static func _add_sub_heading(parent: Control, text: String, icon_id: String = "") -> void:
+	var ic_tex: Texture2D = UiSymbols.tex(icon_id) if icon_id != "" else null
+	if ic_tex != null:
+		var hrow := _UI.hbox(parent, 5)
+		var ic := _UI.tex_rect(hrow, ic_tex, Vector2(15, 15), TextureRect.STRETCH_KEEP_ASPECT_CENTERED)
+		_UI.ctl(ic, {"sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE})
+		var l := _UI.lbl(hrow, text, 12, AMBER_PAPER, false, &"RowLabel")
+		l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	else:
+		_UI.lbl(parent, text, 12, AMBER_PAPER, false, &"RowLabel")
 	var rule := ColorRect.new()
 	rule.color = Color(Illustrated.SEPIA, 0.45)
 	rule.custom_minimum_size = Vector2(0, 1)
@@ -1751,13 +1907,98 @@ static func _add_cell_label(parent: Control, text: String, min_w: float, col: Co
 	)
 
 
+static func _add_lt_cell_label(parent: Control, text: String, min_w: float, col: Color) -> void:
+	var cell := _UI.hbox(parent, 3)
+	cell.alignment = BoxContainer.ALIGNMENT_END
+	_UI.ctl(cell, {"min": Vector2(min_w, 0), "mf": Control.MOUSE_FILTER_IGNORE})
+	var lt_t: Texture2D = UiSymbols.tex("lt")
+	if lt_t != null:
+		_UI.ctl(
+			_UI.tex_rect(cell, lt_t, Vector2(13, 13), TextureRect.STRETCH_KEEP_ASPECT_CENTERED),
+			{"sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE}
+		)
+	var l := _UI.lbl(cell, text, 12, col)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
+static func _make_price_delta_badge(delta_pct: int) -> PanelContainer:
+	var is_cheap: bool = delta_pct < 0
+	var bg: Color = Color("#D3E6D8") if is_cheap else Color("#EDD5D1")
+	var fg: Color = CHEAP_GREEN if is_cheap else EXPENSIVE_RED
+	var arrow: String = "▼" if is_cheap else "▲"
+	var p: PanelContainer = _make_mini_badge("%s %+d%%" % [arrow, delta_pct], bg, fg, fg, 11)
+	p.name = "PriceDeltaBadge"
+	return p
+
+
+static func _make_supply_demand_bar(scarcity: float) -> PanelContainer:
+	var wrap := _UI.panel(null, _UI.sb(ROSEWOOD_DARK, Illustrated.BRASS_DIM, 1, 2, 1.0, 1.0), "SupplyDemandBar")
+	_UI.ctl(wrap, {"min": Vector2(72, 7), "sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE})
+	var track := Control.new()
+	track.name = "SupplyDemandTrack"
+	track.custom_minimum_size = Vector2(70, 5)
+	track.clip_contents = true
+	track.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	wrap.add_child(track)
+	var balance: float = clampf(1.5 - scarcity, 0.14, 0.96)
+	var fill := ColorRect.new()
+	fill.name = "SupplyDemandFill"
+	fill.color = (
+		Color("#4EBF6D") if scarcity < 0.96 else (Color("#D9534F") if scarcity > 1.08 else Color("#C9A25A"))
+	)
+	fill.anchor_left = 0.0
+	fill.anchor_top = 0.0
+	fill.anchor_bottom = 1.0
+	fill.anchor_right = balance
+	fill.custom_minimum_size = Vector2(6, 5)
+	fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	track.add_child(fill)
+	var tick := ColorRect.new()
+	tick.name = "EquilibriumTick"
+	tick.color = Color(Illustrated.BONE, 0.72)
+	tick.anchor_left = 0.5
+	tick.anchor_right = 0.5
+	tick.anchor_top = 0.0
+	tick.anchor_bottom = 1.0
+	tick.offset_left = -0.5
+	tick.offset_right = 0.5
+	tick.custom_minimum_size = Vector2(1, 5)
+	tick.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	track.add_child(tick)
+	return wrap
+
+
 static func _make_metric_well(
-	label_txt: String, value_txt: String, note_txt: String, value_col: Color
+	label_txt: String,
+	value_txt: String,
+	note_txt: String,
+	value_col: Color,
+	icon_id: String = "",
+	delta_pct: int = 0
 ) -> PanelContainer:
 	var p := _UI.panel(null, Illustrated.recess(PARCHMENT_LIGHT, Color(Illustrated.SEPIA, 0.65), 1, 6.0, 3), "", true)
-	var col := _UI.vbox(p, 1)
-	_UI.lbl(col, label_txt, 11, Color("#5A4329"))
-	_UI.wlbl(col, value_txt, 15, value_col)
+	var col := _UI.vbox(p, 2)
+	var hdr := _UI.hbox(col, 4)
+	hdr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if icon_id != "":
+		var ic_t: Texture2D = UiSymbols.tex(icon_id)
+		if ic_t != null:
+			_UI.ctl(
+				_UI.tex_rect(hdr, ic_t, Vector2(14, 14), TextureRect.STRETCH_KEEP_ASPECT_CENTERED),
+				{"sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE}
+			)
+	_UI.ctl(
+		_UI.lbl(hdr, label_txt, 11, Color("#5A4329"), false, &"", "", true),
+		{"overrun": TextServer.OVERRUN_TRIM_ELLIPSIS, "mf": Control.MOUSE_FILTER_IGNORE}
+	)
+	if absi(delta_pct) >= 2:
+		var val_flow := _UI.hflow(col, 5, 2)
+		val_flow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var vl := _UI.lbl(val_flow, value_txt, 15, value_col)
+		vl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		val_flow.add_child(_make_price_delta_badge(delta_pct))
+	else:
+		_UI.wlbl(col, value_txt, 15, value_col)
 	if note_txt != "":
 		_UI.wlbl(col, note_txt, 11, Color("#5A4329"))
 	return p

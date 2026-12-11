@@ -134,6 +134,8 @@ func _build() -> void:
 	if not compact and not books.is_empty():
 		var nav_w: int = int(Dictionary(cfg.get("codex", {})).get("nav_width", DEFAULT_NAV_WIDTH))
 		use_side(nav_w, true)
+		_side_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+		_side_scroll.size_flags_horizontal = Control.SIZE_FILL
 		_build_book_nav(Illustrated.ground(side), books)
 	if _selected_book == "achievements":
 		_build_achievements_view(ground, Dictionary(v.get("achievements", {})))
@@ -207,8 +209,11 @@ func _build_header(v: Dictionary, books: Array) -> void:
 
 
 func _build_book_nav(parent: Control, books: Array) -> void:
-	var box: VBoxContainer = Illustrated.inset(parent, _ui_text("ui.codex.nav.eleven_scrolls"))
-	box.get_parent().name = "BookList"
+	var box: VBoxContainer = Illustrated.inset(parent, _ui_text("ui.codex.nav.eleven_scrolls"), true, "win_codex")
+	var nav_panel: PanelContainer = box.get_parent() as PanelContainer
+	nav_panel.name = "BookList"
+	nav_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	nav_panel.custom_minimum_size.x = 0.0
 	for b in books:
 		if not (b is Dictionary):
 			continue
@@ -229,6 +234,7 @@ func _make_book_button(b: Dictionary, is_compact: bool) -> Button:
 	var active: bool = bid == _selected_book
 	var btn := _UI.btn(null, "", Callable(), "Book_" + bid, &"CommitButton" if active else &"TextButton")
 	btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_set_btn_icon(btn, _book_icon_id(bid), 14 if is_compact else 16)
 	var count_str: String = ""
 	if bid == "achievements":
 		count_str = "%d/%d" % [earned_n, total_n]
@@ -241,6 +247,10 @@ func _make_book_button(b: Dictionary, is_compact: bool) -> Button:
 		_UI.ctl(btn, {"fs": 13, "min": Vector2(0, 26)})
 	else:
 		btn.text = ("%s%s  [%s]" % ["▸ " if active else "", bname, count_str])
+		btn.clip_text = true
+		btn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		btn.custom_minimum_size.x = 0.0
 	var count_summary: String = _book_count_summary(bid, seen_n, known_n, total_n, earned_n)
 	btn.accessibility_name = "%s, %s" % [bname, count_summary]
 	var tip_summary: String = str(b.get("effect", ""))
@@ -254,7 +264,7 @@ func _make_book_button(b: Dictionary, is_compact: bool) -> Button:
 func _build_book_header(parent: Control, book_data: Dictionary) -> void:
 	var bid: String = str(book_data.get("id", _selected_book))
 	var bname: String = str(book_data.get("name", bid))
-	var box: VBoxContainer = section_in(parent, "book_header", bname)
+	var box: VBoxContainer = section_in(parent, "book_header", bname, true, _book_icon_id(bid))
 	box.get_parent().name = "BookHeader"
 	var effect_txt: String = str(book_data.get("effect", ""))
 	if effect_txt != "":
@@ -268,7 +278,9 @@ func _build_book_header(parent: Control, book_data: Dictionary) -> void:
 func _build_knowledge_entries(parent: Control, book_data: Dictionary) -> void:
 	var bid: String = str(book_data.get("id", _selected_book))
 	var entries: Array = Array(book_data.get("entries", []))
-	var box: VBoxContainer = section_in(parent, "entries", _t("ui.codex.entries", {"p0": entries.size()}))
+	var box: VBoxContainer = section_in(
+		parent, "entries", _t("ui.codex.entries", {"p0": entries.size()}), true, _book_icon_id(bid)
+	)
 	box.get_parent().name = "Entries"
 	if entries.is_empty():
 		var empty_l := line(_t("ui.codex.no_entries_recorded_in_this_book_yet"), box)
@@ -464,7 +476,7 @@ func _append_cast_fates(col: VBoxContainer, eid: String, fates: Array) -> String
 
 
 func _build_lives_entries(parent: Control, lives: Array) -> void:
-	var box: VBoxContainer = section_in(parent, "lives", _t("ui.codex.lives_lived", {"p0": lives.size()}))
+	var box: VBoxContainer = section_in(parent, "lives", _t("ui.codex.lives_lived", {"p0": lives.size()}), true, "sym_karma")
 	box.get_parent().name = "Entries"
 	if lives.is_empty():
 		var empty_l := line(_t("ui.codex.no_past_lives_recorded_yet"), box)
@@ -481,29 +493,90 @@ func _build_lives_entries(parent: Control, lives: Array) -> void:
 		card.focus_mode = Control.FOCUS_ALL
 		card.set_meta(&"entry_level", CodexStore.LEVEL_KNOWN)
 		card.modulate = Color(1.0, 1.0, 1.0, KNOWN_INK_ALPHA)
-		var col := _UI.vbox(card, 4)
 		var name_str: String = str(l.get("name", _t("ui.codex.unnamed")))
 		var mode_id: String = str(l.get("mode", "one_life"))
 		var mode_label: String = (
 			_t("ui.codex.continue_luan_hoi") if mode_id == "continue" else _t("ui.codex.one_life_nhat_sinh")
 		)
 		var realm_str: String = str(l.get("realm_label", ""))
+		var realm_idx: int = _resolve_life_realm_index(l, realm_str)
 		var age_n: int = int(roundf(float(l.get("age", 0.0))))
 		var year_n: int = int(l.get("year", 0))
 		var cause_str: String = str(l.get("cause", ""))
 		var epitaph_str: String = str(l.get("epitaph", "")).strip_edges()
 		var chron_str: String = str(l.get("chronicle_summary", "")).strip_edges()
-		var top := _UI.hbox(col, 8)
-		_UI.lbl(top, "#%d  %s" % [i + 1, name_str], 0, null, false, &"HeadingLabel", "", true)
-		_UI.lbl(
+		var outer := _UI.hbox(card, 10, "", true)
+		var crest: Control = Illustrated.realm_crest(realm_idx, 36.0, true)
+		crest.name = "LifeRealmCrest_%d" % i
+		outer.add_child(crest)
+		var col := _UI.vbox(outer, 4, "", true)
+		var top := _UI.hbox(col, 8, "", true)
+		_UI.wlbl(top, "#%d  %s" % [i + 1, name_str], 0, null, &"HeadingLabel", "", true)
+		var mode_pill := _UI.panel(
 			top,
-			mode_label,
-			0,
-			Illustrated.CINNABAR if mode_id == "one_life" else Illustrated.GILT,
-			false,
-			&"RowLabel",
-			"LifeModeBadge_%d" % i
+			_UI.sb(
+				Color("#2E1916") if mode_id == "one_life" else Color("#24150E"),
+				Illustrated.BRASS if mode_id == "one_life" else Illustrated.BRASS_DIM,
+				1,
+				3,
+				6.0,
+				2.0
+			),
+			"LifeModePill_%d" % i
 		)
+		mode_pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		mode_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var mode_row := _UI.hbox(mode_pill, 4)
+		mode_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var mode_ic_tex: Texture2D = UiSymbols.tex("achievement_earned" if mode_id == "one_life" else "sym_karma")
+		if mode_ic_tex != null:
+			var mic: TextureRect = _UI.tex_rect(
+				mode_row, mode_ic_tex, Vector2(14, 14), TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			)
+			mic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			mic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var mode_lbl := _UI.lbl(
+			mode_row, mode_label, 12, Illustrated.BONE, false, &"RowLabel", "LifeModeBadge_%d" % i
+		)
+		mode_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var badges := _UI.hflow(col, 6, 3, "LifeBadges_%d" % i)
+		_UI.icon_pill(
+			badges,
+			"lifespan",
+			"%d" % age_n,
+			Color("#D5C49D"),
+			Illustrated.SEPIA,
+			Illustrated.INK,
+			12,
+			14,
+			"LifeAgeBadge_%d" % i
+		)
+		var karma_n: int = int(l.get("karma_earned", 0))
+		if karma_n > 0 or mode_id == "continue":
+			_UI.icon_pill(
+				badges,
+				"sym_karma",
+				"+%d" % karma_n if karma_n > 0 else str(year_n),
+				Color("#D5C49D"),
+				Illustrated.BRASS_DIM,
+				Illustrated.GILT,
+				12,
+				14,
+				"LifeKarmaBadge_%d" % i
+			)
+		var ach_n: int = int(l.get("achievements_earned", 0))
+		if ach_n > 0 or mode_id == "one_life":
+			_UI.icon_pill(
+				badges,
+				"achievement_earned",
+				"%d" % ach_n if ach_n > 0 else str(year_n),
+				Color("#24150E"),
+				Illustrated.BRASS,
+				Illustrated.BONE,
+				12,
+				14,
+				"LifeAchBadge_%d" % i
+			)
 		_UI.wlbl(
 			col,
 			_t("ui.codex.age_year_cause", {"p0": realm_str, "p1": age_n, "p2": year_n, "p3": cause_str}),
@@ -562,7 +635,9 @@ func _build_achievements_view(parent: Control, av: Dictionary) -> void:
 	var pct_str: String = ("%.0f" % pct_f) if absf(pct_f - roundf(pct_f)) < 0.05 else ("%.1f" % pct_f)
 
 	# (a) Profile completion header
-	var hdr_box: VBoxContainer = section_in(parent, "achievements_header", _ui_text("ui.achievements.title"))
+	var hdr_box: VBoxContainer = section_in(
+		parent, "achievements_header", _ui_text("ui.achievements.title"), true, "achievement_earned"
+	)
 	if compact:
 		hdr_box.add_theme_constant_override(&"separation", 3)
 	var hdr_panel: Control = hdr_box.get_parent() as Control
@@ -627,7 +702,9 @@ func _build_achievements_view(parent: Control, av: Dictionary) -> void:
 		var cname: String = _resolve_ach_field("cat." + cid, "name", cat, "en", str(cat.get("name", cid)))
 		var cearned: int = int(cat.get("earned_count", 0))
 		var ctotal: int = int(cat.get("total", 0))
-		var cat_box: VBoxContainer = section_in(parent, "ach_cat_" + cid, "%s  (%d / %d)" % [cname, cearned, ctotal])
+		var cat_box: VBoxContainer = section_in(
+			parent, "ach_cat_" + cid, "%s  (%d / %d)" % [cname, cearned, ctotal], true, _ach_cat_icon_id(cid)
+		)
 		cat_box.get_parent().name = "AchCategory_" + cid
 		for raw_e in Array(cat.get("entries", [])):
 			if not (raw_e is Dictionary):
@@ -690,7 +767,8 @@ func _build_eligibility_banner(parent: Control, elig: Dictionary) -> void:
 				_ui_text("ui.achievements.eligibility.fated"),
 				RosewoodTheme.SEMANTIC_GOOD_BG,
 				RosewoodTheme.SEMANTIC_GOOD_PAPER,
-				RosewoodTheme.SEMANTIC_GOOD_PAPER
+				RosewoodTheme.SEMANTIC_GOOD_PAPER,
+				"sym_check_ok"
 			)
 		)
 	elif birth_mode != "":
@@ -700,7 +778,8 @@ func _build_eligibility_banner(parent: Control, elig: Dictionary) -> void:
 				_ui_text("ui.achievements.eligibility.self_made"),
 				Color("#F2D4D0"),
 				Illustrated.CINNABAR,
-				Illustrated.CINNABAR
+				Illustrated.CINNABAR,
+				"status_lock"
 			)
 		)
 	else:
@@ -710,7 +789,8 @@ func _build_eligibility_banner(parent: Control, elig: Dictionary) -> void:
 				_ui_text("ui.achievements.eligibility.no_active_life"),
 				Illustrated.PAPER_TILE,
 				Illustrated.SEPIA,
-				Illustrated.INK
+				Illustrated.INK,
+				"status_warn"
 			)
 		)
 	if cheated:
@@ -720,7 +800,8 @@ func _build_eligibility_banner(parent: Control, elig: Dictionary) -> void:
 				_ui_text("ui.achievements.eligibility.cheated"),
 				Color("#F2D4D0"),
 				Illustrated.CINNABAR,
-				Illustrated.CINNABAR
+				Illustrated.CINNABAR,
+				"status_lock"
 			)
 		)
 	if mode == "one_life":
@@ -731,7 +812,8 @@ func _build_eligibility_banner(parent: Control, elig: Dictionary) -> void:
 					_ui_text("ui.achievements.eligibility.death_reloaded"),
 					Color("#F2D4D0"),
 					Illustrated.CINNABAR,
-					Illustrated.CINNABAR
+					Illustrated.CINNABAR,
+					"status_lock"
 				)
 			)
 		elif can_one_life:
@@ -741,7 +823,8 @@ func _build_eligibility_banner(parent: Control, elig: Dictionary) -> void:
 					_ui_text("ui.achievements.eligibility.one_life_intact"),
 					RosewoodTheme.SEMANTIC_GOOD_BG,
 					RosewoodTheme.SEMANTIC_GOOD_PAPER,
-					RosewoodTheme.SEMANTIC_GOOD_PAPER
+					RosewoodTheme.SEMANTIC_GOOD_PAPER,
+					"sym_check_ok"
 				)
 			)
 		else:
@@ -751,7 +834,8 @@ func _build_eligibility_banner(parent: Control, elig: Dictionary) -> void:
 					_ui_text("ui.achievements.eligibility.one_life_blocked"),
 					Color("#F2D4D0"),
 					Illustrated.CINNABAR,
-					Illustrated.CINNABAR
+					Illustrated.CINNABAR,
+					"status_lock"
 				)
 			)
 	elif mode == "continue":
@@ -761,7 +845,8 @@ func _build_eligibility_banner(parent: Control, elig: Dictionary) -> void:
 				_ui_text("ui.achievements.eligibility.continue_mode"),
 				Illustrated.PAPER_TILE,
 				Illustrated.GILT,
-				Illustrated.GILT
+				Illustrated.GILT,
+				"status_warn"
 			)
 		)
 	if not trib_on:
@@ -771,7 +856,8 @@ func _build_eligibility_banner(parent: Control, elig: Dictionary) -> void:
 				_ui_text("ui.achievements.eligibility.tribulation_off"),
 				Color("#F2D4D0"),
 				Illustrated.CINNABAR,
-				Illustrated.CINNABAR
+				Illustrated.CINNABAR,
+				"status_lock"
 			)
 		)
 	elif birth_mode != "":
@@ -781,7 +867,8 @@ func _build_eligibility_banner(parent: Control, elig: Dictionary) -> void:
 				_ui_text("ui.achievements.eligibility.tribulation_on"),
 				RosewoodTheme.SEMANTIC_GOOD_BG,
 				RosewoodTheme.SEMANTIC_GOOD_PAPER,
-				RosewoodTheme.SEMANTIC_GOOD_PAPER
+				RosewoodTheme.SEMANTIC_GOOD_PAPER,
+				"sym_check_ok"
 			)
 		)
 	var reason_lines: Array[String] = _collect_eligibility_reasons(elig, _loc())
@@ -889,12 +976,9 @@ func _build_achievement_card(
 	var col := _UI.vbox(card, 4)
 	var top := _UI.hbox(col, 8)
 	if is_earned:
-		top.add_child(_make_earned_badge_icon(20.0))
+		top.add_child(_make_earned_badge_icon(22.0))
 	else:
-		_UI.ctl(
-			_UI.lbl(top, "·", 20, Color(Illustrated.INK, 0.72), false, &"", "LockedMarker"),
-			{"halign": HORIZONTAL_ALIGNMENT_CENTER, "valign": VERTICAL_ALIGNMENT_CENTER, "min": Vector2(24, 24)}
-		)
+		top.add_child(_make_locked_badge_icon(22.0))
 	_UI.wlbl(top, ename, 18, null, &"HeadingLabel", "AchievementName", true)
 	var ribbons := _UI.hbox(top, 4, "AchievementRibbons")
 	ribbons.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -906,7 +990,8 @@ func _build_achievement_card(
 				_ui_text("ui.achievements.ribbon.one_life"),
 				Color("#4A191B") if ol_blocked else Color("#2A1A12"),
 				Illustrated.CINNABAR if ol_blocked else Illustrated.BRASS,
-				Illustrated.BONE
+				Illustrated.BONE,
+				"status_lock" if ol_blocked else "achievement_earned"
 			)
 		)
 	if req_trib:
@@ -917,7 +1002,8 @@ func _build_achievement_card(
 				_ui_text("ui.achievements.ribbon.tribulation"),
 				Color("#4A191B") if tr_blocked else Color("#24202C"),
 				Illustrated.CINNABAR if tr_blocked else Illustrated.BRASS,
-				Illustrated.BONE
+				Illustrated.BONE,
+				"status_lock" if tr_blocked else "sym_tribulation"
 			)
 		)
 	var status_l := _UI.lbl(
@@ -1063,8 +1149,94 @@ static func _make_earned_badge_icon(size_px: float = 20.0) -> PanelContainer:
 	return frame
 
 
-static func _make_pill(node_name: String, text: String, bg: Color, edge: Color, fg: Color) -> PanelContainer:
+static func _make_locked_badge_icon(size_px: float = 22.0) -> PanelContainer:
+	var frame := _UI.panel(null, null, "LockedMarker")
+	_UI.ctl(frame, {"sfv": Control.SIZE_SHRINK_CENTER, "min": Vector2(size_px + 4.0, size_px + 4.0)})
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.add_theme_stylebox_override(&"panel", _UI.sb(Color("#C9B78E"), Color(Illustrated.SEPIA, 0.85), 1, 3, 2.0))
+	var lock_tex: Texture2D = UiSymbols.tex("status_lock")
+	if lock_tex != null:
+		var icon_rect: TextureRect = _UI.tex_rect(
+			frame, lock_tex, Vector2(size_px, size_px), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "LockedTexture"
+		)
+		icon_rect.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		icon_rect.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		icon_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		icon_rect.modulate = Color(0.95, 0.90, 0.82, 0.90)
+	return frame
+
+
+static func _make_pill(
+	node_name: String, text: String, bg: Color, edge: Color, fg: Color, icon_id: String = ""
+) -> PanelContainer:
+	if icon_id != "":
+		return _UI.icon_pill(null, icon_id, text, bg, edge, fg, 12, 14, node_name)
 	return _UI.pill(text, bg, edge, fg, 12, 6.0, 2.0, &"", node_name)
+
+
+static func _set_btn_icon(b: Button, sym_id: String, px: int = 16) -> void:
+	if sym_id == "":
+		return
+	var t: Texture2D = UiSymbols.tex(sym_id)
+	if t != null:
+		b.icon = t
+		b.add_theme_constant_override(&"icon_max_width", px)
+		b.add_theme_constant_override(&"h_separation", 6)
+
+
+static func _book_icon_id(bid: String) -> String:
+	match bid:
+		"recipes":
+			return "sym_pill"
+		"variants":
+			return "elem_hon_don"
+		"secrets":
+			return "bubble_explore"
+		"cast":
+			return "win_character"
+		"history":
+			return "sym_chronicle"
+		"techniques":
+			return "sym_scroll"
+		"items":
+			return "sym_artifact"
+		"beasts":
+			return "win_beasts"
+		"herbs":
+			return "sym_herb"
+		"lives":
+			return "sym_karma"
+		"achievements":
+			return "achievement_earned"
+	return "win_codex"
+
+
+static func _ach_cat_icon_id(cid: String) -> String:
+	match cid:
+		"realms_roots":
+			return "realm_truc_co"
+		"crafts_abode":
+			return "sym_forge"
+		"combat_rankings":
+			return "status_combat"
+		"world_ties":
+			return "win_relationships"
+		"dao_do_builds":
+			return "win_dao_do"
+		"one_life_prestige":
+			return "achievement_earned"
+	return "achievement_earned"
+
+
+static func _resolve_life_realm_index(life: Dictionary, realm_str: String) -> int:
+	if life.has("realm_index"):
+		return clampi(int(life.get("realm_index", 0)), 0, 4)
+	var rid: String = UiSymbols.realm_id_from_text(realm_str)
+	if rid != "":
+		var idx: int = UiSymbols.REALM_IDS.find(rid)
+		if idx >= 0:
+			return idx
+	return 0
 
 
 static func _collect_eligibility_reasons(elig: Dictionary, loc_override: Loc = null) -> Array[String]:

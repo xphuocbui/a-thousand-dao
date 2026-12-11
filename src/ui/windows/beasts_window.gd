@@ -207,7 +207,7 @@ func show_refusal(msg: String) -> void:
 	if _refusal_banner != null and is_instance_valid(_refusal_banner):
 		var rl: Label = _refusal_banner.find_child("RefusalLabel", true, false) as Label
 		if rl != null:
-			rl.text = "[!] " + msg
+			rl.text = _strip_warn_prefix(msg)
 		_refusal_banner.visible = msg != ""
 	elif not view.is_empty():
 		_rebuild_in_place()
@@ -439,13 +439,20 @@ func _build_b2_header(
 
 	# Transient 2000 ms Refusal Note banner (LIVE_ASSERTIVE)
 	_refusal_banner = _UI.panel(header, _plate_style(PILL_CINNABAR, Illustrated.BRASS), "RefusalNote")
+	var ref_row := _UI.hbox(_refusal_banner, 6)
+	var ref_warn_tex: Texture2D = UiSymbols.tex("status_warn", colourblind)
+	if ref_warn_tex != null:
+		var rwic: TextureRect = _UI.tex_rect(ref_row, ref_warn_tex, Vector2(16, 16))
+		rwic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		rwic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var rl := _UI.wlbl(
-		_refusal_banner,
-		("[!] " + _refusal_text) if _refusal_text != "" else "",
+		ref_row,
+		_strip_warn_prefix(_refusal_text) if _refusal_text != "" else "",
 		0,
 		Illustrated.BONE,
 		&"",
-		"RefusalLabel"
+		"RefusalLabel",
+		true
 	)
 	rl.accessibility_live = AccessibilityServer.LIVE_ASSERTIVE
 	_refusal_banner.visible = _refusal_text != ""
@@ -487,8 +494,14 @@ func _build_b2_header(
 
 	# Summary strip (HFlowContainer: Ngự Thú Lv, Beast Pen status + Fading warning, Mount + Breakdown #7)
 	var sum_flow := _UI.hflow(header, 10, 4, "SummaryStrip")
+	var lv_group := _UI.hbox(sum_flow, 4)
+	var lv_tex: Texture2D = UiSymbols.tex("win_beasts")
+	if lv_tex != null:
+		var lvic: TextureRect = _UI.tex_rect(lv_group, lv_tex, Vector2(15, 15))
+		lvic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		lvic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var lv_lbl := _UI.lbl(
-		sum_flow,
+		lv_group,
 		_t(
 			"ui.beasts.ngu_thu_lv",
 			{
@@ -539,6 +552,12 @@ func _build_b2_header(
 		sum_flow.add_child(fpill)
 		_UI.link(sum_flow, _t("ui.beasts.renew_in_abode"), func(): open_requested.emit("abode", "", ""), "PenAbodeLink")
 	else:
+		var pen_group := _UI.hbox(sum_flow, 4)
+		var pen_tex: Texture2D = UiSymbols.tex("win_abode")
+		if pen_tex != null:
+			var pic: TextureRect = _UI.tex_rect(pen_group, pen_tex, Vector2(15, 15))
+			pic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var pen_btn := _UI.link(null, "", Callable(), "PenAbodeLink")
 		var ptext: String = _t("ui.beasts.beast_pen_none")
 		match pstate:
@@ -563,13 +582,19 @@ func _build_b2_header(
 			}
 		)
 		pen_btn.pressed.connect(func(): open_requested.emit("abode", "", ""))
-		sum_flow.add_child(pen_btn)
+		pen_group.add_child(pen_btn)
 
 	# Mount bonus (Breakdown #7)
 	var m_pct: int = int(mnt.get("bonus_pct", 0))
 	var m_name: String = str(mnt.get("active_name", ""))
 	var m_fb_name: String = str(mnt.get("fallback_name", ""))
 	var m_fb_pct: int = int(mnt.get("fallback_pct", 0))
+	var mnt_group := _UI.hbox(sum_flow, 4)
+	var mnt_tex: Texture2D = UiSymbols.tex("sym_travel")
+	if mnt_tex != null:
+		var mic: TextureRect = _UI.tex_rect(mnt_group, mnt_tex, Vector2(15, 15))
+		mic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		mic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var mnt_lbl := _UI.lbl(
 		null,
 		(_t("ui.beasts.mount", {"p0": m_pct, "p1": m_name})) if m_pct > 0 else _t("ui.beasts.mount_none_0"),
@@ -593,7 +618,7 @@ func _build_b2_header(
 			"lines": mnt_lines
 		}
 	)
-	sum_flow.add_child(mnt_lbl)
+	mnt_group.add_child(mnt_lbl)
 
 	# 4 Summary Icon Tiles (single crisp 4-col row in both wide & compact so 720p leaves generous room for roster/detail)
 	var tiles: GridContainer = Illustrated.grid(header, 4, 4 if is_comp else 6)
@@ -606,7 +631,7 @@ func _build_b2_header(
 		else (_t("ui.beasts.full") if b_used >= b_tot else "")
 	)
 	var t_beasts: PanelContainer = _summary_tile(
-		_t("ui.beasts.beast_slots"), "%d / %d" % [b_used, b_tot], b_note, is_comp
+		_t("ui.beasts.beast_slots"), "%d / %d" % [b_used, b_tot], b_note, is_comp, "win_beasts"
 	)
 	t_beasts.name = "TileBeastSlots"
 	var b_cap_lines: Array = _RefiningWindow.format_breakdown_steps(Dictionary(bds.get("capacity", {})), _loc())
@@ -630,7 +655,7 @@ func _build_b2_header(
 		else (_t("ui.beasts.full") if c_used >= c_tot else "")
 	)
 	var t_cols: PanelContainer = _summary_tile(
-		_t("ui.beasts.colony_slots"), "%d / %d" % [c_used, c_tot], c_note, is_comp
+		_t("ui.beasts.colony_slots"), "%d / %d" % [c_used, c_tot], c_note, is_comp, "sym_insect"
 	)
 	t_cols.name = "TileColonySlots"
 	TooltipLayer.set_tip(
@@ -650,7 +675,8 @@ func _build_b2_header(
 		_t("ui.beasts.swarm_load"),
 		"%s / %s" % [HudReadouts.stones_text(float(s_load)), HudReadouts.stones_text(float(s_bud))],
 		_t("ui.beasts.overload") if s_over else "",
-		is_comp
+		is_comp,
+		"sym_formation"
 	)
 	t_swarm.name = "TileSwarmLoad"
 	var sw_lines: Array = _RefiningWindow.format_breakdown_steps(Dictionary(bds.get("swarm_budget", {})), _loc())
@@ -671,7 +697,8 @@ func _build_b2_header(
 		_t("ui.char.vital_short.khi_huyet"),
 		"%+.0f%%" % vit_pct,
 		_t("ui.beasts.v_mit", {"p0": "%.2f" % (v_mit)}),
-		is_comp
+		is_comp,
+		"sym_hp"
 	)
 	t_vit.name = "TileVitality"
 	var vit_lines: Array = _RefiningWindow.format_breakdown_steps(Dictionary(bds.get("vitality", {})), _loc())
@@ -713,7 +740,8 @@ func _build_b2_header(
 		_t(
 			"ui.beasts.spirit_beasts_of",
 			{"p0": b_used, "p1": b_tot, "p2": (", " + _t("ui.dao_do.selected")) if _tab == TAB_BEASTS else ""}
-		)
+		),
+		"win_beasts"
 	)
 	tb1.pressed.connect(func(): set_tab(TAB_BEASTS))
 	tab_row.add_child(tb1)
@@ -724,7 +752,8 @@ func _build_b2_header(
 		_t(
 			"ui.beasts.spirit_insects_of",
 			{"p0": c_used, "p1": c_tot, "p2": (", " + _t("ui.dao_do.selected")) if _tab == TAB_INSECTS else ""}
-		)
+		),
+		"sym_insect"
 	)
 	tb2.pressed.connect(func(): set_tab(TAB_INSECTS))
 	tab_row.add_child(tb2)
@@ -738,6 +767,7 @@ func _build_b2_header(
 		"TotalFeedBreakdownBtn",
 		&"TextButton"
 	)
+	_set_btn_icon(feed_btn, "lt", 16)
 	var feed_lines: Array = [_t("ui.beasts.step_13b_payment_order_1_natal_spirit_beast")]
 	feed_lines.append_array(_RefiningWindow.format_breakdown_steps(Dictionary(bds.get("feed", {})), _loc()))
 	(
@@ -763,14 +793,82 @@ func _build_b2_header(
 		_build_b2b_swarm_budget(sb_d, bds, header)
 
 
-static func _summary_tile(label_s: String, value_s: String, note_s: String, is_comp: bool) -> PanelContainer:
+static func _has_warn_prefix(raw: String) -> bool:
+	var s: String = raw.strip_edges()
+	return s.begins_with("[!]")
+
+
+static func _strip_warn_prefix(raw: String) -> String:
+	var s: String = raw.strip_edges()
+	if s.begins_with("[!] "):
+		return s.substr(4)
+	if s.begins_with("[!]"):
+		return s.substr(3).strip_edges()
+	return raw
+
+
+static func _set_btn_icon(b: Button, sym_id: String, px: int = 15, sep: int = 5) -> void:
+	if b == null or sym_id == "":
+		return
+	var t: Texture2D = UiSymbols.tex(sym_id)
+	if t == null:
+		return
+	b.icon = t
+	b.add_theme_constant_override(&"icon_max_width", px)
+	b.add_theme_constant_override(&"h_separation", sep)
+
+
+static func _warn_notice(
+	parent: Control, raw_text: String, text_col: Color, fs: int = 0, node_name: String = "", framed: bool = false
+) -> Control:
+	var clean_txt: String = _strip_warn_prefix(raw_text)
+	var host: Control = parent
+	var out: Control = null
+	if framed:
+		var box := _UI.panel(parent, _UI.sb(Color("#E8D2AA"), text_col, 1, 3, 8.0, 4.0), "", true)
+		host = box
+		out = box
+	var row := _UI.hbox(host, 5, "" if framed else (node_name + "Row" if node_name != "" else ""), true)
+	var wtex: Texture2D = UiSymbols.tex("status_warn")
+	if wtex != null:
+		var ic: TextureRect = _UI.tex_rect(row, wtex, Vector2(15, 15))
+		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var l := _UI.wlbl(row, clean_txt, fs, text_col, &"", node_name, true)
+	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	return out if out != null else row
+
+
+static func _summary_tile(
+	label_s: String, value_s: String, note_s: String, is_comp: bool, sym_id: String = ""
+) -> PanelContainer:
+	var has_warn: bool = _has_warn_prefix(note_s)
+	var clean_note: String = _strip_warn_prefix(note_s) if has_warn else note_s
+	var is_over: bool = clean_note.contains("OVERLOAD") or clean_note.contains("Over")
+	var icon_tex: Texture2D = UiSymbols.tex(sym_id) if sym_id != "" else null
 	if not is_comp:
-		var t: PanelContainer = Illustrated.tile(null, label_s, value_s, note_s, 0.0)
+		var t: PanelContainer = Illustrated.tile(icon_tex, label_s, value_s, clean_note, 0.0, sym_id)
 		var tl: Label = t.find_child("TileLabel", true, false) as Label
 		if tl != null:
 			tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			tl.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
 			tl.clip_text = false
+		if has_warn and clean_note != "":
+			var nl_w: Label = t.find_child("TileNote", true, false) as Label
+			var pnode: Control = nl_w.get_parent() as Control if nl_w != null else null
+			if nl_w != null and pnode != null:
+				var idx: int = nl_w.get_index()
+				pnode.remove_child(nl_w)
+				var nrow := _UI.hbox(pnode, 4, "TileWarnNoteRow", true)
+				var wtex: Texture2D = UiSymbols.tex("status_warn")
+				if wtex != null:
+					var wic: TextureRect = _UI.tex_rect(nrow, wtex, Vector2(14, 14))
+					wic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+					wic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				nl_w.add_theme_color_override(&"font_color", Illustrated.CINNABAR if is_over else LIFESPAN_AMBER)
+				nl_w.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+				nrow.add_child(nl_w)
+				pnode.move_child(nrow, idx)
 		return t
 	var tile := PanelContainer.new()
 	var sb := Illustrated.recess(Illustrated.PAPER_TILE, Color(Illustrated.SEPIA, 0.72), 1, 5.0, 2)
@@ -778,21 +876,32 @@ static func _summary_tile(label_s: String, value_s: String, note_s: String, is_c
 	sb.content_margin_bottom = 3.0
 	_UI.ctl(tile, {"sb": sb, "sfh": Control.SIZE_EXPAND_FILL, "fm": Control.FOCUS_ALL})
 	var col := _UI.vbox(tile, 1)
-	var cl := _UI.lbl(col, label_s, 11, null, false, &"RowLabel", "TileLabel")
+	var head := _UI.hbox(col, 4)
+	if icon_tex != null:
+		var hic: TextureRect = _UI.tex_rect(head, icon_tex, Vector2(15, 15), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "TileIcon")
+		hic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		hic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var cl := _UI.lbl(head, label_s, 11, null, false, &"RowLabel", "TileLabel", true)
 	cl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	cl.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
 	cl.clip_text = false
 	var vr := _UI.hbox(col, 4)
 	_UI.lbl(vr, value_s, 13, null, false, &"HeadingLabel")
-	if note_s != "":
+	if clean_note != "":
+		if has_warn:
+			var wtex_c: Texture2D = UiSymbols.tex("status_warn")
+			if wtex_c != null:
+				var wic_c: TextureRect = _UI.tex_rect(vr, wtex_c, Vector2(13, 13))
+				wic_c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+				wic_c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var nl := _UI.lbl(
 			vr,
-			note_s,
+			clean_note,
 			11,
 			(
 				Illustrated.CINNABAR
-				if note_s.contains("OVERLOAD") or note_s.contains("Over")
-				else Color(Illustrated.INK, 0.78)
+				if is_over
+				else (LIFESPAN_AMBER if has_warn else Color(Illustrated.INK, 0.78))
 			),
 			false,
 			&"",
@@ -800,7 +909,7 @@ static func _summary_tile(label_s: String, value_s: String, note_s: String, is_c
 			true
 		)
 		nl.clip_text = true
-	tile.accessibility_name = "%s %s%s" % [label_s, value_s, (" " + note_s) if note_s != "" else ""]
+	tile.accessibility_name = "%s %s%s" % [label_s, value_s, (" " + clean_note) if clean_note != "" else ""]
 	return tile
 
 
@@ -870,26 +979,34 @@ func _build_b2b_swarm_budget(sb_d: Dictionary, bds: Dictionary, target_parent: C
 						]
 					)
 				)
+		var ob_row := _UI.hbox(ob, 6)
+		var ob_wtex: Texture2D = UiSymbols.tex("status_warn", colourblind)
+		if ob_wtex != null:
+			var owic: TextureRect = _UI.tex_rect(ob_row, ob_wtex, Vector2(16, 16))
+			owic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			owic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var raw_ov: String = _t(
+			"ui.beasts.overload_d_d_load_d_excess_s",
+			{
+				"p0": load_v,
+				"p1": budget,
+				"p2": maxi(0, load_v - budget),
+				"p3":
+				(
+					("; ".join(trim_parts))
+					if not trim_parts.is_empty()
+					else _t("ui.beasts.reverse_priority_colonies_trimmed_at_compile")
+				)
+			}
+		)
 		var ol := _UI.wlbl(
-			ob,
-			_t(
-				"ui.beasts.overload_d_d_load_d_excess_s",
-				{
-					"p0": load_v,
-					"p1": budget,
-					"p2": maxi(0, load_v - budget),
-					"p3":
-					(
-						("; ".join(trim_parts))
-						if not trim_parts.is_empty()
-						else _t("ui.beasts.reverse_priority_colonies_trimmed_at_compile")
-					)
-				}
-			),
+			ob_row,
+			_strip_warn_prefix(raw_ov),
 			0,
 			Illustrated.BONE,
 			&"",
-			"OverloadLabel"
+			"OverloadLabel",
+			true
 		)
 		ol.accessibility_live = AccessibilityServer.LIVE_ASSERTIVE
 		col.add_child(ob)
@@ -942,7 +1059,7 @@ func _build_tab_beasts(
 
 	# B3 Roster List
 	var roster_inset: VBoxContainer = Illustrated.inset(
-		roster_parent, _t("ui.beasts.spirit_beasts_roster", {"p0": beasts.size()})
+		roster_parent, _t("ui.beasts.spirit_beasts_roster", {"p0": beasts.size()}), true, "win_beasts"
 	)
 	roster_inset.name = "BeastsRoster"
 	for raw_b in beasts:
@@ -968,21 +1085,48 @@ func _add_beast_card(b: Dictionary, parent: Control, look_only: bool) -> void:
 	var hatch_this: bool = bool(b.get("hatched_this_season", false))
 	var is_pinned: bool = bool(pinned_ids.get(bid, false))
 	var card := _UI.panel(parent, null, "BeastCard_" + bid)
-	_UI.ctl(
-		card,
-		{
-			"sb":
-			Illustrated.box(
-				Color("#EFE2BE") if is_sel else Illustrated.PAPER_TILE,
-				Illustrated.CINNABAR if is_sel else Illustrated.BRASS_DIM,
-				2 if is_sel else 1,
-				6.0,
-				3
+	var vbox: VBoxContainer = null
+	if is_natal:
+		var natal_outer := _UI.sb(
+			Color("#E8D6A7") if is_sel else Color("#DECAA0"),
+			Illustrated.BRASS,
+			2,
+			4,
+			3.0,
+			-1.0,
+			2,
+			Color(0.50, 0.35, 0.10, 0.32)
+		)
+		_UI.ctl(card, {"sb": natal_outer, "sfh": Control.SIZE_EXPAND_FILL})
+		var natal_inner := _UI.panel(
+			card,
+			Illustrated.recess(
+				Color("#F3E6C4") if is_sel else Illustrated.PAPER_TILE,
+				Illustrated.GILT if is_sel else Illustrated.BRASS_DIM,
+				1,
+				5.0,
+				2
 			),
-			"sfh": Control.SIZE_EXPAND_FILL
-		}
-	)
-	var vbox := _UI.vbox(card, 4)
+			"NatalInnerFrame",
+			true
+		)
+		vbox = _UI.vbox(natal_inner, 4)
+	else:
+		_UI.ctl(
+			card,
+			{
+				"sb":
+				Illustrated.box(
+					Color("#EFE2BE") if is_sel else Illustrated.PAPER_TILE,
+					Illustrated.CINNABAR if is_sel else Illustrated.BRASS_DIM,
+					2 if is_sel else 1,
+					6.0,
+					3
+				),
+				"sfh": Control.SIZE_EXPAND_FILL
+			}
+		)
+		vbox = _UI.vbox(card, 4)
 	var top := _UI.hbox(vbox, 8)
 	var thumb: Control = _make_companion_art(
 		resolve_beast_portrait_path(b), Vector2(48, 48), _t("ui.map.no_portrait_yet")
@@ -1021,7 +1165,7 @@ func _add_beast_card(b: Dictionary, parent: Control, look_only: bool) -> void:
 	if is_natal:
 		pills.add_child(make_state_pill(_t("ui.barter.natal"), "lapis", "✦"))
 	if is_mount:
-		pills.add_child(make_state_pill(_t("ui.beasts.mount_2"), "gilt", ""))
+		pills.add_child(make_state_pill(_t("ui.beasts.mount_2"), "gilt", "sym_travel"))
 	if is_cross:
 		pills.add_child(make_state_pill(_t("ui.beasts.n_1_realm"), "cinnabar", "!"))
 	if inj_s > 0:
@@ -1034,19 +1178,31 @@ func _add_beast_card(b: Dictionary, parent: Control, look_only: bool) -> void:
 		pills.add_child(make_state_pill(_t("ui.beasts.waived"), "jade", "✓"))
 	if not Array(b.get("pack_resonance_with", [])).is_empty():
 		pills.add_child(make_state_pill(_t("ui.beasts.pack_res"), "jade", "◈"))
-	var sub := Label.new()
-	sub.text = (
+	var sub_row := _UI.hbox(info, 4)
+	var b_ridx: int = clampi(int(b.get("realm_index", 0)), 0, 4)
+	var b_rtex: Texture2D = UiSymbols.realm_tex(b_ridx)
+	if b_rtex != null:
+		var bric: TextureRect = _UI.tex_rect(sub_row, b_rtex, Vector2(16, 16))
+		bric.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		bric.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var feed_part: String = (
+		_t("ui.beasts.upkeep_waived")
+		if hatch_this
+		else (
+			("%s " % UiSymbols.bb("lt", 14, colourblind) if UiSymbols.path("lt", colourblind) != "" else "")
+			+ UiSymbols.escape_bbcode(_t("ui.beasts.lt_sn", {"p0": int(b.get("feed_bill", 0))}))
+		)
+	)
+	var sub_bb: String = (
 		"%s · %s %d · %s"
 		% [
-			str(b.get("stage_label", "")),
-			_t("ui.map.loyalty"),
+			UiSymbols.escape_bbcode(str(b.get("stage_label", ""))),
+			UiSymbols.escape_bbcode(_t("ui.map.loyalty")),
 			int(b.get("loyalty", 0)),
-			_t("ui.beasts.upkeep_waived") if hatch_this else (_t("ui.beasts.lt_sn", {"p0": int(b.get("feed_bill", 0))}))
+			feed_part
 		]
 	)
-	sub.add_theme_font_size_override(&"font_size", 13)
-	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	info.add_child(sub)
+	_UI.rtxt(sub_row, sub_bb, 13, Illustrated.INK, true, "", true)
 	var actions := _UI.hflow(vbox, 6, 4)
 	var tog := _UI.btn(
 		null,
@@ -1119,15 +1275,18 @@ func _build_beast_detail(
 	var bds: Dictionary = Dictionary(b.get("breakdowns", {}))
 
 	# Section 1: Identity & Portrait
-	var id_sec: VBoxContainer = section_in(parent, "beast_identity", _t("ui.beasts.selected_spirit_beast"))
+	var id_sec: VBoxContainer = section_in(parent, "beast_identity", _t("ui.beasts.selected_spirit_beast"), true, "win_beasts")
 	var top := _UI.hbox(id_sec, 10)
 	var psize := Vector2(88, 110) if is_comp else Vector2(112, 140)
-	var portrait: Control = _make_companion_art(resolve_beast_portrait_path(b), psize, _t("ui.map.no_portrait_yet"))
+	var portrait: Control = _make_companion_art(resolve_beast_portrait_path(b), psize, _t("ui.map.no_portrait_yet"), is_natal)
 	portrait.name = "BeastDetailPortrait"
 	top.add_child(portrait)
 	var id_col := _UI.vbox(top, 4, "", true)
+	var name_row := _UI.hbox(id_col, 6)
+	var beast_ridx: int = clampi(int(b.get("realm_index", 0)), 0, 4)
+	name_row.add_child(Illustrated.realm_crest(beast_ridx, 20.0, true))
 	_UI.wlbl(
-		id_col, disp + ((" (%s)" % bname) if disp != bname else ""), 0, null, &"HeadingLabel", "BeastDetailName", true
+		name_row, disp + ((" (%s)" % bname) if disp != bname else ""), 0, null, &"HeadingLabel", "BeastDetailName", true
 	)
 	var hrow := _UI.hflow(id_col, 6, 4)
 	if is_natal:
@@ -1189,31 +1348,33 @@ func _build_beast_detail(
 		_UI.wlbl(id_col, _t("ui.beasts.tags", {"p0": ", ".join(tags.map(func(x): return str(x)))}), 14)
 
 	# Section 2: Stage Cultivation & Lifespan & Loyalty
-	var prog_sec: VBoxContainer = section_in(parent, "beast_growth", _t("ui.beasts.growth_lifespan_loyalty"))
+	var prog_sec: VBoxContainer = section_in(parent, "beast_growth", _t("ui.beasts.growth_lifespan_loyalty"), true, "cult")
 	var st_i: int = int(b.get("stage", 0))
 	var tv: float = float(b.get("tu_vi", 0.0))
 	var tv_req: float = maxf(1.0, float(b.get("tu_vi_req", 100.0)))
 	var tv_gain: float = float(b.get("tu_vi_gain", 0.0))
-	var stage_lbl := _UI.wlbl(
-		prog_sec,
-		(
-			"%s (Stage %d/3) · Tu vi %.1f / %.0f (%s)"
-			% [
-				str(b.get("stage_label", "")),
-				st_i,
-				tv,
-				tv_req,
-				_t("ui.beasts.ready_to_advance") if st_i >= 3 else ("+%.1f / sn" % tv_gain)
-			]
-		),
-		0,
-		null,
-		&"",
-		"BeastStageLabel"
+	var stage_row := _UI.hbox(prog_sec, 6, "BeastStageRow")
+	_UI.ctl(stage_row, {"fm": Control.FOCUS_ALL, "mf": Control.MOUSE_FILTER_STOP})
+	stage_row.add_child(Illustrated.realm_crest(beast_ridx, 20.0, true))
+	var cult_bb: String = UiSymbols.bb("cult", 16, colourblind)
+	var gain_str: String = _t("ui.beasts.ready_to_advance") if st_i >= 3 else ("+%.1f / sn" % tv_gain)
+	var gain_hex: String = UiSymbols.gilt_hex(true) if st_i >= 3 else UiSymbols.good_hex(true, colourblind)
+	var stage_bb: String = (
+		"%s (Stage %d/3) · %sTu vi %.1f / %.0f ([color=%s]%s[/color])"
+		% [
+			UiSymbols.escape_bbcode(str(b.get("stage_label", ""))),
+			st_i,
+			(cult_bb + " ") if cult_bb != "" else "",
+			tv,
+			tv_req,
+			gain_hex,
+			UiSymbols.escape_bbcode(gain_str)
+		]
 	)
-	_UI.ctl(stage_lbl, {"fm": Control.FOCUS_ALL, "mf": Control.MOUSE_FILTER_STOP})
+	var stage_rtl: RichTextLabel = _UI.rtxt(stage_row, stage_bb, 15, Illustrated.INK, true, "BeastStageLabel", true)
+	stage_rtl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	TooltipLayer.set_tip(
-		stage_lbl,
+		stage_row,
 		{
 			"id": "bd_beast_growth:" + bid,
 			"title": _t("ui.beasts.seasonal_beast_growth"),
@@ -1228,8 +1389,13 @@ func _build_beast_detail(
 	var life_v: float = maxf(1.0, float(b.get("beast_lifespan", 150.0)))
 	var left_y: float = maxf(0.0, life_v - age_v)
 	var life_warn: bool = bool(b.get("lifespan_warn", false))
-	var age_row := _UI.hbox(prog_sec, 8, "BeastLifespanRow")
+	var age_row := _UI.hbox(prog_sec, 6, "BeastLifespanRow")
 	_UI.ctl(age_row, {"fm": Control.FOCUS_ALL, "mf": Control.MOUSE_FILTER_STOP})
+	var time_tex: Texture2D = UiSymbols.tex("time")
+	if time_tex != null:
+		var tic: TextureRect = _UI.tex_rect(age_row, time_tex, Vector2(16, 16))
+		tic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		tic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var age_lbl := _UI.lbl(
 		null,
 		_t("ui.beasts.age_y_y_left", {"p0": "%.0f" % (age_v), "p1": "%.0f" % (life_v), "p2": "%.0f" % (left_y)}),
@@ -1256,7 +1422,7 @@ func _build_beast_detail(
 		}
 	)
 	if life_warn and is_natal:
-		_UI.wlbl(prog_sec, _t("ui.beasts.natal_lethal_severance_risk_on_death_15_hear"), 0, Illustrated.CINNABAR)
+		_warn_notice(prog_sec, _t("ui.beasts.natal_lethal_severance_risk_on_death_15_hear"), Illustrated.CINNABAR, 0, "NatalLethalNotice", true)
 
 	# Loyalty bar + ticks (30 / 60) + floors (50 Natal / 30 Cap #16) + non-Natal 0 wild-return warning
 	_UI.wlbl(
@@ -1279,31 +1445,39 @@ func _build_beast_detail(
 		Illustrated.gauge(clampf(float(loy) / 100.0, 0.0, 1.0), PILL_CINNABAR if loy < loy_min else PILL_JADE, 12.0)
 	)
 	if not is_natal and loy_fl == 0:
-		_UI.wlbl(
+		_warn_notice(
 			prog_sec,
 			_t("ui.beasts.at_loyalty_0_a_non_natal_spirit_beast_breaks"),
-			13,
 			Illustrated.CINNABAR if loy <= 15 else LIFESPAN_AMBER,
-			&"",
-			"NonNatalZeroWarning"
+			13,
+			"NonNatalZeroWarning",
+			false
 		)
 	if inj_s > 0:
 		var inj_txt: String = _t("ui.beasts.injured_season_s_30_combat_share_hook_scale", {"p0": inj_s})
 		if inj_this:
 			inj_txt += "  " + _t("ui.beasts.recovery_starts_next_season")
-		_UI.wlbl(prog_sec, inj_txt, 0, Illustrated.CINNABAR, &"", "BeastInjuredNotice")
+		_warn_notice(prog_sec, inj_txt, Illustrated.CINNABAR, 0, "BeastInjuredNotice", false)
 
 	# Section 3: Blood-Soul Contract, Combat & Seasonal Upkeep (Breakdowns #4 & #5)
-	var comb_sec: VBoxContainer = section_in(parent, "beast_combat", _t("ui.beasts.contract_combat_upkeep"))
+	var comb_sec: VBoxContainer = section_in(parent, "beast_combat", _t("ui.beasts.contract_combat_upkeep"), true, "status_combat")
 	if is_natal:
-		row(
+		rich_row(
 			_t("ui.beasts.blood_soul_contract"),
-			_t(
-				"ui.beasts.bond_y_power_speed_5_years",
-				{"p0": "%.1f" % (float(b.get("bond_years", 0.0))), "p1": "%.1f" % (float(b.get("natal_bond_pct", 0.0)))}
+			UiSymbols.auto_decorate_line(
+				_t(
+					"ui.beasts.bond_y_power_speed_5_years",
+					{"p0": "%.1f" % (float(b.get("bond_years", 0.0))), "p1": "%.1f" % (float(b.get("natal_bond_pct", 0.0)))}
+				),
+				15,
+				true,
+				colourblind
 			),
 			null,
-			comb_sec
+			comb_sec,
+			"sym_rarity_star",
+			true,
+			colourblind
 		)
 	var cprev: Dictionary = Dictionary(b.get("combat_preview", {}))
 	var c_val: float = float(cprev.get("c_comp", 0.0))
@@ -1315,14 +1489,22 @@ func _build_beast_detail(
 		"fact": "c = %.2f · %d ms · Hook ×%.2f" % [c_val, cd_ms, hscale],
 		"lines": _RefiningWindow.format_breakdown_steps(Dictionary(bds.get("combat", {})), _loc())
 	}
-	row(
+	rich_row(
 		_t("ui.beasts.combat_synergy"),
-		_t("ui.beasts.share_cadence_ms_hook", {"p0": "%.2f" % (c_val), "p1": cd_ms, "p2": "%.2f" % (hscale)}),
+		UiSymbols.auto_decorate_line(
+			_t("ui.beasts.share_cadence_ms_hook", {"p0": "%.2f" % (c_val), "p1": cd_ms, "p2": "%.2f" % (hscale)}),
+			15,
+			true,
+			colourblind
+		),
 		comb_tip,
-		comb_sec
+		comb_sec,
+		"status_combat",
+		true,
+		colourblind
 	)
 	if bool(b.get("cross_realm_active_capped", false)):
-		_UI.wlbl(comb_sec, _t("ui.beasts.cross_realm_active_cap_at_most_1_active_1_re"), 0, Illustrated.CINNABAR)
+		_warn_notice(comb_sec, _t("ui.beasts.cross_realm_active_cap_at_most_1_active_1_re"), Illustrated.CINNABAR, 0, "CrossRealmCapNotice", false)
 	var pres: Array = Array(b.get("pack_resonance_with", []))
 	if not pres.is_empty():
 		var pr_row := _UI.hflow(comb_sec, 6)
@@ -1345,15 +1527,23 @@ func _build_beast_detail(
 		TooltipLayer.set_tip(wp, feed_tip)
 		wrow.add_child(wp)
 	else:
-		row(
+		rich_row(
 			_t("ui.beasts.seasonal_upkeep"),
-			_t("ui.beasts.linh_thach_season", {"p0": HudReadouts.stones_text(float(b.get("feed_bill", 0)))}),
+			UiSymbols.auto_decorate_line(
+				_t("ui.beasts.linh_thach_season", {"p0": HudReadouts.stones_text(float(b.get("feed_bill", 0)))}),
+				15,
+				true,
+				colourblind
+			),
 			feed_tip,
-			comb_sec
+			comb_sec,
+			"lt",
+			true,
+			colourblind
 		)
 
 	# Section 4: Beast Actions
-	var act_sec: VBoxContainer = section_in(parent, "beast_actions", _t("ui.beasts.actions"))
+	var act_sec: VBoxContainer = section_in(parent, "beast_actions", _t("ui.beasts.actions"), true, "sym_breakthrough")
 	var act_flow := _UI.hflow(act_sec, 8, 6, "BeastActionsFlow")
 
 	# [Advance Realm…]
@@ -1568,7 +1758,7 @@ func _build_tab_insects(
 
 	# B3 Colony Priority Roster
 	var roster_inset: VBoxContainer = Illustrated.inset(
-		roster_parent, _t("ui.beasts.colony_priority_roster", {"p0": colonies.size()})
+		roster_parent, _t("ui.beasts.colony_priority_roster", {"p0": colonies.size()}), true, "sym_insect"
 	)
 	roster_inset.name = "ColoniesRoster"
 	for i in colonies.size():
@@ -1715,7 +1905,7 @@ func _build_colony_detail(
 	var is_pinned: bool = bool(pinned_ids.get(pin_key, false))
 
 	# Section 1: Colony Header
-	var id_sec: VBoxContainer = section_in(parent, "colony_identity", _t("ui.beasts.selected_colony"))
+	var id_sec: VBoxContainer = section_in(parent, "colony_identity", _t("ui.beasts.selected_colony"), true, "sym_insect")
 	var top := _UI.hbox(id_sec, 10)
 	var icon_ctl: Control = _make_companion_art(
 		resolve_insect_icon_path(c), Vector2(48, 48), _t("ui.beasts.no_illustration_yet")
@@ -1758,7 +1948,7 @@ func _build_colony_detail(
 	cnt_l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 
 	# Section 2: Sub-row A — Care & Upkeep (HFlowContainer wrap, 0 horizontal scroll)
-	var care_sec: VBoxContainer = section_in(parent, "colony_care", _t("ui.beasts.care_upkeep"))
+	var care_sec: VBoxContainer = section_in(parent, "colony_care", _t("ui.beasts.care_upkeep"), true, "lt")
 	if hlock:
 		_UI.wlbl(
 			care_sec,
@@ -1933,19 +2123,19 @@ func _build_colony_detail(
 		cov_flow.add_child(make_state_pill(_t("ui.beasts.covered_lt_diet", {"p0": f_bill, "p1": v_diet}), "jade", "✓"))
 	TooltipLayer.set_tip(cov_flow, cfeed_tip)
 	if rare_skip > 0:
-		_UI.wlbl(
+		_warn_notice(
 			care_sec,
 			_t("ui.beasts.skipped_rare_aged_item_s_auto_feed_guard_act", {"p0": rare_skip}),
-			0,
 			LIFESPAN_AMBER,
-			&"",
-			"RareHerbSkipWarning"
+			0,
+			"RareHerbSkipWarning",
+			false
 		)
 	if not _armed_confirm.is_empty() and str(_armed_confirm.get("key", "")) == "wake:" + cid:
 		_build_inline_confirm(care_sec)
 
 	# Section 3: Sub-row B — Budget-Coupled Swarm Deployment
-	var dep_sec: VBoxContainer = section_in(parent, "colony_deploy", _t("ui.beasts.swarm_deployment"))
+	var dep_sec: VBoxContainer = section_in(parent, "colony_deploy", _t("ui.beasts.swarm_deployment"), true, "sym_formation")
 	var dep_disabled: bool = look_only or _busy or hlock or mode == "dormant"
 	var line1 := _UI.hbox(dep_sec, 8)
 	var slider := HSlider.new()
@@ -2049,17 +2239,17 @@ func _build_colony_detail(
 		dep_sec
 	)
 	if dep > 0 and dep < n_dep_min:
-		_UI.wlbl(
+		_warn_notice(
 			dep_sec,
 			_t("ui.beasts.deploy_is_below_n_deploy_min_status_effect_p", {"p0": dep, "p1": n_dep_min}),
-			0,
 			Illustrated.CINNABAR,
-			&"",
-			"PayloadSuppressedWarning"
+			0,
+			"PayloadSuppressedWarning",
+			false
 		)
 
 	# Section 4: Sub-row C — Colony Actions
-	var act_sec: VBoxContainer = section_in(parent, "colony_actions", _t("ui.beasts.colony_actions"))
+	var act_sec: VBoxContainer = section_in(parent, "colony_actions", _t("ui.beasts.colony_actions"), true, "sym_breakthrough")
 	var act_flow := _UI.hflow(act_sec, 8, 6, "ColonyActionsFlow")
 
 	# [Devouring Evolution…]
@@ -2388,16 +2578,16 @@ func _build_dead_beast_notice(v: Dictionary) -> void:
 
 
 func _build_b5_bar(_v: Dictionary) -> void:
-	bar_open(_t("ui.map.character"), "character")
-	bar_open(_t("ui.beasts.inventory"), "inventory")
-	bar_open(_t("ui.abode.abode"), "abode")
-	bar_open(_t("ui.beasts.codex_beasts_2"), "codex", "beasts")
+	_set_btn_icon(bar_open(_t("ui.map.character"), "character"), "win_character", 15)
+	_set_btn_icon(bar_open(_t("ui.beasts.inventory"), "inventory"), "win_inventory", 15)
+	_set_btn_icon(bar_open(_t("ui.abode.abode"), "abode"), "win_abode", 15)
+	_set_btn_icon(bar_open(_t("ui.beasts.codex_beasts_2"), "codex", "beasts"), "win_codex", 15)
 
 
 # --- Helpers ---------------------------------------------------------------------------------------------------------
 
 
-## Builds a dark-tinted WCAG-compliant State Pill on parchment (bone #E8D9B5 16 px text).
+## Builds a dark-tinted WCAG-compliant State Pill on parchment (bone #E8D9B5 16 px text) with painted UiSymbols icon.
 static func make_state_pill(text: String, tone: String = "wood", glyph: String = "") -> PanelContainer:
 	var bg: Color = PILL_WOOD
 	match tone:
@@ -2417,7 +2607,41 @@ static func make_state_pill(text: String, tone: String = "wood", glyph: String =
 	pill.set_meta(&"state_pill_bg", bg)
 	var sb := _UI.sb(bg, Illustrated.BRASS, 1, 3, 7.0, 2.0)
 	pill.add_theme_stylebox_override(&"panel", sb)
-	_UI.lbl(pill, (glyph + " " + text) if glyph != "" else text, 16, Illustrated.BONE, false, &"", "StatePillLabel")
+	var sym_id: String = ""
+	match glyph:
+		"!":
+			sym_id = "status_warn"
+		"✦":
+			sym_id = "sym_rarity_star"
+		"✓":
+			sym_id = "sym_check_ok"
+		"▲":
+			sym_id = "sym_time"
+		"◈":
+			sym_id = "status_star"
+		_:
+			sym_id = glyph
+	var ic_tex: Texture2D = UiSymbols.tex(sym_id) if sym_id != "" else null
+	if ic_tex != null:
+		var prow := _UI.hbox(pill, 4)
+		prow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var ic: TextureRect = _UI.tex_rect(prow, ic_tex, Vector2(14, 14))
+		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var l := _UI.lbl(prow, _strip_warn_prefix(text), 16, Illustrated.BONE, false, &"", "StatePillLabel")
+		l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	else:
+		var clean_t: String = _strip_warn_prefix(text)
+		_UI.lbl(
+			pill,
+			(glyph + " " + clean_t) if (glyph != "" and not glyph.begins_with("sym_")) else clean_t,
+			16,
+			Illustrated.BONE,
+			false,
+			&"",
+			"StatePillLabel"
+		)
 	return pill
 
 
@@ -2505,7 +2729,7 @@ func resolve_insect_icon_path(c: Dictionary) -> String:
 ## never expand horizontally past their box. Tall portraits (h > w) are top-anchored aspect-filled
 ## via an [AtlasTexture] so faces/heads fill both square roster thumbnails and portrait detail frames
 ## without black pillarboxes or clipped heads.
-static func _make_companion_art(path: String, size_px: Vector2, what: String) -> Control:
+static func _make_companion_art(path: String, size_px: Vector2, what: String, gilded: bool = false) -> Control:
 	var tex: Texture2D = Illustrated.tex(path)
 	var is_ph: bool = tex == null
 	var frame := PanelContainer.new()
@@ -2513,13 +2737,13 @@ static func _make_companion_art(path: String, size_px: Vector2, what: String) ->
 	frame.clip_contents = true
 	var sb := _UI.sb(
 		DARK_TILE_BG,
-		Color("#FF00FF") if is_ph else Illustrated.BRASS_DIM,
-		1,
+		Color("#FF00FF") if is_ph else (Illustrated.BRASS if gilded else Illustrated.BRASS_DIM),
+		2 if (gilded and not is_ph) else 1,
 		3,
 		2.0,
 		-1.0,
-		1,
-		Color(WARM_INK_SHADOW, 0.45)
+		2 if gilded else 1,
+		Color(0.50, 0.35, 0.10, 0.40) if gilded else Color(WARM_INK_SHADOW, 0.45)
 	)
 	frame.add_theme_stylebox_override(&"panel", sb)
 	var inner := Vector2(maxf(16.0, size_px.x - 6.0), maxf(16.0, size_px.y - 6.0))
@@ -2577,14 +2801,29 @@ static func _context_banner(
 	node_name: String, text: String, bg: Color, live_mode: AccessibilityServer.AccessibilityLiveMode
 ) -> PanelContainer:
 	var p := _UI.panel(null, _plate_style(bg, Illustrated.BRASS), node_name)
+	var has_w: bool = _has_warn_prefix(text)
+	if has_w:
+		var row := _UI.hbox(p, 6)
+		var wtex: Texture2D = UiSymbols.tex("status_warn")
+		if wtex != null:
+			var ic: TextureRect = _UI.tex_rect(row, wtex, Vector2(16, 16))
+			ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var l := _UI.wlbl(row, _strip_warn_prefix(text), 0, Illustrated.BONE, &"", "", true)
+		l.accessibility_live = live_mode
+		return p
 	var l := _UI.wlbl(p, text, 0, Illustrated.BONE)
 	l.accessibility_live = live_mode
 	return p
 
 
-static func _make_tab_button(node_name: String, text: String, active: bool, acc: String) -> Button:
+static func _make_tab_button(
+	node_name: String, text: String, active: bool, acc: String, icon_id: String = ""
+) -> Button:
 	var b := _UI.btn(null, text, Callable(), node_name)
 	_UI.ctl(b, {"toggle": true, "pressed": active, "a11y": acc})
+	if icon_id != "":
+		_set_btn_icon(b, icon_id, 16, 6)
 	var sb := _UI.sb(
 		Color("#3A2416") if active else Color("#24160F"),
 		Illustrated.BRASS if active else Color(Illustrated.BRASS_DIM, 0.65),

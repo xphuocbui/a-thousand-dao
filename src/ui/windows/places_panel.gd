@@ -97,6 +97,21 @@ const DANGER_MID_INK := Color("#6E4514")
 const DANGER_HIGH_BG := Color("#E6C5BC")
 const DANGER_HIGH_INK := Color("#84191B")
 
+const ACTION_ICONS := {
+	"abode": "bubble_abode",
+	"explore": "bubble_explore",
+	"market": "bubble_market",
+	"people": "bubble_people",
+	"sect": "bubble_sect",
+	"work": "bubble_work",
+	"travel": "sym_travel",
+	"province": "win_provinces",
+	"provinces": "win_provinces",
+	"refining": "sym_forge",
+}
+
+static var _map_symbol_cache: Dictionary = {}
+
 var _compact: bool = false
 var _compact_explicit: bool = false
 var _last_effective_compact: bool = false
@@ -156,6 +171,13 @@ func _init() -> void:
 	_outer.add_theme_constant_override("separation", 6)
 	add_child(_outer)
 	var head := _UI.hbox(_outer, 6, "HeaderRow")
+	var head_icon_tex: Texture2D = UiSymbols.tex("win_places")
+	if head_icon_tex != null:
+		var head_ic: TextureRect = _UI.tex_rect(
+			head, head_icon_tex, Vector2(18, 18), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "HeaderIcon"
+		)
+		head_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		head_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_title.name = "TitleLabel"
 	_title.text = _t("ui.outliner.places")
 	_title.theme_type_variation = &"HeadingLabel"
@@ -183,11 +205,21 @@ func _init() -> void:
 	_outer.add_child(_here_card)
 	_here_col.add_theme_constant_override("separation", 4)
 	_here_card.add_child(_here_col)
+	var here_row := _UI.hbox(_here_col, 5, "HereHeaderRow", true)
+	here_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var here_ic_tex: Texture2D = UiSymbols.tex("win_places")
+	if here_ic_tex != null:
+		var here_ic: TextureRect = _UI.tex_rect(
+			here_row, here_ic_tex, Vector2(16, 16), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "HereIcon"
+		)
+		here_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		here_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_here.name = "HereLabel"
 	_here.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_here.theme_type_variation = &"RowLabel"
 	_here.add_theme_color_override("font_color", Illustrated.INK)
-	_here_col.add_child(_here)
+	_here.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	here_row.add_child(_here)
 	_actions.name = "HereActions"
 	_actions.add_theme_constant_override("h_separation", 6)
 	_actions.add_theme_constant_override("v_separation", 4)
@@ -251,11 +283,21 @@ func _init() -> void:
 		_route_box,
 		{"sb": Illustrated.recess(Illustrated.PAPER_TILE, Color(Illustrated.BRASS_DIM, 0.72), 1, 5.0, 3), "vis": false}
 	)
+	var route_row := _UI.hbox(_route_box, 6, "RouteRow", true)
+	route_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var route_ic_tex: Texture2D = UiSymbols.tex("sym_travel")
+	if route_ic_tex != null:
+		var route_ic: TextureRect = _UI.tex_rect(
+			route_row, route_ic_tex, Vector2(16, 16), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "RouteIcon"
+		)
+		route_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		route_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_route.name = "RouteLabel"
 	_route.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_route.theme_type_variation = &"RowLabel"
 	_route.add_theme_color_override("font_color", Illustrated.INK)
-	_route_box.add_child(_route)
+	_route.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	route_row.add_child(_route)
 	_outer.add_child(_route_box)
 	var buttons := _UI.hbox(_outer, 8, "FooterActions")
 	_travel.name = "TravelButton"
@@ -263,6 +305,7 @@ func _init() -> void:
 	_travel.theme_type_variation = &"CommitButton"
 	_travel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_travel.disabled = true
+	_set_btn_icon(_travel, "sym_travel", 16, 5)
 	_travel.pressed.connect(
 		func():
 			if _selected_id != "" and not _travel.disabled:
@@ -273,6 +316,7 @@ func _init() -> void:
 	_details.text = _t("ui.places.details_enter")
 	_details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_details.disabled = true
+	_set_btn_icon(_details, "win_places", 16, 5)
 	_details.pressed.connect(
 		func():
 			if _selected_id != "" and not _details.disabled:
@@ -283,6 +327,7 @@ func _init() -> void:
 	_open_market.text = _t("ui.places.open_market")
 	_open_market.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_open_market.disabled = true
+	_set_btn_icon(_open_market, "bubble_market", 16, 5)
 	_open_market.pressed.connect(
 		func():
 			if not _open_market.disabled:
@@ -334,7 +379,7 @@ func _sync_here_and_clues() -> void:
 	_clear_children(_actions)
 	for k in _here_actions:
 		var kind_s: String = str(k)
-		_UI.btn(
+		var abtn: Button = _UI.btn(
 			_actions,
 			_kind_word(kind_s) + ((" [" + _t("ui.common.locked") + "]") if _here_locked else ""),
 			func(): action_requested.emit(kind_s),
@@ -343,6 +388,7 @@ func _sync_here_and_clues() -> void:
 			Vector2.ZERO,
 			_t("ui.map.locked_while_an_event_waits_look_only") if _here_locked else ""
 		)
+		_set_btn_icon(abtn, _action_icon_id(kind_s), 18, 6)
 	_actions.visible = not _here_actions.is_empty()
 	_clues.text = (
 		(_t("ui.places.clue_search_areas") + "\n" + "\n".join(_clue_lines)) if not _clue_lines.is_empty() else ""
@@ -385,6 +431,7 @@ func set_seasons(place_id: String, seasons: float) -> void:
 		var sub_text: String = _row_sub_text(r)
 		sub.text = sub_text
 		sub.visible = sub_text != ""
+		_sync_row_meta_badges(entry, r, _effective_compact())
 		var card: Control = entry.card
 		_UI.ctl(card, {"tip": _row_tooltip(r), "a11y": _row_accessibility_name(r)})
 	if _selected_id == place_id:
@@ -651,6 +698,13 @@ func _build_region_header(region: String, count: int, idx: int) -> PanelContaine
 	sb.border_width_right = 0
 	band.add_theme_stylebox_override("panel", sb)
 	var row := _UI.hbox(band, 6)
+	var reg_ic_tex: Texture2D = UiSymbols.tex("win_provinces")
+	if reg_ic_tex != null:
+		var reg_ic: TextureRect = _UI.tex_rect(
+			row, reg_ic_tex, Vector2(16, 16), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "RegionIcon"
+		)
+		reg_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		reg_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_UI.lbl(
 		row,
 		region if region != "" else _t("ui.places.uncharted"),
@@ -661,10 +715,18 @@ func _build_region_header(region: String, count: int, idx: int) -> PanelContaine
 		"RegionTitle",
 		true
 	)
-	var cnt := _UI.lbl(
-		row, str(count), 12 if c else 13, Color(Illustrated.INK, 0.72), false, &"RowLabel", "RegionCount"
+	var cnt_pill: PanelContainer = _UI.icon_pill(
+		row,
+		"win_places",
+		str(count),
+		Illustrated.PAPER_TILE,
+		Color(Illustrated.SEPIA, 0.72),
+		Illustrated.INK,
+		11 if c else 12,
+		13,
+		"RegionCountPill"
 	)
-	cnt.size_flags_horizontal = Control.SIZE_SHRINK_END
+	cnt_pill.size_flags_horizontal = Control.SIZE_SHRINK_END
 	return band
 
 
@@ -676,7 +738,10 @@ func _build_place_row(r: Dictionary) -> Dictionary:
 	card.set_meta("place_id", pid)
 	_UI.ctl(card, {"fm": Control.FOCUS_ALL, "mf": Control.MOUSE_FILTER_STOP})
 	card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	var col := _UI.vbox(card, 2 if c else 3, "", true)
+	var row_shell := _UI.hbox(card, 6 if c else 8, "RowShell", true)
+	row_shell.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row_shell.add_child(_build_place_thumb(r, is_here))
+	var col := _UI.vbox(row_shell, 2 if c else 3, "", true)
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	# Line 1: Place title (bold ink) + compact kind pill (+ Here highlight pill) | right-aligned Qi & Danger tags.
@@ -707,11 +772,29 @@ func _build_place_row(r: Dictionary) -> Dictionary:
 	var tags := _UI.hbox(line1, 4, "StatTags")
 	_UI.ctl(tags, {"sfh": Control.SIZE_SHRINK_END, "sfv": Control.SIZE_SHRINK_BEGIN, "mf": Control.MOUSE_FILTER_IGNORE})
 	var qi_text: String = _t("ui.places.qi", {"p0": "%.2f" % (float(r.get("match", 0.0)))})
-	tags.add_child(_make_pill("QiTag", qi_text, QI_PILL_BG, Color(QI_PILL_INK, 0.45), QI_PILL_INK, c))
+	tags.add_child(_make_rtxt_pill("QiTag", "cult", qi_text, QI_PILL_BG, Color(QI_PILL_INK, 0.45), QI_PILL_INK, c))
 	var danger: int = int(r.get("danger", 0))
 	var d_bg: Color = DANGER_HIGH_BG if danger >= 4 else (DANGER_MID_BG if danger >= 2 else DANGER_LOW_BG)
 	var d_ink: Color = DANGER_HIGH_INK if danger >= 4 else (DANGER_MID_INK if danger >= 2 else Illustrated.INK)
-	tags.add_child(_make_pill("DangerTag", _t("ui.places.danger", {"p0": danger}), d_bg, Color(d_ink, 0.45), d_ink, c))
+	var d_sym: String = "status_combat" if danger >= 4 else ("status_warn" if danger >= 2 else "status_shield")
+	tags.add_child(
+		_make_rtxt_pill("DangerTag", d_sym, _t("ui.places.danger", {"p0": danger}), d_bg, Color(d_ink, 0.45), d_ink, c)
+	)
+
+	# Inline route seasons ([img:sym_time]) & teleport fee ([img:lt]) badges via _UI.rtxt().
+	var meta_badges := _UI.hflow(col, 4, 2, "RowMetaBadges")
+	meta_badges.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	meta_badges.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var route_badge: PanelContainer = _make_rtxt_pill(
+		"RouteTimeBadge", "sym_time", "", Illustrated.PAPER_TILE, Color(Illustrated.SEPIA, 0.65), Illustrated.INK, c
+	)
+	route_badge.visible = false
+	meta_badges.add_child(route_badge)
+	var fee_badge: PanelContainer = _make_rtxt_pill(
+		"FeeBadge", "lt", "", Color("#E7D6A7"), Color(Illustrated.GILT, 0.55), Illustrated.GILT, c
+	)
+	fee_badge.visible = false
+	meta_badges.add_child(fee_badge)
 
 	# Line 2: Muted ink held by ... + route info when computed + mission/event markers if present.
 	var sub := _UI.lbl(col, "", 0, null, false, &"", "PlaceSub")
@@ -766,13 +849,145 @@ func _build_place_row(r: Dictionary) -> Dictionary:
 	card.gui_input.connect(_on_row_gui_input.bind(pid))
 	card.mouse_entered.connect(_on_row_hover.bind(pid, true))
 	card.mouse_exited.connect(_on_row_hover.bind(pid, false))
-	var entry := {"card": card, "sub": sub, "gp_btn": gp_btn, "hovered": false, "here": is_here}
+	var entry := {
+		"card": card,
+		"sub": sub,
+		"gp_btn": gp_btn,
+		"meta_badges": meta_badges,
+		"route_badge": route_badge,
+		"fee_badge": fee_badge,
+		"hovered": false,
+		"here": is_here
+	}
+	_sync_row_meta_badges(entry, r, c)
 	_style_row_card(card, false, false, is_here)
 	return entry
 
 
 func _make_pill(node_name: String, text: String, bg: Color, edge: Color, fg: Color, is_compact: bool) -> PanelContainer:
 	return _UI.pill(text, bg, edge, fg, 12 if is_compact else 13, 4.0 if is_compact else 6.0, 1.0, &"", node_name)
+
+
+func _make_rtxt_pill(
+	node_name: String, sym_id: String, text: String, bg: Color, edge: Color, fg: Color, is_compact: bool
+) -> PanelContainer:
+	var fs: int = 12 if is_compact else 13
+	var p := _UI.panel(null, _UI.sb(bg, edge, 1, 3, 4.0 if is_compact else 6.0, 1.0), node_name)
+	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var bb_str: String = UiSymbols.stat_bb(sym_id, text, fs) if text != "" else ""
+	var rt: RichTextLabel = _UI.rtxt(p, bb_str, fs, fg, false, node_name + "_Text")
+	rt.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	p.accessibility_name = text
+	return p
+
+
+func _sync_row_meta_badges(entry: Dictionary, r: Dictionary, is_compact: bool) -> void:
+	var meta_badges: Control = entry.get("meta_badges") as Control
+	var route_badge: PanelContainer = entry.get("route_badge") as PanelContainer
+	var fee_badge: PanelContainer = entry.get("fee_badge") as PanelContainer
+	if meta_badges == null or route_badge == null or fee_badge == null:
+		return
+	var fs: int = 12 if is_compact else 13
+	var is_here: bool = bool(r.get("here", false))
+	var show_route: bool = false
+	if not is_here and bool(r.get("seasons_known", false)):
+		var s: float = float(r.get("seasons", -1.0))
+		if s >= 0.0:
+			var dur: String = _format_route_duration(r)
+			var r_rt: RichTextLabel = route_badge.find_child("RouteTimeBadge_Text", true, false) as RichTextLabel
+			if r_rt != null:
+				r_rt.text = UiSymbols.stat_bb("sym_time", dur, fs)
+			route_badge.accessibility_name = dur
+			show_route = true
+	route_badge.visible = show_route
+	var fee_val: int = int(r.get("fee", -1))
+	var show_fee: bool = fee_val >= 0
+	if show_fee:
+		var fee_txt: String = "%d %s" % [fee_val, _t("ui.places.linh_thach")]
+		var f_rt: RichTextLabel = fee_badge.find_child("FeeBadge_Text", true, false) as RichTextLabel
+		if f_rt != null:
+			f_rt.text = UiSymbols.stat_bb("lt", str(fee_val), fs)
+		fee_badge.accessibility_name = fee_txt
+	fee_badge.visible = show_fee
+	meta_badges.visible = show_route or show_fee
+
+
+static func _build_place_thumb(r: Dictionary, is_here: bool) -> PanelContainer:
+	var frame := _UI.panel(
+		null,
+		_UI.sb(Color("#1E130D"), Illustrated.BRASS if is_here else Illustrated.BRASS_DIM, 1, 2, 1.0),
+		"PlaceThumb"
+	)
+	frame.custom_minimum_size = Vector2(44, 28)
+	frame.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.clip_contents = true
+	var resolved: Dictionary = _resolve_place_thumb(r)
+	var thumb_tex: Texture2D = resolved.get("tex") as Texture2D
+	if thumb_tex != null:
+		var is_painting: bool = bool(resolved.get("is_painting", false))
+		var tr := _UI.tex_rect(
+			frame,
+			thumb_tex,
+			Vector2(42, 26) if is_painting else Vector2(24, 24),
+			TextureRect.STRETCH_KEEP_ASPECT_COVERED if is_painting else TextureRect.STRETCH_KEEP_ASPECT_CENTERED,
+			"PlaceThumbArt" if is_painting else "PlaceThumbSymbol"
+		)
+		tr.clip_contents = true
+		tr.size_flags_horizontal = Control.SIZE_EXPAND_FILL if is_painting else Control.SIZE_SHRINK_CENTER
+		tr.size_flags_vertical = Control.SIZE_EXPAND_FILL if is_painting else Control.SIZE_SHRINK_CENTER
+		tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return frame
+
+
+static func _resolve_place_thumb(r: Dictionary) -> Dictionary:
+	var paint_v: Variant = r.get("painting", null)
+	if paint_v is Texture2D:
+		return {"tex": paint_v as Texture2D, "is_painting": true}
+	if paint_v is String and str(paint_v).strip_edges() != "":
+		var p_tex: Texture2D = Illustrated.tex(str(paint_v).strip_edges())
+		if p_tex != null:
+			return {"tex": p_tex, "is_painting": true}
+	if r.has("continent_id"):
+		var cid: int = int(r.get("continent_id", -1))
+		if cid >= 0:
+			var cp_tex: Texture2D = PortraitPicker.place_painting(cid)
+			if cp_tex != null:
+				return {"tex": cp_tex, "is_painting": true}
+	var kind_s: String = str(r.get("kind", "")).strip_edges().to_lower()
+	if kind_s != "":
+		var sym_path: String = "res://assets/map/symbols/%s.png" % kind_s
+		if not _map_symbol_cache.has(sym_path):
+			_map_symbol_cache[sym_path] = (
+				load(sym_path) as Texture2D if ResourceLoader.exists(sym_path) else null
+			)
+		var sym_tex: Texture2D = _map_symbol_cache[sym_path] as Texture2D
+		if sym_tex != null:
+			return {"tex": sym_tex, "is_painting": false}
+		var kind_ui: Texture2D = UiSymbols.tex("place_kind:" + kind_s)
+		if kind_ui != null:
+			return {"tex": kind_ui, "is_painting": false}
+	return {"tex": UiSymbols.tex("win_places"), "is_painting": false}
+
+
+static func _action_icon_id(kind: String) -> String:
+	var k: String = kind.strip_edges().to_lower()
+	if ACTION_ICONS.has(k):
+		return str(ACTION_ICONS[k])
+	return "win_places"
+
+
+static func _set_btn_icon(b: Button, sym_id: String, px: int = 18, sep: int = 6) -> void:
+	if b == null or sym_id == "":
+		return
+	var t: Texture2D = UiSymbols.tex(sym_id)
+	if t == null:
+		return
+	b.icon = t
+	b.add_theme_constant_override(&"icon_max_width", px)
+	b.add_theme_constant_override(&"h_separation", sep)
 
 
 func _style_row_card(card: PanelContainer, selected: bool, hovered: bool, is_here: bool) -> void:

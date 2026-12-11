@@ -187,7 +187,11 @@ func test_query_market_auction_and_barter_portraits_and_sample_views_have_zero_p
 	for bnid in ["npc_ly", "npc_tran", "npc_mac", "npc_to"]:
 		var rival_row: Control = ah.find_child("RivalBidder_" + bnid, true, false) as Control
 		assert_true(rival_row != null, "AuctionHouse renders RivalBidder_%s" % bnid)
-		var rival_medals: Array = rival_row.find_children("*", "TextureRect", true, false)
+		var rival_medals: Array = rival_row.find_children("*", "TextureRect", true, false).filter(
+			func(n: Node) -> bool:
+				var tr_n := n as TextureRect
+				return tr_n != null and (tr_n.material is ShaderMaterial or tr_n.custom_minimum_size.x >= 28.0)
+		)
 		assert_eq(rival_medals.size(), 1, "RivalBidder_%s renders 1 portrait medallion" % bnid)
 		var tr := rival_medals[0] as TextureRect
 		assert_false(bool(tr.get_meta("placeholder", false)), "AuctionHouse bidder %s medallion is not PlaceholderArt" % bnid)

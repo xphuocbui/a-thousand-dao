@@ -549,15 +549,23 @@ func _build_status_row(v: Dictionary, stale_ro: bool) -> void:
 	var pawn_cap: int = int(pav.get("pawn_season_cap", 0))
 	var pawn_rem: int = int(pav.get("pawn_cap_remaining", 0))
 
-	# Commons Pool readout (underlined focusable tooltip stop)
-	var pool_lbl := _UI.lbl(null, "", 16, Illustrated.INK, false, &"", "PoolReadout")
-	_UI.ctl(pool_lbl, {"fm": Control.FOCUS_ALL, "mf": Control.MOUSE_FILTER_STOP, "sfv": Control.SIZE_SHRINK_CENTER})
+	# Commons Pool readout (underlined focusable tooltip stop with inline Spirit Stone symbol)
+	var pool_txt: String = ""
 	if not on_cont:
-		pool_lbl.text = _t("ui.market.pool_direct_purse")
+		pool_txt = _t("ui.market.pool_direct_purse")
 	elif compact:
-		pool_lbl.text = _t("ui.market.pool", {"p0": HudReadouts.format_stones(pool_bal, _stone_fmt, false, true)})
+		pool_txt = _t("ui.market.pool", {"p0": HudReadouts.format_stones(pool_bal, _stone_fmt, false, true)})
 	else:
-		pool_lbl.text = _t("ui.market.pool", {"p0": HudReadouts.format_stones(pool_bal, _stone_fmt, false, false)})
+		pool_txt = _t("ui.market.pool", {"p0": HudReadouts.format_stones(pool_bal, _stone_fmt, false, false)})
+	var pool_lt_bb: String = UiSymbols.bb("lt", 16, colourblind)
+	var pool_bb: String = (
+		("%s %s" % [pool_lt_bb, UiSymbols.escape_bbcode(pool_txt)])
+		if pool_lt_bb != ""
+		else UiSymbols.escape_bbcode(pool_txt)
+	)
+	var pool_lbl: RichTextLabel = _UI.rtxt(null, pool_bb, 16, Illustrated.INK, false, "PoolReadout", false)
+	_UI.ctl(pool_lbl, {"fm": Control.FOCUS_ALL, "mf": Control.MOUSE_FILTER_STOP, "sfv": Control.SIZE_SHRINK_CENTER})
+	pool_lbl.add_theme_stylebox_override(&"focus", RosewoodTheme.focus_ring(Illustrated.BONE, RosewoodTheme.FOCUS_INNER))
 	pool_lbl.accessibility_name = _t(
 		"ui.market.commons_pool",
 		{"p0": _t("ui.market.direct_purse") if not on_cont else HudReadouts.format_stones_tooltip(pool_bal)}
@@ -608,6 +616,7 @@ func _build_status_row(v: Dictionary, stale_ro: bool) -> void:
 		false,
 		16
 	)
+	_set_btn_icon(cargo_btn, "win_inventory", 16)
 	_UI.ctl(
 		cargo_btn,
 		{
@@ -630,14 +639,15 @@ func _build_status_row(v: Dictionary, stale_ro: bool) -> void:
 	# Purse quick readout (desktop only — Z1 already carries purse at compact)
 	if not compact:
 		var purse_v: float = float(v.get("player_stones", 0))
-		var purse_lbl := _UI.lbl(
-			row,
-			_t("ui.market.purse", {"p0": HudReadouts.format_stones(purse_v, _stone_fmt)}),
-			16,
-			Illustrated.INK,
-			false,
-			&"",
-			"PurseReadout"
+		var purse_txt: String = _t("ui.market.purse", {"p0": HudReadouts.format_stones(purse_v, _stone_fmt)})
+		var purse_bb: String = (
+			("%s %s" % [pool_lt_bb, UiSymbols.escape_bbcode(purse_txt)])
+			if pool_lt_bb != ""
+			else UiSymbols.escape_bbcode(purse_txt)
+		)
+		var purse_lbl: RichTextLabel = _UI.rtxt(row, purse_bb, 16, Illustrated.INK, false, "PurseReadout", false)
+		purse_lbl.add_theme_stylebox_override(
+			&"focus", RosewoodTheme.focus_ring(Illustrated.BONE, RosewoodTheme.FOCUS_INNER)
 		)
 		_UI.ctl(
 			purse_lbl,
@@ -672,6 +682,7 @@ func _build_status_row(v: Dictionary, stale_ro: bool) -> void:
 		false,
 		16
 	)
+	_set_btn_icon(econ_btn, "win_economy", 16)
 	_style_wood_button(econ_btn, false)
 	econ_btn.accessibility_name = _t("ui.economy.title_world")
 
@@ -718,6 +729,7 @@ func _build_status_row(v: Dictionary, stale_ro: bool) -> void:
 			false,
 			16
 		)
+		_set_btn_icon(cp, "sym_reward", 16)
 		_style_wood_button(cp, _claim_open)
 		cp.accessibility_name = _t(
 			"ui.market.place_claim_box_unclaimed_lots_waiting",
@@ -783,22 +795,26 @@ func _build_tab_bar(v: Dictionary) -> void:
 		[
 			"buy",
 			_t("ui.abode.buy") if compact else _t("ui.market.buy", {"p0": buy_n}),
-			_t("ui.market.buy_items", {"p0": buy_n})
+			_t("ui.market.buy_items", {"p0": buy_n}),
+			"bubble_market"
 		],
 		[
 			"sell",
 			_t("ui.barter.sell") if compact else _t("ui.market.sell", {"p0": sell_n}),
-			_t("ui.market.sell_items", {"p0": sell_n})
+			_t("ui.market.sell_items", {"p0": sell_n}),
+			"sym_cost"
 		],
 		[
 			"pavilion",
 			_t("ui.market.pavilion") if compact else _t("ui.market.pavilion_2", {"p0": sc_n}),
-			_t("ui.market.van_bao_lau_pavilion_showcase_items", {"p0": sc_n})
+			_t("ui.market.van_bao_lau_pavilion_showcase_items", {"p0": sc_n}),
+			"win_sect"
 		],
 		[
 			"auctions",
 			(_t("ui.market.auctions", {"p0": auc_tag})) if auc_tag != "" else _t("ui.market.auctions_2"),
-			_t("ui.market.periodic_auctions")
+			_t("ui.market.periodic_auctions"),
+			"sym_reward"
 		],
 	]
 	for spec in specs:
@@ -816,6 +832,7 @@ func _build_tab_bar(v: Dictionary) -> void:
 			16
 		)
 		_UI.ctl(b, {"toggle": true, "pressed": active, "sfh": Control.SIZE_EXPAND_FILL})
+		_set_btn_icon(b, str(spec[3]), 16)
 		_style_wood_button(b, active)
 		b.accessibility_name = "%s%s" % [str(spec[2]), (", " + _t("ui.dao_do.selected")) if active else ""]
 		_tab_buttons[tid] = b
@@ -848,6 +865,7 @@ func _build_search_and_filter(v: Dictionary) -> void:
 		var all_b := _UI.btn(
 			chips, _t("ui.inv.all"), set_category.bind("all"), "CatChip_all", &"", Vector2(44, 32), null, false, 16
 		)
+		_set_btn_icon(all_b, "win_inventory", 16)
 		_style_wood_button(all_b, _category == "all")
 		all_b.accessibility_name = (
 			_t("ui.market.all_categories") + ((", " + _t("ui.dao_do.selected")) if _category == "all" else "")
@@ -861,6 +879,7 @@ func _build_search_and_filter(v: Dictionary) -> void:
 			var cb_btn := _UI.btn(
 				chips, clbl, set_category.bind(ck), "CatChip_" + ck, &"", Vector2(44, 32), null, false, 16
 			)
+			_set_btn_icon(cb_btn, _category_icon_id(ck), 16)
 			_style_wood_button(cb_btn, active)
 			cb_btn.accessibility_name = "%s%s" % [clbl, (", " + _t("ui.dao_do.selected")) if active else ""]
 
@@ -915,7 +934,9 @@ func _on_search_changed(text: String) -> void:
 
 
 func _build_claim_box_panel(parent: Control, cb: Dictionary, stale_ro: bool, max_scroll_h: int) -> void:
-	var inset_col: VBoxContainer = Illustrated.inset(parent, _t("ui.market.place_claim_box_safe_never_decays"))
+	var inset_col: VBoxContainer = Illustrated.inset(
+		parent, _t("ui.market.place_claim_box_safe_never_decays"), true, "sym_reward"
+	)
 	inset_col.get_parent().name = "ClaimBoxInset"
 	var place_id: String = str(cb.get("place_id", view.get("place_id", "")))
 	var cw: int = int(cb.get("cargo_weight", view.get("cargo_weight", 0)))
@@ -1063,7 +1084,9 @@ func _build_buy_tab(
 		if group.is_empty():
 			continue
 		any_shown = true
-		var sec: VBoxContainer = section_in(body_col, "buy_" + ck, "%s (%d)" % [_t_dyn(str(pair[1])), group.size()])
+		var sec: VBoxContainer = section_in(
+			body_col, "buy_" + ck, "%s (%d)" % [_t_dyn(str(pair[1])), group.size()], true, _category_icon_id(ck)
+		)
 		for raw_it in group:
 			var it: Dictionary = raw_it as Dictionary
 			var iid: String = str(it.get("id", ""))
@@ -1111,7 +1134,7 @@ func _build_buy_tab(
 func _build_buy_selected_pane(
 	v: Dictionary, side_col: VBoxContainer, it: Dictionary, stale_ro: bool, access_ok: bool
 ) -> void:
-	var box: VBoxContainer = Illustrated.inset(side_col, _t("ui.focus.selected"))
+	var box: VBoxContainer = Illustrated.inset(side_col, _t("ui.focus.selected"), true, "sym_artifact")
 	box.name = "SelectedPane"
 	box.add_theme_constant_override(&"separation", 3 if compact else 4)
 	if it.is_empty():
@@ -1155,38 +1178,35 @@ func _build_buy_selected_pane(
 				_rebuild()
 		)
 	if compact:
-		box.add_child(
-			_paper_label(
-				_t(
-					"ui.market.total_s_d_wt_d_d_wt",
-					{
-						"p0": HudReadouts.format_stones(total_p, _stone_fmt),
-						"p1": total_wt,
-						"p2": cw + total_wt,
-						"p3": ccap
-					}
-				),
-				16,
-				Illustrated.INK
-			)
+		_add_lt_line(
+			box,
+			_t(
+				"ui.market.total_s_d_wt_d_d_wt",
+				{
+					"p0": HudReadouts.format_stones(total_p, _stone_fmt),
+					"p1": total_wt,
+					"p2": cw + total_wt,
+					"p3": ccap
+				}
+			),
+			16,
+			Illustrated.INK
 		)
 	else:
-		box.add_child(
-			_paper_label(
-				_t("ui.market.total_wt", {"p0": HudReadouts.format_stones(total_p, _stone_fmt), "p1": total_wt}),
-				16,
-				Illustrated.INK
-			)
+		_add_lt_line(
+			box,
+			_t("ui.market.total_wt", {"p0": HudReadouts.format_stones(total_p, _stone_fmt), "p1": total_wt}),
+			16,
+			Illustrated.INK
 		)
-		box.add_child(
-			_paper_label(
-				_t(
-					"ui.market.after_s_d_d_wt",
-					{"p0": HudReadouts.format_stones(purse - total_p, _stone_fmt), "p1": cw + total_wt, "p2": ccap}
-				),
-				16,
-				Illustrated.GILT
-			)
+		_add_lt_line(
+			box,
+			_t(
+				"ui.market.after_s_d_d_wt",
+				{"p0": HudReadouts.format_stones(purse - total_p, _stone_fmt), "p1": cw + total_wt, "p2": ccap}
+			),
+			16,
+			Illustrated.GILT
 		)
 	var why: String = ""
 	var cargo_short: int = maxi(0, (cw + total_wt) - ccap)
@@ -1206,6 +1226,7 @@ func _build_buy_selected_pane(
 		else _t("ui.market.buy", {"p0": HudReadouts.format_stones(total_p, _stone_fmt)})
 	)
 	var b: Button = _make_action_btn(lbl_buy, "BuyCommitBtn", box, why, true)
+	_set_btn_icon(b, "lt", 15)
 	b.pressed.connect(func(): action_requested.emit("buy_bulk", [place_id, iid, _qty]))
 	_side_first_btn = b
 	_add_inline_refusal_note(box, why, cargo_short > 0 and not stale_ro and not locked and access_ok)
@@ -1238,7 +1259,7 @@ func _build_sell_tab(
 	# Dedicated Phù Bảo Private Collector Offer card
 	if not phu_baos.is_empty():
 		var pb_sec: VBoxContainer = section_in(
-			body_col, "sell_phu_bao_collector", _t("ui.market.phu_bao_private_collector_0_60")
+			body_col, "sell_phu_bao_collector", _t("ui.market.phu_bao_private_collector_0_60"), true, "sym_talisman"
 		)
 		pb_sec.get_parent().name = "PhuBaoCollectorCard"
 		for raw_pb in phu_baos:
@@ -1272,7 +1293,9 @@ func _build_sell_tab(
 		if group.is_empty():
 			continue
 		any_shown = true
-		var sec: VBoxContainer = section_in(body_col, "sell_" + ck, "%s (%d)" % [_t_dyn(str(pair[1])), group.size()])
+		var sec: VBoxContainer = section_in(
+			body_col, "sell_" + ck, "%s (%d)" % [_t_dyn(str(pair[1])), group.size()], true, _category_icon_id(ck)
+		)
 		for raw_it in group:
 			var it: Dictionary = raw_it as Dictionary
 			var iid: String = str(it.get("id", ""))
@@ -1323,7 +1346,10 @@ func _build_sell_selected_pane(
 	v: Dictionary, side_col: VBoxContainer, it: Dictionary, is_collector: bool, stale_ro: bool, access_ok: bool
 ) -> void:
 	var box: VBoxContainer = Illustrated.inset(
-		side_col, _t("ui.market.collector_offer") if is_collector else _t("ui.focus.selected")
+		side_col,
+		_t("ui.market.collector_offer") if is_collector else _t("ui.focus.selected"),
+		true,
+		"sym_reward" if is_collector else "sym_artifact"
 	)
 	box.name = "SelectedPane"
 	if it.is_empty():
@@ -1417,26 +1443,24 @@ func _build_sell_selected_pane(
 		var npct: float = float(it.get("natal_bonus_pct", float(ns) * 0.5))
 		triggers.append(_t("ui.market.breaks_natal_bond_seasons_permanently_lost_0", {"p0": ns, "p1": "%.1f" % (npct)}))
 	if shortfall > 0:
-		box.add_child(
-			_paper_label(
-				_t(
-					"ui.market.payout_today_s_shortfall_s",
-					{
-						"p0": HudReadouts.format_stones(payout, _stone_fmt),
-						"p1": HudReadouts.format_stones(shortfall, _stone_fmt)
-					}
-				),
-				16,
-				AMBER_PAPER
-			)
+		_add_lt_line(
+			box,
+			_t(
+				"ui.market.payout_today_s_shortfall_s",
+				{
+					"p0": HudReadouts.format_stones(payout, _stone_fmt),
+					"p1": HudReadouts.format_stones(shortfall, _stone_fmt)
+				}
+			),
+			16,
+			AMBER_PAPER
 		)
 	else:
-		box.add_child(
-			_paper_label(
-				_t("ui.market.payout_wt", {"p0": HudReadouts.format_stones(payout, _stone_fmt), "p1": wt_unit * _qty}),
-				16,
-				Illustrated.INK
-			)
+		_add_lt_line(
+			box,
+			_t("ui.market.payout_wt", {"p0": HudReadouts.format_stones(payout, _stone_fmt), "p1": wt_unit * _qty}),
+			16,
+			Illustrated.INK
 		)
 	var act_name: String = "sell_phu_bao_collector" if is_collector else "sell_bulk"
 	var act_args: Array = (
@@ -1458,6 +1482,7 @@ func _build_sell_selected_pane(
 		_render_confirm_in_place(box)
 	else:
 		var b: Button = _make_action_btn(btn_txt, btn_name, box, why, true)
+		_set_btn_icon(b, "lt", 15)
 		if triggers.is_empty():
 			b.pressed.connect(func(): action_requested.emit(act_name, act_args))
 		else:
@@ -1505,7 +1530,7 @@ func _build_pavilion_tab(
 
 	# Showcase Section
 	var sc_sec: VBoxContainer = section_in(
-		body_col, "pavilion_showcase", _t("ui.market.van_bao_lau_appraised_showcase_1_80_appraisa")
+		body_col, "pavilion_showcase", _t("ui.market.van_bao_lau_appraised_showcase_1_80_appraisa"), true, "sym_reward"
 	)
 	sc_sec.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if sc_max <= 0:
@@ -1546,7 +1571,7 @@ func _build_pavilion_tab(
 
 	# Instant Pawn Desk Section
 	var pw_sec: VBoxContainer = section_in(
-		body_col, "pavilion_pawn", _t("ui.market.instant_pawn_desk_your_tier_2_items_0_55_qty")
+		body_col, "pavilion_pawn", _t("ui.market.instant_pawn_desk_your_tier_2_items_0_55_qty"), true, "sym_cost"
 	)
 	pw_sec.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if pawn_items.is_empty():
@@ -1593,7 +1618,9 @@ func _build_pavilion_selected_pane(
 		if mode == "showcase"
 		else (_t("ui.market.selected_pawn_offer") if mode == "pawn" else _t("ui.focus.selected"))
 	)
-	var box: VBoxContainer = Illustrated.inset(side_col, title)
+	var box: VBoxContainer = Illustrated.inset(
+		side_col, title, true, "sym_reward" if mode == "showcase" else "sym_artifact"
+	)
 	box.name = "SelectedPane"
 	box.add_theme_constant_override(&"separation", 3)
 	if it.is_empty():
@@ -1604,11 +1631,7 @@ func _build_pavilion_selected_pane(
 	var v_app: int = int(it.get("v_appraised", 0))
 	var bd: Dictionary = Dictionary(it.get("breakdown", {}))
 	_add_selected_item_header(box, it, int(it.get("qty", 1)), int(it.get("weight_unit", 0)))
-	box.add_child(
-		_paper_label(
-			_t("ui.market.appraisal_v", {"p0": HudReadouts.format_stones(v_app, _stone_fmt)}), 16, Illustrated.INK
-		)
-	)
+	_add_lt_line(box, _t("ui.market.appraisal_v", {"p0": HudReadouts.format_stones(v_app, _stone_fmt)}), 16, Illustrated.INK)
 	if mode == "showcase":
 		var price: int = int(it.get("price", 0))
 		var pawn_est: int = maxi(1, int(floor(float(v_app) * 0.55)))
@@ -1656,6 +1679,7 @@ func _build_pavilion_selected_pane(
 				why,
 				true
 			)
+			_set_btn_icon(b, "lt", 15)
 			b.pressed.connect(
 				_arm_confirm.bind(
 					"buy_showcase", [place_id, iid, true], triggers, _t("ui.market.confirm_buy"), "BuyShowcaseBtn"
@@ -1680,26 +1704,24 @@ func _build_pavilion_selected_pane(
 	if bool(it.get("will_split", false)) or int(it.get("qty", 1)) > 1:
 		box.add_child(_paper_label(_t("ui.market.stack_split_pawns_exactly_qty_1_unit"), 16, Illustrated.INK))
 	if is_capped and shortfall > 0:
-		box.add_child(
-			_paper_label(
-				_t(
-					"ui.market.payout_s_shortfall_s",
-					{
-						"p0": HudReadouts.format_stones(capped_offer, _stone_fmt),
-						"p1": HudReadouts.format_stones(shortfall, _stone_fmt)
-					}
-				),
-				16,
-				AMBER_PAPER
-			)
+		_add_lt_line(
+			box,
+			_t(
+				"ui.market.payout_s_shortfall_s",
+				{
+					"p0": HudReadouts.format_stones(capped_offer, _stone_fmt),
+					"p1": HudReadouts.format_stones(shortfall, _stone_fmt)
+				}
+			),
+			16,
+			AMBER_PAPER
 		)
 	else:
-		box.add_child(
-			_paper_label(
-				_t("ui.market.payout_today", {"p0": HudReadouts.format_stones(capped_offer, _stone_fmt)}),
-				16,
-				Illustrated.INK
-			)
+		_add_lt_line(
+			box,
+			_t("ui.market.payout_today", {"p0": HudReadouts.format_stones(capped_offer, _stone_fmt)}),
+			16,
+			Illustrated.INK
 		)
 	if is_forb_out:
 		box.add_child(_paper_label(_t("ui.market.dest_black_market_absorbed_no_showcase"), 16, AMBER_PAPER))
@@ -1768,6 +1790,7 @@ func _build_pavilion_selected_pane(
 			why,
 			true
 		)
+		_set_btn_icon(b, "lt", 15)
 		if triggers.is_empty():
 			b.pressed.connect(func(): action_requested.emit("pawn_item", [place_id, iid, cflags]))
 		else:
@@ -1793,7 +1816,9 @@ func _build_auctions_tab(
 		auc_detail = local_auc
 
 	# Local Auction Card
-	var lsec: VBoxContainer = section_in(body_col, "auction_local", _t("ui.market.periodic_auction_au_gia_hoi"))
+	var lsec: VBoxContainer = section_in(
+		body_col, "auction_local", _t("ui.market.periodic_auction_au_gia_hoi"), true, "sym_reward"
+	)
 	if local_auc.is_empty():
 		lsec.add_child(_paper_label(_t("ui.market.no_local_auction_scheduled_within_4_seasons"), 16, Illustrated.INK))
 	else:
@@ -1850,7 +1875,7 @@ func _build_auctions_tab(
 		var lots: Array = Array(auc_detail.get("lots", []))
 		if not lots.is_empty():
 			var csec: VBoxContainer = section_in(
-				body_col, "auction_catalog", _t("ui.market.catalog_preview_lots", {"p0": lots.size()})
+				body_col, "auction_catalog", _t("ui.market.catalog_preview_lots", {"p0": lots.size()}), true, "sym_scroll"
 			)
 			for i in lots.size():
 				var lot: Dictionary = lots[i] as Dictionary
@@ -1925,7 +1950,7 @@ func _build_auctions_tab(
 	# Regional Calendar
 	var cal: Array = Array(v.get("regional_auctions", []))
 	var rsec: VBoxContainer = section_in(
-		body_col, "auction_calendar", _t("ui.market.regional_auction_calendar_next_4_seasons")
+		body_col, "auction_calendar", _t("ui.market.regional_auction_calendar_next_4_seasons"), true, "sym_time"
 	)
 	if cal.is_empty():
 		rsec.add_child(_paper_label(_t("ui.market.no_other_regional_auctions_announced_within"), 16, Illustrated.GILT))
@@ -1960,7 +1985,9 @@ func _build_consign_pane(
 ) -> void:
 	var c_used: int = int(auc_detail.get("consign_count", 0))
 	var c_max: int = maxi(1, int(auc_detail.get("consign_max_lots", 2)))
-	var box: VBoxContainer = Illustrated.inset(side_col, _t("ui.market.consign_lot_used", {"p0": c_used, "p1": c_max}))
+	var box: VBoxContainer = Illustrated.inset(
+		side_col, _t("ui.market.consign_lot_used", {"p0": c_used, "p1": c_max}), true, "sym_reward"
+	)
 	box.name = "ConsignPane"
 	if local_auc.is_empty():
 		box.add_child(_paper_label(_t("ui.market.no_local_auction_accepting_consignments_here"), 16, Illustrated.INK))
@@ -2009,11 +2036,7 @@ func _build_consign_pane(
 	var max_res: int = maxi(deposit, int(floor(float(v_app) * 10.0)))
 	if _reserve_amt < deposit or _reserve_amt > max_res:
 		_reserve_amt = clampi(int(round(float(v_app) * 0.85)), deposit, max_res)
-	box.add_child(
-		_paper_label(
-			_t("ui.market.appraisal_v", {"p0": HudReadouts.format_stones(v_app, _stone_fmt)}), 16, Illustrated.INK
-		)
-	)
+	_add_lt_line(box, _t("ui.market.appraisal_v", {"p0": HudReadouts.format_stones(v_app, _stone_fmt)}), 16, Illustrated.INK)
 	if int(picked.get("qty", 1)) > 1:
 		box.add_child(_paper_label(_t("ui.market.stack_split_consigns_qty_1_unit"), 16, Illustrated.GILT))
 	var res_row := _UI.hbox(box, 6)
@@ -2105,6 +2128,7 @@ func _build_consign_pane(
 			why,
 			true
 		)
+		_set_btn_icon(b, "lt", 15)
 		b.pressed.connect(
 			_arm_confirm.bind(
 				"consign_auction_item",
@@ -2150,7 +2174,15 @@ func _build_item_list_row(
 	var rword: String = _rarity_word(rarity)
 	var name_s: String = str(it.get("name", iid))
 	var qty: int = maxi(1, int(it.get("qty", 1)))
-	var b := _UI.btn(null, "", Callable(), "MarketRow_%s_%s" % [bucket, iid], &"", Vector2(0, 56 if compact else 64))
+	var delta_pct: int = _item_price_delta_pct(it, price)
+	var b := _UI.btn(
+		null,
+		"",
+		Callable(),
+		"MarketRow_%s_%s" % [bucket, iid],
+		&"",
+		Vector2(0, (62 if delta_pct != 0 else 56) if compact else (68 if delta_pct != 0 else 64))
+	)
 	b.clip_contents = true
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var edge: Color = Color("#C9A25A") if selected else Color(Illustrated.BRASS_DIM, 0.72)
@@ -2179,8 +2211,19 @@ func _build_item_list_row(
 	sub_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for bg_txt in badges:
 		meta_flow.add_child(_make_status_pill(bg_txt))
+	var right_col := _UI.vbox(hbox, 2)
+	_UI.ctl(right_col, {"sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE})
+	var price_row := _UI.hbox(right_col, 4)
+	price_row.alignment = BoxContainer.ALIGNMENT_END
+	price_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var lt_tex: Texture2D = UiSymbols.tex("lt", colourblind)
+	if lt_tex != null:
+		var lt_ic := _UI.tex_rect(
+			price_row, lt_tex, Vector2(15, 15), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "RowPriceIcon"
+		)
+		_UI.ctl(lt_ic, {"sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE})
 	var p_lbl := _UI.lbl(
-		hbox, HudReadouts.format_stones(price, _stone_fmt), 16, Illustrated.INK, false, &"", "RowPrice"
+		price_row, HudReadouts.format_stones(price, _stone_fmt), 16, Illustrated.INK, false, &"", "RowPrice"
 	)
 	_UI.ctl(
 		p_lbl,
@@ -2191,6 +2234,11 @@ func _build_item_list_row(
 			"mf": Control.MOUSE_FILTER_IGNORE
 		}
 	)
+	if delta_pct != 0:
+		var delta_wrap := _UI.hbox(right_col, 0)
+		delta_wrap.alignment = BoxContainer.ALIGNMENT_END
+		delta_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		delta_wrap.add_child(_make_price_delta_pill(delta_pct, is_buy_channel))
 	var badge_a11y: String = (", " + ", ".join(badges)) if not badges.is_empty() else ""
 	b.accessibility_name = (
 		"%s, %s, %s, %s%s"
@@ -2247,10 +2295,12 @@ func _add_breakdown_row(
 	var price_s: String = HudReadouts.format_stones(amount, _stone_fmt)
 	var bd_s: String = _t("ui.barter.breakdown")
 	var cinnabar_hex: String = Illustrated.CINNABAR.to_html(false)
+	var lt_bb: String = UiSymbols.bb("lt", 15, colourblind)
+	var val_part: String = ("%s %s" % [lt_bb, price_s.replace("[", "[lb]")]) if lt_bb != "" else price_s.replace("[", "[lb]")
 	# Keep value text in #2B2118 ink; render (Breakdown) as underlined cinnabar inspectable term (Art Bible §4).
 	rtl.text = (
 		"%s: %s [color=#%s][u](%s)[/u][/color]"
-		% [label.replace("[", "[lb]"), price_s.replace("[", "[lb]"), cinnabar_hex, bd_s.replace("[", "[lb]")]
+		% [label.replace("[", "[lb]"), val_part, cinnabar_hex, bd_s.replace("[", "[lb]")]
 	)
 	var lines: Array[String] = HudReadouts.format_breakdown_steps(bd, _stone_fmt, true)
 	lines.append(_t("ui.barter.exact_value", {"p0": HudReadouts.format_stones_tooltip(amount)}))
@@ -2518,6 +2568,100 @@ static func _style_wood_button(b: Button, active: bool) -> void:
 	_UI.style_wood_btn(b, active)
 
 
+func _set_btn_icon(b: Button, sym_id: String, px: int = 16) -> void:
+	var t: Texture2D = UiSymbols.tex(sym_id, colourblind)
+	if t != null:
+		b.icon = t
+		b.add_theme_constant_override(&"icon_max_width", px)
+
+
+func _add_lt_line(parent: Control, text: String, px: int, color: Color, node_name: String = "") -> RichTextLabel:
+	var lt_bb: String = UiSymbols.bb("lt", 15, colourblind)
+	var bb: String = (
+		("%s %s" % [lt_bb, UiSymbols.escape_bbcode(text)]) if lt_bb != "" else UiSymbols.escape_bbcode(text)
+	)
+	return _UI.rtxt(parent, bb, px, color, true, node_name, true)
+
+
+static func _category_icon_id(ck: String) -> String:
+	match ck:
+		"artifact":
+			return "sym_artifact"
+		"cong_phap":
+			return "sym_scroll"
+		"diagram_manual":
+			return "sym_formation"
+		"pill":
+			return "sym_pill"
+		"treasure":
+			return "sym_reward"
+		"talisman":
+			return "sym_talisman"
+		"beast_egg":
+			return "sym_beast"
+		"insect_brood":
+			return "sym_insect"
+		"herb":
+			return "sym_herb"
+		"material":
+			return "good:class_ore1"
+		_:
+			return "win_inventory"
+
+
+static func _item_price_delta_pct(it: Dictionary, price: int) -> int:
+	var raw_mp: Variant = it.get("markup_pct", null)
+	if raw_mp is int or raw_mp is float:
+		var mp: int = int(round(float(raw_mp)))
+		return mp if (absi(mp) >= 3 and absi(mp) <= 150) else 0
+	var raw_pi: Variant = it.get("price_index", null)
+	if raw_pi is int or raw_pi is float:
+		var pi: float = float(raw_pi)
+		if pi > 0.0:
+			var pct_idx: int = int(round((pi - 1.0) * 100.0))
+			return pct_idx if (absi(pct_idx) >= 3 and absi(pct_idx) <= 150) else 0
+	var unit_p: float = float(it.get("unit_price", 0.0))
+	if unit_p <= 0.0:
+		unit_p = float(price)
+	if unit_p <= 0.0:
+		return 0
+	var base_v: float = float(it.get("fair_value", 0.0))
+	if base_v <= 0.0:
+		base_v = float(it.get("base_price", 0.0))
+	if base_v <= 0.0:
+		base_v = float(it.get("v_appraised", 0.0))
+	if base_v <= 0.0 and it.get("breakdown") is Dictionary:
+		var bd: Dictionary = it.get("breakdown") as Dictionary
+		var bd_total: float = float(bd.get("total", 0.0))
+		if bd_total > 0.0 and absf(bd_total - unit_p) <= maxf(2.0, unit_p * 0.05):
+			var steps: Array = Array(bd.get("steps", []))
+			if not steps.is_empty() and steps[0] is Dictionary:
+				var s0: Dictionary = steps[0] as Dictionary
+				if str(s0.get("op", "")) == "=":
+					base_v = float(s0.get("value", 0.0))
+	if base_v <= 0.0:
+		return 0
+	var pct: int = int(round(((unit_p / base_v) - 1.0) * 100.0))
+	return pct if (absi(pct) >= 3 and absi(pct) <= 150) else 0
+
+
+func _make_price_delta_pill(delta_pct: int, is_buy_channel: bool) -> PanelContainer:
+	var is_good: bool = (delta_pct < 0) if is_buy_channel else (delta_pct > 0)
+	var bg: Color = (
+		(Color("#D0E2F0") if colourblind else Color("#D3E6D8"))
+		if is_good
+		else (Color("#F0DEC9") if colourblind else Color("#EDD5D1"))
+	)
+	var fg: Color = (
+		(RosewoodTheme.SEMANTIC_GOOD_PAPER_CB if colourblind else Color("#14523B"))
+		if is_good
+		else (RosewoodTheme.SEMANTIC_BAD_PAPER_CB if colourblind else Illustrated.CINNABAR)
+	)
+	var arrow: String = "▼" if delta_pct < 0 else "▲"
+	var txt: String = "%s %+d%%" % [arrow, delta_pct]
+	return _UI.pill(txt, bg, fg, fg, 16, 5.0, 0.0, &"", "PriceDeltaPill")
+
+
 static func _art_path_exists(path: String) -> bool:
 	if path == "":
 		return false
@@ -2667,6 +2811,56 @@ static func sample_view(stone_format_mode: String = "plain", embargoed: bool = f
 			{"label": "Presence (Mị lực)", "op": "x", "value": 0.9467, "after": 1420.0}
 		]
 	}
+	var bd_pill := {
+		"label": "Buy price",
+		"total": 135.0,
+		"steps":
+		[
+			{"label": "Base value", "op": "=", "value": 153.0, "after": 153.0},
+			{"label": "Local price", "op": "x", "value": 0.88, "after": 134.64},
+			{"label": "Rounding (ceil)", "op": "+", "value": 0.36, "after": 135.0}
+		]
+	}
+	var bd_diag := {
+		"label": "Buy price",
+		"total": 320.0,
+		"steps":
+		[
+			{"label": "Base value", "op": "=", "value": 271.0, "after": 271.0},
+			{"label": "Scarcity", "op": "x", "value": 1.18, "after": 319.78},
+			{"label": "Rounding (ceil)", "op": "+", "value": 0.22, "after": 320.0}
+		]
+	}
+	var bd_egg := {
+		"label": "Buy price",
+		"total": 240.0,
+		"steps":
+		[
+			{"label": "Base value", "op": "=", "value": 275.0, "after": 275.0},
+			{"label": "Local price", "op": "x", "value": 0.87, "after": 239.25},
+			{"label": "Rounding (ceil)", "op": "+", "value": 0.75, "after": 240.0}
+		]
+	}
+	var bd_pb := {
+		"label": "Collector offer",
+		"total": 2520.0,
+		"steps":
+		[
+			{"label": "V_appraised", "op": "=", "value": 2800.0, "after": 2800.0},
+			{"label": "Collector offer", "op": "x", "value": 0.90, "after": 2520.0}
+		]
+	}
+	var bd_sell_ore := {
+		"label": "Sell price",
+		"total": 13.0,
+		"steps":
+		[
+			{"label": "Base value", "op": "=", "value": 15.0, "after": 15.0},
+			{"label": "Raw bulk spread", "op": "x", "value": 0.90, "after": 13.5},
+			{"label": "Settlement margin", "op": "x", "value": 0.96, "after": 12.96},
+			{"label": "Rounding (ceil)", "op": "+", "value": 0.04, "after": 13.0}
+		]
+	}
 	var bd_pawn := {
 		"label": "Pawn offer",
 		"total": 25520.0,
@@ -2751,7 +2945,7 @@ static func sample_view(stone_format_mode: String = "plain", embargoed: bool = f
 				"tier": 1,
 				"qty": 5,
 				"price": 135,
-				"breakdown": bd_ore,
+				"breakdown": bd_pill,
 				"is_raw": false,
 				"shelf_protected": false,
 				"origin_market": "",
@@ -2768,7 +2962,7 @@ static func sample_view(stone_format_mode: String = "plain", embargoed: bool = f
 				"tier": 1,
 				"qty": 1,
 				"price": 320,
-				"breakdown": bd_ore,
+				"breakdown": bd_diag,
 				"is_raw": false,
 				"shelf_protected": false,
 				"origin_market": "",
@@ -2785,7 +2979,7 @@ static func sample_view(stone_format_mode: String = "plain", embargoed: bool = f
 				"tier": 0,
 				"qty": 1,
 				"price": 240,
-				"breakdown": bd_ore,
+				"breakdown": bd_egg,
 				"is_raw": false,
 				"shelf_protected": false,
 				"origin_market": "",
@@ -2806,7 +3000,7 @@ static func sample_view(stone_format_mode: String = "plain", embargoed: bool = f
 				"qty": 1,
 				"price": 2520,
 				"collector_offer": 2520,
-				"breakdown": bd_ore,
+				"breakdown": bd_pb,
 				"is_non_fungible": true,
 				"is_phu_bao": true,
 				"outbound_ok": true,
@@ -2826,7 +3020,7 @@ static func sample_view(stone_format_mode: String = "plain", embargoed: bool = f
 				"tier": 0,
 				"qty": 12,
 				"price": 13,
-				"breakdown": bd_ore,
+				"breakdown": bd_sell_ore,
 				"is_non_fungible": false,
 				"is_phu_bao": false,
 				"is_raw": true,

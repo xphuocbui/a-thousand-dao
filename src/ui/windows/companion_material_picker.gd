@@ -301,13 +301,20 @@ func _build_shell() -> void:
 	_title_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	root.add_child(_title_lbl)
+	var sub_row := _UI.hbox(root, 6, "SpendsSeasonRow")
+	var time_t: Texture2D = UiSymbols.tex("sym_time")
+	if time_t != null:
+		var tic: TextureRect = _UI.tex_rect(sub_row, time_t, Vector2(16, 16))
+		tic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		tic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_sub_lbl.name = "SpendsSeasonBanner"
 	_sub_lbl.theme_type_variation = &"RowLabel"
 	_sub_lbl.add_theme_color_override(&"font_color", Illustrated.CINNABAR)
 	_sub_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_sub_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	root.add_child(_sub_lbl)
-	_UI.rule(root, Illustrated.BRASS_DIM)
+	_sub_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	sub_row.add_child(_sub_lbl)
+	_UI.filigree_rule(root, 8.0)
 	_req_box.name = "RequirementsBox"
 	_req_box.add_theme_constant_override(&"separation", 4)
 	root.add_child(_req_box)
@@ -359,7 +366,7 @@ func _build_shell() -> void:
 	_preview_box.name = "OutcomePreviewBox"
 	_preview_box.add_theme_constant_override(&"separation", 4)
 	prev_well.add_child(_preview_box)
-	_UI.rule(root)
+	_UI.filigree_rule(root, 8.0)
 	var foot := _UI.hbox(root, 10, "PickerFooter")
 	foot.alignment = BoxContainer.ALIGNMENT_END
 	_cancel_btn.name = "CancelButton"
@@ -371,6 +378,11 @@ func _build_shell() -> void:
 	_commit_btn.text = _t("ui.mat_pick.advance_realm")
 	_commit_btn.theme_type_variation = &"CommitButton"
 	_commit_btn.custom_minimum_size = Vector2(190, 44)
+	var bt_t: Texture2D = UiSymbols.tex("sym_breakthrough")
+	if bt_t != null:
+		_commit_btn.icon = bt_t
+		_commit_btn.add_theme_constant_override(&"icon_max_width", 16)
+		_commit_btn.add_theme_constant_override(&"h_separation", 6)
 	_commit_btn.pressed.connect(_on_commit_pressed)
 	foot.add_child(_commit_btn)
 
@@ -411,11 +423,11 @@ func _populate() -> void:
 	var min_r: int = int(_data.get("min_rarity", 1))
 	var rword: String = RosewoodTheme.RARITY_WORDS[clampi(min_r - 1, 0, RosewoodTheme.RARITY_WORDS.size() - 1)]
 	var req_flow := _UI.hflow(_req_box, 8, 4, "ReqBadges")
-	var min_pill := _make_pill(_t("ui.mat_pick.min_rarity_itemrarity", {"p0": min_r, "p1": rword}), PILL_LAPIS)
+	var min_pill := _make_pill(_t("ui.mat_pick.min_rarity_itemrarity", {"p0": min_r, "p1": rword}), PILL_LAPIS, "sym_rarity_star")
 	min_pill.name = "MinRarityPill"
 	req_flow.add_child(min_pill)
 	if bool(_data.get("needs_beast_catalyst", false)):
-		var cat_pill := _make_pill(_t("ui.mat_pick.needs_1_beast_material_resource_kind_beast"), PILL_CINNABAR)
+		var cat_pill := _make_pill(_t("ui.mat_pick.needs_1_beast_material_resource_kind_beast"), PILL_CINNABAR, "sym_beast")
 		cat_pill.name = "CatalystCheckPill"
 		req_flow.add_child(cat_pill)
 	_UI.wlbl(_req_box, _t("ui.mat_pick.excludes_linh_thach_khoang_bound_reserved_pl"), 13, Color(Illustrated.INK, 0.78))
@@ -470,6 +482,7 @@ func _add_item_row(it: Dictionary) -> void:
 	cb.disabled = not elig
 	_UI.ctl(cb, {"sfv": Control.SIZE_SHRINK_CENTER, "a11y": _t("ui.mat_pick.select", {"p0": iname})})
 	h.add_child(cb)
+	h.add_child(_make_material_icon_frame(it, ridx, colourblind))
 	if elem != "":
 		var e_chip := RosewoodTheme.make_element_chip(elem, false, "", colourblind, _loc())
 		e_chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -555,11 +568,22 @@ func _add_item_row(it: Dictionary) -> void:
 
 
 func _build_outcome_preview(is_beast: bool) -> void:
-	_UI.lbl(_preview_box, _t("ui.mat_pick.odds_outcome_preview"), 0, null, false, &"RowLabel")
+	var phdr := _UI.hbox(_preview_box, 6)
+	var odds_t: Texture2D = UiSymbols.tex("sym_odds", colourblind)
+	if odds_t != null:
+		var oic: TextureRect = _UI.tex_rect(phdr, odds_t, Vector2(16, 16))
+		oic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		oic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_UI.lbl(phdr, _t("ui.mat_pick.odds_outcome_preview"), 0, null, false, &"RowLabel")
+	_UI.filigree_rule(_preview_box, 8.0)
 	var odds_bd: Dictionary = Dictionary(_data.get("odds_breakdown", {}))
 	var chance_pct: float = float(odds_bd.get("total", 0.0)) * 100.0
-	var odds_row := _UI.hbox(_preview_box, -1, "OddsBreakdownStop")
+	var odds_row := _UI.hbox(_preview_box, 6, "OddsBreakdownStop")
 	_UI.ctl(odds_row, {"fm": Control.FOCUS_ALL, "mf": Control.MOUSE_FILTER_STOP})
+	if odds_t != null:
+		var oic2: TextureRect = _UI.tex_rect(odds_row, odds_t, Vector2(16, 16))
+		oic2.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		oic2.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_UI.wlbl(
 		odds_row,
 		_t("ui.mat_pick.success_chance_hover_or_press_q_f2_for_break", {"p0": "%.1f" % (chance_pct)}),
@@ -583,51 +607,83 @@ func _build_outcome_preview(is_beast: bool) -> void:
 			"a11y": _t("ui.mat_pick.success_chance_percent_press_q_or_f2_for_bre", {"p0": "%.1f" % (chance_pct)})
 		}
 	)
+	var ok_bb: String = UiSymbols.bb("sym_check_ok", 16, colourblind)
+	var warn_bb: String = UiSymbols.bb("status_warn", 16, colourblind)
 	if is_beast:
-		var suc := _UI.wlbl(
+		var suc_txt: String = _t("ui.mat_pick.on_success_advances_1_realm_resets_stage_to")
+		_UI.rtxt(
 			_preview_box,
-			_t("ui.mat_pick.on_success_advances_1_realm_resets_stage_to"),
-			0,
-			null,
-			&"",
-			"BeastSuccessPreview"
+			((ok_bb + " ") if ok_bb != "" else "") + UiSymbols.auto_decorate_line(suc_txt, 14, true, colourblind),
+			14,
+			Illustrated.INK,
+			true,
+			"BeastSuccessPreview",
+			true
 		)
-		var fail := _UI.wlbl(
+		var fail_txt: String = _t("ui.mat_pick.on_failure_alive_injured_2_seasons_15_pp_ins")
+		_UI.rtxt(
 			_preview_box,
-			_t("ui.mat_pick.on_failure_alive_injured_2_seasons_15_pp_ins"),
-			0,
-			null,
-			&"",
-			"BeastFailPreview"
+			((warn_bb + " ") if warn_bb != "" else "") + UiSymbols.auto_decorate_line(fail_txt, 14, true, colourblind),
+			14,
+			Illustrated.INK,
+			true,
+			"BeastFailPreview",
+			true
 		)
 	else:
 		var cur_n: int = maxi(1, int(_context.get("current_count", _data.get("current_count", 1))))
 		var suc_n: int = int(_data.get("preview_success_count", 1))
 		var fail_n: int = int(_data.get("preview_fail_count", 1))
-		_UI.wlbl(
-			_preview_box,
-			_t("ui.mat_pick.on_success_0_20_tier_1_survivors_insects", {"p0": cur_n, "p1": suc_n}),
-			0,
-			null,
-			&"",
-			"ColonySuccessPreview"
+		var srow := _UI.hbox(_preview_box, 6, "ColonySuccessRow")
+		_UI.icon_pill(srow, "sym_check_ok", "0.20×", PILL_JADE, Illustrated.BRASS, Illustrated.BONE, 12, 14, "ColonySuccessBadge", colourblind)
+		var csuc_txt: String = _t("ui.mat_pick.on_success_0_20_tier_1_survivors_insects", {"p0": cur_n, "p1": suc_n})
+		_UI.rtxt(
+			srow,
+			UiSymbols.auto_decorate_line(csuc_txt, 14, true, colourblind),
+			14,
+			Illustrated.INK,
+			true,
+			"ColonySuccessPreview",
+			true
 		)
-		var sov := _UI.lbl(null, "", 0, null, false, &"", "SovereignPreview")
 		if bool(_data.get("already_sovereign", false)):
-			sov.text = _t("ui.mat_pick.swarm_sovereign_already_awakened_preserved")
-			sov.add_theme_color_override(&"font_color", PILL_LAPIS)
+			var sov_pill: PanelContainer = _UI.icon_pill(
+				_preview_box,
+				"sym_rarity_star",
+				_t("ui.mat_pick.swarm_sovereign_already_awakened_preserved").strip_edges(),
+				PILL_LAPIS,
+				Illustrated.BRASS,
+				Illustrated.BONE,
+				13,
+				15,
+				"SovereignPreview",
+				colourblind
+			)
+			sov_pill.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		else:
 			var p_sov: float = float(_data.get("p_sovereign", 0.0)) * 100.0
-			sov.text = _t("ui.mat_pick.swarm_sovereign_awakening_roll_permanent_if", {"p0": "%.1f" % (p_sov)})
-		sov.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		_preview_box.add_child(sov)
-		_UI.wlbl(
-			_preview_box,
-			_t("ui.mat_pick.on_failure_0_60_tier_unchanged_survivors_ins", {"p0": cur_n, "p1": fail_n}),
-			0,
-			null,
-			&"",
-			"ColonyFailPreview"
+			var sov_raw: String = _t("ui.mat_pick.swarm_sovereign_awakening_roll_permanent_if", {"p0": "%.1f" % (p_sov)}).strip_edges()
+			var star_bb: String = UiSymbols.bb("sym_rarity_star", 16, colourblind)
+			_UI.rtxt(
+				_preview_box,
+				((star_bb + " ") if star_bb != "" else "") + UiSymbols.auto_decorate_line(sov_raw, 14, true, colourblind),
+				14,
+				Illustrated.INK,
+				true,
+				"SovereignPreview",
+				true
+			)
+		var frow := _UI.hbox(_preview_box, 6, "ColonyFailRow")
+		_UI.icon_pill(frow, "status_warn", "0.60×", PILL_CINNABAR, Illustrated.BRASS, Illustrated.BONE, 12, 14, "ColonyFailBadge", colourblind)
+		var cfail_txt: String = _t("ui.mat_pick.on_failure_0_60_tier_unchanged_survivors_ins", {"p0": cur_n, "p1": fail_n})
+		_UI.rtxt(
+			frow,
+			UiSymbols.auto_decorate_line(cfail_txt, 14, true, colourblind),
+			14,
+			Illustrated.INK,
+			true,
+			"ColonyFailPreview",
+			true
 		)
 
 
@@ -783,9 +839,75 @@ func _focus_now(c: Control) -> void:
 	_UI.focus_now(c)
 
 
-static func _make_pill(text: String, bg: Color) -> PanelContainer:
+static func _make_material_icon_frame(it: Dictionary, ridx: int, cb: bool) -> PanelContainer:
+	var frame := PanelContainer.new()
+	frame.name = "MatIconFrame"
+	frame.custom_minimum_size = Vector2(36, 36)
+	frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.add_theme_stylebox_override(
+		&"panel", _UI.sb(Color("#1A120C"), RosewoodTheme.rarity_bar_color(ridx, cb), 1, 3, 2.0)
+	)
+	var tex: Texture2D = _resolve_material_icon(it, cb)
+	var tr: TextureRect = _UI.tex_rect(
+		frame,
+		tex if tex != null else PlaceholderArt.texture(),
+		Vector2(30, 30),
+		TextureRect.STRETCH_KEEP_ASPECT_CENTERED if tex != null else TextureRect.STRETCH_TILE,
+		"MatIcon"
+	)
+	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return frame
+
+
+static func _resolve_material_icon(it: Dictionary, cb: bool) -> Texture2D:
+	for k in ["icon", "icon_path"]:
+		var p: String = str(it.get(k, ""))
+		if p != "":
+			var t: Texture2D = Illustrated.tex(p)
+			if t != null:
+				return t
+	var tpl: String = str(it.get("template", ""))
+	if tpl != "":
+		var t_item: Texture2D = UiSymbols.tex("item:" + tpl, cb)
+		if t_item != null:
+			return t_item
+	var kind: String = str(it.get("kind", ""))
+	if kind == "herb":
+		var th: Texture2D = UiSymbols.tex("sym_herb", cb)
+		if th != null:
+			return th
+	if bool(it.get("is_beast_catalyst", false)) or str(it.get("resource_kind", "")) == "beast":
+		var tb: Texture2D = UiSymbols.tex("sym_beast", cb)
+		if tb != null:
+			return tb
+	if kind == "pill":
+		var tp: Texture2D = UiSymbols.tex("sym_pill", cb)
+		if tp != null:
+			return tp
+	var elem: String = str(it.get("element", ""))
+	if elem != "":
+		var te: Texture2D = UiSymbols.tex("elem:" + elem, cb)
+		if te != null:
+			return te
+	var tf: Texture2D = UiSymbols.tex("sym_forge", cb)
+	return tf if tf != null else UiSymbols.tex("win_inventory", cb)
+
+
+static func _make_pill(text: String, bg: Color, sym_id: String = "") -> PanelContainer:
 	var p := PanelContainer.new()
 	_recolor_pill(p, bg)
+	var ic_tex: Texture2D = UiSymbols.tex(sym_id) if sym_id != "" else null
+	if ic_tex != null:
+		var prow := _UI.hbox(p, 4)
+		prow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var ic: TextureRect = _UI.tex_rect(prow, ic_tex, Vector2(14, 14))
+		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var l := _UI.lbl(prow, text, 14, Illustrated.BONE, false, &"", "PillLabel")
+		l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		return p
 	_UI.lbl(p, text, 14, Illustrated.BONE, false, &"", "PillLabel")
 	return p
 

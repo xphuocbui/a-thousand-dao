@@ -84,6 +84,29 @@ const SCROLL_THUMB := Color("#9E7C40")
 const SCROLL_THUMB_HI := Color("#C9A25A")
 const SCROLL_THUMB_DOWN := Color("#7D602E")
 
+const ACTION_ICONS := {
+	"travel": "sym_travel",
+	"cultivate": "cult",
+	"people": "bubble_people",
+	"market": "bubble_market",
+	"sect": "bubble_sect",
+	"abode": "bubble_abode",
+	"explore": "bubble_explore",
+	"work": "bubble_work",
+	"missions": "bubble_work",
+	"province": "win_provinces",
+	"provinces": "win_provinces",
+	"refining": "sym_forge",
+	"inspect": "win_character",
+	"practice_fight": "status_combat",
+	"pin": "status_star",
+}
+
+const POSITIVE_TIE_IDS := [
+	"tie_kin", "tie_master", "tie_disciple", "tie_ket_nghia", "tie_dao_lu", "tie_companion", "tie_friend"
+]
+const NEGATIVE_TIE_IDS := ["tie_rival", "tie_enmity", "tie_feud"]
+
 var _compact: bool = false
 var _compact_explicit: bool = false
 var _last_effective_compact: bool = false
@@ -642,7 +665,8 @@ func _build_place_details(place: Dictionary, image: Texture2D) -> void:
 	# 1) Unobstructed 16:9 hero illustration banner ABOVE carved rosewood identity plate (or cartouche fallback).
 	if image != null:
 		var group := _UI.vbox(g, 0, "PlaceBannerGroup", true)
-		var banner := PanelContainer.new()
+		var base_banner_h: float = 196.0 if c else 265.0
+		var banner: PanelContainer = Illustrated.framed(image, Vector2(0, base_banner_h), "", false, _loc(), true, false)
 		banner.name = "PlaceBanner"
 		var bsb := _UI.sb(Color("#1A110B"), Illustrated.BRASS, 0, 0, 2.0)
 		bsb.border_width_top = 2
@@ -654,7 +678,6 @@ func _build_place_details(place: Dictionary, image: Texture2D) -> void:
 		bsb.corner_radius_bottom_left = 0
 		bsb.corner_radius_bottom_right = 0
 		banner.add_theme_stylebox_override("panel", bsb)
-		var base_banner_h: float = 196.0 if c else 265.0
 		banner.custom_minimum_size = Vector2(0, base_banner_h)
 		banner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		banner.clip_contents = true
@@ -664,17 +687,12 @@ func _build_place_details(place: Dictionary, image: Texture2D) -> void:
 		banner.accessibility_name = place_name + " — " + _t_dyn("Click to view full painting")
 		TooltipLayer.set_tip(banner, _t_dyn("Click to view full painting"))
 		TooltipLayer.set_clickable(banner, true)
-		var art := TextureRect.new()
-		art.name = "Art"
-		art.texture = image
-		art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-		art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-		art.clip_contents = true
-		art.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		art.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		art.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		banner.add_child(art)
+		var art: TextureRect = banner.find_child("Art", false, false) as TextureRect
+		if art != null:
+			art.custom_minimum_size = Vector2.ZERO
+			art.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			art.size_flags_vertical = Control.SIZE_EXPAND_FILL
+			art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		banner.resized.connect(
 			func():
 				var inner_w: float = maxf(0.0, banner.size.x - 4.0)
@@ -760,9 +778,9 @@ func _build_place_details(place: Dictionary, image: Texture2D) -> void:
 	# 2) Recessed parchment Overview card (1px sepia hairline #7A5C38).
 	var overview_paras: PackedStringArray = _extract_overview_paragraphs(place)
 	if not overview_paras.is_empty():
-		var ov_col: VBoxContainer = _make_section_card(g, "OverviewCard", _t("ui.text_panel.overview"), c)
+		var ov_col: VBoxContainer = _make_section_card(g, "OverviewCard", _t("ui.text_panel.overview"), c, "sym_scroll")
 		for para in overview_paras:
-			ov_col.add_child(_make_body_label(para, Illustrated.INK, c))
+			ov_col.add_child(_make_body_rtxt(para, Illustrated.INK, c))
 
 	# 3) Recessed parchment Stats & Land card — Imperial Cartographer's Geomantic Plate (1px sepia hairline #7A5C38).
 	var land_norm: Dictionary = _LandPlate.normalize_place_land(place)
@@ -770,7 +788,7 @@ func _build_place_details(place: Dictionary, image: Texture2D) -> void:
 	var links: Array = Array(place.get("links", []))
 	var has_land_content: bool = _LandPlate.has_any_content(land_norm)
 	if has_land_content or not links.is_empty():
-		var st_col: VBoxContainer = _make_section_card(g, "StatsCard", _t("ui.text_panel.land_stats"), c)
+		var st_col: VBoxContainer = _make_section_card(g, "StatsCard", _t("ui.text_panel.land_stats"), c, "win_places")
 		st_col.add_theme_constant_override("separation", 6 if c else 8)
 		_LandPlate.build(st_col, land_norm, _loc(), _colourblind, c)
 		for row in extra_rows:
@@ -818,6 +836,7 @@ func _build_place_details(place: Dictionary, image: Texture2D) -> void:
 				13 if c else 15
 			)
 			btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			_set_btn_icon(btn, _action_icon_id(act_key), 16, 5)
 			if is_locked_flag:
 				TooltipLayer.set_tip(btn, lock_reason)
 			elif is_here and act_key == "travel":
@@ -837,7 +856,7 @@ func _build_place_details(place: Dictionary, image: Texture2D) -> void:
 				var s_lbl: String = sanitize_text(str(sa.get("label", _t("ui.text_panel.action"))))
 				var s_act: String = str(sa.get("action", ""))
 				var s_args: Array = Array(sa.get("args", []))
-				_UI.btn(
+				var s_btn: Button = _UI.btn(
 					_footer,
 					(s_lbl + " [" + _t("ui.common.locked") + "]") if s_locked else s_lbl,
 					func(): action_requested.emit(s_act, s_args),
@@ -848,6 +867,7 @@ func _build_place_details(place: Dictionary, image: Texture2D) -> void:
 					s_locked or bool(sa.get("disabled", false)),
 					12 if c else 14
 				)
+				_set_btn_icon(s_btn, _action_icon_id(s_act), 16, 5)
 
 
 func _fill_place_identity_block(
@@ -969,8 +989,16 @@ func _build_market(market: Dictionary) -> void:
 			Illustrated.recess(Color("#1C120C"), Illustrated.BRASS, 1, 4.0 if c else 6.0, 3),
 			"SpiritStonesBadge"
 		)
+		var purse_row := _UI.hbox(purse, 5, "SpiritStonesRow")
+		var lt_tex: Texture2D = UiSymbols.tex("lt")
+		if lt_tex != null:
+			var lt_ic: TextureRect = _UI.tex_rect(
+				purse_row, lt_tex, Vector2(16, 16), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "SpiritStonesIcon"
+			)
+			lt_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			lt_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_UI.lbl(
-			purse,
+			purse_row,
 			_t("ui.text_panel.spirit_stones", {"p0": HudReadouts.stones_text(stones)}),
 			13 if c else 15,
 			Color("#F0D07A"),
@@ -1015,7 +1043,7 @@ func _build_market(market: Dictionary) -> void:
 		var buy_title: String = (
 			_t("ui.text_panel.for_sale") if bool(market.get("can_trade", true)) else _t("ui.text_panel.market_stock")
 		)
-		var buy_col: VBoxContainer = _make_section_card(g, "MarketBuyWell", buy_title, c)
+		var buy_col: VBoxContainer = _make_section_card(g, "MarketBuyWell", buy_title, c, "bubble_market")
 		for idx in buy_goods.size():
 			var item: Dictionary = (
 				buy_goods[idx] if buy_goods[idx] is Dictionary else {"id": "item_%d" % idx, "name": str(buy_goods[idx])}
@@ -1028,7 +1056,9 @@ func _build_market(market: Dictionary) -> void:
 
 	# 3) Scannable Sell goods (player's bag) in recessed parchment well.
 	if not sell_goods.is_empty():
-		var sell_col: VBoxContainer = _make_section_card(g, "MarketSellWell", _t("ui.text_panel.sell_from_bag"), c)
+		var sell_col: VBoxContainer = _make_section_card(
+			g, "MarketSellWell", _t("ui.text_panel.sell_from_bag"), c, "win_inventory"
+		)
 		for idx in sell_goods.size():
 			var item: Dictionary = (
 				sell_goods[idx]
@@ -1048,7 +1078,9 @@ func _build_market(market: Dictionary) -> void:
 				)
 			)
 	if buy_goods.is_empty() and sell_goods.is_empty():
-		var empty_col: VBoxContainer = _make_section_card(g, "MarketEmptyWell", _t("ui.text_panel.market_stock"), c)
+		var empty_col: VBoxContainer = _make_section_card(
+			g, "MarketEmptyWell", _t("ui.text_panel.market_stock"), c, "bubble_market"
+		)
 		var empty_lbl := _make_body_label(
 			_t("ui.text_panel.no_stock_seen_yet_goods_appear_when_you_trad"), Color(Illustrated.INK, 0.78), c
 		)
@@ -1087,11 +1119,27 @@ func _build_market_good_card(
 	)
 	var col := _UI.vbox(card, 3 if c else 4, "", true)
 
-	# Row 1: Good name + scarcity/price/grade pills (HFlowContainer prevents any 720p overflow).
-	var top := _UI.hflow(col, 4 if c else 6, 2)
+	# Row 1: Optional trade_goods/* icon + Good name + scarcity/price/grade pills (HFlowContainer prevents 720p overflow).
+	var item_rarity: int = int(item.get("rarity", 0))
+	var top_host := _UI.hbox(col, 6, "GoodTopRow", true)
+	var good_tex: Texture2D = _resolve_market_good_icon(item)
+	if good_tex != null:
+		var ic_px: int = 20 if c else 24
+		var ic_frame := _UI.panel(
+			top_host,
+			_UI.sb(Color("#1A120C"), RosewoodTheme.rarity_bar_color(item_rarity, _colourblind), 1, 2, 1.0),
+			"GoodIconFrame"
+		)
+		ic_frame.custom_minimum_size = Vector2(ic_px + 2, ic_px + 2)
+		ic_frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		ic_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var ic_tr: TextureRect = _UI.tex_rect(
+			ic_frame, good_tex, Vector2(ic_px, ic_px), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "GoodIcon"
+		)
+		ic_tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var top := _UI.hflow(top_host, 4 if c else 6, 2)
 	top.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var name_lbl := _UI.lbl(null, item_name, 0, null, false, &"RowLabel", "GoodName")
-	var item_rarity: int = int(item.get("rarity", 0))
 	var name_col: Color = Illustrated.INK
 	if item_rarity > 0:
 		var rst: Dictionary = LinkStyle.style_of("item", str(item_rarity), "paper")
@@ -1129,9 +1177,8 @@ func _build_market_good_card(
 		)
 		top.add_child(_make_pill("PriceBadge", price_tag, pt_bg, Color(pt_ink, 0.50), pt_ink, c))
 	if detail != "":
-		var det := _make_body_label(detail, Color(Illustrated.INK, 0.80), c)
+		var det: RichTextLabel = _make_body_rtxt(detail, Color(Illustrated.INK, 0.80), c, 12 if c else 13)
 		det.name = "GoodDetail"
-		det.add_theme_font_size_override("font_size", 12 if c else 13)
 		col.add_child(det)
 
 	# Row 2: Quantity & Price stats in ink / gilt / jade + aligned Buy/Sell button.
@@ -1143,14 +1190,23 @@ func _build_market_good_card(
 			stats_flow, _t("ui.text_panel.qty", {"p0": qty}), 12 if c else 13, Illustrated.INK, false, &"", "GoodQty"
 		)
 	if has_price:
+		var price_row := _UI.hbox(stats_flow, 4, "GoodPriceRow")
+		price_row.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var lt_tex: Texture2D = UiSymbols.tex("lt")
+		if lt_tex != null:
+			var p_ic: TextureRect = _UI.tex_rect(
+				price_row, lt_tex, Vector2(16, 16), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "GoodPriceIcon"
+			)
+			p_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			p_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var p_lbl := _UI.lbl(
 			null, _t("ui.province.linh_thach", {"p0": HudReadouts.stones_text(price)}), 0, null, false, &"", "GoodPrice"
 		)
 		var p_col: Color = JADE_INK if (side == "sell" or affordable) else Illustrated.CINNABAR
 		if side == "buy" and affordable and not has_stones:
 			p_col = Illustrated.GILT
-		_UI.ctl(p_lbl, {"fc": p_col, "fs": 12 if c else 14})
-		stats_flow.add_child(p_lbl)
+		_UI.ctl(p_lbl, {"fc": p_col, "fs": 12 if c else 14, "sfv": Control.SIZE_SHRINK_CENTER})
+		price_row.add_child(p_lbl)
 	var show_action: bool = can_trade and (has_price or bool(item.get("actionable", false))) and item_id != ""
 	if show_action:
 		var verb: String = _t("ui.abode.buy") if side == "buy" else _t("ui.barter.sell")
@@ -1231,12 +1287,14 @@ func _build_people_here(data: Dictionary) -> void:
 	if people.is_empty():
 		# Legacy MapScreen path overlays _people_list below a compact header when people array is not passed.
 		if subtitle == "":
-			var empty_col: VBoxContainer = _make_section_card(g, "PeopleWell", _t("ui.outliner.people"), c)
+			var empty_col: VBoxContainer = _make_section_card(g, "PeopleWell", _t("ui.outliner.people"), c, "bubble_people")
 			empty_col.add_child(
 				_make_body_label(_t("ui.text_panel.no_one_else_is_here_right_now"), Color(Illustrated.INK, 0.78), c)
 			)
 		return
-	var well: VBoxContainer = _make_section_card(g, "PeopleWell", _t("ui.text_panel.cultivators_present"), c)
+	var well: VBoxContainer = _make_section_card(
+		g, "PeopleWell", _t("ui.text_panel.cultivators_present"), c, "bubble_people"
+	)
 	for idx in people.size():
 		var p: Dictionary = people[idx] if people[idx] is Dictionary else {"id": "p_%d" % idx, "name": str(people[idx])}
 		well.add_child(_build_person_card(p, is_locked_flag, lock_reason, c))
@@ -1293,7 +1351,18 @@ func _build_person_card(p: Dictionary, panel_locked: bool, lock_reason: String, 
 	if _first_focus_target == null:
 		_first_focus_target = name_link
 	if realm != "":
-		var r_lbl := _UI.lbl(name_flow, realm, 12 if c else 13, Illustrated.GILT, false, &"", "RealmLabel")
+		var realm_chip := _UI.hbox(name_flow, 4, "RealmChip")
+		realm_chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var realm_idx: int = _resolve_realm_index(p, realm)
+		if realm_idx >= 0:
+			var r_tex: Texture2D = UiSymbols.realm_tex(realm_idx)
+			if r_tex != null:
+				var r_ic: TextureRect = _UI.tex_rect(
+					realm_chip, r_tex, Vector2(20, 20), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "RealmCrestIcon"
+				)
+				r_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+				r_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var r_lbl := _UI.lbl(realm_chip, realm, 12 if c else 13, Illustrated.GILT, false, &"", "RealmLabel")
 		r_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	if not met:
 		name_flow.add_child(
@@ -1307,8 +1376,9 @@ func _build_person_card(p: Dictionary, panel_locked: bool, lock_reason: String, 
 			)
 		)
 
-	# Row 2: Sect & Stance badges.
-	if sect != "" or stance != "":
+	# Row 2: Sect, relationship tie (16×16 tie_*.png), and jade/cinnabar attitude stance badges.
+	var ties: Array = _extract_person_ties(p)
+	if sect != "" or stance != "" or not ties.is_empty():
 		var badges := _UI.hflow(info, 4 if c else 6, 2, "PersonBadges")
 		if sect != "":
 			if sect_id != "":
@@ -1317,26 +1387,74 @@ func _build_person_card(p: Dictionary, panel_locked: bool, lock_reason: String, 
 				badges.add_child(
 					_make_pill("SectBadge", sect, Illustrated.PAPER, Illustrated.SEPIA, Illustrated.INK, c)
 				)
-		if stance != "":
-			var st_low: String = stance.to_lower()
-			var st_bg: Color = (
-				JADE_BG
-				if (st_low.contains("friend") or st_low.contains("allied") or st_low.contains("warm"))
+		for tie_idx in ties.size():
+			var td: Dictionary = ties[tie_idx] as Dictionary
+			var tie_sym: String = str(td.get("sym", "win_relationships"))
+			var tie_lbl: String = str(td.get("label", ""))
+			if tie_lbl == "":
+				continue
+			var tie_is_pos: bool = POSITIVE_TIE_IDS.has(tie_sym)
+			var tie_is_neg: bool = NEGATIVE_TIE_IDS.has(tie_sym)
+			var t_bg: Color = (
+				(Color("#C9DCEB") if _colourblind else JADE_BG)
+				if tie_is_pos
 				else (
-					CINNABAR_BG
-					if (st_low.contains("hostil") or st_low.contains("enemy") or st_low.contains("wary"))
+					(Color("#EBD4BE") if _colourblind else CINNABAR_BG)
+					if tie_is_neg
+					else AMBER_BG
+				)
+			)
+			var t_ink: Color = (
+				(RosewoodTheme.SEMANTIC_GOOD_PAPER_CB if _colourblind else JADE_INK)
+				if tie_is_pos
+				else (
+					(RosewoodTheme.SEMANTIC_BAD_PAPER_CB if _colourblind else Illustrated.CINNABAR)
+					if tie_is_neg
+					else AMBER_INK
+				)
+			)
+			_UI.icon_pill(
+				badges,
+				tie_sym,
+				tie_lbl,
+				t_bg,
+				Color(t_ink, 0.50),
+				t_ink,
+				11 if c else 12,
+				16,
+				"TieBadge" if tie_idx == 0 else ("TieBadge_%d" % tie_idx),
+				_colourblind
+			)
+		if stance != "":
+			var att_pol: int = _attitude_polarity(p, stance)
+			var st_bg: Color = (
+				(Color("#C9DCEB") if _colourblind else JADE_BG)
+				if att_pol > 0
+				else (
+					(Color("#EBD4BE") if _colourblind else CINNABAR_BG)
+					if att_pol < 0
 					else AMBER_BG
 				)
 			)
 			var st_ink: Color = (
-				JADE_INK if st_bg == JADE_BG else (Illustrated.CINNABAR if st_bg == CINNABAR_BG else AMBER_INK)
+				(RosewoodTheme.SEMANTIC_GOOD_PAPER_CB if _colourblind else JADE_INK)
+				if att_pol > 0
+				else (
+					(RosewoodTheme.SEMANTIC_BAD_PAPER_CB if _colourblind else Illustrated.CINNABAR)
+					if att_pol < 0
+					else AMBER_INK
+				)
 			)
-			badges.add_child(_make_pill("StanceBadge", stance, st_bg, Color(st_ink, 0.50), st_ink, c))
+			var st_sym: String = "tie_friend" if att_pol > 0 else ("tie_enmity" if att_pol < 0 else "win_relationships")
+			_UI.icon_pill(
+				badges, st_sym, stance, st_bg, Color(st_ink, 0.50), st_ink, 11 if c else 12, 16, "StanceBadge", _colourblind
+			)
 
 	# Row 3: Compact action buttons (Inspect / Practice fight / Pin) in HFlowContainer so they never overflow at 720p.
 	if pid != "":
 		var acts := _UI.hflow(info, 4 if c else 6, 3, "PersonActions")
 		var inspect_btn := _make_compact_action_button("InspectButton_" + pid, _t("ui.char.inspect"), c)
+		_set_btn_icon(inspect_btn, "win_character", 16, 4)
 		inspect_btn.pressed.connect(
 			func():
 				person_requested.emit(pid)
@@ -1352,6 +1470,7 @@ func _build_person_card(p: Dictionary, panel_locked: bool, lock_reason: String, 
 			),
 			c
 		)
+		_set_btn_icon(fight_btn, "status_combat", 16, 4)
 		fight_btn.disabled = card_locked or not can_fight
 		if card_locked:
 			TooltipLayer.set_tip(fight_btn, lock_reason)
@@ -1366,6 +1485,7 @@ func _build_person_card(p: Dictionary, panel_locked: bool, lock_reason: String, 
 		var pin_btn := _make_compact_action_button(
 			"PinButton_" + pid, _t("ui.text_panel.pinned") if is_pinned else _t("ui.char.pin"), c
 		)
+		_set_btn_icon(pin_btn, "status_star", 16, 4)
 		pin_btn.toggle_mode = true
 		pin_btn.set_pressed_no_signal(is_pinned)
 		_sync_pin_button_style(pin_btn, is_pinned, c)
@@ -1393,7 +1513,7 @@ func _build_generic_text(data: Dictionary) -> void:
 		card_col.add_child(_make_body_label(_t("ui.text_panel.no_details_available"), Color(Illustrated.INK, 0.78), c))
 		return
 	for p in paragraphs:
-		card_col.add_child(_make_body_label(sanitize_text(p), Illustrated.INK, c))
+		card_col.add_child(_make_body_rtxt(sanitize_text(p), Illustrated.INK, c))
 
 
 # --- Legacy open_panel Parsers ---------------------------------------------------------------------------------------
@@ -1564,23 +1684,51 @@ func _make_ground(parent: Control, c: bool) -> VBoxContainer:
 	return col
 
 
-func _make_section_card(parent: Control, node_name: String, heading: String, c: bool) -> VBoxContainer:
+func _make_section_card(
+	parent: Control, node_name: String, heading: String, c: bool, icon_id: String = ""
+) -> VBoxContainer:
 	var p := _UI.panel(
 		parent, Illustrated.recess(Illustrated.PAPER, Illustrated.SEPIA, 1, 6.0 if c else 8.0, 2), node_name, true
 	)
 	var col := _UI.vbox(p, 4 if c else 5, "", true)
 	if heading != "":
-		_UI.lbl(col, heading.to_upper(), 12 if c else 13, Illustrated.GILT, false, &"RowLabel", node_name + "_Heading")
-		var rule := ColorRect.new()
-		rule.color = Color(Illustrated.SEPIA, 0.55)
-		rule.custom_minimum_size = Vector2(0, 1)
-		col.add_child(rule)
+		var ic_tex: Texture2D = UiSymbols.tex(icon_id) if icon_id != "" else null
+		if ic_tex != null:
+			var hrow := _UI.hbox(col, 5, node_name + "_HeadRow", true)
+			var ic: TextureRect = _UI.tex_rect(
+				hrow, ic_tex, Vector2(16, 16), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, node_name + "_Icon"
+			)
+			ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var hlbl := _UI.lbl(
+				hrow, heading.to_upper(), 12 if c else 13, Illustrated.GILT, false, &"RowLabel", node_name + "_Heading"
+			)
+			hlbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		else:
+			_UI.lbl(col, heading.to_upper(), 12 if c else 13, Illustrated.GILT, false, &"RowLabel", node_name + "_Heading")
+		_UI.filigree_rule(col, 8.0, node_name + "_Rule")
 	return col
 
 
 func _make_body_label(text: String, col: Color, c: bool) -> Label:
 	var l := _UI.wlbl(null, sanitize_text(text), 13 if c else 14, col, &"", "", true)
 	return l
+
+
+func _make_body_rtxt(
+	text: String, col: Color, c: bool, fs_override: int = 0, decorate: bool = true
+) -> RichTextLabel:
+	var fs: int = fs_override if fs_override > 0 else (13 if c else 14)
+	var clean: String = sanitize_text(text)
+	var out_lines: PackedStringArray = []
+	for ln in clean.split("\n"):
+		if decorate:
+			out_lines.append(UiSymbols.auto_decorate_line(ln, fs, true, _colourblind))
+		else:
+			out_lines.append(UiSymbols.escape_bbcode(ln))
+	var r: RichTextLabel = _UI.rtxt(null, "\n".join(out_lines), fs, col, true)
+	r.theme_type_variation = &"PaperRichText"
+	return r
 
 
 func _make_stat_row(row: Dictionary, c: bool) -> PanelContainer:
@@ -1603,10 +1751,147 @@ func _make_stat_row(row: Dictionary, c: bool) -> PanelContainer:
 	if link_kind != "" and link_id != "":
 		col.add_child(_make_link_button("StatLink_" + link_id, val_str, link_kind, link_id, false, c))
 	else:
-		var v := _make_body_label(val_str, val_col, c)
-		v.add_theme_font_size_override("font_size", 12 if c else 13)
-		col.add_child(v)
+		col.add_child(_make_body_rtxt(val_str, val_col, c, 12 if c else 13))
 	return box
+
+
+static func _action_icon_id(act_key: String) -> String:
+	var k: String = act_key.strip_edges().to_lower()
+	if ACTION_ICONS.has(k):
+		return str(ACTION_ICONS[k])
+	return "win_places"
+
+
+static func _set_btn_icon(b: Button, sym_id: String, px: int = 16, sep: int = 5) -> void:
+	if b == null or sym_id == "":
+		return
+	var t: Texture2D = UiSymbols.tex(sym_id)
+	if t == null:
+		return
+	b.icon = t
+	b.add_theme_constant_override(&"icon_max_width", px)
+	b.add_theme_constant_override(&"h_separation", sep)
+
+
+static func _resolve_realm_index(p: Dictionary, realm_text: String) -> int:
+	if p.has("realm_index"):
+		return clampi(int(p.get("realm_index", 0)), 0, 4)
+	var rid: String = UiSymbols.realm_id_from_text(realm_text)
+	if rid != "":
+		return UiSymbols.REALM_IDS.find(rid)
+	return -1
+
+
+static func _tie_icon_id(kind_raw: String, label_raw: String = "") -> String:
+	var k: String = kind_raw.strip_edges().to_lower().replace("-", "_").replace(" ", "_")
+	if k != "":
+		if k.begins_with("tie_") and UiSymbols.path(k) != "":
+			return k
+		if UiSymbols.path("tie:" + k) != "":
+			return "tie_" + k
+	var probe: String = (kind_raw + " " + label_raw).to_lower()
+	if probe.contains("feud") or probe.contains("huyết thù"):
+		return "tie_feud"
+	if probe.contains("enmit") or probe.contains("enemy") or probe.contains("thù"):
+		return "tie_enmity"
+	if probe.contains("rival") or probe.contains("đối thủ"):
+		return "tie_rival"
+	if probe.contains("debt") or probe.contains("ân tình") or probe.contains("nợ"):
+		return "tie_debt"
+	if probe.contains("dao_lu") or probe.contains("đạo lữ") or probe.contains("spouse"):
+		return "tie_dao_lu"
+	if probe.contains("ket_nghia") or probe.contains("kết nghĩa") or probe.contains("sworn"):
+		return "tie_ket_nghia"
+	if probe.contains("master") or probe.contains("sư phụ") or probe.contains("mentor"):
+		return "tie_master"
+	if probe.contains("disciple") or probe.contains("đệ tử"):
+		return "tie_disciple"
+	if probe.contains("kin") or probe.contains("clan") or probe.contains("thân tộc"):
+		return "tie_kin"
+	if probe.contains("companion") or probe.contains("đồng hành"):
+		return "tie_companion"
+	if probe.contains("friend") or probe.contains("bằng hữu"):
+		return "tie_friend"
+	return "win_relationships"
+
+
+static func _extract_person_ties(p: Dictionary) -> Array:
+	var out: Array = []
+	var ties_v: Variant = p.get("ties", null)
+	if ties_v is Array:
+		for raw_t in (ties_v as Array):
+			if raw_t is Dictionary:
+				var td: Dictionary = raw_t as Dictionary
+				var tk: String = str(td.get("kind", td.get("id", "")))
+				var tl: String = sanitize_text(str(td.get("label", td.get("name", tk)))).strip_edges()
+				if tl != "":
+					out.append({"sym": _tie_icon_id(tk, tl), "label": tl})
+			else:
+				var ts: String = sanitize_text(str(raw_t)).strip_edges()
+				if ts != "":
+					out.append({"sym": _tie_icon_id(ts, ts), "label": ts})
+	var single_kind: String = str(p.get("tie_kind", p.get("tie", ""))).strip_edges()
+	var single_lbl: String = sanitize_text(str(p.get("tie_label", p.get("relationship", single_kind)))).strip_edges()
+	if single_lbl != "" and out.is_empty():
+		out.append({"sym": _tie_icon_id(single_kind, single_lbl), "label": single_lbl})
+	return out
+
+
+static func _attitude_polarity(p: Dictionary, stance: String) -> int:
+	if p.has("attitude"):
+		var att: int = int(p.get("attitude", 0))
+		if att >= 20:
+			return 1
+		if att <= -20:
+			return -1
+	var st_low: String = stance.to_lower()
+	if (
+		st_low.contains("friend")
+		or st_low.contains("allied")
+		or st_low.contains("warm")
+		or st_low.contains("trust")
+		or st_low.contains("close")
+		or st_low.contains("devot")
+		or st_low.contains("thân")
+		or st_low.contains("hữu")
+		or st_low.contains("hòa")
+		or st_low.contains("kính")
+	):
+		return 1
+	if (
+		st_low.contains("hostil")
+		or st_low.contains("enemy")
+		or st_low.contains("wary")
+		or st_low.contains("cold")
+		or st_low.contains("hat")
+		or st_low.contains("feud")
+		or st_low.contains("địch")
+		or st_low.contains("lạnh")
+		or st_low.contains("nghi")
+		or st_low.contains("thù")
+	):
+		return -1
+	return 0
+
+
+static func _resolve_market_good_icon(item: Dictionary) -> Texture2D:
+	var direct: String = str(item.get("icon", "")).strip_edges()
+	if direct != "":
+		var d_tex: Texture2D = Illustrated.tex(direct)
+		if d_tex != null:
+			return d_tex
+	for key in ["good_id", "trade_good", "id", "class_id"]:
+		var slug: String = str(item.get(key, "")).strip_edges()
+		if slug != "":
+			var g_tex: Texture2D = UiSymbols.tex("good:" + slug)
+			if g_tex != null:
+				return g_tex
+	var iid: String = str(item.get("id", "")).strip_edges()
+	if iid != "":
+		var i_tex: Texture2D = UiSymbols.tex("item:" + iid)
+		if i_tex != null:
+			return i_tex
+	return null
 
 
 func _make_pill(node_name: String, text: String, bg: Color, edge: Color, fg: Color, c: bool) -> PanelContainer:

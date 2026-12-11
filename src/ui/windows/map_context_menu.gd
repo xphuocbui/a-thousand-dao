@@ -8,7 +8,7 @@ extends Control
 const _UI := preload("res://src/ui/windows/window_ui_helpers.gd")
 
 const CARD_BG := Color("#2A1F18")
-const HEADER_BG := Color("#1E1510")
+const HEADER_BG := Color("#24150E")
 const ROW_BG := Color("#32241B")
 const ROW_HOVER_BG := Color("#453022")
 const ROW_PRESS_BG := Color("#1C130E")
@@ -32,6 +32,26 @@ const MIN_CARD_WIDTH := 296.0
 const MAX_CARD_WIDTH := 360.0
 const RIGHT_DRAG_THRESHOLD := 10.0
 
+const ACTION_ICONS := {
+	"inspect": "win_places",
+	"place": "win_places",
+	"details": "win_places",
+	"province": "win_provinces",
+	"region": "win_provinces",
+	"country": "win_sect",
+	"tile": "prov_access",
+	"travel": "sym_travel",
+	"market": "bubble_market",
+	"people": "bubble_people",
+	"sect": "bubble_sect",
+	"abode": "bubble_abode",
+	"pin": "status_star",
+	"unpin": "status_star",
+	"explore": "bubble_explore",
+	"work": "bubble_work",
+	"missions": "bubble_work",
+}
+
 ## Emitted when the player picks an option row ([param action] is the item's `id`, [param payload] its payload copy).
 signal option_selected(action: String, payload: Dictionary)
 ## Emitted when the menu closes (outside click, Esc, or programmatic [method close_menu]).
@@ -43,6 +63,9 @@ var _backdrop := Control.new()
 var _card := PanelContainer.new()
 var _card_col := VBoxContainer.new()
 var _header_box := PanelContainer.new()
+var _header_row := HBoxContainer.new()
+var _header_emblem_frame := PanelContainer.new()
+var _header_emblem := TextureRect.new()
 var _header_col := VBoxContainer.new()
 var _title_lbl := Label.new()
 var _sub_lbl := Label.new()
@@ -82,7 +105,8 @@ func _init() -> void:
 	_card.add_child(_card_col)
 
 	_header_box.name = "ContextHeader"
-	var hdr_sb := _UI.sb(HEADER_BG, Color.TRANSPARENT, 0, 0, 12.0, 8.0)
+	var hdr_sb := _UI.sb(HEADER_BG, Illustrated.BRASS, 0, 0, 10.0, 7.0)
+	hdr_sb.border_width_bottom = 2
 	hdr_sb.corner_radius_top_left = 2
 	hdr_sb.corner_radius_top_right = 2
 	_header_box.add_theme_stylebox_override(&"panel", hdr_sb)
@@ -90,15 +114,42 @@ func _init() -> void:
 	_header_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_card_col.add_child(_header_box)
 
+	_header_row.name = "ContextHeaderRow"
+	_header_row.add_theme_constant_override("separation", 8)
+	_header_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_header_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_header_box.add_child(_header_row)
+
+	_header_emblem_frame.name = "ContextHeaderEmblemFrame"
+	_header_emblem_frame.add_theme_stylebox_override(
+		&"panel", _UI.sb(Color("#180D08"), Illustrated.BRASS_DIM, 1, 3, 2.0, 2.0)
+	)
+	_header_emblem_frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_header_emblem_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_header_row.add_child(_header_emblem_frame)
+
+	_header_emblem.name = "ContextHeaderEmblem"
+	_header_emblem.texture = UiSymbols.tex("win_places")
+	_header_emblem.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_header_emblem.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_header_emblem.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_header_emblem.custom_minimum_size = Vector2(18, 18)
+	_header_emblem.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_header_emblem.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_header_emblem_frame.add_child(_header_emblem)
+
 	_header_col.name = "ContextHeaderCol"
 	_header_col.add_theme_constant_override("separation", 2)
 	_header_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_header_col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_header_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_header_box.add_child(_header_col)
+	_header_row.add_child(_header_col)
 
 	_title_lbl.name = "ContextHeaderTitle"
 	_title_lbl.add_theme_font_size_override("font_size", 14)
-	_title_lbl.add_theme_color_override("font_color", Color("#F2E0B6"))
+	_title_lbl.add_theme_color_override("font_color", Illustrated.BONE)
+	_title_lbl.add_theme_color_override("font_outline_color", Color("#120A05"))
+	_title_lbl.add_theme_constant_override("outline_size", 1)
 	_title_lbl.theme_type_variation = &"WoodHeading"
 	_title_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -115,7 +166,7 @@ func _init() -> void:
 	_header_col.add_child(_sub_lbl)
 
 	_header_rule.name = "ContextHeaderRule"
-	_header_rule.color = Color(Illustrated.BRASS, 0.58)
+	_header_rule.color = Color(Illustrated.BRASS_DIM, 0.45)
 	_header_rule.custom_minimum_size = Vector2(0, 1)
 	_header_rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_card_col.add_child(_header_rule)
@@ -159,6 +210,9 @@ func open_at(
 	_sub_lbl.visible = clean_sub != ""
 	_header_box.visible = _title_lbl.visible or _sub_lbl.visible
 	_header_rule.visible = _header_box.visible
+	var hdr_tex: Texture2D = UiSymbols.tex(_header_emblem_id(items))
+	_header_emblem.texture = hdr_tex
+	_header_emblem_frame.visible = hdr_tex != null
 
 	var first_enabled: Button = null
 	for idx in items.size():
@@ -170,7 +224,10 @@ func open_at(
 		var tag_txt: String = str(item.get("tag", "")).strip_edges()
 		var payload_copy: Dictionary = Dictionary(item.get("payload", {})).duplicate(true)
 		var is_disabled: bool = bool(item.get("disabled", false))
-		var btn: Button = _build_option_button(idx, action_id, label_txt, tag_txt, payload_copy, is_disabled, item.get("tip", null))
+		var icon_override: String = str(item.get("icon", "")).strip_edges()
+		var btn: Button = _build_option_button(
+			idx, action_id, label_txt, tag_txt, payload_copy, is_disabled, item.get("tip", null), icon_override
+		)
 		_rows_box.add_child(btn)
 		_option_buttons.append(btn)
 		if first_enabled == null and not is_disabled:
@@ -290,7 +347,8 @@ func _build_option_button(
 	tag_txt: String,
 	payload: Dictionary,
 	is_disabled: bool,
-	tip_v: Variant
+	tip_v: Variant,
+	icon_override: String = ""
 ) -> Button:
 	var btn := Button.new()
 	btn.name = "ContextOption_%s_%d" % [action_id if action_id != "" else "item", idx]
@@ -318,6 +376,17 @@ func _build_option_button(
 	content.add_theme_constant_override("separation", 8)
 	content.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	btn.add_child(content)
+
+	var icon_id: String = icon_override if icon_override != "" else _action_icon_id(action_id, label_txt)
+	var icon_tex: Texture2D = UiSymbols.tex(icon_id)
+	if icon_tex != null:
+		var opt_ic: TextureRect = _UI.tex_rect(
+			content, icon_tex, Vector2(16, 16), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "OptionIcon"
+		)
+		opt_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		opt_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if is_disabled:
+			opt_ic.modulate = Color(1.0, 1.0, 1.0, 0.45)
 
 	var lbl := Label.new()
 	lbl.name = "OptionLabel"
@@ -377,6 +446,47 @@ func _build_option_button(
 			option_selected.emit(act, pl)
 	)
 	return btn
+
+
+static func _header_emblem_id(items: Array) -> String:
+	var has_province: bool = false
+	for raw in items:
+		if not (raw is Dictionary):
+			continue
+		var aid: String = str((raw as Dictionary).get("id", "")).strip_edges().to_lower()
+		if aid == "place" or aid == "inspect":
+			return "win_places"
+		if aid == "province" or aid == "region":
+			has_province = true
+	return "win_provinces" if has_province else "win_places"
+
+
+static func _action_icon_id(action_id: String, label_txt: String = "") -> String:
+	var key: String = action_id.strip_edges().to_lower()
+	if ACTION_ICONS.has(key):
+		return str(ACTION_ICONS[key])
+	var low: String = (key + " " + label_txt).to_lower()
+	if low.contains("travel"):
+		return "sym_travel"
+	if low.contains("market"):
+		return "bubble_market"
+	if low.contains("people"):
+		return "bubble_people"
+	if low.contains("abode"):
+		return "bubble_abode"
+	if low.contains("explore"):
+		return "bubble_explore"
+	if low.contains("work") or low.contains("mission"):
+		return "bubble_work"
+	if low.contains("sect"):
+		return "bubble_sect"
+	if low.contains("pin"):
+		return "status_star"
+	if low.contains("province") or low.contains("region"):
+		return "win_provinces"
+	if low.contains("inspect"):
+		return "win_places"
+	return "win_places"
 
 
 static func _tag_palette(action_id: String) -> Dictionary:

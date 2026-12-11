@@ -72,8 +72,8 @@ func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 	super.show_view(v, section, is_locked)
 
 
-func _sec(key: String, title: String) -> void:
-	_into = section_in(_g, key, title)
+func _sec(key: String, title: String, icon_id: String = "") -> void:
+	_into = section_in(_g, key, title, true, icon_id)
 	if compact:
 		_into.add_theme_constant_override("separation", 2)
 		if _into.get_parent() is PanelContainer:
@@ -81,6 +81,62 @@ func _sec(key: String, title: String) -> void:
 			sb.content_margin_top = 4.0
 			sb.content_margin_bottom = 4.0
 			(_into.get_parent() as PanelContainer).add_theme_stylebox_override("panel", sb)
+
+
+static func _set_btn_icon(b: Button, sym_id: String, px: int = 15, sep: int = 5) -> void:
+	if b == null or sym_id == "":
+		return
+	var t: Texture2D = UiSymbols.tex(sym_id)
+	if t == null:
+		return
+	b.icon = t
+	b.add_theme_constant_override(&"icon_max_width", px)
+	b.add_theme_constant_override(&"h_separation", sep)
+
+
+static func _path_icon_id(alignment_name: String) -> String:
+	var f: String = TextNorm.fold(alignment_name.strip_edges())
+	if f.contains("ma") or f.contains("demonic") or f.contains("trung") or f.contains("neutral"):
+		return "sym_karma"
+	return "win_dao_do"
+
+
+static func _craft_icon_id(specialty: String, specialty_name: String) -> String:
+	var f: String = TextNorm.fold((specialty + " " + specialty_name).strip_edges())
+	if f.contains("formation") or f.contains("tran"):
+		return "sym_formation"
+	if f.contains("alchemy") or f.contains("dan"):
+		return "sym_alchemy"
+	if f.contains("forge") or f.contains("refin") or f.contains("khi"):
+		return "sym_forge"
+	if f.contains("talisman") or f.contains("phu"):
+		return "sym_talisman"
+	if f.contains("beast") or f.contains("ngu thu") or f.contains("thu"):
+		return "win_beasts"
+	return "bubble_work"
+
+
+static func _realm_index_from_dict(d: Dictionary) -> int:
+	if d.has("realm_index"):
+		return clampi(int(d.get("realm_index", 0)), 0, 4)
+	var rid: String = UiSymbols.realm_id_from_text(str(d.get("realm_label", "")))
+	if rid != "":
+		return UiSymbols.REALM_IDS.find(rid)
+	return -1
+
+
+static func _gate_stat_icon_id(label: String, need_val: String) -> String:
+	var f: String = TextNorm.fold(label.strip_edges())
+	if f.contains("realm") or f.contains("canh gioi"):
+		var rid: String = UiSymbols.realm_id_from_text(need_val)
+		return rid if rid != "" else "cult"
+	if f.contains("contribution") or f.contains("cong hien"):
+		return "sect"
+	if f.contains("standing") or f.contains("danh vong"):
+		return "renown"
+	if f.contains("linh thach") or f.contains("stone") or f == "lt":
+		return "lt"
+	return ""
 
 
 func _ln(text: String) -> Label:
@@ -116,35 +172,44 @@ func _build() -> void:
 		var top := _UI.wlbl(hrow, _t("ui.sect.loose_cultivator_tan_tu"), 0, null, &"HeadingLabel", "", true)
 		hrow.add_child(_header_pill(_t("ui.sect.you_belong_to_no_sect_tan_tu"), ""))
 	elif mode == "member":
-		var you := _UI.wlbl(null, "")
-		if compact:
-			you.add_theme_font_size_override("font_size", 13)
 		var y: Dictionary = Dictionary(v.get("you", {}))
-		var rname: String = str(y.get("rank_name", ""))
+		var rname: String = str(y.get("rank_name", "")).replace("{", "").replace("}", "")
 		var contrib: float = float(y.get("contribution", 0.0))
 		var st_val: int = int(y.get("standing", 0))
 		var is_hostile: bool = bool(y.get("hostile", false))
-		you.text = _t(
+		var st_tok: String = (
+			"{good:%d}" % st_val
+			if st_val > 0
+			else ("{bad:%d}" % st_val if st_val < 0 else str(st_val))
+		)
+		var you_spec: String = _t(
 			"ui.sect.you_contribution_standing",
 			{
-				"p0": rname,
-				"p1": HudReadouts.stones_text(contrib),
-				"p2": st_val,
-				"p3": ("  (" + _t("ui.sect.hostile") + ")") if is_hostile else ""
+				"p0": "{sym:sym_sect_rank} {b:%s}" % rname,
+				"p1": "{sym:sect} {gold:%s}" % HudReadouts.stones_text(contrib),
+				"p2": "{sym:renown} %s" % st_tok,
+				"p3": ("  ({bad:%s})" % _t("ui.sect.hostile")) if is_hostile else ""
 			}
 		)
-		TooltipLayer.set_tip(
-			you,
+		var you_rtl: RichTextLabel = _UI.sym_rtxt(
+			header, you_spec, 13 if compact else 15, true, true, "MemberSummary", true
+		)
+		_UI.ctl(
+			you_rtl,
 			{
-				"title": _t("ui.sect.contribution_and_standing"),
-				"summary":
-				_t(
-					"ui.sect.contribution_cong_hien_is_earned_by_sect_dut",
-					{"p0": int(Dictionary(view.get("leave_preview", {})).get("hostile_threshold", -30))}
-				)
+				"mf": Control.MOUSE_FILTER_STOP,
+				"fm": Control.FOCUS_ALL,
+				"tip":
+				{
+					"title": _t("ui.sect.contribution_and_standing"),
+					"summary":
+					_t(
+						"ui.sect.contribution_cong_hien_is_earned_by_sect_dut",
+						{"p0": int(Dictionary(view.get("leave_preview", {})).get("hostile_threshold", -30))}
+					)
+				}
 			}
 		)
-		header.add_child(you)
 	else:
 		# outsider detail view: compact right-aligned header pill so hero & notables sit higher above the fold
 		var hrow := _UI.hbox(header, 8)
@@ -172,7 +237,7 @@ func _build() -> void:
 	if not sc.is_empty():
 		_build_hero(sc)
 	if str(sc.get("status", "active")) == "fallen":
-		_sec("fallen", _t("ui.sect.fallen"))
+		_sec("fallen", _t("ui.sect.fallen"), "status_warn")
 		_ln(_t("ui.sect.fell_in_year", {"p0": int(sc.get("fell_year", 0)), "p1": str(sc.get("cause", ""))}))
 	if mode == "member":
 		_build_place(v)
@@ -200,7 +265,7 @@ func _build() -> void:
 				_t("ui.sect.no_sect_has_its_seat_here_sects_recruit_only_2")
 			)
 		if not others.is_empty():
-			_sec("others", _t("ui.sect.other_sects"))
+			_sec("others", _t("ui.sect.other_sects"), "win_sect")
 			for raw_o in others:
 				if not (raw_o is Dictionary):
 					continue
@@ -209,7 +274,9 @@ func _build() -> void:
 					str(o.get("name", "")),
 					"sect",
 					str(o.get("id", "")),
-					("  (" + _t("ui.sect.hostile") + ")") if bool(o.get("hostile", false)) else ""
+					("  (" + _t("ui.sect.hostile") + ")") if bool(o.get("hostile", false)) else "",
+					-1,
+					"win_sect"
 				)
 				_standing_meter(float(o.get("standing", 0.0)), _into)
 		else:
@@ -219,7 +286,7 @@ func _build() -> void:
 				_t("ui.sect.no_other_sect_has_a_standing_with_you_yet")
 			)
 	if mode == "loose":
-		_sec("great", _t("ui.sect.great_sects"))
+		_sec("great", _t("ui.sect.great_sects"), "win_sect")
 		var hint := _ln(_t("ui.sect.sects_recruit_only_at_their_seat_travel_ther"))
 		hint.theme_type_variation = &"RowLabel"
 		hint.add_theme_color_override("font_color", Color(Illustrated.INK, 0.8))
@@ -229,7 +296,7 @@ func _build() -> void:
 	if not Array(v.get("teaching", [])).is_empty() and not (v.get("sect", {}) as Dictionary).is_empty():
 		_build_teaching(v)
 	if mode == "member":
-		_sec("services", _t("ui.sect.services"))
+		_sec("services", _t("ui.sect.services"), "bubble_sect")
 		_build_beast_hall(v, sc)
 		_build_talisman_hall(v, sc)
 		_ln(_t("ui.sect.other_contribution_services_residence_treasu"))
@@ -239,17 +306,18 @@ func _build() -> void:
 		and str(sc.get("status", "active")) == "active"
 		and (not Dictionary(v.get("beast_hall", {})).is_empty() or _has_talisman_hall(v, sc))
 	):
-		_sec("services", _t("ui.sect.services"))
+		_sec("services", _t("ui.sect.services"), "bubble_sect")
 		_build_beast_hall(v, sc)
 		_build_talisman_hall(v, sc)
-	bar_open(_t("ui.map.character"), "character")
-	bar_open(_t("ui.outliner.places"), "places")
+	_set_btn_icon(bar_open(_t("ui.map.character"), "character"), "win_character", 15)
+	_set_btn_icon(bar_open(_t("ui.outliner.places"), "places"), "win_places", 15)
 	# Pin the primary commit/action button cleanly on the far right, separated from the footer breadcrumbs on the left.
 	var primary: Button = null
 	if mode != "member" and not jn.is_empty():
 		primary = bar_jump(
 			_t("ui.sect.join"), "here", "" if bool(jn.get("ok", false)) else _t("ui.sect.not_now_see_the_reasons")
 		)
+		_set_btn_icon(primary, "win_sect", 15)
 	elif mode == "member":
 		var nx: Dictionary = v.get("next", {}) if v.get("next") is Dictionary else {}
 		if not nx.is_empty() and not bool(nx.get("top", false)):
@@ -260,6 +328,7 @@ func _build() -> void:
 				else (_t("ui.window.locked_event_waits") if locked else "; ".join(Array(nx.get("missing", []))))
 			)
 			primary = bar_jump(_t("ui.sect.promote"), "place", why)
+			_set_btn_icon(primary, "sym_sect_rank", 15)
 			if not eligible:
 				primary.theme_type_variation = &""
 				_style_subdued_promote(primary)
@@ -279,7 +348,13 @@ func _header_pill(text: String, tip: String) -> PanelContainer:
 	sb.content_margin_top = 2.0
 	sb.content_margin_bottom = 2.0
 	_UI.ctl(pill, {"sb": sb, "sfv": Control.SIZE_SHRINK_CENTER})
-	_UI.lbl(pill, text, 0, Illustrated.INK, false, &"RowLabel")
+	var prow := _UI.hbox(pill, 5)
+	var stex: Texture2D = UiSymbols.tex("win_sect")
+	if stex != null:
+		var sic: TextureRect = _UI.tex_rect(prow, stex, Vector2(14, 14))
+		sic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		sic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_UI.lbl(prow, text, 0, Illustrated.INK, false, &"RowLabel")
 	if tip != "":
 		TooltipLayer.set_tip(pill, {"title": _t("ui.sect.standing"), "summary": tip})
 	return pill
@@ -328,7 +403,7 @@ static func _style_subdued_promote(b: Button) -> void:
 
 
 func _build_place(v: Dictionary) -> void:
-	_sec("place", _t("ui.sect.your_place"))
+	_sec("place", _t("ui.sect.your_place"), "sym_sect_rank")
 	var ladder: Array = Array(v.get("ladder", []))
 	var ladder_row := _UI.hflow(_into, 4 if compact else 6, 2 if compact else 4, "LadderRow")
 	var lad_lbl := _UI.lbl(null, _t("ui.sect.ladder"), 0, Color(Illustrated.INK, 0.85), false, &"RowLabel")
@@ -352,8 +427,14 @@ func _build_place(v: Dictionary) -> void:
 			psb.content_margin_top = 1.0
 			psb.content_margin_bottom = 1.0
 			_UI.ctl(pill, {"sb": psb, "sfv": Control.SIZE_SHRINK_CENTER})
+			var pbox := _UI.hbox(pill, 4)
+			var rtex: Texture2D = UiSymbols.tex("sym_sect_rank")
+			if rtex != null:
+				var ric: TextureRect = _UI.tex_rect(pbox, rtex, Vector2(13 if compact else 15, 13 if compact else 15))
+				ric.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+				ric.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			_UI.lbl(
-				pill, "▶ " + str(r.name), 13 if compact else 15, Illustrated.INK, false, &"RowLabel", "CurrentRankLabel"
+				pbox, "▶ " + str(r.name), 13 if compact else 15, Illustrated.INK, false, &"RowLabel", "CurrentRankLabel"
 			)
 		else:
 			var rl := _UI.lbl(null, str(r.name), 0, Color(Illustrated.INK, 0.75))
@@ -368,25 +449,45 @@ func _build_place(v: Dictionary) -> void:
 	var nxt_l := _ln(_t("ui.sect.next", {"p0": str(nx.get("rank_name", ""))}))
 	if compact:
 		nxt_l.add_theme_font_size_override(&"font_size", 13)
+	var gate_ic_px: float = 13.0 if compact else 15.0
 	if not bool(nx.get("reachable", false)):
+		var lock_t: Texture2D = UiSymbols.tex("status_lock")
 		for m in Array(nx.get("missing", [])):
-			var ml := _ln("   ✗ " + str(m))
-			ml.add_theme_color_override(&"font_color", Illustrated.CINNABAR)
-			if compact:
-				ml.add_theme_font_size_override(&"font_size", 13)
+			var mrow := _UI.hbox(_into, 5)
+			if lock_t != null:
+				var lic: TextureRect = _UI.tex_rect(mrow, lock_t, Vector2(gate_ic_px, gate_ic_px))
+				lic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+				lic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var ml := _UI.wlbl(mrow, "   ✗ " + str(m), 13 if compact else 0, Illustrated.CINNABAR, &"", "", true)
+			ml.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		var trial_l := _ln("   " + _t("ui.sect.the_head_s_trial_is_not_in_the_game_yet"))
 		if compact:
 			trial_l.add_theme_font_size_override(&"font_size", 13)
 		return
 	var all_met: bool = true
 	var gate_list: Array = Array(nx.get("gate", []))
+	var ok_t: Texture2D = UiSymbols.tex("sym_check_ok")
+	var no_t: Texture2D = UiSymbols.tex("status_lock")
 	for gi in gate_list.size():
 		var g: Dictionary = gate_list[gi]
 		var is_met: bool = bool(g.met)
 		all_met = all_met and is_met
 		var gate_lbl: String = _t_dyn(str(g.label))
 		var gate_status: String = _t("ui.sect.gate_met") if is_met else _t("ui.sect.gate_not_met")
-		var l := _ln(
+		var grow := _UI.hbox(_into, 5, "GateLine_%d" % gi)
+		var st_tex: Texture2D = ok_t if is_met else no_t
+		if st_tex != null:
+			var sic: TextureRect = _UI.tex_rect(grow, st_tex, Vector2(gate_ic_px, gate_ic_px))
+			sic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			sic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var stat_id: String = _gate_stat_icon_id(str(g.label), str(g.need))
+		var stat_tex: Texture2D = UiSymbols.tex(stat_id) if stat_id != "" else null
+		if stat_tex != null:
+			var stic: TextureRect = _UI.tex_rect(grow, stat_tex, Vector2(gate_ic_px, gate_ic_px))
+			stic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			stic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var l := _UI.wlbl(
+			grow,
 			_t(
 				"ui.sect.gate_row",
 				{
@@ -396,12 +497,14 @@ func _build_place(v: Dictionary) -> void:
 					"need": str(g.need),
 					"status": gate_status
 				}
-			)
+			),
+			13 if compact else 0,
+			JADE_INK if is_met else Illustrated.CINNABAR,
+			&"",
+			"GateRow_%d" % gi,
+			true
 		)
-		l.name = "GateRow_%d" % gi
-		l.add_theme_color_override(&"font_color", JADE_INK if is_met else Illustrated.CINNABAR)
-		if compact:
-			l.add_theme_font_size_override(&"font_size", 13)
+		l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		l.accessibility_name = _t(
 			"ui.sect.gate_row_a11y",
 			{"label": gate_lbl, "have": str(g.have), "need": str(g.need), "status": gate_status}
@@ -417,13 +520,15 @@ func _build_place(v: Dictionary) -> void:
 				{"p0": str(nx.rank_name), "p1": HudReadouts.stones_text(float(nx.cost))}
 			),
 			"promote",
-			[]
+			[],
+			"sym_sect_rank"
 		)
 	else:
 		var b := _arm_button(
 			_t("ui.sect.promote"), "promote", row, "" if all_met else "; ".join(Array(nx.get("missing", [])))
 		)
 		b.name = "Promote"
+		_set_btn_icon(b, "sym_sect_rank", 15)
 		if all_met and not locked:
 			b.theme_type_variation = &"CommitButton"
 
@@ -431,18 +536,37 @@ func _build_place(v: Dictionary) -> void:
 func _build_join(v: Dictionary) -> void:
 	var j: Dictionary = Dictionary(v.get("join", {}))
 	var sc_d: Dictionary = Dictionary(v.get("sect", {}))
-	_sec("here", _t("ui.sect.sect_here") if bool(j.get("here", false)) else _t("ui.sect.joining"))
-	_ln(_t("ui.sect.its_standing_with_you", {"p0": int(j.get("standing", 0))}))
+	_sec("here", _t("ui.sect.sect_here") if bool(j.get("here", false)) else _t("ui.sect.joining"), "win_sect")
+	var st_row := _UI.hbox(_into, 5)
+	var ren_t: Texture2D = UiSymbols.tex("renown")
+	if ren_t != null:
+		var ric: TextureRect = _UI.tex_rect(st_row, ren_t, Vector2(15, 15))
+		ric.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		ric.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_UI.wlbl(st_row, _t("ui.sect.its_standing_with_you", {"p0": int(j.get("standing", 0))}), 0, null, &"", "", true)
+	var lock_t: Texture2D = UiSymbols.tex("status_lock")
 	for r in Array(j.get("reasons", [])):
-		_ln("   ✗ " + str(r))
+		var rrow := _UI.hbox(_into, 5)
+		if lock_t != null:
+			var lic: TextureRect = _UI.tex_rect(rrow, lock_t, Vector2(15, 15))
+			lic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			lic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_UI.wlbl(rrow, "   ✗ " + str(r), 0, Illustrated.CINNABAR, &"", "", true)
 	if bool(j.get("ok", false)):
-		_ln("   ✓ " + _t("ui.sect.it_would_take_you_as_an_outer_disciple"))
+		var ok_row := _UI.hbox(_into, 5)
+		var ok_t: Texture2D = UiSymbols.tex("sym_check_ok")
+		if ok_t != null:
+			var oic: TextureRect = _UI.tex_rect(ok_row, ok_t, Vector2(15, 15))
+			oic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			oic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_UI.wlbl(ok_row, "   ✓ " + _t("ui.sect.it_would_take_you_as_an_outer_disciple"), 0, JADE_INK, &"", "", true)
 	var row := _UI.hbox(_into)
 	if _armed == "join" and not locked:
 		_confirm_row(
 			_t("ui.sect.join_as_an_outer_disciple_a_sect_asks_duties", {"p0": str(sc_d.get("name", ""))}),
 			"join_sect",
-			[str(sc_d.get("id", ""))]
+			[str(sc_d.get("id", ""))],
+			"win_sect"
 		)
 	else:
 		var b := _arm_button(
@@ -452,12 +576,15 @@ func _build_join(v: Dictionary) -> void:
 			"" if bool(j.get("ok", false)) else _t("ui.sect.not_now_see_the_reasons_above")
 		)
 		b.name = "Join"
+		_set_btn_icon(b, "win_sect", 15)
 
 
 # The banner: the seat's painting (the place catalogue, assets/art/places) with the sect's name on a dark cartouche.
 func _build_hero(sc: Dictionary) -> void:
 	var art: Texture2D = PortraitPicker.place_painting(int(sc.get("seat_art", -1)))
-	var hero: PanelContainer = Illustrated.framed(art, Vector2(0, 92 if compact else 172), str(sc.get("name", "")))
+	var hero: PanelContainer = Illustrated.framed(
+		art, Vector2(0, 92 if compact else 172), str(sc.get("name", "")), false, _loc(), true, true
+	)
 	hero.name = "Hero"
 	_g.add_child(hero)
 	var plate := PanelContainer.new()
@@ -534,10 +661,21 @@ func _build_hero(sc: Dictionary) -> void:
 	fc.add_child(kind_l)
 	_into = fc
 	if str(head.get("name", "")) != "":
-		_link_row(_t("ui.sect.head") + ": " + str(head.name), "person", str(head.id), str(head.get("realm_label", "")))
+		_link_row(
+			_t("ui.sect.head") + ": " + str(head.name),
+			"person",
+			str(head.id),
+			str(head.get("realm_label", "")),
+			_realm_index_from_dict(head)
+		)
 	if str(sc.seat.get("name", "")) != "":
 		_link_row(
-			_t("ui.outliner.seat") + ": " + str(sc.seat.name), "place", str(sc.seat.id), str(sc.get("region", ""))
+			_t("ui.outliner.seat") + ": " + str(sc.seat.name),
+			"place",
+			str(sc.seat.id),
+			str(sc.get("region", "")),
+			-1,
+			"win_places"
 		)
 	var tiles: GridContainer = Illustrated.grid(fc, 4, 4 if compact else 6)
 	tiles.name = "FactTiles"
@@ -547,13 +685,15 @@ func _build_hero(sc: Dictionary) -> void:
 	var members_v: String = "%d" % int(sc.get("members", 0))
 	var founded_note: String = _t("ui.sect.founded_yr", {"p0": int(sc.get("founded_year", 0))})
 	var treasury_v: String = HudReadouts.stones_text(float(sc.get("treasury", 0)))
+	var path_ic: Texture2D = UiSymbols.tex(_path_icon_id(path_v))
+	var craft_ic: Texture2D = UiSymbols.tex(_craft_icon_id(str(sc.get("specialty", "")), craft_v))
 	var members_ic: Texture2D = Illustrated.tex("res://assets/icons/ui/sect_members.png")
 	var founded_ic: Texture2D = load(SECT_FOUNDED_ICON) if ResourceLoader.exists(SECT_FOUNDED_ICON) else null
 	var treasury_ic: Texture2D = Illustrated.tex("res://assets/icons/hud/res_linh_thach.png")
 	var path_t: PanelContainer = (
-		_compact_fact_tile(null, _t("ui.sect.path"), path_v, "")
+		_compact_fact_tile(path_ic, _t("ui.sect.path"), path_v, "")
 		if compact
-		else Illustrated.tile(null, _t("ui.sect.path"), path_v, "", 0.0)
+		else Illustrated.tile(path_ic, _t("ui.sect.path"), path_v, "", 0.0)
 	)
 	TooltipLayer.set_tip(
 		path_t, {"title": _t("ui.sect.path"), "summary": _t("ui.sect.righteous_chinh_ao_demonic_ma_ao_or_neutral")}
@@ -561,9 +701,9 @@ func _build_hero(sc: Dictionary) -> void:
 	tiles.add_child(path_t)
 	tiles.add_child(
 		(
-			_compact_fact_tile(null, _t("ui.sect.craft"), craft_v, "")
+			_compact_fact_tile(craft_ic, _t("ui.sect.craft"), craft_v, "")
 			if compact
-			else Illustrated.tile(null, _t("ui.sect.craft"), craft_v, "", 0.0)
+			else Illustrated.tile(craft_ic, _t("ui.sect.craft"), craft_v, "", 0.0)
 		)
 	)
 	var members_t: PanelContainer = (
@@ -648,7 +788,7 @@ static func _compact_fact_tile(
 func _build_notables(sc: Dictionary) -> void:
 	var notables: Array = Array(sc.get("notables", []))
 	if not notables.is_empty():
-		var nc: VBoxContainer = section_in(_g, "members", _t("ui.sect.notable_members"))
+		var nc: VBoxContainer = section_in(_g, "members", _t("ui.sect.notable_members"), true, "sect_members")
 		nc.add_theme_constant_override("separation", 4)
 		var ng: GridContainer = Illustrated.grid(nc, 1 if compact else 2, 6)
 		for m in notables:
@@ -663,8 +803,16 @@ func _build_notables(sc: Dictionary) -> void:
 			var pid: String = str(m.id)
 			l.pressed.connect(func(): open_requested.emit("person", pid, ""))
 			mc.add_child(l)
+			var sub_row := _UI.hbox(mc, 4)
+			var m_ridx: int = _realm_index_from_dict(m)
+			if m_ridx >= 0:
+				var m_crest: Texture2D = UiSymbols.realm_tex(m_ridx)
+				if m_crest != null:
+					var mic: TextureRect = _UI.tex_rect(sub_row, m_crest, Vector2(16, 16))
+					mic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+					mic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			_UI.lbl(
-				mc,
+				sub_row,
 				" · ".join(
 					[str(m.get("rank", "")), str(m.get("realm_label", ""))].filter(func(x): return str(x) != "")
 				),
@@ -678,7 +826,7 @@ func _build_notables(sc: Dictionary) -> void:
 
 
 func _build_facts(sc: Dictionary) -> void:
-	_sec("facts", _t("ui.sect.the_sect"))
+	_sec("facts", _t("ui.sect.the_sect"), "sym_scroll")
 	var levels: Dictionary = sc.get("levels", {})
 	if not levels.is_empty():
 		var parts: Array = []
@@ -728,15 +876,24 @@ func _build_beast_hall(v: Dictionary, sc: Dictionary) -> void:
 	var col := _UI.panel_vbox(
 		_into, Illustrated.recess(Illustrated.PAPER_TILE, Illustrated.BRASS_DIM, 1, 6.0, 2), 4, "SectBeastHall"
 	)
+	var hdr_row := _UI.hbox(col, 6)
+	var bh_tex: Texture2D = UiSymbols.tex("win_beasts")
+	if bh_tex != null:
+		var bh_ic: TextureRect = _UI.tex_rect(hdr_row, bh_tex, Vector2(18, 18))
+		bh_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		bh_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var hdr := _UI.lbl(
-		null, _t("ui.sect.sect_beast_hall_ngu_thu_uong_0_seasons_1_sta"), 0, null, false, &"HeadingLabel"
+		hdr_row, _t("ui.sect.sect_beast_hall_ngu_thu_uong_0_seasons_1_sta"), 14 if compact else 0, null, true, &"HeadingLabel", "", true
 	)
-	if compact:
-		hdr.add_theme_font_size_override("font_size", 14)
-	hdr.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	col.add_child(hdr)
+	hdr.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	if already_bought:
-		_UI.wlbl(col, "✓ " + _t("ui.sect.already_claimed_this_sect_s_starter_companio"), 0, null, &"", "BeastHallUsed")
+		var done_row := _UI.hbox(col, 5)
+		var ok_t: Texture2D = UiSymbols.tex("sym_check_ok")
+		if ok_t != null:
+			var oic: TextureRect = _UI.tex_rect(done_row, ok_t, Vector2(15, 15))
+			oic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			oic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_UI.wlbl(done_row, "✓ " + _t("ui.sect.already_claimed_this_sect_s_starter_companio"), 0, JADE_INK, &"", "BeastHallUsed", true)
 		return
 	for raw_o in offers:
 		if not (raw_o is Dictionary):
@@ -753,17 +910,19 @@ func _build_beast_hall(v: Dictionary, sc: Dictionary) -> void:
 			why = _t("ui.sect.needs_linh_thach", {"p0": HudReadouts.stones_text(float(oprice))})
 		elif bool(o.get("disabled", false)):
 			why = str(o.get("reason", _t("ui.centre.unavailable")))
-		var orow := _UI.hbox(col, 8, "BeastHallOffer_" + okind)
-		var olbl := _UI.wlbl(
-			null,
-			"%s · %s linh thạch (0 seasons)" % [oname, HudReadouts.stones_text(float(oprice))],
-			0,
-			null,
-			&"",
-			"",
-			true
+		var orow := _UI.hbox(col, 6, "BeastHallOffer_" + okind)
+		var otex: Texture2D = UiSymbols.tex("sym_insect" if okind == "insect_brood" else "win_beasts")
+		if otex != null:
+			var oic: TextureRect = _UI.tex_rect(orow, otex, Vector2(16, 16))
+			oic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			oic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var offer_raw: String = "%s · %s linh thạch (0 seasons)" % [oname, HudReadouts.stones_text(float(oprice))]
+		var olbl: RichTextLabel = _UI.rtxt(
+			orow, UiSymbols.auto_decorate_line(offer_raw, 14, true), 14, Illustrated.INK, true, "", true
 		)
+		olbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		if str(o.get("summary", "")) != "":
+			olbl.mouse_filter = Control.MOUSE_FILTER_STOP
 			TooltipLayer.set_tip(
 				olbl,
 				{
@@ -772,7 +931,6 @@ func _build_beast_hall(v: Dictionary, sc: Dictionary) -> void:
 					"summary": str(o.get("summary", ""))
 				}
 			)
-		orow.add_child(olbl)
 		if _armed == arm_key and not locked:
 			var cbox := _UI.vbox(col, -1, "ConfirmBeastHall_" + okind)
 			_UI.wlbl(
@@ -783,18 +941,20 @@ func _build_beast_hall(v: Dictionary, sc: Dictionary) -> void:
 				)
 			)
 			var cr := _UI.hbox(cbox, 6)
-			_UI.btn(
+			var conf_b := _UI.btn(
 				cr,
 				_t("ui.sect.buy_lt", {"p0": HudReadouts.stones_text(float(oprice))}),
 				_confirm.bind("buy_sect_starter_companion", [sect_id, okind]),
 				"Confirm",
 				&"CommitButton"
 			)
+			_set_btn_icon(conf_b, "lt", 14)
 			var ca_b := _UI.btn(cr, _t("ui.dao_do.cancel"), cancel_inline, "Cancel")
 			focus_later(ca_b)
 		else:
 			var buy_b := _arm_button(_t("ui.sect.buy"), arm_key, orow, why)
 			buy_b.name = "BuyBeastHall_" + okind
+			_set_btn_icon(buy_b, "lt", 14)
 
 
 func _has_talisman_hall(v: Dictionary, sc: Dictionary) -> bool:
@@ -810,13 +970,14 @@ func _build_talisman_hall(v: Dictionary, sc: Dictionary) -> void:
 	var halls: Dictionary = Dictionary(sc.get("halls", {}))
 	var hall_lv: int = maxi(1, int(halls.get("talisman_hall", Dictionary(v.get("talisman_hall", {})).get("level", 1))))
 	var wrap := _UI.vbox(_into, 4, "SectTalismanHall")
-	_UI.wlbl(
-		wrap,
-		_t("ui.sect.sect_talisman_hall_level_draw_success_at_sec", {"p0": hall_lv, "p1": hall_lv * 3}),
-		0,
-		null,
-		&"RowLabel"
-	)
+	var trow := _UI.hbox(wrap, 6)
+	var ttex: Texture2D = UiSymbols.tex("sym_talisman")
+	if ttex != null:
+		var tic: TextureRect = _UI.tex_rect(trow, ttex, Vector2(16, 16))
+		tic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		tic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var t_raw: String = _t("ui.sect.sect_talisman_hall_level_draw_success_at_sec", {"p0": hall_lv, "p1": hall_lv * 3})
+	_UI.rtxt(trow, UiSymbols.auto_decorate_line(t_raw, 14, true), 14, Illustrated.INK, true, "", true)
 	var open_ts := _UI.btn(
 		wrap,
 		_t("ui.abode.open_talisman_workshop"),
@@ -829,20 +990,22 @@ func _build_talisman_hall(v: Dictionary, sc: Dictionary) -> void:
 			"summary": _t("ui.sect.open_the_talisman_workshop_tab_1_using_this")
 		}
 	)
+	_set_btn_icon(open_ts, "sym_talisman", 15)
 	_UI.ctl(
 		open_ts, {"sfh": Control.SIZE_SHRINK_BEGIN, "a11y": _t("ui.sect.open_talisman_workshop_from_sect_talisman_ha")}
 	)
 
 
 func _build_leave() -> void:
-	_sec("leave", _t("ui.sect.leaving"))
+	_sec("leave", _t("ui.sect.leaving"), "status_warn")
 	var lp: Dictionary = view.get("leave_preview", {})
 	_ln(_t("ui.sect.either_way_you_leave_your_rank_your_standing"))
 	if _armed == "leave" and not locked:
 		_confirm_row(
 			_t("ui.sect.leave_on_good_terms_you_lose_your_rank_the_s", {"p0": int(lp.get("standing_now", 0))}),
 			"leave_sect",
-			[false]
+			[false],
+			"status_warn"
 		)
 	elif _armed == "desert" and not locked:
 		_confirm_row(
@@ -860,7 +1023,8 @@ func _build_leave() -> void:
 				}
 			),
 			"leave_sect",
-			[true]
+			[true],
+			"status_warn"
 		)
 	else:
 		var row := _UI.hbox(_into)
@@ -896,8 +1060,15 @@ func _arm(what: String) -> void:
 	_rebuild()
 
 
-func _confirm_row(text: String, action: String, args: Array) -> void:
-	var ask := _ln("  " + text)
+func _confirm_row(text: String, action: String, args: Array, icon_id: String = "") -> void:
+	var arow := _UI.hbox(_into, 6)
+	if icon_id != "":
+		var itex: Texture2D = UiSymbols.tex(icon_id)
+		if itex != null:
+			var ic: TextureRect = _UI.tex_rect(arow, itex, Vector2(16, 16))
+			ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var ask := _UI.wlbl(arow, "  " + text, 0, null, &"", "", true)
 	ask.accessibility_name = text + " " + _t("ui.abode.confirm_or_cancel")
 	var row := _UI.hbox(_into)
 	_UI.btn(row, _t("ui.dao_do.confirm"), _confirm.bind(action, args), "Confirm", &"CommitButton")
@@ -959,12 +1130,14 @@ func _great_card(g: Dictionary) -> PanelContainer:
 	if bool(g.get("here", false)):
 		b.text = _t("ui.sect.you_are_at_its_seat")
 		b.disabled = true
+		_set_btn_icon(b, "win_places", 14)
 		TooltipLayer.set_tip(
 			b,
 			{"title": _t("ui.sect.visit_the_seat"), "summary": _t("ui.sect.you_are_here_open_the_sect_to_ask_to_join")}
 		)
 	else:
 		b.text = _t("ui.sect.visit_the_seat_2")
+		_set_btn_icon(b, "sym_travel", 14)
 		var seat_id: String = str(g.get("seat_id", ""))
 		b.disabled = locked or seat_id == ""
 		TooltipLayer.set_tip(
@@ -1004,7 +1177,7 @@ func _standing_meter(st: float, parent: Control) -> void:
 # The sect's formation teaching (Formations rule 8; sects_teaching.json): each formation as its shape, name, grade,
 # the rank it needs and its contribution, and Learn (armed: the confirm names the price).
 func _build_teaching(v: Dictionary) -> void:
-	_sec("teaching", _t("ui.sect.formations_taught_tran_o"))
+	_sec("teaching", _t("ui.sect.formations_taught_tran_o"), "sym_formation")
 	_ln(_t("ui.sect.learned_formations_appear_in_your_combat_tab"))
 	var grid: GridContainer = Illustrated.grid(_into, 1 if compact else 2, 8)
 	grid.name = "Teaching"
@@ -1022,16 +1195,19 @@ func _build_teaching(v: Dictionary) -> void:
 		thb.add_child(th)
 		var col := _UI.vbox(row, -1, "", true)
 		_UI.wlbl(col, "%s · %s" % [str(t.name), str(t.name_vi)])
-		_UI.wlbl(
-			col,
-			_t("ui.sect.grade_and_above_contribution", {"p0": int(t.grade), "p1": str(t.rank_name), "p2": int(t.cost)}),
-			0,
-			null,
-			&"RowLabel"
+		var req_raw: String = _t(
+			"ui.sect.grade_and_above_contribution", {"p0": int(t.grade), "p1": str(t.rank_name), "p2": int(t.cost)}
 		)
+		_UI.rtxt(col, UiSymbols.auto_decorate_line(req_raw, 14, true), 14, Illustrated.INK, true, "", true)
 		var tid: String = str(t.id)
 		if bool(t.known):
-			_UI.lbl(col, "✓ " + _t("ui.char.known"))
+			var krow := _UI.hbox(col, 4)
+			var ok_t: Texture2D = UiSymbols.tex("sym_check_ok")
+			if ok_t != null:
+				var kic: TextureRect = _UI.tex_rect(krow, ok_t, Vector2(14, 14))
+				kic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+				kic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			_UI.lbl(krow, "✓ " + _t("ui.char.known"), 0, JADE_INK)
 		elif _armed == "teach:" + tid and not locked:
 			var rr := _UI.hbox(col)
 			var ok := _UI.btn(
@@ -1041,6 +1217,7 @@ func _build_teaching(v: Dictionary) -> void:
 				"ConfirmLearn",
 				&"CommitButton"
 			)
+			_set_btn_icon(ok, "sect", 14)
 			ok.pressed.connect(
 				func():
 					_armed = ""
@@ -1067,6 +1244,7 @@ func _build_teaching(v: Dictionary) -> void:
 				},
 				locked or not bool(t.ok)
 			)
+			_set_btn_icon(b, "sym_formation", 14)
 			b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 			b.pressed.connect(
 				func():
@@ -1077,19 +1255,33 @@ func _build_teaching(v: Dictionary) -> void:
 		grid.add_child(card)
 
 
-func _link_row(text: String, target: String, id: String, rest: String) -> void:
-	var r := _UI.hbox(_into)
+func _link_row(
+	text: String, target: String, id: String, rest: String, realm_index: int = -1, lead_icon_id: String = ""
+) -> void:
+	var r := _UI.hbox(_into, 5)
+	if lead_icon_id != "":
+		var ltex: Texture2D = UiSymbols.tex(lead_icon_id)
+		if ltex != null:
+			var lic: TextureRect = _UI.tex_rect(r, ltex, Vector2(14 if compact else 15, 14 if compact else 15))
+			lic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			lic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var l := _UI.link(null, text)
 	# on parchment a sect link uses the ink person style (the sect style's own colours are for the map, art bible 7.14)
 	LinkStyle.apply(l, "person", "neutral", "paper")  # ink links on parchment (the place style is for the map)
 	if compact:
 		l.add_theme_font_size_override("font_size", 13)
+	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	l.pressed.connect(func(): open_requested.emit(target, id, ""))
 	r.add_child(l)
+	if realm_index >= 0 and rest != "":
+		var crest: Control = Illustrated.realm_crest(realm_index, 20.0 if compact else 28.0, true)
+		crest.name = "HeadRealmCrest"
+		r.add_child(crest)
 	if rest != "":
-		var x := _UI.lbl(null, "  " + rest)
+		var x := _UI.lbl(null, (" " if realm_index >= 0 else "  ") + rest)
 		if compact:
 			x.add_theme_font_size_override("font_size", 13)
 		x.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		x.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		x.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		r.add_child(x)

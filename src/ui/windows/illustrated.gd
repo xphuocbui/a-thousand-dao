@@ -115,15 +115,19 @@ static func inset(parent: Control, title: String, expand: bool = true, icon_id: 
 		p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	parent.add_child(p)
 	var col := VBoxContainer.new()
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col.add_theme_constant_override("separation", 5)
 	p.add_child(col)
 	if title != "":
 		var h := Label.new()
 		h.text = title.to_upper()
 		h.theme_type_variation = &"RowLabel"
+		h.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		h.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		var ic_tex: Texture2D = UiSymbols.tex(icon_id) if icon_id != "" else null
 		if ic_tex != null:
 			var hrow := HBoxContainer.new()
+			hrow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			hrow.add_theme_constant_override(&"separation", 6)
 			var ic := _icon_rect(ic_tex, TextureRect.STRETCH_KEEP_ASPECT_CENTERED, Vector2(18, 18))
 			ic.name = "InsetIcon"

@@ -17,6 +17,14 @@ const STAT_ICONS := {
 	"development": "res://assets/icons/ui/prov_dev.png",
 	"access": "res://assets/icons/ui/prov_access.png"
 }
+## Painted 15x15 symbol IDs for the five sticky section jump tabs.
+const SECTION_TAB_ICONS := {
+	"overview": "win_provinces",
+	"places": "win_places",
+	"economy": "win_economy",
+	"works": "bubble_work",
+	"modifiers": "status_star",
+}
 
 ## Signals emitted for Great Projects cross-screen navigation, live-map focus, & EU4 slide-out wing resizing.
 signal open_abode_monument_requested
@@ -867,7 +875,7 @@ func _build_banner(v: Dictionary) -> void:
 	pc.add_child(sub)
 	group.add_child(plate)
 	var h: float = 155.0 if compact else 210.0
-	_picture = Illustrated.framed(tex, Vector2(0, h), _t("ui.illus.no_painting_yet"))
+	_picture = Illustrated.framed(tex, Vector2(0, h), _t("ui.illus.no_painting_yet"), false, _loc(), true)
 	_picture.name = "Banner"
 	_picture.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var fsb := _UI.sb(Color("#1A110B"), Illustrated.BRASS, 0, 0, 2.0)
@@ -881,6 +889,113 @@ func _build_banner(v: Dictionary) -> void:
 	fsb.corner_radius_bottom_right = 3
 	_picture.add_theme_stylebox_override("panel", fsb)
 	group.add_child(_picture)
+
+
+static func _set_btn_icon(b: Button, sym_id: String, px: int = 15, sep: int = 4) -> void:
+	if b == null or sym_id == "":
+		return
+	var t: Texture2D = UiSymbols.tex(sym_id)
+	if t == null:
+		return
+	b.icon = t
+	b.add_theme_constant_override(&"icon_max_width", px)
+	b.add_theme_constant_override(&"h_separation", sep)
+
+
+static func _add_sym_icon(parent: Control, sym_id: String, px: int = 15, node_name: String = "") -> TextureRect:
+	if sym_id == "":
+		return null
+	var t: Texture2D = UiSymbols.tex(sym_id)
+	if t == null:
+		return null
+	var tr: TextureRect = _UI.tex_rect(
+		parent, t, Vector2(px, px), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, node_name
+	)
+	tr.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return tr
+
+
+static func _add_corner_flourishes(host: Control) -> void:
+	var c_tex: Texture2D = UiSymbols.ornament_tex("corner_flourish_brass", true)
+	if c_tex == null:
+		return
+	var corners := Control.new()
+	corners.name = "CornerFlourishes"
+	corners.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	corners.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for spec in [
+		["CornerTL", 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 20.0, 20.0, false, false],
+		["CornerTR", 1.0, 0.0, 1.0, 0.0, -20.0, 0.0, 0.0, 20.0, true, false],
+		["CornerBL", 0.0, 1.0, 0.0, 1.0, 0.0, -20.0, 20.0, 0.0, false, true],
+		["CornerBR", 1.0, 1.0, 1.0, 1.0, -20.0, -20.0, 0.0, 0.0, true, true],
+	]:
+		var c := TextureRect.new()
+		c.name = str(spec[0])
+		c.texture = c_tex
+		c.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		c.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		c.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		c.anchor_left = float(spec[1])
+		c.anchor_top = float(spec[2])
+		c.anchor_right = float(spec[3])
+		c.anchor_bottom = float(spec[4])
+		c.offset_left = float(spec[5])
+		c.offset_top = float(spec[6])
+		c.offset_right = float(spec[7])
+		c.offset_bottom = float(spec[8])
+		c.flip_h = bool(spec[9])
+		c.flip_v = bool(spec[10])
+		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		corners.add_child(c)
+	host.add_child(corners)
+
+
+static func _decorate_gp_line(raw: String, fs: int, fallback_sym: String = "", add_time_eta: bool = false) -> String:
+	var bb: String = UiSymbols.auto_decorate_line(raw, fs, true, false)
+	var px: int = UiSymbols.icon_px(fs)
+	if fallback_sym != "" and not bb.contains("[img "):
+		var ic: String = UiSymbols.bb(fallback_sym, px)
+		if ic != "":
+			bb = "%s %s" % [ic, bb]
+	if add_time_eta and not bb.contains("sym_time.png"):
+		var t_ic: String = UiSymbols.bb("sym_time", px)
+		if t_ic != "":
+			var eta_pos: int = bb.find("(~")
+			if eta_pos >= 0:
+				bb = bb.substr(0, eta_pos + 1) + t_ic + " " + bb.substr(eta_pos + 1)
+			else:
+				var slash_s: int = bb.to_lower().find("/season")
+				if slash_s >= 0:
+					bb = bb.substr(0, slash_s + 1) + t_ic + " " + bb.substr(slash_s + 1)
+				else:
+					var slash_m: int = bb.to_lower().find("/mùa")
+					if slash_m >= 0:
+						bb = bb.substr(0, slash_m + 1) + t_ic + " " + bb.substr(slash_m + 1)
+	return bb
+
+
+static func _decorate_bbcode_lines(raw_lines: Array, key: String, fs: int) -> String:
+	var px: int = UiSymbols.icon_px(fs)
+	var lt_ic: String = UiSymbols.bb("lt", px)
+	var acc_ic: String = UiSymbols.bb("prov_access", px)
+	var land_ic: String = UiSymbols.bb("win_places", px)
+	var out: PackedStringArray = PackedStringArray()
+	for raw in raw_lines:
+		var ln: String = str(raw)
+		var low: String = ln.to_lower()
+		if key == "overview" and ln.begins_with("[b]") and land_ic != "":
+			out.append("%s %s" % [land_ic, ln])
+		elif (
+			(low.contains("infrastructure") or low.contains("hạ tầng") or low.contains("market access") or low.contains("tiếp cận"))
+			and acc_ic != ""
+		):
+			out.append("%s %s" % [acc_ic, ln])
+		elif (low.contains("linh thạch") or low.contains(" lt") or low.contains("spirit stone")) and lt_ic != "":
+			out.append("%s %s" % [lt_ic, ln])
+		else:
+			out.append(ln)
+	return "\n".join(out)
 
 
 func _build_section_tabs() -> HBoxContainer:
@@ -907,6 +1022,7 @@ func _build_section_tabs() -> HBoxContainer:
 			+ ((", " + _t("ui.dao_do.selected")) if b.button_pressed else "")
 		)
 		_style_tab_button(b, compact)
+		_set_btn_icon(b, str(SECTION_TAB_ICONS.get(key, "")), 15, 3 if compact else 4)
 		b.pressed.connect(jump_to.bind(key))
 		row.add_child(b)
 		_tab_buttons[key] = b
@@ -916,11 +1032,20 @@ func _build_section_tabs() -> HBoxContainer:
 ## Styles a section jump tab so the active section shows a crisp 2 px antique-brass (#C9A25A) border and lit wood fill.
 static func _style_tab_button(b: Button, is_compact: bool = false) -> void:
 	_UI.style_tab_toggle(b, is_compact)
+	if is_compact:
+		for sb_name in [&"normal", &"hover", &"pressed", &"hover_pressed"]:
+			var sb: StyleBox = b.get_theme_stylebox(sb_name)
+			if sb is StyleBoxFlat:
+				var flat: StyleBoxFlat = sb as StyleBoxFlat
+				flat.content_margin_left = 4.0
+				flat.content_margin_right = 4.0
 
 
 func _build_bbcode_section(v: Dictionary, key: String, box: VBoxContainer) -> void:
-	var t := _UI.rtl(box, "\n".join(section_lines(v, key, _loc())), Illustrated.INK, 14 if compact else 15, "", true)
-	t.add_theme_font_size_override("bold_font_size", 14 if compact else 15)
+	var fs: int = 14 if compact else 15
+	var decorated: String = _decorate_bbcode_lines(section_lines(v, key, _loc()), key, fs)
+	var t := _UI.rtl(box, decorated, Illustrated.INK, fs, "", true)
+	t.add_theme_font_size_override("bold_font_size", fs)
 	t.meta_clicked.connect(_on_link)
 	_texts[key] = t
 
@@ -1116,7 +1241,9 @@ func _build_economy(v: Dictionary, box: VBoxContainer) -> void:
 	sep.color = Color(Illustrated.BRASS_DIM, 0.45)
 	sep.custom_minimum_size = Vector2(0, 1)
 	box.add_child(sep)
-	_UI.lbl(box, _t("ui.province.market_access"), body_fs, null, false, &"RowLabel")
+	var acc_hdr := _UI.hbox(box, 5)
+	_add_sym_icon(acc_hdr, "prov_access", 16)
+	_UI.lbl(acc_hdr, _t("ui.province.market_access"), body_fs, null, false, &"RowLabel")
 	var mcol := _UI.panel_vbox(
 		box,
 		Illustrated.recess(Illustrated.PAPER_TILE, Color(Illustrated.BRASS_DIM, 0.6), 1, card_pad, 2),
@@ -1124,18 +1251,12 @@ func _build_economy(v: Dictionary, box: VBoxContainer) -> void:
 		"",
 		true
 	)
-	_UI.wlbl(
-		mcol,
-		_t(
-			"ui.province.infrastructure_against_usage",
-			{"p0": int(st.get("infrastructure", 0)), "p1": int(st.get("usage", 0))}
-		),
-		body_fs,
-		Illustrated.INK,
-		&"",
-		"",
-		true
+	var infra_txt: String = _t(
+		"ui.province.infrastructure_against_usage",
+		{"p0": int(st.get("infrastructure", 0)), "p1": int(st.get("usage", 0))}
 	)
+	var infra_bb: String = _decorate_gp_line(infra_txt, body_fs, "prov_access")
+	_UI.rtxt(mcol, infra_bb, body_fs, Illustrated.INK, true, "", false, infra_txt)
 	if int(st.get("infra_old", 0)) > 0:
 		_UI.wlbl(
 			mcol,
@@ -1238,20 +1359,33 @@ func _build_class_production_card(
 		)
 	var gl := _UI.wlbl(row, good_name(class_id), body_fs, Illustrated.INK, &"", "", true)
 	gl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_UI.ctl(
-		_UI.lbl(row, "%s LT" % _fmt_int(int(round(class_val))), body_fs, Color("#6E4600"), false, &"RowLabel"),
-		{"sfh": Control.SIZE_SHRINK_END, "sfv": Control.SIZE_SHRINK_CENTER}
+	var cls_val_s: String = "%s LT" % _fmt_int(int(round(class_val)))
+	var cls_val_rt: RichTextLabel = _UI.rtxt(
+		row,
+		UiSymbols.stat_bb("lt", cls_val_s, body_fs),
+		body_fs,
+		Color("#6E4600"),
+		false,
+		"",
+		false,
+		cls_val_s
 	)
+	_UI.ctl(cls_val_rt, {"sfh": Control.SIZE_SHRINK_END, "sfv": Control.SIZE_SHRINK_CENTER})
 	var share: float = clampf(class_val / maxf(1.0, max_class_val), 0.0, 1.0)
 	var gauge: ProgressBar = Illustrated.gauge(share, Illustrated.BRASS, 4.0 if compact else 5.0)
 	gauge.name = "ClassShareGauge_" + class_id
 	col.add_child(gauge)
 	if from_wild > 0.5:
-		_UI.wlbl(
+		var wild_txt: String = _t("ui.province.from_the_wilds", {"p0": _fmt_int(int(round(from_wild)))})
+		_UI.rtxt(
 			col,
-			_t("ui.province.from_the_wilds", {"p0": _fmt_int(int(round(from_wild)))}),
+			_decorate_gp_line(wild_txt, sub_fs, "lt"),
 			sub_fs,
-			Color(Illustrated.INK, 0.78)
+			Color(Illustrated.INK, 0.78),
+			true,
+			"",
+			false,
+			wild_txt
 		)
 	if not class_goods.is_empty():
 		var glist := _UI.vbox(col, 2 if compact else 3, "ClassGoodsList_" + class_id, true)
@@ -1307,8 +1441,11 @@ func _build_trade_good_row(g: Dictionary, sub_fs: int) -> PanelContainer:
 	var out_s: String = "%s LT" % val_fmt
 	if units_est >= 0.5:
 		out_s += " (≈%s)" % _fmt_int(int(round(units_est)))
+	var out_box := _UI.hbox(row, 3)
+	_UI.ctl(out_box, {"sfh": Control.SIZE_SHRINK_END, "sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE})
+	_add_sym_icon(out_box, "lt", 13 if compact else 14)
 	_UI.ctl(
-		_UI.lbl(row, out_s, 11 if compact else 12, Color("#6E4600"), false, &"RowLabel", "GoodOutput"),
+		_UI.lbl(out_box, out_s, 11 if compact else 12, Color("#6E4600"), false, &"RowLabel", "GoodOutput"),
 		{"sfh": Control.SIZE_SHRINK_END, "sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE}
 	)
 	return wrap
@@ -1474,6 +1611,7 @@ static func group_buildings(buildings: Array) -> Array:
 func _build_works_wing(v: Dictionary, box: VBoxContainer) -> void:
 	# Wing heading bar (registers "works" in section_keys() and gives a crisp EU4 brass title + close button)
 	var wh_row := _UI.hbox(box, 6, "WorksWingHeader")
+	_add_sym_icon(wh_row, "bubble_work", 16)
 	var wh := _UI.lbl(
 		wh_row,
 		("%s & %s" % [_t("ui.province.buildings"), _t("ui.province.works")]).to_upper(),
@@ -1995,7 +2133,7 @@ func _build_fund_order_row(v: Dictionary, o: Dictionary, parent: Control, btn_pr
 	)
 	var price: String = _t("ui.province.linh_thach", {"p0": int(o.get("cost", 0))})
 	var title := _UI.wlbl(info, "%s, %s" % [_t_dyn(str(o.get("name", okind))), what], body_fs, Illustrated.INK)
-	_UI.lbl(info, price, sub_fs, Illustrated.GILT, false, &"RowLabel")
+	_UI.rtxt(info, _decorate_gp_line(price, sub_fs, "lt"), sub_fs, Illustrated.GILT, true, "", false, price)
 	var affordable: bool = bool(o.get("affordable", false))
 	var fund_key: String = "fund:" + okind
 	if str(_armed.get("key", "")) == fund_key:
@@ -2256,14 +2394,16 @@ func _build_modifiers(v: Dictionary, box: VBoxContainer) -> void:
 		msb.content_margin_left = 6.0 if compact else 7.0
 		msb.content_margin_right = 6.0 if compact else 7.0
 		_UI.ctl(card, {"sb": msb, "sfh": Control.SIZE_EXPAND_FILL})
-		_UI.wlbl(
+		var mod_txt: String = "%s — %s" % [str(m.get("text", "")), str(m.get("source", ""))]
+		_UI.rtxt(
 			card,
-			"%s — %s" % [str(m.get("text", "")), str(m.get("source", ""))],
+			UiSymbols.auto_decorate_line(mod_txt, body_fs, true, false),
 			body_fs,
 			Illustrated.INK,
-			&"",
+			true,
 			"",
-			true
+			false,
+			mod_txt
 		)
 		box.add_child(card)
 
@@ -2825,6 +2965,7 @@ func _build_great_projects(v: Dictionary, box: VBoxContainer) -> void:
 		true
 	)
 	var hdr_row := _UI.hbox(scol, 6)
+	_add_sym_icon(hdr_row, "status_star", 15)
 	_UI.lbl(
 		hdr_row,
 		_t("ui.province.gp.section_title"),
@@ -3029,6 +3170,7 @@ func _build_gp_card(v: Dictionary, gp: Dictionary, parent: Control, gp_idx: int,
 		dmg_tint.color = Color(0.38, 0.09, 0.08, 0.16)
 		dmg_tint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		art_box.add_child(dmg_tint)
+	_add_corner_flourishes(art_box)
 
 	# Band 3 (Bottom Control Bar, DIRECTLY BELOW art): Circular stage medallions left + compact framed actions right (wrapping cleanly if narrow).
 	var bot_bar := _UI.panel(banner_col, null, "GpBannerControls_" + pid, true)
@@ -3079,14 +3221,21 @@ func _build_gp_card(v: Dictionary, gp: Dictionary, parent: Control, gp_idx: int,
 			pills.add_child(_badge("✓ " + _t("gp.state.intact"), Color("#14523B"), Illustrated.BONE, true))
 		"unpaid":
 			var ubg: Color = Illustrated.CINNABAR if unpaid_s >= maxi(1, ruin_s - 1) else Color("#5E4316")
-			var up_pill := _badge(
-				"[!] %s (%d/%d)" % [_t("gp.state.unpaid"), unpaid_s, ruin_s], ubg, Illustrated.BONE, true
+			var up_pill := _UI.icon_pill(
+				pills,
+				"status_warn",
+				"%s (%d/%d)" % [_t("gp.state.unpaid"), unpaid_s, ruin_s],
+				ubg,
+				Illustrated.BRASS_DIM,
+				Illustrated.BONE,
+				11,
+				13,
+				"GpUnpaidPill_" + pid
 			)
-			up_pill.name = "GpUnpaidPill_" + pid
+			up_pill.mouse_filter = Control.MOUSE_FILTER_STOP
 			TooltipLayer.set_tip(
 				up_pill, {"title": _t("gp.state.unpaid"), "summary": _t("ui.province.gp.stage_paused_unpaid")}
 			)
-			pills.add_child(up_pill)
 		"damaged":
 			var dm_pill := _badge(
 				"✗ %s (%s %d)" % [_t("gp.state.damaged"), _t("gp.work.stage"), damaged_s],
@@ -3116,13 +3265,20 @@ func _build_gp_card(v: Dictionary, gp: Dictionary, parent: Control, gp_idx: int,
 	elif wp == "building":
 		var paused_u: bool = bool(gp.get("work_paused_unpaid", false)) or ss == "unpaid"
 		var b_text: String = (
-			("[!] %s (%s, %d)" % [_t("gp.work.building"), _t("gp.state.unpaid"), seas_left])
+			("%s (%s, %d)" % [_t("gp.work.building"), _t("gp.state.unpaid"), seas_left])
 			if paused_u
 			else ("▸ %s (%d)" % [_t("gp.work.building"), seas_left])
 		)
-		var bp := _badge(b_text, Color("#5E4316") if paused_u else Color("#14523B"), Illustrated.BONE, true)
-		bp.name = "GpWorkPill_" + pid
-		pills.add_child(bp)
+		var bp: PanelContainer = (
+			_UI.icon_pill(
+				pills, "status_warn", b_text, Color("#5E4316"), Illustrated.BRASS_DIM, Illustrated.BONE, 11, 13, "GpWorkPill_" + pid
+			)
+			if paused_u
+			else _badge(b_text, Color("#14523B"), Illustrated.BONE, true)
+		)
+		if not paused_u:
+			bp.name = "GpWorkPill_" + pid
+			pills.add_child(bp)
 	if max_stages > 0:
 		var stage_row := _UI.hbox(null, 4, "GpStageStrip_" + pid)
 		_UI.ctl(stage_row, {"fm": Control.FOCUS_ALL, "sfv": Control.SIZE_SHRINK_CENTER})
@@ -3163,70 +3319,83 @@ func _build_gp_card(v: Dictionary, gp: Dictionary, parent: Control, gp_idx: int,
 			var thr: int = mini(p_abs, int(ceil(p_frac * float(t_cost) - 1e-9)))
 			patron_notch = float(thr) / float(t_cost)
 		col.add_child(_gp_progress_bar(p_lt, t_cost, patron_notch, pool_txt))
-		var pool_meta := _UI.hflow(col, 8, 1)
-		_UI.lbl(pool_meta, pool_txt, 10 if compact else 11, Illustrated.INK, false, &"", "GpPoolLabel_" + pid)
+		var meta_fs: int = 10 if compact else 11
+		_UI.rtxt(col, _decorate_gp_line(pool_txt, meta_fs, "lt"), meta_fs, Illustrated.INK, true, "GpPoolLabel_" + pid, false, pool_txt)
 		if not is_player_ground:
 			var npc_alloc: int = int(gp.get("npc_alloc", 0))
 			var est_s: int = int(gp.get("est_seasons_left", -1))
-			var pace_lbl := _UI.lbl(
-				null, "", 10 if compact else 11, Color(Illustrated.INK, 0.84), false, &"", "GpHolderPace_" + pid
-			)
+			var pace_txt: String = ""
 			if npc_alloc > 0 and est_s >= 0:
-				pace_lbl.text = _t("ui.province.gp.holder_pace", {"alloc": _fmt_int(npc_alloc), "seasons": est_s})
+				pace_txt = _t("ui.province.gp.holder_pace", {"alloc": _fmt_int(npc_alloc), "seasons": est_s})
 			else:
 				var why_p: String = _t("gp.state.unpaid") if ss == "unpaid" else _t("ui.province.gp.holder_unheld")
-				pace_lbl.text = _t("ui.province.gp.holder_pace_paused", {"reason": why_p})
-			pool_meta.add_child(pace_lbl)
-			var pledge_row := _UI.hflow(col, 8, 1)
+				pace_txt = _t("ui.province.gp.holder_pace_paused", {"reason": why_p})
+			_UI.rtxt(
+				col,
+				_decorate_gp_line(pace_txt, meta_fs, "lt" if npc_alloc > 0 else "sym_time", true),
+				meta_fs,
+				Color(Illustrated.INK, 0.84),
+				true,
+				"GpHolderPace_" + pid,
+				false,
+				pace_txt
+			)
 			var p_tot: int = int(gp.get("player_pledged_total", 0))
 			var p_stg: int = int(gp.get("player_pledged_stage", 0))
-			_UI.lbl(
-				pledge_row,
-				_t("ui.province.gp.pledge.your_total", {"total": _fmt_int(p_tot), "stage": _fmt_int(p_stg)}),
-				10 if compact else 11,
+			var pledges_txt: String = _t(
+				"ui.province.gp.pledge.your_total", {"total": _fmt_int(p_tot), "stage": _fmt_int(p_stg)}
+			)
+			_UI.rtxt(
+				col,
+				_decorate_gp_line(pledges_txt, meta_fs, "lt"),
+				meta_fs,
 				Illustrated.INK,
+				true,
+				"GpYourPledges_" + pid,
 				false,
-				&"",
-				"GpYourPledges_" + pid
+				pledges_txt
 			)
 			if hkind == "sect":
-				var ptr_lbl := _UI.lbl(null, "", 10 if compact else 11, null, false, &"", "GpPatronTracker_" + pid)
+				var ptr_txt: String = ""
+				var ptr_bb: String = ""
+				var ptr_col: Color = Illustrated.GILT
 				if is_patron:
-					ptr_lbl.text = "✦ " + _t("ui.province.gp.patron.earned") + " ✓"
-					ptr_lbl.add_theme_color_override(&"font_color", Illustrated.CINNABAR)
+					ptr_txt = _t("ui.province.gp.patron.earned") + " ✓"
+					ptr_bb = "%s %s" % [UiSymbols.bb("status_star", UiSymbols.icon_px(meta_fs)), UiSymbols.escape_bbcode(ptr_txt)]
+					ptr_col = Illustrated.CINNABAR
 				else:
-					ptr_lbl.text = _t(
+					ptr_txt = _t(
 						"ui.province.gp.patron.tracker", {"needed": _fmt_int(int(gp.get("patron_needed_lt", 0)))}
 					)
-					ptr_lbl.add_theme_color_override(&"font_color", Illustrated.GILT)
+					ptr_bb = _decorate_gp_line(ptr_txt, meta_fs, "lt")
+				var ptr_rt: RichTextLabel = _UI.rtxt(
+					col, ptr_bb, meta_fs, ptr_col, true, "GpPatronTracker_" + pid, false, ptr_txt
+				)
+				ptr_rt.mouse_filter = Control.MOUSE_FILTER_STOP
+				ptr_rt.focus_mode = Control.FOCUS_ALL
 				TooltipLayer.set_tip(
-					ptr_lbl,
+					ptr_rt,
 					{"title": _t("ui.province.gp.patron.badge"), "summary": _t("ui.province.gp.patron.tooltip")}
 				)
-				pledge_row.add_child(ptr_lbl)
 			if p_stg > 0:
 				_UI.wlbl(col, _t("ui.province.gp.pledge.survives_note"), 10, Color(Illustrated.INK, 0.75))
 
 	# Standing state notices, levers, perk, upkeep & D4/D7 concise note
 	if ss == "unpaid":
-		_UI.wlbl(col, _t("ui.province.gp.stage_paused_unpaid"), sub_fs, Color("#6E4600"))
+		_UI.warn_banner(col, _t("ui.province.gp.stage_paused_unpaid"), sub_fs, "GpUnpaidNotice_" + pid)
 	elif ss == "damaged":
-		_UI.wlbl(col, _t("ui.province.gp.stage_damaged_eff", {"eff": eff_stage}), sub_fs, Illustrated.CINNABAR)
+		_UI.warn_banner(col, _t("ui.province.gp.stage_damaged_eff", {"eff": eff_stage}), sub_fs, "GpDamagedNotice_" + pid)
 	for raw_lv in Array(gp.get("lever_breakdowns", [])):
 		if not (raw_lv is Dictionary):
 			continue
 		var lv_d: Dictionary = raw_lv as Dictionary
 		var lv_lbl_s: String = _gp_resolve(str(lv_d.get("label_key", "")), str(lv_d.get("label", "")))
 		var lv_val_s: String = str(lv_d.get("value_text", ""))
-		var lv_row := _UI.wlbl(
-			col,
-			("%s: %s" % [lv_lbl_s, lv_val_s]) if lv_val_s != "" else lv_lbl_s,
-			sub_fs,
-			Illustrated.INK,
-			&"",
-			"",
-			true
+		var lv_txt: String = ("%s: %s" % [lv_lbl_s, lv_val_s]) if lv_val_s != "" else lv_lbl_s
+		var lv_row: RichTextLabel = _UI.rtxt(
+			col, _decorate_gp_line(lv_txt, sub_fs, "sym_qi"), sub_fs, Illustrated.INK, true, "", false, lv_txt
 		)
+		lv_row.mouse_filter = Control.MOUSE_FILTER_STOP
 		lv_row.focus_mode = Control.FOCUS_ALL
 		var bd_src: Variant = lv_d.get("breakdown", lv_d)
 		TooltipLayer.set_tip(lv_row, structured_breakdown_tip(lv_lbl_s, bd_src, "", _loc()))
@@ -3234,30 +3403,37 @@ func _build_gp_card(v: Dictionary, gp: Dictionary, parent: Control, gp_idx: int,
 		var perk_nm: String = _gp_resolve(str(gp.get("perk_name", "gp.kind.%s.perk_name" % kind_s)), kind_s)
 		var perk_desc: String = _gp_resolve(str(gp.get("perk_desc", "gp.kind.%s.perk_desc" % kind_s)), "")
 		var perk_unlocked: bool = bool(gp.get("perk_unlocked", false))
-		var perk_lbl := _UI.wlbl(null, "", sub_fs, null, &"", "GpPerkLine_" + pid, true)
-		perk_lbl.focus_mode = Control.FOCUS_ALL
+		var perk_plain: String = ""
+		var perk_bb: String = ""
+		var perk_col: Color = Color(Illustrated.INK, 0.82)
+		var perk_px: int = UiSymbols.icon_px(sub_fs)
 		if perk_unlocked:
-			perk_lbl.text = "✦ %s — %s" % [perk_nm, perk_desc]
-			perk_lbl.add_theme_color_override(&"font_color", Color("#14523B"))
+			perk_plain = "%s — %s" % [perk_nm, perk_desc]
+			perk_bb = "%s %s" % [UiSymbols.bb("status_star", perk_px), UiSymbols.escape_bbcode(perk_plain)]
+			perk_col = Color("#14523B")
 		else:
-			perk_lbl.text = "◈ " + _t("ui.province.gp.perk_locked", {"max_stages": max_stages, "perk_name": perk_nm})
-			perk_lbl.add_theme_color_override(&"font_color", Color(Illustrated.INK, 0.82))
-		TooltipLayer.set_tip(
-			perk_lbl, structured_breakdown_tip(perk_nm, gp.get("perk_breakdown", {}), perk_desc, _loc())
+			perk_plain = _t("ui.province.gp.perk_locked", {"max_stages": max_stages, "perk_name": perk_nm})
+			perk_bb = "%s %s" % [UiSymbols.bb("status_lock", perk_px), UiSymbols.escape_bbcode(perk_plain)]
+		var perk_rt: RichTextLabel = _UI.rtxt(
+			col, perk_bb, sub_fs, perk_col, true, "GpPerkLine_" + pid, false, perk_plain
 		)
-		col.add_child(perk_lbl)
+		perk_rt.mouse_filter = Control.MOUSE_FILTER_STOP
+		perk_rt.focus_mode = Control.FOCUS_ALL
+		TooltipLayer.set_tip(
+			perk_rt, structured_breakdown_tip(perk_nm, gp.get("perk_breakdown", {}), perk_desc, _loc())
+		)
 		if stage >= 1 or maint != "":
-			var up_lbl := _UI.wlbl(null, "", sub_fs, Illustrated.INK, &"", "GpUpkeepLine_" + pid, true)
-			up_lbl.focus_mode = Control.FOCUS_ALL
+			var up_txt: String = ""
+			var up_tip: Dictionary = {}
 			if maint == "upkept":
 				var up_tot: int = int(gp.get("upkeep_season", 0))
 				if is_player_ground:
 					var earth_pct: int = _gp_earth_discount_pct(gp)
-					up_lbl.text = _t(
+					up_txt = _t(
 						"ui.abode.monument.upkeep_earth_line", {"upkeep": _fmt_int(up_tot), "earth_pct": earth_pct}
 					)
 				else:
-					up_lbl.text = _t(
+					up_txt = _t(
 						"ui.province.gp.upkeep_line",
 						{
 							"total": _fmt_int(up_tot),
@@ -3265,21 +3441,28 @@ func _build_gp_card(v: Dictionary, gp: Dictionary, parent: Control, gp_idx: int,
 							"kind": _fmt_int(int(gp.get("upkeep_kind", 0)))
 						}
 					)
-				TooltipLayer.set_tip(
-					up_lbl,
-					structured_breakdown_tip(
-						_t("gp.maintenance.upkept"),
-						gp.get("upkeep_breakdown", {}),
-						_t("ui.province.gp.upkeep_priority_note"),
-						_loc()
-					)
+				up_tip = structured_breakdown_tip(
+					_t("gp.maintenance.upkept"),
+					gp.get("upkeep_breakdown", {}),
+					_t("ui.province.gp.upkeep_priority_note"),
+					_loc()
 				)
 			else:
-				up_lbl.text = _t("ui.province.gp.upkeep_permanent")
-				TooltipLayer.set_tip(
-					up_lbl, {"title": _t("gp.maintenance.permanent"), "summary": _t("ui.province.gp.upkeep_permanent")}
-				)
-			col.add_child(up_lbl)
+				up_txt = _t("ui.province.gp.upkeep_permanent")
+				up_tip = {"title": _t("gp.maintenance.permanent"), "summary": _t("ui.province.gp.upkeep_permanent")}
+			var up_rt: RichTextLabel = _UI.rtxt(
+				col,
+				_decorate_gp_line(up_txt, sub_fs, "lt" if maint == "upkept" else "sym_check_ok", true),
+				sub_fs,
+				Illustrated.INK,
+				true,
+				"GpUpkeepLine_" + pid,
+				false,
+				up_txt
+			)
+			up_rt.mouse_filter = Control.MOUSE_FILTER_STOP
+			up_rt.focus_mode = Control.FOCUS_ALL
+			TooltipLayer.set_tip(up_rt, up_tip)
 		if stage >= 1 or wp != "idle":
 			_UI.wlbl(
 				col, _t("ui.province.gp.lag_note"), 10, Color(Illustrated.INK, 0.74), &"", "GpLagNote_" + pid, true
@@ -4015,16 +4198,10 @@ func _build_place_perk_banner(v: Dictionary, pid: String, parent: Control) -> vo
 		)
 		if bool(acc.get("auto_paused", false)):
 			var ap_reason_k: String = str(acc.get("auto_pause_reason", ""))
-			var ap_banner := _UI.wlbl(
+			var ap_banner: PanelContainer = _UI.warn_banner(
 				bcol,
-				(
-					"[!] "
-					+ _t("ui.province.gp.access.auto_pause_banner", {"reason": _gp_resolve(ap_reason_k, ap_reason_k)})
-				),
+				_t("ui.province.gp.access.auto_pause_banner", {"reason": _gp_resolve(ap_reason_k, ap_reason_k)}),
 				sub_fs,
-				Color("#6E4600"),
-				&"",
-				"GpAutoPauseBanner_" + pid,
-				true
+				"GpAutoPauseBanner_" + pid
 			)
 			ap_banner.accessibility_live = AccessibilityServer.LIVE_ASSERTIVE

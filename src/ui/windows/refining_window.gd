@@ -38,6 +38,23 @@ const ROLE_CHIPS := [
 	["jewellery", "Jewellery"],
 	["utility", "Utility"]
 ]
+## Painted 16x16 symbol IDs for the 4 main workbench tabs.
+const TAB_ICONS := {
+	TAB_FORGE: "sym_forge",
+	TAB_BLUEPRINTS: "sym_scroll",
+	TAB_UPGRADE: "sym_mastery",
+	TAB_NATAL: "sym_karma",
+}
+## Painted symbol IDs for artifact role filter chips and TARGET & MODE base rows.
+const ROLE_ICONS := {
+	"weapon": "sym_artifact",
+	"body_gear": "sym_def",
+	"ward_gear": "sym_ward",
+	"jewellery": "sym_rarity_star",
+	"ring": "sym_rarity_star",
+	"necklace": "sym_rarity_star",
+	"utility": "sym_talisman",
+}
 
 ## Fallback player-facing affix display words matching assets/data/l10n/en/items_artifacts.json
 ## when [Loc] is uninjected (e.g., isolated unit tests).
@@ -1280,6 +1297,7 @@ func _build_r1_and_r2() -> void:
 			}
 		)
 		_style_tab_button(b, tab_idx == idx)
+		_set_btn_icon(b, str(TAB_ICONS.get(idx, "")), 16, colourblind, 5)
 		_attach_brass_hover(b)
 		b.pressed.connect(select_tab.bind(idx))
 		TooltipLayer.set_tip(b, {"title": lbl, "summary": _t("ui.refining.switch_tab_tip")})
@@ -1327,13 +1345,12 @@ func _build_r1_and_r2() -> void:
 	else:
 		furn_short = _t("ui.refining.furnace.none_short")
 		furn_full = _t("ui.refining.furnace.none_full")
+	var place_box := _UI.hbox(row1, 5, "PlaceContextBox")
+	_add_sym_icon(place_box, "win_abode", 16, colourblind)
 	var place_lbl := _UI.lbl(
-		row1,
-		(
-			"%s%s  ·  %s"
-			% [place_name, (" (%s)" % _t("ui.refining.home_tag")) if at_home else "", furn_short if comp else furn_full]
-		),
-		16,
+		place_box,
+		"%s%s" % [place_name, (" (%s)" % _t("ui.refining.home_tag")) if at_home else ""],
+		14 if comp else 16,
 		Illustrated.INK,
 		false,
 		&"",
@@ -1342,12 +1359,19 @@ func _build_r1_and_r2() -> void:
 	_UI.ctl(
 		place_lbl, {"fm": Control.FOCUS_ALL, "tip": {"title": place_name, "fact": furn_short, "summary": furn_full}}
 	)
+	_UI.lbl(place_box, "·", 14 if comp else 16, Color(Illustrated.INK, 0.72))
+	_add_sym_icon(place_box, "sym_forge", 16, colourblind)
+	var furn_lbl := _UI.lbl(
+		place_box, furn_short if comp else furn_full, 14 if comp else 16, Illustrated.INK, false, &"", "FurnaceContextLabel"
+	)
+	TooltipLayer.set_tip(furn_lbl, {"title": place_name, "fact": furn_short, "summary": furn_full})
 
 	# Seat Forge & W4 Closed/Embargoed/Hostile status badge plate
 	var forge_lv: int = int(seat.get("forge_level", 0))
 	var seat_max_t: int = int(seat.get("seat_max_tier", 0))
-	var seat_box := _UI.hbox(null, 6, "SeatForgeContext")
+	var seat_box := _UI.hbox(null, 5, "SeatForgeContext")
 	seat_box.focus_mode = Control.FOCUS_ALL
+	_add_sym_icon(seat_box, "sym_forge", 16, colourblind)
 	var seat_lbl := Label.new()
 	seat_lbl.text = (
 		_t("ui.refining.seat_forge.active", {"lv": forge_lv, "tier": seat_max_t})
@@ -1370,8 +1394,9 @@ func _build_r1_and_r2() -> void:
 	var max_lv: int = int(crafter.get("max_level", 9))
 	var xp: float = float(crafter.get("xp", 0.0))
 	var xp_next: float = float(crafter.get("xp_next", 100.0))
-	var kd_box := _UI.hbox(row2, 6, "KhiDaoMasteryBox")
+	var kd_box := _UI.hbox(row2, 5, "KhiDaoMasteryBox")
 	kd_box.focus_mode = Control.FOCUS_ALL
+	_add_sym_icon(kd_box, "sym_mastery", 16, colourblind)
 	_UI.lbl(
 		kd_box, _t("ui.refining.khidao.level_badge", {"lv": lv, "max": max_lv}), 16, Illustrated.INK, false, &"RowLabel"
 	)
@@ -1431,7 +1456,9 @@ func _build_r1_and_r2() -> void:
 	var focus_share: float = float(locks_d.get("focus_yield_share", 1.0))
 	var focus_pct: int = int(roundf(focus_share * 100.0))
 	var focus_ok: bool = focus_share >= 0.50 - 1e-6
-	var foc_lbl := _UI.lbl(null, "", 0, null, false, &"", "SeasonFocusLabel")
+	var foc_box := _UI.hbox(row2, 4, "SeasonFocusBox")
+	_add_sym_icon(foc_box, "cultivation", 16, colourblind)
+	var foc_lbl := _UI.lbl(foc_box, "", 0, null, false, &"", "SeasonFocusLabel")
 	foc_lbl.focus_mode = Control.FOCUS_ALL
 	if focus_ok:
 		foc_lbl.text = _t("ui.refining.focus.ok", {"pct": focus_pct})
@@ -1451,7 +1478,6 @@ func _build_r1_and_r2() -> void:
 			}
 		}
 	)
-	row2.add_child(foc_lbl)
 
 
 # --- Workbench R3 / R4 / R5 Construction ----------------------------------------------------------------------
@@ -1614,7 +1640,7 @@ func _update_preview_only() -> void:
 
 func _build_r3_forge() -> void:
 	var comp: bool = is_compact_layout()
-	var sec_target: VBoxContainer = _make_section(_r3_col, _t("ui.refining.target_mode_heading"), true)
+	var sec_target: VBoxContainer = _make_section(_r3_col, _t("ui.refining.target_mode_heading"), true, "sym_forge")
 	sec_target.add_theme_constant_override(&"separation", 3 if comp else 4)
 	_add_search_box(sec_target, _t("ui.refining.search_bases"))
 
@@ -1626,6 +1652,7 @@ func _build_r3_forge() -> void:
 		var b := _UI.btn(chips, rl, Callable(), "RoleChip_" + rk, &"", Vector2(0, 32))
 		_UI.ctl(b, {"toggle": true, "pressed": role_filter == rk})
 		_style_chip_button(b, role_filter == rk)
+		_set_btn_icon(b, str(ROLE_ICONS.get(rk, "")), 16, colourblind, 4)
 		b.pressed.connect(
 			func():
 				role_filter = rk
@@ -1660,13 +1687,50 @@ func _build_r3_forge() -> void:
 		var row_btn := _UI.btn(list_box, "", Callable(), "Base_" + bid, &"", Vector2(0, 32))
 		row_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		var role_txt: String = _pretty_role(bd, _loc())
+		var is_zero: bool = bool(bd.get("is_zero_stat", false))
+		var atk_i: int = int(bd.get("attack", 0))
+		var def_i: int = int(bd.get("defense", 0))
+		var bv_i: int = int(bd.get("base_value", 0))
 		var stat_txt: String = (
 			_t("ui.refining.zero_jewellery_short")
-			if bool(bd.get("is_zero_stat", false))
-			else _t("ui.refining.atk_def_short", {"atk": int(bd.get("attack", 0)), "def": int(bd.get("defense", 0))})
+			if is_zero
+			else _t("ui.refining.atk_def_short", {"atk": atk_i, "def": def_i})
 		)
-		row_btn.text = "%s%s  (%s · %s)" % ["● " if is_sel else "  ", bname, role_txt, stat_txt]
+		row_btn.accessibility_name = "%s (%s · %s)" % [bname, role_txt, stat_txt]
 		_style_list_row_button(row_btn, is_sel)
+		var bpad := _UI.margin(row_btn, 8, 8, 2, 2, true)
+		bpad.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		var brow := _UI.hbox(bpad, 6, "", true)
+		brow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var dot_l := _UI.lbl(
+			brow, "●" if is_sel else "○", 12, Illustrated.GILT if is_sel else Color(Illustrated.INK, 0.55)
+		)
+		_UI.ctl(dot_l, {"sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE})
+		_add_sym_icon(brow, _role_sym_id(bd), 18, colourblind)
+		var nm_l := _UI.lbl(brow, bname, 14, Illustrated.INK, false, &"", "", true)
+		_UI.ctl(
+			nm_l,
+			{
+				"sfv": Control.SIZE_SHRINK_CENTER,
+				"clip": true,
+				"overrun": TextServer.OVERRUN_TRIM_ELLIPSIS,
+				"mf": Control.MOUSE_FILTER_IGNORE
+			}
+		)
+		var stat_parts: PackedStringArray = PackedStringArray()
+		if is_zero:
+			stat_parts.append(UiSymbols.escape_bbcode(stat_txt))
+		else:
+			if atk_i > 0 or def_i <= 0:
+				stat_parts.append(UiSymbols.stat_bb("sym_atk", str(atk_i), 13, "", colourblind))
+			if def_i > 0 or atk_i <= 0:
+				stat_parts.append(UiSymbols.stat_bb("sym_def", str(def_i), 13, "", colourblind))
+		if bv_i > 0 and not comp:
+			stat_parts.append(UiSymbols.stat_bb("lt", str(bv_i), 13, UiSymbols.gilt_hex(true), colourblind))
+		var stat_rt: RichTextLabel = _UI.rtxt(
+			brow, " · ".join(stat_parts), 13, Color(Illustrated.INK, 0.86), false, "", false, stat_txt
+		)
+		_UI.ctl(stat_rt, {"sfh": Control.SIZE_SHRINK_END, "sfv": Control.SIZE_SHRINK_CENTER})
 		row_btn.pressed.connect(
 			func():
 				selected_base_id = bid
@@ -1677,7 +1741,7 @@ func _build_r3_forge() -> void:
 			row_btn,
 			{
 				"title": bname,
-				"fact": _t("ui.refining.base_value_fact", {"role": role_txt, "val": int(bd.get("base_value", 0))}),
+				"fact": _t("ui.refining.base_value_fact", {"role": role_txt, "val": bv_i}),
 				"summary": stat_txt
 			}
 		)
@@ -1706,6 +1770,7 @@ func _build_r3_forge() -> void:
 	)
 	_UI.ctl(btn_u, {"toggle": true, "pressed": not forge_bound_mode, "align": HORIZONTAL_ALIGNMENT_LEFT, "sfh": Control.SIZE_EXPAND_FILL})
 	_style_radio_button(btn_u, not forge_bound_mode)
+	_set_btn_icon(btn_u, "lt", 15, colourblind, 5)
 	btn_u.pressed.connect(
 		func():
 			forge_bound_mode = false
@@ -1730,6 +1795,7 @@ func _build_r3_forge() -> void:
 	)
 	_UI.ctl(btn_p, {"toggle": true, "pressed": forge_bound_mode, "align": HORIZONTAL_ALIGNMENT_LEFT, "sfh": Control.SIZE_EXPAND_FILL})
 	_style_radio_button(btn_p, forge_bound_mode)
+	_set_btn_icon(btn_p, "lt", 15, colourblind, 5)
 	btn_p.pressed.connect(
 		func():
 			forge_bound_mode = true
@@ -1744,8 +1810,10 @@ func _build_r3_forge() -> void:
 		}
 	)
 	_mode_personal_btn = btn_p
+	var sav_row := _UI.hbox(mode_col, 4)
+	_add_sym_icon(sav_row, "lt", 15, colourblind)
 	_savings_lbl = _UI.wlbl(
-		mode_col, _personal_savings_text(uf - pf, _loc()), 14, Illustrated.GILT, &"", "PersonalSavingsLabel"
+		sav_row, _personal_savings_text(uf - pf, _loc()), 14, Illustrated.GILT, &"", "PersonalSavingsLabel", true
 	)
 
 	# Structural-ONLY material allocation (V_cat = 0)
@@ -1756,7 +1824,7 @@ func _build_r3_forge() -> void:
 
 
 func _build_r3_blueprints() -> void:
-	var sec_bp: VBoxContainer = _make_section(_r3_col, _t("ui.refining.blueprints.heading"), true)
+	var sec_bp: VBoxContainer = _make_section(_r3_col, _t("ui.refining.blueprints.heading"), true, "sym_scroll")
 	_add_search_box(sec_bp, _t("ui.refining.blueprints.search"))
 
 	# Filter chips + Show Unknown Codex toggle
@@ -1887,7 +1955,7 @@ func _build_r3_blueprints() -> void:
 
 
 func _build_r3_upgrade() -> void:
-	var sec_up: VBoxContainer = _make_section(_r3_col, _t("ui.refining.upgrade.heading"), true)
+	var sec_up: VBoxContainer = _make_section(_r3_col, _t("ui.refining.upgrade.heading"), true, "sym_mastery")
 
 	# 3-way Sub-Mode Bar
 	var sub_row := _UI.hflow(sec_up, 6, 4, "UpgradeSubModeBar")
@@ -2045,7 +2113,7 @@ func _build_commission_toggle(parent: Control) -> void:
 
 
 func _build_r3_natal() -> void:
-	var sec_nat: VBoxContainer = _make_section(_r3_col, _t("ui.refining.natal.equipped_heading"), true)
+	var sec_nat: VBoxContainer = _make_section(_r3_col, _t("ui.refining.natal.equipped_heading"), true, "sym_karma")
 	var arts: Array = Array(view.get("artifacts", []))
 	var equipped_arts: Array = []
 	for raw_a in arts:
@@ -2111,7 +2179,9 @@ func _build_material_sections(allow_catalyst: bool) -> void:
 	var v_struct: int = int(_preview.get("v_struct", 0))
 	var v_req: int = int(_preview.get("v_req", 0))
 	var rho: float = float(_preview.get("rho", 0.0))
-	var sec_struct: VBoxContainer = _make_section(_r3_col, _t("ui.refining.mat.struct_heading", {"min_r": min_r}), true)
+	var sec_struct: VBoxContainer = _make_section(
+		_r3_col, _t("ui.refining.mat.struct_heading", {"min_r": min_r}), true, "sym_cost"
+	)
 	sec_struct.name = "StructuralMaterialsSection"
 	var top_row := _UI.hflow(sec_struct, 8, 4, "StructuralSummaryRow")
 	top_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -2170,7 +2240,7 @@ func _build_material_sections(allow_catalyst: bool) -> void:
 
 	# Catalyst sub-section strictly on Tab 2 (Blueprints) and Tab 3 Tier Raise ONLY
 	if allow_catalyst:
-		var sec_cat: VBoxContainer = _make_section(_r3_col, _t("ui.refining.mat.catalyst_heading"), true)
+		var sec_cat: VBoxContainer = _make_section(_r3_col, _t("ui.refining.mat.catalyst_heading"), true, "sym_herb")
 		sec_cat.name = "CatalystMaterialsSection"
 		_v_cat_summary = _UI.wlbl(
 			sec_cat,
@@ -2287,7 +2357,7 @@ func _rebuild_r4_preview() -> void:
 	if tab_idx == TAB_NATAL:
 		_build_r4_natal()
 		return
-	var sec_prev: VBoxContainer = _make_section(_r4_col, _t("ui.refining.preview.heading"), false)
+	var sec_prev: VBoxContainer = _make_section(_r4_col, _t("ui.refining.preview.heading"), false, "sym_odds")
 	sec_prev.name = "Pillar2PreviewSection"
 
 	# 1. Target summary & Formula I origin_market (Tabs 1 & 2)
@@ -2341,8 +2411,10 @@ func _rebuild_r4_preview() -> void:
 	var p_ref: float = float(_preview.get("p_refine", 0.0)) * 100.0
 	var rho_pp: float = float(_preview.get("rho_bonus_pp", 0.0))
 	var odds_row := _UI.hflow(sec_prev, 8, 3, "SuccessOddsRow")
+	var odds_head := _UI.hbox(odds_row, 5)
+	_add_sym_icon(odds_head, "sym_odds", 18, colourblind)
 	var odds_lbl := _UI.lbl(
-		odds_row,
+		odds_head,
 		_t("ui.refining.preview.success_chance", {"pct": "%.1f" % p_ref}),
 		0,
 		Illustrated.INK,
@@ -2497,8 +2569,10 @@ func _build_grade_odds_bar(parent: Control) -> void:
 	var probs: Array = Array(_preview.get("grade_probs", [0.0, 0.0, 0.0, 0.0, 0.0]))
 	var p_crit: float = float(_preview.get("p_crit", 0.0)) * 100.0
 	var scarred: bool = bool(Dictionary(view.get("crafter", {})).get("has_forge_scarred", false))
+	var gh_row := _UI.hbox(parent, 5)
+	_add_sym_icon(gh_row, "sym_rarity_star", 16, colourblind)
 	_UI.wlbl(
-		parent,
+		gh_row,
 		_t(
 			"ui.refining.grade_odds.heading",
 			{"cap": _grade_word(cap), "scarred": _t("ui.refining.grade_odds.scarred_tag") if scarred else ""}
@@ -2506,7 +2580,8 @@ func _build_grade_odds_bar(parent: Control) -> void:
 		14,
 		Illustrated.INK,
 		&"RowLabel",
-		"GradeOddsHeader"
+		"GradeOddsHeader",
+		true
 	)
 
 	# Segmented odds bar (widened 2 px frame for Godot 4.7 non-feathered lines; 120 ms ease-out or 0 ms Reduced Motion)
@@ -2587,8 +2662,10 @@ func _build_grade_odds_bar(parent: Control) -> void:
 		l.text = "%s %.1f%%%s%s" % [_grade_word(i), pv * 100.0, sc_s, cap_s]
 		_UI.ctl(l, {"fc": _grade_paper_color(i), "fs": 14})
 		leg.add_child(l)
+	var crit_row := _UI.hbox(parent, 5)
+	_add_sym_icon(crit_row, "tp_khi_van", 16, colourblind)
 	var crit_lbl := _UI.lbl(
-		parent,
+		crit_row,
 		_t("ui.refining.grade_odds.crit_label", {"pct": "%.1f" % p_crit}),
 		14,
 		CRIT_SEAL_INK,
@@ -2738,7 +2815,7 @@ func _build_upgrade_diff_and_locks(parent: Control) -> void:
 
 
 func _build_affix_bias_section() -> void:
-	var sec_bias: VBoxContainer = _make_section(_r4_col, _t("ui.refining.bias.heading"), false)
+	var sec_bias: VBoxContainer = _make_section(_r4_col, _t("ui.refining.bias.heading"), false, "sym_dao_mark")
 	sec_bias.name = "AffixBiasSection"
 	var weights: Dictionary = Dictionary(_preview.get("affix_weights", {}))
 	if weights.is_empty():
@@ -2755,7 +2832,9 @@ func _build_affix_bias_section() -> void:
 			continue
 		shown += 1
 		var k_disp: String = affix_display_name(str(k), _loc())
-		var rl := _UI.lbl(grid, "↑↑ %s: ×%.1f" % [k_disp, wv], 14, _good_ink(), false, &"", "Bias_" + str(k))
+		var brow := _UI.hbox(grid, 4)
+		_add_sym_icon(brow, "sym_positive_up", 14, colourblind)
+		var rl := _UI.lbl(brow, "↑↑ %s: ×%.1f" % [k_disp, wv], 14, _good_ink(), false, &"", "Bias_" + str(k))
 		_UI.ctl(
 			rl,
 			{
@@ -2773,7 +2852,7 @@ func _build_affix_bias_section() -> void:
 
 
 func _build_fuel_section() -> void:
-	var sec_fuel: VBoxContainer = _make_section(_r4_col, _t("ui.refining.fuel.heading"), false)
+	var sec_fuel: VBoxContainer = _make_section(_r4_col, _t("ui.refining.fuel.heading"), false, "lt")
 	sec_fuel.name = "ItemizedFuelSection"
 	var crafter: Dictionary = Dictionary(view.get("crafter", {}))
 	var lt_have: int = int(crafter.get("linh_thach", 0))
@@ -2793,8 +2872,10 @@ func _build_fuel_section() -> void:
 	else:
 		_add_ink_line(sec_fuel, _t("ui.refining.fuel.hoa_cut_line", {"cut": "%.1f" % fcut}), 14)
 	var after_lt: int = lt_have - fuel_tot
+	var tot_row := _UI.hbox(sec_fuel, 5)
+	_add_sym_icon(tot_row, "lt", 16, colourblind)
 	var tot_lbl := _UI.lbl(
-		sec_fuel,
+		tot_row,
 		_t(
 			"ui.refining.fuel.total_line",
 			{
@@ -2819,7 +2900,9 @@ func _build_fuel_section() -> void:
 			"summary": _t("ui.refining.fuel.tip_summary", {"extra": fee_extra, "have": _fmt_int(lt_have)})
 		}
 	)
-	var xp_lbl := _UI.lbl(sec_fuel, "", 0, null, false, &"", "XpPreviewLabel")
+	var xp_row := _UI.hbox(sec_fuel, 5)
+	_add_sym_icon(xp_row, "sym_mastery", 15, colourblind)
+	var xp_lbl := _UI.lbl(xp_row, "", 0, null, false, &"", "XpPreviewLabel")
 	xp_lbl.text = (
 		_t("ui.refining.fuel.xp_commission")
 		if _current_op() == "commission"
@@ -2836,14 +2919,16 @@ func _build_advisories_section() -> void:
 		_r4_col, Illustrated.recess(WARN_BANNER_BG, WARN_BANNER_BORDER, 1, 6.0, 3), 3, "AdvisoriesBanner"
 	)
 	for a in advs:
-		_UI.wlbl(col, "[!] " + str(a), 14, Illustrated.INK)
+		var arow := _UI.hbox(col, 6)
+		_add_sym_icon(arow, "status_warn", 16, colourblind)
+		_UI.wlbl(arow, str(a), 14, Illustrated.INK, &"", "", true)
 
 
 # --- R4 Tab 4: Natal Bond Status & Cap #3 Card ----------------------------------------------------------------
 
 
 func _build_r4_natal() -> void:
-	var sec_cur: VBoxContainer = _make_section(_r4_col, _t("ui.refining.natal.current_heading"), false)
+	var sec_cur: VBoxContainer = _make_section(_r4_col, _t("ui.refining.natal.current_heading"), false, "sym_karma")
 	sec_cur.name = "CurrentNatalCard"
 	var natal: Dictionary = Dictionary(view.get("natal", {}))
 	var nid: String = str(natal.get("natal_item_id", ""))
@@ -2949,7 +3034,7 @@ func _build_r4_natal() -> void:
 	sec_cur.add_child(cap_box)
 
 	# Selected candidate preview
-	var sec_cand: VBoxContainer = _make_section(_r4_col, _t("ui.refining.natal.candidate_heading"), false)
+	var sec_cand: VBoxContainer = _make_section(_r4_col, _t("ui.refining.natal.candidate_heading"), false, "sym_artifact")
 	var cand: Dictionary = _find_artifact(selected_natal_id)
 	if cand.is_empty():
 		_add_ink_line(sec_cand, _t("ui.refining.natal.choose_candidate"), 14)
@@ -3067,10 +3152,15 @@ func _refresh_commit_bar() -> void:
 	commit_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var label_txt: String = _commit_button_label()
 	if can_commit:
-		commit_btn.text = label_txt
+		commit_btn.text = ""
 		commit_btn.theme_type_variation = &"CommitButton"
 		commit_btn.disabled = false
 		commit_btn.accessibility_name = label_txt
+		var cc := CenterContainer.new()
+		cc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		cc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		commit_btn.add_child(cc)
+		_UI.rtxt(cc, _commit_button_bbcode(label_txt), 16, Illustrated.BONE, false, "CommitButtonRichLabel", false, label_txt)
 		_attach_brass_hover(commit_btn)
 		TooltipLayer.set_tip(commit_btn, {"title": label_txt, "summary": _t("ui.refining.commit.tip_summary")})
 		commit_btn.pressed.connect(_on_commit_pressed)
@@ -3078,6 +3168,7 @@ func _refresh_commit_bar() -> void:
 		commit_btn.text = "%s — %s" % [label_txt, blocker]
 		commit_btn.disabled = true
 		_style_disabled_button(commit_btn)
+		_set_btn_icon(commit_btn, "status_lock", 16, colourblind, 5)
 		_UI.ctl(
 			commit_btn,
 			{
@@ -3908,9 +3999,78 @@ func _fade_out_toast() -> void:
 # --- Shared UI Helpers & Styling ------------------------------------------------------------------------------
 
 
-func _make_section(parent: Control, title: String, is_r3: bool) -> VBoxContainer:
+static func _set_btn_icon(b: Button, sym_id: String, px: int = 16, cb: bool = false, sep: int = 5) -> void:
+	if b == null or sym_id == "":
+		return
+	var t: Texture2D = UiSymbols.tex(sym_id, cb)
+	if t == null:
+		return
+	b.icon = t
+	b.add_theme_constant_override(&"icon_max_width", px)
+	b.add_theme_constant_override(&"h_separation", sep)
+
+
+static func _add_sym_icon(
+	parent: Control, sym_id: String, px: int = 16, cb: bool = false, node_name: String = ""
+) -> TextureRect:
+	if sym_id == "":
+		return null
+	var t: Texture2D = UiSymbols.tex(sym_id, cb)
+	if t == null:
+		return null
+	var tr: TextureRect = _UI.tex_rect(
+		parent, t, Vector2(px, px), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, node_name
+	)
+	tr.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return tr
+
+
+static func _role_sym_id(bd: Dictionary) -> String:
+	var r: String = str(bd.get("role", "")).to_lower()
+	if ROLE_ICONS.has(r):
+		return str(ROLE_ICONS[r])
+	if bool(bd.get("is_zero_stat", false)):
+		return "sym_rarity_star"
+	for raw_r in Array(bd.get("roles", [])):
+		var rk: String = str(raw_r).to_lower()
+		if ROLE_ICONS.has(rk):
+			return str(ROLE_ICONS[rk])
+	return "sym_talisman"
+
+
+func _commit_button_bbcode(label_txt: String) -> String:
+	var parts: PackedStringArray = label_txt.split(" · ", false)
+	var out: PackedStringArray = PackedStringArray()
+	var lead_sym: String = "sym_karma" if tab_idx == TAB_NATAL else "sym_forge"
+	for i in parts.size():
+		var seg: String = str(parts[i]).strip_edges()
+		var low: String = seg.to_lower()
+		var sym_id: String = ""
+		if i == 0:
+			sym_id = lead_sym
+		elif low.contains("lt") or low.contains("linh thạch") or low.contains("spirit stone"):
+			sym_id = "lt"
+		elif low.contains("season") or low.contains("mùa"):
+			sym_id = "sym_time"
+		var esc: String = UiSymbols.escape_bbcode(seg)
+		if sym_id != "":
+			var ic: String = UiSymbols.bb(sym_id, 18 if i == 0 else 16, colourblind)
+			out.append(("%s %s" % [ic, esc]) if ic != "" else esc)
+		else:
+			out.append(esc)
+	return "  ·  ".join(out)
+
+
+func _make_section(parent: Control, title: String, is_r3: bool, icon_id: String = "") -> VBoxContainer:
 	var col: VBoxContainer = Illustrated.inset(parent, "", true)
-	var h := _UI.lbl(col, title, 14, Illustrated.INK, false, &"RowLabel")
+	var h: Label
+	if icon_id != "":
+		var hrow := _UI.hbox(col, 6)
+		_add_sym_icon(hrow, icon_id, 16, colourblind)
+		h = _UI.lbl(hrow, title, 14, Illustrated.INK, false, &"RowLabel")
+	else:
+		h = _UI.lbl(col, title, 14, Illustrated.INK, false, &"RowLabel")
 	_UI.ctl(h, {"fm": Control.FOCUS_ALL, "a11y": title})
 	var rule := ColorRect.new()
 	rule.color = Color(Illustrated.SEPIA, 0.50)
@@ -4492,7 +4652,7 @@ static func sample_view() -> Dictionary:
 				"name": "Linh Giới",
 				"role": "ring",
 				"roles": ["ring"],
-				"icon_path": "res://assets/icons/items/missing_icon_placeholder.png",
+				"icon_path": "res://assets/icons/items/material_tinh_thiet.png",
 				"base_value": 15,
 				"attack": 0.0,
 				"defense": 0.0,
@@ -4574,7 +4734,8 @@ static func sample_view() -> Dictionary:
 				"base_value": 70,
 				"qty": 6,
 				"origin_market": "Nam Lĩnh",
-				"icon_path": "res://assets/icons/items/missing_icon_placeholder.png",
+				# Empty icon_path preserves PlaceholderArt fallback coverage in ui_refining_window_test.gd without a broken res:// path.
+				"icon_path": "",
 				"eligible": true
 			},
 			{

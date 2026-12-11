@@ -32,6 +32,7 @@ static func _reset_batch(ms: Variant) -> void:
 	ms._centre.showing_mercy = false
 	ms._perk_picker.close_picker()
 	ms._way_glimpse_modal.close_modal()
+	ms._close_z7_companion_modals()
 	ms._tips.close_all()
 	ms._toast_stack.clear_all()
 	ms._hint_banner.clear_hint()

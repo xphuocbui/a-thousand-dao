@@ -301,44 +301,131 @@ func _build_sticky_header() -> void:
 	var k_carry: int = karma_carried()
 	var spent: int = total_cost()
 	var rem: int = maxi(0, k_total - spent)
-	var kh := _UI.wlbl(
-		header,
-		_t(
-			"ui.succession.karma_nghiep_duyen_d_earned_d_carried_d_sele",
-			{"p0": k_total, "p1": k_earn, "p2": k_carry, "p3": spent, "p4": rem}
-		),
-		0,
-		null,
-		&"HeadingLabel",
-		"KarmaSummary"
+	var full_txt: String = _t(
+		"ui.succession.karma_nghiep_duyen_d_earned_d_carried_d_sele",
+		{"p0": k_total, "p1": k_earn, "p2": k_carry, "p3": spent, "p4": rem}
 	)
-	TooltipLayer.set_tip(
-		kh,
-		{
-			"title": _t("ui.succession.karma_nghiep_duyen"),
-			"fact": _t("ui.succession.total_earned_carried", {"p0": k_total, "p1": k_earn, "p2": k_carry}),
-			"summary": _t("ui.succession.karma_belongs_to_this_continue_playthrough_o")
-		}
+	var parts: PackedStringArray = full_txt.split("·")
+	var total_txt: String = parts[0].strip_edges() if parts.size() >= 3 else full_txt
+	var spent_txt: String = parts[1].strip_edges() if parts.size() >= 3 else str(spent)
+	var rem_txt: String = parts[2].strip_edges() if parts.size() >= 3 else str(rem)
+	var karma_tip := {
+		"title": _t("ui.succession.karma_nghiep_duyen"),
+		"fact": _t("ui.succession.total_earned_carried", {"p0": k_total, "p1": k_earn, "p2": k_carry}),
+		"summary": _t("ui.succession.karma_belongs_to_this_continue_playthrough_o")
+	}
+	var pills := _UI.hflow(header, 8, 4, "KarmaStatPills")
+	var total_pill := _make_karma_stat_pill(
+		pills, "KarmaPillTotal", "sym_karma", total_txt, Color("#24150E"), Illustrated.BRASS, "KarmaSummary"
 	)
+	var kh: Label = total_pill.find_child("KarmaSummary", true, false) as Label
+	TooltipLayer.set_tip(total_pill, karma_tip)
+	if kh != null:
+		TooltipLayer.set_tip(kh, karma_tip)
+	var spent_pill := _make_karma_stat_pill(
+		pills,
+		"KarmaPillSpent",
+		"tp_khi_van",
+		spent_txt,
+		Color("#2E1E14"),
+		Illustrated.BRASS if spent > 0 else Illustrated.BRASS_DIM,
+		"KarmaSpentLabel"
+	)
+	TooltipLayer.set_tip(spent_pill, karma_tip)
+	var rem_pill := _make_karma_stat_pill(
+		pills,
+		"KarmaPillRemaining",
+		"status_star",
+		rem_txt,
+		Color("#162B20") if rem > 0 else Color("#3A1715"),
+		Illustrated.BRASS if rem > 0 else Illustrated.CINNABAR,
+		"KarmaRemainingLabel"
+	)
+	TooltipLayer.set_tip(rem_pill, karma_tip)
 
 
 func _build_epitaph_and_karma(parent: Control, v: Dictionary) -> void:
-	var box: VBoxContainer = section_in(parent, "epitaph", _t("ui.succession.epitaph_scroll_bia_mo"))
+	var box: VBoxContainer = section_in(
+		parent, "epitaph", _t("ui.succession.epitaph_scroll_bia_mo"), true, "sym_karma"
+	)
 	box.get_parent().name = "EpitaphScroll"
 	var ep_text: String = str(v.get("epitaph", "")).strip_edges()
-	_UI.wlbl(
-		box,
-		ep_text if ep_text != "" else _t("ui.succession.a_cultivator_s_flame_dims_yet_the_world_reme"),
-		0,
-		Illustrated.INK,
-		&"",
-		"EpitaphText"
+	var shown_ep: String = (
+		ep_text if ep_text != "" else _t("ui.succession.a_cultivator_s_flame_dims_yet_the_world_reme")
 	)
+	var plaque := _UI.panel(
+		box,
+		_UI.sb(Color("#24150E"), Illustrated.BRASS, 2, 4, 10.0 if compact else 14.0, 8.0 if compact else 10.0),
+		"MemorialPlaque",
+		true
+	)
+	var prow := _UI.hbox(plaque, 10 if compact else 12, "", true)
+
+	# Deceased cultivator faded 64x64 portrait medallion (or brass-rimmed sym_karma memorial crest)
+	var raw_p: Variant = v.get("portrait", v.get("deceased_portrait", {}))
+	var ptex: Texture2D = null
+	if raw_p is Dictionary and not (raw_p as Dictionary).is_empty():
+		ptex = PortraitPicker.texture_for(raw_p as Dictionary)
+	elif raw_p is String and str(raw_p) != "":
+		ptex = Illustrated.tex(str(raw_p))
+	if ptex != null:
+		var med: Control = Illustrated.medallion(ptex, 64.0, true)
+		med.name = "MemorialPortrait"
+		prow.add_child(med)
+	else:
+		var crest_box := _UI.panel(
+			prow, _UI.sb(Color("#1A0F0A"), Illustrated.BRASS, 2, 32, 6.0, 6.0), "MemorialKarmaCrest"
+		)
+		crest_box.custom_minimum_size = Vector2(64, 64)
+		crest_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		crest_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var kt: Texture2D = UiSymbols.tex("sym_karma")
+		if kt != null:
+			var kic: TextureRect = _UI.tex_rect(
+				crest_box, kt, Vector2(36, 36), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "MemorialKarmaIcon"
+			)
+			kic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			kic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			kic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	var center := _UI.vbox(prow, 4, "", true)
+	center.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var dead_nm: String = str(v.get("dead_name", v.get("deceased_name", ""))).strip_edges()
+	var dead_realm_s: String = str(v.get("realm_label", v.get("realm_name", ""))).strip_edges()
+	if dead_nm != "":
+		var head_s: String = ("%s · %s" % [dead_nm, dead_realm_s]) if dead_realm_s != "" else dead_nm
+		_UI.wlbl(center, head_s, 15, Illustrated.BRASS, &"HeadingLabel", "MemorialDeceasedName", true)
+	_UI.wlbl(center, shown_ep, 14 if compact else 15, Illustrated.BONE, &"", "EpitaphText", true)
+	_UI.filigree_rule(center, 8.0, "MemorialFiligree")
+
+	# Inline lifetime highlights strip ([img:lifespan] / [img:renown] / [img:achievement_earned])
+	var age_s: String = str(v.get("age_text", "")).strip_edges()
+	if age_s == "":
+		var yrs: int = int(roundf(float(v.get("age", v.get("years_lived", 0)))))
+		age_s = str(yrs) if yrs > 0 else "—"
+	var ren_v: int = int(v.get("renown", v.get("lineage_score", 0)))
+	var ren_s: String = str(ren_v) if ren_v > 0 else ("+%d" % karma_earned())
+	var ach_v: int = int(v.get("achievements_earned", v.get("achievements_count", -1)))
+	var ach_s: String = str(ach_v) if ach_v >= 0 else str(karma_total())
+	var hi_parts: PackedStringArray = PackedStringArray([
+		UiSymbols.stat_bb("lifespan", age_s, 13, "#E8D9B5"),
+		UiSymbols.stat_bb("renown", ren_s, 13, "#E8D9B5"),
+		UiSymbols.stat_bb("achievement_earned", ach_s, 13, "#C9A25A"),
+	])
+	var hi_r: RichTextLabel = _UI.rtxt(
+		center, "   ·   ".join(hi_parts), 13, Illustrated.BONE, true, "MemorialHighlights", true
+	)
+	hi_r.theme_type_variation = &"WoodRichText"
+
+	var realm_idx: int = _resolve_realm_index(v, dead_realm_s if dead_realm_s != "" else shown_ep)
+	var rcrest: Control = Illustrated.realm_crest(realm_idx, 48.0, true)
+	rcrest.name = "MemorialRealmCrest"
+	prow.add_child(rcrest)
 
 
 func _build_heirs_section(parent: Control, heirs: Array) -> void:
 	var box: VBoxContainer = section_in(
-		parent, "heirs", _t("ui.succession.heirs_ke_thua_candidates", {"p0": heirs.size()})
+		parent, "heirs", _t("ui.succession.heirs_ke_thua_candidates", {"p0": heirs.size()}), true, "bubble_people"
 	)
 	box.get_parent().name = "HeirsPanel"
 	if heirs.is_empty():
@@ -353,7 +440,8 @@ func _build_heirs_section(parent: Control, heirs: Array) -> void:
 		var hid: String = str(h.get("id", ""))
 		var hname: String = str(h.get("name", hid))
 		var rel: String = str(h.get("relation", "heir"))
-		var realm_lbl: String = str(h.get("realm_label", ""))
+		var realm_lbl: String = str(h.get("realm_label", h.get("realm", "")))
+		var h_realm_idx: int = _resolve_realm_index(h, realm_lbl)
 		var age_n: int = int(roundf(float(h.get("age", 16.0))))
 		var sect_name: String = str(h.get("sect_name", ""))
 		var place_name: String = str(h.get("place_name", ""))
@@ -383,20 +471,48 @@ func _build_heirs_section(parent: Control, heirs: Array) -> void:
 		var med: Control = Illustrated.medallion(ptex, 60.0, not affordable)
 		med.name = "HeirPortrait_" + hid
 		row_box.add_child(med)
-		var info := _UI.vbox(row_box, 2, "", true)
+		var info := _UI.vbox(row_box, 3, "", true)
 		var head_row := _UI.hbox(info, 8)
 		_UI.wlbl(head_row, "%s (%s)" % [hname, rel], 0, null, &"HeadingLabel", "", true)
-		var cost_l := _UI.lbl(
+		var cost_pill := _UI.panel(
 			head_row,
+			_UI.sb(
+				Color("#F2D4D0") if not affordable else Color("#24150E"),
+				Illustrated.CINNABAR if not affordable else Illustrated.BRASS,
+				1,
+				3,
+				6.0,
+				2.0
+			),
+			"HeirCostPill_" + hid
+		)
+		cost_pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		cost_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var cost_row := _UI.hbox(cost_pill, 4)
+		cost_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var k_tex: Texture2D = UiSymbols.tex("sym_karma")
+		if k_tex != null:
+			var kic: TextureRect = _UI.tex_rect(
+				cost_row, k_tex, Vector2(14, 14), TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			)
+			kic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			kic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var cost_l := _UI.lbl(
+			cost_row,
 			_t("ui.succession.free_0_karma") if cost == 0 else _t("ui.succession.cost_karma", {"p0": cost}),
-			0,
-			Illustrated.CINNABAR if not affordable else Illustrated.GILT,
+			12,
+			Illustrated.CINNABAR if not affordable else Illustrated.BONE,
 			false,
 			&"RowLabel",
 			"HeirCost_" + hid
 		)
-		_UI.wlbl(
-			info,
+		cost_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var realm_row := _UI.hbox(info, 6, "", true)
+		var hcrest: Control = Illustrated.realm_crest(h_realm_idx, 24.0, false)
+		hcrest.name = "HeirRealmCrest_" + hid
+		realm_row.add_child(hcrest)
+		var details_l := _UI.wlbl(
+			realm_row,
 			_t(
 				"ui.succession.s_age_d_s_s",
 				{
@@ -409,30 +525,75 @@ func _build_heirs_section(parent: Control, heirs: Array) -> void:
 			0,
 			null,
 			&"",
-			"HeirDetails_" + hid
+			"HeirDetails_" + hid,
+			true
 		)
-		var ties_text: String = _format_notable_ties(Array(h.get("notable_ties", [])))
-		_UI.wlbl(
-			info,
-			_t("ui.succession.notable_ties", {"p0": ties_text if ties_text != "" else _t("ui.auction.none")}),
-			0,
-			null,
-			&"RowLabel",
-			"HeirTies_" + hid
-		)
+		details_l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var notable_ties: Array = Array(h.get("notable_ties", []))
+		if not notable_ties.is_empty():
+			var tie_chips := _UI.hflow(info, 5, 3, "HeirTieChips_" + hid)
+			for raw_t in notable_ties:
+				var chip_txt: String = ""
+				var tie_sym: String = "win_relationships"
+				if raw_t is Dictionary:
+					var td: Dictionary = raw_t as Dictionary
+					var nm: String = str(td.get("name", td.get("id", "")))
+					var kinds: Array = Array(td.get("kinds", []))
+					if not kinds.is_empty():
+						var first_k: String = str(kinds[0]).strip_edges().to_lower()
+						if UiSymbols.path("tie:" + first_k) != "":
+							tie_sym = "tie:" + first_k
+						var k_strs: PackedStringArray = PackedStringArray()
+						for k in kinds:
+							k_strs.append(str(k))
+						chip_txt = "%s (%s)" % [nm, ", ".join(k_strs)]
+					else:
+						chip_txt = nm
+				elif str(raw_t) != "":
+					chip_txt = str(raw_t)
+				if chip_txt != "":
+					_UI.icon_pill(
+						tie_chips,
+						tie_sym,
+						chip_txt,
+						Color("#D5C49D"),
+						Illustrated.SEPIA,
+						Illustrated.INK,
+						12,
+						16
+					)
+		else:
+			_UI.wlbl(
+				info,
+				_t("ui.succession.notable_ties", {"p0": _t("ui.auction.none")}),
+				0,
+				null,
+				&"RowLabel",
+				"HeirTies_" + hid
+			)
 		var held_p: Array = Array(h.get("perks", []))
 		if not held_p.is_empty() or h.has("unheld_perks"):
 			var unheld_h: int = int(
 				h.get("unheld_perks", maxi(0, int(view.get("total_perks", DEFAULT_TOTAL_PERKS)) - held_p.size()))
 			)
-			_UI.wlbl(
-				info,
-				_t("ui.succession.destiny_perks_held_unheld_in_pool", {"p0": held_p.size(), "p1": unheld_h}),
-				0,
-				null,
-				&"RowLabel",
-				"HeirPerks_" + hid
+			var perk_txt: String = _t(
+				"ui.succession.destiny_perks_held_unheld_in_pool", {"p0": held_p.size(), "p1": unheld_h}
 			)
+			var perk_bb: String = UiSymbols.bb("status_star", 15)
+			var pr: RichTextLabel = _UI.rtxt(
+				info,
+				(
+					("%s %s" % [perk_bb, UiSymbols.auto_decorate_line(perk_txt, 13, true)])
+					if perk_bb != ""
+					else UiSymbols.auto_decorate_line(perk_txt, 13, true)
+				),
+				13,
+				Illustrated.GILT,
+				true,
+				"HeirPerks_" + hid,
+				true
+			)
+			pr.theme_type_variation = &"PaperRichText"
 		var btn := _UI.btn(
 			null,
 			"",
@@ -479,15 +640,17 @@ func _build_heirs_section(parent: Control, heirs: Array) -> void:
 func _build_rebirth_section(parent: Control, v: Dictionary) -> void:
 	var years: int = int(v.get("rebirth_years", 16))
 	var seasons: int = int(v.get("rebirth_seasons", 64))
-	var box: VBoxContainer = section_in(parent, "rebirth", _t("ui.succession.rebirth_chuyen_the_years", {"p0": years}))
-	box.get_parent().name = "RebirthPanel"
-	var desc := _UI.wlbl(
-		box,
-		_t("ui.succession.the_same_world_advances_years_seasons_while", {"p0": years, "p1": seasons}),
-		0,
-		null,
-		&"RowLabel"
+	var box: VBoxContainer = section_in(
+		parent, "rebirth", _t("ui.succession.rebirth_chuyen_the_years", {"p0": years}), true, "sym_karma"
 	)
+	box.get_parent().name = "RebirthPanel"
+	var desc_txt: String = _t(
+		"ui.succession.the_same_world_advances_years_seasons_while", {"p0": years, "p1": seasons}
+	)
+	var desc_r: RichTextLabel = _UI.rtxt(
+		box, UiSymbols.auto_decorate_line(desc_txt, 13, true), 13, Color(Illustrated.INK, 0.85), true, "RebirthDesc", true
+	)
+	desc_r.theme_type_variation = &"PaperRichText"
 
 	# Name, gender, birth mode controls for rebirth
 	var id_row := _UI.hbox(box, 6)
@@ -565,8 +728,23 @@ func _build_rebirth_section(parent: Control, v: Dictionary) -> void:
 		var oname: String = str(o.get("name", oid))
 		var odesc: String = str(o.get("desc", ""))
 		var is_sel: bool = _selected_kind == "rebirth_origin" and _selected_id == oid
-		var ob := _UI.btn(
+		var ocard := _UI.panel(
 			box,
+			Illustrated.box(
+				Illustrated.PAPER if is_sel else Illustrated.PAPER_TILE,
+				Illustrated.CINNABAR if is_sel else Illustrated.BRASS_DIM,
+				2 if is_sel else 1,
+				5.0,
+				3
+			),
+			"OriginCard_" + oid,
+			true
+		)
+		var orow := _UI.hbox(ocard, 8, "", true)
+		orow.add_child(_make_origin_emblem(_origin_icon_id(oid), is_sel))
+		var ocol := _UI.vbox(orow, 2, "", true)
+		var ob := _UI.btn(
+			ocol,
 			"%s%s — %s  [%s]" % ["✓ " if is_sel else "", oname, odesc, _t("ui.succession.free_badge")],
 			func(): select_rebirth_origin(oid),
 			"Origin_" + oid,
@@ -584,6 +762,13 @@ func _build_rebirth_section(parent: Control, v: Dictionary) -> void:
 				"a11y": _t("ui.succession.free_origin_a11y", {"name": oname, "desc": odesc})
 			}
 		)
+		for raw_b in Array(o.get("bullets", o.get("effects", []))):
+			var btxt: String = str(raw_b).strip_edges()
+			if btxt != "":
+				var br: RichTextLabel = _UI.rtxt(
+					ocol, UiSymbols.auto_decorate_line(btxt, 13, true), 13, Illustrated.INK, true, "", true
+				)
+				br.theme_type_variation = &"PaperRichText"
 
 	# Lineage rebirth (sect / clan) with survival badge and karma cost
 	var lin: Dictionary = Dictionary(v.get("lineage", {}))
@@ -605,20 +790,51 @@ func _build_rebirth_section(parent: Control, v: Dictionary) -> void:
 	var sect_alive: bool = bool(lin.get("sect_alive", false)) and sect_id != ""
 	var sect_ok: bool = sect_alive and lin_afford
 	var sect_sel: bool = _selected_kind == "rebirth_lineage_sect"
-	var sect_row := _UI.hbox(lbox, 8, "LineageSectRow")
-	var sect_badge := _UI.lbl(null, "", 0, null, false, &"RowLabel", "LineageSectBadge")
-	if sect_id == "":
-		sect_badge.text = _t("ui.succession.no_sect")
-		sect_badge.add_theme_color_override("font_color", Illustrated.BRASS_DIM)
-	elif sect_alive:
-		sect_badge.text = _t("ui.succession.sect_active_ton_tai")
-		sect_badge.add_theme_color_override("font_color", Color("#2E6B3E"))
-	else:
-		sect_badge.text = _t("ui.succession.sect_fallen_a_diet")
-		sect_badge.add_theme_color_override("font_color", Illustrated.CINNABAR)
-	sect_row.add_child(sect_badge)
+	var sect_card := _UI.panel(
+		lbox,
+		Illustrated.box(
+			Illustrated.PAPER if sect_sel else Illustrated.PAPER_TILE,
+			Illustrated.CINNABAR if sect_sel else Illustrated.BRASS_DIM,
+			2 if sect_sel else 1,
+			5.0,
+			3
+		),
+		"LineageSectCard",
+		true
+	)
+	var sect_row := _UI.hbox(sect_card, 8, "LineageSectRow", true)
+	sect_row.add_child(_make_origin_emblem("win_sect", sect_sel))
+	var sect_col := _UI.vbox(sect_row, 3, "", true)
+	var sect_badge_sym: String = "sym_check_ok" if sect_alive else ("status_warn" if sect_id == "" else "status_lock")
+	var sect_badge_text: String = (
+		_t("ui.succession.no_sect")
+		if sect_id == ""
+		else (_t("ui.succession.sect_active_ton_tai") if sect_alive else _t("ui.succession.sect_fallen_a_diet"))
+	)
+	var sect_badge_fg: Color = (
+		Illustrated.BRASS_DIM
+		if sect_id == ""
+		else (RosewoodTheme.SEMANTIC_GOOD_PAPER if sect_alive else Illustrated.CINNABAR)
+	)
+	var sect_badge_bg: Color = (
+		Illustrated.PAPER_TILE if sect_id == "" else (RosewoodTheme.SEMANTIC_GOOD_BG if sect_alive else Color("#F2D4D0"))
+	)
+	var sect_badge_wrap := _UI.panel(
+		sect_col, _UI.sb(sect_badge_bg, sect_badge_fg, 1, 3, 6.0, 2.0), "LineageSectBadgePill"
+	)
+	sect_badge_wrap.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	sect_badge_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sb_row := _UI.hbox(sect_badge_wrap, 4)
+	sb_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sb_tex: Texture2D = UiSymbols.tex(sect_badge_sym)
+	if sb_tex != null:
+		var sbic: TextureRect = _UI.tex_rect(sb_row, sb_tex, Vector2(14, 14), TextureRect.STRETCH_KEEP_ASPECT_CENTERED)
+		sbic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		sbic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sect_badge := _UI.lbl(sb_row, sect_badge_text, 12, sect_badge_fg, false, &"RowLabel", "LineageSectBadge")
+	sect_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var sect_btn := _UI.btn(
-		sect_row,
+		sect_col,
 		"",
 		Callable(),
 		"LineageSect",
@@ -654,18 +870,47 @@ func _build_rebirth_section(parent: Control, v: Dictionary) -> void:
 	var clan_surname: String = str(lin.get("clan_surname", ""))
 	var clan_ok: bool = clan_avail and lin_afford
 	var clan_sel: bool = _selected_kind == "rebirth_lineage_clan"
-	var clan_row := _UI.hbox(lbox, 8, "LineageClanRow")
+	var clan_card := _UI.panel(
+		lbox,
+		Illustrated.box(
+			Illustrated.PAPER if clan_sel else Illustrated.PAPER_TILE,
+			Illustrated.CINNABAR if clan_sel else Illustrated.BRASS_DIM,
+			2 if clan_sel else 1,
+			5.0,
+			3
+		),
+		"LineageClanCard",
+		true
+	)
+	var clan_row := _UI.hbox(clan_card, 8, "LineageClanRow", true)
+	clan_row.add_child(_make_origin_emblem("win_abode", clan_sel))
+	var clan_col := _UI.vbox(clan_row, 3, "", true)
+	var clan_fg: Color = RosewoodTheme.SEMANTIC_GOOD_PAPER if clan_avail else Illustrated.CINNABAR
+	var clan_bg: Color = RosewoodTheme.SEMANTIC_GOOD_BG if clan_avail else Color("#F2D4D0")
+	var clan_badge_wrap := _UI.panel(
+		clan_col, _UI.sb(clan_bg, clan_fg, 1, 3, 6.0, 2.0), "LineageClanBadgePill"
+	)
+	clan_badge_wrap.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	clan_badge_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var cb_row := _UI.hbox(clan_badge_wrap, 4)
+	cb_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var cb_tex: Texture2D = UiSymbols.tex("sym_check_ok" if clan_avail else "status_lock")
+	if cb_tex != null:
+		var cbic: TextureRect = _UI.tex_rect(cb_row, cb_tex, Vector2(14, 14), TextureRect.STRETCH_KEEP_ASPECT_CENTERED)
+		cbic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		cbic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var clan_badge := _UI.lbl(
-		clan_row,
+		cb_row,
 		_t("ui.succession.clan_active_ton_tai") if clan_avail else _t("ui.succession.clan_unavailable"),
-		0,
-		Color("#2E6B3E") if clan_avail else Illustrated.CINNABAR,
+		12,
+		clan_fg,
 		false,
 		&"RowLabel",
 		"LineageClanBadge"
 	)
+	clan_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var clan_btn := _UI.btn(
-		clan_row,
+		clan_col,
 		"",
 		Callable(),
 		"LineageClan",
@@ -695,27 +940,35 @@ func _build_rebirth_section(parent: Control, v: Dictionary) -> void:
 
 
 func _build_perk_extra_section(parent: Control) -> void:
-	var box: VBoxContainer = section_in(parent, "perks", _t("ui.succession.destiny_perk_options_thien_menh"))
+	var box: VBoxContainer = section_in(
+		parent, "perks", _t("ui.succession.destiny_perk_options_thien_menh"), true, "status_star"
+	)
 	box.get_parent().name = "PerkExtraPanel"
 	var bm: String = effective_birth_mode()
 	var unheld: int = current_unheld_perks()
 	var max_ex: int = max_perk_extra()
 	var cur_ex: int = perk_extra()
-	var info := _UI.wlbl(null, "", 0, null, &"", "PerkExtraInfo")
+	var info_txt: String = ""
 	if bm != "thien_dinh":
-		info.text = _t("ui.succession.self_made_birth_choose_any_of_the_unheld_des", {"p0": unheld})
+		info_txt = _t("ui.succession.self_made_birth_choose_any_of_the_unheld_des", {"p0": unheld})
 	elif unheld <= 0:
-		info.text = _t("ui.succession.this_successor_already_holds_all_destiny_per")
+		info_txt = _t("ui.succession.this_successor_already_holds_all_destiny_per")
 	elif unheld <= DEFAULT_BASE_PERKS:
-		info.text = _t("ui.succession.all_remaining_unheld_destiny_perks_will_be_o", {"p0": unheld})
+		info_txt = _t("ui.succession.all_remaining_unheld_destiny_perks_will_be_o", {"p0": unheld})
 	else:
 		var shown_opts: int = mini(unheld, DEFAULT_BASE_PERKS + cur_ex)
-		info.text = _t(
+		info_txt = _t(
 			"ui.succession.roll_d_destiny_perk_options_3_base_d_extra_a",
 			{"p0": shown_opts, "p1": cur_ex, "p2": unheld, "p3": max_ex}
 		)
-	box.add_child(info)
-	var ctrl_row := _UI.hbox(box, 8)
+	var perk_row := _UI.hbox(box, 10, "", true)
+	perk_row.add_child(_make_origin_emblem("sym_karma", cur_ex > 0))
+	var perk_col := _UI.vbox(perk_row, 4, "", true)
+	var info_r: RichTextLabel = _UI.rtxt(
+		perk_col, UiSymbols.auto_decorate_line(info_txt, 14, true), 14, Illustrated.INK, true, "PerkExtraInfo", true
+	)
+	info_r.theme_type_variation = &"PaperRichText"
+	var ctrl_row := _UI.hbox(perk_col, 8)
 	var minus := _UI.btn(
 		ctrl_row,
 		"−",
@@ -864,3 +1117,69 @@ static func _format_notable_ties(ties: Array) -> String:
 		elif str(raw) != "":
 			parts.append(str(raw))
 	return ", ".join(parts)
+
+
+static func _make_karma_stat_pill(
+	parent: Control,
+	pill_name: String,
+	sym_id: String,
+	text: String,
+	bg: Color,
+	border: Color,
+	lbl_name: String
+) -> PanelContainer:
+	var p := _UI.panel(parent, _UI.sb(bg, border, 1, 3, 8.0, 3.0), pill_name)
+	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	p.focus_mode = Control.FOCUS_ALL
+	p.mouse_filter = Control.MOUSE_FILTER_STOP
+	var r := _UI.hbox(p, 5)
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var t: Texture2D = UiSymbols.tex(sym_id)
+	if t != null:
+		var ic: TextureRect = _UI.tex_rect(r, t, Vector2(16, 16), TextureRect.STRETCH_KEEP_ASPECT_CENTERED)
+		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var l := _UI.lbl(r, text, 13, Illustrated.BONE, false, &"RowLabel", lbl_name)
+	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.accessibility_name = text
+	return p
+
+
+static func _origin_icon_id(oid: String) -> String:
+	match oid:
+		"tong_mon":
+			return "win_sect"
+		"tan_tu":
+			return "bubble_people"
+		"gia_toc", "noble":
+			return "win_abode"
+	return "sym_karma"
+
+
+static func _make_origin_emblem(sym_id: String, active: bool = false) -> PanelContainer:
+	var bg: Color = Color("#341B12") if active else Color("#24150E")
+	var edge: Color = Illustrated.BRASS if active else Illustrated.BRASS_DIM
+	var p := _UI.panel(null, _UI.sb(bg, edge, 2 if active else 1, 14, 4.0, 4.0), "OriginEmblem")
+	p.custom_minimum_size = Vector2(28, 28)
+	p.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var t: Texture2D = UiSymbols.tex(sym_id)
+	if t != null:
+		var ic: TextureRect = _UI.tex_rect(p, t, Vector2(18, 18), TextureRect.STRETCH_KEEP_ASPECT_CENTERED)
+		ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return p
+
+
+static func _resolve_realm_index(d: Dictionary, realm_text: String) -> int:
+	if d.has("realm_index"):
+		return clampi(int(d.get("realm_index", 0)), 0, 4)
+	var rid: String = UiSymbols.realm_id_from_text(realm_text)
+	if rid != "":
+		var idx: int = UiSymbols.REALM_IDS.find(rid)
+		if idx >= 0:
+			return idx
+	return 0

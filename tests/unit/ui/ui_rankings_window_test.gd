@@ -256,12 +256,18 @@ func test_sect_column_fits_phuong_minh_cung_on_one_line_at_1080p() -> void:
 	assert_true(1110 - fixed_top >= 240, "even Vấn Đỉnh Bảng leaves >= 240px for Name (remaining %d px)" % (1110 - fixed_top))
 
 
+static func _header_text(hdr_node: Control) -> String:
+	var lines: PackedStringArray = []
+	for l in hdr_node.find_children("*", "Label", true, false):
+		lines.append((l as Label).text)
+	for rt in hdr_node.find_children("*", "RichTextLabel", true, false):
+		lines.append((rt as RichTextLabel).get_parsed_text())
+	return "\n".join(lines)
+
+
 func test_wrapped_numeric_headers_bind_with_nbsp_and_option_popups_are_bounded() -> void:
 	var w := _window()
-	var hdr_lines: PackedStringArray = []
-	for l in w.header.find_children("*", "Label", true, false):
-		hdr_lines.append((l as Label).text)
-	var hdr: String = "\n".join(hdr_lines)
+	var hdr: String = _header_text(w.header)
 	assert_true(hdr.contains("power\u00a0"), "Rankings header binds power + number with NBSP: %s" % hdr)
 	assert_true(hdr.contains("4\u00a0of\u00a05"), "Rankings batch header binds panel counts with NBSP: %s" % hdr)
 	assert_true(hdr.contains("52\u00a0fights"), "Rankings batch header binds fight count with NBSP: %s" % hdr)
@@ -281,10 +287,7 @@ func test_wrapped_numeric_headers_bind_with_nbsp_and_option_popups_are_bounded()
 	var av: Dictionary = AbodeScreen.sample_view()
 	av["pending"] = 4
 	ab.show_view(av, "", false)
-	var ab_hdr: PackedStringArray = []
-	for l in ab.header.find_children("*", "Label", true, false):
-		ab_hdr.append((l as Label).text)
-	var ab_txt: String = "\n".join(ab_hdr)
+	var ab_txt: String = _header_text(ab.header)
 	assert_true(ab_txt.contains("Grade\u00a03"), "Abode header binds Grade + number with NBSP: %s" % ab_txt)
 	assert_true(ab_txt.contains("3\u00a0of\u00a03\u00a0slots"), "Abode header binds slots with NBSP: %s" % ab_txt)
 	assert_true(ab_txt.contains("upkeep\u00a040"), "Abode header binds upkeep with NBSP: %s" % ab_txt)

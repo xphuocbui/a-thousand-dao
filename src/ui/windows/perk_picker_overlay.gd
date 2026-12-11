@@ -119,6 +119,7 @@ var _card_order: Array[String] = []
 var _grid_cols: int = 3
 
 var _root_box := VBoxContainer.new()
+var _ceremony_banner := PanelContainer.new()
 var _title_lbl := Label.new()
 var _mode_badge := PanelContainer.new()
 var _mode_badge_lbl := Label.new()
@@ -503,13 +504,21 @@ func fit_viewport(w: float = 0.0, h: float = 0.0) -> void:
 	var target_w: float = clampf(vw - SAFE_HORIZ_MARGIN, 560.0, max_w)
 	custom_minimum_size.x = target_w
 	var inner_w: float = target_w - 40.0
-	for lbl in [_subtitle_lbl, _held_lbl, _resume_lbl, _status_lbl, _error_lbl]:
-		(lbl as Control).custom_minimum_size.x = inner_w
-	_root_box.add_theme_constant_override("separation", 5 if compact else 9)
+	var banner_inner_w: float = maxf(240.0, target_w - 72.0)
+	_subtitle_lbl.custom_minimum_size.x = banner_inner_w
+	_held_lbl.custom_minimum_size.x = banner_inner_w
+	_resume_lbl.custom_minimum_size.x = maxf(220.0, target_w - 84.0)
+	_status_lbl.custom_minimum_size.x = inner_w
+	_error_lbl.custom_minimum_size.x = inner_w
+	_ceremony_banner.add_theme_stylebox_override(
+		&"panel",
+		_UI.sb(Color("#24150E"), Illustrated.BRASS, 2, 4, 10.0 if compact else 14.0, 5.0 if compact else 8.0)
+	)
+	_root_box.add_theme_constant_override("separation", 4 if compact else 8)
 	_grid.add_theme_constant_override("h_separation", 8 if compact else 12)
 	_grid.add_theme_constant_override("v_separation", 6 if compact else 12)
 	_resume_banner.add_theme_stylebox_override(
-		&"panel", Illustrated.box(RESUME_BG, RESUME_BORDER, 2, 5.0 if compact else 8.0, 3)
+		&"panel", Illustrated.box(RESUME_BG, RESUME_BORDER, 2, 4.0 if compact else 7.0, 3)
 	)
 	var max_modal_h: float = maxf(340.0, vh - SAFE_VERT_RESERVE)
 	# Compute exact chrome height (panel margins, header, resume banner, held note, status, footer)
@@ -517,7 +526,7 @@ func fit_viewport(w: float = 0.0, h: float = 0.0) -> void:
 	# inflates height to 1-char-wide column estimates.
 	_scroll.custom_minimum_size = Vector2(target_w - 28.0, 0.0)
 	var chrome_h: float = get_combined_minimum_size().y
-	var max_scroll_h: float = maxf(180.0, max_modal_h - chrome_h)
+	var max_scroll_h: float = maxf(160.0, max_modal_h - chrome_h)
 	var rows: int = ceili(float(maxi(1, _card_order.size())) / float(maxi(1, _grid_cols)))
 	var est_row_h: float = 265.0 if rows == 1 else (180.0 if compact else 225.0)
 	var est_grid_h: float = float(rows) * est_row_h + float(maxi(0, rows - 1)) * (6.0 if compact else 12.0) + 12.0
@@ -536,40 +545,80 @@ func _build_shell() -> void:
 	_root_box.add_theme_constant_override("separation", 8)
 	add_child(_root_box)
 
-	# Header row: Title + Mode/Count badge
-	var head_row := _UI.hbox(_root_box, 10, "HeaderRow")
+	# Carved dark-rosewood & brass ceremony banner
+	_ceremony_banner.name = "CeremonyBanner"
+	_UI.ctl(
+		_ceremony_banner,
+		{"sfh": Control.SIZE_EXPAND_FILL, "sb": _UI.sb(Color("#24150E"), Illustrated.BRASS, 2, 4, 14.0, 8.0)}
+	)
+	_root_box.add_child(_ceremony_banner)
+	var banner_col := _UI.vbox(_ceremony_banner, 3, "CeremonyBannerCol", true)
+
+	# Header row: Karma emblem + Title + Mode/Count badge
+	var head_row := _UI.hbox(banner_col, 10, "HeaderRow", true)
+	var emblem_frame := _UI.panel(head_row, _UI.sb(Color("#1A0F0A"), Illustrated.BRASS, 1, 17, 3.0, 3.0), "HeaderKarmaEmblem")
+	emblem_frame.custom_minimum_size = Vector2(34, 34)
+	emblem_frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	emblem_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var karma_tex: Texture2D = UiSymbols.tex("sym_karma")
+	if karma_tex != null:
+		var karma_ic: TextureRect = _UI.tex_rect(
+			emblem_frame, karma_tex, Vector2(28, 28), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "HeaderKarmaIcon"
+		)
+		karma_ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		karma_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		karma_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_title_lbl.name = "PickerTitle"
 	_title_lbl.theme_type_variation = &"TitleLabel"
 	_title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_title_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_title_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_title_lbl.add_theme_color_override(&"font_color", Illustrated.BONE)
 	head_row.add_child(_title_lbl)
 	_mode_badge.name = "ModeBadge"
 	_UI.ctl(
-		_mode_badge, {"sfv": Control.SIZE_SHRINK_CENTER, "sb": Illustrated.box(BADGE_BG, Illustrated.BRASS, 1, 5.0, 3)}
+		_mode_badge, {"sfv": Control.SIZE_SHRINK_CENTER, "sb": _UI.sb(Color("#1A0F0A"), Illustrated.BRASS, 1, 3, 7.0, 3.0)}
 	)
+	var badge_row := _UI.hbox(_mode_badge, 5)
+	badge_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var star_tex: Texture2D = UiSymbols.tex("status_star")
+	if star_tex != null:
+		var star_ic: TextureRect = _UI.tex_rect(
+			badge_row, star_tex, Vector2(14, 14), TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		)
+		star_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		star_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_mode_badge_lbl.name = "ModeBadgeLabel"
-	_UI.ctl(_mode_badge_lbl, {"fc": Illustrated.BONE, "fs": 14})
-	_mode_badge.add_child(_mode_badge_lbl)
+	_UI.ctl(_mode_badge_lbl, {"fc": Illustrated.BONE, "fs": 13})
+	_mode_badge_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	badge_row.add_child(_mode_badge_lbl)
 	head_row.add_child(_mode_badge)
 	_subtitle_lbl.name = "PickerSubtitle"
 	_subtitle_lbl.theme_type_variation = &"RowLabel"
 	_subtitle_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_root_box.add_child(_subtitle_lbl)
+	_subtitle_lbl.add_theme_color_override(&"font_color", Color("#DEC89A"))
+	banner_col.add_child(_subtitle_lbl)
 	_held_lbl.name = "HeldPerksNote"
 	_held_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_UI.ctl(_held_lbl, {"fs": 14, "fc": Illustrated.GILT, "vis": false})
-	_root_box.add_child(_held_lbl)
+	_UI.ctl(_held_lbl, {"fs": 13, "fc": Illustrated.BRASS, "vis": false})
+	banner_col.add_child(_held_lbl)
 
 	# Reload-safe resume banner (visible strictly when reopened via MapScreen._on_load_done())
 	_resume_banner.name = "ResumeBanner"
-	_UI.ctl(_resume_banner, {"sb": Illustrated.box(RESUME_BG, RESUME_BORDER, 2, 8.0, 3), "vis": false})
+	_UI.ctl(_resume_banner, {"sb": Illustrated.box(RESUME_BG, RESUME_BORDER, 2, 7.0, 3), "vis": false})
+	var res_row := _UI.hbox(_resume_banner, 6, "", true)
+	res_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if karma_tex != null:
+		var ric: TextureRect = _UI.tex_rect(res_row, karma_tex, Vector2(16, 16), TextureRect.STRETCH_KEEP_ASPECT_CENTERED)
+		ric.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		ric.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_resume_lbl.name = "ResumeBannerLabel"
 	_resume_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_UI.ctl(_resume_lbl, {"sfh": Control.SIZE_EXPAND_FILL, "fc": Color("#F5E6C4"), "fs": 14})
+	_UI.ctl(_resume_lbl, {"sfh": Control.SIZE_EXPAND_FILL, "fc": Color("#F5E6C4"), "fs": 13})
 	_resume_lbl.accessibility_live = AccessibilityServer.LIVE_POLITE
-	_resume_banner.add_child(_resume_lbl)
+	res_row.add_child(_resume_lbl)
 	_root_box.add_child(_resume_banner)
-	_root_box.add_child(HSeparator.new())
+	_UI.filigree_rule(_root_box, 8.0, "HeaderFiligree")
 
 	# Scrollable card grid (strictly never horizontal scrollbars)
 	_scroll.name = "CardScroll"
@@ -584,7 +633,7 @@ func _build_shell() -> void:
 	_grid.add_theme_constant_override("h_separation", 10)
 	_grid.add_theme_constant_override("v_separation", 10)
 	pad.add_child(_grid)
-	_root_box.add_child(HSeparator.new())
+	_UI.filigree_rule(_root_box, 8.0, "FooterFiligree")
 
 	# Status + Assertive Error lines
 	_status_lbl.name = "PickerStatus"
@@ -708,17 +757,22 @@ func _make_perk_card(pd: Dictionary, compact_card: bool) -> PanelContainer:
 	var pdesc: String = str(pd.get("desc", ""))
 	var effects: Array = Array(pd.get("effects", []))
 	var notes: Array = Array(pd.get("notes", []))
+	var is_premier: bool = _is_premier_perk(pd)
 	var card := _UI.panel(null, null, "PerkCard_" + pid, true, true)
 	_UI.ctl(card, {"fm": Control.FOCUS_ALL, "mf": Control.MOUSE_FILTER_STOP})
 	card.set_meta(&"perk_id", pid)
 	card.set_meta(&"perk_name", pname)
 	card.set_meta(&"hovered", false)
+	if is_premier:
+		_add_corner_flourishes(card)
 	var col := _UI.vbox(card, 3 if compact_card else 6, "CardCol", true, true)
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var top_row := _UI.hbox(col, 6)
+	var top_row := _UI.hbox(col, 8)
 	top_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top_row.add_child(_make_perk_emblem(_perk_emblem_icon_id(pd), is_premier))
 	var title := _UI.wlbl(null, pname, 0, null, &"HeadingLabel", "CardTitle", true)
 	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	if compact_card:
 		title.add_theme_font_size_override("font_size", 16)
 	top_row.add_child(title)
@@ -726,18 +780,19 @@ func _make_perk_card(pd: Dictionary, compact_card: bool) -> PanelContainer:
 		_UI.lbl(top_row, _t("ui.perk.label"), 16, Illustrated.CINNABAR, false, &"", "SelectedMark"),
 		{"mf": Control.MOUSE_FILTER_IGNORE, "vis": false}
 	)
-	var rule := ColorRect.new()
-	rule.color = Color(Illustrated.SEPIA, 0.55)
-	_UI.ctl(rule, {"min": Vector2(0, 1), "mf": Control.MOUSE_FILTER_IGNORE})
-	col.add_child(rule)
+	_UI.filigree_rule(col, 6.0 if compact_card else 8.0, "CardFiligree")
 	var fx_box := _UI.vbox(col, 2 if compact_card else 3, "EffectsBox")
 	fx_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var fx_fs: int = 13 if compact_card else 14
 	for raw_line in effects:
 		var pill := _UI.panel(
 			fx_box, Illustrated.recess(PILL_BG, Color(Illustrated.SEPIA, 0.7), 1, 2.0 if compact_card else 4.0, 2)
 		)
 		pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var fl := _UI.wlbl(pill, "• " + str(raw_line), 13 if compact_card else 14, Illustrated.INK, &"", "", true)
+		var fl: RichTextLabel = _UI.rtxt(
+			pill, _decorate_perk_effect(str(raw_line), fx_fs), fx_fs, Illustrated.INK, true, "", true
+		)
+		fl.theme_type_variation = &"PaperRichText"
 		fl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_UI.ctl(
 		_UI.wlbl(col, pdesc, 13 if compact_card else 14, Color(Illustrated.INK, 0.88), &"", "CardDesc", true),
@@ -761,6 +816,161 @@ func _make_perk_card(pd: Dictionary, compact_card: bool) -> PanelContainer:
 	card.focus_entered.connect(_on_card_focus_changed.bind(pid, true))
 	card.focus_exited.connect(_on_card_focus_changed.bind(pid, false))
 	return card
+
+
+static func _is_premier_perk(pd: Dictionary) -> bool:
+	var rar: String = str(pd.get("rarity", pd.get("tier", ""))).strip_edges().to_lower()
+	if rar in ["gold", "mythic", "rare", "legendary", "epic"]:
+		return true
+	if rar.is_valid_int() and int(rar) >= 2:
+		return true
+	var pid: String = str(pd.get("id", ""))
+	return pid in ["dao_cot", "bat_diet_dao_tam", "thien_do_ky_duyen", "linh_can_thuan_tinh"]
+
+
+static func _add_corner_flourishes(card: PanelContainer) -> void:
+	var c_tex: Texture2D = UiSymbols.ornament_tex("corner_flourish_brass", true)
+	if c_tex == null:
+		return
+	var host := Control.new()
+	host.name = "CardFlourishes"
+	host.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	host.custom_minimum_size = Vector2.ZERO
+	host.modulate = Color(1.0, 1.0, 1.0, 0.55)
+	for spec in [
+		["CornerTL", 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 16.0, 16.0, false, false],
+		["CornerTR", 1.0, 0.0, 1.0, 0.0, -16.0, 0.0, 0.0, 16.0, true, false],
+		["CornerBL", 0.0, 1.0, 0.0, 1.0, 0.0, -16.0, 16.0, 0.0, false, true],
+		["CornerBR", 1.0, 1.0, 1.0, 1.0, -16.0, -16.0, 0.0, 0.0, true, true],
+	]:
+		var tr := TextureRect.new()
+		tr.name = str(spec[0])
+		tr.texture = c_tex
+		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		tr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		tr.anchor_left = float(spec[1])
+		tr.anchor_top = float(spec[2])
+		tr.anchor_right = float(spec[3])
+		tr.anchor_bottom = float(spec[4])
+		tr.offset_left = float(spec[5])
+		tr.offset_top = float(spec[6])
+		tr.offset_right = float(spec[7])
+		tr.offset_bottom = float(spec[8])
+		tr.flip_h = bool(spec[9])
+		tr.flip_v = bool(spec[10])
+		tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		host.add_child(tr)
+	card.add_child(host)
+
+
+static func _perk_emblem_icon_id(pd: Dictionary) -> String:
+	var pid: String = str(pd.get("id", "")).strip_edges().to_lower()
+	match pid:
+		"dao_cot":
+			return "sym_breakthrough"
+		"bat_diet_dao_tam":
+			return "tp_dao_tam"
+		"to_truyen_linh_dien":
+			return "sym_herb"
+		"co_ngoc_tan_hon":
+			return "tp_ngo_tinh"
+		"thien_do_ky_duyen":
+			return "tp_khi_van"
+		"dan_tam":
+			return "sym_alchemy"
+		"tho_nguyen":
+			return "lifespan"
+		"linh_can_thuan_tinh":
+			return "sym_dao_mark"
+	var blob_parts: PackedStringArray = PackedStringArray([pid, str(pd.get("category", ""))])
+	for raw_t in Array(pd.get("tags", [])):
+		blob_parts.append(str(raw_t))
+	for raw_fx in Array(pd.get("effects", [])):
+		blob_parts.append(str(raw_fx))
+	var blob: String = TextNorm.fold(" ".join(blob_parts))
+	if blob.contains("can cot") or blob.contains("can_cot") or blob.contains("physique"):
+		return "tp_can_cot"
+	if blob.contains("ngo tinh") or blob.contains("ngo_tinh") or blob.contains("comprehension"):
+		return "tp_ngo_tinh"
+	if blob.contains("than hon") or blob.contains("than_hon") or blob.contains("soul"):
+		return "tp_than_hon"
+	if blob.contains("dao tam") or blob.contains("dao_tam") or blob.contains("dao heart"):
+		return "tp_dao_tam"
+	if blob.contains("khi van") or blob.contains("khi_van") or blob.contains("fortune") or blob.contains("co duyen"):
+		return "tp_khi_van"
+	if blob.contains("mi luc") or blob.contains("mi_luc") or blob.contains("presence") or blob.contains("charm"):
+		return "tp_mi_luc"
+	if blob.contains("tho nguyen") or blob.contains("tho_nguyen") or blob.contains("lifespan"):
+		return "lifespan"
+	if blob.contains("breakthrough") or blob.contains("dot pha"):
+		return "sym_breakthrough"
+	if blob.contains("cultivation") or blob.contains("tu vi"):
+		return "cultivation"
+	if blob.contains("dao mark") or blob.contains("dao_mark") or blob.contains("linh can") or blob.contains("root"):
+		return "sym_dao_mark"
+	if blob.contains("alchemy") or blob.contains("luyen dan") or blob.contains("pill"):
+		return "sym_alchemy"
+	if blob.contains("forge") or blob.contains("craft") or blob.contains("artifact"):
+		return "sym_forge"
+	if blob.contains("beast") or blob.contains("linh thu"):
+		return "win_beasts"
+	if blob.contains("linh thach") or blob.contains("spirit stone") or blob.contains("wealth"):
+		return "linh_thach"
+	if blob.contains("karma") or blob.contains("nghiep") or blob.contains("fate"):
+		return "sym_karma"
+	return "status_star"
+
+
+static func _make_perk_emblem(sym_id: String, is_premier: bool = false) -> PanelContainer:
+	var bg: Color = Color("#2C190F") if is_premier else Color("#24150E")
+	var edge: Color = Color("#DFB967") if is_premier else Illustrated.BRASS
+	var med := _UI.panel(null, _UI.sb(bg, edge, 2, 22, 5.0, 5.0), "PerkEmblem")
+	med.custom_minimum_size = Vector2(44, 44)
+	med.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	med.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	med.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var t: Texture2D = UiSymbols.tex(sym_id)
+	if t == null:
+		t = UiSymbols.tex("status_star")
+	if t != null:
+		var ic: TextureRect = _UI.tex_rect(
+			med, t, Vector2(30, 30), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "PerkEmblemIcon"
+		)
+		ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return med
+
+
+static func _decorate_perk_effect(raw_line: String, fs: int) -> String:
+	var dec: String = UiSymbols.auto_decorate_line(raw_line, fs, true)
+	if dec.begins_with("[img "):
+		return dec
+	var folded: String = TextNorm.fold(raw_line)
+	var extra_sym: String = ""
+	if folded.contains("breakthrough") or folded.contains("dot pha"):
+		extra_sym = "sym_breakthrough"
+	elif folded.contains("safe failure") or folded.contains("an toan") or folded.contains("shield"):
+		extra_sym = "status_shield"
+	elif folded.contains("herb") or folded.contains("field") or folded.contains("linh dien") or folded.contains("duoc"):
+		extra_sym = "sym_herb"
+	elif folded.contains("alchemy") or folded.contains("luyen dan"):
+		extra_sym = "sym_alchemy"
+	elif folded.contains("pill") or folded.contains("dan duoc"):
+		extra_sym = "sym_pill"
+	elif folded.contains("fortuitous") or folded.contains("co duyen"):
+		extra_sym = "tp_khi_van"
+	elif folded.contains("purity") or folded.contains("linh can") or folded.contains("root"):
+		extra_sym = "sym_dao_mark"
+	elif folded.contains("forge") or folded.contains("artifact"):
+		extra_sym = "sym_forge"
+	elif folded.contains("beast") or folded.contains("linh thu"):
+		extra_sym = "win_beasts"
+	else:
+		extra_sym = "status_star"
+	var bb_ic: String = UiSymbols.bb(extra_sym, UiSymbols.icon_px(fs))
+	return ("%s %s" % [bb_ic, dec]) if bb_ic != "" else dec
 
 
 func _on_card_gui_input(event: InputEvent, pid: String) -> void:

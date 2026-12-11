@@ -478,8 +478,13 @@ func test_province_economy_sorts_descending_formats_lt_hit_targets_and_dedups_ti
 		# R2 #5: LocaleFormat + LT unit on class totals, row outputs, and tooltips
 		var herb_card: PanelContainer = w.body.find_child("ClassProdCard_herb1", true, false) as PanelContainer
 		var herb_hdr: HBoxContainer = herb_card.find_child("ClassHeader_herb1", true, false) as HBoxContainer
-		var hdr_val_lbl: Label = herb_hdr.get_child(herb_hdr.get_child_count() - 1) as Label
-		assert_eq(hdr_val_lbl.text, "1,500 LT", "class seasonal total uses LocaleFormat + LT")
+		var hdr_val_node: Node = herb_hdr.get_child(herb_hdr.get_child_count() - 1)
+		var hdr_val_txt: String = (
+			(hdr_val_node as RichTextLabel).get_parsed_text().strip_edges()
+			if hdr_val_node is RichTextLabel
+			else ((hdr_val_node as Label).text.strip_edges() if hdr_val_node is Label else "")
+		)
+		assert_eq(hdr_val_txt, "1,500 LT", "class seasonal total uses LocaleFormat + LT")
 
 		var herb_item: PanelContainer = w.body.find_child("TradeGoodItem_ngung_khi_thao", true, false) as PanelContainer
 		var good_out: Label = herb_item.find_child("GoodOutput", true, false) as Label

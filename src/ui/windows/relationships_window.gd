@@ -12,6 +12,18 @@ extends GameWindow
 var cfg: Dictionary = {}
 
 const GROUPS := [["pinned", "Pinned"], ["feud", "Feuds"], ["soft", "Soft ties and debts"], ["met", "Met, no tie"]]
+const GROUP_CHIP_ICONS := {
+	"pinned": "status_star",
+	"feud": "tie_feud",
+	"soft": "tie_debt",
+	"met": "bubble_people",
+}
+const GROUP_SECTION_ICONS := {
+	"pinned": "win_relationships",
+	"feud": "tie_feud",
+	"soft": "tie_debt",
+	"met": "bubble_people",
+}
 const SORTS := ["kind", "strength", "name", "realm"]
 const DIRECTIONS := {
 	"toward_you": "toward you", "toward_them": "toward them", "you_owe": "you owe", "they_owe": "they owe"
@@ -143,7 +155,15 @@ func _build() -> void:
 		line(_t("ui.rel.relationships_are_switched_off_in_this_build"))
 		return
 	header.add_theme_constant_override("separation", 3)
-	var summary_row := _UI.hbox(header, 12)
+	var summary_row := _UI.hbox(header, 10)
+	var cap_group := _UI.hbox(summary_row, 6, "CapSummaryGroup")
+	var rel_ic_tex: Texture2D = UiSymbols.tex("win_relationships")
+	if rel_ic_tex != null:
+		var rel_ic: TextureRect = _UI.tex_rect(
+			cap_group, rel_ic_tex, Vector2(18, 18), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "HeaderRelationshipsIcon"
+		)
+		rel_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		rel_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var cap_txt: String = (
 		_t("ui.rel.ties", {"p0": int(v.get("held", 0)), "p1": int(v.get("cap", 0))})
 		+ (
@@ -154,7 +174,8 @@ func _build() -> void:
 		+ "  ·  "
 		+ _t("ui.rel.soft_slots", {"p0": int(v.get("soft_used", 0)), "p1": int(v.get("soft_limit", 0))})
 	)
-	var cap_line := _UI.lbl(summary_row, cap_txt, 0, Illustrated.INK, false, &"RowLabel")
+	var cap_line := _UI.lbl(cap_group, cap_txt, 0, Illustrated.INK, false, &"RowLabel")
+	cap_line.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	TooltipLayer.set_tip(
 		cap_line, {"title": _t("ui.rel.the_cap"), "summary": _t("ui.rel.pinned_ties_kin_master_and_disciple_sworn_si")}
 	)
@@ -194,23 +215,26 @@ func _build() -> void:
 	search_row.add_child(sort)
 	var tools := _UI.hflow(header, 4, 4)
 	for g in GROUPS:
-		var chip := _UI.btn(tools, _t_dyn(str(g[1])), Callable(), "Chip_" + str(g[0]))
-		_UI.ctl(chip, {"toggle": true, "pressed": not _groups_off.has(str(g[0]))})
+		var gk_chip: String = str(g[0])
+		var chip := _UI.btn(tools, _t_dyn(str(g[1])), Callable(), "Chip_" + gk_chip)
+		_UI.ctl(chip, {"toggle": true, "pressed": not _groups_off.has(gk_chip)})
+		_set_btn_icon(chip, str(GROUP_CHIP_ICONS.get(gk_chip, "")), 15)
 		chip.modulate.a = 1.0 if chip.button_pressed else 0.6
-		chip.toggled.connect(_on_chip.bind(str(g[0])))
+		chip.toggled.connect(_on_chip.bind(gk_chip))
 	var ties: Array = Array(v.get("ties", []))
 	if ties.is_empty():
 		line(_t("ui.rel.you_hold_no_ties_yet"))
 	var ground: VBoxContainer = Illustrated.ground(body, 6)
 	for g in GROUPS:
 		var gk: String = str(g[0])
+		var sec_ic: String = str(GROUP_SECTION_ICONS.get(gk, "win_relationships"))
 		if _groups_off.has(gk):
-			var off: VBoxContainer = section_in(ground, gk, _t_dyn(str(g[1])))  # sections never vanish (pattern library)
+			var off: VBoxContainer = section_in(ground, gk, _t_dyn(str(g[1])), true, sec_ic)  # sections never vanish (pattern library)
 			line("  " + _t("ui.rel.hidden_by_the_filter"), off)
 			continue
 		var rows: Array = Array(v.get("met", [])) if gk == "met" else ties.filter(func(t): return str(t.group) == gk)
 		rows.sort_custom(_sorter(gk))
-		var box: VBoxContainer = section_in(ground, gk, "%s (%d)" % [_t_dyn(str(g[1])), rows.size()])
+		var box: VBoxContainer = section_in(ground, gk, "%s (%d)" % [_t_dyn(str(g[1])), rows.size()], true, sec_ic)
 		if rows.is_empty():
 			line("  " + _t("ui.fight.none"), box)
 			continue
@@ -220,8 +244,67 @@ func _build() -> void:
 				_met_row(r, grid)
 			else:
 				_tie_row(r, grid)
-	bar_open(_t("ui.map.character"), "character")
+	_set_btn_icon(bar_open(_t("ui.map.character"), "character"), "win_character", 15)
 	_on_search(_search.text)
+
+
+static func _set_btn_icon(b: Button, sym_id: String, px: int = 15, sep: int = 5) -> void:
+	if b == null or sym_id == "":
+		return
+	var t: Texture2D = UiSymbols.tex(sym_id)
+	if t == null:
+		return
+	b.icon = t
+	b.add_theme_constant_override(&"icon_max_width", px)
+	b.add_theme_constant_override(&"h_separation", sep)
+
+
+static func _attitude_color(att: int) -> Color:
+	if att > 0:
+		return RosewoodTheme.SEMANTIC_GOOD_PAPER
+	if att < 0:
+		return RosewoodTheme.SEMANTIC_BAD_PAPER
+	return Illustrated.GILT
+
+
+static func _make_attitude_bar(att: int) -> PanelContainer:
+	var frame := PanelContainer.new()
+	frame.name = "AttitudeMiniBar"
+	frame.custom_minimum_size = Vector2(56, 6)
+	frame.size_flags_horizontal = Control.SIZE_SHRINK_END
+	frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.add_theme_stylebox_override(&"panel", Illustrated.recess(Color("#3A2A1C"), Illustrated.BRASS_DIM, 1, 0.0, 2))
+	var fill := Control.new()
+	fill.custom_minimum_size = Vector2(54, 4)
+	fill.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	fill.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var clamped_att: int = clampi(att, -100, 100)
+	fill.draw.connect(
+		func():
+			var w: float = fill.size.x
+			var h: float = fill.size.y
+			var mid: float = w * 0.5
+			if clamped_att > 0:
+				var fw: float = (float(clamped_att) / 100.0) * mid
+				fill.draw_rect(Rect2(mid, 0.0, fw, h), Color("#36A864"))
+			elif clamped_att < 0:
+				var fw: float = (float(-clamped_att) / 100.0) * mid
+				fill.draw_rect(Rect2(mid - fw, 0.0, fw, h), Color("#D94A4E"))
+			fill.draw_rect(Rect2(mid - 0.5, 0.0, 1.0, h), Illustrated.BRASS)
+	)
+	frame.add_child(fill)
+	return frame
+
+
+static func _realm_index_from_row(d: Dictionary) -> int:
+	if d.has("realm_index"):
+		return clampi(int(d.get("realm_index", 0)), 0, 4)
+	var rid: String = UiSymbols.realm_id_from_text(str(d.get("realm", "")))
+	if rid != "":
+		return UiSymbols.REALM_IDS.find(rid)
+	return -1
 
 
 func _sorter(group: String) -> Callable:
@@ -296,27 +379,72 @@ func _card(
 	name.pressed.connect(func(): open_requested.emit("person", id, ""))
 	name.accessibility_name = _t("ui.rel.open", {"p0": name_text})
 	top_row.add_child(name)
+	var mood_box := _UI.vbox(top_row, 2, "MoodBox")
+	mood_box.size_flags_horizontal = Control.SIZE_SHRINK_END
+	mood_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var mood := _UI.lbl(
-		top_row,
+		mood_box,
 		(
 			"%s %+d" % [_t_dyn(str(d.get("band_word", ""))), att]
 			+ ("" if bool(d.get("alive", true)) else " · " + _t("ui.outliner.died"))
 		),
 		0,
-		Color(Illustrated.INK, 0.85),
+		_attitude_color(att),
 		false,
-		&"RowLabel"
+		&"RowLabel",
+		"AttitudeLabel"
 	)
+	mood.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	mood.size_flags_horizontal = Control.SIZE_SHRINK_END
-	var who := Label.new()
-	who.text = " · ".join(
-		[str(d.get("realm", "")), str(d.get("sect", "")) if str(d.get("sect", "")) != "" else _t("ui.rank.loose_cultivator"), (_t("ui.rel.at", {"p0": str(d.place)})) if str(d.get("place", "")) != "" else ""].filter(
-			func(x): return str(x) != ""
-		)
-	)
-	who.theme_type_variation = &"RowLabel"
-	who.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	col.add_child(who)
+	mood_box.add_child(_make_attitude_bar(att))
+	var who_flow := _UI.hflow(col, 4, 2, "WhoMeta")
+	var realm_s: String = str(d.get("realm", ""))
+	var sect_s: String = str(d.get("sect", ""))
+	var place_s: String = str(d.get("place", ""))
+	var has_prev_chip: bool = false
+	if realm_s != "":
+		var rchip := _UI.hbox(who_flow, 3)
+		var ridx: int = _realm_index_from_row(d)
+		if ridx >= 0:
+			var rtex: Texture2D = UiSymbols.realm_tex(ridx)
+			if rtex != null:
+				var ric: TextureRect = _UI.tex_rect(
+					rchip, rtex, Vector2(20, 20), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "NpcRealmCrest"
+				)
+				ric.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+				ric.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var rlbl := _UI.lbl(rchip, realm_s, 0, null, false, &"RowLabel")
+		rlbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		has_prev_chip = true
+	var sect_display: String = sect_s if sect_s != "" else _t("ui.rank.loose_cultivator")
+	if sect_display != "":
+		var schip := _UI.hbox(who_flow, 3)
+		if has_prev_chip:
+			var dot1 := _UI.lbl(schip, "·", 0, Color(Illustrated.INK, 0.65), false, &"RowLabel")
+			dot1.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		if sect_s != "":
+			var stex: Texture2D = UiSymbols.tex("sect")
+			if stex != null:
+				var sic: TextureRect = _UI.tex_rect(schip, stex, Vector2(14, 14))
+				sic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+				sic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var slbl := _UI.lbl(schip, sect_display, 0, null, false, &"RowLabel")
+		slbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		has_prev_chip = true
+	if place_s != "":
+		var pchip := _UI.hbox(who_flow, 3)
+		if has_prev_chip:
+			var dot2 := _UI.lbl(pchip, "·", 0, Color(Illustrated.INK, 0.65), false, &"RowLabel")
+			dot2.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var ptex: Texture2D = UiSymbols.tex("win_places")
+		if ptex != null:
+			var pic: TextureRect = _UI.tex_rect(
+				pchip, ptex, Vector2(14, 14), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "NpcPlaceIcon"
+			)
+			pic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var plbl := _UI.lbl(pchip, _t("ui.rel.at", {"p0": place_s}), 0, null, false, &"RowLabel")
+		plbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	if not badges.is_empty():
 		var simple_flow: HFlowContainer = null
 		for b in badges:
@@ -393,7 +521,10 @@ func _tie_row(t: Dictionary, parent: Control) -> void:
 			)
 		)
 	if str(t.get("favour", "")) != "":
-		badges.append([_t("ui.rel.favour_owed", {"p0": str(t.favour)}), BADGE.debt, "", ""])
+		var fav_icon: String = UiSymbols.path("status_star")
+		if fav_icon == "":
+			fav_icon = UiSymbols.path("tie_debt")
+		badges.append([_t("ui.rel.favour_owed", {"p0": str(t.favour)}), BADGE.debt, fav_icon, ""])
 	var pid: String = str(t.partner_id)
 	var card: PanelContainer = _card(
 		parent, "Tie_" + pid, pid, str(t.partner), t, badges, int(t.get("attitude", 0)), 50.0 if compact else 56.0

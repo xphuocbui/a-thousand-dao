@@ -70,10 +70,62 @@ const NEW_GAME_ORIGINS := [
 	{"id": "gia_toc", "name": "Con cháu gia tộc", "desc": "Minor clan heir: more linh thạch and a growing herb field."},
 ]
 const SCRIM_COLOR := Color(0.04, 0.02, 0.01, 0.60)
+const HEADER_PLAQUE_BG := Color("#24150E")
 const MENU_BANNER_HEIGHT := 150.0
-const MENU_BANNER_HEIGHT_COMPACT := 70.0
+const MENU_BANNER_HEIGHT_COMPACT := 60.0
 const COMPACT_HEIGHT := 760.0
 const COMPACT_SUBPAGE_RESERVE := 350.0
+const SEASON_SYMS := ["season_spring", "season_summer", "season_autumn", "season_winter"]
+
+const SETTING_ICONS := {
+	"ui_scale": "zoom_fit",
+	"reduced_motion": "status_shield",
+	"colourblind": "sym_dao_mark",
+	"tooltip_delay": "sym_time",
+	"tooltip_lock_delay": "sym_time",
+	"tooltip_close_grace": "sym_time",
+	"lock_timer": "status_lock",
+	"lock_middle": "status_lock",
+	"lock_click": "status_lock",
+	"letter_hotkeys": "sym_scroll",
+	"borders": "win_provinces",
+	"fight_formation_diagram": "sym_formation",
+	"outliner_open": "win_places",
+	"spirit_stone_format": "lt",
+	"new_player_hints": "status_star",
+	"audio_mute": "sym_event",
+	"audio_master": "sym_event",
+	"audio_music": "sym_event",
+	"audio_ambience": "sym_event",
+	"audio_sfx": "sym_event",
+	"audio_ui": "sym_event",
+	"locale": "win_wiki",
+}
+
+const SETTING_GROUPS := {
+	"ui_scale": "display",
+	"reduced_motion": "display",
+	"colourblind": "display",
+	"tooltip_delay": "tooltips",
+	"tooltip_lock_delay": "tooltips",
+	"tooltip_close_grace": "tooltips",
+	"lock_timer": "tooltips",
+	"lock_middle": "tooltips",
+	"lock_click": "tooltips",
+	"letter_hotkeys": "gameplay",
+	"borders": "gameplay",
+	"fight_formation_diagram": "gameplay",
+	"outliner_open": "gameplay",
+	"spirit_stone_format": "gameplay",
+	"new_player_hints": "gameplay",
+	"audio_mute": "audio_lang",
+	"audio_master": "audio_lang",
+	"audio_music": "audio_lang",
+	"audio_ambience": "audio_lang",
+	"audio_sfx": "audio_lang",
+	"audio_ui": "audio_lang",
+	"locale": "audio_lang",
+}
 const SCROLL_TRACK_BG := Color(0.165, 0.102, 0.071, 0.22)
 const SCROLL_TRACK_BORDER := Color(0.369, 0.263, 0.086, 0.35)
 const SCROLL_THUMB_BG := Color("#9E7C40")
@@ -107,6 +159,9 @@ var saves_cfg: Dictionary = {
 var menu_dim: ColorRect = null
 
 var _page: String = "menu"
+var _header_plaque := PanelContainer.new()
+var _header_emblem_frame := PanelContainer.new()
+var _header_emblem := TextureRect.new()
 var _title := Label.new()
 var _close := Button.new()
 var _body := VBoxContainer.new()
@@ -154,10 +209,44 @@ func _init() -> void:
 	_root_box = box
 	box.add_theme_constant_override("separation", 8)
 	add_child(box)
-	var frame := HBoxContainer.new()
+	_header_plaque.name = "HeaderPlaque"
+	_header_plaque.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var plaque_sb: StyleBoxFlat = _UI.sb(
+		HEADER_PLAQUE_BG, Illustrated.BRASS, 1, 3, 10.0, 4.0, 2, Color(0.05, 0.03, 0.02, 0.35)
+	)
+	plaque_sb.border_width_bottom = 2
+	_header_plaque.add_theme_stylebox_override(&"panel", plaque_sb)
+	box.add_child(_header_plaque)
+
+	var frame := _UI.hbox(_header_plaque, 8, "HeaderRow", true)
+	_header_emblem_frame.name = "HeaderEmblemFrame"
+	_header_emblem_frame.add_theme_stylebox_override(
+		&"panel", _UI.sb(Color("#1A0F0A"), Illustrated.BRASS_DIM, 1, 3, 2.0, 2.0)
+	)
+	_header_emblem_frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_header_emblem_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.add_child(_header_emblem_frame)
+
+	_header_emblem.name = "HeaderEmblem"
+	_header_emblem.texture = UiSymbols.tex("win_character")
+	_header_emblem.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_header_emblem.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_header_emblem.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_header_emblem.custom_minimum_size = Vector2(24, 24)
+	_header_emblem.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_header_emblem.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_header_emblem_frame.add_child(_header_emblem)
+
+	_title.name = "HeaderTitle"
 	_title.theme_type_variation = &"HeadingLabel"
+	_title.add_theme_color_override(&"font_color", Illustrated.BONE)
+	_title.add_theme_color_override(&"font_outline_color", Color("#140B06"))
+	_title.add_theme_constant_override(&"outline_size", 2)
 	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	frame.add_child(_title)
+
 	_close.name = "CloseButton"
 	_close.text = "×"
 	_UI.ctl(
@@ -169,10 +258,10 @@ func _init() -> void:
 			"tip": _t("ui.menu.resume_esc")
 		}
 	)
+	_UI.style_chrome_btn(_close, Vector2(30, 30), false)
 	_close.pressed.connect(close_menu)
 	frame.add_child(_close)
-	box.add_child(frame)
-	box.add_child(HSeparator.new())
+	_UI.filigree_rule(box, 6.0, "HeaderFiligree")
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_UI.ctl(_scroll, {"min": Vector2(480, 410), "sfv": Control.SIZE_EXPAND_FILL})
 	_style_scrollbar(_scroll.get_v_scroll_bar())
@@ -180,7 +269,7 @@ func _init() -> void:
 	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_body.add_theme_constant_override("separation", 6)
 	_scroll.add_child(_body)
-	box.add_child(HSeparator.new())
+	_UI.filigree_rule(box, 6.0, "FooterFiligree")
 	var foot := _UI.hbox(box, 8, "FooterRow")
 	_back.name = "BackButton"
 	_back.text = _t("ui.menu.back")
@@ -274,9 +363,9 @@ func fit_height(layout_h: float = 0.0) -> void:
 		var content_h: float = _body.get_combined_minimum_size().y + (6.0 if compact else 12.0)
 		_scroll.custom_minimum_size.y = clampf(content_h, 280.0, minf(max_h, 580.0))
 	elif _page == "settings":
-		var reserve: float = COMPACT_SUBPAGE_RESERVE if compact else 140.0
-		var max_h: float = clampf(_layout_h - reserve, 220.0, 910.0)
-		var content_h: float = _body.get_combined_minimum_size().y + 16.0
+		var reserve: float = COMPACT_SUBPAGE_RESERVE if compact else 170.0
+		var max_h: float = clampf(_layout_h - reserve, 220.0, 900.0)
+		var content_h: float = _body.get_combined_minimum_size().y + (12.0 if compact else 6.0)
 		_scroll.custom_minimum_size.y = clampf(content_h, 200.0, max_h)
 	else:
 		var reserve: float = COMPACT_SUBPAGE_RESERVE if compact else 240.0
@@ -440,15 +529,18 @@ func _build() -> void:
 	_back.visible = (_page != "menu") and (not _settings_only)
 	_back.disabled = _busy
 	_scroll.scroll_vertical = 0
+	var hdr_sym: String = "win_character"
 	match _page:
 		"menu":
 			_title.text = _t("ui.map.game_menu")
+			hdr_sym = "win_character"
 			_build_menu()
 			if not _settings_only:
 				var ng_box: VBoxContainer = Illustrated.inset(g, "")
 				ng_box.get_parent().name = "NewGameBox"
 				var ng_btn := _button(_t("ui.menu.new_game"), ng_box, show_page.bind("new_game"))
 				ng_btn.name = "NewGame"
+				_set_btn_icon(ng_btn, "sym_breakthrough", 16, 6)
 				TooltipLayer.set_tip(
 					ng_btn,
 					{
@@ -458,16 +550,23 @@ func _build() -> void:
 				)
 		"new_game":
 			_title.text = _t("ui.menu.new_game")
+			hdr_sym = "status_star"
 			_build_new_game()
 		"save":
 			_title.text = _t("ui.menu.save_game")
+			hdr_sym = "sym_scroll"
 			_build_save()
 		"load":
 			_title.text = _t("ui.menu.load_game")
+			hdr_sym = "sym_scroll"
 			_build_load()
 		"settings":
 			_title.text = _t("ui.menu.settings")
+			hdr_sym = "status_star"
 			_build_settings()
+	var hdr_tex: Texture2D = UiSymbols.tex(hdr_sym)
+	_header_emblem.texture = hdr_tex
+	_header_emblem_frame.visible = hdr_tex != null
 	fit_height(_layout_h)
 	_refit_current.call_deferred()
 	_trap_focus()
@@ -530,15 +629,24 @@ func _build_menu() -> void:
 		var note := _line(_t("ui.map.this_life_has_ended_viewing_chronicle_and_wo"))
 		note.name = "EndedReadOnlyNote"
 		note.theme_type_variation = &"RowLabel"
-	_button(_t("ui.menu.resume"), _box, close_menu, "Esc").name = "Resume"
+	var res_btn := _button(_t("ui.menu.resume"), _box, close_menu, "Esc")
+	res_btn.name = "Resume"
+	_set_btn_icon(res_btn, "sym_check_ok", 16, 6)
 	var save_btn := _button(_t("ui.menu.save_game"), _box, show_page.bind("save"), "Ctrl+S")
 	save_btn.name = "Save"
+	_set_btn_icon(save_btn, "sym_scroll", 16, 6)
 	if read_only_ended:
 		save_btn.disabled = true
 		TooltipLayer.set_tip(save_btn, _t("ui.map.this_life_has_ended_saving_is_disabled_in_re"))
-	_button(_t("ui.menu.load_game"), _box, show_page.bind("load"), "Ctrl+L").name = "Load"
-	_button(_t("ui.menu.settings"), _box, show_page.bind("settings")).name = "Settings"
-	_button(_t("ui.map.wiki"), _box, func(): wiki_requested.emit(), "F1").name = "Wiki"
+	var load_btn := _button(_t("ui.menu.load_game"), _box, show_page.bind("load"), "Ctrl+L")
+	load_btn.name = "Load"
+	_set_btn_icon(load_btn, "win_codex", 16, 6)
+	var set_btn := _button(_t("ui.menu.settings"), _box, show_page.bind("settings"))
+	set_btn.name = "Settings"
+	_set_btn_icon(set_btn, "status_star", 16, 6)
+	var wiki_btn := _button(_t("ui.map.wiki"), _box, func(): wiki_requested.emit(), "F1")
+	wiki_btn.name = "Wiki"
+	_set_btn_icon(wiki_btn, "win_wiki", 16, 6)
 	if _armed == "quit":
 		_UI.wlbl(
 			_box,
@@ -559,7 +667,9 @@ func _build_menu() -> void:
 		cancel.name = "CancelQuit"
 		_focus_now.bind(cancel).call_deferred()
 	else:
-		_button(_t("ui.menu.quit_to_desktop_2"), _box, _arm.bind("quit")).name = "Quit"
+		var quit_btn := _button(_t("ui.menu.quit_to_desktop_2"), _box, _arm.bind("quit"))
+		quit_btn.name = "Quit"
+		_set_btn_icon(quit_btn, "sym_cross_no", 16, 6)
 
 
 func _build_new_game() -> void:
@@ -750,16 +860,7 @@ func _build_save() -> void:
 		var slot: String = str(s.slot)
 		var suffix: String = _safe_node_suffix(slot)
 		var r := _slot_card("SaveCard_" + suffix)
-		var col := _UI.vbox(r, 2, "", true)
-		col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		var l := Label.new()
-		var reason: String = _save_row_reason(s)
-		l.text = _row_text(s) + (("\n" + reason) if reason != "" else "")
-		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		_UI.ctl(l, {"min": Vector2(220, 0), "sfh": Control.SIZE_EXPAND_FILL})
-		l.accessibility_name = _row_a11y_name(l.text, s)
-		col.add_child(l)
-		_add_mode_badge(col, s, suffix)
+		_populate_save_card_info(r, s, suffix, false)
 		if _armed == "overwrite:" + slot:
 			var ow_name: String = _pending_save_name if _pending_save_name != "" else str(s.get("name", slot))
 			var ok_btn := _button(_t("ui.menu.overwrite"), r, func(): _save_as(ow_name, slot))
@@ -858,17 +959,7 @@ func _build_load() -> void:
 		var slot: String = str(s.slot)
 		var suffix: String = _safe_node_suffix(slot)
 		var r := _slot_card("LoadCard_" + suffix)
-		var col := _UI.vbox(r, 2, "", true)
-		col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		var l := Label.new()
-		var reason: String = _save_row_reason(s)
-		l.text = _row_text(s) + (("\n" + reason) if reason != "" else "")
-		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		_UI.ctl(l, {"min": Vector2(220, 0), "sfh": Control.SIZE_EXPAND_FILL})
-		col.add_child(l)
-		_add_mode_badge(col, s, suffix)
-		l.focus_mode = Control.FOCUS_ALL  # a greyed row stays reachable, its reason in its name
-		l.accessibility_name = _row_a11y_name(l.text, s)
+		_populate_save_card_info(r, s, suffix, true)
 		if _armed == "load:" + slot:
 			var ask := _button(_t("ui.menu.load_unsaved_progress_is_lost"), r, func(): load_requested.emit(slot))
 			ask.name = "ConfirmLoad"
@@ -907,6 +998,109 @@ func _slot_card(card_name: String) -> HBoxContainer:
 	)
 	var r := _UI.hbox(card, 10, "", true)
 	return r
+
+
+func _populate_save_card_info(row: HBoxContainer, s: Dictionary, suffix: String, focusable_label: bool) -> void:
+	var date_s: String = format_save_row_date(s)
+	var realm_s: String = format_save_row_realm(s)
+	var time_s: String = str(s.get("time", "")).strip_edges()
+	var reason: String = _save_row_reason(s)
+	var head: String = str(s.get("name", s.get("slot", "")))
+	var realm_idx: int = _save_realm_index(s, realm_s)
+	_add_save_emblem(row, realm_idx)
+
+	var col := _UI.vbox(row, 2, "", true)
+	col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var head_row := _UI.hbox(col, 5, "", true)
+	var has_warn: bool = bool(s.get("mismatch", false)) or not bool(s.get("ok", true))
+	if has_warn:
+		var warn_tex: Texture2D = UiSymbols.tex("status_warn")
+		if warn_tex != null:
+			var warn_ic: TextureRect = _UI.tex_rect(
+				head_row, warn_tex, Vector2(16, 16), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "MismatchWarnIcon"
+			)
+			warn_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			warn_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var l := Label.new()
+	l.text = head + (("\n" + reason) if reason != "" else "")
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_UI.ctl(l, {"min": Vector2(180, 0), "sfh": Control.SIZE_EXPAND_FILL})
+	if focusable_label:
+		l.focus_mode = Control.FOCUS_ALL  # a greyed row stays reachable, its reason in its name
+	var full_plain: String = _row_text(s) + (("\n" + reason) if reason != "" else "")
+	l.accessibility_name = _row_a11y_name(full_plain, s)
+	head_row.add_child(l)
+
+	var badge_bits: PackedStringArray = PackedStringArray()
+	if date_s != "":
+		badge_bits.append(UiSymbols.stat_bb(_save_season_sym_id(s, date_s), date_s, 13))
+	if realm_s != "":
+		badge_bits.append(UiSymbols.stat_bb("cult", realm_s, 13, UiSymbols.gilt_hex(true)))
+	if time_s != "":
+		badge_bits.append(UiSymbols.stat_bb("sym_time", time_s, 13))
+	if not badge_bits.is_empty():
+		var meta_rt: RichTextLabel = _UI.rtxt(
+			col, "   ".join(badge_bits), 13, Color(Illustrated.INK, 0.86), true, "SaveMetaBadges_" + suffix
+		)
+		meta_rt.theme_type_variation = &"PaperRichText"
+	_add_mode_badge(col, s, suffix)
+
+
+static func _add_save_emblem(row: HBoxContainer, realm_idx: int) -> void:
+	if realm_idx >= 0:
+		var crest: Control = Illustrated.realm_crest(realm_idx, 36.0, true)
+		row.add_child(crest)
+		return
+	var med := _UI.panel(
+		row, _UI.sb(HEADER_PLAQUE_BG, Illustrated.BRASS_DIM, 1, 18, 4.0, 4.0), "UnknownRealmMedallion"
+	)
+	med.custom_minimum_size = Vector2(36, 36)
+	med.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	med.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	med.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var ch_tex: Texture2D = UiSymbols.tex("win_character")
+	if ch_tex != null:
+		var ic: TextureRect = _UI.tex_rect(
+			med, ch_tex, Vector2(22, 22), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "UnknownRealmIcon"
+		)
+		ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
+static func _save_realm_index(s: Dictionary, realm_text: String) -> int:
+	if s.has("realm_index"):
+		return clampi(int(s.get("realm_index", 0)), 0, 4)
+	var rid: String = UiSymbols.realm_id_from_text(realm_text)
+	if rid != "":
+		return UiSymbols.REALM_IDS.find(rid)
+	return -1
+
+
+static func _save_season_sym_id(s: Dictionary, date_text: String) -> String:
+	if s.has("season"):
+		return SEASON_SYMS[posmod(int(s.get("season", 0)), 4)]
+	var low: String = date_text.to_lower()
+	if low.contains("spring") or low.contains("xuân") or low.contains("xuan") or low.contains("春"):
+		return "season_spring"
+	if low.contains("summer") or low.contains("hạ") or low.contains("夏"):
+		return "season_summer"
+	if low.contains("autumn") or low.contains("fall") or low.contains("thu") or low.contains("秋"):
+		return "season_autumn"
+	if low.contains("winter") or low.contains("đông") or low.contains("dong") or low.contains("冬"):
+		return "season_winter"
+	return "sym_time"
+
+
+static func _set_btn_icon(b: Button, sym_id: String, px: int = 16, sep: int = 6) -> void:
+	if b == null or sym_id == "":
+		return
+	var t: Texture2D = UiSymbols.tex(sym_id)
+	if t == null:
+		return
+	b.icon = t
+	b.add_theme_constant_override(&"icon_max_width", px)
+	b.add_theme_constant_override(&"h_separation", sep)
 
 
 func _add_mode_badge(parent: Control, s: Dictionary, slot_suffix: String) -> void:
@@ -1000,8 +1194,16 @@ func _build_settings() -> void:
 	if settings == null:
 		_line(_t("ui.menu.settings_are_not_available"))
 		return
+	if _ground != null and _ground.get_parent() is PanelContainer:
+		(_ground.get_parent() as PanelContainer).add_theme_stylebox_override(
+			"panel", Illustrated.recess(Illustrated.GROUND, Illustrated.SEPIA, 1, 4.0, 2)
+		)
+	if _box != null and _box.get_parent() is PanelContainer:
+		(_box.get_parent() as PanelContainer).add_theme_stylebox_override(
+			"panel", Illustrated.recess(Illustrated.PAPER, Color(Illustrated.SEPIA, 0.85), 1, 6.0, 2)
+		)
 	if _box is VBoxContainer:
-		(_box as VBoxContainer).add_theme_constant_override("separation", 4)
+		(_box as VBoxContainer).add_theme_constant_override("separation", 2)
 	var labels := {
 		"ui_scale": _t("ui.menu.ui_scale"),
 		"reduced_motion": _t("ui.menu.reduced_motion"),
@@ -1033,7 +1235,14 @@ func _build_settings() -> void:
 		"graded": _t("ui.barter.graded_100_tiers")
 	}
 	var has_hints_key: bool = false
-	for key in settings.keys():
+	var prev_group: String = ""
+	var setting_keys: Array = settings.keys()
+	for key in setting_keys:
+		var grp: String = str(SETTING_GROUPS.get(key, ""))
+		if prev_group != "" and grp != "" and grp != prev_group:
+			_UI.filigree_rule(_box, 6.0, "SettingsDivider_" + grp)
+		if grp != "":
+			prev_group = grp
 		if key == "new_player_hints":
 			has_hints_key = true
 		var d: Dictionary = settings.def(key)
@@ -1043,8 +1252,17 @@ func _build_settings() -> void:
 		elif key == "locale" and not settings.is_stored("locale") and loc != null:
 			v = loc.active_locale()
 		var r := _UI.hbox(_box, 8, "Setting_" + key)
+		var cat_sym: String = str(SETTING_ICONS.get(key, ""))
+		if cat_sym != "":
+			var cat_tex: Texture2D = UiSymbols.tex(cat_sym)
+			if cat_tex != null:
+				var cat_ic: TextureRect = _UI.tex_rect(
+					r, cat_tex, Vector2(16, 16), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "SettingIcon_" + key
+				)
+				cat_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+				cat_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var l := _UI.wlbl(r, str(labels.get(key, key)), 0, null, &"", "", true)
-		_UI.ctl(l, {"min": Vector2(220, 0), "sfv": Control.SIZE_SHRINK_CENTER})
+		_UI.ctl(l, {"min": Vector2(200, 0), "sfv": Control.SIZE_SHRINK_CENTER})
 		if v is bool:
 			var t := CheckButton.new()
 			t.button_pressed = bool(v)
@@ -1169,6 +1387,8 @@ func _build_settings() -> void:
 			}
 		)
 	# Collapsible Notification Settings (mute non-blocking alert kinds; blocking alerts can never be muted).
+	if not setting_keys.is_empty():
+		_UI.filigree_rule(_box, 6.0, "SettingsDivider_notifications")
 	var muted_cnt: int = 0
 	for mk in muted_alert_kinds:
 		if bool(muted_alert_kinds.get(mk, false)):
@@ -1194,6 +1414,7 @@ func _build_settings() -> void:
 			"summary": _t("ui.menu.mute_or_unmute_non_blocking_z1a_alert_kinds")
 		}
 	)
+	_set_btn_icon(notif_btn, "status_warn", 16, 6)
 	notif_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	notif_btn.accessibility_name = notif_btn.text
 	notif_btn.pressed.connect(
