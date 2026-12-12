@@ -27202,6 +27202,595 @@
           }
         }
       ]
+    },
+    "ev_hook_wild_insect_iron_burrow": {
+      "title": "Iron-Shell Beetle Burrow in the Ore Wall",
+      "text": "Along an iron-rich cliffside at {place}, finger-wide tunnels honeycombing the rock are littered with gleaming metallic molts. From deep within the seam comes the faint rasping of a wild Iron-Shell Beetle nest tending a fresh clutch.",
+      "log": "{root} discovered a wild Iron-Shell Beetle burrow at {place}.",
+      "choices": [
+        {
+          "label": "Coax out a brood clutch with spirit sense (Spirit Sense)",
+          "success": {
+            "text": "You guide the worker beetles aside with measured qi and cleanly gather an intact Iron-Shell Beetle brood."
+          },
+          "failure": {
+            "text": "The startled beetles surge from the tunnels, forcing you back with sharp nips and bruised qi."
+          }
+        },
+        {
+          "label": "Gather shed carapaces outside the burrow mouth",
+          "success": {
+            "text": "Leaving the inner nest undisturbed, you collect hardened metallic husks suited for refining."
+          }
+        },
+        {
+          "label": "Mark the spot and depart quietly",
+          "success": {
+            "text": "You leave the wild brood undisturbed among the ore seams of {place}."
+          }
+        }
+      ]
+    },
+    "ev_hook_wild_insect_frost_cocoon": {
+      "title": "Frost-Silk Worm Cocoons Under the Cold Ledge",
+      "text": "Beneath a rime-frosted overhang beside the waters of {place}, dozens of translucent ice-jade cocoons hang from hairline threads. A crisp chill radiates from the clutch—an uncommon wild nesting site of Frost-Silk Worms.",
+      "log": "{root} encountered a wild Frost-Silk Worm clutch at {place}.",
+      "choices": [
+        {
+          "label": "Quiet your breath and seal a Frost-Silk brood (Comprehension)",
+          "success": {
+            "text": "Matching the slow rhythm of their gathering frost, you lift a healthy Frost-Silk Worm brood into a jade box."
+          },
+          "failure": {
+            "text": "A snapped frost thread releases a biting gust into your meridians, forcing you to retreat and purge the chill."
+          }
+        },
+        {
+          "label": "Harvest frost-fed herbs growing along the outer stone",
+          "success": {
+            "text": "You gather frost-nourished herbs around the overhang without disturbing the cocoons."
+          }
+        }
+      ]
+    },
+    "ev_hook_wild_insect_ember_hive": {
+      "title": "Ember-Wing Moth Hive by the Earth-Fire Vent",
+      "text": "Around a glowing earth-fire fissure at {place}, sparks of crimson dust drift like living ash. A wild colony of Ember-Wing Moths has woven its brood-nest directly across the heated basalt, their thin wings glinting with fire essence.",
+      "log": "{root} found a wild Ember-Wing Moth hive beside the vents of {place}.",
+      "choices": [
+        {
+          "label": "Brace against the heat and claim an Ember-Wing brood (Constitution)",
+          "success": {
+            "text": "Enduring the scorching wing-dust, you secure a vigorous Ember-Wing Moth brood warm with fire qi."
+          },
+          "failure": {
+            "text": "The colony erupts in a cloud of searing embers, driving you back from the fissure."
+          }
+        },
+        {
+          "label": "Observe their flight along the thermal drafts",
+          "success": {
+            "text": "Watching how the moths ride the rising heat sharpens your grasp of fire-qi circulation."
+          }
+        }
+      ]
+    },
+    "ev_hook_wild_insect_thunder_spire": {
+      "title": "Thunder-Needle Hornet Nest in the Struck Trunk",
+      "text": "Inside the charred hollow of a lightning-split ancient tree at {place}, thin violet-blue arcs crackle without pause. A wild swarm of Thunder-Needle Hornets has terraced its hive within, wings humming like drawn bowstrings.",
+      "log": "{root} uncovered a wild Thunder-Needle Hornet nest at {place}.",
+      "choices": [
+        {
+          "label": "Time the lull in the arcs to sever a brood comb (Fortune)",
+          "success": {
+            "text": "In the split-second lull between discharges, you lift out an intact Thunder-Needle Hornet brood."
+          },
+          "failure": {
+            "text": "Guard hornets lance lightning stingers across your shoulder, numbing your limbs as you retreat."
+          }
+        },
+        {
+          "label": "Carve a sliver of thunder-struck heartwood near the roots",
+          "success": {
+            "text": "Keeping clear of the hive, you harvest lightning-tempered wood and withdraw safely."
+          }
+        }
+      ]
+    },
+    "ev_hook_wild_insect_jade_hollow": {
+      "title": "Moss-Jade Root Hollow of Wild Spirit Insects",
+      "text": "Beneath damp leaf litter at {place}, a hollow in an ancient root smells sharply of miasma and wood-rich qi. Venom-Jade Scarabs cluster inside the mossy cavity, while higher along the bark rings the clear hum of Spirit-Siphon Cicadas.",
+      "log": "{root} discovered Venom-Jade Scarabs and Spirit-Siphon Cicadas nesting at {place}.",
+      "choices": [
+        {
+          "label": "Hold your breath against the miasma and take the Venom-Jade brood (Constitution)",
+          "success": {
+            "text": "Sealing off the toxic vapor at the rim, you gather a glistening Venom-Jade Scarab brood."
+          },
+          "failure": {
+            "text": "A puff of emerald venom unsettles your blood-qi, forcing you to back away."
+          }
+        },
+        {
+          "label": "Trace the cicada hum to claim a Spirit-Siphon brood (Spirit Sense)",
+          "success": {
+            "text": "Your spirit sense locks onto the hidden bark pocket, securing a young Spirit-Siphon Cicada brood."
+          },
+          "failure": {
+            "text": "The hum cuts off at once, and the insects vanish seamlessly into the canopy."
+          }
+        },
+        {
+          "label": "Pick only the herbs around the roots and move on",
+          "success": {
+            "text": "You gather a few spirit herbs along the moss and continue on your way."
+          }
+        }
+      ]
+    },
+    "ev_hook_wild_insect_shadow_crypt": {
+      "title": "Shadow-Veil Moth Nest in the Ruined Corridor",
+      "text": "In a lightless stone chamber of {place}, pale silver specks shimmer across the vault where lamp-light dies. Wild Shadow-Veil Moths have nested along ancient yin runes, their faint wingbeats making the shadows themselves ripple.",
+      "log": "{root} found a wild Shadow-Veil Moth nest within the ruins of {place}.",
+      "choices": [
+        {
+          "label": "Steady your Dao Heart and gather a Shadow-Veil brood (Dao Heart)",
+          "success": {
+            "text": "Unmoved by the shifting illusions of their wing-dust, you seal away a Shadow-Veil Moth brood."
+          },
+          "failure": {
+            "text": "Flickering phantoms unsettle your thoughts, stirring your heart demon until you withdraw."
+          }
+        },
+        {
+          "label": "Study the ancient yin inscriptions and withdraw",
+          "success": {
+            "text": "You memorize several surviving strokes of old scripture before quietly leaving the chamber."
+          }
+        }
+      ]
+    },
+    "ev_hook_pinnacle_hoa_than_110": {
+      "title": "Great Perfection of Deity Transformation — Mortal Pinnacle",
+      "text": "The ambient qi around {place} falls as still as a mirror. Your cultivation has reached the absolute summit—Level 110, Great Perfection of Deity Transformation. No bottleneck remains ahead, only the boundless heavens and a Dao complete unto itself. From this season forth, every step you take across the continent leaves the mark of a living ancestor.",
+      "log": "{root} reached Great Perfection of Deity Transformation (Lv 110) at {place}, standing at the absolute summit of the continent.",
+      "choices": [
+        {
+          "label": "Carve a Dao stele for future generations to contemplate",
+          "success": {
+            "text": "With a single sword-finger stroke, your pinnacle intent is etched into the stone of {place}. Your mind clears as heaven and earth answer."
+          }
+        },
+        {
+          "label": "Sit in stillness and walk onward as a Living Ancestor",
+          "success": {
+            "text": "You draw every ounce of pressure inward until {place} returns to quiet calm. Your Dao Heart stands unshakable, every thread of qi obedient to a thought."
+          }
+        },
+        {
+          "label": "Cast your spirit sense across mountains and rivers to look back on the road",
+          "success": {
+            "text": "Old companions, sects, and valleys rise clear in your mind. Though the peak is reached, the Dao endures in the memory of the realm."
+          }
+        },
+        {
+          "label": "Ascend to the Upper Realm — Shatter the Firmament [Ends current life]",
+          "success": {
+            "text": "You lift your gaze to the sky above {place}, gathering a century of Dao into a single step. Nine layers of heavenly thunder part before you as a spatial rift opens in radiant splendour, carrying you beyond the mortal realm into the Upper Realm."
+          }
+        }
+      ]
+    },
+    "ev_hook_pinnacle_ascend_revisit": {
+      "title": "The Celestial Path Reopens — Call of the Upper Realm",
+      "text": "As the season turns over {place}, the high clouds part around a faint seam of radiance. Your Great Perfection of Deity Transformation resonates once more against the barrier of the Upper Realm—a single resolve will shatter the firmament and carry you aloft, or you may linger in the mortal world to settle remaining ties.",
+      "log": "{root} once more sensed the Upper Realm beckoning above {place}.",
+      "choices": [
+        {
+          "label": "Continue roaming the mortal world for now",
+          "success": {
+            "text": "You gently draw your Dao aura inward, letting the luminous seam in the clouds fold shut. Old friends and unfinished deeds still await below, and your Dao Heart grows steadier still."
+          }
+        },
+        {
+          "label": "Ascend to the Upper Realm [Ends current life]",
+          "success": {
+            "text": "With no mortal fetter left to hold you, you step skyward on the wind. Ninefold thunder parts the firmament as radiant light bears you beyond the mortal world into the Upper Realm."
+          }
+        }
+      ]
+    },
+    "ev_hook_p3_prelude_01": {
+      "title": "Night-Torches Along the Trade Road",
+      "text": "Night wind sweeps the outskirts of {place}. Black-cloaked night-riders have hemmed in a western caravan of water wagons over an unchartered dusk toll; steel is half-drawn on both sides along the empty roadside. Spotting your cultivator's bearing, the aged caravan factor clasps his hands and begs for mediation.",
+      "log": "{root} witnessed a night-torch standoff along the trade road near {place}.",
+      "choices": [
+        {
+          "label": "Mediate a night-torch truce letting water wagons pass in peace (Presence)",
+          "success": {
+            "text": "Measured words backed by quiet spiritual pressure bring both sides to sheathe their blades. From that night on, caravans raising green-tallow torches along the western routes pass unmolested, and word of the truce spreads far and wide."
+          },
+          "failure": {
+            "text": "The riders scoff and slash a single waterskin before vanishing into the dusk, yet heed your warning enough to let the caravan pass."
+          }
+        },
+        {
+          "label": "Collect a modest escort fee and see the wagons past the checkpoint",
+          "success": {
+            "text": "You walk beside the lead wagon for half a watch. The night-riders melt away, and the grateful factor presses a pouch of spirit stones into your palm while vowing to formalize a road truce."
+          }
+        },
+        {
+          "label": "Skirt the roadside and stay clear of local caravan feuds",
+          "success": {
+            "text": "A wise cultivator keeps out of strangers' quarrels. You follow a sheltered ridge into {place}, leaving the shouting behind in the wind."
+          }
+        }
+      ]
+    },
+    "ev_hook_p3_prelude_02": {
+      "title": "Lanterns in the River Mist",
+      "text": "Thick white mist blankets the waters near {place}, stranding several ferryboats against the reed shoals. Through the fog comes the hush of unfamiliar oars hugging the bank—river raiders stalking lost travelers. An old boatman fumbles to light a damp oiled-paper lantern.",
+      "log": "{root} encountered mist-bound ferries and river lanterns near {place}.",
+      "choices": [
+        {
+          "label": "Kindle spirit-flame beacons and chart the hidden shoals by spirit sense (Spirit Soul)",
+          "success": {
+            "text": "Qi-laced lantern light pierces three li of river mist. The trapped boats glide clear of the shoals, and the ferrymen band together into a lasting lantern-relay network along the water."
+          },
+          "failure": {
+            "text": "Your flame flickers thin, yet it still scares the lurking skiffs back into midstream. The boatmen take the lesson to heart and string signal poles along the reeds."
+          }
+        },
+        {
+          "label": "Spend a few spirit stones to ink a quick ward-charm in trade for river herbs",
+          "success": {
+            "text": "Spending a few spirit stones to anchor the ink, you hand over a fresh ward-charm. Delighted, the boatman hangs it at the prow, gifts you freshly dredged water-herbs, and rallies nearby landings to form a night-ferry watch."
+          }
+        },
+        {
+          "label": "Veil your aura and slip away from the misty bank before nightfall",
+          "success": {
+            "text": "Deep water hides too many knives. You step back onto the dry road with your composure intact."
+          }
+        }
+      ]
+    },
+    "ev_hook_p3_prelude_03": {
+      "title": "Star-Iron Seam in the Ravine",
+      "text": "Inside a quarry ravine near {place}, two rival teams of artifact refiners face off beside a blue-glinting ore seam exposed by heavy rain. Flecks of star-iron gleam in the raw stone, and every hand hovers over a hammer—one swing away from bloodshed.",
+      "log": "{root} came upon a star-iron ore dispute in the ravine near {place}.",
+      "choices": [
+        {
+          "label": "Assay the seam's purity and propose a joint-mining compact (Comprehension)",
+          "success": {
+            "text": "You point out fire-vein impurities that require both foundries' techniques to purify. Startled into reason, both crews agree to a joint assay pact and present you with a prime chunk of ore."
+          },
+          "failure": {
+            "text": "Your assay misses a fine detail, yet warns both sides off ruining the seam; they reluctantly sit down to draw up a sharing charter."
+          }
+        },
+        {
+          "label": "Stand witness and pay for boundary stakes to divide the claim",
+          "success": {
+            "text": "Boundary stones are driven down the center of the ravine under your witness. Both crews lower their tools, and word of the star-iron accord soon reaches the major foundries."
+          }
+        },
+        {
+          "label": "Pocket a few loose ore splinters at the ravine mouth and leave",
+          "success": {
+            "text": "Mine disputes always end in bruised bones. You gather a handful of stray star-iron chips from the gravel and slip behind the ridge."
+          }
+        }
+      ]
+    },
+    "ev_hook_p3_prelude_04": {
+      "title": "Cracking Ice Beneath the Northern Veins",
+      "text": "With the turn of the season, needle-sharp frost seeps up through the stone around {place}. Pale fissures spiderweb across an underground spring—an early tremor of the northern cold-tide tightening the earth veins. How the fault is treated now may steady the veins or leave them brittle for years.",
+      "log": "{root} sensed an early tremor of the northern cold-tide veins at {place}.",
+      "choices": [
+        {
+          "label": "Guide the frost current gently into balanced rime channels (Dao Heart)",
+          "success": {
+            "text": "The jagged chill settles into clear living rime instead of battering the bedrock. The northern vein eases back into steady rhythm, breathing pure, temperate qi."
+          },
+          "failure": {
+            "text": "Frost backlash numbs your meridians for a spell, yet the fissure settles into a gentler flow all the same."
+          }
+        },
+        {
+          "label": "Slam a sheer frost seal across the fissure to halt the tremor at once",
+          "success": {
+            "text": "A thick slab of pure ice clamps the fault shut in an instant, though hairline fractures ring deep inside the bedrock. You pry a condensed frost-core from the frozen lip."
+          }
+        },
+        {
+          "label": "Note the frost omen and leave the cold fault undisturbed",
+          "success": {
+            "text": "One cultivator rarely bends earth veins without paying a price. You pull your cloak tight and leave the frost cleft behind."
+          }
+        }
+      ]
+    },
+    "ev_hook_p3_prelude_05": {
+      "title": "Ice-Cairns on the Frostbound Pass",
+      "text": "A sudden freak cold-snap sweeps across the pass leading into {place}, coating the trail in thick hoarfrost until the path all but vanishes. Two escort squads guarding cold-jade wagons—from rival sects with old grudges—huddle beneath the same wind-break cliff, shivering and gripping their hilts as though waiting for the other side to strike first.",
+      "log": "{root} encountered rival escort squads trapped together on the frostbound pass near {place}.",
+      "choices": [
+        {
+          "label": "Stack trail cairns through the rime and rally both crews into shared watch (Constitution)",
+          "success": {
+            "text": "You break trail through the freezing mist, stacking stone cairns toward the valley. Faced with bone-numbing cold, both sides lower their swords to share the watchfire, birthing the Ice-Cairn Pass Pact."
+          },
+          "failure": {
+            "text": "Driving sleet drains your vitality, yet enough cairns stand to guide both squads off the ridge safely and seal their truce."
+          }
+        },
+        {
+          "label": "Share warming spirit provisions so both squads survive the squall",
+          "success": {
+            "text": "Warm broth and spirit tonic thaw the suspicion between them. By clear morning, both squad leaders carve their marks into the pass stone to swear the Ice-Cairn Pact."
+          }
+        },
+        {
+          "label": "Slip down a sheltered goat-track before the frost seals the ridge",
+          "success": {
+            "text": "You skim down a narrow leeward ledge, leaving the two sects to settle their own frostbitten standoff."
+          }
+        }
+      ]
+    },
+    "ev_hook_p3_prelude_06": {
+      "title": "Parched Wells and Rain-Ward Scrolls",
+      "text": "Over conversation in {place}, a western merchant lowers his voice to speak of the oases beyond Cô Yên Mạc: three seasons without rain, wells cracked to clay, and herb prices climbing by the day. Tucked in his sleeve is a frayed copy of an old rain-calling ward diagram.",
+      "log": "{root} heard word of the western drought and weighed relief measures at {place}.",
+      "choices": [
+        {
+          "label": "Correct the rain-ward diagram and send it west with the caravans (Comprehension)",
+          "success": {
+            "text": "You mend three skewed water-gathering nodes on the chart. As the corrected ward spreads west, frontier guilds rush to raise rain-altars and water caravans, blunting the great drought."
+          },
+          "failure": {
+            "text": "Faded strokes limit the ward to gathering night dew, yet the merchant spreads urgent warning across the west so relief stockpiles begin."
+          }
+        },
+        {
+          "label": "Fund water casks and cooling herbs for the western relief train",
+          "success": {
+            "text": "The relief train departs that very afternoon. Weeks later, a modest share of the return arrives along with rare desert herbs."
+          }
+        },
+        {
+          "label": "Note the weather tidings and steer the talk elsewhere",
+          "success": {
+            "text": "Knowing which herbs will grow scarce is useful enough on its own. You nod quietly and set down your cup."
+          }
+        }
+      ]
+    },
+    "ev_hook_p3_prelude_07": {
+      "title": "Iron Frost Upon the Herb Terraces",
+      "text": "Before dawn breaks, the herb terraces near {place} lie beneath a heavy, metallic-gray rime. Young stems snap like dry iron wire at a touch—the dreaded Iron Frost that heralds a sudden contraction of the northern veins. Without swift warning to the coastal herb cellars, whole harvests will wither before season's end.",
+      "log": "{root} discovered early Iron Frost tightening the herb beds near {place}.",
+      "choices": [
+        {
+          "label": "Dispatch talisman-cranes to open coastal reserves and shield the beds (Spirit Soul)",
+          "success": {
+            "text": "Your warning reaches the great apothecary halls before the second freeze strikes. Coastal cellars unseal their reserves to ration seedlings, marking the opening of the Iron Frost relief effort across the continent."
+          },
+          "failure": {
+            "text": "Most young shoots blacken under the iron rime, yet herbalists receive your alert in time to salvage rootstock and open emergency cellars."
+          }
+        },
+        {
+          "label": "Harvest the surviving frost-hardy roots and alert the nearest town",
+          "success": {
+            "text": "You carefully unearth several frost-tempered roots, then leave a warning slip in town so merchant halls brace for the iron-frost scarcity."
+          }
+        },
+        {
+          "label": "Record the frost sign and walk on without intervening",
+          "success": {
+            "text": "Heaven's cold snaps are beyond a lone traveler's reach. You fasten your collar and press southward."
+          }
+        }
+      ]
+    },
+    "ev_hook_p3_prelude_08": {
+      "title": "Stalled Barges at the Nine-Bends Lock",
+      "text": "Dozens of barges laden with spirit stones and talismans jam the river lock near {place}. A doubled transit toll has driven barge-captains to chain their hulls across the channel while guild wardens refuse to yield an inch. The timber quay hums with imminent violence.",
+      "log": "{root} arrived amid a river-toll standoff blocking the barges near {place}.",
+      "choices": [
+        {
+          "label": "Audit the freight ledgers and broker a uniform river-guild tariff (Presence)",
+          "success": {
+            "text": "Transparent tallies strip away the hidden surcharges. Both captains and guild factors sign a standardized schedule, reopening the locks and setting a new river-toll precedent."
+          },
+          "failure": {
+            "text": "Shouting interrupts you twice, yet the presence of an impartial cultivator forces the guild to table a revised flat toll."
+          }
+        },
+        {
+          "label": "Buy stranded cargo at a discount and witness the tariff settlement",
+          "success": {
+            "text": "You secure prime crafting stock below market price while adding your seal to push through a standardized river-guild tariff."
+          }
+        },
+        {
+          "label": "Take the overland road and leave the crowded quay behind",
+          "success": {
+            "text": "Trade docks draw too many sharp elbows. You climb the stone lane into {place} undisturbed."
+          }
+        }
+      ]
+    },
+    "ev_hook_p3_prelude_09": {
+      "title": "Violet Arcs Over the Thunder Vein",
+      "text": "Not a storm cloud hangs over {place}, yet dull violet lightning snaps repeatedly along a blackened ridge. An ancient thunder-vein fissure has cracked open beneath the scree, venting raw storm qi toward a circle of leaning bronze grounding pillars.",
+      "log": "{root} uncovered an erupting thunder-vein rift near {place}.",
+      "choices": [
+        {
+          "label": "Right the bronze pillars and channel the thunder rift into deep vaults (Constitution)",
+          "success": {
+            "text": "Violet arcs sear up your arms to the bone, yet the bronze pillars lock back into alignment. The storm current plunges smoothly into the earth with a hundred-li boom, ushering in the era of channeled thunder-veins."
+          },
+          "failure": {
+            "text": "A stray bolt chars your shoulder and robe, yet the pillars catch enough of the discharge to anchor the rift into the bedrock."
+          }
+        },
+        {
+          "label": "Temper your qi along the rift's rim and signal nearby thunder-path sects",
+          "success": {
+            "text": "Keeping five zhang clear, you use the stray sparks to purge impurities from your channels, then loose a signal flare calling thunder-path elders to claim the rift."
+          }
+        },
+        {
+          "label": "Gather loose thunder-charred ore at the edge and withdraw",
+          "success": {
+            "text": "An unstable thunder rift can swallow a careless Core Formation cultivator whole. You pocket a few scorched shards and descend the ridge."
+          }
+        }
+      ]
+    },
+    "ev_hook_p3_prelude_10": {
+      "title": "An Ember-Scented Alchemy Accord",
+      "text": "Beside a steaming teapot in {place}, a dark-robed alchemist sets down a jade slip fragrant with southern fire-herbs. He sighs that the southern flame-furnace sects and spring-herb halls have stalled in mutual distrust for lack of a respected go-between to link their hearths and harvests.",
+      "log": "{root} discussed the Phoenix Furnace Accord and southern alchemy links at {place}.",
+      "choices": [
+        {
+          "label": "Countersign the herb-and-hearth exchange terms as a neutral witness (Comprehension)",
+          "success": {
+            "text": "You balance the exchange ratios between fire-essence and spring herbs to satisfy both camps. Southern alchemists swiftly ratify the Phoenix Furnace Accord, sparking a boom in shared refining."
+          },
+          "failure": {
+            "text": "A few clauses still need haggling, yet your witness seal opens the door for the Phoenix Furnace Accord to take shape."
+          }
+        },
+        {
+          "label": "Invest spirit stones in the hearth league for a share of the first furnace batch",
+          "success": {
+            "text": "Your spirit stones break the deadlock over kiln funding. Spirits lifted, the alchemist seals the Phoenix Furnace Accord and presents you with a vial of fine pills."
+          }
+        },
+        {
+          "label": "Take note of his furnace-tending pointers and take your leave",
+          "success": {
+            "text": "Alliances among great alchemy halls carry hidden strings. You pocket a few flame-control pointers and bow yourself out."
+          }
+        }
+      ]
+    },
+    "ev_hook_p3_prelude_11": {
+      "title": "A Shifted Boundary Stele in the Mist",
+      "text": "On the first morning of the season near {place}, you come across a moss-grown Compact boundary stele whose base bears fresh pry marks—someone has quietly shifted the border stone three zhang inward toward an unclaimed vein. Left buried, such encroachments will soon ignite frontier feuds.",
+      "log": "{root} discovered a tampered Compact boundary stele near {place}.",
+      "choices": [
+        {
+          "label": "Take a spirit-rubbing and send the vein coordinates to the continental registry (Spirit Soul)",
+          "success": {
+            "text": "Your rubbing captures both old and fresh tool-marks so cleanly that surveyors launch a continent-wide audit of all Compact boundary steles, forcing open ledgers across the provinces."
+          },
+          "failure": {
+            "text": "A concealed ward beneath the plinth jars your spirit sense, yet your report still triggers a broad boundary-stele audit."
+          }
+        },
+        {
+          "label": "Chisel the original mark beside the stone and spread word in the markets",
+          "success": {
+            "text": "Whispers of the shifted stele race through every teahouse. No sect dares cover it up, and an open boundary audit swiftly follows."
+          }
+        },
+        {
+          "label": "Walk past in silence rather than anger whoever moved the stone",
+          "success": {
+            "text": "Anyone bold enough to move a Compact stele has heavy backing. You avert your gaze and move on."
+          }
+        }
+      ]
+    },
+    "ev_hook_p3_prelude_12": {
+      "title": "Red Lanterns Beneath the Night Rain",
+      "text": "Fine rain veils the back lanes of {place}, yet beneath ancient boughs dozens of red-lanterned stalls have sprung up after midnight. Upon a black cloth rests a crimson-ink scripture fragment humming with archaic aura—a sign the Ghost Market is swelling into a grand auction season.",
+      "log": "{root} stepped into a midnight red-lantern market under the rain at {place}.",
+      "choices": [
+        {
+          "label": "Appraise the blood-ink fragment with spirit sense before the midnight crowd (Spirit Soul)",
+          "success": {
+            "text": "You discern genuine archaic soul-tempering strokes free of demonic taint. Murmurs erupt through the crowd, and word of authentic relics sets the Ghost Market blooming across the region."
+          },
+          "failure": {
+            "text": "Residual malice in the parchment stabs your spirit sea, yet midnight buyers still surge around the stall, igniting a Ghost Market frenzy."
+          }
+        },
+        {
+          "label": "Bid quietly on an uncatalogued relic at the neighboring stall",
+          "success": {
+            "text": "Beneath its beeswax seal lies a rare piece of archaic crafting material. Your brisk purchase emboldens masked buyers down the lane, kicking off a booming Ghost Market season."
+          }
+        },
+        {
+          "label": "Pull your hood low and leave the red-lantern stalls untouched",
+          "success": {
+            "text": "Ghost Markets hold as many snares as treasures. You step back into the lit avenues with a clear head."
+          }
+        }
+      ]
+    },
+    "ev_hook_p3_prelude_13": {
+      "title": "Silver Tide and the Eastern Sea Beacons",
+      "text": "On the season's first night near {place}, a silver band of light stretches along the eastern horizon all the way to the upper clouds. Your Nascent Soul sense catches a deep thrumming from ancient coastal ward-lamps—the century tide resonating with the distant threshold of Deity Transformation.",
+      "log": "{root} felt the Eastern Sea beacons resonate with the silver tide at {place}.",
+      "choices": [
+        {
+          "label": "Send a pulse of vital qi to harmonize with the coastal beacons (Dao Heart)",
+          "success": {
+            "text": "Coastal ward-lamps blaze silver all night toward the distant sea-isles. Reclusive ancestors along the shore lift their eyes as the century tide officially awakens."
+          },
+          "failure": {
+            "text": "Tidal resonance jars your vital sea, yet the coastal beacons flare to life along the entire eastern shore."
+          }
+        },
+        {
+          "label": "Meditate under the silver glow and temper your spirit sea on the tide's echo",
+          "success": {
+            "text": "You sit motionless until dawn breaks over the water. Riding the rhythm of the awakening eastern beacons, your Dao Heart settles deeper."
+          }
+        },
+        {
+          "label": "Draw your spirit sense inward lest ancient coastal elders trace it",
+          "success": {
+            "text": "You shutter every trace of your aura, admire the silver band in silence, and withdraw."
+          }
+        }
+      ]
+    },
+    "ev_hook_p3_prelude_14": {
+      "title": "Envoys Weighing the New-Century Compact",
+      "text": "During counsel at {place}, an envoy elder produces a jade invitation etched with the seals of all seven great sects. A century of treaties, border grievances, and rising middle sects awaits a grand convocation to close the old ledger; he solemnly asks whether a cultivator of your stature will lend your witness seal.",
+      "log": "{root} was invited to stand witness for the New-Century Convocation at {place}.",
+      "choices": [
+        {
+          "label": "Stamp your Dao seal as witness to convene the Seven Great Sects (Dao Heart)",
+          "success": {
+            "text": "Your Dao seal glows steady across the jade tablet. The envoy bows deep; with a high-realm witness committed, the great sects stop stalling and issue formal summons for the Century Convocation."
+          },
+          "failure": {
+            "text": "Sharp words fly over frontier clauses, yet your standing still pushes the envoy to fix the convocation date."
+          }
+        },
+        {
+          "label": "Attach a rider protecting rogue cultivators and minor sects before signing",
+          "success": {
+            "text": "The envoy reads every line in silence before nodding. Your rider safeguarding independent cultivators enters the convocation's formal agenda."
+          }
+        },
+        {
+          "label": "Decline courteously and leave continental politics to the great sects",
+          "success": {
+            "text": "One who seeks the Great Dao has little use for council seats. You return the jade slip over a quiet cup of tea."
+          }
+        }
+      ]
     }
   }
 }

@@ -61,9 +61,10 @@
         "folder": "res://assets/audio/music/war"
       },
       "sect_theme": {
-        "priority": 5,
+        "priority": 0,
         "interrupts": false,
         "condition": "sect_has_tracks",
+        "weight": 0.75,
         "min_repeat_gap": 3,
         "folder": "res://assets/audio/music/sects"
       },
@@ -841,17 +842,30 @@
         "weight": 1.0,
         "source": "elevenlabs-music-v1",
         "generated": "2026-12-08"
+      },
+      {
+        "id": "elegy_of_passing_seasons",
+        "title": "Elegy of Passing Seasons",
+        "file": "res://assets/audio/music/event_special/elegy_of_passing_seasons.ogg",
+        "pools": [
+          "event_special"
+        ],
+        "weight": 1.0,
+        "source": "elevenlabs-music-v1",
+        "generated": "2026-12-11"
       }
     ]
   },
   "ambience": {
     "fade_sec": 2.5,
     "rotate_sec": 120.0,
-    "volume_db": -10.0,
+    "volume_db": -8.0,
     "track_volumes_db": {
-      "amb_bamboo_grove_stream": -6.0,
-      "amb_courtyard_rain_eaves": -4.0,
-      "amb_misty_mountain_wind": -3.0
+      "amb_bamboo_grove_stream": 2.0,
+      "amb_courtyard_rain_eaves": 2.5,
+      "amb_twilight_valley_stillness": 3.0,
+      "amb_cloud_pavilion_chimes": -2.5,
+      "amb_misty_mountain_wind": -7.0
     },
     "pools": {
       "map_default": {
@@ -859,19 +873,19 @@
       },
       "abode_sanctum": {
         "folder": "res://assets/audio/ambience/abode_sanctum",
-        "volume_db": 0.0
+        "volume_db": 2.0
       },
       "market_auction": {
         "folder": "res://assets/audio/ambience/market_auction",
-        "volume_db": -1.5
+        "volume_db": 0.0
       },
       "tribulation_storm": {
         "folder": "res://assets/audio/ambience/tribulation_storm",
-        "volume_db": 1.0
+        "volume_db": -7.0
       },
       "winter_peaks": {
         "folder": "res://assets/audio/ambience/winter_peaks",
-        "volume_db": -1.0
+        "volume_db": 2.0
       }
     }
   },
@@ -880,19 +894,19 @@
     "folder": "res://assets/audio/sfx",
     "cues": {
       "turn_settle": {
-        "volume_db": 0.0,
+        "volume_db": -1.0,
         "pitch_jitter": 0.03
       },
       "breakthrough_success": {
-        "volume_db": 0.0,
+        "volume_db": 3.0,
         "pitch_jitter": 0.0
       },
       "breakthrough_fail": {
-        "volume_db": 0.0,
+        "volume_db": -3.0,
         "pitch_jitter": 0.0
       },
       "tribulation_start": {
-        "volume_db": 0.0,
+        "volume_db": -2.0,
         "pitch_jitter": 0.0
       },
       "tribulation_wave": {
@@ -900,31 +914,31 @@
         "pitch_jitter": 0.0
       },
       "tribulation_pass": {
-        "volume_db": 0.0,
+        "volume_db": 3.0,
         "pitch_jitter": 0.0
       },
       "tribulation_fail": {
-        "volume_db": 0.0,
+        "volume_db": -2.5,
         "pitch_jitter": 0.0
       },
       "combat_start": {
-        "volume_db": 0.0,
+        "volume_db": 2.0,
         "pitch_jitter": 0.0
       },
       "combat_hit": {
-        "volume_db": 0.0,
+        "volume_db": -4.0,
         "pitch_jitter": 0.05
       },
       "combat_crit": {
-        "volume_db": 0.0,
+        "volume_db": 1.0,
         "pitch_jitter": 0.03
       },
       "combat_win": {
-        "volume_db": 0.0,
+        "volume_db": 1.5,
         "pitch_jitter": 0.0
       },
       "combat_loss": {
-        "volume_db": 0.0,
+        "volume_db": -1.0,
         "pitch_jitter": 0.0
       },
       "craft_forge": {
@@ -940,11 +954,11 @@
         "pitch_jitter": 0.04
       },
       "auction_bid": {
-        "volume_db": 0.0,
+        "volume_db": -3.0,
         "pitch_jitter": 0.04
       },
       "auction_won": {
-        "volume_db": 0.0,
+        "volume_db": 5.5,
         "pitch_jitter": 0.0
       },
       "beast_tame": {
@@ -952,7 +966,7 @@
         "pitch_jitter": 0.03
       },
       "achievement_unlock": {
-        "volume_db": 0.0,
+        "volume_db": 2.5,
         "pitch_jitter": 0.0
       },
       "event_open": {
@@ -960,47 +974,47 @@
         "pitch_jitter": 0.03
       },
       "sfx_gp_pledge": {
-        "volume_db": 0.0,
+        "volume_db": -3.0,
         "pitch_jitter": 0.04
       },
       "sfx_gp_stage_complete": {
-        "volume_db": 0.0,
+        "volume_db": 2.0,
         "pitch_jitter": 0.0
       },
       "sfx_gp_setback": {
-        "volume_db": 0.0,
+        "volume_db": 3.0,
         "pitch_jitter": 0.02
       },
       "sfx_daodo_mark_allocate": {
-        "volume_db": -1.0,
+        "volume_db": -5.0,
         "pitch_jitter": 0.04
       },
       "sfx_daodo_notable_unlock": {
-        "volume_db": 0.0,
+        "volume_db": 2.0,
         "pitch_jitter": 0.02
       },
       "sfx_daodo_keystone_awaken": {
-        "volume_db": 0.5,
+        "volume_db": 3.5,
         "pitch_jitter": 0.0
       },
       "sfx_way_unlock_guqin": {
-        "volume_db": 0.0,
+        "volume_db": 2.5,
         "pitch_jitter": 0.0
       },
       "sfx_trade_spirit_stones": {
-        "volume_db": -1.0,
+        "volume_db": -1.5,
         "pitch_jitter": 0.04
       },
       "sfx_sect_rank_bell": {
-        "volume_db": 0.0,
+        "volume_db": 3.0,
         "pitch_jitter": 0.0
       },
       "sfx_dao_companion_guzheng": {
-        "volume_db": 0.0,
+        "volume_db": 2.0,
         "pitch_jitter": 0.0
       },
       "sfx_refine_crack_fail": {
-        "volume_db": 0.0,
+        "volume_db": 3.5,
         "pitch_jitter": 0.03
       },
       "sfx_talisman_brush_seal": {
@@ -1010,6 +1024,22 @@
       "sfx_respec_meridian_clear": {
         "volume_db": -0.5,
         "pitch_jitter": 0.02
+      },
+      "sfx_mercy_spare": {
+        "volume_db": 1.5,
+        "pitch_jitter": 0.0
+      },
+      "sfx_mercy_execute": {
+        "volume_db": 2.0,
+        "pitch_jitter": 0.0
+      },
+      "sfx_field_plant": {
+        "volume_db": -1.0,
+        "pitch_jitter": 0.04
+      },
+      "sfx_field_harvest": {
+        "volume_db": 0.5,
+        "pitch_jitter": 0.04
       }
     }
   },
@@ -1022,11 +1052,11 @@
         "pitch_jitter": 0.04
       },
       "window_open": {
-        "volume_db": 0.0,
+        "volume_db": -1.5,
         "pitch_jitter": 0.03
       },
       "window_close": {
-        "volume_db": 0.0,
+        "volume_db": -4.0,
         "pitch_jitter": 0.03
       },
       "tab_switch": {
@@ -1034,19 +1064,19 @@
         "pitch_jitter": 0.04
       },
       "toast_notify": {
-        "volume_db": 0.0,
+        "volume_db": -2.0,
         "pitch_jitter": 0.03
       },
       "alert_warn": {
-        "volume_db": 0.0,
+        "volume_db": -1.0,
         "pitch_jitter": 0.0
       },
       "refusal": {
-        "volume_db": 0.0,
+        "volume_db": -4.5,
         "pitch_jitter": 0.0
       },
       "save_ok": {
-        "volume_db": 0.0,
+        "volume_db": -1.5,
         "pitch_jitter": 0.0
       },
       "slider_tick": {

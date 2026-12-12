@@ -830,11 +830,11 @@
         "Khởi Nguyên",
         "Đan Điền"
       ],
-      "wiki_enabled": false,
-      "wiki_summary_en": "",
-      "wiki_summary_vi": "",
-      "wiki_body_en": "",
-      "wiki_body_vi": ""
+      "wiki_enabled": true,
+      "wiki_summary_en": "The root node at the centre of your Đạo Đồ from which every Dao path radiates.",
+      "wiki_summary_vi": "Nút gốc ở trung tâm Đạo Đồ, nơi mọi nhánh đạo văn tỏa ra.",
+      "wiki_body_en": "Every cultivator's [[dao_do|Đạo Đồ]] begins at the Dao Source (Đạo Nguyên). All allocated nodes must trace an unbroken path back to this root.",
+      "wiki_body_vi": "Mọi [[dao_do|Đạo Đồ]] đều khởi phát từ Đạo Nguyên. Mọi đạo văn đã điểm đều phải nối liền mạch về nút gốc này."
     },
     {
       "id": "bi_canh",

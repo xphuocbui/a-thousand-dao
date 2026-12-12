@@ -1,6 +1,6 @@
 {
  "schema_version": 1,
- "_doc": "Which combat formations (trận đồ) each fixed sect teaches (user 2026-11-24: hand-assigned per sect; design/formations/teaching-draft-2026-11-24.md): sects = sect key (world_history.json) -> [{id (crafting_diagrams.json), rank (the rank needed: ngoai_mon, noi_mon, truong_lao, tong_chu)}]. cost_contribution: contribution to learn, by the formation's grade 0-4 (Sects rule 19a's services). manual: formation manuals as loot (user: yes, as loot): from_cong_phap_chance = the share of an event's công pháp manual drops that become a formation manual instead; grade_weight = the relative odds by grade; realm_ahead = how many realms above the finder a formation's realm_min may be. manual_only = formations no sect teaches (manuals only); special = the five one-off sources that wait for events (never taught or dropped yet).",
+ "_doc": "Which combat formations (trận đồ) each fixed sect teaches (user 2026-11-24: hand-assigned per sect; design/formations/teaching-draft-2026-11-24.md): sects = sect key (world_history.json) -> [{id (crafting_diagrams.json), rank (the rank needed: ngoai_mon, noi_mon, truong_lao, tong_chu)}]. cost_contribution: contribution to learn, by the formation's grade 0-4 (Sects rule 19a's services). manual: formation manuals as loot (user: yes, as loot): from_cong_phap_chance = the share of an event's công pháp manual drops that become a formation manual instead; grade_weight = the relative odds by grade; realm_ahead = how many realms above the finder a formation's realm_min may be; special_weight_mult = rare weight multiplier for special diagrams once the finder reaches their realm_min. manual_only = formations no sect teaches (manuals only); special = rare site/ruin/stele/reincarnation diagrams excluded from NPC loadouts and obtainable via high-realm manual drops (realm >= realm_min) and auctions.",
  "cost_contribution": [
   60,
   200,
@@ -17,7 +17,8 @@
    0.1,
    0.04
   ],
-  "realm_ahead": 1
+  "realm_ahead": 1,
+  "special_weight_mult": 0.35
  },
  "manual_only": [
   "phong_hoa_luan",
@@ -27,8 +28,7 @@
   "con_bang",
   "thai_cuc_vo_cuc",
   "hon_don",
-  "luan_hoi",
-  "chu_thien"
+  "luan_hoi"
  ],
  "sects": {
   "thien_xu": [
@@ -63,6 +63,10 @@
    {
     "id": "bat_quai",
     "rank": "truong_lao"
+   },
+   {
+    "id": "chu_thien",
+    "rank": "tong_chu"
    }
   ],
   "tung_dao": [

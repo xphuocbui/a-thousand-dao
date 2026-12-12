@@ -221,7 +221,7 @@
     },
     "Beneath Notice": {
       "name": "Beneath Notice",
-      "summary": "Against an enemy of a higher realm, your escape is likelier."
+      "summary": "Against a stronger foe (higher maximum vitality or higher realm), gain +25% escape chance."
     },
     "Birds Pay Court to the Phoenix": {
       "name": "Birds Pay Court to the Phoenix",
@@ -393,7 +393,7 @@
     },
     "Chars in a Season": {
       "name": "Chars in a Season",
-      "summary": "Robe of the First Weave: the robe must be rewoven each season; unrewoven, its modifiers fall by a quarter each season until it is ash."
+      "summary": "Lore / Relic Note: Woven from Chúc Hạ fire-silk; sect tradition holds its sheen is re-spun every turning of the year."
     },
     "Chilled Blood": {
       "name": "Chilled Blood",
@@ -437,7 +437,7 @@
     },
     "Cold Feet": {
       "name": "Cold Feet",
-      "summary": "Your escape art's first firing comes at the minimum cooldown floor."
+      "summary": "Your escape art's first firing comes at its minimum cooldown, and you gain +5% evade during the opening 8 s of a fight."
     },
     "Cold Night": {
       "name": "Cold Night",
@@ -865,7 +865,7 @@
     },
     "Flame Leans": {
       "name": "Flame Leans",
-      "summary": "Old Bronze Lamp: in a sealed or buried place, the lamp's flame leans toward the nearest hollow or door, and it gutters before a live ward or trap array is touched."
+      "summary": "Lore / Relic Note: An antique explorer bronze lamp whose flame is said to lean toward sealed doors and ancient wards."
     },
     "Flow On": {
       "name": "Flow On",
@@ -881,7 +881,7 @@
     },
     "Fold the Earth": {
       "name": "Fold the Earth",
-      "summary": "Travel takes 40% less time; once a season choose the encounter terrain."
+      "summary": "+25% travel speed across the world, folding distant leagues beneath a single step."
     },
     "Folded Distance": {
       "name": "Folded Distance",
@@ -1125,7 +1125,7 @@
     },
     "Heard Once": {
       "name": "Heard Once",
-      "summary": "Zither of Clear Sound: out of combat, arts taught to the holder by voice are learned 20 % faster."
+      "summary": "Lore / Relic Note: Master zither of Tùng Đạo; its clear resonance has carried spoken teachings across the hall for generations."
     },
     "Heard Through the Roots": {
       "name": "Heard Through the Roots",
@@ -1633,7 +1633,7 @@
     },
     "Nine Squares": {
       "name": "Nine Squares",
-      "summary": "Out of a fight, the seal unfolds into a nine-square spirit field wherever it is pressed into soil; it carries the soil of the sect's fields with it (craft rule)."
+      "summary": "Lore / Relic Note: Emblem of Thủy Vỹ's well-field tradition, carved with the nine-square spirit-soil grid of the sect's terraced fields."
     },
     "Nine Stars over the Fire": {
       "name": "Nine Stars over the Fire",
@@ -1757,7 +1757,7 @@
     },
     "One Stick of Listening": {
       "name": "One Stick of Listening",
-      "summary": "Pine-Heart Censer: out of combat, disciples who sit in its smoke for the listening cultivate 10 % faster that season."
+      "summary": "Lore / Relic Note: Pine-heart incense burner lit during Tùng Đạo's listening hours; its calm fragrance reflects the censer's +12% cultivation speed."
     },
     "One Stroke": {
       "name": "One Stroke",
@@ -1973,7 +1973,7 @@
     },
     "Purple Smoke on the Burner": {
       "name": "Purple Smoke on the Burner",
-      "summary": "Purple Smoke Furnace: out-of-fight craft edge (+1 pill grade, pill toxicity đan độc halved) and the sealed abode A-2 second pill decision."
+      "summary": "Purple Smoke Furnace: +10% healing, and whenever you restore vitality, kindle 2 Fire buff stacks for 6 s (once per pulse)."
     },
     "Quench": {
       "name": "Quench",
@@ -2225,7 +2225,7 @@
     },
     "Seal of Full Payment": {
       "name": "Seal of Full Payment",
-      "summary": "Your arts and wards are paid in carried spirit stones."
+      "summary": "Your arts and wards cost 20% less linh lực, and each hit you land restores 1.5% maximum linh lực (once per pulse)."
     },
     "Seal the Space": {
       "name": "Seal the Space",
@@ -2385,7 +2385,7 @@
     },
     "Sit Beside": {
       "name": "Sit Beside",
-      "summary": "Ash-Seat Censer: A member of the holder's sect who attempts a breakthrough beside the lit censer has heart-demon odds cut by a quarter, and a failed attempt leaves no meridian scar."
+      "summary": "Ash-Seat Censer: while your linh lực is at least 50%, gain +15% soul resistance and +12% status resistance, and cleanse 1 debuff stack every 6 s."
     },
     "Sit and Watch": {
       "name": "Sit and Watch",
@@ -2529,7 +2529,7 @@
     },
     "Stamp of Trust": {
       "name": "Stamp of Trust",
-      "summary": "False Cloud Seal: a paper or map stamped with this seal passes for Nam Phố's work to anyone who does not hold the true Southern Shore Cloud Seal; to the one who does, it reads as a forgery at a g..."
+      "summary": "Lore / Relic Note: A counterfeit Nam Phố cloud seal, indistinguishable to untrained eyes yet spotted at a glance beside the true mark."
     },
     "Stand Back Up": {
       "name": "Stand Back Up",
@@ -2565,7 +2565,7 @@
     },
     "Stone Answers": {
       "name": "Stone Answers",
-      "summary": "When your body shield or a ward stops damage, you strike back with a free Physical hit worth 25 % of the damage stopped, at most 6 % of your maximum health per pulse."
+      "summary": "When your body shield or a ward stops damage, once per pulse you strike back with Physical return damage worth 25% of the damage stopped."
     },
     "Stone Skin": {
       "name": "Stone Skin",
@@ -2697,7 +2697,7 @@
     },
     "Thaw the Ice": {
       "name": "Thaw the Ice",
-      "summary": "Thawing Brazier: fed with the holder's Fire qi, it thaws a hand's depth of old ice an hour and keeps a frozen hall's air breathable while it burns."
+      "summary": "Lore / Relic Note: A northern traveller fire brazier wrought to keep frozen halls breathable (its combat warmth runs through Thaw)."
     },
     "The Answer": {
       "name": "The Answer",
@@ -3145,7 +3145,7 @@
     },
     "The Way In": {
       "name": "The Way In",
-      "summary": "Peach Spring Painting (Đào Nguyên Đồ): on an opening night of Đào Nguyên Cảnh, whoever unrolls the painting beside the forest stream on the cape is shown the way in. Whoever goes in comes out without the memory of the..."
+      "summary": "Lore / Relic Note: Heirloom scroll depicting the hidden entrance to Đào Nguyên Cảnh — a relic of memory rather than a weapon of war."
     },
     "The Way Out": {
       "name": "The Way Out",
@@ -3265,7 +3265,7 @@
     },
     "True Gold Shows": {
       "name": "True Gold Shows",
-      "summary": "Assayer's Touchstone: you know the grade of any item you hold or are offered, and whether it is a forgery. A trade and appraisal rule (Item Database and the market), not a fight rule."
+      "summary": "Assayer's Touchstone: exposes flaws in the foe's guard for +12% accuracy, +8% critical chance, and +10% penetration."
     },
     "True Line": {
       "name": "True Line",
@@ -4733,7 +4733,7 @@
     },
     "Dreamless Rest": {
       "name": "Dreamless Rest",
-      "summary": "A night's sleep after a fight removes 3 heart demon."
+      "summary": "+12% tâm ma resistance, keeping the mind clear as dreamless stillness."
     },
     "Dreamscape": {
       "name": "Dreamscape",
@@ -4761,7 +4761,7 @@
     },
     "Drunk Is Enlightened": {
       "name": "Drunk Is Enlightened",
-      "summary": "Heart demon decays 2/week while drinking, and once per season a drunken night may grant a comprehension insight."
+      "summary": "+12% tâm ma resistance, letting wine loosen worldly attachment."
     },
     "Drunken Fist": {
       "name": "Drunken Fist",
@@ -6401,7 +6401,7 @@
     },
     "Night Travel": {
       "name": "Night Travel",
-      "summary": "Travel at night is 25% faster."
+      "summary": "+25% travel speed across the roads, walking as swiftly as starlight."
     },
     "Nine Dragons": {
       "name": "Nine Dragons",
@@ -8125,7 +8125,7 @@
     },
     "The Sky Is Your Array": {
       "name": "The Sky Is Your Array",
-      "summary": "Array in the Sky carries 2 formations into every fight. Closes: You cannot lay a formation on ground in a foreseen fight."
+      "summary": "Your carried formation fights at full 100% strength in every encounter (foreseen, ambush, or blind) and grants +25 L4 formation power. Closes: You cannot lay a formation on ground in a foreseen fight."
     },
     "The Spider Queen": {
       "name": "The Spider Queen",
@@ -8577,7 +8577,7 @@
     },
     "Weather-Wise": {
       "name": "Weather-Wise",
-      "summary": "Weather events grant you an extra choice."
+      "summary": "+12% serendipity and +2 khí vận, reading the turning of the seasons."
     },
     "Web Remembers": {
       "name": "Web Remembers",
@@ -8881,7 +8881,7 @@
     },
     "After-Rain Omen": {
       "name": "After-Rain Omen",
-      "summary": "After rain or rainbow weather, gain +10% serendipity in world discovery."
+      "summary": "+10% serendipity in world discovery, auspicious as a rainbow's arc."
     },
     "After-Ring": {
       "name": "After-Ring",
@@ -13641,7 +13641,7 @@
     },
     "Grounding Rod": {
       "name": "Grounding Rod",
-      "summary": "Weather heavenly tribulations with steadier resilience."
+      "summary": "+3% breakthrough chance, +6% ward defense, and +8% tâm ma resistance against heavenly tribulation."
     },
     "Guard Po": {
       "name": "Guard Po",
@@ -16169,7 +16169,7 @@
     },
     "Night Stalker": {
       "name": "Night Stalker",
-      "summary": "+12% stealth during night exploration."
+      "summary": "+12% stealth in the wild, moving like shadow before moonrise."
     },
     "Night Vigil": {
       "name": "Night Vigil",
@@ -17893,7 +17893,7 @@
     },
     "Quiet Starlight": {
       "name": "Quiet Starlight",
-      "summary": "Gain +10% breakthrough insight when meditating under night skies."
+      "summary": "+6% breakthrough chance, steadying the mind beneath quiet starlight."
     },
     "Quiet Study": {
       "name": "Quiet Study",
@@ -18641,7 +18641,7 @@
     },
     "Salt-Misted Shore": {
       "name": "Salt-Misted Shore",
-      "summary": "When traveling across coastal or river regions, move 10% faster."
+      "summary": "+10% travel speed on every road, carried lightly as a tidal breeze."
     },
     "Sanction of Excess": {
       "name": "Sanction of Excess",

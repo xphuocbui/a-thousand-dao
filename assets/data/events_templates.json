@@ -345,7 +345,8 @@
         "beast_lair",
         "hot_spring",
         "lava_vent"
-      ]
+      ],
+      "npc_capable": true
     },
     {
       "id": "dong_phu_co",
@@ -458,7 +459,8 @@
         "beast_lair",
         "hot_spring",
         "lava_vent"
-      ]
+      ],
+      "npc_capable": true
     },
     {
       "id": "yeu_thu",
@@ -723,7 +725,8 @@
       "log": "Đồng môn {npc} nhờ {root} giúp đỡ tại {place}.",
       "place_kinds": [
         "any"
-      ]
+      ],
+      "npc_capable": true
     },
     {
       "id": "bi_canh_mo",
@@ -883,7 +886,8 @@
       "place_kinds": [
         "city",
         "market"
-      ]
+      ],
+      "npc_capable": true
     },
     {
       "id": "tam_ma_xam_nhap",
@@ -948,7 +952,8 @@
       "log": "Tâm ma quấy nhiễu {root} trong đêm thanh vắng.",
       "place_kinds": [
         "any"
-      ]
+      ],
+      "npc_capable": true
     },
     {
       "id": "co_nhan",
@@ -1009,7 +1014,8 @@
       "log": "{root} tình cờ gặp lại cố nhân {npc} tại {place}.",
       "place_kinds": [
         "any"
-      ]
+      ],
+      "npc_capable": true
     },
     {
       "id": "thuong_nhan_bi_nan",
@@ -2876,7 +2882,7 @@
     {
       "id": "ev_a7p_02",
       "kind": "pulse",
-      "npc_capable": false,
+      "npc_capable": true,
       "weight": 6,
       "place_kinds": [
         "abode",
@@ -3015,7 +3021,7 @@
     {
       "id": "ev_a7p_03",
       "kind": "pulse",
-      "npc_capable": false,
+      "npc_capable": true,
       "weight": 5,
       "place_kinds": [
         "abode",
@@ -3509,7 +3515,7 @@
     {
       "id": "ev_a7p_07",
       "kind": "pulse",
-      "npc_capable": false,
+      "npc_capable": true,
       "weight": 5,
       "place_kinds": [
         "abode",
@@ -3630,7 +3636,7 @@
     {
       "id": "ev_a7p_08",
       "kind": "pulse",
-      "npc_capable": false,
+      "npc_capable": true,
       "weight": 5,
       "place_kinds": [
         "sect_hall",
@@ -3886,7 +3892,7 @@
     {
       "id": "ev_a7p_10",
       "kind": "pulse",
-      "npc_capable": false,
+      "npc_capable": true,
       "weight": 5,
       "place_kinds": [
         "hot_spring",
@@ -4002,7 +4008,7 @@
     {
       "id": "ev_a7p_11",
       "kind": "pulse",
-      "npc_capable": false,
+      "npc_capable": true,
       "weight": 5,
       "place_kinds": [
         "abode",
@@ -4363,7 +4369,7 @@
     {
       "id": "ev_a7p_14",
       "kind": "pulse",
-      "npc_capable": false,
+      "npc_capable": true,
       "weight": 5,
       "place_kinds": [
         "lightning_wood",
@@ -4461,7 +4467,7 @@
     {
       "id": "ev_a7p_15",
       "kind": "pulse",
-      "npc_capable": false,
+      "npc_capable": true,
       "weight": 5,
       "place_kinds": [
         "lake",
@@ -4578,7 +4584,7 @@
     {
       "id": "ev_a7p_16",
       "kind": "pulse",
-      "npc_capable": false,
+      "npc_capable": true,
       "weight": 5,
       "place_kinds": [
         "mine",
@@ -7024,7 +7030,7 @@
     {
       "id": "ev_a7p_36",
       "kind": "pulse",
-      "npc_capable": false,
+      "npc_capable": true,
       "weight": 5,
       "place_kinds": [
         "lake",
@@ -7936,7 +7942,7 @@
     {
       "id": "ev_a7p_43",
       "kind": "pulse",
-      "npc_capable": false,
+      "npc_capable": true,
       "weight": 5,
       "place_kinds": [
         "city",
@@ -21881,7 +21887,7 @@
     {
       "id": "ev_a8p_19",
       "kind": "pulse",
-      "npc_capable": false,
+      "npc_capable": true,
       "weight": 7,
       "place_kinds": [
         "spirit_vein",
@@ -22525,7 +22531,7 @@
     {
       "id": "ev_insect_swarm_01",
       "kind": "pulse",
-      "npc_capable": false,
+      "npc_capable": true,
       "weight": 8,
       "place_kinds": [
         "mine",
@@ -22619,7 +22625,7 @@
     {
       "id": "ev_insect_swarm_02",
       "kind": "pulse",
-      "npc_capable": false,
+      "npc_capable": true,
       "weight": 8,
       "place_kinds": [
         "lake",
@@ -22713,7 +22719,7 @@
     {
       "id": "ev_insect_swarm_03",
       "kind": "pulse",
-      "npc_capable": false,
+      "npc_capable": true,
       "weight": 8,
       "place_kinds": [
         "volcano",
@@ -22812,7 +22818,7 @@
     {
       "id": "ev_insect_swarm_04",
       "kind": "pulse",
-      "npc_capable": false,
+      "npc_capable": true,
       "weight": 8,
       "place_kinds": [
         "lightning_wood",
@@ -22910,7 +22916,7 @@
     {
       "id": "ev_insect_swarm_05",
       "kind": "pulse",
-      "npc_capable": false,
+      "npc_capable": true,
       "weight": 8,
       "place_kinds": [
         "beast_lair",
@@ -23021,7 +23027,7 @@
     {
       "id": "ev_insect_swarm_06",
       "kind": "pulse",
-      "npc_capable": false,
+      "npc_capable": true,
       "weight": 7,
       "place_kinds": [
         "spirit_vein",
@@ -23123,6 +23129,2783 @@
                   0.1,
                   0.16
                 ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_p3_high_realm_01",
+      "kind": "pulse",
+      "npc_capable": false,
+      "cooldown_seasons": 12,
+      "weight": 6,
+      "requires_realm_min": 2,
+      "place_kinds": [
+        "ruin",
+        "peak",
+        "gorge",
+        "secret_realm"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "realm_min",
+            "value": 2
+          },
+          {
+            "type": "realm_max",
+            "value": 2
+          }
+        ]
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Cổ Kiếm Mộ Cộng Hưởng",
+      "text": "Đi ngang qua triền đá xám gần {place}, hàng chục chuôi kiếm gỉ cắm sâu dưới rêu chợt khẽ ngân lên khi cảm ứng khí tức Kết Đan của ngươi. Mũi kiếm tuy đã mòn vẹt theo năm tháng, nhưng một luồng kiếm ý sắc lạnh vẫn vờn quanh gò đất như chờ kẻ hữu duyên thử độ sắc của Đạo Nguyên.",
+      "log": "{root} cảm ứng được tiếng ngân của cổ kiếm mộ gần {place}.",
+      "choices": [
+        {
+          "label": "Đứng giữa gò kiếm nghênh đón dư ý, lấy kiếm khí mài giũa thần thức (Đạo tâm)",
+          "tags": [
+            "bold",
+            "diligent"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "dao_tam",
+            "difficulty": 56
+          },
+          "always": [],
+          "success": {
+            "text": "Kiếm ý lướt qua mi tâm như gió lạnh cuối đông, gột sạch tạp niệm trong Đạo Nguyên. Ngươi lĩnh hội được một nhịp thu phóng kiếm khí cực gọn.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.16
+                ]
+              },
+              {
+                "type": "dao_glimpse",
+                "offer_bonus": 1
+              }
+            ]
+          },
+          "failure": {
+            "text": "Một luồng kiếm khí lạc nhịp sượt qua vai áo, để lại vết xước lạnh buốt đến tận xương.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 12
+              }
+            ]
+          }
+        },
+        {
+          "label": "Gom lấy lớp cát tinh thiết lắng dưới chân các chuôi kiếm gãy",
+          "tags": [
+            "pragmatic"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Trăm năm mưa nắng chẳng xóa nổi tinh hoa kim khí thấm xuống đất. Ngươi thu được một bọc tinh thiết thuần chất rồi cúi chào gò cổ.",
+            "effects": [
+              {
+                "type": "material",
+                "rarity_max": 3
+              }
+            ]
+          }
+        },
+        {
+          "label": "Thắp một nén hương trầm rồi lặng lẽ vòng qua gò kiếm",
+          "tags": [
+            "humble",
+            "cautious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Tiếng ngân dần lắng xuống theo làn khói mỏng. Tôn trọng người xưa cũng là cách giữ yên đạo tâm.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": -4
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_p3_high_realm_02",
+      "kind": "pulse",
+      "npc_capable": false,
+      "cooldown_seasons": 12,
+      "weight": 6,
+      "requires_realm_min": 2,
+      "place_kinds": [
+        "town",
+        "city",
+        "market",
+        "village"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "realm_min",
+            "value": 2
+          },
+          {
+            "type": "realm_max",
+            "value": 2
+          }
+        ]
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Tiểu Bối Khẩn Cầu Chỉ Điểm",
+      "text": "Trước hiên khách điếm ở {place}, một tán tu Trúc Cơ áo vải sờn vai quỳ rạp xuống bậc đá, hai tay dâng lên một mảnh bản đồ da thú cũ. Hắn bị nghẽn kinh mạch đã bảy năm không dám liều xung kích, chỉ mong bậc tiền bối Kết Đan ban cho đôi lời chỉ điểm.",
+      "log": "{root} nhận lời thỉnh cầu chỉ điểm của một tán tu Trúc Cơ tại {place}.",
+      "choices": [
+        {
+          "label": "Kiểm tra mạch khí cho hắn và chỉ ra chỗ chuyển tức sai lệch (Ngộ tính)",
+          "tags": [
+            "generous",
+            "merciful"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 54
+          },
+          "always": [],
+          "success": {
+            "text": "Chỉ ba câu điểm trúng yếu huyệt khiến sắc mặt hắn chợt hồng hào trở lại. Soi lại sai lầm của người đi sau cũng giúp ngươi nhận ra một kẽ hở nhỏ trong chính công pháp mình.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.09,
+                  0.15
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": -5
+              }
+            ]
+          },
+          "failure": {
+            "text": "Khí mạch hắn rối hơn ngươi tưởng, chỉ kịp dặn hắn tĩnh dưỡng nửa năm rồi mới thử lại; hắn vẫn cảm tạ rối rít.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": -3
+              }
+            ]
+          }
+        },
+        {
+          "label": "Nhận mảnh bản đồ da thú và đổi lại một viên đan ôn mạch",
+          "tags": [
+            "pragmatic"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [
+            {
+              "type": "linh_thach",
+              "budget_frac": [
+                -0.1,
+                -0.06
+              ]
+            }
+          ],
+          "success": {
+            "text": "Trên tấm da vẽ rõ vị trí một khe mọc linh thảo ít người biết ngoài chân núi. Tán tu cầm linh thạch mua thuốc, hai bên đều toại nguyện.",
+            "effects": [
+              {
+                "type": "herb",
+                "age_range": [
+                  20,
+                  55
+                ],
+                "rarity_max": 3
+              }
+            ]
+          }
+        },
+        {
+          "label": "Lắc đầu từ chối: đường tu vốn tự đi, chẳng nên kết nhân quả thừa",
+          "tags": [
+            "cautious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi chắp tay sau lưng bước qua bậc thềm. Đường dài lắm duyên nhưng không phải duyên nào cũng nên gánh.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": -2
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_p3_high_realm_03",
+      "kind": "pulse",
+      "npc_capable": false,
+      "cooldown_seasons": 12,
+      "weight": 6,
+      "requires_realm_min": 2,
+      "place_kinds": [
+        "spirit_vein",
+        "gorge",
+        "forest",
+        "lake",
+        "hot_spring"
+      ],
+      "conditions": {
+        "type": "realm_min",
+        "value": 2
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Ẩn Mạch Linh Khí Bộc Phát",
+      "text": "Giữa khe suối hoang gần {place}, mặt đá bỗng nứt tách một kẽ nhỏ bằng ngón tay, phun lên cột sương linh đặc quánh thơm mùi thông non. Một nhánh ẩn mạch vừa đổi dòng trồi lên mặt đất; nếu đợi thêm nửa ngày, mùi linh khí chắc chắn sẽ kéo tu sĩ tứ phương đổ tới.",
+      "log": "{root} gặp một nhánh ẩn mạch bộc phát linh khí gần {place}.",
+      "choices": [
+        {
+          "label": "Xếp nhanh tiểu trận che khí rồi ngồi vận công hút trọn một chu thiên (Căn cốt)",
+          "tags": [
+            "bold",
+            "diligent"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "can_cot",
+            "difficulty": 56
+          },
+          "always": [],
+          "success": {
+            "text": "Linh khí tươi mát đổ vào Đạo Nguyên như suối nguồn đầu xuân. Khi sương bắt đầu loãng đi, ngươi đã xóa dấu trận rút khỏi khe đá trước khi có bóng người nào kịp lần tới.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.12,
+                  0.2
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Linh khí quá gấp khiến kinh mạch hơi căng tức; ngươi phải dừng sớm trước khi kịp nuốt trọn đợt triều đầu.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.05,
+                  0.09
+                ]
+              },
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 8
+              }
+            ]
+          }
+        },
+        {
+          "label": "Dùng bình ngọc hứng lấy sương linh ngưng tụ quanh cỏ đá ven suối",
+          "tags": [
+            "pragmatic",
+            "cautious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Sương linh đặc sệt nhỏ đầy nửa bình ngọc, bên mép khe còn nhú thêm mấy lá linh thảo mới hé nụ.",
+            "effects": [
+              {
+                "type": "herb",
+                "age_range": [
+                  25,
+                  65
+                ],
+                "rarity_max": 3
+              }
+            ]
+          }
+        },
+        {
+          "label": "Đặt phiến đá phẳng che miệng khe, để lại một phần phúc địa cho sơn lâm",
+          "tags": [
+            "humble",
+            "merciful"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Mạch mới lộ mà bị vắt kiệt sẽ chết yểu. Ngươi giấu kín miệng khe dưới rêu xanh, lòng thấy thanh thản lạ thường.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": -6
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_p3_high_realm_04",
+      "kind": "pulse",
+      "npc_capable": false,
+      "cooldown_seasons": 12,
+      "weight": 6,
+      "requires_realm_min": 2,
+      "place_kinds": [
+        "ruin",
+        "volcano",
+        "lava_vent",
+        "abode"
+      ],
+      "conditions": {
+        "type": "realm_min",
+        "value": 2
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Tàn Hỏa Đan Lô Cổ Nhân",
+      "text": "Ẩn sau vách đá sập gần {place} là một gian đan thất cổ bị bỏ hoang có lẽ đã hai trăm năm. Kỳ lạ thay, đáy lò đồng nứt vỡ vẫn âm ỉ một nắm tro đỏ ấm tay, vách lò còn đóng lớp cặn dược tỏa mùi đắng thanh.",
+      "log": "{root} tìm thấy gian đan thất cổ còn vương tàn hỏa gần {place}.",
+      "choices": [
+        {
+          "label": "Lần theo đường ống dẫn hỏa để lĩnh hội phép khống nhiệt cổ nhân (Ngộ tính)",
+          "tags": [
+            "diligent",
+            "pragmatic"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 56
+          },
+          "always": [],
+          "success": {
+            "text": "Cách chia ba luồng khí hồi lưu giúp lửa không tắt suốt trăm năm khiến ngươi bừng tỉnh, chẳng những hiểu thêm đan lý mà việc điều tức tu luyện cũng mượt mà hơn.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.16
+                ]
+              },
+              {
+                "type": "pill",
+                "rarity_max": 3
+              }
+            ]
+          },
+          "failure": {
+            "text": "Vách lò mục rỗng bất ngờ đổ sập một góc làm tro nóng bay mù mịt, chỉ kịp nhặt ra ít mảnh đồng cổ.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 8
+              },
+              {
+                "type": "material",
+                "rarity_max": 2
+              }
+            ]
+          }
+        },
+        {
+          "label": "Cẩn thận gạn lọc lớp tro ấm tìm hạt đan phế còn giữ dược tính",
+          "tags": [
+            "cautious",
+            "greedy"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Dưới đáy tro còn sót lại hai viên đan xám xịt đã mất lớp men nhưng lõi vẫn ngát hương linh dược.",
+            "effects": [
+              {
+                "type": "pill",
+                "rarity_max": 3
+              }
+            ]
+          }
+        },
+        {
+          "label": "Gạt tro dập hẳn tàn hỏa kẻo gây cháy rừng rồi rời đi",
+          "tags": [
+            "cautious",
+            "just"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Lò cũ chủ xưa đã hóa cát bụi, giữ lại chút tàn hỏa cũng chẳng ích gì. Ngươi phủ đá kín miệng lò rồi bước ra ngoài.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": -4
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_p3_high_realm_05",
+      "kind": "pulse",
+      "npc_capable": false,
+      "cooldown_seasons": 12,
+      "weight": 6,
+      "requires_realm_min": 2,
+      "place_kinds": [
+        "peak",
+        "gorge",
+        "island",
+        "blessed_land",
+        "any"
+      ],
+      "conditions": {
+        "type": "realm_min",
+        "value": 2
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Thiên Vân Tụ Đỉnh — Điềm Kiếp Xa Xăm",
+      "text": "Nhìn từ {place} về phía dãy núi xa, một vầng mây chì xoáy tròn nặng trĩu đang ép sát đỉnh đá vô danh. Tiếng sấm trầm nghẹn không nổ thành tràng — rõ ràng có một vị đồng đạo đang chật vật độ kiếp hoặc chống chọi phản phệ Kết Đan. Cách đó vài dặm đã thấy vài bóng độn quang rình rập chờ thời cơ.",
+      "log": "{root} quan sát đám mây kiếp xa xăm trên đỉnh núi ngoài {place}.",
+      "choices": [
+        {
+          "label": "Đứng từ xa mượn thần thức cảm ứng tiết tấu thiên uy để tự răn mình (Thần hồn)",
+          "tags": [
+            "diligent",
+            "cautious"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "than_hon",
+            "difficulty": 58
+          },
+          "always": [],
+          "success": {
+            "text": "Mỗi nhịp mây xoáy đều phơi bày chỗ sơ hở của người độ kiếp. Nhìn người ngẫm ta, lòng ngươi sáng ra một phần quy luật tụ tán của lôi kiếp.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.16
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": -4
+              }
+            ]
+          },
+          "failure": {
+            "text": "Một tia lôi quang quét ngang tầng mây làm thần thức ngươi giật bắn, phải lập tức thu hồi về thức hải.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": 4
+              }
+            ]
+          }
+        },
+        {
+          "label": "Nhân lúc đám rình rập dồn về đỉnh núi, rẽ sang hẻm bên hái linh thảo vô chủ",
+          "tags": [
+            "pragmatic",
+            "cautious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Kẻ tham đục nước béo cò thường mất mạng dưới tàn lôi. Ngươi chọn lối vắng an toàn, thuận tay thu được ít linh thảo ven suối.",
+            "effects": [
+              {
+                "type": "herb",
+                "age_range": [
+                  18,
+                  50
+                ],
+                "rarity_max": 3
+              }
+            ]
+          }
+        },
+        {
+          "label": "Rút lui khỏi vùng núi trước khi dư chấn lan sang",
+          "tags": [
+            "cautious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi thu gọn khí tức rời xa dãy núi, chẳng dính vào họa kiếp của người lạ.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": -3
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_p3_high_realm_06",
+      "kind": "pulse",
+      "npc_capable": false,
+      "cooldown_seasons": 14,
+      "weight": 5,
+      "requires_realm_min": 2,
+      "place_kinds": [
+        "city",
+        "town",
+        "village",
+        "market"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "realm_min",
+            "value": 2
+          },
+          {
+            "type": "realm_max",
+            "value": 2
+          }
+        ]
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Sợi Tóc Bạc Giữa Mùa Thu",
+      "text": "Dạo qua con phố nhỏ ở {place}, ngươi tình cờ bắt gặp bóng lưng còng xuống của một chủ tiệm trà từng còn tráng niên thuở ngươi mới nhập đạo. Mấy chục năm thoáng qua như chớp mắt; ngay cả thọ nguyên mấy trăm năm của bậc Kết Đan, nhìn lại cũng chẳng dài hơn một giấc ngủ trưa bao nhiêu.",
+      "log": "{root} cảm khái trước dòng chảy tuế nguyệt giữa phố thu {place}.",
+      "choices": [
+        {
+          "label": "Ngồi uống một ấm trà nhạt, nhìn thẳng vào nỗi lo thọ nguyên để lắng đạo tâm (Đạo tâm)",
+          "tags": [
+            "humble",
+            "diligent"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "dao_tam",
+            "difficulty": 56
+          },
+          "always": [],
+          "success": {
+            "text": "Nỗi sốt ruột cầu nhanh tan dần theo hơi trà ấm. Không sợ năm tháng ngắn dài, từng bước tu hành bỗng trở nên vững chắc lạ thường.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": -8
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.06,
+                  0.12
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Vị trà chát đọng lại nơi cổ họng; nỗi thúc bách của năm tháng vẫn lẩn khuất nơi đáy lòng.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": 3
+              }
+            ]
+          }
+        },
+        {
+          "label": "Để lại một thỏi bạc vụn cùng gói trà dưỡng khí rồi lặng lẽ quay đi",
+          "tags": [
+            "generous",
+            "merciful"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [
+            {
+              "type": "linh_thach",
+              "budget_frac": [
+                -0.08,
+                -0.04
+              ]
+            }
+          ],
+          "success": {
+            "text": "Lão chủ tiệm chưa kịp nhận ra cố nhân thì ngươi đã hòa vào dòng người. Một chút nhân tình nhẹ nhàng làm dịu hẳn tâm cảnh.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": -6
+              }
+            ]
+          }
+        },
+        {
+          "label": "Quay về tĩnh thất lập tức bế quan, không cho phép mình lãng phí một ngày",
+          "tags": [
+            "ambitious",
+            "diligent"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Cảm giác thời gian thúc sau lưng biến thành động lực khổ tu, tu vi nhích lên một đoạn nhưng lòng vẫn vương chút căng thẳng.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.16
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": 3
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_p3_high_realm_07",
+      "kind": "pulse",
+      "npc_capable": false,
+      "cooldown_seasons": 12,
+      "weight": 6,
+      "requires_realm_min": 2,
+      "place_kinds": [
+        "forest",
+        "ruin",
+        "mine",
+        "gorge"
+      ],
+      "conditions": {
+        "type": "realm_min",
+        "value": 2
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Vết Nứt Trận Bàn Cổ Đạo",
+      "text": "Giữa bụi dương xỉ ven lối mòn gần {place}, một phiến đá khắc bát quái cổ đang rỉ ra hơi lạnh không gian khiến cành lá xung quanh đều cong vặn ngược chiều gió. Một góc trận bàn đã vỡ mất chốt đồng, khiến luồng không gian khí loang lổ chập chờn.",
+      "log": "{root} bắt gặp trận bàn cổ bị nứt chốt trên lối mòn gần {place}.",
+      "choices": [
+        {
+          "label": "Nối lại nét trận bị đứt để quan sát cách cổ nhân khóa không gian (Ngộ tính)",
+          "tags": [
+            "diligent",
+            "just"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 56
+          },
+          "always": [],
+          "success": {
+            "text": "Vệt ánh sáng mờ khép lại êm ru, mặt đá trở về bình lặng. Ngươi lĩnh hội được một phần kết cấu khóa trận tinh xảo ít thấy thời nay.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.09,
+                  0.15
+                ]
+              },
+              {
+                "type": "dao_glimpse",
+                "offer_bonus": 1
+              }
+            ]
+          },
+          "failure": {
+            "text": "Trận văn bất chợt giật ngược làm rách tay áo, rồi tự tắt lịm thành khối đá thường.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 10
+              }
+            ]
+          }
+        },
+        {
+          "label": "Cậy lấy chiếc chốt tinh thiết còn lành lặn ở góc đối diện",
+          "tags": [
+            "pragmatic",
+            "greedy"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Chiếc đinh cổ dài ba tấc nặng trĩu tay, bề mặt còn in vân trận mịn — nguyên liệu tốt để luyện khí hoặc bày trận.",
+            "effects": [
+              {
+                "type": "material",
+                "rarity_max": 3
+              }
+            ]
+          }
+        },
+        {
+          "label": "Đặt dấu cảnh báo trên thân cây rồi tránh xa vùng khí dị thường",
+          "tags": [
+            "cautious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Trận cổ hư hại khó lường sâu cạn. Ngươi đánh dấu để người đi sau khỏi bước nhầm rồi rời đi.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": -3
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_p3_high_realm_08",
+      "kind": "pulse",
+      "npc_capable": false,
+      "cooldown_seasons": 12,
+      "weight": 6,
+      "requires_realm_min": 2,
+      "place_kinds": [
+        "market",
+        "city",
+        "town",
+        "minor_seat"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "realm_min",
+            "value": 2
+          },
+          {
+            "type": "realm_max",
+            "value": 2
+          }
+        ]
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Tin Đồn Tàn Khí Thượng Cổ",
+      "text": "Trong sân sau một tửu lâu ở {place}, năm sáu tu sĩ Kết Đan mặc áo choàng che mặt đang khẽ chuyền tay một mảnh ngọc giản nứt đôi bọc lụa xám. Chủ hàng khẳng định đó là di vật nhặt từ phế tích thượng cổ, nhưng nét chữ bên trong mờ nhòe đến mức khó phân thật giả.",
+      "log": "{root} dự phiên giao dịch ngầm một mảnh ngọc giản cổ tại {place}.",
+      "choices": [
+        {
+          "label": "Lén dò đạo vận ẩn trong vết nứt ngọc bằng thần thức (Thần hồn)",
+          "tags": [
+            "cautious",
+            "diligent"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "than_hon",
+            "difficulty": 58
+          },
+          "always": [],
+          "success": {
+            "text": "Chữ viết ngoài mặt là đồ chép giả, nhưng lõi ngọc thật sự là mảnh ngọc dưỡng thần cổ đại! Ngươi lặng lẽ đọc lướt đoạn tâm pháp ẩn bên trong trước khi trả lại mà không tốn một viên linh thạch.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.16
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": -3
+              }
+            ]
+          },
+          "failure": {
+            "text": "Cấm chế mờ trên ngọc khiến thần thức ngươi ong lên; chủ hàng lập tức thu ngọc lại với ánh mắt dè chừng.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": 3
+              }
+            ]
+          }
+        },
+        {
+          "label": "Trả giá dứt khoát mua đứt mảnh ngọc mang về nghiên cứu",
+          "tags": [
+            "bold",
+            "ambitious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [
+            {
+              "type": "linh_thach",
+              "budget_frac": [
+                -0.2,
+                -0.14
+              ]
+            }
+          ],
+          "success": {
+            "text": "Mảnh ngọc tuy chỉ còn nửa thiên, song vẫn lưu lại một đạo linh ý sắc bén đủ giúp ngươi mở rộng tầm nhìn.",
+            "effects": [
+              {
+                "type": "dao_glimpse",
+                "offer_bonus": 1
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.06,
+                  0.12
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "label": "Lắc đầu đứng dậy — mười món đồ ngầm hết chín món là bẫy",
+          "tags": [
+            "cautious",
+            "pragmatic"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi trả tiền trà rồi bước ra ngoài, giữ nguyên túi linh thạch chẳng mảy may suy suyển.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": -2
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_p3_high_realm_09",
+      "kind": "pulse",
+      "npc_capable": false,
+      "cooldown_seasons": 14,
+      "weight": 6,
+      "requires_realm_min": 3,
+      "place_kinds": [
+        "peak",
+        "blessed_land",
+        "island",
+        "any"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "realm_min",
+            "value": 3
+          },
+          {
+            "type": "realm_max",
+            "value": 3
+          }
+        ]
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Nguyên Anh Kiếp Triệu Trên Biển Mây",
+      "text": "Chạng vạng trên vùng trời {place}, tầng mây màu tím sắt đột ngột bện thành vòng xoáy lớn như miệng giếng không đáy. Không phải thiên kiếp của riêng ai, mà là uy áp đất trời tụ lại mỗi khi có Nguyên Anh sơ thành hoặc sắp vượt bậc. Đứa trẻ Nguyên Anh trong Đạo Nguyên của ngươi cũng khẽ mở mắt cộng hưởng.",
+      "log": "{root} cảm ứng được điềm kiếp Nguyên Anh trên tầng mây {place}.",
+      "choices": [
+        {
+          "label": "Đưa thần niệm chạm nhẹ mép mây kiếp, hiệu chuẩn nhịp hô hấp của Nguyên Anh (Thần hồn)",
+          "tags": [
+            "bold",
+            "diligent"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "than_hon",
+            "difficulty": 64
+          },
+          "always": [],
+          "success": {
+            "text": "Lôi uy lạnh sắc chảy qua thức hải nhưng bị Nguyên Anh hấp thu gọn gàng. Đạo Nguyên thêm một phần ngưng thực, cảm giác sợ hãi thiên kiếp vơi đi rõ rệt.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.12,
+                  0.2
+                ]
+              },
+              {
+                "type": "dao_glimpse",
+                "offer_bonus": 1
+              }
+            ]
+          },
+          "failure": {
+            "text": "Sức ép thiên địa giáng xuống làm Nguyên Anh chấn động nhẹ, phải mất nửa canh giờ điều tức mới ổn định lại.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 12
+              },
+              {
+                "type": "tam_ma",
+                "amount": 3
+              }
+            ]
+          }
+        },
+        {
+          "label": "Thu Nguyên Anh vào sâu Đạo Nguyên, tĩnh tâm đọc một biến thanh tâm chú",
+          "tags": [
+            "humble",
+            "cautious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Mây tím tan dần khi trăng lên. Giữ thế ẩn nhẫn trước thiên uy giúp tâm ma lắng xuống như bụi chìm đáy hồ.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": -7
+              }
+            ]
+          }
+        },
+        {
+          "label": "Thu thập chút lôi sương đọng trên đỉnh đá trước khi mây tan",
+          "tags": [
+            "pragmatic"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Đám đá trên sườn cao còn đọng lớp sương mang điện quang nhè nhẹ — nguyên liệu quý để tôi luyện pháp bảo hoặc bùa chú.",
+            "effects": [
+              {
+                "type": "material",
+                "rarity_max": 4
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_p3_high_realm_10",
+      "kind": "pulse",
+      "npc_capable": false,
+      "cooldown_seasons": 14,
+      "weight": 6,
+      "requires_realm_min": 3,
+      "place_kinds": [
+        "gorge",
+        "ruin",
+        "secret_realm",
+        "peak",
+        "lightning_wood"
+      ],
+      "conditions": {
+        "type": "realm_min",
+        "value": 3
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Lời Đồn Khe Nứt Không Gian",
+      "text": "Người qua lại quanh {place} mấy hôm nay đều tránh con hẻm phía bắc vì nghe tiếng xé lụa giữa trời quang. Khi ngươi tới gần, một sợi chỉ bạc mảnh như tóc quả thật đang chập chờn lơ lửng trên vách đá, thỉnh thoảng phun ra vài hạt bụi hư không lạnh buốt làm đá xanh vỡ vụn không một tiếng động.",
+      "log": "{root} khảo sát một khe nứt không gian nhỏ gần {place}.",
+      "choices": [
+        {
+          "label": "Tách một tia thần thức men theo rìa khe cảm ngộ phép tắc không gian (Ngộ tính)",
+          "tags": [
+            "bold",
+            "diligent"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 64
+          },
+          "always": [],
+          "success": {
+            "text": "Chỉ một chớp mắt trước khi khe nứt tự khép, ngươi thoáng thấy nếp gấp của hư không như mặt nước bị gió lật. Lần chạm nhẹ này mở ra một cửa sổ mới trên con đường tiến tới Hóa Thần.",
+            "effects": [
+              {
+                "type": "dao_glimpse",
+                "offer_bonus": 1
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.12,
+                  0.18
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Khe bạc đột ngột co giật cắt đứt tia thần thức, khiến trán ngươi đau nhói và khí huyết chao đảo.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 14
+              },
+              {
+                "type": "tam_ma",
+                "amount": 4
+              }
+            ]
+          }
+        },
+        {
+          "label": "Dùng hộp ngọc phong ấn vớt vài hạt bụi hư không vương trên vách đá",
+          "tags": [
+            "pragmatic",
+            "greedy"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Bụi hư không chạm vào thành hộp ngọc liền kết thành hạt cát ánh bạc — kỳ tài hiếm gặp để rèn túi trữ vật hay kiếm trận.",
+            "effects": [
+              {
+                "type": "material",
+                "rarity_max": 4
+              }
+            ]
+          }
+        },
+        {
+          "label": "Đặt một đạo phù trấn không giúp khe nứt khép hẳn rồi rời khỏi hẻm",
+          "tags": [
+            "just",
+            "cautious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ánh bạc co lại thành một chấm nhỏ rồi biến mất. Con hẻm trở lại an yên, đạo tâm ngươi cũng thêm phần vững vàng.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": -6
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_p3_high_realm_11",
+      "kind": "pulse",
+      "npc_capable": false,
+      "cooldown_seasons": 14,
+      "weight": 6,
+      "requires_realm_min": 3,
+      "place_kinds": [
+        "abode",
+        "peak",
+        "blessed_land",
+        "lake"
+      ],
+      "conditions": {
+        "type": "realm_min",
+        "value": 3
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Nguyên Thần Xuất Khiếu Quán Nhật",
+      "text": "Sương sớm quanh {place} vừa tan dưới tia nắng đầu ngày. Trong khoảnh khắc tĩnh tọa sâu nhất, nguyên thần ngươi bỗng nhẹ bẫng tách khỏi thân xác nửa trượng, nhìn rõ từng sợi linh khí ngũ hành đang thở lên từ lòng núi và mặt hồ phía dưới.",
+      "log": "{root} tiến vào cảnh giới nguyên thần xuất khiếu quán nhật tại {place}.",
+      "choices": [
+        {
+          "label": "Nương ánh bình minh đưa nguyên thần vươn cao trăm trượng quan sát thiên địa (Thần hồn)",
+          "tags": [
+            "bold",
+            "diligent"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "than_hon",
+            "difficulty": 64
+          },
+          "always": [],
+          "success": {
+            "text": "Gió sớm tầng cao thanh lọc nguyên thần trong vắt như lưu ly. Khi thu thần nhập xác, từng tế bào đều nhẹ nhõm, tu vi tiến triển một bước rõ rệt.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.14,
+                  0.2
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": -5
+              }
+            ]
+          },
+          "failure": {
+            "text": "Một cơn gió âm tầng cao bất ngờ thổi qua khiến nguyên thần lạnh buốt, phải vội vã thu về thân xác.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 10
+              },
+              {
+                "type": "tam_ma",
+                "amount": 4
+              }
+            ]
+          }
+        },
+        {
+          "label": "Giữ nguyên thần lơ lửng ngay trên đỉnh đầu, chậm rãi điều hòa khí tức",
+          "tags": [
+            "humble",
+            "cautious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Chẳng cần mạo hiểm vươn xa, chỉ nội việc soi rõ thân xác mình từ bên ngoài đã đủ tẩy sạch nhiều tạp niệm tích tụ lâu ngày.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.08,
+                  0.12
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": -5
+              }
+            ]
+          }
+        },
+        {
+          "label": "Thu thần về xác ngay lập tức, kiểm tra lại trận hộ thất quanh mình",
+          "tags": [
+            "cautious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Nguyên thần rời xác là lúc dễ bị đánh lén nhất. Ngươi cẩn trọng kiểm tra lại bốn góc tĩnh thất rồi mới tiếp tục tu luyện.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": -3
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_p3_high_realm_12",
+      "kind": "pulse",
+      "npc_capable": false,
+      "cooldown_seasons": 14,
+      "weight": 6,
+      "requires_realm_min": 3,
+      "place_kinds": [
+        "gorge",
+        "peak",
+        "ruin",
+        "secret_realm"
+      ],
+      "conditions": {
+        "type": "realm_min",
+        "value": 3
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Kiếm Ý Tàn Lưu Trong Thung Lũng Đá",
+      "text": "Sâu trong hẻm đá vắng gần {place}, một vỏ kiếm đồng đen găm sâu vào vách núi bỗng rung lên tiếng ngân dài suốt ba nhịp thở. Dấu kiếm chém ngang vách đá bên cạnh trải qua ngàn năm mưa gió vẫn phẳng lỳ như gương — hiển nhiên là chiến tích xưa của một vị Kiếm Tu Nguyên Anh đỉnh phong.",
+      "log": "{root} cảm ứng vết kiếm ngàn năm của cổ nhân trong hẻm đá gần {place}.",
+      "choices": [
+        {
+          "label": "Thả thần thức áp thẳng vào mặt đá phẳng để hứng trọn dư uy một kiếm (Căn cốt)",
+          "tags": [
+            "bold",
+            "diligent"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "can_cot",
+            "difficulty": 64
+          },
+          "always": [],
+          "success": {
+            "text": "Sát ý ngàn năm dội thẳng vào lồng ngực, ép hộ thể chân nguyên của ngươi tinh luyện thêm một tầng. Qua được ba nhịp đầu, toàn thân bỗng sảng khoái lạ thường.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.12,
+                  0.2
+                ]
+              },
+              {
+                "type": "dao_glimpse",
+                "offer_bonus": 1
+              }
+            ]
+          },
+          "failure": {
+            "text": "Dư kiếm quá sắc khiến khóe miệng ngươi rỉ máu tươi, đành phải lùi ba bước điều tức.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 15
+              }
+            ]
+          }
+        },
+        {
+          "label": "Chép lại đường vân khắc trên vỏ kiếm đồng đen mang về tham khảo",
+          "tags": [
+            "pragmatic",
+            "cautious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Những nét văn cổ tuy đứt đoạn nhưng vẫn gợi mở nhiều ý tưởng hay cho pháp bảo và trận kiếm.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.08,
+                  0.14
+                ]
+              },
+              {
+                "type": "material",
+                "rarity_max": 4
+              }
+            ]
+          }
+        },
+        {
+          "label": "Chắp tay thi lễ với tiền nhân rồi lặng lẽ rời khỏi thung lũng",
+          "tags": [
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Tiếng ngân trên vỏ kiếm đồng lắng xuống như lời đáp lễ. Ngươi quay gót rời đi, giữ trọn lòng kính trọng.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": -5
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_p3_high_realm_13",
+      "kind": "pulse",
+      "npc_capable": false,
+      "cooldown_seasons": 14,
+      "weight": 6,
+      "requires_realm_min": 3,
+      "place_kinds": [
+        "city",
+        "town",
+        "minor_seat",
+        "sect_hall"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "realm_min",
+            "value": 3
+          },
+          {
+            "type": "realm_max",
+            "value": 3
+          }
+        ]
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Trưởng Lão Tiểu Tông Khẩn Cầu Chở Che",
+      "text": "Một vị lão giả Kết Đan tóc bạc phơ chờ suốt hai canh giờ ngoài trà lâu ở {place} để được bái kiến ngươi. Môn phái nhỏ của ông ta vừa mất chưởng môn, bị thế lực lân cận nhăm nhe nuốt mất vườn dược tổ; lão giả hai tay dâng một hộp gỗ tử đàn, chỉ cầu bậc Nguyên Anh cho mượn một tấm danh thiếp treo trước sơn môn.",
+      "log": "{root} tiếp kiến trưởng lão một tiểu tông tới cầu danh thiếp chở che tại {place}.",
+      "choices": [
+        {
+          "label": "Viết một phong thư mang đạo ấn gửi thẳng cho thế lực lân cận khuyên họ thu tay (Mị lực)",
+          "tags": [
+            "just",
+            "merciful"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "mi_luc",
+            "difficulty": 62
+          },
+          "always": [],
+          "success": {
+            "text": "Danh tiếng bậc Nguyên Anh chẳng cần ra tay cũng đủ răn đe. Lão giả rưng rưng dâng lên gốc linh dược lâu năm trong hộp tử đàn để tạ ơn.",
+            "effects": [
+              {
+                "type": "herb",
+                "age_range": [
+                  60,
+                  140
+                ],
+                "rarity_max": 4
+              },
+              {
+                "type": "tam_ma",
+                "amount": -5
+              }
+            ]
+          },
+          "failure": {
+            "text": "Đối phương tuy miễn cưỡng lùi bước nhưng cũng ngầm oán trách; dù sao tiểu tông vẫn giữ được sơn môn, lão giả kính cẩn dâng chút linh thạch tạ lễ.",
+            "effects": [
+              {
+                "type": "linh_thach",
+                "budget_frac": [
+                  0.12,
+                  0.2
+                ],
+                "source": "commons"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Chấp thuận cho mượn danh thiếp trong ba năm, đổi lấy phần lễ vật trong hộp tử đàn",
+          "tags": [
+            "pragmatic"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Giao dịch rành mạch chẳng nợ nhân tình. Ngươi đóng dấu lên miếng ngọc bài rồi nhận hộp linh dược quý.",
+            "effects": [
+              {
+                "type": "herb",
+                "age_range": [
+                  50,
+                  120
+                ],
+                "rarity_max": 4
+              }
+            ]
+          }
+        },
+        {
+          "label": "Khước từ ôn hòa: hưng suy của môn phái vốn do tự thân gây dựng",
+          "tags": [
+            "cautious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Lão giả thở dài hành lễ lui ra. Trong giới tu chân, gánh thêm nhân quả của người khác đôi khi lại rước họa vào thân.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": -2
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_p3_high_realm_14",
+      "kind": "pulse",
+      "npc_capable": false,
+      "cooldown_seasons": 14,
+      "weight": 6,
+      "requires_realm_min": 3,
+      "place_kinds": [
+        "lake",
+        "island",
+        "spirit_vein",
+        "hot_spring"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "realm_min",
+            "value": 3
+          },
+          {
+            "type": "realm_max",
+            "value": 3
+          }
+        ]
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Địa Long Chuyển Mạch Dưới Hồ Sâu",
+      "text": "Nửa đêm bên mặt nước {place}, đáy hồ bất ngờ vang lên tiếng rền trầm đục như tiếng trống dưới sâu. Từng vòng linh quang xanh ngọc dâng từ tâm hồ lên mặt nước, khiến linh khí cả vùng đặc sánh gấp ba bình thường trong đúng một canh giờ — dấu hiệu địa mạch lớn đang chuyển mình.",
+      "log": "{root} bắt gặp đợt địa mạch chuyển mình dưới đáy hồ tại {place}.",
+      "choices": [
+        {
+          "label": "Ngồi xếp bằng ngay trên mặt nước giữa tâm xoáy, mở Đạo Nguyên đón trọn linh triều (Căn cốt)",
+          "tags": [
+            "bold",
+            "diligent"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "can_cot",
+            "difficulty": 64
+          },
+          "always": [],
+          "success": {
+            "text": "Linh khí tinh thuần cuộn chảy qua toàn thân như thác đổ mà không chút tạp chất. Đợi mặt hồ phẳng lặng trở lại, tu vi Nguyên Anh của ngươi đã dày dặn thêm một tầng.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.14,
+                  0.22
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Sóng nước ngầm cuộn xiết làm chân nguyên dao động; ngươi phải hạ xuống bờ điều tức nhưng vẫn thu được chút linh khí.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.06,
+                  0.1
+                ]
+              },
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 10
+              }
+            ]
+          }
+        },
+        {
+          "label": "Men theo mép nước nhặt những viên thủy linh châu bị dòng ngầm đẩy dạt vào bờ",
+          "tags": [
+            "pragmatic",
+            "cautious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Dưới ánh trăng, mấy viên linh châu tròn trịa ánh lam lấp lánh lẫn trong sỏi trắng, giá trị chẳng kém gì một chuyến thám hiểm.",
+            "effects": [
+              {
+                "type": "linh_thach",
+                "budget_frac": [
+                  0.16,
+                  0.24
+                ],
+                "source": "commons"
+              },
+              {
+                "type": "material",
+                "rarity_max": 4
+              }
+            ]
+          }
+        },
+        {
+          "label": "Quan sát nhịp chuyển mạch từ đồi cao để hiểu thêm địa lý sơn hà",
+          "tags": [
+            "cautious",
+            "diligent"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Nhìn toàn cục dòng linh khí chảy nối giữa núi và hồ giúp tâm cảnh ngươi thêm khoáng đạt.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.08,
+                  0.12
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": -4
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_p3_high_realm_15",
+      "kind": "pulse",
+      "npc_capable": false,
+      "cooldown_seasons": 16,
+      "weight": 5,
+      "requires_realm_min": 3,
+      "place_kinds": [
+        "abode",
+        "city",
+        "town",
+        "great_seat",
+        "minor_seat"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "realm_min",
+            "value": 3
+          },
+          {
+            "type": "realm_max",
+            "value": 3
+          }
+        ]
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Ngưỡng Năm Trăm Năm Của Nguyên Anh",
+      "text": "Đêm mưa tại {place}, ngươi mở lại cuốn sổ hành cước cũ cất đáy túi trữ vật. Hơn nửa số đạo hữu từng cùng uống rượu thuở Luyện Khí, Trúc Cơ nay chỉ còn là vài dòng mực nhạt; cả những bậc tiền bối từng trông như núi cao giờ cũng đã tọa hóa. Con đường lên Hóa Thần mịt mờ phía trước bỗng khiến căn phòng lạnh hẳn đi.",
+      "log": "{root} lật lại sổ cũ, trầm tư trước ngưỡng thọ nguyên của bậc Nguyên Anh tại {place}.",
+      "choices": [
+        {
+          "label": "Khép sổ tĩnh tọa, lấy nỗi cô độc ngàn thu rèn chặt đạo tâm bất động (Đạo tâm)",
+          "tags": [
+            "humble",
+            "diligent"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "dao_tam",
+            "difficulty": 64
+          },
+          "always": [],
+          "success": {
+            "text": "Mưa ngoài hiên rơi đều nhưng tâm hải không gợn một làn sóng. Đời người hữu hạn mà đại đạo vô cùng — nghĩ thông được điều ấy, tâm ma tan sạch như tuyết gặp nắng.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": -10
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.08,
+                  0.14
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Những gương mặt cũ vẫn chập chờn trong ký ức suốt canh ba, để lại một gợn ưu tư khó dứt.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": 4
+              }
+            ]
+          }
+        },
+        {
+          "label": "Châm một chén rượu tế cố nhân rồi đốt bỏ trang sổ đã mục",
+          "tags": [
+            "merciful",
+            "devout"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Tàn tro bay lên mang theo những câu chuyện cũ. Lòng nhẹ gánh quyến luyến, ngươi lại sẵn sàng bước tiếp.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": -6
+              }
+            ]
+          }
+        },
+        {
+          "label": "Chuyển nỗi lo thành cơn khát đột phá, lập tức vận công thúc ép Đạo Nguyên",
+          "tags": [
+            "ambitious",
+            "bold"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Chân nguyên xoay chuyển gấp gáp giúp tu vi tiến một đoạn đáng kể, dù khóe mắt vẫn hằn nét mệt mỏi của sự vội vã.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.12,
+                  0.18
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": 4
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_p3_high_realm_16",
+      "kind": "pulse",
+      "npc_capable": false,
+      "cooldown_seasons": 14,
+      "weight": 6,
+      "requires_realm_min": 3,
+      "place_kinds": [
+        "ruin",
+        "peak",
+        "secret_realm",
+        "island"
+      ],
+      "conditions": {
+        "type": "realm_min",
+        "value": 3
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Mảnh Hồn Thiên Nghi Thượng Cổ",
+      "text": "Trên nền đá đổ nát gần {place}, một vòng đồng thau bị vùi nửa thân trong cát vẫn tự xoay rất chậm dù trời không một ngọn gió. Các ngôi sao khắc trên vành đồng chẳng khớp với bầu trời hiện tại — hẳn là di vật từ thời thượng cổ, còn lưu lại chút tinh lực dẫn đạo.",
+      "log": "{root} phát hiện mảnh hồn thiên nghi thượng cổ tự xoay tại phế tích gần {place}.",
+      "choices": [
+        {
+          "label": "Đặt ngón tay lên trục đồng, lần theo quỹ đạo tinh tú cổ đại (Ngộ tính)",
+          "tags": [
+            "diligent",
+            "bold"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 65
+          },
+          "always": [],
+          "success": {
+            "text": "Một bức tinh đồ mơ hồ hiện lên trong thức hải, gợi mở cách thiên địa vận hành vượt ngoài khuôn phép thường tình.",
+            "effects": [
+              {
+                "type": "dao_glimpse",
+                "offer_bonus": 1
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.16
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Vòng đồng khựng lại kèm tiếng lách tách khô khốc rồi vỡ vụn thành mảnh vụn đồng cổ.",
+            "effects": [
+              {
+                "type": "material",
+                "rarity_max": 3
+              }
+            ]
+          }
+        },
+        {
+          "label": "Tháo lấy vành đồng khắc tinh văn mang về dùng làm lõi trận khí",
+          "tags": [
+            "pragmatic"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Vành tinh đồng tuy mất trục nhưng chất kim loại thấm tinh quang ngàn năm vẫn là thượng phẩm luyện khí.",
+            "effects": [
+              {
+                "type": "material",
+                "rarity_max": 4
+              }
+            ]
+          }
+        },
+        {
+          "label": "Phủ cát che lại di vật cổ để tránh kẻ lòng dạ bất chính lạm dụng",
+          "tags": [
+            "cautious",
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Chuyện thượng cổ không phải thứ nào cũng nên đào bới. Ngươi trả lại sự yên tĩnh cho phế tích rồi cất bước.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": -5
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_p3_high_realm_17",
+      "kind": "pulse",
+      "npc_capable": false,
+      "cooldown_seasons": 14,
+      "weight": 6,
+      "requires_realm_min": 4,
+      "place_kinds": [
+        "abode",
+        "peak",
+        "spirit_vein",
+        "blessed_land",
+        "any"
+      ],
+      "conditions": {
+        "type": "realm_min",
+        "value": 4
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Thiên Địa Linh Khí Bạc Nhược",
+      "text": "Ngồi điều tức tại {place}, chỉ một nhịp thở sâu của bậc Hóa Thần đã hút khô lớp linh khí trong bán kính ba dặm, khiến cỏ cây bên ngoài khẽ rũ lá. Linh khí phàm giới ngày một mỏng manh so với nhu cầu của đạo thân; muốn tiến thêm một tấc, chẳng thể chỉ dựa vào việc nuốt linh khí thô như thuở trước.",
+      "log": "{root} cảm nhận rõ sự bạc nhược của linh khí nhân gian đối với bậc Hóa Thần tại {place}.",
+      "choices": [
+        {
+          "label": "Đổi phép hô hấp, mượn thần niệm rút tinh túy từ quy luật âm dương bốn mùa (Ngộ tính)",
+          "tags": [
+            "diligent",
+            "humble"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 70
+          },
+          "always": [],
+          "success": {
+            "text": "Cỏ cây quanh {place} hồi sinh trở lại trong khi Đạo Nguyên ngươi vẫn tự đầy lên từ từng nhịp gió nắng giao mùa — một bước tiến sâu vào chân ý Hóa Thần.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.14,
+                  0.22
+                ]
+              },
+              {
+                "type": "dao_glimpse",
+                "offer_bonus": 2
+              }
+            ]
+          },
+          "failure": {
+            "text": "Pháp tắc quá vi diệu khiến ngươi chỉ nắm được nửa phần ý vị, song tâm cảnh đã mở mang hơn trước.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.06,
+                  0.12
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": -3
+              }
+            ]
+          }
+        },
+        {
+          "label": "Luyện hóa một túi linh thạch thượng phẩm bù vào khoảng trống linh khí",
+          "tags": [
+            "pragmatic"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [
+            {
+              "type": "linh_thach",
+              "budget_frac": [
+                -0.22,
+                -0.14
+              ]
+            }
+          ],
+          "success": {
+            "text": "Linh thạch hóa thành bụi trắng, đổi lại một chu thiên tròn đầy không làm tổn hại cỏ cây quanh vùng.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.12,
+                  0.18
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "label": "Thu liễm hô hấp, nhường lại mạch linh khí cho sơn lâm tự phục hồi",
+          "tags": [
+            "merciful",
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Thu phóng tự tại cũng là một cảnh giới. Cỏ non xanh lại dưới chân đồi, đạo tâm ngươi càng thêm trầm tĩnh.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": -8
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_p3_high_realm_18",
+      "kind": "pulse",
+      "npc_capable": false,
+      "cooldown_seasons": 14,
+      "weight": 6,
+      "requires_realm_min": 4,
+      "place_kinds": [
+        "peak",
+        "island",
+        "secret_realm",
+        "blessed_land"
+      ],
+      "conditions": {
+        "type": "realm_min",
+        "value": 4
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Khe Hư Không Thoáng Khí Thượng Giới",
+      "text": "Trên đỉnh tuyết lặng gió gần {place}, bầu trời xanh thẳm bỗng tách ra một vệt rách dài chưa đầy một thước. Từ bên kia vệt rách rỉ sang một sợi tiên linh khí đặc sánh và sắc bén đến mức làm tuyết trắng quanh đỉnh hóa thành băng tinh lục giác — hơi thở mơ hồ của Thượng Giới.",
+      "log": "{root} cảm ứng một sợi khí Thượng Giới rỉ qua khe hư không trên đỉnh núi gần {place}.",
+      "choices": [
+        {
+          "label": "Dùng nguyên thần dẫn một sợi khí Thượng Giới nhập thể tôi luyện Đạo Nguyên (Thần hồn)",
+          "tags": [
+            "bold",
+            "ambitious"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "than_hon",
+            "difficulty": 70
+          },
+          "always": [],
+          "success": {
+            "text": "Sợi khí mảnh như tơ nhưng nặng tựa núi cao; khi hòa vào Đạo Nguyên, mọi bình cảnh nhỏ lập tức rung chuyển, hướng về cảnh giới phi thăng thêm rõ một phần.",
+            "effects": [
+              {
+                "type": "dao_glimpse",
+                "offer_bonus": 2
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.14,
+                  0.22
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Khí Thượng Giới quá bá đạo khiến kinh mạch ngươi bỏng lạnh như bị dao cứa, phải dốc lực đẩy ra ngoài trước khi khe trời khép kín.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 16
+              },
+              {
+                "type": "tam_ma",
+                "amount": 4
+              }
+            ]
+          }
+        },
+        {
+          "label": "Dùng phất tay ngưng đạo ấn khép khe trời, bảo vệ đỉnh núi khỏi bị hư không nuốt mất",
+          "tags": [
+            "just",
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Vệt rách khép lại trong một tiếng ngân trong trẻo. Luyện tay khép không gian giúp ngươi ngộ thêm một phần pháp tắc hộ giới.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.16
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": -7
+              }
+            ]
+          }
+        },
+        {
+          "label": "Thu lấy mấy tinh thể băng lục giác vừa nhiễm tiên khí rồi lui xuống sườn núi",
+          "tags": [
+            "pragmatic",
+            "cautious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Tinh băng thấm một thoáng khí Thượng Giới chẳng tan dưới nắng, là kỳ vật luyện khí khó cầu.",
+            "effects": [
+              {
+                "type": "material",
+                "rarity_max": 5
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_p3_high_realm_19",
+      "kind": "pulse",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 14,
+      "weight": 6,
+      "requires_realm_min": 4,
+      "place_kinds": [
+        "forest",
+        "lake",
+        "town",
+        "abode",
+        "any"
+      ],
+      "conditions": {
+        "type": "realm_min",
+        "value": 4
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Nguyên Thần Dung Hòa Mưa Đêm",
+      "text": "Mưa đêm rả rích trùm xuống trăm dặm quanh {place}. Khi ngươi buông lỏng thần thức, nguyên thần bất giác hòa tan vào từng giọt nước rơi trên mái ngói, lá trúc và mặt sông — nghe rõ tiếng sâu đất cựa mình lẫn nhịp thở của ngàn hộ phàm nhân dưới đèn dầu.",
+      "log": "{root} phóng nguyên thần hòa vào cơn mưa đêm trăm dặm quanh {place}.",
+      "choices": [
+        {
+          "label": "Theo dòng cảm tri vạn vật, tìm điểm giao hội giữa tĩnh và động của trời đất (Đạo tâm)",
+          "tags": [
+            "devout",
+            "diligent"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "dao_tam",
+            "difficulty": 70
+          },
+          "always": [],
+          "success": {
+            "text": "Giữa muôn tiếng ồn ã của nhân gian, một điểm lặng tuyệt đối chợt hiện ra. Đạo tâm ngươi rộng mở, một nút thắt sâu kín bỗng tự tháo gỡ.",
+            "effects": [
+              {
+                "type": "tree_point",
+                "amount": 1
+              },
+              {
+                "type": "tam_ma",
+                "amount": -8
+              }
+            ]
+          },
+          "failure": {
+            "text": "Hồng trần vui buồn xen lẫn tràn về quá mạnh khiến nguyên thần xao động; ngươi phải vội thu tâm lại.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": 5
+              }
+            ]
+          }
+        },
+        {
+          "label": "Mượn nhịp mưa rơi điều hòa chân nguyên, dưỡng thần đến tận canh năm",
+          "tags": [
+            "humble",
+            "cautious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Không cưỡng cầu đại ngộ, chỉ để nguyên thần tắm trong hơi mưa thanh mát. Tới sáng, khí tức ngươi tròn đầy sáng láng.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.12,
+                  0.18
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": -5
+              }
+            ]
+          }
+        },
+        {
+          "label": "Khép cửa sổ thu thần ngay lập tức, tránh vướng tạp niệm hồng trần",
+          "tags": [
+            "cautious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Phàm trần trăm nỗi ưu tư dễ sinh tâm ma. Ngươi khóa chặt thức hải, giữ một tấc thanh tĩnh cho riêng mình.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": -4
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_p3_high_realm_20",
+      "kind": "pulse",
+      "npc_capable": false,
+      "cooldown_seasons": 14,
+      "weight": 6,
+      "requires_realm_min": 4,
+      "place_kinds": [
+        "ruin",
+        "gorge",
+        "peak",
+        "secret_realm"
+      ],
+      "conditions": {
+        "type": "realm_min",
+        "value": 4
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Vạn Kiếm Phế Tích Chào Lão Tổ",
+      "text": "Bước qua bãi cổ chiến trường hoang lạnh gần {place}, mặt đất dưới chân ngươi bỗng rung nhẹ. Hàng trăm mảnh kiếm gãy chôn vùi dưới lớp đất cát đồng loạt rỉ ra tiếng ngân trầm, mũi kiếm nghiêng về phía bước chân ngươi như binh sĩ cổ đại cúi đầu trước một vị Hóa Thần lão tổ.",
+      "log": "{root} đi qua cổ kiếm mộ gần {place}, khiến vạn mảnh kiếm gãy đồng loạt cộng hưởng.",
+      "choices": [
+        {
+          "label": "Vung tay rút lấy một sợi kiếm đạo tinh thuần nhất trong trăm năm sát khí (Thần hồn)",
+          "tags": [
+            "bold",
+            "ambitious"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "than_hon",
+            "difficulty": 70
+          },
+          "always": [],
+          "success": {
+            "text": "Tạp khí rũ sạch, chỉ còn một tia sáng trắng mảnh như lông thu nhập vào thức hải. Kiếm ý sắc bén mà trầm tĩnh, đủ soi sáng nhiều chiêu thức về sau.",
+            "effects": [
+              {
+                "type": "dao_glimpse",
+                "offer_bonus": 2
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.16
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Oán khí cổ chiến trường bất ngờ trào ngược theo mũi kiếm, làm khí huyết ngươi chấn động một phen.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 14
+              },
+              {
+                "type": "tam_ma",
+                "amount": 4
+              }
+            ]
+          }
+        },
+        {
+          "label": "Thả một luồng đạo vận thanh hòa trấn an toàn bộ kiếm hồn dưới bãi cát",
+          "tags": [
+            "merciful",
+            "just"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Tiếng ngân dần tan thành gió nhẹ trên bãi cỏ hoang. Cổ chiến trường rốt cuộc cũng được ngủ yên, tâm cảnh ngươi trong vắt như gương.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": -9
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.06,
+                  0.12
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "label": "Nhặt lấy một mảnh hàn thiết hiếm còn nguyên vẹn giữa lòng đất rồi rời đi",
+          "tags": [
+            "pragmatic"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Qua ngàn năm chôn vùi mà vẫn chẳng hoen gỉ, mảnh thiết này hiển nhiên là tinh hoa luyện khí thượng phẩm.",
+            "effects": [
+              {
+                "type": "material",
+                "rarity_max": 5
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_p3_high_realm_21",
+      "kind": "pulse",
+      "npc_capable": false,
+      "cooldown_seasons": 14,
+      "weight": 6,
+      "requires_realm_min": 4,
+      "place_kinds": [
+        "great_seat",
+        "minor_seat",
+        "sect_hall",
+        "city",
+        "town"
+      ],
+      "conditions": {
+        "type": "realm_min",
+        "value": 4
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Ba Tông Đồng Ký Thỉnh Lão Tổ Phân Xử",
+      "text": "Ba vị sứ giả đại diện cho ba tông môn lân cận đã kiên nhẫn đứng chờ suốt ba ngày ngoài chỗ trọ của ngươi tại {place}. Họ mang theo bản đồ một linh mạch biên giới tranh chấp suốt trăm năm, đồng ý dù bậc Hóa Thần phán thế nào cũng sẽ cúi đầu tuân thủ để tránh một cuộc đại chiến hao tổn nguyên khí.",
+      "log": "{root} nhận đơn thỉnh phán xử tranh chấp linh mạch trăm năm từ sứ giả ba tông tại {place}.",
+      "choices": [
+        {
+          "label": "Vạch ranh chia mạch công minh theo chu kỳ bốn mùa để cả ba tông cùng hưởng (Mị lực)",
+          "tags": [
+            "just",
+            "merciful"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "mi_luc",
+            "difficulty": 68
+          },
+          "always": [],
+          "success": {
+            "text": "Một lời định đoạt ngắn gọn nhưng hợp tình hợp lý khiến cả ba sứ giả cùng bái phục. Họ kính cẩn dâng lên phần lễ vật cảm tạ rồi quay về triệt binh.",
+            "effects": [
+              {
+                "type": "linh_thach",
+                "budget_frac": [
+                  0.18,
+                  0.28
+                ],
+                "source": "commons"
+              },
+              {
+                "type": "tam_ma",
+                "amount": -6
+              }
+            ]
+          },
+          "failure": {
+            "text": "Một bên tỏ ý miễn cưỡng nhưng không dám cãi lời lão tổ; tranh chấp tạm lắng, các sứ giả vẫn dâng lễ theo ước định.",
+            "effects": [
+              {
+                "type": "linh_thach",
+                "budget_frac": [
+                  0.12,
+                  0.18
+                ],
+                "source": "commons"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Phán giao linh mạch cho tông có thực lực giữ biên cương nhất, đổi lấy cống phẩm dược liệu",
+          "tags": [
+            "pragmatic",
+            "ambitious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Thế cục phân minh trong một nét bút. Tông được chọn mừng rỡ dâng lên hộp linh dược trân tàng, hai tông còn lại cũng đành chấp nhận bãi binh.",
+            "effects": [
+              {
+                "type": "herb",
+                "age_range": [
+                  80,
+                  180
+                ],
+                "rarity_max": 5
+              }
+            ]
+          }
+        },
+        {
+          "label": "Đóng cửa không tiếp: việc tranh lợi của hậu bối, lão tổ chẳng cần nhúng tay",
+          "tags": [
+            "cautious",
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ba sứ giả hành lễ ngoài cửa rồi lặng lẽ rút lui. Tránh xa chuyện phân chia quyền lợi giúp đạo tâm ngươi chẳng vướng bụi trần.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": -5
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_p3_high_realm_22",
+      "kind": "pulse",
+      "npc_capable": false,
+      "cooldown_seasons": 16,
+      "weight": 5,
+      "requires_realm_min": 4,
+      "place_kinds": [
+        "peak",
+        "abode",
+        "blessed_land",
+        "island",
+        "any"
+      ],
+      "conditions": {
+        "type": "realm_min",
+        "value": 4
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Dư Âm Thiên Kiếp — Tuế Nguyệt Khó Cưỡng",
+      "text": "Hoàng hôn quang đãng trên {place} chợt vang lên một tiếng sấm khô không rõ từ đâu tới. Khoảnh khắc ấy, nguyên thần ngươi cảm nhận rõ một sức đẩy vô hình từ chính thiên địa nhân gian — như mặt hồ nhỏ dần không còn chứa nổi con cá lớn. Thọ nguyên tuy dài nhưng giới hạn của phàm giới ngày càng hiện rõ.",
+      "log": "{root} cảm nhận sức bài xích vi diệu của thiên địa nhân gian đối với bậc Hóa Thần tại {place}.",
+      "choices": [
+        {
+          "label": "Thu liễm đạo vận, dùng tĩnh chế động để hòa dịu sức bài xích của trời đất (Đạo tâm)",
+          "tags": [
+            "humble",
+            "diligent"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "dao_tam",
+            "difficulty": 70
+          },
+          "always": [],
+          "success": {
+            "text": "Sức ép vô hình lùi lại như thủy triều rút. Ngươi ngộ ra cách giấu uy áp bậc Hóa Thần giữa nhân gian mà vẫn không ngừng bồi đắp căn cơ cho ngày phá giới.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.12,
+                  0.2
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": -8
+              }
+            ]
+          },
+          "failure": {
+            "text": "Nỗi chật chội của phàm giới vẫn đè nặng nơi lồng ngực, nhắc ngươi rằng con đường phía trước chẳng còn nhiều thời gian chần chừ.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": 4
+              }
+            ]
+          }
+        },
+        {
+          "label": "Mượn một thoáng cộng hưởng thiên địa khắc lại một đạo phù hộ thân quý giá",
+          "tags": [
+            "pragmatic"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Linh quang lắng xuống mặt phù vàng sáng rực. Dù tương lai ở lại hay phi thăng, thêm một lá bài phòng thân vẫn luôn hữu ích.",
+            "effects": [
+              {
+                "type": "talisman",
+                "talisman": "kim_cuong",
+                "qty": 1
+              }
+            ]
+          }
+        },
+        {
+          "label": "Ngẩng nhìn bầu trời chiều, mặc cho khát vọng phá toái hư không tự do cháy sáng",
+          "tags": [
+            "bold",
+            "ambitious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Càng chạm gần trần trời, ý chí vượt thoát càng sắc bén. Tu vi rung lên một nhịp mạnh mẽ hướng về tuyệt đỉnh.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.14,
+                  0.2
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": 3
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_p3_high_realm_23",
+      "kind": "pulse",
+      "npc_capable": false,
+      "cooldown_seasons": 14,
+      "weight": 6,
+      "requires_realm_min": 4,
+      "place_kinds": [
+        "blessed_land",
+        "spirit_vein",
+        "peak",
+        "secret_realm"
+      ],
+      "conditions": {
+        "type": "realm_min",
+        "value": 4
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Thái Cổ Ẩn Mạch Thức Giấc",
+      "text": "Dưới tầng đá gốc sâu trăm trượng tại {place}, một nhánh linh mạch thái cổ ngủ yên từ thời khai thiên bỗng khẽ cựa mình đáp lại khí tức Hóa Thần của ngươi. Sương linh ánh vàng nhạt rỉ qua khe đá, nồng đậm đến mức chỉ hít một hơi đã nghe trăm mạch reo vang.",
+      "log": "{root} đánh thức một nhánh linh mạch thái cổ ẩn sâu dưới {place}.",
+      "choices": [
+        {
+          "label": "Tọa thiền một đêm, chỉ rút đúng một phần tinh hoa vừa đủ không làm kiệt mạch (Căn cốt)",
+          "tags": [
+            "diligent",
+            "humble"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "can_cot",
+            "difficulty": 68
+          },
+          "always": [],
+          "success": {
+            "text": "Tinh hoa thái cổ thuần khiết rửa qua cốt tủy làm đạo thân thêm bền vững, trong khi linh mạch bên dưới vẫn giữ nguyên sức sống dồi dào.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.16,
+                  0.24
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": -5
+              }
+            ]
+          },
+          "failure": {
+            "text": "Linh khí thái cổ quá dày khiến chân nguyên nhất thời nghẽn nhịp; ngươi đành sớm thu công điều tức.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.06,
+                  0.12
+                ]
+              },
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 10
+              }
+            ]
+          }
+        },
+        {
+          "label": "Dùng bình ngọc thu lấy tinh tuyền vàng nhạt đang kết giọt nơi vách đá",
+          "tags": [
+            "pragmatic"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Vài giọt linh tuyền đặc sánh thơm ngát rơi vào bình ngọc, bên cạnh còn kết nên một gốc kỳ thảo ánh kim.",
+            "effects": [
+              {
+                "type": "herb",
+                "age_range": [
+                  100,
+                  220
+                ],
+                "rarity_max": 5
+              }
+            ]
+          }
+        },
+        {
+          "label": "Dựng một tầng phong ấn nhẹ che mắt kẻ tham, lưu phúc mạch cho hậu thế",
+          "tags": [
+            "generous",
+            "merciful"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Mạch quý ẩn lại dưới núi non chờ kẻ hữu duyên trăm năm sau. Tấm lòng khoáng đạt khiến đạo tâm ngươi sáng như trăng rằm.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": -9
+              },
+              {
+                "type": "dao_glimpse",
+                "offer_bonus": 1
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_p3_high_realm_24",
+      "kind": "pulse",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 16,
+      "weight": 6,
+      "requires_realm_min": 4,
+      "place_kinds": [
+        "peak",
+        "ruin",
+        "blessed_land",
+        "secret_realm",
+        "island"
+      ],
+      "conditions": {
+        "type": "realm_min",
+        "value": 4
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Bia Đá Của Kẻ Bán Bộ Phi Thăng",
+      "text": "Nơi vách mây hẻo lánh gần {place} dựng một tấm bia bạch ngọc không bám một hạt rêu, mặt đá chỉ khắc vỏn vẹn mười hai chữ sâu hoắm bằng ngón tay: ghi lại khoảnh khắc một tiền nhân thuở xưa cưỡng ép xé không gian phi thăng thất bại. Vết nứt mảnh vắt ngang mặt bia vẫn còn lưu chút dư âm pháp tắc thượng cổ.",
+      "log": "{root} dừng bước trước tấm bia bạch ngọc của tiền nhân bán bộ phi thăng tại {place}.",
+      "choices": [
+        {
+          "label": "Lần theo vết nứt trên bia bạch ngọc, kiểm nghiệm sai lầm lúc phá giới của cổ nhân (Ngộ tính)",
+          "tags": [
+            "diligent",
+            "cautious"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 72
+          },
+          "always": [],
+          "success": {
+            "text": "Từng nét chữ hiện rõ sai số nửa nhịp khi tụ thần xé trời. Tránh được vết xe đổ của cổ nhân khiến con đường hướng tới tuyệt đỉnh của ngươi thêm chắc chắn bội phần.",
+            "effects": [
+              {
+                "type": "dao_glimpse",
+                "offer_bonus": 2
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.14,
+                  0.22
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Hào quang còn sót trên nét chữ quá chói khiến mắt ngươi nhòe đi, nhưng nỗi kính sợ trước cửa trời đã khắc sâu vào lòng.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": -4
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.06,
+                  0.1
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "label": "Ngồi đối diện tấm bia suốt một đêm, đối chiếu đạo tâm mình cùng lời di huấn (Đạo tâm)",
+          "tags": [
+            "humble",
+            "devout"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "dao_tam",
+            "difficulty": 70
+          },
+          "always": [],
+          "success": {
+            "text": "Khi sương sớm phủ lên vai áo, mọi tạp niệm đều tan sạch. Ngươi cảm nhận rõ một bước trưởng thành thầm lặng trên hành trình đạo đồ.",
+            "effects": [
+              {
+                "type": "tree_point",
+                "amount": 1
+              },
+              {
+                "type": "tam_ma",
+                "amount": -8
+              }
+            ]
+          },
+          "failure": {
+            "text": "Gió đỉnh núi thổi lạnh suốt đêm; ngươi đứng dậy mang theo vài phần cảm khái trước sự khắc nghiệt của tiên lộ.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": -3
+              }
+            ]
+          }
+        },
+        {
+          "label": "Cúi đầu hành lễ trước bậc tiền nhân rồi lặng lẽ tiếp tục hành trình",
+          "tags": [
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Kẻ đi trước dù gục ngã vẫn để lại ngọn đèn cho người đến sau. Ngươi thi lễ một vái sâu rồi rảo bước xuống núi.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": -6
               }
             ]
           }

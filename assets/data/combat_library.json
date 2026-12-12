@@ -14873,6 +14873,7 @@
       "kind": "elem",
       "tags": [
         "fire",
+        "spear",
         "heavy"
       ],
       "name": "Flame Lance (Liệt Diễm Thương)",
@@ -16905,6 +16906,7 @@
       "kind": "elem",
       "tags": [
         "earth",
+        "hammer",
         "heavy",
         "slam"
       ],
@@ -18108,6 +18110,7 @@
       "kind": "phys",
       "tags": [
         "metal",
+        "hammer",
         "artifact",
         "heavy"
       ],
@@ -50413,6 +50416,7 @@
       "tags": [
         "metal",
         "sword",
+        "bow",
         "heavy",
         "pierce"
       ],
@@ -85715,6 +85719,508 @@
       ],
       "arts": [],
       "art_tags": [],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "body-ironwood-ridge-staff": {
+      "name": "Ironwood Ridge Staff (Thiết Mộc Cương Côn)",
+      "role": "weapon",
+      "modifiers": [
+        {
+          "key": "attack_pct",
+          "value": 10,
+          "scope": [
+            "physical"
+          ]
+        },
+        {
+          "key": "art_speed_pct",
+          "value": 6,
+          "scope": [
+            "staff"
+          ]
+        },
+        {
+          "key": "khi_huyet_pct",
+          "value": 5,
+          "scope": []
+        }
+      ],
+      "effects": [],
+      "arts": [
+        "staff-sweep-arc"
+      ],
+      "art_tags": [
+        [
+          "physical",
+          "staff",
+          "quick"
+        ]
+      ],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "earth-ridge-pillar-staff": {
+      "name": "Ridge-Pillar Earth Staff (Sơn Trụ Định Địa Côn)",
+      "role": "weapon",
+      "modifiers": [
+        {
+          "key": "attack_pct",
+          "value": 14,
+          "scope": [
+            "physical"
+          ]
+        },
+        {
+          "key": "body_shield_pct",
+          "value": 12,
+          "scope": []
+        },
+        {
+          "key": "stack_effect_pct",
+          "value": 12,
+          "scope": [
+            "tho",
+            "debuff"
+          ]
+        },
+        {
+          "key": "khi_huyet_pct",
+          "value": 8,
+          "scope": []
+        }
+      ],
+      "effects": [],
+      "arts": [
+        "staff-earth-pin"
+      ],
+      "art_tags": [
+        [
+          "earth",
+          "staff",
+          "heavy"
+        ]
+      ],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "metal-cloud-parting-staff": {
+      "name": "Cloud-Parting Iron Staff (Phá Vân Huyền Thiết Côn)",
+      "role": "weapon",
+      "modifiers": [
+        {
+          "key": "attack_pct",
+          "value": 18,
+          "scope": [
+            "physical"
+          ]
+        },
+        {
+          "key": "pierce_pct",
+          "value": 8,
+          "scope": []
+        },
+        {
+          "key": "crit_chance_pct",
+          "value": 6,
+          "scope": [
+            "physical"
+          ]
+        },
+        {
+          "key": "khi_huyet_pct",
+          "value": 10,
+          "scope": []
+        }
+      ],
+      "effects": [],
+      "arts": [
+        "staff-sky-breaker"
+      ],
+      "art_tags": [
+        [
+          "metal",
+          "staff",
+          "heavy",
+          "pierce"
+        ]
+      ],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "blade-silver-tassel-spear": {
+      "name": "Silver-Tassel Frontier Spear (Ngân Anh Biên Thương)",
+      "role": "weapon",
+      "modifiers": [
+        {
+          "key": "attack_pct",
+          "value": 10,
+          "scope": [
+            "physical"
+          ]
+        },
+        {
+          "key": "art_speed_pct",
+          "value": 6,
+          "scope": [
+            "spear"
+          ]
+        },
+        {
+          "key": "accuracy_pct",
+          "value": 8,
+          "scope": []
+        }
+      ],
+      "effects": [],
+      "arts": [
+        "haft-sweep"
+      ],
+      "art_tags": [
+        [
+          "spear",
+          "haft"
+        ]
+      ],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "wood-heartwood-thorn-spear": {
+      "name": "Heartwood Thorn Spear (Tâm Mộc Kinh Thương)",
+      "role": "weapon",
+      "modifiers": [
+        {
+          "key": "attack_pct",
+          "value": 14,
+          "scope": [
+            "wood"
+          ]
+        },
+        {
+          "key": "stack_duration_pct",
+          "value": 16,
+          "scope": [
+            "moc",
+            "debuff"
+          ]
+        },
+        {
+          "key": "khi_huyet_pct",
+          "value": 8,
+          "scope": []
+        }
+      ],
+      "effects": [],
+      "arts": [
+        "heartwood-spear"
+      ],
+      "art_tags": [
+        [
+          "wood",
+          "spear",
+          "heavy"
+        ]
+      ],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "fire-cinnabar-flame-lance": {
+      "name": "Cinnabar Flame Lance (Chu Sa Liệt Diễm Thương)",
+      "role": "weapon",
+      "modifiers": [
+        {
+          "key": "attack_pct",
+          "value": 18,
+          "scope": [
+            "fire"
+          ]
+        },
+        {
+          "key": "stack_effect_pct",
+          "value": 16,
+          "scope": [
+            "hoa",
+            "debuff"
+          ]
+        },
+        {
+          "key": "crit_damage_pct",
+          "value": 22,
+          "scope": [
+            "fire"
+          ]
+        },
+        {
+          "key": "khi_huyet_pct",
+          "value": 8,
+          "scope": []
+        }
+      ],
+      "effects": [],
+      "arts": [
+        "flame-lance"
+      ],
+      "art_tags": [
+        [
+          "fire",
+          "spear",
+          "heavy"
+        ]
+      ],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "blade-horn-string-bow": {
+      "name": "Horn-String Watch Bow (Giác Huyền Tuần Cung)",
+      "role": "weapon",
+      "modifiers": [
+        {
+          "key": "attack_pct",
+          "value": 11,
+          "scope": [
+            "bow"
+          ]
+        },
+        {
+          "key": "accuracy_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "crit_chance_pct",
+          "value": 4,
+          "scope": [
+            "physical"
+          ]
+        }
+      ],
+      "effects": [],
+      "arts": [
+        "pinning-arrow"
+      ],
+      "art_tags": [
+        [
+          "bow",
+          "curse",
+          "reach"
+        ]
+      ],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "blade-feathered-reed-bow": {
+      "name": "Feathered-Reed Recurve Bow (Vũ Lô Liên Tiễn Cung)",
+      "role": "weapon",
+      "modifiers": [
+        {
+          "key": "attack_pct",
+          "value": 15,
+          "scope": [
+            "bow"
+          ]
+        },
+        {
+          "key": "crit_chance_pct",
+          "value": 7,
+          "scope": [
+            "physical"
+          ]
+        },
+        {
+          "key": "art_speed_pct",
+          "value": 8,
+          "scope": [
+            "bow"
+          ]
+        },
+        {
+          "key": "evade_pct",
+          "value": 5,
+          "scope": []
+        }
+      ],
+      "effects": [],
+      "arts": [
+        "nocked-arrow"
+      ],
+      "art_tags": [
+        [
+          "bow",
+          "held",
+          "reach"
+        ]
+      ],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "metal-ridge-piercer-bow": {
+      "name": "Ridge-Piercer Star Bow (Xuyên Sơn Tinh Thiết Cung)",
+      "role": "weapon",
+      "modifiers": [
+        {
+          "key": "attack_pct",
+          "value": 19,
+          "scope": [
+            "bow"
+          ]
+        },
+        {
+          "key": "pierce_pct",
+          "value": 9,
+          "scope": []
+        },
+        {
+          "key": "crit_damage_pct",
+          "value": 24,
+          "scope": [
+            "physical"
+          ]
+        },
+        {
+          "key": "accuracy_pct",
+          "value": 12,
+          "scope": []
+        }
+      ],
+      "effects": [],
+      "arts": [
+        "through-the-mountain"
+      ],
+      "art_tags": [
+        [
+          "metal",
+          "sword",
+          "bow",
+          "heavy",
+          "pierce"
+        ]
+      ],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "earth-quarry-maul-hammer": {
+      "name": "Quarry-Gate Stone Maul (Thạch Quan Địa Chùy)",
+      "role": "weapon",
+      "modifiers": [
+        {
+          "key": "attack_pct",
+          "value": 10,
+          "scope": [
+            "physical"
+          ]
+        },
+        {
+          "key": "body_shield_pct",
+          "value": 8,
+          "scope": []
+        },
+        {
+          "key": "khi_huyet_pct",
+          "value": 6,
+          "scope": []
+        }
+      ],
+      "effects": [],
+      "arts": [
+        "gate-hammer"
+      ],
+      "art_tags": [
+        [
+          "earth",
+          "hammer",
+          "heavy",
+          "slam"
+        ]
+      ],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "metal-sunder-anvil-hammer": {
+      "name": "Sunder-Anvil Smithing Hammer (Toái Châm Đoán Chùy)",
+      "role": "weapon",
+      "modifiers": [
+        {
+          "key": "attack_pct",
+          "value": 15,
+          "scope": [
+            "physical"
+          ]
+        },
+        {
+          "key": "stack_effect_pct",
+          "value": 14,
+          "scope": [
+            "kim",
+            "debuff"
+          ]
+        },
+        {
+          "key": "pierce_pct",
+          "value": 6,
+          "scope": []
+        },
+        {
+          "key": "khi_huyet_pct",
+          "value": 8,
+          "scope": []
+        }
+      ],
+      "effects": [],
+      "arts": [
+        "hammer-price"
+      ],
+      "art_tags": [
+        [
+          "metal",
+          "hammer",
+          "artifact",
+          "heavy"
+        ]
+      ],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "earth-strata-breaker-hammer": {
+      "name": "Strata-Breaker Mountain Maul (Tầng Nham Trấn Nhạc Chùy)",
+      "role": "weapon",
+      "modifiers": [
+        {
+          "key": "attack_pct",
+          "value": 18,
+          "scope": [
+            "earth"
+          ]
+        },
+        {
+          "key": "body_shield_pct",
+          "value": 16,
+          "scope": []
+        },
+        {
+          "key": "khi_huyet_pct",
+          "value": 12,
+          "scope": []
+        },
+        {
+          "key": "resist_pct",
+          "value": 80,
+          "scope": [
+            "physical"
+          ]
+        }
+      ],
+      "effects": [],
+      "arts": [
+        "strata-hammer"
+      ],
+      "art_tags": [
+        [
+          "earth",
+          "hammer",
+          "heavy",
+          "strata"
+        ]
+      ],
       "wards": [],
       "reserve_arts": []
     }

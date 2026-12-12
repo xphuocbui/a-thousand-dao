@@ -24896,6 +24896,781 @@
           "amount_share": -0.2
         }
       ]
+    },
+    {
+      "id": "qt_p3_war_vanguard_skirmish",
+      "name": "Tiền tuyến giao phong tại {target_place}",
+      "tier": "ordinary",
+      "requires_sect_war": true,
+      "offer_kinds": [
+        "sect"
+      ],
+      "fact_kinds": [
+        "war"
+      ],
+      "place_kinds": [
+        "any"
+      ],
+      "realm_min": 1,
+      "realm_max": 4,
+      "weight": 12,
+      "stake_text": "Chiến sự bùng phát, tiền quân địch đã áp sát biên ải {target_place}; {offerer} phái đệ tử ra ngăn chặn mũi tiên phong của {adversary}.",
+      "offer_text": [
+        "{offerer} trao chiến phù tông môn, lệnh ngươi tiến ra {target_place} đánh tan tốp tiên phong do {target_person} dẫn đầu để giữ vững tuyến đầu.",
+        "Cờ lệnh tiền tuyến từ {place} truyền xuống: quân tiên phong của {adversary} đang thăm dò quanh {target_place}, {offerer} lệnh ngươi lập tức xuất kích đẩy lùi {target_person}."
+      ],
+      "slots": {
+        "target_person": {
+          "bind": "new_person",
+          "archetype": "tan_tu",
+          "realm_offset": -1
+        },
+        "adversary": {
+          "bind": "fact_adversary",
+          "optional": false
+        },
+        "target_place": {
+          "bind": "same_region_wild",
+          "max_travel": 3,
+          "optional": false
+        }
+      },
+      "params": {
+        "cash_share": [
+          0.1,
+          0.2
+        ]
+      },
+      "stages": [
+        {
+          "kind": "visit",
+          "seasons": 0,
+          "window": 3,
+          "place_slot": "target_place",
+          "if_target_lost": "orphan",
+          "title": "Áp sát tiền đồn tại {target_place}",
+          "text": [
+            "Vượt qua địa hình hiểm trở tới {target_place} dò xét vị trí đóng quân của mũi tiên phong."
+          ]
+        },
+        {
+          "kind": "defeat",
+          "seasons": 1,
+          "window": 4,
+          "place_slot": "target_place",
+          "target_slot": "target_person",
+          "if_target_lost": "drop",
+          "title": "Đánh tan tiên phong {target_person}",
+          "text": [
+            "Giao chiến trực diện với {target_person} nhằm bẻ gãy mũi tấn công thăm dò của phe địch."
+          ]
+        },
+        {
+          "kind": "event",
+          "seasons": 0,
+          "window": 3,
+          "place_slot": "offer_place",
+          "if_target_lost": "orphan",
+          "title": "Hồi báo chiến công tại {place}",
+          "text": [
+            "Trở về {place} trình chiến phù và báo cáo tình hình mặt trận cho {offerer}."
+          ]
+        }
+      ],
+      "rare_reward": null,
+      "outcomes": [
+        {
+          "on": "completed",
+          "role": "offerer_sect",
+          "effect": "standing",
+          "amount": 7
+        },
+        {
+          "on": "failed",
+          "role": "offerer_sect",
+          "effect": "standing",
+          "amount": -4
+        }
+      ]
+    },
+    {
+      "id": "qt_p3_war_supply_interception",
+      "name": "Chặt đứt vận lương gần {target_place}",
+      "tier": "ordinary",
+      "requires_sect_war": true,
+      "offer_kinds": [
+        "sect"
+      ],
+      "fact_kinds": [
+        "war"
+      ],
+      "place_kinds": [
+        "any"
+      ],
+      "realm_min": 1,
+      "realm_max": 4,
+      "weight": 11,
+      "stake_text": "Đoàn vận chuyển đan dược và phù lục của đối phương đang lén đi qua tuyến hoang dã {target_place}; {offerer} muốn ngươi phục kích cắt đứt tiếp tế.",
+      "offer_text": [
+        "{offerer} hạ mật lệnh cho ngươi mai phục tại {target_place}, chặn đánh đoàn vận lương tiếp tế cho chiến trường của địch.",
+        "Tình báo tông môn xác nhận một chuyến linh xa chở chiến cụ sắp băng qua {target_place}; {offerer} giao ngươi nhiệm vụ phục kích đoạt lương."
+      ],
+      "slots": {
+        "target_place": {
+          "bind": "same_region_wild",
+          "max_travel": 3,
+          "optional": false
+        }
+      },
+      "params": {
+        "mission_seasons": [
+          1,
+          2
+        ],
+        "cash_share": [
+          0.1,
+          0.2
+        ]
+      },
+      "stages": [
+        {
+          "kind": "visit",
+          "seasons": 0,
+          "window": 3,
+          "place_slot": "target_place",
+          "if_target_lost": "orphan",
+          "title": "Lập ổ phục kích tại {target_place}",
+          "text": [
+            "Khảo sát hẻm núi quanh {target_place} và chọn thế đất thuận lợi để chặn đoàn vận lương."
+          ]
+        },
+        {
+          "kind": "mission",
+          "seasons": 1,
+          "use_mission_param": true,
+          "window": 4,
+          "place_slot": "target_place",
+          "if_target_lost": "orphan",
+          "title": "Tập kích và thiêu hủy quân nhu",
+          "text": [
+            "Ẩn mình chờ đoàn linh xa đi qua, ra tay đoạt lấy đan dược và phá hủy các rương tiếp tế."
+          ]
+        },
+        {
+          "kind": "event",
+          "seasons": 0,
+          "window": 3,
+          "place_slot": "offer_place",
+          "if_target_lost": "orphan",
+          "title": "Giao chiến lợi phẩm về {place}",
+          "text": [
+            "Đem sổ kiểm kê chiến lợi phẩm về {place} trình lên {offerer}."
+          ]
+        }
+      ],
+      "rare_reward": null,
+      "outcomes": [
+        {
+          "on": "completed",
+          "role": "offerer_sect",
+          "effect": "standing",
+          "amount": 8
+        },
+        {
+          "on": "failed",
+          "role": "offerer_sect",
+          "effect": "standing",
+          "amount": -4
+        }
+      ]
+    },
+    {
+      "id": "qt_p3_war_formation_sabotage",
+      "name": "Phá hủy biên trận địch tại {target_place}",
+      "tier": "major",
+      "requires_sect_war": true,
+      "offer_kinds": [
+        "sect"
+      ],
+      "fact_kinds": [
+        "war"
+      ],
+      "place_kinds": [
+        "any"
+      ],
+      "realm_min": 1,
+      "realm_max": 4,
+      "weight": 9,
+      "stake_text": "Đối phương đã dựng đại trận phong tỏa linh mạch vùng biên tại {target_place}, khiến chủ lực tông môn khó tiến quân; {offerer} cần cao thủ lẻn vào phá vỡ mắt trận.",
+      "offer_text": [
+        "{offerer} trao bộ phá trận châm cho ngươi, mật phái sang {target_place} dò tìm và hủy hoại các trụ trận tuyến đầu của địch.",
+        "Nếu không nhổ bỏ biên trận địch dựng tại {target_place}, thế công của {sect} sẽ bị kìm chân suốt nhiều mùa; {offerer} giao trọng trách phá trận cho ngươi."
+      ],
+      "slots": {
+        "target_place": {
+          "bind": "same_region_wild",
+          "max_travel": 3,
+          "optional": false
+        }
+      },
+      "params": {
+        "mission_seasons": [
+          1,
+          2
+        ],
+        "cash_share": [
+          0.1,
+          0.2
+        ]
+      },
+      "stages": [
+        {
+          "kind": "visit",
+          "seasons": 0,
+          "window": 3,
+          "place_slot": "target_place",
+          "if_target_lost": "orphan",
+          "title": "Thâm nhập vành đai trận pháp tại {target_place}",
+          "text": [
+            "Thu liễm khí tức tiếp cận ngoại vi {target_place}, quan sát luồng linh khí tụ tán quanh biên trận."
+          ]
+        },
+        {
+          "kind": "event",
+          "seasons": 1,
+          "window": 3,
+          "place_slot": "target_place",
+          "if_target_lost": "orphan",
+          "title": "Định vị mắt trận chủ chốt",
+          "text": [
+            "Vận thần thức lần theo mạch linh thạch ngầm để xác định vị trí ba cột trận nâng đỡ kết giới."
+          ]
+        },
+        {
+          "kind": "mission",
+          "seasons": 2,
+          "use_mission_param": true,
+          "window": 5,
+          "place_slot": "target_place",
+          "if_target_lost": "orphan",
+          "title": "Đánh sập trụ trận biên cương",
+          "text": [
+            "Cắm phá trận châm làm nghẽn linh mạch rồi rút lui trước khi quân tuần tiễu địch kịp khép vòng vây."
+          ]
+        },
+        {
+          "kind": "event",
+          "seasons": 0,
+          "window": 3,
+          "place_slot": "offer_place",
+          "if_target_lost": "orphan",
+          "title": "Báo tin khai thông mặt trận tại {place}",
+          "text": [
+            "Trở về {place} báo tin biên trận địch đã vỡ để {offerer} điều động chủ lực áp sát."
+          ]
+        }
+      ],
+      "rare_reward": {
+        "type": "quest_boon",
+        "title": "Phá Trận Tâm Ấn",
+        "mods": [
+          {
+            "stat": "than_thuc_pct",
+            "value": 4.0
+          }
+        ]
+      },
+      "outcomes": [
+        {
+          "on": "completed",
+          "role": "offerer_sect",
+          "effect": "standing",
+          "amount": 9
+        },
+        {
+          "on": "completed",
+          "role": "offerer",
+          "effect": "wealth",
+          "amount_share": 0.3
+        },
+        {
+          "on": "failed",
+          "role": "offerer_sect",
+          "effect": "standing",
+          "amount": -5
+        }
+      ]
+    },
+    {
+      "id": "qt_p3_war_banner_scouting",
+      "name": "Trinh sát chiến kỳ quanh {target_place}",
+      "tier": "errand",
+      "requires_sect_war": true,
+      "offer_kinds": [
+        "sect"
+      ],
+      "fact_kinds": [
+        "war"
+      ],
+      "place_kinds": [
+        "any"
+      ],
+      "realm_min": 0,
+      "realm_max": 4,
+      "weight": 12,
+      "stake_text": "Chiến trường biến động khó lường, {offerer} cần nắm rõ số lượng chiến kỳ và hướng điều binh của địch gần {target_place}.",
+      "offer_text": [
+        "{offerer} cử ngươi mang ẩn khí phù tới {target_place} quan sát hiệu kỳ và quân số đối phương rồi lập tức hồi báo.",
+        "Tông môn đang thiếu tin tức chính xác từ mặt trận {target_place}; {offerer} giao ngươi đi trinh sát hướng di chuyển của chiến kỳ địch."
+      ],
+      "slots": {
+        "target_place": {
+          "bind": "same_region_wild",
+          "max_travel": 3,
+          "optional": false
+        }
+      },
+      "params": {
+        "mission_seasons": [
+          1,
+          1
+        ],
+        "cash_share": [
+          0.1,
+          0.2
+        ]
+      },
+      "stages": [
+        {
+          "kind": "visit",
+          "seasons": 0,
+          "window": 2,
+          "place_slot": "target_place",
+          "if_target_lost": "orphan",
+          "title": "Lên điểm cao quan sát {target_place}",
+          "text": [
+            "Di chuyển tới {target_place} và chọn mỏm đá khuất gió nhìn xuống tuyến hành quân."
+          ]
+        },
+        {
+          "kind": "mission",
+          "seasons": 1,
+          "use_mission_param": true,
+          "window": 2,
+          "place_slot": "target_place",
+          "if_target_lost": "orphan",
+          "title": "Ghi chép hiệu kỳ và bố phòng",
+          "text": [
+            "Bỏ trọn một mùa theo dõi cờ hiệu, giờ đổi gác và lộ trình phi chu của địch mà không để lộ dấu vết."
+          ]
+        },
+        {
+          "kind": "event",
+          "seasons": 0,
+          "window": 2,
+          "place_slot": "offer_place",
+          "if_target_lost": "orphan",
+          "title": "Trình quân báo tại {place}",
+          "text": [
+            "Quay lại {place} giao ngọc giản ghi chép quân tình cho {offerer}."
+          ]
+        }
+      ],
+      "rare_reward": null,
+      "outcomes": [
+        {
+          "on": "completed",
+          "role": "offerer_sect",
+          "effect": "standing",
+          "amount": 5
+        },
+        {
+          "on": "failed",
+          "role": "offerer_sect",
+          "effect": "standing",
+          "amount": -3
+        }
+      ]
+    },
+    {
+      "id": "qt_p3_war_wounded_rescue",
+      "name": "Ứng cứu thương binh tại {target_place}",
+      "tier": "ordinary",
+      "requires_sect_war": true,
+      "offer_kinds": [
+        "sect"
+      ],
+      "fact_kinds": [
+        "war"
+      ],
+      "place_kinds": [
+        "any"
+      ],
+      "realm_min": 0,
+      "realm_max": 4,
+      "weight": 11,
+      "stake_text": "Một toán đệ tử tiền tiêu trúng phục kích đang cầm cự trong khe núi {target_place}; {offerer} khẩn cầu ngươi phá vòng vây đưa họ rút về an toàn.",
+      "offer_text": [
+        "Khói báo nguy vừa bốc lên từ hướng {target_place}; {offerer} giao ngươi mang đan dược cấp cứu lên đường giải vây cho đồng môn bị thương.",
+        "Toán trinh sát tông môn bị cô lập tại {target_place} sau đợt giao tranh dữ dội; {offerer} lệnh ngươi lập tức đi ứng cứu đưa thương binh trở về {place}."
+      ],
+      "slots": {
+        "target_person": {
+          "bind": "sect_mate",
+          "optional": true
+        },
+        "target_place": {
+          "bind": "same_region_wild",
+          "max_travel": 3,
+          "optional": false
+        }
+      },
+      "params": {
+        "mission_seasons": [
+          1,
+          2
+        ],
+        "cash_share": [
+          0.1,
+          0.18
+        ]
+      },
+      "stages": [
+        {
+          "kind": "visit",
+          "seasons": 0,
+          "window": 3,
+          "place_slot": "target_place",
+          "if_target_lost": "orphan",
+          "title": "Tìm thấy nhóm thương binh ở {target_place}",
+          "text": [
+            "Lần theo tín hiệu cầu cứu giữa làn sương khói tại {target_place} để hội quân với đồng môn bị kẹt."
+          ]
+        },
+        {
+          "kind": "mission",
+          "seasons": 1,
+          "use_mission_param": true,
+          "window": 4,
+          "place_slot": "target_place",
+          "if_target_lost": "orphan",
+          "title": "Hộ tống thương binh vượt vòng vây",
+          "text": [
+            "Băng bó linh thương, bố trí nghi binh đánh lạc hướng truy binh và mở đường rút về hậu phương."
+          ]
+        },
+        {
+          "kind": "event",
+          "seasons": 0,
+          "window": 3,
+          "place_slot": "offer_place",
+          "if_target_lost": "orphan",
+          "title": "Bàn giao thương binh tại {place}",
+          "text": [
+            "Đưa đồng môn về dược đường ở {place} và báo cáo tình hình với {offerer}."
+          ]
+        }
+      ],
+      "rare_reward": null,
+      "outcomes": [
+        {
+          "on": "completed",
+          "role": "offerer_sect",
+          "effect": "standing",
+          "amount": 8
+        },
+        {
+          "on": "failed",
+          "role": "offerer_sect",
+          "effect": "standing",
+          "amount": -5
+        }
+      ]
+    },
+    {
+      "id": "qt_p3_war_stone_requisition",
+      "name": "Trưng thu chiến liệu cho quân khố {place}",
+      "tier": "errand",
+      "requires_sect_war": true,
+      "offer_kinds": [
+        "sect"
+      ],
+      "fact_kinds": [
+        "war"
+      ],
+      "place_kinds": [
+        "any"
+      ],
+      "realm_min": 0,
+      "realm_max": 4,
+      "weight": 11,
+      "stake_text": "Chiến sự kéo dài khiến quân khố tại {place} hao hụt linh khoáng và vật liệu duy trì hộ trận; {offerer} phát lệnh trưng thu khẩn cấp.",
+      "offer_text": [
+        "{offerer} thông báo quân khố {place} cần gấp một lô linh liệu đạt chuẩn để tiếp sức cho chiến trận, hứa ghi công hậu hĩnh.",
+        "Các lò luyện khí tiền tuyến đang thiếu nguyên liệu trầm trọng; {offerer} giao ngươi thu gom và nộp đủ chiến liệu về kho {place}."
+      ],
+      "slots": {},
+      "params": {
+        "cash_share": [
+          0.05,
+          0.15
+        ]
+      },
+      "stages": [
+        {
+          "kind": "event",
+          "seasons": 1,
+          "window": 2,
+          "place_slot": "offer_place",
+          "if_target_lost": "orphan",
+          "title": "Đối chiếu quân lệnh trưng thu",
+          "text": [
+            "Nhận danh sách phẩm cấp linh liệu quân khố cần gấp từ {offerer} tại {place}."
+          ]
+        },
+        {
+          "kind": "deliver",
+          "item_class": "material",
+          "deliver_share": 0.35,
+          "seasons": 1,
+          "window": 3,
+          "place_slot": "offer_place",
+          "target_slot": "offerer",
+          "if_target_lost": "orphan",
+          "title": "Nộp chiến liệu vào quân khố",
+          "text": [
+            "Bàn giao đủ lô khoáng liệu đạt chuẩn cho {offerer} để kịp chuyển ra tuyến đầu."
+          ]
+        }
+      ],
+      "rare_reward": null,
+      "outcomes": [
+        {
+          "on": "completed",
+          "role": "offerer_sect",
+          "effect": "standing",
+          "amount": 5
+        },
+        {
+          "on": "failed",
+          "role": "offerer_sect",
+          "effect": "standing",
+          "amount": -2
+        }
+      ]
+    },
+    {
+      "id": "qt_p3_war_champion_duel",
+      "name": "Đấu tướng tiền tuyến tại {target_place}",
+      "tier": "major",
+      "requires_sect_war": true,
+      "offer_kinds": [
+        "sect"
+      ],
+      "fact_kinds": [
+        "war"
+      ],
+      "place_kinds": [
+        "any"
+      ],
+      "realm_min": 1,
+      "realm_max": 4,
+      "weight": 9,
+      "stake_text": "Chiến tướng phe địch {target_person} liên tục khiêu chiến trước trận địa {target_place} làm dao động sĩ khí; {offerer} chọn ngươi xuất trận trảm tướng dương uy.",
+      "offer_text": [
+        "{offerer} triệu kiến ngươi tại {place}, giao chiến thiếp ứng chiến {target_person} tại {target_place} nhằm chấn hưng sĩ khí toàn tông.",
+        "Cờ khiêu chiến của {target_person} cắm ngay trước biên ải {target_place}; {offerer} tin tưởng thực lực của ngươi và cử ngươi ra trận hạ uy phong đối thủ."
+      ],
+      "slots": {
+        "target_person": {
+          "bind": "new_person",
+          "archetype": "the_tu",
+          "realm_offset": -1
+        },
+        "adversary": {
+          "bind": "fact_adversary",
+          "optional": true
+        },
+        "target_place": {
+          "bind": "same_region_wild",
+          "max_travel": 3,
+          "optional": false
+        }
+      },
+      "params": {
+        "cash_share": [
+          0.1,
+          0.2
+        ]
+      },
+      "stages": [
+        {
+          "kind": "visit",
+          "seasons": 0,
+          "window": 3,
+          "place_slot": "target_place",
+          "if_target_lost": "orphan",
+          "title": "Tới điểm ước chiến tại {target_place}",
+          "text": [
+            "Tiến tới bãi chiến trường trống trải tại {target_place} nơi chiến kỳ hai phe đang đối trận."
+          ]
+        },
+        {
+          "kind": "event",
+          "seasons": 1,
+          "window": 3,
+          "place_slot": "target_place",
+          "if_target_lost": "orphan",
+          "title": "Xướng danh ứng chiến trước trận",
+          "text": [
+            "Đọc chiến thư trước ba quân, ổn định tâm cảnh và định ước lôi đài với {target_person}."
+          ]
+        },
+        {
+          "kind": "defeat",
+          "seasons": 1,
+          "window": 4,
+          "place_slot": "target_place",
+          "target_slot": "target_person",
+          "if_target_lost": "drop",
+          "title": "Đánh bại chiến tướng {target_person}",
+          "text": [
+            "Dốc toàn lực đối quyết cùng {target_person} ngay trước mắt tu sĩ hai bên."
+          ]
+        },
+        {
+          "kind": "event",
+          "seasons": 0,
+          "window": 3,
+          "place_slot": "offer_place",
+          "if_target_lost": "orphan",
+          "title": "Khải hoàn hiến chiến kỳ tại {place}",
+          "text": [
+            "Mang chiến lợi phẩm trở về {place} trình lên {offerer}, sĩ khí tông môn đại chấn."
+          ]
+        }
+      ],
+      "rare_reward": {
+        "type": "quest_boon",
+        "title": "Trảm Tướng Chiến Ý",
+        "mods": [
+          {
+            "stat": "attack_pct",
+            "value": 5.0
+          }
+        ]
+      },
+      "outcomes": [
+        {
+          "on": "completed",
+          "role": "offerer_sect",
+          "effect": "standing",
+          "amount": 10
+        },
+        {
+          "on": "completed",
+          "role": "offerer",
+          "effect": "wealth",
+          "amount_share": 0.35
+        },
+        {
+          "on": "failed",
+          "role": "offerer_sect",
+          "effect": "standing",
+          "amount": -6
+        }
+      ]
+    },
+    {
+      "id": "qt_p3_war_fortress_array",
+      "name": "Gia cố hộ trận cứ điểm {target_place}",
+      "tier": "ordinary",
+      "requires_sect_war": true,
+      "offer_kinds": [
+        "sect"
+      ],
+      "fact_kinds": [
+        "war"
+      ],
+      "place_kinds": [
+        "any"
+      ],
+      "realm_min": 1,
+      "realm_max": 4,
+      "weight": 10,
+      "stake_text": "Hộ trận phòng ngự tại cứ điểm {target_place} rạn nứt sau nhiều đợt oanh kích; {offerer} phái ngươi tới gia cố trận bàn trước đợt tiến công kế tiếp.",
+      "offer_text": [
+        "{offerer} giao trận đồ dự phòng, lệnh ngươi gấp rút sang {target_place} tu bổ và gia cố đại trận phòng tuyến.",
+        "Nếu hộ trận tại {target_place} suy yếu thêm, tiền đồn sẽ khó đứng vững mùa tới; {offerer} ủy thác ngươi trực tiếp chỉ huy gia cố trận pháp."
+      ],
+      "slots": {
+        "target_place": {
+          "bind": "same_region_settled",
+          "max_travel": 3,
+          "optional": false
+        }
+      },
+      "params": {
+        "mission_seasons": [
+          1,
+          2
+        ],
+        "cash_share": [
+          0.1,
+          0.2
+        ]
+      },
+      "stages": [
+        {
+          "kind": "visit",
+          "seasons": 0,
+          "window": 3,
+          "place_slot": "target_place",
+          "if_target_lost": "orphan",
+          "title": "Kiểm tra thành lũy và trận bàn {target_place}",
+          "text": [
+            "Đặt chân tới {target_place} kiểm tra các vết nứt trên linh trụ và điểm tụ khí của hộ trận."
+          ]
+        },
+        {
+          "kind": "mission",
+          "seasons": 1,
+          "use_mission_param": true,
+          "window": 4,
+          "place_slot": "target_place",
+          "if_target_lost": "orphan",
+          "title": "Khắc lại phù văn và ổn định hộ trận",
+          "text": [
+            "Bỏ mùa tu hành thay thế trận kỳ hư hại, khắc bổ phù văn và dẫn linh lực gia cố toàn bộ phòng tuyến."
+          ]
+        },
+        {
+          "kind": "event",
+          "seasons": 0,
+          "window": 3,
+          "place_slot": "offer_place",
+          "if_target_lost": "orphan",
+          "title": "Nghiệm thu trận đồ với {offerer}",
+          "text": [
+            "Quay về {place} nộp lại trận đồ hoàn công cho {offerer}."
+          ]
+        }
+      ],
+      "rare_reward": null,
+      "outcomes": [
+        {
+          "on": "completed",
+          "role": "offerer_sect",
+          "effect": "standing",
+          "amount": 7
+        },
+        {
+          "on": "failed",
+          "role": "offerer_sect",
+          "effect": "standing",
+          "amount": -4
+        }
+      ]
     }
   ]
 }

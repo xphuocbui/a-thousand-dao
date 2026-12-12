@@ -176,6 +176,24 @@
     const castList = Array.isArray(P.cast) ? P.cast : [];
     for (const c of castList) castById.set(c.id, c);
 
+    const beltPillsById = new Map();
+    const beltPillsList = Array.isArray(P.combat_belt_pills) ? P.combat_belt_pills : [];
+    for (const bp of beltPillsList) {
+      if (bp && bp.id) beltPillsById.set(bp.id, bp);
+    }
+
+    const sideTreesRaw = (P.side_trees && typeof P.side_trees === "object") ? P.side_trees : {};
+    const sideTreeTemplatesById = new Map();
+    for (const [tid, tmpl] of Object.entries(sideTreesRaw.templates || {})) {
+      if (tmpl && typeof tmpl === "object") {
+        const nodesById = new Map();
+        for (const nd of (tmpl.nodes || [])) {
+          if (nd && nd.id) nodesById.set(nd.id, nd);
+        }
+        sideTreeTemplatesById.set(tid, Object.assign({}, tmpl, { id: tmpl.id || tid, nodesById }));
+      }
+    }
+
     // Đạo Đồ index & adjacency list for BFS pathing
     const ddNodes = Array.isArray(DD.nodes) ? DD.nodes : [];
     const ddN = ddNodes.length;
@@ -310,6 +328,18 @@
       waysList,
       castById,
       castList,
+      beltPillsById,
+      beltPillsList,
+      sideTrees: {
+        raw: sideTreesRaw,
+        templatesById: sideTreeTemplatesById,
+        techBindings: sideTreesRaw.tech_bindings || {},
+        itemBindings: sideTreesRaw.item_bindings || {},
+        itemFamilyTemplates: sideTreesRaw.item_family_templates || {},
+        itemBaseTemplates: sideTreesRaw.item_base_templates || {},
+        minItemGrade: Number(sideTreesRaw.min_item_grade_for_tree != null ? sideTreesRaw.min_item_grade_for_tree : 2),
+        freeMasteryAllowance: sideTreesRaw.free_mastery_allowance || {}
+      },
       daoDo: {
         nodes: ddNodes,
         n: ddN,
@@ -1102,9 +1132,190 @@
       daoDo: defaultDaoDo,
       daoDoMasteries: defaultMasteries,
       daoWays: [{ id: "kiem", nodes: defaultWayNodes }],
+      sideTrees: {},
+      combatBelt: [],
       config: Object.assign({}, DEFAULT_CONFIG_BASE, {
         customTarget: Object.assign({}, DEFAULT_CONFIG_BASE.customTarget)
       })
+    };
+  }
+
+  function normalizeSideTrees(raw) {
+    const out = {};
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
+    for (const [k, v] of Object.entries(raw)) {
+      if (!k || !v || typeof v !== "object") continue;
+      const tmplId = String(v.templateId || v.template_id || v.template || "");
+      const rawRanks = (v.ranks && typeof v.ranks === "object") ? v.ranks : {};
+      const ranks = {};
+      for (const [nid, rk] of Object.entries(rawRanks)) {
+        const rv = Math.max(0, Math.round(Number(rk) || 0));
+        if (nid && rv > 0) ranks[String(nid)] = rv;
+      }
+      if (tmplId || Object.keys(ranks).length) {
+        out[String(k)] = { templateId: tmplId, ranks };
+      }
+    }
+    return out;
+  }
+
+  function normalizeCombatBelt(raw) {
+    if (!raw) return [];
+    const arr = Array.isArray(raw) ? raw : [raw];
+    const out = [];
+    for (const ent of arr) {
+      if (!ent) continue;
+      if (typeof ent === "string") {
+        if (ent.trim()) out.push({ id: ent.trim(), quality: 0 });
+      } else if (typeof ent === "object" && (ent.id || ent.recipe_id)) {
+        out.push({
+          id: String(ent.id || ent.recipe_id),
+          quality: clamp(Math.round(Number(ent.quality) || 0), 0, 3)
+        });
+      }
+    }
+    return out;
+  }
+
+  function resolveSideTreeTemplate(kind, target, catalog) {
+    const st = catalog && catalog.sideTrees;
+    if (!st || !st.templatesById) return null;
+    if (kind === "template") {
+      return st.templatesById.get(String(target || "")) || null;
+    }
+    if (kind === "tech") {
+      const tid = typeof target === "string" ? target : (target && target.id ? String(target.id) : "");
+      if (!tid) return null;
+      const tdef = catalog.cpById && catalog.cpById.get(tid);
+      if (tdef && tdef.side_tree_template && st.templatesById.has(String(tdef.side_tree_template))) {
+        return st.templatesById.get(String(tdef.side_tree_template));
+      }
+      if (st.techBindings[tid] && st.templatesById.has(st.techBindings[tid])) {
+        return st.templatesById.get(st.techBindings[tid]);
+      }
+      if (tdef && tdef.tech_id && st.techBindings[tdef.tech_id] && st.templatesById.has(st.techBindings[tdef.tech_id])) {
+        return st.templatesById.get(st.techBindings[tdef.tech_id]);
+      }
+      if (tdef && String(tdef.tech_kind || "main") === "body" && st.templatesById.has("tech_body")) {
+        return st.templatesById.get("tech_body");
+      }
+      if (tdef) {
+        const rawEls = Array.isArray(tdef.elements) && tdef.elements.length
+          ? tdef.elements
+          : (Array.isArray(tdef.names) && tdef.names.length
+            ? tdef.names
+            : (tdef.element ? [tdef.element] : []));
+        for (const rawEl of rawEls) {
+          const byEl = `tech_${String(rawEl)}`;
+          if (st.templatesById.has(byEl)) return st.templatesById.get(byEl);
+        }
+      }
+      return st.templatesById.get("tech_general") || null;
+    }
+    if (kind === "item") {
+      const itemId = typeof target === "string" ? target : (target && target.id ? String(target.id) : "");
+      if (itemId && st.itemBindings[itemId] && st.templatesById.has(st.itemBindings[itemId])) {
+        return st.templatesById.get(st.itemBindings[itemId]);
+      }
+      const ndef = itemId && catalog.namedById ? catalog.namedById.get(itemId) : null;
+      const grade = (target && target.grade != null) ? Number(target.grade) : (ndef && ndef.grade != null ? Number(ndef.grade) : 0);
+      if (grade < st.minItemGrade && !ndef) return null;
+      const base = (target && target.base) || (ndef && ndef.base) || "";
+      const baseTmpl = (base && st.itemBaseTemplates[base]) ? st.itemBaseTemplates[base] : "";
+      if ((baseTmpl === "item_blade" || baseTmpl === "item_defence") && st.templatesById.has(baseTmpl)) {
+        return st.templatesById.get(baseTmpl);
+      }
+      const family = (target && target.family) || (ndef && ndef.family) || "";
+      if (family && st.itemFamilyTemplates[family] && st.templatesById.has(st.itemFamilyTemplates[family])) {
+        return st.templatesById.get(st.itemFamilyTemplates[family]);
+      }
+      if (baseTmpl && st.templatesById.has(baseTmpl)) {
+        return st.templatesById.get(baseTmpl);
+      }
+      return st.templatesById.get("item_vessel") || null;
+    }
+    return null;
+  }
+
+  function compileCombatBeltPill(entry, catalog, pillEffectPct, slotIdx = 0, multiSlot = false) {
+    if (!entry || !catalog || !catalog.beltPillsById) return null;
+    const rid = typeof entry === "string" ? entry : String(entry.id || entry.recipe_id || "");
+    const rec = catalog.beltPillsById.get(rid);
+    if (!rec || !rec.combat_belt) return null;
+    const cb = rec.combat_belt;
+    const cfg = (catalog.P && catalog.P.rules && catalog.P.rules.combat_belt) || {};
+    const qStep = Number(cfg.quality_step != null ? cfg.quality_step : 0.15);
+    const pctFloor = Number(cfg.pill_effect_pct_floor != null ? cfg.pill_effect_pct_floor : 0.5);
+    const triggers = cfg.triggers || {
+      hp_below: { read: "own.hp_share", op: "<=" },
+      qi_below: { read: "own.qi_share", op: "<=" },
+      debuffs_gte: { read: "own.cleansable", op: ">=" }
+    };
+    const trigSpec = triggers[cb.trigger];
+    if (!trigSpec) return null;
+    const quality = clamp(Math.round(Number(entry.quality) || 0), 0, 3);
+    const scale = (1.0 + qStep * quality) * Math.max(pctFloor, 1.0 + (Number(pillEffectPct) || 0) / 100.0);
+    let effVal = Math.max(0.0, Number(cb.value || 0) * scale);
+    if (cb.effect === "cleanse_debuffs") {
+      effVal = Math.max(1, Math.floor(effVal + 0.5));
+    }
+    const conds = [{ read: trigSpec.read, op: trigSpec.op, value: Number(cb.threshold || 0) }];
+    if (multiSlot) {
+      conds.push({ read: "tag.belt_pill_cd", op: "==", value: 0 });
+    }
+    if (slotIdx > 0 && cb.effect === "soul_shield_pct") {
+      conds.push({ read: "own.body_shield_share", op: "<=", value: 0.05 });
+    }
+    const doActions = [];
+    if (slotIdx === 0 && cb.effect !== "soul_shield_pct") {
+      doActions.push({ burn_pill: { belt_effect: cb.effect, value: effVal } });
+    } else {
+      switch (cb.effect) {
+        case "heal_hp_pct":
+          doActions.push({ heal: { share: effVal } });
+          break;
+        case "gain_qi_pct":
+          doActions.push({ gain_qi: { share: effVal } });
+          break;
+        case "cleanse_debuffs":
+          doActions.push({ cleanse: { n: effVal } });
+          doActions.push({ cleanse: { curses: 1 } });
+          break;
+        case "soul_shield_pct":
+          doActions.push({ shield: { body: effVal } });
+          doActions.push({
+            mod: {
+              for: 8.0,
+              body_stops_soul: Math.min(0.30, effVal),
+              soul_res: Math.round(effVal * 100.0)
+            }
+          });
+          break;
+        default:
+          return null;
+      }
+    }
+    if (multiSlot) {
+      doActions.push({ ground_tag: { tag: "belt_pill_cd", for: 3.0 } });
+    }
+    const inlineEffect = {
+      id: `combat_belt:${rid}`,
+      on: "pulse",
+      limit: { per_fight: 1 },
+      if: conds,
+      do: doActions
+    };
+    return {
+      id: rid,
+      name: rec.name || rid,
+      quality,
+      trigger: cb.trigger,
+      threshold: Number(cb.threshold || 0),
+      effectKind: cb.effect,
+      beltPillMode: Number(cb.belt_pill_mode || 0),
+      value: effVal,
+      danDoc: Number(cb.dan_doc || 0),
+      inlineEffect
     };
   }
 
@@ -1126,7 +1337,13 @@
       secondTech: raw.secondTech && raw.secondTech.id ? { id: String(raw.secondTech.id), layer: Number(raw.secondTech.layer) || 1 } : { id: "", layer: 1 },
       auxTechs: Array.isArray(raw.auxTechs) ? raw.auxTechs.filter((x) => x && x.id).map((x) => ({ id: String(x.id), layer: Number(x.layer) || 1 })) : [],
       gear: Array.isArray(raw.gear) ? raw.gear.map((g) => deepClone(g)) : [],
-      arts: Array.isArray(raw.arts) ? raw.arts.filter((a) => a && a.id).map((a) => ({ id: String(a.id), enabled: a.enabled !== false })) : [],
+      arts: Array.isArray(raw.arts)
+        ? raw.arts.filter((a) => a && a.id).map((a) => {
+          const entry = { id: String(a.id), enabled: a.enabled !== false };
+          if (a.free_slot_kind) entry.free_slot_kind = String(a.free_slot_kind);
+          return entry;
+        })
+        : [],
       primaryArtId: raw.primaryArtId ? String(raw.primaryArtId) : "",
       diagram: Object.assign({ id: "", level: 1, skill: 1, slotArts: [] }, raw.diagram || {}),
       talismans: Array.isArray(raw.talismans) ? raw.talismans.slice() : [],
@@ -1134,6 +1351,8 @@
       daoDo: Object.assign({ startKey: "kim", allocated: [] }, raw.daoDo || {}),
       daoDoMasteries: normalizeDaoDoMasteries(raw.daoDoMasteries || (raw.daoDo && raw.daoDo.masteries) || {}, catalog),
       daoWays: Array.isArray(raw.daoWays) ? raw.daoWays.map((w) => ({ id: String(w.id), nodes: Array.isArray(w.nodes) ? w.nodes.slice() : [0], facet: w.facet || "" })) : [],
+      sideTrees: normalizeSideTrees(raw.sideTrees || raw.side_trees),
+      combatBelt: normalizeCombatBelt(raw.combatBelt || raw.combat_belt),
       config: Object.assign({}, DEFAULT_CONFIG_BASE, raw.config || {})
     };
     b.config.customTarget = Object.assign({}, DEFAULT_CONFIG_BASE.customTarget, (raw.config && raw.config.customTarget) || {});
@@ -1471,6 +1690,8 @@
       dd: build.daoDo,
       ms: build.daoDoMasteries && Object.keys(build.daoDoMasteries).length ? build.daoDoMasteries : undefined,
       dw: build.daoWays,
+      stt: build.sideTrees && Object.keys(build.sideTrees).length ? build.sideTrees : undefined,
+      cb: build.combatBelt && build.combatBelt.length ? build.combatBelt : undefined,
       cf: build.config
     };
     return "b1." + base64UrlEncode(JSON.stringify(compact));
@@ -1511,6 +1732,8 @@
           daoDo: obj.dd || { startKey: "kim", allocated: [] },
           daoDoMasteries: obj.ms || {},
           daoWays: obj.dw || [],
+          sideTrees: obj.stt || {},
+          combatBelt: obj.cb || [],
           config: obj.cf || {}
         },
         catalog
@@ -1553,11 +1776,20 @@
 
   function matchesContext(filt, ctx, elemType) {
     if (!filt) return true;
-    if (filt.element && ctx.element !== filt.element) return false;
+    const extraEls = Array.isArray(ctx.extra_elements) ? ctx.extra_elements : [];
+    if (filt.element) {
+      if (ctx.element !== filt.element && !extraEls.includes(filt.element)) return false;
+    }
     if (filt.dtype) {
       const got = ctx.dtype;
       const mapped = got === "elem" ? elemType[ctx.element] : got;
-      if (got !== filt.dtype && mapped !== filt.dtype) return false;
+      let okDt = (got === filt.dtype || mapped === filt.dtype);
+      if (!okDt && got === "elem" && extraEls.length) {
+        for (const eel of extraEls) {
+          if (elemType[eel] === filt.dtype) { okDt = true; break; }
+        }
+      }
+      if (!okDt) return false;
     }
     if (filt.kind && ctx.kind !== filt.kind) return false;
     if (filt.art_id && ctx.art_id !== filt.art_id) return false;
@@ -1931,6 +2163,48 @@
             const efRule = efTuple[2] || "";
             registerEffect(efShort, `Đạo Way: ${wdef.name}`, efRule, "way");
           }
+        }
+      }
+    }
+
+    // --- 4b. Đạo Đồ Side-Trees (Technique & Item Mini-Trees) ---
+    const sideTreeDetails = [];
+    let sideTreePointsSpent = 0;
+    if (build.sideTrees && catalog.sideTrees && catalog.sideTrees.templatesById) {
+      for (const [tKey, stEntry] of Object.entries(build.sideTrees)) {
+        if (!stEntry || typeof stEntry !== "object") continue;
+        let tmpl = stEntry.templateId ? catalog.sideTrees.templatesById.get(stEntry.templateId) : null;
+        if (!tmpl && tKey.startsWith("tech:")) {
+          tmpl = resolveSideTreeTemplate("tech", tKey.slice(5), catalog);
+        } else if (!tmpl && tKey.startsWith("item:")) {
+          tmpl = resolveSideTreeTemplate("item", tKey.slice(5), catalog);
+        } else if (!tmpl && tKey.startsWith("template:")) {
+          tmpl = resolveSideTreeTemplate("template", tKey.slice(9), catalog);
+        } else if (!tmpl) {
+          tmpl = catalog.sideTrees.templatesById.get(tKey) || null;
+        }
+        if (!tmpl) continue;
+        let treeSpent = 0;
+        const activeNodes = [];
+        for (const [nid, rawRk] of Object.entries(stEntry.ranks || {})) {
+          const nd = tmpl.nodesById.get(nid);
+          if (!nd) continue;
+          const rk = clamp(Math.round(Number(rawRk) || 0), 0, Number(nd.max_rank || 1));
+          if (rk <= 0) continue;
+          treeSpent += rk;
+          activeNodes.push({ id: nid, name: nd.name || nid, rank: rk, maxRank: Number(nd.max_rank || 1) });
+          for (const mod of (nd.mods || [])) {
+            const stKey = String(mod.stat || "");
+            const val = Number(mod.value || 0) * rk;
+            const sc = Array.isArray(mod.scope) ? mod.scope.map(String) : [];
+            if (stKey && Math.abs(val) > 1e-12) {
+              addMod(`Side-Tree (${tmpl.id}): ${nd.name || nid}`, stKey, val, "side_tree", sc);
+            }
+          }
+        }
+        if (treeSpent > 0) {
+          sideTreePointsSpent += treeSpent;
+          sideTreeDetails.push({ key: tKey, templateId: tmpl.id, title: tmpl.title || tmpl.id, kind: tmpl.kind || "", spent: treeSpent, nodes: activeNodes });
         }
       }
     }
@@ -2459,6 +2733,7 @@
     // --- 11b. Optional Combat & Fight-Start Prep Talismans (Phù Lục) ---
     const PREP_BASE_PTS = [12, 16, 20, 25, 30];
     const talismanPowerMult = Math.max(0.5, 1.0 + total("talisman_power_pct") / 100.0);
+    const fightStockCap = Math.max(1, 3 + Math.max(0, Math.floor(total("talisman_stock"))));
     const prepPts = PREP_BASE_PTS[realmIdx] * talismanPowerMult;
     const activeTalismans = Array.isArray(build.talismans) ? build.talismans : [];
     let talismanBodyB4 = 0;
@@ -2786,14 +3061,84 @@
     let totalQiRestorePerSec = 0;
     let peakSingleHit = 0;
 
+    // Collect `art_tag_grant` rules & `free_slots` / `free_slots_min_cd` from active Effects (FP-50 & Council P1 #5 parity with build_file_compiler.gd)
+    const artTagGrants = [];
+    let freeBeltPillSlots = 0;
+    const freeSlotsByKind = {};
+    const freeSlotCdThresholds = {};
+    for (const ef of activeEffects) {
+      const def = ef && ef.def;
+      if (!def) continue;
+      if (Array.isArray(def.art_tag_grant)) {
+        for (const rule of def.art_tag_grant) {
+          if (rule && rule.if_tag) artTagGrants.push(rule);
+        }
+      }
+      if (def.free_slots && typeof def.free_slots === "object") {
+        const minCdRule = Number(def.free_slots_min_cd || 0) || 0;
+        for (const [fk, rawCnt] of Object.entries(def.free_slots)) {
+          const cnt = Math.round(Number(rawCnt) || 0);
+          if (cnt <= 0) continue;
+          freeSlotsByKind[fk] = (freeSlotsByKind[fk] || 0) + cnt;
+          if (!freeSlotCdThresholds[fk]) freeSlotCdThresholds[fk] = [];
+          for (let ci = 0; ci < cnt; ci++) freeSlotCdThresholds[fk].push(minCdRule);
+          if (fk === "pill") freeBeltPillSlots += cnt;
+        }
+      }
+    }
+    for (const fk of Object.keys(freeSlotCdThresholds)) {
+      freeSlotCdThresholds[fk].sort((a, b) => a - b);
+    }
+
+    // Combat Belt Pills (1 base slot + free_slots.pill from Way effects like Pill Belt / Nine Furnaces)
+    const beltSlotCap = 1 + freeBeltPillSlots;
+    const pillEffectPct = total("pill_effect_pct");
+    const compiledBeltPills = [];
+    let beltTotalDanDoc = 0;
+    const validBeltEntries = (build.combatBelt || []).slice(0, beltSlotCap).filter((bEnt) => {
+      if (!bEnt || !catalog || !catalog.beltPillsById) return false;
+      const rid = typeof bEnt === "string" ? bEnt : String(bEnt.id || bEnt.recipe_id || "");
+      const rec = catalog.beltPillsById.get(rid);
+      return Boolean(rec && rec.combat_belt);
+    });
+    const multiBeltSlot = validBeltEntries.length > 1;
+    for (let bi = 0; bi < validBeltEntries.length; bi++) {
+      const comp = compileCombatBeltPill(validBeltEntries[bi], catalog, pillEffectPct, bi, multiBeltSlot);
+      if (comp) {
+        compiledBeltPills.push(comp);
+        beltTotalDanDoc += comp.danDoc;
+      }
+    }
+
     for (let ai = 0; ai < artsToEval.length; ai++) {
       const a = artsToEval[ai];
       const engEl = scopeEl[a.element] || a.element || "";
+      const effTags = Array.isArray(a.tags) ? a.tags.slice() : [];
+      const extraElements = Array.isArray(a.extra_elements) ? a.extra_elements.slice() : [];
+      if (artTagGrants.length) {
+        for (const rule of artTagGrants) {
+          const ifTag = String(rule.if_tag || "");
+          if (!ifTag) continue;
+          const ifEl = scopeEl[ifTag] || ifTag;
+          if (engEl === ifTag || engEl === ifEl || a.element === ifTag || effTags.includes(ifTag)) {
+            for (const tg of (rule.add_tags || [])) {
+              const ts = String(tg);
+              if (ts && !effTags.includes(ts) && effTags.length < 24) effTags.push(ts);
+            }
+            const rawAlso = String(rule.also_element || "");
+            const alsoEl = scopeEl[rawAlso] || rawAlso;
+            if (alsoEl && alsoEl !== engEl && !extraElements.includes(alsoEl)) {
+              extraElements.push(alsoEl);
+            }
+          }
+        }
+      }
       const dtype = a.kind === "elem" ? (elemType[engEl] || "elem") : "phys";
       const ctx = {
         dtype: a.kind === "elem" ? "elem" : "phys",
         element: engEl,
-        tags: a.tags || [],
+        extra_elements: extraElements,
+        tags: effTags,
         kind: "art",
         art_id: a.id,
         group: a.group || ""
@@ -2922,6 +3267,8 @@
         name: a.name || a.id,
         element: a.element || "",
         engEl,
+        extraElements,
+        tags: effTags,
         dtype,
         cArt,
         baseCd,
@@ -3263,7 +3610,21 @@
         talismanBodyB4,
         talismanShieldW4,
         hasSlottedKimCuong,
-        hasSlottedHoaCau
+        hasSlottedHoaCau,
+        fightStockCap
+      },
+      combatBelt: {
+        slotCap: beltSlotCap,
+        pills: compiledBeltPills,
+        totalDanDoc: beltTotalDanDoc
+      },
+      freeSlots: {
+        totals: freeSlotsByKind,
+        cdThresholds: freeSlotCdThresholds
+      },
+      sideTrees: {
+        spent: sideTreePointsSpent,
+        trees: sideTreeDetails
       },
       daoDo: {
         spent: Math.max(0, ddAllocSet.size - 1),
@@ -3439,22 +3800,80 @@
       wardObj.shield_prep_pts = tal.talismanShieldW4;
     }
 
-    // 5. Slotted Arts (+ Slotted Combat Talismans, else realm typical fallback)
+    // 5. Slotted Arts (+ overflow free_slots honoring free_slots_min_cd + Slotted Combat Talismans, else realm typical fallback)
     const maxSlots = calc.character.maxArtSlots;
+    const remFreeSlotThresholds = {};
+    const srcThresholds = (calc.freeSlots && calc.freeSlots.cdThresholds) || {};
+    for (const [fk, arr] of Object.entries(srcThresholds)) {
+      remFreeSlotThresholds[fk] = Array.isArray(arr) ? arr.slice().sort((a, b) => a - b) : [];
+    }
+    const artMatchesFreeSlotKind = (artDef, kind) => {
+      const tgs = Array.isArray(artDef && artDef.tags) ? artDef.tags : [];
+      if (kind === "talisman") return Boolean(artDef && artDef.is_talisman) || tgs.includes("talisman");
+      if (kind === "escape") return Number(artDef && artDef.escape || 0) > 0 || tgs.includes("escape");
+      return tgs.includes(kind);
+    };
+    const tryClaimFreeSlot = (artDef, preferredKind) => {
+      const cd = Number(artDef && artDef.cooldown != null ? artDef.cooldown : (LC.cooldown || 6.0));
+      const tryKinds = preferredKind ? [preferredKind] : Object.keys(remFreeSlotThresholds);
+      for (const kind of tryKinds) {
+        if (kind === "pill") continue;
+        const arr = remFreeSlotThresholds[kind];
+        if (!Array.isArray(arr) || !arr.length) continue;
+        if (!artMatchesFreeSlotKind(artDef, kind)) continue;
+        // Pick strictest min_cd <= cd (parity with fighter_compiler.gd:262-280)
+        let bestIdx = -1;
+        for (let i = arr.length - 1; i >= 0; i--) {
+          if (cd + 1e-6 >= Number(arr[i])) {
+            bestIdx = i;
+            break;
+          }
+        }
+        if (bestIdx >= 0) {
+          arr.splice(bestIdx, 1);
+          return kind;
+        }
+      }
+      return "";
+    };
     const arts = [];
     const seenArts = new Set();
+    let ordArtCount = 0;
     for (const a of (build.arts || [])) {
       if (!a || !a.enabled || !a.id || seenArts.has(a.id)) continue;
-      if (!catalog.artsById.has(a.id)) continue;
-      if (arts.length >= maxSlots) break;
-      seenArts.add(a.id);
-      arts.push({ lib: a.id });
+      const artDef = catalog.artsById.get(a.id);
+      if (!artDef) continue;
+      if (a.free_slot_kind) {
+        const claimed = tryClaimFreeSlot(artDef, String(a.free_slot_kind));
+        if (!claimed) continue;
+        seenArts.add(a.id);
+        arts.push({ lib: a.id, free_slot_kind: claimed });
+        continue;
+      }
+      if (ordArtCount < maxSlots) {
+        seenArts.add(a.id);
+        arts.push({ lib: a.id });
+        ordArtCount++;
+      } else {
+        const claimed = tryClaimFreeSlot(artDef, "");
+        if (!claimed) continue;
+        seenArts.add(a.id);
+        arts.push({ lib: a.id, free_slot_kind: claimed });
+      }
     }
     if (!arts.length) {
       for (const ta of (typicalBuild.arts || []).slice(0, maxSlots)) {
         arts.push(deepClone(ta));
       }
     }
+    const hasWorldInSleeve = (calc.effects || []).some((ef) => ef && ef.short === "World in a Sleeve");
+    const hasThousandTalismans = (calc.effects || []).some((ef) => ef && ef.short === "Thousand Talismans");
+    const talismanStock = Math.max(
+      1,
+      (Number.isFinite(Number(tal.fightStockCap)) ? Math.floor(Number(tal.fightStockCap)) : 3)
+        + (hasWorldInSleeve ? 1 : 0)
+        + (hasThousandTalismans ? 2 : 0)
+    );
     if (tal.hasSlottedHoaCau) {
       arts.push({
         id: `tal:hoa_cau:t${realmIdx}`,
@@ -3466,7 +3885,7 @@
         tags: ["talisman", "hoa", "fire", "hit"],
         is_talisman: true,
         talisman_tier: realmIdx,
-        talisman_stock: 4,
+        talisman_stock: talismanStock,
         talisman_template: "hoa_cau",
         talisman_free_slot: true
       });
@@ -3482,7 +3901,7 @@
         tags: ["talisman", "ward"],
         is_talisman: true,
         talisman_tier: realmIdx,
-        talisman_stock: 4,
+        talisman_stock: talismanStock,
         talisman_ward_s: 4.5,
         talisman_ward_dur: 4.0,
         talisman_template: "kim_cuong",
@@ -3550,6 +3969,15 @@
           do: [{ mod: { L4: pPts, tags: ["over_time"] } }]
         });
       }
+    }
+    const seenBeltIds = new Set();
+    for (let bi = 0; bi < ((calc.combatBelt && calc.combatBelt.pills) || []).length; bi++) {
+      const bp = calc.combatBelt.pills[bi];
+      if (!bp || !bp.inlineEffect) continue;
+      const eff = deepClone(bp.inlineEffect);
+      if (seenBeltIds.has(eff.id)) eff.id = `${eff.id}#${bi + 1}`;
+      seenBeltIds.add(eff.id);
+      inlineEffects.push(eff);
     }
 
     // 8. Companions (strictly allowed keys: c, dtype, cd, tags, comp_id, comp_name, comp_kind, count)
@@ -3787,6 +4215,8 @@
     toBuildFile,
     diff,
     registerBenchmarkBackend,
-    getBenchmarkBackend
+    getBenchmarkBackend,
+    resolveSideTreeTemplate,
+    compileCombatBeltPill
   };
 });

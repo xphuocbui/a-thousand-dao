@@ -49770,7 +49770,7 @@
           "intensity": 0.86
         }
       ],
-      "icon_path": "res://assets/icons/arts/art_haft_sweep.png",
+      "icon_path": "res://assets/icons/arts/art_staff_sweep_arc.png",
       "icon_primary_hex": "#C3B094",
       "icon_highlight_hex": "#E6D7BD",
       "icon_shadow_hex": "#393129",
@@ -49842,7 +49842,7 @@
           "intensity": 0.94
         }
       ],
-      "icon_path": "res://assets/icons/arts/art_fixed_pole.png",
+      "icon_path": "res://assets/icons/arts/art_staff_ridge_parry.png",
       "icon_primary_hex": "#CC8630",
       "icon_highlight_hex": "#EEC077",
       "icon_shadow_hex": "#3C2A1B",
@@ -49914,7 +49914,7 @@
           "intensity": 0.98
         }
       ],
-      "icon_path": "res://assets/icons/arts/art_earth_mooring_drop.png",
+      "icon_path": "res://assets/icons/arts/art_staff_earth_pin.png",
       "icon_primary_hex": "#C9812E",
       "icon_highlight_hex": "#EFBC6B",
       "icon_shadow_hex": "#3B281B",
@@ -49986,7 +49986,7 @@
           "intensity": 1.02
         }
       ],
-      "icon_path": "res://assets/icons/arts/art_mountain_cleave.png",
+      "icon_path": "res://assets/icons/arts/art_staff_sky_breaker.png",
       "icon_primary_hex": "#A79677",
       "icon_highlight_hex": "#D8C9AE",
       "icon_shadow_hex": "#342D22",

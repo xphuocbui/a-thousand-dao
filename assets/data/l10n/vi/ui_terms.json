@@ -540,6 +540,11 @@
       "title": "Lão Hóa 3 Giai Đoạn",
       "summary": "Thiếu Niên (<24), Tráng Niên (24 đến <92% thọ nguyên), và Lão Niên cố định (>=92% thọ nguyên).",
       "body": "Phản ánh dung mạo tu sĩ qua ba chặng Thiếu Niên (<24), Tráng Niên (24 đến trước 92% [[tho_nguyen|thọ nguyên]] cảnh giới), và Lão Niên cố định (>=92% thọ nguyên, giữ nguyên kể cả sau khi [[dot_pha|đột phá]])."
+    },
+    "dao_nguyen": {
+      "title": "Đạo Nguyên",
+      "summary": "Nút gốc ở trung tâm Đạo Đồ, nơi mọi nhánh đạo văn tỏa ra.",
+      "body": "Mọi [[dao_do|Đạo Đồ]] đều khởi phát từ Đạo Nguyên. Mọi đạo văn đã điểm đều phải nối liền mạch về nút gốc này."
     }
   }
 }

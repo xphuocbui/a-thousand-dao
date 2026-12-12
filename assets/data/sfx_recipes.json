@@ -41,7 +41,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 1.9
     },
     "a-breath-of-road-mist": {
       "tier": 0,
@@ -109,7 +110,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 3.0
     },
     "a-thousand-washings": {
       "tier": 2,
@@ -151,7 +153,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 1.6
     },
     "a-thousand-years": {
       "tier": 2,
@@ -193,7 +196,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 1.4
     },
     "add-a-voice": {
       "tier": 1,
@@ -269,7 +273,8 @@
           "gain_db": -1.5,
           "lowpass_hz": 17500
         }
-      ]
+      ],
+      "hero_gain_db": 5.4
     },
     "alarm-line": {
       "tier": 1,
@@ -345,7 +350,8 @@
           "gain_db": -1.5,
           "lowpass_hz": 17500
         }
-      ]
+      ],
+      "hero_gain_db": 3.3
     },
     "anchor-drop": {
       "tier": 0,
@@ -507,7 +513,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 3.1
     },
     "apricot-second-spring": {
       "tier": 1,
@@ -583,7 +590,8 @@
           "gain_db": -1.5,
           "lowpass_hz": 17500
         }
-      ]
+      ],
+      "hero_gain_db": 2.6
     },
     "ash-of-the-effigy": {
       "tier": 1,
@@ -659,7 +667,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 1.6
     },
     "ash-sweep-palm": {
       "tier": 0,
@@ -795,7 +804,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 1.5
     },
     "autumn-comes": {
       "tier": 1,
@@ -1529,7 +1539,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 1.6
     },
     "black-ice-glaze": {
       "tier": 1,
@@ -1639,7 +1650,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 1.6
     },
     "blade-thousand-cut-return": {
       "tier": 3,
@@ -1681,7 +1693,8 @@
           "gain_db": -1.5,
           "lowpass_hz": 17500
         }
-      ]
+      ],
+      "hero_gain_db": 2.6
     },
     "blade-thread-edge-cut": {
       "tier": 1,
@@ -1817,7 +1830,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 1.9
     },
     "blood-fed-pyre": {
       "tier": 2,
@@ -1859,7 +1873,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 2.3
     },
     "blood-ink-writ": {
       "tier": 1,
@@ -1987,7 +2002,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 3.2
     },
     "bloom-in-the-snow": {
       "tier": 1,
@@ -2123,7 +2139,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 2.1
     },
     "body-pledge-drop": {
       "tier": 2,
@@ -2165,7 +2182,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 3.2
     },
     "body-splitting-the-mountain": {
       "tier": 3,
@@ -2207,7 +2225,8 @@
           "gain_db": -1.5,
           "lowpass_hz": 17500
         }
-      ]
+      ],
+      "hero_gain_db": 2.4
     },
     "bone-turning-palm": {
       "tier": 0,
@@ -2301,7 +2320,8 @@
           "gain_db": -1.5,
           "lowpass_hz": 17500
         }
-      ]
+      ],
+      "hero_gain_db": 2.5
     },
     "brazier-form": {
       "tier": 1,
@@ -2411,7 +2431,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 3.5
     },
     "broad-saber-sweep": {
       "tier": 0,
@@ -2479,7 +2500,8 @@
           "gain_db": -1.5,
           "lowpass_hz": 17500
         }
-      ]
+      ],
+      "hero_gain_db": 5.5
     },
     "bronze-answers": {
       "tier": 2,
@@ -2521,7 +2543,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 2.5
     },
     "brook-rinse": {
       "tier": 0,
@@ -2589,7 +2612,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 1.7
     },
     "bulwark-knuckle": {
       "tier": 0,
@@ -2785,7 +2809,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 3.2
     },
     "capacitor-palm": {
       "tier": 0,
@@ -3153,7 +3178,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 1.6
     },
     "clock-breath": {
       "tier": 0,
@@ -3409,7 +3435,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 1.5
     },
     "coiling-thrust": {
       "tier": 0,
@@ -3529,7 +3556,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 1.6
     },
     "cold-night-lamp": {
       "tier": 1,
@@ -3639,7 +3667,8 @@
           "gain_db": -1.5,
           "lowpass_hz": 17500
         }
-      ]
+      ],
+      "hero_gain_db": 2.6
     },
     "counterweight-palm": {
       "tier": 0,
@@ -3741,7 +3770,8 @@
           "gain_db": -1.5,
           "lowpass_hz": 17500
         }
-      ]
+      ],
+      "hero_gain_db": 2.7
     },
     "crescent-corona-arc": {
       "tier": 2,
@@ -3783,7 +3813,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 1.6
     },
     "crescent-of-red-sand": {
       "tier": 2,
@@ -3825,7 +3856,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 1.7
     },
     "crucible-guard": {
       "tier": 2,
@@ -3867,7 +3899,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 1.4
     },
     "cry-in-the-nine-marshes": {
       "tier": 1,
@@ -4063,7 +4096,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 1.8
     },
     "dawn-ray-palm": {
       "tier": 0,
@@ -4191,7 +4225,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 4.5
     },
     "deep-winter-form": {
       "tier": 1,
@@ -4523,7 +4558,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 1.7
     },
     "dusk-haze": {
       "tier": 1,
@@ -4625,7 +4661,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 2.3
     },
     "earth-mountain-presses-sky": {
       "tier": 3,
@@ -4667,7 +4704,8 @@
           "gain_db": -1.5,
           "lowpass_hz": 17500
         }
-      ]
+      ],
+      "hero_gain_db": 2.6
     },
     "earth-pick-fall": {
       "tier": 1,
@@ -4811,7 +4849,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 3.2
     },
     "echo-wall": {
       "tier": 2,
@@ -4853,7 +4892,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 3.0
     },
     "eclipse-heaven-light-slash": {
       "tier": 3,
@@ -4895,7 +4935,8 @@
           "gain_db": -1.5,
           "lowpass_hz": 17500
         }
-      ]
+      ],
+      "hero_gain_db": 2.6
     },
     "eclipse-mirror-reflection": {
       "tier": 3,
@@ -4937,7 +4978,8 @@
           "gain_db": -1.5,
           "lowpass_hz": 17500
         }
-      ]
+      ],
+      "hero_gain_db": 2.6
     },
     "eighth-month-snow": {
       "tier": 1,
@@ -5073,7 +5115,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 1.6
     },
     "empty-husk-gust": {
       "tier": 0,
@@ -5201,7 +5244,8 @@
           "gain_db": -1.5,
           "lowpass_hz": 17500
         }
-      ]
+      ],
+      "hero_gain_db": 3.1
     },
     "falling-leaf": {
       "tier": 0,
@@ -5697,7 +5741,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 1.7
     },
     "five-petals": {
       "tier": 1,
@@ -5807,7 +5852,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 2.0
     },
     "flame-lance": {
       "tier": 0,
@@ -5943,7 +5989,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 2.3
     },
     "flying-blade-retinue": {
       "tier": 1,
@@ -6019,7 +6066,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 1.6
     },
     "flying-sword-strike": {
       "tier": 0,
@@ -6121,7 +6169,8 @@
           "gain_db": -1.5,
           "lowpass_hz": 17500
         }
-      ]
+      ],
+      "hero_gain_db": 2.5
     },
     "force-chaos-resonant-shockwave": {
       "tier": 2,
@@ -6163,7 +6212,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 4.5
     },
     "force-chaos-settle-the-account": {
       "tier": 2,
@@ -6205,7 +6255,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 4.5
     },
     "force-wave": {
       "tier": 0,
@@ -6513,7 +6564,8 @@
           "gain_db": -1.5,
           "lowpass_hz": 17500
         }
-      ]
+      ],
+      "hero_gain_db": 2.5
     },
     "frozen-marrow-pact": {
       "tier": 3,
@@ -6555,7 +6607,8 @@
           "gain_db": -1.5,
           "lowpass_hz": 17500
         }
-      ]
+      ],
+      "hero_gain_db": 2.9
     },
     "full-pool": {
       "tier": 2,
@@ -6597,7 +6650,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 2.2
     },
     "furnace-heart": {
       "tier": 1,
@@ -6733,7 +6787,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 1.5
     },
     "gale-veil": {
       "tier": 1,
@@ -6835,7 +6890,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 3.8
     },
     "gathered-ruin-verdict": {
       "tier": 1,
@@ -6911,7 +6967,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 1.7
     },
     "geese-stance": {
       "tier": 1,
@@ -6987,7 +7044,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 4.5
     },
     "general-last-coin-flick": {
       "tier": 3,
@@ -7029,7 +7087,8 @@
           "gain_db": -1.5,
           "lowpass_hz": 17500
         }
-      ]
+      ],
+      "hero_gain_db": 2.6
     },
     "general-threading-rain": {
       "tier": 1,
@@ -7173,7 +7232,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 4.5
     },
     "gold-buys-the-blow": {
       "tier": 2,
@@ -7215,7 +7275,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 1.6
     },
     "gourd-spout": {
       "tier": 0,
@@ -7317,7 +7378,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 2.4
     },
     "gravel-strike": {
       "tier": 0,
@@ -7385,7 +7447,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 2.0
     },
     "green-poultice": {
       "tier": 1,
@@ -7495,7 +7558,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 2.7
     },
     "handle-points": {
       "tier": 1,
@@ -7775,7 +7839,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 1.4
     },
     "heart-lamp-lance": {
       "tier": 1,
@@ -7945,7 +8010,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 1.6
     },
     "heavy-breath-mark": {
       "tier": 1,
@@ -8089,7 +8155,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 3.9
     },
     "hold-the-fume": {
       "tier": 0,
@@ -8217,7 +8284,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 1.5
     },
     "hollow-palm-feint": {
       "tier": 1,
@@ -8327,7 +8395,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 4.5
     },
     "hot-rock": {
       "tier": 0,
@@ -8599,7 +8668,8 @@
           "gain_db": -1.5,
           "lowpass_hz": 17500
         }
-      ]
+      ],
+      "hero_gain_db": 2.6
     },
     "ice-stilled-thread-prick": {
       "tier": 1,
@@ -8675,7 +8745,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 1.7
     },
     "indigo-steep": {
       "tier": 1,
@@ -8785,7 +8856,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 3.1
     },
     "into-the-vent": {
       "tier": 1,
@@ -9015,7 +9087,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 1.4
     },
     "kindle-palm": {
       "tier": 0,
@@ -9399,7 +9472,8 @@
           "gain_db": -1.5,
           "lowpass_hz": 17500
         }
-      ]
+      ],
+      "hero_gain_db": 2.4
     },
     "last-stitch": {
       "tier": 1,
@@ -9475,7 +9549,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 3.9
     },
     "leaf-basket-guard": {
       "tier": 0,
@@ -9833,7 +9908,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 1.6
     },
     "lock-the-road": {
       "tier": 1,
@@ -10003,7 +10079,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 1.6
     },
     "lustral-bell": {
       "tier": 1,
@@ -10147,7 +10224,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 1.8
     },
     "marrow-tithe-strike": {
       "tier": 0,
@@ -10343,7 +10421,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 1.5
     },
     "metal-golden-coin-rain": {
       "tier": 3,
@@ -10385,7 +10464,8 @@
           "gain_db": -1.5,
           "lowpass_hz": 17500
         }
-      ]
+      ],
+      "hero_gain_db": 2.6
     },
     "metal-hundred-edge-flight": {
       "tier": 2,
@@ -10427,7 +10507,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 1.7
     },
     "metal-splitting-chop": {
       "tier": 1,
@@ -10503,7 +10584,8 @@
           "gain_db": -1.5,
           "lowpass_hz": 17500
         }
-      ]
+      ],
+      "hero_gain_db": 2.5
     },
     "mind-thorn": {
       "tier": 0,
@@ -10691,7 +10773,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 1.4
     },
     "mountain-cleave": {
       "tier": 0,
@@ -11049,7 +11132,8 @@
           "gain_db": -1.5,
           "lowpass_hz": 17500
         }
-      ]
+      ],
+      "hero_gain_db": 2.4
     },
     "nine-shao-fifth-movement": {
       "tier": 3,
@@ -11091,7 +11175,8 @@
           "gain_db": -1.5,
           "lowpass_hz": 17500
         }
-      ]
+      ],
+      "hero_gain_db": 2.5
     },
     "nine-shao-first-movement": {
       "tier": 3,
@@ -11133,7 +11218,8 @@
           "gain_db": -1.5,
           "lowpass_hz": 17500
         }
-      ]
+      ],
+      "hero_gain_db": 2.4
     },
     "nine-shao-next-movement": {
       "tier": 3,
@@ -11175,7 +11261,8 @@
           "gain_db": -1.5,
           "lowpass_hz": 17500
         }
-      ]
+      ],
+      "hero_gain_db": 3.6
     },
     "nine-shao-ninth-movement": {
       "tier": 3,
@@ -11217,7 +11304,8 @@
           "gain_db": -1.5,
           "lowpass_hz": 17500
         }
-      ]
+      ],
+      "hero_gain_db": 2.6
     },
     "ninth-bend": {
       "tier": 1,
@@ -11395,7 +11483,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 1.6
     },
     "no-crossing-the-line": {
       "tier": 2,
@@ -11437,7 +11526,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 3.1
     },
     "no-one-is-seen": {
       "tier": 3,
@@ -11479,7 +11569,8 @@
           "gain_db": -1.5,
           "lowpass_hz": 17500
         }
-      ]
+      ],
+      "hero_gain_db": 2.7
     },
     "nocked-arrow": {
       "tier": 0,
@@ -11573,7 +11664,8 @@
           "gain_db": -1.5,
           "lowpass_hz": 17500
         }
-      ]
+      ],
+      "hero_gain_db": 2.5
     },
     "not-counting-the-steps": {
       "tier": 0,
@@ -11761,7 +11853,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 1.6
     },
     "one-colour": {
       "tier": 2,
@@ -11803,7 +11896,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 4.5
     },
     "one-in-three": {
       "tier": 0,
@@ -11939,7 +12033,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 1.7
     },
     "open-the-sluice": {
       "tier": 1,
@@ -12255,7 +12350,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 4.5
     },
     "pay-in-blood": {
       "tier": 2,
@@ -12297,7 +12393,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 1.6
     },
     "peg-line-cut": {
       "tier": 0,
@@ -12365,7 +12462,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 1.7
     },
     "penumbra-mirror-ward": {
       "tier": 3,
@@ -12407,7 +12505,8 @@
           "gain_db": -1.5,
           "lowpass_hz": 17500
         }
-      ]
+      ],
+      "hero_gain_db": 2.4
     },
     "perch-on-the-wutong": {
       "tier": 2,
@@ -12449,7 +12548,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 4.3
     },
     "phantom-sword": {
       "tier": 2,
@@ -12491,7 +12591,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 1.5
     },
     "phoenix-sings-high-ridge": {
       "tier": 2,
@@ -12533,7 +12634,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 1.6
     },
     "pill-smoke": {
       "tier": 0,
@@ -12601,7 +12703,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 1.5
     },
     "pillar-in-the-current": {
       "tier": 0,
@@ -12807,7 +12910,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 4.5
     },
     "plucked-pitch": {
       "tier": 0,
@@ -12875,7 +12979,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 1.6
     },
     "plum-falls-on-snow": {
       "tier": 1,
@@ -13037,7 +13142,8 @@
           "gain_db": -1.5,
           "lowpass_hz": 17500
         }
-      ]
+      ],
+      "hero_gain_db": 2.4
     },
     "quench": {
       "tier": 1,
@@ -13207,7 +13313,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 1.6
     },
     "rain-on-the-withered-lotus": {
       "tier": 3,
@@ -13249,7 +13356,8 @@
           "gain_db": -1.5,
           "lowpass_hz": 17500
         }
-      ]
+      ],
+      "hero_gain_db": 5.5
     },
     "rain-through-the-needles": {
       "tier": 2,
@@ -13291,7 +13399,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 2.0
     },
     "re-temper": {
       "tier": 1,
@@ -13401,7 +13510,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 1.4
     },
     "reaping-saber": {
       "tier": 1,
@@ -13477,7 +13587,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 1.6
     },
     "red-lotus-ring": {
       "tier": 1,
@@ -13553,7 +13664,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 1.6
     },
     "reed-bed": {
       "tier": 0,
@@ -13715,7 +13827,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 2.2
     },
     "remnant-next-movement": {
       "tier": 1,
@@ -13791,7 +13904,8 @@
           "gain_db": -1.5,
           "lowpass_hz": 17500
         }
-      ]
+      ],
+      "hero_gain_db": 2.5
     },
     "riding-the-gust": {
       "tier": 1,
@@ -13927,7 +14041,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 1.8
     },
     "rime-mantle": {
       "tier": 1,
@@ -14465,7 +14580,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 1.5
     },
     "second-night": {
       "tier": 1,
@@ -14943,7 +15059,8 @@
           "gain_db": -1.5,
           "lowpass_hz": 17500
         }
-      ]
+      ],
+      "hero_gain_db": 3.7
     },
     "shearing-palm": {
       "tier": 0,
@@ -15303,7 +15420,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 1.9
     },
     "sitting-in-the-snow": {
       "tier": 1,
@@ -15405,7 +15523,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 4.5
     },
     "sleet-volley": {
       "tier": 3,
@@ -15447,7 +15566,8 @@
           "gain_db": -1.5,
           "lowpass_hz": 17500
         }
-      ]
+      ],
+      "hero_gain_db": 2.9
     },
     "slow-rot": {
       "tier": 0,
@@ -15515,7 +15635,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 1.6
     },
     "solstice-shadow-seal": {
       "tier": 2,
@@ -15557,7 +15678,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 2.8
     },
     "song-of-heavens-pipes": {
       "tier": 1,
@@ -15633,7 +15755,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 2.9
     },
     "soul-song-seal-ledger-stamp": {
       "tier": 3,
@@ -15675,7 +15798,8 @@
           "gain_db": -1.5,
           "lowpass_hz": 17500
         }
-      ]
+      ],
+      "hero_gain_db": 3.5
     },
     "soul-song-seal-raindrop-pluck": {
       "tier": 1,
@@ -15751,7 +15875,8 @@
           "gain_db": -1.5,
           "lowpass_hz": 17500
         }
-      ]
+      ],
+      "hero_gain_db": 2.4
     },
     "soul-song-seal-tolled-prick": {
       "tier": 1,
@@ -16195,7 +16320,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 1.7
     },
     "step-back": {
       "tier": 1,
@@ -16383,7 +16509,8 @@
           "gain_db": -1.5,
           "lowpass_hz": 17500
         }
-      ]
+      ],
+      "hero_gain_db": 2.6
     },
     "stoke-the-embers": {
       "tier": 0,
@@ -16519,7 +16646,8 @@
           "gain_db": -1.5,
           "lowpass_hz": 17500
         }
-      ]
+      ],
+      "hero_gain_db": 2.5
     },
     "store-the-culm": {
       "tier": 2,
@@ -16561,7 +16689,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 1.5
     },
     "storm-bank": {
       "tier": 3,
@@ -16603,7 +16732,8 @@
           "gain_db": -1.5,
           "lowpass_hz": 17500
         }
-      ]
+      ],
+      "hero_gain_db": 2.6
     },
     "stormcloud-familiar": {
       "tier": 3,
@@ -16645,7 +16775,8 @@
           "gain_db": -1.5,
           "lowpass_hz": 17500
         }
-      ]
+      ],
+      "hero_gain_db": 2.6
     },
     "strata-hammer": {
       "tier": 1,
@@ -16773,7 +16904,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 3.0
     },
     "sundering-cut": {
       "tier": 1,
@@ -17011,7 +17143,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 1.7
     },
     "sword-raised-to-the-cloud": {
       "tier": 1,
@@ -17121,7 +17254,8 @@
           "gain_db": -1.5,
           "lowpass_hz": 17500
         }
-      ]
+      ],
+      "hero_gain_db": 2.6
     },
     "ten-thousand-ravines": {
       "tier": 2,
@@ -17163,7 +17297,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 1.4
     },
     "the-bell-that-rings-itself": {
       "tier": 2,
@@ -17205,7 +17340,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 1.5
     },
     "the-blade-answers": {
       "tier": 1,
@@ -17281,7 +17417,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 1.5
     },
     "the-fifth-month-tune": {
       "tier": 2,
@@ -17323,7 +17460,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 1.4
     },
     "the-flood-takes-it": {
       "tier": 1,
@@ -17399,7 +17537,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 4.5
     },
     "the-forest-listens": {
       "tier": 1,
@@ -17543,7 +17682,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 1.9
     },
     "the-handle-points-east": {
       "tier": 1,
@@ -17653,7 +17793,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 2.9
     },
     "the-held-rest": {
       "tier": 1,
@@ -17763,7 +17904,8 @@
           "gain_db": -1.5,
           "lowpass_hz": 17500
         }
-      ]
+      ],
+      "hero_gain_db": 4.1
     },
     "the-lamp-stays-lit": {
       "tier": 1,
@@ -17941,7 +18083,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 4.5
     },
     "the-moon-in-the-water": {
       "tier": 2,
@@ -17983,7 +18126,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 4.5
     },
     "the-night-is-long": {
       "tier": 3,
@@ -18025,7 +18169,8 @@
           "gain_db": -1.5,
           "lowpass_hz": 17500
         }
-      ]
+      ],
+      "hero_gain_db": 2.7
     },
     "the-ninth-verse": {
       "tier": 1,
@@ -18101,7 +18246,8 @@
           "gain_db": -1.5,
           "lowpass_hz": 17500
         }
-      ]
+      ],
+      "hero_gain_db": 2.4
     },
     "the-pot-is-finished": {
       "tier": 2,
@@ -18143,7 +18289,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 1.6
     },
     "the-rain-does-not-take-it": {
       "tier": 1,
@@ -18219,7 +18366,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 4.5
     },
     "the-road-in-a-dream": {
       "tier": 2,
@@ -18261,7 +18409,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 1.6
     },
     "the-second-cup": {
       "tier": 2,
@@ -18303,7 +18452,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 2.4
     },
     "the-seventh-star-falls": {
       "tier": 2,
@@ -18345,7 +18495,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 2.9
     },
     "the-silent-place": {
       "tier": 1,
@@ -18421,7 +18572,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 1.6
     },
     "the-stars-bow": {
       "tier": 2,
@@ -18463,7 +18615,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 1.4
     },
     "the-sunset-clouds-fly-with-the-lone-duck": {
       "tier": 3,
@@ -18505,7 +18658,8 @@
           "gain_db": -1.5,
           "lowpass_hz": 17500
         }
-      ]
+      ],
+      "hero_gain_db": 2.7
     },
     "the-treasure-answers": {
       "tier": 2,
@@ -18547,7 +18701,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 1.6
     },
     "the-water-has-ended": {
       "tier": 2,
@@ -18589,7 +18744,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 4.5
     },
     "the-wave-comes-back": {
       "tier": 3,
@@ -18631,7 +18787,8 @@
           "gain_db": -1.5,
           "lowpass_hz": 17500
         }
-      ]
+      ],
+      "hero_gain_db": 2.4
     },
     "the-white-wolf-falls": {
       "tier": 2,
@@ -18673,7 +18830,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 4.5
     },
     "third-price": {
       "tier": 1,
@@ -18809,7 +18967,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 1.5
     },
     "thornling-grove": {
       "tier": 2,
@@ -18851,7 +19010,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 1.6
     },
     "thread-lightning-brand": {
       "tier": 0,
@@ -19013,7 +19173,8 @@
           "gain_db": -1.5,
           "lowpass_hz": 17500
         }
-      ]
+      ],
+      "hero_gain_db": 2.6
     },
     "throw-the-iron": {
       "tier": 1,
@@ -19157,7 +19318,8 @@
           "gain_db": -1.5,
           "lowpass_hz": 17500
         }
-      ]
+      ],
+      "hero_gain_db": 2.6
     },
     "thunder-quench": {
       "tier": 2,
@@ -19199,7 +19361,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 1.7
     },
     "thunder-spark-prick": {
       "tier": 1,
@@ -19275,7 +19438,8 @@
           "gain_db": -1.5,
           "lowpass_hz": 17500
         }
-      ]
+      ],
+      "hero_gain_db": 2.7
     },
     "tide-pulse": {
       "tier": 0,
@@ -19437,7 +19601,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 2.0
     },
     "tremor-palm": {
       "tier": 0,
@@ -19505,7 +19670,8 @@
           "gain_db": -1.5,
           "lowpass_hz": 17500
         }
-      ]
+      ],
+      "hero_gain_db": 2.6
     },
     "triple-draw": {
       "tier": 2,
@@ -19547,7 +19713,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 1.6
     },
     "turn-the-furrow": {
       "tier": 0,
@@ -19649,7 +19816,8 @@
           "gain_db": -1.5,
           "lowpass_hz": 17500
         }
-      ]
+      ],
+      "hero_gain_db": 2.4
     },
     "twin-shadow-fist": {
       "tier": 1,
@@ -19751,7 +19919,8 @@
           "gain_db": -1.5,
           "lowpass_hz": 17500
         }
-      ]
+      ],
+      "hero_gain_db": 2.7
     },
     "umbral-pivot-veil": {
       "tier": 1,
@@ -20041,7 +20210,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 1.5
     },
     "venom-drinking-root": {
       "tier": 1,
@@ -20169,7 +20339,8 @@
           "gain_db": -1.5,
           "lowpass_hz": 17500
         }
-      ]
+      ],
+      "hero_gain_db": 3.0
     },
     "walk-slowly": {
       "tier": 1,
@@ -20245,7 +20416,8 @@
           "gain_db": -1.5,
           "lowpass_hz": 17500
         }
-      ]
+      ],
+      "hero_gain_db": 3.1
     },
     "walking-ward": {
       "tier": 2,
@@ -20287,7 +20459,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 2.0
     },
     "wall-of-red-rock": {
       "tier": 2,
@@ -20329,7 +20502,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 4.5
     },
     "ward-peal": {
       "tier": 1,
@@ -20585,7 +20759,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 3.7
     },
     "water-abyss-seal-descends": {
       "tier": 3,
@@ -20627,7 +20802,8 @@
           "gain_db": -1.5,
           "lowpass_hz": 17500
         }
-      ]
+      ],
+      "hero_gain_db": 2.5
     },
     "water-anchor-falls-on-the-tide": {
       "tier": 2,
@@ -20669,7 +20845,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 4.5
     },
     "water-curtain": {
       "tier": 1,
@@ -20865,7 +21042,8 @@
           "gain_db": -1.5,
           "lowpass_hz": 17500
         }
-      ]
+      ],
+      "hero_gain_db": 2.4
     },
     "weighed-palm": {
       "tier": 0,
@@ -21207,7 +21385,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 1.8
     },
     "who-is-afraid": {
       "tier": 1,
@@ -21317,7 +21496,8 @@
           "gain_db": -1.5,
           "lowpass_hz": 17500
         }
-      ]
+      ],
+      "hero_gain_db": 4.5
     },
     "wind-stitch-the-hour": {
       "tier": 2,
@@ -21359,7 +21539,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 1.8
     },
     "wing-screen": {
       "tier": 1,
@@ -21597,7 +21778,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 4.5
     },
     "wood-seal-of-turning-seasons": {
       "tier": 2,
@@ -21639,7 +21821,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 3.9
     },
     "wrap-the-grain": {
       "tier": 1,
@@ -22217,7 +22400,8 @@
           "gain_db": -3.5,
           "lowpass_hz": 11500
         }
-      ]
+      ],
+      "hero_gain_db": 1.7
     },
     "roadside-snap-palm": {
       "tier": 0,

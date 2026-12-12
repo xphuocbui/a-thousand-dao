@@ -4,7 +4,7 @@
   "domain": "items_cong_phap",
   "records": {
     "afterimage-sword-canon": {
-      "name": "Afterimage Sword Canon (Tàn Ảnh Kiếm Kinh)",
+      "name": "Tàn Ảnh Kiếm Kinh",
       "lore": "Đám kiếm khách tự do lưu truyền bộ kiếm kinh này ở các quán rượu biên ải thường thử nhau dưới ánh nến đơn. Vung tay gạt qua mà bóng kiếm trên vách tường vẫn đứng chậm nửa nhịp mới coi là đắc ý."
     },
     "am_anh_bi_thuat": {
@@ -12,179 +12,179 @@
       "lore": "Bản gốc nằm trong tủ kín Bắc Thần Điện và chỉ được sao từng đoạn rời theo lệnh giám viện. Kẻ nào chép quá hai chương trong cùng một năm sẽ bị thu hồi thẻ bài nội môn."
     },
     "anvil-thunder-canon": {
-      "name": "Anvil-Thunder Forging Canon (Châm Lôi Đoán Kinh)",
+      "name": "Châm Lôi Đoán Kinh",
       "lore": "Khách khanh rèn giáp ở Tử Điện Thành không dùng giấy mà rèn từng câu khẩu quyết thành vết búa chìm trên mặt đe phụ, chỉ truyền cho kẻ chịu đứng quai búa đủ ba mùa mưa."
     },
     "appraisers-eye": {
-      "name": "Appraiser's Eye (Giám Bảo Nhãn)",
+      "name": "Giám Bảo Nhãn",
       "lore": "Thiên Bảo Trai kiểm tra học việc trước khi truyền nhãn quyết bằng cách đặt ba viên ngọc giống hệt nhau dưới vải thô. Chỉ kẻ nhận ra vết rạn ngầm mà không cần chiếu đèn mới đạt chuẩn."
     },
     "armillary-array-canon": {
-      "name": "Armillary Array Canon (Tuyền Cơ Trận Kinh)",
+      "name": "Tuyền Cơ Trận Kinh",
       "lore": "Củng Tinh Quán khắc các vòng tinh độ của bộ trận kinh này lên những đĩa đồng mỏng xâu chung một trục tre, để người bày trận xoay khớp từng vòng thay vì lật trang trong gió đêm."
     },
     "army-breaker-spear": {
-      "name": "Army-Breaker Spear (Phá Quân Thương Quyết)",
+      "name": "Phá Quân Thương Quyết",
       "lore": "Thu về kho Thiên Xu Tông sau khi Phá Quân Môn bị san phẳng tại Dao Quang Lĩnh năm 874. Điện Dao Quang giữ nguyên vết máu khô trên bìa da làm bài học răn đe các tiểu phái phản nghịch."
     },
     "ashen-phoenix-canon": {
-      "name": "Ashen Phoenix Canon (Hôi Phượng Điển)",
+      "name": "Hôi Phượng Điển",
       "lore": "Chiến trưởng lão Nghĩa Đường ở Phượng Minh Cung hành công theo bộ điển này trước khi xuất trận thường thấy đầu lưỡi đọng vị tro khô. Bàn tay họ nóng âm ỉ tới mức chạm nhẹ cũng làm vàng mép giấy ẩm."
     },
     "asking-blade-canon": {
-      "name": "Asking the Blade Canon (Vấn Phong Kiếm Kinh)",
+      "name": "Vấn Phong Kiếm Kinh",
       "lore": "Tiêu Vấn Phong soạn vội bộ kiếm phổ này năm 1162 ngay sau khi bị Lê Hoa Am đóng cổng từ chối. Lời phê bên lề thẳng tay gạch bỏ thế chào cổ tay cao của bản am, chỉ giữ lại nhịp hỏi kiếm cụt lủn."
     },
     "autumn-grave-canon": {
-      "name": "Canon of the Autumn Graves (Thu Phần Kinh)",
+      "name": "Thu Phần Kinh",
       "lore": "Lý Hận Bích lập bản chính tại Thu Phần Các năm 960 giữa bãi mộ Lôi Trạch Thành, buộc mỗi đệ tử nội môn tự tay chép lại trên giấy vàng ẩm sương thu trước khi được bước vào rừng trúc."
     },
     "bark-and-timber-breath": {
-      "name": "Bark-and-Timber Breath (Mộc Thạch Phụ Trọng Công)",
+      "name": "Mộc Thạch Phụ Trọng Công",
       "lore": "Thợ dệt vải vỏ thông và phu kéo gỗ ngã ở Tùng Đào Cung truyền miệng bài thở đè vai này cho nhau suốt mấy đời trước khi có người chịu ngồi ghi lại bằng chữ vuông."
     },
     "bellows-and-hearth-breath": {
-      "name": "Bellows and Hearth Breathing (Phong Táo Thổ Nạp Pháp)",
+      "name": "Phong Táo Thổ Nạp Pháp",
       "lore": "Thợ kéo bễ lò rèn ven Ngư Ca Xuyên nghĩ ra nhịp hít chậm này để khỏi rát cổ họng. Ngoại viện Lạc Hà Tông sau đó chép lại thành tập mỏng phát cho đệ tử coi bếp."
     },
     "bich-ngoc-chisel-canon": {
-      "name": "Bich Ngoc Chisel Canon (Bích Ngọc Trác Thạch Công)",
+      "name": "Bích Ngọc Trác Thạch Công",
       "lore": "Khách khanh luyện bảo của Thúy Vi Tông đục thẳng từng nét ngắn lên phiến bích ngọc mài nhám thay vì chép giấy, để học trò sờ độ nông sâu mà hiểu lực đục."
     },
     "black-ice-method": {
-      "name": "Black Ice Method (Hắc Băng Quyết)",
+      "name": "Hắc Băng Quyết",
       "lore": "Các chính phái vùng băng nguyên từng gạch tên bộ quyết này khỏi tàng kinh các sau khi hai chi nhánh trở mặt vì phần chú giải âm hàn. Giờ chỉ còn vài phiến đá bảng khắc lén chuyền tay dọc bờ biển lạnh."
     },
     "black-toad-venom-manual": {
-      "name": "Black Toad Venom Scripture (Ô Thiềm Độc Kinh)",
+      "name": "Ô Thiềm Độc Kinh",
       "lore": "Khách khanh luyện độc ở Dạ Vũ Thị đọc kỹ bộ kinh này thường xuất hiện những đốm sẫm nhỏ dưới lòng bàn chân, dấu hiệu cho thấy độc khí đã ăn quen vào gân cốt."
     },
     "black-wind-blood-sabre": {
-      "name": "Black Wind Blood Sabre (Hắc Phong Huyết Đao)",
+      "name": "Hắc Phong Huyết Đao",
       "lore": "Một thiếu niên trốn khỏi trại cướp Hắc Phong mang theo thanh đao của trại chủ cùng mấy tờ bí kíp nhòe máu lên phương bắc, để lại danh tiếng bất hảo dọc chợ đan dược Tinh Hán Thành."
     },
     "blood-ink-canon": {
-      "name": "Blood-Ink Canon (Huyết Mặc Kinh)",
+      "name": "Huyết Mặc Kinh",
       "lore": "Dù cuộc vây diệt năm 1090 đã kết liễu Mặc Huyết Sinh, các tờ chép sót lại vẫn làm lông bút ướt ngả màu gỉ sắt. Đọc quá nửa đêm để lại hơi lạnh ẩm nơi lòng bàn tay và vị tanh đồng ở cuống họng."
     },
     "borrowed-wick-sutra": {
-      "name": "Sutra of the Borrowed Wick (Tá Đăng Kinh)",
+      "name": "Tá Đăng Kinh",
       "lore": "Người hành công theo bộ kinh của Hám Tàn Chung thường thấy mùi bấc đèn cháy khét thoang thoảng quanh cổ áo, ngay cả khi bước ra giữa đồng gió lớn."
     },
     "boundary-stele-array-canon": {
-      "name": "Boundary Stele Array Canon (Giới Bi Trận Kinh)",
+      "name": "Giới Bi Trận Kinh",
       "lore": "Thiên Cơ Đường khắc bộ trận kinh này trên Giới Bi Phong ngay sau Minh Ước Bắc Thần năm 510. Các trang bản đồ vẫn khoanh dấu mực đỏ những tháp canh đổ nát từ trận chiến năm 508 làm mốc chuẩn biên thùy."
     },
     "bowing-stars-canon": {
-      "name": "Bowing Stars Canon (Củng Tinh Kinh)",
+      "name": "Củng Tinh Kinh",
       "lore": "Củng Tinh Quán dựng bản chính từ năm 150 rồi bổ sung thêm bốn thiên tinh đồ năm 650 khi tiếp nhận các tinh sư của Khuy Thiên Các. Gáy sách tới nay vẫn còn hai màu chỉ khâu khác biệt."
     },
     "bronze-sounding-canon": {
-      "name": "Bronze Sounding Canon (Thính Kim Khấu Điển)",
+      "name": "Thính Kim Khấu Điển",
       "lore": "Người định giá đồ đồng ở Thiều Âm Thị gõ đốt ngón tay lên món khí cổ trước khi mở bài giảng. Kẻ nào không nghe ra vết rạn ngầm trong đồng đúc thì chẳng đủ tai để học tiếp."
     },
     "brook-wash-breath": {
-      "name": "Brook-Wash Breathing (Khê Thủy Tẩy Trần Pháp)",
+      "name": "Khê Thủy Tẩy Trần Pháp",
       "lore": "Thiên Bảo Trai cấp bản chép ngắn này cho học việc rửa linh ngọc ngoài suối Khê Thanh. Ai làm sứt hàng của khách phải chép phạt ba mươi lượt trước bữa cơm chiều."
     },
     "broth-kettle-breath": {
-      "name": "Broth-Kettle Breath (Phủ Thang Thổ Nạp Pháp)",
+      "name": "Phủ Thang Thổ Nạp Pháp",
       "lore": "Tờ quyết treo ngay cạnh nồi canh ở miệng lò Hồng Lô Cốc lúc nào cũng ám mùi tiêu cay và mỡ sôi. Đầu bếp cố tình khâu thêm nẹp tre hai đầu để hơi nóng không làm cong trang giấy."
     },
     "brushed-sleeve-step": {
-      "name": "Brushed Sleeve Step (Phất Y Bộ)",
+      "name": "Phất Y Bộ",
       "lore": "Cốc chủ Phất Y Cốc không dạy bộ pháp này trong sân tập mà dẫn học trò đi ngang chợ đông giờ ngọ. Ai lướt qua trăm bước giữa đám đông mà không để vạt áo chạm vào vai một khách chợ nào mới được truyền khẩu quyết."
     },
     "buried-vault-coin-canon": {
-      "name": "Buried Vault Coin Canon (Mai Khố Tiền Kinh)",
+      "name": "Mai Khố Tiền Kinh",
       "lore": "Cất dưới hầm sâu thương hội miền tây, bộ kinh bọc đồng này chỉ được mở ra mỗi dịp khóa sổ cuối năm. Chủ kho ghi chú bên lề rằng kẻ tham lãi nóng chưa từng qua nổi chương ba."
     },
     "burning-feather-body-canon": {
-      "name": "Burning Feather Body Canon (Phần Vũ Thể Kinh)",
+      "name": "Phần Vũ Thể Kinh",
       "lore": "Năm 1020, Hùng Phần Vũ dựng Phần Vũ Đường ngay trên các miệng lửa cũ của Xích Thành Môn và chắp vá lại bộ thể kinh này từ những mảng đá cháy dở còn sót trong hang."
     },
     "calm-wind-staff-canon": {
-      "name": "Staff Canon of the Calmed Wind and Waves (Định Phong Trượng Kinh)",
+      "name": "Định Phong Trượng Kinh",
       "lore": "Trưởng lão Xuyên Lâm Môn thử kẻ xin học trượng kinh trên chiếc cầu treo lộng gió mùa mưa. Giữ cây gậy tre ngang vai không chao đảo mới được mở quyển đọc chương đầu."
     },
     "canglang-body-canon": {
-      "name": "Canglang Washing Body Canon (Thương Lãng Trạc Thể Kinh)",
+      "name": "Thương Lãng Trạc Thể Kinh",
       "lore": "Ra đời năm 830 từ thói quen gồng chân trên mạn thuyền săn cá voi ngoài bờ biển băng giá của dân Trạc Anh Đài. Đệ tử mới vẫn phải tập bộ pháp chân trần trên tấm ván trơn mỡ cá trước lúc xuống nước."
     },
     "canon-of-longing": {
-      "name": "Canon of Longing (Tương Tư Kinh)",
+      "name": "Tương Tư Kinh",
       "lore": "Hồng Đậu Trang chép bộ kinh này bằng nhựa hạt đậu đỏ trộn mực thông trên giấy lụa mảnh phơi sau vườn Tiêu Âm Mạch. Trời chuyển ẩm, trang giấy tỏa mùi ngọt gắt khiến người ngoài đọc lâu dễ váng đầu."
     },
     "canopy-bell-canon": {
-      "name": "Canon of the Bells in the Canopy (Lâm Linh Kinh)",
+      "name": "Lâm Linh Kinh",
       "lore": "Vũ Linh Đường soạn bộ kinh này năm 930 khi dựng mạng lưới chuông báo mưa dọc sườn rừng tối. Các chương đầu vẫn giữ nguyên mật hiệu gõ ba tiếng ngắn từng dùng để báo đám giặc rừng áp sát."
     },
     "canopy-furnace-canon": {
-      "name": "Canopy Furnace Canon (Hoa Cái Lô Kinh)",
+      "name": "Hoa Cái Lô Kinh",
       "lore": "Đan sư Hoa Cái Đường luyện kinh giữa vùng đất đỏ lưu huỳnh thường thấy móng tay ngả màu hổ phách sau năm năm. Đổi lại, bàn tay họ chẳng còn run rẩy khi bốc nồi thuốc nóng."
     },
     "censer-smoke-manual": {
-      "name": "Censer Smoke Manual (Lô Yên Quyết)",
+      "name": "Lô Yên Quyết",
       "lore": "Thợ phụ canh lò từ Vật Hoa Thị tới Chu Sa Tuyền khâu các tờ quyết bằng chỉ gai tẩm phèn để tàn lửa rơi xuống không bén giấy. Mé trang nào cũng đầy vết tay dính muội và ghi chú sửa lửa vội vàng."
     },
     "charcoal-burners-primer": {
-      "name": "Charcoal-Burner's Primer (Thiêu Thán Quyết)",
+      "name": "Thiêu Thán Quyết",
       "lore": "Người học ở Vũ Linh Đường thường thấy mùi khói củi ẩm vương trong mũi suốt nửa ngày sau khi kết thúc buổi thở, dù đã rửa mặt bằng nước giếng lạnh."
     },
     "charcoal-pit-breath": {
-      "name": "Charcoal-Pit Breath (Thán Khanh Tức)",
+      "name": "Thán Khanh Tức",
       "lore": "Thợ đốt than của Phần Vũ Đường dặn người mới giữ hơi ngay miệng hầm vừa ủ lửa. Nếu khói xám không kéo xuống tận đáy phổi suốt nửa tuần hương mới được phép đứng canh đêm."
     },
     "cinnabar-washing-primer": {
-      "name": "Cinnabar-Washing Primer (Đào Sa Quyết)",
+      "name": "Đào Sa Quyết",
       "lore": "Người đãi chu sa ở Hoa Cái Đường luôn ghép nhịp thở này với lúc lắc mẹt cát đỏ. Khi hạt cát nặng gom đều giữa lòng mẹt mà nước không trào mép là hơi đã vững."
     },
     "clay-mould-primer": {
-      "name": "Clay Mould Primer (Phạm Thổ Quyết)",
+      "name": "Phạm Thổ Quyết",
       "lore": "Minh Loan Các in bộ quyết cho học việc đúc chuông lên loại giấy bồi đất sét mịn, cầm nặng tay như bìa gỗ để gió trên đỉnh Tằng Loan Phong không thổi bay khỏi bàn khuôn."
     },
     "clear-frost-breath": {
-      "name": "Clear Frost Breathing Primer (Thanh Sương Thổ Nạp Quyết)",
+      "name": "Thanh Sương Thổ Nạp Quyết",
       "lore": "Đệ tử ngoại môn Băng Tâm Các luyện quyển này qua mùa đông đầu tiên thường thấy lông mày đóng sương trắng mỗi sáng thức dậy, dù cửa sổ phòng ngủ vẫn khép kín."
     },
     "cliff-hearth-breath": {
-      "name": "Cliff Hearth Breath (Nhai Táo Tức Công)",
+      "name": "Nhai Táo Tức Công",
       "lore": "Tạp dịch coi bếp trên vách đá Thúy Vi Tông tập lâu ngày hay bị khô nứt khóe mũi mỗi độ gió bấc về, phải bôi thêm sáp ong rừng trước khi ngủ."
     },
     "cloud-herd-body-canon": {
-      "name": "Cloud-Herding Body Canon (Mục Vân Thể Kinh)",
+      "name": "Mục Vân Thể Kinh",
       "lore": "Sau khi Mục Vân Trang mất sạch đàn chiến mã trên Chiết Kích Nguyên năm 803, các trưởng lão sửa lại bộ thể kinh này để người không còn ngựa vẫn giữ được sức chạy băng thảo nguyên."
     },
     "cloud-mother-seal": {
-      "name": "Cloud Mother Seal (Vân Mẫu Ấn)",
+      "name": "Vân Mẫu Ấn",
       "lore": "Từ năm 560 khi mở mỏ vân mẫu, đạo sĩ Vân Khởi Quán khắc đồ ấn trực tiếp lên phiến đá tách mỏng thay vì vẽ giấy. Mỗi bản đều phải soi ngược sương sớm để kiểm từng vết khía mảnh trước khi quét mực."
     },
     "cold-plum-sword-primer": {
-      "name": "Cold Plum Sword Primer (Hàn Mai Kiếm Quyết)",
+      "name": "Hàn Mai Kiếm Quyết",
       "lore": "Sư huynh ở Ngạo Tuyết Phái bắt tân đệ tử vung kiếm gỗ dưới tán mai đọng tuyết. Ai làm rụng quá ba đóa hoa trong một lượt liền phải thức đêm chép lại chương đầu."
     },
     "contract-sword-canon": {
-      "name": "Contract Sword Canon (Khế Kiếm Kinh)",
+      "name": "Khế Kiếm Kinh",
       "lore": "Phất Y Cốc buộc mỗi kiếm khách nhận thuê việc tự tay chép điều ước trang đầu trước khi lĩnh sổ. Bỏ dở giao kèo giữa đường đồng nghĩa bị xóa tên khỏi sổ kiếm toàn cốc."
     },
     "copper-mountain-bell-canon": {
-      "name": "Copper Mountain Bell Canon (Đồng Sơn Tàn Chung Kinh)",
+      "name": "Đồng Sơn Tàn Chung Kinh",
       "lore": "Kẻ mua hồn ở chợ biên ải thử xem người đối diện có đọc đúng nhịp đồng sơn hay không bằng cách đặt một chiếc chuông nứt trên bàn. Niệm hết đoạn mở mà vành đồng không rè tiếng mới coi là nhập môn."
     },
     "crane-bond-rite": {
-      "name": "Crane Bond Rite (Hạc Khế Thuật)",
+      "name": "Hạc Khế Thuật",
       "lore": "Cửu Cao Phái ghi tên từng con linh hạc cùng người cưỡi ngay vào trang đầu bộ khế ước từ năm 700. Khi hạc chết già, trang giấy ấy được gỡ ra đốt cùng lông cánh bên bờ đầm."
     },
     "debt-ledger-blade": {
-      "name": "Debt Ledger Blade (Huyết Trái Đao Lục)",
+      "name": "Huyết Trái Đao Lục",
       "lore": "Các tay đòi nợ thuê ở chợ đen thường chép từng thức đao ngay sau sổ ghi nợ cũ. Hễ thanh toán xong một món huyết trái, họ lại gập góc trang tương ứng để làm dấu."
     },
     "deep-vein-scripture": {
-      "name": "Deep Vein Scripture (Thâm Mạch Kinh)",
+      "name": "Thâm Mạch Kinh",
       "lore": "Khắc vào đá nền dưới Thiên Quyền Đường, bộ kinh chỉ cho vài trưởng lão Thiên Xu Tông và Lạc Hà Tông cùng đối chiếu. Suốt nhiều thế kỷ, hai nhà vẫn lặng lẽ bất đồng xem mạch sâu nên dẫn mở hay giữ yên."
     },
     "dew-gathering-breath": {
-      "name": "Dew-Gathering Breath (Thu Lộ Tức)",
+      "name": "Thu Lộ Tức",
       "lore": "Lễ Tuyền Phái giữ lại lối hít thở chậm rãi của người hứng sương mai trên lá sen quanh hồ suối để pha rượu thuốc, rồi sửa gọn thành bài tập mở mạch cho đệ tử mới."
     },
     "dia_hoa": {
@@ -208,91 +208,91 @@
       "lore": "Tu sĩ luyện sâu bộ địa quyết này thường thấy nước trong chén đặt cạnh giường mình lặng phắc không một gợn sóng, ngay cả những đêm gió mạnh làm rung cả mái ngói."
     },
     "dipper-handle-canon": {
-      "name": "Dipper Handle Canon (Đẩu Bính Kinh)",
+      "name": "Đẩu Bính Kinh",
       "lore": "Nội viện Thiên Xu Tông ép bản in từ các bản rập lấy thẳng trên cột đá Xu Trụ Phong, nên góc phải trang thứ tư vẫn còn nguyên vệt nứt chéo của đá hoa cương lâu năm."
     },
     "drawn-out-edge-canon": {
-      "name": "Drawn-Out Edge Canon (Trì Nhận Kinh)",
+      "name": "Trì Nhận Kinh",
       "lore": "Tại Bắc Thần Điện, người học kiếm kinh này phải rút thanh kiếm sắt cùn ra khỏi vỏ gỗ trong đúng một tuần hương mà không phát ra tiếng cọ xát nào. Chỉ cần một tiếng rít khẽ là phải bắt đầu lại từ đầu."
     },
     "dry-road-sword-primer": {
-      "name": "Dry Road Sword Primer (Hạn Lộ Kiếm Quyết)",
+      "name": "Hạn Lộ Kiếm Quyết",
       "lore": "Kiếm khách Phất Y Cốc giữ nhịp bước theo tập quyết này trên đường hạn lâu ngày thường khô khốc cổ họng. Quen hơi rồi, họ đi suốt hai canh giờ dưới nắng gắt mới cần nhấp ngụm nước."
     },
     "duckweed-drift-primer": {
-      "name": "Duckweed Drift Primer (Phù Bình Quyết)",
+      "name": "Phù Bình Quyết",
       "lore": "Người Bình Thủy Môn dạy tân đệ tử nằm ngửa thả nổi giữa vũng nước lặng ngoài bến tàu. Ai để nhịp thở vỡ trước khi sóng nhẹ đẩy trôi quá một trượng phải tập lại từ đầu."
     },
     "dusk-gathering-primer": {
-      "name": "Dusk Gathering Primer (Vãn Thái Quyết)",
+      "name": "Vãn Thái Quyết",
       "lore": "Đệ tử Yên Quang Các ra thảo nguyên hái cỏ lúc chạng vạng thường thử hơi trên ngọn cỏ khô. Chỉ khi sương chiều đọng hạt mà thân cỏ không ngả mới được hạ liềm."
     },
     "emerald-haze-canon": {
-      "name": "Emerald Haze True Canon (Thúy Vi Chân Kinh)",
+      "name": "Thúy Vi Chân Kinh",
       "lore": "Từ ngày Phùng Yên Hà dựng Thúy Vi Tông năm 500 trên Thanh Loan Lĩnh, bản chính luôn đặt trong chính điện. Trưởng lão mới nhận ấn đều tự tay chép lời dặn giữ lửa Thanh Lô xuống trang cuối."
     },
     "empty-mountain-sutra": {
-      "name": "Empty Mountain Sutra (Không Sơn Kinh)",
+      "name": "Không Sơn Kinh",
       "lore": "Không Sơn Viện giao trọn bộ kinh cho Thúy Vi Tông năm 500 rồi lặng lẽ đóng cổng núi. Hai nhánh trưởng lão tới nay vẫn bất đồng xem các thiên cuối hợp tĩnh tọa trên đồi hay hợp giữ lửa lò đan."
     },
     "evening-dust-primer": {
-      "name": "Evening Dust Primer (Mộ Trần Quyết)",
+      "name": "Mộ Trần Quyết",
       "lore": "Sau năm 803, ngoại viện Lạc Hà Tông lược bỏ hết các câu hát chiều trong bản nhập môn cũ, chỉ giữ lại nhịp thở trầm lắng lúc quét bụi sân trước khi thắp đèn thuyền."
     },
     "evening-ferry-breath": {
-      "name": "Evening Ferry Breathing (Vãn Độ Thổ Nạp Pháp)",
+      "name": "Vãn Độ Thổ Nạp Pháp",
       "lore": "Người lái đò đêm ở Lạc Hà Tông tập bài thở này nhiều năm thường nhạy hẳn với tiếng gỗ ván cọ nước. Ngồi trong khoang kín mà nghe nhẹ một nhịp sóng vỗ, họ đã biết thuyền sắp chạm bãi cạn."
     },
     "evening-haze-furnace": {
-      "name": "Evening Haze Furnace Art (Yên Quang Lô Pháp)",
+      "name": "Yên Quang Lô Pháp",
       "lore": "Từ năm 1065, Yên Quang Các chỉ cho phép đệ tử đã tự tay gom đủ ba mươi cân cỏ thảo nguyên lúc chạng vạng mượn tờ lô pháp này chép lại dưới sự giám sát của quản sự."
     },
     "evening-song-of-the-boats": {
-      "name": "Fishing Boats Sing at Dusk (Ngư Chu Xướng Vãn Khúc)",
+      "name": "Ngư Chu Xướng Vãn Khúc",
       "lore": "Vốn là khúc chèo thuyền đêm của ngư dân Ngư Ca Xuyên, nhưng sau thảm bại năm 803, Lạc Hà Tông bỏ hẳn câu xướng cuối để tưởng nhớ những người không bao giờ cập bến nữa."
     },
     "fallen-star-forging-rite": {
-      "name": "Rite of the Fallen Star (Vẫn Tinh Đoán Pháp)",
+      "name": "Vẫn Tinh Đoán Pháp",
       "lore": "Thối Tinh Môn chỉ lấy sắt thiên thạch nguội hoàn toàn sau một mùa đông để rèn bộ thẻ chép bí pháp này. Thợ rèn không bao giờ đọc nó gần bễ lửa đang đỏ vì sợ nhiệt khí làm lệch nhịp gõ búa."
     },
     "falling-plum-flute-canon": {
-      "name": "Falling Plum Flute Canon (Lạc Mai Địch Kinh)",
+      "name": "Lạc Mai Địch Kinh",
       "lore": "Cả cầm sư Băng Tâm Các lẫn sứ giả thổi sáo của Cửu Cao Phái đều giữ bản phổ này, song hai bên luôn bất đồng xem đoạn rơi hoa cuối cùng nên thổi bằng ống trúc khô hay sáo ngọc lạnh."
     },
     "ferry-pole-primer": {
-      "name": "Ferry Pole Primer (Sanh Độ Quyết)",
+      "name": "Sanh Độ Quyết",
       "lore": "Lãng Đào Môn rút ra từ nhịp chống sào đẩy thuyền qua bãi cạn của thủy thủ sông lớn, giúp người mới đứng vững trên boong trơn ngay cả lúc nước xoáy đổi chiều."
     },
     "fire-in-the-thread": {
-      "name": "Fire in the Thread (Hỏa Chức Quyết)",
+      "name": "Hỏa Chức Quyết",
       "lore": "Thợ dệt Chức Hà Các không chép bí quyết lên giấy thường mà thêu thẳng các hàng chữ nhỏ bằng chỉ tơ lửa dọc mép một tấm lụa thô, phải soi gần đèn mới đọc rõ từng mũi kim."
     },
     "five-virtue-phoenix-canon": {
-      "name": "Five-Virtue Phoenix Canon (Ngũ Đức Phượng Hoàng Kinh)",
+      "name": "Ngũ Đức Phượng Hoàng Kinh",
       "lore": "Nội viện Phượng Minh Cung chỉ chép kinh bằng chu sa trộn tro miệng lửa Chúc Dung Khẩu lên giấy vỏ ngô đồng. Mở cuộn mới vẫn thoáng mùi nhựa cháy quyện khói lò nguội."
     },
     "flooded-field-verse": {
-      "name": "Flooded Field Verse (Thủy Điền Quyết)",
+      "name": "Thủy Điền Quyết",
       "lore": "Nông phu Trúc Thực Viên từ năm 760 đã ngâm những câu vần ngắn này khi tháo nước vào ruộng linh điền đầu vụ, giúp đếm chuẩn độ sâu mặt nước chỉ qua tiếng gõ gậy tre."
     },
     "formless-ruin-canon": {
-      "name": "Formless Ruin Canon (Vô Hình Phế Kinh)",
+      "name": "Vô Hình Phế Kinh",
       "lore": "Kẻ làm giả ở chợ tán tu hay đóng thành tập ngay ngắn đủ số trang. Tay lão luyện chỉ cần lật thẳng tới tờ thứ năm: bản thật luôn bẻ gãy câu giữa chừng và để trống đúng ba dòng không chú thích."
     },
     "frost-lotus-array-canon": {
-      "name": "Frost Lotus Array Canon (Sương Liên Trận Kinh)",
+      "name": "Sương Liên Trận Kinh",
       "lore": "Trưởng lão Băng Tâm Các khóa bộ trận kinh này trong hộp ngọc lạnh trên Băng Bích Nhai từ năm 1010. Mỗi kỳ đông chí, chỉ người giữ ấn mới được mở hộp kiểm lại bảy đồ hình nền băng."
     },
     "frost-pine-ward-canon": {
-      "name": "Frost Pine Ward Canon (Sương Tùng Phù Kinh)",
+      "name": "Sương Tùng Phù Kinh",
       "lore": "Từ năm 1060, Sương Tùng Các chỉ chép bộ phù kinh này lên giấy vỏ bạch dương quét nhựa thông sương, nhờ vậy đặt dưới tuyết ba đêm mà nét chu sa vẫn sắc nguyên không nhòe."
     },
     "furrow-iron-breath": {
-      "name": "Furrow-Iron Breath (Lê Thiết Tức)",
+      "name": "Lê Thiết Tức",
       "lore": "Tạp dịch cày ruộng linh điền ở Trúc Thực Viên dùng nhịp thở này khi đẩy lưỡi cày sắt qua đất sét mùa đông, giữ lưng khỏi khựng mỗi lần lưỡi cày vấp đá ngầm."
     },
     "gale-courier-scripture": {
-      "name": "Gale Courier Scripture (Phong Sứ Kinh)",
+      "name": "Phong Sứ Kinh",
       "lore": "Người cưỡi hạc của Cửu Cao Phái luyện kinh này lâu năm thường bị ù nhẹ bên tai trái mỗi khi đứng trong phòng kín, chỉ bước ra chỗ lộng gió mới thấy đầu óc thoáng hẳn."
     },
     "gale-step-sword-rite": {
@@ -300,139 +300,139 @@
       "lore": "Hàn Tử Ngưu nghe nói từng vạch mấy thế bước chân này lên đất cát quán rượu Đà Linh Trấn chỉ để tránh bùn bắn lên gấu áo khi say rượu đi trong gió bấc, rồi mặc kệ đám kiếm khách chép theo."
     },
     "gate-sword-primer": {
-      "name": "Gate Sword Primer (Sơn Môn Kiếm Quyết)",
+      "name": "Sơn Môn Kiếm Quyết",
       "lore": "Lê Hoa Am chỉ truyền bài kiếm giữ cổng này cho nữ đệ tử gác đường tuyết, khiến nhiều khách tu ngang qua chê nó quá cứng nhắc và cố tình giấu nửa thế phản đòn."
     },
     "gathered-haze-canon": {
-      "name": "Gathered Haze Canon (Ngưng Yên Kinh)",
+      "name": "Ngưng Yên Kinh",
       "lore": "Từ năm 1065, trưởng lão Yên Quang Các hành công trên đồng sương chiều thường thấy mái tóc giữ mùi cỏ úa rất lâu. Ngay giữa trưa nắng gắt, vùng đất dưới chân họ vẫn ẩm sương hơn xung quanh một bước."
     },
     "golden-valley-ledger-canon": {
-      "name": "Golden Valley Ledger Canon (Kim Cốc Trướng Kinh)",
+      "name": "Kim Cốc Trướng Kinh",
       "lore": "Cứu ra từ đống tro trận đại hỏa hoạn xóa sổ Kim Cốc Viên năm 1003, bộ kinh vẫn xen lẫn những cột tính lãi vỡ nợ giữa các đoạn khẩu quyết khiến chủ hiệu cầm đồ ở Thiên Quyền Thị đọc mãi không rời."
     },
     "good-rain-canon": {
-      "name": "Canon of the Good Rain (Hảo Vũ Kinh)",
+      "name": "Hảo Vũ Kinh",
       "lore": "Cốc Vũ Quán giữ bộ kinh cầu mưa từ năm 610, nhưng giới nông phu quanh vùng hay cãi rằng ba thiên cuối chỉ hợp ruộng linh mễ chứ đọc trên đồng cạn dễ gọi mưa đá hỏng mùa."
     },
     "grain-rain-canon": {
-      "name": "Grain Rain Canon (Cốc Vũ Kinh)",
+      "name": "Cốc Vũ Kinh",
       "lore": "Giấy xơ rơm nếp mới gặt được Thải Chi Cốc dùng riêng để chép bộ kinh này, kẹp thêm vài hạt thóc khô vào giữa gáy nhằm đo độ ẩm kho dược liệu quanh năm."
     },
     "grave-sweeping-chant": {
-      "name": "Grave-Sweeping Chant (Tảo Mộ Ca)",
+      "name": "Tảo Mộ Ca",
       "lore": "Đệ tử mới ở Thu Phần Các phải nhẩm nhịp bài hát cấy lúa của làng Ương Ca bên ngọn đèn mộ không che gió. Hễ tim đèn chuyển xanh và ngả về phía miệng, trưởng bối lập tức bắt ngưng hơi."
     },
     "green-furnace-canon": {
-      "name": "Green Furnace Canon (Thanh Lô Kinh)",
+      "name": "Thanh Lô Kinh",
       "lore": "Gắn liền với lò Thanh Lô do Âu Dương Thanh Lô nhóm lửa từ năm 500 tại Thúy Vi Tông. Sau kỳ kết anh năm 1150 bên lò cổ, Lò Đan đường đóng khung lại từng trang giấy ám khói thảo dược lâu năm."
     },
     "hanging-bells-array": {
-      "name": "Hanging Bells Array (Huyền Chung Trận)",
+      "name": "Huyền Chung Trận",
       "lore": "Minh Loan Các vẽ đồ trận bằng mực pha bụi đồng xanh lên giấy dầu, rồi đục lỗ nhỏ đúng vị trí treo chuông để thợ rèn đặt thẳng lên khung gỗ mà lấy dấu."
     },
     "haze-walk": {
-      "name": "Haze Walk (Vụ Bộ)",
+      "name": "Vụ Bộ",
       "lore": "Cả Thúy Vi Tông lẫn Vụ Ẩn Môn đều truyền bộ pháp đi trong sương này, nhưng người Vụ Ẩn Môn vẫn chê bản của thượng tông quá nặng bước gót nên khó giấu dấu chân trên rêu ướt."
     },
     "hearth-ash-breath": {
-      "name": "Hearth-Ash Breathing (Lô Hôi Thổ Nạp Pháp)",
+      "name": "Lô Hôi Thổ Nạp Pháp",
       "lore": "Người mới ở Phượng Minh Cung tập thở bên tro bếp nguội quá hai canh giờ thường cảm thấy môi khô rát và vị tro mặn đọng nơi đầu lưỡi tới tận bữa sáng hôm sau."
     },
     "hearth-simmer-breath": {
-      "name": "Hearth-Simmer Breath (Táo Hạ Văn Hỏa Quyết)",
+      "name": "Táo Hạ Văn Hỏa Quyết",
       "lore": "Bà bếp ngoại viện Tùng Đào Cung dặn người mới đặt một chiếc lá thông khô ngay trước mũi khi tập. Lá chỉ hơi rung mà không trượt khỏi chiếu mới coi là giữ đúng hơi nhỏ."
     },
     "heaven-treasure-refining-canon": {
-      "name": "Heaven's Treasure Refining Canon (Thiên Bảo Luyện Kinh)",
+      "name": "Thiên Bảo Luyện Kinh",
       "lore": "Từ năm 350, Thiên Bảo Trai lưu bản chính trong kho kín trên suối Khê Thanh và không bao giờ đem bán đấu giá. Ngay cả khách khanh lâu năm cũng chỉ được mượn xem từng thiên dưới ánh đèn dầu."
     },
     "heavenly-pivot-true-canon": {
-      "name": "Heavenly Pivot True Canon (Thiên Xu Chân Kinh)",
+      "name": "Thiên Xu Chân Kinh",
       "lore": "Khắc sâu lên bảy trụ đá ở Xu Trụ Phong, không cho mang bản chép trọn bộ rời Bắc Thần Điện. Mỗi tờ chép tay đều đóng triện đồng và đốt ngay trong sân nếu nhòe một nét mực."
     },
     "heavenly-tribulation-scripture": {
-      "name": "Heavenly Tribulation Scripture (Thiên Kiếp Kinh)",
+      "name": "Thiên Kiếp Kinh",
       "lore": "Năm 481, người Thính Vũ Lâu tìm thấy bộ thẻ gỗ này trong doanh bão bỏ hoang ở Nghênh Lôi Trại. Mép gỗ tới nay vẫn ám mùi tuyết tùng cháy xém kể từ ngày Khải Lôi Môn tuyệt tự."
     },
     "herd-call": {
-      "name": "Herd Call (Quần Mã Hiệu)",
+      "name": "Quần Mã Hiệu",
       "lore": "Tu sĩ Mục Vân Trang luyện qua chương giữa thường có giọng nói vang xa bất thường trên đồng trống, tới nỗi đứng trong nhà kín phải hạ giọng thì thầm kẻo làm rung chén bát trên kệ."
     },
     "hidden-gate-array": {
-      "name": "Gate Hidden in Mist (Vụ Ẩn Môn Trận)",
+      "name": "Vụ Ẩn Môn Trận",
       "lore": "Vụ Ẩn Môn giấu bản vẽ trận cổng sau một tấm ván rời trong từ đường từ năm 1050. Mỗi đời chỉ đúng một đệ tử giữ chìa khóa được quyền đối chiếu lại vị trí đá mốc quanh rừng."
     },
     "hollow-bell-canon": {
-      "name": "Hollow Bell Canon (Hư Chung Kinh)",
+      "name": "Hư Chung Kinh",
       "lore": "Người giữ sổ của Hám Tàn Chung chép bộ quyết này bằng mực xanh nhạt trong bìa đen. Kẻ chạy tin chỉ được mượn sau khi thề không bao giờ đọc trước cửa nhà có tang."
     },
     "hollow-tide-scripture": {
-      "name": "Hollow Tide Scripture (Không Triều Kinh)",
+      "name": "Không Triều Kinh",
       "lore": "Lưu lạc trong giới ma tu phương tây từ những bản chép tay giấu trong đáy giếng cạn, bộ kinh này mang đầy vết mốc nước và những dòng chú giải cụt ngủn bằng mực đen lạnh."
     },
     "hundred-arts-sage-canon": {
-      "name": "Hundred Arts Sage Canon (Bách Pháp Hiền Kinh)",
+      "name": "Bách Pháp Hiền Kinh",
       "lore": "Lưu trên Dục Nhật Đảo cùng Mạc Quy Khư từ trước cả khi Thất Tọa lập sơn môn. Những trang lụa xám ghi chép cả tên những môn phái đã mất tích trước năm 120 mà sử sách đại lục không còn nhắc tới."
     },
     "hundred-blades-canon": {
-      "name": "Hundred-Blades Canon (Bách Nhận Kinh)",
+      "name": "Bách Nhận Kinh",
       "lore": "Cả trưởng lão Thiên Xu Tông lẫn Lạc Hà Tông đều giữ bản chép bộ nhận kinh này, song hai nhà vẫn bất đồng từ sau năm 508 xem thức thu kiếm thứ chín vốn do bên nào đặt ra trước."
     },
     "hundred-call-breath": {
-      "name": "Hundred-Call Breath (Bách Minh Tức)",
+      "name": "Bách Minh Tức",
       "lore": "Đệ tử Bách Vũ Các tập thổi theo bài gọi chim này qua một mùa hè thường quen huýt khẽ mỗi lúc suy nghĩ. Trong tĩnh thất, trưởng bối hay phải gõ nhẹ lên vai họ mới nhớ dừng lại."
     },
     "hundred-echo-palm-scripture": {
-      "name": "Hundred Echo Palm Scripture (Bách Hưởng Chưởng Kinh)",
+      "name": "Bách Hưởng Chưởng Kinh",
       "lore": "Từ Vân Khởi Quán tới Tùng Đào Cung có tới bốn dị bản chưởng kinh, mỗi nơi tranh cãi xem nhịp dội thứ bảy nên buông lỏng cổ tay hay khóa chặt khuỷu mới khỏi chấn ngược vào tim."
     },
     "hundred-herb-mending-scripture": {
-      "name": "Hundred-Herb Mending Scripture (Bách Thảo Bổ Kinh)",
+      "name": "Bách Thảo Bổ Kinh",
       "lore": "Y tu ở Lễ Tuyền Phái hành công bằng bộ kinh này suốt mùa hè thường ám mùi thảo dược đắng khắp tóc tai và tay áo, khiến lũ ong rừng bám theo mỗi khi họ đi qua bờ hồ."
     },
     "hundred-herbs-tasting": {
-      "name": "Hundred Herbs Tasting (Bách Thảo Thường Quyết)",
+      "name": "Bách Thảo Thường Quyết",
       "lore": "Đệ tử Thải Chi Cốc luyện khẩu quyết nếm thuốc này lâu ngày thường mất cảm giác với vị ngọt của mật ong rừng, nhưng chỉ cần chạm đầu lưỡi đã phân biệt được rễ cây mọc trên đất đá vôi hay đất đỏ."
     },
     "hundred-refinings-art": {
-      "name": "Hundred Refinings (Bách Luyện Pháp)",
+      "name": "Bách Luyện Pháp",
       "lore": "Thợ luyện bảo ở Chân Kim Các và Hồng Lô Cốc hành công theo bí pháp này nhiều năm thường có đôi bàn tay nóng ran ngay cả giữa tháng chạp. Họ cầm chén sứ mỏng một lát là men chén rạn chân chim."
     },
     "hunters-reach-canon": {
-      "name": "Hunter's Reach Canon (Liệp Trình Kinh)",
+      "name": "Liệp Trình Kinh",
       "lore": "Thợ săn vùng rừng rậm thử người học quyển này bằng một sợi dây gai giăng ngang ngực giữa bụi cây. Bước tới mà làm sợi dây khẽ rung nghĩa là bước chân còn quá nặng để kéo cung."
     },
     "ice-fish-boat-breath": {
-      "name": "Ice-Fish Boat Breathing (Băng Ngư Thuyền Tức Pháp)",
+      "name": "Băng Ngư Thuyền Tức Pháp",
       "lore": "Thuyền câu cá băng ở Lãnh Giang Phái bắt người mới ngồi thở đều suốt một canh giờ bên hố băng đục sẵn. Run vai làm gợn mặt nước là bị gạch tên khỏi chuyến ra khơi."
     },
     "idle-cloud-reflection-canon": {
-      "name": "Idle Cloud Reflection Canon (Nhàn Vân Đàm Ảnh Kinh)",
+      "name": "Nhàn Vân Đàm Ảnh Kinh",
       "lore": "Nhàn Vân Quán không đóng gáy sách mà bồi bộ kinh này thành cuộn tranh lụa dài. Muốn đọc chương kế, người học phải trải cuộn lụa cạnh chậu nước tĩnh rồi soi chữ qua mặt nước."
     },
     "indigo-vat-canon": {
-      "name": "Indigo Vat Canon (Thanh Đỉnh Kinh)",
+      "name": "Thanh Đỉnh Kinh",
       "lore": "Khởi nguồn từ bí quyết ủ nước chàm xanh không phai của thợ nhuộm xứ Lam Điện trước khi được Chức Hà Các mời về làm khách khanh để nhuộm đạo bào và cờ hiệu cho tông môn."
     },
     "ink-grinding-breath": {
-      "name": "Ink-Grinding Breath (Ma Mặc Tức)",
+      "name": "Ma Mặc Tức",
       "lore": "Họa Tinh Đường cấm đệ tử mới chạm bút vẽ phù trong chín mươi ngày đầu nhập môn. Cả ba tháng ấy họ chỉ ngồi mài thỏi mực theo nhịp quyển quyết này dưới mắt giám viện."
     },
     "ink-grinding-primer": {
-      "name": "Ink-Grinding Primer (Ma Mặc Quyết)",
+      "name": "Ma Mặc Quyết",
       "lore": "Nhàn Vân Quán phát tập giấy mỏng này cho đệ tử mới phụ trách rửa bút và mài mực. Ai làm sứt nghiên đá của trưởng quán phải chép lại toàn bộ hai mươi tờ trước khi đổi ca."
     },
     "iron-hide-manual": {
-      "name": "Iron Hide Manual (Thiết Bì Quyết)",
+      "name": "Thiết Bì Quyết",
       "lore": "Thợ rèn và tán tu thử bản chép thật giả bằng cách lật ngay tới mục nước ngâm thuốc cuối sách. Bản giả chỉ ghi muối trắng, còn bản đúng luôn đòi thêm mạt sắt nguội và vỏ cây chát."
     },
     "jade-of-resentment-ward": {
-      "name": "Ward of the Jade of Resentment (Hận Bích Trận)",
+      "name": "Hận Bích Trận",
       "lore": "Lương Thanh Mộ đã xuống hầm mộ Lôi Trạch năm 1110 để vá cấm chế cổ từ bên trong rồi không bao giờ trở lên nữa. Thu Phần Các tới nay vẫn đặt nguyên nghiên mực khô của bà cạnh bản đồ trận."
     },
     "jade-vessel-ice-heart-canon": {
-      "name": "Jade Vessel Ice-Heart Canon (Ngọc Hồ Băng Tâm Kinh)",
+      "name": "Ngọc Hồ Băng Tâm Kinh",
       "lore": "Đệ tử Ngọc Hồ Sơn đọc qua chương thứ tư thường mất hẳn hơi ấm nơi đầu ngón tay. Mùa đông chỉ cần họ nâng chén trà nóng quá ba nhịp thở, mặt nước đã đóng váng băng mỏng."
     },
     "khoi_minh_quang_quyet": {
@@ -444,43 +444,43 @@
       "lore": "Người vội ép nhịp ở các chương đánh khớp thường sáng dậy tê cứng hai ngón cái, cầm đũa run rẩy suốt bảy ngày. Lính áp tiêu dọc đường sông chỉ cần nhìn vết chai trắng ngang cẳng tay là nhận ra đồng môn."
     },
     "lamp-ward-seal-canon": {
-      "name": "Lamp-Ward Seal Canon (Thủ Đăng Ấn Kinh)",
+      "name": "Thủ Đăng Ấn Kinh",
       "lore": "Vọng Triều Đường cất bộ kinh này trong hộp đồng tại tháp hải đăng đá từ năm 790. Mỗi đợt đổi ca gác đê chắn sóng, trưởng toán đều ký mực đen dưới trang cuối."
     },
     "lantern-ward-art": {
-      "name": "Lantern Ward Art (Hộ Đăng Quyết)",
+      "name": "Hộ Đăng Quyết",
       "lore": "Sương Tùng Các viết các câu chú giữ lửa đèn lên dải vỏ bạch dương mỏng cuộn tròn bên trong ống nến, nhờ vậy gió lạnh quét qua đèo tuyết cũng chẳng làm giấy ẩm rách."
     },
     "last-lamp-vigil": {
-      "name": "Last Lamp Vigil (Tàn Đăng Thủ Dạ)",
+      "name": "Tàn Đăng Thủ Dạ",
       "lore": "Vọng Triều Đường chỉ giao tờ mật quyết này cho trưởng phiên trực cuối tại tháp đèn biển. Mỗi lần nhận ca, người gác phải nhỏ một giọt dầu cá lên mép giấy làm dấu bàn giao."
     },
     "lightning-rod-sword": {
-      "name": "Lightning-Rod Sword Method (Dẫn Lôi Kiếm Quyết)",
+      "name": "Dẫn Lôi Kiếm Quyết",
       "lore": "Thính Vũ Lâu ghép lại bí quyết này từ các mảnh thẻ cháy dở thu về quanh vùng Kinh Lôi Mạch sau khi Khải Lôi Môn sụp đổ năm 480. Bản nào chép đầy đủ cũng thiếu mất lời tựa mở đầu."
     },
     "lingzhi-pickers-song": {
-      "name": "Lingzhi Pickers' Song (Thải Chi Ca)",
+      "name": "Thải Chi Ca",
       "lore": "Thải Chi Cốc chép lại khúc hát gọi bạn của thợ hái nấm rừng sâu từ năm 480 để người đi rẫy không lạc nhau trong sương mù, lâu dần hóa thành khẩu quyết dẫn khí cho ngoại môn."
     },
     "listening-bell-seal": {
-      "name": "Seal of the Listening Bell (Văn Linh Ấn)",
+      "name": "Văn Linh Ấn",
       "lore": "Đường chủ Vũ Linh Đường kiểm tra người kế vị bằng cách treo chín quả chuông đồng nhỏ dưới mái hiên trong cơn mưa lớn. Kẻ chỉ nghe tiếng mà gọi đúng quả chuông nào bị nứt vành mới được nhận ấn."
     },
     "listening-pine-primer": {
-      "name": "Listening Pine Primer (Thính Tùng Quyết)",
+      "name": "Thính Tùng Quyết",
       "lore": "Hai nhóm đệ tử giữ rừng ở Tùng Đào Cung vẫn tranh cãi xem chương cuối nên tập lúc gió nổi đầu hôm hay lúc sương xuống gần sáng, nên bản chép nào cũng có hai dòng sửa đè lên nhau."
     },
     "listening-rain-sutra": {
-      "name": "Sutra of Listening to the Rain (Thính Vũ Chân Kinh)",
+      "name": "Thính Vũ Chân Kinh",
       "lore": "Phó Tiêu Tương khắc bộ chân kinh này trên đỉnh Kinh Trập Sơn khi lập Thính Vũ Lâu năm 380 giữa cơn mưa đầu mùa. Từ ngày ban Dạ Vũ Lệnh, bia gốc được niêm trong phòng không mái để mưa rơi thẳng xuống mặt chữ."
     },
     "living-scroll-art": {
-      "name": "Living Scroll Art (Hoạt Quyển Thuật)",
+      "name": "Hoạt Quyển Thuật",
       "lore": "Nhàn Vân Quán thử tay người học bằng cách bắt vẽ một cành trúc lên giấy cũ chỉ bằng một nét bút no mực. Nếu vệt mực loang ra không làm nhòe đốt trúc mới được truyền phần bí quyết sau."
     },
     "locust-shade-breathing": {
-      "name": "Locust-Shade Breathing (Hòe Âm Thổ Nạp Công)",
+      "name": "Hòe Âm Thổ Nạp Công",
       "lore": "Họ Tiêu ở Hòe Âm Trấn rút nhịp thở dài này từ đám thợ nhuộm nụ hòe đứng suốt buổi bên nồi nước sôi. Về sau, các đệ tử gác dịch trạm cũng mượn nó để giữ hơi đều qua đêm đông."
     },
     "loi_de_chan_kinh": {
@@ -488,19 +488,19 @@
       "lore": "Chỉ còn sót lại dưới dạng các mảnh thẻ đồng cháy đen lưu lạc sau khi Khải Lôi Môn tan rã năm 480. Ai cầm từng mảnh ghép lại đều thấy mép đồng vẫn còn vết nứt hình tia sét."
     },
     "lone-branch-sword": {
-      "name": "Lone Branch Sword (Độc Chi Kiếm)",
+      "name": "Độc Chi Kiếm",
       "lore": "Kiếm tu Ngạo Tuyết Phái chuyên luyện bộ độc chi này hay có thói quen giữ cứng vai phải cả khi ngồi uống trà, đến nỗi tay áo phải lúc nào cũng mòn vẹt trước tay áo trái."
     },
     "lone-crane-metal-canon": {
-      "name": "Lone Crane Metal Canon (Cô Hạc Kim Kinh)",
+      "name": "Cô Hạc Kim Kinh",
       "lore": "Từ trận hòa ba ngày trên Cùng Mục Phong năm 1130, Tư Không Hạc Niên ngồi quán trà Tống Khách Thị thề không truyền kinh cho tông môn nào. Các kiếm phái vẫn lén tranh nhau mấy tờ ghi vụn thuở trước."
     },
     "lone-line-sitting-canon": {
-      "name": "Lone Line Sitting Canon (Độc Điếu Tọa Kinh)",
+      "name": "Độc Điếu Tọa Kinh",
       "lore": "Đệ tử Lãnh Giang Phái muốn lĩnh bộ kinh này phải ngồi câu một dây trên hố băng suốt nửa ngày không nhóm bếp. Hễ đầu gối run làm phao câu chìm lệch một tấc liền bị loại."
     },
     "long-sky-one-colour": {
-      "name": "Autumn Water and the Long Sky (Thu Thủy Trường Thiên Kinh)",
+      "name": "Thu Thủy Trường Thiên Kinh",
       "lore": "Chiến đường Lạc Hà Tông thử các tướng lĩnh trên bãi sông mùa thu lúc chạng vạng trước khi truyền bộ kinh của thời Nhan Tề Phi. Kẻ đọc đúng hướng ba chiếc thuyền xa giữa nắng quái mới đạt."
     },
     "long_tuong_cong": {
@@ -508,59 +508,59 @@
       "lore": "Trên Thạch Quyền Phong, Ngụy Thiết Luật thử người cầu học bằng cách bắt đứng một tuần hương trên phiến đá ướt sau nhịp thở đầu. Hễ gót chân ai để lại vòng đá khô nhợt liền buộc quay về ngoại viện."
     },
     "loom-of-letters-array": {
-      "name": "Loom of Letters Array Canon (Văn Cơ Trận Kinh)",
+      "name": "Văn Cơ Trận Kinh",
       "lore": "Rời Củng Tinh Quán năm 1100 về Tinh Hán Thành bày trận thuê, Vệ Văn Cơ viết lại toàn bộ trận đồ thành các bảng chữ đan chéo như khung cửi. Bỏ dở Vạn Cốt Trủng năm 1198, ông vẫn giữ kín quyển sổ ấy."
     },
     "market-scale-breath": {
-      "name": "Market Scale Breath (Thị Xứng Công)",
+      "name": "Thị Xứng Công",
       "lore": "Chủ sạp đổi tiền ở Hạc Đinh Thị và người định giá Thiên Bảo Trai thử tay học việc bằng một chén nước đầy đặt cạnh bàn cân. Đếm xong trăm viên linh thạch mà mặt nước không gợn mới đạt."
     },
     "marsh-reed-breath": {
-      "name": "Reed Marsh Breath (Lô Đãng Tức Pháp)",
+      "name": "Lô Đãng Tức Pháp",
       "lore": "Người nuôi hạc ở Cửu Cao Phái dặn học trò ngồi yên giữa bãi sậy mà tập. Bao giờ lũ hạc cách ba bước thôi rụt cổ ngó chừng mới coi là vượt qua."
     },
     "mist-lock-array-canon": {
-      "name": "Mist-Lock Array Canon (Tỏa Vụ Trận Kinh)",
+      "name": "Tỏa Vụ Trận Kinh",
       "lore": "Vụ Ẩn Môn chỉ mở các chương khóa sương cho kẻ vượt qua bài thử rừng mù có từ năm 1050. Người thi phải tìm đủ ba cọc mốc đá giấu kín trước khi ngọn đèn dầu cầm tay tắt lịm."
     },
     "molten-bronze-litany": {
-      "name": "Molten Bronze Litany (Dung Đồng Kệ)",
+      "name": "Dung Đồng Kệ",
       "lore": "Vũ Linh Đường ghi lại bài kệ đếm nhịp rót đồng của thợ đúc chuông cũ để giữ hai tay khỏi run khi nâng muôi đồng nóng chảy giữa mùa mưa ẩm."
     },
     "moon-holding-scripture": {
-      "name": "Moon-Holding Scripture (Hàm Nguyệt Kinh)",
+      "name": "Hàm Nguyệt Kinh",
       "lore": "Hàm Nguyệt Trang từ năm 410 chỉ sao chép bộ kinh này vào ba đêm trăng tròn giữa thu bằng mực nghiền nước hồ. Họ tin mực pha nước giếng thường sẽ làm mờ nét khi đem ra soi dưới ánh trăng."
     },
     "morning-sun-feather-fan": {
-      "name": "Morning Sun Feather Fan (Triêu Dương Vũ Phiến Quyết)",
+      "name": "Triêu Dương Vũ Phiến Quyết",
       "lore": "Nội viện Phượng Minh Cung cấp phát tờ quạt quyết này cùng bộ lông vũ nghi lễ khi đệ tử lên hàng chấp sự. Làm gãy quá hai nan gỗ ngô đồng trong buổi tập sẽ bị thu hồi bản chép."
     },
     "moulted-feather-fan": {
-      "name": "Moulted Feather Fan (Thoái Vũ Phiến Quyết)",
+      "name": "Thoái Vũ Phiến Quyết",
       "lore": "Bách Vũ Các chỉ dùng lông chim thay mùa tự rụng trong rừng rậm để cài dấu trang cho tập quyết này, tuyệt đối không nhổ lông sống kẻo làm hỏng độ nhẹ của các thức vung quạt."
     },
     "mountain-bone-body-art": {
-      "name": "Mountain Bone Body Art (Sơn Cốt Thể Thuật)",
+      "name": "Sơn Cốt Thể Thuật",
       "lore": "Góp nhặt từ thế nêm đá của thợ xẻ núi và nhịp đầm đất của phu đắp đê mùa lũ. Các tập khâu chỉ gai rẻ tiền lưu hành khắp doanh trại biên ải lẫn ruộng linh điền ngoại môn."
     },
     "mountain-heart-canon": {
-      "name": "Mountain Heart Canon (Sơn Tâm Kinh)",
+      "name": "Sơn Tâm Kinh",
       "lore": "Từng lưu truyền rộng khắp từ Lạc Hà Tông tới các gia tộc biên tây, bộ kinh này chia làm hai phái cãi nhau suốt hai trăm năm xem lúc chuyển hơi nên đặt trọng tâm ở gót chân hay sống lưng."
     },
     "mulberry-ink-primer": {
-      "name": "Mulberry Ink Primer (Tang Mặc Quyết)",
+      "name": "Tang Mặc Quyết",
       "lore": "Thợ chép Nam Phố Đường trộn nước vỏ dâu chín vào mực đen khi in quyển này để giấy không bị mối mọt gặm qua mùa nồm, khiến từng trang phảng phất mùi chát ngọt."
     },
     "mulberry-leaf-breath": {
-      "name": "Mulberry Leaf Breath (Tang Diệp Tức)",
+      "name": "Tang Diệp Tức",
       "lore": "Nữ công hái lá ở Chức Hà Các luyện bài thở này suốt vụ tằm thường thấy đầu lưỡi hơi đắng mỗi buổi trưa, phải nhấp một ngụm nước mưa mới hết vị chát."
     },
     "mulberry-row-breath": {
-      "name": "Mulberry-Row Breathing (Tang Lũng Tức)",
+      "name": "Tang Lũng Tức",
       "lore": "Sinh ra từ bước chân đều tăm tắp của người hái lá giữa các luống dâu ở Chức Hà Các, giúp mang sọt đầy ngang hông suốt buổi sớm mà không hụt hơi."
     },
     "nacre-over-grit-canon": {
-      "name": "Nacre Over Grit Canon (Bao Sa Thành Châu Quyết)",
+      "name": "Bao Sa Thành Châu Quyết",
       "lore": "Tu sĩ Hàm Nguyệt Trang hành công theo bí quyết bọc sạn này qua mười năm thường chịu vết xước ngoài da rất lì, song các vết sẹo cũ lại bóng nhạt như mặt vỏ trai dưới ánh trăng."
     },
     "nhat_nguyet_phan_hanh_kinh": {
@@ -572,43 +572,43 @@
       "lore": "Thay vì chép giấy, bản gốc được khắc chìm lên các tấm gương đồng đen trong hậu điện Bắc Thần Điện. Dưới ngọn đèn đôi của Từ Nhật Minh, người đọc phải nghiêng mặt đồng mới thấy hết các dòng chữ xen kẽ."
     },
     "night-beside-the-tree": {
-      "name": "Night Beside the Tree (Túc Thụ Quyết)",
+      "name": "Túc Thụ Quyết",
       "lore": "Bắt nguồn từ lệ nghỉ đêm tựa lưng vào gốc cổ thụ của thợ hái thuốc Hộ Lâm Đường năm 910, giữ cho hơi thở hòa theo tiếng lá đêm để thú dữ đi ngang không đánh hơi thấy."
     },
     "night-glow-blood-sabre-canon": {
-      "name": "Night-Glow Blood Sabre Canon (Dạ Quang Huyết Đao Kinh)",
+      "name": "Dạ Quang Huyết Đao Kinh",
       "lore": "Hạng Dạ Bôi lập Dạ Quang Môn năm 970 với bộ đao kinh khét tiếng khắp sa mạc, trước khi buộc phải cắt bỏ hai thiên đồ sát khi quỳ hàng Băng Tâm Các năm 1121."
     },
     "night-moth-karst-canon": {
-      "name": "Night Moth Karst Canon (U Lan Dạ Nga Kinh)",
+      "name": "U Lan Dạ Nga Kinh",
       "lore": "Người hành công theo bộ kinh của U Lan Cốc lâu năm thường sợ ánh nắng gắt giữa trưa, chỉ thấy mắt sáng rõ khi màn sương đá vôi đổ xuống lúc chạng vạng."
     },
     "nine-bends-art": {
-      "name": "Nine Bends Art (Cửu Khúc Quyết)",
+      "name": "Cửu Khúc Quyết",
       "lore": "Lãng Đào Môn sửa lại bộ quyết lái nước này sau quãng đường vòng bốn mươi năm tránh con thủy xà ở khúc quanh thứ tám từ năm 900. Mép giấy vẫn giữ đường vẽ đổi dòng cũ bằng mực đỏ."
     },
     "nine-cycle-mercury-art": {
-      "name": "Nine-Cycle Mercury Art (Cửu Chuyển Hống Pháp)",
+      "name": "Cửu Chuyển Hống Pháp",
       "lore": "Đan sư Hoa Cái Đường thử bản chép thật giả bằng cách nhỏ một giọt thủy ngân sống lên mép tờ cuối. Hạt bạc lăn tròn không vỡ thành bụi nhỏ mới là loại giấy tẩm tro chu sa đúng chuẩn."
     },
     "nine-seal-ledger": {
-      "name": "Nine Seal Ledger (Cửu Ấn Lục)",
+      "name": "Cửu Ấn Lục",
       "lore": "Đặt trên án đá Tòa Cầu tại Thạch Kiều Thành, bộ lục thư khắc đồng này ghi chín đạo ấn chế của Minh Ước Bắc Thần năm 510. Từng vụ xét xử lớn giữa các tông môn đều đóng một vết khắc nhỏ vào lề đồng thay cho chữ ký."
     },
     "nine-shao-advent": {
-      "name": "Nine Shao Phoenix Advent (Cửu Thành Lai Nghi Kinh)",
+      "name": "Cửu Thành Lai Nghi Kinh",
       "lore": "Các thẻ gỗ ngô đồng hun khói này cất trong hậu điện Đan Huyệt Châu từ năm 480. Mỗi đêm lập hạ, chỉ một mình cung chủ Phượng Minh Cung mở hộp chỉnh lại các khấc sơn đánh dấu nhịp điệu."
     },
     "nine-temper-scripture": {
-      "name": "Nine-Temper Scripture (Cửu Luyện Kinh)",
+      "name": "Cửu Luyện Kinh",
       "lore": "Bản in gỗ phổ biến nhất ngoài chợ biên ải bị sứt mất chữ thứ chín ở trang đầu, nhưng thợ khắc vẫn giữ nguyên vết mẻ để người mua phân biệt với hàng chép ẩu."
     },
     "north-wind-cold-light-sword": {
-      "name": "North Wind, Cold Light Sword (Sóc Khí Hàn Quang Kiếm)",
+      "name": "Sóc Khí Hàn Quang Kiếm",
       "lore": "Từng gắn với danh tiếng kiếm khách Hoắc Hàn Quang trước khi ông bỏ mạng vì độ kiếp thất bại năm 700 trên núi băng. Vài mảnh kiếm phổ chép rời vẫn lưu lạc ngoài chợ biên với mép giấy cứng như ngậm sương."
     },
     "old-reflection-art": {
-      "name": "Painting the Old Reflection (Họa Cựu Ảnh Pháp)",
+      "name": "Họa Cựu Ảnh Pháp",
       "lore": "Diệp Tố Quyên sáng lập Nhàn Vân Quán năm 905 với bí pháp vẽ bóng cũ mặt hồ này. Người luyện lâu năm thường nhìn thấy bóng mình trong chậu nước rửa mặt chậm hơn động tác thật nửa cái chớp mắt."
     },
     "one-cut-wandering-sword-canon": {
@@ -616,23 +616,23 @@
       "lore": "Chẳng có sách đóng quyển; kiếm khách cửa dịch Đà Linh Trấn chỉ truyền nét vẽ nhát thẳng Hàn Tử Ngưu hay khoe bên rượu cao lương từ thiên kiếp năm 718, cãi mãi sao thanh đao mẻ lại gói trọn một bộ kinh."
     },
     "opening-thunder-canon": {
-      "name": "Canon of Opening the Thunder (Khải Lôi Kinh)",
+      "name": "Khải Lôi Kinh",
       "lore": "Thạch Môn Trại trên trục Thiên Xu vốn là đồn cũ của Khải Lôi Môn bỏ trống năm 645; từ khi Đồ Liệt Cơ chiếm trại năm 951, các phái chính đạo vẫn cãi nhau xem bản kinh sót lại trong hầm đá có bị sửa sai hay chưa."
     },
     "painted-beams-dawn-flight": {
-      "name": "Painted Beams, Dawn Flight (Họa Đống Triêu Phi)",
+      "name": "Họa Đống Triêu Phi",
       "lore": "Nam Phố Đường chỉ còn giữ trọn vẹn nửa bài ban mai này sau khi nửa bài hoàng hôn thất lạc trong biến cố năm 1060. Các phù sư đời sau vẫn chừa nửa sau quyển sổ để trống bằng giấy trắng."
     },
     "painted-dipper-canon": {
-      "name": "Painted Dipper Canon (Họa Đẩu Kinh)",
+      "name": "Họa Đẩu Kinh",
       "lore": "Từ năm 910, Họa Tinh Đường chỉ vẽ bảy chấm sao mẫu trong bộ kinh này bằng chu sa nghiền lúc nửa đêm. Nếu pha mực ban ngày, nét đỏ trên giấy sơn đen sẽ bạc màu chỉ sau hai mùa mưa."
     },
     "pear-blossom-snow-sword": {
-      "name": "Pear Blossom Snow Sword (Lê Hoa Tuyết Kiếm)",
+      "name": "Lê Hoa Tuyết Kiếm",
       "lore": "Nữ tu Lê Hoa Am giữ kín thế kiếm tuyết này suốt từ năm 600, bất chấp nhiều kiếm khách ngoài băng nguyên cho rằng nó thực ra cắt gọn từ một bộ kiếm phổ cổ của Hàn Giang Môn."
     },
     "pearl-diver-breath": {
-      "name": "Pearl Diver's Breath (Tiềm Châu Tức)",
+      "name": "Tiềm Châu Tức",
       "lore": "Thợ lặn tìm ngọc hồ ở Hàm Nguyệt Trang giữ nhịp nín hơi này từ năm 410 để xuống sát đáy bùn lạnh mà tai không ù, rồi truyền thẳng cho các đệ tử ngoại môn canh đầm."
     },
     "phong_hanh_quyet": {
@@ -640,275 +640,275 @@
       "lore": "Tán tu săn hàng ở các chợ biên ải rỉ tai nhau một mẹo thử bản thật rất gọn. Rải nhúm bụi đá lên trang giữa rồi thổi nhẹ: giấy đúng cổ pháp không bao giờ bám bẩn trên nét chữ."
     },
     "pine-paper-talisman-primer": {
-      "name": "Pine Paper Talisman Primer (Tùng Chỉ Phù Quyết)",
+      "name": "Tùng Chỉ Phù Quyết",
       "lore": "Sương Tùng Các đóng tập quyết nhập môn ngay lên giấy nhựa thông lem mực thải ra từ phòng vẽ đèn hộ lộ. Làm vậy vừa tiết kiệm nguyên liệu vừa nhắc người mới đừng phí giấy."
     },
     "pine-rain-canon": {
-      "name": "Rain on the Pine Sea Canon (Tùng Hải Vũ Kinh)",
+      "name": "Tùng Hải Vũ Kinh",
       "lore": "Suốt một thế kỷ qua, hai nhánh trưởng lão ở Thâm Tùng Hải vẫn lặng lẽ bất đồng xem cuộn lụa nhựa thông này thuộc về đài luyện đan hay chỉ dành riêng cho đệ tử đích truyền kế vị."
     },
     "pine-warden-staff-and-bow-canon": {
-      "name": "Pine Warden's Staff and Bow Canon (Tuần Tùng Côn Cung Kinh)",
+      "name": "Tuần Tùng Côn Cung Kinh",
       "lore": "Ra đời năm 1191 khi Tuần Tùng Đường dựng trạm hộ lộ dọc rừng thông, bộ kinh gộp vội thế gậy giữ xe hàng với cách bắn tên cản thú của đám lính gác đường cũ."
     },
     "pine-wave-true-canon": {
-      "name": "Pine Wave True Canon (Tùng Đào Chân Kinh)",
+      "name": "Tùng Đào Chân Kinh",
       "lore": "Trấn tông chi bảo của Tùng Đào Cung từ năm 200 tại Thâm Tùng Hải. Sau trận Thiết Tỏa Quan năm 508, các đời cung chủ chỉ cho chép đúng một bản phụ đặt tại tĩnh thất, cấm đưa xuống thuyền chiến."
     },
     "pine-wind-fingering": {
-      "name": "Pine Wind Fingering (Tùng Phong Chỉ Pháp)",
+      "name": "Tùng Phong Chỉ Pháp",
       "lore": "Môn sinh Vạn Hác Viện tập bấm dây cầm theo quyển quyết này cả mùa thu thường chai cứng đầu ngón trỏ tới mức không cảm nổi nước trà nóng hay nguội."
     },
     "plum-through-snow-sword-canon": {
-      "name": "Plum Through Snow Sword Canon (Mai Xuyên Tuyết Kiếm Kinh)",
+      "name": "Mai Xuyên Tuyết Kiếm Kinh",
       "lore": "Kiếm tu Ngạo Tuyết Phái luyện bộ kiếm kinh này suốt ba đông thường có hơi thở lạnh buốt tới mức đứng gần chậu than hồng vẫn làm hoa tuyết trên tay áo lâu tan hơn người khác."
     },
     "purple-smoke-furnace-canon": {
-      "name": "Purple Smoke Furnace Canon (Tử Yên Lô Kinh)",
+      "name": "Tử Yên Lô Kinh",
       "lore": "Bản thảo duy nhất giữ tại Đào Hoa Thang khiến mùi khói tía vương mãi trong ống tay áo người đọc. Đan sư luyện lâu năm thường thấy đầu ngón tay ám màu tím nhạt mỗi lúc trời đổ sương."
     },
     "raft-and-root-primer": {
-      "name": "Raft-and-Root Primer (Phiệt Căn Quyết)",
+      "name": "Phiệt Căn Quyết",
       "lore": "Phu thả bè gỗ cho Hộ Lâm Đường tập giữ hơi dài khi lội suối gỡ rễ cây mắc ghềnh, sau được các trưởng bối thu gom thành bài luyện khí cơ bản cho đội tuần rừng."
     },
     "rain-chain-sword-scripture": {
-      "name": "Rain-Chain Sword Scripture (Vũ Liên Kiếm Kinh)",
+      "name": "Vũ Liên Kiếm Kinh",
       "lore": "Sân sỏi ướt của Thính Vũ Lâu là nơi sát hạch duy nhất của bộ kiếm kinh này. Đệ tử phải đi hết bảy thế giữa cơn mưa nặng hạt mà nước bắn không chạm quá gấu áo."
     },
     "rain-cistern-breath": {
-      "name": "Rain Cistern Breathing (Vũ Trì Thổ Nạp Pháp)",
+      "name": "Vũ Trì Thổ Nạp Pháp",
       "lore": "Kẻ canh bể nước mưa ở Thính Vũ Lâu tập bài này quá ba năm thường nghe rõ tiếng nước rỏ từ mái hiên cách ba gian nhà, nhưng giấc ngủ đêm nào cũng chập chờn theo tiếng mưa."
     },
     "rain-on-bamboo-breath": {
-      "name": "Rain-on-Bamboo Breath (Trúc Vũ Tức)",
+      "name": "Trúc Vũ Tức",
       "lore": "Người trồng linh cốc ở Trúc Thực Viên dạy đệ tử ngồi dưới hiên lá nghe mưa rơi qua từng đốt trúc. Ai đếm sót một giọt khi chuyển hơi liền phải gánh thêm hai thùng nước tưới."
     },
     "rain-on-bronze-primer": {
-      "name": "Rain on Bronze Primer (Vũ Đả Đồng Quyết)",
+      "name": "Vũ Đả Đồng Quyết",
       "lore": "Ngoại môn Thính Vũ Lâu phát mỗi đệ tử mới một tập giấy dầu ghi khẩu quyết nghe mưa gõ mái đồng, bắt thuộc lòng trước khi được lĩnh thanh thiết kiếm đầu tiên."
     },
     "rainfast-ink-art": {
-      "name": "Rain-Fast Ink Art (Vũ Bất Hóa Mặc Pháp)",
+      "name": "Vũ Bất Hóa Mặc Pháp",
       "lore": "Họa Tinh Đường pha nhựa cây sơn sống với tro than thông làm mực chép bộ quyết này, nên đệ tử mang ra dán giữa cơn mưa rào suốt ba ngày mà nét phù vẫn đen nhánh không trôi."
     },
     "red-bean-primer": {
-      "name": "Red Bean Primer (Hồng Đậu Quyết)",
+      "name": "Hồng Đậu Quyết",
       "lore": "Bản đầu tiên ở Hồng Đậu Trang được chép bằng nước sắc đậu đỏ lên mặt sau những bức thư tình không người nhận, còn lưu vết gấp chéo từ hồi trang viện mới dựng năm 910."
     },
     "red-debt-rite": {
-      "name": "Rite of the Red Debt (Xích Trái Nghi)",
+      "name": "Xích Trái Nghi",
       "lore": "Sau khi chiếm pháo đài bỏ hoang Thạch Môn Trại năm 951, toán lục lâm của Đồ Liệt Cơ dùng tờ nghi thức lem tro này để ghi tên những kẻ quỵt tiền qua đường trên trục Thiên Xu."
     },
     "red-sand-sabre-primer": {
-      "name": "Red Sand Sabre Primer (Xích Sa Đao Quyết)",
+      "name": "Xích Sa Đao Quyết",
       "lore": "Dạ Quang Môn từng phát bản chép tay này cho toán cướp lạc đà ngoài sa mạc trước năm 1121. Từ ngày quy phục Băng Tâm Các, các trang chép cũ bị cắt bỏ hết phần hò reo cướp hàng."
     },
     "red-sun-scripture": {
-      "name": "Red Sun Scripture (Xích Nhật Kinh)",
+      "name": "Xích Nhật Kinh",
       "lore": "Dù mang dấu ấn của Phượng Minh Cung, nhiều tu sĩ Hồng Lô Cốc và cả người rời khỏi Băng Tâm Các vẫn dùng dị bản rút gọn rồi cãi nhau xem bản nào giữ đúng mạch lửa cổ."
     },
     "red-wall-rebirth": {
-      "name": "Red Wall Rebirth (Xích Thành Niết Bàn)",
+      "name": "Xích Thành Niết Bàn",
       "lore": "Tào Tẫn Kiên và Hùng Phần Vũ giữ bài sát hạch khắc nghiệt ở Phần Vũ Đường cho kẻ xin đọc mật pháp này. Người thi phải ngồi sát gờ miệng lửa suốt nửa ngày tới khi tro xám phủ kín vai mà không ho một tiếng."
     },
     "reeling-thread-breath": {
-      "name": "Reeling Thread Breath (Trừu Ti Tức)",
+      "name": "Trừu Ti Tức",
       "lore": "Phụ nữ nhà họ Đới ở chợ tơ Tang Điền tập giữ hơi đều tay khỏi làm đứt kén tằm trong chậu nước nóng. Về sau, các cô gái mới bước chân vào tu hành liền mượn luôn nhịp ấy để luyện khí."
     },
     "returning-swallow-breath": {
-      "name": "Returning Swallow Breath (Quy Yến Tức)",
+      "name": "Quy Yến Tức",
       "lore": "Họ Tạ ở Phong Lâm Trấn treo bản chép mẫu ngay giữa học đường gia tộc. Con cháu phải thuộc nằm lòng trước tuổi mười sáu nếu muốn ghi tên vào sổ tu hành của tộc."
     },
     "returning-wake-verse": {
-      "name": "Returning Wake Verse (Hồi Lưu Thi)",
+      "name": "Hồi Lưu Thi",
       "lore": "Tùng Đào Cung coi bài thơ ngắn này là mẹo giữ hơi của thủy thủ sông Cửu Khúc Xuyên, song nhiều tán tu vùng biển lại bảo hai câu kết bị đảo ngược hoàn toàn so với bản gốc ngoài đảo."
     },
     "rite-of-the-grain-rain": {
-      "name": "Rite of the Grain Rain (Cốc Vũ Nghi)",
+      "name": "Cốc Vũ Nghi",
       "lore": "Cốc Vũ Quán giữ bộ nghi lễ này trong kho thóc linh mễ từ năm 610, mỗi năm chỉ thỉnh ra đúng một lần vào tiết Cốc Vũ. Mọi khoản thuế mễ của các thôn quanh đạo quán đều được ghi kèm vào sổ phụ cuối bản."
     },
     "river-ice-groom-breath": {
-      "name": "River-Ice Bucket Breath (Hàn Trì Đam Tức Pháp)",
+      "name": "Hàn Trì Đam Tức Pháp",
       "lore": "Gã giữ ngựa ở Mục Vân Trang nghĩ ra cách giữ hơi khi gánh thùng nước phá băng mùa đông cho đàn chiến mã uống, để hơi lạnh không chọc buốt hai bên mạng sườn."
     },
     "river-road-breath": {
-      "name": "River Road Breath (Giang Lộ Công)",
+      "name": "Giang Lộ Công",
       "lore": "Thợ đóng thuyền xưởng họ Bào đóng tập quyết này bằng bìa gỗ thông bào mỏng rồi phết nhựa rái chống mục. Nhờ thế phu áp hàng từ Nhạn Thanh Thành tới Vật Hoa Thị giấu dưới sạp thuyền ẩm mà giấy vẫn khô."
     },
     "road-mist-primer": {
-      "name": "Road Mist Primer (Lộ Vụ Quyết)",
+      "name": "Lộ Vụ Quyết",
       "lore": "Vụ Ẩn Môn phát cho mỗi người gác trạm đường sương một tờ gấp nhỏ nhét trong ống tre kín. Hết phiên tuần đêm, trưởng trạm kiểm dấu sáp nguyên vẹn mới ghi sổ nhận lại."
     },
     "rock-splitting-root": {
-      "name": "Rock-Splitting Root (Liệt Thạch Căn Quyết)",
+      "name": "Liệt Thạch Căn Quyết",
       "lore": "Tu sĩ Thúy Vi Tông hành công theo bộ quyết này nhiều năm thường thấy lòng bàn chân dày cứng như vỏ thông già, đi chân trần trên sỏi đá sắc quanh Thanh Loan Lĩnh vẫn chẳng hề rớm máu."
     },
     "roosting-branch-canon": {
-      "name": "Roosting Branch Canon (Thê Chi Kinh)",
+      "name": "Thê Chi Kinh",
       "lore": "Người luyện chim của Bách Vũ Các quan sát cách chim ưng thu cánh đậu trên cành mục mà không làm gãy nhánh, rồi dựng thành bộ kinh truyền khắp các trạm chim đưa thư năm 1110."
     },
     "rotting-canopy-canon": {
-      "name": "Rotting Canopy Canon (Hủ Quan Điển)",
+      "name": "Hủ Quan Điển",
       "lore": "Các nữ chủ vườn sau Tiêu Âm Mạch luyện bộ điển này nhiều năm thường khiến hoa tươi cắm trong phòng héo rũ chỉ sau một đêm, còn dây đậu đỏ ngoài giàn lại trổ quả sẫm màu hơn hẳn thường lệ."
     },
     "ruin-ledger-scripture": {
-      "name": "Ruin Ledger Scripture (Phế Trướng Kinh)",
+      "name": "Phế Trướng Kinh",
       "lore": "Kho bạc Lạc Hà Tông đóng quyển kinh này kèm tập khế nợ vay Thiên Bảo Trai năm 1179. Trước khi đọc chương đầu, trưởng lão kế nhiệm phải ký tên ngay bên dưới danh mục đất đã cầm cố."
     },
     "sand-holding-sabre-canon": {
-      "name": "Sand-Holding Sabre Canon (Trấn Sa Đao Kinh)",
+      "name": "Trấn Sa Đao Kinh",
       "lore": "Trấn Sa Đường lập năm 1125 sau nhiều vụ thương đoàn bị phục kích giữa sa mạc, lấy bộ đao kinh này làm gốc hộ tiêu. Trang cuối vẫn chép tên ba đội trưởng đầu tiên bỏ mạng khi giữ xe hàng."
     },
     "sand-wall-primer": {
-      "name": "Sand Wall Primer (Sa Tường Quyết)",
+      "name": "Sa Tường Quyết",
       "lore": "Hộ vệ Trấn Sa Đường thử người mới bằng cách bắt quay lưng vào gió cát mà niệm trọn một chương. Ai mở mắt trước câu cuối đều bị đẩy xuống trông lạc đà."
     },
     "satchel-hall-healing-canon": {
-      "name": "Satchel Hall Healing Canon (Thanh Nang Dưỡng Mạch Kinh)",
+      "name": "Thanh Nang Dưỡng Mạch Kinh",
       "lore": "Nhánh y tu Thanh Nang Đường đóng trong Hồng Lô Cốc tự sửa lại nửa sau bộ kinh để hợp với vết bỏng khí hỏa, khiến đồng môn bên ngoài chê họ đã đánh mất gốc dưỡng mạch dịu nhẹ."
     },
     "scorch-fist-primer": {
-      "name": "Scorch Fist Primer (Chước Quyền Sơ Giải)",
+      "name": "Chước Quyền Sơ Giải",
       "lore": "Học trò mới ở Phần Vũ Đường tập đấm cát nóng theo quyển quyết này hay bị bong da kẽ ngón tay suốt tháng đầu, nhưng vết sẹo liền xong lại chịu lửa bền hơn trước."
     },
     "seal-listening-art": {
-      "name": "Listening at the Seal (Thính Ấn Thuật)",
+      "name": "Thính Ấn Thuật",
       "lore": "Săn tìm động kiếm bỏ hoang trên núi bắc, người Tầm Kiếm Đường vẫn tranh luận xem thuật áp tai nghe mạch đá này vốn do thợ mỏ truyền lại hay chép lén từ một đạo sĩ đi ngang."
     },
     "sealed-cold-sutra": {
-      "name": "Sealed Cold Sutra (Phong Hàn Kinh)",
+      "name": "Phong Hàn Kinh",
       "lore": "Từ năm 1020, am chủ Lê Hoa Am giữ bản kinh này ngay bên cạnh dấu niêm động cổ của Hoắc Hàn Quang. Đệ tử chỉ được đọc từng thiên sau ba năm canh giữ đường băng phía bắc không một lần rời vị trí."
     },
     "second-spring-needle-art": {
-      "name": "Second Spring Needle Art (Hồi Xuân Châm Pháp)",
+      "name": "Hồi Xuân Châm Pháp",
       "lore": "Y sư ở Hạnh Hoa Thị không dạy châm pháp này qua sách mà đặt một quả lê chín trước mặt người học. Phải rút kim ra mà vỏ quả không rỉ một giọt nước mới được phép mở chương đầu."
     },
     "seed-and-soil-primer": {
-      "name": "Seed and Soil Primer (Chủng Thổ Quyết)",
+      "name": "Chủng Thổ Quyết",
       "lore": "Trước khi Thúy Vi Tông chép thành sổ nhập môn cho đệ tử canh ruộng thuốc, lối thở chậm ngang mặt đất này vốn là mẹo của nông phu giữ ấm tay khi gieo hạt đầu xuân."
     },
     "seed-store-method": {
-      "name": "Seed Store Method (Tàng Chủng Pháp)",
+      "name": "Tàng Chủng Pháp",
       "lore": "Họ Lục ở Phong Đăng Trấn khóa quyển quyết này cùng sổ thóc giống trong kho chính. Con cháu phải canh mối mọt trọn một vụ gặt mới được mượn về chép."
     },
     "seedling-breath-primer": {
-      "name": "Seedling Breath Primer (Ương Tức Quyết)",
+      "name": "Ương Tức Quyết",
       "lore": "Đệ tử Cốc Vũ Quán tập nhịp thở này ngoài ruộng mạ non thường thấy mùi bùn ẩm bám riết dưới kẽ móng tay suốt cả mùa mưa dù đã rửa kỹ bằng nước tro."
     },
     "shade-orchid-breath": {
-      "name": "Shade Orchid Breathing (U Lan Tức Pháp)",
+      "name": "U Lan Tức Pháp",
       "lore": "Chép bằng mực tro nhạt trên giấy cũ lấy ra từ khe đá U Lan Cốc, nơi lũ trẻ mang linh căn ẩn dật trú chân sau những năm loạn lạc ven biên."
     },
     "shang-mountain-lingzhi-canon": {
-      "name": "Shang Mountain Lingzhi Canon (Thương Sơn Chi Kinh)",
+      "name": "Thương Sơn Chi Kinh",
       "lore": "Kho kinh Thải Chi Cốc chỉ mở bộ này cho kẻ phân biệt được ba cây linh chi cùng tuổi chỉ qua mùi đất bám gốc rễ mà không cần bẻ lát xem vân."
     },
     "shao-remnant-score": {
-      "name": "Shao Remnant Score (Thiều Âm Tàn Phổ)",
+      "name": "Thiều Âm Tàn Phổ",
       "lore": "Những tờ phổ nhạc cháy xém này được Phượng Minh Cung thu nhặt quanh phế tích Vân Môn Thành sau năm 480. Tới nay nhiều nhịp ngắt vẫn để trống vì không trưởng lão nào dám tự ý điền thêm."
     },
     "singing-luan-bell-canon": {
-      "name": "Singing Luan Bell Canon (Minh Loan Chung Kinh)",
+      "name": "Minh Loan Chung Kinh",
       "lore": "Năm 1188, khi Minh Loan Các dời lò đúc lên đỉnh Tằng Loan Phong, các thợ cả phải chép lại toàn bộ âm luật trong kinh vì gió cao nguyên làm đổi cao độ hồi âm của chuông đồng."
     },
     "sitting-cloud-canon": {
-      "name": "Sit and Watch the Clouds Rise (Tọa Khán Vân Khởi Kinh)",
+      "name": "Tọa Khán Vân Khởi Kinh",
       "lore": "Tống Tọa Vân tự tay chép bản sạch khi lập Vân Khởi Quán năm 540 và cất sau bàn thờ tổ đạo quán. Đệ tử phải giữ phiên trông mưa trên đỉnh núi đủ ba mùa đông mới được phát giấy chép cuộn thứ hai."
     },
     "sixty-year-flower": {
-      "name": "Sixty-Year Flower (Lục Thập Niên Hoa)",
+      "name": "Lục Thập Niên Hoa",
       "lore": "Ninh Trúc Thực chỉ chép lại bộ mật quyết này mỗi sáu mươi năm một lần, đúng mùa tre trúc trong Trúc Thực Viên đồng loạt trổ hoa rồi chết rụi. Giấy chép làm từ chính phần cật tre già thu gom sau mùa hoa ấy."
     },
     "slow-hour-scripture": {
-      "name": "Slow Hour Scripture (Trì Thời Kinh)",
+      "name": "Trì Thời Kinh",
       "lore": "Những ẩn sĩ thổi sáo và người cưỡi hạc hành công theo bộ kinh này thường bị sai lệch cảm giác về giờ khắc. Họ có thể ngồi nghe gió bên vách đá từ sáng tới tối mà tưởng mới qua một tuần trà."
     },
     "snow-hearth-primer": {
-      "name": "Snow Hearth Primer (Tuyết Táo Quyết)",
+      "name": "Tuyết Táo Quyết",
       "lore": "Đệ tử Hồng Lô Cốc mang bản giấy dày này ra cửa hang đầy gió tuyết để luyện giữ hơi ấm. Hễ hơi thở phả ra không còn hóa khói trắng trong năm nhịp là vượt qua bài thử."
     },
     "snow-plum-sword": {
-      "name": "Snow Plum Sword Method (Tuyết Mai Kiếm Quyết)",
+      "name": "Tuyết Mai Kiếm Quyết",
       "lore": "Băng Tâm Các bắt người muốn học bí quyết này đứng giữa sân tuyết lúc nửa đêm và chém đứt đúng một cành mai khô bằng kiếm gỗ mà không làm rơi lớp băng bám trên cành kế bên."
     },
     "southern-shore-cloud-canon": {
-      "name": "Southern Shore Cloud Canon (Nam Phố Vân Kinh)",
+      "name": "Nam Phố Vân Kinh",
       "lore": "Sau biến cố năm 1060 cướp mất nửa bài chiều của Nam Phố Đường và vụ lá phù năm 1097 làm thợ chép ngủ mê ba ngày, trưởng đường liền cắt bỏ hai chương cuối khỏi bản truyền phổ thông."
     },
     "spring-flood-raft-art": {
-      "name": "Spring Flood Raft Art (Xuân Lũ Phiệt Pháp)",
+      "name": "Xuân Lũ Phiệt Pháp",
       "lore": "Hộ Lâm Đường thử đệ tử bằng cách thả một bè gỗ ngắn xuống ghềnh nước lũ đầu xuân. Ai điều khiển được mũi bè áp sát bờ đá mà không gãy sào mới đủ tư cách chép chương kết."
     },
     "spring-levy-drum": {
-      "name": "Drum of the Spring Levy (Xuân Điểm Cổ Pháp)",
+      "name": "Xuân Điểm Cổ Pháp",
       "lore": "Mượn từ nhịp trống báo lũ của các làng đồng bằng trước khi Nhạn Trận Môn chỉnh lại sau năm 806 để điểm quân mùa xuân. Tờ gốc vẫn giữ vết sáp dầu từ ngọn đuốc tập hợp đầu tiên."
     },
     "star-lake-mirror": {
-      "name": "Mirror of the Star-Fallen Lake (Tinh Lạc Kính Quyết)",
+      "name": "Tinh Lạc Kính Quyết",
       "lore": "Thẩm Bắc Thần của Củng Tinh Quán và các trận sư Thiên Xu Tông đều nắm giữ bản quyết soi sao này, nhưng hai bên vẫn giữ cách định trục khác nhau nửa độ kể từ sau năm 650."
     },
     "star-pacing-primer": {
-      "name": "Star-Pacing Primer (Bộ Cương Quyết)",
+      "name": "Bộ Cương Quyết",
       "lore": "Củng Tinh Quán phát bản chép vẽ bảy chấm phấn trắng trên nền giấy xanh sẫm, cấm đệ tử bước tập ngoài sân khi trời nhiều mây kẻo lệch hướng bàn xoay thiên văn."
     },
     "star-quench-canon": {
-      "name": "Star-Quench Canon (Thối Tinh Kinh)",
+      "name": "Thối Tinh Kinh",
       "lore": "Thối Tinh Môn đục bản gốc lên phiến sắt thiên thạch mỏng từ năm 330. Trước mỗi lần rập mực, thợ rèn phải hơ nóng tấm sắt cho vảy bụi rơi hết để nét chữ in ra sắc gọn."
     },
     "startled-goose-step": {
-      "name": "Startled Goose Step (Kinh Hồng Bộ)",
+      "name": "Kinh Hồng Bộ",
       "lore": "Thôi Khinh Hồng để lại bộ thân pháp này từ thời bà cầm quyền Tùng Đào Cung giai đoạn 690–900. Những bước ngoặt gắt trên mặt nước vẫn in đậm dấu tích các trận giáp lá cà dọc sông thời Yên Tùng Chi Chiến năm 668."
     },
     "still-moon-tide-scripture": {
-      "name": "Still Moon Tide Scripture (Tĩnh Nguyệt Triều Kinh)",
+      "name": "Tĩnh Nguyệt Triều Kinh",
       "lore": "Người hành công lâu năm theo bộ thủy kinh này thường bước đi êm tới mức không để lại tiếng dép trên sàn đá ướt, nhưng mỗi dịp thủy triều rút sâu lại hay thấy nặng ngực suốt nửa canh giờ."
     },
     "still-water-mirror-canon": {
-      "name": "Still Water Mirror Canon (Chỉ Thủy Giám Kinh)",
+      "name": "Chỉ Thủy Giám Kinh",
       "lore": "Hàm Nguyệt Trang khóa bản gương bạc khắc ngược duy nhất trong kho kín của trang viện. Mỗi thế hệ chỉ một trưởng lão quan tinh được ký tờ ước mùa thu để mượn gương ra soi bên mặt hồ không gió."
     },
     "stilled-hour-sutra": {
-      "name": "Stilled Hour Sutra (Đình Thời Kinh)",
+      "name": "Đình Thời Kinh",
       "lore": "Lưu truyền lặng lẽ giữa vài vị đại năng từ Dục Nhật Đảo tới Ngọc Hồ Sơn, bộ kinh này có chương kết không ai dám đọc thành tiếng. Hai nhánh vẫn bất đồng xem nhịp ngắt cuối dùng để giữ hơi hay chặn mạch."
     },
     "stone-stove-breath": {
-      "name": "Stone Stove Breathing (Thạch Táo Thổ Nạp Pháp)",
+      "name": "Thạch Táo Thổ Nạp Pháp",
       "lore": "Chép lại từ tờ giấy sờn mép mà một tạp dịch Xuyên Lâm Môn mang theo làm con tin tới Thính Vũ Lâu, giữ bên bếp đá lạnh lẽo để khỏi ho ra máu suốt mùa đông."
     },
     "straw-sandal-step-primer": {
-      "name": "Straw Sandal Step Primer (Mang Hài Bộ Quyết)",
+      "name": "Mang Hài Bộ Quyết",
       "lore": "Xuyên Lâm Môn in quyển quyết lên loại giấy rơm tẩm dầu trẩu để người dẫn đường nhét thẳng vào thắt lưng khi băng rừng mưa mà không mủn mực."
     },
     "sulphur-lung-breath": {
-      "name": "Sulphur Lung Breath (Hoàng Phế Tức)",
+      "name": "Hoàng Phế Tức",
       "lore": "Đệ tử mới ở Hoa Cái Đường mượn nhịp thở nín hơi của thợ đào lưu huỳnh vùng đất đỏ để khỏi sặc khói độc. Bản giấy thô còn kẻ vạch phấn đánh dấu lúc nào phải ngậm gừng tươi."
     },
     "sunset-cloud-canon": {
-      "name": "Drifting Sunset Cloud True Canon (Lạc Hà Chân Kinh)",
+      "name": "Lạc Hà Chân Kinh",
       "lore": "Nhan Cô Vụ định bản gốc năm 290, rồi năm 805 sau Chiết Kích Nguyên tự tay xóa bỏ đoạn thứ chín cùng nhịp hát thuyền cũ. Tới năm 1200, nội viện Lạc Hà Tông vẫn tự hạ giọng mỗi khi thỉnh kinh ra điện chính."
     },
     "sweet-spring-wine-rite": {
-      "name": "Sweet Spring Wine Rite (Lễ Tửu Quyết)",
+      "name": "Lễ Tửu Quyết",
       "lore": "Bắt nguồn từ công thức ủ rượu hồ suối của các lão thợ men ở Lễ Tuyền Phái từ năm 660, giữ đúng nhịp thở chậm lúc đậy nắp chum để hơi rượu không thoát ra ngoài."
     },
     "sword-washing-temper": {
-      "name": "Sword-Washing Spring Temper (Tẩy Kiếm Thối Pháp)",
+      "name": "Tẩy Kiếm Thối Pháp",
       "lore": "Rút từ mẹo tôi thép của thợ rèn ốc đảo chuyên nhúng lưỡi đao nóng vào suối mặn giữa đêm lạnh, trước khi Trấn Sa Đường gom lại thành bí pháp dưỡng binh khí cho đội hộ tiêu."
     },
     "tearing-force-rites": {
-      "name": "Tearing Force Rites (Xé Chấn Nghi)",
+      "name": "Xé Chấn Nghi",
       "lore": "Tu sĩ Dạ Quang Môn và đám săn tội phạm Thiên Xu Tông luyện bộ nghi thức này thường nứt môi rớm máu mỗi độ gió khô tràn về. Đọc liền hai chương trong đêm dễ thấy hai bên thái dương giật tới sáng."
     },
     "ten-thousand-ravines-zither-canon": {
-      "name": "Ten Thousand Ravines Zither Canon (Vạn Hác Cầm Kinh)",
+      "name": "Vạn Hác Cầm Kinh",
       "lore": "Vạn Hác Viện đặt bản gốc khắc trên bảy tấm gỗ đồng mộc trong sảnh cầm từ năm 620. Đệ tử nội viện chỉ được đọc chương tiếp theo sau khi tự tay sửa xong một cây cổ cầm nứt mặt."
     },
     "thanh-nang-balm-canon": {
-      "name": "Thanh Nang Balm Canon (Thanh Nang Dưỡng Sinh Kinh)",
+      "name": "Thanh Nang Dưỡng Sinh Kinh",
       "lore": "Y xá của Thúy Vi Tông vẫn giữ bản dưỡng sinh nguyên vẹn của Thanh Nang Đường và từ chối chép gộp các chú giải trị bỏng từ Hồng Lô Cốc, dù hai bên từng chung một sư tổ."
     },
     "the-monks-rest": {
-      "name": "The Monk's Rest (Tăng Hưu Khúc)",
+      "name": "Tăng Hưu Khúc",
       "lore": "Khúc phổ ngắn của Vạn Hác Viện không ghi chữ mà chỉ chấm dấu lên thanh gỗ thông xẻ mỏng theo đúng độ rộng bốn ngón tay, để thợ làm cầm đặt ngay cạnh bàn bào gỗ mà gõ nhịp."
     },
     "thien_hoa": {
@@ -932,23 +932,23 @@
       "lore": "Khắc trên các thẻ đá đen vớt lên từ rãnh biển sâu không tên; mỗi lần mở hòm gỗ cất thẻ, nước ngọt trong mọi vò gốm quanh phòng đều hóa mặn chát như nước biển khơi."
     },
     "thorn-and-ink-verses": {
-      "name": "Thorn and Ink Verses (Cức Mặc Thi)",
+      "name": "Cức Mặc Thi",
       "lore": "Từ vườn Hồng Đậu Trang tới các học đường gia tộc, tập thơ ngắn này thường được chép bằng mực ngũ bội pha nhựa gai rừng. Nét chữ khô xong luôn hơi xù mép như có vệt gai xanh bám dọc viền."
     },
     "thousand-bolt-scripture": {
-      "name": "Thousand-Bolt Scripture (Thiên Lôi Kinh)",
+      "name": "Thiên Lôi Kinh",
       "lore": "Tán tu luyện quyển quyết này trong mỏ đá hay bị dựng tóc mai mỗi khi trời chuyển gió tây, còn đầu lưỡi thường tê rần như vừa nếm phải nước mưa hứng từ mái đồng."
     },
     "three-nights-on-the-road": {
-      "name": "Three Nights on the Road (Tam Dạ Thủ Lộ Quyết)",
+      "name": "Tam Dạ Thủ Lộ Quyết",
       "lore": "Tuần Tùng Đường lập lệ từ năm 1191: hộ vệ muốn học bài gác đường này phải thức trắng ba đêm liền dọc trạm thông không tựa lưng vào thân cây."
     },
     "thunder-in-the-rain-canon": {
-      "name": "Canon of the Thunder Heard in the Rain (Văn Lôi Kinh)",
+      "name": "Văn Lôi Kinh",
       "lore": "Đệ tử nội môn Thính Vũ Lâu hành công theo bộ kinh này qua tuổi trăm năm thường nghe tiếng sấm xa rõ hơn tiếng người nói sát bên. Đêm mưa ở Kinh Trập Sơn, ít ai trong điện ngủ yên được quá hai khắc."
     },
     "tide-reading-gaze": {
-      "name": "Tide-Reading Gaze (Quan Triều Mục)",
+      "name": "Quan Triều Mục",
       "lore": "Người canh đê của Vọng Triều Đường luyện nhãn pháp này quá mười năm thường nheo mắt mỗi khi nhìn ánh đèn dầu gần, nhưng đứng ngoài bờ đá lúc sương dày lại thấy rõ vệt sóng ngầm cách nửa dặm."
     },
     "tier.dia": {
@@ -968,19 +968,19 @@
       "lore": "Đài canh Trích Tinh Phong lưu bản gốc trong hòm đá mài đặt riêng cho nội viện Thiên Xu Tông. Hòm chỉ mở vào những đêm trời quang không trăng để đệ tử đối chiếu nét sao trước lúc trực đài."
     },
     "touchstone-primer": {
-      "name": "Touchstone Primer (Thí Kim Quyết)",
+      "name": "Thí Kim Quyết",
       "lore": "Chân Kim Các phát cuốn sổ bọc da dê này cho đệ tử thử quặng ngay ngày đầu vào xưởng. Khi đổi sang sổ nội viện, ai không trả lại nguyên vẹn liền bị khấu năm viên linh thạch."
     },
     "tracker-sword-primer": {
-      "name": "Tracker's Sword Primer (Tầm Tung Kiếm Quyết)",
+      "name": "Tầm Tung Kiếm Quyết",
       "lore": "Bắt nguồn từ cách thợ săn núi phía bắc dùng sống dao gạt tuyết đọc dấu thú trước khi Tầm Kiếm Đường gộp thành bài tập bước chân nhập môn năm 1162."
     },
     "true-gold-canon": {
-      "name": "True Gold Canon (Chân Kim Kinh)",
+      "name": "Chân Kim Kinh",
       "lore": "Chân Kim Các không đóng bìa vải cho bộ kinh chính mà kẹp giữa hai tấm đồng mỏng đã thử tuổi vàng, vừa chống ẩm kho quặng vừa làm thước đo tiêu chuẩn khi kiểm hàng."
     },
     "twin-span-pillar-method": {
-      "name": "Twin Span Pillar Method (Song Kiều Trụ Pháp)",
+      "name": "Song Kiều Trụ Pháp",
       "lore": "Nhà họ Ôn ở Song Kiều Trấn giữ độc quyền bản chép tay lối đứng trụ chống lũ này, từng kiện nhau với phường thuyền hàng vì nghi họ lén chép trộm hai đoạn cuối."
     },
     "u_xu_anh_kinh": {
@@ -988,107 +988,107 @@
       "lore": "Cất trong mật khố Bắc Thần Điện dưới hai lớp khóa đồng, mỗi lần lấy ra cho đệ tử nội viện chép một chương đều phải có chữ ký của trưởng lão trực đêm."
     },
     "unbroken-flesh-canon": {
-      "name": "Unbroken Flesh Canon (Bất Hoại Nhục Kinh)",
+      "name": "Bất Hoại Nhục Kinh",
       "lore": "Lính hộ tiêu và tạp dịch nhiều tông môn thử người mới bằng cách gõ cán gậy gỗ lên cẳng tay. Chỉ khi vang lên tiếng trầm đục như gỗ lim mới cho học tiếp chương sau."
     },
     "unbroken-thread-canon": {
-      "name": "Unbroken Thread Canon (Bất Đoạn Ti Kinh)",
+      "name": "Bất Đoạn Ti Kinh",
       "lore": "Xưởng dệt Chức Hà Các thử người xin học bộ kinh này bằng một suốt tơ lửa nối dở. Kéo liền một mạch trăm thước không đứt sợi mới được mở khóa tủ kinh."
     },
     "undertow-litany": {
-      "name": "Undertow Litany (Hạ Lưu Kệ)",
+      "name": "Hạ Lưu Kệ",
       "lore": "Những câu kệ sót lại từ sau đợt thanh trừng Thôn Hải Môn năm 781 thường khiến người đọc thấy vị mặn gắt nơi cuống họng. Nhiều tán tu ven biển bảo đêm nằm mơ vẫn thấy tay mình bấu lấy cán chèo."
     },
     "unheeding-rain-heart-method": {
-      "name": "Heart That Does Not Listen to the Rain (Mạc Thính Tâm Pháp)",
+      "name": "Mạc Thính Tâm Pháp",
       "lore": "Rút ra từ thói quen của người dẫn đường Xuyên Lâm Môn khi ngủ ngồi dưới tán lá đẫm mưa rừng mà không giật mình vì tiếng sấm rền hay nước đổ."
     },
     "unstruck-bell-canon": {
-      "name": "Canon of the Unstruck Bell (Bất Kích Chung Kinh)",
+      "name": "Bất Kích Chung Kinh",
       "lore": "Các bậc thầy đúc chuông của Minh Loan Các luyện sâu bộ kinh này thường nói rất nhỏ và chậm rãi. Bạn đồng hành nhận ra họ hay dừng lại giữa câu để lắng nghe độ vang còn đọng trong không khí."
     },
     "vat-stirring-breath": {
-      "name": "Vat-Stirring Breathing (Khuấy Đỉnh Pháp)",
+      "name": "Khuấy Đỉnh Pháp",
       "lore": "Bắt nguồn từ nhịp khuấy vại chàm của thợ nhuộm và thợ bện thừng ở Tang Ma Thành, giữ cổ tay mềm dẻo suốt nửa ngày đứng bên thùng thuốc nhuộm bốc hơi hăng."
     },
     "vent-sitting-breath": {
-      "name": "Vent-Sitting Breath (Tọa Huyệt Tức)",
+      "name": "Tọa Huyệt Tức",
       "lore": "Phần Vũ Đường phát thẻ tre ghi bài thở này cho người mới ngồi canh miệng khói nóng. Ai bỏ ca trước khi cháy hết hai nén nhang sẽ bị ghi tên lên bảng phạt cuối sân."
     },
     "verdant-cycle-scripture": {
-      "name": "Verdant Cycle Scripture (Thanh Hoàn Kinh)",
+      "name": "Thanh Hoàn Kinh",
       "lore": "Bộ mộc kinh này lưu hành rộng nhất từ ruộng Trúc Thực Viên sang các tiểu phái miền đông. Bản chính thức nào cũng đóng triện xanh kiểm định để chặn đám sách lậu cắt trang cuối."
     },
     "vermilion-tide-breath": {
-      "name": "Vermilion Tide Breath (Chu Hải Thổ Nạp Pháp)",
+      "name": "Chu Hải Thổ Nạp Pháp",
       "lore": "Đám lái đò giữa Dục Nhật Đảo và Đồ Nam Đảo chép bài thở này bằng mực chu sa pha nước biển ấm lên giấy gai dầu. Nhờ lớp muối mịn thấm trong thớ giấy, cuộn sách để dưới khoang thuyền ẩm cả năm không mốc."
     },
     "walking-out-of-the-grey": {
-      "name": "Walking Out of the Grey (Xuất Hôi Đoạn Hậu Pháp)",
+      "name": "Xuất Hôi Đoạn Hậu Pháp",
       "lore": "Đặt tên theo cuộc rút lui qua màn khói xám Chiết Kích Nguyên năm 803, mật pháp đoạn hậu của Nhạn Trận Môn chỉ truyền cho đầu lĩnh khi đứng trước bức tường khắc tên bốn mươi người sống sót."
     },
     "warm-hearth-breath": {
-      "name": "Warm Hearth Breathing (Noãn Táo Thổ Nạp Pháp)",
+      "name": "Noãn Táo Thổ Nạp Pháp",
       "lore": "Tạp dịch Băng Tâm Các chép lén bài giữ ấm này lên mặt trong bìa sổ lương thực bằng mực pha gừng tươi, chỉ hơ nhẹ gần than hồng mới hiện rõ từng nét chữ."
     },
     "warm-nurtured-treasure-sutra": {
-      "name": "Warm-Nurtured Treasure Sutra (Ôn Dưỡng Bảo Kinh)",
+      "name": "Ôn Dưỡng Bảo Kinh",
       "lore": "Xưởng xích kim Thiên Bảo Trai đóng bộ kinh này bằng bìa đồng đỏ gò nóng trên than hồng thay vì bọc vải. Thợ cả tin rằng bìa vải lạnh lẽo sẽ làm đứt mạch dưỡng khí của từng trang chữ."
     },
     "washing-waves-canon": {
-      "name": "Washing Waves Canon (Lãng Đào Kinh)",
+      "name": "Lãng Đào Kinh",
       "lore": "Lãng Đào Môn thành lập năm 790 từ giới thủy thủ sông lớn, gom hết kinh nghiệm đọc luồng xoáy và ghềnh đá của ba đời hoa tiêu vào mười hai chương sách bọc da cá nhám."
     },
     "water-clock-breath": {
-      "name": "Water-Clock Breathing (Lậu Khắc Thổ Nạp Pháp)",
+      "name": "Lậu Khắc Thổ Nạp Pháp",
       "lore": "Đệ tử trông đồng hồ nước ở Thiên Xu Tông dùng mũi kim châm từng lỗ nhỏ lên giấy dày làm dấu nhịp thở. Đêm tối không châm đèn, họ vẫn sờ đầu ngón tay mà đếm đúng từng khắc."
     },
     "water-ends-primer": {
-      "name": "Walking to Where the Water Ends (Hành Đáo Thủy Cùng Quyết)",
+      "name": "Hành Đáo Thủy Cùng Quyết",
       "lore": "Đạo sĩ Vân Khởi Quán dạy khẩu quyết này cho đệ tử tập bước dọc bờ suối cạn. Người Bình Thủy Môn vẫn cãi rằng ba đoạn cuối vốn chép từ sổ lái thuyền ven eo biển."
     },
     "water-over-fire-canon": {
-      "name": "Water Over Fire Canon (Ký Tế Lô Kinh)",
+      "name": "Ký Tế Lô Kinh",
       "lore": "Khi Hồng Lô Cốc mở nhánh thủy hỏa sau năm 1145, nhiều lão đan sư phản đối dữ dội việc chép chung hai mạch khắc chế vào một cuốn kinh. Tới nay, trang chia đôi thủy hỏa vẫn bị gấp mép thành ranh giới rõ rệt."
     },
     "weighing-stone-primer": {
-      "name": "Weighing-Stone Primer (Quyền Thạch Quyết)",
+      "name": "Quyền Thạch Quyết",
       "lore": "Khẩu quyết nhập môn của ngoại viện Thiên Xu Tông mượn từ nhịp nâng quả cân đá ở kho lương Tinh Hán Thành. Nhờ vậy lính gác cổng giữ được hai vai ngang bằng suốt ca đứng gác dài."
     },
     "whale-line-harpoon": {
-      "name": "Whale-Line Harpoon Rite (Kình Tác Lao Pháp)",
+      "name": "Kình Tác Lao Pháp",
       "lore": "Trạc Anh Đài giữ nguyên cách bện dây gân cá voi mà vị khai sơn để lại từ năm 830 trong từng trang vẽ nút buộc. Mực vẽ luôn pha thêm dầu cá để trang giấy không mục giữa hơi muối."
     },
     "whale-road-harpoon": {
-      "name": "Whale Road Harpoon (Kình Lộ Tiêu Pháp)",
+      "name": "Kình Lộ Tiêu Pháp",
       "lore": "Thợ săn biển đổi dầu cá voi ở Hồng Lô Cốc và thuyền trưởng Lãng Đào Môn thử người xin học bằng một khúc gỗ thông trôi cách ba thân thuyền. Phóng lao ghim đúng mấu gỗ giữa dòng chảy xiết mới được mở quyển."
     },
     "wild-geese-formation-canon": {
-      "name": "Wild Geese Formation Canon (Nhạn Trận Kinh)",
+      "name": "Nhạn Trận Kinh",
       "lore": "Thạch Liệt Hàng viết bản thảo đầu tiên năm 806 từ đội hình bốn mươi người lùi khỏi Chiết Kích Nguyên qua mảnh vải ướt. Mép giấy vẫn dặn kỹ không vị trí nào trong hàng được phép bỏ trống."
     },
     "winter-toll-canon": {
-      "name": "Winter Toll Canon (Đông Toán Kinh)",
+      "name": "Đông Toán Kinh",
       "lore": "Băng Tâm Các và Lê Hoa Am đều dùng bộ kinh này cho kỳ sát hạch đông chí trên Hàn Sương Châu. Tuy nhiên hai nhà vẫn bất đồng xem chương thứ ba nên hành công trước hay sau lúc gió tuyết nổi."
     },
     "withered-branch-method": {
-      "name": "Withered Branch Method (Khô Chi Pháp)",
+      "name": "Khô Chi Pháp",
       "lore": "Từng bị Lò Đan đường của Thúy Vi Tông gạch bỏ vì lối dẫn bệnh khí quá hiểm, bí pháp này chỉ còn lưu lại trong vài cuốn sổ tay chép kín của đám y tu bị đuổi khỏi sơn môn."
     },
     "wolf-winter-arrow": {
-      "name": "Wolf-Winter Arrow (Lang Đông Tiễn)",
+      "name": "Lang Đông Tiễn",
       "lore": "Cung thủ Tuần Tùng Đường thường viết từng khẩu quyết ngắn này lên mặt trong bao tên bằng da sói, bảo rằng mùa đông tay cóng chẳng ai mở nổi sách giấy giữa đường rừng."
     },
     "woven-cage-breath": {
-      "name": "Woven Cage Breath (Biên Lung Tức)",
+      "name": "Biên Lung Tức",
       "lore": "Người đan lồng chim ở Bách Vũ Các ghi các nhịp thở thành vạch dao ngắn dọc theo nan tre cật, bảo rằng giấy mực dễ dính lông tơ và phân chim nên chẳng dùng được lâu."
     },
     "wutong-dawn-breath": {
-      "name": "Wutong Dawn Breath (Ngô Đồng Triêu Tức Quyết)",
+      "name": "Ngô Đồng Triêu Tức Quyết",
       "lore": "Ngoại viện Phượng Minh Cung kẹp một chiếc lá ngô đồng ép khô vào giữa mỗi tập quyết mới phát. Gân lá còn xanh nghĩa là bản in vừa rời xưởng chưa quá một mùa."
     },
     "yoke-and-axle-breath": {
-      "name": "Yoke and Axle Breathing (Ách Trục Thổ Nạp Pháp)",
+      "name": "Ách Trục Thổ Nạp Pháp",
       "lore": "Đệ tử gánh nước ở Lễ Tuyền Phái thử độ vững bài thở bằng cách vác hai thùng rượu thuốc đầy leo hết dốc đá quanh hồ. Tới đỉnh dốc mà mặt rượu không sánh qua mép gỗ mới coi là đạt."
     }
   }

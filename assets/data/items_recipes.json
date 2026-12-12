@@ -450,7 +450,14 @@
         "value": 800,
         "realm_scale": "ket_dan"
       },
-      "desc": "Mild Core Formation cultivation pill; steadily advances cultivation base with low Pill Toxicity."
+      "desc": "Mild Core Formation cultivation pill; steadily advances cultivation base with low Pill Toxicity.",
+      "combat_belt": {
+        "trigger": "qi_below",
+        "threshold": 0.35,
+        "effect": "gain_qi_pct",
+        "value": 0.44,
+        "dan_doc": 4
+      }
     },
     {
       "id": "huyet_sat_dan",
@@ -506,7 +513,14 @@
         "value": 4200,
         "realm_scale": "nguyen_anh"
       },
-      "desc": "Clean Nascent Soul cultivation pill; builds cultivation base steadily with mild Pill Toxicity."
+      "desc": "Clean Nascent Soul cultivation pill; builds cultivation base steadily with mild Pill Toxicity.",
+      "combat_belt": {
+        "trigger": "qi_below",
+        "threshold": 0.4,
+        "effect": "gain_qi_pct",
+        "value": 0.55,
+        "dan_doc": 5
+      }
     },
     {
       "id": "thien_hoa_nguyen_dan",
@@ -562,7 +576,14 @@
         "value": 24000,
         "realm_scale": "hoa_than"
       },
-      "desc": "Clean Deity Transformation cultivation pill; yields high cultivation base with restrained Pill Toxicity."
+      "desc": "Clean Deity Transformation cultivation pill; yields high cultivation base with restrained Pill Toxicity.",
+      "combat_belt": {
+        "trigger": "hp_below",
+        "threshold": 0.45,
+        "effect": "heal_hp_pct",
+        "value": 0.46,
+        "dan_doc": 4
+      }
     },
     {
       "id": "phan_thien_dao_dan",
@@ -733,7 +754,14 @@
         "type": "dan_doc",
         "value": -60
       },
-      "desc": "Strongly purges deeply accumulated Pill Toxicity from the meridians without adding toxicity."
+      "desc": "Strongly purges deeply accumulated Pill Toxicity from the meridians without adding toxicity.",
+      "combat_belt": {
+        "trigger": "debuffs_gte",
+        "threshold": 2,
+        "effect": "cleanse_debuffs",
+        "value": 12,
+        "dan_doc": 0
+      }
     },
     {
       "id": "bang_tam_ngung_than_dan",
@@ -760,7 +788,14 @@
         "type": "tam_ma",
         "value": -60
       },
-      "desc": "Dispels severe Heart Demons and steadies the Dao Heart without leaving Pill Toxicity."
+      "desc": "Dispels severe Heart Demons and steadies the Dao Heart without leaving Pill Toxicity.",
+      "combat_belt": {
+        "trigger": "hp_below",
+        "threshold": 0.55,
+        "effect": "soul_shield_pct",
+        "value": 0.26,
+        "dan_doc": 0
+      }
     },
     {
       "id": "thanh_hu_tinh_tran_dan",
@@ -788,7 +823,14 @@
         "dan_doc": -50,
         "tam_ma": -40
       },
-      "desc": "Simultaneously purges heavy Pill Toxicity and Heart Demons in one draught with zero toxicity."
+      "desc": "Simultaneously purges heavy Pill Toxicity and Heart Demons in one draught with zero toxicity.",
+      "combat_belt": {
+        "trigger": "debuffs_gte",
+        "threshold": 2,
+        "effect": "cleanse_debuffs",
+        "value": 18,
+        "dan_doc": 0
+      }
     },
     {
       "id": "sinh_co_tao_hoa_dan",

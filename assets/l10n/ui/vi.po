@@ -1050,7 +1050,7 @@ msgid "ui.abode.season_2"
 msgstr "mùa"
 
 msgid "ui.abode.seed_purchases_blocked_w2_rarity_market_gate"
-msgstr "đã chặn mua hạt giống (giới hạn độ hiếm/phường thị W2)"
+msgstr "đã chặn mua hạt giống (giới hạn độ hiếm/phường thị)"
 
 msgid "ui.abode.sleep"
 msgstr "Tạm ngưng"
@@ -2816,10 +2816,10 @@ msgid "ui.beasts.spirit_insects_of"
 msgstr "Linh trùng, {p0} trên {p1}{p2}"
 
 msgid "ui.beasts.step_13b_order_1_natal_spirit_beast_2_remain"
-msgstr "Thứ tự Bước 13b: 1. Bản mệnh Linh thú → 2. Các Linh thú còn lại → 3. Đàn Linh trùng"
+msgstr "Thứ tự khấu trừ mỗi mùa: 1. Bản mệnh Linh thú → 2. Các Linh thú còn lại → 3. Đàn Linh trùng"
 
 msgid "ui.beasts.step_13b_payment_order_1_natal_spirit_beast"
-msgstr "Thứ tự thanh toán Bước 13b: 1. Bản mệnh Linh thú → 2. Các Linh thú còn lại → 3. Đàn Linh trùng"
+msgstr "Thứ tự thanh toán mỗi mùa: 1. Bản mệnh Linh thú → 2. Các Linh thú còn lại → 3. Đàn Linh trùng"
 
 msgid "ui.beasts.stone_substitute_3_5"
 msgstr "Thế thân bằng Linh thạch (3.5×)"
@@ -6375,10 +6375,7 @@ msgid "ui.map.a_new_life"
 msgstr "Một sinh mệnh mới"
 
 msgid "ui.map.a_rival_foundation_disciple_blocks_the_mount"
-msgstr ""
-"Một đệ tử Trúc Cơ đối thủ chặn ngang đường núi, trong tay áo giấu sẵn phù lục.\n"
-"\n"
-"So sánh giữa giao chiến Đã Lường Trước (tỷ lệ thắng đấu thử với CI_95 & Cảnh Báo Trận tăng bậc) và phục kích Bất Ngờ (CHỈ có mức đánh giá định tính, không hiện phần trăm, kèm cảnh báo Phù lục W6 không tiết lộ nội dung)."
+msgstr "Một đệ tử Trúc Cơ đối thủ chặn ngang đường núi, trong tay áo giấu sẵn phù lục.\n\nSo sánh giữa giao chiến Đã Lường Trước (tỷ lệ thắng đấu thử với biên độ tin cậy & Cảnh Báo Trận tăng bậc) và phục kích Bất Ngờ (CHỈ có mức đánh giá định tính, không hiện phần trăm, kèm cảnh báo Phù lục không tiết lộ nội dung)."
 
 msgid "ui.map.action_refused"
 msgstr "Hành động bị từ chối."
@@ -7701,7 +7698,7 @@ msgid "ui.mat_pick.odds_outcome_preview"
 msgstr "XEM TRƯỚC TỶ LỆ & KẾT QUẢ"
 
 msgid "ui.mat_pick.on_failure_0_60_tier_unchanged_survivors_ins"
-msgstr "• Khi thất bại (0.60×): Bậc không đổi · Sống sót: {p0} → {p1} linh trùng · Tiêu hao nguyên liệu & nhiên liệu · +10 điểm Ngộ tính tích lũy (không chịu chấn động Bước 13b)"
+msgstr "• Khi thất bại (0.60×): Bậc không đổi · Sống sót: {p0} → {p1} linh trùng · Tiêu hao nguyên liệu & nhiên liệu · +10 điểm Ngộ tính tích lũy (không chịu chấn động mùa)"
 
 msgid "ui.mat_pick.on_failure_alive_injured_2_seasons_15_pp_ins"
 msgstr "• Khi thất bại: Sống sót · Trọng thương 2 mùa · +15 điểm Ngộ tính (tối đa 45 điểm) · Tiêu hao nguyên liệu & nhiên liệu."
@@ -12956,7 +12953,7 @@ msgid "ui.refining.natal.candidate_heading"
 msgstr "XEM TRƯỚC PHÁP BẢO ĐÃ CHỌN"
 
 msgid "ui.refining.natal.candidate_step9b"
-msgstr "Bước 9b: Nhịp nuôi dưỡng đầu tiên diễn ra vào mùa sau (khởi đầu 0 mùa, Đang Hoạt Động)."
+msgstr "Nhịp nuôi dưỡng đầu tiên diễn ra vào mùa sau (khởi đầu 0 mùa, Đang Hoạt Động)."
 
 msgid "ui.refining.natal.candidate_target"
 msgstr "Mục tiêu: {name} (Ô: {slot} · Công {atk} · Thủ {def})"
@@ -14453,7 +14450,7 @@ msgid "ui.wiki.formation.src_starter"
 msgstr "Mọi người đều biết (trận khởi đầu)."
 
 msgid "ui.wiki.formation.src_special"
-msgstr "Chưa thể sở hữu ngay: gắn với địa điểm hoặc nhân vật đặc biệt."
+msgstr "Chỉ có thể lĩnh hội qua cơ duyên bí cảnh, truyền thừa tông môn hoặc đấu giá kỳ trân."
 
 msgid "ui.wiki.formation.src_manual_only"
 msgstr "Chỉ tìm thấy dưới dạng bí tịch."
@@ -15738,3 +15735,867 @@ msgstr "Đang có: {p0}"
 
 msgid "ui.wiki.controls_shortcuts"
 msgstr "Phím tắt & Điều khiển"
+
+msgid "ui.menu.origin.tan_tu.tag"
+msgstr "Khó nhất · Kẻ yếu tự lực"
+
+msgid "ui.menu.origin.tong_mon.tag"
+msgstr "Có dẫn dắt · Bổng lộc & nhiệm vụ tông môn"
+
+msgid "ui.menu.origin.gia_toc.tag"
+msgstr "Nhẹ nhàng nhất · Gia sản & linh điền"
+
+msgid "ui.menu.one_life_save_rules"
+msgstr "F5 vẫn lưu nhanh, nhưng F9 tải nhanh bị khóa; tải lại bản lưu cũ sau khi chết sẽ mất tư cách thành tựu Nhất Sinh."
+
+msgid "ui.menu.one_life_load_warning"
+msgstr "Nhất Sinh: tải bản lưu cũ sau khi chết sẽ mất tư cách thành tựu Nhất Sinh."
+
+msgid "ui.menu.reset_settings_defaults"
+msgstr "Khôi phục mặc định"
+
+msgid "ui.menu.reset_settings_defaults_tip"
+msgstr "Đưa mọi thiết lập trên trang này về giá trị mặc định. Ngôn ngữ đã chọn được giữ nguyên."
+
+msgid "ui.menu.reset_settings_confirm"
+msgstr "Khôi phục toàn bộ thiết lập về mặc định?"
+
+msgid "ui.menu.reset_settings_yes"
+msgstr "Khôi phục"
+
+msgid "ui.menu.settings_reset_done"
+msgstr "Đã khôi phục thiết lập mặc định."
+
+msgid "ui.menu.credits"
+msgstr "Ghi công & Giấy phép"
+
+msgid "ui.menu.credits_tip"
+msgstr "Ghi công trò chơi, phiên bản và giấy phép mã nguồn mở của bên thứ ba."
+
+msgid "ui.credits.title_line"
+msgstr "Vạn Đạo Trường Sinh · Ten Thousand Daos"
+
+msgid "ui.credits.version"
+msgstr "Phiên bản {p0}"
+
+msgid "ui.credits.section_credits"
+msgstr "Ghi công"
+
+msgid "ui.credits.line_created"
+msgstr "Thiết kế, cốt truyện, chỉ đạo mỹ thuật và phát triển: đội ngũ Vạn Đạo Trường Sinh."
+
+msgid "ui.credits.line_engine"
+msgstr "Phát triển bằng Godot Engine (godotengine.org), cùng lõi mô phỏng C++17 gốc (FightCore, WorldCore) xây trên godot-cpp."
+
+msgid "ui.credits.line_fonts"
+msgstr "Phông chữ: Cormorant Garamond, Literata, Noto Serif CJK và Noto Sans Symbols 2, theo Giấy phép Phông chữ Mở SIL 1.1."
+
+msgid "ui.credits.line_thanks"
+msgstr "Cảm ơn bạn đã chơi. Nguyện Đạo của bạn trường tồn vạn năm."
+
+msgid "ui.credits.section_licenses"
+msgstr "Giấy phép bên thứ ba & mã nguồn mở"
+
+msgid "ui.credits.licenses_intro"
+msgstr "Trò chơi sử dụng các phần mềm và phông chữ mã nguồn mở sau. Thông báo bản quyền và điều khoản giấy phép của chúng được trích dẫn bên dưới và trong tệp THIRD_PARTY_LICENSES.txt."
+
+msgid "ui.credits.godot_components"
+msgstr "Thành phần bên thứ ba của Godot Engine"
+
+msgid "ui.credits.show_full_texts"
+msgstr "Hiện toàn văn giấy phép"
+
+msgid "ui.credits.hide_full_texts"
+msgstr "Ẩn toàn văn giấy phép"
+
+msgid "ui.credits.license_label"
+msgstr "Giấy phép: {p0}"
+
+msgid "ui.talisman.sealing_exhaustion"
+msgstr "Hao tổn phong phù"
+
+msgid "ui.talisman.sealing_exhaustion_step"
+msgstr "Hao tổn phong phù ({pct}, còn {seasons} mùa)"
+
+msgid "ui.codex.phu_bao_pattern_title"
+msgstr "Phù Bảo Đồ Phổ (Bậc {tier})"
+
+msgid "ui.codex.phu_bao_pattern_desc"
+msgstr "Đồ phổ phong ấn Phù Bảo bậc {tier}."
+
+msgid "ui.codex.beast_family_desc"
+msgstr "Huyết mạch Linh Thú."
+
+msgid "ui.codex.beast_family_desc_mount"
+msgstr "Huyết mạch Linh Thú (có thể cưỡi)."
+
+msgid "ui.codex.beast_family_desc_el"
+msgstr "Huyết mạch Linh Thú (thuộc tính {element})."
+
+msgid "ui.codex.beast_family_desc_el_mount"
+msgstr "Huyết mạch Linh Thú (thuộc tính {element}, có thể cưỡi)."
+
+msgid "ui.codex.insect_species_desc"
+msgstr "Chủng loại đàn Linh Trùng."
+
+msgid "ui.codex.insect_species_desc_el"
+msgstr "Chủng loại đàn Linh Trùng (thuộc tính {element})."
+
+msgid "ui.codex.secret_where_region"
+msgstr "tại {region}"
+
+msgid "ui.codex.secret_where_continent"
+msgstr "khắp đại lục"
+
+msgid "ui.codex.secret_kind.secret_realm"
+msgstr "Bí Cảnh"
+
+msgid "ui.codex.secret_kind.ruin"
+msgstr "Cổ Di Tích"
+
+msgid "ui.codex.secret_kind.abode"
+msgstr "Ẩn Động Phủ"
+
+msgid "ui.codex.secret_kind.blessed_large"
+msgstr "Đại Phúc Địa"
+
+msgid "ui.codex.secret_kind.blessed_small"
+msgstr "Phúc Địa"
+
+msgid "ui.codex.secret_kind.pocket_vein"
+msgstr "Tán Linh Mạch"
+
+msgid "ui.codex.secret_kind.rare_herb_patch"
+msgstr "Linh Thảo Ẩn Mạch"
+
+msgid "ui.codex.secret_kind.buried_cache"
+msgstr "Cổ Tàng Bảo"
+
+msgid "ui.codex.secret_kind.hidden_spring"
+msgstr "Ẩn Linh Tuyền"
+
+msgid "ui.codex.secret_desc.secret_realm"
+msgstr "Một tòa Bí Cảnh phong ấn tương truyền khai mở {where}."
+
+msgid "ui.codex.secret_desc.ruin"
+msgstr "Phế tích cổ tông hoặc hùng quan ẩn giấu {where}."
+
+msgid "ui.codex.secret_desc.abode"
+msgstr "Một tòa động phủ tu sĩ ẩn kín {where}."
+
+msgid "ui.codex.secret_desc.blessed_large"
+msgstr "Một vùng Đại Phúc Địa tụ linh ẩn mật {where}."
+
+msgid "ui.codex.secret_desc.blessed_small"
+msgstr "Một tiểu phúc địa thanh tĩnh ẩn mình {where}."
+
+msgid "ui.codex.secret_desc.pocket_vein"
+msgstr "Một nhánh tán linh mạch ẩn sâu tương truyền nằm {where}."
+
+msgid "ui.codex.secret_desc.rare_herb_patch"
+msgstr "Một vạt linh thảo hiếm mọc khuất nẻo {where}."
+
+msgid "ui.codex.secret_desc.buried_cache"
+msgstr "Kho tàng tu sĩ cổ bị lãng quên chôn vùi {where}."
+
+msgid "ui.codex.secret_desc.hidden_spring"
+msgstr "Một mạch linh tuyền u tĩnh trào lên {where}."
+
+msgid "ui.codex.secret_desc.default"
+msgstr "Một bí địa tương truyền ẩn giấu {where}."
+
+msgid "ui.sect.diplomacy"
+msgstr "Ngoại giao & Chiến sự"
+
+msgid "ui.sect.diplomacy_at_peace"
+msgstr "Thái bình — hiện không có chiến sự, minh ước, đình chiến hay thù hận."
+
+msgid "ui.sect.diplomacy_wars"
+msgstr "Chiến sự đang diễn ra"
+
+msgid "ui.sect.diplomacy_allies"
+msgstr "Minh ước đồng minh"
+
+msgid "ui.sect.diplomacy_truces"
+msgstr "Đình chiến"
+
+msgid "ui.sect.diplomacy_rivals"
+msgstr "Thù địch"
+
+msgid "ui.sect.diplomacy_war_attacker"
+msgstr "Chủ công"
+
+msgid "ui.sect.diplomacy_war_defender"
+msgstr "Phòng thủ"
+
+msgid "ui.sect.diplomacy_war_row"
+msgstr "{role} · Chiến điểm {score}/{threshold} · Năm {year}"
+
+msgid "ui.sect.diplomacy_war_row_goal"
+msgstr "{role} ({goal}) · Chiến điểm {score}/{threshold} · Năm {year}"
+
+msgid "ui.sect.diplomacy_truce_seasons"
+msgstr "còn {seasons} mùa"
+
+msgid "ui.sect.diplomacy_truce_years"
+msgstr "còn {years} năm ({seasons} mùa)"
+
+msgid "ui.sect.diplomacy_attitude"
+msgstr "Thái độ {att}"
+
+msgid "ui.sect.diplomacy_badge_at_war"
+msgstr "Đang giao chiến ({count})"
+
+msgid "ui.sect.diplomacy_goal_compact"
+msgstr "Chấp pháp minh ước"
+
+msgid "ui.sect.diplomacy_goal_border"
+msgstr "Xung đột biên cảnh"
+
+msgid "ui.sect.diplomacy_goal_rebellion"
+msgstr "Phụ thuộc nổi dậy"
+
+msgid "ui.dao_do.way_nodes_permanent_note"
+msgstr "Các điểm trên Đại Đạo một khi đã lĩnh ngộ sẽ vĩnh viễn cố định, không thể hoàn điểm."
+
+msgid "history.sect_founded_new"
+msgstr "{founder} lập {sect} tại {place}, quy phục {lord}."
+
+msgid "history.sect_pact"
+msgstr "{s1} và {s2} kết minh ước."
+
+msgid "history.sect_feud"
+msgstr "{s1} và {s2} trở mặt thành thù."
+
+msgid "history.sect_war_compact_enforce"
+msgstr "{s1} xuất quân trừng phạt {s2} để giữ minh ước."
+
+msgid "history.sect_war_declared"
+msgstr "{s1} tuyên chiến với {s2}, nhắm {goal}."
+
+msgid "history.sect_truce_forced"
+msgstr "{s1} buộc {s2} và {s3} đình chiến."
+
+msgid "history.sect_war_won_compact_fine"
+msgstr "{s1} thắng {s2}, buộc đình chiến và nộp phạt {amount} linh thạch theo minh ước."
+
+msgid "history.sect_war_won_compact"
+msgstr "{s1} thắng {s2}, buộc đình chiến theo minh ước."
+
+msgid "history.sect_war_won_border_fine"
+msgstr "{s1} thắng {s2} trong xung đột biên cảnh, thu bồi thường {amount} linh thạch."
+
+msgid "history.sect_war_won_border"
+msgstr "{s1} thắng {s2} trong xung đột biên cảnh."
+
+msgid "history.sect_war_won_conquest"
+msgstr "{s1} thắng {s2}, đoạt {goal}."
+
+msgid "history.rebellion_crushed"
+msgstr "{s1} dẹp yên cuộc nổi dậy của {s2}."
+
+msgid "history.sect_war_failed"
+msgstr "{s1} đánh {s2} không thành."
+
+msgid "history.sect_truce"
+msgstr "{s1} và {s2} đình chiến."
+
+msgid "history.sect_fallen"
+msgstr "{s1} diệt vong."
+
+msgid "history.vassal_new_lord"
+msgstr "{s1} bỏ {s2}, quy phục {s3}."
+
+msgid "history.vassal_rebellion"
+msgstr "{s1} nổi dậy chống {s2}."
+
+msgid "history.realm_opened"
+msgstr "Cổng {place} đã mở trong {seasons} mùa."
+
+msgid "history.realm_closed"
+msgstr "Cổng {place} đã khép lại."
+
+msgid "history.territory_change_conquest"
+msgstr "{place} về tay {sect} sau chinh phạt."
+
+msgid "history.territory_change_simple"
+msgstr "{place} về tay {sect}."
+
+msgid "history.territory_change"
+msgstr "{place} về tay {sect} ({cause})."
+
+msgid "history.land_scar_simple"
+msgstr "Linh mạch tại {place} biến đổi vĩnh viễn."
+
+msgid "history.land_scar"
+msgstr "Đất ở {place} đổi khác sau {cause}."
+
+msgid "history.province_blight"
+msgstr "Dịch hại tràn qua {province}, khiến linh thảo héo úa."
+
+msgid "history.province_raid"
+msgstr "Cướp phá xảy ra tại {province}, làm rối loạn sản xuất địa phương."
+
+msgid "history.province_beast_tide"
+msgstr "Thú triều đổ vào {province}, đe dọa thành trì và sinh linh."
+
+msgid "history.province_event"
+msgstr "Biến cố ({source}) xảy ra tại {province}."
+
+msgid "history.interaction_meet"
+msgstr "{actor} gặp gỡ {target} tại {place}."
+
+msgid "history.interaction_gift"
+msgstr "{actor} tặng {item} cho {target}."
+
+msgid "history.interaction_taught_manual"
+msgstr "{actor} thỉnh giáo {lesson} từ {target}."
+
+msgid "history.interaction_taught_insight"
+msgstr "{actor} thỉnh giáo tâm đắc tu luyện (+{pct}%) từ {target}."
+
+msgid "history.interaction_loan"
+msgstr "{actor} vay {amount} linh thạch từ {target}."
+
+msgid "history.interaction_guide"
+msgstr "{actor} được {target} chỉ đường."
+
+msgid "history.interaction_sect_intro"
+msgstr "{target} tiến cử {actor} với {sect}."
+
+msgid "history.interaction_spar_win"
+msgstr "{actor} luận bàn cùng {target} và giành phần thắng."
+
+msgid "history.interaction_spar_lose"
+msgstr "{actor} luận bàn cùng {target} nhưng chịu thua."
+
+msgid "history.interaction_challenge_win"
+msgstr "{actor} giao đấu cùng {target} và giành phần thắng."
+
+msgid "history.interaction_challenge_lose"
+msgstr "{actor} giao đấu cùng {target} nhưng bại trận."
+
+msgid "history.interaction_threaten"
+msgstr "{actor} uy hiếp {target}, đoạt {amount} linh thạch."
+
+msgid "history.interaction_threaten_fail"
+msgstr "{actor} uy hiếp {target} bất thành."
+
+msgid "history.interaction_provoke"
+msgstr "{actor} khiêu khích {target} tại {place}."
+
+msgid "history.interaction_enmity"
+msgstr "{actor} tuyệt giao với {target}."
+
+msgid "history.interaction_bond_companion"
+msgstr "{actor} kết giao đồng hành cùng {target}."
+
+msgid "history.interaction_bond_ket_nghia"
+msgstr "{actor} kết nghĩa kim lan cùng {target}."
+
+msgid "history.interaction_bond_su_do"
+msgstr "{actor} bái {target} làm sư phụ."
+
+msgid "history.interaction_bond_dao_lu"
+msgstr "{actor} kết làm đạo lữ cùng {target}."
+
+msgid "history.interaction_bond"
+msgstr "{actor} kết giao thâm tình với {target}."
+
+msgid "history.interaction_repay_loan"
+msgstr "{actor} trả nợ {amount} linh thạch cho {target}."
+
+msgid "history.interaction_repay_favour"
+msgstr "{actor} hoàn ân cho {target}."
+
+msgid "history.interaction_repay_debt"
+msgstr "{actor} trả ân tình cho {target}."
+
+msgid "history.interaction_tempt"
+msgstr "{actor} dụ dỗ {target} theo ma đạo."
+
+msgid "history.interaction_dual_cultivation"
+msgstr "{actor} song tu cùng {target}."
+
+msgid "history.interaction_counsel"
+msgstr "{actor} cầu khai thị từ {target}."
+
+msgid "history.interaction_trade_curio"
+msgstr "{actor} tặng kỳ vật {item} cho {target} đổi lấy ân tình."
+
+msgid "history.loan_overdue"
+msgstr "Khoản vay {amount} linh thạch của {borrower} với {lender} đã quá hạn."
+
+msgid "history.loan_written_off"
+msgstr "Khoản vay {amount} linh thạch giữa {borrower} và {lender} được xóa sổ do có người tử nạn."
+
+msgid "history.dao_capstone"
+msgstr "{actor} lĩnh ngộ đại thành {node_name} trong {way_name}."
+
+msgid "history.npc_dao_way"
+msgstr "{actor} lĩnh ngộ {way_name}."
+
+msgid "history.abode_opened"
+msgstr "{actor} mở động phủ tại {region}."
+
+msgid "history.abode_claimed"
+msgstr "{actor} chiếm động phủ {place}."
+
+msgid "history.dao_slip_resonance"
+msgstr "{actor} cộng hưởng với Đạo Ngộ Ngọc Giản."
+
+msgid "history.dao_glimpse_slip"
+msgstr "{actor} lĩnh hội {item}, dẫn ra cơ duyên Ngộ Đạo."
+
+msgid "history.dao_do_mastery"
+msgstr "{actor} điều hòa Đại Chú Tinh Tụ: {masteries}."
+
+msgid "history.dao_glimpse"
+msgstr "{actor} thoáng ngộ {way_name}."
+
+msgid "history.story_choice_success"
+msgstr "{title} — {choice}: Thành công."
+
+msgid "history.story_choice_failure"
+msgstr "{title} — {choice}: Thất bại."
+
+msgid "history.story_end_done"
+msgstr "Câu chuyện '{story_name}' đã khép lại."
+
+msgid "history.story_end_failed"
+msgstr "Câu chuyện '{story_name}' kết thúc trong thất bại."
+
+msgid "history.story_end_timed_out"
+msgstr "Câu chuyện '{story_name}' đã quá hạn theo dòng thời gian."
+
+msgid "history.player_perk_committed"
+msgstr "{a} thức tỉnh Thiên Mệnh."
+
+msgid "history.player_discarded_artifact"
+msgstr "{a} bỏ đi {item}."
+
+msgid "history.player_beast_advance"
+msgstr "Linh thú {b} của {a} tiến giai."
+
+msgid "history.player_swarm_sovereign"
+msgstr "{a} thức tỉnh Trùng Vương."
+
+msgid "history.player_pledge_great_project"
+msgstr "{a} quyên góp linh thạch cho Đại Công Trình tại {place}."
+
+msgid "history.player_start_great_project_work"
+msgstr "{a} khởi công Đại Công Trình tại {place}."
+
+msgid "history.player_commission_own_great_project"
+msgstr "{a} kiến lập Đại Công Trình riêng tại {place}."
+
+msgid "history.player_tier_raised"
+msgstr "{a} thăng phẩm cho {item}."
+
+msgid "history.player_commissioned_tier_raise"
+msgstr "{a} ủy thác luyện bảo sư thăng phẩm cho {item}."
+
+msgid "ui.formation.rule.mod"
+msgstr "{val} {stat}"
+
+msgid "ui.formation.rule.mod_scoped"
+msgstr "{val} {stat} (chiêu {tags})"
+
+msgid "ui.formation.rule.adj_mod"
+msgstr "{val} {stat} khi kề chiêu {tag}"
+
+msgid "ui.formation.rule.gate_cycle"
+msgstr "chỉ phát động ở nhịp {pulse} mỗi {period} lượt"
+
+msgid "ui.formation.rule.gate"
+msgstr "chỉ phát động khi {metric} {op} {value}"
+
+msgid "ui.formation.rule.gate_own"
+msgstr "chỉ phát động khi {metric} của bạn {op} {value}"
+
+msgid "ui.formation.rule.gate_foe"
+msgstr "chỉ phát động khi {metric} của địch {op} {value}"
+
+msgid "ui.formation.rule.seconds"
+msgstr "{num} giây"
+
+msgid "ui.formation.rule.key.damage_pct"
+msgstr "sát thương"
+
+msgid "ui.formation.rule.key.art_speed_pct"
+msgstr "tốc độ chiêu thức"
+
+msgid "ui.formation.rule.key.art_cost_pct"
+msgstr "tiêu hao linh lực"
+
+msgid "ui.formation.rule.read.hp_share"
+msgstr "khí huyết"
+
+msgid "ui.formation.rule.read.hp_missing_share"
+msgstr "khí huyết đã mất"
+
+msgid "ui.formation.rule.read.qi_share"
+msgstr "linh lực"
+
+msgid "ui.formation.rule.read.curses"
+msgstr "chú ấn"
+
+msgid "ui.formation.rule.read.distinct_statuses"
+msgstr "trạng thái"
+
+msgid "ui.formation.rule.read.body_shield_share"
+msgstr "hộ thể thuẫn"
+
+msgid "ui.formation.rule.read.since_hit"
+msgstr "giây kể từ lúc trúng đòn"
+
+msgid "ui.formation.rule.read.buff_elements"
+msgstr "lợi ích ngũ hành"
+
+msgid "ui.formation.rule.read.time"
+msgstr "thời gian giao đấu"
+
+msgid "ui.formation.rule.tag.bell"
+msgstr "chuông"
+
+msgid "ui.formation.rule.tag.body"
+msgstr "luyện thể"
+
+msgid "ui.formation.rule.tag.bulwark"
+msgstr "kiên thủ"
+
+msgid "ui.formation.rule.tag.chaos"
+msgstr "hỗn độn"
+
+msgid "ui.formation.rule.tag.cold"
+msgstr "hàn băng"
+
+msgid "ui.formation.rule.tag.control"
+msgstr "khống chế"
+
+msgid "ui.formation.rule.tag.curse"
+msgstr "chú ấn"
+
+msgid "ui.formation.rule.tag.earth"
+msgstr "thổ"
+
+msgid "ui.formation.rule.tag.fire"
+msgstr "hỏa"
+
+msgid "ui.formation.rule.tag.heal"
+msgstr "trị liệu"
+
+msgid "ui.formation.rule.tag.heavy"
+msgstr "trọng kích"
+
+msgid "ui.formation.rule.tag.lightning"
+msgstr "lôi"
+
+msgid "ui.formation.rule.tag.metal"
+msgstr "kim"
+
+msgid "ui.formation.rule.tag.poison"
+msgstr "độc"
+
+msgid "ui.formation.rule.tag.quick"
+msgstr "tốc kích"
+
+msgid "ui.formation.rule.tag.seal"
+msgstr "ấn pháp"
+
+msgid "ui.formation.rule.tag.song"
+msgstr "âm luật"
+
+msgid "ui.formation.rule.tag.spear"
+msgstr "thương"
+
+msgid "ui.formation.rule.tag.summon"
+msgstr "triệu hoán"
+
+msgid "ui.formation.rule.tag.sword"
+msgstr "kiếm"
+
+msgid "ui.formation.rule.tag.ward"
+msgstr "hộ thuẫn"
+
+msgid "ui.formation.rule.tag.water"
+msgstr "thủy"
+
+msgid "ui.formation.rule.tag.wind"
+msgstr "phong"
+
+msgid "ui.formation.rule.tag.wood"
+msgstr "mộc"
+
+msgid "ui.perk.rolled_roots_label"
+msgstr "Linh Căn"
+
+msgid "ui.perk.rolled_talents_label"
+msgstr "Thiên Phú"
+
+msgid "ui.perk.rolled_summary_tip"
+msgstr "Linh Căn và Thiên Phú vừa gieo cho kiếp này — hãy dựa vào đó chọn Thiên Mệnh phù hợp."
+
+msgid "ui.focus.until_bottleneck"
+msgstr "Đến bình cảnh"
+
+msgid "ui.focus.until_bottleneck_tip"
+msgstr "Ước tính {p0} năm ({p1} mùa) để đạt bình cảnh cảnh giới. Tự động dừng khi chạm bình cảnh hoặc có sự kiện chặn."
+
+msgid "ui.focus.closed_door_until_bottleneck_title"
+msgstr "Bế quan tu luyện (đến bình cảnh, ~{p0} năm)"
+
+msgid "ui.focus.closed_door_tu_vi_gain"
+msgstr "+{p0} Tu vi"
+
+msgid "ui.focus.closed_door_upkeep"
+msgstr "-{p0} LT duy trì"
+
+msgid "ui.map.challenge_duel_foreseen_fight"
+msgstr "Khiêu chiến (luận kiếm dự kiến)"
+
+msgid "ui.first_steps.title"
+msgstr "Khởi Đầu"
+
+msgid "ui.first_steps.dismiss_tip"
+msgstr "Ẩn bảng Khởi Đầu trong kiếp này."
+
+msgid "ui.first_steps.step_focus"
+msgstr "Chọn Trọng Tâm mùa"
+
+msgid "ui.first_steps.step_focus_tip"
+msgstr "So sánh Tu luyện, Thám hiểm và các trọng tâm khác ở góc dưới phải, rồi nhấn Kết thúc mùa."
+
+msgid "ui.first_steps.step_abode"
+msgstr "Xem Động Phủ (A)"
+
+msgid "ui.first_steps.step_abode_tip"
+msgstr "Mở Động Phủ để kiểm tra Linh Điền, Luyện Đan và công trình."
+
+msgid "ui.first_steps.step_market"
+msgstr "Ghé Chợ"
+
+msgid "ui.first_steps.step_market_tip"
+msgstr "Xem gian hàng địa phương mua linh thảo, bí kíp, phù lục hoặc bán vật phẩm dư thừa."
+
+msgid "ui.first_steps.step_practice"
+msgstr "Thử Đấu Tập"
+
+msgid "ui.first_steps.step_practice_tip"
+msgstr "Thử trận pháp và công pháp trong trận Đấu Tập không rủi ro trước khi khiêu chiến đối thủ mạnh."
+
+msgid "ui.abode.brew_qty_max"
+msgstr "Tối đa"
+
+msgid "ui.abode.brew_batch_btn"
+msgstr "Luyện ×{p0}"
+
+msgid "ui.abode.brew_batch_confirm"
+msgstr "Luyện {p0} ×{p1} ({p2}% mỗi lần, {p3} LT/lần; tự dừng nếu hết dược liệu hoặc linh thạch)?"
+
+msgid "ui.market.sell_t1_surplus_btn"
+msgstr "Bán dư thừa T1 thường ({p0}, {p1})"
+
+msgid "ui.market.sell_t1_surplus_tip"
+msgstr "Bán các vật phẩm Bậc 1 thường dư thừa (loại trừ đồ đang mặc, bản mệnh, khóa, giữ lại, danh phẩm/bộ, Phù Bảo và linh thảo đang cần trồng/luyện)."
+
+msgid "ui.market.sell_t1_surplus_confirm"
+msgstr "Bán {p0} chồng dư thừa T1 thường ({p1} vật phẩm) thu về ~{p2}?"
+
+msgid "ui.market.sell_t1_surplus_confirm_btn"
+msgstr "Xác nhận bán loạt"
+
+msgid "ui.market.sell_t1_surplus_none"
+msgstr "Không có vật phẩm T1 thường dư thừa để bán."
+
+msgid "ui.sect.search_roster"
+msgstr "Tìm đồng môn (Ctrl+F)…"
+
+msgid "ui.sect.sort_realm"
+msgstr "Cảnh giới"
+
+msgid "ui.sect.sort_rank"
+msgstr "Chức vị"
+
+msgid "ui.sect.sort_attitude"
+msgstr "Hảo cảm"
+
+msgid "ui.quests.sort_expiry"
+msgstr "Hạn chót"
+
+msgid "ui.quests.sort_reward"
+msgstr "Phần thưởng"
+
+msgid "ui.quests.sort_realm"
+msgstr "Cảnh giới"
+
+msgid "ui.auction.star_lot"
+msgstr "Theo dõi"
+
+msgid "ui.auction.starred_lot"
+msgstr "Đang theo dõi"
+
+msgid "ui.auction.skip_to_starred"
+msgstr "Tua đến lô theo dõi"
+
+msgid "ui.auction.skip_to_starred_tip"
+msgstr "Tự động bỏ qua các lô không đánh dấu cho đến lô theo dõi kế tiếp."
+
+msgid "ui.auction.skipping_to_starred"
+msgstr "Đang tua đến lô theo dõi…"
+
+msgid "ui.auction.search_lots"
+msgstr "Tìm lô đấu giá (Ctrl+F)…"
+
+msgid "ui.barter.search_items"
+msgstr "Tìm vật phẩm (Ctrl+F)…"
+
+msgid "ui.beasts.search_beasts"
+msgstr "Tìm linh thú & linh trùng (Ctrl+F)…"
+
+msgid "history.interaction_call_favour"
+msgstr "{actor} đòi ân tình từ {target}."
+
+msgid "ui.char.call_favour.choose_boon"
+msgstr "Chọn ân huệ đòi hoàn:"
+
+msgid "ui.char.call_favour.settle_owed_favour"
+msgstr "Thanh toán ân tình đang nợ:"
+
+msgid "ui.char.call_favour.boon_sect_intro"
+msgstr "Tiến cử nhập tông (+15 danh vọng)"
+
+msgid "ui.char.call_favour.boon_trade_boon"
+msgstr "Ưu đãi giao dịch & gia tộc hậu thuẫn (giảm giá + 10 Trợ Giúp/Giao Dịch)"
+
+msgid "ui.char.call_favour.boon_guide"
+msgstr "Chỉ điểm đường tắt địa phương"
+
+msgid "ui.char.call_favour.boon_insight"
+msgstr "Chỉ điểm tu hành (+15% tốc độ tu luyện mùa tới, -3 tâm ma)"
+
+msgid "ui.char.call_favour.source_favour"
+msgstr "Ân tình kết nghĩa đang nợ"
+
+msgid "ui.char.call_favour.source_debt"
+msgstr "Nợ ân tình chưa trả"
+
+msgid "ui.char.call_favour.source_spared"
+msgstr "Ơn tha mạng chưa báo"
+
+msgid "ui.char.call_favour.buff_title"
+msgstr "Đòi ân tình: {npc}"
+
+msgid "history.sect_works"
+msgstr "{sect} xây {work} cấp {level} tại {province}."
+
+msgid "history.discovery_place"
+msgstr "{actor} tìm thấy {place}."
+
+msgid "history.secret_found"
+msgstr "{actor} tìm thấy một bí mật nhỏ."
+
+msgid "history.tie_end_part"
+msgstr "Mối nhân duyên ({part}) giữa {a} và {b} đã kết thúc ({reason})."
+
+msgid "history.tie_end"
+msgstr "Mọi nhân duyên giữa {a} và {b} đã chấm dứt ({reason})."
+
+msgid "ui.sect.diplomacy.actions_heading"
+msgstr "Ngoại Giao Trưởng Lão & Tiền Tuyến"
+
+msgid "ui.sect.diplomacy.action_rally"
+msgstr "Dựng Chiến Kỳ — {sect}"
+
+msgid "ui.sect.diplomacy.action_truce"
+msgstr "Nghị Hòa Đình Chiến — {sect}"
+
+msgid "ui.sect.diplomacy.action_envoy"
+msgstr "Phái Sứ Kết Minh — {sect}"
+
+msgid "ui.sect.diplomacy.desc_rally"
+msgstr "Chiến tích +{shift} · +{contrib} cống hiến · Tốn {stones} linh thạch"
+
+msgid "ui.sect.diplomacy.desc_truce"
+msgstr "Điều đình đình chiến {seasons} mùa · Tốn {contrib} cống hiến, {stones} linh thạch"
+
+msgid "ui.sect.diplomacy.desc_envoy"
+msgstr "Hảo cảm +{gain} ({att}/{line}) · Tốn {contrib} cống hiến, {stones} linh thạch"
+
+msgid "ui.sect.diplomacy.confirm_rally"
+msgstr "Xuất {stones} linh thạch dựng chiến kỳ đối đầu {sect}? Xoay chuyển +{shift} chiến tích và nhận +{contrib} cống hiến."
+
+msgid "ui.sect.diplomacy.confirm_truce"
+msgstr "Dùng {contrib} cống hiến và {stones} linh thạch đề nghị đình chiến {seasons} mùa với {sect}?"
+
+msgid "ui.sect.diplomacy.confirm_envoy"
+msgstr "Dùng {contrib} cống hiến và {stones} linh thạch phái sứ sang {sect} (+{gain} hảo cảm)?"
+
+msgid "ui.sect.diplomacy.reason_rank"
+msgstr "Cần chức vị {rank} trở lên"
+
+msgid "ui.sect.diplomacy.reason_cooldown"
+msgstr "Hồi chiêu: còn {seasons} mùa"
+
+msgid "ui.sect.diplomacy.reason_contrib"
+msgstr "Cần {need} cống hiến (hiện có {have})"
+
+msgid "ui.sect.diplomacy.reason_stones"
+msgstr "Cần {need} linh thạch (hiện có {have})"
+
+msgid "ui.sect.diplomacy.reason_truce_score"
+msgstr "Địch đang chiếm ưu thế (Chiến tích {score})"
+
+msgid "ui.sect.diplomacy.reason_hostile"
+msgstr "Danh vọng tông môn đang thù địch"
+
+msgid "ui.sect.diplomacy.btn_rally"
+msgstr "Dựng Chiến Kỳ"
+
+msgid "ui.sect.diplomacy.btn_truce"
+msgstr "Nghị Hòa"
+
+msgid "ui.sect.diplomacy.btn_envoy"
+msgstr "Phái Sứ Giả"
+
+msgid "history.sect_truce_brokered"
+msgstr "{actor} đứng ra điều đình, giúp {s1} và {s2} ký kết đình chiến {seasons} mùa."
+
+msgid "history.sect_war_rally"
+msgstr "{actor} dựng chiến kỳ tiền tuyến cho {s1} trước {s2}, xoay chuyển cục diện (+{shift} chiến tích)."
+
+msgid "history.sect_pact_envoy"
+msgstr "{actor} thay mặt {s1} đi sứ kết giao với {s2} (+{delta} hảo cảm)."
+
+msgid "history.sect_pact_envoy_sealed"
+msgstr "{actor} thay mặt {s1} đi sứ sang {s2}, chính thức kết thành minh ước."
+
+msgid "history.era_dao_congress"
+msgstr "Năm {year}, {sect} mở Đại Hội Luận Đạo tại {place}, quy tụ trưởng lão khắp Cửu Châu cùng biện luận đại đạo."
+
+msgid "history.era_apex_cultivator"
+msgstr "Năm {year}, uy áp chấn động thiên hạ của {actor} ({realm}) dâng trào tại {place}, khai mở khí tượng một bậc trụ cột mới."
+
+msgid "history.era_spirit_vein_surge"
+msgstr "Năm {year}, linh mạch cổ xưa tại {place} thuộc {region} bỗng bộc phát linh triều, khơi dậy làn sóng tranh đoạt và thám hiểm mới."
+
+msgid "history.era_frontier_omen"
+msgstr "Năm {year}, dị tượng hư không rung chuyển biên cảnh {region} quanh {place}, dấy lên lời đồn về một hồi biên cương kiếp nạn sắp giáng lâm."
+
+msgid "history.player_ascended"
+msgstr "Năm {year}, {actor} phá toái hư không phía trên {place}, phi thăng Thượng Giới trong ánh hào quang vạn trượng."
+
+msgid "ui.succession.ascended_title"
+msgstr "Phi Thăng & Kế Thừa"
+
+msgid "ui.succession.ascended_scroll"
+msgstr "Phi Thăng Kim Bảng"
+
+msgid "ui.succession.ascended_banner"
+msgstr "Phi Thăng Thượng Giới — +{p0} Nghiệp Duyên Phi Thăng"
+
+msgid "ui.succession.ascended_banner_plain"
+msgstr "Phi Thăng Thượng Giới"
+
+msgid "ui.succession.ascended_epitaph"
+msgstr "{p0}, bậc {p1}, ở tuổi {p2} vào {p3} đã phá toái hư không phi thăng Thượng Giới, để lại truyền thuyết bất hủ khắp đại lục."

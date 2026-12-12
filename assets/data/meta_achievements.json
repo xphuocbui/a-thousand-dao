@@ -14,6 +14,8 @@
     {"id": "ket_dan", "category": "realms_roots", "name": "Kết Thành Kim Đan", "desc": "Reach Core Formation (Kết Đan).", "condition": {"type": "realm", "realm": "ket_dan"}},
     {"id": "nguyen_anh", "category": "realms_roots", "name": "Nguyên Anh Xuất Thế", "desc": "Reach Nascent Soul (Nguyên Anh).", "condition": {"type": "realm", "realm": "nguyen_anh"}},
     {"id": "hoa_than", "category": "realms_roots", "name": "Hóa Thần Đăng Đỉnh", "desc": "Reach Deity Transformation (Hóa Thần).", "condition": {"type": "realm", "realm": "hoa_than"}},
+    {"id": "hoa_than_dai_vien_man", "category": "realms_roots", "name": "Hóa Thần Đại Viên Mãn", "desc": "Reach the absolute pinnacle of Deity Transformation (Hóa Thần Đại Viên Mãn, Lv 110).", "condition": {"type": "milestone", "milestone": "hoa_than_pinnacle_110"}},
+    {"id": "phi_thang_thuong_gioi", "category": "realms_roots", "name": "Phi Thăng Thượng Giới", "desc": "Shatter the mortal firmament at Lv 110 Deity Transformation and ascend to the Upper Realm.", "condition": {"type": "milestone", "milestone": "ascended_upper_realm"}},
     {"id": "thieu_nien_truc_co", "category": "realms_roots", "name": "Thiếu Niên Trúc Cơ", "desc": "Reach Foundation Establishment (Trúc Cơ) by age 45.", "condition": {"type": "realm", "realm": "truc_co", "max_age": 45}},
     {"id": "ngu_hanh_ket_dan", "category": "realms_roots", "name": "Ngũ Hành Viên Mãn", "desc": "Reach Core Formation (Kết Đan) with all five basic elements.", "condition": {"type": "realm", "realm": "ket_dan", "min_elements": 5}},
     {"id": "truong_tho", "category": "realms_roots", "name": "Trường Thọ", "desc": "Live to age 300.", "condition": {"type": "age", "age": 300}},

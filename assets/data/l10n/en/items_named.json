@@ -2926,6 +2926,54 @@
     "s3-d8-current-riders-mile-boots": {
       "name": "Current-Rider's Mile-Boots (Thừa Lưu Thiên Lý Ngoa)",
       "lore": "Supple crane-hide riding boots stitched with pale wind-thread for Sở Cửu Tiêu's long diplomatic circuits across Cửu Cao. Every mile spent reading crosswinds turns into lighter footwork and sharper recovery when a blow misses."
+    },
+    "body-ironwood-ridge-staff": {
+      "name": "Ironwood Ridge Staff (Thiết Mộc Cương Côn)",
+      "lore": "Turned from century-seasoned highland ironwood and shod at both ends with bronze ferrules. Mountain couriers prize its balance for sweeping aside cliff-road bandits without drawing blood."
+    },
+    "earth-ridge-pillar-staff": {
+      "name": "Ridge-Pillar Earth Staff (Sơn Trụ Định Địa Côn)",
+      "lore": "Carved from a dense basalt vein-core and weighted with ground-anchoring runes along the lower ferrule. When planted upright, the staff drinks tremors from the soil and returns them as a staggering downward blow."
+    },
+    "metal-cloud-parting-staff": {
+      "name": "Cloud-Parting Iron Staff (Phá Vân Huyền Thiết Côn)",
+      "lore": "Nine bands of meteoric black iron shrink-fitted over a hollow star-steel spine. Swung overhead at full qi, the vents along its crown whistle like a mountain gale splitting low stormclouds."
+    },
+    "blade-silver-tassel-spear": {
+      "name": "Silver-Tassel Frontier Spear (Ngân Anh Biên Thương)",
+      "lore": "A supple white-waxwood shaft tipped with a willow-leaf cold-steel point and weighted by a horsehair silver tassel. Frontier patrol disciples drill its sweeping haft-turn until the tassel blurs into a ring."
+    },
+    "wood-heartwood-thorn-spear": {
+      "name": "Heartwood Thorn Spear (Tâm Mộc Kinh Thương)",
+      "lore": "Grown rather than forged from the petrified heart-branch of an old venom-thorn tree, its spiral ridges weep faint emerald sap when fed Wood qi. Wounds it opens linger long after the thrust withdraws."
+    },
+    "fire-cinnabar-flame-lance": {
+      "name": "Cinnabar Flame Lance (Chu Sa Liệt Diễm Thương)",
+      "lore": "Tempered over a southern volcanic vent and inlaid with ground cinnabar along three blood-grooves. Each forward lunge leaves a tail of glowing sparks that ignites the target’s protective ward."
+    },
+    "blade-horn-string-bow": {
+      "name": "Horn-String Watch Bow (Giác Huyền Tuần Cung)",
+      "lore": "Laminated from mountain-ox horn and braided spirit-beast sinew for watchtower archers guarding caravan passes. Its steady draw pins down swift prey before a close skirmish can begin."
+    },
+    "blade-feathered-reed-bow": {
+      "name": "Feathered-Reed Recurve Bow (Vũ Lô Liên Tiễn Cung)",
+      "lore": "A light lake-reed composite recurve lacquered against river mist. Veteran marsh hunters nock a second shaft before the first arrow’s fletching clears the riser, turning every opening into a cascade."
+    },
+    "metal-ridge-piercer-bow": {
+      "name": "Ridge-Piercer Star Bow (Xuyên Sơn Tinh Thiết Cung)",
+      "lore": "Forged with spring-tempered star-iron limbs that require Core-forged strength merely to brace. Loosed at full draw, its heavy shafts punch clean through layered stone wards and iron shields alike."
+    },
+    "earth-quarry-maul-hammer": {
+      "name": "Quarry-Gate Stone Maul (Thạch Quan Địa Chùy)",
+      "lore": "A square-faced granite-iron maul originally swung to dress spirit-stone quarry blocks. Its blunt momentum rattles enemy stances and cracks brittle defensive talismans in one heavy fall."
+    },
+    "metal-sunder-anvil-hammer": {
+      "name": "Sunder-Anvil Smithing Hammer (Toái Châm Đoán Chùy)",
+      "lore": "Balanced like a master refiner’s fuller hammer, with a chamfered peen etched to bite into fractured metal seams. Every strike tests the foe’s armour until accumulated stress shatters all at once."
+    },
+    "earth-strata-breaker-hammer": {
+      "name": "Strata-Breaker Mountain Maul (Tầng Nham Trấn Nhạc Chùy)",
+      "lore": "Cast in seven compressed layers of deep-earth bronze that ring like a temple bell upon impact. The longer an Earth cultivator trades blows with it, the heavier each successive drop becomes."
     }
   }
 }

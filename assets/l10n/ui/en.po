@@ -611,10 +611,10 @@ msgid "odds.w6.badge"
 msgstr "[!] Concealed Talismans"
 
 msgid "odds.w6.caution_ambush"
-msgstr "Caution (W6): Enemy carries concealed talismans or a Phù Bảo; expect sudden burst or ward surges."
+msgstr "Caution: Enemy carries concealed talismans or a Phù Bảo; expect sudden burst or ward surges."
 
 msgid "odds.w6.caution_foreseen"
-msgstr "Caution (W6): Opponent is known to carry concealed talismans or a Phù Bảo."
+msgstr "Caution: Opponent is known to carry concealed talismans or a Phù Bảo."
 
 msgid "realm.0"
 msgstr "Qi Refining"
@@ -1053,7 +1053,7 @@ msgid "ui.abode.season_2"
 msgstr "season"
 
 msgid "ui.abode.seed_purchases_blocked_w2_rarity_market_gate"
-msgstr "seed purchases blocked (W2 rarity/market gate)"
+msgstr "seed purchases blocked (rarity/market gate)"
 
 msgid "ui.abode.sleep"
 msgstr "Sleep"
@@ -1224,7 +1224,7 @@ msgid "ui.achievements.header.tip"
 msgstr "Achievements record cultivation milestones in your profile outside save slots and never roll back on reload. Strictly badge-only."
 
 msgid "ui.achievements.reason.cheated"
-msgstr "Debug commands, buildgen, or --set overrides were used in this playthrough: achievements are disabled."
+msgstr "Debug tools or console overrides were used in this playthrough: achievements are disabled."
 
 msgid "ui.achievements.reason.continue_mode"
 msgstr "Continue mode playthrough: One Life prestige achievements are unavailable."
@@ -2346,7 +2346,7 @@ msgid "ui.beasts.companion_vitality_endurance"
 msgstr "Companion Vitality / Endurance"
 
 msgid "ui.beasts.companion_vitality_endurance_companion_healt"
-msgstr "Companion Vitality / Endurance (companion_health_pct)"
+msgstr "Companion Vitality / Endurance"
 
 msgid "ui.beasts.companions_held_for_succession_read_only"
 msgstr "Companions held for succession (read only)"
@@ -2811,10 +2811,10 @@ msgid "ui.beasts.spirit_insects_of"
 msgstr "Spirit Insects, {p0} of {p1}{p2}"
 
 msgid "ui.beasts.step_13b_order_1_natal_spirit_beast_2_remain"
-msgstr "Step 13b order: 1. Natal Spirit Beast → 2. remaining Spirit Beasts → 3. Insect Colonies"
+msgstr "Seasonal upkeep order: 1. Natal Spirit Beast → 2. remaining Spirit Beasts → 3. Insect Colonies"
 
 msgid "ui.beasts.step_13b_payment_order_1_natal_spirit_beast"
-msgstr "Step 13b payment order: 1. Natal Spirit Beast → 2. remaining Spirit Beasts → 3. Spirit Insect Colonies"
+msgstr "Seasonal payment order: 1. Natal Spirit Beast → 2. remaining Spirit Beasts → 3. Spirit Insect Colonies"
 
 msgid "ui.beasts.stone_substitute_3_5"
 msgstr "Stone Substitute (3.5×)"
@@ -5498,7 +5498,7 @@ msgid "ui.fight.inspect_r3"
 msgstr "Inspect (R3)"
 
 msgid "ui.fight.interrupted_on_stun_down_costs_are_unrefunde"
-msgstr "Interrupted on stun/down: costs are unrefunded and pb_ready_cd resets."
+msgstr "Interrupted on stun/down: costs are unrefunded and readiness cooldown resets."
 
 msgid "ui.fight.interval_s"
 msgstr "Interval {p0} s"
@@ -6371,7 +6371,7 @@ msgid "ui.map.a_new_life"
 msgstr "A new life"
 
 msgid "ui.map.a_rival_foundation_disciple_blocks_the_mount"
-msgstr "A rival Foundation disciple blocks the mountain pass with talisman slips tucked inside their sleeve.\n\nCompare a Foreseen confrontation (trial-fight win % with CI_95 & Alarm Array step-up) against a surprised Ambush clash (qualitative rating band ONLY, zero percent odds, plus non-spoiler W6 Talisman caution)."
+msgstr "A rival Foundation disciple blocks the mountain pass with talisman slips tucked inside their sleeve.\n\nCompare a Foreseen confrontation (trial-fight win % with confidence band & Alarm Array step-up) against a surprised Ambush clash (qualitative rating band ONLY, zero percent odds, plus non-spoiler Talisman caution)."
 
 msgid "ui.map.action_refused"
 msgstr "Action refused."
@@ -7652,7 +7652,7 @@ msgid "ui.mat_pick.eligible_inventory"
 msgstr "ELIGIBLE INVENTORY"
 
 msgid "ui.mat_pick.excludes_linh_thach_khoang_bound_reserved_pl"
-msgstr "Excludes linh_thach_khoang, bound, reserved, planted herbs, and breakthrough main herbs."
+msgstr "Excludes raw spirit stone ore, bound, reserved, planted herbs, and breakthrough main herbs."
 
 msgid "ui.mat_pick.f2_success_odds_breakdown"
 msgstr "F2 Success Odds Breakdown"
@@ -7691,7 +7691,7 @@ msgid "ui.mat_pick.odds_outcome_preview"
 msgstr "ODDS & OUTCOME PREVIEW"
 
 msgid "ui.mat_pick.on_failure_0_60_tier_unchanged_survivors_ins"
-msgstr "• On Failure (0.60×): Tier unchanged · Survivors: {p0} → {p1} insects · Materials & fuel spent · +10 pp Pity Insight (no Step 13b shock)"
+msgstr "• On Failure (0.60×): Tier unchanged · Survivors: {p0} → {p1} insects · Materials & fuel spent · +10 pp Pity Insight (no seasonal shock)"
 
 msgid "ui.mat_pick.on_failure_alive_injured_2_seasons_15_pp_ins"
 msgstr "• On Failure: Alive · Injured 2 seasons · +15 pp Insight (max 45 pp) · Materials & fuel spent."
@@ -12949,7 +12949,7 @@ msgid "ui.refining.natal.candidate_heading"
 msgstr "SELECTED CANDIDATE PREVIEW"
 
 msgid "ui.refining.natal.candidate_step9b"
-msgstr "Step 9b: First nourishment tick occurs next season (starts at 0 seasons, Active)."
+msgstr "First nourishment tick occurs next season (starts at 0 seasons, Active)."
 
 msgid "ui.refining.natal.candidate_target"
 msgstr "Target: {name} (Slot: {slot} · ATK {atk} · DEF {def})"
@@ -13009,7 +13009,7 @@ msgid "ui.refining.natal.state_paused"
 msgstr "Paused — unslotted"
 
 msgid "ui.refining.natal.state_tip_summary"
-msgstr "Step 9b pauses nourishment without resetting seasons if extra slots overflow; resumes automatically when a slot re-opens."
+msgstr "Nourishment pauses without resetting seasons if extra slots overflow; resumes automatically when a slot re-opens."
 
 msgid "ui.refining.natal.state_tip_title"
 msgstr "Natal Bond State"
@@ -13165,7 +13165,7 @@ msgid "ui.refining.r6.natal_prev_reset"
 msgstr "Previous Natal bond reset cleanly (+0 heart demon)."
 
 msgid "ui.refining.r6.natal_state"
-msgstr "State: Active · 0 years, 0 seasons (first nourishment tick next season via Step 9b)."
+msgstr "State: Active · 0 years, 0 seasons (first nourishment tick next season)."
 
 msgid "ui.refining.r6.natal_treasure"
 msgstr "Attuned Treasure: {name}"
@@ -14448,7 +14448,7 @@ msgid "ui.wiki.formation.src_starter"
 msgstr "Known to everyone (the starter)."
 
 msgid "ui.wiki.formation.src_special"
-msgstr "Not obtainable yet: it comes with a special place or person."
+msgstr "Obtained only through a fated site, high-rank sect teaching, or rare auction."
 
 msgid "ui.wiki.formation.src_manual_only"
 msgstr "Found only as a manual."
@@ -15735,3 +15735,867 @@ msgstr "Owned: {p0}"
 
 msgid "ui.wiki.controls_shortcuts"
 msgstr "Controls & Shortcuts"
+
+msgid "ui.menu.origin.tan_tu.tag"
+msgstr "Hardest · Rogue underdog"
+
+msgid "ui.menu.origin.tong_mon.tag"
+msgstr "Guided · Sect stipend & missions"
+
+msgid "ui.menu.origin.gia_toc.tag"
+msgstr "Gentlest · Clan wealth & herb field"
+
+msgid "ui.menu.one_life_save_rules"
+msgstr "F5 still quicksaves, but F9 Quick Load is disabled; reloading an older save after death voids One Life prestige."
+
+msgid "ui.menu.one_life_load_warning"
+msgstr "One Life: loading a prior save after death voids One Life prestige eligibility."
+
+msgid "ui.menu.reset_settings_defaults"
+msgstr "Reset to Defaults"
+
+msgid "ui.menu.reset_settings_defaults_tip"
+msgstr "Restores every setting on this page to its default value. Your language choice is kept."
+
+msgid "ui.menu.reset_settings_confirm"
+msgstr "Reset all settings to their defaults?"
+
+msgid "ui.menu.reset_settings_yes"
+msgstr "Reset"
+
+msgid "ui.menu.settings_reset_done"
+msgstr "Settings restored to defaults."
+
+msgid "ui.menu.credits"
+msgstr "Credits & Licenses"
+
+msgid "ui.menu.credits_tip"
+msgstr "Game credits, version and third-party open-source licenses."
+
+msgid "ui.credits.title_line"
+msgstr "Ten Thousand Daos · Vạn Đạo Trường Sinh"
+
+msgid "ui.credits.version"
+msgstr "Version {p0}"
+
+msgid "ui.credits.section_credits"
+msgstr "Credits"
+
+msgid "ui.credits.line_created"
+msgstr "Design, writing, art direction and development: the Ten Thousand Daos team."
+
+msgid "ui.credits.line_engine"
+msgstr "Made with the Godot Engine (godotengine.org), with native C++17 simulation cores (FightCore, WorldCore) built on godot-cpp."
+
+msgid "ui.credits.line_fonts"
+msgstr "Typefaces: Cormorant Garamond, Literata, Noto Serif CJK and Noto Sans Symbols 2, under the SIL Open Font License 1.1."
+
+msgid "ui.credits.line_thanks"
+msgstr "Thank you for playing. May your Dao endure ten thousand years."
+
+msgid "ui.credits.section_licenses"
+msgstr "Third-Party & Open-Source Licenses"
+
+msgid "ui.credits.licenses_intro"
+msgstr "This game uses the following open-source software and fonts. Their copyright notices and license terms are reproduced below and in THIRD_PARTY_LICENSES.txt."
+
+msgid "ui.credits.godot_components"
+msgstr "Godot Engine third-party components"
+
+msgid "ui.credits.show_full_texts"
+msgstr "Show full license texts"
+
+msgid "ui.credits.hide_full_texts"
+msgstr "Hide full license texts"
+
+msgid "ui.credits.license_label"
+msgstr "License: {p0}"
+
+msgid "ui.talisman.sealing_exhaustion"
+msgstr "Sealing Exhaustion"
+
+msgid "ui.talisman.sealing_exhaustion_step"
+msgstr "Sealing Exhaustion ({pct}, {seasons} seasons left)"
+
+msgid "ui.codex.phu_bao_pattern_title"
+msgstr "Phù Bảo Sealing Pattern (T{tier})"
+
+msgid "ui.codex.phu_bao_pattern_desc"
+msgstr "Talisman Treasure (Phù Bảo) sealing pattern for Tier {tier}."
+
+msgid "ui.codex.beast_family_desc"
+msgstr "Spirit Beast lineage."
+
+msgid "ui.codex.beast_family_desc_mount"
+msgstr "Spirit Beast lineage (mount-capable)."
+
+msgid "ui.codex.beast_family_desc_el"
+msgstr "Spirit Beast lineage ({element} affinity)."
+
+msgid "ui.codex.beast_family_desc_el_mount"
+msgstr "Spirit Beast lineage ({element} affinity, mount-capable)."
+
+msgid "ui.codex.insect_species_desc"
+msgstr "Spirit Insect colony species."
+
+msgid "ui.codex.insect_species_desc_el"
+msgstr "Spirit Insect colony species ({element} affinity)."
+
+msgid "ui.codex.secret_where_region"
+msgstr "within {region}"
+
+msgid "ui.codex.secret_where_continent"
+msgstr "across the continent"
+
+msgid "ui.codex.secret_kind.secret_realm"
+msgstr "Secret Domain (Bí Cảnh)"
+
+msgid "ui.codex.secret_kind.ruin"
+msgstr "Ancient Ruin (Cổ Di Tích)"
+
+msgid "ui.codex.secret_kind.abode"
+msgstr "Hidden Cave Abode (Ẩn Động Phủ)"
+
+msgid "ui.codex.secret_kind.blessed_large"
+msgstr "Great Blessed Land (Đại Phúc Địa)"
+
+msgid "ui.codex.secret_kind.blessed_small"
+msgstr "Blessed Land (Phúc Địa)"
+
+msgid "ui.codex.secret_kind.pocket_vein"
+msgstr "Pocket Spirit Vein (Tán Linh Mạch)"
+
+msgid "ui.codex.secret_kind.rare_herb_patch"
+msgstr "Rare Spirit Herb Patch (Linh Thảo Ẩn Mạch)"
+
+msgid "ui.codex.secret_kind.buried_cache"
+msgstr "Buried Cultivator Cache (Cổ Tàng Bảo)"
+
+msgid "ui.codex.secret_kind.hidden_spring"
+msgstr "Hidden Spirit Spring (Ẩn Linh Tuyền)"
+
+msgid "ui.codex.secret_desc.secret_realm"
+msgstr "A sealed Secret Domain rumoured to open {where}."
+
+msgid "ui.codex.secret_desc.ruin"
+msgstr "Weathered remnants of an elder sect or stronghold hidden {where}."
+
+msgid "ui.codex.secret_desc.abode"
+msgstr "A concealed cultivator's cave abode tucked away {where}."
+
+msgid "ui.codex.secret_desc.blessed_large"
+msgstr "A major spirit-vein blessed land hidden {where}."
+
+msgid "ui.codex.secret_desc.blessed_small"
+msgstr "A quiet minor blessed land sheltered {where}."
+
+msgid "ui.codex.secret_desc.pocket_vein"
+msgstr "A concealed pocket spirit vein rumoured {where}."
+
+msgid "ui.codex.secret_desc.rare_herb_patch"
+msgstr "A wild cluster of rare spirit herbs growing unseen {where}."
+
+msgid "ui.codex.secret_desc.buried_cache"
+msgstr "A forgotten cultivator's cache buried {where}."
+
+msgid "ui.codex.secret_desc.hidden_spring"
+msgstr "A secluded spirit spring welling up {where}."
+
+msgid "ui.codex.secret_desc.default"
+msgstr "A hidden site rumoured {where}."
+
+msgid "ui.sect.diplomacy"
+msgstr "Diplomacy & Wars"
+
+msgid "ui.sect.diplomacy_at_peace"
+msgstr "At peace — no active wars, pacts, truces, or feuds."
+
+msgid "ui.sect.diplomacy_wars"
+msgstr "Active Wars"
+
+msgid "ui.sect.diplomacy_allies"
+msgstr "Pact Allies"
+
+msgid "ui.sect.diplomacy_truces"
+msgstr "Truces"
+
+msgid "ui.sect.diplomacy_rivals"
+msgstr "Feuds & Rivals"
+
+msgid "ui.sect.diplomacy_war_attacker"
+msgstr "Offensive"
+
+msgid "ui.sect.diplomacy_war_defender"
+msgstr "Defensive"
+
+msgid "ui.sect.diplomacy_war_row"
+msgstr "{role} · Warscore {score}/{threshold} · Yr {year}"
+
+msgid "ui.sect.diplomacy_war_row_goal"
+msgstr "{role} ({goal}) · Warscore {score}/{threshold} · Yr {year}"
+
+msgid "ui.sect.diplomacy_truce_seasons"
+msgstr "{seasons} seasons left"
+
+msgid "ui.sect.diplomacy_truce_years"
+msgstr "{years} yr ({seasons} seasons) left"
+
+msgid "ui.sect.diplomacy_attitude"
+msgstr "Attitude {att}"
+
+msgid "ui.sect.diplomacy_badge_at_war"
+msgstr "At War ({count})"
+
+msgid "ui.sect.diplomacy_goal_compact"
+msgstr "Compact Enforcement"
+
+msgid "ui.sect.diplomacy_goal_border"
+msgstr "Border Clash"
+
+msgid "ui.sect.diplomacy_goal_rebellion"
+msgstr "Vassal Rebellion"
+
+msgid "ui.dao_do.way_nodes_permanent_note"
+msgstr "Way nodes are permanent once awakened and cannot be unallocated."
+
+msgid "history.sect_founded_new"
+msgstr "{founder} founded {sect} at {place} as a vassal of {lord}."
+
+msgid "history.sect_pact"
+msgstr "{s1} and {s2} sealed a pact of alliance."
+
+msgid "history.sect_feud"
+msgstr "{s1} and {s2} turned bitter rivals in open feud."
+
+msgid "history.sect_war_compact_enforce"
+msgstr "{s1} marched against {s2} to enforce the Great Compact."
+
+msgid "history.sect_war_declared"
+msgstr "{s1} declared war on {s2}, targeting {goal}."
+
+msgid "history.sect_truce_forced"
+msgstr "{s1} compelled {s2} and {s3} to lay down arms in truce."
+
+msgid "history.sect_war_won_compact_fine"
+msgstr "{s1} defeated {s2}, enforcing a truce and a Compact fine of {amount} Spirit Stones."
+
+msgid "history.sect_war_won_compact"
+msgstr "{s1} defeated {s2} and enforced a Compact truce."
+
+msgid "history.sect_war_won_border_fine"
+msgstr "{s1} prevailed over {s2} in a border clash, claiming {amount} Spirit Stones in indemnity."
+
+msgid "history.sect_war_won_border"
+msgstr "{s1} prevailed over {s2} in a border clash."
+
+msgid "history.sect_war_won_conquest"
+msgstr "{s1} defeated {s2} and seized {goal}."
+
+msgid "history.rebellion_crushed"
+msgstr "{s1} crushed the rebellion of {s2}."
+
+msgid "history.sect_war_failed"
+msgstr "{s1}'s campaign against {s2} ended in failure."
+
+msgid "history.sect_truce"
+msgstr "{s1} and {s2} agreed to a truce."
+
+msgid "history.sect_fallen"
+msgstr "{s1} collapsed and fell into ruin."
+
+msgid "history.vassal_new_lord"
+msgstr "{s1} broke with {s2} and pledged fealty to {s3}."
+
+msgid "history.vassal_rebellion"
+msgstr "{s1} rose in rebellion against {s2}."
+
+msgid "history.realm_opened"
+msgstr "The gates of {place} opened for {seasons} seasons."
+
+msgid "history.realm_closed"
+msgstr "The gates of {place} sealed shut once more."
+
+msgid "history.territory_change_conquest"
+msgstr "{place} fell to {sect} by conquest."
+
+msgid "history.territory_change_simple"
+msgstr "{place} passed into the hands of {sect}."
+
+msgid "history.territory_change"
+msgstr "{place} passed to {sect} ({cause})."
+
+msgid "history.land_scar_simple"
+msgstr "The spirit veins of {place} were permanently scarred."
+
+msgid "history.land_scar"
+msgstr "The land at {place} was scarred by {cause}."
+
+msgid "history.province_blight"
+msgstr "Blight swept across {province}, withering its herb fields."
+
+msgid "history.province_raid"
+msgstr "Raiders struck {province}, disrupting local trade and production."
+
+msgid "history.province_beast_tide"
+msgstr "A Beast Tide surged into {province}, battering its defenses."
+
+msgid "history.province_event"
+msgstr "An upheaval ({source}) struck {province}."
+
+msgid "history.interaction_meet"
+msgstr "{actor} met {target} at {place}."
+
+msgid "history.interaction_gift"
+msgstr "{actor} gifted {item} to {target}."
+
+msgid "history.interaction_taught_manual"
+msgstr "{actor} received instruction in {lesson} from {target}."
+
+msgid "history.interaction_taught_insight"
+msgstr "{actor} received cultivation insight (+{pct}%) from {target}."
+
+msgid "history.interaction_loan"
+msgstr "{actor} borrowed {amount} Spirit Stones from {target}."
+
+msgid "history.interaction_guide"
+msgstr "{target} guided {actor} along the road."
+
+msgid "history.interaction_sect_intro"
+msgstr "{target} recommended {actor} to {sect}."
+
+msgid "history.interaction_spar_win"
+msgstr "{actor} sparred with {target} and prevailed."
+
+msgid "history.interaction_spar_lose"
+msgstr "{actor} sparred with {target} and fell short."
+
+msgid "history.interaction_challenge_win"
+msgstr "{actor} challenged {target} to a bout and prevailed."
+
+msgid "history.interaction_challenge_lose"
+msgstr "{actor} challenged {target} to a bout and was bested."
+
+msgid "history.interaction_threaten"
+msgstr "{actor} intimidated {target} and seized {amount} Spirit Stones."
+
+msgid "history.interaction_threaten_fail"
+msgstr "{actor} failed to intimidate {target}."
+
+msgid "history.interaction_provoke"
+msgstr "{actor} provoked {target} at {place}."
+
+msgid "history.interaction_enmity"
+msgstr "{actor} severed ties and declared enmity with {target}."
+
+msgid "history.interaction_bond_companion"
+msgstr "{actor} formed a Companion bond with {target}."
+
+msgid "history.interaction_bond_ket_nghia"
+msgstr "{actor} swore brotherhood (Kết Nghĩa) with {target}."
+
+msgid "history.interaction_bond_su_do"
+msgstr "{actor} became the disciple of Master {target}."
+
+msgid "history.interaction_bond_dao_lu"
+msgstr "{actor} became Dao Companions (Đạo Lữ) with {target}."
+
+msgid "history.interaction_bond"
+msgstr "{actor} formed a lasting bond with {target}."
+
+msgid "history.interaction_repay_loan"
+msgstr "{actor} repaid a loan of {amount} Spirit Stones to {target}."
+
+msgid "history.interaction_repay_favour"
+msgstr "{actor} repaid a favour owed to {target}."
+
+msgid "history.interaction_repay_debt"
+msgstr "{actor} settled a debt of gratitude with {target}."
+
+msgid "history.interaction_tempt"
+msgstr "{actor} tempted {target} toward the demonic path."
+
+msgid "history.interaction_dual_cultivation"
+msgstr "{actor} practiced dual cultivation with {target}."
+
+msgid "history.interaction_counsel"
+msgstr "{actor} sought spiritual counsel from {target}."
+
+msgid "history.interaction_trade_curio"
+msgstr "{actor} gifted the curio {item} to {target} in exchange for a debt of gratitude."
+
+msgid "history.loan_overdue"
+msgstr "{borrower}'s loan of {amount} Spirit Stones from {lender} fell overdue."
+
+msgid "history.loan_written_off"
+msgstr "A loan of {amount} Spirit Stones between {borrower} and {lender} was written off following a death."
+
+msgid "history.dao_capstone"
+msgstr "{actor} comprehended {node_name} in {way_name}."
+
+msgid "history.npc_dao_way"
+msgstr "{actor} comprehended {way_name}."
+
+msgid "history.abode_opened"
+msgstr "{actor} established a Cave Abode in {region}."
+
+msgid "history.abode_claimed"
+msgstr "{actor} claimed the Cave Abode at {place}."
+
+msgid "history.dao_slip_resonance"
+msgstr "{actor} resonated with a Dao Comprehension Slip."
+
+msgid "history.dao_glimpse_slip"
+msgstr "{actor} studied {item}, drawing a Dao Glimpse."
+
+msgid "history.dao_do_mastery"
+msgstr "{actor} attuned Cluster Mastery: {masteries}."
+
+msgid "history.dao_glimpse"
+msgstr "{actor} glimpsed {way_name}."
+
+msgid "history.story_choice_success"
+msgstr "{title} — {choice}: Succeeded."
+
+msgid "history.story_choice_failure"
+msgstr "{title} — {choice}: Failed."
+
+msgid "history.story_end_done"
+msgstr "Story '{story_name}' concluded."
+
+msgid "history.story_end_failed"
+msgstr "Story '{story_name}' ended in failure."
+
+msgid "history.story_end_timed_out"
+msgstr "Story '{story_name}' slipped away with the passing seasons."
+
+msgid "history.player_perk_committed"
+msgstr "{a} awakened a Destiny Perk."
+
+msgid "history.player_discarded_artifact"
+msgstr "{a} discarded {item}."
+
+msgid "history.player_beast_advance"
+msgstr "{a}'s Spirit Beast {b} advanced to a higher stage."
+
+msgid "history.player_swarm_sovereign"
+msgstr "{a} awakened a Swarm Sovereign."
+
+msgid "history.player_pledge_great_project"
+msgstr "{a} pledged Spirit Stones to the Great Project at {place}."
+
+msgid "history.player_start_great_project_work"
+msgstr "{a} initiated Great Project construction at {place}."
+
+msgid "history.player_commission_own_great_project"
+msgstr "{a} commissioned a personal Great Project at {place}."
+
+msgid "history.player_tier_raised"
+msgstr "{a} elevated {item} to a higher tier."
+
+msgid "history.player_commissioned_tier_raise"
+msgstr "{a} commissioned a master refiner to elevate {item}."
+
+msgid "ui.formation.rule.mod"
+msgstr "{val} {stat}"
+
+msgid "ui.formation.rule.mod_scoped"
+msgstr "{val} {stat} ({tags} arts)"
+
+msgid "ui.formation.rule.adj_mod"
+msgstr "{val} {stat} beside {tag} arts"
+
+msgid "ui.formation.rule.gate_cycle"
+msgstr "fires only on pulse {pulse} of every {period}"
+
+msgid "ui.formation.rule.gate"
+msgstr "holds until {metric} {op} {value}"
+
+msgid "ui.formation.rule.gate_own"
+msgstr "holds until your {metric} {op} {value}"
+
+msgid "ui.formation.rule.gate_foe"
+msgstr "holds until the foe's {metric} {op} {value}"
+
+msgid "ui.formation.rule.seconds"
+msgstr "{num}s"
+
+msgid "ui.formation.rule.key.damage_pct"
+msgstr "damage"
+
+msgid "ui.formation.rule.key.art_speed_pct"
+msgstr "art speed"
+
+msgid "ui.formation.rule.key.art_cost_pct"
+msgstr "art cost"
+
+msgid "ui.formation.rule.read.hp_share"
+msgstr "health"
+
+msgid "ui.formation.rule.read.hp_missing_share"
+msgstr "health lost"
+
+msgid "ui.formation.rule.read.qi_share"
+msgstr "linh lực"
+
+msgid "ui.formation.rule.read.curses"
+msgstr "curses"
+
+msgid "ui.formation.rule.read.distinct_statuses"
+msgstr "statuses"
+
+msgid "ui.formation.rule.read.body_shield_share"
+msgstr "body shield"
+
+msgid "ui.formation.rule.read.since_hit"
+msgstr "seconds since you were hit"
+
+msgid "ui.formation.rule.read.buff_elements"
+msgstr "elemental buffs"
+
+msgid "ui.formation.rule.read.time"
+msgstr "the fight's time"
+
+msgid "ui.formation.rule.tag.bell"
+msgstr "bell"
+
+msgid "ui.formation.rule.tag.body"
+msgstr "body"
+
+msgid "ui.formation.rule.tag.bulwark"
+msgstr "bulwark"
+
+msgid "ui.formation.rule.tag.chaos"
+msgstr "chaos"
+
+msgid "ui.formation.rule.tag.cold"
+msgstr "cold"
+
+msgid "ui.formation.rule.tag.control"
+msgstr "control"
+
+msgid "ui.formation.rule.tag.curse"
+msgstr "curse"
+
+msgid "ui.formation.rule.tag.earth"
+msgstr "earth"
+
+msgid "ui.formation.rule.tag.fire"
+msgstr "fire"
+
+msgid "ui.formation.rule.tag.heal"
+msgstr "heal"
+
+msgid "ui.formation.rule.tag.heavy"
+msgstr "heavy"
+
+msgid "ui.formation.rule.tag.lightning"
+msgstr "lightning"
+
+msgid "ui.formation.rule.tag.metal"
+msgstr "metal"
+
+msgid "ui.formation.rule.tag.poison"
+msgstr "poison"
+
+msgid "ui.formation.rule.tag.quick"
+msgstr "quick"
+
+msgid "ui.formation.rule.tag.seal"
+msgstr "seal"
+
+msgid "ui.formation.rule.tag.song"
+msgstr "song"
+
+msgid "ui.formation.rule.tag.spear"
+msgstr "spear"
+
+msgid "ui.formation.rule.tag.summon"
+msgstr "summon"
+
+msgid "ui.formation.rule.tag.sword"
+msgstr "sword"
+
+msgid "ui.formation.rule.tag.ward"
+msgstr "ward"
+
+msgid "ui.formation.rule.tag.water"
+msgstr "water"
+
+msgid "ui.formation.rule.tag.wind"
+msgstr "wind"
+
+msgid "ui.formation.rule.tag.wood"
+msgstr "wood"
+
+msgid "ui.perk.rolled_roots_label"
+msgstr "Spiritual Roots"
+
+msgid "ui.perk.rolled_talents_label"
+msgstr "Aptitude"
+
+msgid "ui.perk.rolled_summary_tip"
+msgstr "Your rolled Spiritual Roots and Aptitude for this life — use this to pick a synergistic Destiny Perk."
+
+msgid "ui.focus.until_bottleneck"
+msgstr "To Bottleneck"
+
+msgid "ui.focus.until_bottleneck_tip"
+msgstr "Estimated {p0} yr ({p1} seasons) to reach your realm bottleneck. Stops automatically on bottleneck or any blocking event."
+
+msgid "ui.focus.closed_door_until_bottleneck_title"
+msgstr "Closed-door retreat (to bottleneck, ~{p0} yr)"
+
+msgid "ui.focus.closed_door_tu_vi_gain"
+msgstr "+{p0} Tu vi"
+
+msgid "ui.focus.closed_door_upkeep"
+msgstr "-{p0} LT upkeep"
+
+msgid "ui.map.challenge_duel_foreseen_fight"
+msgstr "Challenge (foreseen duel)"
+
+msgid "ui.first_steps.title"
+msgstr "First Steps"
+
+msgid "ui.first_steps.dismiss_tip"
+msgstr "Hide the First Steps compass for this life."
+
+msgid "ui.first_steps.step_focus"
+msgstr "Pick a Season Focus"
+
+msgid "ui.first_steps.step_focus_tip"
+msgstr "Compare Cultivate, Explore, and other focuses in the bottom-right, then press End Turn."
+
+msgid "ui.first_steps.step_abode"
+msgstr "Explore your Abode (A)"
+
+msgid "ui.first_steps.step_abode_tip"
+msgstr "Open your Cave Abode to check Spirit Fields, Alchemy, and works."
+
+msgid "ui.first_steps.step_market"
+msgstr "Visit the Market"
+
+msgid "ui.first_steps.step_market_tip"
+msgstr "Browse local stalls for herbs, manuals, or talismans, or sell surplus loot."
+
+msgid "ui.first_steps.step_practice"
+msgstr "Try a Practice Fight"
+
+msgid "ui.first_steps.step_practice_tip"
+msgstr "Test your formation and arts in a zero-risk Practice Fight before challenging stronger foes."
+
+msgid "ui.abode.brew_qty_max"
+msgstr "Max"
+
+msgid "ui.abode.brew_batch_btn"
+msgstr "Brew ×{p0}"
+
+msgid "ui.abode.brew_batch_confirm"
+msgstr "Brew {p0} ×{p1} ({p2}% each, {p3} LT/brew; stops automatically if herbs or fuel run out)?"
+
+msgid "ui.market.sell_t1_surplus_btn"
+msgstr "Sell common T1 surplus ({p0}, {p1})"
+
+msgid "ui.market.sell_t1_surplus_tip"
+msgstr "Sells common Tier-1 surplus items (excludes equipped, natal, bound, reserved, named/set, Phù Bảo, and active Plant Plan or recipe herbs)."
+
+msgid "ui.market.sell_t1_surplus_confirm"
+msgstr "Sell {p0} common T1 surplus stack(s) ({p1} items) for ~{p2}?"
+
+msgid "ui.market.sell_t1_surplus_confirm_btn"
+msgstr "Confirm bulk sell"
+
+msgid "ui.market.sell_t1_surplus_none"
+msgstr "No common T1 surplus to sell."
+
+msgid "ui.sect.search_roster"
+msgstr "Search members (Ctrl+F)…"
+
+msgid "ui.sect.sort_realm"
+msgstr "Realm"
+
+msgid "ui.sect.sort_rank"
+msgstr "Rank"
+
+msgid "ui.sect.sort_attitude"
+msgstr "Attitude"
+
+msgid "ui.quests.sort_expiry"
+msgstr "Expiry"
+
+msgid "ui.quests.sort_reward"
+msgstr "Reward"
+
+msgid "ui.quests.sort_realm"
+msgstr "Realm"
+
+msgid "ui.auction.star_lot"
+msgstr "Star / Watch"
+
+msgid "ui.auction.starred_lot"
+msgstr "Starred"
+
+msgid "ui.auction.skip_to_starred"
+msgstr "Skip to Starred Lot"
+
+msgid "ui.auction.skip_to_starred_tip"
+msgstr "Auto-pass unstarred lots until the next starred lot opens for bidding."
+
+msgid "ui.auction.skipping_to_starred"
+msgstr "Skipping to starred lot…"
+
+msgid "ui.auction.search_lots"
+msgstr "Search lots (Ctrl+F)…"
+
+msgid "ui.barter.search_items"
+msgstr "Search items (Ctrl+F)…"
+
+msgid "ui.beasts.search_beasts"
+msgstr "Search beasts & insects (Ctrl+F)…"
+
+msgid "history.interaction_call_favour"
+msgstr "{actor} called in a favour from {target}."
+
+msgid "ui.char.call_favour.choose_boon"
+msgstr "Choose boon to claim:"
+
+msgid "ui.char.call_favour.settle_owed_favour"
+msgstr "Settle owed favour:"
+
+msgid "ui.char.call_favour.boon_sect_intro"
+msgstr "Sect introduction (+15 standing)"
+
+msgid "ui.char.call_favour.boon_trade_boon"
+msgstr "Favoured trade & clan backing (discount + 10 Help/Trade)"
+
+msgid "ui.char.call_favour.boon_guide"
+msgstr "Reveal a local route"
+
+msgid "ui.char.call_favour.boon_insight"
+msgstr "Cultivation guidance (+15% speed next season, -3 tâm ma)"
+
+msgid "ui.char.call_favour.source_favour"
+msgstr "Sworn sibling favour owed"
+
+msgid "ui.char.call_favour.source_debt"
+msgstr "Debt of gratitude (ân tình) owed"
+
+msgid "ui.char.call_favour.source_spared"
+msgstr "Life-sparing mercy owed"
+
+msgid "ui.char.call_favour.buff_title"
+msgstr "Called Favour: {npc}"
+
+msgid "history.sect_works"
+msgstr "{sect} constructed {work} (Lv {level}) in {province}."
+
+msgid "history.discovery_place"
+msgstr "{actor} discovered {place}."
+
+msgid "history.secret_found"
+msgstr "{actor} uncovered a hidden secret."
+
+msgid "history.tie_end_part"
+msgstr "The bond ({part}) between {a} and {b} ended ({reason})."
+
+msgid "history.tie_end"
+msgstr "All ties between {a} and {b} ended ({reason})."
+
+msgid "ui.sect.diplomacy.actions_heading"
+msgstr "Elder & War-Front Diplomacy"
+
+msgid "ui.sect.diplomacy.action_rally"
+msgstr "Rally War Banner — {sect}"
+
+msgid "ui.sect.diplomacy.action_truce"
+msgstr "Propose Truce — {sect}"
+
+msgid "ui.sect.diplomacy.action_envoy"
+msgstr "Send Pact Envoy — {sect}"
+
+msgid "ui.sect.diplomacy.desc_rally"
+msgstr "Warscore +{shift} · +{contrib} contribution · Costs {stones} Spirit Stones"
+
+msgid "ui.sect.diplomacy.desc_truce"
+msgstr "Broker {seasons}-season truce · Costs {contrib} contribution, {stones} Spirit Stones"
+
+msgid "ui.sect.diplomacy.desc_envoy"
+msgstr "Attitude +{gain} ({att}/{line}) · Costs {contrib} contribution, {stones} Spirit Stones"
+
+msgid "ui.sect.diplomacy.confirm_rally"
+msgstr "Rally the war banner against {sect} for {stones} Spirit Stones? Shifts warscore by +{shift} and grants +{contrib} contribution."
+
+msgid "ui.sect.diplomacy.confirm_truce"
+msgstr "Propose a {seasons}-season truce with {sect} for {contrib} contribution and {stones} Spirit Stones?"
+
+msgid "ui.sect.diplomacy.confirm_envoy"
+msgstr "Dispatch a pact envoy to {sect} for {contrib} contribution and {stones} Spirit Stones (+{gain} attitude)?"
+
+msgid "ui.sect.diplomacy.reason_rank"
+msgstr "Requires {rank}+"
+
+msgid "ui.sect.diplomacy.reason_cooldown"
+msgstr "Cooldown: {seasons} seasons"
+
+msgid "ui.sect.diplomacy.reason_contrib"
+msgstr "Need {need} contribution (have {have})"
+
+msgid "ui.sect.diplomacy.reason_stones"
+msgstr "Need {need} Spirit Stones (have {have})"
+
+msgid "ui.sect.diplomacy.reason_truce_score"
+msgstr "Enemy holds advantage (Warscore {score})"
+
+msgid "ui.sect.diplomacy.reason_hostile"
+msgstr "Sect standing is hostile"
+
+msgid "ui.sect.diplomacy.btn_rally"
+msgstr "Rally Banner"
+
+msgid "ui.sect.diplomacy.btn_truce"
+msgstr "Propose Truce"
+
+msgid "ui.sect.diplomacy.btn_envoy"
+msgstr "Send Envoy"
+
+msgid "history.sect_truce_brokered"
+msgstr "{actor} brokered a {seasons}-season truce between {s1} and {s2}."
+
+msgid "history.sect_war_rally"
+msgstr "{actor} rallied {s1}'s war banner against {s2}, swinging the front by +{shift} warscore."
+
+msgid "history.sect_pact_envoy"
+msgstr "{actor} led a diplomatic envoy from {s1} to {s2}, warming relations (+{delta} attitude)."
+
+msgid "history.sect_pact_envoy_sealed"
+msgstr "{actor} led a diplomatic envoy from {s1} to {s2} and sealed a formal Pact of alliance."
+
+msgid "history.era_dao_congress"
+msgstr "In Year {year}, {sect} convened a Continental Dao Congress at {place}, drawing elders from across the nine provinces to debate the Way."
+
+msgid "history.era_apex_cultivator"
+msgstr "In Year {year}, the realm-shaking aura of {actor} ({realm}) surged across {place}, heralding a new pillar of the age."
+
+msgid "history.era_spirit_vein_surge"
+msgstr "In Year {year}, an ancient spirit-vein resurgence bathed {place} in {region}, igniting a fresh tide of exploration and contention."
+
+msgid "history.era_frontier_omen"
+msgstr "In Year {year}, eerie spatial tremors echoed along the borders of {region} near {place}, stirring murmurs of an approaching frontier tribulation."
+
+msgid "history.player_ascended"
+msgstr "In Year {year}, {actor} shattered the mortal firmament above {place} and ascended to the Upper Realm in radiant triumph."
+
+msgid "ui.succession.ascended_title"
+msgstr "Ascension & Legacy"
+
+msgid "ui.succession.ascended_scroll"
+msgstr "Ascension Chronicle"
+
+msgid "ui.succession.ascended_banner"
+msgstr "Ascended to the Upper Realm — +{p0} Ascension Karma"
+
+msgid "ui.succession.ascended_banner_plain"
+msgstr "Ascended to the Upper Realm"
+
+msgid "ui.succession.ascended_epitaph"
+msgstr "{p0}, {p1}, shattered the mortal firmament at age {p2} in {p3} and ascended to the Upper Realm, leaving an undying legend across the continent."

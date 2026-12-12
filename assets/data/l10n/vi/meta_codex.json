@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "locale": "vi",
+  "domain": "meta_codex",
+  "records": {
+    "recipes": {
+      "name": "Đan & Khí Phương",
+      "seen_when": "Đã từng thấy hoặc tìm được phương thuốc / đồ phổ.",
+      "known_when": "Đã từng tự tay luyện chế một lần.",
+      "effect": "Các phương thuốc và đồ phổ đã Thông Hiểu xuất hiện ngay từ đầu trong danh sách luyện chế; nguyên liệu, tay nghề và tỷ lệ thành công không đổi."
+    },
+    "variants": {
+      "name": "Biến Dị Linh Căn",
+      "seen_when": "Đã từng bắt gặp ở bất kỳ tu sĩ nào.",
+      "known_when": "Từng tự mình sở hữu.",
+      "effect": "Đã Thấy: hiện mô tả. Thông Hiểu: hé lộ điều kiện hình thành."
+    },
+    "secrets": {
+      "name": "Bí Cảnh & Bí Mật",
+      "seen_when": "Nghe nhắc tới qua tin đồn.",
+      "known_when": "Đã từng đặt chân vào trong.",
+      "effect": "Thông Hiểu: ghi chép điển tích cùng các vùng và tọa độ khả dĩ theo lời đồn (không tiết lộ vị trí thực của kiếp này)."
+    },
+    "cast": {
+      "name": "Nhân Vật Chí",
+      "seen_when": "Đã từng gặp mặt.",
+      "known_when": "",
+      "effect": "Hồ sơ nhân vật (danh tính, tông môn, đặc tính đã biết) cùng kết cục qua các kiếp trước."
+    },
+    "history": {
+      "name": "Cổ Sử",
+      "seen_when": "Đã nghe hoặc đọc được một đoạn sử ký.",
+      "known_when": "Đã khám phá ra bí sử ẩn giấu.",
+      "effect": "Cổ sử đã biết và các trang bí sử đã giải mã có thể đọc lại ngay từ đầu."
+    },
+    "techniques": {
+      "name": "Công Pháp",
+      "seen_when": "Đã từng thấy qua.",
+      "known_when": "Đã từng sở hữu.",
+      "effect": "Ghi lại yêu cầu và mô tả công pháp; không lưu giữ bản bí tịch."
+    },
+    "items": {
+      "name": "Danh Bảo",
+      "seen_when": "Đã từng thấy qua.",
+      "known_when": "Đã từng sở hữu.",
+      "effect": "Ghi lại yêu cầu và mô tả danh bảo; không lưu giữ bản thân pháp bảo."
+    },
+    "beasts": {
+      "name": "Linh Thú",
+      "seen_when": "Đã từng bắt gặp hoặc nghe danh.",
+      "known_when": "Đã từng thu phục.",
+      "effect": "Ghi chép chủng loại, giai bậc và đặc tính thu phục."
+    },
+    "herbs": {
+      "name": "Linh Thảo",
+      "seen_when": "Đã từng bắt gặp hoặc tìm thấy.",
+      "known_when": "Đã từng thu hoạch.",
+      "effect": "Ghi chép ngũ hành, niên đại và công dụng của linh thảo."
+    },
+    "lives": {
+      "name": "Ký Lục Kiếp Trước",
+      "seen_when": "",
+      "known_when": "Mỗi khi một kiếp khép lại.",
+      "effect": "Lưu giữ văn bia, tóm tắt niên phổ, cảnh giới, thọ nguyên và nguyên nhân tọa hóa của từng kiếp."
+    }
+  }
+}

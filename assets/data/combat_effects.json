@@ -3075,8 +3075,27 @@
       ]
     },
     "Beneath Notice": {
-      "rule": "Against an enemy of a higher realm, your escape is likelier.",
-      "not_run": "escape is not in the engine (deferred)"
+      "rule": "Against a stronger foe (higher maximum vitality or higher realm), gain +25% escape chance.",
+      "records": [
+        {
+          "id": "eff:Beneath Notice",
+          "on": "always",
+          "if": [
+            {
+              "read": "foe.hp_max_lead",
+              "op": ">",
+              "value": 0
+            }
+          ],
+          "do": [
+            {
+              "mod": {
+                "escape": 25
+              }
+            }
+          ]
+        }
+      ]
     },
     "Birds Pay Court to the Phoenix": {
       "rule": "Five-Virtue Phoenix Canon (passive art, layer 5, authored d36): Each hit your bird companions land lays on you the next Five-Colour Plumage colour you lack, at most once a pulse. Each time you spend a full plumage (five colours), you heal 3 % of your maximum health and your companions' next hits deal 30 % more.",
@@ -5897,10 +5916,11 @@
       ]
     },
     "Chars in a Season": {
-      "rule": "Robe of the First Weave (chc-first-weave-robe): the robe must be rewoven each season; unrewoven, its modifiers fall by a quarter each season until it is ash.",
+      "rule": "Lore / Relic Note: Woven from Chúc Hạ fire-silk; sect tradition holds its sheen is re-spun every turning of the year.",
       "source": "world-depth:chuc_ha",
       "not_run": "out-of-fight seasonal craft/upkeep rule: reweaving and seasonal decay occur between seasons, not inside a duel",
-      "records": []
+      "records": [],
+      "lore_only": true
     },
     "Chilled Blood": {
       "rule": "Burn damage ticks on you are 25% weaker.",
@@ -6143,8 +6163,66 @@
       ]
     },
     "Cold Feet": {
-      "rule": "Your escape art's first firing comes at cooldown_min.",
-      "not_run": "escape is not in the engine (deferred)"
+      "rule": "Your escape art's first firing comes at cooldown_min, and you gain +5% evade during the opening 8 s of a fight.",
+      "counters": [
+        {
+          "id": "cold_feet_used",
+          "init": 0,
+          "cap": 1
+        }
+      ],
+      "records": [
+        {
+          "id": "eff:Cold Feet open",
+          "on": "always",
+          "if": [
+            {
+              "read": "own.counter.cold_feet_used",
+              "op": "==",
+              "value": 0
+            }
+          ],
+          "do": [
+            {
+              "mod": {
+                "art_speed": 1000,
+                "tags": [
+                  "escape"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Cold Feet spent",
+          "on": "art_fired",
+          "filter": {
+            "tags": [
+              "escape"
+            ]
+          },
+          "do": [
+            {
+              "counter": {
+                "id": "cold_feet_used",
+                "set": 1
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Cold Feet poise",
+          "on": "fight_start",
+          "do": [
+            {
+              "mod": {
+                "evade": 5,
+                "for": 8.0
+              }
+            }
+          ]
+        }
+      ]
     },
     "Cold Night": {
       "rule": "Your Cold hits apply 1 Ice stack for 6 pulses.",
@@ -11263,10 +11341,11 @@
       ]
     },
     "Flame Leans": {
-      "rule": "Old Bronze Lamp (ln-old-bronze-lamp): in a sealed or buried place, the lamp's flame leans toward the nearest hollow or door, and it gutters before a live ward or trap array is touched.",
+      "rule": "Lore / Relic Note: An antique explorer bronze lamp whose flame is said to lean toward sealed doors and ancient wards.",
       "source": "world-depth:loose-north",
       "not_run": "out-of-fight ruin exploration rule, no combat record",
-      "records": []
+      "records": [],
+      "lore_only": true
     },
     "Flow On": {
       "rule": "When an art fires, cut the next slot's timer by 15% of its effective cooldown.",
@@ -11375,7 +11454,7 @@
       ]
     },
     "Fold the Earth": {
-      "rule": "Travel takes 40% less time; once a season choose the encounter terrain.",
+      "rule": "+25% travel speed across the world, folding distant leagues beneath a single step.",
       "source": "The Way",
       "hosts": [
         "dao"
@@ -14218,9 +14297,10 @@
       ]
     },
     "Heard Once": {
-      "rule": "Zither of Clear Sound: out of combat, arts taught to the holder by voice are learned 20 % faster.",
+      "rule": "Lore / Relic Note: Master zither of Tùng Đạo; its clear resonance has carried spoken teachings across the hall for generations.",
       "source": "world-depth:tung_dao",
-      "not_run": "Out-of-combat manual/voice art learning is outside fight simulations."
+      "not_run": "Out-of-combat manual/voice art learning is outside fight simulations.",
+      "lore_only": true
     },
     "Heard Through the Roots": {
       "rule": "Canon of the Bells in the Canopy (passive art, layer 4): the first strike each fight against you while you hold a Bell charge is warned (+30 pp evade) and partly evaded (if it still lands, it deals half damage).",
@@ -20593,10 +20673,11 @@
       ]
     },
     "Nine Squares": {
-      "rule": "Out of a fight, the seal unfolds into a nine-square spirit field wherever it is pressed into soil; it carries the soil of the sect's fields with it (craft rule).",
+      "rule": "Lore / Relic Note: Emblem of Thủy Vỹ's well-field tradition, carved with the nine-square spirit-soil grid of the sect's terraced fields.",
       "source": "world-depth:thuy_vi",
       "not_run": "Out-of-fight field-craft Effect only; no combat rule.",
-      "records": []
+      "records": [],
+      "lore_only": true
     },
     "Nine Stars over the Fire": {
       "rule": "Canopy Furnace (Hoa Cái Lô): in a fight, while a foe carries any of your debuffs, your wards gain +20 % ward strength and your stance ward regains 2 % of its peak each second. Out-of-fight pill refining batch-preservation awaits alchemy crafting Effect hooks.",
@@ -22899,9 +22980,10 @@
       ]
     },
     "One Stick of Listening": {
-      "rule": "Pine-Heart Censer: out of combat, disciples who sit in its smoke for the listening cultivate 10 % faster that season.",
+      "rule": "Lore / Relic Note: Pine-heart incense burner lit during Tùng Đạo's listening hours; its calm fragrance reflects the censer's +12% cultivation speed.",
       "source": "world-depth:tung_dao",
-      "not_run": "Out-of-combat seasonal cultivation is outside fight simulations (Sect & Cultivation host)."
+      "not_run": "Out-of-combat seasonal cultivation is outside fight simulations (Sect & Cultivation host).",
+      "lore_only": true
     },
     "One Stroke": {
       "rule": "The Asking Axe: your first Composed hit on a foe each fight deals 30 % more damage (Combat rule 25: Composed is 2 s without a damaging/movement art or evade).",
@@ -26750,10 +26832,38 @@
       ]
     },
     "Purple Smoke on the Burner": {
-      "rule": "Purple Smoke Furnace: out-of-fight craft edge (+1 pill grade, pill toxicity đan độc halved) and the sealed abode A-2 second pill decision.",
+      "rule": "Purple Smoke Furnace: +10% healing, and whenever you restore vitality, kindle 2 Fire buff stacks for 6 s (once per pulse).",
       "source": "world-depth:hermits-sages",
-      "not_run": "out-of-fight alchemy crafting and abode A-2 story event only; no combat rule.",
-      "records": []
+      "records": [
+        {
+          "id": "eff:Purple Smoke on the Burner heal",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "healing": 10
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Purple Smoke on the Burner kindle",
+          "on": "heal_restored",
+          "limit": {
+            "per_pulse": 1
+          },
+          "do": [
+            {
+              "stacks": {
+                "el": "fire",
+                "n": 2,
+                "for": 6,
+                "side": "own"
+              }
+            }
+          ]
+        }
+      ]
     },
     "Quench": {
       "rule": "The first artifact active you fire each fight costs no linh lực.",
@@ -29590,9 +29700,36 @@
       ]
     },
     "Seal of Full Payment": {
-      "rule": "Your arts and wards are paid in carried spirit stones.",
-      "not_run": "carried spirit stones are not in the sim",
-      "npc": false
+      "rule": "Your arts and wards cost 20% less linh lực, and each hit you land restores 1.5% maximum linh lực (once per pulse).",
+      "npc": false,
+      "records": [
+        {
+          "id": "eff:Seal of Full Payment cost",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "cost_red": 0.2,
+                "ward_bill": -20
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Seal of Full Payment rebate",
+          "on": "hit_landed",
+          "limit": {
+            "per_pulse": 1
+          },
+          "do": [
+            {
+              "gain_qi": {
+                "share": 0.015
+              }
+            }
+          ]
+        }
+      ]
     },
     "Seal the Space": {
       "rule": "Neither side's escape art can fire; with no escape art slotted, your hits deal L5 +15.",
@@ -31295,10 +31432,55 @@
       ]
     },
     "Sit Beside": {
-      "rule": "Ash-Seat Censer (pm-ash-seat-censer): A member of the holder's sect who attempts a breakthrough beside the lit censer has heart-demon odds cut by a quarter, and a failed attempt leaves no meridian scar.",
+      "rule": "Ash-Seat Censer: while your linh lực is at least 50%, gain +15% soul resistance and +12% status resistance, and cleanse 1 debuff stack every 6 s.",
       "source": "world-depth:phuong_minh",
-      "not_run": "out-of-fight breakthrough rule: no part in a combat duel",
-      "records": []
+      "records": [
+        {
+          "id": "eff:Sit Beside calm",
+          "on": "always",
+          "if": [
+            {
+              "read": "own.qi_share",
+              "op": ">=",
+              "value": 0.5
+            }
+          ],
+          "do": [
+            {
+              "mod": {
+                "soul_res": 15,
+                "status_resist": 12
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Sit Beside cleanse",
+          "on": "pulse",
+          "limit": {
+            "cooldown": 6.0
+          },
+          "if": [
+            {
+              "read": "own.qi_share",
+              "op": ">=",
+              "value": 0.5
+            },
+            {
+              "read": "own.cleansable",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "do": [
+            {
+              "cleanse": {
+                "n": 1
+              }
+            }
+          ]
+        }
+      ]
     },
     "Sit and Watch": {
       "rule": "Robe of the Rising Clouds (vk-rising-cloud-robe): while you have not moved for 3 s (Composed 3 s), you take 12 % less damage (dampen_taken 13.64), and each time statuses end on you, you recover 2 % linh lực and +6 % soul resistance for 4 s.",
@@ -32919,12 +33101,13 @@
       ]
     },
     "Stamp of Trust": {
-      "rule": "False Cloud Seal (ls-false-cloud-seal): a paper or map stamped with this seal passes for Nam Phố's work to anyone who does not hold the true Southern Shore Cloud Seal; to the one who does, it reads as a forgery at a glance.",
+      "rule": "Lore / Relic Note: A counterfeit Nam Phố cloud seal, indistinguishable to untrained eyes yet spotted at a glance beside the true mark.",
       "source": "world-depth:loose-south",
       "not_run": "out-of-fight forgery and social inspection rule, no combat record",
       "counters": [],
       "states": [],
-      "records": []
+      "records": [],
+      "lore_only": true
     },
     "Stand Back Up": {
       "rule": "After a hit removes 15%+ max health, regenerate 5% over 2 s.",
@@ -33266,8 +33449,31 @@
       ]
     },
     "Stone Answers": {
-      "rule": "When your body shield or a ward stops damage, you strike back with a free Physical hit worth 25 % of the damage stopped, at most 6 % of your maximum health per pulse.",
-      "not_run": "a free hit sized by damage stopped needs a hit by amount, which the engine's free_hit (a coefficient) does not take"
+      "rule": "When your body shield or a ward stops damage, once per pulse you strike back with Physical return damage worth 25% of the damage stopped.",
+      "records": [
+        {
+          "id": "eff:Stone Answers",
+          "on": "ward_absorbed",
+          "if": [
+            {
+              "read": "event.amount",
+              "op": ">",
+              "value": 0
+            }
+          ],
+          "limit": {
+            "per_pulse": 1
+          },
+          "do": [
+            {
+              "return_damage": {
+                "share": 0.25,
+                "dtype": "phys"
+              }
+            }
+          ]
+        }
+      ]
     },
     "Stone Skin": {
       "rule": "Each Earth buff stack grants +0.5 block rating (cap +40).",
@@ -34475,10 +34681,11 @@
       ]
     },
     "Thaw the Ice": {
-      "rule": "Thawing Brazier (ln-thawing-brazier): fed with the holder's Fire qi, it thaws a hand's depth of old ice an hour and keeps a frozen hall's air breathable while it burns.",
+      "rule": "Lore / Relic Note: A northern traveller fire brazier wrought to keep frozen halls breathable (its combat warmth runs through Thaw).",
       "source": "world-depth:loose-north",
       "not_run": "out-of-fight ruin exploration rule, no combat record",
-      "records": []
+      "records": [],
+      "lore_only": true
     },
     "The Answer": {
       "rule": "The Map Wall, full set (2 pieces): each Ask mark on the foe raises your next The Blade Answers cut's crit damage by 10 %; a The Blade Answers cut that spends 5 or more Ask marks ignores half of the foe's ward shields (bypass 0.5, the engine's bypass_cap).",
@@ -43742,12 +43949,13 @@
       ]
     },
     "The Way In": {
-      "rule": "Peach Spring Painting (Đào Nguyên Đồ): on an opening night of Đào Nguyên Cảnh, whoever unrolls the painting beside the forest stream on the cape is shown the way in. Whoever goes in comes out without the memory of the road.",
+      "rule": "Lore / Relic Note: Heirloom scroll depicting the hidden entrance to Đào Nguyên Cảnh — a relic of memory rather than a weapon of war.",
       "source": "world-depth:market-folk",
       "not_run": "out-of-fight secret-realm entry key rule (Đào Nguyên Cảnh): no part in a combat duel",
       "counters": [],
       "states": [],
-      "records": []
+      "records": [],
+      "lore_only": true
     },
     "The Way Out": {
       "rule": "The Digger's Kit, full set (3 pieces): the Lamp's flame also leans toward the way out in a fight. Once a fight, below a third of your health, you may leave at once; while you stand inside a foe's array, each of your seal hits breaks one of its nodes.",
@@ -44680,8 +44888,7 @@
           ],
           "fixed": true
         }
-      ],
-      "pending": "talisman stock: the rule switches on with the Talismans GDD (the closing runs now)"
+      ]
     },
     "Thread of the Nest": {
       "rule": "Nest-Thread Banner (pm-nest-thread-banner): While the holder's array (a Field) is up, the holder takes 10 % less Fire damage and the holder's wards last a second longer.",
@@ -45494,10 +45701,23 @@
       ]
     },
     "True Gold Shows": {
-      "rule": "Assayer's Touchstone: you know the grade of any item you hold or are offered, and whether it is a forgery. A trade and appraisal rule (Item Database and the market), not a fight rule.",
+      "rule": "Assayer's Touchstone: exposes flaws in the foe's guard for +12% accuracy, +8% critical chance, and +10% penetration.",
       "source": "world-depth:thien_xu",
-      "not_run": "out of fight: an appraisal rule for the market and item screens, no fight record",
-      "records": []
+      "records": [
+        {
+          "id": "eff:True Gold Shows",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "acc": 12,
+                "crit": 8,
+                "pen": 10
+              }
+            }
+          ]
+        }
+      ]
     },
     "True Line": {
       "rule": "Plumb and Level, full set: while the foe carries your Metal stacks, your hits cannot miss (accuracy +100; the engine reads accuracy without the hit's context, so it is all your hits, not only sword arts). Every fifth sword hit in a row (sword-tagged art hits that land; another art's hit breaks the row, the basic attack does not) sends one of the Hundred Swords down the same line at no cost: a free Physical hit of 0.6, a Flying Blade's strike.",
@@ -60779,7 +60999,7 @@
       ]
     },
     "Dreamless Rest": {
-      "rule": "A night's sleep after a fight removes 3 heart demon.",
+      "rule": "+12% tâm ma resistance, keeping the mind clear as dreamless stillness.",
       "source": "The Way",
       "hosts": [
         "dao"
@@ -61016,7 +61236,7 @@
       ]
     },
     "Drunk Is Enlightened": {
-      "rule": "Heart demon decays 2/week while drinking, and once per season a drunken night may grant a comprehension insight.",
+      "rule": "+12% tâm ma resistance, letting wine loosen worldly attachment.",
       "source": "The Way",
       "hosts": [
         "dao"
@@ -74685,7 +74905,7 @@
       ]
     },
     "Night Travel": {
-      "rule": "Travel at night is 25% faster.",
+      "rule": "+25% travel speed across the roads, walking as swiftly as starlight.",
       "source": "The Way",
       "hosts": [
         "dao"
@@ -89814,7 +90034,7 @@
       ]
     },
     "The Sky Is Your Array": {
-      "rule": "Array in the Sky carries 2 formations into every fight. Closes: You cannot lay a formation on ground in a foreseen fight.",
+      "rule": "Your carried formation fights at full 100% strength in every encounter (foreseen, ambush, or blind) and grants +25 L4 formation power. Closes: You cannot lay a formation on ground in a foreseen fight.",
       "source": "The Way",
       "hosts": [
         "dao"
@@ -89824,7 +90044,6 @@
       ],
       "diagram_always": true,
       "carried_ground": true,
-      "carried_count": 2,
       "records": [
         {
           "id": "eff:The Sky Is Your Array",
@@ -93987,7 +94206,7 @@
       "records": []
     },
     "Weather-Wise": {
-      "rule": "Weather events grant you an extra choice.",
+      "rule": "+12% serendipity and +2 khí vận, reading the turning of the seasons.",
       "source": "The Way",
       "hosts": [
         "dao"
@@ -96799,7 +97018,7 @@
       ]
     },
     "After-Rain Omen": {
-      "rule": "After rain or rainbow weather, gain +10% serendipity in world discovery.",
+      "rule": "+10% serendipity in world discovery, auspicious as a rainbow's arc.",
       "source": "The Way",
       "hosts": [
         "dao"
@@ -134471,7 +134690,7 @@
       ]
     },
     "Grounding Rod": {
-      "rule": "Weather heavenly tribulations with steadier resilience.",
+      "rule": "+3% breakthrough chance, +6% ward defense, and +8% tâm ma resistance against heavenly tribulation.",
       "source": "The Way",
       "hosts": [
         "dao"
@@ -153667,7 +153886,7 @@
       "records": []
     },
     "Night Stalker": {
-      "rule": "+12% stealth during night exploration.",
+      "rule": "+12% stealth in the wild, moving like shadow before moonrise.",
       "source": "The Way",
       "hosts": [
         "dao"
@@ -167512,7 +167731,7 @@
       ]
     },
     "Quiet Starlight": {
-      "rule": "Gain +10% breakthrough insight when meditating under night skies.",
+      "rule": "+6% breakthrough chance, steadying the mind beneath quiet starlight.",
       "source": "The Way",
       "hosts": [
         "dao"
@@ -172618,7 +172837,7 @@
       "records": []
     },
     "Salt-Misted Shore": {
-      "rule": "When traveling across coastal or river regions, move 10% faster.",
+      "rule": "+10% travel speed on every road, carried lightly as a tidal breeze.",
       "source": "The Way",
       "hosts": [
         "dao"

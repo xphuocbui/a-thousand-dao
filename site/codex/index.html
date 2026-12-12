@@ -4751,6 +4751,8 @@
     renderAll();
   });
   S.onLangChange(() => renderAll());
+  if (typeof S.onCbChange === "function") S.onCbChange(() => renderAll());
+  if (typeof S.onThemeChange === "function") S.onThemeChange(() => renderAll());
 
   // Initial boot
   applyHash();

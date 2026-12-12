@@ -5098,6 +5098,18 @@ html, body {
     scheduleDraw();
   });
 
+  if (typeof S.onCbChange === "function") S.onCbChange(() => {
+    miniBaseCanvas = null;
+    renderLandBar();
+    renderSelectors();
+    renderLegend();
+    renderSidebar();
+    if (state.openMasteryCid >= 0) renderMasteryDrawer();
+    if (state.pinnedIdx >= 0) renderTooltip(state.pinnedIdx, W * 0.5, H * 0.5, true);
+    if (modalBackdrop.classList.contains("open")) renderModalContent();
+    scheduleDraw();
+  });
+
   function applyHashRoute(isInitial) {
     const p = S.getHashParams();
     let cameraSet = false;

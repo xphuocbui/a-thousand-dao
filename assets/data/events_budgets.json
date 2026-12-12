@@ -164,7 +164,8 @@
     "reveal_place",
     "quest_boon",
     "access",
-    "dao_glimpse"
+    "dao_glimpse",
+    "ascend_upper_realm"
   ],
   "allowed_effect_types": [
     "linh_thach",
@@ -214,7 +215,8 @@
     "quest_boon",
     "access",
     "npc_dao_awaken",
-    "dao_glimpse"
+    "dao_glimpse",
+    "ascend_upper_realm"
   ],
   "allowed_money_sources": [
     "commons",

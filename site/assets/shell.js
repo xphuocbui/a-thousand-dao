@@ -88,6 +88,7 @@
 
   const STORAGE_LANG = "compendium_lang";
   const STORAGE_THEME = "compendium_theme";
+  const STORAGE_CB = "compendium_cb";
   const LEGACY_THEME = "characters_viewer_theme";
 
   const NAV_SECTIONS = [
@@ -102,7 +103,7 @@
   ];
 
   const ELEMENT_META = {
-    kim: { id: "kim", en: "Metal", vi: "Kim", han: "金", color: "#d6b85a", isVariant: false },
+    kim: { id: "kim", en: "Metal", vi: "Kim", han: "金", color: "#8c99aa", isVariant: false },
     moc: { id: "moc", en: "Wood", vi: "Mộc", han: "木", color: "#58a86a", isVariant: false },
     thuy: { id: "thuy", en: "Water", vi: "Thủy", han: "水", color: "#4d8fd6", isVariant: false },
     hoa: { id: "hoa", en: "Fire", vi: "Hỏa", han: "火", color: "#d66045", isVariant: false },
@@ -202,6 +203,7 @@
   };
   let _lang = "en";
   let _theme = "dark";
+  let _cb = "none";
   let _initialized = false;
   let _extraSearchItems = [];
   let _cachedSearchList = null;
@@ -355,6 +357,10 @@
     return _theme;
   }
 
+  function cb() {
+    return _cb;
+  }
+
   function t(en, vi) {
     if (_lang === "vi") {
       return (vi != null && vi !== "") ? String(vi) : String(en == null ? "" : en);
@@ -391,7 +397,23 @@
       mediaBaseFromPage: "../../assets"
     };
     const base = isRootPage() ? cfg.mediaBaseFromRoot : cfg.mediaBaseFromPage;
-    return base.replace(/\/+$/, "") + "/" + clean;
+    const url = base.replace(/\/+$/, "") + "/" + clean;
+    const ver = global.SITE_CONFIG && typeof global.SITE_CONFIG.mediaVersion === "string" ? global.SITE_CONFIG.mediaVersion : "";
+    if (ver && url.indexOf("?") === -1) return url + "?v=" + encodeURIComponent(ver);
+    return url;
+  }
+
+  function portraitThumbUrl(relFromAssets) {
+    if (!relFromAssets) return "";
+    const clean = String(relFromAssets).replace(/^\/+/, "").replace(/^assets\//, "");
+    if (
+      global.SITE_CONFIG &&
+      global.SITE_CONFIG.hasPortraitThumbs === true &&
+      /^portraits\/(cast|tribulation)\/.+\.webp$/i.test(clean)
+    ) {
+      return mediaUrl(clean.replace(/^portraits\//i, "portraits/thumbs/"));
+    }
+    return mediaUrl(relFromAssets);
   }
 
   function pageUrl(relFromSiteRoot) {
@@ -491,6 +513,14 @@
   }
 
   function elementColor(id) {
+    if (id === "kim") {
+      return _theme === "light" ? "#546070" : "#c4ccd4";
+    }
+    if (_cb === "red_green") {
+      if (id === "moc") return _theme === "light" ? "#006c8a" : "#40b8d0";
+      if (id === "hoa") return _theme === "light" ? "#b84a00" : "#f28c28";
+      if (id === "huyet") return _theme === "light" ? "#8f2b68" : "#cc79a7";
+    }
     const m = ELEMENT_META[id];
     return m ? m.color : "#c9a050";
   }
@@ -585,6 +615,32 @@
     global.dispatchEvent(new CustomEvent("site:themechange", { detail: { theme: _theme } }));
   }
 
+  function applyCbDom(mode) {
+    _cb = mode === "red_green" ? "red_green" : "none";
+    if (_cb === "red_green") {
+      document.documentElement.setAttribute("data-cb", "red_green");
+    } else {
+      document.documentElement.removeAttribute("data-cb");
+    }
+    const btn = document.getElementById("siteCbBtn");
+    if (btn) {
+      const on = _cb === "red_green";
+      btn.classList.toggle("active", on);
+      btn.setAttribute("aria-pressed", on ? "true" : "false");
+      const label = on
+        ? t("Colourblind Mode: Red-Green ON (click to disable)", "Chế độ Mù Màu: Đỏ-Xanh BẬT (nhấn để tắt)")
+        : t("Colourblind Mode: Off (click for Red-Green palette)", "Chế độ Mù Màu: Tắt (nhấn bật bảng màu Đỏ-Xanh)");
+      btn.title = label;
+      btn.setAttribute("aria-label", label);
+    }
+  }
+
+  function setCb(mode) {
+    applyCbDom(mode);
+    writeStorage(STORAGE_CB, _cb);
+    global.dispatchEvent(new CustomEvent("site:cbchange", { detail: { cb: _cb } }));
+  }
+
   function syncDocumentTitle() {
     if (typeof document === "undefined") return;
     const siteSuffix = t("Cultivation Compendium", "Tu Tiên Bách Khoa");
@@ -664,6 +720,7 @@
     }
 
     applyThemeDom(_theme);
+    applyCbDom(_cb);
   }
 
   function setLang(nextLang) {
@@ -686,6 +743,12 @@
     const handler = (ev) => fn(ev.detail.theme);
     global.addEventListener("site:themechange", handler);
     return () => global.removeEventListener("site:themechange", handler);
+  }
+
+  function onCbChange(fn) {
+    const handler = (ev) => fn(ev.detail.cb);
+    global.addEventListener("site:cbchange", handler);
+    return () => global.removeEventListener("site:cbchange", handler);
   }
 
   /* ---- Global Search Index & Modal ---- */
@@ -1155,6 +1218,7 @@
             <button type="button" id="siteLangVi" class="${_lang === "vi" ? "active" : ""}">VI</button>
           </div>
           <button type="button" class="site-theme-btn" id="siteThemeBtn" aria-label="Toggle theme"></button>
+          <button type="button" class="site-cb-btn" id="siteCbBtn" aria-label="Toggle colourblind palette" aria-pressed="false">CB</button>
           <button type="button" class="site-help-btn" id="siteHelpBtn" aria-label="Keyboard Shortcuts (?)" title="Keyboard Shortcuts (?)">?</button>
           <button type="button" class="site-menu-btn" id="siteMenuBtn" aria-label="Open menu">&#9776;</button>
         </div>
@@ -1219,6 +1283,15 @@
     document.getElementById("siteLangEn").addEventListener("click", () => setLang("en"));
     document.getElementById("siteLangVi").addEventListener("click", () => setLang("vi"));
     document.getElementById("siteThemeBtn").addEventListener("click", () => setTheme(_theme === "light" ? "dark" : "light"));
+    document.getElementById("siteCbBtn").addEventListener("click", () => {
+      const nextCb = _cb === "red_green" ? "none" : "red_green";
+      setCb(nextCb);
+      toast(
+        nextCb === "red_green"
+          ? t("Colourblind palette: Red-Green ON", "Bảng màu Mù Màu: Đỏ-Xanh BẬT")
+          : t("Colourblind palette: Off", "Bảng màu Mù Màu: Tắt")
+      );
+    });
     document.getElementById("siteHelpBtn").addEventListener("click", () => {
       if (shortcutsModal.classList.contains("open")) closeShortcuts(); else openShortcuts();
     });
@@ -1344,8 +1417,11 @@
     _lang = savedLang === "vi" ? "vi" : "en";
     const savedTheme = readStorage(STORAGE_THEME, null) || readStorage(LEGACY_THEME, "dark");
     _theme = savedTheme === "light" ? "light" : "dark";
+    const savedCb = readStorage(STORAGE_CB, "none");
+    _cb = savedCb === "red_green" ? "red_green" : "none";
 
     applyThemeDom(_theme);
+    applyCbDom(_cb);
     mountShellChrome();
     updateDomI18n();
     enhanceImages(document);
@@ -1366,9 +1442,13 @@
     theme,
     setTheme,
     onThemeChange,
+    cb,
+    setCb,
+    onCbChange,
     t,
     pick,
     mediaUrl,
+    portraitThumbUrl,
     pageUrl,
     esc,
     norm,

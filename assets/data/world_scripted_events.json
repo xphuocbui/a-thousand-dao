@@ -1828,7 +1828,7 @@
         {
           "branch_id": "truce",
           "requires_flags": [
-            "ov_cr_desert_toll_truce"
+            "a3_cr_04_sand_road_open"
           ],
           "forbidden_flags": [],
           "headline_vi": "Ước Lệ Đuốc Đêm Trên Đường Cát Đà Linh",
@@ -1901,7 +1901,7 @@
         {
           "branch_id": "raid",
           "requires_flags": [
-            "ov_cr_desert_toll_raid"
+            "ov_act7_desert_oath_broken"
           ],
           "forbidden_flags": [],
           "headline_vi": "Huyết Đao Đoạt Thuế Đường Cát Đêm",
@@ -1982,8 +1982,8 @@
           "branch_id": "default",
           "requires_flags": [],
           "forbidden_flags": [
-            "ov_cr_desert_toll_truce",
-            "ov_cr_desert_toll_raid"
+            "a3_cr_04_sand_road_open",
+            "ov_act7_desert_oath_broken"
           ],
           "headline_vi": "Đêm Vây Đoàn Xe Ngoài Đà Linh Trấn",
           "headline_en": "Midnight Standoff Outside Đà Linh Town",
@@ -3144,7 +3144,7 @@
         {
           "branch_id": "joint_assay",
           "requires_flags": [
-            "ov_cr_star_ore_pact"
+            "a3_cr_05_ore_quota_balanced"
           ],
           "forbidden_flags": [],
           "headline_vi": "Hợp Khảo Mạch Tinh Thiết Thiên Ngoại",
@@ -3210,7 +3210,7 @@
         {
           "branch_id": "seize",
           "requires_flags": [
-            "ov_cr_star_ore_seize"
+            "a5_06_star_iron_core_claimed"
           ],
           "forbidden_flags": [],
           "headline_vi": "Tranh Đoạt Mạch Sao Rơi Thiên Ngoại",
@@ -3284,8 +3284,8 @@
           "branch_id": "default",
           "requires_flags": [],
           "forbidden_flags": [
-            "ov_cr_star_ore_pact",
-            "ov_cr_star_ore_seize"
+            "a3_cr_05_ore_quota_balanced",
+            "a5_06_star_iron_core_claimed"
           ],
           "headline_vi": "Phong Hầm Tránh Sập Mạch Thiên Ngoại",
           "headline_en": "Sealing the Overpressured Vein at Thiên Ngoại Mine",
@@ -4520,7 +4520,7 @@
         {
           "branch_id": "pact",
           "requires_flags": [
-            "ov_cr_north_pass_pact"
+            "a3_cr_06_glacier_steaded"
           ],
           "forbidden_flags": [],
           "headline_vi": "Ước Đá Băng Giữa Lê Hoa Và Tầm Kiếm",
@@ -4594,7 +4594,7 @@
         {
           "branch_id": "duel",
           "requires_flags": [
-            "ov_cr_north_pass_duel"
+            "ov_act7_w10_war_northern_pass"
           ],
           "forbidden_flags": [],
           "headline_vi": "Thử Tam Kiếm Nơi Đỉnh Gió Hồi Lộ",
@@ -4656,8 +4656,8 @@
           "branch_id": "default",
           "requires_flags": [],
           "forbidden_flags": [
-            "ov_cr_north_pass_pact",
-            "ov_cr_north_pass_duel"
+            "a3_cr_06_glacier_steaded",
+            "ov_act7_w10_war_northern_pass"
           ],
           "headline_vi": "Đêm Tuyết Lấp Cửa Đèo Lê Hoa",
           "headline_en": "Snowbound Vigil Along the Lê Hoa Pass",
@@ -5295,7 +5295,7 @@
         {
           "branch_id": "mercy",
           "requires_flags": [
-            "ov_cr_bell_caravan_mercy"
+            "a3_cr_07_bell_road_cleared"
           ],
           "forbidden_flags": [],
           "headline_vi": "Áo Đỏ Chừa Lối Cho Xe Chuông Phương Nam",
@@ -5356,7 +5356,7 @@
         {
           "branch_id": "raid",
           "requires_flags": [
-            "ov_cr_bell_caravan_raid"
+            "ov_a8w_oath_seal_broken"
           ],
           "forbidden_flags": [],
           "headline_vi": "Độc Hương Phủ Kín Đêm Rừng Vũ Linh",
@@ -5428,8 +5428,8 @@
           "branch_id": "default",
           "requires_flags": [],
           "forbidden_flags": [
-            "ov_cr_bell_caravan_mercy",
-            "ov_cr_bell_caravan_raid"
+            "a3_cr_07_bell_road_cleared",
+            "ov_a8w_oath_seal_broken"
           ],
           "headline_vi": "Tiếng Chuông Cảnh Báo Đêm Yên Kiều",
           "headline_en": "Warning Bells Through the Yên Kiều Night Mist",
@@ -6263,7 +6263,7 @@
         {
           "branch_id": "stabilize",
           "requires_flags": [
-            "ov_cr_cinnabar_vein_seal"
+            "a3_cr_09_mercury_purged"
           ],
           "forbidden_flags": [],
           "headline_vi": "Dùng Tinh Trận Khóa Mạch Chu Sa Hoa Cái",
@@ -6334,7 +6334,7 @@
         {
           "branch_id": "exploit",
           "requires_flags": [
-            "ov_cr_cinnabar_vein_harvest"
+            "ov_a8h_vein_bled"
           ],
           "forbidden_flags": [],
           "headline_vi": "Luyện Hống Khí Độc Thành Đan Hoa Cái",
@@ -6415,8 +6415,8 @@
           "branch_id": "default",
           "requires_flags": [],
           "forbidden_flags": [
-            "ov_cr_cinnabar_vein_seal",
-            "ov_cr_cinnabar_vein_harvest"
+            "a3_cr_09_mercury_purged",
+            "ov_a8h_vein_bled"
           ],
           "headline_vi": "Di Tản Hầm Lò Chu Sa Hoa Cái",
           "headline_en": "Emergency Venting of the Hoa Cái Cinnabar Furnaces",
@@ -9306,7 +9306,7 @@
         {
           "branch_id": "pact",
           "requires_flags": [
-            "ov_cr_frost_coast_pact"
+            "ov_act7_frost_coast_seal"
           ],
           "forbidden_flags": [],
           "headline_vi": "Hội Cá Băng Và Thuyền Hải Cẩu Hàn Giang",
@@ -9363,7 +9363,7 @@
         {
           "branch_id": "toll",
           "requires_flags": [
-            "ov_cr_frost_coast_toll"
+            "ov_act7_w6_fallen_han_giang_tide"
           ],
           "forbidden_flags": [],
           "headline_vi": "Tranh Luồng Phá Băng Cửa Hàn Giang",
@@ -9427,8 +9427,8 @@
           "branch_id": "default",
           "requires_flags": [],
           "forbidden_flags": [
-            "ov_cr_frost_coast_pact",
-            "ov_cr_frost_coast_toll"
+            "ov_act7_frost_coast_seal",
+            "ov_act7_w6_fallen_han_giang_tide"
           ],
           "headline_vi": "Mùa Băng Sớm Khóa Cửa Hàn Giang",
           "headline_en": "Early Pack-Ice Locks the Hàn Giang Estuary",
@@ -10936,7 +10936,7 @@
         {
           "branch_id": "pact",
           "requires_flags": [
-            "ov_cr_pine_ravine_pact"
+            "ov_act7_w2_pine_canopy_charter"
           ],
           "forbidden_flags": [],
           "headline_vi": "Ước Cấm Săn Nơi Hẻm Thông Vạn Hác",
@@ -10994,7 +10994,7 @@
         {
           "branch_id": "logging",
           "requires_flags": [
-            "ov_cr_pine_ravine_cut"
+            "ov_a8o_vein_mortgaged"
           ],
           "forbidden_flags": [],
           "headline_vi": "Tranh Chặt Gỗ Thông Giữ Hẻm Núi Vạn Hác",
@@ -11053,8 +11053,8 @@
           "branch_id": "default",
           "requires_flags": [],
           "forbidden_flags": [
-            "ov_cr_pine_ravine_pact",
-            "ov_cr_pine_ravine_cut"
+            "ov_act7_w2_pine_canopy_charter",
+            "ov_a8o_vein_mortgaged"
           ],
           "headline_vi": "Tuần Rừng Xua Thú Giữa Vạn Hác Và Tuần Tùng",
           "headline_en": "Joint Beast Drive Along the Pine Ravines",
@@ -11819,7 +11819,7 @@
         {
           "branch_id": "rain_pact",
           "requires_flags": [
-            "ov_cr_rain_vein_shared"
+            "a5_02_western_rains_restored"
           ],
           "forbidden_flags": [],
           "headline_vi": "Nối Mạch Mưa Cốc Vũ Qua Rừng Xuyên Lâm",
@@ -11879,7 +11879,7 @@
         {
           "branch_id": "hoard",
           "requires_flags": [
-            "ov_cr_rain_vein_hoard"
+            "ov_phen_02_hoarded"
           ],
           "forbidden_flags": [],
           "headline_vi": "Tranh Suối Rừng Khi Mạch Cốc Vũ Khô Cạn",
@@ -11943,8 +11943,8 @@
           "branch_id": "default",
           "requires_flags": [],
           "forbidden_flags": [
-            "ov_cr_rain_vein_shared",
-            "ov_cr_rain_vein_hoard"
+            "a5_02_western_rains_restored",
+            "ov_phen_02_hoarded"
           ],
           "headline_vi": "Đàn Cầu Mưa Kéo Dài Trên Ruộng Cốc Vũ",
           "headline_en": "Three-Night Rain Rite Over the Parched Cốc Vũ Terraces",
@@ -12380,7 +12380,7 @@
         {
           "branch_id": "containment",
           "requires_flags": [
-            "ov_cr_grave_seal_truce"
+            "a3_cr_10_graves_quieted"
           ],
           "forbidden_flags": [],
           "headline_vi": "Khóa Mộ Kiếp Trúc Lâm Trước Đêm Không Trăng",
@@ -12437,7 +12437,7 @@
         {
           "branch_id": "raid",
           "requires_flags": [
-            "ov_cr_grave_seal_raid"
+            "ov_a8w_ys_soul_trade_broken"
           ],
           "forbidden_flags": [],
           "headline_vi": "Chuông Đêm Thu Phần Càn Quét Đường Rừng Nam",
@@ -12512,8 +12512,8 @@
           "branch_id": "default",
           "requires_flags": [],
           "forbidden_flags": [
-            "ov_cr_grave_seal_truce",
-            "ov_cr_grave_seal_raid"
+            "a3_cr_10_graves_quieted",
+            "ov_a8w_ys_soul_trade_broken"
           ],
           "headline_vi": "Đêm Sương Lạnh Quanh Rừng Mộ Thu Phần",
           "headline_en": "Cold Mist Along the Thu Phần Grave Border",
@@ -12823,7 +12823,7 @@
         {
           "branch_id": "upset_clean",
           "requires_flags": [
-            "ov_cr_sword_valley_upset"
+            "ov_act7_sword_valley_compact"
           ],
           "forbidden_flags": [],
           "headline_vi": "Mai Trắng Chấn Động Hội Kiếm Phất Y Cốc",
@@ -12897,7 +12897,7 @@
         {
           "branch_id": "fierce_clash",
           "requires_flags": [
-            "ov_cr_sword_valley_fierce"
+            "ov_act7_w6_tourney_sword_summit"
           ],
           "forbidden_flags": [],
           "headline_vi": "Kiếm Gãy Trên Đài Hội Phất Y Cốc",
@@ -12965,8 +12965,8 @@
           "branch_id": "default",
           "requires_flags": [],
           "forbidden_flags": [
-            "ov_cr_sword_valley_upset",
-            "ov_cr_sword_valley_fierce"
+            "ov_act7_sword_valley_compact",
+            "ov_act7_w6_tourney_sword_summit"
           ],
           "headline_vi": "Hội Kiếm Phất Y Vinh Danh Ngạo Tuyết",
           "headline_en": "Ngạo Tuyết Claims Top Honors at Phất Y Valley",
@@ -13042,7 +13042,7 @@
         {
           "branch_id": "divert",
           "requires_flags": [
-            "ov_cr_silk_fire_divert"
+            "a3_cr_08_phoenix_vent_tuned"
           ],
           "forbidden_flags": [],
           "headline_vi": "Dẫn Mạch Hỏa Xích Nhưỡng Cứu Khung Cửi Chức Hà",
@@ -13099,7 +13099,7 @@
         {
           "branch_id": "tribute",
           "requires_flags": [
-            "ov_cr_silk_fire_tribute"
+            "ov_a8h_deep_vein_pawned"
           ],
           "forbidden_flags": [],
           "headline_vi": "Thu Thuế Lụa Đỏ Sau Cơn Hỏa Mạch Xích Nhưỡng",
@@ -13157,8 +13157,8 @@
           "branch_id": "default",
           "requires_flags": [],
           "forbidden_flags": [
-            "ov_cr_silk_fire_divert",
-            "ov_cr_silk_fire_tribute"
+            "a3_cr_08_phoenix_vent_tuned",
+            "ov_a8h_deep_vein_pawned"
           ],
           "headline_vi": "Khóa Khe Hỏa Mạch Dưới Đồi Chức Hà",
           "headline_en": "Banking the Magma Fissure Below Chức Hà",
@@ -13427,7 +13427,7 @@
         {
           "branch_id": "cure",
           "requires_flags": [
-            "ov_cr_ferry_plague_cure"
+            "a3_cr_11_eastern_blight_checked"
           ],
           "forbidden_flags": [],
           "headline_vi": "Đèn Thuốc Hoa Lan Phá Chướng Khí Bến Nam Phố",
@@ -13499,7 +13499,7 @@
         {
           "branch_id": "quarantine",
           "requires_flags": [
-            "ov_cr_ferry_plague_lock"
+            "ov_a8h_miasma_sealed"
           ],
           "forbidden_flags": [],
           "headline_vi": "Phong Bến Đò Ngăn Chướng Dịch Bờ Nam",
@@ -13563,8 +13563,8 @@
           "branch_id": "default",
           "requires_flags": [],
           "forbidden_flags": [
-            "ov_cr_ferry_plague_cure",
-            "ov_cr_ferry_plague_lock"
+            "a3_cr_11_eastern_blight_checked",
+            "ov_a8h_miasma_sealed"
           ],
           "headline_vi": "Thắp Đèn Giải Chướng Trên Bến Nam Phố",
           "headline_en": "Night Lanterns Over the Miasma-Bound Ferry Landing",
@@ -14032,7 +14032,7 @@
         {
           "branch_id": "alliance",
           "requires_flags": [
-            "ov_cr_mist_forest_pact"
+            "a3_cr_14_mist_harmonized"
           ],
           "forbidden_flags": [],
           "headline_vi": "Liên Minh Sương Rừng Giữa Hộ Lâm Và Vụ Ẩn",
@@ -14089,7 +14089,7 @@
         {
           "branch_id": "burn",
           "requires_flags": [
-            "ov_cr_mist_forest_purge"
+            "ov_act7_w2_mist_timber_warden"
           ],
           "forbidden_flags": [],
           "headline_vi": "Chặt Rừng Phá Trận Thủy Ma Thôn",
@@ -14155,8 +14155,8 @@
           "branch_id": "default",
           "requires_flags": [],
           "forbidden_flags": [
-            "ov_cr_mist_forest_pact",
-            "ov_cr_mist_forest_purge"
+            "a3_cr_14_mist_harmonized",
+            "ov_act7_w2_mist_timber_warden"
           ],
           "headline_vi": "Khóa Rừng Sương Ngoài Phù Kiều Trấn",
           "headline_en": "Containment Mist Around Phù Kiều Town",
@@ -14233,7 +14233,7 @@
         {
           "branch_id": "upset",
           "requires_flags": [
-            "ov_cr_marsh_tourney_upset"
+            "ov_act7_w6_tourney_northern_ice_arena"
           ],
           "forbidden_flags": [],
           "headline_vi": "Tranh Mây Phá Trận Nhạn Trên Đầm Bình Nguyên",
@@ -14293,7 +14293,7 @@
         {
           "branch_id": "iron_win",
           "requires_flags": [
-            "ov_cr_marsh_tourney_iron"
+            "ov_act7_w6_fallen_pha_quan_banner"
           ],
           "forbidden_flags": [],
           "headline_vi": "Nhạn Trận Môn Xé Tan Bức Họa Mây Hồ",
@@ -14336,8 +14336,8 @@
           "branch_id": "default",
           "requires_flags": [],
           "forbidden_flags": [
-            "ov_cr_marsh_tourney_upset",
-            "ov_cr_marsh_tourney_iron"
+            "ov_act7_w6_tourney_northern_ice_arena",
+            "ov_act7_w6_fallen_pha_quan_banner"
           ],
           "headline_vi": "Bất Phân Thắng Bại Trên Đầm Nhàn Vân",
           "headline_en": "Ink Clouds and Iron Geese Draw Even on the Lake Plain",
@@ -14633,7 +14633,7 @@
         {
           "branch_id": "sanctuary",
           "requires_flags": [
-            "ov_cr_bamboo_bloom_pact"
+            "ov_act7_w2_bamboo_brocade_pact"
           ],
           "forbidden_flags": [],
           "headline_vi": "Hộ Tán Rừng Trúc Mùa Hoa Sáu Mươi Năm",
@@ -14705,7 +14705,7 @@
         {
           "branch_id": "monopoly",
           "requires_flags": [
-            "ov_cr_bamboo_bloom_seize"
+            "ov_phen_06_hoarded"
           ],
           "forbidden_flags": [],
           "headline_vi": "Khóa Rừng Thu Hạt Trúc Sáu Mươi Năm",
@@ -14769,8 +14769,8 @@
           "branch_id": "default",
           "requires_flags": [],
           "forbidden_flags": [
-            "ov_cr_bamboo_bloom_pact",
-            "ov_cr_bamboo_bloom_seize"
+            "ov_act7_w2_bamboo_brocade_pact",
+            "ov_phen_06_hoarded"
           ],
           "headline_vi": "Mùa Hoa Trúc Sáu Mươi Năm Nơi Rừng Nam",
           "headline_en": "Sixty-Year Bamboo Bloom Across the Southern Woods",
@@ -15591,7 +15591,7 @@
         {
           "branch_id": "convoy",
           "requires_flags": [
-            "ov_cr_frost_forge_convoy"
+            "ov_act7_w6_minor_frost_kiln_charter"
           ],
           "forbidden_flags": [],
           "headline_vi": "Xe Trượt Lửa Vượt Biển Băng Hồng Lô",
@@ -15661,7 +15661,7 @@
         {
           "branch_id": "ration",
           "requires_flags": [
-            "ov_cr_frost_forge_ration"
+            "ov_a8h_vein_rationed"
           ],
           "forbidden_flags": [],
           "headline_vi": "Tịch Thu Than Đốt Cứu Lò Hồng Lô",
@@ -15719,8 +15719,8 @@
           "branch_id": "default",
           "requires_flags": [],
           "forbidden_flags": [
-            "ov_cr_frost_forge_convoy",
-            "ov_cr_frost_forge_ration"
+            "ov_act7_w6_minor_frost_kiln_charter",
+            "ov_a8h_vein_rationed"
           ],
           "headline_vi": "Vượt Băng Giữ Nhịp Lò Lửa Phương Bắc",
           "headline_en": "Crossing the Ice Shelf to Keep the North Furnaces Lit",
@@ -16644,7 +16644,7 @@
         {
           "branch_id": "relay",
           "requires_flags": [
-            "ov_cr_sky_steppe_relay"
+            "ov_act7_crane_sky_relay"
           ],
           "forbidden_flags": [],
           "headline_vi": "Trạm Truyền Tin Hạc-Mã Nối Cao Nguyên Và Thảo Nguyên",
@@ -16711,7 +16711,7 @@
         {
           "branch_id": "race",
           "requires_flags": [
-            "ov_cr_sky_steppe_race"
+            "a3_cr_15_steppe_herd_calmed"
           ],
           "forbidden_flags": [],
           "headline_vi": "Đua Tốc Độ Giữa Linh Hạc Và Tuần Mã",
@@ -16755,8 +16755,8 @@
           "branch_id": "default",
           "requires_flags": [],
           "forbidden_flags": [
-            "ov_cr_sky_steppe_relay",
-            "ov_cr_sky_steppe_race"
+            "ov_act7_crane_sky_relay",
+            "a3_cr_15_steppe_herd_calmed"
           ],
           "headline_vi": "Hộ Tống Bầy Thú Di Cư Qua Thảo Nguyên Tây",
           "headline_en": "Guiding Courier Lines Around the Steppe Migration",
@@ -17707,7 +17707,7 @@
         {
           "branch_id": "hoard_chart",
           "requires_flags": [
-            "ov_cr_1280_leyline_secret"
+            "a3_cr_16_leyline_recalibrated"
           ],
           "forbidden_flags": [],
           "headline_vi": "Đại Biến Năm 1280: Bản Đồ Lệch Mạch Ẩn Trong Mực Đen",
@@ -17783,7 +17783,7 @@
           "requires_flags": [],
           "forbidden_flags": [
             "ov_cr_1280_leyline_align",
-            "ov_cr_1280_leyline_secret"
+            "a3_cr_16_leyline_recalibrated"
           ],
           "headline_vi": "Đại Biến Địa Mạch Năm 1280 Trên Cao Nguyên Bắc",
           "headline_en": "The 1280 Leyline Tremor Across the Northern Plateau",
@@ -18712,7 +18712,7 @@
         {
           "branch_id": "purify",
           "requires_flags": [
-            "ov_cr_spring_blight_purify"
+            "ov_a8h_miasma_purged"
           ],
           "forbidden_flags": [],
           "headline_vi": "Chuông Nước Bạc Thanh Tẩy Suối Ngọt Lễ Tuyền",
@@ -18773,7 +18773,7 @@
         {
           "branch_id": "barter",
           "requires_flags": [
-            "ov_cr_spring_blight_barter"
+            "ov_a8w_ys_ledger_sealed"
           ],
           "forbidden_flags": [],
           "headline_vi": "Đổi Rượu Suối Lấy Ấn Khóa Oán Mạch Thu Phần",
@@ -18832,8 +18832,8 @@
           "branch_id": "default",
           "requires_flags": [],
           "forbidden_flags": [
-            "ov_cr_spring_blight_purify",
-            "ov_cr_spring_blight_barter"
+            "ov_a8h_miasma_purged",
+            "ov_a8w_ys_ledger_sealed"
           ],
           "headline_vi": "Lọc Độc Mạch Suối Cam Lộ Nơi Lễ Tuyền",
           "headline_en": "Filtering the Tainted Channels at Cam Lộ Spring",
@@ -19758,7 +19758,7 @@
         {
           "branch_id": "steppe_tide",
           "requires_flags": [
-            "ov_cr_1345_golden_tide_steppe"
+            "ens_century_promise_open"
           ],
           "forbidden_flags": [],
           "headline_vi": "Đại Triều Năm 1345: Gió Thảo Nguyên Hóa Nguyên Anh",
@@ -19855,7 +19855,7 @@
           "requires_flags": [],
           "forbidden_flags": [
             "ov_cr_1345_golden_tide_harmony",
-            "ov_cr_1345_golden_tide_steppe"
+            "ens_century_promise_open"
           ],
           "headline_vi": "Đại Triều Linh Khí Năm 1345 Chấn Hưng Khối Trung Môn",
           "headline_en": "The 1345 Spirit-Tide Renews the Middle Houses",
@@ -20000,7 +20000,7 @@
         {
           "branch_id": "escalated",
           "requires_flags": [
-            "ov_geo_thunder_sword_escalated"
+            "ov_a8h_ash_war_sparked"
           ],
           "forbidden_flags": [],
           "headline_vi": "Chiến Hỏa Lôi Kiếm Lĩnh: Lạc Hà Và Thính Vũ Khai Chiến",
@@ -20069,8 +20069,8 @@
           "branch_id": "default",
           "requires_flags": [],
           "forbidden_flags": [
-            "ov_geo_thunder_sword_brokered",
-            "ov_geo_thunder_sword_escalated"
+            "ov_geo_war_1215_mediated",
+            "ov_a8h_ash_war_sparked"
           ],
           "headline_vi": "Tranh Chấp Lôi Kiếm Lĩnh: Xung Đột Biên Giới Lạc Hà — Thính Vũ",
           "headline_en": "Thunder-Sword Ridge Border War: Sunset-Cloud and Listening-Rain Skirmish",
@@ -20173,7 +20173,7 @@
         {
           "branch_id": "escalated",
           "requires_flags": [
-            "ov_geo_southern_crucible_escalated"
+            "ov_act7_w10_war_southern_crucible"
           ],
           "forbidden_flags": [],
           "headline_vi": "Lửa Dược Nam Cương Bùng Cháy: Phượng Minh Đánh Thúy Vi",
@@ -20242,8 +20242,8 @@
           "branch_id": "default",
           "requires_flags": [],
           "forbidden_flags": [
-            "ov_geo_southern_crucible_brokered",
-            "ov_geo_southern_crucible_escalated"
+            "ov_geo_war_1234_mediated",
+            "ov_act7_w10_war_southern_crucible"
           ],
           "headline_vi": "Chiến Tranh Dược Hỏa Nam Cương: Phượng Minh — Thúy Vi Giao Tranh",
           "headline_en": "Southern Crucible & Verdant Frontier Clash: Phoenix-Call vs. Emerald-Haze",
@@ -20346,7 +20346,7 @@
         {
           "branch_id": "escalated",
           "requires_flags": [
-            "ov_geo_northern_vein_escalated"
+            "ov_act7_w8_frontier_glacier_breach"
           ],
           "forbidden_flags": [],
           "headline_vi": "Băng Tùng Đại Chiến: Băng Phách Mạch Rúng Động Tuyết Bão",
@@ -20415,8 +20415,8 @@
           "branch_id": "default",
           "requires_flags": [],
           "forbidden_flags": [
-            "ov_geo_northern_vein_brokered",
-            "ov_geo_northern_vein_escalated"
+            "ov_geo_war_1254_mediated",
+            "ov_act7_w8_frontier_glacier_breach"
           ],
           "headline_vi": "Băng Tùng Tranh Mạch: Chiến Sự Biên Giới Phương Bắc",
           "headline_en": "Northern Vein Frontier War: Ice-Heart Pavilion vs. Pine-Wave Palace",
@@ -20519,7 +20519,7 @@
         {
           "branch_id": "escalated",
           "requires_flags": [
-            "ov_geo_star_pivot_campaign_escalated"
+            "ov_act7_w10_gp_grand_array_crisis"
           ],
           "forbidden_flags": [],
           "headline_vi": "Chiến Dịch Chấp Pháp Thiên Xu: Lôi Đình Phản Kháng Nơi Xu Trụ Phong",
@@ -20588,8 +20588,8 @@
           "branch_id": "default",
           "requires_flags": [],
           "forbidden_flags": [
-            "ov_geo_star_pivot_campaign_brokered",
-            "ov_geo_star_pivot_campaign_escalated"
+            "ov_geo_war_1278_mediated",
+            "ov_act7_w10_gp_grand_array_crisis"
           ],
           "headline_vi": "Thiên Xu Chấp Pháp Chi Chiến: Chiến Dịch Biên Ải Với Thính Vũ Lâu",
           "headline_en": "Star-Pivot Compact Border Campaign: Heavenly Pivot vs. Listening-Rain",
@@ -20640,7 +20640,7 @@
         {
           "branch_id": "brokered",
           "requires_flags": [
-            "ov_geo_flame_sword_brokered"
+            "ens_scarlet_night_truce"
           ],
           "forbidden_flags": [],
           "headline_vi": "Đình Chiến Đan Sơn: Phượng Minh Và Lạc Hà Ngừng Tranh Phong",
@@ -20692,7 +20692,7 @@
         {
           "branch_id": "escalated",
           "requires_flags": [
-            "ov_geo_flame_sword_escalated"
+            "ens_scarlet_night_clash"
           ],
           "forbidden_flags": [],
           "headline_vi": "Hỏa Kiếm Tranh Phong: Chiến Trường Đan Sơn Mạch Rực Lửa",
@@ -20761,8 +20761,8 @@
           "branch_id": "default",
           "requires_flags": [],
           "forbidden_flags": [
-            "ov_geo_flame_sword_brokered",
-            "ov_geo_flame_sword_escalated"
+            "ens_scarlet_night_truce",
+            "ens_scarlet_night_clash"
           ],
           "headline_vi": "Hỏa Kiếm Tranh Phong: Phượng Minh Và Lạc Hà Giao Chiến Biên Cảnh",
           "headline_en": "Flame-and-Sword Supremacy Campaign: Phoenix-Call vs. Sunset-Cloud",
@@ -20813,7 +20813,7 @@
         {
           "branch_id": "brokered",
           "requires_flags": [
-            "ov_geo_star_pine_brokered"
+            "ov_geo_alliance_backed"
           ],
           "forbidden_flags": [],
           "headline_vi": "Thiên Tùng Đại Minh Ước: Kết Nối Hộ Pháp Và Dược Mạch",
@@ -20866,7 +20866,7 @@
         {
           "branch_id": "escalated",
           "requires_flags": [
-            "ov_geo_star_pine_escalated"
+            "ov_act8_sect_seal_complicity"
           ],
           "forbidden_flags": [],
           "headline_vi": "Thiên Tùng Ước Lệch Nhịp: Giao Ước Giới Hạn Tại Thiên Quyền Thị",
@@ -20910,8 +20910,8 @@
           "branch_id": "default",
           "requires_flags": [],
           "forbidden_flags": [
-            "ov_geo_star_pine_brokered",
-            "ov_geo_star_pine_escalated"
+            "ov_geo_alliance_backed",
+            "ov_act8_sect_seal_complicity"
           ],
           "headline_vi": "Thiên Tùng Đồng Minh: Liên Minh Phòng Thủ Trung Đông",
           "headline_en": "Star-Pivot & Pine-Wave Compact: Mutual Defense Pact Sealed",
@@ -20962,7 +20962,7 @@
         {
           "branch_id": "brokered",
           "requires_flags": [
-            "ov_geo_northern_frost_sword_brokered"
+            "ov_act7_w2_frost_goose_watch"
           ],
           "forbidden_flags": [],
           "headline_vi": "Băng Kiếm Bắc Minh: Liên Minh Toàn Diện Băng Tâm — Lạc Hà",
@@ -21015,7 +21015,7 @@
         {
           "branch_id": "escalated",
           "requires_flags": [
-            "ov_geo_northern_frost_sword_escalated"
+            "ov_act7_w8_frontier_glacier_breach"
           ],
           "forbidden_flags": [],
           "headline_vi": "Băng Kiếm Bất Đồng Thuế Quan: Liên Minh Bắc Phương Gặp Trở Ngại",
@@ -21060,8 +21060,8 @@
           "branch_id": "default",
           "requires_flags": [],
           "forbidden_flags": [
-            "ov_geo_northern_frost_sword_brokered",
-            "ov_geo_northern_frost_sword_escalated"
+            "ov_act7_w2_frost_goose_watch",
+            "ov_act7_w8_frontier_glacier_breach"
           ],
           "headline_vi": "Băng Kiếm Bắc Minh: Băng Tâm Các Và Lạc Hà Tông Kết Minh",
           "headline_en": "Northern Frost-and-Sword Alliance: Ice-Heart & Sunset-Cloud Pact",
@@ -21112,7 +21112,7 @@
         {
           "branch_id": "brokered",
           "requires_flags": [
-            "ov_geo_verdant_tide_brokered"
+            "a3_cr_13_tide_beacon_saved"
           ],
           "forbidden_flags": [],
           "headline_vi": "Đông Nam Mộc Thủy Minh: Liên Minh Hải Trình Thúy Vi — Tùng Đào",
@@ -21165,7 +21165,7 @@
         {
           "branch_id": "escalated",
           "requires_flags": [
-            "ov_geo_verdant_tide_escalated"
+            "ov_act7_w10_war_river_fleet"
           ],
           "forbidden_flags": [],
           "headline_vi": "Tranh Chấp Thủy Quan Yên Ba: Mộc Thủy Minh Ước Rạn Nứt",
@@ -21209,8 +21209,8 @@
           "branch_id": "default",
           "requires_flags": [],
           "forbidden_flags": [
-            "ov_geo_verdant_tide_brokered",
-            "ov_geo_verdant_tide_escalated"
+            "a3_cr_13_tide_beacon_saved",
+            "ov_act7_w10_war_river_fleet"
           ],
           "headline_vi": "Đông Nam Mộc Thủy Minh: Thúy Vi Và Tùng Đào Ký Ước Liên Phòng",
           "headline_en": "Verdant-Tide Maritime Pact: Emerald-Haze & Pine-Wave Mutual Defense",
@@ -21261,7 +21261,7 @@
         {
           "branch_id": "brokered",
           "requires_flags": [
-            "ov_geo_four_pavilion_brokered"
+            "ens_thirteen_pavilions_pact"
           ],
           "forbidden_flags": [],
           "headline_vi": "Trung Môn Tứ Các Đại Minh: Bốn Phái Trung Đẳng Đồng Tâm",
@@ -21327,7 +21327,7 @@
         {
           "branch_id": "escalated",
           "requires_flags": [
-            "ov_geo_four_pavilion_escalated"
+            "ens_thirteen_pavilions_split"
           ],
           "forbidden_flags": [],
           "headline_vi": "Tứ Các Liên Minh Khập Khiễng: Sức Ép Tông Chủ Khiến Hai Phái Chùn Bước",
@@ -21382,8 +21382,8 @@
           "branch_id": "default",
           "requires_flags": [],
           "forbidden_flags": [
-            "ov_geo_four_pavilion_brokered",
-            "ov_geo_four_pavilion_escalated"
+            "ens_thirteen_pavilions_pact",
+            "ens_thirteen_pavilions_split"
           ],
           "headline_vi": "Trung Môn Tứ Các Liên Minh: Bốn Phái Trung Đẳng Ký Ước Tương Trợ",
           "headline_en": "Four-Pavilion Middle-Sect Mutual Pact: Coordinated Defense Covenant",
@@ -21447,7 +21447,7 @@
         {
           "branch_id": "brokered",
           "requires_flags": [
-            "ov_geo_century_peace_brokered"
+            "ov_act7_w8_apex_epoch_covenant"
           ],
           "forbidden_flags": [],
           "headline_vi": "Bách Niên Thái Bình Đại Minh Ước: Toàn Đại Lục Ngừng Chiến Kết Giao",
@@ -21533,7 +21533,7 @@
         {
           "branch_id": "escalated",
           "requires_flags": [
-            "ov_geo_century_peace_escalated"
+            "ov_a8h_red_ink_burned"
           ],
           "forbidden_flags": [],
           "headline_vi": "Thái Bình Minh Ước Miễn Cưỡng: Đình Chiến Trong Nghi Kỵ",
@@ -21588,8 +21588,8 @@
           "branch_id": "default",
           "requires_flags": [],
           "forbidden_flags": [
-            "ov_geo_century_peace_brokered",
-            "ov_geo_century_peace_escalated"
+            "ov_act7_w8_apex_epoch_covenant",
+            "ov_a8h_red_ink_burned"
           ],
           "headline_vi": "Bách Niên Thái Bình Minh Ước: Chư Đại Tông Định Ước Bãi Binh",
           "headline_en": "Century Continental Peace Compact: Great Sects End Wars and Seal Pacts",
@@ -21663,7 +21663,7 @@
         {
           "branch_id": "brokered",
           "requires_flags": [
-            "ov_geo_frost_flame_schism_brokered"
+            "ens_ice_fire_corridor_open"
           ],
           "forbidden_flags": [],
           "headline_vi": "Luận Đạo Hàn Hỏa: Tránh Được Án Huyết Thù Tại Hàn Diễm Khẩu",
@@ -21707,7 +21707,7 @@
         {
           "branch_id": "escalated",
           "requires_flags": [
-            "ov_geo_frost_flame_schism_escalated"
+            "ens_ice_fire_corridor_exposed"
           ],
           "forbidden_flags": [],
           "headline_vi": "Hàn Hỏa Bất Dung: Huyết Thù Nặng Nề Giữa Phượng Minh Và Băng Tâm",
@@ -21764,8 +21764,8 @@
           "branch_id": "default",
           "requires_flags": [],
           "forbidden_flags": [
-            "ov_geo_frost_flame_schism_brokered",
-            "ov_geo_frost_flame_schism_escalated"
+            "ens_ice_fire_corridor_open",
+            "ens_ice_fire_corridor_exposed"
           ],
           "headline_vi": "Hàn Hỏa Bất Dung: Phượng Minh Và Băng Tâm Kết Oán Hệ Đạo",
           "headline_en": "Frost-and-Flame Ideological Schism: Phoenix-Call and Ice-Heart Declare Feud",
@@ -21817,7 +21817,7 @@
         {
           "branch_id": "brokered",
           "requires_flags": [
-            "ov_geo_sword_herb_feud_brokered"
+            "ov_geo_feud_cooled"
           ],
           "forbidden_flags": [],
           "headline_vi": "Trả Kiếm Đổi Thảo: Lạc Hà Và Thúy Vi Hóa Giải Cổ Oán",
@@ -21870,7 +21870,7 @@
         {
           "branch_id": "escalated",
           "requires_flags": [
-            "ov_geo_sword_herb_feud_escalated"
+            "ov_a8h_red_sword_returned"
           ],
           "forbidden_flags": [],
           "headline_vi": "Cổ Kiếm Đoạt Dược Thành Thù: Lạc Hà Và Thúy Vi Cắt Đứt Giao Thương",
@@ -21930,8 +21930,8 @@
           "branch_id": "default",
           "requires_flags": [],
           "forbidden_flags": [
-            "ov_geo_sword_herb_feud_brokered",
-            "ov_geo_sword_herb_feud_escalated"
+            "ov_geo_feud_cooled",
+            "ov_a8h_red_sword_returned"
           ],
           "headline_vi": "Cổ Kiếm Đoạt Dược Hiềm Khích: Huyết Thù Lạc Hà — Thúy Vi",
           "headline_en": "Sword-and-Herb Heritage Feud: Sunset-Cloud and Emerald-Haze Split",
@@ -21983,7 +21983,7 @@
         {
           "branch_id": "brokered",
           "requires_flags": [
-            "ov_geo_cauldron_thunder_brokered"
+            "ov_act7_w6_minor_frost_kiln_charter"
           ],
           "forbidden_flags": [],
           "headline_vi": "Đan Lôi Đồng Thẩm: Tùng Đào Và Thính Vũ Chia Đỉnh Luyện Đan",
@@ -22027,7 +22027,7 @@
         {
           "branch_id": "escalated",
           "requires_flags": [
-            "ov_geo_cauldron_thunder_escalated"
+            "ov_act7_w6_tourney_southern_thunder_ring"
           ],
           "forbidden_flags": [],
           "headline_vi": "Đỉnh Nổ Nơi Tùng Đào: Tùng Đào Và Thính Vũ Kết Oán Đan Lôi",
@@ -22087,8 +22087,8 @@
           "branch_id": "default",
           "requires_flags": [],
           "forbidden_flags": [
-            "ov_geo_cauldron_thunder_brokered",
-            "ov_geo_cauldron_thunder_escalated"
+            "ov_act7_w6_minor_frost_kiln_charter",
+            "ov_act7_w6_tourney_southern_thunder_ring"
           ],
           "headline_vi": "Đan Lôi Tranh Đỉnh: Tùng Đào Và Thính Vũ Kết Thù",
           "headline_en": "Cauldron-and-Thunder Alchemical Rivalry: Pine-Wave vs. Listening-Rain Feud",
@@ -22140,7 +22140,7 @@
         {
           "branch_id": "brokered",
           "requires_flags": [
-            "ov_geo_star_phoenix_rivalry_brokered"
+            "ov_a8h_pole_star_published"
           ],
           "forbidden_flags": [],
           "headline_vi": "Tinh Hỏa Phân Quyền: Thiên Xu Và Phượng Minh Giữ Hòa Khí",
@@ -22184,7 +22184,7 @@
         {
           "branch_id": "escalated",
           "requires_flags": [
-            "ov_geo_star_phoenix_rivalry_escalated"
+            "ov_act7_pivot_schism_verdict"
           ],
           "forbidden_flags": [],
           "headline_vi": "Tinh Hỏa Tranh Quyền Bùng Phát: Thiên Xu Và Phượng Minh Tuyệt Giao",
@@ -22230,8 +22230,8 @@
           "branch_id": "default",
           "requires_flags": [],
           "forbidden_flags": [
-            "ov_geo_star_phoenix_rivalry_brokered",
-            "ov_geo_star_phoenix_rivalry_escalated"
+            "ov_a8h_pole_star_published",
+            "ov_act7_pivot_schism_verdict"
           ],
           "headline_vi": "Tinh Hỏa Tranh Quyền: Căng Thẳng Bá Quyền Thiên Xu — Phượng Minh",
           "headline_en": "Star-and-Phoenix Hegemony Rivalry: Heavenly Pivot and Phoenix-Call Declare Feud",
@@ -22283,7 +22283,7 @@
         {
           "branch_id": "brokered",
           "requires_flags": [
-            "ov_geo_heaven_treasure_ore_brokered"
+            "ov_geo_trade_charter_backed"
           ],
           "forbidden_flags": [],
           "headline_vi": "Thiên Bảo Tinh Thạch Đại Ước: Khoáng Mạch Thông Thương Thuận Lợi",
@@ -22329,7 +22329,7 @@
         {
           "branch_id": "escalated",
           "requires_flags": [
-            "ov_geo_heaven_treasure_ore_escalated"
+            "ov_a8o_vein_sold"
           ],
           "forbidden_flags": [],
           "headline_vi": "Tranh Cãi Thuế Lộ Tinh Thạch: Thương Ước Thiên Bảo Thu Hẹp Quy Mô",
@@ -22374,8 +22374,8 @@
           "branch_id": "default",
           "requires_flags": [],
           "forbidden_flags": [
-            "ov_geo_heaven_treasure_ore_brokered",
-            "ov_geo_heaven_treasure_ore_escalated"
+            "ov_geo_trade_charter_backed",
+            "ov_a8o_vein_sold"
           ],
           "headline_vi": "Thiên Bảo Tinh Thạch Thương Ước: Khai Thông Mạch Khoáng Trung Tâm",
           "headline_en": "Star-Pivot & Heaven-Treasure Ore Charter: Steady Spirit-Ore Corridor",
@@ -22427,7 +22427,7 @@
         {
           "branch_id": "brokered",
           "requires_flags": [
-            "ov_geo_herb_crucible_brokered"
+            "ov_act7_southern_hearth_league"
           ],
           "forbidden_flags": [],
           "headline_vi": "Dược Hỏa Thông Thương Đại Lộ: Linh Thảo Và Đan Dược Dồi Dào",
@@ -22480,7 +22480,7 @@
         {
           "branch_id": "escalated",
           "requires_flags": [
-            "ov_geo_herb_crucible_escalated"
+            "ov_act7_w10_war_southern_crucible"
           ],
           "forbidden_flags": [],
           "headline_vi": "Đấu Giá Cạnh Tranh Dược Hỏa: Thương Lộ Đông Nam Kém Nhịp",
@@ -22532,8 +22532,8 @@
           "branch_id": "default",
           "requires_flags": [],
           "forbidden_flags": [
-            "ov_geo_herb_crucible_brokered",
-            "ov_geo_herb_crucible_escalated"
+            "ov_act7_southern_hearth_league",
+            "ov_act7_w10_war_southern_crucible"
           ],
           "headline_vi": "Dược Hỏa Thông Thương: Giao Lưu Linh Thảo Và Bảo Đan Đông Nam",
           "headline_en": "Eastern Herb & Southern Crucible Exchange: Steady Alchemy Trade",
@@ -22592,7 +22592,7 @@
         {
           "branch_id": "brokered",
           "requires_flags": [
-            "ov_geo_sea_beast_corridor_brokered"
+            "ov_phen_01_escorted"
           ],
           "forbidden_flags": [],
           "headline_vi": "Nam Hải Linh Thú Đại Lộ: Thúy Vi Và Bình Thủy Liên Kết Bền Chặt",
@@ -22645,7 +22645,7 @@
         {
           "branch_id": "escalated",
           "requires_flags": [
-            "ov_geo_sea_beast_corridor_escalated"
+            "ov_phen_01_poached"
           ],
           "forbidden_flags": [],
           "headline_vi": "Tranh Cãi Hải Quan Nam Hải: Thương Lộ Linh Thú Bị Thu Hẹp",
@@ -22697,8 +22697,8 @@
           "branch_id": "default",
           "requires_flags": [],
           "forbidden_flags": [
-            "ov_geo_sea_beast_corridor_brokered",
-            "ov_geo_sea_beast_corridor_escalated"
+            "ov_phen_01_escorted",
+            "ov_phen_01_poached"
           ],
           "headline_vi": "Nam Hải Linh Thú Thương Lộ: Thông Thương Thúy Vi — Bình Thủy",
           "headline_en": "Southern Sea Spirit-Beast & Talisman Corridor: Steady Coastal Trade",
@@ -22757,7 +22757,7 @@
         {
           "branch_id": "brokered",
           "requires_flags": [
-            "ov_geo_ice_flame_trade_brokered"
+            "ens_ice_fire_corridor_open"
           ],
           "forbidden_flags": [],
           "headline_vi": "Băng Hỏa Cứu Mạch Đại Ước: Xóa Trọn Mối Thù Năm 1212",
@@ -22812,7 +22812,7 @@
         {
           "branch_id": "escalated",
           "requires_flags": [
-            "ov_geo_ice_flame_trade_escalated"
+            "ens_ice_fire_corridor_exposed"
           ],
           "forbidden_flags": [],
           "headline_vi": "Thương Ước Băng Hỏa Gập Ghềnh: Chỉ Đạt Đình Chiến Thực Dụng",
@@ -22867,8 +22867,8 @@
           "branch_id": "default",
           "requires_flags": [],
           "forbidden_flags": [
-            "ov_geo_ice_flame_trade_brokered",
-            "ov_geo_ice_flame_trade_escalated"
+            "ens_ice_fire_corridor_open",
+            "ens_ice_fire_corridor_exposed"
           ],
           "headline_vi": "Băng Hỏa Cứu Mạch Thương Ước: Hòa Giải Mối Thù Năm 1212",
           "headline_en": "Ice-and-Flame Stabilizer Trade Partnership: Pact Heals the 1212 Schism",
@@ -22933,7 +22933,7 @@
         {
           "branch_id": "brokered",
           "requires_flags": [
-            "ov_geo_verdant_pine_wedding_brokered"
+            "ov_geo_wedding_01_sabotage_foiled"
           ],
           "forbidden_flags": [],
           "headline_vi": "Tùng Thúy Đại Hôn: Đàm Thanh Giang Và Hướng Vãn Chu Kết Thành Đạo Lữ",
@@ -22986,7 +22986,7 @@
         {
           "branch_id": "escalated",
           "requires_flags": [
-            "ov_geo_verdant_pine_wedding_escalated"
+            "a5_03_wedding_leverage_held"
           ],
           "forbidden_flags": [],
           "headline_vi": "Tùng Thúy Hôn Ước Lạnh Nhạt: Sính Lễ Tranh Cãi Tại Hàn Tân Thành",
@@ -23031,8 +23031,8 @@
           "branch_id": "default",
           "requires_flags": [],
           "forbidden_flags": [
-            "ov_geo_verdant_pine_wedding_brokered",
-            "ov_geo_verdant_pine_wedding_escalated"
+            "ov_geo_wedding_01_sabotage_foiled",
+            "a5_03_wedding_leverage_held"
           ],
           "headline_vi": "Tùng Thúy Liên Hôn: Đàm Thanh Giang — Hướng Vãn Chu Kết Duyên Đình Chiến",
           "headline_en": "Verdant-Pine Dynastic Wedding: Đàm Thanh Giang & Hướng Vãn Chu Seal Pact",
@@ -23086,7 +23086,7 @@
         {
           "branch_id": "brokered",
           "requires_flags": [
-            "ov_geo_sunset_phoenix_wedding_brokered"
+            "ov_geo_wedding_02_sparred"
           ],
           "forbidden_flags": [],
           "headline_vi": "Lạc Hà — Phượng Minh Đại Lễ: Lữ Tẫn Chu Và Chúc Hiểu Nghi Kết Đạo Lữ",
@@ -23139,7 +23139,7 @@
         {
           "branch_id": "escalated",
           "requires_flags": [
-            "ov_geo_sunset_phoenix_wedding_escalated"
+            "ov_a8w_chan_gia_exposed"
           ],
           "forbidden_flags": [],
           "headline_vi": "Hôn Ước Chính Trị Căng Thẳng: Lạc Hà Và Phượng Minh Chỉ Tạm Đình Chiến",
@@ -23184,8 +23184,8 @@
           "branch_id": "default",
           "requires_flags": [],
           "forbidden_flags": [
-            "ov_geo_sunset_phoenix_wedding_brokered",
-            "ov_geo_sunset_phoenix_wedding_escalated"
+            "ov_geo_wedding_02_sparred",
+            "ov_a8w_chan_gia_exposed"
           ],
           "headline_vi": "Lạc Hà — Phượng Minh Hôn Ước: Lữ Tẫn Chu Và Chúc Hiểu Nghi Thành Hôn",
           "headline_en": "Sunset-Sword & Phoenix-Flame Alliance Marriage: Lữ Tẫn Chu & Chúc Hiểu Nghi",
@@ -23239,7 +23239,7 @@
         {
           "branch_id": "brokered",
           "requires_flags": [
-            "ov_geo_glacier_moon_wedding_brokered"
+            "ov_geo_wedding_03_sword_dance"
           ],
           "forbidden_flags": [],
           "headline_vi": "Băng Tâm — Hàm Nguyệt Hoa Chúc: Liên Kết Vinh Hiển Hai Dòng Băng Thủy",
@@ -23289,7 +23289,7 @@
         {
           "branch_id": "escalated",
           "requires_flags": [
-            "ov_geo_glacier_moon_wedding_escalated"
+            "ov_a8w_co_sealed_cold"
           ],
           "forbidden_flags": [],
           "headline_vi": "Tùng Đào Phản Đối Hôn Ước Hàm Nguyệt: Băng Tâm — Tùng Đào Thêm Hiềm Khích",
@@ -23348,8 +23348,8 @@
           "branch_id": "default",
           "requires_flags": [],
           "forbidden_flags": [
-            "ov_geo_glacier_moon_wedding_brokered",
-            "ov_geo_glacier_moon_wedding_escalated"
+            "ov_geo_wedding_03_sword_dance",
+            "ov_a8w_co_sealed_cold"
           ],
           "headline_vi": "Băng Tâm — Hàm Nguyệt Hoa Chúc: Liễu Ngư Ca Và Lam Hàm Sương Thành Hôn",
           "headline_en": "Glacier & Moon-Pavilion Noble Union: Liễu Ngư Ca & Lam Hàm Sương Wed",
@@ -23400,7 +23400,7 @@
         {
           "branch_id": "brokered",
           "requires_flags": [
-            "ov_geo_century_wedding_brokered"
+            "ov_geo_wedding_honored"
           ],
           "forbidden_flags": [],
           "headline_vi": "Bách Niên Quốc Hôn Thịnh Điển: Trình Hi Quang Và Hách Ánh Hà Định An Nam Tây",
@@ -23453,7 +23453,7 @@
         {
           "branch_id": "escalated",
           "requires_flags": [
-            "ov_geo_century_wedding_escalated"
+            "a5_03_wedding_plot_foiled"
           ],
           "forbidden_flags": [],
           "headline_vi": "Quốc Hôn Đình Chiến Trong Dè Chừng: Cựu Thù Chưa Tan Hết",
@@ -23498,8 +23498,8 @@
           "branch_id": "default",
           "requires_flags": [],
           "forbidden_flags": [
-            "ov_geo_century_wedding_brokered",
-            "ov_geo_century_wedding_escalated"
+            "ov_geo_wedding_honored",
+            "a5_03_wedding_plot_foiled"
           ],
           "headline_vi": "Bách Niên Quốc Hôn — Đình Chiến Đại Lễ: Trình Hi Quang & Hách Ánh Hà",
           "headline_en": "Grand Century Alliance Wedding: Trình Hi Quang & Hách Ánh Hà Seal Peace",
@@ -23550,7 +23550,7 @@
         {
           "branch_id": "brokered",
           "requires_flags": [
-            "ov_geo_tribute_dispute_brokered"
+            "ov_geo_vassal_reconciled"
           ],
           "forbidden_flags": [],
           "headline_vi": "Giảm Cống An Dân: Trung Môn Đồng Thuận Ở Lại Dưới Trướng Đại Tông",
@@ -23610,7 +23610,7 @@
         {
           "branch_id": "escalated",
           "requires_flags": [
-            "ov_geo_tribute_dispute_escalated"
+            "ov_a8o_sect_statute"
           ],
           "forbidden_flags": [],
           "headline_vi": "Khủng Hoảng Cống Phẩm Trung Môn: Bốn Phái Chư Hầu Bất Mãn Sâu Sắc",
@@ -23675,8 +23675,8 @@
           "branch_id": "default",
           "requires_flags": [],
           "forbidden_flags": [
-            "ov_geo_tribute_dispute_brokered",
-            "ov_geo_tribute_dispute_escalated"
+            "ov_geo_vassal_reconciled",
+            "ov_a8o_sect_statute"
           ],
           "headline_vi": "Trung Môn Cống Phẩm Chi Tranh: Lòng Trung Thành Chư Hầu Lung Lay",
           "headline_en": "Middle-Sect Tribute & Autonomy Dispute: Vassal Loyalty Erodes",
@@ -23735,7 +23735,7 @@
         {
           "branch_id": "brokered",
           "requires_flags": [
-            "ov_geo_autonomy_charter_brokered"
+            "a3_cr_20_tribune_compact"
           ],
           "forbidden_flags": [],
           "headline_vi": "Hiến Chương Tự Chủ Được Thừa Nhận: Trung Môn Và Đại Tông Đồng Hành",
@@ -23798,7 +23798,7 @@
         {
           "branch_id": "escalated",
           "requires_flags": [
-            "ov_geo_autonomy_charter_escalated"
+            "ov_act7_rainforest_defiance"
           ],
           "forbidden_flags": [],
           "headline_vi": "Thập Tam Các Tuyên Thệ Tự Chủ: Khối Trung Môn Đòi Thoát Ly Cống Phẩm",
@@ -23861,8 +23861,8 @@
           "branch_id": "default",
           "requires_flags": [],
           "forbidden_flags": [
-            "ov_geo_autonomy_charter_brokered",
-            "ov_geo_autonomy_charter_escalated"
+            "a3_cr_20_tribune_compact",
+            "ov_act7_rainforest_defiance"
           ],
           "headline_vi": "Thập Tam Các Tuyên Thệ Tự Chủ: Trung Môn Lập Liên Minh Tự Quản",
           "headline_en": "Charter of Middle-Sect Autonomy: Vassals Forge Horizontal Pacts",
@@ -23933,7 +23933,7 @@
         {
           "branch_id": "golden_feast",
           "requires_flags": [
-            "ov_a5_era_01_golden_feast"
+            "ens_verdant_beast_sanctuary"
           ],
           "forbidden_flags": [],
           "headline_vi": "Đông Châu Thịnh Thế: Xuân Mạch Phồn Vinh",
@@ -24007,7 +24007,7 @@
         {
           "branch_id": "tribute_pressed",
           "requires_flags": [
-            "ov_a5_era_01_tribute_pressed"
+            "ens_verdant_elixir_harvest"
           ],
           "forbidden_flags": [],
           "headline_vi": "Đông Châu Thịnh Thế: Thượng Tông Thu Cống",
@@ -24069,8 +24069,8 @@
           "branch_id": "default",
           "requires_flags": [],
           "forbidden_flags": [
-            "ov_a5_era_01_golden_feast",
-            "ov_a5_era_01_tribute_pressed"
+            "ens_verdant_beast_sanctuary",
+            "ens_verdant_elixir_harvest"
           ],
           "headline_vi": "Đông Châu Thịnh Thế Năm 1211",
           "headline_en": "The Eastern Verdant Golden Age of 1211",
@@ -24144,7 +24144,7 @@
         {
           "branch_id": "accord_charter",
           "requires_flags": [
-            "ov_a5_era_02_central_charter"
+            "ov_a8h_seven_witness_charter"
           ],
           "forbidden_flags": [],
           "headline_vi": "Trung Nguyên Hoàng Kim Kỷ: Hiến Chương Phồn Thịnh",
@@ -24216,7 +24216,7 @@
         {
           "branch_id": "strict_tithe",
           "requires_flags": [
-            "ov_a5_era_02_central_tithe"
+            "ov_a8o_clan_traded"
           ],
           "forbidden_flags": [],
           "headline_vi": "Trung Nguyên Hoàng Kim Kỷ: Kho Dự Trữ Thiên Xu",
@@ -24283,8 +24283,8 @@
           "branch_id": "default",
           "requires_flags": [],
           "forbidden_flags": [
-            "ov_a5_era_02_central_charter",
-            "ov_a5_era_02_central_tithe"
+            "ov_a8h_seven_witness_charter",
+            "ov_a8o_clan_traded"
           ],
           "headline_vi": "Trung Nguyên Hoàng Kim Kỷ Năm 1247",
           "headline_en": "The Central Plains Golden Era of 1247",
@@ -24363,7 +24363,7 @@
         {
           "branch_id": "grand_regatta",
           "requires_flags": [
-            "ov_a5_era_03_sea_fair"
+            "a3_cr_17_embargo_eased"
           ],
           "forbidden_flags": [],
           "headline_vi": "Nam Hải Phồn Vinh Thịnh Thế: Vạn Thuyền Khai Hội",
@@ -24430,7 +24430,7 @@
         {
           "branch_id": "guild_monopoly",
           "requires_flags": [
-            "ov_a5_era_03_sea_tariff"
+            "ov_phen_09_smuggled"
           ],
           "forbidden_flags": [],
           "headline_vi": "Nam Hải Thịnh Thế: Thương Hội Độc Quyền Bến Cảng",
@@ -24486,8 +24486,8 @@
           "branch_id": "default",
           "requires_flags": [],
           "forbidden_flags": [
-            "ov_a5_era_03_sea_fair",
-            "ov_a5_era_03_sea_tariff"
+            "a3_cr_17_embargo_eased",
+            "ov_phen_09_smuggled"
           ],
           "headline_vi": "Nam Hải Phồn Vinh Thịnh Thế Năm 1310",
           "headline_en": "The Southern Sea Golden Age of 1310",
@@ -24611,7 +24611,7 @@
         {
           "branch_id": "vassal_corvee",
           "requires_flags": [
-            "ov_a5_era_04_levy_forced"
+            "ov_a8o_sect_statute"
           ],
           "forbidden_flags": [],
           "headline_vi": "Khởi Công Thiên Thê Bằng Phu Dịch Phụ Thuộc",
@@ -24670,7 +24670,7 @@
           "requires_flags": [],
           "forbidden_flags": [
             "ov_a5_era_04_pledged_stone",
-            "ov_a5_era_04_levy_forced"
+            "ov_a8o_sect_statute"
           ],
           "headline_vi": "Khởi Công Thiên Thê Quan Tinh Đài Tại Tinh Hán Thành",
           "headline_en": "Breaking Ground on the Celestial Cloud Ladder",
@@ -24790,7 +24790,7 @@
         {
           "branch_id": "terrace_focus",
           "requires_flags": [
-            "ov_a5_era_05_terrace_shifted"
+            "ov_act7_w10_gp_furnace_and_pavilion"
           ],
           "forbidden_flags": [],
           "headline_vi": "Chuyển Hướng Khởi Công Vạn Dược Linh Điền Tại Tùng Gian Thành",
@@ -24848,7 +24848,7 @@
           "requires_flags": [],
           "forbidden_flags": [
             "ov_a5_era_05_furnace_pledged",
-            "ov_a5_era_05_terrace_shifted"
+            "ov_act7_w10_gp_furnace_and_pavilion"
           ],
           "headline_vi": "Khởi Công Đúc Vạn Dược Đan Lô Tại Tùng Đào Cung",
           "headline_en": "Founding the Grand Alchemy Furnace at Tùng Đào Palace",
@@ -24967,7 +24967,7 @@
         {
           "branch_id": "rushed_masonry",
           "requires_flags": [
-            "ov_a5_era_06_breakwater_rushed"
+            "ov_act7_w10_gp_seawall_and_dike"
           ],
           "forbidden_flags": [],
           "headline_vi": "Khởi Công Nam Hải Cự Đê Trong Cảnh Thúc Ép Tiến Độ",
@@ -25021,7 +25021,7 @@
           "requires_flags": [],
           "forbidden_flags": [
             "ov_a5_era_06_breakwater_aided",
-            "ov_a5_era_06_breakwater_rushed"
+            "ov_act7_w10_gp_seawall_and_dike"
           ],
           "headline_vi": "Khởi Công Nam Hải Cự Đê Tại Hàn Tân Thành",
           "headline_en": "Construction of the Southern Sea Breakwater",
@@ -25074,7 +25074,7 @@
         {
           "branch_id": "array_harmony",
           "requires_flags": [
-            "ov_a5_era_07_array_calibrated"
+            "a3_cr_03_array_calmed"
           ],
           "forbidden_flags": [],
           "headline_vi": "Khởi Công Tụ Linh Đại Trận Phượng Minh Thuận Mạch",
@@ -25130,7 +25130,7 @@
         {
           "branch_id": "scripture_wing",
           "requires_flags": [
-            "ov_a5_era_07_library_chosen"
+            "a5_04_phantom_scripture_won"
           ],
           "forbidden_flags": [],
           "headline_vi": "Khởi Công Tàng Kinh Các Ngũ Thải Thành",
@@ -25184,8 +25184,8 @@
           "branch_id": "default",
           "requires_flags": [],
           "forbidden_flags": [
-            "ov_a5_era_07_array_calibrated",
-            "ov_a5_era_07_library_chosen"
+            "a3_cr_03_array_calmed",
+            "a5_04_phantom_scripture_won"
           ],
           "headline_vi": "Khởi Công Tụ Linh Đại Trận Tại Phượng Minh Cung",
           "headline_en": "Commissioning the Grand Spirit-Gathering Array",
@@ -25307,7 +25307,7 @@
         {
           "branch_id": "hoarders_profit",
           "requires_flags": [
-            "ov_a5_era_08_drought_profiteered"
+            "a5_02_western_amber_harvested"
           ],
           "forbidden_flags": [],
           "headline_vi": "Tây Cương Đại Hạn Nặng Nề Giữa Cơn Đầu Cơ",
@@ -25372,7 +25372,7 @@
           "requires_flags": [],
           "forbidden_flags": [
             "ov_a5_era_08_drought_relieved",
-            "ov_a5_era_08_drought_profiteered"
+            "a5_02_western_amber_harvested"
           ],
           "headline_vi": "Tây Cương Đại Hạn Năm 1216",
           "headline_en": "The Great Western Drought of 1216",
@@ -25499,7 +25499,7 @@
         {
           "branch_id": "barren_panic",
           "requires_flags": [
-            "ov_a5_era_09_drought_profiteered"
+            "ov_act7_w8_frontier_red_sand_siege"
           ],
           "forbidden_flags": [],
           "headline_vi": "Xích Địa Tam Niên Hạn Lan Rộng Vì Tranh Nguồn Nước",
@@ -25557,7 +25557,7 @@
           "requires_flags": [],
           "forbidden_flags": [
             "ov_a5_era_09_drought_relieved",
-            "ov_a5_era_09_drought_profiteered"
+            "ov_act7_w8_frontier_red_sand_siege"
           ],
           "headline_vi": "Xích Địa Tam Niên Hạn Năm 1261",
           "headline_en": "The Three-Year Scorched-Earth Drought of 1261",
@@ -25620,7 +25620,7 @@
         {
           "branch_id": "spring_ward",
           "requires_flags": [
-            "ov_a5_era_10_spring_warded"
+            "ov_a8w_vovi_diverted_east"
           ],
           "forbidden_flags": [],
           "headline_vi": "Viêm Phong Khô Mạch Hạn Được Suối Lễ Tuyền Kìm Hãm",
@@ -25682,7 +25682,7 @@
         {
           "branch_id": "withered_tribute",
           "requires_flags": [
-            "ov_a5_era_10_tribute_unpaid"
+            "ov_a8w_vovi_bled_silt"
           ],
           "forbidden_flags": [],
           "headline_vi": "Viêm Phong Khô Mạch Hạn Thiêu Rụi Triêu Dương Nguyên",
@@ -25744,8 +25744,8 @@
           "branch_id": "default",
           "requires_flags": [],
           "forbidden_flags": [
-            "ov_a5_era_10_spring_warded",
-            "ov_a5_era_10_tribute_unpaid"
+            "ov_a8w_vovi_diverted_east",
+            "ov_a8w_vovi_bled_silt"
           ],
           "headline_vi": "Viêm Phong Khô Mạch Hạn Năm 1320",
           "headline_en": "The Scorching-Wind Vein Drought of 1320",
@@ -25808,7 +25808,7 @@
         {
           "branch_id": "pacified",
           "requires_flags": [
-            "ov_a5_era_11_unrest_pacified"
+            "a3_cr_02_prodigy_truce"
           ],
           "forbidden_flags": [],
           "headline_vi": "Tây Biên Tán Tu Bạo Động Được Bình Định Bằng Hòa Giải",
@@ -25871,7 +25871,7 @@
         {
           "branch_id": "rebel_raid",
           "requires_flags": [
-            "ov_a5_era_11_unrest_fanned"
+            "ens_prodigy_sabotage_exposed"
           ],
           "forbidden_flags": [],
           "headline_vi": "Tây Biên Tán Tu Bạo Động Bùng Thành Cướp Phá Sa Mạc",
@@ -25928,8 +25928,8 @@
           "branch_id": "default",
           "requires_flags": [],
           "forbidden_flags": [
-            "ov_a5_era_11_unrest_pacified",
-            "ov_a5_era_11_unrest_fanned"
+            "a3_cr_02_prodigy_truce",
+            "ens_prodigy_sabotage_exposed"
           ],
           "headline_vi": "Tây Biên Tán Tu Bạo Động Năm 1221",
           "headline_en": "Western Frontier Rogue-Cultivator Unrest of 1221",
@@ -26044,7 +26044,7 @@
         {
           "branch_id": "crackdown",
           "requires_flags": [
-            "ov_a5_era_12_levy_enforced"
+            "ov_a8o_sect_cosigned"
           ],
           "forbidden_flags": [],
           "headline_vi": "Thuế Linh Thạch Dân Biến Bùng Phát Vì Trấn Áp Mạnh Tay",
@@ -26101,7 +26101,7 @@
           "requires_flags": [],
           "forbidden_flags": [
             "ov_a5_era_12_levy_brokered",
-            "ov_a5_era_12_levy_enforced"
+            "ov_a8o_sect_cosigned"
           ],
           "headline_vi": "Thuế Linh Thạch Dân Biến Năm 1271",
           "headline_en": "The Spirit-Stone Levy Unrest of 1271",
@@ -26215,7 +26215,7 @@
         {
           "branch_id": "smuggler_pact",
           "requires_flags": [
-            "ov_a5_era_13_border_inflamed"
+            "ov_phen_09_smuggled"
           ],
           "forbidden_flags": [],
           "headline_vi": "Ám Triều Biên Cảnh Bạo Loạn Cắt Đứt Đường Núi Tây Nam",
@@ -26272,7 +26272,7 @@
           "requires_flags": [],
           "forbidden_flags": [
             "ov_a5_era_13_border_calmed",
-            "ov_a5_era_13_border_inflamed"
+            "ov_phen_09_smuggled"
           ],
           "headline_vi": "Ám Triều Biên Cảnh Bạo Loạn Năm 1328",
           "headline_en": "Southwestern Border Upheaval of 1328",
@@ -26332,7 +26332,7 @@
         {
           "branch_id": "open_seminar",
           "requires_flags": [
-            "ov_a5_era_14_sword_seminar"
+            "a5_01_observatory_stabilized"
           ],
           "forbidden_flags": [],
           "headline_vi": "Sáng Chế Tân Kiếm Quyết: Truyền Thụ Đẩu Bính Kiếm Ý",
@@ -26387,7 +26387,7 @@
         {
           "branch_id": "secret_scroll",
           "requires_flags": [
-            "ov_a5_era_14_sword_guarded"
+            "a5_01_observatory_vault_mapped"
           ],
           "forbidden_flags": [],
           "headline_vi": "Sáng Chế Tân Kiếm Quyết: Mật Truyền Đẩu Bính Kinh",
@@ -26434,8 +26434,8 @@
           "branch_id": "default",
           "requires_flags": [],
           "forbidden_flags": [
-            "ov_a5_era_14_sword_seminar",
-            "ov_a5_era_14_sword_guarded"
+            "a5_01_observatory_stabilized",
+            "a5_01_observatory_vault_mapped"
           ],
           "headline_vi": "Sáng Chế Tân Kiếm Quyết Tại Thiên Xu Tông",
           "headline_en": "Invention of a New Star-Sword Art at Thiên Xu Sect",
@@ -26491,7 +26491,7 @@
         {
           "branch_id": "open_seminar",
           "requires_flags": [
-            "ov_a5_era_15_alchemy_seminar"
+            "ov_act7_w6_tourney_alchemy_cauldron"
           ],
           "forbidden_flags": [],
           "headline_vi": "Sáng Chế Bách Thảo Linh Công: Khai Giảng Đông Châu",
@@ -26538,7 +26538,7 @@
         {
           "branch_id": "elder_vault",
           "requires_flags": [
-            "ov_a5_era_15_alchemy_sealed"
+            "ov_a8h_green_furnace_pill"
           ],
           "forbidden_flags": [],
           "headline_vi": "Sáng Chế Bách Thảo Linh Công: Giữ Kín Bí Phổ Dược Viên",
@@ -26585,8 +26585,8 @@
           "branch_id": "default",
           "requires_flags": [],
           "forbidden_flags": [
-            "ov_a5_era_15_alchemy_seminar",
-            "ov_a5_era_15_alchemy_sealed"
+            "ov_act7_w6_tourney_alchemy_cauldron",
+            "ov_a8h_green_furnace_pill"
           ],
           "headline_vi": "Sáng Chế Bách Thảo Linh Công Tại Tùng Đào Cung",
           "headline_en": "Breakthrough in Verdant Alchemy Cultivation",
@@ -26642,7 +26642,7 @@
         {
           "branch_id": "frost_academy",
           "requires_flags": [
-            "ov_a5_era_16_frost_seminar"
+            "a5_07_academy_chartered"
           ],
           "forbidden_flags": [],
           "headline_vi": "Sáng Chế Huyền Băng Pháp Quyết: Truyền Khắp Bắc Đỉnh",
@@ -26697,7 +26697,7 @@
         {
           "branch_id": "glacier_cloister",
           "requires_flags": [
-            "ov_a5_era_16_frost_cloistered"
+            "a5_07_academy_defended"
           ],
           "forbidden_flags": [],
           "headline_vi": "Sáng Chế Huyền Băng Pháp Quyết: Bế Quan Tuyết Động",
@@ -26744,8 +26744,8 @@
           "branch_id": "default",
           "requires_flags": [],
           "forbidden_flags": [
-            "ov_a5_era_16_frost_seminar",
-            "ov_a5_era_16_frost_cloistered"
+            "a5_07_academy_chartered",
+            "a5_07_academy_defended"
           ],
           "headline_vi": "Sáng Chế Huyền Băng Pháp Quyết Tại Băng Tâm Các",
           "headline_en": "Invention of the Profound-Frost Method at Băng Tâm Pavilion",
@@ -26801,7 +26801,7 @@
         {
           "branch_id": "grand_forging",
           "requires_flags": [
-            "ov_a5_era_17_crucible_seminar"
+            "a5_06_star_iron_treaty_signed"
           ],
           "forbidden_flags": [],
           "headline_vi": "Sáng Chế Phần Thiên Luyện Bảo Pháp: Truyền Lửa Phương Nam",
@@ -26856,7 +26856,7 @@
         {
           "branch_id": "kiln_monopoly",
           "requires_flags": [
-            "ov_a5_era_17_crucible_sealed"
+            "a5_06_star_iron_core_claimed"
           ],
           "forbidden_flags": [],
           "headline_vi": "Sáng Chế Phần Thiên Luyện Bảo Pháp: Lò Kín Đan Huyệt",
@@ -26903,8 +26903,8 @@
           "branch_id": "default",
           "requires_flags": [],
           "forbidden_flags": [
-            "ov_a5_era_17_crucible_seminar",
-            "ov_a5_era_17_crucible_sealed"
+            "a5_06_star_iron_treaty_signed",
+            "a5_06_star_iron_core_claimed"
           ],
           "headline_vi": "Sáng Chế Phần Thiên Luyện Bảo Pháp Tại Phượng Minh Cung",
           "headline_en": "Invention of the Crucible-Flame Artifact Art",
@@ -26958,7 +26958,7 @@
         {
           "branch_id": "harmonized_surge",
           "requires_flags": [
-            "ov_a5_era_18_vein_harmonized"
+            "a5_05_first_awakening_harmonized"
           ],
           "forbidden_flags": [],
           "headline_vi": "Thiên Địa Linh Khí Phục Tô: Đông Trung Mạch Khai Thuận Hòa",
@@ -27023,7 +27023,7 @@
         {
           "branch_id": "turbulent_surge",
           "requires_flags": [
-            "ov_a5_era_18_vein_contested"
+            "ov_act8_yuan_qi_fissure"
           ],
           "forbidden_flags": [],
           "headline_vi": "Thiên Địa Linh Khí Phục Tô: Tranh Đoạt Mạch Mới",
@@ -27089,8 +27089,8 @@
           "branch_id": "default",
           "requires_flags": [],
           "forbidden_flags": [
-            "ov_a5_era_18_vein_harmonized",
-            "ov_a5_era_18_vein_contested"
+            "a5_05_first_awakening_harmonized",
+            "ov_act8_yuan_qi_fissure"
           ],
           "headline_vi": "Thiên Địa Linh Khí Phục Tô — Đông Trung Mạch Khai",
           "headline_en": "First Awakening of Heaven and Earth: Spirit Veins Surge",
@@ -27163,7 +27163,7 @@
         {
           "branch_id": "anchored_veins",
           "requires_flags": [
-            "ov_a5_era_19_star_anchored"
+            "ov_a8h_pivot_steadied"
           ],
           "forbidden_flags": [],
           "headline_vi": "Địa Mạch Biến Dị — Bắc Tây Tinh Huy Định Trận",
@@ -27225,7 +27225,7 @@
         {
           "branch_id": "unchecked_shift",
           "requires_flags": [
-            "ov_a5_era_19_vein_unbridled"
+            "ov_a8h_vein_tapped"
           ],
           "forbidden_flags": [],
           "headline_vi": "Địa Mạch Biến Dị Bắc Tây Cuộn Sóng Dữ Dội",
@@ -27284,8 +27284,8 @@
           "branch_id": "default",
           "requires_flags": [],
           "forbidden_flags": [
-            "ov_a5_era_19_star_anchored",
-            "ov_a5_era_19_vein_unbridled"
+            "ov_a8h_pivot_steadied",
+            "ov_a8h_vein_tapped"
           ],
           "headline_vi": "Địa Mạch Biến Dị — Bắc Tây Tinh Huy",
           "headline_en": "Second Turning of Heaven and Earth: Northern & Western Star-Veins",
@@ -27353,7 +27353,7 @@
         {
           "branch_id": "epoch_ascendant",
           "requires_flags": [
-            "ov_a5_era_20_tide_embraced"
+            "a5_08_century_lanterns_crowned"
           ],
           "forbidden_flags": [],
           "headline_vi": "Thiên Địa Đại Biến — Linh Triều Bách Niên Mở Kỷ Nguyên Mới",
@@ -27427,7 +27427,7 @@
         {
           "branch_id": "sect_hoarding",
           "requires_flags": [
-            "ov_a5_era_20_tide_contested"
+            "ov_a8h_thien_bao_ascendant"
           ],
           "forbidden_flags": [],
           "headline_vi": "Thiên Địa Đại Biến: Tranh Giành Mạch Triều Bách Niên",
@@ -27503,8 +27503,8 @@
           "branch_id": "default",
           "requires_flags": [],
           "forbidden_flags": [
-            "ov_a5_era_20_tide_embraced",
-            "ov_a5_era_20_tide_contested"
+            "a5_08_century_lanterns_crowned",
+            "ov_a8h_thien_bao_ascendant"
           ],
           "headline_vi": "Thiên Địa Đại Biến — Linh Triều Bách Niên Năm 1340",
           "headline_en": "The Grand Turning of Heaven and Earth: Century Spirit-Tide",
@@ -28176,7 +28176,7 @@
         {
           "branch_id": "tempered",
           "requires_flags": [
-            "ov_phen_04_tempered"
+            "ov_a8h_miasma_purged"
           ],
           "forbidden_flags": [],
           "headline_vi": "Hồng Liên Nghiệp Hỏa: Dẫn Thủy Trấn Hỏa Hóa Chướng Khí",
@@ -28230,7 +28230,7 @@
         {
           "branch_id": "scorched",
           "requires_flags": [
-            "ov_phen_04_scorched"
+            "ov_act7_w8_frontier_miasma_tide"
           ],
           "forbidden_flags": [],
           "headline_vi": "Hồng Liên Nghiệp Hỏa: Chướng Đỏ Tràn Bờ Đẩy Giá Phù Đan",
@@ -28294,8 +28294,8 @@
           "branch_id": "default",
           "requires_flags": [],
           "forbidden_flags": [
-            "ov_phen_04_tempered",
-            "ov_phen_04_scorched"
+            "ov_a8h_miasma_purged",
+            "ov_act7_w8_frontier_miasma_tide"
           ],
           "headline_vi": "Hồng Liên Nghiệp Hỏa: Triều Hỏa Đỏ Thử Lửa Đạo Tâm",
           "headline_en": "Crimson-Lotus Karma Miasma Tide: Scarlet Mist Tests the Southern Vents",
@@ -29264,7 +29264,7 @@
         {
           "branch_id": "stabilized",
           "requires_flags": [
-            "ov_phen_10_stabilized"
+            "a3_cr_01_quarry_shored"
           ],
           "forbidden_flags": [],
           "headline_vi": "Song Mạch Linh Quáng Đảo Chiều: Chống Hầm Bắc Mở Mỏ Nam",
@@ -29327,7 +29327,7 @@
         {
           "branch_id": "collapsed",
           "requires_flags": [
-            "ov_phen_10_collapsed"
+            "ov_a8h_vein_bled"
           ],
           "forbidden_flags": [],
           "headline_vi": "Song Mạch Linh Quáng Đảo Chiều: Sập Hầm Ngọc Bắc Dồn Tài Lộc Về Nam",
@@ -29391,8 +29391,8 @@
           "branch_id": "default",
           "requires_flags": [],
           "forbidden_flags": [
-            "ov_phen_10_stabilized",
-            "ov_phen_10_collapsed"
+            "a3_cr_01_quarry_shored",
+            "ov_a8h_vein_bled"
           ],
           "headline_vi": "Song Mạch Linh Quáng Đảo Chiều: Bắc Suy Nam Thịnh Trên Bản Đồ Khoáng",
           "headline_en": "Twin Spirit-Mine Reversal: Northern Veins Ebb as Southern Mines Awaken",
@@ -29462,7 +29462,7 @@
         {
           "branch_id": "sealed",
           "requires_flags": [
-            "ov_phen_11_sealed"
+            "ens_verdant_beast_sanctuary"
           ],
           "forbidden_flags": [],
           "headline_vi": "Ngự Thú Tông Liên Minh: Ba Nhà Ký Minh Ước Dưỡng Thú Cửu Châu",
@@ -29525,7 +29525,7 @@
         {
           "branch_id": "split",
           "requires_flags": [
-            "ov_phen_11_split"
+            "ens_verdant_elixir_harvest"
           ],
           "forbidden_flags": [],
           "headline_vi": "Ngự Thú Tông Liên Minh: Bất Đồng Bãi Thả Khiến Minh Ước Chưa Trọn",
@@ -29579,8 +29579,8 @@
           "branch_id": "default",
           "requires_flags": [],
           "forbidden_flags": [
-            "ov_phen_11_sealed",
-            "ov_phen_11_split"
+            "ens_verdant_beast_sanctuary",
+            "ens_verdant_elixir_harvest"
           ],
           "headline_vi": "Ngự Thú Tông Liên Minh: Kết Hợp Hạc Mã Dọc Trung Nguyên",
           "headline_en": "Spirit-Beast Tamers' Compact: Crane and Steed Houses Join Hands",
@@ -29642,7 +29642,7 @@
         {
           "branch_id": "enforced",
           "requires_flags": [
-            "ov_phen_12_enforced"
+            "ov_geo_trade_charter_backed"
           ],
           "forbidden_flags": [],
           "headline_vi": "Thương Hội Phá Độc Quyền: Khai Trương Thương Hội Quán Tại Vật Hoa Thị",
@@ -29708,7 +29708,7 @@
         {
           "branch_id": "holdout",
           "requires_flags": [
-            "ov_phen_12_holdout"
+            "ov_a8o_clan_unsealed"
           ],
           "forbidden_flags": [],
           "headline_vi": "Thương Hội Phá Độc Quyền: Nhóm Lũng Đoạn Rút Về Thiên Quyền Thị",
@@ -29771,8 +29771,8 @@
           "branch_id": "default",
           "requires_flags": [],
           "forbidden_flags": [
-            "ov_phen_12_enforced",
-            "ov_phen_12_holdout"
+            "ov_geo_trade_charter_backed",
+            "ov_a8o_clan_unsealed"
           ],
           "headline_vi": "Thương Hội Phá Độc Quyền: Mở Cửa Phiên Chợ Tự Do Vật Hoa Thị",
           "headline_en": "Anti-Monopoly Charter: Merchants Establish Open Bazaars Across the Plains",

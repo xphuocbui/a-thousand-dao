@@ -540,6 +540,11 @@
       "title": "3-Stage Cultivator Aging",
       "summary": "Youth (<24), Prime (24 to <92% lifespan), and sticky Old (>=92% lifespan).",
       "body": "Tracks cultivator appearance across Youth (<24), Prime (24 until 92% of realm [[tho_nguyen|lifespan]]), and sticky Old (>=92% lifespan, retained even after a later [[dot_pha|breakthrough]])."
+    },
+    "dao_nguyen": {
+      "title": "Dao Source (Đạo Nguyên)",
+      "summary": "The root node at the centre of your Đạo Đồ from which every Dao path radiates.",
+      "body": "Every cultivator's [[dao_do|Đạo Đồ]] begins at the Dao Source (Đạo Nguyên). All allocated nodes must trace an unbroken path back to this root."
     }
   }
 }

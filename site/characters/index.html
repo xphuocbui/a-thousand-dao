@@ -2061,6 +2061,40 @@
   object-fit: cover;
   object-position: top;
   display: block;
+  transition: opacity 0.16s ease;
+}
+.dossier-portrait-box.is-loading img {
+  opacity: 0.45;
+}
+.portrait-loading-indicator {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 4;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+  border-radius: 999px;
+  border: 1px solid rgba(217, 168, 90, 0.55);
+  background: rgba(16, 12, 9, 0.84);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+}
+.dossier-portrait-box.is-loading .portrait-loading-indicator {
+  display: inline-flex;
+}
+.portrait-loading-spinner {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid rgba(240, 202, 130, 0.28);
+  border-top-color: #f0ca82;
+  animation: portraitSpin 0.7s linear infinite;
+}
+@keyframes portraitSpin {
+  to { transform: rotate(360deg); }
 }
 .portrait-nav {
   position: absolute;
@@ -2442,14 +2476,70 @@
 <script src="../assets/entity_tooltip.js"></script>
 <script src="../data/site_meta.js"></script>
 <script src="../data/characters.data.js"></script>
-<script id="buildReviewsV2Script" src="../data/build_reviews_v2.data.js" defer></script>
-<script src="../data/codex.data.js"></script>
-<script src="../data/dao.data.js"></script>
-<script src="../data/history.data.js"></script>
-<script src="../data/places.data.js"></script>
 <script>
 (function () {
   "use strict";
+
+  // FP-56: Gate internal developer QA metrics (v3.1 Craft, BL 0-10, 5-Advisor Panel v2)
+  // behind `?dev=1` so public players see a clean character compendium and fast initial load.
+  const IS_DEV_MODE = (() => {
+    try {
+      const sp = new URLSearchParams(window.location.search || "");
+      const v = String(sp.get("dev") || "").toLowerCase();
+      return v === "1" || v === "true";
+    } catch (_) {
+      return false;
+    }
+  })();
+
+  const _lazyScriptCache = new Map();
+  function loadScriptOnce(src, globalName) {
+    if (globalName && window[globalName]) return Promise.resolve(true);
+    if (_lazyScriptCache.has(src)) return _lazyScriptCache.get(src);
+    const p = new Promise((resolve) => {
+      const el = document.createElement("script");
+      el.src = src;
+      el.async = true;
+      el.onload = () => resolve(true);
+      el.onerror = () => resolve(false);
+      document.head.appendChild(el);
+    });
+    _lazyScriptCache.set(src, p);
+    return p;
+  }
+
+  let _crossRefTriggered = false;
+  function ensureCrossRefBundles() {
+    if (_crossRefTriggered) return;
+    _crossRefTriggered = true;
+    const bundles = [
+      ["../data/codex.data.js", "CODEX_DATA"],
+      ["../data/dao.data.js", "DAO_DATA"],
+      ["../data/history.data.js", "HISTORY_DATA"],
+      ["../data/places.data.js", "PLACES_DATA"]
+    ];
+    return Promise.all(bundles.map(([src, gname]) => loadScriptOnce(src, gname))).then(() => {
+      if (window.EntityTooltip && typeof window.EntityTooltip.refreshIndexes === "function") {
+        window.EntityTooltip.refreshIndexes();
+      }
+    });
+  }
+
+  let _v2LoadPromise = null;
+  function ensureBuildReviewsV2(onReady) {
+    if (!IS_DEV_MODE) return Promise.resolve(false);
+    if (window.BUILD_REVIEWS_V2_DATA) {
+      if (typeof onReady === "function") onReady();
+      return Promise.resolve(true);
+    }
+    if (!_v2LoadPromise) {
+      _v2LoadPromise = loadScriptOnce("../data/build_reviews_v2.data.js", "BUILD_REVIEWS_V2_DATA");
+    }
+    return _v2LoadPromise.then((ok) => {
+      if (ok && typeof onReady === "function") onReady();
+      return ok;
+    });
+  }
 
   const S = window.SiteShell;
   S.init({
@@ -3351,6 +3441,70 @@
     return [];
   }
 
+  const thumbUrl = (p) => (typeof S.portraitThumbUrl === "function" ? S.portraitThumbUrl(p) : S.mediaUrl(p));
+
+  const PRELOAD_MAX_CONCURRENT = 3;
+  const PRELOAD_CACHE_CAP = 800;
+  const _preloadSeen = new Set();
+  const _preloadQueue = [];
+  const _preloadRetained = new Map();
+  let _preloadActive = 0;
+
+  function _pumpPortraitPreload() {
+    while (_preloadActive < PRELOAD_MAX_CONCURRENT && _preloadQueue.length > 0) {
+      const item = _preloadQueue.shift();
+      if (!item || !item.url) continue;
+      _preloadActive++;
+      const img = new Image();
+      img.decoding = "async";
+      if ("fetchPriority" in img) {
+        try {
+          img.fetchPriority = "low";
+        } catch (_) {}
+      }
+      const finish = (ok) => {
+        if (ok) {
+          if (_preloadRetained.has(item.url)) _preloadRetained.delete(item.url);
+          _preloadRetained.set(item.url, img);
+          while (_preloadRetained.size > PRELOAD_CACHE_CAP) {
+            const oldestKey = _preloadRetained.keys().next().value;
+            _preloadRetained.delete(oldestKey);
+          }
+        }
+        _preloadActive = Math.max(0, _preloadActive - 1);
+        _pumpPortraitPreload();
+      };
+      img.onload = () => finish(true);
+      img.onerror = () => finish(false);
+      img.src = item.url;
+    }
+  }
+
+  function enqueuePortraitPreload(url, priorityHigh = false) {
+    if (!url || _preloadSeen.has(url)) return;
+    _preloadSeen.add(url);
+    const entry = { url };
+    if (priorityHigh) _preloadQueue.unshift(entry);
+    else _preloadQueue.push(entry);
+    _pumpPortraitPreload();
+  }
+
+  function preloadCharSiblingPortraits(c, includeFullP0 = false, priorityHigh = false) {
+    const portraits = getCharPortraits(c);
+    if (portraits.length <= 1) return;
+    for (let idx = 1; idx < portraits.length; idx++) {
+      const p = portraits[idx];
+      if (p && p.path) enqueuePortraitPreload(thumbUrl(p.path), priorityHigh);
+    }
+    if (includeFullP0 && portraits[0] && portraits[0].path) {
+      enqueuePortraitPreload(S.mediaUrl(portraits[0].path), priorityHigh);
+    }
+    for (let idx = 1; idx < portraits.length; idx++) {
+      const p = portraits[idx];
+      if (p && p.path) enqueuePortraitPreload(S.mediaUrl(p.path), priorityHigh);
+    }
+  }
+
   function portraitPhaseLabel(p) {
     if (!p) return "";
     return S.lang() === "vi" ? (p.label_vi || p.label_en || p.phase) : (p.label_en || p.label_vi || p.phase);
@@ -3555,6 +3709,7 @@
     const byMr = (DATA.counts && DATA.counts.by_mimic_rating) || {};
     const mimicSel = document.getElementById("filterMimic");
     if (mimicSel) {
+      mimicSel.hidden = !IS_DEV_MODE;
       const mimicDropdownOrder = ["apex", "high", "solid", "partial", "trap"];
       mimicSel.innerHTML =
         `<option value="">${esc(t("All Build Tiers", "Tất cả Hạng Lối Tu"))}</option>` +
@@ -3562,7 +3717,7 @@
           const cnt = Number(byMr[rk] || 0);
           return `<option value="${rk}">${esc(`${mimicPrefix(rk)}${mimicShortLabel(rk)} (${fmtNum(cnt)})`)}</option>`;
         }).join("");
-      mimicSel.value = state.mimic;
+      mimicSel.value = IS_DEV_MODE ? state.mimic : "";
     }
 
     const bySt = (DATA.counts && DATA.counts.by_stature) || {};
@@ -3655,10 +3810,10 @@
 
     const sortSel = document.getElementById("sortSelect");
     if (sortSel) {
-      sortSel.innerHTML = [
+      const sortOpts = [
         ["rank", t("Sort: Rank", "Sắp xếp: Thứ hạng")],
         ["stage", t("Sort: Realm & Stage", "Sắp xếp: Cảnh giới")],
-        ["v3_craft", t("Sort: Build Craft", "Sắp xếp: Chất lượng lối tu")],
+        ...(IS_DEV_MODE ? [["v3_craft", t("Sort: Build Craft", "Sắp xếp: Chất lượng lối tu")]] : []),
         ["power", t("Sort: Power", "Sắp xếp: Chiến lực")],
         ["elo", t("Sort: Elo", "Sắp xếp: Elo")],
         ["name", t("Sort: Name", "Sắp xếp: Tên")],
@@ -3666,7 +3821,9 @@
         ["ties", t("Sort: Ties", "Sắp xếp: Quan hệ")],
         ["events", t("Sort: Events", "Sắp xếp: Sự kiện")],
         ["traits", t("Sort: Traits", "Sắp xếp: Đặc tính")]
-      ].map(([v, lbl]) => `<option value="${v}">${esc(lbl)}</option>`).join("");
+      ];
+      sortSel.innerHTML = sortOpts.map(([v, lbl]) => `<option value="${v}">${esc(lbl)}</option>`).join("");
+      if (!IS_DEV_MODE && state.sort === "v3_craft") state.sort = "rank";
       sortSel.value = state.sort;
     }
 
@@ -3683,6 +3840,10 @@
   function renderDepthOverview() {
     const strip = document.getElementById("depthOverviewStrip");
     if (!strip || !DATA) return;
+    if (!IS_DEV_MODE) {
+      strip.hidden = true;
+      return;
+    }
     strip.hidden = !state.depthOverviewOpen;
     if (!state.depthOverviewOpen) return;
 
@@ -4188,6 +4349,20 @@
       if (rtModalEl && !rtModalEl.hidden) renderRoundtableModal();
       syncSubbarHeight();
     });
+    if (typeof S.onCbChange === "function") {
+      S.onCbChange(() => {
+        if (!DATA) return;
+        renderContent();
+        renderDossier();
+      });
+    }
+    if (typeof S.onThemeChange === "function") {
+      S.onThemeChange(() => {
+        if (!DATA) return;
+        renderContent();
+        renderDossier();
+      });
+    }
   }
 
   function setView(v) {
@@ -4431,10 +4606,24 @@
 
     if (state.view === "grid") {
       host.innerHTML = `<div class="grid-view">${slice.map(renderCard).join("")}</div>`;
-      host.querySelector(".grid-view").addEventListener("click", (e) => {
+      const grid = host.querySelector(".grid-view");
+      grid.addEventListener("click", (e) => {
         const card = e.target.closest(".char-card");
         if (card) selectChar(card.dataset.id, true);
       });
+      for (const card of grid.querySelectorAll(".char-card[data-id]")) {
+        const c = BY_ID.get(card.dataset.id);
+        if (!c || getCharPortraits(c).length <= 1) continue;
+        const img = card.querySelector("img");
+        if (img) {
+          const warm = () => preloadCharSiblingPortraits(c, false, false);
+          if (img.complete && img.naturalWidth > 0) warm();
+          else img.addEventListener("load", warm, { once: true });
+        }
+        const warmHigh = () => preloadCharSiblingPortraits(c, true, true);
+        card.addEventListener("pointerenter", warmHigh, { passive: true });
+        card.addEventListener("focusin", warmHigh, { passive: true });
+      }
     } else {
       host.innerHTML = renderTable(slice);
       host.querySelector("thead").addEventListener("click", (e) => {
@@ -4446,10 +4635,18 @@
         sortFiltered();
         renderContent();
       });
-      host.querySelector("tbody").addEventListener("click", (e) => {
+      const tbody = host.querySelector("tbody");
+      tbody.addEventListener("click", (e) => {
         const tr = e.target.closest("tr[data-id]");
         if (tr) selectChar(tr.dataset.id, true);
       });
+      for (const tr of tbody.querySelectorAll("tr[data-id]")) {
+        const c = BY_ID.get(tr.dataset.id);
+        if (!c || getCharPortraits(c).length <= 1) continue;
+        const warmHigh = () => preloadCharSiblingPortraits(c, true, true);
+        tr.addEventListener("pointerenter", warmHigh, { passive: true });
+        tr.addEventListener("focusin", warmHigh, { passive: true });
+      }
     }
   }
 
@@ -4462,7 +4659,7 @@
       ? `<span class="power-pill">${esc(fmtPowerShort(c.rating.power))}</span>`
       : "";
     const mediaHtml = c.portrait.has_file
-      ? `<img loading="lazy" src="${esc(S.mediaUrl(c.portrait.path))}" alt="${esc(c.name)}">`
+      ? `<img loading="lazy" decoding="async" src="${esc(thumbUrl(c.portrait.path))}" alt="${esc(c.name)}">`
       : `<div class="sigil-card"><div class="sigil-han">${esc(c.name_han || c.name.slice(0, 2))}</div><div class="sigil-species">${esc(c.species || t("Spirit Beast", "Linh Thú"))}</div><div class="sigil-pending">${esc(t("Portrait pending", "Đang cập nhật"))}</div></div>`;
     const tierBadge = c.tier
       ? `<span class="badge tier-${esc(c.tier)}">${c.tier === "beast" ? esc(t("Beast", "Thú")) : esc(t("Tier " + c.tier, "Hạng " + c.tier))}</span>`
@@ -4473,7 +4670,7 @@
       : "";
     const cardFlags = [];
     const syn = getBuildSyn(c);
-    if (hasBuildCraft(c, syn)) {
+    if (IS_DEV_MODE && hasBuildCraft(c, syn)) {
       const cTip = buildCraftTooltip(c, syn);
       cardFlags.push(`<span class="badge badge-craft-pill badge-mimic-${esc(syn.mr)}" title="${esc(cTip)}">${mimicPrefix(syn.mr)}${esc(mimicShortLabel(syn.mr))} ${fmtCraftScore(syn.craft)}</span>`);
     }
@@ -4523,7 +4720,7 @@
       { id: "sect", label: t("Sect / Owner", "Tông Môn / Chủ") },
       { id: "stage", label: t("Realm & Stage", "Cảnh Giới") },
       { id: "tier", label: t("Tier", "Hạng") },
-      { id: "v3_craft", label: t("Build", "Lối Tu"), num: true },
+      ...(IS_DEV_MODE ? [{ id: "v3_craft", label: t("Build", "Lối Tu"), num: true }] : []),
       { id: "traits", label: t("Traits", "Đặc Tính") },
       { id: "power", label: t("Power", "Chiến Lực"), num: true },
       { id: "elo", label: "Elo", num: true },
@@ -4534,7 +4731,7 @@
     const rows = slice.map(c => {
       const sel = c.id === state.selectedId ? " class=\"selected\"" : "";
       const thumb = c.portrait.has_file
-        ? `<img loading="lazy" class="tbl-thumb" src="${esc(S.mediaUrl(c.portrait.path))}" alt="">`
+        ? `<img loading="lazy" decoding="async" class="tbl-thumb" src="${esc(thumbUrl(c.portrait.path))}" alt="">`
         : `<span class="tbl-sigil">${esc((c.name_han || c.name).slice(0, 1))}</span>`;
       const sectOrOwner = c.kind === "beast" && c.owner
         ? `${t("Owner", "Chủ")}: ${c.owner.name}`
@@ -4555,7 +4752,7 @@
         <td>${esc(sectOrOwner)}</td>
         <td><span class="badge realm-${c.realm.index}">${esc(realmLabel(c.realm))}</span></td>
         <td>${c.tier ? `<span class="badge tier-${esc(c.tier)}">${c.tier === "beast" ? esc(t("Beast", "Thú")) : esc(c.tier)}</span>` : "—"}</td>
-        <td class="num">${craftCellHtml}</td>
+        ${IS_DEV_MODE ? `<td class="num">${craftCellHtml}</td>` : ""}
         <td>${traitPills ? `<div class="tbl-traits-cell">${traitPills}</div>` : "—"}</td>
         <td class="num">${c.rating ? esc(fmtNum(c.rating.power)) : "—"}</td>
         <td class="num">${c.rating ? c.rating.elo.toFixed(1) : "—"}</td>
@@ -4614,46 +4811,48 @@
       if (sel) sel.value = state.trait;
       filterChanged = true;
     }
-    if (params.cl !== undefined && params.cl !== state.contentLevel) {
-      state.contentLevel = params.cl;
-      const sel = document.getElementById("filterContentLevel");
-      if (sel) sel.value = state.contentLevel;
-      filterChanged = true;
-    }
-    if (params.bl !== undefined && params.bl !== state.buildLevel) {
-      state.buildLevel = params.bl;
-      const sel = document.getElementById("filterBuildLevel");
-      if (sel) sel.value = state.buildLevel;
-      filterChanged = true;
-    }
-    if (params.mimic !== undefined && params.mimic !== state.mimic) {
-      state.mimic = params.mimic;
-      const sel = document.getElementById("filterMimic");
-      if (sel) sel.value = state.mimic;
-      filterChanged = true;
-    }
-    if (params.stature !== undefined && params.stature !== state.stature) {
-      state.stature = params.stature;
-      const sel = document.getElementById("filterStature");
-      if (sel) sel.value = state.stature;
-      filterChanged = true;
-    }
-    if (params.panel !== undefined) {
-      const rawP = String(params.panel).trim();
-      const lowP = rawP.toLowerCase();
-      let wantPanel = "";
-      if (lowP === "reviewed" || lowP === "1" || lowP === "true") {
-        wantPanel = "reviewed";
-      } else if (lowP === "split") {
-        wantPanel = "split";
-      } else if (PANEL_GRADE_ORDER.indexOf(rawP.toUpperCase()) !== -1) {
-        wantPanel = rawP.toUpperCase();
-      }
-      if (wantPanel !== state.panelGrade) {
-        state.panelGrade = wantPanel;
-        const sel = document.getElementById("filterPanelGrade");
-        if (sel) sel.value = state.panelGrade;
+    if (IS_DEV_MODE) {
+      if (params.cl !== undefined && params.cl !== state.contentLevel) {
+        state.contentLevel = params.cl;
+        const sel = document.getElementById("filterContentLevel");
+        if (sel) sel.value = state.contentLevel;
         filterChanged = true;
+      }
+      if (params.bl !== undefined && params.bl !== state.buildLevel) {
+        state.buildLevel = params.bl;
+        const sel = document.getElementById("filterBuildLevel");
+        if (sel) sel.value = state.buildLevel;
+        filterChanged = true;
+      }
+      if (params.mimic !== undefined && params.mimic !== state.mimic) {
+        state.mimic = params.mimic;
+        const sel = document.getElementById("filterMimic");
+        if (sel) sel.value = state.mimic;
+        filterChanged = true;
+      }
+      if (params.stature !== undefined && params.stature !== state.stature) {
+        state.stature = params.stature;
+        const sel = document.getElementById("filterStature");
+        if (sel) sel.value = state.stature;
+        filterChanged = true;
+      }
+      if (params.panel !== undefined) {
+        const rawP = String(params.panel).trim();
+        const lowP = rawP.toLowerCase();
+        let wantPanel = "";
+        if (lowP === "reviewed" || lowP === "1" || lowP === "true") {
+          wantPanel = "reviewed";
+        } else if (lowP === "split") {
+          wantPanel = "split";
+        } else if (PANEL_GRADE_ORDER.indexOf(rawP.toUpperCase()) !== -1) {
+          wantPanel = rawP.toUpperCase();
+        }
+        if (wantPanel !== state.panelGrade) {
+          state.panelGrade = wantPanel;
+          const sel = document.getElementById("filterPanelGrade");
+          if (sel) sel.value = state.panelGrade;
+          filterChanged = true;
+        }
       }
     }
     if (params.heroine !== undefined) {
@@ -4707,6 +4906,54 @@
     syncLightboxToSelected();
   }
 
+  let _portraitLoadSeq = 0;
+  let _portraitPreloadTimer = null;
+  const _portraitPreloadCache = new Map();
+  const PORTRAIT_PRELOAD_MAX = 48;
+
+  function loadDossierPortrait(imgEl, boxEl, url, altText) {
+    if (!imgEl || !url) return;
+    const seq = ++_portraitLoadSeq;
+    if (boxEl) boxEl.classList.add("is-loading");
+    const clearLoading = () => {
+      if (seq !== _portraitLoadSeq) return;
+      if (boxEl) boxEl.classList.remove("is-loading");
+    };
+    imgEl.onload = clearLoading;
+    imgEl.onerror = clearLoading;
+    if (altText != null) imgEl.alt = altText;
+    imgEl.src = url;
+    if (imgEl.complete && imgEl.naturalWidth > 0) {
+      clearLoading();
+    }
+  }
+
+  function schedulePortraitPreloads(portraits, activeIdx) {
+    if (_portraitPreloadTimer) {
+      clearTimeout(_portraitPreloadTimer);
+      _portraitPreloadTimer = null;
+    }
+    if (!Array.isArray(portraits) || portraits.length <= 1) return;
+    const others = portraits.filter((_, i) => i !== activeIdx);
+    if (!others.length) return;
+    _portraitPreloadTimer = setTimeout(() => {
+      _portraitPreloadTimer = null;
+      for (const p of others) {
+        if (!p || !p.path) continue;
+        const url = S.mediaUrl(p.path);
+        if (!url || _portraitPreloadCache.has(url)) continue;
+        if (_portraitPreloadCache.size >= PORTRAIT_PRELOAD_MAX) {
+          const oldestKey = _portraitPreloadCache.keys().next().value;
+          _portraitPreloadCache.delete(oldestKey);
+        }
+        const pre = new Image();
+        pre.decoding = "async";
+        pre.src = url;
+        _portraitPreloadCache.set(url, pre);
+      }
+    }, 120);
+  }
+
   function setSelectedPortrait(idx) {
     const c = state.selectedId ? BY_ID.get(state.selectedId) : null;
     if (!c) return;
@@ -4716,9 +4963,9 @@
     state.portraitIdx = nextIdx;
     const active = portraits[nextIdx];
     const img = document.getElementById("dossierPortraitImg");
+    const box = document.getElementById("dossierPortrait");
     if (img) {
-      img.src = S.mediaUrl(active.path);
-      img.alt = `${c.name} — ${portraitPhaseLabel(active)}`;
+      loadDossierPortrait(img, box, S.mediaUrl(active.path), `${c.name} — ${portraitPhaseLabel(active)}`);
     }
     const lbl = document.getElementById("dossierPortraitLabel");
     if (lbl) lbl.textContent = portraitPhaseLabel(active);
@@ -4740,6 +4987,7 @@
     const box = document.getElementById("dossierBody");
     const c = state.selectedId ? BY_ID.get(state.selectedId) : null;
     if (!c) {
+      schedulePortraitPreloads([], 0);
       box.className = "dossier-empty";
       box.textContent = t("Select a character to inspect their full dossier.", "Chọn một nhân vật để xem hồ sơ chi tiết.");
       return;
@@ -4767,14 +5015,15 @@
             const pLbl = portraitPhaseLabel(p);
             const isAct = idx === state.portraitIdx;
             return `<button type="button" class="portrait-thumb-btn${isAct ? " active" : ""}" data-pidx="${idx}" aria-label="${esc(pLbl)} (${idx + 1}/${portraits.length})" aria-pressed="${isAct}" title="${esc(pLbl)}">
-              <img src="${esc(S.mediaUrl(p.path))}" alt="${esc(pLbl)}" loading="lazy">
+              <img src="${esc(thumbUrl(p.path))}" alt="${esc(pLbl)}" loading="lazy" decoding="async">
               <span class="portrait-thumb-tag">${esc(pLbl)}</span>
             </button>`;
           }).join("")}</div>`
         : "";
       portraitHtml = `<div class="dossier-portrait-col${hasMulti ? " multi" : ""}">
         <div class="dossier-portrait-box" id="dossierPortrait" title="${esc(t("Click to zoom", "Nhấn để phóng to"))}">
-          <img id="dossierPortraitImg" src="${esc(S.mediaUrl(activePort.path))}" alt="${esc(c.name)}${hasMulti ? " — " + esc(activePhaseLbl) : ""}">
+          <img id="dossierPortraitImg" alt="${esc(c.name)}${hasMulti ? " — " + esc(activePhaseLbl) : ""}" decoding="async" data-no-fade="1">
+          <div class="portrait-loading-indicator" aria-hidden="true"><span class="portrait-loading-spinner"></span></div>
           ${navControls}
         </div>
         ${thumbsHtml}
@@ -4792,10 +5041,10 @@
       ? `<span class="badge tier-${esc(c.tier)}">${esc(t("Tier " + c.tier, "Hạng " + c.tier))}</span>`
       : "";
     const synHdr = getBuildSyn(c);
-    const v3CraftBadge = hasBuildCraft(c, synHdr)
+    const v3CraftBadge = (IS_DEV_MODE && hasBuildCraft(c, synHdr))
       ? `<button type="button" class="badge lv-badge lv-badge-btn badge-mimic-${esc(synHdr.mr)}" data-jump-audit="build" title="${esc(buildCraftTooltip(c, synHdr))}">${mimicPrefix(synHdr.mr)}${esc(mimicShortLabel(synHdr.mr))} · ${fmtCraftScore(synHdr.craft)}</button>`
       : "";
-    const panelBadge = c.panel_review
+    const panelBadge = (IS_DEV_MODE && c.panel_review)
       ? `<button type="button" class="badge lv-badge lv-badge-btn badge-panel-${esc(c.panel_review.grade)}" data-jump-audit="panel" title="${esc(panelTooltip(c.panel_review))}">★ ${esc(c.panel_review.grade)} · ${getPanelComposite(c.panel_review).toFixed(1)}</button>`
       : "";
     const heroineBadge = c.heroine
@@ -4965,7 +5214,7 @@
       <div class="meta-grid">${metaRows.join("")}</div>
       ${traitsStripHtml}
       ${barsHtml}
-      ${renderDossierAudit(c)}
+      ${IS_DEV_MODE ? renderDossierAudit(c) : ""}
       <div class="subtabs" id="dossierSubtabs">
         <button type="button" class="subtab-btn${state.dossierTab === "build" ? " active" : ""}" data-sub="build">${esc(t("Build", "Công Pháp & Trang Bị"))}</button>
         <button type="button" class="subtab-btn${state.dossierTab === "traits" ? " active" : ""}" data-sub="traits">${esc(t("Traits", "Đặc Tính"))} (${allTraits.length}) &amp; ${esc(t("Lore", "Tiểu Sử"))}</button>
@@ -4975,6 +5224,18 @@
     `;
 
     const dp = document.getElementById("dossierPortrait");
+    const dpImg = document.getElementById("dossierPortraitImg");
+    if (dp && dpImg && activePort) {
+      loadDossierPortrait(
+        dpImg,
+        dp,
+        S.mediaUrl(activePort.path),
+        `${c.name}${hasMulti ? " — " + activePhaseLbl : ""}`
+      );
+      schedulePortraitPreloads(portraits, state.portraitIdx);
+    } else {
+      schedulePortraitPreloads([], 0);
+    }
     if (dp) {
       dp.addEventListener("click", (e) => {
         if (e.target.closest(".portrait-nav")) return;
@@ -5347,10 +5608,16 @@
   }
 
   function openRoundtableModal() {
+    if (!IS_DEV_MODE) return;
     const modal = document.getElementById("roundtableModal");
     if (!modal) return;
     renderRoundtableModal();
     modal.hidden = false;
+    if (!window.BUILD_REVIEWS_V2_DATA) {
+      ensureBuildReviewsV2(() => {
+        if (!modal.hidden) renderRoundtableModal();
+      });
+    }
   }
 
   function closeRoundtableModal() {
@@ -5359,6 +5626,12 @@
   }
 
   function renderPanelReviewTab(c, pr) {
+    if (!IS_DEV_MODE) return "";
+    if (!window.BUILD_REVIEWS_V2_DATA) {
+      ensureBuildReviewsV2(() => {
+        if (state.auditTab === "panel") renderDossier();
+      });
+    }
     const isVi = S.lang() === "vi";
     const totalReviewed = Number((DATA && DATA.counts && DATA.counts.panel_reviewed) || 502);
     const advList = panelAdvisorsList();
@@ -5743,9 +6016,9 @@
     const b = c.build;
     const parts = [];
 
-    // v3.1 Synergy-First Build Craft Breakdown (3-Bar, Causal Synergy Links & Pre-Flight Warnings)
+    // v3.1 Synergy-First Build Craft Breakdown (3-Bar, Causal Synergy Links & Pre-Flight Warnings) — ?dev=1 only
     const syn = getBuildSyn(c);
-    if (hasBuildCraft(c, syn)) {
+    if (IS_DEV_MODE && hasBuildCraft(c, syn)) {
       parts.push(`<div class="section-card" id="dossierBuildV3Card">
         <h3 class="section-title">${esc(t("v3.1 Build Craft · Synergy-First Breakdown", "Craft Lối Tu v3.1 · Phân Tích Ưu Tiên Phối Hợp"))}</h3>
         ${renderV3CraftBreakdown(c, syn, { idPrefix: "buildTabV3" })}
@@ -5980,11 +6253,21 @@
       const rtEl = document.getElementById("roundtableModal");
       if (rtEl && !rtEl.hidden) renderRoundtableModal();
     };
-    if (!window.BUILD_REVIEWS_V2_DATA) {
-      const v2Script = document.getElementById("buildReviewsV2Script");
-      if (v2Script) v2Script.addEventListener("load", onV2Ready, { once: true });
-      document.addEventListener("DOMContentLoaded", onV2Ready, { once: true });
+    if (IS_DEV_MODE && (state.auditTab === "panel" || state.panelGrade)) {
+      ensureBuildReviewsV2(onV2Ready);
     }
+
+    // Lazy-load heavy cross-reference tooltip bundles (codex/dao/history/places: 11.4 MiB)
+    // on first entity tooltip hover/focus or dossier interaction instead of blocking initial paint.
+    const triggerCrossRefOnce = (ev) => {
+      if (ev && ev.target && ev.target.closest && ev.target.closest("[data-entity-type], .dossier-pane")) {
+        ensureCrossRefBundles();
+        document.removeEventListener("pointerover", triggerCrossRefOnce, true);
+        document.removeEventListener("focusin", triggerCrossRefOnce, true);
+      }
+    };
+    document.addEventListener("pointerover", triggerCrossRefOnce, true);
+    document.addEventListener("focusin", triggerCrossRefOnce, true);
   }
 
   if (window.CHARACTERS_DATA) {

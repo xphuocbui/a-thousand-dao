@@ -61,6 +61,26 @@ jobs:
           FC_NO_AUTOBUILD=1 python3 -I tools/design/combat_sim/test_engine.py
           FC_NO_AUTOBUILD=1 python3 -I tools/design/combat_sim/parity_export.py --check --quick
           FC_NO_AUTOBUILD=1 python3 -I tools/design/combat_sim/export_combat_library.py --check
+          FC_NO_AUTOBUILD=1 python3 -I tests/unit/tools/test_combat_library_ssot.py -v
+
+      - name: Verify Export Preset Rules & Windows Release Packager (Static Gate)
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I tests/unit/tools/test_export_presets_static.py -v
+          python3 -I tests/unit/tools/test_package_windows_release.py -v
+
+      - name: Verify Event Hooks Static Parity
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I tools/qa/check_event_hooks.py
+
+      - name: Verify World Flags Static Parity
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I tools/qa/check_world_flags.py
 
       - name: Run L10n Static CI Gate
         shell: bash
@@ -99,10 +119,7 @@ jobs:
           set -euo pipefail
           python3 -I tools/design/world/lint_compiled_builds.py --check --fail-on-p0
 
-      # NOTE (W2-13): continue-on-error until post-MP-15 ELO baseline re-calibration resolves
-      # the 2 benign calibration shifts (co_ky_am at :461 & uy_thanh_diem at :534).
-      - name: Run V3 Build Scoring Unit Tests (Advisory)
-        continue-on-error: true
+      - name: Run V3 Build Scoring Unit Tests
         shell: bash
         run: |
           set -euo pipefail
@@ -138,12 +155,12 @@ jobs:
             git fetch --no-tags --depth=1 origin "${{ github.base_ref }}"
             changed="$(git diff --name-only FETCH_HEAD HEAD)"
           fi
-          if printf '%s\n' "$changed" | grep -qE '^(site/|tools/site/)'; then
+          if printf '%s\n' "$changed" | grep -qE '^(site/|tools/site/|assets/(data|map|portraits|art/places|l10n)/)'; then
             echo "run=true" >> "$GITHUB_OUTPUT"
-            echo "Detected site/ or tools/site/ changes — running verify_site.py."
+            echo "Detected Compendium site or source asset changes — running verify_site.py."
           else
             echo "run=false" >> "$GITHUB_OUTPUT"
-            echo "No site/ or tools/site/ changes — skipping verify_site.py."
+            echo "No Compendium site or source asset changes — skipping verify_site.py."
           fi
 
       - name: Pull Site Media from Git LFS

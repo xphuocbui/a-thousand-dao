@@ -230,6 +230,14 @@
     "one_life_hoa_than": {
       "name": "One Life: Deity Transformation",
       "desc": "Reach Deity Transformation (Hóa Thần) in an unbroken One Life with Heavenly Tribulation enabled."
+    },
+    "hoa_than_dai_vien_man": {
+      "name": "Pinnacle of Deity Transformation",
+      "desc": "Reach the absolute pinnacle of Deity Transformation (Hóa Thần Đại Viên Mãn, Lv 110)."
+    },
+    "phi_thang_thuong_gioi": {
+      "name": "Ascended to the Upper Realm",
+      "desc": "Shatter the mortal firmament at Lv 110 Deity Transformation and ascend to the Upper Realm."
     }
   }
 }

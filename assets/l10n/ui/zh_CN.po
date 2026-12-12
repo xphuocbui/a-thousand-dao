@@ -2184,7 +2184,7 @@ msgid "ui.beasts.beast_slots"
 msgstr "灵兽槽位"
 
 msgid "ui.beasts.beast_soul_union_1_combat_companion_max_2_sh"
-msgstr "兽魂合一：最多 1 只参战灵宠 · 分成 ×2（本命时 +20% cap17_natal_bonus；唯一虫群仅使 c_swarm_base 翻倍，payload_scale 1×）· 术法槽 −1"
+msgstr "兽魂合一：最多 1 只参战灵宠 · 分成 ×2（本命灵兽额外 +20%；唯一虫群仅使基础规模翻倍，威力倍率 1×）· 术法槽 −1"
 
 msgid "ui.beasts.beast_taming_mastery_ngu_thu"
 msgstr "御兽造诣"
@@ -2220,7 +2220,7 @@ msgid "ui.beasts.breed_target_0_off"
 msgstr "繁育目标（0 = 关闭）："
 
 msgid "ui.beasts.burns_maintain_feed_immediately_and_locks_re"
-msgstr "立即消耗 maintain_feed，并在步骤 13b 结束前锁定再次休眠。"
+msgstr "立即消耗当季供养，并在本季结算前锁定再次休眠。"
 
 msgid "ui.beasts.cannot_cull_a_colony_below_1_insect_use_disb"
 msgstr "虫群数量不可汰除至1只以下（如需移除请使用“解散”）"
@@ -2271,7 +2271,7 @@ msgid "ui.beasts.companion_vitality_endurance"
 msgstr "灵宠气血 / 耐力"
 
 msgid "ui.beasts.companion_vitality_endurance_companion_healt"
-msgstr "灵宠气血 / 耐力 (companion_health_pct)"
+msgstr "灵宠气血 / 耐力"
 
 msgid "ui.beasts.companions_held_for_succession_read_only"
 msgstr "留待传承的灵宠（只读）"
@@ -2322,7 +2322,7 @@ msgid "ui.beasts.deploy_count_for_of"
 msgstr "{p0}出战数量：{p1} / {p2}"
 
 msgid "ui.beasts.deploy_is_below_n_deploy_min_status_effect_p"
-msgstr "[!] 出战数 {p0} 低于 N_deploy_min ({p1})：状态与效果加成已抑制。"
+msgstr "[!] 出战数 {p0} 低于最低门槛 ({p1})：状态与效果加成已抑制。"
 
 msgid "ui.beasts.devouring_evolution"
 msgstr "吞噬进化…"
@@ -2418,7 +2418,7 @@ msgid "ui.beasts.linh_thach_season"
 msgstr "{p0} 灵石 / 季"
 
 msgid "ui.beasts.linh_thach_season_feed_cut"
-msgstr "{p0} 灵石 / 季 (feed_cut {p1}%)"
+msgstr "{p0} 灵石 / 季（折减 {p1}%）"
 
 msgid "ui.beasts.locked_heirloom_dormant_requires_or_higher_e"
 msgstr "[已锁定] 传承蛰伏——需达到{p0}或更高境界；免于衰减（计时暂停）。"
@@ -2741,10 +2741,10 @@ msgid "ui.beasts.spirit_insects_of"
 msgstr "灵虫，{p0} / {p1}{p2}"
 
 msgid "ui.beasts.step_13b_order_1_natal_spirit_beast_2_remain"
-msgstr "步骤 13b 顺序：1. 本命灵兽 → 2. 其余灵兽 → 3. 虫群"
+msgstr "每季扣除顺序：1. 本命灵兽 → 2. 其余灵兽 → 3. 虫群"
 
 msgid "ui.beasts.step_13b_payment_order_1_natal_spirit_beast"
-msgstr "步骤 13b 支付顺序：1. 本命灵兽 → 2. 其余灵兽 → 3. 灵虫群"
+msgstr "每季支付顺序：1. 本命灵兽 → 2. 其余灵兽 → 3. 灵虫群"
 
 msgid "ui.beasts.stone_substitute_3_5"
 msgstr "灵石替代 (3.5×)"
@@ -2756,7 +2756,7 @@ msgid "ui.beasts.swarm_combat_load_breakdown_f5"
 msgstr "虫群战斗与负荷明细 (F5)"
 
 msgid "ui.beasts.swarm_control_budget_b_swarm_load"
-msgstr "虫群操控上限 (B_swarm) 与负荷"
+msgstr "虫群操控上限与负荷"
 
 msgid "ui.beasts.swarm_control_budget_load"
 msgstr "虫群操控上限：{p0} / {p1} 负荷 ({p2}%)"
@@ -2792,7 +2792,7 @@ msgid "ui.beasts.tend_lt"
 msgstr "照料（{p0} 灵石）…"
 
 msgid "ui.beasts.tend_spends_1_season_and_linh_thach_craft_fu"
-msgstr "是否照料{p0}？消耗 1 季与 {p1} 灵石 (craft_fuel)。清除伤势并恢复 +15 忠诚度。"
+msgstr "是否照料{p0}？消耗 1 季与 {p1} 灵石。清除伤势并恢复 +15 忠诚度。"
 
 msgid "ui.beasts.tend_spirit_beast"
 msgstr "照料灵兽"
@@ -2816,7 +2816,7 @@ msgid "ui.beasts.unpin_s_from_outliner"
 msgstr "从大纲栏取消固定 {p0}"
 
 msgid "ui.beasts.upfront_fee_linh_thach_craft_fuel"
-msgstr "预付费用：{p0} 灵石 (craft_fuel)"
+msgstr "预付费用：{p0} 灵石"
 
 msgid "ui.beasts.upkeep_waived"
 msgstr "免除供养"
@@ -2828,7 +2828,7 @@ msgid "ui.beasts.upkeep_waived_this_season_newly_hatched_evol"
 msgstr "本季免除供养（新近孵化 / 蜕变）"
 
 msgid "ui.beasts.v_mit"
-msgstr "V_mit ×{p0}"
+msgstr "气血护盾 ×{p0}"
 
 msgid "ui.beasts.violently_severs_the_contract_and_releases_t"
 msgstr "强行斩断契约，将灵兽放归荒野。"
@@ -2846,7 +2846,7 @@ msgid "ui.beasts.wake_colony_before_attempting_devouring_evol"
 msgstr "请先唤醒虫群，再尝试吞噬进化"
 
 msgid "ui.beasts.wake_into_mode_burns_linh_thach_now_craft_fu"
-msgstr "是否将{p0}唤醒至{p1}模式？立即消耗 {p2} 灵石 (craft_fuel)。下季前无法再次休眠。"
+msgstr "是否将{p0}唤醒至{p1}模式？立即消耗 {p2} 灵石。下季前无法再次休眠。"
 
 msgid "ui.beasts.when_breed_mode_elemental_diet_materials_fal"
 msgstr "当繁育模式的五行食粮材料不足时，自动支付 3.5× 灵石，避免触发饥饿冲击 / 虫群反噬。"
@@ -2897,7 +2897,7 @@ msgid "ui.centre.giao_au_quyet_inh_thanh_bai"
 msgstr "交手决胜负。"
 
 msgid "ui.centre.giu_lai_tinh_mang_oi_thu_ghi_dau_an_oan_spar"
-msgstr "饶对手一命，记下恩怨 (spared_by)；此人日后可能会在后续事件中再次现身。"
+msgstr "饶对手一命，记下恩怨；此人日后可能会在后续事件中再次现身。"
 
 msgid "ui.centre.hau_qua_tiep_noi"
 msgstr "后续影响"
@@ -5382,10 +5382,10 @@ msgid "ui.fight.full"
 msgstr "完整"
 
 msgid "ui.fight.gap_pb_windup_channel_spiritual_power_qi_cos"
-msgstr "差距 +{p0}：pb_windup 引导、灵力 qi_cost 及精血生命透支风险（打断不返还）。"
+msgstr "差距 +{p0}：符宝蓄力引导、灵力消耗及精血生命透支风险（打断不返还）。"
 
 msgid "ui.fight.gap_pb_windup_channel_spiritual_power_qi_cos_2"
-msgstr "差距 +{p0}：pb_windup 引导、灵力 qi_cost 及精血生命透支（打断不返还）。"
+msgstr "差距 +{p0}：符宝蓄力引导、灵力消耗及精血生命透支风险（打断不返还）。"
 
 msgid "ui.fight.health"
 msgstr "生命"
@@ -5427,7 +5427,7 @@ msgid "ui.fight.inspect_r3"
 msgstr "查看 (R3)"
 
 msgid "ui.fight.interrupted_on_stun_down_costs_are_unrefunde"
-msgstr "眩晕或倒下时打断：消耗不予返还，且重置 pb_ready_cd。"
+msgstr "眩晕或倒下时打断：消耗不予返还，且重置就绪冷却。"
 
 msgid "ui.fight.interval_s"
 msgstr "间隔 {p0} 秒"
@@ -5562,7 +5562,7 @@ msgid "ui.fight.phu_bao_burned_to_ash_0_charges_remaining"
 msgstr "[!] 符宝化为飞灰（剩余次数 0/{p0}）。"
 
 msgid "ui.fight.phu_bao_channel_pb_windup"
-msgstr "符宝引导 (pb_windup)"
+msgstr "符宝引导"
 
 msgid "ui.fight.phu_bao_charges"
 msgstr "• 符宝次数：{p0}/{p1} → {p2}/{p3}"
@@ -5592,7 +5592,7 @@ msgid "ui.fight.playing"
 msgstr "播放中"
 
 msgid "ui.fight.preserved_p_keep"
-msgstr " · 保留 {p0} (p_keep)"
+msgstr " · 保留 {p0}"
 
 msgid "ui.fight.previous_event"
 msgstr "上一事件 (,)"
@@ -6159,7 +6159,7 @@ msgid "ui.illus.no_painting_yet"
 msgstr "暂无画作"
 
 msgid "ui.inv.ac_tg_26_resale_preview_charges_capped_offer"
-msgstr "转售预览（AC-TG-26）：剩余 {p0}/{p1} 次充能（报价折算上限 {p2}%）。"
+msgstr "转售预览：剩余 {p0}/{p1} 次充能（报价折算上限 {p2}%）。"
 
 msgid "ui.inv.active_beast_slots_are_full_the_new_beast_wi"
 msgstr "出战灵兽栏位已满（{p0}）；新灵兽将默认处于待命状态。"
@@ -7965,7 +7965,7 @@ msgid "ui.news.chua_giai_mat_thien_bi_su_nao_trong_kiep_nay"
 msgstr "此世尚未解密任何秘史篇章。追寻古史事件链即可揭开秘史。"
 
 msgid "ui.news.ghi_nhan_bien_co_cua_nhan_vat_a_quen_biet_su"
-msgstr "记录结识人物的变故、天下大事 (AC-EV-36)，以及此世已解密的秘史篇章 (AC-WG-56)。"
+msgstr "记录结识人物的变故、天下大事，以及此世已解密的秘史篇章。"
 
 msgid "ui.news.ket_qua_khop"
 msgstr "{p0} 条匹配结果"
@@ -8565,7 +8565,7 @@ msgid "ui.quests.thuong_vinh_vien_w"
 msgstr "永久奖励：{p0} / {p1} W"
 
 msgid "ui.quests.tong_ngan_sach_b_lt_s_plan_mua"
-msgstr "总预算 B：{p0} 灵石（S_plan = {p1} 季）"
+msgstr "总奖池：{p0} 灵石（约 {p1} 季）"
 
 msgid "ui.quests.tran_tien_mat_20_lt_tran_giao_nop_50_lt"
 msgstr "现钱上限（20%）：{p0} 灵石  ·  交纳上限（50%）：{p1} 灵石"
@@ -8739,7 +8739,7 @@ msgid "ui.rel.relationships"
 msgstr "人缘"
 
 msgid "ui.rel.relationships_are_switched_off_in_this_build"
-msgstr "当前版本已关闭人缘系统（未加载 npc_relationships.json）。"
+msgstr "当前版本已关闭人缘系统。"
 
 msgid "ui.rel.room_for_more_soft_ties_or_debts"
 msgstr "还可容纳 {p0} 段软性关系或人情债。"
@@ -12662,13 +12662,13 @@ msgid "ui.refining.mat.autofill_btn"
 msgstr "自动填入 (X)"
 
 msgid "ui.refining.mat.autofill_tip_summary"
-msgstr "自动选取达标的最低品阶材料，在满足 V_req 的前提下尽量减少溢出（手柄 X）。"
+msgstr "自动选取达标的最低品阶材料，在满足所需价值的前提下尽量减少溢出（手柄 X）。"
 
 msgid "ui.refining.mat.autofill_tip_title"
 msgstr "自动填入（最少溢出）"
 
 msgid "ui.refining.mat.catalyst_heading"
-msgstr "五行引材（V_CAT · 品阶 ≥ 1）"
+msgstr "五行引材（品阶 ≥ 1）"
 
 msgid "ui.refining.mat.catalyst_kind"
 msgstr "引材"
@@ -12698,10 +12698,10 @@ msgid "ui.refining.mat.struct_heading"
 msgstr "主材（品阶 ≥ {min_r}）"
 
 msgid "ui.refining.mat.v_cat_summary"
-msgstr "引材 V_cat：{v_cat}（仅引导五行——不计入 V_struct 或产地）"
+msgstr "引材价值：{v_cat}（仅引导五行——不计入主材价值或产地）"
 
 msgid "ui.refining.mat.v_struct_summary"
-msgstr "V_struct：{v_struct} / {v_req}  (ρ = {rho}×)"
+msgstr "主材价值：{v_struct} / {v_req}  (ρ = {rho}×)"
 
 msgid "ui.refining.natal.already_attuned"
 msgstr "已是本命法宝"
@@ -12725,7 +12725,7 @@ msgid "ui.refining.natal.candidate_heading"
 msgstr "所选法宝预览"
 
 msgid "ui.refining.natal.candidate_step9b"
-msgstr "步骤9b：首次温养将于下一季结算（初始0季，生效中）。"
+msgstr "首次温养将于下一季结算（初始0季，生效中）。"
 
 msgid "ui.refining.natal.candidate_target"
 msgstr "目标：{name}（栏位：{slot} · 攻 {atk} · 防 {def}）"
@@ -12842,13 +12842,13 @@ msgid "ui.refining.preview.odds_tip_title"
 msgstr "成功率明细"
 
 msgid "ui.refining.preview.origin_local"
-msgstr "本地（源自 V_struct）"
+msgstr "本地（源自结构主材）"
 
 msgid "ui.refining.preview.origin_market"
 msgstr "坊市产地（公式 I）：{origin}"
 
 msgid "ui.refining.preview.origin_tip_summary"
-msgstr "完全依据主材（V_struct）计算；引材绝不改变产地。"
+msgstr "完全依据结构主材计算；引材绝不改变产地。"
 
 msgid "ui.refining.preview.origin_tip_title"
 msgstr "坊市产地（公式 I）"
@@ -12989,7 +12989,7 @@ msgid "ui.refining.rarity.r6"
 msgstr "神"
 
 msgid "ui.refining.refusal.autofill_fixture"
-msgstr "行囊中合格的结构材料不足，无法满足 V_req。"
+msgstr "行囊中合格的结构材料不足，无法满足所需价值。"
 
 msgid "ui.refining.resolving_season"
 msgstr "正在结算本季……"
@@ -13961,7 +13961,7 @@ msgid "ui.perk.note.dao_cot.0"
 msgstr "仅在使用破境丹突破时提供+12个百分点（空手突破不生效）。"
 
 msgid "ui.perk.note.dao_cot.1"
-msgstr "不受10个百分点额外加成上限（q_extras_ceiling_pp）限制；在第2–3道关隘按关隘系数衰减。"
+msgstr "不受10个百分点额外加成上限限制；在第2–3道关隘按关隘系数衰减。"
 
 msgid "ui.perk.note.bat_diet_dao_tam.0"
 msgstr "规则变更效果：突破失败损失0修为，承受×0.5心魔。"
@@ -14195,7 +14195,7 @@ msgid "ui.wiki.formation.src_starter"
 msgstr "人人皆知（初始阵法）。"
 
 msgid "ui.wiki.formation.src_special"
-msgstr "暂无法直接获取：绑定于特定地点或人物。"
+msgstr "仅可通过机缘秘境、宗门高阶传承或珍稀拍卖获得。"
 
 msgid "ui.wiki.formation.src_manual_only"
 msgstr "仅可通过秘籍习得。"
@@ -14499,3 +14499,303 @@ msgstr "幽深洞窟"
 
 msgid "ui.tile.feature.miasma_source"
 msgstr "瘴气之源"
+
+msgid "ui.menu.origin.tan_tu.tag"
+msgstr "最难 · 草莽逆袭"
+
+msgid "ui.menu.origin.tong_mon.tag"
+msgstr "有引导 · 宗门月俸与任务"
+
+msgid "ui.menu.origin.gia_toc.tag"
+msgstr "最从容 · 家族财力与灵田"
+
+msgid "ui.settings.fight_speed"
+msgstr "默认战斗速度"
+
+msgid "ui.menu.one_life_save_rules"
+msgstr "F5 仍可快速存档，但 F9 快速读档已禁用；陨落后读取旧存档将失去一生模式尊享成就资格。"
+
+msgid "ui.menu.one_life_load_warning"
+msgstr "一生模式：陨落后读取旧存档将失去尊享成就资格。"
+
+msgid "ui.menu.reset_settings_defaults"
+msgstr "恢复默认设置"
+
+msgid "ui.menu.reset_settings_defaults_tip"
+msgstr "将本页所有设置恢复为默认值。已选语言保持不变。"
+
+msgid "ui.menu.reset_settings_confirm"
+msgstr "确定将所有设置恢复为默认值？"
+
+msgid "ui.menu.reset_settings_yes"
+msgstr "恢复"
+
+msgid "ui.menu.settings_reset_done"
+msgstr "设置已恢复为默认值。"
+
+msgid "ui.menu.credits"
+msgstr "制作名单与许可"
+
+msgid "ui.menu.credits_tip"
+msgstr "游戏制作名单、版本与第三方开源许可。"
+
+msgid "ui.credits.title_line"
+msgstr "万道长生 · Ten Thousand Daos"
+
+msgid "ui.credits.version"
+msgstr "版本 {p0}"
+
+msgid "ui.credits.section_credits"
+msgstr "制作名单"
+
+msgid "ui.credits.line_created"
+msgstr "设计、文案、美术指导与开发：万道长生制作组。"
+
+msgid "ui.credits.line_engine"
+msgstr "使用 Godot 引擎（godotengine.org）制作，原生 C++17 模拟核心（FightCore、WorldCore）基于 godot-cpp 构建。"
+
+msgid "ui.credits.line_fonts"
+msgstr "字体：Cormorant Garamond、Literata、Noto Serif CJK 与 Noto Sans Symbols 2，依 SIL 开放字体许可证 1.1 授权。"
+
+msgid "ui.credits.line_thanks"
+msgstr "感谢游玩。愿你的道长存万年。"
+
+msgid "ui.credits.section_licenses"
+msgstr "第三方与开源许可"
+
+msgid "ui.credits.licenses_intro"
+msgstr "本游戏使用了以下开源软件与字体。其版权声明与许可条款转载于下方及 THIRD_PARTY_LICENSES.txt 中。"
+
+msgid "ui.credits.godot_components"
+msgstr "Godot 引擎第三方组件"
+
+msgid "ui.credits.show_full_texts"
+msgstr "显示许可全文"
+
+msgid "ui.credits.hide_full_texts"
+msgstr "隐藏许可全文"
+
+msgid "ui.credits.license_label"
+msgstr "许可：{p0}"
+
+msgid "ui.talisman.sealing_exhaustion"
+msgstr "封符损耗"
+
+msgid "ui.talisman.sealing_exhaustion_step"
+msgstr "封符损耗（{pct}，余 {seasons} 季）"
+
+msgid "ui.abode.brew_qty_max"
+msgstr "最大"
+
+msgid "ui.abode.brew_batch_btn"
+msgstr "炼制 ×{p0}"
+
+msgid "ui.abode.brew_batch_confirm"
+msgstr "炼制 {p0} ×{p1}（每次 {p2}%，{p3} 灵石/次；药材或灵石不足时自动停止）？"
+
+msgid "ui.market.sell_t1_surplus_btn"
+msgstr "出售一阶普通余货（{p0}，{p1}）"
+
+msgid "ui.market.sell_t1_surplus_tip"
+msgstr "出售一阶普通多余物品（排除已装备、本命、绑定、预留、名品/套装、符宝，以及种植计划或丹方所需灵草）。"
+
+msgid "ui.market.sell_t1_surplus_confirm"
+msgstr "出售 {p0} 组一阶普通余货（共 {p1} 件），预计可得 ~{p2}？"
+
+msgid "ui.market.sell_t1_surplus_confirm_btn"
+msgstr "确认批量出售"
+
+msgid "ui.market.sell_t1_surplus_none"
+msgstr "没有可出售的一阶普通余货。"
+
+msgid "ui.sect.search_roster"
+msgstr "搜索同门（Ctrl+F）…"
+
+msgid "ui.sect.sort_realm"
+msgstr "境界"
+
+msgid "ui.sect.sort_rank"
+msgstr "职位"
+
+msgid "ui.sect.sort_attitude"
+msgstr "好感"
+
+msgid "ui.quests.sort_expiry"
+msgstr "期限"
+
+msgid "ui.quests.sort_reward"
+msgstr "奖励"
+
+msgid "ui.quests.sort_realm"
+msgstr "境界"
+
+msgid "ui.auction.star_lot"
+msgstr "关注"
+
+msgid "ui.auction.starred_lot"
+msgstr "已关注"
+
+msgid "ui.auction.skip_to_starred"
+msgstr "跳至关注拍品"
+
+msgid "ui.auction.skip_to_starred_tip"
+msgstr "自动跳过未关注的拍品，直至下一件关注的拍品开拍。"
+
+msgid "ui.auction.skipping_to_starred"
+msgstr "正在跳至关注拍品…"
+
+msgid "ui.auction.search_lots"
+msgstr "搜索拍品（Ctrl+F）…"
+
+msgid "ui.barter.search_items"
+msgstr "搜索物品（Ctrl+F）…"
+
+msgid "ui.beasts.search_beasts"
+msgstr "搜索灵兽与灵虫（Ctrl+F）…"
+
+msgid "history.interaction_call_favour"
+msgstr "{actor}向{target}讨还了人情。"
+
+msgid "ui.char.call_favour.choose_boon"
+msgstr "选择讨还的恩惠："
+
+msgid "ui.char.call_favour.settle_owed_favour"
+msgstr "清偿所欠人情："
+
+msgid "ui.char.call_favour.boon_sect_intro"
+msgstr "宗门引荐（+15 声望）"
+
+msgid "ui.char.call_favour.boon_trade_boon"
+msgstr "优惠交易与家族扶持（折扣 + 10 互助/交易）"
+
+msgid "ui.char.call_favour.boon_guide"
+msgstr "指点本地路径"
+
+msgid "ui.char.call_favour.boon_insight"
+msgstr "指点修行（下季修炼速度 +15%，-3 心魔）"
+
+msgid "ui.char.call_favour.source_favour"
+msgstr "结义人情未还"
+
+msgid "ui.char.call_favour.source_debt"
+msgstr "尚欠恩情之债"
+
+msgid "ui.char.call_favour.source_spared"
+msgstr "饶命之恩未报"
+
+msgid "ui.char.call_favour.buff_title"
+msgstr "讨还人情：{npc}"
+
+msgid "history.sect_works"
+msgstr "{sect}在{province}兴建了{level}级{work}。"
+
+msgid "history.discovery_place"
+msgstr "{actor}发现了{place}。"
+
+msgid "history.secret_found"
+msgstr "{actor}发现了一处隐秘。"
+
+msgid "history.tie_end_part"
+msgstr "{a}与{b}之间的羁绊（{part}）已了结（{reason}）。"
+
+msgid "history.tie_end"
+msgstr "{a}与{b}之间的所有羁绊均已断绝（{reason}）。"
+
+msgid "ui.sect.diplomacy.actions_heading"
+msgstr "长老与前线外交"
+
+msgid "ui.sect.diplomacy.action_rally"
+msgstr "举起战旗 — {sect}"
+
+msgid "ui.sect.diplomacy.action_truce"
+msgstr "提议停战 — {sect}"
+
+msgid "ui.sect.diplomacy.action_envoy"
+msgstr "派遣盟使 — {sect}"
+
+msgid "ui.sect.diplomacy.desc_rally"
+msgstr "战功 +{shift} · +{contrib} 贡献 · 消耗 {stones} 灵石"
+
+msgid "ui.sect.diplomacy.desc_truce"
+msgstr "斡旋停战 {seasons} 季 · 消耗 {contrib} 贡献、{stones} 灵石"
+
+msgid "ui.sect.diplomacy.desc_envoy"
+msgstr "好感 +{gain}（{att}/{line}）· 消耗 {contrib} 贡献、{stones} 灵石"
+
+msgid "ui.sect.diplomacy.confirm_rally"
+msgstr "消耗 {stones} 灵石举旗出击对抗 {sect}？战功提升 +{shift} 并获得 +{contrib} 贡献。"
+
+msgid "ui.sect.diplomacy.confirm_truce"
+msgstr "消耗 {contrib} 贡献与 {stones} 灵石，向 {sect} 提议停战 {seasons} 季？"
+
+msgid "ui.sect.diplomacy.confirm_envoy"
+msgstr "消耗 {contrib} 贡献与 {stones} 灵石，遣使赴 {sect} 结交（好感 +{gain}）？"
+
+msgid "ui.sect.diplomacy.reason_rank"
+msgstr "需要 {rank} 及以上职位"
+
+msgid "ui.sect.diplomacy.reason_cooldown"
+msgstr "冷却中：剩余 {seasons} 季"
+
+msgid "ui.sect.diplomacy.reason_contrib"
+msgstr "需要 {need} 贡献（现有 {have}）"
+
+msgid "ui.sect.diplomacy.reason_stones"
+msgstr "需要 {need} 灵石（现有 {have}）"
+
+msgid "ui.sect.diplomacy.reason_truce_score"
+msgstr "敌方占据优势（战功 {score}）"
+
+msgid "ui.sect.diplomacy.reason_hostile"
+msgstr "宗门声望处于敌对状态"
+
+msgid "ui.sect.diplomacy.btn_rally"
+msgstr "举旗出击"
+
+msgid "ui.sect.diplomacy.btn_truce"
+msgstr "提议停战"
+
+msgid "ui.sect.diplomacy.btn_envoy"
+msgstr "派遣使者"
+
+msgid "history.sect_truce_brokered"
+msgstr "{actor}居中斡旋，促成{s1}与{s2}缔结为期{seasons}季的停战协约。"
+
+msgid "history.sect_war_rally"
+msgstr "{actor}于前线为{s1}举旗督战对抗{s2}，扭转战局（战功 +{shift}）。"
+
+msgid "history.sect_pact_envoy"
+msgstr "{actor}代表{s1}出使{s2}修好通盟（好感 +{delta}）。"
+
+msgid "history.sect_pact_envoy_sealed"
+msgstr "{actor}代表{s1}出使{s2}，双方正式缔结盟约。"
+
+msgid "history.era_dao_congress"
+msgstr "{year}年，{sect}于{place}召开大陆论道大会，广邀九州长老共议大道。"
+
+msgid "history.era_apex_cultivator"
+msgstr "{year}年，{actor}（{realm}）威压震动{place}，隐然成为当世一代砥柱。"
+
+msgid "history.era_spirit_vein_surge"
+msgstr "{year}年，{region}之{place}古灵脉骤然复苏，灵潮涌动，再度掀起各方探寻与争夺之风。"
+
+msgid "history.era_frontier_omen"
+msgstr "{year}年，{region}边陲{place}一带异象频生、虚空震荡，各方纷纷传言边荒劫数将至。"
+
+msgid "history.player_ascended"
+msgstr "{year}年，{actor}于{place}上空破碎虚空，霞光万道，飞升上界。"
+
+msgid "ui.succession.ascended_title"
+msgstr "飞升与传承"
+
+msgid "ui.succession.ascended_scroll"
+msgstr "飞升金榜"
+
+msgid "ui.succession.ascended_banner"
+msgstr "飞升上界 — +{p0} 飞升业缘"
+
+msgid "ui.succession.ascended_banner_plain"
+msgstr "飞升上界"
+
+msgid "ui.succession.ascended_epitaph"
+msgstr "{p0}（{p1}）于{p3}、年{p2}岁时破碎虚空飞升上界，在大陆留下不朽传奇。"

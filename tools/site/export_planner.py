@@ -217,6 +217,28 @@ def _extract_effect_entry(
     if raw.get("count") and isinstance(raw["count"], dict):
         entry["count"] = raw["count"]
 
+    if isinstance(raw.get("free_slots"), dict) and raw["free_slots"]:
+        entry["free_slots"] = {str(k): int(v) for k, v in raw["free_slots"].items() if int(v) != 0}
+        if raw.get("free_slots_min_cd") is not None and float(raw["free_slots_min_cd"]) > 0.0:
+            entry["free_slots_min_cd"] = float(raw["free_slots_min_cd"])
+
+    if isinstance(raw.get("art_tag_grant"), list) and raw["art_tag_grant"]:
+        atg_clean = []
+        for rule in raw["art_tag_grant"]:
+            if not isinstance(rule, dict) or not rule.get("if_tag"):
+                continue
+            atg_clean.append(
+                _strip_empty(
+                    {
+                        "if_tag": str(rule["if_tag"]),
+                        "add_tags": [str(t) for t in (rule.get("add_tags") or []) if str(t)],
+                        "also_element": str(rule.get("also_element") or ""),
+                    }
+                )
+            )
+        if atg_clean:
+            entry["art_tag_grant"] = atg_clean
+
     # Extract unconditional `on: "always"` (no `if` condition) passive mod records
     always_mods: list[dict[str, Any]] = []
     has_conditional = False
@@ -303,6 +325,7 @@ def build_dataset(repo_root: Path = REPO_ROOT) -> dict[str, Any]:
     cast_ratings = load_data("cast_ratings.json")
     named_raw = load_data("items_named.json")
     recipes_raw = load_data("items_recipes.json")
+    side_trees_raw = load_data("dao_do_side_trees.json")
 
     rlm_en, rlm_vi = load_l10n("cultivation_realms.json")
     sl_en, sl_vi = load_l10n("character_stat_labels.json")
@@ -822,6 +845,7 @@ def build_dataset(repo_root: Path = REPO_ROOT) -> dict[str, Any]:
 
     cast_presets.sort(key=lambda x: (x["rk"], x["n"], x["id"]))
     combat_belt_pills = _extract_combat_belt_pills(recipes_raw, rec_en, rec_vi)
+    side_trees_out = _strip_doc(side_trees_raw)
 
     return {
         "schema_version": 1,
@@ -834,6 +858,7 @@ def build_dataset(repo_root: Path = REPO_ROOT) -> dict[str, Any]:
             "art_extras": len(art_extras),
             "item_combat": len(item_combat),
             "combat_belt_pills": len(combat_belt_pills),
+            "side_tree_templates": len(side_trees_out.get("templates") or {}),
         },
         "engine": engine_payload,
         "benchmarks": benchmarks,
@@ -845,6 +870,7 @@ def build_dataset(repo_root: Path = REPO_ROOT) -> dict[str, Any]:
         "effects": effects_out,
         "trait_rows": trait_rows,
         "combat_belt_pills": combat_belt_pills,
+        "side_trees": side_trees_out,
         "cast": cast_presets,
     }
 
@@ -937,6 +963,13 @@ def run_selftest(dataset: dict[str, Any], wasm_lib: dict[str, Any] | None = None
             errors.append(f"Invalid combat_belt_pill entry: {bp.get('id')}")
         elif int(cb.get("belt_pill_mode", 0)) != BELT_PILL_MODES[cb["effect"]] or float(cb.get("value", 0.0)) <= 0.0:
             errors.append(f"Invalid combat_belt_pill mode/value: {bp.get('id')}")
+    side_trees = dataset.get("side_trees") or {}
+    st_templates = side_trees.get("templates") or {}
+    if counts.get("side_tree_templates", 0) < 8 or len(st_templates) != counts.get("side_tree_templates", 0):
+        errors.append(f"Expected >= 8 side_tree_templates, got {len(st_templates)}")
+    atg_count = sum(1 for ef in (dataset.get("effects") or {}).values() if isinstance(ef, dict) and ef.get("art_tag_grant"))
+    if atg_count < 2:
+        errors.append(f"Expected >= 2 effects with art_tag_grant, got {atg_count}")
 
     eng = dataset.get("engine") or {}
     for arr_key in ("U", "SUPP", "BLOCK_UNIT"):

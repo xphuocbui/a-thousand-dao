@@ -7074,6 +7074,236 @@
           ]
         }
       ]
+    },
+    "qt_p3_war_vanguard_skirmish": {
+      "name": "Vanguard Skirmish at {target_place}",
+      "stake_text": "With war raging, enemy vanguard forces have closed in on the borderlands of {target_place}; {offerer} dispatches disciples to blunt {adversary}'s spearhead.",
+      "offer_text": [
+        "{offerer} hands you a sect war-tally, ordering you to march to {target_place} and rout the vanguard led by {target_person} before they secure the frontier.",
+        "Front-line orders arrive from {place}: a forward detachment of {adversary} is probing around {target_place}, and {offerer} bids you sally forth to drive back {target_person}."
+      ],
+      "stages": [
+        {
+          "title": "Approach the forward lines at {target_place}",
+          "text": [
+            "Cross the rugged border terrain to {target_place} and scout the enemy vanguard's camp."
+          ]
+        },
+        {
+          "title": "Defeat vanguard commander {target_person}",
+          "text": [
+            "Meet {target_person} head-on and break the enemy's probing assault."
+          ]
+        },
+        {
+          "title": "Report victory at {place}",
+          "text": [
+            "Return to {place} with the war-tally and report the front-line situation to {offerer}."
+          ]
+        }
+      ]
+    },
+    "qt_p3_war_supply_interception": {
+      "name": "Intercept War Supplies near {target_place}",
+      "stake_text": "An enemy supply train bearing pills and talismans is slipping along the wild paths of {target_place}; {offerer} wants you to ambush and sever their logistics.",
+      "offer_text": [
+        "{offerer} issues a sealed war order for you to lay an ambush at {target_place} and intercept the enemy convoy feeding the front.",
+        "Sect scouts confirm a caravan of spirit-carriages bound for the war-front will cross {target_place}; {offerer} tasks you with striking it."
+      ],
+      "stages": [
+        {
+          "title": "Prepare the ambush site at {target_place}",
+          "text": [
+            "Survey the defiles around {target_place} and pick the ideal choke point to trap the convoy."
+          ]
+        },
+        {
+          "title": "Ambush and burn the war supplies",
+          "text": [
+            "Wait in concealment until the spirit-carriages pass, then seize the pills and torch the supply crates."
+          ]
+        },
+        {
+          "title": "Deliver the spoils tally to {place}",
+          "text": [
+            "Bring the captured manifests back to {place} and present them to {offerer}."
+          ]
+        }
+      ]
+    },
+    "qt_p3_war_formation_sabotage": {
+      "name": "Sabotage the Border Array at {target_place}",
+      "stake_text": "The enemy has erected a grand formation locking down the border spirit veins at {target_place}, stalling our main host; {offerer} needs an adept to slip inside and shatter its array nodes.",
+      "offer_text": [
+        "{offerer} entrusts you with array-breaking needles and dispatches you covertly to {target_place} to locate and ruin the enemy's frontier array pillars.",
+        "Until the enemy border array at {target_place} falls, {sect}'s advance will remain pinned for seasons; {offerer} assigns this crucial sabotage to you."
+      ],
+      "stages": [
+        {
+          "title": "Infiltrate the array perimeter at {target_place}",
+          "text": [
+            "Veil your aura as you approach the edge of {target_place} and read the spirit-qi currents around the barrier."
+          ]
+        },
+        {
+          "title": "Pinpoint the anchor array nodes",
+          "text": [
+            "Extend your divine sense along the buried spirit-stone veins to locate the three load-bearing pillars."
+          ]
+        },
+        {
+          "title": "Shatter the frontier array pillars",
+          "text": [
+            "Drive the array-breaking needles into the ley junctions and withdraw before enemy patrols close the net."
+          ]
+        },
+        {
+          "title": "Signal the breach at {place}",
+          "text": [
+            "Return to {place} so {offerer} can order the main host forward through the shattered border."
+          ]
+        }
+      ]
+    },
+    "qt_p3_war_banner_scouting": {
+      "name": "Scout Enemy War-Banners around {target_place}",
+      "stake_text": "With the war-front shifting rapidly, {offerer} needs accurate word on enemy war-banners and troop movements near {target_place}.",
+      "offer_text": [
+        "{offerer} issues you aura-veiling talismans and sends you to {target_place} to count the enemy war-banners and report back swiftly.",
+        "The sect lacks reliable intelligence from the {target_place} front; {offerer} tasks you with reconnoitering enemy troop deployments."
+      ],
+      "stages": [
+        {
+          "title": "Reach the overlook above {target_place}",
+          "text": [
+            "Travel to {target_place} and secure a sheltered ridge overlooking the marching route."
+          ]
+        },
+        {
+          "title": "Log enemy banners and sentry rotations",
+          "text": [
+            "Spend a full season tracking standard insignia, watch changes, and spirit-boat lanes without alerting patrols."
+          ]
+        },
+        {
+          "title": "Deliver the intelligence slip to {place}",
+          "text": [
+            "Return to {place} and place your inscribed jade intelligence slip in {offerer}'s hands."
+          ]
+        }
+      ]
+    },
+    "qt_p3_war_wounded_rescue": {
+      "name": "Rescue Wounded Disciples at {target_place}",
+      "stake_text": "A forward scouting party walked into an ambush and is holding out in the ravines of {target_place}; {offerer} urgently bids you break the encirclement and bring them home.",
+      "offer_text": [
+        "Distress smoke has risen from {target_place}; {offerer} presses healing pills into your hand and sends you to relieve our trapped wounded.",
+        "A sect patrol was cut off at {target_place} after fierce fighting; {offerer} orders you to extract the wounded disciples back to {place}."
+      ],
+      "stages": [
+        {
+          "title": "Locate the stranded disciples at {target_place}",
+          "text": [
+            "Follow the distress flares through the smoke at {target_place} and link up with the pinned survivors."
+          ]
+        },
+        {
+          "title": "Escort the wounded through enemy lines",
+          "text": [
+            "Tend their spiritual injuries, lay decoys to mislead pursuers, and carve a path back to friendly lines."
+          ]
+        },
+        {
+          "title": "Hand over the wounded at {place}",
+          "text": [
+            "Deliver the survivors to the apothecary hall at {place} and report to {offerer}."
+          ]
+        }
+      ]
+    },
+    "qt_p3_war_stone_requisition": {
+      "name": "War-Chest Material Requisition at {place}",
+      "stake_text": "Prolonged warfare has drained the war-chest at {place} of spirit ore and array materials; {offerer} has issued an urgent wartime requisition.",
+      "offer_text": [
+        "{offerer} announces that the {place} quartermaster urgently requires qualified spirit materials for the war effort, promising generous merit.",
+        "Front-line forges are running dry of refining stock; {offerer} commissions you to gather and turn in wartime materials at {place}."
+      ],
+      "stages": [
+        {
+          "title": "Verify the wartime requisition ledger",
+          "text": [
+            "Obtain the required material specifications from {offerer} at {place}."
+          ]
+        },
+        {
+          "title": "Deliver wartime materials to the quartermaster",
+          "text": [
+            "Turn in the qualified batch of materials to {offerer} for immediate dispatch to the front."
+          ]
+        }
+      ]
+    },
+    "qt_p3_war_champion_duel": {
+      "name": "War-Front Champion Duel at {target_place}",
+      "stake_text": "Enemy champion {target_person} has been issuing daily challenges outside {target_place}, shaking sect morale; {offerer} selects you to answer the duel and break their pride.",
+      "offer_text": [
+        "{offerer} summons you to {place} and entrusts you with the challenge token to duel {target_person} at {target_place} and restore sect morale.",
+        "The war-banner of {target_person} stands planted before {target_place} in open defiance; {offerer} sends you to answer the challenge and strike them down."
+      ],
+      "stages": [
+        {
+          "title": "Arrive at the dueling ground at {target_place}",
+          "text": [
+            "March to the open field at {target_place} where the war-banners of both sects face each other."
+          ]
+        },
+        {
+          "title": "Answer the challenge before both hosts",
+          "text": [
+            "Declare your name before the assembled cultivators, steady your dao-heart, and bind the duel terms with {target_person}."
+          ]
+        },
+        {
+          "title": "Defeat enemy champion {target_person}",
+          "text": [
+            "Engage {target_person} in full-strength single combat before both armies."
+          ]
+        },
+        {
+          "title": "Present the captured standard at {place}",
+          "text": [
+            "Return victorious to {place} and lay the enemy war-standard before {offerer}."
+          ]
+        }
+      ]
+    },
+    "qt_p3_war_fortress_array": {
+      "name": "Reinforce the Fortress Array at {target_place}",
+      "stake_text": "The protective array guarding the stronghold at {target_place} has fractured under enemy bombardment; {offerer} dispatches you to mend the array disk before the next assault.",
+      "offer_text": [
+        "{offerer} hands you backup array blueprints and orders you to hasten to {target_place} to shore up the frontier defensive formation.",
+        "If the protective ward at {target_place} weakens any further, the outpost will not hold next season; {offerer} entrusts its reinforcement to you."
+      ],
+      "stages": [
+        {
+          "title": "Inspect the ramparts and array disk at {target_place}",
+          "text": [
+            "Reach {target_place} and examine the cracked spirit pillars and ley conduits of the fortress ward."
+          ]
+        },
+        {
+          "title": "Recarve the ward glyphs and anchor the array",
+          "text": [
+            "Dedicate your season to replacing shattered array flags, recarving spirit runes, and stabilizing the defensive barrier."
+          ]
+        },
+        {
+          "title": "File the completed blueprint with {offerer}",
+          "text": [
+            "Return to {place} and present the sealed inspection ledger to {offerer}."
+          ]
+        }
+      ]
     }
   }
 }

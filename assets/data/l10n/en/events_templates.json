@@ -5758,6 +5758,681 @@
           }
         }
       ]
+    },
+    "ev_p3_high_realm_01": {
+      "title": "Resonance of an Ancient Sword Tomb",
+      "text": "As you cross a gray scree slope near {place}, dozens of rusted hilts jutting from the moss begin to hum in answer to your Core Formation aura. Their blades have worn down to iron stubs, yet a keen sliver of sword-intent still circles the barrow as if testing your Dao Source.",
+      "log": "{root} felt an ancient sword tomb resonate near {place}.",
+      "choices": [
+        {
+          "label": "Stand amid the barrow and hone your spirit against the lingering sword-intent (Dao Heart)",
+          "success": {
+            "text": "Sword-intent brushes your brow like late-winter wind, scouring dross from your Dao Source and leaving a crisp cadence of blade-control behind."
+          },
+          "failure": {
+            "text": "A stray current of blade-qi slices through your sleeve, leaving a bone-deep chill."
+          }
+        },
+        {
+          "label": "Sift the quenched iron-sand pooled around the broken hilts",
+          "success": {
+            "text": "Centuries of rain have only concentrated the metallic essence in the soil. You gather a pouch of refined iron-sand and bow to the mound."
+          }
+        },
+        {
+          "label": "Light a stick of incense and circle respectfully around the barrow",
+          "success": {
+            "text": "The metallic hum fades with the thin smoke. Honoring the dead keeps one's own Dao Heart steady."
+          }
+        }
+      ]
+    },
+    "ev_p3_high_realm_02": {
+      "title": "A Junior Cultivator's Petition",
+      "text": "Before the inn steps in {place}, a threadbare Foundation Establishment rogue cultivator kneels on the flagstones, lifting a worn hide map in both hands. Seven years of a choked meridian have stalled his path, and he begs a Core Formation senior for a single pointer.",
+      "log": "{root} received a plea for guidance from a Foundation Establishment wanderer at {place}.",
+      "choices": [
+        {
+          "label": "Trace his qi flow and point out where his breathing stalls (Comprehension)",
+          "success": {
+            "text": "Three crisp remarks untangle his knotted breath. Studying a junior's flaw reveals a subtle seam in your own circulation as well."
+          },
+          "failure": {
+            "text": "His channels prove more tangled than expected; you can only advise half a year of rest, for which he still bows in gratitude."
+          }
+        },
+        {
+          "label": "Accept his hide map in exchange for a mild meridian-soothing remedy",
+          "success": {
+            "text": "The hide charts an overlooked gully of wild spirit herbs. The wanderer departs with funds for medicine, leaving both sides satisfied."
+          }
+        },
+        {
+          "label": "Decline gently—every cultivator must walk their own road without extra karma",
+          "success": {
+            "text": "You clasp your hands behind your back and step inside. The Dao is long, and not every tie is worth carrying."
+          }
+        }
+      ]
+    },
+    "ev_p3_high_realm_03": {
+      "title": "Surge of a Hidden Spirit Vein",
+      "text": "In a wild ravine near {place}, a finger-wide crack splits the streambed and vents a plume of pine-scented spirit mist. A hidden vein branch has shifted close to the surface; within half a day its fragrance will draw cultivators from every direction.",
+      "log": "{root} came upon a sudden hidden spirit-vein surge near {place}.",
+      "choices": [
+        {
+          "label": "Throw up a quick concealment ward and draw a full circulation cycle (Constitution)",
+          "success": {
+            "text": "Fresh qi pours into your Dao Source like snowmelt in spring. By the time the mist thins, you have erased your ward and vanished before another soul arrives."
+          },
+          "failure": {
+            "text": "The surging flow strains your meridians, forcing you to break off before drinking the full first flush."
+          }
+        },
+        {
+          "label": "Bottle the first-flush spirit dew beading on the moss and stones",
+          "success": {
+            "text": "Thick spirit dew fills half a jade phial, and freshly sprouted herbs cling right along the damp lip of the stone."
+          }
+        },
+        {
+          "label": "Lay a flat slab over the vent to veil the fledgling vein for the wilds",
+          "success": {
+            "text": "A newborn vein drained dry will wither in a season. You tuck it back beneath green moss, feeling an uncommon calm."
+          }
+        }
+      ]
+    },
+    "ev_p3_high_realm_04": {
+      "title": "Embers of a Fallen Alchemist's Kiln",
+      "text": "Tucked behind a collapsed rock face near {place} sits an alchemy chamber abandoned for perhaps two centuries. Strangely, a fistful of warm red ash still smolders at the bottom of a cracked bronze furnace, its inner rim crusted with fragrant bitter residue.",
+      "log": "{root} found a ruined alchemy chamber with lingering embers near {place}.",
+      "choices": [
+        {
+          "label": "Trace the furnace flues to study the old alchemist's heat-control method (Comprehension)",
+          "success": {
+            "text": "The triple-return draft that kept the kiln alive for centuries sparks a quiet revelation—refining not just alchemy theory, but your own breath-control."
+          },
+          "failure": {
+            "text": "A brittle flue collapses in a puff of scorching ash, leaving you only time to grab a few bronze scraps."
+          }
+        },
+        {
+          "label": "Sift the warm ash for unspoiled pill beads left behind",
+          "success": {
+            "text": "Beneath the cinders lie two dull-coated pills whose glaze has flaked away, yet their cores remain potent."
+          }
+        },
+        {
+          "label": "Bank and quench the lingering embers before leaving the ruin",
+          "success": {
+            "text": "Furnace and master alike belong to dust. You cap the kiln neatly with stone and step back into the open air."
+          }
+        }
+      ]
+    },
+    "ev_p3_high_realm_05": {
+      "title": "Distant Tribulation Clouds Over an Unnamed Peak",
+      "text": "From {place}, you spot a leaden vortex of thunderclouds pressing down upon a nameless distant peak. Muffled booms roll without breaking cleanly—some unknown peer is fighting a Core crisis or tribulation. Miles away, a few faint streaks of light already circle like carrion birds.",
+      "log": "{root} observed distant tribulation clouds gathering beyond {place}.",
+      "choices": [
+        {
+          "label": "Observe the cadence of heavenly pressure from afar to prepare your own path (Spirit Soul)",
+          "success": {
+            "text": "Every rotation of the cloudbank lays bare where the distant cultivator falters. Watching from safety clarifies the rhythm of gathering thunder in your own mind."
+          },
+          "failure": {
+            "text": "A horizontal sheet of lightning snaps against your extended spirit sense, forcing a sharp retreat."
+          }
+        },
+        {
+          "label": "Slip into a quiet side valley while nearby rivals are distracted",
+          "success": {
+            "text": "Those who fish in tribulation waters often burn for it. You take the empty side trail and gather untouched herbs along the creek."
+          }
+        },
+        {
+          "label": "Withdraw from the foothills before the fallout spreads",
+          "success": {
+            "text": "You veil your aura and leave the foothills well behind, taking no part in a stranger's calamity."
+          }
+        }
+      ]
+    },
+    "ev_p3_high_realm_06": {
+      "title": "A Strand of Silver Hair in Autumn",
+      "text": "Strolling down a quiet lane in {place}, you glimpse the stooped back of a tea-seller who was still in his prime when you first set foot on the Dao. Decades slip past like water through fingers; even a Core Formation cultivator's centuries suddenly feel no longer than an afternoon nap.",
+      "log": "{root} reflected on the swift passage of mortal years in autumn {place}.",
+      "choices": [
+        {
+          "label": "Drink a quiet pot of tea and face the dread of finite years head-on (Dao Heart)",
+          "success": {
+            "text": "The feverish urge to rush dissolves in the pale steam. Once you stop fearing the length of the road, every step turns steady again."
+          },
+          "failure": {
+            "text": "Bitter tea lingers on your tongue, and the quiet urgency of passing seasons remains coiled in your chest."
+          }
+        },
+        {
+          "label": "Leave a quiet gift of soothing herbs on the counter and walk away",
+          "success": {
+            "text": "Before the old man can recognize who left it, you have melted into the street. A small kindness leaves your heart noticeably lighter."
+          }
+        },
+        {
+          "label": "Return straight to seclusion, refusing to waste a single day",
+          "success": {
+            "text": "The breath of time at your neck drives you into fierce meditation—gaining cultivation at the cost of a faint, restless edge."
+          }
+        }
+      ]
+    },
+    "ev_p3_high_realm_07": {
+      "title": "Fracture in an Ancient Array Pedestal",
+      "text": "Half-hidden in ferns beside a trail near {place}, an octagonal array stone leaks a faint spatial chill that bends nearby fronds against the wind. A missing bronze pin at one corner has left the ancient ward flickering unevenly.",
+      "log": "{root} found a fractured ancient array pedestal along the trail near {place}.",
+      "choices": [
+        {
+          "label": "Mend the broken glyph line and study how the ancients pinned space (Comprehension)",
+          "success": {
+            "text": "The flickering distortion folds cleanly shut. In repairing the corner, you grasp an elegant warding principle rarely seen in this age."
+          },
+          "failure": {
+            "text": "The damaged array kicks back, tearing your sleeve before dying into ordinary stone."
+          }
+        },
+        {
+          "label": "Pry loose the intact star-iron pin from the opposite corner",
+          "success": {
+            "text": "The three-inch antique pin sits heavy in your palm, etched with fine array lines—prime stock for refining."
+          }
+        },
+        {
+          "label": "Carve a warning mark on a nearby trunk and steer clear",
+          "success": {
+            "text": "Broken ancient wards are unpredictable traps. You blaze a warning for later travelers and walk on."
+          }
+        }
+      ]
+    },
+    "ev_p3_high_realm_08": {
+      "title": "Whispered Auction of an Archaic Remnant",
+      "text": "In a closed courtyard behind a tavern in {place}, half a dozen hooded Core Formation cultivators quietly pass around a split jade slip wrapped in gray silk. The seller swears it came from an archaic ruin, though the faded script inside defies easy appraisal.",
+      "log": "{root} attended a whispered sale of an archaic jade remnant in {place}.",
+      "choices": [
+        {
+          "label": "Probe the split jade's hidden resonance with spirit sense (Spirit Soul)",
+          "success": {
+            "text": "The surface script is a forgery, yet the jade core itself is a genuine archaic soul-stone! You quietly absorb a hidden meditation fragment before passing it back without spending a stone."
+          },
+          "failure": {
+            "text": "A faint ward buzzes against your probe, prompting the seller to snatch the jade back with narrowed eyes."
+          }
+        },
+        {
+          "label": "Put down a decisive bid and take the remnant back to study",
+          "success": {
+            "text": "Though only half a chapter remains, the jade preserves a crisp archaic insight well worth the price."
+          }
+        },
+        {
+          "label": "Shake your head and leave—nine out of ten back-alley relics are fakes",
+          "success": {
+            "text": "You pay for your tea and walk out, purse untouched and judgment sharp."
+          }
+        }
+      ]
+    },
+    "ev_p3_high_realm_09": {
+      "title": "Nascent Soul Tribulation Omen Above the Clouds",
+      "text": "At dusk above {place}, iron-violet clouds braid into a vast, well-like gyre. It belongs to no single tribulation, yet carries the heavy scrutiny heaven gathers whenever a Nascent Soul stirs toward a higher threshold. Within your Dao Source, your own Nascent Soul opens its eyes in silent resonance.",
+      "log": "{root} felt a Nascent Soul tribulation omen above the clouds of {place}.",
+      "choices": [
+        {
+          "label": "Brush the omen's rim with your spirit sense to attune your Nascent Soul (Spirit Soul)",
+          "success": {
+            "text": "Razor-cold thunder pressure sweeps through your spirit sea and is cleanly absorbed by your Nascent Soul. Your Dao Source grows denser, and dread of future tribulations ebbs."
+          },
+          "failure": {
+            "text": "Heavenly pressure jolts your Nascent Soul, costing half a watch of quiet breathing to steady it again."
+          }
+        },
+        {
+          "label": "Draw your Nascent Soul deep inward and recite a calming scripture",
+          "success": {
+            "text": "The violet gyre dissolves beneath the rising moon. Meeting heaven's weight with stillness settles every trace of Heart Demon."
+          }
+        },
+        {
+          "label": "Gather thunder-charged dew from the high crags before the clouds break",
+          "success": {
+            "text": "High stones glisten with faintly sparking dew—rare essence for tempering artifacts or talismans."
+          }
+        }
+      ]
+    },
+    "ev_p3_high_realm_10": {
+      "title": "Rumour of a Spatial Rift in the Gorge",
+      "text": "Travelers around {place} have shunned the northern gorge after hearing silk tear in still air. Drawing near, you indeed find a hair-thin silver seam shivering above the cliff face, puffing silent motes of void dust that turn blue granite to powder on contact.",
+      "log": "{root} investigated a hairline spatial rift near {place}.",
+      "choices": [
+        {
+          "label": "Extend a hair-thin thread of spirit sense along the rim to study spatial law (Comprehension)",
+          "success": {
+            "text": "For a heartbeat before the seam seals, you glimpse space folding like wind-turned water—a rare window toward the realm of Deity Transformation."
+          },
+          "failure": {
+            "text": "The silver hair snaps shut across your spirit thread, sending a stabbing ache through your brow."
+          }
+        },
+        {
+          "label": "Scoop stray void-dust motes into a sealed jade box",
+          "success": {
+            "text": "Sealed inside jade, the void dust condenses into silver grains—coveted material for spatial pouches and sword arrays."
+          }
+        },
+        {
+          "label": "Press a stabilizing talisman beside the seam until it closes cleanly",
+          "success": {
+            "text": "The silver gleam shrinks to a pinhole and vanishes. The gorge falls safe again, leaving your Dao Heart calm."
+          }
+        }
+      ]
+    },
+    "ev_p3_high_realm_11": {
+      "title": "Primordial Spirit Meditation at Dawn",
+      "text": "Morning mist lifts around {place} beneath the first red rays. At the deepest pitch of stillness, your primordial spirit floats half a zhang above your mortal frame, beholding every strand of five-element qi breathing upward from ridge and lake below.",
+      "log": "{root} entered a dawn primordial-spirit meditation at {place}.",
+      "choices": [
+        {
+          "label": "Ride the dawn light a hundred zhang skyward to survey heaven and earth (Spirit Soul)",
+          "success": {
+            "text": "High dawn winds scour your primordial spirit clear as glass. Returning to flesh, every channel hums with fresh clarity and vigor."
+          },
+          "failure": {
+            "text": "A stray high-altitude yin gale chills your exposed spirit, forcing an abrupt retreat into flesh."
+          }
+        },
+        {
+          "label": "Keep your spirit hovering just above your crown to steady your breath",
+          "success": {
+            "text": "Without risking the upper winds, simply observing your own form from outside washes away seasons of quiet mental clutter."
+          }
+        },
+        {
+          "label": "Anchor back into flesh at once and double-check your perimeter wards",
+          "success": {
+            "text": "An unguarded body is an open invitation to enemies. You check every corner ward before resuming meditation."
+          }
+        }
+      ]
+    },
+    "ev_p3_high_realm_12": {
+      "title": "Sword-Tomb Sovereign's Residual Edge",
+      "text": "Deep inside a lonely gorge near {place}, a dark bronze scabbard pinned into sheer cliffstone rings out for three full breaths. Beside it, a sword-cut across the rock remains mirror-smooth after a thousand winters—clearly the mark of a bygone peak Nascent Soul sword master.",
+      "log": "{root} encountered a thousand-year sword-scar in the cliffs near {place}.",
+      "choices": [
+        {
+          "label": "Press your aura against the mirror-smooth cut to endure the residual stroke (Constitution)",
+          "success": {
+            "text": "Millennium-old edge pressure slams against your chest, compressing your protective qi to finer purity. Past the third breath, exhilarating clarity floods your frame."
+          },
+          "failure": {
+            "text": "The ancient edge proves too sharp; blood wells at the corner of your mouth, forcing you back three paces."
+          }
+        },
+        {
+          "label": "Sketch the rune-work along the bronze scabbard for later study",
+          "success": {
+            "text": "Though weathered in spots, the archaic carvings spark clever refinements for talismans and blade arrays."
+          }
+        },
+        {
+          "label": "Salute the departed master and leave the gorge in peace",
+          "success": {
+            "text": "The bronze scabbard falls quiet as if answering your bow. You depart with a serene mind."
+          }
+        }
+      ]
+    },
+    "ev_p3_high_realm_13": {
+      "title": "Petition of a Minor Sect's Last Elder",
+      "text": "A silver-haired Core Formation elder waits two full watches outside the teahouse in {place} to request an audience. His small sect recently lost its patriarch and faces raiders eyeing its ancestral herb garden; raising a rosewood box, he begs a Nascent Soul senior merely to lend a calling-card to hang at their gate.",
+      "log": "{root} heard the petition of a minor sect's aging elder in {place}.",
+      "choices": [
+        {
+          "label": "Send a sealed letter warning the neighboring bullies to stand down (Presence)",
+          "success": {
+            "text": "A Nascent Soul's seal deters greed without a single blow struck. With brimming eyes, the elder presents the aged spirit herb inside the rosewood box."
+          },
+          "failure": {
+            "text": "The rival faction backs off grudgingly with muttered resentment, yet the small sect keeps its gate and offers grateful spirit stones."
+          }
+        },
+        {
+          "label": "Grant a three-year courtesy seal in return for the box's tribute",
+          "success": {
+            "text": "A crisp bargain with clear bounds and no tangled debts. You stamp a jade token and accept the prized herbs."
+          }
+        },
+        {
+          "label": "Refuse calmly—every sect's rise and fall rests on its own strength",
+          "success": {
+            "text": "The elder bows heavily and withdraws. In the cultivation world, shouldering another house's karma rarely ends cleanly."
+          }
+        }
+      ]
+    },
+    "ev_p3_high_realm_14": {
+      "title": "Earth-Dragon Vein Turning Beneath the Lake",
+      "text": "At midnight beside {place}, a low drum-like rumble rises from the lakebed. Rings of jade-green spirit radiance swell upward from the center, tripling the region's ambient qi for a single watch—a deep earth-vein turning in its sleep.",
+      "log": "{root} witnessed a deep spirit-vein turning beneath the waters of {place}.",
+      "choices": [
+        {
+          "label": "Float cross-legged above the vortex center and drink the full vein tide (Constitution)",
+          "success": {
+            "text": "Pure spirit qi cascades through your frame like a clean waterfall. When the water stills, your Nascent Soul foundation stands visibly deeper."
+          },
+          "failure": {
+            "text": "Undercurrents jar your circulation, forcing you back to the shore with only a modest share of the surge."
+          }
+        },
+        {
+          "label": "Walk the shoreline gathering spirit-pearls washed up by the upwelling",
+          "success": {
+            "text": "Pale blue spirit-pearls gleam among the moonlit pebbles—worth as much as a full expedition."
+          }
+        },
+        {
+          "label": "Watch the vein's pulse from high ground to map the hidden earth-lines",
+          "success": {
+            "text": "Tracing how the luminous currents link mountain and water leaves your mind clear and expansive."
+          }
+        }
+      ]
+    },
+    "ev_p3_high_realm_15": {
+      "title": "The Five-Hundred-Year Threshold",
+      "text": "On a rainy night in {place}, you open an old travel ledger from the bottom of your storage pouch. More than half the companions you drank with during Qi Refining and Foundation Establishment are now mere faded ink; even seniors who once towered like mountains have returned to dust. The dim road to Deity Transformation suddenly chills the quiet room.",
+      "log": "{root} opened an old ledger and meditated on Nascent Soul mortality in {place}.",
+      "choices": [
+        {
+          "label": "Close the ledger and forge the solitude of centuries into an unmoving Dao Heart (Dao Heart)",
+          "success": {
+            "text": "Rain patters steadily outside while your spirit sea stays glass-still. Lifespans end, yet the Dao endures; seeing through that fear melts every trace of Heart Demon."
+          },
+          "failure": {
+            "text": "Old faces linger behind your eyelids through the third watch, leaving a quiet, nagging shadow."
+          }
+        },
+        {
+          "label": "Pour a cup for departed friends and burn the brittle pages",
+          "success": {
+            "text": "Pale ash carries old stories into the rain. Lightened of lingering attachment, you face the road ahead anew."
+          }
+        },
+        {
+          "label": "Channel the dread of passing years into relentless cultivation",
+          "success": {
+            "text": "Driven circulation pushes your cultivation forward markedly, though a faint edge of haste clings to your spirit."
+          }
+        }
+      ]
+    },
+    "ev_p3_high_realm_16": {
+      "title": "Broken Star Astrolabe of an Ancient Immortal",
+      "text": "Amid fallen flagstones near {place}, a half-buried brass ring turns slowly on its own in dead-calm air. The constellations engraved along its rim match no sky above this continent—an archaic remnant still humming with faint astral guidance.",
+      "log": "{root} uncovered a self-turning archaic astrolabe remnant near {place}.",
+      "choices": [
+        {
+          "label": "Rest your fingers on the brass axle and follow its ancient star-tracks (Comprehension)",
+          "success": {
+            "text": "A dim star-chart blooms inside your mind, hinting at celestial laws beyond ordinary mortal convention."
+          },
+          "failure": {
+            "text": "The brass ring seizes with a dry snap and crumbles into antique shards."
+          }
+        },
+        {
+          "label": "Salvage the star-etched brass rim as an array-core material",
+          "success": {
+            "text": "Even unmounted, brass steeped in a thousand years of starlight makes superb forging stock."
+          }
+        },
+        {
+          "label": "Brush sand back over the relic so no reckless hand abuses it",
+          "success": {
+            "text": "Not every relic of bygone ages begs to be unearthed. You return the ruin to quiet sand and move on."
+          }
+        }
+      ]
+    },
+    "ev_p3_high_realm_17": {
+      "title": "Thinning Mortal Qi — The Breath of Heaven",
+      "text": "Breathing in meditation at {place}, a single deep inhalation of your Deity Transformation frame drains ambient qi for three li around, leaving grasses outside subtly drooping. Mortal-realm qi grows thin against a vessel so vast; advancing further demands drawing upon subtle law rather than coarse abundance.",
+      "log": "{root} felt the thinning of mortal-realm qi at Deity Transformation in {place}.",
+      "choices": [
+        {
+          "label": "Shift your breathing to draw essence from seasonal law rather than coarse qi (Comprehension)",
+          "success": {
+            "text": "The grasses around {place} lift again while your Dao Source fills quietly from wind and sunlight—a genuine step deeper into Deity Transformation."
+          },
+          "failure": {
+            "text": "The subtle law slips half-grasped through your fingers, yet your meditative sight widens all the same."
+          }
+        },
+        {
+          "label": "Burn through a pouch of high-grade spirit stones to sustain your cycle",
+          "success": {
+            "text": "Spirit stones crumble to white dust, buying a complete circulation without parching the surrounding valley."
+          }
+        },
+        {
+          "label": "Restrain your intake and leave the local vein undisturbed to recover",
+          "success": {
+            "text": "Restraint at the summit is its own mastery. Green shoots revive along the slope as your Dao Heart deepens."
+          }
+        }
+      ]
+    },
+    "ev_p3_high_realm_18": {
+      "title": "Spatial Rift Whispering of the Upper Realm",
+      "text": "Above a windless snow peak near {place}, the deep blue sky splits open by less than a foot. Through the hairline breach drifts a single thread of dense, razor-sharp celestial aura that freezes fallen snow into hexagonal crystal—a faint breath from the Upper Realm.",
+      "log": "{root} sensed a wisp of Upper Realm aura leaking through a rift near {place}.",
+      "choices": [
+        {
+          "label": "Draw a single thread of celestial aura inward to temper your Dao Source (Spirit Soul)",
+          "success": {
+            "text": "Fine as silk yet heavy as a mountain, the celestial thread merges into your Dao Source, shaking loose subtle shackles and illuminating the distant road to Ascension."
+          },
+          "failure": {
+            "text": "The Upper Realm aura proves too fierce, searing your channels like frost-blades until you force it back out."
+          }
+        },
+        {
+          "label": "Seal the hairline breach with a Dao gesture before it tears the ridge apart",
+          "success": {
+            "text": "The sky folds shut with a crystal chime. Mending space with your own hand deepens your grasp of realm-warding law."
+          }
+        },
+        {
+          "label": "Collect the aura-kissed frost crystals and descend the ridge",
+          "success": {
+            "text": "Frost crystals touched by celestial aura refuse to melt in sunlight—priceless material for high-grade artifice."
+          }
+        }
+      ]
+    },
+    "ev_p3_high_realm_19": {
+      "title": "Primordial Spirit Merging with Night Rain",
+      "text": "Night rain murmurs across a hundred li around {place}. Letting your spirit sense uncoil, your primordial spirit merges effortlessly into every drop striking roof tiles, bamboo leaves, and river swells—hearing earthworms stir and a thousand mortal households breathe beside oil lamps.",
+      "log": "{root} merged primordial spirit with the hundred-li night rain around {place}.",
+      "choices": [
+        {
+          "label": "Follow the river of myriad sensations to the still center of heaven and earth (Dao Heart)",
+          "success": {
+            "text": "Amid the myriad murmurs of the living world, a point of absolute stillness opens. Your Dao Heart expands, and a deep knot unties itself."
+          },
+          "failure": {
+            "text": "Mortal joys and griefs flood back too strongly, forcing you to pull your spirit sharply inward."
+          }
+        },
+        {
+          "label": "Pace your vital circulation to the rainfall until the fifth watch",
+          "success": {
+            "text": "Seeking no forced epiphany, you let your spirit bathe in cool rain until dawn leaves your aura bright and full."
+          }
+        },
+        {
+          "label": "Shut the window and draw inward lest mortal clamor stain your mind",
+          "success": {
+            "text": "Mortal worries feed Heart Demons easily. You shutter your spirit sea and keep your quiet solitude."
+          }
+        }
+      ]
+    },
+    "ev_p3_high_realm_20": {
+      "title": "An Ancient Sword-Tomb Kneeling to an Ancestor",
+      "text": "Stepping across a desolate ancient battlefield near {place}, the earth trembles softly beneath your boots. Hundreds of buried sword-shards hum in low chorus, inclining their rusted tips toward your stride like bygone soldiers bowing to a Deity Transformation ancestor.",
+      "log": "{root} crossed an ancient sword-tomb near {place}, stirring hundreds of buried blades to resonate.",
+      "choices": [
+        {
+          "label": "Draw forth the single purest thread of sword-law from centuries of iron (Spirit Soul)",
+          "success": {
+            "text": "Dross falls away, leaving a single autumn-fine gleam of white light entering your spirit sea—sharp yet tranquil, illuminating laws to come."
+          },
+          "failure": {
+            "text": "Old battlefield resentment surges up along the steel, shaking your blood and qi."
+          }
+        },
+        {
+          "label": "Release a calm wave of Dao aura to quiet the restless blades beneath the sand",
+          "success": {
+            "text": "The iron hum dissolves into gentle grass-wind. The old battlefield finally rests, leaving your mind clear as polished bronze."
+          }
+        },
+        {
+          "label": "Claim an uncorroded shard of cold-forged star metal and move on",
+          "success": {
+            "text": "Unrusted after a thousand years underground, the shard is unmistakably supreme forging material."
+          }
+        }
+      ]
+    },
+    "ev_p3_high_realm_21": {
+      "title": "Three Sects' Joint Petition for an Ancestor's Ruling",
+      "text": "Envoys from three rival sects have waited patiently for three days outside your lodging in {place}. Bearing charts of a border spirit vein disputed for a century, all three pledge to obey whatever verdict a Deity Transformation ancestor delivers rather than bleed their houses dry in war.",
+      "log": "{root} received a joint petition from three sects seeking an ancestral ruling in {place}.",
+      "choices": [
+        {
+          "label": "Partition the vein fairly by seasonal rotation so all three sects share its yield (Presence)",
+          "success": {
+            "text": "A few lucid words leave all three envoys bowing in genuine relief. They present a joint tribute of gratitude and ride home to stand down their armies."
+          },
+          "failure": {
+            "text": "One envoy grumbles under his breath yet dares not defy an ancestor; the truce holds and the customary tribute is paid."
+          }
+        },
+        {
+          "label": "Award the vein to the house best able to guard the frontier in return for herb tribute",
+          "success": {
+            "text": "One stroke settles a century of deadlock. The favored sect eagerly presents vaulted spirit herbs while the others withdraw without bloodshed."
+          }
+        },
+        {
+          "label": "Decline audience—juniors' border quarrels are beneath an ancestor's concern",
+          "success": {
+            "text": "The envoys bow to the closed gate and depart. Staying clear of territorial bargains keeps your spirit untroubled."
+          }
+        }
+      ]
+    },
+    "ev_p3_high_realm_22": {
+      "title": "Echo of Past Tribulations — Weight of the Mortal World",
+      "text": "Across a cloudless dusk over {place}, a single dry clap of thunder rolls from nowhere. In that heartbeat, your primordial spirit feels a quiet outward push from the mortal world itself—like a shallow pond struggling to hold a leviathan. Long as your years may be, this realm's ceiling presses ever closer.",
+      "log": "{root} felt the subtle rejection of the mortal realm upon a Deity Transformation vessel at {place}.",
+      "choices": [
+        {
+          "label": "Draw your aura inward and meet the realm's push with quiet harmony (Dao Heart)",
+          "success": {
+            "text": "The invisible pressure recedes like an ebbing tide. You learn to sheathe Deity Transformation majesty within mortal air while steadily readying yourself to shatter the sky."
+          },
+          "failure": {
+            "text": "The cramped weight of the mortal sky still presses on your chest, reminding you that no cultivator lingers here forever."
+          }
+        },
+        {
+          "label": "Catch the brief resonance of heaven and earth to inscribe a rare talisman",
+          "success": {
+            "text": "Radiant law settles cleanly onto golden paper. Whether you linger or ascend, an extra safeguard never goes amiss."
+          }
+        },
+        {
+          "label": "Gaze into the evening sky and let the longing to transcend burn clear",
+          "success": {
+            "text": "The closer the ceiling presses, the sharper grows your resolve to break through it. Your cultivation surges toward the summit."
+          }
+        }
+      ]
+    },
+    "ev_p3_high_realm_23": {
+      "title": "Awakening of a Primeval Hidden Vein",
+      "text": "A hundred zhang beneath the bedrock of {place}, a primeval spirit vein dormant since the dawn of the continent stirs in answer to your Deity Transformation aura. Pale gold mist seeps through the stone, so rich that a single breath sets every meridian singing.",
+      "log": "{root} stirred a dormant primeval spirit vein beneath {place}.",
+      "choices": [
+        {
+          "label": "Meditate one night and draw a measured draught without exhausting the vein (Constitution)",
+          "success": {
+            "text": "Pure primeval essence washes through marrow and channel alike, strengthening your vessel while leaving the deep vein vibrant."
+          },
+          "failure": {
+            "text": "The primeval current is too dense, briefly choking your flow and forcing an early halt."
+          }
+        },
+        {
+          "label": "Collect the pale-gold spirit springs beading along the fissure",
+          "success": {
+            "text": "Fragrant drops of concentrated spring essence fill your phial beside a newly bloomed gold-veined herb."
+          }
+        },
+        {
+          "label": "Weave a gentle concealment ward to preserve the vein for future generations",
+          "success": {
+            "text": "The precious vein slips back beneath the hills for worthy descendants a century hence, leaving your Dao Heart luminous."
+          }
+        }
+      ]
+    },
+    "ev_p3_high_realm_24": {
+      "title": "Stele of the Half-Ascended",
+      "text": "Upon a mist-wrapped crag near {place} stands a mossless white-jade stele carved with twelve finger-deep words—the final testament of an ancient predecessor who tried to force open the spatial gate too soon and failed. A hairline fracture across the jade still hums with archaic law.",
+      "log": "{root} stood before the white-jade stele of a half-ascended predecessor near {place}.",
+      "choices": [
+        {
+          "label": "Trace the fracture across the jade to study where the predecessor's crossing failed (Comprehension)",
+          "success": {
+            "text": "Every stroke reveals the half-beat flaw in how the ancient gathered spirit to rend the sky. Learning from that ruin makes your own path toward the summit far surer."
+          },
+          "failure": {
+            "text": "Residual radiance in the script dazzles your sight, though awe for the heavenly threshold sinks deep into your bones."
+          }
+        },
+        {
+          "label": "Keep an overnight vigil before the stele, measuring your Dao Heart against its warning (Dao Heart)",
+          "success": {
+            "text": "By the time dawn dew settles on your sleeves, all restlessness has vanished, leaving quiet mastery along your Dao path."
+          },
+          "failure": {
+            "text": "Cold ridge winds blow until dawn; you rise sobered by how unforgiving the immortal road remains."
+          }
+        },
+        {
+          "label": "Bow in silent tribute to the fallen pioneer and continue on your way",
+          "success": {
+            "text": "Even those who fall leave a lantern for the ones who follow. You bow deeply and descend the crag."
+          }
+        }
+      ]
     }
   }
 }

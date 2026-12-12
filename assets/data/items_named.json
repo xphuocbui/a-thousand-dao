@@ -1168,7 +1168,7 @@
           "name": "Stone Answers (Thạch Ứng)",
           "group": "Trigger",
           "tier": "trigger",
-          "rule": "When your body shield or a ward stops damage, you strike back with a free Physical hit worth 25 % of the damage stopped, at most 6 % of your maximum health per pulse.",
+          "rule": "When your body shield or a ward stops damage, once per pulse you strike back with Physical return damage worth 25% of the damage stopped.",
           "reads": "Damage stopped by your shields and wards, live",
           "payload": "A free Physical hit (Return channel), capped per pulse",
           "closes": "None (a trigger; the cap per pulse is its limit)",
@@ -33897,6 +33897,575 @@
       ],
       "holder": "so_cuu_tieu",
       "unique": true
+    },
+    {
+      "id": "body-ironwood-ridge-staff",
+      "name": "Ironwood Ridge Staff (Thiết Mộc Cương Côn)",
+      "base": "con",
+      "grade": 1,
+      "element": "",
+      "family": "body",
+      "modifiers": [
+        {
+          "key": "attack_pct",
+          "value": 10,
+          "scope": [
+            "physical"
+          ]
+        },
+        {
+          "key": "art_speed_pct",
+          "value": 6,
+          "scope": [
+            "staff"
+          ]
+        },
+        {
+          "key": "khi_huyet_pct",
+          "value": 5,
+          "scope": []
+        }
+      ],
+      "effects": [],
+      "arts": [
+        {
+          "id": "staff-sweep-arc",
+          "name": "Sweeping Staff Arc (Hoành Côn Tảo)",
+          "rule": "A brisk low staff sweep dealing Physical damage with a short recovery window."
+        }
+      ],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": [
+        "craft",
+        "event",
+        "quest"
+      ]
+    },
+    {
+      "id": "earth-ridge-pillar-staff",
+      "name": "Ridge-Pillar Earth Staff (Sơn Trụ Định Địa Côn)",
+      "base": "con",
+      "grade": 2,
+      "element": "tho",
+      "family": "earth",
+      "modifiers": [
+        {
+          "key": "attack_pct",
+          "value": 14,
+          "scope": [
+            "physical"
+          ]
+        },
+        {
+          "key": "body_shield_pct",
+          "value": 12,
+          "scope": []
+        },
+        {
+          "key": "stack_effect_pct",
+          "value": 12,
+          "scope": [
+            "tho",
+            "debuff"
+          ]
+        },
+        {
+          "key": "khi_huyet_pct",
+          "value": 8,
+          "scope": []
+        }
+      ],
+      "effects": [],
+      "arts": [
+        {
+          "id": "staff-earth-pin",
+          "name": "Earth-Pinning Ferrule (Định Địa Côn)",
+          "rule": "Drives the iron-shod ferrule down like a mountain pillar for Physical damage and lays 3 Earth debuff stacks for 8 s."
+        }
+      ],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": [
+        "craft",
+        "event",
+        "quest"
+      ]
+    },
+    {
+      "id": "metal-cloud-parting-staff",
+      "name": "Cloud-Parting Iron Staff (Phá Vân Huyền Thiết Côn)",
+      "base": "con",
+      "grade": 3,
+      "element": "kim",
+      "family": "metal",
+      "modifiers": [
+        {
+          "key": "attack_pct",
+          "value": 18,
+          "scope": [
+            "physical"
+          ]
+        },
+        {
+          "key": "pierce_pct",
+          "value": 8,
+          "scope": []
+        },
+        {
+          "key": "crit_chance_pct",
+          "value": 6,
+          "scope": [
+            "physical"
+          ]
+        },
+        {
+          "key": "khi_huyet_pct",
+          "value": 10,
+          "scope": []
+        }
+      ],
+      "effects": [],
+      "arts": [
+        {
+          "id": "staff-sky-breaker",
+          "name": "Cloud-Parting Staff (Phá Vân Trường Côn)",
+          "rule": "An overhead iron-banded staff smash dealing heavy Physical damage and laying 3 Metal debuff stacks (+Physical damage taken) for 8 s."
+        }
+      ],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": [
+        "craft",
+        "event",
+        "quest"
+      ]
+    },
+    {
+      "id": "blade-silver-tassel-spear",
+      "name": "Silver-Tassel Frontier Spear (Ngân Anh Biên Thương)",
+      "base": "thuong",
+      "grade": 1,
+      "element": "",
+      "family": "blade",
+      "modifiers": [
+        {
+          "key": "attack_pct",
+          "value": 10,
+          "scope": [
+            "physical"
+          ]
+        },
+        {
+          "key": "art_speed_pct",
+          "value": 6,
+          "scope": [
+            "spear"
+          ]
+        },
+        {
+          "key": "accuracy_pct",
+          "value": 8,
+          "scope": []
+        }
+      ],
+      "effects": [],
+      "arts": [
+        {
+          "id": "haft-sweep",
+          "name": "Haft Sweep (Côn Tảo)",
+          "rule": "A Physical spear hit that delays the foe's art timers by 0.5 s (once a pulse); delays fall off."
+        }
+      ],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": [
+        "craft",
+        "event",
+        "quest"
+      ]
+    },
+    {
+      "id": "wood-heartwood-thorn-spear",
+      "name": "Heartwood Thorn Spear (Tâm Mộc Kinh Thương)",
+      "base": "thuong",
+      "grade": 2,
+      "element": "moc",
+      "family": "wood",
+      "modifiers": [
+        {
+          "key": "attack_pct",
+          "value": 14,
+          "scope": [
+            "wood"
+          ]
+        },
+        {
+          "key": "stack_duration_pct",
+          "value": 16,
+          "scope": [
+            "moc",
+            "debuff"
+          ]
+        },
+        {
+          "key": "khi_huyet_pct",
+          "value": 8,
+          "scope": []
+        }
+      ],
+      "effects": [],
+      "arts": [
+        {
+          "id": "heartwood-spear",
+          "name": "Heartwood Spear (Tâm Mộc Thương)",
+          "rule": "A heavy wood spear; for every 10 Poison stacks on the foe it follows with an extra chaos hit."
+        }
+      ],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": [
+        "craft",
+        "event",
+        "quest"
+      ]
+    },
+    {
+      "id": "fire-cinnabar-flame-lance",
+      "name": "Cinnabar Flame Lance (Chu Sa Liệt Diễm Thương)",
+      "base": "thuong",
+      "grade": 3,
+      "element": "hoa",
+      "family": "fire",
+      "modifiers": [
+        {
+          "key": "attack_pct",
+          "value": 18,
+          "scope": [
+            "fire"
+          ]
+        },
+        {
+          "key": "stack_effect_pct",
+          "value": 16,
+          "scope": [
+            "hoa",
+            "debuff"
+          ]
+        },
+        {
+          "key": "crit_damage_pct",
+          "value": 22,
+          "scope": [
+            "fire"
+          ]
+        },
+        {
+          "key": "khi_huyet_pct",
+          "value": 8,
+          "scope": []
+        }
+      ],
+      "effects": [],
+      "arts": [
+        {
+          "id": "flame-lance",
+          "name": "Flame Lance (Liệt Diễm Thương)",
+          "rule": "A slow Fire hit that lays 4 Burn stacks for 8 s."
+        }
+      ],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": [
+        "craft",
+        "event",
+        "quest"
+      ]
+    },
+    {
+      "id": "blade-horn-string-bow",
+      "name": "Horn-String Watch Bow (Giác Huyền Tuần Cung)",
+      "base": "cung",
+      "grade": 1,
+      "element": "",
+      "family": "blade",
+      "modifiers": [
+        {
+          "key": "attack_pct",
+          "value": 11,
+          "scope": [
+            "bow"
+          ]
+        },
+        {
+          "key": "accuracy_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "crit_chance_pct",
+          "value": 4,
+          "scope": [
+            "physical"
+          ]
+        }
+      ],
+      "effects": [],
+      "arts": [
+        {
+          "id": "pinning-arrow",
+          "name": "Pinning Arrow (Đinh Tiễn)",
+          "rule": "Lays a Slowed Time stack, then delays the foe's longest timer by 0.35 s for every Slowed Time stack the foe bears. A critical hit lays 2 more stacks."
+        }
+      ],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": [
+        "craft",
+        "event",
+        "quest"
+      ]
+    },
+    {
+      "id": "blade-feathered-reed-bow",
+      "name": "Feathered-Reed Recurve Bow (Vũ Lô Liên Tiễn Cung)",
+      "base": "cung",
+      "grade": 2,
+      "element": "",
+      "family": "blade",
+      "modifiers": [
+        {
+          "key": "attack_pct",
+          "value": 15,
+          "scope": [
+            "bow"
+          ]
+        },
+        {
+          "key": "crit_chance_pct",
+          "value": 7,
+          "scope": [
+            "physical"
+          ]
+        },
+        {
+          "key": "art_speed_pct",
+          "value": 8,
+          "scope": [
+            "bow"
+          ]
+        },
+        {
+          "key": "evade_pct",
+          "value": 5,
+          "scope": []
+        }
+      ],
+      "effects": [],
+      "arts": [
+        {
+          "id": "nocked-arrow",
+          "name": "Nocked Arrow (Nhập Huyền Tiễn)",
+          "rule": "Every hit and every crit leaves a nocked arrow, up to 4, that flies as a free hit with the next art you fire; the arrow from this art also lays Slowed Time. Fired with 2 Slowed Time on the foe, 3 Coils, or two canon arts in one pulse it hits 1.8 times as hard; the firing after that needs 4 Coils and either 7 s of patience, a foe at 35 % health or less, or 4 Slowed Time, and is a Volley of four arrows at 3 times the force."
+        }
+      ],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": [
+        "craft",
+        "event",
+        "quest"
+      ]
+    },
+    {
+      "id": "metal-ridge-piercer-bow",
+      "name": "Ridge-Piercer Star Bow (Xuyên Sơn Tinh Thiết Cung)",
+      "base": "cung",
+      "grade": 3,
+      "element": "kim",
+      "family": "metal",
+      "modifiers": [
+        {
+          "key": "attack_pct",
+          "value": 19,
+          "scope": [
+            "bow"
+          ]
+        },
+        {
+          "key": "pierce_pct",
+          "value": 9,
+          "scope": []
+        },
+        {
+          "key": "crit_damage_pct",
+          "value": 24,
+          "scope": [
+            "physical"
+          ]
+        },
+        {
+          "key": "accuracy_pct",
+          "value": 12,
+          "scope": []
+        }
+      ],
+      "effects": [],
+      "arts": [
+        {
+          "id": "through-the-mountain",
+          "name": "Through the Mountain (Xuyên Sơn)",
+          "rule": "A heavy Physical hit that passes 10 % of the foe's ward (bypass). The heavy blow of a piercing build; Notch the Foe's stacks set it up."
+        }
+      ],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": [
+        "craft",
+        "event",
+        "quest"
+      ]
+    },
+    {
+      "id": "earth-quarry-maul-hammer",
+      "name": "Quarry-Gate Stone Maul (Thạch Quan Địa Chùy)",
+      "base": "bua_ren",
+      "grade": 1,
+      "element": "tho",
+      "family": "earth",
+      "modifiers": [
+        {
+          "key": "attack_pct",
+          "value": 10,
+          "scope": [
+            "physical"
+          ]
+        },
+        {
+          "key": "body_shield_pct",
+          "value": 8,
+          "scope": []
+        },
+        {
+          "key": "khi_huyet_pct",
+          "value": 6,
+          "scope": []
+        }
+      ],
+      "effects": [],
+      "arts": [
+        {
+          "id": "gate-hammer",
+          "name": "Gate Hammer (Quan Chùy)",
+          "rule": "A heavy Earth slam that lays 4 Earth debuff stacks for 6 s on the foe."
+        }
+      ],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": [
+        "craft",
+        "event",
+        "quest"
+      ]
+    },
+    {
+      "id": "metal-sunder-anvil-hammer",
+      "name": "Sunder-Anvil Smithing Hammer (Toái Châm Đoán Chùy)",
+      "base": "bua_ren",
+      "grade": 2,
+      "element": "kim",
+      "family": "metal",
+      "modifiers": [
+        {
+          "key": "attack_pct",
+          "value": 15,
+          "scope": [
+            "physical"
+          ]
+        },
+        {
+          "key": "stack_effect_pct",
+          "value": 14,
+          "scope": [
+            "kim",
+            "debuff"
+          ]
+        },
+        {
+          "key": "pierce_pct",
+          "value": 6,
+          "scope": []
+        },
+        {
+          "key": "khi_huyet_pct",
+          "value": 8,
+          "scope": []
+        }
+      ],
+      "effects": [],
+      "arts": [
+        {
+          "id": "hammer-price",
+          "name": "Hammer Price (Lạc Chùy)",
+          "rule": "Consumes all Metal debuff stacks on the foe for a heavy Metal Physical hit (+14 % damage per stack consumed, no cap). At 10 or more Metal stacks consumed, suppresses the foe's artifact edge (1 Sundered for 4 s and Silence on artifact-tagged arts for 3 s)."
+        }
+      ],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": [
+        "craft",
+        "event",
+        "quest"
+      ]
+    },
+    {
+      "id": "earth-strata-breaker-hammer",
+      "name": "Strata-Breaker Mountain Maul (Tầng Nham Trấn Nhạc Chùy)",
+      "base": "bua_ren",
+      "grade": 3,
+      "element": "tho",
+      "family": "earth",
+      "modifiers": [
+        {
+          "key": "attack_pct",
+          "value": 18,
+          "scope": [
+            "earth"
+          ]
+        },
+        {
+          "key": "body_shield_pct",
+          "value": 16,
+          "scope": []
+        },
+        {
+          "key": "khi_huyet_pct",
+          "value": 12,
+          "scope": []
+        },
+        {
+          "key": "resist_pct",
+          "value": 80,
+          "scope": [
+            "physical"
+          ]
+        }
+      ],
+      "effects": [],
+      "arts": [
+        {
+          "id": "strata-hammer",
+          "name": "Strata Hammer (Tầng Nham Chùy)",
+          "rule": "Every Earth art you fire, this one included, lays a Stratum on you (no cap). The hammer falls plain, then as a Fault Line at 2.5 times (spending 4 Strata and up to 6 of the foe's Earth stacks), then as a Collapse at 5 times that Sunders the foe (needs 8 Strata, spends them, and also needs the foe Slowed 3 deep, three canon arts within 2 s, or Mountain Stance); a failed step starts the chain over."
+        }
+      ],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": [
+        "craft",
+        "event",
+        "quest"
+      ]
     }
   ]
 }

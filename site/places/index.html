@@ -4436,6 +4436,17 @@ a.sect-pill:hover {
     if (state.view !== "projects" && state.selectedPlaceId != null) drawDossierMiniMap();
   });
 
+  if (typeof S.onCbChange === "function") S.onCbChange(() => {
+    if (state.view === "map") {
+      renderMapLegend();
+      drawMap();
+    }
+    if (state.view !== "projects") {
+      renderDossier();
+      if (state.selectedPlaceId != null) drawDossierMiniMap();
+    }
+  });
+
   setView(state.view, {
     skipHash: true,
     focusPlaceId: state.view === "map" ? state.selectedPlaceId : null,

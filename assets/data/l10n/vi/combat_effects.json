@@ -221,7 +221,7 @@
     },
     "Beneath Notice": {
       "name": "Không Đáng Chú Ý",
-      "summary": "Trước kẻ địch có cảnh giới cao hơn, khả năng trốn thoát của bạn cao hơn."
+      "summary": "Gặp đối thủ mạnh hơn (khí huyết tối đa hoặc cảnh giới cao hơn), nhận +25% tỷ lệ thoát thân."
     },
     "Birds Pay Court to the Phoenix": {
       "name": "Bách Điểu Triều Phụng Hoàng",
@@ -393,7 +393,7 @@
     },
     "Chars in a Season": {
       "name": "Cháy Rụi Theo Mùa",
-      "summary": "Áo Dệt Sơ Khai: áo phải được dệt lại mỗi mùa; nếu không dệt lại, các chỉ số cộng thêm của nó sẽ giảm đi một phần tư mỗi mùa cho đến khi hóa thành tro bụi."
+      "summary": "Ghi Chú Di Vật: Dệt từ hỏa ti Chúc Hạ; tương truyền mỗi độ giao mùa lại phải dệt lại ánh tơ."
     },
     "Chilled Blood": {
       "name": "Huyết Lạnh",
@@ -437,7 +437,7 @@
     },
     "Cold Feet": {
       "name": "Chân Lạnh Muốn Chạy",
-      "summary": "Lần thi triển đầu tiên của công pháp đào tẩu của ngươi diễn ra ngay ở mốc hồi chiêu tối thiểu."
+      "summary": "Lần phát động đầu tiên của chiêu thoát thân đạt ngay hồi chiêu tối thiểu, và nhận +5% né tránh trong 8 giây đầu trận."
     },
     "Cold Night": {
       "name": "Đêm Lạnh",
@@ -865,7 +865,7 @@
     },
     "Flame Leans": {
       "name": "Ngọn Đèn Nghiêng Bóng",
-      "summary": "Đèn Đồng Cổ: tại nơi phong ấn hoặc chôn vùi, ngọn lửa đèn sẽ nghiêng về phía hốc rỗng hoặc cửa gần nhất, và chập chờn trước khi chạm phải kết giới hay trận pháp bẫy đang hoạt động."
+      "summary": "Ghi Chú Di Vật: Đèn đồng cổ của tán tu thám hiểm, ngọn lửa tương truyền hay nghiêng về phía mật môn và cổ trận."
     },
     "Flow On": {
       "name": "Lưu Chuyển Không Ngừng",
@@ -881,7 +881,7 @@
     },
     "Fold the Earth": {
       "name": "Súc Địa Thành Thốn",
-      "summary": "Thời gian di chuyển giảm 40%; mỗi mùa một lần được chọn địa hình giao chiến."
+      "summary": "+25% tốc độ di chuyển khắp thiên hạ, súc địa thành thốn trong một bước chân."
     },
     "Folded Distance": {
       "name": "Khoảng Cách Bị Gấp",
@@ -1125,7 +1125,7 @@
     },
     "Heard Once": {
       "name": "Nghe Một Lần",
-      "summary": "Cổ Cầm Thanh Âm Trong Trẻo: ngoài chiến đấu, các chiêu thức được truyền dạy cho người giữ bằng lời nói sẽ học nhanh hơn 20 %."
+      "summary": "Ghi Chú Di Vật: Cổ cầm của Tùng Đạo, tiếng đàn thanh thoát bao đời truyền vang khẩu quyết khắp giảng đường."
     },
     "Heard Through the Roots": {
       "name": "Thính Căn",
@@ -1633,7 +1633,7 @@
     },
     "Nine Squares": {
       "name": "Cửu Cung Cách",
-      "summary": "Ngoài trận đấu, ấn tín mở ra thành một linh điền chín ô bất cứ nơi nào nó được ấn xuống đất; nó mang theo thổ nhưỡng của ruộng đồng tông môn (quy tắc chế tác)."
+      "summary": "Ghi Chú Di Vật: Tín ấn tỉnh điền của Thủy Vỹ, khắc đồ hình cửu cung linh thổ của những thửa linh điền cổ."
     },
     "Nine Stars over the Fire": {
       "name": "Cửu Tinh Trên Ngọn Lửa",
@@ -1757,7 +1757,7 @@
     },
     "One Stick of Listening": {
       "name": "Nhất Hương Thính Đạo",
-      "summary": "Tùng Tâm Lư: ngoài chiến đấu, đệ tử ngồi trong làn khói của nó để tĩnh tâm sẽ tu luyện nhanh hơn 10% trong mùa đó."
+      "summary": "Ghi Chú Di Vật: Lư hương Tùng Tâm thắp trong giờ thính giảng của Tùng Đạo; làn hương trầm tĩnh ứng với +12% tốc độ tu luyện của lư."
     },
     "One Stroke": {
       "name": "Nhất Phủ Định Âm",
@@ -1973,7 +1973,7 @@
     },
     "Purple Smoke on the Burner": {
       "name": "Tử Yên Trên Lò",
-      "summary": "Lò Tử Yên: lợi thế luyện chế ngoài chiến đấu (+1 phẩm đan dược, giảm một nửa đan độc) và quyết định đan thứ hai A-2 tại động phủ phong ấn."
+      "summary": "Tử Yên Lô: +10% hiệu quả hồi phục; mỗi khi hồi khí huyết, thắp 2 tầng tăng ích Hỏa trong 6 giây (tối đa 1 lần mỗi nhịp)."
     },
     "Quench": {
       "name": "Tôi Luyện",
@@ -2225,7 +2225,7 @@
     },
     "Seal of Full Payment": {
       "name": "Ấn Thanh Toán Đủ",
-      "summary": "Công pháp và hộ thuẫn của ngươi được trả bằng linh thạch mang theo."
+      "summary": "Công pháp và hộ tráo tốn ít hơn 20% linh lực, mỗi đòn đánh trúng hồi 1,5% linh lực tối đa (tối đa 1 lần mỗi nhịp)."
     },
     "Seal the Space": {
       "name": "Phong Ấn Không Gian",
@@ -2385,7 +2385,7 @@
     },
     "Sit Beside": {
       "name": "Ngồi Bên Lư Hương",
-      "summary": "Hương Lư Tro Tàn: Thành viên trong tông môn của người giữ lư hương khi đột phá bên lư hương đang cháy sẽ giảm một phần tư tỉ lệ sinh tâm ma, và nếu thất bại cũng không để lại vết thương kinh mạch."
+      "summary": "Niết Tọa Hương Lô: khi linh lực từ 50% trở lên, nhận +15% kháng thần hồn, +12% kháng trạng thái và tự thanh tẩy 1 tầng bất lợi mỗi 6 giây."
     },
     "Sit and Watch": {
       "name": "Ngồi Tĩnh Quán",
@@ -2529,7 +2529,7 @@
     },
     "Stamp of Trust": {
       "name": "Ấn Tín Niềm Tin",
-      "summary": "Ấn Vân Giả: giấy tờ hay bản đồ đóng ấn này sẽ qua mặt được người không giữ Ấn Vân Bờ Nam thật như tác phẩm của Nam Phố; với người giữ ấn thật, liếc qua là nhận ra ngay đồ giả."
+      "summary": "Ghi Chú Di Vật: Vân ấn giả của Nam Phố, mắt thường khó phân thật giả nhưng đặt cạnh ấn thật liền lộ sơ hở."
     },
     "Stand Back Up": {
       "name": "Đứng Dậy Lần Nữa",
@@ -2565,7 +2565,7 @@
     },
     "Stone Answers": {
       "name": "Đá Đáp Lời",
-      "summary": "Khi khiên thân thể hoặc kết giới chặn được sát thương, bạn phản công bằng một đòn Vật Lý miễn phí bằng 25% lượng sát thương đã chặn, tối đa 6% khí huyết tối đa mỗi nhịp."
+      "summary": "Khi hộ thuẫn nhục thân hoặc hộ tráo chặn sát thương, mỗi nhịp phản đòn sát thương Vật lý bằng 25% lượng sát thương đã chặn."
     },
     "Stone Skin": {
       "name": "Da Đá",
@@ -2697,7 +2697,7 @@
     },
     "Thaw the Ice": {
       "name": "Tan Băng Giá",
-      "summary": "Lò Tan Băng: được nuôi bằng Hỏa khí của người giữ, nó làm tan một gang băng cũ mỗi giờ và giữ cho không khí trong đại điện đóng băng luôn dễ thở khi đang cháy."
+      "summary": "Ghi Chú Di Vật: Lò sưởi hành giả Bắc vực dùng giữ ấm mật thất băng giá (hiệu lực chiến đấu vận hành qua Giải Băng)."
     },
     "The Answer": {
       "name": "Lời Đáp",
@@ -3145,7 +3145,7 @@
     },
     "The Way In": {
       "name": "Lối Vào",
-      "summary": "Đào Nguyên Đồ: vào đêm khai mở Đào Nguyên Cảnh, bất kỳ ai trải bức họa bên dòng suối rừng trên mũi đất sẽ được chỉ lối vào. Bất kỳ ai bước vào khi trở ra đều mất đi ký ức về..."
+      "summary": "Ghi Chú Di Vật: Cổ họa ghi dấu lối vào ẩn mật của Đào Nguyên Cảnh — là tín vật dẫn lối hơn là pháp bảo tranh đấu."
     },
     "The Way Out": {
       "name": "Lối Ra",
@@ -3265,7 +3265,7 @@
     },
     "True Gold Shows": {
       "name": "Chân Kim Hiện Hình",
-      "summary": "Đá Thử Vàng Giám Định: ngươi biết rõ phẩm giai của mọi vật phẩm mình giữ hoặc được mời chào, cũng như liệu nó có phải đồ giả hay không. Quy tắc giao dịch và giám định (Cơ sở dữ liệu vật phẩm và thị trường), không phải quy tắc chiến đấu."
+      "summary": "Thí Kim Thạch: soi rõ sơ hở phòng ngự của địch, nhận +12% chính xác, +8% tỷ lệ bạo kích và +10% xuyên giáp."
     },
     "True Line": {
       "name": "Đường Thẳng Chuẩn Mực",
@@ -4733,7 +4733,7 @@
     },
     "Dreamless Rest": {
       "name": "Ngủ Không Mộng",
-      "summary": "Một đêm ngủ sau trận chiến xóa bỏ 3 tâm ma."
+      "summary": "+12% kháng tâm ma, giữ tâm sáng trong như giấc tĩnh không mộng."
     },
     "Dreamscape": {
       "name": "Mộng Cảnh",
@@ -4761,7 +4761,7 @@
     },
     "Drunk Is Enlightened": {
       "name": "Say Là Ngộ",
-      "summary": "Tâm ma giảm 2/tuần khi uống rượu, và mỗi mùa một đêm say có thể mang lại một lần ngộ đạo."
+      "summary": "+12% kháng tâm ma, mượn men rượu buông nhẹ chấp niệm trần gian."
     },
     "Drunken Fist": {
       "name": "Túy Quyền",
@@ -6401,7 +6401,7 @@
     },
     "Night Travel": {
       "name": "Dạ Hành",
-      "summary": "Di chuyển vào ban đêm nhanh hơn 25%."
+      "summary": "+25% tốc độ di chuyển trên mọi nẻo đường, nhanh tựa ánh sao."
     },
     "Nine Dragons": {
       "name": "Cửu Long",
@@ -8125,7 +8125,7 @@
     },
     "The Sky Is Your Array": {
       "name": "Thương Khung Vi Trận",
-      "summary": "Thiên Trận mang theo 2 trận pháp vào mọi trận chiến. Đánh đổi: Không thể bày trận trên mặt đất trong trận dự liệu trước."
+      "summary": "Trận pháp mang theo phát huy đủ 100% uy lực trong mọi trận chiến (đề phòng, phục kích hay bất ngờ) và tăng +25 L4 uy lực trận pháp. Đóng: Không thể bày trận trên địa thế khi giao chiến có đề phòng."
     },
     "The Spider Queen": {
       "name": "Thiên Ty Chi Chủ",
@@ -8577,7 +8577,7 @@
     },
     "Weather-Wise": {
       "name": "Thức Thời Tiết",
-      "summary": "Các sự kiện thời tiết ban cho ngươi thêm một lựa chọn."
+      "summary": "+12% cơ duyên và +2 khí vận, thấu tỏ nhịp chuyển của tứ thời."
     },
     "Web Remembers": {
       "name": "Tơ Tự Dệt Lại",
@@ -8881,7 +8881,7 @@
     },
     "After-Rain Omen": {
       "name": "Cầu Vồng Sau Mưa",
-      "summary": "Sau cơn mưa hoặc cầu vồng, tăng 10% cơ duyên khi khám phá thế giới."
+      "summary": "+10% cơ duyên khi du lịch khám phá, cát tường tựa cầu vồng vắt ngang."
     },
     "After-Ring": {
       "name": "Dư Âm",
@@ -13641,7 +13641,7 @@
     },
     "Grounding Rod": {
       "name": "Dẫn Lôi Đài",
-      "summary": "Vững vàng hơn khi độ thiên kiếp."
+      "summary": "+3% tỷ lệ đột phá, +6% phòng ngự hộ tráo và +8% kháng tâm ma trước thiên kiếp."
     },
     "Guard Po": {
       "name": "Hộ Phách",
@@ -16169,7 +16169,7 @@
     },
     "Night Stalker": {
       "name": "Dạ Hành",
-      "summary": "Tăng 12% ẩn nấp khi thám hiểm ban đêm."
+      "summary": "+12% ẩn thân nơi hoang dã, bước nhẹ như bóng trước trăng lên."
     },
     "Night Vigil": {
       "name": "Luyện Đêm",
@@ -17893,7 +17893,7 @@
     },
     "Quiet Starlight": {
       "name": "Tĩnh Chiếu",
-      "summary": "Tăng 10% ngộ đạo khi đột phá dưới bầu trời đêm."
+      "summary": "+6% tỷ lệ đột phá, tĩnh tâm như dưới ánh sao trầm lắng."
     },
     "Quiet Study": {
       "name": "Tĩnh Tâm Suy Nghĩ",
@@ -18641,7 +18641,7 @@
     },
     "Salt-Misted Shore": {
       "name": "Gió Biển Dẫn Đường",
-      "summary": "Di chuyển nhanh hơn 10% tại vùng ven biển hoặc sông ngòi."
+      "summary": "+10% tốc độ di chuyển trên mọi đường đi, nhẹ tựa gió triều ven bờ."
     },
     "Sanction of Excess": {
       "name": "Trừng Phạt Loạn Thế",

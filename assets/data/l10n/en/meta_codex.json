@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "locale": "en",
+  "domain": "meta_codex",
+  "records": {
+    "recipes": {
+      "name": "Recipes (Đan & Khí Phương)",
+      "seen_when": "A recipe is shown or found.",
+      "known_when": "Crafted at least once.",
+      "effect": "Known recipes appear in the craft list from day one; materials, skill and odds stay unchanged."
+    },
+    "variants": {
+      "name": "Variant Roots (Biến Dị Linh Căn)",
+      "seen_when": "Seen on any person.",
+      "known_when": "Owned by you.",
+      "effect": "Seen: description. Known: formation conditions."
+    },
+    "secrets": {
+      "name": "Secrets & Hidden Places (Bí Cảnh & Bí Mật)",
+      "seen_when": "A rumour names it.",
+      "known_when": "Entered at least once.",
+      "effect": "Known: lore and candidate regions/sites as rumours (never this game's rolled site)."
+    },
+    "cast": {
+      "name": "Fixed Cast (Nhân Vật Chí)",
+      "seen_when": "Met.",
+      "known_when": "",
+      "effect": "Profile (name, sect, known traits) and fates across past lives."
+    },
+    "history": {
+      "name": "World History (Cổ Sử)",
+      "seen_when": "A history entry is learned.",
+      "known_when": "A hidden chronicle entry is uncovered.",
+      "effect": "Learned history and uncovered hidden annals readable from the start."
+    },
+    "techniques": {
+      "name": "Techniques (Công Pháp)",
+      "seen_when": "Seen.",
+      "known_when": "Owned.",
+      "effect": "Requirements and description; never the manual itself."
+    },
+    "items": {
+      "name": "Named Items (Danh Bảo)",
+      "seen_when": "Seen.",
+      "known_when": "Owned.",
+      "effect": "Requirements and description; never the item itself."
+    },
+    "beasts": {
+      "name": "Spirit Beasts (Linh Thú)",
+      "seen_when": "Met or found.",
+      "known_when": "Tamed.",
+      "effect": "Kinds, stages and taming traits."
+    },
+    "herbs": {
+      "name": "Spirit Herbs (Linh Thảo)",
+      "seen_when": "Found or seen.",
+      "known_when": "Harvested.",
+      "effect": "Elements, ages and uses."
+    },
+    "lives": {
+      "name": "Past Lives (Ký Lục Kiếp Trước)",
+      "seen_when": "",
+      "known_when": "A life ends.",
+      "effect": "Epitaph, chronicle summary, realm, age and cause of death of every life."
+    }
+  }
+}

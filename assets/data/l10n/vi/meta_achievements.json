@@ -230,6 +230,14 @@
     "one_life_hoa_than": {
       "name": "Nhất Sinh Hóa Thần",
       "desc": "Đạt Hóa Thần trong một hành trình Nhất Sinh nguyên vẹn khi bật Thiên Kiếp."
+    },
+    "hoa_than_dai_vien_man": {
+      "name": "Hóa Thần Đại Viên Mãn",
+      "desc": "Đạt tới đỉnh phong Hóa Thần Đại Viên Mãn (tầng 110)."
+    },
+    "phi_thang_thuong_gioi": {
+      "name": "Phi Thăng Thượng Giới",
+      "desc": "Phá toái hư không ở Hóa Thần Đại Viên Mãn (tầng 110) và phi thăng Thượng Giới."
     }
   }
 }
