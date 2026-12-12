@@ -1014,7 +1014,6 @@ def build_places_payload() -> dict[str, Any]:
         g_stage = float(spec.get("g_stage", 2.2))
 
         stages_out: list[dict[str, Any]] = []
-        stage_costs: list[int] = []
         for idx, st in enumerate(spec.get("stages") or [], start=1):
             st_num = int(st["stage"])
             st_art = stage_art_map.get(st_num, "")
@@ -1023,7 +1022,6 @@ def build_places_payload() -> dict[str, Any]:
                     f"Missing painted stage sprite for Great Project {k} stage {st_num}"
                 )
             cost_s = int(round(c0 * (g_stage ** (st_num - 1))))
-            stage_costs.append(cost_s)
             stages_out.append(
                 {
                     "stage": st_num,
@@ -1043,7 +1041,6 @@ def build_places_payload() -> dict[str, Any]:
                 "name_vi": str(spec["name_vi"]),
                 "role_en": ed["role_en"],
                 "role_vi": ed["role_vi"],
-                "maintenance": str(spec["maintenance"]),
                 "upkept": bool(spec["upkept"]),
                 "access_class": str(spec["access_class"]),
                 "access_cadence": str(spec.get("access_cadence") or ""),
@@ -1052,10 +1049,8 @@ def build_places_payload() -> dict[str, Any]:
                 "g_stage": g_stage,
                 "fee_base": int(spec.get("fee_base", 0)),
                 "max_stage": len(stages_out),
-                "stage_costs": stage_costs,
                 "host_place_id": host_pid,
                 "host_place_name": str(host_pl["name"]),
-                "host_region_id": host_reg_id,
                 "host_region_name": region_name_by_id.get(host_reg_id, ""),
                 "starting": {
                     "active": is_starting,
@@ -1124,18 +1119,14 @@ def build_places_payload() -> dict[str, Any]:
                 "holder": holder_key,
                 "holder_name": holder_name,
                 "tiles": int(rg.get("tiles", 0)),
-                "landmass": str(rg.get("landmass") or "main"),
                 "mean_temp_c": round(float(rg.get("mean_temp_c", 0.0)), 1),
                 "mean_rain_mm": int(rg.get("mean_rain_mm", 0)),
                 "biomes": biomes_out,
                 "neighbours": [int(n["region"]) for n in (rg.get("neighbours") or [])],
-                "centre_tile": [cx, cy],
                 "centre": [cnx, cny],
                 "bbox": bbox,
                 "place_count": rs["total"],
                 "illustrated_count": rs["illustrated"],
-                "special_count": rs["special"],
-                "seat_count": rs["seats"],
                 "great_projects": region_gp_kinds.get(rid, []),
             }
         )

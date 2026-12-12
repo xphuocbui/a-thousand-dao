@@ -32,7 +32,7 @@ html, body {
 /* ---- Top Sub-Toolbar (Carved Rosewood) ---- */
 .dd-toolbar {
   position: relative;
-  z-index: 25;
+  z-index: var(--z-subbar);
   background: var(--bg-elev);
   border-bottom: 1px solid var(--border);
   box-shadow: 0 4px 18px rgba(0, 0, 0, 0.32);
@@ -94,7 +94,7 @@ html, body {
 }
 .dd-match-badge {
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 11px;
   color: var(--brass-bright);
   padding: 1px 5px;
   border-radius: 4px;
@@ -168,7 +168,7 @@ html, body {
 }
 .dd-hit-tag {
   flex-shrink: 0;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -188,6 +188,12 @@ html, body {
   align-items: center;
   gap: 6px;
   flex-wrap: wrap;
+}
+.dd-desktop-controls {
+  display: contents;
+}
+.dd-view-trigger {
+  display: none;
 }
 .dd-toolbar-sep {
   width: 1px;
@@ -516,7 +522,7 @@ html, body {
   margin-top: 4px;
 }
 .dd-tip-badge {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.03em;
   text-transform: uppercase;
@@ -577,7 +583,7 @@ html, body {
 }
 [data-theme="light"] .dd-tip-box.closes { color: #9c2b1b; }
 .dd-tip-box-label {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -679,12 +685,12 @@ html, body {
 
 .dd-config-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: 7px;
 }
 .dd-field label {
   display: block;
-  font-size: 10.5px;
+  font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--text-muted);
@@ -808,7 +814,7 @@ html, body {
   min-width: 0;
 }
 .dd-stat-scope {
-  font-size: 10.5px;
+  font-size: 11px;
   color: var(--text-dim);
 }
 .dd-stat-val {
@@ -847,7 +853,7 @@ html, body {
 .dd-modal-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 95;
+  z-index: var(--z-modal);
   background: rgba(6, 5, 4, 0.76);
   backdrop-filter: blur(5px);
   display: none;
@@ -901,7 +907,7 @@ html, body {
   gap: 4px;
 }
 .dd-st-group-lbl {
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -1309,7 +1315,7 @@ html, body {
 }
 .dd-md-opt-state {
   flex-shrink: 0;
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -1415,7 +1421,7 @@ html, body {
 }
 .dd-m-chip-amp {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   color: #7ee0b9;
   padding: 0 4px;
@@ -1448,6 +1454,40 @@ html, body {
   color: var(--text);
 }
 
+/* View & Tools Options Sheet Controls */
+.dd-view-seg {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: 100%;
+}
+.dd-view-seg button {
+  padding: 6px 8px;
+  font-size: 13px;
+  text-align: center;
+}
+.dd-view-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.dd-view-row-btn {
+  width: 100%;
+  min-height: 44px;
+  justify-content: space-between;
+  padding: 8px 12px;
+  font-size: 13.5px;
+}
+.dd-view-reset-btn {
+  width: 100%;
+  min-height: 44px;
+  color: #ff9c86;
+  border-color: rgba(194, 89, 73, 0.45);
+  background: rgba(194, 89, 73, 0.10);
+}
+[data-theme="light"] .dd-view-reset-btn {
+  color: #9c2b1b;
+}
+
 /* Responsive Mobile Tweaks */
 @media (max-width: 900px) {
   .dd-sidebar {
@@ -1456,6 +1496,7 @@ html, body {
     right: 0;
     bottom: 0;
     width: min(350px, 92vw);
+    z-index: 40;
   }
   .dd-mastery-drawer {
     top: auto;
@@ -1477,6 +1518,142 @@ html, body {
     border-bottom: 1px solid var(--border);
   }
 }
+
+@media (max-width: 768px) {
+  .dd-desktop-controls,
+  .dd-toolbar-sep {
+    display: none !important;
+  }
+  .dd-view-trigger {
+    display: inline-flex;
+    min-height: 44px;
+    height: 44px;
+    padding: 0 10px;
+    font-size: 12.5px;
+  }
+  .dd-bar-row {
+    flex-wrap: nowrap;
+    padding: 2px 8px;
+    gap: 6px;
+  }
+  .dd-bar-row + .dd-bar-row {
+    padding: 2px 8px;
+  }
+  .dd-search-wrap {
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: none;
+  }
+  .dd-search-input {
+    min-height: 44px;
+    height: 44px;
+    font-size: 16px;
+    padding: 6px 56px 6px 28px;
+  }
+  .dd-toolbar-group {
+    flex-wrap: nowrap;
+    flex-shrink: 0;
+    gap: 6px;
+  }
+  .dd-pts-pill {
+    min-height: 44px;
+    height: 44px;
+    padding: 0 9px;
+    font-size: 12px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .dd-land-pill {
+    min-height: 34px;
+    padding: 4px 10px;
+    font-size: 12px;
+  }
+
+  /* Docked Mobile Bottom-Sheet Node Inspector */
+  .dd-tooltip.pinned {
+    position: fixed;
+    left: 8px !important;
+    right: 8px !important;
+    bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+    top: auto !important;
+    width: auto;
+    max-width: none;
+    max-height: 52dvh;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    border-radius: 14px;
+    z-index: var(--z-filter-sheet);
+    padding: 13px 14px;
+  }
+  .dd-tooltip.pinned .dd-tip-actions {
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .dd-tooltip.pinned .dd-tip-actions .btn {
+    min-height: 44px;
+    font-size: 13px;
+    padding: 8px 12px;
+  }
+  .dd-tooltip.pinned #tipActClose {
+    flex: 0 0 44px;
+    min-width: 44px;
+    min-height: 44px;
+    font-size: 20px;
+    padding: 0;
+  }
+
+  /* Touch-Sized Minimap Toggle & Zoom Cluster */
+  .dd-minimap-toggle {
+    min-width: 36px;
+    min-height: 36px;
+    width: 36px;
+    height: 36px;
+    font-size: 15px;
+  }
+  .dd-minimap-wrap.collapsed {
+    padding: 2px 4px;
+  }
+  .dd-minimap-wrap.collapsed .dd-minimap-toggle {
+    width: auto;
+    min-width: 36px;
+    min-height: 36px;
+    padding: 0 10px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .dd-canvas-hud {
+    right: 10px;
+    bottom: 10px;
+    gap: 5px;
+  }
+  .dd-zoom-cluster .btn {
+    min-width: 40px;
+    min-height: 40px;
+    padding: 0 8px;
+    font-size: 14px;
+  }
+  .dd-modal-backdrop { padding: 0; }
+  .dd-modal {
+    width: 100%;
+    height: 100dvh;
+    border-radius: 0;
+    border: none;
+  }
+  #ddModalClose,
+  #closeSidebarBtn {
+    min-width: 44px;
+    min-height: 44px;
+    font-size: 20px;
+    padding: 0;
+  }
+}
+
+@media (pointer: coarse) {
+  .dd-land-pill { min-height: 34px; }
+  .dd-minimap-toggle { min-width: 36px; min-height: 36px; }
+  .dd-zoom-cluster .btn { min-width: 40px; min-height: 40px; }
+}
 </style>
 </head>
 <body>
@@ -1487,8 +1664,8 @@ html, body {
       <div class="dd-search-wrap">
         <span class="dd-search-icon" aria-hidden="true">&#128269;</span>
         <input id="ddSearch" class="dd-search-input" type="text" autocomplete="off" spellcheck="false"
-               data-i18n-ph-en="Search stats, keystones, effects, elements..."
-               data-i18n-ph-vi="Tìm chỉ số, đạo ấn, hiệu ứng, linh căn...">
+               data-i18n-ph-en="Search nodes..."
+               data-i18n-ph-vi="Tìm nút...">
         <div class="dd-search-controls">
           <span id="ddMatchBadge" class="dd-match-badge"></span>
           <button type="button" id="ddMatchPrev" class="dd-search-nav-btn" title="Previous match">&#9664;</button>
@@ -1499,30 +1676,37 @@ html, body {
       </div>
 
       <div class="dd-toolbar-group">
-        <div class="segmented" role="group" aria-label="Render mode">
-          <button type="button" id="lodAuto" class="active" data-i18n-en="Auto" data-i18n-vi="Tự động">Auto</button>
-          <button type="button" id="lodIcons" data-i18n-en="Icons" data-i18n-vi="Biểu tượng">Icons</button>
-          <button type="button" id="lodDots" data-i18n-en="Dots" data-i18n-vi="Điểm">Dots</button>
+        <div class="dd-desktop-controls">
+          <div class="segmented" role="group" aria-label="Render mode">
+            <button type="button" id="lodAuto" class="active" data-i18n-en="Auto" data-i18n-vi="Tự động">Auto</button>
+            <button type="button" id="lodIcons" data-i18n-en="Icons" data-i18n-vi="Biểu tượng">Icons</button>
+            <button type="button" id="lodDots" data-i18n-en="Dots" data-i18n-vi="Điểm">Dots</button>
+          </div>
+
+          <button type="button" id="colorModeBtn" class="btn btn-sm" title="Switch dot colors between Stat Family and Element Land"></button>
+
+          <span class="dd-toolbar-sep" aria-hidden="true"></span>
+
+          <button type="button" id="masteryModeBtn" class="dd-mastery-btn" aria-pressed="false" title="Toggle Cluster Mastery Mode (M)">
+            <span class="dd-m-crest" aria-hidden="true">&#9670;</span>
+            <span id="masteryModeLabel" data-i18n-en="Mastery Mode" data-i18n-vi="Chế Độ Tinh Thông">Mastery Mode</span>
+            <span class="dd-m-count" id="masteryCountPill">0 / 2</span>
+          </button>
+
+          <button type="button" id="openSideTreesBtn" class="btn btn-sm">
+            <span data-i18n-en="Side Trees" data-i18n-vi="Cây Phụ">Side Trees</span>
+            <span class="tab-count" id="sideTreesCount">10</span>
+          </button>
+          <button type="button" id="openCapsBtn" class="btn btn-sm">
+            <span data-i18n-en="Capabilities" data-i18n-vi="Năng Lực">Capabilities</span>
+            <span class="tab-count" id="capsCount">25</span>
+          </button>
         </div>
 
-        <button type="button" id="colorModeBtn" class="btn btn-sm" title="Switch dot colors between Stat Family and Element Land"></button>
-        <button type="button" id="cbToggleBtn" class="btn btn-sm" title="Red-green colorblind Wood/Fire palette">CB</button>
-
-        <span class="dd-toolbar-sep" aria-hidden="true"></span>
-
-        <button type="button" id="masteryModeBtn" class="dd-mastery-btn" aria-pressed="false" title="Toggle Cluster Mastery Mode (M)">
-          <span class="dd-m-crest" aria-hidden="true">&#9670;</span>
-          <span id="masteryModeLabel" data-i18n-en="Mastery Mode" data-i18n-vi="Chế Độ Tinh Thông">Mastery Mode</span>
-          <span class="dd-m-count" id="masteryCountPill">0 / 2</span>
-        </button>
-
-        <button type="button" id="openSideTreesBtn" class="btn btn-sm">
-          <span data-i18n-en="Side Trees" data-i18n-vi="Cây Phụ">Side Trees</span>
-          <span class="tab-count" id="sideTreesCount">10</span>
-        </button>
-        <button type="button" id="openCapsBtn" class="btn btn-sm">
-          <span data-i18n-en="Capabilities" data-i18n-vi="Năng Lực">Capabilities</span>
-          <span class="tab-count" id="capsCount">25</span>
+        <button type="button" id="ddViewSheetBtn" class="filter-trigger-btn dd-view-trigger" aria-haspopup="dialog" aria-expanded="false">
+          <span aria-hidden="true">&#9881;</span>
+          <span data-i18n-en="View" data-i18n-vi="Hiển Thị">View</span>
+          <span class="filter-count-dot" id="ddViewCountDot"></span>
         </button>
 
         <button type="button" id="toggleSidebarBtn" class="dd-pts-pill" title="Toggle Planner Sidebar">
@@ -1567,7 +1751,7 @@ html, body {
           <button type="button" class="btn btn-xs" id="btnFitAll" title="Fit whole tree">&#8981; <span data-i18n-en="Fit" data-i18n-vi="Vừa khung">Fit</span></button>
           <button type="button" class="btn btn-xs" id="btnCenterStart" title="Center on Start Root">&#9678;</button>
         </div>
-        <div class="dd-status-chip" id="ddStatusChip">8,051 nodes</div>
+        <div class="dd-status-chip" id="ddStatusChip"></div>
       </div>
     </div>
 
@@ -1627,6 +1811,60 @@ html, body {
 <!-- Floating PoE-Style Tooltip / Pinned Inspector -->
 <div class="dd-tooltip" id="ddTooltip" role="tooltip"></div>
 
+<!-- Mobile View & Tools Options Drawer (Wave 1B Shared Filter Sheet) -->
+<div class="filter-sheet-backdrop" id="ddViewBackdrop"></div>
+<aside class="filter-sheet" id="ddViewSheet" role="dialog" aria-modal="true" aria-labelledby="ddViewSheetTitle">
+  <div class="filter-sheet-handle" aria-hidden="true"></div>
+  <div class="filter-sheet-head">
+    <h2 class="filter-sheet-title" id="ddViewSheetTitle" data-i18n-en="View & Tools" data-i18n-vi="Hiển Thị & Công Cụ">View &amp; Tools</h2>
+    <div class="filter-sheet-actions">
+      <button type="button" class="filter-sheet-close" id="ddViewClose" aria-label="Close">&times;</button>
+    </div>
+  </div>
+  <div class="filter-sheet-body">
+    <section class="filter-sheet-group">
+      <h3 class="filter-sheet-group-title" data-i18n-en="Render Mode" data-i18n-vi="Chế Độ Hiển Thị">Render Mode</h3>
+      <div class="segmented dd-view-seg" role="group" aria-label="Render mode">
+        <button type="button" id="sheetLodAuto" class="active" data-i18n-en="Auto" data-i18n-vi="Tự động">Auto</button>
+        <button type="button" id="sheetLodIcons" data-i18n-en="Icons" data-i18n-vi="Biểu tượng">Icons</button>
+        <button type="button" id="sheetLodDots" data-i18n-en="Dots" data-i18n-vi="Điểm">Dots</button>
+      </div>
+    </section>
+
+    <section class="filter-sheet-group">
+      <h3 class="filter-sheet-group-title" data-i18n-en="Canvas & Masteries" data-i18n-vi="Màu Sắc & Tinh Thông">Canvas &amp; Masteries</h3>
+      <div class="dd-view-stack">
+        <button type="button" id="sheetColorModeBtn" class="btn dd-view-row-btn"></button>
+        <button type="button" id="sheetMasteryModeBtn" class="dd-mastery-btn dd-view-row-btn" aria-pressed="false">
+          <span style="display:inline-flex;align-items:center;gap:6px;">
+            <span class="dd-m-crest" aria-hidden="true">&#9670;</span>
+            <span data-i18n-en="Mastery Mode" data-i18n-vi="Chế Độ Tinh Thông">Mastery Mode</span>
+          </span>
+          <span class="dd-m-count" id="sheetMasteryCountPill">0 / 2</span>
+        </button>
+      </div>
+    </section>
+
+    <section class="filter-sheet-group">
+      <h3 class="filter-sheet-group-title" data-i18n-en="Secondary Systems & Path" data-i18n-vi="Hệ Thống Phụ & Đường Cộng">Secondary Systems &amp; Path</h3>
+      <div class="dd-view-stack">
+        <button type="button" id="sheetSideTreesBtn" class="btn dd-view-row-btn">
+          <span data-i18n-en="Side Trees" data-i18n-vi="Cây Phụ">Side Trees</span>
+          <span class="tab-count" id="sheetSideTreesCount">10</span>
+        </button>
+        <button type="button" id="sheetCapsBtn" class="btn dd-view-row-btn">
+          <span data-i18n-en="Capabilities" data-i18n-vi="Năng Lực">Capabilities</span>
+          <span class="tab-count" id="sheetCapsCount">25</span>
+        </button>
+        <button type="button" id="sheetResetTreeBtn" class="btn dd-view-reset-btn" data-i18n-en="Reset Allocated Path" data-i18n-vi="Đặt Lại Nhánh Đã Cộng">Reset Allocated Path</button>
+      </div>
+    </section>
+  </div>
+  <div class="filter-sheet-foot">
+    <button type="button" class="btn btn-brass filter-sheet-apply" id="ddViewDone" data-i18n-en="Done" data-i18n-vi="Xong">Done</button>
+  </div>
+</aside>
+
 <!-- Side Trees & Capabilities Modal -->
 <div class="dd-modal-backdrop" id="ddModalBackdrop" role="dialog" aria-modal="true" aria-label="Side Trees and Capabilities">
   <div class="dd-modal">
@@ -1643,7 +1881,6 @@ html, body {
 
 <script src="../assets/config.js"></script>
 <script src="../assets/shell.js"></script>
-<script src="../data/site_meta.js"></script>
 <script src="../data/dao_do.data.js"></script>
 <script>
 (function () {
@@ -1816,25 +2053,6 @@ html, body {
       }
     }
   }
-
-  // Register Keystones + Capabilities in global Ctrl+K search
-  const extraGlobalSearch = [];
-  for (let i = 0; i < N; i++) {
-    const k = nodeKind[i];
-    if (k === KIND_KEYSTONE || k === KIND_CAP) {
-      const pair = getNodeTitlePair(i);
-      extraGlobalSearch.push({
-        k: "dao",
-        id: "dd-" + nodeId[i],
-        n: pair.en,
-        nv: pair.vi,
-        s: k === KIND_KEYSTONE ? "Đạo Đồ Keystone (Dao Seal)" : "Đạo Đồ Capability Notable",
-        sv: k === KIND_KEYSTONE ? "Đạo Đồ · Đạo Ấn" : "Đạo Đồ · Năng Lực",
-        u: "dao-do/index.html#node=" + nodeId[i]
-      });
-    }
-  }
-  S.registerSearchItems(extraGlobalSearch);
 
   /* ========================================================================
    * 3. Bilingual Formatting Helpers
@@ -2055,7 +2273,7 @@ html, body {
     // Visual preferences
     lodMode: "auto",     // "auto" | "icons" | "dots"
     colorMode: "family", // "family" | "land"
-    colorblind: false,
+    colorblind: (typeof S.cb === "function" && S.cb() === "red_green"),
     sidebarOpen: window.innerWidth > 960,
     activeLand: "all",
 
@@ -3226,25 +3444,30 @@ html, body {
   /* ========================================================================
    * 10. Hit-Testing & Floating Tooltip / Pinned Inspector
    * ======================================================================== */
-  function pickNode(px, py) {
+  function pickNode(px, py, isTouch) {
+    const touch = Boolean(isTouch) || (window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
     const [wx, wy] = screenToWorld(px, py);
     const gx = Math.floor(wx / CELL);
     const gy = Math.floor(wy / CELL);
     const iconsOn = shouldDrawIcons();
-    const minWorldSlop = 13 / state.view.s;
+    const maxSearchWorld = (touch ? 32 : 14) / state.view.s;
+    const cellRad = Math.min(4, Math.max(1, Math.ceil(maxSearchWorld / CELL)));
 
     let best = -1;
     let bestD2 = Infinity;
 
-    for (let dx = -1; dx <= 1; dx++) {
-      for (let dy = -1; dy <= 1; dy++) {
+    for (let dx = -cellRad; dx <= cellRad; dx++) {
+      for (let dy = -cellRad; dy <= cellRad; dy++) {
         const gk = ((gx + dx) << 16) ^ ((gy + dy) & 0xffff);
         const bucket = spatialGrid.get(gk);
         if (!bucket) continue;
         for (let b = 0; b < bucket.length; b++) {
           const i = bucket[b];
           const kName = KINDS[nodeKind[i]];
-          const hitR = Math.max(minWorldSlop, iconsOn ? (ICON_D[kName] || 0.68) * 0.52 : DOT_R[nodeKind[i]] * 1.2);
+          const baseWorldR = iconsOn ? (ICON_D[kName] || 0.68) * 0.52 : DOT_R[nodeKind[i]] * 1.2;
+          const baseCssR = baseWorldR * state.view.s;
+          const hitCssR = touch ? Math.max(baseCssR + 14, 24) : Math.max(13, baseCssR);
+          const hitR = hitCssR / state.view.s;
           const ddx = nodeX[i] - wx;
           const ddy = nodeY[i] - wy;
           const d2 = ddx * ddx + ddy * ddy;
@@ -3258,18 +3481,20 @@ html, body {
     return best;
   }
 
-  function pickMasterySigil(px, py, includeLocked) {
+  function pickMasterySigil(px, py, includeLocked, isTouch) {
     if (!masteryClusters.length) return -1;
+    const touch = Boolean(isTouch) || (window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
     const [wx, wy] = screenToWorld(px, py);
     const gx = Math.floor(wx / CELL);
     const gy = Math.floor(wy / CELL);
-    const hitR = Math.max(12 / state.view.s, 0.44);
+    const hitR = Math.max((touch ? 24 : 12) / state.view.s, 0.44);
     const hitR2 = hitR * hitR;
+    const cellRad = Math.min(4, Math.max(1, Math.ceil(hitR / CELL)));
 
     let bestCid = -1;
     let bestD2 = Infinity;
-    for (let dx = -1; dx <= 1; dx++) {
-      for (let dy = -1; dy <= 1; dy++) {
+    for (let dx = -cellRad; dx <= cellRad; dx++) {
+      for (let dy = -cellRad; dy <= cellRad; dy++) {
         const gk = ((gx + dx) << 16) ^ ((gy + dy) & 0xffff);
         const bucket = sigilGrid.get(gk);
         if (!bucket) continue;
@@ -3408,10 +3633,12 @@ html, body {
   function setMasteryMode(on) {
     const next = Boolean(on);
     state.masteryMode = next;
-    const btn = document.getElementById("masteryModeBtn");
-    if (btn) {
-      btn.classList.toggle("active", next);
-      btn.setAttribute("aria-pressed", String(next));
+    for (const bid of ["masteryModeBtn", "sheetMasteryModeBtn"]) {
+      const btn = document.getElementById(bid);
+      if (btn) {
+        btn.classList.toggle("active", next);
+        btn.setAttribute("aria-pressed", String(next));
+      }
     }
     if (next) {
       state.pinnedIdx = -1;
@@ -3424,6 +3651,7 @@ html, body {
       renderTooltip(-1);
     }
     updateMasteryModeBanner();
+    syncViewSheetUI();
     if (hasPulsingMastery()) ensureAnimLoop();
     scheduleDraw();
   }
@@ -3714,6 +3942,11 @@ html, body {
     if (!tipEl.classList.contains("visible")) return;
     const vw = window.innerWidth;
     const vh = window.innerHeight;
+    if (pinned && vw <= 768) {
+      tipEl.style.left = "";
+      tipEl.style.top = "";
+      return;
+    }
     const tw = tipEl.offsetWidth || 344;
     const th = tipEl.offsetHeight || 220;
 
@@ -3966,10 +4199,15 @@ html, body {
     for (const cid of state.unlockedClusters) {
       if (!state.masteries.has(cid)) readyClusters++;
     }
-    const mBtn = document.getElementById("masteryModeBtn");
-    document.getElementById("masteryCountPill").textContent = mBudgetText;
-    mBtn.classList.toggle("over", mOver);
-    mBtn.classList.toggle("has-ready", !state.masteryMode && readyClusters > 0 && mSpent < mBudget);
+    for (const [bid, pid] of [["masteryModeBtn", "masteryCountPill"], ["sheetMasteryModeBtn", "sheetMasteryCountPill"]]) {
+      const mBtn = document.getElementById(bid);
+      const mPill = document.getElementById(pid);
+      if (mPill) mPill.textContent = mBudgetText;
+      if (mBtn) {
+        mBtn.classList.toggle("over", mOver);
+        mBtn.classList.toggle("has-ready", !state.masteryMode && readyClusters > 0 && mSpent < mBudget);
+      }
+    }
     document.getElementById("masteryBudgetLabel").textContent = S.t("Cluster Masteries", "Tinh Thông Cụm");
     document.getElementById("masteryBudgetNums").textContent = mBudgetText;
     const mFill = document.getElementById("masteryBudgetFill");
@@ -4421,10 +4659,14 @@ html, body {
 
   function renderLegend() {
     const leg = document.getElementById("ddLegend");
-    const colorBtn = document.getElementById("colorModeBtn");
-    colorBtn.textContent = state.colorMode === "family"
+    const colorTxt = state.colorMode === "family"
       ? S.t("Colors: Stat Family", "Màu: Nhóm Chỉ Số")
       : S.t("Colors: Element Land", "Màu: Vực Ngũ Hành");
+    const colorBtn = document.getElementById("colorModeBtn");
+    if (colorBtn) colorBtn.textContent = colorTxt;
+    const sheetColorBtn = document.getElementById("sheetColorModeBtn");
+    if (sheetColorBtn) sheetColorBtn.textContent = colorTxt;
+    syncViewSheetUI();
 
     if (state.colorMode === "family") {
       leg.innerHTML = FAMILIES.map((f, idx) => {
@@ -4752,7 +4994,8 @@ html, body {
         return;
       }
 
-      if (dragStart && Math.hypot(x - dragStart.x, y - dragStart.y) > 4) {
+      const dragThresh = prev.type === "touch" ? 8 : 4;
+      if (dragStart && Math.hypot(x - dragStart.x, y - dragStart.y) > dragThresh) {
         dragged = true;
         cv.classList.add("dragging");
       }
@@ -4827,10 +5070,11 @@ html, body {
     cv.classList.remove("dragging");
 
     if (!dragged && p) {
+      const isTouch = p.type === "touch";
       if (state.masteryMode) {
-        let hitCid = pickMasterySigil(e.offsetX, e.offsetY, true);
+        let hitCid = pickMasterySigil(e.offsetX, e.offsetY, true, isTouch);
         if (hitCid < 0) {
-          const hitNd = pickNode(e.offsetX, e.offsetY);
+          const hitNd = pickNode(e.offsetX, e.offsetY, isTouch);
           if (hitNd >= 0) hitCid = nodeToClusterId[hitNd];
         }
         if (hitCid >= 0) {
@@ -4841,9 +5085,9 @@ html, body {
         return;
       }
 
-      const hit = pickNode(e.offsetX, e.offsetY);
+      const hit = pickNode(e.offsetX, e.offsetY, isTouch);
       if (hit < 0) {
-        const hitCid = pickMasterySigil(e.offsetX, e.offsetY, false);
+        const hitCid = pickMasterySigil(e.offsetX, e.offsetY, false, isTouch);
         if (hitCid >= 0) {
           openMasteryDrawer(hitCid);
           return;
@@ -4854,7 +5098,7 @@ html, body {
           renderTooltip(-1);
           scheduleDraw();
         }
-      } else if (p.type === "touch" || e.shiftKey) {
+      } else if (isTouch || e.shiftKey) {
         // Touch or Shift+Click pins rich inspector card with action buttons
         state.hoverIdx = hit;
         state.pinnedIdx = hit;
@@ -4956,34 +5200,94 @@ html, body {
   matchNext.addEventListener("click", () => jumpToMatch(state.matchCursor + 1));
   searchClear.addEventListener("click", () => { searchInput.value = ""; runSearch("", false); });
 
-  // LOD buttons
-  for (const [id, mode] of [["lodAuto", "auto"], ["lodIcons", "icons"], ["lodDots", "dots"]]) {
-    document.getElementById(id).addEventListener("click", () => {
-      state.lodMode = mode;
-      for (const bid of ["lodAuto", "lodIcons", "lodDots"]) {
-        document.getElementById(bid).classList.toggle("active", bid === id);
-      }
-      scheduleDraw();
-    });
+  // View & Tools Options Sheet (Wave 1B .filter-sheet)
+  function syncViewSheetUI() {
+    for (const [id, mode] of [["lodAuto", "auto"], ["lodIcons", "icons"], ["lodDots", "dots"], ["sheetLodAuto", "auto"], ["sheetLodIcons", "icons"], ["sheetLodDots", "dots"]]) {
+      const el = document.getElementById(id);
+      if (el) el.classList.toggle("active", state.lodMode === mode);
+    }
+    let activeOpts = 0;
+    if (state.lodMode !== "auto") activeOpts++;
+    if (state.colorMode !== "family") activeOpts++;
+    if (state.masteryMode) activeOpts++;
+    const dot = document.getElementById("ddViewCountDot");
+    const trig = document.getElementById("ddViewSheetBtn");
+    if (dot) dot.textContent = activeOpts > 0 ? String(activeOpts) : "";
+    if (trig) trig.classList.toggle("has-active", activeOpts > 0);
   }
 
-  document.getElementById("colorModeBtn").addEventListener("click", () => {
+  function openViewSheet() {
+    const bd = document.getElementById("ddViewBackdrop");
+    const sh = document.getElementById("ddViewSheet");
+    const btn = document.getElementById("ddViewSheetBtn");
+    if (bd) bd.classList.add("open");
+    if (sh) sh.classList.add("open");
+    if (btn) btn.setAttribute("aria-expanded", "true");
+    document.body.classList.add("sheet-open");
+  }
+
+  function closeViewSheet() {
+    const bd = document.getElementById("ddViewBackdrop");
+    const sh = document.getElementById("ddViewSheet");
+    const btn = document.getElementById("ddViewSheetBtn");
+    if (bd) bd.classList.remove("open");
+    if (sh) sh.classList.remove("open");
+    if (btn) btn.setAttribute("aria-expanded", "false");
+    document.body.classList.remove("sheet-open");
+  }
+
+  function setLodMode(mode) {
+    state.lodMode = mode;
+    syncViewSheetUI();
+    scheduleDraw();
+  }
+
+  function toggleColorMode() {
     state.colorMode = state.colorMode === "family" ? "land" : "family";
     renderLegend();
     scheduleDraw();
-  });
+  }
 
-  document.getElementById("cbToggleBtn").addEventListener("click", e => {
-    state.colorblind = !state.colorblind;
-    e.currentTarget.classList.toggle("active", state.colorblind);
-    renderLegend();
-    renderSidebar();
-    if (state.openMasteryCid >= 0) renderMasteryDrawer();
-    scheduleDraw();
-  });
+  function resetTreePath() {
+    if (getSpentPoints() === 0 && getMasterySpent() === 0) return;
+    closeMasteryDrawer();
+    initStartAllocation(state.startKey, true);
+    onAllocationChanged();
+    S.toast(S.t("Tree reset to Start Dao Source.", "Đã đặt lại cây về Đạo Nguyên khởi điểm."));
+  }
+
+  // LOD buttons (desktop + mobile View sheet)
+  for (const [id, mode] of [["lodAuto", "auto"], ["lodIcons", "icons"], ["lodDots", "dots"], ["sheetLodAuto", "auto"], ["sheetLodIcons", "icons"], ["sheetLodDots", "dots"]]) {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener("click", () => setLodMode(mode));
+  }
+
+  document.getElementById("colorModeBtn").addEventListener("click", toggleColorMode);
+  document.getElementById("sheetColorModeBtn").addEventListener("click", toggleColorMode);
 
   document.getElementById("masteryModeBtn").addEventListener("click", () => {
     setMasteryMode(!state.masteryMode);
+  });
+  document.getElementById("sheetMasteryModeBtn").addEventListener("click", () => {
+    setMasteryMode(!state.masteryMode);
+    closeViewSheet();
+  });
+
+  document.getElementById("ddViewSheetBtn").addEventListener("click", openViewSheet);
+  document.getElementById("ddViewBackdrop").addEventListener("click", closeViewSheet);
+  document.getElementById("ddViewClose").addEventListener("click", closeViewSheet);
+  document.getElementById("ddViewDone").addEventListener("click", closeViewSheet);
+  document.getElementById("sheetSideTreesBtn").addEventListener("click", () => {
+    closeViewSheet();
+    openModal("side");
+  });
+  document.getElementById("sheetCapsBtn").addEventListener("click", () => {
+    closeViewSheet();
+    openModal("caps");
+  });
+  document.getElementById("sheetResetTreeBtn").addEventListener("click", () => {
+    resetTreePath();
+    closeViewSheet();
   });
 
   // Sidebar open/collapse
@@ -5019,13 +5323,7 @@ html, body {
 
   // Planner actions
   document.getElementById("btnUndo").addEventListener("click", undoAllocation);
-  document.getElementById("btnResetTree").addEventListener("click", () => {
-    if (getSpentPoints() === 0 && getMasterySpent() === 0) return;
-    closeMasteryDrawer();
-    initStartAllocation(state.startKey, true);
-    onAllocationChanged();
-    S.toast(S.t("Tree reset to Start Dao Source.", "Đã đặt lại cây về Đạo Nguyên khởi điểm."));
-  });
+  document.getElementById("btnResetTree").addEventListener("click", resetTreePath);
   document.getElementById("btnCopyShare").addEventListener("click", e => {
     const encoded = encodeAllocation();
     const mCode = encodeMasteries();
@@ -5056,6 +5354,8 @@ html, body {
     const typing = tag === "input" || tag === "textarea" || tag === "select";
 
     if (e.key === "Escape") {
+      const vsh = document.getElementById("ddViewSheet");
+      if (vsh && vsh.classList.contains("open")) { closeViewSheet(); return; }
       if (modalBackdrop.classList.contains("open")) { closeModal(); return; }
       if (state.openMasteryCid >= 0) { closeMasteryDrawer(); return; }
       if (state.masteryMode) { setMasteryMode(false); return; }
@@ -5086,6 +5386,9 @@ html, body {
     renderSelectors();
     renderLegend();
     renderSidebar();
+    if (miniWrap.classList.contains("collapsed")) {
+      miniTog.textContent = S.t("Map", "Bản đồ");
+    }
     if (state.openMasteryCid >= 0) renderMasteryDrawer();
     if (state.query.trim()) renderSearchDropdown();
     if (state.pinnedIdx >= 0) renderTooltip(state.pinnedIdx, W * 0.5, H * 0.5, true);
@@ -5098,7 +5401,14 @@ html, body {
     scheduleDraw();
   });
 
-  if (typeof S.onCbChange === "function") S.onCbChange(() => {
+  function syncColorblindAttr() {
+    const appEl = document.getElementById("daodoApp");
+    if (appEl) appEl.dataset.colorblind = state.colorblind ? "1" : "0";
+  }
+
+  if (typeof S.onCbChange === "function") S.onCbChange((mode) => {
+    state.colorblind = mode ? (mode === "red_green") : (typeof S.cb === "function" && S.cb() === "red_green");
+    syncColorblindAttr();
     miniBaseCanvas = null;
     renderLandBar();
     renderSelectors();
@@ -5169,6 +5479,17 @@ html, body {
    * ======================================================================== */
   document.getElementById("sideTreesCount").textContent = String(SIDE_TREES.templates.length);
   document.getElementById("capsCount").textContent = String(CAPS.length);
+  const shSideCnt = document.getElementById("sheetSideTreesCount");
+  if (shSideCnt) shSideCnt.textContent = String(SIDE_TREES.templates.length);
+  const shCapsCnt = document.getElementById("sheetCapsCount");
+  if (shCapsCnt) shCapsCnt.textContent = String(CAPS.length);
+  document.getElementById("ddStatusChip").textContent = `${S.fmtNum(N)} ${S.t("nodes", "nút")}`;
+  syncColorblindAttr();
+
+  if (window.innerWidth <= 768) {
+    miniWrap.classList.add("collapsed");
+    miniTog.textContent = S.t("Map", "Bản đồ");
+  }
 
   initStartAllocation("kim", false);
   setSidebarOpen(state.sidebarOpen);
@@ -5176,6 +5497,7 @@ html, body {
   renderSelectors();
   renderLegend();
   renderSidebar();
+  syncViewSheetUI();
 
   resizeCanvas();
   new ResizeObserver(resizeCanvas).observe(stage);

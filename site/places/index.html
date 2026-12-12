@@ -181,11 +181,12 @@
 .atlas-subbar {
   position: sticky;
   top: var(--nav-height);
-  z-index: 35;
+  z-index: var(--z-subbar);
   background: var(--bg-elev);
   border-bottom: 1px solid var(--border);
   box-shadow: 0 3px 12px rgba(0, 0, 0, 0.22);
 }
+#sharedWorkspace { scroll-margin-top: calc(var(--nav-height) + var(--subbar-height)); }
 .atlas-filters-row {
   max-width: 1680px;
   margin: 0 auto;
@@ -467,20 +468,12 @@
   );
   background-size: 240% 100%;
 }
-.img-shimmer-host.is-loading::before {
+.img-shimmer-host:has(> img.img-loading)::before {
   opacity: 1;
   animation: rosewoodShimmer 1.65s linear infinite;
 }
-.fade-img {
-  opacity: 0;
-  transition: opacity 0.28s ease, transform 0.22s ease;
-}
-.fade-img.loaded {
-  opacity: 1;
-}
 @media (prefers-reduced-motion: reduce) {
-  .img-shimmer-host.is-loading::before { animation: none; }
-  .fade-img { transition: none; opacity: 1; }
+  .img-shimmer-host:has(> img.img-loading)::before { animation: none; }
 }
 
 /* Cartographic Fallback Frame for non-illustrated settlements/wilds */
@@ -545,6 +538,11 @@
   gap: 4px;
   pointer-events: none;
 }
+.place-card-region {
+  margin-top: -3px;
+  font-size: 11.5px;
+  color: var(--text-dim);
+}
 .card-overlays-bot {
   position: absolute;
   bottom: 8px;
@@ -552,7 +550,7 @@
   right: 8px;
   z-index: 3;
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-end;
   align-items: flex-end;
   gap: 4px;
   pointer-events: none;
@@ -661,13 +659,16 @@ a.sect-pill:hover {
   padding-top: 7px;
   border-top: 1px solid var(--border);
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
+  gap: 3px 6px;
   font-size: 11px;
   color: var(--text-dim);
   font-family: var(--font-mono);
 }
+.pc-group { display: inline-flex; align-items: center; gap: 8px; }
+.pc-metric { white-space: nowrap; display: inline-flex; align-items: center; gap: 3px; }
 .qi-chip {
   color: var(--jade);
   font-weight: 600;
@@ -767,7 +768,7 @@ a.sect-pill:hover {
   font-style: italic;
 }
 
-/* Mini Continent 11 Pin-Locator Preview (HiDPI Canvas + Exact Region & Sect Borders) */
+/* Mini Continent Pin-Locator Preview (HiDPI Canvas + Exact Region & Sect Borders) */
 .minimap-card {
   position: relative;
   border-radius: 8px;
@@ -1322,7 +1323,7 @@ a.sect-pill:hover {
 .gp-elig-box strong { color: var(--text); }
 
 /* ==========================================================================
- * Interactive Continent 11 Map Locator View
+ * Interactive Continent Map Locator View
  * ========================================================================== */
 .map-stage-col {
   flex: 1 1 auto;
@@ -1383,7 +1384,6 @@ a.sect-pill:hover {
   user-select: none;
   touch-action: none;
 }
-.map-viewport.dragging { cursor: grabbing; }
 .map-canvas-el {
   position: absolute;
   inset: 0;
@@ -1613,9 +1613,85 @@ a.sect-pill:hover {
 @media (max-width: 640px) {
   .atlas-filters-row, .atlas-kinds-row { padding-left: 12px; padding-right: 12px; }
   .places-grid { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
-  .view-switcher { width: 100%; overflow-x: auto; }
-  .view-btn { flex: 1 1 auto; justify-content: center; padding: 6px 10px; font-size: 12px; }
-  .map-viewport { height: 420px; }
+  .places-hero { padding: 16px 12px 14px; }
+  .places-hero-inner { gap: 10px; }
+  .hero-kicker { flex-wrap: wrap; row-gap: 2px; border-radius: 12px; }
+  .hero-kicker > span { white-space: nowrap; }
+  .places-hero-sub {
+    font-size: 13px;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .kpi-strip { flex-wrap: nowrap; overflow-x: auto; width: 100%; min-width: 0; scrollbar-width: none; }
+  .kpi-chip { flex: 0 0 auto; }
+  .view-switcher { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; }
+  .view-btn { justify-content: center; gap: 4px; min-width: 0; min-height: 44px; padding: 6px 4px; font-size: 12.5px; }
+  .view-ico, .view-lbl-full { display: none; }
+  .view-lbl-short { display: inline; }
+}
+
+.view-lbl-short { display: none; }
+@media (max-width: 640px) {
+  .view-lbl-short { display: inline; }
+}
+.atlas-secondary { display: contents; }
+.atlas-flag-toggles { display: contents; }
+.atlas-subbar .filter-trigger-btn,
+.atlas-subbar .active-chips-bar,
+.map-layers-btn { display: none; }
+
+@media (max-width: 768px) {
+  .atlas-filters-row { flex-wrap: nowrap; padding: 5px 12px 4px; }
+  .atlas-filters-row .search-box { flex: 1 1 auto; min-width: 0; }
+  .atlas-filters-row .search-box input { font-size: 16px; min-height: 44px; }
+  .atlas-subbar .filter-trigger-btn { display: inline-flex; flex: 0 0 auto; }
+  #resetFiltersBtn { display: none; }
+  .atlas-kinds-row { padding: 0 12px 5px; scrollbar-width: none; }
+  .atlas-kinds-row::-webkit-scrollbar { display: none; }
+  .atlas-kinds-row .kind-chip { min-height: 36px; font-size: 12px; }
+  .atlas-subbar .active-chips-bar:not(:empty) { display: flex; padding: 0 12px 6px; }
+
+  .filter-sheet-body .atlas-flag-toggles { display: flex; flex-wrap: wrap; gap: 8px; }
+  .filter-sheet-body .toggle-chip { min-height: 44px; }
+  .filter-sheet-body .filter-sheet-field > * { width: 100%; }
+  .filter-sheet-body .segmented button { flex: 1 1 0; }
+
+  .map-stage-col { padding: 8px 8px 24px; }
+  .map-controls-bar { position: relative; }
+  .map-layers-btn { display: inline-flex; min-height: 44px; }
+  .map-layers-btn[aria-expanded="true"] { border-color: var(--brass-border); color: var(--brass); }
+  .map-layers-row {
+    display: none;
+    position: absolute;
+    top: 58px;
+    right: 8px;
+    z-index: 20;
+    width: min(230px, calc(100% - 16px));
+    flex-direction: column;
+    align-items: stretch;
+    padding: 8px;
+    background: var(--bg-elev);
+    border: 1px solid var(--brass-border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-lg);
+  }
+  .map-layers-row.open { display: flex; }
+  .map-layers-row .toggle-chip { min-height: 40px; }
+  .map-layers-lbl { display: none; }
+  .map-viewport { height: calc(100dvh - 150px); min-height: 440px; }
+  .map-hud-zoom { right: 8px; bottom: 8px; }
+  .map-hud-zoom .btn { width: 40px; height: 40px; min-width: 40px; min-height: 40px; padding: 0; justify-content: center; }
+  .map-hd-tag { display: none; }
+  .map-hud-coords { top: 8px; left: 8px; bottom: auto; max-width: calc(100% - 16px); }
+  .map-loading-badge { top: 46px; left: 8px; }
+  .map-zoom-limit-pill { right: 8px; bottom: 60px; }
+}
+
+@media (pointer: coarse), (max-width: 768px) {
+  .map-legend .kind-chip { min-height: 36px; }
+  .place-card-pills .sect-pill { min-height: 36px; padding: 6px 10px; }
 }
 </style>
 </head>
@@ -1630,7 +1706,7 @@ a.sect-pill:hover {
       <div class="hero-title-group">
         <div class="hero-kicker">
           <span class="hero-kicker-han">九州輿圖</span>
-          <span id="heroKickerText">Continent 11 Cartographic Atlas</span>
+          <span id="heroKickerText">Cultivation Continent Cartographic Atlas</span>
         </div>
         <h1 id="heroTitle">Places &amp; <span class="accent">Great Projects</span></h1>
         <p id="heroSub" class="places-hero-sub">
@@ -1642,18 +1718,21 @@ a.sect-pill:hover {
       <div id="kpiStrip" class="kpi-strip"></div>
       <div class="view-switcher" role="tablist" aria-label="Places views">
         <button type="button" class="view-btn active" data-view="atlas" role="tab" aria-selected="true">
-          <span aria-hidden="true">&#128214;</span>
-          <span id="tabAtlasLbl">Places Atlas</span>
+          <span class="view-ico" aria-hidden="true">&#128214;</span>
+          <span id="tabAtlasLbl" class="view-lbl-full">Places Atlas</span>
+          <span id="tabAtlasShort" class="view-lbl-short">Atlas</span>
           <span id="tabAtlasCnt" class="view-btn-count"></span>
         </button>
         <button type="button" class="view-btn" data-view="projects" role="tab" aria-selected="false">
-          <span aria-hidden="true">&#9961;</span>
-          <span id="tabProjectsLbl">Great Projects</span>
+          <span class="view-ico" aria-hidden="true">&#9961;</span>
+          <span id="tabProjectsLbl" class="view-lbl-full">Great Projects</span>
+          <span id="tabProjectsShort" class="view-lbl-short">Projects</span>
           <span id="tabProjectsCnt" class="view-btn-count"></span>
         </button>
         <button type="button" class="view-btn" data-view="map" role="tab" aria-selected="false">
-          <span aria-hidden="true">&#129517;</span>
-          <span id="tabMapLbl">Interactive Map</span>
+          <span class="view-ico" aria-hidden="true">&#129517;</span>
+          <span id="tabMapLbl" class="view-lbl-full">Interactive Map</span>
+          <span id="tabMapShort" class="view-lbl-short">Map</span>
         </button>
       </div>
     </div>
@@ -1668,27 +1747,31 @@ a.sect-pill:hover {
       <button type="button" id="atlasSearchClear" class="search-clear" aria-label="Clear search">&times;</button>
     </div>
 
-    <select id="regionSelect" class="filter-select" aria-label="Filter by region"></select>
+    <button type="button" class="filter-trigger-btn" id="btnOpenFilters" aria-haspopup="dialog" aria-expanded="false" aria-controls="filterSheet">
+      <span aria-hidden="true">&#9881;</span>
+      <span id="btnOpenFiltersLbl">Filters</span>
+      <span class="filter-count-dot" id="filterCountDot"></span>
+    </button>
 
-    <div id="atlasScopeGroup" class="segmented" role="group" aria-label="Scope">
-      <button type="button" id="scopeIllustrated" class="active">Painted (1,494)</button>
-      <button type="button" id="scopeAll">All (1,494)</button>
-    </div>
-
-    <button type="button" id="toggleSpecial" class="toggle-chip">★ Special</button>
-    <button type="button" id="toggleGP" class="toggle-chip">◆ Great Project</button>
-    <button type="button" id="toggleArray" class="toggle-chip">⟡ Array</button>
-
-    <select id="sortSelect" class="filter-select" aria-label="Sort places"></select>
-
-    <div class="segmented" role="group" aria-label="Layout">
-      <button type="button" id="layoutGrid" class="active">Grid</button>
-      <button type="button" id="layoutRegion">By Region</button>
+    <!-- display:contents on desktop; JS moves these nodes into #filterSheet at <= 768px -->
+    <div id="atlasSecondary" class="atlas-secondary">
+      <select id="regionSelect" class="filter-select" aria-label="Filter by region"></select>
+      <div id="atlasFlagToggles" class="atlas-flag-toggles">
+        <button type="button" id="toggleSpecial" class="toggle-chip">★ Special</button>
+        <button type="button" id="toggleGP" class="toggle-chip">◆ Great Project</button>
+        <button type="button" id="toggleArray" class="toggle-chip">⟡ Array</button>
+      </div>
+      <select id="sortSelect" class="filter-select" aria-label="Sort places"></select>
+      <div id="atlasLayoutSeg" class="segmented" role="group" aria-label="Layout">
+        <button type="button" id="layoutGrid" class="active">Grid</button>
+        <button type="button" id="layoutRegion">By Region</button>
+      </div>
     </div>
 
     <button type="button" id="resetFiltersBtn" class="btn btn-sm btn-ghost">Reset</button>
   </div>
   <div id="kindChipsRow" class="atlas-kinds-row" aria-label="Filter by place kind"></div>
+  <div id="activeChipsBar" class="active-chips-bar" aria-label="Active filters"></div>
 </div>
 
 <!-- Shared Workspace (Atlas + Map share the Sticky Place Dossier Pane) -->
@@ -1710,6 +1793,7 @@ a.sect-pill:hover {
             <button type="button" data-map-layer="paper" class="active" id="btnLayerPaper">Paper (HD)</button>
             <button type="button" data-map-layer="relief" id="btnLayerRelief">Relief (HD)</button>
           </div>
+          <button type="button" id="mapLayersBtn" class="toggle-chip map-layers-btn" aria-haspopup="true" aria-expanded="false" aria-controls="mapLayersRow">Layers &#9662;</button>
           <select id="mapRegionFocus" class="filter-select" aria-label="Focus region"></select>
           <div class="segmented" role="group" aria-label="Map scope">
             <button type="button" id="mapScopeIllustrated" class="active">Landmarks</button>
@@ -1721,7 +1805,7 @@ a.sect-pill:hover {
           <button type="button" id="mapResetBtn" class="btn btn-sm">Fit Continent</button>
         </div>
       </div>
-      <div class="map-layers-row" role="group" aria-label="Map overlay layers">
+      <div id="mapLayersRow" class="map-layers-row" role="group" aria-label="Map overlay layers">
         <span id="mapLayersLbl" class="map-layers-lbl">Layers:</span>
         <button type="button" id="mapToggleSectBorders" class="toggle-chip active">Sect Borders</button>
         <button type="button" id="mapToggleWash" class="toggle-chip active">Territory Wash</button>
@@ -1752,8 +1836,14 @@ a.sect-pill:hover {
 
   <!-- Sticky Place Dossier Drawer (shared by Atlas & Map) -->
   <div id="dossierBackdrop" class="dossier-backdrop"></div>
-  <aside id="dossierPane" class="dossier-pane" aria-label="Place dossier">
-    <button type="button" id="dossierCloseMobile" class="btn btn-sm dossier-close-mobile">&larr; Back</button>
+  <aside id="dossierPane" class="dossier-pane has-mobile-bar" aria-label="Place dossier">
+    <div class="dossier-mobile-bar">
+      <button type="button" class="dossier-back-btn" id="dossierCloseMobile">&larr; Places</button>
+      <div class="dossier-mobile-title is-hidden" id="dossierMobileTitle"></div>
+      <div class="dossier-mobile-actions">
+        <button type="button" class="dossier-step-btn" id="dossierShareMobile" aria-label="Share link">&#128279;</button>
+      </div>
+    </div>
     <div id="dossierBody"></div>
   </aside>
 </div>
@@ -1767,6 +1857,40 @@ a.sect-pill:hover {
   <div id="gpList" class="gp-list"></div>
 </div>
 
+<!-- Mobile Filter Sheet (body level: the sticky subbar is its own stacking context) -->
+<div class="filter-sheet-backdrop" id="filterSheetBackdrop"></div>
+<aside class="filter-sheet" id="filterSheet" role="dialog" aria-modal="true" aria-labelledby="filterSheetTitle">
+  <div class="filter-sheet-handle" aria-hidden="true"></div>
+  <div class="filter-sheet-head">
+    <h2 class="filter-sheet-title" id="filterSheetTitle">Filters</h2>
+    <div class="filter-sheet-actions">
+      <button type="button" class="btn btn-ghost btn-sm" id="btnSheetReset">Reset</button>
+      <button type="button" class="filter-sheet-close" id="btnSheetClose" aria-label="Close">&times;</button>
+    </div>
+  </div>
+  <div class="filter-sheet-body">
+    <section class="filter-sheet-group">
+      <h3 class="filter-sheet-group-title" id="sheetRegionTitle">Region</h3>
+      <div id="sheetRegion" class="filter-sheet-field"></div>
+    </section>
+    <section class="filter-sheet-group">
+      <h3 class="filter-sheet-group-title" id="sheetFlagsTitle">Show only</h3>
+      <div id="sheetFlags" class="filter-sheet-field"></div>
+    </section>
+    <section class="filter-sheet-group">
+      <h3 class="filter-sheet-group-title" id="sheetSortTitle">Sort</h3>
+      <div id="sheetSort" class="filter-sheet-field"></div>
+    </section>
+    <section class="filter-sheet-group">
+      <h3 class="filter-sheet-group-title" id="sheetLayoutTitle">Layout</h3>
+      <div id="sheetLayout" class="filter-sheet-field"></div>
+    </section>
+  </div>
+  <div class="filter-sheet-foot">
+    <button type="button" class="btn btn-brass filter-sheet-apply" id="btnSheetApply">Show Places</button>
+  </div>
+</aside>
+
 <!-- Lightbox Overlay -->
 <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-label="Artwork preview">
   <img id="lightboxImg" src="" alt="">
@@ -1776,7 +1900,7 @@ a.sect-pill:hover {
 
 <footer class="site-footer">
   <div class="site-footer-inner">
-    <span id="footerLeft">Cultivation World Compendium · Continent 11 Places &amp; Great Projects</span>
+    <span id="footerLeft">Cultivation World Compendium · Cultivation Continent Places &amp; Great Projects</span>
     <span id="footerRight">All artwork &amp; coordinates verified from live game data</span>
   </div>
 </footer>
@@ -1784,7 +1908,6 @@ a.sect-pill:hover {
 <script src="../assets/config.js"></script>
 <script src="../assets/shell.js"></script>
 <script src="../assets/entity_tooltip.js"></script>
-<script src="../data/site_meta.js"></script>
 <script src="../data/map_geo.data.js"></script>
 <script src="../assets/world_map.js"></script>
 <script src="../data/places.data.js"></script>
@@ -1889,26 +2012,6 @@ a.sect-pill:hover {
     }
   }
 
-  // Smooth fade-in & warm rosewood shimmer skeleton lifecycle for painted images
-  function wireFadeImages(rootEl) {
-    if (!rootEl) return;
-    const imgs = rootEl.querySelectorAll("img.fade-img");
-    for (const img of imgs) {
-      const host = img.closest(".img-shimmer-host");
-      const done = () => {
-        img.classList.add("loaded");
-        if (host) host.classList.remove("is-loading");
-      };
-      if (img.complete && img.naturalWidth > 0) {
-        done();
-      } else {
-        if (host) host.classList.add("is-loading");
-        img.addEventListener("load", done, { once: true });
-        img.addEventListener("error", done, { once: true });
-      }
-    }
-  }
-
   // Precompute diacritic-insensitive search haystacks for instant filtering
   const placeHay = new Map();
   for (const p of PLACES) {
@@ -1937,7 +2040,6 @@ a.sect-pill:hover {
     search: "",
     region: "",              // "" or integer region id string
     kind: "",                // "" or place kind id
-    scope: "illustrated",    // "illustrated" | "all"
     onlySpecial: false,
     onlyGP: false,
     onlyArray: false,
@@ -2032,15 +2134,13 @@ a.sect-pill:hover {
   /* ========================================================================
    * Filtering & Sorting (Atlas)
    * ======================================================================== */
-  function getFilteredPlaces(overrideScope) {
-    const scope = overrideScope || state.scope;
+  function getFilteredPlaces() {
     const q = S.norm(state.search.trim());
     const tokens = q ? q.split(/\s+/).filter(Boolean) : [];
     const regFilter = state.region ? Number(state.region) : 0;
 
     const list = [];
     for (const p of PLACES) {
-      if (scope === "illustrated" && !p.art) continue;
       if (regFilter && p.region !== regFilter) continue;
       if (state.kind && p.kind !== state.kind) continue;
       if (state.onlySpecial && !hasFlag(p, "special")) continue;
@@ -2092,6 +2192,7 @@ a.sect-pill:hover {
   /* ========================================================================
    * URL Hash Sync & Deep Links
    * ======================================================================== */
+  let syncedHref = "";
   function syncHash() {
     const params = {};
     if (state.view !== "atlas") params.view = state.view;
@@ -2103,6 +2204,7 @@ a.sect-pill:hover {
       if (state.view === "map" && state.mapFocusRegion) params.region = state.mapFocusRegion;
     }
     S.setHashParams(params);
+    syncedHref = window.location.href;
   }
 
   function applyHashParams() {
@@ -2129,10 +2231,7 @@ a.sect-pill:hover {
       if (pl) {
         state.selectedPlaceId = pid;
         state.dossierArtStage = 0;
-        if (!pl.art) {
-          state.scope = "all";
-          state.mapScope = "all";
-        }
+        if (!pl.art) state.mapScope = "all";
       }
     } else if (h.region != null && h.region !== "") {
       state.selectedPlaceId = null;
@@ -2149,8 +2248,8 @@ a.sect-pill:hover {
     }
     const c = META.counts || {};
     document.getElementById("heroKickerText").textContent = S.t(
-      "Continent 11 Cartographic Atlas",
-      "Bản Đồ Địa Chí Châu Lục Thập Nhất"
+      "Cultivation Continent Cartographic Atlas",
+      "Bản Đồ Địa Chí Đại Lục Tu Tiên"
     );
     document.getElementById("heroTitle").innerHTML = S.t(
       'Places &amp; <span class="accent">Great Projects</span>',
@@ -2160,12 +2259,12 @@ a.sect-pill:hover {
     const majorCount = PLACES.filter(isMajorLandmark).length;
     document.getElementById("heroSub").textContent = allPainted
       ? S.t(
-          `Survey all ${S.fmtNum(c.regions)} regions, all ${S.fmtNum(c.places_illustrated)} hand-painted places, and ${S.fmtNum(c.great_projects)} multi-stage Great Projects across Continent 11 — with lore, residents, chronicle history, and interactive map positioning.`,
-          `Khám phá toàn bộ ${S.fmtNum(c.regions)} châu vực, đủ ${S.fmtNum(c.places_illustrated)} địa danh vẽ tay và ${S.fmtNum(c.great_projects)} Đại Công Trình đa giai đoạn trên Châu Lục Thập Nhất — đầy đủ truyền thuyết, nhân vật cư trú, biên niên sử và định vị bản đồ tương tác.`
+          `Survey all ${S.fmtNum(c.regions)} regions, all ${S.fmtNum(c.places_illustrated)} hand-painted places, and ${S.fmtNum(c.great_projects)} multi-stage Great Projects across the Cultivation Continent — with lore, residents, chronicle history, and interactive map positioning.`,
+          `Khám phá toàn bộ ${S.fmtNum(c.regions)} châu vực, đủ ${S.fmtNum(c.places_illustrated)} địa danh vẽ tay và ${S.fmtNum(c.great_projects)} Đại Công Trình đa giai đoạn trên Đại Lục Tu Tiên — đầy đủ truyền thuyết, nhân vật cư trú, biên niên sử và định vị bản đồ tương tác.`
         )
       : S.t(
-          `Survey all ${S.fmtNum(c.regions)} regions, ${S.fmtNum(c.places_illustrated)} hand-painted landmarks (${S.fmtNum(c.places_total)} total places), and ${S.fmtNum(c.great_projects)} multi-stage Great Projects across Continent 11 — with lore, residents, chronicle history, and interactive map positioning.`,
-          `Khám phá toàn bộ ${S.fmtNum(c.regions)} châu vực, ${S.fmtNum(c.places_illustrated)} địa danh vẽ tay (${S.fmtNum(c.places_total)} địa điểm toàn lục địa) và ${S.fmtNum(c.great_projects)} Đại Công Trình đa giai đoạn trên Châu Lục Thập Nhất — đầy đủ truyền thuyết, nhân vật cư trú, biên niên sử và định vị bản đồ tương tác.`
+          `Survey all ${S.fmtNum(c.regions)} regions, ${S.fmtNum(c.places_illustrated)} hand-painted landmarks (${S.fmtNum(c.places_total)} total places), and ${S.fmtNum(c.great_projects)} multi-stage Great Projects across the Cultivation Continent — with lore, residents, chronicle history, and interactive map positioning.`,
+          `Khám phá toàn bộ ${S.fmtNum(c.regions)} châu vực, ${S.fmtNum(c.places_illustrated)} địa danh vẽ tay (${S.fmtNum(c.places_total)} địa điểm toàn lục địa) và ${S.fmtNum(c.great_projects)} Đại Công Trình đa giai đoạn trên Đại Lục Tu Tiên — đầy đủ truyền thuyết, nhân vật cư trú, biên niên sử và định vị bản đồ tương tác.`
         );
 
     document.getElementById("kpiStrip").innerHTML = `
@@ -2194,20 +2293,24 @@ a.sect-pill:hover {
     document.getElementById("tabProjectsLbl").textContent = S.t("Great Projects", "Đại Công Trình");
     document.getElementById("tabProjectsCnt").textContent = S.fmtNum(c.great_projects);
     document.getElementById("tabMapLbl").textContent = S.t("Interactive Map", "Bản Đồ Tương Tác");
+    document.getElementById("tabAtlasShort").textContent = S.t("Atlas", "Địa Chí");
+    document.getElementById("tabProjectsShort").textContent = S.t("Projects", "Công Trình");
+    document.getElementById("tabMapShort").textContent = S.t("Map", "Bản Đồ");
+
+    document.getElementById("btnOpenFiltersLbl").textContent = S.t("Filters", "Bộ lọc");
+    document.getElementById("filterSheetTitle").textContent = S.t("Filters", "Bộ lọc");
+    document.getElementById("btnSheetReset").textContent = S.t("Reset", "Đặt lại");
+    document.getElementById("btnSheetClose").setAttribute("aria-label", S.t("Close", "Đóng"));
+    document.getElementById("sheetRegionTitle").textContent = S.t("Region", "Châu Vực");
+    document.getElementById("sheetFlagsTitle").textContent = S.t("Show only", "Chỉ hiện");
+    document.getElementById("sheetSortTitle").textContent = S.t("Sort", "Sắp xếp");
+    document.getElementById("sheetLayoutTitle").textContent = S.t("Layout", "Bố cục");
+    document.getElementById("mapLayersBtn").textContent = S.t("Layers ▾", "Lớp ▾");
+    document.getElementById("dossierShareMobile").setAttribute("aria-label", S.t("Share link", "Chia sẻ liên kết"));
 
     document.getElementById("atlasSearch").placeholder = S.t(
       "Search places, regions, sects, lore...",
       "Tìm địa danh, châu vực, tông môn, truyền thuyết..."
-    );
-    const scopeGroup = document.getElementById("atlasScopeGroup");
-    if (scopeGroup) scopeGroup.style.display = allPainted ? "none" : "";
-    document.getElementById("scopeIllustrated").textContent = S.t(
-      `Painted (${S.fmtNum(c.places_illustrated)})`,
-      `Vẽ Tay (${S.fmtNum(c.places_illustrated)})`
-    );
-    document.getElementById("scopeAll").textContent = S.t(
-      `All (${S.fmtNum(c.places_total)})`,
-      `Tất Cả (${S.fmtNum(c.places_total)})`
     );
     document.getElementById("toggleSpecial").textContent = S.t("★ Special", "★ Thắng Cảnh");
     document.getElementById("toggleGP").textContent = S.t("◆ Great Project", "◆ Đại Công Trình");
@@ -2235,12 +2338,12 @@ a.sect-pill:hover {
     document.getElementById("mapToggleGP").textContent = S.t("◆ Projects Only", "◆ Chỉ Đại Công Trình");
     document.getElementById("mapResetBtn").textContent = S.t("Fit Continent", "Vừa Toàn Lục Địa");
     document.getElementById("mapZoomLimitPill").textContent = S.t("Max crisp zoom", "Giới hạn phóng sắc nét");
-    document.getElementById("dossierCloseMobile").textContent = S.t("← Back to List", "← Quay lại");
+    document.getElementById("dossierCloseMobile").textContent = S.t("← Places", "← Địa Danh");
     document.getElementById("lightboxClose").textContent = S.t("Close (Esc)", "Đóng (Esc)");
 
     document.getElementById("footerLeft").textContent = S.t(
-      "Cultivation World Compendium · Continent 11 Places & Great Projects",
-      "Bách Khoa Tu Tiên · Địa Danh & Đại Công Trình Châu Lục Thập Nhất"
+      "Cultivation World Compendium · Cultivation Continent Places & Great Projects",
+      "Bách Khoa Tu Tiên · Địa Danh & Đại Công Trình Đại Lục Tu Tiên"
     );
     document.getElementById("footerRight").textContent = S.t(
       "All painted artwork, coordinates & stage sprites verified from live game data",
@@ -2255,7 +2358,7 @@ a.sect-pill:hover {
     const mapRegSel = document.getElementById("mapRegionFocus");
     const regOpts = [`<option value="">${S.esc(S.t("All 20 Regions", "Tất Cả 20 Châu Vực"))}</option>`];
     for (const r of REGIONS) {
-      const cnt = state.scope === "illustrated" ? r.illustrated_count : r.place_count;
+      const cnt = r.place_count;
       regOpts.push(
         `<option value="${r.id}">${S.esc(r.name)} — ${S.esc(r.gloss)} (${cnt})</option>`
       );
@@ -2287,7 +2390,6 @@ a.sect-pill:hover {
     const row = document.getElementById("kindChipsRow");
     const counts = {};
     for (const p of PLACES) {
-      if (state.scope === "illustrated" && !p.art) continue;
       if (state.region && p.region !== Number(state.region)) continue;
       counts[p.kind] = (counts[p.kind] || 0) + 1;
     }
@@ -2310,6 +2412,128 @@ a.sect-pill:hover {
       );
     }
     row.innerHTML = pills.join("");
+  }
+
+  /* ========================================================================
+   * Mobile Filter Sheet, Active Chips & Map Layers Popover
+   * ======================================================================== */
+  const sheetQuery = window.matchMedia("(max-width: 768px)");
+  const FILTER_SHEET_SLOTS = [
+    ["regionSelect", "sheetRegion"],
+    ["atlasFlagToggles", "sheetFlags"],
+    ["sortSelect", "sheetSort"],
+    ["atlasLayoutSeg", "sheetLayout"]
+  ];
+
+  // Re-home the desktop controls (same nodes, same listeners) per viewport
+  function placeFilterControls() {
+    const home = document.getElementById("atlasSecondary");
+    for (const [id, slot] of FILTER_SHEET_SLOTS) {
+      const host = sheetQuery.matches ? document.getElementById(slot) : home;
+      host.appendChild(document.getElementById(id));
+    }
+    if (!sheetQuery.matches) {
+      closeFilterSheet();
+      setMapLayersOpen(false);
+    }
+  }
+
+  function isFilterSheetOpen() {
+    return document.getElementById("filterSheet").classList.contains("open");
+  }
+
+  function openFilterSheet() {
+    document.getElementById("filterSheet").classList.add("open");
+    document.getElementById("filterSheetBackdrop").classList.add("open");
+    document.body.classList.add("sheet-open");
+    document.getElementById("btnOpenFilters").setAttribute("aria-expanded", "true");
+    document.getElementById("btnSheetClose").focus();
+  }
+
+  function closeFilterSheet() {
+    if (!isFilterSheetOpen()) return;
+    document.getElementById("filterSheet").classList.remove("open");
+    document.getElementById("filterSheetBackdrop").classList.remove("open");
+    document.body.classList.remove("sheet-open");
+    const trigger = document.getElementById("btnOpenFilters");
+    trigger.setAttribute("aria-expanded", "false");
+    trigger.focus({ preventScroll: true });
+  }
+
+  function renderFilterSummary(total) {
+    const chips = [];
+    if (state.region) {
+      const r = regionById.get(Number(state.region));
+      if (r) chips.push(["region", r.name]);
+    }
+    if (state.onlySpecial) chips.push(["special", S.t("★ Special", "★ Thắng Cảnh")]);
+    if (state.onlyGP) chips.push(["gp", S.t("◆ Great Project", "◆ Đại Công Trình")]);
+    if (state.onlyArray) chips.push(["array", S.t("⟡ Array", "⟡ Truyền Tống")]);
+    if (state.sort !== "region") {
+      const sel = document.getElementById("sortSelect");
+      chips.push(["sort", sel.options[sel.selectedIndex].text]);
+    }
+    document.getElementById("filterCountDot").textContent = chips.length || "";
+    document.getElementById("btnOpenFilters").classList.toggle("has-active", chips.length > 0);
+    document.getElementById("activeChipsBar").innerHTML = chips.map(([key, label]) => `
+      <span class="active-chip">
+        <span>${S.esc(label)}</span>
+        <button type="button" class="active-chip-x" data-clear="${key}" aria-label="${S.esc(S.t("Remove filter", "Bỏ lọc"))}">&times;</button>
+      </span>`).join("") + (chips.length
+        ? `<button type="button" class="active-chips-clear" data-clear="all">${S.esc(S.t("Clear All", "Xóa hết"))}</button>`
+        : "");
+    document.getElementById("btnSheetApply").textContent = S.t(
+      `Show ${S.fmtNum(total)} Places`,
+      `Xem ${S.fmtNum(total)} Địa Danh`
+    );
+  }
+
+  function setMapLayersOpen(open) {
+    document.getElementById("mapLayersRow").classList.toggle("open", open);
+    document.getElementById("mapLayersBtn").setAttribute("aria-expanded", open ? "true" : "false");
+  }
+
+  /* ========================================================================
+   * Mobile Full-Screen Dossier (scroll lock + Back button)
+   * ======================================================================== */
+  const dossierQuery = window.matchMedia("(max-width: 960px)");
+  let dossierPushed = false;     // we own one history entry while the dossier is open
+  let afterDossierPop = null;    // navigation to run once history.back() lands
+
+  function isDossierOpen() {
+    return document.getElementById("dossierPane").classList.contains("open");
+  }
+
+  function showMobileDossier(pushEntry) {
+    if (!dossierQuery.matches || isDossierOpen()) return;
+    const pane = document.getElementById("dossierPane");
+    pane.classList.add("open");
+    pane.scrollTop = 0;
+    document.getElementById("dossierBackdrop").classList.add("open");
+    document.body.classList.add("dossier-open");
+    syncDossierBarTitle();
+    if (pushEntry && !dossierPushed) {
+      window.history.pushState({ placeDossier: true }, "", window.location.href);
+      dossierPushed = true;
+    }
+    window.requestAnimationFrame(() => drawDossierMiniMap());
+  }
+
+  function hideMobileDossier() {
+    document.getElementById("dossierPane").classList.remove("open");
+    document.getElementById("dossierBackdrop").classList.remove("open");
+    document.body.classList.remove("dossier-open");
+  }
+
+  // The bar title fades in once the large place name scrolls under it
+  function syncDossierBarTitle() {
+    const title = document.getElementById("dossierMobileTitle");
+    const name = document.querySelector("#dossierBody .dossier-name");
+    const bar = title.parentElement;
+    title.classList.toggle(
+      "is-hidden",
+      !name || name.getBoundingClientRect().bottom > bar.getBoundingClientRect().bottom
+    );
   }
 
   /* ========================================================================
@@ -2425,7 +2649,7 @@ a.sect-pill:hover {
 
     let artHtml;
     if (p.art) {
-      artHtml = `<img class="fade-img" src="${S.esc(S.mediaUrl(p.art))}" alt="${S.esc(p.name)}" loading="lazy" decoding="async">`;
+      artHtml = `<img src="${S.esc(S.mediaUrl(p.art))}" alt="${S.esc(p.name)}" loading="lazy" decoding="async">`;
     } else {
       const mapUrl = S.mediaUrl(META.maps.paper);
       const posX = (p.x * 100).toFixed(2);
@@ -2461,31 +2685,31 @@ a.sect-pill:hover {
 
     return `
       <article class="place-card${isSel ? " selected" : ""}" data-place-id="${p.id}" tabindex="0" role="button">
-        <div class="place-art-frame${p.art ? " img-shimmer-host is-loading" : ""}">
+        <div class="place-art-frame${p.art ? " img-shimmer-host" : ""}">
           ${artHtml}
           <div class="card-overlays-top">
             <span class="overlay-tag"><span class="kind-dot" style="background:${S.esc(kColor)}"></span>${S.esc(kindLabel(p.kind))}</span>
             <div style="display:flex;gap:4px;">${topRight.join("")}</div>
           </div>
-          <div class="card-overlays-bot">
-            <span class="overlay-tag">${S.esc(r ? r.name : "")}</span>
-            ${botRight}
-          </div>
+          <div class="card-overlays-bot">${botRight}</div>
         </div>
         <div class="place-card-body">
           <div class="place-card-title-row">
             <h3 class="place-card-name">${S.esc(p.name)}</h3>
             ${p.name_han ? `<span class="place-card-han">${S.esc(p.name_han)}</span>` : ""}
           </div>
+          <div class="place-card-region">${S.esc(r ? r.name : "")}</div>
           <div class="place-card-pills">
-            ${sect ? `<a class="sect-pill" href="${S.esc(S.sectUrl(sect.key))}" ${etAttrs("sect", sect.key)}>${S.esc(sect.name)}</a>` : `<span class="badge">${S.esc(S.t("Unheld / Wild", "Vô Chủ"))}</span>`}
+            ${sect ? (sect.name === p.name ? "" : `<a class="sect-pill" href="${S.esc(S.sectUrl(sect.key))}" ${etAttrs("sect", sect.key)}>${S.esc(sect.name)}</a>`) : `<span class="badge">${S.esc(S.t("Unheld / Wild", "Vô Chủ"))}</span>`}
             ${p.qi && p.qi.dom ? `<span class="el-pill el-${S.esc(p.qi.dom)}">${S.esc(S.elementName(p.qi.dom))}</span>` : ""}
           </div>
           ${bText(p.look) ? `<p class="place-card-look">${S.esc(bText(p.look))}</p>` : ""}
           <div class="place-card-foot">
-            <span class="qi-chip">${S.esc(S.t("Qi", "Linh"))} ${p.density.toFixed(2)}</span>
-            <span class="danger-chip">${S.esc(S.t("Dng", "Hiểm"))} ${p.danger}</span>
-            <span>${resCount ? `👤 ${resCount}` : ""}${resCount && evCount ? " · " : ""}${evCount ? `📜 ${evCount}` : ""}</span>
+            <span class="pc-group">
+              <span class="qi-chip pc-metric">${S.esc(S.t("Qi", "Linh"))} ${p.density.toFixed(2)}</span>
+              <span class="danger-chip pc-metric">${S.esc(S.t("Dng", "Hiểm"))} ${p.danger}</span>
+            </span>
+            ${resCount || evCount ? `<span class="pc-group">${resCount ? `<span class="pc-metric">👤 ${resCount}</span>` : ""}${evCount ? `<span class="pc-metric">📜 ${evCount}</span>` : ""}</span>` : ""}
           </div>
         </div>
       </article>
@@ -2505,8 +2729,6 @@ a.sect-pill:hover {
 
   function renderAtlas() {
     // Sync filter button active classes
-    document.getElementById("scopeIllustrated").classList.toggle("active", state.scope === "illustrated");
-    document.getElementById("scopeAll").classList.toggle("active", state.scope === "all");
     document.getElementById("toggleSpecial").classList.toggle("active", state.onlySpecial);
     document.getElementById("toggleGP").classList.toggle("active", state.onlyGP);
     document.getElementById("toggleArray").classList.toggle("active", state.onlyArray);
@@ -2519,6 +2741,7 @@ a.sect-pill:hover {
 
     const matches = getFilteredPlaces();
     const total = matches.length;
+    renderFilterSummary(total);
     const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
     if (state.page > totalPages) state.page = totalPages;
     if (state.page < 1) state.page = 1;
@@ -2533,18 +2756,6 @@ a.sect-pill:hover {
     const bottomPager = document.getElementById("atlasPagerBottom");
     const content = document.getElementById("atlasContent");
 
-    // Check if widening scope from illustrated -> all would find more results during search
-    let widenHint = "";
-    if (state.scope === "illustrated" && state.search.trim()) {
-      const allMatches = getFilteredPlaces("all");
-      if (allMatches.length > total) {
-        widenHint = ` <button type="button" class="jump-link" id="widenScopeBtn">${S.esc(S.t(
-          `+${allMatches.length - total} more in All 1,494 Places`,
-          `+${allMatches.length - total} kết quả khác trong toàn bộ 1.494 địa danh`
-        ))}</button>`;
-      }
-    }
-
     const startIdx = (state.page - 1) * PAGE_SIZE;
     const endIdx = Math.min(total, startIdx + PAGE_SIZE);
     const slice = state.layout === "grid" ? matches.slice(startIdx, endIdx) : matches.slice(startIdx, endIdx);
@@ -2557,14 +2768,14 @@ a.sect-pill:hover {
       : S.t("No places match the current filters.", "Không có địa danh nào khớp bộ lọc hiện tại.");
 
     const pagerHtml = renderPagerHtml(total, totalPages);
-    metaBar.innerHTML = `<div>${S.esc(showingTxt)}${widenHint}</div>${pagerHtml}`;
+    metaBar.innerHTML = `<div>${S.esc(showingTxt)}</div>${pagerHtml}`;
     bottomPager.innerHTML = pagerHtml ? `<div></div>${pagerHtml}` : "";
 
     if (!total) {
       content.innerHTML = `
         <div class="empty-state">
           <p style="margin:0 0 10px;">${S.esc(S.t("No matching places found in this view.", "Không tìm thấy địa danh nào phù hợp."))}</p>
-          ${widenHint || `<button type="button" class="btn btn-brass btn-sm" id="emptyResetBtn">${S.esc(S.t("Clear All Filters", "Xóa Toàn Bộ Bộ Lọc"))}</button>`}
+          <button type="button" class="btn btn-brass btn-sm" id="emptyResetBtn">${S.esc(S.t("Clear All Filters", "Xóa Toàn Bộ Bộ Lọc"))}</button>
         </div>
       `;
       return;
@@ -2603,7 +2814,6 @@ a.sect-pill:hover {
     } else {
       content.innerHTML = `<div class="places-grid">${slice.map(renderPlaceCardHtml).join("")}</div>`;
     }
-    wireFadeImages(content);
   }
 
   /* ========================================================================
@@ -2660,26 +2870,31 @@ a.sect-pill:hover {
     const card = document.querySelector(`.place-card[data-place-id="${pl.id}"]`);
     if (card) card.classList.add("selected");
 
-    if (openMobile && window.innerWidth <= 960) {
-      document.getElementById("dossierPane").classList.add("open");
-      document.getElementById("dossierBackdrop").classList.add("open");
-      window.requestAnimationFrame(() => drawDossierMiniMap(pl));
-    }
     if (state.view === "map") {
       drawMap();
       syncBeaconLoop();
     }
     syncHash();
+    document.getElementById("dossierPane").scrollTop = 0;
+    if (openMobile) showMobileDossier(true);
   }
 
-  function closeMobileDossier() {
-    document.getElementById("dossierPane").classList.remove("open");
-    document.getElementById("dossierBackdrop").classList.remove("open");
+  // `then` navigates elsewhere after closing; it must wait for history.back()
+  function closeMobileDossier(then) {
+    const next = typeof then === "function" ? then : null;
+    if (isDossierOpen()) hideMobileDossier();
+    if (dossierPushed) {
+      afterDossierPop = next;
+      window.history.back();
+      return;
+    }
+    if (next) next();
   }
 
   function renderDossier() {
     const host = document.getElementById("dossierBody");
     const p = state.selectedPlaceId != null ? placeById.get(state.selectedPlaceId) : null;
+    document.getElementById("dossierMobileTitle").textContent = p ? p.name : "";
     if (!p) {
       host.innerHTML = `<div class="dossier-empty">
         <p>${S.esc(S.t("Select any place card or map pin to inspect its dossier, artwork, works, notable residents, and recorded history.", "Chọn bất kỳ địa danh hoặc ghim bản đồ nào để xem hồ sơ, tranh vẽ, công trình, cư dân nổi bật và biên niên sử."))}</p>
@@ -2711,8 +2926,8 @@ a.sect-pill:hover {
       const url = S.mediaUrl(activeArt);
       const isSprite = !isLandscapePainting(activeArt);
       artStageHtml = `
-        <div class="dossier-art-stage${isSprite ? " is-sprite" : ""} img-shimmer-host is-loading" data-lightbox-src="${S.esc(url)}" data-lightbox-cap="${S.esc(activeArtCaption)}">
-          <img class="fade-img" src="${S.esc(url)}" alt="${S.esc(activeArtCaption)}" decoding="async">
+        <div class="dossier-art-stage${isSprite ? " is-sprite" : ""} img-shimmer-host" data-lightbox-src="${S.esc(url)}" data-lightbox-cap="${S.esc(activeArtCaption)}">
+          <img src="${S.esc(url)}" alt="${S.esc(activeArtCaption)}" decoding="async">
           <span class="dossier-zoom-hint">&#128269; ${S.esc(S.t("Expand Art", "Phóng to tranh"))}</span>
         </div>
       `;
@@ -2726,14 +2941,14 @@ a.sect-pill:hover {
       }
     }
 
-    // Mini Continent 11 pin-locator (HiDPI canvas on map_paper_overview.jpg + exact region polygon & sect border)
+    // Mini continent pin-locator (HiDPI canvas on map_paper_overview.jpg + exact region polygon & sect border)
     const regSectKey = (r && r.holder) || p.territory || p.holder || "";
     const regSect = regSectKey ? SECTS[regSectKey] : null;
     const regSectCol = regSectKey ? sectColor(regSectKey) : "#b89660";
     const minimapHtml = `
       <div class="minimap-card">
         <div class="minimap-wrap" data-locate-place="${p.id}" title="${S.esc(S.t("Click to open on Interactive Map", "Nhấn để mở trên Bản Đồ Tương Tác"))}">
-          <canvas id="dossierMiniCanvas" class="minimap-canvas" aria-label="${S.esc(S.t("Continent 11 Locator", "Định vị Châu Lục 11"))}"></canvas>
+          <canvas id="dossierMiniCanvas" class="minimap-canvas" aria-label="${S.esc(S.t("Cultivation Continent Locator", "Định vị Đại Lục Tu Tiên"))}"></canvas>
           ${regSect ? `<span class="minimap-sect-pill"><span class="hud-sect-dot" style="background:${S.esc(regSectCol)}"></span>${S.esc(regSect.name)}</span>` : ""}
           <div class="minimap-pin" style="left:${(p.x * 100).toFixed(3)}%;top:${(p.y * 100).toFixed(3)}%;"></div>
         </div>
@@ -2986,7 +3201,6 @@ a.sect-pill:hover {
       ${eventsHtml}
     `;
 
-    wireFadeImages(host);
     drawDossierMiniMap(p);
   }
 
@@ -3013,9 +3227,8 @@ a.sect-pill:hover {
       };
       img.src = S.mediaUrl(rel);
     }
-    if (miniMapOverviewRec.loaded) {
-      if (onReady) onReady();
-    } else if (!miniMapOverviewRec.failed && onReady) {
+    // Once loaded the caller draws it directly: calling onReady here would recurse forever
+    if (!miniMapOverviewRec.loaded && !miniMapOverviewRec.failed && onReady) {
       miniMapOverviewRec.waiters.push(onReady);
     }
     return miniMapOverviewRec;
@@ -3140,7 +3353,6 @@ a.sect-pill:hover {
 
     const listHost = document.getElementById("gpList");
     listHost.innerHTML = shown.map(renderProjectCardHtml).join("");
-    wireFadeImages(listHost);
     if (!state.gpFocusedKey && shown.length) {
       state.gpFocusedKey = state.gpSelectedKey || shown[0].key;
     }
@@ -3194,17 +3406,17 @@ a.sect-pill:hover {
     // Filmstrip thumbnails (0 = Before, 1..N = Stages)
     const thumbs = [];
     thumbs.push(`
-      <button type="button" class="gp-thumb${beforeIsPainting ? " is-painting" : ""} img-shimmer-host is-loading${curStage === 0 ? " active" : ""}" data-gp-key="${S.esc(g.key)}" data-gp-stage="0">
-        <img class="fade-img" src="${S.esc(S.mediaUrl(g.before_art))}" alt="Before" loading="lazy" decoding="async">
+      <button type="button" class="gp-thumb${beforeIsPainting ? " is-painting" : ""} img-shimmer-host${curStage === 0 ? " active" : ""}" data-gp-key="${S.esc(g.key)}" data-gp-stage="0">
+        <img src="${S.esc(S.mediaUrl(g.before_art))}" alt="Before" loading="lazy" decoding="async">
         <span class="gp-thumb-lbl">${S.esc(S.t("Base", "Gốc"))}</span>
       </button>
     `);
     for (const st of g.stages) {
       const isY0 = g.starting.active && g.starting.stage === st.stage;
       thumbs.push(`
-        <button type="button" class="gp-thumb img-shimmer-host is-loading${curStage === st.stage ? " active" : ""}" data-gp-key="${S.esc(g.key)}" data-gp-stage="${st.stage}">
+        <button type="button" class="gp-thumb img-shimmer-host${curStage === st.stage ? " active" : ""}" data-gp-key="${S.esc(g.key)}" data-gp-stage="${st.stage}">
           ${isY0 ? `<span class="gp-thumb-y0" title="${S.esc(S.t("Year-0 starting stage", "Giai đoạn khởi đầu Năm 0"))}">★</span>` : ""}
-          <img class="fade-img" src="${S.esc(S.mediaUrl(st.art))}" alt="Stage ${st.stage}" loading="lazy" decoding="async">
+          <img src="${S.esc(S.mediaUrl(st.art))}" alt="Stage ${st.stage}" loading="lazy" decoding="async">
           <span class="gp-thumb-lbl">S${st.stage}</span>
         </button>
       `);
@@ -3265,9 +3477,9 @@ a.sect-pill:hover {
 
         <div class="gp-card-body">
           <div class="gp-visual-col">
-            <div class="gp-stage-hero img-shimmer-host is-loading" data-lightbox-src="${S.esc(activeArt)}" data-lightbox-cap="${S.esc(`${primaryTitle} — ${stageBadgeTxt} (${g.host_place_name})`)}">
-              <img class="gp-stage-img-prev" src="" alt="" aria-hidden="true" style="opacity:0;">
-              <img class="gp-stage-img-cur fade-img${activeIsPainting ? " is-painting" : ""}" src="${S.esc(activeArt)}" alt="${S.esc(primaryTitle)} ${S.esc(stageBadgeTxt)}" decoding="async">
+            <div class="gp-stage-hero img-shimmer-host" data-lightbox-src="${S.esc(activeArt)}" data-lightbox-cap="${S.esc(`${primaryTitle} — ${stageBadgeTxt} (${g.host_place_name})`)}">
+              <img class="gp-stage-img-prev" data-no-fade="1" src="" alt="" aria-hidden="true" style="opacity:0;">
+              <img class="gp-stage-img-cur${activeIsPainting ? " is-painting" : ""}" src="${S.esc(activeArt)}" alt="${S.esc(primaryTitle)} ${S.esc(stageBadgeTxt)}" decoding="async">
               <span class="gp-stage-badge">${S.esc(stageBadgeTxt)}</span>
               <span class="dossier-zoom-hint">&#128269; ${S.esc(S.t("Zoom", "Phóng to"))}</span>
             </div>
@@ -3379,13 +3591,13 @@ a.sect-pill:hover {
       curImg.dataset.xfadeToken = token;
       curImg.alt = `${primaryTitle} ${stageBadgeTxt}`;
       curImg.classList.toggle("is-painting", nextIsPainting);
-      curImg.classList.remove("loaded");
-      if (hero) hero.classList.add("is-loading");
+      curImg.classList.remove("img-loaded");
+      curImg.classList.add("img-loading");
 
       const finishReveal = () => {
         if (curImg.dataset.xfadeToken !== token) return;
-        curImg.classList.add("loaded");
-        if (hero) hero.classList.remove("is-loading");
+        curImg.classList.remove("img-loading");
+        curImg.classList.add("img-loaded");
         prevImg.style.opacity = "0";
       };
 
@@ -3425,7 +3637,7 @@ a.sect-pill:hover {
   }
 
   /* ========================================================================
-   * View 3: Interactive Continent 11 Map Locator (WorldMapEngine HD)
+   * View 3: Interactive Continent Map Locator (WorldMapEngine HD)
    * ======================================================================== */
   let mapEngine = null;
   let beaconRafId = 0;
@@ -3889,7 +4101,7 @@ a.sect-pill:hover {
       onLoadChange: (status) => {
         if (!badge) return;
         if (status && status.loading) {
-          badge.textContent = S.t("Unfurling Continent 11 (HD)...", "Đang tải bản đồ Châu Lục 11 (HD)...");
+          badge.textContent = S.t("Unfurling the Cultivation Continent (HD)...", "Đang tải bản đồ Đại Lục Tu Tiên (HD)...");
           badge.classList.add("show");
         } else {
           badge.classList.remove("show");
@@ -4000,18 +4212,6 @@ a.sect-pill:hover {
       state.page = 1;
       renderAtlas();
     });
-    document.getElementById("scopeIllustrated").addEventListener("click", () => {
-      state.scope = "illustrated";
-      state.page = 1;
-      populateSelects();
-      renderAtlas();
-    });
-    document.getElementById("scopeAll").addEventListener("click", () => {
-      state.scope = "all";
-      state.page = 1;
-      populateSelects();
-      renderAtlas();
-    });
     document.getElementById("toggleSpecial").addEventListener("click", () => {
       state.onlySpecial = !state.onlySpecial;
       state.page = 1;
@@ -4062,14 +4262,6 @@ a.sect-pill:hover {
 
     // Atlas main column delegation (cards, pager, region jumps, widen scope)
     document.getElementById("viewAtlas").addEventListener("click", (e) => {
-      const widen = e.target.closest("#widenScopeBtn");
-      if (widen) {
-        state.scope = "all";
-        state.page = 1;
-        populateSelects();
-        renderAtlas();
-        return;
-      }
       if (e.target.closest("#emptyResetBtn")) {
         resetAllFilters();
         return;
@@ -4104,7 +4296,8 @@ a.sect-pill:hover {
       if (pgBtn && !pgBtn.disabled) {
         state.page = Number(pgBtn.dataset.page);
         renderAtlas();
-        document.getElementById("atlasSubbar").scrollIntoView({ behavior: "smooth", block: "start" });
+        // (the sticky subbar is already on screen, so scroll to the list itself)
+        document.getElementById("sharedWorkspace").scrollIntoView({ behavior: "smooth", block: "start" });
         return;
       }
       if (e.target.closest("a[href]")) return;
@@ -4126,6 +4319,51 @@ a.sect-pill:hover {
 
     // Dossier pane interactions
     document.getElementById("dossierCloseMobile").addEventListener("click", closeMobileDossier);
+    document.getElementById("dossierShareMobile").addEventListener("click", () => {
+      syncHash();
+      S.copyText(window.location.href, null, S.t("Place link copied!", "Đã chép liên kết địa danh!"));
+    });
+    document.getElementById("dossierPane").addEventListener("scroll", syncDossierBarTitle, { passive: true });
+    dossierQuery.addEventListener("change", () => {
+      if (!dossierQuery.matches) closeMobileDossier();
+    });
+    window.addEventListener("popstate", () => {
+      if (!dossierPushed) return;
+      dossierPushed = false;
+      hideMobileDossier();
+      syncHash();   // keep the URL on the place last viewed
+      const next = afterDossierPop;
+      afterDossierPop = null;
+      if (next) next();
+    });
+
+    // Filter sheet, active chips, map layers popover
+    document.getElementById("btnOpenFilters").addEventListener("click", openFilterSheet);
+    document.getElementById("btnSheetClose").addEventListener("click", closeFilterSheet);
+    document.getElementById("btnSheetApply").addEventListener("click", closeFilterSheet);
+    document.getElementById("filterSheetBackdrop").addEventListener("click", closeFilterSheet);
+    document.getElementById("btnSheetReset").addEventListener("click", resetAllFilters);
+    document.getElementById("activeChipsBar").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-clear]");
+      if (!btn) return;
+      const key = btn.dataset.clear;
+      if (key === "all") { resetAllFilters(); return; }
+      if (key === "region") state.region = "";
+      if (key === "special") state.onlySpecial = false;
+      if (key === "gp") state.onlyGP = false;
+      if (key === "array") state.onlyArray = false;
+      if (key === "sort") state.sort = "region";
+      state.page = 1;
+      populateSelects();
+      renderAtlas();
+      syncHash();
+    });
+    const layersBtn = document.getElementById("mapLayersBtn");
+    layersBtn.addEventListener("click", () => setMapLayersOpen(layersBtn.getAttribute("aria-expanded") !== "true"));
+    document.addEventListener("pointerdown", (e) => {
+      if (!e.target.closest("#mapLayersBtn, #mapLayersRow")) setMapLayersOpen(false);
+    });
+    sheetQuery.addEventListener("change", placeFilterControls);
     document.getElementById("dossierBackdrop").addEventListener("click", closeMobileDossier);
     document.getElementById("dossierBody").addEventListener("click", (e) => {
       const lb = e.target.closest("[data-lightbox-src]");
@@ -4142,8 +4380,7 @@ a.sect-pill:hover {
       const locateBtn = e.target.closest("[data-locate-place]");
       if (locateBtn) {
         const pid = Number(locateBtn.dataset.locatePlace);
-        closeMobileDossier();
-        setView("map", { focusPlaceId: pid });
+        closeMobileDossier(() => setView("map", { focusPlaceId: pid }));
         return;
       }
       const openPlBtn = e.target.closest("[data-open-place]");
@@ -4155,19 +4392,23 @@ a.sect-pill:hover {
       }
       const openProjBtn = e.target.closest("[data-open-project]");
       if (openProjBtn) {
-        state.gpSelectedKey = openProjBtn.dataset.openProject;
-        state.gpFilter = "all";
-        closeMobileDossier();
-        setView("projects");
+        const key = openProjBtn.dataset.openProject;
+        closeMobileDossier(() => {
+          state.gpSelectedKey = key;
+          state.gpFilter = "all";
+          setView("projects");
+        });
         return;
       }
       const jumpReg = e.target.closest("[data-jump-region]");
       if (jumpReg) {
-        state.region = jumpReg.dataset.jumpRegion;
-        state.page = 1;
-        closeMobileDossier();
-        populateSelects();
-        setView("atlas");
+        const rid = jumpReg.dataset.jumpRegion;
+        closeMobileDossier(() => {
+          state.region = rid;
+          state.page = 1;
+          populateSelects();
+          setView("atlas");
+        });
         return;
       }
       if (e.target.closest("#copyPlaceLinkBtn")) {
@@ -4352,8 +4593,12 @@ a.sect-pill:hover {
     });
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
-        closeLightbox();
-        closeMobileDossier();
+        // One layer per press: artwork, then sheet / popover, then dossier
+        const layersOpen = document.getElementById("mapLayersRow").classList.contains("open");
+        if (document.getElementById("lightbox").classList.contains("open")) closeLightbox();
+        else if (isFilterSheetOpen()) closeFilterSheet();
+        else if (layersOpen) setMapLayersOpen(false);
+        else closeMobileDossier();
         return;
       }
       if (
@@ -4384,6 +4629,10 @@ a.sect-pill:hover {
 
     // Hash navigation support (back/forward or clicking Ctrl+K link to another place on this page)
     window.addEventListener("hashchange", () => {
+      if (window.location.href === syncedHref) return;
+      syncedHref = window.location.href;
+      setMapLayersOpen(false);
+      closeFilterSheet();
       applyHashParams();
       populateSelects();
       setView(state.view, {
@@ -4391,7 +4640,15 @@ a.sect-pill:hover {
         focusPlaceId: state.view === "map" ? state.selectedPlaceId : null,
         focusRegionId: state.view === "map" && !state.selectedPlaceId && state.mapFocusRegion ? Number(state.mapFocusRegion) : null
       });
+      openDeepLinkedDossier();
     });
+  }
+
+  // #id=N deep links open the full-screen dossier on phones (no extra history entry)
+  function openDeepLinkedDossier() {
+    const id = S.getHashParams().id;
+    if (state.view !== "projects" && id && placeById.has(Number(id))) showMobileDossier(false);
+    else if (isDossierOpen()) hideMobileDossier();
   }
 
   /* ========================================================================
@@ -4417,6 +4674,7 @@ a.sect-pill:hover {
   applyHashParams();
   renderHeroAndChrome();
   bindEvents();
+  placeFilterControls();
 
   S.onLangChange(() => {
     renderHeroAndChrome();
@@ -4452,6 +4710,7 @@ a.sect-pill:hover {
     focusPlaceId: state.view === "map" ? state.selectedPlaceId : null,
     focusRegionId: state.view === "map" && !state.selectedPlaceId && state.mapFocusRegion ? Number(state.mapFocusRegion) : null
   });
+  openDeepLinkedDossier();
 })();
 </script>
 </body>

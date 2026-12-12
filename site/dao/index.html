@@ -103,12 +103,30 @@
   font-size: 11px;
   color: var(--text-muted);
 }
+.dao-kpi-ribbon {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--text-muted);
+  padding: 2px 0;
+}
+.dao-kpi-ribbon::-webkit-scrollbar { display: none; }
+.dao-kpi-ribbon strong {
+  font-family: var(--font-mono);
+  color: var(--brass);
+  font-weight: 700;
+}
+.dao-kpi-ribbon-sep { opacity: 0.42; }
 
 /* Sticky Filter Subbar */
 .dao-subbar {
   position: sticky;
   top: var(--nav-height);
-  z-index: 30;
+  z-index: var(--z-subbar);
   background: var(--bg-elev);
   border-bottom: 1px solid var(--border);
   box-shadow: 0 3px 14px rgba(0, 0, 0, 0.24);
@@ -121,6 +139,12 @@
   align-items: center;
   gap: 8px;
   padding: 10px 20px 8px;
+}
+.dao-desktop-filters {
+  display: contents;
+}
+.dao-mobile-filter-btn {
+  display: none;
 }
 .dao-el-row {
   max-width: var(--container-max);
@@ -171,7 +195,7 @@
 }
 .el-filter-pill .el-cnt {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   opacity: 0.72;
 }
 .toggle-chip {
@@ -275,7 +299,7 @@
   pointer-events: none;
 }
 .way-stage-pill {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -360,8 +384,8 @@
   margin-top: 2px;
 }
 .way-els .el-pill {
-  font-size: 10.5px;
-  padding: 1px 6px;
+  font-size: 11px;
+  padding: 1.5px 6px;
 }
 .way-req-line {
   font-size: 11px;
@@ -414,12 +438,12 @@
 .avatar-more {
   margin-left: 4px;
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
   color: var(--brass);
 }
 .avatar-none {
-  font-size: 10.5px;
+  font-size: 11px;
   color: var(--text-dim);
   font-style: italic;
 }
@@ -432,7 +456,7 @@
   display: none;
   position: fixed;
   inset: 0;
-  z-index: 88;
+  z-index: var(--z-sheet-backdrop);
   background: rgba(7, 5, 3, 0.78);
   backdrop-filter: blur(5px);
 }
@@ -442,7 +466,7 @@
   display: none;
   position: fixed;
   inset: 16px;
-  z-index: 90;
+  z-index: var(--z-dossier);
   max-width: 1560px;
   margin: 0 auto;
   background: var(--bg-elev);
@@ -557,7 +581,7 @@
 }
 .insp-tab-cnt {
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 11px;
   padding: 1px 6px;
   border-radius: 999px;
   background: var(--card);
@@ -697,7 +721,7 @@
   border-radius: 7px;
   background: rgba(16, 12, 9, 0.82);
   border: 1px solid var(--border);
-  font-size: 10.5px;
+  font-size: 11px;
   color: #d8cbb8;
   pointer-events: none;
   backdrop-filter: blur(4px);
@@ -756,7 +780,7 @@
 }
 .ntt-sub {
   margin-top: 2px;
-  font-size: 10.5px;
+  font-size: 11px;
   color: var(--text-muted);
   display: flex;
   align-items: center;
@@ -849,7 +873,7 @@
   gap: 3px;
 }
 .scope-tag {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
   padding: 1px 5px;
   border-radius: 4px;
@@ -888,7 +912,7 @@
 .closes-box strong {
   color: var(--crimson);
   text-transform: uppercase;
-  font-size: 10.5px;
+  font-size: 11px;
   letter-spacing: 0.05em;
   display: block;
   margin-bottom: 2px;
@@ -1018,7 +1042,7 @@
 }
 .art-metric span {
   display: block;
-  font-size: 10px;
+  font-size: 11px;
   text-transform: uppercase;
   color: var(--text-muted);
 }
@@ -1101,12 +1125,12 @@
 .pract-sect-pill {
   display: inline-flex;
   align-items: center;
-  padding: 1px 6px;
+  padding: 2px 7px;
   border-radius: 999px;
   background: var(--brass-soft);
   border: 1px solid var(--brass-border);
   color: var(--brass);
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 600;
   text-decoration: none;
   transition: border-color 0.12s, background 0.12s, color 0.12s;
@@ -1131,11 +1155,33 @@
   font-style: italic;
 }
 
+/* Filter Sheet Controls */
+.dao-sheet-seg {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: 100%;
+}
+.dao-sheet-seg button {
+  padding: 6px 6px;
+  font-size: 12.5px;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dao-sheet-toggle {
+  width: 100%;
+  min-height: 44px;
+  justify-content: center;
+  padding: 8px 12px;
+  font-size: 13px;
+}
+
 /* Responsive */
 @media (max-width: 1020px) {
   .graph-split {
     grid-template-columns: 1fr;
-    grid-template-rows: minmax(360px, 56%) minmax(220px, 44%);
+    grid-template-rows: minmax(320px, 54%) minmax(220px, 46%);
   }
   .graph-detail-col {
     border-left: none;
@@ -1144,16 +1190,155 @@
 }
 @media (max-width: 780px) {
   .dao-kpi-strip { grid-template-columns: repeat(3, 1fr); }
-  .inspector-sheet { inset: 0; border-radius: 0; border: none; }
-  .insp-header { padding: 12px 14px 10px; }
-  .insp-tabs-bar { padding: 0 12px; }
-  .insp-scroll { padding: 12px 14px 28px; }
-  .dao-filter-row, .dao-el-row { padding-left: 12px; padding-right: 12px; }
-  .dao-gallery-wrap { padding: 14px 12px 44px; }
+  .inspector-sheet {
+    inset: 0;
+    border-radius: 0;
+    border: none;
+    max-width: none;
+    height: 100dvh;
+  }
+  .insp-header {
+    padding: 10px 12px 9px;
+    gap: 8px;
+  }
+  .insp-title-block { flex: 1 1 100%; }
+  .insp-name { font-size: 19px; }
+  .insp-hieu { font-size: 14px; }
+  .insp-summary {
+    margin-top: 4px;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .insp-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+  #inspPlannerBtn { margin-right: auto; }
+  #inspCloseBtn {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+    font-size: 22px;
+  }
+  #inspPrevBtn, #inspNextBtn {
+    min-width: 40px;
+    min-height: 44px;
+    padding: 0 8px;
+  }
+  .insp-tabs-bar {
+    position: sticky;
+    top: 0;
+    z-index: 6;
+    padding: 0 10px;
+  }
+  .insp-tab-btn {
+    min-height: 44px;
+    padding: 8px 11px;
+  }
+  .insp-quick-stats { display: none; }
+  .insp-scroll { padding: 12px 12px calc(28px + env(safe-area-inset-bottom, 0px)); }
+  .graph-toolbar { padding: 6px 10px; gap: 6px; }
+  .graph-search-wrap { flex: 1 1 140px; max-width: none; }
+  .graph-zoom-controls .btn { min-width: 40px; min-height: 40px; padding: 0 8px; }
+  .facet-bar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 5px 10px;
+  }
+  .facet-bar::-webkit-scrollbar { display: none; }
+  .facet-chip {
+    flex: 0 0 auto;
+    min-height: 36px;
+    padding: 5px 10px;
+    font-size: 11.5px;
+  }
+  .graph-split { grid-template-rows: minmax(250px, 48%) minmax(200px, 52%); }
+  .key-nodes-grid, .pract-grid { grid-template-columns: 1fr; }
+  .dao-gallery-wrap { padding: 12px 12px 44px; }
 }
-@media (max-width: 520px) {
-  .dao-kpi-strip { grid-template-columns: repeat(2, 1fr); }
-  .dao-grid { grid-template-columns: 1fr; }
+@media (max-width: 768px) {
+  .dao-desktop-filters { display: none; }
+  .dao-mobile-filter-btn { display: inline-flex; }
+  .dao-filter-row {
+    flex-wrap: nowrap;
+    padding: 4px 12px;
+    gap: 8px;
+  }
+  .dao-filter-row .search-box {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .dao-filter-row .search-box input {
+    min-height: 44px;
+    padding: 8px 34px 8px 11px;
+    font-size: 16px;
+  }
+  .dao-filter-row .search-clear {
+    min-width: 34px;
+    min-height: 34px;
+    right: 4px;
+  }
+  .dao-el-row {
+    padding: 0 12px 5px;
+    gap: 6px;
+    scrollbar-width: none;
+  }
+  .dao-el-row::-webkit-scrollbar { display: none; }
+  .el-filter-pill {
+    min-height: 36px;
+    padding: 5px 10px;
+    font-size: 12px;
+  }
+  .active-chips-bar {
+    padding: 5px 12px;
+  }
+}
+@media (max-width: 600px) {
+  .dao-hero {
+    padding: 10px 12px 9px;
+  }
+  .dao-hero-inner { text-align: left; }
+  .dao-hero-seal,
+  .dao-hero-sub,
+  .dao-kpi-strip { display: none; }
+  .dao-hero h1 {
+    font-size: 20px;
+    margin: 0 0 6px;
+    line-height: 1.2;
+  }
+  .dao-kpi-ribbon { display: flex; }
+  .dao-gallery-wrap { padding: 10px 12px 44px; }
+  .dao-results-bar { margin-bottom: 10px; }
+  .dao-grid { grid-template-columns: 1fr; gap: 12px; }
+}
+@media (pointer: coarse) {
+  .el-filter-pill { min-height: 36px; padding: 5px 10px; }
+  .neighbor-chip { min-height: 36px; padding: 6px 10px; }
+  .canvas-legend { display: none; }
+}
+/* Mouse users: slim 4px scrollbar (tabs stay reachable) + right fade cue while more is off-screen */
+@media (pointer: fine) {
+  #elementPills { scrollbar-width: auto; scrollbar-color: auto; }
+  #elementPills::-webkit-scrollbar { height: 4px; }
+  #elementPills::-webkit-scrollbar-track { background: transparent; }
+  #elementPills::-webkit-scrollbar-thumb { border: 0; }
+  #elementPills::after {
+    content: "";
+    position: sticky;
+    right: -20px;
+    flex: 0 0 32px;
+    align-self: stretch;
+    pointer-events: none;
+    background: linear-gradient(to right, transparent, var(--bg-elev));
+  }
+  @supports not selector(::-webkit-scrollbar) {
+    #elementPills { scrollbar-width: thin; }
+  }
 }
 </style>
 </head>
@@ -1177,6 +1362,7 @@
         Every cultivator who glimpses Heaven and Earth chooses a personal Way: a ~150-node constellation of five poetic facets, stat lattices, combat rules, and build-defining capstones. Explore all 301 live Ways, inspect every node interactively, and trace their living masters.
       </p>
       <div class="dao-kpi-strip" id="daoKpiStrip"></div>
+      <div class="dao-kpi-ribbon" id="daoKpiRibbon" aria-label="Catalogue summary"></div>
     </div>
   </section>
 
@@ -1185,32 +1371,37 @@
     <div class="dao-filter-row">
       <div class="search-box">
         <input id="daoSearch" type="text" autocomplete="off" spellcheck="false"
-               data-i18n-ph-en="Search Way, title (hiệu), gloss, facet, capstone, effect, or practitioner..."
-               data-i18n-ph-vi="Tìm Đạo, hiệu, nghĩa, phân nhánh, đỉnh đạo, hiệu ứng hoặc tu sĩ...">
+               data-i18n-ph-en="Search Đạo ways..."
+               data-i18n-ph-vi="Tìm Đạo...">
         <button type="button" class="search-clear" id="daoSearchClear" aria-label="Clear search">&times;</button>
       </div>
 
-      <div class="segmented" id="accessSeg" role="group" aria-label="Access">
-        <button type="button" data-access="all" class="active" data-i18n-en="All" data-i18n-vi="Tất cả">All</button>
-        <button type="button" data-access="open" data-i18n-en="Open (270)" data-i18n-vi="Mở (270)">Open (270)</button>
-        <button type="button" data-access="secret" data-i18n-en="Secret (31)" data-i18n-vi="Bí Truyền (31)">Secret (31)</button>
+      <button type="button" class="filter-trigger-btn dao-mobile-filter-btn" id="btnDaoFilters" aria-haspopup="dialog" aria-expanded="false">
+        <span aria-hidden="true">&#9881;</span>
+        <span data-i18n-en="Filters" data-i18n-vi="Bộ Lọc">Filters</span>
+        <span class="filter-count-dot" id="daoFilterCount"></span>
+      </button>
+
+      <div class="dao-desktop-filters">
+        <div class="segmented" id="accessSeg" role="group" aria-label="Access">
+          <button type="button" data-access="all" class="active" data-i18n-en="All" data-i18n-vi="Tất cả">All</button>
+          <button type="button" data-access="open">Open</button>
+          <button type="button" data-access="secret">Secret</button>
+        </div>
+
+        <select id="catSelect" class="filter-select" aria-label="Dao Family"></select>
+
+        <button type="button" class="toggle-chip" id="togglePract">
+          <span aria-hidden="true">◈</span>
+          <span data-i18n-en="Has Practitioners" data-i18n-vi="Có Tu Sĩ">Has Practitioners</span>
+        </button>
+
+        <select id="sortSelect" class="filter-select" aria-label="Sort Ways"></select>
       </div>
-
-      <select id="catSelect" class="filter-select" aria-label="Dao Family"></select>
-
-      <button type="button" class="toggle-chip" id="toggleArt">
-        <span aria-hidden="true">★</span>
-        <span data-i18n-en="Has Way Art" data-i18n-vi="Có Đạo Chiêu">Has Way Art</span>
-      </button>
-      <button type="button" class="toggle-chip" id="togglePract">
-        <span aria-hidden="true">◈</span>
-        <span data-i18n-en="Has Practitioners" data-i18n-vi="Có Tu Sĩ">Has Practitioners</span>
-      </button>
-
-      <select id="sortSelect" class="filter-select" aria-label="Sort Ways"></select>
     </div>
 
     <div class="dao-el-row" id="elementPills" role="group" aria-label="Element Filter"></div>
+    <div class="active-chips-bar" id="daoActiveChips" aria-label="Active filters"></div>
   </section>
 
   <!-- Gallery -->
@@ -1294,6 +1485,54 @@
   </div>
 </section>
 
+<!-- Mobile Filter Sheet (Wave 1B Shared Primitive) -->
+<div class="filter-sheet-backdrop" id="daoFilterBackdrop"></div>
+<aside class="filter-sheet" id="daoFilterSheet" role="dialog" aria-modal="true" aria-labelledby="daoFilterSheetTitle">
+  <div class="filter-sheet-handle" aria-hidden="true"></div>
+  <div class="filter-sheet-head">
+    <h2 class="filter-sheet-title" id="daoFilterSheetTitle" data-i18n-en="Filters & Sort" data-i18n-vi="Bộ Lọc & Sắp Xếp">Filters &amp; Sort</h2>
+    <div class="filter-sheet-actions">
+      <button type="button" class="btn btn-ghost btn-sm" id="btnDaoSheetReset" data-i18n-en="Reset" data-i18n-vi="Đặt lại">Reset</button>
+      <button type="button" class="filter-sheet-close" id="btnDaoSheetClose" aria-label="Close">&times;</button>
+    </div>
+  </div>
+  <div class="filter-sheet-body">
+    <section class="filter-sheet-group">
+      <h3 class="filter-sheet-group-title" data-i18n-en="Way Access" data-i18n-vi="Loại Đạo Lộ">Way Access</h3>
+      <div class="segmented dao-sheet-seg" id="sheetAccessSeg" role="group" aria-label="Access">
+        <button type="button" data-access="all" class="active" data-i18n-en="All" data-i18n-vi="Tất cả">All</button>
+        <button type="button" data-access="open">Open</button>
+        <button type="button" data-access="secret">Secret</button>
+      </div>
+    </section>
+
+    <section class="filter-sheet-group">
+      <h3 class="filter-sheet-group-title" data-i18n-en="Family & Order" data-i18n-vi="Phân Nhóm & Sắp Xếp">Family &amp; Order</h3>
+      <div class="filter-sheet-grid">
+        <div class="filter-sheet-field">
+          <label for="sheetCatSelect" data-i18n-en="Dao Family" data-i18n-vi="Phân Nhóm Đạo">Dao Family</label>
+          <select id="sheetCatSelect" class="filter-select"></select>
+        </div>
+        <div class="filter-sheet-field">
+          <label for="sheetSortSelect" data-i18n-en="Sort By" data-i18n-vi="Sắp Xếp">Sort By</label>
+          <select id="sheetSortSelect" class="filter-select"></select>
+        </div>
+      </div>
+    </section>
+
+    <section class="filter-sheet-group">
+      <h3 class="filter-sheet-group-title" data-i18n-en="Living Masters" data-i18n-vi="Cao Nhân Đương Thời">Living Masters</h3>
+      <button type="button" class="toggle-chip dao-sheet-toggle" id="sheetTogglePract">
+        <span aria-hidden="true">◈</span>
+        <span data-i18n-en="Has Practitioners Only" data-i18n-vi="Chỉ hiện Đạo Có Tu Sĩ">Has Practitioners Only</span>
+      </button>
+    </section>
+  </div>
+  <div class="filter-sheet-foot">
+    <button type="button" class="btn btn-brass filter-sheet-apply" id="btnDaoSheetApply">Show Ways</button>
+  </div>
+</aside>
+
 <footer class="site-footer">
   <div class="site-footer-inner">
     <span data-i18n-en="Cultivation World Compendium · Đạo Catalogue (The Way)" data-i18n-vi="Tu Tiên Chí · Đạo Lục (301 Đạo Lộ)">Cultivation World Compendium · Đạo Catalogue (The Way)</span>
@@ -1304,9 +1543,7 @@
 <script src="../assets/config.js"></script>
 <script src="../assets/shell.js"></script>
 <script src="../assets/entity_tooltip.js"></script>
-<script src="../data/site_meta.js"></script>
 <script src="../data/dao.data.js"></script>
-<script src="../data/codex.data.js"></script>
 <script>
 (function () {
   "use strict";
@@ -1389,7 +1626,6 @@
     access: "all",       // "all" | "open" | "secret"
     category: "all",
     element: "all",      // "all" | "none" | elementId
-    hasArt: false,
     hasPract: false,
     sort: "name",        // "name" | "element" | "nodes" | "capstones" | "practitioners"
     filtered: WAYS.slice(),
@@ -1412,7 +1648,7 @@
     shortestPathEdges: new Set(),
     // Camera state for canvas
     cam: { x: 0, y: 0, scale: 18, fitReady: false },
-    drag: { active: false, moved: false, startX: 0, startY: 0, camX: 0, camY: 0 }
+    drag: { active: false, moved: false, startX: 0, startY: 0, camX: 0, camY: 0, pointerType: "mouse" }
   };
 
   // ---- Helper Utilities ----
@@ -1637,6 +1873,18 @@
       </div>
     `).join("");
 
+    const ribbon = document.getElementById("daoKpiRibbon");
+    if (ribbon) {
+      const items = [
+        `<span><strong>${S.esc(S.fmtNum(c.ways))}</strong> ${S.esc(S.t("Ways", "Đạo"))}</span>`,
+        `<span><strong>${S.esc(S.fmtNum(c.open))}</strong> ${S.esc(S.t("Open", "Mở"))}</span>`,
+        `<span><strong>${S.esc(S.fmtNum(c.secret))}</strong> ${S.esc(S.t("Secret", "Bí"))}</span>`,
+        `<span><strong>${S.esc(S.fmtNum(c.capstones))}</strong> ${S.esc(S.t("Capstones", "Đỉnh"))}</span>`,
+        `<span><strong>${S.esc(S.fmtNum(c.practitioners))}</strong> ${S.esc(S.t("Masters", "Tu Sĩ"))}</span>`
+      ];
+      ribbon.innerHTML = items.join('<span class="dao-kpi-ribbon-sep" aria-hidden="true">·</span>');
+    }
+
     const footerMeta = document.getElementById("footerMeta");
     if (footerMeta) {
       footerMeta.textContent = S.t(
@@ -1646,32 +1894,43 @@
     }
   }
 
+  const SORT_OPTS = [
+    ["name", "Sort: Name (A–Z)", "Sắp xếp: Tên (A–Z)", "Name", "Tên"],
+    ["element", "Sort: Element / Family", "Sắp xếp: Nguyên Tố / Nhóm", "Element", "Nguyên Tố"],
+    ["nodes", "Sort: Nodes (Most)", "Sắp xếp: Nhiều Tiết Điểm", "Nodes", "Tiết Điểm"],
+    ["capstones", "Sort: Capstones (Most)", "Sắp xếp: Nhiều Đạo Ấn Đỉnh", "Capstones", "Đỉnh Đạo"],
+    ["practitioners", "Sort: Practitioners (Most)", "Sắp xếp: Nhiều Tu Sĩ", "Masters", "Tu Sĩ"]
+  ];
+
   function renderFilterControls() {
-    // Category select
+    // Category selects (desktop + mobile sheet)
     const catCounts = Object.create(null);
     for (const w of WAYS) catCounts[w.category] = (catCounts[w.category] || 0) + 1;
-    const catSel = document.getElementById("catSelect");
-    const opts = [`<option value="all">${S.esc(S.t("All Families (" + WAYS.length + ")", "Mọi Phân Nhóm (" + WAYS.length + ")"))}</option>`];
+    const catOptsHtml = [`<option value="all">${S.esc(S.t("All Families (" + WAYS.length + ")", "Mọi Phân Nhóm (" + WAYS.length + ")"))}</option>`];
     for (const c of DATA.categories) {
       const cnt = catCounts[c.id] || 0;
-      opts.push(`<option value="${S.esc(c.id)}"${state.category === c.id ? " selected" : ""}>${S.esc(S.t(c.en, c.vi))} (${cnt})</option>`);
+      catOptsHtml.push(`<option value="${S.esc(c.id)}"${state.category === c.id ? " selected" : ""}>${S.esc(S.t(c.en, c.vi))} (${cnt})</option>`);
     }
-    catSel.innerHTML = opts.join("");
-    catSel.value = state.category;
+    const catMarkup = catOptsHtml.join("");
+    for (const sid of ["catSelect", "sheetCatSelect"]) {
+      const sel = document.getElementById(sid);
+      if (sel) {
+        sel.innerHTML = catMarkup;
+        sel.value = state.category;
+      }
+    }
 
-    // Sort select
-    const sortSel = document.getElementById("sortSelect");
-    const sortOpts = [
-      ["name", "Sort: Name (A–Z)", "Sắp xếp: Tên (A–Z)"],
-      ["element", "Sort: Element / Family", "Sắp xếp: Nguyên Tố / Nhóm"],
-      ["nodes", "Sort: Nodes (Most)", "Sắp xếp: Nhiều Tiết Điểm"],
-      ["capstones", "Sort: Capstones (Most)", "Sắp xếp: Nhiều Đạo Ấn Đỉnh"],
-      ["practitioners", "Sort: Practitioners (Most)", "Sắp xếp: Nhiều Tu Sĩ"]
-    ];
-    sortSel.innerHTML = sortOpts.map(([v, en, vi]) =>
+    // Sort selects (desktop + mobile sheet)
+    const sortMarkup = SORT_OPTS.map(([v, en, vi]) =>
       `<option value="${v}"${state.sort === v ? " selected" : ""}>${S.esc(S.t(en, vi))}</option>`
     ).join("");
-    sortSel.value = state.sort;
+    for (const sid of ["sortSelect", "sheetSortSelect"]) {
+      const sel = document.getElementById(sid);
+      if (sel) {
+        sel.innerHTML = sortMarkup;
+        sel.value = state.sort;
+      }
+    }
 
     // Element pills (All + 13 elements + Non-Elemental)
     const elCounts = Object.create(null);
@@ -1711,12 +1970,14 @@
     );
     document.getElementById("elementPills").innerHTML = pills.join("");
 
-    // Access segmented active state & counts
+    // Access segmented active state & dynamic counts from DATA.counts (desktop + mobile sheet)
     const openCount = (DATA.counts && DATA.counts.open != null) ? DATA.counts.open : WAYS.filter(w => w.open).length;
     const secretCount = (DATA.counts && DATA.counts.secret != null) ? DATA.counts.secret : WAYS.filter(w => !w.open).length;
-    for (const btn of document.querySelectorAll("#accessSeg button")) {
+    for (const btn of document.querySelectorAll("#accessSeg button, #sheetAccessSeg button")) {
       btn.classList.toggle("active", btn.dataset.access === state.access);
-      if (btn.dataset.access === "open") {
+      if (btn.dataset.access === "all") {
+        btn.textContent = S.t("All", "Tất cả");
+      } else if (btn.dataset.access === "open") {
         const en = `Open (${openCount})`;
         const vi = `Mở (${openCount})`;
         btn.setAttribute("data-i18n-en", en);
@@ -1730,8 +1991,87 @@
         btn.textContent = S.t(en, vi);
       }
     }
-    document.getElementById("toggleArt").classList.toggle("active", state.hasArt);
-    document.getElementById("togglePract").classList.toggle("active", state.hasPract);
+    const tPract = document.getElementById("togglePract");
+    if (tPract) tPract.classList.toggle("active", state.hasPract);
+    const sPract = document.getElementById("sheetTogglePract");
+    if (sPract) sPract.classList.toggle("active", state.hasPract);
+  }
+
+  function updateFilterChrome() {
+    let sheetCount = 0;
+    if (state.access !== "all") sheetCount++;
+    if (state.category !== "all") sheetCount++;
+    if (state.hasPract) sheetCount++;
+    if (state.sort !== "name") sheetCount++;
+
+    const triggerBtn = document.getElementById("btnDaoFilters");
+    const countDot = document.getElementById("daoFilterCount");
+    if (countDot) countDot.textContent = sheetCount > 0 ? String(sheetCount) : "";
+    if (triggerBtn) triggerBtn.classList.toggle("has-active", sheetCount > 0);
+
+    const applyBtn = document.getElementById("btnDaoSheetApply");
+    if (applyBtn) {
+      const n = state.filtered.length;
+      applyBtn.textContent = S.t(
+        `Show ${S.fmtNum(n)} ${n === 1 ? "Way" : "Ways"}`,
+        `Xem ${S.fmtNum(n)} Đạo Lộ`
+      );
+    }
+
+    const bar = document.getElementById("daoActiveChips");
+    if (!bar) return;
+    const chips = [];
+    if (state.access !== "all") {
+      const lbl = state.access === "open" ? S.t("Open", "Mở") : S.t("Secret", "Bí Truyền");
+      chips.push({ key: "access", text: `${S.t("Access", "Loại")}: ${lbl}` });
+    }
+    if (state.category !== "all") {
+      chips.push({ key: "category", text: `${S.t("Family", "Nhóm")}: ${catLabel(state.category)}` });
+    }
+    if (state.element !== "all") {
+      let elTxt = S.t("Non-Elemental", "Vô Hệ");
+      if (state.element !== "none" && S.ELEMENT_META[state.element]) {
+        const em = S.ELEMENT_META[state.element];
+        elTxt = S.lang() === "vi" ? em.vi : em.en;
+      }
+      chips.push({ key: "element", text: `${S.t("Element", "Hệ")}: ${elTxt}` });
+    }
+    if (state.hasPract) {
+      chips.push({ key: "hasPract", text: S.t("Has Practitioners", "Có Tu Sĩ") });
+    }
+    if (state.sort !== "name") {
+      const hit = SORT_OPTS.find(x => x[0] === state.sort);
+      const sLbl = hit ? S.t(hit[3], hit[4]) : state.sort;
+      chips.push({ key: "sort", text: `${S.t("Sort", "Xếp")}: ${sLbl}` });
+    }
+
+    if (!chips.length) {
+      bar.innerHTML = "";
+      return;
+    }
+    bar.innerHTML = chips.map(ch =>
+      `<span class="active-chip"><span>${S.esc(ch.text)}</span><button type="button" class="active-chip-x" data-clear-chip="${S.esc(ch.key)}" aria-label="${S.esc(S.t("Remove filter", "Xóa bộ lọc"))}">&times;</button></span>`
+    ).join("") + `<button type="button" class="active-chips-clear" data-clear-chip="all">${S.esc(S.t("Clear All", "Xóa tất cả"))}</button>`;
+  }
+
+  function openFilterSheet() {
+    const bd = document.getElementById("daoFilterBackdrop");
+    const sh = document.getElementById("daoFilterSheet");
+    const btn = document.getElementById("btnDaoFilters");
+    if (bd) bd.classList.add("open");
+    if (sh) sh.classList.add("open");
+    if (btn) btn.setAttribute("aria-expanded", "true");
+    document.body.classList.add("sheet-open");
+  }
+
+  function closeFilterSheet() {
+    const bd = document.getElementById("daoFilterBackdrop");
+    const sh = document.getElementById("daoFilterSheet");
+    const btn = document.getElementById("btnDaoFilters");
+    if (bd) bd.classList.remove("open");
+    if (sh) sh.classList.remove("open");
+    if (btn) btn.setAttribute("aria-expanded", "false");
+    document.body.classList.remove("sheet-open");
   }
 
   // ---- Filtering & Gallery Rendering ----
@@ -1749,7 +2089,6 @@
       } else if (state.element !== "all") {
         if (!w.elements || !w.elements.includes(state.element)) return false;
       }
-      if (state.hasArt && (!w.counts || w.counts.arts <= 0)) return false;
       if (state.hasPract && (!w.counts || w.counts.practitioners <= 0)) return false;
       if (tokens.length) {
         for (const tok of tokens) {
@@ -1778,6 +2117,7 @@
     });
 
     state.filtered = out;
+    updateFilterChrome();
     renderGallery();
   }
 
@@ -1787,7 +2127,6 @@
       state.access !== "all" ||
       state.category !== "all" ||
       state.element !== "all" ||
-      state.hasArt ||
       state.hasPract
     );
   }
@@ -1885,8 +2224,8 @@
     state.access = "all";
     state.category = "all";
     state.element = "all";
-    state.hasArt = false;
     state.hasPract = false;
+    state.sort = "name";
     document.getElementById("daoSearch").value = "";
     document.getElementById("daoSearchClear").classList.remove("visible");
     syncHash();
@@ -2003,7 +2342,7 @@
 
     document.getElementById("inspBackdrop").classList.add("open");
     document.getElementById("inspSheet").classList.add("open");
-    document.body.style.overflow = "hidden";
+    document.body.classList.add("modal-open");
 
     renderInspector();
 
@@ -2028,7 +2367,7 @@
     state.hoveredNodeId = null;
     document.getElementById("inspBackdrop").classList.remove("open");
     document.getElementById("inspSheet").classList.remove("open");
-    document.body.style.overflow = "";
+    document.body.classList.remove("modal-open");
     hideTooltip();
     if (ET && typeof ET.hide === "function") ET.hide();
     if (!skipHash) syncHash();
@@ -2072,14 +2411,20 @@
     const planBtn = document.getElementById("inspPlannerBtn");
     planBtn.href = S.plannerUrl({ dao: way.id });
 
-    // Tabs
+    // Tabs (omit Way Arts tab when this Way has 0 arts)
+    const hasWayArts = Array.isArray(way.arts) && way.arts.length > 0;
+    if (state.activeTab === "arts" && !hasWayArts) {
+      state.activeTab = "graph";
+    }
     const keyNodeCnt = way.counts.capstones + way.counts.notables;
     const tabs = [
       { id: "graph", en: "Overview & Graph", vi: "Tổng Quan & Tinh Đồ", cnt: way.counts.nodes },
-      { id: "nodes", en: "Capstones & Notables", vi: "Đỉnh Đạo & Tiết Điểm Lớn", cnt: keyNodeCnt },
-      { id: "arts", en: "Way Arts", vi: "Đạo Chiêu", cnt: way.counts.arts },
-      { id: "practitioners", en: "Practitioners", vi: "Tu Sĩ Tu Tập", cnt: way.counts.practitioners }
+      { id: "nodes", en: "Capstones & Notables", vi: "Đỉnh Đạo & Tiết Điểm Lớn", cnt: keyNodeCnt }
     ];
+    if (hasWayArts) {
+      tabs.push({ id: "arts", en: "Way Arts", vi: "Đạo Chiêu", cnt: way.counts.arts });
+    }
+    tabs.push({ id: "practitioners", en: "Practitioners", vi: "Tu Sĩ Tu Tập", cnt: way.counts.practitioners });
     document.getElementById("inspTabs").innerHTML = tabs.map(tb => `
       <button type="button" class="insp-tab-btn${state.activeTab === tb.id ? " active" : ""}" data-tab="${tb.id}">
         <span>${S.esc(S.t(tb.en, tb.vi))}</span>
@@ -2571,7 +2916,7 @@
           const rTxt = rMeta ? `${S.realmName(p.realm)} · ${S.realmStageName(p.realm, p.stage)}` : p.realm;
           const statusBadge = p.held
             ? `<span class="badge status-live">${S.esc(S.t("Active Way", "Đang Tu"))}</span>`
-            : `<span class="badge status-soon" aria-label="${S.esc(formatTrigger(p.trigger || ""))}">${S.esc(S.t("Scripted Awakening", "Cơ Duyên Thức Tỉnh"))}</span>`;
+            : `<span class="badge badge-brass" aria-label="${S.esc(formatTrigger(p.trigger || ""))}">${S.esc(S.t("Scripted Awakening", "Cơ Duyên Thức Tỉnh"))}</span>`;
           const charHref = S.charUrl(p.id);
           const sectHtml = p.sectId
             ? `<a class="pract-sect-pill" href="${S.esc(S.sectUrl(p.sectId))}" ${etAttrs("sect", p.sectId)}>${S.esc(p.sect)}</a>`
@@ -2927,13 +3272,15 @@
     }
   }
 
-  function hitTestNode(way, sx, sy) {
+  function hitTestNode(way, sx, sy, isTouch) {
+    const coarse = isTouch || (window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
     let bestId = null;
     let bestDist = Infinity;
     for (let i = 0; i < way.nodes.length; i++) {
       const nt = way.nodes[i];
       const p = worldToScreen(nt[0], nt[1]);
-      const r = Math.max(10, nodeRadius(nt, state.cam.scale) + 5);
+      const baseR = nodeRadius(nt, state.cam.scale);
+      const r = coarse ? Math.max(baseR + 14, 24) : Math.max(10, baseR + 5);
       const dx = sx - p.x;
       const dy = sy - p.y;
       const d2 = dx * dx + dy * dy;
@@ -3055,32 +3402,73 @@
     searchInp.focus();
   });
 
-  document.getElementById("accessSeg").addEventListener("click", (e) => {
-    const btn = e.target.closest("button[data-access]");
+  for (const segId of ["accessSeg", "sheetAccessSeg"]) {
+    const seg = document.getElementById(segId);
+    if (seg) {
+      seg.addEventListener("click", (e) => {
+        const btn = e.target.closest("button[data-access]");
+        if (!btn) return;
+        state.access = btn.dataset.access;
+        renderFilterControls();
+        applyFilters();
+      });
+    }
+  }
+
+  for (const sid of ["catSelect", "sheetCatSelect"]) {
+    const sel = document.getElementById(sid);
+    if (sel) {
+      sel.addEventListener("change", (e) => {
+        state.category = e.target.value;
+        renderFilterControls();
+        applyFilters();
+      });
+    }
+  }
+
+  for (const sid of ["sortSelect", "sheetSortSelect"]) {
+    const sel = document.getElementById(sid);
+    if (sel) {
+      sel.addEventListener("change", (e) => {
+        state.sort = e.target.value;
+        renderFilterControls();
+        applyFilters();
+      });
+    }
+  }
+
+  for (const tid of ["togglePract", "sheetTogglePract"]) {
+    const btn = document.getElementById(tid);
+    if (btn) {
+      btn.addEventListener("click", () => {
+        state.hasPract = !state.hasPract;
+        renderFilterControls();
+        applyFilters();
+      });
+    }
+  }
+
+  // Mobile Filter Sheet open/close & active chips dismissal
+  document.getElementById("btnDaoFilters").addEventListener("click", openFilterSheet);
+  document.getElementById("daoFilterBackdrop").addEventListener("click", closeFilterSheet);
+  document.getElementById("btnDaoSheetClose").addEventListener("click", closeFilterSheet);
+  document.getElementById("btnDaoSheetApply").addEventListener("click", closeFilterSheet);
+  document.getElementById("btnDaoSheetReset").addEventListener("click", () => {
+    resetFilters();
+  });
+  document.getElementById("daoActiveChips").addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-clear-chip]");
     if (!btn) return;
-    state.access = btn.dataset.access;
-    renderFilterControls();
-    applyFilters();
-  });
-
-  document.getElementById("catSelect").addEventListener("change", (e) => {
-    state.category = e.target.value;
-    applyFilters();
-  });
-
-  document.getElementById("sortSelect").addEventListener("change", (e) => {
-    state.sort = e.target.value;
-    applyFilters();
-  });
-
-  document.getElementById("toggleArt").addEventListener("click", () => {
-    state.hasArt = !state.hasArt;
-    renderFilterControls();
-    applyFilters();
-  });
-
-  document.getElementById("togglePract").addEventListener("click", () => {
-    state.hasPract = !state.hasPract;
+    const k = btn.dataset.clearChip;
+    if (k === "all") {
+      resetFilters();
+      return;
+    }
+    if (k === "access") state.access = "all";
+    else if (k === "category") state.category = "all";
+    else if (k === "element") { state.element = "all"; syncHash(); }
+    else if (k === "hasPract") state.hasPract = false;
+    else if (k === "sort") state.sort = "name";
     renderFilterControls();
     applyFilters();
   });
@@ -3266,6 +3654,7 @@
     state.drag.startY = e.clientY;
     state.drag.camX = state.cam.x;
     state.drag.camY = state.cam.y;
+    state.drag.pointerType = e.pointerType || "mouse";
     canvasHost.classList.add("dragging");
   });
 
@@ -3279,7 +3668,8 @@
     if (state.drag.active) {
       const dx = e.clientX - state.drag.startX;
       const dy = e.clientY - state.drag.startY;
-      if (Math.hypot(dx, dy) > 4) state.drag.moved = true;
+      const thresh = e.pointerType === "touch" ? 8 : 4;
+      if (Math.hypot(dx, dy) > thresh) state.drag.moved = true;
       state.cam.x = state.drag.camX - dx / state.cam.scale;
       state.cam.y = state.drag.camY + dy / state.cam.scale;
       hideTooltip();
@@ -3287,7 +3677,8 @@
       return;
     }
 
-    const hit = hitTestNode(way, sx, sy);
+    if (e.pointerType === "touch") return;
+    const hit = hitTestNode(way, sx, sy, false);
     if (hit !== state.hoveredNodeId) {
       state.hoveredNodeId = hit;
       canvasHost.style.cursor = hit != null ? "pointer" : "grab";
@@ -3303,11 +3694,12 @@
   canvasHost.addEventListener("pointerup", (e) => {
     const way = WAY_BY_ID[state.activeWayId];
     const wasMoved = state.drag.moved;
+    const isTouch = e.pointerType === "touch" || state.drag.pointerType === "touch";
     state.drag.active = false;
     canvasHost.classList.remove("dragging");
     if (!wasMoved && way) {
       const rect = canvasHost.getBoundingClientRect();
-      const hit = hitTestNode(way, e.clientX - rect.left, e.clientY - rect.top);
+      const hit = hitTestNode(way, e.clientX - rect.left, e.clientY - rect.top, isTouch);
       if (hit != null) {
         state.selectedNodeId = hit;
         computeShortestPathTo(way, hit);
@@ -3344,6 +3736,13 @@
 
   // Keyboard shortcuts
   document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      const sh = document.getElementById("daoFilterSheet");
+      if (sh && sh.classList.contains("open")) {
+        closeFilterSheet();
+        return;
+      }
+    }
     if (!state.activeWayId) return;
     if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA" || e.target.tagName === "SELECT")) {
       if (e.key === "Escape") e.target.blur();

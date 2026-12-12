@@ -580,10 +580,8 @@ def build_dao_data() -> dict[str, Any]:
             "open": is_open,
             "req": req,
             "elements": elements,
-            "reqElements": req_elements,
             "roadName": str(w.get("road_name") or ""),
             "startId": start_id,
-            "themeStats": list(w.get("theme_stats") or []),
             "counts": {
                 "nodes": n_count,
                 "edges": edge_count,
@@ -642,7 +640,6 @@ def build_dao_data() -> dict[str, Any]:
 
     return {
         "schema_version": 1,
-        "baseline": str(dao.get("baseline") or ""),
         "constants": constants_out,
         "counts": {
             "ways": len(ways_out),

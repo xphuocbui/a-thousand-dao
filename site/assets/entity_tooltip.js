@@ -1,24 +1,27 @@
 /**
- * Cultivation World Compendium — Shared Entity Hover Tooltip & Deep-Link Runtime (`window.EntityTooltip`).
+ * Cultivation World Compendium — Shared Entity Hover Tooltip, Touch Bottom Sheet
+ * & Deep-Link Runtime (`window.EntityTooltip`).
  *
  * ============================================================================
- * API CONTRACT (for Wave 2 & all site pages)
+ * API CONTRACT (for all Compendium pages)
  * ============================================================================
  * Script load order:
  *   Include after `shell.js` (and before or after any `*.data.js` bundles;
- *   indexes are built lazily and refreshed automatically when new `window.*_DATA`
- *   bundles appear):
+ *   indexes are built lazily and missing bundles are loaded per entity type
+ *   on demand when hovered or tapped):
  *     <script src="../assets/shell.js"></script>
  *     <script src="../assets/entity_tooltip.js"></script>
  *
  * Declarative DOM Trigger Attributes:
  *   Any element carrying both attributes activates the floating tooltip on
- *   hover (`pointerover`/`pointermove`) and keyboard focus (`focusin`):
+ *   hover (`pointerover`/`pointermove`) and keyboard focus (`focusin`), and
+ *   opens the Touch Entity Bottom Sheet (`#siteEntitySheet`) on touch taps:
  *     data-entity-type="<type>"    // required — see Supported Types below
  *     data-entity-id="<id>"        // required — canonical record ID (or effect name)
  *     data-entity-sub="<extra>"    // optional — contextual subtitle / note pill
  *     data-entity-hint="<text>"    // optional — overrides default footer hint
  *     data-entity-link="1"         // optional — show "Click to view details ↗" footer on non-<a> triggers
+ *     data-entity-direct="1"       // optional — bypass touch bottom sheet and perform direct click/navigation
  *
  *   Note: Do NOT put a native HTML `title="..."` on tooltip triggers, or the
  *   browser's plain tooltip will overlap `.entity-tooltip`. Use `aria-label` instead.
@@ -78,6 +81,16 @@
  *     -> Returns inner HTML string for the tooltip card (or "" if unresolved).
  *        `opts`: { sub?, hint?, showFooter? }
  *
+ *   EntityTooltip.ensureBundleForType(type)
+ *     -> Lazily loads the single `data/<bundle>.data.js` needed for `type` once
+ *        (deduplicated Promise) and refreshes indexes.
+ *
+ *   EntityTooltip.openSheet(type, id, opts?)
+ *     -> Programmatically opens the Touch Entity Bottom Sheet (`#siteEntitySheet`).
+ *
+ *   EntityTooltip.closeSheet()
+ *     -> Closes the Touch Entity Bottom Sheet and unlocks body scroll.
+ *
  *   EntityTooltip.refreshIndexes()
  *     -> Forces lazy index Maps to rebuild from current `window.*_DATA` globals.
  *
@@ -128,24 +141,171 @@
     dao: "dao",
     dao_way: "dao",
     way: "dao",
+    facet: "dao",
     effect: "effect",
     glossary: "glossary",
     term: "glossary",
     char: "char",
     character: "char",
     person: "char",
+    npc: "char",
     sect: "sect",
     place: "place",
     location: "place",
     dao_node: "dao_node",
     node: "dao_node",
+    keystone: "dao_node",
+    capability: "dao_node",
     tribulation: "tribulation",
     tribulation_boss: "tribulation",
     boss: "tribulation",
     recipe: "recipe",
     pill: "recipe",
-    material: "material"
+    material: "material",
+    herb: "material"
   };
+
+  /* ---- Per-Type On-Demand Bundle Mapping ---- */
+
+  const BUNDLES = {
+    codex: { file: "data/codex.data.js", globalKey: "CODEX_DATA" },
+    dao: { file: "data/dao.data.js", globalKey: "DAO_DATA" },
+    places: { file: "data/places.data.js", globalKey: "PLACES_DATA" },
+    history: { file: "data/history.data.js", globalKey: "HISTORY_DATA" },
+    characters: { file: "data/characters.data.js", globalKey: "CHARACTERS_DATA" },
+    dao_do: { file: "data/dao_do.data.js", globalKey: "DAO_DO_DATA" }
+  };
+
+  const TYPE_TO_BUNDLE = {
+    art: "codex",
+    item: "codex",
+    base: "codex",
+    treasure: "codex",
+    set: "codex",
+    cong_phap: "codex",
+    diagram: "codex",
+    talisman: "codex",
+    trait: "codex",
+    root: "codex",
+    perk: "codex",
+    mastery: "codex",
+    beast: "codex",
+    insect: "codex",
+    glossary: "codex",
+    tribulation: "codex",
+    recipe: "codex",
+    material: "codex",
+    realm: "codex",
+    dao: "dao",
+    effect: "dao",
+    place: "places",
+    region: "places",
+    project: "places",
+    great_project: "places",
+    sect: "history",
+    event: "history",
+    era: "history",
+    history: "history",
+    char: "characters",
+    dao_node: "dao_do"
+  };
+
+  const _bundlePromises = new Map();
+
+  function bundleKeyForType(type) {
+    if (!type) return "";
+    const raw = String(type).trim().toLowerCase();
+    const nt = normType(raw);
+    return TYPE_TO_BUNDLE[nt] || TYPE_TO_BUNDLE[raw] || "";
+  }
+
+  function isBundleLoaded(bundleKey) {
+    const spec = BUNDLES[bundleKey];
+    return Boolean(spec && global[spec.globalKey]);
+  }
+
+  function loadBundle(bundleKey) {
+    const spec = BUNDLES[bundleKey];
+    if (!spec) return Promise.resolve(false);
+    if (global[spec.globalKey]) return Promise.resolve(true);
+    if (_bundlePromises.has(bundleKey)) return _bundlePromises.get(bundleKey);
+    if (typeof document === "undefined") return Promise.resolve(false);
+    const target = document.head || document.body;
+    if (!target) return Promise.resolve(false);
+
+    const S = shell();
+    const src = (S && typeof S.pageUrl === "function") ? S.pageUrl(spec.file) : spec.file;
+
+    const promise = new Promise((resolve) => {
+      const existing = typeof document.querySelector === "function"
+        ? document.querySelector(`script[src*="${spec.file}"]`)
+        : null;
+      if (existing) {
+        if (global[spec.globalKey]) {
+          refreshIndexes();
+          resolve(true);
+          return;
+        }
+        existing.addEventListener("load", () => {
+          refreshIndexes();
+          resolve(Boolean(global[spec.globalKey]));
+        }, { once: true });
+        existing.addEventListener("error", () => {
+          _bundlePromises.delete(bundleKey);
+          resolve(false);
+        }, { once: true });
+        return;
+      }
+
+      const script = document.createElement("script");
+      script.src = src;
+      script.async = true;
+      script.onload = () => {
+        refreshIndexes();
+        resolve(Boolean(global[spec.globalKey]));
+      };
+      script.onerror = () => {
+        _bundlePromises.delete(bundleKey);
+        resolve(false);
+      };
+      target.appendChild(script);
+    });
+
+    _bundlePromises.set(bundleKey, promise);
+    return promise;
+  }
+
+  function ensureBundleForType(type) {
+    const key = bundleKeyForType(type);
+    if (!key) return Promise.resolve(false);
+    return loadBundle(key);
+  }
+
+  function needsBundleLoad(type, id) {
+    if (canResolve(type, id)) return false;
+    const key = bundleKeyForType(type);
+    return Boolean(key && !isBundleLoaded(key));
+  }
+
+  function extractRealm(realmField) {
+    if (realmField == null || realmField === "") return null;
+    if (Array.isArray(realmField)) {
+      if (!realmField.length || realmField[0] == null) return null;
+      return {
+        idOrIdx: realmField[0],
+        stage: realmField.length > 1 ? realmField[1] : null
+      };
+    }
+    if (typeof realmField === "object") {
+      const idOrIdx = realmField.index != null ? realmField.index : realmField.id;
+      if (idOrIdx == null || idOrIdx === "") return null;
+      return {
+        idOrIdx,
+        stage: realmField.stage != null ? realmField.stage : null
+      };
+    }
+    return { idOrIdx: realmField, stage: null };
+  }
 
   function normType(raw) {
     if (!raw) return "";
@@ -813,6 +973,11 @@
           const k = String(ch.id);
           idx.chars.set(k, ch);
           if (ch.kind === "beast" && !idx.beasts.has(k)) {
+            const rm = extractRealm(ch.realm);
+            const portraitPath = typeof ch.portrait === "string"
+              ? ch.portrait
+              : (ch.portrait && ch.portrait.path ? ch.portrait.path : "");
+            const ownerObj = (ch.owner && typeof ch.owner === "object") ? ch.owner : null;
             idx.beasts.set(k, {
               _beastKind: "char_beast",
               id: ch.id,
@@ -820,12 +985,12 @@
               han: ch.name_han || "",
               gloss: ch.gloss || "",
               species: ch.species || "",
-              realm: ch.realm ? ch.realm.id : "",
-              stage: ch.realm ? ch.realm.stage : null,
+              realm: rm ? rm.idOrIdx : "",
+              stage: rm ? rm.stage : null,
               alive: ch.alive !== false,
-              owner_id: ch.owner ? ch.owner.id : "",
-              owner_name: ch.owner ? ch.owner.name : "",
-              portrait: ch.portrait && ch.portrait.path ? ch.portrait.path : "",
+              owner_id: ownerObj ? ownerObj.id : (typeof ch.owner === "string" ? ch.owner : ""),
+              owner_name: ownerObj ? ownerObj.name : "",
+              portrait: portraitPath,
               power: ch.rating ? ch.rating.power : null,
               appearance: ch.role || ""
             });
@@ -840,8 +1005,14 @@
           }
         }
         if (lk.traits) {
-          for (const [k, tr] of Object.entries(lk.traits)) {
-            if (!idx.traits.has(k)) idx.traits.set(k, tr);
+          if (Array.isArray(lk.traits)) {
+            for (const tr of lk.traits) {
+              if (tr && tr.id != null && !idx.traits.has(String(tr.id))) idx.traits.set(String(tr.id), tr);
+            }
+          } else {
+            for (const [k, tr] of Object.entries(lk.traits)) {
+              if (!idx.traits.has(k)) idx.traits.set(k, tr);
+            }
           }
         }
         if (lk.dao_ways) {
@@ -1205,7 +1376,7 @@
       pills.push(`<span class="badge">${esc(rl ? t(rl.en, rl.vi) : cleanIdLabel(it.role))}</span>`);
     }
     if (it.element) pills.push(elPillHtml(it.element));
-    if (it.unique) pills.push(`<span class="badge status-soon">${esc(t("Unique", "Độc Nhất"))}</span>`);
+    if (it.unique) pills.push(`<span class="badge badge-brass">${esc(t("Unique", "Độc Nhất"))}</span>`);
     if (it.set && it.set.name) {
       const sName = pick(it.set.name);
       const pc = it.set.pieces ? ` (${it.set.pieces}pc)` : "";
@@ -1323,7 +1494,7 @@
     const nm = resolvePairName(s.name);
     const pills = [];
     const pc = s.piece_count || (s.pieces ? s.pieces.length : 0);
-    if (pc) pills.push(`<span class="badge status-soon">${pc} ${esc(t("Pieces", "Món"))}</span>`);
+    if (pc) pills.push(`<span class="badge badge-brass">${pc} ${esc(t("Pieces", "Món"))}</span>`);
     if (s.max_grade != null && ITEM_GRADE_LABELS[s.max_grade]) {
       const gl = ITEM_GRADE_LABELS[s.max_grade];
       pills.push(`<span class="badge grade-${esc(s.max_grade)}">${esc(t(gl.en, gl.vi))}</span>`);
@@ -1804,7 +1975,7 @@
     if (typeof w.open === "boolean") {
       pills.push(w.open
         ? `<span class="badge status-live">${esc(t("Open Way", "Công Khai"))}</span>`
-        : `<span class="badge status-soon">${esc(t("Secret Way", "Bí Truyền"))}</span>`
+        : `<span class="badge badge-brass">${esc(t("Secret Way", "Bí Truyền"))}</span>`
       );
     }
     for (const el of (w.elements || [])) pills.push(elPillHtml(el));
@@ -1844,7 +2015,7 @@
     const ruleTxt = pick(ef.rule);
     const pills = [];
     if (ef.conditional) {
-      pills.push(`<span class="badge status-soon">${esc(t("Conditional", "Điều Kiện"))}</span>`);
+      pills.push(`<span class="badge badge-brass">${esc(t("Conditional", "Điều Kiện"))}</span>`);
     }
     return (
       renderHeader({
@@ -1914,9 +2085,12 @@
       );
     }
 
-    const portraitPath = ch.portrait && ch.portrait.path ? ch.portrait.path : "";
+    const portraitPath = typeof ch.portrait === "string"
+      ? ch.portrait
+      : (ch.portrait && ch.portrait.path ? ch.portrait.path : "");
     const pills = [];
-    if (ch.realm) pills.push(realmBadgeHtml(ch.realm.index != null ? ch.realm.index : ch.realm.id, ch.realm.stage));
+    const rm = extractRealm(ch.realm);
+    if (rm) pills.push(realmBadgeHtml(rm.idOrIdx, rm.stage));
     if (ch.kind === "beast") {
       pills.push(`<span class="badge tier-beast">${esc(t("Spirit Beast", "Linh Thú"))}</span>`);
     } else if (ch.tier) {
@@ -1925,8 +2099,22 @@
     if (ch.alive === false) pills.push(`<span class="badge status-dead">${esc(t("Deceased", "Đã Mất"))}</span>`);
 
     const kv = [];
-    if (ch.sect && ch.sect.name) kv.push({ k: t("Sect", "Tông Môn"), v: ch.sect.name });
-    else if (ch.owner && ch.owner.name) kv.push({ k: t("Owner", "Chủ Nhân"), v: ch.owner.name });
+    let sectName = "";
+    if (ch.sect && typeof ch.sect === "object" && ch.sect.name) {
+      sectName = ch.sect.name;
+    } else if (typeof ch.sect === "string" && ch.sect) {
+      const sRec = idx.sects.get(ch.sect);
+      sectName = (sRec && sRec.name) || cleanIdLabel(ch.sect);
+    }
+    let ownerName = "";
+    if (ch.owner && typeof ch.owner === "object" && ch.owner.name) {
+      ownerName = ch.owner.name;
+    } else if (typeof ch.owner === "string" && ch.owner) {
+      const oRec = idx.chars.get(ch.owner);
+      ownerName = (oRec && (oRec.name || oRec.n)) || cleanIdLabel(ch.owner);
+    }
+    if (sectName) kv.push({ k: t("Sect", "Tông Môn"), v: sectName });
+    else if (ownerName) kv.push({ k: t("Owner", "Chủ Nhân"), v: ownerName });
     if (ch.rating && ch.rating.power != null) kv.push({ k: t("Power", "Chiến Lực"), v: fmtPower(ch.rating.power) });
     if (ch.rating && ch.rating.global_rank != null) kv.push({ k: t("Rank", "Hạng"), v: `#${ch.rating.global_rank}` });
 
@@ -2293,6 +2481,7 @@
       if (extra.sub) out += ` data-entity-sub="${esc(extra.sub)}"`;
       if (extra.hint) out += ` data-entity-hint="${esc(extra.hint)}"`;
       if (extra.link) out += ` data-entity-link="1"`;
+      if (extra.direct) out += ` data-entity-direct="1"`;
     }
     return out;
   }
@@ -2301,7 +2490,7 @@
     const o = opts || {};
     const href = o.href != null ? o.href : url(type, id);
     const cls = o.className ? `entity-ref-link ${o.className}` : "entity-ref-link";
-    const attrStr = attrs(type, id, { sub: o.sub, hint: o.hint, link: o.link });
+    const attrStr = attrs(type, id, { sub: o.sub, hint: o.hint, link: o.link, direct: o.direct });
     const inner = (labelHtml != null && labelHtml !== "") ? String(labelHtml) : esc(String(id || ""));
     const arrowHtml = o.arrow ? `<span class="entity-ref-arrow" aria-hidden="true">↗</span>` : "";
     const aria = o.ariaLabel ? ` aria-label="${esc(o.ariaLabel)}"` : "";
@@ -2327,7 +2516,7 @@
     return `<a class="${esc(cls)}" href="${esc(href)}" ${attrStr}${targetAttr} aria-label="${esc(aria)}">${esc(glyph)}</a>`;
   }
 
-  /* ---- Delegated Floating Tooltip Controller ---- */
+  /* ---- Delegated Floating Tooltip & Touch Bottom Sheet Controller ---- */
 
   let _el = null;
   let _activeTrigger = null;
@@ -2336,8 +2525,45 @@
   let _visible = false;
   let _lastHideTs = 0;
   let _lastPointer = { x: 0, y: 0 };
+  let _lastPointerType = "";
+  let _lastTouchTs = 0;
+  let _lastMouseTs = 0;
   let _rafId = 0;
   let _initialized = false;
+
+  // Touch Bottom Sheet state
+  let _sheetEl = null;
+  let _sheetBackdropEl = null;
+  let _sheetOpen = false;
+  let _sheetTrigger = null;
+  let _sheetMeta = null;
+  let _sheetPrevFocus = null;
+  let _swipeStartY = 0;
+  let _swipeDeltaY = 0;
+  let _swipeActive = false;
+  let _swipeFromChrome = false;
+
+  function renderLoadingHtml(type) {
+    const nt = normType(type);
+    const kl = KIND_LABELS[nt];
+    const kindTxt = kl ? t(kl.en, kl.vi) : "";
+    const msg = kindTxt
+      ? t(`Loading ${kindTxt}…`, `Đang tải ${kindTxt}…`)
+      : t("Loading details…", "Đang tải thông tin…");
+    return `<div class="et-loading" role="status" aria-live="polite"><span class="site-loading-dot" aria-hidden="true"></span><span>${esc(msg)}</span></div>`;
+  }
+
+  function renderFallbackHtml(type, id, trigger, sub) {
+    const nt = normType(type);
+    const kl = KIND_LABELS[nt];
+    const label = (trigger && trigger.textContent ? trigger.textContent.replace(/[↗→×]+/g, "").trim() : "") || cleanIdLabel(id);
+    return renderHeader({
+      iconHtml: renderIconHtml("", "道", { swatchColor: "#d9a85a" }),
+      title: label,
+      extraSub: sub || "",
+      kindLabel: kl ? t(kl.en, kl.vi) : cleanIdLabel(nt)
+    });
+  }
 
   function ensureTooltipEl() {
     if (typeof document === "undefined" || !document.body) return null;
@@ -2350,6 +2576,253 @@
     document.body.appendChild(div);
     _el = div;
     return _el;
+  }
+
+  function ensureSheetEls() {
+    if (typeof document === "undefined" || !document.body) return null;
+    if (_sheetEl && _sheetBackdropEl && document.body.contains(_sheetEl) && document.body.contains(_sheetBackdropEl)) {
+      return { sheet: _sheetEl, backdrop: _sheetBackdropEl };
+    }
+    const backdrop = document.createElement("div");
+    backdrop.id = "siteEntitySheetBackdrop";
+    backdrop.className = "entity-sheet-backdrop";
+    backdrop.setAttribute("aria-hidden", "true");
+    backdrop.addEventListener("click", closeSheet);
+
+    const sheet = document.createElement("div");
+    sheet.id = "siteEntitySheet";
+    sheet.className = "entity-sheet";
+    sheet.setAttribute("role", "dialog");
+    sheet.setAttribute("aria-modal", "true");
+    sheet.setAttribute("aria-hidden", "true");
+    sheet.setAttribute("aria-label", t("Entity details", "Chi tiết mục lục"));
+    sheet.innerHTML = `
+      <div class="entity-sheet-chrome">
+        <div class="entity-sheet-handle" aria-hidden="true"></div>
+        <button type="button" class="entity-sheet-close" id="siteEntitySheetClose" aria-label="${esc(t("Close", "Đóng"))}">&times;</button>
+      </div>
+      <div class="entity-sheet-body" id="siteEntitySheetBody"></div>
+      <div class="entity-sheet-foot" id="siteEntitySheetFoot"></div>
+    `;
+
+    document.body.appendChild(backdrop);
+    document.body.appendChild(sheet);
+
+    const closeBtn = sheet.querySelector("#siteEntitySheetClose");
+    if (closeBtn) closeBtn.addEventListener("click", closeSheet);
+
+    // Swipe-down to dismiss (deltaY > 64px when body scrollTop === 0 or started on chrome)
+    sheet.addEventListener("touchstart", (ev) => {
+      if (!_sheetOpen || !ev.touches || ev.touches.length !== 1) return;
+      const bodyEl = sheet.querySelector("#siteEntitySheetBody");
+      const fromChrome = Boolean(ev.target && ev.target.closest && ev.target.closest(".entity-sheet-chrome"));
+      const atTop = !bodyEl || bodyEl.scrollTop <= 0;
+      _swipeFromChrome = fromChrome;
+      _swipeActive = fromChrome || atTop;
+      _swipeStartY = ev.touches[0].clientY;
+      _swipeDeltaY = 0;
+    }, { passive: true });
+
+    sheet.addEventListener("touchmove", (ev) => {
+      if (!_sheetOpen || !_swipeActive || !ev.touches || ev.touches.length !== 1) return;
+      const bodyEl = sheet.querySelector("#siteEntitySheetBody");
+      const dy = ev.touches[0].clientY - _swipeStartY;
+      if (dy > 0 && (_swipeFromChrome || !bodyEl || bodyEl.scrollTop <= 0)) {
+        _swipeDeltaY = dy;
+        sheet.style.transition = "none";
+        sheet.style.transform = `translateY(${Math.round(dy * 0.68)}px)`;
+      } else if (dy < 0) {
+        _swipeDeltaY = 0;
+        sheet.style.transform = "";
+        sheet.style.transition = "";
+      }
+    }, { passive: true });
+
+    const finishSwipe = () => {
+      if (!_swipeActive) return;
+      const dragged = _swipeDeltaY;
+      _swipeActive = false;
+      _swipeFromChrome = false;
+      _swipeDeltaY = 0;
+      sheet.style.transition = "";
+      sheet.style.transform = "";
+      if (dragged > 64) {
+        closeSheet();
+      }
+    };
+    sheet.addEventListener("touchend", finishSwipe, { passive: true });
+    sheet.addEventListener("touchcancel", finishSwipe, { passive: true });
+
+    _sheetBackdropEl = backdrop;
+    _sheetEl = sheet;
+    return { sheet, backdrop };
+  }
+
+  function renderSheetFooter() {
+    if (!_sheetEl || !_sheetMeta) return;
+    const footEl = _sheetEl.querySelector("#siteEntitySheetFoot");
+    if (!footEl) return;
+    const { type, id, href, target, isDirectAction } = _sheetMeta;
+    const resolvedHref = href || url(type, id);
+    const closeLabel = t("Close", "Đóng");
+
+    let primaryHtml = "";
+    if (isDirectAction && _sheetTrigger) {
+      primaryHtml = `<button type="button" class="btn btn-brass entity-sheet-cta" id="siteEntitySheetAction">${esc(t("Open Full Entry →", "Mở chi tiết →"))}</button>`;
+    } else if (resolvedHref) {
+      const targetAttr = target ? ` target="${esc(target)}"${target === "_blank" ? ' rel="noopener"' : ""}` : "";
+      primaryHtml = `<a class="btn btn-brass entity-sheet-cta" id="siteEntitySheetAction" href="${esc(resolvedHref)}"${targetAttr}>${esc(t("Open Full Entry ↗", "Mở trang chi tiết ↗"))}</a>`;
+    }
+
+    footEl.innerHTML = `${primaryHtml}<button type="button" class="btn entity-sheet-dismiss" id="siteEntitySheetDismiss">${esc(closeLabel)}</button>`;
+
+    const dismissBtn = footEl.querySelector("#siteEntitySheetDismiss");
+    if (dismissBtn) dismissBtn.addEventListener("click", closeSheet);
+
+    const actionEl = footEl.querySelector("#siteEntitySheetAction");
+    if (actionEl) {
+      if (isDirectAction && _sheetTrigger) {
+        actionEl.addEventListener("click", () => {
+          const orig = _sheetTrigger;
+          closeSheet();
+          if (orig && typeof orig.click === "function") {
+            const hadDirect = orig.hasAttribute("data-entity-direct");
+            orig.setAttribute("data-entity-direct", "1");
+            try {
+              orig.click();
+            } finally {
+              if (!hadDirect) orig.removeAttribute("data-entity-direct");
+            }
+          }
+        });
+      } else {
+        actionEl.addEventListener("click", () => {
+          closeSheet();
+        });
+      }
+    }
+  }
+
+  function populateSheetContent() {
+    if (!_sheetEl || !_sheetMeta) return;
+    const bodyEl = _sheetEl.querySelector("#siteEntitySheetBody");
+    const closeBtn = _sheetEl.querySelector("#siteEntitySheetClose");
+    if (!bodyEl) return;
+    if (closeBtn) closeBtn.setAttribute("aria-label", t("Close", "Đóng"));
+    _sheetEl.setAttribute("aria-label", t("Entity details", "Chi tiết mục lục"));
+
+    const { type, id, sub } = _sheetMeta;
+    const html = renderHtml(type, id, { sub, showFooter: false });
+    if (html) {
+      bodyEl.innerHTML = html;
+      renderSheetFooter();
+      return;
+    }
+
+    if (needsBundleLoad(type, id)) {
+      bodyEl.innerHTML = renderLoadingHtml(type);
+      renderSheetFooter();
+      const snapshotMeta = _sheetMeta;
+      ensureBundleForType(type).then(() => {
+        if (!_sheetOpen || _sheetMeta !== snapshotMeta) return;
+        const loadedHtml = renderHtml(type, id, { sub, showFooter: false });
+        bodyEl.innerHTML = loadedHtml || renderFallbackHtml(type, id, _sheetTrigger, sub);
+        renderSheetFooter();
+      });
+      return;
+    }
+
+    bodyEl.innerHTML = renderFallbackHtml(type, id, _sheetTrigger, sub);
+    renderSheetFooter();
+  }
+
+  function openSheet(type, id, opts) {
+    if (!type || id == null || id === "") return;
+    const els = ensureSheetEls();
+    if (!els) return;
+    hide();
+    const o = opts || {};
+    const trig = o.trigger || null;
+    _sheetPrevFocus = (typeof document !== "undefined" && document.activeElement && document.activeElement !== document.body)
+      ? document.activeElement
+      : trig;
+    _sheetTrigger = trig;
+    _sheetMeta = {
+      type,
+      id: String(id),
+      sub: o.sub || "",
+      href: o.href || "",
+      target: o.target || "",
+      isDirectAction: Boolean(o.isDirectAction)
+    };
+    _sheetOpen = true;
+    els.sheet.setAttribute("data-et-type", normType(type));
+    els.sheet.setAttribute("aria-hidden", "false");
+    els.backdrop.setAttribute("aria-hidden", "false");
+    els.backdrop.classList.add("open");
+    els.sheet.classList.add("open");
+    if (document.body) document.body.classList.add("sheet-open");
+
+    const bodyEl = els.sheet.querySelector("#siteEntitySheetBody");
+    if (bodyEl) bodyEl.scrollTop = 0;
+
+    populateSheetContent();
+
+    const closeBtn = els.sheet.querySelector("#siteEntitySheetClose");
+    if (closeBtn) setTimeout(() => closeBtn.focus(), 10);
+  }
+
+  function openSheetForTrigger(trigger) {
+    if (!trigger) return;
+    const type = trigger.getAttribute("data-entity-type");
+    const id = trigger.getAttribute("data-entity-id");
+    if (!type || id == null || id === "") return;
+    const sub = trigger.getAttribute("data-entity-sub") || "";
+    const isLink = trigger.tagName === "A";
+    const href = isLink ? (trigger.getAttribute("href") || "") : "";
+    const target = isLink ? (trigger.getAttribute("target") || "") : "";
+    const isJump = trigger.hasAttribute("data-jump") || (!isLink && trigger.tagName === "BUTTON");
+    openSheet(type, id, {
+      trigger,
+      sub,
+      href,
+      target,
+      isDirectAction: isJump
+    });
+  }
+
+  function closeSheet() {
+    if (!_sheetOpen) return;
+    _sheetOpen = false;
+    if (_sheetEl) {
+      _sheetEl.classList.remove("open");
+      _sheetEl.setAttribute("aria-hidden", "true");
+      _sheetEl.style.transform = "";
+      _sheetEl.style.transition = "";
+    }
+    if (_sheetBackdropEl) {
+      _sheetBackdropEl.classList.remove("open");
+      _sheetBackdropEl.setAttribute("aria-hidden", "true");
+    }
+    if (typeof document !== "undefined" && document.body) {
+      document.body.classList.remove("sheet-open");
+    }
+    const prev = _sheetPrevFocus;
+    _sheetPrevFocus = null;
+    _sheetTrigger = null;
+    _sheetMeta = null;
+    if (prev && typeof prev.focus === "function" && typeof document !== "undefined" && document.body && document.body.contains(prev)) {
+      prev.focus();
+    }
+  }
+
+  function isTouchInteraction(ev) {
+    const now = Date.now();
+    if (ev && ev.pointerType === "touch") return true;
+    if (_lastPointerType === "touch" && (now - _lastTouchTs < 1200)) return true;
+    if (_lastPointerType === "mouse" && (now - _lastMouseTs < 800)) return false;
+    if (typeof global.matchMedia === "function" && global.matchMedia("(hover: none)").matches) return true;
+    return false;
   }
 
   function positionAtPoint(x, y) {
@@ -2415,7 +2888,8 @@
     const isLink = trigger.tagName === "A" || trigger.getAttribute("data-entity-link") === "1";
 
     const html = renderHtml(type, id, { sub, hint, showFooter: isLink });
-    if (!html) {
+    const needLoad = !html && needsBundleLoad(type, id);
+    if (!html && !needLoad) {
       hide();
       return;
     }
@@ -2423,7 +2897,7 @@
     const el = ensureTooltipEl();
     if (!el) return;
 
-    el.innerHTML = html;
+    el.innerHTML = html || renderLoadingHtml(type);
     el.setAttribute("data-et-type", normType(type));
     el.setAttribute("aria-hidden", "false");
     el.classList.add("is-visible");
@@ -2431,10 +2905,26 @@
     _pendingTrigger = null;
     _visible = true;
 
-    if (mode === "focus") {
-      positionAtRect(trigger.getBoundingClientRect());
-    } else {
-      positionAtPoint(_lastPointer.x, _lastPointer.y);
+    const reposition = () => {
+      if (mode === "focus") {
+        positionAtRect(trigger.getBoundingClientRect());
+      } else {
+        positionAtPoint(_lastPointer.x, _lastPointer.y);
+      }
+    };
+    reposition();
+
+    if (needLoad) {
+      ensureBundleForType(type).then(() => {
+        if (!_visible || _activeTrigger !== trigger) return;
+        const loadedHtml = renderHtml(type, id, { sub, hint, showFooter: isLink });
+        if (!loadedHtml) {
+          hide();
+          return;
+        }
+        el.innerHTML = loadedHtml;
+        reposition();
+      });
     }
   }
 
@@ -2519,6 +3009,15 @@
   }
 
   function onFocusIn(ev) {
+    const now = Date.now();
+    if (_lastPointerType === "touch" && (now - _lastTouchTs < 1200)) return;
+    if (typeof global.matchMedia === "function" && global.matchMedia("(hover: none)").matches) {
+      try {
+        if (!ev.target || !ev.target.matches || !ev.target.matches(":focus-visible")) return;
+      } catch (_) {
+        return;
+      }
+    }
     const trig = findTrigger(ev.target);
     if (!trig) return;
     if (_openTimer) {
@@ -2539,8 +3038,15 @@
   }
 
   function onKeyDown(ev) {
-    if (ev.key === "Escape" && (_visible || _openTimer)) {
-      hide();
+    if (ev.key === "Escape") {
+      if (_sheetOpen) {
+        ev.stopPropagation();
+        closeSheet();
+        return;
+      }
+      if (_visible || _openTimer) {
+        hide();
+      }
     }
   }
 
@@ -2548,8 +3054,37 @@
     if (_visible || _openTimer) hide();
   }
 
-  function onPointerDown() {
+  function onPointerDown(ev) {
+    if (ev && ev.pointerType) {
+      _lastPointerType = ev.pointerType;
+      if (ev.pointerType === "touch") _lastTouchTs = Date.now();
+      else if (ev.pointerType === "mouse") _lastMouseTs = Date.now();
+    }
     if (_visible || _openTimer) hide();
+  }
+
+  function onClickCapture(ev) {
+    if (!ev || ev.defaultPrevented) return;
+    if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
+    if (!isTouchInteraction(ev)) return;
+    const trig = findTrigger(ev.target);
+    if (!trig) return;
+    if (trig.getAttribute("data-entity-direct") === "1") return;
+    if (
+      trig.classList.contains("char-card") ||
+      trig.classList.contains("card") ||
+      (trig.closest && trig.closest(".site-nav, .site-drawer, .entity-sheet"))
+    ) {
+      return;
+    }
+    const type = trig.getAttribute("data-entity-type");
+    const id = trig.getAttribute("data-entity-id");
+    if (!type || id == null || id === "") return;
+    if (!canResolve(type, id) && !bundleKeyForType(type)) return;
+
+    ev.preventDefault();
+    ev.stopPropagation();
+    openSheetForTrigger(trig);
   }
 
   function initListeners() {
@@ -2559,15 +3094,19 @@
     document.addEventListener("pointermove", onPointerMove, { passive: true });
     document.addEventListener("pointerout", onPointerOut, true);
     document.addEventListener("pointerdown", onPointerDown, true);
+    document.addEventListener("click", onClickCapture, true);
     document.addEventListener("focusin", onFocusIn, true);
     document.addEventListener("focusout", onFocusOut, true);
     document.addEventListener("scroll", onScroll, true);
-    document.addEventListener("keydown", onKeyDown);
+    document.addEventListener("keydown", onKeyDown, true);
     if (typeof global.addEventListener === "function") {
       global.addEventListener("blur", hide);
       global.addEventListener("site:langchange", () => {
         if (_visible && _activeTrigger) {
           showForTrigger(_activeTrigger, "pointer");
+        }
+        if (_sheetOpen) {
+          populateSheetContent();
         }
       });
     }
@@ -2590,6 +3129,9 @@
     infoBtnHtml,
     renderHtml,
     canResolve,
+    ensureBundleForType,
+    openSheet,
+    closeSheet,
     refreshIndexes,
     hide
   };

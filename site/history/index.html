@@ -125,7 +125,7 @@
 .chron-subbar {
   position: sticky;
   top: var(--nav-height);
-  z-index: 40;
+  z-index: var(--z-subbar);
   background: var(--bg-elev);
   border-bottom: 1px solid var(--border);
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.22);
@@ -210,7 +210,7 @@
   overflow: hidden;
 }
 
-/* Left: Continent 11 Interactive Map Canvas */
+/* Left: Interactive Chronicle Map Canvas */
 .atlas-stage-col {
   position: relative;
   display: flex;
@@ -586,7 +586,6 @@
 }
 .legend-item { display: inline-flex; align-items: center; gap: 4px; }
 .legend-dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
-.legend-diamond { width: 6px; height: 6px; transform: rotate(45deg); display: inline-block; }
 
 /* Live Continent Sovereignty Stacked Bar */
 .sovereignty-dock {
@@ -1527,11 +1526,6 @@ button.minor-lord-btn:hover {
   line-height: 1.58;
   color: var(--text);
 }
-.region-pills-grid {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-}
 
 /* ==========================================================================
  * Slide-Over Sect Dossier Drawer
@@ -1540,7 +1534,7 @@ button.minor-lord-btn:hover {
   display: none;
   position: fixed;
   inset: 0;
-  z-index: 88;
+  z-index: var(--z-sheet-backdrop);
   background: rgba(8, 6, 4, 0.66);
   backdrop-filter: blur(3px);
 }
@@ -1553,7 +1547,7 @@ button.minor-lord-btn:hover {
   right: 0;
   bottom: 0;
   width: min(560px, 96vw);
-  z-index: 92;
+  z-index: var(--z-dossier);
   background: var(--bg-elev);
   border-left: 1px solid var(--brass-border);
   box-shadow: -12px 0 42px rgba(0, 0, 0, 0.6);
@@ -1649,6 +1643,116 @@ button.minor-lord-btn:hover {
   .great-grid { grid-template-columns: 1fr; }
   .era-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .chron-hero-watermark { display: none; }
+
+  /* 1-row sticky mode switcher */
+  .chron-subbar-inner { padding: 6px 10px; }
+  .mode-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; width: 100%; }
+  .mode-tab { justify-content: center; gap: 5px; min-height: 44px; min-width: 0; padding: 4px 6px; white-space: nowrap; }
+  .mode-tab-full { display: none; }
+  .subbar-year-pill { display: none; }
+
+  /* Play/Speed row above Stop-On selector, never wider than the dock */
+  .scrubber-dock { padding: 8px 10px 10px; }
+  .scrubber-play-group { display: flex; width: 100%; }
+  .scrubber-play-group > .btn { flex: 1 1 auto; }
+  .scrubber-play-opts {
+    display: flex;
+    width: 100%;
+    padding: 6px 0 0;
+    border-left: none;
+    border-top: 1px solid var(--border);
+  }
+  .scrubber-play-opts .scrubber-filter-select { flex: 1 1 100%; min-width: 0; }
+  .scrubber-play-opts .scrubber-toggle-pill { flex: 1 1 auto; justify-content: center; }
+}
+
+.mode-tab-short { display: none; }
+.map-year-hud {
+  display: none;
+  position: absolute;
+  top: 60px;
+  left: 8px;
+  z-index: 12;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(21, 17, 14, 0.88);
+  border: 1px solid var(--brass-border);
+  color: var(--brass-bright);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  pointer-events: none;
+}
+[data-theme="light"] .map-year-hud { background: rgba(251, 247, 239, 0.94); color: var(--brass); }
+.atlas-layers-trigger { display: none; }
+@media (max-width: 680px) {
+  .mode-tab-short { display: inline; }
+  .map-year-hud { display: inline-flex; }
+}
+
+@media (max-width: 768px) {
+  /* Single top row: [Paper | Relief] + Layers popover; zoom docks bottom-right */
+  .atlas-toolbar { top: 8px; right: 8px; bottom: 8px; left: 8px; flex-wrap: nowrap; align-items: flex-start; }
+  .atlas-layers-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 50px;
+    padding: 0 14px;
+    border-radius: 8px;
+    background: rgba(21, 17, 14, 0.9);
+    border: 1px solid var(--border-strong);
+    color: var(--text);
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    pointer-events: auto;
+  }
+  [data-theme="light"] .atlas-layers-trigger { background: rgba(251, 247, 239, 0.94); }
+  .atlas-layers-trigger[aria-expanded="true"] { border-color: var(--brass-border); color: var(--brass); }
+  .atlas-layers-group {
+    display: none;
+    position: absolute;
+    top: 56px;
+    right: 0;
+    width: min(210px, 100%);
+    max-height: calc(100% - 56px);
+    overflow-y: auto;
+    flex-direction: column;
+    align-items: stretch;
+    z-index: 2;
+  }
+  .atlas-layers-group.open { display: flex; }
+  .atlas-layers-group .atlas-tool-btn { text-align: left; flex: 0 0 auto; }
+  .atlas-zoom-group { position: absolute; right: 0; bottom: 0; }
+  .atlas-legend { right: 8px; left: auto; bottom: 66px; max-width: calc(100% - 16px); font-size: 11px; }
+  .carto-hover-chip { left: 8px; bottom: 100px; }
+  .zoom-limit-badge { top: 64px; right: 8px; }
+  .sov-bar { height: 28px; }
+  .sov-head { flex-wrap: wrap; row-gap: 1px; }
+  .sov-title-han { white-space: nowrap; }
+  .sov-readout { max-width: 100%; }
+  .chron-eyebrow { flex-wrap: wrap; row-gap: 2px; border-radius: 12px; }
+  .chron-eyebrow > span { white-space: nowrap; }
+}
+
+@media (pointer: coarse), (max-width: 768px) {
+  .atlas-tool-btn { min-width: 40px; min-height: 40px; font-size: 12px; }
+  .atlas-zoom-readout { min-width: 38px; }
+  .scrubber-toggle-pill,
+  .scrubber-filter-select,
+  .reader-search,
+  .cat-chip,
+  .chron-kpi,
+  .carto-hover-link { min-height: 40px; }
+  .scrubber-play-group .btn-xs,
+  .reader-controls .btn-xs,
+  .tl-controls .btn-xs,
+  .event-callout-actions .btn,
+  .sect-drawer .btn-xs { min-height: 40px; min-width: 40px; }
+  .cat-chip { padding: 4px 11px; }
+  .scrubber-range { height: 40px; }
+  .era-btn { min-height: 44px; justify-content: center; }
 }
 </style>
 </head>
@@ -1668,9 +1772,9 @@ button.minor-lord-btn:hover {
           <span data-i18n-en="World History &amp; " data-i18n-vi="Thế Giới Sử &amp; ">World History &amp; </span><span class="accent" data-i18n-en="Sects Chronicle" data-i18n-vi="Tông Môn Chí">Sects Chronicle</span>
         </h1>
         <p class="chron-hero-sub"
-           data-i18n-en="Twelve centuries of the Thiên Nguyên calendar across Continent 11 — from the first opening of Phù Tang Cảnh to the eve of Year 1,200, charting the rise of the Seven Great Sects, the fall of eleven ancient houses, sixteen wars, and 965 regional annals."
-           data-i18n-vi="Mười hai thế kỷ lịch Thiên Nguyên trên Đại Lục 11 — từ lần khai mở đầu tiên của Phù Tang Cảnh đến trước thềm năm 1.200, ghi lại sự hưng thịnh của Thất Đại Tông Môn, sự diệt vong của mười một cổ tông, mười sáu cuộc chiến và 965 biên niên sử địa phương.">
-          Twelve centuries of the Thiên Nguyên calendar across Continent 11 — from the first opening of Phù Tang Cảnh to the eve of Year 1,200, charting the rise of the Seven Great Sects, the fall of eleven ancient houses, sixteen wars, and 965 regional annals.
+           data-i18n-en="Twelve centuries of the Thiên Nguyên calendar across the Cultivation Continent — from the first opening of Phù Tang Cảnh to the eve of Year 1,200, charting the rise of the Seven Great Sects, the fall of eleven ancient houses, sixteen wars, and {events} chronicle entries."
+           data-i18n-vi="Mười hai thế kỷ lịch Thiên Nguyên trên Đại Lục Tu Tiên — từ lần khai mở đầu tiên của Phù Tang Cảnh đến trước thềm năm 1.200, ghi lại sự hưng thịnh của Thất Đại Tông Môn, sự diệt vong của mười một cổ tông, mười sáu cuộc chiến và {events} mục biên niên sử.">
+          Twelve centuries of the Thiên Nguyên calendar across the Cultivation Continent — from the first opening of Phù Tang Cảnh to the eve of Year 1,200, charting the rise of the Seven Great Sects, the fall of eleven ancient houses, sixteen wars, and every recorded annal.
         </p>
       </div>
     </div>
@@ -1684,15 +1788,18 @@ button.minor-lord-btn:hover {
     <div class="mode-tabs" role="tablist" aria-label="Chronicle views">
       <button type="button" class="mode-tab active" data-tab="map" role="tab" aria-selected="true">
         <span class="mode-tab-han">輿圖</span>
-        <span data-i18n-en="Interactive Chronicle Map" data-i18n-vi="Bản Đồ Biên Niên">Interactive Chronicle Map</span>
+        <span class="mode-tab-full" data-i18n-en="Interactive Chronicle Map" data-i18n-vi="Bản Đồ Biên Niên">Interactive Chronicle Map</span>
+        <span class="mode-tab-short" data-i18n-en="Map" data-i18n-vi="Bản Đồ">Map</span>
       </button>
       <button type="button" class="mode-tab" data-tab="sects" role="tab" aria-selected="false">
         <span class="mode-tab-han">宗門</span>
-        <span data-i18n-en="Sects Directory" data-i18n-vi="Danh Lục Tông Môn">Sects Directory</span>
+        <span class="mode-tab-full" data-i18n-en="Sects Directory" data-i18n-vi="Danh Lục Tông Môn">Sects Directory</span>
+        <span class="mode-tab-short" data-i18n-en="Sects" data-i18n-vi="Tông Môn">Sects</span>
       </button>
       <button type="button" class="mode-tab" data-tab="timeline" role="tab" aria-selected="false">
         <span class="mode-tab-han">編年</span>
-        <span data-i18n-en="Timeline &amp; Regional Annals" data-i18n-vi="Biên Niên &amp; Châu Chí">Timeline &amp; Regional Annals</span>
+        <span class="mode-tab-full" data-i18n-en="Timeline &amp; Regional Annals" data-i18n-vi="Biên Niên &amp; Châu Chí">Timeline &amp; Regional Annals</span>
+        <span class="mode-tab-short" data-i18n-en="Timeline" data-i18n-vi="Biên Niên">Timeline</span>
       </button>
     </div>
     <div class="subbar-year-pill" id="subbarYearPill"></div>
@@ -1705,14 +1812,17 @@ button.minor-lord-btn:hover {
 <section id="panel-map" class="mode-panel active">
   <div class="atlas-shell">
     <div class="atlas-split">
-      <!-- Left: Interactive Continent 11 Map -->
+      <!-- Left: Interactive Cultivation Continent Map -->
       <div class="atlas-stage-col" id="atlasStageCol">
         <div class="atlas-toolbar">
           <div class="atlas-toolbar-group" role="group" aria-label="Map style">
             <button type="button" class="atlas-tool-btn active" data-map-style="paper" data-i18n-en="Paper (HD)" data-i18n-vi="Bản Đồ Giấy (HD)">Paper (HD)</button>
             <button type="button" class="atlas-tool-btn" data-map-style="relief" data-i18n-en="Relief (HD)" data-i18n-vi="Địa Hình (HD)">Relief (HD)</button>
           </div>
-          <div class="atlas-toolbar-group" role="group" aria-label="Map layers">
+          <button type="button" class="atlas-layers-trigger" id="atlasLayersBtn" aria-haspopup="true" aria-expanded="false" aria-controls="atlasLayersGroup">
+            <span data-i18n-en="Layers" data-i18n-vi="Lớp">Layers</span> <span aria-hidden="true">&#9662;</span>
+          </button>
+          <div class="atlas-toolbar-group atlas-layers-group" id="atlasLayersGroup" role="group" aria-label="Map layers">
             <button type="button" class="atlas-tool-btn active" id="toggleSectBordersLayer" data-i18n-en="Sect Borders" data-i18n-vi="Biên Giới Tông">Sect Borders</button>
             <button type="button" class="atlas-tool-btn active" id="toggleWashLayer" data-i18n-en="Territory Wash" data-i18n-vi="Màu Lãnh Thổ">Territory Wash</button>
             <button type="button" class="atlas-tool-btn active" id="toggleRegionBordersLayer" data-i18n-en="Region Lines" data-i18n-vi="Ranh Châu Vực">Region Lines</button>
@@ -1720,7 +1830,7 @@ button.minor-lord-btn:hover {
             <button type="button" class="atlas-tool-btn active" id="toggleSeatsLayer" data-i18n-en="Sect Seats" data-i18n-vi="Sơn Môn">Sect Seats</button>
             <button type="button" class="atlas-tool-btn active" id="toggleEventsLayer" data-i18n-en="Events" data-i18n-vi="Sự Kiện">Events</button>
           </div>
-          <div class="atlas-toolbar-group" role="group" aria-label="Zoom controls">
+          <div class="atlas-toolbar-group atlas-zoom-group" role="group" aria-label="Zoom controls">
             <button type="button" class="atlas-tool-btn" id="zoomOutBtn" title="Zoom out">−</button>
             <span class="atlas-zoom-readout" id="zoomReadout">100%</span>
             <span class="atlas-hd-tag" id="zoomHdTag" title="48px/tile HD tiles streaming">HD</span>
@@ -1731,8 +1841,10 @@ button.minor-lord-btn:hover {
 
         <div class="zoom-limit-badge" id="zoomLimitBadge" aria-live="polite"></div>
 
+        <div class="map-year-hud" id="mapYearHud" aria-hidden="true"></div>
+
         <div class="atlas-viewport" id="atlasViewport">
-          <canvas id="atlasCanvas" class="atlas-canvas" aria-label="Continent 11 Chronicle Map"></canvas>
+          <canvas id="atlasCanvas" class="atlas-canvas" aria-label="Cultivation Continent Chronicle Map"></canvas>
           <div class="atlas-tooltip" id="atlasTooltip"></div>
         </div>
 
@@ -1789,11 +1901,11 @@ button.minor-lord-btn:hover {
       <div class="sov-head">
         <span class="sov-title">
           <span class="sov-title-han">九州版圖</span>
-          <span data-i18n-en="Continent 11 Sovereignty" data-i18n-vi="Cương Thổ Đại Lục 11">Continent 11 Sovereignty</span>
+          <span data-i18n-en="Cultivation Continent Sovereignty" data-i18n-vi="Cương Thổ Đại Lục Tu Tiên">Cultivation Continent Sovereignty</span>
         </span>
         <span class="sov-readout" id="sovReadout"></span>
       </div>
-      <div class="sov-bar" id="sovereigntyBar" role="region" aria-label="Continent 11 territory share by sect"></div>
+      <div class="sov-bar" id="sovereigntyBar" role="region" aria-label="Cultivation Continent territory share by sect"></div>
     </div>
 
     <!-- Bottom Docked Year Scrubber & Era Bar -->
@@ -1840,9 +1952,9 @@ button.minor-lord-btn:hover {
         <span class="dir-section-han">七大宗門</span>
       </h2>
       <span class="dir-section-desc"
-            data-i18n-en="Sovereign powers governing the twenty regions of Continent 11 in Year 1,200."
-            data-i18n-vi="Bảy đại thế lực chấp chưởng hai mươi châu vực Đại Lục 11 vào năm 1.200.">
-        Sovereign powers governing the twenty regions of Continent 11 in Year 1,200.
+            data-i18n-en="Sovereign powers governing the twenty regions of the Cultivation Continent in Year 1,200."
+            data-i18n-vi="Bảy đại thế lực chấp chưởng hai mươi châu vực Đại Lục Tu Tiên vào năm 1.200.">
+        Sovereign powers governing the twenty regions of the Cultivation Continent in Year 1,200.
       </span>
     </div>
     <div class="great-grid" id="greatSectsGrid"></div>
@@ -1905,9 +2017,9 @@ button.minor-lord-btn:hover {
         </div>
         <div class="search-box">
           <input type="text" id="tlSearchInput"
-                 data-i18n-ph-en="Search all 965 chronicle entries, sects, people, places..."
-                 data-i18n-ph-vi="Tìm trong cả 965 biên niên sử, tông môn, nhân vật, địa danh..."
-                 placeholder="Search all 965 chronicle entries, sects, people, places...">
+                 data-i18n-ph-en="Search all {events} chronicle entries, sects, people, places..."
+                 data-i18n-ph-vi="Tìm trong cả {events} biên niên sử, tông môn, nhân vật, địa danh..."
+                 placeholder="Search all chronicle entries, sects, people, places...">
           <button type="button" class="search-clear" id="tlSearchClear">&times;</button>
         </div>
         <select id="tlTierFilter" class="filter-select" aria-label="Filter by tier"></select>
@@ -1940,11 +2052,9 @@ button.minor-lord-btn:hover {
 <script src="../assets/config.js"></script>
 <script src="../assets/shell.js"></script>
 <script src="../assets/entity_tooltip.js"></script>
-<script src="../data/site_meta.js"></script>
 <script src="../data/map_geo.data.js"></script>
 <script src="../assets/world_map.js"></script>
 <script src="../data/history.data.js"></script>
-<script src="../data/codex.data.js"></script>
 <script>
 (function () {
   "use strict";
@@ -1961,40 +2071,23 @@ button.minor-lord-btn:hover {
     return (ET && typeof ET.attrs === "function") ? ET.attrs(type, id, extra) : "";
   }
 
-  // Match History legendary_items keys/names to canonical Codex Named Item IDs
-  const CODEX_NAMED_ITEMS = (window.CODEX_DATA && window.CODEX_DATA.tabs && window.CODEX_DATA.tabs.items && Array.isArray(window.CODEX_DATA.tabs.items.named))
-    ? window.CODEX_DATA.tabs.items.named
-    : [];
-  const CODEX_ITEM_BY_ID = new Map();
-  const CODEX_ITEM_BY_VI = new Map();
-  const CODEX_ITEM_BY_EN = new Map();
-  for (const it of CODEX_NAMED_ITEMS) {
-    if (!it || !it.id) continue;
-    CODEX_ITEM_BY_ID.set(String(it.id), String(it.id));
-    if (it.name && typeof it.name === "object") {
-      if (it.name.vi) CODEX_ITEM_BY_VI.set(String(it.name.vi).trim().toLowerCase(), String(it.id));
-      if (it.name.en) CODEX_ITEM_BY_EN.set(String(it.name.en).trim().toLowerCase(), String(it.id));
-    }
-  }
-  const LEGENDARY_TO_CODEX_ID = Object.create(null);
-  for (const [hk, hv] of Object.entries(D.legendary_items || {})) {
-    const hyph = String(hk).replace(/_/g, "-");
-    let matched = CODEX_ITEM_BY_ID.get(hk) || CODEX_ITEM_BY_ID.get(hyph) || "";
-    if (!matched) {
-      const suffix = "-" + hyph;
-      const hit = CODEX_NAMED_ITEMS.find(it => it && it.id && String(it.id).endsWith(suffix));
-      if (hit) matched = String(hit.id);
-    }
-    if (!matched && hv && hv.name) {
-      matched = CODEX_ITEM_BY_VI.get(String(hv.name).trim().toLowerCase()) || "";
-    }
-    if (!matched && hv && hv.gloss_en) {
-      matched = CODEX_ITEM_BY_EN.get(String(hv.gloss_en).trim().toLowerCase()) || "";
-    }
-    if (matched) LEGENDARY_TO_CODEX_ID[hk] = matched;
-  }
+  // Codex Named Item id is precomputed by export_history.py ("" = no Codex entry)
   function resolveCodexItemId(histKey) {
-    return (histKey && LEGENDARY_TO_CODEX_ID[histKey]) ? LEGENDARY_TO_CODEX_ID[histKey] : "";
+    const item = histKey && D.legendary_items ? D.legendary_items[histKey] : null;
+    return (item && item.codex_id) || "";
+  }
+
+  // Live chronicle counts (never hardcode: they move with every data export)
+  const EVENT_TOTAL = D.events.length;
+  const EVENT_TIERS = D.events.reduce((m, e) => { m[e.tier] = (m[e.tier] || 0) + 1; return m; }, {});
+  for (const el of document.querySelectorAll("[data-i18n-en], [data-i18n-ph-en]")) {
+    for (const attr of ["data-i18n-en", "data-i18n-vi", "data-i18n-ph-en", "data-i18n-ph-vi"]) {
+      const raw = el.getAttribute(attr);
+      if (raw && raw.includes("{events}")) {
+        const loc = attr.endsWith("-vi") ? "vi-VN" : "en-US";
+        el.setAttribute(attr, raw.replace("{events}", EVENT_TOTAL.toLocaleString(loc)));
+      }
+    }
   }
 
   /* ========================================================================
@@ -2500,6 +2593,7 @@ button.minor-lord-btn:hover {
       `<span>${esc(t("Chronicle Cursor:", "Mốc Thời Gian:"))}</span>` +
       `<strong>${esc(yearLabel(state.year))}</strong>` +
       `<span>· ${esc(t(era.name_en, era.name_vi))}</span>`;
+    document.getElementById("mapYearHud").textContent = yearLabel(state.year);
   }
 
   function switchTab(nextTab, skipHash) {
@@ -3674,9 +3768,9 @@ button.minor-lord-btn:hover {
   function updatePlaybackLabels() {
     const sel = document.getElementById("playFilterSelect");
     if (sel) {
-      sel.options[0].text = t("Stop on: Landmarks (239)", "Dừng: Mốc Lớn (239)");
+      sel.options[0].text = t(`Stop on: Landmarks (${S.fmtNum(EVENT_TIERS.landmark || 0)})`, `Dừng: Mốc Lớn (${S.fmtNum(EVENT_TIERS.landmark || 0)})`);
       sel.options[1].text = t("Stop on: Wars & Borders", "Dừng: Chiến & Cương Thổ");
-      sel.options[2].text = t("Stop on: All Events (965)", "Dừng: Tất Cả (965)");
+      sel.options[2].text = t(`Stop on: All Events (${S.fmtNum(EVENT_TOTAL)})`, `Dừng: Tất Cả (${S.fmtNum(EVENT_TOTAL)})`);
       sel.value = state.playFilter;
     }
     const pauseBtn = document.getElementById("togglePauseOnEvents");
@@ -4185,7 +4279,7 @@ button.minor-lord-btn:hover {
         `<div style="font-size:12px;color:var(--text-muted)">${esc(t(fs.gloss_en, fs.gloss_vi))}</div>` +
         `<p style="margin:2px 0 4px;font-size:12.5px;line-height:1.5;color:var(--text)">${esc(t(fs.cause_en, fs.cause_vi))}</p>` +
         `<div style="display:flex;align-items:center;justify-content:space-between;font-size:11.5px;color:var(--text-dim);margin-top:auto;padding-top:6px;border-top:1px dashed var(--border)">` +
-        `<span>${esc(regNames || t("Continent 11", "Đại Lục 11"))} · ${fs.lifespan} ${esc(t("yrs", "năm"))}</span>` +
+        `<span>${esc(regNames || t("Cultivation Continent", "Đại Lục Tu Tiên"))} · ${fs.lifespan} ${esc(t("yrs", "năm"))}</span>` +
         `<span>${fs.event_count} ${esc(t("records", "sử lục"))}</span>` +
         `</div>` +
         `</article>`
@@ -4441,10 +4535,10 @@ button.minor-lord-btn:hover {
   function populateTimelineFilters() {
     const tierSel = document.getElementById("tlTierFilter");
     tierSel.innerHTML =
-      `<option value="all">${esc(t("All Tiers (965)", "Mọi Hạng (965)"))}</option>` +
-      `<option value="landmark">${esc(t("Landmarks Only (239)", "Chỉ Mốc Lớn (239)"))}</option>` +
-      `<option value="annal">${esc(t("Regional Annals (721)", "Chỉ Dã Sử Châu Vực (721)"))}</option>` +
-      `<option value="hidden">${esc(t("Hidden Archives (5)", "Chỉ Bí Lục (5)"))}</option>`;
+      `<option value="all">${esc(t(`All Tiers (${S.fmtNum(EVENT_TOTAL)})`, `Mọi Hạng (${S.fmtNum(EVENT_TOTAL)})`))}</option>` +
+      `<option value="landmark">${esc(t(`Landmarks Only (${S.fmtNum(EVENT_TIERS.landmark || 0)})`, `Chỉ Mốc Lớn (${S.fmtNum(EVENT_TIERS.landmark || 0)})`))}</option>` +
+      `<option value="annal">${esc(t(`Regional Annals (${S.fmtNum(EVENT_TIERS.annal || 0)})`, `Chỉ Dã Sử Châu Vực (${S.fmtNum(EVENT_TIERS.annal || 0)})`))}</option>` +
+      `<option value="hidden">${esc(t(`Hidden Archives (${S.fmtNum(EVENT_TIERS.hidden || 0)})`, `Chỉ Bí Lục (${S.fmtNum(EVENT_TIERS.hidden || 0)})`))}</option>`;
     tierSel.value = state.tlTier;
 
     const regSel = document.getElementById("tlRegionFilter");
@@ -4578,7 +4672,7 @@ button.minor-lord-btn:hover {
           key: "reg_continent",
           title: t("Continent-Wide & Wandering Annals", "Biên Niên Toàn Đại Lục & Du Hiệp"),
           han: "天下",
-          gist: t("Events spanning multiple seas, roads, or hidden hermits across Continent 11.", "Những sự kiện trải rộng khắp đại lục, hải vực hoặc ẩn sĩ giang hồ."),
+          gist: t("Events spanning multiple seas, roads, or hidden hermits across the Cultivation Continent.", "Những sự kiện trải rộng khắp đại lục, hải vực hoặc ẩn sĩ giang hồ."),
           meta: `${unreg.length} ${t("events", "sự kiện")}`,
           events: unreg
         });
@@ -4648,6 +4742,11 @@ button.minor-lord-btn:hover {
   /* ========================================================================
    * Event Wiring & Delegation
    * ======================================================================== */
+  function setLayersOpen(open) {
+    document.getElementById("atlasLayersGroup").classList.toggle("open", open);
+    document.getElementById("atlasLayersBtn").setAttribute("aria-expanded", open ? "true" : "false");
+  }
+
   function wireInteractions() {
     // Mode tabs
     document.querySelectorAll(".mode-tab").forEach(btn => {
@@ -4664,6 +4763,13 @@ button.minor-lord-btn:hover {
           mapEngine.setMode(mode);
         }
       });
+    });
+
+    // Mobile "Layers" popover (the six layer toggles collapse into it at <= 768px)
+    const layersBtn = document.getElementById("atlasLayersBtn");
+    layersBtn.addEventListener("click", () => setLayersOpen(layersBtn.getAttribute("aria-expanded") !== "true"));
+    document.addEventListener("pointerdown", (e) => {
+      if (!e.target.closest("#atlasLayersBtn, #atlasLayersGroup")) setLayersOpen(false);
     });
 
     // Crisp map layer toggle pills
@@ -4890,6 +4996,10 @@ button.minor-lord-btn:hover {
     document.getElementById("sectDrawerBackdrop").addEventListener("click", () => closeSectDrawer(false));
     window.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
+        if (document.getElementById("atlasLayersBtn").getAttribute("aria-expanded") === "true") {
+          setLayersOpen(false);
+          return;
+        }
         if (state.openSectId) {
           closeSectDrawer(false);
           return;

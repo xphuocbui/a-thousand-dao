@@ -145,7 +145,7 @@
   flex-wrap: wrap;
   gap: 5px 10px;
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 11.5px;
   color: var(--text-muted);
   padding-top: 6px;
   border-top: 1px dashed var(--border);
@@ -177,7 +177,7 @@
 .mod-line.neg .mod-val { color: var(--crimson); font-weight: 700; font-family: var(--font-mono); }
 .mod-line.neu .mod-val { color: var(--brass); font-weight: 700; font-family: var(--font-mono); }
 .mod-scope {
-  font-size: 10.5px;
+  font-size: 11.5px;
   color: var(--text-dim);
   margin-left: 4px;
 }
@@ -292,7 +292,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
-  font-size: 11px;
+  font-size: 11.5px;
   color: var(--text-muted);
   margin-top: 6px;
 }
@@ -339,7 +339,7 @@
   align-items: center;
   padding: 1.5px 6px;
   border-radius: 4px;
-  font-size: 10.5px;
+  font-size: 11.5px;
   background: var(--panel);
   border: 1px solid var(--border);
   color: var(--text-muted);
@@ -521,7 +521,7 @@
 }
 .mastery-amp-pill {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11.5px;
   font-weight: 700;
   padding: 1px 5px;
   border-radius: 4px;
@@ -570,7 +570,7 @@
 }
 .lineage-stage-num {
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 11.5px;
   font-weight: 700;
   color: var(--brass);
   flex-shrink: 0;
@@ -587,7 +587,7 @@
   gap: 3px;
   padding: 2px 7px;
   border-radius: 5px;
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 600;
   background: var(--panel);
   border: 1px solid var(--brass-border);
@@ -630,7 +630,7 @@
 }
 .hook-chip-btn strong {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 11.5px;
   color: var(--brass);
 }
 
@@ -954,10 +954,123 @@
   flex-shrink: 0;
 }
 
+.tabs-bar .tab-count { font-size: 11.5px; }
+
+/* Mobile-only chrome (enabled in the media queries below) */
+.codex-filter-trigger,
+.codex-view-mobile,
+#codexChips { display: none; }
+.dossier-mobile-bar .dossier-step-btn { width: 44px; height: 44px; min-width: 44px; min-height: 44px; }
+.dossier-mobile-bar .dossier-step-btn[hidden] { display: none; }
+@media (max-width: 960px) {
+  #dossierContent #copyDeepLinkBtn { display: none; } /* the top bar has Share */
+}
+
 @media (max-width: 960px) {
   .codex-grid { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
   .trib-steps-grid { grid-template-columns: 1fr; }
   .trib-grid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 768px) {
+  /* The masthead scrolls away: only the search row and category rail stay pinned. */
+  #codexSubbar {
+    display: flex;
+    flex-direction: column;
+    top: calc(var(--nav-height) - var(--codex-mast-h, 0px));
+  }
+  #codexSubbar .header-top { order: 1; padding: 10px 12px 8px; }
+  #codexSubbar .header-actions { display: none; }
+  #codexSubbar .brand { gap: 4px 12px; }
+  #codexSubbar .brand-sub {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .codex-util {
+    order: 2;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 48px;
+    padding: 0 10px;
+    background: var(--panel);
+  }
+  .codex-util .filters-bar {
+    flex: 1 1 auto;
+    min-width: 0;
+    flex-wrap: nowrap;
+    gap: 6px;
+    padding: 0;
+    background: transparent;
+  }
+  .codex-util .search-box { flex: 1 1 0; min-width: 0; }
+  .codex-util .search-box input {
+    min-height: 44px;
+    font-size: 16px;
+    padding-right: 40px;
+    text-overflow: ellipsis;
+  }
+  .codex-util .search-clear { right: 0; min-width: 40px; min-height: 44px; }
+  .codex-filter-trigger { display: inline-flex; }
+  .codex-filter-trigger[hidden] { display: none; }
+  .codex-view-mobile { display: inline-flex; width: 44px; min-width: 44px; padding: 0; font-size: 17px; }
+  #codexTabs {
+    order: 3;
+    flex-wrap: nowrap;
+    padding: 1px 10px;
+    border-bottom: 0;
+    scrollbar-width: none;
+  }
+  #codexTabs::-webkit-scrollbar { display: none; }
+  #codexChips { order: 4; display: flex; padding: 4px 10px 6px; }
+  #codexChips[hidden] { display: none; }
+  #codexChips .active-chip-x { min-width: 36px; min-height: 36px; }
+  #codexChips .active-chips-clear { min-height: 36px; white-space: nowrap; }
+  .subview-bar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .subview-bar::-webkit-scrollbar { display: none; }
+  .subview-btn { flex: 0 0 auto; white-space: nowrap; }
+}
+
+@media (pointer: coarse), (max-width: 768px) {
+  #codexTabs .tab-btn,
+  .subview-btn,
+  .hook-chip-btn,
+  .trib-phase-btn,
+  .segmented button,
+  .pager .btn,
+  #codexFilters .filter-select { min-height: 44px; }
+  .pager .btn { min-width: 44px; }
+  .tag-chip,
+  .set-piece-chip,
+  .way-chip-link,
+  button.el-pill { min-height: 36px; }
+  .tag-chip,
+  .way-chip-link { padding-left: 9px; padding-right: 9px; }
+}
+/* Mouse users: slim 4px scrollbar (tabs stay reachable) + right fade cue while more is off-screen */
+@media (pointer: fine) {
+  #codexTabs { scrollbar-width: auto; scrollbar-color: auto; }
+  #codexTabs::-webkit-scrollbar { height: 4px; }
+  #codexTabs::-webkit-scrollbar-track { background: transparent; }
+  #codexTabs::-webkit-scrollbar-thumb { border: 0; }
+  #codexTabs::after {
+    content: "";
+    position: sticky;
+    right: -20px;
+    flex: 0 0 32px;
+    align-self: stretch;
+    pointer-events: none;
+    background: linear-gradient(to right, transparent, var(--bg-elev));
+  }
+  @supports not selector(::-webkit-scrollbar) {
+    #codexTabs { scrollbar-width: thin; }
+  }
 }
 </style>
 </head>
@@ -977,7 +1090,11 @@
     </div>
   </div>
   <div class="tabs-bar" id="codexTabs" role="tablist" aria-label="Codex Categories"></div>
-  <div class="filters-bar" id="codexFilters"></div>
+  <div class="codex-util">
+    <div class="filters-bar" id="codexFilters"></div>
+    <button type="button" class="filter-trigger-btn codex-view-mobile" id="btnViewMobile" aria-label="Table view">&#9776;</button>
+  </div>
+  <div class="active-chips-bar" id="codexChips" aria-label="Active filters" hidden></div>
 </div>
 
 <div class="workspace">
@@ -995,8 +1112,14 @@
   </main>
 
   <div class="dossier-backdrop" id="dossierBackdrop"></div>
-  <aside class="dossier-pane" id="dossierPane" aria-label="Item Inspector">
-    <button type="button" class="btn btn-xs dossier-close-mobile" id="dossierCloseBtn">&times; Close</button>
+  <aside class="dossier-pane has-mobile-bar" id="dossierPane" aria-label="Item Inspector">
+    <div class="dossier-mobile-bar">
+      <button type="button" class="dossier-back-btn" id="btnCloseMobile">&larr; Codex</button>
+      <div class="dossier-mobile-title" id="dossierMobileTitle"></div>
+      <div class="dossier-mobile-actions">
+        <button type="button" class="dossier-step-btn" id="btnShareMobile" aria-label="Share link" title="Share link">&#128279;</button>
+      </div>
+    </div>
     <div id="dossierContent"></div>
   </aside>
 </div>
@@ -1004,17 +1127,34 @@
 <footer class="site-footer">
   <div class="site-footer-inner">
     <span id="footerLeft">Cultivation World Compendium · Game Codex</span>
-    <span id="footerRight">All numbers exported directly from live game data.</span>
+    <span id="footerRight">Arts, relics, traits and tribulations of the Cultivation Continent.</span>
   </div>
 </footer>
+
+<div class="filter-sheet-backdrop" id="filterSheetBackdrop"></div>
+<aside class="filter-sheet" id="filterSheet" role="dialog" aria-modal="true" aria-labelledby="filterSheetTitle">
+  <div class="filter-sheet-handle" aria-hidden="true"></div>
+  <div class="filter-sheet-head">
+    <h2 class="filter-sheet-title" id="filterSheetTitle">Filters</h2>
+    <div class="filter-sheet-actions">
+      <button type="button" class="btn btn-ghost btn-sm" id="btnSheetReset">Reset</button>
+      <button type="button" class="filter-sheet-close" id="btnSheetClose" aria-label="Close">&times;</button>
+    </div>
+  </div>
+  <div class="filter-sheet-body">
+    <section class="filter-sheet-group">
+      <div class="filter-sheet-grid" id="filterSheetFields"></div>
+    </section>
+  </div>
+  <div class="filter-sheet-foot">
+    <button type="button" class="btn btn-brass filter-sheet-apply" id="btnSheetApply">Done</button>
+  </div>
+</aside>
 
 <script src="../assets/config.js"></script>
 <script src="../assets/shell.js"></script>
 <script src="../assets/entity_tooltip.js"></script>
-<script src="../data/site_meta.js"></script>
 <script src="../data/codex.data.js"></script>
-<script src="../data/dao.data.js"></script>
-<script src="../data/history.data.js"></script>
 <script>
 (function () {
   "use strict";
@@ -1023,7 +1163,7 @@
   const DATA = window.CODEX_DATA;
   if (!S || !DATA) {
     document.getElementById("contentHost").innerHTML =
-      '<div class="empty-state">Failed to load CODEX_DATA bundle. Run <code>python -I tools/site/export_codex.py</code>.</div>';
+      '<div class="empty-state">The Codex could not be loaded. Please reload the page.</div>';
     return;
   }
 
@@ -1056,6 +1196,58 @@
     if (spaced !== s && ET.canResolve("effect", spaced)) return spaced;
     return "";
   }
+
+  /* Combat-effect tooltips live in the Dao bundle, which is no longer loaded up
+   * front. Candidates are tagged and resolved the first time one is pointed at. */
+  function effectAttrs(raw) {
+    const key = effectKeyFor(raw);
+    if (key) return etAttrs("effect", key);
+    if (!raw || window.DAO_DATA || !ET || typeof ET.ensureBundleForType !== "function") return "";
+    return `data-effect-raw="${esc(String(raw).trim())}"`;
+  }
+
+  let effectLoad = null;
+  function loadEffectTips() {
+    if (!effectLoad) {
+      effectLoad = ET.ensureBundleForType("effect").then((ok) => {
+        if (!ok) { effectLoad = null; return; }
+        for (const el of document.querySelectorAll("[data-effect-raw]")) {
+          const key = effectKeyFor(el.dataset.effectRaw);
+          if (key) {
+            el.setAttribute("data-entity-type", "effect");
+            el.setAttribute("data-entity-id", key);
+          }
+          el.removeAttribute("data-effect-raw");
+        }
+      });
+    }
+    return effectLoad;
+  }
+
+  function onEffectHover(ev) {
+    if (ev.pointerType === "touch") return;
+    const el = ev.target && ev.target.closest ? ev.target.closest("[data-effect-raw]") : null;
+    if (!el) return;
+    const at = { bubbles: true, clientX: ev.clientX, clientY: ev.clientY, pointerType: "mouse" };
+    loadEffectTips().then(() => {
+      // The pointer was already inside when the tag appeared: replay the hover once.
+      if (el.isConnected && el.hasAttribute("data-entity-type") && el.matches(":hover")) {
+        el.dispatchEvent(new PointerEvent("pointerover", at));
+      }
+    });
+  }
+  document.addEventListener("pointerover", onEffectHover, true);
+  document.addEventListener("focusin", onEffectHover, true);
+  // Touch: an effect heading has no other action, so a tap opens its preview sheet.
+  document.addEventListener("click", (ev) => {
+    const el = ev.target && ev.target.closest ? ev.target.closest(".effect-box-title[data-effect-raw]") : null;
+    if (!el || !window.matchMedia("(hover: none)").matches) return;
+    const raw = el.dataset.effectRaw;
+    loadEffectTips().then(() => {
+      const key = effectKeyFor(raw);
+      if (key && typeof ET.openSheet === "function") ET.openSheet("effect", key);
+    });
+  });
 
   /* ========================================================================
    * Lookups & Bilingual Human-Readable Stat / Domain Formatters (Zero Raw JSON)
@@ -1757,6 +1949,7 @@
 
   function renderTabsBar() {
     const host = document.getElementById("codexTabs");
+    const prevScroll = host.scrollLeft;
     host.innerHTML = TABS_DEF.map(tb => {
       const act = tb.id === state.tab ? " active" : "";
       return `<button type="button" role="tab" aria-selected="${tb.id === state.tab}" class="tab-btn${act}" data-tab="${tb.id}">
@@ -1773,13 +1966,27 @@
         renderAll();
       });
     }
+    host.scrollLeft = prevScroll;
+    const act = host.querySelector(".tab-btn.active");
+    if (act) {
+      const left = host.scrollLeft + act.getBoundingClientRect().left - host.getBoundingClientRect().left
+        - (host.clientWidth - act.offsetWidth) / 2;
+      host.scrollTo({ left: Math.max(0, left), behavior: "smooth" });
+    }
   }
 
+  const compactMq = window.matchMedia("(max-width: 768px)");
+  let pagedTotal = null;
+
   function makeSelectHtml(id, val, placeholderEn, placeholderVi, options) {
+    const strip = (x) => x.replace(/^(All|Mọi) /, "").replace(/ \(\d+\)$/, "");
+    const label = id === "fltSort" ? t("Sort", "Sắp xếp") : t(strip(placeholderEn), strip(placeholderVi));
     const optsHtml = [`<option value="">${esc(t(placeholderEn, placeholderVi))}</option>`]
       .concat(options.map(o => `<option value="${esc(o.v)}"${String(val) === String(o.v) ? " selected" : ""}>${esc(o.l)}</option>`))
       .join("");
-    return `<select class="filter-select" id="${id}">${optsHtml}</select>`;
+    const select = `<select class="filter-select" id="${id}" aria-label="${esc(label)}">${optsHtml}</select>`;
+    if (!compactMq.matches) return select;
+    return `<div class="filter-sheet-field"><label for="${id}">${esc(label)}</label>${select}</div>`;
   }
 
   function elementFilterOptions() {
@@ -1805,7 +2012,7 @@
         ]) +
         makeSelectHtml("flt4", state.f4, "All Sources", "Mọi Nguồn", Object.entries(ART_SOURCE_LABELS).map(([k, v]) => ({ v: k, l: t(v.en, v.vi) }))) +
         makeSelectHtml("fltSort", state.sort, "Sort: Name", "Sắp xếp: Tên", [
-          { v: "power", l: t("Sort: Power (c_art)", "Sắp xếp: Uy lực") },
+          { v: "power", l: t("Sort: Power", "Sắp xếp: Uy lực") },
           { v: "cd", l: t("Sort: Cooldown", "Sắp xếp: Hồi chiêu") },
           { v: "cost", l: t("Sort: Qi Cost", "Sắp xếp: Tiêu hao") }
         ]);
@@ -1899,14 +2106,28 @@
       extraHtml = makeSelectHtml("flt1", state.f1, "All Glossary Tiers", "Mọi Cấp Thuật Ngữ", DATA.tabs.glossary.tiers.map(gt => ({ v: gt.id, l: `${gt.id} · ${bText(gt.name)}` })));
     }
 
+    const compact = compactMq.matches;
+    const placeholder = compact
+      ? t("Search names, effects...", "Tìm tên, hiệu ứng...")
+      : t("Search name, Hán-Việt, tags, rules, effects...", "Tìm tên, Hán-Việt, nhãn, hiệu ứng...");
+    const controlsHtml = compact
+      ? `<button type="button" class="filter-trigger-btn codex-filter-trigger" id="btnOpenFilters" aria-haspopup="dialog" aria-expanded="${isFilterSheetOpen()}"${extraHtml ? "" : " hidden"}>
+          <span aria-hidden="true">&#9881;</span><span>${esc(t("Filters", "Lọc"))}</span><span class="filter-count-dot" id="filterCountDot"></span>
+        </button>`
+      : `${extraHtml}<button type="button" class="btn btn-sm" id="codexResetBtn">${esc(t("Reset", "Đặt lại"))}</button>`;
+
     host.innerHTML = `
       <div class="search-box">
-        <input id="codexSearch" type="text" value="${esc(state.q)}" placeholder="${esc(t("Search name, Hán-Việt, tags, rules, effects...", "Tìm tên, Hán-Việt, nhãn, hiệu ứng..."))}" autocomplete="off" spellcheck="false">
+        <input id="codexSearch" type="text" value="${esc(state.q)}" placeholder="${esc(placeholder)}" aria-label="${esc(t("Search the Codex", "Tìm trong Bách Khoa"))}" autocomplete="off" spellcheck="false">
         <button type="button" class="search-clear${state.q ? " visible" : ""}" id="codexSearchClear" aria-label="Clear">&times;</button>
       </div>
-      ${extraHtml}
-      <button type="button" class="btn btn-sm" id="codexResetBtn">${esc(t("Reset", "Đặt lại"))}</button>
+      ${controlsHtml}
     `;
+    // One copy of the selects only (their ids are wired below): sheet on mobile, inline on desktop.
+    document.getElementById("filterSheetFields").innerHTML = compact ? extraHtml : "";
+    if (!compact || !extraHtml) closeFilterSheet();
+    const openBtn = document.getElementById("btnOpenFilters");
+    if (openBtn) openBtn.addEventListener("click", openFilterSheet);
 
     const sInput = document.getElementById("codexSearch");
     const sClear = document.getElementById("codexSearchClear");
@@ -1939,11 +2160,72 @@
     wireSel("flt4", "f4");
     wireSel("fltSort", "sort");
 
-    document.getElementById("codexResetBtn").addEventListener("click", () => {
-      resetFiltersForTab(state.tab, true);
-      renderFiltersBar();
-      renderTabContent();
-    });
+    const resetBtn = document.getElementById("codexResetBtn");
+    if (resetBtn) resetBtn.addEventListener("click", resetActiveFilters);
+  }
+
+  function resetActiveFilters() {
+    resetFiltersForTab(state.tab, true);
+    renderFiltersBar();
+    renderTabContent();
+  }
+
+  function isFilterSheetOpen() {
+    return document.getElementById("filterSheet").classList.contains("open");
+  }
+
+  function openFilterSheet() {
+    etHide();
+    document.getElementById("filterSheet").classList.add("open");
+    document.getElementById("filterSheetBackdrop").classList.add("open");
+    document.body.classList.add("sheet-open");
+    const btn = document.getElementById("btnOpenFilters");
+    if (btn) btn.setAttribute("aria-expanded", "true");
+    document.getElementById("btnSheetClose").focus();
+  }
+
+  function closeFilterSheet() {
+    if (!isFilterSheetOpen()) return;
+    document.getElementById("filterSheet").classList.remove("open");
+    document.getElementById("filterSheetBackdrop").classList.remove("open");
+    document.body.classList.remove("sheet-open");
+    const btn = document.getElementById("btnOpenFilters");
+    if (btn) {
+      btn.setAttribute("aria-expanded", "false");
+      btn.focus({ preventScroll: true });
+    }
+  }
+
+  const FILTER_KEYS = [["flt1", "f1"], ["flt2", "f2"], ["flt3", "f3"], ["flt4", "f4"], ["fltSort", "sort"]];
+
+  /* Count dot, chips and the sheet's "Show N" label. Never rebuilds the search input. */
+  function updateFilterUi() {
+    const chips = [];
+    for (const [elId, key] of FILTER_KEYS) {
+      const el = document.getElementById(elId);
+      if (!el) continue;
+      const active = key === "sort" ? Boolean(state.sort) && state.sort !== "name" : state[key] !== "";
+      if (active && el.selectedOptions[0]) chips.push({ key, label: el.selectedOptions[0].textContent });
+    }
+
+    const dot = document.getElementById("filterCountDot");
+    if (dot) dot.textContent = chips.length ? String(chips.length) : "";
+    const trigger = document.getElementById("btnOpenFilters");
+    if (trigger) trigger.classList.toggle("has-active", chips.length > 0);
+
+    const bar = document.getElementById("codexChips");
+    bar.hidden = !chips.length;
+    bar.innerHTML = chips.length
+      ? chips.map(c => `<span class="active-chip"><span>${esc(c.label)}</span><button type="button" class="active-chip-x" data-clear="${c.key}" aria-label="${esc(t("Remove filter", "Bỏ lọc"))}">&times;</button></span>`).join("")
+        + `<button type="button" class="active-chips-clear" data-clear="all">${esc(t("Clear All", "Xóa hết"))}</button>`
+      : "";
+
+    const total = pagedTotal !== null
+      ? pagedTotal
+      : document.querySelectorAll("#contentHost article, #contentHost tbody tr").length;
+    document.getElementById("btnSheetApply").textContent = total === 1
+      ? t("Show 1 Entry", "Xem 1 mục")
+      : t(`Show ${fmtNum(total)} Entries`, `Xem ${fmtNum(total)} mục`);
   }
 
   function renderSubViewBar() {
@@ -2040,6 +2322,7 @@
 
   function paginate(list) {
     const total = list.length;
+    pagedTotal = total;
     const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
     if (state.page > totalPages) state.page = totalPages;
     if (state.page < 1) state.page = 1;
@@ -2071,6 +2354,12 @@
    * ======================================================================== */
 
   function renderTabContent() {
+    pagedTotal = null;
+    renderTabBody();
+    updateFilterUi();
+  }
+
+  function renderTabBody() {
     const host = document.getElementById("contentHost");
     const qNorm = norm(state.q.trim());
     const tab = state.tab;
@@ -2081,6 +2370,12 @@
       (tab === "cong_phap" && sub === "templates") || (tab === "traits" && sub === "list") ||
       tab === "tribulation" || tab === "glossary");
     document.getElementById("viewToggle").style.display = supportsTable ? "inline-flex" : "none";
+    const mobileView = document.getElementById("btnViewMobile");
+    mobileView.style.display = supportsTable ? "" : "none";
+    const viewLabel = state.view === "grid" ? t("Table view", "Xem dạng bảng") : t("Card view", "Xem dạng thẻ");
+    mobileView.innerHTML = state.view === "grid" ? "&#9776;" : "&#8862;";
+    mobileView.setAttribute("aria-label", viewLabel);
+    mobileView.title = viewLabel;
 
     if (tab === "arts") return renderArtsTab(host, qNorm);
     if (tab === "items") return renderItemsTab(host, qNorm, sub);
@@ -2163,7 +2458,7 @@
         return `<tr class="${sel}" data-select-id="${esc(a.id)}">
           <td><div class="tbl-item-cell">
             ${a.icon ? `<img class="tbl-icon" src="${esc(S.mediaUrl(a.icon))}" alt="" loading="lazy">` : ""}
-            <div><strong>${esc(bText(a.name))}</strong>${bAlt(a.name) ? `<div style="font-size:11px;color:var(--text-muted)">${esc(bAlt(a.name))}</div>` : ""}</div>
+            <div><strong>${esc(bText(a.name))}</strong>${bAlt(a.name) ? `<div style="font-size:11.5px;color:var(--text-muted)">${esc(bAlt(a.name))}</div>` : ""}</div>
           </div></td>
           <td>${a.element ? elemPillHtml(a.element) : `<span class="badge">${esc(a.kind === "phys" ? t("Physical", "Vật Lý") : "—")}</span>`}</td>
           <td><span class="badge role-${esc(a.role)}">${esc(t(rl.en, rl.vi))}</span></td>
@@ -2171,8 +2466,7 @@
           <td class="num">${a.cooldown ? a.cooldown + "s" : "—"}</td>
           <td class="num">${a.cost_share ? Math.round(a.cost_share * 100) + "%" : "0%"}</td>
           <td>${(a.tags || []).slice(0, 4).map(tg => {
-            const efk = effectKeyFor(tg);
-            return `<span class="tag-chip" data-tag="${esc(formatArtTag(tg))}"${efk ? " " + etAttrs("effect", efk) : ""}>${esc(formatArtTag(tg))}</span>`;
+            return `<span class="tag-chip" data-tag="${esc(formatArtTag(tg))}" ${effectAttrs(tg)}>${esc(formatArtTag(tg))}</span>`;
           }).join(" ")}</td>
         </tr>`;
       }).join("")}</tbody></table></div>`;
@@ -2275,7 +2569,7 @@
         <th class="num">${esc(t("Weight", "Trọng Số"))}</th>
         <th>${esc(t("Excluded Roles", "Loại Trừ"))}</th>
       </tr></thead><tbody>${list.map(a => `<tr>
-        <td><strong>${esc(bText(a.word))}</strong> <span style="color:var(--text-dim);font-size:11px">(${esc(a.id)})</span></td>
+        <td><strong>${esc(bText(a.word))}</strong> <span style="color:var(--text-dim);font-size:11.5px">(${esc(a.id)})</span></td>
         <td>${esc(formatStatKey(a.stat))}</td>
         <td class="num">+${a.min}–${a.max}${a.stat.endsWith("_pct") ? "%" : ""}</td>
         <td class="num">${a.weight}</td>
@@ -2395,7 +2689,7 @@
         return `<tr class="${sel}" data-select-id="${esc(it.id)}">
           <td><div class="tbl-item-cell">
             ${it.icon ? `<img class="tbl-icon" src="${esc(S.mediaUrl(it.icon))}" alt="" loading="lazy">` : ""}
-            <div><strong>${esc(bText(it.name))}</strong>${bAlt(it.name) ? `<div style="font-size:11px;color:var(--text-muted)">${esc(bAlt(it.name))}</div>` : ""}</div>
+            <div><strong>${esc(bText(it.name))}</strong>${bAlt(it.name) ? `<div style="font-size:11.5px;color:var(--text-muted)">${esc(bAlt(it.name))}</div>` : ""}</div>
           </div></td>
           <td>${gradeBadgeHtml(it.grade)}</td>
           <td><span ${etAttrs("base", it.base)}>${esc(bDef ? bText(bDef.name) : it.base)}</span></td>
@@ -2468,7 +2762,7 @@
         const sel = state.selectedKind === "set" && state.selectedId === s.id ? " selected" : "";
         const effNames = (s.bonuses || []).filter(b => b.effect).map(b => `${b.pieces}pc: ${bText(b.effect.name)}`).join(" · ");
         return `<tr class="${sel}" data-select-id="${esc(s.id)}">
-          <td><strong>${esc(bText(s.name))}</strong>${bAlt(s.name) ? `<div style="font-size:11px;color:var(--text-muted)">${esc(bAlt(s.name))}</div>` : ""}</td>
+          <td><strong>${esc(bText(s.name))}</strong>${bAlt(s.name) ? `<div style="font-size:11.5px;color:var(--text-muted)">${esc(bAlt(s.name))}</div>` : ""}</td>
           <td class="num">${s.piece_count}</td>
           <td>${(s.elements || []).map(elemPillHtml).join(" ") || "—"}</td>
           <td style="font-size:12px;color:var(--brass)">${esc(effNames || "—")}</td>
@@ -2607,7 +2901,7 @@
         return `<tr class="${sel}" data-select-id="${esc(c.id)}">
           <td><div class="tbl-item-cell">
             ${c.icon ? `<img class="tbl-icon" src="${esc(S.mediaUrl(c.icon))}" alt="" loading="lazy">` : ""}
-            <div><strong>${esc(bText(c.name))}</strong>${bAlt(c.name) ? `<div style="font-size:11px;color:var(--text-muted)">${esc(bAlt(c.name))}</div>` : ""}</div>
+            <div><strong>${esc(bText(c.name))}</strong>${bAlt(c.name) ? `<div style="font-size:11.5px;color:var(--text-muted)">${esc(bAlt(c.name))}</div>` : ""}</div>
           </div></td>
           <td>${cpTierBadgeHtml(c.tier)}</td>
           <td><span class="badge">${esc(t(kl.en, kl.vi))}</span></td>
@@ -2872,7 +3166,7 @@
         <div style="font-size:12.5px;color:var(--brass)"><strong>${esc(formatPillEffect(rc.effect))}</strong></div>
         <div class="cx-excerpt">${esc(bText(rc.desc))}</div>
         <div style="display:flex;flex-wrap:wrap;gap:5px">
-          ${(rc.ingredients || []).map(ing => `<span class="set-piece-chip" style="padding:2px 6px;font-size:11px">
+          ${(rc.ingredients || []).map(ing => `<span class="set-piece-chip" style="padding:2px 6px;font-size:11.5px">
             ${ing.usual_icon ? `<img src="${esc(S.mediaUrl(ing.usual_icon))}" alt="" style="width:16px;height:16px">` : ""}
             ${esc(bText(ing.usual_name))} <strong>×${ing.value}</strong>
           </span>`).join("")}
@@ -3068,7 +3362,7 @@
         return `<tr class="${sel}" data-select-id="${esc(tr.id)}">
           <td><div class="tbl-item-cell">
             ${tr.icon ? `<img class="tbl-icon" src="${esc(S.mediaUrl(tr.icon))}" alt="" loading="lazy">` : ""}
-            <div><strong>${esc(bText(tr.name))}</strong>${bAlt(tr.name) ? `<div style="font-size:11px;color:var(--text-muted)">${esc(bAlt(tr.name))}</div>` : ""}</div>
+            <div><strong>${esc(bText(tr.name))}</strong>${bAlt(tr.name) ? `<div style="font-size:11.5px;color:var(--text-muted)">${esc(bAlt(tr.name))}</div>` : ""}</div>
           </div></td>
           <td><span class="badge tcat-${esc(tr.category === "fate" ? "fate_given" : tr.category === "callings" ? "calling" : tr.category)}">${esc(bText(catNameById[tr.category] || tr.category))}</span></td>
           <td style="font-size:12px">${esc(summary)}</td>
@@ -3142,7 +3436,7 @@
       host.innerHTML = `${bannerHtml}<div class="codex-grid wide">${list.map(g => {
         const sel = state.selectedKind === "mastery" && state.selectedId === g.id ? " selected" : "";
         return `<article class="cx-card${sel}" data-select-id="${esc(g.id)}" style="border-top:3px solid ${esc(g.accent || "var(--brass)")}">
-          <div class="cx-head" ${etAttrs("mastery", g.id, { link: true, hint: t("Click to inspect mastery choices", "Nhấn để xem 5 lựa chọn tinh thông") })}>
+          <div class="cx-head" ${etAttrs("mastery", g.id, { link: true, direct: true, hint: t("Click to inspect mastery choices", "Nhấn để xem 5 lựa chọn tinh thông") })}>
             <div class="cx-icon" style="border-color:${esc(g.accent || "var(--brass)")}">
               <span class="cx-icon-glyph" style="color:${esc(g.accent || "var(--brass)")}">精</span>
             </div>
@@ -3488,7 +3782,7 @@
         return `<tr class="${sel}" data-select-id="${esc(b.id)}">
           <td><div class="tbl-item-cell">
             ${b.portrait ? `<img class="tbl-icon" style="object-position:top" src="${esc(S.mediaUrl(b.portrait))}" alt="" loading="lazy">` : ""}
-            <div><strong>${esc(bText(b.name))}</strong>${bAlt(b.name) ? `<div style="font-size:11px;color:var(--text-muted)">${esc(bAlt(b.name))}</div>` : ""}</div>
+            <div><strong>${esc(bText(b.name))}</strong>${bAlt(b.name) ? `<div style="font-size:11.5px;color:var(--text-muted)">${esc(bAlt(b.name))}</div>` : ""}</div>
           </div></td>
           <td><span class="badge ${isNa ? "realm-3" : "realm-4"}">${esc(tribStepShortLabel(stId))}</span></td>
           <td><span class="badge trib-kind-${esc(b.main_kind)}">${esc(t(kl.en, kl.vi))}</span></td>
@@ -3510,7 +3804,7 @@
         const purChips = Object.entries(b.purity || {}).slice(0, 2).map(([pk, pv]) => {
           const elId = TRIB_PURITY_TO_EL[pk];
           const em = elId && S.ELEMENT_META[elId];
-          if (em) return `<span class="el-pill el-${esc(elId)}" style="font-size:10px;padding:1px 5px">${esc(em.han)} ${Math.round(pv)}</span>`;
+          if (em) return `<span class="el-pill el-${esc(elId)}" style="font-size:11.5px;padding:1px 5px">${esc(em.han)} ${Math.round(pv)}</span>`;
           return `<span class="badge">${esc(formatTribDtype(pk))} ${Math.round(pv)}</span>`;
         }).join("");
         const rw = b.reward || {};
@@ -3620,14 +3914,82 @@
     });
   }
 
-  function openMobileDossier() {
-    document.getElementById("dossierPane").classList.add("open");
+  const dossierMq = window.matchMedia("(max-width: 960px)");
+  let dossierPushed = false;   // a history entry of ours sits under the open dossier
+  let closingViaBack = false;
+  let skipHash = null;         // hash whose pending hashchange must not re-render
+
+  function isDossierOpen() {
+    return document.getElementById("dossierPane").classList.contains("open");
+  }
+
+  function openMobileDossier(push) {
+    const pane = document.getElementById("dossierPane");
+    const wasOpen = isDossierOpen();
+    pane.classList.add("open");
     document.getElementById("dossierBackdrop").classList.add("open");
+    document.body.classList.add("dossier-open");
+    pane.scrollTop = 0;
+    if (!wasOpen && push !== false) {
+      try {
+        window.history.replaceState({ codexBase: 1 }, "", window.location.href);
+        window.history.pushState({ codexDossier: 1 }, "", window.location.href);
+        dossierPushed = true;
+      } catch (_) { dossierPushed = false; }
+    }
+  }
+
+  function hideMobileDossier() {
+    document.getElementById("dossierPane").classList.remove("open");
+    document.getElementById("dossierBackdrop").classList.remove("open");
+    document.body.classList.remove("dossier-open");
+  }
+
+  // Drop the entry id from the URL once the dossier is closed, so a reload shows the list.
+  function syncListHash() {
+    const params = { tab: state.tab };
+    if (state.sub && state.sub !== DEFAULT_SUB[state.tab]) params.sub = state.sub;
+    S.setHashParams(params);
   }
 
   function closeMobileDossier() {
-    document.getElementById("dossierPane").classList.remove("open");
-    document.getElementById("dossierBackdrop").classList.remove("open");
+    if (!isDossierOpen()) return;
+    etHide();
+    hideMobileDossier();
+    if (dossierPushed) {
+      dossierPushed = false;
+      closingViaBack = true;
+      window.history.back();   // popstate tidies the URL
+    } else {
+      syncListHash();
+    }
+  }
+
+  window.addEventListener("popstate", (ev) => {
+    const st = ev.state || {};
+    if (st.codexDossier && dossierMq.matches && !closingViaBack) {
+      // Forward onto a dossier entry: show it again without stacking another one.
+      dossierPushed = true;
+      applyHash();
+      renderAll();
+      if (state.selectedId) openMobileDossier(false);
+      return;
+    }
+    // codexBase marks the entry under a dossier; plain hash navigation carries no state.
+    const isBack = closingViaBack || (isDossierOpen() && st.codexBase);
+    if (!isBack) return;
+    closingViaBack = false;
+    dossierPushed = false;
+    hideMobileDossier();
+    syncListHash();
+    skipHash = window.location.hash;
+    setTimeout(() => { skipHash = null; }, 250);
+  });
+
+  function syncDossierBar() {
+    const title = document.querySelector("#dossierContent .dossier-title");
+    document.getElementById("dossierMobileTitle").textContent = title ? title.textContent.trim() : "";
+    document.getElementById("btnShareMobile").hidden = !state.selectedId;
   }
 
   function selectItem(kind, id, updateUrl) {
@@ -3640,7 +4002,7 @@
     for (const el of document.querySelectorAll("#contentHost [data-select-id]")) {
       el.classList.toggle("selected", el.dataset.selectId === id);
     }
-    if (window.innerWidth <= 960) openMobileDossier();
+    if (dossierMq.matches) openMobileDossier();
   }
 
   function jumpToCodex(tab, id, sub) {
@@ -3656,6 +4018,9 @@
       ensureSelectedPageVisible();
       renderTabContent();
       renderDossier();
+      if (dossierMq.matches) openMobileDossier();
+    } else {
+      closeMobileDossier();
     }
   }
 
@@ -3695,6 +4060,11 @@
   }
 
   function renderDossier() {
+    renderDossierBody();
+    syncDossierBar();
+  }
+
+  function renderDossierBody() {
     const host = document.getElementById("dossierContent");
     const kind = state.selectedKind;
     const id = state.selectedId;
@@ -3717,7 +4087,7 @@
       const rl = ROLE_LABELS[a.role] || { en: a.role, vi: a.role };
       const srcL = ART_SOURCE_LABELS[a.source] || { en: a.source, vi: a.source };
       const glyph = a.element && S.ELEMENT_META[a.element] ? S.ELEMENT_META[a.element].han : "武";
-      const artEffKey = effectKeyFor(typeof a.name === "object" ? a.name.en : a.name);
+      const artEffAttr = effectAttrs(typeof a.name === "object" ? a.name.en : a.name);
       host.innerHTML = `
         <div class="dossier-head">
           ${iconBoxHtml(a.icon, glyph, "lg frame-3")}
@@ -3738,7 +4108,7 @@
           <div class="stat-box"><div class="lbl">${esc(t("Qi Cost", "Linh Lực"))}</div><div class="val">${Math.round((a.cost_share || 0) * 100)}%</div></div>
           <div class="stat-box"><div class="lbl">${esc(t("Kind", "Loại"))}</div><div class="val">${esc(a.kind === "phys" ? t("Phys", "Vật Lý") : t("Elem", "Pháp"))}</div></div>
         </div>
-        ${a.rule ? `<div class="effect-box"><div class="effect-box-head"><span class="effect-box-title"${artEffKey ? " " + etAttrs("effect", artEffKey) : ""}>${esc(t("Combat Mechanics & Effect", "Quy Tắc & Hiệu Ứng Chiến Đấu"))}</span></div><p class="effect-box-rule">${esc(a.rule)}</p></div>` : ""}
+        ${a.rule ? `<div class="effect-box"><div class="effect-box-head"><span class="effect-box-title" ${artEffAttr}>${esc(t("Combat Mechanics & Effect", "Quy Tắc & Hiệu Ứng Chiến Đấu"))}</span></div><p class="effect-box-rule">${esc(a.rule)}</p></div>` : ""}
         <div class="meta-grid">
           ${a.c_heal ? `<div class="meta-item"><span class="meta-k">${esc(t("Heal Coeff", "Hệ Số Hồi"))}</span><span class="meta-v">${a.c_heal}×</span></div>` : ""}
           ${a.hp_cost ? `<div class="meta-item"><span class="meta-k">${esc(t("HP Cost", "Hao Khí Huyết"))}</span><span class="meta-v">${Math.round(a.hp_cost * 100)}%</span></div>` : ""}
@@ -3750,8 +4120,7 @@
           <div class="meta-item full"><span class="meta-k">ID</span><span class="meta-v" style="font-family:var(--font-mono);font-size:11.5px">${esc(a.id)}</span></div>
         </div>
         ${(a.tags || []).length ? `<div class="section-card"><h4 class="section-title">${esc(t("Tags", "Nhãn Phân Loại"))}</h4><div style="display:flex;flex-wrap:wrap;gap:5px">${a.tags.map(tg => {
-          const efk = effectKeyFor(tg);
-          return `<span class="tag-chip" data-tag-jump="${esc(formatArtTag(tg))}"${efk ? " " + etAttrs("effect", efk) : ""}>${esc(formatArtTag(tg))}</span>`;
+          return `<span class="tag-chip" data-tag-jump="${esc(formatArtTag(tg))}" ${effectAttrs(tg)}>${esc(formatArtTag(tg))}</span>`;
         }).join("")}</div></div>` : ""}
         ${(a.granted_by || []).length ? `<div class="section-card"><h4 class="section-title">${esc(t("Granted By", "Nguồn Nhận Được"))}</h4><div style="display:flex;flex-wrap:wrap;gap:5px">${a.granted_by.map(g => {
           if (g.kind === "tech") return `<button type="button" class="jump-link" data-jump-tab="cong_phap" data-jump-id="${esc(g.id)}" ${etAttrs("cong_phap", g.id, { sub: `L${g.unlock_layer || 1}`, link: true })}>${esc(bText(g.name))} (L${g.unlock_layer || 1}) &nearr;</button>`;
@@ -3792,9 +4161,9 @@
         </div>` : ""}
         ${(it.modifiers || []).length ? `<div class="section-card"><h4 class="section-title">${esc(t("Stat Modifiers", "Thuộc Tính Cộng Thêm"))}</h4><ul class="mod-list">${it.modifiers.map(formatModRowHtml).join("")}</ul></div>` : ""}
         ${(it.effects || []).map(ef => {
-          const efKey = effectKeyFor(typeof ef.name === "object" ? ef.name.en : ef.name);
+          const efAttr = effectAttrs(typeof ef.name === "object" ? ef.name.en : ef.name);
           return `<div class="effect-box">
-          <div class="effect-box-head"><span class="effect-box-title"${efKey ? " " + etAttrs("effect", efKey) : ""}>✦ ${esc(bText(ef.name))}</span></div>
+          <div class="effect-box-head"><span class="effect-box-title" ${efAttr}>✦ ${esc(bText(ef.name))}</span></div>
           <p class="effect-box-rule">${esc(bText(ef.rule))}</p>
           ${ef.closes ? `<div class="effect-box-closes"><strong>${esc(t("Tradeoff", "Đánh đổi"))}:</strong> ${esc(ef.closes)}</div>` : ""}
         </div>`;
@@ -4309,15 +4678,15 @@
           <div class="meta-grid" style="margin-top:8px">
             <div class="meta-item"><span class="meta-k">${esc(t("Protective Ward", "Hộ Thuẫn Linh Lực"))}</span><span class="meta-v">${esc(wardTxt)}</span></div>
             <div class="meta-item"><span class="meta-k">${esc(t("Body Shield", "Hộ Thể Cương Khí"))}</span><span class="meta-v">${esc(bodyDefTxt)}</span></div>
-            <div class="meta-item"><span class="meta-k">${esc(t("Layer Tiers (L1–L5)", "Tầng Lực (L1–L5)"))}</span><span class="meta-v" style="font-family:var(--font-mono);font-size:11.5px">${esc((b.layers || []).join(" / ") || "—")}</span></div>
+            <div class="meta-item"><span class="meta-k">${esc(t("Strength by Layer", "Uy Lực Theo Tầng"))}</span><span class="meta-v" style="font-family:var(--font-mono);font-size:11.5px">${esc((b.layers || []).join(" / ") || "—")}</span></div>
             <div class="meta-item"><span class="meta-k">${esc(t("Body / Qi Scale", "Tỉ Lệ Thể / Khí"))}</span><span class="meta-v" style="font-family:var(--font-mono);font-size:11.5px">${b.n_body} / ${b.n_qi}</span></div>
           </div>
           ${Object.keys(b.resist || {}).length ? `<div style="margin-top:9px">
-            <div style="font-size:11px;color:var(--text-muted);font-weight:600;margin-bottom:4px">${esc(t("Resistances", "Kháng Tính"))}</div>
+            <div style="font-size:11.5px;color:var(--text-muted);font-weight:600;margin-bottom:4px">${esc(t("Resistances", "Kháng Tính"))}</div>
             <div class="trib-chip-row">${Object.entries(b.resist).map(([rk, rv]) => `<span class="badge">${esc(formatTribDtype(rk))} ${Math.round(rv)}%</span>`).join("")}</div>
           </div>` : ""}
           ${Object.keys(b.purity || {}).length ? `<div style="margin-top:9px">
-            <div style="font-size:11px;color:var(--text-muted);font-weight:600;margin-bottom:4px">${esc(t("Elemental Purities", "Thuần Độ Nguyên Tố"))}</div>
+            <div style="font-size:11.5px;color:var(--text-muted);font-weight:600;margin-bottom:4px">${esc(t("Elemental Purities", "Thuần Độ Nguyên Tố"))}</div>
             <div class="trib-chip-row">${Object.entries(b.purity).map(([pk, pv]) => {
               const elId = TRIB_PURITY_TO_EL[pk];
               const em = elId && S.ELEMENT_META[elId];
@@ -4465,7 +4834,7 @@
               <span class="effect-box-title">${esc(bText(opt.name))}</span>
               ${opt.cluster_amp_pct ? `<span class="mastery-amp-pill">+${opt.cluster_amp_pct}% ${esc(t("Cluster Amp", "Khuếch Đại Cụm"))}</span>` : ""}
             </div>
-            ${bAlt(opt.name) ? `<div style="font-size:11px;color:var(--text-muted);margin-bottom:4px">${esc(bAlt(opt.name))}</div>` : ""}
+            ${bAlt(opt.name) ? `<div style="font-size:11.5px;color:var(--text-muted);margin-bottom:4px">${esc(bAlt(opt.name))}</div>` : ""}
             <p class="effect-box-rule" style="margin-bottom:${(opt.mods || []).length ? "6px" : "0"}">${esc(bText(opt.desc))}</p>
             ${(opt.mods || []).length ? `<ul class="mod-list">${opt.mods.map(formatModRowHtml).join("")}</ul>` : ""}
           </div>`).join("")}
@@ -4587,6 +4956,8 @@
     if (state.sub && state.sub !== DEFAULT_SUB[state.tab]) params.sub = state.sub;
     if (state.selectedId) params.id = state.selectedId;
     S.setHashParams(params);
+    // setHashParams clears history.state: keep the open dossier's marker for reload / return visits.
+    if (dossierPushed) window.history.replaceState({ codexDossier: 1 }, "", window.location.href);
   }
 
   function applyHash() {
@@ -4630,9 +5001,15 @@
     document.getElementById("btnViewTable").textContent = t("Table", "Bảng");
     document.getElementById("btnPrev").innerHTML = `&larr; ${esc(t("Prev", "Trước"))}`;
     document.getElementById("btnNext").innerHTML = `${esc(t("Next", "Sau"))} &rarr;`;
-    document.getElementById("dossierCloseBtn").innerHTML = `&times; ${esc(t("Close", "Đóng"))}`;
+    document.getElementById("btnCloseMobile").innerHTML = `&larr; ${esc(t("Codex", "Bách Khoa"))}`;
+    const shareBtn = document.getElementById("btnShareMobile");
+    shareBtn.title = t("Share link", "Chia sẻ liên kết");
+    shareBtn.setAttribute("aria-label", shareBtn.title);
+    document.getElementById("filterSheetTitle").textContent = t("Filters", "Bộ lọc");
+    document.getElementById("btnSheetReset").textContent = t("Reset", "Đặt lại");
+    document.getElementById("btnSheetClose").setAttribute("aria-label", t("Close", "Đóng"));
     document.getElementById("footerLeft").textContent = t("Cultivation World Compendium · Complete Game Codex", "Tu Tiên Chí · Bách Khoa Toàn Thư");
-    document.getElementById("footerRight").textContent = t("All stats, effects, and icons verified directly from live game data.", "Toàn bộ chỉ số, hiệu ứng và biểu tượng xuất trực tiếp từ dữ liệu trò chơi.");
+    document.getElementById("footerRight").textContent = t("Arts, relics, traits and tribulations of the Cultivation Continent.", "Chiêu thức, pháp bảo, đặc tính và thiên kiếp của Đại Lục Tu Tiên.");
   }
 
   function renderAll() {
@@ -4642,9 +5019,16 @@
     renderFiltersBar();
     renderTabContent();
     renderDossier();
-    // Sync sticky subbar height CSS var for dossier sticky offset
+    syncStickyMetrics();
+  }
+
+  // --subbar-height offsets the desktop dossier; --codex-mast-h lets the title scroll away on mobile.
+  function syncStickyMetrics() {
+    const root = document.documentElement.style;
     const sb = document.getElementById("codexSubbar");
-    if (sb) document.documentElement.style.setProperty("--subbar-height", sb.offsetHeight + "px");
+    const mast = sb.querySelector(".header-top");
+    root.setProperty("--subbar-height", sb.offsetHeight + "px");
+    root.setProperty("--codex-mast-h", mast.offsetHeight + "px");
   }
 
   // Register Codex-only records (arts, treasures, diagrams, masteries, lineage stories, glossary) into Ctrl+K search modal
@@ -4725,30 +5109,69 @@
   });
 
   // Wire view toggle, pagination, mobile drawer, hashchange, language change
-  document.getElementById("btnViewGrid").addEventListener("click", () => {
-    state.view = "grid";
-    document.getElementById("btnViewGrid").classList.add("active");
-    document.getElementById("btnViewTable").classList.remove("active");
+  function setView(view) {
+    state.view = view;
+    document.getElementById("btnViewGrid").classList.toggle("active", view === "grid");
+    document.getElementById("btnViewTable").classList.toggle("active", view === "table");
     renderTabContent();
-  });
-  document.getElementById("btnViewTable").addEventListener("click", () => {
-    state.view = "table";
-    document.getElementById("btnViewTable").classList.add("active");
-    document.getElementById("btnViewGrid").classList.remove("active");
-    renderTabContent();
-  });
+  }
+  document.getElementById("btnViewGrid").addEventListener("click", () => setView("grid"));
+  document.getElementById("btnViewTable").addEventListener("click", () => setView("table"));
+  document.getElementById("btnViewMobile").addEventListener("click", () => setView(state.view === "grid" ? "table" : "grid"));
   document.getElementById("btnPrev").addEventListener("click", () => {
     if (state.page > 1) { state.page--; renderTabContent(); window.scrollTo({ top: 0, behavior: "smooth" }); }
   });
   document.getElementById("btnNext").addEventListener("click", () => {
     state.page++; renderTabContent(); window.scrollTo({ top: 0, behavior: "smooth" });
   });
-  document.getElementById("dossierCloseBtn").addEventListener("click", closeMobileDossier);
+  document.getElementById("btnCloseMobile").addEventListener("click", closeMobileDossier);
   document.getElementById("dossierBackdrop").addEventListener("click", closeMobileDossier);
+  document.getElementById("btnShareMobile").addEventListener("click", () => S.copyText(window.location.href));
+
+  document.getElementById("btnSheetClose").addEventListener("click", closeFilterSheet);
+  document.getElementById("btnSheetApply").addEventListener("click", closeFilterSheet);
+  document.getElementById("filterSheetBackdrop").addEventListener("click", closeFilterSheet);
+  document.getElementById("btnSheetReset").addEventListener("click", resetActiveFilters);
+  document.getElementById("codexChips").addEventListener("click", (ev) => {
+    const btn = ev.target.closest("[data-clear]");
+    if (!btn) return;
+    const key = btn.dataset.clear;
+    if (key === "all") { resetActiveFilters(); return; }
+    state[key] = key === "sort" ? "name" : "";
+    state.page = 1;
+    renderFiltersBar();
+    renderTabContent();
+  });
+
+  // Window capture: runs before the shell and tooltip handlers change the open-overlay state.
+  window.addEventListener("keydown", (ev) => {
+    if (ev.key !== "Escape") return;
+    if (isFilterSheetOpen()) { closeFilterSheet(); return; }
+    const cls = document.body.classList;
+    if (dossierMq.matches && isDossierOpen() && !cls.contains("sheet-open") && !cls.contains("modal-open")) {
+      closeMobileDossier();
+    }
+  }, true);
+
+  compactMq.addEventListener("change", () => {
+    renderFiltersBar();
+    renderTabContent();
+    syncStickyMetrics();
+  });
+  dossierMq.addEventListener("change", () => {
+    if (!dossierMq.matches) {
+      hideMobileDossier();
+      dossierPushed = false;
+    }
+  });
 
   window.addEventListener("hashchange", () => {
+    if (skipHash !== null && window.location.hash === skipHash) { skipHash = null; return; }
     applyHash();
     renderAll();
+    if (!dossierMq.matches) return;
+    if (S.getHashParams().id && state.selectedId) openMobileDossier();
+    else if (isDossierOpen()) { hideMobileDossier(); dossierPushed = false; }
   });
   S.onLangChange(() => renderAll());
   if (typeof S.onCbChange === "function") S.onCbChange(() => renderAll());
@@ -4757,6 +5180,14 @@
   // Initial boot
   applyHash();
   renderAll();
+  // A deep link (shared URL, tooltip "Open Full Entry") opens straight into the entry on mobile.
+  if (dossierMq.matches && state.selectedId) {
+    dossierPushed = Boolean(window.history.state && window.history.state.codexDossier);
+    openMobileDossier(false);
+  }
+  if (typeof ResizeObserver === "function") {
+    new ResizeObserver(syncStickyMetrics).observe(document.querySelector("#codexSubbar .header-top"));
+  }
 })();
 </script>
 </body>

@@ -1,5 +1,7 @@
 /**
- * Cultivation World Compendium — Lazy Headless `fight_core.wasm` Dummy Benchmark Backend.
+ * Cultivation World Compendium — Lazy Combat Simulation Backend (`fight_core.wasm`).
+ *
+ * Powers the Build Planner's "Combat Simulation" card ("Simulate 16 Duels").
  *
  * Dual-environment UMD module (Browser + Node.js) that lazily loads
  * `site/assets/wasm/fight_core.js` (+ `fight_core.wasm`) and `site/data/wasm_lib.json`
@@ -33,10 +35,26 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, function (defaultPlannerEngine, isNodeEnv) {
   "use strict";
 
-  const FILE_PROTOCOL_MSG_EN =
-    "Start local server via python -I tools/site/serve.py --open or open the hosted site to run WebAssembly benchmarks.";
-  const FILE_PROTOCOL_MSG_VI =
-    "Khởi chạy máy chủ cục bộ bằng lệnh python -I tools/site/serve.py --open hoặc mở trang web đã xuất bản để chạy kiểm thử WebAssembly.";
+  // Player-facing copy only: no tooling, language or engine names.
+  const FILE_PROTOCOL_MSG_EN = "Live duel simulation requires viewing over HTTP(S).";
+  const FILE_PROTOCOL_MSG_VI = "Mô phỏng trận đấu trực tiếp cần mở trang qua HTTP(S).";
+  const GENERIC_FAIL_EN = "The duel simulation could not run. Please try again.";
+  const GENERIC_FAIL_VI = "Không thể chạy mô phỏng trận đấu. Vui lòng thử lại.";
+
+  /** Opponent profiles with simulated reference fighters; any other Planner target kind duels "typical". */
+  const SIM_PROFILE_KINDS = ["typical", "top_end", "top_end_the_tu"];
+
+  /**
+   * Map a Planner Target Profile kind (`baseline` | `typical` | `top_end` | `top_end_the_tu` | `custom` | `cast`)
+   * onto the opponent kind the simulator can actually field.
+   * @param {string} kind
+   * @returns {string}
+   */
+  function normalizeTargetKind(kind) {
+    const k = String(kind || "typical");
+    if (k === "cast") return "cast";
+    return SIM_PROFILE_KINDS.indexOf(k) >= 0 ? k : "typical";
+  }
 
   // Capture base URL at script parse time in browsers for reliable relative asset resolution
   const _scriptSrc =
@@ -214,11 +232,16 @@
   }
 
   /**
-   * Run headless C++17 combat benchmark (+ Formula E ladder rating) for a Planner build.
+   * Simulate `nFights` full duels of a Planner build against an opponent in the real combat
+   * engine, plus a ladder rating (Combat Power) for the build.
    *
    * @param {object} build   Planner build state
    * @param {object} catalog Planner catalog (from PlannerEngine.createCatalog)
    * @param {object} [opts]  { targetKind, targetRealm, targetCastId, nFights, seed, includeRating, nProbe, ratingSeed, plannerEngine }
+   *   `targetKind` accepts any Planner Target Profile kind; see `normalizeTargetKind`.
+   * @returns {Promise<object>} `{ ok, error, error_vi, errorCode?, n_fights, wins, losses, win_rate, avg_dps,
+   *   avg_taken_dps, avg_t_sec, avg_hp_left_pct, avg_dry_at_sec, dry_rate, rating, power_number, ... }`.
+   *   `error` / `error_vi` are player-facing; `errorDetail` carries the technical cause.
    */
   async function runBenchmark(build, catalog, opts) {
     const options = opts || {};
@@ -226,8 +249,10 @@
     if (!PE || typeof PE.toBuildFile !== "function") {
       return {
         ok: false,
-        error: "PlannerEngine.toBuildFile is unavailable.",
-        error_vi: "Không tìm thấy hàm biên dịch PlannerEngine.toBuildFile."
+        errorCode: "engine_missing",
+        error: GENERIC_FAIL_EN,
+        error_vi: GENERIC_FAIL_VI,
+        errorDetail: "PlannerEngine.toBuildFile is unavailable."
       };
     }
 
@@ -244,17 +269,19 @@
     try {
       state = await initRuntime();
     } catch (err) {
+      const isFile = Boolean(err && err.code === "file_protocol");
       return {
         ok: false,
         errorCode: err && err.code ? err.code : "init_failed",
-        error: err && err.message ? err.message : String(err),
-        error_vi: (err && err.messageVi) || (err && err.message) || String(err)
+        error: isFile ? FILE_PROTOCOL_MSG_EN : GENERIC_FAIL_EN,
+        error_vi: isFile ? FILE_PROTOCOL_MSG_VI : GENERIC_FAIL_VI,
+        errorDetail: err && err.message ? err.message : String(err)
       };
     }
 
     const { mod, wasmLib, ladderJson } = state;
     const realm = Math.max(0, Math.min(4, Math.round(Number(build && build.realm != null ? build.realm : 2))));
-    const targetKind = String(options.targetKind || "typical");
+    const targetKind = normalizeTargetKind(options.targetKind);
     const targetRealm = Math.max(
       0,
       Math.min(4, Math.round(Number(options.targetRealm != null ? options.targetRealm : realm)))
@@ -272,8 +299,10 @@
     } catch (err) {
       return {
         ok: false,
-        error: `Failed to compile Planner build: ${err && err.message ? err.message : String(err)}`,
-        error_vi: `Lỗi biên dịch cấu hình: ${err && err.message ? err.message : String(err)}`
+        errorCode: "build_compile_failed",
+        error: GENERIC_FAIL_EN,
+        error_vi: GENERIC_FAIL_VI,
+        errorDetail: `Failed to compile Planner build: ${err && err.message ? err.message : String(err)}`
       };
     }
 
@@ -301,8 +330,10 @@
       if (!prof) {
         return {
           ok: false,
-          error: `Missing benchmark profile for ${targetKind} realm ${targetRealm}.`,
-          error_vi: `Thiếu hồ sơ mục tiêu ${targetKind} cảnh giới ${targetRealm}.`
+          errorCode: "missing_profile",
+          error: GENERIC_FAIL_EN,
+          error_vi: GENERIC_FAIL_VI,
+          errorDetail: `Missing opponent profile for ${targetKind} realm ${targetRealm}.`
         };
       }
       targetJson = JSON.stringify(prof);
@@ -324,8 +355,10 @@
       mod._fc_wasm_free(pTarget);
       return {
         ok: false,
-        error: err && err.message ? err.message : String(err),
-        error_vi: err && err.message ? err.message : String(err)
+        errorCode: "sim_failed",
+        error: GENERIC_FAIL_EN,
+        error_vi: GENERIC_FAIL_VI,
+        errorDetail: err && err.message ? err.message : String(err)
       };
     }
     mod._fc_wasm_free(pTarget);
@@ -334,8 +367,10 @@
       mod._fc_wasm_free(pBuild);
       return {
         ok: false,
-        error: (benchRes && benchRes.error) || "WASM benchmark failed.",
-        error_vi: (benchRes && benchRes.error) || "Kiểm thử WASM thất bại."
+        errorCode: "sim_failed",
+        error: GENERIC_FAIL_EN,
+        error_vi: GENERIC_FAIL_VI,
+        errorDetail: (benchRes && benchRes.error) || "fc_wasm_benchmark_build returned no result."
       };
     }
 
@@ -394,6 +429,9 @@
     isReady,
     isFileProtocol,
     ensureReady,
-    runBenchmark
+    normalizeTargetKind,
+    runBenchmark,
+    /** Player-facing alias used by the Combat Simulation card. */
+    simulateDuels: runBenchmark
   };
 });

@@ -2,7 +2,7 @@
  * Cultivation World Compendium — Shared Shell Runtime (`window.SiteShell`).
  *
  * ============================================================================
- * API CONTRACT (for all Wave 1 & Wave 2 pages)
+ * API CONTRACT (for all Compendium pages)
  * ============================================================================
  * Script load order in every page:
  *   Root (`site/index.html`):
@@ -14,8 +14,9 @@
  *     <link rel="stylesheet" href="../assets/theme.css">
  *     <script src="../assets/config.js"></script>
  *     <script src="../assets/shell.js"></script>
- *     <script src="../data/site_meta.js"></script>   <!-- optional, powers Ctrl+K -->
  *     <script src="../data/<page>.data.js"></script>
+ *     (site_meta.js is lazy-loaded on demand via SiteShell.ensureSiteMeta()
+ *      when the user opens Quick Search.)
  *
  * Lifecycle:
  *   SiteShell.init({
@@ -26,17 +27,21 @@
  *     subtitleVi?: string,
  *     searchIndex?: Array<SearchEntry>   // optional extra entries for Ctrl+K
  *   })
- *     - Mounts sticky top navigation bar, mobile drawer, global Ctrl+K search modal, and toast host.
- *     - Applies saved theme ("dark" | "light") and language ("en" | "vi").
+ *     - Mounts sticky top navigation bar, mobile drawer (with Display & Accessibility controls),
+ *       global Ctrl+K search modal, shortcuts modal, and toast host.
+ *     - Applies saved theme ("dark" | "light"), language ("en" | "vi"), and colourblind palette ("none" | "red_green").
  *     - Updates <title>, <html lang>, and any DOM elements with data-i18n-en / data-i18n-vi.
  *
- * Language & Theme:
+ * Language, Theme & Accessibility:
  *   SiteShell.lang()                     -> "en" | "vi"
  *   SiteShell.setLang(lang)              -> sets & persists language, emits CustomEvent("site:langchange", { detail: { lang } })
  *   SiteShell.onLangChange(fn)           -> subscribes fn(lang), returns unsubscribe()
  *   SiteShell.theme()                    -> "dark" | "light"
  *   SiteShell.setTheme(mode)             -> sets & persists theme, emits CustomEvent("site:themechange", { detail: { theme } })
  *   SiteShell.onThemeChange(fn)          -> subscribes fn(theme), returns unsubscribe()
+ *   SiteShell.cb()                       -> "none" | "red_green"
+ *   SiteShell.setCb(mode)                -> sets & persists colourblind palette, emits CustomEvent("site:cbchange", { detail: { cb } })
+ *   SiteShell.onCbChange(fn)             -> subscribes fn(cb), returns unsubscribe()
  *   SiteShell.t(en, vi)                  -> returns vi when lang() === "vi" (if non-empty), else en
  *   SiteShell.pick(obj, key?)            -> resolves bilingual { en, vi } objects, or obj[key] + obj[key + "_vi"] / obj[key + "_en"]
  *
@@ -75,7 +80,8 @@
  *   SiteShell.plannerUrl(preset?)        -> planner/index.html[#cast=<id> | #<params>]
  *
  * Global Search, Shortcuts & UX:
- *   SiteShell.openSearch(initialQuery?)  -> opens Ctrl+K modal
+ *   SiteShell.ensureSiteMeta()           -> lazily loads data/site_meta.js once and resolves window.SITE_META
+ *   SiteShell.openSearch(initialQuery?)  -> opens Ctrl+K modal (lazily loads site_meta.js if needed)
  *   SiteShell.closeSearch()              -> closes Ctrl+K modal
  *   SiteShell.registerSearchItems(items) -> appends extra search items to modal index
  *   SiteShell.openShortcuts()            -> opens Keyboard Shortcuts (?) cheat-sheet modal
@@ -89,17 +95,16 @@
   const STORAGE_LANG = "compendium_lang";
   const STORAGE_THEME = "compendium_theme";
   const STORAGE_CB = "compendium_cb";
-  const LEGACY_THEME = "characters_viewer_theme";
 
   const NAV_SECTIONS = [
-    { id: "home", path: "index.html", en: "Home", vi: "Trang Chủ" },
-    { id: "characters", path: "characters/index.html", en: "Characters", vi: "Nhân Vật" },
-    { id: "places", path: "places/index.html", en: "Places", vi: "Địa Danh" },
-    { id: "history", path: "history/index.html", en: "World History", vi: "Thế Giới Sử" },
-    { id: "dao", path: "dao/index.html", en: "Đạo Catalogue", vi: "Đạo Lục" },
-    { id: "dao-do", path: "dao-do/index.html", en: "Đạo Đồ", vi: "Đạo Đồ" },
-    { id: "codex", path: "codex/index.html", en: "Codex", vi: "Bách Khoa" },
-    { id: "planner", path: "planner/index.html", en: "Build Planner", vi: "Phối Đồ" }
+    { id: "home", path: "index.html", en: "Home", vi: "Trang Chủ", han: "道" },
+    { id: "characters", path: "characters/index.html", en: "Characters", vi: "Nhân Vật", han: "人" },
+    { id: "places", path: "places/index.html", en: "Places", vi: "Địa Danh", han: "地" },
+    { id: "history", path: "history/index.html", en: "World History", vi: "Thế Giới Sử", han: "史" },
+    { id: "dao", path: "dao/index.html", en: "Đạo Catalogue", vi: "Đạo Lục", han: "悟" },
+    { id: "dao-do", path: "dao-do/index.html", en: "Đạo Đồ", vi: "Đạo Đồ", han: "星" },
+    { id: "codex", path: "codex/index.html", en: "Codex", vi: "Bách Khoa", han: "典" },
+    { id: "planner", path: "planner/index.html", en: "Build Planner", vi: "Phối Đồ", han: "陣" }
   ];
 
   const ELEMENT_META = {
@@ -210,6 +215,10 @@
   let _searchActiveIdx = 0;
   let _searchMatches = [];
   let _searchCat = "all";
+  let _searchLoading = false;
+  let _siteMetaPromise = null;
+  let _drawerPrevFocus = null;
+  let _searchPrevFocus = null;
   let _toastTimer = null;
   let _imgObserver = null;
 
@@ -607,6 +616,18 @@
         : t("Switch to Light Parchment", "Chuyển sang Giấy Cổ Sáng");
       btn.setAttribute("aria-label", btn.title);
     }
+    const drawerBtn = document.getElementById("siteDrawerThemeBtn");
+    if (drawerBtn) {
+      const iconEl = drawerBtn.querySelector(".site-drawer-pref-icon");
+      const valEl = drawerBtn.querySelector(".site-drawer-pref-val");
+      if (iconEl) iconEl.textContent = _theme === "light" ? "☀" : "☾";
+      if (valEl) {
+        valEl.textContent = _theme === "light"
+          ? t("Light Parchment", "Giấy Sáng")
+          : t("Dark Hardwood", "Gỗ Tối");
+      }
+      drawerBtn.setAttribute("aria-pressed", _theme === "light" ? "true" : "false");
+    }
   }
 
   function setTheme(mode) {
@@ -622,9 +643,9 @@
     } else {
       document.documentElement.removeAttribute("data-cb");
     }
+    const on = _cb === "red_green";
     const btn = document.getElementById("siteCbBtn");
     if (btn) {
-      const on = _cb === "red_green";
       btn.classList.toggle("active", on);
       btn.setAttribute("aria-pressed", on ? "true" : "false");
       const label = on
@@ -632,6 +653,17 @@
         : t("Colourblind Mode: Off (click for Red-Green palette)", "Chế độ Mù Màu: Tắt (nhấn bật bảng màu Đỏ-Xanh)");
       btn.title = label;
       btn.setAttribute("aria-label", label);
+    }
+    const drawerBtn = document.getElementById("siteDrawerCbBtn");
+    if (drawerBtn) {
+      drawerBtn.classList.toggle("active", on);
+      drawerBtn.setAttribute("aria-pressed", on ? "true" : "false");
+      const valEl = drawerBtn.querySelector(".site-drawer-pref-val");
+      if (valEl) {
+        valEl.textContent = on
+          ? t("Red-Green ON", "Đỏ-Xanh BẬT")
+          : t("Off", "Tắt");
+      }
     }
   }
 
@@ -659,6 +691,10 @@
 
     const brandLabel = document.getElementById("siteBrandLabel");
     if (brandLabel) brandLabel.textContent = siteTitle;
+    const brandShort = document.getElementById("siteBrandShort");
+    if (brandShort) brandShort.textContent = t("Compendium", "Tu Tiên Chí");
+    const drawerBrandLabel = document.getElementById("siteDrawerBrandLabel");
+    if (drawerBrandLabel) drawerBrandLabel.textContent = siteTitle;
 
     for (const el of document.querySelectorAll("[data-nav-id]")) {
       const sec = NAV_SECTIONS.find(s => s.id === el.dataset.navId);
@@ -666,13 +702,14 @@
       const lbl = el.querySelector(".site-nav-txt");
       if (lbl) lbl.textContent = t(sec.en, sec.vi);
       else el.textContent = t(sec.en, sec.vi);
-      if (el.classList.contains("is-coming")) {
-        el.title = t("Coming Soon · Wave 4", "Sắp ra mắt · Giai đoạn 4");
-      }
     }
 
     const searchLbl = document.getElementById("siteSearchLabel");
     if (searchLbl) searchLbl.textContent = t("Quick Search", "Tìm Nhanh");
+    const searchTrig = document.getElementById("siteSearchTrigger");
+    if (searchTrig) {
+      searchTrig.setAttribute("aria-label", t("Quick Search (Ctrl+K)", "Tìm Nhanh (Ctrl+K)"));
+    }
 
     const searchInput = document.getElementById("siteSearchInput");
     if (searchInput) {
@@ -680,6 +717,11 @@
         "Search characters, sects, places, Đạo ways, techniques, items, traits...",
         "Tìm nhân vật, tông môn, địa danh, đạo lộ, công pháp, pháp bảo, đặc tính..."
       );
+    }
+
+    const searchClose = document.getElementById("siteSearchCloseBtn");
+    if (searchClose) {
+      searchClose.setAttribute("aria-label", t("Close search", "Đóng tìm kiếm"));
     }
 
     const searchFoot = document.getElementById("siteSearchFooterHint");
@@ -692,8 +734,57 @@
 
     const btnEn = document.getElementById("siteLangEn");
     const btnVi = document.getElementById("siteLangVi");
-    if (btnEn) btnEn.classList.toggle("active", _lang === "en");
-    if (btnVi) btnVi.classList.toggle("active", _lang === "vi");
+    if (btnEn) {
+      btnEn.classList.toggle("active", _lang === "en");
+      btnEn.setAttribute("aria-pressed", _lang === "en" ? "true" : "false");
+    }
+    if (btnVi) {
+      btnVi.classList.toggle("active", _lang === "vi");
+      btnVi.setAttribute("aria-pressed", _lang === "vi" ? "true" : "false");
+    }
+
+    const compactLang = document.getElementById("siteLangCompact");
+    if (compactLang) {
+      compactLang.textContent = _lang === "vi" ? "VI" : "EN";
+      const cTitle = _lang === "vi"
+        ? "Tiếng Việt — nhấn để chuyển sang English (EN)"
+        : "English — tap to switch to Tiếng Việt (VI)";
+      compactLang.title = cTitle;
+      compactLang.setAttribute("aria-label", cTitle);
+    }
+
+    const dLangEn = document.getElementById("siteDrawerLangEn");
+    const dLangVi = document.getElementById("siteDrawerLangVi");
+    if (dLangEn) {
+      dLangEn.classList.toggle("active", _lang === "en");
+      dLangEn.setAttribute("aria-pressed", _lang === "en" ? "true" : "false");
+    }
+    if (dLangVi) {
+      dLangVi.classList.toggle("active", _lang === "vi");
+      dLangVi.setAttribute("aria-pressed", _lang === "vi" ? "true" : "false");
+    }
+
+    const dPrefsTitle = document.getElementById("siteDrawerPrefsTitle");
+    if (dPrefsTitle) dPrefsTitle.textContent = t("Display & Accessibility", "Hiển Thị & Trợ Năng");
+    const dThemeLbl = document.getElementById("siteDrawerThemeLabel");
+    if (dThemeLbl) dThemeLbl.textContent = t("Theme", "Giao diện");
+    const dLangLbl = document.getElementById("siteDrawerLangLabel");
+    if (dLangLbl) dLangLbl.textContent = t("Language", "Ngôn ngữ");
+    const dCbLbl = document.getElementById("siteDrawerCbLabel");
+    if (dCbLbl) dCbLbl.textContent = t("Colourblind Safe", "Bảng màu Mù Màu");
+    const dHelpLbl = document.getElementById("siteDrawerHelpLabel");
+    if (dHelpLbl) dHelpLbl.textContent = t("Keyboard Shortcuts", "Bảng Phím Tắt");
+
+    const menuBtn = document.getElementById("siteMenuBtn");
+    if (menuBtn) {
+      const mTitle = t("Open navigation menu", "Mở trình đơn điều hướng");
+      menuBtn.title = mTitle;
+      menuBtn.setAttribute("aria-label", mTitle);
+    }
+    const drawerClose = document.getElementById("siteDrawerClose");
+    if (drawerClose) {
+      drawerClose.setAttribute("aria-label", t("Close menu", "Đóng trình đơn"));
+    }
 
     const helpBtn = document.getElementById("siteHelpBtn");
     if (helpBtn) {
@@ -749,6 +840,54 @@
     const handler = (ev) => fn(ev.detail.cb);
     global.addEventListener("site:cbchange", handler);
     return () => global.removeEventListener("site:cbchange", handler);
+  }
+
+  /* ---- Lazy-Load Global Search Index (site_meta.js) ---- */
+
+  function ensureSiteMeta() {
+    if (global.SITE_META && Array.isArray(global.SITE_META.searchIndex)) {
+      return Promise.resolve(global.SITE_META);
+    }
+    if (_siteMetaPromise) return _siteMetaPromise;
+    if (typeof document === "undefined") {
+      return Promise.resolve(global.SITE_META || null);
+    }
+    const target = document.head || document.body;
+    if (!target) {
+      return Promise.resolve(global.SITE_META || null);
+    }
+    _siteMetaPromise = new Promise((resolve) => {
+      const existing = document.querySelector('script[src*="data/site_meta.js"]');
+      if (existing) {
+        if (global.SITE_META && Array.isArray(global.SITE_META.searchIndex)) {
+          _cachedSearchList = null;
+          resolve(global.SITE_META);
+          return;
+        }
+        existing.addEventListener("load", () => {
+          _cachedSearchList = null;
+          resolve(global.SITE_META || null);
+        }, { once: true });
+        existing.addEventListener("error", () => {
+          _siteMetaPromise = null;
+          resolve(null);
+        }, { once: true });
+        return;
+      }
+      const script = document.createElement("script");
+      script.src = pageUrl("data/site_meta.js");
+      script.async = true;
+      script.onload = () => {
+        _cachedSearchList = null;
+        resolve(global.SITE_META || null);
+      };
+      script.onerror = () => {
+        _siteMetaPromise = null;
+        resolve(null);
+      };
+      target.appendChild(script);
+    });
+    return _siteMetaPromise;
   }
 
   /* ---- Global Search Index & Modal ---- */
@@ -864,12 +1003,24 @@
     const countEl = document.getElementById("siteSearchCount");
     if (!host || !input) return;
 
+    if (_searchLoading && !(global.SITE_META && Array.isArray(global.SITE_META.searchIndex))) {
+      const bar = document.getElementById("siteSearchCats");
+      if (bar) bar.innerHTML = "";
+      host.innerHTML = `<div class="site-search-loading" role="status" aria-live="polite">
+        <span class="site-loading-dot" aria-hidden="true"></span>
+        <span>${esc(t("Loading index…", "Đang tải mục lục…"))}</span>
+      </div>`;
+      if (countEl) countEl.textContent = t("Loading…", "Đang tải…");
+      _searchMatches = [];
+      return;
+    }
+
     renderSearchCatChips();
     const fullList = getSearchItems();
     if (!fullList.length) {
       host.innerHTML = `<div class="site-search-empty">${esc(t(
-        "Global search index not loaded on this page. Visit Home or include site_meta.js.",
-        "Chỉ mục tìm kiếm toàn cục chưa được nạp trên trang này."
+        "Global search index could not be loaded on this page.",
+        "Không thể nạp chỉ mục tìm kiếm toàn cục trên trang này."
       ))}</div>`;
       if (countEl) countEl.textContent = "";
       _searchMatches = [];
@@ -942,21 +1093,57 @@
     }).join("");
   }
 
+  function syncModalBodyLock() {
+    if (typeof document === "undefined" || !document.body) return;
+    const sModal = document.getElementById("siteSearchModal");
+    const scModal = document.getElementById("siteShortcutsModal");
+    const anyOpen = Boolean(
+      (sModal && sModal.classList.contains("open")) ||
+      (scModal && scModal.classList.contains("open"))
+    );
+    document.body.classList.toggle("modal-open", anyOpen);
+  }
+
   function openSearch(initialQuery) {
     closeShortcuts();
+    closeDrawer();
     const modal = document.getElementById("siteSearchModal");
     const input = document.getElementById("siteSearchInput");
     if (!modal || !input) return;
+    _searchPrevFocus = (document.activeElement && document.activeElement !== document.body)
+      ? document.activeElement
+      : null;
     modal.classList.add("open");
+    syncModalBodyLock();
     if (typeof initialQuery === "string") input.value = initialQuery;
     _searchActiveIdx = 0;
-    renderSearchResults();
+
+    const hasMeta = Boolean(global.SITE_META && Array.isArray(global.SITE_META.searchIndex));
+    if (!hasMeta) {
+      _searchLoading = true;
+      renderSearchResults();
+      ensureSiteMeta().then(() => {
+        _searchLoading = false;
+        _cachedSearchList = null;
+        if (modal.classList.contains("open")) {
+          renderSearchResults();
+        }
+      });
+    } else {
+      renderSearchResults();
+    }
     setTimeout(() => { input.focus(); input.select(); }, 10);
   }
 
   function closeSearch() {
     const modal = document.getElementById("siteSearchModal");
-    if (modal) modal.classList.remove("open");
+    if (!modal || !modal.classList.contains("open")) return;
+    modal.classList.remove("open");
+    syncModalBodyLock();
+    if (_searchPrevFocus && typeof _searchPrevFocus.focus === "function" && document.body && document.body.contains(_searchPrevFocus)) {
+      _searchPrevFocus.focus();
+    }
+    _searchPrevFocus = null;
   }
 
   /* ---- Global Keyboard Shortcuts Modal (?) ---- */
@@ -1045,17 +1232,21 @@
 
   function openShortcuts() {
     closeSearch();
+    closeDrawer();
     const modal = document.getElementById("siteShortcutsModal");
     if (!modal) return;
     renderShortcutsModal();
     modal.classList.add("open");
+    syncModalBodyLock();
     const closeBtn = document.getElementById("siteShortcutsCloseBtn");
     if (closeBtn) setTimeout(() => closeBtn.focus(), 10);
   }
 
   function closeShortcuts() {
     const modal = document.getElementById("siteShortcutsModal");
-    if (modal) modal.classList.remove("open");
+    if (!modal || !modal.classList.contains("open")) return;
+    modal.classList.remove("open");
+    syncModalBodyLock();
   }
 
   function isEditableTarget(el) {
@@ -1172,29 +1363,50 @@
   function openDrawer() {
     const d = document.getElementById("siteDrawer");
     const b = document.getElementById("siteDrawerBackdrop");
-    if (d) d.classList.add("open");
+    const btn = document.getElementById("siteMenuBtn");
+    if (!d) return;
+    _drawerPrevFocus = (document.activeElement && document.activeElement !== document.body)
+      ? document.activeElement
+      : btn;
+    d.classList.add("open");
     if (b) b.classList.add("open");
+    if (document.body) document.body.classList.add("drawer-open");
+    if (btn) btn.setAttribute("aria-expanded", "true");
+    const closeBtn = document.getElementById("siteDrawerClose");
+    if (closeBtn) setTimeout(() => closeBtn.focus(), 10);
   }
 
   function closeDrawer() {
     const d = document.getElementById("siteDrawer");
     const b = document.getElementById("siteDrawerBackdrop");
+    const btn = document.getElementById("siteMenuBtn");
+    const wasOpen = Boolean(d && d.classList.contains("open"));
     if (d) d.classList.remove("open");
     if (b) b.classList.remove("open");
+    if (document.body) document.body.classList.remove("drawer-open");
+    if (btn) btn.setAttribute("aria-expanded", "false");
+    if (wasOpen) {
+      const target = (_drawerPrevFocus && document.body && document.body.contains(_drawerPrevFocus) && !(d && d.contains(_drawerPrevFocus)))
+        ? _drawerPrevFocus
+        : btn;
+      if (target && typeof target.focus === "function") target.focus();
+      _drawerPrevFocus = null;
+    }
   }
 
   function mountShellChrome() {
     if (document.getElementById("siteNavHeader")) return;
 
-    const sectionsMeta = (global.SITE_META && global.SITE_META.sections) || {};
-    const navLinksHtml = NAV_SECTIONS.map(sec => {
+    const topNavLinksHtml = NAV_SECTIONS
+      .filter(sec => sec.id !== "home")
+      .map(sec => {
+        const active = sec.id === _opts.pageId ? " active" : "";
+        return `<a class="site-nav-link${active}" data-nav-id="${sec.id}" href="${esc(pageUrl(sec.path))}"><span class="site-nav-txt">${esc(t(sec.en, sec.vi))}</span></a>`;
+      }).join("");
+
+    const drawerLinksHtml = NAV_SECTIONS.map(sec => {
       const active = sec.id === _opts.pageId ? " active" : "";
-      const secMeta = sectionsMeta[sec.id];
-      const isComing = sec.id !== "home" && secMeta && (secMeta.status === "coming" || secMeta.ready === false);
-      const cls = `site-nav-link${active}${isComing ? " is-coming" : ""}`;
-      const titleAttr = isComing ? ` title="${esc(t("Coming Soon · Wave 4", "Sắp ra mắt · Giai đoạn 4"))}"` : "";
-      const dot = isComing ? `<span class="site-nav-soon" aria-hidden="true"></span>` : "";
-      return `<a class="${cls}" data-nav-id="${sec.id}" href="${esc(pageUrl(sec.path))}"${titleAttr}><span class="site-nav-txt">${esc(t(sec.en, sec.vi))}</span>${dot}</a>`;
+      return `<a class="site-nav-link${active}" data-nav-id="${sec.id}" href="${esc(pageUrl(sec.path))}"><span class="site-drawer-glyph" aria-hidden="true">${esc(sec.han || "道")}</span><span class="site-nav-txt">${esc(t(sec.en, sec.vi))}</span></a>`;
     }).join("");
 
     const navEl = document.createElement("header");
@@ -1204,23 +1416,25 @@
       <div class="site-nav-inner">
         <a class="site-brand" href="${esc(pageUrl("index.html"))}">
           <span class="site-brand-seal" aria-hidden="true">道</span>
-          <span id="siteBrandLabel">${esc(t("Cultivation Compendium", "Tu Tiên Chí"))}</span>
+          <span class="site-brand-full" id="siteBrandLabel">${esc(t("Cultivation Compendium", "Tu Tiên Chí"))}</span>
+          <span class="site-brand-short" id="siteBrandShort">${esc(t("Compendium", "Tu Tiên Chí"))}</span>
         </a>
-        <nav class="site-nav-links" aria-label="Primary navigation">${navLinksHtml}</nav>
+        <nav class="site-nav-links" aria-label="Primary navigation">${topNavLinksHtml}</nav>
         <div class="site-nav-controls">
-          <button type="button" class="site-search-trigger" id="siteSearchTrigger" title="Ctrl+K">
+          <button type="button" class="site-search-trigger" id="siteSearchTrigger" title="Ctrl+K" aria-label="Quick Search">
             <span aria-hidden="true">&#128269;</span>
             <span class="site-search-label" id="siteSearchLabel">${esc(t("Quick Search", "Tìm Nhanh"))}</span>
             <kbd class="site-kbd">Ctrl+K</kbd>
           </button>
           <div class="site-lang-toggle" role="group" aria-label="Language">
-            <button type="button" id="siteLangEn" class="${_lang === "en" ? "active" : ""}">EN</button>
-            <button type="button" id="siteLangVi" class="${_lang === "vi" ? "active" : ""}">VI</button>
+            <button type="button" id="siteLangEn" class="${_lang === "en" ? "active" : ""}" aria-pressed="${_lang === "en" ? "true" : "false"}">EN</button>
+            <button type="button" id="siteLangVi" class="${_lang === "vi" ? "active" : ""}" aria-pressed="${_lang === "vi" ? "true" : "false"}">VI</button>
           </div>
+          <button type="button" class="site-lang-compact" id="siteLangCompact" aria-label="Switch language">${_lang === "vi" ? "VI" : "EN"}</button>
           <button type="button" class="site-theme-btn" id="siteThemeBtn" aria-label="Toggle theme"></button>
           <button type="button" class="site-cb-btn" id="siteCbBtn" aria-label="Toggle colourblind palette" aria-pressed="false">CB</button>
           <button type="button" class="site-help-btn" id="siteHelpBtn" aria-label="Keyboard Shortcuts (?)" title="Keyboard Shortcuts (?)">?</button>
-          <button type="button" class="site-menu-btn" id="siteMenuBtn" aria-label="Open menu">&#9776;</button>
+          <button type="button" class="site-menu-btn" id="siteMenuBtn" aria-label="Open navigation menu" aria-expanded="false" aria-controls="siteDrawer">&#9776;</button>
         </div>
       </div>
     `;
@@ -1232,13 +1446,52 @@
     const drawer = document.createElement("aside");
     drawer.id = "siteDrawer";
     drawer.className = "site-drawer";
-    drawer.setAttribute("aria-label", "Mobile navigation");
+    drawer.setAttribute("role", "dialog");
+    drawer.setAttribute("aria-modal", "true");
+    drawer.setAttribute("aria-label", "Navigation menu");
     drawer.innerHTML = `
       <div class="site-drawer-head">
-        <span class="site-brand"><span class="site-brand-seal">道</span><span>${esc(t("Compendium", "Tu Tiên Chí"))}</span></span>
-        <button type="button" class="btn btn-xs" id="siteDrawerClose">&times;</button>
+        <a class="site-brand" href="${esc(pageUrl("index.html"))}">
+          <span class="site-brand-seal" aria-hidden="true">道</span>
+          <span class="site-drawer-brand-txt" id="siteDrawerBrandLabel">${esc(t("Cultivation Compendium", "Tu Tiên Chí"))}</span>
+        </a>
+        <button type="button" class="site-drawer-close" id="siteDrawerClose" aria-label="Close menu">&times;</button>
       </div>
-      <nav class="site-drawer-nav">${navLinksHtml}</nav>
+      <nav class="site-drawer-nav" aria-label="Compendium sections">${drawerLinksHtml}</nav>
+      <div class="site-drawer-prefs">
+        <div class="site-drawer-prefs-title" id="siteDrawerPrefsTitle">${esc(t("Display & Accessibility", "Hiển Thị & Trợ Năng"))}</div>
+        <button type="button" class="site-drawer-pref-row" id="siteDrawerThemeBtn" aria-pressed="${_theme === "light" ? "true" : "false"}">
+          <span class="site-drawer-pref-left">
+            <span class="site-drawer-pref-icon" aria-hidden="true">${_theme === "light" ? "☀" : "☾"}</span>
+            <span id="siteDrawerThemeLabel">${esc(t("Theme", "Giao diện"))}</span>
+          </span>
+          <span class="site-drawer-pref-val">${esc(_theme === "light" ? t("Light Parchment", "Giấy Sáng") : t("Dark Hardwood", "Gỗ Tối"))}</span>
+        </button>
+        <div class="site-drawer-pref-row site-drawer-pref-lang">
+          <span class="site-drawer-pref-left">
+            <span class="site-drawer-pref-icon" aria-hidden="true">文</span>
+            <span id="siteDrawerLangLabel">${esc(t("Language", "Ngôn ngữ"))}</span>
+          </span>
+          <div class="site-drawer-lang-seg" role="group" aria-label="Language">
+            <button type="button" id="siteDrawerLangEn" class="${_lang === "en" ? "active" : ""}" aria-pressed="${_lang === "en" ? "true" : "false"}">EN</button>
+            <button type="button" id="siteDrawerLangVi" class="${_lang === "vi" ? "active" : ""}" aria-pressed="${_lang === "vi" ? "true" : "false"}">VI</button>
+          </div>
+        </div>
+        <button type="button" class="site-drawer-pref-row${_cb === "red_green" ? " active" : ""}" id="siteDrawerCbBtn" aria-pressed="${_cb === "red_green" ? "true" : "false"}">
+          <span class="site-drawer-pref-left">
+            <span class="site-drawer-pref-icon" aria-hidden="true">◉</span>
+            <span id="siteDrawerCbLabel">${esc(t("Colourblind Safe", "Bảng màu Mù Màu"))}</span>
+          </span>
+          <span class="site-drawer-pref-val">${esc(_cb === "red_green" ? t("Red-Green ON", "Đỏ-Xanh BẬT") : t("Off", "Tắt"))}</span>
+        </button>
+        <button type="button" class="site-drawer-pref-row site-drawer-hover-only" id="siteDrawerHelpBtn">
+          <span class="site-drawer-pref-left">
+            <span class="site-drawer-pref-icon" aria-hidden="true">?</span>
+            <span id="siteDrawerHelpLabel">${esc(t("Keyboard Shortcuts", "Bảng Phím Tắt"))}</span>
+          </span>
+          <span class="site-drawer-pref-val">?</span>
+        </button>
+      </div>
     `;
 
     const searchModal = document.createElement("div");
@@ -1252,12 +1505,12 @@
         <div class="site-search-input-wrap">
           <span class="site-search-icon" aria-hidden="true">&#128269;</span>
           <input id="siteSearchInput" class="site-search-input" type="text" autocomplete="off" spellcheck="false">
-          <button type="button" class="btn btn-xs" id="siteSearchCloseBtn">Esc</button>
+          <button type="button" class="btn btn-xs site-search-close" id="siteSearchCloseBtn" aria-label="Close search"><span class="site-search-close-kbd">Esc</span><span class="site-search-close-x" aria-hidden="true">&times;</span></button>
         </div>
         <div id="siteSearchCats" class="site-search-cats" role="tablist" aria-label="Search category"></div>
         <div id="siteSearchResults" class="site-search-results"></div>
         <div class="site-search-footer">
-          <span id="siteSearchFooterHint"></span>
+          <span id="siteSearchFooterHint" class="site-search-footer-hint"></span>
           <span id="siteSearchCount"></span>
         </div>
       </div>
@@ -1279,11 +1532,7 @@
     renderShortcutsModal();
     mountScrollToTop();
 
-    // Wire events
-    document.getElementById("siteLangEn").addEventListener("click", () => setLang("en"));
-    document.getElementById("siteLangVi").addEventListener("click", () => setLang("vi"));
-    document.getElementById("siteThemeBtn").addEventListener("click", () => setTheme(_theme === "light" ? "dark" : "light"));
-    document.getElementById("siteCbBtn").addEventListener("click", () => {
+    const toggleCbWithToast = () => {
       const nextCb = _cb === "red_green" ? "none" : "red_green";
       setCb(nextCb);
       toast(
@@ -1291,7 +1540,18 @@
           ? t("Colourblind palette: Red-Green ON", "Bảng màu Mù Màu: Đỏ-Xanh BẬT")
           : t("Colourblind palette: Off", "Bảng màu Mù Màu: Tắt")
       );
+    };
+
+    // Wire events
+    document.getElementById("siteLangEn").addEventListener("click", () => setLang("en"));
+    document.getElementById("siteLangVi").addEventListener("click", () => setLang("vi"));
+    document.getElementById("siteLangCompact").addEventListener("click", () => {
+      const nextLang = _lang === "vi" ? "en" : "vi";
+      setLang(nextLang);
+      toast(nextLang === "vi" ? "Ngôn ngữ: Tiếng Việt (VI)" : "Language: English (EN)");
     });
+    document.getElementById("siteThemeBtn").addEventListener("click", () => setTheme(_theme === "light" ? "dark" : "light"));
+    document.getElementById("siteCbBtn").addEventListener("click", toggleCbWithToast);
     document.getElementById("siteHelpBtn").addEventListener("click", () => {
       if (shortcutsModal.classList.contains("open")) closeShortcuts(); else openShortcuts();
     });
@@ -1299,6 +1559,14 @@
     document.getElementById("siteMenuBtn").addEventListener("click", openDrawer);
     document.getElementById("siteDrawerClose").addEventListener("click", closeDrawer);
     drawerBackdrop.addEventListener("click", closeDrawer);
+    document.getElementById("siteDrawerThemeBtn").addEventListener("click", () => setTheme(_theme === "light" ? "dark" : "light"));
+    document.getElementById("siteDrawerLangEn").addEventListener("click", () => setLang("en"));
+    document.getElementById("siteDrawerLangVi").addEventListener("click", () => setLang("vi"));
+    document.getElementById("siteDrawerCbBtn").addEventListener("click", toggleCbWithToast);
+    document.getElementById("siteDrawerHelpBtn").addEventListener("click", () => openShortcuts());
+    drawer.addEventListener("click", (e) => {
+      if (e.target.closest("a.site-nav-link, a.site-brand")) closeDrawer();
+    });
     shortcutsModal.addEventListener("click", (e) => { if (e.target === shortcutsModal) closeShortcuts(); });
 
     const searchInput = document.getElementById("siteSearchInput");
@@ -1415,7 +1683,7 @@
     }
     const savedLang = readStorage(STORAGE_LANG, "en");
     _lang = savedLang === "vi" ? "vi" : "en";
-    const savedTheme = readStorage(STORAGE_THEME, null) || readStorage(LEGACY_THEME, "dark");
+    const savedTheme = readStorage(STORAGE_THEME, "dark");
     _theme = savedTheme === "light" ? "light" : "dark";
     const savedCb = readStorage(STORAGE_CB, "none");
     _cb = savedCb === "red_green" ? "red_green" : "none";
@@ -1467,6 +1735,7 @@
     codexUrl,
     daoDoUrl,
     plannerUrl,
+    ensureSiteMeta,
     openSearch,
     closeSearch,
     openShortcuts,

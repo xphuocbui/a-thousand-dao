@@ -71,6 +71,13 @@ EXPORTER_ORDER: tuple[str, ...] = (
     "export_planner.py",
 )
 
+# Internal authoring/QA bundles that must never ship in `--dist`, even if a stale local copy
+# lingers in site/data/ (the 5-Advisor panel bundle stopped being exported in Wave 1A).
+DIST_EXCLUDED_DATA_FILES: frozenset[str] = frozenset({
+    "build_reviews_v2.data.js",
+    "build_reviews_v2.json",
+})
+
 SECTION_IDS: tuple[str, ...] = (
     "characters",
     "places",
@@ -228,6 +235,22 @@ def _split_paren_title(raw: str) -> tuple[str, str]:
     return s, s
 
 
+def _char_realm_names(chars_data: dict[str, Any], rlm: dict[str, Any]) -> tuple[int | None, str, str]:
+    """Resolve a normalized `characters[].realm` ref (`{id, index, stage}`) via `lookups.realms`.
+
+    Returns `(realm_index, name_en, name_vi)`; falls back to inline names for older bundles.
+    """
+    realms = (chars_data.get("lookups") or {}).get("realms") or []
+    idx = rlm.get("index")
+    meta = realms[idx] if isinstance(idx, int) and 0 <= idx < len(realms) else {}
+    if not meta and rlm.get("id"):
+        meta = next((r for r in realms if r.get("id") == rlm.get("id")), {})
+    en = str(meta.get("name_en") or rlm.get("name_en") or meta.get("name") or rlm.get("name") or "")
+    vi = str(meta.get("name") or rlm.get("name") or en)
+    rl_idx = int(meta["index"]) if meta.get("index") is not None else (int(idx) if isinstance(idx, int) else None)
+    return rl_idx, en, vi
+
+
 def build_site_meta() -> dict[str, Any]:
     """Build `window.SITE_META` from the 7 generated `.data.js` bundles."""
     chars_data = load_data_bundle("characters.data.js")
@@ -328,7 +351,7 @@ def build_site_meta() -> dict[str, Any]:
 
     featured: list[dict[str, Any]] = []
     for c in ranked_living[:8]:
-        rlm = c.get("realm") or {}
+        rlm_idx, rlm_en, rlm_vi = _char_realm_names(chars_data, c.get("realm") or {})
         sect = c.get("sect") or {}
         rtg = c.get("rating") or {}
         port = c.get("portrait") or {}
@@ -338,9 +361,9 @@ def build_site_meta() -> dict[str, Any]:
             "name": str(c["name"]),
             "name_han": str(c.get("name_han") or ""),
             "sect": str(sect.get("name") or "Tán Tu"),
-            "realm_idx": int(rlm.get("index", 0)),
-            "realm_en": str(rlm.get("name_en") or rlm.get("name") or ""),
-            "realm_vi": str(rlm.get("name") or rlm.get("name_en") or ""),
+            "realm_idx": int(rlm_idx or 0),
+            "realm_en": rlm_en,
+            "realm_vi": rlm_vi,
             "power": int(rtg.get("power") or 0),
             "portrait": str(port.get("path") or "") if port.get("has_file") else "",
         })
@@ -670,10 +693,7 @@ def build_site_meta() -> dict[str, Any]:
     for c in characters:
         cid = str(c["id"])
         status = str(c.get("status") or "living")
-        rlm = c.get("realm") or {}
-        rl_idx = int(rlm["index"]) if rlm.get("index") is not None else None
-        r_en = str(rlm.get("name_en") or rlm.get("name") or "")
-        r_vi = str(rlm.get("name") or r_en)
+        rl_idx, r_en, r_vi = _char_realm_names(chars_data, c.get("realm") or {})
         el_tag = _top_root_element(c)
         if status == "beast":
             sp = str(c.get("species") or "Spirit Beast")
@@ -1297,7 +1317,9 @@ def package_dist(
 
     site_files = [
         p for p in sorted(SITE_DIR.rglob("*"))
-        if p.is_file() and p.name != ".gdignore"
+        if p.is_file()
+        and p.name != ".gdignore"
+        and not (p.parent == SITE_DATA_DIR and p.name in DIST_EXCLUDED_DATA_FILES)
     ]
     site_bytes = sum(p.stat().st_size for p in site_files)
     media_bytes = sum((ASSETS_DIR / rel).stat().st_size for rel in media_files)

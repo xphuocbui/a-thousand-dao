@@ -1664,15 +1664,9 @@ def build_codex_data() -> dict[str, Any]:
         if en_lore or vi_lore:
             rec["lore"] = bilingual(en_lore, vi_lore)
         # Optional combat stats (compact: only include when present)
-        for opt_k in ("c_heal", "hp_cost", "qi_restore", "soul_pct", "soul_part", "charges", "debuff", "buff", "cleanse", "bypass"):
+        for opt_k in ("c_heal", "hp_cost", "qi_restore", "soul_pct", "charges", "debuff", "buff", "cleanse", "bypass"):
             if art.get(opt_k) is not None:
                 rec[opt_k] = art[opt_k]
-        if art.get("guards"):
-            rec["has_ward"] = True
-        if art.get("states"):
-            rec["has_stance"] = True
-        if art.get("empower"):
-            rec["has_empower"] = True
         if aid in art_granters:
             # Deduplicate granters by (kind, id)
             seen_g: set[tuple[str, str]] = set()
@@ -2055,19 +2049,12 @@ def build_codex_data() -> dict[str, Any]:
                     )
                 ]
                 t_rec["stat"] = str(item.get("stat") or "")
-                t_rec["direction"] = int(item.get("direction", 1))
             if item.get("grade") is not None:
                 t_rec["grade"] = item["grade"]
             if item.get("world_price"):
                 t_rec["world_price"] = str(item["world_price"])
             if item.get("trigger"):
                 t_rec["trigger"] = str(item["trigger"])
-            if item.get("opens"):
-                t_rec["opens"] = list(item["opens"])
-            if item.get("likes"):
-                t_rec["likes"] = list(item["likes"])
-            if item.get("dislikes"):
-                t_rec["dislikes"] = list(item["dislikes"])
             if opposed:
                 t_rec["opposed"] = sorted(opposed)
             if isinstance(item.get("tags"), dict) and item["tags"]:

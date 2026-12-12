@@ -108,6 +108,29 @@ def _strip_doc(obj: Any) -> Any:
     return obj
 
 
+# Prose/provenance keys `fight_core.wasm` never parses, stripped per path from wasm_lib.json.
+# Verified against native/fight_core/src (2026-12-12): effect `not_run` and `lines` ARE parsed by
+# build_compiler.hpp (library effects section) and must stay; art `rule` strings are ignored (the
+# compiler only reads dict-typed `rule` on Dao Do tree nodes, which are not part of the library);
+# `filter.source` / `records[].filter.source` are runtime filters and are untouched (nested dicts).
+WASM_EFFECT_PROSE_KEYS: frozenset[str] = frozenset(
+    {"rule", "source", "host_dao", "hosts", "host", "approx", "engine_choice"}
+)
+WASM_ART_PROSE_KEYS: frozenset[str] = frozenset({"rule", "source"})
+
+
+def _strip_wasm_nonruntime(lib: dict[str, Any], fx: dict[str, Any]) -> None:
+    """Drop top-level prose keys from library arts and combat effects (in place)."""
+    for art in (lib.get("arts") or {}).values():
+        if isinstance(art, dict):
+            for k in WASM_ART_PROSE_KEYS:
+                art.pop(k, None)
+    for eff in (fx.get("effects") or {}).values():
+        if isinstance(eff, dict):
+            for k in WASM_EFFECT_PROSE_KEYS:
+                eff.pop(k, None)
+
+
 def _compact_benchmark(raw: dict[str, Any]) -> dict[str, Any]:
     """Extract all combat-relevant fields of a reference fighter benchmark."""
     arts_out = []
@@ -881,6 +904,7 @@ def build_wasm_lib(repo_root: Path = REPO_ROOT) -> dict[str, Any]:
     lib = _strip_doc(load_data("combat_library.json"))
     fx = _strip_doc(load_data("combat_effects.json"))
     sets = _strip_doc(load_data("items_sets.json"))
+    _strip_wasm_nonruntime(lib, fx)
     recipes_raw = load_data("items_recipes.json")
     rankings = load_data("combat_rankings.json")
     ref = load_data("combat_reference_fighters.json")

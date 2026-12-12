@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="../assets/theme.css">
 <style>
 /* ==========================================================================
- * Path-of-Building Analytical Build Planner — Workstation Styling
+ * Analytical Build Planner — Workstation Styling
  * Carved Rosewood & Burnished Brass (dark) + Warm Archival Parchment (light)
  * ========================================================================== */
 
@@ -74,9 +74,84 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 6px;
+  min-width: 0;
 }
+/* Secondary actions: inline on desktop, "⋯" popover on ≤ 768px */
+.planner-more-wrap { position: relative; display: contents; }
+.planner-more-menu { display: contents; }
+.planner-more-btn { display: none; }
+.lbl-short { display: none; }
 
-/* 3-Column PoB Workstation Grid */
+/* Mobile Sticky Live KPI Ribbon (≤ 900px only) */
+.kpi-ribbon {
+  display: none;
+  position: sticky;
+  top: calc(var(--nav-height) + var(--planner-subbar-h, 52px));
+  z-index: 35;
+  background: var(--bg-elev);
+  border-bottom: 1px solid var(--border);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.2);
+}
+.kpi-ribbon-inner {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  padding: 6px 12px;
+  min-width: 0;
+}
+.kpi-ribbon-metrics {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+}
+.kpi-chip {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 3px 6px;
+  border-radius: 6px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+}
+.kpi-chip-lbl {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.kpi-chip-val {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--brass-bright);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+[data-theme="light"] .kpi-chip-val { color: var(--brass); }
+.kpi-chip-val.jade { color: var(--jade); }
+.kpi-chip-val.crimson { color: var(--crimson); }
+.kpi-chip-val.azure { color: var(--azure); }
+.kpi-ribbon-toggle {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  font-weight: 700;
+}
+@media (max-width: 480px) {
+  .kpi-ribbon-inner { padding: 6px 10px; gap: 5px; }
+  .kpi-ribbon-metrics { gap: 3px; }
+  .kpi-chip { padding: 3px 5px; }
+  .kpi-chip-val { font-size: 13px; }
+  .kpi-ribbon-toggle { white-space: normal; max-width: 70px; line-height: 1.15; font-size: 12px; padding: 4px 6px; }
+}
+.kpi-ribbon-toggle[aria-expanded="true"] { background: var(--brass-soft); border-color: var(--brass-border); color: var(--brass); }
+
+/* 3-Column Workstation Grid */
 .pob-shell {
   max-width: 1760px;
   margin: 0 auto;
@@ -86,10 +161,8 @@
   gap: 14px;
   align-items: start;
 }
-.pob-shell.right-collapsed {
-  grid-template-columns: 312px minmax(0, 1fr);
-}
-.pob-shell.right-collapsed .pob-right { display: none; }
+.pob-left, .pob-center, .pob-right, .pob-card { min-width: 0; }
+.pob-shell .segmented { flex-wrap: wrap; max-width: 100%; }
 
 /* Sticky Side Rails */
 .pob-left, .pob-right {
@@ -200,7 +273,7 @@
 .kpi-box.warn { border-color: rgba(199, 93, 77, 0.55); background: var(--crimson-soft); }
 .kpi-box.good { border-color: rgba(94, 169, 135, 0.45); }
 .kpi-lbl {
-  font-size: 10.5px;
+  font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: var(--text-muted);
@@ -347,7 +420,7 @@
 }
 .pob-tab-cnt {
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 11px;
   padding: 1px 5px;
   border-radius: 999px;
   background: var(--panel);
@@ -357,12 +430,11 @@
 
 /* Grids inside Center Tabs */
 .two-col { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.three-col { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 
 /* Spiritual Root Matrix */
 .root-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(175px, 100%), 1fr));
   gap: 8px;
 }
 .root-cell {
@@ -395,6 +467,7 @@
   min-width: 0;
   flex: 1 1 auto;
 }
+.root-han { white-space: nowrap; flex-shrink: 0; }
 .entity-inline-actions {
   display: inline-flex;
   align-items: center;
@@ -473,7 +546,7 @@
 /* Thiên Phú Sliders */
 .tp-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
   gap: 9px;
 }
 .tp-row {
@@ -493,7 +566,7 @@
 /* Paperdoll Slots */
 .paperdoll-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(210px, 100%), 1fr));
   gap: 9px;
 }
 .gear-slot {
@@ -516,7 +589,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 6px;
-  font-size: 10.5px;
+  font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: var(--text-dim);
@@ -611,7 +684,7 @@
   padding: 7px 9px;
   background: var(--panel);
   color: var(--text-muted);
-  font-size: 10.5px;
+  font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.04em;
   border-bottom: 1px solid var(--border);
@@ -737,83 +810,116 @@
   flex-shrink: 0;
 }
 
-/* Calcs Source Ledger */
-.calc-source-list {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  margin-top: 6px;
+/* Unified Combat Simulation Card (Left Rail) */
+.sim-card { border-color: var(--brass-border); }
+.sim-card.is-stale { border-color: rgba(217, 168, 90, 0.55); }
+.sim-opponent {
   font-size: 11.5px;
+  color: var(--text-muted);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 8px;
 }
-.calc-source-row {
+.sim-opponent strong { color: var(--text); }
+.sim-link-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--brass);
+  font-size: 11.5px;
+  cursor: pointer;
+  text-decoration: underline dotted;
+  text-underline-offset: 2px;
+}
+.sim-section-lbl {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-dim);
+  margin: 9px 0 5px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  padding: 3px 7px;
-  border-radius: 4px;
-  background: var(--panel);
-}
-
-/* Real Engine WASM Benchmark Card (Left Rail) */
-.wasm-card {
-  border-color: var(--brass-border);
-}
-.wasm-card.is-stale {
-  border-color: rgba(217, 168, 90, 0.55);
-}
-.wasm-kpi-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
   gap: 6px;
-  margin-top: 8px;
 }
-.wasm-kpi-grid.is-stale {
-  opacity: 0.72;
+.sim-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
 }
-.wasm-stale-pill {
+.sim-kpi-grid.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.sim-kpi-grid .kpi-box { padding: 6px 7px; min-width: 0; }
+.sim-kpi-grid .kpi-val.sm { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sim-kpi-grid.is-stale { opacity: 0.62; }
+.sim-pill {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
   padding: 2px 7px;
   border-radius: 999px;
-  color: var(--amber);
-  background: rgba(217, 168, 90, 0.14);
-  border: 1px solid rgba(217, 168, 90, 0.42);
+  white-space: nowrap;
 }
-.wasm-latency-pill {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  font-size: 10.5px;
-  padding: 1px 6px;
-  border-radius: 999px;
-  color: var(--jade);
-  background: var(--jade-soft);
-  border: 1px solid rgba(94, 169, 135, 0.35);
-}
-.wasm-err-box {
+.sim-pill.stale { color: var(--amber); background: rgba(217, 168, 90, 0.14); border: 1px solid rgba(217, 168, 90, 0.42); }
+.sim-pill.ok { color: var(--jade); background: var(--jade-soft); border: 1px solid rgba(94, 169, 135, 0.35); }
+.sim-note {
   margin-top: 8px;
   padding: 7px 9px;
   border-radius: 6px;
   font-size: 11.5px;
   line-height: 1.45;
-  color: var(--crimson);
-  background: var(--crimson-soft);
-  border: 1px solid rgba(199, 93, 77, 0.45);
+  color: var(--text-muted);
+  background: var(--inset);
+  border: 1px solid var(--border);
 }
-.wasm-run-btn {
+.sim-note.is-error { color: var(--crimson); background: var(--crimson-soft); border-color: rgba(199, 93, 77, 0.45); }
+.sim-run-btn {
   width: 100%;
   justify-content: center;
   font-weight: 700;
-  padding: 7px 10px;
+  padding: 8px 10px;
+  margin-top: 9px;
 }
+.sim-rival-row { margin-top: 6px; display: flex; flex-direction: column; gap: 5px; }
+.sim-foot {
+  font-size: 11px;
+  color: var(--text-dim);
+  margin-top: 6px;
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+/* Advanced conditions accordion */
+.cfg-adv { border-top: 1px solid var(--border); padding-top: 6px; }
+.cfg-adv > summary {
+  cursor: pointer;
+  list-style: none;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 3px 0;
+}
+.cfg-adv > summary::-webkit-details-marker { display: none; }
+.cfg-adv > summary::after { content: "▾"; color: var(--brass); transition: transform 0.15s; }
+.cfg-adv:not([open]) > summary::after { transform: rotate(-90deg); }
+.cfg-adv-body { display: flex; flex-direction: column; gap: 3px; margin-top: 4px; }
+
+/* Manifest tab (only when the right rail is hidden) */
+.pob-tab.tab-manifest { display: none; }
 
 /* Đạo Đồ Cluster Masteries Picker */
 .mastery-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
   gap: 10px;
 }
 .mastery-cluster {
@@ -913,11 +1019,118 @@
 @media (max-width: 1280px) {
   .pob-shell { grid-template-columns: 296px minmax(0, 1fr); }
   .pob-right { display: none; }
+  .pob-tab.tab-manifest { display: inline-flex; }
 }
 @media (max-width: 900px) {
-  .pob-shell { grid-template-columns: 1fr; }
-  .pob-left { position: static; max-height: none; overflow: visible; }
-  .two-col, .three-col { grid-template-columns: 1fr; }
+  .pob-shell { grid-template-columns: minmax(0, 1fr); padding: 10px 12px 32px; }
+  .pob-left, .pob-center, .pob-card { overflow-x: clip; }
+  .pob-left { position: static; max-height: none; overflow-y: visible; padding-right: 0; display: none; }
+  .pob-shell.stats-open .pob-left { display: flex; }
+  .kpi-ribbon { display: block; }
+  .two-col { grid-template-columns: minmax(0, 1fr); }
+  .pob-shell .segmented { display: flex; width: 100%; }
+  .pob-shell .segmented button { flex: 1 1 auto; border-bottom: 1px solid var(--border); margin-bottom: -1px; }
+  .pob-left .pob-select { max-width: 60%; }
+  .pob-card-head { flex-wrap: wrap; }
+  .pob-card-title { flex-wrap: wrap; min-width: 0; }
+  .pob-card .pob-input, .pob-card .pob-select { min-width: 0; max-width: 100%; }
+}
+@media (max-width: 768px) {
+  .planner-bar-inner {
+    flex-wrap: nowrap;
+    padding: 6px 12px;
+    gap: 6px;
+    min-height: 52px;
+  }
+  .planner-identity { flex: 1 1 auto; gap: 6px; }
+  .planner-avatar, #topRealmBadge, #topPowerBadge { display: none; }
+  .build-name-input { min-width: 0; max-width: none; font-size: 16px; padding: 7px 10px; min-height: 40px; }
+  .planner-actions { flex-wrap: nowrap; flex-shrink: 0; }
+  .lbl-long { display: none; }
+  .lbl-short { display: inline; }
+  .planner-more-wrap { display: block; }
+  .planner-more-btn { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; font-size: 18px; line-height: 1; }
+  .planner-more-menu {
+    display: none;
+    position: absolute;
+    right: 0;
+    top: calc(100% + 6px);
+    z-index: 5;
+    min-width: 220px;
+    flex-direction: column;
+    gap: 4px;
+    padding: 6px;
+    background: var(--bg-elev);
+    border: 1px solid var(--brass-border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-lg);
+  }
+  .planner-more-menu.open { display: flex; }
+  .planner-more-menu .btn { width: 100%; justify-content: flex-start; text-align: left; }
+
+  .pob-select, .pob-input, .pob-modal textarea, .pob-modal input, .pob-modal select { font-size: 16px; }
+  .pob-select, .pob-input { min-height: 40px; }
+  .pob-tab { min-height: 44px; padding: 8px 13px; }
+  .pob-tab-cnt, .d-badge, .sim-pill { font-size: 11.5px; }
+  .kpi-lbl, .gear-slot-top, .pob-table th, .pob-card-sub { font-size: 11.5px; }
+  .pob-shell .badge, .pob-modal .badge { font-size: 11.5px !important; }
+  .cast-row { min-height: 56px; }
+  .picker-row, .mastery-opt { min-height: 44px; }
+  .pob-modal-bg { padding: 0; align-items: stretch; }
+  .pob-modal { max-height: 100dvh; height: 100dvh; max-width: none !important; border-radius: 0; }
+  .pob-modal-head .btn { min-width: 44px; font-size: 18px; }
+}
+/* Touch ergonomics: full-row checkbox hit areas & bigger slider thumbs */
+@media (pointer: coarse), (max-width: 768px) {
+  .cfg-check, .talisman-label, .root-cell-name {
+    min-height: 40px;
+    padding: 8px 10px;
+    border-radius: 6px;
+  }
+  .cfg-check { background: var(--panel); border: 1px solid var(--border); }
+  .cfg-check input, .talisman-label input, .root-cell-name input { width: 18px; height: 18px; flex-shrink: 0; }
+  .talisman-label input { margin-top: 0; }
+  .pob-slider {
+    -webkit-appearance: none;
+    appearance: none;
+    height: 30px;
+    background: transparent;
+    touch-action: pan-y;
+  }
+  .pob-slider::-webkit-slider-runnable-track {
+    height: 6px;
+    border-radius: 999px;
+    background: var(--inset);
+    border: 1px solid var(--border-strong);
+  }
+  .pob-slider::-moz-range-track {
+    height: 6px;
+    border-radius: 999px;
+    background: var(--inset);
+    border: 1px solid var(--border-strong);
+  }
+  .pob-slider::-moz-range-progress { height: 6px; border-radius: 999px; background: var(--brass-dim); }
+  .pob-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 22px;
+    height: 22px;
+    margin-top: -9px;
+    border-radius: 50%;
+    background: var(--brass);
+    border: 2px solid var(--bg-elev);
+    box-shadow: 0 0 0 1px var(--brass-border), 0 1px 4px rgba(0, 0, 0, 0.35);
+  }
+  .pob-slider::-moz-range-thumb {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--brass);
+    border: 2px solid var(--bg-elev);
+    box-shadow: 0 0 0 1px var(--brass-border), 0 1px 4px rgba(0, 0, 0, 0.35);
+  }
+  .cfg-adv > summary { min-height: 40px; font-size: 13px; }
+  .sim-link-btn { min-height: 32px; }
 }
 </style>
 </head>
@@ -933,25 +1146,37 @@
     </div>
     <div class="planner-actions">
       <button type="button" class="btn btn-sm btn-brass" id="btnLoadCast"></button>
-      <button type="button" class="btn btn-sm" id="btnCompare"></button>
-      <button type="button" class="btn btn-sm" id="btnShareUrl"></button>
-      <button type="button" class="btn btn-sm" id="btnImportCode"></button>
-      <button type="button" class="btn btn-sm btn-ghost" id="btnResetBuild"></button>
+      <div class="planner-more-wrap" id="plannerMoreWrap">
+        <button type="button" class="btn btn-sm planner-more-btn" id="btnMoreActions" aria-haspopup="menu" aria-expanded="false" aria-controls="plannerMoreMenu">&#8943;</button>
+        <div class="planner-more-menu" id="plannerMoreMenu" role="menu">
+          <button type="button" class="btn btn-sm" id="btnCompare" role="menuitem"></button>
+          <button type="button" class="btn btn-sm" id="btnShareUrl" role="menuitem"></button>
+          <button type="button" class="btn btn-sm" id="btnImportCode" role="menuitem"></button>
+          <button type="button" class="btn btn-sm btn-ghost" id="btnResetBuild" role="menuitem"></button>
+        </div>
+      </div>
     </div>
   </div>
 </div>
 
+<!-- Mobile Sticky Live KPI Ribbon (≤ 900px) -->
+<div class="kpi-ribbon" id="kpiRibbon">
+  <div class="kpi-ribbon-inner">
+    <div class="kpi-ribbon-metrics" id="kpiRibbonMetrics" role="status" aria-live="polite"></div>
+    <button type="button" class="btn btn-sm kpi-ribbon-toggle" id="btnStatsDrawer" aria-expanded="false" aria-controls="pobLeft"></button>
+  </div>
+</div>
+
 <div class="pob-shell" id="pobShell">
-  <!-- LEFT RAIL: Live PoB Summary & Configuration -->
+  <!-- LEFT RAIL: Live Summary, Combat Simulation & Target Configuration -->
   <aside class="pob-left" id="pobLeft">
     <div class="delta-banner" id="hoverDeltaBanner" role="status" aria-live="polite"></div>
     <div id="leftSummaryHost"></div>
-    <div id="leftWasmHost"></div>
-    <div id="leftBenchmarkHost"></div>
+    <div id="leftSimHost"></div>
     <div id="leftConfigHost"></div>
   </aside>
 
-  <!-- CENTER WORKSPACE: 6 Clean Tabs -->
+  <!-- CENTER WORKSPACE: Editor Tabs (+ Manifest tab when the right rail is hidden) -->
   <main class="pob-center">
     <nav class="pob-tabs" id="pobTabs" role="tablist" aria-label="Build Planner Sections"></nav>
     <div id="pobTabContent"></div>
@@ -964,7 +1189,7 @@
   </aside>
 </div>
 
-<!-- Load from Cast Modal (All 1,748 Living Cast) -->
+<!-- Load from Cast Modal (whole living cast) -->
 <div class="pob-modal-bg" id="castModal" role="dialog" aria-modal="true" aria-label="Load Cast Build">
   <div class="pob-modal">
     <div class="pob-modal-head">
@@ -1002,7 +1227,6 @@
 <script src="../assets/config.js"></script>
 <script src="../assets/shell.js"></script>
 <script src="../assets/entity_tooltip.js"></script>
-<script src="../data/site_meta.js"></script>
 <script src="../data/planner.data.js"></script>
 <script src="../data/codex.data.js"></script>
 <script src="../data/dao.data.js"></script>
@@ -1024,6 +1248,15 @@
 
   function etAttrs(type, id, extra) {
     return ET && id != null && id !== "" ? ET.attrs(type, id, extra) : "";
+  }
+
+  /**
+   * Hover-preview attrs for rows that DO something on tap (pick, toggle, load, hold a control):
+   * `data-entity-direct="1"` stops the touch entity sheet from swallowing the tap.
+   * Touch users still reach the entry through the row's ⓘ info button.
+   */
+  function etActAttrs(type, id, sub) {
+    return ET && id != null && id !== "" ? ET.attrs(type, id, { sub: sub || "", direct: true }) : "";
   }
 
   function etInfoBtn(type, id, opts) {
@@ -1078,13 +1311,17 @@
     waySearch: "",
     activeWayEditId: "",
     calcsArtId: "",
-    wasmTargetKind: "typical", // "typical" | "top_end" | "top_end_the_tu" | "cast"
-    wasmTargetCastId: "",
-    wasmBusy: false,
-    wasmResult: null,
-    wasmErrorEn: "",
-    wasmErrorVi: "",
-    wasmBuildSig: "",
+    // Combat Simulation (opponent = shared Target Profile, or an optional named rival)
+    simVsRival: false,
+    simRivalCastId: "",
+    simBusy: false,
+    simResult: null,
+    simErrorEn: "",
+    simErrorVi: "",
+    simBuildSig: "",
+    // Mobile layout state (survives innerHTML re-renders)
+    statsOpen: false,
+    cfgAdvOpen: !window.matchMedia("(max-width: 900px)").matches,
     customDraft: {
       name: "Forged Spirit Sword",
       base: "phi_kiem",
@@ -1311,7 +1548,7 @@
   }
 
   /* ========================================================================
-   * Live Hover Diff Preview System (Instant PoB green/red diffs)
+   * Live Hover Diff Preview System (Instant green/red diffs)
    * ======================================================================== */
   function showHoverDiff(label, candidateBuild) {
     const banner = document.getElementById("hoverDeltaBanner");
@@ -1416,10 +1653,45 @@
     }
     clearHoverDiff();
     renderTopBar();
+    renderKpiRibbon();
     renderLeftRail();
     renderTabsBar();
     renderActiveTab();
     renderRightRail();
+  }
+
+  /** Sticky mobile ribbon: DPS · EHP · Qi/s · Power + Stats & Sim drawer toggle. */
+  function renderKpiRibbon() {
+    const host = document.getElementById("kpiRibbonMetrics");
+    if (!host || !UI.calc) return;
+    const sum = UI.calc.summary;
+    const qi = sum.netQiPerSec;
+    const qiCls = Number.isFinite(sum.timeToDry) ? "crimson" : "jade";
+    // 3 significant digits so four chips fit a 360px ribbon (e.g. 215K, 2.72K, 111M, -33.1K)
+    const short = (n) => {
+      if (n == null || !Number.isFinite(Number(n))) return "—";
+      const abs = Math.abs(n);
+      const sign = n < 0 ? "-" : "";
+      const units = [[1e9, "B"], [1e6, "M"], [1e3, "K"]];
+      for (const [u, sfx] of units) {
+        if (abs >= u) {
+          const v = abs / u;
+          return sign + v.toFixed(v >= 100 ? 0 : (v >= 10 ? 1 : 2)) + sfx;
+        }
+      }
+      return sign + abs.toFixed(abs >= 100 ? 0 : (abs >= 10 ? 0 : 1));
+    };
+    const chip = (lbl, val, cls, title) =>
+      `<div class="kpi-chip" title="${esc(title)}"><span class="kpi-chip-lbl">${esc(lbl)}</span><span class="kpi-chip-val ${cls}">${esc(val)}</span></div>`;
+    host.innerHTML =
+      chip("DPS", short(sum.totalDps), "", `${t("Effective DPS (Post-Ward)", "DPS Hiệu Dụng (Sau Tráo)")}: ${fmtCompact(sum.totalDps)}/s`) +
+      chip("EHP", short(sum.ehp), "azure", `${t("Effective HP", "Khí Huyết Hiệu Dụng")}: ${fmtCompact(sum.ehp)}`) +
+      chip(t("Qi/s", "Khí/s"), `${qi >= 0 ? "+" : ""}${short(qi)}`, qiCls, `${t("Net Linh Lực Sustain", "Cân Bằng Linh Lực")}: ${fmtDec(qi, 1)}/s`) +
+      chip(t("Power", "Chiến Lực"), S.fmtPower(sum.combatPower), "", t("Combat Power", "Chiến Lực"));
+    const btn = document.getElementById("btnStatsDrawer");
+    btn.textContent = UI.statsOpen ? t("Stats & Sim ▴", "Chỉ Số ▴") : t("Stats & Sim ▾", "Chỉ Số ▾");
+    btn.setAttribute("aria-expanded", UI.statsOpen ? "true" : "false");
+    document.getElementById("pobShell").classList.toggle("stats-open", UI.statsOpen);
   }
 
   function renderTopBar() {
@@ -1449,7 +1721,13 @@
     document.getElementById("topPowerBadge").textContent =
       `${t("Power", "Chiến Lực")}: ${S.fmtPower(r.summary.combatPower)}`;
 
-    document.getElementById("btnLoadCast").textContent = t("Load from Cast (1,748)", "Nạp Nhân Vật (1.748)");
+    const castCount = fmtNum(catalog.castList.length);
+    document.getElementById("btnLoadCast").innerHTML =
+      `<span class="lbl-long">${esc(t(`Load from Cast (${castCount})`, `Nạp Nhân Vật (${castCount})`))}</span>` +
+      `<span class="lbl-short">${esc(t("Load Cast", "Nạp NV"))}</span>`;
+    const moreBtn = document.getElementById("btnMoreActions");
+    moreBtn.setAttribute("aria-label", t("More actions", "Thao tác khác"));
+    moreBtn.title = t("More actions", "Thao tác khác");
     const cmpBtn = document.getElementById("btnCompare");
     cmpBtn.textContent = UI.snapshotA
       ? t("Comparing vs Snapshot A ✕", "Đang So Sánh Bản A ✕")
@@ -1461,7 +1739,7 @@
   }
 
   /* ========================================================================
-   * LEFT RAIL: Headline KPIs, Benchmark Gauge & Target Config
+   * LEFT RAIL: Headline KPIs, Combat Simulation & Target Config
    * ======================================================================== */
   function renderLeftRail() {
     const r = UI.calc;
@@ -1565,36 +1843,7 @@
       </div>
     `;
 
-    renderLeftWasmCard();
-
-    const winPct = sum.winChance * 100;
-    const winTone = winPct >= 55 ? "var(--jade)" : (winPct >= 40 ? "var(--amber)" : "var(--crimson)");
-    document.getElementById("leftBenchmarkHost").innerHTML = `
-      <div class="pob-card">
-        <div class="pob-card-head">
-          <div class="pob-card-title">${esc(t("Benchmark Gauge", "Thước Đo Thực Chiến"))}</div>
-          <span class="tabular" style="font-size:12px;font-weight:700;color:${winTone}">${fmtDec(winPct, 1)}%</span>
-        </div>
-        <div style="font-size:11.5px;color:var(--text-muted)">
-          vs <strong style="color:var(--text)">${esc(r.target.name)}</strong> (${esc(S.realmName(r.target.realm))})
-        </div>
-        <div class="gauge-bar-track"><div class="gauge-bar-fill" style="width:${Math.min(100, Math.max(2, winPct)).toFixed(1)}%"></div></div>
-        <div class="stat-kv-list" style="margin-top:4px">
-          <div class="stat-kv">
-            <span class="stat-kv-k">${esc(t("DPS vs Target", "DPS so Mục Tiêu"))}</span>
-            <span class="stat-kv-v">${fmtDec(sum.dpsVsTargetRatio, 2)}×</span>
-          </div>
-          <div class="stat-kv">
-            <span class="stat-kv-k">${esc(t("EHP vs Target", "EHP so Mục Tiêu"))}</span>
-            <span class="stat-kv-v">${fmtDec(sum.ehpVsTargetRatio, 2)}×</span>
-          </div>
-          <div class="stat-kv" title="${esc(duelTip)}">
-            <span class="stat-kv-k">${esc(t("Est. TTK / TTD", "Hạ Gục / Trụ Đòn"))} <span style="opacity:0.7;cursor:help">ⓘ</span></span>
-            <span class="stat-kv-v">${fmtDec(Math.min(999, sum.ttKill), 1)}s / ${fmtDec(Math.min(999, sum.ttDie), 1)}s</span>
-          </div>
-        </div>
-      </div>
-    `;
+    renderSimCard();
 
     const cfg = UI.build.config;
     const customSliders = cfg.targetKind === "custom" ? `
@@ -1608,6 +1857,7 @@
       </div>
     ` : "";
 
+    const advActive = ["targetBurning", "targetPoisoned", "targetSundered", "targetExposed"].filter((k) => cfg[k]).length;
     document.getElementById("leftConfigHost").innerHTML = `
       <div class="pob-card">
         <div class="pob-card-head">
@@ -1649,17 +1899,25 @@
           <div style="border-top:1px solid var(--border);padding-top:6px;display:flex;flex-direction:column;gap:3px">
             <label class="cfg-check"><input type="checkbox" data-cfg="wardActive"${cfg.wardActive ? " checked" : ""}><span>${esc(t("Full Ward Active", "Bật Hộ Thân Pháp Trận"))}</span></label>
             <label class="cfg-check"><input type="checkbox" data-cfg="elementResonance"${cfg.elementResonance ? " checked" : ""}><span>${esc(t("Element Resonance (+12 L4)", "Cộng Hưởng Linh Mạch (+12 L4)"))}</span></label>
-            <label class="cfg-check"><input type="checkbox" data-cfg="targetBurning"${cfg.targetBurning ? " checked" : ""}><span>${esc(t("Target Burning (5 Fire stacks)", "Địch Thiêu Đốt (5 tầng Hỏa)"))}</span></label>
-            <label class="cfg-check"><input type="checkbox" data-cfg="targetPoisoned"${cfg.targetPoisoned ? " checked" : ""}><span>${esc(t("Target Poisoned (5 Wood stacks)", "Địch Trúng Độc (5 tầng Mộc)"))}</span></label>
-            <label class="cfg-check"><input type="checkbox" data-cfg="targetSundered"${cfg.targetSundered ? " checked" : ""}><span>${esc(t("Target Sundered (-150 Resist)", "Địch Phá Giáp (-150 Kháng)"))}</span></label>
-            <label class="cfg-check"><input type="checkbox" data-cfg="targetExposed"${cfg.targetExposed ? " checked" : ""}><span>${esc(t("Target Exposed (-100 All Res)", "Địch Lộ Sơ Hở (-100 Toàn Kháng)"))}</span></label>
           </div>
+          <details class="cfg-adv" id="cfgAdvDetails"${UI.cfgAdvOpen ? " open" : ""}>
+            <summary>${esc(t("Target Status Conditions", "Trạng Thái Của Địch"))}${advActive ? ` · ${advActive} ${esc(t("on", "bật"))}` : ""}</summary>
+            <div class="cfg-adv-body">
+              <label class="cfg-check"><input type="checkbox" data-cfg="targetBurning"${cfg.targetBurning ? " checked" : ""}><span>${esc(t("Target Burning (5 Fire stacks)", "Địch Thiêu Đốt (5 tầng Hỏa)"))}</span></label>
+              <label class="cfg-check"><input type="checkbox" data-cfg="targetPoisoned"${cfg.targetPoisoned ? " checked" : ""}><span>${esc(t("Target Poisoned (5 Wood stacks)", "Địch Trúng Độc (5 tầng Mộc)"))}</span></label>
+              <label class="cfg-check"><input type="checkbox" data-cfg="targetSundered"${cfg.targetSundered ? " checked" : ""}><span>${esc(t("Target Sundered (-150 Resist)", "Địch Phá Giáp (-150 Kháng)"))}</span></label>
+              <label class="cfg-check"><input type="checkbox" data-cfg="targetExposed"${cfg.targetExposed ? " checked" : ""}><span>${esc(t("Target Exposed (-100 All Res)", "Địch Lộ Sơ Hở (-100 Toàn Kháng)"))}</span></label>
+            </div>
+          </details>
         </div>
       </div>
     `;
 
     // Wire config controls
     const host = document.getElementById("leftConfigHost");
+    host.querySelector("#cfgAdvDetails").addEventListener("toggle", (e) => {
+      UI.cfgAdvOpen = e.currentTarget.open;
+    });
     host.querySelector("#cfgTargetKind").addEventListener("change", (e) => {
       UI.build.config.targetKind = e.target.value;
       recomputeAndRender();
@@ -1691,179 +1949,311 @@
   }
 
   /* ========================================================================
-   * LEFT RAIL: Real Engine WASM Benchmark Card (16 fights + Formula E)
+   * LEFT RAIL: Unified Combat Simulation Card
+   * Instant analytical estimate + on-demand 16-duel engine simulation.
+   * The opponent comes from the shared Target Profile in "Target & Conditions"
+   * (or, optionally, a named cultivator of the target realm).
    * ======================================================================== */
-  function currentWasmSig() {
-    return `${PE.encodeBuild(UI.build)}|${UI.wasmTargetKind}|${UI.wasmTargetCastId}|${UI.build.realm}`;
+  const SIM_N_DUELS = 16;
+  const LIVE_EFFECT_COUNT = Object.keys((catalog.P && catalog.P.effects) || {}).length;
+
+  const TARGET_PROFILE_LABELS = {
+    baseline: { en: "Realm Baseline Peer", vi: "Đồng Cảnh Cơ Bản" },
+    typical: { en: "Realm Typical (Arena)", vi: "Tiêu Chuẩn Đấu Trường" },
+    top_end: { en: "Realm Top-End", vi: "Đỉnh Phong Cảnh Giới" },
+    top_end_the_tu: { en: "Top-End Body Cult.", vi: "Thể Tu Đỉnh Phong" },
+    custom: { en: "Custom Target", vi: "Mục Tiêu Tùy Chỉnh" }
+  };
+
+  function targetProfileLabel(kind) {
+    const entry = TARGET_PROFILE_LABELS[kind] || TARGET_PROFILE_LABELS.typical;
+    return t(entry.en, entry.vi);
+  }
+
+  /** Simulated duels exist for Typical, Top-End and Top-End Body; others duel the Realm Typical opponent. */
+  function simProfileKindFor(cfgKind) {
+    return cfgKind === "top_end" || cfgKind === "top_end_the_tu" ? cfgKind : "typical";
+  }
+
+  function sharedTargetRealm() {
+    const tr = UI.build.config.targetRealm;
+    return tr != null && Number.isFinite(Number(tr)) ? Number(tr) : UI.build.realm;
   }
 
   function getCastRivalsForRealm(realmIdx) {
-    const sameRealm = catalog.castList.filter((c) => c.r === realmIdx && c.id !== UI.build.castId);
-    return sameRealm.slice(0, 36);
+    return catalog.castList.filter((c) => c.r === realmIdx && c.id !== UI.build.castId).slice(0, 36);
   }
 
-  function renderLeftWasmCard() {
-    const host = document.getElementById("leftWasmHost");
-    if (!host) return;
-    const res = UI.wasmResult;
-    const isStale = Boolean(res && UI.wasmBuildSig && UI.wasmBuildSig !== currentWasmSig());
-    const rivals = getCastRivalsForRealm(UI.build.realm);
-    if (UI.wasmTargetKind === "cast" && (!UI.wasmTargetCastId || !catalog.castById.has(UI.wasmTargetCastId))) {
-      UI.wasmTargetCastId = rivals[0] ? rivals[0].id : (catalog.castList[0] ? catalog.castList[0].id : "");
+  /** Resolve who the 16 duels are fought against. */
+  function simOpponent() {
+    const realm = sharedTargetRealm();
+    if (UI.simVsRival) {
+      const rivals = getCastRivalsForRealm(realm);
+      if (!UI.simRivalCastId || !rivals.some((c) => c.id === UI.simRivalCastId)) {
+        UI.simRivalCastId = rivals[0] ? rivals[0].id : "";
+      }
+      const c = UI.simRivalCastId ? catalog.castById.get(UI.simRivalCastId) : null;
+      if (c) {
+        return { kind: "cast", castId: c.id, realm: c.r, label: c.n, substituted: false, rivals };
+      }
+    }
+    const cfgKind = UI.build.config.targetKind;
+    const kind = simProfileKindFor(cfgKind);
+    return {
+      kind,
+      castId: "",
+      realm,
+      label: `${targetProfileLabel(kind)} · ${S.realmName(realm)}`,
+      substituted: kind !== cfgKind,
+      rivals: UI.simVsRival ? getCastRivalsForRealm(realm) : []
+    };
+  }
+
+  /** Label of the opponent the engine actually fought (re-localised on every render). */
+  function simResultLabel(res) {
+    if (res.targetKind === "cast" && res.targetCastId) {
+      const c = catalog.castById.get(res.targetCastId);
+      return c ? c.n : (res.targetName || "");
+    }
+    return `${targetProfileLabel(res.targetKind)} · ${S.realmName(res.targetRealm)}`;
+  }
+
+  function currentSimSig(opp) {
+    const o = opp || simOpponent();
+    return `${PE.encodeBuild(UI.build)}|${o.kind}|${o.castId}|${o.realm}`;
+  }
+
+  function getSimBackend() {
+    return PE.getBenchmarkBackend("fight_core_wasm") || window.WasmBenchmark || null;
+  }
+
+  function simNeedsHttp() {
+    const backend = getSimBackend();
+    if (backend && typeof backend.isFileProtocol === "function") return backend.isFileProtocol();
+    return window.location.protocol === "file:";
+  }
+
+  function renderSimCard() {
+    const host = document.getElementById("leftSimHost");
+    if (!host || !UI.calc) return;
+    const r = UI.calc;
+    const sum = r.summary;
+    const opp = simOpponent();
+    const res = UI.simResult;
+    const isStale = Boolean(res && UI.simBuildSig && UI.simBuildSig !== currentSimSig(opp));
+    const needsHttp = simNeedsHttp();
+
+    const estWin = sum.winChance * 100;
+    const estTone = estWin >= 55 ? "jade" : (estWin < 40 ? "crimson" : "");
+    const estToneCol = estWin >= 55 ? "var(--jade)" : (estWin >= 40 ? "var(--amber)" : "var(--crimson)");
+    const duelTip = t(
+      "Cultivation duels are 30–60s sustain fights: active Wards absorb ~80–90% of raw hit damage until Linh Lực runs dry.",
+      "Đấu pháp tu tiên là trận bền bỉ 30–60 giây: Hộ Thân Pháp Tráo hấp thụ ~80–90% sát thương gốc cho tới khi cạn Linh Lực."
+    );
+    const estTargetLabel = `${targetProfileLabel(UI.build.config.targetKind)} · ${S.realmName(r.target.realm)}`;
+
+    let headPill = `<span class="tabular" style="font-size:12px;font-weight:700;color:${estToneCol}" title="${esc(t("Estimated win rate", "Tỉ lệ thắng ước tính"))}">${fmtDec(estWin, 1)}%</span>`;
+    if (res && res.ok) {
+      headPill = isStale
+        ? `<span class="sim-pill stale">${esc(t("Out of date", "Đã cũ"))}</span>`
+        : `<span class="sim-pill ok">${esc(t("Simulated", "Đã mô phỏng"))}</span>`;
     }
 
-    const btnLabel = UI.wasmBusy
-      ? t("Running 16 C++ Fights…", "Đang Chạy 16 Trận C++…")
-      : (UI.wasmTargetKind === "cast"
-        ? t("Benchmark vs Cast Rival (WASM)", "Kiểm Thử Đối Thủ (WASM)")
-        : t("Benchmark vs Realm Dummy", "Kiểm Thử Mộc Nhân (WASM)"));
+    const rivalRow = UI.simVsRival ? `
+      <div class="sim-rival-row">
+        <select id="simRivalSel" class="pob-select" aria-label="${esc(t("Named rival", "Đối thủ có tên"))}" style="width:100%;max-width:none">
+          ${opp.rivals.length
+            ? opp.rivals.map((c) => `<option value="${esc(c.id)}"${UI.simRivalCastId === c.id ? " selected" : ""}>#${c.rk} ${esc(c.n)}</option>`).join("")
+            : `<option value="">${esc(t("No cultivators at this realm", "Không có tu sĩ ở cảnh giới này"))}</option>`}
+        </select>
+      </div>
+    ` : "";
 
-    let bodyHtml = "";
-    if (UI.wasmErrorEn || UI.wasmErrorVi) {
-      const errText = S.lang() === "vi" ? (UI.wasmErrorVi || UI.wasmErrorEn) : (UI.wasmErrorEn || UI.wasmErrorVi);
-      bodyHtml = `<div class="wasm-err-box">${esc(errText)}</div>`;
-    } else if (res && res.ok) {
+    let noteHtml = "";
+    if (needsHttp) {
+      noteHtml = `<div class="sim-note">${esc(t(
+        "Live duel simulation requires viewing over HTTP(S).",
+        "Mô phỏng trận đấu trực tiếp cần mở trang qua HTTP(S)."
+      ))}</div>`;
+    } else if (UI.simErrorEn || UI.simErrorVi) {
+      noteHtml = `<div class="sim-note is-error" role="alert">${esc(t(UI.simErrorEn || UI.simErrorVi, UI.simErrorVi || UI.simErrorEn))}</div>`;
+    } else if (!(res && res.ok)) {
+      noteHtml = `<div class="sim-note">${esc(t(
+        `Fights ${SIM_N_DUELS} full duels in the real combat engine, with all ${fmtNum(LIVE_EFFECT_COUNT)} Effects & formations active, to verify the estimate above.`,
+        `Đánh ${SIM_N_DUELS} trận đấu thật trong động cơ chiến đấu, với đủ ${fmtNum(LIVE_EFFECT_COUNT)} Hiệu Ứng & trận đồ, để kiểm chứng ước tính bên trên.`
+      ))}</div>`;
+    }
+    if (opp.substituted && !needsHttp) {
+      noteHtml += `<div class="sim-foot" style="margin-top:5px"><span>${esc(t(
+        `${targetProfileLabel(UI.build.config.targetKind)} has no duel opponent — duels use ${targetProfileLabel("typical")}.`,
+        `${targetProfileLabel(UI.build.config.targetKind)} chưa có đối thủ mô phỏng — dùng ${targetProfileLabel("typical")}.`
+      ))}</span></div>`;
+    }
+
+    let resultHtml = "";
+    if (res && res.ok) {
       const wrPct = res.win_rate * 100;
       const wrCls = wrPct >= 55 ? "jade" : (wrPct < 40 ? "crimson" : "");
-      const dryTxt = res.avg_dry_at_sec != null ? `${fmtDec(res.avg_dry_at_sec, 1)}s` : "∞";
-      const pwrTxt = res.power_number != null ? S.fmtPower(res.power_number) : "—";
-      const eloTxt = res.rating != null ? `Elo ${fmtDec(res.rating, 0)}` : "";
-      const recordTxt = `${res.wins}W–${res.losses}L${res.draws + res.timeouts + res.flights > 0 ? `–${res.draws + res.timeouts + res.flights}D` : ""}`;
-      bodyHtml = `
-        <div class="wasm-kpi-grid${isStale ? " is-stale" : ""}">
+      const others = res.draws + res.timeouts + res.flights;
+      const recordTxt = `${res.wins}${t("W", "T")}–${res.losses}${t("L", "B")}${others > 0 ? `–${others}${t("D", "H")}` : ""}`;
+      const dryTxt = res.avg_dry_at_sec != null
+        ? `${t("Qi dry", "Cạn khí")} ${fmtDec(res.avg_dry_at_sec, 1)}s (${fmtDec(res.dry_rate * 100, 0)}%)`
+        : t("Qi never ran dry", "Không cạn Linh Lực");
+      resultHtml = `
+        <div class="sim-section-lbl">
+          <span>${esc(t(`Simulated · ${res.n_fights} duels`, `Mô phỏng · ${res.n_fights} trận`))}</span>
+          ${isStale ? `<span class="sim-pill stale">${esc(t("Re-run to update", "Chạy lại để cập nhật"))}</span>` : ""}
+        </div>
+        <div class="sim-kpi-grid two${isStale ? " is-stale" : ""}" id="simResultGrid">
           <div class="kpi-box">
-            <div class="kpi-lbl"><span>${esc(t("Real Engine DPS", "DPS Thực Chiến"))}</span></div>
-            <div class="kpi-val sm">${esc(fmtCompact(res.avg_dps))}</div>
-            <div class="kpi-sub"><span>${esc(t("Taken", "Nhận"))}: ${esc(fmtCompact(res.avg_taken_dps))}/s</span></div>
-          </div>
-          <div class="kpi-box">
-            <div class="kpi-lbl"><span>${esc(t("Win Rate", "Tỉ Lệ Thắng"))} (${res.n_fights})</span></div>
+            <div class="kpi-lbl"><span>${esc(t("Duel Win Rate", "Tỉ Lệ Thắng"))}</span></div>
             <div class="kpi-val sm ${wrCls}">${fmtDec(wrPct, 1)}%</div>
-            <div class="kpi-sub"><span>${esc(recordTxt)} · ${fmtDec(res.avg_hp_left_pct, 0)}% HP</span></div>
+            <div class="kpi-sub"><span>${esc(recordTxt)} · ${fmtDec(res.avg_hp_left_pct, 0)}% ${esc(t("HP left", "HP còn"))}</span></div>
           </div>
           <div class="kpi-box">
-            <div class="kpi-lbl"><span>${esc(t("Fight / Dry", "Trận / Cạn Khí"))}</span></div>
-            <div class="kpi-val sm azure">${fmtDec(res.avg_t_sec, 1)}s / ${esc(dryTxt)}</div>
-            <div class="kpi-sub"><span>${esc(t("Dry rate", "Tỉ lệ cạn"))}: ${fmtDec(res.dry_rate * 100, 0)}%</span></div>
+            <div class="kpi-lbl"><span>${esc(t("Combat Power", "Chiến Lực"))}</span></div>
+            <div class="kpi-val sm">${esc(res.power_number != null ? S.fmtPower(res.power_number) : "—")}</div>
+            <div class="kpi-sub"><span>${esc(res.rating != null ? `${t("Rating", "Điểm hạng")} ${fmtDec(res.rating, 0)}` : t("Unrated", "Chưa xếp hạng"))}</span></div>
           </div>
           <div class="kpi-box">
-            <div class="kpi-lbl"><span>${esc(t("Game Power", "Chiến Lực Thực"))}</span></div>
-            <div class="kpi-val sm">${esc(pwrTxt)}</div>
-            <div class="kpi-sub"><span>${esc(eloTxt || t("Formula E", "Công Thức E"))}</span></div>
+            <div class="kpi-lbl"><span>${esc(t("Avg. Duel Length", "Thời Lượng TB"))}</span></div>
+            <div class="kpi-val sm azure">${fmtDec(res.avg_t_sec, 1)}s</div>
+            <div class="kpi-sub"><span>${esc(dryTxt)}</span></div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-lbl"><span>${esc(t("Avg. DPS", "DPS Trung Bình"))}</span></div>
+            <div class="kpi-val sm">${esc(fmtCompact(res.avg_dps))}/s</div>
+            <div class="kpi-sub"><span>${esc(t("Taken", "Nhận"))} ${esc(fmtCompact(res.avg_taken_dps))}/s</span></div>
           </div>
         </div>
-        <div style="font-size:10.5px;color:var(--text-dim);margin-top:6px;display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap">
-          <span>vs <strong style="color:var(--text-muted)">${esc(res.targetName)}</strong></span>
-          <span>${esc(t("All 2,188 Effects & formations active", "Đủ 2.188 Hiệu Ứng & trận đồ"))}</span>
-        </div>
-      `;
-    } else {
-      bodyHtml = `
-        <div style="font-size:11px;color:var(--text-dim);margin-top:7px;line-height:1.42">
-          ${esc(t(
-            "Runs 16 real C++17 fights + Formula E ladder rating with all 2,188 Effects & combat formations active (~15 ms).",
-            "Chạy 16 trận đấu C++17 thật + xếp hạng Công Thức E với đầy đủ 2.188 Hiệu Ứng & trận đồ (~15 ms)."
-          ))}
+        <div class="sim-foot">
+          <span>vs <strong style="color:var(--text-muted)">${esc(simResultLabel(res))}</strong></span>
+          <span>${esc(t(`${fmtNum(LIVE_EFFECT_COUNT)} Effects & formations active`, `Đủ ${fmtNum(LIVE_EFFECT_COUNT)} Hiệu Ứng & trận đồ`))}</span>
         </div>
       `;
     }
 
-    const headBadge = isStale
-      ? `<span class="wasm-stale-pill">${esc(t("Stale — re-run", "Cũ — chạy lại"))}</span>`
+    const btnLabel = UI.simBusy
+      ? t(`Simulating ${SIM_N_DUELS} duels…`, `Đang mô phỏng ${SIM_N_DUELS} trận…`)
       : (res && res.ok
-        ? `<span class="wasm-latency-pill">${Math.max(1, Math.round(res.elapsed_ms))} ms</span>`
-        : `<span class="badge" style="font-size:10px">C++17</span>`);
+        ? t(`Re-simulate ${SIM_N_DUELS} Duels`, `Mô Phỏng Lại ${SIM_N_DUELS} Trận`)
+        : t(`Simulate ${SIM_N_DUELS} Duels`, `Mô Phỏng ${SIM_N_DUELS} Trận`));
 
     host.innerHTML = `
-      <div class="pob-card wasm-card${isStale ? " is-stale" : ""}">
+      <div class="pob-card sim-card${isStale ? " is-stale" : ""}" id="combatSimCard">
         <div class="pob-card-head">
-          <div class="pob-card-title">${esc(t("Real Engine Benchmark (WASM)", "Kiểm Thử Thực Chiến (WASM)"))}</div>
-          ${headBadge}
+          <div class="pob-card-title">${esc(t("Combat Simulation", "Mô Phỏng Thực Chiến"))}</div>
+          ${headPill}
         </div>
-        <div class="cfg-grid">
-          <div class="cfg-row">
-            <span style="color:var(--text-muted)">${esc(t("Dummy / Rival", "Mục Tiêu"))}</span>
-            <select id="wasmTargetKindSel" class="pob-select" style="max-width:176px">
-              <option value="typical"${UI.wasmTargetKind === "typical" ? " selected" : ""}>${esc(t("Realm Typical Dummy", "Mộc Nhân Đồng Cảnh"))}</option>
-              <option value="top_end"${UI.wasmTargetKind === "top_end" ? " selected" : ""}>${esc(t("Realm Top-End Dummy", "Mộc Nhân Đỉnh Phong"))}</option>
-              <option value="top_end_the_tu"${UI.wasmTargetKind === "top_end_the_tu" ? " selected" : ""}>${esc(t("Top-End Body Cult.", "Thể Tu Đỉnh Phong"))}</option>
-              <option value="cast"${UI.wasmTargetKind === "cast" ? " selected" : ""}>${esc(t("Cast Rival", "Đối Thủ Nhân Vật"))}</option>
-            </select>
+        <div class="sim-opponent">
+          <span>vs <strong>${esc(estTargetLabel)}</strong></span>
+          <button type="button" class="sim-link-btn" id="btnSimChangeTarget">${esc(t("Change opponent", "Đổi đối thủ"))}</button>
+        </div>
+
+        <div class="sim-section-lbl"><span>${esc(t("Instant Estimate", "Ước Tính Tức Thì"))}</span></div>
+        <div class="gauge-bar-track"><div class="gauge-bar-fill" style="width:${Math.min(100, Math.max(2, estWin)).toFixed(1)}%"></div></div>
+        <div class="sim-kpi-grid">
+          <div class="kpi-box" title="${esc(duelTip)}">
+            <div class="kpi-lbl"><span>${esc(t("Est. Win Rate", "Tỉ Lệ Thắng ƯT"))}</span></div>
+            <div class="kpi-val sm ${estTone}">${fmtDec(estWin, 1)}%</div>
           </div>
-          ${UI.wasmTargetKind === "cast" ? `
-            <div class="cfg-row">
-              <span style="color:var(--text-muted)">${esc(t("Rival", "Đối Thủ"))}</span>
-              <select id="wasmRivalSel" class="pob-select" style="max-width:176px">
-                ${rivals.map((c) => `<option value="${esc(c.id)}"${UI.wasmTargetCastId === c.id ? " selected" : ""}>#${c.rk} ${esc(c.n)}</option>`).join("")}
-              </select>
-            </div>
-          ` : ""}
-          <button type="button" class="btn btn-sm btn-brass wasm-run-btn" id="btnRunWasmBench"${UI.wasmBusy ? " disabled" : ""}>${esc(btnLabel)}</button>
+          <div class="kpi-box">
+            <div class="kpi-lbl"><span>${esc(t("Est. Power", "Chiến Lực ƯT"))}</span></div>
+            <div class="kpi-val sm">${esc(S.fmtPower(sum.combatPower))}</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-lbl"><span>${esc(t("Est. DPS", "DPS ƯT"))}</span></div>
+            <div class="kpi-val sm">${esc(fmtCompact(sum.totalDps))}</div>
+          </div>
         </div>
-        ${bodyHtml}
+        <div class="stat-kv-list" style="margin-top:6px">
+          <div class="stat-kv">
+            <span class="stat-kv-k">${esc(t("DPS / EHP vs Target", "DPS / EHP so Mục Tiêu"))}</span>
+            <span class="stat-kv-v">${fmtDec(sum.dpsVsTargetRatio, 2)}× / ${fmtDec(sum.ehpVsTargetRatio, 2)}×</span>
+          </div>
+          <div class="stat-kv" title="${esc(duelTip)}">
+            <span class="stat-kv-k">${esc(t("Est. Time to Kill / to Fall", "Hạ Gục / Trụ Đòn"))} <span style="opacity:0.7;cursor:help">ⓘ</span></span>
+            <span class="stat-kv-v">${fmtDec(Math.min(999, sum.ttKill), 1)}s / ${fmtDec(Math.min(999, sum.ttDie), 1)}s</span>
+          </div>
+        </div>
+
+        <div class="sim-section-lbl"><span>${esc(t("Duel Opponent", "Đối Thủ Mô Phỏng"))}</span></div>
+        <label class="cfg-check"><input type="checkbox" id="simVsRivalChk"${UI.simVsRival ? " checked" : ""}><span>${esc(t("Duel a named cultivator of the target realm", "Đấu với tu sĩ có tên cùng cảnh giới mục tiêu"))}</span></label>
+        ${rivalRow}
+        ${UI.simVsRival ? "" : `<div class="sim-foot" style="margin-top:3px"><span>${esc(t("Opponent", "Đối thủ"))}: <strong style="color:var(--text-muted)">${esc(opp.label)}</strong></span></div>`}
+
+        <button type="button" class="btn btn-sm btn-brass sim-run-btn" id="btnSimulateDuels"${UI.simBusy || needsHttp || (UI.simVsRival && !opp.castId) ? " disabled" : ""}${UI.simBusy ? ' aria-busy="true"' : ""}>${esc(btnLabel)}</button>
+        ${noteHtml}
+        ${resultHtml}
       </div>
     `;
 
-    host.querySelector("#wasmTargetKindSel").addEventListener("change", (e) => {
-      UI.wasmTargetKind = e.target.value;
-      if (UI.wasmTargetKind === "cast" && !UI.wasmTargetCastId && rivals[0]) {
-        UI.wasmTargetCastId = rivals[0].id;
-      }
-      renderLeftWasmCard();
+    host.querySelector("#btnSimChangeTarget").addEventListener("click", () => {
+      const sel = document.getElementById("cfgTargetKind");
+      if (!sel) return;
+      sel.scrollIntoView({ behavior: "smooth", block: "center" });
+      setTimeout(() => sel.focus({ preventScroll: true }), 250);
     });
-    const rivalSel = host.querySelector("#wasmRivalSel");
+    host.querySelector("#simVsRivalChk").addEventListener("change", (e) => {
+      UI.simVsRival = e.target.checked;
+      renderSimCard();
+    });
+    const rivalSel = host.querySelector("#simRivalSel");
     if (rivalSel) {
       rivalSel.addEventListener("change", (e) => {
-        UI.wasmTargetCastId = e.target.value;
-        renderLeftWasmCard();
+        UI.simRivalCastId = e.target.value;
+        renderSimCard();
       });
     }
-    host.querySelector("#btnRunWasmBench").addEventListener("click", runWasmBenchmarkAction);
+    host.querySelector("#btnSimulateDuels").addEventListener("click", runCombatSimulation);
   }
 
-  async function runWasmBenchmarkAction() {
-    if (UI.wasmBusy) return;
-    const backend = PE.getBenchmarkBackend("fight_core_wasm") || window.WasmBenchmark;
+  async function runCombatSimulation() {
+    if (UI.simBusy) return;
+    const backend = getSimBackend();
     if (!backend || typeof backend.runBenchmark !== "function") {
-      UI.wasmErrorEn = "WebAssembly benchmark module is not loaded.";
-      UI.wasmErrorVi = "Mô-đun kiểm thử WebAssembly chưa được nạp.";
-      renderLeftWasmCard();
+      UI.simErrorEn = "The duel simulator is unavailable. Please reload the page and try again.";
+      UI.simErrorVi = "Trình mô phỏng trận đấu chưa sẵn sàng. Vui lòng tải lại trang và thử lại.";
+      renderSimCard();
       return;
     }
-    UI.wasmBusy = true;
-    UI.wasmErrorEn = "";
-    UI.wasmErrorVi = "";
-    renderLeftWasmCard();
+    const opp = simOpponent();
+    UI.simBusy = true;
+    UI.simErrorEn = "";
+    UI.simErrorVi = "";
+    renderSimCard();
 
-    // Yield one frame so the button loading label paints before synchronous WASM compute
+    // Yield a frame so the busy label paints before the synchronous engine run
     await new Promise((resolve) => setTimeout(resolve, 16));
 
-    const sigBefore = currentWasmSig();
+    const sigBefore = currentSimSig(opp);
     try {
       const res = await backend.runBenchmark(UI.build, catalog, {
-        targetKind: UI.wasmTargetKind,
-        targetRealm: UI.build.realm,
-        targetCastId: UI.wasmTargetKind === "cast" ? UI.wasmTargetCastId : "",
-        nFights: 16,
+        targetKind: opp.kind,
+        targetRealm: opp.realm,
+        targetCastId: opp.castId,
+        nFights: SIM_N_DUELS,
         seed: 42,
         includeRating: true,
         nProbe: 4
       });
       if (res && res.ok) {
-        UI.wasmResult = res;
-        UI.wasmBuildSig = sigBefore;
-        UI.wasmErrorEn = "";
-        UI.wasmErrorVi = "";
+        UI.simResult = res;
+        UI.simBuildSig = sigBefore;
+      } else if (res && res.errorCode === "file_protocol") {
+        // The card already explains this case; nothing else to report.
       } else {
-        UI.wasmErrorEn = (res && res.error) || "WebAssembly benchmark failed.";
-        UI.wasmErrorVi = (res && res.error_vi) || UI.wasmErrorEn;
+        console.warn("[planner] Combat simulation failed:", res && (res.errorDetail || res.error));
+        UI.simErrorEn = (res && res.error) || "The duel simulation could not run. Please try again.";
+        UI.simErrorVi = (res && res.error_vi) || "Không thể chạy mô phỏng trận đấu. Vui lòng thử lại.";
       }
     } catch (err) {
-      UI.wasmErrorEn = err && err.message ? err.message : String(err);
-      UI.wasmErrorVi = UI.wasmErrorEn;
+      console.warn("[planner] Combat simulation threw:", err);
+      UI.simErrorEn = "The duel simulation could not run. Please try again.";
+      UI.simErrorVi = "Không thể chạy mô phỏng trận đấu. Vui lòng thử lại.";
     } finally {
-      UI.wasmBusy = false;
-      renderLeftWasmCard();
+      UI.simBusy = false;
+      renderSimCard();
     }
   }
 
@@ -1873,26 +2263,35 @@
   function renderTabsBar() {
     const r = UI.calc;
     const tabs = [
-      { id: "overview", en: "Overview & Identity", vi: "Cảnh Giới & Linh Căn", cnt: `${Object.keys(r.character.rootElements).length}R` },
-      { id: "arts", en: "Arts & Formation", vi: "Chiêu Thức & Trận Đồ", cnt: `${UI.build.arts.filter((a) => a.enabled).length}/${r.character.maxArtSlots}` },
-      { id: "gear", en: "Equipment & Sets", vi: "Pháp Bảo & Bộ", cnt: `${r.gear.used.length}` },
-      { id: "tech", en: "Công Pháp & Beasts", vi: "Công Pháp & Linh Thú", cnt: `${r.techDetails.length}` },
-      { id: "dao", en: "Đạo Đồ & Đạo Way", vi: "Đạo Đồ & Đạo Lộ", cnt: `${r.daoDo.spent}p` },
-      { id: "calcs", en: "Calcs", vi: "Chi Tiết Công Thức", cnt: `${r.effects.length}fx` }
+      { id: "overview", en: "Overview", vi: "Cảnh Giới", cnt: `${Object.keys(r.character.rootElements).length}R` },
+      { id: "arts", en: "Arts", vi: "Chiêu Thức", cnt: `${UI.build.arts.filter((a) => a.enabled).length}/${r.character.maxArtSlots}` },
+      { id: "gear", en: "Gear & Sets", vi: "Pháp Bảo", cnt: `${r.gear.used.length}` },
+      { id: "tech", en: "Công Pháp", vi: "Công Pháp", cnt: `${r.techDetails.length}` },
+      { id: "dao", en: "Đạo Đồ", vi: "Đạo Đồ", cnt: `${r.daoDo.spent}p` },
+      { id: "calcs", en: "Calcs", vi: "Công Thức", cnt: `${r.effects.length}fx` },
+      { id: "manifest", en: "Manifest", vi: "Tóm Tắt", cnt: UI.snapshotA ? "A/B" : `${r.effects.length}fx`, cls: "tab-manifest" }
     ];
     const bar = document.getElementById("pobTabs");
     bar.innerHTML = tabs.map((tb) => `
-      <button type="button" class="pob-tab${UI.activeTab === tb.id ? " active" : ""}" data-tab="${tb.id}" role="tab" aria-selected="${UI.activeTab === tb.id}">
+      <button type="button" class="pob-tab${tb.cls ? " " + tb.cls : ""}${UI.activeTab === tb.id ? " active" : ""}" data-tab="${tb.id}" role="tab" aria-selected="${UI.activeTab === tb.id}">
         <span>${esc(t(tb.en, tb.vi))}</span>
         <span class="pob-tab-cnt">${esc(tb.cnt)}</span>
       </button>
     `).join("");
+    const activeBtn = bar.querySelector(".pob-tab.active");
+    if (activeBtn && bar.scrollWidth > bar.clientWidth) {
+      const left = activeBtn.getBoundingClientRect().left - bar.getBoundingClientRect().left + bar.scrollLeft;
+      if (left < bar.scrollLeft || left + activeBtn.offsetWidth > bar.scrollLeft + bar.clientWidth) {
+        bar.scrollLeft = Math.max(0, left - 8);
+      }
+    }
     bar.querySelectorAll("[data-tab]").forEach((btn) => {
       btn.addEventListener("click", () => {
         hideEntityTooltip();
         UI.activeTab = btn.dataset.tab;
         renderTabsBar();
         renderActiveTab();
+        renderRightRail();
       });
     });
   }
@@ -1905,6 +2304,22 @@
     else if (UI.activeTab === "tech") renderTabTech(host);
     else if (UI.activeTab === "dao") renderTabDao(host);
     else if (UI.activeTab === "calcs") renderTabCalcs(host);
+    else if (UI.activeTab === "manifest") renderTabManifest(host);
+  }
+
+  /* ========================================================================
+   * TAB 7: MANIFEST (Active Build Manifest & Snapshot A/B Compare in-flow;
+   * only reachable when the right rail is hidden at ≤ 1280px)
+   * ======================================================================== */
+  function renderTabManifest(host) {
+    host.innerHTML = `
+      <div class="two-col" style="align-items:start">
+        <div id="tabManifestHost"></div>
+        <div id="tabCompareHost"></div>
+      </div>
+    `;
+    renderManifestInto(host.querySelector("#tabManifestHost"));
+    renderCompareInto(host.querySelector("#tabCompareHost"), true);
   }
 
   /* ========================================================================
@@ -1964,11 +2379,11 @@
               const owned = val > 0;
               const roadP = r.character.roadPurity[eid] || 0;
               const rootSub = owned ? `${t("Purity", "Thuần Độ")} ${val}${roadP > 0 ? ` (+${roadP.toFixed(0)})` : ""}` : "";
-              return `<div class="root-cell${owned ? " owned" : ""}" style="--el-col:${em.color}" data-root-cell="${eid}" ${etAttrs("root", eid, rootSub)}>
+              return `<div class="root-cell${owned ? " owned" : ""}" style="--el-col:${em.color}" data-root-cell="${eid}" ${etActAttrs("root", eid, rootSub)}>
                 <div class="root-cell-head">
                   <label class="root-cell-name">
                     <input type="checkbox" data-root-toggle="${eid}" data-is-var="${isVar ? 1 : 0}"${owned ? " checked" : ""} style="accent-color:${em.color}">
-                    <span style="font-family:var(--font-han);color:${em.color}">${esc(em.han)}</span>
+                    <span class="root-han" style="font-family:var(--font-han);color:${em.color}">${esc(em.han)}</span>
                     <span>${esc(S.lang() === "vi" ? em.vi : em.en)}</span>
                   </label>
                   <span class="entity-inline-actions">
@@ -1997,11 +2412,11 @@
                   <strong style="font-size:12.5px">${esc(bi(tp.name, tp.id))}</strong>
                   <span class="tabular" style="font-size:12px">
                     ${baseV}${delta !== 0 ? ` <span style="color:${delta > 0 ? "var(--jade)" : "var(--crimson)"}">(${delta > 0 ? "+" : ""}${delta} → ${effV})</span>` : ""}
-                    <span class="badge" style="margin-left:4px;font-size:10px">${esc(gradeLabel(effV))}</span>
+                    <span class="badge" style="margin-left:4px;font-size:11px">${esc(gradeLabel(effV))}</span>
                   </span>
                 </div>
                 <input class="pob-slider" type="range" min="1" max="100" step="1" value="${baseV}" data-tp-slider="${tp.id}">
-                <div style="font-size:10.5px;color:var(--text-dim);margin-top:2px">${esc(bi(tp.desc))}</div>
+                <div style="font-size:11px;color:var(--text-dim);margin-top:2px">${esc(bi(tp.desc))}</div>
               </div>`;
             }).join("")}
           </div>
@@ -2023,7 +2438,7 @@
                 <div class="picker-main"><div><div class="picker-title">${esc(t("None", "Không chọn"))}</div><div class="picker-sub">${esc(t("Baseline cultivator without birth perk", "Tu sĩ bình thường không có Thiên Mệnh"))}</div></div></div>
               </div>
               ${(RULES.perks || []).map((pk) => `
-                <div class="picker-row${b.perk === pk.id ? " is-active" : ""}" data-perk="${esc(pk.id)}" ${etAttrs("perk", pk.id)}>
+                <div class="picker-row${b.perk === pk.id ? " is-active" : ""}" data-perk="${esc(pk.id)}" ${etActAttrs("perk", pk.id)}>
                   <div class="picker-main">
                     <div style="min-width:0">
                       <div class="picker-title">${esc(pk.name)}</div>
@@ -2050,7 +2465,7 @@
                 const tier = typeof tr === "object" && tr.tier ? ` T${tr.tier}` : "";
                 const trObj = catalog.traitsById.get(tid);
                 const trLabel = S.capFirst(trObj ? bi(trObj.name, formatKeyLabel(tid)) : formatKeyLabel(tid));
-                return `<span class="chip-tag" ${etAttrs("trait", tid, tier ? tier.trim() : "")}><span>${esc(trLabel)}${esc(tier)}</span>${etInfoBtn("trait", tid)}<button type="button" data-rm-trait="${i}" aria-label="${esc(t("Remove", "Gỡ"))}">&times;</button></span>`;
+                return `<span class="chip-tag" ${etActAttrs("trait", tid, tier ? tier.trim() : "")}><span>${esc(trLabel)}${esc(tier)}</span>${etInfoBtn("trait", tid)}<button type="button" data-rm-trait="${i}" aria-label="${esc(t("Remove", "Gỡ"))}">&times;</button></span>`;
               }).join("") : `<span style="font-size:11.5px;color:var(--text-dim)">${esc(t("No traits selected.", "Chưa chọn đặc tính nào."))}</span>`}
             </div>
             <div style="display:flex;gap:6px;margin-bottom:7px">
@@ -2063,7 +2478,7 @@
             <div class="picker-list" id="ovTraitPicker" style="max-height:220px">
               ${traitsFiltered.map((tr) => {
                 const act = activeTraitIds.has(tr.id);
-                return `<div class="picker-row${act ? " is-active" : ""}" data-add-trait="${esc(tr.id)}" data-trait-cat="${esc(tr.category)}" ${etAttrs("trait", tr.id)}>
+                return `<div class="picker-row${act ? " is-active" : ""}" data-add-trait="${esc(tr.id)}" data-trait-cat="${esc(tr.category)}" ${etActAttrs("trait", tr.id)}>
                   <div class="picker-main">
                     ${tr.icon ? `<img class="item-icon-xs" loading="lazy" src="${esc(S.mediaUrl(tr.icon))}" alt="">` : ""}
                     <div style="min-width:0">
@@ -2282,12 +2697,12 @@
                       <button type="button" class="btn btn-xs btn-ghost" data-art-pri="${esc(entry.id)}" title="${esc(t("Set Primary Art", "Đặt làm Chiêu Chủ Lực"))}" style="color:${isPri ? "var(--brass)" : "var(--text-dim)"}">${isPri ? "★" : "☆"}</button>
                     </td>
                     <td>
-                      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px" ${etAttrs("art", entry.id)}>
+                      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px" ${etActAttrs("art", entry.id)}>
                         <div style="display:flex;align-items:center;gap:7px;min-width:0">
                           ${def && def.icon ? `<img class="item-icon-xs" loading="lazy" src="${esc(S.mediaUrl(def.icon))}" alt="">` : ""}
                           <div style="min-width:0">
                             <div style="font-weight:600">${esc(def ? bi(def.name, entry.id) : entry.id)}</div>
-                            <div style="font-size:10.5px;color:var(--text-dim)">
+                            <div style="font-size:11px;color:var(--text-dim)">
                               ${em ? `<span style="color:${em.color}">${esc(em.han)} ${esc(S.lang() === "vi" ? em.vi : em.en)}</span>` : "Phys"}
                               ${ac && ac.nodeBonus ? ` · <span style="color:var(--jade)">${esc(ac.nodeBonus)}</span>` : ""}
                             </div>
@@ -2313,7 +2728,7 @@
         <div class="two-col">
           <div class="pob-card">
             <div class="pob-card-head">
-              <div class="pob-card-title">${esc(t("Add Combat Art (619)", "Kho Chiêu Thức (619)"))}</div>
+              <div class="pob-card-title">${esc(t(`Add Combat Art (${fmtNum(catalog.artsList.length)})`, `Kho Chiêu Thức (${fmtNum(catalog.artsList.length)})`))}</div>
               <span class="pob-card-sub">${esc(t("Hover for live DPS diff", "Di chuột xem chênh lệch DPS"))}</span>
             </div>
             <div style="display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap">
@@ -2332,7 +2747,7 @@
                 const em = a.element ? S.ELEMENT_META[a.element] : null;
                 const has = slottedIds.has(a.id);
                 const tagsStr = (a.tags || []).slice(0, 3).map(formatKeyLabel).join(", ");
-                return `<div class="picker-row${has ? " is-active" : ""}" data-pick-art="${esc(a.id)}" ${etAttrs("art", a.id)}>
+                return `<div class="picker-row${has ? " is-active" : ""}" data-pick-art="${esc(a.id)}" ${etActAttrs("art", a.id)}>
                   <div class="picker-main">
                     ${a.icon ? `<img class="item-icon-xs" loading="lazy" src="${esc(S.mediaUrl(a.icon))}" alt="">` : ""}
                     <div style="min-width:0">
@@ -2353,11 +2768,11 @@
 
           <div class="pob-card">
             <div class="pob-card-head">
-              <div class="pob-card-title">${esc(t("Combat Formation Diagram (50)", "Chiến Trận Đồ (50)"))}</div>
+              <div class="pob-card-title">${esc(t(`Combat Formation Diagram (${catalog.diagramsList.length})`, `Chiến Trận Đồ (${catalog.diagramsList.length})`))}</div>
               ${r.diagram ? `<span class="badge">S = ×${fmtDec(r.diagram.S, 2)} · -${fmtDec(r.diagram.reserved * 100, 1)}% Qi</span>` : ""}
             </div>
             <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap">
-              <div class="select-with-info" style="flex:1 1 200px" ${curDg ? etAttrs("diagram", curDg.id, `Lv ${b.diagram.level || 1}/${curDg.max_level || 3}`) : ""}>
+              <div class="select-with-info" style="flex:1 1 200px" ${curDg ? etActAttrs("diagram", curDg.id, `Lv ${b.diagram.level || 1}/${curDg.max_level || 3}`) : ""}>
                 <select id="diagSelect" class="pob-select">
                   <option value="">${esc(t("None (Plain Art Slots)", "Không dùng Trận Đồ"))}</option>
                   ${catalog.diagramsList.map((dg) => `<option value="${esc(dg.id)}"${b.diagram.id === dg.id ? " selected" : ""}>[G${dg.grade}] ${esc(bi(dg.name, dg.id))}</option>`).join("")}
@@ -2534,7 +2949,7 @@
                   ${it ? `<span class="entity-inline-actions">${etInfoBtn(etType, etId)}<button type="button" class="btn btn-xs btn-ghost" data-unequip="${it.idx}" aria-label="${esc(t("Remove", "Gỡ"))}">&times;</button></span>` : ""}
                 </div>
                 ${it ? `
-                  <div class="gear-item-row" ${etAttrs(etType, etId)}>
+                  <div class="gear-item-row" ${etActAttrs(etType, etId)}>
                     ${icon ? `<img class="item-icon-sm" loading="lazy" src="${esc(S.mediaUrl(icon))}" alt="">` : ""}
                     <div style="min-width:0">
                       <div class="picker-title">${esc(nd ? bi(nd.name, it.name) : it.name)}</div>
@@ -2556,7 +2971,7 @@
                   <span>${esc(isOver ? t("OVERFLOW (Inactive)", "QUÁ TẢI (Không kích)") : `${t("Extra Slot", "Ô Phụ")} #${ei + 1}`)}</span>
                   <span class="entity-inline-actions">${etInfoBtn(etType, etId)}<button type="button" class="btn btn-xs btn-ghost" data-unequip="${it.idx}" aria-label="${esc(t("Remove", "Gỡ"))}">&times;</button></span>
                 </div>
-                <div class="gear-item-row" ${etAttrs(etType, etId)}>
+                <div class="gear-item-row" ${etActAttrs(etType, etId)}>
                   ${icon ? `<img class="item-icon-sm" loading="lazy" src="${esc(S.mediaUrl(icon))}" alt="">` : ""}
                   <div style="min-width:0">
                     <div class="picker-title">${esc(nd ? bi(nd.name, it.name) : it.name)}</div>
@@ -2596,7 +3011,7 @@
                       const pName = typeof pc === "string" ? pid : bi(pc.name, pid);
                       return worn
                         ? `<span class="badge status-live" ${etAttrs("item", pid)}>✓ ${esc(pName)}</span>`
-                        : `<button type="button" class="btn btn-xs" data-equip-set-piece="${esc(pid)}" ${etAttrs("item", pid)}>+ ${esc(pName)}</button>`;
+                        : `<button type="button" class="btn btn-xs" data-equip-set-piece="${esc(pid)}" ${etActAttrs("item", pid)}>+ ${esc(pName)}</button>`;
                     }).join("")}
                   </div>
                   <div style="margin-top:6px;display:flex;flex-direction:column;gap:3px;font-size:11.5px">
@@ -2650,14 +3065,14 @@
                 const modPreview = (it.modifiers || []).slice(0, 3).map((m) => `${formatStatKey(m.key)} ${m.value > 0 ? "+" : ""}${m.value}`).join(" · ");
                 const baseDef = it.base ? catalog.basesById.get(it.base) : null;
                 const roleOrBase = it.role ? formatGearRole(it.role) : (baseDef ? bi(baseDef.name, formatKeyLabel(it.base)) : formatKeyLabel(it.base));
-                return `<div class="picker-row" data-pick-named="${esc(it.id)}" ${etAttrs("item", it.id)}>
+                return `<div class="picker-row" data-pick-named="${esc(it.id)}" ${etActAttrs("item", it.id)}>
                   <div class="picker-main">
                     ${it.icon ? `<img class="item-icon-sm" loading="lazy" src="${esc(S.mediaUrl(it.icon))}" alt="">` : ""}
                     <div style="min-width:0">
                       <div class="picker-title">
                         ${esc(bi(it.name, it.id))}
-                        <span class="badge grade-${it.grade || 0}" style="margin-left:4px;font-size:10px">G${it.grade || 0}</span>
-                        ${sets.length ? `<span class="badge" style="font-size:10px;color:var(--brass)" ${etAttrs("set", sets[0].id)}>${esc(t("Set", "Bộ"))}</span>` : ""}
+                        <span class="badge grade-${it.grade || 0}" style="margin-left:4px;font-size:11px">G${it.grade || 0}</span>
+                        ${sets.length ? `<span class="badge" style="font-size:11px;color:var(--brass)" ${etAttrs("set", sets[0].id)}>${esc(t("Set", "Bộ"))}</span>` : ""}
                       </div>
                       <div class="picker-sub">
                         ${em ? `<span style="color:${em.color}">${esc(em.han)}</span> ` : ""}${esc(roleOrBase)}${modPreview ? ` · ${esc(modPreview)}` : ""}
@@ -2678,8 +3093,8 @@
             <div class="two-col" id="customCraftBox">
               <div style="display:flex;flex-direction:column;gap:8px">
                 <label class="cfg-row"><span>${esc(t("Item Name", "Tên Pháp Bảo"))}</span><input id="ccName" class="pob-input" value="${esc(UI.customDraft.name)}" style="width:62%"></label>
-                <div class="cfg-row" ${etAttrs("base", UI.customDraft.base)}>
-                  <span>${esc(t("Base Type (22)", "Phôi (22 loại)"))}</span>
+                <div class="cfg-row" ${etActAttrs("base", UI.customDraft.base)}>
+                  <span>${esc(t(`Base Type (${catalog.basesList.length})`, `Phôi (${catalog.basesList.length} loại)`))}</span>
                   <div class="select-with-info" style="width:62%">
                     <select id="ccBase" class="pob-select">
                       ${catalog.basesList.map((bs) => `<option value="${esc(bs.id)}"${UI.customDraft.base === bs.id ? " selected" : ""}>${esc(bs.name)} (ATK ${bs.attack} / DEF ${bs.defense})</option>`).join("")}
@@ -2693,7 +3108,7 @@
                       ${draftBase.icon ? `<img class="item-icon-xs" loading="lazy" src="${esc(S.mediaUrl(draftBase.icon))}" alt="">` : ""}
                       <div style="min-width:0">
                         <div style="font-weight:600;color:var(--text)">${etLink("base", draftBase.id, esc(bi(draftBase.name, draftBase.id)), { arrow: false })}</div>
-                        <div style="font-size:10.5px;color:var(--text-muted)">${esc(formatGearRole(draftBase.role || ""))} · ATK ${draftBase.attack} / DEF ${draftBase.defense}</div>
+                        <div style="font-size:11px;color:var(--text-muted)">${esc(formatGearRole(draftBase.role || ""))} · ATK ${draftBase.attack} / DEF ${draftBase.defense}</div>
                       </div>
                     </div>
                   </div>
@@ -2879,7 +3294,7 @@
                 : (td.harmony < 0.99 ? t("Overcoming ×" + td.harmony, "Tương Khắc ×" + td.harmony) : t("Neutral ×1.0", "Trung Hòa ×1.0"));
               return `<div style="background:var(--panel);border:1px solid ${td.usable ? "var(--border)" : "var(--crimson)"};border-radius:7px;padding:9px 11px">
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
-                  <div style="display:flex;align-items:center;gap:8px;min-width:0" ${etAttrs("cong_phap", td.id, `Lv ${td.layer}/${td.maxLayers}`)}>
+                  <div style="display:flex;align-items:center;gap:8px;min-width:0" ${etActAttrs("cong_phap", td.id, `Lv ${td.layer}/${td.maxLayers}`)}>
                     ${def && def.icon ? `<img class="item-icon-sm" loading="lazy" src="${esc(S.mediaUrl(def.icon))}" alt="">` : ""}
                     <div style="min-width:0">
                       <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-weight:700">
@@ -2906,7 +3321,7 @@
         <div class="two-col">
           <div class="pob-card">
             <div class="pob-card-head">
-              <div class="pob-card-title">${esc(t("Công Pháp Library (262)", "Tàng Kinh Các (262)"))}</div>
+              <div class="pob-card-title">${esc(t(`Công Pháp Library (${catalog.cpList.length})`, `Tàng Kinh Các (${catalog.cpList.length})`))}</div>
               <span class="pob-card-sub">${esc(t("Hover for live diff", "Di chuột xem chênh lệch"))}</span>
             </div>
             <div style="display:flex;gap:6px;margin-bottom:8px">
@@ -2920,11 +3335,11 @@
             </div>
             <div class="picker-list">
               ${filteredCp.map((cp) => `
-                <div class="picker-row" data-pick-cp="${esc(cp.id)}" data-cp-kind="${esc(cp.tech_kind)}" ${etAttrs("cong_phap", cp.id)}>
+                <div class="picker-row" data-pick-cp="${esc(cp.id)}" data-cp-kind="${esc(cp.tech_kind)}" ${etActAttrs("cong_phap", cp.id)}>
                   <div class="picker-main">
                     ${cp.icon ? `<img class="item-icon-xs" loading="lazy" src="${esc(S.mediaUrl(cp.icon))}" alt="">` : ""}
                     <div style="min-width:0">
-                      <div class="picker-title">${esc(bi(cp.name, cp.id))} <span class="badge" style="font-size:10px">T${cp.tier} · ${esc(formatTechKind(cp.tech_kind))}</span></div>
+                      <div class="picker-title">${esc(bi(cp.name, cp.id))} <span class="badge" style="font-size:11px">T${cp.tier} · ${esc(formatTechKind(cp.tech_kind))}</span></div>
                       <div class="picker-sub">${(cp.elements || []).map((el) => S.elementName(el)).join(", ") || t("Any", "Mọi Hành")} · ${(cp.bonuses || []).map((x) => `${formatStatKey(x.stat)} +${x.value}`).join(", ")}</div>
                     </div>
                   </div>
@@ -2944,7 +3359,7 @@
                 ${r.companions.find((c) => c.kind === "beast") ? `<span class="badge status-live">+${esc(fmtCompact(r.companions.find((c) => c.kind === "beast").dps))} DPS</span>` : ""}
               </div>
               <div class="cfg-grid">
-                <div class="cfg-row" ${beastFam ? etAttrs("beast", beastFam.id) : ""}>
+                <div class="cfg-row" ${beastFam ? etActAttrs("beast", beastFam.id) : ""}>
                   <span>${esc(t("Beast Family", "Chủng Tộc"))}</span>
                   <div class="select-with-info" style="width:60%">
                     <select id="beastFamilySel" class="pob-select">
@@ -2958,7 +3373,7 @@
                   <div class="entity-preview-strip" ${etAttrs("beast", beastFam.id)}>
                     <div style="min-width:0">
                       <div style="font-weight:600;color:var(--text)">${etLink("beast", beastFam.id, esc(bi(beastFam.name, beastFam.id)), { arrow: false })}</div>
-                      <div style="font-size:10.5px;color:var(--text-muted)">${beastFam.default_element ? esc(S.elementName(beastFam.default_element)) : esc(t("Neutral", "Trung Lập"))}${beastFam.mount_eligible ? ` · ${esc(t("Mountable", "Cưỡi Được"))}` : ""}</div>
+                      <div style="font-size:11px;color:var(--text-muted)">${beastFam.default_element ? esc(S.elementName(beastFam.default_element)) : esc(t("Neutral", "Trung Lập"))}${beastFam.mount_eligible ? ` · ${esc(t("Mountable", "Cưỡi Được"))}` : ""}</div>
                     </div>
                   </div>
                 ` : ""}
@@ -2981,7 +3396,7 @@
                 ${r.companions.find((c) => c.kind === "insect") ? `<span class="badge status-live">+${esc(fmtCompact(r.companions.find((c) => c.kind === "insect").dps))} DPS</span>` : ""}
               </div>
               <div class="cfg-grid">
-                <div class="cfg-row" ${insectDef ? etAttrs("insect", insectDef.id) : ""}>
+                <div class="cfg-row" ${insectDef ? etActAttrs("insect", insectDef.id) : ""}>
                   <span>${esc(t("Insect Species", "Loài Linh Trùng"))}</span>
                   <div class="select-with-info" style="width:60%">
                     <select id="insectSpecSel" class="pob-select">
@@ -2997,7 +3412,7 @@
                       ${insectDef.icon ? `<img class="item-icon-xs" loading="lazy" src="${esc(S.mediaUrl(insectDef.icon))}" alt="">` : ""}
                       <div style="min-width:0">
                         <div style="font-weight:600;color:var(--text)">${etLink("insect", insectDef.id, esc(bi(insectDef.name, insectDef.id)), { arrow: false })}</div>
-                        <div style="font-size:10.5px;color:var(--text-muted)">${insectDef.element ? esc(S.elementName(insectDef.element)) : esc(t("Swarm", "Trùng Đàn"))}${insectDef.species_cd_mult != null ? ` · CD ×${insectDef.species_cd_mult}` : ""}</div>
+                        <div style="font-size:11px;color:var(--text-muted)">${insectDef.element ? esc(S.elementName(insectDef.element)) : esc(t("Swarm", "Trùng Đàn"))}${insectDef.species_cd_mult != null ? ` · CD ×${insectDef.species_cd_mult}` : ""}</div>
                       </div>
                     </div>
                   </div>
@@ -3018,13 +3433,13 @@
                 ${catalog.talismansList.filter((tl) => tl.category === "slotted_combat" || tl.category === "fight_prep").map((tl) => {
                   const on = (b.talismans || []).includes(tl.id);
                   const catLbl = tl.category === "slotted_combat" ? t("Slotted", "Gắn Ô") : t("Prep", "Chuẩn Bị");
-                  return `<div class="talisman-row${on ? " is-active" : ""}" data-tal-hover="${esc(tl.id)}" ${etAttrs("talisman", tl.id)}>
+                  return `<div class="talisman-row${on ? " is-active" : ""}" data-tal-hover="${esc(tl.id)}" ${etActAttrs("talisman", tl.id)}>
                     <label class="talisman-label">
                       <input type="checkbox" data-tal-toggle="${esc(tl.id)}"${on ? " checked" : ""}>
                       <span style="flex:1;min-width:0">
                         <span style="font-weight:600;color:var(--text)">${esc(bi(tl.name, tl.id))}</span>
                         <span class="badge" style="font-size:9.5px;margin-left:5px">${esc(catLbl)}</span>
-                        <div style="font-size:10.5px;color:var(--text-dim);margin-top:2px">${esc(tl.desc || "")}</div>
+                        <div style="font-size:11px;color:var(--text-dim);margin-top:2px">${esc(tl.desc || "")}</div>
                       </span>
                     </label>
                     ${etInfoBtn("talisman", tl.id)}
@@ -3305,7 +3720,7 @@
             ${b.daoWays.map((w) => {
               const wd = catalog.waysById.get(w.id);
               const isEd = editWayEntry && editWayEntry.id === w.id;
-              return `<span class="chip-tag" style="${isEd ? "border-color:var(--brass);background:var(--brass-soft)" : ""};cursor:pointer" data-edit-way="${esc(w.id)}" ${etAttrs("dao", w.id, `${w.nodes.length} ${t("nodes", "nút")}`)}>
+              return `<span class="chip-tag" style="${isEd ? "border-color:var(--brass);background:var(--brass-soft)" : ""};cursor:pointer" data-edit-way="${esc(w.id)}" ${etActAttrs("dao", w.id, `${w.nodes.length} ${t("nodes", "nút")}`)}>
                 <span>${esc(wd ? wd.name : w.id)} (${w.nodes.length})</span>
                 ${etInfoBtn("dao", w.id)}
                 <button type="button" data-rm-way="${esc(w.id)}" aria-label="${esc(t("Remove", "Gỡ"))}">&times;</button>
@@ -3351,7 +3766,7 @@
           <div class="picker-list" style="max-height:170px">
             ${waysFiltered.map((w) => {
               const has = b.daoWays.some((x) => x.id === w.id);
-              return `<div class="picker-row${has ? " is-active" : ""}" data-add-way="${esc(w.id)}" ${etAttrs("dao", w.id)}>
+              return `<div class="picker-row${has ? " is-active" : ""}" data-add-way="${esc(w.id)}" ${etActAttrs("dao", w.id)}>
                 <div class="picker-main">
                   <div style="min-width:0">
                     <div class="picker-title">${esc(w.name)} <span style="font-size:11px;color:var(--text-muted)">${esc(w.title || "")}</span></div>
@@ -3403,7 +3818,7 @@
                     <div class="mastery-cl-title" ${etAttrs("mastery", grp.id)}>
                       <span class="mastery-dot"></span>
                       <span>${esc(t(grp.en, grp.vi))}</span>
-                      <span class="badge" style="font-size:10px">#${cl.id}</span>
+                      <span class="badge" style="font-size:11px">#${cl.id}</span>
                       ${etInfoBtn("mastery", grp.id)}
                     </div>
                     <div style="display:flex;align-items:center;gap:6px">
@@ -3421,10 +3836,10 @@
                       const statusBadge = isPicked
                         ? `<span class="badge status-live">✓ ${esc(t("Active", "Đang dùng"))}</span>`
                         : (takenElsewhere
-                          ? `<span class="badge" style="font-size:10px;color:var(--text-dim)">${esc(t(`Taken (#${takenCid})`, `Đã chọn (#${takenCid})`))}</span>`
+                          ? `<span class="badge" style="font-size:11px;color:var(--text-dim)">${esc(t(`Taken (#${takenCid})`, `Đã chọn (#${takenCid})`))}</span>`
                           : (budgetLocked
-                            ? `<span class="badge" style="font-size:10px;color:var(--crimson)">${esc(t("Budget Full", "Hết điểm"))}</span>`
-                            : (opt.amp > 0 ? `<span class="badge" style="font-size:10px;color:var(--brass)">+${opt.amp}% ${esc(t("Cluster Amp", "Khuếch Đại Cụm"))}</span>` : "")));
+                            ? `<span class="badge" style="font-size:11px;color:var(--crimson)">${esc(t("Budget Full", "Hết điểm"))}</span>`
+                            : (opt.amp > 0 ? `<span class="badge" style="font-size:11px;color:var(--brass)">+${opt.amp}% ${esc(t("Cluster Amp", "Khuếch Đại Cụm"))}</span>` : "")));
                       return `
                         <button type="button" class="mastery-opt${isPicked ? " is-picked" : ""}${isLocked ? " is-locked" : ""}" data-mastery-cid="${cl.id}" data-mastery-opt="${oi}"${isLocked ? " disabled" : ""}>
                           <div class="mastery-opt-top">
@@ -3617,7 +4032,7 @@
   }
 
   /* ========================================================================
-   * TAB 6: CALCS (Signature PoB Full Transparent Math Ledger)
+   * TAB 6: CALCS (Full Transparent Math Ledger)
    * ======================================================================== */
   function renderTabCalcs(host) {
     const r = UI.calc;
@@ -3742,8 +4157,8 @@
             </div>
           ` : `<div style="font-size:12px;color:var(--text-dim)">${esc(t("No special Effects active on current build.", "Hiện chưa có Hiệu Ứng đặc biệt nào."))}</div>`}
           <div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);font-size:11px;color:var(--text-dim);display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px">
-            <span>${esc(t("Engine: Pure JS Analytical Formula Core (faithful to StatSheet + FighterCompiler + FightCore)", "Động cơ tính toán: Pure JS Analytical Core (khớp StatSheet + FighterCompiler + FightCore)"))}</span>
-            <span>${PE.getBenchmarkBackend("fight_core_wasm") ? esc(t("WASM Dummy Benchmark: Connected", "Kiểm Thử WASM: Đã Kết Nối")) : esc(t("Optional WASM Benchmark Seam: Ready", "Cổng Kiểm Thử WASM: Sẵn Sàng"))}</span>
+            <span>${esc(t("Figures here are instant analytical estimates of the in-game formulas.", "Số liệu ở đây là ước tính tức thì theo công thức trong game."))}</span>
+            <span>${esc(t("Use Combat Simulation to verify them in real duels.", "Dùng Mô Phỏng Thực Chiến để kiểm chứng bằng trận đấu thật."))}</span>
           </div>
         </div>
       </div>
@@ -3762,36 +4177,66 @@
    * RIGHT RAIL: Snapshot Compare A vs B & Active Build Manifest
    * ======================================================================== */
   function renderRightRail() {
-    const r = UI.calc;
     const cmpHost = document.getElementById("rightCompareHost");
+    const manHost = document.getElementById("rightManifestHost");
+    // Never keep two live copies: when the Manifest tab is showing, the (hidden) rail stays empty.
+    if (UI.activeTab === "manifest") {
+      cmpHost.innerHTML = "";
+      manHost.innerHTML = "";
+      return;
+    }
+    renderCompareInto(cmpHost, false);
+    renderManifestInto(manHost);
+  }
+
+  function renderCompareInto(cmpHost, showEmptyHint) {
+    if (!cmpHost) return;
+    const r = UI.calc;
     if (UI.snapshotA && UI.snapshotCalc) {
       const d = PE.diff(UI.snapshotCalc, r);
       cmpHost.innerHTML = `
         <div class="pob-card" style="border-color:var(--brass-border)">
           <div class="pob-card-head">
             <div class="pob-card-title">${esc(t("Compare: Snapshot A → Live B", "So Sánh: Bản A → Hiện Tại B"))}</div>
-            <button type="button" class="btn btn-xs" id="btnClearSnap">&times;</button>
+            <button type="button" class="btn btn-xs" data-clear-snap aria-label="${esc(t("Clear comparison", "Tắt so sánh"))}">&times;</button>
           </div>
           <div style="font-size:11.5px;color:var(--text-muted);margin-bottom:6px">
             A: <strong>${esc(UI.snapshotA.name)}</strong>
           </div>
           <div class="stat-kv-list">
             <div class="stat-kv"><span class="stat-kv-k">DPS</span><span>${deltaBadge(d.dpsPct, "", false, true)}</span></div>
-            <div class="stat-kv"><span class="stat-kv-k">Single-Hit</span><span>${deltaBadge(d.singleHitPct, "", false, true)}</span></div>
+            <div class="stat-kv"><span class="stat-kv-k">${esc(t("Single-Hit", "Đòn Đơn"))}</span><span>${deltaBadge(d.singleHitPct, "", false, true)}</span></div>
             <div class="stat-kv"><span class="stat-kv-k">EHP</span><span>${deltaBadge(d.ehpPct, "", false, true)}</span></div>
             <div class="stat-kv"><span class="stat-kv-k">Qi / s</span><span>${deltaBadge(d.qiDelta, "qi/s", false, false)}</span></div>
             <div class="stat-kv"><span class="stat-kv-k">${esc(t("Power", "Chiến Lực"))}</span><span>${deltaBadge(d.powerPct, "", false, true)}</span></div>
           </div>
         </div>
       `;
-      cmpHost.querySelector("#btnClearSnap").addEventListener("click", () => {
+      cmpHost.querySelector("[data-clear-snap]").addEventListener("click", () => {
         UI.snapshotA = null;
         recomputeAndRender();
       });
+    } else if (showEmptyHint) {
+      cmpHost.innerHTML = `
+        <div class="pob-card">
+          <div class="pob-card-head">
+            <div class="pob-card-title">${esc(t("Snapshot A/B Compare", "So Sánh Bản A/B"))}</div>
+          </div>
+          <div style="font-size:12px;color:var(--text-muted);line-height:1.5;margin-bottom:9px">
+            ${esc(t("Pin the current build as Snapshot A, then change anything to see live A → B differences.", "Ghim cấu hình hiện tại làm Bản A, rồi chỉnh sửa để xem chênh lệch A → B trực tiếp."))}
+          </div>
+          <button type="button" class="btn btn-sm btn-brass" data-pin-snap>${esc(t("Pin Compare Snapshot", "Ghim So Sánh A/B"))}</button>
+        </div>
+      `;
+      cmpHost.querySelector("[data-pin-snap]").addEventListener("click", () => toggleSnapshot());
     } else {
       cmpHost.innerHTML = "";
     }
+  }
 
+  function renderManifestInto(manHost) {
+    if (!manHost) return;
+    const r = UI.calc;
     const castPreset = UI.build.castId ? catalog.castById.get(UI.build.castId) : null;
     const castLink = UI.build.castId
       ? `<a class="btn btn-xs" href="${esc(S.charUrl(UI.build.castId))}" target="_blank" rel="noopener" ${etAttrs("char", UI.build.castId)}>${esc(t("Character Dossier", "Hồ Sơ Nhân Vật"))} &nearr;</a>`
@@ -3800,7 +4245,7 @@
       ? `<a class="btn btn-xs" href="${esc(S.daoUrl(UI.build.daoWays[0].id))}" target="_blank" rel="noopener" ${etAttrs("dao", UI.build.daoWays[0].id)}>${esc(t("Inspect Đạo Way", "Xem Đạo Lộ"))} &nearr;</a>`
       : "";
 
-    document.getElementById("rightManifestHost").innerHTML = `
+    manHost.innerHTML = `
       <div class="pob-card">
         <div class="pob-card-head">
           <div class="pob-card-title">${esc(t("Active Build Manifest", "Tóm Tắt Cấu Hình"))}</div>
@@ -3810,7 +4255,7 @@
             <div style="display:flex;align-items:center;gap:7px;min-width:0">
               ${castPreset && castPreset.pt ? `<img class="item-icon-xs" style="object-fit:cover;object-position:top" loading="lazy" src="${esc(S.mediaUrl(castPreset.pt))}" alt="">` : ""}
               <div style="min-width:0">
-                <div style="font-size:10px;text-transform:uppercase;letter-spacing:0.05em;color:var(--text-dim)">${esc(t("Loaded Cast", "Nhân Vật Đã Nạp"))}</div>
+                <div style="font-size:11px;text-transform:uppercase;letter-spacing:0.05em;color:var(--text-dim)">${esc(t("Loaded Cast", "Nhân Vật Đã Nạp"))}</div>
                 <div style="font-weight:700;font-size:12px;color:var(--brass);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${etLink("char", UI.build.castId, esc(castPreset ? castPreset.n : UI.build.name), { arrow: false })}</div>
               </div>
             </div>
@@ -3845,12 +4290,13 @@
   }
 
   /* ========================================================================
-   * MODALS: Load from Cast (1,748) & Import Share Code
+   * MODALS: Load from Cast & Import Share Code
    * ======================================================================== */
   function openCastModal() {
     hideEntityTooltip();
     const modal = document.getElementById("castModal");
-    document.getElementById("castModalTitle").textContent = t("Load Cultivator Build from Living Cast (1,748)", "Nạp Cấu Hình Từ 1.748 Nhân Vật Hiện Thế");
+    const castCount = fmtNum(catalog.castList.length);
+    document.getElementById("castModalTitle").textContent = t(`Load Cultivator Build from Living Cast (${castCount})`, `Nạp Cấu Hình Từ ${castCount} Nhân Vật Hiện Thế`);
     const rSel = document.getElementById("castRealmFilter");
     rSel.innerHTML = `<option value="">${esc(t("All Realms", "Mọi Cảnh Giới"))}</option>` +
       S.REALM_META.map((rm) => `<option value="${rm.index}">${esc(S.realmName(rm.index))}</option>`).join("");
@@ -3872,13 +4318,13 @@
       `${fmtNum(matches.length)} ${t("cultivators matching", "tu sĩ phù hợp")} (${t("showing top", "hiển thị")} ${Math.min(60, matches.length)})`;
     const list = document.getElementById("castResultsList");
     list.innerHTML = matches.slice(0, 60).map((c) => `
-      <div class="cast-row" data-load-cast="${esc(c.id)}" ${etAttrs("char", c.id)}>
+      <div class="cast-row" data-load-cast="${esc(c.id)}" ${etActAttrs("char", c.id)}>
         ${c.pt ? `<img class="cast-thumb" loading="lazy" src="${esc(S.mediaUrl(c.pt))}" alt="">` : `<div class="cast-thumb"></div>`}
         <div style="flex:1;min-width:0">
           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
             <strong>${esc(c.n)}</strong>
             ${c.nh ? `<span style="font-family:var(--font-han);color:var(--brass);font-size:12px">${esc(c.nh)}</span>` : ""}
-            <span class="badge realm-${c.r}" style="font-size:10px">${esc(S.realmName(c.r))}</span>
+            <span class="badge realm-${c.r}" style="font-size:11px">${esc(S.realmName(c.r))}</span>
           </div>
           <div style="font-size:11.5px;color:var(--text-muted)">
             #${c.rk} · ${esc(c.s || "Tán Tu")}${c.dao ? ` · ${esc(c.dao)}` : ""} · ${esc(t("Power", "CL"))} ${esc(S.fmtPower(c.pw))}
@@ -3920,7 +4366,7 @@
   document.getElementById("castSearchInput").addEventListener("input", renderCastResults);
   document.getElementById("castRealmFilter").addEventListener("change", renderCastResults);
 
-  document.getElementById("btnCompare").addEventListener("click", () => {
+  function toggleSnapshot() {
     if (UI.snapshotA) {
       UI.snapshotA = null;
       S.toast(t("Comparison cleared", "Đã tắt so sánh"));
@@ -3929,7 +4375,69 @@
       S.toast(t("Pinned Snapshot A — modify build to see live A→B diffs!", "Đã ghim Bản A — chỉnh sửa để xem chênh lệch trực tiếp!"));
     }
     recomputeAndRender();
+  }
+  document.getElementById("btnCompare").addEventListener("click", toggleSnapshot);
+
+  /* "⋯" secondary-actions popover (≤ 768px; inline buttons on desktop) */
+  const moreBtn = document.getElementById("btnMoreActions");
+  const moreMenu = document.getElementById("plannerMoreMenu");
+  function setMoreMenu(open) {
+    moreMenu.classList.toggle("open", open);
+    moreBtn.setAttribute("aria-expanded", open ? "true" : "false");
+  }
+  moreBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    setMoreMenu(!moreMenu.classList.contains("open"));
   });
+  moreMenu.addEventListener("click", (e) => {
+    if (e.target.closest("button")) setMoreMenu(false);
+  });
+  document.addEventListener("click", (e) => {
+    if (moreMenu.classList.contains("open") && !e.target.closest("#plannerMoreWrap")) setMoreMenu(false);
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && moreMenu.classList.contains("open")) {
+      setMoreMenu(false);
+      moreBtn.focus();
+    }
+  });
+
+  /* Mobile "Stats & Sim" drawer (collapses the left rail by default on ≤ 900px) */
+  document.getElementById("btnStatsDrawer").addEventListener("click", () => {
+    UI.statsOpen = !UI.statsOpen;
+    renderKpiRibbon();
+    const target = UI.statsOpen ? document.getElementById("pobLeft") : document.getElementById("pobTabs");
+    const ribbon = document.getElementById("kpiRibbon");
+    const sub = document.querySelector(".planner-subbar");
+    const nav = document.querySelector(".site-nav");
+    const offset = (nav ? nav.offsetHeight : 54) + (sub ? sub.offsetHeight : 0) + (ribbon ? ribbon.offsetHeight : 0) + 6;
+    if (target) {
+      const y = target.getBoundingClientRect().top + window.scrollY - offset;
+      window.scrollTo({ top: Math.max(0, y), behavior: "smooth" });
+    }
+  });
+
+  /* Keep the ribbon tucked under the subbar whatever its height, and drop the
+   * Manifest tab when the right rail comes back (> 1280px). */
+  const subbarEl = document.querySelector(".planner-subbar");
+  function syncSubbarHeight() {
+    if (subbarEl) document.documentElement.style.setProperty("--planner-subbar-h", `${subbarEl.offsetHeight}px`);
+  }
+  if (subbarEl && typeof ResizeObserver === "function") {
+    new ResizeObserver(syncSubbarHeight).observe(subbarEl);
+  }
+  syncSubbarHeight();
+  const wideMq = window.matchMedia("(min-width: 1281px)");
+  const onWideChange = () => {
+    if (wideMq.matches && UI.activeTab === "manifest") {
+      UI.activeTab = "overview";
+      renderTabsBar();
+      renderActiveTab();
+      renderRightRail();
+    }
+  };
+  if (typeof wideMq.addEventListener === "function") wideMq.addEventListener("change", onWideChange);
+  else if (typeof wideMq.addListener === "function") wideMq.addListener(onWideChange);
 
   document.getElementById("btnShareUrl").addEventListener("click", (e) => {
     const code = PE.encodeBuild(UI.build);

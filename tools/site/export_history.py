@@ -34,12 +34,15 @@ from common import (  # noqa: E402
     REALM_INDEX,
     REPO_ROOT,
     asset_rel,
+    bilingual,
     l10n_pair,
     load_data,
     load_l10n,
     power_number,
     run_exporter_cli,
 )
+
+from export_codex import split_bilingual_name  # noqa: E402
 
 FALLEN_SECT_COLOR = "#968576"
 
@@ -359,6 +362,58 @@ def _make_event_title(
     return k_en, k_vi
 
 
+def _resolve_legendary_codex_ids(
+    raw_items: list[dict[str, Any]],
+    item_names: dict[str, tuple[str, str]],
+) -> dict[str, str]:
+    """Map each world_history legendary item key to its Codex Named Item id ("" if none).
+
+    Mirrors the matcher `site/history/index.html` used to run against CODEX_DATA at page
+    load, so the page no longer needs `codex.data.js`. Codex ids and names come from the
+    same source (`items_named.json` + l10n) `export_codex.py` uses, in the same order:
+      1. exact id (`key`, then `key` with `_` -> `-`);
+      2. first named item whose id ends with `-<hyphenated key>`;
+      3. Codex VI name == item `name` (case-insensitive), only for items whose Codex
+         name is bilingual (EN != VI);
+      4. Codex EN name == item EN gloss (case-insensitive), same restriction.
+    """
+    nm = load_data("items_named.json")
+    nm_en, nm_vi = load_l10n("items_named.json")
+    codex_ids: list[str] = []
+    by_vi: dict[str, str] = {}
+    by_en: dict[str, str] = {}
+    for it in nm.get("named", []):
+        iid = str(it["id"])
+        if not iid:
+            continue
+        codex_ids.append(iid)
+        en_raw, vi_raw = l10n_pair(nm_en, nm_vi, iid, "name", fallback=it["name"])
+        en_n, vi_n, _ = split_bilingual_name(en_raw, vi_raw)
+        nm_rec = bilingual(en_n, vi_n)
+        if isinstance(nm_rec, dict):
+            # Later entries overwrite earlier ones, exactly like Map.set in the old JS matcher.
+            if nm_rec.get("vi"):
+                by_vi[str(nm_rec["vi"]).strip().lower()] = iid
+            if nm_rec.get("en"):
+                by_en[str(nm_rec["en"]).strip().lower()] = iid
+    id_set = set(codex_ids)
+    out: dict[str, str] = {}
+    for it in raw_items:
+        hk = str(it["key"])
+        hyph = hk.replace("_", "-")
+        matched = hk if hk in id_set else (hyph if hyph in id_set else "")
+        if not matched:
+            suffix = "-" + hyph
+            matched = next((cid for cid in codex_ids if cid.endswith(suffix)), "")
+        name_vi, gloss_en = item_names.get(hk, ("", ""))
+        if not matched and name_vi:
+            matched = by_vi.get(name_vi.strip().lower(), "")
+        if not matched and gloss_en:
+            matched = by_en.get(gloss_en.strip().lower(), "")
+        out[hk] = matched
+    return out
+
+
 def build_history_payload() -> dict[str, Any]:
     """Build the complete bilingual World History & Sects Chronicle payload."""
     wh = load_data("world_history.json")
@@ -646,12 +701,10 @@ def build_history_payload() -> dict[str, Any]:
             "specialty": str(s.get("specialty") or ""),
             "craft": _clean_text(s.get("craft") or wc_rec.get("craft")),
             "levels": s.get("levels") or {},
-            "treasury": int(s.get("treasury") or 0),
             "teaching": _sect_teaching(sk),
             "living_count": len(liv),
             "dead_count": len(dead),
             "realm_dist": realm_dist,
-            "leader_id": leader_id,
             "top_leaders": top_leaders,
             "grudges": grudges_by_sect.get(sk, []),
             "legendary_items": items_by_sect.get(sk, []),
@@ -876,8 +929,6 @@ def build_history_payload() -> dict[str, Any]:
             ev_rec["war"] = war_key
         if ev.get("item"):
             ev_rec["item"] = str(ev["item"])
-        if ev.get("famous"):
-            ev_rec["famous"] = str(ev["famous"])
 
         events_out.append(ev_rec)
 
@@ -971,6 +1022,12 @@ def build_history_payload() -> dict[str, Any]:
 
     # Build Legendary Items lookup (34 relics)
     items_out: dict[str, dict[str, Any]] = {}
+    item_name_gloss: dict[str, tuple[str, str]] = {}
+    for it in raw_items:
+        ik = str(it["key"])
+        g_en, _ = l10n_pair(wh_en, wh_vi, f"item.{ik}", "gloss", fallback=it.get("gloss") or "")
+        item_name_gloss[ik] = (str(it["name"]), g_en)
+    item_codex_ids = _resolve_legendary_codex_ids(raw_items, item_name_gloss)
     for it in raw_items:
         ik = str(it["key"])
         g_en, g_vi = l10n_pair(wh_en, wh_vi, f"item.{ik}", "gloss", fallback=it.get("gloss") or "")
@@ -988,6 +1045,8 @@ def build_history_payload() -> dict[str, Any]:
             "status": str(it.get("status") or ""),
             "story_en": st_en,
             "story_vi": st_vi,
+            # Codex Named Item id for deep links ("" when the relic has no Codex entry)
+            "codex_id": item_codex_ids.get(ik, ""),
         }
 
     # Build compact places_lookup (only referenced places)
@@ -1095,6 +1154,14 @@ def run_selftest(payload: dict[str, Any]) -> list[str]:
         errors.append(f"Expected 20 regions, got {counts.get('regions')}")
     if counts.get("wars") != 16:
         errors.append(f"Expected 16 wars, got {counts.get('wars')}")
+
+    # 1b. Legendary items carry a precomputed Codex Named Item id (string, "" when unmatched)
+    items = payload.get("legendary_items") or {}
+    bad_codex = [k for k, it in items.items() if not isinstance(it.get("codex_id"), str)]
+    if bad_codex:
+        errors.append(f"legendary_items missing string codex_id: {bad_codex[:6]}")
+    elif not any(it["codex_id"] for it in items.values()):
+        errors.append("legendary_items: no codex_id resolved (Codex Named Item matcher broken)")
 
     # 2. Eras span 0..1200 cleanly
     eras = payload.get("eras", [])

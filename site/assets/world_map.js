@@ -1972,8 +1972,8 @@
       const cx = view.width * 0.5;
       const cy = view.height * 0.5;
       const label = failed
-        ? tr("Unable to load Continent 11 map", "Không thể tải bản đồ Châu Lục 11")
-        : tr("Unfurling Continent 11...", "Đang mở họa đồ Châu Lục 11...");
+        ? tr("Unable to load the Cultivation Continent map", "Không thể tải bản đồ Đại Lục Tu Tiên")
+        : tr("Unfurling the Cultivation Continent...", "Đang mở họa đồ Đại Lục Tu Tiên...");
 
       ctx.font = "600 13px 'SiteLiterata', 'Noto Serif', 'Times New Roman', serif";
       const textW = ctx.measureText(label).width;
