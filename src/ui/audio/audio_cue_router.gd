@@ -21,10 +21,16 @@ const UI_AUDIO_CUE_META: StringName = &"ui_audio_cue"
 const _UI_AUDIO_BOUND_META: StringName = &"_audio_cue_router_ui_bound"
 const DEFAULT_BUTTON_COOLDOWN_MS: int = 35
 const DEFAULT_SLIDER_COOLDOWN_MS: int = 60
+## Bounded LRU cap for cached SFX/UI/Ambience AudioStreams so 20-hour runs never accumulate unbounded RAM (FP-66).
+const MAX_SFX_STREAM_CACHE: int = 64
+
+## Configurable upper bound on cached SFX/UI/Ambience streams tracked in the catalog cache (clamped `>= 4`).
+var max_sfx_stream_cache: int = MAX_SFX_STREAM_CACHE
 
 var _catalog: AudioCatalog = null
 var _cfg: Dictionary = {}
 var _rng := RandomNumberGenerator.new()
+var _sfx_stream_lru: Array[String] = []
 
 var _sfx_pool: Array[AudioStreamPlayer] = []
 var _ui_pool: Array[AudioStreamPlayer] = []
@@ -44,8 +50,10 @@ var _pools_ready: bool = false
 
 var _bound_ui_root: Node = null
 var _bound_tree: SceneTree = null
-var _bound_ui_entries: Array[Dictionary] = []  # {id: int, sig: StringName, cb: Callable}
+var _bound_ui_entries: Dictionary = {}  # node_id: int -> Array[Dictionary] ({sig: StringName, cb: Callable})
 var _dragging_sliders: Dictionary = {}  # instance_id -> true
+var _spin_interacted_ms: Dictionary = {}  # instance_id -> int ticks_msec
+var _holding_spinboxes: Dictionary = {}  # instance_id -> true (mouse button held on SpinBox arrow for auto-repeat)
 var _last_button_ms: int = -1000
 var _last_tab_ms: int = -1000
 var _last_slider_ms: int = -1000
@@ -78,13 +86,56 @@ func _exit_tree() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE:
 		unbind_ui_tree()
+	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		_holding_spinboxes.clear()
 
 
 ## Configures the router from [param catalog] and the full `audio_config.json` dictionary.
 func setup(catalog: AudioCatalog, cfg: Dictionary = {}) -> void:
+	if _catalog != catalog:
+		_sfx_stream_lru.clear()
 	_catalog = catalog
 	_cfg = cfg.duplicate(true) if not cfg.is_empty() else {}
 	_ensure_pools()
+
+
+## Returns the current number of SFX/UI/Ambience streams tracked by the bounded LRU cache (FP-66).
+func sfx_stream_cache_size() -> int:
+	return _sfx_stream_lru.size()
+
+
+## Returns the LRU-ordered list of cached SFX/UI/Ambience stream paths (oldest first, FP-66).
+func cached_sfx_paths() -> Array[String]:
+	return _sfx_stream_lru.duplicate()
+
+
+func _load_cached_stream(res_path: String) -> AudioStream:
+	if _catalog == null or res_path == "":
+		return null
+	var stream: AudioStream = _catalog.load_stream(res_path)
+	if stream == null:
+		return null
+	var existing_idx: int = _sfx_stream_lru.find(res_path)
+	if existing_idx >= 0:
+		_sfx_stream_lru.remove_at(existing_idx)
+	_sfx_stream_lru.append(res_path)
+	var cap: int = maxi(4, max_sfx_stream_cache)
+	while _sfx_stream_lru.size() > cap:
+		var evict_idx: int = -1
+		for i in _sfx_stream_lru.size():
+			var cand: String = _sfx_stream_lru[i]
+			if cand != _active_ambience_path:
+				evict_idx = i
+				break
+		if evict_idx < 0:
+			break
+		var evict_path: String = _sfx_stream_lru[evict_idx]
+		_sfx_stream_lru.remove_at(evict_idx)
+		if "_stream_cache" in _catalog:
+			var sc: Variant = _catalog.get("_stream_cache")
+			if sc is Dictionary:
+				(sc as Dictionary).erase(evict_path)
+	return stream
 
 
 ## Seeds the private presentation-only RNG explicitly (for deterministic variant tests).
@@ -172,7 +223,7 @@ func rotate_ambience_now() -> bool:
 	if files.size() < 2:
 		return false
 	var next_path: String = _pick_variant("amb:" + _active_ambience_pool, files)
-	var stream: AudioStream = _catalog.load_stream(next_path)
+	var stream: AudioStream = _load_cached_stream(next_path)
 	if stream == null:
 		return false
 	_enable_ambience_loop(stream)
@@ -231,9 +282,10 @@ func last_played_pitch_scale() -> float:
 	return _last_played_pitch_scale
 
 
-## Recursively binds [BaseButton], [TabBar]/[TabContainer], and [Slider] controls under [param root]
-## (and dynamically added descendants via `SceneTree.node_added`) to play `button_click`, `tab_switch`,
-## and throttled `slider_tick` UI cues. Deduplicated per control and opt-out via `&"ui_audio_silent"`.
+## Recursively binds [BaseButton], [TabBar]/[TabContainer], [Slider], and [SpinBox] controls under
+## [param root] (and dynamically added descendants via `SceneTree.node_added`) to play `button_click`,
+## `tab_switch`, and throttled `slider_tick` UI cues. Deduplicated per control and opt-out via
+## `&"ui_audio_silent"`, or custom cue override via `&"ui_audio_cue"`.
 func bind_ui_tree(root: Node) -> void:
 	unbind_ui_tree()
 	if root == null or not is_instance_valid(root):
@@ -251,19 +303,26 @@ func unbind_ui_tree() -> void:
 	if _bound_tree != null and is_instance_valid(_bound_tree):
 		if _bound_tree.node_added.is_connected(_on_tree_node_added):
 			_bound_tree.node_added.disconnect(_on_tree_node_added)
-	for entry in _bound_ui_entries:
-		var obj: Object = instance_from_id(int(entry.get("id", 0)))
+	for raw_nid in _bound_ui_entries:
+		var obj: Object = instance_from_id(int(raw_nid))
 		if obj != null and is_instance_valid(obj):
-			var sig_name: StringName = entry.get("sig", &"") as StringName
-			var cb: Callable = entry.get("cb", Callable()) as Callable
-			if sig_name != &"" and cb.is_valid() and obj.is_connected(sig_name, cb):
-				obj.disconnect(sig_name, cb)
+			var conns_raw: Variant = _bound_ui_entries[raw_nid]
+			if conns_raw is Array:
+				for entry in conns_raw as Array:
+					if not (entry is Dictionary):
+						continue
+					var sig_name: StringName = (entry as Dictionary).get("sig", &"") as StringName
+					var cb: Callable = (entry as Dictionary).get("cb", Callable()) as Callable
+					if sig_name != &"" and cb.is_valid() and obj.is_connected(sig_name, cb):
+						obj.disconnect(sig_name, cb)
 			if obj.has_meta(_UI_AUDIO_BOUND_META):
 				obj.remove_meta(_UI_AUDIO_BOUND_META)
 	_bound_ui_entries.clear()
 	_bound_tree = null
 	_bound_ui_root = null
 	_dragging_sliders.clear()
+	_spin_interacted_ms.clear()
+	_holding_spinboxes.clear()
 
 
 ## Plays a gameplay SFX cue from the pre-allocated `&"SFX"` pool. Returns `false` silently if missing.
@@ -322,7 +381,7 @@ func set_ambience(pool_id: String) -> bool:
 		_fade_out_all_ambience()
 		return false
 	var picked_path: String = _pick_variant("amb:" + target, files)
-	var stream: AudioStream = _catalog.load_stream(picked_path)
+	var stream: AudioStream = _load_cached_stream(picked_path)
 	if stream == null:
 		return false
 	_enable_ambience_loop(stream)
@@ -335,9 +394,37 @@ func set_ambience(pool_id: String) -> bool:
 
 const _ACTION_STYLE_OVERRIDES: Dictionary = {
 	"equip": {"pitch": 1.15, "vol_db": -3.0},
+	"unequip": {"pitch": 0.86, "vol_db": -4.0},
 	"buy_bulk": {"pitch": 1.03, "vol_db": 0.0},
 	"sell_bulk": {"pitch": 0.97, "vol_db": 0.0},
 	"pawn_item": {"pitch": 0.95, "vol_db": -0.5},
+	"abode_sleep": {"pitch": 0.94, "vol_db": -2.0},
+	"toggle_great_project_access": {"pitch": 1.06, "vol_db": -3.5},
+	"place_diagram_art": {"pitch": 1.12, "vol_db": -4.0},
+	"place_diagram_preset_art": {"pitch": 1.12, "vol_db": -4.0},
+	"set_diagram": {"pitch": 1.05, "vol_db": -3.0},
+	"set_diagram_lay": {"pitch": 1.02, "vol_db": -3.0},
+	"set_diagram_preset": {"pitch": 1.08, "vol_db": -3.5},
+	"set_slot": {"pitch": 1.15, "vol_db": -4.0},
+	"set_talisman_guard": {"pitch": 1.08, "vol_db": -3.5},
+	"set_phu_bao_blind_auto_arm": {"pitch": 1.10, "vol_db": -4.0},
+	"toggle_utility_talisman": {"pitch": 1.10, "vol_db": -4.0},
+	"toggle_beast_active": {"pitch": 1.06, "vol_db": -4.0},
+	"set_colony_deploy": {"pitch": 1.08, "vol_db": -4.0},
+	"set_colony_mode": {"pitch": 1.02, "vol_db": -4.5},
+	"set_colony_breed_target": {"pitch": 1.10, "vol_db": -4.5},
+	"set_colony_stone_substitute": {"pitch": 1.04, "vol_db": -4.0},
+	"reorder_colony": {"pitch": 1.14, "vol_db": -5.0},
+	"rename_beast": {"pitch": 1.10, "vol_db": -4.5},
+	"travel_place": {"pitch": 1.08, "vol_db": -3.0},
+	"person_travel": {"pitch": 1.08, "vol_db": -3.0},
+	"teleport": {"pitch": 1.18, "vol_db": -2.0},
+	"blink": {"pitch": 1.20, "vol_db": -2.5},
+	"search": {"pitch": 1.06, "vol_db": -3.5},
+	"cancel_sealing_job": {"pitch": 0.92, "vol_db": -4.0},
+	"cancel_auction_consignment": {"pitch": 0.90, "vol_db": -3.5},
+	"appraise_barter": {"pitch": 1.12, "vol_db": -4.0},
+	"choose": {"pitch": 1.04, "vol_db": -4.0},
 }
 
 const _REFINING_ACTIONS: Dictionary = {
@@ -400,16 +487,24 @@ static func _tokenize_lower(text: String) -> PackedStringArray:
 	return out
 
 
-## Pure deterministic contextual ambience pool resolver (MP-37 / SJ-11, ADR-0006).
-## Priority: `tribulation_storm` > `abode_sanctum` > `market_auction` > `winter_peaks` > `map_default`.
+## Pure deterministic contextual ambience pool resolver (MP-37 / SJ-11 / FP-46, ADR-0006).
+## Priority: silent (`on_title_screen`) > `tribulation_storm` > `abode_sanctum` (Abode / Refining / Talismans) >
+## `market_auction` (Market / Barter / Auction) > `winter_peaks` > `map_default`.
 ## Location-driven: never keys on player membership `sect_key`, and uses exact word/token boundaries
 ## so substrings like `"hàn"` inside `"Thành"` or `"ice"` inside `"Justice"` never false-trigger.
 static func resolve_ambience_pool(ctx: Dictionary) -> String:
+	if bool(ctx.get("on_title_screen", false)) or bool(ctx.get("silent_ambience", false)):
+		return ""
 	if bool(ctx.get("in_tribulation", false)):
 		return "tribulation_storm"
-	if bool(ctx.get("in_abode", false)):
+	if bool(ctx.get("in_abode", false)) or bool(ctx.get("in_workshop", false)):
 		return "abode_sanctum"
-	if bool(ctx.get("in_market_auction", false)) or bool(ctx.get("in_market", false)) or bool(ctx.get("in_auction", false)):
+	if (
+		bool(ctx.get("in_market_auction", false))
+		or bool(ctx.get("in_market", false))
+		or bool(ctx.get("in_barter", false))
+		or bool(ctx.get("in_auction", false))
+	):
 		return "market_auction"
 	if bool(ctx.get("is_winter_peaks", false)):
 		return "winter_peaks"
@@ -550,17 +645,54 @@ const _OK_ACTION_CUES: Dictionary = {
 	"advance_beast": "beast_tame",
 	"evolve_swarm": "beast_tame",
 	"equip": "craft_forge",
+	"unequip": "craft_forge",
+	"plant": "sfx_field_plant",
+	"apply_plant_plan": "sfx_field_plant",
+	"harvest": "sfx_field_harvest",
+	"mercy_spare": "sfx_mercy_spare",
+	"mercy_execute": "sfx_mercy_execute",
+	"abode_sleep": "turn_settle",
+	"toggle_great_project_access": "sfx_gp_pledge",
+	"place_diagram_art": "sfx_talisman_brush_seal",
+	"place_diagram_preset_art": "sfx_talisman_brush_seal",
+	"set_diagram": "sfx_talisman_brush_seal",
+	"set_diagram_lay": "sfx_talisman_brush_seal",
+	"set_diagram_preset": "sfx_talisman_brush_seal",
+	"set_slot": "sfx_talisman_brush_seal",
+	"set_talisman_guard": "sfx_talisman_brush_seal",
+	"set_phu_bao_blind_auto_arm": "sfx_talisman_brush_seal",
+	"toggle_utility_talisman": "sfx_talisman_brush_seal",
+	"toggle_beast_active": "beast_tame",
+	"set_colony_deploy": "beast_tame",
+	"set_colony_mode": "beast_tame",
+	"set_colony_breed_target": "beast_tame",
+	"set_colony_stone_substitute": "sfx_trade_spirit_stones",
+	"reorder_colony": "beast_tame",
+	"rename_beast": "event_open",
+	"travel_place": "turn_settle",
+	"person_travel": "turn_settle",
+	"teleport": "sfx_talisman_brush_seal",
+	"blink": "sfx_talisman_brush_seal",
+	"search": "event_open",
+	"cancel_sealing_job": "sfx_respec_meridian_clear",
+	"cancel_auction_consignment": "sfx_trade_spirit_stones",
+	"appraise_barter": "sfx_trade_spirit_stones",
+	"choose": "event_open",
 	"tree_step": "sfx_daodo_mark_allocate",
+	"tree_apply": "sfx_daodo_mark_allocate",
 	"side_tree_apply": "sfx_daodo_mark_allocate",
 	"tree_mastery_apply": "sfx_daodo_notable_unlock",
 	"tree_choose_start": "sfx_daodo_keystone_awaken",
+	"commit_perk": "sfx_daodo_keystone_awaken",
 	"way_apply": "sfx_way_unlock_guqin",
 	"way_unlock": "sfx_way_unlock_guqin",
+	"way_pick_glimpse": "sfx_way_unlock_guqin",
 	"tree_unallocate": "sfx_respec_meridian_clear",
 	"side_tree_unallocate": "sfx_respec_meridian_clear",
 	"respec": "sfx_respec_meridian_clear",
 	"dao_do_respec": "sfx_respec_meridian_clear",
 	"promote": "sfx_sect_rank_bell",
+	"sect_diplomacy_action": "sfx_sect_rank_bell",
 	"join_sect": "sfx_gp_pledge",
 	"leave_sect": "sfx_gp_setback",
 	"dao_companion": "sfx_dao_companion_guzheng",
@@ -606,6 +738,13 @@ const _SIMPLE_EVENT_CUES: Dictionary = {
 	"dao_companion": "sfx_dao_companion_guzheng",
 	"interaction_bond_dao_lu": "sfx_dao_companion_guzheng",
 	"way_unlock": "sfx_way_unlock_guqin",
+	"plant": "sfx_field_plant",
+	"field_plant": "sfx_field_plant",
+	"harvest": "sfx_field_harvest",
+	"field_harvest": "sfx_field_harvest",
+	"mercy_spare": "sfx_mercy_spare",
+	"mercy_execute": "sfx_mercy_execute",
+	"sect_diplomacy": "sfx_sect_rank_bell",
 }
 
 
@@ -628,10 +767,10 @@ static func resolve_action_cues(action: String, res: Dictionary) -> Array[String
 			_append_unique(out, seen, "breakthrough_success" if ok else "breakthrough_fail")
 	elif act in ["tribulation", "start_tribulation"]:
 		_append_unique(out, seen, "tribulation_start")
-	elif act in ["combat", "fight", "spar", "practice_fight"]:
+	elif act in ["combat", "fight", "spar", "practice_fight", "person_fight"]:
 		if not seen.has("combat_win") and not seen.has("combat_loss"):
 			_append_unique(out, seen, "combat_start")
-	elif ok and act in ["tree_step", "side_tree_apply"]:
+	elif ok and act in ["tree_step", "tree_apply", "side_tree_apply"]:
 		_append_unique(out, seen, _resolve_daodo_cue(res))
 	elif ok and act == "tree_mastery_apply":
 		var mastery_cue: String = _resolve_daodo_cue(res)
@@ -683,8 +822,17 @@ static func resolve_action_cues(action: String, res: Dictionary) -> Array[String
 			_append_unique(out, seen, "auction_won")
 		elif act != "auction_pass":
 			_append_unique(out, seen, "auction_bid")
+	elif ok and act in ["mercy", "choose_mercy"]:
+		var mercy_killed: bool = (
+			bool(res.get("kill", false))
+			or bool(res.get("killed", false))
+			or bool(res.get("executed", false))
+			or str(res.get("choice", res.get("verdict", ""))).strip_edges().to_lower() in ["kill", "execute", "slay"]
+		)
+		_append_unique(out, seen, "sfx_mercy_execute" if mercy_killed else "sfx_mercy_spare")
 	elif ok and _OK_ACTION_CUES.has(act):
-		_append_unique(out, seen, str(_OK_ACTION_CUES[act]))
+		if act != "choose" or (not seen.has("sfx_mercy_execute") and not seen.has("sfx_mercy_spare")):
+			_append_unique(out, seen, str(_OK_ACTION_CUES[act]))
 	var newly_raw: Variant = res.get("newly_earned_achievements", [])
 	if newly_raw is Array and not (newly_raw as Array).is_empty():
 		_append_unique(out, seen, "achievement_unlock")
@@ -738,6 +886,15 @@ static func resolve_event_cues(events: Array) -> Array[String]:
 						else "auction_bid"
 					)
 				)
+			"mercy", "choose_mercy":
+				var ev_killed: bool = (
+					bool(ev.get("kill", false))
+					or bool(ev.get("killed", false))
+					or bool(ev.get("executed", false))
+					or str(ev.get("choice", ev.get("verdict", ev.get("outcome", "")))).strip_edges().to_lower()
+					in ["kill", "execute", "slay"]
+				)
+				_append_unique(out, seen, "sfx_mercy_execute" if ev_killed else "sfx_mercy_spare")
 	return out
 
 
@@ -799,7 +956,7 @@ func _play_from_pool(
 	if pool.is_empty() or files.is_empty():
 		return false
 	var chosen_path: String = _pick_variant(cache_key, files)
-	var stream: AudioStream = _catalog.load_stream(chosen_path)
+	var stream: AudioStream = _load_cached_stream(chosen_path)
 	if stream == null:
 		return false
 	var player: AudioStreamPlayer = _acquire_player(pool, is_sfx)
@@ -964,7 +1121,7 @@ func _on_ambience_finished(slot: int) -> void:
 	if files.is_empty():
 		return
 	var next_path: String = _pick_variant("amb:" + _active_ambience_pool, files)
-	var stream: AudioStream = _catalog.load_stream(next_path)
+	var stream: AudioStream = _load_cached_stream(next_path)
 	if stream == null:
 		return
 	_enable_ambience_loop(stream)
@@ -998,26 +1155,25 @@ func _on_tree_node_added(node: Node) -> void:
 func _connect_bound_signal(node: Node, nid: int, sig_name: StringName, cb: Callable) -> void:
 	if not node.is_connected(sig_name, cb):
 		node.connect(sig_name, cb)
-		_bound_ui_entries.append({"id": nid, "sig": sig_name, "cb": cb})
+		var arr: Array = _bound_ui_entries.get(nid, []) as Array
+		arr.append({"sig": sig_name, "cb": cb})
+		_bound_ui_entries[nid] = arr
 
 
-## Compacts freed controls out of `_bound_ui_entries` and `_dragging_sliders`.
+## Compacts freed controls out of `_bound_ui_entries`, `_dragging_sliders`, `_spin_interacted_ms`, and `_holding_spinboxes`.
 ## Returns the number of dead entries removed.
 func prune_dead_ui_entries() -> int:
-	var before: int = _bound_ui_entries.size()
-	var write_idx: int = 0
-	for i in before:
-		var entry: Dictionary = _bound_ui_entries[i]
-		var eid: int = int(entry.get("id", 0))
+	var dead_nids: Array[int] = []
+	for raw_nid in _bound_ui_entries:
+		var eid: int = int(raw_nid)
 		var obj: Object = instance_from_id(eid)
 		if obj == null or not is_instance_valid(obj):
-			_dragging_sliders.erase(eid)
-			continue
-		if write_idx != i:
-			_bound_ui_entries[write_idx] = entry
-		write_idx += 1
-	if write_idx < before:
-		_bound_ui_entries.resize(write_idx)
+			dead_nids.append(eid)
+	for eid in dead_nids:
+		_bound_ui_entries.erase(eid)
+		_dragging_sliders.erase(eid)
+		_spin_interacted_ms.erase(eid)
+		_holding_spinboxes.erase(eid)
 	var dead_sliders: Array[int] = []
 	for raw_sid in _dragging_sliders:
 		var sid: int = int(raw_sid)
@@ -1026,64 +1182,75 @@ func prune_dead_ui_entries() -> int:
 			dead_sliders.append(sid)
 	for sid in dead_sliders:
 		_dragging_sliders.erase(sid)
-	return before - write_idx
+	var dead_spins: Array[int] = []
+	for raw_spid in _spin_interacted_ms:
+		var spid: int = int(raw_spid)
+		var spobj: Object = instance_from_id(spid)
+		if spobj == null or not is_instance_valid(spobj):
+			dead_spins.append(spid)
+	for spid in dead_spins:
+		_spin_interacted_ms.erase(spid)
+	var dead_holds: Array[int] = []
+	for raw_hid in _holding_spinboxes:
+		var hid: int = int(raw_hid)
+		var hobj: Object = instance_from_id(hid)
+		if hobj == null or not is_instance_valid(hobj):
+			dead_holds.append(hid)
+	for hid in dead_holds:
+		_holding_spinboxes.erase(hid)
+	return dead_nids.size()
 
 
 func _on_bound_node_exiting(node_id: int) -> void:
 	_dragging_sliders.erase(node_id)
+	_spin_interacted_ms.erase(node_id)
+	_holding_spinboxes.erase(node_id)
 	var obj: Object = instance_from_id(node_id)
 	var obj_valid: bool = obj != null and is_instance_valid(obj)
-	var write_idx: int = 0
-	for i in _bound_ui_entries.size():
-		var entry: Dictionary = _bound_ui_entries[i]
-		var eid: int = int(entry.get("id", 0))
-		if eid == node_id:
-			if obj_valid:
-				var sig_name: StringName = entry.get("sig", &"") as StringName
-				var cb: Callable = entry.get("cb", Callable()) as Callable
+	var conns_raw: Variant = _bound_ui_entries.get(node_id, null)
+	if conns_raw is Array:
+		if obj_valid:
+			for entry in conns_raw as Array:
+				if not (entry is Dictionary):
+					continue
+				var sig_name: StringName = (entry as Dictionary).get("sig", &"") as StringName
+				var cb: Callable = (entry as Dictionary).get("cb", Callable()) as Callable
 				if sig_name != &"" and cb.is_valid() and obj.is_connected(sig_name, cb):
 					obj.disconnect(sig_name, cb)
-			continue
-		var other: Object = instance_from_id(eid)
-		if other == null or not is_instance_valid(other):
-			_dragging_sliders.erase(eid)
-			continue
-		if write_idx != i:
-			_bound_ui_entries[write_idx] = entry
-		write_idx += 1
-	if write_idx < _bound_ui_entries.size():
-		_bound_ui_entries.resize(write_idx)
+		_bound_ui_entries.erase(node_id)
 	if obj_valid and obj.has_meta(_UI_AUDIO_BOUND_META):
 		obj.remove_meta(_UI_AUDIO_BOUND_META)
 
 
 func _attach_ui_node(node: Node) -> void:
-	if node == null or not is_instance_valid(node) or node.has_meta(_UI_AUDIO_BOUND_META):
+	if node == null or not is_instance_valid(node):
 		return
-	if _bound_ui_entries.size() >= 64:
-		prune_dead_ui_entries()
+	var is_btn: bool = node is BaseButton
+	var is_tab_c: bool = not is_btn and node is TabContainer
+	var is_tab_b: bool = not is_btn and not is_tab_c and node is TabBar and not (node.get_parent() is TabContainer)
+	var is_slider: bool = not is_btn and not is_tab_c and not is_tab_b and node is Slider
+	var is_spin: bool = not is_btn and not is_tab_c and not is_tab_b and not is_slider and node is SpinBox
+	if not (is_btn or is_tab_c or is_tab_b or is_slider or is_spin):
+		return
+	if node.has_meta(_UI_AUDIO_BOUND_META):
+		return
 	var nid: int = node.get_instance_id()
-	var bound: bool = false
-	if node is BaseButton:
-		node.set_meta(_UI_AUDIO_BOUND_META, true)
+	node.set_meta(_UI_AUDIO_BOUND_META, true)
+	if is_btn:
 		_connect_bound_signal(node, nid, &"pressed", _on_bound_button_pressed.bind(nid))
-		bound = true
-	elif node is TabContainer:
-		node.set_meta(_UI_AUDIO_BOUND_META, true)
+	elif is_tab_c:
 		_connect_bound_signal(node, nid, &"tab_changed", _on_bound_tab_changed.bind(nid))
-		bound = true
-	elif node is TabBar and not (node.get_parent() is TabContainer):
-		node.set_meta(_UI_AUDIO_BOUND_META, true)
+	elif is_tab_b:
 		_connect_bound_signal(node, nid, &"tab_changed", _on_bound_tab_changed.bind(nid))
-		bound = true
-	elif node is Slider:
-		node.set_meta(_UI_AUDIO_BOUND_META, true)
+	elif is_slider:
 		_connect_bound_signal(node, nid, &"drag_started", _on_bound_slider_drag_started.bind(nid))
 		_connect_bound_signal(node, nid, &"drag_ended", _on_bound_slider_drag_ended.bind(nid))
 		_connect_bound_signal(node, nid, &"value_changed", _on_bound_slider_value_changed.bind(nid))
-		bound = true
-	if bound:
-		_connect_bound_signal(node, nid, &"tree_exiting", _on_bound_node_exiting.bind(nid))
+	elif is_spin:
+		_connect_bound_signal(node, nid, &"gui_input", _on_bound_spinbox_gui_input.bind(nid))
+		_connect_bound_signal(node, nid, &"value_changed", _on_bound_spinbox_value_changed.bind(nid))
+		_connect_bound_signal(node, nid, &"hidden", _on_bound_spinbox_hidden.bind(nid))
+	_connect_bound_signal(node, nid, &"tree_exiting", _on_bound_node_exiting.bind(nid))
 
 
 static func _is_ui_audio_silent(node: Node) -> bool:
@@ -1160,6 +1327,56 @@ func _on_bound_slider_value_changed(_value: float, node_id: int) -> void:
 	if not interactive:
 		return
 	var now_ms: int = Time.get_ticks_msec()
+	if now_ms - _last_slider_ms < DEFAULT_SLIDER_COOLDOWN_MS:
+		return
+	_last_slider_ms = now_ms
+	play_ui("slider_tick")
+
+
+static func _is_spinbox_keyboard_input(sb: SpinBox) -> bool:
+	var le: LineEdit = sb.get_line_edit()
+	if not sb.has_focus() and (le == null or not le.has_focus()):
+		return false
+	return (
+		Input.is_key_pressed(KEY_UP)
+		or Input.is_key_pressed(KEY_DOWN)
+		or Input.is_key_pressed(KEY_PAGEUP)
+		or Input.is_key_pressed(KEY_PAGEDOWN)
+		or Input.is_key_pressed(KEY_ENTER)
+		or Input.is_key_pressed(KEY_KP_ENTER)
+	)
+
+
+func _on_bound_spinbox_hidden(node_id: int) -> void:
+	_holding_spinboxes.erase(node_id)
+
+
+func _on_bound_spinbox_gui_input(ev: InputEvent, node_id: int) -> void:
+	if _bound_ui_root == null or not is_instance_valid(_bound_ui_root):
+		return
+	if ev is InputEventMouseButton:
+		var mb: InputEventMouseButton = ev as InputEventMouseButton
+		_spin_interacted_ms[node_id] = Time.get_ticks_msec()
+		if mb.button_index == MOUSE_BUTTON_LEFT:
+			if mb.pressed:
+				_holding_spinboxes[node_id] = true
+			else:
+				_holding_spinboxes.erase(node_id)
+	elif ev is InputEventKey:
+		_spin_interacted_ms[node_id] = Time.get_ticks_msec()
+
+
+func _on_bound_spinbox_value_changed(_value: float, node_id: int) -> void:
+	if _bound_ui_root == null or not is_instance_valid(_bound_ui_root):
+		return
+	var sb: SpinBox = instance_from_id(node_id) as SpinBox
+	if sb == null or not is_instance_valid(sb) or not sb.editable or not sb.is_visible_in_tree() or _is_ui_audio_silent(sb):
+		return
+	var now_ms: int = Time.get_ticks_msec()
+	var recent_input: bool = now_ms - int(_spin_interacted_ms.get(node_id, -1000)) <= 200
+	var held_arrow: bool = _holding_spinboxes.has(node_id)
+	if not recent_input and not held_arrow and not _is_spinbox_keyboard_input(sb):
+		return
 	if now_ms - _last_slider_ms < DEFAULT_SLIDER_COOLDOWN_MS:
 		return
 	_last_slider_ms = now_ms

@@ -1382,7 +1382,7 @@ func _build_r1_and_r2() -> void:
 	seat_box.add_child(seat_lbl)
 	var w4_badge_text: String = _seat_w4_badge_text(seat, _loc())
 	if w4_badge_text != "":
-		var wb := _make_dark_badge(w4_badge_text, Color("#DB686A"))
+		var wb := _make_dark_badge(w4_badge_text, RosewoodTheme.semantic_bad_wood(colourblind))
 		wb.name = "W4SeatBadge"
 		seat_box.add_child(wb)
 	TooltipLayer.set_tip(seat_box, _seat_forge_tip(seat, _loc()))
@@ -2969,7 +2969,9 @@ func _build_r4_natal() -> void:
 		var state_lbl: String = (
 			_t("ui.refining.natal.state_paused") if n_paused else _t("ui.refining.natal.state_active")
 		)
-		var st_badge := _make_dark_badge(state_lbl, Color("#DB686A") if n_paused else Illustrated.BRASS)
+		var st_badge := _make_dark_badge(
+			state_lbl, RosewoodTheme.semantic_bad_wood(colourblind) if n_paused else Illustrated.BRASS
+		)
 		st_badge.name = "NatalStateBadge"
 		st_badge.focus_mode = Control.FOCUS_ALL
 		var tenure_s: String = format_natal_tenure(n_seasons, _loc())

@@ -61,6 +61,7 @@ var _catalogs: Dictionary = {}  # locale_code -> Translation
 var _attempted_catalogs: Dictionary = {}  # locale_code -> true
 var _overlay_cache: Dictionary = {}  # locale_code -> { domain -> records_dict }
 var _overlay_doc_cache: Dictionary = {}  # locale_code -> { domain -> full_doc_dict }
+var _merged_doc_cache: Dictionary = {}  # locale_code -> { domain -> merged_doc_dict }
 var _warned_missing: Dictionary = {}  # sentinel -> true
 var _token_re: RegEx = null
 var _pseudo_re: RegEx = null
@@ -189,6 +190,7 @@ const _MAX_CACHED_OVERLAY_LOCALES: int = 4
 func clear_overlay_cache() -> void:
 	_overlay_cache.clear()
 	_overlay_doc_cache.clear()
+	_merged_doc_cache.clear()
 
 
 ## Switches the active locale, clamping unsupported codes to [code]default_fallback_locale[/code],
@@ -401,13 +403,94 @@ static func _extract_ids(arr: Array) -> PackedStringArray:
 
 ## Returns the lazy-cached full Tier-2 overlay JSON document for [param domain] in the active
 ## backing locale (falling back to [code]default_fallback_locale[/code] when absent).
-## Used by presentation callers passing [code]npc_dialogue_lines[/code] into [DialogueVoice].
+## For [code]npc_dialogue_lines[/code], performs a per-entry fallback merge so partial locales
+## (e.g. [code]zh_CN[/code] Beta) retain fallback cast voices, verb/tone lines, and reactive
+## flag/bond/rumour entries instead of dropping missing entries silently.
 func load_overlay_document(domain: String, locale_override: String = "") -> Dictionary:
 	var loc_code: String = locale_override if not locale_override.is_empty() else _backing_locale()
 	var doc: Dictionary = _load_overlay_doc(loc_code, domain)
 	if doc.is_empty() and loc_code != _default_fallback:
-		doc = _load_overlay_doc(_default_fallback, domain)
+		return _load_overlay_doc(_default_fallback, domain)
+	if domain == "npc_dialogue_lines" and not doc.is_empty() and loc_code != _default_fallback:
+		return _load_merged_dialogue_doc(loc_code, doc)
 	return doc
+
+
+func _load_merged_dialogue_doc(loc_code: String, primary: Dictionary) -> Dictionary:
+	if _merged_doc_cache.has(loc_code):
+		var loc_map: Dictionary = _merged_doc_cache[loc_code] as Dictionary
+		if loc_map.has("npc_dialogue_lines"):
+			return loc_map["npc_dialogue_lines"] as Dictionary
+	var fallback: Dictionary = _load_overlay_doc(_default_fallback, "npc_dialogue_lines")
+	var merged: Dictionary = primary if fallback.is_empty() else _merge_dialogue_overlay_doc(primary, fallback)
+	if not _merged_doc_cache.has(loc_code):
+		_merged_doc_cache[loc_code] = {}
+	(_merged_doc_cache[loc_code] as Dictionary)["npc_dialogue_lines"] = merged
+	return merged
+
+
+static func _merge_dialogue_overlay_doc(primary: Dictionary, fallback: Dictionary) -> Dictionary:
+	var out: Dictionary = primary.duplicate(false)
+	for dict_key in ["tone_by_trait", "address_table", "default_tokens", "person_lines", "lines", "records"]:
+		var fb_v: Variant = fallback.get(dict_key)
+		if not (fb_v is Dictionary):
+			continue
+		var pr_v: Variant = out.get(dict_key)
+		if pr_v is Dictionary:
+			out[dict_key] = _merge_dict_missing(pr_v as Dictionary, fb_v as Dictionary)
+		else:
+			out[dict_key] = fb_v
+	for list_key in ["world_flag_lines", "bond_lines", "regional_rumours"]:
+		var fb_list: Variant = fallback.get(list_key)
+		if not (fb_list is Array):
+			continue
+		var pr_list: Variant = out.get(list_key)
+		if pr_list is Array:
+			out[list_key] = _merge_id_list_missing(pr_list as Array, fb_list as Array)
+		else:
+			out[list_key] = fb_list
+	if _non_empty_str(out.get("fallback_empty")).is_empty():
+		var fb_empty: String = _non_empty_str(fallback.get("fallback_empty"))
+		if not fb_empty.is_empty():
+			out["fallback_empty"] = fb_empty
+	return out
+
+
+static func _merge_dict_missing(primary: Dictionary, fallback: Dictionary) -> Dictionary:
+	var out: Dictionary = primary.duplicate(false)
+	for k in fallback.keys():
+		var fb_v: Variant = fallback[k]
+		if not out.has(k):
+			out[k] = fb_v
+			continue
+		var pr_v: Variant = out[k]
+		if pr_v is Dictionary and fb_v is Dictionary:
+			out[k] = _merge_dict_missing(pr_v as Dictionary, fb_v as Dictionary)
+		elif pr_v is Array and (pr_v as Array).is_empty() and fb_v is Array and not (fb_v as Array).is_empty():
+			out[k] = fb_v
+		elif pr_v is String and (pr_v as String).is_empty() and fb_v is String and not (fb_v as String).is_empty():
+			out[k] = fb_v
+	return out
+
+
+static func _merge_id_list_missing(primary_arr: Array, fallback_arr: Array) -> Array:
+	if fallback_arr.is_empty():
+		return primary_arr
+	if primary_arr.is_empty():
+		return fallback_arr
+	var seen: Dictionary = {}
+	for item in primary_arr:
+		if item is Dictionary:
+			var iid: String = str((item as Dictionary).get("id", ""))
+			if not iid.is_empty():
+				seen[iid] = true
+	var merged: Array = primary_arr.duplicate(false)
+	for item in fallback_arr:
+		if item is Dictionary:
+			var iid: String = str((item as Dictionary).get("id", ""))
+			if iid.is_empty() or not seen.has(iid):
+				merged.append(item)
+	return merged
 
 
 ## Builds pure-data [param locale_opts] for [method DialogueVoice.pick_line] in the active locale
@@ -843,6 +926,7 @@ func _evict_overlay_locales_if_needed(keep_locale: String) -> void:
 	for ks in to_drop:
 		_overlay_doc_cache.erase(ks)
 		_overlay_cache.erase(ks)
+		_merged_doc_cache.erase(ks)
 
 
 func _load_overlay_doc(locale_code: String, domain: String) -> Dictionary:
@@ -912,6 +996,11 @@ func _build_quest_subs(quest_rec: Dictionary, resolver: Callable) -> Dictionary:
 	var offerer_nm: String = str(quest_rec.get("offerer_name", ""))
 	var place_nm: String = str(quest_rec.get("place_name", ""))
 	var adv_nm: String = str(quest_rec.get("adversary_name", ""))
+	var sect_nm: String = str(quest_rec.get("offerer_sect_name", ""))
+	if sect_nm.is_empty():
+		sect_nm = str(quest_rec.get("sect_name", ""))
+	if sect_nm.is_empty() and str(quest_rec.get("offer_kind", "")) == "sect":
+		sect_nm = offerer_nm
 	if not offerer_nm.is_empty():
 		subs["offerer"] = offerer_nm
 	if not place_nm.is_empty():
@@ -919,6 +1008,8 @@ func _build_quest_subs(quest_rec: Dictionary, resolver: Callable) -> Dictionary:
 		subs["target_place"] = place_nm
 	if not adv_nm.is_empty():
 		subs["adversary"] = adv_nm
+	if not sect_nm.is_empty():
+		subs["sect"] = sect_nm
 	if quest_rec.get("current_stage") is Dictionary:
 		var csp: String = str((quest_rec["current_stage"] as Dictionary).get("place_name", ""))
 		if not csp.is_empty():

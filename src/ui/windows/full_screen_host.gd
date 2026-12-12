@@ -74,8 +74,12 @@ var _box := VBoxContainer.new()
 var _column := PanelContainer.new()
 var _backdrop: ColorRect = null
 var _syncing_width: bool = false
+var _exit_tween: Tween = null
+var _exiting: bool = false
+var _exit_blocker := Control.new()
 
 const BACKDROP := Color("#1A0F0A")
+const EXIT_FADE_SEC: float = 0.10
 const ROSEWOOD_TEX_PATH := "res://assets/ui/textures/tex_rosewood.png"
 const BACKDROP_WOOD_MODULATE := Color(0.32, 0.25, 0.20, 0.96)
 const SEASON_SYM_IDS := ["season_spring", "season_summer", "season_autumn", "season_winter"]
@@ -127,6 +131,7 @@ func _init() -> void:
 	_back.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_back.custom_minimum_size = Vector2(0, 28)
 	_UI.ctl(_back, {"a11y": _t("ui.fullhost.back_to_the_map"), "tip": _t("ui.fight.back_to_the_map_esc")})
+	WindowUiHelpers.set_ui_audio_silent(_back)
 	_back.pressed.connect(request_back)
 	left_slot.add_child(_back)
 	var center_slot := _UI.hbox(top, 8, "TopCenterSlot")
@@ -237,6 +242,11 @@ func _init() -> void:
 	_UI.ctl(_column, {"min": Vector2(900, 0), "sfv": Control.SIZE_EXPAND_FILL})
 	centre.add_child(_column)
 	centre.move_child(_column, 1)
+	_exit_blocker.name = "ExitFadeInputBlocker"
+	_exit_blocker.mouse_filter = Control.MOUSE_FILTER_STOP
+	_exit_blocker.focus_mode = Control.FOCUS_NONE
+	_exit_blocker.visible = false
+	add_child(_exit_blocker)
 	resized.connect(_on_host_resized)
 
 
@@ -248,10 +258,23 @@ func register(w: GameWindow) -> void:
 	w.visible = false
 	_column.add_child(w)
 	var k: String = w.kind()
-	w.action_requested.connect(func(a: String, args: Array): action_requested.emit(k, a, args))
-	w.open_requested.connect(func(kind: String, sub: String, sec: String): open_requested.emit(kind, sub, sec))
+	w.action_requested.connect(
+		func(a: String, args: Array):
+			if not _exiting:
+				action_requested.emit(k, a, args)
+	)
+	w.open_requested.connect(
+		func(kind: String, sub: String, sec: String):
+			if not _exiting:
+				open_requested.emit(kind, sub, sec)
+	)
 	if w.has_signal("setting_changed"):
-		w.connect("setting_changed", func(key: String, val: Variant): setting_changed.emit(key, val))
+		w.connect(
+			"setting_changed",
+			func(key: String, val: Variant):
+				if not _exiting:
+					setting_changed.emit(key, val)
+		)
 	if w.has_signal("title_changed"):
 		w.connect("title_changed", sync_title)
 	if w.has_signal("leave_decided") and not w.is_connected("leave_decided", _on_leave_decided):
@@ -423,8 +446,10 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	_stop_exit_fade()
 	_UI.stop_entrance_fade(self)
 	if _backdrop != null and is_instance_valid(_backdrop):
+		_UI.stop_entrance_fade(_backdrop)
 		_backdrop.visible = false
 		_backdrop.queue_free()
 	_backdrop = null
@@ -436,12 +461,68 @@ func _is_reduced_motion() -> bool:
 	return _UI.is_reduced_motion(reduced_motion or child_rm)
 
 
+func _should_animate_exit() -> bool:
+	if EXIT_FADE_SEC <= 0.0 or _is_reduced_motion():
+		return false
+	if _UI.is_headless_runtime() or _UI._is_screenshot_run():
+		return false
+	return is_inside_tree()
+
+
+func _stop_exit_fade() -> void:
+	if _exit_tween != null and _exit_tween.is_valid():
+		_exit_tween.kill()
+	_exit_tween = null
+	_exiting = false
+	_exit_blocker.visible = false
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	modulate.a = 1.0
+	if _backdrop != null and is_instance_valid(_backdrop):
+		_backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
+		_backdrop.modulate.a = 1.0
+
+
+func _clear_active_screen_state() -> void:
+	for k in _screens:
+		var w: GameWindow = _screens[k] as GameWindow
+		if w != null:
+			w.visible = false
+	_current = null
+	_subject = ""
+	_context_explicit = false
+
+
+func _finish_exit_fade() -> void:
+	_exit_tween = null
+	_exiting = false
+	_exit_blocker.visible = false
+	visible = false
+	modulate.a = 1.0
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	if _backdrop != null and is_instance_valid(_backdrop):
+		_backdrop.visible = false
+		_backdrop.modulate.a = 1.0
+		_backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
+	_clear_active_screen_state()
+
+
+## True while the host is running its 0.10 s exit fade-out (FP-48; ExitFadeInputBlocker blocks ghost clicks on fading buttons).
+func is_exiting() -> bool:
+	return _exiting
+
+
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_VISIBILITY_CHANGED:
 		if visible:
 			_apply_full_bleed()
 		if not visible or (is_inside_tree() and not is_visible_in_tree()):
+			var was_exiting: bool = _exiting
+			_stop_exit_fade()
+			if was_exiting:
+				_clear_active_screen_state()
 			_UI.stop_entrance_fade(self)
+			if _backdrop != null and is_instance_valid(_backdrop):
+				_UI.stop_entrance_fade(_backdrop)
 		_sync_backdrop()
 
 
@@ -518,17 +599,24 @@ func open(kind: String, subject: String = "", section: String = "") -> bool:
 	var v: Dictionary = reader.call(kind, subject)
 	if v.is_empty():
 		return false
-	var was_visible: bool = visible
+	var was_visible: bool = visible and not _exiting
+	_stop_exit_fade()
 	set_back_visible(true)
 	_apply_full_bleed()
 	_show(kind, v, section)
 	_subject = subject
 	visible = true
 	_sync_backdrop()
+	var rm: bool = _is_reduced_motion()
 	if not was_visible:
-		_UI.play_entrance_fade(self, _is_reduced_motion())
+		# FP-48: fade FullScreenBackdrop in lockstep with the screen so no opaque black flash precedes the fade.
+		_UI.play_entrance_fade(self, rm)
+		if _backdrop != null and is_instance_valid(_backdrop):
+			_UI.play_entrance_fade(_backdrop, rm)
 	else:
 		_UI.stop_entrance_fade(self)
+		if _backdrop != null and is_instance_valid(_backdrop):
+			_UI.stop_entrance_fade(_backdrop)
 	var f: Control = _current.first_focus()
 	_current.focus_later(f if f != null else _back)
 	opened.emit(kind, subject)
@@ -537,7 +625,10 @@ func open(kind: String, subject: String = "", section: String = "") -> bool:
 
 ## Shows screen [param kind] from a view given directly (the fixture shots: nothing is read).
 func open_view(kind: String, v: Dictionary) -> void:
+	_stop_exit_fade()
 	_UI.stop_entrance_fade(self)
+	if _backdrop != null and is_instance_valid(_backdrop):
+		_UI.stop_entrance_fade(_backdrop)
 	set_back_visible(true)
 	_apply_full_bleed()
 	_show(kind, v, "")
@@ -548,7 +639,7 @@ func open_view(kind: String, v: Dictionary) -> void:
 
 ## Re-reads the shown screen (after a job).
 func refresh() -> void:
-	if not visible or _current == null:
+	if not visible or _exiting or _current == null:
 		return
 	var v: Dictionary = reader.call(_current.kind(), _subject)
 	if not v.is_empty():
@@ -559,7 +650,12 @@ func refresh() -> void:
 
 ## The shown screen (null when closed).
 func current() -> GameWindow:
-	return _current if visible else null
+	return _current if (visible and not _exiting) else null
+
+
+## True when a screen is loaded in the host and not exiting (even if temporarily hidden, e.g. suspended for Wiki).
+func has_suspended_screen() -> bool:
+	return _current != null and not _exiting
 
 
 ## Shows [param lines] in the screen's reply strip.
@@ -570,7 +666,7 @@ func show_reply(lines: Array) -> void:
 
 ## Esc: an armed confirm or open chooser first, then back. Returns true when it handled it.
 func escape() -> bool:
-	if not visible:
+	if not visible or _exiting:
 		return false
 	if _current != null and _current.has_method("cancel_inline") and _current.call("cancel_inline"):
 		return true
@@ -580,6 +676,8 @@ func escape() -> bool:
 
 ## Back to the map; a screen with uncommitted edits asks first (hud.md: keep, discard or cancel).
 func request_back() -> void:
+	if _exiting:
+		return
 	if _current != null and _current.has_method("ask_leave") and _current.call("ask_leave"):
 		if not _current.is_connected("leave_decided", _on_leave_decided):
 			_current.connect("leave_decided", _on_leave_decided)
@@ -588,26 +686,72 @@ func request_back() -> void:
 
 
 func _on_leave_decided(go: bool) -> void:
+	if _exiting:
+		return
 	if go:
 		back_requested.emit()
 
 
-## Hides the full-screen host immediately without firing back-navigation prompts.
+## Hides the full-screen host without firing back-navigation prompts (0.10 s fade in live interactive play;
+## strictly 0 ms instant under reduced_motion, headless, or screenshot runs — FP-48).
 func close_screen() -> void:
-	_UI.stop_entrance_fade(self)
 	set_back_visible(true)
+	if _exiting:
+		return
 	if not visible:
+		# Clear a suspended screen (e.g. F1 Wiki suspended _full before another window opened) cleanly.
+		if _current != null:
+			var suspended_kind: String = _current.kind()
+			_UI.stop_entrance_fade(self)
+			if _backdrop != null and is_instance_valid(_backdrop):
+				_UI.stop_entrance_fade(_backdrop)
+				_backdrop.visible = false
+			_clear_active_screen_state()
+			closed.emit(suspended_kind)
 		return
 	var prev_kind: String = _current.kind() if _current != null else ""
-	visible = false
+	_UI.stop_entrance_fade(self)
+	if _backdrop != null and is_instance_valid(_backdrop):
+		_UI.stop_entrance_fade(_backdrop)
+	if is_inside_tree() and get_viewport() != null:
+		var foc: Control = get_viewport().gui_get_focus_owner()
+		if foc != null and (foc == self or is_ancestor_of(foc)):
+			foc.release_focus()
+	if not _should_animate_exit():
+		_clear_active_screen_state()
+		visible = false
+		closed.emit(prev_kind)
+		return
+	# ExitFadeInputBlocker (MOUSE_FILTER_STOP) sits on top during the 0.10 s fade to block ghost clicks on fading buttons.
+	_exiting = true
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_exit_blocker.visible = true
+	move_child(_exit_blocker, get_child_count() - 1)
+	if _backdrop != null and is_instance_valid(_backdrop):
+		_backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	closed.emit(prev_kind)
+	if not _exiting:
+		return
+	_exit_tween = create_tween()
+	_exit_tween.set_parallel(true)
+	_exit_tween.tween_property(self, "modulate:a", 0.0, EXIT_FADE_SEC).set_trans(Tween.TRANS_CUBIC).set_ease(
+		Tween.EASE_IN
+	)
+	if _backdrop != null and is_instance_valid(_backdrop) and _backdrop.visible:
+		_exit_tween.tween_property(_backdrop, "modulate:a", 0.0, EXIT_FADE_SEC).set_trans(Tween.TRANS_CUBIC).set_ease(
+			Tween.EASE_IN
+		)
+	_exit_tween.chain().tween_callback(_finish_exit_fade)
 
 
 ## Clears active full-screen state and resets every registered full screen on Load / New Game.
 func reset_session() -> void:
-	var was_open: bool = visible
+	var was_open: bool = visible and not _exiting
 	var prev_kind: String = _current.kind() if _current != null else ""
+	_stop_exit_fade()
 	_UI.stop_entrance_fade(self)
+	if _backdrop != null and is_instance_valid(_backdrop):
+		_UI.stop_entrance_fade(_backdrop)
 	visible = false
 	_sync_backdrop()
 	_current = null

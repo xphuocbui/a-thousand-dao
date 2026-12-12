@@ -15,6 +15,7 @@ const TILE_BIOME_ART_PATH := "res://assets/data/tile_biome_art.json"
 static var _index: Dictionary = {}
 static var _cache: Dictionary = {}
 static var _loaded_trib_ref: Array = []
+static var _loaded_cast_ref: Array = []
 static var _tile_biome_art: Dictionary = {}
 
 
@@ -67,20 +68,29 @@ static func key_for(f: Dictionary) -> String:
 		return ""
 	var cast: String = str(f.get("cast", ""))
 	if cast != "":   # a named character never wears a generic face: no painting yet means the placeholder (ui-code.md)
-		var cast_arr: Array = Array(_index.get("cast", []))
+		var cast_raw: Variant = _index.get("cast", null)
+		var cast_arr: Array = cast_raw as Array if cast_raw is Array else []
+		var check_stage_res: bool = not (cast_raw is Array and not is_same(cast_raw, _loaded_cast_ref))
 		var base_stage: int = clampi(int(f.get("base_stage", 0)), 0, 2)
 		var stage: int = maxi(base_stage, phase_for(f))
 		if stage <= base_stage:
 			return ("cast/" + cast) if cast_arr.has(cast) else ""
 		if stage >= 2:
-			if cast_arr.has(cast + "__p2"):
-				return "cast/" + cast + "__p2"
-			if base_stage == 0 and cast_arr.has(cast + "__p1"):
-				return "cast/" + cast + "__p1"
+			var p2_key: String = cast + "__p2"
+			if cast_arr.has(p2_key) and (not check_stage_res or ResourceLoader.exists(DIR + "cast/" + p2_key + ".webp")):
+				return "cast/" + p2_key
+			var p1_key: String = cast + "__p1"
+			if (
+				base_stage == 0
+				and cast_arr.has(p1_key)
+				and (not check_stage_res or ResourceLoader.exists(DIR + "cast/" + p1_key + ".webp"))
+			):
+				return "cast/" + p1_key
 			return ("cast/" + cast) if cast_arr.has(cast) else ""
 		if stage == 1:
-			if cast_arr.has(cast + "__p1"):
-				return "cast/" + cast + "__p1"
+			var p1_key: String = cast + "__p1"
+			if cast_arr.has(p1_key) and (not check_stage_res or ResourceLoader.exists(DIR + "cast/" + p1_key + ".webp")):
+				return "cast/" + p1_key
 			return ("cast/" + cast) if cast_arr.has(cast) else ""
 		return ("cast/" + cast) if cast_arr.has(cast) else ""
 	var types: Array = Array(_index.get("type", []))
@@ -411,12 +421,16 @@ static func _load_index() -> void:
 	if f == null:
 		_index = {"type": [], "cast": [], "tribulation": []}
 		_loaded_trib_ref = _index["tribulation"]
+		_loaded_cast_ref = _index["cast"]
 		return
 	var d: Variant = JSON.parse_string(f.get_as_text())
 	_index = d if d is Dictionary else {"type": [], "cast": [], "tribulation": []}
 	if not (_index.get("tribulation", null) is Array):
 		_index["tribulation"] = []
+	if not (_index.get("cast", null) is Array):
+		_index["cast"] = []
 	_loaded_trib_ref = _index["tribulation"]
+	_loaded_cast_ref = _index["cast"]
 
 
 ## Forgets the index and cache (tests, or after the set is re-installed).
@@ -424,4 +438,5 @@ static func reset() -> void:
 	_index = {}
 	_cache = {}
 	_loaded_trib_ref = []
+	_loaded_cast_ref = []
 	_tile_biome_art = {}

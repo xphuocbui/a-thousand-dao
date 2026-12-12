@@ -310,7 +310,7 @@ func _make_book_button(b: Dictionary, is_compact: bool) -> Button:
 		btn.custom_minimum_size.x = 0.0
 	var count_summary: String = _book_count_summary(bid, seen_n, known_n, total_n, earned_n)
 	btn.accessibility_name = "%s, %s" % [bname, count_summary]
-	var tip_summary: String = str(b.get("effect", ""))
+	var tip_summary: String = _resolve_book_effect(bid, str(b.get("effect", "")))
 	if bid == "achievements" and tip_summary == "":
 		tip_summary = _ui_text("ui.codex.book.achievements.summary")
 	TooltipLayer.set_tip(btn, {"title": bname, "fact": count_summary, "summary": tip_summary})
@@ -318,12 +318,21 @@ func _make_book_button(b: Dictionary, is_compact: bool) -> Button:
 	return btn
 
 
+func _resolve_book_effect(bid: String, fallback: String) -> String:
+	var l: Loc = _loc()
+	if l != null and bid != "":
+		var ov: String = l.resolve_optional_data("meta_codex", bid, "effect")
+		if ov != "":
+			return ov
+	return fallback
+
+
 func _build_book_header(parent: Control, book_data: Dictionary) -> void:
 	var bid: String = str(book_data.get("id", _selected_book))
 	var bname: String = _book_display_name(bid, str(book_data.get("name", bid)))
 	var box: VBoxContainer = section_in(parent, "book_header", bname, true, _book_icon_id(bid))
 	box.get_parent().name = "BookHeader"
-	var effect_txt: String = str(book_data.get("effect", ""))
+	var effect_txt: String = _resolve_book_effect(bid, str(book_data.get("effect", "")))
 	if effect_txt != "":
 		_UI.wlbl(box, _t("ui.codex.effect", {"p0": effect_txt}), 0, Illustrated.INK, &"", "BookEffect")
 	var seen_n: int = int(book_data.get("seen", 0))
@@ -352,31 +361,10 @@ func _build_knowledge_entries(parent: Control, book_data: Dictionary) -> void:
 		var eid: String = str(e.get("id", ""))
 		var lv: String = str(e.get("level", CodexStore.LEVEL_SEEN))
 		var is_known: bool = lv == CodexStore.LEVEL_KNOWN
-		var title: String = str(e.get("title", eid))
-		var desc: String = str(e.get("desc", ""))
-		if bid == Codex.BOOK_HISTORY and e.has("event_year"):
-			title = _t("ui.codex.history.entry_title", {"id": eid, "year": int(e.get("event_year", 0))})
-			var hist_txt: String = _loc().resolve_data("world_history", eid, "text", e, "vi")
-			if not hist_txt.begins_with("[MISSING:"):
-				desc = hist_txt
-		elif (
-			bid == Codex.BOOK_BEASTS
-			and _loc() != null
-			and not eid.begins_with("family:")
-			and not eid.begins_with("insect:")
-		):
-			var beast_key: String = "beast." + eid
-			var ov_title: String = _loc().resolve_optional_data("world_history", beast_key, "title")
-			if ov_title == "":
-				ov_title = _loc().resolve_optional_data("world_history", beast_key, "name")
-			if ov_title != "":
-				title = ov_title
-			var ov_story: String = _loc().resolve_optional_data("world_history", beast_key, "backstory")
-			if ov_story == "":
-				ov_story = _loc().resolve_optional_data("world_history", beast_key, "appearance")
-			if ov_story != "":
-				desc = ov_story
-		var effect_txt: String = str(e.get("effect", book_data.get("effect", "")))
+		var resolved: Dictionary = _localize_knowledge_entry(bid, e)
+		var title: String = str(resolved.get("title", str(e.get("title", eid))))
+		var desc: String = str(resolved.get("desc", str(e.get("desc", ""))))
+		var effect_txt: String = _resolve_book_effect(bid, str(e.get("effect", book_data.get("effect", ""))))
 		var card := _UI.panel(null, null, "Entry_" + eid, true)
 		card.focus_mode = Control.FOCUS_ALL
 		card.set_meta(&"entry_id", eid)
@@ -401,7 +389,7 @@ func _build_knowledge_entries(parent: Control, book_data: Dictionary) -> void:
 			top,
 			badge_txt,
 			0,
-			Illustrated.CINNABAR if is_known else Color("#5E4F3D"),
+			RosewoodTheme.semantic_good_paper() if is_known else Color("#5E4F3D"),
 			false,
 			&"RowLabel",
 			"LevelBadge"
@@ -471,6 +459,168 @@ func _build_knowledge_entries(parent: Control, book_data: Dictionary) -> void:
 		)
 		box.add_child(card)
 		_entry_rows.append([card, TextNorm.fold(title + " " + desc + " " + lv + " " + search_extra)])
+
+
+func _localize_knowledge_entry(bid: String, e: Dictionary) -> Dictionary:
+	var eid: String = str(e.get("id", ""))
+	var title: String = str(e.get("title", eid))
+	var desc: String = str(e.get("desc", ""))
+	var l: Loc = _loc()
+	if l == null or eid == "":
+		return {"title": title, "desc": desc}
+	match bid:
+		Codex.BOOK_HISTORY:
+			if e.has("event_year"):
+				title = _t("ui.codex.history.entry_title", {"id": eid, "year": int(e.get("event_year", 0))})
+				var hist_txt: String = l.resolve_data("world_history", eid, "text", e, "vi")
+				if not hist_txt.begins_with("[MISSING:"):
+					desc = hist_txt
+		Codex.BOOK_RECIPES:
+			if eid.begins_with("phu_bao_t") or e.has("pb_tier"):
+				var pb_tier: int = int(e.get("pb_tier", eid.substr(9).to_int()))
+				title = _t("ui.codex.phu_bao_pattern_title", {"tier": pb_tier})
+				desc = _t("ui.codex.phu_bao_pattern_desc", {"tier": pb_tier})
+			else:
+				var src_dom: String = str(e.get("source_domain", ""))
+				var doms: Array = [src_dom] if src_dom != "" else [
+					"items_recipes", "crafting_talismans", "crafting_formations", "items_artifacts"
+				]
+				for dom in doms:
+					var ov_nm: String = l.resolve_optional_data(str(dom), eid, "name")
+					var ov_ds: String = l.resolve_optional_data(str(dom), eid, "desc")
+					if ov_nm != "":
+						title = ov_nm
+					if ov_ds != "":
+						desc = ov_ds
+					if ov_nm != "" or ov_ds != "":
+						break
+		Codex.BOOK_VARIANTS:
+			var v_nm: String = l.resolve_optional_data("character_elements", eid, "name")
+			if v_nm != "":
+				title = v_nm
+			var v_ds: String = l.resolve_optional_data("character_elements", eid, "desc")
+			if v_ds != "":
+				desc = v_ds
+		Codex.BOOK_SECRETS:
+			var skind: String = str(e.get("secret_kind", "")).strip_edges().to_lower()
+			if skind != "":
+				var kslug: String = skind.replace(" ", "_")
+				var kind_key: String = "ui.codex.secret_kind." + kslug
+				var kind_lbl: String = l.t(kind_key) if l.has_key(kind_key) else skind.replace("_", " ").capitalize()
+				var sreg: String = str(e.get("secret_region", "")).strip_edges()
+				title = "%s — %s" % [kind_lbl, sreg] if sreg != "" else kind_lbl
+				var origin_id: String = str(e.get("origin_id", "")).strip_edges()
+				var ov_origin: String = l.resolve_optional_data("world_history", origin_id, "text") if origin_id != "" else ""
+				if ov_origin != "":
+					desc = ov_origin
+				else:
+					var where_str: String = (
+						_t("ui.codex.secret_where_region", {"region": sreg})
+						if sreg != ""
+						else _t("ui.codex.secret_where_continent")
+					)
+					var desc_key: String = "ui.codex.secret_desc." + kslug
+					if l.has_key(desc_key):
+						desc = l.t(desc_key, {"where": where_str})
+					else:
+						desc = _t("ui.codex.secret_desc.default", {"where": where_str})
+		Codex.BOOK_CAST:
+			var pkey: String = "person." + eid
+			var p_nm: String = l.resolve_optional_data("world_history", pkey, "name")
+			if p_nm != "":
+				title = p_nm
+			var p_role: String = l.resolve_optional_data("world_history", pkey, "role")
+			var p_app: String = l.resolve_optional_data("world_history", pkey, "appearance")
+			var p_gloss: String = l.resolve_optional_data("world_history", pkey, "gloss")
+			var p_parts := PackedStringArray()
+			if p_role != "":
+				p_parts.append(p_role)
+			if p_app != "" and p_app != p_role:
+				p_parts.append(p_app)
+			elif p_parts.is_empty() and p_gloss != "":
+				p_parts.append(p_gloss)
+			if not p_parts.is_empty():
+				desc = " — ".join(p_parts)
+		Codex.BOOK_TECHNIQUES:
+			var cp_nm: String = l.resolve_optional_data("items_cong_phap", eid, "name")
+			if cp_nm != "":
+				title = cp_nm
+			var cp_ds: String = l.resolve_optional_data("items_cong_phap", eid, "desc")
+			if cp_ds != "":
+				desc = cp_ds
+		Codex.BOOK_ITEMS:
+			var item_dom: String = str(e.get("source_domain", ""))
+			if item_dom == "world_history":
+				var ikey: String = "item." + eid
+				var i_nm: String = l.resolve_optional_data("world_history", ikey, "name")
+				if i_nm != "":
+					title = i_nm
+				var i_st: String = l.resolve_optional_data("world_history", ikey, "story")
+				if i_st == "":
+					i_st = l.resolve_optional_data("world_history", ikey, "gloss")
+				if i_st != "":
+					desc = i_st
+			else:
+				var probe_doms: Array = [item_dom] if item_dom != "" else ["items_named", "items_treasures"]
+				for dom in probe_doms:
+					var it_nm: String = l.resolve_optional_data(str(dom), eid, "name")
+					var it_ds: String = l.resolve_optional_data(str(dom), eid, "desc")
+					if it_nm != "":
+						title = it_nm
+					if it_ds != "":
+						desc = it_ds
+					if it_nm != "" or it_ds != "":
+						break
+		Codex.BOOK_BEASTS:
+			if eid.begins_with("family:"):
+				var fid: String = eid.substr(7)
+				var f_nm: String = l.resolve_optional_data("creatures_linh_thu", fid, "name")
+				if f_nm != "":
+					title = f_nm
+				if e.has("element_id") or e.has("mount_eligible"):
+					var fel: String = str(e.get("element_id", "")).strip_edges()
+					var el_lbl: String = l.fmt.element_display(fel, "tight") if (fel != "" and l.fmt != null) else ""
+					var is_mount: bool = bool(e.get("mount_eligible", false))
+					if el_lbl != "" and is_mount:
+						desc = _t("ui.codex.beast_family_desc_el_mount", {"element": el_lbl})
+					elif el_lbl != "":
+						desc = _t("ui.codex.beast_family_desc_el", {"element": el_lbl})
+					elif is_mount:
+						desc = _t("ui.codex.beast_family_desc_mount")
+					else:
+						desc = _t("ui.codex.beast_family_desc")
+			elif eid.begins_with("insect:"):
+				var sid: String = eid.substr(7)
+				var s_nm: String = l.resolve_optional_data("creatures_linh_trung", sid, "name")
+				if s_nm != "":
+					title = s_nm
+				if e.has("element_id"):
+					var sel: String = str(e.get("element_id", "")).strip_edges()
+					var sel_lbl: String = l.fmt.element_display(sel, "tight") if (sel != "" and l.fmt != null) else ""
+					if sel_lbl != "":
+						desc = _t("ui.codex.insect_species_desc_el", {"element": sel_lbl})
+					else:
+						desc = _t("ui.codex.insect_species_desc")
+			else:
+				var beast_key: String = "beast." + eid
+				var ov_title: String = l.resolve_optional_data("world_history", beast_key, "title")
+				if ov_title == "":
+					ov_title = l.resolve_optional_data("world_history", beast_key, "name")
+				if ov_title != "":
+					title = ov_title
+				var ov_story: String = l.resolve_optional_data("world_history", beast_key, "backstory")
+				if ov_story == "":
+					ov_story = l.resolve_optional_data("world_history", beast_key, "appearance")
+				if ov_story != "":
+					desc = ov_story
+		Codex.BOOK_HERBS:
+			var h_nm: String = l.resolve_optional_data("items_herbs", eid, "name")
+			if h_nm != "":
+				title = h_nm
+			var h_ds: String = l.resolve_optional_data("items_herbs", eid, "desc")
+			if h_ds != "":
+				desc = h_ds
+	return {"title": title, "desc": desc}
 
 
 func _resolve_entry_lore(book_id: String, entry_id: String) -> String:

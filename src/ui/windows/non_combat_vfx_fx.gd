@@ -41,6 +41,9 @@ const NAME_SECT_RANK_UP := "NonCombatVfxSectRankUp"
 const NAME_DAO_COMPANION_BOND := "NonCombatVfxDaoCompanionBond"
 const NAME_SAMSARA_BACKDROP := "NonCombatVfxSamsaraBackdrop"
 const NAME_DESTINY_PERK := "NonCombatVfxDestinyPerk"
+const NAME_DAO_DO_ALLOCATE := "NonCombatVfxDaoDoAllocate"
+const NAME_FIELD_HARVEST := "NonCombatVfxFieldHarvest"
+const NAME_BEAST_HATCH := "NonCombatVfxBeastHatch"
 
 static var _shader_cache: Dictionary = {}
 static var _tex_cache: Dictionary = {}
@@ -881,4 +884,73 @@ static func play_destiny_perk_burst(
 	)
 	if burst != null:
 		burst.set_meta(META_VFX_KIND, "milestone_destiny_perk")
+	return burst
+
+
+## Local celestial gold ink-ring & spark celebration burst over [param host] when committing Đạo Đồ node allocations
+## (elevated with a lotus bloom and aura column when [param is_major] is true for Keystones, Notables, or Masteries).
+## Strictly honors [param reduced_motion] (calm 0.35 s static glow, zero flipbook strobe).
+static func play_dao_do_allocate_vfx(
+	host: Control,
+	reduced_motion: bool = false,
+	center_norm: Vector2 = Vector2(0.50, 0.50),
+	is_major: bool = false
+) -> Control:
+	var accent := Color(0.98, 0.82, 0.34, 1.0) if is_major else Color(0.90, 0.76, 0.42, 1.0)
+	var flipbook: String = TEX_LOTUS_BLOOM if is_major else ""
+	var burst: Control = play_radial_celebration(
+		host,
+		center_norm,
+		accent,
+		flipbook,
+		reduced_motion,
+		NAME_DAO_DO_ALLOCATE,
+		is_major
+	)
+	if burst != null:
+		burst.set_meta(META_VFX_KIND, "milestone_dao_do_allocate")
+	return burst
+
+
+## Local emerald-jade spirit dew burst over [param host] when harvesting Spirit Fields in the Cave Abode.
+## Strictly honors [param reduced_motion] (calm 0.35 s static glow, zero flipbook strobe).
+static func play_field_harvest_vfx(
+	host: Control, reduced_motion: bool = false, center_norm: Vector2 = Vector2(0.50, 0.44)
+) -> Control:
+	var burst: Control = play_radial_celebration(
+		host,
+		center_norm,
+		Color(0.36, 0.86, 0.58, 1.0),
+		TEX_JADE_RAIN,
+		reduced_motion,
+		NAME_FIELD_HARVEST,
+		false
+	)
+	if burst != null:
+		burst.set_meta(META_VFX_KIND, "milestone_field_harvest")
+	return burst
+
+
+## Local spirit-bond celebration burst over [param host] when hatching or evolving a Spirit Beast or Insect Colony.
+## Uses a radiant amber-gold lotus burst when [param is_evolution] is true, and jade-teal dew on initial hatch.
+## Strictly honors [param reduced_motion] (calm 0.35 s static glow, zero flipbook strobe).
+static func play_beast_hatch_vfx(
+	host: Control,
+	reduced_motion: bool = false,
+	is_evolution: bool = false,
+	center_norm: Vector2 = Vector2(0.50, 0.42)
+) -> Control:
+	var accent := Color(0.96, 0.78, 0.36, 1.0) if is_evolution else Color(0.42, 0.84, 0.76, 1.0)
+	var flipbook: String = TEX_LOTUS_BLOOM if is_evolution else TEX_JADE_RAIN
+	var burst: Control = play_radial_celebration(
+		host,
+		center_norm,
+		accent,
+		flipbook,
+		reduced_motion,
+		NAME_BEAST_HATCH,
+		is_evolution
+	)
+	if burst != null:
+		burst.set_meta(META_VFX_KIND, "milestone_beast_hatch")
 	return burst

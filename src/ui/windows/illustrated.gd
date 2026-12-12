@@ -6,6 +6,8 @@ extends RefCounted
 ## big number, brass gauges and slot cards. Colours come from the Rosewood theme's palette (ui_hud.json theme) where it
 ## has them; every piece is a plain Control, so windows keep their own tooltips, focus and accessibility names.
 
+const _UiThemeAssets := preload("res://src/ui/theme/ui_theme_assets.gd")
+
 const BRASS := Color("#C9A25A")
 const BRASS_DIM := Color("#8A6D3B")
 const SEPIA := Color("#7A5C38")
@@ -266,7 +268,7 @@ static func rarity_ribbon(rarity_idx: int, text: String, cb: bool = false, fs: i
 	var p := PanelContainer.new()
 	p.name = "RarityRibbon"
 	var ribbon_sb: StyleBox = RosewoodTheme.rarity_ribbon_stylebox(rarity_idx, cb)
-	if ribbon_sb is StyleBoxTexture:
+	if ribbon_sb is StyleBoxTexture or ribbon_sb is _UiThemeAssets.HiDpiNineSliceStyleBox:
 		ribbon_sb.content_margin_left = 12.0
 		ribbon_sb.content_margin_right = 12.0
 		ribbon_sb.content_margin_top = 3.0

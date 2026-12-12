@@ -55,7 +55,8 @@ const _ACT_D1 := [
 	"set_talisman_guard",
 	"set_fight_prep_talisman",
 	"set_combat_belt_pill",
-	"toggle_utility_talisman"
+	"toggle_utility_talisman",
+	"sect_diplomacy_action",
 ]
 const _ACT_SS := ["fund_building", "rename_beast", "cancel_auction_consignment"]
 const _ACT_SS_OPT := ["equip", "use_item", "build_work", "abode_sleep", "quest_deliver", "craft"]

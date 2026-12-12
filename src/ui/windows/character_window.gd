@@ -135,8 +135,8 @@ const MID_LAYOUT_H := 920.0
 const _RefiningWindow = preload("res://src/ui/windows/refining_window.gd")
 const _Preflight = preload("res://src/ui/windows/build_preflight_strip.gd")
 const _PreflightAnalyzer = preload("res://src/gameplay/combat/fight/build_preflight_analyzer.gd")
-const PORTRAIT_H_FULL := 295.0
-const PORTRAIT_H_MID := 236.0
+const PORTRAIT_H_FULL := 266.0
+const PORTRAIT_H_MID := 228.0
 const PORTRAIT_H_COMPACT := 96.0
 
 static var _talent_tier_cache: Dictionary = {}  # trait id -> {tier_name_lower -> tier int} (injected via GameQuery/GameData)
@@ -1494,6 +1494,18 @@ func _on_verb_pressed(pid: String, vd: Dictionary, v_block: Dictionary) -> void:
 	_rebuild_keep("verbs")
 
 
+static func _call_favour_list(vd: Dictionary, opts: Array) -> Array:
+	var raw: Variant = vd.get("favours", null)
+	if raw is Array and not (raw as Array).is_empty():
+		return raw as Array
+	for o in opts:
+		if o is Dictionary:
+			var favs: Variant = (o as Dictionary).get("favours", null)
+			if favs is Array and not (favs as Array).is_empty():
+				return favs as Array
+	return []
+
+
 func _default_verb_params(vd: Dictionary, v_block: Dictionary) -> Dictionary:
 	var pkind: String = str(vd.get("param_kind", ""))
 	var opts: Array = Array(vd.get("options", []))
@@ -1519,6 +1531,19 @@ func _default_verb_params(vd: Dictionary, v_block: Dictionary) -> Dictionary:
 			return {"target_id": str((opts[0] as Dictionary).get("id", "")) if not opts.is_empty() else ""}
 		"obligation":
 			return {"obligation_id": str((opts[0] as Dictionary).get("id", "")) if not opts.is_empty() else ""}
+		"call_favour":
+			var def_boon: String = (
+				str((opts[0] as Dictionary).get("id", "insight"))
+				if not opts.is_empty() and opts[0] is Dictionary
+				else "insight"
+			)
+			var favs: Array = _call_favour_list(vd, opts)
+			var def_fav: String = (
+				str((favs[0] as Dictionary).get("id", (favs[0] as Dictionary).get("kind", "")))
+				if not favs.is_empty() and favs[0] is Dictionary
+				else ""
+			)
+			return {"boon": def_boon, "favour_id": def_fav} if def_fav != "" else {"boon": def_boon}
 		"curio":
 			return {"item_id": str((opts[0] as Dictionary).get("id", "")) if not opts.is_empty() else ""}
 		"wager":
@@ -1902,6 +1927,79 @@ func _build_verb_panel(pid: String, vd: Dictionary, v_block: Dictionary, parent:
 						_rebuild_keep("verbs")
 				)
 			can_confirm = chosen_o != ""
+		"call_favour":
+			var chosen_b: String = str(_verb_params.get("boon", ""))
+			var favs: Array = _call_favour_list(vd, opts)
+			var chosen_f: String = str(_verb_params.get("favour_id", ""))
+			if chosen_f == "" and not favs.is_empty() and favs[0] is Dictionary:
+				chosen_f = str((favs[0] as Dictionary).get("id", (favs[0] as Dictionary).get("kind", "")))
+			_UI.lbl(col, _t("ui.char.call_favour.choose_boon"), 0, null, false, &"RowLabel")
+			for o in opts:
+				if not (o is Dictionary):
+					continue
+				var od: Dictionary = o as Dictionary
+				var bid: String = str(od.get("id", ""))
+				if bid == "":
+					continue
+				var blbl: String = ""
+				match bid:
+					"sect_intro":
+						blbl = _t("ui.char.call_favour.boon_sect_intro")
+					"trade_boon":
+						blbl = _t("ui.char.call_favour.boon_trade_boon")
+					"guide":
+						blbl = _t("ui.char.call_favour.boon_guide")
+					"insight":
+						blbl = _t("ui.char.call_favour.boon_insight")
+					_:
+						var raw_blbl: String = str(od.get("label", ""))
+						blbl = _t_dyn(raw_blbl) if raw_blbl != "" else _t("ui.char.call_favour.boon_insight")
+				var bdesc: String = str(od.get("desc", od.get("description", "")))
+				var ob := _UI.btn(col, blbl, Callable(), "FavourBoonOpt_" + bid.replace(":", "_"))
+				_UI.ctl(ob, {"toggle": true, "pressed": chosen_b == bid, "align": HORIZONTAL_ALIGNMENT_LEFT})
+				if bdesc != "":
+					TooltipLayer.set_tip(ob, {"title": blbl, "summary": _t_dyn(bdesc)})
+				ob.pressed.connect(
+					func():
+						var np: Dictionary = _verb_params.duplicate(true)
+						np["boon"] = bid
+						if chosen_f != "":
+							np["favour_id"] = chosen_f
+						_verb_params = np
+						_rebuild_keep("verbs")
+				)
+			if favs.size() > 1:
+				_UI.lbl(col, _t("ui.char.call_favour.settle_owed_favour"), 0, null, false, &"RowLabel")
+				for f_raw in favs:
+					if not (f_raw is Dictionary):
+						continue
+					var fd: Dictionary = f_raw as Dictionary
+					var fid: String = str(fd.get("id", fd.get("kind", "")))
+					if fid == "":
+						continue
+					var fkind: String = str(fd.get("kind", fid))
+					var flbl: String = ""
+					match fkind:
+						"favour":
+							flbl = _t("ui.char.call_favour.source_favour")
+						"debt":
+							flbl = _t("ui.char.call_favour.source_debt")
+						"spared":
+							flbl = _t("ui.char.call_favour.source_spared")
+						_:
+							flbl = _t_dyn(str(fd.get("label", fid)))
+					var fb := _UI.btn(col, flbl, Callable(), "FavourSourceOpt_" + fid.replace(":", "_"))
+					_UI.ctl(fb, {"toggle": true, "pressed": chosen_f == fid, "align": HORIZONTAL_ALIGNMENT_LEFT})
+					fb.pressed.connect(
+						func():
+							var np: Dictionary = _verb_params.duplicate(true)
+							np["favour_id"] = fid
+							if chosen_b != "":
+								np["boon"] = chosen_b
+							_verb_params = np
+							_rebuild_keep("verbs")
+					)
+			can_confirm = chosen_b != "" and (favs.is_empty() or chosen_f != "")
 		"curio":
 			var chosen_c: String = str(_verb_params.get("item_id", ""))
 			for o in opts:
@@ -2812,12 +2910,12 @@ func _build_traits(v: Dictionary, parent: Control) -> void:
 				if hc is Label:
 					(hc as Label).size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 					(hc as Label).autowrap_mode = TextServer.AUTOWRAP_OFF
-					(hc as Label).add_theme_font_size_override("font_size", 11)
+					(hc as Label).add_theme_font_size_override("font_size", 12)
 				elif hc is TextureRect:
 					(hc as TextureRect).custom_minimum_size = Vector2(14, 14)
 			var slim := _UI.hbox(box, 5, "EmptyTraitsRow")
 			slim.add_child(heading)
-			var empty := _UI.lbl(slim, "·  " + note_text, 11, Color(Illustrated.INK, 0.72), false, &"", "", true)
+			var empty := _UI.lbl(slim, "·  " + note_text, 12, Color(Illustrated.INK, 0.72), false, &"", "", true)
 			_UI.ctl(
 				empty,
 				{
@@ -2926,7 +3024,7 @@ static func _trait_chip(t: Dictionary, d: float = 40.0) -> PanelContainer:
 				"mf": Control.MOUSE_FILTER_IGNORE
 			}
 		)
-		var lbl := _UI.lbl(badge, roman, 11, Color("#F4F1E8"), false, &"", "TierLabel")
+		var lbl := _UI.lbl(badge, roman, 12, Color("#F4F1E8"), false, &"", "TierLabel")
 		lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		chip.accessibility_name += ", tier " + roman
 	return chip
@@ -2998,8 +3096,8 @@ func _build_roots(v: Dictionary, parent: Control) -> void:
 		rr.add_child(nm)
 		var col_hex: String = str(cols.get(elem_id, "#C9A25A"))
 		var bar_col: Color = (
-			Color("#EAE8E2")
-			if elem_id == "kim" and col_hex.to_upper() in ["", "#D8C27A", "#C9A25A"]
+			Color("#4E5A68")
+			if elem_id == "kim" and col_hex.to_upper() in ["", "#D8C27A", "#C9A25A", "#EAE8E2", "#FFFFFF"]
 			else Color(col_hex)
 		)
 		var pb: ProgressBar = Illustrated.gauge(
@@ -3135,23 +3233,23 @@ func _build_talents(v: Dictionary, parent: Control) -> void:
 					(ic.get_parent().get_parent() as HBoxContainer).add_theme_constant_override("separation", 3)
 			var ll: Label = tl.find_child("TileLabel", true, false) as Label
 			if ll != null:
-				_UI.ctl(ll, {"fs": 10, "overrun": TextServer.OVERRUN_NO_TRIMMING})
+				_UI.ctl(ll, {"fs": 12, "overrun": TextServer.OVERRUN_NO_TRIMMING})
 			var vl: Label = tl.find_child("TileValue", true, false) as Label
 			if vl != null:
 				vl.add_theme_font_size_override("font_size", 14)
 			if nl_grade != null:
-				nl_grade.add_theme_font_size_override("font_size", 10)
+				nl_grade.add_theme_font_size_override("font_size", 12)
 				nl_grade.add_theme_constant_override("line_spacing", -2)
 		else:
 			var tsb := Illustrated.recess(Illustrated.PAPER_TILE, Color(Illustrated.SEPIA, 0.76), 1, 4.0, 3)
 			tsb.border_width_bottom = 2
-			tsb.content_margin_top = 3.0
-			tsb.content_margin_bottom = 3.0
+			tsb.content_margin_top = 2.0
+			tsb.content_margin_bottom = 2.0
 			tl.add_theme_stylebox_override("panel", tsb)
-			tl.custom_minimum_size = Vector2(0.0, 50.0)
+			tl.custom_minimum_size = Vector2(0.0, 44.0)
 			var ic: Control = tl.find_child("TileIcon", true, false) as Control
 			if ic != null:
-				ic.custom_minimum_size = Vector2(22, 22)
+				ic.custom_minimum_size = Vector2(20, 20)
 				if ic.get_parent() != null and ic.get_parent().get_parent() is HBoxContainer:
 					(ic.get_parent().get_parent() as HBoxContainer).add_theme_constant_override("separation", 4)
 			var ll: Label = tl.find_child("TileLabel", true, false) as Label
@@ -3159,9 +3257,9 @@ func _build_talents(v: Dictionary, parent: Control) -> void:
 				_UI.ctl(ll, {"fs": 12, "overrun": TextServer.OVERRUN_NO_TRIMMING})
 			var vl: Label = tl.find_child("TileValue", true, false) as Label
 			if vl != null:
-				vl.add_theme_font_size_override("font_size", 17)
+				vl.add_theme_font_size_override("font_size", 16)
 			if nl_grade != null:
-				nl_grade.add_theme_font_size_override("font_size", 11)
+				nl_grade.add_theme_font_size_override("font_size", 12)
 		_UI.ctl(
 			tl,
 			{
@@ -3272,7 +3370,7 @@ func _build_vitals(v: Dictionary, parent: Control) -> void:
 				)
 		var ll: Label = tl.find_child("TileLabel", true, false) as Label
 		if ll != null:
-			_UI.ctl(ll, {"fs": 10 if compact else (12 if mid_h else 13), "overrun": TextServer.OVERRUN_NO_TRIMMING})
+			_UI.ctl(ll, {"fs": 12 if (compact or mid_h) else 13, "overrun": TextServer.OVERRUN_NO_TRIMMING})
 		if compact:
 			var vsb := Illustrated.recess(Illustrated.PAPER_TILE, Color(Illustrated.BRASS_DIM, 0.72), 1, 3.0, 2)
 			vsb.content_margin_top = 1.0
@@ -3288,7 +3386,7 @@ func _build_vitals(v: Dictionary, parent: Control) -> void:
 					(ic.get_parent().get_parent() as HBoxContainer).add_theme_constant_override("separation", 3)
 			var nl: Label = tl.find_child("TileNote", true, false) as Label
 			if nl != null:
-				nl.add_theme_font_size_override("font_size", 10)
+				nl.add_theme_font_size_override("font_size", 12)
 				nl.add_theme_constant_override("line_spacing", -2)
 		elif mid_h:
 			var vsb := Illustrated.recess(Illustrated.PAPER_TILE, Color(Illustrated.SEPIA, 0.72), 1, 4.0, 2)
@@ -3301,7 +3399,7 @@ func _build_vitals(v: Dictionary, parent: Control) -> void:
 				ic.custom_minimum_size = Vector2(22, 22)
 			var nl: Label = tl.find_child("TileNote", true, false) as Label
 			if nl != null:
-				nl.add_theme_font_size_override("font_size", 11)
+				nl.add_theme_font_size_override("font_size", 12)
 		else:
 			var vsb := Illustrated.recess(Illustrated.PAPER_TILE, Color(Illustrated.SEPIA, 0.76), 1, 4.0, 3)
 			vsb.border_width_bottom = 2
@@ -3316,7 +3414,7 @@ func _build_vitals(v: Dictionary, parent: Control) -> void:
 					(ic.get_parent().get_parent() as HBoxContainer).add_theme_constant_override("separation", 5)
 			var nl: Label = tl.find_child("TileNote", true, false) as Label
 			if nl != null:
-				nl.add_theme_font_size_override("font_size", 11)
+				nl.add_theme_font_size_override("font_size", 12)
 		var rec_s: int = int(st.get("recovery_seasons", 0))
 		var rec_hint: String = (
 			_t("ui.char.recovery_seasons_hint", {"p0": rec_s}) if rec_s > 0 else ""
@@ -5898,7 +5996,7 @@ func _build_gear(v: Dictionary, parent: Control) -> void:
 			tcol.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			var t_lbl := _UI.lbl(tcol, sl_title, 13, Color(Illustrated.INK, 0.85), false, &"RowLabel")
 			t_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			var h_lbl := _UI.wlbl(tcol, hint_txt, 11, Color(Illustrated.INK, 0.62), &"", "", true)
+			var h_lbl := _UI.wlbl(tcol, hint_txt, 12, Color(Illustrated.INK, 0.62), &"", "", true)
 			h_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			empty_grid.add_child(card)
 
@@ -6416,7 +6514,7 @@ func _build_lifespan(v: Dictionary, parent: Control) -> void:
 		"LifespanRemainPill"
 	)
 	rem_pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_UI.lbl(rem_pill, "%d%%" % rem_pct, 11, bad_col if warn else good_col, false, &"RowLabel")
+	_UI.lbl(rem_pill, "%d%%" % rem_pct, 12, bad_col if warn else good_col, false, &"RowLabel")
 	var mer_bar := ProgressBar.new()
 	mer_bar.name = "LifespanMeridianBar"
 	mer_bar.min_value = 0.0
@@ -6498,7 +6596,7 @@ func _build_lifespan(v: Dictionary, parent: Control) -> void:
 	var next_col := _UI.vbox(next_card, 6, "NextRealmMilestoneCol", true)
 	var next_hdr := _UI.hbox(next_col, 5, "NextRealmMilestoneHeader", true)
 	_add_sym_icon(next_hdr, "sym_breakthrough", 15, colourblind, "NextRealmMilestoneIcon")
-	_UI.lbl(next_hdr, "NEXT REALM LONGEVITY MILESTONE", 11, Illustrated.GILT, false, &"RowLabel")
+	_UI.lbl(next_hdr, "NEXT REALM LONGEVITY MILESTONE", 12, Illustrated.GILT, false, &"RowLabel")
 	var cur_base_y: int = int(REALM_LONGEVITY_MILESTONES[clampi(r_idx, 0, 4)].years)
 	if r_idx < REALM_LONGEVITY_MILESTONES.size() - 1:
 		var next_idx: int = r_idx + 1

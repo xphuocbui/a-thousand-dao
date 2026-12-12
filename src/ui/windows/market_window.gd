@@ -106,6 +106,8 @@ var _first_row_btn: Button = null
 var _side_first_btn: Button = null
 var _refusal_label: Label = null
 var _refusal_inv_btn: Button = null
+var _surplus_sell_queue: Array = []  # Array of {place_id, id, qty} for safe T1 bulk-sell batch
+var _surplus_prev_sell_count: int = -1
 
 
 func _init() -> void:
@@ -184,8 +186,13 @@ func refresh_locale() -> void:
 		super.refresh_locale()
 
 
+func _exit_tree() -> void:
+	_clear_surplus_sell_queue()
+
+
 ## Resets active market tab, category filter, selection, and hint counters on session reset.
 func reset_session() -> void:
+	_clear_surplus_sell_queue()
 	_first_use_hints_remaining = 3
 	_tab = "buy"
 	_category = "all"
@@ -280,6 +287,7 @@ func stone_format() -> String:
 func set_tab(tab_id: String) -> void:
 	if not TABS.has(tab_id) or _tab == tab_id:
 		return
+	_clear_surplus_sell_queue()
 	_tab = tab_id
 	_selected_id = ""
 	_selected_bucket = ""
@@ -412,9 +420,12 @@ func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 		_stone_fmt = "graded" if str(v.get("spirit_stone_format", "plain")) == "graded" else "plain"
 	match section:
 		"buy", "sell", "pavilion", "auctions":
+			if section != _tab:
+				_clear_surplus_sell_queue()
 			_tab = section
 			_claim_open = false
 		"claim_box":
+			_clear_surplus_sell_queue()
 			_claim_open = true
 	var cb: Dictionary = Dictionary(v.get("claim_box", {}))
 	if int(cb.get("count", Array(cb.get("items", [])).size())) <= 0:
@@ -436,6 +447,7 @@ func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 					_selected_bucket = "buy"
 	_detach_keepers()
 	super.show_view(v, "", is_locked)
+	_advance_surplus_sell_after_view(v)
 
 
 func _first_visible_buy_id(v: Dictionary) -> String:
@@ -1420,6 +1432,7 @@ func _build_buy_selected_pane(
 	b.pressed.connect(func(): action_requested.emit("buy_bulk", [place_id, iid, _qty]))
 	_side_first_btn = b
 	_add_inline_refusal_note(box, why, cargo_short > 0 and not stale_ro and not locked and access_ok)
+	_add_item_card_details(box, it)
 
 
 # --- Tab 2: Sell -----------------------------------------------------------------
@@ -1445,6 +1458,62 @@ func _build_sell_tab(
 		(regular[dk] as Array).append(it)
 	var picked: Dictionary = {}
 	var picked_is_collector: bool = false
+
+	# FP-35: Safe Bulk-Sell Common T1 Surplus bar (excludes equipped, natal, bound, reserved, named/set, Phù Bảo, recipe/plan herbs)
+	if not sell_items.is_empty():
+		var surplus: Dictionary = collect_common_t1_surplus(v)
+		var s_stacks: int = int(surplus.get("stack_count", 0))
+		var s_units: int = int(surplus.get("unit_count", 0))
+		var s_lt: int = int(surplus.get("est_lt", 0))
+		var s_targets: Array = Array(surplus.get("items", []))
+		var s_bar := _UI.panel_vbox(
+			body_col,
+			Illustrated.recess(Illustrated.PAPER_TILE, Illustrated.BRASS_DIM, 1, 6.0, 2),
+			4,
+			"SurplusSellBar",
+			true
+		)
+		var s_why: String = ""
+		if stale_ro:
+			s_why = _t("ui.market.not_at_this_settlement_read_only")
+		elif not access_ok:
+			s_why = str(Dictionary(v.get("access", {})).get("message", _t("ui.market.market_access_restricted")))
+		elif locked:
+			s_why = _t("ui.window.locked_event_waits")
+		elif s_stacks <= 0:
+			s_why = _t("ui.market.sell_t1_surplus_none")
+		if not _armed.is_empty() and str(_armed.get("trigger_focus_name", "")) == "SellT1SurplusBtn":
+			_render_confirm_in_place(s_bar)
+		else:
+			var s_lbl: String = _t(
+				"ui.market.sell_t1_surplus_btn",
+				{"p0": s_units, "p1": HudReadouts.format_stones(s_lt, _stone_fmt)}
+			)
+			var s_btn: Button = _make_action_btn(s_lbl, "SellT1SurplusBtn", s_bar, s_why, false)
+			_set_btn_icon(s_btn, "lt", 15)
+			TooltipLayer.set_tip(
+				s_btn,
+				{
+					"title": s_lbl,
+					"summary": s_why if s_why != "" else _t("ui.market.sell_t1_surplus_tip")
+				}
+			)
+			if s_why == "":
+				var s_lines: Array[String] = [
+					_t(
+						"ui.market.sell_t1_surplus_confirm",
+						{"p0": s_stacks, "p1": s_units, "p2": HudReadouts.format_stones(s_lt, _stone_fmt)}
+					)
+				]
+				s_btn.pressed.connect(
+					_arm_confirm.bind(
+						"__sell_t1_surplus__",
+						[s_targets],
+						s_lines,
+						_t("ui.market.sell_t1_surplus_confirm_btn"),
+						"SellT1SurplusBtn"
+					)
+				)
 
 	# Dedicated Phù Bảo Private Collector Offer card
 	if not phu_baos.is_empty():
@@ -1680,6 +1749,7 @@ func _build_sell_selected_pane(
 			b.pressed.connect(_arm_confirm.bind(act_name, act_args, triggers, _t("ui.market.confirm_sell"), btn_name))
 		_side_first_btn = b
 		_add_inline_refusal_note(box, why, false)
+	_add_item_card_details(box, it)
 
 
 # --- Tab 3: Pavilion (Vạn Bảo Lâu) ----------------------------------------------
@@ -1883,6 +1953,7 @@ func _build_pavilion_selected_pane(
 			)
 			_side_first_btn = b
 			_add_inline_refusal_note(box, why, cargo_short > 0 and not stale_ro and not locked and access_ok)
+		_add_item_card_details(box, it)
 		return
 
 	# Pawn mode
@@ -1997,6 +2068,214 @@ func _build_pavilion_selected_pane(
 			)
 		_side_first_btn = b
 		_add_inline_refusal_note(box, why, false)
+	_add_item_card_details(box, it)
+
+
+## Collects safe common Tier-1 surplus items eligible for bulk sell (FP-35), strictly excluding
+## equipped, planted, natal, bound, reserved, armed Combat Belt pills, consigned, locked, favorited,
+## named/set, Tier-2+, Phù Bảo, manuals/blueprints/diagrams/eggs/talismans, combat pills, refining
+## materials, breakthrough pills, aged rare herbs, and active Plant Plan / recipe-needed herbs.
+static func collect_common_t1_surplus(v: Dictionary) -> Dictionary:
+	var place_id: String = str(v.get("place_id", ""))
+	var on_cont: bool = bool(v.get("on_continent", true))
+	var pool_left: int = int(floor(float(v.get("pool_balance", 0.0)))) if on_cont else 1_000_000_000
+	var needed_ids: Dictionary = {}
+	for nk in ["needed_herbs", "recipe_herbs", "plant_plan_herbs"]:
+		for h in Array(v.get(nk, [])):
+			needed_ids[str(h)] = true
+	var pp: Variant = v.get("plant_plan", null)
+	if pp is Dictionary:
+		for h in Array((pp as Dictionary).get("needed_herbs", [])):
+			needed_ids[str(h)] = true
+		for raw_s in Array((pp as Dictionary).get("seed_targets", [])):
+			needed_ids[str(raw_s)] = true
+	const EXCLUDED_KINDS := [
+		"cong_phap", "blueprint", "artifact_blueprint", "diagram", "diagram_manual",
+		"recipe", "recipe_manual", "alchemy_recipe",
+		"talisman", "talisman_pattern", "phu_bao", "beast_egg", "insect_egg", "insect_brood", "storage",
+		"pill", "material"
+	]
+	const EXCLUDED_REASONS := ["equipped", "planted", "bound", "reserved", "consigned", "forbidden_manual"]
+	var items: Array = []
+	var unit_count: int = 0
+	var est_lt: int = 0
+	for raw_it in Array(v.get("sell", [])):
+		if not (raw_it is Dictionary):
+			continue
+		var it: Dictionary = raw_it as Dictionary
+		if not bool(it.get("outbound_ok", true)):
+			continue
+		if bool(it.get("is_non_fungible", false)) or bool(it.get("is_phu_bao", false)) or bool(it.get("is_natal", false)):
+			continue
+		var reason: String = str(it.get("outbound_reason", ""))
+		if reason in EXCLUDED_REASONS:
+			continue
+		var kind_s: String = str(it.get("kind", ""))
+		if kind_s in EXCLUDED_KINDS:
+			continue
+		if int(it.get("rarity", 1)) >= 3 or int(it.get("tier", 1)) >= 2:
+			continue
+		var inner: Dictionary = Dictionary(it.get("item", {}))
+		if (
+			bool(inner.get("bound", false))
+			or bool(inner.get("reserved", false))
+			or bool(it.get("reserved", false))
+			or bool(it.get("armed_combat_belt", false))
+			or bool(inner.get("armed_combat_belt", false))
+			or bool(inner.get("consigned", false))
+			or bool(inner.get("locked", false))
+			or bool(inner.get("favorite", false))
+			or bool(inner.get("favorited", false))
+			or bool(inner.get("unique", false))
+			or bool(inner.get("is_phu_bao", false))
+			or bool(inner.get("is_breakthrough", false))
+			or bool(it.get("is_breakthrough", false))
+			or bool(it.get("recipe_needed", false))
+			or bool(inner.get("recipe_needed", false))
+			or str(inner.get("named", "")) != ""
+			or str(inner.get("set_id", "")) != ""
+			or str(it.get("set_id", "")) != ""
+		):
+			continue
+		if kind_s == "pill" and (int(inner.get("max_uses", 0)) > 0 or int(it.get("max_uses", 0)) > 0):
+			continue
+		var iid: String = str(it.get("id", ""))
+		var def_id: String = str(
+			inner.get("herb_id", inner.get("template", inner.get("template_id", inner.get("def_id", iid))))
+		)
+		if needed_ids.has(iid) or needed_ids.has(def_id):
+			continue
+		if kind_s == "herb" and float(inner.get("age", it.get("age", 0.0))) >= 10.0:
+			continue
+		var unit_p: int = int(it.get("price", 0))
+		var qty: int = maxi(1, int(it.get("qty", 1)))
+		if unit_p <= 0:
+			continue
+		if on_cont:
+			var max_by_pool: int = int(floor(float(pool_left) / float(unit_p)))
+			if max_by_pool <= 0:
+				continue
+			qty = mini(qty, max_by_pool)
+		var offer: int = unit_p * qty
+		pool_left -= offer
+		items.append({"place_id": place_id, "id": iid, "qty": qty})
+		unit_count += qty
+		est_lt += offer
+	return {"items": items, "stack_count": items.size(), "unit_count": unit_count, "est_lt": est_lt}
+
+
+func _clear_surplus_sell_queue() -> void:
+	_surplus_sell_queue.clear()
+	_surplus_prev_sell_count = -1
+
+
+static func _total_sell_units(v: Dictionary) -> int:
+	var total: int = 0
+	for raw_it in Array(v.get("sell", [])):
+		if raw_it is Dictionary:
+			total += maxi(1, int((raw_it as Dictionary).get("qty", 1)))
+	return total
+
+
+func _start_surplus_sell_batch(targets: Array) -> void:
+	if locked or targets.is_empty():
+		return
+	_surplus_sell_queue = targets.duplicate(true)
+	_surplus_prev_sell_count = _total_sell_units(view)
+	_emit_next_surplus_sell()
+
+
+func _emit_next_surplus_sell() -> void:
+	if _surplus_sell_queue.is_empty() or locked or (is_inside_tree() and not is_visible_in_tree()):
+		_clear_surplus_sell_queue()
+		return
+	var entry: Dictionary = Dictionary(_surplus_sell_queue.pop_front())
+	var pid: String = str(entry.get("place_id", ""))
+	var iid: String = str(entry.get("id", ""))
+	var qty: int = maxi(1, int(entry.get("qty", 1)))
+	if iid == "":
+		_emit_next_surplus_sell()
+		return
+	action_requested.emit(
+		"sell_bulk",
+		[pid, iid, qty, {"confirm_shortfall": false, "confirm_natal": false, "confirmed": true}]
+	)
+
+
+func _advance_surplus_sell_after_view(v: Dictionary) -> void:
+	if _surplus_sell_queue.is_empty():
+		return
+	var cur_units: int = _total_sell_units(v)
+	var not_here: bool = not bool(v.get("is_here", true))
+	var stale_ro: bool = bool(v.get("stale_read_only", false))
+	var look_only: bool = bool(v.get("look_only", false))
+	var access_ok: bool = bool(Dictionary(v.get("access", {})).get("ok", true))
+	if (
+		locked
+		or not_here
+		or stale_ro
+		or look_only
+		or not access_ok
+		or (is_inside_tree() and not is_visible_in_tree())
+		or (_surplus_prev_sell_count >= 0 and cur_units >= _surplus_prev_sell_count)
+	):
+		_clear_surplus_sell_queue()
+		return
+	_surplus_prev_sell_count = cur_units
+	_emit_next_surplus_sell.call_deferred()
+
+
+## Embeds a compact scrollable [ItemCardView] dossier inside the Market Buy, Sell, or Pavilion detail pane (FP-22).
+func _add_item_card_details(box: Control, it: Dictionary) -> void:
+	var card_v: Variant = it.get("card", null)
+	var body_col := _UI.vbox(null, 4, "MarketItemCardBody", true)
+	var has_content: bool = false
+	if card_v is Dictionary and not (card_v as Dictionary).is_empty():
+		var cd: Dictionary = card_v as Dictionary
+		var cmp: Dictionary = cd.get("compare", {}) if cd.get("compare") is Dictionary else {}
+		if not cmp.is_empty():
+			body_col.add_child(ItemCardView.build_compare(cmp, 0.0, compact, colourblind, _loc()))
+			has_content = true
+		ItemCardView.populate_body(body_col, cd, 0.0, compact, false, colourblind, _loc())
+		if body_col.get_child_count() > 0:
+			has_content = true
+		var footer: Control = ItemCardView.build_footer(cd, 0.0, compact)
+		if footer != null:
+			body_col.add_child(footer)
+			has_content = true
+	if not has_content:
+		var summary_s: String = str(it.get("text", "")).strip_edges()
+		if summary_s != "":
+			_UI.rtxt(
+				body_col,
+				UiSymbols.auto_decorate_line(summary_s, 14, true, colourblind),
+				14,
+				Illustrated.INK,
+				true,
+				"MarketItemSummary",
+				true
+			)
+			has_content = true
+		var lore_s: String = ItemCardView.resolve_item_lore(it, _loc())
+		if lore_s != "":
+			_UI.wlbl(body_col, lore_s, 13, Color("#5B432A"), &"", "MarketItemLore", true)
+			has_content = true
+	if not has_content:
+		body_col.free()
+		return
+	_UI.rule(box, Color(Illustrated.BRASS_DIM, 0.65), 1.0, "ItemCardDivider")
+	var sc := ScrollContainer.new()
+	sc.name = "MarketItemCardScroll"
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	sc.follow_focus = true
+	sc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	sc.custom_minimum_size = Vector2(0.0, 120.0 if compact else 180.0)
+	sc.add_child(body_col)
+	box.add_child(sc)
+	_UI.add_scroll_fade(sc)
+	_UI.sync_scroll_fade(sc)
 
 
 # --- Tab 4: Auctions (Đấu Giá Hội) ----------------------------------------------
@@ -2614,7 +2893,10 @@ func _render_confirm_in_place(box: Control) -> void:
 		cancel_inline,
 		func():
 			_armed = {}
-			action_requested.emit(act, args),
+			if act == "__sell_t1_surplus__":
+				_start_surplus_sell_batch(Array(args[0]) if not args.is_empty() else [])
+			else:
+				action_requested.emit(act, args),
 		AMBER_PAPER,
 		false,
 		3,
@@ -2791,7 +3073,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_PREDELETE:
+	if what == NOTIFICATION_VISIBILITY_CHANGED and (not visible or (is_inside_tree() and not is_visible_in_tree())):
+		_clear_surplus_sell_queue()
+	elif what == NOTIFICATION_PREDELETE:
 		for c: Control in [_search, _count, _cat_option, _sort_option]:
 			if is_instance_valid(c) and c.get_parent() == null:
 				c.free()

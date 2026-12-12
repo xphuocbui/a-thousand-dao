@@ -14,14 +14,23 @@ extends Node
 ##    teardown (zero orphans).
 ## 6. Uses its own private presentation-only [RandomNumberGenerator]; never touches simulation RNG.
 
-## Emitted when a track actually starts playing (`{id, title, file, pool, ...}`).
+## Emitted when a track actually starts playing (`{id, title, file, pool, ...}`), or `{}` when entering
+## a silence gap / stopping so HUD widgets clear stale "Playing" titles (FP-48).
 signal track_started(track: Dictionary)
+## Emitted when the active track finishes playing (or is stopped) with the finished track metadata (FP-48).
+signal track_ended(track: Dictionary)
 ## Emitted when the active pool changes to [param pool_id].
 signal pool_changed(pool_id: String)
 
 const DEFAULT_CROSSFADE_SEC: float = 2.2
 const DEFAULT_INTERRUPT_FADE_SEC: float = 0.9
 const CROSSFADE_IN_START_DB: float = -40.0
+const MIN_PAUSE_DUCK_DB: float = -12.0
+## Bounded LRU cap for cached music AudioStreams so long sessions never accumulate unbounded decoded RAM (FP-66).
+const MAX_MUSIC_STREAM_CACHE: int = 16
+
+## Configurable upper bound on cached music streams tracked in the catalog cache (clamped `>= 2`).
+var max_music_stream_cache: int = MAX_MUSIC_STREAM_CACHE
 
 var _catalog: AudioCatalog = null
 var _music_cfg: Dictionary = {}
@@ -32,12 +41,17 @@ var _player: AudioStreamPlayer = null  # alias to active slot in _players
 var _gap_timer: Timer = null
 var _stinger_timer: Timer = null
 var _fade_tween: Tween = null
+var _pause_duck_tween: Tween = null
+var _pause_duck_db: float = 0.0
+var _music_stream_lru: Array[String] = []
+var _slot_stream_paths: Array[String] = ["", ""]
 
 var _active_pool: String = ""
 var _active_sect_key: String = ""
 var _pending_pool: String = ""
 var _pending_sect_key: String = ""
 var _current_track: Dictionary = {}
+var _last_finished_track_id: String = ""
 var _excluded_after_switch_id: String = ""
 var _preferred_next_track_id: String = ""
 var _pool_history: Dictionary = {}  # pool_id -> Array[String] of recent track IDs
@@ -61,6 +75,7 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	_cancel_fade()
+	_kill_pause_duck_tween()
 	if _gap_timer != null and not _gap_timer.is_stopped():
 		_gap_timer.stop()
 	if _stinger_timer != null and not _stinger_timer.is_stopped():
@@ -68,6 +83,7 @@ func _exit_tree() -> void:
 	for p in _players:
 		if p != null and is_instance_valid(p):
 			p.stop()
+	_slot_stream_paths = ["", ""]
 
 
 ## Returns the number of pre-allocated A/B music players (`2` once ready).
@@ -93,9 +109,83 @@ func is_stinger_active() -> bool:
 
 ## Configures the director from [param catalog] and the `"music"` block of `audio_config.json`.
 func setup(catalog: AudioCatalog, music_cfg: Dictionary = {}) -> void:
+	if _catalog != catalog:
+		_music_stream_lru.clear()
+		_slot_stream_paths = ["", ""]
 	_catalog = catalog
 	_music_cfg = music_cfg.duplicate(true) if not music_cfg.is_empty() else {}
 	_ensure_nodes()
+
+
+## Returns the current number of music streams tracked by the bounded LRU cache (FP-66).
+func music_stream_cache_size() -> int:
+	return _music_stream_lru.size()
+
+
+## Returns the LRU-ordered list of cached music stream paths (oldest first, FP-66).
+func cached_music_paths() -> Array[String]:
+	return _music_stream_lru.duplicate()
+
+
+## Smoothly attenuates or restores active music playback by [param duck_db] (clamped to `[-12.0, 0.0]`,
+## e.g. `-4.0 dB` while the Pause Menu is open over gameplay — FP-46).
+func set_pause_duck_db(duck_db: float, fade_sec: float = 0.25) -> void:
+	_ensure_nodes()
+	var safe_db: float = 0.0 if (is_nan(duck_db) or is_inf(duck_db)) else clampf(duck_db, MIN_PAUSE_DUCK_DB, 0.0)
+	if is_equal_approx(_pause_duck_db, safe_db):
+		return
+	_pause_duck_db = safe_db
+	_kill_pause_duck_tween()
+	if _fading_out or _player == null or not _is_playing():
+		return
+	var dur: float = maxf(0.0, fade_sec)
+	if not is_inside_tree() or dur <= 0.0:
+		_player.volume_db = _pause_duck_db
+		return
+	_pause_duck_tween = create_tween()
+	_pause_duck_tween.tween_property(_player, "volume_db", _pause_duck_db, dur).set_trans(Tween.TRANS_SINE).set_ease(
+		Tween.EASE_OUT
+	)
+
+
+## Returns the current persistent pause-menu music duck offset in decibels (`<= 0.0`, FP-46).
+func current_pause_duck_db() -> float:
+	return _pause_duck_db
+
+
+func _kill_pause_duck_tween() -> void:
+	if _pause_duck_tween != null and _pause_duck_tween.is_valid():
+		_pause_duck_tween.kill()
+	_pause_duck_tween = null
+
+
+func _load_music_stream(res_path: String) -> AudioStream:
+	if _catalog == null or res_path == "":
+		return null
+	var stream: AudioStream = _catalog.load_stream(res_path)
+	if stream == null:
+		return null
+	var existing_idx: int = _music_stream_lru.find(res_path)
+	if existing_idx >= 0:
+		_music_stream_lru.remove_at(existing_idx)
+	_music_stream_lru.append(res_path)
+	var cap: int = maxi(2, max_music_stream_cache)
+	while _music_stream_lru.size() > cap:
+		var evict_idx: int = -1
+		for i in _music_stream_lru.size():
+			var cand: String = _music_stream_lru[i]
+			if not _slot_stream_paths.has(cand):
+				evict_idx = i
+				break
+		if evict_idx < 0:
+			break
+		var evict_path: String = _music_stream_lru[evict_idx]
+		_music_stream_lru.remove_at(evict_idx)
+		if "_stream_cache" in _catalog:
+			var sc: Variant = _catalog.get("_stream_cache")
+			if sc is Dictionary:
+				(sc as Dictionary).erase(evict_path)
+	return stream
 
 
 ## Seeds the private presentation-only RNG explicitly (used in deterministic unit tests).
@@ -156,19 +246,21 @@ func set_paused(paused: bool) -> void:
 ## Skips the current track (or silence gap) and starts the next eligible track immediately.
 func skip_track() -> void:
 	_cancel_fade()
+	_kill_pause_duck_tween()
 	_clear_stinger_state()
 	if _gap_timer != null:
 		_gap_timer.stop()
 	for p in _players:
 		p.stop()
 		p.volume_db = AudioBusController.MIN_DB
+	_slot_stream_paths = ["", ""]
 	if _player != null:
-		_player.volume_db = 0.0
+		_player.volume_db = _pause_duck_db
 	if _pending_pool != "":
 		_switch_pool_state(_pending_pool, _pending_sect_key)
 		_pending_pool = ""
 		_pending_sect_key = ""
-	if _active_pool == "" and not _last_ctx.is_empty():
+	elif not _last_ctx.is_empty():
 		var picked_pool: String = select_active_pool(_last_ctx)
 		if picked_pool != "":
 			_switch_pool_state(picked_pool, str(_last_ctx.get("sect_key", "")))
@@ -179,17 +271,32 @@ func skip_track() -> void:
 ## Stops playback cleanly and resets active track state.
 func stop_music() -> void:
 	_cancel_fade()
+	_kill_pause_duck_tween()
 	_clear_stinger_state()
 	if _gap_timer != null:
 		_gap_timer.stop()
 	for p in _players:
 		p.stop()
 		p.volume_db = AudioBusController.MIN_DB
+	_slot_stream_paths = ["", ""]
 	if _player != null:
-		_player.volume_db = 0.0
+		_player.volume_db = _pause_duck_db
+	var prev_track: Dictionary = _current_track.duplicate(true)
+	var prev_id: String = str(prev_track.get("id", ""))
+	if prev_id != "":
+		_last_finished_track_id = prev_id
 	_current_track.clear()
 	_pending_pool = ""
 	_pending_sect_key = ""
+	if not prev_track.is_empty():
+		track_ended.emit(prev_track)
+		track_started.emit({})
+
+
+## Hints the preferred next track ID to select on the upcoming pool transition or track pick,
+## without triggering an immediate evaluation or clearing active stinger state.
+func prefer_next_track(track_id: String) -> void:
+	_preferred_next_track_id = track_id.strip_edges()
 
 
 ## Triggers a temporary `"event_special"` stinger (e.g. `dawn_of_a_new_realm` on Realm Breakthrough),
@@ -216,14 +323,12 @@ func trigger_special_stinger(preferred_track_id: String = "", duration_sec: floa
 	return true
 
 
-## Selects the highest-priority enabled pool whose condition holds in [param ctx] AND which has
-## at least one available track in the catalog. Breaks priority ties by pool `weight`.
-func select_active_pool(ctx: Dictionary) -> String:
+func _highest_priority_pools(ctx: Dictionary) -> Array[Dictionary]:
 	if _catalog == null:
-		return ""
+		return []
 	var pools: Dictionary = _catalog.music_pools()
 	if pools.is_empty():
-		return ""
+		return []
 	var sect_key: String = str(ctx.get("sect_key", "")).strip_edges()
 	var best_priority: int = -2147483648
 	var tied: Array[Dictionary] = []
@@ -248,6 +353,13 @@ func select_active_pool(ctx: Dictionary) -> String:
 			tied.append({"id": pool_id, "weight": maxf(0.01, float(pdef.get("weight", 1.0)))})
 		elif prio == best_priority:
 			tied.append({"id": pool_id, "weight": maxf(0.01, float(pdef.get("weight", 1.0)))})
+	return tied
+
+
+## Selects the highest-priority enabled pool whose condition holds in [param ctx] AND which has
+## at least one available track in the catalog. Breaks priority ties by pool `weight`.
+func select_active_pool(ctx: Dictionary) -> String:
+	var tied: Array[Dictionary] = _highest_priority_pools(ctx)
 	if tied.is_empty():
 		return ""
 	if tied.size() == 1:
@@ -326,7 +438,16 @@ func evaluate_context(ctx: Dictionary) -> Dictionary:
 		_clear_stinger_state()
 	_last_ctx = ctx.duplicate(true)
 	var sect_key: String = str(ctx.get("sect_key", "")).strip_edges()
-	var target_pool: String = select_active_pool(ctx)
+	var tied: Array[Dictionary] = _highest_priority_pools(ctx)
+	var target_pool: String = ""
+	if not tied.is_empty():
+		if _active_pool != "" and (_active_pool != "sect_theme" or sect_key == _active_sect_key):
+			for cand in tied:
+				if str(cand.get("id", "")) == _active_pool:
+					target_pool = _active_pool
+					break
+		if target_pool == "":
+			target_pool = str(tied[0]["id"]) if tied.size() == 1 else _weighted_pick_id(tied)
 	if target_pool == "":
 		if _is_playing():
 			stop_music()
@@ -337,6 +458,9 @@ func evaluate_context(ctx: Dictionary) -> Dictionary:
 	var same_pool: bool = (
 		(target_pool == _active_pool) and (target_pool != "sect_theme" or sect_key == _active_sect_key)
 	)
+	var ctx_pref_id: String = str(ctx.get("preferred_track_id", "")).strip_edges()
+	if ctx_pref_id != "" and target_pool == "event_special":
+		_preferred_next_track_id = ctx_pref_id
 	if same_pool:
 		_pending_pool = ""
 		_pending_sect_key = ""
@@ -384,7 +508,7 @@ func _ensure_nodes() -> void:
 			var p := AudioStreamPlayer.new()
 			p.name = "MusicPlayer_%d" % i
 			p.bus = &"Music"
-			p.volume_db = 0.0 if i == _active_slot else AudioBusController.MIN_DB
+			p.volume_db = _pause_duck_db if i == _active_slot else AudioBusController.MIN_DB
 			p.finished.connect(_on_track_finished.bind(i))
 			add_child(p)
 			_players.append(p)
@@ -431,6 +555,8 @@ func _pool_interrupts_for_ctx(pool_id: String, pool_def: Dictionary, ctx: Dictio
 
 func _switch_pool_state(new_pool: String, new_sect_key: String) -> void:
 	var prev_id: String = str(_current_track.get("id", ""))
+	if prev_id == "":
+		prev_id = _last_finished_track_id
 	if prev_id != "":
 		_excluded_after_switch_id = prev_id
 	var changed: bool = (_active_pool != new_pool) or (new_pool == "sect_theme" and _active_sect_key != new_sect_key)
@@ -447,19 +573,25 @@ func _start_next_track(pool_id: String, sect_key: String) -> bool:
 	var tr_dict: Dictionary = pick_next_track(pool_id, sect_key)
 	if tr_dict.is_empty():
 		return false
-	var stream: AudioStream = _catalog.load_stream(str(tr_dict.get("file", "")))
+	var track_path: String = str(tr_dict.get("file", ""))
+	var stream: AudioStream = _load_music_stream(track_path)
 	if stream == null:
 		return false
 	_current_track = tr_dict
 	_cancel_fade()
+	_kill_pause_duck_tween()
 	if _gap_timer != null:
 		_gap_timer.stop()
 	var inactive_slot: int = 1 - _active_slot
 	if inactive_slot >= 0 and inactive_slot < _players.size():
 		_players[inactive_slot].stop()
 		_players[inactive_slot].volume_db = AudioBusController.MIN_DB
+		if inactive_slot < _slot_stream_paths.size():
+			_slot_stream_paths[inactive_slot] = ""
 	_player = _players[_active_slot]
-	_player.volume_db = 0.0
+	if _active_slot < _slot_stream_paths.size():
+		_slot_stream_paths[_active_slot] = track_path
+	_player.volume_db = _pause_duck_db
 	_player.stream = stream
 	_player.stream_paused = _paused
 	if is_inside_tree():
@@ -471,6 +603,7 @@ func _start_next_track(pool_id: String, sect_key: String) -> bool:
 func _begin_crossfade_to_pending(is_interrupt: bool = false) -> void:
 	_ensure_nodes()
 	_cancel_fade()
+	_kill_pause_duck_tween()
 	if _gap_timer != null:
 		_gap_timer.stop()
 	var next_pool: String = _pending_pool if _pending_pool != "" else _active_pool
@@ -488,8 +621,9 @@ func _begin_crossfade_to_pending(is_interrupt: bool = false) -> void:
 	var old_player: AudioStreamPlayer = _players[old_slot]
 	var new_player: AudioStreamPlayer = _players[new_slot]
 	var tr_dict: Dictionary = pick_next_track(_active_pool, _active_sect_key) if not _paused else {}
+	var next_path: String = str(tr_dict.get("file", ""))
 	var stream: AudioStream = (
-		_catalog.load_stream(str(tr_dict.get("file", "")))
+		_load_music_stream(next_path)
 		if (_catalog != null and not tr_dict.is_empty())
 		else null
 	)
@@ -498,10 +632,14 @@ func _begin_crossfade_to_pending(is_interrupt: bool = false) -> void:
 	if not is_inside_tree() or fade_sec <= 0.0:
 		old_player.stop()
 		old_player.volume_db = AudioBusController.MIN_DB
+		if old_slot < _slot_stream_paths.size():
+			_slot_stream_paths[old_slot] = ""
 		if stream != null and not _paused:
 			_current_track = tr_dict
+			if new_slot < _slot_stream_paths.size():
+				_slot_stream_paths[new_slot] = next_path
 			new_player.stream = stream
-			new_player.volume_db = 0.0
+			new_player.volume_db = _pause_duck_db
 			new_player.stream_paused = false
 			if is_inside_tree():
 				new_player.play()
@@ -510,6 +648,8 @@ func _begin_crossfade_to_pending(is_interrupt: bool = false) -> void:
 	var has_new: bool = stream != null and not _paused
 	if has_new:
 		_current_track = tr_dict
+		if new_slot < _slot_stream_paths.size():
+			_slot_stream_paths[new_slot] = next_path
 		new_player.stream = stream
 		new_player.volume_db = CROSSFADE_IN_START_DB
 		new_player.stream_paused = false
@@ -531,7 +671,7 @@ func _begin_crossfade_to_pending(is_interrupt: bool = false) -> void:
 	if has_new:
 		(
 			_fade_tween
-			. tween_property(new_player, "volume_db", 0.0, fade_sec)
+			. tween_property(new_player, "volume_db", _pause_duck_db, fade_sec)
 			. set_trans(Tween.TRANS_SINE)
 			. set_ease(Tween.EASE_OUT)
 		)
@@ -544,6 +684,20 @@ func _on_crossfade_complete(old_slot: int) -> void:
 	if old_slot >= 0 and old_slot < _players.size() and old_slot != _active_slot:
 		_players[old_slot].stop()
 		_players[old_slot].volume_db = AudioBusController.MIN_DB
+		if old_slot < _slot_stream_paths.size():
+			_slot_stream_paths[old_slot] = ""
+	if _player != null and _is_playing():
+		if not is_equal_approx(_player.volume_db, _pause_duck_db) and is_inside_tree():
+			_kill_pause_duck_tween()
+			_pause_duck_tween = create_tween()
+			(
+				_pause_duck_tween
+				. tween_property(_player, "volume_db", _pause_duck_db, 0.15)
+				. set_trans(Tween.TRANS_SINE)
+				. set_ease(Tween.EASE_OUT)
+			)
+		else:
+			_player.volume_db = _pause_duck_db
 
 
 func _cancel_fade() -> void:
@@ -555,6 +709,8 @@ func _cancel_fade() -> void:
 		if i != _active_slot and _players[i] != null and is_instance_valid(_players[i]):
 			_players[i].stop()
 			_players[i].volume_db = AudioBusController.MIN_DB
+			if i < _slot_stream_paths.size():
+				_slot_stream_paths[i] = ""
 
 
 func _clear_stinger_state() -> void:
@@ -584,6 +740,14 @@ func _on_stinger_timeout() -> void:
 func _on_track_finished(slot: int) -> void:
 	if slot != _active_slot:
 		return
+	if slot >= 0 and slot < _slot_stream_paths.size():
+		_slot_stream_paths[slot] = ""
+	var finished_track: Dictionary = _current_track.duplicate(true)
+	var finished_id: String = str(finished_track.get("id", ""))
+	if finished_id != "":
+		_last_finished_track_id = finished_id
+	_current_track.clear()
+	track_ended.emit(finished_track)
 	if _special_stinger_active:
 		_clear_stinger_state()
 		if _last_ctx.has("special_event"):
@@ -600,15 +764,19 @@ func _on_track_finished(slot: int) -> void:
 func _schedule_silence_gap() -> void:
 	_ensure_nodes()
 	if _active_pool == "":
+		track_started.emit({})
 		return
 	var gmin: float = maxf(0.0, float(_music_cfg.get("gap_min_sec", 4.0)))
 	var gmax: float = maxf(gmin, float(_music_cfg.get("gap_max_sec", 12.0)))
 	var wait_sec: float = _rng.randf_range(gmin, gmax) if gmax > gmin else gmin
 	if not is_inside_tree():
+		track_started.emit({})
 		return
 	if wait_sec <= 0.0:
 		_on_gap_timeout()
 		return
+	# FP-48: notify listeners (including MusicPlayerWidget) that playback entered inter-track silence.
+	track_started.emit({})
 	_gap_timer.paused = _paused
 	_gap_timer.start(wait_sec)
 
@@ -625,6 +793,9 @@ func _on_gap_timeout() -> void:
 			return
 		if fresh_pool != _active_pool or (fresh_pool == "sect_theme" and fresh_sect != _active_sect_key):
 			_switch_pool_state(fresh_pool, fresh_sect)
+		var pref_id: String = str(_last_ctx.get("preferred_track_id", "")).strip_edges()
+		if pref_id != "" and _active_pool == "event_special":
+			_preferred_next_track_id = pref_id
 	if _active_pool != "":
 		_start_next_track(_active_pool, _active_sect_key)
 

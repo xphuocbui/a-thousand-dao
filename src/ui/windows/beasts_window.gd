@@ -63,6 +63,8 @@ var _selected_beast_id: String = ""
 var _selected_colony_id: String = ""
 var _editing_nickname_for: String = ""
 var _nickname_input: LineEdit = null
+var _search_text: String = ""
+var _search_input: LineEdit = null
 var _armed_confirm: Dictionary = {}  # {key, action, args, title, text, commit_label, spends_season}
 var _cull_chooser_for: String = ""  # colony_id with open Cull inline chooser
 var _cull_keep_count: int = 1
@@ -81,6 +83,9 @@ var _last_build_usec: int = 0
 var _family_portrait_paths: Dictionary = {}
 var _insect_icon_paths: Dictionary = {}
 var _art_catalogues_loaded: bool = false
+var _vfx_tracked: bool = false
+var _tracked_beast_stages: Dictionary = {}
+var _tracked_colony_tiers: Dictionary = {}
 
 
 func _init() -> void:
@@ -89,6 +94,10 @@ func _init() -> void:
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	_side_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	_reply_text.accessibility_live = AccessibilityServer.LIVE_POLITE
+
+
+func _exit_tree() -> void:
+	NonCombatVfxFx.cleanup_vfx_in(self)
 
 
 ## Window kind identifier for WindowHost routing (`"beasts"`).
@@ -272,6 +281,8 @@ func reset_session() -> void:
 	_selected_colony_id = ""
 	_editing_nickname_for = ""
 	_nickname_input = null
+	_search_text = ""
+	_search_input = null
 	_armed_confirm.clear()
 	_cull_chooser_for = ""
 	_cull_keep_count = 1
@@ -286,6 +297,10 @@ func reset_session() -> void:
 	_family_portrait_paths.clear()
 	_insect_icon_paths.clear()
 	_art_catalogues_loaded = false
+	_vfx_tracked = false
+	_tracked_beast_stages.clear()
+	_tracked_colony_tiers.clear()
+	NonCombatVfxFx.cleanup_vfx_in(self)
 	super.reset_session()
 
 
@@ -309,6 +324,48 @@ func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 	_cull_chooser_for = ""
 	_editing_nickname_for = ""
 	super.show_view(v, section if section != TAB_BEASTS and section != TAB_INSECTS else "", is_locked)
+	_detect_companion_vfx_transitions(v)
+
+
+func _detect_companion_vfx_transitions(v: Dictionary) -> void:
+	if bool(v.get("dead", false)) or bool(v.get("gone", false)):
+		return
+	var cur_beasts: Dictionary = {}
+	for raw_b in Array(v.get("beasts", [])):
+		if raw_b is Dictionary:
+			var bd: Dictionary = raw_b as Dictionary
+			var bid: String = str(bd.get("id", ""))
+			if bid != "":
+				cur_beasts[bid] = int(bd.get("realm_index", 0)) * 100 + int(bd.get("stage", 0))
+	var cur_colonies: Dictionary = {}
+	for raw_c in Array(v.get("colonies", [])):
+		if raw_c is Dictionary:
+			var cd: Dictionary = raw_c as Dictionary
+			var cid: String = str(cd.get("id", ""))
+			if cid != "":
+				cur_colonies[cid] = int(cd.get("tier", 0))
+	if _vfx_tracked:
+		var evolved: bool = false
+		for bid in cur_beasts:
+			if _tracked_beast_stages.has(bid) and int(cur_beasts[bid]) > int(_tracked_beast_stages[bid]):
+				evolved = true
+				break
+		if not evolved:
+			for cid in cur_colonies:
+				if _tracked_colony_tiers.has(cid) and int(cur_colonies[cid]) > int(_tracked_colony_tiers[cid]):
+					evolved = true
+					break
+		var hatched: bool = (
+			cur_beasts.size() > _tracked_beast_stages.size()
+			or cur_colonies.size() > _tracked_colony_tiers.size()
+		)
+		if evolved:
+			NonCombatVfxFx.play_beast_hatch_vfx(self, is_reduced_motion(), true)
+		elif hatched:
+			NonCombatVfxFx.play_beast_hatch_vfx(self, is_reduced_motion(), false)
+	_vfx_tracked = true
+	_tracked_beast_stages = cur_beasts
+	_tracked_colony_tiers = cur_colonies
 
 
 ## Returns the initial focus control (active tab button or base default).
@@ -343,6 +400,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventKey and event.is_pressed() and not event.is_echo():
 		var ke := event as InputEventKey
+		if ke.ctrl_pressed and ke.physical_keycode == KEY_F and local_decision_modal() == null:
+			if _search_input != null and is_instance_valid(_search_input):
+				_search_input.grab_focus()
+				_search_input.select_all()
+				get_viewport().set_input_as_handled()
+				return
 		if ke.ctrl_pressed and ke.physical_keycode == KEY_TAB and local_decision_modal() == null:
 			set_tab(TAB_INSECTS if _tab == TAB_BEASTS else TAB_BEASTS)
 			get_viewport().set_input_as_handled()
@@ -363,6 +426,7 @@ func _build() -> void:
 	_first_focus_ctl = null
 	_busy_banner = null
 	_refusal_banner = null
+	_search_input = null
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	_side_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	var v: Dictionary = view
@@ -902,7 +966,7 @@ static func _summary_tile(
 		var hic: TextureRect = _UI.tex_rect(head, icon_tex, Vector2(15, 15), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "TileIcon")
 		hic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		hic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var cl := _UI.lbl(head, label_s, 11, null, false, &"RowLabel", "TileLabel", true)
+	var cl := _UI.lbl(head, label_s, 12, null, false, &"RowLabel", "TileLabel", true)
 	cl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	cl.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
 	cl.clip_text = false
@@ -918,9 +982,9 @@ static func _summary_tile(
 		var nl := _UI.lbl(
 			vr,
 			clean_note,
-			11,
+			12,
 			(
-				Illustrated.CINNABAR
+				RosewoodTheme.semantic_bad_paper()
 				if is_over
 				else (LIFESPAN_AMBER if has_warn else Color(Illustrated.INK, 0.78))
 			),
@@ -942,7 +1006,7 @@ func _build_b2b_swarm_budget(sb_d: Dictionary, bds: Dictionary, target_parent: C
 	var strip := _UI.panel(
 		null,
 		Illustrated.recess(
-			Illustrated.PAPER, PILL_CINNABAR if over else Illustrated.BRASS_DIM, 2 if over else 1, 6.0, 2
+			Illustrated.PAPER, RosewoodTheme.semantic_bad_paper(colourblind) if over else Illustrated.BRASS_DIM, 2 if over else 1, 6.0, 2
 		),
 		"SwarmBudgetStrip"
 	)
@@ -967,7 +1031,9 @@ func _build_b2b_swarm_budget(sb_d: Dictionary, bds: Dictionary, target_parent: C
 		"SwarmBudgetLabel"
 	)
 	var bar: ProgressBar = Illustrated.gauge(
-		clampf(float(load_v) / float(budget), 0.0, 1.0), PILL_CINNABAR if over else PILL_JADE, 12.0
+		clampf(float(load_v) / float(budget), 0.0, 1.0),
+		RosewoodTheme.polarity_color(not over, "bar", colourblind),
+		12.0
 	)
 	bar.name = "SwarmBudgetBar"
 	col.add_child(bar)
@@ -983,7 +1049,7 @@ func _build_b2b_swarm_budget(sb_d: Dictionary, bds: Dictionary, target_parent: C
 		}
 	)
 	if over:
-		var ob := _UI.panel(null, _plate_style(PILL_CINNABAR, Illustrated.BRASS), "OverloadBanner")
+		var ob := _UI.panel(null, _plate_style(RosewoodTheme.semantic_bad_paper(colourblind), Illustrated.BRASS), "OverloadBanner")
 		var trim_parts: PackedStringArray = []
 		for raw_tr in Array(sb_d.get("trims", [])):
 			if raw_tr is Dictionary:
@@ -1083,9 +1149,26 @@ func _build_tab_beasts(
 		roster_parent, _t("ui.beasts.spirit_beasts_roster", {"p0": beasts.size()}), true, "win_beasts"
 	)
 	roster_inset.name = "BeastsRoster"
+	_add_roster_search_bar(roster_inset)
 	for raw_b in beasts:
 		if raw_b is Dictionary:
-			_add_beast_card(raw_b as Dictionary, roster_inset, look_only)
+			var bd_f: Dictionary = raw_b as Dictionary
+			var before_n: int = roster_inset.get_child_count()
+			_add_beast_card(bd_f, roster_inset, look_only)
+			if roster_inset.get_child_count() > before_n:
+				var added: Node = roster_inset.get_child(roster_inset.get_child_count() - 1)
+				added.set_meta(
+					&"search_hay",
+					TextNorm.fold(
+						"%s %s %s"
+						% [
+							str(bd_f.get("display_name", bd_f.get("name", ""))),
+							str(bd_f.get("species", "")),
+							str(bd_f.get("stage_label", ""))
+						]
+					)
+				)
+	_apply_roster_search_filter(roster_inset)
 
 	# B6 Selected Beast Detail (inside GameWindow.body -> native section jumps via section_in)
 	_build_beast_detail(v, picked, detail_parent, is_comp, has_any_natal, look_only, focus_low, read_only_life)
@@ -1487,7 +1570,11 @@ func _build_beast_detail(
 		"BeastLoyaltyLabel"
 	)
 	prog_sec.add_child(
-		Illustrated.gauge(clampf(float(loy) / 100.0, 0.0, 1.0), PILL_CINNABAR if loy < loy_min else PILL_JADE, 12.0)
+		Illustrated.gauge(
+			clampf(float(loy) / 100.0, 0.0, 1.0),
+			RosewoodTheme.polarity_color(loy >= loy_min, "bar", colourblind),
+			12.0
+		)
 	)
 	if not is_natal and loy_fl == 0:
 		_warn_notice(
@@ -1810,9 +1897,19 @@ func _build_tab_insects(
 		roster_parent, _t("ui.beasts.colony_priority_roster", {"p0": colonies.size()}), true, "sym_insect"
 	)
 	roster_inset.name = "ColoniesRoster"
+	_add_roster_search_bar(roster_inset)
 	for i in colonies.size():
 		if colonies[i] is Dictionary:
-			_add_colony_row(colonies[i] as Dictionary, i, colonies.size(), roster_inset, look_only)
+			var cd_f: Dictionary = colonies[i] as Dictionary
+			var before_c: int = roster_inset.get_child_count()
+			_add_colony_row(cd_f, i, colonies.size(), roster_inset, look_only)
+			if roster_inset.get_child_count() > before_c:
+				var added_c: Node = roster_inset.get_child(roster_inset.get_child_count() - 1)
+				added_c.set_meta(
+					&"search_hay",
+					TextNorm.fold("%s %s" % [str(cd_f.get("name", "")), str(cd_f.get("species", ""))])
+				)
+	_apply_roster_search_filter(roster_inset)
 
 	# B6 Selected Colony Detail
 	_build_colony_detail(v, picked, detail_parent, look_only, focus_low)
@@ -2466,7 +2563,7 @@ func _build_cull_chooser(c: Dictionary, parent: Control) -> void:
 
 func _build_inline_confirm(parent: Control) -> void:
 	var box := _UI.panel(parent, null, "InlineConfirmBox")
-	box.add_theme_stylebox_override(&"panel", Illustrated.box(Illustrated.PAPER_TILE, PILL_CINNABAR, 2, 8.0, 3))
+	box.add_theme_stylebox_override(&"panel", Illustrated.box(Illustrated.PAPER_TILE, RosewoodTheme.semantic_bad_paper(colourblind), 2, 8.0, 3))
 	var col := _UI.vbox(box, 6)
 	if bool(_armed_confirm.get("spends_season", false)):
 		_UI.lbl(col, _t("ui.beasts.spends_1_season"), 0, Illustrated.CINNABAR, false, &"RowLabel", "SpendsSeasonLine")
@@ -2638,14 +2735,41 @@ func _build_b5_bar(_v: Dictionary) -> void:
 # --- Helpers ---------------------------------------------------------------------------------------------------------
 
 
+func _add_roster_search_bar(parent: Control) -> void:
+	var s_ed := LineEdit.new()
+	s_ed.name = "BeastsSearch"
+	s_ed.placeholder_text = _t("ui.beasts.search_beasts")
+	s_ed.text = _search_text
+	s_ed.clear_button_enabled = true
+	s_ed.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	s_ed.custom_minimum_size = Vector2(120, 28)
+	s_ed.text_changed.connect(
+		func(txt: String):
+			_search_text = txt
+			_apply_roster_search_filter(parent)
+	)
+	parent.add_child(s_ed)
+	_search_input = s_ed
+
+
+func _apply_roster_search_filter(roster_box: Control) -> void:
+	if roster_box == null or not is_instance_valid(roster_box):
+		return
+	var q: String = TextNorm.fold(_search_text.strip_edges())
+	for ch in roster_box.get_children():
+		if ch is Control and ch.has_meta(&"search_hay"):
+			var hay: String = str(ch.get_meta(&"search_hay", ""))
+			(ch as Control).visible = q == "" or hay.contains(q)
+
+
 ## Builds a dark-tinted WCAG-compliant State Pill on parchment (bone #E8D9B5 16 px text) with painted UiSymbols icon.
 static func make_state_pill(text: String, tone: String = "wood", glyph: String = "") -> PanelContainer:
 	var bg: Color = PILL_WOOD
 	match tone:
 		"cinnabar":
-			bg = PILL_CINNABAR
+			bg = RosewoodTheme.semantic_bad_paper()
 		"jade":
-			bg = PILL_JADE
+			bg = RosewoodTheme.semantic_good_paper()
 		"lapis":
 			bg = PILL_LAPIS
 		"gilt":
@@ -2727,13 +2851,28 @@ func _ensure_art_catalogues() -> void:
 
 
 ## Resolves the best painted portrait path for Spirit Beast row [param b]:
-## explicit `portrait_path` -> authored cast portrait (`res://assets/portraits/cast/<key>.webp`) ->
+## explicit `portrait_path` -> authored named-beast portrait (`res://assets/portraits/beasts/<key>.webp`) ->
+## authored cast portrait (`res://assets/portraits/cast/<key>.webp`) ->
 ## explicit `family_portrait_path` -> canonical `beast_families[family_id].portrait_path`
 ## (`creatures_linh_thu.json`) -> `""` (triggering [PlaceholderArt]).
 func resolve_beast_portrait_path(b: Dictionary) -> String:
 	var explicit_p: String = str(b.get("portrait_path", ""))
 	if explicit_p != "" and Illustrated.tex(explicit_p) != null:
 		return explicit_p
+	var beast_keys: Array[String] = []
+	for raw_k in [
+		str(b.get("cast_key", "")),
+		str(b.get("key", "")),
+		str(b.get("codex_key", "")),
+		str(b.get("id", "")),
+	]:
+		var k: String = raw_k.strip_edges()
+		if k != "" and not k.begins_with("family:") and not beast_keys.has(k):
+			beast_keys.append(k)
+	for bk in beast_keys:
+		var beast_p: String = "res://assets/portraits/beasts/%s.webp" % bk
+		if Illustrated.tex(beast_p) != null:
+			return beast_p
 	var ck: String = str(b.get("cast_key", ""))
 	if ck == "":
 		ck = str(b.get("key", ""))

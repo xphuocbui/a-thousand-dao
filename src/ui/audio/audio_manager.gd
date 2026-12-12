@@ -199,6 +199,10 @@ func configure_combat_sfx(recipes: Dictionary, base_dir: String = "res://assets/
 ## Rescans all drop-in audio folders and clears stale cached streams.
 func rescan_audio() -> void:
 	catalog.clear_stream_cache()
+	if music != null and is_instance_valid(music):
+		music._music_stream_lru.clear()
+	if cues != null and is_instance_valid(cues):
+		cues._sfx_stream_lru.clear()
 	catalog.rescan()
 	if combat_sfx != null and is_instance_valid(combat_sfx) and combat_sfx.has_method("clear_stream_cache"):
 		combat_sfx.call("clear_stream_cache")

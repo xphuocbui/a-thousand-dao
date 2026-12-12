@@ -67,28 +67,31 @@ const MUTABLE_ALERT_KINDS := [
 	["money", "Spirit stone reserves"],
 ]
 
-const PAGES := ["title", "menu", "new_game", "save", "load", "settings"]
+const PAGES := ["title", "menu", "new_game", "save", "load", "settings", "credits"]
 const NEW_GAME_ORIGINS := [
 	{
 		"id": "tan_tu",
 		"name": "Tán tu",
 		"desc": "Nobody. Free, poor, no sect obligations.",
 		"icon": "sym_travel",
-		"perks_key": "ui.menu.origin.tan_tu.perks"
+		"perks_key": "ui.menu.origin.tan_tu.perks",
+		"tag_key": "ui.menu.origin.tan_tu.tag"
 	},
 	{
 		"id": "tong_mon",
 		"name": "Đệ tử tông môn",
 		"desc": "Outer disciple of a sect: stipend and missions.",
 		"icon": "win_sect",
-		"perks_key": "ui.menu.origin.tong_mon.perks"
+		"perks_key": "ui.menu.origin.tong_mon.perks",
+		"tag_key": "ui.menu.origin.tong_mon.tag"
 	},
 	{
 		"id": "gia_toc",
 		"name": "Con cháu gia tộc",
 		"desc": "Minor clan heir: more linh thạch and a growing herb field.",
 		"icon": "win_abode",
-		"perks_key": "ui.menu.origin.gia_toc.perks"
+		"perks_key": "ui.menu.origin.gia_toc.perks",
+		"tag_key": "ui.menu.origin.gia_toc.tag"
 	},
 ]
 const CUSTOM_THIEN_PHU_IDS := ["ngo_tinh", "can_cot", "than_hon", "khi_van", "dao_tam", "mi_luc"]
@@ -128,6 +131,7 @@ const SETTING_ICONS := {
 	"letter_hotkeys": "sym_scroll",
 	"borders": "win_provinces",
 	"fight_formation_diagram": "sym_formation",
+	"fight_speed": "sym_speed",
 	"outliner_open": "win_places",
 	"spirit_stone_format": "lt",
 	"new_player_hints": "status_star",
@@ -156,6 +160,7 @@ const SETTING_GROUPS := {
 	"letter_hotkeys": "map_interface",
 	"borders": "map_interface",
 	"fight_formation_diagram": "map_interface",
+	"fight_speed": "map_interface",
 	"outliner_open": "map_interface",
 	"spirit_stone_format": "map_interface",
 	"new_player_hints": "map_interface",
@@ -203,6 +208,20 @@ var saves_cfg: Dictionary = {
 	"dir": "user://saves", "name_max": 48, "autosave_interval_seasons": 4, "autosave_slots": 3, "autosave_on_quit": true
 }
 
+## Credits config from `ui_windows.json` `"credits"` (injected via [method configure], FP-24): `licenses` (the shipped
+## third-party notices listed under the Godot Engine notice) and `license_texts` (their full terms by id).
+var credits_cfg: Dictionary = {
+	"licenses": [
+		{"id": "godot_cpp", "name": "godot-cpp (GDExtension C++ bindings)", "notice": "Copyright (c) 2017-present Godot Engine contributors.", "license": "MIT"},
+		{"id": "cormorant_garamond", "name": "Cormorant Garamond", "notice": "Copyright 2015 the Cormorant Project Authors (github.com/CatharsisFonts/Cormorant)", "license": "SIL Open Font License 1.1"},
+		{"id": "literata", "name": "Literata", "notice": "Copyright 2017 The Literata Project Authors (https://github.com/googlefonts/literata)", "license": "SIL Open Font License 1.1"},
+		{"id": "noto_serif_cjk", "name": "Noto Serif CJK (subset)", "notice": "Copyright 2017-2024 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'.", "license": "SIL Open Font License 1.1"},
+		{"id": "noto_symbols2", "name": "Noto Sans Symbols 2 (subset)", "notice": "Copyright 2022 The Noto Project Authors (https://github.com/notofonts/symbols)", "license": "SIL Open Font License 1.1"},
+		{"id": "gdunit4", "name": "GdUnit4 (development test framework, not shipped)", "notice": "Copyright (c) 2023 Mike Schulze", "license": "MIT"},
+	],
+	"license_texts": {}
+}
+
 ## Optional modal dim scrim injected by the parent screen (avoids ancestor-walking heuristic).
 var menu_dim: ColorRect = null
 ## Optional reduced-motion override (falls back to [member settings] `"reduced_motion"`).
@@ -226,12 +245,14 @@ var _pending_save_name: String = ""
 var _name_field: LineEdit = null
 var _settings_only: bool = false  # in a fight or tribulation Esc opens settings only (hud.md Esc rules)
 var _copy := Button.new()
+var _credits_btn := Button.new()
+var _credits_full_open: bool = false
 var _root_box: VBoxContainer = null
 var _ground: VBoxContainer = null
 var _box: Control = null  # the page's parchment inset (rebuilt with the page)
 var _banner: PanelContainer = null
 var _layout_h: float = 1080.0
-var _new_mode: String = KarmicRules.MODE_ONE_LIFE
+var _new_mode: String = KarmicRules.MODE_CONTINUE  # the "Recommended" card (FP-04); One Life is an opt-in
 var _new_birth_mode: String = "thien_dinh"
 var _new_tribulation: bool = true
 var _new_origin: String = "tan_tu"
@@ -265,6 +286,9 @@ func configure(wcfg: Dictionary) -> void:
 	var s: Variant = wcfg.get("saves", null)
 	if s is Dictionary:
 		saves_cfg = (s as Dictionary).duplicate(true)
+	var cr: Variant = wcfg.get("credits", null)
+	if cr is Dictionary:
+		credits_cfg = (cr as Dictionary).duplicate(true)
 
 
 func _init() -> void:
@@ -324,6 +348,7 @@ func _init() -> void:
 		}
 	)
 	_UI.style_chrome_btn(_close, Vector2(30, 30), false)
+	WindowUiHelpers.set_ui_audio_silent(_close)
 	_close.pressed.connect(func(): back_or_close() if _title_mode else close_menu())
 	frame.add_child(_close)
 	_UI.filigree_rule(box, 6.0, "HeaderFiligree")
@@ -345,6 +370,12 @@ func _init() -> void:
 	_UI.ctl(_footer, {"min": Vector2(200, 0), "sfh": Control.SIZE_EXPAND_FILL, "sfv": Control.SIZE_SHRINK_CENTER})
 	_footer.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	foot.add_child(_footer)
+	_credits_btn.name = "CreditsButton"
+	_credits_btn.text = _t("ui.menu.credits")
+	_UI.ctl(_credits_btn, {"sfv": Control.SIZE_SHRINK_CENTER, "a11y": _t("ui.menu.credits")})
+	TooltipLayer.set_tip(_credits_btn, {"title": _t("ui.menu.credits"), "summary": _t("ui.menu.credits_tip")})
+	_credits_btn.pressed.connect(show_page.bind("credits"))
+	foot.add_child(_credits_btn)
 	_copy.text = _t("ui.menu.copy_seed")
 	_UI.ctl(_copy, {"sfv": Control.SIZE_SHRINK_CENTER, "a11y": _t("ui.menu.copy_the_world_seed")})
 	_copy.pressed.connect(_copy_seed)
@@ -445,7 +476,7 @@ func fit_height(layout_h: float = 0.0) -> void:
 		var max_h: float = clampf(_layout_h - reserve, 220.0, 756.0)
 		var content_h: float = _body.get_combined_minimum_size().y + (12.0 if compact else 4.0)
 		_scroll.custom_minimum_size.y = clampf(content_h, 200.0, max_h)
-	elif _page == "new_game":
+	elif _page == "new_game" or _page == "credits":
 		var reserve: float = COMPACT_SUBPAGE_RESERVE if compact else 240.0
 		var max_h: float = clampf(_layout_h - reserve, 220.0, 740.0)
 		var content_h: float = _body.get_combined_minimum_size().y + 12.0
@@ -457,7 +488,7 @@ func fit_height(layout_h: float = 0.0) -> void:
 		_scroll.custom_minimum_size.y = clampf(content_h, 120.0, max_h)
 
 
-## Formatted application version tag from `project.godot` (`application/config/version`, e.g. `"v0.9.0"`).
+## Formatted application version tag from `project.godot` (`application/config/version`, e.g. `"v1.0.0"`).
 static func app_version_tag() -> String:
 	var raw: String = str(ProjectSettings.get_setting("application/config/version", "")).strip_edges()
 	if raw == "":
@@ -490,6 +521,9 @@ func open_title_screen(has_latest_save: bool = false, latest_summary: Dictionary
 	_armed = ""
 	_pending_save_name = ""
 	_settings_only = false
+	if not was_visible:
+		_new_mode = KarmicRules.MODE_CONTINUE
+		_credits_full_open = false
 	visible = true
 	_apply_scrim()
 	if is_inside_tree() and get_viewport_rect().size.y > 0.0:
@@ -512,6 +546,9 @@ func open_menu(page: String = "menu", opener: Control = null, settings_only: boo
 	_armed = ""
 	_pending_save_name = ""
 	_settings_only = settings_only
+	if not was_visible:
+		_new_mode = KarmicRules.MODE_CONTINUE
+		_credits_full_open = false
 	visible = true
 	_apply_scrim()
 	if is_inside_tree() and get_viewport_rect().size.y > 0.0:
@@ -530,6 +567,9 @@ func show_page(page: String) -> void:
 	if prev != _page:
 		_armed = ""
 		_pending_save_name = ""
+		_credits_full_open = false
+	if _page == "new_game" and _new_mode != KarmicRules.MODE_CONTINUE and _new_mode != KarmicRules.MODE_ONE_LIFE:
+		_new_mode = KarmicRules.MODE_CONTINUE
 	_build()
 
 
@@ -566,6 +606,9 @@ func refresh_locale() -> void:
 	_back.text = _t("ui.menu.back")
 	_copy.text = _t("ui.menu.copy_seed")
 	_copy.accessibility_name = _t("ui.menu.copy_the_world_seed")
+	_credits_btn.text = _t("ui.menu.credits")
+	_credits_btn.accessibility_name = _t("ui.menu.credits")
+	TooltipLayer.set_tip(_credits_btn, {"title": _t("ui.menu.credits"), "summary": _t("ui.menu.credits_tip")})
 	if visible:
 		_build()
 
@@ -755,9 +798,12 @@ func _build() -> void:
 	_back.disabled = _busy
 	_close.visible = not _title_mode
 	_copy.visible = not _title_mode
+	_credits_btn.visible = (_page == root_page) and (not _settings_only)
+	_credits_btn.disabled = _busy
 	var use_two_col_settings: bool = _page == "settings" and settings != null and settings.keys().size() > 10
+	var wide_page: bool = _page == "settings" or _page == "new_game"
 	_scroll.custom_minimum_size.x = (
-		900.0 if use_two_col_settings else (550.0 if (_page == "settings" or _page == "new_game") else 480.0)
+		900.0 if use_two_col_settings else (620.0 if _page == "credits" else (550.0 if wide_page else 480.0))
 	)
 	_scroll.scroll_vertical = 0
 	_reset_scroll_pending = true
@@ -800,6 +846,10 @@ func _build() -> void:
 			_title.text = _t("ui.menu.settings")
 			hdr_sym = "status_star"
 			_build_settings()
+		"credits":
+			_title.text = _t("ui.menu.credits")
+			hdr_sym = "sym_scroll"
+			_build_credits()
 	var hdr_tex: Texture2D = UiSymbols.tex(hdr_sym)
 	_header_emblem.texture = hdr_tex
 	_header_emblem_frame.visible = hdr_tex != null
@@ -915,6 +965,7 @@ func _build_title() -> void:
 		TooltipLayer.set_tip(load_btn, _t("ui.menu.title.no_saves_tip"))
 	var codex_btn := _button(_t("ui.menu.title.codex"), _box, func(): codex_requested.emit())
 	codex_btn.name = "TitleCodex"
+	WindowUiHelpers.set_ui_audio_silent(codex_btn)
 	_set_btn_icon(codex_btn, "win_codex", 16, 6)
 	TooltipLayer.set_tip(
 		codex_btn, {"title": _t("ui.menu.title.codex"), "summary": _t("ui.menu.title.codex_tip")}
@@ -971,6 +1022,7 @@ func _build_menu() -> void:
 		note.theme_type_variation = &"RowLabel"
 	var res_btn := _button(_t("ui.menu.resume"), _box, close_menu, "Esc")
 	res_btn.name = "Resume"
+	WindowUiHelpers.set_ui_audio_silent(res_btn)
 	_set_btn_icon(res_btn, "sym_check_ok", 16, 6)
 	var save_btn := _button(_t("ui.menu.save_game"), _box, show_page.bind("save"), "Ctrl+S")
 	save_btn.name = "Save"
@@ -986,6 +1038,7 @@ func _build_menu() -> void:
 	_set_btn_icon(set_btn, "status_star", 16, 6)
 	var wiki_btn := _button(_t("ui.map.wiki"), _box, func(): wiki_requested.emit(), "F1")
 	wiki_btn.name = "Wiki"
+	WindowUiHelpers.set_ui_audio_silent(wiki_btn)
 	_set_btn_icon(wiki_btn, "win_wiki", 16, 6)
 	if _armed == "quit":
 		_UI.wlbl(
@@ -1038,10 +1091,19 @@ func _build_new_game() -> void:
 		)
 		mb.name = "Mode_" + mid
 		mb.theme_type_variation = &"CommitButton" if sel else &""
+		var mtip: String = str(md.desc)
+		if mid == KarmicRules.MODE_ONE_LIFE:
+			mtip += "\n" + _t("ui.menu.one_life_save_rules")
 		_UI.ctl(
 			mb,
-			{"a11y": "%s: %s" % [str(md.label), str(md.desc)], "tip": {"title": str(md.label), "summary": str(md.desc)}}
+			{"a11y": "%s: %s" % [str(md.label), mtip], "tip": {"title": str(md.label), "summary": mtip}}
 		)
+		if mid == KarmicRules.MODE_ONE_LIFE:
+			# FP-76 / TR-14: the One Life save rules stay readable without hovering (F5 vs F9, post-death reloads).
+			var rules_l := _UI.wlbl(
+				_box, _t("ui.menu.one_life_save_rules"), 12, Color(Illustrated.INK, 0.80), &"", "OneLifeSaveRules", true
+			)
+			rules_l.custom_minimum_size = Vector2(400, 0)
 	_UI.lbl(_box, _t("ui.menu.birth_mode"), 0, null, false, &"RowLabel")
 	var bm_row := _UI.hbox(_box, 6)
 	for bm_pair in [
@@ -1140,6 +1202,19 @@ func _build_new_game() -> void:
 		ob.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		ob.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		ob.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		# FP-04: a short playstyle tag per origin ("Hardest · Rogue underdog"); starting power is untouched.
+		var tkey: String = str(o.get("tag_key", ""))
+		if tkey != "":
+			var tag_l := _UI.lbl(
+				ocol,
+				_t(tkey),
+				12,
+				RosewoodTheme.semantic_bad_paper() if oid == "tan_tu" else Illustrated.SEPIA,
+				false,
+				&"RowLabel",
+				"NewOriginTag_" + oid
+			)
+			tag_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var pkey: String = str(o.get("perks_key", ""))
 		if pkey != "":
 			var pr: RichTextLabel = _UI.rtxt(
@@ -1516,6 +1591,12 @@ func _build_load() -> void:
 			var cancel_btn := _button(_t("ui.dao_do.cancel"), r, _disarm)
 			cancel_btn.name = "CancelLoad"
 			_UI.ctl(cancel_btn, {"min": Vector2(0, 34), "sfv": Control.SIZE_SHRINK_CENTER})
+			if str(s.get("playthrough_mode", s.get("mode", ""))) == KarmicRules.MODE_ONE_LIFE:
+				# TR-14: warn before a One Life reload (a post-death reload voids One Life prestige).
+				var ol_warn := _line(_t("ui.menu.one_life_load_warning"))
+				ol_warn.name = "OneLifeLoadWarning"
+				ol_warn.add_theme_color_override(&"font_color", RosewoodTheme.semantic_bad_paper())
+				TooltipLayer.set_tip(ask, {"title": _t("ui.menu.load"), "summary": _t("ui.menu.one_life_save_rules")})
 		elif _armed == "delete:" + slot:
 			var del_ok := _button(_t("ui.menu.delete"), r, func(): _confirm_delete(slot))
 			del_ok.name = "ConfirmDelete"
@@ -1674,7 +1755,11 @@ func _add_mode_badge(parent: Control, s: Dictionary, slot_suffix: String) -> voi
 			(
 				_t("ui.menu.continue_mode_death_opens_succession_in_the")
 				if mode == KarmicRules.MODE_CONTINUE
-				else _t("ui.menu.one_life_mode_first_death_ends_the_playthrou")
+				else (
+					_t("ui.menu.one_life_mode_first_death_ends_the_playthrou")
+					+ "\n"
+					+ _t("ui.menu.one_life_save_rules")
+				)
 			)
 		}
 	)
@@ -1852,8 +1937,13 @@ func _add_setting_row(
 			if key == "locale":
 				shown = _locale_native_label(str(opts[i]))
 			elif opts[i] is float or opts[i] is int:
-				# ui_game_menu_test.gd:427 asserts "125 %" on Option_ui_scale; keep non-ui_scale options tight ("%").
-				shown = str(int(opts[i])) + (" %" if key == "ui_scale" else "%")
+				if key == "fight_speed":
+					# FP-07: speed multipliers read cleanly ("0.5x", "1x", "2x", "4x") matching FightScreen's 4 speeds.
+					var sp: float = float(opts[i])
+					shown = ("%dx" % roundi(sp)) if is_equal_approx(sp, float(roundi(sp))) else ("%.1fx" % sp)
+				else:
+					# ui_game_menu_test.gd:427 asserts "125 %" on Option_ui_scale; keep non-ui_scale options tight ("%").
+					shown = str(int(opts[i])) + (" %" if key == "ui_scale" else "%")
 			else:
 				shown = str(words.get(str(opts[i]), opts[i]))
 			o.add_item(shown, i)
@@ -1930,6 +2020,7 @@ func _build_settings() -> void:
 		"letter_hotkeys": _t("ui.menu.single_letter_window_hotkeys_q_and_v_stay_on"),
 		"borders": _t("ui.menu.region_and_province_borders_on_the_map"),
 		"fight_formation_diagram": _t("ui.menu.show_formation_diagram_in_fights"),
+		"fight_speed": _t("ui.settings.fight_speed"),
 		"outliner_open": _t("ui.menu.outliner_shown"),
 		"spirit_stone_format": _t("ui.menu.spirit_stone_display"),
 		"new_player_hints": _t("ui.menu.new_player_hints"),
@@ -2092,6 +2183,194 @@ func _build_settings() -> void:
 					alert_kind_mute_changed.emit(akind, on)
 			)
 			nr.add_child(mt)
+	_add_reset_defaults_row()
+
+
+## FP-76: the `Reset to Defaults` row under the Settings columns, confirmed in place like Quit.
+func _add_reset_defaults_row() -> void:
+	var rrow := _UI.hbox(_box, 8, "SettingsResetRow")
+	if _armed == "reset_settings":
+		var ask_l := _UI.lbl(rrow, _t("ui.menu.reset_settings_confirm"), 13, null, false, &"", "ResetDefaultsAsk", true)
+		ask_l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var yes_b := _UI.btn(
+			rrow, _t("ui.menu.reset_settings_yes"), reset_settings_to_defaults, "ConfirmResetDefaults", &"CommitButton",
+			Vector2(0, 26), null, _busy, 13
+		)
+		yes_b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var no_b := _UI.btn(
+			rrow, _t("ui.dao_do.cancel"), _disarm, "CancelResetDefaults", &"", Vector2(0, 26), null, false, 13
+		)
+		no_b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		_focus_now.bind(no_b).call_deferred()
+		return
+	var rb := _UI.btn(
+		rrow,
+		_t("ui.menu.reset_settings_defaults"),
+		_arm.bind("reset_settings"),
+		"ResetDefaultsBtn",
+		&"",
+		Vector2(0, 26),
+		{
+			"id": "setting_reset_defaults",
+			"title": _t("ui.menu.reset_settings_defaults"),
+			"summary": _t("ui.menu.reset_settings_defaults_tip")
+		},
+		_busy,
+		13
+	)
+	_set_btn_icon(rb, "sym_time", 16, 6)
+	rb.accessibility_name = _t("ui.menu.reset_settings_defaults")
+
+
+## Restores every [PlayerSettings] key except `locale` to its `ui_windows.json` default (FP-76), writing only the
+## keys that differ (each write emits [signal PlayerSettings.changed] so the screen applies it live), unmutes all
+## [constant MUTABLE_ALERT_KINDS] (emitting [signal alert_kind_mute_changed]), then rebuilds.
+func reset_settings_to_defaults() -> void:
+	if settings == null or _busy:
+		return
+	for key in settings.keys():
+		var k: String = str(key)
+		if k == "locale":
+			continue
+		var d: Dictionary = settings.def(k)
+		if not d.has("default"):
+			continue
+		var dv: Variant = d.get("default")
+		if _setting_matches(settings.value(k), dv):
+			continue
+		settings.set_value(k, dv)
+	var unmuted_kinds: Array[String] = []
+	for pair in MUTABLE_ALERT_KINDS:
+		var akind: String = str(pair[0])
+		if bool(muted_alert_kinds.get(akind, false)):
+			muted_alert_kinds[akind] = false
+			unmuted_kinds.append(akind)
+	for akind in unmuted_kinds:
+		alert_kind_mute_changed.emit(akind, false)
+	_armed = ""
+	_build()
+	show_status(_t("ui.menu.settings_reset_done"))
+
+
+## FP-24: the Credits & Licenses page (reached from the Title and Pause footers): the title, the version, the credits,
+## then the Godot Engine notice ([method Engine.get_license_text]), the shipped third-party notices from
+## [member credits_cfg], Godot's third-party component list ([method Engine.get_copyright_info]) and, on demand, every
+## full license text ([member credits_cfg] `license_texts` plus [method Engine.get_license_info]).
+func _build_credits() -> void:
+	var title_l := _UI.lbl(
+		_box, _t("ui.credits.title_line"), 18, Illustrated.INK, false, &"HeadingLabel", "CreditsTitle", true
+	)
+	title_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var ver: String = str(ProjectSettings.get_setting("application/config/version", "1.0.0")).strip_edges()
+	var ver_l := _UI.lbl(
+		_box, _t("ui.credits.version", {"p0": ver}), 13, Illustrated.SEPIA, false, &"RowLabel", "CreditsVersion", true
+	)
+	ver_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_credits_header("credits", _t("ui.credits.section_credits"), true)
+	_credits_para(_t("ui.credits.line_created"), 13, Illustrated.INK, "CreditsLineCreated")
+	_credits_para(_t("ui.credits.line_engine"), 13, Illustrated.INK, "CreditsLineEngine")
+	_credits_para(_t("ui.credits.line_fonts"), 13, Illustrated.INK, "CreditsLineFonts")
+	_credits_para(_t("ui.credits.line_thanks"), 13, Illustrated.SEPIA, "CreditsLineThanks")
+	_credits_header("licenses", _t("ui.credits.section_licenses"), true)
+	_credits_para(_t("ui.credits.licenses_intro"), 12, Color(Illustrated.INK, 0.85), "CreditsLicensesIntro")
+	_credits_entry("godot", "Godot Engine", "", "MIT", Engine.get_license_text())
+	for e in Array(credits_cfg.get("licenses", [])):
+		if not (e is Dictionary):
+			continue
+		var ed: Dictionary = e
+		var ename: String = str(ed.get("name", "")).strip_edges()
+		if ename == "":
+			continue
+		_credits_entry(
+			_safe_node_suffix(str(ed.get("id", ename))), ename, str(ed.get("notice", "")), str(ed.get("license", "")), ""
+		)
+	var comp_lines: PackedStringArray = PackedStringArray()
+	for info in Engine.get_copyright_info():
+		if not (info is Dictionary):
+			continue
+		var cname: String = str((info as Dictionary).get("name", ""))
+		for part in Array((info as Dictionary).get("parts", [])):
+			if not (part is Dictionary):
+				continue
+			var holders: PackedStringArray = PackedStringArray()
+			for h in (part as Dictionary).get("copyright", []):
+				holders.append(str(h))
+			comp_lines.append(
+				"• %s: %s (%s)" % [cname, "; ".join(holders), str((part as Dictionary).get("license", ""))]
+			)
+	if not comp_lines.is_empty():
+		_credits_header("godot_components", _t("ui.credits.godot_components"), true)
+		_credits_para("\n".join(comp_lines), 11, Color(Illustrated.INK, 0.85), "CreditsGodotComponents")
+	var tb := _UI.btn(
+		_box,
+		_t("ui.credits.hide_full_texts") if _credits_full_open else _t("ui.credits.show_full_texts"),
+		_toggle_credits_full_texts,
+		"CreditsFullTextsToggle",
+		&"",
+		Vector2(0, 28),
+		null,
+		false,
+		13
+	)
+	tb.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	tb.accessibility_name = tb.text
+	_set_btn_icon(tb, "sym_scroll", 16, 6)
+	if not _credits_full_open:
+		return
+	var texts: Variant = credits_cfg.get("license_texts", {})
+	if texts is Dictionary:
+		for tid in (texts as Dictionary):
+			_credits_entry("Text_" + _safe_node_suffix(str(tid)), str(tid), "", "", str((texts as Dictionary)[tid]))
+	var linfo: Dictionary = Engine.get_license_info()
+	for lname in linfo:
+		_credits_entry("GodotText_" + _safe_node_suffix(str(lname)), str(lname), "", "", str(linfo[lname]))
+
+
+func _toggle_credits_full_texts() -> void:
+	var keep: int = _scroll.scroll_vertical
+	_credits_full_open = not _credits_full_open
+	_build()
+	_reset_scroll_pending = false
+	_restore_scroll.bind(keep).call_deferred()
+
+
+func _restore_scroll(v: int) -> void:
+	if visible and _page == "credits":
+		_scroll.scroll_vertical = v
+
+
+func _credits_header(id: String, title: String, add_top_gap: bool) -> void:
+	var wrap := MarginContainer.new()
+	wrap.name = "CreditsSection_" + id
+	wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	wrap.add_theme_constant_override(&"margin_top", 6 if add_top_gap else 0)
+	_box.add_child(wrap)
+	var hdr := _UI.hbox(wrap, 6, "CreditsHeader_" + id, true)
+	hdr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var tl := _UI.lbl(hdr, title.to_upper(), 11, Illustrated.GILT, false, &"RowLabel", "CreditsHeaderLabel_" + id)
+	_UI.ctl(tl, {"sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE})
+	var rule := _UI.filigree_rule(hdr, 6.0, "CreditsDivider_" + id)
+	rule.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+
+
+func _credits_para(text: String, font_sz: int, col: Color, node_name: String) -> Label:
+	var l := _UI.wlbl(_box, text, font_sz, col, &"", node_name, true)
+	l.custom_minimum_size = Vector2(400, 0)
+	return l
+
+
+## One license block: [param title], then its copyright [param notice], its license name and its full [param body].
+func _credits_entry(id: String, title: String, notice: String, license_name: String, body: String) -> void:
+	var col := _UI.vbox(_box, 1, "CreditsEntry_" + id, true)
+	_UI.lbl(col, title, 13, Illustrated.INK, false, &"HeadingLabel", "CreditsEntryTitle_" + id)
+	if notice.strip_edges() != "":
+		var nl := _UI.wlbl(col, notice.strip_edges(), 12, Color(Illustrated.INK, 0.9), &"", "", true)
+		nl.custom_minimum_size = Vector2(400, 0)
+	if license_name.strip_edges() != "":
+		_UI.lbl(col, _t("ui.credits.license_label", {"p0": license_name.strip_edges()}), 12, Illustrated.SEPIA)
+	if body.strip_edges() != "":
+		var bl := _UI.wlbl(col, body.strip_edges(), 11, Color(Illustrated.INK, 0.8), &"", "CreditsEntryBody_" + id, true)
+		bl.custom_minimum_size = Vector2(400, 0)
 
 
 func _add_reset_hints_fallback_row(parent: Control) -> void:

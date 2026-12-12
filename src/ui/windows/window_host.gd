@@ -11,6 +11,7 @@ extends PanelContainer
 ## A window asked for a session command; the map screen runs it as a job and calls [method refresh] after.
 ## Dependency-injected localization runtime (set by MapScreen; falls back to HudReadouts.default_loc()).
 const _UI := preload("res://src/ui/windows/window_ui_helpers.gd")
+const _UiThemeAssets := preload("res://src/ui/theme/ui_theme_assets.gd")
 
 var loc: Loc = null
 
@@ -56,11 +57,16 @@ var default_share: float = 0.33
 ## Reduced-motion flag propagated from PlayerSettings (bypasses entrance fade when true).
 var reduced_motion: bool = false
 
+const EXIT_FADE_SEC: float = 0.10
+
 var _windows: Dictionary = {}  # kind -> GameWindow
 var _history: Array = []  # [{kind, subject, section}]
 var _history_titles: Array[String] = []  # parallel localized titles for dynamic Back/Forward tips
 var _at: int = -1
 var _opener: Control = null
+var _exit_tween: Tween = null
+var _exiting: bool = false
+var _saved_mouse_filter: Control.MouseFilter = Control.MOUSE_FILTER_STOP
 var _header_banner := PanelContainer.new()
 var _back := Button.new()
 var _fwd := Button.new()
@@ -69,6 +75,7 @@ var _win_icon := TextureRect.new()
 var _title := Label.new()
 var _close := Button.new()
 var _holder := MarginContainer.new()
+var _exit_blocker := Control.new()
 
 
 func _init() -> void:
@@ -79,34 +86,19 @@ func _init() -> void:
 	add_child(box)
 	_header_banner.name = "HeaderBanner"
 	_header_banner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var banner_sb: StyleBox = RosewoodTheme.header_ribbon_stylebox()
-	if banner_sb is StyleBoxTexture:
-		banner_sb.content_margin_left = 14.0
-		banner_sb.content_margin_right = 14.0
-		banner_sb.content_margin_top = 5.0
-		banner_sb.content_margin_bottom = 5.0
-	elif banner_sb is StyleBoxFlat:
-		var flat_sb := banner_sb as StyleBoxFlat
-		flat_sb.bg_color = Color("#24150E")
-		flat_sb.border_color = Illustrated.BRASS
-		flat_sb.set_border_width_all(1)
-		flat_sb.border_width_bottom = 2
-		flat_sb.set_corner_radius_all(3)
-		flat_sb.content_margin_left = 8.0
-		flat_sb.content_margin_right = 8.0
-		flat_sb.content_margin_top = 5.0
-		flat_sb.content_margin_bottom = 5.0
-	_header_banner.add_theme_stylebox_override(&"panel", banner_sb)
+	refresh_theme_chrome()
 	box.add_child(_header_banner)
 	var frame := _UI.hbox(_header_banner, 6, "HeaderRow", true)
 	_back.text = "<"
 	_UI.ctl(_back, {"a11y": _t("ui.menu.back"), "tip": _t("ui.host.back_alt")})
 	_style_chrome_button(_back)
+	WindowUiHelpers.set_ui_audio_silent(_back)
 	_back.pressed.connect(back)
 	frame.add_child(_back)
 	_fwd.text = ">"
 	_UI.ctl(_fwd, {"a11y": _t("ui.host.forward"), "tip": _t("ui.host.forward_alt")})
 	_style_chrome_button(_fwd)
+	WindowUiHelpers.set_ui_audio_silent(_fwd)
 	_fwd.pressed.connect(forward)
 	frame.add_child(_fwd)
 	_win_icon_frame.name = "WindowIconFrame"
@@ -134,11 +126,39 @@ func _init() -> void:
 	_close.text = "×"
 	_UI.ctl(_close, {"a11y": _t("ui.focus.close"), "tip": _t("ui.focus.close_esc")})
 	_style_chrome_button(_close)
+	WindowUiHelpers.set_ui_audio_silent(_close)
 	_close.pressed.connect(close_panel)
 	frame.add_child(_close)
 	_holder.clip_contents = false
 	_holder.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	box.add_child(_holder)
+	_exit_blocker.name = "ExitFadeInputBlocker"
+	_exit_blocker.mouse_filter = Control.MOUSE_FILTER_STOP
+	_exit_blocker.focus_mode = Control.FOCUS_NONE
+	_exit_blocker.visible = false
+	add_child(_exit_blocker)
+
+
+## Rebuilds HiDPI-sensitive host chrome (e.g. header ribbon nine-slice when UiScale crosses 1.5x live).
+func refresh_theme_chrome() -> void:
+	var banner_sb: StyleBox = RosewoodTheme.header_ribbon_stylebox()
+	if banner_sb is StyleBoxTexture or banner_sb is _UiThemeAssets.HiDpiNineSliceStyleBox:
+		banner_sb.content_margin_left = 14.0
+		banner_sb.content_margin_right = 14.0
+		banner_sb.content_margin_top = 5.0
+		banner_sb.content_margin_bottom = 5.0
+	elif banner_sb is StyleBoxFlat:
+		var flat_sb := banner_sb as StyleBoxFlat
+		flat_sb.bg_color = Color("#24150E")
+		flat_sb.border_color = Illustrated.BRASS
+		flat_sb.set_border_width_all(1)
+		flat_sb.border_width_bottom = 2
+		flat_sb.set_corner_radius_all(3)
+		flat_sb.content_margin_left = 8.0
+		flat_sb.content_margin_right = 8.0
+		flat_sb.content_margin_top = 5.0
+		flat_sb.content_margin_bottom = 5.0
+	_header_banner.add_theme_stylebox_override(&"panel", banner_sb)
 
 
 ## Styles header chrome icon buttons (<, >, ×) as uniform carved rosewood and antique-brass buttons in all states,
@@ -155,13 +175,26 @@ func register(w: GameWindow) -> void:
 	w.visible = false
 	_holder.add_child(w)
 	var k: String = w.kind()
-	w.action_requested.connect(func(action: String, args: Array): action_requested.emit(k, action, args))
-	w.open_requested.connect(func(kind: String, subject: String, sect: String): open(kind, subject, sect))
+	w.action_requested.connect(
+		func(action: String, args: Array):
+			if not _exiting:
+				action_requested.emit(k, action, args)
+	)
+	w.open_requested.connect(
+		func(kind: String, subject: String, sect: String):
+			if not _exiting:
+				open(kind, subject, sect)
+	)
 	for sig_name in ["tab_selected", "book_selected", "filter_selected"]:
 		if w.has_signal(sig_name):
 			w.connect(sig_name, func(_sub: String): sync_title())
 	if w.has_signal("setting_changed"):
-		w.connect("setting_changed", func(key: String, val: Variant): setting_changed.emit(key, val))
+		w.connect(
+			"setting_changed",
+			func(key: String, val: Variant):
+				if not _exiting:
+					setting_changed.emit(key, val)
+		)
 	if w.has_signal("preferred_width_changed"):
 		w.connect(
 			"preferred_width_changed",
@@ -248,11 +281,13 @@ func window(kind: String) -> GameWindow:
 
 
 func _exit_tree() -> void:
+	_stop_exit_fade()
 	_UI.stop_entrance_fade(self)
 
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_VISIBILITY_CHANGED and (not visible or (is_inside_tree() and not is_visible_in_tree())):
+		_stop_exit_fade()
 		_UI.stop_entrance_fade(self)
 
 
@@ -263,16 +298,50 @@ func _is_reduced_motion() -> bool:
 	return _UI.is_reduced_motion(reduced_motion or child_rm)
 
 
+func _should_animate_exit() -> bool:
+	if EXIT_FADE_SEC <= 0.0 or _is_reduced_motion():
+		return false
+	if _UI.is_headless_runtime() or _UI._is_screenshot_run():
+		return false
+	return is_inside_tree()
+
+
+func _stop_exit_fade() -> void:
+	if _exit_tween != null and _exit_tween.is_valid():
+		_exit_tween.kill()
+	_exit_tween = null
+	_exit_blocker.visible = false
+	if _exiting:
+		_exiting = false
+		mouse_filter = _saved_mouse_filter
+	modulate.a = 1.0
+
+
+func _finish_exit_fade() -> void:
+	_exit_tween = null
+	_exiting = false
+	_exit_blocker.visible = false
+	visible = false
+	modulate.a = 1.0
+	mouse_filter = _saved_mouse_filter
+
+
+## True while the panel is running its 0.10 s exit fade-out (FP-48; ExitFadeInputBlocker blocks ghost clicks on fading buttons).
+func is_exiting() -> bool:
+	return _exiting
+
+
 ## Opens window [param kind] about [param subject], scrolled to [param section]; [param opener] gets focus back on
 ## close (kept from the first open while the host stays open). Returns false when it could not be read.
 func open(kind: String, subject: String = "", section: String = "", opener: Control = null) -> bool:
 	if not _windows.has(kind):
 		unknown_requested.emit(kind, subject, section)
 		return false
-	var was_visible: bool = visible
+	var was_visible: bool = visible and not _exiting
 	if not _show(kind, subject, section):
 		return false
-	if not visible or opener != null:
+	_stop_exit_fade()
+	if not was_visible or opener != null:
 		_opener = opener if opener != null else _opener
 	# History: drop forward entries, then append (a repeat of the current entry only updates its section).
 	var entry := {"kind": kind, "subject": subject, "section": section}
@@ -309,6 +378,7 @@ func open(kind: String, subject: String = "", section: String = "", opener: Cont
 func open_view(kind: String, v: Dictionary, section: String = "", opener: Control = null) -> bool:
 	if not _windows.has(kind) or v.is_empty():
 		return false
+	_stop_exit_fade()
 	_UI.stop_entrance_fade(self)
 	for k in _windows:
 		(_windows[k] as Control).visible = k == kind
@@ -338,7 +408,7 @@ func open_view(kind: String, v: Dictionary, section: String = "", opener: Contro
 
 ## Re-reads and rebuilds the current window in place (after a job); keeps its scroll position.
 func refresh() -> void:
-	if not visible or _at < 0:
+	if not visible or _exiting or _at < 0:
 		return
 	var e: Dictionary = _history[_at]
 	var w: GameWindow = _windows[e.kind]
@@ -349,6 +419,8 @@ func refresh() -> void:
 
 ## Steps back in the history.
 func back() -> void:
+	if _exiting:
+		return
 	if _at > 0:
 		var prev_e: Dictionary = _history[_at]
 		navigating_away.emit(str(prev_e.kind), str(prev_e.subject))
@@ -358,6 +430,8 @@ func back() -> void:
 
 ## Steps forward in the history.
 func forward() -> void:
+	if _exiting:
+		return
 	if _at < _history.size() - 1:
 		var prev_e: Dictionary = _history[_at]
 		navigating_away.emit(str(prev_e.kind), str(prev_e.subject))
@@ -365,21 +439,43 @@ func forward() -> void:
 		_step()
 
 
-## Closes the host and returns focus to the opener.
+## Closes the host and returns focus to the opener (0.10 s fade in live interactive play;
+## strictly 0 ms instant under reduced_motion, headless, or screenshot runs — FP-48).
 func close_panel() -> void:
-	_UI.stop_entrance_fade(self)
-	if not visible:
+	if not visible or _exiting:
 		return
-	visible = false
+	_UI.stop_entrance_fade(self)
 	if _opener != null and is_instance_valid(_opener) and _opener.is_inside_tree() and _opener.is_visible_in_tree():
 		_opener.grab_focus()
+	elif is_inside_tree() and get_viewport() != null:
+		var foc: Control = get_viewport().gui_get_focus_owner()
+		if owns(foc):
+			foc.release_focus()
 	_opener = null
+	if not _should_animate_exit():
+		visible = false
+		closed.emit()
+		return
+	# ExitFadeInputBlocker (MOUSE_FILTER_STOP) sits on top during the 0.10 s fade to block ghost clicks on fading buttons.
+	_saved_mouse_filter = mouse_filter
+	_exiting = true
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_exit_blocker.visible = true
+	move_child(_exit_blocker, get_child_count() - 1)
 	closed.emit()
+	if not _exiting:
+		return
+	_exit_tween = create_tween()
+	_exit_tween.tween_property(self, "modulate:a", 0.0, EXIT_FADE_SEC).set_trans(Tween.TRANS_CUBIC).set_ease(
+		Tween.EASE_IN
+	)
+	_exit_tween.tween_callback(_finish_exit_fade)
 
 
 ## Clears navigation history, opener focus target, and all cached window views on Load / New Game.
 func reset_session() -> void:
-	var was_open: bool = visible
+	var was_open: bool = visible and not _exiting
+	_stop_exit_fade()
 	_UI.stop_entrance_fade(self)
 	visible = false
 	_opener = null
@@ -402,7 +498,7 @@ func reset_session() -> void:
 
 ## The shown window's kind ("" when closed).
 func current_kind() -> String:
-	return str(_history[_at].kind) if visible and _at >= 0 else ""
+	return str(_history[_at].kind) if (visible and not _exiting and _at >= 0) else ""
 
 
 ## The shown window (null when closed).
@@ -428,7 +524,7 @@ func show_reply(lines: Array) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not visible or not (event is InputEventKey or event is InputEventMouseButton) or not event.is_pressed():
+	if not visible or _exiting or not (event is InputEventKey or event is InputEventMouseButton) or not event.is_pressed():
 		return
 	if event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
@@ -453,6 +549,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _step() -> void:
+	_stop_exit_fade()
 	var e: Dictionary = _history[_at]
 	if not _show(str(e.kind), str(e.subject), str(e.section)):
 		var w: GameWindow = _windows[e.kind]

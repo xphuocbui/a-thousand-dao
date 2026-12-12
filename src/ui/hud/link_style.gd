@@ -29,6 +29,17 @@ static func set_fonts(bold: Font, italic: Font) -> void:
 	_fonts = {}
 
 
+## Okabe-Ito red-green colourblind overrides for person relations and item rarity links.
+const CB_OVERRIDES_WOOD := {
+	"person": {"friend": "#5EC2F5", "hostile": "#FF9E44"},
+	"item": {"2": "#5EC2F5", "3": "#4FA3FF", "4": "#C49BFF", "5": "#F0C946", "6": "#FF7B29"},
+}
+const CB_OVERRIDES_PAPER := {
+	"person": {"friend": "#1B5A8C", "hostile": "#8F3500"},
+	"item": {"2": "#1B5A8C", "3": "#2E3A87", "4": "#6C2B8A", "5": "#6E4600", "6": "#8F2600"},
+}
+
+
 ## The style of [param kind] (one of [constant KINDS]; unknown kinds read as "term") with an optional [param variant]:
 ## a key of the kind's "colours" table (a relation, a rarity) or a colour given directly as "#RRGGBB" (a sect's own
 ## colour). Returns {colour: Color or null (keep the theme's), bold: bool, italic: bool}.
@@ -45,6 +56,11 @@ static func style_of(kind: String, variant: String = "", surface: String = "wood
 		hex = variant
 	elif variant != "" and table.has(variant):
 		hex = str(table[variant])
+	if UiSymbols.is_colourblind() and not variant.begins_with("#") and variant != "":
+		var cb_tbl: Dictionary = CB_OVERRIDES_PAPER if surface == "paper" else CB_OVERRIDES_WOOD
+		var cb_kind: Dictionary = Dictionary(cb_tbl.get(name, {}))
+		if cb_kind.has(variant):
+			hex = str(cb_kind[variant])
 	return {"colour": Color.html(hex) if hex != "" and Color.html_is_valid(hex) else null,
 		"bold": bool(k.get("bold", false)), "italic": bool(k.get("italic", false))}
 

@@ -109,9 +109,10 @@ func refresh_locale() -> void:
 		super.refresh_locale()
 
 
-## Localized title for the Continue-mode Succession screen.
-func window_title(_v: Dictionary) -> String:
-	return _t("ui.succession.root_title")
+## Localized title for the Continue-mode Succession screen (or Ascension chronicle on `Phi Thăng`).
+func window_title(v: Dictionary) -> String:
+	var is_asc: bool = bool(v.get("ascended", false)) or str(v.get("cause", "")) == "ascended"
+	return _t("ui.succession.ascended_title") if is_asc else _t("ui.succession.root_title")
 
 
 ## Preferred parchment column width (`900` compact, `1440` widescreen).
@@ -534,8 +535,13 @@ func _build_sticky_header() -> void:
 
 
 func _build_epitaph_and_karma(parent: Control, v: Dictionary) -> void:
+	var is_asc: bool = bool(v.get("ascended", false)) or str(v.get("cause", "")) == "ascended"
 	var box: VBoxContainer = section_in(
-		parent, "epitaph", _t("ui.succession.epitaph_scroll"), true, "sym_karma"
+		parent,
+		"epitaph",
+		_t("ui.succession.ascended_scroll") if is_asc else _t("ui.succession.epitaph_scroll"),
+		true,
+		"sym_karma"
 	)
 	box.get_parent().name = "EpitaphScroll"
 	var ep_text: String = str(v.get("epitaph", "")).strip_edges()
@@ -584,6 +590,22 @@ func _build_epitaph_and_karma(parent: Control, v: Dictionary) -> void:
 	if dead_nm != "":
 		var head_s: String = ("%s · %s" % [dead_nm, dead_realm_s]) if dead_realm_s != "" else dead_nm
 		_UI.wlbl(center, head_s, 15, Illustrated.BRASS, &"HeadingLabel", "MemorialDeceasedName", true)
+	if is_asc:
+		var asc_bonus_n: int = maxi(0, int(v.get("ascension_karma_bonus", 0)))
+		var asc_banner_s: String = (
+			_t("ui.succession.ascended_banner", {"p0": asc_bonus_n})
+			if asc_bonus_n > 0
+			else _t("ui.succession.ascended_banner_plain")
+		)
+		_UI.wlbl(
+			center,
+			asc_banner_s,
+			14 if compact else 15,
+			Color("#F4D47C"),
+			&"HeadingLabel",
+			"AscensionBanner",
+			true
+		)
 	_UI.wlbl(center, shown_ep, 14 if compact else 15, Illustrated.BONE, &"", "EpitaphText", true)
 	_UI.filigree_rule(center, 8.0, "MemorialFiligree")
 
@@ -868,7 +890,7 @@ func _build_rebirth_section(parent: Control, v: Dictionary) -> void:
 			str(g_pair[1]),
 			Callable(),
 			"RebirthGender_" + gid,
-			&"CommitButton" if _rebirth_gender == gid else &"TextButton"
+			&"CommitButton" if _rebirth_gender == gid else &""
 		)
 		gb.accessibility_name = _t("ui.succession.gender", {"p0": str(g_pair[1])})
 		gb.pressed.connect(
@@ -888,7 +910,7 @@ func _build_rebirth_section(parent: Control, v: Dictionary) -> void:
 			str(bm_pair[1]),
 			Callable(),
 			"BirthMode_" + bmid,
-			&"CommitButton" if _rebirth_birth_mode == bmid else &"TextButton"
+			&"CommitButton" if _rebirth_birth_mode == bmid else &""
 		)
 		_UI.ctl(
 			bmb,

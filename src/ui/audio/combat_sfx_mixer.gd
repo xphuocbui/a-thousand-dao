@@ -252,7 +252,7 @@ func play_ward_event(ward_id: String, event_kind: String) -> Dictionary:
 	if stem == "":
 		stem = str(ward_def.get(stem_key, "")).strip_edges()
 	if stem == "":
-		stem = "combat/ward_%s" % kind
+		stem = "combat/ward/%s_shell_phys" % kind
 	var base_pitch: float = _safe_pitch(float(ward_def.get("pitch_scale", 1.0)))
 	var gain_db: float = _safe_gain_db(float(ward_def.get("gain_db", 0.0)))
 	var priority: int = 28 if kind == "shatter" else (15 if kind == "raise" else 13)
@@ -461,9 +461,9 @@ func resolve_companion_key(
 
 
 ## Schedules an audible combat mechanic or Sprint 5 HUD telegraph sting using existing shipped
-## combat stems (`cull`, `empower`, `dipper_7`, `cleanse`, `reflect`, `heal`, `combo_step`,
-## `death_refusal_trigger`, `escape`). Respects the `6`-voice cap, anti-spam cooldown, speed
-## compression, mute, and scrub-safety silence. Returns a structured telemetry dictionary.
+## combat stems (`cull`, `empower`, `dipper_7`, `cleanse`, `reflect`, `heal`, `belt_pill`,
+## `combo_step`, `death_refusal_trigger`, `escape`). Respects the `6`-voice cap, anti-spam
+## cooldown, speed compression, mute, and scrub-safety silence. Returns a structured telemetry dictionary.
 func play_mechanic_cue(kind: String) -> Dictionary:
 	var raw_key: String = kind.strip_edges().to_lower()
 	if _scrubbing:
@@ -531,6 +531,13 @@ func play_mechanic_cue(kind: String) -> Dictionary:
 			gain_db = -5.0
 			tier = 1
 			role = "elem"
+		"belt_pill", "combat_belt_pill":
+			canon_key = "belt_pill"
+			stem = "craft_pill/craft_pill"
+			base_pitch = 1.08
+			gain_db = -2.0
+			tier = 1
+			role = "resonance"
 		"combo_step", "combo", "step":
 			canon_key = "combo_step"
 			stem = "combat/elem/metal_shing"
@@ -1550,17 +1557,215 @@ static func _layer_priority(tier: int, role: String) -> int:
 	return clampi(tier, 0, 3) * 10 + role_bonus
 
 
+static func _fallback_elem_stem(elem_slug: String) -> String:
+	match elem_slug:
+		"fire":
+			return "combat/elem/fire_flare"
+		"wood":
+			return "combat/elem/wood_bloom"
+		"water":
+			return "combat/elem/water_surge"
+		"earth":
+			return "combat/elem/earth_crack"
+		"metal":
+			return "combat/elem/metal_shing"
+		"ice":
+			return "combat/elem/ice_freeze"
+		"wind":
+			return "combat/elem/wind_gust"
+		"thunder":
+			return "combat/elem/lightning_arc"
+		"chaos":
+			return "combat/elem/chaos_warp"
+		"soul":
+			return "combat/elem/soul_wail"
+		_:
+			return "combat/elem/phys_whoosh"
+
+
+static func _fallback_impact_stem(elem_slug: String) -> String:
+	match elem_slug:
+		"fire":
+			return "combat/impact/fire_burst"
+		"wood":
+			return "combat/impact/palm_thud"
+		"water":
+			return "combat/impact/water_splash"
+		"earth":
+			return "combat/impact/stone_crush"
+		"metal":
+			return "combat/impact/slash_cut"
+		"ice":
+			return "combat/impact/ice_shatter"
+		"wind":
+			return "combat/impact/slash_cut"
+		"thunder":
+			return "combat/impact/lightning_crack"
+		"chaos":
+			return "combat/impact/seal_thump"
+		"soul":
+			return "combat/impact/soul_rend"
+		_:
+			return "combat/impact/slash_cut"
+
+
+static func _fallback_resonance_stem(elem_slug: String) -> String:
+	match elem_slug:
+		"thunder":
+			return "combat/resonance/thunder_roll"
+		"earth":
+			return "combat/resonance/earth_tremor"
+		"ice":
+			return "combat/resonance/frost_echo"
+		"wind":
+			return "combat/resonance/wind_howl"
+		"fire":
+			return "combat/resonance/phoenix_cry"
+		"metal":
+			return "combat/resonance/sword_hum"
+		"chaos", "soul":
+			return "combat/resonance/void_drone"
+		"wood", "water":
+			return "combat/resonance/jade_chime"
+		_:
+			return "combat/resonance/bronze_gong"
+
+
+static func _has_word_token(hay: String, token: String) -> bool:
+	var norm: String = hay.replace("-", " ").replace("_", " ").replace("/", " ").replace(":", " ")
+	for part in norm.split(" ", false):
+		if part == token:
+			return true
+	return false
+
+
+## Resolves weapon-family basic-attack stems (`cast`, `impact`, `cast_pitch`, `impact_pitch`)
+## from [param meta] (`weapon_class`, `weapon_kind`, `weapon`, `weapon_tags`) using shipped combat stems.
+static func _resolve_weapon_basic_stems(meta: Dictionary) -> Dictionary:
+	var tokens: Array[String] = []
+	for k in ["weapon_class", "weapon_kind", "weapon"]:
+		var raw_v: Variant = meta.get(k, null)
+		if raw_v is String and str(raw_v).strip_edges() != "":
+			tokens.append(str(raw_v).strip_edges().to_lower())
+		elif raw_v is Dictionary:
+			var wd: Dictionary = raw_v as Dictionary
+			for wk in ["weapon_class", "kind", "class", "id", "name"]:
+				var wv: String = str(wd.get(wk, "")).strip_edges().to_lower()
+				if wv != "":
+					tokens.append(wv)
+			var wt_raw: Variant = wd.get("tags", [])
+			if wt_raw is Array:
+				for wt in wt_raw as Array:
+					var wts: String = str(wt).strip_edges().to_lower()
+					if wts != "":
+						tokens.append(wts)
+	for tk in ["weapon_tags", "tags"]:
+		var raw_t: Variant = meta.get(tk, null)
+		if raw_t is Array:
+			for it in raw_t as Array:
+				var ts: String = str(it).strip_edges().to_lower()
+				if ts != "":
+					tokens.append(ts)
+		elif raw_t is String and str(raw_t).strip_edges() != "":
+			tokens.append(str(raw_t).strip_edges().to_lower())
+	var hay: String = " ".join(tokens)
+	if hay != "":
+		for kw in ["spear", "lance", "pike", "bow", "arrow", "needle", "dagger", "dart", "thuong"]:
+			if _has_word_token(hay, kw):
+				return {
+					"cast": "combat/cast/spear_thrust",
+					"impact": "combat/impact/pierce_stab",
+					"cast_pitch": 1.04,
+					"impact_pitch": 1.04,
+				}
+		for kw in ["staff", "polearm", "quarterstaff", "rod", "club", "blunt", "hammer", "mace", "halberd", "con"]:
+			if _has_word_token(hay, kw):
+				return {
+					"cast": "combat/cast/heavy_swing",
+					"impact": "combat/impact/seal_thump",
+					"cast_pitch": 0.94,
+					"impact_pitch": 0.92,
+				}
+		for kw in ["saber", "sabre", "cleaver", "broadblade", "axe", "heavy", "dao"]:
+			if _has_word_token(hay, kw):
+				return {
+					"cast": "combat/cast/blade_draw",
+					"impact": "combat/impact/heavy_cleave",
+					"cast_pitch": 0.92,
+					"impact_pitch": 0.95,
+				}
+		for kw in ["sword", "blade", "rapier", "kiem"]:
+			if _has_word_token(hay, kw):
+				return {
+					"cast": "combat/cast/sword_whip",
+					"impact": "combat/impact/slash_cut",
+					"cast_pitch": 1.04,
+					"impact_pitch": 1.04,
+				}
+		for kw in ["unarmed", "palm", "fist", "claw", "hand", "chuong", "quyen"]:
+			if _has_word_token(hay, kw):
+				return {
+					"cast": "combat/cast/palm_gather",
+					"impact": "combat/impact/palm_thud",
+					"cast_pitch": 1.0,
+					"impact_pitch": 1.0,
+				}
+		for kw in ["guqin", "zither", "lute", "flute", "instrument", "qin"]:
+			if _has_word_token(hay, kw):
+				return {
+					"cast": "combat/cast/guqin_pluck",
+					"impact": "combat/impact/guqin_chord",
+					"cast_pitch": 1.0,
+					"impact_pitch": 1.0,
+				}
+		for kw in ["chain", "whip", "rope"]:
+			if _has_word_token(hay, kw):
+				return {
+					"cast": "combat/cast/chain_rattle",
+					"impact": "combat/impact/chain_clank",
+					"cast_pitch": 1.0,
+					"impact_pitch": 1.0,
+				}
+		for kw in ["talisman", "seal", "brush", "fan", "scroll"]:
+			if _has_word_token(hay, kw):
+				return {
+					"cast": "combat/cast/talisman_snap",
+					"impact": "combat/impact/prism_chime",
+					"cast_pitch": 1.02,
+					"impact_pitch": 1.0,
+				}
+	return {
+		"cast": "combat/cast/blade_draw",
+		"impact": "combat/impact/slash_cut",
+		"cast_pitch": 1.0,
+		"impact_pitch": 1.0,
+	}
+
+
 static func _build_fallback_art_recipe(art_id: String, meta: Dictionary) -> Dictionary:
 	var tier: int = clampi(int(meta.get("tier", 0)), 0, 3)
-	var element: String = str(meta.get("element", "physical")).strip_edges().to_lower()
-	if element == "":
-		element = "physical"
+	var raw_elem: String = str(meta.get("element", "phys")).strip_edges().to_lower()
+	if raw_elem == "":
+		raw_elem = "phys"
+	var elem_slug: String = _normalize_elem_slug(raw_elem)
+	var weapon_stems: Dictionary = _resolve_weapon_basic_stems(meta)
+	var use_weapon_impact: bool = (
+		art_id == "basic_attack" or elem_slug == "phys" or elem_slug == "physical"
+	)
+	var cast_stem: String = str(weapon_stems.get("cast", "combat/cast/blade_draw"))
+	var cast_pitch: float = float(weapon_stems.get("cast_pitch", 1.0))
+	var impact_stem: String = (
+		str(weapon_stems.get("impact", "combat/impact/slash_cut"))
+		if use_weapon_impact
+		else _fallback_impact_stem(elem_slug)
+	)
+	var impact_pitch: float = float(weapon_stems.get("impact_pitch", 1.0)) if use_weapon_impact else 1.0
 	var layers: Array[Dictionary] = [
 		{
 			"role": "cast",
-			"stem": "combat/cast_basic",
+			"stem": cast_stem,
 			"delay_ms": 0,
-			"pitch_scale": 1.0,
+			"pitch_scale": cast_pitch,
 			"gain_db": -2.0,
 			"lowpass_hz": 0.0,
 		},
@@ -1569,7 +1774,7 @@ static func _build_fallback_art_recipe(art_id: String, meta: Dictionary) -> Dict
 		layers.append(
 			{
 				"role": "elem",
-				"stem": "combat/elem_%s" % element,
+				"stem": _fallback_elem_stem(elem_slug),
 				"delay_ms": 30,
 				"pitch_scale": 1.0,
 				"gain_db": -1.5,
@@ -1579,9 +1784,9 @@ static func _build_fallback_art_recipe(art_id: String, meta: Dictionary) -> Dict
 	layers.append(
 		{
 			"role": "impact",
-			"stem": "combat/impact_%s" % element,
+			"stem": impact_stem,
 			"delay_ms": 60,
-			"pitch_scale": 1.0,
+			"pitch_scale": impact_pitch,
 			"gain_db": 0.0,
 			"lowpass_hz": 0.0,
 		}
@@ -1590,7 +1795,7 @@ static func _build_fallback_art_recipe(art_id: String, meta: Dictionary) -> Dict
 		layers.append(
 			{
 				"role": "resonance",
-				"stem": "combat/resonance_heavy",
+				"stem": _fallback_resonance_stem(elem_slug),
 				"delay_ms": 110,
 				"pitch_scale": 0.95,
 				"gain_db": -1.0,
@@ -1600,7 +1805,7 @@ static func _build_fallback_art_recipe(art_id: String, meta: Dictionary) -> Dict
 	return {
 		"art_id": art_id,
 		"tier": tier,
-		"element": element,
+		"element": elem_slug,
 		"hero_clip": "",
 		"music_duck_db": TIER3_DUCK_DB_NORMAL if tier >= 3 else 0.0,
 		"music_duck_ms": DEFAULT_TIER3_DUCK_MS if tier >= 3 else 0,
@@ -1611,14 +1816,14 @@ static func _build_fallback_art_recipe(art_id: String, meta: Dictionary) -> Dict
 static func _build_fallback_tribulation_recipe() -> Dictionary:
 	return {
 		"tier": 3,
-		"element": "lightning",
-		"hero_clip": "combat/hero_tribulation_strike",
+		"element": "thunder",
+		"hero_clip": "combat/hero/tribulation_strike",
 		"music_duck_db": TIER3_DUCK_DB_NORMAL,
 		"music_duck_ms": 1000,
 		"layers": [
 			{
 				"role": "cast",
-				"stem": "combat/cast_tribulation",
+				"stem": "combat/cast/qi_channel",
 				"delay_ms": 0,
 				"pitch_scale": 0.95,
 				"gain_db": -1.0,
@@ -1626,7 +1831,7 @@ static func _build_fallback_tribulation_recipe() -> Dictionary:
 			},
 			{
 				"role": "elem",
-				"stem": "combat/elem_lightning",
+				"stem": "combat/elem/lightning_crackle",
 				"delay_ms": 35,
 				"pitch_scale": 1.0,
 				"gain_db": 0.0,
@@ -1634,7 +1839,7 @@ static func _build_fallback_tribulation_recipe() -> Dictionary:
 			},
 			{
 				"role": "impact",
-				"stem": "combat/impact_tribulation",
+				"stem": "combat/impact/lightning_crack",
 				"delay_ms": 80,
 				"pitch_scale": 0.92,
 				"gain_db": 0.0,
@@ -1642,7 +1847,7 @@ static func _build_fallback_tribulation_recipe() -> Dictionary:
 			},
 			{
 				"role": "resonance",
-				"stem": "combat/resonance_thunder",
+				"stem": "combat/resonance/thunder_roll",
 				"delay_ms": 140,
 				"pitch_scale": 0.88,
 				"gain_db": -1.5,

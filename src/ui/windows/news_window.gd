@@ -685,13 +685,13 @@ static func _filter_icon_id(fid: String) -> String:
 
 static func _season_icon_id(season_idx: int, season_text: String = "") -> String:
 	var low: String = season_text.to_lower()
-	if low.contains("spring") or low.contains("xuân") or low.contains("xuan"):
+	if low.contains("spring") or low.contains("xuân") or low.contains("xuan") or low.contains("春"):
 		return "season_spring"
-	if low.contains("summer") or low.contains("hạ") or low.contains("ha"):
+	if low.contains("summer") or low.contains("hạ") or low.contains("ha") or low.contains("夏"):
 		return "season_summer"
-	if low.contains("autumn") or low.contains("fall") or low.contains("thu"):
+	if low.contains("autumn") or low.contains("fall") or low.contains("thu") or low.contains("秋"):
 		return "season_autumn"
-	if low.contains("winter") or low.contains("đông") or low.contains("dong"):
+	if low.contains("winter") or low.contains("đông") or low.contains("dong") or low.contains("冬"):
 		return "season_winter"
 	const SEASON_IDS := ["season_spring", "season_summer", "season_autumn", "season_winter"]
 	return SEASON_IDS[posmod(season_idx, 4)]
@@ -702,22 +702,31 @@ static func _news_category_icon_id(ev: Dictionary, is_major: bool, text: String,
 	var ev_type: String = str(ev.get("type", "")).to_lower()
 	var cat_s: String = str(ev.get("category", data.get("category", data.get("kind", "")))).to_lower()
 	var blob: String = TextNorm.fold(ev_type + " " + cat_s + " " + text + " " + narration)
+	var raw_zh: String = text + " " + narration
 	if (
 		blob.contains("duel") or blob.contains("combat") or blob.contains("fight") or blob.contains("war")
 		or blob.contains("giao dau") or blob.contains("chien") or blob.contains("tu vong")
 		or blob.contains("slain") or blob.contains("ambush") or blob.contains("spared") or blob.contains("tha mang")
+		or raw_zh.contains("决斗") or raw_zh.contains("交手") or raw_zh.contains("战斗") or raw_zh.contains("切磋")
+		or raw_zh.contains("开战") or raw_zh.contains("大战") or raw_zh.contains("伏击") or raw_zh.contains("阵亡")
+		or raw_zh.contains("身陨") or raw_zh.contains("陨落") or raw_zh.contains("斩杀") or raw_zh.contains("饶命")
 	):
 		return "status_combat"
 	if (
 		blob.contains("market") or blob.contains("trade") or blob.contains("price") or blob.contains("auction")
 		or blob.contains("gia ") or blob.contains("thuong") or blob.contains("duoc lieu")
 		or blob.contains("linh thao") or blob.contains("dau gia") or blob.contains("mua ban")
+		or raw_zh.contains("坊市") or raw_zh.contains("商市") or raw_zh.contains("交易") or raw_zh.contains("市价")
+		or raw_zh.contains("拍卖") or raw_zh.contains("灵草") or raw_zh.contains("灵药") or raw_zh.contains("丹药")
+		or raw_zh.contains("买卖") or raw_zh.contains("物价") or raw_zh.contains("奇宝")
 	):
 		return "bubble_market"
 	if (
 		cat_s == FILTER_SECTS
 		or blob.contains("sect") or blob.contains("tong mon") or blob.contains("phai")
 		or blob.contains("truong lao") or blob.contains("mon chu") or blob.contains("de tu")
+		or raw_zh.contains("宗门") or raw_zh.contains("门派") or raw_zh.contains("长老") or raw_zh.contains("掌门")
+		or raw_zh.contains("宗主") or raw_zh.contains("弟子") or raw_zh.contains("大宗") or raw_zh.contains("世家")
 	):
 		return "win_sect"
 	if is_major:

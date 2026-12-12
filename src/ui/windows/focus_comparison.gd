@@ -316,6 +316,168 @@ func refresh_locale() -> void:
 		open(_last_options, keep_sel, _last_check_focus_reason)
 
 
+## Updates a single option card's title, note, enabled state, and delta chips in place without closing or rebuilding
+## the modal (e.g. FP-29 Closed-Door Retreat duration pills updating gain/upkeep/risk preview live).
+func update_option_preview(option_id: String, updated_opt: Dictionary) -> bool:
+	if not _cards.has(option_id):
+		return false
+	var entry: Dictionary = _cards[option_id]
+	var card: PanelContainer = entry.card
+	var content: VBoxContainer = entry.content
+	var btn: Button = entry.button
+	if card == null or not is_instance_valid(card) or content == null or not is_instance_valid(content):
+		return false
+	var merged: Dictionary = {}
+	var opt_idx: int = -1
+	for i in _last_options.size():
+		if _last_options[i] is Dictionary and str((_last_options[i] as Dictionary).get("id", "")) == option_id:
+			merged = (_last_options[i] as Dictionary).duplicate(true)
+			opt_idx = i
+			break
+	merged.merge(updated_opt, true)
+	if opt_idx >= 0:
+		_last_options[opt_idx] = merged.duplicate(true)
+	var enabled: bool = bool(merged.get("enabled", entry.enabled))
+	entry.enabled = enabled
+	if not enabled:
+		entry.hovered = false
+	_cards[option_id] = entry
+	var label_text: String = str(merged.get("label", option_id))
+	var note_text: String = str(merged.get("note", ""))
+	var reason_text: String = str(merged.get("reason", ""))
+	var is_current: bool = option_id != "" and option_id == _current_id
+	var emblem_frame: PanelContainer = card.find_child("OptionEmblemFrame", true, false) as PanelContainer
+	if emblem_frame != null:
+		var ef_bg: Color = Color("#24150E") if enabled else Color("#3B2E22")
+		var ef_bd: Color = Illustrated.BRASS if enabled else Illustrated.BRASS_DIM
+		emblem_frame.add_theme_stylebox_override(&"panel", _UI.sb(ef_bg, ef_bd, 1, 3, 1.0, 1.0))
+	var emblem_ic: TextureRect = card.find_child("OptionEmblem", true, false) as TextureRect
+	if emblem_ic != null:
+		emblem_ic.modulate = Color.WHITE if enabled else Color(1.0, 1.0, 1.0, 0.55)
+	var title_lbl: Label = card.find_child("OptionTitle", true, false) as Label
+	if title_lbl != null:
+		if merged.has("label"):
+			title_lbl.text = label_text
+		title_lbl.add_theme_color_override(&"font_color", TONE_INK if enabled else RosewoodTheme.DISABLED_PAPER_INK)
+	var note_lbl: Label = card.find_child("OptionNote", true, false) as Label
+	if note_lbl != null:
+		if merged.has("note"):
+			note_lbl.text = note_text
+		note_lbl.add_theme_color_override(
+			&"font_color", Color(TONE_INK, 0.82) if enabled else RosewoodTheme.DISABLED_PAPER_INK
+		)
+	var insert_at: int = -1
+	var old_flow: Node = content.get_node_or_null("OptionDeltas")
+	if old_flow != null:
+		insert_at = old_flow.get_index()
+		content.remove_child(old_flow)
+		old_flow.queue_free()
+	else:
+		var note_node: Node = content.get_node_or_null("OptionNote")
+		var hdr_node: Node = content.get_node_or_null("CardHeader")
+		if note_node != null:
+			insert_at = note_node.get_index() + 1
+		elif hdr_node != null:
+			insert_at = hdr_node.get_index() + 1
+	var deltas: Array = _option_deltas(merged, enabled, _loc())
+	if not deltas.is_empty():
+		var flow := _UI.hflow(null, 6, 4, "OptionDeltas")
+		_UI.ctl(
+			flow,
+			{"min": Vector2(CARD_TEXT_WIDTH, 0), "sfh": Control.SIZE_EXPAND_FILL, "mf": Control.MOUSE_FILTER_IGNORE}
+		)
+		for i in deltas.size():
+			var d: Dictionary = deltas[i]
+			flow.add_child(
+				_make_delta_chip(
+					i, str(d.get("text", "")), str(d.get("tone", "ink")), enabled, str(d.get("icon", ""))
+				)
+			)
+		content.add_child(flow)
+		if insert_at >= 0 and insert_at < content.get_child_count():
+			content.move_child(flow, insert_at)
+	var old_reason: Node = content.get_node_or_null("OptionReasonRow")
+	if enabled:
+		if old_reason != null:
+			content.remove_child(old_reason)
+			old_reason.queue_free()
+		if card.has_meta(TooltipLayer.META):
+			card.remove_meta(TooltipLayer.META)
+		if btn != null and is_instance_valid(btn):
+			btn.disabled = false
+			btn.text = _t("ui.focus.selected") if _selected == option_id else _t("ui.focus.select")
+			btn.accessibility_name = (
+				label_text
+				+ ((", " + _t("ui.focus.current")) if is_current else "")
+				+ ((", " + note_text) if note_text != "" else "")
+			)
+			if btn.has_meta(TooltipLayer.META):
+				btn.remove_meta(TooltipLayer.META)
+	else:
+		if reason_text != "":
+			if old_reason != null:
+				var r_lbl: Label = old_reason.find_child("OptionReason", true, false) as Label
+				if r_lbl != null:
+					r_lbl.text = reason_text
+			else:
+				var reason_row := _build_option_reason_row(reason_text)
+				var reason_insert_at: int = -1
+				var deltas_node: Node = content.get_node_or_null("OptionDeltas")
+				var note_node2: Node = content.get_node_or_null("OptionNote")
+				var hdr_node2: Node = content.get_node_or_null("CardHeader")
+				if deltas_node != null:
+					reason_insert_at = deltas_node.get_index() + 1
+				elif note_node2 != null:
+					reason_insert_at = note_node2.get_index() + 1
+				elif hdr_node2 != null:
+					reason_insert_at = hdr_node2.get_index() + 1
+				content.add_child(reason_row)
+				if reason_insert_at >= 0 and reason_insert_at < content.get_child_count():
+					content.move_child(reason_row, reason_insert_at)
+			TooltipLayer.set_tip(card, {"title": label_text, "summary": reason_text})
+		else:
+			if old_reason != null:
+				content.remove_child(old_reason)
+				old_reason.queue_free()
+			if card.has_meta(TooltipLayer.META):
+				card.remove_meta(TooltipLayer.META)
+		if btn != null and is_instance_valid(btn):
+			btn.disabled = true
+			btn.text = _t("ui.centre.unavailable")
+			btn.accessibility_name = "%s: %s" % [label_text, reason_text] if reason_text != "" else label_text
+			if reason_text != "":
+				TooltipLayer.set_tip(btn, {"title": label_text, "summary": reason_text})
+			elif btn.has_meta(TooltipLayer.META):
+				btn.remove_meta(TooltipLayer.META)
+		if _selected == option_id:
+			if btn != null and is_instance_valid(btn):
+				btn.set_pressed_no_signal(false)
+			_selected = ""
+			var next_id: String = ""
+			for raw_opt in _last_options:
+				if raw_opt is Dictionary:
+					var cand_id: String = str((raw_opt as Dictionary).get("id", ""))
+					if cand_id != "" and _cards.has(cand_id) and bool(_cards[cand_id].enabled):
+						next_id = cand_id
+						break
+			if next_id == "":
+				for cand_k in _cards:
+					var cand_s: String = str(cand_k)
+					if bool(_cards[cand_s].enabled):
+						next_id = cand_s
+						break
+			if next_id != "":
+				_selected = next_id
+				var next_btn: Button = _cards[next_id].button
+				if next_btn != null and is_instance_valid(next_btn):
+					next_btn.set_pressed_no_signal(true)
+			_confirm.disabled = (_selected == "")
+	_refresh_card_styles()
+	fit_height(_layout_h)
+	_refit_current.call_deferred()
+	return true
+
+
 ## The option id currently selected ("" when none).
 func selected_id() -> String:
 	return _selected
@@ -463,34 +625,42 @@ func _build_option_card(o: Dictionary, id: String, enabled: bool, is_current: bo
 			+ ((", " + _t("ui.focus.current")) if is_current else "")
 			+ ((", " + note_text) if note_text != "" else "")
 		)
-		btn.toggled.connect(
-			func(on: bool):
-				if on:
-					_select_option(id)
-		)
-		card.gui_input.connect(
-			func(event: InputEvent):
-				if event is InputEventMouseButton:
-					var mb := event as InputEventMouseButton
-					if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
-						if not btn.button_pressed:
-							btn.button_pressed = true
-						else:
-							_select_option(id)
-						btn.grab_focus()
-		)
-		card.mouse_entered.connect(
-			func():
-				if _cards.has(id):
-					_cards[id].hovered = true
-					_apply_card_style(id)
-		)
-		card.mouse_exited.connect(
-			func():
-				if _cards.has(id):
-					_cards[id].hovered = false
-					_apply_card_style(id)
-		)
+	btn.toggled.connect(
+		func(on: bool):
+			if not bool(_cards.get(id, {}).get("enabled", false)):
+				return
+			if on:
+				_select_option(id)
+	)
+	card.gui_input.connect(
+		func(event: InputEvent):
+			if not bool(_cards.get(id, {}).get("enabled", false)):
+				return
+			if event is InputEventMouseButton:
+				var mb := event as InputEventMouseButton
+				if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+					if not btn.button_pressed:
+						btn.button_pressed = true
+					else:
+						_select_option(id)
+					btn.grab_focus()
+	)
+	card.mouse_entered.connect(
+		func():
+			if not bool(_cards.get(id, {}).get("enabled", false)):
+				return
+			if _cards.has(id):
+				_cards[id].hovered = true
+				_apply_card_style(id)
+	)
+	card.mouse_exited.connect(
+		func():
+			if not bool(_cards.get(id, {}).get("enabled", false)):
+				return
+			if _cards.has(id):
+				_cards[id].hovered = false
+				_apply_card_style(id)
+	)
 	top.add_child(btn)
 	if note_text != "":
 		_UI.ctl(
@@ -521,24 +691,29 @@ func _build_option_card(o: Dictionary, id: String, enabled: bool, is_current: bo
 			)
 		col.add_child(flow)
 	if not enabled and reason_text != "":
-		var reason_row := _UI.hbox(col, 5, "OptionReasonRow", true)
-		reason_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var lock_tex: Texture2D = UiSymbols.tex("status_lock")
-		if lock_tex != null:
-			var lic := _UI.tex_rect(
-				reason_row, lock_tex, Vector2(15, 15), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "OptionReasonIcon"
-			)
-			lic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			lic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_UI.ctl(
-			_UI.wlbl(reason_row, reason_text, 13, TONE_CINNABAR, &"", "OptionReason", true),
-			{"min": Vector2(CARD_TEXT_WIDTH - 24.0, 0), "mf": Control.MOUSE_FILTER_IGNORE}
-		)
+		col.add_child(_build_option_reason_row(reason_text))
 	if o.get("travel_talismans") is Dictionary and not (o.get("travel_talismans") as Dictionary).is_empty():
 		_build_travel_talismans_block(o.get("travel_talismans") as Dictionary, col, enabled)
 	if o.get("retreat_preview") is Dictionary and not (o.get("retreat_preview") as Dictionary).is_empty():
 		_build_retreat_preview_block(o.get("retreat_preview") as Dictionary, col)
 	return {"card": card, "content": col, "button": btn}
+
+
+func _build_option_reason_row(reason_text: String) -> HBoxContainer:
+	var reason_row := _UI.hbox(null, 5, "OptionReasonRow", true)
+	reason_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var lock_tex: Texture2D = UiSymbols.tex("status_lock")
+	if lock_tex != null:
+		var lic := _UI.tex_rect(
+			reason_row, lock_tex, Vector2(15, 15), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "OptionReasonIcon"
+		)
+		lic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		lic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_UI.ctl(
+		_UI.wlbl(reason_row, reason_text, 13, TONE_CINNABAR, &"", "OptionReason", true),
+		{"min": Vector2(CARD_TEXT_WIDTH - 24.0, 0), "mf": Control.MOUSE_FILTER_IGNORE}
+	)
+	return reason_row
 
 
 ## Renders the `retreat_until_ripe` confirm preview block (time-and-turn.md Rule 8, AC-TT-28, AC-GL-27):

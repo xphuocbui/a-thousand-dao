@@ -64,6 +64,12 @@ const MINOR_DUP_COLOUR := Color("#C48CE8")
 const SHORTFALL_COLOUR := Color("#E89A5A")
 const FRONTIER_RING := Color("#F2E0A2")
 const MATCH_COLOUR := Color("#5FD0B4")
+const CB_AFFINITY_COLOUR := Color("#56B4E9")
+const CB_RIVAL_COLOUR := Color("#FF8826")
+const CB_WARN_COLOUR := Color("#FF9642")
+const CB_CAPSTONE_COLOUR := Color("#FF9E44")
+const CB_SHORTFALL_COLOUR := Color("#E091BD")
+const CB_MATCH_COLOUR := Color("#56B4E9")
 
 ## Optional read-only Effect rule lookup (`effect_name -> rule_text`) injected from frozen GameData.
 var effect_rules: Dictionary = {}
@@ -346,10 +352,50 @@ func reset_vfx_state() -> void:
 
 ## Applies reduced-motion and red-green colourblind settings.
 func set_accessibility(reduced_on: bool, colourblind_on: bool) -> void:
+	var cb_changed: bool = colourblind != colourblind_on
 	reduced_motion = reduced_on or (DisplayServer.accessibility_should_reduce_animation() == 1)
 	colourblind = colourblind_on
 	if _canvas != null:
 		_canvas.set_accessibility(reduced_motion, colourblind)
+	if cb_changed and not _data.is_empty():
+		_rebuild_switcher()
+		_sync_header_and_empty()
+		if _node_card.visible and _card_node_id >= 0:
+			var refresh_id: int = _card_node_id
+			_card_node_id = -2
+			_show_card(refresh_id, _canvas.screen_pos_of(refresh_id) if _canvas != null else Vector2.ZERO)
+
+
+func _state_colour(state: String) -> Color:
+	if colourblind and state == "mastered":
+		return CB_AFFINITY_COLOUR
+	return STATE_COLOURS.get(state, STAT_COLOUR)
+
+
+func _class_colour(k: String) -> Color:
+	if colourblind and k == "capstone":
+		return CB_CAPSTONE_COLOUR
+	return CLASS_COLOURS.get(k, Illustrated.BONE)
+
+
+func _affinity_colour() -> Color:
+	return CB_AFFINITY_COLOUR if colourblind else AFFINITY_COLOUR
+
+
+func _warn_colour() -> Color:
+	return CB_WARN_COLOUR if colourblind else WARN_COLOUR
+
+
+func _rival_colour() -> Color:
+	return CB_RIVAL_COLOUR if colourblind else RIVAL_COLOUR
+
+
+func _shortfall_colour() -> Color:
+	return CB_SHORTFALL_COLOUR if colourblind else SHORTFALL_COLOUR
+
+
+func _match_colour() -> Color:
+	return CB_MATCH_COLOUR if colourblind else MATCH_COLOUR
 
 
 ## Returns the currently selected Way dictionary, or `{}`.
@@ -802,6 +848,8 @@ func node_tooltip_content(node_id: int) -> Dictionary:
 		lines.append("✗ " + str(nd.get("lock_reason", "")))
 	elif bool(nd.get("shared_minor_duplicate", false)):
 		lines.append(str(nd.get("lock_reason", _t("ui.way.shared_minor_suppressed"))))
+	if str(nd.get("kind", "small")) != "start":
+		lines.append(_t("ui.dao_do.way_nodes_permanent_note"))
 	return {
 		"id": "way_node:%s:%d" % [_active_way_id, node_id],
 		"title": str(nd.get("name", "#%d" % node_id)),
@@ -1071,7 +1119,7 @@ func _rebuild_switcher() -> void:
 			sb,
 			null,
 			false,
-			{"c": STATE_COLOURS.get(state, Illustrated.BONE) if is_sel else Illustrated.BONE, "h": Illustrated.BONE}
+			{"c": _state_colour(state) if is_sel else Illustrated.BONE, "h": Illustrated.BONE}
 		)
 
 
@@ -1132,7 +1180,7 @@ func _sync_header_and_empty() -> void:
 			(" (+%d)" % pl_pts) if pl_pts > 0 else ""
 		]
 	)
-	_header_state.add_theme_color_override("font_color", STATE_COLOURS.get(state, STAT_COLOUR))
+	_header_state.add_theme_color_override("font_color", _state_colour(state))
 
 
 func _on_canvas_hover(node_id: int, at: Vector2) -> void:
@@ -1180,9 +1228,9 @@ func _show_card(node_id: int, at: Vector2) -> void:
 			if speak:
 				spoken.append(txt)
 		_add_card_label(
-			title, CLASS_COLOURS.get(k, Illustrated.BONE), 19 if k in ["capstone", "notable", "start"] else 16
+			title, _class_colour(k), 19 if k in ["capstone", "notable", "start"] else 16
 		)
-		add_line.call("%s · %s" % [kind_lbl, facet_lbl] if facet_lbl != "" else kind_lbl, AFFINITY_COLOUR, 15)
+		add_line.call("%s · %s" % [kind_lbl, facet_lbl] if facet_lbl != "" else kind_lbl, _affinity_colour(), 15)
 		_node_card_box.add_child(HSeparator.new())
 		var mod_lines: Array = Array(nd.get("mod_lines", []))
 		for ml in mod_lines:
@@ -1193,7 +1241,7 @@ func _show_card(node_id: int, at: Vector2) -> void:
 				if mg_s != "":
 					add_line.call(
 						mg_s,
-						WARN_COLOUR if bool((raw_mg as Dictionary).get("above_cap", false)) else AFFINITY_COLOUR,
+						_warn_colour() if bool((raw_mg as Dictionary).get("above_cap", false)) else _affinity_colour(),
 						14
 					)
 		var eff: String = str(nd.get("effect", ""))
@@ -1202,7 +1250,7 @@ func _show_card(node_id: int, at: Vector2) -> void:
 			if str(effect_rules.get(eff, "")) != "":
 				add_line.call(str(effect_rules[eff]), NOTE_COLOUR, 14)
 		if str(nd.get("closes", "")) != "":
-			add_line.call(_t("ui.dao_do.price", {"p0": str(nd.get("closes", ""))}), WARN_COLOUR, 14)
+			add_line.call(_t("ui.dao_do.price", {"p0": str(nd.get("closes", ""))}), _warn_colour(), 14)
 		var rivals: Array = Array(nd.get("rivals", []))
 		if not rivals.is_empty():
 			add_line.call(
@@ -1213,17 +1261,17 @@ func _show_card(node_id: int, at: Vector2) -> void:
 						", ".join(PackedStringArray(rivals.map(func(rv): return _format_rival_ref(str(rv)))))
 					]
 				),
-				WARN_COLOUR if bool(nd.get("rival_locked", false)) else HINT_COLOUR,
+				_warn_colour() if bool(nd.get("rival_locked", false)) else HINT_COLOUR,
 				14
 			)
 		if bool(nd.get("shared_minor_duplicate", false)):
 			var sm_s: String = str(nd.get("lock_reason", _t("ui.way.shared_minor_suppressed")))
 			if sm_s == "" and str(nd.get("shared_minor_source_way", "")) != "":
 				sm_s = _t("ui.way.shared_minor_from", {"way": str(nd.get("shared_minor_source_way", ""))})
-			add_line.call(sm_s, WARN_COLOUR if bool(nd.get("dead_end", false)) else MINOR_DUP_COLOUR, 14)
+			add_line.call(sm_s, _warn_colour() if bool(nd.get("dead_end", false)) else MINOR_DUP_COLOUR, 14)
 		var art_v: Variant = nd.get("art", null)
 		if art_v != null and str(art_v) != "":
-			add_line.call(_t("ui.way.grants_art", {"art": str(art_v)}), AFFINITY_COLOUR, 14)
+			add_line.call(_t("ui.way.grants_art", {"art": str(art_v)}), _affinity_colour(), 14)
 		if mod_lines.is_empty() and eff == "" and (art_v == null or str(art_v) == ""):
 			_add_card_label(_t("ui.way.start_node_free" if k == "start" else "ui.dao_do.no_stats"), NOTE_COLOUR, 14)
 		if not is_open and not is_planned and bool(route_info.get("ok", false)) and route_ids.size() > 1:
@@ -1243,14 +1291,16 @@ func _show_card(node_id: int, at: Vector2) -> void:
 		elif is_planned:
 			add_line.call(_t("ui.dao_do.in_the_plan_click_to_take_it_out"), LINK_PLAN, 15)
 		elif not bool(route_info.get("ok", false)):
-			add_line.call("✗ " + str(route_info.get("reason", "")), WARN_COLOUR, 15)
+			add_line.call("✗ " + str(route_info.get("reason", "")), _warn_colour(), 15)
 		else:
 			var rcost: int = int(route_info.get("cost", _node_cost))
 			var rshort: int = int(route_info.get("shortfall", 0))
 			if rshort > 0:
-				add_line.call(_t("ui.way.click_to_plan_shortfall", {"pts": rcost, "short": rshort}), WARN_COLOUR, 15)
+				add_line.call(_t("ui.way.click_to_plan_shortfall", {"pts": rcost, "short": rshort}), _warn_colour(), 15)
 			else:
 				add_line.call(_t("ui.way.click_to_plan_pts", {"pts": rcost, "cost": _node_cost}), HINT_COLOUR, 15)
+		if k != "start":
+			add_line.call(_t("ui.dao_do.way_nodes_permanent_note"), NOTE_COLOUR, 13)
 		_node_card.accessibility_name = ". ".join(spoken)
 		_node_card.reset_size()
 	_node_card.visible = true
@@ -2049,14 +2099,17 @@ class _WayCanvas:
 				)
 			)
 			var rim_c: Color = (
-				WayGraphView.CLASS_COLOURS["capstone"]
+				_owner_view._class_colour("capstone")
 				if k == "capstone"
 				else (
-					(WayGraphView.AFFINITY_COLOUR if tier == "minor" else WayGraphView.CLASS_COLOURS["notable"])
+					(_owner_view._affinity_colour() if tier == "minor" else _owner_view._class_colour("notable"))
 					if k == "notable"
-					else (WayGraphView.CLASS_COLOURS["start"] if k == "start" else Color("#8D7A5E"))
+					else (_owner_view._class_colour("start") if k == "start" else Color("#8D7A5E"))
 				)
 			)
+			var rival_c: Color = _owner_view._rival_colour()
+			var shortfall_c: Color = _owner_view._shortfall_colour()
+			var match_c: Color = _owner_view._match_colour()
 			if is_open:
 				fill_c = Color("#3A2A15").lerp(accent_c, 0.22)
 				rim_c = WayGraphView.LINK_OPEN
@@ -2070,7 +2123,7 @@ class _WayCanvas:
 				rim_c = WayGraphView.LINK_ROUTE
 			elif is_rival_locked:
 				fill_c = Color("#221010")
-				rim_c = WayGraphView.RIVAL_COLOUR
+				rim_c = rival_c
 			elif is_dead_end:
 				fill_c = Color("#1F1526")
 				rim_c = WayGraphView.MINOR_DUP_COLOUR
@@ -2078,12 +2131,12 @@ class _WayCanvas:
 				fill_c = fill_c.lightened(0.14)
 				rim_c = WayGraphView.FRONTIER_RING
 			elif is_shortfall:
-				rim_c = WayGraphView.SHORTFALL_COLOUR
+				rim_c = shortfall_c
 			_draw_node_shape(sp, r, k, fill_c, rim_c)
 			if is_buyable:
 				draw_arc(sp, r + 3.2, 0.0, TAU, 24, Color(WayGraphView.FRONTIER_RING, 0.85), 2.0)
 			elif is_shortfall:
-				draw_arc(sp, r + 3.2, 0.0, TAU, 24, Color(WayGraphView.SHORTFALL_COLOUR, 0.85), 2.0)
+				draw_arc(sp, r + 3.2, 0.0, TAU, 24, Color(shortfall_c, 0.85), 2.0)
 				if font != null and _scale >= 12.0:
 					draw_string(
 						font,
@@ -2091,13 +2144,13 @@ class _WayCanvas:
 						"-%d" % (node_c - unspent_left),
 						HORIZONTAL_ALIGNMENT_LEFT,
 						-1,
-						11,
-						WayGraphView.SHORTFALL_COLOUR
+						12,
+						shortfall_c
 					)
 			if is_rival_locked:
 				var xr: float = r * 0.55
-				draw_line(sp + Vector2(-xr, -xr), sp + Vector2(xr, xr), WayGraphView.RIVAL_COLOUR, 2.2)
-				draw_line(sp + Vector2(xr, -xr), sp + Vector2(-xr, xr), WayGraphView.RIVAL_COLOUR, 2.2)
+				draw_line(sp + Vector2(-xr, -xr), sp + Vector2(xr, xr), rival_c, 2.2)
+				draw_line(sp + Vector2(xr, -xr), sp + Vector2(-xr, xr), rival_c, 2.2)
 			elif bool(nd.get("shared_minor_duplicate", false)) and not is_open:
 				draw_arc(sp, r + 2.5, 0.0, TAU, 20, WayGraphView.MINOR_DUP_COLOUR, 1.8)
 			if _matches.has(nid):
@@ -2108,7 +2161,7 @@ class _WayCanvas:
 					TAU,
 					28,
 					Color(
-						WayGraphView.MATCH_COLOUR,
+						match_c,
 						1.0 if _is_reduced_motion() else (0.35 + 0.65 * absf(sin(_pulse * PI)))
 					),
 					2.4

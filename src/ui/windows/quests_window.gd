@@ -27,6 +27,7 @@ var cfg: Dictionary = {}
 
 var _active_tab: String = TAB_JOURNAL
 var _focus_id: String = ""
+var _sort_by: String = "expiry"  # "expiry", "reward", "realm"
 
 
 ## Window kind identifier for WindowHost routing (`"quests"`).
@@ -107,7 +108,72 @@ func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 func reset_session() -> void:
 	_active_tab = TAB_JOURNAL
 	_focus_id = ""
+	_sort_by = "expiry"
 	super.reset_session()
+
+
+static func _quest_expiry_key(q: Dictionary) -> int:
+	if q.has("seasons_left"):
+		return int(q.get("seasons_left", 99999))
+	if q.has("deadline"):
+		return int(q.get("deadline", 99999))
+	if q.has("expires_in"):
+		return int(q.get("expires_in", 99999))
+	return 99999
+
+
+static func _quest_reward_key(q: Dictionary) -> int:
+	var bd: Variant = q.get("budget", {})
+	if bd is Dictionary and (bd as Dictionary).has("B"):
+		return int((bd as Dictionary).get("B", 0))
+	return int(q.get("reward_lt", q.get("paid_total", 0)))
+
+
+static func _quest_realm_key(q: Dictionary) -> int:
+	if q.has("realm_index"):
+		return int(q.get("realm_index", 0))
+	if q.has("min_realm"):
+		return int(q.get("min_realm", 0))
+	var tier: String = str(q.get("tier", "")).to_lower()
+	match tier:
+		"legendary":
+			return 4
+		"major":
+			return 3
+		"ordinary":
+			return 2
+		"errand":
+			return 1
+	return 0
+
+
+func _sort_quests(arr: Array) -> Array:
+	var out: Array = arr.duplicate()
+	out.sort_custom(
+		func(a: Variant, b: Variant) -> bool:
+			if not (a is Dictionary) or not (b is Dictionary):
+				return false
+			var da: Dictionary = a as Dictionary
+			var db: Dictionary = b as Dictionary
+			match _sort_by:
+				"reward":
+					var ra: int = _quest_reward_key(da)
+					var rb: int = _quest_reward_key(db)
+					if ra != rb:
+						return ra > rb
+				"realm":
+					var ma: int = _quest_realm_key(da)
+					var mb: int = _quest_realm_key(db)
+					if ma != mb:
+						return ma > mb
+				_:
+					var ea: int = _quest_expiry_key(da)
+					var eb: int = _quest_expiry_key(db)
+					if ea != eb:
+						return ea < eb
+			return str(da.get("id", "")) < str(db.get("id", ""))
+	)
+	return out
 
 
 func _build() -> void:
@@ -115,9 +181,9 @@ func _build() -> void:
 	if bool(v.get("gone", false)):
 		line(_t("ui.char.this_window_s_subject_is_gone"))
 		return
-	var active_list: Array = Array(v.get("active", []))
-	var offers_list: Array = Array(v.get("offers", []))
-	var board_list: Array = Array(v.get("board", []))
+	var active_list: Array = _sort_quests(Array(v.get("active", [])))
+	var offers_list: Array = _sort_quests(Array(v.get("offers", [])))
+	var board_list: Array = _sort_quests(Array(v.get("board", [])))
 	var stories_list: Array = Array(v.get("stories", []))
 	var cap: int = int(v.get("active_cap", 3))
 	var gain_w: float = float(v.get("gain_total_w", 0.0))
@@ -207,8 +273,9 @@ func _build_header(
 			"p4": stories_list.size()
 		}
 	)
+	var hdr_row := _UI.hbox(header, 8, "QuestsHeaderRow")
 	var summary: RichTextLabel = _UI.rtxt(
-		header,
+		hdr_row,
 		_decorate_icon_clauses(summary_raw, ["win_quests", "sym_scroll", "bubble_sect", "sym_chronicle"], 14),
 		14,
 		Illustrated.INK,
@@ -217,6 +284,21 @@ func _build_header(
 		true
 	)
 	summary.theme_type_variation = &"PaperRichText"
+	if _active_tab != TAB_STORIES:
+		var sort_opt := OptionButton.new()
+		sort_opt.name = "QuestsSort"
+		sort_opt.custom_minimum_size = Vector2(112, 28)
+		sort_opt.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var skeys: Array[String] = ["expiry", "reward", "realm"]
+		var slbls: Array[String] = [
+			_t("ui.quests.sort_expiry"), _t("ui.quests.sort_reward"), _t("ui.quests.sort_realm")
+		]
+		for si in skeys.size():
+			sort_opt.add_item(slbls[si], si)
+			if skeys[si] == _sort_by:
+				sort_opt.select(si)
+		sort_opt.item_selected.connect(_on_sort_selected.bind(skeys))
+		hdr_row.add_child(sort_opt)
 	_UI.ctl(
 		summary,
 		{
@@ -240,6 +322,14 @@ func _build_header(
 				)
 			)
 		header.add_child(tabs)
+
+
+func _on_sort_selected(idx: int, skeys: Array[String]) -> void:
+	if idx >= 0 and idx < skeys.size() and skeys[idx] != _sort_by:
+		_sort_by = skeys[idx]
+		var y: int = scroll.scroll_vertical
+		super.show_view(view, "", locked)
+		scroll.set_deferred(&"scroll_vertical", y)
 
 
 func _build_nav(

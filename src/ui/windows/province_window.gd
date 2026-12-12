@@ -1445,7 +1445,7 @@ func _build_trade_good_row(g: Dictionary, sub_fs: int) -> PanelContainer:
 	_UI.ctl(out_box, {"sfh": Control.SIZE_SHRINK_END, "sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE})
 	_add_sym_icon(out_box, "lt", 13 if compact else 14)
 	_UI.ctl(
-		_UI.lbl(out_box, out_s, 11 if compact else 12, Color("#6E4600"), false, &"RowLabel", "GoodOutput"),
+		_UI.lbl(out_box, out_s, 12, Color("#6E4600"), false, &"RowLabel", "GoodOutput"),
 		{"sfh": Control.SIZE_SHRINK_END, "sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE}
 	)
 	return wrap
@@ -1781,7 +1781,7 @@ func _make_building_tile(
 	var border_c: Color = Color("#F0CF78") if is_sel else Illustrated.BRASS
 	var bg_c: Color = Color("#342115") if is_sel else Color("#241710")
 	var status_glyph: String = ""
-	var status_bg: Color = Color("#14523B")
+	var status_bg: Color = RosewoodTheme.semantic_good_paper()
 	match state_s:
 		"building":
 			if not is_sel:
@@ -1795,9 +1795,9 @@ func _make_building_tile(
 			status_bg = Color("#6E4600")
 		"ruined":
 			if not is_sel:
-				border_c = Color("#B52B2B")
+				border_c = RosewoodTheme.semantic_bad_bar()
 			status_glyph = "✗"
-			status_bg = Illustrated.CINNABAR
+			status_bg = RosewoodTheme.semantic_bad_paper()
 	var tile := _UI.panel(null, null, "BuildingTile_%d" % gi, true)
 	_UI.ctl(tile, {"min": Vector2(tile_px, tile_px), "sfv": Control.SIZE_SHRINK_CENTER})
 	var tsb := Illustrated.box(bg_c, border_c, 2 if (is_sel or state_s != "active") else 1, 2.0, 4)
@@ -1859,7 +1859,7 @@ func _make_building_tile(
 		msb.content_margin_top = 0.0
 		msb.content_margin_bottom = 0.0
 		mult.add_theme_stylebox_override(&"panel", msb)
-		var ml := _UI.lbl(mult, "×%d" % count, 10, Color("#FFF5D6"))
+		var ml := _UI.lbl(mult, "×%d" % count, 12, Color("#FFF5D6"))
 		ml.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	# Top-right non-colour status badge (building / unpaid / ruined)
@@ -1876,7 +1876,7 @@ func _make_building_tile(
 		ssb.content_margin_top = 0.0
 		ssb.content_margin_bottom = 0.0
 		st_p.add_theme_stylebox_override(&"panel", ssb)
-		var sl := _UI.lbl(st_p, status_glyph, 10, Illustrated.BONE)
+		var sl := _UI.lbl(st_p, status_glyph, 12, Illustrated.BONE)
 		sl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	# Bottom-right level badge (Lv N)
@@ -1893,7 +1893,7 @@ func _make_building_tile(
 	lsb.content_margin_top = 0.0
 	lsb.content_margin_bottom = 0.0
 	lv_p.add_theme_stylebox_override(&"panel", lsb)
-	var lvl_lbl := _UI.lbl(lv_p, "Lv %d" % lv, 10, Illustrated.BONE)
+	var lvl_lbl := _UI.lbl(lv_p, "Lv %d" % lv, 12, Illustrated.BONE)
 	lvl_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	# Structured TooltipLayer breakdown on hover/focus
@@ -2337,12 +2337,12 @@ func _make_province_value_tile(
 	if icon_tex != null:
 		var ic := _UI.tex_rect(hrow, icon_tex, Vector2(14, 14), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "TileIcon")
 		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var ll := _UI.lbl(hrow, label_s, 10 if compact else 11, null, false, &"RowLabel", "TileLabel", true)
+	var ll := _UI.lbl(hrow, label_s, 12, null, false, &"RowLabel", "TileLabel", true)
 	ll.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	var vl := _UI.lbl(
 		col,
 		value_s,
-		11 if value_s.length() >= 8 else (12 if compact else 13),
+		12 if (value_s.length() >= 8 or compact) else 13,
 		Illustrated.INK,
 		false,
 		&"HeadingLabel",
@@ -2367,7 +2367,7 @@ func _build_modifiers(v: Dictionary, box: VBoxContainer) -> void:
 			var xs: String = str(x)
 			var sname: String = _state_label(xs, _loc())
 			var bg: Color = (
-				Illustrated.CINNABAR
+				RosewoodTheme.semantic_bad_paper()
 				if xs in ["struck", "war_touched"]
 				else (Color("#6E4600") if xs == "under_connected" else Color("#4A3623"))
 			)
@@ -2418,7 +2418,7 @@ static func _badge(
 	sb.content_margin_top = 1.0
 	sb.content_margin_bottom = 1.0
 	_UI.ctl(p, {"sb": sb, "sfv": Control.SIZE_SHRINK_CENTER})
-	_UI.lbl(p, text, 11 if is_compact else 12, fg)
+	_UI.lbl(p, text, 12, fg)
 	return p
 
 
@@ -2567,12 +2567,12 @@ func _compact_stat_cell(icon: Texture2D, label_s: String, value_s: String, full_
 	if icon != null:
 		var ic := _UI.tex_rect(head, icon, Vector2(14, 14), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "TileIcon")
 		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var ll := _UI.lbl(head, label_s, 11, null, false, &"RowLabel", "TileLabel", true)
+	var ll := _UI.lbl(head, label_s, 12, null, false, &"RowLabel", "TileLabel", true)
 	ll.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	var vl := _UI.lbl(
 		col,
 		value_s,
-		10 if value_s.length() >= 18 else (11 if value_s.length() >= 13 else (12 if value_s.length() >= 9 else 14)),
+		12 if value_s.length() >= 9 else 14,
 		null,
 		false,
 		&"HeadingLabel",
@@ -2696,12 +2696,12 @@ static func section_lines(v: Dictionary, key: String, loc_override: Loc = null) 
 				var han: String = str(p.get("name_han", ""))
 				var line: String = "%s %s — %s" % [nm, ("(" + han + ")") if han != "" else "", kind_s]
 				if p.has("id") and ids.has(str(int(p.id))):  # a known place opens its panel
-					line = "[color=#84191B][url=%d]%s[/url][/color]" % [int(p.id), line]
+					line = "[color=%s][url=%d]%s[/url][/color]" % [UiSymbols.bad_hex(true), int(p.id), line]
 				else:
 					var undisc_s: String = loc.t("ui.province.undiscovered") if loc != null else "Undiscovered"
 					line = "[color=#624D36]%s  [%s][/color]" % [line, undisc_s]
 				if bool(p.get("new", false)):
-					line += "  [color=#84191B][b]%s[/b][/color]" % loc.t("ui.province.new")
+					line += "  [color=%s][b]%s[/b][/color]" % [UiSymbols.bad_hex(true), loc.t("ui.province.new")]
 				lines.append(line)
 				var desc_bb: String = _place_desc_bbcode(p)
 				if desc_bb != "":
@@ -2791,8 +2791,9 @@ static func section_lines(v: Dictionary, key: String, loc_override: Loc = null) 
 					if bool(o.get("affordable", false)):
 						lines.append(
 							(
-								"  [color=#84191B][url=fund:%s]%s[/url][/color]  %s, %s — %s"
+								"  [color=%s][url=fund:%s]%s[/url][/color]  %s, %s — %s"
 								% [
+									UiSymbols.bad_hex(true),
 									str(o.kind),
 									loc.t("ui.province.fund"),
 									HudReadouts.t_dyn(str(o.get("name", o.kind)), loc),
@@ -2882,7 +2883,7 @@ func _gp_progress_bar(pool_lt: int, target_cost: int, patron_frac_pos: float = -
 	pb.show_percentage = false
 	_UI.ctl(pb, {"sfh": Control.SIZE_EXPAND_FILL, "sfv": Control.SIZE_EXPAND_FILL})
 	var bg_sb := _UI.sb(Color("#1B120C"))
-	var fg_sb := _UI.sb(Color("#C9A25A") if ratio < 1.0 else Color("#1F6E4A"), Color.TRANSPARENT, 0, 1)
+	var fg_sb := _UI.sb(Color("#C9A25A") if ratio < 1.0 else RosewoodTheme.semantic_good_bar(), Color.TRANSPARENT, 0, 1)
 	pb.add_theme_stylebox_override(&"background", bg_sb)
 	pb.add_theme_stylebox_override(&"fill", fg_sb)
 	pb.accessibility_name = a11y_name
@@ -3103,7 +3104,7 @@ func _build_gp_card(v: Dictionary, gp: Dictionary, parent: Control, gp_idx: int,
 		)
 		meta_flow.add_child(mp)
 	elif maint == "permanent":
-		var mp := _badge("◆ " + _t("gp.maintenance.permanent"), Color("#14523B"), Illustrated.BONE, true)
+		var mp := _badge("◆ " + _t("gp.maintenance.permanent"), RosewoodTheme.semantic_good_paper(), Illustrated.BONE, true)
 		mp.name = "GpMaintPill_" + pid
 		TooltipLayer.set_tip(
 			mp, {"title": _t("gp.maintenance.permanent"), "summary": _t("ui.province.gp.upkeep_permanent")}
@@ -3121,9 +3122,9 @@ func _build_gp_card(v: Dictionary, gp: Dictionary, parent: Control, gp_idx: int,
 	if not acc_d.is_empty() and str(acc_d.get("access_status", "")) != "":
 		var acc_st: String = str(acc_d.get("access_status", ""))
 		var acc_bg: Color = (
-			Illustrated.CINNABAR
+			RosewoodTheme.semantic_bad_paper()
 			if acc_st.begins_with("refused")
-			else (Color("#5E4316") if acc_st == "outsider_fee" else Color("#14523B"))
+			else (Color("#5E4316") if acc_st == "outsider_fee" else RosewoodTheme.semantic_good_paper())
 		)
 		var acc_badge := _badge("✓" if not acc_st.begins_with("refused") else "✗", acc_bg, Illustrated.BONE, true)
 		acc_badge.name = "GpBannerAccessBadge_" + pid
@@ -3218,9 +3219,9 @@ func _build_gp_card(v: Dictionary, gp: Dictionary, parent: Control, gp_idx: int,
 		"unbuilt":
 			pills.add_child(_badge("○ " + _t("gp.state.unbuilt"), Color("#2A1A12"), Illustrated.BONE, true))
 		"intact":
-			pills.add_child(_badge("✓ " + _t("gp.state.intact"), Color("#14523B"), Illustrated.BONE, true))
+			pills.add_child(_badge("✓ " + _t("gp.state.intact"), RosewoodTheme.semantic_good_paper(), Illustrated.BONE, true))
 		"unpaid":
-			var ubg: Color = Illustrated.CINNABAR if unpaid_s >= maxi(1, ruin_s - 1) else Color("#5E4316")
+			var ubg: Color = RosewoodTheme.semantic_bad_paper() if unpaid_s >= maxi(1, ruin_s - 1) else Color("#5E4316")
 			var up_pill := _UI.icon_pill(
 				pills,
 				"status_warn",
@@ -3239,7 +3240,7 @@ func _build_gp_card(v: Dictionary, gp: Dictionary, parent: Control, gp_idx: int,
 		"damaged":
 			var dm_pill := _badge(
 				"✗ %s (%s %d)" % [_t("gp.state.damaged"), _t("gp.work.stage"), damaged_s],
-				Illustrated.CINNABAR,
+				RosewoodTheme.semantic_bad_paper(),
 				Illustrated.BONE,
 				true
 			)
@@ -3274,7 +3275,7 @@ func _build_gp_card(v: Dictionary, gp: Dictionary, parent: Control, gp_idx: int,
 				pills, "status_warn", b_text, Color("#5E4316"), Illustrated.BRASS_DIM, Illustrated.BONE, 11, 13, "GpWorkPill_" + pid
 			)
 			if paused_u
-			else _badge(b_text, Color("#14523B"), Illustrated.BONE, true)
+			else _badge(b_text, RosewoodTheme.semantic_good_paper(), Illustrated.BONE, true)
 		)
 		if not paused_u:
 			bp.name = "GpWorkPill_" + pid
@@ -3294,14 +3295,14 @@ func _build_gp_card(v: Dictionary, gp: Dictionary, parent: Control, gp_idx: int,
 		_UI.lbl(
 			stage_row,
 			_gp_stage_pips(stage, max_stages, eff_stage, ss, damaged_s),
-			11,
+			12,
 			Illustrated.GILT,
 			false,
 			&"",
 			"GpStagePips_" + pid
 		)
 		if holder_desc != "":
-			_UI.lbl(stage_row, "· " + holder_desc, 11, Color(Illustrated.INK, 0.78), false, &"", "GpHolderLabel_" + pid)
+			_UI.lbl(stage_row, "· " + holder_desc, 12, Color(Illustrated.INK, 0.78), false, &"", "GpHolderLabel_" + pid)
 		pills.add_child(stage_row)
 
 	# Shared Construction Pool (visible whenever work_phase == "funding", even if unpaid or own-ground read-only)
@@ -3410,7 +3411,7 @@ func _build_gp_card(v: Dictionary, gp: Dictionary, parent: Control, gp_idx: int,
 		if perk_unlocked:
 			perk_plain = "%s — %s" % [perk_nm, perk_desc]
 			perk_bb = "%s %s" % [UiSymbols.bb("status_star", perk_px), UiSymbols.escape_bbcode(perk_plain)]
-			perk_col = Color("#14523B")
+			perk_col = RosewoodTheme.semantic_good_paper()
 		else:
 			perk_plain = _t("ui.province.gp.perk_locked", {"max_stages": max_stages, "perk_name": perk_nm})
 			perk_bb = "%s %s" % [UiSymbols.bb("status_lock", perk_px), UiSymbols.escape_bbcode(perk_plain)]
@@ -3704,7 +3705,7 @@ func _build_gp_pledge_stepper(gp: Dictionary, action_stack: Control, drawer_pare
 	var st_lbl := _UI.wlbl(dcol, "", sub_fs, Illustrated.INK, &"", "GpPreviewSt_" + pid)
 	var pat_callout := _UI.wlbl(dcol, "", sub_fs, Illustrated.CINNABAR, &"", "GpPreviewPatron_" + pid)
 	pat_callout.accessibility_live = AccessibilityServer.LIVE_POLITE
-	var fill_lbl := _UI.wlbl(dcol, "", sub_fs, Color("#14523B"), &"", "GpPreviewFill_" + pid)
+	var fill_lbl := _UI.wlbl(dcol, "", sub_fs, RosewoodTheme.semantic_good_paper(), &"", "GpPreviewFill_" + pid)
 	var arm_btn: Button = null
 	var pledge_confirm_key: String = "gp_pledge:" + pid
 	if str(_armed.get("key", "")) == pledge_confirm_key:
@@ -4040,7 +4041,7 @@ func _build_place_perk_banner(v: Dictionary, pid: String, parent: Control) -> vo
 						"GpPerkBanner_" + pid
 					)
 					var pill := _badge(
-						"✓ " + _t("ui.province.gp.perk_passive_free"), Color("#14523B"), Illustrated.BONE, compact
+						"✓ " + _t("ui.province.gp.perk_passive_free"), RosewoodTheme.semantic_good_paper(), Illustrated.BONE, compact
 					)
 					pill.name = "GpPassivePerkPill_" + pid
 					pcol.add_child(pill)
@@ -4068,7 +4069,7 @@ func _build_place_perk_banner(v: Dictionary, pid: String, parent: Control) -> vo
 	var perk_desc: String = _gp_resolve(str(acc.get("perk_desc", "")), "")
 	var has_active: bool = bool(acc.get("has_active_perk", false))
 	if not has_active:
-		var ppill := _badge("✓ " + _t("ui.province.gp.perk_passive_free"), Color("#14523B"), Illustrated.BONE, compact)
+		var ppill := _badge("✓ " + _t("ui.province.gp.perk_passive_free"), RosewoodTheme.semantic_good_paper(), Illustrated.BONE, compact)
 		ppill.name = "GpPassivePerkPill_" + pid
 		bcol.add_child(ppill)
 		_UI.ctl(
@@ -4091,32 +4092,32 @@ func _build_place_perk_banner(v: Dictionary, pid: String, parent: Control) -> vo
 	var fee: int = int(acc.get("access_fee", 0))
 	var status: String = str(acc.get("access_status", ""))
 	var pill_text: String = ""
-	var pill_bg: Color = Color("#14523B")
+	var pill_bg: Color = RosewoodTheme.semantic_good_paper()
 	var pill_tip: Variant = structured_breakdown_tip(perk_nm, acc.get("fee_breakdown", {}), perk_desc, _loc())
 	match status:
 		"free_member":
 			pill_text = "✓ " + _t("gp.access.free_member")
-			pill_bg = Color("#14523B")
+			pill_bg = RosewoodTheme.semantic_good_paper()
 		"free_patron":
 			pill_text = "✦ " + _t("gp.access.free_patron")
 			pill_bg = Illustrated.CINNABAR
 			pill_tip = {"title": _t("gp.access.free_patron"), "summary": _t("ui.province.gp.patron.tooltip")}
 		"free_unheld":
 			pill_text = "✓ " + _t("gp.access.free_unheld")
-			pill_bg = Color("#14523B")
+			pill_bg = RosewoodTheme.semantic_good_paper()
 		"free_honored":
 			pill_text = "✓ " + _t("gp.access.free_honored")
-			pill_bg = Color("#14523B")
+			pill_bg = RosewoodTheme.semantic_good_paper()
 		"outsider_fee":
 			pill_text = "◈ " + _t("gp.access.outsider_fee", {"fee": _fmt_int(fee)})
 			pill_bg = Color("#5E4316")
 		"refused_closed":
 			pill_text = "✗ " + _t("gp.access.refused_closed")
-			pill_bg = Illustrated.CINNABAR
+			pill_bg = RosewoodTheme.semantic_bad_paper()
 			pill_tip = {"title": _t("gp.access.refused_closed"), "summary": _t("gp.refusal.sect_closed")}
 		"refused_hostile":
 			pill_text = "✗ " + _t("gp.access.refused_hostile")
-			pill_bg = Illustrated.CINNABAR
+			pill_bg = RosewoodTheme.semantic_bad_paper()
 			pill_tip = {"title": _t("gp.access.refused_hostile"), "summary": _t("gp.refusal.hostile_or_war")}
 	if pill_text != "":
 		var pill_flow := _UI.hflow(bcol, 5, 3)

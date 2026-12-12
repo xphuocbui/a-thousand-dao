@@ -210,6 +210,11 @@ func _exit_tree() -> void:
 	_connected_window = null
 	if loc != null and HudReadouts.active_loc() == loc:
 		HudReadouts.set_active_loc(null)
+	if _wm_close_intercepted:
+		_wm_close_intercepted = false
+		var tree: SceneTree = get_tree()
+		if tree != null:
+			tree.set_auto_accept_quit(true)
 
 
 const UI_FILE := "ui_hud"
@@ -339,6 +344,16 @@ var _audio := AudioManager.new()  # System #38 Audio (src/ui/audio/, ADR-0006)
 var _music_player := MusicPlayerWidget.new()  # HUD music player beside Z2 (System #38 Audio)
 var _active_fight_winner: String = ""
 var _fight_result_sfx_played: bool = false
+## FP-08: true once _ready armed `set_auto_accept_quit(false)` so an OS close (Alt+F4 / window ×) autosaves first.
+var _wm_close_intercepted: bool = false
+## FP-08 re-entrancy guard: set by the first OS close; a second close while the autosave runs forces the quit.
+var _quitting_in_progress: bool = false
+## FP-05: true while the survived tribulation result plays the post-storm calm (after_the_tribulation_rain).
+var _trib_calm_music_active: bool = false
+## FP-74: true while an ended One Life Ascension playthrough plays the post-tribulation calm track.
+var _ascended_end_music_active: bool = false
+## FP-21a: the last Định Đoạt Sinh Tử pick (true = execute, false = spare) for the mercy-resolution cue.
+var _mercy_kill_choice: bool = false
 var _last_music_sect_key: String = ""
 var _last_music_sect_at_war: bool = false
 var _last_music_in_calamity: bool = false
@@ -379,6 +394,21 @@ var _pending_prep_action: Dictionary = {}
 var _pending_confirmed_prep_action: Dictionary = {}
 var _pending_post_fight_choice: Dictionary = {}
 var _pending_post_fight_quest: Dictionary = {}
+var _pending_post_fight_interact: Dictionary = {}  # FP-33: defer spar/challenge reply & succession until _fight.closed
+var _talk_verb: String = ""  # FP-33: active NPC verb ("spar" vs "challenge") for fight subtitle
+var _pending_birth_chronicle: Array = []  # FP-17: cached ng_res.lines while PerkPickerOverlay is open
+var _wiki_suspended_full: bool = false  # FP-18: preserve open _full workshop when opening Wiki (F1 / [Wiki])
+var _was_tips_open_for_hint: bool = false  # FP-18: restore Turn-1 Focus hint immediately when hover tooltip closes
+var _last_abode_hint_section: String = ""  # FP-18: active Abode tab tracked for field/alchemy vs abode hint
+var _closed_door_until_bottleneck: bool = false  # FP-29: "To Bottleneck" toggle state in FocusComparison
+var _draft_closed_door_years: int = 1  # Modal-local draft duration committed only on Confirm
+var _draft_until_bottleneck: bool = false  # Modal-local draft "To Bottleneck" flag committed only on Confirm
+var _theme_built_hidpi: bool = false  # Tracks whether RosewoodTheme was built for >=1.5x HiDPI assets
+var _theme_applied_once: bool = false
+var _outliner_stack: VBoxContainer = null  # FP-36: stacks _first_steps_card above _outliner inside _outliner_plate
+var _first_steps_card: PanelContainer = null  # FP-36: Turn 1-12 dismissible 4-item orientation compass
+var _first_steps_dismissed: bool = false
+var _first_steps_done: Dictionary = {}
 const CLOSED_DOOR_YEAR_CHOICES := [1, 3, 5, 10]
 var _abode_screen: AbodeScreen = null
 var _snoozed_alert_ids: Dictionary = {}  # alert_id -> true (cleared on season advance / new life)
@@ -487,11 +517,19 @@ var _hud_tip_cache_req: float = 0.0
 var _hud_tip_cache_rate: Dictionary = {}
 var _hud_tip_cache_life: Dictionary = {}
 var _hud_tip_cache_rebuilds: int = 0
+var _boot_completed: bool = false
+var _boot_deferred_frames: int = 0
+var _succession_music_active: bool = false
 
 
 func _ready() -> void:
 	if _args.is_empty():
 		_args = OS.get_cmdline_user_args()
+	if _is_live_interactive_run():
+		# FP-08: Alt+F4 / the window × now reach _notification(NOTIFICATION_WM_CLOSE_REQUEST) without auto-quitting,
+		# so the rolling autosave can run first (every path there ends in get_tree().quit()).
+		get_tree().set_auto_accept_quit(false)
+		_wm_close_intercepted = true
 	_ui_scale_pct = int(_arg_value("--ui-scale", "100"))
 	_apply_scale()
 	var win: Window = get_window()
@@ -499,7 +537,28 @@ func _ready() -> void:
 		win.size_changed.connect(_apply_scale)
 		_connected_window = win
 	_build_layout()
-	_show_loading(_t("ui.map.generating_the_world"))
+	# FP-55b: show branded Rosewood splash immediately on frame 1; defer heavy JSON/map cold boot by 1 rendered frame
+	# strictly on live interactive launches (headless, --shots, tests, and injected gd/session stay synchronous).
+	_show_loading("…")
+	if _should_defer_cold_boot():
+		_boot_deferred_frames = 2
+		return
+	_complete_cold_boot()
+
+
+func _should_defer_cold_boot() -> bool:
+	if session != null or gd != null:
+		return false
+	if not _is_live_interactive_run():
+		return false
+	return true
+
+
+func _complete_cold_boot() -> void:
+	if _boot_completed:
+		return
+	_boot_completed = true
+	_boot_deferred_frames = 0
 	var data_dir: String = _arg_value("--data-dir", "res://assets/data")
 	if gd == null:
 		gd = GameData.load_from(data_dir)
@@ -511,6 +570,8 @@ func _ready() -> void:
 	_cfg = gd.file(UI_FILE)
 	_alert_row.configure(_cfg)
 	_setup_windows()
+	if _loading.visible:
+		_loading_label.text = _t("ui.map.generating_the_world")
 	_tips.configure(_cfg.get("tooltips", {}))
 	var fight_cfg_v: Variant = _cfg.get("fight_screen", {})
 	var fight_cfg: Dictionary = (fight_cfg_v as Dictionary).duplicate() if fight_cfg_v is Dictionary else {}
@@ -518,28 +579,11 @@ func _ready() -> void:
 	_fight.set_audio_manager(_audio)
 	_fight.configure(fight_cfg, gd)
 	_debug_console.configure(self, func() -> GameSession: return session, gd)
+	if _settings != null and _arg_value("--ui-scale", "") == "":
+		_ui_scale_pct = int(float(_settings.value("ui_scale")))
+	_apply_scale()
 	# the Rosewood theme (art bible 7.10-7.12): wood for the HUD, parchment for the windows, tooltips and the fight
-	var tcfg: Dictionary = _cfg.get("theme", {})
-	var paper: Dictionary = RosewoodTheme.build(tcfg, {}, "paper")
-	var wood: Dictionary = RosewoodTheme.build(tcfg, {}, "wood")
-	for e in paper.errors:
-		push_warning("theme: " + str(e))
-	theme = wood.theme
-	for w in [_panel, _places, _centre, _comparison, _win, _menu, _mat_picker, _perk_picker, _way_glimpse_modal]:
-		(w as Control).theme = paper.theme
-		(w as Control).theme_type_variation = &"WindowPanel"
-	if _z7_modal_holder != null:
-		_z7_modal_holder.theme = paper.theme
-	_tips.theme = paper.theme
-	_full.theme = paper.theme  # a board under the top bar with a parchment column (its own variations)
-	_region_font = paper.fonts.heading
-	_fight.apply_theme(paper.theme, str(tcfg.get("wood_texture", "")), str(_cfg.get("topbar", {}).get("strip", "")))
-	LinkStyle.set_fonts(paper.fonts.strong, paper.fonts.italics)
-	LinkStyle.configure(_cfg.get("link_styles", {}))
-	_apply_topbar(paper.fonts.strong)
-	# The date cartouche carries a tooltip on hover; keep warm gold lettering without a cluttering underline.
-	_season.add_theme_color_override("font_color", Color("#E8C268"))
-	_style_z5_end_turn()
+	_apply_rosewood_theme(false)
 	_layout_right_rail.call_deferred()
 	_layout_bottom_toolbar.call_deferred()
 	_tips.chain.resolve = func(key: String) -> Dictionary:
@@ -579,7 +623,8 @@ func _ready() -> void:
 		_z1.visible = false
 		_set_zones_shown(false)
 		_open_title_screen()
-		_audio.set_ambience("map_default")
+		# FP-46: suppress outdoor map ambience on the Title Screen (silent ambience bed).
+		_audio.set_ambience("")
 		_sync_music_context()
 		return
 	var seed_v: int = int(_arg_value("--seed", str(_greybox().get("seed", 7))))
@@ -778,6 +823,41 @@ func _dismiss_profile_notice() -> void:
 			p.call_deferred(&"free")
 
 
+## Builds and applies RosewoodTheme (paper + wood) for the current UiScale HiDPI tier (1x vs 2x).
+func _apply_rosewood_theme(is_live_rebuild: bool = false) -> void:
+	var tcfg: Dictionary = _cfg.get("theme", {})
+	var paper: Dictionary = RosewoodTheme.build(tcfg, {}, "paper")
+	var wood: Dictionary = RosewoodTheme.build(tcfg, {}, "wood")
+	_theme_built_hidpi = UiThemeAssets.use_hidpi(UiThemeAssets.active_scale_factor())
+	_theme_applied_once = true
+	if not is_live_rebuild:
+		for e in paper.errors:
+			push_warning("theme: " + str(e))
+	theme = wood.theme
+	for w in [_panel, _places, _centre, _comparison, _win, _menu, _mat_picker, _perk_picker, _way_glimpse_modal]:
+		if w != null:
+			(w as Control).theme = paper.theme
+			(w as Control).theme_type_variation = &"WindowPanel"
+	if _z7_modal_holder != null:
+		_z7_modal_holder.theme = paper.theme
+	if _tips != null:
+		_tips.theme = paper.theme
+	if _full != null:
+		_full.theme = paper.theme  # a board under the top bar with a parchment column (its own variations)
+	if _win != null and _win.has_method("refresh_theme_chrome"):
+		_win.refresh_theme_chrome()
+	_region_font = paper.fonts.heading
+	if _fight != null:
+		_fight.apply_theme(paper.theme, str(tcfg.get("wood_texture", "")), str(_cfg.get("topbar", {}).get("strip", "")))
+	LinkStyle.set_fonts(paper.fonts.strong, paper.fonts.italics)
+	if not is_live_rebuild:
+		LinkStyle.configure(_cfg.get("link_styles", {}))
+	_apply_topbar(paper.fonts.strong)
+	# The date cartouche carries a tooltip on hover; keep warm gold lettering without a cluttering underline.
+	_season.add_theme_color_override("font_color", Color("#E8C268"))
+	_style_z5_end_turn()
+
+
 ## Applies the scaling rule (UiScale) to the window: a smaller window gives less room, never smaller text, and the
 ## layout area never drops below 1280×720. Runs at start and on every resize; the saved setting is kept.
 func _apply_scale() -> void:
@@ -799,6 +879,9 @@ func _apply_scale() -> void:
 	if not is_equal_approx(win.content_scale_factor, f):
 		win.content_scale_factor = f
 	_scaling = false
+	var want_hidpi: bool = UiThemeAssets.use_hidpi(f)
+	if _theme_applied_once and want_hidpi != _theme_built_hidpi and not _cfg.is_empty():
+		_apply_rosewood_theme(true)
 	_layout_right_rail.call_deferred()
 	_layout_bottom_toolbar.call_deferred()
 	_sync_compact_windows.call_deferred(true)
@@ -817,6 +900,18 @@ func _greybox() -> Dictionary:
 
 func _bubble_cfg() -> Dictionary:
 	return _cfg.get("bubbles", {})
+
+
+## True for a live, interactive player run: a real window (not headless) and none of the automated, screenshot or
+## bench flags (--demo, --shot-and-quit, --windowed-run, --shots, --bench, --pan-bench). Gates player-only pacing
+## such as the step-by-step tribulation reveal (FP-05) and the OS-close autosave (FP-08), so screenshot runs and
+## unit tests stay deterministic.
+func _is_live_interactive_run() -> bool:
+	if DisplayServer.get_name() == "headless" or OS.has_feature("headless"):
+		return false
+	if _is_test_run() or _arg_value("--shots", "") != "":
+		return false
+	return not _args.has("--bench") and int(_arg_value("--pan-bench", "0")) <= 0
 
 
 ## True for automated / windowed test runs (--demo, --shot-and-quit, --windowed-run):
@@ -927,11 +1022,29 @@ func _world_cache_path(seed_v: int) -> String:
 
 
 func _process(delta: float) -> void:
+	if not _boot_completed:
+		if _boot_deferred_frames > 0:
+			_boot_deferred_frames -= 1
+			if _boot_deferred_frames == 0:
+				_complete_cold_boot()
+		return
 	_reap_shutdown_jobs(false)
 	_process_dim()
 	_fill_place_routes()
 	tick_gp_banner(delta)
 	_tick_multi_auto_stepper(delta)
+	# FP-18: sync hint_tooltip_pin strictly while a tooltip is open, and sync Abode tab hints on jump.
+	var tips_open_now: bool = _tips != null and _tips.is_open()
+	if tips_open_now != _was_tips_open_for_hint:
+		_was_tips_open_for_hint = tips_open_now
+		if session != null and not _busy() and not _tooltip_locked_once:
+			_refresh_onboarding_hint()
+	if _full != null and _full.visible and _abode_screen != null and _full.current() == _abode_screen:
+		var abode_sec_now: String = _abode_active_section()
+		if abode_sec_now != _last_abode_hint_section:
+			_last_abode_hint_section = abode_sec_now
+			if session != null and not _busy():
+				_refresh_onboarding_hint()
 	if not _job.is_done():
 		return
 	var out: Variant = _job.finish()
@@ -985,6 +1098,11 @@ func _on_world_ready(out: Dictionary) -> void:
 		)
 	):
 		print("World ready in %d ms" % (Time.get_ticks_msec() - _world_start_msec))
+	# FP-55a / TR-09: a failed or crashed boot job hands back a synthesized {"ok": false, "lines": [...]} with no
+	# session, grid or result; recover cleanly (like _on_start_new_game_done) instead of null-dereferencing.
+	if not bool(out.get("ok", true)) or not (out.get("session", null) is GameSession):
+		_on_world_boot_failed(out)
+		return
 	session = out.session
 	_session_shut_down = false
 	_hud_tip_cache_rev = -1
@@ -995,8 +1113,8 @@ func _on_world_ready(out: Dictionary) -> void:
 	turn.loc = _loc()
 	_autosave_seasons_since = 0
 	CharacterWindow.configure_talent_tiers(GameQuery.talent_tier_map(session))
-	var grid: ContinentGrid = out.grid
-	if grid.errors.is_empty():
+	var grid: ContinentGrid = out.get("grid", null) as ContinentGrid
+	if grid != null and grid.errors.is_empty():
 		_continent_grid = grid
 		_update_map_safe_margins()
 		_map.setup(grid, _greybox(), float(_bubble_cfg().get("region_zoom", 4.0)))
@@ -1008,10 +1126,46 @@ func _on_world_ready(out: Dictionary) -> void:
 	_season_earned_achievements.clear()
 	consume_newly_earned_achievements(Dictionary(out.get("result", {})))
 	var shot: String = _arg_value("--shot-and-quit", "")
-	if not _open_perk_picker_if_pending(false) and not _open_way_glimpse_if_pending(false):
-		_centre_summary(_t("ui.map.a_new_life"), _append_season_achievement_echo(Array(out.result.get("lines", []))))
+	var boot_lines: Array = Array(Dictionary(out.get("result", {})).get("lines", [])).duplicate()
+	if _open_perk_picker_if_pending(false):
+		_pending_birth_chronicle = boot_lines
+	elif not _open_way_glimpse_if_pending(false):
+		_centre_summary(
+			_t("ui.map.a_new_life"),
+			_append_season_achievement_echo(boot_lines)
+		)
 	if shot != "":
 		_shot_and_quit.call_deferred(shot)
+
+
+## FP-55a: the boot "new_game" job failed (or its worker hit a script error). Automated / headless runs log and exit
+## non-zero; interactive runs drop to the Title screen with the error on its status line instead of crashing.
+func _on_world_boot_failed(out: Dictionary) -> void:
+	var stray: Variant = out.get("session", null)
+	if stray is GameSession:
+		_shutdown_session_async(stray as GameSession)
+	session = null
+	var lines: Array = Array(out.get("lines", []))
+	var msg: String = str(lines[0]) if not lines.is_empty() else _t("ui.map.could_not_start_a_new_game")
+	printerr("World boot failed: " + msg)
+	if _loading != null:
+		_loading.visible = false
+	if _is_test_run() or DisplayServer.get_name() == "headless" or _args.has("--quit-on-error"):
+		if is_inside_tree():
+			get_tree().quit(1)
+		return
+	var grid: ContinentGrid = out.get("grid", null) as ContinentGrid
+	if grid == null and _continent_grid == null and gd != null:
+		grid = ContinentGrid.from_continent(gd)
+	if grid != null and grid.errors.is_empty() and _continent_grid == null:
+		_continent_grid = grid
+		_update_map_safe_margins()
+		_map.setup(grid, _greybox(), float(_bubble_cfg().get("region_zoom", 4.0)))
+	_z1.visible = false
+	_set_zones_shown(false)
+	_open_title_screen()
+	_menu.show_status(msg)
+	_sync_music_context()
 
 
 # --- Layout ----------------------------------------------------------------------------------------------------------
@@ -1154,7 +1308,9 @@ func _build_layout() -> void:
 		[_box_power, "rankings", ""],
 		[_box_sect, "sect", ""]
 	]:
-		(pair[0] as ResourceBox).pressed.connect(_open_window.bind(pair[1], "", pair[2], pair[0]))
+		var rb: ResourceBox = pair[0] as ResourceBox
+		WindowUiHelpers.set_ui_audio_silent(rb)
+		rb.pressed.connect(_open_window.bind(pair[1], "", pair[2], pair[0]))
 	bar.add_child(_z1_boxes)
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1187,6 +1343,7 @@ func _build_layout() -> void:
 		[_t("ui.map.game_menu_esc_save_load_settings_quit"), "menu"]
 	]:
 		var b := _make_topbar_icon_button(t[1], t[0])
+		WindowUiHelpers.set_ui_audio_silent(b)
 		if t[1] == "menu":
 			b.pressed.connect(func(): _open_menu("menu", b))
 			_menu_button = b
@@ -1244,6 +1401,7 @@ func _build_layout() -> void:
 	add_child(z2)
 	_zones.append(z2)
 	_sheet_button.text = _t("ui.map.character") + " (C)"
+	WindowUiHelpers.set_ui_audio_silent(_sheet_button)
 	_sheet_button.pressed.connect(_open_sheet)
 	z2.add_child(_sheet_button)
 	_win_buttons["character"] = _sheet_button
@@ -1293,6 +1451,7 @@ func _build_layout() -> void:
 	_portrait.add_theme_stylebox_override(&"hover", face_hover)
 	_portrait.add_theme_stylebox_override(&"focus", face_hover)
 	_portrait.add_theme_stylebox_override(&"pressed", _W.sb_dup(face_hover, Color("#24150E")))
+	WindowUiHelpers.set_ui_audio_silent(_portrait)
 	_portrait.pressed.connect(_open_sheet_from.bind(_portrait))
 	_hud_realm_crest_badge = _W.panel(
 		_portrait,
@@ -1634,6 +1793,7 @@ func _build_layout() -> void:
 		func(): _open_full("talismans", "tab:2|return:map"),
 		_t("ui.map.open_the_talisman_workshop_seal_tab_to_inspe")
 	)
+	WindowUiHelpers.set_ui_audio_silent(_sealing_inspect_btn)
 	_cfg_btn(
 		seal_btns,
 		_sealing_cancel_btn,
@@ -1822,14 +1982,40 @@ func _build_layout() -> void:
 			or (_tips != null and _tips.is_open())
 		)
 
-	# Loading overlay
+	# Branded Rosewood & Brass cold-boot loading splash (FP-55b)
 	_loading.name = "LoadingCover"
-	_loading.color = Color(0.05, 0.06, 0.08, 0.92)
+	_loading.color = Color("#1A0F0A", 1.0)
 	_loading.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(_loading)
-	_loading_label.set_anchors_preset(Control.PRESET_CENTER)
-	_loading_label.add_theme_font_size_override("font_size", 24)
-	_loading.add_child(_loading_label)
+	var splash_center := CenterContainer.new()
+	splash_center.name = "LoadingSplashCenter"
+	splash_center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	splash_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_loading.add_child(splash_center)
+	var splash_card := _W.panel(
+		splash_center,
+		_W.sb(Color("#24150E"), Illustrated.BRASS, 2, 6, 36.0, 26.0, 4, Color(0.04, 0.02, 0.01, 0.45)),
+		"LoadingSplashCard"
+	)
+	splash_card.custom_minimum_size = Vector2(440.0, 0.0)
+	splash_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var splash_col := _W.vbox(splash_card, 10, "LoadingSplashCol", true)
+	splash_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var splash_title := _W.lbl(splash_col, "Vạn Đạo Trường Sinh", 30, Illustrated.BONE, false, &"", "LoadingSplashTitle")
+	splash_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	splash_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var splash_sub := _W.lbl(splash_col, "TEN THOUSAND DAOS", 13, Illustrated.BRASS, false, &"", "LoadingSplashSubtitle")
+	splash_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	splash_sub.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_W.rule(splash_col, Color(Illustrated.BRASS, 0.55), 2.0, "LoadingSplashRule")
+	_loading_label.name = "LoadingStatusLabel"
+	_loading_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_loading_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_loading_label.custom_minimum_size = Vector2(360.0, 0.0)
+	_loading_label.add_theme_font_size_override("font_size", 17)
+	_loading_label.add_theme_color_override("font_color", Color("#D8C7A0"))
+	_loading_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	splash_col.add_child(_loading_label)
 
 	# Full screens
 	_full.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -1874,6 +2060,9 @@ func _build_layout() -> void:
 	_tribulation_screen.confirm_cancelled.connect(_close_full)
 	_tribulation_screen.watch_fight_requested.connect(_on_tribulation_watch_fight)
 	_tribulation_screen.continue_requested.connect(_on_tribulation_continue)
+	if _tribulation_screen.has_signal(&"final_outcome_revealed"):
+		# FP-05: the final reveal of a step-by-step (or Reveal All) result moves music off the storm.
+		_tribulation_screen.connect(&"final_outcome_revealed", func(_survived: bool): _sync_music_context())
 	_dao_do_screen.node_reader = func(id: int, pending: Array) -> Dictionary:
 		return {} if _busy() else GameQuery.dao_do_node(session, id, pending)
 	_dao_do_screen.plan_summary_reader = func(pending: Array) -> Array:
@@ -1902,6 +2091,11 @@ func _build_layout() -> void:
 	_full.visibility_changed.connect(_sync_music_context)
 	_full.visibility_changed.connect(_position_alert_row)
 	_full.visibility_changed.connect(_update_hint_banner_visibility)
+	_full.visibility_changed.connect(
+		func():
+			if not _full.visible and _z2_box != null and _z2_box.visible:
+				_update_mode_legend(_active_map_mode)
+	)
 	if _full.has_signal("opened"):
 		_full.connect(
 			"opened",
@@ -1926,13 +2120,18 @@ func _build_layout() -> void:
 	_fight.set_audio_manager(_audio)
 	_fight.fight_prep_changed.connect(_on_fight_prep_changed)
 	_fight.fight_prep_confirmed.connect(_on_fight_prep_confirmed)
+	# FP-06: the win/loss sting lands on the verdict beat (FightScreen.fight_verdict_shown), not on window close where
+	# it collided with window_close. The closed handler keeps the old sting only for a FightScreen without the signal.
+	var has_verdict_signal: bool = _fight.has_signal(&"fight_verdict_shown")
+	if has_verdict_signal:
+		_fight.connect(&"fight_verdict_shown", _on_fight_verdict_shown)
 	_fight.closed.connect(
 		func():
 			var had_choice_prep: bool = _pending_prep_choice_index >= 0 or _pending_confirmed_prep_choice >= 0
 			var had_action_prep: bool = not _pending_prep_action.is_empty() or not _pending_confirmed_prep_action.is_empty()
 			if not had_choice_prep and not had_action_prep and not _fight_result_sfx_played:
 				_fight_result_sfx_played = true
-				if _audio != null and _active_fight_winner != "":
+				if not has_verdict_signal and _audio != null and _active_fight_winner != "":
 					if _active_fight_winner == "A":
 						_audio.play_sfx("combat_win")
 					elif _active_fight_winner == "B":
@@ -1977,6 +2176,14 @@ func _build_layout() -> void:
 					return
 				_centre_summary(
 					_t("ui.map.outcome"), _append_season_achievement_echo(Array(pending_q.get("lines", [])))
+				)
+				return
+			if not _pending_post_fight_interact.is_empty():
+				var pending_i: Dictionary = _pending_post_fight_interact.duplicate(true)
+				_pending_post_fight_interact.clear()
+				_fight_person = ""
+				_finish_interact_after_fight(
+					Dictionary(pending_i.get("result", {})), str(pending_i.get("target", ""))
 				)
 				return
 			if _return_to_tribulation:
@@ -2314,8 +2521,11 @@ func _apply_topbar(strong: Font) -> void:
 	_z1.offset_bottom = BAR_TOP + _bar_h
 	for p in [_panel, _places]:
 		p.offset_top = BAR_TOP + _bar_h + 8
+	var resolved_tb: Dictionary = UiThemeAssets.resolve_topbar_paths(tb)
 	var tex := func(key: String) -> Texture2D:
-		var path: String = str(tb.get(key, ""))
+		var path: String = str(resolved_tb.get(key, ""))
+		if path == "":
+			path = str(tb.get(key, ""))
 		if path == "" or not ResourceLoader.exists(path):
 			push_warning("top bar: missing %s (%s)" % [key, path])
 			return null
@@ -3887,7 +4097,7 @@ func _update_mode_legend(mode: String) -> void:
 			TooltipLayer.set_tip(
 				item, {"id": "legend_goods_" + entry[0], "title": lbl_t, "summary": _t(entry[3]), "lines": [tint_note]}
 			)
-	_mode_legend.visible = not _full.visible
+	_mode_legend.visible = not (_full != null and _full.visible and not _full.is_exiting())
 
 
 func _open_place_by_continent_id(cid: int) -> void:
@@ -4075,11 +4285,53 @@ func _open_practice_fight(person_id: String) -> void:
 	if not bool(f.get("ok", false)):
 		_win.show_reply([str(f.get("reason", _t("ui.map.the_fight_could_not_run")))])
 		return
+	_mark_first_step_done("practice")
 	_tips.close_all()
 	_fight_person = person_id
 	_win.close_panel()
 	_open_fight_screen(f, _t("ui.map.practice_fight_a_preview_nothing_changes"))
 	_update_hint_banner_visibility()
+
+
+## Pure check (FP-19): true when FightPrepOverlay offers at least one interactive prep option
+## (prep talismans, Combat Belt pills, R8 Dao prep choices, or a charged slotted Phù Bảo).
+static func has_any_prep_options(prep_ctx: Dictionary) -> bool:
+	if not Array(prep_ctx.get("held_prep", [])).is_empty():
+		return true
+	if not Array(prep_ctx.get("held_belt_pills", [])).is_empty():
+		return true
+	var dao_prep: Dictionary = Dictionary(prep_ctx.get("dao_prep_choices", {}))
+	if not Array(dao_prep.get("choices", [])).is_empty():
+		return true
+	var spb: Dictionary = Dictionary(prep_ctx.get("slotted_phu_bao", {}))
+	if (
+		not spb.is_empty()
+		and (str(spb.get("item_id", "")) != "" or str(spb.get("name", "")) != "")
+		and int(spb.get("charges", 0)) > 0
+	):
+		return true
+	return false
+
+
+## Pure read-only foreseen fight odds preview for Spar / Challenge / Quest defeat stages (FP-19).
+func _foreseen_odds_for_enemy(enemy_id: String, situation: String = "foreseen") -> Dictionary:
+	if session == null or enemy_id == "":
+		return {}
+	var sit: String = situation.strip_edges().to_lower()
+	if sit == "":
+		sit = "foreseen"
+	var synth_ev := {
+		"id": "prep_preview:%s:%s" % [sit, enemy_id],
+		"situation": sit,
+		"choices": [{"label": "Fight", "check": {"type": "combat", "enemy": enemy_id, "situation": sit}}],
+	}
+	var prev: Dictionary = Advisor.event_choice_preview(session, synth_ev, 0)
+	var fo: Dictionary = Dictionary(prev.get("fight_odds", {})).duplicate(true)
+	if fo.is_empty():
+		return {}
+	if fo.has("chance") and float(fo.get("chance", -1.0)) >= 0.0 and not fo.has("p_hat"):
+		fo["p_hat"] = float(fo.get("chance", 0.5))
+	return fo
 
 
 func _on_verb(person_id: String, verb_id: String, params: Dictionary = {}) -> void:
@@ -4089,7 +4341,8 @@ func _on_verb(person_id: String, verb_id: String, params: Dictionary = {}) -> vo
 		_toast_or_note(_t("ui.map.this_life_has_ended_actions_are_disabled_in"))
 		return
 	if verb_id in ["spar", "challenge"] and _fight != null and not bool(params.get("_prep_confirmed", false)):
-		var prep_ctx: Dictionary = GameQuery.fight_prep_context(session, -1, "foreseen", {})
+		var odds_d: Dictionary = _foreseen_odds_for_enemy(person_id, "foreseen")
+		var prep_ctx: Dictionary = GameQuery.fight_prep_context(session, -1, "foreseen", odds_d)
 		prep_ctx["enemy_id"] = person_id
 		_pending_prep_action = {
 			"kind": "verb",
@@ -4113,6 +4366,7 @@ func _dispatch_verb(person_id: String, verb_id: String, params: Dictionary = {})
 	clean_params.erase("_prep_confirmed")
 	_job_kind = "interact"
 	_talk_target = person_id
+	_talk_verb = verb_id
 	_job.start(session.run.bind(session.interact.bind(person_id, verb_id, clean_params)))
 
 
@@ -4123,11 +4377,38 @@ func _on_interact_done(result: Dictionary) -> void:
 	_last_action_line = (
 		("ok: " if bool(result.get("ok", false)) else "refused: ") + (str(lines[0]) if not lines.is_empty() else "")
 	)
-	if not _person_open() or _person_shown() != _talk_target:
-		_open_person(_talk_target, _end_turn)
-	else:
-		_win.refresh()
-	_win.show_reply(lines)
+	var has_live_fight: bool = (
+		result.has("fight_view")
+		and result.fight_view is Dictionary
+		and bool((result.fight_view as Dictionary).get("ok", false))
+		and _fight != null
+		and not bool(result.get("scene_started", false))
+	)
+	if has_live_fight:
+		# FP-33: play live Spar/Challenge fight first without spoiling outcome in reply panel or jumping early to Succession.
+		_pending_post_fight_interact = {
+			"result": result.duplicate(true),
+			"target": _talk_target,
+			"verb": _talk_verb,
+		}
+		var sub_key: String = (
+			"ui.map.challenge_duel_foreseen_fight"
+			if _talk_verb == "challenge"
+			else "ui.map.spar_non_lethal_foreseen_fight"
+		)
+		_tips.close_all()
+		_fight_person = _talk_target
+		_win.close_panel()
+		_open_fight_screen(result.fight_view as Dictionary, _t(sub_key), true)
+		_update_hint_banner_visibility()
+		return
+	_finish_interact_after_fight(result, _talk_target)
+
+
+func _finish_interact_after_fight(result: Dictionary, target_id: String) -> void:
+	var lines: Array = Array(result.get("lines", []))
+	if lines.is_empty() and str(result.get("reply", "")) != "":
+		lines = [str(result.get("reply", ""))] + Array(result.get("effect_lines", []))
 	_refresh()
 	if _audio != null and bool(result.get("ok", false)):
 		_audio.on_action_result("interact", result)
@@ -4135,17 +4416,14 @@ func _on_interact_done(result: Dictionary) -> void:
 	if _needs_succession():
 		_open_full("succession")
 		return
+	if target_id != "":
+		if not _person_open() or _person_shown() != target_id:
+			_open_person(target_id, _end_turn)
+		else:
+			_win.refresh()
+		_win.show_reply(lines)
 	if bool(result.get("scene_started", false)) or session.has_pending_event() or session.has_pending_mercy():
 		_show_event()
-	elif (
-		result.has("fight_view")
-		and result.fight_view is Dictionary
-		and bool((result.fight_view as Dictionary).get("ok", false))
-	):
-		_tips.close_all()
-		_fight_person = _talk_target
-		_win.close_panel()
-		_open_fight_screen(result.fight_view, _t("ui.map.spar_non_lethal_foreseen_fight"), true)
 
 
 func _on_talk_done(result: Dictionary) -> void:
@@ -4170,6 +4448,15 @@ func _open_comparison(preselect: String, travel_place: String) -> void:
 		else ""
 	)
 	var dest: String = travel_place if travel_place != "" else turn.destination_id
+	# Recompute bottleneck years before building the Closed-Door card so draft title/pills never drift across seasons.
+	var fp_cd_1y: Dictionary = Dictionary(
+		Dictionary(GameQuery.focus_previews(session, {"travel_dest_id": dest, "closed_door_years": 1}).get("focuses", {})).get(
+			"ClosedDoor", {}
+		)
+	)
+	var bn_years: int = _estimate_years_to_bottleneck(fp_cd_1y)
+	_draft_until_bottleneck = _closed_door_until_bottleneck and bn_years > 0
+	_draft_closed_door_years = bn_years if _draft_until_bottleneck else turn.closed_door_years
 	var fp_map: Dictionary = Dictionary(
 		(
 			GameQuery
@@ -4177,7 +4464,7 @@ func _open_comparison(preselect: String, travel_place: String) -> void:
 				session,
 				{
 					"travel_dest_id": dest,
-					"closed_door_years": turn.closed_door_years,
+					"closed_door_years": _draft_closed_door_years,
 					"retreat_recipe_id": turn.retreat_recipe_id
 				}
 			)
@@ -4261,21 +4548,14 @@ func _open_comparison(preselect: String, travel_place: String) -> void:
 				"locked": _has_blocking_event()
 			}
 		opts.append(travel_opt)
-	var cd_can: Dictionary = Dictionary(Dictionary(fp_map.get("ClosedDoor", {})).get("can_do", {}))
+	var cd_prev: Dictionary = Dictionary(fp_map.get("ClosedDoor", {}))
 	var ripe_prev: Dictionary = GameQuery.retreat_until_ripe_preview(session, turn.retreat_recipe_id)
 	var ripe_ok: bool = bool(ripe_prev.get("ok", false))
 	(
 		opts
 		. append_array(
 			[
-				{
-					"id": TurnController.FOCUS_CLOSED_DOOR,
-					"label": _t("ui.map.closed_door_retreat_yr", {"p0": turn.closed_door_years}),
-					"note": _t("ui.map.multi_season_seclusion_pauses_on_stops_or_es") + tax_note,
-					"enabled": bool(cd_can.get("ok", true)),
-					"reason": str(cd_can.get("reason", _t("ui.map.must_be_at_home_or_your_sect_with_enough_lif"))),
-					"risk_band": rb_of.call("ClosedDoor")
-				},
+				_build_closed_door_option(cd_prev, _draft_closed_door_years, tax_note, _draft_until_bottleneck),
 				{
 					"id": TurnController.FOCUS_RETREAT_UNTIL_RIPE,
 					"label": _t("ui.map.retreat_until_ripe"),
@@ -4327,13 +4607,14 @@ func _open_comparison(preselect: String, travel_place: String) -> void:
 		),
 		turn.check_focus_reason
 	)
-	_attach_closed_door_duration_picker()
+	_attach_closed_door_duration_picker(bn_years)
 	_update_hint_banner_visibility()
 	_refresh_turn_button()
 
 
 func _on_comparison_confirmed(option_id: String) -> void:
 	_acknowledge_check_focus()
+	_mark_first_step_done("focus")
 	if option_id in ["draw_talisman_open", "seal_phu_bao_open"]:
 		_on_comparison_closed()
 		_open_full("talismans", "tab:0|return:map" if option_id == "draw_talisman_open" else "tab:2|return:map")
@@ -4348,7 +4629,8 @@ func _on_comparison_confirmed(option_id: String) -> void:
 			TurnController.FOCUS_MISSION:
 				turn.choose_mission()
 			TurnController.FOCUS_CLOSED_DOOR:
-				turn.choose_closed_door(turn.closed_door_years)
+				_closed_door_until_bottleneck = _draft_until_bottleneck
+				turn.choose_closed_door(_draft_closed_door_years)
 			TurnController.FOCUS_RETREAT_UNTIL_RIPE:
 				turn.choose_retreat_until_ripe(turn.retreat_recipe_id, turn.retreat_recipe_label)
 			_:
@@ -4357,6 +4639,9 @@ func _on_comparison_confirmed(option_id: String) -> void:
 
 
 func _on_comparison_closed() -> void:
+	if turn != null:
+		_draft_closed_door_years = turn.closed_door_years
+	_draft_until_bottleneck = _closed_door_until_bottleneck
 	turn.window_open = false
 	_update_hint_banner_visibility()
 	_refresh()
@@ -4600,9 +4885,6 @@ func _on_option_chosen(index: int) -> void:
 		return
 	var ci: Dictionary = GameQuery.inspect_event_combat_choice(session, index)
 	if bool(ci.get("is_combat", false)) and not bool(ci.get("skip_prep", false)) and _fight != null:
-		_centre.clear_external_bars()
-		_centre.hide_window()
-		_pending_prep_choice_index = index
 		var odds_d: Dictionary = (
 			_current_event_odds[index]
 			if (index >= 0 and index < _current_event_odds.size() and _current_event_odds[index] is Dictionary)
@@ -4611,6 +4893,16 @@ func _on_option_chosen(index: int) -> void:
 		var prep_ctx: Dictionary = GameQuery.fight_prep_context(
 			session, index, str(ci.get("situation", "foreseen")), odds_d
 		)
+		# FP-19: auto-bypass FightPrepOverlay when the player has 0 prep options AND odds were already shown on the event card.
+		var odds_already_shown: bool = (
+			not odds_d.is_empty() and not Dictionary(odds_d.get("fight_odds", {})).is_empty()
+		)
+		if not has_any_prep_options(prep_ctx) and odds_already_shown:
+			_dispatch_event_choice(index)
+			return
+		_centre.clear_external_bars()
+		_centre.hide_window()
+		_pending_prep_choice_index = index
 		_tips.close_all()
 		_fight.open_fight_prep(prep_ctx)
 		_screen_open_id += 1
@@ -4769,19 +5061,32 @@ func _finish_choice_after_fight(result: Dictionary) -> void:
 	lines = _append_season_achievement_echo(lines)
 	if str(session.pending_blocker().get("kind", "none")) == "way_glimpse" and _open_way_glimpse_if_pending(false):
 		return
-	_centre_summary(_t("ui.map.outcome"), lines)
+	var summary_title: String = _t("ui.map.outcome")
+	if _is_ended_playthrough() and _is_ascended_playthrough():
+		summary_title = _t("ui.succession.ascended_title")
+		_prefer_music_track(TRIB_CALM_TRACK_ID)
+		_sync_music_context()
+	_centre_summary(summary_title, lines)
 
 
 func _on_mercy_chosen(kill: bool) -> void:
 	if _job.is_running():
 		return
 	_centre.hide_window()
+	_mercy_kill_choice = kill
 	_job_kind = "mercy"
 	_job.start(session.run.bind(session.choose_mercy.bind(kill)))
 
 
 func _on_mercy_done(result: Dictionary) -> void:
 	turn.window_open = false
+	# FP-21a: Định Đoạt Sinh Tử resolves audibly, with contrasting cues: a low, heavy strike for execute and a warm
+	# guzheng phrase for spare.
+	if _audio != null and bool(result.get("ok", true)):
+		if _mercy_kill_choice:
+			_audio.play_sfx("sfx_mercy_execute", 1.0, -3.0)
+		else:
+			_audio.play_sfx("sfx_mercy_spare", 1.0, -3.0)
 	_rebuild_places()
 	_refresh()
 	_win.refresh()
@@ -4858,6 +5163,9 @@ func _setup_windows() -> void:
 		),
 		_settings
 	)
+	# FP-49: configure CombatSfxMixer at MapScreen startup so TribulationScreen never runs on an unconfigured mixer.
+	if gd != null and gd.registry != null and gd.registry.has_file("sfx_recipes"):
+		_audio.configure_combat_sfx(gd.file("sfx_recipes"))
 	if not _audio.music_track_started.is_connected(_on_music_track_started):
 		_audio.music_track_started.connect(_on_music_track_started)
 	_audio.bind_ui_tree(self)
@@ -4887,6 +5195,7 @@ func _setup_windows() -> void:
 			b.pressed.connect(func(): _toggle_places(b))
 			_places_button = b
 		elif built:
+			WindowUiHelpers.set_ui_audio_silent(b)
 			b.pressed.connect(func(): _toggle_window(kind, b))
 		else:
 			b.disabled = true
@@ -4904,6 +5213,7 @@ func _setup_windows() -> void:
 		var econ_btn := Button.new()
 		econ_btn.name = "EconomyButton"
 		econ_btn.text = econ_lbl + " (E)"
+		WindowUiHelpers.set_ui_audio_silent(econ_btn)
 		econ_btn.pressed.connect(func(): _toggle_window("economy", econ_btn))
 		_win_icon(econ_btn, "res://assets/icons/trade_goods/class_ore1.png")
 		_win_btn_meta["economy"] = {
@@ -4973,8 +5283,15 @@ func _setup_windows() -> void:
 		_outliner_plate.theme_type_variation = &"WoodPanel"
 		_outliner_plate.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 		var osc := _W.scroll(_outliner_plate)
+		_outliner_stack = VBoxContainer.new()
+		_outliner_stack.name = "OutlinerStack"
+		_outliner_stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_outliner_stack.add_theme_constant_override(&"separation", 6)
+		osc.add_child(_outliner_stack)
+		_first_steps_card = _build_first_steps_card()
+		_outliner_stack.add_child(_first_steps_card)
 		_outliner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		osc.add_child(_outliner)
+		_outliner_stack.add_child(_outliner)
 		add_child(_outliner_plate)
 		move_child(_outliner_plate, _z2_box.get_index() + 1)
 		_zones.append(_outliner_plate)
@@ -5010,7 +5327,9 @@ func _window_for_key(key: Key) -> String:
 	for pair in [
 		[&"ui_open_refining", KEY_F, "refining"],
 		[&"ui_open_beasts", KEY_B, "beasts"],
-		[&"ui_open_economy", KEY_E, "economy"]
+		[&"ui_open_economy", KEY_E, "economy"],
+		[&"ui_open_market", KEY_M, "market"],
+		[&"ui_open_talismans", KEY_T, "talismans"]
 	]:
 		if InputMap.has_action(pair[0]):
 			for ev in InputMap.action_get_events(pair[0]):
@@ -5044,6 +5363,10 @@ func _open_window(kind: String, subject: String = "", section: String = "", open
 	if w != null:
 		w.lifespan_warn_share = float(_cfg.get("lifespan_warn_share", 0.1))
 	_screen_open_id += 1
+	if kind != "wiki" and _wiki_suspended_full:
+		_close_full()
+	if kind == "market":
+		_mark_first_step_done("market")
 	_win.open(kind, subject, section, opener)
 	_update_hint_banner_visibility()
 	_refresh_onboarding_hint()
@@ -5191,11 +5514,12 @@ func _on_window_action(_kind: String, action: String, args: Array) -> void:
 	if action == "quest_start_stage" and _kind != "__prep_confirmed__" and _fight != null and not args.is_empty():
 		var q_info: Dictionary = _inspect_quest_defeat_stage(str(args[0]))
 		if bool(q_info.get("is_defeat", false)) and not bool(q_info.get("skip_prep", false)):
-			var q_prep_ctx: Dictionary = GameQuery.fight_prep_context(
-				session, -1, str(q_info.get("situation", "foreseen")), {}
-			)
-			if str(q_info.get("enemy_id", "")) != "":
-				q_prep_ctx["enemy_id"] = str(q_info.get("enemy_id", ""))
+			var q_sit: String = str(q_info.get("situation", "foreseen"))
+			var q_eid: String = str(q_info.get("enemy_id", ""))
+			var q_odds: Dictionary = _foreseen_odds_for_enemy(q_eid, q_sit)
+			var q_prep_ctx: Dictionary = GameQuery.fight_prep_context(session, -1, q_sit, q_odds)
+			if q_eid != "":
+				q_prep_ctx["enemy_id"] = q_eid
 			_pending_prep_action = {
 				"kind": "quest_start_stage",
 				"args": args.duplicate(true),
@@ -5296,6 +5620,9 @@ func _on_window_action_done(result: Dictionary) -> void:
 	var played_action_cues: Array[String] = _audio.on_action_result(done_action, result)
 	if done_action == "pledge_great_project" and ok_r:
 		_play_gp_sfx("sfx_gp_pledge")
+	var action_sfx_played: bool = (
+		not played_action_cues.is_empty() or (done_action == "pledge_great_project" and ok_r)
+	)
 	if not ok_r:
 		_audio.play_ui("refusal")
 	for sc in [_refining_screen, _talisman_screen]:
@@ -5355,7 +5682,8 @@ func _on_window_action_done(result: Dictionary) -> void:
 		)
 		for dl in act_lines:
 			_toast_stack.push_toast({"text": dl, "kind": "action"})
-		if not act_lines.is_empty():
+		# FP-47 / SJ-09: a bespoke action SFX already confirmed this action on this frame; don't stack toast_notify.
+		if not act_lines.is_empty() and not action_sfx_played:
 			_audio.play_ui("toast_notify")
 	_pre_action_snap = {}
 	_pre_action_season_idx = -1
@@ -5395,7 +5723,8 @@ func _on_window_action_done(result: Dictionary) -> void:
 	elif closed_map_action and ok_r and not lines.is_empty():
 		if done_action != "search" or lines.size() == 1:
 			_toast_stack.push_toast({"text": str(lines[0]), "kind": "action"})
-			_audio.play_ui("toast_notify")
+			if not action_sfx_played:
+				_audio.play_ui("toast_notify")
 	if not ok_r and _beasts_win != null and _win.visible and _win.current() == _beasts_win:
 		_beasts_win.call("show_refusal", str(lines[0]) if not lines.is_empty() else _t("ui.map.action_refused"))
 	var events: Array = Array(result.get("events", []))
@@ -5609,6 +5938,18 @@ func _on_window_closed() -> void:
 	_invalidate_barter_appraisal(false)
 	_map.set_selected_province(0)
 	_sync_map_blocked_rects()
+	if _wiki_suspended_full:
+		_wiki_suspended_full = false
+		if _full != null and _full.has_suspended_screen():
+			_full.visible = true
+			_set_zones_shown(false)
+			_sync_full_header_resources()
+			_position_alert_row()
+			_update_hint_banner_visibility()
+			_refresh_onboarding_hint()
+			_sync_music_context()
+			return
+		_set_zones_shown(true)
 	_sync_music_context()
 	_position_alert_row()
 	_update_hint_banner_visibility()
@@ -5746,16 +6087,21 @@ func _layout_bottom_toolbar() -> void:
 		_mode_legend.offset_top = _mode_legend.offset_bottom - leg_h
 		stack_top = _mode_legend.offset_top
 	if _hint_banner != null and _hint_banner.visible:
+		var compact_h: bool = _is_compact_height()
+		var win_compact: bool = compact_h and _win != null and _win.visible
+		_hint_banner.set_compact(compact_h)
 		var in_overlay_footer: bool = (
 			(_full != null and _full.visible)
 			or (_fight != null and _fight.visible and _fight.is_fight_prep_open())
 		)
 		var avail_hw: float = (vw - 32.0) if in_overlay_footer else (max_x - min_x)
-		var max_hw: float = maxf(280.0, minf(760.0, avail_hw))
-		_hint_banner.custom_minimum_size.x = minf(max_hw, 640.0)
+		var cap_hw: float = 600.0 if win_compact else 760.0
+		var max_hw: float = maxf(280.0, minf(cap_hw, avail_hw))
+		var pref_hw: float = minf(max_hw, 560.0 if win_compact else 640.0)
+		_hint_banner.custom_minimum_size.x = pref_hw
 		var h_sz: Vector2 = _hint_banner.get_combined_minimum_size()
-		var hw: float = clampf(maxf(h_sz.x, minf(max_hw, 640.0)), 280.0, max_hw)
-		var hh: float = maxf(38.0, h_sz.y)
+		var hw: float = clampf(maxf(h_sz.x, pref_hw), 280.0, max_hw)
+		var hh: float = maxf(30.0 if compact_h else 38.0, h_sz.y)
 		var hx: float = (
 			clampf((vw - hw) * 0.5, 16.0, maxf(16.0, vw - hw - 16.0))
 			if in_overlay_footer
@@ -5763,7 +6109,11 @@ func _layout_bottom_toolbar() -> void:
 		)
 		_hint_banner.offset_left = hx
 		_hint_banner.offset_right = hx + hw
-		_hint_banner.offset_bottom = -10.0 if in_overlay_footer else (stack_top - 6.0)
+		var h_bottom: float = -10.0 if in_overlay_footer else (stack_top - (4.0 if win_compact else 6.0))
+		if win_compact:
+			# Z6 windows stop at offset_bottom = -132; clamp compact hint strictly below -128 so zero overlap at 720p.
+			hh = minf(hh, maxf(30.0, 128.0 + h_bottom))
+		_hint_banner.offset_bottom = h_bottom
 		_hint_banner.offset_top = _hint_banner.offset_bottom - hh
 		if not in_overlay_footer:
 			stack_top = _hint_banner.offset_top
@@ -5932,10 +6282,15 @@ func _layout_right_rail() -> void:
 		var avail_h: float = (
 			maxf(0.0, (vh - maxf(132.0, z5_h + 24.0)) - _outliner_plate.offset_top) if vh > 0.0 else 480.0
 		)
+		var stack_min_h: float = (
+			_outliner_stack.get_combined_minimum_size().y
+			if _outliner_stack != null
+			else _outliner.get_combined_minimum_size().y
+		)
 		_outliner_plate.offset_bottom = (
 			_outliner_plate.offset_top
 			+ minf(
-				maxf(_outliner_plate.get_combined_minimum_size().y, _outliner.get_combined_minimum_size().y + 14.0),
+				maxf(_outliner_plate.get_combined_minimum_size().y, stack_min_h + 14.0),
 				avail_h
 			)
 		)
@@ -6373,6 +6728,7 @@ func _on_locale_changed(new_locale: String) -> void:
 		_refresh_outliner()
 	else:
 		_outliner.refresh_locale()
+		_refresh_first_steps_card()
 	_refresh_gp_banner_locale()
 	if _win.visible:
 		_in_locale_refresh = true
@@ -6385,6 +6741,8 @@ func _on_locale_changed(new_locale: String) -> void:
 			lc.refresh_locale()
 		else:
 			_refresh_locale_if_hidden.call_deferred(lc)
+	if live_s and _comparison != null and _comparison.visible:
+		_attach_closed_door_duration_picker()
 	if _tips.is_open():
 		_tips.refresh_locale()
 	_position_music_player.call_deferred()
@@ -6442,10 +6800,12 @@ func _apply_settings() -> void:
 	if _settings == null:
 		return
 	_audio.apply_settings(_settings)
+	var mode_changed: bool = _apply_display_settings()
 	if _arg_value("--ui-scale", "") == "":
 		_ui_scale_pct = int(float(_settings.value("ui_scale")))
-		_apply_scale()
-	_apply_display_settings()
+	_apply_scale()
+	if mode_changed:
+		_apply_scale.call_deferred()
 	var tips: Dictionary = _cfg.get("tooltips", {}).duplicate(true)
 	for tk in ["tooltip_delay", "tooltip_lock_delay", "tooltip_close_grace"]:
 		tips[tk] = float(_settings.value(tk))
@@ -6508,9 +6868,10 @@ static func resolve_window_mode(setting_val: String, cli_args: PackedStringArray
 
 
 ## Applies persisted `window_mode` and `vsync` settings (strictly skipped in headless / test runs; `MP-20`).
-func _apply_display_settings() -> void:
+## Returns `true` when the OS window mode changed (caller should re-apply HiDPI scale on the next tick).
+func _apply_display_settings() -> bool:
 	if _settings == null:
-		return
+		return false
 	var skip_display: bool = (
 		DisplayServer.get_name() == "headless"
 		or OS.has_feature("headless")
@@ -6521,17 +6882,20 @@ func _apply_display_settings() -> void:
 	all_args.append_array(_args)
 	var mode_str: String = str(_settings.value("window_mode"))
 	var target_mode: int = resolve_window_mode(mode_str, all_args, skip_display)
+	var mode_changed: bool = false
 	if target_mode >= 0:
 		var is_borderless: bool = mode_str.strip_edges().to_lower() == "borderless" and not all_args.has("--windowed")
 		DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_BORDERLESS, is_borderless)
 		if DisplayServer.window_get_mode() != target_mode:
 			DisplayServer.window_set_mode(target_mode)
+			mode_changed = true
 	if not skip_display:
 		var vsync_v: Variant = _settings.value("vsync")
 		var vsync_on: bool = vsync_v is bool and (vsync_v as bool)
 		DisplayServer.window_set_vsync_mode(
 			DisplayServer.VSYNC_ENABLED if vsync_on else DisplayServer.VSYNC_DISABLED
 		)
+	return mode_changed
 
 
 ## Propagates reduced-motion and colourblind mode to UiSymbols, MapView, FightScreen, TooltipLayer, and all windows (`MP-20`).
@@ -6624,6 +6988,7 @@ func _apply_accessibility(reduced_motion: bool, colourblind: bool) -> void:
 	if _hint_banner != null:
 		_hint_banner.reduced_motion_override = reduced_motion
 		_hint_banner.colourblind = colourblind
+	_refresh_first_steps_card()
 	if _active_map_mode == "goods" and session != null:
 		_set_province_mode("goods")
 	if session != null and not _busy():
@@ -6771,6 +7136,17 @@ func _clear_frontend_life_flags() -> void:
 	_pending_confirmed_prep_action.clear()
 	_pending_post_fight_choice.clear()
 	_pending_post_fight_quest.clear()
+	_pending_post_fight_interact.clear()
+	_talk_verb = ""
+	_pending_birth_chronicle.clear()
+	_wiki_suspended_full = false
+	_was_tips_open_for_hint = false
+	_last_abode_hint_section = ""
+	_closed_door_until_bottleneck = false
+	_draft_closed_door_years = 1
+	_draft_until_bottleneck = false
+	_first_steps_dismissed = false
+	_first_steps_done.clear()
 	_event_preview_override = {}
 	_gp_session_alerts.clear()
 	_active_fight_winner = ""
@@ -6869,9 +7245,43 @@ static func can_quickload_mode(mode: String) -> bool:
 	return mode.strip_edges().to_lower() == KarmicRules.MODE_CONTINUE
 
 
-## Quick-saves the active session into the dedicated `"quicksave"` slot when idle on the clear map (W2-15).
-func _try_quicksave() -> bool:
-	if session == null or _busy() or _is_ended_playthrough() or not _is_map_clear_for_hotkeys() or _is_any_modal_open():
+## True when the currently shown full screen is a locked flow where F1/F5/F9 must not interrupt (FP-18 / FP-34).
+func _is_in_locked_full_screen() -> bool:
+	if _full == null or not _full.visible or _full.is_exiting():
+		return false
+	var cur: GameWindow = _full.current()
+	return (cur is AuctionHouse) or (cur == _tribulation_screen) or (cur == _succession_screen)
+
+
+func _can_quick_save_load(allow_in_full: bool) -> bool:
+	if _is_any_modal_open():
+		return false
+	if not allow_in_full:
+		return _is_map_clear_for_hotkeys()
+	if _is_in_locked_full_screen():
+		return false
+	return not (
+		(_debug_console != null and _debug_console.is_open())
+		or (_menu != null and _menu.visible)
+		or (_fight != null and _fight.visible)
+		or (_centre != null and _centre.visible)
+		or (_comparison != null and _comparison.visible)
+		or (_win != null and _win.visible and not _win.is_exiting())
+		or (_panel != null and _panel.visible)
+		or (_places != null and _places.visible)
+		or (_people_list != null and _people_list.visible)
+		or (_context_menu != null and _context_menu.is_open())
+		or (_mat_picker != null and _mat_picker.visible)
+		or (_perk_picker != null and _perk_picker.visible)
+		or (_way_glimpse_modal != null and _way_glimpse_modal.visible)
+		or (_z7_modal_holder != null and (_z7_modal_holder.visible or _z7_modal_holder.get_child_count() > 0))
+		or (_profile_notice_panel != null and is_instance_valid(_profile_notice_panel) and _profile_notice_panel.visible)
+	)
+
+
+## Quick-saves the active session into the dedicated `"quicksave"` slot when idle on the clear map or safe full-screen (W2-15 / FP-34).
+func _try_quicksave(allow_in_full: bool = false) -> bool:
+	if session == null or _busy() or _is_ended_playthrough() or not _can_quick_save_load(allow_in_full):
 		return false
 	var clock: Dictionary = GameQuery.clock(session)
 	var me: Dictionary = GameQuery.player(session)
@@ -6887,9 +7297,9 @@ func _try_quicksave() -> bool:
 	return true
 
 
-## Quick-loads the `"quicksave"` slot when idle on the clear map; strictly blocked in One Life / Ironman mode (W2-15).
-func _try_quickload() -> bool:
-	if session == null or _busy() or not _is_map_clear_for_hotkeys() or _is_any_modal_open():
+## Quick-loads the `"quicksave"` slot when idle on the clear map or safe full-screen; strictly blocked in One Life / Ironman mode (W2-15 / FP-34).
+func _try_quickload(allow_in_full: bool = false) -> bool:
+	if session == null or _busy() or not _can_quick_save_load(allow_in_full):
 		return false
 	var pmeta: Dictionary = GameQuery.playthrough_meta(session)
 	var mode: String = str(pmeta.get("playthrough_mode", KarmicRules.MODE_ONE_LIFE))
@@ -7030,6 +7440,23 @@ func _open_fight_screen(fight_dto: Dictionary, situation: String, auto_play: Var
 	_sync_music_context()
 
 
+## FP-06: plays the win/loss sting on the verdict beat (FightScreen.fight_verdict_shown, emitted once per fight when
+## its result banner appears), guarded so the window-close path can never double it. [param won] is FightScreen's
+## view (winner == "A"); the recorded fight winner wins when known, so a draw stays silent.
+func _on_fight_verdict_shown(won: bool) -> void:
+	if _fight_result_sfx_played:
+		return
+	_fight_result_sfx_played = true
+	var w: String = _active_fight_winner
+	_active_fight_winner = ""
+	if _audio == null:
+		return
+	if w == "A" or (w == "" and won):
+		_audio.play_sfx("combat_win")
+	elif w == "B":
+		_audio.play_sfx("combat_loss")
+
+
 func _on_alert_row_warning_appeared(_alert_ids: Array[String]) -> void:
 	if _audio != null and _alert_row != null and _alert_row.has_alerts():
 		_audio.play_ui("alert_warn")
@@ -7059,6 +7486,9 @@ func _maybe_trigger_breakthrough_stinger(done_action: String, result: Dictionary
 func _sync_music_context() -> void:
 	if _audio == null:
 		return
+	var full_open: bool = _full != null and _full.visible and not _full.is_exiting()
+	var win_open: bool = _win != null and _win.visible and not _win.is_exiting()
+	var cur_full: GameWindow = _full.current() if full_open else null
 	var in_fight: bool = _fight != null and _fight.visible and not _fight.is_fight_prep_open()
 	var fight_is_trib: bool = (
 		in_fight
@@ -7068,9 +7498,29 @@ func _sync_music_context() -> void:
 		)
 	)
 	var in_trib: bool = (
-		(_full != null and _full.visible and _tribulation_screen != null and _tribulation_screen.visible)
+		(full_open and _tribulation_screen != null and (cur_full == _tribulation_screen or _tribulation_screen.visible))
 		or fight_is_trib
 	)
+	# FP-05: once a survived tribulation's final outcome is on screen the storm is over: drop in_tribulation and
+	# play the post-storm calm (event_special/after_the_tribulation_rain) with the normal ambience bed.
+	var trib_calm: bool = (
+		in_trib
+		and not fight_is_trib
+		and not in_fight
+		and _tribulation_screen.has_method(&"is_survived_final_shown")
+		and bool(_tribulation_screen.call(&"is_survived_final_shown"))
+	)
+	if trib_calm:
+		in_trib = false
+	var trib_calm_started: bool = trib_calm and not _trib_calm_music_active
+	_trib_calm_music_active = trib_calm
+	var in_succession: bool = (
+		full_open
+		and _succession_screen != null
+		and (cur_full == _succession_screen or _succession_screen.visible)
+	)
+	var succession_started: bool = in_succession and not _succession_music_active
+	_succession_music_active = in_succession
 	var has_session_now: bool = session != null and not _busy() and not GameQuery.player(session).is_empty()
 	var on_title_screen: bool = (
 		session == null
@@ -7081,6 +7531,7 @@ func _sync_music_context() -> void:
 			and bool(_menu.call("is_title_screen"))
 		)
 	)
+	var in_pause_menu: bool = session != null and not on_title_screen and _menu != null and _menu.visible
 	var sect_key: String = _last_music_sect_key
 	var sect_at_war: bool = _last_music_sect_at_war
 	var in_calamity: bool = _last_music_in_calamity
@@ -7098,28 +7549,36 @@ func _sync_music_context() -> void:
 		_last_music_sect_at_war = sect_at_war
 		_last_music_in_calamity = in_calamity
 	var at_war: bool = in_fight or sect_at_war
-	_audio.set_ambience_duck_db(-6.0 if in_fight else 0.0)
+	# FP-46: gently duck ambience & music by -4 dB when the Pause Menu is open over gameplay (restored on close).
+	_audio.set_ambience_duck_db(-6.0 if in_fight else (-4.0 if in_pause_menu else 0.0))
+	if _audio.music != null and _audio.music.has_method(&"set_pause_duck_db"):
+		_audio.music.call(&"set_pause_duck_db", -4.0 if in_pause_menu else 0.0)
+	# FP-46: route indoor sanctuary & workshop views (Abode, Refining, Talismans) to abode_sanctum,
+	# and trade views (Market, Barter, Auction) to market_auction.
 	var in_abode: bool = (
-		_full != null
-		and _full.visible
-		and _abode_screen != null
-		and (_full.current() == _abode_screen or _abode_screen.visible)
+		full_open
+		and (
+			(_abode_screen != null and (cur_full == _abode_screen or _abode_screen.visible))
+			or (_refining_screen != null and (cur_full == _refining_screen or _refining_screen.visible))
+			or (_talisman_screen != null and (cur_full == _talisman_screen or _talisman_screen.visible))
+		)
 	)
 	var in_auction: bool = (
-		_full != null
-		and _full.visible
+		full_open
 		and _auction_screen != null
-		and (_full.current() == _auction_screen or _auction_screen.visible)
+		and (cur_full == _auction_screen or _auction_screen.visible)
 	)
+	var cur_win_kind: String = _win.current_kind() if win_open else ""
 	var in_market: bool = (
-		_win != null
-		and _win.visible
+		win_open
 		and (
-			_win.current_kind() == "market"
+			cur_win_kind in ["market", "barter"]
 			or (_market_win != null and _win.current() == _market_win)
+			or (_barter_win != null and _win.current() == _barter_win)
 		)
 	)
 	var amb_ctx: Dictionary = {
+		"on_title_screen": on_title_screen,
 		"in_tribulation": in_trib,
 		"in_abode": in_abode,
 		"in_market_auction": in_auction or in_market,
@@ -7147,18 +7606,47 @@ func _sync_music_context() -> void:
 					amb_ctx["climate_band"] = str(art_c.get("climate_band", land_d.get("climate_band", "")))
 					amb_ctx["biome"] = str(art_c.get("biome", land_d.get("biome", "")))
 	_audio.set_ambience(AudioCueRouter.resolve_ambience_pool(amb_ctx))
-	_audio.update_music_context(
-		{
-			"in_menu": on_title_screen and not in_fight and not in_trib,
-			"special_event":
-			_full != null and _full.visible and _succession_screen != null and _succession_screen.visible,
-			"in_tribulation": in_trib,
-			"in_calamity": in_calamity and not in_fight,
-			"at_war": at_war,
-			"in_fight": in_fight,
-			"sect_key": sect_key
-		}
+	# FP-05, FP-46, FP-65 & FP-74: prefer bespoke Succession elegy on death SuccessionScreen, and reflective
+	# post-tribulation calm track on survived Heavenly Tribulation or triumphant Ascension (Continue & One Life).
+	var is_ascended_now: bool = _is_ascended_playthrough()
+	var is_ascended_succ: bool = in_succession and is_ascended_now
+	var is_ended_ascended: bool = not in_succession and _is_ended_playthrough() and is_ascended_now
+	var ended_ascended_started: bool = is_ended_ascended and not _ascended_end_music_active
+	_ascended_end_music_active = is_ended_ascended
+	var special_track_id: String = (
+		SUCCESSION_ELEGY_TRACK_ID if (in_succession and not is_ascended_succ) else TRIB_CALM_TRACK_ID
 	)
+	if trib_calm_started or succession_started or ended_ascended_started:
+		_prefer_music_track(special_track_id)
+	var music_ctx: Dictionary = {
+		"in_menu": on_title_screen and not in_fight and not in_trib,
+		"special_event": trib_calm or in_succession or is_ended_ascended,
+		"in_tribulation": in_trib,
+		"in_calamity": in_calamity and not in_fight,
+		"at_war": at_war,
+		"in_fight": in_fight,
+		"sect_key": sect_key
+	}
+	if trib_calm or in_succession or is_ended_ascended:
+		music_ctx["preferred_track_id"] = special_track_id
+	_audio.update_music_context(music_ctx)
+
+
+## FP-05: the event_special track authored for the calm after a survived Heavenly Tribulation (audio_config.json).
+const TRIB_CALM_TRACK_ID := "after_the_tribulation_rain"
+## FP-65: bespoke melancholic guqin + xiao elegy authored for death SuccessionScreen (audio_config.json).
+const SUCCESSION_ELEGY_TRACK_ID := "elegy_of_passing_seasons"
+
+
+## Queues [param track_id] as the music director's next pick BEFORE the context change that switches pools, so the
+## move is one smooth crossfade onto that track (FP-05). Uses MusicDirector.prefer_next_track when present.
+func _prefer_music_track(track_id: String) -> void:
+	if _audio == null or _audio.music == null:
+		return
+	if _audio.music.has_method(&"prefer_next_track"):
+		_audio.music.call(&"prefer_next_track", track_id)
+	elif "_preferred_next_track_id" in _audio.music:
+		_audio.music.set(&"_preferred_next_track_id", track_id)
 
 
 func _on_music_track_started(track: Dictionary) -> void:
@@ -7312,9 +7800,12 @@ func _on_start_new_game_done(out: Dictionary) -> void:
 	_swap_session(out, false)
 	var ng_res: Dictionary = Dictionary(out.get("result", {}))
 	consume_newly_earned_achievements(ng_res)
+	var ng_lines: Array = Array(ng_res.get("lines", [])).duplicate()
 	if _open_perk_picker_if_pending(false):
+		# FP-17: cache arrival chronicle lines so they prepend to the post-perk summary instead of being discarded.
+		_pending_birth_chronicle = ng_lines
 		return
-	_centre_summary(_t("ui.map.a_new_life"), _append_season_achievement_echo(Array(ng_res.get("lines", []))))
+	_centre_summary(_t("ui.map.a_new_life"), _append_season_achievement_echo(ng_lines))
 
 
 func _build_pending_perk_view(resumed: bool) -> Dictionary:
@@ -7331,6 +7822,8 @@ func _build_pending_perk_view(resumed: bool) -> Dictionary:
 		"name": str(cv.get("name", "")),
 		"realm_label": str(cv.get("realm_label", "")),
 		"origin": str(cf.get("origin", "")),
+		"roots": Dictionary(cv.get("roots", {})).duplicate(true),
+		"talents": Array(cv.get("talents", [])).duplicate(true),
 		"held_perks": Array(cf.get("perks", [])).duplicate(true)
 	}
 	return _PerkPickerOverlay.build_offer_view(
@@ -7401,9 +7894,21 @@ func _on_perk_confirmed(perk_id: String) -> void:
 
 
 func _on_commit_perk_done(result: Dictionary) -> void:
+	var merged_result: Dictionary = result
+	var summary_title: String = _t("ui.map.destiny_perk_chosen")
+	if bool(result.get("ok", false)) and not _pending_birth_chronicle.is_empty():
+		# FP-17: prepend the cached birth arrival chronicle before the Destiny Perk confirmation lines.
+		merged_result = result.duplicate(true)
+		var combined_lines: Array = _pending_birth_chronicle.duplicate()
+		combined_lines.append_array(Array(result.get("lines", [])))
+		merged_result["lines"] = combined_lines
+		_pending_birth_chronicle.clear()
+		summary_title = _t("ui.map.a_new_life")
 	_finish_z7_blocker(
-		_perk_picker, "close_picker", result, "ui.map.could_not_apply_destiny_perk", _t("ui.map.destiny_perk_chosen")
+		_perk_picker, "close_picker", merged_result, "ui.map.could_not_apply_destiny_perk", summary_title
 	)
+	if bool(result.get("ok", false)) and _audio != null:
+		_audio.play_sfx("sfx_daodo_keystone_awaken")  # FP-21a: the Destiny Perk lock-in is a milestone beat
 	if bool(result.get("ok", false)) and _centre != null and _centre.visible:
 		var rm: bool = bool(_settings.value("reduced_motion")) if _settings != null else false
 		NonCombatVfxFx.play_destiny_perk_burst(_centre, rm)
@@ -7489,6 +7994,8 @@ func _on_way_pick_glimpse_done(result: Dictionary) -> void:
 		"ui.way.glimpse.commit_failed",
 		_t("ui.way.glimpse.declined_title" if bool(result.get("declined", false)) else "ui.way.glimpse.chosen_title")
 	)
+	if bool(result.get("ok", false)) and not bool(result.get("declined", false)) and _audio != null:
+		_audio.play_sfx("sfx_way_unlock_guqin")  # FP-21a: unlocking a Dao Way via Way Glimpse
 	if (
 		bool(result.get("ok", false))
 		and not bool(result.get("declined", false))
@@ -7530,9 +8037,59 @@ func _input(event: InputEvent) -> void:
 		var vp: Viewport = get_viewport()
 		if vp != null:
 			vp.set_input_as_handled()
+		return
+	# FP-34: Enter confirms active FocusComparison even when an option radio button holds focus
+	# (non-option interactive controls and competing modals keep their normal Enter activation).
+	if (
+		_boot_completed
+		and _comparison != null
+		and _comparison.visible
+		and not (_debug_console != null and _debug_console.is_open())
+		and not (_menu != null and _menu.visible)
+		and not (_fight != null and _fight.visible)
+		and not (_centre != null and _centre.visible)
+		and not (_perk_picker != null and _perk_picker.visible)
+		and not (_way_glimpse_modal != null and _way_glimpse_modal.visible)
+		and not (_mat_picker != null and _mat_picker.visible)
+		and not (_z7_modal_holder != null and _z7_modal_holder.visible)
+		and not (
+			_profile_notice_panel != null
+			and is_instance_valid(_profile_notice_panel)
+			and _profile_notice_panel.visible
+		)
+		and event is InputEventKey
+	):
+		var ke_cmp: InputEventKey = event as InputEventKey
+		var k_cmp: Key = ke_cmp.physical_keycode if ke_cmp.physical_keycode != KEY_NONE else ke_cmp.keycode
+		if (
+			ke_cmp.pressed
+			and not ke_cmp.echo
+			and not ke_cmp.ctrl_pressed
+			and not ke_cmp.alt_pressed
+			and not ke_cmp.meta_pressed
+			and k_cmp in [KEY_ENTER, KEY_KP_ENTER]
+		):
+			var vp_cmp: Viewport = get_viewport()
+			if vp_cmp == null or not InputGuards.is_text_input_active(vp_cmp):
+				var fo_cmp: Control = vp_cmp.gui_get_focus_owner() if vp_cmp != null else null
+				var fo_name: String = str(fo_cmp.name) if fo_cmp != null else ""
+				var is_option_or_confirm: bool = (
+					fo_name == "ConfirmButton" or fo_name.begins_with("OptionSelect_")
+				)
+				var blocking_focus: bool = (
+					(fo_cmp is BaseButton or fo_cmp is OptionButton or fo_cmp is CheckButton)
+					and not is_option_or_confirm
+				)
+				if not blocking_focus and _comparison.selected_id() != "":
+					_comparison.confirm()
+					if vp_cmp != null:
+						vp_cmp.set_input_as_handled()
+					return
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if not _boot_completed:
+		return
 	if _debug_console != null and _debug_console.is_open():
 		return
 	if not (event is InputEventJoypadButton) or not event.is_pressed():
@@ -7593,10 +8150,10 @@ func _is_map_clear_for_hotkeys() -> bool:
 		(_debug_console != null and _debug_console.is_open())
 		or (_menu != null and _menu.visible)
 		or (_fight != null and _fight.visible)
-		or (_full != null and _full.visible)
+		or (_full != null and _full.visible and not _full.is_exiting())
 		or (_centre != null and _centre.visible)
 		or (_comparison != null and _comparison.visible)
-		or (_win != null and _win.visible)
+		or (_win != null and _win.visible and not _win.is_exiting())
 		or (_panel != null and _panel.visible)
 		or (_places != null and _places.visible)
 		or (_people_list != null and _people_list.visible)
@@ -7610,6 +8167,8 @@ func _is_map_clear_for_hotkeys() -> bool:
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
+	if not _boot_completed:
+		return
 	if _debug_console != null and _debug_console.is_open():
 		return
 	if not (event is InputEventKey) or not event.pressed or event.echo:
@@ -7623,7 +8182,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		return
 	if _fight.visible:
 		return
-	if _full != null and _full.visible:
+	if _full != null and _full.visible and not _full.is_exiting():
 		var owner_full: Control = get_viewport().gui_get_focus_owner()
 		if key == KEY_ESCAPE:
 			if _full.current() is _RefiningWindow:
@@ -7661,6 +8220,24 @@ func _unhandled_key_input(event: InputEvent) -> void:
 				get_viewport().set_input_as_handled()
 			if not ke.ctrl_pressed or key == KEY_ESCAPE:
 				return
+		# FP-18 / FP-34: allow F1 Wiki and F5/F9 Quicksave/Quickload inside safe _full views;
+		# block inside locked full screens (Auction, Tribulation, Succession; F9 also respects Ironman guard).
+		var in_locked_full: bool = _is_in_locked_full_screen()
+		if key == KEY_F1 and not ke.ctrl_pressed and not ke.alt_pressed and not ke.meta_pressed:
+			if not in_locked_full:
+				_handle_f1_wiki()
+			get_viewport().set_input_as_handled()
+			return
+		if key == KEY_F5 and not ke.ctrl_pressed and not ke.alt_pressed and not ke.meta_pressed:
+			if not in_locked_full:
+				_try_quicksave(true)
+			get_viewport().set_input_as_handled()
+			return
+		if key == KEY_F9 and not ke.ctrl_pressed and not ke.alt_pressed and not ke.meta_pressed:
+			if not in_locked_full:
+				_try_quickload(true)
+			get_viewport().set_input_as_handled()
+			return
 		match route_full_screen_key(
 			ke,
 			owner_full,
@@ -7693,7 +8270,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if key == KEY_F1:
-		_open_wiki("")
+		_handle_f1_wiki()
 		get_viewport().set_input_as_handled()
 		return
 	var owner_ctl: Control = get_viewport().gui_get_focus_owner()
@@ -7728,6 +8305,11 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		return
 	if key in [KEY_ENTER, KEY_KP_ENTER]:
+		if not text_active and _comparison != null and _comparison.visible:
+			# FP-34: Enter confirms the active FocusComparison modal cleanly.
+			_comparison.confirm()
+			get_viewport().set_input_as_handled()
+			return
 		if not text_active and _is_map_clear_for_hotkeys():
 			_try_end_turn()
 			get_viewport().set_input_as_handled()
@@ -7812,7 +8394,7 @@ func _on_escape(owner_ctl: Control) -> void:
 			"text_input_active": InputGuards.is_text_input_active(get_viewport()),
 			"z7_open": _centre.visible,
 			"card_blocking": _centre.visible and _centre.showing_event,
-			"panel_open": _panel.visible or _people_list.visible or _win.visible,
+			"panel_open": _panel.visible or _people_list.visible or (_win.visible and not _win.is_exiting()),
 			"places_open": _places.visible
 		}
 	):
@@ -7850,7 +8432,7 @@ func _on_escape(owner_ctl: Control) -> void:
 		"tooltip":
 			_tips.close_top()
 		"panel":
-			if _win.visible:
+			if _win.visible and not _win.is_exiting():
 				if not (
 					_win.current() != null
 					and _win.current().has_method("cancel_inline")
@@ -8001,12 +8583,23 @@ func _tip_sect(_at: Vector2) -> Variant:
 	}
 
 
+## Routes F1 to the visible onboarding hint's wiki article when active, otherwise opens the Wiki index (FP-18).
+func _handle_f1_wiki() -> void:
+	var target: String = ""
+	if _hint_banner != null and _hint_banner.visible:
+		target = _hint_banner.current_wiki_target()
+	_open_wiki(target)
+
+
 ## Opens the wiki (design/ux/wiki.md) at [param key] ("" the index; a bare term id from a tooltip is a term entry).
 ## The tooltip chain closes first; an open wiki takes the entry as a new history step.
+## FP-18: when opened from inside a `_full` workshop, suspends `_full` in place without closing it so workshop state
+## (DaoDo plan, Refining materials, Abode scroll/tab, Talisman selections) restores cleanly when Wiki closes.
 func _open_wiki(key: String) -> void:
 	_tips.close_all()
-	if _full.visible:
-		_close_full()
+	if _full != null and _full.visible and not _full.is_exiting():
+		_wiki_suspended_full = true
+		_full.visible = false
 	_open_window("wiki", key, "", _end_turn)
 
 
@@ -8028,6 +8621,8 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_RESIZED:
 		_layout_right_rail.call_deferred()
 		_layout_bottom_toolbar.call_deferred()
+	elif what == NOTIFICATION_WM_CLOSE_REQUEST and _defer_wm_close_to_autosave():
+		return
 	elif what == NOTIFICATION_PREDELETE or what == NOTIFICATION_WM_CLOSE_REQUEST:
 		if session != null and not _session_shut_down:
 			session.cancel_ratings()
@@ -8043,6 +8638,33 @@ func _notification(what: int) -> void:
 			session.shutdown()
 		if what == NOTIFICATION_PREDELETE:
 			_free_unparented_member_nodes()
+		elif _wm_close_intercepted and is_inside_tree():
+			# auto-accept-quit is off on interactive runs (FP-08): this close must end the app itself.
+			_quitting_in_progress = true
+			get_tree().quit()
+
+
+## FP-08: on an interactive run, the first OS close (Alt+F4 / window × / taskbar) with a live, idle, saveable session
+## and `autosave_on_quit` on starts the same rolling autosave as the Quit menu; _on_save_done quits when it lands.
+## Returns true when the close was handed to that save. A second close while it runs (the re-entrancy guard), or a
+## close that cannot save, returns false so the normal teardown runs and quits immediately: it never hangs.
+func _defer_wm_close_to_autosave() -> bool:
+	if not _wm_close_intercepted or not is_inside_tree() or _quitting_in_progress:
+		return false
+	_quitting_in_progress = true
+	if (
+		_autosave_on_quit_enabled()
+		and not _is_test_run()
+		and session != null
+		and not _session_shut_down
+		and not _busy()
+		and not _is_ended_playthrough()
+		and _start_rolling_autosave(true)
+	):
+		if _menu == null or not _menu.visible:
+			_toast_or_note(_t("ui.map.autosaving"))
+		return true
+	return false
 
 
 func _free_unparented_member_nodes() -> void:
@@ -8979,10 +9601,14 @@ func _prepare_full_screen(for_fixture: bool = false) -> void:
 func _open_full(kind: String, subject: String = "", section: String = "") -> void:
 	if _busy():
 		return
+	_wiki_suspended_full = false
 	_close_context_menu()
 	_prepare_full_screen(false)
 	if _full.open(kind, subject, section):
 		_screen_open_id += 1
+		if kind == "abode":
+			_mark_first_step_done("abode")
+			_last_abode_hint_section = section if section != "" else "home"
 		var post_death_succ: bool = kind == "succession" and _needs_succession()
 		_sync_succession_chrome(post_death_succ)
 		_set_zones_shown(false)
@@ -9047,6 +9673,15 @@ func _is_ended_playthrough() -> bool:
 	)
 
 
+## True when the active playthrough concluded via Upper Realm Ascension (ADR-0006: reads via GameQuery only).
+func _is_ascended_playthrough() -> bool:
+	return (
+		session != null
+		and not _busy()
+		and bool(GameQuery.playthrough_meta(session).get("ascended", false))
+	)
+
+
 ## Builds the read-only TribulationScreen snapshot for [param subject] ("confirm" or "result").
 func _tribulation_view(subject: String) -> Dictionary:
 	if subject == "confirm":
@@ -9068,6 +9703,9 @@ func _tribulation_view(subject: String) -> Dictionary:
 	var res: Dictionary = GameQuery.tribulation_result(session)
 	if subject == "result" or not res.is_empty():
 		res["mode"] = "result"
+		# FP-05: live play reveals the waves one at a time (wave thunder + lightning, then the outcome; "Reveal All"
+		# skips ahead); screenshot, headless and test runs keep the all-at-once render so they stay deterministic.
+		res["step_mode"] = _is_live_interactive_run()
 		return res
 	return _tribulation_view("confirm") if bool(GameQuery.tribulation_preview(session).get("active", false)) else {}
 
@@ -10337,10 +10975,12 @@ func _on_talisman_focus_selected(focus_kind: String, params: Dictionary) -> void
 
 
 func _close_full() -> void:
-	if _full.visible and _full.current() == _succession_screen and _needs_succession():
+	if _full.visible and not _full.is_exiting() and _full.current() == _succession_screen and _needs_succession():
 		return
+	_wiki_suspended_full = false
 	if (
 		_full.visible
+		and not _full.is_exiting()
 		and _full.current() is _RefiningWindow
 		and (_full.current() as _RefiningWindow).return_to_target() == "abode"
 	):
@@ -10461,7 +11101,157 @@ func _refresh_outliner() -> void:
 					if not cached_p.is_empty():
 						pd["portrait"] = cached_p
 	_outliner.show_view(ov)
+	_refresh_first_steps_card()
 	_layout_right_rail.call_deferred()
+
+
+# --- FP-36: Turn 1–12 Dismissible "First Steps" Early-Life Compass --------------------------------------------------
+
+
+func _build_first_steps_card() -> PanelContainer:
+	var card := _W.panel(null, _W.sb(Color("#2B1A10", 0.96), Illustrated.BRASS, 1, 4, 7.0, 5.0), "FirstStepsCard")
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	card.visible = false
+	var col := _W.vbox(card, 3, "FirstStepsCol", true)
+	var hdr := _W.hbox(col, 4, "FirstStepsHeader", true)
+	var star_tex: Texture2D = UiSymbols.tex("status_star")
+	if star_tex != null:
+		var sic := _W.tex_rect(hdr, star_tex, Vector2(13, 13), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "FirstStepsIcon")
+		sic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		sic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var title_lbl := _W.lbl(hdr, _t("ui.first_steps.title"), 12, Color("#F5DF9E"), false, &"RowLabel", "FirstStepsTitle")
+	title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var dismiss_btn := Button.new()
+	dismiss_btn.name = "FirstStepsDismissBtn"
+	dismiss_btn.text = "×"
+	dismiss_btn.custom_minimum_size = Vector2(20, 20)
+	dismiss_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_W.style_chrome_btn(dismiss_btn, Vector2(20, 20), false)
+	TooltipLayer.set_tip(dismiss_btn, {"title": _t("ui.first_steps.title"), "summary": _t("ui.first_steps.dismiss_tip")})
+	dismiss_btn.pressed.connect(
+		func():
+			_first_steps_dismissed = true
+			_refresh_first_steps_card()
+			_layout_right_rail.call_deferred()
+	)
+	hdr.add_child(dismiss_btn)
+	_W.rule(col, Color(Illustrated.BRASS_DIM, 0.55), 1.0, "FirstStepsRule")
+	var items_box := _W.vbox(col, 2, "FirstStepsItems", true)
+	items_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return card
+
+
+func _mark_first_step_done(step_id: String) -> void:
+	if step_id == "" or bool(_first_steps_done.get(step_id, false)):
+		return
+	_first_steps_done[step_id] = true
+	_refresh_first_steps_card()
+
+
+func _should_show_first_steps_card() -> bool:
+	if _first_steps_card == null or session == null or _first_steps_dismissed:
+		return false
+	if _is_ended_playthrough() or _needs_succession():
+		return false
+	var lives_done: int = int(GameQuery.playthrough_meta(session).get("lives_completed", 0))
+	if lives_done > 0:
+		return false
+	if _settings != null and not _settings.hints_enabled(lives_done):
+		return false
+	var season_idx: int = int(GameQuery.clock(session).get("index", 0))
+	if season_idx >= 12:
+		return false
+	var done_count: int = 0
+	for k in ["focus", "abode", "market", "practice"]:
+		if bool(_first_steps_done.get(k, false)) or (k == "focus" and season_idx >= 1):
+			done_count += 1
+	return done_count < 4
+
+
+func _refresh_first_steps_card() -> void:
+	if _first_steps_card == null or not is_instance_valid(_first_steps_card):
+		return
+	var title_lbl: Label = _first_steps_card.find_child("FirstStepsTitle", true, false) as Label
+	if title_lbl != null:
+		title_lbl.text = _t("ui.first_steps.title")
+	var dismiss_btn: Button = _first_steps_card.find_child("FirstStepsDismissBtn", true, false) as Button
+	if dismiss_btn != null:
+		TooltipLayer.set_tip(
+			dismiss_btn, {"title": _t("ui.first_steps.title"), "summary": _t("ui.first_steps.dismiss_tip")}
+		)
+	var show_now: bool = _should_show_first_steps_card()
+	_first_steps_card.visible = show_now
+	if not show_now:
+		return
+	var items_box: VBoxContainer = _first_steps_card.find_child("FirstStepsItems", true, false) as VBoxContainer
+	if items_box == null:
+		return
+	_W.clear(items_box)
+	var season_idx: int = int(GameQuery.clock(session).get("index", 0)) if session != null else 0
+	var steps := [
+		["focus", "ui.first_steps.step_focus", "ui.first_steps.step_focus_tip", bool(_first_steps_done.get("focus", false)) or season_idx >= 1],
+		["abode", "ui.first_steps.step_abode", "ui.first_steps.step_abode_tip", bool(_first_steps_done.get("abode", false))],
+		["market", "ui.first_steps.step_market", "ui.first_steps.step_market_tip", bool(_first_steps_done.get("market", false))],
+		["practice", "ui.first_steps.step_practice", "ui.first_steps.step_practice_tip", bool(_first_steps_done.get("practice", false))],
+	]
+	for s in steps:
+		var sid: String = str(s[0])
+		var lbl_txt: String = _t(str(s[1]))
+		var tip_txt: String = _t(str(s[2]))
+		var is_done: bool = bool(s[3])
+		var mark: String = "✓ " if is_done else "○ "
+		var b := Button.new()
+		b.name = "FirstStepsItem_" + sid
+		b.text = mark + lbl_txt
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.clip_text = true
+		b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		b.custom_minimum_size = Vector2(0, 24)
+		var fg: Color = RosewoodTheme.semantic_good_wood() if is_done else Color("#F2E5C8")
+		var bg: Color = Color("#1F150E", 0.72) if is_done else Color("#24150E", 0.90)
+		var bd: Color = Color(RosewoodTheme.semantic_good_bar(), 0.75) if is_done else Color("#8C6A36", 0.85)
+		var sb := _W.sb(bg, bd, 1, 3, 6.0, 2.0)
+		var hov := _W.sb_dup(sb, bg.lightened(0.12), Illustrated.BRASS)
+		_W.apply_btn_styles(b, sb, hov, _W.sb_dup(sb, bg.darkened(0.10)), null, false, {"c": fg, "h": Color("#FFF5DC"), "f": Color("#FFF5DC"), "p": fg})
+		b.add_theme_font_size_override(&"font_size", 12)
+		TooltipLayer.set_tip(b, {"title": lbl_txt, "summary": tip_txt})
+		b.pressed.connect(_on_first_step_clicked.bind(sid))
+		items_box.add_child(b)
+
+
+func _on_first_step_clicked(step_id: String) -> void:
+	if _busy() or session == null:
+		return
+	match step_id:
+		"focus":
+			_open_comparison(
+				turn.focus if turn != null else TurnController.FOCUS_CULTIVATE,
+				turn.destination_id if turn != null else ""
+			)
+		"abode":
+			_open_full("abode")
+		"market":
+			var here_id: String = _here_id()
+			var rec: Dictionary = GameQuery.place(session, here_id) if here_id != "" else {}
+			if bool(rec.get("market", false)):
+				_open_market(here_id)
+			else:
+				_toggle_places(_places_button)
+		"practice":
+			var here_p: Array = GameQuery.people_at(session, _here_id())
+			var first_npc: String = ""
+			for i in range(here_p.size() - 1, -1, -1):
+				var raw_p: Variant = here_p[i]
+				if raw_p is Dictionary and str((raw_p as Dictionary).get("id", "")) != "":
+					first_npc = str((raw_p as Dictionary).get("id", ""))
+					break
+			if first_npc != "":
+				_open_practice_fight(first_npc)
+			else:
+				_mark_first_step_done("practice")
+				_open_window("character", "", "combat", _end_turn)
 
 
 func _settings_touched(key: String) -> bool:
@@ -10686,7 +11476,7 @@ func _position_alert_row() -> void:
 	var occluded: bool = (
 		(_menu != null and _menu.visible)
 		or (_centre != null and _centre.visible)
-		or (_full != null and _full.visible)
+		or (_full != null and _full.visible and not _full.is_exiting())
 		or (_perk_picker != null and _perk_picker.visible)
 		or (_way_glimpse_modal != null and _way_glimpse_modal.visible)
 		or (_fight != null and _fight.visible)
@@ -10715,7 +11505,7 @@ func _position_alert_row() -> void:
 	var left_panel_open: bool = false
 	for lp_raw in [_win, _panel, _places]:
 		var lp: Control = lp_raw as Control
-		if lp != null and lp.visible:
+		if lp != null and lp.visible and not (lp == _win and _win.is_exiting()):
 			var lp_right: float = maxf(lp.get_global_rect().end.x, vw * lp.anchor_right + lp.offset_right)
 			if lp_right > 16.0:
 				left_min = maxf(left_min, lp_right + 12.0)
@@ -10941,18 +11731,35 @@ func _on_hints_reset_requested() -> void:
 		_refresh_onboarding_hint()
 
 
+func _abode_active_section() -> String:
+	if _abode_screen == null or not is_instance_valid(_abode_screen):
+		return "home"
+	var jbtns: Variant = _abode_screen.get("_jump_buttons")
+	if jbtns is Dictionary:
+		for k in (jbtns as Dictionary):
+			var b: Variant = (jbtns as Dictionary)[k]
+			if b is Button and is_instance_valid(b) and (b as Button).button_pressed:
+				return str(k)
+	return "home"
+
+
 func _build_hint_ui_context() -> Dictionary:
+	var full_active: bool = _full != null and _full.visible and not _full.is_exiting()
+	var win_active: bool = _win != null and _win.visible and not _win.is_exiting()
 	var open_scr: String = (
 		str(_full.current().kind())
-		if (_full.visible and _full.current() != null)
-		else (_win.current_kind() if _win.visible else "")
+		if (full_active and _full.current() != null)
+		else (_win.current_kind() if win_active else "")
 	)
+	var abode_sec: String = _abode_active_section() if open_scr == "abode" else ""
 	return {
-		"tooltip_open": _tooltip_opened_once and not _tooltip_locked_once,
-		"on_map_screen": not _full.visible and not _win.visible and not _fight.visible,
+		# FP-18: show hint_tooltip_pin strictly while a tooltip is actively open (never latch over Turn-1 Focus hint).
+		"tooltip_open": _tips != null and _tips.is_open() and not _tooltip_locked_once,
+		"on_map_screen": not full_active and not win_active and not _fight.visible,
 		"focus_taken": _seen_index > 0,
 		"open_screen": open_scr,
-		"field_or_alchemy_open": open_scr == "abode",
+		# FP-18: gate field/alchemy hint strictly on Abode's field or alchemy section so hint_first_abode is never shadowed.
+		"field_or_alchemy_open": open_scr == "abode" and abode_sec in ["field", "alchemy"],
 		"foreseen_fight_open":
 		(_centre.visible and _centre.showing_event) or (_fight.visible and _fight.is_fight_prep_open()),
 		"market_open": open_scr == "market" or open_scr == "auction",
@@ -10974,7 +11781,7 @@ func _is_compact_height() -> bool:
 func _is_hint_banner_suppressed() -> bool:
 	if _fight != null and _fight.visible and not _fight.is_fight_prep_open():
 		return true
-	if _full != null and _full.visible:
+	if _full != null and _full.visible and not _full.is_exiting():
 		var fk: String = _full.current().kind() if _full.current() != null else ""
 		if not _HINT_ALLOWED_FULL_SCREENS.has(fk):
 			return true
@@ -10994,8 +11801,9 @@ func _is_hint_banner_suppressed() -> bool:
 		return true
 	if _dim != null and _dim.visible:
 		return true
-	if _win != null and _win.visible:
-		if _win.current_kind() == "auction" or _is_compact_height():
+	if _win != null and _win.visible and not _win.is_exiting():
+		# FP-18: compact 720p docking keeps Market & other Z6 hints visible below Z6 (-132); suppress only Auction/Wiki.
+		if _win.current_kind() in ["auction", "wiki"]:
 			return true
 	return false
 
@@ -11052,10 +11860,10 @@ func _on_hint_dismissed(hint_id: String) -> void:
 
 
 func _on_tooltip_opened(_source_id: String, _content: Dictionary) -> void:
-	if not _tooltip_opened_once:
-		_tooltip_opened_once = true
-		if session != null and not _busy():
-			_refresh_onboarding_hint()
+	_tooltip_opened_once = true
+	_was_tips_open_for_hint = _tips != null and _tips.is_open()
+	if not _tooltip_locked_once and session != null and not _busy():
+		_refresh_onboarding_hint()
 
 
 func _on_tooltip_locked(_level_count: int) -> void:
@@ -11302,7 +12110,14 @@ func _refresh_multi_strip() -> void:
 
 func _multi_auto_delay() -> float:
 	var reduced: bool = (_settings != null and bool(_settings.value("reduced_motion"))) or InputGuards.should_reduce_animation()
-	return 0.03 if reduced else 0.18
+	if reduced:
+		return 0.02
+	# FP-29: adaptive faster cadence for long retreats while still pausing cleanly on every stop/event/bottleneck.
+	if _multi_planned >= 40:
+		return 0.05
+	if _multi_planned >= 16:
+		return 0.07
+	return 0.10
 
 
 func _tick_multi_auto_stepper(delta: float) -> void:
@@ -11342,8 +12157,107 @@ func _tick_multi_auto_stepper(delta: float) -> void:
 			_on_window_action("talismans", "multi_step", [])
 
 
-func _attach_closed_door_duration_picker() -> void:
-	if _comparison == null or turn == null:
+## Realm-scaled Closed-Door Retreat year choices (FP-29: adds 25y for Kết Đan+ and 50y for Nguyên Anh+).
+static func closed_door_year_choices_for_realm(realm_index: int) -> Array[int]:
+	var out: Array[int] = [1, 3, 5, 10]
+	if realm_index >= 2:
+		out.append(25)
+	if realm_index >= 3:
+		out.append(50)
+	return out
+
+
+func _estimate_years_to_bottleneck(fp_cd_1y: Dictionary) -> int:
+	if session == null or gd == null:
+		return 0
+	var cv: Dictionary = GameQuery.character(session, "")
+	var cult: Dictionary = Dictionary(cv.get("cultivation", {}))
+	if bool(cult.get("held", false)) or bool(cult.get("top", false)):
+		return 0
+	var snap: Dictionary = StateSnapshot.take(session)
+	var realm_idx: int = int(snap.get("realm_index", 0))
+	var cur_lv: int = int(cv.get("level", 1))
+	var cur_tv: float = float(cult.get("tu_vi", 0.0))
+	var band: Array = Ladder.band(gd, realm_idx)
+	if band.size() < 2:
+		return 0
+	var hi_lv: int = int(band[1])
+	var rem_tv: float = 0.0
+	if cur_lv < hi_lv:
+		rem_tv += maxf(0.0, Ladder.level_cost(gd, cur_lv) - cur_tv)
+		for lv in range(cur_lv + 1, hi_lv):
+			rem_tv += Ladder.level_cost(gd, lv)
+		if realm_idx < gd.realms().size() - 1:
+			rem_tv += Ladder.bar_cost(gd, realm_idx)
+	elif realm_idx < gd.realms().size() - 1:
+		rem_tv += maxf(0.0, Ladder.bar_cost(gd, realm_idx) - cur_tv)
+	if rem_tv <= 0.0:
+		return 0
+	var gain_1y: float = float(Dictionary(fp_cd_1y.get("expected_gain", {})).get("min", 0.0))
+	if gain_1y <= 1e-6:
+		return 0
+	var max_y: int = maxi(10, int(gd.session().closed_door.max_years))
+	return clampi(ceili(rem_tv / gain_1y), 1, max_y)
+
+
+func _build_closed_door_option(
+	fp_cd: Dictionary, years: int, tax_note: String, until_bn: bool = false
+) -> Dictionary:
+	var cd_can: Dictionary = Dictionary(fp_cd.get("can_do", {}))
+	var enabled: bool = bool(cd_can.get("ok", true))
+	var seasons_n: int = maxi(4, int(fp_cd.get("seasons", years * 4)))
+	var life_y: float = float(fp_cd.get("lifespan_years", float(years)))
+	var gain_v: float = float(Dictionary(fp_cd.get("expected_gain", {})).get("min", 0.0))
+	var lt_cost: int = int(Dictionary(fp_cd.get("cost", {})).get("linh_thach", 0))
+	var rb_key: String = str(fp_cd.get("risk_band", ""))
+	var deltas: Array = []
+	if gain_v > 0.0:
+		var gain_str: String = (
+			HudReadouts.stones_text(gain_v, _loc())
+			if gain_v >= 100.0
+			else ("%.1f" % gain_v)
+		)
+		deltas.append({"text": _t("ui.focus.closed_door_tu_vi_gain", {"p0": gain_str}), "tone": "jade", "icon": "tu_vi"})
+	deltas.append(
+		{
+			"text": "%s (%d %s)" % [_t("ui.focus.years_short", {"p0": years}), seasons_n, _t("ui.map.seasons")],
+			"tone": "gilt",
+			"icon": "sym_time",
+		}
+	)
+	deltas.append({"text": "-%dy" % roundi(life_y), "tone": "gilt", "icon": "lifespan"})
+	if lt_cost > 0:
+		deltas.append(
+			{
+				"text": _t("ui.focus.closed_door_upkeep", {"p0": HudReadouts.stones_text(float(lt_cost), _loc())}),
+				"tone": "cinnabar",
+				"icon": "linh_thach",
+			}
+		)
+	if rb_key != "":
+		var rb: Dictionary = HudReadouts.format_risk_band(rb_key, _loc())
+		var rb_ic: String = "status_shield" if rb_key.to_lower() in ["none", "low"] else "status_warn"
+		deltas.append({"text": str(rb.get("label", rb_key)), "tone": str(rb.get("tone", "ink")), "icon": rb_ic})
+	var lbl: String = (
+		_t("ui.focus.closed_door_until_bottleneck_title", {"p0": years})
+		if until_bn
+		else _t("ui.map.closed_door_retreat_yr", {"p0": years})
+	)
+	return {
+		"id": TurnController.FOCUS_CLOSED_DOOR,
+		"label": lbl,
+		"note": _t("ui.map.multi_season_seclusion_pauses_on_stops_or_es") + tax_note,
+		"enabled": enabled,
+		"reason": str(cd_can.get("reason", _t("ui.map.must_be_at_home_or_your_sect_with_enough_lif"))),
+		"risk_band": rb_key,
+		"years": years,
+		"seasons": seasons_n,
+		"deltas": deltas,
+	}
+
+
+func _attach_closed_door_duration_picker(bn_years_override: int = -1) -> void:
+	if _comparison == null or turn == null or session == null:
 		return
 	var card: Node = _comparison.find_child("OptionCard_closed_door", true, false)
 	if card == null:
@@ -11355,36 +12269,87 @@ func _attach_closed_door_duration_picker() -> void:
 	if old_row != null:
 		content.remove_child(old_row)
 		old_row.queue_free()
-	var dur_row := _W.hbox(content, 6, "ClosedDoorDurationRow", true)
+	var realm_idx: int = int(StateSnapshot.take(session).get("realm_index", 0))
+	var choices: Array[int] = closed_door_year_choices_for_realm(realm_idx)
+	var bn_years: int = bn_years_override
+	if bn_years < 0:
+		var fp_1y: Dictionary = Dictionary(
+			Dictionary(GameQuery.focus_previews(session, {"travel_dest_id": turn.destination_id, "closed_door_years": 1}).get("focuses", {})).get(
+				"ClosedDoor", {}
+			)
+		)
+		bn_years = _estimate_years_to_bottleneck(fp_1y)
+	var fy: Dictionary = GameQuery.season_focus_yield(session)
+	var tax_note: String = (
+		_t("ui.map.yield_season_spent", {"p0": int(fy.get("pct", 100)), "p1": "%.2f" % float(fy.get("used", 0.0))})
+		if float(fy.get("used", 0.0)) > 0.0
+		else ""
+	)
+	var dur_row := _W.hflow(content, 5, 4, "ClosedDoorDurationRow")
+	dur_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var dur_lbl := _W.lbl(dur_row, _t("ui.focus.duration"), 12, Illustrated.GILT, false, &"RowLabel")
 	dur_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var btns: Array[Button] = []
-	for yr in CLOSED_DOOR_YEAR_CHOICES:
+	var entries: Array[Dictionary] = []
+	for yr in choices:
 		var y_val: int = int(yr)
+		var is_active: bool = (not _draft_until_bottleneck) and _draft_closed_door_years == y_val
 		var b := _W.btn(
 			dur_row,
 			_t("ui.focus.years_short", {"p0": y_val}),
 			Callable(),
 			"ClosedDoorYears_%d" % y_val,
-			&"CommitButton" if turn.closed_door_years == y_val else &"",
-			Vector2(44, 26),
+			&"CommitButton" if is_active else &"",
+			Vector2(42, 26),
 			{
 				"title": _t("ui.map.closed_door_retreat_yr", {"p0": y_val}),
 				"summary": _t("ui.focus.closed_door_duration_tip", {"p0": y_val, "p1": y_val * 4})
 			}
 		)
 		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		btns.append(b)
-	for i in btns.size():
-		var y_pick: int = int(CLOSED_DOOR_YEAR_CHOICES[i])
-		btns[i].pressed.connect(
+		entries.append({"btn": b, "years": y_val, "is_bn": false})
+	if bn_years > 0:
+		var bn_active: bool = _draft_until_bottleneck and _draft_closed_door_years == bn_years
+		var bn_btn := _W.btn(
+			dur_row,
+			_t("ui.focus.until_bottleneck"),
+			Callable(),
+			"ClosedDoorYears_bottleneck",
+			&"CommitButton" if bn_active else &"",
+			Vector2(96, 26),
+			{
+				"title": _t("ui.focus.until_bottleneck"),
+				"summary": _t("ui.focus.until_bottleneck_tip", {"p0": bn_years, "p1": bn_years * 4})
+			}
+		)
+		bn_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		entries.append({"btn": bn_btn, "years": bn_years, "is_bn": true})
+	for i in entries.size():
+		var ent: Dictionary = entries[i]
+		var y_pick: int = int(ent.years)
+		var is_bn_pick: bool = bool(ent.is_bn)
+		(ent.btn as Button).pressed.connect(
 			func():
-				turn.closed_door_years = y_pick
-				for j in btns.size():
-					btns[j].theme_type_variation = &"CommitButton" if int(CLOSED_DOOR_YEAR_CHOICES[j]) == y_pick else &""
-				var title_lbl: Label = card.find_child("OptionTitle", true, false) as Label
-				if title_lbl != null:
-					title_lbl.text = _t("ui.map.closed_door_retreat_yr", {"p0": y_pick})
+				_draft_closed_door_years = y_pick
+				_draft_until_bottleneck = is_bn_pick
+				for j in entries.size():
+					var ej: Dictionary = entries[j]
+					var active_j: bool = (bool(ej.is_bn) == is_bn_pick) and (int(ej.years) == y_pick)
+					(ej.btn as Button).theme_type_variation = &"CommitButton" if active_j else &""
+				# FP-29: immediately re-query focus_previews and rebuild gain/upkeep/risk delta chips live!
+				var fresh_fp: Dictionary = Dictionary(
+					Dictionary(
+						GameQuery.focus_previews(
+							session,
+							{
+								"travel_dest_id": turn.destination_id,
+								"closed_door_years": y_pick,
+								"retreat_recipe_id": turn.retreat_recipe_id,
+							}
+						).get("focuses", {})
+					).get("ClosedDoor", {})
+				)
+				var fresh_opt: Dictionary = _build_closed_door_option(fresh_fp, y_pick, tax_note, is_bn_pick)
+				_comparison.update_option_preview(TurnController.FOCUS_CLOSED_DOOR, fresh_opt)
 				var sel_btn: Button = card.find_child("OptionSelect_closed_door", true, false) as Button
 				if sel_btn != null and not sel_btn.disabled and not sel_btn.button_pressed:
 					sel_btn.button_pressed = true
@@ -11403,6 +12368,7 @@ func _latch_multi_stop() -> void:
 	_pending_confirmed_prep_action.clear()
 	_pending_post_fight_choice.clear()
 	_pending_post_fight_quest.clear()
+	_pending_post_fight_interact.clear()
 	session.multi_latch_stop()
 	_multi_stop_latched = true
 	_refresh_turn_button()

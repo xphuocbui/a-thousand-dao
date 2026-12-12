@@ -84,6 +84,13 @@ var _manual_sow_target: String = ""
 var _field_sow_selected: String = ""
 var _plant_all_queue: Array[String] = []
 var _plant_all_prev_free: int = -1
+var _brew_batch_queue: Array = []  # Array of {rid: String, extra_arg: String} for FP-35 batch brewing
+var _brew_batch_prev_total: int = -1
+var _brew_batch_remaining: int = 0
+var _brew_batch_attempts: int = 0
+var _brew_batch_max_attempts: int = 0
+var _alchemy_batch_qty: Dictionary = {}  # rid -> int (1, 3, 5, or 0 for Max)
+var _active_jump_key: String = "home"
 var _alchemy_filter: String = "all"  # "all" | "ready" | "breakthrough" | "cultivation" | "recovery"
 var _alchemy_second_recipe: String = ""
 var _jump_buttons: Dictionary = {}  # section key -> Button in A1b SectionJumpBar
@@ -93,14 +100,25 @@ var _spirit_array_layer: Control = null
 var _tracked_home_id: String = ""
 var _tracked_formation_levels: Dictionary = {}
 var _tracked_alchemy_brews: int = -1
+var _tracked_field_occupied: int = -1
+var _tracked_field_ripe: int = -1
 
 
 func _exit_tree() -> void:
 	_plant_all_queue.clear()
 	_plant_all_prev_free = -1
+	_clear_brew_batch()
 	NonCombatVfxFx.cleanup_vfx_in(self)
 	_spirit_array_layer = null
 	_hero_panel = null
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_VISIBILITY_CHANGED and (not visible or (is_inside_tree() and not is_visible_in_tree())):
+		_plant_all_queue.clear()
+		_plant_all_prev_free = -1
+		_clear_brew_batch()
+		NonCombatVfxFx.cleanup_vfx_in(self)
 
 
 ## True when Reduced Motion is active via settings or OS accessibility query.
@@ -276,6 +294,9 @@ func reset_session() -> void:
 	_manual_sow_target = ""
 	_plant_all_queue.clear()
 	_plant_all_prev_free = -1
+	_clear_brew_batch()
+	_alchemy_batch_qty.clear()
+	_active_jump_key = "home"
 	_jump_buttons.clear()
 	_trigger_btns.clear()
 	_g = null
@@ -286,6 +307,8 @@ func reset_session() -> void:
 	_tracked_home_id = ""
 	_tracked_formation_levels.clear()
 	_tracked_alchemy_brews = -1
+	_tracked_field_occupied = -1
+	_tracked_field_ripe = -1
 	NonCombatVfxFx.cleanup_vfx_in(self)
 	super.reset_session()
 
@@ -297,17 +320,23 @@ func pending_plant_all_count() -> int:
 
 ## Renders the Cave Abode view from [param v], syncing active spirit-array glow and firing ritual VFX on upgrades.
 func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
+	if section != "":
+		_active_jump_key = section
 	super.show_view(v, section, is_locked)
 	_detect_abode_ritual_transitions(v)
 	_advance_plant_all_after_view(v)
+	_advance_brew_batch_after_view(v)
 
 
 ## Highlights the matching section jump button and scrolls to [param key].
 func jump_to(key: String) -> void:
+	_active_jump_key = key
 	for k in _jump_buttons:
 		var b: Button = _jump_buttons[k] as Button
 		if is_instance_valid(b):
-			b.button_pressed = str(k) == key
+			var is_act: bool = str(k) == key
+			b.button_pressed = is_act
+			_UI.style_wood_btn(b, is_act)
 	super.jump_to(key)
 
 
@@ -800,14 +829,21 @@ func _build_hero(v: Dictionary, ab: bool, has_gp_section: bool = false, has_fp: 
 		jumps.append(["works", _t("ui.abode.works", {"p0": works_count})])
 		if has_gp_section:
 			jumps.append(["monument", _t("ui.abode.monument.tab_label")])
+		var valid_keys: Array[String] = []
+		for pair_v in jumps:
+			valid_keys.append(str((pair_v as Array)[0]))
+		if not (_active_jump_key in valid_keys) and not valid_keys.is_empty():
+			_active_jump_key = valid_keys[0]
 		for ji in jumps.size():
 			var pair: Array = jumps[ji]
 			var jk: String = str(pair[0])
 			var jlbl: String = str(pair[1])
+			var is_act: bool = jk == _active_jump_key
 			var jb := _UI.btn(
 				jbar, jlbl, jump_to.bind(jk), "Jump_" + jk, &"", Vector2(0, 32), null, false, 13 if compact_h else 14
 			)
-			_UI.ctl(jb, {"toggle": true, "pressed": ji == 0, "a11y": _t("ui.province.jump_to", {"p0": jlbl})})
+			_UI.ctl(jb, {"toggle": true, "pressed": is_act, "a11y": _t("ui.province.jump_to", {"p0": jlbl})})
+			_UI.style_wood_btn(jb, is_act)
 			_set_btn_icon(jb, str(JUMP_TAB_ICONS.get(jk, "")), 15, 4)
 			_jump_buttons[jk] = jb
 
@@ -875,6 +911,25 @@ func _detect_abode_ritual_transitions(v: Dictionary) -> void:
 	var cur_brews: int = int(v.get("alchemy_brew_count", -1))
 	var explicit_brew: bool = bool(v.get("alchemy_brew_completed", false))
 	var brew_crit: bool = bool(v.get("alchemy_brew_crit", false))
+	var fp_v: Variant = v.get("field_plots", null)
+	var cur_field_occ: int = -1
+	var cur_field_ripe: int = -1
+	if fp_v is Dictionary and not (fp_v as Dictionary).is_empty():
+		var fpd: Dictionary = fp_v as Dictionary
+		if fpd.has("occupied_count"):
+			cur_field_occ = int(fpd.get("occupied_count", 0))
+		else:
+			cur_field_occ = 0
+			for raw_p in Array(fpd.get("plots", [])):
+				if raw_p is Dictionary and bool((raw_p as Dictionary).get("occupied", false)):
+					cur_field_occ += 1
+		if fpd.has("ripe_count"):
+			cur_field_ripe = int(fpd.get("ripe_count", 0))
+		else:
+			cur_field_ripe = 0
+			for raw_p in Array(fpd.get("plots", [])):
+				if raw_p is Dictionary and bool((raw_p as Dictionary).get("ripe", false)):
+					cur_field_ripe += 1
 
 	if home_id != "" and home_id == _tracked_home_id:
 		var formation_upgraded: bool = false
@@ -888,12 +943,20 @@ func _detect_abode_ritual_transitions(v: Dictionary) -> void:
 		var legacy_explicit: bool = cur_brews < 0 and explicit_brew
 		if count_brew or legacy_explicit:
 			play_alchemy_brew_vfx(brew_crit)
+		var field_harvested: bool = (
+			(cur_field_occ >= 0 and _tracked_field_occupied >= 0 and cur_field_occ < _tracked_field_occupied)
+			or (cur_field_ripe >= 0 and _tracked_field_ripe >= 0 and cur_field_ripe < _tracked_field_ripe)
+		)
+		if field_harvested:
+			NonCombatVfxFx.play_field_harvest_vfx(self, is_reduced_motion())
 	elif cur_brews < 0 and explicit_brew:
 		play_alchemy_brew_vfx(brew_crit)
 
 	_tracked_home_id = home_id
 	_tracked_formation_levels = cur_levels
 	_tracked_alchemy_brews = cur_brews
+	_tracked_field_occupied = cur_field_occ
+	_tracked_field_ripe = cur_field_ripe
 
 
 static func _set_btn_icon(b: Button, sym_id: String, px: int = 15, sep: int = 4) -> void:
@@ -1600,6 +1663,14 @@ func _confirm() -> void:
 	var a: Dictionary = _armed
 	_armed = {}
 	_rebuild()
+	if str(a.get("action", "")) == "__brew_batch__":
+		var bargs: Array = Array(a.get("args", []))
+		_start_brew_batch(
+			str(bargs[0]) if bargs.size() > 0 else "",
+			str(bargs[1]) if bargs.size() > 1 else "",
+			int(bargs[2]) if bargs.size() > 2 else 1
+		)
+		return
 	action_requested.emit(str(a.action), Array(a.args))
 
 
@@ -1790,9 +1861,9 @@ func _build_spirit_field(_v: Dictionary, fp: Dictionary) -> void:
 				info_txt += " · " + fit_lbl
 			_UI.wlbl(prow, info_txt, 13, Illustrated.INK, &"", "", true)
 			if frozen:
-				_UI.icon_pill(prow, "status_warn", _t("ui.abode.plot_frozen"), Illustrated.CINNABAR, Illustrated.BRASS, Illustrated.BONE, 11, 12)
+				_UI.icon_pill(prow, "status_warn", _t("ui.abode.plot_frozen"), RosewoodTheme.semantic_bad_paper(colourblind), Illustrated.BRASS, Illustrated.BONE, 12, 12)
 			elif ripe:
-				_UI.icon_pill(prow, "sym_check_ok", _t("ui.abode.plot_ripe"), Color("#1E5E3A"), Illustrated.BRASS, Color("#F6EAD0"), 11, 12)
+				_UI.icon_pill(prow, "sym_check_ok", _t("ui.abode.plot_ripe"), RosewoodTheme.semantic_good_paper(colourblind), Illustrated.BRASS, Color("#F6EAD0"), 12, 12)
 			var h_why: String = ""
 			if locked:
 				h_why = _t("ui.window.locked_event_waits")
@@ -1979,6 +2050,98 @@ func _advance_plant_all_after_view(v: Dictionary) -> void:
 	_emit_next_plant_all.call_deferred()
 
 
+static func _brew_progress_count(v: Dictionary) -> int:
+	var alch: Dictionary = Dictionary(v.get("alchemy", {}))
+	if alch.has("alchemy_brew_count"):
+		return int(alch.get("alchemy_brew_count", -1))
+	if v.has("alchemy_brew_count"):
+		return int(v.get("alchemy_brew_count", -1))
+	if alch.has("total_brews"):
+		return int(alch.get("total_brews", -1))
+	if alch.has("brews_count"):
+		return int(alch.get("brews_count", -1))
+	return -1
+
+
+func _clear_brew_batch() -> void:
+	_brew_batch_queue.clear()
+	_brew_batch_prev_total = -1
+	_brew_batch_remaining = 0
+	_brew_batch_attempts = 0
+	_brew_batch_max_attempts = 0
+
+
+func _start_brew_batch(rid: String, extra_arg: String, count: int) -> void:
+	if locked or rid == "" or count <= 0:
+		return
+	var batch_n: int = clampi(count, 1, 20)
+	_clear_brew_batch()
+	for _i in batch_n:
+		_brew_batch_queue.append({"rid": rid, "extra_arg": extra_arg})
+	_brew_batch_remaining = batch_n
+	_brew_batch_max_attempts = batch_n
+	_brew_batch_prev_total = _brew_progress_count(view)
+	_emit_next_brew_batch()
+
+
+func _emit_next_brew_batch() -> void:
+	if (
+		_brew_batch_queue.is_empty()
+		or _brew_batch_remaining <= 0
+		or _brew_batch_attempts >= _brew_batch_max_attempts
+		or locked
+		or (is_inside_tree() and not is_visible_in_tree())
+	):
+		_clear_brew_batch()
+		return
+	var step: Dictionary = Dictionary(_brew_batch_queue.pop_front())
+	_brew_batch_remaining -= 1
+	_brew_batch_attempts += 1
+	action_requested.emit("craft", [str(step.get("rid", "")), str(step.get("extra_arg", ""))])
+
+
+func _advance_brew_batch_after_view(v: Dictionary) -> void:
+	if _brew_batch_queue.is_empty() or _brew_batch_remaining <= 0 or _brew_batch_attempts >= _brew_batch_max_attempts:
+		_clear_brew_batch()
+		return
+	if locked or (is_inside_tree() and not is_visible_in_tree()):
+		_clear_brew_batch()
+		return
+	var cur_brews: int = _brew_progress_count(v)
+	var next_step: Dictionary = Dictionary(_brew_batch_queue[0])
+	var target_rid: String = str(next_step.get("rid", ""))
+	var extra_arg: String = str(next_step.get("extra_arg", ""))
+	var alch: Dictionary = Dictionary(v.get("alchemy", {}))
+	var dual_ok: bool = bool(alch.get("dual_furnace_unlocked", false))
+	var target_rec: Dictionary = {}
+	var extra_rec: Dictionary = {}
+	for raw_r in Array(alch.get("recipes", [])):
+		if not (raw_r is Dictionary):
+			continue
+		var rd: Dictionary = raw_r as Dictionary
+		var rid_s: String = str(rd.get("id", ""))
+		if rid_s == target_rid:
+			target_rec = rd
+		if extra_arg != "" and rid_s == extra_arg:
+			extra_rec = rd
+	var still_craftable: bool = bool(target_rec.get("can_craft", false))
+	if still_craftable and extra_arg != "":
+		if not dual_ok or not bool(extra_rec.get("can_craft", false)):
+			still_craftable = false
+		elif extra_arg == target_rid and target_rec.has("max_craftable") and int(target_rec.get("max_craftable", 0)) < 2:
+			still_craftable = false
+		elif extra_arg != target_rid and alch.has("linh_thach"):
+			var need_fuel: int = int(target_rec.get("fuel", 0)) + int(extra_rec.get("fuel", 0))
+			if int(alch.get("linh_thach", 0)) < need_fuel:
+				still_craftable = false
+	if not still_craftable:
+		_clear_brew_batch()
+		return
+	if cur_brews >= 0:
+		_brew_batch_prev_total = cur_brews
+	_emit_next_brew_batch.call_deferred()
+
+
 ## Renders the Alchemy Cauldron (Luyện Đan) recipe browser & dual-furnace controls (MP-02, ADR-0006).
 func _build_alchemy_cauldron(_v: Dictionary, alch: Dictionary) -> void:
 	var skill_lv: int = int(alch.get("skill_level", 0))
@@ -2136,22 +2299,67 @@ func _build_alchemy_cauldron(_v: Dictionary, alch: Dictionary) -> void:
 		if str(_armed.get("key", "")) == brew_key:
 			_confirm_rows(cbox)
 		else:
-			var act_row := _UI.hbox(cbox, 8)
+			var act_row := _UI.hflow(cbox, 6, 4)
 			var extra_arg: String = _alchemy_second_recipe if (dual_ok and _alchemy_second_recipe != "") else ""
-			var confirm_txt: String = _t(
-				"ui.abode.brew_confirm_text",
-				{"p0": rname, "p1": "%.0f" % succ_pct, "p2": HudReadouts.stones_text(float(fuel_lt))}
+			var max_brews: int = clampi(int(r.get("max_craftable", r.get("max_brews", 1 if can_c else 0))), 1, 20)
+			var sel_qty: int = int(_alchemy_batch_qty.get(rid, 1)) if not is_bt else 1
+			if sel_qty > 1 and sel_qty > max_brews:
+				sel_qty = 0 if max_brews > 1 else 1
+			if not is_bt:
+				var qty_row := _UI.hbox(act_row, 4, "BrewQtyRow_" + rid)
+				for q_opt in [1, 3, 5, 0]:
+					var q_dis: bool = q_opt > 1 and max_brews < q_opt
+					var q_lbl: String = _t("ui.abode.brew_qty_max") if q_opt == 0 else ("×%d" % q_opt)
+					var q_sel: bool = (not q_dis) and sel_qty == q_opt
+					var qb := _UI.btn(
+						qty_row,
+						q_lbl,
+						func():
+							_alchemy_batch_qty[rid] = q_opt
+							_rebuild(),
+						"BrewQty_%s_%s" % [rid, "max" if q_opt == 0 else str(q_opt)],
+						&"",
+						Vector2(38, 28),
+						null,
+						q_dis,
+						12
+					)
+					_UI.ctl(qb, {"toggle": true, "pressed": q_sel})
+					if q_dis:
+						_style_disabled_button(qb)
+					else:
+						_UI.style_wood_btn(qb, q_sel)
+			var eff_count: int = max_brews if sel_qty == 0 else clampi(sel_qty, 1, max_brews)
+			var is_batch: bool = (not is_bt) and eff_count > 1
+			var btn_lbl: String = (
+				_t("ui.abode.brew_batch_btn", {"p0": eff_count}) if is_batch else _t("ui.abode.brew_btn")
+			)
+			var confirm_txt: String = (
+				_t(
+					"ui.abode.brew_batch_confirm",
+					{
+						"p0": rname,
+						"p1": eff_count,
+						"p2": "%.0f" % succ_pct,
+						"p3": HudReadouts.stones_text(float(fuel_lt))
+					}
+				)
+				if is_batch
+				else _t(
+					"ui.abode.brew_confirm_text",
+					{"p0": rname, "p1": "%.0f" % succ_pct, "p2": HudReadouts.stones_text(float(fuel_lt))}
+				)
 			)
 			var b_btn: Button = _act(
-				_t("ui.abode.brew_btn"),
+				btn_lbl,
 				act_row,
 				why,
 				{
-					"action": "craft",
-					"args": [rid, extra_arg],
+					"action": "__brew_batch__" if is_batch else "craft",
+					"args": [rid, extra_arg, eff_count] if is_batch else [rid, extra_arg],
 					"key": brew_key,
 					"text": confirm_txt,
-					"confirm_label": _t("ui.abode.brew_btn"),
+					"confirm_label": btn_lbl,
 				}
 			)
 			b_btn.name = "BrewBtn_" + rid
@@ -2630,7 +2838,7 @@ static func _gp_pool_bar(pool_lt: int, target_cost: int, a11y_name: String) -> C
 	pb.show_percentage = false
 	_UI.ctl(pb, {"sfh": Control.SIZE_EXPAND_FILL, "sfv": Control.SIZE_EXPAND_FILL})
 	var bg_sb := _UI.sb(Color("#1B120C"))
-	var fg_sb := _UI.sb(Color("#C9A25A") if pool_lt < target_cost else Color("#1F6E4A"), Color.TRANSPARENT, 0, 1)
+	var fg_sb := _UI.sb(Color("#C9A25A") if pool_lt < target_cost else RosewoodTheme.semantic_good_bar(), Color.TRANSPARENT, 0, 1)
 	pb.add_theme_stylebox_override(&"background", bg_sb)
 	pb.add_theme_stylebox_override(&"fill", fg_sb)
 	pb.accessibility_name = a11y_name
@@ -2679,7 +2887,7 @@ func _build_tu_linh_gp_cut(w: Dictionary, cut: Dictionary, parent: Control) -> v
 		cut_row,
 		("%s · %s" % [cut_text, acc_s]) if acc_s != "" else cut_text,
 		13,
-		Color("#14523B") if bool(cut.get("active", false)) else Color(Illustrated.INK, 0.85),
+		RosewoodTheme.semantic_good_paper(colourblind) if bool(cut.get("active", false)) else Color(Illustrated.INK, 0.85),
 		&"",
 		"TuLinhGpCutNote",
 		true
@@ -2876,7 +3084,7 @@ func _build_monument_locked(v: Dictionary, gp: Dictionary) -> void:
 		r1_wrap,
 		("✓ " if g_ok else "✗ ") + _t("ui.abode.monument.req_grade", {"grade": g, "min_grade": g_min}),
 		0,
-		Color("#14523B") if g_ok else Illustrated.CINNABAR,
+		RosewoodTheme.polarity_color(g_ok, "paper", colourblind),
 		false,
 		&"",
 		"MonumentReqGrade"
@@ -2915,7 +3123,7 @@ func _build_monument_locked(v: Dictionary, gp: Dictionary) -> void:
 			)
 		),
 		0,
-		Color("#14523B") if d_ok else Illustrated.CINNABAR,
+		RosewoodTheme.polarity_color(d_ok, "paper", colourblind),
 		&"",
 		"MonumentReqDensity",
 		true
@@ -3004,7 +3212,7 @@ func _build_monument_unlocked(gp: Dictionary, away_locked: bool, look_locked: bo
 		if maint == "upkept":
 			head_flow.add_child(_gp_pill("❖ " + _t("gp.maintenance.upkept"), Color("#5E4316")))
 		else:
-			head_flow.add_child(_gp_pill("◆ " + _t("gp.maintenance.permanent"), Color("#14523B")))
+			head_flow.add_child(_gp_pill("◆ " + _t("gp.maintenance.permanent"), RosewoodTheme.semantic_good_paper(colourblind)))
 		var up_txt: String = (
 			_t("ui.abode.monument.upkeep_earth_line", {"upkeep": _fmt_int(s1_up), "earth_pct": earth_pct})
 			if maint == "upkept"
@@ -3132,7 +3340,7 @@ func _build_monument_active(
 	# Carved 3-band Monument Banner: Title & pills ABOVE art -> 100% unobstructed pure artwork -> Stage medallions BELOW art.
 	var banner := _UI.panel(col, null, "MonumentBanner", true)
 	var b_edge: Color = (
-		Illustrated.CINNABAR if ss == "damaged" else (Illustrated.BRASS_DIM if ss == "unpaid" else Illustrated.BRASS)
+		RosewoodTheme.semantic_bad_paper(colourblind) if ss == "damaged" else (Illustrated.BRASS_DIM if ss == "unpaid" else Illustrated.BRASS)
 	)
 	banner.add_theme_stylebox_override(&"panel", Illustrated.box(Color("#1A110B"), b_edge, 2, 0.0, 3))
 	var banner_col := _UI.vbox(banner, 0, "", true)
@@ -3148,7 +3356,7 @@ func _build_monument_active(
 	if maint == "upkept":
 		hflow.add_child(_gp_pill("❖ " + _t("gp.maintenance.upkept"), Color("#5E4316")))
 	else:
-		hflow.add_child(_gp_pill("◆ " + _t("gp.maintenance.permanent"), Color("#14523B")))
+		hflow.add_child(_gp_pill("◆ " + _t("gp.maintenance.permanent"), RosewoodTheme.semantic_good_paper(colourblind)))
 	var hlbl := _UI.lbl(hflow, holder_lbl_txt, 12, Color(Illustrated.BONE, 0.85))
 	hlbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 
@@ -3195,14 +3403,14 @@ func _build_monument_active(
 		"unbuilt":
 			srow.add_child(_gp_pill("○ " + _t("gp.state.unbuilt"), Color("#2A1A12")))
 		"intact":
-			srow.add_child(_gp_pill("✓ " + _t("gp.state.intact"), Color("#14523B")))
+			srow.add_child(_gp_pill("✓ " + _t("gp.state.intact"), RosewoodTheme.semantic_good_paper(colourblind)))
 		"unpaid":
-			var ubg: Color = Illustrated.CINNABAR if unpaid_s >= maxi(1, ruin_s - 1) else Color("#5E4316")
+			var ubg: Color = RosewoodTheme.semantic_bad_paper(colourblind) if unpaid_s >= maxi(1, ruin_s - 1) else Color("#5E4316")
 			_UI.icon_pill(
 				srow, "status_warn", "%s (%d/%d)" % [_t("gp.state.unpaid"), unpaid_s, ruin_s], ubg, Illustrated.BRASS_DIM, Illustrated.BONE, 12, 14
 			)
 		"damaged":
-			srow.add_child(_gp_pill("✗ %s (%d)" % [_t("gp.state.damaged"), damaged_s], Illustrated.CINNABAR))
+			srow.add_child(_gp_pill("✗ %s (%d)" % [_t("gp.state.damaged"), damaged_s], RosewoodTheme.semantic_bad_paper(colourblind)))
 	if wp == "funding":
 		var wtxt: String = "◆ %s: %s" % [_t("gp.work.funding"), _t("gp.work." + (wm if wm != "" else "stage"))]
 		srow.add_child(_gp_pill(wtxt, Color("#1F4580")))
@@ -3220,7 +3428,7 @@ func _build_monument_active(
 				14
 			)
 		else:
-			srow.add_child(_gp_pill("▸ %s (%d)" % [_t("gp.work.building"), seas_left], Color("#14523B")))
+			srow.add_child(_gp_pill("▸ %s (%d)" % [_t("gp.work.building"), seas_left], RosewoodTheme.semantic_good_paper(colourblind)))
 	else:
 		srow.add_child(_gp_pill("— " + _t("gp.work.idle"), Color("#2A1A12")))
 	if max_stages > 0:
@@ -3278,7 +3486,7 @@ func _build_monument_active(
 		if pk_unlocked:
 			pk_plain = "%s — %s" % [pnm, pdesc]
 			pk_bb = "%s %s" % [UiSymbols.bb("status_star", pk_px), UiSymbols.escape_bbcode(pk_plain)]
-			pk_col = Color("#14523B")
+			pk_col = RosewoodTheme.semantic_good_paper(colourblind)
 		else:
 			pk_plain = _t("ui.province.gp.perk_locked", {"max_stages": max_stages, "perk_name": pnm})
 			pk_bb = "%s %s" % [UiSymbols.bb("status_lock", pk_px), UiSymbols.escape_bbcode(pk_plain)]
@@ -3314,7 +3522,7 @@ func _build_monument_active(
 			col,
 			_decorate_abode_line(b_txt, 13, "sym_time", true),
 			13,
-			Color("#6E4600") if ss == "unpaid" else Color("#14523B"),
+			Color("#6E4600") if ss == "unpaid" else RosewoodTheme.semantic_good_paper(colourblind),
 			true,
 			"MonumentBuildCountdown",
 			false,

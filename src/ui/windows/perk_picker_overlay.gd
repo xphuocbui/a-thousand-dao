@@ -129,6 +129,11 @@ var _mode_badge_lbl := Label.new()
 var _subtitle_lbl := Label.new()
 var _resume_banner := PanelContainer.new()
 var _resume_lbl := Label.new()
+var _roll_strip := PanelContainer.new()
+var _roll_roots_row := HBoxContainer.new()
+var _roll_roots_lbl := Label.new()
+var _roll_talents_row := HBoxContainer.new()
+var _roll_talents_lbl := Label.new()
 var _held_lbl := Label.new()
 var _scroll := ScrollContainer.new()
 var _grid := GridContainer.new()
@@ -266,6 +271,16 @@ static func build_offer_view(
 		"player_name": str(player_info.get("name", "")),
 		"realm_label": str(player_info.get("realm_label", "")),
 		"origin": str(player_info.get("origin", "")),
+		"roots": (
+			Dictionary(player_info.get("roots", {})).duplicate(true)
+			if player_info.get("roots") is Dictionary
+			else {}
+		),
+		"talents": (
+			Array(player_info.get("talents", [])).duplicate(true)
+			if player_info.get("talents") is Array
+			else []
+		),
 		"held_perks": held_out,
 		"perks": perks_out,
 	}
@@ -278,7 +293,25 @@ static func sample_view(variant: String = "birth_fated", gd: GameData = null, lo
 	var bm: String = "thien_dinh"
 	var resumed: bool = false
 	var info: Dictionary = {
-		"name": "Lâm Phong", "realm_label": "Luyện Khí Tầng 1", "origin": "Tán tu", "held_perks": []
+		"name": "Lâm Phong",
+		"realm_label": "Luyện Khí Tầng 1",
+		"origin": "Tán tu",
+		"held_perks": [],
+		"roots":
+		{
+			"tier": "Song Linh Căn",
+			"elements": [{"id": "kim", "name": "Kim", "purity": 74.0, "grade": "Thượng"}, {"id": "hoa", "name": "Hỏa", "purity": 62.0, "grade": "Trung"}],
+			"variants": [],
+		},
+		"talents":
+		[
+			{"id": "can_cot", "name": "Căn cốt", "value": 64.0, "grade": "Trung"},
+			{"id": "ngo_tinh", "name": "Ngộ tính", "value": 72.0, "grade": "Thượng"},
+			{"id": "than_hon", "name": "Thần hồn", "value": 58.0, "grade": "Trung"},
+			{"id": "dao_tam", "name": "Đạo tâm", "value": 61.0, "grade": "Trung"},
+			{"id": "khi_van", "name": "Khí vận", "value": 55.0, "grade": "Trung"},
+			{"id": "mi_luc", "name": "Mị lực", "value": 59.0, "grade": "Trung"},
+		],
 	}
 	match variant:
 		"birth_self_made":
@@ -382,6 +415,8 @@ static func sample_view(variant: String = "birth_fated", gd: GameData = null, lo
 		"player_name": str(info.get("name", "")),
 		"realm_label": str(info.get("realm_label", "")),
 		"origin": str(info.get("origin", "")),
+		"roots": Dictionary(info.get("roots", {})).duplicate(true),
+		"talents": Array(info.get("talents", [])).duplicate(true),
 		"held_perks": Array(info.get("held_perks", [])).duplicate(true),
 		"perks": perks_out
 	}
@@ -535,12 +570,18 @@ func fit_viewport(w: float = 0.0, h: float = 0.0) -> void:
 	var banner_inner_w: float = maxf(240.0, target_w - 72.0)
 	_subtitle_lbl.custom_minimum_size.x = banner_inner_w
 	_held_lbl.custom_minimum_size.x = banner_inner_w
+	_roll_roots_lbl.custom_minimum_size.x = maxf(200.0, banner_inner_w - 24.0)
+	_roll_talents_lbl.custom_minimum_size.x = maxf(200.0, banner_inner_w - 24.0)
 	_resume_lbl.custom_minimum_size.x = maxf(220.0, target_w - 84.0)
 	_status_lbl.custom_minimum_size.x = inner_w
 	_error_lbl.custom_minimum_size.x = inner_w
 	_ceremony_banner.add_theme_stylebox_override(
 		&"panel",
 		_UI.sb(Color("#24150E"), Illustrated.BRASS, 2, 4, 10.0 if compact else 14.0, 5.0 if compact else 8.0)
+	)
+	_roll_strip.add_theme_stylebox_override(
+		&"panel",
+		_UI.sb(Color("#1D120C"), Color("#8F6E38"), 1, 4, 8.0 if compact else 12.0, 3.0 if compact else 5.0)
 	)
 	_root_box.add_theme_constant_override("separation", 4 if compact else 8)
 	_grid.add_theme_constant_override("h_separation", 8 if compact else 12)
@@ -630,6 +671,61 @@ func _build_shell() -> void:
 	_held_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_UI.ctl(_held_lbl, {"fs": 13, "fc": Illustrated.BRASS, "vis": false})
 	banner_col.add_child(_held_lbl)
+
+	# FP-17: Compact Rosewood summary strip showing rolled Spiritual Roots (Linh Căn) & Aptitude (Thiên Phú)
+	_roll_strip.name = "BirthRollStrip"
+	_UI.ctl(
+		_roll_strip,
+		{
+			"sfh": Control.SIZE_EXPAND_FILL,
+			"sb": _UI.sb(Color("#1D120C"), Color("#8F6E38"), 1, 4, 12.0, 5.0),
+			"mf": Control.MOUSE_FILTER_PASS,
+			"vis": false
+		}
+	)
+	var roll_col := _UI.vbox(_roll_strip, 2, "BirthRollCol", true)
+	roll_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_roll_roots_row.name = "BirthRollRootsRow"
+	_roll_roots_row.add_theme_constant_override(&"separation", 6)
+	_roll_roots_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_roll_roots_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	roll_col.add_child(_roll_roots_row)
+	var root_ic_tex: Texture2D = UiSymbols.tex("sym_dao_mark")
+	if root_ic_tex != null:
+		var root_ic: TextureRect = _UI.tex_rect(
+			_roll_roots_row, root_ic_tex, Vector2(15, 15), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "BirthRollRootsIcon"
+		)
+		root_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		root_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_roll_roots_lbl.name = "BirthRollRootsLabel"
+	_roll_roots_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_UI.ctl(
+		_roll_roots_lbl,
+		{"sfh": Control.SIZE_EXPAND_FILL, "fc": Color("#F5E6C4"), "fs": 13, "mf": Control.MOUSE_FILTER_IGNORE}
+	)
+	_roll_roots_row.add_child(_roll_roots_lbl)
+	_roll_talents_row.name = "BirthRollTalentsRow"
+	_roll_talents_row.add_theme_constant_override(&"separation", 6)
+	_roll_talents_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_roll_talents_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	roll_col.add_child(_roll_talents_row)
+	var tal_ic_tex: Texture2D = UiSymbols.tex("tp_ngo_tinh")
+	if tal_ic_tex == null:
+		tal_ic_tex = UiSymbols.tex("status_star")
+	if tal_ic_tex != null:
+		var tal_ic: TextureRect = _UI.tex_rect(
+			_roll_talents_row, tal_ic_tex, Vector2(15, 15), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "BirthRollTalentsIcon"
+		)
+		tal_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		tal_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_roll_talents_lbl.name = "BirthRollTalentsLabel"
+	_roll_talents_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_UI.ctl(
+		_roll_talents_lbl,
+		{"sfh": Control.SIZE_EXPAND_FILL, "fc": Color("#DEC89A"), "fs": 12, "mf": Control.MOUSE_FILTER_IGNORE}
+	)
+	_roll_talents_row.add_child(_roll_talents_lbl)
+	_root_box.add_child(_roll_strip)
 
 	# Reload-safe resume banner (visible strictly when reopened via MapScreen._on_load_done())
 	_resume_banner.name = "ResumeBanner"
@@ -761,6 +857,7 @@ func _rebuild() -> void:
 	var resumed: bool = bool(_view.get("resumed", false))
 	_resume_banner.visible = resumed
 	_resume_lbl.text = _t("ui.perk.resumed_saved_destiny_perk_offer_your_origin") if resumed else ""
+	_populate_roll_strip()
 
 	# Column count: 4 columns for 7-8 cards (Self-made), 3 columns for 3-6 cards (Fated / Continue), count if < 3.
 	if count >= 7:
@@ -786,6 +883,81 @@ func _rebuild() -> void:
 	_sync_card_styles()
 	_sync_controls()
 	accessibility_name = "%s (%s)" % [_title_lbl.text, _mode_badge_lbl.text]
+
+
+func _populate_roll_strip() -> void:
+	var roots_d: Dictionary = Dictionary(_view.get("roots", {})) if _view.get("roots") is Dictionary else {}
+	var talents_arr: Array = Array(_view.get("talents", [])) if _view.get("talents") is Array else []
+	var roots_lbl_k: String = _t("ui.perk.rolled_roots_label")
+	var talents_lbl_k: String = _t("ui.perk.rolled_talents_label")
+	var roots_txt: String = ""
+	var tip_lines: Array[String] = []
+	if not roots_d.is_empty():
+		var tier_s: String = _t_dyn(str(roots_d.get("tier", ""))).strip_edges()
+		var elem_parts: PackedStringArray = PackedStringArray()
+		for raw_e in Array(roots_d.get("elements", [])):
+			if not (raw_e is Dictionary):
+				continue
+			var ed: Dictionary = raw_e as Dictionary
+			var pur: float = float(ed.get("purity", 0.0))
+			if pur <= 0.0:
+				continue
+			var ename: String = _t_dyn(str(ed.get("name", ed.get("id", "")))).strip_edges()
+			var egrade: String = _t_dyn(str(ed.get("grade", ""))).strip_edges()
+			elem_parts.append("%s %d" % [ename, roundi(pur)])
+			tip_lines.append(
+				"%s: %d%s" % [ename, roundi(pur), (" (%s)" % egrade) if egrade != "" else ""]
+			)
+		for raw_v in Array(roots_d.get("variants", [])):
+			if not (raw_v is Dictionary):
+				continue
+			var vd: Dictionary = raw_v as Dictionary
+			var vname: String = _t_dyn(str(vd.get("name", vd.get("id", "")))).strip_edges()
+			var vpur: float = float(vd.get("purity", 0.0))
+			if vname != "":
+				elem_parts.append("%s %d" % [vname, roundi(vpur)] if vpur > 0.0 else vname)
+				tip_lines.append("%s: %d" % [vname, roundi(vpur)] if vpur > 0.0 else vname)
+		var detail_s: String = " · ".join(elem_parts)
+		if tier_s != "" and detail_s != "":
+			roots_txt = "%s: %s — %s" % [roots_lbl_k, tier_s, detail_s]
+		elif tier_s != "":
+			roots_txt = "%s: %s" % [roots_lbl_k, tier_s]
+		elif detail_s != "":
+			roots_txt = "%s: %s" % [roots_lbl_k, detail_s]
+	var talents_txt: String = ""
+	if not talents_arr.is_empty():
+		var t_parts: PackedStringArray = PackedStringArray()
+		for raw_t in talents_arr:
+			if not (raw_t is Dictionary):
+				continue
+			var td: Dictionary = raw_t as Dictionary
+			var tname: String = _t_dyn(str(td.get("name", td.get("id", "")))).strip_edges()
+			if tname == "":
+				continue
+			var tval: int = roundi(float(td.get("value", td.get("base", 0))))
+			var tgrade: String = _t_dyn(str(td.get("grade", td.get("base_grade", "")))).strip_edges()
+			t_parts.append("%s %d" % [tname, tval])
+			tip_lines.append(
+				"%s: %d%s" % [tname, tval, (" (%s)" % tgrade) if tgrade != "" else ""]
+			)
+		if not t_parts.is_empty():
+			talents_txt = "%s: %s" % [talents_lbl_k, " · ".join(t_parts)]
+	_roll_roots_lbl.text = roots_txt
+	_roll_roots_row.visible = roots_txt != ""
+	_roll_talents_lbl.text = talents_txt
+	_roll_talents_row.visible = talents_txt != ""
+	_roll_strip.visible = _roll_roots_row.visible or _roll_talents_row.visible
+	if _roll_strip.visible:
+		TooltipLayer.set_tip(
+			_roll_strip,
+			{
+				"id": "perk_birth_roll_summary",
+				"title": "%s & %s" % [roots_lbl_k, talents_lbl_k],
+				"fact": roots_txt if roots_txt != "" else talents_txt,
+				"summary": _t("ui.perk.rolled_summary_tip"),
+				"lines": tip_lines,
+			}
+		)
 
 
 func _make_perk_card(pd: Dictionary, compact_card: bool) -> PanelContainer:

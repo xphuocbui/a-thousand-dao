@@ -103,6 +103,12 @@ const SUPPLEMENTAL_TERMS := [
 		"summary": "Youth (<24), Prime (24 to <92% lifespan), and sticky Old (>=92% lifespan).",
 		"body": "Tracks cultivator appearance across Youth (<24), Prime (24 until 92% of realm [[tho_nguyen|lifespan]]), and sticky Old (>=92% lifespan, retained even after a later [[dot_pha|breakthrough]]).",
 	},
+	{
+		"id": "dao_nguyen",
+		"title": "Dao Source (Đạo Nguyên)",
+		"summary": "The root node at the centre of your Đạo Đồ from which every Dao path radiates.",
+		"body": "Every cultivator's [[dao_do|Đạo Đồ]] begins at the Dao Source (Đạo Nguyên). All allocated nodes must trace an unbroken path back to this root.",
+	},
 ]
 
 
@@ -158,6 +164,62 @@ static func _resolve_ui_term_field(
 	if resolved.is_empty() or resolved.begins_with("[MISSING:"):
 		return fallback
 	return resolved
+
+
+static func _resolve_opt(l: Loc, domain: String, rec_id: String, field: String, fallback: String) -> String:
+	if l == null or domain == "" or rec_id == "" or field == "":
+		return fallback
+	var hit: String = l.resolve_optional_data(domain, rec_id, field)
+	return hit if hit != "" else fallback
+
+
+static func _resolve_trait_tier_names(l: Loc, tid: String, fallback_names: Array) -> Array:
+	if l == null or tid == "":
+		return fallback_names
+	var doc: Dictionary = l.load_overlay_document("traits")
+	var recs: Variant = doc.get("records", {})
+	if recs is Dictionary and (recs as Dictionary).has(tid):
+		var rec: Variant = (recs as Dictionary)[tid]
+		if rec is Dictionary and (rec as Dictionary).get("tier_names") is Array:
+			var arr: Array = (rec as Dictionary)["tier_names"] as Array
+			if not arr.is_empty():
+				return arr
+	return fallback_names
+
+
+static func _resolve_trait_name(gd: GameData, l: Loc, tid: String) -> String:
+	if tid == "":
+		return ""
+	var ov: String = _resolve_opt(l, "traits", tid, "name", "")
+	if ov != "":
+		return ov
+	if gd != null:
+		for g in TRAIT_GROUPS:
+			for t in Array(gd.file("traits").get(str(g[0]), [])):
+				if t is Dictionary and str((t as Dictionary).get("id", "")) == tid:
+					return str((t as Dictionary).get("name", tid))
+	return tid
+
+
+static func _localized_tie_gloss(l: Loc, tie_id: String, raw_en: String, title_vi: String) -> String:
+	var key: String = "ui.char.tie_kind." + tie_id
+	var gloss: String = raw_en
+	if l != null and l.has_key(key):
+		gloss = l.t(key)
+	if gloss.strip_edges().to_lower() == title_vi.strip_edges().to_lower():
+		return ""
+	return gloss
+
+
+static func _han_viet_annotation(l: Loc, resolved_title: String, raw_vi: String) -> String:
+	var vi: String = raw_vi.strip_edges()
+	if vi == "":
+		return ""
+	if l != null and l.active_locale() == "vi":
+		return ""
+	if resolved_title.strip_edges().to_lower() == vi.to_lower():
+		return ""
+	return vi
 
 
 static func _localized_term_title(gd: GameData, term_id: String, raw_title: String, l: Loc) -> String:
@@ -286,9 +348,10 @@ static func _build_view(gd: GameData, key: String, l: Loc) -> Dictionary:
 			var t: Dictionary = gd.file("ui_terms").get("terms", {}).get(id, {})
 			if t.is_empty():
 				t = _supplemental_entry(SUPPLEMENTAL_TERMS, id)
-			if not t.is_empty():
-				var title_s: String = _localized_term_title(gd, id, str(t.get("title", id)), l)
-				var g: Dictionary = _glossary_entry(gd, id)
+			var g_only: Dictionary = _glossary_entry(gd, id) if t.is_empty() else {}
+			if not t.is_empty() or (not g_only.is_empty() and bool(g_only.get("wiki_enabled", false))):
+				var title_s: String = _localized_term_title(gd, id, str(t.get("title", g_only.get("en", id))), l)
+				var g: Dictionary = g_only if not g_only.is_empty() else _glossary_entry(gd, id)
 				var eff: String = (
 					("en" if l.active_locale() == Loc.PSEUDO_LOCALE else l.active_locale())
 					if l != null
@@ -375,7 +438,9 @@ static func _build_view(gd: GameData, key: String, l: Loc) -> Dictionary:
 					"category": HudReadouts.t_dyn("Realms", l),
 					"title": r_title,
 					"name_vi": str(r.get("name_han", "")),
-					"summary": str(r.get("desc", r.get("description", ""))),
+					"summary": _resolve_opt(
+						l, "cultivation_realms", str(r.get("id", "")), "desc", str(r.get("desc", r.get("description", "")))
+					),
 					"body": [],
 					"facts": facts,
 					"links": links
@@ -393,7 +458,7 @@ static func _build_view(gd: GameData, key: String, l: Loc) -> Dictionary:
 					"category": HudReadouts.t_dyn("Elements", l),
 					"title": el_title,
 					"name_vi": "",
-					"summary": str(e.get("role_desc", "")),
+					"summary": _resolve_opt(l, "character_elements", id, "role_desc", str(e.get("role_desc", ""))),
 					"body": [],
 					"facts": [],
 					"links": []
@@ -424,16 +489,17 @@ static func _build_view(gd: GameData, key: String, l: Loc) -> Dictionary:
 									"Element: {element}"
 								)
 							)
+						var item_dom: String = str(g[1])
 						var item_lore: String = (
-							l.resolve_optional_data(str(g[1]), tid, "lore") if l != null else ""
+							l.resolve_optional_data(item_dom, tid, "lore") if l != null else ""
 						)
 						var item_body: Array = [item_lore] if item_lore != "" else []
 						return {
 							"key": k,
 							"category": _wt(l, "ui.wiki.cat_item_%s" % str(g[0]), {}, str(g[3]).trim_suffix("s")),
-							"title": str(t.get("name", tid)),
+							"title": _resolve_opt(l, item_dom, tid, "name", str(t.get("name", tid))),
 							"name_vi": "",
-							"summary": str(t.get("desc", "")),
+							"summary": _resolve_opt(l, item_dom, tid, "desc", str(t.get("desc", ""))),
 							"lore": item_lore,
 							"body": item_body,
 							"facts": facts,
@@ -448,7 +514,7 @@ static func _build_view(gd: GameData, key: String, l: Loc) -> Dictionary:
 					"key": k,
 					"category": HudReadouts.t_dyn("Ties", l),
 					"title": str(tk[1]),
-					"name_vi": str(tk[2]),
+					"name_vi": _localized_tie_gloss(l, id, str(tk[2]), str(tk[1])),
 					"summary": "",
 					"body": [],
 					"facts":
@@ -513,13 +579,15 @@ static func categories(gd: GameData, loc_override: Loc = null) -> Array:
 	for g in TRAIT_GROUPS:
 		var rows: Array = []
 		for t in Array(gd.file("traits").get(str(g[0]), [])):
+			var tr_id: String = str(t.id)
+			var tr_title: String = _resolve_opt(l, "traits", tr_id, "name", str(t.get("name", tr_id)))
 			rows.append(
 				{
-					"key": "trait:" + str(t.id),
-					"title": str(t.get("name", t.id)),
-					"name_vi": str(t.get("name_vi", "")),
-					"summary": str(t.get("meaning", "")),
-					"icon": trait_icon(str(t.id))
+					"key": "trait:" + tr_id,
+					"title": tr_title,
+					"name_vi": _han_viet_annotation(l, tr_title, str(t.get("name_vi", ""))),
+					"summary": _resolve_opt(l, "traits", tr_id, "summary", str(t.get("meaning", ""))),
+					"icon": trait_icon(tr_id)
 				}
 			)
 		out.append({"id": str(g[0]), "title": HudReadouts.t_dyn(str(g[1]), l), "entries": rows})
@@ -534,13 +602,14 @@ static func categories(gd: GameData, loc_override: Loc = null) -> Array:
 	var fmt: LocaleFormat = _fmt_for(gd, l)
 	var els: Array = []
 	for e in gd.element_cycle():
-		var el_title: String = fmt.element_display(str(e), "rich_header")
+		var el_id: String = str(e)
+		var el_title: String = fmt.element_display(el_id, "rich_header")
 		els.append(
 			{
-				"key": "element:" + str(e),
+				"key": "element:" + el_id,
 				"title": el_title,
 				"name_vi": "",
-				"summary": str(gd.element(e).get("role_desc", ""))
+				"summary": _resolve_opt(l, "character_elements", el_id, "role_desc", str(gd.element(e).get("role_desc", "")))
 			}
 		)
 	out.append({"id": "elements", "title": HudReadouts.t_dyn("Elements", l), "entries": els})
@@ -552,21 +621,29 @@ static func categories(gd: GameData, loc_override: Loc = null) -> Array:
 		var row: Array = Array(tk[k])
 		var icon_p: String = str(row[0]) if not row.is_empty() and str(row[0]).begins_with("res://") else ""
 		ties.append(
-			{"key": "tie:" + str(k), "title": str(row[1]), "name_vi": str(row[2]), "summary": "", "icon": icon_p}
+			{
+				"key": "tie:" + str(k),
+				"title": str(row[1]),
+				"name_vi": _localized_tie_gloss(l, str(k), str(row[2]), str(row[1])),
+				"summary": "",
+				"icon": icon_p
+			}
 		)
 	out.append({"id": "ties", "title": HudReadouts.t_dyn("Ties", l), "entries": ties})
 	for g in ITEM_GROUPS:
 		var items: Array = []
-		for t in Array(gd.file(str(g[1])).get(str(g[2]), [])):
+		var item_dom: String = str(g[1])
+		for t in Array(gd.file(item_dom).get(str(g[2]), [])):
 			if not (t is Dictionary) or str(t.get("id", "")) == "":
 				continue
+			var it_id: String = str(t.id)
 			items.append(
 				{
-					"key": "item:%s_%s" % [str(g[0]), str(t.id)],
-					"title": str(t.get("name", t.id)),
+					"key": "item:%s_%s" % [str(g[0]), it_id],
+					"title": _resolve_opt(l, item_dom, it_id, "name", str(t.get("name", it_id))),
 					"name_vi": "",
-					"summary": str(t.get("desc", "")),
-					"icon": item_icon(str(g[0]), str(t.id))
+					"summary": _resolve_opt(l, item_dom, it_id, "desc", str(t.get("desc", ""))),
+					"icon": item_icon(str(g[0]), it_id)
 				}
 			)
 		out.append({"id": "items_" + str(g[0]), "title": HudReadouts.t_dyn(str(g[3]), l), "entries": items})
@@ -577,12 +654,14 @@ static func categories(gd: GameData, loc_override: Loc = null) -> Array:
 		func(a, b): return int(a.grade) < int(b.grade) or (int(a.grade) == int(b.grade) and str(a.name) < str(b.name))
 	)
 	for d in cat:
+		var fid: String = str(d.id)
+		var f_title: String = _resolve_opt(l, "crafting_diagrams", fid, "name", str(d.name))
 		forms.append(
 			{
-				"key": "formation:" + str(d.id),
-				"title": str(d.name),
-				"name_vi": str(d.get("name_vi", "")),
-				"summary": str(d.get("idea", ""))
+				"key": "formation:" + fid,
+				"title": f_title,
+				"name_vi": _han_viet_annotation(l, f_title, str(d.get("name_vi", ""))),
+				"summary": _resolve_opt(l, "crafting_diagrams", fid, "idea", str(d.get("idea", "")))
 			}
 		)
 	out.append({"id": "formations", "title": HudReadouts.t_dyn("Formations", l), "entries": forms})
@@ -691,7 +770,7 @@ static func _formation_entry(gd: GameData, key: String, d: Dictionary, l: Loc) -
 			_wt(
 				l,
 				"ui.wiki.formation.node_line",
-				{"num": i + 1, "polarity": pol_s, "rule": Diagrams.rule_words(nd.rule, pol), "unlock": unl_s},
+				{"num": i + 1, "polarity": pol_s, "rule": Diagrams.rule_words(nd.rule, pol, 1.0, l), "unlock": unl_s},
 				"Node {num} ({polarity}): {rule}{unlock}"
 			)
 		)
@@ -724,13 +803,16 @@ static func _formation_entry(gd: GameData, key: String, d: Dictionary, l: Loc) -
 	for sk in t.get("sects", {}):
 		for r in Array(t.sects[sk]):
 			if str(r.id) == str(d.id):
-				where.append(str(names.get(sk, sk)))
+				where.append(_resolve_opt(l, "world_history", "sect." + str(sk), "name", str(names.get(sk, sk))))
 	var src: String = ""
 	if str(d.id) == str(Diagrams.cfg(gd).get("starter", "")):
 		src = _wt(l, "ui.wiki.formation.src_starter", {}, "Known to everyone (the starter).")
 	elif Array(t.get("special", [])).has(str(d.id)):
 		src = _wt(
-			l, "ui.wiki.formation.src_special", {}, "Not obtainable yet: it comes with a special place or person."
+			l,
+			"ui.wiki.formation.src_special",
+			{},
+			"Obtained only through a fated site, high-rank sect teaching, or rare auction."
 		)
 	elif where.is_empty():
 		src = _wt(l, "ui.wiki.formation.src_manual_only", {}, "Found only as a manual.")
@@ -742,12 +824,14 @@ static func _formation_entry(gd: GameData, key: String, d: Dictionary, l: Loc) -
 			"Taught at: {sects}. Also found, rarely, as a manual."
 		)
 	facts.append(src)
+	var fid: String = str(d.id)
+	var f_title: String = _resolve_opt(l, "crafting_diagrams", fid, "name", str(d.name))
 	return {
 		"key": key,
 		"category": _wt(l, "ui.wiki.cat_formation", {}, "Formation"),
-		"title": str(d.name),
-		"name_vi": str(d.get("name_vi", "")),
-		"summary": str(d.get("idea", "")),
+		"title": f_title,
+		"name_vi": _han_viet_annotation(l, f_title, str(d.get("name_vi", ""))),
+		"summary": _resolve_opt(l, "crafting_diagrams", fid, "idea", str(d.get("idea", ""))),
 		"body": [],
 		"facts": facts,
 		"links": []
@@ -775,8 +859,9 @@ static func _trait_entry(
 		facts.append(_wt(l, "ui.wiki.trait.cost", {"mod": _fmt_mod_row(c, fmt)}, "Cost: {mod}"))
 	for r in Array(t.get("rows", [])):
 		facts.append(_fmt_mod_row(r, fmt))
+	var tid: String = str(t.get("id", ""))
 	var tiers: Array = Array(t.get("tiers", []))
-	var tnames: Array = Array(t.get("tier_names", []))
+	var tnames: Array = _resolve_trait_tier_names(l, tid, Array(t.get("tier_names", [])))
 	var tnames_vi: Array = Array(t.get("tier_names_vi", []))
 	for i in tiers.size():
 		var td: Dictionary = tiers[i]
@@ -791,8 +876,10 @@ static func _trait_entry(
 		var tlabel: String = (
 			str(tnames[i]) if i < tnames.size() else _wt(l, "ui.wiki.trait.tier_num", {"n": i + 1}, "Tier {n}")
 		)
-		if i < tnames_vi.size() and str(tnames_vi[i]) != "":
-			tlabel += " (%s)" % str(tnames_vi[i])
+		if i < tnames_vi.size():
+			var tvi: String = _han_viet_annotation(l, tlabel, str(tnames_vi[i]))
+			if tvi != "":
+				tlabel += " (%s)" % tvi
 		facts.append(
 			_wt(
 				l,
@@ -828,36 +915,39 @@ static func _trait_entry(
 	if str(t.get("grade", "")) != "":
 		facts.append(_wt(l, "ui.wiki.trait.grade", {"grade": str(t.grade)}, "Grade: {grade}"))
 	var links: Array = []
-	var tid: String = str(t.get("id", ""))
 	if str(t.get("opposed", "")) != "":
+		var opp_id: String = str(t.opposed)
 		links.append(
 			{
-				"key": "trait:" + str(t.opposed),
-				"title": _wt(l, "ui.wiki.trait.opposed", {"id": str(t.opposed)}, "Opposed: {id}")
+				"key": "trait:" + opp_id,
+				"title": _wt(l, "ui.wiki.trait.opposed", {"id": _resolve_trait_name(gd, l, opp_id)}, "Opposed: {id}")
 			}
 		)
 	for pair in Array(gd.file("traits").get("opposed_v2", [])):
 		if pair is Array and (pair as Array).size() == 2:
 			if str(pair[0]) == tid:
+				var opp1: String = str(pair[1])
 				links.append(
 					{
-						"key": "trait:" + str(pair[1]),
-						"title": _wt(l, "ui.wiki.trait.opposed", {"id": str(pair[1])}, "Opposed: {id}")
+						"key": "trait:" + opp1,
+						"title": _wt(l, "ui.wiki.trait.opposed", {"id": _resolve_trait_name(gd, l, opp1)}, "Opposed: {id}")
 					}
 				)
 			elif str(pair[1]) == tid:
+				var opp0: String = str(pair[0])
 				links.append(
 					{
-						"key": "trait:" + str(pair[0]),
-						"title": _wt(l, "ui.wiki.trait.opposed", {"id": str(pair[0])}, "Opposed: {id}")
+						"key": "trait:" + opp0,
+						"title": _wt(l, "ui.wiki.trait.opposed", {"id": _resolve_trait_name(gd, l, opp0)}, "Opposed: {id}")
 					}
 				)
+	var tr_title: String = _resolve_opt(l, "traits", tid, "name", str(t.get("name", tid)))
 	return {
 		"key": key,
-		"category": group.trim_suffix("s"),
-		"title": str(t.get("name", tid)),
-		"name_vi": str(t.get("name_vi", "")),
-		"summary": str(t.get("meaning", "")),
+		"category": HudReadouts.t_dyn(group, l),
+		"title": tr_title,
+		"name_vi": _han_viet_annotation(l, tr_title, str(t.get("name_vi", ""))),
+		"summary": _resolve_opt(l, "traits", tid, "summary", str(t.get("meaning", ""))),
 		"body": [],
 		"facts": facts,
 		"links": links,

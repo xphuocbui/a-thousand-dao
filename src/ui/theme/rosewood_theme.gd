@@ -21,6 +21,7 @@ extends RefCounted
 ## [/codeblock]
 
 const _W := preload("res://src/ui/windows/window_ui_helpers.gd")
+const _UiThemeAssets := preload("res://src/ui/theme/ui_theme_assets.gd")
 const KIT_DEFAULT := "res://assets/ui/kit.json"
 const FOCUS_OUTER := Color("#E8D9B5")
 const FOCUS_INNER := Color("#1C120C")
@@ -88,13 +89,25 @@ const RARITY_BAR_COLORS_CB := [
 	Color("#63594E"), Color("#2B7BBA"), Color("#1F4580"), Color("#8E44AD"), Color("#D99B26"), Color("#B34700")
 ]
 
-## Semantic on-parchment polarity colours (normal jade/cinnabar vs Okabe-Ito red-green swap blue/vermilion).
+## Semantic on-parchment & on-wood polarity colours (normal jade/cinnabar vs Okabe-Ito red-green swap blue/vermilion).
 const SEMANTIC_GOOD_PAPER := Color("#14523B")
 const SEMANTIC_GOOD_PAPER_CB := Color("#1B5A8C")
 const SEMANTIC_BAD_PAPER := Color("#84191B")
 const SEMANTIC_BAD_PAPER_CB := Color("#8F3500")  # >= 5.2:1 on #E3D4AE parchment & #E8D2AA warn banner
+const SEMANTIC_WARN_PAPER := Color("#6E4600")
+const SEMANTIC_WARN_PAPER_CB := Color("#6E4600")
 const SEMANTIC_GOOD_BG := Color("#D1E0D4")
 const SEMANTIC_GOOD_BG_CB := Color("#D2E2EF")
+const SEMANTIC_GOOD_WOOD := Color("#6BE87D")
+const SEMANTIC_GOOD_WOOD_CB := Color("#5EC2F5")
+const SEMANTIC_BAD_WOOD := Color("#F07278")
+const SEMANTIC_BAD_WOOD_CB := Color("#FF9E44")
+const SEMANTIC_WARN_WOOD := Color("#E8C268")
+const SEMANTIC_WARN_WOOD_CB := Color("#E8C268")
+const SEMANTIC_GOOD_BAR := Color("#36A864")
+const SEMANTIC_GOOD_BAR_CB := Color("#2B7BBA")
+const SEMANTIC_BAD_BAR := Color("#D94A4E")
+const SEMANTIC_BAD_BAR_CB := Color("#D55E00")
 
 static var _element_icon_cache: Dictionary = {}  # "elem_id|cb" -> Texture2D (cached once, 0 per-frame alloc)
 static var _kit_cache: Dictionary = {}  # KIT_DEFAULT -> parsed pieces Dictionary (for ornament helpers)
@@ -476,6 +489,8 @@ static func rarity_ribbon_stylebox(
 	var sb: StyleBox = _nine(Dictionary(pieces.get("rarity_ribbon_mask", {})), col, errors, 4.0)
 	if sb is StyleBoxTexture:
 		(sb as StyleBoxTexture).modulate_color = col
+	elif sb is _UiThemeAssets.HiDpiNineSliceStyleBox:
+		(sb as _UiThemeAssets.HiDpiNineSliceStyleBox).modulate_color = col
 	return sb
 
 
@@ -673,40 +688,32 @@ static func _one_x(piece: Dictionary) -> String:
 	return f.get_basename() + "_1x." + f.get_extension() if f != "" else ""
 
 
-## A nine-slice StyleBoxTexture of a kit piece at 1x, or a flat fallback in [param fallback] (reported in errors).
+## A nine-slice StyleBox of a kit piece (2x HiDPI when UiScale >= 1.5, else 1x), or a flat fallback in [param fallback].
 static func _nine(piece: Dictionary, fallback: Color, errors: PackedStringArray, pad: float) -> StyleBox:
-	var tex: Texture2D = _texture(_one_x(piece), errors)
-	if tex == null:
+	if piece.is_empty():
+		errors.append("texture missing: res://assets/ui/")
 		var flat := StyleBoxFlat.new()
 		flat.bg_color = fallback
 		flat.set_content_margin_all(pad)
 		return flat
-	var m: Array = piece.get("margins", [0, 0, 0, 0])
-	var sb := StyleBoxTexture.new()
-	sb.texture = tex
-	sb.texture_margin_left = float(m[0]) / 2.0
-	sb.texture_margin_top = float(m[1]) / 2.0
-	sb.texture_margin_right = float(m[2]) / 2.0
-	sb.texture_margin_bottom = float(m[3]) / 2.0
-	sb.content_margin_left = maxf(pad, float(m[0]) / 4.0)
-	sb.content_margin_right = maxf(pad, float(m[2]) / 4.0)
-	sb.content_margin_top = pad
-	sb.content_margin_bottom = pad
-	return sb
+	return _UiThemeAssets.build_nine_slice(piece, fallback, pad, -1.0, errors, true)
 
 
 ## The window frame: the lattice ends stay fixed, the body stretches; content sits inside the 8 px border, below
 ## the decorative title bar (titles go in the body, art bible 7.10). [param body] false draws the frame only.
 static func _frame(piece: Dictionary, fallback: Color, errors: PackedStringArray, body: bool) -> StyleBox:
 	var sb: StyleBox = _nine(piece, fallback, errors, 10.0)
-	if sb is StyleBoxTexture:
+	if sb is StyleBoxTexture or sb is _UiThemeAssets.HiDpiNineSliceStyleBox:
 		var m: Array = piece.get("margins", [0, 0, 0, 0])
 		var border: float = float(piece.get("border_1x", 8.0))
 		sb.content_margin_left = border + 10.0
 		sb.content_margin_right = border + 10.0
 		sb.content_margin_top = float(m[1]) / 2.0 + 6.0
 		sb.content_margin_bottom = float(m[3]) / 2.0 + 8.0
-		(sb as StyleBoxTexture).draw_center = body
+		if sb is StyleBoxTexture:
+			(sb as StyleBoxTexture).draw_center = body
+		else:
+			(sb as _UiThemeAssets.HiDpiNineSliceStyleBox).draw_center = body
 	return sb
 
 
@@ -737,6 +744,8 @@ static func _modulated(sb: StyleBox, tint: Color, down: int) -> StyleBox:
 	var copy: StyleBox = sb.duplicate()
 	if copy is StyleBoxTexture:
 		(copy as StyleBoxTexture).modulate_color = tint
+	elif copy is _UiThemeAssets.HiDpiNineSliceStyleBox:
+		(copy as _UiThemeAssets.HiDpiNineSliceStyleBox).modulate_color = tint
 	elif copy is StyleBoxFlat:
 		(copy as StyleBoxFlat).bg_color = (copy as StyleBoxFlat).bg_color * tint
 	copy.content_margin_top += down
@@ -767,6 +776,64 @@ static func rarity_color_paper(idx: int, colourblind: bool = false) -> Color:
 static func rarity_bar_color(idx: int, colourblind: bool = false) -> Color:
 	var ci: int = clampi(idx, 0, RARITY_BAR_COLORS.size() - 1)
 	return RARITY_BAR_COLORS_CB[ci] if colourblind else RARITY_BAR_COLORS[ci]
+
+
+static func _resolve_cb(cb: Variant = null) -> bool:
+	return (cb as bool) if cb is bool else UiSymbols.is_colourblind()
+
+
+## Returns WCAG-compliant positive ink colour on parchment (jade or Okabe-Ito cobalt when colourblind).
+static func semantic_good_paper(cb: Variant = null) -> Color:
+	return SEMANTIC_GOOD_PAPER_CB if _resolve_cb(cb) else SEMANTIC_GOOD_PAPER
+
+
+## Returns WCAG-compliant negative ink colour on parchment (cinnabar or Okabe-Ito vermilion when colourblind).
+static func semantic_bad_paper(cb: Variant = null) -> Color:
+	return SEMANTIC_BAD_PAPER_CB if _resolve_cb(cb) else SEMANTIC_BAD_PAPER
+
+
+## Returns WCAG-compliant warning amber ink colour on parchment.
+static func semantic_warn_paper(cb: Variant = null) -> Color:
+	return SEMANTIC_WARN_PAPER_CB if _resolve_cb(cb) else SEMANTIC_WARN_PAPER
+
+
+## Returns subtle positive parchment card/pill fill tint (sage or pale sky-blue when colourblind).
+static func semantic_good_bg(cb: Variant = null) -> Color:
+	return SEMANTIC_GOOD_BG_CB if _resolve_cb(cb) else SEMANTIC_GOOD_BG
+
+
+## Returns WCAG-compliant positive text colour on dark rosewood surfaces (light jade or sky-blue).
+static func semantic_good_wood(cb: Variant = null) -> Color:
+	return SEMANTIC_GOOD_WOOD_CB if _resolve_cb(cb) else SEMANTIC_GOOD_WOOD
+
+
+## Returns WCAG-compliant negative text colour on dark rosewood surfaces (coral red or warm orange).
+static func semantic_bad_wood(cb: Variant = null) -> Color:
+	return SEMANTIC_BAD_WOOD_CB if _resolve_cb(cb) else SEMANTIC_BAD_WOOD
+
+
+## Returns WCAG-compliant warning gold colour on dark rosewood surfaces.
+static func semantic_warn_wood(cb: Variant = null) -> Color:
+	return SEMANTIC_WARN_WOOD_CB if _resolve_cb(cb) else SEMANTIC_WARN_WOOD
+
+
+## Returns vivid gauge/bar fill colour for positive polarity (emerald or Okabe-Ito blue when colourblind).
+static func semantic_good_bar(cb: Variant = null) -> Color:
+	return SEMANTIC_GOOD_BAR_CB if _resolve_cb(cb) else SEMANTIC_GOOD_BAR
+
+
+## Returns vivid gauge/bar fill colour for negative polarity (crimson or Okabe-Ito vermilion when colourblind).
+static func semantic_bad_bar(cb: Variant = null) -> Color:
+	return SEMANTIC_BAD_BAR_CB if _resolve_cb(cb) else SEMANTIC_BAD_BAR
+
+
+## Returns a polarity colour ([param positive] good vs bad) for `"paper"`, `"wood"`, or `"bar"` surfaces.
+static func polarity_color(positive: bool, surface: String = "paper", cb: Variant = null) -> Color:
+	if surface == "wood":
+		return semantic_good_wood(cb) if positive else semantic_bad_wood(cb)
+	if surface == "bar":
+		return semantic_good_bar(cb) if positive else semantic_bad_bar(cb)
+	return semantic_good_paper(cb) if positive else semantic_bad_paper(cb)
 
 
 ## Returns canonical Art Bible §7.5 metadata + resolved colour for element [param elem_id] (all 11 hues).

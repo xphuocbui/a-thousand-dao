@@ -86,6 +86,8 @@ var _appraisal_status_lbl: Label = null
 var _spin_icon_lbl: Label = null
 var _spin_angle: float = 0.0
 var _updating_boot_ui: bool = false
+var _search_text: String = ""
+var _search_input: LineEdit = null
 
 
 func _init() -> void:
@@ -396,6 +398,8 @@ func reset_session() -> void:
 	_t2_cards.clear()
 	_first_focus_ctl = null
 	_boot_spin = null
+	_search_text = ""
+	_search_input = null
 	_boot_dir_player_btn = null
 	_boot_dir_npc_btn = null
 	_match_balance_btn = null
@@ -491,6 +495,14 @@ func cancel_inline() -> bool:
 				focus_later(btn)
 		return true
 	var owner_ctl: Control = get_viewport().gui_get_focus_owner() if get_viewport() != null else null
+	if owner_ctl != null and _search_input != null and (owner_ctl == _search_input or _search_input.is_ancestor_of(owner_ctl)):
+		if InputGuards.is_ime_composing():
+			return true
+		if _search_text != "":
+			_search_text = ""
+			_rebuild()
+		owner_ctl.release_focus()
+		return true
 	if owner_ctl != null and _boot_spin != null and (owner_ctl == _boot_spin or _boot_spin.is_ancestor_of(owner_ctl)):
 		if InputGuards.is_ime_composing():
 			return true
@@ -543,6 +555,7 @@ func _build() -> void:
 	_t2_cards.clear()
 	_first_focus_ctl = null
 	_boot_spin = null
+	_search_input = null
 	_boot_dir_player_btn = null
 	_boot_dir_npc_btn = null
 	_match_balance_btn = null
@@ -913,6 +926,9 @@ func _build_tier1_tab(v: Dictionary, ground_col: VBoxContainer, stale_ro: bool) 
 			AMBER_PAPER
 		)
 
+	# FP-42: Compact item search bar (Ctrl+F focuses)
+	_add_barter_search_bar(ground_col)
+
 	# Two-column layout (responsive: stacked if extremely narrow, 2-col at 720p/1080p)
 	var cols := _UI.hbox(ground_col, 6 if compact else 10, "Tier1Columns")
 
@@ -932,9 +948,12 @@ func _build_tier1_tab(v: Dictionary, ground_col: VBoxContainer, stale_ro: bool) 
 	else:
 		for raw_b in t1_buy:
 			if raw_b is Dictionary:
-				var btn: Button = _build_tier1_row(buy_in, raw_b as Dictionary, "buy", haggled)
-				if _first_focus_ctl == null and btn != null:
-					_first_focus_ctl = btn
+				var bd_it: Dictionary = raw_b as Dictionary
+				var btn: Button = _build_tier1_row(buy_in, bd_it, "buy", haggled)
+				if btn != null:
+					btn.set_meta(&"search_hay", TextNorm.fold("%s %s" % [str(bd_it.get("name", "")), str(bd_it.get("kind", ""))]))
+					if _first_focus_ctl == null:
+						_first_focus_ctl = btn
 
 	# B5t1: Your Tier-1 Goods (Sell to NPC)
 	var sell_in: VBoxContainer = Illustrated.inset(cols, _t("ui.barter.your_tier_1_goods_sell"), true, "sym_cost")
@@ -952,9 +971,13 @@ func _build_tier1_tab(v: Dictionary, ground_col: VBoxContainer, stale_ro: bool) 
 	else:
 		for raw_s in t1_sell:
 			if raw_s is Dictionary:
-				var btn: Button = _build_tier1_row(sell_in, raw_s as Dictionary, "sell", haggled)
-				if _first_focus_ctl == null and btn != null:
-					_first_focus_ctl = btn
+				var sd_it: Dictionary = raw_s as Dictionary
+				var btn: Button = _build_tier1_row(sell_in, sd_it, "sell", haggled)
+				if btn != null:
+					btn.set_meta(&"search_hay", TextNorm.fold("%s %s" % [str(sd_it.get("name", "")), str(sd_it.get("kind", ""))]))
+					if _first_focus_ctl == null:
+						_first_focus_ctl = btn
+	_apply_barter_search_filter()
 
 	# B6t1: Selected Tier-1 Trade Footer
 	var foot_in: VBoxContainer = Illustrated.inset(ground_col, _t("ui.barter.selected_tier_1_trade"), true, "sym_artifact")
@@ -1278,6 +1301,9 @@ func _build_tier2_tab(v: Dictionary, ground_col: VBoxContainer, stale_ro: bool) 
 			AMBER_PAPER
 		)
 
+	# FP-42: Compact item search bar (Ctrl+F focuses)
+	_add_barter_search_bar(ground_col)
+
 	# Responsive 2-column layout (2-line stacked cards fit cleanly at 1280x720 and 1920x1080 with zero H scroll)
 	var tray_cols := _UI.hbox(ground_col, 6 if compact else 10, "BarterTrayColumns")
 
@@ -1301,9 +1327,12 @@ func _build_tier2_tab(v: Dictionary, ground_col: VBoxContainer, stale_ro: bool) 
 	else:
 		for raw_p in p_items:
 			if raw_p is Dictionary:
-				var card: Button = _build_tier2_card(your_in, raw_p as Dictionary, true, false, stale_ro or not can_t2)
-				if _first_focus_ctl == null and card != null and not card.disabled:
-					_first_focus_ctl = card
+				var pd_it: Dictionary = raw_p as Dictionary
+				var card: Button = _build_tier2_card(your_in, pd_it, true, false, stale_ro or not can_t2)
+				if card != null:
+					card.set_meta(&"search_hay", TextNorm.fold("%s %s" % [str(pd_it.get("name", "")), str(pd_it.get("kind", ""))]))
+					if _first_focus_ctl == null and not card.disabled:
+						_first_focus_ctl = card
 
 	# B5: THEIR UNEQUIPPED SURPLUS
 	var their_in: VBoxContainer = Illustrated.inset(
@@ -1325,14 +1354,21 @@ func _build_tier2_tab(v: Dictionary, ground_col: VBoxContainer, stale_ro: bool) 
 	else:
 		for raw_n in n_items:
 			if raw_n is Dictionary:
+				var nd_it: Dictionary = raw_n as Dictionary
 				var card: Button = _build_tier2_card(
-					their_in, raw_n as Dictionary, false, false, stale_ro or not can_t2
+					their_in, nd_it, false, false, stale_ro or not can_t2
 				)
-				if _first_focus_ctl == null and card != null and not card.disabled:
-					_first_focus_ctl = card
+				if card != null:
+					card.set_meta(&"search_hay", TextNorm.fold("%s %s" % [str(nd_it.get("name", "")), str(nd_it.get("kind", ""))]))
+					if _first_focus_ctl == null and not card.disabled:
+						_first_focus_ctl = card
 		for raw_lk in n_locked:
 			if raw_lk is Dictionary:
-				_build_tier2_card(their_in, raw_lk as Dictionary, false, true, true)
+				var lk_it: Dictionary = raw_lk as Dictionary
+				var lcard: Button = _build_tier2_card(their_in, lk_it, false, true, true)
+				if lcard != null:
+					lcard.set_meta(&"search_hay", TextNorm.fold("%s %s" % [str(lk_it.get("name", "")), str(lk_it.get("kind", ""))]))
+	_apply_barter_search_filter()
 
 	# B6: FAIRNESS METER, BOOT & COMMIT FOOTER
 	_build_tier2_footer(v, ground_col, stale_ro, can_t2)
@@ -2184,12 +2220,47 @@ func _on_copyable_gui_input(event: InputEvent, ctl: Control) -> void:
 			ctl.accept_event()
 
 
+func _add_barter_search_bar(parent: Control) -> void:
+	var s_ed := LineEdit.new()
+	s_ed.name = "BarterSearch"
+	s_ed.placeholder_text = _t("ui.barter.search_items")
+	s_ed.text = _search_text
+	s_ed.clear_button_enabled = true
+	s_ed.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	s_ed.custom_minimum_size = Vector2(140, 28)
+	s_ed.text_changed.connect(
+		func(txt: String):
+			_search_text = txt
+			_apply_barter_search_filter()
+	)
+	parent.add_child(s_ed)
+	_search_input = s_ed
+
+
+func _apply_barter_search_filter() -> void:
+	var q: String = TextNorm.fold(_search_text.strip_edges())
+	for k in _t1_rows:
+		var b: Control = _t1_rows[k] as Control
+		if b != null and is_instance_valid(b) and b.has_meta(&"search_hay"):
+			b.visible = q == "" or str(b.get_meta(&"search_hay", "")).contains(q)
+	for k in _t2_cards:
+		var c: Control = _t2_cards[k] as Control
+		if c != null and is_instance_valid(c) and c.has_meta(&"search_hay"):
+			c.visible = q == "" or str(c.get_meta(&"search_hay", "")).contains(q)
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if not is_visible_in_tree():
 		return
 	var owner_ctl: Control = get_viewport().gui_get_focus_owner() if get_viewport() != null else null
 	if event is InputEventKey and event.is_pressed() and not event.is_echo():
 		var ke := event as InputEventKey
+		if ke.ctrl_pressed and ke.physical_keycode == KEY_F:
+			if _search_input != null and is_instance_valid(_search_input):
+				_search_input.grab_focus()
+				_search_input.select_all()
+				get_viewport().set_input_as_handled()
+				return
 		if ke.ctrl_pressed and ke.physical_keycode == KEY_TAB:
 			var dir: int = -1 if ke.shift_pressed else 1
 			var idx: int = TABS.find(_tab)

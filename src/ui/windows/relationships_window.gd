@@ -339,10 +339,10 @@ static func _make_attitude_bar(att: int) -> PanelContainer:
 			var mid: float = w * 0.5
 			if clamped_att > 0:
 				var fw: float = (float(clamped_att) / 100.0) * mid
-				fill.draw_rect(Rect2(mid, 0.0, fw, h), Color("#36A864"))
+				fill.draw_rect(Rect2(mid, 0.0, fw, h), RosewoodTheme.semantic_good_bar())
 			elif clamped_att < 0:
 				var fw: float = (float(-clamped_att) / 100.0) * mid
-				fill.draw_rect(Rect2(mid - fw, 0.0, fw, h), Color("#D94A4E"))
+				fill.draw_rect(Rect2(mid - fw, 0.0, fw, h), RosewoodTheme.semantic_bad_bar())
 			fill.draw_rect(Rect2(mid - 0.5, 0.0, 1.0, h), Illustrated.BRASS)
 	)
 	frame.add_child(fill)

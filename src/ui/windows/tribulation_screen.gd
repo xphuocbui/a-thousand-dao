@@ -26,6 +26,10 @@ signal watch_fight_requested(wave_index: int, fight_data: Dictionary)
 signal confirm_cancelled
 ## Player pressed Continue on the final result view ([param survived] is true on survival, false on death).
 signal continue_requested(survived: bool)
+## The final outcome block became visible in result mode ([param survived] true on survival). Fires once per
+## tribulation when the last step of a step-by-step reveal, "Reveal All", or a non-step result view shows it, so the
+## host can move music and ambience off the storm onto the post-storm calm (FP-05).
+signal final_outcome_revealed(survived: bool)
 
 const MODE_CONFIRM := "confirm"
 const MODE_RESULT := "result"
@@ -53,6 +57,7 @@ var _primary_focus: Control = null
 var _audio_manager: AudioManager = null
 var _outcome_sfx_key: String = ""
 var _outcome_vfx_key: String = ""
+var _outcome_signal_key: String = ""
 var _storm_sky: ColorRect = null
 
 
@@ -157,9 +162,11 @@ func reveal_next_wave() -> void:
 		if not _final_shown:
 			revealed_final = true
 		_final_shown = true
+	var had_focus: bool = _focus_inside()
 	var y: int = scroll.scroll_vertical
 	super.show_view(view, "", locked)
 	scroll.set_deferred("scroll_vertical", y)
+	_restore_focus_after_rebuild.call_deferred(had_focus)
 	if revealed_wave:
 		_play_tribulation_sfx("combat/tribulation/trib_wave_reveal")
 		var w_idx: int = clampi(_revealed_count - 1, 0, maxi(0, waves.size() - 1))
@@ -168,6 +175,7 @@ func reveal_next_wave() -> void:
 	elif revealed_final:
 		_maybe_play_outcome_sfx(view)
 		_maybe_play_outcome_vfx(view)
+		_maybe_emit_final_outcome(view)
 
 
 ## Reveals every wave and the final outcome immediately.
@@ -176,12 +184,34 @@ func reveal_all_waves() -> void:
 	var was_final: bool = _final_shown
 	_revealed_count = waves.size()
 	_final_shown = true
+	var had_focus: bool = _focus_inside()
 	var y: int = scroll.scroll_vertical
 	super.show_view(view, "", locked)
 	scroll.set_deferred("scroll_vertical", y)
+	_restore_focus_after_rebuild.call_deferred(had_focus)
 	if not was_final:
 		_maybe_play_outcome_sfx(view)
 		_maybe_play_outcome_vfx(view)
+		_maybe_emit_final_outcome(view)
+
+
+## True when keyboard/gamepad focus currently sits on a control inside this screen.
+func _focus_inside() -> bool:
+	if not is_inside_tree():
+		return false
+	var vp: Viewport = get_viewport()
+	var fo: Control = vp.gui_get_focus_owner() if vp != null else null
+	return fo != null and is_ancestor_of(fo)
+
+
+## Step-by-step reveals rebuild the column and free the pressed Next Wave / View Final Result button; hand focus to
+## the new primary control (next step, or Continue / reward pick) so keyboard players keep their place (FP-05).
+func _restore_focus_after_rebuild(had_focus: bool) -> void:
+	if not had_focus or not is_inside_tree() or not is_visible_in_tree():
+		return
+	var f: Control = first_focus()
+	if f != null and f != self and is_instance_valid(f) and f.is_visible_in_tree() and f.focus_mode != Control.FOCUS_NONE:
+		f.grab_focus()
 
 
 ## Clears cross-session tribulation wave-reveal progress, focus state, and VFX overlays on Load / New Game.
@@ -192,6 +222,7 @@ func reset_session() -> void:
 	_primary_focus = null
 	_outcome_sfx_key = ""
 	_outcome_vfx_key = ""
+	_outcome_signal_key = ""
 	NonCombatVfxFx.cleanup_vfx_in(self)
 	_storm_sky = null
 	super.reset_session()
@@ -224,7 +255,10 @@ func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 		_final_shown = true
 		_outcome_sfx_key = ""
 		_outcome_vfx_key = ""
+		_outcome_signal_key = ""
 	super.show_view(v, section, is_locked)
+	_UI.add_scroll_fade(scroll, Color("#241710"))
+	_UI.sync_scroll_fade(scroll)
 	if play_initial_wave:
 		_play_tribulation_sfx("combat/tribulation/trib_wave_reveal")
 		var w0: Dictionary = waves[0] as Dictionary if (not waves.is_empty() and waves[0] is Dictionary) else {}
@@ -232,6 +266,35 @@ func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 	elif mode == MODE_RESULT and _final_shown:
 		_maybe_play_outcome_sfx(v)
 		_maybe_play_outcome_vfx(v)
+		_maybe_emit_final_outcome(v)
+
+
+## True when the result view shows a survived tribulation with its final outcome block revealed: the storm is
+## over, so the host plays post-storm calm music/ambience instead of the battle bed (FP-05).
+func is_survived_final_shown() -> bool:
+	return (
+		visible
+		and _final_shown
+		and not view.is_empty()
+		and _detect_mode(view) == MODE_RESULT
+		and bool(view.get("survived", false))
+	)
+
+
+func _maybe_emit_final_outcome(v: Dictionary) -> void:
+	if not _final_shown or v.is_empty() or _detect_mode(v) != MODE_RESULT:
+		return
+	var survived: bool = bool(v.get("survived", false))
+	var tk_id: int = int(v.get("tribulation_id", -1))
+	var dedupe_key: String = (
+		"id:%d:%s" % [tk_id, "survived" if survived else "failed"]
+		if tk_id >= 0
+		else "sig:%s:%d:%s" % [str(v.get("step_id", "")), Array(v.get("waves", [])).size(), "survived" if survived else "failed"]
+	)
+	if _outcome_signal_key == dedupe_key:
+		return
+	_outcome_signal_key = dedupe_key
+	final_outcome_revealed.emit(survived)
 
 
 func _resolve_audio_manager() -> AudioManager:
@@ -1327,9 +1390,9 @@ func _build_odds_inset(v: Dictionary, prev: Dictionary, wave_count: int, parent:
 	if chance >= 0.0:
 		var pct: float = chance * 100.0 if chance <= 1.0 else chance
 		var pct_col: Color = (
-			RosewoodTheme.SEMANTIC_GOOD_PAPER
+			RosewoodTheme.semantic_good_paper()
 			if pct >= 60.0
-			else (Illustrated.GILT if pct >= 30.0 else Illustrated.CINNABAR)
+			else (Illustrated.GILT if pct >= 30.0 else RosewoodTheme.semantic_bad_paper())
 		)
 		var pct_bar: ProgressBar = Illustrated.gauge(clampf(pct / 100.0, 0.0, 1.0), pct_col, 10.0)
 		pct_bar.name = "PillRollChanceGauge"
@@ -1356,7 +1419,7 @@ func _build_odds_inset(v: Dictionary, prev: Dictionary, wave_count: int, parent:
 			"sym_heart_demon",
 			_t("ui.trib.qi_deviation_if_roll_fails"),
 			"%.0f%%" % bl_val,
-			Illustrated.CINNABAR if bl_val > 0.0 else Illustrated.INK
+			RosewoodTheme.semantic_bad_paper() if bl_val > 0.0 else Illustrated.INK
 		)
 	var pill_name: String = str(v.get("pill", ""))
 	if pill_name != "":
@@ -1385,9 +1448,9 @@ func _build_odds_inset(v: Dictionary, prev: Dictionary, wave_count: int, parent:
 		match tal_raw:
 			"held":
 				tal_disp = _t("ui.trib.talisman_held")
-				tal_bg = RosewoodTheme.SEMANTIC_GOOD_BG
-				tal_bd = RosewoodTheme.SEMANTIC_GOOD_PAPER
-				tal_fg = RosewoodTheme.SEMANTIC_GOOD_PAPER
+				tal_bg = RosewoodTheme.semantic_good_bg()
+				tal_bd = RosewoodTheme.semantic_good_paper()
+				tal_fg = RosewoodTheme.semantic_good_paper()
 			"used":
 				tal_disp = _t("ui.trib.talisman_used")
 				tal_bg = Color("#EFE5CC")
@@ -1452,9 +1515,9 @@ func _build_setup_inset(setup: Dictionary, parent: Control, realm_idx: int = 3) 
 		)
 	var vit: float = clampf(float(setup.get("vitality", 1.0)), 0.0, 1.0)
 	var vit_col: Color = (
-		RosewoodTheme.SEMANTIC_GOOD_PAPER
+		RosewoodTheme.semantic_good_paper()
 		if vit >= 0.80
-		else (Color("#8B5A1E") if vit >= 0.50 else Illustrated.CINNABAR)
+		else (Color("#8B5A1E") if vit >= 0.50 else RosewoodTheme.semantic_bad_paper())
 	)
 	var vit_bar: ProgressBar = Illustrated.gauge(vit, vit_col, 9.0)
 	vit_bar.name = "StartingVitalityGauge"
@@ -1891,7 +1954,7 @@ func _wave_card(idx: int, w: Dictionary, wave_count: int) -> PanelContainer:
 	w_disp["boss_name"] = bname
 	var header_text: String = format_wave_header(w_disp, wave_count, l_wave)
 	var card := _UI.panel(null, null, "WaveCard_%d" % k)
-	var edge: Color = Color("#2C6E49") if cleared else Illustrated.CINNABAR
+	var edge: Color = RosewoodTheme.polarity_color(cleared, "paper")
 	_UI.ctl(card, {"sb": Illustrated.box(Illustrated.PAPER_TILE, edge, 2, 7.0, 3), "sfh": Control.SIZE_EXPAND_FILL})
 	var boss_tex: Texture2D = PortraitPicker.tribulation_texture(bid, wave_portrait_phase(w, 1))
 	var col: VBoxContainer
@@ -1917,7 +1980,7 @@ func _wave_card(idx: int, w: Dictionary, wave_count: int) -> PanelContainer:
 		st_box,
 		("✓ " + _t("ui.trib.cleared")) if cleared else ("✗ " + _t("ui.trib.failed")),
 		0,
-		Color("#1F5E2E") if cleared else Illustrated.CINNABAR,
+		RosewoodTheme.polarity_color(cleared, "paper"),
 		false,
 		&"RowLabel",
 		"WaveStatus_%d" % k
@@ -1957,7 +2020,11 @@ func _wave_card(idx: int, w: Dictionary, wave_count: int) -> PanelContainer:
 				var hp_ic: TextureRect = _UI.tex_rect(bars_row, hp_tex, Vector2(14, 14))
 				hp_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 				hp_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			var hp_col: Color = Color("#2C6E49") if hp_share >= 0.50 else (Color("#9C6822") if hp_share >= 0.25 else Illustrated.CINNABAR)
+			var hp_col: Color = (
+				RosewoodTheme.semantic_good_paper()
+				if hp_share >= 0.50
+				else (Color("#9C6822") if hp_share >= 0.25 else RosewoodTheme.semantic_bad_paper())
+			)
 			var hp_bar: ProgressBar = Illustrated.gauge(hp_share, hp_col, 8.0)
 			hp_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			bars_row.add_child(hp_bar)

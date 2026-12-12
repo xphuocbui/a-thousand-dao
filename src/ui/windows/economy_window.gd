@@ -752,7 +752,7 @@ static func _make_compact_summary_pill(
 	var col := _UI.vbox(row, 0, "", true)
 	_UI.ctl(col, {"sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE})
 	_UI.ctl(
-		_UI.lbl(col, label_txt, 10, Illustrated.GILT, false, &"", "TileLabel"),
+		_UI.lbl(col, label_txt, 12, Illustrated.GILT, false, &"", "TileLabel"),
 		{"overrun": TextServer.OVERRUN_TRIM_ELLIPSIS, "mf": Control.MOUSE_FILTER_IGNORE}
 	)
 	var vrow := _UI.hbox(col, 3)
@@ -1817,9 +1817,9 @@ func _element_label(el: String) -> String:
 
 static func _price_mult_color(mult: float) -> Color:
 	if mult < 0.92:
-		return CHEAP_GREEN
+		return RosewoodTheme.semantic_good_paper()
 	if mult > 1.35:
-		return EXPENSIVE_RED
+		return RosewoodTheme.semantic_bad_paper()
 	if mult > 1.12:
 		return AMBER_PAPER
 	return Illustrated.INK
@@ -1870,7 +1870,7 @@ static func _add_sub_heading(parent: Control, text: String, icon_id: String = ""
 
 
 static func _add_col_header(parent: Control, text: String, expand: bool, min_w: float = 0.0) -> Label:
-	var l := _UI.lbl(null, text, 11, Color("#5A4329"))
+	var l := _UI.lbl(null, text, 12, Color("#5A4329"))
 	if expand:
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	else:
@@ -1902,10 +1902,15 @@ static func _add_lt_cell_label(parent: Control, text: String, min_w: float, col:
 
 static func _make_price_delta_badge(delta_pct: int) -> PanelContainer:
 	var is_cheap: bool = delta_pct < 0
-	var bg: Color = Color("#D3E6D8") if is_cheap else Color("#EDD5D1")
-	var fg: Color = CHEAP_GREEN if is_cheap else EXPENSIVE_RED
+	var cb: bool = UiSymbols.is_colourblind()
+	var bg: Color = (
+		RosewoodTheme.semantic_good_bg(cb)
+		if is_cheap
+		else (Color("#F2D9C4") if cb else Color("#EDD5D1"))
+	)
+	var fg: Color = RosewoodTheme.polarity_color(is_cheap, "paper", cb)
 	var arrow: String = "▼" if is_cheap else "▲"
-	var p: PanelContainer = _make_mini_badge("%s %+d%%" % [arrow, delta_pct], bg, fg, fg, 11)
+	var p: PanelContainer = _make_mini_badge("%s %+d%%" % [arrow, delta_pct], bg, fg, fg, 12)
 	p.name = "PriceDeltaBadge"
 	return p
 
@@ -1923,7 +1928,9 @@ static func _make_supply_demand_bar(scarcity: float) -> PanelContainer:
 	var fill := ColorRect.new()
 	fill.name = "SupplyDemandFill"
 	fill.color = (
-		Color("#4EBF6D") if scarcity < 0.96 else (Color("#D9534F") if scarcity > 1.08 else Color("#C9A25A"))
+		RosewoodTheme.semantic_good_bar()
+		if scarcity < 0.96
+		else (RosewoodTheme.semantic_bad_bar() if scarcity > 1.08 else Color("#C9A25A"))
 	)
 	fill.anchor_left = 0.0
 	fill.anchor_top = 0.0
@@ -1988,7 +1995,7 @@ static func _make_metric_well(
 				{"sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE}
 			)
 	_UI.ctl(
-		_UI.lbl(hdr, label_txt, 11, Color("#5A4329"), false, &"", "", true),
+		_UI.lbl(hdr, label_txt, 12, Color("#5A4329"), false, &"", "", true),
 		{"overrun": TextServer.OVERRUN_TRIM_ELLIPSIS, "mf": Control.MOUSE_FILTER_IGNORE}
 	)
 	var val_is_bb: bool = value_txt.contains("[img ")
@@ -2008,9 +2015,9 @@ static func _make_metric_well(
 			_UI.wlbl(col, value_txt, 14, value_col)
 	if note_txt != "":
 		if note_txt.contains("[img "):
-			_UI.rtxt(col, note_txt, 11, Color("#5A4329"), true)
+			_UI.rtxt(col, note_txt, 12, Color("#5A4329"), true)
 		else:
-			_UI.wlbl(col, note_txt, 11, Color("#5A4329"))
+			_UI.wlbl(col, note_txt, 12, Color("#5A4329"))
 	return p
 
 

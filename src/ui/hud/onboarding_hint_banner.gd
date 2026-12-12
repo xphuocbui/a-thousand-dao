@@ -26,8 +26,11 @@ const BADGE_BG := Color("#3D2816")
 const TEXT_COLOR := Color("#F4E9D2")
 const ACCENT_COLOR := Color("#E8C87A")
 const MSG_FONT_SIZE: int = 13
+const COMPACT_MSG_FONT_SIZE: int = 12
 const MIN_MSG_HEIGHT: float = 22.0
 const MAX_MSG_HEIGHT: float = 52.0
+const COMPACT_MIN_MSG_HEIGHT: float = 18.0
+const COMPACT_MAX_MSG_HEIGHT: float = 34.0
 
 ## Player reduced-motion override (combined with OS accessibility_should_reduce_animation() == 1).
 var reduced_motion_override: bool = false
@@ -36,6 +39,7 @@ var colourblind: bool = false
 ## Dependency-injected localization runtime (set by MapScreen; falls back to HudReadouts.default_loc()).
 var loc: Loc = null
 
+var _compact_dock: bool = false
 var _hint_id: String = ""
 var _wiki_target: String = ""
 var _last_hint: Dictionary = {}
@@ -177,6 +181,39 @@ func _init() -> void:
 	row.add_child(_got_it_btn)
 
 
+## Switches between standard and compact 720p footer docking (FP-18).
+func set_compact(on: bool) -> void:
+	if _compact_dock == on:
+		return
+	_compact_dock = on
+	var sb := _W.sb(
+		BG_COLOR, BORDER_COLOR, 1, 4, 8.0 if on else 10.0, 3.0 if on else 5.0, 5, Color(0.04, 0.02, 0.01, 0.55)
+	)
+	sb.border_width_top = 2
+	sb.content_margin_right = 6.0 if on else 8.0
+	add_theme_stylebox_override(&"panel", sb)
+	if _badge != null:
+		var badge_sb := _W.sb(
+			BADGE_BG, BORDER_COLOR, 1, 4, 5.0 if on else 7.0, 1.0 if on else 2.0, 2, Color(0.04, 0.02, 0.01, 0.40)
+		)
+		badge_sb.border_width_top = 2
+		_badge.add_theme_stylebox_override(&"panel", badge_sb)
+	var fs: int = COMPACT_MSG_FONT_SIZE if on else MSG_FONT_SIZE
+	if _msg_rtxt != null:
+		_msg_rtxt.add_theme_font_size_override(&"normal_font_size", fs)
+		_msg_rtxt.add_theme_font_size_override(&"bold_font_size", fs)
+	_wiki_btn.custom_minimum_size = Vector2(76, 24) if on else Vector2(86, 28)
+	_got_it_btn.custom_minimum_size = Vector2(64, 24) if on else Vector2(72, 28)
+	if visible and _last_plain_msg != "":
+		_msg_rtxt.text = _decorate_hint_message(_last_plain_msg, colourblind)
+		_sync_msg_height()
+
+
+## True when compact 720p footer docking is active.
+func is_compact() -> bool:
+	return _compact_dock
+
+
 ## True when player setting or OS accessibility preference requests reduced animation (`== 1`).
 func is_reduced_motion() -> bool:
 	return reduced_motion_override or InputGuards.should_reduce_animation()
@@ -248,8 +285,11 @@ func clear_hint() -> void:
 
 
 func _estimate_msg_height(plain_msg: String, bbcode: String) -> float:
+	var min_h: float = COMPACT_MIN_MSG_HEIGHT if _compact_dock else MIN_MSG_HEIGHT
+	var max_h: float = COMPACT_MAX_MSG_HEIGHT if _compact_dock else MAX_MSG_HEIGHT
+	var fs: int = COMPACT_MSG_FONT_SIZE if _compact_dock else MSG_FONT_SIZE
 	if plain_msg == "":
-		return MIN_MSG_HEIGHT
+		return min_h
 	var avail_w: float = _msg_rtxt.size.x
 	if avail_w < 160.0:
 		var banner_w: float = 640.0
@@ -264,29 +304,31 @@ func _estimate_msg_height(plain_msg: String, bbcode: String) -> float:
 		var chrome_w: float = 20.0
 		chrome_w += maxf(_badge.get_combined_minimum_size().x if _badge != null else 66.0, 66.0) + 8.0
 		if _wiki_btn.visible:
-			chrome_w += maxf(_wiki_btn.get_combined_minimum_size().x, 86.0) + 8.0
-		chrome_w += maxf(_got_it_btn.get_combined_minimum_size().x, 72.0) + 8.0
+			chrome_w += maxf(_wiki_btn.get_combined_minimum_size().x, 76.0 if _compact_dock else 86.0) + 8.0
+		chrome_w += maxf(_got_it_btn.get_combined_minimum_size().x, 64.0 if _compact_dock else 72.0) + 8.0
 		avail_w = maxf(180.0, banner_w - chrome_w)
 	var font: Font = _msg_rtxt.get_theme_font(&"normal_font")
-	var line_h: float = 20.0
-	var text_w: float = float(plain_msg.length()) * 7.2
+	var line_h: float = 18.0 if _compact_dock else 20.0
+	var text_w: float = float(plain_msg.length()) * (6.6 if _compact_dock else 7.2)
 	if font != null:
-		line_h = maxf(20.0, ceilf(font.get_height(MSG_FONT_SIZE)) + 2.0)
-		text_w = font.get_string_size(plain_msg, HORIZONTAL_ALIGNMENT_LEFT, -1, MSG_FONT_SIZE).x
+		line_h = maxf(18.0 if _compact_dock else 20.0, ceilf(font.get_height(fs)) + 2.0)
+		text_w = font.get_string_size(plain_msg, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	var img_count: int = bbcode.count("[img")
-	text_w += float(img_count) * float(UiSymbols.icon_px(MSG_FONT_SIZE) + 5)
+	text_w += float(img_count) * float(UiSymbols.icon_px(fs) + 5)
 	var lines: int = clampi(int(ceil(text_w / maxf(150.0, avail_w - 16.0))), 1, 2)
-	return clampf(float(lines) * line_h + 2.0, MIN_MSG_HEIGHT, MAX_MSG_HEIGHT)
+	return clampf(float(lines) * line_h + 2.0, min_h, max_h)
 
 
 func _sync_msg_height() -> void:
 	if not visible or _msg_rtxt == null:
 		return
+	var min_h: float = COMPACT_MIN_MSG_HEIGHT if _compact_dock else MIN_MSG_HEIGHT
+	var max_h: float = COMPACT_MAX_MSG_HEIGHT if _compact_dock else MAX_MSG_HEIGHT
 	var target_h: float = _estimate_msg_height(_last_plain_msg, _msg_rtxt.text)
 	if _msg_rtxt.is_inside_tree() and _msg_rtxt.size.x >= 160.0:
 		var ch: float = float(_msg_rtxt.get_content_height())
 		if ch > 0.0:
-			target_h = clampf(ceilf(ch) + 2.0, MIN_MSG_HEIGHT, MAX_MSG_HEIGHT)
+			target_h = clampf(ceilf(ch) + 2.0, min_h, max_h)
 	if absf(_msg_rtxt.custom_minimum_size.y - target_h) > 0.5:
 		_msg_rtxt.custom_minimum_size.y = target_h
 

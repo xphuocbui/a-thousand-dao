@@ -22,6 +22,11 @@ var _g: VBoxContainer = null  # the wood ground of this build
 var _into: Control = null  # the inset the builders write into
 var _last_sect_id: String = ""
 var _last_rank_idx: int = -1
+var _roster_search_text: String = ""
+var _roster_sort: String = "realm"  # "realm", "rank", "attitude"
+var _roster_search: LineEdit = null
+var _roster_grid: GridContainer = null
+var _roster_data: Array = []
 
 
 func _exit_tree() -> void:
@@ -52,6 +57,18 @@ static func _extract_rank_index(v: Dictionary) -> int:
 	if you_d.has("rank_index"):
 		return int(you_d.get("rank_index", -1))
 	return -1
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if is_visible_in_tree() and event is InputEventKey and event.is_pressed() and not event.is_echo():
+		var ke := event as InputEventKey
+		if ke.ctrl_pressed and ke.physical_keycode == KEY_F:
+			if _roster_search != null and is_instance_valid(_roster_search):
+				_roster_search.grab_focus()
+				_roster_search.select_all()
+				get_viewport().set_input_as_handled()
+				return
+	super._unhandled_input(event)
 
 
 ## Window kind identifier for WindowHost routing (`"sect"`).
@@ -89,6 +106,11 @@ func reset_session() -> void:
 	_armed = ""
 	_last_sect_id = ""
 	_last_rank_idx = -1
+	_roster_search_text = ""
+	_roster_sort = "realm"
+	_roster_data.clear()
+	_roster_search = null
+	_roster_grid = null
 	super.reset_session()
 
 
@@ -309,6 +331,7 @@ func _build() -> void:
 		_build_join(v)
 	if not sc.is_empty():
 		_build_facts(sc)
+		_build_diplomacy(v, sc)
 	if loose_no_seat and others.is_empty():
 		# Collapse both empty SECT HERE and OTHER SECTS boxes into one slim recessed strip so Great Sects fit cleanly.
 		_status_strip(
@@ -558,7 +581,7 @@ func _build_place(v: Dictionary) -> void:
 				}
 			),
 			13 if compact else 0,
-			JADE_INK if is_met else Illustrated.CINNABAR,
+			RosewoodTheme.polarity_color(is_met, "paper"),
 			&"",
 			"GateRow_%d" % gi,
 			true
@@ -610,7 +633,7 @@ func _build_join(v: Dictionary) -> void:
 			var lic: TextureRect = _UI.tex_rect(rrow, lock_t, Vector2(15, 15))
 			lic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			lic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_UI.wlbl(rrow, "   ✗ " + str(r), 0, Illustrated.CINNABAR, &"", "", true)
+		_UI.wlbl(rrow, "   ✗ " + str(r), 0, RosewoodTheme.semantic_bad_paper(), &"", "", true)
 	if bool(j.get("ok", false)):
 		var ok_row := _UI.hbox(_into, 5)
 		var ok_t: Texture2D = UiSymbols.tex("sym_check_ok")
@@ -618,7 +641,7 @@ func _build_join(v: Dictionary) -> void:
 			var oic: TextureRect = _UI.tex_rect(ok_row, ok_t, Vector2(15, 15))
 			oic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			oic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_UI.wlbl(ok_row, "   ✓ " + _t("ui.sect.it_would_take_you_as_an_outer_disciple"), 0, JADE_INK, &"", "", true)
+		_UI.wlbl(ok_row, "   ✓ " + _t("ui.sect.it_would_take_you_as_an_outer_disciple"), 0, RosewoodTheme.semantic_good_paper(), &"", "", true)
 	var row := _UI.hbox(_into)
 	if _armed == "join" and not locked:
 		_confirm_row(
@@ -829,14 +852,14 @@ static func _compact_fact_tile(
 	if icon != null:
 		var ic := _UI.tex_rect(head, icon, Vector2(14, 14), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "TileIcon")
 		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var ll := _UI.lbl(head, label_s, 11, null, false, &"RowLabel", "TileLabel", true)
+	var ll := _UI.lbl(head, label_s, 12, null, false, &"RowLabel", "TileLabel", true)
 	ll.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	var vl := _UI.lbl(
 		col, value_s, 12 if value_s.length() >= 11 else 13, null, false, &"HeadingLabel", "TileValue", true
 	)
 	vl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	if note_s != "":
-		var nl := _UI.lbl(col, note_s, 10, Color(Illustrated.INK, 0.72), false, &"RowLabel", "TileNote", true)
+		var nl := _UI.lbl(col, note_s, 12, Color(Illustrated.INK, 0.72), false, &"RowLabel", "TileNote", true)
 		nl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	tile.accessibility_name = "%s %s%s" % [label_s, value_s, (" " + note_s) if note_s != "" else ""]
 	return tile
@@ -845,43 +868,129 @@ static func _compact_fact_tile(
 # The notable members as portrait medallions (in the member view after "Your place", so Promote stays near the top at
 # 1280x720: round-2 review, decided 2026-11-24).
 func _build_notables(sc: Dictionary) -> void:
+	_roster_search = null
+	_roster_grid = null
 	var notables: Array = Array(sc.get("notables", []))
+	_roster_data = notables
 	if not notables.is_empty():
 		var nc: VBoxContainer = section_in(_g, "members", _t("ui.sect.notable_members"), true, "sect_members")
 		nc.add_theme_constant_override("separation", 4)
+		var ctrl_row := _UI.hbox(nc, 6, "SectRosterControls")
+		var s_ed := LineEdit.new()
+		s_ed.name = "SectRosterSearch"
+		s_ed.placeholder_text = _t("ui.sect.search_roster")
+		s_ed.text = _roster_search_text
+		s_ed.clear_button_enabled = true
+		s_ed.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		s_ed.custom_minimum_size = Vector2(140, 28)
+		s_ed.text_changed.connect(
+			func(txt: String):
+				_roster_search_text = txt
+				_populate_roster_grid()
+		)
+		ctrl_row.add_child(s_ed)
+		_roster_search = s_ed
+		var sort_opt := OptionButton.new()
+		sort_opt.name = "SectRosterSort"
+		sort_opt.custom_minimum_size = Vector2(110, 28)
+		var sort_keys: Array[String] = ["realm", "rank", "attitude"]
+		var sort_lbls: Array[String] = [
+			_t("ui.sect.sort_realm"), _t("ui.sect.sort_rank"), _t("ui.sect.sort_attitude")
+		]
+		for si in sort_keys.size():
+			sort_opt.add_item(sort_lbls[si], si)
+			if sort_keys[si] == _roster_sort:
+				sort_opt.select(si)
+		sort_opt.item_selected.connect(
+			func(idx: int):
+				if idx >= 0 and idx < sort_keys.size():
+					_roster_sort = sort_keys[idx]
+					_populate_roster_grid()
+		)
+		ctrl_row.add_child(sort_opt)
 		var ng: GridContainer = Illustrated.grid(nc, 1 if compact else 2, 6)
-		for m in notables:
-			var mr := _UI.hbox(null, 8)
-			mr.add_child(
-				Illustrated.medallion(PortraitPicker.texture_for(m.get("portrait", {})), 44.0 if compact else 48.0)
-			)
-			var mc := _UI.vbox(mr, 0)
-			mc.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			var l := _UI.link(null, str(m.name))
-			LinkStyle.apply(l, "person", "neutral", "paper")
-			var pid: String = str(m.id)
-			l.pressed.connect(func(): open_requested.emit("person", pid, ""))
-			mc.add_child(l)
-			var sub_row := _UI.hbox(mc, 4)
-			var m_ridx: int = _realm_index_from_dict(m)
-			if m_ridx >= 0:
-				var m_crest: Texture2D = UiSymbols.realm_tex(m_ridx)
-				if m_crest != null:
-					var mic: TextureRect = _UI.tex_rect(sub_row, m_crest, Vector2(16, 16))
-					mic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-					mic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			_UI.lbl(
-				sub_row,
-				" · ".join(
-					[str(m.get("rank", "")), str(m.get("realm_label", ""))].filter(func(x): return str(x) != "")
-				),
-				0,
-				null,
-				false,
-				&"RowLabel"
-			)
-			ng.add_child(mr)
+		ng.name = "SectRosterGrid"
+		_roster_grid = ng
+		_populate_roster_grid()
 	_into = _g
+
+
+func _populate_roster_grid() -> void:
+	if _roster_grid == null or not is_instance_valid(_roster_grid):
+		return
+	for ch in _roster_grid.get_children():
+		_roster_grid.remove_child(ch)
+		ch.queue_free()
+	var q: String = TextNorm.fold(_roster_search_text.strip_edges())
+	var items: Array = []
+	for raw_m in _roster_data:
+		if not (raw_m is Dictionary):
+			continue
+		var m: Dictionary = raw_m as Dictionary
+		if q != "":
+			var hay: String = TextNorm.fold(
+				"%s %s %s" % [str(m.get("name", "")), str(m.get("rank", "")), str(m.get("realm_label", ""))]
+			)
+			if not hay.contains(q):
+				continue
+		items.append(m)
+	items.sort_custom(
+		func(a: Variant, b: Variant) -> bool:
+			var da: Dictionary = a as Dictionary
+			var db: Dictionary = b as Dictionary
+			match _roster_sort:
+				"rank":
+					var ra: int = int(da.get("rank_index", da.get("rank_order", 0)))
+					var rb: int = int(db.get("rank_index", db.get("rank_order", 0)))
+					if ra != rb:
+						return ra > rb
+					var rla: String = TextNorm.fold(str(da.get("rank", "")))
+					var rlb: String = TextNorm.fold(str(db.get("rank", "")))
+					if rla != rlb:
+						return rla < rlb
+				"attitude":
+					var aa: int = int(da.get("attitude", 0))
+					var ab: int = int(db.get("attitude", 0))
+					if aa != ab:
+						return aa > ab
+				_:
+					var ma: int = _realm_index_from_dict(da)
+					var mb: int = _realm_index_from_dict(db)
+					if ma != mb:
+						return ma > mb
+			return TextNorm.fold(str(da.get("name", ""))) < TextNorm.fold(str(db.get("name", "")))
+	)
+	for m in items:
+		var mr := _UI.hbox(null, 8)
+		mr.add_child(
+			Illustrated.medallion(PortraitPicker.texture_for(m.get("portrait", {})), 44.0 if compact else 48.0)
+		)
+		var mc := _UI.vbox(mr, 0)
+		mc.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var l := _UI.link(null, str(m.name))
+		LinkStyle.apply(l, "person", "neutral", "paper")
+		var pid: String = str(m.id)
+		l.pressed.connect(func(): open_requested.emit("person", pid, ""))
+		mc.add_child(l)
+		var sub_row := _UI.hbox(mc, 4)
+		var m_ridx: int = _realm_index_from_dict(m)
+		if m_ridx >= 0:
+			var m_crest: Texture2D = UiSymbols.realm_tex(m_ridx)
+			if m_crest != null:
+				var mic: TextureRect = _UI.tex_rect(sub_row, m_crest, Vector2(16, 16))
+				mic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+				mic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_UI.lbl(
+			sub_row,
+			" · ".join(
+				[str(m.get("rank", "")), str(m.get("realm_label", ""))].filter(func(x): return str(x) != "")
+			),
+			0,
+			null,
+			false,
+			&"RowLabel"
+		)
+		_roster_grid.add_child(mr)
 
 
 func _build_facts(sc: Dictionary) -> void:
@@ -904,6 +1013,308 @@ func _build_facts(sc: Dictionary) -> void:
 	var liege_d: Dictionary = Dictionary(sc.get("liege", {}))
 	if str(liege_d.get("name", "")) != "":
 		_link_row(_t("ui.sect.liege") + ": " + str(liege_d.get("name", "")), "sect", str(liege_d.get("id", "")), "")
+
+
+func _diplomacy_goal_label(gkind: String, gname: String, opp_name: String) -> String:
+	match gkind:
+		"compact_enforce":
+			return _t("ui.sect.diplomacy_goal_compact")
+		"border_clash":
+			return _t("ui.sect.diplomacy_goal_border")
+		"rebellion":
+			return _t("ui.sect.diplomacy_goal_rebellion")
+		_:
+			var clean_g: String = gname.strip_edges()
+			return clean_g if (clean_g != "" and clean_g != opp_name) else ""
+
+
+func _build_diplomacy(v: Dictionary, sc: Dictionary) -> void:
+	var dip: Dictionary = Dictionary(v.get("diplomacy", sc.get("diplomacy", {})))
+	var wars: Array = Array(dip.get("wars", []))
+	var allies: Array = Array(dip.get("allies", []))
+	var truces: Array = Array(dip.get("truces", []))
+	var rivals: Array = Array(dip.get("rivals", []))
+	var actions: Array = Array(dip.get("actions", [])) if str(v.get("mode", "")) == "member" else []
+	_sec("diplomacy", _t("ui.sect.diplomacy"), "status_warn" if not wars.is_empty() else "win_sect")
+	if wars.is_empty() and allies.is_empty() and truces.is_empty() and rivals.is_empty():
+		var peace_lbl: Label = _ln(_t("ui.sect.diplomacy_at_peace"))
+		peace_lbl.name = "DiplomacyAtPeace"
+		peace_lbl.add_theme_color_override("font_color", Color(Illustrated.INK, 0.78))
+		if not actions.is_empty():
+			_build_diplomacy_actions(actions)
+		return
+	var sub_fs: int = 12 if compact else 13
+	if not wars.is_empty():
+		var whdr := _UI.hbox(_into, 6)
+		var war_col: Color = RosewoodTheme.semantic_bad_paper()
+		var wlbl: Label = _UI.lbl(whdr, _t("ui.sect.diplomacy_wars"), sub_fs, war_col, false, &"HeadingLabel")
+		wlbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var wbadge := _UI.icon_pill(
+			whdr,
+			"status_warn",
+			_t("ui.sect.diplomacy_badge_at_war", {"count": wars.size()}),
+			Color("#3A1512"),
+			war_col,
+			Illustrated.BONE,
+			12 if compact else 13,
+			13 if compact else 14,
+			"AtWarBadge"
+		)
+		wbadge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		for raw_w in wars:
+			if not (raw_w is Dictionary):
+				continue
+			var w: Dictionary = raw_w as Dictionary
+			var opp_id: String = str(w.get("opponent_id", ""))
+			var opp_name: String = str(w.get("opponent_name", opp_id))
+			var role_txt: String = (
+				_t("ui.sect.diplomacy_war_attacker")
+				if str(w.get("role", "attacker")) == "attacker"
+				else _t("ui.sect.diplomacy_war_defender")
+			)
+			var goal_txt: String = _diplomacy_goal_label(
+				str(w.get("goal_kind", "")), str(w.get("goal_name", "")), opp_name
+			)
+			var ws_str: String = "%+d" % int(w.get("warscore", 0))
+			var thr_i: int = maxi(1, int(w.get("threshold", 30)))
+			var yr_i: int = int(w.get("began_year", 0))
+			var rest: String = (
+				_t(
+					"ui.sect.diplomacy_war_row_goal",
+					{"role": role_txt, "goal": goal_txt, "score": ws_str, "threshold": thr_i, "year": yr_i}
+				)
+				if goal_txt != ""
+				else _t(
+					"ui.sect.diplomacy_war_row",
+					{"role": role_txt, "score": ws_str, "threshold": thr_i, "year": yr_i}
+				)
+			)
+			_link_row(opp_name, "sect", opp_id, rest, -1, "status_warn")
+	if not allies.is_empty():
+		_UI.lbl(_into, _t("ui.sect.diplomacy_allies"), sub_fs, RosewoodTheme.semantic_good_paper(), false, &"HeadingLabel")
+		for raw_a in allies:
+			if not (raw_a is Dictionary):
+				continue
+			var a: Dictionary = raw_a as Dictionary
+			var att_s: String = "%+d" % int(a.get("attitude", 0))
+			_link_row(
+				str(a.get("name", a.get("id", ""))),
+				"sect",
+				str(a.get("id", "")),
+				_t("ui.sect.diplomacy_attitude", {"att": att_s}),
+				-1,
+				"sym_check_ok"
+			)
+	if not truces.is_empty():
+		_UI.lbl(_into, _t("ui.sect.diplomacy_truces"), sub_fs, Color(Illustrated.INK, 0.85), false, &"HeadingLabel")
+		for raw_tr in truces:
+			if not (raw_tr is Dictionary):
+				continue
+			var tr: Dictionary = raw_tr as Dictionary
+			var sl: int = maxi(0, int(tr.get("seasons_left", 0)))
+			var yl: int = int(tr.get("years_left", 0))
+			var tr_rest: String = (
+				_t("ui.sect.diplomacy_truce_years", {"years": yl, "seasons": sl})
+				if (sl >= 4 and yl > 0)
+				else _t("ui.sect.diplomacy_truce_seasons", {"seasons": sl})
+			)
+			_link_row(
+				str(tr.get("name", tr.get("id", ""))),
+				"sect",
+				str(tr.get("id", "")),
+				tr_rest,
+				-1,
+				"sym_scroll"
+			)
+	if not rivals.is_empty():
+		_UI.lbl(_into, _t("ui.sect.diplomacy_rivals"), sub_fs, Color("#7A331C"), false, &"HeadingLabel")
+		for raw_r in rivals:
+			if not (raw_r is Dictionary):
+				continue
+			var rv: Dictionary = raw_r as Dictionary
+			var att_s: String = "%+d" % int(rv.get("attitude", 0))
+			_link_row(
+				str(rv.get("name", rv.get("id", ""))),
+				"sect",
+				str(rv.get("id", "")),
+				_t("ui.sect.diplomacy_attitude", {"att": att_s}),
+				-1,
+				"sym_karma"
+			)
+	if not actions.is_empty():
+		_build_diplomacy_actions(actions)
+
+
+func _diplomacy_reason_text(reason: String, rparams: Dictionary) -> String:
+	match reason:
+		"rank_required":
+			return _t("ui.sect.diplomacy.reason_rank", {"rank": str(rparams.get("rank", ""))})
+		"cooldown":
+			return _t("ui.sect.diplomacy.reason_cooldown", {"seasons": int(rparams.get("seasons", 0))})
+		"insufficient_contribution":
+			return _t(
+				"ui.sect.diplomacy.reason_contrib",
+				{"need": int(rparams.get("need", 0)), "have": int(rparams.get("have", 0))}
+			)
+		"insufficient_stones":
+			return _t(
+				"ui.sect.diplomacy.reason_stones",
+				{
+					"need": HudReadouts.stones_text(float(rparams.get("need", 0))),
+					"have": HudReadouts.stones_text(float(rparams.get("have", 0))),
+				}
+			)
+		"truce_rejected_score":
+			return _t("ui.sect.diplomacy.reason_truce_score", {"score": "%+d" % int(rparams.get("warscore", 0))})
+		"hostile_standing":
+			return _t("ui.sect.diplomacy.reason_hostile")
+		_:
+			return _t("ui.centre.unavailable")
+
+
+func _build_diplomacy_actions(actions: Array) -> void:
+	var box := _UI.panel_vbox(
+		_into,
+		Illustrated.recess(Illustrated.PAPER_TILE, Illustrated.BRASS_DIM, 1, 5.0 if compact else 6.0, 2),
+		4 if compact else 6,
+		"SectDiplomacyActions"
+	)
+	var hdr_row := _UI.hbox(box, 5)
+	var htex: Texture2D = UiSymbols.tex("sym_scroll")
+	if htex != null:
+		var hic: TextureRect = _UI.tex_rect(hdr_row, htex, Vector2(14 if compact else 16, 14 if compact else 16))
+		hic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		hic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_UI.wlbl(
+		hdr_row,
+		_t("ui.sect.diplomacy.actions_heading"),
+		13 if compact else 14,
+		Illustrated.INK,
+		&"HeadingLabel",
+		"",
+		true
+	)
+	var body_fs: int = 12 if compact else 13
+	for raw_act in actions:
+		if not (raw_act is Dictionary):
+			continue
+		var act: Dictionary = raw_act as Dictionary
+		var aid: String = str(act.get("id", ""))
+		var tid: String = str(act.get("target_sect_id", ""))
+		var tname: String = str(act.get("target_sect_name", tid))
+		var extra: Dictionary = Dictionary(act.get("extra", {}))
+		var contrib_cost: int = int(act.get("contribution_cost", 0))
+		var stone_cost: int = int(act.get("stone_cost", 0))
+		var stones_s: String = HudReadouts.stones_text(float(stone_cost))
+		var act_ok: bool = bool(act.get("ok", false))
+		var why: String = (
+			"" if act_ok else _diplomacy_reason_text(str(act.get("reason", "")), Dictionary(act.get("reason_params", {})))
+		)
+		var icon_id: String = "sym_scroll"
+		var title_s: String = ""
+		var desc_s: String = ""
+		var btn_s: String = ""
+		var confirm_s: String = ""
+		match aid:
+			"rally_war_banner":
+				icon_id = "status_warn"
+				title_s = _t("ui.sect.diplomacy.action_rally", {"sect": tname})
+				desc_s = _t(
+					"ui.sect.diplomacy.desc_rally",
+					{
+						"shift": int(extra.get("warscore_shift", 6)),
+						"contrib": int(extra.get("contribution_gain", 120)),
+						"stones": stones_s,
+					}
+				)
+				btn_s = _t("ui.sect.diplomacy.btn_rally")
+				confirm_s = _t(
+					"ui.sect.diplomacy.confirm_rally",
+					{
+						"sect": tname,
+						"stones": stones_s,
+						"shift": int(extra.get("warscore_shift", 6)),
+						"contrib": int(extra.get("contribution_gain", 120)),
+					}
+				)
+			"propose_truce":
+				icon_id = "sym_scroll"
+				title_s = _t("ui.sect.diplomacy.action_truce", {"sect": tname})
+				desc_s = _t(
+					"ui.sect.diplomacy.desc_truce",
+					{
+						"seasons": int(extra.get("truce_seasons", 15)),
+						"contrib": contrib_cost,
+						"stones": stones_s,
+					}
+				)
+				btn_s = _t("ui.sect.diplomacy.btn_truce")
+				confirm_s = _t(
+					"ui.sect.diplomacy.confirm_truce",
+					{
+						"sect": tname,
+						"seasons": int(extra.get("truce_seasons", 15)),
+						"contrib": contrib_cost,
+						"stones": stones_s,
+					}
+				)
+			"send_pact_envoy":
+				icon_id = "sym_check_ok"
+				title_s = _t("ui.sect.diplomacy.action_envoy", {"sect": tname})
+				desc_s = _t(
+					"ui.sect.diplomacy.desc_envoy",
+					{
+						"gain": int(extra.get("attitude_gain", 12)),
+						"att": "%+d" % int(extra.get("attitude", 0)),
+						"line": int(extra.get("pact_line", 40)),
+						"contrib": contrib_cost,
+						"stones": stones_s,
+					}
+				)
+				btn_s = _t("ui.sect.diplomacy.btn_envoy")
+				confirm_s = _t(
+					"ui.sect.diplomacy.confirm_envoy",
+					{
+						"sect": tname,
+						"contrib": contrib_cost,
+						"stones": stones_s,
+						"gain": int(extra.get("attitude_gain", 12)),
+					}
+				)
+			_:
+				continue
+		var arm_key: String = "diplo:%s:%s" % [aid, tid]
+		var card := _UI.vbox(box, 2, "DiploCard_%s_%s" % [aid, tid])
+		var trow := _UI.hbox(card, 5)
+		var itex: Texture2D = UiSymbols.tex(icon_id)
+		if itex != null:
+			var ic: TextureRect = _UI.tex_rect(trow, itex, Vector2(14 if compact else 15, 14 if compact else 15))
+			ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_UI.wlbl(trow, title_s, body_fs, Illustrated.INK, &"RowLabel", "", true)
+		_UI.wlbl(card, desc_s, 11 if compact else 12, Color(Illustrated.INK, 0.8), &"", "", true)
+		if _armed == arm_key and not locked:
+			var cbox := _UI.vbox(card, 3, "ConfirmDiplo_%s_%s" % [aid, tid])
+			_UI.wlbl(cbox, confirm_s, body_fs, Illustrated.INK, &"", "", true)
+			var crow := _UI.hbox(cbox, 6)
+			var ok_b := _UI.btn(
+				crow,
+				_t("ui.dao_do.confirm"),
+				_confirm.bind("sect_diplomacy_action", [{"action": aid, "target_sect_id": tid}]),
+				"ConfirmDiploBtn_%s_%s" % [aid, tid],
+				&"CommitButton"
+			)
+			_set_btn_icon(ok_b, icon_id, 14)
+			var ca_b := _UI.btn(crow, _t("ui.dao_do.cancel"), cancel_inline, "CancelDiploBtn_%s_%s" % [aid, tid])
+			focus_later(ca_b)
+		else:
+			var brow := _UI.hbox(card, 6)
+			var act_b := _arm_button(btn_s, arm_key, brow, why)
+			act_b.name = "DiploAction_%s_%s" % [aid, tid]
+			act_b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+			_set_btn_icon(act_b, icon_id, 14)
+			if act_ok and not locked:
+				act_b.theme_type_variation = &"CommitButton"
 
 
 func _build_beast_hall(v: Dictionary, sc: Dictionary) -> void:
@@ -952,7 +1363,7 @@ func _build_beast_hall(v: Dictionary, sc: Dictionary) -> void:
 			var oic: TextureRect = _UI.tex_rect(done_row, ok_t, Vector2(15, 15))
 			oic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			oic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_UI.wlbl(done_row, "✓ " + _t("ui.sect.already_claimed_this_sect_s_starter_companio"), 0, JADE_INK, &"", "BeastHallUsed", true)
+		_UI.wlbl(done_row, "✓ " + _t("ui.sect.already_claimed_this_sect_s_starter_companio"), 0, RosewoodTheme.semantic_good_paper(), &"", "BeastHallUsed", true)
 		return
 	for raw_o in offers:
 		if not (raw_o is Dictionary):
@@ -1220,10 +1631,10 @@ func _great_card(g: Dictionary) -> PanelContainer:
 # Standing (−100 to 100) as a meter under its row: the bar from the centre, red below 0, green above, the number in it.
 func _standing_meter(st: float, parent: Control) -> void:
 	var r := _UI.hbox(null, 6)
-	var neg: ProgressBar = Illustrated.gauge(clampf(-st / 100.0, 0.0, 1.0), Color("#8E1B2A"), 10.0)
+	var neg: ProgressBar = Illustrated.gauge(clampf(-st / 100.0, 0.0, 1.0), RosewoodTheme.semantic_bad_bar(), 10.0)
 	neg.fill_mode = ProgressBar.FILL_END_TO_BEGIN
 	neg.custom_minimum_size = Vector2(90, 10)
-	var pos: ProgressBar = Illustrated.gauge(clampf(st / 100.0, 0.0, 1.0), Color("#1F6B3A"), 10.0)
+	var pos: ProgressBar = Illustrated.gauge(clampf(st / 100.0, 0.0, 1.0), RosewoodTheme.semantic_good_bar(), 10.0)
 	pos.custom_minimum_size = Vector2(90, 10)
 	for g in [neg, pos]:
 		g.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -1266,7 +1677,7 @@ func _build_teaching(v: Dictionary) -> void:
 				var kic: TextureRect = _UI.tex_rect(krow, ok_t, Vector2(14, 14))
 				kic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 				kic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			_UI.lbl(krow, "✓ " + _t("ui.char.known"), 0, JADE_INK)
+			_UI.lbl(krow, "✓ " + _t("ui.char.known"), 0, RosewoodTheme.semantic_good_paper())
 		elif _armed == "teach:" + tid and not locked:
 			var rr := _UI.hbox(col)
 			var ok := _UI.btn(

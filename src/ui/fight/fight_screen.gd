@@ -52,10 +52,21 @@ signal fight_prep_changed(action: String, params: Variant)
 signal fight_prep_confirmed
 ## Player changed the fight playback speed multiplier.
 signal speed_changed(speed: float)
+## The post-fight verdict (ResultOverlayBanner) became visible for the first time this fight (FP-06).
+## [param won] is true when side A (the player) won. Emitted exactly once per [method open_fight]; listeners play the
+## win / loss sting on this beat rather than on [signal closed].
+signal fight_verdict_shown(won: bool)
 
 const _W := preload("res://src/ui/windows/window_ui_helpers.gd")
 const DUEL_BACKDROP_SHADER := preload("res://src/ui/fight/shaders/duel_scroll_backdrop.gdshader")
+## The one shared playback speed list (FP-07); keys 1-4 and the PlaybackStrip buttons map onto it in order.
 const SPEEDS := [0.5, 1.0, 2.0, 4.0]
+## Fallback for ui_hud.json `fight_screen.verdict_delay_ms`: how long the verdict card waits after a live KO so the
+## 840 ms Heaven-Shatter flipbook and the winner's Dao-seal flare play uncovered (FP-06 / SJ-03).
+const VERDICT_DELAY_MS_DEFAULT: int = 850
+## Fallback for ui_hud.json `fight_screen.hit_stop_time_scale`: the fight-clock rate while a hit-stop freeze is
+## active (FP-06 / SJ-04).
+const HIT_STOP_TIME_SCALE_DEFAULT: float = 0.08
 const PORTRAIT_SIZE_1080 := Vector2(200, 250)
 const PORTRAIT_SIZE_720 := Vector2(145, 180)
 const DUEL_MARGIN_H_1080: int = 40
@@ -205,6 +216,7 @@ var _prep_offense_on: String = ""
 var _prep_defense_on: String = ""
 var _prep_pb_armed: bool = false
 var _prep_belt_pill: Dictionary = {}
+var _prep_belt_pills: Array = []
 var _prep_odds_busy: bool = false
 var _prep_choices_state: Dictionary = {}
 var _filter_buttons: Dictionary = {}
@@ -289,6 +301,14 @@ var _ward_prev_outer_id: Dictionary = {"A": "", "B": ""}
 var _state_callouts: Array[Dictionary] = []
 var _ko_climax_played: bool = false
 var _duel_momentum: String = "opening"
+## Seconds left before the verdict card may appear after a live KO (0 = no hold pending).
+var _verdict_delay_remaining: float = 0.0
+## True once [signal fight_verdict_shown] fired for the current fight.
+var _verdict_emitted: bool = false
+## Cached `--shots` / `--shot-and-quit` detection (-1 unknown, 0 no, 1 yes).
+var _shot_run_cache: int = -1
+## Forces the live KO verdict hold even headless or in shot runs (deterministic tests of the hold itself).
+var force_verdict_delay: bool = false
 
 
 func _init() -> void:
@@ -1403,6 +1423,8 @@ func open_fight(fight: Dictionary, situation: String, auto_play: Variant = null)
 	_last_comp_hit_ms.clear()
 	_state_callouts.clear()
 	_ko_climax_played = false
+	_verdict_delay_remaining = 0.0
+	_verdict_emitted = false
 	_duel_momentum = "opening"
 	if _log_opts.is_empty():
 		_log_opts = FightLog.default_options({})
@@ -1472,8 +1494,20 @@ func open_fight_prep(prep_ctx: Dictionary) -> void:
 	_prep_defense_on = str(Dictionary(fp.get("defense_prep", {})).get("template", ""))
 	# Phù Bảo Safety Latch ALWAYS defaults to SAFE (false) unless explicitly armed for this encounter.
 	_prep_pb_armed = bool(fp.get("phu_bao_armed", false))
-	var raw_bp: Variant = fp.get("combat_belt_pill", {})
-	_prep_belt_pill = (raw_bp as Dictionary).duplicate(true) if raw_bp is Dictionary else {}
+	var slot_cap: int = maxi(1, int(prep_ctx.get("combat_belt_slot_cap", 1)))
+	_prep_belt_pills.clear()
+	var raw_bps: Variant = fp.get("combat_belt_pills", prep_ctx.get("combat_belt_pills", []))
+	if raw_bps is Array and not (raw_bps as Array).is_empty():
+		for raw_entry in raw_bps as Array:
+			if _prep_belt_pills.size() >= slot_cap:
+				break
+			if raw_entry is Dictionary and not (raw_entry as Dictionary).is_empty():
+				_prep_belt_pills.append((raw_entry as Dictionary).duplicate(true))
+	else:
+		var raw_bp: Variant = fp.get("combat_belt_pill", {})
+		if raw_bp is Dictionary and not (raw_bp as Dictionary).is_empty():
+			_prep_belt_pills.append((raw_bp as Dictionary).duplicate(true))
+	_prep_belt_pill = (_prep_belt_pills[0] as Dictionary).duplicate(true) if not _prep_belt_pills.is_empty() else {}
 	_prep_choices_state.clear()
 	var dao_prep: Dictionary = Dictionary(prep_ctx.get("dao_prep_choices", prep_ctx.get("prep_choices", {})))
 	var active_pc: Variant = dao_prep.get("active", null)
@@ -1499,9 +1533,14 @@ func dao_prep_choices_state() -> Dictionary:
 	return _prep_choices_state.duplicate(true)
 
 
-## Returns a deep copy of the armed 1-slot Combat Belt Pill selection in FightPrepOverlay (MP-30).
+## Returns a deep copy of the armed primary Combat Belt Pill selection in FightPrepOverlay (MP-30).
 func combat_belt_pill_state() -> Dictionary:
 	return _prep_belt_pill.duplicate(true)
+
+
+## Returns a deep copy of all armed Combat Belt Pill selections (up to `combat_belt_slot_cap`).
+func combat_belt_pills_state() -> Array:
+	return _prep_belt_pills.duplicate(true)
 
 
 ## True when the R8 Dao Preparation Choices section is currently rendered inside the overlay.
@@ -1832,17 +1871,59 @@ func _add_prep_group(
 		_W.lbl(row, _tr("ui.fight.none_held"), 0, Color("#D8CFC0", 0.65))
 
 
-func _build_combat_belt_pill_section(parent: Control) -> void:
-	_W.lbl(
-		parent,
-		_tr_or("ui.fight.combat_belt_pill_heading", "Combat Belt Pill (max 1 · default OFF)"),
-		11,
-		Color("#C9A25A")
+static func _belt_pill_matches(entry: Dictionary, iid: String, rid: String) -> bool:
+	var e_iid: String = str(entry.get("item_id", ""))
+	var e_rid: String = str(entry.get("recipe_id", ""))
+	return (e_iid != "" and iid != "" and e_iid == iid) or ((e_iid == "" or iid == "") and e_rid != "" and e_rid == rid)
+
+
+func _belt_pill_index(iid: String, rid: String) -> int:
+	for i in _prep_belt_pills.size():
+		if _prep_belt_pills[i] is Dictionary and _belt_pill_matches(_prep_belt_pills[i] as Dictionary, iid, rid):
+			return i
+	return -1
+
+
+func _belt_pill_last_index(iid: String, rid: String) -> int:
+	for i in range(_prep_belt_pills.size() - 1, -1, -1):
+		if _prep_belt_pills[i] is Dictionary and _belt_pill_matches(_prep_belt_pills[i] as Dictionary, iid, rid):
+			return i
+	return -1
+
+
+func _belt_pill_count(iid: String, rid: String) -> int:
+	var n: int = 0
+	for raw_e in _prep_belt_pills:
+		if raw_e is Dictionary and _belt_pill_matches(raw_e as Dictionary, iid, rid):
+			n += 1
+	return n
+
+
+func _emit_belt_pills_changed() -> void:
+	_prep_belt_pill = (
+		(_prep_belt_pills[0] as Dictionary).duplicate(true) if not _prep_belt_pills.is_empty() else {}
 	)
+	fight_prep_changed.emit(
+		"set_combat_belt_pill",
+		{
+			"item_id": str(_prep_belt_pill.get("item_id", "")),
+			"recipe_id": str(_prep_belt_pill.get("recipe_id", "")),
+			"quality": int(_prep_belt_pill.get("quality", 0)),
+			"on": not _prep_belt_pills.is_empty(),
+			"pills": _prep_belt_pills.duplicate(true),
+		}
+	)
+	_rebuild_fight_prep_overlay()
+
+
+func _build_combat_belt_pill_section(parent: Control) -> void:
+	var slot_cap: int = maxi(1, int(_prep_ctx.get("combat_belt_slot_cap", 1)))
+	var heading_txt: String = _tr_or("ui.fight.combat_belt_pill_heading", "Combat Belt Pill (max 1 · default OFF)")
+	if slot_cap > 1:
+		heading_txt = "%s [%d/%d]" % [heading_txt.replace("1", str(slot_cap)), _prep_belt_pills.size(), slot_cap]
+	_W.lbl(parent, heading_txt, 11, Color("#C9A25A"))
 	var row := _W.hflow(parent, 8, -1, "CombatBeltPillRow")
 	var held_pills: Array = Array(_prep_ctx.get("held_belt_pills", []))
-	var active_rid: String = str(_prep_belt_pill.get("recipe_id", ""))
-	var active_iid: String = str(_prep_belt_pill.get("item_id", ""))
 	var count: int = 0
 	for raw_bp in held_pills:
 		if not (raw_bp is Dictionary):
@@ -1859,12 +1940,17 @@ func _build_combat_belt_pill_section(parent: Control) -> void:
 		var trig: String = str(bp.get("trigger", ""))
 		var thr: float = float(bp.get("threshold", 0.0))
 		var dd: int = int(bp.get("dan_doc", 0))
-		var is_on: bool = (active_iid != "" and iid == active_iid) or (active_iid == "" and active_rid != "" and rid == active_rid)
+		var armed_count: int = _belt_pill_count(iid, rid)
+		var is_on: bool = armed_count > 0
+		var at_cap: bool = slot_cap > 1 and (not is_on) and _prep_belt_pills.size() >= slot_cap
 		var btn := Button.new()
 		btn.name = "BeltPill_" + rid
 		btn.toggle_mode = true
 		btn.button_pressed = is_on
-		var st_txt: String = _tr("ui.fight.on") if is_on else _tr("ui.fight.off")
+		btn.disabled = at_cap
+		var st_txt: String = _tr("ui.fight.off")
+		if is_on:
+			st_txt = _tr("ui.fight.on") if armed_count <= 1 else ("%s ×%d" % [_tr("ui.fight.on"), armed_count])
 		btn.text = "%s (Q%d · ×%d): %s" % [nm, qual, qty, st_txt]
 		var trig_desc: String = ""
 		match trig:
@@ -1875,35 +1961,70 @@ func _build_combat_belt_pill_section(parent: Control) -> void:
 			"debuffs_gte":
 				trig_desc = _tr_or("ui.fight.combat_belt_trigger_debuffs", "Triggers at >= {p0} debuffs", {"p0": int(thr)})
 		var fact_txt: String = trig_desc if dd <= 0 else ("%s · +%d Đan Độc" % [trig_desc, dd])
-		TooltipLayer.set_tip(
-			btn,
-			{
-				"title": "%s (Q%d)" % [nm, qual],
-				"fact": fact_txt,
-				"summary": _tr_or(
-					"ui.fight.combat_belt_pill_tip",
-					"Auto-triggers once when threshold is met during combat; consumed on trigger with minor post-fight Pill Toxicity."
-				),
-			}
-		)
+		var pill_tip := {
+			"title": "%s (Q%d)" % [nm, qual],
+			"fact": fact_txt,
+			"summary": _tr_or(
+				"ui.fight.combat_belt_pill_tip",
+				"Auto-triggers once when threshold is met during combat; consumed on trigger with minor post-fight Pill Toxicity."
+			),
+		}
+		TooltipLayer.set_tip(btn, pill_tip)
 		btn.toggled.connect(
 			func(on: bool):
-				if on:
-					_prep_belt_pill = {"item_id": iid, "recipe_id": rid, "quality": qual}
+				var entry := {"item_id": iid, "recipe_id": rid, "quality": qual}
+				if slot_cap <= 1:
+					_prep_belt_pills.clear()
+					if on:
+						_prep_belt_pills.append(entry)
 				else:
-					_prep_belt_pill = {}
-				fight_prep_changed.emit(
-					"set_combat_belt_pill",
-					{
-						"item_id": iid if on else "",
-						"recipe_id": rid if on else "",
-						"quality": qual,
-						"on": on,
-					}
-				)
-				_rebuild_fight_prep_overlay()
+					if on:
+						if _belt_pill_count(iid, rid) == 0 and _prep_belt_pills.size() < slot_cap:
+							_prep_belt_pills.append(entry)
+					else:
+						for rm_i in range(_prep_belt_pills.size() - 1, -1, -1):
+							if _prep_belt_pills[rm_i] is Dictionary and _belt_pill_matches(_prep_belt_pills[rm_i] as Dictionary, iid, rid):
+								_prep_belt_pills.remove_at(rm_i)
+				_emit_belt_pills_changed()
 		)
-		row.add_child(btn)
+		if slot_cap >= 2 and qty >= 2:
+			var grp := HBoxContainer.new()
+			grp.name = "BeltPillGroup_" + rid
+			grp.add_theme_constant_override(&"separation", 2)
+			grp.add_child(btn)
+			var dec_btn := Button.new()
+			dec_btn.name = "BeltPillDec_" + rid
+			dec_btn.text = "-"
+			dec_btn.custom_minimum_size = Vector2(26, 0)
+			dec_btn.disabled = armed_count <= 0
+			dec_btn.accessibility_name = "%s (-1)" % nm
+			TooltipLayer.set_tip(dec_btn, pill_tip)
+			dec_btn.pressed.connect(
+				func():
+					var rm_idx: int = _belt_pill_last_index(iid, rid)
+					if rm_idx >= 0:
+						_prep_belt_pills.remove_at(rm_idx)
+						_emit_belt_pills_changed()
+			)
+			grp.add_child(dec_btn)
+			var inc_btn := Button.new()
+			inc_btn.name = "BeltPillInc_" + rid
+			inc_btn.text = "+"
+			inc_btn.custom_minimum_size = Vector2(26, 0)
+			var can_add: bool = armed_count < qty and _prep_belt_pills.size() < slot_cap
+			inc_btn.disabled = not can_add
+			inc_btn.accessibility_name = "%s (+1)" % nm
+			TooltipLayer.set_tip(inc_btn, pill_tip)
+			inc_btn.pressed.connect(
+				func():
+					if _belt_pill_count(iid, rid) < qty and _prep_belt_pills.size() < slot_cap:
+						_prep_belt_pills.append({"item_id": iid, "recipe_id": rid, "quality": qual})
+						_emit_belt_pills_changed()
+			)
+			grp.add_child(inc_btn)
+			row.add_child(grp)
+		else:
+			row.add_child(btn)
 	if count == 0:
 		row.visible = false
 		_W.wlbl(
@@ -2114,7 +2235,26 @@ func _build_fight_prep_odds_panel(parent: Control) -> void:
 	var row := _W.hflow(panel, 8, 4, "FightPrepOddsRow")
 	var mode: String = str(odds.get("mode", "")).strip_edges().to_lower()
 	var sit: String = str(_prep_ctx.get("situation", odds.get("situation", "foreseen"))).strip_edges().to_lower()
-	if (mode == "trial_fights") or (mode == "" and sit == "foreseen" and odds.has("p_hat")):
+	var odds_sit: String = str(odds.get("situation", sit)).strip_edges().to_lower()
+	# FP-19: any foreseen-style fight (foreseen, spar, challenge, quest...) shows its % when p_hat is passed;
+	# Ambush / Blind stay qualitative-only.
+	var qualitative_only: bool = sit in ["ambush", "blind"] or odds_sit in ["ambush", "blind"]
+	if odds.is_empty():
+		# Busy with no previous preview yet: a neutral recalculating chip, never a guessed band.
+		var busy_txt: String = _tr("ui.fight.recalculating")
+		_add_prep_badge(
+			row,
+			"FightPrepOddsBadge",
+			"FightPrepOddsLabel",
+			"◆ " + busy_txt,
+			Color("#241912"),
+			Color("#9E7F45"),
+			Color("#F4EEDB"),
+			13,
+			8,
+			{"title": busy_txt, "summary": _tr("ui.fight.simulated_trial_fights_using_your_current_pr")}
+		)
+	elif (mode == "trial_fights") or (mode == "" and not qualitative_only and odds.has("p_hat")):
 		var fmt: Dictionary = HudReadouts.format_foreseen_odds(odds)
 		var pct_txt: String = str(fmt.get("text", "50%"))
 		_add_prep_badge(
@@ -2415,6 +2555,10 @@ func _try_consume_flash_slot(now_ms: int) -> bool:
 func close_screen() -> void:
 	if not visible:
 		return
+	# Closing during the KO hold still delivers the verdict beat once (the sting must not be lost).
+	if _verdict_delay_remaining > 0.0:
+		_verdict_delay_remaining = 0.0
+		_emit_verdict_shown_once()
 	close_fight_prep()
 	close_hit_breakdown()
 	set_log_open(false)
@@ -2429,22 +2573,87 @@ func _process(delta: float) -> void:
 		return
 	if not _state_callouts.is_empty():
 		_step_state_callouts(delta)
+	if _verdict_delay_remaining > 0.0:
+		_verdict_delay_remaining = maxf(0.0, _verdict_delay_remaining - maxf(0.0, delta))
+		if _verdict_delay_remaining <= 0.0:
+			_render_result_overlay()
 	if not _playing or _pb == null:
 		return
 	var prev_t: float = _t
 	var was_playing: bool = _playing
 	var was_ended: bool = ended()
-	_t = minf(float(_pb.end_ms), _t + delta * 1000.0 * _speed)
+	var play_dt: float = hit_stop_dilated_delta(delta)
+	_t = minf(float(_pb.end_ms), _t + play_dt * 1000.0 * _speed)
 	if ended():
 		_playing = false
+	# Live KO: hold the verdict card so the KO climax (triggered below) plays uncovered (FP-06).
+	if was_playing and not was_ended and ended() and not _ko_climax_played and not _log_open:
+		_verdict_delay_remaining = _verdict_delay_sec()
 	_live_render_tick = was_playing and _t > prev_t
 	_render()
 	_live_render_tick = false
 	if was_playing and delta > 0.0 and delta <= 1.5 and _t > prev_t:
 		_dispatch_forward_vfx_sfx(prev_t, _t)
 	if was_playing and not was_ended and ended() and not _ko_climax_played and not _log_open:
-		_trigger_live_ko_climax()
+		# No KO to show (no loser): drop the hold and reveal the verdict now.
+		if not _trigger_live_ko_climax() and _verdict_delay_remaining > 0.0:
+			_verdict_delay_remaining = 0.0
+			_render_result_overlay()
 	step_hp_lag(delta)
+
+
+## Returns the fight-clock [param delta] (seconds) after hit-stop time dilation (FP-06 / SJ-04): the slice of
+## [param delta] covered by [method FightVfxLayer.current_hit_stop_remaining] advances at `hit_stop_time_scale`
+## (0.08) so heavy impacts freeze for real. Unscaled at >= 3.5x speed, under reduced motion or with the log open.
+func hit_stop_dilated_delta(delta: float) -> float:
+	if delta <= 0.0 or _speed >= 3.5 or _log_open or _effective_reduced_motion():
+		return delta
+	var hs: float = _vfx_layer.current_hit_stop_remaining() if _vfx_layer != null else 0.0
+	if hs <= 0.0:
+		return delta
+	var hs_scale: float = clampf(float(_cfg.get("hit_stop_time_scale", HIT_STOP_TIME_SCALE_DEFAULT)), 0.0, 1.0)
+	var frozen: float = minf(hs, delta)
+	return frozen * hs_scale + (delta - frozen)
+
+
+## Seconds the verdict card is held after a live KO: ui_hud.json `fight_screen.verdict_delay_ms` (850 ms default);
+## 0 under reduced motion, headless runs and `--shots` / `--shot-and-quit` (unless [member force_verdict_delay]).
+func _verdict_delay_sec() -> float:
+	var ms: float = maxf(0.0, float(_cfg.get("verdict_delay_ms", VERDICT_DELAY_MS_DEFAULT)))
+	if ms <= 0.0 or _effective_reduced_motion():
+		return 0.0
+	if not force_verdict_delay and (DisplayServer.get_name() == "headless" or _is_shot_run()):
+		return 0.0
+	return ms / 1000.0
+
+
+func _is_shot_run() -> bool:
+	if _shot_run_cache < 0:
+		_shot_run_cache = 0
+		var args: PackedStringArray = OS.get_cmdline_args()
+		args.append_array(OS.get_cmdline_user_args())
+		for a in args:
+			if a == "--shots" or a.begins_with("--shots=") or a == "--shot-and-quit" or a.begins_with("--shot-and-quit="):
+				_shot_run_cache = 1
+				break
+	return _shot_run_cache == 1
+
+
+## True while the verdict card is being held back after a live KO (FP-06).
+func is_verdict_pending() -> bool:
+	return _verdict_delay_remaining > 0.0
+
+
+## Drops any pending KO verdict hold (S skip, scrub, step, restart) so the card shows on the next render.
+func _cancel_verdict_delay() -> void:
+	_verdict_delay_remaining = 0.0
+
+
+func _emit_verdict_shown_once() -> void:
+	if _verdict_emitted or _fight.is_empty():
+		return
+	_verdict_emitted = true
+	fight_verdict_shown.emit(str(_fight.get("winner", "")).strip_edges().to_upper() == "A")
 
 
 ## Toggles Okabe-Ito red-green colourblind-safe accents (#2B7BBA sky-blue vs #D55E00 vermilion) with explicit borders.
@@ -2536,7 +2745,19 @@ func set_settings(ps: PlayerSettings) -> void:
 		if raw_sp is float or raw_sp is int:
 			var saved_sp: float = float(raw_sp)
 			if saved_sp > 0.0:
-				_set_speed(saved_sp, false)
+				_set_speed(nearest_speed(saved_sp), false)
+
+
+## Snaps [param sp] onto the shared [constant SPEEDS] list (FP-07), so a legacy saved 1.5x / 3x lands on a real button.
+static func nearest_speed(sp: float) -> float:
+	var best: float = float(SPEEDS[1])
+	var best_d: float = INF
+	for raw_s in SPEEDS:
+		var d: float = absf(float(raw_s) - sp)
+		if d < best_d - 0.0001:
+			best_d = d
+			best = float(raw_s)
+	return best
 
 
 ## Sets the fight playback speed multiplier, persisting to [PlayerSettings] when [param persist] is true.
@@ -2593,6 +2814,15 @@ func _input(event: InputEvent) -> void:
 				return
 			if pk_p == KEY_SPACE:
 				var fo_p: Control = vp_p.gui_get_focus_owner() if vp_p != null else null
+				# FP-19: Space reaches a focused prep toggle (Phù Bảo latch, R8 choice, belt pill) so it switches by keyboard.
+				if (
+					fo_p is BaseButton
+					and fo_p.name != "BeginFightBtn"
+					and is_instance_valid(_prep_overlay)
+					and _prep_overlay.is_ancestor_of(fo_p)
+					and not (fo_p as BaseButton).disabled
+				):
+					return
 				if (
 					not _prep_odds_busy
 					and fo_p != null
@@ -2631,25 +2861,69 @@ func _input(event: InputEvent) -> void:
 	if not (event is InputEventKey) or not event.pressed or event.echo:
 		return
 	var kev: InputEventKey = event as InputEventKey
-	match kev.physical_keycode:
+	var fk: Key = kev.physical_keycode if kev.physical_keycode != KEY_NONE else kev.keycode
+	match fk:
 		KEY_SPACE:
+			if _log_open and ended():
+				return
 			var foc: Control = get_viewport().gui_get_focus_owner() if get_viewport() != null else null
 			if foc is FightSlot and (foc as FightSlot).clickable:
 				return
+			# FP-34: Space pauses/resumes live combat; never accidentally restarts an ended fight (R replays).
+			if ended():
+				get_viewport().set_input_as_handled()
+				return
 			_toggle()
+		KEY_R:
+			if kev.ctrl_pressed or kev.alt_pressed or kev.meta_pressed or not ended() or _log_open:
+				return
+			_replay()
+		KEY_ENTER, KEY_KP_ENTER:
+			if kev.ctrl_pressed or kev.alt_pressed or kev.meta_pressed:
+				return
+			if _breakdown_open:
+				close_hit_breakdown()
+			elif is_verdict_pending():
+				if _log_open:
+					return
+				_cancel_verdict_delay()
+				_render_result_overlay()
+			elif ended():
+				if _log_open:
+					return
+				var foc_ent: Control = get_viewport().gui_get_focus_owner() if get_viewport() != null else null
+				if foc_ent is BaseButton and foc_ent != _back and foc_ent.name != "ResultBackBtn":
+					return
+				close_screen()
+			else:
+				return
 		KEY_PERIOD:
+			if _log_open:
+				return
 			_step(1)
 		KEY_COMMA:
+			if _log_open:
+				return
 			_step(-1)
 		KEY_1:
+			if _log_open:
+				return
 			_set_speed(SPEEDS[0])
 		KEY_2:
+			if _log_open:
+				return
 			_set_speed(SPEEDS[1])
 		KEY_3:
+			if _log_open:
+				return
 			_set_speed(SPEEDS[2])
 		KEY_4:
+			if _log_open:
+				return
 			_set_speed(SPEEDS[3])
 		KEY_S:
+			if _log_open:
+				return
 			_skip()
 		KEY_L:
 			if kev.shift_pressed:
@@ -2663,6 +2937,9 @@ func _input(event: InputEvent) -> void:
 				close_hit_breakdown()
 			elif _log_open:
 				set_log_open(false)
+			elif is_verdict_pending():
+				_cancel_verdict_delay()
+				_render_result_overlay()
 			elif ended() or bool(_fight.get("debug_showcase", false)):
 				close_screen()
 			else:
@@ -2675,6 +2952,7 @@ func _input(event: InputEvent) -> void:
 func _toggle() -> void:
 	if _pb == null:
 		return
+	_cancel_verdict_delay()
 	var restarted: bool = false
 	if ended():
 		_t = 0.0
@@ -2686,9 +2964,22 @@ func _toggle() -> void:
 		_snap_hp_lags()
 
 
+## Replays a finished fight from t = 0 without affecting live pause/resume Space behavior (FP-34).
+func _replay() -> void:
+	if _pb == null:
+		return
+	_cancel_verdict_delay()
+	_t = 0.0
+	_playing = true
+	_render()
+	_reset_vfx_sfx_for_scrub(true)
+	_snap_hp_lags()
+
+
 func _skip() -> void:
 	if _pb == null:
 		return
+	_cancel_verdict_delay()
 	_t = float(_pb.end_ms)
 	_playing = false
 	_render()
@@ -2699,6 +2990,7 @@ func _skip() -> void:
 func _seek(t_ms: float) -> void:
 	if _pb == null:
 		return
+	_cancel_verdict_delay()
 	var prev_t: float = _t
 	_t = clampf(t_ms, 0.0, float(_pb.end_ms))
 	_playing = false
@@ -2712,6 +3004,7 @@ func _seek(t_ms: float) -> void:
 func _step(dir: int) -> void:
 	if _pb == null:
 		return
+	_cancel_verdict_delay()
 	var prev_t: float = _t
 	_playing = false
 	var target: float = _t if dir > 0 else 0.0
@@ -3404,7 +3697,8 @@ func _sync_charge_anticipation() -> void:
 			_vfx_layer.sync_charge_anticipation(side, "", 0.0, Color.WHITE, 0)
 
 
-func _trigger_live_ko_climax() -> void:
+## Plays the live KO climax (loser shatter, winner flare, KO sting and callout); false when there is no loser to show.
+func _trigger_live_ko_climax() -> bool:
 	_ko_climax_played = true
 	var winner_s: String = str(_fight.get("winner", "")).strip_edges().to_upper()
 	var loser_s: String = ""
@@ -3421,11 +3715,12 @@ func _trigger_live_ko_climax() -> void:
 			loser_s = "B"
 			winner_s = "A"
 	if loser_s == "":
-		return
+		return false
 	_vfx_layer.play_ko_climax(loser_s, winner_s)
 	if _sfx_mixer != null:
 		_sfx_mixer.play_cinema_cue("ko_finisher")
 	emit_state_callout(loser_s, "KO!", Color("#FF5C3E"), true)
+	return true
 
 
 func _active_ward_id(side: String) -> String:
@@ -4219,9 +4514,9 @@ func _dispatch_forward_vfx_sfx(prev_t: float, cur_t: float) -> void:
 				if art_id.begins_with("combat_belt:") and side in ["A", "B"]:
 					var pill_nm: String = _combat_belt_pill_name(side, art_id)
 					_vfx_layer.play_elixir_shimmer(side, art_id)
-					if _audio_manager != null and is_instance_valid(_audio_manager):
-						_audio_manager.play_sfx("craft_pill", 1.08, -2.5)
-					else:
+					# FP-47: through the mixer (voice cap, cooldown, speed, scrub silence); "heal" if the cue is missing.
+					var bp_res: Dictionary = _sfx_mixer.play_mechanic_cue("belt_pill")
+					if str(bp_res.get("reason", "")) == "unknown_cue":
 						_sfx_mixer.play_mechanic_cue("heal")
 					var belt_callout: String = _tr("ui.fight.belt_pill_triggered", {"p0": pill_nm})
 					if belt_callout == "ui.fight.belt_pill_triggered" or belt_callout.begins_with("[MISSING:"):
@@ -5371,11 +5666,17 @@ func _effect_tint(eid: String, ename: String) -> Color:
 
 ## Resolves a `combat_belt:<rid>` effect id into its localized pill recipe name (never raw `combat_belt:<rid>`).
 func _combat_belt_pill_name(side: String, eid: String) -> String:
-	var rid: String = eid.substr("combat_belt:".length()).strip_edges() if eid.begins_with("combat_belt:") else eid.strip_edges()
+	var raw_rid: String = (
+		eid.substr("combat_belt:".length()).strip_edges() if eid.begins_with("combat_belt:") else eid.strip_edges()
+	)
+	var rid: String = raw_rid
+	var hash_pos: int = rid.find("#")
+	if hash_pos >= 0:
+		rid = rid.substr(0, hash_pos).strip_edges()
 	var side_d: Dictionary = (_fight.get("a", {}) if side == "A" else _fight.get("b", {})) as Dictionary
 	var info: Dictionary = Dictionary(side_d.get("effect_info", {})).get(eid, {}) as Dictionary
 	var raw_info_nm: String = str(info.get("name", "")).strip_edges()
-	if raw_info_nm != "" and not raw_info_nm.begins_with("combat_belt:") and raw_info_nm != rid:
+	if raw_info_nm != "" and not raw_info_nm.begins_with("combat_belt:") and raw_info_nm != rid and raw_info_nm != raw_rid:
 		return _t_dyn(raw_info_nm)
 	var l: Loc = _loc()
 	if l != null and rid != "":
@@ -5876,7 +6177,7 @@ static func _is_ascii_letter(ch: int) -> bool:
 
 
 func _render_result_overlay() -> void:
-	if _pb == null or _fight.is_empty() or not ended() or _log_open:
+	if _pb == null or _fight.is_empty() or not ended() or _log_open or _verdict_delay_remaining > 0.0:
 		_result_overlay.visible = false
 		return
 	var short: bool = _is_short_screen()
@@ -5964,6 +6265,7 @@ func _render_result_overlay() -> void:
 		back_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_result_overlay.visible = true
 	_result_overlay.queue_redraw()
+	_emit_verdict_shown_once()
 
 
 ## Escapes square brackets for Godot RichTextLabel BBCode.
@@ -7527,12 +7829,22 @@ func _draw_float_overlay() -> void:
 		var out_sz: int = int(it.get("outline_size", 3))
 		var tw: float = font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs_item).x
 		var inner_reach: float = 44.0 if _is_short_screen() else 64.0
-		var span_left: float = maxf(duel_left_local, rect.position.x + (6.0 if side_s == "A" else -inner_reach))
-		var span_right: float = minf(duel_right_local, rect.end.x + (inner_reach if side_s == "A" else -6.0))
-		var max_x: float = maxf(span_left, span_right - tw)
-		var tx: float = clampf(lerpf(span_left, span_right, float(it.x_frac)) + float(it.get("dx", 0.0)) - tw * 0.5, span_left, max_x)
+		# FP-41 / UV-09: numbers lean toward the arena (inner) side, never over the outer half of the portrait;
+		# when the duel-top clamp would drop them onto the portrait's top bezel, they move to the inner edge (±18 px).
+		var outer_skip: float = rect.size.x * 0.38
+		var span_left: float = maxf(duel_left_local, rect.position.x + (outer_skip if side_s == "A" else -inner_reach))
+		var span_right: float = minf(duel_right_local, rect.end.x + (inner_reach if side_s == "A" else -outer_skip))
 		var origin_y: float = float_number_origin_y(side_s, fh)
 		var base_y: float = maxf(min_y, origin_y + float(it.dy))
+		if base_y - fh * 0.30 > rect.position.y:
+			if side_s == "A":
+				span_left = maxf(duel_left_local, rect.end.x - 18.0)
+				span_right = minf(duel_right_local, maxf(span_right, span_left + tw + 8.0))
+			else:
+				span_right = minf(duel_right_local, rect.position.x + 18.0)
+				span_left = maxf(duel_left_local, minf(span_left, span_right - tw - 8.0))
+		var max_x: float = maxf(span_left, span_right - tw)
+		var tx: float = clampf(lerpf(span_left, span_right, float(it.x_frac)) + float(it.get("dx", 0.0)) - tw * 0.5, span_left, max_x)
 		var box := Rect2(Vector2(tx - 4.0, base_y - fh), Vector2(tw + 8.0, fh + 4.0))
 		var side_placed: Array = placed.get(side_s, [])
 		for prev_r in side_placed:
@@ -8495,7 +8807,7 @@ func _build_column(side: String, info: Dictionary) -> void:
 		form_pane.custom_minimum_size = Vector2(210.0 if short else 270.0, 0.0)
 		var fh := _row_title(form_pane, ftitle, mirror, &"WoodRowLabel", ftitle_tip)
 		fh.name = "FormationTitle"
-		fh.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_clip_formation_title(fh, ftitle, ftitle_tip)
 		var board: FormationBoard = null
 		var node_of_slot: Dictionary = {}
 		if dg.is_empty() and not Array(info.arts).is_empty():
@@ -8588,7 +8900,7 @@ func _build_column(side: String, info: Dictionary) -> void:
 		box.add_theme_constant_override("separation", 2 if short else 4)
 		var fh := _row_title(box, ftitle, mirror, &"WoodRowLabel", ftitle_tip)
 		fh.name = "FormationTitle"
-		fh.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_clip_formation_title(fh, ftitle, ftitle_tip)
 		if short:
 			fh.add_theme_font_size_override("font_size", 11)
 		var arts_flow: HFlowContainer = _slot_row(box, _tr("ui.fight.arts_2"), mirror, ftitle_tip, false, false, short, false, "sym_atk")
@@ -9445,6 +9757,19 @@ func _row_title(box: Control, text: String, mirror: bool, variation: StringName,
 	TooltipLayer.set_tip(l, tip)
 	box.add_child(l)
 	return l
+
+
+## FP-41 / UV-09: locks a formation header to one ellipsis-clipped line so both bays stay level, and puts the full
+## title on the hover tooltip (title) above the formation's description (summary).
+func _clip_formation_title(fh: Label, full_title: String, desc_tip: String) -> void:
+	fh.autowrap_mode = TextServer.AUTOWRAP_OFF
+	fh.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	fh.clip_text = true
+	fh.max_lines_visible = 1
+	fh.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	fh.custom_minimum_size.x = 0.0
+	TooltipLayer.set_tip(fh, {"title": full_title, "summary": desc_tip})
+	fh.accessibility_name = full_title
 
 
 ## One compact slot row as a carved dark-lacquer smoked-bronze combat plate (`#221610`, 1px `#8C6B38` antique-brass

@@ -147,6 +147,8 @@ static func style_chrome_btn(b: Button, min_sz: Vector2 = Vector2(30, 30), with_
 
 ## Styles a carved rosewood toggle tab button (used in CharacterWindow and ProvinceWindow).
 static func style_tab_toggle(b: Button, is_compact: bool = false) -> void:
+	if b != null and not b.has_meta(&"ui_audio_cue"):
+		b.set_meta(&"ui_audio_cue", "tab_switch")
 	var norm := sb(
 		Color("#24160F"), Illustrated.BRASS_DIM, 1, 3, 8.0 if is_compact else 11.0, 3.0 if is_compact else 5.0
 	)
@@ -174,6 +176,8 @@ static func style_tab_toggle(b: Button, is_compact: bool = false) -> void:
 static func style_tab_active(
 	b: Button, active: bool, pad_x: float = 10.0, pad_y: float = 4.0, ring: bool = false
 ) -> void:
+	if b != null and not b.has_meta(&"ui_audio_cue"):
+		b.set_meta(&"ui_audio_cue", "tab_switch")
 	var norm := sb(
 		Color("#3A2416") if active else Color("#24160F"),
 		Illustrated.BRASS if active else Color(Illustrated.BRASS_DIM, 0.65),
@@ -207,6 +211,8 @@ static func style_tab_active(
 static func style_active_tab(btn: Button, active: bool) -> void:
 	if btn == null:
 		return
+	if not btn.has_meta(&"ui_audio_cue"):
+		btn.set_meta(&"ui_audio_cue", "tab_switch")
 	var norm: StyleBoxFlat
 	var hov: StyleBoxFlat
 	var prs: StyleBoxFlat
@@ -373,6 +379,8 @@ static func style_gold_btn(b: Button) -> void:
 
 ## Styles a parchment/rosewood filter chip button (RefiningWindow / TalismanScreen).
 static func style_chip_btn(b: Button, active: bool, font_sz: int = 14) -> void:
+	if b != null and not b.has_meta(&"ui_audio_cue"):
+		b.set_meta(&"ui_audio_cue", "tab_switch")
 	var norm := sb(
 		ROSEWOOD_BG if active else Illustrated.PAPER_TILE,
 		Illustrated.BRASS if active else Illustrated.BRASS_DIM,
@@ -389,6 +397,29 @@ static func style_chip_btn(b: Button, active: bool, font_sz: int = 14) -> void:
 	apply_btn_styles(
 		b, norm, hov, norm, null, true, {"all": Illustrated.BONE if active else Illustrated.INK}, font_sz, hov
 	)
+
+
+## Sets the UI audio cue metadata (`&"ui_audio_cue"`) read by [AudioCueRouter] when [param ctrl] is activated.
+static func set_ui_audio_cue(ctrl: Control, cue_id: String) -> void:
+	if ctrl == null:
+		return
+	var clean: String = cue_id.strip_edges()
+	if clean == "":
+		if ctrl.has_meta(&"ui_audio_cue"):
+			ctrl.remove_meta(&"ui_audio_cue")
+	else:
+		ctrl.set_meta(&"ui_audio_cue", clean)
+
+
+## Marks [param ctrl] with `&"ui_audio_silent"` so [AudioCueRouter] skips generic button_click playback
+## (for example on top-level window openers/closers that play `window_open` or `window_close`).
+static func set_ui_audio_silent(ctrl: Control, silent: bool = true) -> void:
+	if ctrl == null:
+		return
+	if silent:
+		ctrl.set_meta(&"ui_audio_silent", true)
+	elif ctrl.has_meta(&"ui_audio_silent"):
+		ctrl.remove_meta(&"ui_audio_silent")
 
 
 ## Applies a compact dictionary of common [Control] properties (`min`, `sfh`, `sfv`, `mf`, `fm`, `a11y`, `tip`,

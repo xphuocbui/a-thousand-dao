@@ -173,6 +173,8 @@ var _sel: int = -1
 var _card_id: int = -2
 var _card_pinned: bool = false
 var _card_anchor_at: Vector2 = Vector2.ZERO
+var _prev_open_ids: Dictionary = {}  # node_id -> true for local allocation celebration burst diffing
+var _prev_mastery_count: int = -1  # committed mastery count for celebration burst diffing
 var _matches: Array = []
 var _match_at: int = -1
 var _search_filter: String = SEARCH_FILTER_ALL
@@ -552,6 +554,7 @@ func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 	if _active_tab == TAB_DAO_DO:
 		_ensure_main_canvas_setup()
 	_refresh_state()
+	_maybe_play_allocate_vfx(open, Dictionary(v.get("masteries", {})))
 	_sync_tab_visibility()
 	_update_minimap_size()
 	_build_bar()
@@ -727,6 +730,9 @@ func reset_session() -> void:
 	_sel = -1
 	_card_id = -2
 	_card_pinned = false
+	_prev_open_ids.clear()
+	_prev_mastery_count = -1
+	NonCombatVfxFx.cleanup_vfx_in(self)
 	_matches.clear()
 	_match_at = -1
 	_search_filter = SEARCH_FILTER_ALL
@@ -2329,6 +2335,51 @@ func _style_wood_buttons(root_ctl: Control) -> void:
 			)
 
 
+func _exit_tree() -> void:
+	NonCombatVfxFx.cleanup_vfx_in(self)
+
+
+func _maybe_play_allocate_vfx(open: Array, masteries: Dictionary) -> void:
+	var cur_open: Dictionary = {}
+	for raw_id in open:
+		cur_open[int(raw_id)] = true
+	var cur_m_count: int = 0
+	for mk in masteries:
+		if str(masteries[mk]).strip_edges() != "":
+			cur_m_count += 1
+	var had_baseline: bool = not _prev_open_ids.is_empty() or _prev_mastery_count >= 0
+	if had_baseline and _active_tab == TAB_DAO_DO and _holder != null and is_instance_valid(_holder):
+		var newly_opened: Array[int] = []
+		for nid in cur_open:
+			if not _prev_open_ids.has(nid):
+				newly_opened.append(int(nid))
+		var mastery_added: bool = _prev_mastery_count >= 0 and cur_m_count > _prev_mastery_count
+		if not newly_opened.is_empty() or mastery_added:
+			var focus_id: int = -1
+			var is_major: bool = mastery_added
+			for nid in newly_opened:
+				var k: String = str(tree.node(nid).get("kind", "")) if tree != null else ""
+				if k == "keystone":
+					focus_id = nid
+					is_major = true
+					break
+				if k == "notable" and (focus_id < 0 or not is_major):
+					focus_id = nid
+					is_major = true
+				elif focus_id < 0:
+					focus_id = nid
+			var center_norm := Vector2(0.50, 0.50)
+			var hs: Vector2 = _holder.size
+			if focus_id >= 0 and _canvas_initialized and hs.x > 40.0 and hs.y > 40.0:
+				var sp: Vector2 = _canvas.screen_pos_of(focus_id)
+				center_norm = Vector2(clampf(sp.x / hs.x, 0.12, 0.88), clampf(sp.y / hs.y, 0.12, 0.88))
+			NonCombatVfxFx.play_dao_do_allocate_vfx(
+				_holder, _W.is_reduced_motion(reduced_motion), center_norm, is_major
+			)
+	_prev_open_ids = cur_open
+	_prev_mastery_count = cur_m_count
+
+
 func _floating_area() -> Vector2:
 	if _holder != null and is_instance_valid(_holder) and _holder.size.x > 40.0 and _holder.size.y > 40.0:
 		return _holder.size
@@ -2340,44 +2391,69 @@ func _floating_area() -> Vector2:
 	return Vector2(1280.0, 640.0)
 
 
-func _present_card(at: Vector2) -> void:
-	_card_anchor_at = at
+func _card_inner_width() -> float:
+	var area: Vector2 = _floating_area()
+	var card_w: float = clampf(CARD_WIDTH, 260.0, maxf(260.0, area.x - CARD_MARGIN * 2.0))
+	return maxf(200.0, card_w - 24.0)
+
+
+func _lock_card_wrapped_labels(inner_w: float) -> void:
+	for child in _card_box.get_children():
+		if child is Label and (child as Label).autowrap_mode != TextServer.AUTOWRAP_OFF:
+			var lbl := child as Label
+			lbl.custom_minimum_size.x = inner_w
+			lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		elif child is Control and child.name == "CardHeaderRow":
+			var hdr_w: float = maxf(120.0, inner_w - 34.0)
+			for sub in child.get_children():
+				if sub is Label and (sub as Label).autowrap_mode != TextServer.AUTOWRAP_OFF:
+					(sub as Label).custom_minimum_size.x = hdr_w
+					(sub as Label).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		elif child is Control and child.name == "RefundActionBox":
+			for sub in child.get_children():
+				if sub is Label and (sub as Label).autowrap_mode != TextServer.AUTOWRAP_OFF:
+					(sub as Label).custom_minimum_size.x = inner_w
+					(sub as Label).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+
+
+func _fit_and_place_card(at: Vector2) -> void:
 	var area: Vector2 = _floating_area()
 	var card_w: float = clampf(CARD_WIDTH, 260.0, maxf(260.0, area.x - CARD_MARGIN * 2.0))
 	var max_h: float = maxf(140.0, area.y - CARD_MARGIN * 2.0)
 	var inner_w: float = maxf(200.0, card_w - 24.0)
+	_lock_card_wrapped_labels(inner_w)
 	_card.custom_minimum_size = Vector2(card_w, 0.0)
 	_card.size = Vector2(card_w, 0.0)
+	_card_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_card_scroll.custom_minimum_size = Vector2(inner_w, 0.0)
 	_card_scroll.size = Vector2(inner_w, 0.0)
 	_card_box.custom_minimum_size = Vector2(inner_w, 0.0)
 	_card_box.size = Vector2(inner_w, 0.0)
 	_card_box.reset_size()
+	_card_box.update_minimum_size()
 	var content_h: float = _card_box.get_combined_minimum_size().y
+	var needs_scroll: bool = content_h + 24.0 > max_h + 0.5
 	var card_h: float = clampf(content_h + 24.0, 48.0, max_h)
+	_card_scroll.vertical_scroll_mode = (
+		ScrollContainer.SCROLL_MODE_AUTO if needs_scroll else ScrollContainer.SCROLL_MODE_DISABLED
+	)
 	_card_scroll.custom_minimum_size = Vector2(inner_w, maxf(24.0, card_h - 24.0))
 	_card.custom_minimum_size = Vector2(card_w, card_h)
 	_card.size = Vector2(card_w, card_h)
-	_card.visible = true
 	_position_floating_panel(_card, at, Vector2(22, 18), Vector2(card_w, card_h))
+
+
+func _present_card(at: Vector2) -> void:
+	_card_anchor_at = at
+	_card.visible = true
+	_fit_and_place_card(at)
 	_reposition_card.call_deferred(at)
 
 
 func _reposition_card(at: Vector2) -> void:
 	if not _card.visible or not is_inside_tree():
 		return
-	var area: Vector2 = _floating_area()
-	var card_w: float = clampf(CARD_WIDTH, 260.0, maxf(260.0, area.x - CARD_MARGIN * 2.0))
-	var max_h: float = maxf(140.0, area.y - CARD_MARGIN * 2.0)
-	var inner_w: float = maxf(200.0, card_w - 24.0)
-	_card_box.custom_minimum_size = Vector2(inner_w, 0.0)
-	_card_box.size = Vector2(inner_w, 0.0)
-	var content_h: float = _card_box.get_combined_minimum_size().y
-	var card_h: float = clampf(content_h + 24.0, 48.0, max_h)
-	_card_scroll.custom_minimum_size = Vector2(inner_w, maxf(24.0, card_h - 24.0))
-	_card.custom_minimum_size = Vector2(card_w, card_h)
-	_card.size = Vector2(card_w, card_h)
-	_position_floating_panel(_card, at, Vector2(22, 18), Vector2(card_w, card_h))
+	_fit_and_place_card(at)
 
 
 func _position_floating_panel(
@@ -2689,7 +2765,8 @@ func _show_card(id: int, at: Vector2) -> void:
 
 func _card_label(text: String, col: Color, px: int) -> void:
 	var l := _W.wlbl(_card_box, text, px, col, &"", "", true)
-	_W.ctl(l, {"mf": Control.MOUSE_FILTER_IGNORE})
+	l.custom_minimum_size.x = _card_inner_width()
+	_W.ctl(l, {"sfh": Control.SIZE_EXPAND_FILL, "mf": Control.MOUSE_FILTER_IGNORE})
 
 
 ## Formats a point count with proper singular/plural wording via [method Loc.tn].

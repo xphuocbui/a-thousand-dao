@@ -33,6 +33,10 @@ signal mercy_chosen(kill: bool)
 const MODAL_WIDTH := 720.0
 const BODY_WIDTH := 660.0
 const BODY_MIN_HEIGHT := 56.0
+const TALL_VIEWPORT_H := 900.0
+const BODY_MIN_LINES_WIDE := 5
+const BODY_PAD_Y := 14.0
+const BODY_DEFAULT_LINE_H := 23.0
 const BODY_MAX_HEIGHT_1080 := 420.0
 const BODY_MAX_HEIGHT_720 := 320.0
 const COMPACT_LAYOUT_H := 780.0
@@ -42,7 +46,7 @@ const SCENE_BANNER_HEIGHT := 120.0
 const SCENE_BANNER_HEIGHT_COMPACT := 96.0
 ## The choice stack scrolls inside its own container once it is taller than this share of the viewport.
 const BUTTONS_MAX_VIEWPORT_FRACTION := 0.45
-const BUTTONS_MAX_VIEWPORT_FRACTION_WIDE := 0.60
+const BUTTONS_MAX_VIEWPORT_FRACTION_WIDE := 0.52
 const _EXTERNAL_BAR_NAMES := ["EventTalismanBar", "EventPrepOverrideBar"]
 
 ## True while the window shows a blocking event or mercy card, false for a non-blocking summary.
@@ -209,6 +213,7 @@ func _init() -> void:
 	)
 	_UI.style_scrollbar(_scroll.get_v_scroll_bar())
 	well.add_child(_scroll)
+	_UI.add_scroll_fade(_scroll, Illustrated.PAPER)
 	_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_content.add_theme_constant_override(&"separation", 8)
 	_scroll.add_child(_content)
@@ -301,8 +306,23 @@ func _input(event: InputEvent) -> void:
 				if vp != null:
 					vp.set_input_as_handled()
 			return
+	elif showing_event and showing_mercy and _last_mode == "mercy":
+		# FP-34: 1 = Spare, 2 = Execute on post-duel Mercy decision modal.
+		var mercy_btn_name: String = ""
+		if key in [KEY_1, KEY_KP_1]:
+			mercy_btn_name = "MercySpare"
+		elif key in [KEY_2, KEY_KP_2]:
+			mercy_btn_name = "MercyKill"
+		if mercy_btn_name != "":
+			var mercy_btn: Button = _buttons.find_child(mercy_btn_name, true, false) as Button
+			if mercy_btn != null and mercy_btn.visible:
+				if not mercy_btn.disabled:
+					mercy_btn.pressed.emit()
+				if vp != null:
+					vp.set_input_as_handled()
+			return
 	elif not showing_event and not showing_mercy and _last_mode == "summary":
-		if key in [KEY_ENTER, KEY_KP_ENTER]:
+		if key in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
 			var cont_btn: Button = _buttons.find_child("ContinueButton", true, false) as Button
 			if cont_btn != null and cont_btn.visible and not cont_btn.disabled:
 				cont_btn.pressed.emit()
@@ -595,6 +615,28 @@ func fit_height(layout_h: float = 0.0) -> void:
 	var scene_h: float = (_scene_banner.get_combined_minimum_size().y + 8.0) if _scene_banner.visible else 0.0
 	var header_h: float = maxf(54.0, _header_banner.get_combined_minimum_size().y) + 8.0
 	var chrome_budget: float = maxf(190.0, header_h + scene_h + 76.0)
+	var body_laid_out: bool = _body.size.x >= BODY_WIDTH * 0.7
+	var body_content_h: float = float(_body.get_content_height()) if body_laid_out else 0.0
+	var parsed: String = _body.get_parsed_text()
+	var est_h: float = _estimate_body_height(parsed if parsed != "" else _body.text)
+	var prose_h: float = body_content_h if body_content_h > 0.0 else est_h
+	var extra_h: float = 0.0
+	if _check_banner.visible:
+		extra_h += _check_banner.get_combined_minimum_size().y + 8.0
+	if _effects_box.visible:
+		extra_h += maxf(_effects_box.get_combined_minimum_size().y, 160.0 if showing_mercy else 0.0) + 8.0
+	var content_h: float = prose_h + extra_h
+	if body_laid_out and _content.size.x >= BODY_WIDTH * 0.7:
+		content_h = maxf(content_h, _content.get_combined_minimum_size().y)
+	var line_h: float = _body_line_height()
+	# FP-38: reserve at least 5 full lines for BodyScroll on >= 900p viewports when prose has that many lines,
+	# while keeping short 1-3 line summaries snug with zero empty parchment void.
+	var wide_floor_h: float = (
+		maxf(BODY_MIN_HEIGHT, float(BODY_MIN_LINES_WIDE) * line_h + BODY_PAD_Y)
+		if vh >= TALL_VIEWPORT_H
+		else BODY_MIN_HEIGHT
+	)
+	var body_floor_h: float = clampf(content_h + BODY_PAD_Y, BODY_MIN_HEIGHT, wide_floor_h)
 	# Rich special-branch cards are far taller than one row: measure the real stack once laid out, and bound it so
 	# short events wrap snugly without blank bottom voids while long stacks scroll cleanly inside ButtonsScroll.
 	var btns_laid_out: bool = _buttons.size.x >= BODY_WIDTH * 0.7
@@ -609,33 +651,27 @@ func fit_height(layout_h: float = 0.0) -> void:
 	)
 	var scroll_cap: float = minf(
 		vh * btn_frac,
-		maxf(140.0, safe_vh - chrome_budget - BODY_MIN_HEIGHT - bars_h)
+		maxf(140.0, safe_vh - chrome_budget - body_floor_h - bars_h)
 	)
 	var buttons_h: float = minf(buttons_full_h, scroll_cap)
 	_buttons_scroll.custom_minimum_size = Vector2(BODY_WIDTH, buttons_h)
 	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	var cap: float = BODY_MAX_HEIGHT_720 if vh <= COMPACT_LAYOUT_H else BODY_MAX_HEIGHT_1080
 	var max_h: float = clampf(safe_vh - chrome_budget - buttons_h - bars_h, BODY_MIN_HEIGHT, cap)
-	var body_laid_out: bool = _body.size.x >= BODY_WIDTH * 0.7
-	var body_content_h: float = float(_body.get_content_height()) if body_laid_out else 0.0
-	var parsed: String = _body.get_parsed_text()
-	var est_h: float = _estimate_body_height(parsed if parsed != "" else _body.text)
-	var content_h: float = body_content_h if body_content_h > 0.0 else est_h
-	if _check_banner.visible:
-		content_h += _check_banner.get_combined_minimum_size().y + 8.0
-	if _effects_box.visible:
-		content_h += maxf(_effects_box.get_combined_minimum_size().y, 160.0 if showing_mercy else 0.0) + 8.0
-	if body_laid_out and _content.size.x >= BODY_WIDTH * 0.7:
-		content_h = maxf(content_h, _content.get_combined_minimum_size().y)
 	var target_h: float = clampf(content_h + 24.0, BODY_MIN_HEIGHT, max_h)
+	if content_h + BODY_PAD_Y > target_h:
+		target_h = _snap_body_scroll_height(target_h, max_h, extra_h, line_h, vh)
 	_scroll.custom_minimum_size = Vector2(BODY_WIDTH, target_h)
-	# Overflow safety guard: trim BodyScroll first so choices #1-#4 stay unclipped, then ButtonsScroll only if needed.
+	# Overflow safety guard: trim BodyScroll only down to body_floor_h first so >= 5 prose lines survive at >= 900p,
+	# then ButtonsScroll down to 110px, then BodyScroll to BODY_MIN_HEIGHT only on very cramped viewports.
 	var total_h: float = get_combined_minimum_size().y
 	if total_h > safe_vh:
 		var excess: float = total_h - safe_vh
-		var body_trim: float = minf(excess, maxf(0.0, target_h - BODY_MIN_HEIGHT))
+		var body_trim: float = minf(excess, maxf(0.0, target_h - body_floor_h))
 		if body_trim > 0.0:
 			target_h -= body_trim
+			if content_h + BODY_PAD_Y > target_h:
+				target_h = _snap_body_scroll_height(target_h, target_h, extra_h, line_h, vh)
 			_scroll.custom_minimum_size = Vector2(BODY_WIDTH, target_h)
 			excess -= body_trim
 		if excess > 0.0:
@@ -643,12 +679,46 @@ func fit_height(layout_h: float = 0.0) -> void:
 			if btn_trim > 0.0:
 				buttons_h -= btn_trim
 				_buttons_scroll.custom_minimum_size = Vector2(BODY_WIDTH, buttons_h)
+				excess -= btn_trim
+		if excess > 0.0:
+			var deep_trim: float = minf(excess, maxf(0.0, target_h - BODY_MIN_HEIGHT))
+			if deep_trim > 0.0:
+				target_h -= deep_trim
+				if content_h + BODY_PAD_Y > target_h:
+					target_h = _snap_body_scroll_height(target_h, target_h, extra_h, line_h, vh)
+				_scroll.custom_minimum_size = Vector2(BODY_WIDTH, target_h)
 	# Clamp modal height snugly to minf(needed_h, safe_vh) so short events never leave a tall empty parchment void.
 	custom_minimum_size = Vector2(MODAL_WIDTH, 0.0)
 	reset_size()
 	var parent_c: Container = get_parent() as Container
 	if parent_c != null:
 		parent_c.queue_sort()
+	_UI.sync_scroll_fade(_scroll)
+	_UI.sync_scroll_fade.call_deferred(_scroll)
+
+
+func _body_line_height() -> float:
+	if _body == null:
+		return BODY_DEFAULT_LINE_H
+	var font: Font = _body.get_theme_font(&"normal_font")
+	var fsize: int = _body.get_theme_font_size(&"normal_font_size")
+	if fsize <= 0:
+		fsize = 15
+	var line_sep: float = float(maxi(0, _body.get_theme_constant(&"line_separation")))
+	var h: float = (font.get_height(fsize) + line_sep) if font != null else 0.0
+	return h if h >= 18.0 else BODY_DEFAULT_LINE_H
+
+
+static func _snap_body_scroll_height(
+	target_h: float, max_h: float, extra_h: float, line_h: float, vh: float
+) -> float:
+	var safe_lh: float = maxf(18.0, line_h)
+	var avail_prose: float = maxf(safe_lh, target_h - extra_h - BODY_PAD_Y)
+	var whole_lines: int = maxi(1, int(floor(avail_prose / safe_lh)))
+	if vh >= TALL_VIEWPORT_H and extra_h <= 0.0:
+		var max_lines: int = maxi(1, int(floor(maxf(safe_lh, max_h - BODY_PAD_Y) / safe_lh)))
+		whole_lines = maxi(whole_lines, mini(BODY_MIN_LINES_WIDE, max_lines))
+	return clampf(float(whole_lines) * safe_lh + extra_h + BODY_PAD_Y, BODY_MIN_HEIGHT, maxf(BODY_MIN_HEIGHT, max_h))
 
 
 ## Schedules a single deferred [method fit_height] pass for the current frame, coalescing duplicate calls.

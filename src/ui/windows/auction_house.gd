@@ -57,6 +57,12 @@ var _custom_bid_spin: SpinBox = null
 var _first_focus_ctl: Control = null
 var _first_inspect_ctl: Control = null
 var _bidder_rows: Array[PanelContainer] = []
+var _starred_lots: Dictionary = {}  # lot_id -> true (FP-75 Star / Watch lots)
+var _skipping_to_starred: bool = false
+var _skip_step_queued: bool = false
+var _lot_search_text: String = ""
+var _lot_search_input: LineEdit = null
+var _manifest_rows_box: VBoxContainer = null
 
 
 func _init() -> void:
@@ -72,11 +78,15 @@ func _init() -> void:
 
 
 func _exit_tree() -> void:
+	_skipping_to_starred = false
+	_skip_step_queued = false
 	NonCombatVfxFx.cleanup_vfx_in(self)
 
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_VISIBILITY_CHANGED and (not visible or (is_inside_tree() and not is_visible_in_tree())):
+		_skipping_to_starred = false
+		_skip_step_queued = false
 		NonCombatVfxFx.cleanup_vfx_in(self)
 
 
@@ -203,9 +213,12 @@ func refresh_locale() -> void:
 ## Consumes the result of a turn-stepped auction_bid / auction_pass action from MapScreen.
 ## Enters Lot Settled (A3s) on lot_settled, or updates assertive Outbid banner on rival raise.
 func on_step_result(_action: String, result: Dictionary) -> void:
+	_skip_step_queued = false
 	_leave_confirm_open = false
 	_leaving_pending = false
 	if not bool(result.get("ok", false)):
+		_skipping_to_starred = false
+		_skip_step_queued = false
 		var err_s: String = str(result.get("message", _t("ui.auction.bid_refused")))
 		_banner_text = err_s
 		_banner_is_alert = true
@@ -245,6 +258,8 @@ func on_step_result(_action: String, result: Dictionary) -> void:
 		if player_won_lot:
 			play_auction_win_vfx()
 		title_changed.emit()
+		if _skipping_to_starred:
+			advance_after_lot_settled.call_deferred()
 		return
 	var npc_resp: Variant = result.get("npc_response", null)
 	if npc_resp is Dictionary and not (npc_resp as Dictionary).is_empty():
@@ -267,6 +282,7 @@ func on_step_result(_action: String, result: Dictionary) -> void:
 		_banner_is_alert = false
 	_rebuild()
 	title_changed.emit()
+	_maybe_step_skip_to_starred()
 
 
 ## Advances from Lot Settled (A3s) to the next pending lot or Auction Concluded (A3f).
@@ -284,6 +300,125 @@ func advance_after_lot_settled() -> void:
 		_announce_assertive(_banner_text)
 	_rebuild()
 	title_changed.emit()
+	_maybe_step_skip_to_starred()
+
+
+## True when lot [param lot_id] is starred/watched by the player (FP-75).
+func is_lot_starred(lot_id: String) -> bool:
+	return lot_id != "" and bool(_starred_lots.get(lot_id, false))
+
+
+## Toggles the Star / Watch bookmark on auction lot [param lot_id] (FP-75).
+func toggle_star_lot(lot_id: String) -> void:
+	if lot_id == "":
+		return
+	if _starred_lots.has(lot_id):
+		_starred_lots.erase(lot_id)
+	else:
+		_starred_lots[lot_id] = true
+	if _skipping_to_starred and (is_current_lot_starred(view) or not has_upcoming_starred_lot(view)):
+		_cancel_skip_to_starred()
+	_rebuild()
+
+
+## True when the currently active lot in [param v] is starred (FP-75).
+func is_current_lot_starred(v: Dictionary = view) -> bool:
+	var cur_lot: Dictionary = _active_lot(v)
+	if cur_lot.is_empty():
+		return false
+	var cur_idx: int = int(Dictionary(v.get("live_state", {})).get("lot_idx", 0))
+	return is_lot_starred(_lot_key(cur_lot, cur_idx))
+
+
+func _cancel_skip_to_starred() -> void:
+	_skipping_to_starred = false
+	_skip_step_queued = false
+
+
+## True when any upcoming (strictly after current active lot) pending lot in [param v] is starred (FP-75).
+func has_upcoming_starred_lot(v: Dictionary = view) -> bool:
+	var lots: Array = Array(v.get("lots", []))
+	var cur_idx: int = int(Dictionary(v.get("live_state", {})).get("lot_idx", 0))
+	for i in range(cur_idx + 1, lots.size()):
+		if not (lots[i] is Dictionary):
+			continue
+		var ld: Dictionary = lots[i] as Dictionary
+		if str(ld.get("status", "pending")) != "pending":
+			continue
+		if is_lot_starred(_lot_key(ld, i)):
+			return true
+	return false
+
+
+## Begins auto-passing unstarred lots until the next starred lot opens for bidding (FP-75).
+func start_skip_to_starred() -> void:
+	if (
+		locked
+		or _phase != "bidding"
+		or _skipping_to_starred
+		or _skip_step_queued
+		or is_current_lot_starred(view)
+		or not has_upcoming_starred_lot(view)
+	):
+		return
+	_skipping_to_starred = true
+	_rebuild()
+	_maybe_step_skip_to_starred()
+
+
+## Cancels an active Skip-to-Starred auto-pass sequence.
+func stop_skip_to_starred() -> void:
+	if not _skipping_to_starred and not _skip_step_queued:
+		return
+	_skipping_to_starred = false
+	_skip_step_queued = false
+	_rebuild()
+
+
+static func _lot_key(lot: Dictionary, idx: int) -> String:
+	var lid: String = str(lot.get("lot_id", lot.get("id", "")))
+	if lid != "":
+		return lid
+	var iid: String = str(lot.get("item_id", ""))
+	return iid if iid != "" else ("lot_%d" % (idx + 1))
+
+
+func _maybe_step_skip_to_starred() -> void:
+	if not _skipping_to_starred or _skip_step_queued:
+		return
+	if locked or _leave_confirm_open or _phase != "bidding" or str(view.get("status", "")) != "open":
+		_skipping_to_starred = false
+		_skip_step_queued = false
+		return
+	var cur_idx: int = int(Dictionary(view.get("live_state", {})).get("lot_idx", 0))
+	var cur_lot: Dictionary = _active_lot(view)
+	if cur_lot.is_empty():
+		_skipping_to_starred = false
+		_skip_step_queued = false
+		return
+	if is_lot_starred(_lot_key(cur_lot, cur_idx)):
+		_skipping_to_starred = false
+		_skip_step_queued = false
+		_rebuild()
+		return
+	if not has_upcoming_starred_lot(view):
+		_skipping_to_starred = false
+		_skip_step_queued = false
+		_rebuild()
+		return
+	_skip_step_queued = true
+	_emit_skip_pass.call_deferred()
+
+
+func _emit_skip_pass() -> void:
+	if not _skipping_to_starred or not _skip_step_queued:
+		_skip_step_queued = false
+		return
+	if locked or _leave_confirm_open or _phase != "bidding" or str(view.get("status", "")) != "open":
+		_skipping_to_starred = false
+		_skip_step_queued = false
+		return
+	action_requested.emit("auction_pass", [_auction_id])
 
 
 ## FullScreenHost leave contract (AC-2, AC-UX-MK-11):
@@ -292,6 +427,8 @@ func advance_after_lot_settled() -> void:
 func ask_leave() -> bool:
 	if _phase == "concluded" or str(view.get("status", "")) != "open":
 		return false
+	_skipping_to_starred = false
+	_skip_step_queued = false
 	_leave_confirm_open = true
 	_announce_assertive(_t("ui.auction.confirm_leaving_the_auction_early_remaining"))
 	_rebuild()
@@ -331,6 +468,12 @@ func reset_session() -> void:
 	_first_focus_ctl = null
 	_first_inspect_ctl = null
 	_bidder_rows.clear()
+	_starred_lots.clear()
+	_skipping_to_starred = false
+	_skip_step_queued = false
+	_lot_search_text = ""
+	_lot_search_input = null
+	_manifest_rows_box = null
 	super.reset_session()
 
 
@@ -340,6 +483,10 @@ func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 	if next_id != _auction_id:
 		NonCombatVfxFx.cleanup_vfx_in(self)
 		_auction_id = next_id
+		_starred_lots.clear()
+		_skipping_to_starred = false
+		_skip_step_queued = false
+		_lot_search_text = ""
 		_leave_confirm_open = false
 		_leaving_pending = false
 		_inspect_mode = false
@@ -426,6 +573,8 @@ func _build() -> void:
 	_custom_bid_spin = null
 	_first_focus_ctl = null
 	_first_inspect_ctl = null
+	_lot_search_input = null
+	_manifest_rows_box = null
 	_bidder_rows.clear()
 	add_theme_constant_override(&"separation", 4 if compact else 6)
 	header.add_theme_constant_override(&"separation", 4 if compact else 6)
@@ -881,7 +1030,11 @@ func _build_live_bidding_view(v: Dictionary, ground_col: VBoxContainer) -> void:
 			use_gold
 		)
 		_set_btn_icon(ob, "lt", 16)
-		ob.pressed.connect(func(): action_requested.emit("auction_bid", [_auction_id, reserve]))
+		ob.pressed.connect(
+			func():
+				_cancel_skip_to_starred()
+				action_requested.emit("auction_bid", [_auction_id, reserve])
+		)
 		if not _leave_confirm_open and open_why == "":
 			_first_focus_ctl = ob
 	elif not is_consignor:
@@ -902,7 +1055,11 @@ func _build_live_bidding_view(v: Dictionary, ground_col: VBoxContainer) -> void:
 			use_gold
 		)
 		_set_btn_icon(mb, "lt", 16)
-		mb.pressed.connect(func(): action_requested.emit("auction_bid", [_auction_id, next_min]))
+		mb.pressed.connect(
+			func():
+				_cancel_skip_to_starred()
+				action_requested.emit("auction_bid", [_auction_id, next_min])
+		)
 		if not _leave_confirm_open and min_why == "":
 			_first_focus_ctl = mb
 
@@ -925,13 +1082,20 @@ func _build_live_bidding_view(v: Dictionary, ground_col: VBoxContainer) -> void:
 	var cle: LineEdit = cspin.get_line_edit()
 	if cle != null:
 		cle.add_theme_font_size_override(&"font_size", 16)
-	cspin.value_changed.connect(func(val: float): _custom_bid_amt = int(roundf(val)))
+	cspin.value_changed.connect(
+		func(val: float):
+			_custom_bid_amt = int(roundf(val))
+			if _skipping_to_starred:
+				_cancel_skip_to_starred()
+	)
 	btn_flow.add_child(cspin)
 	_custom_bid_spin = cspin
 	var custom_why: String = _bid_disabled_reason(is_consignor, leader_id == player_id, spendable, next_min, false)
 	var cb: Button = _make_action_btn(_t("ui.auction.place_custom_bid"), "CustomBidBtn", btn_flow, custom_why, false)
 	cb.pressed.connect(
-		func(): action_requested.emit("auction_bid", [_auction_id, maxi(next_min, int(roundf(cspin.value)))])
+		func():
+			_cancel_skip_to_starred()
+			action_requested.emit("auction_bid", [_auction_id, maxi(next_min, int(roundf(cspin.value)))])
 	)
 
 	# All-In Bid (enabled STRICTLY when current_bid < spendable < current_bid + step)
@@ -949,19 +1113,129 @@ func _build_live_bidding_view(v: Dictionary, ground_col: VBoxContainer) -> void:
 	)
 	var aib: Button = _make_action_btn(aib_text, "AllInBidBtn", btn_flow, all_in_why, false)
 	_set_btn_icon(aib, "lt", 16)
-	aib.pressed.connect(func(): action_requested.emit("auction_bid", [_auction_id, spendable]))
+	aib.pressed.connect(
+		func():
+			_cancel_skip_to_starred()
+			action_requested.emit("auction_bid", [_auction_id, spendable])
+	)
 
 	# Pass Lot / Watch & Advance Lot (primary gold ONLY if no bid button is primary gold!)
 	var pass_why: String = _t("ui.window.locked_event_waits") if locked else ""
 	var pass_lbl: String = _t("ui.auction.watch_advance_lot") if is_consignor else _t("ui.auction.pass_lot")
 	var pass_gold: bool = (not primary_assigned) and pass_why == "" and not _leave_confirm_open
 	var pb: Button = _make_action_btn(pass_lbl, "PassLotBtn", btn_flow, pass_why, pass_gold)
-	pb.pressed.connect(func(): action_requested.emit("auction_pass", [_auction_id]))
+	pb.pressed.connect(
+		func():
+			_cancel_skip_to_starred()
+			action_requested.emit("auction_pass", [_auction_id])
+	)
 	if _first_focus_ctl == null and not _leave_confirm_open and pass_why == "":
 		_first_focus_ctl = pb
 
+	# FP-75: Skip to Next Starred Lot button (auto-passes unstarred lots cleanly)
+	var cur_starred: bool = is_current_lot_starred(v)
+	var has_up_star: bool = has_upcoming_starred_lot(v)
+	var skip_why: String = (
+		_t("ui.window.locked_event_waits")
+		if locked
+		else ("" if (_skipping_to_starred or (has_up_star and not cur_starred)) else _t("ui.auction.skip_to_starred_tip"))
+	)
+	var skip_lbl: String = (
+		_t("ui.auction.skipping_to_starred") if _skipping_to_starred else ("★ " + _t("ui.auction.skip_to_starred"))
+	)
+	var skip_b: Button = _make_action_btn(skip_lbl, "SkipToStarredBtn", btn_flow, skip_why, false)
+	TooltipLayer.set_tip(skip_b, {"title": _t("ui.auction.skip_to_starred"), "summary": _t("ui.auction.skip_to_starred_tip")})
+	if _skipping_to_starred:
+		skip_b.pressed.connect(stop_skip_to_starred)
+	else:
+		skip_b.pressed.connect(start_skip_to_starred)
+
+	# FP-42 + FP-75: Searchable Upcoming Lots Manifest with per-lot Star / Watch toggles
+	_build_lots_manifest(ground_col, v, int(ls.get("lot_idx", 0)))
+
 	# --- A6 Collapsible Newest-First Lot Bidding Log ---
 	_build_bid_log(ground_col, Array(ls.get("log", [])), player_id)
+
+
+func _build_lots_manifest(ground_col: VBoxContainer, v: Dictionary, active_idx: int) -> void:
+	var lots: Array = Array(v.get("lots", []))
+	if lots.size() <= 1:
+		return
+	var sec: VBoxContainer = Illustrated.inset(
+		ground_col,
+		"%s (%d)" % [_t("ui.auction.lot"), lots.size()],
+		true,
+		"sym_scroll"
+	)
+	sec.get_parent().name = "AuctionLotsManifest"
+	sec.add_theme_constant_override(&"separation", 4)
+	var s_ed := LineEdit.new()
+	s_ed.name = "AuctionLotSearch"
+	s_ed.placeholder_text = _t("ui.auction.search_lots")
+	s_ed.text = _lot_search_text
+	s_ed.clear_button_enabled = true
+	s_ed.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	s_ed.custom_minimum_size = Vector2(140, 28)
+	s_ed.text_changed.connect(
+		func(txt: String):
+			_lot_search_text = txt
+			_apply_manifest_filter()
+	)
+	sec.add_child(s_ed)
+	_lot_search_input = s_ed
+	var flow := _UI.vbox(sec, 3, "AuctionManifestRows")
+	_manifest_rows_box = flow
+	for i in lots.size():
+		if not (lots[i] is Dictionary):
+			continue
+		var ld: Dictionary = lots[i] as Dictionary
+		var lname: String = str(ld.get("name", ld.get("item_id", "Lot %d" % (i + 1))))
+		var lkind: String = str(ld.get("kind", ""))
+		var lkey: String = _lot_key(ld, i)
+		var lstat: String = str(ld.get("status", "pending"))
+		var is_cur: bool = i == active_idx
+		var is_st: bool = is_lot_starred(lkey)
+		var r := _UI.hbox(flow, 6, "ManifestLotRow_%d" % (i + 1))
+		r.set_meta(&"search_hay", TextNorm.fold("%s %s %d" % [lname, lkind, i + 1]))
+		var lbl_s: String = "#%d · %s" % [i + 1, lname]
+		if is_cur:
+			lbl_s += "  ◀"
+		elif lstat != "pending":
+			lbl_s += " (%s)" % lstat
+		_UI.wlbl(
+			r,
+			lbl_s,
+			14,
+			_rarity_colour(int(ld.get("rarity", 1)), "paper") if lstat == "pending" else Color(Illustrated.INK, 0.62),
+			&"",
+			"",
+			true
+		)
+		if lstat == "pending" and i >= active_idx:
+			var star_btn := _UI.btn(
+				r,
+				("★ " + _t("ui.auction.starred_lot")) if is_st else ("☆ " + _t("ui.auction.star_lot")),
+				toggle_star_lot.bind(lkey),
+				"StarLotBtn_" + lkey,
+				&"",
+				Vector2(104, 28),
+				null,
+				false,
+				12
+			)
+			_UI.ctl(star_btn, {"toggle": true, "pressed": is_st})
+			_style_wood_button(star_btn, is_st)
+	_apply_manifest_filter()
+
+
+func _apply_manifest_filter() -> void:
+	if _manifest_rows_box == null or not is_instance_valid(_manifest_rows_box):
+		return
+	var q: String = TextNorm.fold(_lot_search_text.strip_edges())
+	for ch in _manifest_rows_box.get_children():
+		if ch is Control:
+			var hay: String = str(ch.get_meta(&"search_hay", ""))
+			(ch as Control).visible = q == "" or hay.contains(q)
 
 
 func _build_rival_bidder_row(
@@ -1512,6 +1786,13 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 	var owner_ctl: Control = get_viewport().gui_get_focus_owner() if get_viewport() != null else null
 	if event is InputEventKey and event.is_pressed() and not event.is_echo():
+		var ke := event as InputEventKey
+		if ke.ctrl_pressed and ke.physical_keycode == KEY_F:
+			if _lot_search_input != null and is_instance_valid(_lot_search_input):
+				_lot_search_input.grab_focus()
+				_lot_search_input.select_all()
+				get_viewport().set_input_as_handled()
+				return
 		if is_text_input_active(owner_ctl):
 			return
 	super._unhandled_input(event)

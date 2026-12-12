@@ -3378,6 +3378,10 @@ func active_ward_count(side: String) -> int:
 ## Registers the clipped Duel Scroll stage layer [Control] nodes scaled together by [method trigger_camera_focus].
 func set_camera_targets(targets: Array) -> void:
 	reset_camera_focus()
+	for old_t in _camera_targets:
+		if is_instance_valid(old_t):
+			old_t.offset_transform_position = Vector2.ZERO
+			old_t.offset_transform_enabled = false
 	_camera_targets.clear()
 	for raw_t in targets:
 		if raw_t is Control and is_instance_valid(raw_t):
@@ -11969,21 +11973,23 @@ func _play_mid_stage_clash(pos: Vector2, col_a: Color, col_b: Color, is_tier3: b
 	var reduced: bool = _effective_reduced_motion()
 	var white_gold := Color("#FFF6D8")
 	var shadow_c: Color = _COLOR_INK_BG
-	_spawn_flipbook_beat({
-		"path": FLIPBOOK_IMP_CLASH,
-		"cols": 4,
-		"rows": 4,
-		"duration_ms": 620 if is_tier3 else 500,
-		"size_px": 370.0 if is_tier3 else 270.0,
-		"max_size_px": maxf(320.0, _stage_size().y * 0.90),
-		"behind_portrait": false,
-		"keep_natural_color": not _colourblind,
-		"anchor_pos": pos,
-		"node_name": "VfxClashFlipbook",
-		"opacity": 0.64 if reduced else (0.96 if is_tier3 else 0.88),
-		"additive": true,
-	}, "A", 3 if is_tier3 else 2, white_gold, 0.0, 0.0)
-	_spawn_impact_bloom(pos, white_gold, _COLOR_IVORY, 220.0 if is_tier3 else 184.0, 0.0, _scale_beat_ms(280 if is_tier3 else 260), 0.46 if reduced else 0.94, 0.0, Vector2.ZERO, 6)
+	# FP-67 / SJ-12: no additive clash flipbook or bloom flash under reduced motion (calm ink rings only).
+	if not reduced:
+		_spawn_flipbook_beat({
+			"path": FLIPBOOK_IMP_CLASH,
+			"cols": 4,
+			"rows": 4,
+			"duration_ms": 620 if is_tier3 else 500,
+			"size_px": 370.0 if is_tier3 else 270.0,
+			"max_size_px": maxf(320.0, _stage_size().y * 0.90),
+			"behind_portrait": false,
+			"keep_natural_color": not _colourblind,
+			"anchor_pos": pos,
+			"node_name": "VfxClashFlipbook",
+			"opacity": 0.96 if is_tier3 else 0.88,
+			"additive": true,
+		}, "A", 3 if is_tier3 else 2, white_gold, 0.0, 0.0)
+		_spawn_impact_bloom(pos, white_gold, _COLOR_IVORY, 220.0 if is_tier3 else 184.0, 0.0, _scale_beat_ms(280 if is_tier3 else 260), 0.94, 0.0, Vector2.ZERO, 6)
 	_spawn_ink_ring(pos, pos, col_a, white_gold, 224.0 if is_tier3 else 168.0, 2.0, 0.068, 0.0, _scale_beat_ms(340 if is_tier3 else 320), 0.48 if reduced else 0.90)
 	_spawn_ink_ring(pos, pos, col_b, white_gold, 260.0 if is_tier3 else 198.0, 1.0, 0.056, 0.03, _scale_beat_ms(380 if is_tier3 else 360), 0.42 if reduced else 0.82)
 	if is_tier3:
@@ -14445,6 +14451,11 @@ func _refresh_ward_visual(side: String) -> void:
 		if total_active > 1 and wi != outer_idx:
 			var depth_from_outer: int = maxi(1, outer_idx - wi)
 			layer_op = clampf(0.86 - float(depth_from_outer - 1) * 0.05, 0.74, 0.86)
+		# FP-67 / SJ-12: taper the additive stack gently from 3 wards up (3 -> x0.92, 4 -> x0.84 on inner layers;
+		# the outermost shell keeps most of its edge) so stacked wards stay readable instead of washing out white.
+		if total_active >= 3:
+			var stack_taper: float = clampf(1.0 - 0.08 * float(total_active - 2), 0.78, 1.0)
+			layer_op *= (1.0 - (1.0 - stack_taper) * 0.4) if wi == outer_idx else stack_taper
 
 		mat.set_shader_parameter("angle_rad", 0.0 if eff_reduced else float(ls.get("angle_rad", 0.0)))
 		mat.set_shader_parameter("tint_color", tint_c)
@@ -16153,9 +16164,27 @@ func _apply_shake_sample() -> void:
 	var norm_t: float = clampf(1.0 - _shake_remaining / maxf(0.05, _shake_duration), 0.0, 1.0)
 	var amp: float = _shake_amplitude * exp(-norm_t * 3.2)
 	_shake_offset = Vector2(cos(_shake_phase) * amp, sin(_shake_phase * 1.37) * amp * 0.68)
+	if _effective_reduced_motion():
+		_shake_offset = Vector2.ZERO
+	_apply_shake_offset(_shake_offset)
+
+
+## FP-06 / SJ-04: moves every registered camera target (place backdrop, Domain layer, duel margins with the
+## portraits, ward barriers, VFX stage) by [param off] through the container-safe `offset_transform_position`, so
+## the whole Duel Scroll shakes as one and nothing drifts (the layout position is never touched). Falls back to the
+## captured `vfx_stage` base position when no camera targets are registered or the stage is not among them.
+func _apply_shake_offset(off: Vector2) -> void:
 	var stage: Control = _anchor_control("vfx_stage")
-	if stage != null and _stage_base_captured:
-		stage.position = _stage_base_pos + _shake_offset
+	var stage_in_targets: bool = false
+	for tgt in _camera_targets:
+		if not is_instance_valid(tgt):
+			continue
+		tgt.offset_transform_enabled = off != Vector2.ZERO
+		tgt.offset_transform_position = off
+		if tgt == stage:
+			stage_in_targets = true
+	if stage != null and _stage_base_captured and not stage_in_targets:
+		stage.position = _stage_base_pos + off
 
 
 func _reset_shake() -> void:
@@ -16164,9 +16193,7 @@ func _reset_shake() -> void:
 	_shake_amplitude = 0.0
 	_shake_phase = 0.0
 	_shake_offset = Vector2.ZERO
-	var stage: Control = _anchor_control("vfx_stage")
-	if stage != null and _stage_base_captured:
-		stage.position = _stage_base_pos
+	_apply_shake_offset(Vector2.ZERO)
 	_stage_base_captured = false
 
 

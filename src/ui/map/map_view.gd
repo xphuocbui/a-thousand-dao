@@ -1089,13 +1089,10 @@ func _draw_map() -> void:
 	var sc: float = tile_scale()
 	var map_rect := Rect2(_origin(), Vector2(_grid_size) * sc)
 	var terrain: bool = _terrain != null and _terrain.is_ready()
-	if terrain and not _terrain.is_painted():
-		draw_rect(Rect2(Vector2.ZERO, size), Color(_backdrop_far, 1.0 - w))
-	elif not terrain:
-		draw_rect(Rect2(Vector2.ZERO, size), _backdrop_far.lerp(_backdrop_near, w))
+	var painted: bool = terrain and _terrain.is_painted()
+	_draw_outer_paper_sea_backdrop(map_rect, w, terrain, painted)
 	var far: Texture2D = _far if _far != null else (_near if _near != null else _texture)
 	var near: Texture2D = _near if _near != null else far
-	var painted: bool = terrain and _terrain.is_painted()
 	if w < 1.0 and far != null and not painted:
 		draw_texture_rect(far, map_rect, false, Color(1, 1, 1, 1.0 - w) if terrain else Color.WHITE)
 	if w > 0.0 and near != null and not terrain:
@@ -1356,7 +1353,16 @@ func _draw_map() -> void:
 		for gc in _gp_layer.get_children():
 			if gc is Control and (gc as Control).visible:
 				_take_box(far_taken, Rect2((gc as Control).position, (gc as Control).size).grow(2.0))
-		_draw_far_landmark_names(ew, far_taken, font)
+		var visible_realm_names: Dictionary = {}
+		if pol > 0.05 and _region_font != null:
+			var orig_r: Vector2 = _origin()
+			for rplan in _ensure_realm_world_layout(_region_font):
+				var rname_u: String = str(rplan.get("name", "")).to_upper().strip_edges()
+				if rname_u != "":
+					visible_realm_names[rname_u] = true
+				var rwb: Rect2 = rplan.world_box
+				_take_box(far_taken, Rect2(rwb.position + orig_r, rwb.size).grow(4.0))
+		_draw_far_landmark_names(ew, far_taken, font, visible_realm_names)
 	if w >= 0.5:
 		var world_labels: Array = _ensure_place_label_world_layout(font)
 		var lbl_w: float = smoothstep(0.48, 0.72, w)
@@ -2726,9 +2732,11 @@ func _draw_province_names(_place_taken: Dictionary = {}) -> void:
 	if a <= 0.01 or not _borders_on:
 		return
 	var near_clear_px: float = float(_zcfg.get("province_name_clear_px", 12.0))
-	var wm_alpha: float = a * (0.94 if sc >= near_clear_px else 0.97)
-	var ink := Color(0.11, 0.06, 0.03, wm_alpha)
-	var halo := Color(0.98, 0.94, 0.84, 0.96 * wm_alpha)
+	var wm_alpha: float = a * (0.95 if sc >= near_clear_px else 0.98)
+	var ink := Color(0.08, 0.04, 0.02, minf(1.0, wm_alpha * 1.04))
+	var halo := Color(0.99, 0.96, 0.87, 0.98 * wm_alpha)
+	var wash_outer := Color(0.95, 0.90, 0.78, 0.34 * wm_alpha)
+	var wash_inner := Color(0.97, 0.93, 0.83, 0.24 * wm_alpha)
 	var built: Array = _ensure_province_name_world_layout(_region_font)
 	var orig: Vector2 = _origin()
 	var view := Rect2(Vector2(-120.0, -40.0), size + Vector2(240.0, 80.0))
@@ -2737,8 +2745,14 @@ func _draw_province_names(_place_taken: Dictionary = {}) -> void:
 		if not view.has_point(c):
 			continue
 		var item_fs: int = int(item.fs)
-		var at := c - Vector2(float(item.tw) * 0.5, -float(item_fs) * 0.35)
-		draw_string_outline(_region_font, at, item.label, HORIZONTAL_ALIGNMENT_LEFT, -1, item_fs, 6, halo)
+		var tw: float = float(item.tw)
+		var asc: float = _region_font.get_ascent(item_fs)
+		var desc: float = _region_font.get_descent(item_fs)
+		var at := c - Vector2(tw * 0.5, -float(item_fs) * 0.35)
+		var wash_r := Rect2(at.x - 6.0, at.y - asc - 2.0, tw + 12.0, asc + desc + 4.0)
+		draw_rect(wash_r, wash_outer)
+		draw_rect(wash_r.grow(-2.0), wash_inner)
+		draw_string_outline(_region_font, at, item.label, HORIZONTAL_ALIGNMENT_LEFT, -1, item_fs, 8, halo)
 		draw_string(_region_font, at, item.label, HORIZONTAL_ALIGNMENT_LEFT, -1, item_fs, ink)
 
 
@@ -2999,8 +3013,8 @@ func _load_terrain(cfg: Variant, grid: ContinentGrid = null) -> void:
 	if grid != null and grid.has_qi():
 		tv.load_qi_maps(grid)
 	tv.set_qi_essence_enabled(_qi_essence_enabled)
-	tv.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(tv)
+	tv.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	move_child(tv, 0)
 	move_child(_under_weaves, 1)
 	move_child(_under_vfx, 2)
@@ -5139,7 +5153,59 @@ func _relayout_great_projects(_w: float, _sc: float) -> void:
 			ctl.release_focus()
 
 
-func _draw_far_landmark_names(ew: float, taken: Dictionary, fallback_font: Font) -> void:
+## Paints a warm paper-sea backdrop outside [param map_rect] so far-zoom letterboxing never exposes a stark dark void
+## (and adds only a gentle outer rosewood vignette when [TerrainView] already extends seamless painted sea across the
+## full viewport). Never touches or modifies any painted map tile inside [param map_rect].
+func _draw_outer_paper_sea_backdrop(map_rect: Rect2, w: float, terrain: bool, painted: bool) -> void:
+	if size.x <= 1.0 or size.y <= 1.0:
+		return
+	var paper_sea_far: Color = _backdrop_far.lerp(Color("#9EB7C2"), 0.72)
+	var paper_sea_near: Color = _backdrop_near.lerp(Color("#89A8B8"), 0.58)
+	var sea_col: Color = paper_sea_far.lerp(paper_sea_near, w)
+	if not painted:
+		var bg_alpha: float = (1.0 - w) if terrain else 1.0
+		if bg_alpha > 0.005:
+			draw_rect(Rect2(Vector2.ZERO, size), Color(sea_col, bg_alpha))
+			# Subtle horizontal paper-grain wash bands strictly outside map_rect to match nautical parchment feel
+			var outer_strips: Array[Rect2] = _outer_margin_rects(map_rect)
+			var band_col := Color(0.95, 0.91, 0.80, 0.14 * bg_alpha)
+			var seam_col := Color(0.24, 0.18, 0.12, 0.18 * bg_alpha)
+			for strip in outer_strips:
+				draw_rect(strip, band_col)
+			if not outer_strips.is_empty():
+				draw_rect(map_rect.grow(1.0), seam_col, false, 2.0)
+	# Gentle outer rosewood vignette framing the viewport perimeter at far zoom (never occludes land or sea inside map_rect)
+	var vig_w: float = (1.0 - w) * (0.14 if painted else 0.22)
+	if vig_w > 0.005:
+		var edge: float = 16.0
+		var vcol := Color(0.11, 0.07, 0.05, vig_w)
+		draw_rect(Rect2(0.0, 0.0, size.x, edge), vcol)
+		draw_rect(Rect2(0.0, maxf(0.0, size.y - edge), size.x, edge), vcol)
+		draw_rect(Rect2(0.0, edge, edge, maxf(0.0, size.y - edge * 2.0)), vcol)
+		draw_rect(Rect2(maxf(0.0, size.x - edge), edge, edge, maxf(0.0, size.y - edge * 2.0)), vcol)
+
+
+func _outer_margin_rects(map_rect: Rect2) -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	var vp := Rect2(Vector2.ZERO, size)
+	var clipped: Rect2 = map_rect.intersection(vp)
+	if clipped.size.x <= 0.0 or clipped.size.y <= 0.0:
+		out.append(vp)
+		return out
+	if clipped.position.y > 0.5:
+		out.append(Rect2(0.0, 0.0, size.x, clipped.position.y))
+	if clipped.end.y < size.y - 0.5:
+		out.append(Rect2(0.0, clipped.end.y, size.x, size.y - clipped.end.y))
+	if clipped.position.x > 0.5:
+		out.append(Rect2(0.0, clipped.position.y, clipped.position.x, clipped.size.y))
+	if clipped.end.x < size.x - 0.5:
+		out.append(Rect2(clipped.end.x, clipped.position.y, size.x - clipped.end.x, clipped.size.y))
+	return out
+
+
+func _draw_far_landmark_names(
+	ew: float, taken: Dictionary, fallback_font: Font, visible_realm_names: Dictionary = {}
+) -> void:
 	var use_font: Font = _region_font if _region_font != null else fallback_font
 	if use_font == null:
 		return
@@ -5159,6 +5225,13 @@ func _draw_far_landmark_names(ew: float, taken: Dictionary, fallback_font: Font)
 		# Quiet far-map default: place name only — NEVER print +R on the far paper campaign map (AC-HUD-GP-01).
 		var pname: String = str(gp.get("place_name", "")).strip_edges()
 		if pname == "":
+			continue
+		var place_rec: Dictionary = _place_by_id.get(pid, {})
+		if (
+			str(place_rec.get("kind", "")) == "great_seat"
+			and not visible_realm_names.is_empty()
+			and visible_realm_names.has(pname.to_upper())
+		):
 			continue
 		var tsz: Vector2 = use_font.get_string_size(pname, HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
 		var pad := Vector2(6.0, 2.0)

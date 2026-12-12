@@ -259,16 +259,16 @@ func _pill(text: String, accent: bool = false, tint: Color = Color("#D8C6A0")) -
 	st.content_margin_bottom = 1.0
 	var p := _W.panel(null, st)
 	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var l := _W.lbl(p, text, 10, Color("#F6DC8A") if accent else tint)
+	var l := _W.lbl(p, text, 12, Color("#F6DC8A") if accent else tint)
 	l.autowrap_mode = TextServer.AUTOWRAP_OFF
 	return p
 
 
 func _band_color(band: String) -> Color:
 	if band in ["close", "friendly", "warm"]:
-		return Color("#8FD49E")
+		return RosewoodTheme.semantic_good_wood()
 	if band in ["hostile", "cold"]:
-		return Color("#E8907E")
+		return RosewoodTheme.semantic_bad_wood()
 	return Color("#C6B698")
 
 
@@ -346,7 +346,7 @@ func _add_pin_card(
 				sub_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 				sub_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 				sub_parent = sub_row
-		var sub := _W.wlbl(sub_parent, sub_text, 11, sub_col, &"", sub_lbl_name, true)
+		var sub := _W.wlbl(sub_parent, sub_text, 12, sub_col, &"", sub_lbl_name, true)
 		_W.ctl(
 			sub,
 			{"clip": false, "overrun": TextServer.OVERRUN_NO_TRIMMING, "mf": Control.MOUSE_FILTER_STOP, "tip": tip_data}
@@ -404,7 +404,7 @@ func _companion_row(c: Dictionary) -> void:
 	var warn: bool = bool(c.get("warn", false))
 	var pill: PanelContainer = null
 	if badge_s != "":
-		pill = _pill(badge_s, warn, Color("#F6DC8A") if warn else Color("#8FD49E"))
+		pill = _pill(badge_s, warn, Color("#F6DC8A") if warn else RosewoodTheme.semantic_good_wood())
 		pill.name = "CompanionBadge"
 	var lead_sym: String = "status_warn" if warn else ("sym_insect" if ckind == "colony" else "sym_beast")
 	var lead_tex: Texture2D = UiSymbols.tex(lead_sym)
@@ -432,7 +432,7 @@ func _companion_row(c: Dictionary) -> void:
 		func(): companion_requested.emit(ckind, cid),
 		pill,
 		sub_s,
-		Color("#E87A5D") if warn else Color("#B9A88A"),
+		RosewoodTheme.semantic_bad_wood() if warn else Color("#B9A88A"),
 		"",
 		"CompanionSummary",
 		leading
@@ -550,7 +550,7 @@ func _quest_row(q: Dictionary) -> void:
 	top.add_child(b)
 	var sub := _small_label("  %s · %d mùa" % [stage_txt, left])
 	if warn:
-		sub.add_theme_color_override("font_color", Color("#E87A5D"))
+		sub.add_theme_color_override("font_color", RosewoodTheme.semantic_bad_wood())
 	col.add_child(sub)
 	if st_tot > 1:
 		var bar_wrap := _W.margin(col, 4, 2, 1, 2, false, "QuestProgressWrap")
@@ -566,7 +566,7 @@ func _quest_row(q: Dictionary) -> void:
 		pb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		pb.add_theme_stylebox_override(&"background", _W.sb(Color("#1A100A", 0.92), Color.TRANSPARENT, 0, 1))
 		pb.add_theme_stylebox_override(
-			&"fill", _W.sb(Color("#E06D4A") if warn else Color("#D4A84E"), Color.TRANSPARENT, 0, 1)
+			&"fill", _W.sb(RosewoodTheme.semantic_bad_bar() if warn else Color("#D4A84E"), Color.TRANSPARENT, 0, 1)
 		)
 		bar_wrap.add_child(pb)
 
