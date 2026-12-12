@@ -1,0 +1,1 @@
+# Prevent Godot from auto-importing asset-pipeline staging images/audio into .godot/imported/ (FP-58 / TR-13).

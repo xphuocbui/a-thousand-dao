@@ -427,3 +427,59 @@ func test_ac_sl_29_delete_removes_json_and_orphan_swap_and_guards_degenerate_slo
 
 	# Deleting already-absent slot is idempotent OK
 	assert_eq(store.delete("slot_a"), OK, "idempotent delete returns OK")
+
+
+func test_fp09_split_compressed_and_decompressed_caps_and_write_warning() -> void:
+	# Verify split cap constants match FP-09 (64 MiB compressed / 256 MiB decompressed / 128 MiB warn).
+	assert_eq(SaveStore.MAX_COMPRESSED_READ_BYTES, 67108864, "MAX_COMPRESSED_READ_BYTES is 64 MiB")
+	assert_eq(SaveStore.MAX_DECOMPRESSED_READ_BYTES, 268435456, "MAX_DECOMPRESSED_READ_BYTES is 256 MiB")
+	assert_eq(SaveStore.WRITE_WARN_DECOMPRESSED_BYTES, 134217728, "WRITE_WARN_DECOMPRESSED_BYTES is 128 MiB (50%)")
+	assert_eq(SaveStore.MAX_READ_BYTES, SaveStore.MAX_COMPRESSED_READ_BYTES, "MAX_READ_BYTES aliases compressed cap")
+
+	# Highly compressible ~16 KiB payload compresses to < 256 B on disk.
+	var payload := {"tag": "long_run", "blob": "a".repeat(16384)}
+	var writer := SaveStore.new(_tmp_dir)
+	assert_eq(writer.write("gz_split", payload), OK, "write compressed payload succeeds")
+	assert_true(writer.last_write_uncompressed_bytes > 16384, "tracks uncompressed byte size")
+	assert_true(writer.last_write_stored_bytes < 1024, "gzip payload shrinks well below uncompressed size")
+	assert_eq(writer.last_write_size_warning, "", "no warning emitted below 50% threshold")
+
+	# Verify gzip magic header on disk
+	var abs_gz: String = writer.describe_path("gz_split")
+	var rf := FileAccess.open(abs_gz, FileAccess.READ)
+	var disk_bytes: PackedByteArray = rf.get_buffer(rf.get_length())
+	rf.close()
+	assert_true(SaveStore.is_gzip_bytes(disk_bytes), "large save written with RFC 1952 gzip header")
+
+	# Split cap proof: raw file cap (2048 B) < uncompressed size (~16.4 KiB) <= decompressed cap (32 KiB) -> LOADS!
+	var split_reader := SaveStore.new(_tmp_dir)
+	split_reader.max_compressed_read_bytes = 2048
+	split_reader.max_decompressed_read_bytes = 32768
+	var loaded: Variant = split_reader.read("gz_split")
+	assert_true(loaded is Dictionary and str(loaded["tag"]) == "long_run", "loads when uncompressed > raw cap but <= decompressed cap")
+	assert_eq(str(loaded["blob"]).length(), 16384, "full decompressed payload round-trips intact")
+
+	# Exceeding decompressed cap -> fails closed cleanly with null
+	var tight_reader := SaveStore.new(_tmp_dir)
+	tight_reader.max_compressed_read_bytes = 2048
+	tight_reader.max_decompressed_read_bytes = 4096
+	assert_true(tight_reader.read("gz_split") == null, "rejects gzip payload exceeding max_decompressed_read_bytes")
+
+	# Write-side 50% warning triggers when uncompressed payload crosses write_warn_decompressed_bytes
+	var warn_writer := SaveStore.new(_tmp_dir)
+	warn_writer.write_warn_decompressed_bytes = 8192
+	warn_writer.max_decompressed_read_bytes = 32768
+	assert_eq(warn_writer.write("gz_warn", payload), OK, "write still succeeds when 50% warning triggers")
+	assert_true(warn_writer.last_write_size_warning.contains("50%"), "50% threshold warning recorded")
+
+	# Legacy uncompressed plain-JSON save (> GZIP_MIN_BYTES) remains readable by default gzip-enabled SaveStore
+	var legacy_writer := SaveStore.new(_tmp_dir)
+	legacy_writer.compress_saves = false
+	assert_eq(legacy_writer.write("legacy_plain", payload), OK, "write legacy uncompressed save")
+	var abs_plain: String = legacy_writer.describe_path("legacy_plain")
+	var pf := FileAccess.open(abs_plain, FileAccess.READ)
+	var plain_bytes: PackedByteArray = pf.get_buffer(pf.get_length())
+	pf.close()
+	assert_false(SaveStore.is_gzip_bytes(plain_bytes), "legacy save stored as plain UTF-8 JSON")
+	var legacy_loaded: Variant = writer.read("legacy_plain")
+	assert_true(legacy_loaded is Dictionary and str(legacy_loaded["tag"]) == "long_run", "default SaveStore reads legacy plain-JSON saves")

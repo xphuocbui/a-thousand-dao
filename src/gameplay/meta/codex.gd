@@ -266,6 +266,17 @@ func visible_entries(book: String) -> Array:
 			"first_year": int(srec.get("first_year", 0)),
 			"first_life": str(srec.get("first_life", "")),
 		}
+		for meta_k in [
+			"source_domain",
+			"pb_tier",
+			"secret_kind",
+			"secret_region",
+			"origin_id",
+			"element_id",
+			"mount_eligible",
+		]:
+			if arec.has(meta_k):
+				item[meta_k] = arec[meta_k]
 		if book == BOOK_VARIANTS:
 			var vinfo: Dictionary = variant_info(eid)
 			item["formation_known"] = bool(vinfo.get("formation_known", false))
@@ -312,13 +323,17 @@ func _authored_catalogue(book: String) -> Dictionary:
 		BOOK_RECIPES:
 			for r in _gd.recipes():
 				out[str(r.get("id", ""))] = {
-					"title": str(r.get("name", r.get("id", ""))), "desc": str(r.get("desc", ""))
+					"title": str(r.get("name", r.get("id", ""))),
+					"desc": str(r.get("desc", "")),
+					"source_domain": "items_recipes",
 				}
 			if _gd.registry.has_file("crafting_talismans"):
 				var ct: Dictionary = _gd.file("crafting_talismans")
 				for t in ct.get("talismans", []):
 					out[str(t.get("id", ""))] = {
-						"title": str(t.get("name", t.get("id", ""))), "desc": str(t.get("desc", ""))
+						"title": str(t.get("name", t.get("id", ""))),
+						"desc": str(t.get("desc", "")),
+						"source_domain": "crafting_talismans",
 					}
 				var pb_cfg: Dictionary = ct.get("phu_bao", {})
 				var pb_min_r: int = int(pb_cfg.get("min_realm", 2))
@@ -328,21 +343,28 @@ func _authored_catalogue(book: String) -> Dictionary:
 					var pb_pid: String = "phu_bao_t%d" % pb_tier
 					out[pb_pid] = {
 						"title": "Phù Bảo Đồ Phổ (T%d)" % pb_tier,
-						"desc": "Talisman Treasure (Phù Bảo) sealing pattern for Tier %d." % pb_tier
+						"desc": "Talisman Treasure (Phù Bảo) sealing pattern for Tier %d." % pb_tier,
+						"pb_tier": pb_tier,
 					}
 			if _gd.registry.has_file("crafting_formations"):
 				for fm in _gd.file("crafting_formations").get("formations", []):
 					out[str(fm.get("id", ""))] = {
-						"title": str(fm.get("name", fm.get("id", ""))), "desc": str(fm.get("desc", ""))
+						"title": str(fm.get("name", fm.get("id", ""))),
+						"desc": str(fm.get("desc", "")),
+						"source_domain": "crafting_formations",
 					}
 			for b in _gd.artifacts_file().get("bases", []):
 				out[str(b.get("id", ""))] = {
-					"title": str(b.get("name", b.get("id", ""))), "desc": str(b.get("desc", ""))
+					"title": str(b.get("name", b.get("id", ""))),
+					"desc": str(b.get("desc", "")),
+					"source_domain": "items_artifacts",
 				}
 		BOOK_VARIANTS:
 			for v in _gd.variant_defs():
 				out[str(v.get("id", ""))] = {
-					"title": _gd.element_label(str(v.get("id", ""))), "desc": str(v.get("desc", ""))
+					"title": _gd.element_label(str(v.get("id", ""))),
+					"desc": str(v.get("desc", "")),
+					"source_domain": "character_elements",
 				}
 		BOOK_SECRETS:
 			if _gd.registry.has_file("world_history"):
@@ -361,6 +383,9 @@ func _authored_catalogue(book: String) -> Dictionary:
 					out[sid] = {
 						"title": "%s — %s" % [kind_lbl, reg_lbl] if reg_lbl != "" else kind_lbl,
 						"desc": _strip_internal_refs(origin_desc),
+						"secret_kind": kind,
+						"secret_region": reg_lbl,
+						"origin_id": origin_id,
 					}
 				for ts in wh.get("tile_secrets", []):
 					var tsid: String = str(ts.get("slot", ""))
@@ -370,6 +395,9 @@ func _authored_catalogue(book: String) -> Dictionary:
 					out[tsid] = {
 						"title": "%s — %s" % [tkind_lbl, treg_lbl] if treg_lbl != "" else tkind_lbl,
 						"desc": _secret_fallback_desc(tkind, treg_lbl),
+						"secret_kind": tkind,
+						"secret_region": treg_lbl,
+						"origin_id": "",
 					}
 		BOOK_CAST:
 			if _gd.registry.has_file("world_history"):
@@ -389,6 +417,7 @@ func _authored_catalogue(book: String) -> Dictionary:
 					out[pk] = {
 						"title": pname if pname != "" else pk,
 						"desc": " — ".join(parts) if not parts.is_empty() else "",
+						"source_domain": "world_history",
 					}
 		BOOK_HISTORY:
 			if _gd.registry.has_file("world_history"):
@@ -406,19 +435,35 @@ func _authored_catalogue(book: String) -> Dictionary:
 		BOOK_TECHNIQUES:
 			for t in _gd.cong_phap_file().get("templates", []):
 				var tid: String = str(t.get("id", ""))
-				out[tid] = {"title": str(t.get("name", tid)), "desc": str(t.get("desc", ""))}
+				out[tid] = {
+					"title": str(t.get("name", tid)),
+					"desc": str(t.get("desc", "")),
+					"source_domain": "items_cong_phap",
+				}
 		BOOK_ITEMS:
 			for n in _gd.named_items():
 				var nid: String = str(n.get("id", ""))
-				out[nid] = {"title": str(n.get("name", nid)), "desc": str(n.get("desc", ""))}
+				out[nid] = {
+					"title": str(n.get("name", nid)),
+					"desc": str(n.get("desc", "")),
+					"source_domain": "items_named",
+				}
 			if _gd.registry.has_file("world_history"):
 				for l in _gd.file("world_history").get("legendary_items", []):
 					var lk: String = str(l.get("key", ""))
-					out[lk] = {"title": str(l.get("name", lk)), "desc": str(l.get("story", l.get("gloss", "")))}
+					out[lk] = {
+						"title": str(l.get("name", lk)),
+						"desc": str(l.get("story", l.get("gloss", ""))),
+						"source_domain": "world_history",
+					}
 			if _gd.registry.has_file("items_treasures"):
 				for tr in _gd.file("items_treasures").get("treasures", []):
 					var trid: String = str(tr.get("id", ""))
-					out[trid] = {"title": str(tr.get("name", trid)), "desc": str(tr.get("desc", ""))}
+					out[trid] = {
+						"title": str(tr.get("name", trid)),
+						"desc": str(tr.get("desc", "")),
+						"source_domain": "items_treasures",
+					}
 		BOOK_BEASTS:
 			if _gd.registry.has_file("world_history"):
 				for b in _gd.file("world_history").get("beasts", []):
@@ -437,7 +482,7 @@ func _authored_catalogue(book: String) -> Dictionary:
 						var bond_v: Variant = b.get("bond", {})
 						if bond_v is Dictionary:
 							bdesc = _strip_internal_refs(str((bond_v as Dictionary).get("rule", "")))
-					out[bk] = {"title": btitle, "desc": bdesc}
+					out[bk] = {"title": btitle, "desc": bdesc, "source_domain": "world_history"}
 			if _gd.registry.has_file("creatures_linh_thu"):
 				var fams: Dictionary = _gd.file("creatures_linh_thu").get("beast_families", {})
 				for fid in fams:
@@ -452,13 +497,20 @@ func _authored_catalogue(book: String) -> Dictionary:
 					)
 					var fel_id: String = str(fd.get("default_element", "")).strip_edges()
 					var fel_lbl: String = _gd.element_label(fel_id) if fel_id != "" else ""
-					var mount_note: String = ", mount-capable" if bool(fd.get("mount_eligible", false)) else ""
+					var is_mount: bool = bool(fd.get("mount_eligible", false))
+					var mount_note: String = ", mount-capable" if is_mount else ""
 					var fdesc: String = (
 						"Spirit Beast lineage (%s affinity%s)." % [fel_lbl, mount_note]
 						if fel_lbl != ""
-						else "Spirit Beast lineage%s." % (" (mount-capable)" if mount_note != "" else "")
+						else "Spirit Beast lineage%s." % (" (mount-capable)" if is_mount else "")
 					)
-					out[fkey] = {"title": ftitle, "desc": fdesc}
+					out[fkey] = {
+						"title": ftitle,
+						"desc": fdesc,
+						"source_domain": "creatures_linh_thu",
+						"element_id": fel_id,
+						"mount_eligible": is_mount,
+					}
 			if _gd.registry.has_file("creatures_linh_trung"):
 				var sp_map: Dictionary = _gd.file("creatures_linh_trung").get("species", {})
 				for sid in sp_map:
@@ -478,11 +530,20 @@ func _authored_catalogue(book: String) -> Dictionary:
 						if sel_lbl != ""
 						else "Spirit Insect colony species."
 					)
-					out[skey] = {"title": stitle, "desc": sdesc}
+					out[skey] = {
+						"title": stitle,
+						"desc": sdesc,
+						"source_domain": "creatures_linh_trung",
+						"element_id": sel_id,
+					}
 		BOOK_HERBS:
 			for h in _gd.herbs():
 				var hid: String = str(h.get("id", ""))
-				out[hid] = {"title": str(h.get("name", hid)), "desc": str(h.get("desc", ""))}
+				out[hid] = {
+					"title": str(h.get("name", hid)),
+					"desc": str(h.get("desc", "")),
+					"source_domain": "items_herbs",
+				}
 	out.erase("")
 	return out
 

@@ -860,23 +860,28 @@ static func build_best(
 		spent += float(cand.cost)
 		built += 1
 		if bool(sw_cfg.get("log_builds", true)):
+			var work_label: String = str(ProvinceBuildings.kind(gd, str(cand.kind)).get("name_vi", cand.kind))
+			var prov_label: String = str(v.get("name", v.id))
 			db.log_event(
 				year,
 				season_i,
 				"sect_works",
-				(
-					"%s xây %s cấp %d tại %s."
-					% [
-						sect.name,
-						str(ProvinceBuildings.kind(gd, str(cand.kind)).get("name_vi", cand.kind)),
-						int(cand.level),
-						str(v.get("name", v.id))
-					]
-				),
+				"%s xây %s cấp %d tại %s." % [sect.name, work_label, int(cand.level), prov_label],
 				[str(sect.id)],
 				[],
 				[],
-				{"work": cand.kind, "level": cand.level, "province": cand.province}
+				{
+					"work": cand.kind,
+					"level": cand.level,
+					"province": cand.province,
+					"text_key": "history.sect_works",
+					"text_params": {
+						"sect": str(sect.name),
+						"work": work_label,
+						"level": int(cand.level),
+						"province": prov_label,
+					},
+				}
 			)
 	var used_saved: float = minf(saved, spent)
 	sect["works_saving"] = saved - used_saved

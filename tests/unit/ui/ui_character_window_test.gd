@@ -709,14 +709,14 @@ func test_125_scale_mid_layout_h_reduces_portrait_height_above_fold() -> void:
 	add_child(w_full)
 	w_full.show_view(_view(), "", false)
 	var p_full: Control = _find(w_full, "Portrait") as Control
-	assert_eq(p_full.custom_minimum_size.y, 295.0, "full 1080p layout keeps 295 px portrait")
+	assert_eq(p_full.custom_minimum_size.y, CharacterWindow.PORTRAIT_H_FULL, "full 1080p layout keeps PORTRAIT_H_FULL portrait")
 
 	var w_125: CharacterWindow = auto_free(CharacterWindow.new())
 	w_125.layout_h = 864.0   # 1920x1080 at --ui-scale=125 -> 1536x864
 	add_child(w_125)
 	w_125.show_view(_view(), "", false)
 	var p_125: Control = _find(w_125, "Portrait") as Control
-	assert_eq(p_125.custom_minimum_size.y, 236.0, "non-compact layout_h < 920 shrinks portrait to 236 px")
+	assert_eq(p_125.custom_minimum_size.y, CharacterWindow.PORTRAIT_H_MID, "non-compact layout_h < 920 shrinks portrait to PORTRAIT_H_MID")
 
 	var w_compact: CharacterWindow = auto_free(CharacterWindow.new())
 	w_compact.compact = true

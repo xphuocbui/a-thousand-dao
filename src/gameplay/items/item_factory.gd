@@ -115,6 +115,8 @@ func _build_caches(reg: DataRegistry, cl_v: Variant, ce_v: Variant, art_v: Varia
 		(ce_v as Dictionary).get("CHARACTER_MODS", {}).get("scope_element", {}) if ce_v is Dictionary else {}
 	)
 	var common_by_elem: Dictionary = {}
+	var common_staff: Array = []
+	var common_all: Array = []
 	var authored_by_elem: Dictionary = {}
 	var authored_staff: Array = []
 	var authored_all: Array = []
@@ -123,10 +125,14 @@ func _build_caches(reg: DataRegistry, cl_v: Variant, ce_v: Variant, art_v: Varia
 		var src_s: String = str(a.get("source", ""))
 		var el: String = str(a.get("element", ""))
 		if src_s == "part_common":
+			var cid: String = str(id)
+			common_all.append(cid)
 			if not common_by_elem.has(el):
-				common_by_elem[el] = [str(id)]
+				common_by_elem[el] = [cid]
 			else:
-				(common_by_elem[el] as Array).append(str(id))
+				(common_by_elem[el] as Array).append(cid)
+			if Array(a.get("tags", [])).has("staff"):
+				common_staff.append(cid)
 		elif src_s == "part_authored":
 			var sid: String = str(id)
 			authored_all.append(sid)
@@ -138,6 +144,8 @@ func _build_caches(reg: DataRegistry, cl_v: Variant, ce_v: Variant, art_v: Varia
 				authored_staff.append(sid)
 	for el_k in common_by_elem:
 		(common_by_elem[el_k] as Array).sort()
+	common_staff.sort()
+	common_all.sort()
 	for el_k in authored_by_elem:
 		(authored_by_elem[el_k] as Array).sort()
 	authored_staff.sort()
@@ -192,6 +200,8 @@ func _build_caches(reg: DataRegistry, cl_v: Variant, ce_v: Variant, art_v: Varia
 		"src_art": art_v,
 		"src_cp": cp_v,
 		"common_by_elem": common_by_elem,
+		"common_staff": common_staff,
+		"common_all": common_all,
 		"authored_by_elem": authored_by_elem,
 		"authored_staff": authored_staff,
 		"authored_all": authored_all,
@@ -411,9 +421,29 @@ func part_authored_pool(element: String = "") -> Array:
 	return pool
 
 
-## Deterministically rolls one `part_authored` Combat Art for a Grade-3+ masterwork artifact (`MP-17`)
-## using a keyed sub-stream (`0` draws on caller `rng`). Staff (`con`) bases draw preferentially from
-## Staff-tagged `part_authored` arts (`B8`).
+## Returns the sorted pool of `source == "part_common"` Combat Art IDs matching [param element]
+## (engine or game element id; empty returns all `part_common` arts; FP-52).
+func part_common_pool(element: String = "") -> Array:
+	var caches: Dictionary = _caches()
+	if element == "":
+		return Array(caches.get("common_all", [])).duplicate()
+	var by_elem: Dictionary = caches.get("common_by_elem", {}) as Dictionary
+	var eng: String = str((caches.get("to_engine", {}) as Dictionary).get(element, element))
+	var pool: Array = []
+	if by_elem.has(eng):
+		pool.append_array(by_elem[eng] as Array)
+	if eng != "" and by_elem.has(""):
+		pool.append_array(by_elem[""] as Array)
+	if pool.is_empty():
+		return Array(caches.get("common_all", [])).duplicate()
+	pool.sort()
+	return pool
+
+
+## Deterministically rolls one Combat Art for a Grade-3+ masterwork artifact (`MP-17`, FP-52)
+## using a keyed sub-stream (`0` draws on caller `rng`). Grade-3 masterworks blend `part_authored`
+## and `part_common` pools; Grade-4 apex masterworks draw exclusively from `part_authored`.
+## Staff (`con`) bases draw preferentially from Staff-tagged arts (`B8`).
 func masterwork_authored_art(
 	base_id: String, element: String, realm_tier: int, grade: int, seed_tag: String = ""
 ) -> String:
@@ -423,8 +453,18 @@ func masterwork_authored_art(
 	var pool: Array = []
 	if base_id == "con":
 		pool = Array(caches.get("authored_staff", [])).duplicate()
+		if grade == 3:
+			for cid in Array(caches.get("common_staff", [])):
+				if not pool.has(cid):
+					pool.append(cid)
+			pool.sort()
 	if pool.is_empty():
 		pool = part_authored_pool(element)
+		if grade == 3:
+			for cid in part_common_pool(element):
+				if not pool.has(cid):
+					pool.append(cid)
+			pool.sort()
 	if pool.is_empty():
 		return ""
 	var r := RandomNumberGenerator.new()
@@ -817,12 +857,14 @@ func common_ability(tech_id: String, elems: Array, kind: String) -> Array:
 		pool = bv as Array
 	elif elems.size() == 1:
 		var ev: Variant = by_elem.get(str((caches.to_engine as Dictionary).get(str(elems[0]), "?")))
-		if not (ev is Array) or (ev as Array).is_empty():
-			return []
-		pool = ev as Array
+		if ev is Array and not (ev as Array).is_empty():
+			pool = ev as Array
+		else:
+			var fb1: Variant = by_elem.get("")
+			if not (fb1 is Array) or (fb1 as Array).is_empty():
+				return []
+			pool = fb1 as Array
 	else:
-		if elems.is_empty():
-			return []
 		var to_engine: Dictionary = caches.to_engine as Dictionary
 		pool = []
 		var seen_eng := {}
@@ -835,8 +877,12 @@ func common_ability(tech_id: String, elems: Array, kind: String) -> Array:
 			if bkt is Array:
 				pool.append_array(bkt as Array)
 		if pool.is_empty():
-			return []
-		pool.sort()
+			var fb2: Variant = by_elem.get("")
+			if not (fb2 is Array) or (fb2 as Array).is_empty():
+				return []
+			pool = fb2 as Array
+		else:
+			pool.sort()
 	var r := RandomNumberGenerator.new()
 	r.seed = RngUtils.stable_hash("ability:" + tech_id)
 	return [{"ability_id": pool[r.randi_range(0, pool.size() - 1)], "unlock_layer": 1}]

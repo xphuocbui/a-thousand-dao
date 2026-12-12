@@ -12,6 +12,11 @@ const _Demographics = preload("res://src/gameplay/world/world_ticker_demographic
 const _S2 = preload("res://src/gameplay/world/world_ticker_s2.gd")
 const _Pruning = preload("res://src/gameplay/world/world_ticker_pruning.gd")
 const _EMPTY_DICT := {}
+## Post-1349 deterministic Living Era Chronicle parameters (FP-73a).
+const LIVING_ERA_START_YEAR := 1350
+const LIVING_ERA_MIN_GAP := 25
+const LIVING_ERA_MAX_GAP := 35
+const LIVING_ERA_STATE_ID := "w_living_eras"
 
 var _gd: GameData
 var _db: WorldDB
@@ -69,6 +74,7 @@ static var _settled_cache: Dictionary = _Demographics.settled_cache
 ## Evicts all cached per-WorldDB entries for [param db_id].
 static func evict_db_cache(db_id: int) -> void:
 	_settled_cache.erase(db_id)
+	_CastLifeEngine.evict_db_cache(db_id)
 
 
 ## Invalidates the cached settled-place distribution for [param db] (e.g. when a place is revealed).
@@ -1187,7 +1193,11 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 			t0 = Time.get_ticks_usec()
 
 	# --- S8: NPC Interaction housekeeping & EventEngine off-screen NPC season ---
+	var s8_t0: int = Time.get_ticks_usec() if do_prof else 0
 	var s8_events: Array = InteractionService.tick_world_season(_gd, _db, abs_season, year, season, player_id)
+	if do_prof:
+		prof["S8_interaction"] = Time.get_ticks_usec() - s8_t0
+		s8_t0 = Time.get_ticks_usec()
 	news.append_array(s8_events)
 	if event_engine != null:
 		var seed_for_ev: String = seed_str if seed_str != "" else "0"
@@ -1195,12 +1205,24 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 		var ev_ids: Array = event_engine.run_npc_season(rng, year, season, game_seed, player_id)
 		news.append_array(ev_ids)
 		s8_events.append_array(ev_ids)
+	if do_prof:
+		prof["S8_event_engine"] = Time.get_ticks_usec() - s8_t0
+		s8_t0 = Time.get_ticks_usec()
 	var swe_ids: Array = _ScriptedWorldEvents.tick_season(_db, _gd, rng, year, season, news, _builds)
+	if do_prof:
+		prof["S8_scripted"] = Time.get_ticks_usec() - s8_t0
+		s8_t0 = Time.get_ticks_usec()
 	if not swe_ids.is_empty():
 		s8_events.append_array(swe_ids)
 	var cl_ids: Array = _CastLifeEngine.tick_season(_db, _gd, rng, year, season, news, _builds, ratings, player_id)
+	if do_prof:
+		prof["S8_cast_life"] = Time.get_ticks_usec() - s8_t0
+		s8_t0 = Time.get_ticks_usec()
 	if not cl_ids.is_empty():
 		s8_events.append_array(cl_ids)
+	var era_eid: String = _tick_living_era_chronicle(year, season, seed_str, news)
+	if era_eid != "":
+		s8_events.append(era_eid)
 	if not s8_events.is_empty():
 		var s8_seen := {}
 		var tree_ref: DaoDoTree = _builds.dao_do_tree() if _builds != null else null
@@ -1217,6 +1239,8 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 					var prec: Dictionary = _db.peek_record("people", spid)
 					if int(prec.get("realm_index", 0)) >= 2 and str(prec.get("natal_item_id", "")) != "":
 						BuildGenerator.sync_natal_pause(_db, _gd, tree_ref, spid, abs_season)
+	if do_prof:
+		prof["S8_natal_sync"] = Time.get_ticks_usec() - s8_t0
 	if do_trace:
 		trace.append("S8_interact_events")
 	if do_prof:
@@ -1310,6 +1334,260 @@ static func tie_cult_pct(p: Dictionary) -> float:
 		if str(r.get("stat", "")) == "cultivation_speed_pct":
 			v += float(r.get("value", 0.0))
 	return v
+
+
+## Deterministic post-1349 living-era schedule (FP-73a).
+## Returns the scheduled era index (>= 0) when [param year] is a scheduled living-era year
+## for [param seed_str] (first era in 1355..1365, then every 25..35 years), else -1.
+## Zero RNG calls; purely hashed from [param seed_str].
+static func living_era_index_for_year(seed_str: String, year: int) -> int:
+	if year < LIVING_ERA_START_YEAR:
+		return -1
+	var s_key: String = seed_str if seed_str != "" else "default"
+	var span: int = LIVING_ERA_MAX_GAP - LIVING_ERA_MIN_GAP + 1
+	var cur_y: int = LIVING_ERA_START_YEAR + 5 + int(RngUtils.stable_hash("%s:era_gap:0" % s_key) % span)
+	var idx: int = 0
+	while cur_y < year:
+		idx += 1
+		cur_y += LIVING_ERA_MIN_GAP + int(RngUtils.stable_hash("%s:era_gap:%d" % [s_key, idx]) % span)
+	return idx if cur_y == year else -1
+
+
+## Returns the next scheduled post-1349 living-era year strictly after [param after_year] for [param seed_str].
+static func next_living_era_year(seed_str: String, after_year: int) -> int:
+	var s_key: String = seed_str if seed_str != "" else "default"
+	var span: int = LIVING_ERA_MAX_GAP - LIVING_ERA_MIN_GAP + 1
+	var cur_y: int = LIVING_ERA_START_YEAR + 5 + int(RngUtils.stable_hash("%s:era_gap:0" % s_key) % span)
+	var idx: int = 0
+	while cur_y <= after_year:
+		idx += 1
+		cur_y += LIVING_ERA_MIN_GAP + int(RngUtils.stable_hash("%s:era_gap:%d" % [s_key, idx]) % span)
+	return cur_y
+
+
+func _tick_living_era_chronicle(year: int, season: int, seed_str: String, news: Array) -> String:
+	if season != 0 or year < LIVING_ERA_START_YEAR or _db == null or _gd == null:
+		return ""
+	var era_idx: int = living_era_index_for_year(seed_str, year)
+	if era_idx < 0:
+		return ""
+	var state_rec: Dictionary = _db.get_record("world", LIVING_ERA_STATE_ID)
+	var fired: Dictionary = Dictionary(state_rec.get("fired", {})).duplicate(true) if not state_rec.is_empty() else {}
+	var yr_k: String = str(year)
+	if fired.has(yr_k):
+		return ""
+	var s_key: String = seed_str if seed_str != "" else "default"
+	var start_kind: int = (int(RngUtils.stable_hash("%s:era_offset" % s_key) % 4) + era_idx) % 4
+	var payload: Dictionary = {}
+	for attempt in 4:
+		var k_i: int = (start_kind + attempt) % 4
+		match k_i:
+			0:
+				payload = _build_era_dao_congress(year, season)
+			1:
+				payload = _build_era_apex_cultivator(year, season)
+			2:
+				payload = _build_era_spirit_vein_surge(year, season, s_key, era_idx)
+			3:
+				payload = _build_era_frontier_omen(year, season, s_key, era_idx)
+		if not payload.is_empty():
+			break
+	if payload.is_empty():
+		return ""
+	var ev_type: String = str(payload.type)
+	var tkey: String = str(payload.text_key)
+	var tparams: Dictionary = Dictionary(payload.text_params)
+	var eid: String = _db.log_event(
+		year,
+		season,
+		ev_type,
+		str(payload.text),
+		Array(payload.people),
+		Array(payload.places),
+		[],
+		{
+			"news": true,
+			"newsworthy": true,
+			"era_index": era_idx,
+			"text_key": tkey,
+			"text_params": tparams,
+		}
+	)
+	var ev_rec: Dictionary = _db.get_record("events", eid)
+	if not ev_rec.is_empty():
+		ev_rec["text_key"] = tkey
+		ev_rec["text_params"] = tparams.duplicate(true)
+	fired[yr_k] = ev_type
+	_db.put("world", {"id": LIVING_ERA_STATE_ID, "fired": fired})
+	if news != null:
+		news.append(eid)
+	return eid
+
+
+func _build_era_dao_congress(year: int, season: int) -> Dictionary:
+	var sect_scores: Dictionary = {}
+	for raw_p in _db.living():
+		var p: Dictionary = raw_p as Dictionary
+		if bool(p.get("is_beast", false)):
+			continue
+		var sid: String = str(p.get("sect_id", ""))
+		if sid == "":
+			continue
+		var rl: int = int(p.get("realm_index", 0))
+		sect_scores[sid] = int(sect_scores.get(sid, 0)) + 10 + (40 if rl >= 3 else (15 if rl >= 2 else 0))
+	var best_great: Dictionary = {}
+	var best_great_score: int = -1
+	var best_any: Dictionary = {}
+	var best_any_score: int = -1
+	var sects_sorted: Array = _db.all("sects")
+	sects_sorted.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return str(a.get("id", "")) < str(b.get("id", "")))
+	for s_rec in sects_sorted:
+		if str(s_rec.get("status", "active")) != "active":
+			continue
+		var sid: String = str(s_rec.get("id", ""))
+		var sc: int = int(sect_scores.get(sid, 0))
+		if str(s_rec.get("kind", "")) == "great":
+			if sc > best_great_score:
+				best_great_score = sc
+				best_great = s_rec
+		if sc > best_any_score:
+			best_any_score = sc
+			best_any = s_rec
+	var chosen: Dictionary = best_great if not best_great.is_empty() else best_any
+	if chosen.is_empty():
+		return {}
+	var chosen_id: String = str(chosen.get("id", ""))
+	var chosen_name: String = str(chosen.get("name", chosen_id))
+	var hq_id: String = str(chosen.get("hq_place_id", ""))
+	var hq_rec: Dictionary = _db.get_record("places", hq_id) if hq_id != "" else {}
+	var place_name: String = str(hq_rec.get("name", hq_id)) if not hq_rec.is_empty() else chosen_name
+	return {
+		"type": "era_dao_congress",
+		"text_key": "history.era_dao_congress",
+		"text_params": {
+			"year": year,
+			"season": season,
+			"sect": chosen_name,
+			"sect_id": chosen_id,
+			"place": place_name,
+			"place_id": hq_id,
+		},
+		"text": "Năm %d, %s mở Đại Hội Luận Đạo tại %s, quy tụ trưởng lão khắp Cửu Châu cùng biện luận đại đạo." % [year, chosen_name, place_name],
+		"people": [],
+		"places": [hq_id] if hq_id != "" else [],
+	}
+
+
+func _build_era_apex_cultivator(year: int, season: int) -> Dictionary:
+	var best_p: Dictionary = {}
+	var best_rank: int = -1
+	var best_pow: float = -1.0
+	var best_id: String = ""
+	for raw_p in _db.living():
+		var p: Dictionary = raw_p as Dictionary
+		if bool(p.get("is_beast", false)):
+			continue
+		var pid: String = str(p.get("id", ""))
+		var rl: int = int(p.get("realm_index", 0))
+		var st: int = int(p.get("stage", 0))
+		var rk: int = rl * 100 + st
+		var pw: float = float(p.get("power", 0.0))
+		if rk > best_rank or (rk == best_rank and (pw > best_pow or (is_equal_approx(pw, best_pow) and (best_id == "" or pid < best_id)))):
+			best_rank = rk
+			best_pow = pw
+			best_id = pid
+			best_p = p
+	if best_p.is_empty():
+		return {}
+	var actor_name: String = str(best_p.get("name", best_id))
+	var realm_lbl: String = _gd.realm_label(int(best_p.get("realm_index", 0)), int(best_p.get("stage", 0)))
+	var loc_id: String = str(best_p.get("location_id", ""))
+	var loc_rec: Dictionary = _db.get_record("places", loc_id) if loc_id != "" else {}
+	var place_name: String = str(loc_rec.get("name", loc_id)) if not loc_rec.is_empty() else "Cửu Châu"
+	return {
+		"type": "era_apex_cultivator",
+		"text_key": "history.era_apex_cultivator",
+		"text_params": {
+			"year": year,
+			"season": season,
+			"actor": actor_name,
+			"actor_id": best_id,
+			"realm": realm_lbl,
+			"place": place_name,
+			"place_id": loc_id,
+		},
+		"text": "Năm %d, uy áp chấn động thiên hạ của %s (%s) dâng trào tại %s, khai mở khí tượng một bậc trụ cột mới." % [year, actor_name, realm_lbl, place_name],
+		"people": [best_id],
+		"places": [loc_id] if loc_id != "" else [],
+	}
+
+
+func _build_era_spirit_vein_surge(year: int, season: int, s_key: String, era_idx: int) -> Dictionary:
+	var vis: Array = []
+	for pl in _db.all("places"):
+		if not bool((pl as Dictionary).get("hidden", false)):
+			vis.append(pl)
+	if vis.is_empty():
+		return {}
+	vis.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return str(a.get("id", "")) < str(b.get("id", "")))
+	var picked: Dictionary = vis[int(RngUtils.stable_hash("%s:era_vein:%d" % [s_key, era_idx]) % vis.size())] as Dictionary
+	var pl_id: String = str(picked.get("id", ""))
+	var pl_name: String = str(picked.get("name", pl_id))
+	var reg_id: String = str(picked.get("region_id", ""))
+	var reg_rec: Dictionary = _db.get_record("regions", reg_id) if reg_id != "" else {}
+	var reg_name: String = str(reg_rec.get("name", reg_id)) if not reg_rec.is_empty() else "Cửu Châu"
+	return {
+		"type": "era_spirit_vein_surge",
+		"text_key": "history.era_spirit_vein_surge",
+		"text_params": {
+			"year": year,
+			"season": season,
+			"place": pl_name,
+			"place_id": pl_id,
+			"region": reg_name,
+			"region_id": reg_id,
+		},
+		"text": "Năm %d, linh mạch cổ xưa tại %s thuộc %s bỗng bộc phát linh triều, khơi dậy làn sóng tranh đoạt và thám hiểm mới." % [year, pl_name, reg_name],
+		"people": [],
+		"places": [pl_id],
+	}
+
+
+func _build_era_frontier_omen(year: int, season: int, s_key: String, era_idx: int) -> Dictionary:
+	var regs: Array = _db.all("regions")
+	if regs.is_empty():
+		return {}
+	regs.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return str(a.get("id", "")) < str(b.get("id", "")))
+	var reg: Dictionary = regs[int(RngUtils.stable_hash("%s:era_omen:%d" % [s_key, era_idx]) % regs.size())] as Dictionary
+	var reg_id: String = str(reg.get("id", ""))
+	var reg_name: String = str(reg.get("name", reg_id))
+	var reg_places: Array = []
+	for pl in _db.all("places"):
+		var pd: Dictionary = pl as Dictionary
+		if not bool(pd.get("hidden", false)) and str(pd.get("region_id", "")) == reg_id:
+			reg_places.append(pd)
+	var pl_id: String = ""
+	var pl_name: String = reg_name
+	if not reg_places.is_empty():
+		reg_places.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return str(a.get("id", "")) < str(b.get("id", "")))
+		var pl_pick: Dictionary = reg_places[int(RngUtils.stable_hash("%s:era_omen_pl:%d" % [s_key, era_idx]) % reg_places.size())] as Dictionary
+		pl_id = str(pl_pick.get("id", ""))
+		pl_name = str(pl_pick.get("name", pl_id))
+	return {
+		"type": "era_frontier_omen",
+		"text_key": "history.era_frontier_omen",
+		"text_params": {
+			"year": year,
+			"season": season,
+			"region": reg_name,
+			"region_id": reg_id,
+			"place": pl_name,
+			"place_id": pl_id,
+		},
+		"text": "Năm %d, dị tượng hư không rung chuyển biên cảnh %s quanh %s, dấy lên lời đồn về một hồi biên cương kiếp nạn sắp giáng lâm." % [year, reg_name, pl_name],
+		"people": [],
+		"places": [pl_id] if pl_id != "" else [],
+	}
 
 
 ## Advances the living world by [param count] seasons without a player. Returns `{year, season, news}`.

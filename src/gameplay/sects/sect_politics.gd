@@ -25,6 +25,26 @@ const _WorldSimBackend := preload("res://src/gameplay/world/world_sim_backend.gd
 const _REL_NAMES: PackedStringArray = ["peace", "pact", "feud", "war", "truce"]
 const _REL_CODE := {"peace": 0, "pact": 1, "feud": 2, "war": 3, "truce": 4}
 
+## Player-initiated sect diplomacy action identifiers (FP-72b).
+const DIPLOMACY_ACTION_TRUCE := "propose_truce"
+const DIPLOMACY_ACTION_RALLY := "rally_war_banner"
+const DIPLOMACY_ACTION_ENVOY := "send_pact_envoy"
+
+const _ELDER_RANKS := ["truong_lao", "tong_chu"]
+const _WAR_BANNER_RANKS := ["noi_mon", "truong_lao", "tong_chu"]
+const _DIPLO_COOLDOWN_TRUCE := 4
+const _DIPLO_COOLDOWN_RALLY := 2
+const _DIPLO_COOLDOWN_ENVOY := 4
+const _TRUCE_CONTRIB_COST := 200
+const _TRUCE_STONE_COST := 300
+const _RALLY_STONE_COST := 120
+const _RALLY_CONTRIB_GAIN := 40
+const _RALLY_STANDING_GAIN := 4.0
+const _RALLY_WARSCORE_BASE := 6
+const _ENVOY_CONTRIB_COST := 150
+const _ENVOY_STONE_COST := 200
+const _ENVOY_ATTITUDE_BASE := 12.0
+
 static var _att_mat_buf := PackedFloat64Array()
 static var _rel_mat_buf := PackedByteArray()
 static var _grudge_mat_buf := PackedFloat64Array()
@@ -860,15 +880,28 @@ static func _found_sects(
 		best_place["sect_id"] = sid
 		best_place["holder"] = sid
 		ProvinceBuildings.invalidate_bills(db)
+		var f_name: String = str(founder.get("name", founder.id))
 		news.append(
 			db.log_event(
 				year,
 				season_i,
 				"sect_founded_new",
-				"%s lập %s tại %s, quy phục %s." % [founder.get("name", founder.id), nm, best_place.name, g.name],
+				"%s lập %s tại %s, quy phục %s." % [f_name, nm, best_place.name, g.name],
 				[str(founder.id), sid, str(g.id)],
 				[str(best_place.id)],
-				[]
+				[],
+				{
+					"newsworthy": true,
+					"category": "sects",
+					"sect_id": sid,
+					"text_key": "history.sect_founded_new",
+					"text_params": {
+						"founder": f_name,
+						"sect": nm,
+						"place": str(best_place.name),
+						"lord": str(g.name),
+					},
+				}
 			)
 		)
 	return news
@@ -1125,7 +1158,14 @@ static func _attitudes(
 							"%s và %s kết minh ước." % [a.name, b.name],
 							[ids[ii], ids[jj]],
 							[],
-							[]
+							[],
+							{
+								"newsworthy": true,
+								"category": "sects",
+								"sect_id": ids[ii],
+								"text_key": "history.sect_pact",
+								"text_params": {"s1": str(a.name), "s2": str(b.name)},
+							}
 						)
 					)
 				elif nk == 2:
@@ -1137,7 +1177,14 @@ static func _attitudes(
 							"%s và %s trở mặt thành thù." % [a.name, b.name],
 							[ids[ii], ids[jj]],
 							[],
-							[]
+							[],
+							{
+								"newsworthy": true,
+								"category": "sects",
+								"sect_id": ids[ii],
+								"text_key": "history.sect_feud",
+								"text_params": {"s1": str(a.name), "s2": str(b.name)},
+							}
 						)
 					)
 			return news
@@ -1232,7 +1279,20 @@ static func _attitudes(
 					_set_relation(a, b, "pact")
 					news.append(
 						db.log_event(
-							year, season_i, "sect_pact", "%s và %s kết minh ước." % [a.name, b.name], [aid, bid], [], []
+							year,
+							season_i,
+							"sect_pact",
+							"%s và %s kết minh ước." % [a.name, b.name],
+							[aid, bid],
+							[],
+							[],
+							{
+								"newsworthy": true,
+								"category": "sects",
+								"sect_id": aid,
+								"text_key": "history.sect_pact",
+								"text_params": {"s1": str(a.name), "s2": str(b.name)},
+							}
 						)
 					)
 				elif ab <= feud_line or ba <= feud_line:
@@ -1245,7 +1305,14 @@ static func _attitudes(
 							"%s và %s trở mặt thành thù." % [a.name, b.name],
 							[aid, bid],
 							[],
-							[]
+							[],
+							{
+								"newsworthy": true,
+								"category": "sects",
+								"sect_id": aid,
+								"text_key": "history.sect_feud",
+								"text_params": {"s1": str(a.name), "s2": str(b.name)},
+							}
 						)
 					)
 			elif rel == "pact":
@@ -1261,7 +1328,14 @@ static func _attitudes(
 							"%s và %s trở mặt thành thù." % [a.name, b.name],
 							[aid, bid],
 							[],
-							[]
+							[],
+							{
+								"newsworthy": true,
+								"category": "sects",
+								"sect_id": aid,
+								"text_key": "history.sect_feud",
+								"text_params": {"s1": str(a.name), "s2": str(b.name)},
+							}
 						)
 					)
 			elif rel == "feud" and ab >= feud_end and ba >= feud_end:
@@ -1633,7 +1707,15 @@ static func _maybe_compact_enforce(
 			[kid, str(best.id)],
 			[],
 			[],
-			{"war": war.id, "goal": goal}
+			{
+				"war": war.id,
+				"goal": goal,
+				"newsworthy": true,
+				"category": "sects",
+				"sect_id": kid,
+				"text_key": "history.sect_war_compact_enforce",
+				"text_params": {"s1": str(keeper.name), "s2": str(best.name)},
+			}
 		)
 	]
 
@@ -1698,7 +1780,15 @@ static func _declare_wars(
 				[sid, str(best.id)],
 				[],
 				[],
-				{"war": war.id, "goal": goal}
+				{
+					"war": war.id,
+					"goal": goal,
+					"newsworthy": true,
+					"category": "sects",
+					"sect_id": sid,
+					"text_key": "history.sect_war_declared",
+					"text_params": {"s1": str(s.name), "s2": str(best.name), "goal": str(goal.name)},
+				}
 			)
 		)
 	return news
@@ -2010,7 +2100,14 @@ static func _conclude(
 							[str(a.id), str(d.id), str(vic.id)],
 							[],
 							[],
-							{"war": ow.id}
+							{
+								"war": ow.id,
+								"newsworthy": true,
+								"category": "sects",
+								"sect_id": str(a.id),
+								"text_key": "history.sect_truce_forced",
+								"text_params": {"s1": str(a.name), "s2": str(d.name), "s3": str(vic.name)},
+							}
 						)
 					)
 			if any_forced and wars_rec.has("wars"):
@@ -2032,6 +2129,12 @@ static func _conclude(
 				if fine_paid > 0.0
 				else ("%s thắng %s, buộc đình chiến theo minh ước." % [a.name, d.name])
 			)
+			var cf_key: String = (
+				"history.sect_war_won_compact_fine" if fine_paid > 0.0 else "history.sect_war_won_compact"
+			)
+			var cf_params: Dictionary = {"s1": str(a.name), "s2": str(d.name)}
+			if fine_paid > 0.0:
+				cf_params["amount"] = int(roundf(fine_paid))
 			news.append(
 				db.log_event(
 					year,
@@ -2041,7 +2144,16 @@ static func _conclude(
 					[str(a.id), str(d.id)],
 					[],
 					[],
-					{"war": w.id, "goal": w.goal, "compact_fine": fine_paid}
+					{
+						"war": w.id,
+						"goal": w.goal,
+						"compact_fine": fine_paid,
+						"newsworthy": true,
+						"category": "sects",
+						"sect_id": str(a.id),
+						"text_key": cf_key,
+						"text_params": cf_params,
+					}
 				)
 			)
 		elif gkind == "border_clash":
@@ -2060,6 +2172,12 @@ static func _conclude(
 				if fine_paid > 0.0
 				else ("%s thắng %s trong xung đột biên cảnh." % [a.name, d.name])
 			)
+			var bc_key: String = (
+				"history.sect_war_won_border_fine" if fine_paid > 0.0 else "history.sect_war_won_border"
+			)
+			var bc_params: Dictionary = {"s1": str(a.name), "s2": str(d.name)}
+			if fine_paid > 0.0:
+				bc_params["amount"] = int(roundf(fine_paid))
 			news.append(
 				db.log_event(
 					year,
@@ -2069,7 +2187,16 @@ static func _conclude(
 					[str(a.id), str(d.id)],
 					[],
 					[],
-					{"war": w.id, "goal": w.goal, "border_indemnity": fine_paid}
+					{
+						"war": w.id,
+						"goal": w.goal,
+						"border_indemnity": fine_paid,
+						"newsworthy": true,
+						"category": "sects",
+						"sect_id": str(a.id),
+						"text_key": bc_key,
+						"text_params": bc_params,
+					}
 				)
 			)
 		else:
@@ -2113,7 +2240,14 @@ static func _conclude(
 					[str(a.id), str(d.id)],
 					[],
 					[],
-					{"war": w.id}
+					{
+						"war": w.id,
+						"newsworthy": true,
+						"category": "sects",
+						"sect_id": str(a.id),
+						"text_key": "history.sect_war_won_conquest",
+						"text_params": {"s1": str(a.name), "s2": str(d.name), "goal": str(w.goal.name)},
+					}
 				)
 			)
 		_grant_leader(gd, db, a, "battle_hardened", year, season_i)
@@ -2130,7 +2264,14 @@ static func _conclude(
 				[str(a.id), str(d.id)],
 				[],
 				[],
-				{"war": w.id}
+				{
+					"war": w.id,
+					"newsworthy": true,
+					"category": "sects",
+					"sect_id": str(d.id),
+					"text_key": "history.rebellion_crushed",
+					"text_params": {"s1": str(d.name), "s2": str(a.name)},
+				}
 			)
 		)
 	elif end == "failed":
@@ -2147,7 +2288,14 @@ static func _conclude(
 				[str(a.id), str(d.id)],
 				[],
 				[],
-				{"war": w.id}
+				{
+					"war": w.id,
+					"newsworthy": true,
+					"category": "sects",
+					"sect_id": str(a.id),
+					"text_key": "history.sect_war_failed",
+					"text_params": {"s1": str(a.name), "s2": str(d.name)},
+				}
 			)
 		)
 	else:
@@ -2160,7 +2308,14 @@ static func _conclude(
 				[str(a.id), str(d.id)],
 				[],
 				[],
-				{"war": w.id}
+				{
+					"war": w.id,
+					"newsworthy": true,
+					"category": "sects",
+					"sect_id": str(a.id),
+					"text_key": "history.sect_truce",
+					"text_params": {"s1": str(a.name), "s2": str(d.name)},
+				}
 			)
 		)
 	_end_war(db, w, a, d, "truce", int(c.truce_seasons))
@@ -2199,7 +2354,24 @@ static func _check_fall(
 		v["lord_id"] = str(victor.id)
 	d["status"] = "fallen"
 	ProvinceBuildings.invalidate_bills(db)
-	return [db.log_event(year, season_i, "sect_fallen", "%s diệt vong." % d.name, [str(d.id), str(victor.id)], [], [])]
+	return [
+		db.log_event(
+			year,
+			season_i,
+			"sect_fallen",
+			"%s diệt vong." % d.name,
+			[str(d.id), str(victor.id)],
+			[],
+			[],
+			{
+				"newsworthy": true,
+				"category": "sects",
+				"sect_id": str(d.id),
+				"text_key": "history.sect_fallen",
+				"text_params": {"s1": str(d.name)},
+			}
+		)
+	]
 
 
 static func _loyalty(
@@ -2274,7 +2446,14 @@ static func _loyalty(
 						"%s bỏ %s, quy phục %s." % [v.name, lord.name, b.name],
 						[str(v.id), lid, str(b.id)],
 						[],
-						[]
+						[],
+						{
+							"newsworthy": true,
+							"category": "sects",
+							"sect_id": str(v.id),
+							"text_key": "history.vassal_new_lord",
+							"text_params": {"s1": str(v.name), "s2": str(lord.name), "s3": str(b.name)},
+						}
 					)
 				)
 				break
@@ -2335,6 +2514,779 @@ static func _maybe_rebel(
 			[str(v.id), str(lord.id)],
 			[],
 			[],
-			{"war": war.id}
+			{
+				"war": war.id,
+				"newsworthy": true,
+				"category": "sects",
+				"sect_id": str(v.id),
+				"text_key": "history.vassal_rebellion",
+				"text_params": {"s1": str(v.name), "s2": str(lord.name)},
+			}
 		)
 	]
+
+
+# --- Player Sect Diplomacy Actions (FP-72b) -------------------------------------------------------
+
+
+## Pure read-only check for whether [param sect_id] is currently involved in any active war.
+static func is_sect_at_war(db: WorldDB, sect_id: String) -> bool:
+	if db == null or sect_id == "":
+		return false
+	var srec: Dictionary = db.peek_record("sects", sect_id)
+	if not srec.is_empty():
+		var sw: Variant = srec.get("wars", null)
+		if sw is Array and not (sw as Array).is_empty():
+			return true
+	var wrec: Dictionary = db.peek_record("world", WARS)
+	if wrec.is_empty():
+		return false
+	for raw_w in Array(wrec.get("wars", [])):
+		if raw_w is Dictionary:
+			var wd: Dictionary = raw_w as Dictionary
+			if str(wd.get("a", "")) == sect_id or str(wd.get("d", "")) == sect_id:
+				return true
+	return false
+
+
+## Pure read-only list of active wars involving [param sect_id], sorted deterministically by opponent id.
+static func active_wars_for(db: WorldDB, sect_id: String) -> Array:
+	var out: Array = []
+	if db == null or sect_id == "":
+		return out
+	var seen := {}
+	var wrec: Dictionary = db.peek_record("world", WARS)
+	if not wrec.is_empty():
+		for raw_w in Array(wrec.get("wars", [])):
+			if not (raw_w is Dictionary):
+				continue
+			var wd: Dictionary = raw_w as Dictionary
+			var a_id: String = str(wd.get("a", ""))
+			var d_id: String = str(wd.get("d", ""))
+			if a_id != sect_id and d_id != sect_id:
+				continue
+			var is_att: bool = a_id == sect_id
+			var opp_id: String = d_id if is_att else a_id
+			if opp_id == "":
+				continue
+			seen[opp_id] = true
+			var opp: Dictionary = db.peek_record("sects", opp_id)
+			var goal: Dictionary = Dictionary(wd.get("goal", {}))
+			var raw_ws: int = int(wd.get("ws", 0))
+			out.append(
+				{
+					"war_id": str(wd.get("id", "")),
+					"opponent_id": opp_id,
+					"opponent_name": str(opp.get("name", opp_id)),
+					"is_attacker": is_att,
+					"warscore": raw_ws if is_att else -raw_ws,
+					"threshold": maxi(1, int(goal.get("threshold", 30))),
+					"opp_weariness": float(wd.get("w_d", 0.0)) if is_att else float(wd.get("w_a", 0.0)),
+					"goal_kind": str(goal.get("kind", "")),
+					"goal_name": str(goal.get("name", "")),
+				}
+			)
+	var srec: Dictionary = db.peek_record("sects", sect_id)
+	var sw: Variant = srec.get("wars", null) if not srec.is_empty() else null
+	if sw is Array:
+		for raw_oid in sw as Array:
+			var opp_id: String = str(raw_oid)
+			if opp_id == "" or seen.has(opp_id):
+				continue
+			seen[opp_id] = true
+			var opp: Dictionary = db.peek_record("sects", opp_id)
+			out.append(
+				{
+					"war_id": "",
+					"opponent_id": opp_id,
+					"opponent_name": str(opp.get("name", opp_id)),
+					"is_attacker": true,
+					"warscore": 0,
+					"threshold": 30,
+					"opp_weariness": 0.0,
+					"goal_kind": "",
+					"goal_name": "",
+				}
+			)
+	out.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return str(x.opponent_id) < str(y.opponent_id))
+	return out
+
+
+static func _diplo_cooldown_left(srec: Dictionary, action_id: String, now_abs: int) -> int:
+	var cd_v: Variant = srec.get("player_diplo_cd", null)
+	if not (cd_v is Dictionary):
+		return 0
+	var unlock: int = int((cd_v as Dictionary).get(action_id, -999999))
+	return maxi(0, unlock - now_abs)
+
+
+static func _set_diplo_cooldown(srec: Dictionary, action_id: String, unlock_abs: int) -> void:
+	if not (srec.get("player_diplo_cd") is Dictionary):
+		srec["player_diplo_cd"] = {}
+	(srec["player_diplo_cd"] as Dictionary)[action_id] = unlock_abs
+
+
+static func _find_active_war_record(db: WorldDB, sid_a: String, sid_b: String) -> Dictionary:
+	var wrec: Dictionary = db.get_record("world", WARS)
+	if wrec.is_empty():
+		return {}
+	for raw_w in Array(wrec.get("wars", [])):
+		if not (raw_w is Dictionary):
+			continue
+		var wd: Dictionary = raw_w as Dictionary
+		var wa: String = str(wd.get("a", ""))
+		var wd_id: String = str(wd.get("d", ""))
+		if (wa == sid_a and wd_id == sid_b) or (wa == sid_b and wd_id == sid_a):
+			return wd
+	return {}
+
+
+static func _truce_willingness(
+	sm: SectMembers, player: Character, srec: Dictionary, opp: Dictionary, war_info: Dictionary
+) -> Dictionary:
+	var rel_ws: int = int(war_info.get("warscore", 0))
+	var thr: int = maxi(1, int(war_info.get("threshold", 30)))
+	var opp_w: float = float(war_info.get("opp_weariness", 0.0))
+	var sid: String = str(srec.get("id", ""))
+	var opp_att: float = float(Dictionary(opp.get("attitude", {})).get(sid, 0.0))
+	var rank_bonus: float = 15.0 if player.sect_rank == "tong_chu" else 8.0
+	var st_val: float = sm.standing(sid, player.id) if sm != null else 0.0
+	var st_bonus: float = clampf(st_val * 0.2, 0.0, 20.0)
+	var score: float = float(rel_ws) + opp_w * 0.6 + opp_att * 0.25 + rank_bonus + st_bonus
+	var min_ws: int = -int(floor(float(thr) * 0.35))
+	var willing: bool = rel_ws >= min_ws and score >= -10.0
+	return {"willing": willing, "score": score, "min_ws": min_ws}
+
+
+static func _rally_warscore_shift(rank: String) -> int:
+	if rank == "tong_chu":
+		return _RALLY_WARSCORE_BASE + 4
+	if rank == "truong_lao":
+		return _RALLY_WARSCORE_BASE + 2
+	return _RALLY_WARSCORE_BASE
+
+
+static func _envoy_attitude_gain(rank: String) -> float:
+	return _ENVOY_ATTITUDE_BASE + 4.0 if rank == "tong_chu" else _ENVOY_ATTITUDE_BASE
+
+
+static func _envoy_candidates(db: WorldDB, sid: String, srec: Dictionary, max_count: int = 3) -> Array:
+	var out: Array = []
+	var rels: Dictionary = Dictionary(srec.get("relation", {}))
+	var atts: Dictionary = Dictionary(srec.get("attitude", {}))
+	var own_kind: String = str(srec.get("kind", "great"))
+	for raw_o in db.all("sects"):
+		if not (raw_o is Dictionary):
+			continue
+		var o: Dictionary = raw_o as Dictionary
+		var oid: String = str(o.get("id", ""))
+		if oid == "" or oid == sid or str(o.get("status", "active")) != "active":
+			continue
+		if own_kind == "great" and str(o.get("kind", "")) != "great":
+			continue
+		var rel: String = str(rels.get(oid, "peace"))
+		if rel != "peace" and rel != "truce":
+			continue
+		var a_to_b: float = float(atts.get(oid, 0.0))
+		var b_to_a: float = float(Dictionary(o.get("attitude", {})).get(sid, 0.0))
+		var min_att: float = minf(a_to_b, b_to_a)
+		if min_att < -25.0:
+			continue
+		out.append(
+			{
+				"id": oid,
+				"name": str(o.get("name", oid)),
+				"relation": rel,
+				"attitude": int(roundf(min_att)),
+				"a_to_b": a_to_b,
+				"b_to_a": b_to_a,
+			}
+		)
+	out.sort_custom(
+		func(x: Dictionary, y: Dictionary) -> bool:
+			var ax: int = int(x.attitude)
+			var ay: int = int(y.attitude)
+			if ax != ay:
+				return ax > ay
+			return str(x.id) < str(y.id)
+	)
+	if max_count > 0 and out.size() > max_count:
+		out.resize(max_count)
+	return out
+
+
+## Pure read-only preview of available Elder/Master & war-front diplomacy actions for [param player]
+## inside [param sect_id] at ([param year], [param season_i]). Returns an Array of action DTOs for
+## `GameQuery.sect().diplomacy.actions` and `SectWindow` without mutating [param db].
+static func player_diplomacy_actions(
+	gd: GameData,
+	db: WorldDB,
+	sm: SectMembers,
+	player: Character,
+	sect_id: String,
+	year: int,
+	season_i: int
+) -> Array:
+	var actions: Array = []
+	if gd == null or db == null or sm == null or player == null or sect_id == "" or player.sect_id != sect_id:
+		return actions
+	var srec: Dictionary = db.peek_record("sects", sect_id)
+	if srec.is_empty() or str(srec.get("status", "active")) != "active":
+		return actions
+	var now_abs: int = MapChange.abs_season(year, season_i, gd)
+	var contrib: int = sm.contribution(sect_id, player.id)
+	var hostile_self: bool = sm.hostile(sect_id, player.id)
+	var wars: Array = active_wars_for(db, sect_id)
+	var cfg: Dictionary = _cfg(gd)
+	var truce_len: int = maxi(1, int(cfg.get("truce_seasons", 15)))
+	var pact_line_v: float = float(cfg.get("pact_line", 40.0))
+
+	if not wars.is_empty():
+		var cd_rally: int = _diplo_cooldown_left(srec, DIPLOMACY_ACTION_RALLY, now_abs)
+		var cd_truce: int = _diplo_cooldown_left(srec, DIPLOMACY_ACTION_TRUCE, now_abs)
+		var rally_shift: int = _rally_warscore_shift(player.sect_rank)
+		for raw_w in wars:
+			var w: Dictionary = raw_w as Dictionary
+			var opp_id: String = str(w.opponent_id)
+			var opp_name: String = str(w.opponent_name)
+			var opp: Dictionary = db.peek_record("sects", opp_id)
+
+			# 1. Rally War Banner (Inner / Elder / Master)
+			var rally_ok: bool = true
+			var rally_reason: String = ""
+			var rally_rparams: Dictionary = {}
+			if hostile_self:
+				rally_ok = false
+				rally_reason = "hostile_standing"
+			elif not (player.sect_rank in _WAR_BANNER_RANKS):
+				rally_ok = false
+				rally_reason = "rank_required"
+				rally_rparams = {"rank": sm.rank_name("noi_mon")}
+			elif cd_rally > 0:
+				rally_ok = false
+				rally_reason = "cooldown"
+				rally_rparams = {"seasons": cd_rally}
+			elif player.linh_thach < _RALLY_STONE_COST:
+				rally_ok = false
+				rally_reason = "insufficient_stones"
+				rally_rparams = {"need": _RALLY_STONE_COST, "have": player.linh_thach}
+			actions.append(
+				{
+					"id": DIPLOMACY_ACTION_RALLY,
+					"target_sect_id": opp_id,
+					"target_sect_name": opp_name,
+					"ok": rally_ok,
+					"reason": rally_reason,
+					"reason_params": rally_rparams,
+					"cooldown_left": cd_rally,
+					"contribution_cost": 0,
+					"stone_cost": _RALLY_STONE_COST,
+					"min_rank": "noi_mon",
+					"min_rank_name": sm.rank_name("noi_mon"),
+					"extra": {
+						"warscore_shift": rally_shift,
+						"contribution_gain": _RALLY_CONTRIB_GAIN,
+						"standing_gain": int(_RALLY_STANDING_GAIN),
+						"warscore": int(w.warscore),
+						"threshold": int(w.threshold),
+					},
+				}
+			)
+
+			# 2. Propose Truce (Elder / Master)
+			var will: Dictionary = _truce_willingness(sm, player, srec, opp, w)
+			var truce_ok: bool = true
+			var truce_reason: String = ""
+			var truce_rparams: Dictionary = {}
+			if hostile_self:
+				truce_ok = false
+				truce_reason = "hostile_standing"
+			elif not (player.sect_rank in _ELDER_RANKS):
+				truce_ok = false
+				truce_reason = "rank_required"
+				truce_rparams = {"rank": sm.rank_name("truong_lao")}
+			elif cd_truce > 0:
+				truce_ok = false
+				truce_reason = "cooldown"
+				truce_rparams = {"seasons": cd_truce}
+			elif contrib < _TRUCE_CONTRIB_COST:
+				truce_ok = false
+				truce_reason = "insufficient_contribution"
+				truce_rparams = {"need": _TRUCE_CONTRIB_COST, "have": contrib}
+			elif player.linh_thach < _TRUCE_STONE_COST:
+				truce_ok = false
+				truce_reason = "insufficient_stones"
+				truce_rparams = {"need": _TRUCE_STONE_COST, "have": player.linh_thach}
+			elif not bool(will.willing):
+				truce_ok = false
+				truce_reason = "truce_rejected_score"
+				truce_rparams = {"warscore": int(w.warscore), "min_ws": int(will.min_ws)}
+			actions.append(
+				{
+					"id": DIPLOMACY_ACTION_TRUCE,
+					"target_sect_id": opp_id,
+					"target_sect_name": opp_name,
+					"ok": truce_ok,
+					"reason": truce_reason,
+					"reason_params": truce_rparams,
+					"cooldown_left": cd_truce,
+					"contribution_cost": _TRUCE_CONTRIB_COST,
+					"stone_cost": _TRUCE_STONE_COST,
+					"min_rank": "truong_lao",
+					"min_rank_name": sm.rank_name("truong_lao"),
+					"extra": {
+						"warscore": int(w.warscore),
+						"threshold": int(w.threshold),
+						"truce_seasons": truce_len,
+						"willing": bool(will.willing),
+					},
+				}
+			)
+	else:
+		# 3. Send Pact Envoy while at peace (Elder / Master)
+		var cd_envoy: int = _diplo_cooldown_left(srec, DIPLOMACY_ACTION_ENVOY, now_abs)
+		var att_gain: int = int(roundf(_envoy_attitude_gain(player.sect_rank)))
+		for raw_cand in _envoy_candidates(db, sect_id, srec, 3):
+			var cand: Dictionary = raw_cand as Dictionary
+			var envoy_ok: bool = true
+			var envoy_reason: String = ""
+			var envoy_rparams: Dictionary = {}
+			if hostile_self:
+				envoy_ok = false
+				envoy_reason = "hostile_standing"
+			elif not (player.sect_rank in _ELDER_RANKS):
+				envoy_ok = false
+				envoy_reason = "rank_required"
+				envoy_rparams = {"rank": sm.rank_name("truong_lao")}
+			elif cd_envoy > 0:
+				envoy_ok = false
+				envoy_reason = "cooldown"
+				envoy_rparams = {"seasons": cd_envoy}
+			elif contrib < _ENVOY_CONTRIB_COST:
+				envoy_ok = false
+				envoy_reason = "insufficient_contribution"
+				envoy_rparams = {"need": _ENVOY_CONTRIB_COST, "have": contrib}
+			elif player.linh_thach < _ENVOY_STONE_COST:
+				envoy_ok = false
+				envoy_reason = "insufficient_stones"
+				envoy_rparams = {"need": _ENVOY_STONE_COST, "have": player.linh_thach}
+			actions.append(
+				{
+					"id": DIPLOMACY_ACTION_ENVOY,
+					"target_sect_id": str(cand.id),
+					"target_sect_name": str(cand.name),
+					"ok": envoy_ok,
+					"reason": envoy_reason,
+					"reason_params": envoy_rparams,
+					"cooldown_left": cd_envoy,
+					"contribution_cost": _ENVOY_CONTRIB_COST,
+					"stone_cost": _ENVOY_STONE_COST,
+					"min_rank": "truong_lao",
+					"min_rank_name": sm.rank_name("truong_lao"),
+					"extra": {
+						"attitude": int(cand.attitude),
+						"attitude_gain": att_gain,
+						"pact_line": int(roundf(pact_line_v)),
+					},
+				}
+			)
+	return actions
+
+
+## Elder/Master wartime action (FP-72b): spends contribution and Spirit Stones to broker a truce
+## with active war opponent [param target_sect_id] when warscore & attitude permit, logging a W10
+## `newsworthy` chronicle entry. Deterministic and ADR-0006 clean.
+static func propose_truce(
+	gd: GameData,
+	db: WorldDB,
+	sm: SectMembers,
+	player: Character,
+	target_sect_id: String,
+	year: int,
+	season_i: int
+) -> Dictionary:
+	if gd == null or db == null or sm == null or player == null or player.sect_id == "":
+		return {"ok": false, "reason": "not_in_sect", "lines": ["You must belong to a sect to propose a truce."]}
+	var sid: String = player.sect_id
+	var srec: Dictionary = db.get_record("sects", sid)
+	if srec.is_empty() or str(srec.get("status", "active")) != "active":
+		return {"ok": false, "reason": "sect_unavailable", "lines": ["Your sect is not active."]}
+	if sm.hostile(sid, player.id):
+		return {"ok": false, "reason": "hostile_standing", "lines": ["Your sect treats you as hostile."]}
+	if not (player.sect_rank in _ELDER_RANKS):
+		return {
+			"ok": false,
+			"reason": "rank_required",
+			"lines": ["Proposing a truce requires Elder or Sect Head rank."],
+		}
+	var now_abs: int = MapChange.abs_season(year, season_i, gd)
+	var cd_left: int = _diplo_cooldown_left(srec, DIPLOMACY_ACTION_TRUCE, now_abs)
+	if cd_left > 0:
+		return {
+			"ok": false,
+			"reason": "cooldown",
+			"cooldown_left": cd_left,
+			"lines": ["Truce diplomacy is on cooldown (%d seasons left)." % cd_left],
+		}
+	var wars: Array = active_wars_for(db, sid)
+	if wars.is_empty():
+		return {"ok": false, "reason": "not_at_war", "lines": ["Your sect is not currently at war."]}
+	var war_info: Dictionary = {}
+	for raw_w in wars:
+		var wd: Dictionary = raw_w as Dictionary
+		if target_sect_id == "" or str(wd.opponent_id) == target_sect_id:
+			war_info = wd
+			break
+	if war_info.is_empty():
+		return {"ok": false, "reason": "not_at_war", "lines": ["Your sect is not at war with that faction."]}
+	var opp_id: String = str(war_info.opponent_id)
+	var opp: Dictionary = db.get_record("sects", opp_id)
+	if opp.is_empty() or str(opp.get("status", "active")) != "active":
+		return {"ok": false, "reason": "no_target", "lines": ["Target sect is no longer active."]}
+	var contrib: int = sm.contribution(sid, player.id)
+	if contrib < _TRUCE_CONTRIB_COST:
+		return {
+			"ok": false,
+			"reason": "insufficient_contribution",
+			"lines": ["Need %d contribution (have %d)." % [_TRUCE_CONTRIB_COST, contrib]],
+		}
+	if player.linh_thach < _TRUCE_STONE_COST:
+		return {
+			"ok": false,
+			"reason": "insufficient_stones",
+			"lines": ["Need %d Spirit Stones (have %d)." % [_TRUCE_STONE_COST, player.linh_thach]],
+		}
+	var will: Dictionary = _truce_willingness(sm, player, srec, opp, war_info)
+	if not bool(will.willing):
+		return {
+			"ok": false,
+			"reason": "truce_rejected_score",
+			"lines":
+			[
+				(
+					"%s refuses truce talks while holding the upper hand (warscore %+d)."
+					% [str(opp.get("name", opp_id)), int(war_info.warscore)]
+				)
+			],
+		}
+	var mrec: Dictionary = sm.record(sid, player.id)
+	mrec["contribution"] = maxi(0, int(mrec.contribution) - _TRUCE_CONTRIB_COST)
+	MoneyLedger.player_pay(db, player, "sect:%s" % opp_id, float(_TRUCE_STONE_COST), "truce_envoy")
+	var truce_len: int = maxi(1, int(_cfg(gd).get("truce_seasons", 15)))
+	var closed: bool = close_scripted_war(db, sid, opp_id, "truce", truce_len)
+	if not closed:
+		_ensure_sect_politics_fields(srec)
+		_ensure_sect_politics_fields(opp)
+		_end_war(db, {}, srec, opp, "truce", truce_len)
+	srec = db.get_record("sects", sid)
+	opp = db.get_record("sects", opp_id)
+	_ensure_sect_politics_fields(srec)
+	_ensure_sect_politics_fields(opp)
+	srec.attitude[opp_id] = clampf(float(srec.attitude.get(opp_id, 0.0)) + 8.0, -100.0, 100.0)
+	opp.attitude[sid] = clampf(float(opp.attitude.get(sid, 0.0)) + 8.0, -100.0, 100.0)
+	srec.grudge[opp_id] = clampf(float(srec.grudge.get(opp_id, 0.0)) + 10.0, -100.0, 0.0)
+	opp.grudge[sid] = clampf(float(opp.grudge.get(sid, 0.0)) + 10.0, -100.0, 0.0)
+	_set_diplo_cooldown(srec, DIPLOMACY_ACTION_TRUCE, now_abs + _DIPLO_COOLDOWN_TRUCE)
+	db.put("sects", srec)
+	db.put("sects", opp)
+	var s1_name: String = str(srec.get("name", sid))
+	var s2_name: String = str(opp.get("name", opp_id))
+	var ev_id: String = db.log_event(
+		year,
+		season_i,
+		"sect_truce_brokered",
+		"%s đứng ra điều đình, giúp %s và %s ký kết đình chiến %d mùa." % [player.name, s1_name, s2_name, truce_len],
+		[player.id, sid, opp_id],
+		[],
+		[],
+		{
+			"newsworthy": true,
+			"category": "sects",
+			"sect_id": sid,
+			"text_key": "history.sect_truce_brokered",
+			"text_params": {
+				"actor": player.name,
+				"s1": s1_name,
+				"s2": s2_name,
+				"seasons": truce_len,
+			},
+		}
+	)
+	return {
+		"ok": true,
+		"action": DIPLOMACY_ACTION_TRUCE,
+		"target_sect_id": opp_id,
+		"truce_seasons": truce_len,
+		"event_id": ev_id,
+		"lines":
+		[
+			(
+				"You brokered a %d-season truce between %s and %s (-%d contribution, -%d Spirit Stones)."
+				% [truce_len, s1_name, s2_name, _TRUCE_CONTRIB_COST, _TRUCE_STONE_COST]
+			)
+		],
+	}
+
+
+## Inner/Elder/Master wartime action (FP-72b): supplies and rallies a frontier sortie against
+## active war opponent [param target_sect_id], shifting warscore in the player's sect's favor,
+## granting sect contribution & standing, and logging a W10 `newsworthy` chronicle entry.
+static func rally_war_banner(
+	gd: GameData,
+	db: WorldDB,
+	sm: SectMembers,
+	player: Character,
+	target_sect_id: String,
+	year: int,
+	season_i: int
+) -> Dictionary:
+	if gd == null or db == null or sm == null or player == null or player.sect_id == "":
+		return {"ok": false, "reason": "not_in_sect", "lines": ["You must belong to a sect to rally the war banner."]}
+	var sid: String = player.sect_id
+	var srec: Dictionary = db.get_record("sects", sid)
+	if srec.is_empty() or str(srec.get("status", "active")) != "active":
+		return {"ok": false, "reason": "sect_unavailable", "lines": ["Your sect is not active."]}
+	if sm.hostile(sid, player.id):
+		return {"ok": false, "reason": "hostile_standing", "lines": ["Your sect treats you as hostile."]}
+	if not (player.sect_rank in _WAR_BANNER_RANKS):
+		return {
+			"ok": false,
+			"reason": "rank_required",
+			"lines": ["Rallying the war banner requires Inner Disciple rank or above."],
+		}
+	var now_abs: int = MapChange.abs_season(year, season_i, gd)
+	var cd_left: int = _diplo_cooldown_left(srec, DIPLOMACY_ACTION_RALLY, now_abs)
+	if cd_left > 0:
+		return {
+			"ok": false,
+			"reason": "cooldown",
+			"cooldown_left": cd_left,
+			"lines": ["War banner rally is on cooldown (%d seasons left)." % cd_left],
+		}
+	var wars: Array = active_wars_for(db, sid)
+	if wars.is_empty():
+		return {"ok": false, "reason": "not_at_war", "lines": ["Your sect is not currently at war."]}
+	var war_info: Dictionary = {}
+	for raw_w in wars:
+		var wd: Dictionary = raw_w as Dictionary
+		if target_sect_id == "" or str(wd.opponent_id) == target_sect_id:
+			war_info = wd
+			break
+	if war_info.is_empty():
+		return {"ok": false, "reason": "not_at_war", "lines": ["Your sect is not at war with that faction."]}
+	var opp_id: String = str(war_info.opponent_id)
+	var opp: Dictionary = db.get_record("sects", opp_id)
+	if opp.is_empty() or str(opp.get("status", "active")) != "active":
+		return {"ok": false, "reason": "target_unavailable", "lines": ["That opposing sect is no longer active."]}
+	if player.linh_thach < _RALLY_STONE_COST:
+		return {
+			"ok": false,
+			"reason": "insufficient_stones",
+			"lines": ["Need %d Spirit Stones (have %d)." % [_RALLY_STONE_COST, player.linh_thach]],
+		}
+	MoneyLedger.player_pay(db, player, "sect:%s" % sid, float(_RALLY_STONE_COST), "war_banner_rally")
+	var shift: int = _rally_warscore_shift(player.sect_rank)
+	var wrec: Dictionary = db.get_record("world", WARS)
+	var war_row: Dictionary = _find_active_war_record(db, sid, opp_id)
+	var thr: int = maxi(1, int(war_info.get("threshold", 30)))
+	var new_rel_ws: int = clampi(int(war_info.warscore) + shift, -thr, thr)
+	if not war_row.is_empty():
+		var is_att: bool = str(war_row.get("a", "")) == sid
+		var raw_thr: int = maxi(1, int(Dictionary(war_row.get("goal", {})).get("threshold", thr)))
+		war_row["ws"] = clampi(int(war_row.get("ws", 0)) + (shift if is_att else -shift), -raw_thr, raw_thr)
+		new_rel_ws = int(war_row["ws"]) if is_att else -int(war_row["ws"])
+		db.put("world", wrec)
+	var mrec: Dictionary = sm.record(sid, player.id)
+	mrec["contribution"] = int(mrec.contribution) + _RALLY_CONTRIB_GAIN
+	var st_delta: float = sm.change_standing(sid, player.id, _RALLY_STANDING_GAIN)
+	_set_diplo_cooldown(srec, DIPLOMACY_ACTION_RALLY, now_abs + _DIPLO_COOLDOWN_RALLY)
+	db.put("sects", srec)
+	var s1_name: String = str(srec.get("name", sid))
+	var s2_name: String = str(opp.get("name", opp_id))
+	var ev_id: String = db.log_event(
+		year,
+		season_i,
+		"sect_war_rally",
+		"%s dựng chiến kỳ tiền tuyến cho %s trước %s, xoay chuyển cục diện (+%d chiến tích)." % [player.name, s1_name, s2_name, shift],
+		[player.id, sid, opp_id],
+		[],
+		[],
+		{
+			"newsworthy": true,
+			"category": "sects",
+			"sect_id": sid,
+			"text_key": "history.sect_war_rally",
+			"text_params": {
+				"actor": player.name,
+				"s1": s1_name,
+				"s2": s2_name,
+				"shift": shift,
+			},
+		}
+	)
+	return {
+		"ok": true,
+		"action": DIPLOMACY_ACTION_RALLY,
+		"target_sect_id": opp_id,
+		"warscore_shift": shift,
+		"warscore": new_rel_ws,
+		"contribution_gain": _RALLY_CONTRIB_GAIN,
+		"standing_gain": st_delta,
+		"event_id": ev_id,
+		"lines":
+		[
+			(
+				"You rallied %s's war banner against %s (warscore %+d, +%d contribution, -%d Spirit Stones)."
+				% [s1_name, s2_name, shift, _RALLY_CONTRIB_GAIN, _RALLY_STONE_COST]
+			)
+		],
+	}
+
+
+## Elder/Master peacetime action (FP-72b): dispatches a diplomatic envoy to friendly/neutral sect
+## [param target_sect_id], improving mutual attitude toward a formal Pact (and sealing the Pact
+## immediately if both attitudes reach `pact_line`), logging a W10 `newsworthy` chronicle entry.
+static func send_pact_envoy(
+	gd: GameData,
+	db: WorldDB,
+	sm: SectMembers,
+	player: Character,
+	target_sect_id: String,
+	year: int,
+	season_i: int
+) -> Dictionary:
+	if gd == null or db == null or sm == null or player == null or player.sect_id == "":
+		return {"ok": false, "reason": "not_in_sect", "lines": ["You must belong to a sect to send a pact envoy."]}
+	var sid: String = player.sect_id
+	var srec: Dictionary = db.get_record("sects", sid)
+	if srec.is_empty() or str(srec.get("status", "active")) != "active":
+		return {"ok": false, "reason": "sect_unavailable", "lines": ["Your sect is not active."]}
+	if sm.hostile(sid, player.id):
+		return {"ok": false, "reason": "hostile_standing", "lines": ["Your sect treats you as hostile."]}
+	if not (player.sect_rank in _ELDER_RANKS):
+		return {
+			"ok": false,
+			"reason": "rank_required",
+			"lines": ["Dispatching a pact envoy requires Elder or Sect Head rank."],
+		}
+	if is_sect_at_war(db, sid):
+		return {"ok": false, "reason": "at_war", "lines": ["Cannot dispatch pact envoys while your sect is at war."]}
+	var now_abs: int = MapChange.abs_season(year, season_i, gd)
+	var cd_left: int = _diplo_cooldown_left(srec, DIPLOMACY_ACTION_ENVOY, now_abs)
+	if cd_left > 0:
+		return {
+			"ok": false,
+			"reason": "cooldown",
+			"cooldown_left": cd_left,
+			"lines": ["Pact envoy diplomacy is on cooldown (%d seasons left)." % cd_left],
+		}
+	var tid: String = target_sect_id
+	if tid == "":
+		var cands: Array = _envoy_candidates(db, sid, srec, 1)
+		if not cands.is_empty():
+			tid = str((cands[0] as Dictionary).id)
+	if tid == "" or tid == sid:
+		return {"ok": false, "reason": "no_target", "lines": ["No eligible peaceful sect to receive an envoy."]}
+	var trec: Dictionary = db.get_record("sects", tid)
+	if trec.is_empty() or str(trec.get("status", "active")) != "active":
+		return {"ok": false, "reason": "no_target", "lines": ["Target sect is not active."]}
+	_ensure_sect_politics_fields(srec)
+	_ensure_sect_politics_fields(trec)
+	var cur_rel: String = str((srec.relation as Dictionary).get(tid, "peace"))
+	if cur_rel == "pact":
+		return {"ok": false, "reason": "already_pact", "lines": ["Your sect already holds a formal Pact with them."]}
+	if cur_rel == "war" or (is_sect_at_war(db, tid) and (srec.wars as Array).has(tid)):
+		return {"ok": false, "reason": "at_war", "lines": ["Cannot send a pact envoy to an active war opponent."]}
+	var contrib: int = sm.contribution(sid, player.id)
+	if contrib < _ENVOY_CONTRIB_COST:
+		return {
+			"ok": false,
+			"reason": "insufficient_contribution",
+			"lines": ["Need %d contribution (have %d)." % [_ENVOY_CONTRIB_COST, contrib]],
+		}
+	if player.linh_thach < _ENVOY_STONE_COST:
+		return {
+			"ok": false,
+			"reason": "insufficient_stones",
+			"lines": ["Need %d Spirit Stones (have %d)." % [_ENVOY_STONE_COST, player.linh_thach]],
+		}
+	var mrec: Dictionary = sm.record(sid, player.id)
+	mrec["contribution"] = maxi(0, int(mrec.contribution) - _ENVOY_CONTRIB_COST)
+	MoneyLedger.player_pay(db, player, "sect:%s" % tid, float(_ENVOY_STONE_COST), "pact_envoy")
+	var gain: float = _envoy_attitude_gain(player.sect_rank)
+	var new_ab: float = clampf(float((srec.attitude as Dictionary).get(tid, 0.0)) + gain, -100.0, 100.0)
+	var new_ba: float = clampf(float((trec.attitude as Dictionary).get(sid, 0.0)) + gain, -100.0, 100.0)
+	srec.attitude[tid] = new_ab
+	trec.attitude[sid] = new_ba
+	srec.grudge[tid] = clampf(float((srec.grudge as Dictionary).get(tid, 0.0)) + 5.0, -100.0, 0.0)
+	trec.grudge[sid] = clampf(float((trec.grudge as Dictionary).get(sid, 0.0)) + 5.0, -100.0, 0.0)
+	var pact_line_v: float = float(_cfg(gd).get("pact_line", 40.0))
+	var pact_sealed: bool = false
+	if cur_rel == "peace" and new_ab >= pact_line_v and new_ba >= pact_line_v:
+		_set_relation(srec, trec, "pact")
+		pact_sealed = true
+	_set_diplo_cooldown(srec, DIPLOMACY_ACTION_ENVOY, now_abs + _DIPLO_COOLDOWN_ENVOY)
+	db.put("sects", srec)
+	db.put("sects", trec)
+	var s1_name: String = str(srec.get("name", sid))
+	var s2_name: String = str(trec.get("name", tid))
+	var gain_i: int = int(roundf(gain))
+	var ev_id: String
+	if pact_sealed:
+		ev_id = db.log_event(
+			year,
+			season_i,
+			"sect_pact_envoy_sealed",
+			"%s thay mặt %s đi sứ sang %s, chính thức kết thành minh ước." % [player.name, s1_name, s2_name],
+			[player.id, sid, tid],
+			[],
+			[],
+			{
+				"newsworthy": true,
+				"category": "sects",
+				"sect_id": sid,
+				"text_key": "history.sect_pact_envoy_sealed",
+				"text_params": {"actor": player.name, "s1": s1_name, "s2": s2_name},
+			}
+		)
+	else:
+		ev_id = db.log_event(
+			year,
+			season_i,
+			"sect_pact_envoy",
+			"%s thay mặt %s đi sứ kết giao với %s (+%d hảo cảm)." % [player.name, s1_name, s2_name, gain_i],
+			[player.id, sid, tid],
+			[],
+			[],
+			{
+				"newsworthy": true,
+				"category": "sects",
+				"sect_id": sid,
+				"text_key": "history.sect_pact_envoy",
+				"text_params": {"actor": player.name, "s1": s1_name, "s2": s2_name, "delta": gain_i},
+			}
+		)
+	return {
+		"ok": true,
+		"action": DIPLOMACY_ACTION_ENVOY,
+		"target_sect_id": tid,
+		"attitude_gain": gain_i,
+		"attitude_ab": new_ab,
+		"attitude_ba": new_ba,
+		"pact_sealed": pact_sealed,
+		"event_id": ev_id,
+		"lines":
+		[
+			(
+				(
+					"Your envoy sealed a formal Pact between %s and %s (-%d contribution, -%d Spirit Stones)."
+					% [s1_name, s2_name, _ENVOY_CONTRIB_COST, _ENVOY_STONE_COST]
+				)
+				if pact_sealed
+				else (
+					"Your envoy improved relations between %s and %s (+%d attitude, -%d contribution, -%d Spirit Stones)."
+					% [s1_name, s2_name, gain_i, _ENVOY_CONTRIB_COST, _ENVOY_STONE_COST]
+				)
+			)
+		],
+	}

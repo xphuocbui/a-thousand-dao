@@ -13,6 +13,10 @@ const PRIO_FOLLOWUP := 0
 const PRIO_HOOK := 1
 const PRIO_PULSE := 2
 const _NPC_NORM_OPTS_NO_ENV := {"npc_mode": true}
+## Hooks whose legacy [code]events_templates.json[/code] records are dispatched by dedicated generators (on_talk by
+## [method EventTemplateSource.generate_on_talk] with cast-key/once/NPC-flag gating; interaction by forced
+## template ids such as provoke_duel), so [method raise_hook] draws only [code]events_hooks.json[/code] for them (FP-01).
+const LEGACY_DEDICATED_HOOKS: Array[String] = ["on_talk", "interaction"]
 
 var _gd: GameData
 var _db: WorldDB
@@ -138,54 +142,56 @@ func raise_hook(
 	var bound_other_id: String = str(payload.get("other_id", payload.get("npc_id", "")))
 	var bound_other: Dictionary = _db.peek_record("people", bound_other_id) if bound_other_id != "" else {}
 	var env: Dictionary = _templates.env_from_ctx(ctx, bound_other)
-	# 1. Hook-keyed follow-ups (Rule 11, AC-EV-17)
-	var triggered_fu: Dictionary = _check_hook_followups(hook_id, root, ctx, env, now_season, year, season)
-	if not triggered_fu.is_empty():
-		if queue_only or busy or bool(payload.get("has_pending", false)):
-			return {"ok": true, "queued": true, "followup": true, "event": {}, "warnings": last_warnings}
-		var drained: Dictionary = drain_queue(root, sheet, rng, year, season, payload)
-		if not drained.is_empty():
-			return {"ok": true, "fired": true, "followup": true, "event": drained, "warnings": last_warnings}
-	# 2. Check hook-started stories (Rule 12; Tier 3B-E deterministic anti-starvation scheduler)
-	for st_def_v in _ordered_hook_story_candidates(hook_id, root, rng, now_season, payload, env):
-		var st_def: Dictionary = st_def_v as Dictionary
-		var sres: Dictionary = start_story(str(st_def.id), root.id, {}, year, season, false, -1, root, sheet)
-		if bool(sres.get("ok", false)):
-			var srec: Dictionary = sres.story
-			var stage0: Dictionary = _stage_def(st_def, str(srec.stage))
-			if not stage0.is_empty():
-				var st_extras: Dictionary = _safe_extras(payload)
-				st_extras.erase("queue_only")
-				st_extras.erase("has_pending")
-				_enqueue_item(
-					{
-						"priority": PRIO_FOLLOWUP,
-						"kind": "story",
-						"event_id": str(stage0.get("event_id", "")),
-						"story_instance_id": str(srec.id),
-						"scheduled_at": now_season,
-						"year": year,
-						"season": season,
-						"extras": st_extras,
-					}
-				)
-				if not queue_only and not busy and not bool(payload.get("has_pending", false)):
-					var d_ev: Dictionary = drain_queue(root, sheet, rng, year, season, payload)
-					if not d_ev.is_empty():
-						return {
-							"ok": true,
-							"fired": true,
-							"story_started": str(st_def.id),
-							"event": d_ev,
-							"warnings": last_warnings
+	var forced_tid: String = str(payload.get("template_id", ""))
+	if forced_tid == "":
+		# 1. Hook-keyed follow-ups (Rule 11, AC-EV-17)
+		var triggered_fu: Dictionary = _check_hook_followups(hook_id, root, ctx, env, now_season, year, season)
+		if not triggered_fu.is_empty():
+			if queue_only or busy or bool(payload.get("has_pending", false)):
+				return {"ok": true, "queued": true, "followup": true, "event": {}, "warnings": last_warnings}
+			var drained: Dictionary = drain_queue(root, sheet, rng, year, season, payload)
+			if not drained.is_empty():
+				return {"ok": true, "fired": true, "followup": true, "event": drained, "warnings": last_warnings}
+		# 2. Check hook-started stories (Rule 12; Tier 3B-E deterministic anti-starvation scheduler)
+		for st_def_v in _ordered_hook_story_candidates(hook_id, root, rng, now_season, payload, env):
+			var st_def: Dictionary = st_def_v as Dictionary
+			var sres: Dictionary = start_story(str(st_def.id), root.id, {}, year, season, false, -1, root, sheet)
+			if bool(sres.get("ok", false)):
+				var srec: Dictionary = sres.story
+				var stage0: Dictionary = _stage_def(st_def, str(srec.stage))
+				if not stage0.is_empty():
+					var st_extras: Dictionary = _safe_extras(payload)
+					st_extras.erase("queue_only")
+					st_extras.erase("has_pending")
+					_enqueue_item(
+						{
+							"priority": PRIO_FOLLOWUP,
+							"kind": "story",
+							"event_id": str(stage0.get("event_id", "")),
+							"story_instance_id": str(srec.id),
+							"scheduled_at": now_season,
+							"year": year,
+							"season": season,
+							"extras": st_extras,
 						}
-				return {
-					"ok": true, "queued": true, "story_started": str(st_def.id), "event": {}, "warnings": last_warnings
-				}
-		else:
-			var s_reason: String = str(sres.get("reason", ""))
-			if s_reason == "all_priority" or (s_reason == "story_cap_full" and not bool(st_def.get("priority", false))):
-				break
+					)
+					if not queue_only and not busy and not bool(payload.get("has_pending", false)):
+						var d_ev: Dictionary = drain_queue(root, sheet, rng, year, season, payload)
+						if not d_ev.is_empty():
+							return {
+								"ok": true,
+								"fired": true,
+								"story_started": str(st_def.id),
+								"event": d_ev,
+								"warnings": last_warnings
+							}
+					return {
+						"ok": true, "queued": true, "story_started": str(st_def.id), "event": {}, "warnings": last_warnings
+					}
+			else:
+				var s_reason: String = str(sres.get("reason", ""))
+				if s_reason == "all_priority" or (s_reason == "story_cap_full" and not bool(st_def.get("priority", false))):
+					break
 	# 3. Non-nesting / queue-only guard (Rule 10, AC-EV-43)
 	if queue_only or busy or bool(payload.get("has_pending", false)):
 		var clean_payload: Dictionary = _safe_extras(payload)
@@ -428,15 +434,28 @@ func resolve_event(
 		[str(event.get("place_id", c.location_id))] if str(event.get("place_id", c.location_id)) != "" else []
 	)
 	var log_line: String = str(event.get("log", "")).strip_edges()
+	var ev_log_data: Dictionary = {
+		"template_id": str(event.get("template_id", "")),
+		"source": str(event.get("source", "")),
+		"effects": res.lines,
+		"success": bool(res.success),
+		"paid": int(res.get("paid", 0)),
+	}
 	if log_line == "":
+		var ev_title: String = str(event.get("title", ""))
+		var ch_label: String = str(event.choices[choice_index].label)
 		log_line = (
 			"%s — %s: %s"
-			% [
-				str(event.get("title", "")),
-				str(event.choices[choice_index].label),
-				"thành công" if bool(res.success) else "thất bại"
-			]
+			% [ev_title, ch_label, "thành công" if bool(res.success) else "thất bại"]
 		)
+		ev_log_data["text_key"] = (
+			"history.story_choice_success" if bool(res.success) else "history.story_choice_failure"
+		)
+		ev_log_data["text_params"] = {
+			"template_id": str(event.get("template_id", "")),
+			"title": ev_title,
+			"choice": ch_label,
+		}
 	var log_id: String = (
 		_db
 		. log_event(
@@ -447,13 +466,7 @@ func resolve_event(
 			people,
 			places,
 			Array(res.get("items", [])),
-			{
-				"template_id": str(event.get("template_id", "")),
-				"source": str(event.get("source", "")),
-				"effects": res.lines,
-				"success": bool(res.success),
-				"paid": int(res.get("paid", 0)),
-			}
+			ev_log_data
 		)
 	)
 	res["event_log_id"] = log_id
@@ -596,7 +609,12 @@ func end_story(story_instance_id: String, status: String, year: int, season: int
 	if write_log:
 		var st_def: Dictionary = _templates.get_story(str(rec.get("story_id", "")))
 		var lk: String = "log_done" if status == "done" else ("log_timeout" if status == "timed_out" else "log_failed")
-		var raw_log: String = str(st_def.get(lk, "Câu chuyện '%s' kết thúc (%s)." % [str(rec.get("name", "")), status]))
+		var has_authored_log: bool = st_def.has(lk) and str(st_def.get(lk, "")).strip_edges() != ""
+		var raw_log: String = (
+			str(st_def.get(lk, ""))
+			if has_authored_log
+			else ("Câu chuyện '%s' kết thúc (%s)." % [str(rec.get("name", "")), status])
+		)
 		var root_rec: Dictionary = _db.peek_record("people", str(rec.get("root_id", "")))
 		var rendered: String = _EventConditions.render_text(
 			raw_log,
@@ -607,6 +625,21 @@ func end_story(story_instance_id: String, status: String, year: int, season: int
 			}
 		)
 		var people: Array = [str(rec.get("root_id", ""))] if str(rec.get("root_id", "")) != "" else []
+		var end_data: Dictionary = {
+			"story_id": str(rec.get("story_id", "")),
+			"story_instance_id": story_instance_id,
+			"status": status,
+		}
+		if not has_authored_log:
+			end_data["text_key"] = (
+				"history.story_end_done"
+				if status == "done"
+				else ("history.story_end_timed_out" if status == "timed_out" else "history.story_end_failed")
+			)
+			end_data["text_params"] = {
+				"story_id": str(rec.get("story_id", "")),
+				"story_name": str(rec.get("name", "")),
+			}
 		log_id = _db.log_event(
 			year,
 			season,
@@ -615,7 +648,7 @@ func end_story(story_instance_id: String, status: String, year: int, season: int
 			people,
 			[],
 			[],
-			{"story_id": str(rec.get("story_id", "")), "story_instance_id": story_instance_id, "status": status}
+			end_data
 		)
 	return {"ok": true, "story": rec, "event_id": log_id}
 
@@ -1188,7 +1221,7 @@ func _fire_hook_now(
 	var sr_phase: String = str(payload.get("secret_realm_phase", ""))
 	var sr_name: String = str(payload.get("secret_realm_name", ""))
 	var sr_slot: String = str(payload.get("secret_realm_slot", ""))
-	var pool: Array = _templates.hook_templates(hook_id, true).filter(
+	var pool: Array = _templates.hook_templates(hook_id, not LEGACY_DEDICATED_HOOKS.has(hook_id)).filter(
 		func(t):
 			if forced_tid != "" and str(t.get("id", "")) != forced_tid:
 				return false
@@ -1246,6 +1279,14 @@ func _collect_eligible_hook_stories(hook_id: String, env: Dictionary) -> Diction
 			continue
 		if bool(st_def.get("once_per_world", false)) and _EventStore.has_world_story_started(_db, str(st_def.id)):
 			continue
+		# FP-01: on_talk stories whose scopes.other names a cast_key (e.g. story_chronicle_van_hac_03 -> ha_thinh_tung)
+		# must match the greeted NPC's cast_key so greeting a random townsperson never hijacks a cast story.
+		if hook_id == "on_talk":
+			var sc_other_v: Variant = Dictionary(st_def.get("scopes", {})).get("other", null)
+			if sc_other_v is Dictionary and str((sc_other_v as Dictionary).get("mode", "")) == "cast_key":
+				var need_ck: String = str((sc_other_v as Dictionary).get("key", ""))
+				if need_ck != "" and str(Dictionary(env.get("other", {})).get("cast_key", "")) != need_ck:
+					continue
 		var scond: Dictionary = Dictionary(st_start.get("conditions", {}))
 		if not scond.is_empty() and not _EventConditions.evaluate(scond, env, _gd, _db):
 			continue
@@ -2009,6 +2050,8 @@ func _build_ctx(c: Character, sheet: StatSheet, year: int, season: int, extras: 
 		ctx["travel_mode"] = str(extras.travel_mode)
 	if extras.has("bound_npc_id"):
 		ctx["bound_npc_id"] = str(extras.bound_npc_id)
+	if extras.has("subject_other_id"):
+		ctx["subject_other_id"] = str(extras.subject_other_id)
 	return ctx
 
 
@@ -2090,6 +2133,7 @@ func _enqueue_item(item: Dictionary) -> void:
 				if (
 					str(p1.get("secret_realm_phase", "")) == str(p2.get("secret_realm_phase", ""))
 					and str(p1.get("secret_realm_id", "")) == str(p2.get("secret_realm_id", ""))
+					and str(p1.get("subject_other_id", "")) == str(p2.get("subject_other_id", ""))
 				):
 					return
 	q.append(item)

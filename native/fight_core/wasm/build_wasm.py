@@ -112,7 +112,7 @@ def build_env(emsdk_root):
 
 def main():
     ap = argparse.ArgumentParser(description="Build fight_core WebAssembly module.")
-    ap.add_argument("--opt", default="-O3", help="Optimization flag (default: -O3)")
+    ap.add_argument("--opt", default="-Oz", help="Optimization flag (default: -Oz)")
     ap.add_argument("--debug", action="store_true", help="Enable assertions and debug names")
     args = ap.parse_args()
 

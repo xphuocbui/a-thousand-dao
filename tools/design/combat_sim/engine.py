@@ -411,7 +411,7 @@ def compile_combat_belt_pill(recipe_or_spec, quality=0, pill_effect_pct=0.0, rec
     inline_eff = {
         "id": eff_id,
         "on": "pulse",
-        "once": True,
+        "limit": {"per_fight": 1},
         "if": [{"read": read_key, "op": op, "value": threshold}],
         "do": [{"burn_pill": {"belt_effect": eff_kind, "value": eff_val}}],
     }

@@ -407,12 +407,13 @@ func test_w2_06_w2_08_w2_15_w2_17_map_screen_ambience_enter_ironman_f9_and_space
 	ms._win.close_panel()
 	assert_true(ms._audio.cues.active_ambience_pool() != "market_auction", "closing MarketWindow clears market_auction ambience")
 
-	# W2-06: _open_full("abode") -> abode_sanctum; switching directly to refining clears abode_sanctum
+	# W2-06 + FP-46: _open_full("abode") & _open_full("refining") both route to abode_sanctum; closing restores map ambience
 	ms._open_full("abode")
 	assert_eq(ms._audio.cues.active_ambience_pool(), "abode_sanctum", "_open_full('abode') activates abode_sanctum ambience")
 	ms._open_full("refining")
-	assert_true(ms._audio.cues.active_ambience_pool() != "abode_sanctum", "switching Abode -> Refining clears abode_sanctum ambience")
+	assert_eq(ms._audio.cues.active_ambience_pool(), "abode_sanctum", "FP-46: Refining workshop routes to abode_sanctum ambience")
 	ms._close_full()
+	assert_true(ms._audio.cues.active_ambience_pool() != "abode_sanctum", "closing full-screen workshop clears abode_sanctum ambience")
 
 	# W2-08: MapScreen clear-map check allows Enter even when focus sits on a non-modal HUD button,
 	# and blocks when a Z6 window is open

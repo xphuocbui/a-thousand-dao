@@ -5,7 +5,12 @@ extends SceneTree
 ##
 ## Usage:
 ##   C:/Godot/Godot_v4.7.1-stable_win64_console.exe --headless --path . -s res://tools/qa/crawl_ui.gd
-##   [-- --report-json=res://production/qa/reports/ui-crawl-2026-12-04.json]
+##   [-- --report-json=res://production/qa/reports/ui-crawl-2026-12-04.json] [--budget-ms=90000] [--verbose]
+##
+## Watchdog (FP-03): the budget is wall-clock (Time.get_ticks_msec), not SceneTree time. Every phase and every
+## awaited frame checks it on the main thread (UI_CRAWL_WATCHDOG_TIMEOUT, exit 2), and a watchdog thread kills the
+## process if the main thread stops returning to the loop (a synchronous stall the frame checks cannot see).
+## Each phase prints `UI_CRAWL_PHASE +<ms> <label>`; --verbose also prints each first-visited screen.
 
 const MAP_SCENE_PATH := "res://src/ui/greybox/map_screen.tscn"
 const SEED_VALUE := 7331
@@ -31,16 +36,98 @@ var _text_findings: Array[Dictionary] = []
 var _layout_findings: Array[Dictionary] = []
 var _runtime_findings: Array[Dictionary] = []
 var _seen_finding_keys: Dictionary = {}
+var _clean_text_cache: Dictionary = {}
 var _orphan_checkpoints: Array[Dictionary] = []
 var _locale_switch_timings: Array[Dictionary] = []
 
+## Wall-clock watchdog state (FP-03). `_wd_label` is shared with the watchdog thread under `_wd_mutex`.
+const DEFAULT_BUDGET_MS := 150000
+const HARD_KILL_GRACE_MS := 15000
+var _t0_ms: int = 0
+var _budget_ms: int = DEFAULT_BUDGET_MS
+var _verbose: bool = false
+var _timed_out: bool = false
+var _finishing: bool = false
+var _wd_mutex := Mutex.new()
+var _wd_label: String = "init"
+var _wd_stop: bool = false
+var _wd_thread: Thread
+
 
 func _initialize() -> void:
+	_t0_ms = Time.get_ticks_msec()
+	_budget_ms = maxi(1000, int(_arg_val("--budget-ms", str(DEFAULT_BUDGET_MS))))
+	_verbose = OS.get_cmdline_user_args().has("--verbose")
 	_compile_regexes()
-	create_timer(90.0).timeout.connect(func():
-		printerr("UI_CRAWL_WATCHDOG_TIMEOUT")
-		quit(2))
+	_wd_thread = Thread.new()
+	_wd_thread.start(_watchdog_loop)
 	_run.call_deferred()
+
+
+## Milliseconds of wall-clock time since the crawl started.
+func _elapsed_ms() -> int:
+	return Time.get_ticks_msec() - _t0_ms
+
+
+func _set_wd_label(label: String) -> void:
+	_wd_mutex.lock()
+	_wd_label = label
+	_wd_mutex.unlock()
+
+
+func _get_wd_label() -> String:
+	_wd_mutex.lock()
+	var s: String = _wd_label
+	_wd_mutex.unlock()
+	return s
+
+
+## Phase checkpoint: prints the wall-clock offset and label, and enforces the budget.
+func _phase(label: String) -> void:
+	_set_wd_label(label)
+	print("UI_CRAWL_PHASE +%dms %s" % [_elapsed_ms(), label])
+	_check_budget()
+
+
+## Main-thread budget check: past the wall-clock budget, report where and exit 2.
+func _check_budget() -> void:
+	if _timed_out or _elapsed_ms() <= _budget_ms:
+		return
+	_timed_out = true
+	printerr("UI_CRAWL_WATCHDOG_TIMEOUT wall=%dms budget=%dms at=%s" % [_elapsed_ms(), _budget_ms, _get_wd_label()])
+	_finish(2)
+
+
+## Watchdog thread: if the main thread has not exited within budget + grace (a synchronous stall that never
+## returns to the frame loop), print where it was and kill the process so CI fails fast instead of hanging.
+func _watchdog_loop() -> void:
+	var hard_ms: int = _budget_ms + HARD_KILL_GRACE_MS
+	while true:
+		OS.delay_msec(200)
+		_wd_mutex.lock()
+		var stop: bool = _wd_stop
+		var label: String = _wd_label
+		_wd_mutex.unlock()
+		if stop:
+			return
+		if _elapsed_ms() > hard_ms:
+			printerr("UI_CRAWL_WATCHDOG_TIMEOUT (main thread stalled) wall=%dms budget=%dms at=%s" % [_elapsed_ms(), _budget_ms, label])
+			OS.kill(OS.get_process_id())
+			return
+
+
+## Stops the watchdog thread, then quits with `code`. Every exit goes through here; the first exit code wins.
+func _finish(code: int) -> void:
+	if _finishing:
+		return
+	_finishing = true
+	_wd_mutex.lock()
+	_wd_stop = true
+	_wd_mutex.unlock()
+	if _wd_thread != null and _wd_thread.is_started():
+		_wd_thread.wait_to_finish()
+	_wd_thread = null
+	quit(code)
 
 
 func _compile_regexes() -> void:
@@ -59,6 +146,7 @@ func _compile_regexes() -> void:
 func _frames(n: int = 2) -> void:
 	for _i in n:
 		await process_frame
+		_check_budget()
 
 
 func _arg_val(prefix: String, default_val: String = "") -> String:
@@ -142,22 +230,43 @@ func _add_runtime_finding(ctx: String, detail: String) -> void:
 
 
 func _check_text(txt: String, ctx: String, where: String) -> void:
-	if txt.strip_edges() == "":
+	if txt.is_empty() or _clean_text_cache.has(txt):
 		return
+	if txt.strip_edges() == "":
+		_clean_text_cache[txt] = true
+		return
+	var found: bool = false
 	for rule in FORBIDDEN_LITERALS:
 		if txt.contains(str(rule[1])):
 			_add_text_finding(ctx, where, str(rule[0]), txt)
+			found = true
 	if _re_missing_marker.search(txt) != null:
 		_add_text_finding(ctx, where, "missing_l10n_marker", txt)
+		found = true
 	if _re_l10n_key.search(txt) != null:
 		_add_text_finding(ctx, where, "raw_l10n_key", txt)
+		found = true
 	if _re_el_key.search(txt) != null:
 		_add_text_finding(ctx, where, "raw_el_key", txt)
+		found = true
 	if _re_todo.search(txt) != null:
 		var is_art_ph: bool = where.contains("PlaceholderLabel") or txt == "PLACEHOLDER" or txt.begins_with("PLACEHOLDER —") or txt.begins_with("PLACEHOLDER ·")
 		_add_text_finding(ctx, where, "placeholder_art" if is_art_ph else "todo_or_placeholder", txt)
+		found = true
 	if _re_emoji.search(txt) != null:
 		_add_text_finding(ctx, where, "forbidden_emoji", txt)
+		found = true
+	if not found:
+		_clean_text_cache[txt] = true
+
+
+func _check_text_lazy(txt: String, ctx: String, ctl: Node, ms: Control, suffix: String = "") -> void:
+	if txt.is_empty() or _clean_text_cache.has(txt):
+		return
+	var where: String = _node_path_label(ctl, ms)
+	if suffix != "":
+		where += suffix
+	_check_text(txt, ctx, where)
 
 
 func _collect_tip_strings(tip: Variant, out: Array[String]) -> void:
@@ -220,65 +329,90 @@ func _find_clipping_ancestors(c: Control, ms_root: Node) -> Dictionary:
 func _audit_tree(ms: Control, scope: Node, ctx: String, vp_size: Vector2) -> void:
 	if not _screens_visited.has(ctx):
 		_screens_visited.append(ctx)
+		_set_wd_label(ctx)
+		if _verbose:
+			print("UI_CRAWL_SCREEN +%dms %s" % [_elapsed_ms(), ctx])
 	if scope == null or not is_instance_valid(scope):
 		_add_runtime_finding(ctx, "scope node is null/invalid")
 		return
+	if scope is CanvasLayer and not (scope as CanvasLayer).visible:
+		return
+	if scope is Control and not (scope as Control).is_visible_in_tree():
+		return
+	var anc_chk: Node = scope.get_parent()
+	while anc_chk != null:
+		if anc_chk is CanvasLayer and not (anc_chk as CanvasLayer).visible:
+			return
+		anc_chk = anc_chk.get_parent()
 
 	var vp_rect := Rect2(Vector2.ZERO, vp_size)
-	var stack: Array[Node] = [scope]
-	while not stack.is_empty():
-		var n: Node = stack.pop_back()
+	var init_anc: Dictionary = _find_clipping_ancestors(scope as Control, ms) if scope is Control else {"scroll": null, "clip": null}
+	var stack_n: Array[Node] = [scope]
+	var stack_sc: Array[ScrollContainer] = [init_anc.get("scroll", null) as ScrollContainer]
+	var stack_cl: Array[Control] = [init_anc.get("clip", null) as Control]
+	while not stack_n.is_empty():
+		var n: Node = stack_n.pop_back()
+		var sc: ScrollContainer = stack_sc.pop_back()
+		var clip_c: Control = stack_cl.pop_back()
 		if n == null or not is_instance_valid(n):
 			continue
+		if n is CanvasLayer and not (n as CanvasLayer).visible:
+			continue
+		var child_sc: ScrollContainer = sc
+		var child_cl: Control = clip_c
 		if n is Control:
 			var ctl := n as Control
-			if not ctl.is_visible_in_tree():
+			if not ctl.visible or not ctl.is_visible_in_tree():
 				continue
-			var where: String = _node_path_label(ctl, ms)
 			if ctl.tooltip_text != "":
-				_add_text_finding(ctx, where, "builtin_tooltip_text", ctl.tooltip_text)
+				_add_text_finding(ctx, _node_path_label(ctl, ms), "builtin_tooltip_text", ctl.tooltip_text)
 
 			if ctl is Label:
-				_check_text((ctl as Label).text, ctx, where)
+				_check_text_lazy((ctl as Label).text, ctx, ctl, ms)
 			elif ctl is RichTextLabel:
-				_check_text((ctl as RichTextLabel).get_parsed_text(), ctx, where)
+				_check_text_lazy((ctl as RichTextLabel).get_parsed_text(), ctx, ctl, ms)
 			elif ctl is Button:
-				_check_text((ctl as Button).text, ctx, where)
+				_check_text_lazy((ctl as Button).text, ctx, ctl, ms)
 			elif ctl is LinkButton:
-				_check_text((ctl as LinkButton).text, ctx, where)
+				_check_text_lazy((ctl as LinkButton).text, ctx, ctl, ms)
 			elif ctl is LineEdit:
-				_check_text((ctl as LineEdit).placeholder_text, ctx, where + ".placeholder")
-				_check_text((ctl as LineEdit).text, ctx, where + ".text")
+				_check_text_lazy((ctl as LineEdit).placeholder_text, ctx, ctl, ms, ".placeholder")
+				_check_text_lazy((ctl as LineEdit).text, ctx, ctl, ms, ".text")
 
 			if ctl.has_meta(TooltipLayer.META):
 				var tip_strs: Array[String] = []
 				_collect_tip_strings(ctl.get_meta(TooltipLayer.META), tip_strs)
 				for ts in tip_strs:
-					_check_text(ts, ctx, where + ".tooltip")
+					_check_text_lazy(ts, ctx, ctl, ms, ".tooltip")
 
-			if ctl.is_visible_in_tree() and ctl.modulate.a > 0.01 and ctl.name != "A11yLiveRegion":
+			if ctl.modulate.a > 0.01 and ctl.name != "A11yLiveRegion":
 				var sz: Vector2 = ctl.size
 				if (sz.x <= 0.5 or sz.y <= 0.5) and not _is_zero_size_exempt(ctl):
-					_add_layout_finding(ctx, where, "zero_size", "size=%s min=%s" % [str(sz), str(ctl.custom_minimum_size)])
+					_add_layout_finding(ctx, _node_path_label(ctl, ms), "zero_size", "size=%s min=%s" % [str(sz), str(ctl.custom_minimum_size)])
 				elif sz.x > 0.5 and sz.y > 0.5:
 					var gr: Rect2 = ctl.get_global_rect()
-					var anc: Dictionary = _find_clipping_ancestors(ctl, ms)
-					var sc: ScrollContainer = anc.get("scroll", null) as ScrollContainer
-					var clip_c: Control = anc.get("clip", null) as Control
 					if sc == null and clip_c == null:
 						if gr.position.x < vp_rect.position.x - 2.0 or gr.position.y < vp_rect.position.y - 2.0 or gr.end.x > vp_rect.end.x + 2.0 or gr.end.y > vp_rect.end.y + 2.0:
-							_add_layout_finding(ctx, where, "viewport_overflow", "rect=%s vp=%s" % [str(gr), str(vp_size)])
+							_add_layout_finding(ctx, _node_path_label(ctl, ms), "viewport_overflow", "rect=%s vp=%s" % [str(gr), str(vp_size)])
 					elif sc != null:
 						var sc_r: Rect2 = sc.get_global_rect()
 						var h_off: bool = sc.horizontal_scroll_mode == ScrollContainer.SCROLL_MODE_DISABLED or sc.horizontal_scroll_mode == ScrollContainer.SCROLL_MODE_SHOW_NEVER
 						if h_off and (gr.position.x < sc_r.position.x - 2.0 or gr.end.x > sc_r.end.x + 2.0):
-							_add_layout_finding(ctx, where, "scroll_horiz_overflow", "rect=%s scroll=%s" % [str(gr), str(sc_r)])
+							_add_layout_finding(ctx, _node_path_label(ctl, ms), "scroll_horiz_overflow", "rect=%s scroll=%s" % [str(gr), str(sc_r)])
 						var v_off: bool = sc.vertical_scroll_mode == ScrollContainer.SCROLL_MODE_DISABLED or sc.vertical_scroll_mode == ScrollContainer.SCROLL_MODE_SHOW_NEVER
 						if v_off and (gr.position.y < sc_r.position.y - 2.0 or gr.end.y > sc_r.end.y + 2.0):
-							_add_layout_finding(ctx, where, "scroll_vert_overflow", "rect=%s scroll=%s" % [str(gr), str(sc_r)])
+							_add_layout_finding(ctx, _node_path_label(ctl, ms), "scroll_vert_overflow", "rect=%s scroll=%s" % [str(gr), str(sc_r)])
+
+			if ctl != ms:
+				if ctl is ScrollContainer:
+					child_sc = ctl as ScrollContainer
+				elif ctl.clip_contents and child_cl == null:
+					child_cl = ctl
 
 		for ch in n.get_children():
-			stack.append(ch)
+			stack_n.append(ch)
+			stack_sc.append(child_sc)
+			stack_cl.append(child_cl)
 
 
 func _audit_hud_zone_overlaps(ms: Control, ctx: String) -> void:
@@ -306,8 +440,11 @@ func _audit_hud_zone_overlaps(ms: Control, ctx: String) -> void:
 
 
 func _resize_and_settle(ms: Control, res: Vector2i) -> Vector2:
-	root.size = res
-	await _frames(4)
+	if root.size != res:
+		root.size = res
+		await _frames(4)
+	else:
+		await _frames(1)
 	if ms._win != null and ms._win.visible:
 		ms._win.sync_width()
 		await _frames(2)
@@ -495,11 +632,11 @@ func _crawl_hud_and_overlays(ms: Control, phase_tag: String, res: Vector2i) -> v
 		_audit_tree(ms, ms._mode_legend, tag + "/MapMode:" + (mode_k if mode_k != "" else "default"), vp)
 	ms._set_province_mode("")
 
-	# PlacesPanel + filters
+	# PlacesPanel + filters (already opens on "all"; avoid rebuilding "all" twice per pass)
 	ms._toggle_places(ms._places_button)
-	await _frames(3)
+	await _frames(2)
 	_audit_tree(ms, ms._places, tag + "/PlacesPanel:all", vp)
-	for fk in ["seats", "towns", "markets", "natural", "all"]:
+	for fk in ["seats", "towns", "markets", "natural"]:
 		ms._places.set_filter(fk)
 		await _frames(2)
 		_audit_tree(ms, ms._places, tag + "/PlacesPanel:" + fk, vp)
@@ -518,7 +655,8 @@ func _crawl_hud_and_overlays(ms: Control, phase_tag: String, res: Vector2i) -> v
 
 	# FocusComparison
 	ms._open_comparison(TurnController.FOCUS_CULTIVATE, "")
-	vp = await _resize_and_settle(ms, res)
+	ms._comparison.fit_height(float(res.y))
+	await _frames(2)
 	_audit_tree(ms, ms._comparison, tag + "/FocusComparison", vp)
 	ms._comparison.cancel()
 	ms._on_comparison_closed()
@@ -543,9 +681,10 @@ func _crawl_hud_and_overlays(ms: Control, phase_tag: String, res: Vector2i) -> v
 	ms._on_centre_closed()
 
 	# GameMenu all pages
-	for page in ["menu", "new_game", "save", "load", "settings"]:
+	for page in ["menu", "new_game", "save", "load", "settings", "credits"]:
 		ms._open_menu(page, ms._menu_button, false)
-		vp = await _resize_and_settle(ms, res)
+		ms._menu.fit_height(float(res.y))
+		await _frames(2)
 		_audit_tree(ms, ms._menu, tag + "/GameMenu:" + page, vp)
 		ms._menu.close_menu()
 
@@ -1026,15 +1165,17 @@ func _test_save_and_load(ms: Control) -> void:
 
 
 func _run() -> void:
+	_phase("startup")
 	var orphans_start: int = _record_orphan("startup_before_map")
 
 	var gd: GameData = _build_headless_gd()
 	var packed: PackedScene = load(MAP_SCENE_PATH) as PackedScene
 	if packed == null:
 		printerr("CRAWL_FAIL: could not load %s" % MAP_SCENE_PATH)
-		quit(1)
+		_finish(1)
 		return
 
+	_phase("worldgen")
 	var ms: Control = packed.instantiate() as Control
 	ms.gd = gd
 	ms._args = PackedStringArray(["--windowed-run", "--ratings-off", "--seed=%d" % SEED_VALUE, "--locale=en"])
@@ -1047,55 +1188,78 @@ func _run() -> void:
 		waited += 1
 	if ms.session == null:
 		printerr("CRAWL_FAIL: MapScreen worldgen timed out")
-		quit(1)
+		_finish(1)
 		return
 	await _frames(4)
 
 	var prov_id: int = _find_rich_province(ms.session)
 	var npc_id: String = _find_local_npc(ms.session)
 
-	# Phase 1: Early Life (en) at 1920x1080 & 1280x720
-	for res in [RES_1080, RES_720]:
-		await _crawl_hud_and_overlays(ms, "early_en", res)
+	# Phase 1: Early Life (en) at 1920x1080 & 1280x720 (grouped by resolution to avoid redundant resize bounces)
+	_phase("early_en hud 1920x1080")
+	await _crawl_hud_and_overlays(ms, "early_en", RES_1080)
+	_phase("early_en windows 1920x1080")
 	await _crawl_all_window_host_windows(ms, "early_en", RES_1080, npc_id, prov_id)
+	_phase("early_en full_screens 1920x1080")
 	await _crawl_all_full_screens(ms, "early_en", RES_1080)
+	_phase("early_en hud 1280x720")
+	await _crawl_hud_and_overlays(ms, "early_en", RES_720)
 
-	# Phase 2: Mid-Life (sect, items, dao_do, beasts, abode, 3 seasons) at 1920x1080 & 1280x720
+	# Phase 2: Mid-Life (sect, items, dao_do, beasts, abode, 3 seasons) at 1280x720 & 1920x1080
+	_phase("mid_life enrich")
 	await _enrich_mid_life_state(ms)
 	npc_id = _find_local_npc(ms.session)
 	prov_id = _find_rich_province(ms.session)
 
-	for res in [RES_1080, RES_720]:
+	for res in [RES_720, RES_1080]:
+		var rs: String = "%dx%d" % [res.x, res.y]
+		_phase("mid_en hud " + rs)
 		await _crawl_hud_and_overlays(ms, "mid_en", res)
+		_phase("mid_en windows " + rs)
 		await _crawl_all_window_host_windows(ms, "mid_en", res, npc_id, prov_id)
+		_phase("mid_en full_screens " + rs)
 		await _crawl_all_full_screens(ms, "mid_en", res)
+		_phase("mid_en fight " + rs)
 		await _crawl_fight_screen(ms, "mid_en", npc_id, res)
 
 	# Phase 3: WindowHost back/forward & gone-record handling
+	_phase("window_host history")
 	await _exercise_window_host_history(ms, npc_id, prov_id)
 
 	# Phase 4: Live Locale Switch en -> vi -> en
+	_phase("locale -> vi")
 	ms.loc.set_locale("vi")
 	await _frames(3)
 	_locale_switch_timings.append({"to": "vi", "ms": ms.last_locale_switch_ms()})
 	for res in [RES_1080, RES_720]:
+		var rs: String = "%dx%d" % [res.x, res.y]
+		_phase("mid_vi hud " + rs)
 		await _crawl_hud_and_overlays(ms, "mid_vi", res)
+		_phase("mid_vi windows " + rs)
 		await _crawl_all_window_host_windows(ms, "mid_vi", res, npc_id, prov_id)
+		_phase("mid_vi full_screens " + rs)
 		await _crawl_all_full_screens(ms, "mid_vi", res)
+		_phase("mid_vi fight " + rs)
 		await _crawl_fight_screen(ms, "mid_vi", npc_id, res)
 
+	_phase("locale -> en")
 	ms.loc.set_locale("en")
 	await _frames(3)
 	_locale_switch_timings.append({"to": "en", "ms": ms.last_locale_switch_ms()})
 
-	# Phase 5: Save & Reload (post-load state)
+	# Phase 5: Save & Reload (post-load state; 720p phases back-to-back before 1080p)
+	_phase("save_and_load")
 	await _test_save_and_load(ms)
 	_record_orphan("after_post_load_idle")
+	_phase("post_load_en hud 1280x720")
 	await _crawl_hud_and_overlays(ms, "post_load_en", RES_1280_OR_1080(RES_720))
-	await _crawl_all_window_host_windows(ms, "post_load_en", RES_1080, npc_id, prov_id)
+	_phase("post_load_en full_screens 1280x720")
 	await _crawl_all_full_screens(ms, "post_load_en", RES_720)
+	_phase("post_load_en windows 1920x1080")
+	await _crawl_all_window_host_windows(ms, "post_load_en", RES_1080, npc_id, prov_id)
 
 	# Close everything & check orphans
+	_phase("teardown")
 	ms._close_full()
 	ms._win.close_panel()
 	ms._places.close_panel()
@@ -1131,8 +1295,9 @@ func _run() -> void:
 			f.store_string(JSON.stringify(report, "\t"))
 			f.close()
 
-	print("UI_CRAWL_SUMMARY screens=%d text_findings=%d layout_findings=%d runtime_findings=%d orphan_delta=%d" % [
-		_screens_visited.size(), _text_findings.size(), _layout_findings.size(), _runtime_findings.size(), orphans_end - orphans_start
+	print("UI_CRAWL_SUMMARY screens=%d text_findings=%d layout_findings=%d runtime_findings=%d orphan_delta=%d wall_ms=%d" % [
+		_screens_visited.size(), _text_findings.size(), _layout_findings.size(), _runtime_findings.size(), orphans_end - orphans_start,
+		_elapsed_ms()
 	])
 	for tf in _text_findings.slice(0, 40):
 		print("  [TEXT] %s | %s | %s | %s" % [tf.context, tf.kind, tf.node, tf.snippet])
@@ -1141,7 +1306,7 @@ func _run() -> void:
 	for rf in _runtime_findings:
 		print("  [RUNTIME] %s | %s" % [rf.context, rf.detail])
 
-	quit(0)
+	_finish(0)
 
 
 static func RES_1280_OR_1080(v: Vector2i) -> Vector2i:

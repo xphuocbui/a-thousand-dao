@@ -324,7 +324,7 @@ func test_events_templates_rebalanced_legacy_to_act7_ratio_and_guardrails() -> v
 		if tid.begins_with("ev_a7p_"):
 			a7_sum += w
 			a7_n += 1
-		elif not tid.begins_with("ev_a8p_") and not tid.begins_with("ev_insect_swarm_"):
+		elif not tid.begins_with("ev_a8p_") and not tid.begins_with("ev_insect_swarm_") and not tid.begins_with("ev_p3_high_realm_"):
 			legacy_sum += w
 			legacy_n += 1
 			if not bool(t.get("requires_bottleneck", false)):

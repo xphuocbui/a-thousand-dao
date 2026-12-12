@@ -307,8 +307,29 @@ static func apply_event_hits(
 						gd, db, v, ProvinceBuildings.kind(gd, str(ruined_b.kind)).has("value_per_member")
 					)
 		if log_ev:
+			var prov_name: String = str(v.get("name", vid))
+			var pe_key: String = "history.province_event"
+			if ev_s == "blight":
+				pe_key = "history.province_blight"
+			elif ev_s == "raid":
+				pe_key = "history.province_raid"
+			elif ev_s == "beast_tide":
+				pe_key = "history.province_beast_tide"
 			db.log_event(
-				year, season_i, "province_" + ev_s, str(row[10]) % [str(v.get("name", vid)), row[8]], [], [], []
+				year,
+				season_i,
+				"province_" + ev_s,
+				str(row[10]) % [prov_name, row[8]],
+				[],
+				[],
+				[],
+				{
+					"newsworthy": true,
+					"province_id": vid,
+					"event": ev_s,
+					"text_key": pe_key,
+					"text_params": {"province": prov_name, "source": str(row[8])},
+				}
 			)
 		if ev_s == "beast_tide":
 			GreatProjects.enqueue_shock(db, vid, "beast_tide")

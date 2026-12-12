@@ -1157,6 +1157,15 @@ static func validate_catalog(gd: GameData, raw_override: Variant = null) -> Pack
 
 
 ## Flat skill-point cost per Way node (`dao_node_cost`, default 2; Locked Ruling A1).
+## Canonical L10n key for the ADR-0016 permanent-node notice (Way nodes cannot be unallocated once awakened).
+const NODE_PERMANENT_NOTE_KEY := "ui.dao_do.way_nodes_permanent_note"
+
+
+## Returns the L10n key explaining that awakened Way nodes are permanent (ADR-0016, no respec).
+static func permanent_node_note_key() -> String:
+	return NODE_PERMANENT_NOTE_KEY
+
+
 static func node_cost(gd: GameData = null) -> int:
 	if gd == null:
 		return 2
@@ -2234,7 +2243,8 @@ static func validate_allocations(c: Character, gd: GameData, way_id: String, nod
 		"cost": total_cost,
 		"cost_per_node": cost_per,
 		"node_ids": clean_ids,
-		"steps": steps
+		"steps": steps,
+		"permanent_note_key": NODE_PERMANENT_NOTE_KEY,
 	}
 
 
@@ -2291,7 +2301,15 @@ static func apply_allocations(
 						"node_id": nid,
 						"node_name": nname,
 						"effect": str(sd["effect"]),
-						"state": new_state
+						"state": new_state,
+						"text_key": "history.dao_capstone",
+						"text_params": {
+							"actor": c.name,
+							"node_name": nname,
+							"way_name": wname,
+							"way_id": way_id,
+							"node_id": nid,
+						},
 					}
 				)
 				world_events.append(eid)
@@ -2308,6 +2326,7 @@ static func apply_allocations(
 		"world_events": world_events,
 		"steps": steps,
 		"lines": lines,
+		"permanent_note_key": NODE_PERMANENT_NOTE_KEY,
 	}
 
 
@@ -2614,15 +2633,24 @@ static func log_npc_way_fact(
 	var wname: String = str(w.get("name", way_id))
 	var wgloss: String = str(w.get("gloss", ""))
 	var places_arr: Array = [location_id] if location_id != "" else []
+	var actor_nm: String = person_name if person_name != "" else person_id
 	db.log_event(
 		eff_year,
 		eff_season,
 		"npc_dao_way",
-		"%s comprehends %s." % [person_name if person_name != "" else person_id, wname],
+		"%s comprehends %s." % [actor_nm, wname],
 		[person_id],
 		places_arr,
 		[],
-		{"way_id": way_id, "way_name": wname, "way_gloss": wgloss, "realm": realm_index, "fact": true}
+		{
+			"way_id": way_id,
+			"way_name": wname,
+			"way_gloss": wgloss,
+			"realm": realm_index,
+			"fact": true,
+			"text_key": "history.npc_dao_way",
+			"text_params": {"actor": actor_nm, "way_name": wname, "way_id": way_id},
+		}
 	)
 
 

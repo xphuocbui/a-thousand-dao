@@ -384,6 +384,18 @@ def pack_action(act, err_cls=ValueError):
         arg_out = _to_plain({k: v for k, v in raw_arg.items() if k not in ("success", "failure")})
     elif verb == "cull":
         arg_out = float(raw_arg)
+    elif verb == "burn_pill":
+        if isinstance(raw_arg, dict):
+            arg_out = _to_plain(raw_arg)
+            bmode = arg_out.get("belt_effect")
+            if bmode is not None:
+                bmode_s = str(bmode).strip().lower()
+                if bmode_s not in ("heal_hp_pct", "gain_qi_pct", "cleanse_debuffs", "soul_shield_pct"):
+                    raise err_cls("burn_pill: unknown belt_effect %r" % (bmode,))
+                arg_out["belt_effect"] = bmode_s
+                arg_out["value"] = float(arg_out.get("value", 0.0))
+        else:
+            arg_out = _to_plain(raw_arg)
     else:
         arg_out = _to_plain(raw_arg)
     return {
@@ -463,6 +475,9 @@ def pack_art_base(a):
         "talisman_free_slot": bool(a.talisman_free_slot),
         "talisman_cost_cd_mult": float(a.talisman_cost_cd_mult),
         "free_slot_kind": str(getattr(a, "free_slot_kind", "") or ""),
+        "extra_elements": [str(e) for e in (getattr(a, "extra_elements", None) or ()) if str(e)],
+        "is_common_rolled": bool(getattr(a, "is_common_rolled", False)),
+        "adapted_copy": bool(getattr(a, "adapted_copy", False)),
     }
 
 

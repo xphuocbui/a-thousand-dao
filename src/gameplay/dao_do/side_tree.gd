@@ -86,14 +86,17 @@ static func resolve_item_template_id(gd: GameData, item: Dictionary) -> String:
 		return ""
 	if is_named and grade < 1:
 		grade = int(named_def.get("grade", 1))
+	var base_map: Dictionary = Dictionary(root.get("item_base_templates", {}))
+	var base_id: String = str(item.get("base", named_def.get("base", "")))
+	var base_tmpl: String = str(base_map.get(base_id, "")) if base_id != "" else ""
+	if base_tmpl in ["item_blade", "item_defence"] and templates.has(base_tmpl):
+		return base_tmpl
 	var fam_map: Dictionary = Dictionary(root.get("item_family_templates", {}))
 	var fam: String = str(item.get("family", named_def.get("family", "")))
 	if fam != "" and fam_map.has(fam) and templates.has(str(fam_map[fam])):
 		return str(fam_map[fam])
-	var base_map: Dictionary = Dictionary(root.get("item_base_templates", {}))
-	var base_id: String = str(item.get("base", named_def.get("base", "")))
-	if base_id != "" and base_map.has(base_id) and templates.has(str(base_map[base_id])):
-		return str(base_map[base_id])
+	if base_tmpl != "" and templates.has(base_tmpl):
+		return base_tmpl
 	return "item_vessel" if templates.has("item_vessel") else ""
 
 

@@ -272,7 +272,7 @@ func test_mp35d_eight_new_achievements_bilingual_and_triggerable() -> void:
 	var gd: GameData = game_data()
 	var cat: Dictionary = gd.file("meta_achievements")
 	var entries: Array = Array(cat.get("achievements", []))
-	assert_eq(entries.size(), 48, "48 total achievements (40 baseline + 8 Act X/XI/GP/companion)")
+	assert_eq(entries.size(), 50, "50 total achievements (40 baseline + 8 Act X/XI/GP/companion + 1 FP-61 Hóa Thần pinnacle + 1 FP-73 Phi Thăng)")
 
 	var by_id: Dictionary = {}
 	for raw_a in entries:

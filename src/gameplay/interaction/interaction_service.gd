@@ -221,6 +221,53 @@ func list_verbs(
 				}
 			)
 		)
+	# FP-71: dynamically expose "Call in favour" when this NPC owes the player a sworn-sibling favour,
+	# gratitude debt, or mercy obligation (uses npc_relationships.json favour_call_seasons cooldown).
+	if bool(npc.get("met_player", false)):
+		var favours: Array = callable_favours(player.id, npc_id, season_now)
+		if not favours.is_empty():
+			var cf_cd: int = maxi(0, int(Dictionary(meta.get("cooldowns", {})).get("call_favour", 0)) - season_now)
+			var cf_disabled: bool = false
+			var cf_reason: String = ""
+			if season_count >= max_per_season:
+				cf_disabled = true
+				cf_reason = "Season limit reached (%d/%d)." % [season_count, max_per_season]
+			elif cf_cd > 0:
+				cf_disabled = true
+				cf_reason = "Cooldown: %d season(s)." % cf_cd
+			elif mercy_waiting:
+				cf_disabled = true
+				cf_reason = "A mercy decision is waiting."
+			out.append(
+				{
+					"id": "call_favour",
+					"name": "Call in favour",
+					"name_vi": "Đòi ân tình",
+					"group": "favour",
+					"trait_hook": "",
+					"source_trait": "",
+					"source_trait_name": "",
+					"side": "",
+					"time": 0.0,
+					"cooldown_left": cf_cd,
+					"shown": true,
+					"greyed": false,
+					"grey_reason": "",
+					"disabled": cf_disabled,
+					"disabled_reason": cf_reason,
+					"will_accept": true,
+					"always_accept": true,
+					"score": 100.0,
+					"score_parts": [],
+					"confirm": true,
+					"param_kind": "call_favour",
+					"f7_warning": "",
+					"threat_chance": -1.0,
+					"loan_max": 0,
+					"wager_max": 0,
+					"options": _call_favour_options(player, npc, favours),
+				}
+			)
 	return out
 
 
@@ -283,6 +330,79 @@ func open_obligations(player_id: String, npc_id: String, season_now: int) -> Arr
 	return out
 
 
+## Returns the configured favour call-in cooldown in seasons from [code]npc_relationships.json[/code]
+## ([code]favour_call_seasons[/code], default 4; FP-71).
+func favour_call_cooldown_seasons() -> int:
+	return maxi(1, int(Ties.cfg(_gd).get("favour_call_seasons", 4)))
+
+
+## Returns all open favours or gratitude debts [param npc_id] currently owes [param player_id]
+## (sworn sibling favour, gratitude debt, or mercy owed; read-only; FP-71).
+func callable_favours(player_id: String, npc_id: String, season_now: int) -> Array:
+	var out: Array = []
+	if _db == null or player_id == "" or npc_id == "":
+		return out
+	var npc: Dictionary = _db.get_record("people", npc_id)
+	if npc.is_empty() or not bool(npc.get("alive", false)):
+		return out
+	if Ties.enabled(_gd):
+		var rec: Dictionary = _db.tie_between(player_id, npc_id)
+		if not rec.is_empty():
+			if str(rec.get("favour", "")) == npc_id:
+				out.append({"id": "favour", "kind": "favour", "label": "Sworn sibling favour owed"})
+			var debt: Dictionary = Dictionary(rec.get("debt", {}))
+			if (
+				not debt.is_empty()
+				and str(debt.get("debtor", "")) == npc_id
+				and Ties.debt_s(Ties.cfg(_gd), rec, season_now) > 0
+			):
+				out.append(
+					{
+						"id": "debt",
+						"kind": "debt",
+						"strength": Ties.debt_s(Ties.cfg(_gd), rec, season_now),
+						"label": "Debt of gratitude (ân tình) owed",
+					}
+				)
+	var flags: Dictionary = InteractionRules.npc_flags(npc)
+	if flags.has("spared_by") and not (typeof(flags["spared_by"]) == TYPE_BOOL and not bool(flags["spared_by"])):
+		out.append({"id": "spared", "kind": "spared", "label": "Life-sparing mercy owed"})
+	return out
+
+
+func _call_favour_options(player: Character, npc: Dictionary, favours: Array) -> Array:
+	var opts: Array = [
+		{"id": "insight", "label": "Cultivation guidance (+15% speed next season, -3 tâm ma)"},
+		{"id": "trade_boon", "label": "Favoured trade & clan backing (discount + +10 Help/Trade)"},
+		{"id": "guide", "label": "Reveal a local route"},
+	]
+	if str(npc.get("sect_id", "")) != "" and player.sect_id != str(npc.get("sect_id", "")):
+		opts.insert(0, {"id": "sect_intro", "label": "Sect introduction (+15 standing)"})
+	for opt in opts:
+		opt["favours"] = favours
+	return opts
+
+
+func _synthetic_call_favour_verb() -> Dictionary:
+	return {
+		"id": "call_favour",
+		"name": "Call in favour",
+		"name_vi": "Đòi ân tình",
+		"group": "favour",
+		"trait_hook": "",
+		"source_trait": "",
+		"side": "",
+		"time": 0.0,
+		"cooldown": favour_call_cooldown_seasons(),
+		"always_accept": true,
+		"bypass_season_limit": false,
+		"confirm": true,
+		"param_kind": "call_favour",
+		"tags": ["pragmatic"],
+		"requirements": [{"type": "met"}],
+	}
+
+
 # --- Stateful Execution -----------------------------------------------------------------------------------------------
 
 
@@ -300,7 +420,9 @@ func execute(session: GameSession, npc_id: String, verb_id: String, params: Dict
 	if bool(npc.get("is_beast", false)):
 		return {"ok": false, "beast": true, "lines": ["%s only growls." % npc_name]}
 
-	var verb: Dictionary = InteractionRules.verb_def(_gd, verb_id)
+	var verb: Dictionary = (
+		_synthetic_call_favour_verb() if verb_id == "call_favour" else InteractionRules.verb_def(_gd, verb_id)
+	)
 	if verb.is_empty():
 		return {"ok": false, "lines": ["Unknown interaction '%s'." % verb_id]}
 	var vname: String = str(verb.name)
@@ -420,6 +542,8 @@ func execute(session: GameSession, npc_id: String, verb_id: String, params: Dict
 			exec_res = _exec_bond(session, npc, verb, sh, pr, season_now, year_now, effect_lines)
 		"repay":
 			exec_res = _exec_repay(session, npc, verb, pr, season_now, year_now, params, effect_lines)
+		"call_favour":
+			exec_res = _exec_call_favour(session, npc, verb, sh, pr, season_now, year_now, params, effect_lines)
 		_:
 			exec_res = _exec_trait_verb(session, npc, verb, sh, pr, season_now, year_now, params, effect_lines)
 
@@ -439,12 +563,13 @@ func execute(session: GameSession, npc_id: String, verb_id: String, params: Dict
 	var tgt_ck: String = str(exec_res.get("target_cast_key", "")).strip_edges()
 	if tgt_ck != "" and not voice_opts.has("target_cast_key"):
 		voice_opts["target_cast_key"] = tgt_ck
+	var voice_verb_id: String = "help" if verb_id == "call_favour" else verb_id
 	var voice: Dictionary = DialogueVoice.pick_line(
 		_gd,
 		_db,
 		npc,
 		_player_dict(player),
-		verb_id,
+		voice_verb_id,
 		result_key,
 		subs,
 		session.seed_value,
@@ -516,13 +641,19 @@ func _exec_greet(
 			)
 		)
 		if str(npc.get("cast_key", "")) != "":
+			var meet_place: String = _place_name(player.location_id)
 			_log_deed(
 				session.year,
 				session.season,
 				"interaction_meet",
-				"%s gặp gỡ %s tại %s." % [player.name, str(npc.name), _place_name(player.location_id)],
+				"%s gặp gỡ %s tại %s." % [player.name, str(npc.name), meet_place],
 				[player.id, npc_id],
-				[player.location_id]
+				[player.location_id],
+				[],
+				{
+					"text_key": "history.interaction_meet",
+					"text_params": {"actor": player.name, "target": str(npc.name), "place": meet_place},
+				}
 			)
 	else:
 		var n_greet: int = int(meta.get("greet_year_count", 0))
@@ -539,6 +670,13 @@ func _exec_greet(
 		scene = _trigger_scene(
 			session, _templates.generate_on_talk(ctx, npc, session.rng), ctx, npc, {}, true, "", effect_lines
 		)
+		# FP-01: no legacy cast scene -> raise the Event Engine on_talk hook (hook-started stories, on_talk hook
+		# templates, hook-keyed follow-ups). At most one authored talk scene per NPC per season, so repeated
+		# greetings cannot chain scenes.
+		if not bool(scene.started) and int(npc.get("talk_scene_season", -9999)) != season_now:
+			scene = _raise_on_talk_hook(session, npc, effect_lines)
+	if bool(scene.started) or bool(scene.get("queued", false)):
+		npc["talk_scene_season"] = season_now
 
 	return {
 		"ok": true,
@@ -549,6 +687,34 @@ func _exec_greet(
 		"scene_started": scene.started,
 		"scene_banner": scene.banner
 	}
+
+
+## Raises the [code]on_talk[/code] Event Engine hook bound to [param npc] (FP-01) and reports the scene it
+## activated as [code]{started, banner}[/code], matching [method _trigger_scene]. A queued or missed hook reports
+## [code]started: false[/code].
+func _raise_on_talk_hook(session: GameSession, npc: Dictionary, effect_lines: Array) -> Dictionary:
+	var npc_id: String = str(npc.get("id", ""))
+	var has_cast: bool = str(npc.get("cast_key", "")) != ""
+	var has_tie: bool = _db != null and not _db.tie_between(session.player.id, npc_id).is_empty()
+	var queue_only: bool = not (has_cast or has_tie)
+	var payload := {
+		"other_id": npc_id,
+		"npc_id": npc_id,
+		"person_id": npc_id,
+		"place_id": str(session.player.location_id),
+		"sect_id": str(npc.get("sect_id", "")),
+		# Named cast members and tied NPCs open their talk scene/story immediately on greet; generic NPCs queue
+		# their hook so greeting a townsperson never hides their voiced reply or blocks follow-up verbs.
+		"queue_only": queue_only,
+	}
+	var q_before: int = EventStore.get_queue(_db).size() if _db != null else 0
+	var banner_lines: Array = session.raise_event_hook("on_talk", payload)
+	if banner_lines.is_empty() or not session.has_pending_event():
+		var q_after: int = EventStore.get_queue(_db).size() if _db != null else 0
+		return {"started": false, "queued": q_after > q_before, "banner": ""}
+	var title: String = str(session.pending_event.get("title", ""))
+	effect_lines.append("Authored scene triggered: %s" % title)
+	return {"started": true, "banner": "*** EVENT: %s ***" % title}
 
 
 func _exec_news(
@@ -690,7 +856,11 @@ func _exec_gift(
 			[player.id, npc_id],
 			[player.location_id],
 			[],
-			{"value": val}
+			{
+				"value": val,
+				"text_key": "history.interaction_gift",
+				"text_params": {"actor": player.name, "item": label, "target": str(npc.name)},
+			}
 		)
 	return {"ok": true, "accepted": true, "result_key": "accept", "gift_value": val, "subs": {"{item}": label}}
 
@@ -784,6 +954,17 @@ func _exec_teach(
 
 	_spend_focus_time(session, float(verb.get("time", 0.25)), effect_lines)
 	set_npc_flag(npc, "taught", year_now)
+	var taught_data: Dictionary = (
+		{
+			"text_key": "history.interaction_taught_manual",
+			"text_params": {"actor": player.name, "lesson": lesson_label, "target": str(npc.name)},
+		}
+		if granted_manual_id != ""
+		else {
+			"text_key": "history.interaction_taught_insight",
+			"text_params": {"actor": player.name, "pct": int(roundf(insight_pct)), "target": str(npc.name)},
+		}
+	)
 	_log_deed(
 		year_now,
 		session.season,
@@ -791,7 +972,8 @@ func _exec_teach(
 		"%s thỉnh giáo %s từ %s." % [player.name, lesson_label, str(npc.name)],
 		[player.id, npc_id],
 		[player.location_id],
-		[granted_manual_id] if granted_manual_id != "" else []
+		[granted_manual_id] if granted_manual_id != "" else [],
+		taught_data
 	)
 	meta["teach_year"] = year_now
 	_bump_season_count(meta, "teach", season_now + int(verb.get("cooldown", 4)))
@@ -863,7 +1045,12 @@ func _exec_help(
 				[player.id, npc_id],
 				[player.location_id],
 				[],
-				{"loan_id": loan.id, "amount": moved}
+				{
+					"loan_id": loan.id,
+					"amount": moved,
+					"text_key": "history.interaction_loan",
+					"text_params": {"actor": player.name, "amount": moved, "target": str(npc.name)},
+				}
 			)
 			effect_lines.append("Borrowed %d linh thạch from %s (due in %d seasons)." % [moved, str(npc.name), term])
 			out_extra["loan"] = loan
@@ -881,7 +1068,12 @@ func _exec_help(
 				"interaction_guide",
 				"%s được %s chỉ đường." % [player.name, str(npc.name)],
 				[player.id, npc_id],
-				[player.location_id]
+				[player.location_id],
+				[],
+				{
+					"text_key": "history.interaction_guide",
+					"text_params": {"actor": player.name, "target": str(npc.name)},
+				}
 			)
 		"introduction":
 			var sid: String = str(npc.sect_id)
@@ -894,7 +1086,12 @@ func _exec_help(
 				"interaction_sect_intro",
 				"%s tiến cử %s với %s." % [str(npc.name), player.name, sname],
 				[player.id, npc_id],
-				[player.location_id]
+				[player.location_id],
+				[],
+				{
+					"text_key": "history.interaction_sect_intro",
+					"text_params": {"actor": player.name, "target": str(npc.name), "sect": sname},
+				}
 			)
 			out_extra["standing_gain"] = gain
 		_:
@@ -1174,6 +1371,11 @@ func _exec_spar(
 	_apply_attitude(npc, InteractionRules.attitude_delta(_gd, att_base, pr), effect_lines)
 	_spend_focus_time(session, float(verb.get("time", 0.10)), effect_lines)
 	set_npc_flag(npc, "challenged" if vid == "challenge" else "sparred", year_now)
+	var bout_key: String = (
+		("history.interaction_challenge_win" if player_won else "history.interaction_challenge_lose")
+		if vid == "challenge"
+		else ("history.interaction_spar_win" if player_won else "history.interaction_spar_lose")
+	)
 	_log_deed(
 		year_now,
 		session.season,
@@ -1188,15 +1390,41 @@ func _exec_spar(
 			]
 		),
 		[player.id, npc_id],
-		[player.location_id]
+		[player.location_id],
+		[],
+		{
+			"win": player_won,
+			"text_key": bout_key,
+			"text_params": {"actor": player.name, "target": str(npc.name)},
+		}
 	)
 	_bump_season_count(meta, vid, season_now + int(verb.get("cooldown", 2)))
-	effect_lines.append(
-		(
-			"Spar (%s): %s (loser vitality -%.0f%%%s)."
-			% ["foreseen", "VICTORY" if player_won else "DEFEAT", vit_loss * 100.0, ", rated" if rated else ""]
+	var spar_line: String = ""
+	var ui_dom: TranslationDomain = TranslationServer.get_or_add_domain(&"game_ui")
+	if ui_dom != null:
+		var raw_bout: String = String(ui_dom.translate(StringName(bout_key)))
+		if raw_bout != "" and raw_bout != bout_key:
+			spar_line = raw_bout.replace("{actor}", player.name).replace("{target}", str(npc.name))
+	if spar_line == "":
+		var is_vi: bool = TranslationServer.get_locale().to_lower().begins_with("vi")
+		spar_line = (
+			"%s %s với %s (%s)."
+			% [
+				player.name,
+				"giao đấu" if vid == "challenge" else "luận bàn",
+				str(npc.name),
+				"thắng" if player_won else "thua",
+			]
+			if is_vi
+			else "%s %s %s (%s)."
+			% [
+				player.name,
+				"challenged" if vid == "challenge" else "sparred with",
+				str(npc.name),
+				"victory" if player_won else "defeat",
+			]
 		)
-	)
+	effect_lines.append(spar_line)
 	return {
 		"ok": true,
 		"accepted": true,
@@ -1263,7 +1491,13 @@ func _exec_threaten(
 			"interaction_threaten",
 			"%s uy hiếp %s đoạt %d linh thạch." % [player.name, str(npc.name), moved],
 			[player.id, npc_id],
-			[player.location_id]
+			[player.location_id],
+			[],
+			{
+				"amount": moved,
+				"text_key": "history.interaction_threaten",
+				"text_params": {"actor": player.name, "target": str(npc.name), "amount": moved},
+			}
 		)
 		effect_lines.append("Threat succeeded (%.0f%% odds): took %d linh thạch." % [float(tc.p) * 100.0, moved])
 		return {
@@ -1282,7 +1516,12 @@ func _exec_threaten(
 		"interaction_threaten_fail",
 		"%s uy hiếp %s bất thành." % [player.name, str(npc.name)],
 		[player.id, npc_id],
-		[player.location_id]
+		[player.location_id],
+		[],
+		{
+			"text_key": "history.interaction_threaten_fail",
+			"text_params": {"actor": player.name, "target": str(npc.name)},
+		}
 	)
 	var held: Array = _held_traits(npc)
 	var agg_w: float = (
@@ -1344,13 +1583,19 @@ func _exec_provoke(
 		"Foreseen duel opened with %s (mercy choice on win)." % str(npc.name),
 		effect_lines
 	)
+	var prov_place: String = _place_name(player.location_id)
 	_log_deed(
 		year_now,
 		session.season,
 		"interaction_provoke",
-		"%s khiêu khích %s tại %s." % [player.name, str(npc.name), _place_name(player.location_id)],
+		"%s khiêu khích %s tại %s." % [player.name, str(npc.name), prov_place],
 		[player.id, npc_id],
-		[player.location_id]
+		[player.location_id],
+		[],
+		{
+			"text_key": "history.interaction_provoke",
+			"text_params": {"actor": player.name, "target": str(npc.name), "place": prov_place},
+		}
 	)
 	_bump_season_count(meta, "provoke", season_now + int(verb.get("cooldown", 2)))
 	return {
@@ -1380,7 +1625,12 @@ func _exec_declare_enmity(
 		"interaction_enmity",
 		"%s tuyệt giao với %s." % [player.name, str(npc.name)],
 		[player.id, npc_id],
-		[player.location_id]
+		[player.location_id],
+		[],
+		{
+			"text_key": "history.interaction_enmity",
+			"text_params": {"actor": player.name, "target": str(npc.name)},
+		}
 	)
 	_bump_season_count(meta, "declare_enmity", season_now + int(verb.get("cooldown", 4)))
 	effect_lines.append("Declared enmity (+%d both ways) with %s." % [strength, str(npc.name)])
@@ -1430,13 +1680,22 @@ func _exec_bond(
 			_apply_attitude(
 				npc, InteractionRules.attitude_delta(_gd, float((eff as Dictionary).get("amount", 0)), pr), effect_lines
 			)
+	var bond_tkey: String = "history.interaction_bond"
+	if bond_kind in ["companion", "ket_nghia", "su_do", "dao_lu"]:
+		bond_tkey = "history.interaction_bond_" + bond_kind
 	_log_deed(
 		year_now,
 		session.season,
 		"interaction_bond_" + bond_kind,
 		"%s kết %s với %s." % [player.name, bond_kind, str(npc.name)],
 		[player.id, npc_id],
-		[player.location_id]
+		[player.location_id],
+		[],
+		{
+			"bond_kind": bond_kind,
+			"text_key": bond_tkey,
+			"text_params": {"actor": player.name, "target": str(npc.name)},
+		}
 	)
 	_bump_season_count(meta, vid, season_now + int(verb.get("cooldown", 4)))
 	effect_lines.append("Formed %s bond with %s." % [bond_kind, str(npc.name)])
@@ -1491,7 +1750,14 @@ func _exec_repay(
 				"interaction_repay",
 				"%s trả nợ %d linh thạch cho %s." % [player.name, amt, str(npc.name)],
 				[player.id, npc_id],
-				[player.location_id]
+				[player.location_id],
+				[],
+				{
+					"repay_kind": "loan",
+					"amount": amt,
+					"text_key": "history.interaction_repay_loan",
+					"text_params": {"actor": player.name, "amount": amt, "target": str(npc.name)},
+				}
 			)
 			effect_lines.append("Repaid loan of %d linh thạch to %s." % [amt, str(npc.name)])
 		"favour":
@@ -1511,7 +1777,13 @@ func _exec_repay(
 				"interaction_repay",
 				"%s hoàn ân cho %s." % [player.name, str(npc.name)],
 				[player.id, npc_id],
-				[player.location_id]
+				[player.location_id],
+				[],
+				{
+					"repay_kind": "favour",
+					"text_key": "history.interaction_repay_favour",
+					"text_params": {"actor": player.name, "target": str(npc.name)},
+				}
 			)
 			effect_lines.append("Cleared favour with %s (%d linh thạch)." % [str(npc.name), fcost])
 		"debt":
@@ -1526,10 +1798,132 @@ func _exec_repay(
 				"interaction_repay",
 				"%s trả ân tình cho %s." % [player.name, str(npc.name)],
 				[player.id, npc_id],
-				[player.location_id]
+				[player.location_id],
+				[],
+				{
+					"repay_kind": "debt",
+					"text_key": "history.interaction_repay_debt",
+					"text_params": {"actor": player.name, "target": str(npc.name)},
+				}
 			)
 			effect_lines.append("Repaid gratitude debt to %s." % str(npc.name))
 	return {"ok": true, "accepted": true, "repaid": picked, "result_key": "accept"}
+
+
+func _exec_call_favour(
+	session: GameSession,
+	npc: Dictionary,
+	_verb: Dictionary,
+	_sh: StatSheet,
+	pr: float,
+	season_now: int,
+	year_now: int,
+	params: Dictionary,
+	effect_lines: Array
+) -> Dictionary:
+	var player: Character = session.player
+	var npc_id: String = str(npc.id)
+	var favours: Array = callable_favours(player.id, npc_id, season_now)
+	if favours.is_empty():
+		return {"ok": false, "reason": "no_callable_favour", "lines": ["%s owes you no favour." % str(npc.name)]}
+	var want_fav: String = str(params.get("favour_id", ""))
+	var picked: Dictionary = favours[0]
+	if want_fav != "":
+		for fv in favours:
+			if str(fv.get("id", "")) == want_fav or str(fv.get("kind", "")) == want_fav:
+				picked = fv
+				break
+	var call_cd: int = favour_call_cooldown_seasons()
+	var boon: String = str(params.get("boon", ""))
+	if boon == "":
+		boon = (
+			"sect_intro"
+			if (str(npc.get("sect_id", "")) != "" and player.sect_id != str(npc.get("sect_id", "")))
+			else "insight"
+		)
+	var out_extra: Dictionary = {"favour_called": picked, "boon": boon, "favour_call_seasons": call_cd}
+	match boon:
+		"sect_intro":
+			var sid: String = str(npc.get("sect_id", ""))
+			if sid == "" or player.sect_id == sid or _sect_members == null:
+				return {
+					"ok": false,
+					"reason": "invalid_introduction",
+					"lines": ["%s cannot introduce you to their sect." % str(npc.name)],
+				}
+			var gain: float = _sect_members.change_standing(sid, player.id, 15.0)
+			var sname: String = str(_db.get_record("sects", sid).get("name", sid))
+			effect_lines.append("Called in favour: %s vouched for you in %s (standing %+.1f)." % [str(npc.name), sname, gain])
+			out_extra["standing_gain"] = gain
+		"trade_boon":
+			set_npc_flag(npc, "haggled_season", season_now)
+			set_npc_flag(npc, "clan_invoked", season_now + call_cd)
+			effect_lines.append(
+				"Called in favour: %s grants favoured trade pricing and clan backing for %d seasons."
+				% [str(npc.name), call_cd]
+			)
+		"guide":
+			var revealed: String = _reveal_unknown_place(session, npc)
+			if revealed != "":
+				effect_lines.append("Called in favour: %s marked the route to %s." % [str(npc.name), _place_name(revealed)])
+				out_extra["guided_place_id"] = revealed
+			else:
+				_add_buff(player, _call_favour_buff_title(str(npc.name)), "cultivation_speed_pct", 10.0, season_now + 2)
+				effect_lines.append("Called in favour: %s shared hard-won travel notes (+10%% cultivation speed next season)." % str(npc.name))
+		_:
+			boon = "insight"
+			out_extra["boon"] = boon
+			_add_buff(player, _call_favour_buff_title(str(npc.name)), "cultivation_speed_pct", 15.0, season_now + 2)
+			player.tam_ma = maxf(0.0, player.tam_ma - 3.0)
+			effect_lines.append(
+				"Called in favour: %s shared secluded cultivation insight (+15%% speed next season, tâm ma -3)."
+				% str(npc.name)
+			)
+
+	# Settle the consumed favour / debt / mercy obligation.
+	match str(picked.get("kind", "")):
+		"favour":
+			var rec: Dictionary = _db.tie_between(player.id, npc_id)
+			if not rec.is_empty():
+				rec["favour"] = ""
+				rec["favour_called_season"] = season_now
+				_db.put(Ties.TABLE, rec)
+		"debt":
+			var rec: Dictionary = _db.tie_between(player.id, npc_id)
+			if not rec.is_empty() and not Dictionary(rec.get("debt", {})).is_empty():
+				Ties.end_part(_db, rec, "debt", "called_in", season_now, Dictionary(rec.debt).get("cause", {}))
+				rec["debt"] = {}
+				rec["favour_called_season"] = season_now
+				_db.put(Ties.TABLE, rec)
+		"spared":
+			clear_npc_flag(npc, "spared_by")
+
+	var meta: Dictionary = _ensure_meta(npc, season_now, year_now)
+	_bump_season_count(meta, "call_favour", season_now + call_cd)
+	_apply_attitude(npc, InteractionRules.attitude_delta(_gd, 2.0, pr), effect_lines, false)
+	# Calling in a life-sparing debt on a spared enemy has neutral clan face dynamics (0 ripple);
+	# voluntary favours and gratitude debts keep the +6 clan goodwill ripple.
+	if str(picked.get("kind", "")) != "spared":
+		_ripple_clan_attitude(npc, 6, effect_lines)
+	_log_deed(
+		year_now,
+		session.season,
+		"interaction_call_favour",
+		"%s đòi ân tình từ %s." % [player.name, str(npc.name)],
+		[player.id, npc_id],
+		[player.location_id],
+		[],
+		{
+			"boon": boon,
+			"favour_kind": str(picked.get("kind", "")),
+			"text_key": "history.interaction_call_favour",
+			"text_params": {"actor": player.name, "target": str(npc.name)},
+		}
+	)
+	out_extra["ok"] = true
+	out_extra["accepted"] = true
+	out_extra["result_key"] = "accept"
+	return out_extra
 
 
 # --- 19 Trait verb: Hook Handlers -------------------------------------------------------------------------------------
@@ -1627,7 +2021,12 @@ func _exec_trait_verb(
 				"interaction_tempt",
 				"%s dụ dỗ %s theo ma đạo." % [player.name, str(npc.name)],
 				[player.id, npc_id],
-				[player.location_id]
+				[player.location_id],
+				[],
+				{
+					"text_key": "history.interaction_tempt",
+					"text_params": {"actor": player.name, "target": str(npc.name)},
+				}
 			)
 		"exhort":
 			player.tam_ma = maxf(0.0, player.tam_ma - 3.0)
@@ -1653,7 +2052,12 @@ func _exec_trait_verb(
 				"interaction_dual_cultivation",
 				"%s song tu cùng %s." % [player.name, str(npc.name)],
 				[player.id, npc_id],
-				[player.location_id]
+				[player.location_id],
+				[],
+				{
+					"text_key": "history.interaction_dual_cultivation",
+					"text_params": {"actor": player.name, "target": str(npc.name)},
+				}
 			)
 			effect_lines.append("Dual cultivation: cultivation speed +%.0f%% next season." % pct)
 		"counsel":
@@ -1667,7 +2071,12 @@ func _exec_trait_verb(
 				"interaction_counsel",
 				"%s cầu khai thị từ %s." % [player.name, str(npc.name)],
 				[player.id, npc_id],
-				[player.location_id]
+				[player.location_id],
+				[],
+				{
+					"text_key": "history.interaction_counsel",
+					"text_params": {"actor": player.name, "target": str(npc.name)},
+				}
 			)
 			effect_lines.append("Spiritual counsel: tâm ma -%.0f (now %.0f)." % [drop, player.tam_ma])
 		"counsel_deviation":
@@ -1761,7 +2170,12 @@ func _exec_trait_verb(
 				"interaction_trade_curio",
 				"%s tặng kỳ vật %s cho %s đổi lấy ân tình." % [player.name, cname, str(npc.name)],
 				[player.id, npc_id],
-				[player.location_id]
+				[player.location_id],
+				[],
+				{
+					"text_key": "history.interaction_trade_curio",
+					"text_params": {"actor": player.name, "item": cname, "target": str(npc.name)},
+				}
 			)
 			subs["{item}"] = cname
 			effect_lines.append("Traded curio %s: %s now owes you a debt of gratitude." % [cname, str(npc.name)])
@@ -1938,19 +2352,23 @@ static func tick_world_season(
 								"meta": {"amount": amt}
 							}
 						)
+					var borrower_nm: String = str(borrower.get("name", borrower_id))
+					var lender_nm: String = str(lender.get("name", lender_id))
 					news.append(
 						db.log_event(
 							year_now,
 							season_in_year,
 							"loan_overdue",
-							(
-								"Khoản vay %d linh thạch của %s với %s đã quá hạn."
-								% [amt, str(borrower.get("name", borrower_id)), str(lender.get("name", lender_id))]
-							),
+							"Khoản vay %d linh thạch của %s với %s đã quá hạn." % [amt, borrower_nm, lender_nm],
 							[borrower_id, lender_id],
 							[],
 							[],
-							{"loan_id": lid, "amount": amt}
+							{
+								"loan_id": lid,
+								"amount": amt,
+								"text_key": "history.loan_overdue",
+								"text_params": {"amount": amt, "borrower": borrower_nm, "lender": lender_nm},
+							}
 						)
 					)
 				_open_loans_cache[db_id] = next_open
@@ -2015,15 +2433,23 @@ static func on_npc_death(db: WorldDB, dead_id: String, year_now: int, season_in_
 			loan["status"] = "written_off"
 			loan["written_off_reason"] = "lender_died" if lid == dead_id else "borrower_died"
 			_refresh_loan_flags(db, bid, lid)
+			var wo_amt: int = int(loan.get("amount", 0))
+			var wo_bname: String = str(db.peek_record("people", bid).get("name", bid))
+			var wo_lname: String = str(db.peek_record("people", lid).get("name", lid))
 			db.log_event(
 				year_now,
 				season_in_year,
 				"loan_written_off",
-				"Khoản vay %d linh thạch được xóa sổ do có người tử nạn." % int(loan.get("amount", 0)),
+				"Khoản vay %d linh thạch được xóa sổ do có người tử nạn." % wo_amt,
 				[lid, bid],
 				[],
 				[],
-				{"loan_id": str(loan.get("id", ""))}
+				{
+					"loan_id": str(loan.get("id", "")),
+					"amount": wo_amt,
+					"text_key": "history.loan_written_off",
+					"text_params": {"amount": wo_amt, "borrower": wo_bname, "lender": wo_lname},
+				}
 			)
 		else:
 			next_active.append(loan)
@@ -2213,6 +2639,26 @@ static func _natal_confirm_err(vchk: Dictionary, msg: String) -> Dictionary:
 	}
 
 
+static func _call_favour_buff_title(npc_name: String) -> String:
+	var ref_v: Variant = Engine.get_meta(&"_game_query_l10n_provider", null)
+	if ref_v is WeakRef:
+		var inst: Variant = (ref_v as WeakRef).get_ref()
+		if inst != null and inst is Object and (inst as Object).has_method(&"t"):
+			var tr_s: String = str((inst as Object).call(&"t", "ui.char.call_favour.buff_title", {"npc": npc_name}))
+			if not tr_s.is_empty() and not tr_s.begins_with("[MISSING:") and tr_s != "ui.char.call_favour.buff_title":
+				return tr_s
+	var ui_dom: TranslationDomain = TranslationServer.get_or_add_domain(&"game_ui")
+	if ui_dom != null:
+		var raw: String = String(ui_dom.translate(&"ui.char.call_favour.buff_title"))
+		if not raw.is_empty() and raw != "ui.char.call_favour.buff_title":
+			return raw.replace("{npc}", npc_name)
+	return (
+		"Called Favour: %s" % npc_name
+		if TranslationServer.get_locale().to_lower().begins_with("en")
+		else "Đòi ân tình: %s" % npc_name
+	)
+
+
 static func _add_buff(player: Character, source: String, stat: String, value: float, expires_season: int) -> void:
 	player.interaction_buffs.append({"source": source, "stat": stat, "value": value, "expires_season": expires_season})
 
@@ -2311,7 +2757,7 @@ func _place_name(place_id: String) -> String:
 	return "nơi này" if place_id == "" or _db == null else str(_db.get_record("places", place_id).get("name", place_id))
 
 
-func _apply_attitude(npc: Dictionary, delta: int, effect_lines: Array) -> void:
+func _apply_attitude(npc: Dictionary, delta: int, effect_lines: Array, propagate_clan: bool = true) -> void:
 	var k: Dictionary = InteractionRules.knobs(_gd)
 	var after: int = clampi(
 		int(npc.get("attitude", 0)) + delta, int(k.get("relationship_min", -100)), int(k.get("relationship_max", 100))
@@ -2324,6 +2770,72 @@ func _apply_attitude(npc: Dictionary, delta: int, effect_lines: Array) -> void:
 				% [str(npc.name), delta, after, InteractionRules.attitude_band(_gd, after)]
 			)
 		)
+		if propagate_clan and absi(delta) >= 6:
+			_ripple_clan_attitude(npc, delta, effect_lines)
+
+
+## Propagates a modest attitude ripple across living kin of [param npc] linked via [Ties]
+## ([code]"kin"[/code] pin) or [Families] parent/child records (FP-71). Returns the number of kin updated.
+func _ripple_clan_attitude(npc: Dictionary, base_delta: int, effect_lines: Array) -> int:
+	if _db == null or npc.is_empty():
+		return 0
+	var ripple: int = clampi(int(roundf(float(base_delta) * 0.35)), -10, 10)
+	if ripple == 0:
+		return 0
+	var npc_id: String = str(npc.get("id", ""))
+	if npc_id == "":
+		return 0
+	var kin_ids: Array = []
+	var seen := {npc_id: true}
+	if Ties.enabled(_gd):
+		for raw_t in _db.ties_of(npc_id):
+			if not (raw_t is Dictionary):
+				continue
+			var trec: Dictionary = raw_t as Dictionary
+			var a_id: String = str(trec.get("a", ""))
+			var b_id: String = str(trec.get("b", ""))
+			var other_id: String = b_id if a_id == npc_id else a_id
+			if other_id == "" or seen.has(other_id):
+				continue
+			if Ties.has_pin(_db, npc_id, other_id, "kin"):
+				seen[other_id] = true
+				kin_ids.append(other_id)
+	var par_id: String = str(npc.get("parent_id", ""))
+	if par_id != "" and not seen.has(par_id):
+		seen[par_id] = true
+		kin_ids.append(par_id)
+	for child_v in _db.children_of(npc_id):
+		var cid: String = str(child_v)
+		if cid != "" and not seen.has(cid):
+			seen[cid] = true
+			kin_ids.append(cid)
+	if kin_ids.is_empty():
+		return 0
+	kin_ids.sort()
+	var k: Dictionary = InteractionRules.knobs(_gd)
+	var lo: int = int(k.get("relationship_min", -100))
+	var hi: int = int(k.get("relationship_max", 100))
+	var touched: int = 0
+	for kid in kin_ids:
+		if touched >= 6:
+			break
+		var krec: Dictionary = _db.get_record("people", str(kid))
+		if (
+			krec.is_empty()
+			or not bool(krec.get("alive", false))
+			or bool(krec.get("is_player", false))
+			or bool(krec.get("is_beast", false))
+		):
+			continue
+		var before_k: int = int(krec.get("attitude", 0))
+		var after_k: int = clampi(before_k + ripple, lo, hi)
+		if after_k != before_k:
+			krec["attitude"] = after_k
+			_db.put("people", krec)
+			touched += 1
+	if touched > 0:
+		effect_lines.append("Clan attitude ripple: %d kin member(s) shifted %+d." % [touched, ripple])
+	return touched
 
 
 func _apply_refuse_effects(npc: Dictionary, verb: Dictionary, effect_lines: Array) -> void:

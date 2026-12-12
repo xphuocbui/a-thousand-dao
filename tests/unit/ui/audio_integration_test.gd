@@ -259,13 +259,12 @@ func test_ambience_volume_db_and_per_track_attenuation() -> void:
 	var wind_db: float = prod_router.ambience_target_volume_db(
 		"map_default", "res://assets/audio/ambience/map_default/amb_misty_mountain_wind.ogg"
 	)
-	assert_near(stillness_db, -10.0, 0.001, "default bed uses -10.0 dB base ambience trim")
-	assert_true(stream_db < stillness_db, "amb_bamboo_grove_stream is attenuated strictly below default beds")
-	assert_true(rain_db < stillness_db, "amb_courtyard_rain_eaves is attenuated strictly below default beds")
-	assert_true(wind_db < stillness_db, "amb_misty_mountain_wind is attenuated strictly below default beds")
-	assert_near(stream_db, -16.0, 0.001, "amb_bamboo_grove_stream combines -10.0 base and -6.0 track trim")
-	assert_near(rain_db, -14.0, 0.001, "amb_courtyard_rain_eaves combines -10.0 base and -4.0 track trim")
-	assert_near(wind_db, -13.0, 0.001, "amb_misty_mountain_wind combines -10.0 base and -3.0 track trim")
+	# FP-20 calibrated ambience trims (base -8.0 dB + per-track loudness normalization)
+	assert_near(stillness_db, -5.0, 0.001, "amb_twilight_valley_stillness combines -8.0 base and +3.0 track trim")
+	assert_near(stream_db, -6.0, 0.001, "amb_bamboo_grove_stream combines -8.0 base and +2.0 track trim")
+	assert_near(rain_db, -5.5, 0.001, "amb_courtyard_rain_eaves combines -8.0 base and +2.5 track trim")
+	assert_near(wind_db, -15.0, 0.001, "amb_misty_mountain_wind combines -8.0 base and -7.0 track trim")
+	assert_true(wind_db < stillness_db, "loud wind bed is attenuated strictly below quiet stillness bed")
 
 	# Verify base + pool + track combination (stem, filename, exact path) and default 0.0 when omitted
 	var empty_router: AudioCueRouter = auto_free(AudioCueRouter.new())
@@ -308,25 +307,25 @@ func test_ambience_volume_db_and_per_track_attenuation() -> void:
 	router.set_rng_seed(19)
 	router.setup(synth_cat, custom_cfg)
 
-	assert_near(router.ambience_target_volume_db("map_default", "amb_bamboo_grove_stream"), -18.5, 0.001,
-		"stem match combines base (-10.0) + pool (-2.5) + track (-6.0)")
+	assert_near(router.ambience_target_volume_db("map_default", "amb_bamboo_grove_stream"), -8.5, 0.001,
+		"stem match combines base (-8.0) + pool (-2.5) + track (+2.0)")
 	assert_near(
 		router.ambience_target_volume_db(
 			"map_default", "res://assets/audio/ambience/map_default/amb_bamboo_grove_stream.ogg"
 		),
-		-18.5,
+		-8.5,
 		0.001,
 		"full path falls back to stem match and combines base + pool + track"
 	)
 	assert_near(
 		router.ambience_target_volume_db("map_default", "res://assets/audio/ambience/map_default/amb_exact_file.ogg"),
-		-17.5,
+		-15.5,
 		0.001,
 		"filename match combines base + pool + track"
 	)
 	assert_near(
 		router.ambience_target_volume_db("map_default", "res://assets/audio/ambience/map_default/amb_exact_path.ogg"),
-		-19.5,
+		-17.5,
 		0.001,
 		"exact path match combines base + pool + track"
 	)
@@ -338,7 +337,7 @@ func test_ambience_volume_db_and_per_track_attenuation() -> void:
 	assert_true(router.set_ambience("map_default"), "set_ambience('map_default') starts synthetic bed")
 	var expected_db0: float = router.ambience_target_volume_db("map_default", router._active_ambience_path)
 	var active_player0: AudioStreamPlayer = router._ambience_players[router._ambience_active_slot]
-	assert_true(expected_db0 < -10.0, "initial bed target volume is strongly negative")
+	assert_true(expected_db0 < -6.0, "initial bed target volume is strongly negative")
 	assert_near(router.active_ambience_volume_db(), expected_db0, 0.001,
 		"active_ambience_volume_db matches initial bed target")
 	assert_near(active_player0.volume_db, expected_db0, 0.001,
@@ -349,7 +348,7 @@ func test_ambience_volume_db_and_per_track_attenuation() -> void:
 	assert_true(router._active_ambience_path != path_before_rotate, "rotate_ambience_now updates _active_ambience_path")
 	var expected_db1: float = router.ambience_target_volume_db("map_default", router._active_ambience_path)
 	var active_player1: AudioStreamPlayer = router._ambience_players[router._ambience_active_slot]
-	assert_true(expected_db1 < -10.0, "rotated bed target volume is strongly negative")
+	assert_true(expected_db1 < -6.0, "rotated bed target volume is strongly negative")
 	assert_near(router.active_ambience_volume_db(), expected_db1, 0.001,
 		"active_ambience_volume_db updates after rotate_ambience_now")
 	assert_near(active_player1.volume_db, expected_db1, 0.001,
@@ -361,7 +360,7 @@ func test_ambience_volume_db_and_per_track_attenuation() -> void:
 	assert_true(router._active_ambience_path != path_before_finish, "_on_ambience_finished updates _active_ambience_path")
 	var expected_db2: float = router.ambience_target_volume_db("map_default", router._active_ambience_path)
 	var active_player2: AudioStreamPlayer = router._ambience_players[slot_for_finish]
-	assert_true(expected_db2 < -10.0, "finished-callback bed target volume is strongly negative")
+	assert_true(expected_db2 < -6.0, "finished-callback bed target volume is strongly negative")
 	assert_near(router.active_ambience_volume_db(), expected_db2, 0.001,
 		"active_ambience_volume_db updates after _on_ambience_finished")
 	assert_near(active_player2.volume_db, expected_db2, 0.001,

@@ -69,23 +69,30 @@ static func rank_reaches(have: String, need: String) -> bool:
 	return RANKS.find(str(_RANK_ALIASES.get(have, have))) >= RANKS.find(str(_RANK_ALIASES.get(need, need)))
 
 
-## A formation manual's formation for a finder of [param realm] ("" for none): any catalogue formation but the special
-## ones, whose realm_min is at most realm + realm_ahead, weighted by grade (sects_teaching.json manual).
+## A formation manual's formation for a finder of [param realm] ("" for none): any catalogue formation
+## whose realm_min is at most realm + realm_ahead, weighted by grade (sects_teaching.json manual).
+## Special diagrams require the finder to have reached realm_min (never ahead) and roll at special_weight_mult.
 static func manual_pick(gd: GameData, rng: RandomNumberGenerator, realm: int) -> String:
 	var t: Dictionary = teaching(gd)
 	var m: Dictionary = t.get("manual", {})
 	var special: Array = t.get("special", [])
 	var w: Array = m.get("grade_weight", [1.0])
+	var special_mult: float = float(m.get("special_weight_mult", 0.35))
 	var starter: String = str(cfg(gd).get("starter", ""))
 	var max_r: int = realm + int(m.get("realm_ahead", 1))
 	var ids: Array = []
 	var weights: Array = []
 	for d in Array(cfg(gd).get("diagrams", [])):
 		var did: String = str(d.id)
-		if special.has(did) or int(d.get("realm_min", 0)) > max_r or did == starter:
+		var r_min: int = int(d.get("realm_min", 0))
+		var is_spec: bool = special.has(did)
+		if did == starter or r_min > max_r:
 			continue
+		if is_spec and (special_mult <= 0.0 or realm < r_min):
+			continue
+		var base_w: float = 1.0 if w.is_empty() else float(w[clampi(int(d.get("grade", 0)), 0, w.size() - 1)])
 		ids.append(did)
-		weights.append(1.0 if w.is_empty() else float(w[clampi(int(d.get("grade", 0)), 0, w.size() - 1)]))
+		weights.append(base_w * special_mult if is_spec else base_w)
 	var idx: int = RngUtils.weighted_index(rng, weights)
 	return "" if idx < 0 else str(ids[idx])
 
@@ -936,9 +943,33 @@ static func compile_for_info(
 	}
 
 
+static func _active_l10n_provider(loc: Variant = null) -> Object:
+	if loc != null and loc is Object and (loc as Object).has_method(&"t"):
+		return loc as Object
+	var ref_v: Variant = Engine.get_meta(&"_game_query_l10n_provider", null)
+	if ref_v is WeakRef:
+		var inst: Variant = (ref_v as WeakRef).get_ref()
+		if inst != null and inst is Object and (inst as Object).has_method(&"t"):
+			return inst as Object
+	return null
+
+
+static func _rule_t(l_prov: Object, key: String, params: Dictionary, fallback: String) -> String:
+	if l_prov != null:
+		var raw: String = str(l_prov.call(&"t", key, params))
+		if not raw.is_empty() and not raw.begins_with("[MISSING:") and raw != key:
+			return raw
+	var out: String = fallback
+	for k in params:
+		out = out.replace("{" + str(k) + "}", str(params[k]))
+	return out
+
+
 ## A node rule in the player's words (the editor, the fight screen, tooltips): "+12% art speed (quick arts)",
 ## "+10% damage beside sword arts", "holds until your health <= 50%". [param s] scales a benefit's number (F1).
-static func rule_words(rule: Dictionary, polarity: String = "+", s: float = 1.0) -> String:
+## Resolves localized strings via [param loc] or the registered UI l10n provider (ADR-0006 zero UI import),
+## falling back cleanly to canonical English when no localization provider is active.
+static func rule_words(rule: Dictionary, polarity: String = "+", s: float = 1.0, loc: Variant = null) -> String:
 	const _KEY_WORDS := {"damage_pct": "damage", "art_speed_pct": "art speed", "art_cost_pct": "art cost"}
 	const _NAMES := {
 		"hp_share": "health",
@@ -951,43 +982,72 @@ static func rule_words(rule: Dictionary, polarity: String = "+", s: float = 1.0)
 		"buff_elements": "elemental buffs",
 		"time": "the fight's time"
 	}
+	var l_prov: Object = _active_l10n_provider(loc)
 	match str(rule.get("type", "")):
 		"mod":
+			var rk: String = str(rule.key)
+			var val_s: String = "%+.0f%%" % scaled(float(rule.value), polarity, s, 1.0)
+			var stat_s: String = _rule_t(
+				l_prov, "ui.formation.rule.key." + rk, {}, str(_KEY_WORDS.get(rk, rk))
+			)
 			var sc: Array = Array(rule.get("scope", []))
-			return (
-				"%+.0f%% %s%s"
-				% [
-					scaled(float(rule.value), polarity, s, 1.0),
-					_KEY_WORDS.get(str(rule.key), str(rule.key)),
-					(" (%s arts)" % ", ".join(sc)) if not sc.is_empty() else ""
-				]
+			if sc.is_empty():
+				return _rule_t(l_prov, "ui.formation.rule.mod", {"val": val_s, "stat": stat_s}, "{val} {stat}")
+			var loc_tags: PackedStringArray = []
+			for raw_tag in sc:
+				var tg: String = str(raw_tag)
+				loc_tags.append(_rule_t(l_prov, "ui.formation.rule.tag." + tg, {}, tg))
+			return _rule_t(
+				l_prov,
+				"ui.formation.rule.mod_scoped",
+				{"val": val_s, "stat": stat_s, "tags": ", ".join(loc_tags)},
+				"{val} {stat} ({tags} arts)"
 			)
 		"adj_mod":
-			return (
-				"%+.0f%% %s beside %s arts"
-				% [
-					scaled(float(rule.value), polarity, s, 1.0),
-					_KEY_WORDS.get(str(rule.key), str(rule.key)),
-					str(rule.tag)
-				]
+			var rk2: String = str(rule.key)
+			var val_s2: String = "%+.0f%%" % scaled(float(rule.value), polarity, s, 1.0)
+			var stat_s2: String = _rule_t(
+				l_prov, "ui.formation.rule.key." + rk2, {}, str(_KEY_WORDS.get(rk2, rk2))
+			)
+			var tg2: String = str(rule.tag)
+			var tag_s2: String = _rule_t(l_prov, "ui.formation.rule.tag." + tg2, {}, tg2)
+			return _rule_t(
+				l_prov,
+				"ui.formation.rule.adj_mod",
+				{"val": val_s2, "stat": stat_s2, "tag": tag_s2},
+				"{val} {stat} beside {tag} arts"
 			)
 		"gate":
 			var c: Dictionary = rule.cond
 			var read: String = str(c.read)
 			var val: float = float(c.value)
 			if read.begins_with("cycle."):
-				return "fires only on pulse %d of every %s" % [int(val), read.get_slice(".", 1)]
-			var who: String = "your" if read.begins_with("own.") else ("the foe's" if read.begins_with("foe.") else "")
+				return _rule_t(
+					l_prov,
+					"ui.formation.rule.gate_cycle",
+					{"pulse": int(val), "period": read.get_slice(".", 1)},
+					"fires only on pulse {pulse} of every {period}"
+				)
 			var what: String = read.get_slice(".", 1) if read.contains(".") else read
+			var metric_s: String = _rule_t(
+				l_prov, "ui.formation.rule.read." + what, {}, str(_NAMES.get(what, what))
+			)
 			var num: String = String.num(val, 2)
 			if num.contains("."):
 				num = num.rstrip("0").rstrip(".")
 			var shown: String = (
-				("%.0f%%" % (val * 100.0)) if what.ends_with("_share") else (num + "s" if what == "time" else num)
+				("%.0f%%" % (val * 100.0))
+				if what.ends_with("_share")
+				else (_rule_t(l_prov, "ui.formation.rule.seconds", {"num": num}, "{num}s") if what == "time" else num)
 			)
-			return (
-				"holds until %s%s %s %s" % [(who + " ") if who != "" else "", _NAMES.get(what, what), str(c.op), shown]
-			)
+			var params := {"metric": metric_s, "op": str(c.op), "value": shown}
+			if read.begins_with("own."):
+				return _rule_t(l_prov, "ui.formation.rule.gate_own", params, "holds until your {metric} {op} {value}")
+			if read.begins_with("foe."):
+				return _rule_t(
+					l_prov, "ui.formation.rule.gate_foe", params, "holds until the foe's {metric} {op} {value}"
+				)
+			return _rule_t(l_prov, "ui.formation.rule.gate", params, "holds until {metric} {op} {value}")
 	return ""
 
 

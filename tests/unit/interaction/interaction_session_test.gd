@@ -683,3 +683,19 @@ func test_save_load_preserves_interaction_state_and_loads_old_saves_safely() -> 
 	s.shutdown()
 	s2.shutdown()
 	s3.shutdown()
+
+
+func test_ripple_clan_attitude_propagates_downward_to_children_without_ties() -> void:
+	var s := _session()
+	var parent: Dictionary = _spawn_here(s, {"attitude": 20, "met_player": true})
+	var child: Dictionary = _spawn_here(s, {"attitude": 0, "parent_id": str(parent.id), "met_player": true})
+	var child_id: String = str(child.id)
+	# Ensure children_of index sees the freshly added child without any Ties kin pin.
+	s.db.note_child(str(parent.id), child_id)
+	assert_false(Ties.has_pin(s.db, str(parent.id), child_id, "kin"), "precondition: no kin tie pin")
+	var lines: Array = []
+	var touched: int = s.interactions._ripple_clan_attitude(parent, 20, lines)
+	assert_true(touched >= 1, "downward clan attitude ripple updates living child without kin tie")
+	var child_after: Dictionary = s.db.get_record("people", child_id)
+	assert_eq(int(child_after.get("attitude", 0)), 7, "child receives +7 attitude ripple from +20 parent delta")
+	s.shutdown()

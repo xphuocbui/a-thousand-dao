@@ -442,6 +442,7 @@ func _expand(src: Dictionary) -> Dictionary:
 		d["alt_arts"] = expand_art_list.call(Array(d.alt_arts), false, "alt_arts")
 	# Build-level R4 free_slots budgets
 	var free_slots_acc: Dictionary = {}
+	var free_slots_cd_rules: Dictionary = {}
 	if d.has("free_slots") and d["free_slots"] != null:
 		if not (d["free_slots"] is Dictionary):
 			errors.append("%s.free_slots must be a Dictionary" % _who(d))
@@ -454,7 +455,11 @@ func _expand(src: Dictionary) -> Dictionary:
 				var cnt: int = int((d["free_slots"] as Dictionary)[fk])
 				if cnt > 0:
 					free_slots_acc[fks] = int(free_slots_acc.get(fks, 0)) + cnt
+					if not free_slots_cd_rules.has(fks):
+						free_slots_cd_rules[fks] = []
+					(free_slots_cd_rules[fks] as Array).append({"count": cnt, "min_cd": 0.0})
 	d["_free_slots"] = free_slots_acc
+	d["_free_slots_cd_rules"] = free_slots_cd_rules
 	var unmod: Array = Array(d.get("unmodelled", [])).duplicate()
 	# the Character's sheet lines, exactly as fight.py compiles a technique's passives
 	_apply_static(d, lines, "technique %s" % SHEET_ID, unmod)
@@ -1049,9 +1054,17 @@ func _add_library_effect(
 	if lib.get("free_slots") is Dictionary:
 		if not d.has("_free_slots"):
 			d["_free_slots"] = {}
+		if not d.has("_free_slots_cd_rules"):
+			d["_free_slots_cd_rules"] = {}
+		var min_cd_rule: float = float(lib.get("free_slots_min_cd", 0.0))
 		for fk in lib.free_slots as Dictionary:
 			var fks: String = str(fk)
-			d._free_slots[fks] = int(d._free_slots.get(fks, 0)) + int((lib.free_slots as Dictionary)[fk])
+			var cnt_f: int = int((lib.free_slots as Dictionary)[fk])
+			d._free_slots[fks] = int(d._free_slots.get(fks, 0)) + cnt_f
+			if cnt_f > 0:
+				if not (d._free_slots_cd_rules as Dictionary).has(fks):
+					(d._free_slots_cd_rules as Dictionary)[fks] = []
+				((d._free_slots_cd_rules as Dictionary)[fks] as Array).append({"count": cnt_f, "min_cd": min_cd_rule})
 	if bool(lib.get("body_as_L3", false)):
 		d["_body_as_L3"] = true
 	if float(lib.get("unscoped_to_scope", 0.0)) > 0.0:
@@ -1379,7 +1392,11 @@ func _to_build(d: Dictionary, r: int, who: String) -> Dictionary:
 	var art_files: Array = d.arts
 	var max_art_slots: int = _max_art_slots(d, r)
 	var free_slot_budgets: Dictionary = d.get("_free_slots", {}) if d.get("_free_slots") is Dictionary else {}
+	var free_slot_cd_rules: Dictionary = (
+		d.get("_free_slots_cd_rules", {}) if d.get("_free_slots_cd_rules") is Dictionary else {}
+	)
 	var used_free_slots: Dictionary = {}
+	var used_free_slot_cds: Dictionary = {}
 	var ord_arts: int = 0
 	for a_cnt in art_files:
 		if a_cnt is Dictionary:
@@ -1400,8 +1417,38 @@ func _to_build(d: Dictionary, r: int, who: String) -> Dictionary:
 				var budget_k: int = int(free_slot_budgets.get(fsk, 0))
 				if used_k > budget_k:
 					errors.append("%s: %d free_slot_kind=%s arts exceed budget %d" % [who, used_k, fsk, budget_k])
+				if not used_free_slot_cds.has(fsk):
+					used_free_slot_cds[fsk] = []
+				(used_free_slot_cds[fsk] as Array).append(float(ad_cnt.get("cooldown", _file.cooldown)))
 				continue
 		ord_arts += 1
+	# FP-14: enforce free_slots_min_cd (e.g. Hundred Weapons Answer: artifact_active cooldown >= 10 s)
+	for fsk_cd in used_free_slot_cds:
+		var cds_arr: Array = (used_free_slot_cds[fsk_cd] as Array).duplicate()
+		var rules_arr: Array = Array(free_slot_cd_rules.get(fsk_cd, []))
+		var thresholds: Array = []
+		var has_min_cd: bool = false
+		for rr in rules_arr:
+			if rr is Dictionary:
+				var rcnt: int = int((rr as Dictionary).get("count", 0))
+				var rmin: float = float((rr as Dictionary).get("min_cd", 0.0))
+				if rmin > 0.0:
+					has_min_cd = true
+				for _ri in rcnt:
+					thresholds.append(rmin)
+		if not has_min_cd or thresholds.size() < cds_arr.size():
+			continue
+		cds_arr.sort()
+		thresholds.sort()
+		for ci in cds_arr.size():
+			var art_cd: float = float(cds_arr[ci])
+			var req_cd: float = float(thresholds[ci])
+			if art_cd + 1e-6 < req_cd:
+				errors.append(
+					"%s: free_slot_kind=%s art cooldown %.2f below free_slots_min_cd %.2f"
+					% [who, str(fsk_cd), art_cd, req_cd]
+				)
+				break
 	if ord_arts > max_art_slots:
 		errors.append("%s: %d arts in %d slots (slots_by_realm + bonus_slots)" % [who, ord_arts, max_art_slots])
 	b["arts"] = _compile_art_entries(art_files, base_x, float(b.M), who, "arts")

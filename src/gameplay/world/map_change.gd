@@ -122,10 +122,41 @@ static func season(db: WorldDB, year: int, season_i: int, game_seed: String) -> 
 		if not is_open and next_open_in == lead:
 			news.append("  [tin đồn] Người ta đồn rằng cổng %s sẽ mở sau %d mùa." % [p.name, lead])
 		elif is_open and not was:
-			db.log_event(year, season_i, "realm_opened", "Cổng %s mở." % p.name, [], [str(p.id)], [], {"cycle": true})
-			news.append("  [tin tức] Cổng %s đã mở (%d mùa)." % [p.name, closes_in])
+			var pname_open: String = str(p.name)
+			db.log_event(
+				year,
+				season_i,
+				"realm_opened",
+				"Cổng %s mở." % pname_open,
+				[],
+				[str(p.id)],
+				[],
+				{
+					"cycle": true,
+					"newsworthy": true,
+					"text_key": "history.realm_opened",
+					"text_params": {"place": pname_open, "place_id": str(p.id), "seasons": closes_in},
+				}
+			)
+			news.append("  [tin tức] Cổng %s đã mở (%d mùa)." % [pname_open, closes_in])
 		elif was and not is_open:
-			news.append("  [tin tức] Cổng %s đã đóng." % p.name)
+			var pname_close: String = str(p.name)
+			db.log_event(
+				year,
+				season_i,
+				"realm_closed",
+				"Cổng %s đã đóng." % pname_close,
+				[],
+				[str(p.id)],
+				[],
+				{
+					"cycle": true,
+					"newsworthy": true,
+					"text_key": "history.realm_closed",
+					"text_params": {"place": pname_close, "place_id": str(p.id)},
+				}
+			)
+			news.append("  [tin tức] Cổng %s đã đóng." % pname_close)
 	return news
 
 
@@ -150,18 +181,32 @@ static func transfer(
 		p["territory"] = sect_id
 	WorldSimBackend.invalidate_geo_cache(db)
 	GreatProjects.on_holder_changed(gd, db, target_id, before, sect_id, is_conquest_cause(cause), year, season_i)
+	var rec_name: String = str(rec.get("name", target_id))
+	var sect_name: String = str(db.get_record("sects", sect_id).get("name", sect_id))
+	var tc_key: String = (
+		"history.territory_change_conquest"
+		if is_conquest_cause(cause)
+		else ("history.territory_change_simple" if cause.strip_edges() == "" else "history.territory_change")
+	)
+	var tc_params: Dictionary = {"place": rec_name, "sect": sect_name}
+	if tc_key == "history.territory_change":
+		tc_params["cause"] = cause
 	db.log_event(
 		year,
 		season_i,
 		"territory_change",
-		(
-			"%s về tay %s (%s)."
-			% [rec.get("name", target_id), db.get_record("sects", sect_id).get("name", sect_id), cause]
-		),
+		"%s về tay %s (%s)." % [rec_name, sect_name, cause],
 		[sect_id] + ([before] if before != "" else []),
 		places.map(func(x): return str(x)),
 		[],
-		{"from": before, "to": sect_id, "cause": cause}
+		{
+			"from": before,
+			"to": sect_id,
+			"cause": cause,
+			"newsworthy": true,
+			"text_key": tc_key,
+			"text_params": tc_params,
+		}
 	)
 	return true
 
@@ -213,6 +258,11 @@ static func scar(
 			float(p.site.get("scar", 1.0)) * (1.0 + eff_d), 0.0, float(scar_cfg.get("site_scar_max", 1.5))
 		)
 	TalentPlace.invalidate_place_q(db, place_id)
+	var scar_cause: String = cause.strip_edges()
+	var scar_key: String = "history.land_scar_simple" if scar_cause == "" else "history.land_scar"
+	var scar_params: Dictionary = {"place": str(p.name)}
+	if scar_cause != "":
+		scar_params["cause"] = scar_cause
 	db.log_event(
 		year,
 		season_i,
@@ -221,7 +271,13 @@ static func scar(
 		[],
 		[place_id],
 		[],
-		{"density": eff_d, "push": push}
+		{
+			"density": eff_d,
+			"push": push,
+			"newsworthy": true,
+			"text_key": scar_key,
+			"text_params": scar_params,
+		}
 	)
 	return true
 

@@ -381,6 +381,7 @@ func resolve(
 		"paid": 0,
 		"had_zero_grant": false,
 		"co_duyen_granted": false,
+		"ascended": false,
 		"scheduled_followups": [],
 		"story_actions": [],
 		"uncovered_chronicles": [],
@@ -526,7 +527,12 @@ func resolve(
 		):
 			mercy_npc_id = target_id
 	var died: bool = false
-	if c.vitality <= 0.0 and bool(_gd.session().death.khi_huyet_zero_dies):
+	var ascended: bool = bool(rctx.get("ascended", false))
+	if ascended:
+		c.alive = false
+		c.death_cause = "ascended"
+		died = true
+	elif c.vitality <= 0.0 and bool(_gd.session().death.khi_huyet_zero_dies):
 		if c.has_capability(5) and not c.cap_used.has("5"):
 			c.cap_used["5"] = true
 			c.vitality = float(_gd.breakthrough_rules().vitality_floor)
@@ -542,6 +548,7 @@ func resolve(
 		"lines": lines.filter(func(l): return l != ""),
 		"items": items,
 		"died": died,
+		"ascended": ascended,
 		"check_line": check_line,
 		"outcome_text": outcome_text,
 		"mercy_npc_id": mercy_npc_id,
@@ -935,72 +942,119 @@ func inspect_combat_choice(c: Character, event: Dictionary, index: int) -> Dicti
 	}
 
 
-## Consumes the armed Combat Belt Pill and applies minor post-fight `dan_doc` ONLY if its effect actually fired (MP-30).
+## Consumes armed Combat Belt Pill(s) and applies post-fight `dan_doc` ONLY for triggers that actually fired (MP-30 / FP-14).
 func _settle_combat_belt_pill(c: Character, sheet: StatSheet, r: FightResult, fp_a: Dictionary) -> Dictionary:
 	if c == null or r == null or fp_a.is_empty():
 		return {}
 	if bool(fp_a.get("for_ranking", false)) or bool(fp_a.get("exclude_consumables", false)):
 		return {}
+	var raw_multi: Variant = fp_a.get("combat_belt_pills", null)
 	var raw_bp: Variant = fp_a.get("combat_belt_pill", null)
-	if not (raw_bp is Dictionary) or (raw_bp as Dictionary).is_empty():
+	var armed_entries: Array = []
+	if raw_multi is Array and not (raw_multi as Array).is_empty():
+		for entry in raw_multi as Array:
+			if entry is Dictionary and not (entry as Dictionary).is_empty():
+				armed_entries.append(entry)
+	elif raw_bp is Dictionary and not (raw_bp as Dictionary).is_empty():
+		armed_entries.append(raw_bp)
+	if armed_entries.is_empty():
 		return {}
-	var triggered_rid: String = ""
+	var triggered_rids: Array = []
 	for row in r.log_rows:
 		if row != null and row.side == "A" and str(row.art_id).begins_with("combat_belt:"):
-			triggered_rid = str(row.art_id).substr("combat_belt:".length())
-			break
-	if triggered_rid == "":
+			var raw_rid: String = str(row.art_id).substr("combat_belt:".length())
+			var hash_pos: int = raw_rid.find("#")
+			if hash_pos >= 0:
+				raw_rid = raw_rid.substr(0, hash_pos)
+			if raw_rid != "":
+				triggered_rids.append(raw_rid)
+	if triggered_rids.is_empty():
 		return {}
-	var bp: Dictionary = raw_bp as Dictionary
-	var item_id: String = str(bp.get("item_id", "")).strip_edges()
-	var consumed_id: String = ""
-	var pill_name: String = str(_gd.recipe(triggered_rid).get("name", triggered_rid))
-	if _db != null:
-		var target_rec: Dictionary = {}
-		if item_id != "":
-			var rec: Dictionary = _db.get_record("items", item_id)
-			if (
-				not rec.is_empty()
-				and str(rec.get("owner_id", "")) == c.id
-				and str(rec.get("kind", "")) == "pill"
-				and str(rec.get("template", "")) == triggered_rid
-				and not bool(rec.get("reserved", false))
-				and int(rec.get("qty", 0)) > 0
-			):
-				target_rec = rec
-		if target_rec.is_empty():
-			var best_q: int = -1
-			for raw_it in _db.items_of(c.id):
-				if not (raw_it is Dictionary):
-					continue
-				var it: Dictionary = raw_it as Dictionary
+	# FP-14: Nine Furnaces closing ("Fight pills inflict 50% more pill toxicity").
+	var dd_mult: float = 1.0
+	if _gd != null:
+		for wef in DaoWay.held_effects(c, _gd):
+			if str(wef).split(" (")[0] == "Nine Furnaces":
+				dd_mult = 1.5
+				break
+	var total_dd: float = 0.0
+	var pills_used: Array = []
+	var first_rid: String = ""
+	var first_consumed_id: String = ""
+	var first_name: String = ""
+	for triggered_rid_v in triggered_rids:
+		var triggered_rid: String = str(triggered_rid_v)
+		var pref_item_id: String = ""
+		for a_entry in armed_entries:
+			var ad: Dictionary = a_entry as Dictionary
+			var arid: String = str(ad.get("recipe_id", ad.get("template", ""))).strip_edges()
+			if arid == "" or arid == triggered_rid:
+				pref_item_id = str(ad.get("item_id", "")).strip_edges()
+				if pref_item_id != "":
+					break
+		var consumed_id: String = ""
+		var pill_name: String = str(_gd.recipe(triggered_rid).get("name", triggered_rid))
+		if _db != null:
+			var target_rec: Dictionary = {}
+			if pref_item_id != "":
+				var rec: Dictionary = _db.get_record("items", pref_item_id)
 				if (
-					str(it.get("kind", "")) == "pill"
-					and str(it.get("template", "")) == triggered_rid
-					and not bool(it.get("reserved", false))
-					and int(it.get("qty", 0)) > 0
+					not rec.is_empty()
+					and str(rec.get("owner_id", "")) == c.id
+					and str(rec.get("kind", "")) == "pill"
+					and str(rec.get("template", "")) == triggered_rid
+					and not bool(rec.get("reserved", false))
+					and int(rec.get("qty", 0)) > 0
 				):
-					var iq: int = int(it.get("quality", 0))
-					if iq > best_q:
-						best_q = iq
-						target_rec = it
-		if not target_rec.is_empty():
-			consumed_id = str(target_rec.get("id", ""))
-			pill_name = str(target_rec.get("name", pill_name))
-			var cur_qty: int = int(target_rec.get("qty", 1))
-			if cur_qty <= 1:
-				_db.remove("items", consumed_id)
-			else:
-				target_rec["qty"] = cur_qty - 1
-	var cb: Dictionary = FighterCompiler.combat_belt_recipe_spec(_gd, triggered_rid)
-	var dd_base: float = float(cb.get("dan_doc", 0))
-	var dd_applied: float = CharacterRules.add_dan_doc(c, _gd, sheet, dd_base) if dd_base > 0.0 else 0.0
+					target_rec = rec
+			if target_rec.is_empty():
+				var best_q: int = -1
+				for raw_it in _db.items_of(c.id):
+					if not (raw_it is Dictionary):
+						continue
+					var it: Dictionary = raw_it as Dictionary
+					if (
+						str(it.get("kind", "")) == "pill"
+						and str(it.get("template", "")) == triggered_rid
+						and not bool(it.get("reserved", false))
+						and int(it.get("qty", 0)) > 0
+					):
+						var iq: int = int(it.get("quality", 0))
+						if iq > best_q:
+							best_q = iq
+							target_rec = it
+			if not target_rec.is_empty():
+				consumed_id = str(target_rec.get("id", ""))
+				pill_name = str(target_rec.get("name", pill_name))
+				var cur_qty: int = int(target_rec.get("qty", 1))
+				if cur_qty <= 1:
+					_db.remove("items", consumed_id)
+				else:
+					target_rec["qty"] = cur_qty - 1
+		var cb: Dictionary = FighterCompiler.combat_belt_recipe_spec(_gd, triggered_rid)
+		var dd_base: float = float(cb.get("dan_doc", 0)) * dd_mult
+		var dd_applied: float = CharacterRules.add_dan_doc(c, _gd, sheet, dd_base) if dd_base > 0.0 else 0.0
+		total_dd += dd_applied
+		if first_rid == "":
+			first_rid = triggered_rid
+			first_consumed_id = consumed_id
+			first_name = pill_name
+		pills_used.append(
+			{
+				"recipe_id": triggered_rid,
+				"item_id": consumed_id,
+				"name": pill_name,
+				"dan_doc": dd_applied,
+			}
+		)
 	return {
 		"used": true,
-		"recipe_id": triggered_rid,
-		"item_id": consumed_id,
-		"name": pill_name,
-		"dan_doc": dd_applied,
+		"recipe_id": first_rid,
+		"item_id": first_consumed_id,
+		"name": first_name,
+		"dan_doc": total_dd,
+		"count": pills_used.size(),
+		"pills_used": pills_used,
 	}
 
 
@@ -2083,6 +2137,55 @@ func _apply(
 			var w_name: String = str(w_dict.get("name", awakened_id))
 			var npc_name: String = str(npc_rec_da.get("name", target_pid))
 			return "%s awakens The Way: %s." % [npc_name, w_name]
+		"ascend_upper_realm":
+			c.player_milestones["ascended_upper_realm"] = true
+			if _db != null and c.id != "":
+				var p_asc: Dictionary = _db.get_record("people", c.id)
+				if not p_asc.is_empty():
+					var pm_asc: Dictionary = Dictionary(p_asc.get("player_milestones", {})).duplicate(true)
+					pm_asc["ascended_upper_realm"] = true
+					p_asc["player_milestones"] = pm_asc
+					_db.put("people", p_asc)
+			var asc_place_id: String = str(event.get("place_id", c.location_id))
+			var asc_place_rec: Dictionary = _db.get_record("places", asc_place_id) if (_db != null and asc_place_id != "") else {}
+			var asc_place_name: String = str(asc_place_rec.get("name", asc_place_id)) if not asc_place_rec.is_empty() else asc_place_id
+			if asc_place_name == "":
+				asc_place_name = "Cửu Châu"
+			var asc_params := {
+				"actor": c.name,
+				"actor_id": c.id,
+				"place": asc_place_name,
+				"place_id": asc_place_id,
+				"year": year,
+				"season": season,
+			}
+			var asc_text: String = (
+				"Năm %d, %s phá toái hư không phía trên %s, phi thăng Thượng Giới trong ánh hào quang vạn trượng."
+				% [year, c.name, asc_place_name]
+			)
+			if _db != null:
+				var asc_eid: String = _db.log_event(
+					year,
+					season,
+					"player_ascended",
+					asc_text,
+					[c.id] if c.id != "" else [],
+					[asc_place_id] if asc_place_id != "" else [],
+					[],
+					{
+						"news": true,
+						"newsworthy": true,
+						"ascended": true,
+						"text_key": "history.player_ascended",
+						"text_params": asc_params,
+					}
+				)
+				_attach_chronicle_meta(asc_eid, "history.player_ascended", asc_params)
+			rctx["ascended"] = true
+			return pick_reason(
+				"%s phá toái hư không, phi thăng Thượng Giới!" % c.name,
+				"%s shattered the mortal firmament and ascended to the Upper Realm!" % c.name
+			)
 	return ""
 
 
@@ -2123,7 +2226,7 @@ func _apply_npc_effect(
 ) -> void:
 	var ftype: String = str(fx.get("type", ""))
 	var po_key: String = ftype if ftype != "talisman" else ("talisman:" + str(fx.get("talisman", "")))
-	if ftype == "dao_glimpse":
+	if ftype == "dao_glimpse" or ftype == "ascend_upper_realm":
 		warnings.append("npc_mode skipped player-only effect '%s'" % po_key)
 		return
 	if player_only is Dictionary:

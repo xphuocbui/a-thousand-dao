@@ -48,14 +48,27 @@ BANNED_UI_EN_BRANCH_RE = re.compile(
 BANNED_PO_SPEC_JARGON_RE = re.compile(
     r'(?:\b(?:cave-abode|canh-gioi|npc_relationships)\.(?:md|json)\b'
     r'|\bAC-[A-Z]{2,4}-\d+\b'
+    r'|\bW\d+\b'
+    r'|\bCI_95\b'
+    r'|\b(?:Bước|Step)\s+(?:9b|13b)\b'
+    r'|步骤\s*(?:9b|13b)'
     r'|\bFormulas?\s+[A-Z]\b'
     r'|\bCông thức\s+[A-Z]\b'
-    r'|\b(?:B_remaining|P_none|V_appraised|V_struct|V_STRUCT|V_cat|V_CAT|V_req|V_core|V_evolve|V_mit|N_deploy_min|B_swarm|S_plan|c_pb|pb_windup|fee_eff|craft_fuel|burn_craft|refining_commission|q_extras_ceiling_pp)\b'
+    r'|\b(?:B_remaining|P_none|V_appraised|V_struct|V_STRUCT|V_cat|V_CAT|V_req|V_core|V_evolve|V_mit|N_deploy_min|B_swarm|S_plan|c_pb|pb_windup|pb_ready_cd|qi_cost|p_keep|companion_health_pct|linh_thach_khoang|maintain_feed|c_swarm_base|payload_scale|cap17_natal_bonus|fee_eff|craft_fuel|burn_craft|refining_commission|q_extras_ceiling_pp|buildgen|feed_cut|spared_by)\b'
+    r'|--set\b'
     r'|\bbound:\s*true\b'
     r'|user://[a-z0-9_.-]+\.json\b'
     r'|\bnot in the game yet\b)',
     re.IGNORECASE,
 )
+
+# Regression guard (FP-12 / AC-L10N-10): forbid English-first "ASCII (VI)" names in vi Tier-2 overlays.
+_VI_DIACRITIC_RE = re.compile(
+    r"[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ"
+    r"ÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ]"
+)
+_VI_EN_FIRST_PAREN_RE = re.compile(r"^([^(]+?)\s*\(([^)]+)\)$")
+_PURE_HV_VI_DOMAINS = frozenset({"combat_library", "items_named", "items_cong_phap"})
 
 # Guard against raw combat/economy engine tokens and internal chronicle IDs leaking into Tier-2 overlays (W2-07).
 BANNED_OVERLAY_ENGINE_TOKEN_RE = re.compile(
@@ -431,6 +444,21 @@ def run_repo_lint(repo_root: pathlib.Path, src_dir: pathlib.Path, ui_dir: pathli
         vi_entries, vi_v = lint_po_single(vi_path, valid_wiki_keys, "nplurals=1; plural=0;")
         violations.extend(vi_v)
 
+    # Also enforce zero spec/code jargon in optional Beta catalogs (e.g. zh_CN.po) without gating missing keys (FP-30).
+    zh_path = po_dir / "zh_CN.po"
+    if zh_path.exists():
+        _, zh_entries, _ = parse_po_file(zh_path)
+        for (_, zh_msgid), zh_rec in zh_entries.items():
+            for zh_val in zh_rec["values"]:
+                jm = BANNED_PO_SPEC_JARGON_RE.search(TOKEN_RE.sub("", zh_val))
+                if jm:
+                    violations.append({
+                        "file": zh_path.as_posix(),
+                        "line": int(zh_rec["line"]),
+                        "rule": "PO_SPEC_JARGON",
+                        "message": f"Internal spec/formula jargon {jm.group(0)!r} forbidden in player-facing .po value for {zh_msgid!r}.",
+                    })
+
     # Catalog key symmetry & token parity
     en_keys = set(en_entries.keys())
     vi_keys = set(vi_entries.keys())
@@ -725,6 +753,27 @@ def lint_overlay_prose_tokens(data_dir: pathlib.Path) -> list[dict[str, Any]]:
             records = doc.get("records") if isinstance(doc, dict) else None
             if isinstance(records, dict):
                 _walk_overlay_engine_tokens(records, fpath.as_posix(), violations)
+                if loc_code == "vi":
+                    dom = fpath.stem
+                    for rid, rec in records.items():
+                        if not isinstance(rec, dict):
+                            continue
+                        for fld in ("name", "title"):
+                            val = rec.get(fld)
+                            if not isinstance(val, str):
+                                continue
+                            m = _VI_EN_FIRST_PAREN_RE.match(val.strip())
+                            if not m:
+                                continue
+                            left, right = m.group(1).strip(), m.group(2).strip()
+                            is_en_first_vi = (not _VI_DIACRITIC_RE.search(left)) and bool(_VI_DIACRITIC_RE.search(right))
+                            if is_en_first_vi or (dom in _PURE_HV_VI_DOMAINS and fld == "name"):
+                                violations.append({
+                                    "file": fpath.as_posix(),
+                                    "line": 1,
+                                    "rule": "VI_OVERLAY_EN_FIRST_NAME",
+                                    "message": f"English-first or bilingual parenthetical name {val!r} forbidden in vi overlay record {rid!r} (AC-L10N-10).",
+                                })
     return violations
 
 

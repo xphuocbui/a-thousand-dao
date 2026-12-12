@@ -7,6 +7,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <cstdio>
 #include <cstdlib>
 #include <memory>
 #include <string>
@@ -117,8 +118,10 @@ struct LibEffectEntry {
 	std::vector<StaticModLine> static_lines;
 	double reserve = 0.0;
 	bool is_pptb = false;
+	bool is_sky_array = false;
 	// Track C Lane C1 library effect metadata
 	std::unordered_map<std::string, int> free_slots;
+	double free_slots_min_cd = 0.0;
 	bool body_as_l3 = false;
 	double unscoped_to_scope = 0.0;
 	bool carried_ground = false;
@@ -1401,6 +1404,21 @@ inline bool compile_raw_action(const Constants &k, const LibraryData &lib, const
 		case V_BURN_PILL: {
 			out.n = has_arg_dict ? r.num_or(arg, "stacks_per_grade", 4.0) : 4.0;
 			out.dur = has_arg_dict ? r.num_or(arg, "for", 6.0) : 6.0;
+			if (has_arg_dict) {
+				std::string bmode = r.str_or(arg, "belt_effect");
+				if (bmode == "heal_hp_pct") {
+					out.belt_pill_mode = 1;
+				} else if (bmode == "gain_qi_pct") {
+					out.belt_pill_mode = 2;
+				} else if (bmode == "cleanse_debuffs") {
+					out.belt_pill_mode = 3;
+				} else if (bmode == "soul_shield_pct") {
+					out.belt_pill_mode = 4;
+				}
+				if (out.belt_pill_mode > 0) {
+					out.belt_pill_val = r.num_or(arg, "value", 0.0);
+				}
+			}
 			return true;
 		}
 		case V_BURN_LIFE: {
@@ -3126,6 +3144,7 @@ inline bool unpack_library(const Constants &k, const typename Adapter::Val &d, L
 				}
 				LibEffectEntry entry;
 				entry.is_pptb = (ename == "Playing Past the Break");
+				entry.is_sky_array = (ename == "The Sky Is Your Array");
 				Val nr_v;
 				if (fc::pack::detail::try_get_non_nil<Adapter>(ev, "not_run", nr_v)) {
 					bool is_nr = fc::pack::detail::adapter_is_string<Adapter>(nr_v)
@@ -3285,6 +3304,7 @@ inline bool unpack_library(const Constants &k, const typename Adapter::Val &d, L
 						return true;
 					});
 				}
+				entry.free_slots_min_cd = r.num_or(ev, "free_slots_min_cd", 0.0);
 				entry.body_as_l3 = r.flag(ev, "body_as_L3");
 				entry.unscoped_to_scope = r.num_or(ev, "unscoped_to_scope", 0.0);
 				entry.carried_ground = r.flag(ev, "carried_ground");
@@ -3514,7 +3534,12 @@ struct CompileState {
 	std::unordered_set<std::string> lib_done;
 	std::vector<std::string> src_eff_lower; // lowercase ids of src.effects starting with "eff:"
 	// Track C Lane C1 compile state
+	struct FreeSlotCdRule {
+		int count = 0;
+		double min_cd = 0.0;
+	};
 	std::unordered_map<std::string, int> free_slots;
+	std::unordered_map<std::string, std::vector<FreeSlotCdRule>> free_slots_cd_rules;
 	bool body_as_l3 = false;
 	double unscoped_to_scope = 0.0;
 	bool carried_ground = false;
@@ -3792,6 +3817,9 @@ struct CompileState {
 		reserved += le.reserve;
 		for (const auto &kv : le.free_slots) {
 			free_slots[kv.first] += kv.second;
+			if (kv.second > 0) {
+				free_slots_cd_rules[kv.first].push_back(FreeSlotCdRule{ kv.second, le.free_slots_min_cd });
+			}
 		}
 		if (le.body_as_l3) {
 			body_as_l3 = true;
@@ -3801,6 +3829,21 @@ struct CompileState {
 		}
 		if (le.carried_ground) {
 			carried_ground = true;
+		}
+		if (le.is_sky_array) {
+			// FP-15: The Sky Is Your Array grants full 1.0 carried strength in every encounter situation.
+			int32_t h = life_key_hash("carried_ground_share");
+			bool updated = false;
+			for (auto &kv : life_extra) {
+				if (kv.first == h) {
+					kv.second = 1.0;
+					updated = true;
+					break;
+				}
+			}
+			if (!updated) {
+				life_extra.emplace_back(h, 1.0);
+			}
 		}
 		if (le.disable_full_set) {
 			disable_full_set = true;
@@ -4903,6 +4946,7 @@ inline bool compile_build_file(const Constants &k, const LibraryData &lib, const
 			int cnt = static_cast<int>(Adapter::as_int(fv));
 			if (cnt > 0) {
 				st.free_slots[fk] += cnt;
+				st.free_slots_cd_rules[fk].push_back(detail::CompileState::FreeSlotCdRule{ cnt, 0.0 });
 			}
 			return true;
 		});
@@ -5305,6 +5349,7 @@ inline bool compile_build_file(const Constants &k, const LibraryData &lib, const
 	// 10. Validate ordinary art slot count & R4 non-talisman free_slots[kind]
 	int max_art_slots = st.max_art_slots(lib);
 	std::unordered_map<std::string, int> used_free_slots;
+	std::unordered_map<std::string, std::vector<double>> used_free_slot_cds;
 	int ord_arts = 0;
 	for (const ArtDef &a : st.arts) {
 		if (a.talisman_free_slot) {
@@ -5327,9 +5372,44 @@ inline bool compile_build_file(const Constants &k, const LibraryData &lib, const
 						+ " arts exceed budget " + std::to_string(budget);
 				return false;
 			}
+			used_free_slot_cds[a.free_slot_kind].push_back(a.cd);
 			continue;
 		}
 		ord_arts++;
+	}
+	// FP-14: enforce free_slots_min_cd (e.g. Hundred Weapons Answer: artifact_active cooldown >= 10 s)
+	for (auto &kv : used_free_slot_cds) {
+		const std::string &fsk_cd = kv.first;
+		std::vector<double> &cds_arr = kv.second;
+		auto rit = st.free_slots_cd_rules.find(fsk_cd);
+		if (rit == st.free_slots_cd_rules.end()) {
+			continue;
+		}
+		std::vector<double> thresholds;
+		bool has_min_cd = false;
+		for (const auto &rr : rit->second) {
+			if (rr.min_cd > 0.0) {
+				has_min_cd = true;
+			}
+			for (int ri = 0; ri < rr.count; ri++) {
+				thresholds.push_back(rr.min_cd);
+			}
+		}
+		if (!has_min_cd || thresholds.size() < cds_arr.size()) {
+			continue;
+		}
+		std::sort(cds_arr.begin(), cds_arr.end());
+		std::sort(thresholds.begin(), thresholds.end());
+		for (size_t ci = 0; ci < cds_arr.size(); ci++) {
+			double art_cd = cds_arr[ci];
+			double req_cd = thresholds[ci];
+			if (art_cd + 1e-6 < req_cd) {
+				char num_buf[64];
+				std::snprintf(num_buf, sizeof(num_buf), "%.2f below free_slots_min_cd %.2f", art_cd, req_cd);
+				err = who + ": free_slot_kind=" + fsk_cd + " art cooldown " + num_buf;
+				return false;
+			}
+		}
 	}
 	if (ord_arts > max_art_slots) {
 		err = who + ": " + std::to_string(ord_arts) + " arts in " + std::to_string(max_art_slots)

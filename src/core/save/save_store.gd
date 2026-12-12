@@ -5,9 +5,18 @@ extends RefCounted
 const _AtomicFileStore := preload("res://src/core/save/atomic_file_store.gd")
 const _TextNorm := preload("res://src/core/text_norm.gd")
 
-## Hard defensive read cap (`64 MiB`) checked on both raw file size and decompressed gzip payload
-## before calling `get_buffer()`, `get_as_text()`, or `JSON.parse()`.
-const MAX_READ_BYTES: int = 67108864
+## Hard defensive cap (`64 MiB`) on raw on-disk file size checked BEFORE calling `get_buffer()`,
+## `get_as_text()`, or `decompress_dynamic()`.
+const MAX_COMPRESSED_READ_BYTES: int = 67108864
+## Hard defensive cap (`256 MiB`) on decompressed UTF-8 JSON payload size passed to
+## `PackedByteArray.decompress_dynamic()` (FP-09 / TR-08). Allows long multi-century saves
+## (which compress ~7-8x with gzip) to load safely well beyond the 64 MiB raw-file cap.
+const MAX_DECOMPRESSED_READ_BYTES: int = 268435456
+## Write-side warning threshold (`128 MiB`, 50% of [constant MAX_DECOMPRESSED_READ_BYTES]).
+## Crossing this threshold emits a warning on write so save growth is surfaced early.
+const WRITE_WARN_DECOMPRESSED_BYTES: int = 134217728
+## Backward-compatible alias for [constant MAX_COMPRESSED_READ_BYTES] (`64 MiB`).
+const MAX_READ_BYTES: int = MAX_COMPRESSED_READ_BYTES
 ## Minimum UTF-8 payload byte size (`1024 B`) for transparent gzip compression on write.
 ## Tiny payloads (such as `meta/<slot>.json` sidecars) remain plain UTF-8 JSON because RFC 1952
 ## framing overhead outweighs any savings.
@@ -21,6 +30,16 @@ var root: String = "user://saves"
 ## When true (default), payloads at or above [constant GZIP_MIN_BYTES] are written transparently as
 ## gzip-compressed JSON while [method read] accepts both gzip and legacy plain-text UTF-8 JSON.
 var compress_saves: bool = true
+## Per-instance raw on-disk file read cap in bytes (defaults to [constant MAX_COMPRESSED_READ_BYTES]).
+var max_compressed_read_bytes: int = MAX_COMPRESSED_READ_BYTES
+## Per-instance decompressed gzip payload read cap in bytes (defaults to [constant MAX_DECOMPRESSED_READ_BYTES]).
+var max_decompressed_read_bytes: int = MAX_DECOMPRESSED_READ_BYTES
+## Per-instance write-side warning threshold in bytes (defaults to [constant WRITE_WARN_DECOMPRESSED_BYTES]).
+var write_warn_decompressed_bytes: int = WRITE_WARN_DECOMPRESSED_BYTES
+## Telemetry recorded by the most recent [method write] call.
+var last_write_uncompressed_bytes: int = 0
+var last_write_stored_bytes: int = 0
+var last_write_size_warning: String = ""
 
 var _file_ops: RefCounted = null
 
@@ -43,22 +62,77 @@ static func is_gzip_bytes(bytes: PackedByteArray) -> bool:
 ## Writes [param data] as compact, unsorted-key, full-precision JSON (`full_precision = true`).
 ## Payloads at or above [constant GZIP_MIN_BYTES] are transparently gzip-compressed using the same
 ## Windows-safe `<dst>.tmp` -> `<dst>.swap` atomic backup-swap protocol as [AtomicFileStore].
+## Emits a warning if the uncompressed UTF-8 payload exceeds [member write_warn_decompressed_bytes]
+## (default 50% of [constant MAX_DECOMPRESSED_READ_BYTES], i.e. 128 MiB).
 func write(slot: String, data: Variant) -> int:
 	var payload: String = JSON.stringify(data, "", false, true)
-	if compress_saves:
-		var utf8: PackedByteArray = payload.to_utf8_buffer()
-		if utf8.size() >= GZIP_MIN_BYTES:
-			var gz: PackedByteArray = utf8.compress(FileAccess.COMPRESSION_GZIP)
-			if not gz.is_empty():
-				return _write_bytes_atomic(_path(slot), gz, _file_ops, payload)
+	var utf8: PackedByteArray = payload.to_utf8_buffer()
+	last_write_uncompressed_bytes = utf8.size()
+	last_write_stored_bytes = utf8.size()
+	last_write_size_warning = ""
+	if max_decompressed_read_bytes > 0 and utf8.size() > max_decompressed_read_bytes:
+		last_write_size_warning = (
+			"SaveStore.write('%s'): uncompressed payload %d bytes (%.1f MiB) exceeds MAX_DECOMPRESSED_READ_BYTES (%d bytes / %.1f MiB); save may fail to reload."
+			% [
+				slot,
+				utf8.size(),
+				float(utf8.size()) / 1048576.0,
+				max_decompressed_read_bytes,
+				float(max_decompressed_read_bytes) / 1048576.0,
+			]
+		)
+		push_warning(last_write_size_warning)
+	elif write_warn_decompressed_bytes > 0 and utf8.size() > write_warn_decompressed_bytes:
+		last_write_size_warning = (
+			"SaveStore.write('%s'): uncompressed payload %d bytes (%.1f MiB) exceeds 50%% of MAX_DECOMPRESSED_READ_BYTES (%d bytes / %.1f MiB)."
+			% [
+				slot,
+				utf8.size(),
+				float(utf8.size()) / 1048576.0,
+				max_decompressed_read_bytes,
+				float(max_decompressed_read_bytes) / 1048576.0,
+			]
+		)
+		push_warning(last_write_size_warning)
+	if compress_saves and utf8.size() >= GZIP_MIN_BYTES:
+		var gz: PackedByteArray = utf8.compress(FileAccess.COMPRESSION_GZIP)
+		if not gz.is_empty():
+			last_write_stored_bytes = gz.size()
+			if max_compressed_read_bytes > 0 and gz.size() > max_compressed_read_bytes:
+				last_write_size_warning = (
+					"SaveStore.write('%s'): compressed payload %d bytes (%.1f MiB) exceeds MAX_COMPRESSED_READ_BYTES (%d bytes / %.1f MiB); save may fail to reload."
+					% [
+						slot,
+						gz.size(),
+						float(gz.size()) / 1048576.0,
+						max_compressed_read_bytes,
+						float(max_compressed_read_bytes) / 1048576.0,
+					]
+				)
+				push_warning(last_write_size_warning)
+			return _write_bytes_atomic(_path(slot), gz, _file_ops, payload)
+	if max_compressed_read_bytes > 0 and utf8.size() > max_compressed_read_bytes:
+		last_write_size_warning = (
+			"SaveStore.write('%s'): uncompressed on-disk payload %d bytes (%.1f MiB) exceeds MAX_COMPRESSED_READ_BYTES (%d bytes / %.1f MiB); save may fail to reload."
+			% [
+				slot,
+				utf8.size(),
+				float(utf8.size()) / 1048576.0,
+				max_compressed_read_bytes,
+				float(max_compressed_read_bytes) / 1048576.0,
+			]
+		)
+		push_warning(last_write_size_warning)
 	return _AtomicFileStore.write_text(_path(slot), payload, _file_ops)
 
 
-## Reads `<root>/<canonical_slot>.json` with orphan `<dst>.swap` recovery, [constant MAX_READ_BYTES]
-## enforcement on both raw and decompressed bytes, and transparent gzip (`0x1F 0x8B`) or legacy
-## plain-text UTF-8 JSON auto-detection.
+## Reads `<root>/<canonical_slot>.json` with orphan `<dst>.swap` recovery, split
+## [constant MAX_COMPRESSED_READ_BYTES] / [constant MAX_DECOMPRESSED_READ_BYTES] enforcement,
+## and transparent gzip (`0x1F 0x8B`) or legacy plain-text UTF-8 JSON auto-detection.
 func read(slot: String) -> Variant:
-	var res: Dictionary = _read_payload_text(_path(slot), _file_ops, MAX_READ_BYTES)
+	var res: Dictionary = _read_payload_text(
+		_path(slot), _file_ops, max_compressed_read_bytes, max_decompressed_read_bytes
+	)
 	if str(res.get("status", "")) != "ok":
 		return null
 	var json := JSON.new()
@@ -204,8 +278,14 @@ static func _write_bytes_atomic(
 
 
 ## Reads a save file from [param dst] with directory refusal, orphan `<dst>.swap` recovery,
-## [param max_bytes] enforcement, and transparent gzip (`0x1F 0x8B`) or plain UTF-8 decoding.
-static func _read_payload_text(dst: String, file_ops: RefCounted = null, max_bytes: int = -1) -> Dictionary:
+## split [param max_bytes] (on-disk raw cap) and [param max_decompressed_bytes] (gzip output cap)
+## enforcement, and transparent gzip (`0x1F 0x8B`) or plain UTF-8 decoding.
+static func _read_payload_text(
+	dst: String,
+	file_ops: RefCounted = null,
+	max_bytes: int = -1,
+	max_decompressed_bytes: int = -1
+) -> Dictionary:
 	if dst == "":
 		return {"status": "missing", "path": "", "text": "", "recovered_from_swap": false}
 	var ops: RefCounted = _AtomicFileStore.resolve_ops(file_ops)
@@ -245,9 +325,9 @@ static func _read_payload_text(dst: String, file_ops: RefCounted = null, max_byt
 	if read_err != OK and read_err != ERR_FILE_EOF:
 		return {"status": "read_error", "path": read_path, "text": "", "recovered_from_swap": recovered}
 	if is_gzip_bytes(raw):
-		var cap: int = max_bytes if max_bytes >= 0 else MAX_READ_BYTES
+		var cap: int = max_decompressed_bytes if max_decompressed_bytes >= 0 else MAX_DECOMPRESSED_READ_BYTES
 		var plain: PackedByteArray = raw.decompress_dynamic(cap, FileAccess.COMPRESSION_GZIP)
-		if plain.is_empty() or (max_bytes >= 0 and plain.size() > max_bytes):
+		if plain.is_empty() or (cap >= 0 and plain.size() > cap):
 			return {"status": "corrupt_gzip", "path": read_path, "text": "", "recovered_from_swap": recovered}
 		return {"status": "ok", "path": read_path, "text": plain.get_string_from_utf8(), "recovered_from_swap": recovered}
 	return {"status": "ok", "path": read_path, "text": raw.get_string_from_utf8(), "recovered_from_swap": recovered}

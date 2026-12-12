@@ -322,17 +322,23 @@ static func house_pool_for(gd: GameData, items: ItemFactory) -> Dictionary:
 	bp_g23.sort()
 	var dm_g2: Array[String] = []
 	var dm_g23: Array[String] = []
+	var dm_g4: Array[String] = []
 	if gd.registry != null and gd.registry.has_file("crafting_diagrams"):
 		for dv in Array(gd.file("crafting_diagrams").get("diagrams", [])):
 			if dv is Dictionary:
 				var g: int = int((dv as Dictionary).get("grade", -1))
 				var did: String = str((dv as Dictionary).get("id", ""))
-				if did != "" and did != "truong_xa" and (g == 2 or g == 3):
+				if did != "" and did != "truong_xa":
 					if g == 2:
 						dm_g2.append(did)
-					dm_g23.append(did)
+						dm_g23.append(did)
+					elif g == 3:
+						dm_g23.append(did)
+					elif g == 4:
+						dm_g4.append(did)
 	dm_g2.sort()
 	dm_g23.sort()
+	dm_g4.sort()
 	var treasures_city: Array[String] = []
 	var treasures_gs: Array[String] = []
 	if gd.registry != null and gd.registry.has_file("items_treasures"):
@@ -356,6 +362,7 @@ static func house_pool_for(gd: GameData, items: ItemFactory) -> Dictionary:
 		"bp_g23": bp_g23,
 		"dm_g2": dm_g2,
 		"dm_g23": dm_g23,
+		"dm_g4": dm_g4,
 		"treasures_city": treasures_city,
 		"treasures_gs": treasures_gs,
 		"beast_fams": _sorted_keys_of(gd, "creatures_linh_thu", "beast_families"),
@@ -402,6 +409,10 @@ static func spawn_house_lot_item(
 			)
 		"diagram_manual":
 			var dms: Array = (pools.get("dm_g23", []) if is_great_seat else pools.get("dm_g2", [])) as Array
+			if is_great_seat:
+				var dm4: Array = pools.get("dm_g4", []) as Array
+				if not dm4.is_empty() and arng.randf() < 0.20:
+					return items.diagram_manual(str(dm4[arng.randi_range(0, dm4.size() - 1)]))
 			return (
 				items.artifact(arng, 2, 2)
 				if dms.is_empty()

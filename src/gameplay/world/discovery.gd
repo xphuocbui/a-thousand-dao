@@ -271,7 +271,12 @@ static func discover(
 			[c.id],
 			[str(place.id)],
 			[],
-			{"slot": slot, "how": how}
+			{
+				"slot": slot,
+				"how": how,
+				"text_key": "history.discovery_place",
+				"text_params": {"actor": c.name, "place": str(place.name)},
+			}
 		)
 		lines.append(
 			"  !!! You find %s (%s). It is on your map now." % [place.name, _kind_words(str(roll.get("kind", "")))]
@@ -285,7 +290,13 @@ static func discover(
 			[c.id],
 			[],
 			[],
-			{"slot": slot, "kind": str(roll.get("kind", "")), "tile": roll.get("tile", [])}
+			{
+				"slot": slot,
+				"kind": str(roll.get("kind", "")),
+				"tile": roll.get("tile", []),
+				"text_key": "history.secret_found",
+				"text_params": {"actor": c.name},
+			}
 		)
 		lines.append(
 			(

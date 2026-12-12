@@ -120,6 +120,8 @@ static func player(s: GameSession) -> Dictionary:
 		"location_id": str(c.location_id),
 		"home_id": str(c.home_id),
 		"realm_label": s.gd.realm_label(c.realm_index, c.stage),
+		"death_cause": str(c.death_cause),
+		"ascended": str(c.death_cause) == "ascended",
 		"portrait":
 		portrait_of(
 			s,
@@ -2700,6 +2702,129 @@ static func _sect_is_at_war(db: WorldDB, sid: String, srec: Dictionary) -> bool:
 	return false
 
 
+## Pure read-only diplomacy snapshot for sect [param sid] (`wars`, `allies`, `truces`, `rivals`)
+## sourced from [SectPolitics] without mutating [param db].
+static func _sect_diplomacy(db: WorldDB, gd: GameData, sid: String, srec: Dictionary) -> Dictionary:
+	var out := {"wars": [], "allies": [], "truces": [], "rivals": []}
+	if db == null or sid == "" or srec.is_empty():
+		return out
+	var spy: int = maxi(1, int(gd.cultivation_rules().get("seasons_per_year", 4))) if gd != null else 4
+	var seen_war_opps := {}
+	var wrec: Dictionary = db.peek_record("world", SectPolitics.WARS)
+	if not wrec.is_empty():
+		for wv in Array(wrec.get("wars", [])):
+			if not (wv is Dictionary):
+				continue
+			var wd: Dictionary = wv as Dictionary
+			var a_id: String = str(wd.get("a", ""))
+			var d_id: String = str(wd.get("d", ""))
+			if a_id != sid and d_id != sid:
+				continue
+			var is_att: bool = a_id == sid
+			var opp_id: String = d_id if is_att else a_id
+			if opp_id == "":
+				continue
+			seen_war_opps[opp_id] = true
+			var opp: Dictionary = db.peek_record("sects", opp_id)
+			var goal: Dictionary = Dictionary(wd.get("goal", {}))
+			var raw_ws: int = int(wd.get("ws", 0))
+			var rel_ws: int = raw_ws if is_att else -raw_ws
+			var thr: int = maxi(1, int(goal.get("threshold", 30)))
+			var began_arr: Array = Array(wd.get("began", []))
+			var began_y: int = int(began_arr[0]) if not began_arr.is_empty() else 0
+			var seasons_n: int = int(wd.get("seasons", 0))
+			(out["wars"] as Array).append(
+				{
+					"id": str(wd.get("id", "")),
+					"opponent_id": opp_id,
+					"opponent_name": str(opp.get("name", opp_id)),
+					"role": "attacker" if is_att else "defender",
+					"warscore": rel_ws,
+					"threshold": thr,
+					"goal_kind": str(goal.get("kind", "")),
+					"goal_name": str(goal.get("name", "")),
+					"began_year": began_y,
+					"seasons": seasons_n,
+					"years": int(seasons_n / spy),
+				}
+			)
+	var sw: Variant = srec.get("wars", null)
+	if sw is Array:
+		for raw_oid in sw as Array:
+			var opp_id: String = str(raw_oid)
+			if opp_id == "" or seen_war_opps.has(opp_id):
+				continue
+			seen_war_opps[opp_id] = true
+			var opp: Dictionary = db.peek_record("sects", opp_id)
+			(out["wars"] as Array).append(
+				{
+					"id": "",
+					"opponent_id": opp_id,
+					"opponent_name": str(opp.get("name", opp_id)),
+					"role": "attacker",
+					"warscore": 0,
+					"threshold": 30,
+					"goal_kind": "",
+					"goal_name": "",
+					"began_year": 0,
+					"seasons": 0,
+					"years": 0,
+				}
+			)
+	var rels: Dictionary = Dictionary(srec.get("relation", {}))
+	var att_d: Dictionary = Dictionary(srec.get("attitude", {}))
+	var truce_d: Dictionary = Dictionary(srec.get("truce", {}))
+	var seen_truces := {}
+	for raw_oid in rels.keys():
+		var oid: String = str(raw_oid)
+		if oid == "" or oid == sid:
+			continue
+		var rel: String = str(rels[raw_oid])
+		var orec: Dictionary = db.peek_record("sects", oid)
+		if orec.is_empty() or str(orec.get("status", "active")) == "fallen":
+			continue
+		var oname: String = str(orec.get("name", oid))
+		var att_val: int = int(roundf(float(att_d.get(oid, 0.0))))
+		if rel == "pact":
+			(out["allies"] as Array).append({"id": oid, "name": oname, "attitude": att_val})
+		elif rel == "feud":
+			(out["rivals"] as Array).append({"id": oid, "name": oname, "attitude": att_val})
+		elif rel == "truce":
+			var left: int = maxi(0, int(truce_d.get(oid, 0)))
+			seen_truces[oid] = true
+			(out["truces"] as Array).append(
+				{
+					"id": oid,
+					"name": oname,
+					"seasons_left": left,
+					"years_left": int(ceili(float(left) / float(spy))) if left > 0 else 0,
+				}
+			)
+	for raw_oid in truce_d.keys():
+		var oid: String = str(raw_oid)
+		if oid == "" or oid == sid or seen_truces.has(oid) or seen_war_opps.has(oid):
+			continue
+		var left: int = int(truce_d[raw_oid])
+		if left <= 0:
+			continue
+		var orec: Dictionary = db.peek_record("sects", oid)
+		if orec.is_empty() or str(orec.get("status", "active")) == "fallen":
+			continue
+		(out["truces"] as Array).append(
+			{
+				"id": oid,
+				"name": str(orec.get("name", oid)),
+				"seasons_left": left,
+				"years_left": int(ceili(float(left) / float(spy))),
+			}
+		)
+	(out["wars"] as Array).sort_custom(func(a, b): return str(a.opponent_name) < str(b.opponent_name))
+	(out["allies"] as Array).sort_custom(func(a, b): return str(a.name) < str(b.name))
+	(out["truces"] as Array).sort_custom(func(a, b): return str(a.name) < str(b.name))
+	(out["rivals"] as Array).sort_custom(func(a, b): return str(a.name) < str(b.name))
+	return out
+
+
 ## Pure read-only check for whether a continental calamity or major world crisis is currently active
 ## (System #38 Audio / MP-05). Reads `"world"`-scope [EventStore] flags without mutating state.
 ## Permanent scripted-era crisis flags are bounded to a finite year window (`[year, year + 3]`) so
@@ -2787,11 +2912,18 @@ static func sect(s: GameSession, sect_id: String = "", notables_limit: int = 4, 
 				held.append(str(r.get("name", "")))
 		var spec_s: String = str(srec.get("specialty", ""))
 		var sect_at_war: bool = _sect_is_at_war(db, str(srec.id), srec)
+		var diplomacy_view: Dictionary = _sect_diplomacy(db, gd, str(srec.id), srec)
+		diplomacy_view["actions"] = (
+			SectPolitics.player_diplomacy_actions(gd, db, sm, c, str(srec.id), s.year, s.season)
+			if mode == "member"
+			else []
+		)
 		sect_view = {
 			"id": str(srec.id),
 			"key": str(srec.get("key", "")),
 			"name": str(srec.get("name", "")),
 			"at_war": sect_at_war,
+			"diplomacy": diplomacy_view,
 			"name_han": str(srec.get("name_han", "")),
 			"gloss": str(srec.get("gloss", "")),
 			"kind": str(srec.get("kind", "")),
@@ -2830,6 +2962,11 @@ static func sect(s: GameSession, sect_id: String = "", notables_limit: int = 4, 
 		"sect": sect_view,
 		"in_sect": c.sect_id != "",
 		"at_war": bool(sect_view.get("at_war", false)),
+		"diplomacy": (
+			Dictionary(sect_view.get("diplomacy", {"wars": [], "allies": [], "truces": [], "rivals": [], "actions": []}))
+			if not sect_view.is_empty()
+			else {"wars": [], "allies": [], "truces": [], "rivals": [], "actions": []}
+		),
 		"event_waiting": s.has_pending_event(),
 		"you": {},
 		"ladder": [],
@@ -3414,8 +3551,43 @@ static func alchemy_view(s: GameSession) -> Dictionary:
 		var plan: Dictionary = s.alchemy.find_ingredients(c, rec)
 		var ing_ok: bool = bool(plan.get("ok", false))
 		var can_craft: bool = skill_ok and fuel_ok and ing_ok
+		var max_craftable: int = 0
 		if can_craft:
 			ready_count += 1
+			var max_by_fuel: int = 20 if fuel_lt <= 0 else mini(20, int(floor(float(c.linh_thach) / float(fuel_lt))))
+			if max_by_fuel >= 1:
+				max_craftable = 1
+				var remaining_qty: Dictionary = {}
+				for it in s.db.items_of(c.id):
+					if (
+						it is Dictionary
+						and str((it as Dictionary).get("kind", "")) == "herb"
+						and int((it as Dictionary).get("plot", -1)) < 0
+					):
+						remaining_qty[str((it as Dictionary).get("id", ""))] = maxi(
+							1, int((it as Dictionary).get("qty", 1))
+						)
+				var reserved_herbs: Dictionary = {}
+				for raw_hid in Array(plan.get("items", [])):
+					var hid: String = str(raw_hid)
+					var rem: int = int(remaining_qty.get(hid, 1)) - 1
+					remaining_qty[hid] = rem
+					if rem <= 0:
+						reserved_herbs[hid] = true
+				while max_craftable < max_by_fuel:
+					var next_plan: Dictionary = s.alchemy.find_ingredients(c, rec, reserved_herbs)
+					if not bool(next_plan.get("ok", false)):
+						break
+					var picked_herbs: Array = Array(next_plan.get("items", []))
+					if picked_herbs.is_empty():
+						break
+					for raw_hid in picked_herbs:
+						var hid: String = str(raw_hid)
+						var rem: int = int(remaining_qty.get(hid, 1)) - 1
+						remaining_qty[hid] = rem
+						if rem <= 0:
+							reserved_herbs[hid] = true
+					max_craftable += 1
 		var ch_bd: Breakdown = s.alchemy.success_chance(c, sh, rec)
 		var ing_labels: Array = []
 		for ing in Array(rec.get("ingredients", [])):
@@ -3447,6 +3619,7 @@ static func alchemy_view(s: GameSession) -> Dictionary:
 				"fuel_ok": fuel_ok,
 				"ingredients_ok": ing_ok,
 				"can_craft": can_craft,
+				"max_craftable": max_craftable,
 				"missing": Array(plan.get("missing", [])).duplicate(),
 				"ingredients_summary": ing_labels,
 				"desc": str(rec.get("desc", rec.get("note", ""))),
@@ -4824,6 +4997,22 @@ static func fight_prep_context(
 		sit = "foreseen"
 	var pouch: Dictionary = talisman_pouch(s)
 	var held_belt: Array = FighterCompiler.held_combat_belt_pills(s.player, s.gd, s.db).duplicate(true)
+	var belt_cap: int = maxi(1, FighterCompiler.combat_belt_slot_cap(s.player, s.gd, s.db, null))
+	var fp_dict: Dictionary = Dictionary(pouch.get("fight_prep", {})).duplicate(true)
+	var armed_pills: Array = []
+	var raw_pills: Variant = fp_dict.get("combat_belt_pills", null)
+	if raw_pills is Array and not (raw_pills as Array).is_empty():
+		for bp_v in raw_pills as Array:
+			if bp_v is Dictionary and not (bp_v as Dictionary).is_empty():
+				armed_pills.append((bp_v as Dictionary).duplicate(true))
+	else:
+		var raw_single: Variant = fp_dict.get("combat_belt_pill", null)
+		if raw_single is Dictionary and not (raw_single as Dictionary).is_empty():
+			armed_pills.append((raw_single as Dictionary).duplicate(true))
+	if armed_pills.size() > belt_cap:
+		armed_pills = armed_pills.slice(0, belt_cap)
+	fp_dict["combat_belt_pills"] = armed_pills.duplicate(true)
+	fp_dict["combat_belt_pill"] = (armed_pills[0] as Dictionary).duplicate(true) if not armed_pills.is_empty() else {}
 	var out := {
 		"situation": sit,
 		"realm_index": s.player.realm_index,
@@ -4832,9 +5021,11 @@ static func fight_prep_context(
 		"alarm_stepped": bool(ci.get("alarm_stepped", false)),
 		"held_prep": Array(pouch.get("held_prep", [])).duplicate(true),
 		"held_belt_pills": held_belt,
+		"combat_belt_slot_cap": belt_cap,
+		"combat_belt_pills": armed_pills,
 		"slotted_phu_bao": Dictionary(pouch.get("slotted_phu_bao", {})).duplicate(true),
 		"has_slotted_shield_ward": bool(pouch.get("has_slotted_shield_ward", false)),
-		"fight_prep": Dictionary(pouch.get("fight_prep", {})).duplicate(true),
+		"fight_prep": fp_dict,
 		"dao_prep_choices": prep_choices(s, sit),
 	}
 	if not odds_preview.is_empty():
@@ -5421,6 +5612,7 @@ static func tribulation_result(s: GameSession, loc: Variant = null) -> Dictionar
 static func playthrough_meta(s: GameSession) -> Dictionary:
 	if s == null:
 		return {}
+	var death_cause: String = str(s.player.death_cause) if s.player != null else ""
 	return {
 		"playthrough_mode": s.playthrough_mode,
 		"playthrough_status": s.playthrough_status,
@@ -5432,6 +5624,8 @@ static func playthrough_meta(s: GameSession) -> Dictionary:
 		"k_new_this_life": s.k_new_this_life,
 		"recognition_used": s.recognition_used,
 		"recognition_max": KarmicRules.recognition_max(s.gd) if s.gd != null else 2,
+		"death_cause": death_cause,
+		"ascended": death_cause == "ascended",
 	}
 
 
@@ -5955,6 +6149,18 @@ static func _classify_news_category(s: GameSession, ev: Dictionary) -> String:
 		or folded.contains("treaty")
 		or folded.contains("alliance")
 		or folded.contains("auction")
+		or folded.contains("宗门")
+		or folded.contains("宗派")
+		or folded.contains("长老")
+		or folded.contains("掌门")
+		or folded.contains("门主")
+		or folded.contains("拍卖")
+		or folded.contains("开战")
+		or folded.contains("停战")
+		or folded.contains("和约")
+		or folded.contains("结盟")
+		or folded.contains("同盟")
+		or folded.contains("战争")
 	):
 		return "sects"
 	if str(data.get("cast_key", "")).strip_edges() != "":
@@ -6177,6 +6383,7 @@ static func quest_offer_view(s: GameSession, quest_id: String) -> Dictionary:
 		var p1: String = str(stage_1.get("place_id", ""))
 		stage_1["place_name"] = str(s.db.get_record("places", p1).get("name", "")) if p1 != "" else ""
 	var off_id: String = str(q.get("offerer_id", ""))
+	var off_name: String = str(s.db.lookup(off_id).get("name", off_id)) if off_id != "" else ""
 	var adv_id: String = str(q.get("adversary_id", ""))
 	var pl_id: String = str(q.get("place_id", ""))
 	var out: Dictionary = s.quests.offer_summary(s.player, q).duplicate(true)
@@ -6191,7 +6398,8 @@ static func quest_offer_view(s: GameSession, quest_id: String) -> Dictionary:
 				"offer_kind": str(q.get("offer_kind", "person")),
 				"state": str(q.get("state", "offered")),
 				"offerer_id": off_id,
-				"offerer_name": str(s.db.lookup(off_id).get("name", off_id)) if off_id != "" else "",
+				"offerer_name": off_name,
+				"offerer_sect_name": _quest_offerer_sect_name(s, q, off_id, off_name),
 				"adversary_id": adv_id,
 				"adversary_name": str(s.db.lookup(adv_id).get("name", adv_id)) if adv_id != "" else "",
 				"place_id": pl_id,
@@ -6209,6 +6417,17 @@ static func quest_offer_view(s: GameSession, quest_id: String) -> Dictionary:
 		)
 	)
 	return out
+
+
+static func _quest_offerer_sect_name(s: GameSession, q: Dictionary, off_id: String, off_name: String) -> String:
+	if str(q.get("offer_kind", "person")) == "sect":
+		return off_name
+	if off_id != "" and s != null and s.db != null:
+		var off_rec: Dictionary = s.db.lookup(off_id)
+		var sid: String = str(off_rec.get("sect_id", ""))
+		if sid != "":
+			return str(s.db.peek_record("sects", sid).get("name", sid))
+	return ""
 
 
 static func _quest_entry_view(s: GameSession, q: Dictionary) -> Dictionary:
@@ -6234,6 +6453,7 @@ static func _quest_entry_view(s: GameSession, q: Dictionary) -> Dictionary:
 		else int(q.get("deadline", 0))
 	)
 	var off_id: String = str(q.get("offerer_id", ""))
+	var off_name: String = str(s.db.lookup(off_id).get("name", off_id)) if off_id != "" else ""
 	var adv_id: String = str(q.get("adversary_id", ""))
 	var pl_id: String = str(q.get("place_id", ""))
 	return {
@@ -6246,7 +6466,8 @@ static func _quest_entry_view(s: GameSession, q: Dictionary) -> Dictionary:
 		"stage": stage_num,
 		"stage_count": stages.size(),
 		"offerer_id": off_id,
-		"offerer_name": str(s.db.lookup(off_id).get("name", off_id)) if off_id != "" else "",
+		"offerer_name": off_name,
+		"offerer_sect_name": _quest_offerer_sect_name(s, q, off_id, off_name),
 		"adversary_id": adv_id,
 		"adversary_name": str(s.db.lookup(adv_id).get("name", adv_id)) if adv_id != "" else "",
 		"place_id": pl_id,

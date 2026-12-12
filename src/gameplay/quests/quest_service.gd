@@ -371,8 +371,9 @@ func _generate_and_store_offer(
 		return {"ok": false, "quest": {}, "reason": "active_cap_reached"}
 	var m: Dictionary = _meta()
 	var skey: String = "%s|%d" % [player.id, season_idx]
+	var ignore_season_limit: bool = bool(opts.get("ignore_season_offer_limit", false))
 	var offers_used: int = int(Dictionary(m.get("season_offers", {})).get(skey, 0))
-	if offers_used >= int(cfg.get("offers_per_season", 1)):
+	if not ignore_season_limit and offers_used >= int(cfg.get("offers_per_season", 1)):
 		return {"ok": false, "quest": {}, "reason": "offers_per_season_limit"}
 	var gen_opts: Dictionary = opts.duplicate(true)
 	var spent: Dictionary = Dictionary(m.get("spent_facts", {})).duplicate()
@@ -397,9 +398,10 @@ func _generate_and_store_offer(
 	_init_quest_progress(quest, player.id, "offered")
 	put_quest(quest)
 	m = _meta()
-	var so: Dictionary = Dictionary(m.get("season_offers", {}))
-	so[skey] = offers_used + 1
-	m["season_offers"] = so
+	if not ignore_season_limit:
+		var so: Dictionary = Dictionary(m.get("season_offers", {}))
+		so[skey] = offers_used + 1
+		m["season_offers"] = so
 	if not opts.has("offer_idx"):
 		m["offer_seq"] = offer_idx + 1
 	_save_meta(m)

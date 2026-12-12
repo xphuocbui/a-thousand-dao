@@ -48,6 +48,10 @@ func _ready() -> void:
 		get_tree().quit(EXIT_NESTED_WORKER)
 		return
 	if action == ACTION_WORLD_PROFILE:
+		if not ResourceLoader.exists(WORLD_PROFILER_SCRIPT):
+			printerr("AppBootstrap: profiler script %s is not packaged in this export" % WORLD_PROFILER_SCRIPT)
+			get_tree().quit(1)
+			return
 		var profiler_script: Script = load(WORLD_PROFILER_SCRIPT) as Script
 		if profiler_script == null:
 			push_error("AppBootstrap: failed to load %s" % WORLD_PROFILER_SCRIPT)

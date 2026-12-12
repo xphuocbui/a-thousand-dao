@@ -294,7 +294,9 @@ func test_codex_window_supports_synthetic_11th_achievements_scroll() -> void:
 	add_child(w)
 	w.show_view(v, "", false)
 	var ach_btn: Button = _find(w, "Book_achievements") as Button
-	assert_true(ach_btn != null and ach_btn.text.contains("1/48"), "11th synthetic Achievements tab displays earned/total (1/48)")
+	var expected_ratio: String = "1/%d" % int(av.get("total", 0))
+	assert_true(int(av.get("total", 0)) >= 48, "catalogue defines at least 48 achievements")
+	assert_true(ach_btn != null and ach_btn.text.contains(expected_ratio), "11th synthetic Achievements tab displays earned/total (%s)" % expected_ratio)
 	w.select_book("achievements")
 	assert_eq(w.selected_book(), "achievements", "switched to 11th Achievements scroll")
 	assert_true(_find(w, "AchievementsHeader") != null, "AchievementsHeader rendered")
@@ -424,13 +426,15 @@ func test_game_menu_new_game_mode_selector_and_save_slot_badges() -> void:
 	assert_true(ng_btn != null, "NewGame button present on menu")
 	ng_btn.pressed.emit()
 	assert_eq(m.page(), "new_game", "clicking NewGame opens new_game page")
-	assert_eq(m.selected_playthrough_mode(), "one_life", "default new game mode is one_life")
+	assert_eq(m.selected_playthrough_mode(), "continue", "default new game mode is continue (FP-04)")
 	assert_true(m.selected_tribulation_enabled(), "default Heavenly Tribulation toggle is ON")
 
 	var got: Array = []
 	m.new_game_requested.connect(func(spec: Dictionary): got.append(spec))
+	(_find(m, "Mode_one_life") as Button).pressed.emit()
+	assert_eq(m.selected_playthrough_mode(), "one_life", "switched to one_life mode")
 	(_find(m, "Mode_continue") as Button).pressed.emit()
-	assert_eq(m.selected_playthrough_mode(), "continue", "switched to continue mode")
+	assert_eq(m.selected_playthrough_mode(), "continue", "switched back to continue mode")
 	(_find(m, "NewTribulation_off") as Button).pressed.emit()
 	assert_false(m.selected_tribulation_enabled(), "switched Heavenly Tribulation OFF")
 	(_find(m, "NewOrigin_tong_mon") as Button).pressed.emit()

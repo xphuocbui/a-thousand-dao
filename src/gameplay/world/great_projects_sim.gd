@@ -1988,7 +1988,8 @@ static func _emit_chronicle_event(
 	var cid: int = int(rec.get("continent_id", -1))
 	var kind: String = str(rec.get("kind", ""))
 	var kd: Dictionary = _Catalog.kind_def(gd, kind) if gd != null else {}
-	var proj_name: String = str(kd.get("name_en", kind))
+	var proj_name_key: String = "gp.kind.%s.name" % kind if kind != "" else ""
+	var proj_name: String = str(kd.get("name_vi", kd.get("name_en", kind)))
 	var place_name: String = str(place.get("name", pid))
 	var holder: String = _Catalog.gp_holder(db, place, prov, rec)
 	var hkind: String = _Catalog.holder_kind(holder)
@@ -2014,6 +2015,7 @@ static func _emit_chronicle_event(
 		"province_id": vid,
 		"continent_id": cid,
 		"kind": kind,
+		"project_name_key": proj_name_key,
 		"project_name": proj_name,
 		"holder_id": holder,
 		"holder_kind": hkind,
@@ -2036,6 +2038,7 @@ static func _emit_chronicle_event(
 			[pid] if pid != "" else [],
 			[],
 			{
+				"newsworthy": is_news,
 				"news": is_news,
 				"text_key": text_key,
 				"text_params": text_params,

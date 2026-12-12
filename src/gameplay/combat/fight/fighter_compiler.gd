@@ -177,6 +177,141 @@ const _DEFAULT_SCOPE_EL := {
 }
 
 
+const _FREE_SLOT_KINDS := ["artifact_active", "escape", "pill", "feint", "palm"]
+
+
+static func _count_ordinary_arts(arts: Array) -> int:
+	var n: int = 0
+	for existing in arts:
+		if not (
+			existing is Dictionary
+			and (
+				bool((existing as Dictionary).get("talisman_free_slot", false))
+				or str((existing as Dictionary).get("free_slot_kind", "")) != ""
+			)
+		):
+			n += 1
+	return n
+
+
+## Computes total non-talisman `free_slots` budgets and per-slot `free_slots_min_cd` thresholds (FP-14)
+## across StatSheet lines, held Đạo Đồ / Way / Mastery effects, technique effects, and worn named item effects.
+static func _compute_free_slot_state(
+	gd: GameData,
+	sheet: StatSheet,
+	held: Array,
+	tech_effects: Array,
+	db: WorldDB = null,
+	used_ids: Array = [],
+	lib: Dictionary = {}
+) -> Dictionary:
+	var rem_slots: Dictionary = {}
+	var totals: Dictionary = {}
+	var add_slots := func(kind: String, cnt: int, min_cd: float) -> void:
+		if cnt <= 0:
+			return
+		totals[kind] = int(totals.get(kind, 0)) + cnt
+		if not rem_slots.has(kind):
+			rem_slots[kind] = []
+		var arr: Array = rem_slots[kind] as Array
+		for _i in cnt:
+			arr.append(min_cd)
+	if sheet != null:
+		for fkind in _FREE_SLOT_KINDS:
+			var fv: int = int(roundf(sheet.total("free_slots_" + str(fkind))))
+			if fv > 0:
+				add_slots.call(str(fkind), fv, 0.0)
+	if gd != null and gd.registry != null and gd.registry.has_file("combat_effects"):
+		var eff_lib: Dictionary = gd.file("combat_effects").get("effects", {})
+		var eff_names: Array = []
+		eff_names.append_array(held)
+		eff_names.append_array(tech_effects)
+		if db != null and not used_ids.is_empty():
+			var lib_items: Dictionary = lib.get("items", {})
+			for iid in used_ids:
+				var rec: Dictionary = db.get_record("items", iid)
+				var named: String = str(rec.get("named", ""))
+				if named != "" and lib_items.has(named):
+					for ief in Array(lib_items[named].get("effects", [])):
+						eff_names.append(str(ief))
+		var seen_eff: Dictionary = {}
+		for raw_ef in eff_names:
+			var eshort: String = str(raw_ef).split(" (")[0]
+			if eshort == "" or seen_eff.has(eshort):
+				continue
+			seen_eff[eshort] = true
+			var ed: Variant = eff_lib.get(eshort, null)
+			if not (ed is Dictionary):
+				continue
+			var ed_d: Dictionary = ed as Dictionary
+			if ed_d.get("not_run"):
+				continue
+			var fsd: Variant = ed_d.get("free_slots", null)
+			if fsd is Dictionary:
+				var min_cd: float = float(ed_d.get("free_slots_min_cd", 0.0))
+				for fk in fsd as Dictionary:
+					var fks: String = str(fk)
+					if fks in _FREE_SLOT_KINDS:
+						add_slots.call(fks, int((fsd as Dictionary)[fk]), min_cd)
+	for fk_sort in rem_slots:
+		(rem_slots[fk_sort] as Array).sort()
+	return {"rem_slots": rem_slots, "totals": totals}
+
+
+## Claims the strictest eligible `min_cd` slot from [param fs_state] for [param kind] given art [param cd].
+static func _try_claim_free_slot(fs_state: Dictionary, kind: String, cd: float) -> bool:
+	if fs_state.is_empty():
+		return false
+	var rem_slots: Dictionary = fs_state.get("rem_slots", {})
+	if not rem_slots.has(kind):
+		return false
+	var arr: Array = rem_slots[kind] as Array
+	if arr.is_empty():
+		return false
+	# Pick the highest min_cd threshold <= cd so restricted slots (e.g. min_cd=10s) are spent before unrestricted ones.
+	var best_idx: int = -1
+	for i in range(arr.size() - 1, -1, -1):
+		if cd + 1e-6 >= float(arr[i]):
+			best_idx = i
+			break
+	if best_idx < 0:
+		return false
+	arr.remove_at(best_idx)
+	return true
+
+
+## Attempts to tag an overflow art entry with a matching `free_slot_kind` from [param fs_state] (FP-14).
+## Mutates [param art_entry] in place (merging `"artifact_active"` into `tags` when needed) and returns true if claimed.
+static func _try_overflow_art(
+	art_entry: Dictionary, base_art: Dictionary, is_artifact_source: bool, fs_state: Dictionary
+) -> bool:
+	if fs_state.is_empty():
+		return false
+	var base_tags: Array = Array(art_entry.get("tags", base_art.get("tags", [])))
+	var cd: float = float(art_entry.get("cooldown", base_art.get("cooldown", 4.0)))
+	if float(art_entry.get("escape", base_art.get("escape", 0.0))) > 0.0 or ("escape" in base_tags):
+		if _try_claim_free_slot(fs_state, "escape", cd):
+			art_entry["free_slot_kind"] = "escape"
+			return true
+	if "feint" in base_tags:
+		if _try_claim_free_slot(fs_state, "feint", cd):
+			art_entry["free_slot_kind"] = "feint"
+			return true
+	if "palm" in base_tags:
+		if _try_claim_free_slot(fs_state, "palm", cd):
+			art_entry["free_slot_kind"] = "palm"
+			return true
+	if is_artifact_source:
+		if _try_claim_free_slot(fs_state, "artifact_active", cd):
+			var merged_tags: Array = base_tags.duplicate()
+			if not ("artifact_active" in merged_tags):
+				merged_tags.append("artifact_active")
+			art_entry["tags"] = merged_tags
+			art_entry["free_slot_kind"] = "artifact_active"
+			return true
+	return false
+
+
 static func _compile_controlled_items_into(
 	db: WorldDB,
 	lib: Dictionary,
@@ -190,9 +325,11 @@ static func _compile_controlled_items_into(
 	wards: Array,
 	report: Array = [],
 	record_missing: bool = false,
-	scope_el: Dictionary = {}
+	scope_el: Dictionary = {},
+	fs_state: Dictionary = {}
 ) -> void:
 	var el_map: Dictionary = scope_el if not scope_el.is_empty() else _DEFAULT_SCOPE_EL
+	var ord_count: int = _count_ordinary_arts(arts)
 	for item_id in used_ids:
 		var rec: Dictionary = db.get_record("items", item_id)
 		var named: String = str(rec.get("named", ""))
@@ -206,9 +343,17 @@ static func _compile_controlled_items_into(
 			items.append(named)
 			for aid in lib.items[named].arts:
 				var aids: String = str(aid)
-				if arts.size() < slots and not art_seen.has(aids):
+				if art_seen.has(aids) or not lib.arts.has(aids):
+					continue
+				if ord_count < slots:
 					art_seen[aids] = true
 					arts.append({"lib": aids})
+					ord_count += 1
+				else:
+					var ov_entry: Dictionary = {"lib": aids}
+					if _try_overflow_art(ov_entry, lib.arts[aids] as Dictionary, true, fs_state):
+						art_seen[aids] = true
+						arts.append(ov_entry)
 			continue
 		for a in rec.get("affixes", []):
 			var st_a: String = str(a.stat)
@@ -221,9 +366,17 @@ static func _compile_controlled_items_into(
 		# MP-17: compile authored arts rolled onto Grade-3+ masterwork non-named artifacts (`item["arts"]`).
 		for raw_aid in Array(rec.get("arts", [])):
 			var aids_mw: String = str(raw_aid)
-			if aids_mw != "" and lib.arts.has(aids_mw) and arts.size() < slots and not art_seen.has(aids_mw):
+			if aids_mw == "" or not lib.arts.has(aids_mw) or art_seen.has(aids_mw):
+				continue
+			if ord_count < slots:
 				art_seen[aids_mw] = true
 				arts.append({"lib": aids_mw})
+				ord_count += 1
+			else:
+				var ov_mw: Dictionary = {"lib": aids_mw}
+				if _try_overflow_art(ov_mw, lib.arts[aids_mw] as Dictionary, true, fs_state):
+					art_seen[aids_mw] = true
+					arts.append(ov_mw)
 		# Item Database rule 21 + 0.1 Elemental Base Weapon Tag Inheritance:
 		# a rolled weapon gives its base's common attack art (flagged is_common_rolled=true)
 		# and inherits its weapon element onto the compiled art's element/extra_elements and tags.
@@ -234,10 +387,8 @@ static func _compile_controlled_items_into(
 			"weapon" in roles
 			and common_art != ""
 			and lib.arts.has(common_art)
-			and arts.size() < slots
 			and not art_seen.has(common_art)
 		):
-			art_seen[common_art] = true
 			var art_entry: Dictionary = {"lib": common_art, "is_common_rolled": true}
 			var raw_el: String = str(rec.get("element", rec.get("el", ""))).strip_edges().to_lower()
 			if raw_el != "":
@@ -256,7 +407,13 @@ static func _compile_controlled_items_into(
 					if not (eng_el in merged_tags):
 						merged_tags.append(eng_el)
 					art_entry["tags"] = merged_tags
-			arts.append(art_entry)
+			if ord_count < slots:
+				art_seen[common_art] = true
+				arts.append(art_entry)
+				ord_count += 1
+			elif _try_overflow_art(art_entry, lib.arts[common_art] as Dictionary, true, fs_state):
+				art_seen[common_art] = true
+				arts.append(art_entry)
 		if b.get("common_ward") != null and not roles.is_empty() and str(roles[0]) in ["body_gear", "ward_gear"]:
 			var w: Dictionary = (b.common_ward as Dictionary).duplicate(true)
 			w["source"] = "item %s" % str(rec.get("name", item_id))
@@ -386,21 +543,49 @@ static func held_combat_belt_pills(c: Character, gd: GameData, db: WorldDB) -> A
 	return out
 
 
-## Compiles the armed 1-slot Combat Belt Pill from [param fight_prep] into an inline combat Effect (MP-30).
-## Skipped in Blind encounters, Power Rankings (`for_ranking`), or when `exclude_consumables` is set.
-static func compile_combat_belt_pill(
-	c: Character, gd: GameData, db: WorldDB, sheet: StatSheet, fight_prep: Dictionary
+## Returns maximum Combat Belt pill slots for [param c] (`1 + free_slots.pill`, FP-14/FP-53).
+static func combat_belt_slot_cap(c: Character, gd: GameData, db: WorldDB, sheet: StatSheet) -> int:
+	if c == null or gd == null:
+		return 1
+	var tree: DaoDoTree = DaoDoTree.load_map(gd) if gd.registry.has_file("dao_do_map") else null
+	var held: Array = _merge_held_effects_list(
+		tree.held_effects(c) if tree != null else [],
+		DaoWay.held_effects(c, gd),
+		DaoDoMastery.held_effects(c, gd)
+	)
+	var tech_effects: Array = []
+	var lib: Dictionary = gd.file(LIBRARY_FILE) if gd.registry.has_file(LIBRARY_FILE) else {}
+	var lib_tech_effects: Dictionary = lib.get("tech_effects", {})
+	for key in CongPhap.slotted(c):
+		var e: Dictionary = c.techniques.get(str(key), {}) if str(key) != "" else {}
+		if e.is_empty() or not CongPhap.usable(c, e.def, e):
+			continue
+		var tid: String = str(e.def.get("tech_id", str(key)))
+		var layer: int = int(e.layer)
+		var te_list: Variant = e.def.get("effects")
+		if not (te_list is Array) or (te_list as Array).is_empty():
+			te_list = lib_tech_effects.get(tid, [])
+		for ef in te_list:
+			if ef is Dictionary and layer < int(ef.get("unlock_layer", 1)):
+				continue
+			var ename: String = str(ef.get("name", "")) if ef is Dictionary else str(ef)
+			if ename != "" and not tech_effects.has(ename):
+				tech_effects.append(ename)
+	var fs_state: Dictionary = _compute_free_slot_state(gd, sheet, held, tech_effects, db, c.equipped, lib)
+	return 1 + int((fs_state.get("totals", {}) as Dictionary).get("pill", 0))
+
+
+static func _compile_single_belt_pill_entry(
+	c: Character,
+	gd: GameData,
+	db: WorldDB,
+	sheet: StatSheet,
+	bp: Dictionary,
+	slot_idx: int,
+	eff_id: String,
+	claimed_qty_by_item: Dictionary,
+	multi_slot: bool = false
 ) -> Dictionary:
-	if c == null or gd == null or fight_prep.is_empty():
-		return {}
-	if bool(fight_prep.get("for_ranking", false)) or bool(fight_prep.get("exclude_consumables", false)):
-		return {}
-	if str(fight_prep.get("situation", "foreseen")).strip_edges().to_lower() == "blind":
-		return {}
-	var raw_bp: Variant = fight_prep.get("combat_belt_pill", null)
-	if not (raw_bp is Dictionary) or (raw_bp as Dictionary).is_empty():
-		return {}
-	var bp: Dictionary = raw_bp as Dictionary
 	var item_id: String = str(bp.get("item_id", "")).strip_edges()
 	var rid: String = str(bp.get("recipe_id", bp.get("template", ""))).strip_edges()
 	var quality: int = clampi(int(bp.get("quality", 0)), 0, 3)
@@ -409,12 +594,13 @@ static func compile_combat_belt_pill(
 		var matched: Dictionary = {}
 		if item_id != "":
 			var rec_it: Dictionary = db.peek_record("items", item_id)
+			var avail_q: int = int(rec_it.get("qty", 0)) - int(claimed_qty_by_item.get(item_id, 0))
 			if (
 				not rec_it.is_empty()
 				and str(rec_it.get("owner_id", "")) == c.id
 				and str(rec_it.get("kind", "")) == "pill"
 				and not bool(rec_it.get("reserved", false))
-				and int(rec_it.get("qty", 0)) > 0
+				and avail_q > 0
 			):
 				matched = rec_it
 		if matched.is_empty() and rid != "":
@@ -423,11 +609,13 @@ static func compile_combat_belt_pill(
 				if not (raw_it is Dictionary):
 					continue
 				var it: Dictionary = raw_it as Dictionary
+				var cand_id: String = str(it.get("id", ""))
+				var avail_c: int = int(it.get("qty", 0)) - int(claimed_qty_by_item.get(cand_id, 0))
 				if (
 					str(it.get("kind", "")) == "pill"
 					and str(it.get("template", "")) == rid
 					and not bool(it.get("reserved", false))
-					and int(it.get("qty", 0)) > 0
+					and avail_c > 0
 				):
 					var iq: int = int(it.get("quality", 0))
 					if iq > best_q:
@@ -439,6 +627,8 @@ static func compile_combat_belt_pill(
 		rid = str(matched.get("template", rid))
 		quality = clampi(int(matched.get("quality", quality)), 0, 3)
 		pill_name = str(matched.get("name", ""))
+		if item_id != "":
+			claimed_qty_by_item[item_id] = int(claimed_qty_by_item.get(item_id, 0)) + 1
 	var cb: Dictionary = combat_belt_recipe_spec(gd, rid)
 	if cb.is_empty():
 		return {}
@@ -464,12 +654,50 @@ static func compile_combat_belt_pill(
 			conds.append({"read": "own.cleansable", "op": ">=", "value": threshold})
 		_:
 			return {}
+	if multi_slot:
+		# Shared per-fighter belt cooldown prevents stacked pills from burst-burning on the same pulse.
+		conds.append({"read": "tag.belt_pill_cd", "op": "==", "value": 0})
+	if slot_idx > 0 and eff_kind == "soul_shield_pct":
+		# Extra soul-shield pills wait until the prior body/soul barrier has worn down.
+		conds.append({"read": "own.body_shield_share", "op": "<=", "value": 0.05})
+	var do_actions: Array = []
+	if slot_idx == 0 and eff_kind != "soul_shield_pct":
+		do_actions.append({"burn_pill": {"belt_effect": eff_kind, "value": eff_val}})
+	else:
+		# Extra Combat Belt slots (`free_slots.pill` via Nine Furnaces / Pill Belt / Thrown Pill) — and all
+		# `soul_shield_pct` slots for slot 0..N parity (Council P1 #10) — compile directly to native inline verbs
+		# so C++'s single `s.belt_pill_used` flag never blocks slots 2..N and Soul Shield protection is identical
+		# across every belt slot with zero C++ rebuilds (FP-14 / FP-53).
+		match eff_kind:
+			"heal_hp_pct":
+				do_actions.append({"heal": {"share": eff_val}})
+			"gain_qi_pct":
+				do_actions.append({"gain_qi": {"share": eff_val}})
+			"cleanse_debuffs":
+				do_actions.append({"cleanse": {"n": eff_val}})
+				do_actions.append({"cleanse": {"curses": 1}})
+			"soul_shield_pct":
+				do_actions.append({"shield": {"body": eff_val}})
+				do_actions.append(
+					{
+						"mod":
+						{
+							"for": 8.0,
+							"body_stops_soul": minf(0.30, eff_val),
+							"soul_res": roundf(eff_val * 100.0),
+						}
+					}
+				)
+			_:
+				return {}
+	if multi_slot:
+		do_actions.append({"ground_tag": {"tag": "belt_pill_cd", "for": 3.0}})
 	var inline_eff := {
-		"id": "combat_belt:" + rid,
+		"id": eff_id if eff_id != "" else ("combat_belt:" + rid),
 		"on": "pulse",
-		"once": true,
+		"limit": {"per_fight": 1},
 		"if": conds,
-		"do": [{"burn_pill": {"belt_effect": eff_kind, "value": eff_val}}],
+		"do": do_actions,
 	}
 	return {
 		"ok": true,
@@ -484,6 +712,71 @@ static func compile_combat_belt_pill(
 		"value": eff_val,
 		"effect": inline_eff,
 	}
+
+
+## Compiles up to [param max_slots] (`1 + free_slots.pill`) armed Combat Belt Pills from [param fight_prep]
+## into inline combat Effects (FP-14 / FP-53). Accepts `combat_belt_pills` (Array) or legacy `combat_belt_pill` (Dict).
+static func compile_combat_belt_pills(
+	c: Character, gd: GameData, db: WorldDB, sheet: StatSheet, fight_prep: Dictionary, max_slots: int = 1
+) -> Array:
+	var out: Array = []
+	if c == null or gd == null or fight_prep.is_empty() or max_slots <= 0:
+		return out
+	if bool(fight_prep.get("for_ranking", false)) or bool(fight_prep.get("exclude_consumables", false)):
+		return out
+	if str(fight_prep.get("situation", "foreseen")).strip_edges().to_lower() == "blind":
+		return out
+	var raw_list: Array = []
+	var raw_multi: Variant = fight_prep.get("combat_belt_pills", null)
+	if raw_multi is Array and not (raw_multi as Array).is_empty():
+		for entry in raw_multi as Array:
+			if entry is Dictionary and not (entry as Dictionary).is_empty():
+				raw_list.append(entry)
+	else:
+		var raw_bp: Variant = fight_prep.get("combat_belt_pill", null)
+		if raw_bp is Dictionary and not (raw_bp as Dictionary).is_empty():
+			raw_list.append(raw_bp)
+			# If the fighter has extra `free_slots.pill` slots and holds spare units of the armed pill, allow
+			# extra belt triggers up to `max_slots` (capped by owned inventory stock).
+			if max_slots > 1 and db != null:
+				for _extra in range(1, max_slots):
+					raw_list.append(raw_bp)
+	if raw_list.is_empty():
+		return out
+	var is_multi_slot: bool = max_slots > 1 and raw_list.size() > 1
+	var claimed_qty: Dictionary = {}
+	var seen_rids: Dictionary = {}
+	for bp_v in raw_list:
+		if out.size() >= max_slots:
+			break
+		var bp: Dictionary = bp_v as Dictionary
+		var peek_rid: String = str(bp.get("recipe_id", bp.get("template", ""))).strip_edges()
+		if peek_rid == "" and db != null and str(bp.get("item_id", "")) != "":
+			peek_rid = str(db.peek_record("items", str(bp.get("item_id", ""))).get("template", ""))
+		var occ: int = int(seen_rids.get(peek_rid, 0)) + 1
+		var eid: String = ("combat_belt:" + peek_rid) if occ == 1 else ("combat_belt:%s#%d" % [peek_rid, occ])
+		var compiled: Dictionary = _compile_single_belt_pill_entry(
+			c, gd, db, sheet, bp, out.size(), eid, claimed_qty, is_multi_slot
+		)
+		if bool(compiled.get("ok", false)):
+			var actual_rid: String = str(compiled.get("recipe_id", peek_rid))
+			seen_rids[actual_rid] = int(seen_rids.get(actual_rid, 0)) + 1
+			var actual_occ: int = int(seen_rids[actual_rid])
+			if actual_rid != peek_rid:
+				(compiled["effect"] as Dictionary)["id"] = (
+					("combat_belt:" + actual_rid) if actual_occ == 1 else ("combat_belt:%s#%d" % [actual_rid, actual_occ])
+				)
+			out.append(compiled)
+	return out
+
+
+## Compiles the armed 1-slot Combat Belt Pill from [param fight_prep] into an inline combat Effect (MP-30).
+## Skipped in Blind encounters, Power Rankings (`for_ranking`), or when `exclude_consumables` is set.
+static func compile_combat_belt_pill(
+	c: Character, gd: GameData, db: WorldDB, sheet: StatSheet, fight_prep: Dictionary
+) -> Dictionary:
+	var compiled: Array = compile_combat_belt_pills(c, gd, db, sheet, fight_prep, 1)
+	return compiled[0] as Dictionary if not compiled.is_empty() else {}
 
 
 ## 0.6 SYS-A07: NPC Combat Pill Belt auto-preload (2 realm-appropriate default pills when carrying pill-smoke,
@@ -536,17 +829,22 @@ static func _apply_npc_pill_belt(
 
 
 static func _append_way_arts_into(
-	way_arts: Array, lib_arts: Dictionary, slots: int, arts: Array, art_seen: Dictionary
+	way_arts: Array, lib_arts: Dictionary, slots: int, arts: Array, art_seen: Dictionary, fs_state: Dictionary = {}
 ) -> void:
-	if arts.size() >= slots:
-		return
+	var ord_count: int = _count_ordinary_arts(arts)
 	for waid_v in way_arts:
-		if arts.size() >= slots:
-			break
 		var waid: String = str(waid_v)
-		if lib_arts.has(waid) and not art_seen.has(waid):
+		if not lib_arts.has(waid) or art_seen.has(waid):
+			continue
+		if ord_count < slots:
 			art_seen[waid] = true
 			arts.append({"lib": waid})
+			ord_count += 1
+		else:
+			var ov_w: Dictionary = {"lib": waid}
+			if _try_overflow_art(ov_w, lib_arts[waid] as Dictionary, false, fs_state):
+				art_seen[waid] = true
+				arts.append(ov_w)
 
 
 static func _compute_own_l2(lines: Array, items: Array, lib_items: Dictionary) -> float:
@@ -669,6 +967,11 @@ static func character_build_file(
 	if c.has_capability(17):
 		max_companions = int(gd.capability(17).get("params", {}).get("max_combat_companions", 1))
 		d["max_companions"] = max_companions
+	var tree: DaoDoTree = DaoDoTree.load_map(gd)
+	var held: Array = _merge_held_effects_list(
+		tree.held_effects(c), DaoWay.held_effects(c, gd), DaoDoMastery.held_effects(c, gd)
+	)
+	var tech_art_candidates: Array = []
 	for key in CongPhap.slotted(c):
 		var e: Dictionary = c.techniques.get(str(key), {}) if str(key) != "" else {}
 		if e.is_empty() or not CongPhap.usable(c, e.def, e):  # rule 8 + 0.6 adapted_copy bypass
@@ -686,17 +989,8 @@ static func character_build_file(
 				lines.append(pl_copy)
 		for ab in e.def.get("abilities", []):
 			var aid: String = str(ab.get("ability_id", ""))
-			if (
-				layer >= int(ab.get("unlock_layer", 1))
-				and lib.arts.has(aid)
-				and arts.size() < slots
-				and not art_seen.has(aid)
-			):
-				art_seen[aid] = true
-				var ab_entry: Dictionary = {"lib": aid}
-				if is_adapted:
-					ab_entry["adapted_copy"] = true
-				arts.append(ab_entry)
+			if layer >= int(ab.get("unlock_layer", 1)) and lib.arts.has(aid):
+				tech_art_candidates.append({"aid": aid, "adapted": is_adapted})
 		var te_list: Variant = e.def.get("effects")
 		if not (te_list is Array) or (te_list as Array).is_empty():
 			te_list = lib_tech_effects.get(tid, [])
@@ -715,14 +1009,31 @@ static func character_build_file(
 					"start": clampf(float(c.fight_meters.get("playing_past_the_break", 0.0)), 0.0, 1.0),
 					"p": clampf((th + kv) / 400.0, 0.0, 1.0)
 				}
+	var fs_state: Dictionary = _compute_free_slot_state(gd, sheet, held, tech_effects, db, control.used as Array, lib)
+	var ord_tech: int = 0
+	for cand_v in tech_art_candidates:
+		var cand: Dictionary = cand_v as Dictionary
+		var aid: String = str(cand.aid)
+		if art_seen.has(aid):
+			continue
+		var ab_entry: Dictionary = {"lib": aid}
+		if bool(cand.adapted):
+			ab_entry["adapted_copy"] = true
+		if ord_tech < slots:
+			art_seen[aid] = true
+			arts.append(ab_entry)
+			ord_tech += 1
+		elif _try_overflow_art(ab_entry, lib.arts[aid] as Dictionary, false, fs_state):
+			art_seen[aid] = true
+			arts.append(ab_entry)
 	var to_engine_items: Dictionary = cm.get("scope_element", {})
 	_compile_controlled_items_into(
 		db, lib, control.used as Array, combat_keys_set, slots, lines, items, arts, art_seen, wards, report, true,
-		to_engine_items
+		to_engine_items, fs_state
 	)
-	# Rare Way arts (`dao.md` Rule 3 & Edge Cases): fill open slots in deterministic sorted order, never forcing a slot.
-	if not c.way_nodes_open.is_empty() and arts.size() < slots:
-		_append_way_arts_into(DaoWay.held_arts(c, gd), lib.arts, slots, arts, art_seen)
+	# Rare Way arts (`dao.md` Rule 3 & Edge Cases): fill open slots in deterministic sorted order, plus matching free_slots.
+	if not c.way_nodes_open.is_empty():
+		_append_way_arts_into(DaoWay.held_arts(c, gd), lib.arts, slots, arts, art_seen, fs_state)
 	d["items"] = items
 	d["modifiers"] = lines
 	if not tech_layers.is_empty():
@@ -749,10 +1060,6 @@ static func character_build_file(
 	d["purity"] = purity
 	# the Đạo Đồ's, Cluster Masteries', and The Way's held Effects (ADR-0004 decision 3, ADR-0016 decision 5): their records
 	# run in the single C++17 fight core through d["tree_effects"], their plain lines are already on the sheet.
-	var tree: DaoDoTree = DaoDoTree.load_map(gd)
-	var held: Array = _merge_held_effects_list(
-		tree.held_effects(c), DaoWay.held_effects(c, gd), DaoDoMastery.held_effects(c, gd)
-	)
 	d["counts"] = tree_counts(c, gd, db, control)
 	if not held.is_empty():
 		d["tree_effects"] = held
@@ -791,9 +1098,14 @@ static func character_build_file(
 			d["companions"] = comps_rank.slice(0, max_companions)
 	if not for_ranking:
 		_compile_talismans_and_prep(c, gd, db, sheet, d, slots, inline_effects, fight_prep)
-		var belt_pill: Dictionary = compile_combat_belt_pill(c, gd, db, sheet, fight_prep)
-		if bool(belt_pill.get("ok", false)) and belt_pill.get("effect") is Dictionary:
-			inline_effects.append(belt_pill.effect)
+		var belt_cap: int = 1 + int((fs_state.get("totals", {}) as Dictionary).get("pill", 0))
+		for bp_rec in compile_combat_belt_pills(c, gd, db, sheet, fight_prep, belt_cap):
+			if (
+				bp_rec is Dictionary
+				and bool((bp_rec as Dictionary).get("ok", false))
+				and (bp_rec as Dictionary).get("effect") is Dictionary
+			):
+				inline_effects.append((bp_rec as Dictionary).effect)
 	_apply_typical_kit_fallback(d, had_own_arts, base.arts, slots, report)
 	if not inline_effects.is_empty():
 		d["effects"] = inline_effects
@@ -837,22 +1149,25 @@ static func _compile_track_c_hooks(
 		if not pc_out.has("_situation"):
 			pc_out["_situation"] = str(fight_prep.get("situation", "foreseen"))
 		d["prep_choices"] = pc_out
-	# R9: carried_ground scaling by situation ([1.0, 0.7, 0.5] for foreseen/ambush/blind)
+	# R9: carried_ground scaling by situation ([1.0, 0.7, 0.5] for foreseen/ambush/blind);
+	# FP-15: The Sky Is Your Array grants full 1.0 carried strength in every encounter situation.
 	var eff_lib: Dictionary = gd.file("combat_effects").get("effects", {})
 	var has_carried_ground: bool = false
+	var has_sky_array: bool = false
 	for ef_name in held + tech_effects:
 		var eshort: String = str(ef_name).split(" (")[0]
+		if eshort == "The Sky Is Your Array":
+			has_sky_array = true
 		var ed: Variant = eff_lib.get(eshort, null)
 		if ed is Dictionary and bool((ed as Dictionary).get("carried_ground", false)):
 			has_carried_ground = true
-			break
 	var carried_l4: float = float(fight_prep.get("carried_l4_pts", 0.0))
-	if has_carried_ground or carried_l4 > 0.0:
+	if has_carried_ground or has_sky_array or carried_l4 > 0.0:
 		var sit: String = str(fight_prep.get("situation", "foreseen"))
 		var sit_idx: int = 0 if sit == "foreseen" else (1 if sit == "ambush" else 2)
 		var eng_k: Dictionary = gd.file("combat_engine").get("K", {})
 		var shares: Array = Array(eng_k.get("carried_ground_shares", [1.0, 0.7, 0.5]))
-		var share: float = float(shares[clampi(sit_idx, 0, shares.size() - 1)])
+		var share: float = 1.0 if has_sky_array else float(shares[clampi(sit_idx, 0, shares.size() - 1)])
 		if not (d.get("life") is Dictionary):
 			d["life"] = {}
 		(d["life"] as Dictionary)["carried_ground_share"] = share
@@ -1417,25 +1732,36 @@ static func _compile_swap_variant(baseline: Dictionary, c_swap: Character, eff_o
 		d["max_companions"] = int(baseline.max_companions)
 	var arts: Array = []
 	var art_seen: Dictionary = {}
+	var build_held_s: Array = baseline.build_held as Array
+	var tech_effects_s: Array = baseline.tech_effects as Array
+	var fs_state_s: Dictionary = _compute_free_slot_state(
+		gd, sheet_swap, build_held_s, tech_effects_s, db, control.used as Array, lib
+	)
 	var tech_art_adapted_s: Dictionary = baseline.get("tech_art_adapted", {}) as Dictionary
+	var ord_s: int = 0
 	for aid_v in baseline.tech_art_ids as Array:
-		if arts.size() >= slots:
-			break
 		var aid: String = str(aid_v)
-		art_seen[aid] = true
+		if art_seen.has(aid) or not lib.arts.has(aid):
+			continue
 		var ab_s: Dictionary = {"lib": aid}
 		if bool(tech_art_adapted_s.get(aid, false)):
 			ab_s["adapted_copy"] = true
-		arts.append(ab_s)
+		if ord_s < slots:
+			art_seen[aid] = true
+			arts.append(ab_s)
+			ord_s += 1
+		elif _try_overflow_art(ab_s, lib.arts[aid] as Dictionary, false, fs_state_s):
+			art_seen[aid] = true
+			arts.append(ab_s)
 	var items: Array = []
 	var wards: Array = []
 	var scope_el_s: Dictionary = baseline.get("scope_el", {}) as Dictionary
 	_compile_controlled_items_into(
 		db, lib, control.used as Array, combat_keys_set, slots, lines, items, arts, art_seen, wards, [], false,
-		scope_el_s
+		scope_el_s, fs_state_s
 	)
-	# Rare Way arts (`dao.md` Rule 3 & Edge Cases): fill open slots in deterministic sorted order, never forcing a slot.
-	_append_way_arts_into(baseline.get("way_art_ids", []) as Array, lib.arts, slots, arts, art_seen)
+	# Rare Way arts (`dao.md` Rule 3 & Edge Cases): fill open slots in deterministic sorted order, plus matching free_slots.
+	_append_way_arts_into(baseline.get("way_art_ids", []) as Array, lib.arts, slots, arts, art_seen, fs_state_s)
 	d["items"] = items
 	d["modifiers"] = lines
 	var tech_layers: Dictionary = baseline.tech_layers as Dictionary
@@ -1481,6 +1807,14 @@ static func _compile_swap_variant(baseline: Dictionary, c_swap: Character, eff_o
 	var for_ranking: bool = bool(eff_opts.get("for_ranking", false)) or bool(eff_opts.get("exclude_consumables", false))
 	if not for_ranking:
 		_compile_talismans_and_prep(c_swap, gd, db, sheet_swap, d, slots, inline_effects, eff_opts)
+		var belt_cap_s: int = 1 + int((fs_state_s.get("totals", {}) as Dictionary).get("pill", 0))
+		for bp_rec_s in compile_combat_belt_pills(c_swap, gd, db, sheet_swap, eff_opts, belt_cap_s):
+			if (
+				bp_rec_s is Dictionary
+				and bool((bp_rec_s as Dictionary).get("ok", false))
+				and (bp_rec_s as Dictionary).get("effect") is Dictionary
+			):
+				inline_effects.append((bp_rec_s as Dictionary).effect)
 	_apply_typical_kit_fallback(d, had_own_arts, base_typical.arts, slots)
 	if not inline_effects.is_empty():
 		d["effects"] = inline_effects
@@ -1757,6 +2091,12 @@ static func _compile_talismans_and_prep(
 			if raw_s is Dictionary and bool((raw_s as Dictionary).get("free_slot", false)):
 				ordered_slotted.append(raw_s)
 		ordered_slotted.append_array(npc_pouch_slotted)
+		var free_uses_tal: int = Talismans.free_uses_per_talisman(c, gd)
+		var extra_stock_cap: int = 0
+		for tef_v in Array(d.get("tree_effects", [])):
+			if str(tef_v).split(" (")[0] == "World in a Sleeve":
+				extra_stock_cap = 1
+				break
 		for raw_st in ordered_slotted:
 			var st: Dictionary = raw_st as Dictionary
 			var tpl: String = str(st.get("template", ""))
@@ -1770,11 +2110,13 @@ static func _compile_talismans_and_prep(
 			if tdef.is_empty():
 				continue
 			var aspec: Dictionary = tdef.get("art_spec", {}) as Dictionary if tdef.get("art_spec") is Dictionary else {}
-			var stock: int = (
-				Talismans.usable_in_fight(db, c.id, tpl, tier, sheet, gd)
-				if db != null
-				else Talismans.fight_stock_cap(sheet, gd)
-			)
+			var stock: int = 0
+			if db != null:
+				var owned_q: int = Talismans.owned_talisman_qty(db, c.id, tpl, tier)
+				if owned_q > 0:
+					stock = mini(owned_q, Talismans.fight_stock_cap(sheet, gd) + extra_stock_cap) + free_uses_tal
+			else:
+				stock = Talismans.fight_stock_cap(sheet, gd) + extra_stock_cap + free_uses_tal
 			var el_hv: String = str(tdef.get("element", ""))
 			var el_eng: String = str(scope_el.get(el_hv, el_hv)).to_lower()
 			var raw_tags: Array = Array(aspec.get("tags", ["talisman"])).duplicate()

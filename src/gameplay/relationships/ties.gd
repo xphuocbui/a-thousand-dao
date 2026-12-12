@@ -607,20 +607,41 @@ static func sweep(gd: GameData, db: WorldDB, pid: String, season: int) -> int:
 ## Rule 1b: one part of record [param rec] ended for [param reason] while the record lives on ([param part]: a pinned
 ## kind, a soft kind ("enmity:<holder>" for one direction), "debt" or "feud:<holder>"): a `tie_end` log entry with the
 ## reason, its news kind and the part's old cause. Removes nothing (the caller has).
+static func _person_name(db: WorldDB, pid: String) -> String:
+	var rec: Dictionary = db.peek_record("people", pid)
+	return str(rec.get("name", pid)) if not rec.is_empty() else pid
+
+
 static func end_part(
 	db: WorldDB, rec: Dictionary, part: String, reason: String, season: int, cause: Dictionary = {}
 ) -> void:
 	if str(rec.get("id", "")) == "":
 		return
+	var aid: String = str(rec.a)
+	var bid: String = str(rec.b)
 	db.log_event(
 		int(season / 4),
 		season % 4,
 		"tie_end",
 		"",
-		[str(rec.a), str(rec.b)],
+		[aid, bid],
 		[],
 		[],
-		{"reason": reason, "news": str(NEWS.get(reason, "")), "part": part, "causes": [cause], "death": {}, "pin": []}
+		{
+			"reason": reason,
+			"news": str(NEWS.get(reason, "")),
+			"part": part,
+			"causes": [cause],
+			"death": {},
+			"pin": [],
+			"text_key": "history.tie_end_part",
+			"text_params": {
+				"a": _person_name(db, aid),
+				"b": _person_name(db, bid),
+				"part": part,
+				"reason": reason,
+			},
+		}
 	)
 
 
@@ -644,12 +665,14 @@ static func end_record(
 	if not Dictionary(rec.get("debt", {})).is_empty():
 		causes.append(rec.debt.get("cause", {}))
 	db.remove(TABLE, str(rec.id))
+	var aid: String = str(rec.a)
+	var bid: String = str(rec.b)
 	db.log_event(
 		int(season / 4),
 		season % 4,
 		"tie_end",
 		"",
-		[str(rec.a), str(rec.b)],
+		[aid, bid],
 		[],
 		[],
 		{
@@ -657,7 +680,13 @@ static func end_record(
 			"news": str(NEWS.get(reason, "")),
 			"causes": causes,
 			"death": death,
-			"pin": Dictionary(rec.get("pin", {})).keys()
+			"pin": Dictionary(rec.get("pin", {})).keys(),
+			"text_key": "history.tie_end",
+			"text_params": {
+				"a": _person_name(db, aid),
+				"b": _person_name(db, bid),
+				"reason": reason,
+			},
 		}
 	)
 

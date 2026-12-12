@@ -78,10 +78,24 @@ func test_mp05_game_query_sect_key_at_war_and_in_calamity_revive_25_ost_tracks()
 		var tracks: Array[Dictionary] = real_cat.tracks_for_pool("sect_theme", sk)
 		assert_true(tracks.size() >= 3, "Great Sect '%s' has >= 3 shipped OST tracks" % sk)
 		total_sect_tracks += tracks.size()
-		assert_eq(
-			director.select_active_pool({"sect_key": str(sect_d.get("key", ""))}),
-			"sect_theme",
-			"MusicDirector selects 'sect_theme' for Great Sect '%s'" % sk
+		# FP-10: sect_theme shares priority tier 0 with the map_peace* pools (weight 0.75 vs 1.0) so all 22 map_peace tracks stay reachable.
+		var calm_pools := ["sect_theme", "map_peace", "map_peace_solo", "map_peace_medieval"]
+		var picked_pools: Dictionary = {}
+		for _draw in 40:
+			var p: String = director.select_active_pool({"sect_key": str(sect_d.get("key", ""))})
+			assert_true(
+				p in calm_pools,
+				"MusicDirector selects a calm tier-0 pool for Great Sect '%s' (got '%s')" % [sk, p]
+			)
+			picked_pools[p] = true
+		var hit_peace: bool = (
+			picked_pools.has("map_peace")
+			or picked_pools.has("map_peace_solo")
+			or picked_pools.has("map_peace_medieval")
+		)
+		assert_true(
+			picked_pools.has("sect_theme") and hit_peace,
+			"Great Sect '%s' blends both 'sect_theme' and 'map_peace*' pools (got %s)" % [sk, str(picked_pools.keys())]
 		)
 	assert_eq(total_sect_tracks, 22, "all 22 Great Sect OST tracks are reachable via canonical sect key")
 
@@ -180,16 +194,17 @@ func test_mp14_music_ab_crossfade_instant_combat_pause_menu_and_breakthrough_sti
 	assert_eq(mgr.music.player_count(), 2, "MusicDirector pre-allocates 2 A/B AudioStreamPlayers")
 	assert_eq(mgr.music.active_slot(), 0, "starts on slot 0")
 
-	# Start in sect_theme
+	# Start in peaceful sect context (FP-10: shares priority tier 0 between sect_theme and map_peace)
 	var r0: Dictionary = mgr.update_music_context({"sect_key": "thien_xu", "in_menu": false})
-	assert_eq(str(r0["action"]), "switch_immediate", "initial sect_theme starts immediately")
-	assert_eq(mgr.music.active_pool(), "sect_theme", "active pool is sect_theme")
+	assert_eq(str(r0["action"]), "switch_immediate", "initial peaceful sect track starts immediately")
+	var calm_pool: String = mgr.music.active_pool()
+	assert_true(calm_pool in ["sect_theme", "map_peace"], "active pool is sect_theme or map_peace (got '%s')" % calm_pool)
 
-	# Pause/Settings menu mid-game passes in_menu == false -> keeps sect_theme (NO Title hijack!)
+	# Pause/Settings menu mid-game passes in_menu == false -> keeps active calm pool (NO Title hijack!)
 	mgr.music.set_simulated_remaining_sec(20.0)
 	var r_pause: Dictionary = mgr.update_music_context({"sect_key": "thien_xu", "in_menu": false})
 	assert_eq(str(r_pause["action"]), "keep", "opening Pause/Settings keeps active soundtrack without Title hijack")
-	assert_eq(mgr.music.active_pool(), "sect_theme", "sect_theme remains active during Pause")
+	assert_eq(mgr.music.active_pool(), calm_pool, "active calm pool remains active during Pause")
 
 	# Map-level at_war (NOT in_fight) with <= 60s left still defers until phrase end
 	var r_map_war: Dictionary = mgr.update_music_context({"sect_key": "thien_xu", "at_war": true, "in_fight": false})
@@ -204,12 +219,15 @@ func test_mp14_music_ab_crossfade_instant_combat_pause_menu_and_breakthrough_sti
 	assert_eq(mgr.music.active_slot(), 1 - slot_before_fight, "A/B crossfade alternates player slot (0 -> 1)")
 	assert_true(mgr.music.is_crossfading(), "A/B crossfade tween is active while fading in/out")
 
-	# Exiting active combat crossfades smoothly back to sect_theme even with <= 60s remaining
+	# Exiting active combat crossfades smoothly back to peaceful tier even with <= 60s remaining
 	mgr.music.set_simulated_remaining_sec(18.0)
 	var slot_before_exit: int = mgr.music.active_slot()
 	var r_exit: Dictionary = mgr.update_music_context({"sect_key": "thien_xu", "at_war": false, "in_fight": false})
 	assert_eq(str(r_exit["action"]), "long_fade", "leaving active fight crossfades back immediately without 60s war drum tail")
-	assert_eq(mgr.music.active_pool(), "sect_theme", "returned to sect_theme after combat")
+	assert_true(
+		mgr.music.active_pool() in ["sect_theme", "map_peace"],
+		"returned to calm sect_theme/map_peace tier after combat (got '%s')" % mgr.music.active_pool()
+	)
 	assert_eq(mgr.music.active_slot(), 1 - slot_before_exit, "A/B crossfade alternates slot again (1 -> 0)")
 
 	# Realm Breakthrough stinger plays `dawn_of_a_new_realm` in `event_special`

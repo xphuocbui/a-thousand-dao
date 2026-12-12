@@ -1515,9 +1515,10 @@ def _score_v3_1_build(
 
     # Role tag: ARTISAN / PACIFIST / COMBAT
     craft_notables = int(m.get("craft_notables_count") or 0)
+    archetype_s = str(m.get("archetype") or "")
     dmg_arts_cnt = int(m.get("damaging_arts_count") or 0)
     soul_arts_cnt = int(m.get("soul_arts_count") or 0)
-    if craft_notables >= 4:
+    if craft_notables >= 4 or (craft_notables >= 3 and archetype_s in ("dan_su", "luyen_khi", "phu_su")):
         role_tag = "ARTISAN"
     elif dmg_arts_cnt == 0 and soul_arts_cnt == 0 and int(m.get("heal_arts_count") or 0) >= 2:
         role_tag = "PACIFIST"

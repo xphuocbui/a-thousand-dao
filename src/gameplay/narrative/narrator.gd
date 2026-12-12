@@ -110,8 +110,8 @@ func talk(npc: Dictionary, ctx: Dictionary, player_line: String, rng: RandomNumb
 			var att: int = clampi(int(r.data.get("attitude_change", 0)), -10, 10)
 			if reply != "":
 				return {"reply": reply, "rumor_id": rumor, "attitude_change": att, "source": "llm", "error": ""}
-		return _talk_template(npc, rng, "LLM talk failed: %s" % r.error)
-	return _talk_template(npc, rng, "")
+		return _talk_template(npc, ctx, rng, "LLM talk failed: %s" % r.error)
+	return _talk_template(npc, ctx, rng, "")
 
 
 ## Closing chronicle entry for a finished life.
@@ -148,25 +148,114 @@ static func third_person_pronoun_vi(npc: Dictionary) -> String:
 	return "Người ấy"
 
 
-func _talk_template(npc: Dictionary, rng: RandomNumberGenerator, error: String) -> Dictionary:
+## Returns the gender-aware English third-person pronoun ("She", "He", or "They") for [param npc].
+static func third_person_pronoun_en(npc: Dictionary) -> String:
+	var raw: String = str(npc.get("gender", npc.get("sex", ""))).strip_edges().to_lower()
+	if raw == "female" or raw == "f" or raw == "nữ" or raw == "nu":
+		return "She"
+	if raw == "male" or raw == "m" or raw == "nam":
+		return "He"
+	return "They"
+
+
+## Returns the gender-aware Chinese third-person pronoun ("她", "他", or "那人") for [param npc].
+static func third_person_pronoun_zh(npc: Dictionary) -> String:
+	var raw: String = str(npc.get("gender", npc.get("sex", ""))).strip_edges().to_lower()
+	if raw == "female" or raw == "f" or raw == "nữ" or raw == "nu":
+		return "她"
+	if raw == "male" or raw == "m" or raw == "nam":
+		return "他"
+	return "那人"
+
+
+static func _active_locale(ctx: Dictionary) -> String:
+	var loc: String = str(ctx.get("locale", "")).strip_edges().to_lower()
+	if loc != "":
+		return loc
+	var ui_dom: TranslationDomain = TranslationServer.get_or_add_domain(&"game_ui")
+	if ui_dom != null:
+		var probe: String = String(ui_dom.translate(&"history.interaction_meet"))
+		if probe != "" and probe != "history.interaction_meet":
+			var ts_loc: String = TranslationServer.get_locale().strip_edges().to_lower()
+			if ts_loc != "":
+				return ts_loc
+	return "vi"
+
+
+func _talk_template(npc: Dictionary, ctx: Dictionary, rng: RandomNumberGenerator, error: String) -> Dictionary:
+	var loc: String = _active_locale(ctx)
+	var is_vi: bool = loc.begins_with("vi")
+	var is_zh: bool = loc.begins_with("zh")
 	var att: int = int(npc.get("attitude", 0))
-	var greeting: String
-	if att >= 30:
-		greeting = '%s mỉm cười: "Đạo hữu lại tới, mời ngồi."' % npc.name
-	elif att <= -30:
-		greeting = "%s lạnh lùng liếc ngươi, không nói một lời." % npc.name
-	else:
-		greeting = '%s chắp tay: "Đạo hữu có việc gì?"' % npc.name
+	var npc_name: String = str(npc.get("name", ""))
+	var player_rec: Dictionary = Dictionary(ctx.get("player", {}))
+	var pid: String = str(player_rec.get("id", ""))
+	if pid != "" and _db != null:
+		var db_p: Dictionary = _db.peek_record("people", pid)
+		if not db_p.is_empty():
+			player_rec = db_p
+	var now_s: int = int(ctx.get("now_season", int(ctx.get("year", 0)) * 4 + int(ctx.get("season", 0))))
+	var raw_lines_v: Variant = ctx.get("raw_lines", null)
+	var greeting: String = ""
+	if _gd != null and _gd.registry.has_file(DialogueVoice.LINES_FILE) and (is_vi or raw_lines_v != null):
+		var voice: Dictionary = DialogueVoice.pick_line(
+			_gd,
+			_db,
+			npc,
+			player_rec,
+			"greet",
+			"accept",
+			{},
+			int(ctx.get("seed_value", 0)),
+			now_s,
+			raw_lines_v,
+			{"locale": loc}
+		)
+		greeting = str(voice.get("text", "")).strip_edges()
+	if greeting == "":
+		if is_vi:
+			if att >= 30:
+				greeting = '%s mỉm cười: "Đạo hữu lại tới, mời ngồi."' % npc_name
+			elif att <= -30:
+				greeting = "%s lạnh lùng liếc ngươi, không nói một lời." % npc_name
+			else:
+				greeting = '%s chắp tay: "Đạo hữu có việc gì?"' % npc_name
+		elif is_zh:
+			if att >= 30:
+				greeting = '%s含笑拱手：“道友又来了，请坐。”' % npc_name
+			elif att <= -30:
+				greeting = "%s冷冷瞥了你一眼，一言不发。" % npc_name
+			else:
+				greeting = '%s拱手道：“道友有何指教？”' % npc_name
+		else:
+			if att >= 30:
+				greeting = '%s smiles warmly: "Welcome back, fellow Daoist—please, take a seat."' % npc_name
+			elif att <= -30:
+				greeting = "%s casts a cold glance your way and says nothing." % npc_name
+			else:
+				greeting = '%s cups hands in greeting: "What brings you here, fellow Daoist?"' % npc_name
 	var rumor_id: String = ""
+	var rumor_text: String = ""
 	var pool: Array = _db.events_of(npc.id) + _db.events_of(str(npc.sect_id))
 	if not pool.is_empty() and att > -30:
 		var e: Dictionary = RngUtils.pick(rng, pool)
-		greeting += ' %s kể: "%s"' % [third_person_pronoun_vi(npc), str(e.text)]
+		rumor_text = str(e.get("text", ""))
+		if is_vi:
+			greeting += ' %s kể: "%s"' % [third_person_pronoun_vi(npc), rumor_text]
+		elif is_zh:
+			greeting += ' %s说道：“%s”' % [third_person_pronoun_zh(npc), rumor_text]
+		else:
+			var pron_en: String = third_person_pronoun_en(npc)
+			var verb_en: String = "share" if pron_en == "They" else "shares"
+			greeting += ' %s %s: "%s"' % [pron_en, verb_en, rumor_text]
 		rumor_id = str(e.id)
 	return {
 		"reply": greeting,
 		"rumor_id": rumor_id,
 		"attitude_change": 1 if att > -30 else 0,
+		"locale": loc,
+		"text_key": "talk.rumour" if rumor_id != "" else "talk.greet",
+		"text_params": {"npc": npc_name, "rumour": rumor_text},
 		"source": "template",
 		"error": error
 	}

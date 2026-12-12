@@ -4,6 +4,28 @@ extends RefCounted
 
 const _MarketAuctions = preload("res://src/gameplay/economy/market_auctions.gd")
 
+## Target wild Spirit Beast population bounds for [method replenish_wild_beasts] (FP-54).
+const WILD_BEAST_TARGET := 48
+const WILD_BEAST_CAP := 60
+const WILD_BEAST_MAX_PER_PASS := 4
+const WILD_BEAST_MIN_PLACES := 20
+const WILD_PLACE_KINDS := [
+	"beast_lair",
+	"forest",
+	"volcano",
+	"ruin",
+	"mine",
+	"spirit_vein",
+	"lava_vent",
+	"hot_spring",
+	"gorge",
+	"peak",
+	"lightning_wood",
+	"lake",
+	"island",
+]
+const WILD_PLACE_PREFERRED := ["beast_lair", "forest", "volcano", "ruin"]
+
 var _gd: GameData
 var _db: WorldDB
 var _builds: BuildGenerator
@@ -13,6 +35,7 @@ var tick_player_id: String = ""
 var tick_met_set: Dictionary = {}
 var in_tick: bool = false
 var tick_active_consignors: Variant = null
+var _wild_beasts_dirty: bool = false
 static var settled_cache: Dictionary = {}
 
 
@@ -133,6 +156,7 @@ func npc_death(
 	p["death_cause"] = cause
 	p["death_year"] = year
 	if is_beast_rec:
+		_set_wild_beasts_dirty(true)
 		var owner_id: String = str(p.get("owner_id", ""))
 		if owner_id != "":
 			var owner_rec: Dictionary = _db.get_record("people", owner_id)
@@ -270,6 +294,7 @@ func intake(
 	prebuilt_fam: Dictionary = {}
 ) -> Array:
 	var people: Dictionary = _gd.world_gen().people
+	replenish_wild_beasts(false)
 	var n: int = maxi(maxi(int(people.world_cultivators), int(people.world_cultivators_min)) - cultivators, 0)
 	if n <= 0:
 		return []
@@ -518,6 +543,139 @@ func intake(
 			if bsid != "":
 				_inc_realm_bucket(sect_realm_counts, bsid, r_cnt_in, brl)
 	return all_born
+
+
+func _is_wild_beasts_dirty() -> bool:
+	if _wild_beasts_dirty:
+		return true
+	if _db != null and _db.has_record("world", "w_meta"):
+		return bool(_db.get_record("world", "w_meta").get("wild_beasts_dirty", false))
+	return false
+
+
+func _set_wild_beasts_dirty(dirty: bool) -> void:
+	_wild_beasts_dirty = dirty
+	if _db != null and _db.has_record("world", "w_meta"):
+		var meta_rec: Dictionary = _db.get_record("world", "w_meta")
+		if bool(meta_rec.get("wild_beasts_dirty", false)) != dirty:
+			meta_rec["wild_beasts_dirty"] = dirty
+			_db.put("world", meta_rec)
+
+
+## Deterministic wild Spirit Beast replenishment pass (FP-54): keeps living wild beasts gently
+## replenished toward [constant WILD_BEAST_TARGET] (~40-60 across the continent) so the wild
+## ecosystem never depletes to 0 over multi-century or multi-generation runs. Uses its own keyed
+## RNG so it never perturbs the cultivator intake RNG stream. Returns newly spawned beast records.
+func replenish_wild_beasts(force_check: bool = false, target_count: int = WILD_BEAST_TARGET) -> Array:
+	if _db == null or _gd == null or _builds == null:
+		return []
+	var now_s: int = Ties.now(_db)
+	if not force_check:
+		if _db.count("places") < WILD_BEAST_MIN_PLACES:
+			return []
+		if not _is_wild_beasts_dirty() and (now_s % 4) != 0:
+			return []
+	_set_wild_beasts_dirty(false)
+	var cap: int = mini(maxi(target_count, 0), WILD_BEAST_CAP)
+	if cap <= 0:
+		return []
+	var wild_count: int = 0
+	for p in _db.living_raw():
+		if bool(p.get("alive", false)) and bool(p.get("is_beast", false)) and str(p.get("owner_id", "")) == "":
+			wild_count += 1
+	var deficit: int = cap - wild_count
+	if deficit <= 0:
+		return []
+	var to_spawn: int = mini(deficit, WILD_BEAST_MAX_PER_PASS)
+	var wild_places: Array = []
+	var wild_weights: Array = []
+	for pl in _db.all("places"):
+		if bool(pl.get("hidden", false)):
+			continue
+		var pk: String = str(pl.get("kind", pl.get("type", "")))
+		if pk in WILD_PLACE_KINDS:
+			wild_places.append(pl)
+			wild_weights.append(2.0 if pk in WILD_PLACE_PREFERRED else 1.0)
+	if wild_places.is_empty():
+		for pl in _db.all("places"):
+			if not bool(pl.get("hidden", false)):
+				wild_places.append(pl)
+				wild_weights.append(1.0)
+	if wild_places.is_empty():
+		return []
+	wild_places.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return str(a.get("id", "")) < str(b.get("id", "")))
+	wild_weights.resize(wild_places.size())
+	for wi in wild_places.size():
+		var wpk: String = str((wild_places[wi] as Dictionary).get("kind", (wild_places[wi] as Dictionary).get("type", "")))
+		wild_weights[wi] = 2.0 if wpk in WILD_PLACE_PREFERRED else 1.0
+
+	var beast_cfg: Dictionary = _gd.file("creatures_linh_thu") if _gd.registry.has_file("creatures_linh_thu") else {}
+	var fam_dict: Dictionary = Dictionary(beast_cfg.get("beast_families", {}))
+	var fam_ids: Array = fam_dict.keys()
+	fam_ids.sort()
+	var beast_lifespans: Array = Array(beast_cfg.get("beast_lifespan", [150, 300, 650, 1400, 2600]))
+	var max_realm: int = maxi(0, mini(3, _gd.realms().size() - 1))
+	var skip_pow: bool = ratings != null and ratings.enabled()
+
+	var world_seed_s: String = (
+		str(_db.get_record("world", "w_meta").get("seed", ""))
+		if _db.has_record("world", "w_meta")
+		else ""
+	)
+	var brng := RandomNumberGenerator.new()
+	brng.seed = RngUtils.stable_hash("wild_beast_refill:%s:%d:%d:%d" % [world_seed_s, now_s, wild_count, _db.next_id_of("people")])
+	var spawned: Array = []
+	for _i in to_spawn:
+		var pl_rec: Dictionary = _weighted_place(brng, wild_places, wild_weights)
+		var loc_id: String = str(pl_rec.get("id", ""))
+		# Mirror initial continental realm distribution (~48% LK, ~34% TC, ~14% KD, ~4% NA).
+		var r_roll: float = brng.randf()
+		var r_idx: int = 0
+		if r_roll >= 0.96:
+			r_idx = mini(3, max_realm)
+		elif r_roll >= 0.82:
+			r_idx = mini(2, max_realm)
+		elif r_roll >= 0.48:
+			r_idx = mini(1, max_realm)
+		var b_life: float = float(beast_lifespans[mini(r_idx, beast_lifespans.size() - 1)]) if not beast_lifespans.is_empty() else 150.0
+		var age_lo: float = maxf(6.0, b_life * 0.06)
+		var age_hi: float = maxf(age_lo + 4.0, b_life * 0.30)
+		var fid: String = str(fam_ids[brng.randi_range(0, fam_ids.size() - 1)]) if not fam_ids.is_empty() else ""
+		var ftags: Array = Array(Dictionary(fam_dict.get(fid, {})).get("tags", [])).duplicate()
+		var pid: String = _builds.create_person(
+			brng,
+			{
+				"realm_index": r_idx,
+				"is_beast": true,
+				"location_id": loc_id,
+				"age": brng.randf_range(age_lo, age_hi),
+				"created_by": "wild_refill",
+				"skip_power": skip_pow,
+			}
+		)
+		var rec: Dictionary = _db.get_record("people", pid)
+		if not rec.is_empty():
+			rec.merge(
+				{
+					"owner_id": "",
+					"loyalty": 0,
+					"tags": ftags,
+					"family_id": fid,
+					"tu_vi": 0.0,
+					"is_natal": false,
+					"bond_years": 0.0,
+					"injured_seasons": 0,
+					"injured_this_season": false,
+					"hatched_this_season": false,
+					"advance_insight_pp": 0.0,
+					"active_in_combat": false,
+					"nickname": "",
+				},
+				true
+			)
+			_db.put("people", rec)
+			spawned.append(rec)
+	return spawned
 
 
 ## Living World Tick Formulas D: splits [param pool_size] across [param sects] given per-sect demands via largest remainder.

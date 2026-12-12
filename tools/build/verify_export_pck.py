@@ -407,7 +407,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--pck", type=pathlib.Path, default=None, help="Explicit .pck path (default: <export-dir>/TenThousandDaos.pck)")
     parser.add_argument("--exe", type=pathlib.Path, default=None, help="Explicit .exe path (default: <export-dir>/TenThousandDaos.exe)")
     parser.add_argument("--expected-product", type=str, default="Ten Thousand Daos")
-    parser.add_argument("--expected-version", type=str, default="0.9.0")
+    parser.add_argument("--expected-version", type=str, default="1.0.0")
     parser.add_argument("--allow-unbranded", action="store_true", help="Downgrade missing rcedit PE branding strings to warnings")
     parser.add_argument("--json", action="store_true", help="Emit machine-readable JSON report")
     args = parser.parse_args(argv)

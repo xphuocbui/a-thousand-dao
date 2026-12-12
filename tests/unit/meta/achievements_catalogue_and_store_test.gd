@@ -43,7 +43,7 @@ const _EXPECTED_CATEGORIES: PackedStringArray = [
 ]
 
 const _EXPECTED_CATEGORY_COUNTS: Dictionary = {
-	"realms_roots": 11,
+	"realms_roots": 13,
 	"crafts_abode": 16,
 	"combat_rankings": 6,
 	"world_ties": 7,
@@ -247,9 +247,9 @@ func test_ac1_catalogue_40_badges_categories_legacy_ids_and_zero_rewards() -> vo
 		assert_eq(cid, _EXPECTED_CATEGORIES[i], "category %d matches canonical order" % i)
 		assert_true(str(c_entry.get("name", "")).strip_edges() != "", "category %s has non-empty name" % cid)
 
-	# 48 achievements with unique snake_case IDs and 11/16/6/7/4/4 category counts
+	# 50 achievements with unique snake_case IDs and 13/16/6/7/4/4 category counts (FP-61 added hoa_than_dai_vien_man; FP-73 added phi_thang_thuong_gioi)
 	var entries: Array = cat.get("achievements", [])
-	assert_eq(entries.size(), 48, "exactly 48 achievements")
+	assert_eq(entries.size(), 50, "exactly 50 achievements")
 
 	var snake_re := RegEx.new()
 	snake_re.compile("^[a-z][a-z0-9_]*$")

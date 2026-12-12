@@ -210,6 +210,9 @@ func generate_offer(
 			continue
 		if not Array(tpl.get("offer_kinds", [])).has(offer_kind):
 			continue
+		if bool(tpl.get("requires_sect_war", false)):
+			if offerer_sect_id == "" or not SectPolitics.is_sect_at_war(_db, offerer_sect_id):
+				continue
 		if not _matches_fact_kind(Array(tpl.get("fact_kinds", ["any"])), fact_kind):
 			continue
 		if not _matches_place_kind(Array(tpl.get("place_kinds", ["any"])), place_kind):

@@ -27,6 +27,7 @@ Exit codes: 0 ran; 1 a selftest case or a constant failed; 2 bad input.
 import argparse
 import copy
 import json
+import math
 import os
 import sys
 
@@ -167,9 +168,9 @@ TOP_KEYS = {"name", "realm", "layers", "crit", "n_body", "n_qi", "art_speed_pct"
             "x_soul", "tam_ma", "resist", "boss", "tags", "states", "techniques", "items", "reserved",
             "stack_eff", "stack_dur", "wards", "pierce_pct", "stage_mult", "tree_effects", "tree_lines_on_sheet",
             "counts", "stack_alias", "no_ward", "diagram_always", "phu_bao", "life",
-            "free_slots", "prep_choices", "alt_arts", "chosen_tag",
-            "_free_slots", "_body_l3_floor", "_unscoped_to_scope", "_body_as_L3", "_carried_ground", "_incomplete_sets",
-            "_disable_full_set", "_weapon_count", "_sword_count", "_qi_max_bonus_pct"}
+            "free_slots", "prep_choices", "alt_arts", "chosen_tag", "combat_belt", "side_trees",
+            "_free_slots", "_free_slots_cd_rules", "_body_l3_floor", "_unscoped_to_scope", "_body_as_L3", "_carried_ground", "_sky_array", "_incomplete_sets",
+            "_disable_full_set", "_weapon_count", "_sword_count", "_qi_max_bonus_pct", "_art_tag_grant"}
 FREE_SLOT_KINDS = {"talisman", "artifact_active", "escape", "pill", "feint", "palm"}
 WARD_KEYS = {"model", "payload", "drain_base", "ws_base", "we", "layers", "block", "shield_prep_pts"}
 BODY_KEYS = {"block", "resistance", "shield", "layers"}
@@ -179,7 +180,9 @@ ART_KEYS = {"id", "c_art", "cost_share", "cooldown", "element", "kind", "buff", 
             "escape", "movements", "movement_counter",
             "is_talisman", "talisman_tier", "talisman_stock", "talisman_ward_s", "talisman_ward_dur",
             "talisman_cleanse_share", "talisman_cleanse_curses", "talisman_template", "talisman_free_slot",
-            "talisman_cost_cd_mult", "free_slot_kind"}
+            "talisman_cost_cd_mult", "free_slot_kind",
+            "extra_elements", "is_common_rolled", "adapted_copy"}
+MAX_CTX_TAGS = 24
 CLEANSE_KEYS = {"per_pulse", "fee_share", "share"}
 KEYSTONES = {f for f in sim.Build.__dataclass_fields__ if f.startswith("k_")}
 CURSES = {"withering": "curse_wither", "stagnation": "curse_stagnate"}
@@ -211,7 +214,7 @@ def check_keys(d, allowed, where):
 #                                         Effects are listed as unmodelled (write an Effect into "effects" to run it).
 #                                         Item arts and the common arts of design/items/common-arts.json are also
 #                                         library arts.
-LIB_ART_KEYS = ART_KEYS - {"x", "_comment"}
+LIB_ART_KEYS = ART_KEYS - {"x", "_comment", "extra_elements", "is_common_rolled", "adapted_copy"}
 # How a Character's modifier keys reach a fight: one copy in assets/data/combat_engine.json CHARACTER_MODS, shared
 # with the Godot FighterCompiler (user decision 2026-11-14). Same tables as before, now read from the data:
 #   PASSIVE_MOD: GDD passive key -> (engine mod key, factor to the engine's unit)
@@ -230,6 +233,16 @@ STATIC = set(_CM["static"])
 EL_ID = ELEMENT_EN
 _LIB = {}
 _EFFLIB = {}
+_SIDE_TREES = None
+
+
+def side_trees_data():
+    """assets/data/dao_do_side_trees.json (Đạo Đồ Side-Trees, m2-gd-007)."""
+    global _SIDE_TREES
+    if _SIDE_TREES is None:
+        path = os.path.join(HERE, "..", "..", "..", "assets", "data", "dao_do_side_trees.json")
+        _SIDE_TREES = json.load(open(path, encoding="utf-8")) if os.path.exists(path) else {}
+    return _SIDE_TREES
 
 
 def effects_library():
@@ -341,14 +354,27 @@ def add_library_effect(name, d, effects, counters, unmod, who, worn, counts=None
         d["reserved"] = d.get("reserved", 0.0) + lib["reserve"]
     if isinstance(lib.get("free_slots"), dict):
         fs_acc = d.setdefault("_free_slots", {})
+        cd_rules = d.setdefault("_free_slots_cd_rules", {})
+        min_cd_rule = float(lib.get("free_slots_min_cd", 0.0) or 0.0)
         for fk, fv in lib["free_slots"].items():
-            fs_acc[str(fk)] = int(fs_acc.get(str(fk), 0)) + int(fv)
+            fks = str(fk)
+            cnt_f = int(fv)
+            fs_acc[fks] = int(fs_acc.get(fks, 0)) + cnt_f
+            if cnt_f > 0:
+                cd_rules.setdefault(fks, []).append({"count": cnt_f, "min_cd": min_cd_rule})
+    if isinstance(lib.get("art_tag_grant"), list):
+        atg = d.setdefault("_art_tag_grant", [])
+        for raw_rule in lib["art_tag_grant"]:
+            if isinstance(raw_rule, dict):
+                atg.append(copy.deepcopy(raw_rule))
     if lib.get("body_as_L3"):
         d["_body_as_L3"] = True
     if float(lib.get("unscoped_to_scope", 0.0) or 0.0) > 0.0:
         d["_unscoped_to_scope"] = float(lib["unscoped_to_scope"])
     if lib.get("carried_ground"):
         d["_carried_ground"] = True
+    if name == "The Sky Is Your Array":
+        d["_sky_array"] = True
     if lib.get("disable_full_set"):
         d["_disable_full_set"] = True
     if name == "Playing Past the Break":   # Effects rule 12 / carried-meter (Stage 6 b01): neutral fallback if unseeded
@@ -542,6 +568,234 @@ def root_gate(req, purity):
     return ""
 
 
+def _apply_art_tag_grants(d):
+    """Apply collected `art_tag_grant` rules (e.g. Petrified Heartwood, Gale-Edge Sword Heart) to arts & alt_arts."""
+    rules = d.pop("_art_tag_grant", None) or []
+    if not rules:
+        return
+    elem_valid = ELEMENTS - {""}
+
+    def _apply_list(art_list):
+        if not isinstance(art_list, list):
+            return
+        for a in art_list:
+            if not isinstance(a, dict):
+                continue
+            el = str(a.get("element", "") or "")
+            tags = list(a.get("tags") or [])
+            extra_els = list(a.get("extra_elements") or [])
+            changed = False
+            for rule in rules:
+                if not isinstance(rule, dict):
+                    continue
+                if_tag = str(rule.get("if_tag", "") or "")
+                if not if_tag:
+                    continue
+                if_el = str(ELEMENT_EN.get(if_tag, if_tag))
+                if not (el == if_tag or el == if_el or if_tag in tags):
+                    continue
+                for t_v in (rule.get("add_tags") or ()):
+                    ts = str(t_v)
+                    if not ts or ts in tags:
+                        continue
+                    if len(tags) >= MAX_CTX_TAGS:
+                        break
+                    tags.append(ts)
+                    changed = True
+                also_el = str(rule.get("also_element", "") or "")
+                if also_el and also_el not in elem_valid and also_el in ELEMENT_EN:
+                    also_el = str(ELEMENT_EN[also_el])
+                if also_el and also_el in elem_valid and also_el not in extra_els:
+                    extra_els.append(also_el)
+                    changed = True
+            if changed:
+                a["tags"] = tags
+                if extra_els:
+                    a["extra_elements"] = extra_els
+
+    _apply_list(d.get("arts"))
+    if isinstance(d.get("alt_arts"), list):
+        _apply_list(d["alt_arts"])
+
+
+def _resolve_side_tree_template(st_data, tkey, explicit_tid=""):
+    """Mirror SideTree.resolve_tech_template_id / resolve_item_template_id (side_tree.gd:36-100)."""
+    templates = st_data.get("templates") or {}
+    if explicit_tid and explicit_tid in templates:
+        return templates[explicit_tid]
+    if tkey in templates:
+        return templates[tkey]
+    if tkey.startswith("template:"):
+        return templates.get(tkey[9:])
+    if tkey.startswith("tech:"):
+        tid = tkey[5:]
+        bindings = st_data.get("tech_bindings") or {}
+        if tid in bindings and bindings[tid] in templates:
+            return templates[bindings[tid]]
+        tdef = (_LIB.get("techs") or {}).get(tid) or {}
+        if str(tdef.get("side_tree_template", "")) in templates:
+            return templates[str(tdef["side_tree_template"])]
+        if str(tdef.get("tech_kind", "main")) == "body" and "tech_body" in templates:
+            return templates["tech_body"]
+        for el in (tdef.get("names") or tdef.get("elements") or ()):
+            cand = "tech_" + str(el)
+            if cand in templates:
+                return templates[cand]
+        return templates.get("tech_general")
+    if tkey.startswith("item:"):
+        iid = tkey[5:]
+        ib = st_data.get("item_bindings") or {}
+        if iid in ib and ib[iid] in templates:
+            return templates[ib[iid]]
+        idef = (_LIB.get("items") or {}).get(iid) or {}
+        if str(idef.get("side_tree_template", "")) in templates:
+            return templates[str(idef["side_tree_template"])]
+        bmap = st_data.get("item_base_templates") or {}
+        btmpl = str(bmap.get(str(idef.get("base", "")), ""))
+        if btmpl in ("item_blade", "item_defence") and btmpl in templates:
+            return templates[btmpl]
+        fmap = st_data.get("item_family_templates") or {}
+        fam = str(idef.get("family", ""))
+        if fam and fam in fmap and fmap[fam] in templates:
+            return templates[fmap[fam]]
+        if btmpl and btmpl in templates:
+            return templates[btmpl]
+        return templates.get("item_vessel")
+    return None
+
+
+def _apply_side_trees(d, effects, unmod):
+    """Fold optional `side_trees` ranked node modifiers into build `d` and inline `effects`.
+
+    Accepts either:
+      - dict `{tree_key: {template_id?, ranks: {node_id: rank}} | {node_id: rank}}`
+      - list `[{id|key|template_id|template, ranks: {node_id: rank}}]`
+    Mirrors `SideTree` (`side_tree.gd`) and Web Planner `engine.js`.
+    """
+    raw = d.pop("side_trees", None)
+    if not raw:
+        return
+    st_data = side_trees_data()
+    if not st_data or not st_data.get("templates"):
+        return
+    entries = []
+    if isinstance(raw, dict):
+        for tk, val in raw.items():
+            if not isinstance(val, dict):
+                raise BadInput("side_trees[%r] must be an object" % (tk,))
+            if "ranks" in val and isinstance(val["ranks"], dict):
+                entries.append((str(tk), str(val.get("template_id") or val.get("template") or ""), val["ranks"]))
+            else:
+                entries.append((str(tk), str(val.get("template_id") or val.get("template") or ""), val))
+    elif isinstance(raw, list):
+        for idx, val in enumerate(raw):
+            if not isinstance(val, dict):
+                raise BadInput("side_trees[%d] must be an object" % idx)
+            tk = str(val.get("key") or val.get("id") or val.get("template_id") or val.get("template") or "")
+            explicit = str(val.get("template_id") or val.get("template") or "")
+            ranks = val.get("ranks") if isinstance(val.get("ranks"), dict) else {}
+            entries.append((tk, explicit, ranks))
+    else:
+        raise BadInput("side_trees must be an object or array")
+    for idx, (tk, explicit, ranks) in enumerate(entries):
+        tmpl = _resolve_side_tree_template(st_data, tk, explicit)
+        if not tmpl:
+            raise BadInput("side_trees: unknown tree/template %r" % (explicit or tk,))
+        nodes_by_id = {str(nd.get("id", "")): nd for nd in (tmpl.get("nodes") or []) if isinstance(nd, dict)}
+        mod_lines = []
+        for nid, raw_rk in ranks.items():
+            snid = str(nid)
+            if snid.startswith("__") or snid in ("template_id", "template", "ranks", "id", "key"):
+                continue
+            nd = nodes_by_id.get(snid)
+            if not nd:
+                raise BadInput("side_trees[%s]: unknown node %r in template %r" % (tk or tmpl.get("id"), snid, tmpl.get("id")))
+            max_rk = int(nd.get("max_rank", 1) or 1)
+            rk = max(0, min(max_rk, int(raw_rk or 0)))
+            if rk <= 0:
+                continue
+            for m in (nd.get("mods") or ()):
+                st_key = str(m.get("stat") or m.get("key") or "")
+                val = float(m.get("value", 0.0) or 0.0) * rk
+                if st_key and abs(val) > 1e-12:
+                    mod_lines.append({"key": st_key, "value": val, "scope": list(m.get("scope") or ())})
+        if mod_lines:
+            label = tk or str(tmpl.get("id", "st%d" % idx))
+            apply_static(d, mod_lines, "side_tree %s" % label, unmod)
+            ef = passive_effect({"id": label}, unmod, lines=mod_lines, what="side_tree", prefix="side_tree")
+            if ef:
+                effects.append(ef)
+
+
+def _apply_combat_belt(d, effects):
+    """Compile optional `combat_belt` pill spec (dict or list of dicts) into inline Effects.
+
+    Mirrors FighterCompiler._compile_single_belt_pill_entry() (fighter_compiler.gd:657-692):
+      - Slot 0 uses `burn_pill: {belt_effect, value}` (C++ single-use `s.belt_pill_used`).
+      - Slots >= 1 lower to native inline verbs (`heal`/`gain_qi`/`cleanse`/`shield`+`mod`) so
+        multi-slot belts (`free_slots.pill > 0`) are never blocked by `s.belt_pill_used`.
+      - Multi-slot belts gate every slot on `tag.belt_pill_cd == 0` and stamp a 3.0s `ground_tag`
+        cooldown so stacked pills cannot burst-burn on the same pulse.
+    """
+    raw_belt = d.get("combat_belt")
+    if not raw_belt:
+        return
+    entries = raw_belt if isinstance(raw_belt, list) else [raw_belt]
+    life_m = d.get("life") if isinstance(d.get("life"), dict) else {}
+    pill_pct = float(life_m.get("pill_effect_pct", 0.0) or 0.0)
+    have_ids = {str(e.get("id", "")) for e in effects if isinstance(e, dict)}
+    multi_slot = len(entries) > 1
+    for idx, entry in enumerate(entries):
+        if not isinstance(entry, dict):
+            raise BadInput("combat_belt[%d] must be an object" % idx)
+        spec = entry.get("combat_belt") if isinstance(entry.get("combat_belt"), dict) else entry
+        rid = str(entry.get("recipe_id") or entry.get("id") or "")
+        quality = int(entry.get("quality", 0) or 0)
+        epct = float(entry.get("pill_effect_pct", pill_pct) or 0.0)
+        try:
+            compiled = engine.compile_combat_belt_pill(spec, quality=quality, pill_effect_pct=epct, recipe_id=rid)
+        except engine.EngineError as exc:
+            raise BadInput("combat_belt[%d]: %s" % (idx, exc))
+        eff = copy.deepcopy(compiled["effect"])
+        eff_kind = str(compiled.get("effect_kind", "")).strip().lower()
+        eff_val = float(compiled.get("value", 0.0))
+        conds = list(eff.get("if") or [])
+        if multi_slot:
+            conds.append({"read": "tag.belt_pill_cd", "op": "==", "value": 0})
+        if idx > 0 and eff_kind == "soul_shield_pct":
+            conds.append({"read": "own.body_shield_share", "op": "<=", "value": 0.05})
+        eff["if"] = conds
+        if idx == 0 and eff_kind != "soul_shield_pct":
+            do_actions = list(eff.get("do") or [])
+        else:
+            if eff_kind == "heal_hp_pct":
+                do_actions = [{"heal": {"share": eff_val}}]
+            elif eff_kind == "gain_qi_pct":
+                do_actions = [{"gain_qi": {"share": eff_val}}]
+            elif eff_kind == "cleanse_debuffs":
+                do_actions = [{"cleanse": {"n": eff_val}}, {"cleanse": {"curses": 1}}]
+            elif eff_kind == "soul_shield_pct":
+                do_actions = [
+                    {"shield": {"body": eff_val}},
+                    {
+                        "mod": {
+                            "for": 8.0,
+                            "body_stops_soul": min(0.30, eff_val),
+                            "soul_res": float(int(math.floor(eff_val * 100.0 + 0.5))),
+                        }
+                    },
+                ]
+            else:
+                raise BadInput("combat_belt[%d]: unknown belt_effect %r" % (idx, eff_kind))
+        if multi_slot:
+            do_actions.append({"ground_tag": {"tag": "belt_pill_cd", "for": 3.0}})
+        eff["do"] = do_actions
+        if eff["id"] in have_ids:
+            eff["id"] = "%s#%d" % (eff["id"], idx + 1)
+        have_ids.add(eff["id"])
+        effects.append(eff)
+
+
 def _art_matches_free_slot_kind(a, kind):
     tags = a.get("tags", ()) or ()
     if kind == "talisman":
@@ -648,7 +902,10 @@ def _apply_unscoped_to_scope(effects, chosen_tag, factor):
 
 def expand_library(d):
     """Resolve {"lib": id} arts and "techniques" ids into plain build fields. Unknown ids are BadInput."""
-    has_track_c = bool(d.get("free_slots") or d.get("prep_choices") or d.get("alt_arts") or d.get("chosen_tag"))
+    has_track_c = bool(
+        d.get("free_slots") or d.get("prep_choices") or d.get("alt_arts") or d.get("chosen_tag")
+        or d.get("combat_belt") or d.get("side_trees")
+    )
     if not any(isinstance(a, dict) and "lib" in a for a in d.get("arts", [])) and not d.get("techniques") \
             and not d.get("tech_effects") and not d.get("items") and not d.get("tree_effects") and not has_track_c:
         return d
@@ -696,11 +953,13 @@ def expand_library(d):
         if not isinstance(d["free_slots"], dict):
             raise BadInput("free_slots must be an object")
         fs_acc = d.setdefault("_free_slots", {})
+        cd_rules = d.setdefault("_free_slots_cd_rules", {})
         for fk, fv in d["free_slots"].items():
             if fk not in FREE_SLOT_KINDS:
                 raise BadInput("free_slots: unknown kind %r" % (fk,))
             if int(fv) > 0:
                 fs_acc[fk] = int(fs_acc.get(fk, 0)) + int(fv)
+                cd_rules.setdefault(fk, []).append({"count": int(fv), "min_cd": 0.0})
     unmod = list(d.get("unmodelled", []))
     worn = list(d.get("items", []) or [])
     lib_done = set()
@@ -803,6 +1062,8 @@ def expand_library(d):
         lib_done.add(short)
         if not add_library_effect(short, d, effects, counters, unmod, "Đạo Đồ", worn, build_counts(d), lines=not on_sheet, states=states):
             unmod.append("Đạo Đồ Effect %s: not in assets/data/combat_effects.json (not run)" % ef)
+    if d.get("side_trees"):
+        _apply_side_trees(d, effects, unmod)
     pm = d.pop("_pool_more", {})
     pool_pct_qi = 0.0
     if isinstance(d.get("_pool_pct"), dict) and isinstance(d["_pool_pct"].get("n_qi"), (list, tuple)) and len(d["_pool_pct"]["n_qi"]) >= 2:
@@ -815,6 +1076,7 @@ def expand_library(d):
         alias = d.setdefault("stack_alias", {})
         for k, v in d.pop("_stack_alias").items():
             alias[k] = sorted(set(alias.get(k, [])) | set(v))
+    _apply_art_tag_grants(d)
     for tag in d.pop("_only_tag", []):
         kept = [a for a in d.get("arts", []) if tag in (a.get("tags", []) if isinstance(a, dict) else [])]
         if len(kept) < len(d.get("arts", [])):
@@ -827,6 +1089,8 @@ def expand_library(d):
             if lk not in life_m:
                 life_m[lk] = float(lv)
         d["life"] = life_m
+    if d.get("combat_belt"):
+        _apply_combat_belt(d, effects)
     if d.get("prep_choices"):
         _apply_prep_choices(d, effects, lib_done)
     uts = float(d.pop("_unscoped_to_scope", 0.0) or 0.0)
@@ -838,6 +1102,10 @@ def expand_library(d):
         pts_tbl = engine.K.get("body_as_l3_pts", (35.0, 50.0, 70.0, 95.0, 125.0))
         d["_body_l3_floor"] = float(pts_tbl[r_idx])
     d.pop("_carried_ground", None)
+    if d.pop("_sky_array", False):
+        life_m = dict(d.get("life") or {})
+        life_m["carried_ground_share"] = 1.0
+        d["life"] = life_m
     d["effects"], d["counters"], d["states"], d["unmodelled"] = effects, counters, states, unmod
     d.pop("_pool_pct", None)
     return d
@@ -1108,13 +1376,16 @@ def to_build(d, r, notes, who):
     arts = _compile_sim_arts(d.get("arts", []), "arts")
     slots = max(1, C["slots_by_realm"][r] + int(d.get("bonus_slots", 0)))
     fs_budgets = dict(d.get("_free_slots") or {})
+    fs_cd_rules = dict(d.get("_free_slots_cd_rules") or {})
     if isinstance(d.get("free_slots"), dict) and not d.get("_free_slots"):
         for fk, fv in d["free_slots"].items():
             if fk not in FREE_SLOT_KINDS:
                 raise BadInput("%s.free_slots: unknown kind %r" % (who, fk))
             if int(fv) > 0:
                 fs_budgets[fk] = int(fs_budgets.get(fk, 0)) + int(fv)
+                fs_cd_rules.setdefault(fk, []).append({"count": int(fv), "min_cd": 0.0})
     used_fs = {}
+    used_fs_cds = {}
     ord_arts = 0
     for a in d.get("arts", []):
         if isinstance(a, dict):
@@ -1131,8 +1402,31 @@ def to_build(d, r, notes, who):
                 if used_fs[fsk] > int(fs_budgets.get(fsk, 0)):
                     raise BadInput("%s: %d free_slot_kind=%s arts exceed budget %d"
                                    % (who, used_fs[fsk], fsk, int(fs_budgets.get(fsk, 0))))
+                used_fs_cds.setdefault(fsk, []).append(float(a.get("cooldown", 3.0)))
                 continue
         ord_arts += 1
+    # FP-14 / Council P1 #5: enforce free_slots_min_cd (parity with build_file_compiler.gd:1425-1451)
+    for fsk_cd, raw_cds in used_fs_cds.items():
+        cds_arr = sorted(float(x) for x in raw_cds)
+        rules_arr = list(fs_cd_rules.get(fsk_cd) or [])
+        thresholds = []
+        has_min_cd = False
+        for rr in rules_arr:
+            if isinstance(rr, dict):
+                rcnt = int(rr.get("count", 0))
+                rmin = float(rr.get("min_cd", 0.0) or 0.0)
+                if rmin > 0.0:
+                    has_min_cd = True
+                thresholds.extend([rmin] * max(0, rcnt))
+        if not has_min_cd or len(thresholds) < len(cds_arr):
+            continue
+        thresholds.sort()
+        for art_cd, req_cd in zip(cds_arr, thresholds):
+            if art_cd + 1e-6 < req_cd:
+                raise BadInput(
+                    "%s: free_slot_kind=%s art cooldown %.2f below free_slots_min_cd %.2f"
+                    % (who, fsk_cd, art_cd, req_cd)
+                )
     if ord_arts > slots:
         raise BadInput("%s: %d arts in %d slots (slots_by_realm + bonus_slots)" % (who, ord_arts, slots))
     kw["arts"] = arts
@@ -1172,6 +1466,9 @@ def to_build(d, r, notes, who):
         ea.talisman_free_slot = bool(a.get("talisman_free_slot", False))
         ea.talisman_cost_cd_mult = float(a.get("talisman_cost_cd_mult", 1.0))
         ea.free_slot_kind = str(a.get("free_slot_kind", "") or "")
+        ea.is_common_rolled = bool(a.get("is_common_rolled", False))
+        ea.adapted_copy = bool(a.get("adapted_copy", False))
+        ea.extra_elements = tuple(str(e) for e in (a.get("extra_elements") or ()) if str(e))
         if ea.soul_pct:
             ea.c = 0.0
 

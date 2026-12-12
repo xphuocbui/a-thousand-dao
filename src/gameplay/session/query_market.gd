@@ -5,6 +5,7 @@ extends RefCounted
 ## (ADR-0006, AC-GL-30) and zero back-references to [GameQuery] or [GameSession].
 
 const _QCommon := preload("res://src/gameplay/session/query_common.gd")
+const _PlantPlan := preload("res://src/gameplay/session/advisor_plant_plan.gd")
 const _MarketAppraisal := preload("res://src/gameplay/economy/market_appraisal.gd")
 const _MarketPavilion := preload("res://src/gameplay/economy/market_pavilion.gd")
 const _MarketEval := preload("res://src/gameplay/economy/market_eval.gd")
@@ -138,6 +139,115 @@ static func _is_item_already_learned(c: Character, it: Dictionary) -> bool:
 	return false
 
 
+static func _is_breakthrough_pill(gd: GameData, it: Dictionary) -> bool:
+	if str(it.get("kind", "")) != "pill":
+		return false
+	if bool(it.get("is_breakthrough", false)):
+		return true
+	if str(Dictionary(it.get("effect", {})).get("type", "")) == "breakthrough":
+		return true
+	var tpl: String = str(it.get("template", ""))
+	if tpl != "" and gd != null:
+		var rec: Dictionary = gd.recipe(tpl)
+		if not rec.is_empty():
+			if str(Dictionary(rec.get("effect", {})).get("type", "")) == "breakthrough":
+				return true
+			if Alchemy.is_breakthrough(rec):
+				return true
+	return false
+
+
+static func _collect_needed_herbs(s: Object, gd: GameData, c: Character) -> Dictionary:
+	var pp_set: Dictionary = {}
+	var rec_set: Dictionary = {}
+	if gd != null and c != null:
+		# Active Plant Plan herbs (pure read-only; zero DB/RNG mutations).
+		if s != null and s.get("field") != null and s.get("alchemy") != null:
+			var pp: Dictionary = _PlantPlan.plant_plan(s)
+			for raw_step in Array(pp.get("recommended_steps", [])):
+				if raw_step is Dictionary:
+					var sd: Dictionary = raw_step as Dictionary
+					for k in ["herb_id", "target_id"]:
+						var hv: String = str(sd.get(k, ""))
+						if hv != "":
+							pp_set[hv] = true
+			for raw_bs in Array(pp.get("blocked_seed_steps", [])):
+				if raw_bs is Dictionary:
+					var bh: String = str((raw_bs as Dictionary).get("herb_id", ""))
+					if bh != "":
+						pp_set[bh] = true
+			for raw_plot_sched in Array(pp.get("schedule", [])):
+				for raw_task in Array(raw_plot_sched):
+					if raw_task is Dictionary:
+						var td: Dictionary = raw_task as Dictionary
+						for k in ["herb", "item_id"]:
+							var tv: String = str(td.get(k, ""))
+							if tv != "":
+								pp_set[tv] = true
+			for raw_uh in Array(pp.get("unplantable_herbs", [])):
+				var uhs: String = str(raw_uh)
+				if uhs != "":
+					pp_set[uhs] = true
+			var plan_rid: String = str(pp.get("recipe_id", ""))
+			if plan_rid != "":
+				var plan_rec: Dictionary = gd.recipe(plan_rid)
+				for ing in Array(plan_rec.get("ingredients", [])):
+					if ing is Dictionary and Alchemy.is_herb_entry(ing as Dictionary):
+						var mh: String = str((ing as Dictionary).get("herb", ""))
+						if mh != "":
+							pp_set[mh] = true
+				var ing_plan: Dictionary = s.alchemy.find_ingredients(c, plan_rec)
+				for raw_pid in Array(ing_plan.get("items", [])):
+					var pid_s: String = str(raw_pid)
+					if pid_s != "":
+						pp_set[pid_s] = true
+		# Next-realm & breakthrough recipe main herbs.
+		if c.realm_index < gd.realms().size() - 1:
+			var next_req: Dictionary = Dictionary(gd.realm(c.realm_index + 1).get("entry_requirement", {}))
+			var next_tag: String = str(next_req.get("item_tag", ""))
+			if next_tag != "":
+				var next_rec: Dictionary = _PlantPlan.recipe_for_tag(gd, next_tag)
+				for ing in Array(next_rec.get("ingredients", [])):
+					if ing is Dictionary and Alchemy.is_herb_entry(ing as Dictionary):
+						var mh: String = str((ing as Dictionary).get("herb", ""))
+						if mh != "":
+							rec_set[mh] = true
+		for raw_r in gd.recipes():
+			if not (raw_r is Dictionary):
+				continue
+			var r: Dictionary = raw_r as Dictionary
+			if not Alchemy.is_breakthrough(r):
+				continue
+			for ing in Array(r.get("ingredients", [])):
+				if ing is Dictionary and Alchemy.is_herb_entry(ing as Dictionary):
+					var mh: String = str((ing as Dictionary).get("herb", ""))
+					if mh != "":
+						rec_set[mh] = true
+	var union_set: Dictionary = {}
+	var pp_herbs: Array[String] = []
+	for k in pp_set.keys():
+		var ks: String = str(k)
+		pp_herbs.append(ks)
+		union_set[ks] = true
+	pp_herbs.sort()
+	var rec_herbs: Array[String] = []
+	for k in rec_set.keys():
+		var ks: String = str(k)
+		rec_herbs.append(ks)
+		union_set[ks] = true
+	rec_herbs.sort()
+	var needed_herbs: Array[String] = []
+	for k in union_set.keys():
+		needed_herbs.append(str(k))
+	needed_herbs.sort()
+	return {
+		"plant_plan_herbs": pp_herbs,
+		"recipe_herbs": rec_herbs,
+		"needed_herbs": needed_herbs,
+		"needed_set": union_set,
+	}
+
+
 static func _base_item_row(s: Object, it: Dictionary, ectx: Dictionary, include_meta: bool = true) -> Dictionary:
 	var gd: GameData = s.gd
 	var text: String = s.items.describe(it)
@@ -242,6 +352,26 @@ static func market_view(s: Object, place_id: String = "") -> Dictionary:
 		buy_rows.append(row)
 
 	# 2. Tier-1 Sell & Tier-2 Pawn candidate rows from player's owned items
+	var needed_info: Dictionary = _collect_needed_herbs(s, gd, c)
+	var needed_set: Dictionary = Dictionary(needed_info.get("needed_set", {}))
+	var armed_belt_ids: Dictionary = {}
+	var fp_t: Variant = s.get("_fight_prep_talismans")
+	if fp_t is Dictionary:
+		var fp_dict: Dictionary = fp_t as Dictionary
+		var bp_single: Variant = fp_dict.get("combat_belt_pill", null)
+		if bp_single is Dictionary:
+			var bp_iid: String = str((bp_single as Dictionary).get("item_id", ""))
+			if bp_iid != "":
+				armed_belt_ids[bp_iid] = true
+		var bp_multi: Variant = fp_dict.get("combat_belt_pills", null)
+		if bp_multi is Array:
+			for raw_bp in bp_multi as Array:
+				if raw_bp is Dictionary:
+					var bp_id: String = str((raw_bp as Dictionary).get("item_id", ""))
+					if bp_id != "":
+						armed_belt_ids[bp_id] = true
+				elif raw_bp is String and str(raw_bp) != "":
+					armed_belt_ids[str(raw_bp)] = true
 	var sell_rows: Array = []
 	var pawn_rows: Array = []
 	for it in db.items_of(c.id):
@@ -251,6 +381,13 @@ static func market_view(s: Object, place_id: String = "") -> Dictionary:
 		var base_row: Dictionary = _base_item_row(s, it, ectx)
 		var is_t2: bool = _MarketAppraisal.is_non_fungible(gd, it)
 		var is_pb: bool = bool(it.get("is_phu_bao", false))
+		var is_bt: bool = _is_breakthrough_pill(gd, it)
+		var is_armed_belt: bool = armed_belt_ids.has(iid)
+		var tpl_s: String = str(it.get("template", ""))
+		var is_rec_needed: bool = (
+			str(it.get("kind", "")) == "herb"
+			and (needed_set.has(iid) or (tpl_s != "" and needed_set.has(tpl_s)))
+		)
 		var vchk: Dictionary = s.market.validate_outbound_item(c, eff_pid, iid, true)
 		var bd_sell: Breakdown = s.market.sell_price_breakdown(c, sh, it, eff_pid)
 		var srow: Dictionary = base_row.duplicate(false)
@@ -262,6 +399,10 @@ static func market_view(s: Object, place_id: String = "") -> Dictionary:
 					"breakdown": bd_sell.to_dict(),
 					"is_non_fungible": is_t2,
 					"is_phu_bao": is_pb,
+					"is_breakthrough": is_bt,
+					"armed_combat_belt": is_armed_belt,
+					"reserved": bool(it.get("reserved", false)) or is_armed_belt,
+					"recipe_needed": is_rec_needed,
 					"outbound_ok": bool(vchk.get("ok", false)),
 					"outbound_reason": str(vchk.get("reason", "")),
 					"outbound_message": str(vchk.get("message", "")),
@@ -383,6 +524,9 @@ static func market_view(s: Object, place_id: String = "") -> Dictionary:
 			"pool_start_of_season": float(pstat.pool_start_of_season),
 			"buy": buy_rows,
 			"sell": sell_rows,
+			"plant_plan_herbs": needed_info.get("plant_plan_herbs", []),
+			"recipe_herbs": needed_info.get("recipe_herbs", []),
+			"needed_herbs": needed_info.get("needed_herbs", []),
 			"pavilion":
 			{
 				"showcase_slot_max": _MarketPavilion.max_showcase_slots_for_kind(gd, pkind),

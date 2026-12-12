@@ -2669,6 +2669,17 @@ static func usable_in_fight(
 	return mini(maxi(0, owned_talisman_qty(db, owner_id, template_id, tier)), fight_stock_cap(sheet, gd))
 
 
+## Per-fight free stock uses per slotted combat talisman (FP-13: Thousand Talismans keystone grants 2 free uses).
+static func free_uses_per_talisman(c: Character, gd: GameData) -> int:
+	if c == null or gd == null or not gd.registry.has_file("dao_do_map"):
+		return 0
+	var tree: DaoDoTree = DaoDoTree.load_map(gd)
+	for ef in tree.held_effects(c):
+		if str(ef).split(" (")[0] == "Thousand Talismans":
+			return 2
+	return 0
+
+
 ## Maps a human/GDD default guard string into engine condition dictionaries.
 static func parse_default_guard(guard_text: String) -> Array:
 	var s: String = guard_text.strip_edges().to_lower()
@@ -3255,12 +3266,18 @@ static func settle_post_fight(
 			var f2: bool = bool(u2.get("free_slot", false))
 			return (not f1 and f2) if f1 != f2 else int(u1.get("slot", 0)) < int(u2.get("slot", 0))
 	)
+	var free_uses: int = free_uses_per_talisman(c, gd)
 	for u in usages:
 		var fired_n: int = int(u.get("fired", 0))
 		if fired_n <= 0:
 			continue
+		var free_n: int = mini(fired_n, free_uses)
+		if free_n > 0:
+			out["kept_count"] = int(out["kept_count"]) + free_n
+			out["free_uses_count"] = int(out.get("free_uses_count", 0)) + free_n
+		var billable_n: int = maxi(0, fired_n - free_n)
 		var unkept: int = 0
-		for _fi in fired_n:
+		for _fi in billable_n:
 			if roll_keep(sheet, gd, rng):
 				out["kept_count"] = int(out["kept_count"]) + 1
 			else:

@@ -5,12 +5,41 @@ extends RefCounted
 ## Extracted collaborator behind [GameSession]. Zero back-references to [GameSession].
 
 const _MarketAuctions := preload("res://src/gameplay/economy/market_auctions.gd")
+## Celebratory Ascension Karma bonus awarded in uncheated Fated Continue-mode lives on `Phi Thăng`.
+const ASCENSION_KARMA_BONUS := 25
+
+
+static func _format_ascended_epitaph(name_s: String, realm_s: String, age_n: int, clock_s: String) -> String:
+	var key := &"ui.succession.ascended_epitaph"
+	var dom: TranslationDomain = TranslationServer.get_or_add_domain(&"game_ui")
+	if dom != null:
+		var tr_s: String = String(dom.translate(key))
+		if tr_s != "" and tr_s != String(key):
+			return (
+				tr_s.replace("{p0}", name_s)
+				.replace("{p1}", realm_s)
+				.replace("{p2}", str(age_n))
+				.replace("{p3}", clock_s)
+			)
+	var want_vi: bool = TranslationServer.get_locale().to_lower().replace("-", "_").begins_with("vi")
+	if want_vi:
+		return (
+			"%s, bậc %s, ở tuổi %d vào %s đã phá toái hư không phi thăng Thượng Giới, để lại truyền thuyết bất hủ khắp đại lục."
+			% [name_s, realm_s, age_n, clock_s]
+		)
+	return (
+		"%s, %s, shattered the mortal firmament at age %d in %s and ascended to the Upper Realm, leaving an undying legend across the continent."
+		% [name_s, realm_s, age_n, clock_s]
+	)
 
 
 ## Ends the active life, settles estate/companions/ties, records Codex life, and emits `life_ended`.
 static func end_life(s: Object, cause: String, killer_id: String = "", cause_key: String = "") -> void:
 	if s.life_over:
 		return
+	var is_ascended: bool = cause == "ascended"
+	if is_ascended and s.player != null:
+		s.player.player_milestones["ascended_upper_realm"] = true
 	s.life_over = true
 	s._finish_ratings(false)
 	s._last_death_player_id = s.player.id
@@ -21,6 +50,8 @@ static func end_life(s: Object, cause: String, killer_id: String = "", cause_key
 	_snapshot_pre_death_ties(s)
 
 	s.sync_player()
+	if is_ascended and s.has_method("_check_achievements"):
+		s._check_achievements()
 	var p_rec: Dictionary = s.db.get_record("people", s.player.id)
 	# Cancel sealing escrow & pending auction lots strictly BEFORE purse settlement and death loot.
 	s._cancel_sealing_job_on_death(p_rec)
@@ -50,9 +81,53 @@ static func end_life(s: Object, cause: String, killer_id: String = "", cause_key
 	if str(home_d.get("qi", {}).get("abode", {}).get("owner", "")) == s.player.id:
 		CaveAbode.ruin(home_d)
 	GreatProjects.on_player_death(s.gd, s.db, s.player.id, s.player.home_id)
-	if s.ticker != null:
+	if s.ticker != null and not is_ascended:
 		s.ticker.bereave_close_ties(p_rec, s.year, s.season)
-	var death_eid: String = s._log("player_death", {"a": s.player.id, "cause": cause})
+	var death_eid: String = ""
+	if is_ascended:
+		var has_asc_log: bool = false
+		for ev in s.db.events_of(s.player.id):
+			if (
+				ev is Dictionary
+				and str((ev as Dictionary).get("type", "")) == "player_ascended"
+				and int((ev as Dictionary).get("year", -1)) == s.year
+			):
+				has_asc_log = true
+				death_eid = str((ev as Dictionary).get("id", ""))
+				break
+		if not has_asc_log:
+			var pl_rec_a: Dictionary = s.db.get_record("places", s.player.location_id)
+			var pl_name_a: String = str(pl_rec_a.get("name", s.player.location_id)) if not pl_rec_a.is_empty() else s.player.location_id
+			var asc_p := {
+				"actor": s.player.name,
+				"actor_id": s.player.id,
+				"place": pl_name_a,
+				"place_id": s.player.location_id,
+				"year": s.year,
+				"season": s.season,
+			}
+			death_eid = s.db.log_event(
+				s.year,
+				s.season,
+				"player_ascended",
+				"Năm %d, %s phá toái hư không phía trên %s, phi thăng Thượng Giới trong ánh hào quang vạn trượng." % [s.year, s.player.name, pl_name_a],
+				[s.player.id],
+				[s.player.location_id] if s.player.location_id != "" else [],
+				[],
+				{
+					"news": true,
+					"newsworthy": true,
+					"ascended": true,
+					"text_key": "history.player_ascended",
+					"text_params": asc_p,
+				}
+			)
+			var asc_ev_r: Dictionary = s.db.get_record("events", death_eid)
+			if not asc_ev_r.is_empty():
+				asc_ev_r["text_key"] = "history.player_ascended"
+				asc_ev_r["text_params"] = asc_p.duplicate(true)
+	else:
+		death_eid = s._log("player_death", {"a": s.player.id, "cause": cause})
 	InteractionService.on_player_death(s.db, s.player.id, s.year, s.season)
 	if s.quests != null:
 		s.quests.on_player_death(s.player, s.year, s.season, {"season_idx": s.season_index()})
@@ -83,7 +158,7 @@ static func end_life(s: Object, cause: String, killer_id: String = "", cause_key
 				"dead": s.player.id,
 				"killer": killer_id,
 				"known": killer_id != "",
-				"cause": cause_key if cause_key != "" else "death",
+				"cause": "ascended" if is_ascended else (cause_key if cause_key != "" else "death"),
 				"place": s.player.location_id,
 				"event": death_eid,
 			}
@@ -91,25 +166,30 @@ static func end_life(s: Object, cause: String, killer_id: String = "", cause_key
 	)
 	TieTick.run(s.gd, s.db, s.season_index())
 
-	var facts: String = (
-		"%s, %s, died at age %d in %s. Linh căn: %s. Cause: %s. Notable events: %s"
-		% [
-			s.player.name,
-			s.gd.realm_label(s.player.realm_index, s.player.stage),
-			int(s.player.age),
-			s.clock_label(),
-			s.player.linh_can.describe(s.gd),
-			cause,
-			"; ".join(s.db.events_of(s.player.id).slice(-8).map(func(e): return str(e.text)))
-		]
-	)
-	s.epitaph_text = s.narrator.epitaph(facts).text
+	var realm_lbl_end: String = s.gd.realm_label(s.player.realm_index, s.player.stage)
+	if is_ascended:
+		s.epitaph_text = _format_ascended_epitaph(s.player.name, realm_lbl_end, int(s.player.age), s.clock_label())
+	else:
+		var facts: String = (
+			"%s, %s, died at age %d in %s. Linh căn: %s. Cause: %s. Notable events: %s"
+			% [
+				s.player.name,
+				realm_lbl_end,
+				int(s.player.age),
+				s.clock_label(),
+				s.player.linh_can.describe(s.gd),
+				cause,
+				"; ".join(s.db.events_of(s.player.id).slice(-8).map(func(e): return str(e.text)))
+			]
+		)
+		s.epitaph_text = s.narrator.epitaph(facts).text
 	s.sync_player()
 	if s.codex != null:
 		s.codex.record_life(s, cause, s.playthrough_mode, s.playthrough_id)
 
+	var asc_karma_bonus: int = 0
 	if is_continue:
-		s._last_death_karma_earned = KarmicRules.karma_earned(
+		var base_karma: int = KarmicRules.karma_earned(
 			s.gd,
 			s.playthrough_mode,
 			s.player.birth_mode,
@@ -119,6 +199,9 @@ static func end_life(s: Object, cause: String, killer_id: String = "", cause_key
 			s.start_realm_this_life,
 			s.k_new_this_life
 		)
+		if is_ascended and s.player.birth_mode == "thien_dinh" and not s.cheated:
+			asc_karma_bonus = ASCENSION_KARMA_BONUS
+		s._last_death_karma_earned = base_karma + asc_karma_bonus
 		s.karma += s._last_death_karma_earned
 		s.playthrough_status = KarmicRules.STATUS_SUCCESSION
 	else:
@@ -127,9 +210,11 @@ static func end_life(s: Object, cause: String, killer_id: String = "", cause_key
 
 	var summary := {
 		"name": s.player.name,
-		"realm": s.gd.realm_label(s.player.realm_index, s.player.stage),
+		"realm": realm_lbl_end,
 		"age": s.player.age,
 		"cause": cause,
+		"ascended": is_ascended,
+		"ascension_karma_bonus": asc_karma_bonus,
 		"mode": s.playthrough_mode,
 		"status": s.playthrough_status,
 		"karma": s.karma,
@@ -150,9 +235,19 @@ static func succession_options(s: Object) -> Dictionary:
 	)
 	var l_cost: int = KarmicRules.lineage_cost(s.gd)
 	var total_perks: int = ProgressionEdges.perks(s.gd).size()
+	var end_cause: String = str(s.player.death_cause) if s.player != null else ""
+	var is_asc: bool = end_cause == "ascended"
+	var asc_bonus: int = (
+		ASCENSION_KARMA_BONUS
+		if (is_asc and s.player != null and s.player.birth_mode == "thien_dinh" and not s.cheated)
+		else 0
+	)
 	return {
 		"status": s.playthrough_status,
 		"mode": s.playthrough_mode,
+		"cause": end_cause,
+		"ascended": is_asc,
+		"ascension_karma_bonus": asc_bonus,
 		"epitaph": s.epitaph_text,
 		"karma": s.karma,
 		"karma_earned": s._last_death_karma_earned,

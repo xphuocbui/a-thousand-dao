@@ -83,6 +83,10 @@ static func stage_cost(c: Character, gd: GameData) -> float:
 	return Ladder.stage_total_cost(gd, c.realm_index, c.stage)
 
 
+## Milestone key recorded in [member Character.player_milestones] upon reaching the Lv 110 Hóa Thần cap (FP-61).
+const PINNACLE_MILESTONE := "hoa_than_pinnacle_110"
+
+
 ## True at the top of the ladder: level_cap reached, no next realm, the bar stops.
 static func is_capped(c: Character, gd: GameData) -> bool:
 	return c.level >= int(gd.ladder().level_cap)
@@ -100,17 +104,22 @@ static func at_bottleneck(c: Character, gd: GameData) -> bool:
 
 ## Adds cultivation base, climbing levels; surplus carries over, and anything past a full bar
 static func add_tu_vi(c: Character, gd: GameData, amount: float) -> Dictionary:
+	var was_capped: bool = is_capped(c, gd)
 	var out := {
 		"gained": amount,
 		"levels": 0,
 		"stages": 0,
 		"tree_points": 0,
 		"bottleneck": false,
+		"capped": was_capped,
+		"reached_pinnacle": false,
 		"wasted": 0.0,
 		"levels_gained": [],
 		"stages_reached": []
 	}
-	if is_capped(c, gd):
+	if was_capped:
+		if not bool(c.player_milestones.get(PINNACLE_MILESTONE, false)):
+			c.player_milestones[PINNACLE_MILESTONE] = true
 		out.wasted = maxf(amount, 0.0)
 		return out
 	c.tu_vi += maxf(amount, 0.0)
@@ -131,7 +140,13 @@ static func add_tu_vi(c: Character, gd: GameData, amount: float) -> Dictionary:
 			break
 		c.tu_vi -= cost
 		_climb(c, gd, c.level + 1, out)
+	var now_capped: bool = is_capped(c, gd)
 	out.bottleneck = at_bottleneck(c, gd)
+	out.capped = now_capped
+	if now_capped:
+		if not bool(c.player_milestones.get(PINNACLE_MILESTONE, false)):
+			c.player_milestones[PINNACLE_MILESTONE] = true
+		out.reached_pinnacle = not was_capped
 	return out
 
 
@@ -150,6 +165,8 @@ static func _climb(c: Character, gd: GameData, level: int, out: Dictionary) -> v
 		c.tree_points += points
 		out.tree_points += points
 		out.levels_gained.append(level)
+	if is_capped(c, gd):
+		c.player_milestones[PINNACLE_MILESTONE] = true
 
 
 ## The lifespan bonus on its curve (Character Stats Formulas I; the curve replaced the ceiling 2026-11-10):

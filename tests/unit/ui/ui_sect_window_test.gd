@@ -154,9 +154,9 @@ func test_your_place_colors_met_jade_unmet_cinnabar_and_accents_current_rank() -
 	var r1: Label = _find(w, "GateRow_1") as Label
 	var r2: Label = _find(w, "GateRow_2") as Label
 	assert_true(r0 != null and r1 != null and r2 != null, "gate rows exist")
-	assert_eq(r0.get_theme_color(&"font_color"), Color("#1F6B3A"), "met realm row uses high-contrast jade ink")
-	assert_eq(r1.get_theme_color(&"font_color"), Color("#84191B"), "unmet contribution row uses cinnabar on parchment")
-	assert_eq(r2.get_theme_color(&"font_color"), Color("#1F6B3A"), "met standing row uses high-contrast jade ink")
+	assert_eq(r0.get_theme_color(&"font_color"), RosewoodTheme.polarity_color(true, "paper"), "met realm row uses high-contrast jade ink")
+	assert_eq(r1.get_theme_color(&"font_color"), RosewoodTheme.polarity_color(false, "paper"), "unmet contribution row uses cinnabar on parchment")
+	assert_eq(r2.get_theme_color(&"font_color"), RosewoodTheme.polarity_color(true, "paper"), "met standing row uses high-contrast jade ink")
 	var pill: PanelContainer = _find(w, "CurrentRankPill") as PanelContainer
 	var cur: Label = _find(w, "CurrentRankLabel") as Label
 	assert_true(pill != null and cur != null, "current rank gets an accented ladder pill")

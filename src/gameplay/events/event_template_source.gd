@@ -821,7 +821,57 @@ func eligible_weight_npc(t: Dictionary, env: Dictionary, npc_rec: Dictionary) ->
 			if not _EventConditions.evaluate(cond_v as Dictionary, env, _gd, _db):
 				return 0.0
 	var w: float = _EventConditions.effective_weight(t, env, _gd, _db)
+	if w <= 0.0:
+		return 0.0
+	if _is_pulse_record(t):
+		w *= realm_relevance_mult(template_realm_min(t, _gd), int(npc_rec.get("realm_index", 0)))
 	return w if w > 0.0 else 0.0
+
+
+## Extracts the effective minimum realm index gated by template [param t] across both legacy
+## [code]requires_realm_min[/code] and [code]conditions[/code] ([code]realm_min[/code] / [code]all[/code]).
+static func template_realm_min(t: Dictionary, gd: GameData = null) -> int:
+	var best: int = int(t.get("requires_realm_min", 0))
+	var cond_v: Variant = t.get("conditions", null)
+	if cond_v is Dictionary:
+		best = maxi(best, _cond_realm_min(cond_v as Dictionary, gd))
+	return best
+
+
+static func _cond_realm_min(c: Dictionary, gd: GameData) -> int:
+	if c.is_empty():
+		return 0
+	var ctype: String = str(c.get("type", ""))
+	if ctype == "realm_min":
+		var scope_s: String = str(c.get("scope", "root"))
+		if scope_s == "root" or scope_s == "player":
+			return _EventConditions._realm_idx(gd, c.get("value", 0))
+		return 0
+	if ctype == "all":
+		var best: int = 0
+		for item in Array(c.get("items", c.get("conditions", []))):
+			if item is Dictionary:
+				best = maxi(best, _cond_realm_min(item as Dictionary, gd))
+		return best
+	return 0
+
+
+## Realm-relevance pulse weight multiplier (FP-60): keeps high-realm cultivators (Kết Đan,
+## Nguyên Anh, Hóa Thần) strongly preferring realm-appropriate pulses instead of rolling
+## Luyện Khí starter pulses constantly, while keeping lower-realm pulses reachable.
+static func realm_relevance_mult(req_realm: int, actor_realm: int) -> float:
+	if actor_realm <= 0:
+		return 1.0
+	if actor_realm == 1:
+		return 1.4 if req_realm >= 1 else 1.0
+	var gap: int = actor_realm - req_realm
+	if gap <= 0:
+		return 2.5
+	if gap == 1:
+		return 1.5
+	if gap == 2:
+		return 0.55
+	return 0.25
 
 
 ## Builds an [EventConditions] evaluation environment dictionary from an [EventContext] [param ctx]
@@ -995,6 +1045,14 @@ func eligible_weight(t: Dictionary, ctx: Dictionary, env: Dictionary, ptype: Str
 		and not bool(Dictionary(ctx.get("player", {})).get("at_bottleneck", false))
 	):
 		return 0.0
+	if bool(t.get("requires_capped", false)):
+		var root_d: Dictionary = Dictionary(env.get("root", {}))
+		var pl_d: Dictionary = Dictionary(ctx.get("player", {}))
+		var lv_now: int = int(pl_d.get("level", root_d.get("level", 0)))
+		var lv_cap: int = int(_gd.ladder().get("level_cap", 110)) if _gd != null else 110
+		var pm_d: Dictionary = Dictionary(root_d.get("player_milestones", {}))
+		if lv_now < lv_cap and not bool(pm_d.get(CultivationRules.PINNACLE_MILESTONE, false)):
+			return 0.0
 	if (
 		float(t.get("requires_tam_ma", 0))
 		> float(Dictionary(ctx.get("player", {})).get("tam_ma", Dictionary(env.get("root", {})).get("tam_ma", 0.0)))
@@ -1009,6 +1067,8 @@ func eligible_weight(t: Dictionary, ctx: Dictionary, env: Dictionary, ptype: Str
 		if not _EventConditions.evaluate(t.conditions as Dictionary, env, _gd, _db):
 			return 0.0
 	var w: float = _EventConditions.effective_weight(t, env, _gd, _db)
+	if w > 0.0 and _is_pulse_record(t):
+		w *= realm_relevance_mult(template_realm_min(t, _gd), realm_idx)
 	return w if w > 0.0 else 0.0
 
 
@@ -1710,6 +1770,14 @@ func _build_subs(
 	var npc_name: String = str(npc.get("name", ""))
 	var other_id: String = npc_id
 	var other_rec: Dictionary = npc
+	# Hooks that name a subject person (on_known_death: the deceased) render {other} as that person even when the
+	# template binds no NPC or spawns a new one as {npc} (FP-01).
+	var subject_id: String = str(ctx.get("subject_other_id", ""))
+	if story_rec.is_empty() and subject_id != "" and subject_id != npc_id and _db != null:
+		var subject_rec: Dictionary = _db.peek_record("people", subject_id)
+		if not subject_rec.is_empty():
+			other_id = subject_id
+			other_rec = subject_rec
 	if not story_rec.is_empty():
 		var story_other_id: String = str(Dictionary(story_rec.get("scopes", {})).get("other", ""))
 		if story_other_id != "" and story_other_id != npc_id and _db != null:
@@ -1779,9 +1847,12 @@ func _templates_with_id(template_id: String) -> Array:
 
 
 func _pick_weighted(pool: Array, env: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
+	var actor_realm: int = int(Dictionary(env.get("root", {})).get("realm_index", 0))
 	var weighted: Array = []
 	for t in pool:
 		var w: float = _EventConditions.effective_weight(t, env, _gd, _db)
+		if w > 0.0 and t is Dictionary and _is_pulse_record(t as Dictionary):
+			w *= realm_relevance_mult(template_realm_min(t as Dictionary, _gd), actor_realm)
 		if w > 0.0:
 			weighted.append({"rec": t, "weight": w})
 	if weighted.is_empty():
@@ -1857,7 +1928,13 @@ func _bind_npc(spec: Dictionary, ctx: Dictionary, rng: RandomNumberGenerator, bo
 			if bound_npc_id == "":
 				return "!"
 			var brec: Dictionary = _db.peek_record("people", bound_npc_id)
-			if brec.is_empty() or not bool(brec.get("alive", false)) or str(brec.get("id", "")) == root_id:
+			# on_known_death (FP-01): the hook names its deceased subject, who may be bound although no longer alive.
+			var dead_ok: bool = bound_npc_id == str(ctx.get("subject_other_id", ""))
+			if (
+				brec.is_empty()
+				or (not dead_ok and not bool(brec.get("alive", false)))
+				or str(brec.get("id", "")) == root_id
+			):
 				return "!"
 			return bound_npc_id
 		"new":

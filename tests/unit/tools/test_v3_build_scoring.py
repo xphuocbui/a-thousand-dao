@@ -451,7 +451,7 @@ class TestV31BuildScoring(unittest.TestCase):
             ("van_nhan_huong", "high", "HONEST", "COMBAT"),          # Rescued from P0 trap by B5->B14 Aloud-Verse Chime, lifted to high/HONEST by sitting-cloud-canon fix
             ("giai_van_tieu", "high", "HONEST", "COMBAT"),        # Rescued by D3 bonded Post-Bird Flock; stage hierarchy alignment lifted solid -> high (craft=7.03)
             ("sam_van_nuong", "high", "HONEST", "COMBAT"),        # Rescued by 0.1 cung bow + Sprint 4 Lane 3 dead notable swap (solid -> high)
-            ("co_ky_am", "high", "HONEST", "COMBAT"),             # Stage hierarchy alignment restored fair s0 peer comparison (partial/UNDERSTATURED -> high/HONEST, craft=7.92)
+            ("co_ky_am", "partial", "UNDERSTATURED", "COMBAT"),   # Post-0.45x opening-CD Elo recalibration (9388f50ff) shifted eff_elo_pct 36.0% -> 31.7% (craft=7.78, syn=8.43, P0=0, P1=0)
             ("khang_thien_chuy", "apex", "HONEST", "ARTISAN"),    # Lifted to apex by Sprint 2C D14 Ash-Sealed Cooling Poultice
             ("doi_liet_cuong", "apex", "HONEST", "COMBAT"),       # Rescued by 0.3 + E6 dead-mod cleanup
         ]
