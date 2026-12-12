@@ -409,7 +409,7 @@
     if (
       global.SITE_CONFIG &&
       global.SITE_CONFIG.hasPortraitThumbs === true &&
-      /^portraits\/(cast|tribulation)\/.+\.webp$/i.test(clean)
+      /^portraits\/(cast|tribulation|beasts)\/.+\.webp$/i.test(clean)
     ) {
       return mediaUrl(clean.replace(/^portraits\//i, "portraits/thumbs/"));
     }

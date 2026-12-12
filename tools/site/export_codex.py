@@ -1950,7 +1950,7 @@ def build_codex_data() -> dict[str, Any]:
             "home_name": home_name,
             "tags": list(b.get("tags") or []),
             "appearance": str(b.get("appearance") or ""),
-            "portrait": verify_icon(f"portraits/cast/{bid}.webp"),
+            "portrait": verify_icon(f"portraits/cast/{bid}.webp") or verify_icon(f"portraits/beasts/{bid}.webp"),
         })
 
     insects_out: list[dict[str, Any]] = []

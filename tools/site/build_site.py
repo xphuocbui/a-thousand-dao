@@ -150,7 +150,11 @@ WEB_OPT_PORTRAIT_WEBP_METHOD: int = 5
 WEB_OPT_PORTRAIT_RETINA_MAX_SIZE: tuple[int, int] = (768, 1152)
 WEB_OPT_PORTRAIT_THUMB_MAX_SIZE: tuple[int, int] = (320, 480)
 WEB_OPT_PORTRAIT_THUMB_QUALITY: int = 78
-WEB_OPT_PORTRAIT_THUMB_PREFIXES: tuple[str, ...] = ("portraits/cast/", "portraits/tribulation/")
+WEB_OPT_PORTRAIT_THUMB_PREFIXES: tuple[str, ...] = (
+    "portraits/cast/",
+    "portraits/tribulation/",
+    "portraits/beasts/",
+)
 WEB_OPT_PLACE_BANNER_QUALITY: int = 82
 WEB_OPT_PLACE_BANNER_WEBP_METHOD: int = 5
 WEB_OPT_PLACE_BANNER_MAX_SIZE: tuple[int, int] = (1280, 720)
@@ -1041,7 +1045,7 @@ def classify_media_for_web_optimize(rel: str, fullres_portraits: set[str]) -> st
         return "place_banner"
 
     # Portraits: Tribulation bosses & Tier-A / Apex / Spirit Beast stay native fullres; Tier-B/C retina 768x1152
-    if rel_norm.startswith("portraits/tribulation/") and ext == ".webp":
+    if (rel_norm.startswith("portraits/tribulation/") or rel_norm.startswith("portraits/beasts/")) and ext == ".webp":
         return "portrait_fullres"
     if rel_norm.startswith("portraits/cast/") and ext == ".webp":
         if rel_norm in fullres_portraits:

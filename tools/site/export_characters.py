@@ -1552,8 +1552,10 @@ def build_datasets(repo_root: Path = REPO_ROOT) -> tuple[dict[str, Any], dict[st
             paired_living_ids.add(a_id)
             paired_living_ids.add(b_id)
 
-    # Pre-scan assets/portraits/cast/ for base and multi-phase portrait variants (<cid>.webp, <cid>__p1.webp, ...)
+    # Pre-scan assets/portraits/cast/ (and fallback assets/portraits/beasts/ for named beasts)
+    # for base and multi-phase portrait variants (<cid>.webp, <cid>__p1.webp, ...)
     portraits_dir = repo_root / "assets" / "portraits" / "cast"
+    beast_portraits_dir = repo_root / "assets" / "portraits" / "beasts"
     portrait_variants_by_cid: dict[str, list[tuple[str, str]]] = {}
     if portraits_dir.is_dir():
         for fp in sorted(portraits_dir.glob("*.webp")):
@@ -1563,11 +1565,22 @@ def build_datasets(repo_root: Path = REPO_ROOT) -> tuple[dict[str, Any], dict[st
                 portrait_variants_by_cid.setdefault(base_cid, []).append((phase, f"portraits/cast/{fp.name}"))
             else:
                 portrait_variants_by_cid.setdefault(stem, []).append(("p0", f"portraits/cast/{fp.name}"))
+    if beast_portraits_dir.is_dir():
+        for fp in sorted(beast_portraits_dir.glob("*.webp")):
+            stem = fp.stem
+            if stem.startswith("family_"):
+                continue
+            if stem not in portrait_variants_by_cid:
+                portrait_variants_by_cid[stem] = [("p0", f"portraits/beasts/{fp.name}")]
     for plist in portrait_variants_by_cid.values():
         plist.sort(key=_portrait_phase_sort_key)
 
     def resolve_portrait(cid: str) -> dict[str, Any]:
         exists, rel = asset_rel(f"portraits/cast/{cid}.webp", repo_root)
+        if not exists:
+            b_exists, b_rel = asset_rel(f"portraits/beasts/{cid}.webp", repo_root)
+            if b_exists:
+                exists, rel = b_exists, b_rel
         return {
             "has_file": exists,
             "path": rel,
@@ -2842,8 +2855,8 @@ def run_selftest(
 
         if c["portrait"]["has_file"]:
             rel = str(c["portrait"]["path"])
-            if rel.startswith("assets/") or not rel.startswith("portraits/cast/"):
-                errors.append(f"{cid}: portrait path should be relative to assets/ (portraits/cast/...), got {rel}")
+            if rel.startswith("assets/") or not (rel.startswith("portraits/cast/") or rel.startswith("portraits/beasts/")):
+                errors.append(f"{cid}: portrait path should be relative to assets/ (portraits/cast/... or portraits/beasts/...), got {rel}")
             elif (repo_root / "assets" / rel).is_file():
                 portrait_on_disk += 1
             else:
@@ -2868,8 +2881,8 @@ def run_selftest(
                     if not isinstance(p_entry.get(req_k), str) or not p_entry[req_k]:
                         errors.append(f"{cid}: portraits[{p_idx}].{req_k} must be non-empty str")
                 prel = str(p_entry.get("path") or "")
-                if prel.startswith("assets/") or not prel.startswith("portraits/cast/"):
-                    errors.append(f"{cid}: portraits[{p_idx}].path must be relative to assets/ (portraits/cast/...), got {prel}")
+                if prel.startswith("assets/") or not (prel.startswith("portraits/cast/") or prel.startswith("portraits/beasts/")):
+                    errors.append(f"{cid}: portraits[{p_idx}].path must be relative to assets/ (portraits/cast/... or portraits/beasts/...), got {prel}")
                 elif not (repo_root / "assets" / prel).is_file():
                     errors.append(f"{cid}: portraits[{p_idx}] missing on disk at assets/{prel}")
 
