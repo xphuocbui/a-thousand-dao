@@ -26,14 +26,32 @@ var fires := {"A": {}, "B": {}}
 var cooldowns := {"A": {}, "B": {}}
 ## Per side: true if the fighter carries any Soul art (drives E16 parallel Soul Integrity bar).
 var has_soul_art := {"A": false, "B": false}
+## Per side: true if native `LK_RHYTHM` rows were logged for this side.
+var has_rhythm_rows := {"A": false, "B": false}
+## True when the fight log contains any native `LK_RHYTHM` row (disables client-side guessed Composed timer).
+var any_rhythm_rows: bool = false
+## Per side: exact Qi exhaustion timestamp in ms (`-1` if sustained throughout).
+var dry_at_ms := {"A": -1, "B": -1}
+## Per side: first `LK_FATIGUE` timestamp in ms (`-1` if no fatigue ticks occurred).
+var fatigue_start_ms := {"A": -1, "B": -1}
+## Sorted timestamps (ms) of major combat beats (art casts, act transitions, ward breaks, rhythm shifts, KO) for Auto-Pace.
+var major_event_times_ms: PackedFloat64Array = PackedFloat64Array()
 
 
 ## Builds the model from [param fight] (a practice_fight result).
 static func from_fight(fight: Dictionary) -> FightPlayback:
 	var p := FightPlayback.new()
 	p.rows = Array(fight.get("rows", []))
+	var autopsy: Dictionary = Dictionary(fight.get("autopsy_summary", fight.get("autopsy", {})))
 	for side in ["A", "B"]:
-		var info: Dictionary = fight.get("a" if side == "A" else "b", {})
+		var side_l: String = side.to_lower()
+		var info: Dictionary = fight.get(side_l, {})
+		var end_d: Dictionary = Dictionary(fight.get(side_l + "_end", {}))
+		var aut_side: Dictionary = Dictionary(autopsy.get(side_l, {}))
+		var dry_v: int = int(aut_side.get("dry_at_ms", end_d.get("dry_at_ms", -1)))
+		if side == "A" and dry_v < 0 and autopsy.has("dry_at_ms"):
+			dry_v = int(autopsy.get("dry_at_ms", -1))
+		p.dry_at_ms[side] = dry_v
 		if bool(info.get("has_soul_art", false)):
 			p.has_soul_art[side] = true
 		for art in Array(info.get("arts", [])):
@@ -51,20 +69,54 @@ static func from_fight(fight: Dictionary) -> FightPlayback:
 				var cid: String = str((comp as Dictionary).get("id", (comp as Dictionary).get("comp_id", "")))
 				if cid != "":
 					p.cooldowns[side][cid] = float((comp as Dictionary).get("cd", 1.0))
+	var major_set: Dictionary = {}
+	var seen_fatigue := {"A": false, "B": false}
 	for r in p.rows:
-		p.end_ms = maxi(p.end_ms, int(r.t_ms))
+		var tm_i: int = int(r.t_ms)
+		var kind_s: String = str(r.kind)
+		var side_s: String = str(r.side)
+		p.end_ms = maxi(p.end_ms, tm_i)
 		for reading in hp_qi(r):
 			p.max_hp[reading[0]] = maxf(float(p.max_hp[reading[0]]), float(reading[1]))
 			p.max_qi[reading[0]] = maxf(float(p.max_qi[reading[0]]), float(reading[2]))
-		if str(r.kind) == "art":
-			var list: Array = p.fires[str(r.side)].get(str(r.art), [])
-			list.append(int(r.t_ms))
-			p.fires[str(r.side)][str(r.art)] = list
-		elif str(r.kind) == "hit" and str(r.get("hit_kind", "")) == "companion":
+		if kind_s == "art":
+			var list: Array = p.fires[side_s].get(str(r.art), [])
+			list.append(tm_i)
+			p.fires[side_s][str(r.art)] = list
+			major_set[tm_i] = true
+		elif kind_s == "hit" and str(r.get("hit_kind", "")) == "companion":
 			var ckey: String = str(r.art) if str(r.art) != "" else "companion"
-			var clist: Array = p.fires[str(r.side)].get(ckey, [])
-			clist.append(int(r.t_ms))
-			p.fires[str(r.side)][ckey] = clist
+			var clist: Array = p.fires[side_s].get(ckey, [])
+			clist.append(tm_i)
+			p.fires[side_s][ckey] = clist
+		elif kind_s == "rhythm":
+			if side_s in ["A", "B"]:
+				p.has_rhythm_rows[side_s] = true
+			p.any_rhythm_rows = true
+			major_set[tm_i] = true
+		elif kind_s == "fatigue":
+			if side_s in ["A", "B"] and not bool(seen_fatigue[side_s]):
+				seen_fatigue[side_s] = true
+				p.fatigue_start_ms[side_s] = tm_i
+				major_set[tm_i] = true
+		elif kind_s in [
+			"pb_start", "pb_interrupt", "talisman", "ward_break", "ward_shatter",
+			"cull", "down", "escape", "empower", "tribulation", "tribulation_strike"
+		]:
+			major_set[tm_i] = true
+	for side in ["A", "B"]:
+		var d_ms: int = int(p.dry_at_ms.get(side, -1))
+		if d_ms >= 0:
+			major_set[d_ms] = true
+	for act_ev in FightHudTelegraphs.derive_act_transitions(fight, p.rows):
+		var act_t: int = int(round(float(act_ev.get("t_ms", -1.0))))
+		if act_t >= 0:
+			major_set[act_t] = true
+	var m_keys: Array = major_set.keys()
+	m_keys.sort()
+	p.major_event_times_ms = PackedFloat64Array()
+	for mk in m_keys:
+		p.major_event_times_ms.append(float(mk))
 	return p
 
 
@@ -112,6 +164,35 @@ func charge(side: String, art_id: String, t: float) -> float:
 	return clampf((t - last) / maxf(1.0, span), 0.0, 1.0)
 
 
+## Returns the deterministic Auto-Pace speed multiplier at playback time [param t_ms]:
+## cruises at [param quiet_speed] (default `2.5x`) during quiet intervals and smoothly eases to
+## [param action_speed] (default `1.0x`) around major casts and act transitions.
+func recommended_pace(
+	t_ms: float,
+	quiet_speed: float = 2.5,
+	action_speed: float = 1.0,
+	lead_ms: float = 350.0,
+	trail_ms: float = 650.0,
+	ramp_ms: float = 400.0
+) -> float:
+	if major_event_times_ms.is_empty():
+		return quiet_speed
+	var min_dist: float = INF
+	for ev_t in major_event_times_ms:
+		if t_ms >= ev_t - lead_ms and t_ms <= ev_t + trail_ms:
+			return action_speed
+		var d: float = (ev_t - lead_ms) - t_ms if t_ms < ev_t - lead_ms else t_ms - (ev_t + trail_ms)
+		if d < min_dist:
+			min_dist = d
+		if ev_t - lead_ms > t_ms + ramp_ms:
+			break
+	if min_dist >= ramp_ms or ramp_ms <= 0.001:
+		return quiet_speed
+	var u: float = clampf(min_dist / ramp_ms, 0.0, 1.0)
+	var smooth: float = u * u * (3.0 - 2.0 * u)
+	return lerpf(action_speed, quiet_speed, smooth)
+
+
 ## The state at playback time [param t] (ms): per side health, linh lực, down, each art's tally, stacks, statuses,
 ## fired Effects; the pulse count; the log rows up to t; and the recent hits, ticks, feeds and fires within
 ## [param recent_ms] for floating numbers, link lines and flashes.
@@ -124,6 +205,14 @@ func state_at(t: float, recent_ms: float = 900.0) -> Dictionary:
 			"soul_share": 1.0,
 			"dealt_soul": bool(has_soul_art.get(side, false)),
 			"last_act_ms": 0.0,
+			"rhythm_state": "neutral",
+			"rhythm_since_ms": 0.0,
+			"rhythm_native": any_rhythm_rows or bool(has_rhythm_rows.get(side, false)),
+			"art_holds": {},
+			"fatigue_ticks": 0,
+			"fatigue_total": 0.0,
+			"fatigue_start_ms": -1.0,
+			"evades": 0,
 			"counters": {},
 			"bind_flame_mode": "",
 			"held_rest_until_ms": -1.0,
@@ -202,13 +291,52 @@ func state_at(t: float, recent_ms: float = 900.0) -> Dictionary:
 				if side == "A":
 					pulses += 1
 			"art":
-				var a: Dictionary = _art(sides[side], str(r.art))
+				var aid_fired: String = str(r.art)
+				var a: Dictionary = _art(sides[side], aid_fired)
 				a.count += 1
 				a.empowered = false
 				if side in ["A", "B"]:
 					sides[side].last_act_ms = tm
-					if str(r.art) == "the-held-rest":
+					(sides[side].art_holds as Dictionary).erase(aid_fired)
+					if aid_fired == "the-held-rest":
 						sides[side].held_rest_until_ms = maxf(float(sides[side].held_rest_until_ms), tm + 2000.0)
+			"rhythm":
+				if side in ["A", "B"]:
+					var rname: String = str(r.get("art", "")).strip_edges().to_lower()
+					if rname == "" and v.size() > 0:
+						var rcode: int = int(round(float(v[0])))
+						rname = "composed" if rcode == 2 else ("pressing" if rcode == 1 else "neutral")
+					if rname in ["composed", "pressing", "neutral"]:
+						sides[side].rhythm_state = rname
+						sides[side].rhythm_since_ms = tm
+						sides[side].rhythm_native = true
+			"miss":
+				if side in ["A", "B"]:
+					var miss_aid: String = str(r.get("art", ""))
+					var miss_rsn: String = str(r.get("hit_kind", "")).strip_edges().to_lower()
+					if miss_aid != "" and miss_rsn != "":
+						sides[side].art_holds[miss_aid] = {
+							"reason": miss_rsn,
+							"t_ms": tm,
+							"count": int(v[0]) if v.size() > 0 else 1,
+						}
+			"fatigue":
+				if side in ["A", "B"]:
+					var f_dmg: float = float(v[0]) if v.size() > 0 else 0.0
+					if v.size() >= 2:
+						sides[side].hp = maxf(0.0, float(v[1]))
+					sides[side].fatigue_ticks = int(sides[side].fatigue_ticks) + 1
+					sides[side].fatigue_total = (
+						float(v[2]) if v.size() >= 3 else (float(sides[side].fatigue_total) + f_dmg)
+					)
+					if float(sides[side].fatigue_start_ms) < 0.0:
+						sides[side].fatigue_start_ms = tm
+			"evade":
+				var ev_s: String = str(r.get("other", "")).to_upper()
+				if not (ev_s in ["A", "B"]):
+					ev_s = side
+				if ev_s in ["A", "B"]:
+					sides[ev_s].evades = int(sides[ev_s].evades) + 1
 			"hit":
 				var hkind: String = str(r.get("hit_kind", ""))
 				var key: String = str(r.art) if str(r.art) != "" else ("companion" if hkind == "companion" else "basic")
@@ -332,3 +460,277 @@ static func _totals(batches: Array, t: float) -> Dictionary:
 		cur.until = -1.0 if float(b.until) < 0.0 or float(cur.until) < 0.0 else maxf(float(cur.until), float(b.until))
 		out[str(b.el)] = cur
 	return out
+
+
+## Computes sorted per-art Damage Dealt, Incoming Damage Taken, and Qi Spent breakdowns for the
+## 2-Tab Post-Fight Autopsy Scorecard (`fight_screen.gd`). Honors explicit breakdown arrays on
+## `autopsy_summary` / `autopsy` if provided, otherwise aggregates deterministically from `rows`.
+static func compute_autopsy_breakdowns(fight: Dictionary, loc_override: Loc = null) -> Dictionary:
+	var dealt_map: Dictionary = {}
+	var incoming_map: Dictionary = {}
+	var qi_map: Dictionary = {}
+	var names_a: Dictionary = _art_name_map(Dictionary(fight.get("a", {})))
+	var names_b: Dictionary = _art_name_map(Dictionary(fight.get("b", {})))
+	var pools_a: Dictionary = _art_pool_map(Dictionary(fight.get("a", {})))
+	var autopsy: Dictionary = Dictionary(fight.get("autopsy_summary", fight.get("autopsy", {})))
+
+	for raw_r in Array(fight.get("rows", [])):
+		if not (raw_r is Dictionary):
+			continue
+		var r: Dictionary = raw_r as Dictionary
+		var kind: String = str(r.get("kind", "")).to_lower()
+		var side: String = str(r.get("side", "")).to_upper()
+		var other: String = str(r.get("other", "")).to_upper()
+		var aid: String = str(r.get("art", ""))
+		var hk: String = str(r.get("hit_kind", "")).to_lower()
+		var vals: Array = Array(r.get("values", []))
+
+		if kind == "art" and side == "A":
+			var cost: float = float(vals[0]) if vals.size() > 0 else 0.0
+			var pool_s: String = str(pools_a.get(aid, "qi"))
+			if cost > 0.0 and pool_s == "qi":
+				var qkey: String = aid if aid != "" else "art"
+				_accum_breakdown(qi_map, qkey, str(names_a.get(aid, FightLog.humanize_id(qkey))), cost)
+		elif kind == "fatigue" and side == "A":
+			var fdmg: float = float(vals[0]) if vals.size() > 0 else 0.0
+			if fdmg > 0.0:
+				var fat_lbl: String = FightHudTelegraphs.tr_hud(loc_override, "ui.fight.autopsy_fatigue", "Fatigue")
+				_accum_breakdown(incoming_map, "fatigue", fat_lbl, fdmg)
+		else:
+			var d_amt: float = FightLog.dealt(r)
+			if d_amt <= 0.0:
+				continue
+			var tgt: String = foe_of(side)
+			if kind in ["tick", "soul"] and other in ["A", "B"]:
+				tgt = other
+			if side == "A" and tgt == "B":
+				var dk: String = _source_key(kind, aid, hk)
+				var dn: String = _source_label(kind, aid, hk, names_a)
+				_accum_breakdown(dealt_map, dk, dn, d_amt)
+			elif tgt == "A":
+				var ik: String = _source_key(kind, aid, hk)
+				var iname: String = _source_label(kind, aid, hk, names_b if side == "B" else names_a)
+				_accum_breakdown(incoming_map, ik, iname, d_amt)
+
+	var aut_a: Dictionary = Dictionary(autopsy.get("a", {}))
+	var a_end: Dictionary = Dictionary(fight.get("a_end", {}))
+	var ward_paid_v: float = float(aut_a.get("ward_paid", autopsy.get("ward_paid", a_end.get("ward_paid", 0.0))))
+	var ward_drain_v: float = float(aut_a.get("ward_drain", autopsy.get("ward_drain", 0.0)))
+	var ward_qi: float = float(autopsy.get("ward_qi_spent", maxf(ward_paid_v, ward_drain_v)))
+	if ward_qi > 0.01:
+		var ward_lbl: String = FightHudTelegraphs.tr_hud(loc_override, "ui.fight.ward", "Ward")
+		_accum_breakdown(qi_map, "__ward__", ward_lbl, ward_qi)
+
+	var dealt_list: Array[Dictionary] = _finalize_breakdown(
+		dealt_map, Array(autopsy.get("per_art_damage", []))
+	)
+	var incoming_list: Array[Dictionary] = _finalize_breakdown(
+		incoming_map, Array(autopsy.get("per_art_incoming", []))
+	)
+	var qi_list: Array[Dictionary] = _finalize_breakdown(
+		qi_map, Array(autopsy.get("per_art_qi", []))
+	)
+	return {
+		"dealt": dealt_list,
+		"incoming": incoming_list,
+		"qi_spent": qi_list,
+		"totals": {
+			"dealt": _sum_rows(dealt_list),
+			"incoming": _sum_rows(incoming_list),
+			"qi_spent": _sum_rows(qi_list),
+		},
+	}
+
+
+## Collects sorted Missed-Cast Jump entries for [param side] from `art_miss_summary`, `autopsy_summary`,
+## and raw `miss` rows: `[{art_id, art_name, first_t_ms, first_reason, total_count, by_reason}]`.
+static func collect_missed_casts(fight: Dictionary, side: String = "A") -> Array[Dictionary]:
+	var side_u: String = side.strip_edges().to_upper()
+	var side_l: String = side_u.to_lower()
+	var names: Dictionary = _art_name_map(Dictionary(fight.get(side_l, {})))
+	var by_art: Dictionary = {}
+
+	var autopsy: Dictionary = Dictionary(fight.get("autopsy_summary", fight.get("autopsy", {})))
+	var raw_ams: Variant = fight.get("art_miss_summary", autopsy.get("art_miss_summary", {}))
+	var side_ams: Dictionary = {}
+	if raw_ams is Dictionary:
+		var d_ams: Dictionary = raw_ams as Dictionary
+		if d_ams.has(side_u) and d_ams[side_u] is Dictionary:
+			side_ams = d_ams[side_u] as Dictionary
+		elif d_ams.has(side_l) and d_ams[side_l] is Dictionary:
+			side_ams = d_ams[side_l] as Dictionary
+
+	for raw_aid in side_ams.keys():
+		var aid: String = str(raw_aid)
+		var ent_v: Variant = side_ams[raw_aid]
+		if not (ent_v is Dictionary):
+			continue
+		var ent: Dictionary = ent_v as Dictionary
+		var ft: int = int(ent.get("first_t_ms", ent.get("t_ms", -1)))
+		if ft < 0:
+			continue
+		var br: Dictionary = Dictionary(ent.get("by_reason", {})).duplicate(true)
+		var tot: int = 0
+		for rk in br.keys():
+			tot += int(br[rk])
+		tot = maxi(tot, int(ent.get("count", 1)))
+		var rsn: String = str(ent.get("first_reason", ent.get("reason", "")))
+		if rsn == "" and not br.is_empty():
+			rsn = str(br.keys()[0])
+		by_art[aid] = {
+			"art_id": aid,
+			"art_name": str(names.get(aid, FightLog.humanize_id(aid))),
+			"first_t_ms": ft,
+			"first_reason": rsn,
+			"total_count": maxi(1, tot),
+			"by_reason": br,
+		}
+
+	if by_art.is_empty():
+		var first_m: Dictionary = Dictionary(
+			Dictionary(autopsy.get(side_l, {})).get("first_missed_art", autopsy.get("first_missed_art", {}))
+		)
+		var fm_aid: String = str(first_m.get("art_id", ""))
+		var fm_t: int = int(first_m.get("t_ms", first_m.get("first_t_ms", -1)))
+		if fm_aid != "" and fm_t >= 0:
+			var fm_rsn: String = str(first_m.get("reason", first_m.get("first_reason", "")))
+			var fm_cnt: int = maxi(1, int(first_m.get("count", 1)))
+			by_art[fm_aid] = {
+				"art_id": fm_aid,
+				"art_name": str(first_m.get("art_name", names.get(fm_aid, FightLog.humanize_id(fm_aid)))),
+				"first_t_ms": fm_t,
+				"first_reason": fm_rsn,
+				"total_count": fm_cnt,
+				"by_reason": {fm_rsn: fm_cnt} if fm_rsn != "" else {},
+			}
+
+	# Supplement with raw LK_MISS rows if any art wasn't already listed
+	for raw_r in Array(fight.get("rows", [])):
+		if not (raw_r is Dictionary):
+			continue
+		var r: Dictionary = raw_r as Dictionary
+		if str(r.get("kind", "")).to_lower() != "miss" or str(r.get("side", "")).to_upper() != side_u:
+			continue
+		var aid_r: String = str(r.get("art", ""))
+		if aid_r == "":
+			continue
+		var t_r: int = int(r.get("t_ms", 0))
+		var rsn_r: String = str(r.get("hit_kind", "")).strip_edges().to_lower()
+		var vals_r: Array = Array(r.get("values", []))
+		var cnt_r: int = maxi(1, int(vals_r[0])) if not vals_r.is_empty() else 1
+		if not by_art.has(aid_r):
+			by_art[aid_r] = {
+				"art_id": aid_r,
+				"art_name": str(names.get(aid_r, FightLog.humanize_id(aid_r))),
+				"first_t_ms": t_r,
+				"first_reason": rsn_r,
+				"total_count": cnt_r,
+				"by_reason": {rsn_r: cnt_r} if rsn_r != "" else {},
+			}
+
+	var out: Array[Dictionary] = []
+	for k in by_art.keys():
+		out.append(by_art[k] as Dictionary)
+	out.sort_custom(
+		func(a: Dictionary, b: Dictionary) -> bool:
+			var ta: int = int(a.get("first_t_ms", 0))
+			var tb: int = int(b.get("first_t_ms", 0))
+			return ta < tb if ta != tb else str(a.get("art_id", "")) < str(b.get("art_id", ""))
+	)
+	return out
+
+
+static func _art_name_map(side_info: Dictionary) -> Dictionary:
+	var out: Dictionary = {}
+	for raw_a in Array(side_info.get("arts", [])):
+		if raw_a is Dictionary:
+			var ad: Dictionary = raw_a as Dictionary
+			var aid: String = str(ad.get("id", ""))
+			if aid != "":
+				var nm: String = str(ad.get("name", "")).strip_edges()
+				out[aid] = nm if nm != "" else FightLog.humanize_id(aid)
+	for raw_c in Array(side_info.get("companions", [])):
+		if raw_c is Dictionary:
+			var cd: Dictionary = raw_c as Dictionary
+			var cid: String = str(cd.get("id", cd.get("comp_id", "")))
+			if cid != "":
+				var cnm: String = str(cd.get("name", "")).strip_edges()
+				out[cid] = cnm if cnm != "" else FightLog.humanize_id(cid)
+	return out
+
+
+static func _art_pool_map(side_info: Dictionary) -> Dictionary:
+	var out: Dictionary = {}
+	for raw_a in Array(side_info.get("arts", [])):
+		if raw_a is Dictionary:
+			var ad: Dictionary = raw_a as Dictionary
+			var aid: String = str(ad.get("id", ""))
+			if aid != "":
+				out[aid] = str(ad.get("pool", "qi"))
+	return out
+
+
+static func _source_key(kind: String, aid: String, hk: String) -> String:
+	if kind == "hit":
+		if aid != "":
+			return aid
+		return hk if hk != "" else "basic"
+	return "%s:%s" % [kind, aid] if aid != "" else kind
+
+
+static func _source_label(kind: String, aid: String, hk: String, names: Dictionary) -> String:
+	if aid != "" and names.has(aid):
+		return str(names[aid])
+	if kind == "hit":
+		if aid != "":
+			return FightLog.humanize_id(aid)
+		return FightLog.humanize_id(hk if hk != "" else "basic")
+	return FightLog.humanize_id(aid if aid != "" else kind)
+
+
+static func _accum_breakdown(bucket: Dictionary, key: String, label: String, amt: float) -> void:
+	if bucket.has(key):
+		var cur: Dictionary = bucket[key] as Dictionary
+		cur["amount"] = float(cur["amount"]) + amt
+		cur["count"] = int(cur["count"]) + 1
+	else:
+		bucket[key] = {"id": key, "name": label, "amount": amt, "count": 1}
+
+
+static func _finalize_breakdown(bucket: Dictionary, explicit_rows: Array) -> Array[Dictionary]:
+	var items: Array[Dictionary] = []
+	if not explicit_rows.is_empty():
+		for raw_e in explicit_rows:
+			if raw_e is Dictionary:
+				var ed: Dictionary = raw_e as Dictionary
+				var amt: float = float(ed.get("amount", ed.get("value", ed.get("damage", ed.get("qi", 0.0)))))
+				if amt > 0.0:
+					var eid: String = str(ed.get("id", ed.get("art_id", "")))
+					items.append({
+						"id": eid,
+						"name": str(ed.get("name", FightLog.humanize_id(eid))),
+						"amount": amt,
+						"count": int(ed.get("count", 1)),
+					})
+	else:
+		for k in bucket.keys():
+			var d: Dictionary = bucket[k] as Dictionary
+			if float(d.get("amount", 0.0)) > 0.0:
+				items.append(d)
+	items.sort_custom(
+		func(a: Dictionary, b: Dictionary) -> bool:
+			var aa: float = float(a.get("amount", 0.0))
+			var bb: float = float(b.get("amount", 0.0))
+			return aa > bb if not is_equal_approx(aa, bb) else str(a.get("id", "")) < str(b.get("id", ""))
+	)
+	var total: float = _sum_rows(items)
+	for it in items:
+		it["share"] = (float(it.get("amount", 0.0)) / total) if total > 0.0 else 0.0
+	return items
+
+
+static func _sum_rows(items: Array[Dictionary]) -> float:
+	var s: float = 0.0
+	for it in items:
+		s += float(it.get("amount", 0.0))
+	return s

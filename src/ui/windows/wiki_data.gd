@@ -49,8 +49,8 @@ const SUPPLEMENTAL_GUIDES := [
 	{
 		"id": "dao_do_respec",
 		"title": "Đạo Đồ Leaf Respec (Tẩy Mạch)",
-		"summary": "Refund outer leaf nodes on your Đạo Đồ or Side-Trees using a Tẩy Tủy Đan or Spirit Stones.",
-		"body": "Outer leaf nodes on the Đạo Đồ and technique or artifact Side-Trees can be refunded without disconnecting the rest of your path. Spend either 1× Tẩy Tủy Đan (Marrow-Cleansing Pill) or [[linh_thach|spirit stones]] to reclaim the point and re-route your build.",
+		"summary": "Refund outer leaf nodes, prunable subtrees, Side-Tree ranks, Cluster Masteries, or Way nodes using Tẩy Mạch Đan or Spirit Stones.",
+		"body": "Outer leaf nodes and prunable subtrees on the Đạo Đồ, technique or artifact Side-Trees, Cluster Masteries, and within-Way leaf nodes can be refunded without disconnecting the rest of your path. Spend Tẩy Mạch Đan (Meridian-Cleansing Pill; 1× per leaf or 1–3× for a subtree) or [[linh_thach|spirit stones]] to reclaim your points and re-route your build. Tẩy Tủy Đan is reserved strictly for spiritual root purity.",
 	},
 	{
 		"id": "alchemy_spirit_fields",
@@ -82,8 +82,8 @@ const SUPPLEMENTAL_TERMS := [
 	{
 		"id": "tay_mach",
 		"title": "Meridian Cleansing / Leaf Respec (Tẩy Mạch)",
-		"summary": "Refunding an outer leaf node on the Đạo Đồ or a Side-Tree.",
-		"body": "Refund any outer leaf node without breaking tree connectivity by paying 1× Tẩy Tủy Đan or [[linh_thach|spirit stones]].",
+		"summary": "Refunding a connectivity-safe leaf node, subtree, Side-Tree rank, Cluster Mastery, or Way node.",
+		"body": "Refund any outer leaf node, prunable subtree, Side-Tree rank, Cluster Mastery, or within-Way leaf node without breaking tree connectivity by paying Tẩy Mạch Đan (Meridian-Cleansing Pill) or [[linh_thach|spirit stones]].",
 	},
 	{
 		"id": "linh_dien",

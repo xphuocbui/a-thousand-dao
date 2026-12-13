@@ -229,6 +229,24 @@ static func build_header(
 		Control.SIZE_SHRINK_BEGIN,
 		Control.SIZE_SHRINK_CENTER
 	)
+	var hdr_rhythm: String = str(card.get("rhythm_state", "")).strip_edges().to_lower()
+	var hdr_composed: bool = bool(card.get("composed", false)) or hdr_rhythm == "composed"
+	var hdr_pressing: bool = (bool(card.get("pressing", false)) or hdr_rhythm == "pressing") and not hdr_composed
+	if hdr_composed or hdr_pressing:
+		var crest_col: Color = (
+			(FightHudTelegraphs.COL_JADE_CB if cb else FightHudTelegraphs.COL_JADE)
+			if hdr_composed
+			else (FightHudTelegraphs.COL_PRESSING_CB if cb else FightHudTelegraphs.COL_PRESSING)
+		)
+		var crest_txt: String = (
+			FightHudTelegraphs.tr_hud(loc_override, "ui.fight_hud.composed_crest", "COMPOSED")
+			if hdr_composed
+			else FightHudTelegraphs.tr_hud(loc_override, "ui.fight_hud.pressing_crest", "PRESSING")
+		)
+		var crest_pill := _make_telegraph_pill(crest_txt, crest_col, "FighterRhythmCrest")
+		crest_pill.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		crest_pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		name_row.add_child(crest_pill)
 	var way_dict: Dictionary = _resolve_primary_way(card)
 	var realm_str: String = str(card.get("realm", "")).strip_edges()
 	if realm_str != "" or not way_dict.is_empty():
@@ -573,12 +591,14 @@ static func _build_vitals_grid(
 static func _build_live_telegraphs_section(
 	card: Dictionary, width: float, cb: bool, loc_override: Loc = null
 ) -> PanelContainer:
-	var composed: bool = bool(card.get("composed", false))
+	var rhythm_s: String = str(card.get("rhythm_state", "")).strip_edges().to_lower()
+	var composed: bool = bool(card.get("composed", false)) or rhythm_s == "composed"
+	var pressing: bool = (bool(card.get("pressing", false)) or rhythm_s == "pressing") and not composed
 	var stances: Array = Array(card.get("active_stances", []))
 	var bind_mode: String = str(card.get("bind_flame_mode", "")).strip_edges().to_lower()
 	var held_rest: bool = bool(card.get("held_rest", false))
 	var ward_intents: Array = Array(card.get("ward_intents", []))
-	if not composed and stances.is_empty() and bind_mode == "" and not held_rest and ward_intents.is_empty():
+	if not composed and not pressing and stances.is_empty() and bind_mode == "" and not held_rest and ward_intents.is_empty():
 		return null
 	var sb := _W.sb(PARCHMENT_STRIP, DIVIDER_SEPIA, 1, 3, 8, 5)
 	var sec := _panel("FighterLiveTelegraphsSection", width, sb)
@@ -594,6 +614,13 @@ static func _build_live_telegraphs_section(
 			FightHudTelegraphs.tr_hud(loc_override, "ui.fight_hud.composed_crest", "COMPOSED"),
 			jade_c,
 			"TelegraphPillComposed"
+		))
+	elif pressing:
+		var press_c: Color = FightHudTelegraphs.COL_PRESSING_CB if cb else FightHudTelegraphs.COL_PRESSING
+		flow.add_child(_make_telegraph_pill(
+			FightHudTelegraphs.tr_hud(loc_override, "ui.fight_hud.pressing_crest", "PRESSING"),
+			press_c,
+			"TelegraphPillPressing"
 		))
 	if not stances.is_empty():
 		var st_names: PackedStringArray = PackedStringArray()

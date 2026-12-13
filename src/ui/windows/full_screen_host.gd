@@ -397,7 +397,15 @@ func _apply_default_header_context(kind: String, v: Dictionary) -> void:
 				txt = _t("ui.fullhost.ctx_dao_do", {"p0": int(v.get("points", 0))})
 		"tribulation":
 			var prev_d: Dictionary = v.get("preview", {}) if v.get("preview") is Dictionary else {}
-			var wc: int = int(prev_d.get("wave_count", v.get("wave_count", Array(v.get("waves", [])).size())))
+			var asc_d: Dictionary = (
+				v.get("ascension_preview", {}) if v.get("ascension_preview") is Dictionary else {}
+			)
+			var wc: int = int(
+				prev_d.get(
+					"wave_count",
+					asc_d.get("wave_count", v.get("wave_count", Array(v.get("waves", [])).size()))
+				)
+			)
 			if wc > 0:
 				txt = _t("ui.fullhost.ctx_tribulation", {"p0": wc})
 		_:

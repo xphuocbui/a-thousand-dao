@@ -106,9 +106,9 @@ func test_e7_keystone_overrides_and_only_tag_stripping() -> void:
 # =============================================================================
 func test_e8_variant_root_padlock_and_zero_offense() -> void:
 	var gd: GameData = _gd()
-	# Thunder purity 26 < 40 -> padlocked; leaving only a non-damaging stance -> 0 offense!
+	# Missing/zero Thunder root (loi=0 <= 0.0) -> padlocked; leaving only a non-damaging stance -> 0 offense!
 	var locked_fixture := {
-		"roots": {"loi": 26.0, "kim": 60.0},
+		"roots": {"loi": 0.0, "kim": 60.0},
 		"arts": [
 			"the-chain-carries-it-down",
 			{"id": "pure-guard-stance", "name": "Still Guard", "tags": ["stance", "guard"], "c_art": 0.0, "cooldown": 5.0},
@@ -116,16 +116,28 @@ func test_e8_variant_root_padlock_and_zero_offense() -> void:
 	}
 	var res_locked: Dictionary = _PreflightAnalyzer.analyze(locked_fixture, gd)
 	var locks: Array = res_locked.root_locked_arts
-	assert_eq(locks.size(), 1, "the-chain-carries-it-down locked at loi=26 < 40")
+	assert_eq(locks.size(), 1, "the-chain-carries-it-down locked when loi=0 <= 0.0")
 	assert_eq(str(locks[0].art_id), "the-chain-carries-it-down")
 	assert_eq(str(locks[0].elem_key), "loi")
-	assert_eq(int(locks[0].required), 40)
-	assert_float(float(locks[0].current)).is_equal_approx(26.0, 0.01)
+	assert_eq(int(locks[0].required), 1)
+	assert_float(float(locks[0].current)).is_equal_approx(0.0, 0.01)
 	assert_true(bool(res_locked.has_zero_offense), "only non-damaging stance remains -> zero offense")
 
-	# With adapted_copy: true -> bypasses padlock & offensive art stays active!
-	var adapted_fixture := {
+	# Any positive Thunder purity (> 0.0, e.g. 26.0) unlocks cleanly to match BuildFileCompiler._root_gate!
+	var unlocked_fixture := {
 		"roots": {"loi": 26.0, "kim": 60.0},
+		"arts": [
+			"the-chain-carries-it-down",
+			{"id": "pure-guard-stance", "name": "Still Guard", "tags": ["stance", "guard"], "c_art": 0.0, "cooldown": 5.0},
+		],
+	}
+	var res_unlocked: Dictionary = _PreflightAnalyzer.analyze(unlocked_fixture, gd)
+	assert_eq((res_unlocked.root_locked_arts as Array).size(), 0, "positive Thunder purity (> 0.0) unlocks art")
+	assert_false(bool(res_unlocked.has_zero_offense), "unlocked thunder art clears zero-offense banner")
+
+	# With adapted_copy: true at loi=0 -> bypasses padlock & offensive art stays active!
+	var adapted_fixture := {
+		"roots": {"loi": 0.0, "kim": 60.0},
 		"arts": [
 			{"id": "the-chain-carries-it-down", "adapted_copy": true},
 		],
@@ -232,7 +244,7 @@ func test_live_character_analysis_has_zero_side_effects() -> void:
 	c.id = "test_preflight_c1"
 	c.name = "Thẩm Thanh"
 	c.linh_can.elements["kim"] = 65.0
-	c.linh_can.variants["loi"] = 22.0
+	c.linh_can.variants["loi"] = 0.0
 	# Open Keen Edge (9000) and Bubble Shield companion notable (5167) on real Đạo Đồ map
 	c.tree_nodes = [9000, 5167]
 	c.techniques["t_thunder"] = {
@@ -252,7 +264,7 @@ func test_live_character_analysis_has_zero_side_effects() -> void:
 	c.main_tech = "t_thunder"
 	var res: Dictionary = _PreflightAnalyzer.analyze(c, gd)
 	assert_true((res.stat_overrides as Dictionary).has("block_rating"), "live Character Keen Edge node detected")
-	assert_eq((res.root_locked_arts as Array).size(), 1, "live Character thunder art padlocked at loi=22")
+	assert_eq((res.root_locked_arts as Array).size(), 1, "live Character thunder art padlocked at loi=0")
 	assert_true(bool(res.phantom_companions.detected), "live Character Bubble Shield notable with 0 beasts detected")
 	assert_eq(c.tree_nodes.size(), 2, "analyzer never mutates Character state")
 
@@ -264,7 +276,7 @@ func _showcase_view_and_preflight(gd: GameData) -> Dictionary:
 	var fixture := {
 		"keystones": ["Keen Edge", "Ten Thousand Swords Return"],
 		"base_stats": {"block_rating": 107, "block": 107},
-		"roots": {"loi": 26.0, "kim": 68.0},
+		"roots": {"loi": 0.0, "kim": 68.0},
 		"arts": [
 			{"id": "blade-thousand-cut-return", "name": "Thousand-Cut Return", "element": "metal", "tags": ["sword", "metal"], "c_art": 1.2, "cooldown": 4.0},
 			{"id": "the-chain-carries-it-down", "name": "The Chain Carries It Down", "element": "thunder", "tags": ["sword", "thunder"], "c_art": 1.4, "cooldown": 5.0, "requires": {"root_has": ["thunder"]}},
@@ -303,7 +315,7 @@ func _showcase_view_and_preflight(gd: GameData) -> Dictionary:
 			"tier": "Dị linh căn",
 			"speed": 1.35,
 			"elements": [{"id": "kim", "name": "Kim", "purity": 68.0, "grade": "Thượng phẩm", "role": "attack"}],
-			"variants": [{"id": "loi", "name": "Lôi", "purity": 26.0, "origin": "mutant", "lines": []}],
+			"variants": [{"id": "loi", "name": "Lôi", "purity": 0.0, "origin": "mutant", "lines": []}],
 		},
 		"talents": [{"id": "can_cot", "name": "Căn cốt", "value": 64.0, "grade": "Thượng", "bonus": 4}],
 		"vitals": [{"key": "health", "label": "Health (khí huyết)", "value": 320.0, "max": 320.0}],
@@ -387,7 +399,7 @@ func test_character_window_renders_all_preflight_widgets_en_and_vi() -> void:
 	assert_true(en_dump.contains("Build Pre-Flight"))
 	assert_true(en_dump.contains("Active Arts: 4 / 6"))
 	assert_true(en_dump.contains("STRIPPED"))
-	assert_true(en_dump.contains("Thunder 26/40"))
+	assert_true(en_dump.contains("Thunder 0/1"))
 	assert_true(en_dump.contains("No Bonded Beast"))
 	assert_true(en_dump.contains("✓ Coexists"))
 
@@ -412,6 +424,6 @@ func test_character_window_renders_all_preflight_widgets_en_and_vi() -> void:
 	assert_true(vi_dump.contains("Kiểm tra lối tu"))
 	assert_true(vi_dump.contains("KHÔNG CÓ CHIÊU KẾT LIỄU"))
 	assert_true(vi_dump.contains("BỊ LƯỢC"))
-	assert_true(vi_dump.contains("Lôi 26/40"))
+	assert_true(vi_dump.contains("Lôi 0/1"))
 	assert_true(vi_dump.contains("Chưa có linh thú"))
 	assert_true(vi_dump.contains("✓ Song hành"))

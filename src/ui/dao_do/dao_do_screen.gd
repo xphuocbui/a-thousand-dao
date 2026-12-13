@@ -32,6 +32,17 @@ var ways_reader: Callable = func() -> Dictionary: return {}
 var mastery_reader: Callable = func(_cid: int, _pn: Array, _pm: Dictionary) -> Dictionary: return {}
 ## Read-only Effect rule lookup (`effect_name -> rule_text`) injected from frozen GameData for WayGraphView.
 var way_effect_rules: Dictionary = {}
+## Read-only Effect `not_run` lookup (`effect_name -> bool`) injected from frozen GameData for WayGraphView.
+var way_effect_not_run: Dictionary = {}
+## Optional read-only pre-commit build delta reader:
+## func(pending_nodes: Array, pending_masteries: Dictionary) -> Dictionary (GameQuery.build_delta).
+var build_delta_reader: Callable = Callable()
+## Optional read-only on-demand 24-fight benchmark reader:
+## func(samples: int) -> Dictionary (GameQuery.benchmark_vs_reference).
+var benchmark_reader: Callable = Callable()
+## Optional read-only subtree respec preview reader:
+## func(root_node_id: int) -> Dictionary (DaoDoTree.preview_respec_subtree).
+var subtree_respec_reader: Callable = Callable()
 ## Optional callback fired when hovering a canvas node so transient TooltipLayer hover tips close cleanly.
 var on_canvas_hover: Callable = Callable()
 
@@ -45,6 +56,7 @@ var reduced_motion: bool = false
 var colourblind: bool = false
 
 const _W := preload("res://src/ui/windows/window_ui_helpers.gd")
+const _Preflight := preload("res://src/ui/windows/build_preflight_strip.gd")
 const TAB_DAO_DO := "dao_do"
 const TAB_SIDE_TREES := "side_trees"
 const TAB_THE_WAY := "the_way"
@@ -192,6 +204,16 @@ var _card_box := VBoxContainer.new()
 var _mastery_popover := PanelContainer.new()
 var _mastery_scroll := ScrollContainer.new()
 var _mastery_box := VBoxContainer.new()
+var _benchmark_panel := PanelContainer.new()
+var _benchmark_box := VBoxContainer.new()
+var _seeds_panel := PanelContainer.new()
+var _seeds_box := VBoxContainer.new()
+var _benchmark_data: Dictionary = {}
+var _benchmark_busy: bool = false
+var _seeds_open: bool = false
+var _cached_plan_delta: Dictionary = {}
+var _cached_plan_delta_key: String = ""
+var _armed_mastery_unalloc_cid: int = -1
 var _mastery_badge := Button.new()
 var _mastery_mode: bool = false
 var _search := LineEdit.new()
@@ -224,6 +246,70 @@ var _canvas_initialized: bool = false
 var _names: Dictionary = {}  # node id -> folded localized search haystack
 var _names_locale: String = ""  # active Loc locale used to build _names
 var _migration_notice_shown: bool = false
+
+
+func _tf(key: String, fallback: String, params: Dictionary = {}) -> String:
+	var l: Loc = _loc()
+	if l != null:
+		if l.has_key(key):
+			return l.t(key, params)
+		return l.substitute_tokens(fallback, params) if not params.is_empty() else fallback
+	var out: String = fallback
+	for pk in params:
+		out = out.replace("{%s}" % str(pk), str(params[pk]))
+	return out
+
+
+func _invalidate_plan_delta_cache() -> void:
+	_cached_plan_delta.clear()
+	_cached_plan_delta_key = ""
+
+
+func _current_plan_delta() -> Dictionary:
+	if _plan.is_empty() and _mastery_plan.is_empty():
+		return {}
+	var key_s: String = "%s|%s" % [str(_plan), str(_mastery_plan)]
+	if _cached_plan_delta_key == key_s and not _cached_plan_delta.is_empty():
+		return _cached_plan_delta
+	var d: Dictionary = {}
+	if build_delta_reader.is_valid():
+		var raw_v: Variant = build_delta_reader.call(_plan.duplicate(), _mastery_plan.duplicate())
+		if raw_v is Dictionary:
+			d = (raw_v as Dictionary).duplicate(true)
+	elif view.get("plan_delta", null) is Dictionary:
+		d = Dictionary(view.get("plan_delta", {})).duplicate(true)
+	_cached_plan_delta_key = key_s
+	_cached_plan_delta = d
+	return d
+
+
+static func _plan_delta_matched_arts(delta: Dictionary) -> int:
+	if delta.has("matched_art_count"):
+		return int(delta.get("matched_art_count", 0))
+	var max_hits: int = 0
+	for raw_m in Array(delta.get("matched_mods", [])):
+		if raw_m is Dictionary:
+			max_hits = maxi(max_hits, int((raw_m as Dictionary).get("matched_art_count", 0)))
+	return max_hits
+
+
+func _format_plan_delta_line(delta: Dictionary) -> String:
+	if delta.is_empty() or not bool(delta.get("ok", true)):
+		return ""
+	var dp: float = float(delta.get("delta_power", 0.0))
+	var bp: float = float(delta.get("before_power", 0.0))
+	var ap: float = float(delta.get("after_power", 0.0))
+	var sign_s: String = ("+%d" % roundi(dp)) if dp > 0.5 else (("%d" % roundi(dp)) if dp < -0.5 else "±0")
+	var arts_n: int = _plan_delta_matched_arts(delta)
+	var inact_n: int = int(delta.get("inactive_mod_count", 0))
+	var base_s: String = _tf(
+		"ui.dao_do.plan_delta_summary",
+		"Pre-commit Δ Chiến lực: {delta} ({before} → {after}) · {arts} active art(s) matched",
+		{"delta": sign_s, "before": "%d" % roundi(bp), "after": "%d" % roundi(ap), "arts": arts_n}
+	)
+	if inact_n > 0:
+		base_s += " · " + _tf("ui.dao_do.plan_delta_unmatched", "{n} unmatched mod(s)", {"n": inact_n})
+	return base_s
 
 
 ## Window kind identifier for FullScreenHost routing (`"dao_do"`).
@@ -540,11 +626,18 @@ func cancel_inline() -> bool:
 	if _search.has_focus():
 		_search.release_focus()
 		return true
+	if _benchmark_panel.visible:
+		_benchmark_panel.visible = false
+		return true
+	if _seeds_panel.visible:
+		_seeds_open = false
+		_seeds_panel.visible = false
+		return true
 	if is_mastery_popover_open():
 		close_mastery_popover()
 		return true
 	if _armed != "":
-		var was_refund: bool = _armed.begins_with("refund:")
+		var was_refund: bool = _armed.begins_with("refund:") or _armed.begins_with("respec_subtree:")
 		_armed = ""
 		_build_bar()
 		if was_refund and _card_pinned and _sel >= 0:
@@ -555,6 +648,8 @@ func cancel_inline() -> bool:
 		set_mastery_mode(false)
 		return true
 	if _active_tab == TAB_SIDE_TREES and _side_tree_view.cancel_inline():
+		return true
+	if _active_tab == TAB_THE_WAY and _way_graph_view.cancel_inline():
 		return true
 	if _active_tab == TAB_THE_WAY and _way_graph_view.clear_selection():
 		return true
@@ -580,8 +675,10 @@ func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 		_mastery_badge.set_pressed_no_signal(false)
 		_hover_mastery_cid = -1
 		_canvas.set_mastery_mode(false)
-	if _armed.begins_with("refund:"):
+	if _armed.begins_with("refund:") or _armed.begins_with("respec_subtree:"):
 		_armed = ""
+	_armed_mastery_unalloc_cid = -1
+	_invalidate_plan_delta_cache()
 	var open: Array = Array(v.get("open", []))
 	_plan = _plan.filter(func(n): return not open.has(int(n)))
 	_prune_mastery_plan()
@@ -634,7 +731,9 @@ func _set_up_layout() -> void:
 		tv.graph_interacted.connect(_close_transient_hover_tips)
 		holder.add_child(tv)
 	_side_tree_view.action_requested.connect(func(action: String, args: Array): action_requested.emit(action, args))
+	_way_graph_view.action_requested.connect(func(action: String, args: Array): action_requested.emit(action, args))
 	_way_graph_view.effect_rules = way_effect_rules
+	_way_graph_view.effect_not_run = way_effect_not_run
 	if _way_graph_view.graph_canvas() != null:
 		_way_graph_view.graph_canvas().item_rect_changed.connect(_position_view_overlay)
 	_card.add_theme_stylebox_override("panel", _W.sb(CARD_BG, Color("#C9A25A"), 2, 3, 10.0, 10.0))
@@ -669,6 +768,22 @@ func _set_up_layout() -> void:
 	_mastery_scroll.add_child(_mastery_box)
 	_mastery_popover.add_child(_mastery_scroll)
 	holder.add_child(_mastery_popover)
+	_benchmark_panel.name = "BenchmarkPanel"
+	_benchmark_panel.add_theme_stylebox_override(&"panel", _W.sb(CARD_BG, Illustrated.BRASS, 2, 4, 12.0, 10.0))
+	_W.ctl(_benchmark_panel, {"mf": Control.MOUSE_FILTER_STOP, "vis": false})
+	_benchmark_panel.accessibility_live = AccessibilityServer.LIVE_POLITE
+	_benchmark_box.name = "BenchmarkBox"
+	_benchmark_box.add_theme_constant_override("separation", 6)
+	_benchmark_panel.add_child(_benchmark_box)
+	holder.add_child(_benchmark_panel)
+	_seeds_panel.name = "BuildSeedsPanel"
+	_seeds_panel.add_theme_stylebox_override(&"panel", _W.sb(CARD_BG, Illustrated.BRASS, 2, 4, 12.0, 10.0))
+	_W.ctl(_seeds_panel, {"mf": Control.MOUSE_FILTER_STOP, "vis": false})
+	_seeds_panel.accessibility_live = AccessibilityServer.LIVE_POLITE
+	_seeds_box.name = "BuildSeedsBox"
+	_seeds_box.add_theme_constant_override("separation", 6)
+	_seeds_panel.add_child(_seeds_box)
+	holder.add_child(_seeds_panel)
 	_canvas.hovered.connect(_on_hover)
 	_canvas.selected.connect(_on_click)
 	_canvas.mastery_hovered.connect(_on_mastery_hover)
@@ -782,10 +897,17 @@ func reset_session() -> void:
 	_names.clear()
 	_names_locale = ""
 	_mastery_mode = false
+	_armed_mastery_unalloc_cid = -1
+	_benchmark_data.clear()
+	_benchmark_busy = false
+	_seeds_open = false
+	_invalidate_plan_delta_cache()
 	_detach_keepers()
 	if _set_up:
 		_hide_card()
 		close_mastery_popover()
+		_benchmark_panel.visible = false
+		_seeds_panel.visible = false
 	if is_instance_valid(_canvas):
 		_canvas.reset_vfx_state()
 	if is_instance_valid(_way_graph_view):
@@ -943,8 +1065,281 @@ func _refresh_ways() -> void:
 		return
 	_way_graph_view.compact = _is_compact_vp()
 	_way_graph_view.effect_rules = way_effect_rules
+	_way_graph_view.effect_not_run = way_effect_not_run
+	if view.has("respec_pills"):
+		_way_graph_view.set_respec_pills(int(view.get("respec_pills", 0)))
+	else:
+		_way_graph_view.clear_respec_pills_override()
 	_way_graph_view.set_accessibility(_W.is_reduced_motion(reduced_motion), colourblind)
 	_way_graph_view.set_view(_ways_view_data, locked)
+
+
+## Updates the Benchmark button busy state while `BackgroundCall` simulates fights off-thread.
+func set_benchmark_busy(on: bool) -> void:
+	_benchmark_busy = on
+	var btn: Button = find_child("BenchmarkBtn", true, false) as Button
+	if btn != null and is_instance_valid(btn):
+		btn.disabled = on or locked
+		btn.text = (
+			_tf("ui.dao_do.benchmark_running", "Running benchmark...")
+			if on
+			else _tf("ui.dao_do.benchmark_btn", "Benchmark (24 Fights)")
+		)
+
+
+## True while an asynchronous arena benchmark is running.
+func is_benchmark_busy() -> bool:
+	return _benchmark_busy
+
+
+## Runs the on-demand 24-fight reference benchmark (`GameQuery.benchmark_vs_reference`) and opens `BenchmarkPanel`.
+func run_benchmark(samples: int = 24) -> Dictionary:
+	if _benchmark_busy:
+		return {}
+	var n: int = maxi(1, samples)
+	if benchmark_reader.is_valid():
+		var raw: Variant = benchmark_reader.call(n)
+		if raw is Dictionary:
+			var rd: Dictionary = raw as Dictionary
+			if bool(rd.get("_async", false)):
+				set_benchmark_busy(true)
+				return {}
+			if rd.is_empty():
+				return {}
+			show_benchmark_result(rd)
+			return _benchmark_data
+	set_benchmark_busy(true)
+	action_requested.emit("benchmark_vs_reference", [n])
+	return {}
+
+
+## Displays a pre-computed [method GameQuery.benchmark_vs_reference] result dictionary in `BenchmarkPanel`.
+func show_benchmark_result(res: Dictionary) -> void:
+	set_benchmark_busy(false)
+	_benchmark_data = res.duplicate(true)
+	if not _set_up:
+		return
+	_seeds_open = false
+	_seeds_panel.visible = false
+	_W.clear(_benchmark_box)
+	var hdr := _W.hbox(_benchmark_box, 8, "BenchmarkHeader", true)
+	var ic_tex: Texture2D = UiSymbols.tex("badge_combat_jian", colourblind)
+	if ic_tex != null:
+		var ic := _W.tex_rect(hdr, ic_tex, Vector2(18, 18), TextureRect.STRETCH_KEEP_ASPECT_CENTERED)
+		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var samp: int = int(res.get("samples", 24))
+	var rlbl: String = str(res.get("realm_label", "")).strip_edges()
+	var title_s: String = _tf(
+		"ui.dao_do.benchmark_panel_title",
+		"Arena Benchmark ({samples} Fights)",
+		{"samples": samp}
+	)
+	if rlbl != "":
+		title_s += " · " + rlbl
+	_W.wlbl(hdr, title_s, 16, CLASS_COLOURS["notable"], &"", "BenchmarkTitle", true)
+	var cls := _W.btn(
+		hdr,
+		"×",
+		func(): _benchmark_panel.visible = false,
+		"BenchmarkCloseBtn",
+		&"",
+		Vector2(26, 26),
+		_t("ui.dao_do.cancel")
+	)
+	cls.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_benchmark_box.add_child(HSeparator.new())
+	if not bool(res.get("ok", false)):
+		_W.wlbl(
+			_benchmark_box,
+			_tf("ui.dao_do.benchmark_unavailable", "Benchmark unavailable for the current build."),
+			13,
+			WARN_COLOUR,
+			&"",
+			"BenchmarkError"
+		)
+	else:
+		for bspec in [
+			["typical", _tf("ui.dao_do.benchmark_typical", "Typical Realm Foe")],
+			["top_end", _tf("ui.dao_do.benchmark_top_end", "Top-End Realm Foe")],
+		]:
+			var bk: String = str(bspec[0])
+			var blbl: String = str(bspec[1])
+			var bd: Dictionary = Dictionary(res.get(bk, {}))
+			var card := _W.panel(
+				_benchmark_box,
+				_W.sb(Color("#22150E"), Illustrated.BRASS_DIM, 1, 3, 8.0, 6.0),
+				"BenchmarkBucket_" + bk,
+				true
+			)
+			var bcol := _W.vbox(card, 2, "", true)
+			_W.wlbl(bcol, blbl, 14, Illustrated.BONE, &"", "BucketTitle_" + bk)
+			var line1: String = _tf(
+				"ui.dao_do.benchmark_bucket_stats",
+				"Win {win}% · Draw {draw}% · Score {score}% ± {ci}% (95% Wilson CI)",
+				{
+					"win": "%.1f" % float(bd.get("win_pct", 0.0)),
+					"draw": "%.1f" % float(bd.get("draw_pct", 0.0)),
+					"score": "%.1f" % float(bd.get("score_pct", 0.0)),
+					"ci": "%.1f" % float(bd.get("ci_half", 0.0)),
+				}
+			)
+			_W.wlbl(bcol, line1, 13, STAT_COLOUR, &"", "BucketStats_" + bk)
+			var line2: String = _tf(
+				"ui.dao_do.benchmark_bucket_detail",
+				"{wins}W / {draws}D / {losses}L · Median {med}s · OOM {oom}%",
+				{
+					"wins": int(bd.get("wins", 0)),
+					"draws": int(bd.get("draws", 0)),
+					"losses": int(bd.get("losses", 0)),
+					"med": "%.1f" % float(bd.get("median_s", 0.0)),
+					"oom": "%.1f" % float(bd.get("oom_pct", 0.0)),
+				}
+			)
+			_W.wlbl(bcol, line2, 12, NOTE_COLOUR, &"", "BucketDetail_" + bk)
+	var note_s: String = _tf(
+		"ui.dao_do.benchmark_pure_arena_note",
+		"Pure-arena benchmark (exclude_consumables: consumables & talismans excluded; matches Power Rankings)."
+	)
+	_W.wlbl(_benchmark_box, note_s, 12, HINT_COLOUR, &"", "BenchmarkPureArenaNote")
+	_style_wood_buttons(_benchmark_panel)
+	var area: Vector2 = _floating_area()
+	var pw: float = clampf(430.0, 340.0, area.x - 24.0)
+	_benchmark_panel.custom_minimum_size = Vector2(pw, 0.0)
+	_benchmark_panel.reset_size()
+	var ph: float = minf(area.y - 24.0, _benchmark_box.get_combined_minimum_size().y + 24.0)
+	_benchmark_panel.size = Vector2(pw, ph)
+	_benchmark_panel.position = Vector2(maxf(12.0, area.x - pw - 14.0), 12.0)
+	_benchmark_panel.visible = true
+
+
+## Toggles the compact Build Seeds (Đạo Chủng) spiritual-root archetype guide panel (`Opus GP-04`).
+func toggle_build_seeds() -> void:
+	_seeds_open = not _seeds_open
+	if not _set_up:
+		return
+	if not _seeds_open:
+		_seeds_panel.visible = false
+		_build_bar()
+		return
+	_benchmark_panel.visible = false
+	_rebuild_build_seeds_panel()
+	_build_bar()
+
+
+func _rebuild_build_seeds_panel() -> void:
+	_W.clear(_seeds_box)
+	var hdr := _W.hbox(_seeds_box, 8, "BuildSeedsHeader", true)
+	var ic_tex: Texture2D = UiSymbols.tex("sym_dao_mark", colourblind)
+	if ic_tex != null:
+		var ic := _W.tex_rect(hdr, ic_tex, Vector2(18, 18), TextureRect.STRETCH_KEEP_ASPECT_CENTERED)
+		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_W.wlbl(hdr, _tf("ui.dao_do.build_seeds_title", "Build Seeds (Đạo Chủng)"), 16, CLASS_COLOURS["notable"], &"", "BuildSeedsTitle", true)
+	var cls := _W.btn(
+		hdr,
+		"×",
+		func():
+			_seeds_open = false
+			_seeds_panel.visible = false
+			_build_bar(),
+		"BuildSeedsCloseBtn",
+		&"",
+		Vector2(26, 26),
+		_t("ui.dao_do.cancel")
+	)
+	cls.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_W.wlbl(
+		_seeds_box,
+		_tf("ui.dao_do.build_seeds_intro", "Suggested concept seeds drawn from your Spiritual Roots (optional guides, never locked classes)."),
+		12,
+		NOTE_COLOUR
+	)
+	_seeds_box.add_child(HSeparator.new())
+	var purities: Dictionary = Dictionary(view.get("purities", {}))
+	var ranked: Array = []
+	var chaos_p: float = float(purities.get("hon_don", 0.0))
+	for ek in ["kim", "moc", "thuy", "hoa", "tho"]:
+		var pv: float = float(purities.get(ek, 0.0))
+		if pv > 0.0:
+			ranked.append({"id": ek, "purity": pv})
+	ranked.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["purity"]) > float(b["purity"]))
+	var pick_keys: Array[String] = []
+	if chaos_p > 0.0 or ranked.size() >= 5:
+		pick_keys.append("hon_don")
+	for item in ranked.slice(0, 3):
+		var k_id: String = str((item as Dictionary)["id"])
+		if not pick_keys.has(k_id) and pick_keys.size() < 3:
+			pick_keys.append(k_id)
+	if pick_keys.is_empty():
+		pick_keys = ["kim", "hoa", "thuy"]
+	var seed_catalog := {
+		"kim": {
+			"title_key": "ui.dao_do.seed.kim.title",
+			"title_fb": "Edge & Precision (Kiếm Phong)",
+			"desc_key": "ui.dao_do.seed.kim.desc",
+			"desc_fb": "Focus Crit, Pierce & Sword/Blade arts in Metal land; bridge into Fire burst or Earth counter-block.",
+		},
+		"moc": {
+			"title_key": "ui.dao_do.seed.moc.title",
+			"title_fb": "Vitality & Venom (Sinh Mộc)",
+			"desc_key": "ui.dao_do.seed.moc.desc",
+			"desc_fb": "Focus Regen, Poison/DoT & Companion sustain in Wood land; bridge into Water flow or Fire combustion.",
+		},
+		"thuy": {
+			"title_key": "ui.dao_do.seed.thuy.title",
+			"title_fb": "Flow & Control (Huyền Thủy)",
+			"desc_key": "ui.dao_do.seed.thuy.desc",
+			"desc_fb": "Focus Qi Regen, Art Speed & Ward/Ice control in Water land; bridge into Wood endurance or Metal edge.",
+		},
+		"hoa": {
+			"title_key": "ui.dao_do.seed.hoa.title",
+			"title_fb": "Blaze & Burst (Liệt Hỏa)",
+			"desc_key": "ui.dao_do.seed.hoa.desc",
+			"desc_fb": "Focus Attack%, Burn & Crit Damage in Fire land; bridge into Metal crit or Wood fuel.",
+		},
+		"tho": {
+			"title_key": "ui.dao_do.seed.tho.title",
+			"title_fb": "Bastion & Formation (Hậu Thổ)",
+			"desc_key": "ui.dao_do.seed.tho.desc",
+			"desc_fb": "Focus Ward, Block, Body Shield & Formation Power in Earth land; bridge into Metal thorns or Water sustain.",
+		},
+		"hon_don": {
+			"title_key": "ui.dao_do.seed.hon_don.title",
+			"title_fb": "Five-Element Convergence (Hỗn Độn)",
+			"desc_key": "ui.dao_do.seed.hon_don.desc",
+			"desc_fb": "Blend multi-element conversion & Penetration from the Central Hub toward the Chaos Gate.",
+		},
+	}
+	for sk in pick_keys:
+		var spec: Dictionary = Dictionary(seed_catalog.get(sk, {}))
+		if spec.is_empty():
+			continue
+		var card := _W.panel(
+			_seeds_box,
+			_W.sb(Color("#22150E"), Illustrated.BRASS_DIM, 1, 3, 8.0, 6.0),
+			"BuildSeedCard_" + sk,
+			true
+		)
+		var scol := _W.vbox(card, 2, "", true)
+		var srow := _W.hbox(scol, 6, "", true)
+		var el_tex: Texture2D = UiSymbols.tex("elem:" + sk, colourblind)
+		if el_tex != null:
+			var etr := _W.tex_rect(srow, el_tex, Vector2(16, 16), TextureRect.STRETCH_KEEP_ASPECT_CENTERED)
+			etr.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var p_val: float = float(purities.get(sk, 0.0))
+		var hdr_s: String = _tf(str(spec["title_key"]), str(spec["title_fb"]))
+		if p_val > 0.0:
+			hdr_s += " (%.0f)" % p_val
+		_W.wlbl(srow, hdr_s, 14, STAT_COLOUR, &"", "SeedTitle_" + sk, true)
+		_W.wlbl(scol, _tf(str(spec["desc_key"]), str(spec["desc_fb"])), 12, Illustrated.BONE, &"", "SeedDesc_" + sk)
+	_style_wood_buttons(_seeds_panel)
+	var area: Vector2 = _floating_area()
+	var pw: float = clampf(400.0, 320.0, area.x - 24.0)
+	_seeds_panel.custom_minimum_size = Vector2(pw, 0.0)
+	_seeds_panel.reset_size()
+	var ph: float = minf(area.y - 24.0, _seeds_box.get_combined_minimum_size().y + 24.0)
+	_seeds_panel.size = Vector2(pw, ph)
+	_seeds_panel.position = Vector2(maxf(12.0, area.x - pw - 14.0), 12.0)
+	_seeds_panel.visible = true
 
 
 func _on_side_tree_plan_changed() -> void:
@@ -986,9 +1381,13 @@ func points_tooltip_content(_at: Vector2 = Vector2.INF) -> Dictionary:
 			)
 	if not src_parts.is_empty():
 		lines.append(_t("ui.dao_do.next_sources", {"p0": ", ".join(src_parts)}))
-	if _active_tab == TAB_DAO_DO and not _plan.is_empty():
+	if _active_tab == TAB_DAO_DO and (not _plan.is_empty() or not _mastery_plan.is_empty()):
 		var psum: Array = plan_summary_reader.call(_plan) if plan_summary_reader.is_valid() else []
 		lines.append(_t("ui.dao_do.pending_ao_o_plan_pts", {"p0": _plan.size()}))
+		var pdelta: Dictionary = _current_plan_delta()
+		var pdelta_line: String = _format_plan_delta_line(pdelta)
+		if pdelta_line != "":
+			lines.append("  " + pdelta_line)
 		if psum.is_empty():
 			lines.append("  " + _t("ui.dao_do.travel_effect_marks_queued"))
 		else:
@@ -1024,6 +1423,9 @@ func points_tooltip_content(_at: Vector2 = Vector2.INF) -> Dictionary:
 		. replace("(k = %s)" % k_str, "(diminishing returns)")
 	)
 	lines.append(bt_line)
+	var bt_ext_dict: Dictionary = Dictionary(v.get("breakthrough_extras", {}))
+	for sk_l in _Preflight.format_breakthrough_soft_knee_lines(bt_ext_dict, _loc()):
+		lines.append("  " + sk_l)
 	var caps: Array = Array(v.get("capabilities", []))
 	if caps.is_empty():
 		lines.append(_t("ui.dao_do.capabilities_none_held_yet"))
@@ -1505,6 +1907,69 @@ func _build_bar() -> void:
 			fb.set_meta(&"keep_custom_style", true)
 			_filter_btns[fid] = fb
 		_sync_filter_chip_styles()
+		if not _plan.is_empty() or not _mastery_plan.is_empty():
+			var bar_delta: Dictionary = _current_plan_delta()
+			var bar_delta_line: String = _format_plan_delta_line(bar_delta)
+			if bar_delta_line != "":
+				var dp_v: float = float(bar_delta.get("delta_power", 0.0))
+				var dp_bg: Color = Color("#173623") if dp_v > 0.5 else (Color("#3D1619") if dp_v < -0.5 else Color("#2A1A12"))
+				var dp_bd: Color = Color("#55C280") if dp_v > 0.5 else (Color("#E06668") if dp_v < -0.5 else Illustrated.BRASS_DIM)
+				var dp_fg: Color = Color("#DCFAEA") if dp_v > 0.5 else (Color("#FFE5E5") if dp_v < -0.5 else Color("#F4E5C0"))
+				if colourblind:
+					if dp_v > 0.5:
+						dp_bg = Color("#122B42")
+						dp_bd = Color("#5AB4E8")
+						dp_fg = Color("#E2F4FF")
+					elif dp_v < -0.5:
+						dp_bg = Color("#42200C")
+						dp_bd = Color("#F08A38")
+						dp_fg = Color("#FFEAD6")
+				_W.icon_pill(frow, "rating", bar_delta_line, dp_bg, dp_bd, dp_fg, 11, 14, "PlanDeltaBadge")
+		var tool_sp := Control.new()
+		tool_sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tool_sp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		frow.add_child(tool_sp)
+		var seeds_btn := _W.btn(
+			frow,
+			_tf("ui.dao_do.build_seeds_btn", "Build Seeds (Đạo Chủng)"),
+			toggle_build_seeds,
+			"BuildSeedsBtn",
+			&"",
+			Vector2(0, 26),
+			{
+				"title": _tf("ui.dao_do.build_seeds_title", "Build Seeds (Đạo Chủng)"),
+				"summary": _tf(
+					"ui.dao_do.build_seeds_tip",
+					"Concept directions matched to your Spiritual Roots to help shape your build."
+				),
+			}
+		)
+		seeds_btn.toggle_mode = true
+		seeds_btn.set_pressed_no_signal(_seeds_open)
+		seeds_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		_set_btn_icon(seeds_btn, "sym_dao_mark", 14)
+		var bench_btn := _W.btn(
+			frow,
+			(
+				_tf("ui.dao_do.benchmark_running", "Running benchmark...")
+				if _benchmark_busy
+				else _tf("ui.dao_do.benchmark_btn", "Benchmark (24 Fights)")
+			),
+			run_benchmark.bind(24),
+			"BenchmarkBtn",
+			&"",
+			Vector2(0, 26),
+			{
+				"title": _tf("ui.dao_do.benchmark_title", "Arena Benchmark (24 Fights)"),
+				"summary": _tf(
+					"ui.dao_do.benchmark_tip",
+					"Simulates 24 pure-arena fights each against Typical and Top-End realm references (excludes consumables)."
+				),
+			},
+			locked or _benchmark_busy
+		)
+		bench_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		_set_btn_icon(bench_btn, "badge_combat_jian", 14)
 	var starts: Array = Array(v.get("starts", []))
 	if is_main and bool(v.get("can_change_start", false)) and starts.size() > 1:
 		_W.rule(strip_col, Color(Illustrated.BRASS_DIM, 0.35), 1.0)
@@ -1554,6 +2019,11 @@ func _apply_tooltip(_at: Vector2, why: String, tab_id: String) -> Dictionary:
 			else (_way_graph_view.pending_plan_stat_lines() if tab_id == TAB_THE_WAY else [])
 		)
 	)
+	if tab_id == TAB_DAO_DO:
+		var apply_delta: Dictionary = _current_plan_delta()
+		var apply_delta_s: String = _format_plan_delta_line(apply_delta)
+		if apply_delta_s != "":
+			lines = [apply_delta_s] + lines
 	var sum_s: String = (
 		_t("ui.dao_do.commits_the_planned_side_tree_ranks_from_the")
 		if tab_id == TAB_SIDE_TREES
@@ -1789,7 +2259,7 @@ func _arm_refund(id: int) -> void:
 
 
 func _cancel_refund(id: int) -> void:
-	if _armed.begins_with("refund:"):
+	if _armed.begins_with("refund:") or _armed.begins_with("respec_subtree:"):
 		_armed = ""
 	if _card_pinned and id >= 0:
 		_card_id = -2
@@ -1802,6 +2272,123 @@ func _commit_unallocate(id: int, use_pill: bool) -> void:
 	_armed = ""
 	_hide_card()
 	action_requested.emit("tree_unallocate", [id, use_pill])
+
+
+## Previews pruning the connected Đạo Đồ subtree rooted at [param root_id] (`DaoDoTree.preview_respec_subtree` parity).
+func preview_respec_subtree(root_id: int, nd: Dictionary = {}) -> Dictionary:
+	if subtree_respec_reader.is_valid():
+		var raw_p: Variant = subtree_respec_reader.call(root_id)
+		if raw_p is Dictionary and not (raw_p as Dictionary).is_empty():
+			return (raw_p as Dictionary).duplicate(true)
+	if nd.get("subtree_preview", null) is Dictionary and not (nd["subtree_preview"] as Dictionary).is_empty():
+		return (nd["subtree_preview"] as Dictionary).duplicate(true)
+	var open_arr: Array = Array(view.get("open", []))
+	var open_set: Dictionary = {}
+	for raw_oid in open_arr:
+		open_set[int(raw_oid)] = true
+	if not open_set.has(root_id) or tree == null:
+		return {"ok": false, "reason_code": "not_allocated", "cost_lt": 0}
+	var start_id: int = int(view.get("start", -1))
+	if start_id < 0 and not open_arr.is_empty():
+		start_id = int(open_arr[0])
+	if root_id == start_id:
+		return {"ok": false, "reason_code": "root_node", "cost_lt": 0}
+	var remain_set: Dictionary = {}
+	for raw_aid in open_set:
+		var aid: int = int(raw_aid)
+		if aid != root_id:
+			remain_set[aid] = true
+	var visited: Dictionary = {}
+	if start_id >= 0 and remain_set.has(start_id):
+		visited[start_id] = true
+		var queue: Array[int] = [start_id]
+		var qh: int = 0
+		while qh < queue.size():
+			var cur: int = queue[qh]
+			qh += 1
+			for raw_nb in tree.neighbors(cur):
+				var nb: int = int(raw_nb)
+				if remain_set.has(nb) and not visited.has(nb):
+					visited[nb] = true
+					queue.append(nb)
+	var to_remove: Array[int] = []
+	for raw_oid in open_set:
+		var oid: int = int(raw_oid)
+		if not visited.has(oid):
+			to_remove.append(oid)
+	to_remove.sort()
+	var orphaned_clusters: Array[int] = []
+	var masteries: Dictionary = Dictionary(view.get("masteries", {}))
+	if not masteries.is_empty():
+		var surviving_cids: Dictionary = {}
+		for raw_vid in visited:
+			var vnd: Dictionary = tree.node(int(raw_vid))
+			if vnd.has("cluster") and vnd["cluster"] != null and str(vnd.get("kind", "")) == "notable":
+				surviving_cids[int(vnd["cluster"])] = true
+		for raw_ck in masteries.keys():
+			var ck_s: String = str(raw_ck).strip_edges()
+			if ck_s.is_valid_int() and str(masteries[raw_ck]) != "":
+				var cid: int = ck_s.to_int()
+				if not surviving_cids.has(cid):
+					orphaned_clusters.append(cid)
+		orphaned_clusters.sort()
+	var tmp_c := Character.new()
+	tmp_c.realm_index = clampi(int(view.get("realm", 0)), 0, DaoDoTree.RESPEC_COST_LT_BY_REALM.size() - 1)
+	var unit_lt: int = _respec_cost_lt()
+	var cap_mult: int = maxi(1, int(view.get("subtree_respec_cap_mult", DaoDoTree.subtree_respec_cap_mult(null))))
+	var cap_lt: int = cap_mult * unit_lt
+	var node_cost_lt: int = DaoDoTree.subtree_respec_cost_lt(tmp_c, to_remove.size(), null)
+	if view.has("respec_cost_lt") and int(view.get("respec_cost_lt", -1)) >= 0:
+		var def_unit: int = DaoDoTree.respec_cost_lt(tmp_c, null)
+		if def_unit > 0 and unit_lt != def_unit:
+			node_cost_lt = roundi(float(node_cost_lt) * float(unit_lt) / float(def_unit))
+	var mast_unit_lt: int = _mastery_reallocate_cost_lt()
+	var mastery_cost_lt: int = mast_unit_lt * orphaned_clusters.size()
+	var pill_cost: int = DaoDoTree.subtree_respec_pill_cost(to_remove.size())
+	return {
+		"ok": not to_remove.is_empty(),
+		"root_node_id": root_id,
+		"nodes_to_remove": to_remove,
+		"refunded_points": to_remove.size(),
+		"orphaned_mastery_clusters": orphaned_clusters,
+		"node_cost_lt": node_cost_lt,
+		"mastery_cost_lt": mastery_cost_lt,
+		"cost_lt": node_cost_lt + mastery_cost_lt,
+		"cap_cost_lt": cap_lt,
+		"pill_cost": pill_cost,
+	}
+
+
+func _mastery_reallocate_cost_lt() -> int:
+	if view.has("mastery_reallocate_cost_lt") and int(view.get("mastery_reallocate_cost_lt", -1)) >= 0:
+		return int(view.get("mastery_reallocate_cost_lt", 0))
+	var realm_i: int = clampi(int(view.get("realm", 0)), 0, DaoDoTree.RESPEC_COST_LT_BY_REALM.size() - 1)
+	return int(DaoDoTree.RESPEC_COST_LT_BY_REALM[realm_i]) * 2
+
+
+func _arm_respec_subtree(id: int) -> void:
+	if locked:
+		return
+	_armed = "respec_subtree:%d" % id
+	_card_pinned = true
+	_card_id = -2
+	_show_card(id, _card_anchor_at if _card_anchor_at != Vector2.ZERO else _canvas.screen_pos_of(id))
+
+
+func _commit_respec_subtree(id: int, use_pill: bool) -> void:
+	if locked:
+		return
+	_armed = ""
+	_hide_card()
+	action_requested.emit("respec_subtree", [id, use_pill])
+
+
+func _commit_unallocate_mastery(cluster_id: int, use_pill: bool) -> void:
+	if locked or cluster_id < 0:
+		return
+	_armed_mastery_unalloc_cid = -1
+	close_mastery_popover()
+	action_requested.emit("unallocate_mastery", [cluster_id, use_pill])
 
 
 func _on_click(id: int) -> void:
@@ -2348,6 +2935,75 @@ func _build_mastery_popover(dto: Dictionary, at: Vector2) -> void:
 			if reason_txt != "":
 				_W.wlbl(row_col, "✗ " + reason_txt, 13, WARN_COLOUR, &"", "MasteryOptReason_" + opt_id)
 	_mastery_box.add_child(HSeparator.new())
+	var can_unalloc_mastery: bool = (
+		chosen_id != ""
+		and bool(dto.get("allow_reallocate", view.get("mastery_allow_reallocate", true)))
+	)
+	if can_unalloc_mastery:
+		var m_fee: int = int(dto.get("reallocate_cost_lt", _mastery_reallocate_cost_lt()))
+		var m_offer_pill: bool = _can_offer_respec_pill()
+		var m_box := _W.vbox(_mastery_box, 4, "MasteryUnallocBox", true)
+		if _armed_mastery_unalloc_cid == cid:
+			_W.wlbl(
+				m_box,
+				_tf("ui.dao_do.mastery.unalloc_confirm", "Unallocate this Cluster Mastery (+1 Mastery pt)?"),
+				13,
+				STAT_COLOUR,
+				&"",
+				"MasteryUnallocConfirmLabel"
+			)
+			var m_row := _W.hbox(m_box, 6, "", true)
+			_W.btn(
+				m_row,
+				_tf("ui.dao_do.mastery.unalloc_stones_btn", "Unallocate ({cost} LT)", {"cost": m_fee}),
+				_commit_unallocate_mastery.bind(cid, false),
+				"MasteryUnallocStonesBtn",
+				&"CommitButton",
+				Vector2(0, 30),
+				null,
+				locked
+			)
+			if m_offer_pill:
+				_W.btn(
+					m_row,
+					_t("ui.dao_do.refund_pill_btn"),
+					_commit_unallocate_mastery.bind(cid, true),
+					"MasteryUnallocPillBtn",
+					&"",
+					Vector2(0, 30),
+					null,
+					locked
+				)
+			_W.btn(
+				m_row,
+				_t("ui.dao_do.cancel"),
+				func():
+					_armed_mastery_unalloc_cid = -1
+					_refresh_open_mastery_popover(),
+				"MasteryUnallocCancelBtn",
+				&"",
+				Vector2(0, 30)
+			)
+		else:
+			_W.btn(
+				m_box,
+				_tf("ui.dao_do.mastery.unalloc_btn", "Unallocate Mastery ({cost} LT)", {"cost": m_fee}),
+				func():
+					_armed_mastery_unalloc_cid = cid
+					_refresh_open_mastery_popover(),
+				"MasteryUnallocBtn",
+				&"",
+				Vector2(0, 30),
+				{
+					"title": _tf("ui.dao_do.mastery.unalloc_title", "Unallocate Cluster Mastery"),
+					"summary": _tf(
+						"ui.dao_do.mastery.unalloc_tip",
+						"Returns +1 Mastery point for {cost} LT or 1× Tẩy Mạch Đan.",
+						{"cost": m_fee}
+					),
+				},
+				locked
+			)
 	var ftr := _W.hbox(_mastery_box, 8, "", true)
 	_W.btn(
 		ftr,
@@ -2670,10 +3326,28 @@ func _show_card(id: int, at: Vector2) -> void:
 		_card_box.add_child(HSeparator.new())
 		var spoken: PackedStringArray = [title, area_s]
 		var stats_arr: Array = Array(nd.get("stats", []))
+		var is_bt_node: bool = false
 		for st in stats_arr:
 			var st_clean: String = format_stat_line(str(st), _loc())
 			_card_label(st_clean, STAT_COLOUR, 16)
 			spoken.append(st_clean)
+			var st_low: String = st_clean.to_lower()
+			if st_low.contains("breakthrough") or st_low.contains("đột phá") or st_low.contains("dot pha"):
+				is_bt_node = true
+		if not is_bt_node and tree != null:
+			for raw_m in Array(tree.node(id).get("mods", [])):
+				if raw_m is Dictionary and str((raw_m as Dictionary).get("stat", "")) == "breakthrough_chance":
+					is_bt_node = true
+					break
+		if is_bt_node or nd.has("breakthrough_extras"):
+			var bt_ext_nd: Dictionary = (
+				Dictionary(nd.get("breakthrough_extras", {}))
+				if nd.get("breakthrough_extras", null) is Dictionary
+				else Dictionary(view.get("breakthrough_extras", {}))
+			)
+			for btl in _Preflight.format_breakthrough_soft_knee_lines(bt_ext_nd, _loc()):
+				_card_label(btl, HINT_COLOUR, 13)
+				spoken.append(btl)
 		if stats_arr.is_empty() and int(nd.get("cap", 0)) == 0 and str(nd.get("effect", "")) == "":
 			_card_label(_t("ui.dao_do.no_stats"), NOTE_COLOUR, 16)
 		if not is_equal_approx(float(nd.get("scale", 1.0)), 1.0):
@@ -2798,10 +3472,95 @@ func _show_card(id: int, at: Vector2) -> void:
 							r_hov
 						)
 			else:
+				var rc_unalloc: String = str(respec.get("reason_code", ""))
 				var not_leaf_s: String = _t("ui.dao_do.unallocate_not_leaf")
 				var nl_lbl := _W.wlbl(_card_box, not_leaf_s, 13, NOTE_COLOUR, &"", "RefundNotLeafHint", true)
 				_W.ctl(nl_lbl, {"mf": Control.MOUSE_FILTER_IGNORE})
 				spoken.append(not_leaf_s)
+				var sub_prev: Dictionary = (
+					preview_respec_subtree(id, nd)
+					if rc_unalloc in ["would_disconnect", "would_orphan_mastery"]
+					else {}
+				)
+				if bool(sub_prev.get("ok", false)):
+					var sub_cnt: int = int(sub_prev.get("refunded_points", Array(sub_prev.get("nodes_to_remove", [])).size()))
+					var sub_lt: int = int(sub_prev.get("cost_lt", 0))
+					var sub_pills: int = maxi(1, int(sub_prev.get("pill_cost", 1)))
+					var sub_orph: int = Array(sub_prev.get("orphaned_mastery_clusters", [])).size()
+					var sub_hint: String = _tf(
+						"ui.dao_do.respec_subtree_hint",
+						"Branch respec: {nodes} marks (+{pts} pts) for {cost} LT (capped) or {pills}× Tẩy Mạch Đan.",
+						{"nodes": sub_cnt, "pts": sub_cnt, "cost": sub_lt, "pills": sub_pills}
+					)
+					if sub_orph > 0:
+						sub_hint += " " + _tf(
+							"ui.dao_do.respec_subtree_orphaned",
+							"(Also unallocates {m} orphaned Mastery.)",
+							{"m": sub_orph}
+						)
+					_card_label(sub_hint, HINT_COLOUR, 13)
+					spoken.append(sub_hint)
+					if _card_pinned:
+						var sub_box := _W.vbox(_card_box, 5, "SubtreeRespecBox", true)
+						var held_pills: int = int(view.get("respec_pills", 0))
+						var can_pill_sub: bool = held_pills >= sub_pills
+						if _armed == "respec_subtree:%d" % id:
+							_W.wlbl(
+								sub_box,
+								_tf(
+									"ui.dao_do.respec_subtree_confirm",
+									"Prune branch from {name} ({nodes} marks)?",
+									{"name": title, "nodes": sub_cnt}
+								),
+								14,
+								STAT_COLOUR,
+								&"",
+								"SubtreeConfirmLabel"
+							)
+							var sub_stones := _W.btn(
+								sub_box,
+								_tf("ui.dao_do.respec_subtree_stones_btn", "Respec Branch ({cost} LT)", {"cost": sub_lt}),
+								_commit_respec_subtree.bind(id, false),
+								"RespecSubtreeStonesBtn",
+								&"CommitButton",
+								Vector2(0, 30),
+								{"title": _tf("ui.dao_do.respec_subtree_btn", "Respec Branch"), "summary": sub_hint},
+								locked
+							)
+							sub_stones.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+							if can_pill_sub:
+								var sub_pill_btn := _W.btn(
+									sub_box,
+									_tf("ui.dao_do.respec_subtree_pill_btn", "Use {pills}× Tẩy Mạch Đan", {"pills": sub_pills}),
+									_commit_respec_subtree.bind(id, true),
+									"RespecSubtreePillBtn",
+									&"",
+									Vector2(0, 30),
+									{"title": _t("ui.dao_do.refund_pill_btn"), "summary": sub_hint},
+									locked
+								)
+								sub_pill_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+							var sub_cancel := _W.btn(
+								sub_box,
+								_t("ui.dao_do.cancel"),
+								_cancel_refund.bind(id),
+								"CancelSubtreeRespecBtn",
+								&"",
+								Vector2(0, 28)
+							)
+							sub_cancel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+						else:
+							var sub_btn := _W.btn(
+								sub_box,
+								_tf("ui.dao_do.respec_subtree_btn", "Respec Branch"),
+								_arm_respec_subtree.bind(id),
+								"RespecSubtreeBtn",
+								&"",
+								Vector2(0, 32),
+								{"title": _tf("ui.dao_do.respec_subtree_btn", "Respec Branch"), "summary": sub_hint},
+								locked
+							)
+							sub_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		elif bool(nd.get("planned", false)):
 			status_s = _t("ui.dao_do.in_the_plan_click_to_take_it_out")
 			_card_label(status_s, HINT_COLOUR, 16)
@@ -3474,7 +4233,11 @@ func _notification(what: int) -> void:
 			_card_box,
 			_mastery_popover,
 			_mastery_scroll,
-			_mastery_box
+			_mastery_box,
+			_benchmark_panel,
+			_benchmark_box,
+			_seeds_panel,
+			_seeds_box
 		]:
 			if is_instance_valid(c) and c.get_parent() == null:
 				c.free()

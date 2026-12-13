@@ -14277,7 +14277,7 @@ msgid "ui.perk.purity_all_roots_at_birth"
 msgstr "+{n} purity to all owned Spiritual Roots (at birth)"
 
 msgid "ui.perk.note.dao_cot.0"
-msgstr "Applies +12 pp to pill breakthrough attempts only (never bare attempts)."
+msgstr "Applies +12% to pill breakthrough attempts only (never bare attempts)."
 
 msgid "ui.perk.note.dao_cot.1"
 msgstr "Sits outside the 10 pp extras ceiling; scaled down at higher breakthrough gates."
@@ -16775,13 +16775,19 @@ msgid "history.evergreen_grand_auction_solo"
 msgstr "In Year {year}, the {auction_venue_display} convened at {place} ({region}), hosted by {host_sect}."
 
 msgid "history.evergreen_sect_tournament"
-msgstr "In Year {year}, {host_sect} convened the Great Sect Tournament (Đại Hội Tông Môn) at {place}; {winner} claimed top honors."
+msgstr "In Year {year}, {host_sect} convened the Great Sect Tournament (Đại Hội Tông Môn) at {place}; incumbent champion {winner} holds the arena against all challengers."
+
+msgid "history.evergreen_sect_tournament_settled"
+msgstr "In Year {year}, the Great Sect Tournament hosted by {host_sect} at {place} concluded; {winner} claimed top honors."
 
 msgid "history.evergreen_prodigy_wave"
 msgstr "In Year {year}, a new generation of prodigies (thiên kiêu) rose across Thiên Nguyên: {prodigy_names} surged forward in cultivation and won continent-wide renown."
 
 msgid "history.evergreen_relic_rumour"
 msgstr "Rumours spread that the lost relic {relic} has stirred within."
+
+msgid "history.evergreen_regional_relic_rumour"
+msgstr "Across {region}, rumours spread that the lost relic {relic} has left traces nearby."
 
 msgid "history.evergreen_previous_winner"
 msgstr "Cultivators still recall the past triumph of {previous_winner}."
@@ -16806,6 +16812,27 @@ msgstr "In Year {year}, dissatisfied with {s2}'s rule, {s1} broke away amid turm
 
 msgid "history.vassal_splinter_independent"
 msgstr "In Year {year}, seizing upon the upheaval, {s1} severed ties with {s2} and declared itself an independent sect (tông môn)."
+
+msgid "history.sect_expulsion"
+msgstr "The Enforcement Hall of {sect} formally expelled {actor} ({reason})."
+
+msgid "history.sect_atonement"
+msgstr "{actor} paid atonement before the Enforcement Hall of {sect} and had their expulsion lifted."
+
+msgid "history.sect_head_ascended"
+msgstr "{actor} prevailed in the succession trial and ascended as {title} of {sect}."
+
+msgid "history.sect_lever_vassal_soothe"
+msgstr "{actor} issued a gracious decree soothing vassal {vassal} (+{delta} loyalty)."
+
+msgid "history.sect_lever_vassal_press"
+msgstr "{actor} pressed vassal {vassal} for emergency tribute of {amount} Spirit Stones into {sect}'s treasury."
+
+msgid "history.sect_lever_nudge_dial"
+msgstr "{actor} swayed council policy in {sect}, shifting {dial} from {old} to {new}."
+
+msgid "history.sect_lever_petition_thien_xu"
+msgstr "{actor} petitioned {keeper} against {target} for Great Compact breaches ({before} -> {after})."
 
 msgid "ui.market.black_market_badge"
 msgstr "{p0} — {p1}"
@@ -17298,3 +17325,2052 @@ msgstr "Escrow integrity or solvency broken before completion"
 
 msgid "ui.talisman.seal.stop_trigger_7"
 msgstr "Character death ends the sealing job immediately"
+
+# --- Wave B3 & Wave C1-C4b L10n Catalog Sync ---
+
+msgid "alert.craft_group.body"
+msgstr "{count} pills are ready to brew (including {top_recipe_name})."
+
+msgid "alert.craft_group.title"
+msgstr "Pills Ready to Craft ({count})"
+
+msgid "alert.equip_group.body"
+msgstr "{count} unused artifacts fit open equipment slots (including {top_item_name})."
+
+msgid "alert.equip_group.title"
+msgstr "Unused Gear Ready ({count})"
+
+msgid "history.player_adopted_child"
+msgstr "{parent} formally adopted {child} as their child."
+
+msgid "history.player_peaceful_retirement"
+msgstr "{a} concluded their mortal journey in peaceful retirement at age {age}."
+
+msgid "history.player_tribulation_failed"
+msgstr "{a} fell on Wave {wave} of Heavenly Tribulation before {boss}."
+
+msgid "ui.char.benchmark_btn"
+msgstr "Benchmark (24 Fights)"
+
+msgid "ui.char.sustain_art_speed"
+msgstr "Art Speed {val}%"
+
+msgid "ui.char.sustain_cap_crit"
+msgstr "Crit"
+
+msgid "ui.char.sustain_cap_evade"
+msgstr "Evade"
+
+msgid "ui.char.sustain_cap_pierce"
+msgstr "Pierce"
+
+msgid "ui.char.sustain_cap_reserved"
+msgstr "Reserved"
+
+msgid "ui.char.sustain_cap_signed"
+msgstr "Cost Red {val}% / {cap}%"
+
+msgid "ui.char.sustain_capped_tag"
+msgstr "Ceiling"
+
+msgid "ui.char.sustain_dry_at"
+msgstr "Dry at ~{sec}s"
+
+msgid "ui.char.sustain_no_regen"
+msgstr "Passive Qi Regen Disabled"
+
+msgid "ui.char.sustain_qi_rates"
+msgstr "Qi Regen {regen}/s vs Burn {burn}/s (Net {net}/s)"
+
+msgid "ui.char.sustain_soft_cap_tag"
+msgstr "SOFT"
+
+msgid "ui.char.sustain_sustainable"
+msgstr "Sustainable Qi"
+
+msgid "ui.char.sustain_telemetry_title"
+msgstr "Combat Sustain & Cap Telemetry"
+
+msgid "ui.dao_do.benchmark_btn"
+msgstr "Benchmark (24 Fights)"
+
+msgid "ui.dao_do.benchmark_bucket_detail"
+msgstr "{wins}W / {draws}D / {losses}L · Median {med}s · Ran dry {oom}%"
+
+msgid "ui.dao_do.benchmark_bucket_stats"
+msgstr "Win {win}% · Draw {draw}% · Score {score}% ± {ci}% (95% Wilson CI)"
+
+msgid "ui.dao_do.benchmark_panel_title"
+msgstr "Duel Benchmark ({samples} Fights)"
+
+msgid "ui.dao_do.benchmark_pure_arena_note"
+msgstr "Pure-duel benchmark (consumables & talismans excluded; matches Power Rankings)."
+
+msgid "ui.dao_do.benchmark_tip"
+msgstr "Simulates 24 pure-duel fights each against Typical and Top-End realm references (excludes consumables)."
+
+msgid "ui.dao_do.benchmark_title"
+msgstr "Duel Benchmark (24 Fights)"
+
+msgid "ui.dao_do.benchmark_top_end"
+msgstr "Top-End Realm Foe"
+
+msgid "ui.dao_do.benchmark_typical"
+msgstr "Typical Realm Foe"
+
+msgid "ui.dao_do.benchmark_unavailable"
+msgstr "Benchmark unavailable for the current build."
+
+msgid "ui.dao_do.build_seeds_btn"
+msgstr "Build Seeds (Đạo Chủng)"
+
+msgid "ui.dao_do.build_seeds_intro"
+msgstr "Suggested concept seeds drawn from your Spiritual Roots (optional guides, never locked classes)."
+
+msgid "ui.dao_do.build_seeds_tip"
+msgstr "Concept directions matched to your Spiritual Roots to help shape your build."
+
+msgid "ui.dao_do.build_seeds_title"
+msgstr "Build Seeds (Đạo Chủng)"
+
+msgid "ui.dao_do.mastery.unalloc_btn"
+msgstr "Unallocate Mastery ({cost} Spirit Stones)"
+
+msgid "ui.dao_do.mastery.unalloc_confirm"
+msgstr "Unallocate this Cluster Mastery (+1 Mastery pt)?"
+
+msgid "ui.dao_do.mastery.unalloc_stones_btn"
+msgstr "Unallocate ({cost} Spirit Stones)"
+
+msgid "ui.dao_do.mastery.unalloc_tip"
+msgstr "Returns +1 Mastery point for {cost} Spirit Stones or 1× Tẩy Mạch Đan."
+
+msgid "ui.dao_do.mastery.unalloc_title"
+msgstr "Unallocate Cluster Mastery"
+
+msgid "ui.dao_do.plan_delta_summary"
+msgstr "Pre-commit Δ Combat Power: {delta} ({before} → {after}) · {arts} active art(s) matched"
+
+msgid "ui.dao_do.plan_delta_unmatched"
+msgstr "{n} unmatched modifier(s)"
+
+msgid "ui.dao_do.respec_subtree_btn"
+msgstr "Respec Branch"
+
+msgid "ui.dao_do.respec_subtree_confirm"
+msgstr "Prune branch from {name} ({nodes} marks)?"
+
+msgid "ui.dao_do.respec_subtree_hint"
+msgstr "Branch respec: {nodes} marks (+{pts} pts) for {cost} Spirit Stones (bulk discount) or {pills}× Tẩy Mạch Đan."
+
+msgid "ui.dao_do.respec_subtree_orphaned"
+msgstr "(Also unallocates {m} orphaned Mastery.)"
+
+msgid "ui.dao_do.respec_subtree_pill_btn"
+msgstr "Use {pills}× Tẩy Mạch Đan"
+
+msgid "ui.dao_do.respec_subtree_stones_btn"
+msgstr "Respec Branch ({cost} Spirit Stones)"
+
+msgid "ui.dao_do.seed.hoa.desc"
+msgstr "Focus Attack%, Burn & Crit Damage in Fire land; bridge into Metal crit or Wood fuel."
+
+msgid "ui.dao_do.seed.hoa.title"
+msgstr "Blaze & Burst (Liệt Hỏa)"
+
+msgid "ui.dao_do.seed.hon_don.desc"
+msgstr "Blend multi-element conversion & Penetration from the Central Hub toward the Chaos Gate."
+
+msgid "ui.dao_do.seed.hon_don.title"
+msgstr "Five-Element Convergence (Hỗn Độn)"
+
+msgid "ui.dao_do.seed.kim.desc"
+msgstr "Focus Crit, Pierce & Sword/Blade arts in Metal land; bridge into Fire burst or Earth counter-block."
+
+msgid "ui.dao_do.seed.kim.title"
+msgstr "Edge & Precision (Kiếm Phong)"
+
+msgid "ui.dao_do.seed.moc.desc"
+msgstr "Focus Regen, Poison/DoT & Companion sustain in Wood land; bridge into Water flow or Fire combustion."
+
+msgid "ui.dao_do.seed.moc.title"
+msgstr "Vitality & Venom (Sinh Mộc)"
+
+msgid "ui.dao_do.seed.tho.desc"
+msgstr "Focus Ward, Block, Body Shield & Formation Power in Earth land; bridge into Metal thorns or Water sustain."
+
+msgid "ui.dao_do.seed.tho.title"
+msgstr "Bastion & Formation (Hậu Thổ)"
+
+msgid "ui.dao_do.seed.thuy.desc"
+msgstr "Focus Qi Regen, Art Speed & Ward/Ice control in Water land; bridge into Wood endurance or Metal edge."
+
+msgid "ui.dao_do.seed.thuy.title"
+msgstr "Flow & Control (Huyền Thủy)"
+
+msgid "ui.economy.arb.cargo_blocked"
+msgstr "Cargo Full"
+
+msgid "ui.economy.arb.executable_heading"
+msgstr "Realized Net Arbitrage Routes ({n} Ready)"
+
+msgid "ui.economy.arb.formula_note"
+msgstr "Profits include buy/sell spreads, destination tariffs, incremental slippage, pool liquidity, your purse, and free cargo capacity."
+
+msgid "ui.economy.arb.hyp_detail"
+msgstr "Blocked batch (0 ready): {qty} units -> +{prof} Spirit Stones if funded & empty cargo"
+
+msgid "ui.economy.arb.hypothetical_heading"
+msgstr "Blocked Routes ({n} — Not Currently Ready)"
+
+msgid "ui.economy.arb.no_executable_routes"
+msgstr "No ready net-profitable trade routes right now."
+
+msgid "ui.economy.arb.route_detail"
+msgstr "Batch: {qty} units · Buy {buy} -> Sell {sell} Spirit Stones · Tariff {tar}% · Travel {tr} seasons"
+
+msgid "ui.economy.arb.travel_origin"
+msgstr "Travel to Origin"
+
+msgid "ui.economy.arb.wallet_blocked"
+msgstr "Wallet Blocked"
+
+msgid "ui.economy.arb.wallet_limited"
+msgstr "Wallet-capped"
+
+msgid "ui.economy.auctions.attend_btn"
+msgstr "Attend Auction"
+
+msgid "ui.economy.auctions.eta_can_arrive"
+msgstr "Arrival: {p0} seasons (In time)"
+
+msgid "ui.economy.auctions.eta_here"
+msgstr "At venue (0 seasons)"
+
+msgid "ui.economy.auctions.eta_too_far"
+msgstr "Arrival: {p0} seasons (Too late)"
+
+msgid "ui.economy.auctions.eta_unreachable"
+msgstr "Unreachable"
+
+msgid "ui.economy.auctions.featured_lots"
+msgstr "{n} lot(s) · Featured: {lots}"
+
+msgid "ui.economy.auctions.heading"
+msgstr "Continental Auctions ({open} Open · {ann} Announced)"
+
+msgid "ui.economy.auctions.none"
+msgstr "No open or announced auctions across the continent right now."
+
+msgid "ui.economy.auctions.status_in_s"
+msgstr "Opens in {p0} seasons"
+
+msgid "ui.economy.auctions.status_open"
+msgstr "OPEN NOW"
+
+msgid "ui.economy.auctions.travel_btn"
+msgstr "Travel to Venue"
+
+msgid "ui.economy.auctions.watch_btn"
+msgstr "Watch Auction"
+
+msgid "ui.economy.auctions.watch_tip"
+msgstr "Track this auction in pre-flight departure warnings so multi-season actions never miss its opening."
+
+msgid "ui.economy.auctions.watching_btn"
+msgstr "Watching Auction"
+
+msgid "ui.economy.cycles.enter_tournament_btn"
+msgstr "Enter Tournament (1v1 Nonlethal)"
+
+msgid "ui.economy.cycles.enter_tournament_tip"
+msgstr "Challenge the incumbent tournament champion in a nonlethal 1v1 exhibition duel at the venue (0 seasons)."
+
+msgid "ui.economy.cycles.heading"
+msgstr "Active Evergreen World Cycles ({n})"
+
+msgid "ui.economy.cycles.incumbent"
+msgstr "Champion: {p0}"
+
+msgid "ui.economy.cycles.kind_beast_tide"
+msgstr "Beast Tide / Incursion"
+
+msgid "ui.economy.cycles.kind_grand_auction"
+msgstr "Grand Auction"
+
+msgid "ui.economy.cycles.kind_prodigy_wave"
+msgstr "Prodigy Wave"
+
+msgid "ui.economy.cycles.kind_secret_realm"
+msgstr "Secret Domain Opening"
+
+msgid "ui.economy.cycles.kind_tournament"
+msgstr "Great Sect Tournament"
+
+msgid "ui.economy.cycles.none"
+msgstr "No continental macro-cycles are currently active."
+
+msgid "ui.economy.cycles.seasons_left"
+msgstr "{p0} seasons left"
+
+msgid "ui.economy.cycles.travel_eta"
+msgstr "Travel: {p0} seasons"
+
+msgid "ui.economy.cycles.travel_venue"
+msgstr "Travel to Venue"
+
+msgid "ui.economy.tab.arbitrage"
+msgstr "Net Arbitrage"
+
+msgid "ui.economy.tab.arbitrage_count"
+msgstr "Arbitrage ({n})"
+
+msgid "ui.economy.tab.arbitrage_tip"
+msgstr "Realized net trade routes after tariffs, slippage, wallet, and cargo limits."
+
+msgid "ui.economy.tab.auctions"
+msgstr "Auctions"
+
+msgid "ui.economy.tab.auctions_count"
+msgstr "Auctions ({n})"
+
+msgid "ui.economy.tab.auctions_tip"
+msgstr "Continental auction schedule, travel arrival windows, and watch list."
+
+msgid "ui.economy.tab.wonders"
+msgstr "Wonders & Cycles"
+
+msgid "ui.economy.tab.wonders_count"
+msgstr "Wonders ({n})"
+
+msgid "ui.economy.tab.wonders_tip"
+msgstr "Great Wonders ledger and active Evergreen World Cycles."
+
+msgid "ui.economy.wonders.heading"
+msgstr "Great Wonders Ledger ({total} Total · {comp} Complete · {work} Active · {pat} Patron)"
+
+msgid "ui.economy.wonders.none"
+msgstr "No known Great Wonders recorded on the continent yet."
+
+msgid "ui.economy.wonders.patron_badge"
+msgstr "Patron"
+
+msgid "ui.fight.auto_pace"
+msgstr "Auto-Pace"
+
+msgid "ui.fight.auto_pace_tip"
+msgstr "Automatically cruises at 2.5× during quiet intervals and eases to 1.0× for major casts and act transitions."
+
+msgid "ui.fight.autopsy_damage_dealt"
+msgstr "Damage Dealt"
+
+msgid "ui.fight.autopsy_damage_incoming"
+msgstr "Incoming Damage"
+
+msgid "ui.fight.autopsy_dry_at"
+msgstr "Dry at {p0} s"
+
+msgid "ui.fight.autopsy_evades"
+msgstr "Evades"
+
+msgid "ui.fight.autopsy_evades_pair"
+msgstr "You {a} / Foe {b}"
+
+msgid "ui.fight.autopsy_evades_tip"
+msgstr "Your evades: {a} ({rolled} rolled, {decoy} decoy) · Foe evades: {b}"
+
+msgid "ui.fight.autopsy_fatigue"
+msgstr "Fatigue"
+
+msgid "ui.fight.autopsy_fatigue_onset_ticks"
+msgstr "{t} s · {ticks} ticks ({dmg})"
+
+msgid "ui.fight.autopsy_fatigue_ticks"
+msgstr "{ticks} ticks ({dmg})"
+
+msgid "ui.fight.autopsy_miss_jump_tip"
+msgstr "Jump playback directly to the first time this art was held."
+
+msgid "ui.fight.autopsy_missed_casts_heading"
+msgstr "Missed-Cast Jump (select to seek)"
+
+msgid "ui.fight.autopsy_none"
+msgstr "None"
+
+msgid "ui.fight.autopsy_qi_exhaustion"
+msgstr "Qi Exhaustion"
+
+msgid "ui.fight.autopsy_qi_spent"
+msgstr "Spiritual Power (Qi) Spent"
+
+msgid "ui.fight.autopsy_qi_sustained"
+msgstr "Sustained"
+
+msgid "ui.fight.autopsy_seek"
+msgstr "Seek"
+
+msgid "ui.fight.autopsy_tab_breakdown"
+msgstr "Damage, Incoming & Qi"
+
+msgid "ui.fight.autopsy_tab_verdict"
+msgstr "Verdict & Turning Points"
+
+msgid "ui.fight.autopsy_ward_qi"
+msgstr "Ward Qi Spent"
+
+msgid "ui.fight.intel_ambush_note"
+msgstr "Ambush — only name and realm are visible before clash."
+
+msgid "ui.fight.intel_heading"
+msgstr "OPPONENT INTEL"
+
+msgid "ui.fight.intel_layer_body"
+msgstr "Body"
+
+msgid "ui.fight.intel_layer_qi"
+msgstr "Qi"
+
+msgid "ui.fight.intel_layer_soul"
+msgstr "Soul"
+
+msgid "ui.fight.intel_realm_even"
+msgstr "Even Realm"
+
+msgid "ui.fight.intel_realm_higher"
+msgstr "+{p0} Realm"
+
+msgid "ui.fight.intel_realm_lower"
+msgstr "{p0} Realm"
+
+msgid "ui.fight.intel_style"
+msgstr "Style"
+
+msgid "ui.fight.intel_sustain_attrition"
+msgstr "Sustain Risk: Ward Attrition"
+
+msgid "ui.fight.intel_sustain_curse"
+msgstr "Sustain Risk: Heavy Curses"
+
+msgid "ui.fight.intel_sustain_soul"
+msgstr "Sustain Risk: Soul Pressure"
+
+msgid "ui.fight.intel_threats"
+msgstr "Threats"
+
+msgid "ui.fight.intel_unknown_foe"
+msgstr "Unknown Opponent"
+
+msgid "ui.fight.intel_veiled_body"
+msgstr "Aura concealed — opponent identity, realm, and techniques cannot be scouted before battle."
+
+msgid "ui.fight.intel_veiled_title"
+msgstr "Veiled Adversary"
+
+msgid "ui.fight.intel_ward_body"
+msgstr "Body Shield ({p0}%)"
+
+msgid "ui.fight.intel_ward_cleanse"
+msgstr "Cleanse Ward"
+
+msgid "ui.fight.intel_ward_extra"
+msgstr "Layered Wards"
+
+msgid "ui.fight.intel_ward_heavy"
+msgstr "Heavy Ward ({p0})"
+
+msgid "ui.fight.intel_ward_light"
+msgstr "Ward ({p0})"
+
+msgid "ui.fight.log_art_held"
+msgstr "holds"
+
+msgid "ui.fight.log_evade"
+msgstr "evades"
+
+msgid "ui.fight.log_evade_decoy"
+msgstr "evades via decoy"
+
+msgid "ui.fight.log_fatigue_takes"
+msgstr "suffers fatigue damage:"
+
+msgid "ui.fight.prep_beast_active"
+msgstr "Active"
+
+msgid "ui.fight.prep_beast_benched"
+msgstr "Benched"
+
+msgid "ui.fight.prep_beast_f6_tip"
+msgstr "Defeat injury risk: {p0}%. Bench to protect your Spirit Beast."
+
+msgid "ui.fight.prep_beast_low_loyalty"
+msgstr "Loyalty too low to toggle for this fight."
+
+msgid "ui.fight.prep_beast_tip"
+msgstr "Toggle whether this Spirit Beast joins the upcoming battle."
+
+msgid "ui.fight.prep_companions_heading"
+msgstr "Companions & Swarms (Foreseen War Room)"
+
+msgid "ui.fight.prep_f6_injury_warn"
+msgstr "Defeat injury risk {p0}%"
+
+msgid "ui.fight.prep_formation_fact"
+msgstr "Nodes: {p0} · Fuel: {p1}"
+
+msgid "ui.fight.prep_formation_heading"
+msgstr "Foreseen Formation Preset"
+
+msgid "ui.fight.prep_formation_locked_heading"
+msgstr "Formation Preset (Locked)"
+
+msgid "ui.fight.prep_formation_locked_note"
+msgstr "Read-only in Ambush / Blind"
+
+msgid "ui.fight.prep_formation_locked_tip"
+msgstr "Formation presets cannot be switched during Ambush or Blind encounters."
+
+msgid "ui.fight.prep_formation_tip"
+msgstr "Select this saved formation preset for the upcoming Foreseen fight."
+
+msgid "ui.fight.prep_swarm_budget_exceeded"
+msgstr "Swarm load {p0}/{p1} exceeds control budget — excess insects trimmed."
+
+msgid "ui.fight.prep_swarm_dormant"
+msgstr "Dormant colony cannot deploy"
+
+msgid "ui.fight.prep_swarm_f6_attrition"
+msgstr "Defeat attrition: ~{p0} lost ({p1}%)"
+
+msgid "ui.fight.prep_swarm_max"
+msgstr "Max"
+
+msgid "ui.fight.prep_swarm_trimmed"
+msgstr "Trimmed to {p0} effective by budget"
+
+msgid "ui.fight.rhythm_neutral"
+msgstr "Neutral"
+
+msgid "ui.fight_hud.act_fatigue_onset"
+msgstr "FATIGUE SETS IN"
+
+msgid "ui.fight_hud.act_fatigue_onset_sub"
+msgstr "Endurance drain begins at {t} s"
+
+msgid "ui.fight_hud.act_qi_exhausted"
+msgstr "QI EXHAUSTED"
+
+msgid "ui.fight_hud.act_qi_exhausted_sub"
+msgstr "{who} ran dry at {t} s"
+
+msgid "ui.fight_hud.act_ward_broken"
+msgstr "WARD BROKEN"
+
+msgid "ui.fight_hud.act_ward_broken_sub"
+msgstr "{who}'s protective ward shattered"
+
+msgid "ui.fight_hud.composed_crest"
+msgstr "COMPOSED"
+
+msgid "ui.fight_hud.hold_busy"
+msgstr "Busy"
+
+msgid "ui.fight_hud.hold_busy_full"
+msgstr "Channeling or Interrupted"
+
+msgid "ui.fight_hud.hold_empty"
+msgstr "Empty"
+
+msgid "ui.fight_hud.hold_empty_full"
+msgstr "Stock Exhausted"
+
+msgid "ui.fight_hud.hold_guard"
+msgstr "Guard"
+
+msgid "ui.fight_hud.hold_guard_full"
+msgstr "Guard Condition Unmet"
+
+msgid "ui.fight_hud.hold_held"
+msgstr "Held"
+
+msgid "ui.fight_hud.hold_held_full"
+msgstr "Held in Rest"
+
+msgid "ui.fight_hud.hold_no_hp"
+msgstr "Low HP"
+
+msgid "ui.fight_hud.hold_no_hp_full"
+msgstr "Insufficient Vitality"
+
+msgid "ui.fight_hud.hold_oom"
+msgstr "No Qi"
+
+msgid "ui.fight_hud.hold_oom_full"
+msgstr "Out of Spiritual Power"
+
+msgid "ui.fight_hud.hold_silenced"
+msgstr "Silenced"
+
+msgid "ui.fight_hud.hold_silenced_full"
+msgstr "Silenced or Suppressed"
+
+msgid "ui.fight_hud.hold_soul_lock"
+msgstr "Soul Lock"
+
+msgid "ui.fight_hud.hold_soul_lock_full"
+msgstr "Soul Locked"
+
+msgid "ui.fight_hud.pressing_crest"
+msgstr "PRESSING"
+
+msgid "ui.fight_hud.pressing_summary"
+msgstr "Pressing momentum active from aggressive cadence."
+
+msgid "ui.fight_hud.rhythm_native_fact"
+msgstr "Combat Rhythm"
+
+msgid "ui.fight_hud.slot_held_line"
+msgstr "Held: {reason}"
+
+msgid "ui.focus.ambush_risk_pct"
+msgstr "Ambush risk {pct}%"
+
+msgid "ui.focus.projected_upkeep_header"
+msgstr "Projected Upkeep: {total} Spirit Stones"
+
+msgid "ui.focus.projected_upkeep_lt"
+msgstr "Projected upkeep: {lt} Spirit Stones"
+
+msgid "ui.focus.seclusion_progress_bottleneck"
+msgstr "Retained +{retained} Tu vi (Gross +{gross}, expected bottleneck stop at {stop} seasons)"
+
+msgid "ui.focus.seclusion_progress_bottleneck_overflow"
+msgstr "Retained +{retained} Tu vi (Gross +{gross}, expected bottleneck stop at {stop} seasons, {overflow} overflow)"
+
+msgid "ui.focus.seclusion_progress_full"
+msgstr "Retained +{retained} Tu vi (Gross +{gross} across {seasons} seasons)"
+
+msgid "ui.focus.stops_bottleneck_seasons"
+msgstr "Stops ~{n} seasons (bottleneck)"
+
+msgid "ui.focus.threatened_quest_item_expires"
+msgstr "{name} ({seasons} seasons left — expires during retreat)"
+
+msgid "ui.focus.threatened_quest_item_slack"
+msgstr "{name} ({seasons} seasons left — tight slack)"
+
+msgid "ui.focus.threatened_quests_chip"
+msgstr "{n} threatened quest(s)"
+
+msgid "ui.focus.threatened_quests_heading"
+msgstr "Threatened Quest Deadlines ({n})"
+
+msgid "ui.focus.tu_vi_gain_plain"
+msgstr "+{val} Tu vi"
+
+msgid "ui.focus.tu_vi_per_season_plain"
+msgstr "+{val} Tu vi/season"
+
+msgid "ui.focus.tu_vi_retained_vs_gross"
+msgstr "Retained +{retained} / Gross +{gross} Tu vi"
+
+msgid "ui.focus.upkeep_shortfall_inline"
+msgstr "Shortfall {shortfall} Spirit Stones"
+
+msgid "ui.focus.upkeep_stream.abode"
+msgstr "Abode"
+
+msgid "ui.focus.upkeep_stream.beasts"
+msgstr "Beasts"
+
+msgid "ui.focus.upkeep_stream.colonies"
+msgstr "Colonies"
+
+msgid "ui.focus.upkeep_stream.formations"
+msgstr "Formations"
+
+msgid "ui.focus.upkeep_stream.residence"
+msgstr "Residence"
+
+msgid "ui.focus.upkeep_stream.works"
+msgstr "Works & Projects"
+
+msgid "ui.focus.wake_pref.heart_demon"
+msgstr "Heart demon risk"
+
+msgid "ui.focus.wake_pref.open_secret_realm"
+msgstr "Secret Domain opens"
+
+msgid "ui.focus.wake_pref.quest_deadline"
+msgstr "Quest deadlines"
+
+msgid "ui.focus.wake_pref.ripe_herb"
+msgstr "Spirit herbs ripen"
+
+msgid "ui.focus.wake_pref.upkeep_shortfall"
+msgstr "Upkeep shortfall"
+
+msgid "ui.focus.wake_pref.watched_auction"
+msgstr "Watched auctions"
+
+msgid "ui.focus.wake_prefs_always_note"
+msgstr "Bottleneck stops and companion alerts always pause seclusion automatically."
+
+msgid "ui.focus.wake_prefs_heading"
+msgstr "Wake & Pause Conditions"
+
+msgid "ui.formation.guard.after_6s"
+msgstr "After 6 s"
+
+msgid "ui.formation.guard.always"
+msgstr "Always (default)"
+
+msgid "ui.formation.guard.cleanse_any"
+msgstr "When Debuffed (>= 1)"
+
+msgid "ui.formation.guard.foe_hp_le_35"
+msgstr "Finisher: Foe HP <= 35%"
+
+msgid "ui.formation.guard.hp_le_30"
+msgstr "Own HP <= 30%"
+
+msgid "ui.formation.guard.hp_le_50"
+msgstr "Own HP <= 50%"
+
+msgid "ui.formation.guard.qi_ge_40"
+msgstr "Own Qi >= 40%"
+
+msgid "ui.formation.guard_tip_summary"
+msgstr "Optional condition required before this art fires in combat. Defaults to Always."
+
+msgid "ui.formation.guard_tip_title"
+msgstr "Pre-Committed Guard / Gambit"
+
+msgid "ui.formation.partial_fill_note"
+msgstr "{placed}/{slots} slots used; empty open nodes stay inert"
+
+msgid "ui.formation.placed_exceeds_slots"
+msgstr "Placed arts ({placed}) exceed combat slots ({slots})"
+
+msgid "ui.formation.power_and_placed_pill"
+msgstr "Formation Power {fp} (×{str}) · Placed {placed}/{open} open nodes"
+
+msgid "ui.formation.power_badge_short"
+msgstr "Formation Power {fp} · ×{str}"
+
+msgid "ui.formation.priority_down"
+msgstr "Move Priority Down"
+
+msgid "ui.formation.priority_tip"
+msgstr "Reorders Plain-Row firing priority."
+
+msgid "ui.formation.priority_up"
+msgstr "Move Priority Up"
+
+msgid "ui.formation.strength_tile_fp"
+msgstr "FP {fp} · ×{str}"
+
+msgid "ui.formation.warnings_badge"
+msgstr "{count} node warning(s)"
+
+msgid "ui.item_card.delta_power_label"
+msgstr "Δ Combat Power"
+
+msgid "ui.item_card.matched_arts_many"
+msgstr "Matches {count} active arts"
+
+msgid "ui.item_card.matched_arts_one"
+msgstr "Matches 1 active art"
+
+msgid "ui.item_card.matched_arts_vs"
+msgstr "(vs {eq})"
+
+msgid "ui.item_card.matched_arts_zero"
+msgstr "0 active arts matched"
+
+msgid "ui.item_card.matching_mods_label"
+msgstr "Matching modifiers"
+
+msgid "ui.map.lens.auction_line_open"
+msgstr "{venue}: Auction open now"
+
+msgid "ui.map.lens.auction_line_soon"
+msgstr "{venue}: Auction in {n} seasons"
+
+msgid "ui.map.lens.badge_auction_in"
+msgstr "AUCTION {n} seasons"
+
+msgid "ui.map.lens.badge_auction_open"
+msgstr "AUCTION OPEN"
+
+msgid "ui.map.lens.badge_beast_tide"
+msgstr "BEAST TIDE"
+
+msgid "ui.map.lens.badge_war"
+msgstr "WAR"
+
+msgid "ui.map.lens.beast_tide_active_line"
+msgstr "Beast Tide active (×{mult} hazard)"
+
+msgid "ui.map.lens.btn_diplo_war"
+msgstr "War"
+
+msgid "ui.map.lens.btn_market_auctions"
+msgstr "Auctions"
+
+msgid "ui.map.lens.btn_qi_danger"
+msgstr "Qi & Danger"
+
+msgid "ui.map.lens.danger_tier_line"
+msgstr "Danger tier: {danger}"
+
+msgid "ui.map.lens.diplo_war_short"
+msgstr "Diplomatic / War"
+
+msgid "ui.map.lens.legend_at_war"
+msgstr "At War"
+
+msgid "ui.map.lens.legend_auction_open"
+msgstr "Auction Open"
+
+msgid "ui.map.lens.legend_auction_soon"
+msgstr "Announced"
+
+msgid "ui.map.lens.legend_danger_tide"
+msgstr "High Danger / Beast Tide"
+
+msgid "ui.map.lens.legend_rich_qi"
+msgstr "Rich Qi"
+
+msgid "ui.map.lens.legend_sect_held"
+msgstr "Sect Territory"
+
+msgid "ui.map.lens.legend_trade_hub"
+msgstr "Trade Hub"
+
+msgid "ui.map.lens.market_auctions_short"
+msgstr "Market / Auctions"
+
+msgid "ui.map.lens.no_active_market"
+msgstr "No active auctions or major trade hubs"
+
+msgid "ui.map.lens.qi_danger_short"
+msgstr "Qi Density / Danger"
+
+msgid "ui.map.lens.qi_density_line"
+msgstr "Ambient Qi: {qi}"
+
+msgid "ui.map.lens.territory_of"
+msgstr "Territory: {sect}"
+
+msgid "ui.map.lens.trade_hub_line"
+msgstr "Trade hub: {name}"
+
+msgid "ui.map.lens.unclaimed_territory"
+msgstr "Unclaimed frontier"
+
+msgid "ui.map.lens.war_vs_score"
+msgstr "At war with {foe} (score {score})"
+
+msgid "ui.map.mode_tip.diplo_war"
+msgstr "Diplomatic / War lens: highlights active sect wars and territory control."
+
+msgid "ui.map.mode_tip.market_auctions"
+msgstr "Market / Auctions lens: highlights open or announced auctions and trade hubs."
+
+msgid "ui.map.mode_tip.qi_danger"
+msgstr "Qi Density / Danger lens: shows ambient Qi richness, danger tiers, and active Beast Tides."
+
+msgid "ui.market.continental_auctions_heading"
+msgstr "Continental Auctions ({open} Open · {ann} Announced)"
+
+msgid "ui.market.net_arbitrage_strip"
+msgstr "Realized Net Arbitrage: {exec} ready route(s) · {hyp} blocked"
+
+msgid "ui.market.open_arbitrage_ledger"
+msgstr "Open Arbitrage Ledger"
+
+msgid "ui.perk.note.co_ngoc_tan_hon.0_soft_knee"
+msgstr "+6% breakthrough chance applies outside pill-extra diminishing returns (full 1:1 up to 6.0%, then diminishing returns above 6.0%; >10% overflow reduces backlash; pill attempts only)."
+
+msgid "ui.perk.note.dao_cot.1_soft_knee"
+msgstr "Applies outside pill-extra diminishing returns (full 1:1 up to 6.0%, then diminishing returns above 6.0%; >10% overflow reduces backlash); scaled down at higher breakthrough gates (Gates 2–3)."
+
+msgid "ui.places.clue_already_found_tip"
+msgstr "This hidden site has already been found."
+
+msgid "ui.places.clue_corroborate_favor_tip"
+msgstr "Ask {name} to verify this lead (favor: 0 Spirit Stones, instant)."
+
+msgid "ui.places.clue_corroborate_fee_tip"
+msgstr "Ask {name} to verify this lead (5 Spirit Stones, instant)."
+
+msgid "ui.places.clue_debunked_tip"
+msgstr "This rumor has been debunked and can be discarded."
+
+msgid "ui.places.clue_need_contact_tip"
+msgstr "Requires a living non-hostile local contact here or in the clue's region."
+
+msgid "ui.places.clue_searched_pct"
+msgstr "{pct}% searched"
+
+msgid "ui.places.clue_status_debunked"
+msgstr "Debunked"
+
+msgid "ui.places.clue_status_found"
+msgstr "Found"
+
+msgid "ui.places.clue_status_verified"
+msgstr "Verified"
+
+msgid "ui.places.clue_verified_tip"
+msgstr "Already corroborated as a true lead."
+
+msgid "ui.places.corroborate_clue"
+msgstr "Corroborate Clue"
+
+msgid "ui.places.discard_clue"
+msgstr "Discard Clue"
+
+msgid "ui.places.discard_clue_tip"
+msgstr "Strike this lead from your journal (0 seasons)."
+
+msgid "ui.places.posture_compare_fastest"
+msgstr "Fastest: {seasons} seasons · {risk}% ambush risk"
+
+msgid "ui.places.posture_compare_safest"
+msgstr "Safest Roads: {seasons} seasons · {risk}% ambush risk"
+
+msgid "ui.places.posture_fastest"
+msgstr "Fastest"
+
+msgid "ui.places.posture_safest"
+msgstr "Safest Roads"
+
+msgid "ui.places.search_wilds_has_leads"
+msgstr "Active leads in this region — searching the wilds spends 1 season."
+
+msgid "ui.places.search_wilds_no_leads_here"
+msgstr "No active searchable leads in this region — travel to a clue's region or discard debunked leads."
+
+msgid "ui.places.travel_posture_label"
+msgstr "Route posture:"
+
+msgid "ui.preflight.bt_overflow_backlash_active"
+msgstr "Overflow above {ceiling}% (+{overflow}%) mitigates failed-breakthrough backlash by -{mit}%."
+
+msgid "ui.preflight.bt_overflow_backlash_rule"
+msgstr "Extras above {ceiling}% continuously mitigate failed-breakthrough backlash."
+
+msgid "ui.preflight.bt_soft_knee_current"
+msgstr "Pill extras: {raw}% raw → +{eff}% chance (1:1 up to {knee}%, diminishing returns above {knee}%)."
+
+msgid "ui.preflight.bt_soft_knee_pill"
+msgstr "Breakthrough extras: {raw}%→+{eff}% (diminishing returns above {knee}%; >{ceiling}% cuts backlash)"
+
+msgid "ui.preflight.bt_soft_knee_pill_overflow"
+msgstr "Breakthrough extras: {raw}%→+{eff}% (diminishing returns above {knee}%; >{ceiling}%: -{mit}% backlash)"
+
+msgid "ui.preflight.bt_soft_knee_rule"
+msgstr "Pill extras grant full value up to {knee}%, then diminishing returns above {knee}% rather than stopping abruptly."
+
+msgid "ui.preflight.bt_soft_knee_title"
+msgstr "Breakthrough Extras (Diminishing Returns)"
+
+msgid "ui.preflight.proceed_anyway"
+msgstr "Proceed Anyway"
+
+msgid "ui.preflight.threatened_quest"
+msgstr "Quest deadline threatened: {name} ({seasons} seasons left)"
+
+msgid "ui.preflight.title"
+msgstr "Time-Advancing Action Warning"
+
+msgid "ui.preflight.upkeep_shortfall"
+msgstr "Projected upkeep ({upkeep} Spirit Stones) exceeds your Spirit Stones by {shortfall} Spirit Stones"
+
+msgid "ui.preflight.watched_auction_open"
+msgstr "Watched auction open now at {venue}"
+
+msgid "ui.preflight.watched_auction_soon"
+msgstr "Watched auction at {venue} opens in {seasons} seasons"
+
+msgid "ui.quests.journal_rumor_hint"
+msgstr "{p0} Regional Major Rumor Lead(s) posted on nearby Quest Boards."
+
+msgid "ui.quests.rumor_contact"
+msgstr "Contact: {p0}"
+
+msgid "ui.quests.rumor_expires_season"
+msgstr "Expires season {p0}"
+
+msgid "ui.quests.rumor_inspect_contact"
+msgstr "Inspect {p0}"
+
+msgid "ui.quests.rumor_leads_empty"
+msgstr "No Major rumor leads are circulating on regional boards right now."
+
+msgid "ui.quests.rumor_leads_intro"
+msgstr "Major commissions are never posted directly on boards; seek out the named contact in person before the rumor fades."
+
+msgid "ui.quests.rumor_leads_title"
+msgstr "Regional Major Rumor Leads ({p0})"
+
+msgid "ui.quests.rumor_location"
+msgstr "Whereabouts: {p0}"
+
+msgid "ui.quests.rumor_major_badge"
+msgstr "Major Rumor"
+
+msgid "ui.quests.rumor_posted_at"
+msgstr "Posted at: {p0}"
+
+msgid "ui.quests.rumor_travel_btn"
+msgstr "Travel to {p0}"
+
+msgid "ui.quests.rumor_unnamed"
+msgstr "Regional Major Lead"
+
+msgid "ui.quests.slack_ok_no_travel"
+msgstr "Slack +{p0} seasons"
+
+msgid "ui.quests.slack_ok_pill"
+msgstr "Slack +{p0} seasons (Travel {p1} seasons)"
+
+msgid "ui.quests.slack_short_banner"
+msgstr "Travel-inclusive schedule exceeds deadline by {p0} season(s) (needs ~{p1} seasons incl. {p2} seasons travel)."
+
+msgid "ui.quests.slack_short_no_travel"
+msgstr "Short {p0} seasons"
+
+msgid "ui.quests.slack_short_pill"
+msgstr "Short {p0} seasons (Travel {p1} seasons)"
+
+msgid "ui.quests.slack_tight_pill"
+msgstr "Slack +{p0} seasons (Travel {p1} seasons)"
+
+msgid "ui.quests.slack_tip_slack"
+msgstr "Deadline slack: {p0} seasons"
+
+msgid "ui.quests.slack_tip_title"
+msgstr "Travel-Aware Deadline Slack"
+
+msgid "ui.quests.slack_tip_total"
+msgstr "Total required (stages + travel): {p0} seasons"
+
+msgid "ui.quests.slack_tip_travel"
+msgstr "Estimated travel: {p0} seasons (rounded {p1} seasons)"
+
+msgid "ui.quests.slack_unreachable_banner"
+msgstr "Route blocked: one or more stops are currently unreachable ({p0})."
+
+msgid "ui.quests.slack_unreachable_banner_generic"
+msgstr "Route blocked: one or more quest destinations are currently unreachable or closed."
+
+msgid "ui.quests.slack_unreachable_pill"
+msgstr "Unreachable Stop"
+
+msgid "ui.quests.view_rumor_leads_btn"
+msgstr "View Rumor Leads"
+
+msgid "ui.rel.adopt_as_child"
+msgstr "Adopt as Child"
+
+msgid "ui.rel.adopt_as_child_tip"
+msgstr "Formally adopt {p0} as your child (0 seasons), unlocking child lineage and heir succession."
+
+msgid "ui.rel.adopt_role_disciple"
+msgstr "Eligible Disciple"
+
+msgid "ui.rel.adopt_role_orphan"
+msgstr "Unparented Orphan"
+
+msgid "ui.sect.atone_expulsion_btn"
+msgstr "Atone Expulsion ({p0} Spirit Stones)"
+
+msgid "ui.sect.atone_expulsion_tip"
+msgstr "Pays Spirit Stones to the sect treasury, clears expulsion, and restores standing."
+
+msgid "ui.sect.atone_expulsion_title"
+msgstr "Enforcement Hall Atonement"
+
+msgid "ui.sect.challenge_head_btn"
+msgstr "Challenge for Sect Head"
+
+msgid "ui.sect.challenge_head_tip"
+msgstr "Starts a real nonlethal trial duel against the contender or incumbent."
+
+msgid "ui.sect.claim_head_btn"
+msgstr "Claim Sect Headship"
+
+msgid "ui.sect.claim_head_tip"
+msgstr "Claim the vacant Sect Head seat uncontested (requires Elder rank)."
+
+msgid "ui.sect.compact_breach_val"
+msgstr "Compact Breach: {p0} / {p1}"
+
+msgid "ui.sect.cost_cp"
+msgstr "{p0} Contribution"
+
+msgid "ui.sect.dial.expansion"
+msgstr "Expansion"
+
+msgid "ui.sect.dial.openness"
+msgstr "Openness"
+
+msgid "ui.sect.dial.recruitment"
+msgstr "Recruitment"
+
+msgid "ui.sect.dial.tax"
+msgstr "Taxation"
+
+msgid "ui.sect.dial.war_readiness"
+msgstr "War Readiness"
+
+msgid "ui.sect.enforcement_cooldown"
+msgstr "Atonement opens in {p0} season(s)"
+
+msgid "ui.sect.enforcement_expelled_status"
+msgstr "Expelled from sect — Pavilion, Treasury, and re-entry are barred until atonement."
+
+msgid "ui.sect.enforcement_hall_title"
+msgstr "Enforcement Hall (Chấp Pháp Đường)"
+
+msgid "ui.sect.enforcement_hostile_banner"
+msgstr "Hostile standing: Scripture Pavilion and Sect Treasury privileges are suspended."
+
+msgid "ui.sect.enforcement_need_stones"
+msgstr "Need {p0} Spirit Stones to atone"
+
+msgid "ui.sect.enforcement_reason_line"
+msgstr "Offense: {p0}"
+
+msgid "ui.sect.enforcement_warning_banner"
+msgstr "Enforcement Hall Warning: your standing has fallen critically low. Further offenses will result in expulsion."
+
+msgid "ui.sect.geopolitics_heading"
+msgstr "Geopolitics, Succession & Strategic Levers"
+
+msgid "ui.sect.have_cp_lt"
+msgstr "Contribution: {cp} · Purse: {lt} Spirit Stones"
+
+msgid "ui.sect.lever_dial_title"
+msgstr "2. Nudge Stance Dial ({cp} Contribution, {lt} Spirit Stones)"
+
+msgid "ui.sect.lever_petition_btn"
+msgstr "Petition vs {p0} (Breach {p1})"
+
+msgid "ui.sect.lever_petition_tip"
+msgstr "Ask the Compact Keeper to sanction this Great Sect for Compact violations."
+
+msgid "ui.sect.lever_petition_title"
+msgstr "3. Petition Thiên Xu Tông ({cp} Contribution, {lt} Spirit Stones)"
+
+msgid "ui.sect.lever_vassal_press_btn"
+msgstr "Press (Free)"
+
+msgid "ui.sect.lever_vassal_press_tip"
+msgstr "Demand tribute at zero Spirit Stone and zero Contribution cost (lowers vassal loyalty)."
+
+msgid "ui.sect.lever_vassal_soothe_btn"
+msgstr "Soothe ({cp} Contribution · {lt} Spirit Stones)"
+
+msgid "ui.sect.lever_vassal_soothe_tip"
+msgstr "Grant gifts to raise vassal loyalty."
+
+msgid "ui.sect.lever_vassal_soothe_title"
+msgstr "Soothe Vassal"
+
+msgid "ui.sect.lever_vassal_title"
+msgstr "1. Vassal Decree — Press (Free) vs Soothe ({cp} Contribution, {lt} Spirit Stones)"
+
+msgid "ui.sect.pavilion_heading"
+msgstr "Scripture Pavilion (Tàng Kinh Các)"
+
+msgid "ui.sect.reason.already_purchased"
+msgstr "Already claimed this season"
+
+msgid "ui.sect.reason.cooldown"
+msgstr "On cooldown"
+
+msgid "ui.sect.reason.hostile_or_expelled"
+msgstr "Barred (hostile or expelled)"
+
+msgid "ui.sect.reason.insufficient_cp"
+msgstr "Not enough contribution"
+
+msgid "ui.sect.reason.insufficient_lt"
+msgstr "Not enough Spirit Stones"
+
+msgid "ui.sect.reason.no_compact_keeper"
+msgstr "Thiên Xu Tông is not active"
+
+msgid "ui.sect.reason.no_petition_target"
+msgstr "No Great Sect exceeds breach threshold"
+
+msgid "ui.sect.reason.no_vassals"
+msgstr "No vassal sects"
+
+msgid "ui.sect.reason.not_at_sect"
+msgstr "Visit sect headquarters or hall"
+
+msgid "ui.sect.reason.not_in_sect"
+msgstr "Must be a member of this sect"
+
+msgid "ui.sect.reason.rank_too_low"
+msgstr "Sect rank too low"
+
+msgid "ui.sect.rule28_contested_desc"
+msgstr "Seat contested by {p0}. Prove supremacy in a nonlethal Headship Trial duel."
+
+msgid "ui.sect.rule28_heading"
+msgstr "Sect Head Succession (Tông Chủ)"
+
+msgid "ui.sect.rule28_vacant_desc"
+msgstr "The Sect Head seat is vacant and uncontested. Eligible Elders may claim leadership directly."
+
+msgid "ui.sect.rule28_you_are_head"
+msgstr "You currently hold the Sect Head seat."
+
+msgid "ui.sect.strategic_levers_heading"
+msgstr "Elder & Head Strategic Levers"
+
+msgid "ui.sect.study_manual_btn"
+msgstr "Study Manual ({p0} Contribution)"
+
+msgid "ui.sect.study_manual_tip"
+msgstr "Study this sect scripture directly from the Scripture Pavilion (0 seasons)."
+
+msgid "ui.sect.treasury.cat_breakthrough"
+msgstr "Breakthrough Sub-Ingredient"
+
+msgid "ui.sect.treasury.cat_herb"
+msgstr "Specialty Herb"
+
+msgid "ui.sect.treasury.cat_material"
+msgstr "Refining Material"
+
+msgid "ui.sect.treasury.cat_pill"
+msgstr "Cleansing Pill"
+
+msgid "ui.sect.treasury_claimed"
+msgstr "Claimed this season"
+
+msgid "ui.sect.treasury_cost_line"
+msgstr "{cp} Contribution + {lt} Spirit Stones"
+
+msgid "ui.sect.treasury_exchange_btn"
+msgstr "Claim Stock"
+
+msgid "ui.sect.treasury_exchange_tip"
+msgstr "Exchange Contribution and Spirit Stones for this seasonal Sect Treasury slot (0 seasons)."
+
+msgid "ui.sect.treasury_heading"
+msgstr "Sect Treasury (Tông Khố — Seasonal Stock)"
+
+msgid "ui.sect.vassals_heading"
+msgstr "Vassal Sects ({p0})"
+
+msgid "ui.sect.war_weariness_val"
+msgstr "War Weariness: {p0}"
+
+msgid "ui.sect.works_top5_heading"
+msgstr "Top Sect Works Priorities ({p0})"
+
+msgid "ui.sect.yearly_stipend_summary"
+msgstr "Yearly Stipend (×{mult}): {lt} Spirit Stones · {cp} Contribution"
+
+msgid "ui.sect.yearly_stipend_tip"
+msgstr "Paid each year in Spring according to your sect rank multiplier (×{mult})."
+
+msgid "ui.sect.yearly_stipend_title"
+msgstr "Yearly Rank-Scaled Stipend"
+
+msgid "ui.side_tree.dormant_banner"
+msgstr "Dormant ({pts} rank(s) preserved) — {reason}"
+
+msgid "ui.side_tree.dormant_default_reason"
+msgstr "Temporarily inactive; allocated ranks are preserved."
+
+msgid "ui.side_tree.dormant_preserved_tip"
+msgstr "{reason} ({pts} rank(s) preserved.)"
+
+msgid "ui.side_tree.preserved_r"
+msgstr "Preserved (R{rank}, dormant): {mods}"
+
+msgid "ui.side_tree.status_active"
+msgstr "Active"
+
+msgid "ui.side_tree.status_dormant"
+msgstr "Dormant"
+
+msgid "ui.succession.abode_escrow_decline_warn"
+msgstr "Declining Cave Abode inheritance lets the abode fall to ruin and forfeits escrowed field herbs."
+
+msgid "ui.succession.abode_escrow_header"
+msgstr "Cave Abode Escrow: {name} (Predecessor Grade {grade})"
+
+msgid "ui.succession.abode_escrow_tip_body"
+msgstr "Transfer the escrowed Cave Abode and surviving field herbs to your heir, or decline to let the abode fall to ruin."
+
+msgid "ui.succession.abode_escrow_tip_title"
+msgstr "Cave Abode Inheritance"
+
+msgid "ui.succession.abode_escrow_waiting"
+msgstr "Escrowed Cave Abode: {name} (Grade {grade}) — select a living heir to inherit or re-attune (Rebirth or Ending ruins the abode)."
+
+msgid "ui.succession.abode_mode_free"
+msgstr "Free Transfer (Grade {g}, −1 Grade · 0 Spirit Stones)"
+
+msgid "ui.succession.abode_mode_reattune_fee"
+msgstr "Re-attune Array (Keep Grade {g} · 1-season fee: {fee} Spirit Stones)"
+
+msgid "ui.succession.abode_mode_reattune_generic"
+msgstr "Re-attune Array (Keep Grade {g} · 1-season upkeep fee)"
+
+msgid "ui.succession.ascension_heirlooms_banner"
+msgstr "Escrowed Ascension Heirlooms ({p0}): lineage treasures from Ascension are prioritized first in the heirloom pool."
+
+msgid "ui.succession.ascension_heirlooms_waiting"
+msgstr "{p0} escrowed Ascension heirloom(s) await your heir's estate picker."
+
+msgid "ui.succession.clear_priority_pins"
+msgstr "Reset Priority Pins"
+
+msgid "ui.succession.estate_escrow_title"
+msgstr "Lineage Cave Abode Escrow & Heir Estate"
+
+msgid "ui.succession.estate_heirloom_cap_pill"
+msgstr "Heirlooms: {used}/{cap} (Pinned: {pins})"
+
+msgid "ui.succession.estate_misc_cap_pill"
+msgstr "Misc Items: {used}/{cap}"
+
+msgid "ui.succession.estate_purse_pill"
+msgstr "Inherited Purse: {p0} Spirit Stones"
+
+msgid "ui.succession.inherit_abode_toggle_off"
+msgstr "Inherit Cave Abode: OFF (Let Ruin)"
+
+msgid "ui.succession.inherit_abode_toggle_on"
+msgstr "Inherit Cave Abode: ON"
+
+msgid "ui.succession.pin_priority_btn"
+msgstr "Pin Priority"
+
+msgid "ui.succession.priority_picker_heading"
+msgstr "Heir Estate Priority Picker — Pin up to {cap} heirloom(s) to guarantee transfer:"
+
+msgid "ui.succession.priority_pool_empty"
+msgstr "No eligible transferable heirlooms in the predecessor's estate."
+
+msgid "ui.succession.protected_herbs_heading"
+msgstr "Protected Field Herbs ({p0}) — Separate from the {cap}-Heirloom Cap"
+
+msgid "ui.succession.protected_herbs_none"
+msgstr "No escrowed field herbs will transfer (either none planted or Cave Abode inheritance is OFF)."
+
+msgid "ui.succession.rejected_priority_line"
+msgstr "Cannot prioritize {id}: {reason}"
+
+msgid "ui.succession.tag_ascension"
+msgstr "Ascension"
+
+msgid "ui.succession.tag_displaced"
+msgstr "Displaced"
+
+msgid "ui.succession.tag_misc"
+msgstr "Misc"
+
+msgid "ui.succession.tag_pinned"
+msgstr "Priority"
+
+msgid "ui.succession.tag_promoted"
+msgstr "Promoted"
+
+msgid "ui.succession.tag_selected"
+msgstr "Heirloom"
+
+msgid "ui.succession.unpin_btn"
+msgstr "Unpin"
+
+msgid "ui.trib.ascension_bypass_fact"
+msgstr "Tribulation Disabled · Peaceful Gate"
+
+msgid "ui.trib.ascension_crucible_waves"
+msgstr "Ascension Crucible"
+
+msgid "ui.trib.ascension_hero_title"
+msgstr "Ascension Ritual — {p0} ({p1} Waves)"
+
+msgid "ui.trib.ascension_level_gate"
+msgstr "Pinnacle Gate: Lv {cur} / {req} · {status}"
+
+msgid "ui.trib.ascension_locked_lv"
+msgstr "Requires Lv {req}"
+
+msgid "ui.trib.ascension_panel_heading"
+msgstr "Nine Heavens Ascension Crucible & Sanctuary Prep"
+
+msgid "ui.trib.ascension_ready"
+msgstr "Ready for Ascension"
+
+msgid "ui.trib.ascension_ritual_title"
+msgstr "Ascension Ritual — Nine Heavens Tribulation"
+
+msgid "ui.trib.ascension_tribulation_disabled_note"
+msgstr "Heavenly Tribulation combat is disabled for this playthrough — Attempt Ascension steps peacefully through the Heavenly Gate without combat waves."
+
+msgid "ui.trib.ascension_waves_fact"
+msgstr "{p0} Waves · Final Crucible"
+
+msgid "ui.trib.ascension_waves_summary"
+msgstr "{p0} consecutive waves · {p1} Qi rest pulses ({p2} base +{p3} Sanctuary)"
+
+msgid "ui.trib.attempt_ascension_btn"
+msgstr "Attempt Ascension (Phi Thăng Nghi Thức)"
+
+msgid "ui.trib.attempt_ascension_tip"
+msgstr "Commit the Lv 110 Ascension Ritual. Surviving all waves ascends you to the Upper Realm and escrows Ascension heirlooms in Continue mode."
+
+msgid "ui.trib.dao_tam_band_caution"
+msgstr "Dao Heart: Caution"
+
+msgid "ui.trib.dao_tam_band_critical"
+msgstr "Dao Heart: Critical"
+
+msgid "ui.trib.dao_tam_band_fragile"
+msgstr "Dao Heart: Fragile"
+
+msgid "ui.trib.dao_tam_band_steady"
+msgstr "Dao Heart: Steady"
+
+msgid "ui.trib.hp_carry_clarification"
+msgstr "HP Carry: In-wave HP healing, regen, and leech are suppressed; remaining HP carries directly into the next wave with no HP restored between waves."
+
+msgid "ui.trib.no_heal.cat_art_heal"
+msgstr "Healing Art"
+
+msgid "ui.trib.no_heal.cat_effect"
+msgstr "Healing Effect"
+
+msgid "ui.trib.no_heal.cat_leech"
+msgstr "Life Leech"
+
+msgid "ui.trib.no_heal.cat_pill"
+msgstr "Healing Pill"
+
+msgid "ui.trib.no_heal.cat_regen"
+msgstr "HP Regen"
+
+msgid "ui.trib.no_heal_clean"
+msgstr "No equipped healing, HP regen, or life-leech sources are wasted by the No-Heal Rule."
+
+msgid "ui.trib.no_heal_panel_title"
+msgstr "Pre-Flight Loadout Check (No-Heal Rule)"
+
+msgid "ui.trib.no_heal_suppressed_count"
+msgstr "{p0} equipped healing / regen / leech source(s) are SUPPRESSED inside every tribulation wave:"
+
+msgid "ui.trib.omen_checklist_title"
+msgstr "Tribulation Omen Checklist"
+
+msgid "ui.trib.qi_recovery_clarification"
+msgstr "Qi Recovery Still Works: In-wave Qi recovery, Qi-restore arts/pills, shields, and wards work normally, and Qi recovers for {p0} rest pulse(s) between waves."
+
+msgid "ui.trib.retire_peacefully_btn"
+msgstr "Peaceful Retirement (An nhiên tọa hóa)"
+
+msgid "ui.trib.retire_peacefully_fact"
+msgstr "Non-Ascension Ending · Zero Combat"
+
+msgid "ui.trib.retire_peacefully_tip"
+msgstr "Conclude this Lv 110 pinnacle life peacefully without facing the Ascension Tribulation or claiming the Ascension karma bonus."
+
+msgid "ui.trib.retire_peacefully_title"
+msgstr "Peaceful Retirement (An nhiên tọa hóa)"
+
+msgid "ui.trib.sanctuary_affordable_ok"
+msgstr "Affordable"
+
+msgid "ui.trib.sanctuary_label"
+msgstr "Sanctuary Array Prep"
+
+msgid "ui.trib.sanctuary_none"
+msgstr "No Great Project Sanctuary active here (×1.00 baseline)"
+
+msgid "ui.trib.sanctuary_quote_fee"
+msgstr "×{mult} prep · Fee {fee} Spirit Stones ({status})"
+
+msgid "ui.trib.sanctuary_quote_free"
+msgstr "×{mult} prep · Free (Owned / Patron Sanctuary)"
+
+msgid "ui.trib.sanctuary_unaffordable"
+msgstr "Insufficient Stones — bonus inactive"
+
+msgid "ui.turn.season_cost_instant"
+msgstr "Instant"
+
+msgid "ui.turn.season_cost_many"
+msgstr "{n} seasons"
+
+msgid "ui.turn.season_cost_one"
+msgstr "1 season"
+
+msgid "ui.turn.travel"
+msgstr "Travel"
+
+msgid "ui.turn.way_glimpse_choose_first"
+msgstr "Choose a glimpse of The Way first."
+
+msgid "ui.turn.way_glimpse_waiting"
+msgstr "Glimpse of The Way"
+
+msgid "ui.way.glimpse.slot_source.live_build"
+msgstr "Live Build Match"
+
+msgid "ui.way.glimpse.slot_source.root_manual"
+msgstr "Root & Manual Affinity"
+
+msgid "ui.way.glimpse.slot_source.sect_signature"
+msgstr "Sect Signature"
+
+msgid "ui.way.glimpse.slot_source.wildcard"
+msgstr "Wildcard Discovery"
+
+msgid "ui.way.glimpse.slot_source_line"
+msgstr "Offer source: {source}"
+
+msgid "ui.way.not_run_badge"
+msgstr "Out-of-fight rule — not yet active"
+
+msgid "ui.way.not_run_short"
+msgstr "Out-of-fight · not yet active"
+
+msgid "ui.way.refund_stones_btn"
+msgstr "Unallocate ({cost} Spirit Stones)"
+
+msgid "ui.way.respec_policy_note"
+msgstr "Way slots are permanent; leaf nodes within a Way can be unallocated ({cost} Spirit Stones or Tẩy Mạch Đan)."
+
+msgid "ui.way.unallocate_avatar_bound"
+msgstr "Locked: 5th Dao slot is already bound to this capstone."
+
+msgid "ui.way.unallocate_confirm"
+msgstr "Unallocate {name} (+{pts} pts)?"
+
+msgid "ui.way.unallocate_hint_pill"
+msgstr "Leaf node — unallocate (+{pts} pts) for {cost} Spirit Stones or 1× Tẩy Mạch Đan."
+
+msgid "ui.way.unallocate_hint_stones"
+msgstr "Leaf node — unallocate (+{pts} pts) for {cost} Spirit Stones."
+
+msgid "ui.way.unallocate_leaf_btn"
+msgstr "Unallocate Leaf Node"
+
+msgid "ui.way.unallocate_not_leaf"
+msgstr "Connected to downstream nodes — unallocate outer leaf nodes first."
+
+msgid "ui.dao_do.benchmark_running"
+msgstr "Running benchmark..."
+
+msgid "ui.economy.cycles.enter_tournament_travel_first_tip"
+msgstr "Travel to {p0} first before entering the tournament."
+
+msgid "ui.economy.cycles.not_at_venue_fact"
+msgstr "Not at venue ({p0} seasons travel)"
+
+msgid "ui.economy.cycles.venue_fallback"
+msgstr "the venue"
+
+msgid "ui.economy.wonders.travel_btn"
+msgstr "Travel"
+
+msgid "ui.economy.wonders.travel_tip"
+msgstr "Travel to {p0} to inspect or patronize this Great Wonder."
+
+msgid "ui.fight.prep.colony_locked_dormant"
+msgstr "Colony is dormant and cannot be deployed."
+
+msgid "ui.fight.prep.colony_locked_empty"
+msgstr "Colony has no remaining beasts to deploy."
+
+msgid "ui.fight.prep.colony_locked_heirloom"
+msgstr "Colony tier exceeds your current realm control limit."
+
+msgid "ui.fight.prep.colony_locked_not_foreseen"
+msgstr "Swarm deployment changes require a foreseen encounter."
+
+msgid "ui.fight.prep_swarm_deploy_locked"
+msgstr "Colony deployment is locked at your current realm or tier."
+
+msgid "ui.fight_hud.hold_pool_empty"
+msgstr "Pool Empty"
+
+msgid "ui.fight_hud.hold_pool_empty_full"
+msgstr "Resource Pool Exhausted"
+
+msgid "ui.fight_hud.hold_sealed_qi"
+msgstr "Sealed Qi"
+
+msgid "ui.fight_hud.hold_sealed_qi_full"
+msgstr "Spiritual Power Sealed"
+
+msgid "ui.formation.guard_cleared"
+msgstr "Cleared guard condition for {art_id} (Always)."
+
+msgid "ui.formation.guard_updated"
+msgstr "Updated guard condition for {art_id}."
+
+msgid "ui.formation.plain_order_updated"
+msgstr "Updated Plain-Row priority order for {art_id}."
+
+msgid "ui.formation.plain_row"
+msgstr "Plain Row"
+
+msgid "ui.formation.warn_adj_tag_unmet"
+msgstr "Node {node}: no adjacent open node holds a {tag} art; adjacency bonus inactive."
+
+msgid "ui.formation.warn_adj_tag_unmet_generic"
+msgstr "Node {node}: no adjacent open node satisfies this adjacency tag; bonus inactive."
+
+msgid "ui.formation.warn_free_slot_art_ignored"
+msgstr "Node {node}: free-slot talisman or art cannot occupy a formation node."
+
+msgid "ui.formation.warn_generic"
+msgstr "Node {node}: formation rule condition is unmet."
+
+msgid "ui.formation.warn_mod_generic"
+msgstr "node modifier"
+
+msgid "ui.formation.warn_phu_bao_feed_ignored"
+msgstr "Node {node}: cooldown feed links do not trigger on a Talisman Treasure."
+
+msgid "ui.formation.warn_phu_bao_ignores_mod"
+msgstr "Node {node}: Talisman Treasure ignores {stat} bonuses (only drawback penalties & gate conditions apply)."
+
+msgid "ui.formation.warn_phu_bao_unslotted"
+msgstr "Node {node}: no Talisman Treasure is currently slotted."
+
+msgid "ui.formation.warn_scope_mismatch"
+msgstr "Node {node}: {art} lacks required tag(s) ({tags}); node modifier will not apply."
+
+msgid "ui.formation.warn_scope_mismatch_generic"
+msgstr "Node {node}: {art} does not match this node's required tag; node modifier will not apply."
+
+msgid "ui.preflight.blocked_by_error_tip"
+msgstr "Resolve blocking requirement errors before proceeding."
+
+msgid "ui.preflight.blocked_title"
+msgstr "Action Blocked"
+
+msgid "ui.preflight.warn.at_bottleneck"
+msgstr "Already at a realm bottleneck; cultivation progress will not advance until breakthrough."
+
+msgid "ui.preflight.warn.insufficient_focus_time"
+msgstr "Less than half the season remains for seclusion."
+
+msgid "ui.preflight.warn.partial_season_lost"
+msgstr "{time_used_pct}% of the current season is already used and will be forfeited by this full-season action."
+
+msgid "ui.preflight.warn.quest_deadline_threatened"
+msgstr "{count} active quest deadline(s) threatened by this {seasons}-season action."
+
+msgid "ui.preflight.warn.retreat_unavailable"
+msgstr "Cannot retreat until ripe."
+
+msgid "ui.preflight.warn.travel_unreachable"
+msgstr "Destination is currently unreachable."
+
+msgid "ui.preflight.warn.unsafe_seclusion_location"
+msgstr "Closed-door seclusion requires a safe location."
+
+msgid "ui.preflight.warn.upkeep_shortfall"
+msgstr "Projected upkeep ({projected} Spirit Stones) exceeds current Spirit Stones ({stones} Spirit Stones)."
+
+msgid "ui.preflight.warn.watched_auction_conflict"
+msgstr "{count} watched auction(s) occur during or before arrival after this {seasons}-season action."
+
+msgid "ui.preflight.warn_at_bottleneck"
+msgstr "Already at a realm bottleneck; cultivation progress will not advance until breakthrough."
+
+msgid "ui.preflight.warn_generic"
+msgstr "This action has an active warning or prerequisite conflict."
+
+msgid "ui.preflight.warn_insufficient_focus_time"
+msgstr "Less than half the season remains for seclusion."
+
+msgid "ui.preflight.warn_partial_season_lost"
+msgstr "Part of the current season is already used and will be forfeited by this full-season action."
+
+msgid "ui.preflight.warn_quest_deadline_summary"
+msgstr "{count} active quest deadline(s) threatened by this {seasons}-season action."
+
+msgid "ui.preflight.warn_travel_unreachable"
+msgstr "Destination is currently unreachable."
+
+msgid "ui.preflight.warn_unsafe_seclusion_location"
+msgstr "Closed-door seclusion requires a safe location."
+
+msgid "ui.preflight.warn_watched_auction_summary"
+msgstr "{count} watched auction(s) occur during or before arrival after this {seasons}-season action."
+
+msgid "ui.quests.deliver_items_instant"
+msgstr "Deliver items (0 seasons)"
+
+msgid "ui.quests.presence_field"
+msgstr "On-site"
+
+msgid "ui.quests.presence_field_offsite_tip"
+msgstr "This field mission must be carried out on-site at {p0}. Travel there first."
+
+msgid "ui.quests.presence_field_required_fact"
+msgstr "Requires presence at {p0}"
+
+msgid "ui.quests.presence_field_tip"
+msgstr "Field mission: must be performed while standing at {p0}."
+
+msgid "ui.quests.presence_remote"
+msgstr "Remote"
+
+msgid "ui.quests.presence_remote_tip"
+msgstr "Remote mission: can be carried out from any location."
+
+msgid "ui.quests.target_location"
+msgstr "the quest destination"
+
+msgid "ui.quests.unreachable_reason.destination_unknown"
+msgstr "unknown destination"
+
+msgid "ui.quests.unreachable_reason.missing_place"
+msgstr "location unavailable"
+
+msgid "ui.quests.unreachable_reason.no_origin"
+msgstr "origin unknown"
+
+msgid "ui.quests.unreachable_reason.place_closed"
+msgstr "closed"
+
+msgid "ui.quests.unreachable_reason.unreachable"
+msgstr "no route"
+
+msgid "ui.rel.adoptable_candidates_heading"
+msgstr "Adoptable Candidates ({p0})"
+
+msgid "ui.rel.adoptable_candidates_hint"
+msgstr "Eligible disciples and local unparented orphans you can formally adopt as your child (0 seasons)."
+
+msgid "ui.sect.atone_expulsion_stones_btn"
+msgstr "Atone Expulsion ({p0} Spirit Stones)"
+
+msgid "ui.sect.contrib_cost_have"
+msgstr "{cost} Contribution (have {have})"
+
+msgid "ui.sect.have_contrib_stones"
+msgstr "Contribution: {cp} · Purse: {lt} Spirit Stones"
+
+msgid "ui.sect.lever_dial_stones_title"
+msgstr "2. Nudge Stance Dial ({cp} Contribution, {lt} Spirit Stones)"
+
+msgid "ui.sect.lever_petition_stones_title"
+msgstr "3. Petition Thiên Xu Tông ({cp} Contribution, {lt} Spirit Stones)"
+
+msgid "ui.sect.lever_vassal_press_free_btn"
+msgstr "Press (Free)"
+
+msgid "ui.sect.lever_vassal_soothe_stones_btn"
+msgstr "Soothe ({cp} Contribution · {lt} Spirit Stones)"
+
+msgid "ui.sect.lever_vassal_stones_title"
+msgstr "1. Vassal Decree — Press (Free) vs Soothe ({cp} Contribution, {lt} Spirit Stones)"
+
+msgid "ui.sect.reason.admission_refused"
+msgstr "Does not meet sect headship admission requirements"
+
+msgid "ui.sect.reason.already_head"
+msgstr "You already hold the Sect Head seat"
+
+msgid "ui.sect.reason.contested_seat"
+msgstr "Seat is contested — challenge for headship instead"
+
+msgid "ui.sect.reason.head_trial_cooldown"
+msgstr "Headship trial is on cooldown"
+
+msgid "ui.sect.reason.ineligible"
+msgstr "Requirements not yet met"
+
+msgid "ui.sect.reason.insufficient_standing"
+msgstr "Sect standing too low"
+
+msgid "ui.sect.reason.no_open_succession"
+msgstr "No open head succession"
+
+msgid "ui.sect.reason.realm_too_low"
+msgstr "Cultivation realm too low for Sect Headship"
+
+msgid "ui.sect.reason.succession_expired"
+msgstr "Head succession window has expired"
+
+msgid "ui.sect.stipend_fact"
+msgstr "{lt} Spirit Stones · {cp} Contribution"
+
+msgid "ui.sect.stones_amount"
+msgstr "{p0} Spirit Stones"
+
+msgid "ui.sect.study_manual_contrib_btn"
+msgstr "Study Manual ({p0} Contribution)"
+
+msgid "ui.sect.treasury_cost_stones_line"
+msgstr "{cp} Contribution + {lt} Spirit Stones"
+
+msgid "ui.sect.vassal_state.defiant"
+msgstr "Defiant"
+
+msgid "ui.sect.vassal_state.loyal"
+msgstr "Loyal"
+
+msgid "ui.sect.vassal_state.restless"
+msgstr "Restless"
+
+msgid "ui.succession.abode_mode_free_stones"
+msgstr "Free Transfer (Grade {g}, −1 Grade · 0 Spirit Stones)"
+
+msgid "ui.succession.abode_mode_free_tip"
+msgstr "Inherit the Cave Abode at zero Spirit Stone cost; array grade steps down by 1 to Grade {g}."
+
+msgid "ui.succession.abode_mode_free_title"
+msgstr "Free Cave Abode Transfer"
+
+msgid "ui.succession.abode_mode_reattune_stones"
+msgstr "Re-attune Array (Keep Grade {g} · 1-season fee: {fee} Spirit Stones)"
+
+msgid "ui.succession.abode_reattune_fee_fact"
+msgstr "1-season fee: {fee} Spirit Stones"
+
+msgid "ui.succession.abode_reattune_generic_fact"
+msgstr "1-season upkeep fee"
+
+msgid "ui.succession.abode_reattune_tip_body"
+msgstr "Pay the 1-season Spirit Stone upkeep fee to preserve the predecessor's full Grade {g} array."
+
+msgid "ui.succession.abode_reattune_tip_title"
+msgstr "Re-attune Cave Abode Array"
+
+msgid "ui.succession.abode_reattune_unaffordable_fact"
+msgstr "Insufficient Spirit Stones ({fee} required)"
+
+msgid "ui.succession.abode_reattune_unaffordable_tip"
+msgstr "The heir's inherited purse cannot cover the {fee} Spirit Stones 1-season re-attunement fee. Choose Free Transfer (−1 Grade) instead."
+
+msgid "ui.succession.estate_purse_stones"
+msgstr "Inherited Purse: {p0} Spirit Stones"
+
+msgid "ui.succession.fresh_karma_breakdown_heading"
+msgstr "Fresh Achievement Karma:"
+
+msgid "ui.succession.karma_src.ascension_clear"
+msgstr "Ascension Crucible Cleared"
+
+msgid "ui.succession.karma_src.dao_stele_karma_boon"
+msgstr "Dao Stele Enlightenment"
+
+msgid "ui.succession.karma_src.great_project_patronage"
+msgstr "Great Project Patronage"
+
+msgid "ui.succession.karma_src.legendary_quest_clear"
+msgstr "Legendary Quest Cleared"
+
+msgid "ui.succession.karma_src.major_quest_clear"
+msgstr "Major Quest Cleared"
+
+msgid "ui.succession.karma_src.na_ht_stage_climb"
+msgstr "High-Realm Stage Climb"
+
+msgid "ui.succession.plot_index"
+msgstr "(Plot {n})"
+
+msgid "ui.trib.ascension_alert_summary"
+msgstr "Open the Ascension Crucible to Attempt Ascension or choose Peaceful Retirement."
+
+msgid "ui.trib.ascension_alert_title"
+msgstr "Lv {req} Ascension Ritual"
+
+msgid "ui.trib.ascension_completed_summary"
+msgstr "You ascended to the Upper Realm."
+
+msgid "ui.trib.attempt_ascension_tip_lv"
+msgstr "Commit the Lv {req} Ascension Ritual. Surviving all waves ascends you to the Upper Realm and escrows Ascension heirlooms in Continue mode."
+
+msgid "ui.trib.continue_after_ascension_tip"
+msgstr "Proceed to the Ascension chronicle & succession view"
+
+msgid "ui.trib.dao_tam_band_generic"
+msgstr "Dao Heart: {p0}"
+
+msgid "ui.trib.dao_tam_summary_caution"
+msgstr "Borderline Dao Heart ({dt} / {target} target) or elevated Heart Demon ({tm} / {warn}) — steady Dao Heart before attempting."
+
+msgid "ui.trib.dao_tam_summary_caution_short"
+msgstr "Borderline Dao Heart — steady your Dao Heart and calm Heart Demon before attempting."
+
+msgid "ui.trib.dao_tam_summary_fragile"
+msgstr "Fragile Dao Heart ({dt} vs {danger} danger / {target} target) or severe Heart Demon ({tm} vs {warn}) — Soul & Heart-Demon waves hit sharply harder."
+
+msgid "ui.trib.dao_tam_summary_fragile_short"
+msgstr "Fragile Dao Heart — Soul & Heart-Demon waves will hit sharply harder."
+
+msgid "ui.trib.dao_tam_summary_steady"
+msgstr "Steady Dao Heart ({dt} >= {target}) and calm Heart Demon ({tm} < {warn}) — Soul & Heart-Demon refraction active."
+
+msgid "ui.trib.dao_tam_summary_steady_short"
+msgstr "Steady Dao Heart — Soul & Heart-Demon refraction active."
+
+msgid "ui.trib.disabled_preflight_note"
+msgstr "Heavenly Tribulation combat is disabled for this playthrough — no combat waves will trigger."
+
+msgid "ui.trib.domain_body"
+msgstr "Body / Physical"
+
+msgid "ui.trib.domain_lightning"
+msgstr "Lightning"
+
+msgid "ui.trib.domain_qi"
+msgstr "Qi / Elemental"
+
+msgid "ui.trib.domain_realm_barrier"
+msgstr "Realm-Seam Apex Crucible"
+
+msgid "ui.trib.domain_soul"
+msgstr "Soul / Heart Demon"
+
+msgid "ui.trib.no_heal.cat_healing_bonus"
+msgstr "Healing Bonus"
+
+msgid "ui.trib.no_heal.det_art_heal"
+msgstr "Art healing is suppressed by the No-Heal Rule inside every tribulation wave."
+
+msgid "ui.trib.no_heal.det_effect"
+msgstr "Effect healing trigger is suppressed by the No-Heal Rule inside every tribulation wave."
+
+msgid "ui.trib.no_heal.det_healing_bonus"
+msgstr "Healing bonus provides no benefit while the No-Heal Rule suppresses all healing in-wave."
+
+msgid "ui.trib.no_heal.det_leech"
+msgstr "Life leech is suppressed by the No-Heal Rule inside every tribulation wave."
+
+msgid "ui.trib.no_heal.det_pill"
+msgstr "Armed Combat Belt healing pill is suppressed by the No-Heal Rule; swap to Qi-restore, Cleanse, or Soul-Shield pills."
+
+msgid "ui.trib.no_heal.det_regen"
+msgstr "Health regeneration is suppressed by the No-Heal Rule inside every tribulation wave."
+
+msgid "ui.trib.omen.check_dao_tam_label"
+msgstr "Dao Heart vs Heart Demon"
+
+msgid "ui.trib.omen.check_domains_detail"
+msgstr "Expected wave domains: {p0} (specific descending forms remain veiled until each wave begins)."
+
+msgid "ui.trib.omen.check_domains_label"
+msgstr "Tribulation Omens ({p0} Waves)"
+
+msgid "ui.trib.omen.check_escape_label"
+msgstr "Escape Art Check"
+
+msgid "ui.trib.omen.check_escape_ok"
+msgstr "No escape arts slotted."
+
+msgid "ui.trib.omen.check_hp_qi_label"
+msgstr "HP Carry & Qi Rest Pulses"
+
+msgid "ui.trib.omen.check_no_heal_label"
+msgstr "In-Wave Healing Suppressed (the No-Heal Rule)"
+
+msgid "ui.trib.omen.check_no_heal_warn"
+msgstr "{p0} equipped heal/regen/leech source(s) suppressed; swap to wards, shields, cleanse, or Qi recovery."
+
+msgid "ui.trib.qi_recovery_clarification_sanctuary"
+msgstr "Qi Recovery Still Works: In-wave Qi recovery, Qi-restore arts/pills, shields, and wards work normally, and Qi recovers for {p0} rest pulse(s) between waves ({p1} base +{p2} Sanctuary prep)."
+
+msgid "ui.trib.retire_cancel_tip"
+msgstr "Cancel Peaceful Retirement."
+
+msgid "ui.trib.retire_confirm_btn"
+msgstr "Confirm Retirement"
+
+msgid "ui.trib.retire_confirm_prompt"
+msgstr "This permanently ends this life. Confirm?"
+
+msgid "ui.trib.retire_peacefully_tip_lv"
+msgstr "Conclude this Lv {req} pinnacle life peacefully without facing the Ascension Tribulation or claiming the Ascension karma bonus."
+
+msgid "ui.trib.sanctuary_quote_stones"
+msgstr "×{mult} prep · Fee {fee} Spirit Stones ({status})"
+
+msgid "ui.trib.wave_domain_numbered"
+msgstr "Wave {w}: {domain}"
+
+msgid "ui.way.out_of_fight_active_badge"
+msgstr "Out-of-fight rule — active"
+
+msgid "ui.discovery.corroborated_false"
+msgstr "{npc} shakes their head—the rumour of {clue_label} does not match local records and is marked false."
+
+msgid "ui.discovery.corroborated_true"
+msgstr "{npc} confirms the rumour of {clue_label} and narrows your search."
+
+msgid "ui.discovery.discarded_ok"
+msgstr "Discarded rumour of {clue_label}."
+
+msgid "ui.discovery.err_already_debunked"
+msgstr "That rumour about {clue_label} has already been debunked."
+
+msgid "ui.discovery.err_already_found"
+msgstr "You have already discovered {clue_label}."
+
+msgid "ui.discovery.err_already_verified"
+msgstr "That rumour about {clue_label} has already been verified."
+
+msgid "ui.discovery.err_clue_not_found"
+msgstr "That rumour could not be found in your leads."
+
+msgid "ui.discovery.err_contact_hostile"
+msgstr "{npc} is too hostile to share local records with you."
+
+msgid "ui.discovery.err_contact_not_local"
+msgstr "{npc} is neither here nor familiar with {region}."
+
+msgid "ui.discovery.err_contact_unavailable"
+msgstr "That contact is unavailable to corroborate rumours."
+
+msgid "ui.discovery.err_insufficient_linh_thach"
+msgstr "Not enough Spirit Stones ({required_lt} required) to ask {npc}."
+
+msgid "ui.discovery.err_missing_context"
+msgstr "Missing rumour or contact details."
+
+msgid "ui.discovery.err_missing_player_for_fee"
+msgstr "Cannot settle the corroboration fee without an active cultivator."
+
+msgid "ui.discovery.err_no_knowledge"
+msgstr "No discovery records are active in this world."
+
+msgid "ui.discovery.err_repeat_witness"
+msgstr "{npc} has already weighed in on this rumour."
+
+msgid "ui.economy.cycles.enter_tournament_unreachable_tip"
+msgstr "Cannot reach {p0} from your current location to enter this tournament."
+
+msgid "ui.succession.tier_short"
+msgstr "Tier {t}"
+
+msgid "ui.trib.ascension_victory_body"
+msgstr "Your mortal path culminates in glory at the pinnacle of heaven and earth. Your Ascension is inscribed in the Upper-Realm chronicle, and your Ascension karma bonus is secured for your lineage."
+
+msgid "ui.trib.ascension_victory_escrow_count"
+msgstr "Continue Mode Escrow: {p0} Ascension heirloom(s) have been sealed into your lineage estate for the next successor."
+
+msgid "ui.trib.ascension_victory_escrow_note"
+msgstr "In Continue mode, your Ascension treasures are escrowed into the lineage heirloom pool for your next heir."
+
+msgid "ui.trib.ascension_victory_headline"
+msgstr "✦ Nine Heavens Cleared! You Ascend to the Upper Realm."
+

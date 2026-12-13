@@ -103,6 +103,18 @@ static func _t(key: String, params: Dictionary = {}, loc_override: Loc = null) -
 	return l.t(key, params) if l != null else key
 
 
+static func _tf(key: String, fallback: String, params: Dictionary = {}, loc_override: Loc = null) -> String:
+	var l: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
+	if l != null:
+		if l.has_key(key):
+			return l.t(key, params)
+		return l.substitute_tokens(fallback, params) if not params.is_empty() else fallback
+	var out: String = fallback
+	for pk in params:
+		out = out.replace("{%s}" % str(pk), str(params[pk]))
+	return out
+
+
 static func _infer_stat_sym(text: String) -> String:
 	var t: String = text.strip_edges().to_lower()
 	if t == "":
@@ -670,6 +682,101 @@ static func build_compare(
 	var hl := _make_label(head_txt, SEPIA_MUTED, 11 if compact else 12, width, false)
 	hl.name = "CompareHeader"
 	sec.add_child(hl)
+	var good_col: Color = RosewoodTheme.SEMANTIC_GOOD_PAPER_CB if colourblind else JADE_GOOD
+	var bad_col: Color = RosewoodTheme.SEMANTIC_BAD_PAPER_CB if colourblind else CINNABAR_BAD
+	var has_impact: bool = (
+		bool(compare.get("has_build_context", false))
+		or compare.has("matched_art_count")
+		or compare.has("delta_power")
+	)
+	var rendered_delta_badge: bool = false
+	if has_impact:
+		var impact_flow := _UI.hflow(null, 6, 3, "CompareBuildImpactRow")
+		_UI.ctl(impact_flow, {"sfh": Control.SIZE_EXPAND_FILL, "mf": Control.MOUSE_FILTER_IGNORE})
+		if width > 0.0:
+			impact_flow.custom_minimum_size = Vector2(width, 0.0)
+			impact_flow.size.x = width
+		if compare.has("matched_art_count"):
+			var mac: int = int(compare.get("matched_art_count", 0))
+			var eq_mac: int = int(compare.get("equipped_matched_art_count", mac))
+			var raw_m: int = int(compare.get("raw_modifiers_mine", 0))
+			var art_txt: String = (
+				_tf("ui.item_card.matched_arts_zero", "0 active arts matched", {}, loc_override)
+				if mac <= 0
+				else (
+					_tf("ui.item_card.matched_arts_one", "Matches 1 active art", {}, loc_override)
+					if mac == 1
+					else _tf("ui.item_card.matched_arts_many", "Matches {count} active arts", {"count": mac}, loc_override)
+				)
+			)
+			if compare.has("equipped_matched_art_count") and eq_mac != mac:
+				art_txt += " " + _tf("ui.item_card.matched_arts_vs", "(vs {eq})", {"eq": eq_mac}, loc_override)
+			var art_bg: Color = Color("#173623") if mac > 0 else (Color("#3D1619") if raw_m > 0 else Color("#2B1E15"))
+			var art_bd: Color = Color("#55C280") if mac > 0 else (Color("#E06668") if raw_m > 0 else Illustrated.BRASS_DIM)
+			var art_fg: Color = Color("#DCFAEA") if mac > 0 else (Color("#FFE5E5") if raw_m > 0 else Illustrated.BONE)
+			if colourblind:
+				if mac > 0:
+					art_bg = Color("#122B42")
+					art_bd = Color("#5AB4E8")
+					art_fg = Color("#E2F4FF")
+				elif raw_m > 0:
+					art_bg = Color("#42200C")
+					art_bd = Color("#F08A38")
+					art_fg = Color("#FFEAD6")
+			var art_pill: PanelContainer = _UI.icon_pill(
+				impact_flow,
+				"sym_check_ok" if mac > 0 else "status_warn",
+				art_txt,
+				art_bg,
+				art_bd,
+				art_fg,
+				11,
+				14,
+				"CompareMatchedArtsBadge"
+			)
+			art_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if compare.has("delta_power"):
+			var dp: float = float(compare.get("delta_power", 0.0))
+			var bp: float = float(compare.get("before_power", 0.0))
+			var ap: float = float(compare.get("after_power", 0.0))
+			var dp_sign: String = (
+				("+%s" % _fmt_num(dp))
+				if dp > 1e-4
+				else (("-%s" % _fmt_num(absf(dp))) if dp < -1e-4 else "±0")
+			)
+			var dp_lbl: String = _tf("ui.item_card.delta_power_label", "Δ Chiến lực", {}, loc_override)
+			var dp_txt: String = "%s %s" % [dp_lbl, dp_sign]
+			if bp > 1e-4 or ap > 1e-4:
+				dp_txt += " (%s → %s)" % [_fmt_num(bp), _fmt_num(ap)]
+			var dp_bg: Color = Color("#173623") if dp > 1e-4 else (Color("#3D1619") if dp < -1e-4 else Color("#2B1E15"))
+			var dp_bd: Color = Color("#55C280") if dp > 1e-4 else (Color("#E06668") if dp < -1e-4 else Illustrated.BRASS_DIM)
+			var dp_fg: Color = Color("#DCFAEA") if dp > 1e-4 else (Color("#FFE5E5") if dp < -1e-4 else Illustrated.BONE)
+			if colourblind:
+				if dp > 1e-4:
+					dp_bg = Color("#122B42")
+					dp_bd = Color("#5AB4E8")
+					dp_fg = Color("#E2F4FF")
+				elif dp < -1e-4:
+					dp_bg = Color("#42200C")
+					dp_bd = Color("#F08A38")
+					dp_fg = Color("#FFEAD6")
+			var dp_pill: PanelContainer = _UI.icon_pill(
+				impact_flow,
+				"rating",
+				dp_txt,
+				dp_bg,
+				dp_bd,
+				dp_fg,
+				11,
+				14,
+				"CompareDeltaPowerBadge"
+			)
+			dp_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			rendered_delta_badge = true
+		if impact_flow.get_child_count() > 0:
+			sec.add_child(impact_flow)
+		else:
+			impact_flow.free()
 	var flow := _UI.hflow(null, 10 if compact else 12, 2, "CompareRows")
 	_UI.ctl(flow, {"sfh": Control.SIZE_EXPAND_FILL, "mf": Control.MOUSE_FILTER_IGNORE})
 	if width > 0.0:
@@ -677,13 +784,17 @@ static func build_compare(
 		flow.size.x = width
 	sec.add_child(flow)
 	var fs: int = 12 if compact else 13
-	var good_col: Color = RosewoodTheme.SEMANTIC_GOOD_PAPER_CB if colourblind else JADE_GOOD
-	var bad_col: Color = RosewoodTheme.SEMANTIC_BAD_PAPER_CB if colourblind else CINNABAR_BAD
 	for raw_r in Array(compare.get("rows", [])):
 		if not (raw_r is Dictionary):
 			continue
 		var r: Dictionary = raw_r as Dictionary
 		var r_lbl: String = str(r.get("label", ""))
+		if rendered_delta_badge and (r_lbl == "Δ Power" or r_lbl == "Delta Power"):
+			continue
+		if r_lbl == "Δ Power" or r_lbl == "Delta Power":
+			r_lbl = _tf("ui.item_card.delta_power_label", "Δ Chiến lực", {}, loc_override)
+		elif r_lbl == "Matching mods":
+			r_lbl = _tf("ui.item_card.matching_mods_label", "Matching mods", {}, loc_override)
 		var mine_s: String = _fmt_num(float(r.get("mine", 0.0)))
 		var delta: float = float(r.get("delta", 0.0))
 		var col: Color = SEPIA_MUTED
@@ -880,6 +991,22 @@ static func populate_body(
 	var cmp: Dictionary = card.get("compare", {}) if card.get("compare") is Dictionary else {}
 	if include_compare and not cmp.is_empty():
 		body_box.add_child(build_compare(cmp, width, compact, colourblind, loc_override))
+		sections += 1
+	elif card.has("matched_art_count") or card.has("delta_power"):
+		var synthetic_cmp: Dictionary = {
+			"against_name": "",
+			"against_slot": "",
+			"has_build_context": true,
+			"rows": [],
+		}
+		for bk in ["matched_art_count", "equipped_matched_art_count", "raw_modifiers_mine", "before_power", "after_power", "delta_power"]:
+			if card.has(bk):
+				synthetic_cmp[bk] = card[bk]
+		var impact_sec: VBoxContainer = build_compare(synthetic_cmp, width, compact, colourblind, loc_override)
+		var hdr_n: Control = impact_sec.find_child("CompareHeader", false, false) as Control
+		if hdr_n != null:
+			hdr_n.visible = false
+		body_box.add_child(impact_sec)
 		sections += 1
 
 	# 2. Secondary Properties block (skips entries already shown in BG3 Hero Banner or Footer Bar)

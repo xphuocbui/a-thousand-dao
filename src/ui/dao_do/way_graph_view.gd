@@ -28,6 +28,18 @@ func _t(key: String, params: Dictionary = {}, ctx: String = "") -> String:
 	return l.t(key, params, ctx) if l != null else key
 
 
+func _tf(key: String, fallback: String, params: Dictionary = {}) -> String:
+	var l: Loc = _loc()
+	if l != null:
+		if l.has_key(key):
+			return l.t(key, params)
+		return l.substitute_tokens(fallback, params) if not params.is_empty() else fallback
+	var out: String = fallback
+	for pk in params:
+		out = out.replace("{%s}" % str(pk), str(params[pk]))
+	return out
+
+
 func _t_dyn(raw: String) -> String:
 	return HudReadouts.t_dyn(raw, _loc())
 
@@ -36,6 +48,8 @@ func _t_dyn(raw: String) -> String:
 signal plan_changed
 ## Emitted when hovering or clicking the graph canvas so transient TooltipLayer hover tips close cleanly.
 signal graph_interacted
+## Emitted when the player commits a Way node action (e.g. `unallocate_way_node`) to route through [DaoDoScreen].
+signal action_requested(action: String, args: Array)
 
 const _W := preload("res://src/ui/windows/window_ui_helpers.gd")
 const BG_GROUND := Color("#080B13")
@@ -73,6 +87,16 @@ const CB_MATCH_COLOUR := Color("#56B4E9")
 
 ## Optional read-only Effect rule lookup (`effect_name -> rule_text`) injected from frozen GameData.
 var effect_rules: Dictionary = {}
+## Out-of-fight capstone effects that ARE actively wired in non-combat systems (distinct from unimplemented `not_run`).
+const OUT_OF_FIGHT_LIVE_EFFECTS: PackedStringArray = [
+	"Innate Understanding",
+	"The Avatar Walks",
+	"Every Move Was Planned",
+]
+
+## Optional read-only Effect `not_run` lookup (`effect_name -> {not_run, out_of_fight_live}` or bool)
+## injected from [method GameQuery.way_effect_not_run_map].
+var effect_not_run: Dictionary = {}
 var compact: bool = false
 var reduced_motion: bool = false
 var colourblind: bool = false
@@ -85,6 +109,10 @@ var _active_way_id: String = ""
 var _selected_node_id: int = -1
 var _hovered_node_id: int = -1
 var _card_node_id: int = -2
+var _card_pinned: bool = false
+var _armed_refund_node: int = -1
+var _has_respec_pills_override: bool = false
+var _respec_pills_override: int = 0
 ## Pending ordered node allocations for one Way at a time (UI-session memory only).
 var _plan_way_id: String = ""
 var _plan: Array = []  # Array[int]
@@ -665,11 +693,193 @@ func reset_plan() -> void:
 	plan_changed.emit()
 
 
+## Overrides the known respec pill count forwarded by [DaoDoScreen] (`< 0` clears override).
+func set_respec_pills(count: int) -> void:
+	_has_respec_pills_override = count >= 0
+	_respec_pills_override = maxi(0, count)
+
+
+## Clears any forwarded respec pill count override.
+func clear_respec_pills_override() -> void:
+	_has_respec_pills_override = false
+	_respec_pills_override = 0
+
+
+## Cancels an armed inline leaf-node unallocate prompt if open. Returns true when handled.
+func cancel_inline() -> bool:
+	if _armed_refund_node >= 0:
+		var nid: int = _armed_refund_node
+		_armed_refund_node = -1
+		if _card_pinned and nid >= 0 and _node_map_cache.has(nid):
+			_refresh_node_card(nid)
+		return true
+	return false
+
+
+static func _is_truthy_not_run(v: Variant) -> bool:
+	if v is bool:
+		return v as bool
+	if v is String:
+		var s: String = (v as String).strip_edges().to_lower()
+		return s != "" and s != "false" and s != "0"
+	if v is int:
+		return int(v) != 0
+	return false
+
+
+## True when [param nd]'s effect is an active out-of-fight rule (`Innate Understanding`, `The Avatar Walks`,
+## or `out_of_fight_live == true` in `effect_not_run` from [method GameQuery.way_effect_not_run_map]).
+func is_node_out_of_fight_live(nd: Dictionary) -> bool:
+	if bool(nd.get("out_of_fight_live", false)):
+		return true
+	var eff: String = str(nd.get("effect", "")).strip_edges()
+	if eff == "":
+		return false
+	if effect_not_run.has(eff):
+		var raw_e: Variant = effect_not_run[eff]
+		if raw_e is Dictionary:
+			return bool((raw_e as Dictionary).get("out_of_fight_live", false))
+	return OUT_OF_FIGHT_LIVE_EFFECTS.has(eff)
+
+
+## True when [param nd]'s combat effect is genuinely unimplemented (`not_run` without `out_of_fight_live`).
+func is_node_not_run(nd: Dictionary) -> bool:
+	if is_node_out_of_fight_live(nd):
+		return false
+	if _is_truthy_not_run(nd.get("not_run", false)):
+		return true
+	var eff: String = str(nd.get("effect", "")).strip_edges()
+	if eff == "":
+		return false
+	if effect_not_run.has(eff):
+		var raw_e: Variant = effect_not_run[eff]
+		if raw_e is Dictionary:
+			var ed: Dictionary = raw_e as Dictionary
+			return _is_truthy_not_run(ed.get("not_run", false)) and not bool(ed.get("out_of_fight_live", false))
+		return _is_truthy_not_run(raw_e)
+	return false
+
+
+func _way_respec_cost_lt(nd: Dictionary = {}) -> int:
+	if nd.has("respec_cost_lt") and int(nd.get("respec_cost_lt", -1)) >= 0:
+		return int(nd.get("respec_cost_lt", 0))
+	if _data.has("way_respec_cost_lt") and int(_data.get("way_respec_cost_lt", -1)) >= 0:
+		return int(_data.get("way_respec_cost_lt", 0))
+	var realm_i: int = clampi(int(_data.get("realm", 0)), 0, DaoDoTree.RESPEC_COST_LT_BY_REALM.size() - 1)
+	var mult: int = maxi(1, int(_data.get("way_respec_cost_mult", DaoWay.respec_cost_mult(null))))
+	return int(DaoDoTree.RESPEC_COST_LT_BY_REALM[realm_i]) * mult
+
+
+func _can_offer_respec_pill() -> bool:
+	if _data.has("respec_pills"):
+		return int(_data.get("respec_pills", 0)) > 0
+	if _has_respec_pills_override:
+		return _respec_pills_override > 0
+	return false
+
+
+## Evaluates whether open node [param node_id] in [param way_id] (default: active Way) is a
+## connectivity-safe leaf eligible for within-Way respec (`DaoWay.can_unallocate_way_node` parity).
+func can_unallocate_node(node_id: int, way_id: String = "") -> Dictionary:
+	var wid: String = way_id if way_id != "" else _active_way_id
+	var w: Dictionary = _way_by_id(wid)
+	if w.is_empty():
+		return {"ok": false, "reason_code": "unknown_way", "cost_lt": 0}
+	var built: Array = _build_way_graph(w, true) if wid != _active_way_id else [_node_map_cache, _adj_cache]
+	var nmap: Dictionary = built[0] as Dictionary
+	var adj: Dictionary = built[1] as Dictionary
+	if not nmap.has(node_id):
+		return {"ok": false, "reason_code": "unknown_node", "cost_lt": 0}
+	var nd: Dictionary = nmap[node_id] as Dictionary
+	if nd.has("can_unallocate"):
+		var ok_ovr: bool = bool(nd.get("can_unallocate", false))
+		return {
+			"ok": ok_ovr,
+			"reason_code": str(nd.get("unallocate_reason_code", "" if ok_ovr else "would_disconnect")),
+			"cost_lt": _way_respec_cost_lt(nd) if ok_ovr else 0,
+			"refunded_points": _node_cost if ok_ovr else 0,
+		}
+	var start_id: int = int(w.get("start_id", 0))
+	if node_id == start_id:
+		return {"ok": false, "reason_code": "root_node", "cost_lt": 0}
+	var open_set: Dictionary = {}
+	for raw_oid in Array(w.get("open_nodes", [])):
+		open_set[int(raw_oid)] = true
+	if not open_set.has(node_id):
+		return {"ok": false, "reason_code": "not_allocated", "cost_lt": 0}
+	if (
+		wid == DaoWay.AVATAR_WAY_ID
+		and str(nd.get("effect", "")) == DaoWay.AVATAR_CAPSTONE_EFFECT
+		and (
+			str(_data.get("avatar_way_id", "")) != ""
+			or Array(_data.get("ways_unlocked", [])).size() > DaoWay.BASE_MAX_WAYS
+		)
+	):
+		return {"ok": false, "reason_code": "avatar_fifth_way_bound", "cost_lt": 0}
+	var remain_set: Dictionary = {}
+	for raw_oid in open_set.keys():
+		var oid: int = int(raw_oid)
+		if oid != node_id:
+			remain_set[oid] = true
+	if remain_set.has(start_id):
+		var visited: Dictionary = {start_id: true}
+		var queue: Array[int] = [start_id]
+		var qh: int = 0
+		while qh < queue.size():
+			var cur: int = queue[qh]
+			qh += 1
+			for nb in adj.get(cur, PackedInt32Array()) as PackedInt32Array:
+				var nbi: int = int(nb)
+				if remain_set.has(nbi) and not visited.has(nbi):
+					visited[nbi] = true
+					queue.append(nbi)
+		var disconnected: int = remain_set.size() - visited.size()
+		if disconnected > 0:
+			return {
+				"ok": false,
+				"reason_code": "would_disconnect",
+				"disconnected": disconnected,
+				"cost_lt": 0,
+			}
+	return {
+		"ok": true,
+		"reason_code": "",
+		"cost_lt": _way_respec_cost_lt(nd),
+		"refunded_points": _node_cost,
+	}
+
+
+func _arm_refund_node(node_id: int) -> void:
+	if locked:
+		return
+	_armed_refund_node = node_id
+	_card_pinned = true
+	_refresh_node_card(node_id)
+
+
+func _cancel_refund_node(node_id: int) -> void:
+	_armed_refund_node = -1
+	if _card_pinned and _node_map_cache.has(node_id):
+		_refresh_node_card(node_id)
+
+
+func _commit_unallocate_way_node(node_id: int, use_pill: bool) -> void:
+	if locked or _active_way_id == "":
+		return
+	var wid: String = _active_way_id
+	_armed_refund_node = -1
+	_card_pinned = false
+	_hide_card()
+	action_requested.emit("unallocate_way_node", [wid, node_id, use_pill])
+
+
 ## Clears the current keyboard/click node selection and hides the floating D3 Node card.
 func clear_selection() -> bool:
-	if _selected_node_id >= 0 or _node_card.visible:
+	if _selected_node_id >= 0 or _node_card.visible or _card_pinned or _armed_refund_node >= 0:
 		_selected_node_id = -1
 		_hovered_node_id = -1
+		_card_pinned = false
+		_armed_refund_node = -1
 		_hide_card()
 		if _canvas != null:
 			_canvas.queue_redraw()
@@ -772,12 +982,22 @@ func next_match() -> int:
 
 
 ## Plans the shortest legal route from `open ∪ _plan` to [param node_id], or removes [param node_id]
-## and everything planned after it if already in `_plan`. Returns true when `_plan` changed.
+## and everything planned after it if already in `_plan`, or pins the D3 card for an open node so
+## eligible leaf nodes can be unallocated (`session.unallocate_way_node`). Returns true when `_plan` changed.
 func click_node(node_id: int) -> bool:
 	graph_interacted.emit()
 	if node_id < 0 or not _node_map_cache.has(node_id):
 		return false
 	_selected_node_id = node_id
+	var nd: Dictionary = _node_map_cache[node_id] as Dictionary
+	if bool(nd.get("open", false)):
+		if _armed_refund_node != node_id:
+			_armed_refund_node = -1
+		_card_pinned = true
+		_refresh_node_card(node_id)
+		return false
+	_card_pinned = false
+	_armed_refund_node = -1
 	if locked:
 		_refresh_node_card(node_id)
 		return false
@@ -977,12 +1197,18 @@ func capstone_tooltip_content(_at: Vector2 = Vector2.INF) -> Dictionary:
 			else ""
 		)
 		var closes: String = str(nd.get("closes", ""))
+		var nr_tag: String = (
+			(" [" + _tf("ui.way.not_run_short", "Out-of-fight · not yet active") + "]")
+			if is_node_not_run(nd)
+			else ""
+		)
 		lines.append(
 			(
-				"• %s%s — %s%s"
+				"• %s%s%s — %s%s"
 				% [
 					str(nd.get("name", "#%d" % int(nd.get("id", -1)))),
 					status_tag,
+					nr_tag,
 					("%s: %s" % [_t("ui.way.closes_label"), closes]) if closes != "" else "",
 					riv_part
 				]
@@ -1023,6 +1249,10 @@ func node_tooltip_content(node_id: int) -> Dictionary:
 		lines.append("%s: %s" % [_t("ui.dao_do.effect"), eff])
 		if str(effect_rules.get(eff, "")) != "":
 			lines.append(str(effect_rules[eff]))
+	if is_node_out_of_fight_live(nd):
+		lines.append(_tf("ui.way.out_of_fight_active_badge", "Out-of-fight rule — active"))
+	elif is_node_not_run(nd):
+		lines.append(_tf("ui.way.not_run_badge", "Out-of-fight rule — not yet active"))
 	if str(nd.get("closes", "")) != "":
 		lines.append(_t("ui.dao_do.price", {"p0": str(nd.get("closes", ""))}))
 	if bool(nd.get("rival_locked", false)):
@@ -1030,7 +1260,13 @@ func node_tooltip_content(node_id: int) -> Dictionary:
 	elif bool(nd.get("shared_minor_duplicate", false)):
 		lines.append(str(nd.get("lock_reason", _t("ui.way.shared_minor_suppressed"))))
 	if str(nd.get("kind", "small")) != "start":
-		lines.append(_t("ui.dao_do.way_nodes_permanent_note"))
+		lines.append(
+			_tf(
+				"ui.way.respec_policy_note",
+				"Way slots are permanent; leaf nodes within a Way can be unallocated ({cost} LT or Tẩy Mạch Đan).",
+				{"cost": _way_respec_cost_lt(nd)}
+			)
+		)
 	return {
 		"id": "way_node:%s:%d" % [_active_way_id, node_id],
 		"title": str(nd.get("name", "#%d" % node_id)),
@@ -1658,6 +1894,8 @@ func _sync_header_and_empty() -> void:
 
 
 func _on_canvas_hover(node_id: int, at: Vector2) -> void:
+	if _card_pinned:
+		return
 	if node_id < 0:
 		_hovered_node_id = -1
 		if _selected_node_id < 0:
@@ -1673,7 +1911,11 @@ func _on_canvas_hover(node_id: int, at: Vector2) -> void:
 
 func _hide_card() -> void:
 	_node_card.visible = false
+	_node_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_node_card_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_card_node_id = -2
+	_card_pinned = false
+	_armed_refund_node = -1
 	if _canvas != null:
 		_canvas.set_route([])
 
@@ -1701,9 +1943,26 @@ func _show_card(node_id: int, at: Vector2) -> void:
 			_add_card_label(txt, col, px)
 			if speak:
 				spoken.append(txt)
-		_add_card_label(
-			title, _class_colour(k), 19 if k in ["capstone", "notable", "start"] else 16
-		)
+		_node_card.mouse_filter = Control.MOUSE_FILTER_STOP if _card_pinned else Control.MOUSE_FILTER_IGNORE
+		_node_card_box.mouse_filter = Control.MOUSE_FILTER_PASS if _card_pinned else Control.MOUSE_FILTER_IGNORE
+		if _card_pinned:
+			var hdr_row := _W.hbox(_node_card_box, 6, "WayCardHeaderRow", true)
+			var tl := _W.wlbl(hdr_row, title, 19 if k in ["capstone", "notable", "start"] else 16, _class_colour(k), &"", "", true)
+			_W.ctl(tl, {"mf": Control.MOUSE_FILTER_IGNORE})
+			var cls_btn := _W.btn(
+				hdr_row,
+				"×",
+				func(): clear_selection(),
+				"WayCardCloseBtn",
+				&"",
+				Vector2(26, 26),
+				_t("ui.dao_do.cancel")
+			)
+			cls_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		else:
+			_add_card_label(
+				title, _class_colour(k), 19 if k in ["capstone", "notable", "start"] else 16
+			)
 		add_line.call("%s · %s" % [kind_lbl, facet_lbl] if facet_lbl != "" else kind_lbl, _affinity_colour(), 15)
 		_node_card_box.add_child(HSeparator.new())
 		var mod_lines: Array = Array(nd.get("mod_lines", []))
@@ -1723,6 +1982,36 @@ func _show_card(node_id: int, at: Vector2) -> void:
 			add_line.call("%s: %s" % [kind_lbl, eff], Color("#F0B27A"), 15)
 			if str(effect_rules.get(eff, "")) != "":
 				add_line.call(str(effect_rules[eff]), NOTE_COLOUR, 14)
+		if is_node_out_of_fight_live(nd):
+			var live_txt: String = _tf("ui.way.out_of_fight_active_badge", "Out-of-fight rule — active")
+			var live_pill: PanelContainer = _W.icon_pill(
+				_node_card_box,
+				"badge_star_dao",
+				live_txt,
+				Color("#133226"),
+				Color("#4FD69A") if not colourblind else Color("#56B4E9"),
+				Color("#DDFCEB"),
+				12,
+				15,
+				"WayOutOfFightActiveBadge"
+			)
+			live_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			spoken.append(live_txt)
+		elif is_node_not_run(nd):
+			var nr_txt: String = _tf("ui.way.not_run_badge", "Out-of-fight rule — not yet active")
+			var nr_pill: PanelContainer = _W.icon_pill(
+				_node_card_box,
+				"status_warn",
+				nr_txt,
+				Color("#3A2710"),
+				_warn_colour(),
+				Color("#FFF0CC"),
+				12,
+				15,
+				"WayNotRunBadge"
+			)
+			nr_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			spoken.append(nr_txt)
 		if str(nd.get("closes", "")) != "":
 			add_line.call(_t("ui.dao_do.price", {"p0": str(nd.get("closes", ""))}), _warn_colour(), 14)
 		var rivals: Array = Array(nd.get("rivals", []))
@@ -1762,6 +2051,85 @@ func _show_card(node_id: int, at: Vector2) -> void:
 		_node_card_box.add_child(HSeparator.new())
 		if is_open:
 			add_line.call(_t("ui.way.start_node_free" if k == "start" else "ui.dao_do.allocated"), STAT_COLOUR, 15)
+			if k != "start":
+				var respec: Dictionary = can_unallocate_node(node_id)
+				if bool(respec.get("ok", false)):
+					var fee_lt: int = int(respec.get("cost_lt", _way_respec_cost_lt(nd)))
+					var offer_pill: bool = _can_offer_respec_pill()
+					var hint_s: String = _tf(
+						"ui.way.unallocate_hint_pill" if offer_pill else "ui.way.unallocate_hint_stones",
+						(
+							"Leaf node — unallocate (+{pts} pts) for {cost} LT or 1× Tẩy Mạch Đan."
+							if offer_pill
+							else "Leaf node — unallocate (+{pts} pts) for {cost} LT."
+						),
+						{"pts": _node_cost, "cost": fee_lt}
+					)
+					add_line.call(hint_s, HINT_COLOUR, 13)
+					if _card_pinned:
+						var respec_box := _W.vbox(_node_card_box, 4, "WayRefundActionBox", true)
+						if _armed_refund_node == node_id:
+							var conf_lbl := _W.wlbl(
+								respec_box,
+								_tf("ui.way.unallocate_confirm", "Unallocate {name} (+{pts} pts)?", {"name": title, "pts": _node_cost}),
+								13,
+								STAT_COLOUR,
+								&"",
+								"WayRefundConfirmLabel"
+							)
+							conf_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+							var stones_btn := _W.btn(
+								respec_box,
+								_tf("ui.way.refund_stones_btn", "Unallocate ({cost} LT)", {"cost": fee_lt}),
+								_commit_unallocate_way_node.bind(node_id, false),
+								"WayRefundStonesBtn",
+								&"CommitButton",
+								Vector2(0, 28),
+								{"title": _tf("ui.way.unallocate_leaf_btn", "Unallocate Leaf Node"), "summary": hint_s},
+								locked
+							)
+							stones_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+							if offer_pill:
+								var pill_btn := _W.btn(
+									respec_box,
+									_t("ui.dao_do.refund_pill_btn"),
+									_commit_unallocate_way_node.bind(node_id, true),
+									"WayRefundPillBtn",
+									&"",
+									Vector2(0, 28),
+									{"title": _t("ui.dao_do.refund_pill_btn"), "summary": hint_s},
+									locked
+								)
+								pill_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+							var cancel_btn := _W.btn(
+								respec_box,
+								_t("ui.dao_do.cancel"),
+								_cancel_refund_node.bind(node_id),
+								"WayCancelRefundBtn",
+								&"",
+								Vector2(0, 26)
+							)
+							cancel_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+						else:
+							var refund_btn := _W.btn(
+								respec_box,
+								_tf("ui.way.unallocate_leaf_btn", "Unallocate Leaf Node"),
+								_arm_refund_node.bind(node_id),
+								"WayRefundNodeBtn",
+								&"",
+								Vector2(0, 30),
+								{"title": _tf("ui.way.unallocate_leaf_btn", "Unallocate Leaf Node"), "summary": hint_s},
+								locked
+							)
+							refund_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				else:
+					var rc: String = str(respec.get("reason_code", ""))
+					var why_s: String = (
+						_tf("ui.way.unallocate_avatar_bound", "Locked: 5th Dao slot is already bound to this capstone.")
+						if rc == "avatar_fifth_way_bound"
+						else _tf("ui.way.unallocate_not_leaf", "Connected to downstream nodes — unallocate outer leaf nodes first.")
+					)
+					add_line.call(why_s, NOTE_COLOUR, 13)
 		elif is_planned:
 			add_line.call(_t("ui.dao_do.in_the_plan_click_to_take_it_out"), LINK_PLAN, 15)
 		elif not bool(route_info.get("ok", false)):
@@ -1774,7 +2142,15 @@ func _show_card(node_id: int, at: Vector2) -> void:
 			else:
 				add_line.call(_t("ui.way.click_to_plan_pts", {"pts": rcost, "cost": _node_cost}), HINT_COLOUR, 15)
 		if k != "start":
-			add_line.call(_t("ui.dao_do.way_nodes_permanent_note"), NOTE_COLOUR, 13)
+			add_line.call(
+				_tf(
+					"ui.way.respec_policy_note",
+					"Way slots are permanent; leaf nodes within a Way can be unallocated ({cost} LT or Tẩy Mạch Đan).",
+					{"cost": _way_respec_cost_lt(nd)}
+				),
+				NOTE_COLOUR,
+				13
+			)
 		_node_card.accessibility_name = ". ".join(spoken)
 		_node_card.reset_size()
 	_node_card.visible = true

@@ -30,6 +30,31 @@ var _roster_grid: GridContainer = null
 var _roster_data: Array = []
 
 
+## Enriches a [method GameQuery.sect] view snapshot with Wave B Scripture Pavilion & Treasury
+## ([method GameQuery.sect_pavilion_and_treasury]), Sect Politics Detail ([method GameQuery.sect_politics_detail]),
+## and Enforcement Hall warning/atonement status without mutating the source dictionary.
+static func enrich_from_wave_b(
+	sect_view: Dictionary,
+	pavilion_treasury: Dictionary = {},
+	politics_detail: Dictionary = {},
+	enforcement: Dictionary = {}
+) -> Dictionary:
+	var out: Dictionary = sect_view.duplicate(true)
+	if not pavilion_treasury.is_empty():
+		out["pavilion_treasury"] = pavilion_treasury.duplicate(true)
+		if not out.has("yearly_stipend_lt") and pavilion_treasury.has("yearly_stipend_lt"):
+			out["yearly_stipend_lt"] = int(pavilion_treasury.get("yearly_stipend_lt", 0))
+		if not out.has("yearly_stipend_cp") and pavilion_treasury.has("yearly_stipend_cp"):
+			out["yearly_stipend_cp"] = int(pavilion_treasury.get("yearly_stipend_cp", 0))
+		if not out.has("stipend_rank_mult") and pavilion_treasury.has("stipend_rank_mult"):
+			out["stipend_rank_mult"] = float(pavilion_treasury.get("stipend_rank_mult", 1.0))
+	if not politics_detail.is_empty():
+		out["politics_detail"] = politics_detail.duplicate(true)
+	if not enforcement.is_empty():
+		out["enforcement"] = enforcement.duplicate(true)
+	return out
+
+
 func _exit_tree() -> void:
 	NonCombatVfxFx.cleanup_vfx_in(self)
 
@@ -466,6 +491,8 @@ func _build() -> void:
 	if str(sc.get("status", "active")) == "fallen":
 		_sec("fallen", _t("ui.sect.fallen"), "badge_combat_jian")
 		_ln(_t("ui.sect.fell_in_year", {"p0": int(sc.get("fell_year", 0)), "p1": str(sc.get("cause", ""))}))
+	if not sc.is_empty():
+		_build_enforcement_hall(v, sc)
 	if mode == "member":
 		_build_place(v)
 	if not sc.is_empty():
@@ -478,6 +505,7 @@ func _build() -> void:
 	if not sc.is_empty():
 		_build_facts(sc)
 		_build_diplomacy(v, sc)
+		_build_politics_and_levers(v, sc)
 	if loose_no_seat and others.is_empty():
 		# Collapse both empty SECT HERE and OTHER SECTS boxes into one slim recessed strip so Great Sects fit cleanly.
 		_status_strip(
@@ -526,6 +554,8 @@ func _build() -> void:
 		and not (v.get("sect", {}) as Dictionary).is_empty()
 	):
 		_build_teaching(v)
+	if not sc.is_empty():
+		_build_pavilion_and_treasury(v, sc)
 	if mode == "member":
 		_sec("services", _t("ui.sect.services"), "bubble_sect")
 		_build_beast_hall(v, sc)
@@ -724,6 +754,31 @@ func _build_place(v: Dictionary) -> void:
 			rl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			ladder_row.add_child(rl)
 	var nx: Dictionary = v.get("next", {})
+	var you_d: Dictionary = Dictionary(v.get("you", {}))
+	var pt_d: Dictionary = Dictionary(v.get("pavilion_treasury", {}))
+	var stip_lt: int = int(you_d.get("yearly_stipend_lt", v.get("yearly_stipend_lt", pt_d.get("yearly_stipend_lt", 0))))
+	var stip_cp: int = int(you_d.get("yearly_stipend_cp", v.get("yearly_stipend_cp", pt_d.get("yearly_stipend_cp", 0))))
+	var stip_mult: float = float(
+		you_d.get("stipend_rank_mult", v.get("stipend_rank_mult", pt_d.get("stipend_rank_mult", 1.0)))
+	)
+	if stip_lt > 0 or stip_cp > 0:
+		var stip_row := _UI.hbox(_into, 6, "YearlyStipendRow")
+		var stip_txt: String = _t("ui.sect.yearly_stipend_summary", {
+				"mult": "%.2f" % stip_mult,
+				"lt": HudReadouts.stones_text(float(stip_lt)),
+				"cp": str(stip_cp),
+			})
+		var stip_spec: String = "{sym:linh_thach} %s" % stip_txt
+		var stip_r: RichTextLabel = _UI.sym_rtxt(stip_row, stip_spec, 12 if compact else 13, true, true, "YearlyStipendLabel", true)
+		stip_r.mouse_filter = Control.MOUSE_FILTER_STOP
+		TooltipLayer.set_tip(
+			stip_r,
+			{
+				"title": _t("ui.sect.yearly_stipend_title"),
+				"fact": _t("ui.sect.stipend_fact", {"lt": HudReadouts.stones_text(float(stip_lt)), "cp": stip_cp}),
+				"summary": _t("ui.sect.yearly_stipend_tip", {"mult": "%.2f" % stip_mult}),
+			}
+		)
 	if bool(nx.get("top", false)):
 		_ln(_t("ui.sect.you_hold_the_highest_rank"))
 		return
@@ -1939,8 +1994,7 @@ func _build_diplomacy_actions(actions: Array) -> void:
 			act_b.name = "DiploAction_%s_%s" % [aid, tid]
 			act_b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 			_set_btn_icon(act_b, icon_id, 14)
-			if act_ok and not locked:
-				act_b.theme_type_variation = &"CommitButton"
+			_UI.style_wood_btn(act_b, false)
 
 
 func _build_beast_hall(v: Dictionary, sc: Dictionary) -> void:
@@ -2507,6 +2561,915 @@ func _build_teaching_manuals(manuals: Array, show_subheading: bool) -> void:
 			}
 		)
 		m_grid.add_child(card)
+
+
+func _treasury_reason_text(reason: String) -> String:
+	match reason:
+		"not_in_sect":
+			return _t("ui.sect.reason.not_in_sect")
+		"not_at_sect_location":
+			return _t("ui.sect.reason.not_at_sect")
+		"hostile_or_expelled", "hostile_standing":
+			return _t("ui.sect.reason.hostile_or_expelled")
+		"rank_too_low", "rank_required":
+			return _t("ui.sect.reason.rank_too_low")
+		"already_purchased":
+			return _t("ui.sect.reason.already_purchased")
+		"insufficient_contribution":
+			return _t("ui.sect.reason.insufficient_cp")
+		"insufficient_stones":
+			return _t("ui.sect.reason.insufficient_lt")
+		"cooldown":
+			return _t("ui.sect.reason.cooldown")
+		"no_vassals":
+			return _t("ui.sect.reason.no_vassals")
+		"no_compact_keeper":
+			return _t("ui.sect.reason.no_compact_keeper")
+		"no_eligible_target":
+			return _t("ui.sect.reason.no_petition_target")
+		"contested_seat":
+			return _t("ui.sect.reason.contested_seat")
+		"already_head":
+			return _t("ui.sect.reason.already_head")
+		"realm_too_low":
+			return _t("ui.sect.reason.realm_too_low")
+		"insufficient_standing":
+			return _t("ui.sect.reason.insufficient_standing")
+		"succession_expired", "head_succession_expired":
+			return _t("ui.sect.reason.succession_expired")
+		"no_open_succession":
+			return _t("ui.sect.reason.no_open_succession")
+		"head_trial_cooldown":
+			return _t("ui.sect.reason.head_trial_cooldown")
+		"admission_refused":
+			return _t("ui.sect.reason.admission_refused")
+		"ineligible":
+			return _t("ui.sect.reason.ineligible")
+		_:
+			return reason.replace("_", " ").capitalize() if reason != "" else _t("ui.centre.unavailable")
+
+
+func _vassal_state_label(st: String) -> String:
+	match st.strip_edges().to_lower():
+		"loyal":
+			return _t("ui.sect.vassal_state.loyal")
+		"restless":
+			return _t("ui.sect.vassal_state.restless")
+		"defiant":
+			return _t("ui.sect.vassal_state.defiant")
+		_:
+			return st.capitalize()
+
+
+func _format_rule28_reasons(raw_reasons: Array, fallback_reason: String, is_elder_or_head: bool) -> String:
+	var out: PackedStringArray = PackedStringArray()
+	for r in raw_reasons:
+		var rs: String = str(r).strip_edges()
+		if rs != "":
+			out.append(_localize_rule28_reason(rs))
+	if out.is_empty() and fallback_reason.strip_edges() != "":
+		out.append(_localize_rule28_reason(fallback_reason.strip_edges()))
+	if out.is_empty():
+		out.append(_treasury_reason_text("rank_too_low" if not is_elder_or_head else "ineligible"))
+	return "; ".join(out)
+
+
+func _localize_rule28_reason(raw: String) -> String:
+	var low: String = raw.strip_edges().to_lower()
+	if not low.contains(" "):
+		return _treasury_reason_text(low)
+	if low.contains("must hold") or low.contains("rank"):
+		return _treasury_reason_text("rank_too_low")
+	if low.contains("realm"):
+		return _treasury_reason_text("realm_too_low")
+	if low.contains("standing"):
+		return _treasury_reason_text("insufficient_standing")
+	if low.contains("contribution"):
+		return _treasury_reason_text("insufficient_contribution")
+	if low.contains("hostile") or low.contains("expelled"):
+		return _treasury_reason_text("hostile_or_expelled")
+	if low.contains("cooldown"):
+		return _treasury_reason_text("head_trial_cooldown")
+	if low.contains("expired"):
+		return _treasury_reason_text("succession_expired")
+	if low.contains("no open head"):
+		return _treasury_reason_text("no_open_succession")
+	if low.contains("already hold"):
+		return _treasury_reason_text("already_head")
+	return raw
+
+
+func _treasury_category_label(cat: String) -> String:
+	match cat:
+		"specialty_herb":
+			return _t("ui.sect.treasury.cat_herb")
+		"cleansing_pill":
+			return _t("ui.sect.treasury.cat_pill")
+		"refining_material":
+			return _t("ui.sect.treasury.cat_material")
+		"breakthrough_ingredient":
+			return _t("ui.sect.treasury.cat_breakthrough")
+		_:
+			return cat.replace("_", " ").capitalize()
+
+
+func _dial_display_name(dial_key: String) -> String:
+	match dial_key:
+		"tax":
+			return _t("ui.sect.dial.tax")
+		"expansion":
+			return _t("ui.sect.dial.expansion")
+		"openness":
+			return _t("ui.sect.dial.openness")
+		"war_readiness":
+			return _t("ui.sect.dial.war_readiness")
+		"recruitment":
+			return _t("ui.sect.dial.recruitment")
+		_:
+			return dial_key.replace("_", " ").capitalize()
+
+
+func _build_enforcement_hall(v: Dictionary, sc: Dictionary) -> void:
+	var enf: Dictionary = Dictionary(v.get("enforcement", {}))
+	var pt: Dictionary = Dictionary(v.get("pavilion_treasury", {}))
+	var you_d: Dictionary = Dictionary(v.get("you", {}))
+	var enf_status: String = str(enf.get("status", "")).to_lower()
+	var has_warn: bool = bool(enf.get("warning", enf.get("enforcement_warning", you_d.get("enforcement_warning", false)))) or enf_status == "warning" or int(enf.get("warning_count", 0)) > 0
+	var is_expelled: bool = bool(enf.get("expelled", enf.get("expelled_from_sect", false))) or enf_status == "expelled"
+	var is_hostile_pt: bool = bool(pt.get("hostile_or_expelled", false))
+	if not has_warn and not is_expelled and not is_hostile_pt:
+		return
+	var sect_id: String = str(sc.get("id", ""))
+	_sec(
+		"enforcement",
+		_t("ui.sect.enforcement_hall_title"),
+		"status_warn"
+	)
+	var panel := _UI.panel_vbox(
+		_into,
+		Illustrated.box(Color("#F3DFD6"), Illustrated.CINNABAR, 2, 6.0, 3),
+		4,
+		"SectEnforcementPanel"
+	)
+	if is_expelled:
+		var reason_s: String = str(enf.get("reason", "")).strip_edges()
+		var exp_hdr := _UI.hbox(panel, 6)
+		var wt: Texture2D = UiSymbols.tex("status_warn")
+		if wt != null:
+			var wic := _UI.tex_rect(exp_hdr, wt, Vector2(16, 16))
+			wic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			wic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_UI.wlbl(
+			exp_hdr,
+			_t("ui.sect.enforcement_expelled_status"),
+			13 if compact else 14,
+			Illustrated.CINNABAR,
+			&"HeadingLabel",
+			"EnforcementExpelledLabel",
+			true
+		)
+		if reason_s != "":
+			_UI.wlbl(
+				panel,
+				_t("ui.sect.enforcement_reason_line", {"p0": reason_s}),
+				12 if compact else 13,
+				Illustrated.INK,
+				&"",
+				"EnforcementReasonLabel",
+				true
+			)
+		var cd_left: int = maxi(0, int(enf.get("cooldown_left", 0)))
+		var stone_cost: int = maxi(0, int(enf.get("stone_cost", enf.get("atone_cost_lt", 0))))
+		var can_atone: bool = bool(enf.get("can_atone", cd_left == 0))
+		var why_atone: String = ""
+		if locked:
+			why_atone = _t("ui.window.locked_event_waits")
+		elif cd_left > 0:
+			why_atone = _t("ui.sect.enforcement_cooldown", {"p0": cd_left})
+		elif not can_atone:
+			why_atone = _t("ui.sect.enforcement_need_stones", {"p0": HudReadouts.stones_text(float(stone_cost))})
+		var atone_lbl: String = _t("ui.sect.atone_expulsion_stones_btn", {"p0": HudReadouts.stones_text(float(stone_cost))})
+		var atone_btn := _UI.btn(
+			panel,
+			atone_lbl if why_atone == "" else ("%s — %s" % [atone_lbl, why_atone]),
+			func(): action_requested.emit("atone_sect_expulsion", [sect_id]),
+			"AtoneExpulsionBtn",
+			&"",
+			Vector2.ZERO,
+			{
+				"title": _t("ui.sect.atone_expulsion_title"),
+				"fact": _t("ui.sect.stones_amount", {"p0": HudReadouts.stones_text(float(stone_cost))}),
+				"summary": why_atone if why_atone != "" else _t("ui.sect.atone_expulsion_tip"),
+			},
+			locked or not can_atone
+		)
+		atone_btn.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		_UI.style_wood_btn(atone_btn, false)
+		_set_btn_icon(atone_btn, "lt", 14)
+	elif has_warn:
+		_UI.wlbl(
+			panel,
+			_t("ui.sect.enforcement_warning_banner"),
+			13 if compact else 14,
+			Illustrated.CINNABAR,
+			&"HeadingLabel",
+			"EnforcementWarningLabel",
+			true
+		)
+	else:
+		_UI.wlbl(
+			panel,
+			_t("ui.sect.enforcement_hostile_banner"),
+			13 if compact else 14,
+			Illustrated.CINNABAR,
+			&"RowLabel",
+			"EnforcementHostileLabel",
+			true
+		)
+
+
+func _build_pavilion_and_treasury(v: Dictionary, sc: Dictionary) -> void:
+	var pt: Dictionary = Dictionary(v.get("pavilion_treasury", {}))
+	var manuals: Array = Array(pt.get("pavilion_manuals", v.get("pavilion_manuals", [])))
+	var stock: Array = Array(pt.get("treasury_stock", v.get("treasury_stock", [])))
+	if manuals.is_empty() and stock.is_empty():
+		return
+	var is_member: bool = bool(pt.get("is_member", str(v.get("mode", "")) == "member"))
+	var at_loc: bool = bool(pt.get("at_sect_location", true))
+	var hostile_exp: bool = bool(pt.get("hostile_or_expelled", false))
+	var have_cp: int = int(pt.get("contribution", Dictionary(v.get("you", {})).get("contribution", 0)))
+	var have_lt: int = int(pt.get("player_stones", 0))
+
+	if not manuals.is_empty():
+		_sec(
+			"pavilion",
+			_t("ui.sect.pavilion_heading"),
+			"building:scripture_pavilion"
+		)
+		var pav_meta := _UI.hflow(_into, 8, 3, "PavilionStatusRow")
+		if not at_loc:
+			_UI.icon_pill(
+				pav_meta,
+				"badge_lock_brass",
+				_treasury_reason_text("not_at_sect_location"),
+				Color("#F3DFD6"),
+				Illustrated.CINNABAR,
+				Illustrated.CINNABAR,
+				12,
+				14,
+				"PavilionNotAtLocationPill"
+			)
+		if hostile_exp:
+			_UI.icon_pill(
+				pav_meta,
+				"status_warn",
+				_treasury_reason_text("hostile_or_expelled"),
+				Color("#F3DFD6"),
+				Illustrated.CINNABAR,
+				Illustrated.CINNABAR,
+				12,
+				14,
+				"PavilionHostilePill"
+			)
+		var p_grid: GridContainer = Illustrated.grid(_into, 1 if compact else 2, 8)
+		p_grid.name = "ScripturePavilionGrid"
+		for raw_m in manuals:
+			if not (raw_m is Dictionary):
+				continue
+			var m: Dictionary = raw_m as Dictionary
+			var tech_id: String = str(m.get("tech_id", "")).strip_edges()
+			if tech_id == "":
+				continue
+			var m_name: String = str(m.get("name", tech_id))
+			var tier_name: String = str(m.get("tier_name", ""))
+			var req_rank_name: String = str(m.get("required_rank_name", m.get("required_rank", "")))
+			var cp_cost: int = maxi(0, int(m.get("contribution_cost", 0)))
+			var known: bool = bool(m.get("already_known", false))
+			var rank_ok: bool = bool(m.get("rank_ok", false))
+			var can_acq: bool = bool(m.get("can_acquire", false)) and at_loc and not hostile_exp
+			var rlist: Array = Array(m.get("reasons", []))
+			var why_s: String = ""
+			if known:
+				why_s = _t("ui.char.known")
+			elif not is_member:
+				why_s = _treasury_reason_text("not_in_sect")
+			elif not at_loc:
+				why_s = _treasury_reason_text("not_at_sect_location")
+			elif hostile_exp:
+				why_s = _treasury_reason_text("hostile_or_expelled")
+			elif not can_acq:
+				why_s = "; ".join(rlist) if not rlist.is_empty() else _treasury_reason_text("rank_too_low" if not rank_ok else "insufficient_contribution")
+
+			var card := _UI.panel_vbox(
+				p_grid,
+				Illustrated.box(Illustrated.PAPER_TILE, Illustrated.BRASS if can_acq else Illustrated.BRASS_DIM, 1, 6.0, 2),
+				3,
+				"PavilionManual_" + tech_id
+			)
+			card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			_UI.wlbl(card, m_name, 13 if compact else 14, Illustrated.INK, &"HeadingLabel", "PavilionManualName_" + tech_id, true)
+			var meta_bits: PackedStringArray = PackedStringArray()
+			if tier_name != "":
+				meta_bits.append(tier_name)
+			if req_rank_name != "":
+				meta_bits.append(req_rank_name)
+			meta_bits.append(_t("ui.sect.cost_cp", {"p0": cp_cost}))
+			_UI.wlbl(card, " · ".join(meta_bits), 12 if compact else 13, Color(Illustrated.INK, 0.85), &"", "", true)
+			if known:
+				var krow := _UI.hbox(card, 4)
+				var ok_t: Texture2D = UiSymbols.tex("sym_check_ok")
+				if ok_t != null:
+					var kic := _UI.tex_rect(krow, ok_t, Vector2(14, 14))
+					kic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+					kic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				_UI.lbl(krow, _t("ui.char.known"), 12 if compact else 13, RosewoodTheme.semantic_good_paper())
+			else:
+				var btn_lbl: String = _t("ui.sect.study_manual_contrib_btn", {"p0": cp_cost})
+				var b := _UI.btn(
+					card,
+					btn_lbl,
+					func(): action_requested.emit("learn_sect_cong_phap", [tech_id]),
+					"LearnPavilionManual_" + tech_id,
+					&"",
+					Vector2.ZERO,
+					{
+						"title": m_name,
+						"fact": _t("ui.sect.contrib_cost_have", {"cost": cp_cost, "have": have_cp}),
+						"summary": why_s if why_s != "" else _t("ui.sect.study_manual_tip"),
+					},
+					locked or not can_acq
+				)
+				b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+				_UI.style_wood_btn(b, false)
+				_set_btn_icon(b, "building:scripture_pavilion", 14)
+				if why_s != "":
+					_UI.wlbl(card, why_s, 11 if compact else 12, RosewoodTheme.semantic_bad_paper(), &"", "PavilionReason_" + tech_id, true)
+
+	if not stock.is_empty():
+		_sec(
+			"treasury",
+			_t("ui.sect.treasury_heading"),
+			"linh_thach"
+		)
+		var t_meta := _UI.hflow(_into, 8, 3, "TreasuryStatusRow")
+		_UI.icon_pill(
+			t_meta,
+			"sect",
+			_t("ui.sect.have_contrib_stones", {"cp": have_cp, "lt": HudReadouts.stones_text(float(have_lt))}),
+			Illustrated.PAPER_TILE,
+			Illustrated.BRASS_DIM,
+			Illustrated.INK,
+			12,
+			14,
+			"TreasuryPursePill"
+		)
+		if not at_loc:
+			_UI.icon_pill(
+				t_meta,
+				"badge_lock_brass",
+				_treasury_reason_text("not_at_sect_location"),
+				Color("#F3DFD6"),
+				Illustrated.CINNABAR,
+				Illustrated.CINNABAR,
+				12,
+				14,
+				"TreasuryNotAtLocationPill"
+			)
+		if hostile_exp:
+			_UI.icon_pill(
+				t_meta,
+				"status_warn",
+				_treasury_reason_text("hostile_or_expelled"),
+				Color("#F3DFD6"),
+				Illustrated.CINNABAR,
+				Illustrated.CINNABAR,
+				12,
+				14,
+				"TreasuryHostilePill"
+			)
+		var t_grid: GridContainer = Illustrated.grid(_into, 1 if compact else 2, 8)
+		t_grid.name = "SectTreasuryGrid"
+		for raw_s in stock:
+			if not (raw_s is Dictionary):
+				continue
+			var sl: Dictionary = raw_s as Dictionary
+			var s_idx: int = int(sl.get("slot_idx", 0))
+			var sname: String = str(sl.get("name", sl.get("template", "Slot %d" % s_idx)))
+			var qty: int = maxi(1, int(sl.get("qty", 1)))
+			var cat: String = str(sl.get("category", ""))
+			var min_rank: String = str(sl.get("min_rank", "ngoai_mon"))
+			var min_rank_disp: String = SectMembers.rank_title(null, min_rank, str(sc.get("name", "")), _active_locale())
+			var cp_cost: int = maxi(0, int(sl.get("contribution_cost", sl.get("contrib_cost", 0))))
+			var lt_cost: int = maxi(0, int(sl.get("stone_cost", sl.get("lt_cost", 0))))
+			var can_buy: bool = bool(sl.get("can_purchase", false))
+			var bought: bool = bool(sl.get("already_purchased", false))
+			var rank_ok: bool = bool(sl.get("rank_ok", false))
+			var slot_at_loc: bool = bool(sl.get("at_sect_location", at_loc))
+			var slot_hostile: bool = bool(sl.get("hostile_or_expelled", hostile_exp))
+			var reason_code: String = str(sl.get("reason", ""))
+			var reason_disp: String = _treasury_reason_text(reason_code) if reason_code != "" else ""
+
+			var card := _UI.panel_vbox(
+				t_grid,
+				Illustrated.box(
+					Illustrated.PAPER_TILE,
+					Illustrated.BRASS if can_buy else (RosewoodTheme.semantic_good_paper() if bought else Illustrated.BRASS_DIM),
+					1,
+					6.0,
+					2
+				),
+				3,
+				"TreasurySlot_%d" % s_idx
+			)
+			card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			var title_s: String = ("%s ×%d" % [sname, qty]) if qty > 1 else sname
+			_UI.wlbl(card, title_s, 13 if compact else 14, Illustrated.INK, &"HeadingLabel", "TreasurySlotName_%d" % s_idx, true)
+			var sub_bits: PackedStringArray = PackedStringArray()
+			if cat != "":
+				sub_bits.append(_treasury_category_label(cat))
+			if min_rank_disp != "":
+				sub_bits.append(min_rank_disp)
+			_UI.wlbl(card, " · ".join(sub_bits), 12, Color(Illustrated.INK, 0.82), &"", "", true)
+			var cost_s: String = _t("ui.sect.treasury_cost_stones_line", {"cp": cp_cost, "lt": HudReadouts.stones_text(float(lt_cost))})
+			_UI.sym_rtxt(card, "{sym:sect} {sym:linh_thach} %s" % cost_s, 12 if compact else 13, true, true, "", true)
+			if bought:
+				_UI.icon_pill(
+					card,
+					"sym_check_ok",
+					_t("ui.sect.treasury_claimed"),
+					RosewoodTheme.semantic_good_bg(),
+					RosewoodTheme.semantic_good_paper(),
+					RosewoodTheme.semantic_good_paper(),
+					12,
+					14,
+					"TreasuryClaimed_%d" % s_idx
+				)
+			else:
+				var buy_btn := _UI.btn(
+					card,
+					_t("ui.sect.treasury_exchange_btn"),
+					func(): action_requested.emit("buy_sect_treasury_item", [s_idx]),
+					"BuyTreasurySlot_%d" % s_idx,
+					&"",
+					Vector2.ZERO,
+					{
+						"title": title_s,
+						"fact": cost_s,
+						"summary": reason_disp if reason_disp != "" else _t("ui.sect.treasury_exchange_tip"),
+					},
+					locked or not can_buy or not rank_ok or not slot_at_loc or slot_hostile
+				)
+				buy_btn.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+				_UI.style_wood_btn(buy_btn, false)
+				_set_btn_icon(buy_btn, "lt", 14)
+				if reason_disp != "":
+					_UI.wlbl(card, reason_disp, 11 if compact else 12, RosewoodTheme.semantic_bad_paper(), &"", "TreasuryReason_%d" % s_idx, true)
+
+
+func _build_politics_and_levers(v: Dictionary, sc: Dictionary) -> void:
+	var pol: Dictionary = Dictionary(v.get("politics_detail", {}))
+	if pol.is_empty():
+		return
+	var is_member: bool = bool(pol.get("is_member", str(v.get("mode", "")) == "member"))
+	var is_elder_or_head: bool = bool(pol.get("is_elder_or_head", false))
+	var dials: Dictionary = Dictionary(pol.get("dials", {}))
+	var vassals: Array = Array(pol.get("vassals", []))
+	var weariness: float = float(pol.get("weariness", 0.0))
+	var breach: float = float(pol.get("compact_breach", 0.0))
+	var breach_thr: float = maxf(0.1, float(pol.get("compact_intervene_threshold", 2.0)))
+	var works: Array = Array(pol.get("works_candidates", []))
+	var pend_succ: Dictionary = Dictionary(pol.get("pending_head_succession", {}))
+	var levers: Dictionary = Dictionary(pol.get("levers", {}))
+
+	_sec(
+		"politics",
+		_t("ui.sect.geopolitics_heading"),
+		"win_sect"
+	)
+
+	# 1. Rule 28 Sect Head Succession (claim uncontested vs challenge contested duel)
+	if is_member:
+		var head_d: Dictionary = Dictionary(sc.get("head", {}))
+		var head_id: String = str(head_d.get("id", "")).strip_edges()
+		var head_name: String = str(head_d.get("name", "")).strip_edges()
+		var cont_id: String = str(pend_succ.get("contender_id", "")).strip_edges()
+		var cont_name: String = str(pend_succ.get("contender_name", cont_id)).strip_edges()
+		var cur_rank: String = str(Dictionary(v.get("you", {})).get("rank", ""))
+		var is_already_head: bool = SectMembers.canonical_ladder_rank(cur_rank) == "tong_chu"
+		var succ_mode: String = str(pend_succ.get("mode", "")).to_lower()
+		var is_contested: bool = (
+			false
+			if succ_mode == "uncontested"
+			else (true if succ_mode == "contested" else (head_id != "" or cont_id != ""))
+		)
+		var succ_box := _UI.panel_vbox(
+			_into,
+			Illustrated.recess(Illustrated.PAPER_TILE, Illustrated.BRASS, 1, 6.0, 2),
+			4,
+			"SectHeadSuccessionPanel"
+		)
+		_UI.wlbl(
+			succ_box,
+			_t("ui.sect.rule28_heading"),
+			13 if compact else 14,
+			Illustrated.INK,
+			&"HeadingLabel",
+			"",
+			true
+		)
+		if is_already_head:
+			_UI.wlbl(
+				succ_box,
+				_t("ui.sect.rule28_you_are_head"),
+				12 if compact else 13,
+				RosewoodTheme.semantic_good_paper(),
+				&"",
+				"SectHeadSelfStatus",
+				true
+			)
+		elif not is_contested:
+			var can_claim: bool = is_elder_or_head
+			if pend_succ.has("can_claim"):
+				can_claim = can_claim and bool(pend_succ.get("can_claim", false))
+			elif pol.has("can_claim_head"):
+				can_claim = can_claim and bool(pol.get("can_claim_head", false))
+			var claim_why: String = ""
+			if not can_claim:
+				var raw_cr: Array = Array(pend_succ.get("reasons", pol.get("head_claim_reasons", [])))
+				var raw_cr_s: String = str(pend_succ.get("reason", pol.get("head_claim_reason", "")))
+				claim_why = _format_rule28_reasons(raw_cr, raw_cr_s, is_elder_or_head)
+			_UI.wlbl(
+				succ_box,
+				_t("ui.sect.rule28_vacant_desc"),
+				12 if compact else 13,
+				Illustrated.INK,
+				&"",
+				"SectHeadVacantDesc",
+				true
+			)
+			var claim_btn := _UI.btn(
+				succ_box,
+				_t("ui.sect.claim_head_btn"),
+				func(): action_requested.emit("claim_sect_head_succession", []),
+				"ClaimSectHeadBtn",
+				&"",
+				Vector2.ZERO,
+				{
+					"title": _t("ui.sect.claim_head_btn"),
+					"summary": claim_why if claim_why != "" else _t("ui.sect.claim_head_tip"),
+				},
+				locked or not can_claim
+			)
+			claim_btn.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+			_UI.style_wood_btn(claim_btn, false)
+			_set_btn_icon(claim_btn, "badge_star_dao", 14)
+			if claim_why != "":
+				_UI.wlbl(succ_box, claim_why, 11 if compact else 12, RosewoodTheme.semantic_bad_paper(), &"", "ClaimSectHeadReason", true)
+		else:
+			var rival_name: String = str(pend_succ.get("rival_name", "")).strip_edges()
+			var opp_disp: String = (
+				cont_name
+				if cont_id != ""
+				else (rival_name if rival_name != "" else (head_name if head_name != "" else head_id))
+			)
+			var can_challenge: bool = is_elder_or_head
+			if pend_succ.has("can_challenge"):
+				can_challenge = can_challenge and bool(pend_succ.get("can_challenge", false))
+			elif pol.has("can_challenge_head"):
+				can_challenge = can_challenge and bool(pol.get("can_challenge_head", false))
+			var chal_why: String = ""
+			if not can_challenge:
+				var raw_chr: Array = Array(pend_succ.get("reasons", pol.get("head_challenge_reasons", [])))
+				var raw_chr_s: String = str(pend_succ.get("reason", pol.get("head_challenge_reason", "")))
+				chal_why = _format_rule28_reasons(raw_chr, raw_chr_s, is_elder_or_head)
+			_UI.wlbl(
+				succ_box,
+				_t("ui.sect.rule28_contested_desc", {"p0": opp_disp}),
+				12 if compact else 13,
+				Illustrated.INK,
+				&"",
+				"SectHeadContestedDesc",
+				true
+			)
+			var chal_btn := _UI.btn(
+				succ_box,
+				_t("ui.sect.challenge_head_btn"),
+				func(): action_requested.emit("challenge_for_sect_head", []),
+				"ChallengeSectHeadBtn",
+				&"",
+				Vector2.ZERO,
+				{
+					"title": _t("ui.sect.challenge_head_btn"),
+					"fact": opp_disp,
+					"summary": chal_why if chal_why != "" else _t("ui.sect.challenge_head_tip"),
+				},
+				locked or not can_challenge
+			)
+			chal_btn.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+			_UI.style_wood_btn(chal_btn, false)
+			_set_btn_icon(chal_btn, "badge_combat_jian", 14)
+			if chal_why != "":
+				_UI.wlbl(succ_box, chal_why, 11 if compact else 12, RosewoodTheme.semantic_bad_paper(), &"", "ChallengeSectHeadReason", true)
+
+	# 2. Geopolitics Meters: War Weariness, Compact Breach, Stance Dials, Vassals, Top 5 SectWorks
+	var geo_box := _UI.panel_vbox(
+		_into,
+		Illustrated.recess(Illustrated.PAPER_TILE, Illustrated.BRASS_DIM, 1, 6.0, 2),
+		4,
+		"SectGeopoliticsPanel"
+	)
+	var meters_grid: GridContainer = Illustrated.grid(geo_box, 1 if compact else 2, 8)
+	var wear_col := _UI.vbox(meters_grid, 2, "WearinessMeter")
+	wear_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_UI.lbl(
+		wear_col,
+		_t("ui.sect.war_weariness_val", {"p0": "%.1f" % weariness}),
+		12 if compact else 13,
+		Illustrated.CINNABAR if weariness >= 40.0 else Illustrated.INK,
+		false,
+		&"RowLabel"
+	)
+	wear_col.add_child(Illustrated.gauge(clampf(weariness / 100.0, 0.0, 1.0), Illustrated.CINNABAR if weariness >= 40.0 else Illustrated.BRASS, 8.0))
+
+	var br_col := _UI.vbox(meters_grid, 2, "CompactBreachMeter")
+	br_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_UI.lbl(
+		br_col,
+		_t("ui.sect.compact_breach_val", {"p0": "%.2f" % breach, "p1": "%.1f" % breach_thr}),
+		12 if compact else 13,
+		Illustrated.CINNABAR if breach >= breach_thr else Illustrated.INK,
+		false,
+		&"RowLabel"
+	)
+	br_col.add_child(Illustrated.gauge(clampf(breach / breach_thr, 0.0, 1.0), Illustrated.CINNABAR if breach >= breach_thr else Illustrated.BRASS, 8.0))
+
+	if not dials.is_empty():
+		var dial_flow := _UI.hflow(geo_box, 6, 4, "SectDialsSummary")
+		for dk in ["tax", "expansion", "openness", "war_readiness", "recruitment"]:
+			if dials.has(dk):
+				_UI.icon_pill(
+					dial_flow,
+					"win_sect",
+					"%s: %d" % [_dial_display_name(dk), int(dials[dk])],
+					Illustrated.PAPER,
+					Illustrated.BRASS_DIM,
+					Illustrated.INK,
+					12,
+					13,
+					"DialPill_" + dk
+				)
+
+	if not vassals.is_empty():
+		_UI.wlbl(
+			geo_box,
+			_t("ui.sect.vassals_heading", {"p0": vassals.size()}),
+			12 if compact else 13,
+			Illustrated.INK,
+			&"HeadingLabel",
+			"",
+			true
+		)
+		for raw_v in vassals:
+			if not (raw_v is Dictionary):
+				continue
+			var vd: Dictionary = raw_v as Dictionary
+			var v_loy: float = float(vd.get("loyalty", 50.0))
+			var v_st: String = str(vd.get("loyalty_state", "restless"))
+			var v_col: Color = (
+				RosewoodTheme.semantic_good_paper()
+				if v_st == "loyal"
+				else (Illustrated.CINNABAR if v_st == "defiant" else Illustrated.GILT)
+			)
+			var vrow := _UI.hbox(geo_box, 6, "VassalRow_" + str(vd.get("key", vd.get("id", ""))))
+			_UI.wlbl(
+				vrow,
+				"%s (%s · %.0f)" % [str(vd.get("name", "")), _vassal_state_label(v_st), v_loy],
+				12,
+				v_col,
+				&"RowLabel",
+				"",
+				true
+			)
+			var vg: ProgressBar = Illustrated.gauge(clampf(v_loy / 100.0, 0.0, 1.0), v_col, 7.0)
+			vg.custom_minimum_size = Vector2(80, 7)
+			vg.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			vrow.add_child(vg)
+
+	if not works.is_empty():
+		_UI.wlbl(
+			geo_box,
+			_t("ui.sect.works_top5_heading", {"p0": works.size()}),
+			12 if compact else 13,
+			Illustrated.INK,
+			&"HeadingLabel",
+			"SectWorksHeading",
+			true
+		)
+		for wi in works.size():
+			if not (works[wi] is Dictionary):
+				continue
+			var wk: Dictionary = works[wi] as Dictionary
+			var w_name: String = str(wk.get("name", "")).strip_edges()
+			var w_kind: String = str(wk.get("kind", wk.get("work", wk.get("id", ""))))
+			var w_disp: String = w_name if w_name != "" else _localize_building_name(w_kind)
+			var w_prov: String = str(wk.get("province_name", wk.get("province", "")))
+			var w_score: float = float(wk.get("score", wk.get("weight", 0.0)))
+			var w_txt: String = "#%d · %s%s%s" % [
+				wi + 1,
+				w_disp,
+				(" (%s)" % w_prov) if w_prov != "" else "",
+				(" · %.1f" % w_score) if w_score > 0.0 else "",
+			]
+			_UI.wlbl(geo_box, w_txt, 12, Color(Illustrated.INK, 0.88), &"", "SectWorkCand_%d" % wi, true)
+
+	# 3. 3 Strategic Elder/Head Levers (Vassal Decree, Nudge Dial, Petition Thiên Xu)
+	if is_member and not levers.is_empty():
+		var lev_box := _UI.panel_vbox(
+			_into,
+			Illustrated.recess(Illustrated.PAPER_TILE, Illustrated.BRASS, 1, 6.0, 2),
+			6,
+			"SectStrategicLeversPanel"
+		)
+		_UI.wlbl(
+			lev_box,
+			_t("ui.sect.strategic_levers_heading"),
+			13 if compact else 14,
+			Illustrated.INK,
+			&"HeadingLabel",
+			"",
+			true
+		)
+
+		# Lever 1: Vassal Decree (independent press = Free 0 LT / 0 CP vs soothe = priced)
+		var vd_lev: Dictionary = Dictionary(levers.get(SectPolitics.LEVER_VASSAL_DECREE, {}))
+		if not vd_lev.is_empty():
+			var md: Dictionary = Dictionary(vd_lev.get("mode_details", {}))
+			var press_d: Dictionary = Dictionary(md.get("press", {}))
+			var soothe_d: Dictionary = Dictionary(md.get("soothe", {}))
+			var press_avail: bool = bool(press_d.get("available", false))
+			var soothe_avail: bool = bool(soothe_d.get("available", false))
+			var soothe_cp: int = int(soothe_d.get("contrib_cost", vd_lev.get("contrib_cost", 0)))
+			var soothe_lt: int = int(soothe_d.get("stone_cost", vd_lev.get("stone_cost", 0)))
+			var press_reason: String = str(press_d.get("reason", ""))
+			var soothe_reason: String = str(soothe_d.get("reason", ""))
+
+			var l1_box := _UI.vbox(lev_box, 3, "LeverVassalDecreeBox")
+			_UI.wlbl(
+				l1_box,
+				_t("ui.sect.lever_vassal_stones_title", {"cp": soothe_cp, "lt": HudReadouts.stones_text(float(soothe_lt))}),
+				12 if compact else 13,
+				Illustrated.INK,
+				&"RowLabel",
+				"LeverVassalHeader",
+				true
+			)
+			if vassals.is_empty():
+				_UI.wlbl(l1_box, _treasury_reason_text("no_vassals"), 12, Color(Illustrated.INK, 0.72), &"", "", true)
+			else:
+				for raw_v in vassals:
+					if not (raw_v is Dictionary):
+						continue
+					var vd_i: Dictionary = raw_v as Dictionary
+					var vkey: String = str(vd_i.get("key", vd_i.get("id", "")))
+					if vkey == "":
+						continue
+					var vrow := _UI.hflow(l1_box, 6, 3, "LeverVassalRow_" + vkey)
+					var vlbl := _UI.lbl(vrow, str(vd_i.get("name", vkey)), 12, Illustrated.INK, false, &"RowLabel")
+					vlbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+					var press_btn := _UI.btn(
+						vrow,
+						_t("ui.sect.lever_vassal_press_free_btn"),
+						func(): action_requested.emit("use_sect_lever_vassal", [vkey, "press"]),
+						"LeverVassalPress_" + vkey,
+						&"",
+						Vector2.ZERO,
+						{
+							"title": _t("ui.sect.lever_vassal_press_free_btn"),
+							"summary": _treasury_reason_text(press_reason) if not press_avail and press_reason != "" else _t("ui.sect.lever_vassal_press_tip"),
+						},
+						locked or not press_avail
+					)
+					_UI.style_wood_btn(press_btn, false)
+					var soothe_btn := _UI.btn(
+						vrow,
+						_t("ui.sect.lever_vassal_soothe_stones_btn", {"cp": soothe_cp, "lt": HudReadouts.stones_text(float(soothe_lt))}),
+						func(): action_requested.emit("use_sect_lever_vassal", [vkey, "soothe"]),
+						"LeverVassalSoothe_" + vkey,
+						&"",
+						Vector2.ZERO,
+						{
+							"title": _t("ui.sect.lever_vassal_soothe_title"),
+							"summary": _treasury_reason_text(soothe_reason) if not soothe_avail and soothe_reason != "" else _t("ui.sect.lever_vassal_soothe_tip"),
+						},
+						locked or not soothe_avail
+					)
+					_UI.style_wood_btn(soothe_btn, false)
+
+		# Lever 2: Nudge Stance Dial
+		var dl_lev: Dictionary = Dictionary(levers.get(SectPolitics.LEVER_NUDGE_DIAL, {}))
+		if not dl_lev.is_empty():
+			var dl_avail: bool = bool(dl_lev.get("available", false))
+			var dl_cp: int = int(dl_lev.get("contrib_cost", 0))
+			var dl_lt: int = int(dl_lev.get("stone_cost", 0))
+			var dl_reason: String = str(dl_lev.get("reason", ""))
+			var l2_box := _UI.vbox(lev_box, 3, "LeverNudgeDialBox")
+			_UI.wlbl(
+				l2_box,
+				_t("ui.sect.lever_dial_stones_title", {"cp": dl_cp, "lt": HudReadouts.stones_text(float(dl_lt))}),
+				12 if compact else 13,
+				Illustrated.INK,
+				&"RowLabel",
+				"LeverDialHeader",
+				true
+			)
+			var dflow := _UI.hflow(l2_box, 6, 4, "LeverDialButtons")
+			for raw_dk in Array(dl_lev.get("allowed_dials", ["tax", "expansion", "openness", "war_readiness", "recruitment"])):
+				var dk: String = str(raw_dk)
+				var dpair := _UI.hbox(dflow, 3, "LeverDial_" + dk)
+				var dlbl := _UI.lbl(dpair, "%s (%d)" % [_dial_display_name(dk), int(dials.get(dk, 0))], 12, Illustrated.INK)
+				dlbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+				var dn_b := _UI.btn(
+					dpair,
+					"-1",
+					func(): action_requested.emit("use_sect_lever_dial", [dk, -1]),
+					"LeverDialDown_" + dk,
+					&"",
+					Vector2(30, 24),
+					_treasury_reason_text(dl_reason) if not dl_avail and dl_reason != "" else null,
+					locked or not dl_avail,
+					12
+				)
+				_UI.style_wood_btn(dn_b, false)
+				var up_b := _UI.btn(
+					dpair,
+					"+1",
+					func(): action_requested.emit("use_sect_lever_dial", [dk, 1]),
+					"LeverDialUp_" + dk,
+					&"",
+					Vector2(30, 24),
+					_treasury_reason_text(dl_reason) if not dl_avail and dl_reason != "" else null,
+					locked or not dl_avail,
+					12
+				)
+				_UI.style_wood_btn(up_b, false)
+			if not dl_avail and dl_reason != "":
+				_UI.wlbl(l2_box, _treasury_reason_text(dl_reason), 11, RosewoodTheme.semantic_bad_paper(), &"", "", true)
+
+		# Lever 3: Petition Thiên Xu Tông (using filtered eligible_targets)
+		var pt_lev: Dictionary = Dictionary(levers.get(SectPolitics.LEVER_PETITION_THIEN_XU, {}))
+		if not pt_lev.is_empty():
+			var pt_avail: bool = bool(pt_lev.get("available", false))
+			var pt_cp: int = int(pt_lev.get("contrib_cost", 0))
+			var pt_lt: int = int(pt_lev.get("stone_cost", 0))
+			var pt_reason: String = str(pt_lev.get("reason", ""))
+			var targets: Array = Array(pt_lev.get("eligible_targets", []))
+			var l3_box := _UI.vbox(lev_box, 3, "LeverPetitionThienXuBox")
+			_UI.wlbl(
+				l3_box,
+				_t("ui.sect.lever_petition_stones_title", {"cp": pt_cp, "lt": HudReadouts.stones_text(float(pt_lt))}),
+				12 if compact else 13,
+				Illustrated.INK,
+				&"RowLabel",
+				"LeverPetitionHeader",
+				true
+			)
+			if targets.is_empty():
+				_UI.wlbl(
+					l3_box,
+					_treasury_reason_text(pt_reason if pt_reason != "" else "no_eligible_target"),
+					12,
+					Color(Illustrated.INK, 0.72),
+					&"",
+					"LeverPetitionEmpty",
+					true
+				)
+			else:
+				var tflow := _UI.hflow(l3_box, 6, 4, "LeverPetitionTargets")
+				for raw_t in targets:
+					if not (raw_t is Dictionary):
+						continue
+					var td: Dictionary = raw_t as Dictionary
+					var tkey: String = str(td.get("key", td.get("id", "")))
+					if tkey == "":
+						continue
+					var tname: String = str(td.get("name", tkey))
+					var tbr: float = float(td.get("compact_breach", 0.0))
+					var pb := _UI.btn(
+						tflow,
+						_t("ui.sect.lever_petition_btn", {"p0": tname, "p1": "%.2f" % tbr}),
+						func(): action_requested.emit("use_sect_lever_petition_thien_xu", [tkey]),
+						"LeverPetition_" + tkey,
+						&"",
+						Vector2.ZERO,
+						{
+							"title": tname,
+							"fact": "%.2f" % tbr,
+							"summary": _treasury_reason_text(pt_reason) if not pt_avail and pt_reason != "" else _t("ui.sect.lever_petition_tip"),
+						},
+						locked or not pt_avail
+					)
+					_UI.style_wood_btn(pb, false)
+					_set_btn_icon(pb, "sym_scroll", 14)
 
 
 func _link_row(

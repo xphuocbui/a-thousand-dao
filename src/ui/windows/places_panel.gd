@@ -24,6 +24,18 @@ func _t(key: String, params: Dictionary = {}, ctx: String = "") -> String:
 	return l.t(key, params, ctx) if l != null else key
 
 
+func _tf(key: String, fallback: String, params: Dictionary = {}) -> String:
+	var l: Loc = _loc()
+	if l != null:
+		if l.has_key(key):
+			return l.t(key, params)
+		return l.substitute_tokens(fallback, params)
+	var out: String = fallback
+	for k in params:
+		out = out.replace("{%s}" % str(k), str(params[k]))
+	return out
+
+
 func _t_dyn(raw: String) -> String:
 	return HudReadouts.t_dyn(raw, _loc())
 
@@ -31,6 +43,12 @@ func _t_dyn(raw: String) -> String:
 signal place_selected(place_id: String)
 ## "Travel here" on [param place_id].
 signal travel_requested(place_id: String)
+## Travel posture toggled (`true` = Safest Roads, `false` = Fastest).
+signal travel_posture_changed(safe_roads: bool)
+## Player clicked Corroborate Clue on [param clue_id] with local contact [param contact_npc_id].
+signal clue_corroborate_requested(clue_id: String, contact_npc_id: String)
+## Player clicked Discard Clue on [param clue_id].
+signal clue_discard_requested(clue_id: String)
 ## "Teleport" via array to [param place_id] (MP-18).
 signal teleport_requested(place_id: String)
 ## "Blink" via Capability #21 to visited [param place_id] (MP-18).
@@ -177,6 +195,8 @@ var _here := Label.new()
 var _actions := HFlowContainer.new()
 var _clues_box := PanelContainer.new()
 var _clues := Label.new()
+var _clue_entries_box := VBoxContainer.new()
+var _search_wilds_hint := Label.new()
 var _search := LineEdit.new()
 var _sort_lbl := Label.new()
 var _sort_option := OptionButton.new()
@@ -187,6 +207,11 @@ var _scroll := ScrollContainer.new()
 var _list_box := VBoxContainer.new()
 var _route_box := PanelContainer.new()
 var _route := Label.new()
+var _posture_row := HBoxContainer.new()
+var _posture_lbl := Label.new()
+var _posture_fastest := Button.new()
+var _posture_safest := Button.new()
+var _route_compare_lbl := Label.new()
 var _footer_actions := HFlowContainer.new()
 var _travel := Button.new()
 var _teleport := Button.new()
@@ -207,6 +232,12 @@ var _here_name: String = ""
 var _here_actions: Array = []
 var _here_locked: bool = false
 var _clue_lines: Array = []
+var _clue_entries: Array = []
+var _has_searchable_in_region: bool = true
+var _has_structured_clues: bool = false
+var _local_contacts: Array = []
+var _travel_safe_roads: bool = false
+var _route_comparisons: Dictionary = {}  # place_id -> {fastest: Dictionary, safest: Dictionary}
 var _scroll_reset_token: int = 0
 var _distance_resort_queued: bool = false
 var _bound_tips: TooltipLayer = null
@@ -303,6 +334,12 @@ func _init() -> void:
 	_clues.theme_type_variation = &"RowLabel"
 	_clues.add_theme_color_override(&"font_color", Illustrated.INK)
 	clues_col.add_child(_clues)
+	_clue_entries_box.name = "ClueEntriesBox"
+	_clue_entries_box.add_theme_constant_override(&"separation", 4)
+	_clue_entries_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_clue_entries_box.visible = false
+	clues_col.add_child(_clue_entries_box)
+	var search_wilds_row := _UI.hbox(clues_col, 6, "SearchWildsRow", true)
 	_search_wilds.name = "SearchWildsButton"
 	_search_wilds.text = _t("ui.places.search_wilds_btn")
 	_search_wilds.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
@@ -312,7 +349,25 @@ func _init() -> void:
 		_search_wilds,
 		{"title": _t("ui.places.search_wilds_btn"), "summary": _t("ui.places.search_wilds_tip")}
 	)
-	clues_col.add_child(_search_wilds)
+	search_wilds_row.add_child(_search_wilds)
+	_UI.icon_pill(
+		search_wilds_row,
+		"sym_time",
+		_tf("ui.turn.season_cost_one", "1 season"),
+		Color("#E4CE9C"),
+		Color(Illustrated.BRASS_DIM, 0.78),
+		Illustrated.GILT,
+		11,
+		14,
+		"SearchWildsTimeCostBadge"
+	)
+	_search_wilds_hint.name = "SearchWildsHint"
+	_search_wilds_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_UI.apply_surface_ink(_search_wilds_hint, &"paper", false)
+	_search_wilds_hint.add_theme_font_size_override(&"font_size", 11)
+	_search_wilds_hint.add_theme_color_override(&"font_color", Color(Illustrated.INK, 0.78))
+	_search_wilds_hint.visible = false
+	clues_col.add_child(_search_wilds_hint)
 	_outer.add_child(_clues_box)
 	var search_row := _UI.hbox(_outer, 6, "SearchSortRow")
 	_search.name = "SearchInput"
@@ -388,7 +443,8 @@ func _init() -> void:
 		_route_box,
 		{"sb": Illustrated.recess(Illustrated.PAPER_TILE, Color(Illustrated.BRASS_DIM, 0.72), 1, 5.0, 3), "vis": false}
 	)
-	var route_row := _UI.hbox(_route_box, 6, "RouteRow", true)
+	var route_col := _UI.vbox(_route_box, 4, "RouteCardCol", true)
+	var route_row := _UI.hbox(route_col, 6, "RouteRow", true)
 	route_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var route_ic_tex: Texture2D = UiSymbols.tex("building:road")
 	if route_ic_tex == null:
@@ -406,6 +462,37 @@ func _init() -> void:
 	_route.add_theme_color_override(&"font_color", Illustrated.INK)
 	_route.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	route_row.add_child(_route)
+	_posture_row.name = "TravelPostureRow"
+	_posture_row.add_theme_constant_override(&"separation", 5)
+	_posture_row.visible = false
+	route_col.add_child(_posture_row)
+	_posture_lbl.name = "TravelPostureLabel"
+	_posture_lbl.text = _tf("ui.places.travel_posture_label", "Route posture:")
+	_UI.apply_surface_ink(_posture_lbl, &"paper", false)
+	_posture_lbl.add_theme_font_size_override(&"font_size", 12)
+	_posture_lbl.add_theme_color_override(&"font_color", Illustrated.GILT)
+	_posture_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_posture_row.add_child(_posture_lbl)
+	_posture_fastest.name = "PostureFastestBtn"
+	_posture_fastest.text = _tf("ui.places.posture_fastest", "Fastest")
+	_posture_fastest.toggle_mode = true
+	_posture_fastest.button_pressed = true
+	_posture_fastest.pressed.connect(func(): _set_travel_posture_from_ui(false))
+	_posture_row.add_child(_posture_fastest)
+	_posture_safest.name = "PostureSafestBtn"
+	_posture_safest.text = _tf("ui.places.posture_safest", "Safest Roads")
+	_posture_safest.toggle_mode = true
+	_posture_safest.button_pressed = false
+	_posture_safest.pressed.connect(func(): _set_travel_posture_from_ui(true))
+	_posture_row.add_child(_posture_safest)
+	_route_compare_lbl.name = "RouteComparisonLabel"
+	_route_compare_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_UI.apply_surface_ink(_route_compare_lbl, &"paper", false)
+	_route_compare_lbl.add_theme_font_size_override(&"font_size", 11)
+	_route_compare_lbl.add_theme_color_override(&"font_color", Color(Illustrated.INK, 0.84))
+	_route_compare_lbl.visible = false
+	route_col.add_child(_route_compare_lbl)
+	_sync_posture_buttons()
 	_outer.add_child(_route_box)
 	_UI.filigree_rule(_outer, 6.0, "FooterDivider")
 	_footer_actions.name = "FooterActions"
@@ -575,6 +662,11 @@ func open_panel(
 	_here_actions = here_actions.duplicate()
 	_here_locked = locked
 	_clue_lines = clue_lines.duplicate()
+	_clue_entries.clear()
+	_has_structured_clues = false
+	_has_searchable_in_region = true
+	_local_contacts.clear()
+	_route_comparisons.clear()
 	_sync_here_and_clues()
 	_rows = rows
 	_by_id.clear()
@@ -618,8 +710,264 @@ func _sync_here_and_clues() -> void:
 	_clues.text = (
 		(_t("ui.places.clue_search_areas") + "\n" + "\n".join(_clue_lines)) if not _clue_lines.is_empty() else ""
 	)
-	_search_wilds.disabled = _here_locked
-	_clues_box.visible = not _clue_lines.is_empty()
+	_clues.visible = (not _has_structured_clues) and (not _clue_lines.is_empty())
+	_clue_entries_box.visible = _has_structured_clues and not _clue_entries.is_empty()
+	_search_wilds.disabled = _here_locked or (_has_structured_clues and not _has_searchable_in_region)
+	if _has_structured_clues:
+		_sync_search_wilds_hint()
+	else:
+		_search_wilds_hint.visible = false
+	_clues_box.visible = (not _clue_lines.is_empty()) or (not _clue_entries.is_empty())
+
+
+## Populates structured discovery clues with interactive Corroborate Clue and Discard Clue buttons,
+## and updates Search the Wilds availability and guidance using [param has_searchable_in_region]
+## (`GameQuery.has_clues_in_current_region`).
+func set_discovery_clues(
+	clue_entries: Array, has_searchable_in_region: bool, local_contacts: Array = []
+) -> void:
+	_clue_entries = clue_entries.duplicate(true)
+	_has_searchable_in_region = has_searchable_in_region
+	_local_contacts = local_contacts.duplicate(true)
+	_has_structured_clues = true
+	_rebuild_clue_entries_ui()
+	_sync_search_wilds_hint()
+	_clues.visible = false
+	_clue_entries_box.visible = not _clue_entries.is_empty()
+	_search_wilds.disabled = _here_locked or not _has_searchable_in_region
+	_clues_box.visible = not _clue_entries.is_empty() or not _clue_lines.is_empty()
+
+
+## Sets the active travel posture (`true` = Safest Roads, `false` = Fastest) without emitting [signal travel_posture_changed].
+func set_travel_posture(safe_roads: bool) -> void:
+	_travel_safe_roads = safe_roads
+	_sync_posture_buttons()
+	if _selected_id != "":
+		var r: Dictionary = _find(_selected_id)
+		if not r.is_empty():
+			_update_route_card(r)
+
+
+## Returns true when the active travel posture is Safest Roads (`false` = Fastest).
+func is_safe_roads_posture() -> bool:
+	return _travel_safe_roads
+
+
+## Supplies live `Travel.estimate_journey_risk` summaries for both Fastest and Safest Roads routes to [param place_id],
+## displaying route seasons & ambush risk side by side inside the route card.
+func set_route_comparison(place_id: String, fastest: Dictionary, safest: Dictionary) -> void:
+	if place_id == "":
+		return
+	_route_comparisons[place_id] = {
+		"fastest": fastest.duplicate(true),
+		"safest": safest.duplicate(true),
+	}
+	if _selected_id == place_id:
+		var r: Dictionary = _find(place_id)
+		if not r.is_empty():
+			_update_route_card(r)
+
+
+func _set_travel_posture_from_ui(safe_roads: bool) -> void:
+	if _travel_safe_roads == safe_roads:
+		_sync_posture_buttons()
+		return
+	_travel_safe_roads = safe_roads
+	_sync_posture_buttons()
+	if _selected_id != "":
+		var r: Dictionary = _find(_selected_id)
+		if not r.is_empty():
+			_update_route_card(r)
+	travel_posture_changed.emit(_travel_safe_roads)
+
+
+func _sync_posture_buttons() -> void:
+	var c: bool = _effective_compact()
+	_posture_fastest.set_pressed_no_signal(not _travel_safe_roads)
+	_posture_safest.set_pressed_no_signal(_travel_safe_roads)
+	if _travel_safe_roads:
+		_style_compact_wood_btn(_posture_fastest, c)
+		_style_compact_commit_btn(_posture_safest, c)
+	else:
+		_style_compact_commit_btn(_posture_fastest, c)
+		_style_compact_wood_btn(_posture_safest, c)
+
+
+func _sync_search_wilds_hint() -> void:
+	if _has_searchable_in_region:
+		_search_wilds_hint.text = _tf(
+			"ui.places.search_wilds_has_leads",
+			"Active leads in this region — searching the wilds spends 1 season."
+		)
+		_search_wilds_hint.add_theme_color_override(&"font_color", Color(Illustrated.INK, 0.80))
+		TooltipLayer.set_tip(
+			_search_wilds,
+			{"title": _t("ui.places.search_wilds_btn"), "summary": _t("ui.places.search_wilds_tip")}
+		)
+	else:
+		_search_wilds_hint.text = _tf(
+			"ui.places.search_wilds_no_leads_here",
+			"No active searchable leads in this region — travel to a clue's region or discard debunked leads."
+		)
+		_search_wilds_hint.add_theme_color_override(&"font_color", DANGER_MID_INK)
+		TooltipLayer.set_tip(
+			_search_wilds,
+			{
+				"title": _t("ui.places.search_wilds_btn"),
+				"summary": _tf(
+					"ui.places.search_wilds_no_leads_here",
+					"No active searchable leads in this region — travel to a clue's region or discard debunked leads."
+				),
+			}
+		)
+	_search_wilds_hint.visible = true
+
+
+func _pick_corroboration_contact(clue: Dictionary) -> Dictionary:
+	var by_ids: Array = Array(clue.get("corroborated_by_ids", []))
+	var clue_reg: String = str(clue.get("region_id", clue.get("region", "")))
+	var best_friendly: Dictionary = {}
+	var best_neutral: Dictionary = {}
+	for raw_n in _local_contacts:
+		if not (raw_n is Dictionary):
+			continue
+		var nd: Dictionary = raw_n as Dictionary
+		var nid: String = str(nd.get("id", ""))
+		if nid == "" or by_ids.has(nid):
+			continue
+		var nreg: String = str(nd.get("region_id", ""))
+		var is_local: bool = bool(nd.get("at_here", true)) or (clue_reg != "" and nreg == clue_reg)
+		if not is_local:
+			continue
+		var att: int = int(nd.get("attitude", 0))
+		if att <= -30:
+			continue
+		if att >= 30:
+			if best_friendly.is_empty() or att > int(best_friendly.get("attitude", -999)):
+				best_friendly = nd
+		else:
+			if best_neutral.is_empty() or att > int(best_neutral.get("attitude", -999)):
+				best_neutral = nd
+	return best_friendly if not best_friendly.is_empty() else best_neutral
+
+
+func _rebuild_clue_entries_ui() -> void:
+	_clear_children(_clue_entries_box)
+	if _clue_entries.is_empty():
+		return
+	var c: bool = _effective_compact()
+	_UI.lbl(
+		_clue_entries_box,
+		_t("ui.places.clue_search_areas"),
+		12,
+		Illustrated.GILT,
+		false,
+		&"RowLabel",
+		"ClueEntriesHeading"
+	)
+	for i in _clue_entries.size():
+		if not (_clue_entries[i] is Dictionary):
+			continue
+		var cl: Dictionary = _clue_entries[i] as Dictionary
+		var cid: String = str(cl.get("id", "%s|%s" % [str(cl.get("slot", "")), str(cl.get("region_id", cl.get("region", "")))]))
+		var safe_cid: String = cid.replace("|", "_").replace(":", "_").replace(" ", "_")
+		var is_debunked: bool = bool(cl.get("debunked", false))
+		var is_found: bool = bool(cl.get("found", false))
+		var corr_st: String = str(cl.get("corroborated", ""))
+		var row_panel := _UI.panel(
+			_clue_entries_box,
+			_UI.sb(
+				DANGER_HIGH_BG if is_debunked else ROW_BG,
+				Color(DANGER_HIGH_INK, 0.55) if is_debunked else Color(Illustrated.BRASS_DIM, 0.60),
+				1,
+				3,
+				5.0,
+				3.0
+			),
+			"ClueEntryRow_" + safe_cid
+		)
+		var rcol := _UI.vbox(row_panel, 3, "", true)
+		var kind_s: String = str(cl.get("kind", "rumour")).capitalize()
+		var target_s: String = str(cl.get("target_words", "hidden site"))
+		var reg_s: String = str(cl.get("region_name", cl.get("region_id", "?")))
+		var qual_v: float = float(cl.get("quality", 0.0))
+		var cov_pct: int = roundi(clampf(float(cl.get("cumulative_coverage", 0.0)) * 100.0, 0.0, 100.0))
+		var status_tag: String = ""
+		if is_found:
+			status_tag = _tf("ui.places.clue_status_found", "Found")
+		elif is_debunked:
+			status_tag = _tf("ui.places.clue_status_debunked", "Debunked")
+		elif corr_st == "verified":
+			status_tag = _tf("ui.places.clue_status_verified", "Verified")
+		var line_txt: String = "%s: %s (%s) · Q %.2f" % [kind_s, target_s, reg_s, qual_v]
+		if cov_pct > 0:
+			line_txt += " · %s" % _tf("ui.places.clue_searched_pct", "{pct}% searched", {"pct": cov_pct})
+		if status_tag != "":
+			line_txt += " [%s]" % status_tag
+		_UI.wlbl(rcol, line_txt, 11 if c else 12, DANGER_HIGH_INK if is_debunked else Illustrated.INK, &"", "ClueEntryLabel", true)
+		var btn_row := _UI.hflow(rcol, 5, 3, "ClueActionsRow")
+		var contact: Dictionary = _pick_corroboration_contact(cl)
+		var contact_id: String = str(contact.get("id", ""))
+		var contact_name: String = str(contact.get("name", ""))
+		var can_corroborate: bool = (
+			(not _here_locked)
+			and (not is_found)
+			and (not is_debunked)
+			and corr_st != "verified"
+			and contact_id != ""
+		)
+		var corr_tip: String = ""
+		if is_found:
+			corr_tip = _tf("ui.places.clue_already_found_tip", "This hidden site has already been found.")
+		elif is_debunked:
+			corr_tip = _tf("ui.places.clue_debunked_tip", "This rumour has been debunked and can be discarded.")
+		elif corr_st == "verified":
+			corr_tip = _tf("ui.places.clue_verified_tip", "Already corroborated as a true lead.")
+		elif contact_id == "":
+			corr_tip = _tf(
+				"ui.places.clue_need_contact_tip",
+				"Requires a living non-hostile local contact here or in the clue's region."
+			)
+		else:
+			var is_fav: bool = int(contact.get("attitude", 0)) >= 30
+			corr_tip = (
+				_tf(
+					"ui.places.clue_corroborate_favor_tip",
+					"Ask {name} to verify this lead (favor: 0 LT, instant).",
+					{"name": contact_name}
+				)
+				if is_fav
+				else _tf(
+					"ui.places.clue_corroborate_fee_tip",
+					"Ask {name} to verify this lead (5 LT, instant).",
+					{"name": contact_name}
+				)
+			)
+		var corr_btn := _UI.btn(
+			btn_row,
+			_tf("ui.places.corroborate_clue", "Corroborate Clue"),
+			func(): clue_corroborate_requested.emit(cid, contact_id),
+			"CorroborateClueBtn_" + safe_cid,
+			&"",
+			Vector2.ZERO,
+			{"title": _tf("ui.places.corroborate_clue", "Corroborate Clue"), "summary": corr_tip}
+		)
+		corr_btn.disabled = not can_corroborate
+		_style_compact_wood_btn(corr_btn, true)
+		var disc_btn := _UI.btn(
+			btn_row,
+			_tf("ui.places.discard_clue", "Discard Clue"),
+			func(): clue_discard_requested.emit(cid),
+			"DiscardClueBtn_" + safe_cid,
+			&"",
+			Vector2.ZERO,
+			{
+				"title": _tf("ui.places.discard_clue", "Discard Clue"),
+				"summary": _tf("ui.places.discard_clue_tip", "Strike this lead from your journal (0 seasons)."),
+			}
+		)
+		disc_btn.disabled = _here_locked
+		_style_compact_wood_btn(disc_btn, true)
 
 
 ## Refreshes panel chrome, filter chips, footer buttons, and active rows in place on [signal Loc.locale_changed].
@@ -654,7 +1002,13 @@ func refresh_locale() -> void:
 	)
 	_details.text = _t("ui.places.details_enter")
 	_open_market.text = _t("ui.places.open_market")
-	if _here_name != "" or not _here_actions.is_empty() or not _clue_lines.is_empty():
+	_posture_lbl.text = _tf("ui.places.travel_posture_label", "Route posture:")
+	_posture_fastest.text = _tf("ui.places.posture_fastest", "Fastest")
+	_posture_safest.text = _tf("ui.places.posture_safest", "Safest Roads")
+	if _has_structured_clues:
+		_rebuild_clue_entries_ui()
+		_sync_search_wilds_hint()
+	if _here_name != "" or not _here_actions.is_empty() or not _clue_lines.is_empty() or not _clue_entries.is_empty():
 		_sync_here_and_clues()
 	if not _rows.is_empty():
 		_fill(false)
@@ -1602,8 +1956,40 @@ func _apply_selection(place_id: String, emit_signal: bool) -> void:
 
 func _update_route_card(r: Dictionary) -> void:
 	var route: String = _route_summary_text(r)
+	var is_here: bool = bool(r.get("here", false))
+	var pid: String = str(r.get("id", ""))
+	var cmp: Dictionary = Dictionary(_route_comparisons.get(pid, {}))
 	_route.text = route
-	_route_box.visible = route != ""
+	_posture_row.visible = (not is_here) and (route != "" or not cmp.is_empty())
+	_sync_posture_buttons()
+	if (not is_here) and not cmp.is_empty():
+		var f_d: Dictionary = Dictionary(cmp.get("fastest", {}))
+		var s_d: Dictionary = Dictionary(cmp.get("safest", {}))
+		var parts: PackedStringArray = PackedStringArray()
+		if bool(f_d.get("ok", false)):
+			var fs: float = float(f_d.get("seasons", 0.0))
+			var fr: int = roundi(clampf(float(f_d.get("encounter_chance", f_d.get("journey_risk", 0.0))) * 100.0, 0.0, 100.0))
+			var f_lbl: String = _tf(
+				"ui.places.posture_compare_fastest",
+				"Fastest: {seasons}s · {risk}% ambush risk",
+				{"seasons": "%.1f" % fs, "risk": fr}
+			)
+			parts.append(("[%s]" % f_lbl) if not _travel_safe_roads else f_lbl)
+		if bool(s_d.get("ok", false)):
+			var ss: float = float(s_d.get("seasons", 0.0))
+			var sr: int = roundi(clampf(float(s_d.get("encounter_chance", s_d.get("journey_risk", 0.0))) * 100.0, 0.0, 100.0))
+			var s_lbl: String = _tf(
+				"ui.places.posture_compare_safest",
+				"Safest Roads: {seasons}s · {risk}% ambush risk",
+				{"seasons": "%.1f" % ss, "risk": sr}
+			)
+			parts.append(("[%s]" % s_lbl) if _travel_safe_roads else s_lbl)
+		_route_compare_lbl.text = "  |  ".join(parts)
+		_route_compare_lbl.visible = not parts.is_empty()
+	else:
+		_route_compare_lbl.text = ""
+		_route_compare_lbl.visible = false
+	_route_box.visible = route != "" or _route_compare_lbl.visible
 
 
 func _route_summary_text(r: Dictionary) -> String:

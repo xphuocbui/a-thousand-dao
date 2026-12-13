@@ -31,6 +31,8 @@ var focus: String = FOCUS_CULTIVATE
 var destination_id: String = ""
 ## Travel's destination name, for labels.
 var destination_name: String = ""
+## True when Travel uses the lower-hazard Safest Roads posture (false = Fastest).
+var travel_safe_roads: bool = false
 ## UI-owned parameters for [constant FOCUS_DRAW_TALISMAN] (zero GameSession write until End turn; ADR-0007).
 var draw_talisman_params: Dictionary = {}
 ## Display name for the armed draw_talisman template.
@@ -215,6 +217,49 @@ func reminder_count() -> int:
 	return reminder_alerts.size()
 
 
+## Returns a clean localized display label for an internal blocker or turn action key
+## (e.g. `"way_glimpse"` -> `"Glimpse of The Way"`), never exposing raw snake_case identifiers.
+func action_label(action_id: String) -> String:
+	var key_norm: String = action_id.strip_edges().to_lower()
+	match key_norm:
+		"way_glimpse":
+			return _t("ui.turn.way_glimpse_waiting", {}, "Glimpse of The Way")
+		"perk_pick":
+			return _t("ui.turn.choose_destiny_perk", {}, "Choose Destiny Perk")
+		"event":
+			return _t("ui.turn.event_waiting", {}, "Event waiting")
+		"mercy":
+			return _t("ui.turn.mercy_waiting", {}, "Mercy waiting")
+		"life_over":
+			return _t("ui.turn.life_ended", {}, "Life ended")
+		FOCUS_CULTIVATE:
+			return _t("ui.turn.cultivate", {}, "Cultivate")
+		FOCUS_EXPLORE:
+			return _t("ui.turn.explore", {}, "Explore")
+		FOCUS_MISSION:
+			return _t("ui.turn.mission", {}, "Mission")
+		FOCUS_TRAVEL:
+			return (
+				_t("ui.turn.travel_to", {"place": destination_name}, "Travel to {place}")
+				if destination_name != ""
+				else _t("ui.turn.travel", {}, "Travel")
+			)
+		FOCUS_DRAW_TALISMAN:
+			return _t("ui.turn.draw_talisman", {"name": _t("ui.common.talisman", {}, "Talisman")}, "Draw {name}")
+		FOCUS_CLOSED_DOOR:
+			return _t("ui.turn.closed_door_years", {"years": closed_door_years}, "Closed door ({years}y)")
+		FOCUS_RETREAT_UNTIL_RIPE:
+			return _t("ui.turn.retreat_until_ripe", {}, "Retreat until ripe")
+	if key_norm == "":
+		return ""
+	var words: PackedStringArray = key_norm.replace("_", " ").split(" ", false)
+	for i in words.size():
+		var w: String = words[i]
+		if not w.is_empty():
+			words[i] = w.substr(0, 1).to_upper() + w.substr(1)
+	return " ".join(words)
+
+
 ## Tooltip payload for the Z5 non-blocking reminder pip (hud.md element 15).
 func reminder_tooltip() -> Dictionary:
 	if reminder_alerts.is_empty():
@@ -222,7 +267,11 @@ func reminder_tooltip() -> Dictionary:
 	var lines: Array = []
 	for raw_r in reminder_alerts:
 		if raw_r is Dictionary:
-			lines.append("• " + str((raw_r as Dictionary).get("text", (raw_r as Dictionary).get("action", ""))))
+			var rd: Dictionary = raw_r as Dictionary
+			var rtxt: String = str(rd.get("text", "")).strip_edges()
+			if rtxt == "":
+				rtxt = action_label(str(rd.get("action", "")))
+			lines.append("• " + rtxt)
 		else:
 			lines.append("• " + str(raw_r))
 	return {
@@ -314,6 +363,7 @@ func button_label() -> String:
 	const BLOCKER_LABELS := {
 		"life_over": ["ui.turn.life_ended", "Life ended"],
 		"perk_pick": ["ui.turn.choose_destiny_perk", "Choose Destiny Perk"],
+		"way_glimpse": ["ui.turn.way_glimpse_waiting", "Glimpse of The Way"],
 		"event": ["ui.turn.event_waiting", "Event waiting"],
 		"mercy": ["ui.turn.mercy_waiting", "Mercy waiting"],
 	}
@@ -395,6 +445,7 @@ func gate() -> Dictionary:
 			const FALLBACK_REASONS := {
 				"life_over": ["ui.turn.life_ended_sentence", "This life has ended."],
 				"perk_pick": ["ui.turn.choose_perk_first", "Choose a Destiny Perk first."],
+				"way_glimpse": ["ui.turn.way_glimpse_choose_first", "Choose a glimpse of The Way first."],
 				"mercy": ["ui.turn.mercy_decision_waiting", "A mercy decision is waiting for your answer."],
 			}
 			var fr: Array = FALLBACK_REASONS.get(
@@ -471,6 +522,8 @@ func _session_pending_blocker() -> Dictionary:
 func end_turn() -> Dictionary:
 	match focus:
 		FOCUS_TRAVEL:
+			if travel_safe_roads:
+				return _session.run(_session.travel.bind(destination_id, "ground", null, true))
 			return _session.run(_session.travel.bind(destination_id))
 		FOCUS_EXPLORE:
 			return _session.run(_session.explore)
@@ -532,7 +585,9 @@ static var _token_re: RegEx = null
 func _t(key: String, params: Dictionary = {}, fallback_tpl: String = "") -> String:
 	var l: Loc = _loc()
 	if l != null:
-		return l.t(key, params)
+		if l.has_key(key) or fallback_tpl == "":
+			return l.t(key, params)
+		return l.substitute_tokens(fallback_tpl, params)
 	var tpl: String = fallback_tpl if fallback_tpl != "" else key
 	if params.is_empty() or not tpl.contains("{"):
 		return tpl

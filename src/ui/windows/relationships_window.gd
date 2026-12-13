@@ -54,8 +54,33 @@ var _count := Label.new()
 var _sort: String = "kind"
 var _groups_off: Dictionary = {}
 var _rows: Array = []  # [Control, folded search text]
+var _adoptable_by_id: Dictionary = {}  # npc_id -> candidate dict from session.adoptable_child_candidates()
 var _seen_bond_keys: Dictionary = {}
 var _has_bond_baseline: bool = false
+
+
+## Enriches a [method GameQuery.relationships] view with eligible living NPCs from
+## [method GameSession.adoptable_child_candidates] without mutating the source dictionary.
+static func enrich_with_adoptable_candidates(rel_view: Dictionary, candidates: Array) -> Dictionary:
+	var out: Dictionary = rel_view.duplicate(true)
+	out["adoptable_child_candidates"] = candidates.duplicate(true)
+	return out
+
+
+func _t_or(key: String, en_fallback: String, vi_fallback: String, params: Dictionary = {}) -> String:
+	var l: Loc = _loc()
+	if l != null:
+		if key != "" and l.has_key(key):
+			return l.t(key, params)
+		var code: String = l.active_locale()
+		var base: String = vi_fallback if code == "vi" else en_fallback
+		if code == Loc.PSEUDO_LOCALE:
+			base = l.pseudo_transform(base)
+		return l.substitute_tokens(base, params)
+	var out: String = en_fallback
+	for pk in params:
+		out = out.replace("{%s}" % str(pk), str(params[pk]))
+	return out
 
 
 func _exit_tree() -> void:
@@ -134,6 +159,7 @@ func reset_session() -> void:
 	_sort = "kind"
 	_groups_off.clear()
 	_rows.clear()
+	_adoptable_by_id.clear()
 	_seen_bond_keys.clear()
 	_has_bond_baseline = false
 	_detach_keepers()
@@ -222,6 +248,15 @@ static func band_pips(band: String) -> String:
 func _build() -> void:
 	var v: Dictionary = view
 	_rows.clear()
+	_adoptable_by_id.clear()
+	var adoptable_list: Array = []
+	for raw_ac in Array(v.get("adoptable_child_candidates", v.get("adoptable_candidates", []))):
+		if raw_ac is Dictionary:
+			var acd: Dictionary = raw_ac as Dictionary
+			var acid: String = str(acd.get("id", "")).strip_edges()
+			if acid != "" and not _adoptable_by_id.has(acid):
+				_adoptable_by_id[acid] = acd
+				adoptable_list.append(acd)
 	if bool(v.get("gone", false)):
 		var gone_lbl: Label = line(_t("ui.char.this_window_s_subject_is_gone"))
 		_UI.apply_surface_ink(gone_lbl, &"paper", true)
@@ -248,6 +283,8 @@ func _build() -> void:
 		_UI.apply_surface_ink(empty_lbl, &"paper", true)
 
 	var ground: VBoxContainer = Illustrated.ground(body, 5 if compact else 7)
+	if not adoptable_list.is_empty():
+		_build_adoptable_candidates_strip(ground, adoptable_list)
 	for g in GROUPS:
 		var gk: String = str(g[0])
 		var sec_ic: String = str(GROUP_SECTION_ICONS.get(gk, "win_relationships"))
@@ -272,6 +309,112 @@ func _build() -> void:
 
 	_set_btn_icon(bar_open(_t("ui.map.character"), "character"), "win_character", 15)
 	_on_search(_search.text)
+
+
+func _build_adoptable_candidates_strip(parent: Control, candidates: Array) -> void:
+	var box: VBoxContainer = Illustrated.inset(parent, "", true)
+	box.get_parent().name = "AdoptableCandidatesStrip"
+	box.add_theme_constant_override(&"separation", 4 if compact else 5)
+	var count_pill: PanelContainer = _make_section_count_pill("pinned", candidates.size(), false)
+	var hdr: HBoxContainer = Illustrated.brass_section_header(
+		box,
+		_t_or(
+			"ui.rel.adoptable_candidates_heading",
+			"Adoptable Candidates ({p0})",
+			"Ứng viên có thể nhận nghĩa tử ({p0})",
+			{"p0": candidates.size()}
+		),
+		UiSymbols.tex("tie_kin"),
+		count_pill
+	)
+	hdr.name = "SectionHeader_adoptable_candidates"
+	var hint_lbl := _UI.wlbl(
+		box,
+		_t_or(
+			"ui.rel.adoptable_candidates_hint",
+			"Eligible disciples and local unparented orphans you can formally adopt as your child (0 seasons).",
+			"Đệ tử và cô nhi bản địa đủ điều kiện có thể chính thức nhận làm nghĩa tử (0 mùa)."
+		),
+		12,
+		Color(Illustrated.INK, 0.82),
+		&"",
+		"AdoptableCandidatesHint",
+		true
+	)
+	hint_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var grid: GridContainer = Illustrated.grid(box, 1 if compact else 2, 6)
+	grid.name = "AdoptableCandidatesGrid"
+	for raw_c in candidates:
+		if not (raw_c is Dictionary):
+			continue
+		var cd: Dictionary = raw_c as Dictionary
+		var cid: String = str(cd.get("id", "")).strip_edges()
+		if cid == "":
+			continue
+		var cname: String = str(cd.get("name", cid))
+		var is_disc: bool = bool(cd.get("is_disciple", false))
+		var role_note: String = (
+			_t_or("ui.rel.adopt_role_disciple", "Eligible Disciple", "Đệ tử đủ điều kiện")
+			if is_disc
+			else _t_or("ui.rel.adopt_role_orphan", "Unparented Orphan", "Cô nhi không cha mẹ")
+		)
+		var realm_s: String = str(cd.get("realm_label", cd.get("realm", ""))).strip_edges()
+		var age_n: int = int(roundf(float(cd.get("age", 0.0))))
+		var ccard := _UI.panel(
+			grid,
+			Illustrated.recess(Illustrated.PAPER_TILE, Illustrated.BRASS, 1, 6.0, 2),
+			"AdoptableCandidate_" + cid,
+			true
+		)
+		var crow := _UI.hbox(ccard, 8, "", true)
+		var info_col := _UI.vbox(crow, 2, "", true)
+		var top_r := _UI.hflow(info_col, 6, 2)
+		var nlink := _UI.link(top_r, cname)
+		LinkStyle.apply(nlink, "person", "friend" if int(cd.get("attitude", 0)) >= 30 else "neutral", "paper")
+		nlink.pressed.connect(func(): open_requested.emit("person", cid, ""))
+		nlink.accessibility_name = _t("ui.rel.open", {"p0": cname})
+		_UI.icon_pill(
+			top_r,
+			"tie_disciple" if is_disc else "tie_kin",
+			role_note,
+			Color("#24150E"),
+			Illustrated.BRASS,
+			Color("#F5E2AC"),
+			11,
+			13,
+			"AdoptRolePill_" + cid
+		)
+		var meta_bits: PackedStringArray = PackedStringArray()
+		if realm_s != "":
+			meta_bits.append(realm_s)
+		if age_n > 0:
+			meta_bits.append(_t("ui.succession.age_only", {"p0": age_n}))
+		if not meta_bits.is_empty():
+			_UI.wlbl(info_col, " · ".join(meta_bits), 12, Color(Illustrated.INK, 0.8), &"", "", true)
+		var adopt_lbl: String = _t_or("ui.rel.adopt_as_child", "Adopt as Child", "Nhận nghĩa tử")
+		var adopt_btn := _UI.btn(
+			crow,
+			adopt_lbl,
+			func(): action_requested.emit("adopt_disciple_as_child", [cid]),
+			"AdoptCandidateBtn_" + cid,
+			&"",
+			Vector2.ZERO,
+			{
+				"title": adopt_lbl,
+				"fact": "%s · %s" % [cname, role_note],
+				"summary": _t_or(
+					"ui.rel.adopt_as_child_tip",
+					"Formally adopt {p0} as your child (0 seasons), unlocking child lineage and heir succession.",
+					"Chính thức nhận {p0} làm nghĩa tử (0 mùa), mở khóa huyết mạch kế thừa.",
+					{"p0": cname}
+				),
+			},
+			locked
+		)
+		_style_card_action_btn(adopt_btn, compact)
+		_set_btn_icon(adopt_btn, "tie_kin", 14, 4)
+		adopt_btn.accessibility_name = "%s %s" % [adopt_lbl, cname]
+		_rows.append([ccard, TextNorm.fold(cname)])
 
 
 func _build_header(v: Dictionary, total_count: int, group_rows: Dictionary) -> void:
@@ -899,6 +1042,37 @@ func _card(
 			_style_card_action_btn(visit_btn, compact)
 			_set_btn_icon(visit_btn, "win_places", 14, 4)
 			visit_btn.accessibility_name = "%s %s" % [_t("ui.quests.stage.visit"), place_s]
+
+		if _adoptable_by_id.has(id) or bool(d.get("can_adopt_child", false)):
+			var cand_info: Dictionary = Dictionary(_adoptable_by_id.get(id, {}))
+			var role_note: String = (
+				_t_or("ui.rel.adopt_role_disciple", "Eligible Disciple", "Đệ tử đủ điều kiện")
+				if bool(cand_info.get("is_disciple", false))
+				else _t_or("ui.rel.adopt_role_orphan", "Unparented Orphan", "Cô nhi không cha mẹ")
+			)
+			var adopt_lbl: String = _t_or("ui.rel.adopt_as_child", "Adopt as Child", "Nhận nghĩa tử")
+			var adopt_btn := _UI.btn(
+				actions,
+				adopt_lbl,
+				func(): action_requested.emit("adopt_disciple_as_child", [id]),
+				"AdoptChild_" + id,
+				&"",
+				Vector2.ZERO,
+				{
+					"title": adopt_lbl,
+					"fact": "%s · %s" % [name_text, role_note],
+					"summary": _t_or(
+						"ui.rel.adopt_as_child_tip",
+						"Formally adopt {p0} as your child (0 seasons), unlocking child lineage and heir succession.",
+						"Chính thức nhận {p0} làm nghĩa tử (0 mùa), mở khóa huyết mạch kế thừa.",
+						{"p0": name_text}
+					),
+				},
+				locked
+			)
+			_style_card_action_btn(adopt_btn, compact)
+			_set_btn_icon(adopt_btn, "tie_kin", 14, 4)
+			adopt_btn.accessibility_name = "%s %s" % [adopt_lbl, name_text]
 
 	return card
 

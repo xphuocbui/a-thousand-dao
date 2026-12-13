@@ -24,11 +24,79 @@ func _tr(key: String, params: Dictionary = {}, ctx: String = "") -> String:
 	return l.t(key, params, ctx) if l != null else key
 
 
+func _trf(key: String, fallback: String, params: Dictionary = {}) -> String:
+	return _trf_with_loc(_loc(), key, fallback, params)
+
+
+static func _trf_with_loc(l: Loc, key: String, fallback: String, params: Dictionary = {}) -> String:
+	if l != null:
+		if l.has_key(key):
+			return l.t(key, params)
+		return l.substitute_tokens(fallback, params) if not params.is_empty() else fallback
+	var out: String = fallback
+	for pk in params:
+		out = out.replace("{%s}" % str(pk), str(params[pk]))
+	return out
+
+
 func _t_dyn(raw: String) -> String:
 	return HudReadouts.t_dyn(raw, _loc())
 
 
 signal node_pressed(n: int)
+## Emitted when the player picks a pre-committed Guard / Gambit preset for a regular art.
+signal art_guard_changed(art_id: String, guard_preset_id: String, guard_spec: Array)
+## Emitted when the player moves a regular art up (`-1`) or down (`+1`) in Plain-Row priority order.
+signal plain_row_reordered(art_id: String, delta: int)
+
+const _UI := preload("res://src/ui/windows/window_ui_helpers.gd")
+
+## Curated pre-committed Guard / Gambit predicates for regular arts (FightCore EffectDef.CondDef vocabulary;
+## defaults to "always" / empty guard_spec so unconfigured arts preserve exact default behaviour).
+const REGULAR_ART_GUARDS := [
+	{
+		"id": "always",
+		"key": "ui.formation.guard.always",
+		"fallback": "Always (default)",
+		"guard_spec": [],
+	},
+	{
+		"id": "hp_le_50",
+		"key": "ui.formation.guard.hp_le_50",
+		"fallback": "Own HP <= 50%",
+		"guard_spec": [{"read": "own.hp_share", "op": "<=", "value": 0.50}],
+	},
+	{
+		"id": "hp_le_30",
+		"key": "ui.formation.guard.hp_le_30",
+		"fallback": "Own HP <= 30%",
+		"guard_spec": [{"read": "own.hp_share", "op": "<=", "value": 0.30}],
+	},
+	{
+		"id": "qi_ge_40",
+		"key": "ui.formation.guard.qi_ge_40",
+		"fallback": "Own Qi >= 40%",
+		"guard_spec": [{"read": "own.qi_share", "op": ">=", "value": 0.40}],
+	},
+	{
+		"id": "foe_hp_le_35",
+		"key": "ui.formation.guard.foe_hp_le_35",
+		"fallback": "Finisher: Foe HP <= 35%",
+		"guard_spec": [{"read": "foe.hp_share", "op": "<=", "value": 0.35}],
+	},
+	{
+		"id": "cleanse_any",
+		"key": "ui.formation.guard.cleanse_any",
+		"fallback": "When Debuffed (>= 1)",
+		"guard_spec": [{"read": "own.cleansable", "op": ">=", "value": 1.0}],
+	},
+	{
+		"id": "after_6s",
+		"key": "ui.formation.guard.after_6s",
+		"fallback": "After 6 s",
+		"guard_spec": [{"read": "fight.time", "op": ">=", "value": 6.0}],
+	},
+]
 
 const GOLD := Color(0.87, 0.70, 0.40)
 const BRONZE := Color("#B08D57")
@@ -115,6 +183,320 @@ func is_colourblind() -> bool:
 ## True when this board renders an unformed Plain Row (no formation diagram laid).
 func is_plain_row() -> bool:
 	return bool(view.get("plain", false)) or Array(view.get("nodes", [])).is_empty()
+
+
+## Real Formation Power bonus percentage from [method GameQuery.diagram_view] (`sheet.total("formation_power_pct")`).
+func formation_power_pct() -> float:
+	return float(view.get("formation_power_pct", 0.0))
+
+
+## Effective F1 diagram strength multiplier from [method GameQuery.diagram_view].
+func formation_strength() -> float:
+	return float(view.get("strength", 1.0))
+
+
+## Formatted Formation Power badge text displayed on the board corner (and read by tests).
+func formation_power_badge_text() -> String:
+	if view.is_empty() or is_plain_row():
+		return ""
+	var fp: float = formation_power_pct()
+	var st: float = formation_strength()
+	var fp_s: String = ("%+.0f%%" % fp) if not is_zero_approx(fp) else "+0%"
+	return _trf(
+		"ui.formation.power_badge_short",
+		"Formation Power {fp} · ×{str}",
+		{"fp": fp_s, "str": "%.2f" % st}
+	)
+
+
+const _TAG_ELEMENT_ALIAS := {
+	"metal": "kim",
+	"wood": "moc",
+	"water": "thuy",
+	"fire": "hoa",
+	"earth": "tho",
+	"ice": "bang",
+	"thunder": "loi",
+	"lightning": "loi",
+	"wind": "phong",
+	"light": "quang",
+	"dark": "am",
+	"darkness": "am",
+	"blood": "huyet",
+	"void": "hu_khong",
+	"chaos": "hon_don",
+}
+
+
+static func _localize_tag_id(tag_id: String, l: Loc) -> String:
+	var t_raw: String = tag_id.strip_edges()
+	var t_low: String = t_raw.to_lower()
+	if t_low == "":
+		return ""
+	if l != null:
+		var k_tag: String = "ui.combat.tag." + t_low
+		if l.has_key(k_tag):
+			return l.t(k_tag)
+		var elem_id: String = str(_TAG_ELEMENT_ALIAS.get(t_low, t_low))
+		var from_el: String = l.resolve_optional_data("character_elements", elem_id, "name")
+		if from_el != "":
+			return from_el
+		var from_terms: String = l.resolve_optional_data("ui_terms", t_low, "title")
+		if from_terms != "":
+			return from_terms
+		var from_stat: String = l.resolve_optional_data("character_stat_labels", t_low, "name")
+		if from_stat != "":
+			return from_stat
+	return HudReadouts.t_dyn(FightLog.humanize_id(t_raw), l)
+
+
+## Formats a structured diagram node warning dictionary (`code`, `missing_tags`, `required_tag`,
+## `rule_key`, `art`, `node`) through [Loc] + `loc.resolve_data` (zero raw English fallback or raw tag IDs).
+static func format_node_warning(nw: Dictionary, fallback_art_name: String, l: Loc) -> String:
+	var node_n: int = int(nw.get("node", 0))
+	var code: String = str(nw.get("code", "")).strip_edges().to_lower()
+	var art_id: String = str(nw.get("art", "")).strip_edges()
+	var disp_art: String = fallback_art_name.strip_edges()
+	if l != null and art_id != "":
+		var resolved_art: String = l.resolve_data(
+			"combat_library", art_id, "name", {"name": disp_art}, "en"
+		).strip_edges()
+		if resolved_art != "":
+			disp_art = resolved_art
+	if disp_art == "" and art_id != "":
+		disp_art = FightLog.humanize_id(art_id)
+	match code:
+		"phu_bao_unslotted":
+			return _trf_with_loc(
+				l,
+				"ui.formation.warn_phu_bao_unslotted",
+				"Node {node}: no Talisman Treasure is currently slotted.",
+				{"node": node_n}
+			)
+		"phu_bao_ignores_mod":
+			var rkey: String = str(nw.get("rule_key", nw.get("key", ""))).strip_edges()
+			var stat_lbl: String = ""
+			if rkey != "":
+				if l != null:
+					stat_lbl = l.resolve_optional_data("character_stat_labels", rkey, "name").strip_edges()
+				if stat_lbl == "":
+					stat_lbl = HudReadouts.t_dyn(FightLog.humanize_id(rkey), l)
+			else:
+				stat_lbl = _trf_with_loc(l, "ui.formation.warn_mod_generic", "node modifier")
+			return _trf_with_loc(
+				l,
+				"ui.formation.warn_phu_bao_ignores_mod",
+				"Node {node}: Talisman Treasure ignores {stat} bonuses (only drawback penalties & gate conditions apply).",
+				{"node": node_n, "stat": stat_lbl}
+			)
+		"phu_bao_feed_ignored":
+			return _trf_with_loc(
+				l,
+				"ui.formation.warn_phu_bao_feed_ignored",
+				"Node {node}: cooldown feed links do not trigger on a Talisman Treasure.",
+				{"node": node_n}
+			)
+		"free_slot_art_ignored":
+			return _trf_with_loc(
+				l,
+				"ui.formation.warn_free_slot_art_ignored",
+				"Node {node}: free-slot talisman or art cannot occupy a formation node.",
+				{"node": node_n}
+			)
+		"scope_mismatch":
+			var loc_tags := PackedStringArray()
+			for raw_t in Array(nw.get("missing_tags", [])):
+				var t_lbl: String = _localize_tag_id(str(raw_t), l)
+				if t_lbl != "":
+					loc_tags.append(t_lbl)
+			if loc_tags.is_empty():
+				return _trf_with_loc(
+					l,
+					"ui.formation.warn_scope_mismatch_generic",
+					"Node {node}: {art} does not match this node's required tag; node modifier will not apply.",
+					{"node": node_n, "art": disp_art}
+				)
+			return _trf_with_loc(
+				l,
+				"ui.formation.warn_scope_mismatch",
+				"Node {node}: {art} lacks required tag(s) ({tags}); node modifier will not apply.",
+				{"node": node_n, "art": disp_art, "tags": ", ".join(loc_tags)}
+			)
+		"adj_tag_unmet":
+			var req_lbl: String = _localize_tag_id(str(nw.get("required_tag", "")), l)
+			if req_lbl == "":
+				return _trf_with_loc(
+					l,
+					"ui.formation.warn_adj_tag_unmet_generic",
+					"Node {node}: no adjacent open node satisfies this adjacency tag; bonus inactive.",
+					{"node": node_n}
+				)
+			return _trf_with_loc(
+				l,
+				"ui.formation.warn_adj_tag_unmet",
+				"Node {node}: no adjacent open node holds a {tag} art; adjacency bonus inactive.",
+				{"node": node_n, "tag": req_lbl}
+			)
+		_:
+			return _trf_with_loc(
+				l,
+				"ui.formation.warn_generic",
+				"Node {node}: formation rule condition is unmet.",
+				{"node": node_n}
+			)
+
+
+## Returns node compatibility warnings from [method GameQuery.diagram_view] (`node_warnings`).
+func node_warnings() -> Array:
+	return Array(view.get("node_warnings", [])).duplicate(true)
+
+
+## Counts unique regular arts placed in open nodes of [member view] (matching [method Diagrams.placed_count]).
+func placed_art_count() -> int:
+	var seen: Dictionary = {}
+	for raw_nd in Array(view.get("nodes", [])):
+		if not (raw_nd is Dictionary):
+			continue
+		var nd: Dictionary = raw_nd as Dictionary
+		if not bool(nd.get("open", true)):
+			continue
+		if bool(nd.get("is_phu_bao", false)) or bool(nd.get("is_talisman", false)):
+			continue
+		var aid: String = str(nd.get("art", "")).strip_edges()
+		if aid == "" or aid == "phu_bao":
+			continue
+		seen[aid] = true
+	return seen.size()
+
+
+## Looks up a curated regular-art guard preset by [param preset_id] (defaults to `"always"`).
+static func guard_preset_by_id(preset_id: String) -> Dictionary:
+	var pid: String = preset_id.strip_edges().to_lower()
+	for raw_g in REGULAR_ART_GUARDS:
+		var gd_row: Dictionary = raw_g as Dictionary
+		if str(gd_row.get("id", "")) == pid:
+			return gd_row.duplicate(true)
+	return (REGULAR_ART_GUARDS[0] as Dictionary).duplicate(true)
+
+
+## Matches a persisted [param guard_spec] array back to its curated preset ID (or `"always"`).
+static func guard_preset_for_spec(guard_spec: Array) -> String:
+	if guard_spec.is_empty():
+		return "always"
+	var first_v: Variant = guard_spec[0]
+	if not (first_v is Dictionary):
+		return "always"
+	var first: Dictionary = first_v as Dictionary
+	var rk: String = str(first.get("read", "")).strip_edges()
+	var op: String = str(first.get("op", "")).strip_edges()
+	var val: float = float(first.get("value", 0.0))
+	for raw_g in REGULAR_ART_GUARDS:
+		var gd_row: Dictionary = raw_g as Dictionary
+		var gs: Array = Array(gd_row.get("guard_spec", []))
+		if gs.size() == 1 and gs[0] is Dictionary:
+			var g0: Dictionary = gs[0] as Dictionary
+			if (
+				str(g0.get("read", "")) == rk
+				and str(g0.get("op", "")) == op
+				and is_equal_approx(float(g0.get("value", 0.0)), val)
+			):
+				return str(gd_row.get("id", "always"))
+	return "always"
+
+
+## Builds a compact per-art control row providing a curated Pre-Committed Guard / Gambit selector
+## (1 optional guard per regular art) and optional Plain-Row priority Up/Down reorder buttons.
+static func build_art_controls_row(
+	art: Dictionary,
+	idx: int,
+	total: int,
+	can_edit: bool,
+	show_reorder: bool,
+	loc_ref: Loc = null,
+	on_guard: Callable = Callable(),
+	on_move: Callable = Callable(),
+	current_preset_id: String = ""
+) -> HBoxContainer:
+	var aid: String = str(art.get("id", ""))
+	var row := _UI.hbox(null, 4, "ArtControls_" + aid)
+	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var guard_opt := OptionButton.new()
+	guard_opt.name = "ArtGuardSelect_" + aid
+	guard_opt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	guard_opt.custom_minimum_size = Vector2(110, 26)
+	guard_opt.disabled = not can_edit
+	guard_opt.add_theme_font_size_override(&"font_size", 11)
+	var active_pid: String = current_preset_id.strip_edges().to_lower()
+	if active_pid == "":
+		var raw_g: Variant = art.get("guard_spec", art.get("guards", []))
+		active_pid = guard_preset_for_spec(raw_g as Array) if raw_g is Array else "always"
+	var sel_idx: int = 0
+	for gi in REGULAR_ART_GUARDS.size():
+		var gp: Dictionary = REGULAR_ART_GUARDS[gi] as Dictionary
+		var g_lbl: String = _trf_with_loc(loc_ref, str(gp.get("key", "")), str(gp.get("fallback", "")))
+		guard_opt.add_item(g_lbl, gi)
+		guard_opt.set_item_metadata(gi, str(gp.get("id", "always")))
+		if str(gp.get("id", "")) == active_pid:
+			sel_idx = gi
+	guard_opt.select(sel_idx)
+	TooltipLayer.set_tip(
+		guard_opt,
+		{
+			"title": _trf_with_loc(loc_ref, "ui.formation.guard_tip_title", "Pre-Committed Guard / Gambit"),
+			"summary": _trf_with_loc(
+				loc_ref,
+				"ui.formation.guard_tip_summary",
+				"Optional condition required before this art fires in combat. Defaults to Always."
+			),
+		}
+	)
+	guard_opt.item_selected.connect(
+		func(selected_i: int):
+			var pid: String = str(guard_opt.get_item_metadata(selected_i))
+			var preset: Dictionary = guard_preset_by_id(pid)
+			if on_guard.is_valid():
+				on_guard.call(aid, pid, Array(preset.get("guard_spec", [])).duplicate(true))
+	)
+	guard_opt.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	for tr_child in guard_opt.find_children("*", "TextureRect", true, false):
+		(tr_child as TextureRect).texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	row.add_child(guard_opt)
+	if show_reorder:
+		var up_btn := _UI.btn(
+			row,
+			"↑",
+			func():
+				if on_move.is_valid():
+					on_move.call(aid, -1),
+			"ArtMoveUp_" + aid,
+			&"",
+			Vector2(26, 26),
+			{
+				"title": _trf_with_loc(loc_ref, "ui.formation.priority_up", "Move Priority Up"),
+				"summary": _trf_with_loc(loc_ref, "ui.formation.priority_tip", "Reorders Plain-Row firing priority."),
+			},
+			(not can_edit) or idx <= 0,
+			12
+		)
+		up_btn.accessibility_name = _trf_with_loc(loc_ref, "ui.formation.priority_up", "Move Priority Up")
+		var dn_btn := _UI.btn(
+			row,
+			"↓",
+			func():
+				if on_move.is_valid():
+					on_move.call(aid, 1),
+			"ArtMoveDown_" + aid,
+			&"",
+			Vector2(26, 26),
+			{
+				"title": _trf_with_loc(loc_ref, "ui.formation.priority_down", "Move Priority Down"),
+				"summary": _trf_with_loc(loc_ref, "ui.formation.priority_tip", "Reorders Plain-Row firing priority."),
+			},
+			(not can_edit) or idx >= total - 1,
+			12
+		)
+		dn_btn.accessibility_name = _trf_with_loc(loc_ref, "ui.formation.priority_down", "Move Priority Down")
+	return row
 
 
 ## Polarity colour respecting red-green colourblind mode (Okabe-Ito sky-blue / vermilion / rose-purple).
@@ -329,8 +711,23 @@ func show_view(v: Dictionary) -> void:
 				+ ("" if bool(nd.open) else "  ·  " + _tr("ui.formation.opens_at_level", {"p0": int(nd.unlock)}))
 			),
 		}
-		var node_art_id: String = str(nd.get("art", "")).strip_edges()
+		var node_warns: Array = Array(nd.get("warnings", []))
 		var l_node: Loc = _loc()
+		if not node_warns.is_empty():
+			var wlines: Array = []
+			for raw_nw in node_warns:
+				if raw_nw is Dictionary:
+					var nw_d: Dictionary = (raw_nw as Dictionary).duplicate()
+					if not nw_d.has("node"):
+						nw_d["node"] = n
+					if not nw_d.has("art"):
+						nw_d["art"] = str(nd.get("art", ""))
+					var fmt_w: String = format_node_warning(nw_d, str(nd.get("art_name", "")), l_node)
+					if fmt_w != "":
+						wlines.append(fmt_w)
+			if not wlines.is_empty():
+				node_tip["lines"] = wlines
+		var node_art_id: String = str(nd.get("art", "")).strip_edges()
 		var node_lore: String = (
 			l_node.resolve_optional_data("combat_library", node_art_id, "lore")
 			if (l_node != null and node_art_id != "")
@@ -812,6 +1209,33 @@ func _draw_pip_overlay() -> void:
 				lock_fs,
 				Color(0.9, 0.84, 0.66, a)
 			)
+		if open and not Array(nd.get("warnings", [])).is_empty():
+			var wcol: Color = Color("#F08A38", a) if cb_on else Color("#E8A444", a)
+			var wp: Vector2 = c + Vector2(-_r * 0.72, -_r * 0.72)
+			var wr: float = clampf(_r * 0.30, 6.0, 8.0)
+			var tri := PackedVector2Array([
+				wp + Vector2(0.0, -wr),
+				wp + Vector2(wr * 0.92, wr * 0.78),
+				wp + Vector2(-wr * 0.92, wr * 0.78),
+			])
+			_pip_overlay.draw_colored_polygon(tri, Color(COLLAR_OBSIDIAN, 0.92 * a))
+			var tri_in := PackedVector2Array([
+				wp + Vector2(0.0, -wr + 1.5),
+				wp + Vector2(wr * 0.92 - 1.5, wr * 0.78 - 1.0),
+				wp + Vector2(-wr * 0.92 + 1.5, wr * 0.78 - 1.0),
+			])
+			_pip_overlay.draw_colored_polygon(tri_in, wcol)
+			if _font != null:
+				var es: Vector2 = _font.get_string_size("!", HORIZONTAL_ALIGNMENT_LEFT, -1, 11)
+				_pip_overlay.draw_string(
+					_font,
+					Vector2(wp.x - es.x * 0.5, wp.y + 4.0),
+					"!",
+					HORIZONTAL_ALIGNMENT_LEFT,
+					-1,
+					11,
+					Color(PIP_INK, a)
+				)
 	if preset_badge_text != "" and _font != null:
 		var ts: Vector2 = _font.get_string_size(preset_badge_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12)
 		var rect := Rect2(Vector2(8.0, 8.0), Vector2(minf(size.x - 16.0, ts.x + 14.0), 22.0))
@@ -829,6 +1253,50 @@ func _draw_pip_overlay() -> void:
 			12,
 			Color(PLATE_TEXT, a)
 		)
+	var fp_badge: String = formation_power_badge_text()
+	if fp_badge != "" and _font != null and size.x >= 240.0:
+		var fts: Vector2 = _font.get_string_size(fp_badge, HORIZONTAL_ALIGNMENT_LEFT, -1, 11)
+		var fpw: float = minf(size.x * 0.48, fts.x + 14.0)
+		var frect := Rect2(Vector2(size.x - fpw - 8.0, 8.0), Vector2(fpw, 20.0))
+		_pip_overlay.draw_rect(frect, Color(PLATE_BG, 0.92 * a), true)
+		_pip_overlay.draw_rect(frect, Color(GOLD, 0.88 * a), false, 1.0)
+		_pip_overlay.draw_string(
+			_font,
+			Vector2(
+				frect.position.x + 7.0,
+				frect.position.y + (frect.size.y + _font.get_ascent(11) - _font.get_descent(11)) * 0.5
+			),
+			fp_badge,
+			HORIZONTAL_ALIGNMENT_LEFT,
+			frect.size.x - 14.0,
+			11,
+			Color(Color("#F6E4BE"), a)
+		)
+		var nw_cnt: int = Array(view.get("node_warnings", [])).size()
+		if nw_cnt > 0:
+			var wtxt: String = _trf(
+				"ui.formation.warnings_badge",
+				"{count} node warning(s)",
+				{"count": nw_cnt}
+			)
+			var wts: Vector2 = _font.get_string_size(wtxt, HORIZONTAL_ALIGNMENT_LEFT, -1, 11)
+			var ww: float = minf(size.x * 0.48, wts.x + 14.0)
+			var wrect := Rect2(Vector2(size.x - ww - 8.0, 32.0), Vector2(ww, 19.0))
+			var warn_bd: Color = Color("#F08A38", 0.92 * a) if cb_on else Color("#E8A444", 0.92 * a)
+			_pip_overlay.draw_rect(wrect, Color("#352212", 0.94 * a), true)
+			_pip_overlay.draw_rect(wrect, warn_bd, false, 1.0)
+			_pip_overlay.draw_string(
+				_font,
+				Vector2(
+					wrect.position.x + 7.0,
+					wrect.position.y + (wrect.size.y + _font.get_ascent(11) - _font.get_descent(11)) * 0.5
+				),
+				wtxt,
+				HORIZONTAL_ALIGNMENT_LEFT,
+				wrect.size.x - 14.0,
+				11,
+				Color("#FFE4B5", a)
+			)
 
 
 static func _sample_curve(pts: PackedVector2Array, t: float, fallback_dir: Vector2) -> Dictionary:

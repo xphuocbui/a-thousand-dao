@@ -173,6 +173,10 @@ var reduced_motion: bool = false
 var colourblind: bool = false
 ## Optional injectable OS reduced-motion probe returning tri-state int (-1, 0, 1).
 var os_reduce_animation_probe: Callable = Callable()
+## Optional read-only sustain telemetry reader: func() -> Dictionary (GameQuery.combat_sustain_telemetry).
+var sustain_reader: Callable = Callable()
+## Optional read-only on-demand 24-fight benchmark reader: func(samples: int) -> Dictionary (GameQuery.benchmark_vs_reference).
+var benchmark_reader: Callable = Callable()
 
 const BLIND_AUTO_ARM_HELPER := "Applies to Blind fights only; Foreseen & Ambush fights always start SAFE on Fight Preparation."
 const GUARD_PRESETS := [
@@ -231,6 +235,10 @@ var _inspected_talisman_key: String = ""  # "phu_bao" or combat template_id curr
 var _custom_guard_preds: Array = [{"read": "own.hp_share", "op": "<=", "value": 0.50}]
 var _custom_guard_combinator: String = "AND"
 var _formation_preset_slot: String = "foreseen"  # "foreseen" | "ambush" (guidance-layer.md Rule 6 / W6 dual diagram presets)
+var _art_guard_presets: Dictionary = {}  # regular art_id -> curated guard preset id
+var _plain_row_order: Array[String] = []  # ordered regular art IDs for Plain-Row priority
+var _benchmark_result: Dictionary = {}
+var _benchmark_busy: bool = false
 var _tracked_player_id: String = ""
 var _tracked_realm_index: int = -1
 var _tracked_stage: int = -1
@@ -635,6 +643,74 @@ static func enrich_from_preflight(
 	return out
 
 
+## Enriches a pure-peek [method GameQuery.character] view with [method GameQuery.combat_sustain_telemetry] output.
+static func enrich_from_sustain(char_view: Dictionary, sustain: Dictionary) -> Dictionary:
+	if char_view.is_empty() or sustain.is_empty():
+		return char_view
+	var out: Dictionary = char_view.duplicate(true)
+	out["sustain_telemetry"] = sustain.duplicate(true)
+	return out
+
+
+func _tf(key: String, fallback: String, params: Dictionary = {}) -> String:
+	var l: Loc = _loc()
+	if l != null:
+		if l.has_key(key):
+			return l.t(key, params)
+		return l.substitute_tokens(fallback, params) if not params.is_empty() else fallback
+	var out: String = fallback
+	for pk in params:
+		out = out.replace("{%s}" % str(pk), str(params[pk]))
+	return out
+
+
+## Updates the Benchmark button busy state while `BackgroundCall` simulates fights off-thread.
+func set_benchmark_busy(on: bool) -> void:
+	_benchmark_busy = on
+	var btn: Button = find_child("CharBenchmarkBtn", true, false) as Button
+	if btn != null and is_instance_valid(btn):
+		btn.disabled = on or locked
+		btn.text = (
+			_tf("ui.dao_do.benchmark_running", "Running benchmark...")
+			if on
+			else _tf("ui.char.benchmark_btn", "Benchmark (24 Fights)")
+		)
+
+
+## True while an asynchronous arena benchmark is running.
+func is_benchmark_busy() -> bool:
+	return _benchmark_busy
+
+
+## Runs the on-demand 24-fight arena benchmark (`GameQuery.benchmark_vs_reference`) and refreshes the Combat tab.
+func run_benchmark(samples: int = 24) -> Dictionary:
+	if _benchmark_busy:
+		return {}
+	var n: int = maxi(1, samples)
+	if benchmark_reader.is_valid():
+		var raw: Variant = benchmark_reader.call(n)
+		if raw is Dictionary:
+			var rd: Dictionary = raw as Dictionary
+			if bool(rd.get("_async", false)):
+				set_benchmark_busy(true)
+				return {}
+			if rd.is_empty():
+				return {}
+			show_benchmark_result(rd)
+			return _benchmark_result
+	set_benchmark_busy(true)
+	action_requested.emit("benchmark_vs_reference", [n])
+	return {}
+
+
+## Displays a pre-computed [method GameQuery.benchmark_vs_reference] result dictionary on the Combat tab.
+func show_benchmark_result(res: Dictionary) -> void:
+	_benchmark_busy = false
+	_benchmark_result = res.duplicate(true)
+	if not view.is_empty() and _tab == "combat":
+		_rebuild_keep("combat")
+
+
 ## True when a Phù Bảo guard specification is empty or always-true/trivial (`Fight Time >= 0 s`,
 ## `Own Health <= 100%`, `Foe Health <= 100%`; design/ux/talisman-screen.md §5.7).
 static func is_trivial_guard(guard_spec: Array) -> bool:
@@ -904,6 +980,10 @@ func reset_session() -> void:
 	_custom_guard_preds = [{"read": "own.hp_share", "op": "<=", "value": 0.50}]
 	_custom_guard_combinator = "AND"
 	_formation_preset_slot = "foreseen"
+	_art_guard_presets.clear()
+	_plain_row_order.clear()
+	_benchmark_result.clear()
+	_benchmark_busy = false
 	_sel_node = 0
 	_active_board = null
 	_tracked_player_id = ""
@@ -927,6 +1007,10 @@ func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 		_bt_talisman_synced = false
 		_guard_inspector_open = false
 		_inspected_talisman_key = ""
+		_art_guard_presets.clear()
+		_plain_row_order.clear()
+		_benchmark_result.clear()
+		_benchmark_busy = false
 		_tab = "overview" if bool(v.get("is_player", true)) else "interact"
 	if section != "" and tab_of(section) != "":
 		_tab = tab_of(section)
@@ -2840,6 +2924,9 @@ func _build_cultivation(v: Dictionary, parent: Control) -> void:
 		RosewoodTheme.SEMANTIC_GOOD_PAPER_CB if colourblind else RosewoodTheme.SEMANTIC_GOOD_PAPER
 	)
 	bt_attempt_row.name = "BreakthroughAttemptRow"
+	var bn_extras_v: Variant = bn.get("extras", null)
+	if bn_extras_v is Dictionary and not (bn_extras_v as Dictionary).is_empty():
+		_Preflight.build_breakthrough_soft_knee_badge(bn_extras_v as Dictionary, block, _loc(), compact)
 	_icon_row(
 		_t("ui.char.qi_deviation"),
 		"%.0f%% " % risk + _t("ui.char.if_it_fails"),
@@ -3839,6 +3926,7 @@ func _build_combat(v: Dictionary, parent: Control) -> void:
 	if v.has("formations") and not (v.formations as Dictionary).is_empty():
 		_build_formations(v.formations, parent)
 	_build_combat_numbers(v, parent)
+	_build_sustain_telemetry(v, parent)
 
 
 var _sel_node: int = 0  # the formation node selected for placing an art (1-based; 0 none)
@@ -4309,6 +4397,78 @@ func _build_formations(f: Dictionary, parent: Control) -> void:
 		if cur_origin != "":
 			var origin_lbl := _UI.wlbl(centre, cur_origin, 12, Color("#C9B896"), &"", "FormationOrigin", true)
 			origin_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		var fp_pct_val: float = float(cur.get("formation_power_pct", 0.0))
+		var cur_str_val: float = float(cur.get("strength", 1.0))
+		var placed_cnt_val: int = board.placed_art_count()
+		var open_cnt_val: int = int(cur.get("open_nodes", 0))
+		var fp_summary_row := _UI.hflow(centre, 6, 4, "FormationPowerWarningsRow")
+		fp_summary_row.alignment = FlowContainer.ALIGNMENT_CENTER
+		fp_summary_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var fp_str_s: String = ("%+.0f%%" % fp_pct_val) if not is_zero_approx(fp_pct_val) else "+0%"
+		_UI.icon_pill(
+			fp_summary_row,
+			"rating",
+			_tf(
+				"ui.formation.power_and_placed_pill",
+				"Formation Power {fp} (×{str}) · Placed {placed}/{open} open nodes",
+				{"fp": fp_str_s, "str": "%.2f" % cur_str_val, "placed": placed_cnt_val, "open": open_cnt_val}
+			),
+			Color("#231710"),
+			Illustrated.BRASS,
+			Color("#F6E4BE"),
+			11,
+			14,
+			"FormationPowerPill"
+		)
+		if slots_cap > 0 and placed_cnt_val > slots_cap:
+			_UI.icon_pill(
+				fp_summary_row,
+				"status_warn",
+				_tf(
+					"ui.formation.placed_exceeds_slots",
+					"Placed arts ({placed}) exceed combat slots ({slots})",
+					{"placed": placed_cnt_val, "slots": slots_cap}
+				),
+				Color("#3D1619"),
+				Color("#E06668"),
+				Color("#FFE5E5"),
+				11,
+				14,
+				"FormationPlacedOverflowPill"
+			)
+		elif slots_cap > 0 and open_cnt_val > slots_cap:
+			_UI.icon_pill(
+				fp_summary_row,
+				"status_star",
+				_tf(
+					"ui.formation.partial_fill_note",
+					"{placed}/{slots} slots used; empty open nodes stay inert",
+					{"placed": placed_cnt_val, "slots": slots_cap}
+				),
+				Color("#1D1A15"),
+				Color("#8C7B60"),
+				Color("#E5D8BF"),
+				11,
+				14,
+				"FormationPartialFillPill"
+			)
+		var cur_warns: Array = Array(cur.get("node_warnings", []))
+		if not cur_warns.is_empty():
+			var wbox := _UI.panel(
+				centre,
+				Illustrated.box(Color("#352212"), Color("#E8A444"), 1, 6.0, 3),
+				"FormationWarningsBox",
+				true
+			)
+			var wcol := _UI.vbox(wbox, 3, "FormationWarningsList", true)
+			for wi in cur_warns.size():
+				var nw: Variant = cur_warns[wi]
+				var wmsg: String = str((nw as Dictionary).get("message", "")) if nw is Dictionary else str(nw)
+				if wmsg == "":
+					continue
+				var wrow := _UI.hbox(wcol, 5, "FormationWarnRow_%d" % wi, true)
+				_add_sym_icon(wrow, "status_warn", 14, colourblind)
+				_UI.wlbl(wrow, wmsg, 12, Color("#FFE4B5"), &"", "FormationWarnText_%d" % wi, true)
 	var pouch: Dictionary = view.get("talisman_pouch", {}) if view.get("talisman_pouch") is Dictionary else {}
 	if not pouch.is_empty():
 		_build_talisman_pouch_subrow(pouch, centre, look_only)
@@ -4332,12 +4492,107 @@ func _build_formations(f: Dictionary, parent: Control) -> void:
 		(alist as HFlowContainer).add_theme_constant_override("h_separation", 6)
 		(alist as HFlowContainer).add_theme_constant_override("v_separation", 6)
 	arts.add_child(alist)
-	for raw_a in Array(f.get("pool", [])):
-		var a_view: Dictionary = (raw_a as Dictionary).duplicate()
+	var raw_pool: Array = Array(f.get("pool", []))
+	var has_dto_guards: bool = f.has("art_guards") and f.get("art_guards") is Dictionary
+	var pool_guards: Dictionary = Dictionary(f.get("art_guards", {}))
+	var has_dto_order: bool = f.has("plain_order") and f.get("plain_order") is Array
+	var regular_by_aid: Dictionary = {}
+	var regular_pool_ids: Array[String] = []
+	var special_pool: Array = []
+	for raw_a in raw_pool:
+		if not (raw_a is Dictionary):
+			continue
+		var ad: Dictionary = raw_a as Dictionary
+		var aid_s: String = str(ad.get("id", ""))
+		if aid_s == "":
+			continue
+		var is_reg: bool = (
+			not bool(ad.get("is_talisman", false))
+			and not bool(ad.get("is_free_slot", false))
+			and not bool(ad.get("talisman_free_slot", false))
+			and aid_s != "phu_bao"
+		)
+		if is_reg:
+			if not regular_by_aid.has(aid_s):
+				regular_by_aid[aid_s] = ad
+				regular_pool_ids.append(aid_s)
+		else:
+			special_pool.append(ad)
+	# Derive _plain_row_order cleanly from refreshed DTO, restricted strictly to present regular arts.
+	var next_order: Array[String] = []
+	if has_dto_order:
+		for raw_oid in f.get("plain_order") as Array:
+			var oid_s: String = str(raw_oid)
+			if oid_s != "" and regular_by_aid.has(oid_s) and not next_order.has(oid_s):
+				next_order.append(oid_s)
+	else:
+		for prev_id in _plain_row_order:
+			if regular_by_aid.has(prev_id) and not next_order.has(prev_id):
+				next_order.append(prev_id)
+	for aid_s in regular_pool_ids:
+		if not next_order.has(aid_s):
+			next_order.append(aid_s)
+	_plain_row_order = next_order
+	# Derive _art_guard_presets cleanly from refreshed DTO and prune any removed or non-regular arts.
+	if has_dto_guards:
+		var next_guards: Dictionary = {}
+		for aid_s in regular_pool_ids:
+			if pool_guards.has(aid_s) and pool_guards[aid_s] is Array:
+				next_guards[aid_s] = FormationBoard.guard_preset_for_spec(pool_guards[aid_s] as Array)
+		_art_guard_presets = next_guards
+	else:
+		var pruned_guards: Dictionary = {}
+		for gk in _art_guard_presets.keys():
+			var gks: String = str(gk)
+			if regular_by_aid.has(gks):
+				pruned_guards[gks] = _art_guard_presets[gk]
+		_art_guard_presets = pruned_guards
+	var reg_total: int = _plain_row_order.size()
+	for pi in reg_total:
+		var aid_s: String = _plain_row_order[pi]
+		var a_view: Dictionary = (regular_by_aid[aid_s] as Dictionary).duplicate()
 		if is_ambush_slot:
-			var at_idx: int = active_placement.find(str(a_view.get("id", "")))
+			var at_idx: int = active_placement.find(aid_s)
 			a_view["node"] = at_idx + 1 if at_idx >= 0 else 0
-		alist.add_child(_art_card(a_view, look_only or cur.is_empty(), _active_board))
+		var slot_box := _UI.vbox(alist, 3, "ArtSlotBox_" + aid_s, not compact)
+		slot_box.add_child(_art_card(a_view, look_only or cur.is_empty(), _active_board))
+		var cur_preset_id: String = str(_art_guard_presets.get(aid_s, ""))
+		if cur_preset_id == "" and pool_guards.has(aid_s) and pool_guards[aid_s] is Array:
+			cur_preset_id = FormationBoard.guard_preset_for_spec(pool_guards[aid_s] as Array)
+		var show_reorder: bool = cur.is_empty() or int(a_view.get("node", 0)) == 0
+		var ctrl_row: HBoxContainer = FormationBoard.build_art_controls_row(
+			a_view,
+			pi,
+			reg_total,
+			not look_only,
+			show_reorder,
+			_loc(),
+			func(art_id: String, preset_id: String, guard_spec: Array):
+				_art_guard_presets[art_id] = preset_id
+				if _active_board != null and is_instance_valid(_active_board):
+					_active_board.art_guard_changed.emit(art_id, preset_id, guard_spec)
+				action_requested.emit("set_art_guard", [art_id, guard_spec]),
+			func(art_id: String, delta: int):
+				var cur_i: int = _plain_row_order.find(art_id)
+				var next_i: int = cur_i + delta
+				if cur_i >= 0 and next_i >= 0 and next_i < _plain_row_order.size():
+					var tmp_id: String = _plain_row_order[cur_i]
+					_plain_row_order[cur_i] = _plain_row_order[next_i]
+					_plain_row_order[next_i] = tmp_id
+					if _active_board != null and is_instance_valid(_active_board):
+						_active_board.plain_row_reordered.emit(art_id, delta)
+					action_requested.emit("reorder_plain_art", [art_id, delta])
+					_rebuild_keep("formation"),
+			cur_preset_id
+		)
+		slot_box.add_child(ctrl_row)
+	for raw_sp in special_pool:
+		var sp_view: Dictionary = (raw_sp as Dictionary).duplicate()
+		var sp_id: String = str(sp_view.get("id", ""))
+		if is_ambush_slot:
+			var sp_at_idx: int = active_placement.find(sp_id)
+			sp_view["node"] = sp_at_idx + 1 if sp_at_idx >= 0 else 0
+		alist.add_child(_art_card(sp_view, look_only or cur.is_empty(), _active_board))
 	if _sel_node > 0 and not cur.is_empty():
 		var held: String = ""
 		for nd in Array(cur.nodes):
@@ -4465,6 +4720,28 @@ func _build_formations(f: Dictionary, parent: Control) -> void:
 	var str_ic_tex: Texture2D = UiSymbols.tex("rating", colourblind)
 	if str_ic_tex == null:
 		str_ic_tex = Illustrated.tex("res://assets/icons/hud/res_rating.png")
+	var cur_fp_pct: float = float(cur.get("formation_power_pct", 0.0)) if not cur.is_empty() else 0.0
+	var cur_str_mult: float = float(cur.get("strength", 1.0)) if not cur.is_empty() else 1.0
+	var str_note_base: String = (
+		_t("ui.char.always_carried_never_laid")
+		if is_ambush_slot
+		else (
+			_t(
+				"ui.char.ambush_blind_3",
+				{
+					"p0": "%.0f" % (float(sh.get("carried", 0.7)) * 100.0),
+					"p1": "%.0f" % (float(sh.get("blind", 0.5)) * 100.0)
+				}
+			)
+		)
+	)
+	if not cur.is_empty():
+		var fp_fmt: String = ("%+.0f%%" % cur_fp_pct) if not is_zero_approx(cur_fp_pct) else "+0%"
+		str_note_base = (
+			_tf("ui.formation.strength_tile_fp", "FP {fp} · ×{str}", {"fp": fp_fmt, "str": "%.2f" % cur_str_mult})
+			+ " · "
+			+ str_note_base
+		)
 	var t_str: PanelContainer = Illustrated.tile(
 		str_ic_tex,
 		_t("ui.char.strength"),
@@ -4479,17 +4756,7 @@ func _build_formations(f: Dictionary, parent: Control) -> void:
 			if is_ambush_slot
 			else (_t("ui.char.laid", {"p0": "%.0f" % (float(sh.get("laid", 1.0)) * 100.0)}))
 		),
-		(
-			_t("ui.char.always_carried_never_laid")
-			if is_ambush_slot
-			else (_t(
-				"ui.char.ambush_blind_3",
-				{
-					"p0": "%.0f" % (float(sh.get("carried", 0.7)) * 100.0),
-					"p1": "%.0f" % (float(sh.get("blind", 0.5)) * 100.0)
-				}
-			))
-		),
+		str_note_base,
 		0.0
 	)
 	_polish_xuan_tile(t_str, 76.0, 8.0)
@@ -5926,6 +6193,244 @@ func _build_combat_numbers(v: Dictionary, parent: Control) -> void:
 					_Preflight.apply_stat_tile_override(tl, ov_c, shown_s, full_lbl, _loc())
 
 
+func _build_sustain_telemetry(v: Dictionary, parent: Control) -> void:
+	var sustain: Dictionary = {}
+	if v.get("sustain_telemetry", null) is Dictionary and not (v["sustain_telemetry"] as Dictionary).is_empty():
+		sustain = Dictionary(v["sustain_telemetry"])
+	elif sustain_reader.is_valid():
+		var raw_s: Variant = sustain_reader.call()
+		if raw_s is Dictionary:
+			sustain = raw_s as Dictionary
+	var has_sustain: bool = not sustain.is_empty() and bool(sustain.get("ok", true))
+	var show_bench: bool = bool(v.get("is_player", true)) and (benchmark_reader.is_valid() or has_sustain or not _benchmark_result.is_empty())
+	if not has_sustain and not show_bench:
+		return
+	var sec_box: VBoxContainer = section_in(
+		parent,
+		"sustain",
+		_tf("ui.char.sustain_telemetry_title", "Combat Sustain & Cap Telemetry"),
+		true,
+		"sym_qi"
+	)
+	sec_box.name = "SustainTelemetrySection"
+	if has_sustain:
+		var q_reg: float = float(sustain.get("qi_regen_per_s", 0.0))
+		var q_burn: float = float(sustain.get("qi_burn_per_s", 0.0))
+		var q_net: float = float(sustain.get("net_qi_per_s", q_reg - q_burn))
+		var dry_s: float = float(sustain.get("dry_at_s", sustain.get("est_oom_s", -1.0)))
+		var is_sust: bool = bool(sustain.get("sustainable", dry_s < 0.0))
+		var no_reg: bool = bool(sustain.get("no_regen", false))
+
+		# 1. Qi Sustain Strip (Regen/s vs Burn/s, Sustainable / Dry-at badge)
+		var q_row := _UI.hflow(sec_box, 8, 4, "SustainQiRow")
+		q_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var sust_tone: String = "ok" if is_sust else "warn"
+		var sust_txt: String = (
+			_tf("ui.char.sustain_sustainable", "Sustainable Qi")
+			if is_sust
+			else _tf("ui.char.sustain_dry_at", "Dry at ~{sec}s", {"sec": "%.1f" % dry_s})
+		)
+		_Preflight.make_pill(
+			q_row,
+			sust_txt,
+			sust_tone,
+			"SustainStatusBadge",
+			"sym_check_ok" if is_sust else "status_warn",
+			null,
+			12
+		)
+		_Preflight.make_pill(
+			q_row,
+			_tf(
+				"ui.char.sustain_qi_rates",
+				"Qi Regen {regen}/s vs Burn {burn}/s (Net {net}/s)",
+				{
+					"regen": "%.2f" % q_reg,
+					"burn": "%.2f" % q_burn,
+					"net": "%+.2f" % q_net,
+				}
+			),
+			"neutral",
+			"SustainQiRatesBadge",
+			"sym_qi",
+			null,
+			12
+		)
+		if no_reg:
+			_Preflight.make_pill(
+				q_row,
+				_tf("ui.char.sustain_no_regen", "Passive Qi Regen Disabled"),
+				"error",
+				"SustainNoRegenBadge",
+				"status_warn",
+				null,
+				11
+			)
+
+		# 2. Combat Caps & Speed (art_speed, signed cost_red_eff, evade, crit, pierce, reserved)
+		var caps: Dictionary = Dictionary(sustain.get("caps", {}))
+		var cap_flow := _UI.hflow(sec_box, 6, 4, "SustainCapsGrid")
+		cap_flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var spd_pct: float = float(sustain.get("art_speed_eff_pct", 0.0))
+		_Preflight.make_pill(
+			cap_flow,
+			_tf("ui.char.sustain_art_speed", "Art Speed {val}%", {"val": "%+.1f" % spd_pct}),
+			"neutral",
+			"SustainArtSpeedBadge",
+			"sym_speed",
+			null,
+			11
+		)
+		var cr_d: Dictionary = Dictionary(caps.get("cost_red", {}))
+		var cr_val: float = float(cr_d.get("value_pct", float(sustain.get("cost_red_eff", 0.0)) * 100.0))
+		var cr_cap: float = float(cr_d.get("cap_pct", 50.0))
+		var cr_capped: bool = bool(cr_d.get("capped", false))
+		var cr_tone: String = "error" if cr_val < -0.05 else ("warn" if cr_capped else "neutral")
+		var cr_txt: String = _tf(
+			"ui.char.sustain_cap_signed",
+			"Cost Red {val}% / {cap}%",
+			{"val": "%+.1f" % cr_val, "cap": "%.0f" % cr_cap}
+		)
+		if cr_capped:
+			cr_txt += " [" + _tf("ui.char.sustain_capped_tag", "CAP") + "]"
+		_Preflight.make_pill(cap_flow, cr_txt, cr_tone, "SustainCostRedBadge", "sym_qi", null, 11)
+		for cspec in [
+			["evade", _tf("ui.char.sustain_cap_evade", "Evade"), "sym_dodge"],
+			["crit", _tf("ui.char.sustain_cap_crit", "Crit"), "sym_crit"],
+			["pierce", _tf("ui.char.sustain_cap_pierce", "Pierce"), "sym_penetration"],
+			["reserved", _tf("ui.char.sustain_cap_reserved", "Reserved"), "sym_ward"],
+		]:
+			var ck: String = str(cspec[0])
+			if not caps.has(ck) or not (caps[ck] is Dictionary):
+				continue
+			var cd: Dictionary = caps[ck] as Dictionary
+			var cv: float = float(cd.get("value_pct", 0.0))
+			var cm: float = float(cd.get("cap_pct", 100.0))
+			var is_c: bool = bool(cd.get("capped", false))
+			var ctxt: String = "%s %.1f%% / %.0f%%" % [str(cspec[1]), cv, cm]
+			if is_c:
+				ctxt += " [" + _tf("ui.char.sustain_capped_tag", "CAP") + "]"
+			_Preflight.make_pill(
+				cap_flow,
+				ctxt,
+				"warn" if is_c else "neutral",
+				"SustainCap_" + ck,
+				str(cspec[2]),
+				null,
+				11
+			)
+
+		# 3. Damage Layers L1..L5 Caps
+		var layers_arr: Array = Array(sustain.get("layers", []))
+		if not layers_arr.is_empty():
+			var l_flow := _UI.hflow(sec_box, 6, 4, "SustainLayersRow")
+			l_flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			for raw_l in layers_arr:
+				if not (raw_l is Dictionary):
+					continue
+				var ld: Dictionary = raw_l as Dictionary
+				var lk: String = str(ld.get("layer", ""))
+				var lv: float = float(ld.get("value", 0.0))
+				var lcap: float = float(ld.get("cap", 100.0))
+				var is_lcap: bool = bool(ld.get("capped", false))
+				var past_soft: bool = bool(ld.get("past_soft_cap", false))
+				var ltxt: String = "%s: %.1f / %.0f" % [lk, lv, lcap]
+				if is_lcap:
+					ltxt += " [" + _tf("ui.char.sustain_capped_tag", "CAP") + "]"
+				elif past_soft:
+					ltxt += " [" + _tf("ui.char.sustain_soft_cap_tag", "SOFT") + "]"
+				_Preflight.make_pill(
+					l_flow,
+					ltxt,
+					"warn" if (is_lcap or past_soft) else "neutral",
+					"SustainLayer_" + lk,
+					"sym_atk",
+					null,
+					11
+				)
+
+	# 4. On-Demand Benchmark (24 Fights) button + inline result card
+	if show_bench:
+		var bench_row := _UI.hbox(sec_box, 8, "CharBenchmarkRow")
+		var bench_btn := _UI.btn(
+			bench_row,
+			(
+				_tf("ui.dao_do.benchmark_running", "Running benchmark...")
+				if _benchmark_busy
+				else _tf("ui.char.benchmark_btn", "Benchmark (24 Fights)")
+			),
+			run_benchmark.bind(24),
+			"CharBenchmarkBtn",
+			&"",
+			Vector2(0, 32),
+			{
+				"title": _tf("ui.dao_do.benchmark_title", "Arena Benchmark (24 Fights)"),
+				"summary": _tf(
+					"ui.dao_do.benchmark_tip",
+					"Simulates 24 pure-arena fights each against Typical and Top-End realm references (excludes consumables)."
+				),
+			},
+			locked or _benchmark_busy
+		)
+		_style_combat_button(bench_btn, 32.0, false, 12)
+		_set_btn_icon(bench_btn, "badge_combat_jian", 15, colourblind)
+		if not _benchmark_result.is_empty():
+			var bres: Dictionary = _benchmark_result
+			var bcard := _UI.panel(
+				sec_box,
+				Illustrated.box(Color("#23160F"), Illustrated.BRASS, 1, 7.0, 3),
+				"CharBenchmarkResult",
+				true
+			)
+			var bcol := _UI.vbox(bcard, 3, "CharBenchmarkResultCol", true)
+			if not bool(bres.get("ok", false)):
+				_UI.wlbl(
+					bcol,
+					_tf("ui.dao_do.benchmark_unavailable", "Benchmark unavailable for the current build."),
+					12,
+					Color("#FFE4B5")
+				)
+			else:
+				for bspec in [
+					["typical", _tf("ui.dao_do.benchmark_typical", "Typical Realm Foe")],
+					["top_end", _tf("ui.dao_do.benchmark_top_end", "Top-End Realm Foe")],
+				]:
+					var bk: String = str(bspec[0])
+					var blbl: String = str(bspec[1])
+					var bd: Dictionary = Dictionary(bres.get(bk, {}))
+					_UI.wlbl(
+						bcol,
+						"%s: " % blbl
+						+ _tf(
+							"ui.dao_do.benchmark_bucket_stats",
+							"Win {win}% · Draw {draw}% · Score {score}% ± {ci}% (95% Wilson CI)",
+							{
+								"win": "%.1f" % float(bd.get("win_pct", 0.0)),
+								"draw": "%.1f" % float(bd.get("draw_pct", 0.0)),
+								"score": "%.1f" % float(bd.get("score_pct", 0.0)),
+								"ci": "%.1f" % float(bd.get("ci_half", 0.0)),
+							}
+						),
+						12,
+						Color("#F4E5C0"),
+						&"",
+						"CharBenchLine_" + bk,
+						true
+					)
+			_UI.wlbl(
+				bcol,
+				_tf(
+					"ui.dao_do.benchmark_pure_arena_note",
+					"Pure-arena benchmark (exclude_consumables: consumables & talismans excluded; matches Power Rankings)."
+				),
+				11,
+				Color("#D4C5A6"),
+				&"",
+				"CharBenchNote",
+				true
+			)
+
+
 func _build_cong_phap(v: Dictionary, parent: Control) -> void:
 	var box: VBoxContainer = section_in(parent, "cong_phap", _t("ui.char.cong_phap"), true, "sym_scroll")
 	var speed_raw: String = _t("ui.char.speed_factor") + " " + str(v.get("speed_label", ""))
@@ -6563,7 +7068,18 @@ func _build_crafts(v: Dictionary, parent: Control) -> void:
 static func breakthrough_breakdown_tip(
 	title: String, bd: Variant, summary: String = "", loc_override: Loc = null
 ) -> Dictionary:
-	return structured_breakdown_tip(title, bd, summary, loc_override, {"probability_pct": true})
+	var tip: Dictionary = structured_breakdown_tip(title, bd, summary, loc_override, {"probability_pct": true})
+	var extras_d: Dictionary = (
+		Dictionary((bd as Dictionary).get("extras", {}))
+		if (bd is Dictionary and (bd as Dictionary).get("extras", null) is Dictionary)
+		else {}
+	)
+	var lines: Array = Array(tip.get("lines", [])).duplicate()
+	for sk_l in _Preflight.format_breakthrough_soft_knee_lines(extras_d, loc_override):
+		if not lines.has(sk_l):
+			lines.append(sk_l)
+	tip["lines"] = lines
+	return tip
 
 
 ## Resolves the golden emblem symbol ID for a Destiny Perk (matching PerkPickerOverlay._perk_emblem_icon_id).

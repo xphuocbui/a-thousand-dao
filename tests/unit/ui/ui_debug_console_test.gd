@@ -894,13 +894,13 @@ func test_fight_tribulation_list_and_boss_launch() -> void:
 	var gd: GameData = h.gd
 
 	var raw_bosses: Array = Array(gd.file("tribulation_bosses").get("bosses", []))
-	assert_eq(raw_bosses.size(), 15, "tribulation_bosses.json contains all 15 bosses")
+	assert_eq(raw_bosses.size(), 23, "tribulation_bosses.json contains all 23 bosses (15 standard + 8 Lv 110 Ascension)")
 
-	# 1. `fight tribulation list` returns all 15 bosses without error
+	# 1. `fight tribulation list` returns all 23 bosses without error
 	var r_list: Dictionary = console.execute("fight tribulation list")
 	assert_true(r_list.ok, "fight tribulation list succeeds: %s" % str(r_list.output))
 	var list_out: String = str(r_list.output)
-	assert_true(list_out.contains("15 total"), "fight tribulation list reports 15 total bosses")
+	assert_true(list_out.contains("23 total"), "fight tribulation list reports 23 total bosses")
 	for raw_b in raw_bosses:
 		var bid: String = str((raw_b as Dictionary).get("id", ""))
 		assert_true(list_out.contains(bid), "fight tribulation list includes boss '%s'" % bid)

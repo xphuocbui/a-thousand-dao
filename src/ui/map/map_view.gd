@@ -54,6 +54,9 @@ const PAN_STEP := 40.0
 const MODE_TERRAIN := ""
 const MODE_DEV := "development"
 const MODE_GOODS := "goods"
+const MODE_DIPLO_WAR := "diplomatic_war"
+const MODE_MARKET_AUCTIONS := "market_auctions"
+const MODE_QI_DANGER := "qi_danger"
 const LABEL_EDGE_MARGIN := 8.0
 const HUD_TOP_BAR_EXCLUSION_Y := 78.0
 const GP_SYMBOL_DIR := "res://assets/map/symbols"
@@ -233,6 +236,8 @@ var _province_mode: String = MODE_TERRAIN
 var _prov_goods: Dictionary = {}  # province_id (int) -> {icon, good_id, class_id, name, kind, is_specialty, output_lt, region_name, class_label}
 var _prov_goods_order: Array[int] = []  # pre-sorted province_ids (settlements, specialties & larger provinces first)
 var _prov_goods_rev: int = 0  # incremented whenever _prov_goods changes to invalidate _pg_plan_cache
+var _lens_markers: Array = []  # strategic lens overlay markers [{tile, kind, label, badge, color, ring_color}]
+var _lens_meta_by_prov: Dictionary = {}  # province_id (int) -> {title, fact, lines} for strategic lens hover tooltips
 var _pg_pid := PackedInt32Array()
 var _pg_tile := PackedVector2Array()
 var _pg_span := PackedFloat32Array()
@@ -450,9 +455,14 @@ func is_colourblind() -> bool:
 	return _colourblind
 
 
-## Active province map mode ("", "development", or "goods").
+## Active province map mode ("", "development", "goods", "diplomatic_war", "market_auctions", or "qi_danger").
 func province_mode() -> String:
 	return _province_mode
+
+
+## Returns true when [param mode] is one of the 3 strategic map lenses (`diplomatic_war`, `market_auctions`, `qi_danger`).
+static func is_strategic_lens(mode: String) -> bool:
+	return mode in [MODE_DIPLO_WAR, MODE_MARKET_AUCTIONS, MODE_QI_DANGER]
 
 
 ## True when in-game Reduced Motion OR OS accessibility preference (`== 1`, never GDScript truthiness) is active.
@@ -1100,7 +1110,12 @@ func _draw_map() -> void:
 	var pol: float = 1.0 - w
 	var pol_tint: float = lerpf(1.0, float(_zcfg.get("political_near", 0.45)), w)
 	if _prov_tint != null:
-		draw_texture_rect(_prov_tint, map_rect, false, Color(1, 1, 1, float(_zcfg.get("province_mode_alpha", 0.55))))
+		var mode_a: float = (
+			float(_zcfg.get("strategic_lens_alpha", 0.38))
+			if is_strategic_lens(_province_mode)
+			else float(_zcfg.get("province_mode_alpha", 0.55))
+		)
+		draw_texture_rect(_prov_tint, map_rect, false, Color(1, 1, 1, mode_a))
 	elif pol_tint > 0.0 and _tint != null:
 		var pol_alpha: float = float(
 			_zcfg.get("political_alpha_cb" if _colourblind else "political_alpha", 0.50 if _colourblind else 0.35)
@@ -1124,6 +1139,10 @@ func _draw_map() -> void:
 		var t_g: int = Time.get_ticks_usec()
 		_draw_province_goods()
 		draw_parts["goods_icons"] = Time.get_ticks_usec() - t_g
+	if is_strategic_lens(_province_mode) and not _lens_markers.is_empty():
+		var t_l: int = Time.get_ticks_usec()
+		_draw_lens_overlays()
+		draw_parts["lens_overlays"] = Time.get_ticks_usec() - t_l
 	_draw_travel_route()
 	if w > 0.0 and not _hi.is_empty() and not terrain:
 		_draw_hi(w)
@@ -3875,9 +3894,12 @@ func province_at(pos: Vector2) -> int:
 ## province tinted with [param colours] (province id -> Color); an empty dictionary turns the mode off and brings the
 ## political tint back. Needs the tile index.
 func set_province_colours(colours: Dictionary, mode: String = MODE_TERRAIN) -> void:
+	if not is_strategic_lens(mode):
+		_lens_markers.clear()
+		_lens_meta_by_prov.clear()
 	if colours.is_empty() or _prov_ids.is_empty():
 		_prov_tint = null
-		_province_mode = MODE_TERRAIN
+		_province_mode = mode if is_strategic_lens(mode) else MODE_TERRAIN
 		_clear_province_goods()
 		_hover_region = 0
 		queue_redraw()
@@ -3900,6 +3922,90 @@ func set_province_colours(colours: Dictionary, mode: String = MODE_TERRAIN) -> v
 			data[i * 4 + 3] = c.a8
 	_prov_tint = ImageTexture.create_from_image(Image.create_from_data(w, h, false, Image.FORMAT_RGBA8, data))
 	queue_redraw()
+
+
+## Switches the map to a strategic lens ([constant MODE_DIPLO_WAR], [constant MODE_MARKET_AUCTIONS],
+## [constant MODE_QI_DANGER], or [constant MODE_TERRAIN] to clear) with subtle province tint [param colours],
+## ring/callout [param markers], and per-province hover [param meta_by_province]. Safe even before province
+## tile indices are loaded.
+func set_strategic_lens(
+	mode: String, colours: Dictionary = {}, markers: Array = [], meta_by_province: Dictionary = {}
+) -> void:
+	if mode == MODE_TERRAIN or not is_strategic_lens(mode):
+		_lens_markers.clear()
+		_lens_meta_by_prov.clear()
+		set_province_colours(colours, mode)
+		return
+	_lens_markers = markers.duplicate(true)
+	_lens_meta_by_prov = meta_by_province.duplicate(true)
+	set_province_colours(colours, mode)
+
+
+## Returns a copy of the active strategic lens overlay markers (`[{tile, kind, label, badge, color, ring_color}]`).
+func lens_markers() -> Array:
+	return _lens_markers.duplicate(true)
+
+
+## Builds the structured [TooltipLayer] content dictionary for hovering province [param prov] under an active
+## strategic lens (`diplomatic_war`, `market_auctions`, or `qi_danger`).
+func lens_hover_tooltip(prov: int) -> Dictionary:
+	if not _lens_meta_by_prov.has(prov):
+		return province_hover_tooltip(prov)
+	var meta: Dictionary = Dictionary(_lens_meta_by_prov[prov])
+	var title: String = str(meta.get("title", _prov_name_by_id.get(prov, "")))
+	var tip: Dictionary = {
+		"id": "lens:%s:%d" % [_province_mode, prov],
+		"title": title,
+		"lines": Array(meta.get("lines", [])).duplicate(),
+	}
+	var fact_s: String = str(meta.get("fact", ""))
+	if fact_s != "":
+		tip["fact"] = fact_s
+	return tip
+
+
+func _draw_lens_overlays() -> void:
+	var font: Font = get_theme_default_font()
+	var sc: float = tile_scale()
+	var view := Rect2(Vector2(-120.0, -60.0), size + Vector2(240.0, 120.0))
+	for raw_m in _lens_markers:
+		if not (raw_m is Dictionary):
+			continue
+		var m: Dictionary = raw_m as Dictionary
+		var t_v: Variant = m.get("tile", null)
+		var pos := Vector2(-1000.0, -1000.0)
+		if t_v is Vector2i:
+			pos = tile_to_local(t_v as Vector2i)
+		elif t_v is Vector2:
+			pos = _origin() + (t_v as Vector2) * sc
+		elif t_v is Array and (t_v as Array).size() >= 2:
+			pos = tile_to_local(Vector2i(int((t_v as Array)[0]), int((t_v as Array)[1])))
+		if not view.has_point(pos):
+			continue
+		var ring_col: Color = m.get("ring_color", Color("#C9A25A", 0.85)) as Color
+		var fill_col: Color = m.get("color", Color(ring_col.r, ring_col.g, ring_col.b, 0.20)) as Color
+		var radius: float = clampf(float(m.get("radius_px", 16.0)) * lerpf(0.85, 1.25, near_weight()), 10.0, 34.0)
+		draw_circle(pos, radius, fill_col)
+		draw_arc(pos, radius, 0.0, TAU, 28, ring_col, 2.0, true)
+		draw_arc(pos, radius + 3.0, 0.0, TAU, 28, Color(ring_col.r, ring_col.g, ring_col.b, ring_col.a * 0.45), 1.0, true)
+		var badge: String = str(m.get("badge", "")).strip_edges()
+		if badge != "" and font != null:
+			var fs: int = 11
+			var tw: float = font.get_string_size(badge, HORIZONTAL_ALIGNMENT_LEFT, -1.0, fs).x
+			var pw: float = tw + 10.0
+			var ph: float = 17.0
+			var box_r := Rect2(Vector2(pos.x - pw * 0.5, pos.y - radius - ph - 3.0), Vector2(pw, ph))
+			draw_rect(box_r, Color(0.11, 0.07, 0.04, 0.86), true)
+			draw_rect(box_r, ring_col, false, 1.0)
+			draw_string(
+				font,
+				Vector2(box_r.position.x + 5.0, box_r.position.y + 13.0),
+				badge,
+				HORIZONTAL_ALIGNMENT_LEFT,
+				-1.0,
+				fs,
+				Color("#F5E8C8")
+			)
 
 
 func _clear_province_goods() -> void:
@@ -4548,6 +4654,8 @@ func _gui_input(event: InputEvent) -> void:
 					TooltipLayer.set_tip(self, place_hover_tooltip(p))
 			elif _province_mode == MODE_GOODS and prov > 0 and _prov_goods.has(prov):
 				TooltipLayer.set_tip(self, goods_hover_tooltip(prov))
+			elif is_strategic_lens(_province_mode) and prov > 0 and _lens_meta_by_prov.has(prov):
+				TooltipLayer.set_tip(self, lens_hover_tooltip(prov))
 			elif str(_prov_name_by_id.get(prov, "")) != "":
 				TooltipLayer.set_tip(self, province_hover_tooltip(prov))
 			elif reg > 0 and _region_info.has(reg):

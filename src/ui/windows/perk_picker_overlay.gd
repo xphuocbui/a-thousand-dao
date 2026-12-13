@@ -66,7 +66,7 @@ const PERK_MECHANIC_NOTES := {
 	"dao_cot":
 	[
 		"Applies +12 pp to pill breakthrough attempts only (never bare attempts).",
-		"Sits outside the 10 pp extras ceiling (q_extras_ceiling_pp); scaled by gate_factor at Gates 2–3."
+		"Applies outside the pill extras C¹ soft-knee (6.0 pp 1:1 → logarithmic above 6.0 pp; >10 pp overflow gives uncapped backlash mitigation); scaled by gate_factor at Gates 2–3."
 	],
 	"bat_diet_dao_tam":
 	[
@@ -80,7 +80,7 @@ const PERK_MECHANIC_NOTES := {
 	],
 	"co_ngoc_tan_hon":
 	[
-		"+6 pp breakthrough chance sits outside the 10 pp extras ceiling (pill attempts only).",
+		"+6 pp breakthrough chance applies outside the pill extras C¹ soft-knee (6.0 pp 1:1 → logarithmic above 6.0 pp; >10 pp overflow gives uncapped backlash mitigation; pill attempts only).",
 		"+8 Comprehension boosts cultivation speed, alchemy success, and pill comprehension bonus."
 	],
 	"thien_do_ky_duyen":
@@ -192,6 +192,20 @@ func is_high_contrast() -> bool:
 	return DisplayServer.accessibility_should_increase_contrast() == 1
 
 
+static func _localized_perk_notes(pid: String, l: Loc) -> Array[String]:
+	var notes_raw: Array = Array(PERK_MECHANIC_NOTES.get(pid, []))
+	var notes_copy: Array[String] = []
+	for ni in notes_raw.size():
+		var is_soft_knee_note: bool = (pid == "dao_cot" and ni == 1) or (pid == "co_ngoc_tan_hon" and ni == 0)
+		var nkey: String = (
+			"ui.perk.note.%s.%d_soft_knee" % [pid, ni]
+			if is_soft_knee_note
+			else "ui.perk.note.%s.%d" % [pid, ni]
+		)
+		notes_copy.append(l.t(nkey) if (l != null and l.has_key(nkey)) else str(notes_raw[ni]))
+	return notes_copy
+
+
 ## Pure helper: builds a deep-copied display view from frozen [param gd] and pure-peek offer IDs.
 ## Never touches WorldDB, FileAccess, or mutable GameSession state.
 static func build_offer_view(
@@ -237,11 +251,7 @@ static func build_offer_view(
 					else ("+%d purity to all owned Spiritual Roots (at birth)" % pur_n)
 				)
 			)
-		var notes_raw: Array = Array(PERK_MECHANIC_NOTES.get(pid, []))
-		var notes_copy: Array[String] = []
-		for ni in notes_raw.size():
-			var nkey: String = "ui.perk.note.%s.%d" % [pid, ni]
-			notes_copy.append(l.t(nkey) if (l != null and l.has_key(nkey)) else str(notes_raw[ni]))
+		var notes_copy: Array[String] = _localized_perk_notes(pid, l)
 		perks_out.append(
 			{
 				"id": pid,
@@ -393,12 +403,11 @@ static func sample_view(variant: String = "birth_fated", gd: GameData = null, lo
 			"effects": ["+10% Cultivation Speed", "+8 purity to all owned Spiritual Roots (at birth)"]
 		},
 	}
+	var l_fb: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
 	var perks_out: Array = []
 	for pid in ids:
 		var d: Dictionary = Dictionary(fallback_defs.get(pid, {}))
-		var notes_copy: Array[String] = []
-		for n in Array(PERK_MECHANIC_NOTES.get(pid, [])):
-			notes_copy.append(str(n))
+		var notes_copy: Array[String] = _localized_perk_notes(str(pid), l_fb)
 		perks_out.append(
 			{
 				"id": pid,

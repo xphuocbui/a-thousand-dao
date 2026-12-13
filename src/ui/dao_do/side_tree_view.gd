@@ -23,6 +23,18 @@ func _t(key: String, params: Dictionary = {}, ctx: String = "") -> String:
 	return l.t(key, params, ctx) if l != null else key
 
 
+func _tf(key: String, fallback: String, params: Dictionary = {}) -> String:
+	var l: Loc = _loc()
+	if l != null:
+		if l.has_key(key):
+			return l.t(key, params)
+		return l.substitute_tokens(fallback, params) if not params.is_empty() else fallback
+	var out: String = fallback
+	for pk in params:
+		out = out.replace("{%s}" % str(pk), str(params[pk]))
+	return out
+
+
 func _t_dyn(raw: String) -> String:
 	return HudReadouts.t_dyn(raw, _loc())
 
@@ -101,6 +113,8 @@ var _header_type_icon := TextureRect.new()
 var _header_sub := Label.new()
 var _header_elem_icon := TextureRect.new()
 var _header_badge := Label.new()
+var _inactive_banner := PanelContainer.new()
+var _inactive_banner_lbl := Label.new()
 var _graph: _SideTreeCanvas = null
 var _inspector := PanelContainer.new()
 var _insp_title := Label.new()
@@ -188,6 +202,26 @@ func _build_layout() -> void:
 	hdr_right.add_child(_header_elem_icon)
 	_W.ctl(_header_badge, {"fs": 16, "fc": STAT_COLOUR, "valign": VERTICAL_ALIGNMENT_CENTER})
 	hdr_right.add_child(_header_badge)
+
+	_inactive_banner.name = "SideTreeInactiveBanner"
+	_W.ctl(
+		_inactive_banner,
+		{
+			"sb": _W.sb(Color("#362210"), Color("#E0A43E"), 1, 3, 10.0, 5.0),
+			"vis": false,
+		}
+	)
+	var inact_row := _W.hbox(_inactive_banner, 8, "SideTreeInactiveRow", true)
+	var inact_tex: Texture2D = UiSymbols.tex("status_warn", colourblind)
+	if inact_tex != null:
+		var inact_ic := _W.tex_rect(inact_row, inact_tex, Vector2(16, 16), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "SideTreeInactiveIcon")
+		inact_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		inact_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_inactive_banner_lbl.name = "SideTreeInactiveLabel"
+	_inactive_banner_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_W.ctl(_inactive_banner_lbl, {"fs": 13, "fc": Color("#FFF0CC"), "sfh": Control.SIZE_EXPAND_FILL})
+	inact_row.add_child(_inactive_banner_lbl)
+	right.add_child(_inactive_banner)
 
 	_graph = _SideTreeCanvas.new(self)
 	_graph.name = "SideTreeGraph"
@@ -750,12 +784,32 @@ func _rebuild_switcher() -> void:
 		var el: String = str(td.get("element", "kim"))
 		var is_tech: bool = str(td.get("kind", "")) == "technique"
 		var is_sel: bool = tid == _active_tree_id
+		var is_active: bool = bool(td.get("active", true))
+		var inact_reason: String = str(td.get("inactive_reason", "")).strip_edges()
+		var spent_n: int = int(td.get("points_spent", 0))
 		var planned_n: int = _plan.size() if _plan_tree_id == tid else 0
 		var kind_tag: String = str(td.get("badge", "Technique" if is_tech else "Item"))
+		var status_tag: String = (
+			_tf("ui.side_tree.status_active", "Active")
+			if is_active
+			else _tf("ui.side_tree.status_dormant", "Dormant")
+		)
 		var pts_tag: String = (
-			"%d/%d pts" % [int(td.get("points_spent", 0)), int(td.get("max_points", 0))]
+			"%d/%d pts" % [spent_n, int(td.get("max_points", 0))]
 			+ ((" (+%d)" % planned_n) if planned_n > 0 else "")
 		)
+		var tip_sum: String = str(td.get("subtitle", ""))
+		if not is_active:
+			var dormant_note: String = (
+				inact_reason
+				if inact_reason != ""
+				else _tf("ui.side_tree.dormant_default_reason", "Temporarily inactive; allocated ranks are preserved.")
+			)
+			tip_sum = (tip_sum + "  " if tip_sum != "" else "") + _tf(
+				"ui.side_tree.dormant_preserved_tip",
+				"{reason} ({pts} rank(s) preserved.)",
+				{"reason": dormant_note, "pts": spent_n}
+			)
 		var btn := (
 			_W
 			. btn(
@@ -764,11 +818,11 @@ func _rebuild_switcher() -> void:
 				select_tree.bind(tid),
 				"SideTreeBtn_%d" % i,
 				&"",
-				Vector2(0, 60),
+				Vector2(0, 62),
 				{
 					"title": tname,
-					"fact": "%s · %s" % [kind_tag, pts_tag],
-					"summary": str(td.get("subtitle", "")),
+					"fact": "%s · %s · %s" % [kind_tag, status_tag, pts_tag],
+					"summary": tip_sum,
 				},
 				false,
 				14
@@ -779,7 +833,7 @@ func _rebuild_switcher() -> void:
 			{
 				"align": HORIZONTAL_ALIGNMENT_LEFT,
 				"sfh": Control.SIZE_EXPAND_FILL,
-				"a11y": "%s, %s, %s" % [tname, kind_tag, pts_tag]
+				"a11y": "%s, %s, %s, %s" % [tname, kind_tag, status_tag, pts_tag]
 			}
 		)
 		var card_row := _W.hbox(btn, 8)
@@ -811,7 +865,12 @@ func _rebuild_switcher() -> void:
 			var t_tr := _W.tex_rect(meta_row, type_tex, Vector2(13, 13), TextureRect.STRETCH_KEEP_ASPECT_CENTERED)
 			t_tr.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			t_tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var meta_lbl := _W.lbl(meta_row, "%s · %s" % [kind_tag, pts_tag], 12, STAT_COLOUR if is_sel else NOTE_COLOUR)
+		var meta_lbl := _W.lbl(
+			meta_row,
+			"%s · %s · %s" % [kind_tag, status_tag, pts_tag],
+			12,
+			(Color("#F2C46D") if not is_active else (STAT_COLOUR if is_sel else NOTE_COLOUR))
+		)
 		meta_lbl.clip_text = true
 		meta_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		meta_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -846,6 +905,7 @@ func _sync_header_and_inspector() -> void:
 		_header_badge.text = ""
 		_header_type_icon.visible = false
 		_header_elem_icon.visible = false
+		_inactive_banner.visible = false
 		_empty_label.visible = true
 		_inspector.visible = false
 		return
@@ -854,6 +914,9 @@ func _sync_header_and_inspector() -> void:
 	var tid: String = str(td.get("tree_id", ""))
 	var el: String = str(td.get("element", "kim"))
 	var is_tech_hdr: bool = str(td.get("kind", "")) == "technique"
+	var is_active_tree: bool = bool(td.get("active", true))
+	var inact_reason_hdr: String = str(td.get("inactive_reason", "")).strip_edges()
+	var spent_hdr: int = int(td.get("points_spent", 0))
 	var pl_n: int = _plan.size() if _plan_tree_id == tid else 0
 	_header_title.text = "%s  —  %s" % [str(td.get("name", "")), str(td.get("template_title", ""))]
 	_header_sub.text = "%s  ·  %s" % [str(td.get("badge", "")), str(td.get("subtitle", ""))]
@@ -863,16 +926,34 @@ func _sync_header_and_inspector() -> void:
 	var h_el_tex: Texture2D = UiSymbols.tex("elem:" + el, colourblind)
 	_header_elem_icon.texture = h_el_tex
 	_header_elem_icon.visible = h_el_tex != null
+	var hdr_state_word: String = (
+		_tf("ui.side_tree.status_active", "Active")
+		if is_active_tree
+		else _tf("ui.side_tree.status_dormant", "Dormant")
+	)
 	_header_badge.text = (
-		"%s  ·  %d/%d pts%s"
+		"%s  ·  %s  ·  %d/%d pts%s"
 		% [
+			hdr_state_word,
 			str(ELEMENT_NAMES.get(el, el.capitalize())),
-			int(td.get("points_spent", 0)),
+			spent_hdr,
 			int(td.get("max_points", 0)),
 			(" (+%d planned)" % pl_n) if pl_n > 0 else ""
 		]
 	)
-	_header_badge.add_theme_color_override("font_color", _element_colour(el))
+	_header_badge.add_theme_color_override("font_color", _element_colour(el) if is_active_tree else Color("#F2C46D"))
+	_inactive_banner.visible = not is_active_tree
+	if not is_active_tree:
+		var reason_disp: String = (
+			inact_reason_hdr
+			if inact_reason_hdr != ""
+			else _tf("ui.side_tree.dormant_default_reason", "Temporarily inactive; allocated ranks are preserved.")
+		)
+		_inactive_banner_lbl.text = _tf(
+			"ui.side_tree.dormant_banner",
+			"Dormant ({pts} rank(s) preserved) — {reason}",
+			{"pts": spent_hdr, "reason": reason_disp}
+		)
 
 	var inspect_id: String = (
 		_selected_node_id
@@ -920,8 +1001,23 @@ func _sync_header_and_inspector() -> void:
 		rtl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var active_lines: Array = Array(nd.get("mod_lines_active", []))
 	if base_r > 0 and not active_lines.is_empty():
-		var act_raw: String = _t("ui.side_tree.active_r", {"p0": base_r, "p1": ", ".join(PackedStringArray(active_lines))})
-		var act_rtl := _W.rtl(_insp_mods, _decorate_mod_line(act_raw, 14, el), AFFINITY_COLOUR, 14, "", true)
+		var act_raw: String = (
+			_t("ui.side_tree.active_r", {"p0": base_r, "p1": ", ".join(PackedStringArray(active_lines))})
+			if is_active_tree
+			else _tf(
+				"ui.side_tree.preserved_r",
+				"Preserved (R{rank}, dormant): {mods}",
+				{"rank": base_r, "mods": ", ".join(PackedStringArray(active_lines))}
+			)
+		)
+		var act_rtl := _W.rtl(
+			_insp_mods,
+			_decorate_mod_line(act_raw, 14, el),
+			AFFINITY_COLOUR if is_active_tree else Color("#F2C46D"),
+			14,
+			"",
+			true
+		)
 		act_rtl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		act_rtl.selection_enabled = false
 		act_rtl.mouse_filter = Control.MOUSE_FILTER_IGNORE

@@ -12,13 +12,14 @@ extends RefCounted
 ## the rows, so scrubbing to a time gives the same log as playing to it.
 
 ## Each row kind's filter group ("pulse" rows are never shown on their own).
-const GROUPS := {"art": "arts", "step": "arts", "empower": "arts", "hit": "damage", "tick": "damage", "soul": "damage",
-	"reflect": "damage", "return": "damage", "qi_tick": "qi", "stacks": "stacks", "cleanse": "stacks", "status": "status",
-	"effect": "status", "bank": "status", "cull": "status", "down": "status", "feed": "feeds", "overload": "companions", "pulse": "pulse"}
+const GROUPS := {"art": "arts", "step": "arts", "empower": "arts", "miss": "arts", "hit": "damage", "tick": "damage",
+	"soul": "damage", "reflect": "damage", "return": "damage", "fatigue": "damage", "qi_tick": "qi", "stacks": "stacks",
+	"cleanse": "stacks", "status": "status", "effect": "status", "bank": "status", "cull": "status", "down": "status",
+	"evade": "status", "rhythm": "status", "feed": "feeds", "overload": "companions", "pulse": "pulse"}
 ## The filter chips' groups, in display order.
 const FILTER_GROUPS := ["damage", "arts", "companions", "stacks", "status", "feeds", "qi"]
 ## Row kinds whose recorded amount is damage dealt, and where it sits in the row's values.
-const DEALT_AT := {"hit": 1, "tick": 1, "reflect": 1, "return": 1, "soul": 0}
+const DEALT_AT := {"hit": 1, "tick": 1, "reflect": 1, "return": 1, "soul": 0, "fatigue": 0}
 ## Special engine tokens mapped to player-facing labels.
 const HUMAN_TOKENS := {"trigger": "Triggered Effect", "basic": "Basic Attack", "companion": "Companion", "phys": "Physical"}
 
@@ -213,8 +214,8 @@ static func type_label(r: Dictionary, arts_of: Dictionary, comps_of: Dictionary 
 		return "soul"
 	if kind == "tick":
 		return str(r.art) if str(r.art) != "" else kind
-	if kind == "reflect" or kind == "return":
-		return kind   # the record carries no damage type for either
+	if kind == "reflect" or kind == "return" or kind == "fatigue":
+		return kind   # the record carries no damage type for these
 	if str(r.get("hit_kind", "")) == "companion":
 		var cid: String = str(r.get("art", ""))
 		for raw_c in Array(comps_of.get(str(r.side), [])):
@@ -281,7 +282,9 @@ static func result(fight: Dictionary, type_of: Callable, top: int = 3, qi_low_sh
 		if d <= 0.0:
 			continue
 		var target: String = FightPlayback.foe_of(str(r.side))
-		if str(r.kind) in ["tick", "soul"] and str(r.get("other", "")) in ["A", "B"]:
+		if str(r.kind) == "fatigue":
+			target = str(r.side)
+		elif str(r.kind) in ["tick", "soul"] and str(r.get("other", "")) in ["A", "B"]:
 			target = str(r.other)
 		if target == subject:
 			taken_total += d

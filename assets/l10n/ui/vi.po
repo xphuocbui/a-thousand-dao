@@ -16775,13 +16775,19 @@ msgid "history.evergreen_grand_auction_solo"
 msgstr "Năm {year}, {auction_venue_display} khai mạc tại {place} ({region}) dưới sự bảo chứng của {host_sect}."
 
 msgid "history.evergreen_sect_tournament"
-msgstr "Năm {year}, {host_sect} đăng đàn mở Đại Hội Tông Môn tại {place}; {winner} đoạt khôi thủ."
+msgstr "Năm {year}, {host_sect} đăng đàn mở Đại Hội Tông Môn tại {place}; đương kim thủ lôi {winner} trấn đàn tiếp chiêu quần hùng."
+
+msgid "history.evergreen_sect_tournament_settled"
+msgstr "Năm {year}, Đại Hội Tông Môn do {host_sect} chủ trì tại {place} khép màn; {winner} đoạt danh hiệu khôi thủ."
 
 msgid "history.evergreen_prodigy_wave"
 msgstr "Năm {year}, thế hệ thiên kiêu mới quật khởi khắp Thiên Nguyên: {prodigy_names} đồng loạt tinh tiến tu vi, danh chấn đương thời."
 
 msgid "history.evergreen_relic_rumour"
 msgstr "Lời đồn cổ bảo thất truyền [{relic}] đang hiển lộ khí tức."
+
+msgid "history.evergreen_regional_relic_rumour"
+msgstr "Khắp {region} rộ tin cổ bảo thất truyền [{relic}] từng lộ dấu tích quanh vùng."
 
 msgid "history.evergreen_previous_winner"
 msgstr "Khắp châu vẫn nhắc chiến tích kỳ trước của {previous_winner}."
@@ -16806,6 +16812,27 @@ msgstr "Năm {year}, {s1} bất mãn ách thống trị của {s2}, nhân biến
 
 msgid "history.vassal_splinter_independent"
 msgstr "Năm {year}, {s1} nhân thời biến cố thoát ly khỏi {s2}, tuyên bố tự lập môn hộ."
+
+msgid "history.sect_expulsion"
+msgstr "Chấp Pháp Đường của {sect} trục xuất {actor} khỏi tông môn ({reason})."
+
+msgid "history.sect_atonement"
+msgstr "{actor} nộp phạt chuộc lỗi trước Chấp Pháp Đường của {sect}, được xóa án trục xuất."
+
+msgid "history.sect_head_ascended"
+msgstr "{actor} vượt qua khảo nghiệm kế vị, trở thành {title} của {sect}."
+
+msgid "history.sect_lever_vassal_soothe"
+msgstr "{actor} ban ân chiếu phủ dụ phụ thuộc {vassal} (+{delta} trung thành)."
+
+msgid "history.sect_lever_vassal_press"
+msgstr "{actor} thúc ép phụ thuộc {vassal} nộp gấp {amount} linh thạch vào khố {sect}."
+
+msgid "history.sect_lever_nudge_dial"
+msgstr "{actor} nghị sự trong {sect}, điều chỉnh {dial} từ {old} sang {new}."
+
+msgid "history.sect_lever_petition_thien_xu"
+msgstr "{actor} dâng sớ lên {keeper} tố cáo {target} vi phạm minh ước ({before} -> {after})."
 
 msgid "ui.market.black_market_badge"
 msgstr "{p0} — {p1}"
@@ -17298,3 +17325,2052 @@ msgstr "Khoản ký gửi linh thạch hoặc vật liệu bị phá vỡ trư�
 
 msgid "ui.talisman.seal.stop_trigger_7"
 msgstr "Nhân vật tọa hóa kết thúc ngay công việc phong ấn"
+
+# --- Wave B3 & Wave C1-C4b L10n Catalog Sync ---
+
+msgid "alert.craft_group.body"
+msgstr "{count} loại đan dược đã đủ nguyên liệu để luyện (gồm {top_recipe_name})."
+
+msgid "alert.craft_group.title"
+msgstr "Sẵn Sàng Luyện Đan ({count})"
+
+msgid "alert.equip_group.body"
+msgstr "{count} pháp khí chưa dùng phù hợp ô trang bị đang trống (gồm {top_item_name})."
+
+msgid "alert.equip_group.title"
+msgstr "Trang Bị Chưa Dùng ({count})"
+
+msgid "history.player_adopted_child"
+msgstr "{parent} chính thức nhận {child} làm nghĩa tử."
+
+msgid "history.player_peaceful_retirement"
+msgstr "{a} an nhiên tọa hóa, khép lại một đời tu đạo ở tuổi {age}."
+
+msgid "history.player_tribulation_failed"
+msgstr "{a} ngã xuống ở đợt Thiên Kiếp thứ {wave} trước {boss}."
+
+msgid "ui.char.benchmark_btn"
+msgstr "Thử nghiệm (24 trận)"
+
+msgid "ui.char.sustain_art_speed"
+msgstr "Tốc độ Pháp thuật {val}%"
+
+msgid "ui.char.sustain_cap_crit"
+msgstr "Bạo kích"
+
+msgid "ui.char.sustain_cap_evade"
+msgstr "Né tránh"
+
+msgid "ui.char.sustain_cap_pierce"
+msgstr "Xuyên giáp"
+
+msgid "ui.char.sustain_cap_reserved"
+msgstr "Khí dự trữ"
+
+msgid "ui.char.sustain_cap_signed"
+msgstr "Giảm tiêu hao {val}% / {cap}%"
+
+msgid "ui.char.sustain_capped_tag"
+msgstr "Trần"
+
+msgid "ui.char.sustain_dry_at"
+msgstr "Cạn khí sau ~{sec} giây"
+
+msgid "ui.char.sustain_no_regen"
+msgstr "Tắt hồi Linh khí bị động"
+
+msgid "ui.char.sustain_qi_rates"
+msgstr "Hồi khí {regen}/s so với Tiêu hao {burn}/s (Ròng {net}/s)"
+
+msgid "ui.char.sustain_soft_cap_tag"
+msgstr "MỀM"
+
+msgid "ui.char.sustain_sustainable"
+msgstr "Linh khí bền vững"
+
+msgid "ui.char.sustain_telemetry_title"
+msgstr "Đo lường Bền khí & Giới hạn Chiến đấu"
+
+msgid "ui.dao_do.benchmark_btn"
+msgstr "Thử nghiệm (24 trận)"
+
+msgid "ui.dao_do.benchmark_bucket_detail"
+msgstr "{wins}T / {draws}H / {losses}B · Trung vị {med}s · Cạn khí {oom}%"
+
+msgid "ui.dao_do.benchmark_bucket_stats"
+msgstr "Thắng {win}% · Hòa {draw}% · Điểm {score}% ± {ci}% (KTC Wilson 95%)"
+
+msgid "ui.dao_do.benchmark_panel_title"
+msgstr "Thử nghiệm Đấu pháp ({samples} trận)"
+
+msgid "ui.dao_do.benchmark_pure_arena_note"
+msgstr "Thử nghiệm đấu pháp thuần túy (loại trừ đan dược & phù lục; khớp Bảng Xếp Hạng Chiến Lực)."
+
+msgid "ui.dao_do.benchmark_tip"
+msgstr "Mô phỏng 24 trận đấu pháp thuần túy với đối thủ chuẩn Phổ thông và Đỉnh phong cùng cảnh giới (không tính tiêu hao phẩm)."
+
+msgid "ui.dao_do.benchmark_title"
+msgstr "Thử nghiệm Đấu pháp (24 trận)"
+
+msgid "ui.dao_do.benchmark_top_end"
+msgstr "Đỉnh phong cùng Cảnh giới"
+
+msgid "ui.dao_do.benchmark_typical"
+msgstr "Phổ thông cùng Cảnh giới"
+
+msgid "ui.dao_do.benchmark_unavailable"
+msgstr "Chưa thể chạy thử nghiệm cho cấu hình hiện tại."
+
+msgid "ui.dao_do.build_seeds_btn"
+msgstr "Đạo Chủng (Gợi ý hướng tu)"
+
+msgid "ui.dao_do.build_seeds_intro"
+msgstr "Gợi ý hướng xây dựng rút từ Linh Căn của bạn (chỉ mang tính tham khảo, không khóa nghề)."
+
+msgid "ui.dao_do.build_seeds_tip"
+msgstr "Các hướng tu luyện phù hợp với Linh Căn giúp định hình lối đánh."
+
+msgid "ui.dao_do.build_seeds_title"
+msgstr "Đạo Chủng (Gợi ý hướng tu)"
+
+msgid "ui.dao_do.mastery.unalloc_btn"
+msgstr "Thu hồi Tinh thông ({cost} linh thạch)"
+
+msgid "ui.dao_do.mastery.unalloc_confirm"
+msgstr "Thu hồi Tinh thông Cụm này (+1 điểm Tinh thông)?"
+
+msgid "ui.dao_do.mastery.unalloc_stones_btn"
+msgstr "Thu hồi ({cost} linh thạch)"
+
+msgid "ui.dao_do.mastery.unalloc_tip"
+msgstr "Hoàn trả +1 điểm Tinh thông với {cost} linh thạch hoặc 1× Tẩy Mạch Đan."
+
+msgid "ui.dao_do.mastery.unalloc_title"
+msgstr "Thu hồi Tinh thông Cụm"
+
+msgid "ui.dao_do.plan_delta_summary"
+msgstr "Δ Chiến lực dự kiến: {delta} ({before} → {after}) · khớp {arts} pháp thuật đang dùng"
+
+msgid "ui.dao_do.plan_delta_unmatched"
+msgstr "{n} dòng chưa khớp"
+
+msgid "ui.dao_do.respec_subtree_btn"
+msgstr "Tẩy cả nhánh"
+
+msgid "ui.dao_do.respec_subtree_confirm"
+msgstr "Thu hồi cả nhánh từ {name} ({nodes} đạo văn)?"
+
+msgid "ui.dao_do.respec_subtree_hint"
+msgstr "Tẩy cả nhánh: {nodes} đạo văn (+{pts} điểm) tốn {cost} linh thạch (giảm giá theo nhánh) hoặc {pills}× Tẩy Mạch Đan."
+
+msgid "ui.dao_do.respec_subtree_orphaned"
+msgstr "(Đồng thời thu hồi {m} Tinh thông mất điều kiện.)"
+
+msgid "ui.dao_do.respec_subtree_pill_btn"
+msgstr "Dùng {pills}× Tẩy Mạch Đan"
+
+msgid "ui.dao_do.respec_subtree_stones_btn"
+msgstr "Tẩy cả nhánh ({cost} linh thạch)"
+
+msgid "ui.dao_do.seed.hoa.desc"
+msgstr "Tập trung Công kích%, Thiêu đốt & Sát thương Bạo kích ở Hỏa vực; nối sang Kim bạo kích hoặc Mộc tiếp lửa."
+
+msgid "ui.dao_do.seed.hoa.title"
+msgstr "Liệt Hỏa Bạo Phát"
+
+msgid "ui.dao_do.seed.hon_don.desc"
+msgstr "Kết hợp chuyển hóa đa hệ & Xuyên thấu từ Trung Khu hướng tới Hỗn Độn Môn."
+
+msgid "ui.dao_do.seed.hon_don.title"
+msgstr "Ngũ Hành Quy Nguyên (Hỗn Độn)"
+
+msgid "ui.dao_do.seed.kim.desc"
+msgstr "Tập trung Bạo kích, Xuyên giáp & Kiếm/Đao pháp ở Kim vực; nối sang Hỏa bạo phát hoặc Thổ phản đỡ."
+
+msgid "ui.dao_do.seed.kim.title"
+msgstr "Kiếm Phong Sắc Bén"
+
+msgid "ui.dao_do.seed.moc.desc"
+msgstr "Tập trung Hồi phục, Độc/Sát thương duy trì & Linh thú ở Mộc vực; nối sang Thủy lưu chuyển hoặc Hỏa thiêu đốt."
+
+msgid "ui.dao_do.seed.moc.title"
+msgstr "Sinh Mộc Độc Tức"
+
+msgid "ui.dao_do.seed.tho.desc"
+msgstr "Tập trung Hộ thuẫn, Chặn đòn, Khiên thân & Trận Lực ở Thổ vực; nối sang Kim phản sát hoặc Thủy bền bỉ."
+
+msgid "ui.dao_do.seed.tho.title"
+msgstr "Hậu Thổ Kiên Trận"
+
+msgid "ui.dao_do.seed.thuy.desc"
+msgstr "Tập trung Hồi Linh khí, Tốc độ Pháp thuật & Khống chế Băng/Thuẫn ở Thủy vực; nối sang Mộc trường tồn hoặc Kim sắc bén."
+
+msgid "ui.dao_do.seed.thuy.title"
+msgstr "Huyền Thủy Lưu Chuyển"
+
+msgid "ui.economy.arb.cargo_blocked"
+msgstr "Đầy sức chứa"
+
+msgid "ui.economy.arb.executable_heading"
+msgstr "Tuyến giao thương có lãi thực ({n} sẵn sàng)"
+
+msgid "ui.economy.arb.formula_note"
+msgstr "Lợi nhuận thực đã trừ chênh lệch mua/bán, thuế cửa khẩu, trượt giá từng đơn vị, quỹ tiền địa phương, túi tiền và sức chứa còn trống."
+
+msgid "ui.economy.arb.hyp_detail"
+msgstr "Lô hàng bị chặn (0 sẵn sàng): {qty} đơn vị -> +{prof} linh thạch nếu đủ tiền & chỗ chứa"
+
+msgid "ui.economy.arb.hypothetical_heading"
+msgstr "Tuyến bị chặn ({n} — Chưa sẵn sàng)"
+
+msgid "ui.economy.arb.no_executable_routes"
+msgstr "Hiện chưa có tuyến giao thương có lãi thực nào sẵn sàng."
+
+msgid "ui.economy.arb.route_detail"
+msgstr "Lô hàng: {qty} đơn vị · Mua {buy} -> Bán {sell} linh thạch · Thuế {tar}% · Đi {tr} mùa"
+
+msgid "ui.economy.arb.travel_origin"
+msgstr "Đến điểm mua"
+
+msgid "ui.economy.arb.wallet_blocked"
+msgstr "Thiếu linh thạch"
+
+msgid "ui.economy.arb.wallet_limited"
+msgstr "Giới hạn túi tiền"
+
+msgid "ui.economy.auctions.attend_btn"
+msgstr "Vào hội trường"
+
+msgid "ui.economy.auctions.eta_can_arrive"
+msgstr "Di chuyển: {p0} mùa (Kịp giờ)"
+
+msgid "ui.economy.auctions.eta_here"
+msgstr "Tại điểm đấu giá (0 mùa)"
+
+msgid "ui.economy.auctions.eta_too_far"
+msgstr "Di chuyển: {p0} mùa (Không kịp)"
+
+msgid "ui.economy.auctions.eta_unreachable"
+msgstr "Không thể di chuyển tới"
+
+msgid "ui.economy.auctions.featured_lots"
+msgstr "{n} vật phẩm · Nổi bật: {lots}"
+
+msgid "ui.economy.auctions.heading"
+msgstr "Đấu giá toàn đại lục ({open} đang mở · {ann} sắp mở)"
+
+msgid "ui.economy.auctions.none"
+msgstr "Hiện chưa có hội đấu giá nào đang mở hoặc sắp diễn ra."
+
+msgid "ui.economy.auctions.status_in_s"
+msgstr "Mở sau {p0} mùa"
+
+msgid "ui.economy.auctions.status_open"
+msgstr "ĐANG MỞ"
+
+msgid "ui.economy.auctions.travel_btn"
+msgstr "Đến nơi đấu giá"
+
+msgid "ui.economy.auctions.watch_btn"
+msgstr "Theo dõi đấu giá"
+
+msgid "ui.economy.auctions.watch_tip"
+msgstr "Theo dõi phiên đấu giá này để nhận cảnh báo khi thực hiện hành động dài mùa."
+
+msgid "ui.economy.auctions.watching_btn"
+msgstr "Đang theo dõi"
+
+msgid "ui.economy.cycles.enter_tournament_btn"
+msgstr "Tham dự Đại Hội Tông Môn"
+
+msgid "ui.economy.cycles.enter_tournament_tip"
+msgstr "Khiêu chiến quán quân đại hội trong trận tỷ thí không tử thương tại điểm tổ chức (0 mùa)."
+
+msgid "ui.economy.cycles.heading"
+msgstr "Chu kỳ thế giới đang diễn ra ({n})"
+
+msgid "ui.economy.cycles.incumbent"
+msgstr "Đương kim quán quân: {p0}"
+
+msgid "ui.economy.cycles.kind_beast_tide"
+msgstr "Thú Triều / Ma Kiếp"
+
+msgid "ui.economy.cycles.kind_grand_auction"
+msgstr "Đại Đấu Giá Hội"
+
+msgid "ui.economy.cycles.kind_prodigy_wave"
+msgstr "Thiên Kiêu Xuất Thế"
+
+msgid "ui.economy.cycles.kind_secret_realm"
+msgstr "Bí Cảnh Mở Cửa"
+
+msgid "ui.economy.cycles.kind_tournament"
+msgstr "Đại Hội Tông Môn"
+
+msgid "ui.economy.cycles.none"
+msgstr "Hiện chưa có chu kỳ đại lục nào đang kích hoạt."
+
+msgid "ui.economy.cycles.seasons_left"
+msgstr "Còn {p0} mùa"
+
+msgid "ui.economy.cycles.travel_eta"
+msgstr "Đi: {p0} mùa"
+
+msgid "ui.economy.cycles.travel_venue"
+msgstr "Đến hội trường"
+
+msgid "ui.economy.tab.arbitrage"
+msgstr "Chênh lệch thực"
+
+msgid "ui.economy.tab.arbitrage_count"
+msgstr "Chênh lệch ({n})"
+
+msgid "ui.economy.tab.arbitrage_tip"
+msgstr "Tuyến giao thương có lãi thực sau thuế, trượt giá, ngân quỹ và sức chứa."
+
+msgid "ui.economy.tab.auctions"
+msgstr "Đấu giá"
+
+msgid "ui.economy.tab.auctions_count"
+msgstr "Đấu giá ({n})"
+
+msgid "ui.economy.tab.auctions_tip"
+msgstr "Lịch đấu giá toàn đại lục, thời gian di chuyển và danh sách theo dõi."
+
+msgid "ui.economy.tab.wonders"
+msgstr "Kỳ quan & Chu kỳ"
+
+msgid "ui.economy.tab.wonders_count"
+msgstr "Kỳ quan ({n})"
+
+msgid "ui.economy.tab.wonders_tip"
+msgstr "Sổ kỳ quan đại lục và các chu kỳ thế giới đang diễn ra."
+
+msgid "ui.economy.wonders.heading"
+msgstr "Sổ Kỳ Quan Đại Lục ({total} kỳ quan · {comp} hoàn thành · {work} đang xây · {pat} bảo trợ)"
+
+msgid "ui.economy.wonders.none"
+msgstr "Chưa ghi nhận kỳ quan đại lục nào."
+
+msgid "ui.economy.wonders.patron_badge"
+msgstr "Bảo trợ"
+
+msgid "ui.fight.auto_pace"
+msgstr "Nhịp Tự Động"
+
+msgid "ui.fight.auto_pace_tip"
+msgstr "Tự động lướt nhanh 2.5× ở đoạn giao tranh trầm lắng và hạ về 1.0× khi xuất chiêu lớn hoặc chuyển hồi."
+
+msgid "ui.fight.autopsy_damage_dealt"
+msgstr "Sát Thương Gây Ra"
+
+msgid "ui.fight.autopsy_damage_incoming"
+msgstr "Sát Thương Phải Chịu"
+
+msgid "ui.fight.autopsy_dry_at"
+msgstr "Cạn khí lúc {p0} giây"
+
+msgid "ui.fight.autopsy_evades"
+msgstr "Né Tránh"
+
+msgid "ui.fight.autopsy_evades_pair"
+msgstr "Bạn {a} / Địch {b}"
+
+msgid "ui.fight.autopsy_evades_tip"
+msgstr "Bạn né được: {a} ({rolled} né trực tiếp, {decoy} thế thân) · Địch né được: {b}"
+
+msgid "ui.fight.autopsy_fatigue"
+msgstr "Suy Kiệt"
+
+msgid "ui.fight.autopsy_fatigue_onset_ticks"
+msgstr "{t} giây · {ticks} nhịp ({dmg})"
+
+msgid "ui.fight.autopsy_fatigue_ticks"
+msgstr "{ticks} nhịp ({dmg})"
+
+msgid "ui.fight.autopsy_miss_jump_tip"
+msgstr "Nhảy thẳng tới thời điểm đầu tiên pháp thuật này bị nghẽn chiêu."
+
+msgid "ui.fight.autopsy_missed_casts_heading"
+msgstr "Điểm Nghẽn Chiêu (chọn để tua tới)"
+
+msgid "ui.fight.autopsy_none"
+msgstr "Không có"
+
+msgid "ui.fight.autopsy_qi_exhaustion"
+msgstr "Cạn Linh Khí"
+
+msgid "ui.fight.autopsy_qi_spent"
+msgstr "Linh Lực Tiêu Hao"
+
+msgid "ui.fight.autopsy_qi_sustained"
+msgstr "Duy trì ổn định"
+
+msgid "ui.fight.autopsy_seek"
+msgstr "Tua tới"
+
+msgid "ui.fight.autopsy_tab_breakdown"
+msgstr "Sát Thương, Chịu Đòn & Linh Lực"
+
+msgid "ui.fight.autopsy_tab_verdict"
+msgstr "Tổng Kết & Bước Ngoặt"
+
+msgid "ui.fight.autopsy_ward_qi"
+msgstr "Linh Lực Hộ Thuẫn"
+
+msgid "ui.fight.intel_ambush_note"
+msgstr "Phục kích — chỉ thấy danh tính và cảnh giới trước khi giao chiến."
+
+msgid "ui.fight.intel_heading"
+msgstr "TÌNH BÁO ĐỐI THỦ"
+
+msgid "ui.fight.intel_layer_body"
+msgstr "Nhục Thân"
+
+msgid "ui.fight.intel_layer_qi"
+msgstr "Linh Lực"
+
+msgid "ui.fight.intel_layer_soul"
+msgstr "Thần Hồn"
+
+msgid "ui.fight.intel_realm_even"
+msgstr "Đồng Cảnh Giới"
+
+msgid "ui.fight.intel_realm_higher"
+msgstr "+{p0} Cảnh Giới"
+
+msgid "ui.fight.intel_realm_lower"
+msgstr "{p0} Cảnh Giới"
+
+msgid "ui.fight.intel_style"
+msgstr "Lối Đánh"
+
+msgid "ui.fight.intel_sustain_attrition"
+msgstr "Nguy cơ bền khí: Bào mòn Hộ thuẫn"
+
+msgid "ui.fight.intel_sustain_curse"
+msgstr "Nguy cơ bền khí: Trúng nhiều Nguyền rủa"
+
+msgid "ui.fight.intel_sustain_soul"
+msgstr "Nguy cơ bền khí: Áp lực Thần hồn"
+
+msgid "ui.fight.intel_threats"
+msgstr "Mối Đe Dọa"
+
+msgid "ui.fight.intel_unknown_foe"
+msgstr "Đối Thủ Bí Ẩn"
+
+msgid "ui.fight.intel_veiled_body"
+msgstr "Khí tức ẩn giấu — không thể do thám danh tính, cảnh giới hay công pháp đối thủ trước trận."
+
+msgid "ui.fight.intel_veiled_title"
+msgstr "Đối Thủ Ẩn Tích"
+
+msgid "ui.fight.intel_ward_body"
+msgstr "Khiên Nhục Thân ({p0}%)"
+
+msgid "ui.fight.intel_ward_cleanse"
+msgstr "Hộ Thuẫn Giải Trừ"
+
+msgid "ui.fight.intel_ward_extra"
+msgstr "Hộ Thuẫn Đa Tầng"
+
+msgid "ui.fight.intel_ward_heavy"
+msgstr "Hộ Thuẫn Dày ({p0})"
+
+msgid "ui.fight.intel_ward_light"
+msgstr "Hộ Thuẫn ({p0})"
+
+msgid "ui.fight.log_art_held"
+msgstr "tạm giữ"
+
+msgid "ui.fight.log_evade"
+msgstr "né tránh"
+
+msgid "ui.fight.log_evade_decoy"
+msgstr "né tránh bằng thế thân"
+
+msgid "ui.fight.log_fatigue_takes"
+msgstr "chịu sát thương suy kiệt:"
+
+msgid "ui.fight.prep_beast_active"
+msgstr "Xuất chiến"
+
+msgid "ui.fight.prep_beast_benched"
+msgstr "Nghỉ ngơi"
+
+msgid "ui.fight.prep_beast_f6_tip"
+msgstr "Nguy cơ trọng thương nếu thua: {p0}%. Đưa về nghỉ để bảo vệ Linh thú."
+
+msgid "ui.fight.prep_beast_low_loyalty"
+msgstr "Độ trung thành quá thấp, không thể điều chỉnh cho trận này."
+
+msgid "ui.fight.prep_beast_tip"
+msgstr "Bật hoặc tắt việc Linh thú này tham chiến trong trận sắp tới."
+
+msgid "ui.fight.prep_companions_heading"
+msgstr "Linh Thú & Linh Trùng (Bố Trận Trước)"
+
+msgid "ui.fight.prep_f6_injury_warn"
+msgstr "Nguy cơ trọng thương nếu thua {p0}%"
+
+msgid "ui.fight.prep_formation_fact"
+msgstr "Mắt trận: {p0} · Nhiên liệu: {p1}"
+
+msgid "ui.fight.prep_formation_heading"
+msgstr "Trận Pháp Bố Trí Trước"
+
+msgid "ui.fight.prep_formation_locked_heading"
+msgstr "Trận Pháp (Đã Khóa)"
+
+msgid "ui.fight.prep_formation_locked_note"
+msgstr "Chỉ xem khi bị Phục kích / Mù thông tin"
+
+msgid "ui.fight.prep_formation_locked_tip"
+msgstr "Không thể đổi trận pháp dự phòng khi gặp Phục kích hoặc đối thủ Ẩn tích."
+
+msgid "ui.fight.prep_formation_tip"
+msgstr "Chọn trận pháp đã lưu này cho trận giao chiến đã định trước."
+
+msgid "ui.fight.prep_swarm_budget_exceeded"
+msgstr "Tải đàn trùng {p0}/{p1} vượt ngưỡng khống chế — phần dư sẽ bị cắt giảm."
+
+msgid "ui.fight.prep_swarm_dormant"
+msgstr "Đàn trùng đang ngủ đông không thể xuất chiến"
+
+msgid "ui.fight.prep_swarm_f6_attrition"
+msgstr "Hao hụt nếu thua: mất ~{p0} ({p1}%)"
+
+msgid "ui.fight.prep_swarm_max"
+msgstr "Tối đa"
+
+msgid "ui.fight.prep_swarm_trimmed"
+msgstr "Giới hạn hiệu dụng còn {p0} theo ngưỡng khống chế"
+
+msgid "ui.fight.rhythm_neutral"
+msgstr "Cân bằng"
+
+msgid "ui.fight_hud.act_fatigue_onset"
+msgstr "SUY KIỆT KHỞI PHÁT"
+
+msgid "ui.fight_hud.act_fatigue_onset_sub"
+msgstr "Hao mòn thể lực bắt đầu từ {t} giây"
+
+msgid "ui.fight_hud.act_qi_exhausted"
+msgstr "CẠN KIỆT LINH KHÍ"
+
+msgid "ui.fight_hud.act_qi_exhausted_sub"
+msgstr "{who} cạn linh khí lúc {t} giây"
+
+msgid "ui.fight_hud.act_ward_broken"
+msgstr "VỠ HỘ THUẪN"
+
+msgid "ui.fight_hud.act_ward_broken_sub"
+msgstr "Hộ thuẫn bảo vệ của {who} đã vỡ tan"
+
+msgid "ui.fight_hud.composed_crest"
+msgstr "TRẦM ỔN"
+
+msgid "ui.fight_hud.hold_busy"
+msgstr "Đang bận"
+
+msgid "ui.fight_hud.hold_busy_full"
+msgstr "Đang vận chiêu hoặc bị ngắt"
+
+msgid "ui.fight_hud.hold_empty"
+msgstr "Hết dự trữ"
+
+msgid "ui.fight_hud.hold_empty_full"
+msgstr "Đã dùng hết số lượng"
+
+msgid "ui.fight_hud.hold_guard"
+msgstr "Chưa đạt điều kiện"
+
+msgid "ui.fight_hud.hold_guard_full"
+msgstr "Chưa thỏa điều kiện xuất chiêu"
+
+msgid "ui.fight_hud.hold_held"
+msgstr "Đang giữ chiêu"
+
+msgid "ui.fight_hud.hold_held_full"
+msgstr "Tạm giữ để tích nhịp"
+
+msgid "ui.fight_hud.hold_no_hp"
+msgstr "Thiếu khí huyết"
+
+msgid "ui.fight_hud.hold_no_hp_full"
+msgstr "Không đủ khí huyết"
+
+msgid "ui.fight_hud.hold_oom"
+msgstr "Cạn linh khí"
+
+msgid "ui.fight_hud.hold_oom_full"
+msgstr "Không đủ linh lực"
+
+msgid "ui.fight_hud.hold_silenced"
+msgstr "Bị phong ấn"
+
+msgid "ui.fight_hud.hold_silenced_full"
+msgstr "Bị câm lặng hoặc trấn áp"
+
+msgid "ui.fight_hud.hold_soul_lock"
+msgstr "Khóa thần hồn"
+
+msgid "ui.fight_hud.hold_soul_lock_full"
+msgstr "Thần hồn bị khóa"
+
+msgid "ui.fight_hud.pressing_crest"
+msgstr "ÁP ĐẢO"
+
+msgid "ui.fight_hud.pressing_summary"
+msgstr "Thế áp đảo được kích hoạt nhờ nhịp tiến công dồn dập."
+
+msgid "ui.fight_hud.rhythm_native_fact"
+msgstr "Nhịp Giao Chiến"
+
+msgid "ui.fight_hud.slot_held_line"
+msgstr "Nghẽn chiêu: {reason}"
+
+msgid "ui.focus.ambush_risk_pct"
+msgstr "Nguy cơ phục kích {pct}%"
+
+msgid "ui.focus.projected_upkeep_header"
+msgstr "Chi phí duy trì dự kiến: {total} linh thạch"
+
+msgid "ui.focus.projected_upkeep_lt"
+msgstr "Duy trì dự kiến: {lt} linh thạch"
+
+msgid "ui.focus.seclusion_progress_bottleneck"
+msgstr "Giữ lại +{retained} Tu vi (Tổng +{gross}, dự kiến chạm bình cảnh sau {stop} mùa)"
+
+msgid "ui.focus.seclusion_progress_bottleneck_overflow"
+msgstr "Giữ lại +{retained} Tu vi (Tổng +{gross}, dự kiến chạm bình cảnh sau {stop} mùa, tràn {overflow})"
+
+msgid "ui.focus.seclusion_progress_full"
+msgstr "Giữ lại +{retained} Tu vi (Tổng +{gross} trong {seasons} mùa)"
+
+msgid "ui.focus.stops_bottleneck_seasons"
+msgstr "Dừng ~{n} mùa (bình cảnh)"
+
+msgid "ui.focus.threatened_quest_item_expires"
+msgstr "{name} (còn {seasons} mùa — sẽ quá hạn khi bế quan)"
+
+msgid "ui.focus.threatened_quest_item_slack"
+msgstr "{name} (còn {seasons} mùa — sát hạn)"
+
+msgid "ui.focus.threatened_quests_chip"
+msgstr "{n} nhiệm vụ có nguy cơ trễ hạn"
+
+msgid "ui.focus.threatened_quests_heading"
+msgstr "Nhiệm Vụ Sắp Quá Hạn ({n})"
+
+msgid "ui.focus.tu_vi_gain_plain"
+msgstr "+{val} Tu vi"
+
+msgid "ui.focus.tu_vi_per_season_plain"
+msgstr "+{val} Tu vi/mùa"
+
+msgid "ui.focus.tu_vi_retained_vs_gross"
+msgstr "Giữ lại +{retained} / Tổng +{gross} Tu vi"
+
+msgid "ui.focus.upkeep_shortfall_inline"
+msgstr "Thiếu hụt {shortfall} linh thạch"
+
+msgid "ui.focus.upkeep_stream.abode"
+msgstr "Động phủ"
+
+msgid "ui.focus.upkeep_stream.beasts"
+msgstr "Linh thú"
+
+msgid "ui.focus.upkeep_stream.colonies"
+msgstr "Đàn linh trùng"
+
+msgid "ui.focus.upkeep_stream.formations"
+msgstr "Trận pháp"
+
+msgid "ui.focus.upkeep_stream.residence"
+msgstr "Nơi cư ngụ"
+
+msgid "ui.focus.upkeep_stream.works"
+msgstr "Công trình & Kỳ quan"
+
+msgid "ui.focus.wake_pref.heart_demon"
+msgstr "Nguy cơ tâm ma"
+
+msgid "ui.focus.wake_pref.open_secret_realm"
+msgstr "Bí Cảnh mở cửa"
+
+msgid "ui.focus.wake_pref.quest_deadline"
+msgstr "Hạn chót nhiệm vụ"
+
+msgid "ui.focus.wake_pref.ripe_herb"
+msgstr "Linh thảo chín muồi"
+
+msgid "ui.focus.wake_pref.upkeep_shortfall"
+msgstr "Thiếu phí duy trì"
+
+msgid "ui.focus.wake_pref.watched_auction"
+msgstr "Đấu giá đang theo dõi"
+
+msgid "ui.focus.wake_prefs_always_note"
+msgstr "Chạm bình cảnh và cảnh báo đồng hành luôn tự động tạm dừng bế quan."
+
+msgid "ui.focus.wake_prefs_heading"
+msgstr "Điều Kiện Xuất Quan & Tạm Dừng"
+
+msgid "ui.formation.guard.after_6s"
+msgstr "Sau 6 giây"
+
+msgid "ui.formation.guard.always"
+msgstr "Luôn thi triển (mặc định)"
+
+msgid "ui.formation.guard.cleanse_any"
+msgstr "Khi dính bất lợi (>= 1)"
+
+msgid "ui.formation.guard.foe_hp_le_35"
+msgstr "Kết liễu: Máu địch <= 35%"
+
+msgid "ui.formation.guard.hp_le_30"
+msgstr "Máu bản thân <= 30%"
+
+msgid "ui.formation.guard.hp_le_50"
+msgstr "Máu bản thân <= 50%"
+
+msgid "ui.formation.guard.qi_ge_40"
+msgstr "Linh khí bản thân >= 40%"
+
+msgid "ui.formation.guard_tip_summary"
+msgstr "Điều kiện tùy chọn cần thỏa trước khi pháp thuật này xuất chiêu trong trận. Mặc định là Luôn thi triển."
+
+msgid "ui.formation.guard_tip_title"
+msgstr "Điều kiện Xuất chiêu định sẵn"
+
+msgid "ui.formation.partial_fill_note"
+msgstr "Đang dùng {placed}/{slots} ô; mắt trận trống không kích hoạt"
+
+msgid "ui.formation.placed_exceeds_slots"
+msgstr "Số pháp thuật đặt ({placed}) vượt quá số ô chiến đấu ({slots})"
+
+msgid "ui.formation.power_and_placed_pill"
+msgstr "Trận Lực {fp} (×{str}) · Đã đặt {placed}/{open} mắt trận mở"
+
+msgid "ui.formation.power_badge_short"
+msgstr "Trận Lực {fp} · ×{str}"
+
+msgid "ui.formation.priority_down"
+msgstr "Giảm thứ tự ưu tiên"
+
+msgid "ui.formation.priority_tip"
+msgstr "Đổi thứ tự ưu tiên xuất chiêu ở Hàng Thường."
+
+msgid "ui.formation.priority_up"
+msgstr "Tăng thứ tự ưu tiên"
+
+msgid "ui.formation.strength_tile_fp"
+msgstr "TL {fp} · ×{str}"
+
+msgid "ui.formation.warnings_badge"
+msgstr "{count} cảnh báo mắt trận"
+
+msgid "ui.item_card.delta_power_label"
+msgstr "Δ Chiến lực"
+
+msgid "ui.item_card.matched_arts_many"
+msgstr "Khớp {count} pháp thuật đang dùng"
+
+msgid "ui.item_card.matched_arts_one"
+msgstr "Khớp 1 pháp thuật đang dùng"
+
+msgid "ui.item_card.matched_arts_vs"
+msgstr "(so với {eq})"
+
+msgid "ui.item_card.matched_arts_zero"
+msgstr "Không khớp pháp thuật đang dùng nào"
+
+msgid "ui.item_card.matching_mods_label"
+msgstr "Dòng thuộc tính khớp"
+
+msgid "ui.map.lens.auction_line_open"
+msgstr "{venue}: Đang mở đấu giá"
+
+msgid "ui.map.lens.auction_line_soon"
+msgstr "{venue}: Đấu giá mở sau {n} mùa"
+
+msgid "ui.map.lens.badge_auction_in"
+msgstr "ĐẤU GIÁ {n} mùa"
+
+msgid "ui.map.lens.badge_auction_open"
+msgstr "ĐANG ĐẤU GIÁ"
+
+msgid "ui.map.lens.badge_beast_tide"
+msgstr "THÚ TRIỀU"
+
+msgid "ui.map.lens.badge_war"
+msgstr "CHIẾN TRANH"
+
+msgid "ui.map.lens.beast_tide_active_line"
+msgstr "Thú Triều đang hoành hành (×{mult} hiểm nguy)"
+
+msgid "ui.map.lens.btn_diplo_war"
+msgstr "Chiến Tranh"
+
+msgid "ui.map.lens.btn_market_auctions"
+msgstr "Đấu Giá"
+
+msgid "ui.map.lens.btn_qi_danger"
+msgstr "Linh Khí & Hiểm Nguy"
+
+msgid "ui.map.lens.danger_tier_line"
+msgstr "Mức hiểm nguy: {danger}"
+
+msgid "ui.map.lens.diplo_war_short"
+msgstr "Ngoại Giao / Chiến Tranh"
+
+msgid "ui.map.lens.legend_at_war"
+msgstr "Đang Giao Chiến"
+
+msgid "ui.map.lens.legend_auction_open"
+msgstr "Đang Mở Đấu Giá"
+
+msgid "ui.map.lens.legend_auction_soon"
+msgstr "Sắp Mở"
+
+msgid "ui.map.lens.legend_danger_tide"
+msgstr "Hiểm Nguy Cao / Thú Triều"
+
+msgid "ui.map.lens.legend_rich_qi"
+msgstr "Linh Khí Dồi Dào"
+
+msgid "ui.map.lens.legend_sect_held"
+msgstr "Lãnh Địa Tông Môn"
+
+msgid "ui.map.lens.legend_trade_hub"
+msgstr "Thương Trấn"
+
+msgid "ui.map.lens.market_auctions_short"
+msgstr "Thương Trường / Đấu Giá"
+
+msgid "ui.map.lens.no_active_market"
+msgstr "Không có hội đấu giá hay thương trấn lớn"
+
+msgid "ui.map.lens.qi_danger_short"
+msgstr "Mật Độ Linh Khí / Hiểm Nguy"
+
+msgid "ui.map.lens.qi_density_line"
+msgstr "Linh khí địa mạch: {qi}"
+
+msgid "ui.map.lens.territory_of"
+msgstr "Lãnh địa: {sect}"
+
+msgid "ui.map.lens.trade_hub_line"
+msgstr "Thương trấn: {name}"
+
+msgid "ui.map.lens.unclaimed_territory"
+msgstr "Biên cảnh vô chủ"
+
+msgid "ui.map.lens.war_vs_score"
+msgstr "Giao chiến với {foe} (chiến cục {score})"
+
+msgid "ui.map.mode_tip.diplo_war"
+msgstr "Chế độ Ngoại giao / Chiến tranh: hiển thị các cuộc tông môn đại chiến và quyền kiểm soát lãnh địa."
+
+msgid "ui.map.mode_tip.market_auctions"
+msgstr "Chế độ Thương trường / Đấu giá: hiển thị hội đấu giá đang mở, sắp mở và các thương trấn lớn."
+
+msgid "ui.map.mode_tip.qi_danger"
+msgstr "Chế độ Linh khí / Hiểm nguy: hiển thị mật độ linh khí, cấp độ hiểm nguy và vùng đang có Thú Triều."
+
+msgid "ui.market.continental_auctions_heading"
+msgstr "Đấu giá toàn đại lục ({open} đang mở · {ann} sắp mở)"
+
+msgid "ui.market.net_arbitrage_strip"
+msgstr "Chênh lệch thực: {exec} tuyến sẵn sàng · {hyp} tuyến bị chặn"
+
+msgid "ui.market.open_arbitrage_ledger"
+msgstr "Mở sổ chênh lệch"
+
+msgid "ui.perk.note.co_ngoc_tan_hon.0_soft_knee"
+msgstr "+6 điểm % tỷ lệ đột phá áp dụng ngoài mức giảm dần của phụ trợ đan dược (trọn 1:1 tới 6.0 điểm %, sau đó giảm dần trên 6.0 điểm %; phần dư >10 điểm % giúp giảm phản phệ; chỉ tính khi dùng đan)."
+
+msgid "ui.perk.note.dao_cot.1_soft_knee"
+msgstr "Áp dụng ngoài mức giảm dần của phụ trợ đan dược (trọn 1:1 tới 6.0 điểm %, sau đó giảm dần trên 6.0 điểm %; phần dư >10 điểm % giúp giảm phản phệ); điều chỉnh theo độ khó ở các đại cảnh giới cao (Ải 2–3)."
+
+msgid "ui.places.clue_already_found_tip"
+msgstr "Bí địa này đã được tìm thấy."
+
+msgid "ui.places.clue_corroborate_favor_tip"
+msgstr "Nhờ {name} kiểm chứng manh mối này (ân tình: 0 linh thạch, tức thời)."
+
+msgid "ui.places.clue_corroborate_fee_tip"
+msgstr "Nhờ {name} kiểm chứng manh mối này (5 linh thạch, tức thời)."
+
+msgid "ui.places.clue_debunked_tip"
+msgstr "Lời đồn này đã bị bác bỏ và có thể xóa bỏ."
+
+msgid "ui.places.clue_need_contact_tip"
+msgstr "Cần một người liên hệ còn sống, không thù địch tại đây hoặc trong vùng của manh mối."
+
+msgid "ui.places.clue_searched_pct"
+msgstr "Đã lục soát {pct}%"
+
+msgid "ui.places.clue_status_debunked"
+msgstr "Tin giả"
+
+msgid "ui.places.clue_status_found"
+msgstr "Đã tìm thấy"
+
+msgid "ui.places.clue_status_verified"
+msgstr "Đã xác thực"
+
+msgid "ui.places.clue_verified_tip"
+msgstr "Đã được kiểm chứng là manh mối thật."
+
+msgid "ui.places.corroborate_clue"
+msgstr "Kiểm chứng manh mối"
+
+msgid "ui.places.discard_clue"
+msgstr "Bỏ manh mối"
+
+msgid "ui.places.discard_clue_tip"
+msgstr "Xóa manh mối này khỏi sổ ghi chép (0 mùa)."
+
+msgid "ui.places.posture_compare_fastest"
+msgstr "Nhanh nhất: {seasons} mùa · {risk}% nguy cơ phục kích"
+
+msgid "ui.places.posture_compare_safest"
+msgstr "Đường an toàn: {seasons} mùa · {risk}% nguy cơ phục kích"
+
+msgid "ui.places.posture_fastest"
+msgstr "Nhanh nhất"
+
+msgid "ui.places.posture_safest"
+msgstr "Đường an toàn"
+
+msgid "ui.places.search_wilds_has_leads"
+msgstr "Có manh mối đang mở trong vùng này — thám sát hoang dã tốn 1 mùa."
+
+msgid "ui.places.search_wilds_no_leads_here"
+msgstr "Không có manh mối nào có thể tìm kiếm trong vùng này — hãy tới vùng có manh mối hoặc bỏ tin giả."
+
+msgid "ui.places.travel_posture_label"
+msgstr "Lộ trình:"
+
+msgid "ui.preflight.bt_overflow_backlash_active"
+msgstr "Phần dư vượt {ceiling} điểm % (+{overflow} điểm %) giảm phản phệ khi đột phá thất bại -{mit}%."
+
+msgid "ui.preflight.bt_overflow_backlash_rule"
+msgstr "Phần cộng thêm vượt {ceiling} điểm % tiếp tục giảm phản phệ khi đột phá thất bại."
+
+msgid "ui.preflight.bt_soft_knee_current"
+msgstr "Phụ trợ đan dược: {raw} điểm % gốc → +{eff} điểm % tỷ lệ (1:1 tới {knee} điểm %, giảm dần trên {knee} điểm %)."
+
+msgid "ui.preflight.bt_soft_knee_pill"
+msgstr "Phụ trợ đột phá: {raw}→+{eff} điểm % (giảm dần trên {knee} điểm %; >{ceiling} điểm % giảm phản phệ)"
+
+msgid "ui.preflight.bt_soft_knee_pill_overflow"
+msgstr "Phụ trợ đột phá: {raw}→+{eff} điểm % (giảm dần trên {knee} điểm %; >{ceiling} điểm %: -{mit}% phản phệ)"
+
+msgid "ui.preflight.bt_soft_knee_rule"
+msgstr "Phụ trợ đan dược phát huy trọn vẹn tới {knee} điểm %, sau đó tăng theo mức giảm dần trên {knee} điểm % thay vì ngừng hẳn."
+
+msgid "ui.preflight.bt_soft_knee_title"
+msgstr "Phụ trợ Đột phá (Giảm Dần)"
+
+msgid "ui.preflight.proceed_anyway"
+msgstr "Vẫn Tiếp Tục"
+
+msgid "ui.preflight.threatened_quest"
+msgstr "Nhiệm vụ có nguy cơ trễ hạn: {name} (còn {seasons} mùa)"
+
+msgid "ui.preflight.title"
+msgstr "Cảnh Báo Hành Động Tiêu Tốn Thời Gian"
+
+msgid "ui.preflight.upkeep_shortfall"
+msgstr "Chi phí duy trì dự kiến ({upkeep} linh thạch) vượt số linh thạch hiện có {shortfall} linh thạch"
+
+msgid "ui.preflight.watched_auction_open"
+msgstr "Đấu giá đang theo dõi hiện đã mở tại {venue}"
+
+msgid "ui.preflight.watched_auction_soon"
+msgstr "Đấu giá đang theo dõi tại {venue} mở sau {seasons} mùa"
+
+msgid "ui.quests.journal_rumor_hint"
+msgstr "Có {p0} đầu mối Trọng vụ đang lưu truyền trên bảng ủy thác trong vùng."
+
+msgid "ui.quests.rumor_contact"
+msgstr "Liên hệ: {p0}"
+
+msgid "ui.quests.rumor_expires_season"
+msgstr "Hết hạn mùa {p0}"
+
+msgid "ui.quests.rumor_inspect_contact"
+msgstr "Xem {p0}"
+
+msgid "ui.quests.rumor_leads_empty"
+msgstr "Hiện chưa có đầu mối Trọng vụ nào trên bảng ủy thác trong vùng."
+
+msgid "ui.quests.rumor_leads_intro"
+msgstr "Trọng vụ không treo trực tiếp trên bảng; hãy đích thân tìm người liên hệ trước khi lời đồn lắng xuống."
+
+msgid "ui.quests.rumor_leads_title"
+msgstr "Đầu mối Trọng vụ trong vùng ({p0})"
+
+msgid "ui.quests.rumor_location"
+msgstr "Tung tích: {p0}"
+
+msgid "ui.quests.rumor_major_badge"
+msgstr "Tin đồn Trọng vụ"
+
+msgid "ui.quests.rumor_posted_at"
+msgstr "Niêm yết tại: {p0}"
+
+msgid "ui.quests.rumor_travel_btn"
+msgstr "Đi tới {p0}"
+
+msgid "ui.quests.rumor_unnamed"
+msgstr "Đầu mối Trọng vụ"
+
+msgid "ui.quests.slack_ok_no_travel"
+msgstr "Dư +{p0} mùa"
+
+msgid "ui.quests.slack_ok_pill"
+msgstr "Dư +{p0} mùa (Đi {p1} mùa)"
+
+msgid "ui.quests.slack_short_banner"
+msgstr "Tính cả đường đi sẽ trễ hạn {p0} mùa (cần ~{p1} mùa, gồm {p2} mùa di chuyển)."
+
+msgid "ui.quests.slack_short_no_travel"
+msgstr "Thiếu {p0} mùa"
+
+msgid "ui.quests.slack_short_pill"
+msgstr "Thiếu {p0} mùa (Đi {p1} mùa)"
+
+msgid "ui.quests.slack_tight_pill"
+msgstr "Dư +{p0} mùa (Đi {p1} mùa)"
+
+msgid "ui.quests.slack_tip_slack"
+msgstr "Độ dư hạn chót: {p0} mùa"
+
+msgid "ui.quests.slack_tip_title"
+msgstr "Độ dư hạn chót (tính đường đi)"
+
+msgid "ui.quests.slack_tip_total"
+msgstr "Tổng thời gian cần (chặng + đi lại): {p0} mùa"
+
+msgid "ui.quests.slack_tip_travel"
+msgstr "Thời gian di chuyển ước tính: {p0} mùa (làm tròn {p1} mùa)"
+
+msgid "ui.quests.slack_unreachable_banner"
+msgstr "Tuyến đường bị chặn: có chặng hiện chưa thể tới được ({p0})."
+
+msgid "ui.quests.slack_unreachable_banner_generic"
+msgstr "Tuyến đường bị chặn: một hoặc nhiều điểm đến hiện chưa mở hoặc chưa biết đường."
+
+msgid "ui.quests.slack_unreachable_pill"
+msgstr "Chặng không tới được"
+
+msgid "ui.quests.view_rumor_leads_btn"
+msgstr "Xem đầu mối"
+
+msgid "ui.rel.adopt_as_child"
+msgstr "Nhận nghĩa tử"
+
+msgid "ui.rel.adopt_as_child_tip"
+msgstr "Chính thức nhận {p0} làm nghĩa tử (0 mùa), mở khóa huyết mạch kế thừa."
+
+msgid "ui.rel.adopt_role_disciple"
+msgstr "Đệ tử đủ điều kiện"
+
+msgid "ui.rel.adopt_role_orphan"
+msgstr "Cô nhi không cha mẹ"
+
+msgid "ui.sect.atone_expulsion_btn"
+msgstr "Tạ tội chuộc thân ({p0} linh thạch)"
+
+msgid "ui.sect.atone_expulsion_tip"
+msgstr "Nộp linh thạch vào tông khố, xóa án trục xuất và khôi phục thiện cảm."
+
+msgid "ui.sect.atone_expulsion_title"
+msgstr "Tạ tội tại Chấp Pháp Đường"
+
+msgid "ui.sect.challenge_head_btn"
+msgstr "Khiêu chiến đoạt vị Tông Chủ"
+
+msgid "ui.sect.challenge_head_tip"
+msgstr "Khởi tranh tỷ thí thật không tử thương với đương kim Tông Chủ hoặc ứng viên."
+
+msgid "ui.sect.claim_head_btn"
+msgstr "Kế vị Tông Chủ"
+
+msgid "ui.sect.claim_head_tip"
+msgstr "Trực tiếp kế nhiệm ngôi Tông Chủ bỏ trống (cần chức vị Trưởng lão)."
+
+msgid "ui.sect.compact_breach_val"
+msgstr "Vi ước Thiên Xu: {p0} / {p1}"
+
+msgid "ui.sect.cost_cp"
+msgstr "{p0} cống hiến"
+
+msgid "ui.sect.dial.expansion"
+msgstr "Mở rộng"
+
+msgid "ui.sect.dial.openness"
+msgstr "Cởi mở"
+
+msgid "ui.sect.dial.recruitment"
+msgstr "Chiêu nạp"
+
+msgid "ui.sect.dial.tax"
+msgstr "Thuế khóa"
+
+msgid "ui.sect.dial.war_readiness"
+msgstr "Chiến bị"
+
+msgid "ui.sect.enforcement_cooldown"
+msgstr "Tạ tội mở sau {p0} mùa"
+
+msgid "ui.sect.enforcement_expelled_status"
+msgstr "Đã bị trục xuất — Tàng Kinh Các, Tông Khố và tái nhập đều bị cấm cho đến khi tạ tội."
+
+msgid "ui.sect.enforcement_hall_title"
+msgstr "Chấp Pháp Đường"
+
+msgid "ui.sect.enforcement_hostile_banner"
+msgstr "Địch ý: quyền lợi Tàng Kinh Các và Tông Khố tạm bị đình chỉ."
+
+msgid "ui.sect.enforcement_need_stones"
+msgstr "Cần {p0} linh thạch để tạ tội"
+
+msgid "ui.sect.enforcement_reason_line"
+msgstr "Tội danh: {p0}"
+
+msgid "ui.sect.enforcement_warning_banner"
+msgstr "Cảnh cáo Chấp Pháp Đường: thiện cảm tông môn đã xuống mức nguy hiểm. Tái phạm sẽ bị trục xuất."
+
+msgid "ui.sect.geopolitics_heading"
+msgstr "Chính sự, kế vị & quyền hành trưởng lão"
+
+msgid "ui.sect.have_cp_lt"
+msgstr "Cống hiến: {cp} · Linh thạch: {lt}"
+
+msgid "ui.sect.lever_dial_title"
+msgstr "2. Điều chỉnh định hướng tông môn ({cp} cống hiến, {lt} linh thạch)"
+
+msgid "ui.sect.lever_petition_btn"
+msgstr "Kiến nghị trừng phạt {p0} (Vi ước {p1})"
+
+msgid "ui.sect.lever_petition_tip"
+msgstr "Thỉnh cầu Thiên Xu Tông xuất binh chế tài đại tông vi ước."
+
+msgid "ui.sect.lever_petition_title"
+msgstr "3. Thỉnh cầu Thiên Xu Tông trừng phạt ({cp} cống hiến, {lt} linh thạch)"
+
+msgid "ui.sect.lever_vassal_press_btn"
+msgstr "Ép cống (Miễn phí)"
+
+msgid "ui.sect.lever_vassal_press_tip"
+msgstr "Ép nạp cống không tốn linh thạch hay cống hiến (giảm trung thành phụ thuộc tông)."
+
+msgid "ui.sect.lever_vassal_soothe_btn"
+msgstr "Phủ dụ ({cp} cống hiến · {lt} linh thạch)"
+
+msgid "ui.sect.lever_vassal_soothe_tip"
+msgstr "Ban thưởng để tăng lòng trung thành của phụ thuộc tông."
+
+msgid "ui.sect.lever_vassal_soothe_title"
+msgstr "Phủ dụ phụ thuộc tông"
+
+msgid "ui.sect.lever_vassal_title"
+msgstr "1. Sắc lệnh phụ thuộc — Ép cống (Miễn phí) hoặc Phủ dụ ({cp} cống hiến, {lt} linh thạch)"
+
+msgid "ui.sect.pavilion_heading"
+msgstr "Tàng Kinh Các"
+
+msgid "ui.sect.reason.already_purchased"
+msgstr "Đã đổi trong mùa này"
+
+msgid "ui.sect.reason.cooldown"
+msgstr "Đang hồi chiêu"
+
+msgid "ui.sect.reason.hostile_or_expelled"
+msgstr "Bị cấm (địch ý hoặc đã bị trục xuất)"
+
+msgid "ui.sect.reason.insufficient_cp"
+msgstr "Không đủ điểm cống hiến"
+
+msgid "ui.sect.reason.insufficient_lt"
+msgstr "Không đủ linh thạch"
+
+msgid "ui.sect.reason.no_compact_keeper"
+msgstr "Thiên Xu Tông hiện không còn"
+
+msgid "ui.sect.reason.no_petition_target"
+msgstr "Chưa có đại tông nào vượt ngưỡng vi ước"
+
+msgid "ui.sect.reason.no_vassals"
+msgstr "Không có phụ thuộc tông"
+
+msgid "ui.sect.reason.not_at_sect"
+msgstr "Cần ở tổng đàn hoặc phân đường"
+
+msgid "ui.sect.reason.not_in_sect"
+msgstr "Phải là đệ tử bổn tông"
+
+msgid "ui.sect.reason.rank_too_low"
+msgstr "Chức vị tông môn chưa đủ"
+
+msgid "ui.sect.rule28_contested_desc"
+msgstr "Ngôi vị do {p0} nắm giữ / tranh chấp. Hãy khiêu chiến tỷ thí không tử thương để đoạt vị."
+
+msgid "ui.sect.rule28_heading"
+msgstr "Kế vị Tông Chủ"
+
+msgid "ui.sect.rule28_vacant_desc"
+msgstr "Ngôi Tông Chủ đang trống và không có đối thủ tranh chấp. Trưởng lão đủ điều kiện có thể trực tiếp kế vị."
+
+msgid "ui.sect.rule28_you_are_head"
+msgstr "Bạn hiện đang giữ ngôi Tông Chủ."
+
+msgid "ui.sect.strategic_levers_heading"
+msgstr "Quyền hành chiến lược Trưởng lão / Tông Chủ"
+
+msgid "ui.sect.study_manual_btn"
+msgstr "Lĩnh ngộ ({p0} cống hiến)"
+
+msgid "ui.sect.study_manual_tip"
+msgstr "Tham ngộ công pháp trực tiếp tại Tàng Kinh Các (0 mùa)."
+
+msgid "ui.sect.treasury.cat_breakthrough"
+msgstr "Phụ liệu đột phá"
+
+msgid "ui.sect.treasury.cat_herb"
+msgstr "Linh thảo đặc sản"
+
+msgid "ui.sect.treasury.cat_material"
+msgstr "Vật liệu luyện bảo"
+
+msgid "ui.sect.treasury.cat_pill"
+msgstr "Đan dược thanh tẩy"
+
+msgid "ui.sect.treasury_claimed"
+msgstr "Đã đổi mùa này"
+
+msgid "ui.sect.treasury_cost_line"
+msgstr "{cp} cống hiến + {lt} linh thạch"
+
+msgid "ui.sect.treasury_exchange_btn"
+msgstr "Đổi vật phẩm"
+
+msgid "ui.sect.treasury_exchange_tip"
+msgstr "Dùng điểm cống hiến và linh thạch đổi vật phẩm trong Tông Khố (0 mùa)."
+
+msgid "ui.sect.treasury_heading"
+msgstr "Tông Khố (Hàng theo mùa)"
+
+msgid "ui.sect.vassals_heading"
+msgstr "Phụ thuộc tông ({p0})"
+
+msgid "ui.sect.war_weariness_val"
+msgstr "Kiệt quệ chiến tranh: {p0}"
+
+msgid "ui.sect.works_top5_heading"
+msgstr "Ưu tiên công trình tông môn ({p0})"
+
+msgid "ui.sect.yearly_stipend_summary"
+msgstr "Bổng lộc hằng năm (×{mult}): {lt} linh thạch · {cp} cống hiến"
+
+msgid "ui.sect.yearly_stipend_tip"
+msgstr "Phát mỗi độ Xuân về theo hệ số chức vị tông môn (×{mult})."
+
+msgid "ui.sect.yearly_stipend_title"
+msgstr "Bổng lộc theo chức vị"
+
+msgid "ui.side_tree.dormant_banner"
+msgstr "Đang ngủ đông (giữ nguyên {pts} bậc) — {reason}"
+
+msgid "ui.side_tree.dormant_default_reason"
+msgstr "Tạm ngừng kích hoạt; các bậc đã đầu tư vẫn được bảo lưu."
+
+msgid "ui.side_tree.dormant_preserved_tip"
+msgstr "{reason} (Giữ nguyên {pts} bậc đã đầu tư.)"
+
+msgid "ui.side_tree.preserved_r"
+msgstr "Bảo lưu (Bậc {rank}, đang ngủ): {mods}"
+
+msgid "ui.side_tree.status_active"
+msgstr "Đang kích hoạt"
+
+msgid "ui.side_tree.status_dormant"
+msgstr "Ngủ đông"
+
+msgid "ui.succession.abode_escrow_decline_warn"
+msgstr "Từ chối kế thừa động phủ sẽ khiến động phủ hoang phế và mất toàn bộ linh thảo đang trồng."
+
+msgid "ui.succession.abode_escrow_header"
+msgstr "Động phủ ký gửi: {name} (Phẩm {grade} đời trước)"
+
+msgid "ui.succession.abode_escrow_tip_body"
+msgstr "Chuyển giao động phủ ký gửi cùng linh điền còn sống cho hậu duệ, hoặc từ chối để động phủ hoang phế."
+
+msgid "ui.succession.abode_escrow_tip_title"
+msgstr "Kế thừa Động phủ"
+
+msgid "ui.succession.abode_escrow_waiting"
+msgstr "Động phủ ký gửi: {name} (Phẩm {grade}) — chọn hậu duệ kế thừa để tiếp quản hoặc trùng tu (Tái sinh hoặc kết thúc sẽ khiến động phủ hoang phế)."
+
+msgid "ui.succession.abode_mode_free"
+msgstr "Tiếp quản miễn phí (Phẩm {g}, giảm 1 bậc · 0 linh thạch)"
+
+msgid "ui.succession.abode_mode_reattune_fee"
+msgstr "Trùng tu trận pháp (Giữ Phẩm {g} · Phí 1 mùa: {fee} linh thạch)"
+
+msgid "ui.succession.abode_mode_reattune_generic"
+msgstr "Trùng tu trận pháp (Giữ Phẩm {g} · Phí duy trì 1 mùa)"
+
+msgid "ui.succession.ascension_heirlooms_banner"
+msgstr "Bảo vật Phi Thăng ký gửi ({p0}): kỳ bảo từ đại lễ phi thăng được ưu tiên hàng đầu trong kho gia bảo."
+
+msgid "ui.succession.ascension_heirlooms_waiting"
+msgstr "{p0} bảo vật phi thăng đang chờ chọn trong di sản hậu duệ."
+
+msgid "ui.succession.clear_priority_pins"
+msgstr "Đặt lại ưu tiên"
+
+msgid "ui.succession.estate_escrow_title"
+msgstr "Động phủ ký gửi & Di sản kế thừa"
+
+msgid "ui.succession.estate_heirloom_cap_pill"
+msgstr "Gia bảo: {used}/{cap} (Ưu tiên: {pins})"
+
+msgid "ui.succession.estate_misc_cap_pill"
+msgstr "Vật phẩm phụ: {used}/{cap}"
+
+msgid "ui.succession.estate_purse_pill"
+msgstr "Linh thạch kế thừa: {p0} linh thạch"
+
+msgid "ui.succession.inherit_abode_toggle_off"
+msgstr "Kế thừa Động phủ: TẮT (Bỏ hoang)"
+
+msgid "ui.succession.inherit_abode_toggle_on"
+msgstr "Kế thừa Động phủ: BẬT"
+
+msgid "ui.succession.pin_priority_btn"
+msgstr "Ghim ưu tiên"
+
+msgid "ui.succession.priority_picker_heading"
+msgstr "Chọn ưu tiên di sản — Ghim tối đa {cap} gia bảo để đảm bảo kế thừa:"
+
+msgid "ui.succession.priority_pool_empty"
+msgstr "Không có gia bảo đủ điều kiện kế thừa từ đời trước."
+
+msgid "ui.succession.protected_herbs_heading"
+msgstr "Linh thảo linh điền được bảo vệ ({p0}) — Không chiếm {cap} ô gia bảo"
+
+msgid "ui.succession.protected_herbs_none"
+msgstr "Không có linh thảo linh điền nào được chuyển giao (chưa trồng hoặc đã tắt kế thừa động phủ)."
+
+msgid "ui.succession.rejected_priority_line"
+msgstr "Không thể ưu tiên {id}: {reason}"
+
+msgid "ui.succession.tag_ascension"
+msgstr "Phi Thăng"
+
+msgid "ui.succession.tag_displaced"
+msgstr "Bị thay"
+
+msgid "ui.succession.tag_misc"
+msgstr "Phụ"
+
+msgid "ui.succession.tag_pinned"
+msgstr "Ưu tiên"
+
+msgid "ui.succession.tag_promoted"
+msgstr "Đôn lên"
+
+msgid "ui.succession.tag_selected"
+msgstr "Gia bảo"
+
+msgid "ui.succession.unpin_btn"
+msgstr "Bỏ ghim"
+
+msgid "ui.trib.ascension_bypass_fact"
+msgstr "Tắt Thiên Kiếp · Phi thăng trực tiếp"
+
+msgid "ui.trib.ascension_crucible_waves"
+msgstr "Phi Thăng Kiếp"
+
+msgid "ui.trib.ascension_hero_title"
+msgstr "Phi Thăng Nghi Thức — {p0} ({p1} Đợt Kiếp)"
+
+msgid "ui.trib.ascension_level_gate"
+msgstr "Ngưỡng đỉnh phong: Cấp {cur} / {req} · {status}"
+
+msgid "ui.trib.ascension_locked_lv"
+msgstr "Cần đạt Cấp {req}"
+
+msgid "ui.trib.ascension_panel_heading"
+msgstr "Cửu Thiên Phi Thăng Kiếp & Tĩnh Thất hộ đạo"
+
+msgid "ui.trib.ascension_ready"
+msgstr "Đủ điều kiện Phi Thăng"
+
+msgid "ui.trib.ascension_ritual_title"
+msgstr "Phi Thăng Nghi Thức — Cửu Thiên Phi Thăng Kiếp"
+
+msgid "ui.trib.ascension_tribulation_disabled_note"
+msgstr "Thiên Kiếp chiến đấu đang tắt — Phi Thăng Nghi Thức sẽ trực tiếp bước qua Thiên Môn mà không phải giao chiến."
+
+msgid "ui.trib.ascension_waves_fact"
+msgstr "{p0} Đợt Kiếp · Đỉnh Phong Khảo Nghiệm"
+
+msgid "ui.trib.ascension_waves_summary"
+msgstr "{p0} đợt liên hoàn · {p1} nhịp hồi linh ({p2} cơ bản +{p3} Tĩnh Thất)"
+
+msgid "ui.trib.attempt_ascension_btn"
+msgstr "Khởi động Phi Thăng Nghi Thức"
+
+msgid "ui.trib.attempt_ascension_tip"
+msgstr "Tiến hành Phi Thăng Nghi Thức Cấp 110. Vượt trọn thiên kiếp sẽ phi thăng thượng giới và lưu bảo vật phi thăng cho hậu thế ở chế độ Kế Thừa."
+
+msgid "ui.trib.dao_tam_band_caution"
+msgstr "Đạo tâm: Bất ổn"
+
+msgid "ui.trib.dao_tam_band_critical"
+msgstr "Đạo tâm: Nguy cấp"
+
+msgid "ui.trib.dao_tam_band_fragile"
+msgstr "Đạo tâm: Lung lay"
+
+msgid "ui.trib.dao_tam_band_steady"
+msgstr "Đạo tâm: Vững vàng"
+
+msgid "ui.trib.hp_carry_clarification"
+msgstr "Khí huyết giữ nguyên: Hồi huyết, tái tạo và hút máu bị vô hiệu trong đợt kiếp; khí huyết còn lại chuyển thẳng sang đợt tiếp theo."
+
+msgid "ui.trib.no_heal.cat_art_heal"
+msgstr "Công pháp hồi huyết"
+
+msgid "ui.trib.no_heal.cat_effect"
+msgstr "Hiệu ứng hồi huyết"
+
+msgid "ui.trib.no_heal.cat_leech"
+msgstr "Hút máu"
+
+msgid "ui.trib.no_heal.cat_pill"
+msgstr "Đan dược hồi huyết"
+
+msgid "ui.trib.no_heal.cat_regen"
+msgstr "Hồi huyết tự nhiên"
+
+msgid "ui.trib.no_heal_clean"
+msgstr "Không có nguồn hồi huyết, tái tạo hay hút máu nào bị lãng phí dưới Luật Cấm Hồi Huyết."
+
+msgid "ui.trib.no_heal_panel_title"
+msgstr "Kiểm tra trang bị trước độ kiếp (Luật Cấm Hồi Huyết)"
+
+msgid "ui.trib.no_heal_suppressed_count"
+msgstr "{p0} nguồn hồi huyết / tái tạo / hút máu đang trang bị sẽ BỊ VÔ HIỆU trong mỗi đợt thiên kiếp:"
+
+msgid "ui.trib.omen_checklist_title"
+msgstr "Bảng kiểm điềm báo thiên kiếp"
+
+msgid "ui.trib.qi_recovery_clarification"
+msgstr "Hồi Linh Lực vẫn hoạt động: Hồi linh lực, đan/pháp hồi linh, hộ thuẫn và trận pháp vẫn phát huy bình thường; linh lực hồi {p0} nhịp nghỉ giữa các đợt."
+
+msgid "ui.trib.retire_peacefully_btn"
+msgstr "An nhiên tọa hóa"
+
+msgid "ui.trib.retire_peacefully_fact"
+msgstr "Kết thúc viên mãn · Không độ kiếp"
+
+msgid "ui.trib.retire_peacefully_tip"
+msgstr "Khép lại một đời đỉnh phong Cấp 110 trong thanh thản, không độ Phi Thăng Kiếp và không nhận thưởng nghiệp lực phi thăng."
+
+msgid "ui.trib.retire_peacefully_title"
+msgstr "An nhiên tọa hóa"
+
+msgid "ui.trib.sanctuary_affordable_ok"
+msgstr "Đủ linh thạch"
+
+msgid "ui.trib.sanctuary_label"
+msgstr "Tĩnh Thất hộ đạo"
+
+msgid "ui.trib.sanctuary_none"
+msgstr "Chưa có Tĩnh Thất kỳ quan tại đây (mức chuẩn ×1.00)"
+
+msgid "ui.trib.sanctuary_quote_fee"
+msgstr "×{mult} chuẩn bị · Phí {fee} linh thạch ({status})"
+
+msgid "ui.trib.sanctuary_quote_free"
+msgstr "×{mult} chuẩn bị · Miễn phí (Tĩnh Thất bản địa / bảo trợ)"
+
+msgid "ui.trib.sanctuary_unaffordable"
+msgstr "Không đủ linh thạch — chưa kích hoạt"
+
+msgid "ui.turn.season_cost_instant"
+msgstr "Tức thời"
+
+msgid "ui.turn.season_cost_many"
+msgstr "{n} mùa"
+
+msgid "ui.turn.season_cost_one"
+msgstr "1 mùa"
+
+msgid "ui.turn.travel"
+msgstr "Du hành"
+
+msgid "ui.turn.way_glimpse_choose_first"
+msgstr "Hãy chọn một cảm ngộ Đạo Lộ trước."
+
+msgid "ui.turn.way_glimpse_waiting"
+msgstr "Cảm Ngộ Đạo Lộ"
+
+msgid "ui.way.glimpse.slot_source.live_build"
+msgstr "Khớp Lối đánh hiện tại"
+
+msgid "ui.way.glimpse.slot_source.root_manual"
+msgstr "Tương hợp Linh Căn & Công pháp"
+
+msgid "ui.way.glimpse.slot_source.sect_signature"
+msgstr "Tuyệt học Tông môn"
+
+msgid "ui.way.glimpse.slot_source.wildcard"
+msgstr "Kỳ ngộ Khai phá"
+
+msgid "ui.way.glimpse.slot_source_line"
+msgstr "Nguồn cảm ngộ: {source}"
+
+msgid "ui.way.not_run_badge"
+msgstr "Quy tắc ngoài chiến đấu — chưa kích hoạt"
+
+msgid "ui.way.not_run_short"
+msgstr "Ngoài chiến đấu · chưa kích hoạt"
+
+msgid "ui.way.refund_stones_btn"
+msgstr "Thu hồi ({cost} linh thạch)"
+
+msgid "ui.way.respec_policy_note"
+msgstr "Ô Đạo Lộ là vĩnh viễn; các nút ngọn trong Đạo Lộ có thể thu hồi ({cost} linh thạch hoặc Tẩy Mạch Đan)."
+
+msgid "ui.way.unallocate_avatar_bound"
+msgstr "Đã khóa: Ô Đạo thứ 5 đã gắn kết với đạo đỉnh này."
+
+msgid "ui.way.unallocate_confirm"
+msgstr "Thu hồi {name} (+{pts} điểm)?"
+
+msgid "ui.way.unallocate_hint_pill"
+msgstr "Nút ngọn — thu hồi (+{pts} điểm) với {cost} linh thạch hoặc 1× Tẩy Mạch Đan."
+
+msgid "ui.way.unallocate_hint_stones"
+msgstr "Nút ngọn — thu hồi (+{pts} điểm) với {cost} linh thạch."
+
+msgid "ui.way.unallocate_leaf_btn"
+msgstr "Thu hồi nút ngọn"
+
+msgid "ui.way.unallocate_not_leaf"
+msgstr "Đang nối tới các nút phía sau — hãy thu hồi các nút ngọn bên ngoài trước."
+
+msgid "ui.dao_do.benchmark_running"
+msgstr "Đang chạy thử nghiệm..."
+
+msgid "ui.economy.cycles.enter_tournament_travel_first_tip"
+msgstr "Hãy di chuyển tới {p0} trước khi tham dự đại hội."
+
+msgid "ui.economy.cycles.not_at_venue_fact"
+msgstr "Chưa tới hội trường (đi {p0} mùa)"
+
+msgid "ui.economy.cycles.venue_fallback"
+msgstr "hội trường"
+
+msgid "ui.economy.wonders.travel_btn"
+msgstr "Di chuyển"
+
+msgid "ui.economy.wonders.travel_tip"
+msgstr "Di chuyển tới {p0} để tham quan hoặc bảo trợ kỳ quan này."
+
+msgid "ui.fight.prep.colony_locked_dormant"
+msgstr "Đàn trùng đang ngủ đông, không thể xuất chiến."
+
+msgid "ui.fight.prep.colony_locked_empty"
+msgstr "Đàn trùng đã hết số lượng để xuất chiến."
+
+msgid "ui.fight.prep.colony_locked_heirloom"
+msgstr "Cấp bậc đàn trùng vượt quá giới hạn khống chế của cảnh giới hiện tại."
+
+msgid "ui.fight.prep.colony_locked_not_foreseen"
+msgstr "Chỉ có thể điều chỉnh số lượng đàn trùng khi đã tiên liệu trước trận đấu."
+
+msgid "ui.fight.prep_swarm_deploy_locked"
+msgstr "Không thể điều chỉnh xuất chiến đàn trùng ở cảnh giới hoặc cấp bậc hiện tại."
+
+msgid "ui.fight_hud.hold_pool_empty"
+msgstr "Cạn nguồn"
+
+msgid "ui.fight_hud.hold_pool_empty_full"
+msgstr "Nguồn tài nguyên chiêu thức đã cạn"
+
+msgid "ui.fight_hud.hold_sealed_qi"
+msgstr "Phong linh"
+
+msgid "ui.fight_hud.hold_sealed_qi_full"
+msgstr "Linh lực bị phong ấn"
+
+msgid "ui.formation.guard_cleared"
+msgstr "Đã xóa điều kiện xuất chiêu cho {art_id} (Luôn thi triển)."
+
+msgid "ui.formation.guard_updated"
+msgstr "Đã cập nhật điều kiện xuất chiêu cho {art_id}."
+
+msgid "ui.formation.plain_order_updated"
+msgstr "Đã cập nhật thứ tự ưu tiên Hàng Thường cho {art_id}."
+
+msgid "ui.formation.plain_row"
+msgstr "Hàng thường"
+
+msgid "ui.formation.warn_adj_tag_unmet"
+msgstr "Mắt trận {node}: không có mắt trận mở liền kề nào đặt chiêu {tag}; hiệu quả kề trận chưa kích hoạt."
+
+msgid "ui.formation.warn_adj_tag_unmet_generic"
+msgstr "Mắt trận {node}: không có mắt trận mở liền kề nào thỏa nhãn kề trận; hiệu quả kề trận chưa kích hoạt."
+
+msgid "ui.formation.warn_free_slot_art_ignored"
+msgstr "Mắt trận {node}: phù lục hoặc chiêu thức ô tự do không thể đặt vào mắt trận."
+
+msgid "ui.formation.warn_generic"
+msgstr "Mắt trận {node}: chưa thỏa điều kiện quy tắc trận pháp."
+
+msgid "ui.formation.warn_mod_generic"
+msgstr "hiệu ứng mắt trận"
+
+msgid "ui.formation.warn_phu_bao_feed_ignored"
+msgstr "Mắt trận {node}: mạch truyền hồi chiêu không kích hoạt trên Phù Bảo."
+
+msgid "ui.formation.warn_phu_bao_ignores_mod"
+msgstr "Mắt trận {node}: Phù Bảo bỏ qua phần tăng {stat} (chỉ áp dụng bất lợi và điều kiện kích hoạt)."
+
+msgid "ui.formation.warn_phu_bao_unslotted"
+msgstr "Mắt trận {node}: hiện chưa trang bị Phù Bảo."
+
+msgid "ui.formation.warn_scope_mismatch"
+msgstr "Mắt trận {node}: {art} thiếu nhãn yêu cầu ({tags}); hiệu ứng mắt trận sẽ không áp dụng."
+
+msgid "ui.formation.warn_scope_mismatch_generic"
+msgstr "Mắt trận {node}: {art} không khớp nhãn yêu cầu của mắt trận này; hiệu ứng mắt trận sẽ không áp dụng."
+
+msgid "ui.preflight.blocked_by_error_tip"
+msgstr "Hãy xử lý các điều kiện bị chặn trước khi tiếp tục."
+
+msgid "ui.preflight.blocked_title"
+msgstr "Hành động bị chặn"
+
+msgid "ui.preflight.warn.at_bottleneck"
+msgstr "Đã chạm bình cảnh cảnh giới; tu vi sẽ không tăng thêm cho tới khi đột phá."
+
+msgid "ui.preflight.warn.insufficient_focus_time"
+msgstr "Thời gian còn lại trong mùa ít hơn một nửa, không đủ để bế quan."
+
+msgid "ui.preflight.warn.partial_season_lost"
+msgstr "{time_used_pct}% mùa hiện tại đã được sử dụng và sẽ bị bỏ qua khi thực hiện hành động trọn mùa này."
+
+msgid "ui.preflight.warn.quest_deadline_threatened"
+msgstr "{count} nhiệm vụ đang làm có nguy cơ trễ hạn do hành động kéo dài {seasons} mùa này."
+
+msgid "ui.preflight.warn.retreat_unavailable"
+msgstr "Chưa thể bế quan chờ linh thảo chín."
+
+msgid "ui.preflight.warn.travel_unreachable"
+msgstr "Hiện không có đường tới địa điểm đích."
+
+msgid "ui.preflight.warn.unsafe_seclusion_location"
+msgstr "Bế quan tu luyện đòi hỏi một địa điểm an toàn."
+
+msgid "ui.preflight.warn.upkeep_shortfall"
+msgstr "Chi phí duy trì dự kiến ({projected} linh thạch) vượt quá số linh thạch hiện có ({stones} linh thạch)."
+
+msgid "ui.preflight.warn.watched_auction_conflict"
+msgstr "{count} phiên đấu giá đang theo dõi sẽ diễn ra trong lúc hoặc trước khi kịp tới sau hành động {seasons} mùa này."
+
+msgid "ui.preflight.warn_at_bottleneck"
+msgstr "Đã chạm bình cảnh cảnh giới; tu vi sẽ không tăng thêm cho tới khi đột phá."
+
+msgid "ui.preflight.warn_generic"
+msgstr "Hành động này đang có cảnh báo hoặc xung đột điều kiện."
+
+msgid "ui.preflight.warn_insufficient_focus_time"
+msgstr "Thời gian còn lại trong mùa ít hơn một nửa, không đủ để bế quan."
+
+msgid "ui.preflight.warn_partial_season_lost"
+msgstr "Một phần mùa hiện tại đã trôi qua và sẽ bị bỏ qua khi thực hiện hành động trọn mùa này."
+
+msgid "ui.preflight.warn_quest_deadline_summary"
+msgstr "{count} nhiệm vụ đang làm có nguy cơ trễ hạn do hành động kéo dài {seasons} mùa này."
+
+msgid "ui.preflight.warn_travel_unreachable"
+msgstr "Hiện không có đường tới địa điểm đích."
+
+msgid "ui.preflight.warn_unsafe_seclusion_location"
+msgstr "Bế quan tu luyện đòi hỏi một địa điểm an toàn."
+
+msgid "ui.preflight.warn_watched_auction_summary"
+msgstr "{count} phiên đấu giá đang theo dõi sẽ diễn ra trong lúc hoặc trước khi kịp tới sau hành động {seasons} mùa này."
+
+msgid "ui.quests.deliver_items_instant"
+msgstr "Giao nộp vật phẩm (0 mùa)"
+
+msgid "ui.quests.presence_field"
+msgstr "Tại chỗ"
+
+msgid "ui.quests.presence_field_offsite_tip"
+msgstr "Nhiệm vụ thực địa này phải thực hiện trực tiếp tại {p0}. Hãy di chuyển tới đó trước."
+
+msgid "ui.quests.presence_field_required_fact"
+msgstr "Cần có mặt tại {p0}"
+
+msgid "ui.quests.presence_field_tip"
+msgstr "Nhiệm vụ thực địa: cần có mặt trực tiếp tại {p0}."
+
+msgid "ui.quests.presence_remote"
+msgstr "Từ xa"
+
+msgid "ui.quests.presence_remote_tip"
+msgstr "Nhiệm vụ từ xa: có thể thực hiện ở bất kỳ địa điểm nào."
+
+msgid "ui.quests.target_location"
+msgstr "địa điểm ủy thác"
+
+msgid "ui.quests.unreachable_reason.destination_unknown"
+msgstr "chưa biết đường"
+
+msgid "ui.quests.unreachable_reason.missing_place"
+msgstr "không có địa điểm"
+
+msgid "ui.quests.unreachable_reason.no_origin"
+msgstr "chưa rõ xuất phát"
+
+msgid "ui.quests.unreachable_reason.place_closed"
+msgstr "đang đóng"
+
+msgid "ui.quests.unreachable_reason.unreachable"
+msgstr "không có đường tới"
+
+msgid "ui.rel.adoptable_candidates_heading"
+msgstr "Ứng viên có thể nhận nghĩa tử ({p0})"
+
+msgid "ui.rel.adoptable_candidates_hint"
+msgstr "Đệ tử và cô nhi bản địa đủ điều kiện có thể chính thức nhận làm nghĩa tử (0 mùa)."
+
+msgid "ui.sect.atone_expulsion_stones_btn"
+msgstr "Tạ tội chuộc thân ({p0} linh thạch)"
+
+msgid "ui.sect.contrib_cost_have"
+msgstr "{cost} cống hiến (hiện có {have})"
+
+msgid "ui.sect.have_contrib_stones"
+msgstr "Cống hiến: {cp} · Linh thạch: {lt}"
+
+msgid "ui.sect.lever_dial_stones_title"
+msgstr "2. Điều chỉnh định hướng tông môn ({cp} cống hiến, {lt} linh thạch)"
+
+msgid "ui.sect.lever_petition_stones_title"
+msgstr "3. Thỉnh cầu Thiên Xu Tông trừng phạt ({cp} cống hiến, {lt} linh thạch)"
+
+msgid "ui.sect.lever_vassal_press_free_btn"
+msgstr "Ép cống (Miễn phí)"
+
+msgid "ui.sect.lever_vassal_soothe_stones_btn"
+msgstr "Phủ dụ ({cp} cống hiến · {lt} linh thạch)"
+
+msgid "ui.sect.lever_vassal_stones_title"
+msgstr "1. Sắc lệnh phụ thuộc — Ép cống (Miễn phí) hoặc Phủ dụ ({cp} cống hiến, {lt} linh thạch)"
+
+msgid "ui.sect.reason.admission_refused"
+msgstr "Không đáp ứng điều kiện kế vị của tông môn"
+
+msgid "ui.sect.reason.already_head"
+msgstr "Bạn hiện đã là Tông Chủ"
+
+msgid "ui.sect.reason.contested_seat"
+msgstr "Ngôi vị đang có đối thủ — hãy khiêu chiến đoạt vị"
+
+msgid "ui.sect.reason.head_trial_cooldown"
+msgstr "Tỷ thí đoạt vị đang trong thời gian chờ"
+
+msgid "ui.sect.reason.ineligible"
+msgstr "Chưa đủ điều kiện"
+
+msgid "ui.sect.reason.insufficient_standing"
+msgstr "Thiện cảm tông môn chưa đủ"
+
+msgid "ui.sect.reason.no_open_succession"
+msgstr "Chưa mở kỳ kế vị Tông Chủ"
+
+msgid "ui.sect.reason.realm_too_low"
+msgstr "Cảnh giới tu vi chưa đủ để kế vị Tông Chủ"
+
+msgid "ui.sect.reason.succession_expired"
+msgstr "Thời hạn kế vị Tông Chủ đã qua"
+
+msgid "ui.sect.stipend_fact"
+msgstr "{lt} linh thạch · {cp} cống hiến"
+
+msgid "ui.sect.stones_amount"
+msgstr "{p0} linh thạch"
+
+msgid "ui.sect.study_manual_contrib_btn"
+msgstr "Lĩnh ngộ ({p0} cống hiến)"
+
+msgid "ui.sect.treasury_cost_stones_line"
+msgstr "{cp} cống hiến + {lt} linh thạch"
+
+msgid "ui.sect.vassal_state.defiant"
+msgstr "Phản trắc"
+
+msgid "ui.sect.vassal_state.loyal"
+msgstr "Trung thành"
+
+msgid "ui.sect.vassal_state.restless"
+msgstr "Bất ổn"
+
+msgid "ui.succession.abode_mode_free_stones"
+msgstr "Tiếp quản miễn phí (Phẩm {g}, giảm 1 bậc · 0 linh thạch)"
+
+msgid "ui.succession.abode_mode_free_tip"
+msgstr "Kế thừa Động phủ không tốn linh thạch; phẩm trận pháp giảm 1 bậc còn Phẩm {g}."
+
+msgid "ui.succession.abode_mode_free_title"
+msgstr "Tiếp quản Động phủ miễn phí"
+
+msgid "ui.succession.abode_mode_reattune_stones"
+msgstr "Trùng tu trận pháp (Giữ Phẩm {g} · Phí 1 mùa: {fee} linh thạch)"
+
+msgid "ui.succession.abode_reattune_fee_fact"
+msgstr "Phí 1 mùa: {fee} linh thạch"
+
+msgid "ui.succession.abode_reattune_generic_fact"
+msgstr "Phí duy trì 1 mùa"
+
+msgid "ui.succession.abode_reattune_tip_body"
+msgstr "Trả phí duy trì 1 mùa bằng linh thạch để giữ nguyên Phẩm {g} của động phủ đời trước."
+
+msgid "ui.succession.abode_reattune_tip_title"
+msgstr "Trùng tu trận pháp Động phủ"
+
+msgid "ui.succession.abode_reattune_unaffordable_fact"
+msgstr "Không đủ linh thạch (cần {fee})"
+
+msgid "ui.succession.abode_reattune_unaffordable_tip"
+msgstr "Linh thạch kế thừa của hậu duệ không đủ chi trả phí trùng tu 1 mùa ({fee} linh thạch). Hãy chọn Tiếp quản miễn phí (giảm 1 bậc)."
+
+msgid "ui.succession.estate_purse_stones"
+msgstr "Linh thạch kế thừa: {p0} linh thạch"
+
+msgid "ui.succession.fresh_karma_breakdown_heading"
+msgstr "Nghiệp lực thành tựu mới:"
+
+msgid "ui.succession.karma_src.ascension_clear"
+msgstr "Vượt Phi Thăng Kiếp"
+
+msgid "ui.succession.karma_src.dao_stele_karma_boon"
+msgstr "Ngộ đạo tại Đạo Bi"
+
+msgid "ui.succession.karma_src.great_project_patronage"
+msgstr "Bảo trợ Kỳ Quan"
+
+msgid "ui.succession.karma_src.legendary_quest_clear"
+msgstr "Hoàn thành Truyền Kỳ Ủy Thác"
+
+msgid "ui.succession.karma_src.major_quest_clear"
+msgstr "Hoàn thành Đại Ủy Thác"
+
+msgid "ui.succession.karma_src.na_ht_stage_climb"
+msgstr "Đột phá Tiểu Cảnh Giới cao"
+
+msgid "ui.succession.plot_index"
+msgstr "(Ô đất {n})"
+
+msgid "ui.trib.ascension_alert_summary"
+msgstr "Mở Đài Phi Thăng Kiếp để Độ Phi Thăng Kiếp hoặc chọn An Nhiên Tọa Hóa."
+
+msgid "ui.trib.ascension_alert_title"
+msgstr "Phi Thăng Nghi Thức Cấp {req}"
+
+msgid "ui.trib.ascension_completed_summary"
+msgstr "Bạn đã phi thăng lên Thượng Giới."
+
+msgid "ui.trib.attempt_ascension_tip_lv"
+msgstr "Tiến hành Phi Thăng Nghi Thức Cấp {req}. Vượt trọn thiên kiếp sẽ phi thăng thượng giới và lưu bảo vật phi thăng cho hậu thế ở chế độ Kế Thừa."
+
+msgid "ui.trib.continue_after_ascension_tip"
+msgstr "Tiến tới bảng vinh danh Phi Thăng và kế thừa"
+
+msgid "ui.trib.dao_tam_band_generic"
+msgstr "Đạo tâm: {p0}"
+
+msgid "ui.trib.dao_tam_summary_caution"
+msgstr "Đạo tâm sát ngưỡng ({dt} / mục tiêu {target}) hoặc Tâm Ma cao ({tm} / {warn}) — nên ổn định đạo tâm trước khi độ kiếp."
+
+msgid "ui.trib.dao_tam_summary_caution_short"
+msgstr "Đạo tâm sát ngưỡng — nên ổn định đạo tâm và áp chế Tâm Ma trước khi độ kiếp."
+
+msgid "ui.trib.dao_tam_summary_fragile"
+msgstr "Đạo tâm mong manh ({dt} so với ngưỡng nguy {danger} / mục tiêu {target}) hoặc Tâm Ma nặng ({tm} / {warn}) — đợt Hồn và Tâm Ma sẽ đánh mạnh hơn nhiều."
+
+msgid "ui.trib.dao_tam_summary_fragile_short"
+msgstr "Đạo tâm mong manh — đợt Hồn và Tâm Ma sẽ gây sát thương mạnh hơn nhiều."
+
+msgid "ui.trib.dao_tam_summary_steady"
+msgstr "Đạo tâm vững vàng ({dt} >= {target}) và Tâm Ma lắng dịu ({tm} < {warn}) — kháng hồn và tâm ma đang phát huy."
+
+msgid "ui.trib.dao_tam_summary_steady_short"
+msgstr "Đạo tâm vững vàng — kháng hồn và tâm ma đang phát huy."
+
+msgid "ui.trib.disabled_preflight_note"
+msgstr "Thiên Kiếp chiến đấu đang tắt trong lần chơi này — sẽ không phát sinh đợt giao chiến nào."
+
+msgid "ui.trib.domain_body"
+msgstr "Nhục Thân / Vật Lý"
+
+msgid "ui.trib.domain_lightning"
+msgstr "Lôi Kiếp"
+
+msgid "ui.trib.domain_qi"
+msgstr "Linh Lực / Ngũ Hành"
+
+msgid "ui.trib.domain_realm_barrier"
+msgstr "Thiên Môn Đỉnh Phong Kiếp"
+
+msgid "ui.trib.domain_soul"
+msgstr "Thần Hồn / Tâm Ma"
+
+msgid "ui.trib.no_heal.cat_healing_bonus"
+msgstr "Tăng hiệu quả hồi huyết"
+
+msgid "ui.trib.no_heal.det_art_heal"
+msgstr "Công pháp hồi huyết bị vô hiệu bởi luật cấm hồi huyết trong mỗi đợt thiên kiếp."
+
+msgid "ui.trib.no_heal.det_effect"
+msgstr "Hiệu ứng kích hoạt hồi huyết bị vô hiệu bởi luật cấm hồi huyết trong mỗi đợt thiên kiếp."
+
+msgid "ui.trib.no_heal.det_healing_bonus"
+msgstr "Hiệu ứng tăng hồi huyết không có tác dụng khi luật cấm hồi huyết đang kích hoạt."
+
+msgid "ui.trib.no_heal.det_leech"
+msgstr "Hút máu bị vô hiệu bởi luật cấm hồi huyết trong mỗi đợt thiên kiếp."
+
+msgid "ui.trib.no_heal.det_pill"
+msgstr "Đan dược hồi huyết trên Đai chiến đấu bị vô hiệu bởi luật cấm hồi huyết; hãy đổi sang đan hồi linh, thanh tẩy hoặc hộ hồn."
+
+msgid "ui.trib.no_heal.det_regen"
+msgstr "Hồi huyết tự nhiên bị vô hiệu bởi luật cấm hồi huyết trong mỗi đợt thiên kiếp."
+
+msgid "ui.trib.omen.check_dao_tam_label"
+msgstr "Đạo Tâm & Tâm Ma"
+
+msgid "ui.trib.omen.check_domains_detail"
+msgstr "Các loại kiếp dự kiến: {p0} (hình thái cụ thể vẫn ẩn cho đến khi mỗi đợt bắt đầu)."
+
+msgid "ui.trib.omen.check_domains_label"
+msgstr "Điềm báo Thiên Kiếp ({p0} đợt)"
+
+msgid "ui.trib.omen.check_escape_label"
+msgstr "Kiểm tra Độn Thuật"
+
+msgid "ui.trib.omen.check_escape_ok"
+msgstr "Không trang bị độn thuật."
+
+msgid "ui.trib.omen.check_hp_qi_label"
+msgstr "Khí huyết giữ nguyên & Nhịp hồi linh"
+
+msgid "ui.trib.omen.check_no_heal_label"
+msgstr "Cấm hồi huyết trong đợt kiếp"
+
+msgid "ui.trib.omen.check_no_heal_warn"
+msgstr "{p0} nguồn hồi huyết/tái tạo/hút máu bị vô hiệu; hãy đổi sang hộ thuẫn, trận pháp, thanh tẩy hoặc hồi linh."
+
+msgid "ui.trib.qi_recovery_clarification_sanctuary"
+msgstr "Hồi Linh Lực vẫn hoạt động: Hồi linh lực, đan/pháp hồi linh, hộ thuẫn và trận pháp vẫn phát huy bình thường; linh lực hồi {p0} nhịp nghỉ giữa các đợt ({p1} cơ bản +{p2} Tĩnh Thất)."
+
+msgid "ui.trib.retire_cancel_tip"
+msgstr "Hủy chọn An nhiên tọa hóa."
+
+msgid "ui.trib.retire_confirm_btn"
+msgstr "Xác nhận tọa hóa"
+
+msgid "ui.trib.retire_confirm_prompt"
+msgstr "Điều này sẽ kết thúc vĩnh viễn kiếp này. Xác nhận?"
+
+msgid "ui.trib.retire_peacefully_tip_lv"
+msgstr "Khép lại một đời đỉnh phong Cấp {req} trong thanh thản, không độ Phi Thăng Kiếp và không nhận thưởng nghiệp lực phi thăng."
+
+msgid "ui.trib.sanctuary_quote_stones"
+msgstr "×{mult} chuẩn bị · Phí {fee} linh thạch ({status})"
+
+msgid "ui.trib.wave_domain_numbered"
+msgstr "Đợt {w}: {domain}"
+
+msgid "ui.way.out_of_fight_active_badge"
+msgstr "Quy tắc ngoài chiến đấu — đang kích hoạt"
+
+msgid "ui.discovery.corroborated_false"
+msgstr "{npc} lắc đầu—tin đồn về {clue_label} không khớp ghi chép địa phương và bị gạch bỏ."
+
+msgid "ui.discovery.corroborated_true"
+msgstr "{npc} xác nhận tin đồn về {clue_label} và thu hẹp phạm vi tìm kiếm."
+
+msgid "ui.discovery.discarded_ok"
+msgstr "Đã bỏ tin đồn về {clue_label}."
+
+msgid "ui.discovery.err_already_debunked"
+msgstr "Tin đồn về {clue_label} đã được chứng thực là giả."
+
+msgid "ui.discovery.err_already_found"
+msgstr "Bạn đã phát hiện {clue_label} rồi."
+
+msgid "ui.discovery.err_already_verified"
+msgstr "Tin đồn về {clue_label} đã được xác nhận trước đó."
+
+msgid "ui.discovery.err_clue_not_found"
+msgstr "Không tìm thấy tin đồn này trong danh sách manh mối của bạn."
+
+msgid "ui.discovery.err_contact_hostile"
+msgstr "{npc} quá thù địch nên từ chối xác minh tin đồn cho bạn."
+
+msgid "ui.discovery.err_contact_not_local"
+msgstr "{npc} không ở đây và cũng không am hiểu {region}."
+
+msgid "ui.discovery.err_contact_unavailable"
+msgstr "Người liên hệ này hiện không thể xác minh tin đồn."
+
+msgid "ui.discovery.err_insufficient_linh_thach"
+msgstr "Không đủ Linh Thạch (cần {required_lt}) để hỏi {npc}."
+
+msgid "ui.discovery.err_missing_context"
+msgstr "Thiếu thông tin tin đồn hoặc người liên hệ."
+
+msgid "ui.discovery.err_missing_player_for_fee"
+msgstr "Không thể thanh toán phí xác minh khi thiếu tu sĩ thực hiện."
+
+msgid "ui.discovery.err_no_knowledge"
+msgstr "Thế giới này chưa có ghi chép thám hiểm."
+
+msgid "ui.discovery.err_repeat_witness"
+msgstr "{npc} đã xác minh tin đồn này rồi."
+
+msgid "ui.economy.cycles.enter_tournament_unreachable_tip"
+msgstr "Không thể di chuyển tới {p0} từ vị trí hiện tại để tham dự đại hội này."
+
+msgid "ui.succession.tier_short"
+msgstr "Bậc {t}"
+
+msgid "ui.trib.ascension_victory_body"
+msgstr "Đạo đồ phàm trần viên mãn nơi đỉnh phong thiên địa. Đại lễ Phi Thăng được khắc ghi nơi thượng giới, đồng thời bảo toàn phần thưởng nghiệp lực phi thăng cho dòng tộc."
+
+msgid "ui.trib.ascension_victory_escrow_count"
+msgstr "Ký gửi Chế độ Kế Thừa: {p0} bảo vật Phi Thăng đã được niêm phong vào kho gia bảo cho hậu duệ kế nhiệm."
+
+msgid "ui.trib.ascension_victory_escrow_note"
+msgstr "Ở chế độ Kế Thừa, kỳ bảo Phi Thăng sẽ được ký gửi vào kho gia bảo cho hậu duệ kế nhiệm."
+
+msgid "ui.trib.ascension_victory_headline"
+msgstr "✦ Cửu Thiên Khai Mở! Bạn chính thức Phi Thăng Thượng Giới."
+

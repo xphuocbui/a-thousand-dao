@@ -20,6 +20,21 @@ func _t(key: String, params: Dictionary = {}, ctx: String = "") -> String:
 	return l.t(key, params, ctx) if l != null else key
 
 
+func _tf(key: String, fallback: String, params: Dictionary = {}) -> String:
+	return _tf_loc(_loc(), key, fallback, params)
+
+
+static func _tf_loc(l: Loc, key: String, fallback: String, params: Dictionary = {}) -> String:
+	if l != null:
+		if l.has_key(key):
+			return l.t(key, params)
+		return l.substitute_tokens(fallback, params)
+	var out: String = fallback
+	for k in params:
+		out = out.replace("{%s}" % str(k), str(params[k]))
+	return out
+
+
 func _t_dyn(raw: String) -> String:
 	return HudReadouts.t_dyn(raw, _loc())
 
@@ -29,6 +44,18 @@ signal confirmed(option_id: String)
 signal cancelled
 ## Player toggled an opt-in Travel utility talisman (`suc_dia` or `an_than`) on a Travel focus card.
 signal utility_talisman_toggled(template_id: String, on: bool)
+## Player toggled an opt-in / default-ON retreat wake preference (`quest_deadline`, `watched_auction`,
+## `upkeep_shortfall`, `heart_demon`, `open_secret_realm`, `ripe_herb`) on a Seclusion / Retreat card.
+signal retreat_wake_pref_toggled(pref_key: String, enabled: bool)
+
+const RETREAT_WAKE_PREF_SPECS := [
+	["quest_deadline", "ui.focus.wake_pref.quest_deadline", "Quest deadlines"],
+	["watched_auction", "ui.focus.wake_pref.watched_auction", "Watched auctions"],
+	["upkeep_shortfall", "ui.focus.wake_pref.upkeep_shortfall", "Upkeep shortfall"],
+	["heart_demon", "ui.focus.wake_pref.heart_demon", "Heart demon risk"],
+	["open_secret_realm", "ui.focus.wake_pref.open_secret_realm", "Secret realm opens"],
+	["ripe_herb", "ui.focus.wake_pref.ripe_herb", "Spirit herbs ripen"],
+]
 
 const SCRIM_COLOR := Color(0.04, 0.02, 0.01, 0.60)
 const AMBER_WARN_BG := Color("#F2E4C4")
@@ -396,6 +423,16 @@ func update_option_preview(option_id: String, updated_opt: Dictionary) -> bool:
 		content.add_child(flow)
 		if insert_at >= 0 and insert_at < content.get_child_count():
 			content.move_child(flow, insert_at)
+	var old_secl: Node = content.get_node_or_null("SeclusionDetailsBox")
+	var secl_insert_at: int = -1
+	if old_secl != null:
+		secl_insert_at = old_secl.get_index()
+		content.remove_child(old_secl)
+		old_secl.queue_free()
+	if _should_show_seclusion_details(merged):
+		var new_secl: Control = _build_seclusion_details_block(merged, content, enabled)
+		if new_secl != null and secl_insert_at >= 0 and secl_insert_at < content.get_child_count():
+			content.move_child(new_secl, secl_insert_at)
 	var old_reason: Node = content.get_node_or_null("OptionReasonRow")
 	if enabled:
 		if old_reason != null:
@@ -696,6 +733,8 @@ func _build_option_card(o: Dictionary, id: String, enabled: bool, is_current: bo
 		_build_travel_talismans_block(o.get("travel_talismans") as Dictionary, col, enabled)
 	if o.get("retreat_preview") is Dictionary and not (o.get("retreat_preview") as Dictionary).is_empty():
 		_build_retreat_preview_block(o.get("retreat_preview") as Dictionary, col)
+	if _should_show_seclusion_details(o):
+		_build_seclusion_details_block(o, col, enabled)
 	return {"card": card, "content": col, "button": btn}
 
 
@@ -761,6 +800,236 @@ func _build_retreat_preview_block(rp: Dictionary, parent: Control) -> void:
 		}
 	)
 	parent.add_child(panel)
+
+
+static func _should_show_seclusion_details(o: Dictionary) -> bool:
+	var oid: String = str(o.get("id", ""))
+	if oid == TurnController.FOCUS_CLOSED_DOOR or oid == TurnController.FOCUS_RETREAT_UNTIL_RIPE:
+		return (
+			(o.get("expected_gain") is Dictionary and not (o.get("expected_gain") as Dictionary).is_empty())
+			or (o.get("projected_upkeep") is Dictionary and not (o.get("projected_upkeep") as Dictionary).is_empty())
+			or (o.get("cost") is Dictionary and not (o.get("cost") as Dictionary).is_empty())
+			or (o.get("threatened_quests") is Array and not (o.get("threatened_quests") as Array).is_empty())
+			or (o.get("retreat_wake_prefs") is Dictionary and not (o.get("retreat_wake_prefs") as Dictionary).is_empty())
+		)
+	var tq_v: Variant = o.get("threatened_quests", null)
+	if tq_v is Array and not (tq_v as Array).is_empty():
+		return true
+	var eg_v: Variant = o.get("expected_gain", null)
+	if eg_v is Dictionary and Array((eg_v as Dictionary).get("threatened_quests", [])).size() > 0:
+		return true
+	return false
+
+
+## Renders live Seclusion details: gross vs retained Tu Vi through expected bottleneck stop,
+## 6-stream Projected Upkeep breakdown, Threatened Quest Deadlines, and interactive wake preferences.
+func _build_seclusion_details_block(o: Dictionary, parent: Control, card_enabled: bool) -> Control:
+	var box := _UI.vbox(parent, 5, "SeclusionDetailsBox", true)
+	var oid: String = str(o.get("id", ""))
+	var eg: Dictionary = Dictionary(o.get("expected_gain", {})) if o.get("expected_gain") is Dictionary else {}
+	var cost_d: Dictionary = Dictionary(o.get("cost", {})) if o.get("cost") is Dictionary else {}
+	var upkeep: Dictionary = (
+		Dictionary(o.get("projected_upkeep", {}))
+		if (o.get("projected_upkeep") is Dictionary and not (o.get("projected_upkeep") as Dictionary).is_empty())
+		else Dictionary(cost_d.get("upkeep_breakdown", {}))
+	)
+	var tq_raw: Array = []
+	if o.get("threatened_quests") is Array and not (o.get("threatened_quests") as Array).is_empty():
+		tq_raw = Array(o.get("threatened_quests", []))
+	elif eg.get("threatened_quests") is Array:
+		tq_raw = Array(eg.get("threatened_quests", []))
+
+	# 1. Gross vs Retained Tu Vi progress line (ClosedDoor).
+	if oid == TurnController.FOCUS_CLOSED_DOOR and not eg.is_empty():
+		var gross_v: float = float(eg.get("gross_tu_vi", eg.get("min", 0.0)))
+		var ret_v: float = float(eg.get("retained_tu_vi", eg.get("min", 0.0)))
+		var disc_v: float = float(eg.get("discarded_tu_vi", maxf(0.0, gross_v - ret_v)))
+		var stop_s: int = int(eg.get("expected_stop_seasons", eg.get("seasons", 0)))
+		var plan_s: int = int(eg.get("planned_seasons", eg.get("seasons", 0)))
+		var stops_bn: bool = bool(eg.get("stops_at_bottleneck", false))
+		var prog_panel := _UI.panel(
+			box, Illustrated.box(Color("#EDE3C7"), Color(Illustrated.BRASS_DIM, 0.78), 1, 5.0, 2), "SeclusionProgressBox"
+		)
+		var prog_row := _UI.hbox(prog_panel, 5, "SeclusionProgressRow", true)
+		prog_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var tv_tex: Texture2D = UiSymbols.tex("tu_vi")
+		if tv_tex != null:
+			var tv_ic := _UI.tex_rect(prog_row, tv_tex, Vector2(15, 15))
+			tv_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			tv_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var ret_s: String = _fmt_qty(ret_v)
+		var gross_s: String = _fmt_qty(gross_v)
+		var prog_txt: String = ""
+		if stops_bn and disc_v > 0.05:
+			prog_txt = _tf(
+				"ui.focus.seclusion_progress_bottleneck_overflow",
+				"Retained +{retained} Tu Vi (Gross +{gross}, expected bottleneck stop at {stop}s, {overflow} overflow)",
+				{"retained": ret_s, "gross": gross_s, "stop": stop_s, "overflow": _fmt_qty(disc_v)}
+			)
+		elif stops_bn:
+			prog_txt = _tf(
+				"ui.focus.seclusion_progress_bottleneck",
+				"Retained +{retained} Tu Vi (Gross +{gross}, expected bottleneck stop at {stop}s)",
+				{"retained": ret_s, "gross": gross_s, "stop": stop_s}
+			)
+		else:
+			prog_txt = _tf(
+				"ui.focus.seclusion_progress_full",
+				"Retained +{retained} Tu Vi (Gross +{gross} across {seasons} seasons)",
+				{"retained": ret_s, "gross": gross_s, "seasons": maxi(1, plan_s)}
+			)
+		var prog_lbl := _UI.wlbl(prog_row, prog_txt, 12, TONE_JADE if ret_v > 0.0 else TONE_INK, &"", "SeclusionProgressLabel", true)
+		prog_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	# 2. 6-Stream Projected Upkeep projection (explicitly labeled Projected Upkeep, never Cost).
+	var total_upkeep: int = int(upkeep.get("total", cost_d.get("linh_thach", 0)))
+	var shortfall_lt: int = int(eg.get("upkeep_shortfall", 0))
+	if oid in [TurnController.FOCUS_CLOSED_DOOR, TurnController.FOCUS_RETREAT_UNTIL_RIPE] and (not upkeep.is_empty() or total_upkeep > 0):
+		var up_panel := _UI.panel(
+			box,
+			Illustrated.box(
+				AMBER_WARN_BG if shortfall_lt > 0 else Color("#EDE3C7"),
+				TONE_CINNABAR if shortfall_lt > 0 else Color(Illustrated.BRASS_DIM, 0.78),
+				1,
+				5.0,
+				2
+			),
+			"SeclusionUpkeepBox"
+		)
+		var up_col := _UI.vbox(up_panel, 3, "SeclusionUpkeepCol", true)
+		var up_hdr := _UI.hbox(up_col, 5, "SeclusionUpkeepHeader", true)
+		up_hdr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var lt_tex: Texture2D = UiSymbols.tex("linh_thach")
+		if lt_tex != null:
+			var lt_ic := _UI.tex_rect(up_hdr, lt_tex, Vector2(15, 15))
+			lt_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			lt_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var total_str: String = HudReadouts.stones_text(float(total_upkeep), _loc())
+		var hdr_txt: String = _tf(
+			"ui.focus.projected_upkeep_header",
+			"Projected Upkeep: {total} LT",
+			{"total": total_str}
+		)
+		if shortfall_lt > 0:
+			hdr_txt += " · " + _tf(
+				"ui.focus.upkeep_shortfall_inline",
+				"Shortfall {shortfall} LT",
+				{"shortfall": HudReadouts.stones_text(float(shortfall_lt), _loc())}
+			)
+		var up_title := _UI.wlbl(
+			up_hdr, hdr_txt, 12, TONE_CINNABAR if shortfall_lt > 0 else TONE_GILT, &"RowLabel", "SeclusionUpkeepTitle", true
+		)
+		up_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		# Break out all 6 upkeep streams cleanly (Residence, Abode, Works/GP, Formations, Beasts, Colonies).
+		var col_lt: int = int(upkeep.get("colonies", 0))
+		var beasts_raw: int = int(upkeep.get("beasts", 0))
+		var beasts_only: int = maxi(0, beasts_raw - col_lt) if upkeep.has("colonies") else beasts_raw
+		var stream_specs: Array = [
+			["ui.focus.upkeep_stream.residence", "Residence", int(upkeep.get("residence", 0))],
+			["ui.focus.upkeep_stream.abode", "Abode", int(upkeep.get("abode", 0))],
+			["ui.focus.upkeep_stream.works", "Works & GP", int(upkeep.get("works", 0))],
+			["ui.focus.upkeep_stream.formations", "Formations", int(upkeep.get("formations", 0))],
+			["ui.focus.upkeep_stream.beasts", "Beasts", beasts_only],
+			["ui.focus.upkeep_stream.colonies", "Colonies", col_lt],
+		]
+		var stream_parts: PackedStringArray = PackedStringArray()
+		for sp in stream_specs:
+			var sv: int = int(sp[2])
+			var slbl: String = _tf(str(sp[0]), str(sp[1]))
+			stream_parts.append("%s %s" % [slbl, HudReadouts.stones_text(float(sv), _loc())])
+		var streams_lbl := _UI.wlbl(
+			up_col, " · ".join(stream_parts), 11, Color(TONE_INK, 0.86), &"", "SeclusionUpkeepStreams", true
+		)
+		streams_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	# 3. Threatened Quest Deadlines warning box.
+	if not tq_raw.is_empty():
+		var tq_panel := _UI.panel(
+			box, Illustrated.box(AMBER_WARN_BG, AMBER_WARN_BORDER, 1, 5.0, 2), "SeclusionThreatenedQuestsBox"
+		)
+		var tq_col := _UI.vbox(tq_panel, 2, "ThreatenedQuestsCol", true)
+		var tq_hdr := _UI.hbox(tq_col, 5, "ThreatenedQuestsHeader", true)
+		tq_hdr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var w_tex: Texture2D = UiSymbols.tex("status_warn")
+		if w_tex != null:
+			var w_ic := _UI.tex_rect(tq_hdr, w_tex, Vector2(15, 15))
+			w_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			w_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_UI.wlbl(
+			tq_hdr,
+			_tf(
+				"ui.focus.threatened_quests_heading",
+				"Threatened Quest Deadlines ({n})",
+				{"n": tq_raw.size()}
+			),
+			12,
+			TONE_CINNABAR,
+			&"RowLabel",
+			"ThreatenedQuestsTitle",
+			true
+		)
+		for raw_q in tq_raw:
+			if not (raw_q is Dictionary):
+				continue
+			var qd: Dictionary = raw_q as Dictionary
+			var qname: String = str(qd.get("name", qd.get("id", "")))
+			var s_left: int = int(qd.get("seasons_left", 0))
+			var exp_now: bool = bool(qd.get("expires_during_run", qd.get("expires_during_action", false)))
+			var q_line: String = _tf(
+				"ui.focus.threatened_quest_item_expires" if exp_now else "ui.focus.threatened_quest_item_slack",
+				"{name} ({seasons}s left — expires during retreat)" if exp_now else "{name} ({seasons}s left — tight slack)",
+				{"name": qname, "seasons": s_left}
+			)
+			_UI.wlbl(tq_col, "• " + q_line, 11, AMBER_WARN_INK, &"", "", true)
+
+	# 4. Interactive Retreat Wake Preferences checkboxes.
+	if o.get("retreat_wake_prefs") is Dictionary and not (o.get("retreat_wake_prefs") as Dictionary).is_empty():
+		var wake_prefs: Dictionary = Dictionary(o.get("retreat_wake_prefs", {}))
+		var wake_panel := _UI.panel(
+			box, Illustrated.box(Color("#EDE3C7"), Color(Illustrated.BRASS_DIM, 0.72), 1, 5.0, 2), "SeclusionWakePrefsBox"
+		)
+		var wake_col := _UI.vbox(wake_panel, 3, "WakePrefsCol", true)
+		_UI.lbl(
+			wake_col,
+			_tf("ui.focus.wake_prefs_heading", "Wake & Pause Conditions"),
+			11,
+			TONE_GILT,
+			false,
+			&"RowLabel",
+			"WakePrefsHeader"
+		)
+		var wake_flow := _UI.hflow(wake_col, 8, 2, "WakePrefsFlow")
+		wake_flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		for spec in RETREAT_WAKE_PREF_SPECS:
+			var pkey: String = str(spec[0])
+			var plbl: String = _tf(str(spec[1]), str(spec[2]))
+			var cb := CheckBox.new()
+			cb.name = "WakePref_" + pkey
+			cb.text = plbl
+			cb.button_pressed = bool(wake_prefs.get(pkey, false))
+			cb.disabled = not card_enabled
+			_UI.ctl(cb, {"fs": 11, "fc": TONE_INK})
+			cb.add_theme_color_override(&"font_hover_color", TONE_INK)
+			cb.add_theme_color_override(&"font_pressed_color", TONE_INK)
+			cb.add_theme_color_override(&"font_hover_pressed_color", TONE_INK)
+			cb.add_theme_color_override(&"font_focus_color", TONE_INK)
+			cb.add_theme_color_override(&"font_disabled_color", RosewoodTheme.DISABLED_PAPER_INK)
+			cb.accessibility_name = plbl
+			cb.toggled.connect(func(on: bool): retreat_wake_pref_toggled.emit(pkey, on))
+			wake_flow.add_child(cb)
+		_UI.wlbl(
+			wake_col,
+			_tf(
+				"ui.focus.wake_prefs_always_note",
+				"Bottleneck stops and companion alerts always pause seclusion automatically."
+			),
+			11,
+			Color(TONE_INK, 0.76),
+			&"",
+			"WakePrefsAlwaysNote",
+			true
+		)
+	return box
 
 
 ## Renders opt-in (`OFF` default) `suc_dia` / `an_than` Travel utility talisman toggles, live route time/hazard
@@ -1390,6 +1659,111 @@ static func _option_deltas(o: Dictionary, enabled: bool, loc_override: Loc = nul
 	var has_gain_chip: bool = false
 	var has_time_chip: bool = false
 	var has_risk_chip: bool = false
+	var has_upkeep_chip: bool = false
+	var eg_live: Dictionary = Dictionary(o.get("expected_gain", {})) if o.get("expected_gain") is Dictionary else {}
+	var cost_live: Dictionary = Dictionary(o.get("cost", {})) if o.get("cost") is Dictionary else {}
+	var tq_live: Array = (
+		Array(o.get("threatened_quests", []))
+		if (o.get("threatened_quests") is Array and not (o.get("threatened_quests") as Array).is_empty())
+		else (Array(eg_live.get("threatened_quests", [])) if eg_live.get("threatened_quests") is Array else [])
+	)
+	var opt_id_live: String = str(o.get("id", ""))
+	if enabled and not eg_live.is_empty():
+		if opt_id_live == TurnController.FOCUS_CLOSED_DOOR:
+			var ret_tv: float = float(eg_live.get("retained_tu_vi", eg_live.get("min", 0.0)))
+			var gross_tv: float = float(eg_live.get("gross_tu_vi", ret_tv))
+			if ret_tv > 0.0 or gross_tv > 0.0:
+				var tv_txt: String = (
+					_tf_loc(
+						l,
+						"ui.focus.tu_vi_retained_vs_gross",
+						"Retained +{retained} / Gross +{gross} Tu Vi",
+						{"retained": _fmt_qty(ret_tv), "gross": _fmt_qty(gross_tv)}
+					)
+					if (bool(eg_live.get("stops_at_bottleneck", false)) and gross_tv > ret_tv + 0.05)
+					else _tf_loc(l, "ui.focus.tu_vi_gain_plain", "+{val} Tu Vi", {"val": _fmt_qty(ret_tv)})
+				)
+				out.append({"text": tv_txt, "tone": "jade", "icon": "tu_vi"})
+				has_gain_chip = true
+			if bool(eg_live.get("stops_at_bottleneck", false)) and int(eg_live.get("expected_stop_seasons", 0)) > 0:
+				out.append(
+					{
+						"text": _tf_loc(
+							l,
+							"ui.focus.stops_bottleneck_seasons",
+							"Stops ~{n}s (bottleneck)",
+							{"n": int(eg_live.get("expected_stop_seasons", 0))}
+						),
+						"tone": "gilt",
+						"icon": "sym_time",
+					}
+				)
+		elif opt_id_live == TurnController.FOCUS_CULTIVATE and float(eg_live.get("min", 0.0)) > 0.0:
+			out.append(
+				{
+					"text": _tf_loc(
+						l,
+						"ui.focus.tu_vi_per_season_plain",
+						"+{val} Tu Vi/season",
+						{"val": _fmt_qty(float(eg_live.get("min", 0.0)))}
+					),
+					"tone": "jade",
+					"icon": "tu_vi",
+				}
+			)
+			has_gain_chip = true
+		elif opt_id_live in [TurnController.FOCUS_EXPLORE, TurnController.FOCUS_MISSION] and int(eg_live.get("linh_thach_max", 0)) > 0:
+			var lt_lo: int = int(eg_live.get("linh_thach_min", 0))
+			var lt_hi: int = int(eg_live.get("linh_thach_max", 0))
+			var lt_txt: String = (
+				("+%d–%d LT" % [lt_lo, lt_hi]) if lt_lo != lt_hi else ("+%d LT" % lt_hi)
+			)
+			out.append({"text": lt_txt, "tone": "jade", "icon": "linh_thach"})
+			has_gain_chip = true
+		elif opt_id_live.begins_with(TurnController.FOCUS_TRAVEL) and eg_live.has("journey_risk"):
+			var jr_pct: float = clampf(float(eg_live.get("journey_risk", 0.0)) * 100.0, 0.0, 100.0)
+			var jr_tone: String = "cinnabar" if jr_pct >= 35.0 else ("gilt" if jr_pct >= 15.0 else "jade")
+			var jr_ic: String = "status_warn" if jr_pct >= 15.0 else "status_shield"
+			out.append(
+				{
+					"text": _tf_loc(l, "ui.focus.ambush_risk_pct", "Ambush risk {pct}%", {"pct": roundi(jr_pct)}),
+					"tone": jr_tone,
+					"icon": jr_ic,
+				}
+			)
+			has_risk_chip = true
+	var proj_up_lt: int = int(
+		Dictionary(o.get("projected_upkeep", {})).get("total", cost_live.get("linh_thach", 0))
+	)
+	if enabled and proj_up_lt > 0 and opt_id_live in [TurnController.FOCUS_CLOSED_DOOR, TurnController.FOCUS_RETREAT_UNTIL_RIPE]:
+		var short_lt: int = int(eg_live.get("upkeep_shortfall", 0))
+		out.append(
+			{
+				"text": _tf_loc(
+					l,
+					"ui.focus.projected_upkeep_lt",
+					"Projected upkeep: {lt} LT",
+					{"lt": HudReadouts.stones_text(float(proj_up_lt), l)}
+				),
+				"tone": "cinnabar" if short_lt > 0 else "gilt",
+				"icon": "linh_thach",
+			}
+		)
+		has_upkeep_chip = true
+	if enabled and not tq_live.is_empty():
+		out.append(
+			{
+				"text": _tf_loc(
+					l,
+					"ui.focus.threatened_quests_chip",
+					"{n} threatened quest(s)",
+					{"n": tq_live.size()}
+				),
+				"tone": "cinnabar",
+				"icon": "status_warn",
+			}
+		)
+	var _unused_up: bool = has_upkeep_chip
 	for spec in [["gain", "jade"], ["yield", "jade"], ["seasons", "gilt"], ["duration", "gilt"], ["lifespan", "gilt"], ["risk", "cinnabar"]]:
 		var k: String = spec[0]
 		var raw_v: Variant = o.get(k, "")

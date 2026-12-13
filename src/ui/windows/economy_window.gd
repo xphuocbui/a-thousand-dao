@@ -15,7 +15,7 @@ signal tab_selected(tab_id: String)
 ## Emitted when desired layout width changes.
 signal preferred_width_changed
 
-const TABS := ["goods", "markets"]
+const TABS := ["goods", "markets", "arbitrage", "auctions", "wonders"]
 const KIND_FILTERS := [
 	["all", "All", ""],
 	["herb", "Herbs", "res://assets/icons/trade_goods/class_herb1.png"],
@@ -161,11 +161,59 @@ func hide_empty_bar() -> bool:
 	return true
 
 
+## Enriches a [method GameQuery.economy_view] snapshot with Wave B Realized Net Arbitrage
+## ([method GameQuery.net_arbitrage_view]), Continental Auctions ([method GameQuery.continental_auctions_view]),
+## Great Wonders Ledger ([method GameQuery.great_wonders_ledger]), and Active Evergreen Cycles
+## ([method GameQuery.active_evergreen_cycles]) without mutating the source dictionary.
+static func enrich_from_wave_b(
+	econ_view: Dictionary,
+	net_arb: Dictionary = {},
+	cont_auctions: Dictionary = {},
+	wonders_ledger: Dictionary = {},
+	evergreen_cycles: Array = []
+) -> Dictionary:
+	var out: Dictionary = econ_view.duplicate(true)
+	if not net_arb.is_empty():
+		out["net_arbitrage"] = net_arb.duplicate(true)
+	if not cont_auctions.is_empty():
+		out["continental_auctions"] = cont_auctions.duplicate(true)
+	if not wonders_ledger.is_empty():
+		out["great_wonders"] = wonders_ledger.duplicate(true)
+	if not evergreen_cycles.is_empty():
+		out["evergreen_cycles"] = evergreen_cycles.duplicate(true)
+	return out
+
+
+func _t_or(key: String, en_fallback: String, vi_fallback: String, params: Dictionary = {}) -> String:
+	var l: Loc = _loc()
+	if l != null:
+		if key != "" and l.has_key(key):
+			return l.t(key, params)
+		var code: String = l.active_locale()
+		var base: String = vi_fallback if code == "vi" else en_fallback
+		if code == Loc.PSEUDO_LOCALE:
+			base = l.pseudo_transform(base)
+		return l.substitute_tokens(base, params)
+	var out: String = en_fallback
+	for pk in params:
+		out = out.replace("{%s}" % str(pk), str(params[pk]))
+	return out
+
+
 ## Localized title for the World Economy ledger with active tab and current year.
 func window_title(v: Dictionary) -> String:
 	if bool(v.get("gone", false)):
 		return _t("ui.economy.title_ledger")
-	var tab_lbl: String = _t("ui.economy.tab.goods") if _tab == "goods" else _t("ui.economy.tab.markets")
+	var tab_lbl: String = _t("ui.economy.tab.goods")
+	match _tab:
+		"markets":
+			tab_lbl = _t("ui.economy.tab.markets")
+		"arbitrage":
+			tab_lbl = _t_or("ui.economy.tab.arbitrage", "Net Arbitrage", "Chênh lệch thực")
+		"auctions":
+			tab_lbl = _t_or("ui.economy.tab.auctions", "Auctions", "Đấu giá")
+		"wonders":
+			tab_lbl = _t_or("ui.economy.tab.wonders", "Wonders & Cycles", "Kỳ quan & Chu kỳ")
 	var yr: int = int(v.get("year", 0))
 	if yr > 0:
 		return _t(
@@ -453,6 +501,12 @@ func _apply_focus_state(target: String, sub: String, v: Dictionary) -> void:
 		if sub != "" and (known_markets.has(sub) or sub.begins_with("mk:")):
 			_focused_market_id = sub
 		return
+	if target in ["arbitrage", "auctions", "wonders"]:
+		_tab = target
+		return
+	if target == "cycles":
+		_tab = "wonders"
+		return
 	if known_markets.has(target) or target.begins_with("mk:"):
 		_focused_market_id = target
 		var sub_clean: String = sub.trim_prefix("good:").strip_edges()
@@ -595,11 +649,20 @@ func _build() -> void:
 	side.add_theme_constant_override(&"separation", 4 if compact else 6)
 	_build_summary_strip(v)
 	_build_tab_bar(v)
-	if _tab == "goods":
-		_build_goods_toolbar()
-		_build_goods_tab(v)
-	else:
-		_build_markets_tab(v)
+	match _tab:
+		"goods":
+			_build_goods_toolbar()
+			_build_goods_tab(v)
+		"markets":
+			_build_markets_tab(v)
+		"arbitrage":
+			_build_arbitrage_tab(v)
+		"auctions":
+			_build_continental_auctions_tab(v)
+		"wonders":
+			_build_wonders_and_cycles_tab(v)
+		_:
+			_build_markets_tab(v)
 
 
 func _build_summary_strip(v: Dictionary) -> void:
@@ -792,6 +855,16 @@ func _build_tab_bar(v: Dictionary) -> void:
 		mkt_ic = _resolve_good_icon("", "", "res://assets/icons/trade_goods/class_special1.png", "special1")
 	var g_lbl: String = _t("ui.economy.tab.goods_count", {"n": _fmt_int(g_count)})
 	var m_lbl: String = _t("ui.economy.tab.markets_count", {"n": _fmt_int(m_count)})
+	var arb_d: Dictionary = Dictionary(v.get("net_arbitrage", {}))
+	var arb_n: int = int(arb_d.get("profitable_count", Array(arb_d.get("routes", [])).size()))
+	var auc_d: Dictionary = Dictionary(v.get("continental_auctions", {}))
+	var auc_n: int = int(auc_d.get("total", Array(auc_d.get("auctions", [])).size()))
+	var wnd_d: Dictionary = Dictionary(v.get("great_wonders", {}))
+	var wnd_n: int = int(wnd_d.get("total", Array(wnd_d.get("wonders", [])).size()))
+	var cyc_n: int = Array(v.get("evergreen_cycles", [])).size()
+	var arb_lbl: String = _t_or("ui.economy.tab.arbitrage_count", "Arbitrage ({n})", "Chênh lệch ({n})", {"n": _fmt_int(arb_n)})
+	var auc_lbl: String = _t_or("ui.economy.tab.auctions_count", "Auctions ({n})", "Đấu giá ({n})", {"n": _fmt_int(auc_n)})
+	var wnd_lbl: String = _t_or("ui.economy.tab.wonders_count", "Wonders ({n})", "Kỳ quan ({n})", {"n": _fmt_int(wnd_n + cyc_n)})
 	var tab_defs: Array = [
 		{
 			"id": "goods",
@@ -809,6 +882,39 @@ func _build_tab_bar(v: Dictionary) -> void:
 			"tip": {"title": m_lbl, "summary": _t("ui.economy.tab.markets_tip")},
 			"a11y": m_lbl,
 		},
+		{
+			"id": "arbitrage",
+			"name": "Tab_arbitrage",
+			"label": arb_lbl,
+			"icon": UiSymbols.tex("lt"),
+			"tip": {
+				"title": arb_lbl,
+				"summary": _t_or("ui.economy.tab.arbitrage_tip", "Realized net trade routes after tariffs, slippage, wallet, and cargo limits.", "Tuyến giao thương có lãi thực sau thuế, trượt giá, ngân quỹ và sức chứa."),
+			},
+			"a11y": arb_lbl,
+		},
+		{
+			"id": "auctions",
+			"name": "Tab_auctions",
+			"label": auc_lbl,
+			"icon": UiSymbols.tex("sym_reward"),
+			"tip": {
+				"title": auc_lbl,
+				"summary": _t_or("ui.economy.tab.auctions_tip", "Continental auction schedule, travel arrival windows, and watch list.", "Lịch đấu giá toàn đại lục, thời gian di chuyển và danh sách theo dõi."),
+			},
+			"a11y": auc_lbl,
+		},
+		{
+			"id": "wonders",
+			"name": "Tab_wonders",
+			"label": wnd_lbl,
+			"icon": UiSymbols.tex("prov_dev"),
+			"tip": {
+				"title": wnd_lbl,
+				"summary": _t_or("ui.economy.tab.wonders_tip", "Great Wonders ledger and active Evergreen World Cycles.", "Sổ kỳ quan đại lục và các chu kỳ thế giới đang diễn ra."),
+			},
+			"a11y": wnd_lbl,
+		},
 	]
 	var strip: Control = _UI.tab_strip(header, tab_defs, _tab, set_tab, compact)
 	strip.name = "TabBar"
@@ -816,7 +922,7 @@ func _build_tab_bar(v: Dictionary) -> void:
 	for tid_k in btn_map:
 		var b: Button = btn_map[tid_k] as Button
 		if b != null:
-			b.custom_minimum_size = Vector2(132.0 if compact else 140.0, 28.0 if compact else 32.0)
+			b.custom_minimum_size = Vector2(104.0 if compact else 118.0, 28.0 if compact else 32.0)
 			b.add_theme_color_override(&"font_pressed_color", Color("#FFF4DB"))
 			b.add_theme_color_override(&"font_hover_pressed_color", Color("#FFF4DB"))
 			_tab_buttons[str(tid_k)] = b
@@ -2572,3 +2678,622 @@ static func sample_view() -> Dictionary:
 		"markets": sample_markets,
 		"classes": sample_classes
 	}
+
+
+func _build_arbitrage_tab(v: Dictionary) -> void:
+	var arb: Dictionary = Dictionary(v.get("net_arbitrage", {}))
+	var ground: VBoxContainer = Illustrated.ground(body, 6)
+	var exec_routes: Array = Array(arb.get("routes", []))
+	var hyp_routes: Array = Array(arb.get("hypothetical_routes", []))
+	var prof_n: int = int(arb.get("profitable_count", exec_routes.size()))
+	var hyp_n: int = int(arb.get("hypothetical_count", hyp_routes.size()))
+
+	var exec_box: VBoxContainer = section_in(
+		ground,
+		"net_arbitrage_exec",
+		_t_or(
+			"ui.economy.arb.executable_heading",
+			"Realized Net Arbitrage Routes ({n} Executable)",
+			"Tuyến chênh lệch thực có thể chạy ({n} tuyến)",
+			{"n": _fmt_int(prof_n)}
+		),
+		true,
+		"lt"
+	)
+	exec_box.name = "ExecutableArbitrageSection"
+	_UI.wlbl(
+		exec_box,
+		_t_or(
+			"ui.economy.arb.formula_note",
+			"Profits include buy/sell spreads, destination tariffs, incremental slippage, pool liquidity, your purse, and free cargo capacity.",
+			"Lợi nhuận thực đã trừ chênh lệch mua/bán, thuế cửa khẩu, trượt giá từng đơn vị, quỹ tiền địa phương, túi tiền và sức chứa còn trống."
+		),
+		12 if compact else 13,
+		Color(Illustrated.INK, 0.82),
+		&"",
+		"ArbitrageFormulaNote",
+		true
+	)
+	if exec_routes.is_empty():
+		var none_l := _paper_label(
+			_t_or(
+				"ui.economy.arb.no_executable_routes",
+				"No executable net-profitable arbitrage routes right now.",
+				"Hiện không có tuyến giao thương có lãi thực nào có thể thực hiện ngay."
+			),
+			14,
+			AMBER_PAPER
+		)
+		none_l.name = "NoExecutableArbitrageLabel"
+		exec_box.add_child(none_l)
+	else:
+		for ri in exec_routes.size():
+			if not (exec_routes[ri] is Dictionary):
+				continue
+			var r: Dictionary = exec_routes[ri] as Dictionary
+			if not bool(r.get("executable", true)):
+				continue
+			var card := _UI.panel_vbox(
+				exec_box,
+				Illustrated.box(ROW_PAPER, Illustrated.BRASS, 1, 6.0, 2),
+				3,
+				"ArbRoute_%d" % ri
+			)
+			var hdr := _UI.hbox(card, 6)
+			_UI.wlbl(
+				hdr,
+				"%s  ·  %s -> %s" % [
+					str(r.get("good_name", r.get("good_id", ""))),
+					str(r.get("origin_place_name", "")),
+					str(r.get("dest_place_name", "")),
+				],
+				13 if compact else 14,
+				Illustrated.INK,
+				&"HeadingLabel",
+				"",
+				true
+			)
+			var net_lt: int = int(r.get("realized_net_profit", 0))
+			var net_pct: float = float(r.get("realized_net_margin_pct", 0.0))
+			var pps: float = float(r.get("net_profit_per_season", 0.0))
+			_UI.icon_pill(
+				hdr,
+				"lt",
+				"+%s LT (%.1f%% · %.1f/s)" % [_fmt_lt(float(net_lt)), net_pct, pps],
+				RosewoodTheme.semantic_good_bg(),
+				RosewoodTheme.semantic_good_paper(),
+				RosewoodTheme.semantic_good_paper(),
+				12,
+				14,
+				"ArbProfitPill_%d" % ri
+			)
+			var det_txt: String = _t_or(
+				"ui.economy.arb.route_detail",
+				"Batch: {qty} units · Buy {buy} -> Sell {sell} LT · Tariff {tar}% · Travel {tr}s",
+				"Lô hàng: {qty} đơn vị · Mua {buy} -> Bán {sell} LT · Thuế {tar}% · Đi {tr} mùa",
+				{
+					"qty": int(r.get("executable_units", r.get("batch_qty", 0))),
+					"buy": _fmt_int(int(r.get("unit_buy", 0))),
+					"sell": _fmt_int(int(r.get("unit_sell_first", 0))),
+					"tar": "%.1f" % float(r.get("tariff_pct", 0.0)),
+					"tr": "%.1f" % float(r.get("travel_seasons", 0.0)),
+				}
+			)
+			var det_row := _UI.hbox(card, 6)
+			_UI.wlbl(det_row, det_txt, 12, Color(Illustrated.INK, 0.86), &"", "", true)
+			if bool(r.get("wallet_limited", false)):
+				_UI.icon_pill(
+					det_row, "status_warn", _t_or("ui.economy.arb.wallet_limited", "Wallet-capped", "Giới hạn túi tiền"), Color("#EFE2BE"), AMBER_PAPER, AMBER_PAPER, 11, 13
+				)
+			var orig_pid: String = str(r.get("origin_place_id", ""))
+			if orig_pid != "":
+				var tbtn := _UI.btn(
+					det_row,
+					_t_or("ui.economy.arb.travel_origin", "Travel to Origin", "Đến điểm mua"),
+					func(): action_requested.emit("travel_place", [orig_pid]),
+					"ArbTravelOrigin_%d" % ri,
+					&"",
+					Vector2(0, 26),
+					null,
+					locked,
+					12
+				)
+				_UI.style_wood_btn(tbtn, false)
+
+	if not hyp_routes.is_empty() or hyp_n > 0:
+		var hyp_box: VBoxContainer = section_in(
+			ground,
+			"net_arbitrage_hyp",
+			_t_or(
+				"ui.economy.arb.hypothetical_heading",
+				"Blocked / Hypothetical Routes ({n} — Not Currently Executable)",
+				"Tuyến bị chặn / giả định ({n} — Chưa thể chạy)",
+				{"n": _fmt_int(hyp_n)}
+			),
+			true,
+			"badge_lock_brass"
+		)
+		hyp_box.name = "HypotheticalRoutesSection"
+		for hi in hyp_routes.size():
+			if not (hyp_routes[hi] is Dictionary):
+				continue
+			var hr: Dictionary = hyp_routes[hi] as Dictionary
+			var hcard := _UI.panel_vbox(
+				hyp_box,
+				Illustrated.recess(Illustrated.PAPER_TILE, Color(Illustrated.SEPIA, 0.72), 1, 5.0, 2),
+				3,
+				"HypArbRoute_%d" % hi
+			)
+			var hrow := _UI.hflow(hcard, 6, 3)
+			_UI.lbl(
+				hrow,
+				"%s  ·  %s -> %s" % [
+					str(hr.get("good_name", hr.get("good_id", ""))),
+					str(hr.get("origin_place_name", "")),
+					str(hr.get("dest_place_name", "")),
+				],
+				13,
+				Color(Illustrated.INK, 0.85),
+				false,
+				&"RowLabel"
+			)
+			if bool(hr.get("wallet_blocked", false)):
+				_UI.icon_pill(
+					hrow,
+					"badge_lock_brass",
+					_t_or("ui.economy.arb.wallet_blocked", "Wallet Blocked", "Thiếu linh thạch"),
+					Color("#F3DFD6"),
+					Illustrated.CINNABAR,
+					Illustrated.CINNABAR,
+					11,
+					13,
+					"WalletBlockedBadge_%d" % hi
+				)
+			if bool(hr.get("cargo_blocked", false)):
+				_UI.icon_pill(
+					hrow,
+					"badge_lock_brass",
+					_t_or("ui.economy.arb.cargo_blocked", "Cargo Full", "Đầy sức chứa"),
+					Color("#F3DFD6"),
+					Illustrated.CINNABAR,
+					Illustrated.CINNABAR,
+					11,
+					13,
+					"CargoBlockedBadge_%d" % hi
+				)
+			var h_units: int = int(hr.get("hypothetical_units", 0))
+			var h_prof: int = int(hr.get("hypothetical_net_profit", 0))
+			_UI.wlbl(
+				hcard,
+				_t_or(
+					"ui.economy.arb.hyp_detail",
+					"Hypothetical batch (0 executable): {qty} units -> +{prof} LT if funded & empty cargo",
+					"Giả định (0 đơn vị khả thi): {qty} đơn vị -> +{prof} LT nếu đủ tiền & chỗ chứa",
+					{"qty": h_units, "prof": _fmt_lt(float(h_prof))}
+				),
+				12,
+				Color(Illustrated.INK, 0.75),
+				&"",
+				"",
+				true
+			)
+
+
+func _build_continental_auctions_tab(v: Dictionary) -> void:
+	var auc_view: Dictionary = Dictionary(v.get("continental_auctions", {}))
+	var auctions: Array = Array(auc_view.get("auctions", []))
+	var open_n: int = int(auc_view.get("open_count", 0))
+	var ann_n: int = int(auc_view.get("announced_count", 0))
+	var ground: VBoxContainer = Illustrated.ground(body, 6)
+	var box: VBoxContainer = section_in(
+		ground,
+		"continental_auctions",
+		_t_or(
+			"ui.economy.auctions.heading",
+			"Continental Auctions ({open} Open · {ann} Announced)",
+			"Đấu giá toàn đại lục ({open} đang mở · {ann} sắp mở)",
+			{"open": _fmt_int(open_n), "ann": _fmt_int(ann_n)}
+		),
+		true,
+		"sym_reward"
+	)
+	box.name = "ContinentalAuctionsSection"
+	if auctions.is_empty():
+		var emp := _paper_label(
+			_t_or("ui.economy.auctions.none", "No open or announced auctions across the continent right now.", "Hiện chưa có hội đấu giá nào đang mở hoặc sắp diễn ra."),
+			14,
+			Color(Illustrated.INK, 0.8)
+		)
+		emp.name = "EmptyContinentalAuctions"
+		box.add_child(emp)
+		return
+	for raw_a in auctions:
+		if not (raw_a is Dictionary):
+			continue
+		var a: Dictionary = raw_a as Dictionary
+		var aid: String = str(a.get("id", ""))
+		var venue: String = str(a.get("venue", a.get("place_name", aid)))
+		var reg_name: String = str(a.get("region_name", ""))
+		var ast: String = str(a.get("status", "announced"))
+		var until_open: int = int(a.get("seasons_until_open", a.get("seasons_until_fire", 0)))
+		var arrival_s: int = int(a.get("arrival_seasons", -1))
+		var reachable: bool = bool(a.get("travel_reachable", arrival_s >= 0))
+		var can_arrive: bool = bool(a.get("can_arrive_in_time", false))
+		var is_here: bool = bool(a.get("is_here", false))
+		var watched: bool = bool(a.get("watched", false))
+		var lot_cnt: int = int(a.get("lot_count", 0))
+		var feat: Array = Array(a.get("featured_lot_names", []))
+		var pid: String = str(a.get("place_id", ""))
+
+		var card := _UI.panel_vbox(
+			box,
+			Illustrated.box(ROW_PAPER_SEL if watched else ROW_PAPER, Illustrated.BRASS if (ast == "open" or watched) else Illustrated.BRASS_DIM, 1, 6.0, 2),
+			3,
+			"ContAuction_" + aid
+		)
+		var top := _UI.hflow(card, 6, 3)
+		var title_s: String = ("%s (%s)" % [venue, reg_name]) if reg_name != "" else venue
+		_UI.lbl(top, title_s, 14, Illustrated.INK, false, &"HeadingLabel")
+		var status_s: String = (
+			_t_or("ui.economy.auctions.status_open", "OPEN NOW", "ĐANG MỞ")
+			if ast == "open"
+			else _t_or("ui.economy.auctions.status_in_s", "Opens in {p0}s", "Mở sau {p0} mùa", {"p0": until_open})
+		)
+		_UI.icon_pill(
+			top,
+			"sym_reward",
+			status_s,
+			Color("#24150E") if ast == "open" else Illustrated.PAPER_TILE,
+			Illustrated.BRASS,
+			Color("#F5E2AC") if ast == "open" else Illustrated.INK,
+			11,
+			13
+		)
+		var eta_s: String = ""
+		var eta_col: Color = Illustrated.INK
+		if is_here:
+			eta_s = _t_or("ui.economy.auctions.eta_here", "At venue (0s)", "Tại điểm đấu giá (0 mùa)")
+			eta_col = RosewoodTheme.semantic_good_paper()
+		elif not reachable or arrival_s < 0:
+			eta_s = _t_or("ui.economy.auctions.eta_unreachable", "Unreachable", "Không thể di chuyển tới")
+			eta_col = Illustrated.CINNABAR
+		elif can_arrive:
+			eta_s = _t_or("ui.economy.auctions.eta_can_arrive", "Arrival: {p0}s (In time)", "Di chuyển: {p0} mùa (Kịp giờ)", {"p0": arrival_s})
+			eta_col = RosewoodTheme.semantic_good_paper()
+		else:
+			eta_s = _t_or("ui.economy.auctions.eta_too_far", "Arrival: {p0}s (Too late)", "Di chuyển: {p0} mùa (Không kịp)", {"p0": arrival_s})
+			eta_col = Illustrated.CINNABAR
+		_UI.icon_pill(
+			top,
+			"win_places",
+			eta_s,
+			Illustrated.PAPER,
+			eta_col,
+			eta_col,
+			11,
+			13,
+			"AuctionEtaPill_" + aid
+		)
+		if not feat.is_empty():
+			var feat_strs: PackedStringArray = PackedStringArray()
+			for fn in feat:
+				feat_strs.append(str(fn))
+			_UI.wlbl(
+				card,
+				_t_or(
+					"ui.economy.auctions.featured_lots",
+					"{n} lot(s) · Featured: {lots}",
+					"{n} vật phẩm · Nổi bật: {lots}",
+					{"n": lot_cnt, "lots": ", ".join(feat_strs)}
+				),
+				12,
+				Color(Illustrated.INK, 0.85),
+				&"",
+				"",
+				true
+			)
+		var act_row := _UI.hflow(card, 6, 3)
+		var watch_btn := _UI.btn(
+			act_row,
+			_t_or("ui.economy.auctions.watching_btn", "Watching Auction", "Đang theo dõi") if watched else _t_or("ui.economy.auctions.watch_btn", "Watch Auction", "Theo dõi đấu giá"),
+			func(): action_requested.emit("watch_auction", [aid, not watched]),
+			"WatchAuction_" + aid,
+			&"",
+			Vector2(0, 28),
+			{
+				"title": _t_or("ui.economy.auctions.watch_btn", "Watch Auction", "Theo dõi đấu giá"),
+				"summary": _t_or("ui.economy.auctions.watch_tip", "Track this auction in pre-flight departure warnings so multi-season actions never miss its opening.", "Theo dõi phiên đấu giá này để nhận cảnh báo khi thực hiện hành động dài mùa."),
+			},
+			locked or aid == "",
+			12
+		)
+		_UI.style_active_tab(watch_btn, watched, true)
+		if bool(a.get("can_attend", false)):
+			var att_b := _UI.btn(
+				act_row,
+				_t_or("ui.economy.auctions.attend_btn", "Attend Auction", "Vào hội trường"),
+				func(): action_requested.emit("auction_enter", [aid]),
+				"AttendAuction_" + aid,
+				&"CommitButton",
+				Vector2(0, 28),
+				null,
+				locked,
+				12
+			)
+			att_b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		elif not is_here and reachable and pid != "":
+			var tr_b := _UI.btn(
+				act_row,
+				_t_or("ui.economy.auctions.travel_btn", "Travel to Venue", "Đến nơi đấu giá"),
+				func(): action_requested.emit("travel_place", [pid]),
+				"TravelAuction_" + aid,
+				&"",
+				Vector2(0, 28),
+				null,
+				locked,
+				12
+			)
+			_UI.style_wood_btn(tr_b, false)
+
+
+func _build_wonders_and_cycles_tab(v: Dictionary) -> void:
+	var ground: VBoxContainer = Illustrated.ground(body, 6)
+	var cycles: Array = Array(v.get("evergreen_cycles", []))
+	var wonders_d: Dictionary = Dictionary(v.get("great_wonders", {}))
+	var wonders: Array = Array(wonders_d.get("wonders", []))
+
+	var cyc_box: VBoxContainer = section_in(
+		ground,
+		"evergreen_cycles",
+		_t_or("ui.economy.cycles.heading", "Active Evergreen World Cycles ({n})", "Chu kỳ thế giới đang diễn ra ({n})", {"n": _fmt_int(cycles.size())}),
+		true,
+		"win_news"
+	)
+	cyc_box.name = "EvergreenCyclesSection"
+	if cycles.is_empty():
+		var c_emp := _paper_label(
+			_t_or("ui.economy.cycles.none", "No continental macro-cycles are currently active.", "Hiện chưa có chu kỳ đại lục nào đang kích hoạt."),
+			14,
+			Color(Illustrated.INK, 0.8)
+		)
+		c_emp.name = "EmptyEvergreenCycles"
+		cyc_box.add_child(c_emp)
+	else:
+		for ci in cycles.size():
+			if not (cycles[ci] is Dictionary):
+				continue
+			var cy: Dictionary = cycles[ci] as Dictionary
+			var c_kind: String = str(cy.get("kind", cy.get("cycle_id", "")))
+			var c_st: String = str(cy.get("status", "active"))
+			var is_tournament: bool = c_kind in ["sect_tournament", "tournament"]
+			var c_card := _UI.panel_vbox(
+				cyc_box,
+				Illustrated.box(ROW_PAPER_SEL if is_tournament else ROW_PAPER, Illustrated.BRASS if is_tournament else Illustrated.BRASS_DIM, 1, 6.0, 2),
+				3,
+				"EvergreenCycle_%d" % ci
+			)
+			var c_title: String = str(cy.get("host_sect_name", cy.get("place_name", cy.get("region_name", c_kind))))
+			var c_badge: String = _cycle_kind_label(c_kind)
+			var c_top := _UI.hflow(c_card, 6, 3)
+			_UI.icon_pill(c_top, "badge_combat_jian" if is_tournament else "win_news", c_badge, Color("#24150E"), Illustrated.BRASS, Color("#F5E2AC"), 11, 13)
+			_UI.lbl(c_top, c_title, 14, Illustrated.INK, false, &"HeadingLabel")
+			var sl: int = int(cy.get("seasons_left", -1))
+			if sl >= 0:
+				_UI.icon_pill(
+					c_top,
+					"lifespan",
+					_t_or("ui.economy.cycles.seasons_left", "{p0}s left", "Còn {p0} mùa", {"p0": sl}),
+					Illustrated.PAPER,
+					Illustrated.BRASS_DIM,
+					Illustrated.INK,
+					11,
+					13
+				)
+			var meta_bits: PackedStringArray = PackedStringArray()
+			var pname: String = str(cy.get("place_name", ""))
+			var rname: String = str(cy.get("region_name", ""))
+			if pname != "":
+				meta_bits.append(pname)
+			if rname != "":
+				meta_bits.append(rname)
+			var tr_s: float = float(cy.get("travel_seasons", -1.0))
+			if tr_s >= 0.0:
+				meta_bits.append(_t_or("ui.economy.cycles.travel_eta", "Travel: {p0}s", "Đi: {p0} mùa", {"p0": "%.1f" % tr_s}))
+			var inc_name: String = str(cy.get("incumbent_name", cy.get("incumbent_label", "")))
+			if is_tournament and inc_name != "":
+				meta_bits.append(_t_or("ui.economy.cycles.incumbent", "Champion: {p0}", "Đương kim quán quân: {p0}", {"p0": inc_name}))
+			if not meta_bits.is_empty():
+				_UI.wlbl(c_card, " · ".join(meta_bits), 12, Color(Illustrated.INK, 0.85), &"", "", true)
+			if is_tournament and c_st != "settled" and not bool(cy.get("player_challenged", false)):
+				var t_act := _UI.hflow(c_card, 6, 3)
+				var unreachable_venue: bool = tr_s < 0.0
+				var needs_travel: bool = tr_s > 0.0
+				var blocked_travel: bool = not is_zero_approx(tr_s)
+				var venue_name: String = pname if pname != "" else _t_or("ui.economy.cycles.venue_fallback", "the venue", "hội trường")
+				var enter_tip: Dictionary = {}
+				if unreachable_venue:
+					enter_tip = {
+						"title": _t_or("ui.economy.cycles.enter_tournament_btn", "Enter Tournament (1v1 Nonlethal)", "Tham dự Đại Hội Tông Môn"),
+						"fact": _t("ui.economy.auctions.eta_unreachable"),
+						"summary": _t_or(
+							"ui.economy.cycles.enter_tournament_unreachable_tip",
+							"Cannot reach {p0} from your current location to enter this tournament.",
+							"Không thể di chuyển tới {p0} từ vị trí hiện tại để tham dự đại hội này.",
+							{"p0": venue_name}
+						),
+					}
+				elif needs_travel:
+					enter_tip = {
+						"title": _t_or("ui.economy.cycles.enter_tournament_btn", "Enter Tournament (1v1 Nonlethal)", "Tham dự Đại Hội Tông Môn"),
+						"fact": _t_or(
+							"ui.economy.cycles.not_at_venue_fact",
+							"Not at venue ({p0}s travel)",
+							"Chưa tới hội trường (đi {p0} mùa)",
+							{"p0": "%.1f" % tr_s}
+						),
+						"summary": _t_or(
+							"ui.economy.cycles.enter_tournament_travel_first_tip",
+							"Travel to {p0} first before entering the tournament.",
+							"Hãy di chuyển tới {p0} trước khi tham dự đại hội.",
+							{"p0": venue_name}
+						),
+					}
+				else:
+					enter_tip = {
+						"title": _t_or("ui.economy.cycles.enter_tournament_btn", "Enter Tournament (1v1 Nonlethal)", "Tham dự Đại Hội Tông Môn"),
+						"summary": _t_or("ui.economy.cycles.enter_tournament_tip", "Challenge the incumbent tournament champion in a nonlethal 1v1 exhibition duel at the venue (0 seasons).", "Khiêu chiến quán quân đại hội trong trận tỷ thí không tử thương tại điểm tổ chức (0 mùa)."),
+					}
+				var enter_btn := _UI.btn(
+					t_act,
+					_t_or("ui.economy.cycles.enter_tournament_btn", "Enter Tournament (1v1 Nonlethal)", "Tham dự Đại Hội Tông Môn"),
+					func(): action_requested.emit("enter_evergreen_tournament", []),
+					"EnterEvergreenTournamentBtn",
+					&"CommitButton" if not blocked_travel else &"",
+					Vector2(0, 30),
+					enter_tip,
+					locked or blocked_travel,
+					12
+				)
+				enter_btn.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+				var c_pid: String = str(cy.get("place_id", ""))
+				if c_pid != "" and tr_s > 0.0:
+					var tr_b := _UI.btn(
+						t_act,
+						_t_or("ui.economy.cycles.travel_venue", "Travel to Venue", "Đến hội trường"),
+						func(): action_requested.emit("travel_place", [c_pid]),
+						"TravelCycleVenue_%d" % ci,
+						&"",
+						Vector2(0, 30),
+						null,
+						locked,
+						12
+					)
+					_UI.style_wood_btn(tr_b, false)
+
+	var comp_n: int = int(wonders_d.get("completed_count", 0))
+	var work_n: int = int(wonders_d.get("active_work_count", 0))
+	var pat_n: int = int(wonders_d.get("patron_count", 0))
+	var w_box: VBoxContainer = section_in(
+		ground,
+		"great_wonders_ledger",
+		_t_or(
+			"ui.economy.wonders.heading",
+			"Great Wonders Ledger ({total} Total · {comp} Complete · {work} Active · {pat} Patron)",
+			"Sổ Kỳ Quan Đại Lục ({total} kỳ quan · {comp} hoàn thành · {work} đang xây · {pat} bảo trợ)",
+			{"total": _fmt_int(wonders.size()), "comp": _fmt_int(comp_n), "work": _fmt_int(work_n), "pat": _fmt_int(pat_n)}
+		),
+		true,
+		"prov_dev"
+	)
+	w_box.name = "GreatWondersSection"
+	if wonders.is_empty():
+		var w_emp := _paper_label(
+			_t_or("ui.economy.wonders.none", "No known Great Wonders recorded on the continent yet.", "Chưa ghi nhận kỳ quan đại lục nào."),
+			14,
+			Color(Illustrated.INK, 0.8)
+		)
+		w_emp.name = "EmptyGreatWonders"
+		w_box.add_child(w_emp)
+		return
+	for raw_w in wonders:
+		if not (raw_w is Dictionary):
+			continue
+		var w: Dictionary = raw_w as Dictionary
+		var wpid: String = str(w.get("place_id", ""))
+		var wname: String = str(w.get("name", w.get("kind", wpid)))
+		var wplace: String = str(w.get("place_name", wpid))
+		var wreg: String = str(w.get("region_name", ""))
+		var holder: String = str(w.get("holder_name", ""))
+		var stg: int = int(w.get("stage", 0))
+		var max_stg: int = maxi(1, int(w.get("max_stages", 1)))
+		var ref_i: int = int(w.get("refinement", 0))
+		var prog: float = float(w.get("progress_pct", 0.0))
+		var is_pat: bool = bool(w.get("is_patron", false))
+		var perk_on: bool = bool(w.get("perk_active", false))
+		var perk_nm: String = str(w.get("perk_name", ""))
+		var tr_w: float = float(w.get("travel_seasons", -1.0))
+
+		var wcard := _UI.panel_vbox(
+			w_box,
+			Illustrated.box(ROW_PAPER_SEL if is_pat else ROW_PAPER, Illustrated.BRASS if (is_pat or perk_on) else Illustrated.BRASS_DIM, 1, 6.0, 2),
+			3,
+			"WonderRow_" + wpid
+		)
+		var wtop := _UI.hflow(wcard, 6, 3)
+		_UI.lbl(wtop, wname, 14, Illustrated.INK, false, &"HeadingLabel")
+		var stg_s: String = "%d/%d%s" % [stg, max_stg, (" +%d" % ref_i) if ref_i > 0 else ""]
+		_UI.icon_pill(wtop, "prov_dev", stg_s, Illustrated.PAPER, Illustrated.BRASS, Illustrated.INK, 11, 13)
+		if is_pat:
+			_UI.icon_pill(
+				wtop,
+				"badge_star_dao",
+				_t_or("ui.economy.wonders.patron_badge", "Patron", "Bảo trợ"),
+				Color("#24150E"),
+				Illustrated.BRASS,
+				Color("#F5E2AC"),
+				11,
+				13,
+				"WonderPatronBadge_" + wpid
+			)
+		if perk_nm != "":
+			_UI.icon_pill(
+				wtop,
+				"sym_check_ok" if perk_on else "badge_lock_brass",
+				perk_nm,
+				RosewoodTheme.semantic_good_bg() if perk_on else Illustrated.PAPER_TILE,
+				RosewoodTheme.semantic_good_paper() if perk_on else Illustrated.SEPIA,
+				RosewoodTheme.semantic_good_paper() if perk_on else Color(Illustrated.INK, 0.78),
+				11,
+				13
+			)
+		var wmeta: PackedStringArray = PackedStringArray()
+		if wplace != "":
+			wmeta.append(wplace)
+		if wreg != "":
+			wmeta.append(wreg)
+		if holder != "":
+			wmeta.append(holder)
+		if tr_w >= 0.0:
+			wmeta.append(_t_or("ui.economy.cycles.travel_eta", "Travel: {p0}s", "Đi: {p0} mùa", {"p0": "%.1f" % tr_w}))
+		if not wmeta.is_empty():
+			_UI.wlbl(wcard, " · ".join(wmeta), 12, Color(Illustrated.INK, 0.85), &"", "", true)
+		if str(w.get("work_phase", "idle")) != "idle":
+			wcard.add_child(Illustrated.gauge(clampf(prog / 100.0, 0.0, 1.0), Illustrated.BRASS, 6.0))
+		if wpid != "" and tr_w > 0.0:
+			var wact := _UI.hflow(wcard, 6, 3)
+			var wtr_b := _UI.btn(
+				wact,
+				_t_or("ui.economy.wonders.travel_btn", "Travel", "Di chuyển"),
+				func(): action_requested.emit("travel_place", [wpid]),
+				"TravelWonder_" + wpid,
+				&"",
+				Vector2(0, 28),
+				{
+					"title": _t_or("ui.economy.wonders.travel_btn", "Travel", "Di chuyển"),
+					"summary": _t_or(
+						"ui.economy.wonders.travel_tip",
+						"Travel to {p0} to inspect or patronize this Great Wonder.",
+						"Di chuyển tới {p0} để tham quan hoặc bảo trợ kỳ quan này.",
+						{"p0": wplace}
+					),
+				},
+				locked,
+				12
+			)
+			_UI.style_wood_btn(wtr_b, false)
+
+
+func _cycle_kind_label(ck: String) -> String:
+	match ck:
+		"sect_tournament", "tournament":
+			return _t_or("ui.economy.cycles.kind_tournament", "Great Sect Tournament", "Đại Hội Tông Môn")
+		"grand_auction":
+			return _t_or("ui.economy.cycles.kind_grand_auction", "Grand Auction", "Đại Đấu Giá Hội")
+		"secret_realm":
+			return _t_or("ui.economy.cycles.kind_secret_realm", "Secret Realm Opening", "Bí Cảnh Mở Cửa")
+		"beast_tide", "demonic_incursion":
+			return _t_or("ui.economy.cycles.kind_beast_tide", "Beast Tide / Incursion", "Thú Triều / Ma Kiếp")
+		"prodigy_wave":
+			return _t_or("ui.economy.cycles.kind_prodigy_wave", "Prodigy Wave", "Thiên Kiêu Xuất Thế")
+		_:
+			return ck.replace("_", " ").capitalize()

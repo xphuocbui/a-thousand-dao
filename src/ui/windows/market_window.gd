@@ -191,6 +191,36 @@ func refresh_chrome_locale() -> void:
 	_populate_sort_option()
 
 
+## Enriches a [method GameQuery.market_view] snapshot with Wave B Continental Auctions
+## ([method GameQuery.continental_auctions_view]) and Realized Net Arbitrage ([method GameQuery.net_arbitrage_view])
+## without mutating the source dictionary.
+static func enrich_from_wave_b(
+	mkt_view: Dictionary, cont_auctions: Dictionary = {}, net_arb: Dictionary = {}
+) -> Dictionary:
+	var out: Dictionary = mkt_view.duplicate(true)
+	if not cont_auctions.is_empty():
+		out["continental_auctions"] = cont_auctions.duplicate(true)
+	if not net_arb.is_empty():
+		out["net_arbitrage"] = net_arb.duplicate(true)
+	return out
+
+
+func _t_or(key: String, en_fallback: String, vi_fallback: String, params: Dictionary = {}) -> String:
+	var l: Loc = _loc()
+	if l != null:
+		if key != "" and l.has_key(key):
+			return l.t(key, params)
+		var code: String = l.active_locale()
+		var base: String = vi_fallback if code == "vi" else en_fallback
+		if code == Loc.PSEUDO_LOCALE:
+			base = l.pseudo_transform(base)
+		return l.substitute_tokens(base, params)
+	var out: String = en_fallback
+	for pk in params:
+		out = out.replace("{%s}" % str(pk), str(params[pk]))
+	return out
+
+
 ## Refreshes localized chrome and rebuilds the market view in place on locale change.
 func refresh_locale() -> void:
 	refresh_chrome_locale()
@@ -767,6 +797,42 @@ func _build() -> void:
 		sg_sb.content_margin_top = 3.0
 		sg_sb.content_margin_bottom = 3.0
 		(side_ground.get_parent() as PanelContainer).add_theme_stylebox_override(&"panel", sg_sb)
+	# Compact Net Arbitrage teaser strip when GameQuery.net_arbitrage_view() is present on Buy/Sell tabs
+	if _tab in ["buy", "sell"] and v.get("net_arbitrage") is Dictionary and not (v.get("net_arbitrage") as Dictionary).is_empty():
+		var arb_d: Dictionary = v.get("net_arbitrage") as Dictionary
+		var exec_n: int = int(arb_d.get("profitable_count", Array(arb_d.get("routes", [])).size()))
+		var hyp_n: int = int(arb_d.get("hypothetical_count", Array(arb_d.get("hypothetical_routes", [])).size()))
+		var arb_strip := _UI.panel(
+			ground_col, Illustrated.recess(Illustrated.PAPER_TILE, Illustrated.BRASS_DIM, 1, 5.0, 2), "MarketArbitrageStrip"
+		)
+		var arow := _UI.hbox(arb_strip, 8)
+		_UI.wlbl(
+			arow,
+			_t_or(
+				"ui.market.net_arbitrage_strip",
+				"Realized Net Arbitrage: {exec} executable route(s) · {hyp} blocked/hypothetical",
+				"Chênh lệch thực: {exec} tuyến khả thi · {hyp} tuyến bị chặn",
+				{"exec": exec_n, "hyp": hyp_n}
+			),
+			14 if compact else 15,
+			RosewoodTheme.semantic_good_paper() if exec_n > 0 else Illustrated.INK,
+			&"RowLabel",
+			"MarketArbitrageSummary",
+			true
+		)
+		var open_arb := _UI.btn(
+			arow,
+			_t_or("ui.market.open_arbitrage_ledger", "Open Arbitrage Ledger", "Mở sổ chênh lệch"),
+			func(): open_requested.emit("economy", "arbitrage", ""),
+			"OpenArbitrageLedgerBtn",
+			&"",
+			Vector2(0, 32),
+			null,
+			false,
+			14
+		)
+		_style_wood_button(open_arb, false)
+
 	match _tab:
 		"buy":
 			_build_buy_tab(v, ground_col, side_ground, stale_ro, access_ok)
@@ -2588,29 +2654,99 @@ func _build_auctions_tab(
 					)
 					cbtn.pressed.connect(func(): action_requested.emit("cancel_auction_consignment", [aid, liid]))
 
-	# Regional Calendar
-	var cal: Array = Array(v.get("regional_auctions", []))
-	var rsec: VBoxContainer = section_in(
-		body_col, "auction_calendar", _t("ui.market.regional_auction_calendar_next_4_seasons"), true, "season_summer"
-	)
-	if cal.is_empty():
-		rsec.add_child(_paper_label(_t("ui.market.no_other_regional_auctions_announced_within"), 16, Illustrated.GILT))
+	# Continental / Regional Auction Calendar with arrival ETA & Watch Auction toggles
+	var cont_auc: Dictionary = Dictionary(v.get("continental_auctions", {}))
+	var cont_list: Array = Array(cont_auc.get("auctions", []))
+	if not cont_list.is_empty():
+		var ccal_sec: VBoxContainer = section_in(
+			body_col,
+			"continental_auction_calendar",
+			_t_or(
+				"ui.market.continental_auctions_heading",
+				"Continental Auctions ({open} Open · {ann} Announced)",
+				"Đấu giá toàn đại lục ({open} đang mở · {ann} sắp mở)",
+				{"open": int(cont_auc.get("open_count", 0)), "ann": int(cont_auc.get("announced_count", 0))}
+			),
+			true,
+			"season_summer"
+		)
+		ccal_sec.name = "MarketContinentalAuctionsSection"
+		for raw_ca in cont_list:
+			if not (raw_ca is Dictionary):
+				continue
+			var ca: Dictionary = raw_ca as Dictionary
+			var ca_id: String = str(ca.get("id", ""))
+			var ca_venue: String = str(ca.get("venue", ca.get("place_name", ca_id)))
+			var ca_st: String = str(ca.get("status", "announced"))
+			var ca_until: int = int(ca.get("seasons_until_open", ca.get("seasons_until_fire", 0)))
+			var ca_arr: int = int(ca.get("arrival_seasons", -1))
+			var ca_reach: bool = bool(ca.get("travel_reachable", ca_arr >= 0))
+			var ca_in_time: bool = bool(ca.get("can_arrive_in_time", false))
+			var ca_here: bool = bool(ca.get("is_here", false))
+			var ca_watched: bool = bool(ca.get("watched", false))
+			var ca_tag: String = (
+				_t("ui.market.open_2")
+				if ca_st == "open"
+				else ("T-%d" % ca_until)
+			)
+			var eta_tag: String = ""
+			var eta_col: Color = AMBER_PAPER
+			if ca_here:
+				eta_tag = _t_or("ui.economy.auctions.eta_here", "At venue (0s)", "Tại điểm đấu giá (0 mùa)")
+				eta_col = RosewoodTheme.semantic_good_paper()
+			elif not ca_reach or ca_arr < 0:
+				eta_tag = _t_or("ui.economy.auctions.eta_unreachable", "Unreachable", "Không thể di chuyển tới")
+				eta_col = Illustrated.CINNABAR
+			elif ca_in_time:
+				eta_tag = _t_or("ui.economy.auctions.eta_can_arrive", "Arrival: {p0}s (In time)", "Di chuyển: {p0} mùa (Kịp giờ)", {"p0": ca_arr})
+				eta_col = RosewoodTheme.semantic_good_paper()
+			else:
+				eta_tag = _t_or("ui.economy.auctions.eta_too_far", "Arrival: {p0}s (Too late)", "Di chuyển: {p0} mùa (Không kịp)", {"p0": ca_arr})
+				eta_col = AMBER_PAPER
+			var carow := _UI.hbox(ccal_sec, 6, "MarketContAuction_" + ca_id)
+			var clbl := _paper_label(
+				"%s — %s · %s (%d lots)" % [ca_venue, ca_tag, eta_tag, int(ca.get("lot_count", 0))],
+				15 if compact else 16,
+				eta_col
+			)
+			clbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			carow.add_child(clbl)
+			var wbtn := _UI.btn(
+				carow,
+				_t_or("ui.economy.auctions.watching_btn", "Watching Auction", "Đang theo dõi") if ca_watched else _t_or("ui.economy.auctions.watch_btn", "Watch Auction", "Theo dõi đấu giá"),
+				func(): action_requested.emit("watch_auction", [ca_id, not ca_watched]),
+				"MarketWatchAuction_" + ca_id,
+				&"",
+				Vector2(0, 32),
+				null,
+				locked or ca_id == "",
+				14
+			)
+			_UI.style_active_tab(wbtn, ca_watched, true)
 	else:
-		for raw_c in cal:
-			if raw_c is Dictionary:
-				var cd: Dictionary = raw_c as Dictionary
-				var tag_t: String = (
-					_t("ui.market.open_2")
-					if str(cd.get("status", "")) == "open"
-					else "T−%d" % int(cd.get("seasons_until_fire", 0))
-				)
-				rsec.add_child(
-					_paper_label(
-						"• %s — %s (%d lots)" % [str(cd.get("place_name", "")), tag_t, int(cd.get("lot_count", 0))],
-						16,
-						Illustrated.INK
+		# Regional Calendar fallback
+		var cal: Array = Array(v.get("regional_auctions", []))
+		var rsec: VBoxContainer = section_in(
+			body_col, "auction_calendar", _t("ui.market.regional_auction_calendar_next_4_seasons"), true, "season_summer"
+		)
+		if cal.is_empty():
+			rsec.add_child(_paper_label(_t("ui.market.no_other_regional_auctions_announced_within"), 16, Illustrated.GILT))
+		else:
+			for raw_c in cal:
+				if raw_c is Dictionary:
+					var cd: Dictionary = raw_c as Dictionary
+					var tag_t: String = (
+						_t("ui.market.open_2")
+						if str(cd.get("status", "")) == "open"
+						else "T−%d" % int(cd.get("seasons_until_fire", 0))
 					)
-				)
+					rsec.add_child(
+						_paper_label(
+							"• %s — %s (%d lots)" % [str(cd.get("place_name", "")), tag_t, int(cd.get("lot_count", 0))],
+							16,
+							Illustrated.INK
+						)
+					)
 
 	# M6 Consign Lot Pane
 	_build_consign_pane(v, side_col, local_auc, auc_detail, stale_ro, access_ok)

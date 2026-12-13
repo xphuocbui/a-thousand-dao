@@ -132,6 +132,135 @@ static func add_strikethrough_overlay(target: Control, col: Variant = null) -> v
 	target.add_child(ov)
 
 
+## Resolves a localized `ui.preflight.*` string from Tier-1 `Loc` or `ui_terms.json`, with clean fallback.
+static func _t_fallback(loc_ref: Loc, key: String, fallback: String, params: Dictionary = {}) -> String:
+	var l: Loc = loc_ref if loc_ref != null else HudReadouts.default_loc()
+	if l != null:
+		if l.has_key(key):
+			return l.t(key, params)
+		var from_terms: String = l.resolve_optional_data("ui_terms", key, "title")
+		if from_terms != "":
+			return l.substitute_tokens(from_terms, params) if not params.is_empty() else from_terms
+		return l.substitute_tokens(fallback, params) if not params.is_empty() else fallback
+	var out: String = fallback
+	for pk in params:
+		out = out.replace("{%s}" % str(pk), str(params[pk]))
+	return out
+
+
+## Formats the Breakthrough Extras C¹ soft-knee (`6.0 pp` 1:1 -> logarithmic above `6.0 pp`) and
+## uncapped `>10 pp` overflow backlash mitigation lines from a [method CultivationRules.breakthrough_extras_breakdown]
+## dictionary (or default parameters when [param extras] is empty).
+static func format_breakthrough_soft_knee_lines(extras: Dictionary = {}, loc_ref: Loc = null) -> Array[String]:
+	var ceiling_pp: float = float(extras.get("ceiling_pp", 10.0))
+	var knee_pp: float = float(extras.get("soft_knee_pp", 6.0))
+	var raw_pp: float = float(extras.get("raw_extras_pp", 0.0))
+	var eff_pp: float = float(extras.get("effective_extras_pp", 0.0))
+	var overflow_pp: float = float(extras.get("overflow_pp", maxf(0.0, raw_pp - ceiling_pp)))
+	var mit_pct: float = float(extras.get("backlash_mitigation_frac", 0.0)) * 100.0
+	var lines: Array[String] = []
+	if extras.has("raw_extras_pp"):
+		lines.append(
+			_t_fallback(
+				loc_ref,
+				"ui.preflight.bt_soft_knee_current",
+				"Pill extras: {raw} pp raw → +{eff} pp chance (C¹ soft-knee: 1:1 up to {knee} pp, logarithmic above {knee} pp).",
+				{
+					"raw": "%.1f" % raw_pp,
+					"eff": "%.1f" % eff_pp,
+					"knee": "%.1f" % knee_pp,
+				}
+			)
+		)
+	else:
+		lines.append(
+			_t_fallback(
+				loc_ref,
+				"ui.preflight.bt_soft_knee_rule",
+				"Pill extras use a C¹ soft-knee: 1:1 up to {knee} pp, then smooth logarithmic scaling above {knee} pp (no flat wall).",
+				{"knee": "%.1f" % knee_pp}
+			)
+		)
+	if overflow_pp > 0.001:
+		lines.append(
+			_t_fallback(
+				loc_ref,
+				"ui.preflight.bt_overflow_backlash_active",
+				"Overflow above {ceiling} pp (+{overflow} pp) mitigates failed-breakthrough backlash by -{mit}% (uncapped).",
+				{
+					"ceiling": "%.0f" % ceiling_pp,
+					"overflow": "%.1f" % overflow_pp,
+					"mit": "%.1f" % mit_pct,
+				}
+			)
+		)
+	else:
+		lines.append(
+			_t_fallback(
+				loc_ref,
+				"ui.preflight.bt_overflow_backlash_rule",
+				"Extras above {ceiling} pp continuously mitigate failed-breakthrough backlash (uncapped).",
+				{"ceiling": "%.0f" % ceiling_pp}
+			)
+		)
+	return lines
+
+
+## Builds a compact Rosewood pill/card displaying the C¹ soft-knee (`6.0 pp`) & uncapped `>10 pp` backlash
+## mitigation breakdown for breakthrough tooltips and pre-flight summaries.
+static func build_breakthrough_soft_knee_badge(
+	extras: Dictionary, parent: Control, loc_ref: Loc = null, compact: bool = false
+) -> PanelContainer:
+	var knee_pp: float = float(extras.get("soft_knee_pp", 6.0))
+	var ceiling_pp: float = float(extras.get("ceiling_pp", 10.0))
+	var raw_pp: float = float(extras.get("raw_extras_pp", 0.0))
+	var eff_pp: float = float(extras.get("effective_extras_pp", 0.0))
+	var overflow_pp: float = float(extras.get("overflow_pp", maxf(0.0, raw_pp - ceiling_pp)))
+	var mit_pct: float = float(extras.get("backlash_mitigation_frac", 0.0)) * 100.0
+	var tone: String = "ok" if overflow_pp > 0.001 else "neutral"
+	var summary_txt: String = (
+		_t_fallback(
+			loc_ref,
+			"ui.preflight.bt_soft_knee_pill_overflow",
+			"Breakthrough extras: {raw}→+{eff} pp (soft-knee {knee} pp; >{ceiling} pp: -{mit}% backlash)",
+			{
+				"raw": "%.1f" % raw_pp,
+				"eff": "%.1f" % eff_pp,
+				"knee": "%.1f" % knee_pp,
+				"ceiling": "%.0f" % ceiling_pp,
+				"mit": "%.1f" % mit_pct,
+			}
+		)
+		if overflow_pp > 0.001
+		else _t_fallback(
+			loc_ref,
+			"ui.preflight.bt_soft_knee_pill",
+			"Breakthrough extras: {raw}→+{eff} pp (C¹ soft-knee {knee} pp; >{ceiling} pp cuts backlash)",
+			{
+				"raw": "%.1f" % raw_pp,
+				"eff": "%.1f" % eff_pp,
+				"knee": "%.1f" % knee_pp,
+				"ceiling": "%.0f" % ceiling_pp,
+			}
+		)
+	)
+	var tip: Dictionary = {
+		"title": _t_fallback(loc_ref, "ui.preflight.bt_soft_knee_title", "Breakthrough Extras (C¹ Soft-Knee)"),
+		"fact": "+%.1f pp" % eff_pp,
+		"summary": "",
+		"lines": format_breakthrough_soft_knee_lines(extras, loc_ref),
+	}
+	return make_pill(
+		parent,
+		summary_txt,
+		tone,
+		"PreflightBreakthroughSoftKneePill",
+		"sym_breakthrough",
+		tip,
+		11 if compact else 12
+	)
+
+
 ## Resolves a localized `ui.preflight.*` string from `assets/data/l10n/<locale>/ui_terms.json`.
 static func pf_text(loc_ref: Loc, key: String, params: Dictionary = {}) -> String:
 	var l: Loc = loc_ref if loc_ref != null else HudReadouts.default_loc()
@@ -664,5 +793,12 @@ static func build_summary_strip(
 				else pf_text(loc_ref, "ui.preflight.sequence_conflict", {"source": str(ck.get("source_name", ""))})
 			)
 			make_pill(e10_flow, ctxt, "warn", "PreflightClockChip_%d" % i, "sym_time", null, 11)
+
+	# 6. Optional Breakthrough Extras C¹ Soft-Knee telemetry pill
+	var bt_ext_v: Variant = preflight.get("breakthrough_extras", null)
+	if bt_ext_v is Dictionary and not (bt_ext_v as Dictionary).is_empty():
+		var bt_flow := _UI.hflow(root_box, 6, 4, "PreflightBreakthroughRow")
+		bt_flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		build_breakthrough_soft_knee_badge(bt_ext_v as Dictionary, bt_flow, loc_ref, compact)
 
 	return strip

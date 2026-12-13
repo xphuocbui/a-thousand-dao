@@ -24,6 +24,8 @@ const COL_BRASS := Color("#C9A25A")
 const COL_GOLD_PULSE := Color("#F5C85B")
 const COL_JADE := Color("#4FD69A")
 const COL_JADE_CB := Color("#56B4E9")
+const COL_PRESSING := Color("#E8863A")
+const COL_PRESSING_CB := Color("#E69F00")
 const COL_INDIGO_SOUL := Color("#5644C4")
 const COL_INDIGO_SOUL_CB := Color("#6A5ACD")
 const COL_CRIMSON_REST := Color("#B83232")
@@ -550,12 +552,34 @@ static func derive_stillness_and_modes(
 	var last_act_ms: float = float(side_state.get("last_act_ms", 0.0))
 	var unacted_ms: float = maxf(0.0, t_ms - last_act_ms) if t_ms > 0.0 else 0.0
 	var composed_sec: float = float(side_state.get("composed_sec", unacted_ms / 1000.0))
+	var rhythm_native: bool = bool(side_state.get("rhythm_native", false))
+	var raw_rhythm: String = str(side_state.get("rhythm_state", "")).strip_edges().to_lower()
 	var composed: bool = false
+	var pressing: bool = false
+	var rhythm_state: String = "neutral"
 	if not down:
-		if side_state.has("composed"):
-			composed = bool(side_state.get("composed", false))
+		if rhythm_native:
+			# Strictly driven by logged native LK_RHYTHM rows at exact engine timestamps (never a guessed timer).
+			rhythm_state = raw_rhythm if raw_rhythm in ["composed", "pressing", "neutral"] else "neutral"
+			composed = (rhythm_state == "composed")
+			pressing = (rhythm_state == "pressing")
+			if composed and side_state.has("rhythm_since_ms"):
+				composed_sec = maxf(0.0, (t_ms - float(side_state.get("rhythm_since_ms", t_ms))) / 1000.0)
+		elif raw_rhythm == "pressing":
+			rhythm_state = "pressing"
+			pressing = true
+			composed = false
+		elif raw_rhythm == "composed":
+			rhythm_state = "composed"
+			composed = true
+			pressing = false
 		else:
-			composed = stance_composed or (t_ms >= COMPOSED_AFTER_MS and unacted_ms >= COMPOSED_AFTER_MS)
+			if side_state.has("composed"):
+				composed = bool(side_state.get("composed", false))
+			else:
+				composed = stance_composed or (t_ms >= COMPOSED_AFTER_MS and unacted_ms >= COMPOSED_AFTER_MS)
+			pressing = bool(side_state.get("pressing", false)) and not composed
+			rhythm_state = "composed" if composed else ("pressing" if pressing else "neutral")
 
 	# bind-the-flame [WALL] / [FUSE] mode pill (Sprint 2A E4)
 	var bind_mode: String = str(side_state.get("bind_flame_mode", "")).strip_edges().to_lower()
@@ -586,6 +610,9 @@ static func derive_stillness_and_modes(
 
 	return {
 		"composed": composed,
+		"pressing": pressing,
+		"rhythm_state": rhythm_state,
+		"rhythm_native": rhythm_native,
 		"composed_sec": composed_sec,
 		"stances": stances_clean,
 		"coexisting": stances_clean.size() >= 2,
@@ -1032,6 +1059,303 @@ class CounterPipBadge extends Control:
 			var fs: int = 10 if compact else 11
 			var ty: float = (r.size.y - 1.5 + font.get_ascent(fs) - font.get_descent(fs)) * 0.5
 			draw_string(font, Vector2(6.0, ty), label_text, HORIZONTAL_ALIGNMENT_LEFT, maxf(10.0, r.size.x - 10.0), fs, Color("#FFF2C6") if pulse_gold else COL_BONE_TEXT)
+
+
+## Classifies a native `LK_MISS` / `pay()` slot-hold reason into a compact localized badge tag,
+## full label, and high-contrast accent colour. Returns `{code, tag, label, color}`.
+static func classify_hold_reason(
+	reason: String, loc_override: Loc = null, colourblind: bool = false
+) -> Dictionary:
+	var r: String = reason.strip_edges().to_lower()
+	match r:
+		"oom", "no_qi", "low_qi", "qi", "no_qi_or_hp":
+			return {
+				"code": "oom",
+				"tag": tr_hud(loc_override, "ui.fight_hud.hold_oom", "OOM"),
+				"label": tr_hud(loc_override, "ui.fight_hud.hold_oom_full", "Out of Spiritual Power"),
+				"color": Color("#56B4E9") if colourblind else Color("#5C9CE6"),
+			}
+		"guard", "ai_guard", "guard_false":
+			return {
+				"code": "guard",
+				"tag": tr_hud(loc_override, "ui.fight_hud.hold_guard", "Guard"),
+				"label": tr_hud(loc_override, "ui.fight_hud.hold_guard_full", "Guard Condition Unmet"),
+				"color": Color("#E69F00") if colourblind else Color("#D8A648"),
+			}
+		"silenced", "silence", "curse_blocked", "suppressed":
+			return {
+				"code": "silenced",
+				"tag": tr_hud(loc_override, "ui.fight_hud.hold_silenced", "Silenced"),
+				"label": tr_hud(loc_override, "ui.fight_hud.hold_silenced_full", "Silenced or Suppressed"),
+				"color": Color("#D55E00") if colourblind else Color("#D64B4B"),
+			}
+		"soul_locked", "soul_lock":
+			return {
+				"code": "soul_locked",
+				"tag": tr_hud(loc_override, "ui.fight_hud.hold_soul_lock", "Soul Lock"),
+				"label": tr_hud(loc_override, "ui.fight_hud.hold_soul_lock_full", "Soul Locked"),
+				"color": COL_INDIGO_SOUL_CB if colourblind else Color("#8A76F0"),
+			}
+		"sealed_qi", "qi_sealed":
+			return {
+				"code": "sealed_qi",
+				"tag": tr_hud(loc_override, "ui.fight_hud.hold_sealed_qi", "Sealed Qi"),
+				"label": tr_hud(loc_override, "ui.fight_hud.hold_sealed_qi_full", "Spiritual Power Sealed"),
+				"color": Color("#CC79A7") if colourblind else Color("#B56AE6"),
+			}
+		"pool_empty", "empty_pool", "no_pool":
+			return {
+				"code": "pool_empty",
+				"tag": tr_hud(loc_override, "ui.fight_hud.hold_pool_empty", "Pool Empty"),
+				"label": tr_hud(loc_override, "ui.fight_hud.hold_pool_empty_full", "Resource Pool Exhausted"),
+				"color": Color("#56B4E9") if colourblind else Color("#6B9AC4"),
+			}
+		"held_rest", "held":
+			return {
+				"code": "held",
+				"tag": tr_hud(loc_override, "ui.fight_hud.hold_held", "Held"),
+				"label": tr_hud(loc_override, "ui.fight_hud.hold_held_full", "Held in Rest"),
+				"color": COL_WALL_AMBER,
+			}
+		"stock_empty", "out_of_stock":
+			return {
+				"code": "stock_empty",
+				"tag": tr_hud(loc_override, "ui.fight_hud.hold_empty", "Empty"),
+				"label": tr_hud(loc_override, "ui.fight_hud.hold_empty_full", "Stock Exhausted"),
+				"color": Color("#8E7B60"),
+			}
+		"no_hp", "hp", "blood", "low_hp":
+			return {
+				"code": "no_hp",
+				"tag": tr_hud(loc_override, "ui.fight_hud.hold_no_hp", "Low HP"),
+				"label": tr_hud(loc_override, "ui.fight_hud.hold_no_hp_full", "Insufficient Vitality"),
+				"color": Color("#D55E00") if colourblind else Color("#C9524C"),
+			}
+		"channeling", "stopped", "hesitated":
+			return {
+				"code": r,
+				"tag": tr_hud(loc_override, "ui.fight_hud.hold_busy", "Busy"),
+				"label": tr_hud(loc_override, "ui.fight_hud.hold_busy_full", "Channeling or Interrupted"),
+				"color": Color("#9E9689"),
+			}
+		_:
+			if r == "":
+				return {"code": "", "tag": "", "label": "", "color": COL_BRASS}
+			var hum: String = FightLog.humanize_id(r)
+			return {"code": r, "tag": hum.left(10), "label": hum, "color": COL_BRASS}
+
+
+## Extracts deterministic Act-Transition Ribbon events (`qi_exhausted`, `ward_broken`, `fatigue_onset`)
+## sorted by timestamp (ms) from a fight DTO and its rows.
+static func derive_act_transitions(fight: Dictionary, rows: Array) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var autopsy: Dictionary = Dictionary(fight.get("autopsy_summary", fight.get("autopsy", {})))
+	for side in ["A", "B"]:
+		var side_l: String = side.to_lower()
+		var aut_s: Dictionary = Dictionary(autopsy.get(side_l, {}))
+		var end_s: Dictionary = Dictionary(fight.get(side_l + "_end", {}))
+		var dry_ms: int = int(aut_s.get("dry_at_ms", end_s.get("dry_at_ms", -1)))
+		if side == "A" and dry_ms < 0 and autopsy.has("dry_at_ms"):
+			dry_ms = int(autopsy.get("dry_at_ms", -1))
+		if dry_ms >= 0:
+			out.append({
+				"kind": "qi_exhausted",
+				"side": side,
+				"t_ms": float(dry_ms),
+			})
+	var fatigue_seen: bool = false
+	var ward_break_seen := {"A": -99999.0, "B": -99999.0}
+	var max_pulse_qi := {"A": 0.0, "B": 0.0}
+	for raw_p in rows:
+		if raw_p is Dictionary and str((raw_p as Dictionary).get("kind", "")).to_lower() == "pulse":
+			var ps: String = str((raw_p as Dictionary).get("side", "")).to_upper()
+			var pvals: Array = Array((raw_p as Dictionary).get("values", []))
+			if ps in ["A", "B"] and pvals.size() >= 2:
+				max_pulse_qi[ps] = maxf(float(max_pulse_qi[ps]), maxf(0.0, float(pvals[1])))
+	var shield_cur := {"A": 0.0, "B": 0.0}
+	for side_s in ["A", "B"]:
+		var side_sl: String = side_s.to_lower()
+		var info_s: Dictionary = Dictionary(fight.get(side_sl, {}))
+		var end_s: Dictionary = Dictionary(fight.get(side_sl + "_end", {}))
+		var qi_base: float = float(end_s.get("linh_luc_base", 0.0))
+		if qi_base <= 0.0:
+			qi_base = float(max_pulse_qi[side_s])
+		var ward_sum: float = 0.0
+		for raw_w in Array(info_s.get("wards", [])):
+			if raw_w is Dictionary:
+				var raw_w_sh: float = maxf(0.0, float((raw_w as Dictionary).get("shield", 0.0)))
+				if raw_w_sh > 0.0 and raw_w_sh <= 5.0 and qi_base > 0.0:
+					raw_w_sh *= qi_base
+				ward_sum += raw_w_sh
+		var sh_sum: float = 0.0
+		for raw_sh in Array(info_s.get("shields", [])):
+			if raw_sh is Dictionary and not bool((raw_sh as Dictionary).get("body", false)):
+				var raw_s_sz: float = maxf(0.0, float((raw_sh as Dictionary).get("size", 0.0)))
+				if raw_s_sz > 0.0 and raw_s_sz <= 5.0 and qi_base > 0.0:
+					raw_s_sz *= qi_base
+				sh_sum += raw_s_sz
+		shield_cur[side_s] = maxf(ward_sum, sh_sum)
+	var defend_ts := {"A": {}, "B": {}}
+	for raw_d in rows:
+		if raw_d is Dictionary and str((raw_d as Dictionary).get("kind", "")).to_lower() == "defend":
+			var ds: String = str((raw_d as Dictionary).get("side", "")).to_upper()
+			if ds in ["A", "B"]:
+				(defend_ts[ds] as Dictionary)[int(round(float((raw_d as Dictionary).get("t_ms", 0.0))))] = true
+	var record_ward_break := func(w_side: String, w_tm: float) -> void:
+		if not (w_side in ["A", "B"]):
+			return
+		if w_tm - float(ward_break_seen[w_side]) > 250.0:
+			ward_break_seen[w_side] = w_tm
+			out.append({
+				"kind": "ward_broken",
+				"side": w_side,
+				"t_ms": w_tm,
+			})
+	var drain_shield := func(d_side: String, soak: float, d_tm: float) -> void:
+		if not (d_side in ["A", "B"]) or soak <= 0.0:
+			return
+		var prev_sh: float = float(shield_cur[d_side])
+		if prev_sh <= 0.0001:
+			return
+		var next_sh: float = maxf(0.0, prev_sh - soak)
+		shield_cur[d_side] = next_sh
+		if next_sh <= 0.0001:
+			shield_cur[d_side] = 0.0
+			record_ward_break.call(d_side, d_tm)
+	for raw_r in rows:
+		if not (raw_r is Dictionary):
+			continue
+		var r: Dictionary = raw_r as Dictionary
+		var kind: String = str(r.get("kind", "")).to_lower()
+		var side: String = str(r.get("side", "A")).to_upper()
+		var tm: float = float(r.get("t_ms", 0.0))
+		var vals: Array = Array(r.get("values", []))
+		if kind in ["tal_ward", "ward_raise"] and side in ["A", "B"]:
+			var add_sz: float = maxf(0.0, float(r.get("amount", float(vals[0]) if vals.size() > 0 else 0.0)))
+			if add_sz > 0.0:
+				shield_cur[side] = float(shield_cur[side]) + add_sz
+		elif kind in ["ward_break", "ward_shatter"] and side in ["A", "B"]:
+			shield_cur[side] = 0.0
+			record_ward_break.call(side, tm)
+		elif kind == "ward_absorb" and side in ["A", "B"]:
+			var soak_a: float = maxf(0.0, float(r.get("amount", float(vals[0]) if vals.size() > 0 else 0.0)))
+			drain_shield.call(side, soak_a, tm)
+		elif kind == "defend" and side in ["A", "B"]:
+			var soak_d: float = maxf(0.0, float(r.get("ward_sh", 0.0)))
+			drain_shield.call(side, soak_d, tm)
+		elif kind == "hit":
+			var other_s: String = str(r.get("other", "")).to_upper()
+			var tgt: String = other_s if other_s in ["A", "B"] else ("B" if side == "A" else "A")
+			if tgt in ["A", "B"] and float(shield_cur[tgt]) > 0.0001:
+				var tm_k: int = int(round(tm))
+				if not (defend_ts[tgt] as Dictionary).has(tm_k):
+					var sh_soak: float = 0.0
+					if r.has("ward_sh"):
+						sh_soak = maxf(0.0, float(r.get("ward_sh", 0.0)))
+					elif vals.size() >= 2:
+						sh_soak = maxf(0.0, float(vals[0]) - float(vals[1]))
+					drain_shield.call(tgt, sh_soak, tm)
+		elif kind == "fatigue" and not fatigue_seen:
+			fatigue_seen = true
+			out.append({
+				"kind": "fatigue_onset",
+				"side": side if side in ["A", "B"] else "A",
+				"t_ms": tm,
+			})
+	out.sort_custom(
+		func(a: Dictionary, b: Dictionary) -> bool:
+			var ta: float = float(a.get("t_ms", 0.0))
+			var tb: float = float(b.get("t_ms", 0.0))
+			if not is_equal_approx(ta, tb):
+				return ta < tb
+			return str(a.get("kind", "")) < str(b.get("kind", ""))
+	)
+	return out
+
+
+## Brief, high-contrast Act-Transition Ribbon banner (`Qi Exhausted`, `Ward Broken`, `Fatigue Onset`)
+## mounted inside `CalligraphyRibbonLayer` (zero raw emojis, strictly <= 56 px tall so 720p stays clean).
+class ActTransitionRibbon extends PanelContainer:
+	var kind: String = ""
+	var side: String = ""
+	var title_text: String = ""
+	var subtitle_text: String = ""
+	var accent: Color = COL_BRASS
+
+	var _title_lbl: Label = null
+	var _sub_lbl: Label = null
+	var _icon_rect: TextureRect = null
+
+	func _init() -> void:
+		name = "ActTransitionRibbon"
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var row := HBoxContainer.new()
+		row.name = "ActRibbonRow"
+		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_theme_constant_override(&"separation", 8)
+		add_child(row)
+		_icon_rect = TextureRect.new()
+		_icon_rect.name = "ActRibbonIcon"
+		_icon_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		_icon_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		_icon_rect.custom_minimum_size = Vector2(18, 18)
+		_icon_rect.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		_icon_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(_icon_rect)
+		var col := VBoxContainer.new()
+		col.name = "ActRibbonTextCol"
+		col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		col.add_theme_constant_override(&"separation", 1)
+		row.add_child(col)
+		_title_lbl = Label.new()
+		_title_lbl.name = "ActRibbonTitle"
+		_title_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		col.add_child(_title_lbl)
+		_sub_lbl = Label.new()
+		_sub_lbl.name = "ActRibbonSubtitle"
+		_sub_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_sub_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		col.add_child(_sub_lbl)
+
+	func configure_ribbon(
+		p_kind: String,
+		p_side: String,
+		p_title: String,
+		p_subtitle: String,
+		p_accent: Color,
+		p_icon: Texture2D = null,
+		p_compact: bool = false
+	) -> void:
+		kind = p_kind
+		side = p_side
+		title_text = p_title
+		subtitle_text = p_subtitle
+		accent = p_accent
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color("#140C08", 0.94)
+		sb.border_color = p_accent
+		sb.border_width_top = 2
+		sb.border_width_bottom = 2
+		sb.border_width_left = 1
+		sb.border_width_right = 1
+		sb.set_corner_radius_all(4)
+		sb.content_margin_left = 14 if not p_compact else 10
+		sb.content_margin_right = 14 if not p_compact else 10
+		sb.content_margin_top = 4 if not p_compact else 3
+		sb.content_margin_bottom = 4 if not p_compact else 3
+		add_theme_stylebox_override(&"panel", sb)
+		_icon_rect.texture = p_icon
+		_icon_rect.visible = p_icon != null
+		_title_lbl.text = p_title
+		_title_lbl.add_theme_font_size_override(&"font_size", 12 if p_compact else 14)
+		_title_lbl.add_theme_color_override(&"font_color", p_accent.lightened(0.35))
+		_sub_lbl.text = p_subtitle
+		_sub_lbl.visible = p_subtitle != ""
+		_sub_lbl.add_theme_font_size_override(&"font_size", 10 if p_compact else 11)
+		_sub_lbl.add_theme_color_override(&"font_color", COL_BONE_TEXT)
 
 
 ## Custom-drawn Ward-Intent Glyph + Tag Badge (`E16`): renders unmistakable Canopy (*Break Me!*),

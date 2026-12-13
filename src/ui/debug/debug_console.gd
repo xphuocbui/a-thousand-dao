@@ -891,6 +891,18 @@ func _cmd_fight(args: Array[String]) -> Dictionary:
 			var blines: Array = Array(list_res.get("lines", []))
 			return _info("Heavenly Tribulation Bosses (%d total):\n%s" % [blines.size(), "\n".join(blines)])
 		var dto_t: Dictionary = _DebugConsoleOps.build_tribulation_fight(s, sub_q, gd)
+		if not bool(dto_t.get("ok", false)) and sub_q.to_lower() == "random" and gd != null:
+			var raw_bosses: Array = Array(gd.file("tribulation_bosses").get("bosses", []))
+			for raw_b in raw_bosses:
+				if not (raw_b is Dictionary):
+					continue
+				var bid_fb: String = str((raw_b as Dictionary).get("id", ""))
+				if bid_fb == "":
+					continue
+				var retry_dto: Dictionary = _DebugConsoleOps.build_tribulation_fight(s, bid_fb, gd)
+				if bool(retry_dto.get("ok", false)):
+					dto_t = retry_dto
+					break
 		if not bool(dto_t.get("ok", false)):
 			return _err(str(dto_t.get("error", "Could not build tribulation fight.")))
 		var b_name: String = str(dto_t.get("boss_name", dto_t.get("boss_id", "Tribulation Boss")))

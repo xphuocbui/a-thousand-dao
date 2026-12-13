@@ -51,9 +51,16 @@ const HEIR_PERK_FALLBACK_NAMES := {
 
 ## Reduced motion flag propagated from PlayerSettings (freezes Samsara spirit-array backdrop when true).
 var reduced_motion: bool = false
+## Optional pure-peek estate preview callable: `func(heir_id: String, priority_item_ids: Array, opts: Dictionary) -> Dictionary`
+## (typically `GameQuery.preview_heir_estate.bind(session)`). Zero mutation to session or WorldDB (ADR-0006).
+var estate_preview_fn: Callable = Callable()
 
 var _selected_kind: String = ""  # "heir" | "rebirth_origin" | "rebirth_lineage_sect" | "rebirth_lineage_clan"
 var _selected_id: String = ""  # heir_id or origin_id
+var _inherit_abode_escrow: bool = true
+var _reattune_abode_escrow: bool = false
+var _priority_item_ids: Array[String] = []
+var _last_estate_preview: Dictionary = {}
 var _rebirth_name: String = "Tái Sinh"
 var _rebirth_gender: String = "male"
 var _rebirth_birth_mode: String = "thien_dinh"
@@ -209,12 +216,77 @@ func select_heir(heir_id: String) -> bool:
 	var h: Dictionary = _find_heir(heir_id)
 	if h.is_empty() or not _is_heir_affordable(h):
 		return false
+	if _selected_kind != "heir" or _selected_id != heir_id:
+		_priority_item_ids.clear()
+		_last_estate_preview = {}
 	_selected_kind = "heir"
 	_selected_id = heir_id
 	_armed_end = false
 	_perk_extra = clampi(_perk_extra, 0, max_perk_extra())
 	_rebuild()
 	return true
+
+
+## True when the player intends to inherit the escrowed Cave Abode on heir succession.
+func inherit_abode_escrow() -> bool:
+	return _inherit_abode_escrow
+
+
+## Enables or disables inheriting the escrowed Cave Abode during heir succession and refreshes the preview.
+func set_inherit_abode_escrow(enabled: bool) -> void:
+	_inherit_abode_escrow = enabled
+	if not _inherit_abode_escrow:
+		_reattune_abode_escrow = false
+	_rebuild()
+
+
+## True when the player opted to pay the 1-season re-attunement fee to preserve the escrowed Cave Abode's full grade.
+func reattune_abode_escrow() -> bool:
+	return _inherit_abode_escrow and _reattune_abode_escrow
+
+
+## Enables or disables the 1-season Cave Abode re-attunement fee option and refreshes the preview.
+func set_reattune_abode_escrow(enabled: bool) -> void:
+	if enabled:
+		_inherit_abode_escrow = true
+	_reattune_abode_escrow = enabled
+	_rebuild()
+
+
+## Returns the player-selected priority heirloom item IDs (within the heirloom cap) for the active heir.
+func priority_item_ids() -> Array[String]:
+	return _priority_item_ids.duplicate()
+
+
+## Toggles [param item_id] in the heir estate priority list (respecting the active heirloom cap) and rebuilds.
+func toggle_priority_item(item_id: String) -> bool:
+	var clean: String = item_id.strip_edges()
+	if clean == "":
+		return false
+	var idx: int = _priority_item_ids.find(clean)
+	if idx >= 0:
+		_priority_item_ids.remove_at(idx)
+		_rebuild()
+		return true
+	var cap: int = maxi(1, int(_last_estate_preview.get("heirloom_cap", 3)))
+	if _priority_item_ids.size() >= cap:
+		return false
+	_priority_item_ids.append(clean)
+	_rebuild()
+	return true
+
+
+## Clears all player-selected priority heirloom item pins and refreshes the preview.
+func clear_priority_items() -> void:
+	if _priority_item_ids.is_empty():
+		return
+	_priority_item_ids.clear()
+	_rebuild()
+
+
+## Returns the most recently evaluated read-only heir estate preview dictionary.
+func current_estate_preview() -> Dictionary:
+	return _last_estate_preview.duplicate(true)
 
 
 ## Selects a free rebirth origin [param origin_id]. Returns false if unknown.
@@ -362,7 +434,13 @@ func confirm_selection() -> bool:
 		var h: Dictionary = _find_heir(_selected_id)
 		if h.is_empty() or not _is_heir_affordable(h):
 			return false
-		var opts := {"perk_extra": extra, "defer_perk_pick": true}
+		var opts := {
+			"perk_extra": extra,
+			"defer_perk_pick": true,
+			"priority_item_ids": _priority_item_ids.duplicate(),
+			"inherit_abode_escrow": _inherit_abode_escrow,
+			"reattune_abode_escrow": _inherit_abode_escrow and _reattune_abode_escrow,
+		}
 		heir_chosen.emit(_selected_id, opts)
 		action_requested.emit("succeed_heir", [_selected_id, opts])
 		return true
@@ -421,6 +499,10 @@ func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 	if v != view:
 		_selected_kind = ""
 		_selected_id = ""
+		_inherit_abode_escrow = true
+		_reattune_abode_escrow = false
+		_priority_item_ids.clear()
+		_last_estate_preview = {}
 		_perk_extra = 0
 		_armed_end = false
 		_rebirth_birth_mode = str(v.get("birth_mode", "thien_dinh"))
@@ -436,6 +518,10 @@ func reset_session() -> void:
 	_samsara_layer = null
 	_selected_kind = ""
 	_selected_id = ""
+	_inherit_abode_escrow = true
+	_reattune_abode_escrow = false
+	_priority_item_ids.clear()
+	_last_estate_preview = {}
 	_rebirth_name = "Tái Sinh"
 	_rebirth_gender = "male"
 	_rebirth_birth_mode = "thien_dinh"
@@ -476,6 +562,7 @@ func _build() -> void:
 		right_col = _UI.vbox(cols, 8, "", true)
 	_build_heirs_section(left_col, Array(v.get("heirs", [])))
 	_build_rebirth_section(right_col, v)
+	_build_heir_legacy_estate_section(g, v)
 	_build_perk_extra_section(g)
 	_build_action_bar()
 
@@ -517,6 +604,9 @@ func _build_sticky_header() -> void:
 		"fact": _t("ui.succession.total_earned_carried", {"p0": k_total, "p1": k_earn, "p2": k_carry}),
 		"summary": _t("ui.succession.karma_belongs_to_this_continue_playthrough_o")
 	}
+	var fresh_tip_lines: Array = _fresh_karma_breakdown_lines(view)
+	if not fresh_tip_lines.is_empty():
+		karma_tip["lines"] = fresh_tip_lines
 	var meta_bar: HBoxContainer = _UI.header_meta_bar(header, &"paper")
 	var pills := _UI.hflow(meta_bar, 8, 4, "KarmaStatPills")
 	pills.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -695,6 +785,30 @@ func _build_epitaph_and_karma(parent: Control, v: Dictionary) -> void:
 		center, "   ·   ".join(hi_parts), 13, Illustrated.BONE, true, "MemorialHighlights", true
 	)
 	hi_r.theme_type_variation = &"WoodRichText"
+	var fresh_lines: Array = _fresh_karma_breakdown_lines(v)
+	if not fresh_lines.is_empty():
+		var fbd_row := _UI.hflow(center, 6, 3, "FreshKarmaBreakdownRow")
+		var fbd_hdr := _UI.lbl(
+			fbd_row,
+			_t("ui.succession.fresh_karma_breakdown_heading"),
+			12,
+			Color("#E6C16E"),
+			false,
+			&"WoodRowLabel",
+			"FreshKarmaBreakdownHeading"
+		)
+		fbd_hdr.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		for fl in fresh_lines:
+			_make_tex_pill(
+				fbd_row,
+				UiSymbols.tex("badge_star_dao"),
+				str(fl),
+				Color("#2E1D12"),
+				Illustrated.BRASS,
+				Color("#F5E2AC"),
+				11,
+				13
+			)
 
 	var right_crests := _UI.vbox(prow, 4, "MemorialCrestColumn")
 	right_crests.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -1455,6 +1569,451 @@ func _build_custom_birth_panel(parent: Control) -> void:
 		)
 		_set_btn_icon(vb, UiSymbols.tex("elem_" + vid), 15)
 		_UI.style_active_tab(vb, picked, true)
+
+
+func _fresh_karma_bucket_label(bucket_key: String) -> String:
+	match bucket_key.strip_edges().to_lower():
+		"great_project_patronage":
+			return _t("ui.succession.karma_src.great_project_patronage")
+		"major_quest_clear":
+			return _t("ui.succession.karma_src.major_quest_clear")
+		"legendary_quest_clear":
+			return _t("ui.succession.karma_src.legendary_quest_clear")
+		"na_ht_stage_climb":
+			return _t("ui.succession.karma_src.na_ht_stage_climb")
+		"ascension_clear":
+			return _t("ui.succession.karma_src.ascension_clear")
+		"dao_stele_karma_boon":
+			return _t("ui.succession.karma_src.dao_stele_karma_boon")
+		_:
+			return bucket_key.replace("_", " ").capitalize()
+
+
+func _fresh_karma_breakdown_lines(v: Dictionary) -> Array:
+	var raw_bd: Variant = v.get("fresh_karma_breakdown", null)
+	if not (raw_bd is Dictionary) or (raw_bd as Dictionary).is_empty():
+		return []
+	var bd: Dictionary = raw_bd as Dictionary
+	var keys: Array = bd.keys()
+	keys.sort()
+	var lines: Array = []
+	for k in keys:
+		var pts: int = int(bd[k])
+		if pts != 0:
+			lines.append("%s %+d" % [_fresh_karma_bucket_label(str(k)), pts])
+	return lines
+
+
+func _t_or(key: String, en_fallback: String, vi_fallback: String, params: Dictionary = {}) -> String:
+	var l: Loc = _loc()
+	if l != null:
+		if key != "" and l.has_key(key):
+			return l.t(key, params)
+		var code: String = l.active_locale()
+		var base: String = vi_fallback if code == "vi" else en_fallback
+		if code == Loc.PSEUDO_LOCALE:
+			base = l.pseudo_transform(base)
+		return l.substitute_tokens(base, params)
+	var out: String = en_fallback
+	for pk in params:
+		out = out.replace("{%s}" % str(pk), str(params[pk]))
+	return out
+
+
+func _resolve_estate_preview(v: Dictionary) -> Dictionary:
+	if _selected_kind != "heir" or _selected_id == "":
+		return {}
+	var opts := {
+		"inherit_abode_escrow": _inherit_abode_escrow,
+		"reattune_abode_escrow": _inherit_abode_escrow and _reattune_abode_escrow,
+	}
+	if estate_preview_fn.is_valid():
+		var res_v: Variant = estate_preview_fn.call(_selected_id, _priority_item_ids.duplicate(), opts)
+		if res_v is Dictionary:
+			return (res_v as Dictionary).duplicate(true)
+	var by_heir: Dictionary = Dictionary(v.get("estate_previews", {}))
+	if by_heir.has(_selected_id) and by_heir[_selected_id] is Dictionary:
+		return (by_heir[_selected_id] as Dictionary).duplicate(true)
+	var direct_v: Variant = v.get("estate_preview", {})
+	return (direct_v as Dictionary).duplicate(true) if direct_v is Dictionary else {}
+
+
+func _build_heir_legacy_estate_section(parent: Control, v: Dictionary) -> void:
+	var abode_esc: Dictionary = Dictionary(v.get("abode_escrow", {}))
+	var asc_ids_top: Array = Array(v.get("ascension_heirlooms", []))
+	var estate: Dictionary = _resolve_estate_preview(v)
+	_last_estate_preview = estate
+	if estate.has("abode_escrow") and estate.get("abode_escrow") is Dictionary and not (estate.get("abode_escrow") as Dictionary).is_empty():
+		abode_esc = estate.get("abode_escrow") as Dictionary
+	var has_estate_data: bool = bool(estate.get("ok", false)) or not Array(estate.get("eligible_heirloom_pool", [])).is_empty() or not Array(estate.get("protected_planted_herbs", [])).is_empty()
+	if _selected_kind != "heir":
+		if abode_esc.is_empty() and asc_ids_top.is_empty():
+			return
+		var hint_box: VBoxContainer = _section_inset(
+			parent,
+			"estate_legacy",
+			_t("ui.succession.estate_escrow_title"),
+			UiSymbols.tex("win_abode")
+		)
+		hint_box.get_parent().name = "HeirLegacyHintPanel"
+		var parts: PackedStringArray = PackedStringArray()
+		if not abode_esc.is_empty():
+			parts.append(
+				_t("ui.succession.abode_escrow_waiting", {"name": str(abode_esc.get("place_name", abode_esc.get("place_id", ""))), "grade": int(abode_esc.get("grade", 1))})
+			)
+		if not asc_ids_top.is_empty():
+			parts.append(
+				_t("ui.succession.ascension_heirlooms_waiting", {"p0": asc_ids_top.size()})
+			)
+		_UI.wlbl(hint_box, " ".join(parts), 13, Illustrated.INK, &"", "HeirLegacyHintText", true)
+		return
+
+	if abode_esc.is_empty() and not has_estate_data and asc_ids_top.is_empty():
+		return
+
+	var box: VBoxContainer = _section_inset(
+		parent,
+		"estate_legacy",
+		_t("ui.succession.estate_escrow_title"),
+		UiSymbols.tex("win_abode")
+	)
+	box.get_parent().name = "HeirLegacyEstatePanel"
+
+	# 1. Cave Abode Escrow controls (free -1 grade vs 1-season re-attunement fee)
+	if not abode_esc.is_empty():
+		var ab_panel := _UI.panel_vbox(
+			box,
+			Illustrated.recess(Illustrated.PAPER_TILE, Illustrated.BRASS, 1, 6.0, 2),
+			4,
+			"CaveAbodeEscrowPanel"
+		)
+		var ab_name: String = str(abode_esc.get("place_name", abode_esc.get("place_id", "")))
+		var prev_grade: int = maxi(1, int(abode_esc.get("grade", 1)))
+		var step_down_grade: int = maxi(1, prev_grade - 1)
+		var reattune_fee: int = int(
+			abode_esc.get("reattune_fee_lt", estate.get("reattune_fee_lt", v.get("abode_reattune_fee_lt", 0)))
+		)
+		var reattune_affordable: bool = (
+			bool(abode_esc.get("reattune_affordable", true))
+			if abode_esc.has("reattune_affordable")
+			else bool(estate.get("reattune_affordable", true))
+		)
+		if not reattune_affordable and _reattune_abode_escrow:
+			_reattune_abode_escrow = false
+		_UI.wlbl(
+			ab_panel,
+			_t("ui.succession.abode_escrow_header", {"name": ab_name, "grade": prev_grade}),
+			14,
+			Illustrated.INK,
+			&"HeadingLabel",
+			"AbodeEscrowTitle",
+			true
+		)
+		var ctrl_row := _UI.hflow(ab_panel, 6, 4, "AbodeEscrowControls")
+		var inherit_btn := _UI.btn(
+			ctrl_row,
+			_t("ui.succession.inherit_abode_toggle_on" if _inherit_abode_escrow else "ui.succession.inherit_abode_toggle_off"),
+			func(): set_inherit_abode_escrow(not _inherit_abode_escrow),
+			"InheritAbodeEscrowToggle",
+			&"",
+			Vector2.ZERO,
+			{
+				"title": _t("ui.succession.abode_escrow_tip_title"),
+				"summary": _t("ui.succession.abode_escrow_tip_body"),
+			},
+			locked
+		)
+		_UI.style_active_tab(inherit_btn, _inherit_abode_escrow, compact)
+		_set_btn_icon(inherit_btn, UiSymbols.tex("win_abode"), 15)
+
+		if _inherit_abode_escrow:
+			var free_btn := _UI.btn(
+				ctrl_row,
+				_t("ui.succession.abode_mode_free_stones", {"g": step_down_grade}),
+				func(): set_reattune_abode_escrow(false),
+				"AbodeEscrowModeFree",
+				&"",
+				Vector2.ZERO,
+				{
+					"title": _t("ui.succession.abode_mode_free_title"),
+					"summary": _t("ui.succession.abode_mode_free_tip", {"g": step_down_grade}),
+				},
+				locked
+			)
+			_UI.style_active_tab(free_btn, not _reattune_abode_escrow, compact)
+			var fee_str: String = HudReadouts.stones_text(float(reattune_fee))
+			var fee_txt: String = (
+				_t("ui.succession.abode_mode_reattune_stones", {"g": prev_grade, "fee": fee_str})
+				if reattune_fee > 0
+				else _t("ui.succession.abode_mode_reattune_generic", {"g": prev_grade})
+			)
+			var reattune_tip: Dictionary = (
+				{
+					"title": _t("ui.succession.abode_reattune_tip_title"),
+					"fact": _t("ui.succession.abode_reattune_unaffordable_fact", {"fee": fee_str}),
+					"summary": _t("ui.succession.abode_reattune_unaffordable_tip", {"fee": fee_str}),
+				}
+				if not reattune_affordable
+				else {
+					"title": _t("ui.succession.abode_reattune_tip_title"),
+					"fact": (
+						_t("ui.succession.abode_reattune_fee_fact", {"fee": fee_str})
+						if reattune_fee > 0
+						else _t("ui.succession.abode_reattune_generic_fact")
+					),
+					"summary": _t("ui.succession.abode_reattune_tip_body", {"g": prev_grade}),
+				}
+			)
+			var reattune_btn := _UI.btn(
+				ctrl_row,
+				fee_txt,
+				func(): set_reattune_abode_escrow(true),
+				"AbodeEscrowModeReattune",
+				&"",
+				Vector2.ZERO,
+				reattune_tip,
+				locked or not reattune_affordable
+			)
+			_UI.style_active_tab(reattune_btn, _reattune_abode_escrow and reattune_affordable, compact)
+			_set_btn_icon(reattune_btn, UiSymbols.tex("lt"), 14)
+		else:
+			_UI.wlbl(
+				ab_panel,
+				_t("ui.succession.abode_escrow_decline_warn"),
+				12,
+				Illustrated.CINNABAR,
+				&"RowLabel",
+				"AbodeEscrowDeclineWarn",
+				true
+			)
+
+	# 2. Interactive Heir Estate Priority Picker (within 3-heirloom cap) + Protected Planted Herbs + Ascension Heirlooms
+	if has_estate_data:
+		var est_panel := _UI.panel_vbox(
+			box,
+			Illustrated.recess(Illustrated.PAPER_TILE, Illustrated.BRASS_DIM, 1, 6.0, 2),
+			5,
+			"HeirEstatePriorityPanel"
+		)
+		var h_cap: int = maxi(1, int(estate.get("heirloom_cap", 3)))
+		var m_cap: int = maxi(0, int(estate.get("misc_cap", 5)))
+		var purse_inh: int = maxi(0, int(estate.get("purse_inherited", 0)))
+		var sel_ids: Array = Array(estate.get("selected_heirloom_ids", []))
+		var disp_ids: Array = Array(estate.get("displaced_heirloom_ids", []))
+		var prom_ids: Array = Array(estate.get("promoted_heirloom_ids", []))
+		var misc_ids: Array = Array(estate.get("misc_item_ids", []))
+		var asc_ids: Array = Array(estate.get("ascension_heirloom_ids", asc_ids_top))
+		var planted_herbs: Array = Array(estate.get("protected_planted_herbs", []))
+		var pool: Array = Array(estate.get("eligible_heirloom_pool", []))
+		var rejected: Array = Array(estate.get("rejected_priorities", []))
+
+		var sum_row := _UI.hflow(est_panel, 8, 3, "EstateSummaryRow")
+		_UI.icon_pill(
+			sum_row,
+			"linh_thach",
+			_t("ui.succession.estate_purse_stones", {"p0": HudReadouts.stones_text(float(purse_inh))}),
+			Color("#24150E"),
+			Illustrated.BRASS,
+			Illustrated.BONE,
+			12,
+			14,
+			"EstatePursePill"
+		)
+		_UI.icon_pill(
+			sum_row,
+			"badge_star_dao",
+			_t("ui.succession.estate_heirloom_cap_pill", {"used": sel_ids.size(), "cap": h_cap, "pins": _priority_item_ids.size()}),
+			Color("#24150E"),
+			Illustrated.BRASS,
+			Illustrated.BONE,
+			12,
+			14,
+			"EstateHeirloomCapPill"
+		)
+		if m_cap > 0:
+			_UI.icon_pill(
+				sum_row,
+				"win_inventory",
+				_t("ui.succession.estate_misc_cap_pill", {"used": misc_ids.size(), "cap": m_cap}),
+				Illustrated.PAPER,
+				Illustrated.SEPIA,
+				Illustrated.INK,
+				12,
+				14,
+				"EstateMiscCapPill"
+			)
+		if not _priority_item_ids.is_empty():
+			var clr_btn := _UI.btn(
+				sum_row,
+				_t("ui.succession.clear_priority_pins"),
+				func(): clear_priority_items(),
+				"ClearPriorityItemsBtn",
+				&"",
+				Vector2.ZERO,
+				null,
+				locked,
+				12
+			)
+			_UI.style_wood_btn(clr_btn, false)
+
+		# Separate Protected Planted Herbs block (outside the 3-heirloom cap)
+		var herb_box := _UI.panel_vbox(
+			est_panel,
+			Illustrated.recess(Illustrated.PAPER, Color(Illustrated.SEPIA, 0.72), 1, 5.0, 2),
+			2,
+			"ProtectedPlantedHerbsBox"
+		)
+		_UI.wlbl(
+			herb_box,
+			_t("ui.succession.protected_herbs_heading", {"p0": planted_herbs.size(), "cap": h_cap}),
+			12 if compact else 13,
+			RosewoodTheme.semantic_good_paper() if not planted_herbs.is_empty() else Color(Illustrated.INK, 0.78),
+			&"HeadingLabel",
+			"ProtectedHerbsHeading",
+			true
+		)
+		if planted_herbs.is_empty():
+			_UI.wlbl(
+				herb_box,
+				_t("ui.succession.protected_herbs_none"),
+				12,
+				Color(Illustrated.INK, 0.75),
+				&"",
+				"ProtectedHerbsNone",
+				true
+			)
+		else:
+			var h_flow := _UI.hflow(herb_box, 5, 3, "ProtectedHerbsFlow")
+			for raw_ph in planted_herbs:
+				if raw_ph is Dictionary:
+					var ph: Dictionary = raw_ph as Dictionary
+					var ph_nm: String = str(ph.get("name", ph.get("id", "")))
+					var ph_plot: int = int(ph.get("plot", -1))
+					var chip_s: String = (
+						"%s %s" % [ph_nm, _t("ui.succession.plot_index", {"n": ph_plot + 1})]
+						if ph_plot >= 0
+						else ph_nm
+					)
+					_UI.icon_pill(
+						h_flow,
+						"sym_herb",
+						chip_s,
+						RosewoodTheme.semantic_good_bg(),
+						RosewoodTheme.semantic_good_paper(),
+						RosewoodTheme.semantic_good_paper(),
+						11,
+						14,
+						"ProtectedHerb_" + str(ph.get("id", ""))
+					)
+
+		# Escrowed Ascension Heirlooms notice
+		if not asc_ids.is_empty():
+			var asc_p := _UI.panel_vbox(
+				est_panel,
+				Illustrated.box(Color("#2E1E12"), Color("#E8C166"), 1, 5.0, 2),
+				2,
+				"AscensionHeirloomsNotice"
+			)
+			_UI.wlbl(
+				asc_p,
+				_t("ui.succession.ascension_heirlooms_banner", {"p0": asc_ids.size()}),
+				12,
+				Color("#F5E2AC"),
+				&"RowLabel",
+				"",
+				true
+			)
+
+		# Interactive Eligible Heirloom Pool Picker
+		_UI.wlbl(
+			est_panel,
+			_t("ui.succession.priority_picker_heading", {"cap": h_cap}),
+			12 if compact else 13,
+			Illustrated.INK,
+			&"HeadingLabel",
+			"PriorityPickerHeading",
+			true
+		)
+		var list_box := _UI.vbox(est_panel, 3, "HeirloomPriorityList")
+		if pool.is_empty():
+			_UI.wlbl(
+				list_box,
+				_t("ui.succession.priority_pool_empty"),
+				12,
+				Color(Illustrated.INK, 0.72),
+				&"",
+				"",
+				true
+			)
+		else:
+			for raw_it in pool:
+				if not (raw_it is Dictionary):
+					continue
+				var it: Dictionary = raw_it as Dictionary
+				var iid: String = str(it.get("id", ""))
+				if iid == "":
+					continue
+				var iname: String = str(it.get("name", iid))
+				var is_pinned: bool = _priority_item_ids.has(iid)
+				var is_sel_hl: bool = sel_ids.has(iid)
+				var is_disp: bool = disp_ids.has(iid)
+				var is_prom: bool = prom_ids.has(iid)
+				var is_asc_it: bool = bool(it.get("is_ascension", false)) or asc_ids.has(iid)
+				var is_misc: bool = misc_ids.has(iid)
+				var irow := _UI.hbox(list_box, 6, "PriorityItemRow_" + iid)
+				var tags := PackedStringArray()
+				if is_asc_it:
+					tags.append(_t("ui.succession.tag_ascension"))
+				if is_pinned:
+					tags.append(_t("ui.succession.tag_pinned"))
+				elif is_prom:
+					tags.append(_t("ui.succession.tag_promoted"))
+				elif is_sel_hl:
+					tags.append(_t("ui.succession.tag_selected"))
+				elif is_disp:
+					tags.append(_t("ui.succession.tag_displaced"))
+				elif is_misc:
+					tags.append(_t("ui.succession.tag_misc"))
+				var tier_s: String = _t_or("ui.succession.tier_short", "Tier {t}", "Bậc {t}", {"t": int(it.get("tier", 0))})
+				var lbl_s: String = "%s (%s)%s" % [iname, tier_s, (" · [%s]" % ", ".join(tags)) if not tags.is_empty() else ""]
+				var ilbl := _UI.wlbl(
+					irow,
+					lbl_s,
+					12 if compact else 13,
+					RosewoodTheme.semantic_good_paper() if is_sel_hl else (Color("#8B5A1E") if is_disp else Illustrated.INK),
+					&"RowLabel",
+					"",
+					true
+				)
+				ilbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+				var pin_dis: bool = locked or (not is_pinned and _priority_item_ids.size() >= h_cap)
+				var pbtn := _UI.btn(
+					irow,
+					_t("ui.succession.unpin_btn") if is_pinned else _t("ui.succession.pin_priority_btn"),
+					func(): toggle_priority_item(iid),
+					"PriorityItem_" + iid,
+					&"",
+					Vector2(92, 26),
+					null,
+					pin_dis,
+					12
+				)
+				_UI.style_active_tab(pbtn, is_pinned, true)
+
+		if not rejected.is_empty():
+			var rej_box := _UI.vbox(est_panel, 2, "RejectedPrioritiesBox")
+			for raw_rj in rejected:
+				if raw_rj is Dictionary:
+					var rjd: Dictionary = raw_rj as Dictionary
+					_UI.wlbl(
+						rej_box,
+						_t("ui.succession.rejected_priority_line", {"id": str(rjd.get("id", "")), "reason": str(rjd.get("reason", ""))}),
+						11,
+						Illustrated.CINNABAR,
+						&"",
+						"",
+						true
+					)
 
 
 func _build_perk_extra_section(parent: Control) -> void:

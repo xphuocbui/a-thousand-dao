@@ -663,6 +663,24 @@ func _build_header_meta(v: Dictionary) -> void:
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	meta_bar.add_child(spacer)
+	if _auction_id != "":
+		var is_watched: bool = bool(v.get("watched", false))
+		var watch_btn := _UI.btn(
+			meta_bar,
+			_t_or("ui.economy.auctions.watching_btn", "Watching Auction", "Đang theo dõi") if is_watched else _t_or("ui.economy.auctions.watch_btn", "Watch Auction", "Theo dõi đấu giá"),
+			func(): action_requested.emit("watch_auction", [_auction_id, not is_watched]),
+			"AuctionWatchToggle",
+			&"",
+			Vector2(116 if compact else 132, 32),
+			{
+				"id": "auction_watch_toggle",
+				"title": _t_or("ui.economy.auctions.watch_btn", "Watch Auction", "Theo dõi đấu giá"),
+				"summary": _t_or("ui.economy.auctions.watch_tip", "Track this auction in pre-flight departure warnings so multi-season actions never miss its opening.", "Theo dõi phiên đấu giá này để nhận cảnh báo khi thực hiện hành động dài mùa."),
+			},
+			locked,
+			14 if compact else 15
+		)
+		_UI.style_active_tab(watch_btn, is_watched, compact)
 	# Spirit Stone display format quick-toggle (self-evident localized 1,000 vs 10 Mid / 1.000 vs 10 Trung matching MarketWindow)
 	var plain_ex: String = HudReadouts.format_stones(1000.0, "plain", false, false, "", false, _loc())
 	var graded_ex: String = HudReadouts.format_stones(1000.0, "graded", false, false, "", false, _loc())
@@ -694,6 +712,22 @@ func _build_header_meta(v: Dictionary) -> void:
 	_UI.style_active_tab(fmt_btn, _stone_fmt == "graded", compact)
 	fmt_btn.add_theme_font_size_override(&"font_size", 15 if compact else 16)
 	fmt_btn.accessibility_name = _t("ui.market.spirit_stone_display_press_to_switch", {"p0": fmt_mode_desc})
+
+
+func _t_or(key: String, en_fallback: String, vi_fallback: String, params: Dictionary = {}) -> String:
+	var l: Loc = _loc()
+	if l != null:
+		if key != "" and l.has_key(key):
+			return l.t(key, params)
+		var code: String = l.active_locale()
+		var base: String = vi_fallback if code == "vi" else en_fallback
+		if code == Loc.PSEUDO_LOCALE:
+			base = l.pseudo_transform(base)
+		return l.substitute_tokens(base, params)
+	var out: String = en_fallback
+	for pk in params:
+		out = out.replace("{%s}" % str(pk), str(params[pk]))
+	return out
 
 
 func _on_toggle_stone_format() -> void:
@@ -1847,6 +1881,64 @@ func _build_final_summary_view(v: Dictionary, ground_col: VBoxContainer) -> void
 			&"",
 			"FinalSummaryClaimNotice"
 		)
+
+	# Optional Continental Auctions calendar summary when provided in view
+	var cont_auc: Dictionary = Dictionary(v.get("continental_auctions", {}))
+	var cont_list: Array = Array(cont_auc.get("auctions", []))
+	if not cont_list.is_empty():
+		var cal_in: VBoxContainer = Illustrated.inset(ground_col, "")
+		cal_in.get_parent().name = "AuctionHouseContinentalCalendar"
+		_section_header(
+			cal_in,
+			_t_or(
+				"ui.market.continental_auctions_heading",
+				"Continental Auctions ({open} Open · {ann} Announced)",
+				"Đấu giá toàn đại lục ({open} đang mở · {ann} sắp mở)",
+				{"open": int(cont_auc.get("open_count", 0)), "ann": int(cont_auc.get("announced_count", 0))}
+			),
+			UiSymbols.tex("sym_reward", colourblind)
+		)
+		for raw_ca in cont_list:
+			if not (raw_ca is Dictionary):
+				continue
+			var ca: Dictionary = raw_ca as Dictionary
+			var ca_id: String = str(ca.get("id", ""))
+			var ca_venue: String = str(ca.get("venue", ca.get("place_name", ca_id)))
+			var ca_arr: int = int(ca.get("arrival_seasons", -1))
+			var ca_reach: bool = bool(ca.get("travel_reachable", ca_arr >= 0))
+			var ca_in_time: bool = bool(ca.get("can_arrive_in_time", false))
+			var ca_here: bool = bool(ca.get("is_here", false))
+			var ca_watched: bool = bool(ca.get("watched", false))
+			var crow := _UI.hbox(cal_in, 8, "AuctionCalRow_" + ca_id)
+			var eta_s: String = ""
+			var eta_col: Color = AMBER_PAPER
+			if ca_here:
+				eta_s = _t_or("ui.economy.auctions.eta_here", "At venue (0s)", "Tại điểm đấu giá (0 mùa)")
+				eta_col = RosewoodTheme.semantic_good_paper()
+			elif not ca_reach or ca_arr < 0:
+				eta_s = _t_or("ui.economy.auctions.eta_unreachable", "Unreachable", "Không thể di chuyển tới")
+				eta_col = Illustrated.CINNABAR
+			elif ca_in_time:
+				eta_s = _t_or("ui.economy.auctions.eta_can_arrive", "Arrival: {p0}s (In time)", "Di chuyển: {p0} mùa (Kịp giờ)", {"p0": ca_arr})
+				eta_col = RosewoodTheme.semantic_good_paper()
+			else:
+				eta_s = _t_or("ui.economy.auctions.eta_too_far", "Arrival: {p0}s (Too late)", "Di chuyển: {p0} mùa (Không kịp)", {"p0": ca_arr})
+				eta_col = AMBER_PAPER
+			var clbl := _paper_label("%s · %s" % [ca_venue, eta_s], 15, eta_col)
+			clbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			crow.add_child(clbl)
+			var wbtn := _UI.btn(
+				crow,
+				_t_or("ui.economy.auctions.watching_btn", "Watching Auction", "Đang theo dõi") if ca_watched else _t_or("ui.economy.auctions.watch_btn", "Watch Auction", "Theo dõi đấu giá"),
+				func(): action_requested.emit("watch_auction", [ca_id, not ca_watched]),
+				"AuctionCalWatch_" + ca_id,
+				&"",
+				Vector2(0, 32),
+				null,
+				locked or ca_id == "",
+				14
+			)
+			_UI.style_active_tab(wbtn, ca_watched, true)
 
 	# A5f Single Primary Finish Auction Button (immediate exit; ask_leave() == false)
 	var fin_b: Button = _make_action_btn(_t("ui.auction.finish_auction"), "FinishAuctionBtn", sum_in, "", true)

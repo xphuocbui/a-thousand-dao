@@ -25,6 +25,18 @@ func _t(key: String, params: Dictionary = {}, ctx: String = "") -> String:
 	return l.t(key, params, ctx) if l != null else key
 
 
+func _tf(key: String, fallback: String, params: Dictionary = {}) -> String:
+	var l: Loc = _loc()
+	if l != null:
+		if l.has_key(key):
+			return l.t(key, params)
+		return l.substitute_tokens(fallback, params) if not params.is_empty() else fallback
+	var out: String = fallback
+	for pk in params:
+		out = out.replace("{%s}" % str(pk), str(params[pk]))
+	return out
+
+
 func _t_dyn(raw: String) -> String:
 	return HudReadouts.t_dyn(raw, _loc())
 
@@ -86,6 +98,9 @@ var layout_h: float = 0.0
 var reduced_motion: bool = false
 var colourblind: bool = false
 var busy: bool = false
+## Optional read-only Effect `not_run` lookup (`effect_name -> {not_run, out_of_fight_live}` or bool)
+## injected from [method GameQuery.way_effect_not_run_map] so permanent Way offer cards warn before committing.
+var effect_not_run: Dictionary = {}
 
 var _view: Dictionary = {}
 var _selected_id: String = ""
@@ -192,19 +207,78 @@ func reroll_button() -> Button:
 	return _reroll_btn
 
 
+static func _is_effect_genuinely_not_run(eff_name: String, not_run_map: Dictionary) -> bool:
+	var eff: String = eff_name.strip_edges()
+	if eff == "" or not_run_map.is_empty() or not not_run_map.has(eff):
+		return false
+	var raw_e: Variant = not_run_map[eff]
+	if raw_e is Dictionary:
+		var ed: Dictionary = raw_e as Dictionary
+		return bool(ed.get("not_run", false)) and not bool(ed.get("out_of_fight_live", false))
+	if raw_e is bool:
+		return (raw_e as bool) and not WayGraphView.OUT_OF_FIGHT_LIVE_EFFECTS.has(eff)
+	if raw_e is String:
+		var s: String = (raw_e as String).strip_edges().to_lower()
+		return s != "" and s != "false" and s != "0" and not WayGraphView.OUT_OF_FIGHT_LIVE_EFFECTS.has(eff)
+	if raw_e is int:
+		return int(raw_e) != 0 and not WayGraphView.OUT_OF_FIGHT_LIVE_EFFECTS.has(eff)
+	return false
+
+
 ## Builds a pure-peek view Dictionary from `GameQuery.dao_ways(s)` output, optional read-only
-## `effect_rules` map (`effect_name -> rule_text`), and optional `player_info`.
+## `effect_rules` map (`effect_name -> rule_text`), optional `player_info`, and optional
+## `effect_not_run_map` (`GameQuery.way_effect_not_run_map(s)`).
 static func build_view(
-	ways_data: Dictionary, effect_rules: Dictionary = {}, player_info: Dictionary = {}
+	ways_data: Dictionary,
+	effect_rules: Dictionary = {},
+	player_info: Dictionary = {},
+	effect_not_run_map: Dictionary = {}
 ) -> Dictionary:
 	var pending: Dictionary = Dictionary(ways_data.get("pending_way_glimpse", {}))
 	var raw_cards: Array = Array(pending.get("offer_cards", []))
+	var raw_sources: Array = Array(pending.get("slot_sources", []))
+	var slot_k: String = str(pending.get("slot_key", "")).strip_edges()
+	var is_av: bool = bool(pending.get("is_avatar", slot_k == DaoWay.AVATAR_GLIMPSE_KEY))
+	var cap_effects_by_way: Dictionary = {}
+	for raw_w in Array(ways_data.get("ways", [])):
+		if raw_w is Dictionary:
+			var wd: Dictionary = raw_w as Dictionary
+			var wid_k: String = str(wd.get("id", ""))
+			if wid_k == "":
+				continue
+			var eff_list: Array[String] = []
+			for raw_n in Array(wd.get("nodes", [])):
+				if raw_n is Dictionary and str((raw_n as Dictionary).get("kind", "")) == "capstone":
+					var ef_s: String = str((raw_n as Dictionary).get("effect", "")).strip_edges()
+					if ef_s != "" and not eff_list.has(ef_s):
+						eff_list.append(ef_s)
+			cap_effects_by_way[wid_k] = eff_list
 	var cards_out: Array = []
-	for raw_c in raw_cards:
+	for ci in raw_cards.size():
+		var raw_c: Variant = raw_cards[ci]
 		if not (raw_c is Dictionary):
 			continue
 		var cd: Dictionary = (raw_c as Dictionary).duplicate(true)
+		var slot_src: String = str(cd.get("slot_source", cd.get("affinity_source", ""))).strip_edges().to_lower()
+		if slot_src == "" and ci < raw_sources.size():
+			slot_src = str(raw_sources[ci]).strip_edges().to_lower()
+		if slot_src == "":
+			if ci == 0:
+				slot_src = "live_build"
+			elif ci == 1:
+				slot_src = "root_manual"
+			elif ci == 2:
+				slot_src = "sect_signature"
+			else:
+				slot_src = "wildcard"
+		cd["slot_source"] = slot_src
 		var cap_details: Array = []
+		var not_run_caps: Array[String] = []
+		var wid_c: String = str(cd.get("id", ""))
+		for raw_ce in Array(cd.get("capstone_effects", cap_effects_by_way.get(wid_c, []))):
+			var ce_s: String = str(raw_ce).strip_edges()
+			if _is_effect_genuinely_not_run(ce_s, effect_not_run_map) and not not_run_caps.has(ce_s):
+				not_run_caps.append(ce_s)
 		for raw_cn in Array(cd.get("capstones", [])):
 			var cn: String = str(raw_cn)
 			var rule_txt: String = ""
@@ -218,11 +292,17 @@ static func build_view(
 				rule_txt = str(effect_rules[en_guess])
 			elif effect_rules.has(cn):
 				rule_txt = str(effect_rules[cn])
-			cap_details.append({"name": cn, "rule": rule_txt})
+			var cap_nr: bool = (
+				_is_effect_genuinely_not_run(en_guess, effect_not_run_map)
+				or _is_effect_genuinely_not_run(cn, effect_not_run_map)
+			)
+			if cap_nr and not not_run_caps.has(en_guess):
+				not_run_caps.append(en_guess)
+			cap_details.append({"name": cn, "rule": rule_txt, "not_run": cap_nr})
 		cd["capstone_details"] = cap_details
+		cd["has_not_run_capstone"] = bool(cd.get("has_not_run_capstone", false)) or not not_run_caps.is_empty()
+		cd["not_run_capstones"] = not_run_caps
 		cards_out.append(cd)
-	var slot_k: String = str(pending.get("slot_key", "")).strip_edges()
-	var is_av: bool = bool(pending.get("is_avatar", slot_k == DaoWay.AVATAR_GLIMPSE_KEY))
 	return {
 		"realm": int(pending.get("realm", ways_data.get("realm", 1))),
 		"slot_key": slot_k,
@@ -503,7 +583,11 @@ func card_tooltip_content(way_id: String) -> Dictionary:
 	var wquote: String = _resolve_way_quote(way_id, cd)
 	var wsum: String = str(cd.get("summary", ""))
 	var req_s: String = _format_requirement_met(Dictionary(cd.get("req", {})))
+	var src_meta: Dictionary = _slot_source_meta(str(cd.get("slot_source", "")))
+	var src_lbl: String = str(src_meta.get("label", ""))
 	var lines: Array = []
+	if src_lbl != "":
+		lines.append(_tf("ui.way.glimpse.slot_source_line", "Offer source: {source}", {"source": src_lbl}))
 	var facet_parts: PackedStringArray = []
 	for raw_f in Array(cd.get("facets", [])):
 		if raw_f is Dictionary:
@@ -521,6 +605,8 @@ func card_tooltip_content(way_id: String) -> Dictionary:
 		var first_rule: String = str((caps[0] as Dictionary).get("rule", "")) if caps[0] is Dictionary else ""
 		if first_rule != "":
 			lines.append("• %s: %s" % [str((caps[0] as Dictionary).get("name", "")), first_rule])
+	if _card_has_not_run_capstone(cd):
+		lines.append(_tf("ui.way.not_run_badge", "Out-of-fight rule — not yet active"))
 	var tip: Dictionary = {
 		"id": "way_glimpse_card:" + way_id,
 		"title": "%s  ·  %s" % [wname, wtitle] if wtitle != "" else wname,
@@ -997,6 +1083,48 @@ static func _ign_wlbl(
 	return l
 
 
+func _slot_source_meta(raw_src: String) -> Dictionary:
+	var s: String = raw_src.strip_edges().to_lower()
+	match s:
+		"live_build", "dynamic", "build_signal", "build":
+			return {
+				"id": "live_build",
+				"label": _tf("ui.way.glimpse.slot_source.live_build", "Live Build Match"),
+				"sym": "badge_combat_jian",
+				"bg": Color("#162B3A") if colourblind else Color("#183324"),
+				"border": Color("#56B4E9") if colourblind else Color("#62B886"),
+				"fg": Color("#E2F4FF") if colourblind else Color("#DCF7E6"),
+			}
+		"root_manual", "root", "manual", "roots":
+			return {
+				"id": "root_manual",
+				"label": _tf("ui.way.glimpse.slot_source.root_manual", "Root & Manual Affinity"),
+				"sym": "sym_dao_mark",
+				"bg": Color("#2E1E12"),
+				"border": Illustrated.BRASS,
+				"fg": Color("#F5E2B8"),
+			}
+		"sect_signature", "sect":
+			return {
+				"id": "sect_signature",
+				"label": _tf("ui.way.glimpse.slot_source.sect_signature", "Sect Signature"),
+				"sym": "sym_reputation",
+				"bg": Color("#2A1B2E"),
+				"border": Color("#C28FE0"),
+				"fg": Color("#F2E0FF"),
+			}
+		"wildcard", "wild", "discovery":
+			return {
+				"id": "wildcard",
+				"label": _tf("ui.way.glimpse.slot_source.wildcard", "Wildcard Discovery"),
+				"sym": "status_star",
+				"bg": Color("#262018"),
+				"border": Color("#9E8D70"),
+				"fg": Color("#E8DCC4"),
+			}
+	return {}
+
+
 func _make_way_card(cd: Dictionary, unique_tex: Texture2D = null) -> PanelContainer:
 	var wid: String = str(cd.get("id", ""))
 	var wname: String = str(cd.get("name", wid))
@@ -1006,6 +1134,8 @@ func _make_way_card(cd: Dictionary, unique_tex: Texture2D = null) -> PanelContai
 	var req_s: String = _format_requirement_met(Dictionary(cd.get("req", {})))
 	var capstones: Array = Array(cd.get("capstones", []))
 	var cat_lbl: String = _category_label(str(cd.get("category", "")))
+	var src_meta: Dictionary = _slot_source_meta(str(cd.get("slot_source", "")))
+	var src_lbl: String = str(src_meta.get("label", ""))
 
 	var card := PanelContainer.new()
 	card.name = "WayOfferCard_" + wid
@@ -1017,7 +1147,7 @@ func _make_way_card(cd: Dictionary, unique_tex: Texture2D = null) -> PanelContai
 			"fm": Control.FOCUS_ALL,
 			"mf": Control.MOUSE_FILTER_STOP,
 			"tip": card_tooltip_content(wid),
-			"a11y": "%s, %s. %s. %s. %s" % [wname, wtitle, wgloss, req_s, wsum]
+			"a11y": "%s, %s. %s. %s. %s. %s" % [wname, wtitle, src_lbl, wgloss, req_s, wsum]
 		}
 	)
 	card.set_meta(&"way_id", wid)
@@ -1085,6 +1215,24 @@ func _make_way_card(cd: Dictionary, unique_tex: Texture2D = null) -> PanelContai
 			cat_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			var cl := _W.lbl(cat_pill, cat_lbl, 11, Color("#F0DCB2"), false, &"", "CardCategoryLabel")
 			cl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	if not src_meta.is_empty():
+		var src_row := _W.hbox(id_col, 4, "CardSlotSourceRow", true)
+		src_row.alignment = BoxContainer.ALIGNMENT_CENTER
+		src_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var src_pill: PanelContainer = _W.icon_pill(
+			src_row,
+			str(src_meta.get("sym", "status_star")),
+			src_lbl,
+			src_meta.get("bg", BADGE_BG) as Color,
+			src_meta.get("border", Illustrated.BRASS) as Color,
+			src_meta.get("fg", Color("#F5E2B8")) as Color,
+			11,
+			13,
+			"CardSlotSourceBadge"
+		)
+		src_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		src_pill.set_meta(&"slot_source", str(src_meta.get("id", "")))
 
 	if wgloss != "":
 		var gloss_lbl := _ign_wlbl(id_col, wgloss, 13, Color(Illustrated.INK, 0.84), "CardGloss", true)
@@ -1191,6 +1339,21 @@ func _make_way_card(cd: Dictionary, unique_tex: Texture2D = null) -> PanelContai
 		)
 		cap_lbl.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 
+	if _card_has_not_run_capstone(cd):
+		var nr_txt: String = _tf("ui.way.not_run_badge", "Out-of-fight rule — not yet active")
+		var nr_pill: PanelContainer = _W.icon_pill(
+			col,
+			"status_warn",
+			nr_txt,
+			Color("#3A2710"),
+			Color("#E89B48") if not colourblind else Color("#E69F00"),
+			Color("#FFF0CC"),
+			11,
+			14,
+			"CardNotRunBadge"
+		)
+		nr_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
 	TooltipLayer.set_clickable(card, true)
 	card.gui_input.connect(_on_card_gui_input.bind(wid))
 	card.mouse_entered.connect(_on_card_state.bind(wid, &"hovered", true))
@@ -1198,6 +1361,27 @@ func _make_way_card(cd: Dictionary, unique_tex: Texture2D = null) -> PanelContai
 	card.focus_entered.connect(_on_card_state.bind(wid, &"focused", true))
 	card.focus_exited.connect(_on_card_state.bind(wid, &"focused", false))
 	return card
+
+
+func _card_has_not_run_capstone(cd: Dictionary) -> bool:
+	if bool(cd.get("has_not_run_capstone", false)):
+		return true
+	if effect_not_run.is_empty():
+		return false
+	for raw_ce in Array(cd.get("capstone_effects", [])):
+		if _is_effect_genuinely_not_run(str(raw_ce), effect_not_run):
+			return true
+	for raw_cn in Array(cd.get("capstones", [])):
+		var cn: String = str(raw_cn)
+		var paren: int = cn.find("(")
+		var en_guess: String = (
+			cn.substr(paren + 1, cn.length() - paren - 2).strip_edges()
+			if (paren >= 0 and cn.ends_with(")"))
+			else cn
+		)
+		if _is_effect_genuinely_not_run(en_guess, effect_not_run) or _is_effect_genuinely_not_run(cn, effect_not_run):
+			return true
+	return false
 
 
 func _format_requirement_met(req: Dictionary) -> String:

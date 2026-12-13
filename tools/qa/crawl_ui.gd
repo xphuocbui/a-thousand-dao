@@ -781,8 +781,15 @@ func _crawl_hud_and_overlays(ms: Control, phase_tag: String, res: Vector2i) -> v
 	_audit_tree(ms, ms._z5, tag + "/HUD/Z5", vp)
 	_audit_hud_zone_overlaps(ms, tag + "/HUD/Overlaps")
 
-	# Map modes: default, development, goods
-	for mode_k in ["", "development", "goods"]:
+	# Map modes: default, development, goods + all 3 Strategic Map Lenses (Opus P3-6)
+	for mode_k in [
+		"",
+		"development",
+		"goods",
+		MapView.MODE_DIPLO_WAR,
+		MapView.MODE_MARKET_AUCTIONS,
+		MapView.MODE_QI_DANGER,
+	]:
 		ms._set_province_mode(mode_k)
 		await _frames(2)
 		_audit_tree(ms, ms._mode_legend, tag + "/MapMode:" + (mode_k if mode_k != "" else "default"), vp)
@@ -1211,6 +1218,102 @@ func _crawl_all_full_screens(ms: Control, phase_tag: String, res: Vector2i) -> v
 	await _frames(2)
 	_audit_tree(ms, fh, tag + "/Full:tribulation:result", vp)
 
+	# 6b. TribulationScreen in MODE_ASCENSION (unarmed + armed Peaceful Retirement + Ascension survival outcome)
+	var asc_fx := {
+		"mode": TribulationScreen.MODE_ASCENSION,
+		"ascension_preview": {
+			"ok": true,
+			"eligible": true,
+			"required_level": 110,
+			"current_level": 110,
+			"step_id": TribulationRules.ASCENSION_STEP_ID,
+			"step_name": "Cửu Thiên Phi Thăng Kiếp",
+			"wave_count": 4,
+			"rest_pulses": 3,
+			"base_rest_pulses": 2,
+			"bonus_rest_pulses": 1,
+			"tribulation_enabled": true,
+			"sanctuary_quote": {"eligible": true, "mult": 1.35, "fee_lt": 5000.0, "affordable": true},
+			"sanctuary_fee_lt": 5000.0,
+			"sanctuary_affordable": true,
+			"loadout_warnings": {
+				"has_suppressed_heals": true,
+				"no_heal_active": true,
+				"rest_pulses": 3,
+				"suppressed_heal_sources": [
+					{"category": "health_regen", "label": "Trường Sinh Tâm Pháp"},
+					{"category": "life_leech", "label": "Huyết Sát Kiếm"},
+				],
+				"hp_carry_note": {"in_wave_heal_suppressed": true},
+				"qi_recovery_note": {"rest_pulses": 3, "base_rest_pulses": 2, "bonus_rest_pulses": 1},
+			},
+			"omen_checklist": {
+				"wave_count": 4,
+				"dao_tam_readiness": {
+					"band": "steady",
+					"dao_tam": 78.0,
+					"tam_ma": 10.0,
+					"dao_tam_target": 70.0,
+					"dao_tam_danger": 45.0,
+					"tam_ma_warn": 25.0,
+				},
+				"wave_domains": [
+					{"wave": 1, "domain": "body"},
+					{"wave": 2, "domain": "qi"},
+					{"wave": 3, "domain": "soul"},
+					{"wave": 4, "domain": "realm_barrier"},
+				],
+				"checks": [
+					{"id": "no_heal_loadout", "status": "warn"},
+					{"id": "hp_carry_and_qi_rest", "status": "info"},
+					{"id": "dao_tam_vs_tam_ma", "status": "ok"},
+					{"id": "wave_domains", "status": "info"},
+				],
+			},
+		},
+	}
+	ms._open_full_fixture("tribulation", asc_fx)
+	await _frames(2)
+	_audit_tree(ms, fh, tag + "/Full:tribulation:ascension_unarmed", vp)
+	var ts_screen: TribulationScreen = fh.current() as TribulationScreen
+	if ts_screen != null:
+		var ret_btn: Button = ts_screen.find_child("RetirePeacefullyBtn", true, false) as Button
+		if ret_btn != null and not ret_btn.disabled:
+			ret_btn.pressed.emit()
+			await _frames(2)
+			var armed_ctx: String = tag + "/Full:tribulation:ascension_armed_retire"
+			_audit_tree(ms, fh, armed_ctx, vp)
+			var prompt_n: Control = ts_screen.find_child("RetireConfirmPrompt", true, false) as Control
+			var cancel_n: Control = ts_screen.find_child("CancelRetirePeacefullyBtn", true, false) as Control
+			if prompt_n == null or cancel_n == null:
+				_add_runtime_finding(armed_ctx, "Armed Peaceful Retirement missing RetireConfirmPrompt or CancelRetirePeacefullyBtn")
+			var commit_n: int = 0
+			for b_node in ts_screen.find_children("*", "Button", true, false):
+				var b_ctl := b_node as Button
+				if b_ctl.visible and b_ctl.theme_type_variation == &"CommitButton":
+					commit_n += 1
+			if commit_n > 1:
+				_add_layout_finding(armed_ctx, "TribulationScreen", "r3_multiple_commit_buttons", "count=%d" % commit_n)
+			_audit_bar_sibling_overlaps(ts_screen.bar, armed_ctx)
+			var ret_row: Control = ts_screen.find_child("RetireConfirmRow", true, false) as Control
+			if ret_row != null:
+				_audit_bar_sibling_overlaps(ret_row, armed_ctx + "/RetireConfirmRow")
+			ts_screen.cancel_inline()
+			await _frames(1)
+	var asc_res_fx := {
+		"mode": TribulationScreen.MODE_RESULT,
+		"step_id": TribulationRules.ASCENSION_STEP_ID,
+		"is_ascension": true,
+		"survived": true,
+		"wave_count": 4,
+		"waves_cleared": 4,
+		"waves": [],
+		"ascension_heirlooms_escrowed": ["asc_heirloom_1"],
+	}
+	ms._open_full_fixture("tribulation", asc_res_fx)
+	await _frames(2)
+	_audit_tree(ms, fh, tag + "/Full:tribulation:ascension_result", vp)
+
 	# 7. SuccessionScreen (GameQuery.succession_view)
 	var sv: Dictionary = GameQuery.succession_view(ms.session)
 	if sv.is_empty():
@@ -1480,3 +1583,26 @@ func _run() -> void:
 
 static func RES_1280_OR_1080(v: Vector2i) -> Vector2i:
 	return v
+
+
+func _audit_bar_sibling_overlaps(container: Control, ctx: String) -> void:
+	if container == null or not is_instance_valid(container) or not container.is_visible_in_tree():
+		return
+	var vis: Array[Control] = []
+	for ch in container.get_children():
+		if ch is Control:
+			var c := ch as Control
+			if c.visible and c.is_visible_in_tree() and c.size.x > 0.5 and c.size.y > 0.5 and c.get_class() != "Control":
+				vis.append(c)
+	for i in vis.size():
+		var ra: Rect2 = vis[i].get_global_rect()
+		for j in range(i + 1, vis.size()):
+			var rb: Rect2 = vis[j].get_global_rect()
+			var inter: Rect2 = ra.intersection(rb)
+			if inter.size.x > 2.0 and inter.size.y > 2.0:
+				_add_layout_finding(
+					ctx,
+					"%s vs %s" % [vis[i].name, vis[j].name],
+					"sibling_overlap",
+					"intersection=%s a=%s b=%s" % [str(inter), str(ra), str(rb)]
+				)

@@ -1613,6 +1613,109 @@ static func _run_batch_fixtures(ms: Variant, batch_spec: String) -> void:
 				await ms._frames(4)
 				ms._scroll_gp_abode_fixture()
 				await ms._frames(3)
+			"wave_c_character_combat_sustain":
+				_close_overlays(ms, true)
+				ms._hint_banner.clear_hint()
+				var cv_cs: Dictionary = GameQuery.character(ms.session, "")
+				var fm_cs: Dictionary = CharacterWindow.sample_dual_presets_formations()
+				fm_cs["art_guards"] = {
+					"art_a": [{"read": "enemy.hp_share", "op": "<=", "value": 0.5}],
+					"art_b": [{"read": "own.hp_share", "op": "<=", "value": 0.6}],
+				}
+				cv_cs["formations"] = fm_cs
+				var sustain_fx: Dictionary = GameQuery.combat_sustain_telemetry(ms.session)
+				if sustain_fx.is_empty() or not bool(sustain_fx.get("ok", false)):
+					sustain_fx = {
+						"ok": true,
+						"qi_regen_per_s": 14.5,
+						"qi_burn_per_s": 11.2,
+						"net_qi_per_s": 3.3,
+						"dry_at_s": -1.0,
+						"sustainable": true,
+						"no_regen": false,
+						"art_speed_eff_pct": 18.0,
+						"cost_red_eff": 0.12,
+						"caps": {
+							"cost_red": {"value_pct": 12.0, "cap_pct": 50.0, "capped": false},
+							"evade": {"value_pct": 24.0, "cap_pct": 60.0, "capped": false},
+							"crit": {"value_pct": 35.0, "cap_pct": 75.0, "capped": false},
+							"pierce": {"value_pct": 20.0, "cap_pct": 80.0, "capped": false},
+							"reserved": {"value_pct": 25.0, "cap_pct": 90.0, "capped": false},
+						},
+						"layers": [
+							{"layer": "L1", "value": 42.0, "cap": 100.0, "capped": false, "past_soft_cap": false},
+							{"layer": "L2", "value": 28.0, "cap": 80.0, "capped": false, "past_soft_cap": false},
+							{"layer": "L3", "value": 64.0, "cap": 75.0, "capped": false, "past_soft_cap": true},
+						],
+					}
+				cv_cs = CharacterWindow.enrich_from_sustain(cv_cs, sustain_fx)
+				await _open_win_fx(ms, "character", "", "combat", cv_cs)
+				ms._position_alert_row()
+				await ms._frames(4)
+			"wave_c_tribulation_ascension_vi":
+				_close_overlays(ms)
+				ms._hint_banner.clear_hint()
+				if ms.loc != null:
+					ms.loc.set_locale("vi")
+				else:
+					TranslationServer.set_locale("vi")
+				await ms._frames(2)
+				var asc_vi_fx := {
+					"mode": TribulationScreen.MODE_ASCENSION,
+					"ascension_preview": {
+						"ok": true,
+						"eligible": true,
+						"required_level": 110,
+						"current_level": 110,
+						"step_id": TribulationRules.ASCENSION_STEP_ID,
+						"step_name": "Cửu Thiên Phi Thăng Kiếp",
+						"wave_count": 4,
+						"rest_pulses": 3,
+						"base_rest_pulses": 2,
+						"bonus_rest_pulses": 1,
+						"tribulation_enabled": true,
+						"sanctuary_quote": {"eligible": true, "mult": 1.35, "fee_lt": 5000.0, "affordable": true},
+						"sanctuary_fee_lt": 5000.0,
+						"sanctuary_affordable": true,
+						"loadout_warnings": {
+							"has_suppressed_heals": true,
+							"no_heal_active": true,
+							"rest_pulses": 3,
+							"suppressed_heal_sources": [
+								{"category": "health_regen", "label": "Trường Sinh Tâm Pháp"},
+								{"category": "life_leech", "label": "Huyết Sát Kiếm"},
+								{"category": "pill_heal", "label": "Hồi Xuân Đan"},
+							],
+							"hp_carry_note": {"in_wave_heal_suppressed": true},
+							"qi_recovery_note": {"rest_pulses": 3, "base_rest_pulses": 2, "bonus_rest_pulses": 1},
+						},
+						"omen_checklist": {
+							"wave_count": 4,
+							"dao_tam_readiness": {
+								"band": "steady",
+								"dao_tam": 78.0,
+								"tam_ma": 10.0,
+								"dao_tam_target": 70.0,
+								"dao_tam_danger": 45.0,
+								"tam_ma_warn": 25.0,
+							},
+							"wave_domains": [
+								{"wave": 1, "domain": "body"},
+								{"wave": 2, "domain": "qi"},
+								{"wave": 3, "domain": "soul"},
+								{"wave": 4, "domain": "realm_barrier"},
+							],
+							"checks": [
+								{"id": "no_heal_loadout", "status": "warn"},
+								{"id": "hp_carry_and_qi_rest", "status": "info"},
+								{"id": "dao_tam_vs_tam_ma", "status": "ok"},
+								{"id": "wave_domains", "status": "info"},
+							],
+						},
+					},
+				}
+				ms._open_full_fixture("tribulation", asc_vi_fx)
+				await ms._frames(4)
 			_:
 				continue
 		await ms._frames(8)

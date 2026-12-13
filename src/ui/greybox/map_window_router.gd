@@ -12,11 +12,19 @@ const _ACT_0 := [
 	"multi_continue",
 	"search",
 	"way_reroll_glimpse",
+	"retire_peacefully",
+	"claim_sect_head_succession",
+	"challenge_for_sect_head",
+	"enter_evergreen_tournament",
 ]
 const _ACT_S1 := [
 	"set_diagram",
 	"raise_diagram",
 	"learn_sect_diagram",
+	"learn_sect_cong_phap",
+	"use_sect_lever_petition_thien_xu",
+	"atone_sect_expulsion",
+	"discard_discovery_clue",
 	"unequip",
 	"nurture",
 	"attune_natal",
@@ -57,10 +65,22 @@ const _ACT_D1 := [
 	"set_combat_belt_pill",
 	"toggle_utility_talisman",
 	"sect_diplomacy_action",
+	"attempt_ascension",
+	"set_retreat_wake_prefs",
 ]
-const _ACT_SS := ["fund_building", "rename_beast", "cancel_auction_consignment"]
-const _ACT_SS_OPT := ["equip", "use_item", "build_work", "abode_sleep", "quest_deliver", "craft"]
-const _ACT_SI := ["reorder_colony", "set_colony_deploy", "set_colony_breed_target", "cull_colony", "auction_bid"]
+const _ACT_SS := ["fund_building", "rename_beast", "cancel_auction_consignment", "use_sect_lever_vassal"]
+const _ACT_SS_OPT := [
+	"equip", "use_item", "build_work", "abode_sleep", "quest_deliver", "craft", "corroborate_discovery_clue"
+]
+const _ACT_SI := [
+	"reorder_colony",
+	"set_colony_deploy",
+	"set_colony_breed_target",
+	"cull_colony",
+	"auction_bid",
+	"use_sect_lever_dial",
+	"reorder_plain_art",
+]
 const _ACT_SB := ["toggle_beast_active", "set_beast_active", "set_colony_stone_substitute"]
 const _ACT_SA := ["advance_beast", "evolve_swarm", "side_tree_apply", "way_apply"]
 const _ACT_SD := ["succeed_heir", "tier_raise", "commission_tier_raise", "temper_affixes", "elevate_grade"]
@@ -98,6 +118,12 @@ static func read_window(kind: String, subject: String, ctx: Dictionary) -> Dicti
 						GameQuery.talisman_pouch(session),
 						GameQuery.inventory(session)
 					)
+					cv = CharacterWindow.enrich_from_sustain(cv, GameQuery.combat_sustain_telemetry(session))
+					if cv.get("formations") is Dictionary:
+						var form_copy: Dictionary = (cv["formations"] as Dictionary).duplicate(true)
+						form_copy["art_guards"] = session.player_art_guards()
+						form_copy["plain_order"] = session.player_plain_art_order()
+						cv["formations"] = form_copy
 					if not Dictionary(Dictionary(cv.get("cultivation", {})).get("bottleneck", {})).is_empty():
 						var bt_bd: Variant = Advisor.breakthrough_odds(session).get("breakdown", null)
 						if bt_bd is Breakdown:
@@ -132,6 +158,11 @@ static func read_window(kind: String, subject: String, ctx: Dictionary) -> Dicti
 					var aid: String = str((aucs[0] as Dictionary).get("id", ""))
 					if aid != "":
 						mv["auction_detail"] = GameQuery.auction_view(session, aid)
+				mv = MarketWindow.enrich_from_wave_b(
+					mv,
+					GameQuery.continental_auctions_view(session, loc_svc),
+					GameQuery.net_arbitrage_view(session)
+				)
 			return mv
 		"barter":
 			var btv: Dictionary = GameQuery.barter_view(session, subject)
@@ -189,6 +220,7 @@ static func read_window(kind: String, subject: String, ctx: Dictionary) -> Dicti
 				ls_a["bidders"] = rich_bidders
 				av["live_state"] = ls_a
 				av["bidder_names"] = b_names
+				av["continental_auctions"] = GameQuery.continental_auctions_view(session, loc_svc)
 			return av
 		"beasts":
 			var bv: Dictionary = GameQuery.beasts(session, subject)
@@ -209,7 +241,12 @@ static func read_window(kind: String, subject: String, ctx: Dictionary) -> Dicti
 				tv["_deeplink"] = subject
 			return tv
 		"relationships":
-			return GameQuery.relationships(session)
+			var rel_v: Dictionary = GameQuery.relationships(session)
+			if not rel_v.is_empty() and session != null:
+				rel_v = RelationshipsWindow.enrich_with_adoptable_candidates(
+					rel_v, session.adoptable_child_candidates()
+				)
+			return rel_v
 		"sect":
 			var sv: Dictionary = GameQuery.sect(session, subject)
 			if not sv.is_empty():
@@ -217,6 +254,14 @@ static func read_window(kind: String, subject: String, ctx: Dictionary) -> Dicti
 				var hall_cb: Callable = ctx.get("sect_beast_hall_cb", Callable())
 				if not sc_d.is_empty() and str(sc_d.get("status", "active")) == "active" and hall_cb.is_valid():
 					sv["beast_hall"] = hall_cb.call(sv, sc_d)
+				var sid: String = str(sc_d.get("id", subject))
+				if sid != "":
+					sv = SectWindow.enrich_from_wave_b(
+						sv,
+						GameQuery.sect_pavilion_and_treasury(session, sid),
+						GameQuery.sect_politics_detail(session, sid),
+						_read_sect_enforcement(session, sid)
+					)
 			return sv
 		"abode":
 			var abv: Dictionary = GameQuery.abode(session)
@@ -267,16 +312,29 @@ static func read_window(kind: String, subject: String, ctx: Dictionary) -> Dicti
 						)
 						rich.append(full_q if not full_q.is_empty() else raw_q)
 				qv[list_k] = rich
+			if not qv.is_empty():
+				qv = QuestsWindow.enrich_with_rumor_leads(qv, GameQuery.board_rumor_leads(session))
 			if subject != "":
 				qv["focus_id"] = subject
 			return qv
 		"news":
 			return GameQuery.event_news(session)
 		"economy":
-			return GameQuery.economy_view(session)
+			var ev: Dictionary = GameQuery.economy_view(session)
+			if not ev.is_empty():
+				ev = EconomyWindow.enrich_from_wave_b(
+					ev,
+					GameQuery.net_arbitrage_view(session),
+					GameQuery.continental_auctions_view(session, loc_svc),
+					GameQuery.great_wonders_ledger(session, loc_svc),
+					GameQuery.active_evergreen_cycles(session)
+				)
+			return ev
 		"tribulation":
 			var trib_cb: Callable = ctx.get("tribulation_view_cb", Callable())
-			return trib_cb.call(subject) if trib_cb.is_valid() else {}
+			if trib_cb.is_valid():
+				return trib_cb.call(subject)
+			return build_tribulation_view(session, subject, loc_svc)
 		"succession":
 			return GameQuery.succession_view(session)
 	return {}
@@ -404,6 +462,20 @@ static func resolve_session_action(
 			act = c.bind(int(args[0]), bool(args[1]) if args.size() > 1 else false)
 		"side_tree_unallocate":
 			act = c.bind(_str_arg(args, 0), _str_arg(args, 1), bool(args[2]) if args.size() > 2 else false)
+		"unallocate_way_node":
+			act = c.bind(_str_arg(args, 0), int(args[1]), bool(args[2]) if args.size() > 2 else false)
+		"unallocate_mastery":
+			act = c.bind(args[0] if args.size() > 0 else -1, bool(args[1]) if args.size() > 1 else false)
+		"respec_subtree":
+			act = c.bind(int(args[0]), bool(args[1]) if args.size() > 1 else false)
+		"set_art_guard":
+			act = c.bind(_str_arg(args, 0), Array(args[1]).duplicate(true) if (args.size() > 1 and args[1] is Array) else [])
+		"buy_sect_treasury_item":
+			act = c.bind(int(args[0]))
+		"watch_auction":
+			act = c.bind(_str_arg(args, 0), bool(args[1]) if args.size() > 1 else true)
+		"adopt_disciple_as_child":
+			act = c.bind(_str_arg(args, 0), bool(args[1]) if args.size() > 1 else true)
 		_:
 			return {"ok": false}
 	return {"ok": true, "callable": act}
@@ -477,3 +549,61 @@ static func enrich_refining_result(session: GameSession, done_action: String, re
 				r6_res["item_card"] = ((raw_it as Dictionary)["card"] as Dictionary).duplicate(true)
 				break
 	return r6_res
+
+
+static func _read_sect_enforcement(session: GameSession, sid: String) -> Dictionary:
+	if session == null or sid == "":
+		return {}
+	return GameQuery.sect_enforcement_view(session, sid)
+
+
+## Builds an enriched read-only [TribulationScreen] view dictionary for [param subject] (`"confirm"`,
+## `"ascension"`, `"result"`, or auto-detect `""`), injecting `loadout_warnings` and `ascension_preview`.
+static func build_tribulation_view(
+	session: GameSession,
+	subject: String = "",
+	loc_svc: Loc = null,
+	pending_bt_args: Array = [],
+	step_mode: bool = false
+) -> Dictionary:
+	if session == null:
+		return {}
+	if subject == TribulationScreen.MODE_ASCENSION:
+		var asc_prev: Dictionary = GameQuery.ascension_preview(session, loc_svc)
+		var asc_lw: Dictionary = GameQuery.tribulation_loadout_warnings(session, TribulationRules.ASCENSION_STEP_ID)
+		return TribulationScreen.enrich_with_loadout_warnings(
+			{"mode": TribulationScreen.MODE_ASCENSION}, asc_lw, asc_prev
+		)
+	if subject == TribulationScreen.MODE_CONFIRM:
+		var ch: Dictionary = GameQuery.character(session)
+		var bn: Dictionary = Dictionary(ch.get("cultivation", {}).get("bottleneck", {}))
+		var prev_d: Dictionary = GameQuery.tribulation_preview(session)
+		var step_key: String = str(prev_d.get("step_id", ""))
+		var lw: Dictionary = GameQuery.tribulation_loadout_warnings(session, step_key)
+		var asc_p: Dictionary = GameQuery.ascension_preview(session, loc_svc)
+		var base_confirm: Dictionary = {
+			"mode": TribulationScreen.MODE_CONFIRM,
+			"preview": prev_d,
+			"chance": float(bn.get("chance", -1.0)),
+			"backlash": float(bn.get("backlash", 0.0)),
+			"pill": str(bn.get("pill", "")),
+			"pill_quality": int(bn.get("pill_quality", -1)),
+			"talisman": str(bn.get("talisman", "none")),
+			"breakthrough_breakdown": Dictionary(Dictionary(ch.get("breakdowns", {})).get("breakthrough", {})),
+			"confirm_bare": bool(pending_bt_args[0]) if pending_bt_args.size() > 0 else false,
+			"use_talisman": bool(pending_bt_args[1]) if pending_bt_args.size() > 1 else true,
+			"burn_life": bool(pending_bt_args[2]) if pending_bt_args.size() > 2 else false,
+		}
+		return TribulationScreen.enrich_with_loadout_warnings(
+			base_confirm, lw, asc_p if bool(asc_p.get("eligible", false)) else {}
+		)
+	var res: Dictionary = GameQuery.tribulation_result(session, loc_svc)
+	if subject == TribulationScreen.MODE_RESULT or not res.is_empty():
+		res["mode"] = TribulationScreen.MODE_RESULT
+		res["step_mode"] = step_mode
+		return res
+	if bool(GameQuery.tribulation_preview(session).get("active", false)):
+		return build_tribulation_view(session, TribulationScreen.MODE_CONFIRM, loc_svc, pending_bt_args, step_mode)
+	if bool(GameQuery.ascension_preview(session, loc_svc).get("eligible", false)):
+		return build_tribulation_view(session, TribulationScreen.MODE_ASCENSION, loc_svc, pending_bt_args, step_mode)
+	return {}

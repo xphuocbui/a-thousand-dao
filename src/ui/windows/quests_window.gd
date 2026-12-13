@@ -76,12 +76,22 @@ func select_tab(tab_id: String) -> void:
 		show_view(view, "", locked)
 
 
+## Returns a copy of a [method GameQuery.quests_journal] view enriched with regional
+## Major rumor leads from [method GameQuery.board_rumor_leads].
+static func enrich_with_rumor_leads(journal_view: Dictionary, leads: Array) -> Dictionary:
+	var out: Dictionary = journal_view.duplicate(false)
+	out["board_rumor_leads"] = leads.duplicate(true)
+	return out
+
+
 ## Renders the quests journal/offers view from [param v], switching to [param section] when provided.
 func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 	var req_tab: String = str(v.get("active_tab", ""))
 	var req_focus: String = str(v.get("focus_id", ""))
 	if section != "":
-		if section in TAB_ORDER:
+		if section == "rumors":
+			_active_tab = TAB_BOARD
+		elif section in TAB_ORDER:
 			_active_tab = section
 		elif section.begins_with("story:"):
 			_active_tab = TAB_STORIES
@@ -184,6 +194,7 @@ func _build() -> void:
 	var active_list: Array = _sort_quests(Array(v.get("active", [])))
 	var offers_list: Array = _sort_quests(Array(v.get("offers", [])))
 	var board_list: Array = _sort_quests(Array(v.get("board", [])))
+	var rumor_leads: Array = Array(v.get("board_rumor_leads", []))
 	var stories_list: Array = Array(v.get("stories", []))
 	var cap: int = int(v.get("active_cap", 3))
 	var gain_w: float = float(v.get("gain_total_w", 0.0))
@@ -209,11 +220,13 @@ func _build() -> void:
 		TAB_BOARD:
 			pinned_offer = _pick_pinned_offer(board_list)
 			pinned_is_board = true
-			_build_board_tab(ground, board_list, active_list.size(), cap, str(pinned_offer.get("id", "")))
+			_build_board_tab(ground, board_list, active_list.size(), cap, str(pinned_offer.get("id", "")), rumor_leads)
 		TAB_STORIES:
 			_build_stories_tab(ground, stories_list)
 		_:
 			_build_journal_tab(ground, active_list, Array(v.get("completed", [])), cap)
+			if not rumor_leads.is_empty():
+				_build_journal_rumor_hint(ground, rumor_leads)
 	var cap_pct: int = clampi(roundi((gain_w / maxf(1.0, cap_w)) * 100.0), 0, 100)
 	var cap_state_s: String = (
 		_t("ui.quests.perm_cap_reached") if not can_boon else _t("ui.quests.perm_cap_pct", {"p0": cap_pct})
@@ -605,6 +618,7 @@ func _add_active_quest_card(parent: Control, raw_q: Dictionary) -> void:
 		"QuestRewardPill_" + qid
 	)
 	_add_bonus_reward_pills(meta_row, q, outcomes, qid)
+	_add_deadline_slack_pill(meta_row, q, qid)
 
 	if is_orphaned:
 		_add_hidden_meta(col, "OrphanedMeta_" + qid, "Khuyết chủ")
@@ -618,8 +632,28 @@ func _add_active_quest_card(parent: Control, raw_q: Dictionary) -> void:
 			_t("ui.quests.canh_bao_gap_han_chi_con_mua_nhung_cac_buoc", {"p0": seasons_left, "p1": rem_s})
 		)
 		_quest_notice_banner(col, warn_txt, 12, "TightDeadlineWarn_" + qid, false)
+	_add_deadline_slack_banner(col, q, qid, tight)
 
 	# Row 3: Compact Current Stage well (saves ~70 px over nested Illustrated.inset)
+	var cur_place_id: String = str(cur.get("place_id", ""))
+	var cur_place_name: String = str(cur.get("place_name", cur_place_id))
+	var cur_presence: String = str(cur.get("presence", "")).strip_edges().to_lower()
+	var is_field_mission: bool = cur_kind == "mission" and cur_presence == "field"
+	var is_remote_mission: bool = cur_kind == "mission" and cur_presence == "remote"
+	var off_site_mission: bool = false
+	if is_field_mission and cur_place_id != "":
+		if cur.has("off_site"):
+			off_site_mission = bool(cur.get("off_site", false))
+		elif cur.has("at_stage_place"):
+			off_site_mission = not bool(cur.get("at_stage_place", true))
+		elif q.has("at_stage_place"):
+			off_site_mission = not bool(q.get("at_stage_place", true))
+		else:
+			var pl_loc: String = str(
+				view.get("player_place_id", view.get("location_id", q.get("player_place_id", "")))
+			).strip_edges()
+			if pl_loc != "":
+				off_site_mission = pl_loc != cur_place_id
 	if not cur.is_empty():
 		var st_panel := _UI.panel(
 			col,
@@ -635,7 +669,7 @@ func _add_active_quest_card(parent: Control, raw_q: Dictionary) -> void:
 			st_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			st_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var st_title: String = str(cur.get("title", ""))
-		var st_place: String = str(cur.get("place_name", cur.get("place_id", "")))
+		var st_place: String = cur_place_name
 		var st_desc: String = str(cur.get("description", _text_join(cur.get("text", []))))
 		var stage_tag: String = _t_or(
 			"ui.quests.stage_compact_head",
@@ -656,6 +690,57 @@ func _add_active_quest_card(parent: Control, raw_q: Dictionary) -> void:
 			)
 		var head_r: RichTextLabel = _UI.rtxt(st_head_row, head_bb, 13, Illustrated.GILT, true, "", true)
 		head_r.theme_type_variation = &"PaperRichText"
+		if is_field_mission or is_remote_mission:
+			var pres_badge: PanelContainer = _icon_badge_pill(
+				"win_places" if is_field_mission else "bubble_explore",
+				(
+					_t_or("ui.quests.presence_field", "On-site", "Tại chỗ")
+					if is_field_mission
+					else _t_or("ui.quests.presence_remote", "Remote", "Từ xa")
+				),
+				(
+					(Color("#E8D2AA") if off_site_mission else Illustrated.PAPER)
+					if is_field_mission
+					else RosewoodTheme.semantic_good_bg()
+				),
+				(
+					(Illustrated.CINNABAR if off_site_mission else Illustrated.BRASS)
+					if is_field_mission
+					else RosewoodTheme.semantic_good_paper()
+				),
+				(
+					(Illustrated.CINNABAR if off_site_mission else Illustrated.INK)
+					if is_field_mission
+					else RosewoodTheme.semantic_good_paper()
+				)
+			)
+			pres_badge.name = "MissionPresenceBadge_" + qid
+			pres_badge.mouse_filter = Control.MOUSE_FILTER_STOP
+			TooltipLayer.set_tip(
+				pres_badge,
+				{
+					"title": (
+						_t_or("ui.quests.presence_field", "On-site", "Tại chỗ")
+						if is_field_mission
+						else _t_or("ui.quests.presence_remote", "Remote", "Từ xa")
+					),
+					"summary": (
+						_t_or(
+							"ui.quests.presence_field_tip",
+							"Field mission: must be performed while standing at {p0}.",
+							"Nhiệm vụ thực địa: cần có mặt trực tiếp tại {p0}.",
+							{"p0": st_place if st_place != "" else _t_or("ui.quests.target_location", "the quest destination", "địa điểm ủy thác")}
+						)
+						if is_field_mission
+						else _t_or(
+							"ui.quests.presence_remote_tip",
+							"Remote mission: can be carried out from any location.",
+							"Nhiệm vụ từ xa: có thể thực hiện ở bất kỳ địa điểm nào."
+						)
+					),
+				}
+			)
+			st_head_row.add_child(pres_badge)
 		if st_desc != "":
 			var desc_lbl := _UI.wlbl(st_col, _clean_lt_text(st_desc), 13, Illustrated.INK, &"", "", true)
 			desc_lbl.max_lines_visible = 2
@@ -696,24 +781,50 @@ func _add_active_quest_card(parent: Control, raw_q: Dictionary) -> void:
 	var actions := _UI.hflow(col, 6, 4)
 	match cur_kind:
 		"deliver":
-			var db := action_button(_t("ui.quests.giao_nop_vat_pham_1_mua"), "quest_deliver", [qid, ""], actions)
+			var db := action_button(
+				_t_or("ui.quests.deliver_items_instant", "Deliver items (0 seasons)", "Giao nộp vật phẩm (0 mùa)"),
+				"quest_deliver",
+				[qid, ""],
+				actions
+			)
 			db.name = "Deliver_" + qid
 			db.theme_type_variation = &"CommitButton"
 			_set_btn_icon(db, "seal_jade", 15)
 		"mission":
 			var mb := action_button(_t("ui.quests.lam_nhiem_vu_uy_thac_1_mua"), "quest_mission", [qid], actions)
 			mb.name = "Mission_" + qid
-			mb.theme_type_variation = &"CommitButton"
-			_set_btn_icon(mb, "seal_jade", 15)
+			mb.theme_type_variation = &"CommitButton" if not off_site_mission else &""
+			_set_btn_icon(mb, "badge_lock_brass" if off_site_mission else "seal_jade", 15)
+			if off_site_mission:
+				mb.disabled = true
+				var loc_hint: String = _t_or(
+					"ui.quests.presence_field_offsite_tip",
+					"This field mission must be carried out on-site at {p0}. Travel there first.",
+					"Nhiệm vụ thực địa này phải thực hiện trực tiếp tại {p0}. Hãy di chuyển tới đó trước.",
+					{"p0": cur_place_name}
+				)
+				mb.accessibility_name = "%s — %s" % [mb.text, loc_hint]
+				TooltipLayer.set_tip(
+					mb,
+					{
+						"title": mb.text,
+						"fact": _t_or(
+							"ui.quests.presence_field_required_fact",
+							"Requires presence at {p0}",
+							"Cần có mặt tại {p0}",
+							{"p0": cur_place_name}
+						),
+						"summary": loc_hint,
+					}
+				)
 		"event", "defeat":
 			var sb := action_button(_t("ui.quests.bat_au_buoc_nay_1_mua"), "quest_start_stage", [qid], actions)
 			sb.name = "StartStage_" + qid
 			sb.theme_type_variation = &"CommitButton"
 			_set_btn_icon(sb, "badge_combat_jian" if cur_kind == "defeat" else "seal_jade", 15)
-	var cur_place_id: String = str(cur.get("place_id", ""))
 	if cur_place_id != "":
 		var tb := action_button(
-			_t("ui.quests.i_toi", {"p0": str(cur.get("place_name", cur_place_id))}),
+			_t("ui.quests.i_toi", {"p0": cur_place_name}),
 			"travel_place",
 			[cur_place_id],
 			actions
@@ -872,9 +983,11 @@ func _add_offer_card(
 			Illustrated.INK
 		)
 	)
+	_add_deadline_slack_pill(badges, q, qid)
 	_add_hidden_meta(col, "RewardMeta_" + qid, "%d LT" % b_val)
 	if tier == "major":
 		_add_hidden_meta(col, "TierMeta_" + qid, "Trọng vụ")
+	_add_deadline_slack_banner(col, q, qid, false)
 
 	# Secondary offers (when not pinned in footer bar) show Accept/Decline above the lore wall so they never hide below fold.
 	if not pin_in_footer:
@@ -1025,7 +1138,12 @@ func _add_offer_card(
 
 
 func _build_board_tab(
-	parent: Control, board_list: Array, active_count: int, cap: int, pinned_qid: String = ""
+	parent: Control,
+	board_list: Array,
+	active_count: int,
+	cap: int,
+	pinned_qid: String = "",
+	rumor_leads: Array = []
 ) -> void:
 	var box: VBoxContainer = _quest_section(
 		parent,
@@ -1038,12 +1156,365 @@ func _build_board_tab(
 	if board_list.is_empty():
 		var empty_l := line(_t("ui.quests.ia_iem_hien_tai_khong_co_phieu_nao_tren_bang"), box)
 		empty_l.name = "EmptyBoard"
+	else:
+		for raw_b in board_list:
+			if raw_b is Dictionary:
+				var bd: Dictionary = raw_b as Dictionary
+				var is_pinned: bool = pinned_qid != "" and str(bd.get("id", "")) == pinned_qid
+				_add_offer_card(box, bd, active_count, cap, 0.0, 48.0, false, true, is_pinned)
+	_build_rumor_leads_section(parent, rumor_leads)
+
+
+func _build_journal_rumor_hint(parent: Control, rumor_leads: Array) -> void:
+	var panel := _UI.panel(
+		parent,
+		Illustrated.recess(Illustrated.PAPER_TILE, Illustrated.BRASS, 1, 6.0, 2),
+		"JournalRumorLeadsHint",
+		true
+	)
+	var row := _UI.hbox(panel, 8, "", true)
+	var msg: String = _t_or(
+		"ui.quests.journal_rumor_hint",
+		"{p0} Regional Major Rumor Lead(s) posted on nearby Quest Boards.",
+		"Có {p0} đầu mối Trọng vụ đang lưu truyền trên bảng ủy thác trong vùng.",
+		{"p0": rumor_leads.size()}
+	)
+	var lbl := _UI.wlbl(row, msg, 13, Illustrated.INK, &"RowLabel", "", true)
+	lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var go_btn := _UI.btn(
+		row,
+		_t_or("ui.quests.view_rumor_leads_btn", "View Rumor Leads", "Xem đầu mối"),
+		func(): select_tab(TAB_BOARD),
+		"OpenRumorLeadsBtn"
+	)
+	_set_btn_icon(go_btn, "badge_star_dao", 14)
+
+
+func _build_rumor_leads_section(parent: Control, rumor_leads: Array) -> void:
+	var box: VBoxContainer = _quest_section(
+		parent,
+		"rumor_leads",
+		_t_or(
+			"ui.quests.rumor_leads_title",
+			"Regional Major Rumor Leads ({p0})",
+			"Đầu mối Trọng vụ trong vùng ({p0})",
+			{"p0": rumor_leads.size()}
+		),
+		UiSymbols.tex("badge_star_dao"),
+		"RegionalRumorLeadsPanel"
+	)
+	_quest_notice_banner(
+		box,
+		_t_or(
+			"ui.quests.rumor_leads_intro",
+			"Major commissions are never posted directly on boards; seek out the named contact in person before the rumor fades.",
+			"Trọng vụ không treo trực tiếp trên bảng; hãy đích thân tìm người liên hệ trước khi lời đồn lắng xuống."
+		),
+		12,
+		"RumorLeadsIntro",
+		true
+	)
+	if rumor_leads.is_empty():
+		var empty_l := line(
+			_t_or(
+				"ui.quests.rumor_leads_empty",
+				"No Major rumor leads are circulating on regional boards right now.",
+				"Hiện chưa có đầu mối Trọng vụ nào trên bảng ủy thác trong vùng."
+			),
+			box
+		)
+		empty_l.name = "EmptyRumorLeads"
 		return
-	for raw_b in board_list:
-		if raw_b is Dictionary:
-			var bd: Dictionary = raw_b as Dictionary
-			var is_pinned: bool = pinned_qid != "" and str(bd.get("id", "")) == pinned_qid
-			_add_offer_card(box, bd, active_count, cap, 0.0, 48.0, false, true, is_pinned)
+	for idx in rumor_leads.size():
+		var raw_l: Variant = rumor_leads[idx]
+		if not (raw_l is Dictionary):
+			continue
+		var lead: Dictionary = raw_l as Dictionary
+		var lid: String = str(lead.get("id", "lead_%d" % idx))
+		var safe_lid: String = lid.replace(":", "_").replace("/", "_")
+		var t_name: String = str(lead.get("template_name", lead.get("template_id", "")))
+		if t_name == "":
+			t_name = _t_or("ui.quests.rumor_unnamed", "Regional Major Lead", "Đầu mối Trọng vụ")
+		var contact_id: String = str(lead.get("contact_npc_id", ""))
+		var contact_name: String = str(lead.get("contact_npc_name", contact_id))
+		var contact_place_id: String = str(lead.get("contact_place_id", ""))
+		var contact_place_name: String = str(lead.get("contact_place_name", contact_place_id))
+		var board_place_name: String = str(lead.get("board_place_name", lead.get("board_place_id", "")))
+		var exp_s: int = int(lead.get("expires_season", 0))
+
+		var card := _UI.panel(
+			box,
+			Illustrated.box(Illustrated.PAPER, Illustrated.CINNABAR, 2, 6.0, 3),
+			"RumorLeadCard_" + safe_lid,
+			true
+		)
+		_attach_bagua_watermark(card)
+		var col := _UI.vbox(card, 4)
+		var top := _UI.hbox(col, 8, "", true)
+		var title_lbl: Label = _UI.wlbl(top, t_name, 14, Illustrated.INK, &"HeadingLabel", "", true)
+		title_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		top.add_child(
+			_icon_badge_pill(
+				"badge_star_dao",
+				_t_or("ui.quests.rumor_major_badge", "Major Rumor", "Tin đồn Trọng vụ"),
+				Illustrated.CINNABAR,
+				Illustrated.BRASS,
+				Illustrated.BONE
+			)
+		)
+		var meta := _UI.hflow(col, 8, 3, "RumorMeta_" + safe_lid)
+		if contact_name != "":
+			meta.add_child(
+				UiSymbols.inline_chip(
+					"bubble_people",
+					_t_or(
+						"ui.quests.rumor_contact",
+						"Contact: {p0}",
+						"Liên hệ: {p0}",
+						{"p0": contact_name}
+					),
+					14,
+					null,
+					13,
+					Illustrated.INK
+				)
+			)
+		if contact_place_name != "":
+			meta.add_child(
+				UiSymbols.inline_chip(
+					"win_places",
+					_t_or(
+						"ui.quests.rumor_location",
+						"Whereabouts: {p0}",
+						"Tung tích: {p0}",
+						{"p0": contact_place_name}
+					),
+					14,
+					null,
+					13,
+					Illustrated.GILT
+				)
+			)
+		if board_place_name != "":
+			meta.add_child(
+				UiSymbols.inline_chip(
+					"bubble_sect",
+					_t_or(
+						"ui.quests.rumor_posted_at",
+						"Posted at: {p0}",
+						"Niêm yết tại: {p0}",
+						{"p0": board_place_name}
+					),
+					14,
+					null,
+					12,
+					Color(Illustrated.INK, 0.80)
+				)
+			)
+		if exp_s > 0:
+			meta.add_child(
+				UiSymbols.inline_chip(
+					"lifespan",
+					_t_or(
+						"ui.quests.rumor_expires_season",
+						"Expires season {p0}",
+						"Hết hạn mùa {p0}",
+						{"p0": exp_s}
+					),
+					14,
+					null,
+					12,
+					Illustrated.GILT
+				)
+			)
+		var acts := _UI.hflow(col, 6, 4, "RumorActions_" + safe_lid)
+		if contact_id != "":
+			var person_btn := _UI.btn(
+				acts,
+				_t_or(
+					"ui.quests.rumor_inspect_contact",
+					"Inspect {p0}",
+					"Xem {p0}",
+					{"p0": contact_name if contact_name != "" else contact_id}
+				),
+				func(): open_requested.emit("person", contact_id, ""),
+				"RumorContact_" + safe_lid
+			)
+			_set_btn_icon(person_btn, "bubble_people", 14)
+		if contact_place_id != "":
+			var tr_btn := action_button(
+				_t_or(
+					"ui.quests.rumor_travel_btn",
+					"Travel to {p0}",
+					"Đi tới {p0}",
+					{"p0": contact_place_name if contact_place_name != "" else contact_place_id}
+				),
+				"travel_place",
+				[contact_place_id],
+				acts
+			)
+			tr_btn.name = "RumorTravel_" + safe_lid
+			_set_btn_icon(tr_btn, "win_places", 14)
+
+
+func _add_deadline_slack_pill(pill_row: Control, q: Dictionary, qid: String) -> void:
+	var has_inacc: bool = bool(q.get("has_inaccessible", false))
+	if not has_inacc and not q.has("slack_seasons"):
+		return
+	var slack_s: int = int(q.get("slack_seasons", 0))
+	var travel_s: float = float(q.get("travel_seasons", 0.0))
+	var travel_ceil: int = int(q.get("travel_seasons_ceil", ceili(travel_s)))
+	var total_s: int = int(q.get("total_seasons", 0))
+	var can_meet: bool = bool(q.get("can_meet_deadline", slack_s >= 0 and not has_inacc))
+	var pill_sym: String = "win_places"
+	var pill_text: String = ""
+	var bg: Color = Illustrated.PAPER_TILE
+	var border: Color = Color("#2D7A56")
+	var fg: Color = Color("#2D7A56")
+	if has_inacc:
+		pill_sym = "seal_vermilion"
+		pill_text = _t_or("ui.quests.slack_unreachable_pill", "Unreachable Stop", "Chặng không tới được")
+		bg = Illustrated.CINNABAR
+		border = Illustrated.BRASS
+		fg = Illustrated.BONE
+	elif slack_s < 0 or not can_meet:
+		pill_sym = "seal_vermilion"
+		var deficit: int = maxi(1, absi(slack_s))
+		pill_text = (
+			_t_or(
+				"ui.quests.slack_short_pill",
+				"Short {p0}s (Travel {p1}s)",
+				"Thiếu {p0} mùa (Đi {p1}m)",
+				{"p0": deficit, "p1": travel_ceil}
+			)
+			if travel_ceil > 0
+			else _t_or("ui.quests.slack_short_no_travel", "Short {p0}s", "Thiếu {p0} mùa", {"p0": deficit})
+		)
+		bg = Illustrated.CINNABAR
+		border = Illustrated.BRASS
+		fg = Illustrated.BONE
+	elif slack_s <= 1:
+		pill_sym = "lifespan"
+		pill_text = (
+			_t_or(
+				"ui.quests.slack_tight_pill",
+				"Slack +{p0}s (Travel {p1}s)",
+				"Dư +{p0} mùa (Đi {p1}m)",
+				{"p0": slack_s, "p1": travel_ceil}
+			)
+			if travel_ceil > 0
+			else _t_or("ui.quests.slack_ok_no_travel", "Slack +{p0}s", "Dư +{p0} mùa", {"p0": slack_s})
+		)
+		bg = Color("#E8D2AA")
+		border = Illustrated.CINNABAR
+		fg = Illustrated.CINNABAR
+	else:
+		pill_sym = "win_places"
+		pill_text = (
+			_t_or(
+				"ui.quests.slack_ok_pill",
+				"Slack +{p0}s (Travel {p1}s)",
+				"Dư +{p0} mùa (Đi {p1}m)",
+				{"p0": slack_s, "p1": travel_ceil}
+			)
+			if travel_ceil > 0
+			else _t_or("ui.quests.slack_ok_no_travel", "Slack +{p0}s", "Dư +{p0} mùa", {"p0": slack_s})
+		)
+	var pill: PanelContainer = _icon_badge_pill(pill_sym, pill_text, bg, border, fg)
+	pill.name = "QuestSlackPill_" + qid
+	pill.mouse_filter = Control.MOUSE_FILTER_STOP
+	pill.focus_mode = Control.FOCUS_ALL
+	var tip_lines: Array = [
+		_t_or(
+			"ui.quests.slack_tip_travel",
+			"Estimated travel: {p0} seasons (rounded {p1}s)",
+			"Thời gian di chuyển ước tính: {p0} mùa (làm tròn {p1} mùa)",
+			{"p0": "%.1f" % travel_s, "p1": travel_ceil}
+		),
+		_t_or(
+			"ui.quests.slack_tip_total",
+			"Total required (stages + travel): {p0} seasons",
+			"Tổng thời gian cần (chặng + đi lại): {p0} mùa",
+			{"p0": total_s}
+		),
+		_t_or(
+			"ui.quests.slack_tip_slack",
+			"Deadline slack: {p0} seasons",
+			"Độ dư hạn chót: {p0} mùa",
+			{"p0": "%+d" % slack_s}
+		),
+	]
+	TooltipLayer.set_tip(
+		pill,
+		{
+			"title": _t_or("ui.quests.slack_tip_title", "Travel-Aware Deadline Slack", "Độ dư hạn chót (tính đường đi)"),
+			"fact": pill_text,
+			"lines": tip_lines,
+		}
+	)
+	pill_row.add_child(pill)
+
+
+func _unreachable_reason_label(code: String) -> String:
+	match code.strip_edges().to_lower():
+		"place_closed":
+			return _t_or("ui.quests.unreachable_reason.place_closed", "closed", "đang đóng")
+		"missing_place":
+			return _t_or("ui.quests.unreachable_reason.missing_place", "location unavailable", "không có địa điểm")
+		"unreachable":
+			return _t_or("ui.quests.unreachable_reason.unreachable", "no route", "không có đường tới")
+		"destination_unknown":
+			return _t_or("ui.quests.unreachable_reason.destination_unknown", "unknown destination", "chưa biết đường")
+		"no_origin":
+			return _t_or("ui.quests.unreachable_reason.no_origin", "origin unknown", "chưa rõ xuất phát")
+		_:
+			return code.replace("_", " ")
+
+
+func _add_deadline_slack_banner(card_col: Control, q: Dictionary, qid: String, already_tight_banner: bool) -> void:
+	var has_inacc: bool = bool(q.get("has_inaccessible", false))
+	var inacc_stops: Array = Array(q.get("inaccessible_stops", []))
+	var slack_s: int = int(q.get("slack_seasons", 0))
+	var travel_s: float = float(q.get("travel_seasons", 0.0))
+	var travel_ceil: int = int(q.get("travel_seasons_ceil", ceili(travel_s)))
+	var total_s: int = int(q.get("total_seasons", 0))
+	var can_meet: bool = bool(q.get("can_meet_deadline", slack_s >= 0 and not has_inacc))
+	if has_inacc:
+		var stop_names: PackedStringArray = PackedStringArray()
+		for raw_st in inacc_stops:
+			if raw_st is Dictionary:
+				var sd: Dictionary = raw_st as Dictionary
+				var lbl: String = str(sd.get("place_name", sd.get("place_id", "")))
+				var rsn_raw: String = str(sd.get("reason", sd.get("code", "")))
+				var rsn_loc: String = _unreachable_reason_label(rsn_raw) if rsn_raw != "" else ""
+				if lbl != "":
+					stop_names.append("%s (%s)" % [lbl, rsn_loc] if rsn_loc != "" else lbl)
+			elif str(raw_st) != "":
+				stop_names.append(str(raw_st))
+		var warn_msg: String = (
+			_t_or(
+				"ui.quests.slack_unreachable_banner",
+				"Route blocked: one or more stops are currently unreachable ({p0}).",
+				"Tuyến đường bị chặn: có chặng hiện chưa thể tới được ({p0}).",
+				{"p0": ", ".join(stop_names)}
+			)
+			if not stop_names.is_empty()
+			else _t_or(
+				"ui.quests.slack_unreachable_banner_generic",
+				"Route blocked: one or more quest destinations are currently unreachable or closed.",
+				"Tuyến đường bị chặn: một hoặc nhiều điểm đến hiện chưa mở hoặc chưa biết đường."
+			)
+		)
+		_quest_notice_banner(card_col, warn_msg, 12, "QuestUnreachableWarn_" + qid, false)
+	elif q.has("slack_seasons") and (slack_s < 0 or not can_meet) and not already_tight_banner:
+		var deficit: int = maxi(1, absi(slack_s))
+		var short_msg: String = _t_or(
+			"ui.quests.slack_short_banner",
+			"Travel-inclusive schedule exceeds deadline by {p0} season(s) (needs ~{p1}s incl. {p2}s travel).",
+			"Tính cả đường đi sẽ trễ hạn {p0} mùa (cần ~{p1} mùa, gồm {p2} mùa di chuyển).",
+			{"p0": deficit, "p1": total_s, "p2": travel_ceil}
+		)
+		_quest_notice_banner(card_col, short_msg, 12, "QuestUnreachableWarn_" + qid, false)
 
 
 # --- Tab 4: Stories (AC-QS-81) ---------------------------------------------------------------------------------------

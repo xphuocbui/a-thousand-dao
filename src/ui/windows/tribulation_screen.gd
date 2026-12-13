@@ -30,9 +30,14 @@ signal continue_requested(survived: bool)
 ## tribulation when the last step of a step-by-step reveal, "Reveal All", or a non-step result view shows it, so the
 ## host can move music and ambience off the storm onto the post-storm calm (FP-05).
 signal final_outcome_revealed(survived: bool)
+## Player committed the Lv 110 Ascension Ritual (*Phi Thăng Nghi Thức*).
+signal ascension_requested(prep: Dictionary)
+## Player chose Peaceful Retirement (*An nhiên tọa hóa*) at Lv 110 pinnacle.
+signal retire_peacefully_requested
 
 const MODE_CONFIRM := "confirm"
 const MODE_RESULT := "result"
+const MODE_ASCENSION := "ascension"
 
 const THREAT_LABELS := {"body": "Body (Physical)", "qi": "Qi (Elemental)", "soul": "Soul"}
 
@@ -59,6 +64,40 @@ var _outcome_sfx_key: String = ""
 var _outcome_vfx_key: String = ""
 var _outcome_signal_key: String = ""
 var _storm_sky: ColorRect = null
+var _armed_retire: bool = false
+var _armed_retire_cancel_btn: Control = null
+
+
+## Enriches a tribulation preview snapshot with Wave B pre-flight `no_heal` loadout warnings
+## ([method GameQuery.tribulation_loadout_warnings]) and/or an optional Lv 110 Ascension preview
+## ([method GameQuery.ascension_preview]) without mutating the source dictionary.
+static func enrich_with_loadout_warnings(
+	view_dict: Dictionary, warnings: Dictionary, ascension_prev: Dictionary = {}
+) -> Dictionary:
+	var out: Dictionary = view_dict.duplicate(true)
+	if not warnings.is_empty():
+		out["loadout_warnings"] = warnings.duplicate(true)
+		if warnings.has("omen_checklist"):
+			out["omen_checklist"] = Dictionary(warnings.get("omen_checklist", {})).duplicate(true)
+	if not ascension_prev.is_empty():
+		out["ascension_preview"] = ascension_prev.duplicate(true)
+	return out
+
+
+func _t_or(key: String, en_fallback: String, vi_fallback: String, params: Dictionary = {}) -> String:
+	var l: Loc = _loc()
+	if l != null:
+		if key != "" and l.has_key(key):
+			return l.t(key, params)
+		var code: String = l.active_locale()
+		var base: String = vi_fallback if code == "vi" else en_fallback
+		if code == Loc.PSEUDO_LOCALE:
+			base = l.pseudo_transform(base)
+		return l.substitute_tokens(base, params)
+	var out: String = en_fallback
+	for pk in params:
+		out = out.replace("{%s}" % str(pk), str(params[pk]))
+	return out
 
 
 func _exit_tree() -> void:
@@ -111,10 +150,13 @@ func column_width() -> int:
 	return 900 if compact else 1360
 
 
-## Localized title reflecting confirm vs survived/ended Heavenly Tribulation state.
+## Localized title reflecting confirm, Lv 110 Ascension Ritual, or survived/ended Heavenly Tribulation state.
 func window_title(v: Dictionary) -> String:
 	var raw: String = ""
-	if _detect_mode(v) == MODE_CONFIRM:
+	var det: String = _detect_mode(v)
+	if det == MODE_ASCENSION:
+		raw = _t("ui.trib.ascension_ritual_title")
+	elif det == MODE_CONFIRM:
 		raw = _t("ui.trib.heavenly_tribulation_thien_kiep_attempt_conf")
 	elif bool(v.get("survived", false)):
 		raw = _t("ui.trib.heavenly_tribulation_thien_kiep_survived")
@@ -223,13 +265,34 @@ func reset_session() -> void:
 	_outcome_sfx_key = ""
 	_outcome_vfx_key = ""
 	_outcome_signal_key = ""
+	_armed_retire = false
+	_armed_retire_cancel_btn = null
 	NonCombatVfxFx.cleanup_vfx_in(self)
 	_storm_sky = null
 	super.reset_session()
 
 
+## Cancels an armed Peaceful Retirement confirmation on Esc (FullScreenHost convention).
+func cancel_inline() -> bool:
+	if _armed_retire:
+		_armed_retire = false
+		_rebuild_inplace()
+		return true
+	return false
+
+
+func _rebuild_inplace() -> void:
+	var y: int = scroll.scroll_vertical
+	super.show_view(view, "", locked)
+	scroll.set_deferred("scroll_vertical", y)
+	if _armed_retire and _armed_retire_cancel_btn != null and is_instance_valid(_armed_retire_cancel_btn):
+		focus_later(_armed_retire_cancel_btn)
+
+
 ## Renders the Heavenly Tribulation confirm or wave-result view from [param v].
 func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
+	if v != view:
+		_armed_retire = false
 	var mode: String = _detect_mode(v)
 	var play_initial_wave: bool = false
 	var waves: Array = Array(v.get("waves", [])) if mode == MODE_RESULT else []
@@ -643,6 +706,7 @@ func _site_tag_label(tg_low: String, raw_tg: String) -> String:
 
 func _build() -> void:
 	_primary_focus = null
+	_armed_retire_cancel_btn = null
 	if view.is_empty():
 		NonCombatVfxFx.cleanup_vfx_in(self)
 		_storm_sky = null
@@ -655,7 +719,9 @@ func _build() -> void:
 		(g.get_parent() as PanelContainer).add_theme_stylebox_override(
 			"panel", Illustrated.recess(Color(0.05, 0.06, 0.11, 0.34), Illustrated.BRASS_DIM, 1, 6.0, 2)
 		)
-	if mode == MODE_CONFIRM:
+	if mode == MODE_ASCENSION:
+		_build_ascension(view, g)
+	elif mode == MODE_CONFIRM:
 		_build_confirmation(view, g)
 	else:
 		_build_result(view, g)
@@ -663,10 +729,17 @@ func _build() -> void:
 
 static func _detect_mode(v: Dictionary) -> String:
 	var explicit: String = str(v.get("mode", ""))
-	if explicit == MODE_CONFIRM or explicit == MODE_RESULT:
+	if explicit == MODE_CONFIRM or explicit == MODE_RESULT or explicit == MODE_ASCENSION:
 		return explicit
 	if v.has("waves") and v.get("waves") is Array:
 		return MODE_RESULT
+	if bool(v.get("is_ascension", false)):
+		return MODE_ASCENSION
+	var sid: String = str(v.get("step_id", ""))
+	if sid == TribulationRules.ASCENSION_STEP_ID:
+		return MODE_ASCENSION
+	if v.get("preview") is Dictionary and str((v.get("preview") as Dictionary).get("step_id", "")) == TribulationRules.ASCENSION_STEP_ID:
+		return MODE_ASCENSION
 	return MODE_CONFIRM
 
 
@@ -769,9 +842,16 @@ static func _infer_step_realms(v: Dictionary, prev: Dictionary) -> Vector2i:
 	var step_id: String = str(prev.get("step_id", v.get("step_id", ""))).to_lower()
 	var from_raw: String = str(prev.get("from_realm", v.get("from_realm", "")))
 	var to_raw: String = str(prev.get("to_realm", v.get("to_realm", "")))
+	if (
+		step_id == TribulationRules.ASCENSION_STEP_ID
+		or step_id.contains("hoa_than_to_ascension")
+		or to_raw.strip_edges().to_lower() == "ascension"
+		or bool(prev.get("is_ascension", v.get("is_ascension", false)))
+	):
+		return Vector2i(4, 4)
 	var fallback_from: int = int(setup.get("realm_index", prev.get("realm_index", v.get("realm_index", -1))))
 	if fallback_from < 0:
-		if step_id.contains("ket_dan_to_nguyen_anh"):
+		if step_id.contains("ket_dan_to_nguyen_anh") or step_id.contains("kim_dan_to_nguyen_anh"):
 			fallback_from = 2
 		elif step_id.contains("nguyen_anh_to_hoa_than"):
 			fallback_from = 3
@@ -1329,6 +1409,9 @@ func _build_confirmation(v: Dictionary, g: VBoxContainer) -> void:
 			}
 		)
 
+	# Pre-flight `no_heal` Loadout Warnings & Omen Checklist (Codex GP01)
+	_build_preflight_warnings_and_omens(v, prev, g)
+
 	# Odds + Setup side by side
 	var top_grid: GridContainer = Illustrated.grid(g, 1 if compact else 2, 8)
 	_build_odds_inset(v, prev, wave_count, top_grid)
@@ -1339,6 +1422,11 @@ func _build_confirmation(v: Dictionary, g: VBoxContainer) -> void:
 		prev.get("baseline_ref", {}) if prev.get("baseline_ref") is Dictionary else {}
 	)
 	_build_boss_pool_inset(Array(prev.get("pool", [])), wave_count, g, baseline_ref)
+
+	# Optional embedded Lv 110 Ascension & Retirement Ritual summary if supplied alongside confirm view
+	var embedded_asc: Dictionary = Dictionary(v.get("ascension_preview", {}))
+	if not embedded_asc.is_empty():
+		_build_ascension_ritual_panel(embedded_asc, g, false)
 
 	# Action bar: Back Out & Prepare Combat on left; bold crimson-gold Confirm Attempt CTA on right!
 	var back_btn := _UI.btn(
@@ -1365,8 +1453,13 @@ func _build_confirmation(v: Dictionary, g: VBoxContainer) -> void:
 		_t("ui.trib.confirm_attempt"), "breakthrough", [confirm_bare, use_talisman, burn_life], bar
 	)
 	confirm_btn.name = "ConfirmAttempt"
-	confirm_btn.theme_type_variation = &"CommitButton"
-	_style_ceremonial_confirm_btn(confirm_btn, thunder_tex)
+	if _armed_retire and not locked:
+		confirm_btn.theme_type_variation = &""
+		confirm_btn.disabled = true
+		_UI.style_wood_btn(confirm_btn, false)
+	else:
+		confirm_btn.theme_type_variation = &"CommitButton"
+		_style_ceremonial_confirm_btn(confirm_btn, thunder_tex)
 	_UI.ctl(
 		confirm_btn,
 		{
@@ -1379,7 +1472,654 @@ func _build_confirmation(v: Dictionary, g: VBoxContainer) -> void:
 			}
 		}
 	)
-	_primary_focus = confirm_btn
+	if not _armed_retire or _primary_focus == null:
+		_primary_focus = confirm_btn
+
+
+static func _style_peaceful_retirement_btn(btn: Button, min_size: Vector2 = Vector2(210, 42)) -> void:
+	btn.custom_minimum_size = min_size
+	var norm := _UI.sb(Color("#1B3127"), Color("#9EC4A6"), 2, 4, 16.0, 7.0, 2, Color(0.03, 0.07, 0.05, 0.42))
+	var hov := _UI.sb_dup(norm, Color("#244234"), Color("#CBE5CE"))
+	var prs := _UI.sb_dup(norm, Color("#13231C"), Color("#9EC4A6"))
+	var dis := _UI.sb_dup(norm, Color("#232B27"), Illustrated.SEPIA)
+	_UI.apply_btn_styles(
+		btn,
+		norm,
+		hov,
+		prs,
+		dis,
+		true,
+		{"all": Color("#EBF5EC"), "d": Color("#9FB0A4")},
+		14
+	)
+	var seal_tex: Texture2D = UiSymbols.ornament_texture("seal_jade")
+	if seal_tex != null:
+		btn.icon = seal_tex
+		btn.expand_icon = false
+		btn.add_theme_constant_override(&"icon_max_width", 20)
+		btn.add_theme_constant_override(&"h_separation", 7)
+
+
+func _suppressed_category_label(cat: String) -> String:
+	match cat.strip_edges().to_lower():
+		"art_heal":
+			return _t("ui.trib.no_heal.cat_art_heal")
+		"health_regen", "regen", "hp_regen":
+			return _t("ui.trib.no_heal.cat_regen")
+		"life_leech", "leech", "lifesteal":
+			return _t("ui.trib.no_heal.cat_leech")
+		"pill_heal", "pill", "heal_pill":
+			return _t("ui.trib.no_heal.cat_pill")
+		"healing_bonus":
+			return _t("ui.trib.no_heal.cat_healing_bonus")
+		"effect_heal", "effect":
+			return _t("ui.trib.no_heal.cat_effect")
+		_:
+			return cat.replace("_", " ").capitalize()
+
+
+func _suppressed_category_detail(cat: String, raw_det: String) -> String:
+	match cat.strip_edges().to_lower():
+		"art_heal":
+			return _t("ui.trib.no_heal.det_art_heal")
+		"health_regen", "regen", "hp_regen":
+			return _t("ui.trib.no_heal.det_regen")
+		"life_leech", "leech", "lifesteal":
+			return _t("ui.trib.no_heal.det_leech")
+		"pill_heal", "pill", "heal_pill":
+			return _t("ui.trib.no_heal.det_pill")
+		"healing_bonus":
+			return _t("ui.trib.no_heal.det_healing_bonus")
+		"effect_heal", "effect":
+			return _t("ui.trib.no_heal.det_effect")
+		_:
+			return raw_det
+
+
+func _wave_domain_label(domain: String, wave_num: int = 0, raw_fallback: String = "") -> String:
+	var dom_lbl: String = ""
+	match domain.strip_edges().to_lower():
+		"body", "phys", "physical":
+			dom_lbl = _t("ui.trib.domain_body")
+		"qi", "elemental":
+			dom_lbl = _t("ui.trib.domain_qi")
+		"soul", "heart_demon":
+			dom_lbl = _t("ui.trib.domain_soul")
+		"realm_barrier", "ascension":
+			dom_lbl = _t("ui.trib.domain_realm_barrier")
+		"lightning", "thunder", "loi":
+			dom_lbl = _t("ui.trib.domain_lightning")
+		_:
+			dom_lbl = raw_fallback if raw_fallback != "" else domain.replace("_", " ").capitalize()
+	if wave_num > 0:
+		return _t("ui.trib.wave_domain_numbered", {"w": wave_num, "domain": dom_lbl})
+	return dom_lbl
+
+
+func _dao_tam_band_label(band: String) -> String:
+	match band.strip_edges().to_lower():
+		"steady":
+			return _t("ui.trib.dao_tam_band_steady")
+		"caution":
+			return _t("ui.trib.dao_tam_band_caution")
+		"fragile":
+			return _t("ui.trib.dao_tam_band_fragile")
+		_:
+			return _t("ui.trib.dao_tam_band_generic", {"p0": band.capitalize()})
+
+
+func _dao_tam_summary_text(dt_d: Dictionary) -> String:
+	var band: String = str(dt_d.get("band", "steady")).strip_edges().to_lower()
+	var has_nums: bool = dt_d.has("dao_tam") or dt_d.has("dao_tam_target") or dt_d.has("tam_ma")
+	if has_nums:
+		var dt_val: float = float(dt_d.get("dao_tam", 0.0))
+		var tm_val: float = float(dt_d.get("tam_ma", 0.0))
+		var dt_tgt: float = float(dt_d.get("dao_tam_target", 70.0))
+		var dt_dng: float = float(dt_d.get("dao_tam_danger", 45.0))
+		var tm_warn: float = float(dt_d.get("tam_ma_warn", 25.0))
+		var p := {
+			"dt": "%.0f" % dt_val,
+			"target": "%.0f" % dt_tgt,
+			"danger": "%.0f" % dt_dng,
+			"tm": "%.0f" % tm_val,
+			"warn": "%.0f" % tm_warn,
+		}
+		match band:
+			"fragile":
+				return _t("ui.trib.dao_tam_summary_fragile", p)
+			"caution":
+				return _t("ui.trib.dao_tam_summary_caution", p)
+			_:
+				return _t("ui.trib.dao_tam_summary_steady", p)
+	match band:
+		"fragile":
+			return _t("ui.trib.dao_tam_summary_fragile_short")
+		"caution":
+			return _t("ui.trib.dao_tam_summary_caution_short")
+		_:
+			return _t("ui.trib.dao_tam_summary_steady_short")
+
+
+func _build_preflight_warnings_and_omens(v: Dictionary, prev: Dictionary, parent: Control) -> void:
+	var warnings: Dictionary = {}
+	if v.get("loadout_warnings") is Dictionary and not (v.get("loadout_warnings") as Dictionary).is_empty():
+		warnings = v.get("loadout_warnings") as Dictionary
+	elif prev.get("loadout_warnings") is Dictionary and not (prev.get("loadout_warnings") as Dictionary).is_empty():
+		warnings = prev.get("loadout_warnings") as Dictionary
+	elif v.has("suppressed_heal_sources") or v.has("hp_carry_note") or v.has("qi_recovery_note"):
+		warnings = v
+	elif prev.has("suppressed_heal_sources") or prev.has("hp_carry_note") or prev.has("qi_recovery_note"):
+		warnings = prev
+	var omen: Dictionary = {}
+	if v.get("omen_checklist") is Dictionary and not (v.get("omen_checklist") as Dictionary).is_empty():
+		omen = v.get("omen_checklist") as Dictionary
+	elif prev.get("omen_checklist") is Dictionary and not (prev.get("omen_checklist") as Dictionary).is_empty():
+		omen = prev.get("omen_checklist") as Dictionary
+	elif warnings.get("omen_checklist") is Dictionary:
+		omen = warnings.get("omen_checklist") as Dictionary
+	if warnings.is_empty() and omen.is_empty():
+		return
+
+	var grid: GridContainer = Illustrated.grid(parent, 1 if compact else 2, 8)
+	grid.name = "PreflightWarningsAndOmensGrid"
+
+	var suppressed: Array = Array(warnings.get("suppressed_heal_sources", []))
+	var no_heal_active: bool = bool(
+		warnings.get("no_heal_active", warnings.get("tribulation_enabled", omen.get("tribulation_enabled", true)))
+	)
+	var hp_note: Dictionary = Dictionary(warnings.get("hp_carry_note", {}))
+	var qi_note: Dictionary = Dictionary(warnings.get("qi_recovery_note", {}))
+	var disabled_preflight_txt: String = _t("ui.trib.disabled_preflight_note")
+	var hp_txt: String = (
+		_t("ui.trib.hp_carry_clarification")
+		if no_heal_active
+		else disabled_preflight_txt
+	)
+	var rp: int = int(qi_note.get("rest_pulses", warnings.get("rest_pulses", omen.get("rest_pulses", 0))))
+	var base_rp: int = int(qi_note.get("base_rest_pulses", rp))
+	var bonus_rp: int = int(qi_note.get("bonus_rest_pulses", 0))
+	var qi_txt: String = disabled_preflight_txt
+	if no_heal_active:
+		if bonus_rp > 0:
+			qi_txt = _t("ui.trib.qi_recovery_clarification_sanctuary", {"p0": rp, "p1": base_rp, "p2": bonus_rp})
+		else:
+			qi_txt = _t("ui.trib.qi_recovery_clarification", {"p0": rp})
+
+	# Left card: `no_heal` Pre-Flight Loadout Warning + HP Carry / Qi Recovery Clarification
+	if not warnings.is_empty():
+		var w_box: VBoxContainer = section_in(
+			grid,
+			"no_heal_loadout",
+			_t("ui.trib.no_heal_panel_title"),
+			true,
+			"status_warn" if (no_heal_active and not suppressed.is_empty()) else "sym_check_ok"
+		)
+		w_box.name = "NoHealLoadoutWarningPanel"
+		w_box.add_theme_constant_override(&"separation", 4)
+		if not suppressed.is_empty():
+			var alert_p := _UI.panel_vbox(
+				w_box,
+				Illustrated.box(Color("#F3DFD6"), Illustrated.CINNABAR, 1, 5.0, 2),
+				3,
+				"SuppressedHealSourcesBox"
+			)
+			_UI.wlbl(
+				alert_p,
+				_t("ui.trib.no_heal_suppressed_count", {"p0": suppressed.size()}),
+				13,
+				Illustrated.CINNABAR,
+				&"HeadingLabel",
+				"SuppressedHealCountLabel",
+				true
+			)
+			for si in suppressed.size():
+				if not (suppressed[si] is Dictionary):
+					continue
+				var src: Dictionary = suppressed[si] as Dictionary
+				var srow := _UI.hbox(alert_p, 6, "SuppressedHealSource_%d" % si)
+				var raw_cat: String = str(src.get("category", src.get("kind", "")))
+				var s_lbl: String = str(src.get("label", src.get("id", "")))
+				var s_cat: String = _suppressed_category_label(raw_cat)
+				var s_det: String = _suppressed_category_detail(raw_cat, str(src.get("detail", "")))
+				_UI.icon_pill(
+					srow,
+					"status_warn",
+					s_cat,
+					Color("#4A1416"),
+					Color("#E6A94C"),
+					Color("#FFF4D6"),
+					11,
+					13
+				)
+				var txt_lbl := _UI.wlbl(srow, s_lbl, 13, Illustrated.INK, &"RowLabel", "", true)
+				txt_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+				if s_det != "":
+					srow.mouse_filter = Control.MOUSE_FILTER_STOP
+					TooltipLayer.set_tip(srow, {"title": s_lbl, "fact": s_cat, "summary": s_det})
+		else:
+			_UI.wlbl(
+				w_box,
+				_t("ui.trib.no_heal_clean"),
+				13,
+				RosewoodTheme.semantic_good_paper(),
+				&"RowLabel",
+				"NoHealCleanLabel",
+				true
+			)
+
+		# Explicit HP carry vs Qi recovery clarification
+		var clar_box := _UI.panel_vbox(
+			w_box,
+			Illustrated.recess(Illustrated.PAPER_TILE, Illustrated.BRASS_DIM, 1, 5.0, 2),
+			3,
+			"HpCarryQiClarificationBox"
+		)
+		_UI.sym_rtxt(clar_box, "{sym:sym_hp} %s" % hp_txt, 12 if compact else 13, true, true, "HpCarryNoteLabel", true)
+		var qi_r: RichTextLabel = _UI.sym_rtxt(
+			clar_box, "{sym:sym_qi} {good:%s}" % qi_txt.replace("{", "").replace("}", ""), 12 if compact else 13, true, true, "QiRecoveryNoteLabel", true
+		)
+		qi_r.add_theme_color_override(&"default_color", RosewoodTheme.semantic_good_paper())
+
+	# Right card: Omen Checklist (Boss Secrecy Preserved)
+	if not omen.is_empty():
+		var o_box: VBoxContainer = section_in(
+			grid,
+			"omen_checklist",
+			_t("ui.trib.omen_checklist_title"),
+			true,
+			"sym_tribulation"
+		)
+		o_box.name = "OmenChecklistPanel"
+		o_box.add_theme_constant_override(&"separation", 4)
+		var dt_d: Dictionary = Dictionary(omen.get("dao_tam_readiness", {}))
+		var dt_summary_loc: String = ""
+		if not dt_d.is_empty():
+			var band: String = str(dt_d.get("band", "steady")).strip_edges().to_lower()
+			var band_col: Color = (
+				RosewoodTheme.semantic_good_paper()
+				if band == "steady"
+				else (Color("#8B5A1E") if band == "caution" else Illustrated.CINNABAR)
+			)
+			dt_summary_loc = _dao_tam_summary_text(dt_d)
+			var dt_row := _UI.hbox(o_box, 6, "DaoTamReadinessRow")
+			_UI.icon_pill(
+				dt_row,
+				"tp_dao_tam",
+				_dao_tam_band_label(band),
+				Illustrated.PAPER_TILE,
+				band_col,
+				band_col,
+				12,
+				14,
+				"DaoTamBandPill"
+			)
+			_UI.wlbl(dt_row, dt_summary_loc, 12, band_col, &"", "DaoTamSummaryLabel", true)
+		var domains: Array = Array(omen.get("wave_domains", []))
+		var localized_domains: PackedStringArray = PackedStringArray()
+		if not domains.is_empty():
+			var dom_flow := _UI.hflow(o_box, 5, 3, "OmenWaveDomains")
+			for raw_wd in domains:
+				if raw_wd is Dictionary:
+					var wd: Dictionary = raw_wd as Dictionary
+					var d_code: String = str(wd.get("domain", ""))
+					var d_wave: int = int(wd.get("wave", 0))
+					var d_lbl: String = _wave_domain_label(d_code, d_wave, str(wd.get("label", d_code)))
+					if d_lbl != "":
+						localized_domains.append(d_lbl)
+						_UI.icon_pill(
+							dom_flow, "sym_tribulation", d_lbl, Color("#24150E"), Illustrated.BRASS, Illustrated.BONE, 11, 13
+						)
+		var omen_waves: int = int(omen.get("wave_count", warnings.get("wave_count", prev.get("wave_count", 3))))
+		var omen_has_esc: bool = bool(omen.get("has_escape_art", warnings.get("has_escape_art", false)))
+		for raw_chk in Array(omen.get("checks", [])):
+			if not (raw_chk is Dictionary):
+				continue
+			var chk: Dictionary = raw_chk as Dictionary
+			var cid: String = str(chk.get("id", ""))
+			var cst: String = str(chk.get("status", "info"))
+			var clbl: String = str(chk.get("label", cid))
+			var cdet: String = str(chk.get("detail", ""))
+			match cid:
+				"no_heal_loadout", "no_heal":
+					clbl = _t("ui.trib.omen.check_no_heal_label")
+					if not no_heal_active:
+						cdet = disabled_preflight_txt
+					elif not suppressed.is_empty():
+						cdet = _t("ui.trib.omen.check_no_heal_warn", {"p0": suppressed.size()})
+					else:
+						cdet = _t("ui.trib.no_heal_clean")
+				"hp_carry_and_qi_rest":
+					clbl = _t("ui.trib.omen.check_hp_qi_label")
+					cdet = ("%s %s" % [hp_txt, qi_txt]) if no_heal_active else disabled_preflight_txt
+				"dao_tam_vs_tam_ma", "dao_tam":
+					clbl = _t("ui.trib.omen.check_dao_tam_label")
+					if dt_summary_loc != "":
+						cdet = dt_summary_loc
+				"escape_art":
+					clbl = _t("ui.trib.omen.check_escape_label")
+					if not no_heal_active:
+						cdet = disabled_preflight_txt
+					elif omen_has_esc:
+						cdet = _strip_ascii_prefix(_t("ui.char.escape_arts_cannot_flee_a_heavenly_tribulati"))
+					else:
+						cdet = _t("ui.trib.omen.check_escape_ok")
+				"wave_domains":
+					clbl = _t("ui.trib.omen.check_domains_label", {"p0": omen_waves})
+					if not no_heal_active:
+						cdet = disabled_preflight_txt
+					else:
+						var dom_str: String = (
+							", ".join(localized_domains)
+							if not localized_domains.is_empty()
+							else "%s, %s, %s" % [
+								_wave_domain_label("body"),
+								_wave_domain_label("qi"),
+								_wave_domain_label("soul"),
+							]
+						)
+						cdet = _t("ui.trib.omen.check_domains_detail", {"p0": dom_str})
+			var c_sym: String = "sym_check_ok" if cst == "ok" else ("status_warn" if cst in ["warn", "danger"] else "badge_star_dao")
+			var c_col: Color = (
+				RosewoodTheme.semantic_good_paper()
+				if cst == "ok"
+				else (Illustrated.CINNABAR if cst == "danger" else (Color("#8B5A1E") if cst == "warn" else Illustrated.INK))
+			)
+			var crow := _UI.hbox(o_box, 5, "OmenCheck_" + cid)
+			var ctex: Texture2D = UiSymbols.tex(c_sym)
+			if ctex != null:
+				var cic := _UI.tex_rect(crow, ctex, Vector2(15, 15))
+				cic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+				cic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			_UI.wlbl(crow, "%s: %s" % [clbl, cdet] if cdet != "" else clbl, 12, c_col, &"", "", true)
+
+
+func _build_ascension(v: Dictionary, g: VBoxContainer) -> void:
+	var asc: Dictionary = v.get("ascension_preview", v) if v.get("ascension_preview") is Dictionary else v
+	var wave_count: int = int(asc.get("wave_count", 4))
+	var req_lv: int = int(asc.get("required_level", 110))
+	var cur_lv: int = int(asc.get("current_level", 0))
+	var eligible: bool = bool(asc.get("eligible", false))
+	var enabled: bool = bool(asc.get("tribulation_enabled", true))
+	var step_name: String = str(asc.get("step_name", "Cửu Thiên Phi Thăng Kiếp"))
+	var step_lore: String = str(asc.get("step_lore", ""))
+	var thunder_tex: Texture2D = UiSymbols.tex("sym_tribulation")
+
+	# Ascension Hero Banner in sticky header
+	var hero_sb := _UI.sb(Color("#1D110E"), Color("#ECC66D"), 2, 4, 14.0, 6.0, 3, Color(0.04, 0.02, 0.01, 0.48))
+	var hero := _UI.panel(header, hero_sb, "AscensionHeroBanner", true)
+	hero.clip_contents = true
+	_attach_hero_storm_backdrop(hero)
+	var hero_row := _UI.hbox(hero, 14, "AscensionHeroRow", true)
+	var from_crest: Control = Illustrated.realm_crest(4, 52.0, true)
+	from_crest.name = "AscensionFromCrest"
+	hero_row.add_child(from_crest)
+	var center_col := _UI.vbox(hero_row, 3, "AscensionCenterCol", true)
+	center_col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var title_lbl := _UI.wlbl(
+		center_col,
+		_t("ui.trib.ascension_hero_title", {"p0": step_name, "p1": wave_count}),
+		0,
+		Color("#F5E6C4"),
+		&"HeadingLabel",
+		"AscensionHeroTitle",
+		true
+	)
+	title_lbl.add_theme_color_override(&"font_outline_color", Color("#140B06"))
+	title_lbl.add_theme_constant_override(&"outline_size", 2)
+	var lv_sub: String = _t("ui.trib.ascension_level_gate", {
+			"cur": cur_lv,
+			"req": req_lv,
+			"status": (
+				_t("ui.trib.ascension_ready")
+				if eligible
+				else _t("ui.trib.ascension_locked_lv", {"req": req_lv})
+			),
+		})
+	_UI.wlbl(center_col, lv_sub, 14, Color("#F4D47C") if eligible else Color("#F0B8A8"), &"RowLabel", "AscensionLevelStatus", true)
+	if step_lore != "":
+		_UI.wlbl(center_col, step_lore, 13, Color(Illustrated.BONE, 0.88), &"", "AscensionLoreLabel", true)
+	if enabled and wave_count > 0:
+		center_col.add_child(_build_wave_seal_tracker(wave_count))
+	_add_corner_flourishes(hero, 0.78, 18.0)
+
+	# Ascension Ritual Details + Sanctuary Quote + Disabled Note
+	_build_ascension_ritual_panel(asc, g, true)
+
+	# Full Pre-Flight `no_heal` Loadout Warnings & Omen Checklist (boss secrecy preserved)
+	_build_preflight_warnings_and_omens(asc, asc, g)
+
+	# Action bar: Back Out + Prepare Combat on left; visually distinct Peaceful Retirement & Attempt Ascension on right
+	var back_btn := _UI.btn(
+		bar,
+		_t("ui.trib.back_out"),
+		func(): confirm_cancelled.emit(),
+		"BackOut",
+		&"",
+		Vector2.ZERO,
+		_t("ui.trib.cancel_without_attempting_the_breakthrough")
+	)
+	back_btn.accessibility_name = _t("ui.trib.back_out_of_attempt_confirmation")
+	var prep_btn: Button = bar_open(_t("ui.trib.prepare_combat"), "character", "", "combat")
+	prep_btn.name = "PrepareCombat"
+	var retire_armed_active: bool = _armed_retire and eligible and not locked
+	if not retire_armed_active:
+		var bar_spacer := Control.new()
+		bar_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		bar_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		bar.add_child(bar_spacer)
+
+	_build_retire_control(bar, eligible, req_lv, Vector2(0, 42) if compact else Vector2(200, 42), false)
+
+	var asc_btn := _UI.btn(
+		bar,
+		_t("ui.trib.attempt_ascension_btn"),
+		func():
+			ascension_requested.emit({})
+			action_requested.emit("attempt_ascension", [{}]),
+		"AttemptAscensionBtn",
+		&"" if retire_armed_active else &"CommitButton",
+		Vector2(0, 42) if (retire_armed_active or compact) else Vector2(224, 42),
+		_attempt_ascension_tip(req_lv, wave_count, enabled),
+		locked or not eligible or retire_armed_active
+	)
+	if retire_armed_active:
+		_UI.style_wood_btn(asc_btn, false)
+	else:
+		_style_ceremonial_confirm_btn(asc_btn, thunder_tex)
+		_primary_focus = asc_btn
+
+
+func _peaceful_retirement_tip(req_lv: int) -> Dictionary:
+	return {
+		"title": _t("ui.trib.retire_peacefully_title"),
+		"fact": _t("ui.trib.retire_peacefully_fact"),
+		"summary": _t("ui.trib.retire_peacefully_tip_lv", {"req": req_lv}),
+	}
+
+
+func _attempt_ascension_tip(req_lv: int, wave_count: int, enabled: bool) -> Dictionary:
+	return {
+		"title": _t("ui.trib.attempt_ascension_btn"),
+		"fact": (
+			_t("ui.trib.ascension_waves_fact", {"p0": wave_count})
+			if enabled
+			else _t("ui.trib.ascension_bypass_fact")
+		),
+		"summary": _t("ui.trib.attempt_ascension_tip_lv", {"req": req_lv}),
+	}
+
+
+func _build_retire_control(
+	parent: Control, eligible: bool, req_lv: int, min_size: Vector2, on_paper: bool
+) -> void:
+	var tip: Dictionary = _peaceful_retirement_tip(req_lv)
+	if _armed_retire and eligible and not locked:
+		var crow := _UI.hbox(parent, 6, "RetireConfirmRow")
+		if not on_paper:
+			crow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var prompt_lbl: Label
+		if on_paper:
+			prompt_lbl = _UI.lbl(
+				crow,
+				_t("ui.trib.retire_confirm_prompt"),
+				12 if compact else 13,
+				Illustrated.CINNABAR,
+				false,
+				&"RowLabel",
+				"RetireConfirmPrompt"
+			)
+		else:
+			prompt_lbl = _UI.wlbl(
+				crow,
+				_t("ui.trib.retire_confirm_prompt"),
+				12 if compact else 13,
+				Color("#FFD98A"),
+				&"RowLabel",
+				"RetireConfirmPrompt",
+				true
+			)
+			prompt_lbl.custom_minimum_size = Vector2(120, 0)
+			prompt_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		prompt_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var conf_min := Vector2(0, min_size.y)
+		var conf_btn := _UI.btn(
+			crow,
+			_t("ui.trib.retire_confirm_btn"),
+			func():
+				_armed_retire = false
+				retire_peacefully_requested.emit()
+				action_requested.emit("retire_peacefully", []),
+			"RetirePeacefullyBtn",
+			&"CommitButton",
+			conf_min,
+			tip,
+			locked
+		)
+		_style_peaceful_retirement_btn(conf_btn, conf_min)
+		var cancel_btn := _UI.btn(
+			crow,
+			_t("ui.dao_do.cancel"),
+			func():
+				_armed_retire = false
+				_rebuild_inplace(),
+			"CancelRetirePeacefullyBtn",
+			&"",
+			Vector2(0, min_size.y),
+			_t("ui.trib.retire_cancel_tip"),
+			false
+		)
+		_UI.style_wood_btn(cancel_btn, false)
+		_armed_retire_cancel_btn = cancel_btn
+		_primary_focus = cancel_btn
+	else:
+		var retire_btn := _UI.btn(
+			parent,
+			_t("ui.trib.retire_peacefully_btn"),
+			func():
+				_armed_retire = true
+				_rebuild_inplace(),
+			"RetirePeacefullyBtn",
+			&"",
+			min_size,
+			tip,
+			locked or not eligible
+		)
+		_style_peaceful_retirement_btn(retire_btn, min_size)
+
+
+func _build_ascension_ritual_panel(asc: Dictionary, parent: Control, is_primary_mode: bool) -> void:
+	var wave_count: int = int(asc.get("wave_count", 4))
+	var req_lv: int = int(asc.get("required_level", 110))
+	var enabled: bool = bool(asc.get("tribulation_enabled", true))
+	var disabled_note: String = str(asc.get("disabled_note", "")).strip_edges()
+	var sanc_q: Dictionary = Dictionary(asc.get("sanctuary_quote", {}))
+	var sanc_mult: float = float(asc.get("sanctuary_prep_mult", sanc_q.get("mult", 1.0)))
+	var sanc_fee: float = float(asc.get("sanctuary_fee_lt", sanc_q.get("fee_lt", 0.0)))
+	var sanc_afford: bool = bool(asc.get("sanctuary_affordable", sanc_q.get("affordable", true)))
+	var sanc_elig: bool = bool(sanc_q.get("eligible", sanc_mult > 1.0 + 1e-6))
+	var rest_p: int = int(asc.get("rest_pulses", 0))
+	var base_rp: int = int(asc.get("base_rest_pulses", rest_p))
+	var bonus_rp: int = int(asc.get("bonus_rest_pulses", 0))
+
+	var box: VBoxContainer = section_in(
+		parent,
+		"ascension_ritual",
+		_t("ui.trib.ascension_panel_heading"),
+		true,
+		"medal_rank_1_gold"
+	)
+	box.name = "AscensionSanctuaryCard"
+	box.add_theme_constant_override(&"separation", 4)
+
+	if not enabled:
+		var is_vi: bool = _loc() != null and _loc().active_locale() == "vi"
+		var note_txt: String = (
+			disabled_note
+			if (disabled_note != "" and not is_vi)
+			else _t("ui.trib.ascension_tribulation_disabled_note")
+		)
+		var dis_p := _UI.panel_vbox(
+			box,
+			Illustrated.box(Color("#E3EFE7"), RosewoodTheme.semantic_good_paper(), 1, 5.0, 2),
+			2,
+			"AscensionDisabledNote"
+		)
+		_UI.wlbl(dis_p, note_txt, 13, RosewoodTheme.semantic_good_paper(), &"RowLabel", "", true)
+	else:
+		_icon_kv_row(
+			box,
+			"sym_tribulation",
+			_t("ui.trib.ascension_crucible_waves"),
+			_t("ui.trib.ascension_waves_summary", {"p0": wave_count, "p1": rest_p, "p2": base_rp, "p3": bonus_rp})
+		)
+
+	var sanc_val_txt: String = ""
+	var sanc_col: Color = Illustrated.INK
+	if sanc_elig:
+		if sanc_fee > 0.0:
+			sanc_val_txt = _t("ui.trib.sanctuary_quote_stones", {
+					"mult": "%.2f" % sanc_mult,
+					"fee": HudReadouts.stones_text(sanc_fee),
+					"status": (
+						_t("ui.trib.sanctuary_affordable_ok")
+						if sanc_afford
+						else _t("ui.trib.sanctuary_unaffordable")
+					),
+				})
+			sanc_col = RosewoodTheme.semantic_good_paper() if sanc_afford else Illustrated.CINNABAR
+		else:
+			sanc_val_txt = _t("ui.trib.sanctuary_quote_free", {"mult": "%.2f" % sanc_mult})
+			sanc_col = RosewoodTheme.semantic_good_paper()
+	else:
+		sanc_val_txt = _t("ui.trib.sanctuary_none")
+		sanc_col = Color(Illustrated.INK, 0.78)
+	var sanc_row: HBoxContainer = _icon_kv_row(
+		box,
+		"building:meditation_chamber",
+		_t("ui.trib.sanctuary_label"),
+		sanc_val_txt,
+		sanc_col
+	)
+	sanc_row.name = "AscensionSanctuaryQuoteRow"
+
+	if not is_primary_mode:
+		var eligible: bool = bool(asc.get("eligible", false))
+		var retire_armed_emb: bool = _armed_retire and eligible and not locked
+		var act_row := _UI.hflow(box, 8, 4, "EmbeddedAscensionActions")
+		_build_retire_control(act_row, eligible, req_lv, Vector2(0, 38) if compact else Vector2(180, 38), true)
+		var a_btn := _UI.btn(
+			act_row,
+			_t("ui.trib.attempt_ascension_btn"),
+			func():
+				ascension_requested.emit({})
+				action_requested.emit("attempt_ascension", [{}]),
+			"AttemptAscensionBtn",
+			&"",
+			Vector2(0, 38) if (retire_armed_emb or compact) else Vector2(216, 38),
+			_attempt_ascension_tip(req_lv, wave_count, enabled),
+			locked or not eligible or retire_armed_emb
+		)
+		_UI.style_wood_btn(a_btn, not retire_armed_emb)
 
 
 func _build_odds_inset(v: Dictionary, prev: Dictionary, wave_count: int, parent: Control) -> void:
@@ -1920,6 +2660,15 @@ func _build_result(v: Dictionary, g: VBoxContainer) -> void:
 			note_r.theme_type_variation = &"PaperRichText"
 
 	# Action bar
+	var is_asc_result: bool = (
+		bool(v.get("is_ascension", false))
+		or str(v.get("step_id", "")).strip_edges().to_lower() == TribulationRules.ASCENSION_STEP_ID
+	)
+	var cont_tip: String = (
+		_t("ui.trib.continue_after_ascension_tip")
+		if (survived and is_asc_result)
+		else (_t("ui.trib.return_to_the_map") if survived else _t("ui.trib.proceed_to_the_life_ended_succession_view"))
+	)
 	var cont := _UI.btn(
 		bar,
 		_t("ui.map.continue"),
@@ -1927,7 +2676,7 @@ func _build_result(v: Dictionary, g: VBoxContainer) -> void:
 		"ContinueAfterTribulation",
 		&"CommitButton",
 		Vector2.ZERO,
-		_t("ui.trib.return_to_the_map") if survived else _t("ui.trib.proceed_to_the_life_ended_succession_view")
+		cont_tip
 	)
 	cont.accessibility_name = _t("ui.trib.continue_after_heavenly_tribulation")
 	if _primary_focus == null:
@@ -2127,8 +2876,16 @@ static func _wave_replay_payload(idx: int, w: Dictionary, wave_count: int, loc: 
 
 
 func _build_survival_outcome(v: Dictionary, g: VBoxContainer) -> void:
+	var is_asc_result: bool = (
+		bool(v.get("is_ascension", false))
+		or str(v.get("step_id", "")).strip_edges().to_lower() == TribulationRules.ASCENSION_STEP_ID
+	)
 	var box: VBoxContainer = section_in(
-		g, "outcome", _t("ui.trib.tribulation_survived_ascension_spoils"), true, "achievement_earned"
+		g,
+		"outcome",
+		_t("ui.trib.ascension_ritual_title") if is_asc_result else _t("ui.trib.tribulation_survived_ascension_spoils"),
+		true,
+		"achievement_earned"
 	)
 	box.name = "TribulationOutcome"
 	var banner := _UI.panel(box, Illustrated.box(Color("#1F3B28"), Illustrated.BRASS, 2, 10.0, 3), "SurvivalBanner", true)
@@ -2139,16 +2896,25 @@ func _build_survival_outcome(v: Dictionary, g: VBoxContainer) -> void:
 		a_ic.name = "SurvivalCrestIcon"
 		a_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		a_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var s_lbl := _UI.wlbl(
-		b_row,
-		_t(
+	var headline_txt: String = (
+		_t_or(
+			"ui.trib.ascension_victory_headline",
+			"✦ Nine Heavens Cleared! You Ascend to the Upper Realm.",
+			"✦ Cửu Thiên Khai Mở! Bạn chính thức Phi Thăng Thượng Giới."
+		)
+		if is_asc_result
+		else _t(
 			"ui.trib.all_waves_cleared_you_cross_into_the_next_re",
 			{"p0": int(v.get("waves_cleared", v.get("wave_count", 3)))}
-		),
+		)
+	)
+	var s_lbl := _UI.wlbl(
+		b_row,
+		headline_txt,
 		0,
 		Illustrated.BONE,
 		&"TitleLabel",
-		"",
+		"AscensionVictoryHeadline" if is_asc_result else "",
 		true
 	)
 	s_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -2157,6 +2923,50 @@ func _build_survival_outcome(v: Dictionary, g: VBoxContainer) -> void:
 		var bt_ic: TextureRect = _UI.tex_rect(b_row, bt_tex, Vector2(32, 32))
 		bt_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		bt_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	if is_asc_result:
+		var asc_panel := _UI.panel(
+			box, Illustrated.box(Illustrated.PAPER_TILE, Illustrated.BRASS, 1, 8.0, 3), "AscensionVictoryPanel", true
+		)
+		var acol := _UI.vbox(asc_panel, 6)
+		_UI.wlbl(
+			acol,
+			_t_or(
+				"ui.trib.ascension_victory_body",
+				"Your mortal path culminates in glory at the pinnacle of heaven and earth. Your Ascension is inscribed in the Upper-Realm chronicle, and your Ascension karma bonus is secured for your lineage.",
+				"Đạo đồ phàm trần viên mãn nơi đỉnh phong thiên địa. Đại lễ Phi Thăng được khắc ghi nơi thượng giới, đồng thời bảo toàn phần thưởng nghiệp lực phi thăng cho dòng tộc."
+			),
+			14,
+			Illustrated.INK,
+			&"RowLabel",
+			"AscensionVictoryBody",
+			true
+		)
+		var escrowed: Array = Array(v.get("ascension_heirlooms_escrowed", v.get("ascension_heirlooms", [])))
+		var is_one_life: bool = str(v.get("playthrough_mode", "")).strip_edges().to_lower() == "one_life"
+		if not is_one_life or not escrowed.is_empty():
+			var esc_txt: String = (
+				_t_or(
+					"ui.trib.ascension_victory_escrow_count",
+					"Continue Mode Escrow: {p0} Ascension heirloom(s) have been sealed into your lineage estate for the next successor.",
+					"Ký gửi Chế độ Kế Thừa: {p0} bảo vật Phi Thăng đã được niêm phong vào kho gia bảo cho hậu duệ kế nhiệm.",
+					{"p0": escrowed.size()}
+				)
+				if not escrowed.is_empty()
+				else _t_or(
+					"ui.trib.ascension_victory_escrow_note",
+					"In Continue mode, your Ascension treasures are escrowed into the lineage heirloom pool for your next heir.",
+					"Ở chế độ Kế Thừa, kỳ bảo Phi Thăng sẽ được ký gửi vào kho gia bảo cho hậu duệ kế nhiệm."
+				)
+			)
+			var esc_row := _UI.hbox(acol, 6, "AscensionEscrowNote", true)
+			var mark_ic_tex: Texture2D = UiSymbols.tex("sym_reward")
+			if mark_ic_tex != null:
+				var e_ic: TextureRect = _UI.tex_rect(esc_row, mark_ic_tex, Vector2(18, 18))
+				e_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+				e_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			_UI.wlbl(esc_row, esc_txt, 13, RosewoodTheme.SEMANTIC_GOOD_PAPER, &"", "AscensionEscrowNoteLabel", true)
+		return
 
 	# Lasting Buff (per-step W budget, e.g. 40 W Step 1 / 60 W Step 2)
 	var pend: Dictionary = v.get("pending_reward", {}) if v.get("pending_reward") is Dictionary else {}
