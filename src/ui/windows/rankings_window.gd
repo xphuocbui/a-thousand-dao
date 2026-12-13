@@ -9,16 +9,36 @@ extends GameWindow
 
 ## ui_windows.json (rankings.top_rows, rankings.around; realm names come with the view).
 
+const SEARCH_PAGE_SIZE: int = 60
+const GAP_PAGE_SIZE: int = 60
+const STALE_INK := Color("#5B4B3A")
+const SEPARATE_REALM_MIN_TABLE_W: float = 1048.0
+const _TABLE_INNER_CHROME_PX: float = 42.0
+const _HOST_DEFAULT_H_MARGIN_PX: float = 36.0
+const _DESKTOP_FALLBACK_TABLE_W: float = 1110.0
+
 var cfg: Dictionary = {}
 ## The realm names for the tabs (gd realms, set by the map screen).
 var realm_names: Array = []
 
 var _search := LineEdit.new()
 var _count := Label.new()
-var _expanded_gaps: Dictionary = {}  # "a-b" -> true
+var _expanded_gaps: Dictionary = {}  # "a-b" -> shown row count (int)
+var _gap_meta: Dictionary = {}  # "a-b" -> {"a": int, "b": int, "btn": Button}
+var _search_limit: int = SEARCH_PAGE_SIZE
+var _search_hits: Array = []
+var _search_shown: int = 0
+var _search_more_btn: Button = null
 var _rows_by_rank: Dictionary = {}  # rank -> its row control
 var _me_row: Control = null
 var _into: Control = null  # the table inset the rows go into
+var _built_separate_realm: bool = true
+var _unparented_auto_sized: bool = false
+
+
+func _init() -> void:
+	super._init()
+	scroll.follow_focus = true
 
 
 ## Window kind identifier for WindowHost routing (`"rankings"`).
@@ -31,10 +51,8 @@ func window_title(v: Dictionary) -> String:
 	return _t("ui.char.rankings") + ((": " + str(v.get("title", ""))) if str(v.get("title", "")) != "" else "")
 
 
-## Returns the player's own row, the search field, or the base focus target.
+## Returns the sticky search field (keeping scroll at y = 0 so the Top-3 Podium stays visible) or the base focus target.
 func first_focus() -> Control:
-	if _me_row != null and is_instance_valid(_me_row):
-		return _me_row
 	if _search.is_inside_tree():
 		return _search
 	return super.first_focus()
@@ -58,15 +76,21 @@ func refresh_locale() -> void:
 		super.show_view(view, "", locked)
 		if is_instance_valid(_search):
 			_search.text = keep_q
-			_on_search(keep_q)
+			if keep_q != "":
+				_on_search(keep_q)
 		scroll.scroll_vertical = y
 	else:
 		super.refresh_locale()
 
 
-## Clears expanded gap rows, row cache, and search filter when switching sessions.
+## Clears expanded gap rows, pagination limits, row cache, and search filter when switching sessions.
 func reset_session() -> void:
 	_expanded_gaps.clear()
+	_gap_meta.clear()
+	_search_limit = SEARCH_PAGE_SIZE
+	_search_hits.clear()
+	_search_shown = 0
+	_search_more_btn = null
 	_rows_by_rank.clear()
 	_me_row = null
 	_detach_keepers()
@@ -80,19 +104,25 @@ func row_of_rank(r: int) -> Control:
 	return _rows_by_rank.get(r)
 
 
-## Renders the rankings ladder from [param v], scrolling to the player's row when present.
+## Renders the rankings ladder from [param v], keeping scroll at y = 0 so the podium and top ranks show cleanly.
 func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 	_detach_keepers()
 	if str(v.get("which", "")) != str(view.get("which", "-")):
 		_expanded_gaps.clear()
+		_search_limit = SEARCH_PAGE_SIZE
 	super.show_view(v, section, is_locked)
-	if _me_row != null:
-		_scroll_to.call_deferred(_me_row)
 
 
 func _scroll_to(c: Control) -> void:
-	if is_instance_valid(c) and scroll.is_ancestor_of(c) and not c.is_queued_for_deletion():
+	if is_instance_valid(c) and c.is_inside_tree() and scroll.is_ancestor_of(c) and not c.is_queued_for_deletion():
 		scroll.ensure_control_visible(c)
+
+
+func _focus_and_reveal(ctrl: Control) -> void:
+	if ctrl == null or not is_instance_valid(ctrl) or ctrl.is_queued_for_deletion():
+		return
+	ctrl.call_deferred("grab_focus")
+	_scroll_to.call_deferred(ctrl)
 
 
 func _update_scroll_cue() -> void:
@@ -100,15 +130,90 @@ func _update_scroll_cue() -> void:
 	_more.visible = false
 
 
-func _rebuild() -> void:
+func _rebuild(preserve_scroll: bool = true) -> void:
 	var y: int = scroll.scroll_vertical
 	show_view(view, "", locked)
-	scroll.set_deferred("scroll_vertical", y)
+	if preserve_scroll:
+		scroll.set_deferred("scroll_vertical", y)
+
+
+func _t_opt(key: String, fallback: String, params: Dictionary = {}) -> String:
+	var l: Loc = _loc()
+	if l != null and l.has_key(key):
+		return l.t(key, params)
+	return fallback
+
+
+static func _compact_power_text(power: float) -> String:
+	var ap: float = absf(power)
+	if ap >= 999_500_000.0:
+		var b: float = power / 1_000_000_000.0
+		return ("%dB" % roundi(b)) if absf(b) >= 100.0 else ("%.1fB" % b)
+	if ap >= 999_500.0:
+		var m: float = power / 1_000_000.0
+		return ("%dM" % roundi(m)) if absf(m) >= 100.0 else ("%.1fM" % m)
+	if ap >= 99_950.0:
+		return "%dk" % roundi(power / 1_000.0)
+	if ap >= 10_000.0:
+		return "%.1fk" % (power / 1_000.0)
+	return HudReadouts.stones_text(power)
+
+
+static func _make_name_link(
+	text: String, font_sz: int = 0, on_pressed: Callable = Callable(), a11y: String = ""
+) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.flat = true
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.clip_text = true
+	b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	b.custom_minimum_size = Vector2.ZERO
+	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	var empty_sb := StyleBoxEmpty.new()
+	b.add_theme_stylebox_override(&"normal", empty_sb)
+	b.add_theme_stylebox_override(&"hover", empty_sb)
+	b.add_theme_stylebox_override(&"pressed", empty_sb)
+	b.add_theme_stylebox_override(&"hover_pressed", empty_sb)
+	b.add_theme_stylebox_override(&"disabled", empty_sb)
+	b.add_theme_stylebox_override(&"focus", RosewoodTheme.focus_ring(Illustrated.INK, RosewoodTheme.FOCUS_INNER))
+	LinkStyle.apply(b, "person", "neutral", "paper")
+	if font_sz > 0:
+		b.add_theme_font_size_override(&"font_size", font_sz)
+	if a11y != "":
+		b.accessibility_name = a11y
+	if on_pressed.is_valid():
+		b.pressed.connect(on_pressed)
+	b.draw.connect(_draw_btn_underline.bind(b))
+	return b
+
+
+static func _draw_btn_underline(b: Button) -> void:
+	if b.text == "" or b.size.x <= 0.0:
+		return
+	var font: Font = b.get_theme_font(&"font")
+	if font == null:
+		return
+	var fs: int = b.get_theme_font_size(&"font_size")
+	var tw: float = minf(font.get_string_size(b.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x, b.size.x)
+	var h: float = font.get_height(fs)
+	var top: float = (b.size.y - h) * 0.5
+	var y: float = minf(top + font.get_ascent(fs) + maxf(2.0, float(fs) * 0.12), maxf(1.0, b.size.y - 1.0))
+	b.draw_line(Vector2(0.0, y), Vector2(tw, y), b.get_theme_color(&"font_color"), maxf(1.0, float(fs) / 14.0))
 
 
 func _build() -> void:
 	var v: Dictionary = view
+	if not (get_parent() is Control) and size.x <= 120.0:
+		_unparented_auto_sized = true
+	_built_separate_realm = _use_separate_realm_col()
 	_rows_by_rank.clear()
+	_gap_meta.clear()
+	_search_hits.clear()
+	_search_shown = 0
+	_search_more_btn = null
 	_me_row = null
 	if bool(v.get("gone", false)):
 		line(_t("ui.char.this_window_s_subject_is_gone"))
@@ -181,6 +286,7 @@ func _build() -> void:
 		hint_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		_set_btn_icon(bar_open(_t("ui.map.character"), "character"), "win_character", 15)
 		return
+	header.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	header.add_theme_constant_override("separation", 2 if compact else 6)
 	var you := Label.new()
 	var rank: int = int(v.get("player_rank", 0))
@@ -233,10 +339,14 @@ func _build() -> void:
 	else:
 		you.text = _t("ui.rank.you_are_not_in_this_list_you_are_in", {"p0": _realm_name(int(v.get("player_realm", 0)))})
 	you.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	you.custom_minimum_size = Vector2.ZERO
 	if compact:
 		you.add_theme_font_size_override(&"font_size", 13)
+		you.max_lines_visible = 2
+		you.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	you.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	you.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	you.accessibility_name = you.text
 	TooltipLayer.set_tip(
 		you,
 		{"title": _t("ui.rank.your_power_number"), "summary": _t("ui.rank.your_rating_as_a_power_number_each_realm_is")}
@@ -279,7 +389,7 @@ func _build() -> void:
 	you_row.add_child(you)
 	var lb: Dictionary = Dictionary(v.get("last_batch", {}))
 	if not lb.is_empty():
-		_UI.wlbl(
+		var batch_lbl: Label = _UI.wlbl(
 			header,
 			_t(
 				"ui.rank.shown_one_season_late_last_season_of_panels",
@@ -293,6 +403,13 @@ func _build() -> void:
 			Color("#4E3A22"),
 			&"RowLabel"
 		)
+		batch_lbl.custom_minimum_size = Vector2.ZERO
+		batch_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		batch_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		if compact:
+			batch_lbl.max_lines_visible = 2
+			batch_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		batch_lbl.accessibility_name = batch_lbl.text
 	var ctrl_h: float = 28.0 if compact else 32.0
 	if not compact:
 		var tab_specs: Array = []
@@ -367,6 +484,11 @@ func _build() -> void:
 	_set_btn_icon(jump, "win_rankings", 15)
 	jump.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_count.accessibility_live = AccessibilityServer.LIVE_POLITE
+	_count.custom_minimum_size = Vector2.ZERO
+	_count.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_count.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_count.clip_text = true
+	_count.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	header.add_child(_count)
 	var rows: Array = Array(v.get("rows", []))
 	var q: String = TextNorm.fold(_search.text.strip_edges())
@@ -388,9 +510,25 @@ func _build() -> void:
 		var hits: Array = rows.filter(
 			func(r): return r is Dictionary and TextNorm.fold(str((r as Dictionary).get("name", ""))).contains(q)
 		)
-		_count.text = _t("ui.codex.matches", {"p0": hits.size()})
-		for r in hits:
-			_row(r)
+		var total_hits: int = hits.size()
+		_count.text = _t("ui.codex.matches", {"p0": total_hits})
+		var show_n: int = mini(total_hits, _search_limit)
+		_search_hits = hits
+		_search_shown = show_n
+		for i in show_n:
+			_row(hits[i])
+		if total_hits > show_n:
+			var rem: int = total_hits - show_n
+			var more_btn := _UI.btn(
+				_into,
+				"  …  " + _t_opt("ui.rank.show_more", "Show more… (%d remaining)" % rem, {"p0": rem}),
+				_show_more_search,
+				"SearchShowMore"
+			)
+			more_btn.flat = true
+			more_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			more_btn.focus_mode = Control.FOCUS_ALL
+			_search_more_btn = more_btn
 	else:
 		_count.text = ""
 		var top_n: int = int(cfg.get("rankings", {}).get("top_rows", 50))
@@ -440,24 +578,25 @@ static func _rank_medal_tex(rank_val: int) -> Texture2D:
 
 
 static func _make_rank_seal(rank_val: int, text: String, min_w: int = 0, icon_px: int = 16, fs: int = 13) -> PanelContainer:
-	var bg := Color("#6E4B12")
-	var bd: Color = Illustrated.BRASS
-	var fg := Color("#FFF4D2")
+	var bg := Color("#C89B3C")
+	var bd := Color("#8C6318")
+	var fg := Color("#1F140A")
 	if rank_val == 2:
-		bg = Color("#4A525C")
-		bd = Color("#C2CBD4")
-		fg = Color("#F2F6FA")
+		bg = Color("#5B6B7A")
+		bd = Color("#C4D0DC")
+		fg = Color("#F5F8FA")
 	elif rank_val == 3:
-		bg = Color("#5E3822")
-		bd = Color("#C48A5A")
-		fg = Color("#F5E2CC")
+		bg = Color("#7A3E24")
+		bd = Color("#D28B5C")
+		fg = Color("#FFF0DC")
 	var p := PanelContainer.new()
 	p.name = "RankSeal_%d" % rank_val
 	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	p.clip_contents = true
 	if min_w > 0:
 		p.custom_minimum_size = Vector2(float(min_w), 0.0)
-	p.add_theme_stylebox_override(&"panel", _UI.sb(bg, bd, 1, 3, 4.0, 1.0))
-	var row := _UI.hbox(p, 3)
+	p.add_theme_stylebox_override(&"panel", _UI.sb(bg, bd, 1, 3, 3.0, 1.0))
+	var row := _UI.hbox(p, 2)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	var medal_t: Texture2D = _rank_medal_tex(rank_val)
 	if medal_t != null:
@@ -471,32 +610,13 @@ static func _make_rank_seal(rank_val: int, text: String, min_w: int = 0, icon_px
 
 
 static func _row_realm_index(r: Dictionary, fallback_which: Variant = "") -> int:
-	if r.has("realm_index"):
-		var raw_ri: Variant = r.get("realm_index", -1)
-		if raw_ri is int or raw_ri is float or (raw_ri is String and (raw_ri as String).is_valid_int()):
-			var ri: int = int(raw_ri)
-			if ri >= 0:
-				return clampi(ri, 0, 4)
-	var pd: Variant = r.get("portrait", null)
-	if pd is Dictionary and (pd as Dictionary).has("realm"):
-		var raw_pri: Variant = (pd as Dictionary).get("realm", -1)
-		if raw_pri is int or raw_pri is float or (raw_pri is String and (raw_pri as String).is_valid_int()):
-			var pri: int = int(raw_pri)
-			if pri >= 0:
-				return clampi(pri, 0, 4)
-	var rid: String = UiSymbols.realm_id_from_text(str(r.get("realm", "")))
-	if rid == "":
-		rid = UiSymbols.realm_id_from_text(str(r.get("stage", "")))
-	if rid != "":
-		var idx: int = UiSymbols.REALM_IDS.find(rid)
-		if idx >= 0:
-			return idx
+	var fallback_realm: int = -1
 	var ws: String = str(fallback_which).strip_edges()
 	if ws.is_valid_int():
 		var wi: int = int(ws)
 		if wi >= 0:
-			return clampi(wi, 0, 4)
-	return 0
+			fallback_realm = clampi(wi, 0, 4)
+	return UiSymbols.realm_index_of(r, fallback_realm)
 
 
 static func _framed_podium_portrait(portrait_data: Variant, px: float = 48.0, realm_index: int = -1) -> Control:
@@ -507,7 +627,7 @@ static func _framed_podium_portrait(portrait_data: Variant, px: float = 48.0, re
 	pf.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	pf.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	pf.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	Illustrated.attach_realm_portrait_frame(pf, clampi(realm_index, 0, 4) if realm_index >= 0 else 0)
+	Illustrated.attach_realm_portrait_frame(pf, clampi(realm_index, 0, 4) if realm_index >= 0 else -1)
 	return pf
 
 
@@ -535,12 +655,20 @@ static func _attach_label_lead_icon(l: Label, tex: Texture2D, icon_px: float = 1
 
 
 static func _attach_right_aligned_lead_icon(
-	l: Label, tex: Texture2D, icon_px: float = 14.0, pad_gap: float = 4.0
+	l: Label,
+	tex: Texture2D,
+	icon_px: float = 14.0,
+	pad_gap: float = 4.0,
+	icon_name: String = "",
+	tint: Color = Color.WHITE
 ) -> void:
 	if l == null or tex == null:
 		return
 	var ic := TextureRect.new()
+	if icon_name != "":
+		ic.name = icon_name
 	ic.texture = tex
+	ic.modulate = tint
 	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	ic.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
@@ -598,8 +726,8 @@ func _podium(parent: Control, top: Array, is_compact: bool = false) -> void:
 		var is_first: bool = rk_val == 1
 		var card_prefix: String = "TopThreeCard_" if is_compact else "Podium_"
 		var card := _UI.panel(row, null, "%s%d" % [card_prefix, rk_val])
-		var edge_col: Color = Illustrated.BRASS if is_first else (Color("#A8B4C0") if rk_val == 2 else Color("#B47A4C"))
-		var bg_col: Color = Color("#EFE2BE") if is_first else Illustrated.PAPER
+		var edge_col: Color = Color("#C89B3C") if is_first else (Color("#5B6B7A") if rk_val == 2 else Color("#7A3E24"))
+		var bg_col: Color = Color("#F2E4BA") if is_first else Illustrated.PAPER
 		var card_sb: StyleBoxFlat = Illustrated.box(bg_col, edge_col, 2 if is_first else 1, 5.0 if is_compact else 8.0, 3)
 		card_sb.content_margin_top = 3.0 if is_compact else 6.0
 		card_sb.content_margin_bottom = 3.0 if is_compact else 6.0
@@ -611,8 +739,18 @@ func _podium(parent: Control, top: Array, is_compact: bool = false) -> void:
 				"min": Vector2(0.0, card_h),
 				"sfh": Control.SIZE_EXPAND_FILL,
 				"sfv": Control.SIZE_SHRINK_END,
-				"fm": Control.FOCUS_NONE
+				"fm": Control.FOCUS_ALL
 			}
+		)
+		card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		card.focus_entered.connect(card.queue_redraw)
+		card.focus_exited.connect(card.queue_redraw)
+		card.draw.connect(
+			func():
+				if card.has_focus():
+					RosewoodTheme.focus_ring(Illustrated.BRASS, RosewoodTheme.FOCUS_INNER).draw(
+						card.get_canvas_item(), Rect2(Vector2.ZERO, card.size)
+					)
 		)
 		var hrow := _UI.hbox(card, 5 if is_compact else 8)
 		hrow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -631,44 +769,63 @@ func _podium(parent: Control, top: Array, is_compact: bool = false) -> void:
 			)
 		)
 		var info := _UI.vbox(hrow, 0 if is_compact else 1, "", true)
+		info.custom_minimum_size = Vector2.ZERO
 		info.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		var is_you: bool = bool(r.get("you", false))
 		var rname: String = str(r.get("name", ""))
-		var name_btn := _UI.link(null, rname + (" (" + _t("ui.rank.you") + ")" if is_you else ""))
-		LinkStyle.apply(name_btn, "person", "neutral", "paper")
-		name_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		name_btn.add_theme_font_size_override(&"font_size", 12 if is_compact else 14)
 		var pid: String = str(r.get("id", ""))
-		if not is_you:
-			name_btn.pressed.connect(func(): open_requested.emit("person", pid, ""))
-			card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-			card.gui_input.connect(
-				func(ev: InputEvent):
-					if ev is InputEventMouseButton:
-						var mb := ev as InputEventMouseButton
-						if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
-							open_requested.emit("person", pid, "")
-			)
+		var name_text: String = rname + (" (" + _t("ui.rank.you") + ")" if is_you else "")
+		var name_btn: Button = _make_name_link(
+			name_text,
+			12 if is_compact else 14,
+			func(): open_requested.emit("person", pid, ""),
+			name_text
+		)
+		name_btn.name = "PodiumName_%d" % rk_val
+		name_btn.focus_mode = Control.FOCUS_NONE
+		card.gui_input.connect(
+			func(ev: InputEvent):
+				if ev is InputEventMouseButton:
+					var mb := ev as InputEventMouseButton
+					if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+						open_requested.emit("person", pid, "")
+						card.accept_event()
+				elif ev.is_action_pressed(&"ui_accept"):
+					open_requested.emit("person", pid, "")
+					card.accept_event()
+		)
 		info.add_child(name_btn)
-		var sub_parts: Array = []
-		var r_realm: String = str(r.get("realm", ""))
-		var r_stage: String = str(r.get("stage", ""))
-		if str(view.get("which", "")) == "top" and r_realm != "":
-			sub_parts.append(r_realm)
+		var stage_parts: Array = []
+		var r_realm: String = str(r.get("realm", "")).strip_edges()
+		var r_stage: String = str(r.get("stage", "")).strip_edges()
+		var stage_has_realm: bool = (
+			r_realm != ""
+			and r_stage != ""
+			and (
+				r_stage.begins_with(r_realm)
+				or TextNorm.fold(r_stage).contains(TextNorm.fold(r_realm))
+			)
+		)
+		if str(view.get("which", "")) == "top" and r_realm != "" and not stage_has_realm:
+			stage_parts.append(r_realm)
 		if r_stage != "":
-			sub_parts.append(r_stage)
-		elif r_realm != "" and not sub_parts.has(r_realm):
-			sub_parts.append(r_realm)
-		var r_sect_s: String = str(r.get("sect", ""))
+			stage_parts.append(r_stage)
+		elif r_realm != "" and not stage_parts.has(r_realm):
+			stage_parts.append(r_realm)
+		var stage_sub_txt: String = " · ".join(stage_parts)
+		var tip_parts: Array = stage_parts.duplicate()
+		var r_sect_s: String = str(r.get("sect", "")).strip_edges()
 		if r_sect_s != "":
-			sub_parts.append(r_sect_s)
-		var sub_txt: String = " · ".join(sub_parts)
-		if sub_txt != "":
-			var sub_lbl := _UI.lbl(info, sub_txt, 11 if is_compact else 12, Illustrated.GILT, false, &"RowLabel", "", true)
+			tip_parts.append(r_sect_s)
+		var tip_sub_txt: String = " · ".join(tip_parts)
+		var sub_disp: String = stage_sub_txt if (is_compact and stage_sub_txt != "") else tip_sub_txt
+		if sub_disp != "":
+			var sub_lbl := _UI.lbl(info, sub_disp, 11 if is_compact else 12, Illustrated.GILT, false, &"RowLabel", "", true)
+			sub_lbl.custom_minimum_size = Vector2.ZERO
 			sub_lbl.clip_text = true
 			sub_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 			sub_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var pw_row := _UI.hbox(info, 4)
+		var pw_row := _UI.hbox(info, 2 if is_compact else 4, "", true)
 		pw_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var pw_ic: Texture2D = UiSymbols.tex("rating")
 		if pw_ic != null:
@@ -682,7 +839,26 @@ func _podium(parent: Control, top: Array, is_compact: bool = false) -> void:
 			+ HudReadouts.stones_text(rpower)
 			+ ((" (" + _t("ui.rank.stale") + ")") if rstate == "stale" else "")
 		)
-		var pw := _UI.lbl(pw_row, pw_val, 12 if is_compact else 13, Illustrated.INK, false, &"HeadingLabel")
+		var pw_disp: String = (
+			("~" if rstate == "provisional" else "")
+			+ (_compact_power_text(rpower) if is_compact else HudReadouts.stones_text(rpower))
+		)
+		if rstate == "stale":
+			var stale_tex: Texture2D = UiSymbols.tex("sym_time")
+			if stale_tex != null:
+				var st_px: float = 11.0 if is_compact else 12.0
+				var sic: TextureRect = _UI.tex_rect(
+					pw_row, stale_tex, Vector2(st_px, st_px), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "PodiumStaleIcon"
+				)
+				sic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+				sic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				sic.modulate = Color(1.0, 1.0, 1.0, 0.88)
+		var pw_col: Color = STALE_INK if rstate == "stale" else Illustrated.INK
+		var pw := _UI.lbl(pw_row, pw_disp, 12 if is_compact else 13, pw_col, false, &"HeadingLabel")
+		pw.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		pw.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		pw.clip_text = false
+		pw.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
 		pw.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var pw_full: String = "%s %s" % [_t("ui.rank.power"), pw_val]
 		card.accessibility_name = "%s, %s, %s" % [_ordinal(rk_val), rname, pw_full]
@@ -692,7 +868,7 @@ func _podium(parent: Control, top: Array, is_compact: bool = false) -> void:
 				"id": pid,
 				"title": "%s · %s" % [_ordinal(rk_val), rname],
 				"fact": pw_full,
-				"summary": sub_txt if sub_txt != "" else _t("ui.rank.loose_cultivator")
+				"summary": tip_sub_txt if tip_sub_txt != "" else _t("ui.rank.loose_cultivator")
 			}
 		)
 
@@ -709,15 +885,83 @@ static func _style_tab_button(b: Button, active: bool) -> void:
 				sb.set_border_width_all(2)
 
 
+func _ancestor_window_host() -> WindowHost:
+	var p: Node = get_parent()
+	for _i in 4:
+		if p == null:
+			return null
+		if p is WindowHost:
+			return p as WindowHost
+		p = p.get_parent()
+	return null
+
+
+func _available_table_width() -> float:
+	var compact_thresh: float = float(cfg.get("compact_width", 1500.0))
+	var host: WindowHost = _ancestor_window_host()
+	if host != null:
+		var host_h_margin: float = _HOST_DEFAULT_H_MARGIN_PX
+		var psb: StyleBox = host.get_theme_stylebox(&"panel")
+		if psb != null:
+			var m: float = psb.get_margin(SIDE_LEFT) + psb.get_margin(SIDE_RIGHT)
+			if m > 0.0:
+				host_h_margin = m
+		var parent_w: float = 0.0
+		var hp: Node = host.get_parent()
+		if hp is Control:
+			parent_w = (hp as Control).size.x
+		if parent_w <= 0.0 and is_inside_tree():
+			parent_w = get_viewport_rect().size.x
+		var panel_w: float = 0.0
+		if host.widths.has(kind()) and (parent_w >= compact_thresh or compact) and parent_w > 0.0:
+			var share: float = float(host.widths.get(kind(), 0.62))
+			panel_w = maxf(0.0, parent_w * (share - host.anchor_left) + host.offset_right - host.offset_left)
+		elif host.size.x > 120.0:
+			panel_w = host.size.x
+		elif parent_w > 0.0 and (parent_w >= compact_thresh or compact):
+			var share2: float = float(host.widths.get(kind(), 0.62))
+			panel_w = maxf(0.0, parent_w * share2 - maxf(0.0, host.offset_left))
+		if panel_w > 0.0:
+			return maxf(0.0, panel_w - host_h_margin - _TABLE_INNER_CHROME_PX)
+	var parent_ctl := get_parent() as Control
+	if parent_ctl != null and parent_ctl.size.x > 120.0:
+		return maxf(0.0, parent_ctl.size.x - _TABLE_INNER_CHROME_PX)
+	if size.x > 120.0 and (parent_ctl != null or not _unparented_auto_sized):
+		return maxf(0.0, size.x - _TABLE_INNER_CHROME_PX)
+	var vp_w: float = get_viewport_rect().size.x if is_inside_tree() else 0.0
+	if not compact and (vp_w <= 0.0 or vp_w < compact_thresh):
+		return _DESKTOP_FALLBACK_TABLE_W
+	if vp_w > 0.0:
+		var share_fb: float = float(Dictionary(cfg.get("widths", {})).get("rankings", 0.62))
+		return maxf(0.0, vp_w * share_fb - 16.0 - _HOST_DEFAULT_H_MARGIN_PX - _TABLE_INNER_CHROME_PX)
+	return _DESKTOP_FALLBACK_TABLE_W
+
+
+func _use_separate_realm_col() -> bool:
+	return not compact and _available_table_width() >= SEPARATE_REALM_MIN_TABLE_W
+
+
 func _col_widths() -> Dictionary:
 	if compact:
 		return {
 			"rank": 46,
 			"medal": 30,
 			"sect": 0,
-			"realm": 96,
-			"stage": 190,
+			"realm": 0,
+			"stage": 222,
 			"power": 82,
+			"change": 54,
+			"fights": 44,
+			"sep": 6
+		}
+	if not _use_separate_realm_col():
+		return {
+			"rank": 46,
+			"medal": 36,
+			"sect": 144,
+			"realm": 0,
+			"stage": 204,
+			"power": 84,
 			"change": 54,
 			"fights": 44,
 			"sep": 6
@@ -725,10 +969,10 @@ func _col_widths() -> Dictionary:
 	return {
 		"rank": 54,
 		"medal": 36,
-		"sect": 192,
-		"realm": 90,
-		"stage": 222,
-		"power": 92,
+		"sect": 162,
+		"realm": 120,
+		"stage": 204,
+		"power": 114,
 		"change": 64,
 		"fights": 50,
 		"sep": 8
@@ -737,7 +981,7 @@ func _col_widths() -> Dictionary:
 
 func _column_head() -> void:
 	var cw: Dictionary = _col_widths()
-	var h := _UI.hbox(null, int(cw.sep), "ColumnHead")
+	var h := _UI.hbox(null, int(cw.sep), "ColumnHead", true)
 	var cols: Array = [
 		["#", int(cw.rank), false],
 		["", int(cw.medal), false],
@@ -748,12 +992,14 @@ func _column_head() -> void:
 		[_t("ui.char.change"), int(cw.change), true],
 		[_t("ui.rank.fights"), int(cw.fights), true]
 	]
-	if str(view.get("which", "")) == "top":
-		cols.insert(4, [_t("ui.rank.realm"), int(cw.realm), false])  # the Vấn Đỉnh Bảng holds two realms (rule 9); after #, portrait, Name, Sect
+	if str(view.get("which", "")) == "top" and _use_separate_realm_col():
+		cols.insert(4, [_t("ui.rank.realm"), int(cw.realm), false])  # full-width desktop Vấn Đỉnh Bảng holds two realms; compact & intermediate desktop embed the realm crest in Stage
 	if compact:
 		cols.remove_at(3)  # the compact layout drops the Sect column (after #, portrait, Name) (the sect is in the row's tooltip and name)
 	for spec in cols:
 		var l := _UI.lbl(null, str(spec[0]), 0, null, false, &"RowLabel")
+		l.clip_text = true
+		l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		if bool(spec[2]):
 			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		if str(spec[0]) == _t("ui.fight_card.power"):
@@ -773,16 +1019,17 @@ func _column_head() -> void:
 		if int(spec[1]) > 0:
 			l.custom_minimum_size = Vector2(int(spec[1]), 0)
 		else:
+			l.custom_minimum_size = Vector2.ZERO
 			l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		h.add_child(l)
 	_into.add_child(h)
-	_UI.filigree_rule(_into, 4.0 if compact else 8.0)
+	_UI.rule(_into, Color(Illustrated.BRASS_DIM, 0.65), 1.0, "ColumnHeadRule")
 
 
 var _tint_prov: bool = false  # some rows are rated: tint the provisional ones
 
 
-func _row(r: Dictionary) -> void:
+func _row(r: Dictionary, insert_idx: int = -1) -> Control:
 	var cw: Dictionary = _col_widths()
 	var h := HBoxContainer.new()
 	var rk_val: int = int(r.get("rank", 0))
@@ -793,48 +1040,59 @@ func _row(r: Dictionary) -> void:
 	var rpower: float = float(r.get("power", 0.0))
 	var rn: int = int(r.get("n", 0))
 	h.name = "Rank_%d" % rk_val
+	h.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_theme_constant_override("separation", int(cw.sep))
+	var separate_realm: bool = _use_separate_realm_col()
+	var tight_cols: bool = compact or not separate_realm
 	var you: bool = bool(r.get("you", false))
 	if rk_val >= 1 and rk_val <= 3:
-		h.add_child(_make_rank_seal(rk_val, _ordinal(rk_val), int(cw.rank), 14 if compact else 16, 12 if compact else 13))
+		h.add_child(_make_rank_seal(rk_val, "#%d" % rk_val, int(cw.rank), 14 if tight_cols else 16, 12 if tight_cols else 13))
 	else:
 		_UI.ctl(
 			_UI.lbl(h, "%d" % rk_val),
-			{"min": Vector2(int(cw.rank), 0), "sfv": Control.SIZE_SHRINK_CENTER}
+			{
+				"min": Vector2(int(cw.rank), 0),
+				"sfv": Control.SIZE_SHRINK_CENTER,
+				"clip": true,
+				"overrun": TextServer.OVERRUN_TRIM_ELLIPSIS
+			}
 		)
-	var row_pw: float = float(cw.medal)
-	var row_ph: float = roundf(row_pw * 1.26)
+	var ridx: int = _row_realm_index(r, view.get("which", ""))
 	var raw_pd: Variant = r.get("portrait", {})
 	var pd: Dictionary = raw_pd as Dictionary if raw_pd is Dictionary else {}
-	var pf: PanelContainer = Illustrated.portrait_frame(PortraitPicker.texture_for(pd), Vector2(row_pw, row_ph))
-	pf.name = "RowPortraitFrame"
-	pf.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	pf.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	pf.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	Illustrated.attach_realm_portrait_frame(pf, _row_realm_index(r, view.get("which", "")))
-	h.add_child(pf)
-	var name := _UI.link(null, rname + (" (" + _t("ui.rank.you") + ")" if you else ""))
-	_UI.ctl(name, {"sfh": Control.SIZE_EXPAND_FILL, "sfv": Control.SIZE_SHRINK_CENTER})
-	LinkStyle.apply(name, "person", "neutral", "paper")
+	var med: Control = Illustrated.medallion(PortraitPicker.texture_for(pd), float(cw.medal), false, null, ridx)
+	med.name = "RowPortraitMedallion"
+	med.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	med.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	med.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.add_child(med)
 	var pid: String = str(r.get("id", ""))
-	if not you:
-		name.pressed.connect(func(): open_requested.emit("person", pid, ""))
-	h.add_child(name)
+	var name_text: String = rname + (" (" + _t("ui.rank.you") + ")" if you else "")
+	var name_btn: Button = _make_name_link(name_text, 0, func(): open_requested.emit("person", pid, ""), name_text)
+	name_btn.name = "NameLink"
+	name_btn.focus_mode = Control.FOCUS_NONE
+	h.add_child(name_btn)
 	var prov: bool = rstate == "provisional"
-	var mv_txt: String = move_text(r)
-	var power_txt: String = (
+	var mv_key: String = move_text(r)
+	var mv_disp: String = _t_opt("ui.rank.new_short", "new") if mv_key == "new" else mv_key
+	var power_full: String = (
 		("~" if prov else "")
 		+ HudReadouts.stones_text(rpower)
 		+ (" (" + _t("ui.rank.stale") + ")" if rstate == "stale" else "")
 	)
+	var power_disp: String = (
+		("~" if prov else "")
+		+ (_compact_power_text(rpower) if tight_cols else HudReadouts.stones_text(rpower))
+	)
 	var cells2: Array = [
 		["sect", rsect if rsect != "" else "—", int(cw.sect), false],
 		["stage", rstage, int(cw.stage), false],
-		["power", power_txt, int(cw.power), true],
-		["change", mv_txt, int(cw.change), true],
+		["power", power_disp, int(cw.power), true],
+		["change", mv_disp, int(cw.change), true],
 		["fights", "%d" % rn, int(cw.fights), true]
 	]
-	if str(view.get("which", "")) == "top":
+	var is_top_board: bool = str(view.get("which", "")) == "top"
+	if is_top_board and separate_realm:
 		cells2.insert(1, ["realm", str(r.get("realm", "")), int(cw.realm), false])
 	if compact:
 		cells2.remove_at(0)
@@ -845,33 +1103,83 @@ func _row(r: Dictionary) -> void:
 		var cright: bool = bool(cell[3])
 		if ckind == "power":
 			var pl := _UI.lbl(null, ctxt)
-			_UI.ctl(pl, {"min": Vector2(cmin, 0), "sfv": Control.SIZE_SHRINK_CENTER})
+			_UI.ctl(
+				pl,
+				{
+					"min": Vector2(cmin, 0),
+					"sfv": Control.SIZE_SHRINK_CENTER,
+					"clip": true,
+					"overrun": TextServer.OVERRUN_TRIM_ELLIPSIS
+				}
+			)
 			pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			pl.autowrap_mode = TextServer.AUTOWRAP_OFF
+			if rstate == "stale":
+				pl.add_theme_color_override(&"font_color", STALE_INK)
+				_attach_right_aligned_lead_icon(
+					pl,
+					UiSymbols.tex("sym_time"),
+					12.0 if tight_cols else 14.0,
+					3.0,
+					"StaleIcon",
+					Color(1.0, 1.0, 1.0, 0.88)
+				)
 			h.add_child(pl)
 			continue
 		var l := _UI.lbl(null, ctxt)
-		_UI.ctl(l, {"min": Vector2(cmin, 0), "sfv": Control.SIZE_SHRINK_CENTER})
+		_UI.ctl(
+			l,
+			{
+				"min": Vector2(cmin, 0),
+				"sfv": Control.SIZE_SHRINK_CENTER,
+				"clip": true,
+				"overrun": TextServer.OVERRUN_TRIM_ELLIPSIS
+			}
+		)
 		if cright:
 			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.autowrap_mode = TextServer.AUTOWRAP_OFF
 		if ckind == "realm" and ctxt != "":
 			var rid_r: String = UiSymbols.realm_id_from_text(ctxt)
 			if rid_r != "":
 				_attach_label_lead_icon(l, UiSymbols.tex(rid_r), 16.0, 4.0)
+		elif ckind == "stage" and is_top_board and not separate_realm:
+			var rid_s: String = UiSymbols.realm_id_from_text(str(r.get("realm", "")))
+			if rid_s == "":
+				rid_s = UiSymbols.realm_id_from_text(ctxt)
+			if rid_s == "" and ridx >= 0:
+				rid_s = UiSymbols.realm_id(ridx)
+			if rid_s != "":
+				_attach_label_lead_icon(l, UiSymbols.tex(rid_s), 16.0, 3.0)
 		elif ckind == "change":
-			if ctxt.begins_with("▲"):
+			if mv_key.begins_with("▲"):
 				l.add_theme_color_override(&"font_color", RosewoodTheme.SEMANTIC_GOOD_PAPER)
-			elif ctxt.begins_with("▼"):
+			elif mv_key.begins_with("▼"):
 				l.add_theme_color_override(&"font_color", RosewoodTheme.SEMANTIC_BAD_PAPER)
-			elif ctxt == "new":
+			elif mv_key == "new":
 				l.add_theme_color_override(&"font_color", Illustrated.GILT)
 		h.add_child(l)
 	if prov and not you and _tint_prov:  # a provisional tint (weak-point review 2026-11-24): an estimate reads as one
 		# among rated rows; when nearly everyone is still provisional (a new world) the header says so instead
 		h.modulate = Color(1, 1, 1, 0.68)
 	h.focus_mode = Control.FOCUS_ALL
+	h.focus_entered.connect(h.queue_redraw)
+	h.focus_exited.connect(h.queue_redraw)
+	h.draw.connect(
+		func():
+			if h.has_focus():
+				RosewoodTheme.focus_ring(Illustrated.INK, RosewoodTheme.FOCUS_INNER).draw(
+					h.get_canvas_item(), Rect2(Vector2.ZERO, h.size)
+				)
+	)
+	h.gui_input.connect(
+		func(ev: InputEvent):
+			if ev.is_action_pressed(&"ui_accept") and h.has_focus():
+				open_requested.emit("person", pid, "")
+				h.accept_event()
+	)
 	h.accessibility_name = (
-		"%s, %s, %s, %s, %s %s%s, %d %s%s"
+		"%s, %s, %s, %s, %s %s%s%s, %d %s%s"
 		% [
 			_ordinal(rk_val),
 			rname,
@@ -880,6 +1188,7 @@ func _row(r: Dictionary) -> void:
 			_t("ui.rank.power"),
 			(_t("ui.rank.about") + " ") if prov else "",
 			HudReadouts.stones_text(rpower),
+			(" (" + _t("ui.rank.stale") + ")") if rstate == "stale" else "",
 			rn,
 			_t("ui.rank.rated_fights"),
 			(", " + _t("ui.rank.you")) if you else ""
@@ -890,22 +1199,41 @@ func _row(r: Dictionary) -> void:
 		+ _t("ui.rank.since_last_season")
 		+ " "
 		+ {"new": _t("ui.rank.new_in_this_list"), "=": _t("ui.rank.no_change"), "—": _t("ui.rank.no_results_yet")}.get(
-			move_text(r), move_text(r).replace("▲", _t("ui.rank.up")).replace("▼", _t("ui.rank.down"))
+			mv_key, mv_key.replace("▲", _t("ui.rank.up")).replace("▼", _t("ui.rank.down"))
 		)
 	)
+	var tip_stage: String = rstage.strip_edges()
+	var tip_realm: String = str(r.get("realm", "")).strip_edges()
+	if (
+		tip_realm != ""
+		and tip_stage != ""
+		and not tip_stage.begins_with(tip_realm)
+		and not TextNorm.fold(tip_stage).contains(TextNorm.fold(tip_realm))
+	):
+		tip_stage = "%s · %s" % [tip_realm, tip_stage]
+	elif tip_stage == "":
+		tip_stage = tip_realm
 	TooltipLayer.set_tip(
 		h,
 		{
 			"id": pid,
 			"title": rname + ((" · " + rsect) if rsect != "" else ""),
 			"fact":
-			_t(
-				"ui.rank.rating_base_offset",
-				{
-					"p0": "%.1f" % (float(r.get("rating", rpower))),
-					"p1": "%.1f" % (float(r.get("base", rpower))),
-					"p2": "%+.1f" % (float(r.get("offset", 0.0)))
-				}
+			(
+				((tip_stage + " · ") if tip_stage != "" else "")
+				+ "%s %s · %s"
+				% [
+					_t("ui.rank.power"),
+					power_full,
+					_t(
+						"ui.rank.rating_base_offset",
+						{
+							"p0": "%.1f" % (float(r.get("rating", rpower))),
+							"p1": "%.1f" % (float(r.get("base", rpower))),
+							"p2": "%+.1f" % (float(r.get("offset", 0.0)))
+						}
+					)
+				]
 			),
 			"summary":
 			(
@@ -915,6 +1243,7 @@ func _row(r: Dictionary) -> void:
 			)
 		}
 	)
+	var added_node: Control = h
 	if you:
 		var frame := PanelContainer.new()
 		var fsb := Illustrated.box(Color("#EFE2BE"), Illustrated.BRASS, 2, 0.0, 3)
@@ -927,10 +1256,14 @@ func _row(r: Dictionary) -> void:
 		h.name = "RankYou"
 		frame.add_child(h)
 		_into.add_child(frame)
+		added_node = frame
 		_me_row = h
 	else:
 		_into.add_child(h)
+	if insert_idx >= 0 and insert_idx < _into.get_child_count() - 1:
+		_into.move_child(added_node, insert_idx)
 	_rows_by_rank[rk_val] = h
+	return h
 
 
 ## The Change cell of row [param r]: ▲N climbed, ▼N fell, "=" held, "new" entered the list, "—" before any results.
@@ -947,9 +1280,26 @@ static func move_text(r: Dictionary) -> String:
 
 func _gap(a: int, b: int, rows: Array) -> void:
 	var key: String = "%d-%d" % [a, b]
-	if _expanded_gaps.has(key):
-		for rk in range(a, b + 1):
-			_row(rows[rk - 1])
+	var shown_cnt: int = int(_expanded_gaps.get(key, 0))
+	if shown_cnt > 0:
+		var total_gap: int = b - a + 1
+		var limit: int = mini(total_gap, shown_cnt)
+		for idx in limit:
+			var rk: int = a + idx
+			if rk - 1 >= 0 and rk - 1 < rows.size():
+				_row(rows[rk - 1])
+		if limit < total_gap:
+			var rem: int = total_gap - limit
+			var more_g := _UI.btn(
+				_into,
+				"  …  " + _t_opt("ui.rank.show_more", "Show more… (%d remaining)" % rem, {"p0": rem}),
+				_open_gap.bind(key),
+				"GapMore_" + key
+			)
+			more_g.flat = true
+			more_g.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			more_g.focus_mode = Control.FOCUS_ALL
+			_gap_meta[key] = {"a": a, "b": b, "btn": more_g}
 		return
 	var g := _UI.btn(
 		_into,
@@ -959,20 +1309,101 @@ func _gap(a: int, b: int, rows: Array) -> void:
 	)
 	g.flat = true
 	g.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	g.focus_mode = Control.FOCUS_ALL
+	_gap_meta[key] = {"a": a, "b": b, "btn": g}
 
 
 func _jump_me() -> void:
-	if _me_row != null:
+	if (_me_row == null or not is_instance_valid(_me_row)) and is_instance_valid(_search) and _search.text != "":
+		_search.text = ""
+		_search_limit = SEARCH_PAGE_SIZE
+		_rebuild(false)
+	if _me_row != null and is_instance_valid(_me_row):
 		_scroll_to(_me_row)
+		_scroll_to.call_deferred(_me_row)
 		_me_row.grab_focus()
 
 
 func _open_gap(key: String) -> void:
-	_expanded_gaps[key] = true
-	_rebuild()
+	if _into == null or not is_instance_valid(_into) or not _gap_meta.has(key):
+		_expanded_gaps[key] = int(_expanded_gaps.get(key, 0)) + GAP_PAGE_SIZE
+		_rebuild()
+		return
+	var meta: Dictionary = Dictionary(_gap_meta[key])
+	var a: int = int(meta.get("a", 0))
+	var b: int = int(meta.get("b", -1))
+	var btn: Button = meta.get("btn", null) as Button
+	var rows: Array = Array(view.get("rows", []))
+	var total_gap: int = maxi(0, b - a + 1)
+	var prev_shown: int = mini(total_gap, int(_expanded_gaps.get(key, 0)))
+	var next_shown: int = mini(total_gap, prev_shown + GAP_PAGE_SIZE)
+	_expanded_gaps[key] = next_shown
+	var insert_at: int = (
+		btn.get_index()
+		if (btn != null and is_instance_valid(btn) and btn.get_parent() == _into)
+		else _into.get_child_count()
+	)
+	var first_new_row: Control = null
+	for idx in range(prev_shown, next_shown):
+		var rk: int = a + idx
+		if rk - 1 >= 0 and rk - 1 < rows.size():
+			var row_ctl: Control = _row(rows[rk - 1], insert_at)
+			insert_at += 1
+			if first_new_row == null:
+				first_new_row = row_ctl
+	if next_shown < total_gap:
+		var rem: int = total_gap - next_shown
+		if btn != null and is_instance_valid(btn):
+			btn.name = "GapMore_" + key
+			btn.text = "  …  " + _t_opt("ui.rank.show_more", "Show more… (%d remaining)" % rem, {"p0": rem})
+			btn.focus_mode = Control.FOCUS_ALL
+	else:
+		if btn != null and is_instance_valid(btn):
+			if btn.get_parent() == _into:
+				_into.remove_child(btn)
+			btn.queue_free()
+		_gap_meta.erase(key)
+	_UI.sync_scroll_fade(scroll)
+	_focus_and_reveal(first_new_row)
+
+
+func _show_more_search() -> void:
+	if _into == null or not is_instance_valid(_into) or _search_hits.is_empty():
+		_search_limit += SEARCH_PAGE_SIZE
+		_rebuild()
+		return
+	var total_hits: int = _search_hits.size()
+	var start_i: int = mini(total_hits, _search_shown)
+	var end_i: int = mini(total_hits, start_i + SEARCH_PAGE_SIZE)
+	_search_limit = maxi(_search_limit + SEARCH_PAGE_SIZE, end_i)
+	var insert_at: int = (
+		_search_more_btn.get_index()
+		if (_search_more_btn != null and is_instance_valid(_search_more_btn) and _search_more_btn.get_parent() == _into)
+		else _into.get_child_count()
+	)
+	var first_new_row: Control = null
+	for i in range(start_i, end_i):
+		var row_ctl: Control = _row(_search_hits[i], insert_at)
+		insert_at += 1
+		if first_new_row == null:
+			first_new_row = row_ctl
+	_search_shown = end_i
+	if _search_shown < total_hits:
+		var rem: int = total_hits - _search_shown
+		if _search_more_btn != null and is_instance_valid(_search_more_btn):
+			_search_more_btn.text = "  …  " + _t_opt("ui.rank.show_more", "Show more… (%d remaining)" % rem, {"p0": rem})
+	else:
+		if _search_more_btn != null and is_instance_valid(_search_more_btn):
+			if _search_more_btn.get_parent() == _into:
+				_into.remove_child(_search_more_btn)
+			_search_more_btn.queue_free()
+		_search_more_btn = null
+	_UI.sync_scroll_fade(scroll)
+	_focus_and_reveal(first_new_row)
 
 
 func _on_search(_text: String) -> void:
+	_search_limit = SEARCH_PAGE_SIZE
 	_rebuild()
 	_search.grab_focus()
 	_search.caret_column = _search.text.length()
@@ -989,7 +1420,15 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_PREDELETE:
+	if what == NOTIFICATION_RESIZED:
+		if (
+			get_parent() is Control
+			and not view.is_empty()
+			and is_visible_in_tree()
+			and _use_separate_realm_col() != _built_separate_realm
+		):
+			_rebuild.call_deferred(true)
+	elif what == NOTIFICATION_PREDELETE:
 		for c in [_search, _count]:
 			if is_instance_valid(c) and c.get_parent() == null:
 				c.free()

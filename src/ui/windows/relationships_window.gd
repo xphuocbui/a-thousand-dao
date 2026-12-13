@@ -574,19 +574,7 @@ static func _make_attitude_bar(att: int, is_compact: bool = false) -> PanelConta
 
 
 static func _realm_index_from_row(d: Dictionary) -> int:
-	if d.has("realm_index"):
-		var raw_ri: int = int(d.get("realm_index", -1))
-		if raw_ri >= 0:
-			return clampi(raw_ri, 0, 4)
-	var pd: Variant = d.get("portrait", null)
-	if pd is Dictionary and (pd as Dictionary).has("realm"):
-		var pri: int = int((pd as Dictionary).get("realm", -1))
-		if pri >= 0:
-			return clampi(pri, 0, 4)
-	var rid: String = UiSymbols.realm_id_from_text(str(d.get("realm", "")))
-	if rid != "":
-		return UiSymbols.REALM_IDS.find(rid)
-	return -1
+	return UiSymbols.realm_index_of(d)
 
 
 func _sorter(group: String) -> Callable:
@@ -637,7 +625,9 @@ func _make_portrait_socket(d: Dictionary, px: float, group_key: String, is_dead:
 	var sock := PanelContainer.new()
 	sock.name = "PortraitSocket"
 	sock.add_theme_stylebox_override(&"panel", Illustrated.box(Color("#22150E"), rim_col, bw, 2.0, 3))
-	sock.custom_minimum_size = Vector2(px + 4.0, px + 4.0)
+	var sock_sz: Vector2 = Vector2(px, roundf(px * 1.28)) if use_hero else Vector2(px + 4.0, px + 4.0)
+	var art_sz: Vector2 = Vector2(px, roundf(px * 1.28)) if use_hero else Vector2(px, px)
+	sock.custom_minimum_size = sock_sz
 	sock.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	sock.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	sock.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -645,22 +635,25 @@ func _make_portrait_socket(d: Dictionary, px: float, group_key: String, is_dead:
 	var raw_tex: Texture2D = PortraitPicker.texture_for(d.get("portrait", {}))
 	var art: TextureRect
 	if raw_tex != null:
-		var cropped: Texture2D = Illustrated.top_crop_square(raw_tex)
-		art = _UI.tex_rect(sock, cropped, Vector2(px, px), TextureRect.STRETCH_KEEP_ASPECT_COVERED, "PortraitArt")
+		var display_tex: Texture2D = raw_tex if use_hero else Illustrated.top_crop_square(raw_tex)
+		art = _UI.tex_rect(sock, display_tex, art_sz, TextureRect.STRETCH_KEEP_ASPECT_COVERED, "PortraitArt")
 		art.clip_contents = true
-		if is_dead:
+		if is_dead and not use_hero:
 			art.modulate = Color(0.68, 0.65, 0.62, 0.85)
 	else:
-		art = _UI.tex_rect(sock, PlaceholderArt.texture(), Vector2(px, px), TextureRect.STRETCH_TILE, "PortraitArt")
+		art = _UI.tex_rect(sock, PlaceholderArt.texture(), art_sz, TextureRect.STRETCH_TILE, "PortraitArt")
 		art.set_meta("placeholder", true)
 	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	if use_hero:
 		var ridx: int = _realm_index_from_row(d)
-		var frame_ridx: int = ridx if ridx >= 0 else int(d.get("realm_index", 0))
-		var f_ov: TextureRect = Illustrated.attach_realm_portrait_frame(sock, frame_ridx, "PortraitHeroFrame")
+		var f_ov: TextureRect = Illustrated.attach_realm_portrait_frame(sock, ridx, "PortraitHeroFrame", is_dead)
 		if f_ov != null and group_key == "feud":
-			f_ov.modulate = Color(1.0, 0.72, 0.68, 0.92)
+			f_ov.modulate = (
+				f_ov.modulate * Color(1.0, 0.84, 0.82, 1.0)
+				if is_dead
+				else Color(1.0, 0.72, 0.68, 0.92)
+			)
 	return sock
 
 
@@ -742,10 +735,7 @@ func _card(
 			seal_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var mood := _UI.lbl(
 		mood_hdr,
-		(
-			"%s %+d" % [_t_dyn(str(d.get("band_word", ""))), att]
-			+ ("" if alive else " · " + _t("ui.outliner.died"))
-		),
+		"%s %+d" % [_t_dyn(str(d.get("band_word", ""))), att],
 		12 if compact else 13,
 		_attitude_color(att),
 		false,
@@ -754,7 +744,31 @@ func _card(
 	)
 	mood.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	mood.size_flags_horizontal = Control.SIZE_SHRINK_END
+	mood.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	mood.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if not alive:
+		var l_dec: Loc = _loc()
+		var dec_txt: String = (
+			l_dec.t("ui.rel.deceased_short")
+			if (l_dec != null and l_dec.has_key("ui.rel.deceased_short"))
+			else ("† " + _t("ui.outliner.died"))
+		)
+		var dec_sb: StyleBoxFlat = _UI.sb(Color("#D9CCB0"), Color(Illustrated.SEPIA, 0.72), 1, 3, 5.0, 1.0)
+		var dec_badge := _UI.panel(mood_hdr, dec_sb, "DeceasedBadge")
+		dec_badge.size_flags_horizontal = Control.SIZE_SHRINK_END
+		dec_badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		dec_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var dec_lbl := _UI.lbl(
+			dec_badge,
+			dec_txt,
+			11 if compact else 12,
+			Color("#4A3A2C"),
+			false,
+			&"RowLabel",
+			"DeceasedLabel"
+		)
+		dec_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		dec_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	mood_box.add_child(_make_attitude_bar(att, compact))
 
 	# Realm crest + Sect badge + Place tag

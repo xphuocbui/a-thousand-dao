@@ -173,7 +173,7 @@
         "cooldown": 3.0,
         "default_guard": "own_qi_pct <= 50"
       },
-      "desc": "Slotted Fireball Talisman: launches a 0-spiritual-power Fire hit scaled on U_r[tier]."
+      "desc": "Slotted Fireball Talisman: hurls a Fire strike at no Spiritual Power cost; damage scales with talisman tier."
     },
     {
       "id": "kim_cuong",
@@ -207,7 +207,7 @@
         "target_layer": "W4_tal",
         "default_guard": "own_health_pct <= 60"
       },
-      "desc": "Slotted Diamond-Body Talisman: casts a 0-spiritual-power tier-anchored shield ward (W4_tal)."
+      "desc": "Slotted Diamond-Body Talisman: raises a protective shield ward at no Spiritual Power cost; barrier strength scales with talisman tier."
     },
     {
       "id": "thanh_tam",
@@ -242,7 +242,7 @@
         "cooldown": 6.0,
         "default_guard": "own_cleansable_debuff_or_curse >= 1"
       },
-      "desc": "Slotted Clear-Mind Talisman: removes 1 cleansable curse and strips half of cleansable debuff stacks."
+      "desc": "Slotted Clear-Mind Talisman: removes 1 cleansable curse and strips half of all cleansable debuff stacks at no Spiritual Power cost."
     },
     {
       "id": "liet_hoa_phu",
@@ -269,7 +269,7 @@
           "fire"
         ]
       },
-      "desc": "Opt-in Fight-Start Offense Prep: grants L4 damage_more to Fire attacks."
+      "desc": "Optional fight-start offense prep: empowers your Fire attacks with bonus multiplicative damage for the battle."
     },
     {
       "id": "canh_kim_phu",
@@ -296,7 +296,7 @@
           "kim"
         ]
       },
-      "desc": "Opt-in Fight-Start Offense Prep: grants L4 damage_more to Metal attacks."
+      "desc": "Optional fight-start offense prep: empowers your Metal attacks with bonus multiplicative damage for the battle."
     },
     {
       "id": "doc_sat_phu",
@@ -323,7 +323,7 @@
           "over_time"
         ]
       },
-      "desc": "Opt-in Fight-Start Offense Prep: grants L4 damage_more to over-time effects."
+      "desc": "Optional fight-start offense prep: empowers your damage-over-time effects with bonus multiplicative damage for the battle."
     },
     {
       "id": "thiet_cot_phu",
@@ -350,7 +350,7 @@
           "body"
         ]
       },
-      "desc": "Opt-in Fight-Start Defense Prep: grants B4 body_more for body cultivators."
+      "desc": "Optional fight-start defense prep: fortifies body-cultivation physical resilience for the battle."
     },
     {
       "id": "huyen_thuan_phu",
@@ -380,7 +380,7 @@
         "scope_gate": "has_slotted_shield_ward",
         "shield_payload_only": true
       },
-      "desc": "Opt-in Fight-Start Defense Prep: grants W4_shield/W4_tal ward_more to shield-payload wards only."
+      "desc": "Optional fight-start defense prep: strengthens shield-bearing wards with bonus multiplicative barrier power for the battle."
     },
     {
       "id": "than_hanh",
@@ -418,7 +418,7 @@
         "cooldown": 6.0,
         "default_guard": "own_health_pct <= 25"
       },
-      "desc": "Dual-use Swift-Step Talisman: +20 flee_score on an event flee check or slotted 0-qi combat escape art."
+      "desc": "Dual-use Swift-Step Talisman: grants +20 escape rating on event flee checks, or slots as a combat escape art at no Spiritual Power cost."
     },
     {
       "id": "an_than",
@@ -445,7 +445,7 @@
         "travel_max_seasons": 3,
         "scales_with_talisman_power": false
       },
-      "desc": "Concealment Talisman: +25 stealth on event hide checks or 0.50x travel hazard for the first 3 stretches."
+      "desc": "Concealment Talisman: grants +25 stealth on event hide checks, or halves travel ambush hazards across the first 3 stretches."
     },
     {
       "id": "suc_dia",
@@ -471,7 +471,7 @@
         "non_teleport_only": true,
         "scales_with_talisman_power": false
       },
-      "desc": "Rare Earth-Shrinking Talisman: +100 travel_speed_pct on non-teleport journeys up to 2.0 compressed seasons."
+      "desc": "Rare Earth-Shrinking Talisman: doubles overland travel speed (+100%) on non-teleport journeys for up to 2.0 compressed seasons."
     },
     {
       "id": "pha_canh",
@@ -500,7 +500,7 @@
         "max_per_realm_step": 1,
         "scales_with_talisman_power": false
       },
-      "desc": "Realm-Breaking Talisman: +5 pp (tau = 0.05) on a pill breakthrough attempt, 1 per realm step, unshelved."
+      "desc": "Realm-Breaking Talisman: adds +5 percentage points to a pill breakthrough attempt (limit 1 per realm step; not sold on common stalls)."
     }
   ]
 }

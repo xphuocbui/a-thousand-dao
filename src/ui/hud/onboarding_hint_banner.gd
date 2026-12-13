@@ -27,10 +27,11 @@ const TEXT_COLOR := Color("#F4E9D2")
 const ACCENT_COLOR := Color("#E8C87A")
 const MSG_FONT_SIZE: int = 13
 const COMPACT_MSG_FONT_SIZE: int = 12
+const MAX_MSG_LINES: int = 3
 const MIN_MSG_HEIGHT: float = 22.0
-const MAX_MSG_HEIGHT: float = 52.0
-const COMPACT_MIN_MSG_HEIGHT: float = 18.0
-const COMPACT_MAX_MSG_HEIGHT: float = 34.0
+const MAX_MSG_HEIGHT: float = 78.0
+const COMPACT_MIN_MSG_HEIGHT: float = 20.0
+const COMPACT_MAX_MSG_HEIGHT: float = 68.0
 
 ## Player reduced-motion override (combined with OS accessibility_should_reduce_animation() == 1).
 var reduced_motion_override: bool = false
@@ -205,8 +206,9 @@ func set_compact(on: bool) -> void:
 	_wiki_btn.custom_minimum_size = Vector2(76, 24) if on else Vector2(86, 28)
 	_got_it_btn.custom_minimum_size = Vector2(64, 24) if on else Vector2(72, 28)
 	if visible and _last_plain_msg != "":
-		_msg_rtxt.text = _decorate_hint_message(_last_plain_msg, colourblind)
+		_msg_rtxt.text = _decorate_hint_message(_last_plain_msg, colourblind, fs)
 		_sync_msg_height()
+		_sync_msg_height.call_deferred()
 
 
 ## True when compact 720p footer docking is active.
@@ -236,7 +238,8 @@ func show_hint(hint: Dictionary) -> void:
 	_last_plain_msg = msg
 	_hint_id = hid
 	_wiki_target = str(hint.get("wiki_target", hint.get("wiki_key", hint.get("wiki", "")))).strip_edges()
-	var bbcode: String = _decorate_hint_message(msg, colourblind)
+	var fs: int = COMPACT_MSG_FONT_SIZE if _compact_dock else MSG_FONT_SIZE
+	var bbcode: String = _decorate_hint_message(msg, colourblind, fs)
 	_msg_rtxt.text = bbcode
 	(
 		TooltipLayer
@@ -280,14 +283,27 @@ func clear_hint() -> void:
 	_last_hint = {}
 	_last_plain_msg = ""
 	_msg_rtxt.text = ""
-	_msg_rtxt.custom_minimum_size = Vector2(0.0, MIN_MSG_HEIGHT)
+	_msg_rtxt.custom_minimum_size = Vector2(0.0, COMPACT_MIN_MSG_HEIGHT if _compact_dock else MIN_MSG_HEIGHT)
 	visible = false
+
+
+func _measured_line_height(fs: int) -> float:
+	var base_h: float = 20.0 if _compact_dock else 22.0
+	var font: Font = _msg_rtxt.get_theme_font(&"normal_font") if _msg_rtxt != null else null
+	if font != null:
+		base_h = maxf(base_h, ceilf(font.get_height(fs)) + 2.0)
+	return base_h
+
+
+func _max_msg_height(fs: int) -> float:
+	var cap: float = COMPACT_MAX_MSG_HEIGHT if _compact_dock else MAX_MSG_HEIGHT
+	return maxf(cap, _measured_line_height(fs) * float(MAX_MSG_LINES) + 6.0)
 
 
 func _estimate_msg_height(plain_msg: String, bbcode: String) -> float:
 	var min_h: float = COMPACT_MIN_MSG_HEIGHT if _compact_dock else MIN_MSG_HEIGHT
-	var max_h: float = COMPACT_MAX_MSG_HEIGHT if _compact_dock else MAX_MSG_HEIGHT
 	var fs: int = COMPACT_MSG_FONT_SIZE if _compact_dock else MSG_FONT_SIZE
+	var max_h: float = _max_msg_height(fs)
 	if plain_msg == "":
 		return min_h
 	var avail_w: float = _msg_rtxt.size.x
@@ -308,27 +324,35 @@ func _estimate_msg_height(plain_msg: String, bbcode: String) -> float:
 		chrome_w += maxf(_got_it_btn.get_combined_minimum_size().x, 64.0 if _compact_dock else 72.0) + 8.0
 		avail_w = maxf(180.0, banner_w - chrome_w)
 	var font: Font = _msg_rtxt.get_theme_font(&"normal_font")
-	var line_h: float = 18.0 if _compact_dock else 20.0
+	var line_h: float = _measured_line_height(fs)
 	var text_w: float = float(plain_msg.length()) * (6.6 if _compact_dock else 7.2)
 	if font != null:
-		line_h = maxf(18.0 if _compact_dock else 20.0, ceilf(font.get_height(fs)) + 2.0)
 		text_w = font.get_string_size(plain_msg, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	var img_count: int = bbcode.count("[img")
 	text_w += float(img_count) * float(UiSymbols.icon_px(fs) + 5)
-	var lines: int = clampi(int(ceil(text_w / maxf(150.0, avail_w - 16.0))), 1, 2)
-	return clampf(float(lines) * line_h + 2.0, min_h, max_h)
+	var lines: int = clampi(int(ceil(text_w / maxf(150.0, avail_w - 16.0))), 1, MAX_MSG_LINES)
+	return clampf(float(lines) * line_h + 6.0, min_h, max_h)
+
+
+## Recomputes the message box's minimum height for the current width so 2-3 wrapped lines never clip.
+func sync_layout_height() -> void:
+	_sync_msg_height()
 
 
 func _sync_msg_height() -> void:
 	if not visible or _msg_rtxt == null:
 		return
 	var min_h: float = COMPACT_MIN_MSG_HEIGHT if _compact_dock else MIN_MSG_HEIGHT
-	var max_h: float = COMPACT_MAX_MSG_HEIGHT if _compact_dock else MAX_MSG_HEIGHT
+	var fs: int = COMPACT_MSG_FONT_SIZE if _compact_dock else MSG_FONT_SIZE
+	var max_h: float = _max_msg_height(fs)
 	var target_h: float = _estimate_msg_height(_last_plain_msg, _msg_rtxt.text)
 	if _msg_rtxt.is_inside_tree() and _msg_rtxt.size.x >= 160.0:
 		var ch: float = float(_msg_rtxt.get_content_height())
 		if ch > 0.0:
-			target_h = clampf(ceilf(ch) + 2.0, min_h, max_h)
+			var measured_h: float = ceilf(ch) + 6.0
+			if _msg_rtxt.get_line_count() <= MAX_MSG_LINES:
+				max_h = maxf(max_h, measured_h)
+			target_h = clampf(measured_h, min_h, max_h)
 	if absf(_msg_rtxt.custom_minimum_size.y - target_h) > 0.5:
 		_msg_rtxt.custom_minimum_size.y = target_h
 
@@ -348,8 +372,8 @@ func message_label() -> Control:
 	return _msg_rtxt
 
 
-static func _decorate_hint_message(msg: String, cb: bool) -> String:
-	var decorated: String = UiSymbols.auto_decorate_line(msg, 13, false, cb)
+static func _decorate_hint_message(msg: String, cb: bool, fs: int = MSG_FONT_SIZE) -> String:
+	var decorated: String = UiSymbols.auto_decorate_line(msg, fs, false, cb)
 	if decorated.contains("[img"):
 		return decorated
 	var low: String = msg.to_lower()
@@ -367,7 +391,7 @@ static func _decorate_hint_message(msg: String, cb: bool) -> String:
 	elif low.contains("tooltip"):
 		extra_sym = "sym_scroll"
 	if extra_sym != "":
-		var ic: String = UiSymbols.bb(extra_sym, UiSymbols.icon_px(13), cb)
+		var ic: String = UiSymbols.bb(extra_sym, UiSymbols.icon_px(fs), cb)
 		if ic != "":
 			return "%s %s" % [ic, decorated]
 	return decorated

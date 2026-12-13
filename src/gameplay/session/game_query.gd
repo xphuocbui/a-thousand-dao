@@ -106,6 +106,8 @@ static func _portrait_for_character(s: GameSession, c: Character) -> Dictionary:
 	}
 	if db_rec.has("born_year"):
 		pdict["born_year"] = db_rec["born_year"]
+	if db_rec.has("visual_age_band"):
+		pdict["visual_age_band"] = db_rec["visual_age_band"]
 	return portrait_of(s, pdict)
 
 
@@ -123,18 +125,7 @@ static func player(s: GameSession) -> Dictionary:
 		"realm_label": s.gd.realm_label(c.realm_index, c.stage),
 		"death_cause": str(c.death_cause),
 		"ascended": str(c.death_cause) == "ascended",
-		"portrait":
-		portrait_of(
-			s,
-			{
-				"id": c.id,
-				"gender": c.gender,
-				"age": c.age,
-				"aged_old": c.aged_old,
-				"realm_index": c.realm_index,
-				"sect_id": c.sect_id
-			}
-		)
+		"portrait": _portrait_for_character(s, c)
 	}
 
 
@@ -626,7 +617,29 @@ static func claim_box(s: GameSession, place_id: String = "") -> Dictionary:
 ## equipped gear per `#30` Rule 9) and the player's Tier-2 inventory with outbound/provenance metadata.
 ## Leaves `s.to_dict()` and `s.rng` bit-identical; returns a complete deep copy (`duplicate(true)`).
 static func barter_view(s: GameSession, npc_id: String) -> Dictionary:
-	return _QueryMarket.barter_view(s, npc_id)
+	var v: Dictionary = _QueryMarket.barter_view(s, npc_id)
+	if v.is_empty() or not bool(v.get("ok", false)):
+		return v
+	var icon_cache: Dictionary = _icon_cache(s)
+	for list_key in ["npc_items", "npc_locked", "player_items"]:
+		var rows: Array = Array(v.get(list_key, []))
+		for i in rows.size():
+			if not (rows[i] is Dictionary):
+				continue
+			var row: Dictionary = rows[i] as Dictionary
+			var raw_it: Dictionary = row.get("item", {}) as Dictionary if row.get("item") is Dictionary else {}
+			var src_it: Dictionary = raw_it if not raw_it.is_empty() else row
+			if str(row.get("kind", "")) == "":
+				row["kind"] = str(src_it.get("kind", ""))
+			if str(row.get("icon", "")) == "":
+				row["icon"] = item_icon(src_it, icon_cache)
+			var src_named: String = str(src_it.get("named", "")).strip_edges()
+			if src_named != "":
+				if str(row.get("named", "")) == "":
+					row["named"] = src_named
+				if str(row.get("icon", "")) == "":
+					row["expected_art_missing"] = true
+	return v
 
 
 ## Pure-peek off-thread-safe Tier-2 Direct NPC Barter appraisal (`ADR-0006`, `AC-MK-13a`).
@@ -1809,6 +1822,7 @@ static func person(s: GameSession, person_id: String) -> Dictionary:
 		"is_beast": bool(p.get("is_beast", false)),
 		"is_player": bool(p.get("is_player", false)),
 		"met": bool(p.get("met_player", false)),
+		"realm_index": int(p.get("realm_index", 0)),
 		"realm_label": gd.realm_label(int(p.get("realm_index", 0)), int(p.get("stage", 0))),
 		"level": int(p.get("level", 1)),
 		"archetype": str(gd.archetype(str(p.get("archetype", ""))).get("name", p.get("archetype", ""))),
@@ -1989,6 +2003,7 @@ static func person_verbs(s: GameSession, person_id: String) -> Dictionary:
 
 	var giftable: Array = []
 	var sellable: Array = []
+	var icon_cache: Dictionary = _icon_cache(s)
 	var mkt: Market = s.market if s.market != null else Market.new(s.gd, s.db, s.items)
 	for it in s.db.items_of(s.player.id):
 		var iid: String = str(it.get("id", ""))
@@ -1998,10 +2013,18 @@ static func person_verbs(s: GameSession, person_id: String) -> Dictionary:
 		var val: int = maxi(0, s.items.value_of(it)) if s.items != null else int(it.get("value", 0))
 		var rar: int = ItemRarity.of(s.gd, it)
 		var is_nat: bool = bool(vchk.get("is_natal", false))
+		var it_kind: String = str(it.get("kind", ""))
+		var it_icon: String = item_icon(it, icon_cache)
+		var it_named: String = str(it.get("named", "")).strip_edges()
+		var it_art_missing: bool = it_named != "" and it_icon == ""
 		giftable.append(
 			{
 				"id": iid,
 				"name": str(it.get("name", iid)),
+				"kind": it_kind,
+				"icon": it_icon,
+				"named": it_named,
+				"expected_art_missing": it_art_missing,
 				"value": val,
 				"rarity": rar,
 				"is_natal": is_nat,
@@ -2019,6 +2042,10 @@ static func person_verbs(s: GameSession, person_id: String) -> Dictionary:
 				{
 					"id": iid,
 					"name": str(it.get("name", iid)),
+					"kind": it_kind,
+					"icon": it_icon,
+					"named": it_named,
+					"expected_art_missing": it_art_missing,
 					"sell_price": int(hp.sell),
 					"rarity": rar,
 					"is_natal": is_nat
@@ -2048,10 +2075,16 @@ static func person_verbs(s: GameSession, person_id: String) -> Dictionary:
 					. buy
 				)
 			)
+		var tr_icon: String = item_icon(it, icon_cache)
+		var tr_named: String = str(it.get("named", "")).strip_edges()
 		tr_shown.append(
 			{
 				"id": str(it.get("id", "")),
 				"name": str(it.get("name", "")),
+				"kind": str(it.get("kind", "")),
+				"icon": tr_icon,
+				"named": tr_named,
+				"expected_art_missing": tr_named != "" and tr_icon == "",
 				"price": price,
 				"rarity": ItemRarity.of(s.gd, it)
 			}
@@ -2059,10 +2092,16 @@ static func person_verbs(s: GameSession, person_id: String) -> Dictionary:
 	var tr_locked: Array = []
 	for lk in Array(tr_raw.get("locked", [])):
 		var lit: Dictionary = lk.item
+		var lk_icon: String = item_icon(lit, icon_cache)
+		var lk_named: String = str(lit.get("named", "")).strip_edges()
 		tr_locked.append(
 			{
 				"id": str(lit.get("id", "")),
 				"name": str(lit.get("name", "")),
+				"kind": str(lit.get("kind", "")),
+				"icon": lk_icon,
+				"named": lk_named,
+				"expected_art_missing": lk_named != "" and lk_icon == "",
 				"band_needed": str(lk.band_needed),
 				"rarity": ItemRarity.of(s.gd, lit)
 			}
@@ -2270,6 +2309,7 @@ static func character(s: GameSession, person_id: String = "") -> Dictionary:
 		"alive": c.alive,
 		"death_cause": c.death_cause,
 		"is_player": is_me,
+		"realm_index": int(c.realm_index),
 		"realm_label": gd.realm_label(c.realm_index, c.stage),
 		"level": c.level,
 		"layer": Ladder.layer_of_level(gd, c.level),
@@ -3072,23 +3112,16 @@ static func rankings(s: GameSession, which: Variant) -> Dictionary:
 
 	var ladder: RatingLadder = ratings_svc.ladder
 	var sect_name_map: Dictionary = {}
-	var sect_dress_map: Dictionary = {}
+	var sect_map: Dictionary = {}
 	for sec in db.all("sects"):
 		var sid: String = str(sec.id)
 		sect_name_map[sid] = str(sec.get("name", ""))
-		sect_dress_map[sid] = (
-			str(sec.get("key", ""))
-			if str(sec.get("kind", "")) == "great"
-			else "minor_" + str(sec.get("alignment", "trung"))
-		)
+		sect_map[sid] = sec
 	var realm_names: PackedStringArray = PackedStringArray()
-	var realm_lifespans: PackedFloat64Array = PackedFloat64Array()
 	realm_names.resize(r_cnt)
-	realm_lifespans.resize(r_cnt)
 	for ri_i in r_cnt:
 		var rd: Dictionary = gd.realm(ri_i)
 		realm_names[ri_i] = str(rd.get("name", ""))
-		realm_lifespans[ri_i] = maxf(1.0, float(rd.get("lifespan", 120.0)))
 	var stage_labels: Dictionary = {}
 	var prov_cache: Dictionary = {}  # ri * 16 + stage -> [base, power]
 	var get_prov := func(ri: int, st_i: int) -> Array:
@@ -3161,7 +3194,6 @@ static func rankings(s: GameSession, which: Variant) -> Dictionary:
 			stage_labels[stage_k] = gd.realm_label(ri, st_i)
 		var ri_c: int = clampi(ri, 0, max_realm)
 		var age_v: float = float(src.get("age", 0.0))
-		var frac: float = age_v / realm_lifespans[ri_c]
 		var n_v: int = int(stored.get("n", 0)) if not stored.is_empty() else 0
 		var has_p: bool = (not stored.is_empty()) and stored.has("prev")
 		if has_p:
@@ -3169,6 +3201,16 @@ static func rankings(s: GameSession, which: Variant) -> Dictionary:
 		var prev_v: float = float(stored["prev"]) if has_p else r
 		if prev_v != r:
 			any_prev_diff = true
+		var p_src: Dictionary = src
+		if is_me:
+			p_src = me.duplicate(false)
+			if p.has("cast_key"):
+				p_src["cast_key"] = p["cast_key"]
+			if p.has("born_year"):
+				p_src["born_year"] = p["born_year"]
+			if p.has("visual_age_band"):
+				p_src["visual_age_band"] = p["visual_age_band"]
+		var sect_rec: Dictionary = (sect_map[sect_id] as Dictionary) if (sect_id != "" and sect_map.has(sect_id)) else {}
 		var row: Dictionary = {
 			"id": pid,
 			"name": str(src.get("name", pid)),
@@ -3187,18 +3229,7 @@ static func rankings(s: GameSession, which: Variant) -> Dictionary:
 			"prev": prev_v,
 			"prev_realm": int(stored.get("prev_realm", -1)) if not stored.is_empty() else -1,
 			"has_prev": has_p,
-			"portrait":
-			{
-				"id": pid,
-				"cast": str(p.get("cast_key", "")),
-				"sex": "f" if str(src.get("gender", "male")) == "female" else "m",
-				"look": "youth" if frac < 0.3 else ("elder" if frac > 0.75 else "prime"),
-				"dress": str(sect_dress_map.get(sect_id, "loose")) if sect_id != "" else "loose",
-				"tier": "high" if ri >= 2 else "low",
-				"alive": true,
-				"realm": ri,
-				"age": int(age_v),
-			},
+			"portrait": _QCommon.portrait_fields(gd, p_src, sect_rec),
 		}
 		sort_tuples.append([r, n_v, age_v, pid.length(), pid, row])
 
@@ -6805,6 +6836,26 @@ static func succession_view(s: GameSession) -> Dictionary:
 		hc["portrait"] = portrait_of(s, prec) if not prec.is_empty() else {}
 		heirs_out.append(hc)
 	opts["heirs"] = heirs_out
+	var d_name: String = str(opts.get("deceased_name", "")).strip_edges()
+	var d_ri: int = int(opts.get("deceased_realm_index", -1)) if opts.has("deceased_realm_index") else -1
+	var d_realm_label: String = str(opts.get("deceased_realm_label", "")).strip_edges()
+	var d_age: int = int(opts.get("deceased_age", -1)) if opts.has("deceased_age") else -1
+	var p_inputs_v: Variant = opts.get("deceased_portrait_inputs", null)
+	var p_inputs: Dictionary = (p_inputs_v as Dictionary).duplicate(true) if p_inputs_v is Dictionary else {}
+	var d_portrait: Dictionary = {}
+	if not p_inputs.is_empty():
+		d_portrait = portrait_of(s, p_inputs)
+	else:
+		var d_id: String = str(opts.get("deceased_id", "")).strip_edges()
+		if d_id != "" and s.db != null:
+			var drec: Dictionary = s.db.peek_record("people", d_id)
+			if not drec.is_empty():
+				d_portrait = portrait_of(s, drec)
+	opts["deceased_name"] = d_name
+	opts["deceased_realm_index"] = d_ri
+	opts["deceased_realm_label"] = d_realm_label
+	opts["deceased_age"] = d_age
+	opts["deceased_portrait"] = d_portrait
 	return opts
 
 

@@ -672,6 +672,15 @@ On `WayGraphView`, the Start node, major Notables, and outer Capstones render pa
 
 - **Portraits** (`SectWindow`, `CharacterWindow`, `BeastsWindow`, `RankingsWindow`, `Event Card`): Every portrait sits inside a dark rosewood socket (`#22150E`) with a `1–2 px` antique-brass rim (`#C9A25A`) and optional `corner_flourish_brass.png` / `frame_portrait_hero.png` bezel, preserving aspect ratio without cropping crowns or faces. Hero portraits (`SectWindow`, `CharacterWindow`) dock a `28 px` dark-wood nameplate footer directly beneath the frame so the portrait column balances flush (`delta <= 24 px`) with its adjacent metadata column — never floating above an empty parchment void.
 - **Place vistas** (`SectWindow`, `ProvinceWindow`, `AbodeScreen`, `PlacesPanel` tooltips): Every named place vista uses a brass-framed landscape crop from `assets/art/places/<id>.webp` with bottom-left dark rosewood title cartouche and (for Sects) a bottom-right heraldry seal + tier ribbon (`seal_vermilion.png` / `seal_jade.png`), keeping roofs and focal silhouettes unclipped.
+- **Realm Portrait Frames** (`assets/ui/ornaments/frame_portrait_realm_0.png` .. `frame_portrait_realm_4.png`, `320×426` RGBA, `mipmaps/generate=true`, native `3:4` aspect `0.70–0.88`): Progressive 5-tier Dota-2-style portrait bezels with inner apertures (`REALM_FRAME_APERTURES`) and matching `REALM_RING_COLORS` for circular `< 40 px` medallions:
+
+  | Tier | Realm | Asset | `REALM_FRAME_APERTURES` `(x0, y0, x1, y1)` | `REALM_RING_COLORS` |
+  |---|---|---|---|---|
+  | 0 | Luyện Khí | `frame_portrait_realm_0.png` | `(0.05, 0.04, 0.95, 0.96)` | `#A68B64` (Antique Bronze & Mist-Slate) |
+  | 1 | Trúc Cơ | `frame_portrait_realm_1.png` | `(0.07, 0.05, 0.93, 0.94)` | `#43AD8B` (Burnished Brass & Emerald-Jade) |
+  | 2 | Kết Đan | `frame_portrait_realm_2.png` | `(0.09, 0.09, 0.91, 0.93)` | `#E8A838` (Imperial Gold & Cinnabar-Amber) |
+  | 3 | Nguyên Anh | `frame_portrait_realm_3.png` | `(0.09, 0.105, 0.91, 0.93)` | `#5588F5` (Celestial Gold & Royal Lapis-Sapphire) |
+  | 4 | Hóa Thần | `frame_portrait_realm_4.png` | `(0.08, 0.15, 0.92, 0.92)` | `#C9A4FF` (Luminous Royal Amethyst-Violet) |
 
 ## 8. Asset Standards
 

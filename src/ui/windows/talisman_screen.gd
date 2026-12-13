@@ -111,6 +111,8 @@ var _t2_strip: VBoxContainer = null
 var _t3_col: VBoxContainer = null
 var _t4_col: VBoxContainer = null
 var _t5_footer: PanelContainer = null
+var _compact_scroll: ScrollContainer = null
+var _right_scroll: ScrollContainer = null
 var _modal_overlay: Control = null
 var _search_edit: LineEdit = null
 var _refusal_strip: PanelContainer = null
@@ -182,6 +184,8 @@ func reset_session() -> void:
 	_t3_col = null
 	_t4_col = null
 	_t5_footer = null
+	_compact_scroll = null
+	_right_scroll = null
 	_search_edit = null
 	_refusal_strip = null
 	_refusal_label = null
@@ -221,9 +225,24 @@ func kind() -> String:
 	return "talismans"
 
 
+## Painted crest icon ID for FullScreenHost title bar (painted talisman art, zero flat orange sym_talisman sticker).
+func window_icon_id() -> String:
+	return "item:talisman_hoa_cau"
+
+
 ## Localized title for the Talismans crafting and Phù Bảo sealing screen.
 func window_title(_v: Dictionary) -> String:
 	return _t("ui.talisman.screen_title")
+
+
+func _t_or(key: String, fallback: String, params: Dictionary = {}) -> String:
+	var l: Loc = _loc()
+	if l != null and l.has_key(key):
+		return l.t(key, params)
+	var out: String = fallback
+	for k in params:
+		out = out.replace("{%s}" % str(k), str(params[k]))
+	return out
 
 
 func _category_chip_label(cid: String) -> String:
@@ -514,7 +533,11 @@ func select_tab(idx: int) -> void:
 
 
 ## Selects a talisman template on Tab 1 and refreshes preview.
+## Re-selecting the already-active template is a no-op so manual material and catalyst picks stay intact.
 func select_template(template_id: String) -> void:
+	if template_id == selected_template_id:
+		_relatch_button("SelectTemplate_%s" % template_id)
+		return
 	selected_template_id = template_id
 	var tpl: Dictionary = _find_template(template_id)
 	if not tpl.is_empty():
@@ -529,13 +552,67 @@ func select_template(template_id: String) -> void:
 	_build()
 
 
+## Opens [param template_id] in the Draw tab and reveals the Draw preview without wiping manual
+## material choices when [param template_id] is already the active template.
+func _open_template_in_draw(template_id: String) -> void:
+	var changed: bool = template_id != "" and template_id != selected_template_id
+	if changed:
+		selected_template_id = template_id
+		var tpl: Dictionary = _find_template(template_id)
+		if not tpl.is_empty():
+			selected_tier = (
+				int(tpl.get("fixed_tier", 0))
+				if str(tpl.get("tier_mode", "scaled")) == "fixed"
+				else clampi(selected_tier, 0, mini(_max_tier(), int(view.get("realm_index", 0))))
+			)
+		manual_materials.clear()
+		manual_catalyst_id = ""
+	if tab_idx != TAB_DRAW:
+		select_tab(TAB_DRAW)
+	elif changed:
+		_refresh_previews()
+		_build()
+	_reveal_draw_preview()
+
+
+func _reveal_draw_preview() -> void:
+	if not is_inside_tree():
+		return
+	call_deferred("_scroll_to_draw_preview")
+
+
+func _scroll_to_draw_preview() -> void:
+	if not is_inside_tree() or tab_idx != TAB_DRAW:
+		return
+	if _compact_scroll != null and is_instance_valid(_compact_scroll) and _t4_col != null and is_instance_valid(_t4_col):
+		var target_card: Control = _t4_col.find_child("SelectedTemplateCard", true, false) as Control
+		if target_card == null:
+			target_card = _t4_col
+		if target_card != null and is_instance_valid(target_card):
+			_compact_scroll.ensure_control_visible(target_card)
+			var scroll_y: int = maxi(0, int(_t4_col.position.y))
+			if scroll_y > 0:
+				_compact_scroll.scroll_vertical = scroll_y
+	elif _right_scroll != null and is_instance_valid(_right_scroll):
+		_right_scroll.scroll_vertical = 0
+
+
 ## Selects a crafting tier (Tab 1: 0..max_tier, Tab 3: 2..max_tier) and refreshes preview.
+## Re-clicking the already-active effective tier re-latches the toggle without clearing manual picks.
 func select_tier(t: int) -> void:
 	var max_t: int = _max_tier()
 	if tab_idx == TAB_SEAL:
-		selected_seal_tier = clampi(t, 2, maxi(2, max_t))
+		var next_seal: int = clampi(t, 2, maxi(2, max_t))
+		if next_seal == selected_seal_tier:
+			_relatch_button("SealTierBtn_%d" % selected_seal_tier)
+			return
+		selected_seal_tier = next_seal
 	else:
-		selected_tier = clampi(t, 0, max_t)
+		var next_tier: int = clampi(t, 0, max_t)
+		if next_tier == selected_tier:
+			_relatch_button("TierBtn_%d" % selected_tier)
+			return
+		selected_tier = next_tier
 	manual_materials.clear()
 	manual_catalyst_id = ""
 	_refresh_previews()
@@ -709,6 +786,69 @@ func handle_escape(tooltips: TooltipLayer = null) -> bool:
 	return true
 
 
+func _is_confirm_seal_modal_active() -> bool:
+	return (
+		confirm_seal_open
+		and (_modal_overlay == null or (is_instance_valid(_modal_overlay) and _modal_overlay.visible))
+	)
+
+
+func _handle_confirm_seal_modal_input(event: InputEvent) -> void:
+	if event is InputEventAction and (event as InputEventAction).pressed:
+		var act_name: StringName = (event as InputEventAction).action
+		if act_name == &"ui_cancel":
+			handle_escape(null)
+			get_viewport().set_input_as_handled()
+			return
+		if act_name == &"ui_focus_next" or act_name == &"ui_focus_prev":
+			_trap_modal_tab(act_name == &"ui_focus_prev")
+			get_viewport().set_input_as_handled()
+			return
+		if act_name == &"ui_page_up" or act_name == &"ui_page_down":
+			get_viewport().set_input_as_handled()
+			return
+	if (
+		(InputMap.has_action(&"ui_page_up") and event.is_action_pressed(&"ui_page_up"))
+		or (InputMap.has_action(&"ui_page_down") and event.is_action_pressed(&"ui_page_down"))
+	):
+		get_viewport().set_input_as_handled()
+		return
+	if event is InputEventKey and (event as InputEventKey).pressed:
+		var ke := event as InputEventKey
+		if ke.keycode == KEY_ESCAPE:
+			if not ke.echo:
+				handle_escape(null)
+			get_viewport().set_input_as_handled()
+			return
+		if ke.keycode == KEY_TAB:
+			if not ke.ctrl_pressed and not ke.alt_pressed and not ke.meta_pressed:
+				_trap_modal_tab(ke.shift_pressed)
+			get_viewport().set_input_as_handled()
+			return
+		if (
+			ke.keycode in [KEY_F6, KEY_F2, KEY_Q, KEY_PAGEUP, KEY_PAGEDOWN]
+			or (ke.ctrl_pressed and ke.keycode == KEY_F)
+		):
+			get_viewport().set_input_as_handled()
+			return
+		if InputMap.has_action(&"ui_focus_prev") and event.is_action_pressed(&"ui_focus_prev"):
+			_trap_modal_tab(true)
+			get_viewport().set_input_as_handled()
+			return
+		if InputMap.has_action(&"ui_focus_next") and event.is_action_pressed(&"ui_focus_next"):
+			_trap_modal_tab(false)
+			get_viewport().set_input_as_handled()
+			return
+	if event is InputEventJoypadButton and (event as InputEventJoypadButton).pressed:
+		var jb := event as InputEventJoypadButton
+		match jb.button_index:
+			JOY_BUTTON_B:
+				handle_escape(null)
+				get_viewport().set_input_as_handled()
+			JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_Y, JOY_BUTTON_RIGHT_STICK, JOY_BUTTON_X, JOY_BUTTON_BACK, JOY_BUTTON_START:
+				get_viewport().set_input_as_handled()
+
+
 ## Keyboard, Mouse (right-click no-op), and Gamepad Partial input handler.
 func _input(event: InputEvent) -> void:
 	if not visible or not is_inside_tree():
@@ -719,6 +859,11 @@ func _input(event: InputEvent) -> void:
 		if mb.button_index == MOUSE_BUTTON_RIGHT and mb.pressed:
 			get_viewport().set_input_as_handled()
 			return
+	# Confirm Seal modal owns shortcut dispatch while open (design/ux/talisman-screen.md:69):
+	# traps Tab/Shift+Tab inside modal buttons, cancels on Esc/B, and blocks all background shortcuts.
+	if _is_confirm_seal_modal_active():
+		_handle_confirm_seal_modal_input(event)
+		return
 	if event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo:
 		var ke := event as InputEventKey
 		if ke.ctrl_pressed and ke.keycode == KEY_F:
@@ -743,13 +888,8 @@ func _input(event: InputEvent) -> void:
 		if (
 			ke.keycode == KEY_Q
 			and (_search_edit == null or not is_instance_valid(_search_edit) or not _search_edit.has_focus())
-			and not confirm_seal_open
 		):
 			_cycle_tier()
-			get_viewport().set_input_as_handled()
-			return
-		if ke.keycode == KEY_TAB and confirm_seal_open:
-			_trap_modal_tab(ke.shift_pressed)
 			get_viewport().set_input_as_handled()
 			return
 	if event is InputEventJoypadButton and (event as InputEventJoypadButton).pressed:
@@ -869,6 +1009,8 @@ func _build() -> void:
 			keep_nodes.append(ch)
 	_UI.clear(_workbench_root, keep_nodes)
 	_zone_stops.clear()
+	_compact_scroll = null
+	_right_scroll = null
 	_modal_overlay = null
 	_search_edit = null
 	_refusal_strip = null
@@ -888,6 +1030,7 @@ func _build() -> void:
 		var sc := _UI.scroll(shell, "CompactBodyScroll", ScrollContainer.SCROLL_MODE_DISABLED)
 		_UI.style_scrollbar(sc.get_v_scroll_bar())
 		_UI.add_scroll_fade(sc)
+		_compact_scroll = sc
 		var stack := _UI.vbox(sc, 8, "CompactStack", true)
 		_t3_col = _UI.vbox(stack, 8, "LeftColumn", true)
 		_t4_col = _UI.vbox(stack, 8, "RightColumn", true)
@@ -903,6 +1046,7 @@ func _build() -> void:
 		_UI.style_scrollbar(right_sc.get_v_scroll_bar())
 		_UI.add_scroll_fade(right_sc)
 		right_sc.size_flags_stretch_ratio = 0.63
+		_right_scroll = right_sc
 		_t4_col = _UI.vbox(right_sc, 8, "RightColumn", true)
 	match tab_idx:
 		TAB_DRAW:
@@ -943,6 +1087,10 @@ static func _strip_ascii_prefix(raw: String) -> String:
 	return s
 
 
+func _fmt_stones(amount: Variant) -> String:
+	return HudReadouts.stones_text(float(amount), _loc())
+
+
 func _stats_chip_spec(raw_stats: String) -> String:
 	var parts: PackedStringArray = raw_stats.split(" · ", false)
 	var syms: Array[String] = ["tp_than_hon", "elem_thuy", "cult", "lt"]
@@ -980,7 +1128,7 @@ func _template_icon_tex(td: Dictionary) -> Texture2D:
 	var p: String = _template_icon_path(td)
 	if p != "":
 		return Illustrated.tex(p)
-	return Illustrated.tex(_ICON_TALISMAN_DRAW)
+	return UiSymbols.tex("item:talisman_hoa_cau", colourblind)
 
 
 func _category_group_icon_tex(gkey: String) -> Texture2D:
@@ -1145,7 +1293,7 @@ func _build_t1_header() -> PanelContainer:
 			"soul": "%.0f" % float(stats.get("than_hon", 50.0)),
 			"water": "%.0f" % float(stats.get("thuy_purity", 0.0)),
 			"focus": int(view.get("focus_yield_pct", 100)),
-			"stones": int(view.get("stones", 0))
+			"stones": _fmt_stones(view.get("stones", 0))
 		}
 	)
 	var stats_chip := PanelContainer.new()
@@ -1199,7 +1347,7 @@ func _build_t1_header() -> PanelContainer:
 					"tier": int(sj.get("tier", 2)),
 					"cur": int(sj.get("current_season_num", 1)),
 					"total": int(sj.get("total_seasons", 2)),
-					"ink": int(sj.get("reserved_ink", 0))
+					"ink": _fmt_stones(sj.get("reserved_ink", 0))
 				}
 			),
 			14 if is_cmp else 15,
@@ -1412,17 +1560,64 @@ func _populate_tab1_left() -> void:
 	_t3_col.add_child(_build_pouch_snapshot_card())
 
 
+func _effective_width() -> float:
+	if layout_w > 0.0:
+		return layout_w
+	if is_inside_tree():
+		var vr: Rect2 = get_viewport_rect()
+		if vr.size.x > 0.0:
+			return vr.size.x
+	return size.x if size.x > 0.0 else 1280.0
+
+
+func _is_wide_template_row() -> bool:
+	var eff_w: float = _effective_width()
+	if is_compact_layout():
+		# Stacked single-column mode spans full panel width (~1,190 px at 1280x720) — use 2-zone horizontal rows!
+		return eff_w >= 680.0
+	# Two-column wide split allocates 37% width to _t3_col; use 2-zone horizontal when left column >= 580 px.
+	return eff_w * 0.37 >= 580.0
+
+
+static func _style_talisman_plaque_btn(btn: Button, active: bool) -> void:
+	_UI.style_wood_btn(btn, active)
+	var bg_col: Color = Color("#3A2416") if active else Color("#24150E")
+	var rim_col: Color = Illustrated.BRASS if active else Illustrated.BRASS_DIM
+	var rim_w: int = 2 if active else 1
+	var norm := _UI.sb(bg_col, rim_col, rim_w, 3, 10.0, 4.0)
+	var hov := _UI.sb_dup(norm, Color("#472C1B") if active else Color("#352116"), Illustrated.BRASS)
+	var prs := _UI.sb_dup(norm, Color("#24160E"), Illustrated.BRASS)
+	var dis := _UI.sb_dup(norm, bg_col if active else Color("#2B1F18"), Illustrated.BRASS if active else Illustrated.BRASS_DIM)
+	_UI.apply_btn_styles(
+		btn,
+		norm,
+		hov,
+		prs,
+		dis,
+		true,
+		{
+			"c": Color("#FFF4D8") if active else Illustrated.BONE,
+			"h": Color("#FFF9E8"),
+			"f": Illustrated.BONE,
+			"p": Illustrated.BRASS,
+			"d": Color("#FFF4D8") if active else Color("#9E8E72"),
+		}
+	)
+
+
 func _build_template_row(td: Dictionary) -> Control:
 	var tid: String = str(td.get("id", ""))
+	var tname: String = str(td.get("name", tid))
 	var is_sel: bool = tid == selected_template_id
 	var unlocked: bool = bool(td.get("unlocked", true))
+	var wide_row: bool = _is_wide_template_row()
 	var card := _make_paper_card(
 		CARD_SELECTED_BG if is_sel else CARD_BG, CARD_SELECTED_BORDER if is_sel else CARD_BORDER
 	)
 	card.name = "TemplateCard_%s" % tid
 	var hb := _UI.hbox(card, 10)
 
-	# 56x56 item tile on #1B120C ground with LinkStyle wood rarity frame + PlaceholderArt on missing icon
+	# 56x56 painted item tile on #1B120C ground with LinkStyle wood rarity frame + PlaceholderArt on missing icon
 	var tier_hint: int = (
 		int(td.get("fixed_tier", 0))
 		if str(td.get("tier_mode", "scaled")) == "fixed"
@@ -1430,39 +1625,123 @@ func _build_template_row(td: Dictionary) -> Control:
 	)
 	var tile_rarity: int = clampi(tier_hint + 1, 1, 5)
 	var tpl_icon: String = _template_icon_path(td)
-	hb.add_child(_build_item_tile(tpl_icon, str(td.get("name", tid)), tile_rarity))
-	var info := _UI.vbox(hb, 4, "", true)
-	var top_hb := _UI.hflow(info, 8)
-	var name_btn := _make_button(str(td.get("name", tid)), func(): select_template(tid))
+	hb.add_child(_build_item_tile(tpl_icon, tname, tile_rarity))
+
+	# Zone 1 (Identity + Element + Effect / Lock Summary)
+	var info := _UI.vbox(hb, 4, "TemplateIdentityCol", true)
+	info.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var top_hb := _UI.hflow(info, 8, 4)
+	var name_btn: Button = _make_button(tname, func(): select_template(tid))
 	name_btn.name = "SelectTemplate_%s" % tid
 	_UI.ctl(
 		name_btn,
 		{
 			"toggle": true,
 			"pressed": is_sel,
-			"a11y": _t("ui.talisman.select_name", {"name": str(td.get("name", tid))}),
+			"a11y": _t("ui.talisman.select_name", {"name": tname}),
 			"tip": str(td.get("desc", ""))
 		}
 	)
-	_UI.style_wood_btn(name_btn, is_sel)
+	_style_talisman_plaque_btn(name_btn, is_sel)
 	top_hb.add_child(name_btn)
 	if is_sel:
 		_zone_stops.append(name_btn)
 	var elem_s: String = str(td.get("element", ""))
 	if elem_s != "":
 		top_hb.add_child(_build_element_chip(elem_s))
-	var meta_parts: Array[String] = []
-	if str(td.get("tier_mode", "scaled")) == "fixed":
-		meta_parts.append(_t("ui.talisman.fixed_t", {"tier": int(td.get("fixed_tier", 0))}))
+
+	var is_fixed_tier: bool = str(td.get("tier_mode", "scaled")) == "fixed"
+	var max_t_val: int = int(td.get("max_tier", 0))
+	var tier_str: String = (
+		_t_or("ui.talisman.tier_fixed_clean", "Tier {tier} (Fixed)", {"tier": int(td.get("fixed_tier", 0))})
+		if is_fixed_tier
+		else (
+			_t_or("ui.talisman.tier_single", "Tier {tier}", {"tier": 0})
+			if max_t_val <= 0
+			else _t_or("ui.talisman.tier_range", "Tiers 0–{max}", {"max": max_t_val})
+		)
+	)
+	var min_lv: int = int(td.get("min_level", 0))
+	var lv_str: String = _t("ui.talisman.req_lv", {"lv": min_lv}) if min_lv > 0 else ""
+	var owned_str: String = _t("ui.talisman.owned_n", {"n": int(td.get("owned_total", 0))})
+	var lock_str: String = (
+		(_t("ui.talisman.locked_prefix") + str(td.get("lock_reason", _t("ui.common.locked"))))
+		if not unlocked
+		else ""
+	)
+
+	if wide_row:
+		# Fill left zone with concise effect or lock reason (eliminates R-3 75% blank cream void, ADR-0010 +40% safe)
+		var sub_txt: String = lock_str if not unlocked else str(td.get("desc", "")).strip_edges()
+		if sub_txt != "":
+			var sub_lbl: Label = _UI.wlbl(
+				info, sub_txt, 14, AMBER_PAPER if not unlocked else INK_PAPER_MUTED, &"", "TemplateEffectSummary", true
+			)
+			if unlocked:
+				_UI.apply_surface_ink(sub_lbl, &"paper", true)
+
+		# Zone 2 (Right-aligned Tier / Level / Stock / Status + Inline Selection Cue)
+		var right_zone := _UI.hbox(hb, 10, "TemplateMetricsZone")
+		right_zone.size_flags_horizontal = Control.SIZE_SHRINK_END
+		right_zone.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var metrics_col := _UI.vbox(right_zone, 2, "TemplateMetricsCol")
+		metrics_col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		metrics_col.custom_minimum_size = Vector2(210.0, 0.0)
+		var tier_lv_txt: String = ("%s  ·  %s" % [tier_str, lv_str]) if lv_str != "" else tier_str
+		var tier_lv_lbl := _UI.lbl(
+			metrics_col,
+			tier_lv_txt,
+			14,
+			INK_PAPER if unlocked else AMBER_PAPER,
+			false,
+			&"",
+			"TemplateTierLvLabel"
+		)
+		tier_lv_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		if unlocked:
+			_UI.apply_surface_ink(tier_lv_lbl, &"paper")
+		var stock_row := _UI.hbox(metrics_col, 6, "TemplateStockRow")
+		stock_row.alignment = BoxContainer.ALIGNMENT_END
+		var owned_lbl := _UI.lbl(
+			stock_row, owned_str, 14, INK_PAPER_MUTED if unlocked else AMBER_PAPER, false, &"", "TemplateOwnedLabel"
+		)
+		owned_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		if unlocked:
+			_UI.apply_surface_ink(owned_lbl, &"paper", true)
+		var act_txt: String = (
+			_t("ui.common.locked")
+			if not unlocked
+			else (_t("ui.focus.selected") if is_sel else _t_or("ui.talisman.select_in_draw", "Select"))
+		)
+		var act_btn := _make_button(act_txt, func(): _open_template_in_draw(tid))
+		act_btn.name = "TemplateActionBtn_%s" % tid
+		act_btn.custom_minimum_size = Vector2(96.0, 32.0)
+		act_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		act_btn.disabled = (not unlocked) or is_sel
+		if is_sel:
+			act_btn.focus_mode = Control.FOCUS_NONE
+		_style_talisman_plaque_btn(act_btn, is_sel)
+		var act_ic: Texture2D = (
+			UiSymbols.tex("badge_lock_brass", colourblind)
+			if not unlocked
+			else (UiSymbols.ornament_tex("seal_jade") if is_sel else _template_icon_tex(td))
+		)
+		if act_ic != null:
+			act_btn.icon = act_ic
+			act_btn.add_theme_constant_override(&"icon_max_width", 15)
+		right_zone.add_child(act_btn)
 	else:
-		meta_parts.append(_t("ui.talisman.scaled_t", {"max": int(td.get("max_tier", 0))}))
-	meta_parts.append(_t("ui.talisman.req_lv", {"lv": int(td.get("min_level", 0))}))
-	meta_parts.append(_t("ui.talisman.owned_n", {"n": int(td.get("owned_total", 0))}))
-	if not unlocked:
-		meta_parts.append(_t("ui.talisman.locked_prefix") + str(td.get("lock_reason", _t("ui.common.locked"))))
-	var meta_lbl: Label = _UI.wlbl(info, "  ·  ".join(PackedStringArray(meta_parts)), 14, INK_PAPER if unlocked else AMBER_PAPER, &"", "", true)
-	if unlocked:
-		_UI.apply_surface_ink(meta_lbl, &"paper")
+		var meta_parts: Array[String] = [tier_str]
+		if lv_str != "":
+			meta_parts.append(lv_str)
+		meta_parts.append(owned_str)
+		if not unlocked:
+			meta_parts.append(lock_str)
+		var meta_lbl: Label = _UI.wlbl(
+			info, "  ·  ".join(PackedStringArray(meta_parts)), 14, INK_PAPER if unlocked else AMBER_PAPER, &"", "", true
+		)
+		if unlocked:
+			_UI.apply_surface_ink(meta_lbl, &"paper")
 	return card
 
 
@@ -1471,7 +1750,7 @@ func _build_pouch_snapshot_card() -> PanelContainer:
 	var card := _make_paper_card(CARD_BG, CARD_BORDER)
 	card.name = "CombatPouchSnapshotCard"
 	var vb := _UI.vbox(card, 6)
-	_make_card_heading_row(vb, "status_shield", _t("ui.talisman.pouch_heading"))
+	_make_card_heading_row(vb, "item:talisman_kim_cuong", _t("ui.talisman.pouch_heading"))
 	var slotted: Array = Array(pouch.get("slotted_combat", []))
 	var slot_cap: int = int(pouch.get("slot_cap", 2))
 	var stock_cap: int = int(pouch.get("fight_stock_cap", 3))
@@ -1656,22 +1935,22 @@ func _build_draw_preview_card() -> PanelContainer:
 	succ_row.add_child(succ_bar)
 	var ink_req: int = int(_preview.get("ink", 0))
 	var fail_ref: int = int(_preview.get("ink_fail_refund", 0))
-	var ink_text: String = _t(
+	var ink_text_raw: String = _t(
 		"ui.talisman.ink_cost_line",
 		{
-			"ink": ink_req,
-			"before": int(_preview.get("stones_before", view.get("stones", 0))),
-			"after": int(_preview.get("stones_after", 0))
+			"ink": _fmt_stones(ink_req),
+			"before": _fmt_stones(_preview.get("stones_before", view.get("stones", 0))),
+			"after": _fmt_stones(_preview.get("stones_after", 0))
 		}
 	)
 	if fail_ref > 0:
-		ink_text += _t("ui.talisman.ink_fail_refund_suffix", {"refund": fail_ref})
-	var ink_bb: String = UiSymbols.auto_decorate_line(ink_text, 15, true, colourblind)
+		ink_text_raw += _t("ui.talisman.ink_fail_refund_suffix", {"refund": _fmt_stones(fail_ref)})
+	var ink_bb: String = UiSymbols.auto_decorate_line(ink_text_raw, 15, true, colourblind)
 	if not ink_bb.contains("[img"):
 		var lt_bb: String = UiSymbols.bb("lt", UiSymbols.icon_px(15), colourblind)
 		if lt_bb != "":
 			ink_bb = "%s %s" % [lt_bb, ink_bb]
-	var ink_rtxt: RichTextLabel = _UI.rtxt(vb, ink_bb, 15, INK_PAPER, true, "InkCostValue", true, ink_text)
+	var ink_rtxt: RichTextLabel = _UI.rtxt(vb, ink_bb, 15, INK_PAPER, true, "InkCostValue", true, ink_text_raw)
 	ink_rtxt.theme_type_variation = &"PaperRichText"
 	ink_rtxt.mouse_filter = Control.MOUSE_FILTER_STOP
 	ink_rtxt.focus_mode = Control.FOCUS_ALL
@@ -1756,7 +2035,7 @@ func _populate_tab2_left() -> void:
 		)
 		btn.name = "SelectPattern_%s" % pid
 		_UI.ctl(btn, {"toggle": true, "pressed": is_sel})
-		_UI.style_wood_btn(btn, is_sel)
+		_style_talisman_plaque_btn(btn, is_sel)
 		vb.add_child(btn)
 		if is_sel:
 			_zone_stops.append(btn)
@@ -1917,13 +2196,14 @@ func _populate_tab3_left() -> void:
 		abtn.name = "SelectSealArt_%s" % aid
 		_UI.ctl(abtn, {"toggle": true, "pressed": is_sel})
 		_UI.style_wood_btn(abtn, is_sel)
-		var seal_fact: String = (
-			"%s  ·  c_art %.2f → c_pb %.2f"
-			% [
-				str(ad.get("element_name", _t("ui.talisman.elementless"))),
-				float(ad.get("c_art", 0.0)),
-				float(ad.get("c_pb", 3.0))
-			]
+		var seal_fact: String = _t_or(
+			"ui.talisman.seal.art_power_fact",
+			"{elem} · Base ×{base} → Sealed ×{sealed}",
+			{
+				"elem": str(ad.get("element_name", _t("ui.talisman.elementless"))),
+				"base": "%.2f" % float(ad.get("c_art", 0.0)),
+				"sealed": "%.2f" % float(ad.get("c_pb", 3.0)),
+			}
 		)
 		var seal_tip: Dictionary = {
 			"id": "seal_art_" + aid,
@@ -1949,14 +2229,15 @@ func _populate_tab3_left() -> void:
 			_zone_stops.append(abtn)
 		vb.add_child(
 			_make_label(
-				(
-					"%s  ·  c_art %.2f → c_pb %.2f  ·  %s"
-					% [
-						str(ad.get("element_name", _t("ui.talisman.elementless"))),
-						float(ad.get("c_art", 0.0)),
-						float(ad.get("c_pb", 3.0)),
-						str(ad.get("technique_name", ""))
-					]
+				_t_or(
+					"ui.talisman.seal.art_power_row",
+					"{elem} · Base ×{base} → Sealed ×{sealed} · {tech}",
+					{
+						"elem": str(ad.get("element_name", _t("ui.talisman.elementless"))),
+						"base": "%.2f" % float(ad.get("c_art", 0.0)),
+						"sealed": "%.2f" % float(ad.get("c_pb", 3.0)),
+						"tech": str(ad.get("technique_name", "")),
+					}
 				),
 				14,
 				INK_PAPER_MUTED
@@ -2198,9 +2479,18 @@ func _build_active_sealing_right_card(sj: Dictionary) -> PanelContainer:
 	Illustrated.brass_section_header(vb, _t("ui.talisman.seal.escrow_controls_title"), UiSymbols.tex("lt", colourblind))
 	var escrow_chip := _make_paper_card(WARN_BG_PAPER, WARN_BORDER_PAPER)
 	escrow_chip.name = "ReservedInkEscrowChip"
-	escrow_chip.add_child(
+	var escrow_row := _UI.hbox(escrow_chip, 6)
+	var esc_lt_tex: Texture2D = UiSymbols.tex("lt", colourblind)
+	if esc_lt_tex != null:
+		var esc_ic: TextureRect = _UI.tex_rect(escrow_row, esc_lt_tex, Vector2(16, 16))
+		esc_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		esc_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	escrow_row.add_child(
 		_make_label(
-			_t("ui.talisman.seal.escrowed_ink_line", {"ink": int(sj.get("reserved_ink", 0))}), 15, AMBER_PAPER, true
+			_t("ui.talisman.seal.escrowed_ink_line", {"ink": _fmt_stones(sj.get("reserved_ink", 0))}),
+			15,
+			AMBER_PAPER,
+			true
 		)
 	)
 	vb.add_child(escrow_chip)
@@ -2308,13 +2598,14 @@ func _build_material_picker_card(pv: Dictionary) -> PanelContainer:
 		for raw_pm in picked_mats:
 			if raw_pm is Dictionary:
 				var pm: Dictionary = raw_pm as Dictionary
-				var pm_line: String = (
-					"• %s ×%d (%d LT)"
-					% [
-						str(pm.get("name", pm.get("id", ""))),
-						int(pm.get("qty", 1)),
-						int(pm.get("value", pm.get("total_value", 0)))
-					]
+				var pm_line: String = _t_or(
+					"ui.talisman.picked_mat_row",
+					"• {name} ×{qty} ({val} stones)",
+					{
+						"name": str(pm.get("name", pm.get("id", ""))),
+						"qty": int(pm.get("qty", 1)),
+						"val": _fmt_stones(int(pm.get("value", pm.get("total_value", 0)))),
+					}
 				)
 				var pm_rtxt: RichTextLabel = _UI.rtxt(
 					vb, UiSymbols.auto_decorate_line(pm_line, 14, true, colourblind), 14, INK_PAPER_MUTED, true, "", true
@@ -2382,15 +2673,17 @@ func _build_material_picker_card(pv: Dictionary) -> PanelContainer:
 					plus_b.disabled = (cur_q >= owned_q)
 					row.add_child(plus_b)
 					if req_elem != "":
+						var is_cat: bool = manual_catalyst_id == mid
 						var cat_b := _make_button(
-							(
-								_t("ui.talisman.catalyst_checked")
-								if manual_catalyst_id == mid
-								else _t("ui.talisman.use_as_catalyst")
-							),
+							_t("ui.talisman.catalyst_checked") if is_cat else _t("ui.talisman.use_as_catalyst"),
 							func(): set_manual_catalyst(mid)
 						)
 						cat_b.name = "MatCat_%s" % mid
+						if is_cat:
+							var cat_ic: Texture2D = UiSymbols.ornament_tex("seal_jade")
+							if cat_ic != null:
+								cat_b.icon = cat_ic
+								cat_b.add_theme_constant_override(&"icon_max_width", 14)
 						_UI.ctl(cat_b, {"toggle": true, "pressed": manual_catalyst_id == mid})
 						_UI.style_active_tab(cat_b, manual_catalyst_id == mid, is_cmp)
 						row.add_child(cat_b)
@@ -2481,12 +2774,13 @@ func _footer_summary_text() -> String:
 		return _footer_reply_text
 	match tab_idx:
 		TAB_DRAW:
-			return _t(
-				"ui.talisman.footer.draw",
+			return _t_or(
+				"ui.talisman.footer.draw_summary",
+				"Ink {ink} stones ({before} → {after}) · Success {pct}% · Sets season focus",
 				{
-					"ink": int(_preview.get("ink", 0)),
-					"before": int(_preview.get("stones_before", view.get("stones", 0))),
-					"after": int(_preview.get("stones_after", view.get("stones", 0))),
+					"ink": _fmt_stones(_preview.get("ink", 0)),
+					"before": _fmt_stones(_preview.get("stones_before", view.get("stones", 0))),
+					"after": _fmt_stones(_preview.get("stones_after", view.get("stones", 0))),
 					"pct": "%.1f" % float(_preview.get("success_pct", 0.0))
 				}
 			)
@@ -2500,16 +2794,16 @@ func _footer_summary_text() -> String:
 					{
 						"cur": int(sj.get("current_season_num", 1)),
 						"total": int(sj.get("total_seasons", 2)),
-						"ink": int(sj.get("reserved_ink", 0))
+						"ink": _fmt_stones(sj.get("reserved_ink", 0))
 					}
 				)
 			return _t(
 				"ui.talisman.footer.seal",
 				{
 					"seasons": int(_seal_preview.get("seasons", 2)),
-					"ink": int(_seal_preview.get("ink", 0)),
-					"before": int(_seal_preview.get("stones_before", view.get("stones", 0))),
-					"after": int(_seal_preview.get("stones_after", view.get("stones", 0))),
+					"ink": _fmt_stones(_seal_preview.get("ink", 0)),
+					"before": _fmt_stones(_seal_preview.get("stones_before", view.get("stones", 0))),
+					"after": _fmt_stones(_seal_preview.get("stones_after", view.get("stones", 0))),
 					"pct": "%.1f" % float(_seal_preview.get("success_pct", 0.0)),
 				}
 			)
@@ -2570,8 +2864,7 @@ func _build_primary_footer_button() -> Button:
 							selected_seal_tier = clampi(int(pd.get("tier", 2)), 2, maxi(2, _max_tier()))
 							select_tab(TAB_SEAL)
 						else:
-							selected_template_id = str(pd.get("target_id", ""))
-							select_tab(TAB_DRAW)
+							_open_template_in_draw(str(pd.get("target_id", "")))
 				)
 			var dis := _make_button(
 				_t("ui.talisman.pattern_not_owned_btn"),
@@ -2653,9 +2946,9 @@ func _build_confirm_seal_modal() -> Control:
 						"age0": "%.2f" % float(_seal_preview.get("age_before", 0.0)),
 						"age1": "%.2f" % float(_seal_preview.get("age_after", 0.0)),
 						"life": "%.1f" % float(_seal_preview.get("lifespan_after", 0.0)),
-						"s0": int(_seal_preview.get("stones_before", 0)),
-						"s1": int(_seal_preview.get("stones_after", 0)),
-						"ink": int(_seal_preview.get("ink", 0)),
+						"s0": _fmt_stones(_seal_preview.get("stones_before", 0)),
+						"s1": _fmt_stones(_seal_preview.get("stones_after", 0)),
+						"ink": _fmt_stones(_seal_preview.get("ink", 0)),
 						"stacks": Array(_seal_preview.get("materials", [])).size(),
 						"vs": int(_seal_preview.get("v_struct", 0)),
 						"vr": int(_seal_preview.get("v_req", 0)),
@@ -2732,6 +3025,18 @@ func _build_confirm_seal_modal() -> Control:
 		commit_btn.icon = seal_btn_ic
 		commit_btn.add_theme_constant_override(&"icon_max_width", 16)
 	btn_row.add_child(commit_btn)
+	cancel_btn.focus_next = NodePath("../ConfirmSealCommitBtn")
+	cancel_btn.focus_previous = NodePath("../ConfirmSealCommitBtn")
+	cancel_btn.focus_neighbor_left = NodePath("../ConfirmSealCommitBtn")
+	cancel_btn.focus_neighbor_right = NodePath("../ConfirmSealCommitBtn")
+	cancel_btn.focus_neighbor_top = NodePath(".")
+	cancel_btn.focus_neighbor_bottom = NodePath(".")
+	commit_btn.focus_next = NodePath("../ConfirmSealCancelBtn")
+	commit_btn.focus_previous = NodePath("../ConfirmSealCancelBtn")
+	commit_btn.focus_neighbor_left = NodePath("../ConfirmSealCancelBtn")
+	commit_btn.focus_neighbor_right = NodePath("../ConfirmSealCancelBtn")
+	commit_btn.focus_neighbor_top = NodePath(".")
+	commit_btn.focus_neighbor_bottom = NodePath(".")
 	if is_inside_tree():
 		call_deferred("_focus_modal_cancel_btn")
 	return backdrop
@@ -2805,6 +3110,10 @@ func _build_item_tile(icon_path: String, item_name: String, rarity: int, tile_px
 
 func _build_element_chip(elem: String) -> Control:
 	var chip: HBoxContainer = RosewoodTheme.make_element_chip(elem, true, "", colourblind, _loc())
+	# Codex P2-06: keep inline element micro-pip <= 16 px while retaining the text label.
+	var ic: TextureRect = chip.find_child("ElementIcon", true, false) as TextureRect
+	if ic != null:
+		ic.custom_minimum_size = Vector2(16, 16)
 	var meta: Dictionary = RosewoodTheme.element_meta(elem, colourblind, _loc())
 	chip.mouse_filter = Control.MOUSE_FILTER_STOP
 	TooltipLayer.set_tip(chip, _t("ui.talisman.element_tip", {"elem": str(meta.label)}))
@@ -2960,8 +3269,16 @@ func _cycle_tier() -> void:
 			select_tier(next_t)
 
 
+func _relatch_button(node_name: String) -> void:
+	if _workbench_root == null or not is_instance_valid(_workbench_root):
+		return
+	var btn: Button = _workbench_root.find_child(node_name, true, false) as Button
+	if btn != null and is_instance_valid(btn) and btn.toggle_mode:
+		btn.set_pressed_no_signal(true)
+
+
 func _cycle_zone_focus(delta: int) -> void:
-	if _zone_stops.is_empty():
+	if _is_confirm_seal_modal_active() or _zone_stops.is_empty():
 		return
 	var cur: Control = get_viewport().gui_get_focus_owner() if is_inside_tree() else null
 	var idx: int = _zone_stops.find(cur)
@@ -2972,20 +3289,20 @@ func _cycle_zone_focus(delta: int) -> void:
 
 
 func _trap_modal_tab(reverse: bool) -> void:
-	if _modal_overlay == null:
+	if _modal_overlay == null or not is_instance_valid(_modal_overlay):
 		return
 	var cbtn: Control = _modal_overlay.find_child("ConfirmSealCancelBtn", true, false) as Control
 	var okbtn: Control = _modal_overlay.find_child("ConfirmSealCommitBtn", true, false) as Control
 	var pair: Array[Control] = []
-	if cbtn != null:
+	if cbtn != null and is_instance_valid(cbtn) and cbtn.visible:
 		pair.append(cbtn)
-	if okbtn != null:
+	if okbtn != null and is_instance_valid(okbtn) and okbtn.visible:
 		pair.append(okbtn)
 	if pair.is_empty():
 		return
-	var cur: Control = get_viewport().gui_get_focus_owner()
+	var cur: Control = get_viewport().gui_get_focus_owner() if is_inside_tree() else null
 	var i: int = pair.find(cur)
-	var next_i: int = (i + (-1 if reverse else 1) + pair.size()) % pair.size()
+	var next_i: int = (pair.size() - 1 if reverse else 0) if i == -1 else (i + (-1 if reverse else 1) + pair.size()) % pair.size()
 	pair[next_i].grab_focus()
 
 
@@ -3107,7 +3424,7 @@ static func sample_view(variant: String = "default") -> Dictionary:
 			"unlocked": true,
 			"lock_reason": "",
 			"icon_path": "res://assets/icons/items/talisman_hoa_cau.png",
-			"desc": "Slotted Fireball Talisman: launches a 0-spiritual-power Fire hit scaled on tier anchor.",
+			"desc": "Slotted Fireball Talisman: hurls a Fire strike at no Spiritual Power cost; damage scales with talisman tier.",
 		},
 		{
 			"id": "kim_cuong",
@@ -3128,7 +3445,7 @@ static func sample_view(variant: String = "default") -> Dictionary:
 			"unlocked": true,
 			"lock_reason": "",
 			"icon_path": "res://assets/icons/items/talisman_kim_cuong.png",
-			"desc": "Slotted Diamond-Body Talisman: casts a 0-spiritual-power tier-anchored shield ward.",
+			"desc": "Slotted Diamond-Body Talisman: raises a protective shield ward at no Spiritual Power cost; barrier strength scales with talisman tier.",
 		},
 		{
 			"id": "liet_hoa_phu",
@@ -3149,7 +3466,7 @@ static func sample_view(variant: String = "default") -> Dictionary:
 			"unlocked": true,
 			"lock_reason": "",
 			"icon_path": "res://assets/icons/items/talisman_liet_hoa_phu.png",
-			"desc": "Opt-in Fight-Start Offense Prep: grants L4 damage bonus to Fire attacks.",
+			"desc": "Optional fight-start offense prep: empowers your Fire attacks with bonus multiplicative damage for the battle.",
 		},
 		{
 			"id": "than_hanh",
@@ -3170,7 +3487,7 @@ static func sample_view(variant: String = "default") -> Dictionary:
 			"unlocked": true,
 			"lock_reason": "",
 			"icon_path": "res://assets/icons/items/talisman_than_hanh.png",
-			"desc": "Dual-use Swift-Step Talisman: +20 Flee on event checks or slotted 0-Qi combat escape.",
+			"desc": "Dual-use Swift-Step Talisman: grants +20 escape rating on event flee checks, or slots as a combat escape art at no Spiritual Power cost.",
 		},
 		{
 			"id": "pha_canh",
@@ -3191,7 +3508,7 @@ static func sample_view(variant: String = "default") -> Dictionary:
 			"unlocked": true,
 			"lock_reason": "",
 			"icon_path": "res://assets/icons/items/talisman_pha_canh.png",
-			"desc": "Realm-Breaking Talisman: +5 pp on a pill breakthrough attempt (1 per realm step).",
+			"desc": "Realm-Breaking Talisman: adds +5 percentage points to a pill breakthrough attempt (1 per realm step).",
 		},
 	]
 	var hints := [
@@ -3263,7 +3580,7 @@ static func sample_view(variant: String = "default") -> Dictionary:
 			"element_name": "Mộc",
 			"base_value": 120,
 			"owned_qty": 0,
-			"sourcing_hint": "Storm peaks and auctions (excluded from 6,000 LT shelves)."
+			"sourcing_hint": "Storm peaks and auctions (excluded from 6,000 spirit-stone shelves)."
 		},
 		{
 			"id": "tu_kim_sa",
@@ -3273,7 +3590,7 @@ static func sample_view(variant: String = "default") -> Dictionary:
 			"element_name": "Kim",
 			"base_value": 180,
 			"owned_qty": 0,
-			"sourcing_hint": "Desert ore veins and auctions (excluded from 6,000 LT shelves)."
+			"sourcing_hint": "Desert ore veins and auctions (excluded from 6,000 spirit-stone shelves)."
 		},
 	]
 	var fx_preview := {
@@ -3328,7 +3645,7 @@ static func sample_view(variant: String = "default") -> Dictionary:
 		"expected_yield": 7.38,
 		"xp_success": 50,
 		"xp_fail": 25,
-		"payload_summary": "0-Qi Fire Strike (c=2.6, T1 anchor, 3.0s CD)",
+		"payload_summary": "Fire Strike · Power ×2.6 · No Spiritual Power · 3.0s CD",
 		"warnings": [],
 	}
 	var fx_seal := {
@@ -3387,21 +3704,21 @@ static func sample_view(variant: String = "default") -> Dictionary:
 		[
 			{
 				"gap": 0,
-				"wielder_realm_name": "Core Formation",
+				"wielder_realm_name": "Kết Đan",
 				"windup_s": 0.0,
 				"qi_share_pct": 0.0,
 				"blood_ratio_pct": 50.0
 			},
 			{
 				"gap": 1,
-				"wielder_realm_name": "Foundation Establishment",
+				"wielder_realm_name": "Trúc Cơ",
 				"windup_s": 1.25,
 				"qi_share_pct": 8.0,
 				"blood_ratio_pct": 50.0
 			},
 			{
 				"gap": 2,
-				"wielder_realm_name": "Qi Refining",
+				"wielder_realm_name": "Luyện Khí",
 				"windup_s": 2.00,
 				"qi_share_pct": 16.0,
 				"blood_ratio_pct": 50.0
@@ -3409,7 +3726,7 @@ static func sample_view(variant: String = "default") -> Dictionary:
 		],
 		"stop_triggers":
 		[
-			"Player Stop latched on Map Z5 (Esc / B)",
+			"Player Stop latched on the World Map (Esc / B)",
 			"Blocking world event or decision card requires attention",
 			"Lifespan danger or aging threshold reached mid-sealing",
 			"Hostile ambush, duel, or severe injury interrupts the workshop",
@@ -3459,7 +3776,7 @@ static func sample_view(variant: String = "default") -> Dictionary:
 		"focus_low": false,
 		"stones": 1480,
 		"realm_index": 1 if variant == "locked_tab3" else 2,
-		"realm_name": "Foundation Establishment" if variant == "locked_tab3" else "Core Formation",
+		"realm_name": "Trúc Cơ" if variant == "locked_tab3" else "Kết Đan",
 		"age": 42.0,
 		"lifespan": 240.0,
 		"year": 42,
@@ -3488,7 +3805,7 @@ static func sample_view(variant: String = "default") -> Dictionary:
 				},
 				{
 					"id": "phu_bao_t2",
-					"name": "Talisman Treasure Seal Pattern — Core Formation (T2)",
+					"name": "Phù Bảo Seal Pattern — Kết Đan (T2)",
 					"kind": "phu_bao",
 					"target_id": "phu_bao_t2",
 					"tier": 2,
@@ -3496,12 +3813,12 @@ static func sample_view(variant: String = "default") -> Dictionary:
 					"status": "known",
 					"item_id": "",
 					"qty": 0,
-					"desc": "Unlocks Tier 2 Talisman Treasure sealing.",
+					"desc": "Unlocks Tier 2 Phù Bảo sealing.",
 					"sourcing_hint": "Sect Talisman Hall vaults."
 				},
 				{
 					"id": "phu_bao_t3",
-					"name": "Talisman Treasure Seal Pattern — Nascent Soul (T3)",
+					"name": "Phù Bảo Seal Pattern — Nguyên Anh (T3)",
 					"kind": "phu_bao",
 					"target_id": "phu_bao_t3",
 					"tier": 3,
@@ -3509,12 +3826,12 @@ static func sample_view(variant: String = "default") -> Dictionary:
 					"status": "known",
 					"item_id": "",
 					"qty": 0,
-					"desc": "Unlocks Tier 3 Talisman Treasure sealing.",
+					"desc": "Unlocks Tier 3 Phù Bảo sealing.",
 					"sourcing_hint": "Grand auctions."
 				},
 				{
 					"id": "phu_bao_t4",
-					"name": "Talisman Treasure Seal Pattern — Deity Transformation (T4)",
+					"name": "Phù Bảo Seal Pattern — Hóa Thần (T4)",
 					"kind": "phu_bao",
 					"target_id": "phu_bao_t4",
 					"tier": 4,
@@ -3522,8 +3839,8 @@ static func sample_view(variant: String = "default") -> Dictionary:
 					"status": "codex_only",
 					"item_id": "",
 					"qty": 0,
-					"desc": "Unlocks Tier 4 Talisman Treasure sealing.",
-					"sourcing_hint": "Deity Transformation ruins."
+					"desc": "Unlocks Tier 4 Phù Bảo sealing.",
+					"sourcing_hint": "Hóa Thần ruins."
 				},
 			],
 		},

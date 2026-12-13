@@ -186,12 +186,24 @@ func test_codex_window_displays_all_10_books_and_seen_vs_known_ink_styling() -> 
 	var known_card: PanelContainer = _find(w, "Entry_tu_khi_dan") as PanelContainer
 	var seen_card: PanelContainer = _find(w, "Entry_truc_co_dan") as PanelContainer
 	assert_true(known_card != null and seen_card != null, "both known and seen entries rendered")
-	assert_near(known_card.modulate.a, 1.0, 0.01, "AC-CK-19: known entry in full ink")
-	assert_near(seen_card.modulate.a, 0.65, 0.01, "AC-CK-19: seen entry in faint ink")
+	assert_true(known_card.modulate.a >= 0.99 and known_card.self_modulate.a >= 0.99, "AC-CK-19: known entry in full ink")
+	assert_true(seen_card.self_modulate.a < 1.0, "AC-CK-19: seen entry panel remains visibly faint")
+	assert_near(seen_card.self_modulate.a, 0.65, 0.01, "AC-CK-19: seen entry panel in faint ink")
+	assert_true(seen_card.modulate.a >= 0.99, "AC-CK-19: seen entry children stay 100% opaque for AA badge contrast")
 	var known_badge: Label = _find(known_card, "LevelBadge") as Label
 	var seen_badge: Label = _find(seen_card, "LevelBadge") as Label
-	assert_true(known_badge.text.contains("Known"), "known badge shown")
-	assert_true(seen_badge.text.contains("Seen"), "seen badge shown")
+	assert_true(known_badge != null and known_badge.text.contains("Known"), "known badge shown")
+	assert_true(seen_badge != null and seen_badge.text.contains("Seen"), "seen badge shown")
+	var seen_pill: PanelContainer = null
+	var p_anc: Node = seen_badge.get_parent()
+	while p_anc != null and p_anc != seen_card:
+		if p_anc is PanelContainer:
+			seen_pill = p_anc as PanelContainer
+			break
+		p_anc = p_anc.get_parent()
+	assert_true(seen_pill != null, "AC-CK-19: seen status pill PanelContainer exists")
+	assert_true(seen_pill.modulate.a >= 0.99, "AC-CK-19: seen status pill remains opaque for AA contrast")
+	assert_true(seen_badge.modulate.a >= 0.99, "AC-CK-19: seen status label remains opaque")
 	_assert_no_builtin_tooltips(self, w, "CodexWindow(recipes)")
 
 

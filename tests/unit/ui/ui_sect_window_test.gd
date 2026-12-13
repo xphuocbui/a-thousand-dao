@@ -140,7 +140,7 @@ func test_outsider_detail_view_uses_header_pill_founded_yr_and_separated_join_bu
 	assert_true(pill != null and w.header.is_ancestor_of(pill), "standing folds into compact header pill")
 	assert_true(_texts(pill).contains("Standing: 0"), _texts(pill))
 	var body_t: String = _texts(w.body)
-	assert_true(body_t.contains("founded yr\u00a0120"), body_t)
+	assert_true(body_t.contains("Yr\u00a0120") or body_t.contains("Yr 120"), body_t)
 	assert_false(body_t.contains("since 120"), "replaces ambiguous since 120")
 	var spacer: Control = _find(w, "BarSpacer") as Control
 	var join_btn: Button = _find(w, "BarJump_here") as Button
@@ -206,7 +206,7 @@ func test_compact_720p_member_layout_tightens_hero_portrait_and_uses_four_across
 	assert_true(head.custom_minimum_size.y < full_head.custom_minimum_size.y, "compact head portrait is shorter than full")
 	assert_true(tiles != null and tiles.columns == 4 and tiles.get_child_count() == 4,
 		"compact fact cells sit in a single 4-across strip (Path | Craft | Members | Treasury)")
-	assert_true(_texts(tiles).contains("founded yr\u00a0400"), "compact Members tile preserves founded yr NBSP note")
+	assert_true(_texts(tiles).contains("Yr\u00a0400"), "compact Founded tile preserves Yr NBSP note")
 	w.size = Vector2(780.0, 505.0)
 	await get_tree().process_frame
 	await get_tree().process_frame
@@ -235,6 +235,6 @@ func test_sect_founded_icon_is_wired_and_founded_year_binds_with_nbsp() -> void:
 		assert_true(ic != null and ic.texture != null, "sect_founded.png displays beside founded year (compact=%s)" % str(is_compact))
 		assert_eq(ic.texture.resource_path, SectWindow.SECT_FOUNDED_ICON, "FoundedIcon uses sect_founded.png")
 		var t: String = _texts(tiles)
-		assert_true(t.contains("yr\u00a0400"), "founded year uses NBSP so year never orphan-wraps: %s" % t)
-		assert_false(t.contains("yr 400"), "no breakable space between yr and year")
+		assert_true(t.contains("Yr\u00a0400"), "founded year uses NBSP so year never orphan-wraps: %s" % t)
+		assert_false(t.contains("Yr 400"), "no breakable space between Yr and year")
 

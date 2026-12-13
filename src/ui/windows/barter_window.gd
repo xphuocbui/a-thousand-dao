@@ -837,21 +837,28 @@ func _build_npc_header(v: Dictionary, _stale_ro: bool) -> void:
 		}
 	)
 
-	# Plain / Graded toggle button (compact-friendly)
+	# Spirit Stone display format quick-toggle (self-evident localized 1,000 vs 10 Mid / 1.000 vs 10 Trung matching MarketWindow)
+	var plain_ex: String = HudReadouts.format_stones(1000.0, "plain", false, false, "", false, _loc())
+	var graded_ex: String = HudReadouts.format_stones(1000.0, "graded", false, false, "", false, _loc())
+	var fmt_btn_txt: String = graded_ex if _stone_fmt == "graded" else plain_ex
+	var fmt_mode_desc: String = (
+		_t("ui.barter.graded_100_tiers") if _stone_fmt == "graded" else _t("ui.barter.plain_grouped_integers")
+	)
 	var fmt_btn := _UI.btn(
 		line2,
-		_t("ui.barter.graded") if _stone_fmt == "graded" else _t("ui.barter.plain"),
+		fmt_btn_txt,
 		_on_toggle_stone_format,
 		"StoneFormatToggle",
 		&"",
-		Vector2(70 if compact else 76, 32),
+		Vector2(74 if compact else 82, 32),
 		null,
 		false,
-		16
+		15 if compact else 16
 	)
 	_set_btn_icon(fmt_btn, "lt", 15)
 	_UI.style_active_tab(fmt_btn, _stone_fmt == "graded", compact)
-	fmt_btn.add_theme_font_size_override(&"font_size", 16)
+	fmt_btn.add_theme_font_size_override(&"font_size", 15 if compact else 16)
+	fmt_btn.accessibility_name = _t("ui.market.spirit_stone_display_press_to_switch", {"p0": fmt_mode_desc})
 	(
 		TooltipLayer
 		. set_tip(
@@ -859,9 +866,12 @@ func _build_npc_header(v: Dictionary, _stale_ro: bool) -> void:
 			{
 				"id": "barter_stone_fmt",
 				"title": _t("ui.barter.spirit_stone_display_format"),
-				"fact":
-				_t("ui.barter.graded_100_tiers") if _stone_fmt == "graded" else _t("ui.barter.plain_grouped_integers"),
+				"fact": fmt_mode_desc,
 				"summary": _t("ui.barter.lossless_display_switch_synced_with_game_men"),
+				"lines": [
+					"%s: %s" % [_t("ui.barter.plain_grouped_integers"), plain_ex],
+					"%s: %s" % [_t("ui.barter.graded_100_tiers"), graded_ex],
+				],
 			}
 		)
 	)
@@ -1008,7 +1018,7 @@ func _build_tier1_tab(v: Dictionary, ground_col: VBoxContainer, stale_ro: bool) 
 	var foot_in: VBoxContainer = Illustrated.inset(ground_col, "")
 	foot_in.get_parent().name = "Tier1Footer"
 	foot_in.add_theme_constant_override(&"separation", 4)
-	_section_header(foot_in, _t("ui.barter.selected_tier_1_trade"), UiSymbols.tex("badge_combat_jian", colourblind))
+	_section_header(foot_in, _t("ui.barter.selected_tier_1_trade"), UiSymbols.tex("win_economy", colourblind))
 	_UI.wlbl(
 		foot_in,
 		_t("ui.barter.clamped_30_haggle_0_84_buy_floor_0_792_sell"),
@@ -1370,7 +1380,7 @@ func _build_tier2_tab(v: Dictionary, ground_col: VBoxContainer, stale_ro: bool) 
 	their_in.add_theme_constant_override(&"separation", 4)
 	_pane_section_header(
 		their_in,
-		_t("ui.barter.their_unequipped_surplus_selected", {"p0": _selected_npc_ids.size()}),
+		_t("ui.barter.their_surplus_header", {"n": _selected_npc_ids.size()}),
 		UiSymbols.tex("badge_star_dao", colourblind)
 	)
 	_UI.wlbl(their_in, _clean_player_label(_t_dyn(RULE9_NOTE)), 16, Illustrated.GILT, &"", "Rule9Note")
@@ -2464,11 +2474,9 @@ static func _clean_player_label(raw: String) -> String:
 
 
 static func _resolve_realm_index(v: Dictionary) -> int:
-	var port: Variant = v.get("portrait", null)
-	if port is Dictionary and (port as Dictionary).has("realm"):
-		var r: int = int((port as Dictionary).get("realm", -1))
-		if r >= 0 and r < UiSymbols.REALM_IDS.size():
-			return r
+	var ri: int = UiSymbols.realm_index_of(v)
+	if ri >= 0:
+		return ri
 	var rid: String = UiSymbols.realm_id_from_text(str(v.get("npc_realm", "")))
 	return UiSymbols.REALM_IDS.find(rid) if rid != "" else -1
 
@@ -2481,54 +2489,136 @@ func _make_item_icon(icon_path: String, rarity: int, px: int, item: Dictionary =
 		frame,
 		{"min": Vector2(px + 6, px + 6), "sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE}
 	)
-	var is_flat_sticker: bool = (
-		icon_path.contains("/icons/symbols/sym_") or icon_path.contains("/icons/ui/status_")
-	)
-	var tex: Texture2D = null if is_flat_sticker else Illustrated.tex(icon_path)
-	if tex == null or PlaceholderArt.is_placeholder(tex):
-		tex = _fallback_item_icon_tex(item)
+	var tex: Texture2D = _resolve_item_icon_tex(icon_path, item)
+	var is_ph: bool = tex == null or PlaceholderArt.is_placeholder(tex)
 	var tr := _UI.tex_rect(
 		frame,
-		tex if tex != null else PlaceholderArt.texture(),
+		PlaceholderArt.texture() if is_ph else tex,
 		Vector2(px, px),
-		TextureRect.STRETCH_KEEP_ASPECT_CENTERED if tex != null else TextureRect.STRETCH_TILE
+		TextureRect.STRETCH_TILE if is_ph else TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	)
 	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if is_ph:
+		frame.set_meta(&"placeholder", true)
 	return frame
 
 
+func _resolve_item_icon_tex(icon_path: String, item: Dictionary) -> Texture2D:
+	var inner: Dictionary = item["item"] as Dictionary if item.get("item", null) is Dictionary else {}
+	if bool(item.get("expected_art_missing", false)) or bool(inner.get("expected_art_missing", false)):
+		return null
+	var raw_named: Variant = item.get("named", inner.get("named", ""))
+	var is_named_flag: bool = raw_named is bool and bool(raw_named)
+	var named_id: String = "" if raw_named is bool else str(raw_named).strip_edges()
+	var clean_icon: String = icon_path.strip_edges()
+	var is_flat_sticker: bool = (
+		clean_icon.contains("/icons/symbols/sym_") or clean_icon.contains("/icons/ui/status_")
+	)
+	# Named-item art precedence: named items MUST use their dedicated painted icon or PlaceholderArt (never a generic base).
+	if is_named_flag or named_id != "":
+		if clean_icon != "" and not is_flat_sticker and clean_icon.contains("named_"):
+			var explicit_named: Texture2D = _load_painted_item_path(clean_icon)
+			if explicit_named != null:
+				return explicit_named
+		if named_id != "":
+			var named_path: String = "res://assets/icons/items/named_%s.png" % named_id
+			return Illustrated.tex(named_path) if ResourceLoader.exists(named_path) else null
+		return null
+	# Explicit painted icon path from row (or inner item copy).
+	if clean_icon == "":
+		clean_icon = str(inner.get("icon", "")).strip_edges()
+		is_flat_sticker = clean_icon.contains("/icons/symbols/sym_") or clean_icon.contains("/icons/ui/status_")
+	if clean_icon != "" and not is_flat_sticker:
+		var loaded: Texture2D = _load_painted_item_path(clean_icon)
+		if loaded != null:
+			return loaded
+		# If an explicit res:// path was declared but is missing on disk, surface PlaceholderArt rather than masking it.
+		if clean_icon.begins_with("res://"):
+			return null
+	return _fallback_item_icon_tex(item)
+
+
+static func _load_painted_item_path(raw_path: String) -> Texture2D:
+	var p: String = raw_path.strip_edges()
+	if p == "":
+		return null
+	if p.begins_with("res://"):
+		return Illustrated.tex(p) if ResourceLoader.exists(p) else null
+	var candidate: String = "res://assets/icons/items/%s.png" % p.trim_suffix(".png")
+	return Illustrated.tex(candidate) if ResourceLoader.exists(candidate) else null
+
+
 func _fallback_item_icon_tex(item: Dictionary) -> Texture2D:
-	var raw_k: String = str(item.get("kind", ""))
-	if raw_k == "" and item.get("item", null) is Dictionary:
-		raw_k = str((item["item"] as Dictionary).get("kind", ""))
+	var inner: Dictionary = item["item"] as Dictionary if item.get("item", null) is Dictionary else {}
+	var raw_k: String = str(item.get("kind", inner.get("kind", ""))).strip_edges().to_lower()
+	var base_s: String = str(item.get("base", inner.get("base", ""))).strip_edges().to_lower()
+	var tpl_s: String = str(
+		item.get("template", inner.get("template", item.get("template_id", inner.get("template_id", ""))))
+	).strip_edges().to_lower()
+	# 1. Exact item-template / base / element painted art (matches QueryCommon.item_icon)
+	if raw_k == "artifact" and base_s != "":
+		var art_p: String = "res://assets/icons/items/artifact_%s.png" % base_s
+		if ResourceLoader.exists(art_p):
+			return Illustrated.tex(art_p)
+	elif raw_k == "cong_phap":
+		var els: Array = Array(item.get("elements", inner.get("elements", item.get("names", inner.get("names", [])))))
+		if not els.is_empty():
+			var e0: String = str(els[0]).strip_edges().to_lower()
+			var e_slug: String = str({"metal": "kim", "wood": "moc", "water": "thuy", "fire": "hoa", "earth": "tho"}.get(e0, e0))
+			var cp_p: String = "res://assets/icons/items/cong_phap_%s.png" % e_slug
+			if ResourceLoader.exists(cp_p):
+				return Illustrated.tex(cp_p)
+		if ResourceLoader.exists("res://assets/icons/items/cong_phap_.png"):
+			return Illustrated.tex("res://assets/icons/items/cong_phap_.png")
+	elif raw_k in ["talisman", "talisman_pattern"]:
+		var is_pb: bool = (
+			bool(item.get("is_phu_bao", inner.get("is_phu_bao", false)))
+			or bool(item.get("is_phu_bao_pattern", inner.get("is_phu_bao_pattern", false)))
+			or tpl_s.begins_with("phu_bao")
+			or tpl_s.begins_with("pb_")
+		)
+		if is_pb:
+			var pb_t: Texture2D = UiSymbols.tex("item:talisman_phu_bao", colourblind)
+			if pb_t != null:
+				return pb_t
+		elif tpl_s != "":
+			var tal_p: String = "res://assets/icons/items/talisman_%s.png" % tpl_s
+			if ResourceLoader.exists(tal_p):
+				return Illustrated.tex(tal_p)
+	elif raw_k in ["pill", "herb", "material", "treasure"] and tpl_s != "":
+		var spec_p: String = "res://assets/icons/items/%s_%s.png" % [raw_k, tpl_s]
+		if ResourceLoader.exists(spec_p):
+			return Illustrated.tex(spec_p)
+	# 2. Kind-level canonical painted art (aligned with InventoryWindow._kind_icon_id; NEVER badge_combat_jian)
 	var sym_id: String = ""
 	match raw_k:
-		"artifact_blueprint", "do_pho", "cong_phap":
+		"artifact_blueprint", "do_pho":
+			sym_id = "building:artifact_forge"
+		"cong_phap":
 			sym_id = "item:cong_phap_kim"
 		"talisman_pattern", "talisman":
 			sym_id = "item:talisman_pha_canh"
 		"diagram_manual", "tran_do":
 			sym_id = "item:diagram_manual"
 		"pill":
-			sym_id = "item:pill_hoi_xuan_dan"
+			sym_id = "item:pill_tu_khi_dan"
 		"storage":
 			sym_id = "item:artifact_nhan"
 		"artifact":
 			sym_id = "item:artifact_phi_kiem"
 		"treasure":
-			sym_id = "item:treasure_cuu_chuyen_dinh_hon_chau"
+			sym_id = "item:treasure_dao_an"
 		"beast_egg":
-			sym_id = "good:class_beast1"
+			sym_id = "win_beasts"
 		"insect_brood":
-			sym_id = "insect:bich_doc"
+			sym_id = "insect:thiet_khai"
 		"herb":
-			sym_id = "good:class_herb1"
+			sym_id = "item:herb_hoa_linh_chi"
 		"material":
 			sym_id = "good:class_ore1"
 		_:
-			sym_id = "badge_combat_jian"
-	var t: Texture2D = UiSymbols.tex(sym_id, colourblind)
-	return t if t != null else UiSymbols.tex("badge_combat_jian", colourblind)
+			return null
+	return UiSymbols.tex(sym_id, colourblind)
 
 
 func _rarity_colour(r: int, surface: String = "paper") -> Color:
@@ -2587,7 +2677,7 @@ static func sample_view(stone_format_mode: String = "plain", zero_cash: bool = f
 		"ok": true,
 		"npc_id": "npc_ly_thanh_phong",
 		"npc_name": "Lý Thanh Phong",
-		"npc_realm": "Core Formation",
+		"npc_realm": "Kết Đan",
 		"npc_archetype": "Sword Elder",
 		"npc_alive": true,
 		"is_here": true,
@@ -2697,6 +2787,8 @@ static func sample_view(stone_format_mode: String = "plain", zero_cash: bool = f
 				"id": "p_sword_1",
 				"name": "Huyền Kim Phi Kiếm",
 				"kind": "artifact",
+				"base": "phi_kiem",
+				"named": "blade-mirror-trace-sword",
 				"rarity": 5,
 				"tier": 2,
 				"qty": 1,
@@ -2763,6 +2855,7 @@ static func sample_view(stone_format_mode: String = "plain", zero_cash: bool = f
 				"id": "n_mirror_1",
 				"name": "Hàn Băng Hộ Tâm Kính",
 				"kind": "artifact",
+				"base": "kinh",
 				"rarity": 4,
 				"tier": 2,
 				"qty": 1,
@@ -2775,7 +2868,7 @@ static func sample_view(stone_format_mode: String = "plain", zero_cash: bool = f
 				"is_named_or_unique": false,
 				"market_bought_note": false,
 				"weight_unit": 3,
-				"icon": "res://assets/icons/items/named_blade-edge-hiding-robe.png",
+				"icon": "res://assets/icons/items/artifact_kinh.png",
 				"text": "Ice heart-guarding mirror from NPC unequipped surplus."
 			},
 			{
@@ -2795,7 +2888,7 @@ static func sample_view(stone_format_mode: String = "plain", zero_cash: bool = f
 				"market_bought_note": true,
 				"weight_unit": 1,
 				"icon": "res://assets/icons/items/cong_phap_kim.png",
-				"text": "Core Formation Sword cultivation manual."
+				"text": "Kết Đan Sword cultivation manual."
 			},
 		],
 		"npc_locked":
@@ -2804,6 +2897,8 @@ static func sample_view(stone_format_mode: String = "plain", zero_cash: bool = f
 				"id": "n_uniq_1",
 				"name": "Cửu Thiên Lôi Ấn",
 				"kind": "artifact",
+				"base": "an",
+				"named": "thunder-ninth-tribulation-seal",
 				"rarity": 5,
 				"tier": 3,
 				"qty": 1,

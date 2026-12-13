@@ -35,7 +35,9 @@ signal works_wing_toggled(is_open: bool)
 
 const _ELEMENT_LABELS := {"kim": "Kim", "moc": "Mộc", "thuy": "Thủy", "hoa": "Hỏa", "tho": "Thổ"}
 const _NARROW_STACK_WIDTH := 900.0
-const _STAT_TILE_MIN_W := 145.0
+const _STAT_TILE_MIN_W_COMPACT := 115.0
+const _STAT_TILE_MIN_W_WIDE := 140.0
+const _STAT_TILE_MIN_W := _STAT_TILE_MIN_W_WIDE
 const _UNDISCOVERED_INK := Color("#624D36")
 const _UNDISCOVERED_DESC_INK := Color("#5E4B35")
 const _UNDISCOVERED_CARD_BG := Color("#DDD0B1")
@@ -99,7 +101,7 @@ func _init() -> void:
 	_eu4_stage.add_child(_eu4_row)
 	_left_col.name = "ProvinceMainColumn"
 	_UI.ctl(_left_col, {"sfh": Control.SIZE_EXPAND_FILL, "sfv": Control.SIZE_EXPAND_FILL})
-	_left_col.size_flags_stretch_ratio = 1.08
+	_left_col.size_flags_stretch_ratio = 1.24
 	_left_col.add_theme_constant_override("separation", 6)
 	_eu4_row.add_child(_left_col)
 	_left_col.add_child(header)
@@ -153,8 +155,7 @@ func _notification(what: int) -> void:
 				_position_wing_toggle.call_deferred()
 		NOTIFICATION_RESIZED, NOTIFICATION_TRANSFORM_CHANGED:
 			_position_wing_toggle()
-			if _stat_strip_grid != null and is_instance_valid(_stat_strip_grid):
-				_sync_stat_strip_columns(_stat_strip_grid.get_instance_id())
+			_sync_stat_strip_columns()
 
 
 func _exterior_frame_control() -> Control:
@@ -332,11 +333,11 @@ func desired_width_px(viewport_w: float) -> float:
 		return clampf(viewport_w - 32.0, 320.0, 410.0)
 	if _works_wing_open:
 		if compact or (viewport_w >= 480.0 and viewport_w < 1500.0):
-			return 746.0
-		return 780.0
+			return 796.0
+		return 798.0
 	if compact or (viewport_w >= 480.0 and viewport_w < 1500.0):
-		return 392.0
-	return 408.0
+		return 432.0
+	return 428.0
 
 
 func _is_stacked_wing() -> bool:
@@ -360,6 +361,7 @@ func set_works_wing_open(open_now: bool) -> void:
 		if str(_armed.get("key", "")).begins_with("gp_") or str(_armed.get("key", "")).begins_with("fund:"):
 			_armed = {}
 	_sync_wing_chrome()
+	_sync_stat_strip_columns()
 	if changed:
 		works_wing_toggled.emit(_works_wing_open)
 		preferred_width_changed.emit()
@@ -385,7 +387,7 @@ func _sync_wing_chrome() -> void:
 	var stacked: bool = _is_stacked_wing()
 	_eu4_row.add_theme_constant_override("separation", 4 if compact else 6)
 	_wing_panel.visible = _works_wing_open and not stacked
-	_wing_panel.custom_minimum_size = Vector2(332 if compact else 348, 0) if _wing_panel.visible else Vector2.ZERO
+	_wing_panel.custom_minimum_size = Vector2(316 if compact else 348, 0) if _wing_panel.visible else Vector2.ZERO
 	_style_hinge_button(_wing_toggle, compact)
 	_wing_toggle.button_pressed = _works_wing_open
 	_wing_toggle.text = "<" if _works_wing_open else ">"
@@ -1205,7 +1207,7 @@ func _build_places(v: Dictionary, box: VBoxContainer) -> void:
 			thumb_sock.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		var col := _UI.vbox(card_row, 2 if compact else 3, "", true)
 		var head := _UI.hbox(col, 4 if compact else 6)
-		var title_flow := _UI.hflow(head, 4 if compact else 6, 2)
+		var title_flow := _UI.hflow(head if is_known else col, 4 if compact else 6, 2)
 		title_flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var nm: String = str(p.get("name", ""))
 		if nm == "":
@@ -1235,8 +1237,8 @@ func _build_places(v: Dictionary, box: VBoxContainer) -> void:
 			lb.pressed.connect(_on_link.bind(cid_s))
 			title_flow.add_child(lb)
 		else:
-			var nl := _UI.lbl(
-				title_flow, title_s, 14 if compact else 15, _UNDISCOVERED_INK, false, &"", "PlaceName_" + pkey
+			var nl := _UI.wlbl(
+				head, title_s, 14 if compact else 15, _UNDISCOVERED_INK, &"", "PlaceName_" + pkey, true
 			)
 			nl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		var kind_col: Color = Color(Illustrated.INK, 0.78) if is_known else _UNDISCOVERED_INK
@@ -1305,7 +1307,7 @@ func _build_economy(v: Dictionary, box: VBoxContainer) -> void:
 							float(class_totals.get(gc, 0.0)) + float(og.get("value", og.get("own_value", 0.0)))
 						)
 		if class_totals.is_empty():
-			_UI.lbl(box, _t("ui.province.no_recorded_output"), body_fs, Color(Illustrated.INK, 0.78))
+			_UI.wlbl(box, _t("ui.province.no_recorded_output"), body_fs, Color(Illustrated.INK, 0.78), &"", "", true)
 		else:
 			var sorted_own: Array[String] = _sorted_class_keys(class_totals)
 			var max_own: float = 1.0
@@ -1321,7 +1323,7 @@ func _build_economy(v: Dictionary, box: VBoxContainer) -> void:
 			sep.color = Color(Illustrated.BRASS_DIM, 0.45)
 			sep.custom_minimum_size = Vector2(0, 1)
 			box.add_child(sep)
-			var passed_lbl := _UI.lbl(box, _t("ui.province.passed_on_to"), body_fs, null, false, &"RowLabel")
+			var passed_lbl := _UI.wlbl(box, _t("ui.province.passed_on_to"), body_fs, null, &"RowLabel", "", true)
 			_UI.apply_surface_ink(passed_lbl, &"paper", true)
 			for t in to:
 				var pcol := _UI.panel_vbox(
@@ -1340,7 +1342,7 @@ func _build_economy(v: Dictionary, box: VBoxContainer) -> void:
 		return
 	box.add_child(_build_economy_header(_t("ui.province.production_a_season"), market_id, main_item_id, body_fs))
 	if prod.is_empty():
-		_UI.lbl(box, _t("ui.province.no_recorded_output"), body_fs, Color(Illustrated.INK, 0.78))
+		_UI.wlbl(box, _t("ui.province.no_recorded_output"), body_fs, Color(Illustrated.INK, 0.78), &"", "", true)
 	else:
 		var prod_goods: Array = Array(st.get("production_goods", []))
 		var by_cls: Dictionary = Dictionary(st.get("goods_by_class", {}))
@@ -1366,7 +1368,7 @@ func _build_economy(v: Dictionary, box: VBoxContainer) -> void:
 	var acc_hdr := _UI.header_meta_bar(box, &"paper")
 	acc_hdr.add_theme_constant_override(&"separation", 5)
 	_add_sym_icon(acc_hdr, "prov_access", 16)
-	var acc_lbl := _UI.lbl(acc_hdr, _t("ui.province.market_access"), body_fs, null, false, &"RowLabel")
+	var acc_lbl := _UI.wlbl(acc_hdr, _t("ui.province.market_access"), body_fs, null, &"RowLabel", "", true)
 	_UI.apply_surface_ink(acc_lbl, &"paper", true)
 	var mcol := _UI.panel_vbox(
 		box,
@@ -1481,7 +1483,7 @@ func _build_class_production_card(
 		_art_socket(row, cls_tex, Vector2(cls_px, cls_px), "ClassIcon_" + class_id, false, Illustrated.BRASS_DIM)
 	var gl := _UI.wlbl(row, good_name(class_id), body_fs, Illustrated.INK, &"", "", true)
 	gl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var cls_val_s: String = "%s LT" % _fmt_int(int(round(class_val)))
+	var cls_val_s: String = "%s stones" % _fmt_int(int(round(class_val)))
 	var cls_val_rt: RichTextLabel = _UI.rtxt(
 		row,
 		UiSymbols.stat_bb("lt", cls_val_s, body_fs),
@@ -1534,7 +1536,7 @@ func _build_trade_good_row(g: Dictionary, sub_fs: int) -> PanelContainer:
 	_style_trade_good_row_btn(btn)
 	var val_fmt: String = _fmt_int(int(round(gval)))
 	btn.accessibility_name = (
-		"%s · %s LT%s" % [gname, val_fmt, " · " + _t("ui.province.specialty_pill") if is_spec else ""]
+		"%s · %s stones%s" % [gname, val_fmt, " · " + _t("ui.province.specialty_pill") if is_spec else ""]
 	)
 	var tip: Dictionary = _trade_good_tooltip(g)
 	TooltipLayer.set_tip(btn, tip)
@@ -1558,7 +1560,7 @@ func _build_trade_good_row(g: Dictionary, sub_fs: int) -> PanelContainer:
 		var sp := _make_specialty_pill(compact)
 		sp.name = "SpecialtyBadge"
 		row.add_child(sp)
-	var out_s: String = "%s LT" % val_fmt
+	var out_s: String = "%s stones" % val_fmt
 	if units_est >= 0.5:
 		out_s += " (≈%s)" % _fmt_int(int(round(units_est)))
 	var out_box := _UI.hbox(row, 3)
@@ -1573,7 +1575,7 @@ func _build_trade_good_row(g: Dictionary, sub_fs: int) -> PanelContainer:
 
 func _build_secondary_goods_strip(sec_items: Array, sec_classes: Array, box: VBoxContainer, sub_fs: int) -> void:
 	var wrap := _UI.vbox(box, 3, "SecondaryGoodsSection", true)
-	_UI.lbl(wrap, _t("ui.province.also_known_for_label"), sub_fs, Color(Illustrated.INK, 0.85))
+	_UI.wlbl(wrap, _t("ui.province.also_known_for_label"), sub_fs, Color(Illustrated.INK, 0.85), &"", "", true)
 	var flow := _UI.hflow(wrap, 5, 4, "SecondaryGoodsChips")
 	flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if not sec_items.is_empty():
@@ -2643,13 +2645,11 @@ func _stat_strip(v: Dictionary) -> GridContainer:
 			"tip": main_tip
 		},
 	]
-	var avail_w: float = (
-		header.size.x
-		if header.size.x > 120.0
-		else ((size.x - 16.0) if size.x > 140.0 else (380.0 if compact else 400.0))
-	)
-	var strip: GridContainer = Illustrated.responsive_stat_grid(null, stat_items, avail_w, _STAT_TILE_MIN_W, 4)
+	var tile_min_w: float = _STAT_TILE_MIN_W_COMPACT if compact else _STAT_TILE_MIN_W_WIDE
+	var avail_w: float = _stat_strip_available_width()
+	var strip: GridContainer = Illustrated.responsive_stat_grid(null, stat_items, avail_w, tile_min_w, 4)
 	strip.name = "StatStrip"
+	strip.set_meta(&"tile_min_w", tile_min_w)
 	strip.add_theme_constant_override(&"h_separation", 4 if compact else 6)
 	strip.add_theme_constant_override(&"v_separation", 4 if compact else 6)
 	var ic_px: float = 24.0 if compact else 28.0
@@ -2657,7 +2657,7 @@ func _stat_strip(v: Dictionary) -> GridContainer:
 		if not (ch is PanelContainer):
 			continue
 		var tile := ch as PanelContainer
-		tile.custom_minimum_size = Vector2(_STAT_TILE_MIN_W, 40.0 if compact else 46.0)
+		tile.custom_minimum_size = Vector2(tile_min_w, 40.0 if compact else 46.0)
 		if compact:
 			var tsb: StyleBox = tile.get_theme_stylebox(&"panel")
 			if tsb is StyleBoxFlat:
@@ -2687,22 +2687,39 @@ func _stat_strip(v: Dictionary) -> GridContainer:
 			vl.add_theme_font_size_override(&"font_size", v_fs)
 			_UI.apply_surface_ink(vl, &"paper", false)
 	_stat_strip_grid = strip
-	var strip_id: int = strip.get_instance_id()
-	strip.resized.connect(ProvinceWindow._sync_stat_strip_columns.bind(strip_id))
+	if _eu4_stage != null and not _eu4_stage.resized.is_connected(_sync_stat_strip_columns):
+		_eu4_stage.resized.connect(_sync_stat_strip_columns)
 	return strip
 
 
-static func _sync_stat_strip_columns(strip_id: int) -> void:
-	var obj: Object = instance_from_id(strip_id)
-	if not (obj is GridContainer):
+func _stat_strip_available_width() -> float:
+	if size.x > 140.0:
+		var outer_w: float = size.x
+		if _works_wing_open and _wing_panel != null and _wing_panel.visible:
+			outer_w = maxf(120.0, (size.x - 6.0) * (1.24 / 2.24))
+		if _left_col != null and _left_col.size.x > 120.0:
+			return minf(_left_col.size.x, outer_w)
+		return outer_w
+	if header != null and header.size.x > 120.0:
+		return header.size.x
+	return 380.0 if compact else 400.0
+
+
+func _sync_stat_strip_columns() -> void:
+	if _stat_strip_grid == null or not is_instance_valid(_stat_strip_grid):
 		return
-	var g := obj as GridContainer
-	var w: float = g.size.x
+	var w: float = _stat_strip_available_width()
 	if w <= 10.0:
 		return
-	var target_cols: int = 4 if w >= _STAT_TILE_MIN_W * 4.0 else 2
-	if g.columns != target_cols:
-		g.columns = target_cols
+	var tile_min_w: float = float(
+		_stat_strip_grid.get_meta(&"tile_min_w", _STAT_TILE_MIN_W_COMPACT if compact else _STAT_TILE_MIN_W_WIDE)
+	)
+	var h_sep: float = float(_stat_strip_grid.get_theme_constant(&"h_separation"))
+	var needed_4: float = maxf(480.0, tile_min_w * 4.0 + h_sep * 3.0)
+	var cap: int = int(floor((w + h_sep) / maxf(1.0, tile_min_w + h_sep)))
+	var target_cols: int = 4 if (w >= needed_4 and cap >= 4) else (2 if cap >= 2 else 1)
+	if _stat_strip_grid.columns != target_cols:
+		_stat_strip_grid.columns = target_cols
 
 
 func _main_good_tooltip(st: Dictionary, good_class: String, main_item_id: String, display_name: String) -> Dictionary:

@@ -413,7 +413,7 @@ func test_ac2_province_places_active_perk_banner_all_7_f5_states_and_toggle() ->
 		["free_patron", 0, "Free — Patron"],
 		["free_unheld", 0, "Free — Unheld"],
 		["free_honored", 0, "Free — Honored"],
-		["outsider_fee", 675, "Outsider Fee: 675 LT"],
+		["outsider_fee", 675, "Outsider Fee: 675 stones"],
 		["refused_closed", 0, "Refused — Closed"],
 		["refused_hostile", 0, "Refused — Hostile / War"],
 	]

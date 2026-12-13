@@ -98,6 +98,11 @@ func kind() -> String:
 	return "succession"
 
 
+## Painted crest icon ID for FullScreenHost title bar (resolved via [method UiSymbols.window_icon_id]).
+func window_icon_id() -> String:
+	return UiSymbols.window_icon_id(kind())
+
+
 ## True when this SuccessionScreen is displaying a post-death succession state (`MP-33`).
 func is_post_death_mode() -> bool:
 	return visible and (str(view.get("status", "")) == KarmicRules.STATUS_SUCCESSION or not view.is_empty())
@@ -457,6 +462,11 @@ func _build() -> void:
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_build_sticky_header()
 	var g: VBoxContainer = Illustrated.ground(body, 4 if compact else 8)
+	var ground_panel: Control = g.get_parent() as Control
+	if ground_panel != null:
+		# Mount Samsara backdrop at child index 0 on the ground container strictly behind EpitaphScroll & cards
+		# so ambient golden motes never overlap epitaph text glyphs.
+		_samsara_layer = NonCombatVfxFx.attach_samsara_backdrop(ground_panel, is_reduced_motion(), true)
 	_build_epitaph_and_karma(g, v)
 	var left_col: VBoxContainer = g
 	var right_col: VBoxContainer = g
@@ -582,19 +592,28 @@ func _build_epitaph_and_karma(parent: Control, v: Dictionary) -> void:
 	_mount_bagua_watermark(plaque)
 	var prow := _UI.hbox(plaque, 10 if compact else 12, "", true)
 
-	var dead_nm: String = str(v.get("dead_name", v.get("deceased_name", ""))).strip_edges()
-	var dead_realm_s: String = str(v.get("realm_label", v.get("realm_name", ""))).strip_edges()
-	var realm_idx: int = _resolve_realm_index(v, dead_realm_s if dead_realm_s != "" else shown_ep)
+	var dead_nm: String = str(v.get("deceased_name", v.get("dead_name", ""))).strip_edges()
+	var dead_realm_s: String = str(
+		v.get("deceased_realm_label", v.get("realm_label", v.get("realm_name", "")))
+	).strip_edges()
+	var realm_idx: int = _deceased_realm_index(v)
 
-	# Deceased cultivator hero-framed 64x64 portrait socket (or carved brass memorial crest)
-	var raw_p: Variant = v.get("portrait", v.get("deceased_portrait", {}))
+	# Deceased cultivator hero-framed 64x64 portrait socket (authoritative deceased_portrait -> PlaceholderArt if
+	# expected art is missing; legacy views omitting portrait fall back to carved brass crest with neutral frame).
+	var has_authoritative_portrait_key: bool = v.has("deceased_portrait") or v.has("portrait")
+	var raw_p: Variant = v.get("deceased_portrait", v.get("portrait", null))
 	var ptex: Texture2D = null
+	var portrait_expected: bool = false
 	if raw_p is Dictionary and not (raw_p as Dictionary).is_empty():
+		portrait_expected = true
 		ptex = PortraitPicker.texture_for(raw_p as Dictionary)
-	elif raw_p is String and str(raw_p) != "":
-		ptex = Illustrated.tex(str(raw_p))
-	if ptex != null:
-		var med: Control = _make_hero_portrait_socket(ptex, 64.0, not is_asc, is_asc, false, "MemorialPortrait", realm_idx)
+	elif raw_p is String and str(raw_p).strip_edges() != "":
+		portrait_expected = true
+		ptex = Illustrated.tex(str(raw_p).strip_edges())
+	elif has_authoritative_portrait_key and dead_nm != "":
+		portrait_expected = true
+	if ptex != null or portrait_expected:
+		var med: Control = _make_hero_portrait_socket(ptex, 64.0, not is_asc, is_asc, true, "MemorialPortrait", realm_idx)
 		med.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		prow.add_child(med)
 	else:
@@ -614,7 +633,7 @@ func _build_epitaph_and_karma(parent: Control, v: Dictionary) -> void:
 			kic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 			kic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			kic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_overlay_hero_frame(crest_box, false, realm_idx)
+		_overlay_hero_frame(crest_box, not is_asc, realm_idx)
 
 	var center := _UI.vbox(prow, 4, "", true)
 	center.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -643,7 +662,8 @@ func _build_epitaph_and_karma(parent: Control, v: Dictionary) -> void:
 	# Inline lifetime highlights strip: Age/Passing Year · Peak Realm · Karma Earned (never a dead "—")
 	var age_s: String = str(v.get("age_text", "")).strip_edges()
 	if age_s == "":
-		var yrs: int = int(roundf(float(v.get("age", v.get("years_lived", v.get("dead_age", 0))))))
+		var raw_age: Variant = v.get("deceased_age", v.get("age", v.get("years_lived", v.get("dead_age", -1))))
+		var yrs: int = int(roundf(float(raw_age))) if (raw_age is int or raw_age is float) else -1
 		if yrs > 0:
 			var max_life: int = int(roundf(float(v.get("lifespan", 0))))
 			if max_life > 0:
@@ -658,13 +678,19 @@ func _build_epitaph_and_karma(parent: Control, v: Dictionary) -> void:
 				age_s = _t("ui.succession.year_only", {"p0": yr_val})
 			else:
 				age_s = _t("ui.succession.life_complete")
-	var peak_realm_s: String = dead_realm_s if dead_realm_s != "" else _realm_display_name(realm_idx, _loc())
+	var peak_realm_s: String = (
+		dead_realm_s if dead_realm_s != "" else (_realm_display_name(realm_idx, _loc()) if realm_idx >= 0 else "")
+	)
 	var karma_earn_s: String = _t("ui.succession.karma_earned_pill", {"p0": karma_earned()})
 	var hi_parts: PackedStringArray = PackedStringArray([
 		UiSymbols.stat_bb("lifespan", age_s, 13, "#E8D9B5"),
-		UiSymbols.stat_bb(UiSymbols.realm_id(realm_idx), peak_realm_s, 13, "#F0D99E"),
-		UiSymbols.stat_bb("badge_star_dao", karma_earn_s, 13, "#E6C16E"),
 	])
+	if peak_realm_s != "":
+		if realm_idx >= 0:
+			hi_parts.append(UiSymbols.stat_bb(UiSymbols.realm_id(realm_idx), peak_realm_s, 13, "#F0D99E"))
+		else:
+			hi_parts.append("[color=#F0D99E]%s[/color]" % UiSymbols.escape_bbcode(peak_realm_s))
+	hi_parts.append(UiSymbols.stat_bb("badge_star_dao", karma_earn_s, 13, "#E6C16E"))
 	var hi_r: RichTextLabel = _UI.rtxt(
 		center, "   ·   ".join(hi_parts), 13, Illustrated.BONE, true, "MemorialHighlights", true
 	)
@@ -673,16 +699,16 @@ func _build_epitaph_and_karma(parent: Control, v: Dictionary) -> void:
 	var right_crests := _UI.vbox(prow, 4, "MemorialCrestColumn")
 	right_crests.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	right_crests.alignment = BoxContainer.ALIGNMENT_CENTER
-	var rcrest: Control = Illustrated.realm_crest(realm_idx, 48.0, true)
-	rcrest.name = "MemorialRealmCrest"
-	right_crests.add_child(rcrest)
+	if realm_idx >= 0:
+		var rcrest: Control = Illustrated.realm_crest(realm_idx, 48.0, true)
+		rcrest.name = "MemorialRealmCrest"
+		right_crests.add_child(rcrest)
 	var dead_way: Dictionary = _resolve_way_dict(v)
 	if not dead_way.is_empty():
 		var wbadge: PanelContainer = Illustrated.dao_way_badge(dead_way, 30.0)
 		wbadge.name = "MemorialDaoWayBadge"
 		right_crests.add_child(wbadge)
-	# Attach Samsara backdrop LAST so it sits at child index 0 behind watermark and plaque content.
-	_samsara_layer = NonCombatVfxFx.attach_samsara_backdrop(plaque, is_reduced_motion(), true)
+	right_crests.visible = right_crests.get_child_count() > 0
 
 
 func _build_heirs_section(parent: Control, heirs: Array) -> void:
@@ -715,7 +741,7 @@ func _build_heirs_section(parent: Control, heirs: Array) -> void:
 		var hname: String = str(h.get("name", hid))
 		var rel: String = str(h.get("relation", "heir"))
 		var realm_lbl: String = str(h.get("realm_label", h.get("realm", "")))
-		var h_realm_idx: int = _resolve_realm_index(h, realm_lbl)
+		var h_realm_idx: int = UiSymbols.realm_index_of(h)
 		var age_n: int = int(roundf(float(h.get("age", 16.0))))
 		var sect_name: String = str(h.get("sect_name", ""))
 		var place_name: String = str(h.get("place_name", ""))
@@ -780,7 +806,7 @@ func _build_heirs_section(parent: Control, heirs: Array) -> void:
 		var dock_row := _UI.hbox(dock, 4)
 		dock_row.alignment = BoxContainer.ALIGNMENT_CENTER
 		dock_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var dock_rtex: Texture2D = UiSymbols.realm_tex(h_realm_idx)
+		var dock_rtex: Texture2D = UiSymbols.realm_tex(h_realm_idx) if h_realm_idx >= 0 else null
 		if dock_rtex != null:
 			var dr_ic: TextureRect = _UI.tex_rect(
 				dock_row, dock_rtex, Vector2(18, 18), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "HeirDockRealm_" + hid
@@ -971,7 +997,9 @@ func _build_rebirth_section(parent: Control, v: Dictionary) -> void:
 	var years: int = int(v.get("rebirth_years", 16))
 	var seasons: int = int(v.get("rebirth_seasons", 64))
 	var rebirth_title: String = _t("ui.succession.rebirth_heading", {"p0": years})
-	var box: VBoxContainer = _section_inset(parent, "rebirth", rebirth_title, UiSymbols.tex("win_dao_do"))
+	var box: VBoxContainer = _section_inset(
+		parent, "rebirth", rebirth_title, UiSymbols.tex(UiSymbols.window_icon_id("reincarnation"))
+	)
 	box.get_parent().name = "RebirthPanel"
 	var desc_txt: String = _t(
 		"ui.succession.the_same_world_advances_years_seasons_while", {"p0": years, "p1": seasons}
@@ -1687,9 +1715,7 @@ static func _set_btn_icon(btn: Button, tex: Texture2D, px: int = 16) -> void:
 
 
 static func _overlay_hero_frame(sock: PanelContainer, faded: bool = false, realm_index: int = -1) -> void:
-	var f_ov: TextureRect = Illustrated.attach_realm_portrait_frame(sock, realm_index, "PortraitHeroFrame")
-	if f_ov != null and faded:
-		f_ov.modulate = Color(0.86, 0.82, 0.76, 0.90)
+	Illustrated.attach_realm_portrait_frame(sock, realm_index, "PortraitHeroFrame", faded)
 
 
 static func _make_hero_portrait_socket(
@@ -1715,8 +1741,6 @@ static func _make_hero_portrait_socket(
 		var cropped: Texture2D = Illustrated.top_crop_square(ptex)
 		art = _UI.tex_rect(sock, cropped, Vector2(px, px), TextureRect.STRETCH_KEEP_ASPECT_COVERED, "PortraitArt")
 		art.clip_contents = true
-		if faded:
-			art.modulate = Color(0.72, 0.69, 0.66, 0.88)
 	elif allow_placeholder:
 		art = _UI.tex_rect(sock, PlaceholderArt.texture(), Vector2(px, px), TextureRect.STRETCH_TILE, "PortraitArt")
 		art.set_meta("placeholder", true)
@@ -1905,30 +1929,35 @@ static func _extract_year_from_epitaph(ep: String) -> int:
 
 
 static func _realm_display_name(idx: int, loc_override: Loc = null) -> String:
-	var i: int = clampi(idx, 0, 4)
+	if idx < 0:
+		return ""
+	var i: int = clampi(idx, 0, UiSymbols.REALM_IDS.size() - 1)
 	var l: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
 	if l != null:
+		var canon_key: String = "realm.canonical.%d" % i
+		if l.has_key(canon_key):
+			return l.t(canon_key)
 		return l.t("realm.%d" % i)
-	const FALLBACK_REALMS := ["Qi Refining", "Foundation Establishment", "Core Formation", "Nascent Soul", "Deity Transformation"]
-	return FALLBACK_REALMS[i]
+	return ""
 
 
-static func _resolve_realm_index(d: Dictionary, realm_text: String) -> int:
-	if d.has("realm_index"):
-		return clampi(int(d.get("realm_index", 0)), 0, 4)
-	var rid: String = UiSymbols.realm_id_from_text(realm_text)
-	if rid != "":
-		var idx: int = UiSymbols.REALM_IDS.find(rid)
-		if idx >= 0:
-			return idx
-	var low: String = realm_text.to_lower()
-	if low.contains("four great realms"):
-		return 4
-	if low.contains("three great realms") or low.contains("three bottlenecks"):
-		return 3
-	if low.contains("two great realms"):
-		return 2
-	return 0
+static func _deceased_realm_index(v: Dictionary) -> int:
+	if v.has("deceased_realm_index"):
+		var raw_dri: Variant = v["deceased_realm_index"]
+		if (raw_dri is int or raw_dri is float) and int(raw_dri) >= 0:
+			return clampi(int(raw_dri), 0, 4)
+		# Authoritative view explicitly reported -1/unknown -> preserve neutral hero frame (-1).
+		return -1
+	var lookup: Dictionary = {}
+	if v.has("realm_index"):
+		lookup["realm_index"] = v["realm_index"]
+	var dp: Variant = v.get("deceased_portrait", v.get("portrait", null))
+	if dp is Dictionary and not (dp as Dictionary).is_empty():
+		lookup["portrait"] = dp
+	var drl: String = str(v.get("deceased_realm_label", v.get("realm_label", v.get("realm_name", "")))).strip_edges()
+	if drl != "":
+		lookup["realm_label"] = drl
+	return UiSymbols.realm_index_of(lookup)
 
 
 func _build_heir_identity_rows(info: Control, h: Dictionary, hid: String) -> void:

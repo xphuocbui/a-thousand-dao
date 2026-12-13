@@ -5,11 +5,11 @@
   "records": {
     "hoa_cau": {
       "name": "Fireball Talisman",
-      "desc": "Slotted combat talisman: unleashes a zero-qi Fire blast that scales with the talisman's tier."
+      "desc": "Slotted Fireball Talisman: hurls a Fire strike at no Spiritual Power cost; damage scales with talisman tier."
     },
     "kim_cuong": {
       "name": "Diamond-Body Talisman",
-      "desc": "Slotted combat talisman: raises a zero-qi protective shield ward that scales with the talisman's tier."
+      "desc": "Slotted Diamond-Body Talisman: raises a protective shield ward at no Spiritual Power cost; barrier strength scales with talisman tier."
     },
     "thanh_tam": {
       "name": "Clear-Mind Talisman",
@@ -37,7 +37,7 @@
     },
     "than_hanh": {
       "name": "Swift-Step Talisman",
-      "desc": "Dual-use escape talisman: grants +20 escape rating on event flee checks, or slots as a zero-qi combat escape art."
+      "desc": "Dual-use Swift-Step Talisman: grants +20 escape rating on event flee checks, or slots as a combat escape art at no Spiritual Power cost."
     },
     "an_than": {
       "name": "Concealment Talisman",

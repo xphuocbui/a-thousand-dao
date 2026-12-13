@@ -149,15 +149,24 @@ func test_ac1_codex_window_11th_achievements_tab_desktop_and_compact() -> void:
 	w.show_view(view, "achievements", false)
 	assert_eq(w.selected_book(), "achievements", "opens directly on synthetic 11th achievements tab")
 
+	var ach_view: Dictionary = Dictionary(view.get("achievements", {}))
+	var total_ach: int = int(ach_view.get("total", 0))
+	assert_true(total_ach >= 48, "achievements catalog loaded (%d)" % total_ach)
+	var pct_f: float = float(ach_view.get("pct", 0.0 if total_ach == 0 else (400.0 / float(total_ach))))
+	var pct_str: String = ("%.0f" % pct_f) if absf(pct_f - roundf(pct_f)) < 0.05 else ("%.1f" % pct_f)
+	var expected_ratio: String = "4/%d" % total_ach
+	var expected_earned: String = "4 / %d earned" % total_ach
+	var expected_pct: String = "%s%%" % pct_str
+
 	var book_list: Node = _find(w, "BookList")
 	assert_true(book_list != null, "desktop BookList nav rail rendered")
 	var ach_btn: Button = _find(w, "Book_achievements") as Button
-	assert_true(ach_btn != null and ach_btn.text.contains("4/48"), "11th rail button shows earned/total (4/48)")
+	assert_true(ach_btn != null and ach_btn.text.contains(expected_ratio), "11th rail button shows earned/total (%s)" % expected_ratio)
 
 	# Profile completion header
 	var comp: Label = _find(w, "AchievementsCompletion") as Label
-	assert_true(comp != null and comp.text.contains("4 / 48 earned") and comp.text.contains("8.3%"),
-		"completion header shows '4 / 48 earned · 8.3%'")
+	assert_true(comp != null and comp.text.contains(expected_earned) and comp.text.contains(expected_pct),
+		"completion header shows '%s · %s'" % [expected_earned, expected_pct])
 
 	# Eligibility warnings (death_reloaded + tribulation OFF)
 	var elig_banner: PanelContainer = _find(w, "AchievementsEligibilityBanner") as PanelContainer
@@ -186,7 +195,8 @@ func test_ac1_codex_window_11th_achievements_tab_desktop_and_compact() -> void:
 	# Locked badge rows: faint ink, [One Life] / [Tribulation] ribbons, 2/5 tier pips on ngu_can_hoa_than
 	var ol_ht: PanelContainer = _find(w, "Achievement_one_life_hoa_than") as PanelContainer
 	assert_true(ol_ht != null, "locked one_life_hoa_than card rendered")
-	assert_near(ol_ht.modulate.a, 0.65, 0.01, "locked badge renders in faint ink (alpha 0.65)")
+	assert_near(ol_ht.self_modulate.a, 0.65, 0.01, "locked badge panel renders in faint ink (alpha 0.65)")
+	assert_near(ol_ht.modulate.a, 1.0, 0.01, "locked badge children stay opaque (modulate alpha 1.0)")
 	assert_true(_find(ol_ht, "LockedMarker") != null, "locked badge displays middle-dot marker")
 	assert_true(_find(ol_ht, "RibbonOneLife") != null, "one_life_hoa_than displays [One Life] ribbon")
 	assert_true(_find(ol_ht, "RibbonTribulation") != null, "one_life_hoa_than displays [Tribulation] ribbon")
@@ -221,7 +231,7 @@ func test_ac1_codex_window_11th_achievements_tab_desktop_and_compact() -> void:
 	wc.show_view(view, "achievements", false)
 	assert_true(_find(wc, "CompactBookTabs") != null, "compact layout uses CompactBookTabs")
 	var c_ach_btn: Button = _find(wc, "Book_achievements") as Button
-	assert_true(c_ach_btn != null and c_ach_btn.text.contains("4/48"), "compact tab shows earned/total")
+	assert_true(c_ach_btn != null and c_ach_btn.text.contains(expected_ratio), "compact tab shows earned/total (%s)" % expected_ratio)
 	_assert_no_builtin_tooltips_and_no_star_tofu(self, wc, "CodexWindow(compact achievements)")
 
 

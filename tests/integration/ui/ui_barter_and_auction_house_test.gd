@@ -442,3 +442,84 @@ func test_ac3_ac4_esc_stack_r3_inspect_accessibility_diacritics_40pct_and_source
 	var ig_src: String = "\n".join(ig_lines)
 	assert_true(ig_src.contains("DisplayServer.FEATURE_IME") and ig_src.contains("ime_get_text"),
 		"res://src/ui/input/input_guards.gd guards ime_get_text with DisplayServer.FEATURE_IME")
+
+
+func test_tier1_barter_missing_named_art_resolves_null_and_shows_placeholder_not_generic_sword() -> void:
+	var v: Dictionary = BarterWindow.sample_view("plain", false, 5)
+	var unpainted_buy := {
+		"id": "t1_unpainted_buy",
+		"name": "Unpainted Blade",
+		"kind": "artifact",
+		"base": "phi_kiem",
+		"icon": "",
+		"named": "Unpainted Blade",
+		"rarity": 4,
+		"price": 600,
+		"qty": 1,
+		"weight": 2,
+	}
+	var missing_sell := {
+		"id": "t1_missing_sell",
+		"name": "Unfinished Relic Blade",
+		"kind": "artifact",
+		"base": "phi_kiem",
+		"icon": "",
+		"expected_art_missing": true,
+		"rarity": 4,
+		"sell_price": 450,
+		"price": 450,
+		"qty": 1,
+		"weight": 2,
+	}
+	var generic_artifact := {
+		"id": "t1_generic_sword",
+		"name": "Phi Kiếm",
+		"kind": "artifact",
+		"base": "phi_kiem",
+		"icon": "",
+		"rarity": 2,
+		"price": 120,
+		"qty": 1,
+		"weight": 1,
+	}
+	var buy_rows: Array = Array(v.get("tier1_buy", [])).duplicate(true)
+	buy_rows.insert(0, unpainted_buy)
+	buy_rows.insert(1, generic_artifact)
+	v["tier1_buy"] = buy_rows
+	var sell_rows: Array = Array(v.get("tier1_sell", [])).duplicate(true)
+	sell_rows.insert(0, missing_sell)
+	v["tier1_sell"] = sell_rows
+
+	var w := _make_barter(v, false, false, "tier1")
+	assert_true(
+		w._resolve_item_icon_tex("", unpainted_buy) == null,
+		"Codex P2-03: named artifact with empty icon resolves null instead of falling back to generic Phi Kiếm art"
+	)
+	assert_true(
+		w._resolve_item_icon_tex("", missing_sell) == null,
+		"Codex P2-03: artifact flagged expected_art_missing resolves null instead of generic sword art"
+	)
+	var gen_tex: Texture2D = w._resolve_item_icon_tex("", generic_artifact)
+	assert_true(
+		gen_tex != null and not PlaceholderArt.is_placeholder(gen_tex),
+		"non-named generic phi_kiem artifact still resolves its painted base icon"
+	)
+
+	# Verify live Tier-1 buy & sell row controls render striped PlaceholderArt frames
+	for row_name in ["Tier1Row_buy_t1_unpainted_buy", "Tier1Row_sell_t1_missing_sell"]:
+		var row_btn: Button = w.find_child(row_name, true, false) as Button
+		assert_true(row_btn != null, "%s rendered in Tier-1 list" % row_name)
+		var ph_frame: PanelContainer = null
+		for p in row_btn.find_children("*", "PanelContainer", true, false):
+			if bool(p.get_meta(&"placeholder", false)):
+				ph_frame = p as PanelContainer
+				break
+		assert_true(ph_frame != null, "%s marks its icon socket with placeholder metadata" % row_name)
+		var tr: TextureRect = ph_frame.find_child("*", true, false) as TextureRect
+		if tr == null:
+			for ch in ph_frame.get_children():
+				if ch is TextureRect:
+					tr = ch as TextureRect
+					break
+		assert_true(tr != null and PlaceholderArt.is_placeholder(tr.texture), "%s displays striped PlaceholderArt" % row_name)
+		assert_eq(tr.stretch_mode, TextureRect.STRETCH_TILE, "%s tiles PlaceholderArt cleanly" % row_name)

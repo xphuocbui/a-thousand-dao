@@ -21,23 +21,28 @@ const CINNABAR := Color("#84191B")
 const GROUND := Color("#D9C9A3")
 
 const REALM_RING_COLORS: Array[Color] = [
-	Color("#A68B64"),  # 0: Luyện Khí — Antique Bronze & Mist-Slate
-	Color("#43AD8B"),  # 1: Trúc Cơ — Burnished Brass & Emerald-Jade
-	Color("#E8A838"),  # 2: Kết Đan — Imperial Gold & Cinnabar-Amber
+	Color("#C8B598"),  # 0: Luyện Khí — Warm Parchment-Bronze (>2.3:1 luminance separation vs Tier 1 under deuteranopia)
+	Color("#2E8B6E"),  # 1: Trúc Cơ — Deep Emerald-Jade (distinct luminance vs Tier 2 under deuteranopia)
+	Color("#E8B848"),  # 2: Kết Đan — Luminous Imperial Gold
 	Color("#5588F5"),  # 3: Nguyên Anh — Celestial Gold & Royal Lapis-Sapphire
-	Color("#E8C96A"),  # 4: Hóa Thần — Sovereign Astral Gold & Amethyst Crown
+	Color("#C9A4FF"),  # 4: Hóa Thần — Luminous Royal Amethyst-Violet
 ]
 
 const REALM_FRAME_APERTURES: Array[Vector4] = [
 	Vector4(0.05, 0.04, 0.95, 0.96),  # 0: Luyện Khí
 	Vector4(0.07, 0.05, 0.93, 0.94),  # 1: Trúc Cơ
 	Vector4(0.09, 0.09, 0.91, 0.93),  # 2: Kết Đan
-	Vector4(0.09, 0.11, 0.91, 0.91),  # 3: Nguyên Anh
+	Vector4(0.09, 0.105, 0.91, 0.93),  # 3: Nguyên Anh
 	Vector4(0.08, 0.15, 0.92, 0.92),  # 4: Hóa Thần
 ]
 
+const _SQUARE_MAX_DIM: int = 192
+const _SQUARES_CACHE_CAP: int = 128
+
 static var _round: Shader = null
-static var _squares: Dictionary = {}  # texture resource path (or id) -> its square crop
+static var _round_mats: Dictionary = {}  # "<norm_realm>:<0|1>" -> shared ShaderMaterial
+static var _squares: Dictionary = {}  # texture resource path (or id) -> its bounded square crop
+static var _squares_order: Array[String] = []  # FIFO eviction queue for _squares
 static var _scrim_tex: GradientTexture2D = null
 static var _dao_way_icons_script: GDScript = null
 
@@ -376,16 +381,25 @@ static func _is_portrait_overlay_child(node: Node, overlay_name: String) -> bool
 
 ## Attaches or updates a realm-tiered portrait frame overlay (`frame_portrait_realm_0..4`, falling back to
 ## `frame_portrait_hero`) on [param host] with [constant Control.MOUSE_FILTER_IGNORE] and full-rect anchors.
-## For non-[Button] hosts when [param realm_index] >= 0, clips portrait content strictly inside the frame's
-## measured inner transparent aperture ([method realm_frame_aperture]) and clears the outer rectangular panel
-## background so irregular crowns, wings, and tassels float cleanly without square bleed.
-## Records `realm_frame_index` metadata on [param host] when [param realm_index] >= 0.
+## Resolves the frame texture and inner aperture as a pair: when [param realm_index] < 0 or the texture resolves to
+## `frame_portrait_hero`, applies the generic hero aperture (`REALM_FRAME_APERTURES[0]`), updates any existing
+## `PortraitApertureClip` anchors in place, and clears stale `realm_frame_index` metadata.
+## For non-[Button] hosts, clips portrait content strictly inside the measured inner transparent aperture and clears
+## the outer rectangular panel background so irregular crowns, wings, and tassels float cleanly without square bleed.
+## When [param faded] is true, applies a uniform deceased desaturation/fade tint to both `PortraitApertureClip` and
+## the frame overlay (resetting to [constant Color.WHITE] when false).
 static func attach_realm_portrait_frame(
-	host: Control, realm_index: int = -1, overlay_name: String = "PortraitHeroFrameOverlay"
+	host: Control,
+	realm_index: int = -1,
+	overlay_name: String = "PortraitHeroFrameOverlay",
+	faded: bool = false
 ) -> TextureRect:
 	if host == null:
 		return null
+	var hero_tex: Texture2D = UiSymbols.ornament_tex("frame_portrait_hero")
 	var tex: Texture2D = UiSymbols.portrait_frame_for_realm(realm_index)
+	var is_generic_hero: bool = (realm_index < 0) or (tex == null) or (hero_tex != null and tex == hero_tex)
+	var ap: Vector4 = REALM_FRAME_APERTURES[0] if is_generic_hero else realm_frame_aperture(realm_index)
 	var ov: TextureRect = host.get_node_or_null(overlay_name) as TextureRect
 	if ov == null:
 		ov = TextureRect.new()
@@ -399,8 +413,8 @@ static func attach_realm_portrait_frame(
 		host.add_child(ov)
 	ov.texture = tex
 	ov.visible = (tex != null)
-	if tex != null and realm_index >= 0 and not (host is Button):
-		var ap: Vector4 = realm_frame_aperture(realm_index)
+	var ap_clip: Control = null
+	if tex != null and not (host is Button):
 		if host is PanelContainer:
 			if host.custom_minimum_size == Vector2.ZERO:
 				host.custom_minimum_size = host.get_combined_minimum_size()
@@ -420,7 +434,7 @@ static func attach_realm_portrait_frame(
 			ap_host.offset_bottom = 0.0
 			host.add_child(ap_host)
 			host.move_child(ap_host, 0)
-		var ap_clip: Control = ap_host.get_node_or_null("PortraitApertureClip") as Control
+		ap_clip = ap_host.get_node_or_null("PortraitApertureClip") as Control
 		if ap_clip == null:
 			ap_clip = Control.new()
 			ap_clip.name = "PortraitApertureClip"
@@ -464,13 +478,32 @@ static func attach_realm_portrait_frame(
 			ch.offset_top = 0.0
 			ch.offset_right = 0.0
 			ch.offset_bottom = 0.0
+	else:
+		var existing_host: Control = host.get_node_or_null("PortraitApertureHost") as Control
+		if existing_host != null:
+			ap_clip = existing_host.get_node_or_null("PortraitApertureClip") as Control
+			if ap_clip != null:
+				ap_clip.anchor_left = ap.x
+				ap_clip.anchor_top = ap.y
+				ap_clip.anchor_right = ap.z
+				ap_clip.anchor_bottom = ap.w
+				ap_clip.offset_left = 0.0
+				ap_clip.offset_top = 0.0
+				ap_clip.offset_right = 0.0
+				ap_clip.offset_bottom = 0.0
+	var fade_col: Color = Color(0.72, 0.68, 0.65, 0.72) if faded else Color.WHITE
+	ov.modulate = fade_col
+	if ap_clip != null:
+		ap_clip.modulate = fade_col
 	host.move_child(ov, host.get_child_count() - 1)
 	if tex != null:
 		var old_corners: Node = host.find_child("CornerFlourishes", false, false)
 		if old_corners is Control:
 			(old_corners as Control).visible = false
-	if realm_index >= 0:
+	if not is_generic_hero:
 		host.set_meta("realm_frame_index", clampi(realm_index, 0, 4))
+	elif host.has_meta("realm_frame_index"):
+		host.remove_meta("realm_frame_index")
 	return ov
 
 
@@ -506,12 +539,17 @@ void fragment() {
 	float band = smoothstep(0.43, 0.45, d) * edge;
 	COLOR = vec4(mix(c.rgb, ring.rgb, band), edge);
 }"""
-	var m := ShaderMaterial.new()
-	m.shader = _round
-	m.set_shader_parameter("fade", 0.6 if faded else 0.0)
-	if realm_index >= 0:
-		m.set_shader_parameter("ring", realm_ring_color(realm_index))
-		r.set_meta("realm_ring_index", clampi(realm_index, 0, 4))
+	var norm_realm: int = clampi(realm_index, 0, REALM_RING_COLORS.size() - 1) if realm_index >= 0 else -1
+	var mat_key: String = "%d:%d" % [norm_realm, 1 if faded else 0]
+	var m: ShaderMaterial = _round_mats.get(mat_key, null) as ShaderMaterial
+	if m == null:
+		m = ShaderMaterial.new()
+		m.shader = _round
+		m.set_shader_parameter("fade", 0.6 if faded else 0.0)
+		m.set_shader_parameter("ring", realm_ring_color(norm_realm))
+		_round_mats[mat_key] = m
+	if norm_realm >= 0:
+		r.set_meta("realm_ring_index", norm_realm)
 	r.material = m
 	return r
 
@@ -527,9 +565,16 @@ static func _square(t: Texture2D) -> Texture2D:
 		if img.is_compressed():
 			img.decompress()
 		var w: int = img.get_width()
-		var sq: Image = img.get_region(Rect2i(0, int(img.get_height() * 0.06), w, w))
+		var y_off: int = clampi(int(img.get_height() * 0.06), 0, maxi(0, img.get_height() - w))
+		var sq: Image = img.get_region(Rect2i(0, y_off, w, w))
+		if sq.get_width() > _SQUARE_MAX_DIM or sq.get_height() > _SQUARE_MAX_DIM:
+			sq.resize(_SQUARE_MAX_DIM, _SQUARE_MAX_DIM, Image.INTERPOLATE_LANCZOS)
 		sq.generate_mipmaps()
+		while _squares.size() >= _SQUARES_CACHE_CAP:
+			var oldest: Variant = _squares_order.pop_front() if not _squares_order.is_empty() else _squares.keys()[0]
+			_squares.erase(oldest)
 		_squares[key] = ImageTexture.create_from_image(sq)
+		_squares_order.append(key)
 	return _squares[key]
 
 
@@ -1043,7 +1088,8 @@ static func brass_section_header(
 
 
 ## Builds an R-6 responsive stat/KPI [GridContainer] whose column count obeys `min_tile_w` (`>= 96 px` floor, default
-## `115 px`) and auto-folds 4-item strips cleanly to `2×2` when [param available_w] falls below `4 × min_tile_w`.
+## `115 px`) plus inter-column separation (`6 px`), auto-folding 4-item strips cleanly to `2×2` when [param available_w]
+## falls below `480 px` or would resolve to 3 columns.
 ## Each entry in [param items] is a [Dictionary] with `label`, `value`, optional `icon` (Texture2D or res:// / UiSymbols
 ## id), `sym_id`/`icon_id`, `note`, `value_color`, `tip`, `name`, and `a11y`. Tiles stay compact (`46 px`) with zero
 ## mid-word ellipsis clipping.
@@ -1051,16 +1097,17 @@ static func responsive_stat_grid(
 	parent: Control, items: Array, available_w: float = 460.0, min_tile_w: float = 115.0, max_cols: int = 4
 ) -> GridContainer:
 	var safe_min_w: float = maxf(min_tile_w, 96.0)
-	var cols: int = clampi(int(floor(available_w / safe_min_w)), 1, maxi(1, max_cols))
+	var h_gap: float = 6.0
+	var cols: int = clampi(int(floor((available_w + h_gap) / (safe_min_w + h_gap))), 1, maxi(1, max_cols))
 	if not items.is_empty():
 		cols = mini(cols, items.size())
-		if items.size() == 4 and cols == 3:
-			cols = 2
+		if items.size() == 4 and (cols == 3 or available_w < 480.0):
+			cols = mini(cols, 2)
 	var g := GridContainer.new()
 	g.name = "ResponsiveStatGrid"
 	g.columns = cols
-	g.add_theme_constant_override(&"h_separation", 6)
-	g.add_theme_constant_override(&"v_separation", 6)
+	g.add_theme_constant_override(&"h_separation", int(h_gap))
+	g.add_theme_constant_override(&"v_separation", int(h_gap))
 	g.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if parent != null:
 		parent.add_child(g)

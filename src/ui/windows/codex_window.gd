@@ -42,6 +42,7 @@ var _entry_rows: Array = []  # [[Control, folded_search_text]]
 
 static var _named_beast_portraits: Dictionary = {}
 static var _named_beast_portraits_loaded: bool = false
+static var _raw_history_re: RegEx = null
 
 
 ## Window kind identifier for WindowHost routing (`"codex"`).
@@ -516,6 +517,16 @@ func _build_knowledge_entries(parent: Control, book_data: Dictionary) -> void:
 		var resolved: Dictionary = _localize_knowledge_entry(bid, e)
 		var title: String = str(resolved.get("title", str(e.get("title", eid))))
 		var desc: String = str(resolved.get("desc", str(e.get("desc", ""))))
+		if bid == Codex.BOOK_HISTORY:
+			if title == eid or _looks_like_raw_history_id(title):
+				var fallback_hdg: String = _t("ui.news.bi_su_co_ai")
+				title = (
+					_t("ui.codex.history.entry_title", {"id": fallback_hdg, "year": int(e.get("event_year", 0))})
+					if e.has("event_year")
+					else fallback_hdg
+				)
+			if desc == eid or _looks_like_raw_history_id(desc):
+				desc = ""
 		var entry_effect_txt: String = str(e.get("effect", "")).strip_edges()
 		if entry_effect_txt == book_effect_raw or entry_effect_txt == book_effect_resolved:
 			entry_effect_txt = ""
@@ -545,8 +556,8 @@ func _build_knowledge_entries(parent: Control, book_data: Dictionary) -> void:
 		card.set_meta(&"entry_level", lv)
 		title_lbl.name = "EntryTitle"
 		col.add_theme_constant_override(&"separation", 2 if compact else 3)
-		# Visual ink-wash distinction: faint ink for seen, full ink for known (GDD Visual/Audio, AC-CK-19).
-		# Seen cards keep 0.65 alpha on card chrome while deepening text ink to SEEN_INK so title & body stay >= 4.5:1 AA.
+		# Visual ink-wash distinction: faint paper/art wash for seen, full ink for known (GDD Visual/Audio, AC-CK-19).
+		# Keep card.modulate & state badge 100% opaque (Color.WHITE) so Seen badge stays >= 4.5:1 AA (R-1 / Codex P2-02).
 		var card_sb := Illustrated.recess(
 			Illustrated.PAPER if is_known else Illustrated.PAPER_TILE,
 			Illustrated.BRASS if is_known else Illustrated.BRASS_DIM,
@@ -560,13 +571,20 @@ func _build_knowledge_entries(parent: Control, book_data: Dictionary) -> void:
 		card_sb.content_margin_bottom = 4.0 if compact else 6.0
 		card_sb.border_width_bottom = 2
 		card.add_theme_stylebox_override(&"panel", card_sb)
-		card.modulate = Color(1.0, 1.0, 1.0, known_alpha if is_known else seen_alpha)
+		card.modulate = Color(1.0, 1.0, 1.0, known_alpha)
+		card.self_modulate = Color(1.0, 1.0, 1.0, known_alpha if is_known else seen_alpha)
 		var entry_text_ink: Color = Illustrated.INK if is_known else SEEN_INK
 		if not is_known:
+			if icon_rect != null:
+				icon_rect.modulate = Color(1.0, 1.0, 1.0, 0.72)
+			if icon_sock != null:
+				icon_sock.self_modulate = Color(1.0, 1.0, 1.0, 0.78)
 			title_lbl.add_theme_color_override(&"font_color", SEEN_INK)
 			var desc_lbl: Label = col.get_node_or_null("BodyLabel") as Label
 			if desc_lbl != null:
 				desc_lbl.add_theme_color_override(&"font_color", SEEN_INK)
+		if badge_panel != null:
+			badge_panel.modulate = Color.WHITE
 		var badge: Label = _decorate_state_pill_with_seal(
 			badge_panel,
 			UiSymbols.ornament_texture("seal_jade" if is_known else "seal_vermilion"),
@@ -648,6 +666,16 @@ func _build_knowledge_entries(parent: Control, book_data: Dictionary) -> void:
 		_entry_rows.append([card, TextNorm.fold(title + " " + desc + " " + lv + " " + search_extra)])
 
 
+static func _looks_like_raw_history_id(s: String) -> bool:
+	var t: String = s.strip_edges()
+	if t == "":
+		return true
+	if _raw_history_re == null:
+		_raw_history_re = RegEx.new()
+		_raw_history_re.compile("^[A-Z][A-Za-z0-9]*-[a-z0-9_]+-\\d+$|^chron_\\d+$")
+	return _raw_history_re.search(t) != null
+
+
 func _localize_knowledge_entry(bid: String, e: Dictionary) -> Dictionary:
 	var eid: String = str(e.get("id", ""))
 	var title: String = str(e.get("title", eid))
@@ -657,11 +685,23 @@ func _localize_knowledge_entry(bid: String, e: Dictionary) -> Dictionary:
 		return {"title": title, "desc": desc}
 	match bid:
 		Codex.BOOK_HISTORY:
+			var ov_title: String = l.resolve_optional_data("world_history", eid, "title").strip_edges()
+			var heading: String = ""
+			if ov_title != "" and not ov_title.begins_with("[MISSING:") and not _looks_like_raw_history_id(ov_title):
+				heading = ov_title
+			elif title != "" and title != eid and not _looks_like_raw_history_id(title):
+				heading = title
+			else:
+				heading = _t("ui.news.bi_su_co_ai")
 			if e.has("event_year"):
-				title = _t("ui.codex.history.entry_title", {"id": eid, "year": int(e.get("event_year", 0))})
-				var hist_txt: String = l.resolve_data("world_history", eid, "text", e, "vi")
-				if not hist_txt.begins_with("[MISSING:"):
-					desc = hist_txt
+				title = _t("ui.codex.history.entry_title", {"id": heading, "year": int(e.get("event_year", 0))})
+			else:
+				title = heading
+			var hist_txt: String = l.resolve_data("world_history", eid, "text", e, "vi")
+			if not hist_txt.begins_with("[MISSING:") and not _looks_like_raw_history_id(hist_txt):
+				desc = hist_txt
+			elif desc == eid or _looks_like_raw_history_id(desc):
+				desc = ""
 		Codex.BOOK_RECIPES:
 			if eid.begins_with("phu_bao_t") or e.has("pb_tier"):
 				var pb_tier: int = int(e.get("pb_tier", eid.substr(9).to_int()))
@@ -878,9 +918,10 @@ func _resolve_entry_lore(book_id: String, entry_id: String) -> String:
 
 
 func _append_secret_candidates(col: VBoxContainer, eid: String, is_known: bool, e: Dictionary) -> String:
+	var meta_fs: int = 12 if compact else 13
 	var cbox := _UI.vbox(col, 2, "Candidates_" + eid)
 	if not is_known:
-		var rum := _UI.wlbl(cbox, _t("ui.codex.heard_in_rumour_enter_this_hidden_place_to_r"), 0, SEEN_INK)
+		var rum := _UI.wlbl(cbox, _t("ui.codex.heard_in_rumour_enter_this_hidden_place_to_r"), meta_fs, SEEN_INK)
 		return rum.text
 
 	# AC-CK-14: display ONLY authored candidate regions and candidate sites as rumours, never the rolled site.
@@ -888,31 +929,42 @@ func _append_secret_candidates(col: VBoxContainer, eid: String, is_known: bool, 
 	for r in Array(e.get("candidate_regions", [])):
 		if r is Dictionary:
 			var rn: String = str(r.get("region_name", ""))
-			reg_names.append(rn if rn != "" else _t("ui.codex.region_n", {"p0": int(r.get("region_id", 0))}))
+			var r_disp: String = rn if rn != "" else _t("ui.codex.region_n", {"p0": int(r.get("region_id", 0))})
+			if not reg_names.has(r_disp):
+				reg_names.append(r_disp)
 	var site_parts: PackedStringArray = PackedStringArray()
+	var has_regions_line: bool = not reg_names.is_empty()
 	for c in Array(e.get("candidates", [])):
 		if c is Dictionary:
 			var rn: String = str(c.get("region_name", ""))
 			var tile: Array = Array(c.get("tile", []))
 			var coord: String = "(%d, %d)" % [int(tile[0]), int(tile[1])] if tile.size() >= 2 else ""
-			site_parts.append(
-				"%s %s" % [rn if rn != "" else _t("ui.codex.region_n", {"p0": int(c.get("region_id", 0))}), coord]
-			)
+			if has_regions_line:
+				if coord != "":
+					site_parts.append(coord)
+			else:
+				var rlabel: String = rn if rn != "" else _t("ui.codex.region_n", {"p0": int(c.get("region_id", 0))})
+				site_parts.append(("%s %s" % [rlabel, coord]) if coord != "" else rlabel)
 	var head_l := _UI.wlbl(
 		cbox,
 		_t(
 			"ui.codex.candidate_regions_rumours_actual_site_varies",
 			{"p0": ", ".join(reg_names) if not reg_names.is_empty() else _t("ui.codex.none_listed")}
 		),
-		0,
-		null,
+		meta_fs,
+		Color(Illustrated.INK, 0.88),
 		&"RowLabel",
 		"CandidateRegions_" + eid
 	)
 	var sites_text: String = ""
 	if not site_parts.is_empty():
 		var sl := _UI.wlbl(
-			cbox, _t("ui.codex.candidate_sites", {"p0": " · ".join(site_parts)}), 0, null, &"", "CandidateSites_" + eid
+			cbox,
+			_t("ui.codex.candidate_sites", {"p0": " · ".join(site_parts)}),
+			meta_fs,
+			Color(Illustrated.INK, 0.88),
+			&"RowLabel",
+			"CandidateSites_" + eid
 		)
 		sites_text = sl.text
 	return head_l.text + " " + sites_text
@@ -1478,11 +1530,18 @@ func _build_achievement_card(
 	card_sb.content_margin_bottom = 5.0 if compact else 6.0
 	card_sb.border_width_bottom = 2
 	card.add_theme_stylebox_override(&"panel", card_sb)
-	card.modulate = Color(1.0, 1.0, 1.0, known_alpha if is_earned else seen_alpha)
+	card.modulate = Color(1.0, 1.0, 1.0, known_alpha)
+	card.self_modulate = Color(1.0, 1.0, 1.0, known_alpha if is_earned else seen_alpha)
 	if not is_earned:
+		if icon_rect != null:
+			icon_rect.modulate = Color(1.0, 1.0, 1.0, 0.72)
+		if sock != null:
+			sock.self_modulate = Color(1.0, 1.0, 1.0, 0.78)
 		title_lbl.add_theme_color_override(&"font_color", SEEN_INK)
 		if body_lbl_node is Label:
 			(body_lbl_node as Label).add_theme_color_override(&"font_color", SEEN_INK)
+	if badge_panel != null:
+		badge_panel.modulate = Color.WHITE
 	var status_l: Label = _decorate_state_pill_with_seal(
 		badge_panel,
 		UiSymbols.ornament_texture("seal_jade" if is_earned else "seal_vermilion"),
@@ -2029,17 +2088,11 @@ func _book_count_summary(bid: String, seen_n: int, known_n: int, total_n: int, e
 func _on_search(text: String) -> void:
 	var q: String = TextNorm.fold(text.strip_edges())
 	var hit: int = 0
-	var seen_alpha: float = float(Dictionary(cfg.get("codex", {})).get("seen_alpha", SEEN_INK_ALPHA))
 	var known_alpha: float = float(Dictionary(cfg.get("codex", {})).get("known_alpha", KNOWN_INK_ALPHA))
 	for r in _entry_rows:
 		var ctrl: Control = r[0] as Control
 		var m: bool = q == "" or str(r[1]).contains(q)
-		var base_a: float = (
-			known_alpha
-			if str(ctrl.get_meta(&"entry_level", CodexStore.LEVEL_KNOWN)) == CodexStore.LEVEL_KNOWN
-			else seen_alpha
-		)
-		ctrl.modulate.a = base_a if m else (base_a * 0.35)
+		ctrl.modulate.a = known_alpha if m else (known_alpha * 0.35)
 		hit += 1 if m else 0
 	_count.text = "" if q == "" else _t("ui.codex.matches", {"p0": hit})
 	_count.visible = _count.text != ""

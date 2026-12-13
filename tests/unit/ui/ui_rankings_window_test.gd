@@ -357,13 +357,15 @@ func test_live_rankings_rows_and_window_medallions_have_zero_placeholders() -> v
 		assert_eq(ph_hits, [], "RankingsWindow has 0 PLACEHOLDER portrait medallions (compact=%s)" % str(is_cmp))
 		var live_podium_frames: Array[Node] = w.body.find_children("PodiumPortraitFrame", "PanelContainer", true, false)
 		var live_row_frames: Array[Node] = w.body.find_children("RowPortraitFrame", "PanelContainer", true, false)
-		assert_true(live_row_frames.size() >= 1, "live RankingsWindow renders RowPortraitFrame controls (compact=%s)" % str(is_cmp))
+		var live_row_medals: Array[Node] = w.body.find_children("RowPortraitMedallion", "TextureRect", true, false)
+		assert_eq(live_row_frames.size(), 0, "table rows use circular medallions instead of 6-node RowPortraitFrame (compact=%s)" % str(is_cmp))
+		assert_true(live_row_medals.size() >= 1, "live RankingsWindow renders RowPortraitMedallion controls (compact=%s)" % str(is_cmp))
 		for pf_node in live_podium_frames:
 			assert_eq(int(pf_node.get_meta("realm_frame_index", -1)), s.player.realm_index,
 				"live PodiumPortraitFrame realm_frame_index matches player's realm board (compact=%s)" % str(is_cmp))
-		for rf_node in live_row_frames:
-			assert_eq(int(rf_node.get_meta("realm_frame_index", -1)), s.player.realm_index,
-				"live RowPortraitFrame realm_frame_index matches player's realm board (compact=%s)" % str(is_cmp))
+		for med_node in live_row_medals:
+			assert_eq(int(med_node.get_meta("realm_ring_index", -1)), s.player.realm_index,
+				"live RowPortraitMedallion realm_ring_index matches player's realm board (compact=%s)" % str(is_cmp))
 	s.shutdown()
 
 
@@ -398,10 +400,11 @@ func test_podium_and_row_portrait_frames_match_cultivator_realm() -> void:
 		var exp_pod_px: float = 44.0 if is_cmp else 52.0
 		var exp_pod_sz := Vector2(exp_pod_px, roundf(exp_pod_px * 1.22))
 		var exp_row_px: float = 30.0 if is_cmp else 36.0
-		var exp_row_sz := Vector2(exp_row_px, roundf(exp_row_px * 1.26))
+		var exp_row_sz := Vector2(exp_row_px, exp_row_px)
 		for i in 3:
 			var card: Control = _find(w, "%s%d" % [card_prefix, i + 1]) as Control
 			assert_true(card != null, "podium card %d exists (compact=%s)" % [i + 1, str(is_cmp)])
+			assert_eq(card.focus_mode, Control.FOCUS_ALL, "podium card %d is keyboard-focusable (compact=%s)" % [i + 1, str(is_cmp)])
 			var pf: PanelContainer = card.find_child("PodiumPortraitFrame", true, false) as PanelContainer
 			assert_true(pf != null, "podium card %d has PodiumPortraitFrame (compact=%s)" % [i + 1, str(is_cmp)])
 			assert_eq(pf.custom_minimum_size, exp_pod_sz, "PodiumPortraitFrame matches 3:4 size (compact=%s)" % str(is_cmp))
@@ -412,14 +415,14 @@ func test_podium_and_row_portrait_frames_match_cultivator_realm() -> void:
 		for i in 4:
 			var row_ctl: Control = w.row_of_rank(i + 1)
 			assert_true(row_ctl != null, "row %d shown (compact=%s)" % [i + 1, str(is_cmp)])
-			var rf: PanelContainer = row_ctl.get_child(1) as PanelContainer
-			assert_true(rf != null and rf.name == "RowPortraitFrame",
-				"row %d child 1 is RowPortraitFrame (compact=%s)" % [i + 1, str(is_cmp)])
-			assert_eq(rf.custom_minimum_size, exp_row_sz, "RowPortraitFrame matches medal column 3:4 size (compact=%s)" % str(is_cmp))
-			assert_eq(int(rf.get_meta("realm_frame_index", -1)), expected_realms[i],
-				"RowPortraitFrame #%d realm_frame_index matches cultivator realm (compact=%s)" % [i + 1, str(is_cmp)])
-			var rov: TextureRect = rf.get_node_or_null("PortraitHeroFrameOverlay") as TextureRect
-			assert_true(rov != null and rov.visible, "RowPortraitFrame #%d attaches visible realm overlay" % (i + 1))
+			var med: TextureRect = row_ctl.get_child(1) as TextureRect
+			assert_true(med != null and med.name == "RowPortraitMedallion",
+				"row %d child 1 is RowPortraitMedallion (compact=%s)" % [i + 1, str(is_cmp)])
+			assert_eq(med.custom_minimum_size, exp_row_sz, "RowPortraitMedallion matches square medal size (compact=%s)" % str(is_cmp))
+			assert_eq(int(med.get_meta("realm_ring_index", -1)), expected_realms[i],
+				"RowPortraitMedallion #%d realm_ring_index matches cultivator realm (compact=%s)" % [i + 1, str(is_cmp)])
+			assert_eq(row_ctl.find_children("RowPortraitFrame", "PanelContainer", true, false).size(), 0,
+				"row %d does not nest 6-node RowPortraitFrame (compact=%s)" % [i + 1, str(is_cmp)])
 
 	var fallback_rows: Array = []
 	for i in 3:
@@ -433,9 +436,355 @@ func test_podium_and_row_portrait_frames_match_cultivator_realm() -> void:
 		"rows": fallback_rows, "last_batch": {"panels": 1, "queued": 1, "panel_fights": 6, "pair_fights": 2}
 	})
 	var fb_pf: PanelContainer = (_find(fallback_w, "Podium_1") as Control).find_child("PodiumPortraitFrame", true, false) as PanelContainer
-	var fb_rf: PanelContainer = fallback_w.row_of_rank(1).get_child(1) as PanelContainer
+	var fb_med: TextureRect = fallback_w.row_of_rank(1).get_child(1) as TextureRect
 	assert_eq(int(fb_pf.get_meta("realm_frame_index", -1)), 2, "PodiumPortraitFrame falls back to view.which realm index")
-	assert_eq(int(fb_rf.get_meta("realm_frame_index", -1)), 2, "RowPortraitFrame falls back to view.which realm index")
+	assert_eq(int(fb_med.get_meta("realm_ring_index", -1)), 2, "RowPortraitMedallion falls back to view.which realm index")
+
+
+func test_compact_top_720p_no_realm_col_stale_power_podium_dedupe_jump_and_pagination() -> void:
+	var rows: Array = []
+	for i in 75:
+		var rk: int = i + 1
+		var is_ht: bool = (rk % 2 == 1)
+		var is_me: bool = (rk == 55)
+		var rname: String = (
+			"Thái Thanh Đạo Tổ Trường Sinh Chân Quân" if rk == 1 else
+			("Nam Cung Uyển Đạo Quân Băng Tuyết Tiên Tử" if rk == 2 else
+			("Hàn Lập Đạo Hữu Thanh Trúc Phong Vân" if rk == 3 else
+			("Lâm Phong Đạo Nhân" if is_me else "Đạo Tu Sĩ Thứ %d" % rk)))
+		)
+		var pwr: float = (
+			15300000.0 if rk == 1 else
+			(11900000.0 if rk == 2 else
+			(331000.0 if rk == 3 else (42500.0 if is_me else float(250000 - rk * 1000))))
+		)
+		rows.append({
+			"rank": rk,
+			"id": "me_55" if is_me else "top_%d" % rk,
+			"name": rname,
+			"sect": "Côn Lôn Tiên Tông" if is_ht else "Lạc Vân Tông",
+			"stage": "Hóa Thần Trung kỳ" if is_ht else "Nguyên Anh Đại viên mãn",
+			"realm": "Hóa Thần" if is_ht else "Nguyên Anh",
+			"realm_index": 4 if is_ht else 3,
+			"rating": 6000.0 - float(rk) * 10.0,
+			"base": 5900.0 - float(rk) * 10.0,
+			"offset": 100.0,
+			"power": pwr,
+			"state": "stale" if rk == 2 else "rated",
+			"move": 3 if rk == 1 else (-1 if rk == 3 else 0),
+			"has_prev": rk != 2,
+			"new": rk == 2,
+			"n": 12 if rk == 1 else 6,
+			"age": 420.0 if is_ht else 210.0,
+			"you": is_me,
+		})
+	var top_v: Dictionary = {
+		"on": true,
+		"which": "top",
+		"title": "Vấn Đỉnh Bảng",
+		"total": 75,
+		"player_rank": 55,
+		"player_realm": 4,
+		"rows": rows,
+		"last_batch": {"panels": 6, "queued": 8, "panel_fights": 48, "pair_fights": 16},
+	}
+	var w: RankingsWindow = auto_free(RankingsWindow.new())
+	w.cfg = CFG
+	w.realm_names = REALMS
+	w.compact = true
+	add_child(w)
+	w.show_view(top_v, "", false)
+
+	# (a) Compact Vấn Đỉnh Bảng drops redundant Realm text column while keeping Change and Fights visible.
+	var head: HBoxContainer = _find(w, "ColumnHead") as HBoxContainer
+	var heads: Array[String] = []
+	for ch in head.get_children():
+		heads.append((ch as Label).text)
+	assert_false(heads.has("Realm"), "compact Vấn Đỉnh Bảng drops redundant Realm column: %s" % str(heads))
+	assert_true(heads.has("Stage") and heads.has("Power") and heads.has("Change") and heads.has("Fights"),
+		"compact Vấn Đỉnh Bảng keeps Stage, Power, Change, Fights: %s" % str(heads))
+	assert_eq(head.get_child_count(), 7)
+
+	# (b) Single-line clipping, compact power formatting, stale ink + tooltip/a11y fidelity, and Stage realm crest.
+	var r1: HBoxContainer = w.row_of_rank(1) as HBoxContainer
+	var r2: HBoxContainer = w.row_of_rank(2) as HBoxContainer
+	var r3: HBoxContainer = w.row_of_rank(3) as HBoxContainer
+	assert_eq(r1.get_child_count(), 7)
+	var name_btn1: Button = r1.get_child(2) as Button
+	assert_true(name_btn1 != null and name_btn1.clip_text and name_btn1.text_overrun_behavior == TextServer.OVERRUN_TRIM_ELLIPSIS,
+		"Name cell clips with ellipsis to prevent row drift")
+	for col_i in [3, 4, 5, 6]:
+		var cell_lbl: Label = r1.get_child(col_i) as Label
+		assert_true(cell_lbl != null and cell_lbl.visible, "column %d label exists and stays visible" % col_i)
+		assert_true(cell_lbl.clip_text and cell_lbl.text_overrun_behavior == TextServer.OVERRUN_TRIM_ELLIPSIS,
+			"compact column %d clips cleanly" % col_i)
+		assert_eq(cell_lbl.autowrap_mode, TextServer.AUTOWRAP_OFF, "compact column %d never multi-line wraps" % col_i)
+	var stage_lbl1: Label = r1.get_child(3) as Label
+	assert_true(stage_lbl1.find_children("*", "TextureRect", true, false).size() >= 1,
+		"compact Vấn Đỉnh Bảng embeds 16px realm crest directly in Stage cell")
+	var pwr1: Label = r1.get_child(4) as Label
+	var pwr2: Label = r2.get_child(4) as Label
+	var pwr3: Label = r3.get_child(4) as Label
+	assert_eq(pwr1.text, "15.3M", "compact 8-digit power formats as 15.3M")
+	assert_eq(pwr2.text, "11.9M", "compact stale power omits wide ' (stale)' suffix")
+	assert_eq(pwr2.get_theme_color(&"font_color"), RankingsWindow.STALE_INK, "compact stale power uses muted umber ink")
+	assert_eq(pwr3.text, "331k", "compact 6-digit power formats as 331k")
+	assert_true(r2.accessibility_name.contains("11,900,000") and r2.accessibility_name.contains("stale"),
+		"row accessibility_name retains full power and stale wording: %s" % r2.accessibility_name)
+	var r1_tip: Dictionary = Dictionary(r1.get_meta(TooltipLayer.META, {}))
+	var r2_tip: Dictionary = Dictionary(r2.get_meta(TooltipLayer.META, {}))
+	assert_true(str(r1_tip.get("fact", "")).contains("Hóa Thần Trung kỳ"),
+		"row tooltip fact text includes full stage string: %s" % str(r1_tip))
+	assert_true(str(r2_tip.get("fact", "")).contains("11,900,000") and str(r2_tip.get("fact", "")).contains("stale") and str(r2_tip.get("fact", "")).contains("Nguyên Anh Đại viên mãn"),
+		"row tooltip retains full stage, full power and stale wording: %s" % str(r2_tip))
+	# Table rows expose a single keyboard focus stop (row FOCUS_ALL, inner NameLink FOCUS_NONE)
+	for chk_row in [r1, r2, r3]:
+		assert_eq((chk_row as Control).focus_mode, Control.FOCUS_ALL, "table row is focusable")
+		var nl_chk: Button = (chk_row as Control).find_child("NameLink", true, false) as Button
+		assert_true(nl_chk != null and nl_chk.focus_mode == Control.FOCUS_NONE,
+			"inner NameLink uses FOCUS_NONE so each row is a single focus stop")
+	var cw: Dictionary = w._col_widths()
+	var fixed_compact: int = int(cw.rank) + int(cw.medal) + int(cw.stage) + int(cw.power) + int(cw.change) + int(cw.fights) + int(cw.sep) * 6
+	assert_true(fixed_compact <= 520, "compact fixed columns (%d px) leave ample width for Name inside 720p inset" % fixed_compact)
+
+	# (c) Podium subtitle deduplicates 'Hóa Thần · Hóa Thần' and keeps initial scroll at y = 0.
+	var p1: Control = _find(w, "TopThreeCard_1") as Control
+	assert_true(p1 != null and p1.focus_mode == Control.FOCUS_ALL, "compact podium card exists and is focusable")
+	var p1_labels: PackedStringArray = []
+	for l in p1.find_children("*", "Label", true, false):
+		p1_labels.append((l as Label).text)
+	var p1_joined: String = "\n".join(p1_labels)
+	assert_false(p1_joined.contains("Hóa Thần · Hóa Thần"), "podium subtitle does not duplicate realm prefix: %s" % p1_joined)
+	assert_true(p1_joined.contains("Hóa Thần Trung kỳ"), "podium subtitle retains stage text: %s" % p1_joined)
+	assert_eq(w.first_focus(), w._search, "initial focus targets sticky search so podium stays scrolled at top")
+	assert_eq(w.scroll.scroll_vertical, 0, "initial open keeps scroll at y = 0 even when player is rank 55")
+
+	# (d) Jump to me clears an active non-matching search filter and focuses the player row.
+	w._search.text = "zzz_nobody_matches"
+	w._on_search(w._search.text)
+	assert_true(w.row_of_rank(55) == null, "player row hidden while non-matching search filter is active")
+	(_find(w, "JumpToMe") as Button).pressed.emit()
+	assert_eq(w._search.text, "", "Jump to me clears blocking search filter")
+	assert_true(w.row_of_rank(55) != null, "Jump to me restores player row")
+	assert_true(w.row_of_rank(55).has_focus(), "Jump to me focuses restored player row")
+
+	# (e) Self-name link emits open_requested('person', pid, '') instead of being dead.
+	var opened: Array = []
+	w.open_requested.connect(func(k: String, sub: String, sect: String): opened.append([k, sub, sect]))
+	var self_link: Button = w.row_of_rank(55).find_child("NameLink", true, false) as Button
+	assert_true(self_link != null, "player row has NameLink button")
+	self_link.pressed.emit()
+	assert_eq(opened, [["person", "me_55", ""]], "player self-name link opens Character sheet")
+
+	# (f) Search pagination appends rows incrementally without destroying earlier rows, queues focus on first newly
+	# revealed row, preserves single-focus-stop semantics, and hides Show more once all matches are shown.
+	w._search.text = "dao"
+	w._on_search(w._search.text)
+	assert_true(w._count.text.contains("75"), "search match header preserves total count (75): %s" % w._count.text)
+	assert_eq(w._rows_by_rank.size(), RankingsWindow.SEARCH_PAGE_SIZE, "search renders first 60 matches synchronously")
+	var show_more: Button = _find(w, "SearchShowMore") as Button
+	assert_true(show_more != null and show_more.focus_mode == Control.FOCUS_ALL, "Show more button rendered and focusable")
+	var into_before: Control = w._into
+	var first_row_before: Control = w.row_of_rank(1)
+	var last_p1_before: Control = w.row_of_rank(RankingsWindow.SEARCH_PAGE_SIZE)
+	assert_true(first_row_before != null and last_p1_before != null, "page-1 boundary rows exist before Show more")
+	var first_row_id: int = first_row_before.get_instance_id()
+	var last_p1_id: int = last_p1_before.get_instance_id()
+	show_more.pressed.emit()
+	await get_tree().process_frame
+	assert_eq(w._rows_by_rank.size(), 75, "clicking Show more loads remaining matches")
+	assert_true(_find(w, "SearchShowMore") == null, "Show more button hides once all matches are shown")
+	assert_eq(w._into, into_before, "Show more appends into the existing rows container without rebuilding it")
+	assert_true(is_instance_valid(first_row_before) and first_row_before.is_inside_tree(),
+		"earlier rank-1 row node stays valid & in-tree across incremental pagination")
+	assert_eq(w.row_of_rank(1).get_instance_id(), first_row_id, "rank-1 row instance is preserved (not recreated)")
+	assert_true(is_instance_valid(last_p1_before) and last_p1_before.is_inside_tree(),
+		"earlier page-1 tail row stays valid & in-tree across incremental pagination")
+	assert_eq(w.row_of_rank(RankingsWindow.SEARCH_PAGE_SIZE).get_instance_id(), last_p1_id,
+		"page-1 tail row instance is preserved (not recreated)")
+	var first_new: Control = w.row_of_rank(RankingsWindow.SEARCH_PAGE_SIZE + 1)
+	assert_true(first_new != null and first_new.is_inside_tree(), "first newly revealed row (rank 61) appended")
+	assert_eq(first_new.focus_mode, Control.FOCUS_ALL, "newly revealed row has FOCUS_ALL")
+	var first_new_link: Button = first_new.find_child("NameLink", true, false) as Button
+	assert_true(first_new_link != null and first_new_link.focus_mode == Control.FOCUS_NONE,
+		"newly revealed row NameLink has FOCUS_NONE (single focus stop)")
+	assert_true(first_new.has_focus(), "clicking Show more queues focus on the first newly revealed row")
+	var first_new_tip: Dictionary = Dictionary(first_new.get_meta(TooltipLayer.META, {}))
+	assert_true(str(first_new_tip.get("fact", "")).contains("Hóa Thần Trung kỳ"),
+		"newly revealed row tooltip fact includes full stage string: %s" % str(first_new_tip))
+
+
+func test_intermediate_desktop_widths_drop_realm_col_and_preserve_name_budget() -> void:
+	var top_v := _view(12, 8, "top")
+	top_v["title"] = "Vấn Đỉnh Bảng"
+	for raw_r in Array(top_v.rows):
+		var r: Dictionary = raw_r as Dictionary
+		r["sect"] = "Phượng Minh Cung"
+		r["stage"] = "Nguyên Anh Hậu kỳ"
+		r["realm"] = "Nguyên Anh"
+		r["realm_index"] = 3
+
+	for vp_w in [1500.0, 1536.0, 1600.0]:
+		var stage: Control = auto_free(Control.new())
+		stage.size = Vector2(vp_w, 864.0)
+		add_child(stage)
+		var host := WindowHost.new()
+		host.reduced_motion = true
+		host.widths = {"rankings": 0.62}
+		host.anchor_left = 0.0
+		host.anchor_top = 0.0
+		host.anchor_bottom = 1.0
+		host.offset_left = 16.0
+		host.offset_right = 0.0
+		host.offset_top = 74.0
+		host.offset_bottom = -68.0
+		var hsb := StyleBoxFlat.new()
+		hsb.content_margin_left = 18.0
+		hsb.content_margin_right = 18.0
+		host.add_theme_stylebox_override(&"panel", hsb)
+		stage.add_child(host)
+		var w := RankingsWindow.new()
+		w.cfg = {"rankings": {"top_rows": 3, "around": 1}, "compact_width": 1500}
+		w.realm_names = REALMS
+		w.compact = false
+		host.register(w)
+		host.reader = func(_k: String, _s: String) -> Dictionary: return top_v
+		host.open("rankings", "top")
+		await get_tree().process_frame
+		await get_tree().process_frame
+		assert_false(
+			w._use_separate_realm_col(),
+			"Vấn Đỉnh Bảng at width %.0f drops separate Realm column (avail=%.1f)" % [vp_w, w._available_table_width()]
+		)
+		var head: HBoxContainer = _find(w, "ColumnHead") as HBoxContainer
+		var heads: Array[String] = []
+		for ch in head.get_children():
+			heads.append((ch as Label).text)
+		assert_false(heads.has("Realm"), "width %.0f omits separate Realm column header: %s" % [vp_w, str(heads)])
+		assert_eq(head.get_child_count(), 8, "width %.0f renders 8-column intermediate desktop layout" % vp_w)
+		assert_eq(heads[-1], "Fights", "width %.0f keeps Fights as last column" % vp_w)
+		var cw: Dictionary = w._col_widths()
+		var fixed_w: float = float(
+			int(cw.rank) + int(cw.medal) + int(cw.sect) + int(cw.stage)
+			+ int(cw.power) + int(cw.change) + int(cw.fights) + int(cw.sep) * 7
+		)
+		var usable_name_w: float = w._available_table_width() - fixed_w
+		assert_true(
+			usable_name_w >= 180.0,
+			"width %.0f leaves >= 180 px usable Name width (got %.1f px)" % [vp_w, usable_name_w]
+		)
+		var row1: HBoxContainer = w.row_of_rank(1) as HBoxContainer
+		assert_true(row1 != null and row1.get_child_count() == 8, "width %.0f row 1 has 8 columns" % vp_w)
+		var fights_lbl: Label = row1.get_child(row1.get_child_count() - 1) as Label
+		assert_true(fights_lbl != null and fights_lbl.visible, "width %.0f Fights cell is visible" % vp_w)
+		assert_true(
+			fights_lbl.get_global_rect().end.x <= host.get_global_rect().end.x + 2.0,
+			"width %.0f Fights cell clears WindowHost right edge" % vp_w
+		)
+
+	# Full 1920 desktop width (_available_table_width() >= 1048) renders the full 9-column layout.
+	var stage_1920: Control = auto_free(Control.new())
+	stage_1920.size = Vector2(1920.0, 1080.0)
+	add_child(stage_1920)
+	var host_1920 := WindowHost.new()
+	host_1920.reduced_motion = true
+	host_1920.widths = {"rankings": 0.62}
+	host_1920.anchor_left = 0.0
+	host_1920.anchor_top = 0.0
+	host_1920.anchor_bottom = 1.0
+	host_1920.offset_left = 16.0
+	host_1920.offset_right = 0.0
+	host_1920.offset_top = 74.0
+	host_1920.offset_bottom = -68.0
+	var hsb_1920 := StyleBoxFlat.new()
+	hsb_1920.content_margin_left = 18.0
+	hsb_1920.content_margin_right = 18.0
+	host_1920.add_theme_stylebox_override(&"panel", hsb_1920)
+	stage_1920.add_child(host_1920)
+	var w_1920 := RankingsWindow.new()
+	w_1920.cfg = {"rankings": {"top_rows": 3, "around": 1}, "compact_width": 1500}
+	w_1920.realm_names = REALMS
+	w_1920.compact = false
+	host_1920.register(w_1920)
+	host_1920.reader = func(_k: String, _s: String) -> Dictionary: return top_v
+	host_1920.open("rankings", "top")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_true(
+		w_1920._available_table_width() >= RankingsWindow.SEPARATE_REALM_MIN_TABLE_W,
+		"1920 width yields >= %.0f px available table width (got %.1f)" % [RankingsWindow.SEPARATE_REALM_MIN_TABLE_W, w_1920._available_table_width()]
+	)
+	assert_true(w_1920._use_separate_realm_col(), "1920 width keeps separate Realm column")
+	var head_1920: HBoxContainer = _find(w_1920, "ColumnHead") as HBoxContainer
+	var heads_1920: Array[String] = []
+	for ch in head_1920.get_children():
+		heads_1920.append((ch as Label).text)
+	assert_true(heads_1920.has("Realm"), "1920 width includes Realm header: %s" % str(heads_1920))
+	assert_eq(head_1920.get_child_count(), 9, "1920 width renders full 9-column Vấn Đỉnh Bảng")
+	assert_eq(heads_1920[-1], "Fights", "1920 width keeps Fights as last column")
+
+
+func test_keyboard_follow_focus_and_pagination_reveal_new_rows() -> void:
+	var stage: Control = auto_free(Control.new())
+	stage.size = Vector2(960.0, 420.0)
+	add_child(stage)
+	var w := RankingsWindow.new()
+	w.cfg = CFG
+	w.realm_names = REALMS
+	w.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	stage.add_child(w)
+	w.show_view(_view(75, 72, "1"), "", false)
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+	assert_true(w.scroll.follow_focus, "RankingsWindow enables scroll.follow_focus for keyboard traversal")
+
+	# Expand Gap_4-70 (67 rows > GAP_PAGE_SIZE=60): first click reveals 4..63, second _open_gap reveals 64..70.
+	var gap_btn: Button = _find(w, "Gap_4-70") as Button
+	assert_true(gap_btn != null, "Gap_4-70 button exists")
+	gap_btn.pressed.emit()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var gap_first: Control = w.row_of_rank(4)
+	assert_true(gap_first != null and gap_first.has_focus(), "first _open_gap focuses newly revealed rank 4")
+
+	# Scroll back to top, then expand the remaining tail of Gap_4-70 and verify _focus_and_reveal scrolls rank 64 into view.
+	w.scroll.scroll_vertical = 0
+	await get_tree().process_frame
+	w._open_gap("4-70")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var gap_tail_new: Control = w.row_of_rank(64)
+	assert_true(gap_tail_new != null and gap_tail_new.has_focus(), "_open_gap tail focuses newly revealed rank 64")
+	assert_true(w.scroll.scroll_vertical > 0, "_focus_and_reveal scrolls rank 64 into view")
+	var sc_r: Rect2 = w.scroll.get_global_rect()
+	var gn_r: Rect2 = gap_tail_new.get_global_rect()
+	assert_true(
+		gn_r.position.y >= sc_r.position.y - 2.0 and gn_r.end.y <= sc_r.end.y + 2.0,
+		"revealed gap row %s lies inside scroll viewport %s" % [str(gn_r), str(sc_r)]
+	)
+
+	# SearchShowMore: 74 matches ("nguoi"), first 60 shown, clicking SearchShowMore focuses & reveals rank 61.
+	w._search.text = "nguoi"
+	w._on_search(w._search.text)
+	await get_tree().process_frame
+	w.scroll.scroll_vertical = 0
+	await get_tree().process_frame
+	var show_more: Button = _find(w, "SearchShowMore") as Button
+	assert_true(show_more != null, "SearchShowMore button exists for 74 matches")
+	show_more.pressed.emit()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var search_new: Control = w.row_of_rank(RankingsWindow.SEARCH_PAGE_SIZE + 1)
+	assert_true(search_new != null and search_new.has_focus(), "SearchShowMore focuses newly revealed row")
+	assert_true(w.scroll.scroll_vertical > 0, "SearchShowMore scrolls newly revealed row into view")
+	var sn_r: Rect2 = search_new.get_global_rect()
+	assert_true(
+		sn_r.position.y >= sc_r.position.y - 2.0 and sn_r.end.y <= sc_r.end.y + 2.0,
+		"revealed search row %s lies inside scroll viewport %s" % [str(sn_r), str(sc_r)]
+	)
 
 
 

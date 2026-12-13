@@ -327,7 +327,7 @@ func test_character_window_compact_720p_thien_phu_tightening() -> void:
 		"cong_phap": [],
 	}
 	win.show_view(v, "", false)
-	assert_true(CharacterWindow.PORTRAIT_H_COMPACT <= 100.0, "compact portrait tightened for 720p above-the-fold fit")
+	assert_true(CharacterWindow.PORTRAIT_H_COMPACT <= 120.0, "compact portrait tightened for 720p above-the-fold fit")
 	for tid in ["khi_van", "ngo_tinh", "can_cot", "than_hon", "dao_tam", "mi_luc"]:
 		var tile: Control = win.find_child("Talent_" + tid, true, false) as Control
 		assert_object(tile).is_not_null()

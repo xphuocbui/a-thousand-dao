@@ -325,6 +325,11 @@ func kind() -> String:
 	return "refining"
 
 
+## Painted crest icon ID for FullScreenHost title bar (`assets/icons/buildings/artifact_forge.png`, zero flat grey anvil).
+func window_icon_id() -> String:
+	return "building:artifact_forge"
+
+
 ## Localized title for the Artifact Refining workbench screen.
 func window_title(_v: Dictionary) -> String:
 	return _t("ui.refining.window_title")
@@ -701,8 +706,12 @@ static func _fmt_int(v: int, loc_override: Loc = null) -> String:
 
 static func _personal_savings_text(sav: int, loc_override: Loc = null) -> String:
 	var loc: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
+	if loc == null:
+		return ""
 	if sav > 0:
-		return loc.t("ui.refining.personal_savings_lt", {"lt": _fmt_int(sav)})
+		return loc.t("ui.refining.personal_savings_lt", {"lt": _fmt_int(sav, loc)})
+	if loc.has_key("ui.refining.personal_savings_t2_note"):
+		return loc.t("ui.refining.personal_savings_t2_note")
 	return loc.t("ui.refining.personal_savings_no_diff")
 
 
@@ -1280,12 +1289,14 @@ func _on_r1_tab_selected(tid: String) -> void:
 
 func _build_r1_and_r2() -> void:
 	var comp: bool = is_compact_layout()
-	add_theme_constant_override(&"separation", 4 if comp else 6)
-	header.add_theme_constant_override(&"separation", 4 if comp else 6)
+	add_theme_constant_override(&"separation", 1 if comp else 6)
+	header.add_theme_constant_override(&"separation", 1 if comp else 6)
 
 	# R1 Tab Bar (4 primary tabs via canonical R-3 WindowUiHelpers.tab_strip SSOT)
 	var r1_panel := _UI.panel(
-		header, Illustrated.box(Color("#2A1A12"), Illustrated.BRASS_DIM, 2, 4.0 if comp else 5.0, 3), "R1TabBar"
+		header,
+		_UI.sb(Color("#2A1A12"), Illustrated.BRASS_DIM, 1 if comp else 2, 3, 6.0 if comp else 5.0, 1.0 if comp else 5.0),
+		"R1TabBar"
 	)
 	var tab_specs: Array = []
 	for idx in [TAB_FORGE, TAB_BLUEPRINTS, TAB_UPGRADE, TAB_NATAL]:
@@ -1319,17 +1330,19 @@ func _build_r1_and_r2() -> void:
 	# R2 Sticky Workshop Context Header (NO duplicate spirit-stone counter — Z1 top bar already displays it!)
 	_r2_header = _UI.panel(
 		header,
-		Illustrated.recess(Illustrated.PAPER, Color(Illustrated.SEPIA, 0.85), 2, 5.0 if comp else 7.0, 2),
+		_UI.sb(
+			Illustrated.PAPER, Color(Illustrated.SEPIA, 0.85), 1 if comp else 2, 2, 6.0 if comp else 7.0, 1.0 if comp else 7.0
+		),
 		"R2ContextHeader"
 	)
 	var ctx: Dictionary = Dictionary(view.get("context", {}))
 	var seat: Dictionary = Dictionary(view.get("seat", {}))
 	var crafter: Dictionary = Dictionary(view.get("crafter", {}))
 	var locks_d: Dictionary = Dictionary(view.get("locks", {}))
-	var r2_col := _UI.vbox(_r2_header, 2 if comp else 4)
+	var r2_col := _UI.vbox(_r2_header, 0 if comp else 4)
 	var row1: HBoxContainer = _UI.header_meta_bar(r2_col, &"paper")
 	row1.name = "R2Line1"
-	row1.add_theme_constant_override(&"separation", 8 if comp else 12)
+	row1.add_theme_constant_override(&"separation", 6 if comp else 12)
 
 	# Place & Home Earth-Fire Furnace
 	var place_name: String = str(ctx.get("place_name", ""))
@@ -1492,6 +1505,7 @@ func _build_r1_and_r2() -> void:
 	else:
 		foc_lbl.text = _t("ui.refining.focus.low", {"pct": focus_pct})
 		foc_lbl.add_theme_color_override(&"font_color", _bad_ink())
+	_add_sym_icon(foc_box, "seal_jade" if focus_ok else "seal_vermilion", 14, colourblind)
 	_UI.ctl(
 		foc_lbl,
 		{
@@ -1529,7 +1543,7 @@ func _rebuild_workbench() -> void:
 			_workbench_root.remove_child(ch)
 			ch.queue_free()
 	var comp: bool = is_compact_layout()
-	var outer := _UI.vbox(_workbench_root, 4 if comp else 6, "WorkbenchLayout")
+	var outer := _UI.vbox(_workbench_root, 2 if comp else 6, "WorkbenchLayout")
 	outer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	if _r6_overlay != null and is_instance_valid(_r6_overlay):
 		_workbench_root.move_child(_r6_overlay, _workbench_root.get_child_count() - 1)
@@ -1548,10 +1562,10 @@ func _rebuild_workbench() -> void:
 		_r4_scroll = sc
 		var sc_pad := MarginContainer.new()
 		sc_pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		sc_pad.add_theme_constant_override(&"margin_bottom", 8)
+		sc_pad.add_theme_constant_override(&"margin_bottom", 6)
 		sc.add_child(sc_pad)
-		var stack := _UI.vbox(sc_pad, 6, "CompactStack", true)
-		_r3_col = _UI.vbox(stack, 5, "R3ConfigColumn", true)
+		var stack := _UI.vbox(sc_pad, 4, "CompactStack", true)
+		_r3_col = _UI.vbox(stack, 4, "R3ConfigColumn", true)
 		_r4_col = _UI.vbox(stack, 6, "R4PreviewColumn", true)
 		_r5_bar = _UI.panel(outer, null, "R5CommitBar", true)
 	else:
@@ -1643,13 +1657,9 @@ func _update_preview_only() -> void:
 	var uf: int = int(_preview.get("unbound_fuel", 0))
 	var pf: int = int(_preview.get("personal_fuel", 0))
 	if _mode_unbound_btn != null and is_instance_valid(_mode_unbound_btn):
-		_mode_unbound_btn.text = _t(
-			"ui.refining.forge_mode.unbound_btn", {"mark": "", "cost": _fmt_int(uf)}
-		).strip_edges()
+		_mode_unbound_btn.text = _t("ui.refining.forge_mode.unbound_btn", {"mark": "", "cost": _fmt_int(uf)}).strip_edges()
 	if _mode_personal_btn != null and is_instance_valid(_mode_personal_btn):
-		_mode_personal_btn.text = _t(
-			"ui.refining.forge_mode.personal_btn", {"mark": "", "cost": _fmt_int(pf)}
-		).strip_edges()
+		_mode_personal_btn.text = _t("ui.refining.forge_mode.personal_btn", {"mark": "", "cost": _fmt_int(pf)}).strip_edges()
 	if _savings_lbl != null and is_instance_valid(_savings_lbl):
 		var sav: int = uf - pf
 		_savings_lbl.text = _personal_savings_text(sav, _loc())
@@ -1665,8 +1675,7 @@ func _build_r3_forge() -> void:
 	var sec_target: VBoxContainer = _make_section(
 		_r3_col, _t("ui.refining.target_mode_heading"), true, "building:artifact_forge"
 	)
-	sec_target.add_theme_constant_override(&"separation", 3 if comp else 4)
-	_add_search_box(sec_target, _t("ui.refining.search_bases"))
+	sec_target.add_theme_constant_override(&"separation", 2 if comp else 4)
 
 	# 5 Role filter chips + All (unified onto R-3 WindowUiHelpers.tab_strip SSOT)
 	var role_specs: Array = []
@@ -1680,8 +1689,10 @@ func _build_r3_forge() -> void:
 				"icon_id": str(ROLE_ICONS.get(rk, "")),
 			}
 		)
+	var filter_parent: Control = _UI.hbox(sec_target, 6, "FilterRow", true) if comp else sec_target
+	_add_search_box(filter_parent, _search_bases_placeholder(comp), not comp)
 	var chips: Control = _UI.tab_strip(
-		sec_target,
+		filter_parent,
 		role_specs,
 		role_filter,
 		func(rk: String):
@@ -1716,7 +1727,7 @@ func _build_r3_forge() -> void:
 			continue
 		shown_count += 1
 		var is_sel: bool = bid == selected_base_id
-		var row_btn := _UI.btn(list_box, "", Callable(), "Base_" + bid, &"", Vector2(0, 34))
+		var row_btn := _UI.btn(list_box, "", Callable(), "Base_" + bid, &"", Vector2(0, 32 if comp else 34))
 		row_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		var role_txt: String = _pretty_role(bd, _loc())
 		var is_zero: bool = bool(bd.get("is_zero_stat", false))
@@ -1724,17 +1735,17 @@ func _build_r3_forge() -> void:
 		var def_i: int = int(bd.get("defense", 0))
 		var bv_i: int = int(bd.get("base_value", 0))
 		var stat_txt: String = (
-			_t("ui.refining.zero_jewellery_short")
+			_no_combat_stats_label()
 			if is_zero
 			else _t("ui.refining.atk_def_short", {"atk": atk_i, "def": def_i})
 		)
 		row_btn.accessibility_name = "%s (%s · %s)" % [bname, role_txt, stat_txt]
 		_style_list_row_button(row_btn, is_sel)
-		var bpad := _UI.margin(row_btn, 6, 8, 2, 2, true)
+		var bpad := _UI.margin(row_btn, 6, 8, 1 if comp else 2, 1 if comp else 2, true)
 		bpad.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		var brow := _UI.hbox(bpad, 6, "", true)
 		brow.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_make_row_socket(brow, _resolve_artifact_tex(bd, "item:artifact_phi_kiem", colourblind), 22.0, is_sel)
+		_make_row_socket(brow, _resolve_artifact_tex(bd, "item:artifact_phi_kiem", colourblind), 20.0 if comp else 22.0, is_sel)
 		if is_sel:
 			_add_sym_icon(brow, "seal_jade", 14, colourblind)
 		var nm_l := _UI.lbl(brow, bname, 14, Illustrated.INK, false, &"", "", true)
@@ -1779,20 +1790,27 @@ func _build_r3_forge() -> void:
 	if shown_count == 0:
 		var empty_b := _UI.lbl(list_box, _t("ui.refining.no_bases_match"), 14, Illustrated.INK)
 		_UI.apply_surface_ink(empty_b, &"paper", true)
-	var max_base_h: float = 84.0 if comp else 136.0
-	var nat_base_h: float = float(maxi(1, shown_count)) * 36.0 + 2.0
+	var max_base_h: float = 138.0 if comp else 140.0
+	var row_stride_h: float = 34.0 if comp else 36.0
+	var nat_base_h: float = float(maxi(1, shown_count)) * row_stride_h + 2.0
 	base_scroll.custom_minimum_size = Vector2(0.0, minf(max_base_h, nat_base_h))
 
 	# Tier selector (T0..T4)
 	_add_tier_selector(sec_target, 0, int(Dictionary(view.get("crafter", {})).get("realm_index", 0)))
 
 	# Unbound Tradeable (Default) vs Personal Soul-Imprint toggle
-	var fm_head := _UI.lbl(sec_target, _t("ui.refining.forge_mode.heading"), 14, Illustrated.GILT, false, &"RowLabel")
-	_UI.apply_surface_ink(fm_head, &"paper", true)
 	var uf: int = int(_preview.get("unbound_fuel", 0))
 	var pf: int = int(_preview.get("personal_fuel", 0))
 	var mode_col := _UI.vbox(sec_target, 2, "ForgeModeToggle")
 	var mode_btns: BoxContainer = _UI.hbox(mode_col, 6, "ForgeModeButtons") if comp else mode_col
+	var fm_head := _UI.lbl(
+		mode_btns if comp else sec_target, _t("ui.refining.forge_mode.heading"), 14, Illustrated.GILT, false, &"RowLabel"
+	)
+	_UI.apply_surface_ink(fm_head, &"paper", true)
+	if comp:
+		fm_head.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	else:
+		sec_target.move_child(fm_head, mode_col.get_index())
 	var btn_u := _UI.btn(
 		mode_btns,
 		_t("ui.refining.forge_mode.unbound_btn", {"mark": "", "cost": _fmt_int(uf)}).strip_edges(),
@@ -1803,7 +1821,7 @@ func _build_r3_forge() -> void:
 	)
 	_UI.ctl(btn_u, {"toggle": true, "pressed": not forge_bound_mode, "align": HORIZONTAL_ALIGNMENT_LEFT, "sfh": Control.SIZE_EXPAND_FILL})
 	_UI.style_active_tab(btn_u, not forge_bound_mode, true)
-	_set_btn_icon(btn_u, "seal_jade" if not forge_bound_mode else "lt", 15, colourblind, 5)
+	_set_btn_icon(btn_u, "lt", 15, colourblind, 5)
 	btn_u.pressed.connect(
 		func():
 			forge_bound_mode = false
@@ -1828,7 +1846,7 @@ func _build_r3_forge() -> void:
 	)
 	_UI.ctl(btn_p, {"toggle": true, "pressed": forge_bound_mode, "align": HORIZONTAL_ALIGNMENT_LEFT, "sfh": Control.SIZE_EXPAND_FILL})
 	_UI.style_active_tab(btn_p, forge_bound_mode, true)
-	_set_btn_icon(btn_p, "seal_jade" if forge_bound_mode else "lt", 15, colourblind, 5)
+	_set_btn_icon(btn_p, "lt", 15, colourblind, 5)
 	btn_p.pressed.connect(
 		func():
 			forge_bound_mode = true
@@ -3023,7 +3041,9 @@ func _build_fuel_section() -> void:
 	if _current_op() == "commission":
 		_add_ink_line(sec_fuel, _t("ui.refining.fuel.burn_line", {"cost": _fmt_int(fuel_burn)}), 14)
 		_add_ink_line(
-			sec_fuel, _t("ui.refining.fuel.commission_line", {"payee": payee_lbl, "fee": _fmt_int(fuel_fee)}), 14
+			sec_fuel,
+			_t("ui.refining.fuel.commission_line", {"payee": payee_lbl, "fee": _fmt_int(fuel_fee)}),
+			14
 		)
 	else:
 		_add_ink_line(sec_fuel, _t("ui.refining.fuel.hoa_cut_line", {"cut": "%.1f" % fcut}), 14)
@@ -3295,8 +3315,11 @@ func _refresh_commit_bar() -> void:
 	if comp and tab_idx != TAB_NATAL:
 		var p_pct: float = float(_preview.get("p_refine", 0.0)) * 100.0
 		var ft: int = int(_preview.get("fuel_total", 0))
+		var cmp_box := _UI.hbox(bar_row, 4, "CompactSummaryRow")
+		cmp_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		_add_sym_icon(cmp_box, "lt", 15, colourblind)
 		_UI.lbl(
-			bar_row,
+			cmp_box,
 			_t("ui.refining.commit.compact_summary", {"pct": "%.1f" % p_pct, "fuel": _fmt_int(ft)}),
 			14,
 			Illustrated.INK,
@@ -3333,7 +3356,9 @@ func _refresh_commit_bar() -> void:
 		TooltipLayer.set_tip(commit_btn, {"title": label_txt, "summary": _t("ui.refining.commit.tip_summary")})
 		commit_btn.pressed.connect(_on_commit_pressed)
 	else:
-		commit_btn.text = "%s — %s" % [label_txt, blocker]
+		# R-10 single-source state signalling: keep disabled CTA concise and show the full wrapped blocker once below.
+		var locked_verb: String = label_txt.split(" · ", false)[0].strip_edges() if label_txt != "" else _t("ui.refining.commit.btn_default")
+		commit_btn.text = "%s (%s)" % [locked_verb, _t("ui.common.locked")]
 		commit_btn.disabled = true
 		_style_disabled_button(commit_btn)
 		_set_btn_icon(commit_btn, "badge_lock_brass", 16, colourblind, 5)
@@ -3346,7 +3371,7 @@ func _refresh_commit_bar() -> void:
 		)
 	bar_row.add_child(commit_btn)
 	if not can_commit and not _busy_job:
-		_UI.wlbl(vbox, blocker, 14, DISABLED_TEXT, &"", "BlockerReasonLabel")
+		_UI.wlbl(vbox, blocker, 14, DISABLED_TEXT, &"", "BlockerReasonLabel", true)
 
 
 ## Resolves the exact top-precedence disabled reason following the 7-tier order (AC-2 / refining-window.md Section 6):
@@ -4287,11 +4312,18 @@ func _commit_button_bbcode(label_txt: String) -> String:
 		var seg: String = str(parts[i]).strip_edges()
 		var low: String = seg.to_lower()
 		var sym_id: String = ""
+		var display_seg: String = seg
 		if i == 0:
 			sym_id = lead_sym
-		elif low.contains("lt") or low.contains("linh thạch") or low.contains("spirit stone"):
+		elif (
+			seg.contains("LT")
+			or low.contains("linh thạch")
+			or low.contains("spirit stone")
+			or low.contains("stones")
+			or (tab_idx != TAB_NATAL and i == parts.size() - 1)
+		):
 			sym_id = "lt"
-		var esc: String = UiSymbols.escape_bbcode(seg)
+		var esc: String = UiSymbols.escape_bbcode(display_seg)
 		if sym_id != "":
 			var ic: String = UiSymbols.bb(sym_id, 18 if i == 0 else 16, colourblind)
 			out.append(("%s %s" % [ic, esc]) if ic != "" else esc)
@@ -4303,10 +4335,17 @@ func _commit_button_bbcode(label_txt: String) -> String:
 func _make_section(parent: Control, title: String, is_r3: bool, icon_id: String = "") -> VBoxContainer:
 	var comp: bool = is_compact_layout()
 	var col: VBoxContainer = Illustrated.inset(parent, "", true)
+	if comp:
+		col.add_theme_constant_override(&"separation", 3)
+		var inset_panel: PanelContainer = col.get_parent() as PanelContainer
+		if inset_panel != null:
+			inset_panel.add_theme_stylebox_override(
+				&"panel", _UI.sb(Illustrated.PAPER, Color(Illustrated.SEPIA, 0.85), 1, 2, 8.0, 4.0)
+			)
 	var ic_tex: Texture2D = _painted_icon_tex(icon_id, colourblind) if icon_id != "" else null
 	var hrow: HBoxContainer = Illustrated.brass_section_header(col, title, ic_tex)
 	if comp:
-		hrow.custom_minimum_size = Vector2(0.0, 28.0)
+		hrow.custom_minimum_size = Vector2(0.0, 22.0)
 	var h: Label = hrow.find_child("HeaderTitle", false, false) as Label
 	if h != null:
 		_UI.apply_surface_ink(h, &"paper", true)
@@ -4318,13 +4357,40 @@ func _make_section(parent: Control, title: String, is_r3: bool, icon_id: String 
 	return col
 
 
-func _add_search_box(parent: Control, placeholder: String) -> void:
+func _search_bases_placeholder(comp: bool) -> String:
+	if comp:
+		var l: Loc = _loc()
+		if l != null and l.has_key("ui.refining.search_placeholder_compact"):
+			return l.t("ui.refining.search_placeholder_compact")
+		if l != null and l.has_key("ui.talisman.search_placeholder"):
+			return l.t("ui.talisman.search_placeholder")
+		return "Search… (Ctrl+F)"
+	return _t("ui.refining.search_bases")
+
+
+func _no_combat_stats_label() -> String:
+	var l: Loc = _loc()
+	if l != null and l.has_key("ui.refining.no_combat_stats"):
+		return l.t("ui.refining.no_combat_stats")
+	return "No combat stats"
+
+
+func _add_search_box(parent: Control, placeholder: String, expand_h: bool = true) -> void:
+	var comp: bool = is_compact_layout()
 	var le := LineEdit.new()
 	le.name = "SearchInput"
 	le.placeholder_text = placeholder
 	le.text = search_text
 	le.clear_button_enabled = true
-	_UI.ctl(le, {"min": Vector2(160, 32), "sfh": Control.SIZE_EXPAND_FILL, "a11y": placeholder})
+	_UI.ctl(
+		le,
+		{
+			"min": Vector2(200 if (comp and not expand_h) else 160, 28 if comp else 32),
+			"sfh": Control.SIZE_EXPAND_FILL if expand_h else Control.SIZE_SHRINK_BEGIN,
+			"sfv": Control.SIZE_SHRINK_CENTER,
+			"a11y": placeholder
+		}
+	)
 	le.text_changed.connect(
 		func(t: String):
 			search_text = t

@@ -1637,9 +1637,6 @@ msgstr "你已是当前最高出价者。"
 msgid "ui.auction.your_consigned_lot_consignor_spectator_mode"
 msgstr "你的寄拍品——寄售观摩模式（禁止自拍）。"
 
-msgid "ui.audio.now_playing"
-msgstr "正在播放：{title}"
-
 msgid "ui.barter.appraisal_fresh"
 msgstr "估价：✓ 最新（{p0}）"
 
@@ -2067,7 +2064,7 @@ msgid "ui.barter.tier_2_non_unique_surplus_warm_10"
 msgstr "二阶非孤品余物：热络（+10）"
 
 msgid "ui.barter.tier_2_trades_split_qty_1_per_slot"
-msgstr "二阶交易每格拆分为数量 1"
+msgstr "每格 1 件物品"
 
 msgid "ui.barter.total_s_s_d_wt_after_s_d_d_wt"
 msgstr "总计：{p0}（{p1}{p2} 负重）· 交易后：{p3} · {p4}/{p5} 负重"
@@ -2777,7 +2774,7 @@ msgid "ui.beasts.swarm_share_split_load"
 msgstr "虫群占比：{p0}% → 分裂 ×{p1} · 负荷 {p2}"
 
 msgid "ui.beasts.switch_seasonal_colony_care_mode_0_seasons"
-msgstr "切换虫群每季照料模式（耗时 0 季）。"
+msgstr "切换虫群每季照料模式（即时）。"
 
 msgid "ui.beasts.tags"
 msgstr "标签：{p0}"
@@ -2807,7 +2804,7 @@ msgid "ui.beasts.this_spirit_beast_has_passed_away_its_memory"
 msgstr "此灵兽（{p0}）已陨落——其记忆仍留存于图鉴之中。"
 
 msgid "ui.beasts.toggle_active_benched_in_combat_0_seasons"
-msgstr "切换战斗中的出战 / 待命状态（耗时 0 季）。"
+msgstr "切换战斗中的出战 / 待命状态（即时）。"
 
 msgid "ui.beasts.treat_the_beast_s_injury_before_attempting_a"
 msgstr "请先治愈灵兽伤势，再尝试进阶"
@@ -7386,7 +7383,7 @@ msgid "ui.market.purse"
 msgstr "钱袋：{p0}"
 
 msgid "ui.market.qty_1_split"
-msgstr "拆分数量=1"
+msgstr "每格 1 件"
 
 msgid "ui.market.raw_pool"
 msgstr "原料库"
@@ -12908,7 +12905,7 @@ msgid "ui.refining.r6.burned_fuel"
 msgstr "消耗资源：{fuel} 灵石（1季）"
 
 msgid "ui.refining.r6.burned_with_fee"
-msgstr "消耗资源：{fuel} 灵石炉火 + {fee} 灵石委托费（1季）"
+msgstr "消耗资源：{fuel} 灵石 + {fee} 灵石委托费（1季）"
 
 msgid "ui.refining.r6.cannot_forge_again"
 msgstr "无法继续炼宝"
@@ -13271,10 +13268,10 @@ msgid "ui.talisman.footer.active_sealing"
 msgstr "正在封印（第 {cur}/{total} 季 · 已暂扣 {ink} 灵石）。连按两次“取消封印”可退还材料。"
 
 msgid "ui.talisman.footer.draw"
-msgstr "灵墨 {ink} 灵石（{before} → {after}）· 成功率 {pct}% · 点击画符（耗时 0 季）。"
+msgstr "灵墨 {ink} 灵石（{before} → {after}）· 成功率 {pct}% · 点击画符（即时）。"
 
 msgid "ui.talisman.footer.patterns"
-msgstr "参悟行囊中已有的符箓图谱（耗时 0 季）。"
+msgstr "参悟行囊中已有的符箓图谱（即时）。"
 
 msgid "ui.talisman.footer.seal"
 msgstr "预留 {seasons} 季与 {ink} 灵石（{before} → {after}）· 成功率 {pct}% · 施展前将弹出确认框。"
@@ -13319,7 +13316,7 @@ msgid "ui.talisman.latch.safe"
 msgstr "安全锁：安全"
 
 msgid "ui.talisman.learn_pattern_btn"
-msgstr "研习图谱（0 季）"
+msgstr "研习图谱（即时）"
 
 msgid "ui.talisman.locked_prefix"
 msgstr "未解锁："
@@ -13391,7 +13388,7 @@ msgid "ui.talisman.pat.codex_only_not_owned"
 msgstr "尚未拥有"
 
 msgid "ui.talisman.pat.in_bag_full"
-msgstr "行囊中 — 可立即领悟（0季）"
+msgstr "行囊中 — 可立即领悟（即时）"
 
 msgid "ui.talisman.pat.in_bag_ready"
 msgstr "行囊中（可领悟）"
@@ -13629,13 +13626,13 @@ msgid "ui.talisman.tab_draw"
 msgstr "1. 绘制符箓"
 
 msgid "ui.talisman.tab_draw_tip"
-msgstr "画符耗时0季；消耗灵墨与制符材料。"
+msgstr "画符即时完成；消耗灵墨与制符材料。"
 
 msgid "ui.talisman.tab_patterns"
 msgstr "2. 符箓图谱"
 
 msgid "ui.talisman.tab_patterns_tip"
-msgstr "研习囊中已有的图谱（0季），并查看尚未拥有的图谱。"
+msgstr "研习囊中已有的图谱（即时），并查看尚未拥有的图谱。"
 
 msgid "ui.talisman.tab_seal"
 msgstr "3. 封印符宝"
@@ -14799,3 +14796,294 @@ msgstr "飞升上界"
 
 msgid "ui.succession.ascended_epitaph"
 msgstr "{p0}（{p1}）于{p3}、年{p2}岁时破碎虚空飞升上界，在大陆留下不朽传奇。"
+
+msgid "ui.char.linh_can_compact_hdr"
+msgstr "灵根 · {n}灵根 ×{speed}"
+
+msgid "ui.barter.their_surplus_header"
+msgstr "对方余物（已选：{n}）"
+
+msgid "ui.talisman.payload_fire_strike"
+msgstr "火击 · 威力 ×{mult} · 零灵力消耗 · 冷却 {cd}秒"
+
+msgid "ui.talisman.payload_shield_ward"
+msgstr "护盾 · 强度 ×{mult} · {dur}秒 · 零灵力消耗 · 冷却 {cd}秒"
+
+msgid "ui.talisman.payload_cleanse"
+msgstr "净心 · 清除 {curses} 个诅咒与 {debuff_pct}% 减益 · 零灵力消耗 · 冷却 {cd}秒"
+
+msgid "ui.talisman.payload_prep_fire"
+msgstr "战前准备 · 火系攻击伤害 +{pct}%"
+
+msgid "ui.talisman.payload_prep_metal"
+msgstr "战前准备 · 金系攻击伤害 +{pct}%"
+
+msgid "ui.talisman.payload_prep_dot"
+msgstr "战前准备 · 持续伤害 +{pct}%"
+
+msgid "ui.talisman.payload_prep_body"
+msgstr "战前准备 · 肉身韧性 +{pct}%"
+
+msgid "ui.talisman.payload_prep_ward"
+msgstr "战前准备 · 护盾强度 +{pct}%"
+
+msgid "ui.talisman.payload_prep_generic"
+msgstr "战前准备 · 额外威能 +{pct}%"
+
+msgid "ui.talisman.payload_swift_step"
+msgstr "双用 · 事件逃脱 +{flee}，或作零灵力消耗的战斗遁术"
+
+msgid "ui.talisman.payload_conceal"
+msgstr "辅助 · 事件隐匿 +{stealth}，或前 {seasons} 季行旅遇袭风险减半"
+
+msgid "ui.talisman.payload_earth_shrink"
+msgstr "行旅 · 陆路移动速度 +{speed_pct}%（最多 {seasons} 季）"
+
+msgid "ui.talisman.payload_breakthrough"
+msgstr "突破 · 丹药突破率 +{pp} 个百分点（每大境界限 1 次）"
+
+msgid "ui.talisman.tier_fixed_clean"
+msgstr "{tier}阶（固定）"
+
+msgid "ui.talisman.tier_single"
+msgstr "{tier}阶"
+
+msgid "ui.talisman.tier_range"
+msgstr "0–{max}阶"
+
+msgid "ui.talisman.footer.draw_summary"
+msgstr "灵墨 {ink} 灵石（{before} → {after}）· 成功率 {pct}% · 设为本季重心"
+
+msgid "ui.talisman.picked_mat_row"
+msgstr "• {name} ×{qty}（{val} 灵石）"
+
+msgid "ui.talisman.seal.art_power_fact"
+msgstr "{elem} · 基础 ×{base} → 封印 ×{sealed}"
+
+msgid "ui.talisman.seal.art_power_row"
+msgstr "{elem} · 基础 ×{base} → 封印 ×{sealed} · {tech}"
+
+msgid "ui.refining.search_placeholder_compact"
+msgstr "搜索… (Ctrl+F)"
+
+msgid "ui.refining.no_combat_stats"
+msgstr "无战斗属性"
+
+msgid "ui.fight.stat_divine_sense"
+msgstr "神识"
+
+msgid "ui.fight.arts_header"
+msgstr "功法"
+
+msgid "ui.fight_card.root_elem.kim"
+msgstr "金"
+
+msgid "ui.fight_card.root_elem.moc"
+msgstr "木"
+
+msgid "ui.fight_card.root_elem.thuy"
+msgstr "水"
+
+msgid "ui.fight_card.root_elem.hoa"
+msgstr "火"
+
+msgid "ui.fight_card.root_elem.tho"
+msgstr "土"
+
+msgid "ui.fight_card.root_elem.bang"
+msgstr "冰"
+
+msgid "ui.fight_card.root_elem.loi"
+msgstr "雷"
+
+msgid "ui.fight_card.root_elem.phong"
+msgstr "风"
+
+msgid "ui.fight_card.root_elem.huyet"
+msgstr "血"
+
+msgid "ui.fight_card.root_elem.quang"
+msgstr "光"
+
+msgid "ui.fight_card.root_elem.am"
+msgstr "暗"
+
+msgid "ui.fight_card.root_elem.hu_khong"
+msgstr "虚空"
+
+msgid "ui.fight_card.root_elem.hon_don"
+msgstr "混沌"
+
+msgid "ui.rel.deceased_short"
+msgstr "† 已陨落"
+
+msgid "realm.canonical.0"
+msgstr "炼气"
+
+msgid "realm.canonical.1"
+msgstr "筑基"
+
+msgid "realm.canonical.2"
+msgstr "结丹"
+
+msgid "realm.canonical.3"
+msgstr "元婴"
+
+msgid "realm.canonical.4"
+msgstr "化神"
+
+msgid "ui.talisman.select_in_draw"
+msgstr "选择"
+
+msgid "ui.talisman.realm.0"
+msgstr "炼气"
+
+msgid "ui.talisman.realm.1"
+msgstr "筑基"
+
+msgid "ui.talisman.realm.2"
+msgstr "结丹"
+
+msgid "ui.talisman.realm.3"
+msgstr "元婴"
+
+msgid "ui.talisman.realm.4"
+msgstr "化神"
+
+msgid "ui.talisman.realm_fallback"
+msgstr "{tier}阶"
+
+msgid "ui.talisman.lock_requires_pattern"
+msgstr "需先习得对应图谱。"
+
+msgid "ui.talisman.lock_requires_skill"
+msgstr "需符道 {lv} 级。"
+
+msgid "ui.talisman.lock_requires_realm"
+msgstr "需达到{realm}境界。"
+
+msgid "ui.talisman.lock_seal_realm"
+msgstr "{realm}及以上"
+
+msgid "ui.talisman.lock_look_only"
+msgstr "请先处理当前待决事件后再进行制符。"
+
+msgid "ui.talisman.lock_focus_low"
+msgstr "至少需剩余 50% 当季专注度。"
+
+msgid "ui.talisman.lock_insufficient_materials"
+msgstr "需要至少 {v_req} 灵值的 {min_r} 品及以上基材。"
+
+msgid "ui.talisman.lock_insufficient_catalyst"
+msgstr "需搭配一件同源{elem}系材料或未种植灵草作为引材。"
+
+msgid "ui.talisman.lock_insufficient_ink"
+msgstr "需 {need} 灵石调配灵墨（当前拥有 {have}）。"
+
+msgid "ui.talisman.lock_sealing_active"
+msgstr "当前已有符宝封炼正在进行。"
+
+msgid "ui.talisman.lock_sealing_exhausted"
+msgstr "处于封炼虚耗状态（剩余 {seasons} 季）。"
+
+msgid "ui.talisman.lock_art_not_known"
+msgstr "请选择一门已掌握且符合条件的直击术法进行封炼。"
+
+msgid "ui.talisman.lock_art_ineligible"
+msgstr "不符合符宝封炼条件。"
+
+msgid "ui.talisman.lock_no_game"
+msgstr "当前没有进行中的存档。"
+
+msgid "ui.talisman.sourcing.slip_pattern_name"
+msgstr "{name}图谱"
+
+msgid "ui.talisman.sourcing.slip_pattern_hint"
+msgstr "宗门宝阁、高阶拍卖会与古迹秘库。"
+
+msgid "ui.talisman.sourcing.phu_bao_pattern_name"
+msgstr "符宝封炼图谱 — {realm}（{tier}阶）"
+
+msgid "ui.talisman.sourcing.phu_bao_pattern_desc"
+msgstr "解锁将直击斗法术法封炼为 {charges} 次充能的 {tier} 阶符宝。"
+
+msgid "ui.talisman.sourcing.phu_bao_pattern_hint"
+msgstr "宗门符箓堂宝库、大型拍卖会与{realm}及以上古迹。"
+
+msgid "ui.talisman.mat_source.yeu_dan"
+msgstr "猎杀妖兽、荒野奇遇与各地坊市。"
+
+msgid "ui.talisman.mat_source.han_ngoc"
+msgstr "寒山矿脉、高寒雪峰与北方坊市。"
+
+msgid "ui.talisman.mat_source.xich_dong"
+msgstr "火山丘陵、高原矿场与各地商坊。"
+
+msgid "ui.talisman.mat_source.linh_moc_tam"
+msgstr "古老灵林、草木丰茂之野与大城坊市。"
+
+msgid "ui.talisman.mat_source.huyen_hoang_thach"
+msgstr "深地矿坑、喀斯特山脊与宗门或大城坊市。"
+
+msgid "ui.talisman.mat_source.dia_hoa_tinh"
+msgstr "熔岩气孔、火山裂隙与特产商路。"
+
+msgid "ui.talisman.mat_source.loi_kich_moc"
+msgstr "雷击险峰、高阶秘境探险、大型拍卖会与宗门宝库（常规坊市货架无售）。"
+
+msgid "ui.talisman.mat_source.tu_kim_sa"
+msgstr "盐碱荒滩、大漠矿脉、秘境与大型拍卖会（常规坊市货架无售）。"
+
+msgid "ui.talisman.mat_source.forbidden_ore_note"
+msgstr "原矿灵石矿永远不可用于制符。"
+
+msgid "ui.talisman.venue.portable_none"
+msgstr "随身符笔（无设施加成）"
+
+msgid "ui.talisman.venue.home_altar"
+msgstr "洞府符案 {lv} 级（成功率 +{bonus}%，灵墨 −{ink}%）"
+
+msgid "ui.talisman.venue.non_stack_altar"
+msgstr "洞府符案与宗门符箓堂不叠加，取更高的洞府符案（+{altar}% 对 +{hall}%）。"
+
+msgid "ui.talisman.venue.sect_hall"
+msgstr "宗门符箓堂（成功率 +{bonus}%）"
+
+msgid "ui.talisman.venue.non_stack_hall"
+msgstr "洞府符案与宗门符箓堂不叠加，取更高的宗门符箓堂（+{hall}% 对 +{altar}%）。"
+
+msgid "ui.talisman.venue.portable_away"
+msgstr "随身符笔（{lv} 级符案位于洞府）"
+
+msgid "ui.talisman.venue.portable_state"
+msgstr "随身符笔（洞府符案：{state}）"
+
+msgid "ui.talisman.venue.state_left"
+msgstr "已弃置"
+
+msgid "ui.talisman.venue.state_damaged"
+msgstr "受损"
+
+msgid "ui.talisman.venue.state_closed"
+msgstr "已关闭"
+
+msgid "ui.talisman.seal.stop_trigger_1"
+msgstr "玩家在世界地图触发暂停（Esc / B）"
+
+msgid "ui.talisman.seal.stop_trigger_2"
+msgstr "出现需要立即处理的阻塞事件或抉择卡"
+
+msgid "ui.talisman.seal.stop_trigger_3"
+msgstr "封炼途中触及寿元危急或衰老阈值"
+
+msgid "ui.talisman.seal.stop_trigger_4"
+msgstr "遭遇伏击、斗法或重伤打断封炼"
+
+msgid "ui.talisman.seal.stop_trigger_5"
+msgstr "制符场所失效或被弃置"
+
+msgid "ui.talisman.seal.stop_trigger_6"
+msgstr "完成前托管灵石或材料完整性受损"
+
+msgid "ui.talisman.seal.stop_trigger_7"
+msgstr "角色身陨将立即终止封炼"

@@ -280,41 +280,12 @@ static func _building_icon_for_key(bkey: String) -> Texture2D:
 
 
 static func _realm_index_from_dict(d: Dictionary) -> int:
-	if d.has("realm_index"):
-		var raw_ri: int = int(d.get("realm_index", -1))
-		if raw_ri >= 0:
-			return clampi(raw_ri, 0, 4)
-	var rid: String = UiSymbols.realm_id_from_text(str(d.get("realm_label", "")))
-	if rid != "":
-		return UiSymbols.REALM_IDS.find(rid)
-	return -1
+	return UiSymbols.realm_index_of(d)
 
 
 func _active_locale() -> String:
 	var l: Loc = _loc()
 	return l.active_locale() if l != null else "en"
-
-
-func _localize_fallback(en_text: String, vi_text: String, zh_text: String = "") -> String:
-	var l: Loc = _loc()
-	var lang: String = _active_locale()
-	if lang == "vi":
-		return vi_text
-	if lang == "zh_CN" and zh_text != "":
-		return zh_text
-	if lang == Loc.PSEUDO_LOCALE and l != null:
-		return l.pseudo_transform(en_text)
-	return en_text
-
-
-func _t_or(key: String, en_tpl: String, vi_tpl: String, params: Dictionary = {}) -> String:
-	var l: Loc = _loc()
-	if l != null and l.has_key(key):
-		return l.t(key, params)
-	var out: String = _localize_fallback(en_tpl, vi_tpl)
-	for pk in params.keys():
-		out = out.replace("{" + str(pk) + "}", str(params[pk]))
-	return out
 
 
 func _localize_sect_tier(sc: Dictionary) -> String:
@@ -325,20 +296,13 @@ func _localize_alignment(raw: String) -> String:
 	var s: String = raw.strip_edges()
 	if s == "":
 		return ""
-	var l: Loc = _loc()
 	match TextNorm.fold(s):
 		"trung_lap", "trung lap", "trung", "neutral":
-			if l != null and l.has_key("ui.dao_do.neutral"):
-				return l.t("ui.dao_do.neutral")
-			return _localize_fallback("Neutral", "Trung lập", "中立")
+			return _t("ui.dao_do.neutral")
 		"chinh_dao", "chinh dao", "chinh", "righteous", "righteous path", "orthodox":
-			if l != null and l.has_key("ui.sect.alignment.chinh"):
-				return l.t("ui.sect.alignment.chinh")
-			return _localize_fallback("Righteous", "Chính đạo", "正道")
+			return _t("ui.sect.alignment.chinh")
 		"ma_dao", "ma dao", "ma", "demonic", "demonic path", "unorthodox":
-			if l != null and l.has_key("ui.sect.alignment.ma"):
-				return l.t("ui.sect.alignment.ma")
-			return _localize_fallback("Demonic", "Ma đạo", "魔道")
+			return _t("ui.sect.alignment.ma")
 	return _t_dyn(s)
 
 
@@ -372,10 +336,7 @@ func _localize_craft(specialty: String, specialty_name: String) -> String:
 
 
 func _founded_tile_label() -> String:
-	var l: Loc = _loc()
-	if l != null and l.has_key("ui.sect.founded"):
-		return l.t("ui.sect.founded")
-	return _localize_fallback("Founded", "Lập tông", "创派")
+	return _t("ui.sect.founded")
 
 
 func _localize_building_name(bkey: String) -> String:
@@ -1025,7 +986,7 @@ func _build_hero(v: Dictionary, sc: Dictionary) -> void:
 	var footer_col: VBoxContainer = null
 	if has_head:
 		var head_crest: Texture2D = UiSymbols.realm_tex(head_ridx) if head_ridx >= 0 else null
-		var portrait_sz: Vector2 = Vector2(110, 110) if compact else Vector2(148, 168)
+		var portrait_sz: Vector2 = Vector2(90, 110) if compact else Vector2(130, 166)
 		var head_portrait_d: Dictionary = (
 			(head.get("portrait") as Dictionary) if head.get("portrait") is Dictionary else {}
 		)
@@ -1051,20 +1012,27 @@ func _build_hero(v: Dictionary, sc: Dictionary) -> void:
 			var portrait_col := banner["portrait_col"] as VBoxContainer
 			var np_plate: PanelContainer = portrait_col.find_child("PortraitNameplate", false, false) as PanelContainer
 			if np_plate != null:
+				np_plate.custom_minimum_size = Vector2(portrait_sz.x, 24.0)
 				var plate_sb_cur: StyleBox = np_plate.get_theme_stylebox(&"panel")
 				if plate_sb_cur is StyleBoxFlat:
 					var plate_sb_c := (plate_sb_cur as StyleBoxFlat).duplicate() as StyleBoxFlat
 					plate_sb_c.content_margin_left = 2.0
 					plate_sb_c.content_margin_right = 2.0
+					plate_sb_c.content_margin_top = 2.0
+					plate_sb_c.content_margin_bottom = 2.0
 					np_plate.add_theme_stylebox_override(&"panel", plate_sb_c)
 				var prow: HBoxContainer = np_plate.find_child("NameplateRow", false, false) as HBoxContainer
 				if prow != null:
 					prow.add_theme_constant_override(&"separation", 2)
 				var name_lbl: Label = np_plate.find_child("NameplateTitle", true, false) as Label
 				if name_lbl != null:
-					name_lbl.add_theme_font_size_override(&"font_size", 11)
-		var head_frame_ridx: int = head_ridx if head_ridx >= 0 else int(head.get("realm_index", 0))
-		Illustrated.attach_realm_portrait_frame(hp, head_frame_ridx)
+					name_lbl.add_theme_font_size_override(&"font_size", 10)
+					name_lbl.add_theme_constant_override(&"line_spacing", -1)
+					name_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+					name_lbl.clip_text = false
+					name_lbl.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
+					name_lbl.max_lines_visible = 2
+		Illustrated.attach_realm_portrait_frame(hp, head_ridx)
 		var tip_fact: String = head_title if head_title != "" else _t("ui.sect.head_of_the_sect")
 		if head_realm != "":
 			tip_fact += " · " + head_realm
@@ -1140,6 +1108,7 @@ func _build_hero(v: Dictionary, sc: Dictionary) -> void:
 
 	# Row 3: R-6 responsive_stat_grid — Founded, Members, Treasury, Holds
 	var founded_yr: int = int(sc.get("founded_year", 0))
+	var founded_short: String = _t("ui.sect.yr_short", {"p0": founded_yr})
 	var founded_note: String = _t("ui.sect.founded_yr", {"p0": founded_yr})
 	var members_v: String = "%d" % int(sc.get("members", 0))
 	var treasury_v: String = HudReadouts.stones_text(float(sc.get("treasury", 0)))
@@ -1151,7 +1120,7 @@ func _build_hero(v: Dictionary, sc: Dictionary) -> void:
 			"name": "FoundedTile",
 			"icon": SECT_FOUNDED_ICON,
 			"label": _founded_tile_label(),
-			"value": founded_note,
+			"value": founded_short,
 			"tip": {"title": _founded_tile_label(), "fact": founded_note},
 		},
 		{
@@ -1177,10 +1146,12 @@ func _build_hero(v: Dictionary, sc: Dictionary) -> void:
 		},
 	]
 	var win_w: float = size.x if size.x > 120.0 else (780.0 if compact else 1120.0)
-	var portrait_w: float = (110.0 if compact else 130.0) if has_head else 0.0
+	var portrait_w: float = (90.0 if compact else 130.0) if has_head else 0.0
 	var avail_w: float = maxf(240.0, win_w - portrait_w - 64.0)
-	var tiles: GridContainer = Illustrated.responsive_stat_grid(info_col, stat_items, avail_w, 115.0, 4)
+	var tile_min_w: float = 115.0 if compact else 140.0
+	var tiles: GridContainer = Illustrated.responsive_stat_grid(info_col, stat_items, avail_w, tile_min_w, 4)
 	tiles.name = "FactTiles"
+	tiles.set_meta(&"tile_min_w", tile_min_w)
 	if compact:
 		for ch_tile in tiles.get_children():
 			if ch_tile is PanelContainer:
@@ -1223,8 +1194,11 @@ static func _sync_fact_tiles_columns(info_id: int, tiles_id: int) -> void:
 	var w: float = (info_obj as Control).size.x
 	if w <= 10.0:
 		return
-	var target_cols: int = 4 if w >= 460.0 else 2
 	var g := tiles_obj as GridContainer
+	var tile_min_w: float = float(g.get_meta(&"tile_min_w", 115.0))
+	var h_sep: float = float(g.get_theme_constant(&"h_separation"))
+	var needed_4: float = maxf(480.0, tile_min_w * 4.0 + h_sep * 3.0)
+	var target_cols: int = 4 if w >= needed_4 else 2
 	if g.columns != target_cols:
 		g.columns = target_cols
 
@@ -1334,7 +1308,7 @@ func _build_seat_facilities_row(parent: Control, v: Dictionary, sc: Dictionary) 
 	if chips.size() < max_chips and (
 		str(v.get("mode", "")) == "member" or not Dictionary(v.get("beast_hall", {})).is_empty()
 	):
-		var bh_name: String = _localize_fallback("Beast Hall", "Ngự Thú Đường", "御兽堂")
+		var bh_name: String = _t("ui.sect.beast_hall")
 		chips.append(
 			{
 				"name": "SeatChip_beast_hall",
@@ -1524,10 +1498,9 @@ func _populate_roster_grid() -> void:
 	for m in items:
 		var mr := _UI.hbox(null, 8)
 		var m_ridx: int = _realm_index_from_dict(m)
-		var med_ridx: int = m_ridx if m_ridx >= 0 else int(m.get("realm_index", 0))
 		mr.add_child(
 			Illustrated.medallion(
-				PortraitPicker.texture_for(m.get("portrait", {})), 44.0 if compact else 48.0, false, null, med_ridx
+				PortraitPicker.texture_for(m.get("portrait", {})), 44.0 if compact else 48.0, false, null, m_ridx
 			)
 		)
 		var mc := _UI.vbox(mr, 0)
@@ -1661,18 +1634,9 @@ func _build_sect_wonders(sc: Dictionary) -> void:
 		)
 		var hcol := _UI.vbox(hist_panel, 2, "", true)
 		var note_txt: String = (
-			_t_or(
-				"ui.sect.founded_wonders_former",
-				"Founded by this sect (currently held by {p0})",
-				"Do tông môn dựng nên (hiện thuộc về {p0})",
-				{"p0": holder_nm}
-			)
+			_t("ui.sect.founded_wonders_former", {"p0": holder_nm})
 			if holder_nm != ""
-			else _t_or(
-				"ui.sect.founded_wonders_unheld",
-				"Founded by this sect (currently unclaimed)",
-				"Do tông môn dựng nên (hiện vô chủ)"
-			)
+			else _t("ui.sect.founded_wonders_unheld")
 		)
 		_UI.wlbl(hcol, "%s · %s" % [fwname, note_txt], 12 if compact else 13, Color(Illustrated.INK, 0.8), &"", "FoundedWonderLabel", true)
 
@@ -2048,8 +2012,8 @@ func _build_beast_hall(v: Dictionary, sc: Dictionary) -> void:
 			var oic: TextureRect = _UI.tex_rect(orow, otex, Vector2(16, 16))
 			oic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			oic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var stones_unit: String = _localize_fallback("spirit stones", "linh thạch", "灵石")
-		var zero_seasons: String = _localize_fallback("0 seasons", "0 mùa", "0季")
+		var stones_unit: String = _t("ui.hud.box.stones")
+		var zero_seasons: String = _t("ui.outliner.seasons", {"p0": 0})
 		var offer_raw: String = "%s · %s %s (%s)" % [oname, HudReadouts.stones_text(float(oprice)), stones_unit, zero_seasons]
 		var olbl: RichTextLabel = _UI.rtxt(
 			orow, UiSymbols.auto_decorate_line(offer_raw, 14, true), 14, Illustrated.INK, true, "", true
@@ -2399,7 +2363,7 @@ func _build_teaching(v: Dictionary) -> void:
 	else:
 		_sec(
 			"teaching",
-			_t_or("ui.sect.teaching_manuals_heading", "Sect Manuals (Tàng Kinh Các)", "Tàng Kinh Các · Công Pháp Tông Môn"),
+			_t("ui.sect.teaching_manuals_heading"),
 			"building:scripture_pavilion"
 		)
 	if not manuals.is_empty():
@@ -2416,26 +2380,20 @@ func _build_teaching_manuals(manuals: Array, show_subheading: bool) -> void:
 			ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_UI.wlbl(
 			hdr,
-			_t_or("ui.sect.teaching_manuals_heading", "Sect Manuals (Tàng Kinh Các)", "Tàng Kinh Các · Công Pháp Tông Môn"),
+			_t("ui.sect.teaching_manuals_heading"),
 			14 if compact else 15,
 			Illustrated.INK,
 			&"HeadingLabel",
 			"TeachingManualsTitle",
 			true
 		)
-	_ln(
-		_t_or(
-			"ui.sect.teaching_manuals_note",
-			"Authored cultivation manuals preserved in the sect's Scripture Pavilion by rank.",
-			"Công pháp truyền thừa lưu giữ tại Tàng Kinh Các theo phẩm cấp đệ tử."
-		)
-	)
+	_ln(_t("ui.sect.teaching_manuals_note"))
 	var m_grid: GridContainer = Illustrated.grid(_into, 1 if compact else 2, 8)
 	m_grid.name = "TeachingManuals"
 	var l: Loc = _loc()
 	var lang: String = _active_locale()
-	var pavilion_lbl: String = _t_or("ui.sect.scripture_pavilion", "Scripture Pavilion", "Tàng Kinh Các")
-	var sig_lbl: String = _t_or("ui.sect.manual_signature", "Signature", "Trấn phái")
+	var pavilion_lbl: String = _t("ui.sect.scripture_pavilion")
+	var sig_lbl: String = _t("ui.sect.manual_signature")
 	for raw_m in manuals:
 		if not (raw_m is Dictionary):
 			continue
@@ -2515,7 +2473,7 @@ func _build_teaching_manuals(manuals: Array, show_subheading: bool) -> void:
 		elif is_elig:
 			_UI.wlbl(
 				col,
-				_t_or("ui.sect.manual_eligible_source", "Eligible · {p0}", "Đủ tư cách · {p0}", {"p0": pavilion_lbl}),
+				_t("ui.sect.manual_eligible_source", {"p0": pavilion_lbl}),
 				12 if compact else 13,
 				RosewoodTheme.semantic_good_paper(),
 				&"",
@@ -2525,12 +2483,7 @@ func _build_teaching_manuals(manuals: Array, show_subheading: bool) -> void:
 		else:
 			_UI.wlbl(
 				col,
-				_t_or(
-					"ui.sect.manual_rank_required",
-					"Requires {p0} · {p1}",
-					"Cần {p0} · {p1}",
-					{"p0": req_rank, "p1": pavilion_lbl}
-				),
+				_t("ui.sect.manual_rank_required", {"p0": req_rank, "p1": pavilion_lbl}),
 				12 if compact else 13,
 				Color(Illustrated.INK, 0.72),
 				&"",

@@ -309,6 +309,10 @@ var _turn_note_panel := PanelContainer.new()
 var _sheet_button := Button.new()
 var _portrait := Button.new()
 var _hud_portrait_src: Texture2D = null
+var _hud_portrait_realm_index: int = -2
+var _hud_btn_face: StyleBoxFlat = null
+var _hud_btn_hover: StyleBoxFlat = null
+var _hud_btn_pressed: StyleBoxFlat = null
 var _hud_realm_crest_badge: PanelContainer = null
 var _hud_realm_crest: TextureRect = null
 var _portrait_name_ribbon: PanelContainer = null
@@ -1108,6 +1112,8 @@ func _on_world_ready(out: Dictionary) -> void:
 	session = out.session
 	_session_shut_down = false
 	_hud_tip_cache_rev = -1
+	_hud_portrait_realm_index = -2
+	_hud_portrait_src = null
 	_llm = out.get("llm", null) as LlmService
 	if _llm != null:
 		_llm.sync_language(_loc().active_locale())
@@ -1178,7 +1184,7 @@ func _anchor_z6(c: Control) -> void:
 	c.anchor_right = 0.33
 	c.offset_left = 16
 	c.offset_top = 80
-	c.offset_bottom = -132
+	c.offset_bottom = -134
 	add_child(c)
 
 
@@ -1389,9 +1395,9 @@ func _build_layout() -> void:
 	note.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	note.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	note.offset_left = 16
-	note.offset_right = 114
-	note.offset_top = -151
-	note.offset_bottom = -134
+	note.offset_right = 100
+	note.offset_top = -145
+	note.offset_bottom = -128
 	add_child(note)
 
 	# Z2 window buttons + Outliner signals
@@ -1435,16 +1441,16 @@ func _build_layout() -> void:
 	# Z3 portrait cluster
 	_z3.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	_z3.offset_left = 16
-	_z3.offset_bottom = -6
-	_z3.offset_top = -132
-	_z3.offset_right = 114
+	_z3.offset_bottom = -4
+	_z3.offset_top = -126
+	_z3.offset_right = 100
 	_z3.add_theme_stylebox_override(
 		&"panel", _W.sb(Color("#2A1A12"), Color("#C9A25A"), 2, 4, 4.0, 4.0, 6, Color(0.05, 0.03, 0.02, 0.55))
 	)
 	add_child(_z3)
 	_zones.append(_z3)
 	var z3_col := _W.vbox(_z3, 2, "Z3PortraitCol")
-	_portrait.custom_minimum_size = Vector2(90, 96)
+	_portrait.custom_minimum_size = Vector2(76, 94)
 	_portrait.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	TooltipLayer.set_tip(_portrait, _t("ui.map.your_character_click_to_open_the_sheet_c"))
 	var face := _W.sb(Color("#1A100B"), Color("#8C6A36"), 1, 2, 2.0)
@@ -1482,7 +1488,7 @@ func _build_layout() -> void:
 		"PortraitNameRibbon",
 		true
 	)
-	_portrait_name_ribbon.custom_minimum_size = Vector2(90, 18)
+	_portrait_name_ribbon.custom_minimum_size = Vector2(76, 18)
 	_portrait_name_ribbon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_portrait_name_ribbon.visible = false
 	_portrait_name_lbl = _W.lbl(
@@ -2103,6 +2109,7 @@ func _build_layout() -> void:
 			"opened",
 			func(_kind: String, _subject: String):
 				_audio.play_ui("window_open")
+				_sync_toast_deferral()
 				_sync_music_context()
 		)
 	if _full.has_signal("closed"):
@@ -2110,9 +2117,13 @@ func _build_layout() -> void:
 			"closed",
 			func(_kind: String):
 				_audio.play_ui("window_close")
+				_sync_toast_deferral()
 				_sync_music_context()
 		)
 	add_child(_fight)
+	# Keep onboarding hints clickable above workshop full screens & FightPrepOverlay (while staying below GameMenu/Tooltips).
+	move_child(_hint_banner, _fight.get_index() + 1)
+	move_child(_toast_stack, _hint_banner.get_index() + 1)
 	_fight.visibility_changed.connect(_sync_toast_deferral)
 	_fight.visibility_changed.connect(_sync_music_context)
 	_fight.visibility_changed.connect(_position_alert_row)
@@ -3192,20 +3203,29 @@ func _ensure_hud_portrait_aperture(ap: Vector4) -> TextureRect:
 	return art
 
 
-func _update_hud_portrait_realm_frame(realm_index: int) -> void:
+func _ensure_hud_portrait_btn_styles() -> void:
+	if _hud_btn_face == null:
+		_hud_btn_face = _W.sb(Color(0.0, 0.0, 0.0, 0.0), Color.TRANSPARENT, 0, 2, 0.0)
+		_hud_btn_hover = _W.sb_dup(_hud_btn_face, Color(0.20, 0.13, 0.09, 0.35), Color("#F6DC8A", 0.85), 2)
+		_hud_btn_pressed = _W.sb_dup(_hud_btn_face, Color(0.14, 0.08, 0.05, 0.45), Color("#C9A25A", 0.85), 1)
+
+
+func _update_hud_portrait_realm_frame(realm_index: int, ensure_aperture: bool = true) -> void:
 	if _portrait == null:
 		return
+	var ov: Node = _portrait.get_node_or_null("PortraitHeroFrameOverlay")
+	if realm_index == _hud_portrait_realm_index and ov != null:
+		return
+	_hud_portrait_realm_index = realm_index
 	Illustrated.attach_realm_portrait_frame(_portrait, realm_index)
-	var ap: Vector4 = Illustrated.realm_frame_aperture(realm_index)
-	var face := _W.sb(Color(0.0, 0.0, 0.0, 0.0), Color.TRANSPARENT, 0, 2, 0.0)
-	var face_hover := _W.sb_dup(face, Color(0.20, 0.13, 0.09, 0.35), Color("#F6DC8A", 0.85), 2)
-	var face_pressed := _W.sb_dup(face, Color(0.14, 0.08, 0.05, 0.45), Color("#C9A25A", 0.85), 1)
-	_portrait.add_theme_stylebox_override(&"normal", face)
-	_portrait.add_theme_stylebox_override(&"hover", face_hover)
-	_portrait.add_theme_stylebox_override(&"focus", face_hover)
-	_portrait.add_theme_stylebox_override(&"pressed", face_pressed)
+	_ensure_hud_portrait_btn_styles()
+	_portrait.add_theme_stylebox_override(&"normal", _hud_btn_face)
+	_portrait.add_theme_stylebox_override(&"hover", _hud_btn_hover)
+	_portrait.add_theme_stylebox_override(&"focus", _hud_btn_hover)
+	_portrait.add_theme_stylebox_override(&"pressed", _hud_btn_pressed)
 	_portrait.icon = null
-	_ensure_hud_portrait_aperture(ap)
+	if ensure_aperture:
+		_ensure_hud_portrait_aperture(Illustrated.realm_frame_aperture(realm_index))
 
 
 func _set_hud_portrait(f: Dictionary, realm_index: int = -1) -> void:
@@ -3217,9 +3237,21 @@ func _set_hud_portrait(f: Dictionary, realm_index: int = -1) -> void:
 		TooltipLayer.set_tip(_portrait, _t("ui.map.placeholder") + " · " + _t("ui.map.no_portrait_yet"))
 	else:
 		is_placeholder = PlaceholderArt.is_placeholder(t)
+		if is_placeholder:
+			TooltipLayer.set_tip(_portrait, _t("ui.map.placeholder") + " · " + _t("ui.map.no_portrait_yet"))
+		else:
+			TooltipLayer.set_tip(_portrait, _t("ui.map.your_character_click_to_open_the_sheet_c"))
 	var ridx: int = realm_index if realm_index >= 0 else int(f.get("realm", f.get("realm_index", -1)))
-	var ap: Vector4 = Illustrated.realm_frame_aperture(ridx)
-	var art: TextureRect = _ensure_hud_portrait_aperture(ap)
+	var frame_dirty: bool = ridx >= 0 and (
+		ridx != _hud_portrait_realm_index or _portrait.get_node_or_null("PortraitHeroFrameOverlay") == null
+	)
+	if ridx >= 0:
+		_update_hud_portrait_realm_frame(ridx, false)
+	var ap_clip: Control = _portrait.get_node_or_null("HudPortraitApertureClip") as Control
+	var art: TextureRect = ap_clip.get_node_or_null("HudPortraitArt") as TextureRect if ap_clip != null else null
+	if art == null or frame_dirty:
+		var ap: Vector4 = Illustrated.realm_frame_aperture(ridx)
+		art = _ensure_hud_portrait_aperture(ap)
 	_portrait.icon = null
 	if art != null and (t != _hud_portrait_src or art.texture == null):
 		_hud_portrait_src = t
@@ -3229,8 +3261,6 @@ func _set_hud_portrait(f: Dictionary, realm_index: int = -1) -> void:
 		else:
 			art.texture = Illustrated.top_crop_square(t) if t.get_height() > t.get_width() else t
 			art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	if ridx >= 0:
-		_update_hud_portrait_realm_frame(ridx)
 
 
 func _bubbles(places: Array, here_id: String, here_tile: Vector2i) -> Array:
@@ -6036,6 +6066,8 @@ func _on_window_action_done(result: Dictionary) -> void:
 		_request_event_preview_recompute(_pending_prep_choice_index)
 	if done_action in ["succeed_heir", "succeed_rebirth"] and ok_r:
 		_seen_player = ""
+		_hud_portrait_realm_index = -2
+		_hud_portrait_src = null
 		_clear_frontend_life_flags()
 		_autosave_seasons_since = 0
 		_close_full()
@@ -6160,6 +6192,8 @@ func _on_window_closed() -> void:
 	_sync_music_context()
 	_position_alert_row()
 	_update_hint_banner_visibility()
+	_layout_bottom_toolbar()
+	_layout_bottom_toolbar.call_deferred()
 	if session == null and not _job_busy() and not _menu.visible:
 		_open_title_screen()
 
@@ -6259,12 +6293,159 @@ func _style_z4_button(b: Button, is_toggle: bool, is_map_mode: bool = false) -> 
 		b.add_child(accent)
 
 
+## Returns the safe top-center Y coordinate directly beneath [FullScreenHost]'s title bar (clear of top-right controls
+## and bottom workbench/auction/succession commit footers).
+func _full_overlay_top_y() -> float:
+	var fallback_y: float = BAR_TOP + _bar_h + 20.0 + 44.0
+	if _full == null or not is_instance_valid(_full) or not _full.visible:
+		return fallback_y
+	var top_bar: Control = _full.find_child("FullScreenTopBar", true, false) as Control
+	if top_bar != null and is_instance_valid(top_bar):
+		var tb_h: float = maxf(top_bar.size.y, top_bar.get_combined_minimum_size().y)
+		var tb_bottom: float = top_bar.get_global_rect().end.y
+		if tb_bottom > _full.offset_top + 16.0:
+			return tb_bottom + 6.0
+		if tb_h > 16.0:
+			return _full.offset_top + 4.0 + tb_h + 6.0
+	return maxf(fallback_y, _full.offset_top + 46.0)
+
+
+## Computes horizontal/vertical bounds of the visible tab strip inside a full-screen workbench (Refining/Talismans)
+## so top-docked hints never intersect clickable workbench tabs.
+func _full_screen_tab_strip_bounds(screen: Control) -> Dictionary:
+	if screen == null or not is_instance_valid(screen):
+		return {}
+	var strip: Control = screen.find_child("WorkbenchTabs", true, false) as Control
+	if strip == null:
+		strip = screen.find_child("TabBar", true, false) as Control
+	if strip == null or not is_instance_valid(strip) or not strip.is_visible_in_tree():
+		return {}
+	var right_x: float = 0.0
+	var top_y: float = INF
+	var bot_y: float = 0.0
+	var btn_map_v: Variant = strip.get_meta(&"tab_buttons", null)
+	if btn_map_v is Dictionary:
+		for bk in (btn_map_v as Dictionary):
+			var btn: Control = (btn_map_v as Dictionary)[bk] as Control
+			if btn == null or not is_instance_valid(btn) or not btn.visible:
+				continue
+			var r: Rect2 = btn.get_global_rect()
+			if r.size.x > 0.0:
+				right_x = maxf(right_x, r.end.x)
+				top_y = minf(top_y, r.position.y)
+				bot_y = maxf(bot_y, r.end.y)
+	if right_x <= 0.0:
+		var sr: Rect2 = strip.get_global_rect()
+		var min_sz: Vector2 = strip.get_combined_minimum_size()
+		if min_sz.x > 0.0:
+			right_x = sr.position.x + min_sz.x
+			top_y = sr.position.y
+			bot_y = sr.position.y + maxf(min_sz.y, sr.size.y)
+	if right_x <= 0.0:
+		return {}
+	return {"right_x": right_x, "top_y": top_y, "bot_y": bot_y}
+
+
+## Positions [_hint_banner] on an allowed full screen so it never overlaps clickable tabs or headers:
+## - Abode: top-center over the upper scenic banner (clear of KPI tiles and jump tabs).
+## - Refining / Talismans: right-aligned in the empty upper-right lane beside the tab strip (or above/below on narrow viewports).
+## - Đạo Đồ: centered cleanly below the D1 toolbar over the upper sky canvas.
+func _layout_full_screen_hint_banner(vw: float, compact_h: bool, base_top_y: float) -> float:
+	_hint_banner.set_compact(compact_h)
+	_hint_banner.anchor_top = 0.0
+	_hint_banner.anchor_bottom = 0.0
+	_hint_banner.grow_vertical = Control.GROW_DIRECTION_END
+	var fk: String = _active_full_screen_kind()
+	var cur_screen: Control = _full.current() if (_full != null and is_instance_valid(_full)) else null
+	var col_left: float = 16.0
+	var col_right: float = vw - 16.0
+	if cur_screen != null and is_instance_valid(cur_screen):
+		var cur_r: Rect2 = cur_screen.get_global_rect()
+		if cur_r.size.x > 200.0:
+			col_left = clampf(cur_r.position.x, 16.0, vw - 16.0)
+			col_right = clampf(cur_r.end.x, col_left + 200.0, vw - 16.0)
+	var hy: float = base_top_y
+	var max_hw: float = maxf(280.0, minf(640.0 if compact_h else 720.0, vw - 220.0))
+	var pref_hw: float = minf(max_hw, 560.0 if compact_h else 640.0)
+	var hx: float = clampf((vw - pref_hw) * 0.5, 16.0, maxf(16.0, vw - pref_hw - 16.0))
+	var hw: float = pref_hw
+	var hh: float = 34.0 if compact_h else 38.0
+	if fk in ["refining", "talismans"]:
+		var tb: Dictionary = _full_screen_tab_strip_bounds(cur_screen)
+		var tabs_right: float = float(tb.get("right_x", 0.0))
+		var tabs_top: float = float(tb.get("top_y", INF))
+		var tabs_bot: float = float(tb.get("bot_y", 0.0))
+		var clear_left: float = maxf(col_left + 12.0, tabs_right + 12.0) if tabs_right > col_left else (col_left + 12.0)
+		var clear_right: float = minf(vw - 16.0, col_right - 8.0)
+		var avail_right: float = clear_right - clear_left
+		if avail_right >= 280.0:
+			max_hw = minf(560.0 if compact_h else 640.0, avail_right)
+			pref_hw = minf(max_hw, 480.0 if compact_h else 560.0)
+			_hint_banner.custom_minimum_size.x = pref_hw
+			_hint_banner.sync_layout_height()
+			var h_sz_r: Vector2 = _hint_banner.get_combined_minimum_size()
+			hw = clampf(maxf(h_sz_r.x, pref_hw), 280.0, max_hw)
+			hh = maxf(34.0 if compact_h else 38.0, h_sz_r.y)
+			hx = clampf(clear_right - hw, clear_left, maxf(clear_left, vw - hw - 16.0))
+		else:
+			_hint_banner.custom_minimum_size.x = pref_hw
+			_hint_banner.sync_layout_height()
+			var h_sz_n: Vector2 = _hint_banner.get_combined_minimum_size()
+			hw = clampf(maxf(h_sz_n.x, pref_hw), 280.0, max_hw)
+			hh = maxf(34.0 if compact_h else 38.0, h_sz_n.y)
+			hx = clampf((vw - hw) * 0.5, 16.0, maxf(16.0, vw - hw - 16.0))
+			if tabs_bot > 0.0 and base_top_y + hh > tabs_top - 4.0:
+				hy = tabs_bot + 6.0
+	else:
+		if fk == "dao_do" and cur_screen != null and cur_screen is GameWindow:
+			var hdr: Control = (cur_screen as GameWindow).header
+			if hdr != null and is_instance_valid(hdr) and hdr.visible:
+				var hdr_end_y: float = hdr.get_global_rect().end.y
+				if hdr_end_y > base_top_y:
+					hy = hdr_end_y + 8.0
+		_hint_banner.custom_minimum_size.x = pref_hw
+		_hint_banner.sync_layout_height()
+		var h_sz: Vector2 = _hint_banner.get_combined_minimum_size()
+		hw = clampf(maxf(h_sz.x, pref_hw), 280.0, max_hw)
+		hh = maxf(34.0 if compact_h else 38.0, h_sz.y)
+		hx = clampf((vw - hw) * 0.5, 16.0, maxf(16.0, vw - hw - 16.0))
+	_hint_banner.offset_left = hx
+	_hint_banner.offset_right = hx + hw
+	_hint_banner.offset_top = hy
+	_hint_banner.offset_bottom = hy + hh
+	return maxf(base_top_y, _hint_banner.offset_bottom + 6.0)
+
+
 ## Centres Z4 along the bottom edge while keeping at least a 16 px clear gap from Z3 (left) and Z5 End Turn (right).
+## When a full screen is open, docks allowed onboarding hints and gameplay toasts clear of workbench tabs,
+## bottom workbench/auction/succession commit footers, and top-right controls.
 func _layout_bottom_toolbar() -> void:
 	if not is_inside_tree():
 		return
 	_update_hint_banner_visibility()
 	var vw: float = get_viewport_rect().size.x
+	if vw <= 0.0:
+		return
+	var full_active: bool = _full != null and _full.visible and not _full.is_exiting()
+	if full_active:
+		var top_y: float = _full_overlay_top_y()
+		if _hint_banner != null and _hint_banner.visible:
+			top_y = _layout_full_screen_hint_banner(vw, _is_compact_height(), top_y)
+		if _toast_stack != null:
+			_toast_stack.compact = vw < float(Array(_cfg.get("compact_below", [1600, 900]))[0])
+			_toast_stack.anchor_top = 0.0
+			_toast_stack.anchor_bottom = 0.0
+			_toast_stack.grow_vertical = Control.GROW_DIRECTION_END
+			_toast_stack.alignment = BoxContainer.ALIGNMENT_BEGIN
+			var tw: float = _toast_stack.card_width()
+			var tx: float = clampf((vw - tw) * 0.5, 16.0, maxf(16.0, vw - tw - 16.0))
+			_toast_stack.offset_left = tx
+			_toast_stack.offset_right = tx + tw
+			_toast_stack.offset_top = top_y
+			_toast_stack.offset_bottom = top_y
+		_layout_turn_note_banner()
+		_sync_map_blocked_rects()
+		return
 	var min_x: float = _z3.offset_right + 16.0
 	var max_x: float = vw + _z5.offset_left - 16.0
 	var avail_z4: float = maxf(0.0, max_x - min_x)
@@ -6273,7 +6454,7 @@ func _layout_bottom_toolbar() -> void:
 	if z4_w > avail_z4 and avail_z4 > 0.0:
 		_z4.add_theme_constant_override("separation", 2)
 		z4_w = _z4.get_combined_minimum_size().x
-	if vw <= 0.0 or z4_w <= 0.0:
+	if z4_w <= 0.0:
 		return
 	var left_x: float = maxf(min_x, minf((vw - z4_w) * 0.5, max_x - z4_w))
 	_z4.offset_left = left_x
@@ -6294,21 +6475,22 @@ func _layout_bottom_toolbar() -> void:
 		_mode_legend.offset_top = _mode_legend.offset_bottom - leg_h
 		stack_top = _mode_legend.offset_top
 	if _hint_banner != null and _hint_banner.visible:
+		_hint_banner.anchor_top = 1.0
+		_hint_banner.anchor_bottom = 1.0
+		_hint_banner.grow_vertical = Control.GROW_DIRECTION_BEGIN
 		var compact_h: bool = _is_compact_height()
 		var win_compact: bool = compact_h and _win != null and _win.visible
 		_hint_banner.set_compact(compact_h)
-		var in_overlay_footer: bool = (
-			(_full != null and _full.visible)
-			or (_fight != null and _fight.visible and _fight.is_fight_prep_open())
-		)
+		var in_overlay_footer: bool = _fight != null and _fight.visible and _fight.is_fight_prep_open()
 		var avail_hw: float = (vw - 32.0) if in_overlay_footer else (max_x - min_x)
 		var cap_hw: float = 600.0 if win_compact else 760.0
 		var max_hw: float = maxf(280.0, minf(cap_hw, avail_hw))
 		var pref_hw: float = minf(max_hw, 560.0 if win_compact else 640.0)
 		_hint_banner.custom_minimum_size.x = pref_hw
+		_hint_banner.sync_layout_height()
 		var h_sz: Vector2 = _hint_banner.get_combined_minimum_size()
 		var hw: float = clampf(maxf(h_sz.x, pref_hw), 280.0, max_hw)
-		var hh: float = maxf(30.0 if compact_h else 38.0, h_sz.y)
+		var hh: float = maxf(34.0 if compact_h else 38.0, h_sz.y)
 		var hx: float = (
 			clampf((vw - hw) * 0.5, 16.0, maxf(16.0, vw - hw - 16.0))
 			if in_overlay_footer
@@ -6316,10 +6498,7 @@ func _layout_bottom_toolbar() -> void:
 		)
 		_hint_banner.offset_left = hx
 		_hint_banner.offset_right = hx + hw
-		var h_bottom: float = -10.0 if in_overlay_footer else (stack_top - (4.0 if win_compact else 6.0))
-		if win_compact:
-			# Z6 windows stop at offset_bottom = -132; clamp compact hint strictly below -128 so zero overlap at 720p.
-			hh = minf(hh, maxf(30.0, 128.0 + h_bottom))
+		var h_bottom: float = -10.0 if in_overlay_footer else (stack_top - 8.0)
 		_hint_banner.offset_bottom = h_bottom
 		_hint_banner.offset_top = _hint_banner.offset_bottom - hh
 		if not in_overlay_footer:
@@ -6341,6 +6520,10 @@ func _layout_bottom_toolbar() -> void:
 		stack_top = _gp_banner.offset_top
 	if _toast_stack != null:
 		_toast_stack.compact = vw < float(Array(_cfg.get("compact_below", [1600, 900]))[0])
+		_toast_stack.anchor_top = 1.0
+		_toast_stack.anchor_bottom = 1.0
+		_toast_stack.grow_vertical = Control.GROW_DIRECTION_BEGIN
+		_toast_stack.alignment = BoxContainer.ALIGNMENT_END
 		var tw: float = _toast_stack.card_width()
 		var tx: float = clamp_x.call(tw)
 		var tb: float = stack_top - (8.0 if stack_top < _z4.offset_top else 10.0)
@@ -7231,6 +7414,8 @@ func _on_menu_visibility() -> void:
 	_sync_toast_deferral()
 	_position_alert_row()
 	_update_hint_banner_visibility()
+	_layout_bottom_toolbar()
+	_layout_bottom_toolbar.call_deferred()
 	_audio.play_ui("window_open" if _menu.visible else "window_close")
 	_sync_music_context()
 	if not _menu.visible and session == null and not _job_busy():
@@ -7856,12 +8041,10 @@ func _prefer_music_track(track_id: String) -> void:
 		_audio.music.set(&"_preferred_next_track_id", track_id)
 
 
-func _on_music_track_started(track: Dictionary) -> void:
-	if _is_test_run() or DisplayServer.get_name() == "headless" or _toast_stack == null:
-		return
-	var title: String = str(track.get("title", "")).strip_edges()
-	if title != "":
-		_toast_stack.push_toast({"key": "ui.audio.now_playing", "params": {"title": title}})
+func _on_music_track_started(_track: Dictionary) -> void:
+	# Track title and pool feedback live exclusively in the Z1 MusicPlayerWidget and its tooltip;
+	# never push automatic BGM or scored Succession/Tribulation track changes into ToastStack.
+	pass
 
 
 func _append_season_achievement_echo(lines: Array) -> Array:
@@ -7888,6 +8071,9 @@ func _sync_toast_deferral() -> void:
 				or (_menu != null and _menu.visible)
 			)
 		)
+	if is_inside_tree():
+		_layout_bottom_toolbar()
+		_layout_bottom_toolbar.call_deferred()
 
 
 func _on_load_requested(slot: String) -> void:
@@ -7923,6 +8109,8 @@ func _swap_session(out: Dictionary, restore_frontend: bool) -> void:
 	session = out.session
 	_session_shut_down = false
 	_hud_tip_cache_rev = -1
+	_hud_portrait_realm_index = -2
+	_hud_portrait_src = null
 	_llm = out.get("llm", null) as LlmService
 	if _llm != null:
 		_llm.sync_language(_loc().active_locale())
@@ -9823,6 +10011,7 @@ func _open_full(kind: String, subject: String = "", section: String = "") -> voi
 		_position_alert_row()
 		_update_hint_banner_visibility()
 		_refresh_onboarding_hint()
+		_layout_bottom_toolbar()
 		_sync_music_context()
 		if (
 			kind == "abode"
@@ -9846,6 +10035,8 @@ func _open_full_fixture(kind: String, v: Dictionary) -> void:
 	_set_zones_shown(false)
 	_position_alert_row()
 	_update_hint_banner_visibility()
+	_layout_bottom_toolbar()
+	_layout_bottom_toolbar.call_deferred()
 
 
 ## Hides `← Back to map` and alive Z1 character vitals while post-death SuccessionScreen is open (`MP-33`).
@@ -10549,6 +10740,18 @@ func _succession_fixture() -> Dictionary:
 	return {
 		"status": KarmicRules.STATUS_SUCCESSION,
 		"mode": KarmicRules.MODE_CONTINUE,
+		"deceased_name": "Lâm Phong",
+		"deceased_realm_index": 3,
+		"deceased_realm_label": "Nguyên Anh",
+		"deceased_age": 264,
+		"deceased_portrait": {
+			"id": "fixture_lam_phong",
+			"sex": "m",
+			"look": "elder",
+			"dress": "bang_tam",
+			"tier": "high",
+			"aged_old": true,
+		},
 		"epitaph":
 		"Here rests Lâm Phong of Băng Tâm Các, who broke through three great realms and tempered his blade against the northern winds before falling at year 1388.",
 		"karma": 5,
@@ -11199,6 +11402,8 @@ func _close_full() -> void:
 	_set_zones_shown(true)
 	_position_alert_row()
 	_update_hint_banner_visibility()
+	_layout_bottom_toolbar()
+	_layout_bottom_toolbar.call_deferred()
 	_refresh()
 	_end_turn.grab_focus()
 
@@ -11988,7 +12193,7 @@ func _is_compact_height() -> bool:
 func _is_hint_banner_suppressed() -> bool:
 	if _fight != null and _fight.visible and not _fight.is_fight_prep_open():
 		return true
-	if _full != null and _full.visible and not _full.is_exiting():
+	if _full != null and _full.visible:
 		var fk: String = _full.current().kind() if _full.current() != null else ""
 		if not _HINT_ALLOWED_FULL_SCREENS.has(fk):
 			return true
@@ -12009,17 +12214,57 @@ func _is_hint_banner_suppressed() -> bool:
 	if _dim != null and _dim.visible:
 		return true
 	if _win != null and _win.visible and not _win.is_exiting():
-		# FP-18: compact 720p docking keeps Market & other Z6 hints visible below Z6 (-132); suppress only Auction/Wiki.
+		# FP-18: compact 720p docking keeps Market & other Z6 hints visible below Z6 (-134); suppress only Auction/Wiki.
 		if _win.current_kind() in ["auction", "wiki"]:
 			return true
+	return false
+
+
+func _active_full_screen_kind() -> String:
+	if _full != null and is_instance_valid(_full) and _full.visible and not _full.is_exiting() and _full.current() != null:
+		return str(_full.current().kind())
+	return ""
+
+
+## Filters contextual onboarding hints while an allowed workbench full screen is open so global hints
+## (e.g. Đạo Đồ points, bottleneck, market/auction) never intrude on an unrelated workbench.
+func _is_hint_relevant_to_full_screen(full_kind: String, hint_id: String, tips_open: bool = false) -> bool:
+	if full_kind == "":
+		return true
+	if hint_id == "":
+		return false
+	if hint_id == "hint_tooltip_pin":
+		return tips_open
+	match full_kind:
+		"abode":
+			return (
+				hint_id == "hint_first_abode"
+				or hint_id.begins_with("hint_first_abode_")
+				or hint_id.begins_with("hint_abode_")
+				or hint_id == "hint_first_plant_brew"
+				or hint_id.begins_with("hint_plant_")
+				or hint_id.begins_with("hint_field")
+				or hint_id.begins_with("hint_alchemy")
+			)
+		"dao_do":
+			# Never show "Open Đạo Đồ (D)" (`hint_first_dao_do_point`) while already inside Đạo Đồ; allow internal hints only.
+			return hint_id != "hint_first_dao_do_point" and hint_id.begins_with("hint_dao_do_")
+		"refining":
+			return hint_id.begins_with("hint_refining") or hint_id.begins_with("hint_first_refining")
+		"talismans":
+			return hint_id.begins_with("hint_talisman") or hint_id.begins_with("hint_first_talisman")
 	return false
 
 
 func _update_hint_banner_visibility() -> void:
 	if _hint_banner == null or not is_instance_valid(_hint_banner):
 		return
-	var has_hint: bool = _hint_banner.current_hint_id() != ""
-	var should_show: bool = has_hint and not _is_hint_banner_suppressed()
+	var cur_hid: String = _hint_banner.current_hint_id()
+	var has_hint: bool = cur_hid != ""
+	var fk: String = _active_full_screen_kind()
+	var tips_open: bool = _tips != null and _tips.is_open()
+	var relevant: bool = fk == "" or _is_hint_relevant_to_full_screen(fk, cur_hid, tips_open)
+	var should_show: bool = has_hint and relevant and not _is_hint_banner_suppressed()
 	if _hint_banner.visible != should_show:
 		_hint_banner.visible = should_show
 		if should_show and is_inside_tree():
@@ -12036,6 +12281,7 @@ func _refresh_onboarding_hint(is_locale_rebuild: bool = false) -> void:
 		_layout_bottom_toolbar.call_deferred()
 		return
 	var tips_open: bool = _tips != null and _tips.is_open()
+	var fk: String = _active_full_screen_kind()
 	var lives_done: int = int(GameQuery.playthrough_meta(session).get("lives_completed", 0))
 	var max_shows: int = int(_cfg.get("hint_max_shows", 3))
 	var chosen: Dictionary = {}
@@ -12045,6 +12291,8 @@ func _refresh_onboarding_hint(is_locale_rebuild: bool = false) -> void:
 		var hid: String = str((raw_h as Dictionary).get("id", ""))
 		# Exempt hint_tooltip_pin while a tooltip is open so the pin hint teaches pinning right on hover (MP-12).
 		if tips_open and hid != "hint_tooltip_pin":
+			continue
+		if fk != "" and not _is_hint_relevant_to_full_screen(fk, hid, tips_open):
 			continue
 		if _settings.should_show_hint(hid, lives_done, true, max_shows):
 			chosen = raw_h as Dictionary

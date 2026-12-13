@@ -651,7 +651,7 @@ func _build_header_meta(v: Dictionary) -> void:
 			)
 			_UI.ctl(lk_ic, {"sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE})
 		var esc_lbl := _inline_label(
-			"%s: %s" % [_t("ui.auction.spendable_purse_escrow"), HudReadouts.format_stones(locked_escrow, _stone_fmt)],
+			_format_locked_escrow_header(locked_escrow),
 			16,
 			Illustrated.GILT
 		)
@@ -663,26 +663,37 @@ func _build_header_meta(v: Dictionary) -> void:
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	meta_bar.add_child(spacer)
+	# Spirit Stone display format quick-toggle (self-evident localized 1,000 vs 10 Mid / 1.000 vs 10 Trung matching MarketWindow)
+	var plain_ex: String = HudReadouts.format_stones(1000.0, "plain", false, false, "", false, _loc())
+	var graded_ex: String = HudReadouts.format_stones(1000.0, "graded", false, false, "", false, _loc())
+	var fmt_btn_txt: String = graded_ex if _stone_fmt == "graded" else plain_ex
+	var fmt_mode_desc: String = (
+		_t("ui.barter.graded_100_tiers") if _stone_fmt == "graded" else _t("ui.barter.plain_grouped_integers")
+	)
 	var fmt_btn := _UI.btn(
 		meta_bar,
-		_t("ui.barter.graded") if _stone_fmt == "graded" else _t("ui.barter.plain"),
+		fmt_btn_txt,
 		_on_toggle_stone_format,
 		"StoneFormatToggle",
 		&"",
-		Vector2(76, 32),
+		Vector2(74 if compact else 82, 32),
 		{
 			"id": "auction_stone_fmt",
 			"title": _t("ui.barter.spirit_stone_display_format"),
-			"fact":
-			_t("ui.barter.graded_100_tiers") if _stone_fmt == "graded" else _t("ui.barter.plain_grouped_integers"),
+			"fact": fmt_mode_desc,
 			"summary": _t("ui.barter.lossless_display_switch_synced_with_game_men"),
+			"lines": [
+				"%s: %s" % [_t("ui.barter.plain_grouped_integers"), plain_ex],
+				"%s: %s" % [_t("ui.barter.graded_100_tiers"), graded_ex],
+			],
 		},
 		false,
-		16
+		15 if compact else 16
 	)
 	_set_btn_icon(fmt_btn, "lt", 15)
 	_UI.style_active_tab(fmt_btn, _stone_fmt == "graded", compact)
-	fmt_btn.add_theme_font_size_override(&"font_size", 16)
+	fmt_btn.add_theme_font_size_override(&"font_size", 15 if compact else 16)
+	fmt_btn.accessibility_name = _t("ui.market.spirit_stone_display_press_to_switch", {"p0": fmt_mode_desc})
 
 
 func _on_toggle_stone_format() -> void:
@@ -1900,6 +1911,10 @@ static func _find_lot_number_in(v: Dictionary, lot_id: String) -> int:
 	return 1
 
 
+func _format_locked_escrow_header(locked_escrow: int) -> String:
+	return _t("ui.auction.locked_escrow_label", {"p0": HudReadouts.format_stones(locked_escrow, _stone_fmt)})
+
+
 func _compute_locked_escrow(v: Dictionary) -> int:
 	if v.has("locked_escrow"):
 		return maxi(0, int(v.get("locked_escrow", 0)))
@@ -2277,14 +2292,14 @@ static func sample_view(variant: String = "live", stone_format_mode: String = "p
 			"reserved_listing_fee": 0,
 			"status": "pending",
 			"icon": "res://assets/icons/items/artifact_nhan.png",
-			"text": "R4 storage ring (1,000 wt capacity) consigned by a Core Formation elder.",
+			"text": "R4 storage ring (1,000 wt capacity) consigned by a Kết Đan elder.",
 		},
 	]
 	var bidders: Array = [
 		{
 			"npc_id": "npc_ly",
 			"name": "Lý Thanh Phong",
-			"realm_label": "Core Formation · Elder",
+			"realm_label": "Kết Đan · Elder",
 			"sect_id": "sect_sword",
 			"sect_name": "Thanh Kiếm Tông",
 			"sect_support": 2400,
@@ -2304,7 +2319,7 @@ static func sample_view(variant: String = "live", stone_format_mode: String = "p
 		{
 			"npc_id": "npc_tran",
 			"name": "Trần Bạch Hạc",
-			"realm_label": "Core Formation",
+			"realm_label": "Kết Đan",
 			"sect_id": "",
 			"sect_name": "",
 			"sect_support": 0,
@@ -2324,7 +2339,7 @@ static func sample_view(variant: String = "live", stone_format_mode: String = "p
 		{
 			"npc_id": "npc_mac",
 			"name": "Mạc Vô Ngân",
-			"realm_label": "Nascent Soul · Elder",
+			"realm_label": "Nguyên Anh · Elder",
 			"sect_id": "sect_ice",
 			"sect_name": "Băng Tâm Các",
 			"sect_support": 0,
@@ -2344,7 +2359,7 @@ static func sample_view(variant: String = "live", stone_format_mode: String = "p
 		{
 			"npc_id": "npc_to",
 			"name": "Tô Minh",
-			"realm_label": "Foundation · Rogue",
+			"realm_label": "Trúc Cơ · Rogue",
 			"sect_id": "",
 			"sect_name": "",
 			"sect_support": 0,

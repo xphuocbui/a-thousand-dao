@@ -48,6 +48,11 @@ static func end_life(s: Object, cause: String, killer_id: String = "", cause_key
 	s._last_death_region_id = str(s.db.get_record("places", s.player.location_id).get("region_id", ""))
 	s._last_death_surname = Families.surname_of(s.gd, s.player.name)
 	_snapshot_pre_death_ties(s)
+	var pre_db_rec: Dictionary = (
+		s.db.peek_record("people", s.player.id).duplicate(true)
+		if s.db != null and s.player != null and s.player.id != ""
+		else {}
+	)
 
 	s.sync_player()
 	if is_ascended and s.has_method("_check_achievements"):
@@ -208,10 +213,40 @@ static func end_life(s: Object, cause: String, killer_id: String = "", cause_key
 		s._last_death_karma_earned = 0
 		s.playthrough_status = KarmicRules.STATUS_ENDED
 
+	var memorial_portrait_inputs: Dictionary = {
+		"id": s.player.id,
+		"cast_key": str(pre_db_rec.get("cast_key", p_rec.get("cast_key", ""))),
+		"gender": s.player.gender,
+		"age": s.player.age,
+		"aged_old": s.player.aged_old,
+		"alive": false,
+		"realm_index": int(s.player.realm_index),
+		"sect_id": s._last_death_sect_id,
+	}
+	if pre_db_rec.has("born_year"):
+		memorial_portrait_inputs["born_year"] = pre_db_rec["born_year"]
+	if pre_db_rec.has("visual_age_band"):
+		memorial_portrait_inputs["visual_age_band"] = pre_db_rec["visual_age_band"]
+	var memorial_snapshot: Dictionary = {
+		"deceased_id": s.player.id,
+		"deceased_name": s.player.name,
+		"deceased_realm_index": int(s.player.realm_index),
+		"deceased_realm_label": realm_lbl_end,
+		"deceased_age": int(s.player.age),
+		"deceased_portrait_inputs": memorial_portrait_inputs,
+	}
+	s.set_meta(&"_last_death_memorial", memorial_snapshot)
+
 	var summary := {
 		"name": s.player.name,
 		"realm": realm_lbl_end,
+		"realm_index": int(s.player.realm_index),
 		"age": s.player.age,
+		"deceased_id": s.player.id,
+		"deceased_name": s.player.name,
+		"deceased_realm_index": int(s.player.realm_index),
+		"deceased_realm_label": realm_lbl_end,
+		"deceased_age": int(s.player.age),
 		"cause": cause,
 		"ascended": is_ascended,
 		"ascension_karma_bonus": asc_karma_bonus,
@@ -224,12 +259,85 @@ static func end_life(s: Object, cause: String, killer_id: String = "", cause_key
 	s._events.append({"kind": "life_ended", "summary": summary})
 
 
+## Pure read-only helper resolving authoritative deceased memorial identity for succession views.
+## Uses the settled death snapshot when present, falling back to the persisted WorldDB people record
+## (or matching dead player) after save/reload. Never guesses missing fields from epitaph prose.
+static func _deceased_memorial(s: Object, dead_id: String) -> Dictionary:
+	var is_dead_state: bool = (
+		s.life_over
+		or s.playthrough_status == KarmicRules.STATUS_SUCCESSION
+		or s.playthrough_status == KarmicRules.STATUS_ENDED
+		or (s.player != null and not s.player.alive)
+	)
+	if not is_dead_state:
+		return {}
+	if s.has_meta(&"_last_death_memorial"):
+		var raw_mem: Variant = s.get_meta(&"_last_death_memorial", null)
+		if raw_mem is Dictionary and not (raw_mem as Dictionary).is_empty():
+			var mem_d: Dictionary = raw_mem as Dictionary
+			var mem_id: String = str(mem_d.get("deceased_id", ""))
+			if dead_id == "" or mem_id == dead_id:
+				return mem_d.duplicate(true)
+	var dead_rec: Dictionary = s.db.peek_record("people", dead_id) if (s.db != null and dead_id != "") else {}
+	var use_player: bool = s.player != null and (dead_id == "" or s.player.id == dead_id)
+	if dead_rec.is_empty() and not use_player:
+		return {}
+	var d_id: String = dead_id if dead_id != "" else (s.player.id if use_player else "")
+	var d_name: String = (
+		s.player.name if (use_player and s.player.name != "") else str(dead_rec.get("name", ""))
+	)
+	var has_ri: bool = use_player or dead_rec.has("realm_index")
+	var d_ri: int = (
+		int(s.player.realm_index)
+		if use_player
+		else (int(dead_rec["realm_index"]) if dead_rec.has("realm_index") else -1)
+	)
+	var d_stage: int = int(s.player.stage) if use_player else int(dead_rec.get("stage", 0))
+	var d_realm_label: String = (
+		s.gd.realm_label(d_ri, d_stage) if (s.gd != null and has_ri and d_ri >= 0) else ""
+	)
+	var has_age: bool = use_player or dead_rec.has("age")
+	var d_age: int = (
+		int(s.player.age) if use_player else (int(dead_rec["age"]) if dead_rec.has("age") else -1)
+	)
+	var d_sect_id: String = (
+		s._last_death_sect_id
+		if s._last_death_sect_id != ""
+		else (s.player.sect_id if use_player else str(dead_rec.get("sect_id", "")))
+	)
+	var p_inputs: Dictionary = {}
+	if d_id != "" or d_name != "" or has_ri:
+		p_inputs = {
+			"id": d_id,
+			"cast_key": str(dead_rec.get("cast_key", "")),
+			"gender": s.player.gender if use_player else str(dead_rec.get("gender", "male")),
+			"age": s.player.age if use_player else float(dead_rec.get("age", 16.0)),
+			"aged_old": s.player.aged_old if use_player else bool(dead_rec.get("aged_old", false)),
+			"alive": false,
+			"realm_index": d_ri if (has_ri and d_ri >= 0) else 0,
+			"sect_id": d_sect_id,
+		}
+		if dead_rec.has("born_year"):
+			p_inputs["born_year"] = dead_rec["born_year"]
+		if dead_rec.has("visual_age_band"):
+			p_inputs["visual_age_band"] = dead_rec["visual_age_band"]
+	return {
+		"deceased_id": d_id,
+		"deceased_name": d_name,
+		"deceased_realm_index": d_ri if (has_ri and d_ri >= 0) else -1,
+		"deceased_realm_label": d_realm_label,
+		"deceased_age": d_age if (has_age and d_age >= 0) else -1,
+		"deceased_portrait_inputs": p_inputs,
+	}
+
+
 ## Read-only. Returns the succession choices available after death in Continue mode
 ## (heirs with karma costs, lineage rebirth status, free origins, epitaph, karma).
 static func succession_options(s: Object) -> Dictionary:
 	var dead_id: String = (
 		s._last_death_player_id if s._last_death_player_id != "" else (s.player.id if s.player != null else "")
 	)
+	var memorial: Dictionary = _deceased_memorial(s, dead_id)
 	var sect_rec: Dictionary = (
 		s.db.get_record("sects", s._last_death_sect_id) if s.db != null and s._last_death_sect_id != "" else {}
 	)
@@ -242,6 +350,8 @@ static func succession_options(s: Object) -> Dictionary:
 		if (is_asc and s.player != null and s.player.birth_mode == "thien_dinh" and not s.cheated)
 		else 0
 	)
+	var p_inputs_raw: Variant = memorial.get("deceased_portrait_inputs", {})
+	var p_inputs_copy: Dictionary = (p_inputs_raw as Dictionary).duplicate(true) if p_inputs_raw is Dictionary else {}
 	return {
 		"status": s.playthrough_status,
 		"mode": s.playthrough_mode,
@@ -249,6 +359,12 @@ static func succession_options(s: Object) -> Dictionary:
 		"ascended": is_asc,
 		"ascension_karma_bonus": asc_bonus,
 		"epitaph": s.epitaph_text,
+		"deceased_id": str(memorial.get("deceased_id", "")),
+		"deceased_name": str(memorial.get("deceased_name", "")),
+		"deceased_realm_index": int(memorial.get("deceased_realm_index", -1)),
+		"deceased_realm_label": str(memorial.get("deceased_realm_label", "")),
+		"deceased_age": int(memorial.get("deceased_age", -1)),
+		"deceased_portrait_inputs": p_inputs_copy,
 		"karma": s.karma,
 		"karma_earned": s._last_death_karma_earned,
 		"birth_mode": s.player.birth_mode if s.player != null else "thien_dinh",
@@ -321,6 +437,8 @@ static func _reset_successor_session(
 	s.last_tribulation = {}
 	s.tribulation_prep = {}
 	s.epitaph_text = ""
+	if s.has_meta(&"_last_death_memorial"):
+		s.remove_meta(&"_last_death_memorial")
 	s.life_over = false
 	s.playthrough_status = KarmicRules.STATUS_ACTIVE
 	s.season_time_used = 0.0

@@ -315,6 +315,41 @@ func test_hint_banner_workshop_rules_accessibility_propagation_and_succession_ch
 	assert_false(ms._is_hint_banner_suppressed(), "Hint banner allowed on Refining workshop full screen")
 	ms._open_full("talismans")
 	assert_false(ms._is_hint_banner_suppressed(), "Hint banner allowed on Talismans workshop full screen")
+
+	# 2b. R3-P3-08: Automatic music track changes push 0 toasts to ToastStack
+	ms._toast_stack.clear_all()
+	ms._on_music_track_started({"id": "bgm_spring_01", "title": "Spring Mountain Wind", "pool": "map"})
+	ms._on_music_track_started({"id": "bgm_succession", "title": "Elegy of Dust", "pool": "succession"})
+	assert_eq(ms._toast_stack.visible_count(), 0, "R3-P3-08: _on_music_track_started pushes 0 visible toasts to ToastStack")
+	assert_eq(ms._toast_stack.deferred_count(), 0, "R3-P3-08: _on_music_track_started queues 0 deferred toasts to ToastStack")
+
+	# 2c. R3-P2-01: _is_hint_relevant_to_full_screen scopes workbench hints cleanly
+	assert_false(
+		ms._is_hint_relevant_to_full_screen("refining", "hint_first_dao_do_point"),
+		"R3-P2-01: Refining blocks unrelated global hint_first_dao_do_point"
+	)
+	assert_false(
+		ms._is_hint_relevant_to_full_screen("talismans", "hint_first_dao_do_point"),
+		"R3-P2-01: Talismans blocks unrelated global hint_first_dao_do_point"
+	)
+	assert_false(
+		ms._is_hint_relevant_to_full_screen("dao_do", "hint_first_dao_do_point"),
+		"R3-P2-01: Đạo Đồ blocks unrelated global hint_first_dao_do_point while open"
+	)
+	assert_true(
+		ms._is_hint_relevant_to_full_screen("abode", "hint_first_abode"),
+		"R3-P2-01: Abode allows screen-relevant hint_first_abode"
+	)
+	ms._open_full("refining")
+	ms._hint_banner.show_hint({"id": "hint_first_dao_do_point", "text": "Open Đạo Đồ to spend a point."})
+	ms._update_hint_banner_visibility()
+	assert_false(ms._hint_banner.visible, "R3-P2-01: unrelated global hint stays hidden while Refining is open")
+	ms._open_full("abode")
+	ms._hint_banner.show_hint({"id": "hint_first_abode", "text": "Welcome to your Cave Abode."})
+	ms._update_hint_banner_visibility()
+	assert_true(ms._hint_banner.visible, "R3-P2-01: hint_first_abode displays while Abode is open")
+	ms._hint_banner.clear_hint()
+
 	ms._open_full_fixture("tribulation", {"mode": "confirm", "preview": {"active": true, "waves": []}})
 	assert_true(ms._is_hint_banner_suppressed(), "Hint banner suppressed on Tribulation full screen")
 

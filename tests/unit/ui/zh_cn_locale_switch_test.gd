@@ -161,7 +161,7 @@ func test_settings_dropdown_persistence_and_boot_detection_for_zh_cn() -> void:
 	var item_labels: Array[String] = []
 	for i in opt.item_count:
 		item_labels.append(opt.get_item_text(i))
-	assert_eq(item_labels, ["Tiếng Việt", "English", "简体中文"], "Language dropdown shows all 3 enabled locales in native script")
+	assert_eq(item_labels, ["Tiếng Việt", "English", "简体中文 (Beta)"], "Language dropdown shows all 3 enabled locales in native script")
 
 	# Selecting 简体中文 writes zh_CN to PlayerSettings and persists across reload
 	opt.select(2)
@@ -221,7 +221,7 @@ func test_mounted_map_screen_live_switch_en_zh_cn_vi_zero_mutations_and_orphans(
 	assert_str(ms._menu._title.text).is_equal("设置")
 
 	var opt_zh: OptionButton = ms._menu.find_child("Option_locale", true, false) as OptionButton
-	assert_true(opt_zh != null and opt_zh.get_item_text(opt_zh.selected) == "简体中文", "Option_locale reflects 简体中文")
+	assert_true(opt_zh != null and opt_zh.get_item_text(opt_zh.selected) == "简体中文 (Beta)", "Option_locale reflects 简体中文 (Beta)")
 
 	var wiki_zh: Dictionary = WikiData.view(gd, "linh_thach", ms.loc_service())
 	assert_str(WikiData.cached_locale()).is_equal("zh_CN")

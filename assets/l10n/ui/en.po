@@ -755,7 +755,7 @@ msgid "ui.abode.apply_plan"
 msgstr "Apply Plan"
 
 msgid "ui.abode.apply_plan_step_s_lt"
-msgstr "Apply Plan ({p0} step(s) · {p1} LT)"
+msgstr "Apply Plan ({p0} step(s) · {p1} stones)"
 
 msgid "ui.abode.apply_plant_plan"
 msgstr "Apply Plant Plan"
@@ -1478,6 +1478,9 @@ msgstr " (Locked Escrow: 0)"
 msgid "ui.auction.locked_escrow_for_pending_consigned_lots_rel"
 msgstr " (Locked Escrow: {p0} for pending consigned lots — released at lot settle)"
 
+msgid "ui.auction.locked_escrow_label"
+msgstr "Locked Escrow: {p0}"
+
 msgid "ui.auction.loose_cultivator"
 msgstr "Loose Cultivator"
 
@@ -1652,9 +1655,6 @@ msgstr "Quiet"
 msgid "ui.audio.mute"
 msgstr "Mute audio"
 
-msgid "ui.audio.now_playing"
-msgstr "Now playing: {title}"
-
 msgid "ui.audio.pause"
 msgstr "Pause music"
 
@@ -1719,7 +1719,7 @@ msgid "ui.audio.volume_up"
 msgstr "Increase music volume"
 
 msgid "ui.barter.appraisal_fresh"
-msgstr "Appraisal: ✓ Fresh ({p0})"
+msgstr "Appraisal: Fresh ({p0})"
 
 msgid "ui.barter.appraisal_is_stale_re_appraise_after_tray_ch"
 msgstr "Appraisal is stale — re-appraise after tray changes."
@@ -2016,7 +2016,7 @@ msgid "ui.barter.propose_appraise_barter"
 msgstr "Propose / Appraise Barter"
 
 msgid "ui.barter.qty_1"
-msgstr "qty=1"
+msgstr "Qty: 1"
 
 msgid "ui.barter.quantity_max"
 msgstr "Quantity: {p0} (max {p1})"
@@ -2112,7 +2112,7 @@ msgid "ui.barter.tier_1_buy_price"
 msgstr "Tier-1 Buy Price"
 
 msgid "ui.barter.tier_1_only_tier_2_needs_warm_10"
-msgstr "✓ Tier-1 only (Tier-2 needs Warm +10)"
+msgstr "Tier-1 only (Tier-2 needs Warm +10)"
 
 msgid "ui.barter.tier_1_sell_price"
 msgstr "Tier-1 Sell Price"
@@ -2145,7 +2145,7 @@ msgid "ui.barter.tier_2_non_unique_surplus_warm_10"
 msgstr "Tier-2 Non-Unique Surplus: Warm (+10)"
 
 msgid "ui.barter.tier_2_trades_split_qty_1_per_slot"
-msgstr "Tier-2 trades split qty=1 per slot"
+msgstr "One item per slot"
 
 msgid "ui.barter.total_s_s_d_wt_after_s_d_d_wt"
 msgstr "Total: {p0} ({p1}{p2} wt) · After: {p3} · {p4}/{p5} wt"
@@ -2163,10 +2163,10 @@ msgid "ui.barter.will_accept"
 msgstr "✓ Will accept"
 
 msgid "ui.barter.will_trade_all_unequipped_friendly_30"
-msgstr "✓ Will trade all unequipped (Friendly +30)"
+msgstr "Will trade all unequipped (Friendly +30)"
 
 msgid "ui.barter.will_trade_tier_2_unique_needs_30"
-msgstr "✓ Will trade Tier-2 (Unique needs +30)"
+msgstr "Will trade Tier-2 (Unique needs +30)"
 
 msgid "ui.barter.wt_wt_free"
 msgstr "{p0} / {p1} wt ({p2} wt free)"
@@ -2370,7 +2370,7 @@ msgid "ui.beasts.count_deploy_load"
 msgstr "Count {p0} · Deploy {p1} (Load {p2})"
 
 msgid "ui.beasts.covered_lt_diet"
-msgstr "Covered ({p0} LT + {p1} Diet)"
+msgstr "Covered ({p0} stones + {p1} Diet)"
 
 msgid "ui.beasts.cross_realm_active_cap_at_most_1_active_1_re"
 msgstr "[!] Cross-realm active cap: at most 1 active +1 realm Spirit Beast fights at once."
@@ -2511,10 +2511,10 @@ msgid "ui.beasts.loyalty_d_100_min_deploy_d_s_floor_d"
 msgstr "Loyalty: {p0} / 100  ·  Min deploy: {p1} ({p2})  ·  Floor: {p3}"
 
 msgid "ui.beasts.lt_diet"
-msgstr "{p0} LT + {p1} Diet"
+msgstr "{p0} stones + {p1} Diet"
 
 msgid "ui.beasts.lt_sn"
-msgstr "{p0} LT/sn"
+msgstr "{p0} stones/sn"
 
 msgid "ui.beasts.max_fit"
 msgstr "Max Fit ({p0})"
@@ -2655,7 +2655,7 @@ msgid "ui.beasts.raises_taming_odds_beast_growth_colony_slots"
 msgstr "Raises taming odds, beast growth, colony slots, swarm budget (+12%/lv), and advancement/evolution odds."
 
 msgid "ui.beasts.re_hibernation_locked_until_next_season_prep"
-msgstr "Re-hibernation locked until next season (prepaid wake feed: {p0} LT)"
+msgstr "Re-hibernation locked until next season (prepaid wake feed: {p0} spirit stones)"
 
 msgid "ui.beasts.ready_to_advance"
 msgstr "Ready to Advance"
@@ -2727,7 +2727,7 @@ msgid "ui.beasts.seasonal_upkeep"
 msgstr "Seasonal Upkeep"
 
 msgid "ui.beasts.seasonal_upkeep_lt"
-msgstr "Seasonal Upkeep: {p0} LT"
+msgstr "Seasonal Upkeep: {p0} spirit stones"
 
 msgid "ui.beasts.selected_colony"
 msgstr "Selected Colony"
@@ -2847,7 +2847,7 @@ msgid "ui.beasts.swarm_share_split_load"
 msgstr "Swarm Share: {p0}% → Split ×{p1} · Load {p2}"
 
 msgid "ui.beasts.switch_seasonal_colony_care_mode_0_seasons"
-msgstr "Switch seasonal colony care mode (0 seasons)."
+msgstr "Switch seasonal colony care mode (instant)."
 
 msgid "ui.beasts.tags"
 msgstr "Tags: {p0}"
@@ -2859,7 +2859,7 @@ msgid "ui.beasts.tend_beast"
 msgstr "Tend Beast"
 
 msgid "ui.beasts.tend_lt"
-msgstr "Tend ({p0} LT)…"
+msgstr "Tend ({p0} stones)…"
 
 msgid "ui.beasts.tend_spends_1_season_and_linh_thach_craft_fu"
 msgstr "Tend {p0}? Spends 1 season and {p1} spirit stones. Clears Injury and restores +15 Loyalty."
@@ -2877,7 +2877,7 @@ msgid "ui.beasts.this_spirit_beast_has_passed_away_its_memory"
 msgstr "This Spirit Beast ({p0}) has passed away — its memory remains in the Codex."
 
 msgid "ui.beasts.toggle_active_benched_in_combat_0_seasons"
-msgstr "Toggle Active / Benched in combat (0 seasons)."
+msgstr "Toggle Active / Benched in combat (instant)."
 
 msgid "ui.beasts.treat_the_beast_s_injury_before_attempting_a"
 msgstr "Treat the beast's injury before attempting advancement"
@@ -3072,7 +3072,7 @@ msgid "ui.char.ambush_blind_3"
 msgstr "ambush {p0} % · blind {p1} %"
 
 msgid "ui.char.ambush_blind_carried_70_50_0_lt"
-msgstr "Ambush/Blind · Carried 70%/50% · 0 LT"
+msgstr "Ambush/Blind · Carried 70%/50% · 0 stones"
 
 msgid "ui.char.ambush_blind_mode"
 msgstr "Ambush/Blind mode"
@@ -3171,7 +3171,7 @@ msgid "ui.char.burnt_when_a_foreseen_fight_begins"
 msgstr "burnt when a foreseen fight begins"
 
 msgid "ui.char.buy_lt"
-msgstr "Buy {p0} ({p1} LT)"
+msgstr "Buy {p0} ({p1} stones)"
 
 msgid "ui.char.buy_your_stones"
 msgstr "BUY (your stones: {p0})"
@@ -3183,13 +3183,13 @@ msgid "ui.char.cap_with_wards"
 msgstr "cap {p0} % with wards"
 
 msgid "ui.char.carried_0_lt"
-msgstr "Carried · 0 LT"
+msgstr "Carried · 0 stones"
 
 msgid "ui.char.carried_70"
 msgstr "Carried 70%"
 
 msgid "ui.char.carried_70_50_0_lt"
-msgstr "Carried 70%/50% · 0 LT"
+msgstr "Carried 70%/50% · 0 stones"
 
 msgid "ui.char.change"
 msgstr "Change"
@@ -3336,7 +3336,7 @@ msgid "ui.char.foreseen_fight_series_with_no_healing_betwee"
 msgstr "Foreseen fight series with no healing between waves. Full pool and weights are visible; the draw stays hidden until each wave begins."
 
 msgid "ui.char.foreseen_fuel_short_lt_will_be_carried_at_70"
-msgstr "[!] Foreseen fuel short ({p0} / {p1} LT): will be carried at 70% until you hold {p2} LT."
+msgstr "[!] Foreseen fuel short ({p0} / {p1} spirit stones): will be carried at 70% until you hold {p2} spirit stones."
 
 msgid "ui.char.foreseen_laid_100"
 msgstr "Foreseen · Laid 100%"
@@ -3687,7 +3687,7 @@ msgid "ui.char.placed_here"
 msgstr "placed here"
 
 msgid "ui.char.plain_0_lt"
-msgstr "Plain · 0 LT"
+msgstr "Plain · 0 stones"
 
 msgid "ui.char.plain_row"
 msgstr "{p0} · Plain Row"
@@ -3783,7 +3783,7 @@ msgid "ui.char.selected_linh_thach"
 msgstr "Selected: {p0} linh thạch"
 
 msgid "ui.char.sell_lt"
-msgstr "Sell {p0} (+{p1} LT)"
+msgstr "Sell {p0} (+{p1} stones)"
 
 msgid "ui.char.sell_their_purse"
 msgstr "SELL (their purse: {p0})"
@@ -7283,7 +7283,7 @@ msgid "ui.market.consignment_limit_reached"
 msgstr "Consignment limit reached ({p0}/{p1})"
 
 msgid "ui.market.consignment_open_through_t1_max_player_lots"
-msgstr "Consignment open through T−1 (max {p0} player lots · qty=1 split)."
+msgstr "Consignment open through T−1 (max {p0} player lots · one item per slot)."
 
 msgid "ui.market.curated"
 msgstr "Curated"
@@ -7334,7 +7334,7 @@ msgid "ui.market.house"
 msgstr "House"
 
 msgid "ui.market.instant_pawn_desk_your_tier_2_items_0_55_qty"
-msgstr "Instant Pawn Desk — Your Tier-2 Items (0.55×, qty=1)"
+msgstr "Instant Pawn Desk — Your Tier-2 Items (0.55×, one item per slot)"
 
 msgid "ui.market.lossless_display_switch_synced_with_game_men"
 msgstr "Lossless display switch synced with Game Menu Settings. Never alters stored stones."
@@ -7493,7 +7493,7 @@ msgid "ui.market.purse"
 msgstr "Purse: {p0}"
 
 msgid "ui.market.qty_1_split"
-msgstr "qty=1 split"
+msgstr "one item per slot"
 
 msgid "ui.market.raw_pool"
 msgstr "Raw Pool"
@@ -8147,7 +8147,7 @@ msgid "ui.outliner.mercy"
 msgstr "Mercy: {p0}"
 
 msgid "ui.outliner.ngan_sach_chuoi_con_lt_nhan_e_xem_trong_muc"
-msgstr "Story chain budget left: {p0} LT · Click to view in Story Chains."
+msgstr "Story chain budget left: {p0} spirit stones · Click to view in Story Chains."
 
 msgid "ui.outliner.nhan_e_mo_so_uy_thac"
 msgstr "Click to open Quests."
@@ -8615,19 +8615,19 @@ msgid "ui.quests.loi_moi_uy_thac_ca_nhan_tong_mon"
 msgstr "Personal & Sect Quest Offers ({p0})"
 
 msgid "ui.quests.ngan_sach_b_d_lt_cac_buoc_s_chot_d_lt_tran_t"
-msgstr "Reward pool {p0} LT  (Stages: {p1} · Final: {p2} LT · Cash cap: {p3} LT)"
+msgstr "Reward pool {p0} spirit stones  (Stages: {p1} · Final: {p2} stones · Cash cap: {p3} stones)"
 
 msgid "ui.quests.ngan_sach_bi_khoa_co_inh_ngay_khi_nhan_uy_th"
 msgstr "The reward budget is locked in as soon as you accept the quest."
 
 msgid "ui.quests.ngan_sach_chuoi_con_lai_d_lt_vat_pham_con_la"
-msgstr "Story budget left: {p0} LT  ·  Items left: {p1}  ·  Expires in: {p2} seasons"
+msgstr "Story budget left: {p0} spirit stones  ·  Items left: {p1}  ·  Expires in: {p2} seasons"
 
 msgid "ui.quests.nguoi_giao"
 msgstr "{p0}: {p1}"
 
 msgid "ui.quests.nguoi_giao_s_con_lai_d_mua_can_d_mua_ngan_sa"
-msgstr "Issuer: {p0}  ·  Left: {p1} seasons (needs ~{p2})  ·  Reward: {p3} LT ({p4} LT paid)"
+msgstr "Issuer: {p0}  ·  Left: {p1} seasons (needs ~{p2})  ·  Reward: {p3} spirit stones ({p4} stones paid)"
 
 msgid "ui.quests.nguyen_do_source_fact"
 msgstr "Nguyên do (Source fact): {p0}"
@@ -8663,7 +8663,7 @@ msgid "ui.quests.thuong_cac_buoc"
 msgstr "Stage rewards: {p0}"
 
 msgid "ui.quests.thuong_chot_final_lt"
-msgstr "Completion bonus: {p0} LT"
+msgstr "Completion bonus: {p0} spirit stones"
 
 msgid "ui.quests.thuong_vinh_vien_cap"
 msgstr "Permanent Reward Cap"
@@ -8672,10 +8672,10 @@ msgid "ui.quests.thuong_vinh_vien_w"
 msgstr "Permanent rewards: {p0} / {p1}"
 
 msgid "ui.quests.tong_ngan_sach_b_lt_s_plan_mua"
-msgstr "Total reward pool: {p0} LT (Est. {p1} seasons)"
+msgstr "Total reward pool: {p0} spirit stones (Est. {p1} seasons)"
 
 msgid "ui.quests.tran_tien_mat_20_lt_tran_giao_nop_50_lt"
-msgstr "Cash cap (20%): {p0} LT  ·  Delivery cap (50%): {p1} LT"
+msgstr "Cash cap (20%): {p0} stones  ·  Delivery cap (50%): {p1} stones"
 
 msgid "ui.quests.tu_bo_abandon"
 msgstr "Abandon"
@@ -8715,6 +8715,9 @@ msgstr "Name"
 
 msgid "ui.rank.new_in_this_list"
 msgstr "new in this list"
+
+msgid "ui.rank.new_short"
+msgstr "new"
 
 msgid "ui.rank.no_change"
 msgstr "no change"
@@ -8763,6 +8766,9 @@ msgstr "Search names…  (Ctrl+F)"
 
 msgid "ui.rank.search_the_ranking"
 msgstr "Search the ranking"
+
+msgid "ui.rank.show_more"
+msgstr "Show more… ({p0} remaining)"
 
 msgid "ui.rank.seasonal_rating_panels_and_the_van_inh_bang"
 msgstr "Seasonal rating panels and the Vấn Đỉnh Bảng are disabled for this run. Cultivator power standings by realm are only tracked in runs started with ratings enabled."
@@ -8884,11 +8890,20 @@ msgstr "Who goes first"
 msgid "ui.rel.you_hold_no_ties_yet"
 msgstr "You hold no ties yet."
 
+msgid "ui.sect.alignment.chinh"
+msgstr "Righteous"
+
+msgid "ui.sect.alignment.ma"
+msgstr "Demonic"
+
 msgid "ui.sect.already_claimed_this_sect_s_starter_companio"
 msgstr "Already claimed this sect's starter companion offer in this life."
 
 msgid "ui.sect.and_it_will_treat_you_as_hostile"
 msgstr "and it will treat you as hostile"
+
+msgid "ui.sect.beast_hall"
+msgstr "Beast Hall"
 
 msgid "ui.sect.buy"
 msgstr "Buy…"
@@ -8897,7 +8912,7 @@ msgid "ui.sect.buy_from_for_linh_thach_0_seasons_limit_1_pe"
 msgstr "Buy {p0} from {p1} for {p2} linh thạch (0 seasons)? Limit 1 per life per sect."
 
 msgid "ui.sect.buy_lt"
-msgstr "Buy ({p0} LT)"
+msgstr "Buy ({p0} stones)"
 
 msgctxt "item_provenance"
 msgid "ui.sect.chan_truyen"
@@ -8939,6 +8954,9 @@ msgstr "Fell in year {p0}: {p1}"
 
 msgid "ui.sect.formations_taught_tran_o"
 msgstr "Formations taught (trận đồ)"
+
+msgid "ui.sect.founded"
+msgstr "Founded"
 
 msgid "ui.sect.founded_yr"
 msgstr "founded yr {p0}"
@@ -9167,6 +9185,9 @@ msgstr "You hold the highest rank."
 
 msgid "ui.sect.your_place"
 msgstr "Your place"
+
+msgid "ui.sect.yr_short"
+msgstr "Yr {p0}"
 
 msgid "ui.settings.locale"
 msgstr "Language"
@@ -9424,7 +9445,7 @@ msgid "ui.succession.select_an_heir_or_rebirth_option"
 msgstr "Select an heir or rebirth option"
 
 msgid "ui.succession.selected"
-msgstr "Selected ✓"
+msgstr "Selected"
 
 msgid "ui.succession.self_made_birth_choose_any_of_the_unheld_des"
 msgstr "Self-made birth: choose any of the {p0} unheld destiny perks directly (extra perk options are not offered)."
@@ -10725,7 +10746,7 @@ msgid "gp.access.free_honored"
 msgstr "Free — Honored"
 
 msgid "gp.access.outsider_fee"
-msgstr "Outsider Fee: {fee} LT"
+msgstr "Outsider Fee: {fee} stones"
 
 msgid "gp.access.refused_closed"
 msgstr "Refused — Closed"
@@ -10734,7 +10755,7 @@ msgid "gp.access.refused_hostile"
 msgstr "Refused — Hostile / War"
 
 msgid "gp.refusal.below_min_pledge"
-msgstr "Minimum pledge is 100 LT (or the exact remaining pool)."
+msgstr "Minimum pledge is 100 spirit stones (or the exact remaining pool)."
 
 msgid "gp.refusal.exceeds_remaining"
 msgstr "Pledge exceeds the remaining construction pool."
@@ -10896,10 +10917,10 @@ msgid "ui.province.gp.perk_passive_free"
 msgstr "Passive Landmark — Free for All"
 
 msgid "ui.province.gp.upkeep_line"
-msgstr "Upkeep: {total} LT/season ({cash} cash + {kind} in-kind)"
+msgstr "Upkeep: {total} stones/season ({cash} cash + {kind} in-kind)"
 
 msgid "ui.province.gp.upkeep_permanent"
-msgstr "Upkeep: 0 LT/season (Permanent)"
+msgstr "Upkeep: 0 stones/season (Permanent)"
 
 msgid "ui.province.gp.upkeep_priority_note"
 msgstr "Billed last in sect upkeep: production → logistics → society → cultivation → great projects."
@@ -10908,19 +10929,19 @@ msgid "ui.province.gp.lag_note"
 msgstr "NPC funding and construction ticks apply at next season's province step."
 
 msgid "ui.province.gp.pool_progress"
-msgstr "Pool: {pool} / {target} LT ({pct}%)"
+msgstr "Pool: {pool} / {target} stones ({pct}%)"
 
 msgid "ui.province.gp.holder_pace"
-msgstr "Holder pace: +{alloc} LT/season (~{seasons} seasons left)"
+msgstr "Holder pace: +{alloc} stones/season (~{seasons} seasons left)"
 
 msgid "ui.province.gp.holder_pace_paused"
-msgstr "Holder pace: 0 LT/season ({reason})"
+msgstr "Holder pace: 0 stones/season ({reason})"
 
 msgid "ui.province.gp.patron.badge"
 msgstr "Patron"
 
 msgid "ui.province.gp.patron.tracker"
-msgstr "Patron in: {needed} LT"
+msgstr "Patron in: {needed} spirit stones"
 
 msgid "ui.province.gp.patron.earned"
 msgstr "Patron Earned"
@@ -10935,7 +10956,7 @@ msgid "ui.province.gp.pledge.btn"
 msgstr "Pledge"
 
 msgid "ui.province.gp.pledge.your_total"
-msgstr "Your pledges: {total} LT total ({stage} LT this stage)"
+msgstr "Your pledges: {total} spirit stones total ({stage} stones this stage)"
 
 msgid "ui.province.gp.pledge.survives_note"
 msgstr "Co-funded pool survives conquest and setbacks."
@@ -10956,7 +10977,7 @@ msgid "ui.province.gp.pledge.preset_finish"
 msgstr "Finish Stage"
 
 msgid "ui.province.gp.pledge.cost_burn"
-msgstr "−{amount} LT (burned — non-refundable)"
+msgstr "−{amount} spirit stones (burned — non-refundable)"
 
 msgid "ui.province.gp.pledge.cp_member"
 msgstr "+{cp} sect contribution"
@@ -10974,7 +10995,7 @@ msgid "ui.province.gp.pledge.fills_pool"
 msgstr "Completes funding pool — construction begins next season ({seasons} seasons)."
 
 msgid "ui.province.gp.pledge.confirm_prompt"
-msgstr "Burn {amount} LT into {project}? Non-refundable."
+msgstr "Burn {amount} spirit stones into {project}? Non-refundable."
 
 msgid "ui.province.gp.pledge.confirm_btn"
 msgstr "Confirm Pledge"
@@ -10992,13 +11013,13 @@ msgid "ui.province.gp.work_start.repair"
 msgstr "Open Repair (Stage {stage})"
 
 msgid "ui.province.gp.work_start.confirm_prompt"
-msgstr "Open funding pool for {project} (Target: {cost} LT, {seasons} seasons)?"
+msgstr "Open funding pool for {project} (Target: {cost} stones, {seasons} seasons)?"
 
 msgid "ui.province.gp.access.enable_season_pass"
-msgstr "Enable Season Pass — {fee} LT/season"
+msgstr "Enable Season Pass — {fee} stones/season"
 
 msgid "ui.province.gp.access.enable_yearly_pass"
-msgstr "Enable Yearly Pass — {fee} LT/year"
+msgstr "Enable Yearly Pass — {fee} stones/year"
 
 msgid "ui.province.gp.access.enable_free_pass"
 msgstr "Enable Pass — Free"
@@ -11016,7 +11037,7 @@ msgid "ui.province.gp.access.auto_pause_banner"
 msgstr "Pass auto-paused ({reason}) — 0 debt incurred."
 
 msgid "ui.province.gp.access.confirm_pass"
-msgstr "Enable {perk} pass for {fee} LT paid to {holder}?"
+msgstr "Enable {perk} pass for {fee} spirit stones paid to {holder}?"
 
 msgid "ui.hud.gp.stage_pill"
 msgstr "Stage {stage}/{max_stages}"
@@ -11088,16 +11109,16 @@ msgid "ui.abode.monument.move_warning"
 msgstr "Permanent stages stay with this place; Upkept stages will pause and decay after 4 unpaid seasons."
 
 msgid "ui.abode.monument.pool_label"
-msgstr "Pool: {pool} / {target} LT ({pct}%)"
+msgstr "Pool: {pool} / {target} stones ({pct}%)"
 
 msgid "ui.abode.monument.pledge_burn_note"
-msgstr "Burns {amount} LT (non-refundable); remaining pool: {remaining} LT."
+msgstr "Burns {amount} spirit stones (non-refundable); remaining pool: {remaining} stones."
 
 msgid "ui.abode.monument.btn_commission"
 msgstr "Commission Stage 1…"
 
 msgid "ui.abode.monument.btn_pledge"
-msgstr "Pledge {amount} LT…"
+msgstr "Pledge {amount} stones…"
 
 msgid "ui.abode.monument.btn_next_stage"
 msgstr "Start Next Stage…"
@@ -11121,7 +11142,7 @@ msgid "ui.abode.monument.holder_sect_seat"
 msgstr "Minor Sect Seat ({sect})"
 
 msgid "ui.abode.monument.upkeep_earth_line"
-msgstr "Upkeep: {upkeep} LT/season (−{earth_pct}% Earth)"
+msgstr "Upkeep: {upkeep} stones/season (−{earth_pct}% Earth)"
 
 msgid "ui.abode.monument.load_error"
 msgstr "Unable to read monument status."
@@ -11526,16 +11547,16 @@ msgid "ui.economy.dossier.avg_index"
 msgstr "Avg index {mult}"
 
 msgid "ui.economy.dossier.base_val_weight"
-msgstr "Base value: {val} LT · Weight: {weight}"
+msgstr "Base value: {val} stones · Weight: {weight}"
 
 msgid "ui.economy.dossier.element_badge"
 msgstr "Element: {el}"
 
 msgid "ui.economy.dossier.lt_per_season"
-msgstr "{v} LT / season"
+msgstr "{v} stones / season"
 
 msgid "ui.economy.dossier.market_row_a11y"
-msgstr "{region} market, price index {mult}, unit price {unit} LT, stock {stock} LT"
+msgstr "{region} market, price index {mult}, unit price {unit} spirit stones, stock {stock} spirit stones"
 
 msgid "ui.economy.dossier.market_row_tip_summary"
 msgstr "Click to inspect {region} regional market."
@@ -11550,13 +11571,13 @@ msgid "ui.economy.dossier.no_spread"
 msgstr "No price spread across markets"
 
 msgid "ui.economy.dossier.pool_supply_line"
-msgstr "Pool stock: {stock} LT · Seasonal supply: {supply} LT"
+msgstr "Pool stock: {stock} stones · Seasonal supply: {supply} stones"
 
 msgid "ui.economy.dossier.producing_regions"
 msgstr "{n} producing regions"
 
 msgid "ui.economy.dossier.prov_a11y"
-msgstr "{name}, seasonal output {val} LT. Open province."
+msgstr "{name}, seasonal output {val} spirit stones. Open province."
 
 msgid "ui.economy.dossier.prov_tip_summary"
 msgstr "Click to open {name} province details."
@@ -11568,7 +11589,7 @@ msgid "ui.economy.dossier.scarcity_line"
 msgstr "Local scarcity multiplier: {mult}"
 
 msgid "ui.economy.dossier.scarcity_stock"
-msgstr "Scarcity {scarcity} · Stock {stock} LT"
+msgstr "Scarcity {scarcity} · Stock {stock} stones"
 
 msgid "ui.economy.dossier.specialty_regions"
 msgstr "Specialty regions: {regions}"
@@ -11610,7 +11631,7 @@ msgid "ui.economy.link_idle_turn0"
 msgstr "Awaiting first season"
 
 msgid "ui.economy.lt_val"
-msgstr "{v} LT"
+msgstr "{v} stones"
 
 msgid "ui.economy.major_regions_total"
 msgstr "{major} major regions ({total} total)"
@@ -11643,13 +11664,13 @@ msgid "ui.economy.markets.link_a11y"
 msgstr "Trade link with {region}, {state}. Jump to {region}."
 
 msgid "ui.economy.markets.link_flow"
-msgstr "{dir} · {flow} LT"
+msgstr "{dir} · {flow} stones"
 
 msgid "ui.economy.markets.link_tip_summary"
 msgstr "Click to jump to the {region} regional market."
 
 msgid "ui.economy.markets.output_badge"
-msgstr "Output {v} LT"
+msgstr "Output {v} stones"
 
 msgid "ui.economy.markets.provinces_badge"
 msgstr "{n} provinces"
@@ -11661,7 +11682,7 @@ msgid "ui.economy.rarity_named"
 msgstr "{word} (R{r})"
 
 msgid "ui.economy.row.a11y"
-msgstr "{name}, {kind}, world output {out} LT, local price {mult}"
+msgstr "{name}, {kind}, world output {out} spirit stones, local price {mult}"
 
 msgid "ui.economy.row.stock_short"
 msgstr "Stk {v}"
@@ -11709,7 +11730,7 @@ msgid "ui.economy.summary.world_output_tip_title"
 msgstr "World Seasonal Output"
 
 msgid "ui.economy.summary.world_stock_line"
-msgstr "World market stock: {v} LT"
+msgstr "World market stock: {v} spirit stones"
 
 msgid "ui.economy.summary.your_market_tip_summary"
 msgstr "Current regional market at your location ({idx})."
@@ -11730,16 +11751,16 @@ msgid "ui.economy.tooltip.cheapest_priciest"
 msgstr "Cheapest: {lo_reg} ({lo_mult}) · Priciest: {hi_reg} ({hi_mult})"
 
 msgid "ui.economy.tooltip.local_price"
-msgstr "Local price: {mult} ({price} LT · scarcity {scarcity})"
+msgstr "Local price: {mult} ({price} stones · scarcity {scarcity})"
 
 msgid "ui.economy.tooltip.specialty_regions"
 msgstr "Specialty regions: {regions}"
 
 msgid "ui.economy.tooltip.stock"
-msgstr "World stock: {world} LT · Local stock: {local} LT"
+msgstr "World stock: {world} stones · Local stock: {local} stones"
 
 msgid "ui.economy.tooltip.world_output"
-msgstr "World output: {v} LT / season ({regions})"
+msgstr "World output: {v} stones / season ({regions})"
 
 msgid "ui.map.legend_goods_beast_summary"
 msgstr "Provinces whose flagship output is spirit-beast materials (cores, hides, bones, tendons)."
@@ -11760,7 +11781,7 @@ msgid "ui.map_view.click_open_province"
 msgstr "Click to open province economy details."
 
 msgid "ui.map_view.goods_seasonal_output"
-msgstr "Seasonal output: {v} LT"
+msgstr "Seasonal output: {v} stones"
 
 msgid "ui.province.also_known_for_label"
 msgstr "Also known for:"
@@ -11775,22 +11796,22 @@ msgid "ui.province.good_inspect_world_tip"
 msgstr "Click to inspect world prices & producers"
 
 msgid "ui.province.good_main_output"
-msgstr "Output: {p0} LT / season"
+msgstr "Output: {p0} stones / season"
 
 msgid "ui.province.good_main_output_units"
-msgstr "Output: {p0} LT / season (≈ {p1} units)"
+msgstr "Output: {p0} stones / season (≈ {p1} units)"
 
 msgid "ui.province.good_output_season"
-msgstr "{p0} LT / season"
+msgstr "{p0} stones / season"
 
 msgid "ui.province.good_output_season_units"
-msgstr "{p0} LT / season (≈ {p1} units)"
+msgstr "{p0} stones / season (≈ {p1} units)"
 
 msgid "ui.province.good_own_and_wilds"
-msgstr "Own output: {p0} LT · From wilds: {p1} LT"
+msgstr "Own output: {p0} stones · From wilds: {p1} stones"
 
 msgid "ui.province.good_own_output_season"
-msgstr "Own output: {p0} LT / season"
+msgstr "Own output: {p0} stones / season"
 
 msgid "ui.province.good_rarity"
 msgstr "Rarity {p0}"
@@ -12412,7 +12433,7 @@ msgid "ui.refining.announce.opened"
 msgstr "Artifact Refining Workbench opened, tab {tab}, place {place}, {focus}% season focus remaining."
 
 msgid "ui.refining.announce.r6_outcome"
-msgstr "Refining outcome: {outcome}. Fuel {fuel} LT.{lv}"
+msgstr "Refining outcome: {outcome}. Fuel {fuel} stones.{lv}"
 
 msgid "ui.refining.announce.refusal"
 msgstr "Cannot proceed: {msg}"
@@ -12589,28 +12610,28 @@ msgid "ui.refining.commission.unavailable_reason"
 msgstr "commission unavailable"
 
 msgid "ui.refining.commit.btn_blueprint"
-msgstr "Forge Blueprint · 1 season · {fuel} LT"
+msgstr "Forge Blueprint · 1 season · {fuel} stones"
 
 msgid "ui.refining.commit.btn_commission"
-msgstr "Commission Master · 1 season · {fuel} LT"
+msgstr "Commission Master · 1 season · {fuel} stones"
 
 msgid "ui.refining.commit.btn_default"
 msgstr "Commit · 1 season"
 
 msgid "ui.refining.commit.btn_elevate_b"
-msgstr "Elevate Grade · 1 season · {fuel} LT"
+msgstr "Elevate Grade · 1 season · {fuel} stones"
 
 msgid "ui.refining.commit.btn_forge"
-msgstr "Ignite Furnace · 1 season · {fuel} LT"
+msgstr "Ignite Furnace · 1 season · {fuel} stones"
 
 msgid "ui.refining.commit.btn_natal"
 msgstr "Attune Natal · 1 season"
 
 msgid "ui.refining.commit.btn_raise_tier"
-msgstr "Raise Tier · 1 season · {fuel} LT"
+msgstr "Raise Tier · 1 season · {fuel} stones"
 
 msgid "ui.refining.commit.btn_temper_a"
-msgstr "Re-temper Affixes · 1 season · {fuel} LT"
+msgstr "Re-temper Affixes · 1 season · {fuel} stones"
 
 msgid "ui.refining.commit.busy_attuning"
 msgstr "Attuning…"
@@ -12622,7 +12643,7 @@ msgid "ui.refining.commit.cannot_proceed"
 msgstr "Cannot proceed"
 
 msgid "ui.refining.commit.compact_summary"
-msgstr "Odds: {pct}% · Fuel: {fuel} LT"
+msgstr "Odds: {pct}% · Fuel: {fuel} stones"
 
 msgid "ui.refining.commit.tip_summary"
 msgstr "Commits 1 season via off-thread simulation."
@@ -12640,7 +12661,7 @@ msgid "ui.refining.confirm.btn"
 msgstr "Confirm"
 
 msgid "ui.refining.confirm.cost_lt"
-msgstr " Cost: {cost} LT, 1 season."
+msgstr " Cost: {cost} spirit stones, 1 season."
 
 msgid "ui.refining.confirm.cost_natal"
 msgstr " Cost: 1 season."
@@ -12676,7 +12697,7 @@ msgid "ui.refining.diff.tier_grade"
 msgstr "Tier / Grade: T{bt} {bg}  →  T{at} {ag}"
 
 msgid "ui.refining.diff.value"
-msgstr "Value: {bval} LT  →  {aval} LT ({delta})"
+msgstr "Value: {bval} stones  →  {aval} stones ({delta})"
 
 msgid "ui.refining.elem.bang"
 msgstr "Băng"
@@ -12709,7 +12730,7 @@ msgid "ui.refining.focus.low"
 msgstr "[!] Focus {pct}% — needs ≥ 50%"
 
 msgid "ui.refining.focus.ok"
-msgstr "Focus: {pct}% (≥ 50% ✓)"
+msgstr "Focus: {pct}% (≥ 50%)"
 
 msgid "ui.refining.focus.summary"
 msgstr "1-season refining operations require at least 50% remaining season focus. 0-season Learn Blueprint and Discard remain available."
@@ -12721,7 +12742,7 @@ msgid "ui.refining.forge_mode.heading"
 msgstr "Forge Mode (Unbound vs. Personal Soul-Imprint):"
 
 msgid "ui.refining.forge_mode.personal_btn"
-msgstr "{mark} Personal Soul-Imprint: {cost} LT"
+msgstr "{mark} Personal Soul-Imprint: {cost} stones"
 
 msgid "ui.refining.forge_mode.personal_short"
 msgstr "Personal Soul-Imprint (Binds)"
@@ -12733,7 +12754,7 @@ msgid "ui.refining.forge_mode.personal_tip_title"
 msgstr "Personal Soul-Imprint (Soulbound)"
 
 msgid "ui.refining.forge_mode.unbound_btn"
-msgstr "{mark} Unbound Tradeable (Default): {cost} LT"
+msgstr "{mark} Unbound Tradeable (Default): {cost} stones"
 
 msgid "ui.refining.forge_mode.unbound_short"
 msgstr "Unbound Tradeable"
@@ -12745,10 +12766,10 @@ msgid "ui.refining.forge_mode.unbound_tip_title"
 msgstr "Unbound Tradeable (bound: false)"
 
 msgid "ui.refining.fuel.burn_line"
-msgstr "Forge Fuel: {cost} LT"
+msgstr "Forge Fuel: {cost} stones"
 
 msgid "ui.refining.fuel.commission_line"
-msgstr "Master Commission Fee (0.5× {payee}): {fee} LT"
+msgstr "Master Commission Fee (0.5× {payee}): {fee} stones"
 
 msgid "ui.refining.fuel.fee_extra"
 msgstr " + commission ({payee})"
@@ -12766,13 +12787,13 @@ msgid "ui.refining.fuel.tip_fact"
 msgstr "{amt} linh thạch"
 
 msgid "ui.refining.fuel.tip_summary"
-msgstr "Consumed as forge fuel{extra}. Current purse: {have} LT."
+msgstr "Consumed as forge fuel{extra}. Current purse: {have} spirit stones."
 
 msgid "ui.refining.fuel.tip_title"
 msgstr "Itemized Fuel Ledger"
 
 msgid "ui.refining.fuel.total_line"
-msgstr "Total Fuel: {total} LT  (After: {after} LT {status})"
+msgstr "Total Fuel: {total} stones  (After: {after} stones {status})"
 
 msgid "ui.refining.fuel.xp_commission"
 msgstr "Khí Đạo XP Gain: 0 XP (Master Commission)"
@@ -13072,10 +13093,13 @@ msgid "ui.refining.outbound_natal_confirm"
 msgstr "'{name}' is your Bản Mệnh Pháp Bảo ({tenure}, +{pct}%). Letting it leave your hands will reset Bản Mệnh tenure to 0 seasons."
 
 msgid "ui.refining.personal_savings_lt"
-msgstr "Saves {lt} LT vs. Unbound (50–65% cheaper fuel, permanently soulbound)."
+msgstr "Saves {lt} spirit stones vs. Unbound (50–65% cheaper fuel, permanently soulbound)."
 
 msgid "ui.refining.personal_savings_no_diff"
-msgstr "Personal Soul-Imprint saves ~50–65% spirit stones on grade-elevated forges (permanently soulbound)."
+msgstr "Personal Soul-Imprint saves ~50–65% spirit stones on T2+ grade-elevated forges (permanently soulbound)."
+
+msgid "ui.refining.personal_savings_t2_note"
+msgstr "Personal Soul-Imprint saves ~50–65% spirit stones on T2+ grade-elevated forges (permanently soulbound)."
 
 msgid "ui.refining.placeholder_missing_icon"
 msgstr "PLACEHOLDER: No icon painted for this item yet."
@@ -13171,10 +13195,10 @@ msgid "ui.refining.r6.banner_safe_fail"
 msgstr "[Safe] Original Treasure Unharmed — tier, grade, equip state, bound state, and Natal seasons remain completely preserved."
 
 msgid "ui.refining.r6.burned_fuel"
-msgstr "Resources Burned: {fuel} LT fuel (1 season)"
+msgstr "Resources Burned: {fuel} stones (1 season)"
 
 msgid "ui.refining.r6.burned_with_fee"
-msgstr "Resources Burned: {fuel} LT fuel + {fee} LT commission fee (1 season)"
+msgstr "Resources Burned: {fuel} stones + {fee} stones commission fee (1 season)"
 
 msgid "ui.refining.r6.cannot_forge_again"
 msgstr "Cannot Forge Again"
@@ -13414,7 +13438,7 @@ msgid "ui.refining.zero_jewellery_short"
 msgstr "0/0 Jewellery"
 
 msgid "ui.talisman.active_sealing_banner"
-msgstr "Active Sealing Job: {art} (T{tier}) · Season {cur}/{total} · Reserved ink: {ink} LT."
+msgstr "Active Sealing Job: {art} (T{tier}) · Season {cur}/{total} · Reserved ink: {ink} stones."
 
 msgid "ui.talisman.announce.cancelled_seal_modal"
 msgstr "Cancelled Phù Bảo sealing dialog."
@@ -13471,7 +13495,7 @@ msgid "ui.talisman.cancel_sealing_btn"
 msgstr "Cancel Sealing Job"
 
 msgid "ui.talisman.catalyst_checked"
-msgstr "✓ Catalyst"
+msgstr "Catalyst"
 
 msgid "ui.talisman.chip.all"
 msgstr "All"
@@ -13534,16 +13558,16 @@ msgid "ui.talisman.fixed_tier_label"
 msgstr "Tier: T{tier} (fixed tier — does not scale)"
 
 msgid "ui.talisman.footer.active_sealing"
-msgstr "Sealing active (Season {cur}/{total} · {ink} LT escrowed). Click Cancel Sealing twice to refund."
+msgstr "Sealing active (Season {cur}/{total} · {ink} stones escrowed). Click Cancel Sealing twice to refund."
 
 msgid "ui.talisman.footer.draw"
-msgstr "Ink {ink} LT ({before} → {after}) · Success {pct}% · Commit Inscribe (0 seasons)."
+msgstr "Ink {ink} stones ({before} → {after}) · Success {pct}% · Commit Inscribe (instant)."
 
 msgid "ui.talisman.footer.patterns"
-msgstr "Learn owned patterns from your bag (0 seasons)."
+msgstr "Learn owned patterns from your bag (instant)."
 
 msgid "ui.talisman.footer.seal"
-msgstr "Reserve {seasons} seasons & {ink} LT ({before} → {after}) · Success {pct}% · Opens modal before committing."
+msgstr "Reserve {seasons} seasons & {ink} stones ({before} → {after}) · Success {pct}% · Opens modal before committing."
 
 msgid "ui.talisman.group.fight_prep"
 msgstr "Fight Preparation"
@@ -13564,10 +13588,10 @@ msgid "ui.talisman.ink_breakdown_title"
 msgstr "Spirit-Stone Ink Cost Breakdown"
 
 msgid "ui.talisman.ink_cost_line"
-msgstr "Ink Cost: {ink} LT  ({before} → {after} LT)"
+msgstr "Ink Cost: {ink} stones  ({before} → {after} stones)"
 
 msgid "ui.talisman.ink_fail_refund_suffix"
-msgstr "  (Fail refund: +{refund} LT)"
+msgstr "  (Fail refund: +{refund} stones)"
 
 msgid "ui.talisman.inspect_mode_off"
 msgstr "Inspect Mode OFF"
@@ -13585,7 +13609,7 @@ msgid "ui.talisman.latch.safe"
 msgstr "Safety Latch SAFE"
 
 msgid "ui.talisman.learn_pattern_btn"
-msgstr "Learn Pattern (0 seasons)"
+msgstr "Learn Pattern (instant)"
 
 msgid "ui.talisman.locked_prefix"
 msgstr "Locked: "
@@ -13614,7 +13638,7 @@ msgstr "Materials & Catalyst ({mode})"
 msgid "ui.talisman.modal.before_after"
 msgstr ""
 "Duration: {seasons} seasons (Age {age0} → {age1} / Lifespan {life} yr)\n"
-"Stones Escrowed: {s0} → {s1} LT ({ink} LT)\n"
+"Stones Escrowed: {s0} → {s1} stones ({ink} stones)\n"
 "Materials Escrowed: {stacks} stacks (Structural {vs} / {vr})"
 
 msgid "ui.talisman.modal.expected_outcome"
@@ -13657,7 +13681,7 @@ msgid "ui.talisman.pat.codex_only_not_owned"
 msgstr "Codex only"
 
 msgid "ui.talisman.pat.in_bag_full"
-msgstr "In bag — ready to learn (0 seasons)"
+msgstr "In bag — ready to learn (instant)"
 
 msgid "ui.talisman.pat.in_bag_ready"
 msgstr "In bag (ready)"
@@ -13758,13 +13782,13 @@ msgstr "Two-click confirmation refunds reserved linh thạch and materials."
 msgid "ui.talisman.seal.duration_line"
 msgstr ""
 "Duration: {seasons} seasons (completes end of Year {year})\n"
-"Escrowed Ink: {ink} LT ({before} → {after} LT) · XP: +{xps} (fail +{xpf})"
+"Escrowed Ink: {ink} stones ({before} → {after} stones) · XP: +{xps} (fail +{xpf})"
 
 msgid "ui.talisman.seal.escrow_controls_title"
 msgstr "Escrow & Stop-Trigger Controls"
 
 msgid "ui.talisman.seal.escrowed_ink_line"
-msgstr "Reserved Ink Escrow: {ink} LT"
+msgstr "Reserved Ink Escrow: {ink} stones"
 
 msgid "ui.talisman.seal.escrowed_mats"
 msgstr "Escrowed Materials ({count} stacks):"
@@ -13877,7 +13901,7 @@ msgid "ui.talisman.sourcing_hints_open"
 msgstr "▼ Where to Find Materials (Sourcing Hints)"
 
 msgid "ui.talisman.stats_chip"
-msgstr "Soul {soul} · Water {water} · Focus {focus}% · Stones {stones} LT"
+msgstr "Soul {soul} · Water {water} · Focus {focus}% · Stones {stones}"
 
 msgid "ui.talisman.stats_chip_tip"
 msgstr "Current Soul, Water Purity, Season Focus remaining, and Spirit Stones."
@@ -13895,13 +13919,13 @@ msgid "ui.talisman.tab_draw"
 msgstr "1. Draw Talisman"
 
 msgid "ui.talisman.tab_draw_tip"
-msgstr "Inscribe talismans at 0 seasons; consumes ink and materials."
+msgstr "Inscribe talismans instantly; consumes ink and materials."
 
 msgid "ui.talisman.tab_patterns"
 msgstr "2. Pattern Codex"
 
 msgid "ui.talisman.tab_patterns_tip"
-msgstr "Learn patterns in your bag (0 seasons) and inspect unowned ones."
+msgstr "Learn patterns in your bag (instant) and inspect unowned ones."
 
 msgid "ui.talisman.tab_seal"
 msgstr "3. Seal Phù Bảo"
@@ -14820,7 +14844,7 @@ msgid "ui.abode.alchemy_header_stats"
 msgstr "Alchemy Lv.{p0} · Ready: {p1} / {p2}"
 
 msgid "ui.abode.alchemy_recipe_meta"
-msgstr "Lv.{p0} · Success {p1}% · Yield ×{p2} · Fuel {p3} LT"
+msgstr "Lv.{p0} · Success {p1}% · Yield ×{p2} · Fuel {p3} stones"
 
 msgid "ui.abode.breakthrough_tag"
 msgstr "Breakthrough"
@@ -14829,7 +14853,7 @@ msgid "ui.abode.brew_btn"
 msgstr "Brew"
 
 msgid "ui.abode.brew_confirm_text"
-msgstr "Brew {p0} ({p1}% success, {p2} LT fuel, 1 season)?"
+msgstr "Brew {p0} ({p1}% success, {p2} spirit stones fuel, 1 season)?"
 
 msgid "ui.abode.cannot_brew_now"
 msgstr "Cannot brew right now."
@@ -14943,7 +14967,7 @@ msgid "ui.codex.accrued_karma_title"
 msgstr "Accrued Karma (Continue Mode)"
 
 msgid "ui.dao_do.respec_leaf_btn"
-msgstr "Unallocate (-{p0} LT)"
+msgstr "Unallocate (-{p0} stones)"
 
 msgid "ui.dao_do.respec_pill_btn"
 msgstr "Unallocate (Tẩy Mạch Đan)"
@@ -15000,7 +15024,7 @@ msgid "ui.map.context.travel_to"
 msgstr "Travel to {p0}"
 
 msgid "ui.map.open_abode_tile_btn"
-msgstr "Open Cave Abode Here ({p0} LT)"
+msgstr "Open Cave Abode Here ({p0} stones)"
 
 msgid "ui.menu.ironman_badge"
 msgstr "Ironman · Achievements"
@@ -15030,7 +15054,7 @@ msgid "ui.places.teleport_btn"
 msgstr "Teleport"
 
 msgid "ui.places.teleport_fee_btn"
-msgstr "Teleport ({p0} LT)"
+msgstr "Teleport ({p0} stones)"
 
 msgid "ui.side_tree.free_mastery_pts"
 msgstr "Free Mastery pts: {p0}/{p1}"
@@ -15204,7 +15228,7 @@ msgid "ui.menu.origin.tan_tu.perks"
 msgstr "30 Spirit Stones · 2 Qi-Gathering Herbs · +5 Fortune · No sect ties"
 
 msgid "ui.menu.origin.tong_mon.perks"
-msgstr "65 Spirit Stones · 18 LT/yr Stipend · Huyền-tier Technique · Sect Missions"
+msgstr "65 Spirit Stones · 18 Spirit Stones/yr Stipend · Huyền-tier Technique · Sect Missions"
 
 msgid "ui.menu.origin.gia_toc.perks"
 msgstr "120 Spirit Stones · Growing Spirit Field · 8-year Ginseng"
@@ -15569,7 +15593,7 @@ msgid "ui.quests.abandon_btn"
 msgstr "Abandon"
 
 msgid "ui.quests.story_budget_left"
-msgstr "Budget: {p0} LT"
+msgstr "Budget: {p0} stones"
 
 msgid "ui.quests.orphaned_badge"
 msgstr "Orphaned"
@@ -16481,7 +16505,7 @@ msgid "ui.focus.closed_door_tu_vi_gain"
 msgstr "+{p0} Tu vi"
 
 msgid "ui.focus.closed_door_upkeep"
-msgstr "-{p0} LT upkeep"
+msgstr "-{p0} stones upkeep"
 
 msgid "ui.map.challenge_duel_foreseen_fight"
 msgstr "Challenge (foreseen duel)"
@@ -16523,7 +16547,7 @@ msgid "ui.abode.brew_batch_btn"
 msgstr "Brew ×{p0}"
 
 msgid "ui.abode.brew_batch_confirm"
-msgstr "Brew {p0} ×{p1} ({p2}% each, {p3} LT/brew; stops automatically if herbs or fuel run out)?"
+msgstr "Brew {p0} ×{p1} ({p2}% each, {p3} spirit stones/brew; stops automatically if herbs or fuel run out)?"
 
 msgid "ui.market.sell_t1_surplus_btn"
 msgstr "Sell common T1 surplus ({p0}, {p1})"
@@ -16983,3 +17007,294 @@ msgstr "Founded by this sect (currently held by {p0})"
 
 msgid "ui.sect.founded_wonders_unheld"
 msgstr "Founded by this sect (currently unclaimed)"
+
+msgid "ui.char.linh_can_compact_hdr"
+msgstr "Linh căn · {n}-Root ×{speed}"
+
+msgid "ui.barter.their_surplus_header"
+msgstr "Their Surplus (Selected: {n})"
+
+msgid "ui.talisman.payload_fire_strike"
+msgstr "Fire Strike · Power ×{mult} · No Spiritual Power · {cd}s CD"
+
+msgid "ui.talisman.payload_shield_ward"
+msgstr "Shield Ward · Strength ×{mult} · {dur}s · No Spiritual Power · {cd}s CD"
+
+msgid "ui.talisman.payload_cleanse"
+msgstr "Cleanse · Removes {curses} Curse & {debuff_pct}% Debuffs · No Spiritual Power · {cd}s CD"
+
+msgid "ui.talisman.payload_prep_fire"
+msgstr "Fight-Start Prep · +{pct}% Fire Attack Damage"
+
+msgid "ui.talisman.payload_prep_metal"
+msgstr "Fight-Start Prep · +{pct}% Metal Attack Damage"
+
+msgid "ui.talisman.payload_prep_dot"
+msgstr "Fight-Start Prep · +{pct}% Damage Over Time"
+
+msgid "ui.talisman.payload_prep_body"
+msgstr "Fight-Start Prep · +{pct}% Body Resilience"
+
+msgid "ui.talisman.payload_prep_ward"
+msgstr "Fight-Start Prep · +{pct}% Shield Ward Strength"
+
+msgid "ui.talisman.payload_prep_generic"
+msgstr "Fight-Start Prep · +{pct}% Bonus Power"
+
+msgid "ui.talisman.payload_swift_step"
+msgstr "Dual-Use · +{flee} Event Flee Rating, or Combat Escape at No Spiritual Power"
+
+msgid "ui.talisman.payload_conceal"
+msgstr "Utility · +{stealth} Event Stealth, or Halves Travel Hazards (first {seasons} seasons)"
+
+msgid "ui.talisman.payload_earth_shrink"
+msgstr "Travel · +{speed_pct}% Overland Travel Speed (up to {seasons} seasons)"
+
+msgid "ui.talisman.payload_breakthrough"
+msgstr "Breakthrough · +{pp} pp Pill Breakthrough Chance (1 per realm step)"
+
+msgid "ui.talisman.tier_fixed_clean"
+msgstr "Tier {tier} (Fixed)"
+
+msgid "ui.talisman.tier_single"
+msgstr "Tier {tier}"
+
+msgid "ui.talisman.tier_range"
+msgstr "Tiers 0–{max}"
+
+msgid "ui.talisman.footer.draw_summary"
+msgstr "Ink {ink} stones ({before} → {after}) · Success {pct}% · Sets season focus"
+
+msgid "ui.talisman.picked_mat_row"
+msgstr "• {name} ×{qty} ({val} stones)"
+
+msgid "ui.talisman.seal.art_power_fact"
+msgstr "{elem} · Base ×{base} → Sealed ×{sealed}"
+
+msgid "ui.talisman.seal.art_power_row"
+msgstr "{elem} · Base ×{base} → Sealed ×{sealed} · {tech}"
+
+msgid "ui.refining.search_placeholder_compact"
+msgstr "Search… (Ctrl+F)"
+
+msgid "ui.refining.no_combat_stats"
+msgstr "No combat stats"
+
+msgid "ui.fight.stat_divine_sense"
+msgstr "DIVINE SENSE"
+
+msgid "ui.fight.arts_header"
+msgstr "CULTIVATION ARTS"
+
+msgid "ui.fight_card.root_elem.kim"
+msgstr "Kim"
+
+msgid "ui.fight_card.root_elem.moc"
+msgstr "Mộc"
+
+msgid "ui.fight_card.root_elem.thuy"
+msgstr "Thủy"
+
+msgid "ui.fight_card.root_elem.hoa"
+msgstr "Hỏa"
+
+msgid "ui.fight_card.root_elem.tho"
+msgstr "Thổ"
+
+msgid "ui.fight_card.root_elem.bang"
+msgstr "Băng"
+
+msgid "ui.fight_card.root_elem.loi"
+msgstr "Lôi"
+
+msgid "ui.fight_card.root_elem.phong"
+msgstr "Phong"
+
+msgid "ui.fight_card.root_elem.huyet"
+msgstr "Huyết"
+
+msgid "ui.fight_card.root_elem.quang"
+msgstr "Quang"
+
+msgid "ui.fight_card.root_elem.am"
+msgstr "Ám"
+
+msgid "ui.fight_card.root_elem.hu_khong"
+msgstr "Hư Không"
+
+msgid "ui.fight_card.root_elem.hon_don"
+msgstr "Hỗn Độn"
+
+msgid "ui.rel.deceased_short"
+msgstr "† died"
+
+msgid "realm.canonical.0"
+msgstr "Luyện Khí"
+
+msgid "realm.canonical.1"
+msgstr "Trúc Cơ"
+
+msgid "realm.canonical.2"
+msgstr "Kết Đan"
+
+msgid "realm.canonical.3"
+msgstr "Nguyên Anh"
+
+msgid "realm.canonical.4"
+msgstr "Hóa Thần"
+
+msgid "ui.talisman.select_in_draw"
+msgstr "Select"
+
+msgid "ui.talisman.realm.0"
+msgstr "Luyện Khí"
+
+msgid "ui.talisman.realm.1"
+msgstr "Trúc Cơ"
+
+msgid "ui.talisman.realm.2"
+msgstr "Kết Đan"
+
+msgid "ui.talisman.realm.3"
+msgstr "Nguyên Anh"
+
+msgid "ui.talisman.realm.4"
+msgstr "Hóa Thần"
+
+msgid "ui.talisman.realm_fallback"
+msgstr "T{tier}"
+
+msgid "ui.talisman.lock_requires_pattern"
+msgstr "Requires learning pattern first."
+
+msgid "ui.talisman.lock_requires_skill"
+msgstr "Requires Way of Talismans Lv.{lv}."
+
+msgid "ui.talisman.lock_requires_realm"
+msgstr "Requires {realm} realm."
+
+msgid "ui.talisman.lock_seal_realm"
+msgstr "{realm} or higher"
+
+msgid "ui.talisman.lock_look_only"
+msgstr "Resolve the active decision or event before crafting."
+
+msgid "ui.talisman.lock_focus_low"
+msgstr "Requires at least 50% season focus remaining."
+
+msgid "ui.talisman.lock_insufficient_materials"
+msgstr "Needs {v_req} structural value of rarity {min_r}+ materials."
+
+msgid "ui.talisman.lock_insufficient_catalyst"
+msgstr "Requires a matching {elem} material or unplanted herb catalyst."
+
+msgid "ui.talisman.lock_insufficient_ink"
+msgstr "Needs {need} spirit stones for ink (you have {have})."
+
+msgid "ui.talisman.lock_sealing_active"
+msgstr "A Phù Bảo sealing job is already in progress."
+
+msgid "ui.talisman.lock_sealing_exhausted"
+msgstr "Sealing Exhaustion active ({seasons} season(s) remaining)."
+
+msgid "ui.talisman.lock_art_not_known"
+msgstr "Select an eligible known direct-hit art to seal."
+
+msgid "ui.talisman.lock_art_ineligible"
+msgstr "Not eligible for Phù Bảo sealing."
+
+msgid "ui.talisman.lock_no_game"
+msgstr "No active game session."
+
+msgid "ui.talisman.sourcing.slip_pattern_name"
+msgstr "{name} Pattern"
+
+msgid "ui.talisman.sourcing.slip_pattern_hint"
+msgstr "Sect pavilions, high-tier auctions, and ruin vaults."
+
+msgid "ui.talisman.sourcing.phu_bao_pattern_name"
+msgstr "Phù Bảo Seal Pattern — {realm} (T{tier})"
+
+msgid "ui.talisman.sourcing.phu_bao_pattern_desc"
+msgstr "Unlocks sealing a direct-hit combat art into a {charges}-charge Tier {tier} Phù Bảo."
+
+msgid "ui.talisman.sourcing.phu_bao_pattern_hint"
+msgstr "Sect Talisman Hall vaults, grand auctions, and {realm}+ ruins."
+
+msgid "ui.talisman.mat_source.yeu_dan"
+msgstr "Demon-beast hunts, wild encounters, and regional markets."
+
+msgid "ui.talisman.mat_source.han_ngoc"
+msgstr "Cold mountain veins, alpine peaks, and northern markets."
+
+msgid "ui.talisman.mat_source.xich_dong"
+msgstr "Volcanic foothills, highland mines, and regional trade markets."
+
+msgid "ui.talisman.mat_source.linh_moc_tam"
+msgstr "Ancient spirit forests, verdant wilds, and major city markets."
+
+msgid "ui.talisman.mat_source.huyen_hoang_thach"
+msgstr "Deep earth quarries, karst ridges, and sect or city markets."
+
+msgid "ui.talisman.mat_source.dia_hoa_tinh"
+msgstr "Lava vents, volcanic rifts, and specialty trade routes."
+
+msgid "ui.talisman.mat_source.loi_kich_moc"
+msgstr "Storm-struck peaks, high-realm expeditions, grand auctions, and sect vaults (never stocked on standard market shelves)."
+
+msgid "ui.talisman.mat_source.tu_kim_sa"
+msgstr "Salt flats, desert ore veins, secret domains, and grand auctions (never stocked on standard market shelves)."
+
+msgid "ui.talisman.mat_source.forbidden_ore_note"
+msgstr "Raw Spirit-Stone Ore is always excluded from talisman crafting."
+
+msgid "ui.talisman.venue.portable_none"
+msgstr "Portable Brush (No Facility)"
+
+msgid "ui.talisman.venue.home_altar"
+msgstr "Home Spirit-Brush Altar Lv.{lv} (+{bonus}% success, −{ink}% ink)"
+
+msgid "ui.talisman.venue.non_stack_altar"
+msgstr "Home Altar and Sect Hall do not stack; using stronger Home Altar (+{altar}% vs +{hall}%)."
+
+msgid "ui.talisman.venue.sect_hall"
+msgstr "Sect Talisman Hall (+{bonus}% success)"
+
+msgid "ui.talisman.venue.non_stack_hall"
+msgstr "Home Altar and Sect Hall do not stack; using stronger Sect Hall (+{hall}% vs +{altar}%)."
+
+msgid "ui.talisman.venue.portable_away"
+msgstr "Portable Brush (Home Altar Lv.{lv} is at your abode)"
+
+msgid "ui.talisman.venue.portable_state"
+msgstr "Portable Brush (Home Altar: {state})"
+
+msgid "ui.talisman.venue.state_left"
+msgstr "abandoned"
+
+msgid "ui.talisman.venue.state_damaged"
+msgstr "damaged"
+
+msgid "ui.talisman.venue.state_closed"
+msgstr "closed"
+
+msgid "ui.talisman.seal.stop_trigger_1"
+msgstr "Player Stop latched on the World Map (Esc / B)"
+
+msgid "ui.talisman.seal.stop_trigger_2"
+msgstr "Blocking world event or decision card requires attention"
+
+msgid "ui.talisman.seal.stop_trigger_3"
+msgstr "Lifespan danger or aging threshold reached mid-sealing"
+
+msgid "ui.talisman.seal.stop_trigger_4"
+msgstr "Hostile ambush, duel, or severe injury interrupts the workshop"
+
+msgid "ui.talisman.seal.stop_trigger_5"
+msgstr "Workshop venue becomes unavailable or abandoned"
+
+msgid "ui.talisman.seal.stop_trigger_6"
+msgstr "Escrow integrity or solvency broken before completion"
+
+msgid "ui.talisman.seal.stop_trigger_7"
+msgstr "Character death ends the sealing job immediately"

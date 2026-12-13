@@ -414,6 +414,162 @@ func _audit_tree(ms: Control, scope: Node, ctx: String, vp_size: Vector2) -> voi
 			stack_sc.append(child_sc)
 			stack_cl.append(child_cl)
 
+	if scope == ms._win:
+		_audit_window_host_bounds(ms, ctx, vp_size)
+	elif scope == ms._full:
+		_audit_full_overlay_clearance(ms, ctx, vp_size)
+
+
+func _audit_window_host_bounds(ms: Control, ctx: String, vp_size: Vector2) -> void:
+	var wh: WindowHost = ms._win
+	if wh == null or not is_instance_valid(wh) or not wh.visible or not wh.is_visible_in_tree():
+		return
+	if wh.size.x <= 0.5 or wh.size.y <= 0.5:
+		return
+	var host_r: Rect2 = wh.get_global_rect()
+	var slot_bottom: float = vp_size.y * wh.anchor_bottom + wh.offset_bottom
+	if host_r.end.y > slot_bottom + 2.0:
+		_add_layout_finding(
+			ctx,
+			"WindowHost",
+			"z6_slot_bottom_overflow",
+			"host_end_y=%.1f slot_bottom=%.1f host=%s" % [host_r.end.y, slot_bottom, str(host_r)]
+		)
+	if ms._z3 != null and is_instance_valid(ms._z3) and ms._z3.is_visible_in_tree():
+		var z3_r: Rect2 = ms._z3.get_global_rect()
+		var z3_inter: Rect2 = host_r.intersection(z3_r)
+		if z3_inter.size.x > 2.0 and z3_inter.size.y > 2.0:
+			_add_layout_finding(
+				ctx,
+				"WindowHost vs Z3",
+				"z6_overlaps_z3",
+				"intersection=%s host=%s z3=%s" % [str(z3_inter), str(host_r), str(z3_r)]
+			)
+	var cur_kind: String = wh.current_kind()
+	var cur_w: GameWindow = wh.window(cur_kind) if cur_kind != "" else null
+	if cur_w == null or not is_instance_valid(cur_w) or not cur_w.is_visible_in_tree() or cur_w.size.y <= 0.5:
+		return
+	var win_r: Rect2 = cur_w.get_global_rect()
+	if win_r.end.y > host_r.end.y + 2.0:
+		_add_layout_finding(
+			ctx,
+			"WindowHost/%s" % cur_kind,
+			"z6_window_bottom_overflow",
+			"win_end_y=%.1f host_end_y=%.1f win=%s host=%s" % [win_r.end.y, host_r.end.y, str(win_r), str(host_r)]
+		)
+	if cur_w.bar != null and is_instance_valid(cur_w.bar) and cur_w.bar.is_visible_in_tree() and cur_w.bar.size.y > 0.5:
+		var bar_r: Rect2 = cur_w.bar.get_global_rect()
+		if bar_r.end.y > host_r.end.y + 2.0:
+			_add_layout_finding(
+				ctx,
+				"WindowHost/%s/bar" % cur_kind,
+				"z6_footer_bottom_overflow",
+				"bar_end_y=%.1f host_end_y=%.1f bar=%s host=%s" % [bar_r.end.y, host_r.end.y, str(bar_r), str(host_r)]
+			)
+	# Verify non-scrolled, non-clipped chrome children stay inside Z6's bottom edge without flagging
+	# intentional horizontal exterior chrome (e.g. ProvinceWindow's WorksWingOverlay / WorksWingToggle).
+	var bstack: Array[Node] = []
+	for ch in cur_w.get_children():
+		bstack.append(ch)
+	while not bstack.is_empty():
+		var cn: Node = bstack.pop_back()
+		if cn == null or not is_instance_valid(cn) or not (cn is Control):
+			continue
+		var cctl := cn as Control
+		if not cctl.visible or not cctl.is_visible_in_tree() or cctl.modulate.a <= 0.01:
+			continue
+		if cctl.name in ["WorksWingOverlay", "WorksWingToggle", "A11yLiveRegion"]:
+			continue
+		if cctl.size.x > 0.5 and cctl.size.y > 0.5:
+			var cr: Rect2 = cctl.get_global_rect()
+			if cr.end.y > host_r.end.y + 2.0:
+				_add_layout_finding(
+					ctx,
+					_node_path_label(cctl, ms),
+					"z6_child_bottom_overflow",
+					"child_end_y=%.1f host_end_y=%.1f rect=%s host=%s"
+					% [cr.end.y, host_r.end.y, str(cr), str(host_r)]
+				)
+		if cctl is ScrollContainer or cctl.clip_contents:
+			continue
+		for gch in cctl.get_children():
+			bstack.append(gch)
+
+
+func _audit_full_overlay_clearance(ms: Control, ctx: String, vp_size: Vector2) -> void:
+	if ms._full == null or not is_instance_valid(ms._full) or not ms._full.is_visible_in_tree():
+		return
+	var footer_top_y: float = vp_size.y - 85.0
+	if (
+		ms._hint_banner != null
+		and is_instance_valid(ms._hint_banner)
+		and ms._hint_banner.is_visible_in_tree()
+		and ms._hint_banner.size.y > 0.5
+		and ms._hint_banner.modulate.a > 0.01
+	):
+		var hr: Rect2 = ms._hint_banner.get_global_rect()
+		if hr.end.y > footer_top_y + 2.0:
+			_add_layout_finding(
+				ctx,
+				"OnboardingHintBanner",
+				"full_hint_overlaps_footer",
+				"hint_end_y=%.1f footer_top_y=%.1f rect=%s vp=%s" % [hr.end.y, footer_top_y, str(hr), str(vp_size)]
+			)
+		var tab_scope: Node = ms._full.current() if (ms._full.has_method("current") and ms._full.current() != null) else ms._full
+		if tab_scope != null and is_instance_valid(tab_scope):
+			var checked_btns: Dictionary = {}
+			for strip_name in ["WorkbenchTabs", "TabBar", "JumpButtons", "SectionJumpBar", "DaoDoTabBar"]:
+				var strip_n: Node = tab_scope.find_child(strip_name, true, false)
+				if strip_n == null or not is_instance_valid(strip_n) or not (strip_n is Control):
+					continue
+				var strip_ctl := strip_n as Control
+				if not strip_ctl.visible or not strip_ctl.is_visible_in_tree():
+					continue
+				var tab_btns: Array[Control] = []
+				var btn_map_v: Variant = strip_ctl.get_meta(&"tab_buttons", null)
+				if btn_map_v is Dictionary:
+					for bk in (btn_map_v as Dictionary):
+						var mapped_b: Variant = (btn_map_v as Dictionary)[bk]
+						if mapped_b is Control:
+							tab_btns.append(mapped_b as Control)
+				for desc_b in strip_ctl.find_children("*", "Button", true, false):
+					if desc_b is Control:
+						tab_btns.append(desc_b as Control)
+				for tb in tab_btns:
+					if tb == null or not is_instance_valid(tb):
+						continue
+					var bid: int = tb.get_instance_id()
+					if checked_btns.has(bid):
+						continue
+					checked_btns[bid] = true
+					if not tb.visible or not tb.is_visible_in_tree() or tb.size.x <= 0.5 or tb.size.y <= 0.5:
+						continue
+					var br: Rect2 = tb.get_global_rect()
+					var inter: Rect2 = hr.intersection(br)
+					if inter.size.x > 2.0 and inter.size.y > 2.0:
+						_add_layout_finding(
+							ctx,
+							"OnboardingHintBanner vs %s/%s" % [strip_ctl.name, tb.name],
+							"full_hint_overlaps_tab_bar",
+							"intersection=%s hint=%s tab=%s" % [str(inter), str(hr), str(br)]
+						)
+	if ms._toast_stack != null and is_instance_valid(ms._toast_stack) and ms._toast_stack.is_visible_in_tree():
+		for ch in ms._toast_stack.get_children():
+			if not (ch is Control):
+				continue
+			var tc := ch as Control
+			if not tc.visible or not tc.is_visible_in_tree() or tc.size.y <= 0.5 or tc.modulate.a <= 0.01:
+				continue
+			var tr: Rect2 = tc.get_global_rect()
+			if tr.end.y > footer_top_y + 2.0:
+				_add_layout_finding(
+					ctx,
+					"ToastStack/%s" % tc.name,
+					"full_toast_overlaps_footer",
+					"toast_end_y=%.1f footer_top_y=%.1f rect=%s vp=%s"
+					% [tr.end.y, footer_top_y, str(tr), str(vp_size)]
+				)
+
 
 func _audit_hud_zone_overlaps(ms: Control, ctx: String) -> void:
 	var zones: Array = [
@@ -993,13 +1149,26 @@ func _crawl_all_full_screens(ms: Control, phase_tag: String, res: Vector2i) -> v
 		await _frames(2)
 		_audit_tree(ms, fh, tag + "/Full:refining:tab" + str(rt), vp)
 
-	# 4. TalismanScreen (tabs 0..2)
+	# 4. TalismanScreen (tabs 0..2 + active hint/toast footer-clearance probe over full-screen workshop)
 	ms._open_full("talismans")
 	await _frames(2)
 	for tt in [0, 1, 2]:
 		ms._talisman_screen.select_tab(tt)
 		await _frames(2)
 		_audit_tree(ms, fh, tag + "/Full:talismans:tab" + str(tt), vp)
+		if tt == 0 and ms._toast_stack != null and ms._hint_banner != null:
+			var injected_hint: bool = ms._hint_banner.current_hint_id() == ""
+			if injected_hint:
+				ms._hint_banner.show_hint({"id": "hint_talisman_crawl_probe", "body_text": "Workshop footer clearance check."})
+			ms._toast_stack.push_toast({"text": "Workshop toast clearance check."})
+			ms._layout_bottom_toolbar()
+			await _frames(2)
+			_audit_full_overlay_clearance(ms, tag + "/Full:talismans:overlay_clearance", vp)
+			ms._toast_stack.clear_all()
+			if injected_hint:
+				ms._hint_banner.clear_hint()
+			ms._layout_bottom_toolbar()
+			await _frames(2)
 
 	# 5. AuctionHouse (live if any, else sample_view fixture)
 	var opened_live_auc: bool = false

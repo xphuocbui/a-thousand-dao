@@ -9525,28 +9525,11 @@ func _build_companion_strip(side: String, col: Dictionary, box: Control, info: D
 
 
 func _resolve_fighter_realm_index(info: Dictionary) -> int:
-	if info.has("realm_index"):
-		var ri: int = int(info.get("realm_index", -1))
-		if ri >= 0:
-			return clampi(ri, 0, 4)
-	var pd: Variant = info.get("portrait", null)
-	if pd is Dictionary and (pd as Dictionary).has("realm"):
-		var pri: int = int((pd as Dictionary).get("realm", -1))
-		if pri >= 0:
-			return clampi(pri, 0, 4)
-	var rid: String = UiSymbols.realm_id_from_text(str(info.get("realm", "")))
-	if rid != "":
-		var idx: int = UiSymbols.REALM_IDS.find(rid)
-		if idx >= 0:
-			return idx
-	if _fight.has("realm_index"):
-		var fri: int = int(_fight.get("realm_index", -1))
-		if fri >= 0:
-			return clampi(fri, 0, 4)
-	return 0
+	return UiSymbols.realm_index_of(info)
 
 
-## Builds a styled Duel Scroll vertical bust portrait frame for [param side], accented with a realm portrait frame.
+## Builds a styled Duel Scroll vertical bust portrait frame for [param side], accented with a realm portrait frame
+## and a 2 px side-coloured underline that survives realm-frame attachment cleanly.
 func _make_portrait_frame(
 	side: String, tex: Texture2D, psz: Vector2, fallback_name: String, realm_index: int = -1
 ) -> PanelContainer:
@@ -9556,12 +9539,24 @@ func _make_portrait_frame(
 	for pc in portrait.get_children():
 		if pc is Control:
 			(pc as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
-	# Subtle side-colour interior accent on the brass portrait border
-	var p_sb: StyleBoxFlat = portrait.get_theme_stylebox(&"panel").duplicate() as StyleBoxFlat
-	if p_sb != null:
-		p_sb.border_color = DUEL_SCROLL_RIM.lerp(_side_colour(side), 0.25)
-		portrait.add_theme_stylebox_override(&"panel", p_sb)
 	Illustrated.attach_realm_portrait_frame(portrait, realm_index)
+	var side_layer := Control.new()
+	side_layer.name = "PortraitSideAccentBadge"
+	side_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	side_layer.custom_minimum_size = Vector2.ZERO
+	side_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	portrait.add_child(side_layer)
+	var side_bar := ColorRect.new()
+	side_bar.name = "PortraitSideAccent"
+	side_bar.color = DUEL_SCROLL_RIM.lerp(_side_colour(side), 0.65)
+	side_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	side_bar.anchor_left = 0.08
+	side_bar.anchor_right = 0.92
+	side_bar.anchor_top = 1.0
+	side_bar.anchor_bottom = 1.0
+	side_bar.offset_top = -2.0
+	side_bar.offset_bottom = 0.0
+	side_layer.add_child(side_bar)
 	return portrait
 
 

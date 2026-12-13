@@ -54,18 +54,18 @@ const WINDOW_ICON_MAP := {
 	"help": "win_wiki",
 	"market": "bubble_market",
 	"stall": "bubble_market",
-	"refining": "sym_forge",
+	"refining": "building:artifact_forge",
 	"alchemy": "sym_alchemy",
-	"forge": "sym_forge",
-	"crafting": "sym_forge",
-	"talismans": "sym_talisman",
-	"talisman": "sym_talisman",
+	"forge": "building:artifact_forge",
+	"crafting": "building:artifact_forge",
+	"talismans": "item:talisman_hoa_cau",
+	"talisman": "item:talisman_hoa_cau",
 	"auction": "sym_reward",
 	"auction_house": "sym_reward",
 	"tribulation": "sym_tribulation",
-	"succession": "sym_karma",
-	"reincarnation": "sym_karma",
-	"karma": "sym_karma",
+	"succession": "tp_than_hon",
+	"reincarnation": "tp_than_hon",
+	"karma": "tp_than_hon",
 	"fight": "status_combat",
 	"combat": "status_combat",
 	"fight_prep": "status_combat",
@@ -386,6 +386,59 @@ static func realm_id_from_text(text: String) -> String:
 	):
 		return "realm_luyen_khi"
 	return ""
+
+
+static func _nonneg_realm_num(raw: Variant) -> int:
+	if (raw is int or raw is float) and float(raw) >= 0.0:
+		return clampi(int(raw), 0, REALM_IDS.size() - 1)
+	return -1
+
+
+## Resolves the canonical realm index (`0..4`) from a UI view or entity dictionary [param d], checking numeric
+## `realm_index`, nested `talisman_pouch.realm_index`, nested `portrait.realm` / `portrait.realm_index`, and localized
+## text fields (`realm_label`, `realm`, `stage`) separately via [method realm_id_from_text]. Returns clamped
+## [param fallback_realm] when `fallback_realm >= 0`, or `-1` when unknown (never silently coercing unknown realms to `0`).
+static func realm_index_of(d: Dictionary, fallback_realm: int = -1) -> int:
+	if not d.is_empty():
+		if d.has("realm_index"):
+			var ri: int = _nonneg_realm_num(d["realm_index"])
+			if ri >= 0:
+				return ri
+		var pouch_raw: Variant = d.get("talisman_pouch", null)
+		if pouch_raw is Dictionary:
+			var pouch: Dictionary = pouch_raw as Dictionary
+			if pouch.has("realm_index"):
+				var pri: int = _nonneg_realm_num(pouch["realm_index"])
+				if pri >= 0:
+					return pri
+		var portrait_raw: Variant = d.get("portrait", null)
+		if portrait_raw is Dictionary:
+			var portrait: Dictionary = portrait_raw as Dictionary
+			for pk in ["realm", "realm_index"]:
+				if portrait.has(pk):
+					var pv: Variant = portrait[pk]
+					var p_idx: int = _nonneg_realm_num(pv)
+					if p_idx >= 0:
+						return p_idx
+					if pv is String or pv is StringName:
+						var ps: String = str(pv).strip_edges()
+						if ps.is_valid_int() and int(ps) >= 0:
+							return clampi(int(ps), 0, REALM_IDS.size() - 1)
+						var prid: String = realm_id_from_text(ps)
+						if prid != "":
+							var pt_idx: int = REALM_IDS.find(prid)
+							if pt_idx >= 0:
+								return pt_idx
+		for tk in ["realm_label", "realm", "stage"]:
+			if d.has(tk):
+				var tv: Variant = d[tk]
+				if tv is String or tv is StringName:
+					var rid: String = realm_id_from_text(str(tv))
+					if rid != "":
+						var t_idx: int = REALM_IDS.find(rid)
+						if t_idx >= 0:
+							return t_idx
+	return clampi(fallback_realm, 0, REALM_IDS.size() - 1) if fallback_realm >= 0 else -1
 
 
 ## Returns the cached realm crest [Texture2D] for [param realm_index] (`0..4`).

@@ -97,6 +97,8 @@ var _jump_buttons: Dictionary = {}  # section key -> Button in A1b SectionJumpBa
 var _jump_strip: Control = null
 var _trigger_btns: Dictionary = {}  # return_key -> Control
 var _hero_panel: PanelContainer = null
+var _stat_tiles_grid: GridContainer = null
+var _stat_tiles_min_w: float = 115.0
 var _spirit_array_layer: Control = null
 var _tracked_home_id: String = ""
 var _tracked_formation_levels: Dictionary = {}
@@ -112,6 +114,8 @@ func _exit_tree() -> void:
 	NonCombatVfxFx.cleanup_vfx_in(self)
 	_spirit_array_layer = null
 	_hero_panel = null
+	_stat_tiles_grid = null
+	_stat_tiles_min_w = 115.0
 
 
 func _notification(what: int) -> void:
@@ -305,6 +309,8 @@ func reset_session() -> void:
 	_into = null
 	_col = null
 	_hero_panel = null
+	_stat_tiles_grid = null
+	_stat_tiles_min_w = 115.0
 	_spirit_array_layer = null
 	_tracked_home_id = ""
 	_tracked_formation_levels.clear()
@@ -350,11 +356,19 @@ var _g: VBoxContainer = null  # the wood ground of this build
 var _into: Control = null  # the inset the builders write into
 
 
-## Returns the first interactive focus control, skipping non-interactive headings (e.g. Plant Plan).
+## Returns the first interactive focus control, skipping non-interactive section headings (no stray Label focus box).
 func first_focus() -> Control:
 	var base_f: Control = super.first_focus()
 	if base_f != null and base_f.focus_mode != Control.FOCUS_NONE:
 		return base_f
+	if _jump_buttons.has(_active_jump_key):
+		var active_jb: Control = _jump_buttons[_active_jump_key] as Control
+		if active_jb != null and is_instance_valid(active_jb) and active_jb.focus_mode != Control.FOCUS_NONE:
+			return active_jb
+	for jk in _jump_buttons:
+		var jb: Control = _jump_buttons[jk] as Control
+		if jb != null and is_instance_valid(jb) and jb.focus_mode != Control.FOCUS_NONE:
+			return jb
 	for k in _heading_order:
 		var h: Control = _headings.get(k) as Control
 		if h != null and h.focus_mode != Control.FOCUS_NONE:
@@ -364,6 +378,10 @@ func first_focus() -> Control:
 
 func _sec(key: String, title: String) -> void:
 	_into = section_in(_col if _col != null else _g, key, title)
+	var sec_h: Control = _headings.get(key) as Control
+	if sec_h != null:
+		# Prevent Godot's default unstyled pale blue-grey Label focus outline on section headers (e.g. SPIRIT FIELD · PLOTS).
+		sec_h.focus_mode = Control.FOCUS_NONE
 	if _into.get_parent() is Control:
 		(_into.get_parent() as Control).name = "Section_" + key
 	if is_compact_height():
@@ -383,6 +401,24 @@ var _col: VBoxContainer = null  # the column the sections go into (two columns w
 ## under Works in the right column so both columns balance vertically and all Build cards stay unclipped at 1080p.
 func column_width() -> int:
 	return 900 if compact else 1440
+
+
+func _sync_stat_tiles_columns() -> void:
+	if _stat_tiles_grid == null or not is_instance_valid(_stat_tiles_grid):
+		return
+	var enc_ctrl: Control = scroll if scroll != null else self
+	var w: float = (
+		(enc_ctrl.size.x - 24.0) if (scroll != null and enc_ctrl.size.x > 120.0)
+		else ((size.x - 48.0) if size.x > 140.0 else 0.0)
+	)
+	if w <= 10.0:
+		return
+	var h_sep: float = float(_stat_tiles_grid.get_theme_constant(&"h_separation"))
+	var needed_4: float = maxf(480.0, _stat_tiles_min_w * 4.0 + h_sep * 3.0)
+	var cap: int = int(floor((w + h_sep) / maxf(1.0, _stat_tiles_min_w + h_sep)))
+	var target_cols: int = 4 if (w >= needed_4 and cap >= 4) else (2 if cap >= 2 else 1)
+	if _stat_tiles_grid.columns != target_cols:
+		_stat_tiles_grid.columns = target_cols
 
 
 func _columns(build_in_right: bool = false) -> Array:
@@ -425,6 +461,8 @@ func _build() -> void:
 	_jump_strip = null
 	_trigger_btns.clear()
 	_hero_panel = null
+	_stat_tiles_grid = null
+	_stat_tiles_min_w = 115.0
 	_spirit_array_layer = null
 	var v: Dictionary = view
 	var compact_h: bool = is_compact_height()
@@ -786,9 +824,14 @@ func _build_hero(v: Dictionary, ab: bool, has_gp_section: bool = false, has_fp: 
 			"tip": dens_tip,
 		},
 	]
-	# Compact 52 px 4-column brass KPI strip (R-7): reclaims ~98 px over the old 2x2 stacked tiles.
-	var avail_kpi_w: float = float(column_width()) - 48.0
-	var tiles: GridContainer = Illustrated.responsive_stat_grid(_g, kpi_items, avail_kpi_w, 110.0, 4)
+	# Compact 52 px 4-column brass KPI strip (R-6 / R-7): measures enclosing container width and obeys 115/140 tile floors.
+	var enc_ctrl: Control = scroll if scroll != null else self
+	var avail_kpi_w: float = (
+		(scroll.size.x - 24.0) if (scroll != null and scroll.size.x > 120.0)
+		else ((size.x - 48.0) if size.x > 140.0 else (float(column_width()) - 48.0))
+	)
+	var tile_min_w: float = 115.0 if (compact or compact_h) else 140.0
+	var tiles: GridContainer = Illustrated.responsive_stat_grid(_g, kpi_items, avail_kpi_w, tile_min_w, 4)
 	tiles.name = "StatTiles"
 	tiles.add_theme_constant_override(&"h_separation", 6)
 	tiles.add_theme_constant_override(&"v_separation", 4)
@@ -803,7 +846,7 @@ func _build_hero(v: Dictionary, ab: bool, has_gp_section: bool = false, has_fp: 
 		tsb.content_margin_top = 4.0
 		tsb.content_margin_bottom = 4.0
 		tp.add_theme_stylebox_override(&"panel", tsb)
-		tp.custom_minimum_size = Vector2(110.0, 52.0)
+		tp.custom_minimum_size = Vector2(tile_min_w, 52.0)
 		var sv: Label = tp.find_child("StatValue", true, false) as Label
 		if sv != null:
 			sv.name = "TileValue"
@@ -820,6 +863,10 @@ func _build_hero(v: Dictionary, ab: bool, has_gp_section: bool = false, has_fp: 
 		if sic != null:
 			sic.name = "TileIcon"
 			sic.custom_minimum_size = Vector2(24.0, 24.0)
+	_stat_tiles_grid = tiles
+	_stat_tiles_min_w = tile_min_w
+	if not enc_ctrl.resized.is_connected(_sync_stat_tiles_columns):
+		enc_ctrl.resized.connect(_sync_stat_tiles_columns)
 	# A1b Section Jump Bar via canonical R-3 WindowUiHelpers.tab_strip() with painted building art (R-3, R-4).
 	if has_gp_section or has_fp or has_alch:
 		var works_count: int = Array(v.get("works", [])).size()

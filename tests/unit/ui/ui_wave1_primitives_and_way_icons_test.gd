@@ -262,9 +262,11 @@ func test_realm_frame_apertures_and_panel_aperture_clip_reparenting() -> void:
 		)
 	var ap0: Vector4 = Illustrated.realm_frame_aperture(0)
 	var ap1: Vector4 = Illustrated.realm_frame_aperture(1)
+	var ap3: Vector4 = Illustrated.realm_frame_aperture(3)
 	var ap4: Vector4 = Illustrated.realm_frame_aperture(4)
 	assert_eq(ap0, Vector4(0.05, 0.04, 0.95, 0.96), "realm 0 widened aperture matches bezel tuck")
 	assert_eq(ap1, Vector4(0.07, 0.05, 0.93, 0.94), "realm 1 widened aperture matches bezel tuck")
+	assert_eq(ap3, Vector4(0.09, 0.105, 0.91, 0.93), "realm 3 widened aperture matches bezel tuck")
 	assert_eq(ap4, Vector4(0.08, 0.15, 0.92, 0.92), "realm 4 widened aperture matches bezel tuck")
 	assert_true(ap4.y > ap0.y, "higher realm crown reserves deeper top margin (ap4.y=%.2f > ap0.y=%.2f)" % [ap4.y, ap0.y])
 	assert_eq(Illustrated.realm_frame_aperture(-1), ap0, "negative realm_index falls back to realm 0 aperture")
@@ -311,6 +313,31 @@ func test_realm_frame_apertures_and_panel_aperture_clip_reparenting() -> void:
 	assert_eq(ov.get_index(), host.get_child_count() - 1, "overlay stays last child after realm switch")
 	assert_eq(int(host.get_meta("realm_frame_index", -1)), 1, "realm_frame_index metadata updated to 1")
 
+	# Reverting to realm_index = -1 clears stale realm_frame_index meta and faded toggle updates modulate cleanly
+	Illustrated.attach_realm_portrait_frame(host, 4)
+	assert_eq(int(host.get_meta("realm_frame_index", -1)), 4, "realm_frame_index set to 4 before generic revert")
+	Illustrated.attach_realm_portrait_frame(host, -1, "PortraitHeroFrameOverlay", true)
+	assert_false(host.has_meta("realm_frame_index"), "realm_index = -1 clears stale realm_frame_index metadata")
+	assert_true(ov.modulate.a < 0.9, "faded = true dims frame overlay modulate")
+	assert_true(ap_clip.modulate.a < 0.9, "faded = true dims PortraitApertureClip modulate")
+	Illustrated.attach_realm_portrait_frame(host, -1, "PortraitHeroFrameOverlay", false)
+	assert_eq(ov.modulate, Color.WHITE, "faded = false restores frame overlay Color.WHITE")
+	assert_eq(ap_clip.modulate, Color.WHITE, "faded = false restores PortraitApertureClip Color.WHITE")
+
+
+func test_realm_index_of_and_responsive_stat_grid_480px_breakpoint() -> void:
+	assert_eq(UiSymbols.realm_index_of({}), -1, "realm_index_of({}) returns -1 without coercing unknown realm to 0")
+	assert_eq(UiSymbols.realm_index_of({"realm_index": 3}), 3, "realm_index_of reads explicit realm_index 3")
+
+	var items: Array = [
+		{"label": "A", "value": "1"},
+		{"label": "B", "value": "2"},
+		{"label": "C", "value": "3"},
+		{"label": "D", "value": "4"},
+	]
+	var grid: GridContainer = auto_free(Illustrated.responsive_stat_grid(null, items, 460.0, 115.0, 4))
+	assert_eq(grid.columns, 2, "4-item strip at 460 px folds cleanly to 2 columns via h_gap + 480 px breakpoint")
+
 
 func test_game_query_player_includes_top_level_realm_index() -> void:
 	var s: GameSession = cached_session()
@@ -320,3 +347,15 @@ func test_game_query_player_includes_top_level_realm_index() -> void:
 	s.player.realm_index = 4
 	var p4: Dictionary = GameQuery.player(s)
 	assert_eq(int(p4["realm_index"]), 4, "GameQuery.player realm_index reflects breakthrough to realm 4")
+
+
+func test_window_icon_map_gives_succession_distinct_tp_than_hon_icon() -> void:
+	assert_eq(UiSymbols.window_icon_id("succession"), "tp_than_hon", "succession maps to distinct tp_than_hon icon")
+	assert_eq(UiSymbols.window_icon_id("reincarnation"), "tp_than_hon", "reincarnation maps to tp_than_hon")
+	assert_eq(UiSymbols.window_icon_id("karma"), "tp_than_hon", "karma maps to tp_than_hon")
+	assert_eq(UiSymbols.window_icon_id("dao_do"), "win_dao_do", "dao_do retains win_dao_do")
+	assert_true(
+		UiSymbols.window_icon_id("succession") != UiSymbols.window_icon_id("dao_do"),
+		"succession and dao_do window icons must remain distinct"
+	)
+	assert_true(UiSymbols.tex(UiSymbols.window_icon_id("succession")) != null, "succession icon texture loads cleanly")

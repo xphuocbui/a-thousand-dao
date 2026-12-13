@@ -58,6 +58,9 @@ var default_share: float = 0.33
 var reduced_motion: bool = false
 
 const EXIT_FADE_SEC: float = 0.10
+## Opt-out metadata key a [GameWindow] (or its [member GameWindow.scroll]) may set to `true`
+## so [WindowHost] preserves its custom vertical scroll policy instead of enforcing `SCROLL_MODE_AUTO`.
+const META_KEEP_SCROLL_POLICY := &"window_host_keep_scroll_policy"
 
 var _windows: Dictionary = {}  # kind -> GameWindow
 var _history: Array = []  # [{kind, subject, section}]
@@ -67,6 +70,29 @@ var _opener: Control = null
 var _exit_tween: Tween = null
 var _exiting: bool = false
 var _saved_mouse_filter: Control.MouseFilter = Control.MOUSE_FILTER_STOP
+class _ClampedHolder extends Container:
+	## Holds registered [GameWindow] panels strictly inside Z6's anchored slot without letting a tall
+	## child's minimum size expand [WindowHost] past Z6's bottom anchor (Z3/Z4 or viewport bottom),
+	## and without letting an unexpectedly wide child blow [WindowHost] past its allocated width ceiling.
+	var max_width_px: float = -1.0
+
+	func _get_minimum_size() -> Vector2:
+		var max_x: float = 0.0
+		for c in get_children():
+			if c is Control and (c as Control).visible:
+				max_x = maxf(max_x, (c as Control).get_combined_minimum_size().x)
+		if max_width_px >= 0.0:
+			max_x = minf(max_x, max_width_px)
+		return Vector2(max_x, 0.0)
+
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_SORT_CHILDREN:
+			var rect := Rect2(Vector2.ZERO, size)
+			for c in get_children():
+				if c is Control and (c as Control).visible:
+					fit_child_in_rect(c as Control, rect)
+
+
 var _header_banner := PanelContainer.new()
 var _back := Button.new()
 var _fwd := Button.new()
@@ -74,7 +100,7 @@ var _win_icon_frame := PanelContainer.new()
 var _win_icon := TextureRect.new()
 var _title := Label.new()
 var _close := Button.new()
-var _holder := MarginContainer.new()
+var _holder := _ClampedHolder.new()
 var _exit_blocker := Control.new()
 
 
@@ -129,7 +155,9 @@ func _init() -> void:
 	WindowUiHelpers.set_ui_audio_silent(_close)
 	_close.pressed.connect(close_panel)
 	frame.add_child(_close)
-	_holder.clip_contents = false
+	_holder.name = "WindowContentHolder"
+	_holder.clip_contents = true
+	_holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_holder.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	box.add_child(_holder)
 	_exit_blocker.name = "ExitFadeInputBlocker"
@@ -173,6 +201,8 @@ func register(w: GameWindow) -> void:
 	if loc != null:
 		w.loc = loc
 	w.visible = false
+	w.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	w.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_holder.add_child(w)
 	var k: String = w.kind()
 	w.action_requested.connect(
@@ -289,6 +319,9 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_VISIBILITY_CHANGED and (not visible or (is_inside_tree() and not is_visible_in_tree())):
 		_stop_exit_fade()
 		_UI.stop_entrance_fade(self)
+	elif what == NOTIFICATION_RESIZED and _holder != null:
+		_sync_holder_width_ceiling()
+		_holder.queue_sort()
 
 
 func _is_reduced_motion() -> bool:
@@ -322,6 +355,7 @@ func _finish_exit_fade() -> void:
 	_exiting = false
 	_exit_blocker.visible = false
 	visible = false
+	_sync_holder_layout(null)
 	modulate.a = 1.0
 	mouse_filter = _saved_mouse_filter
 
@@ -383,7 +417,9 @@ func open_view(kind: String, v: Dictionary, section: String = "", opener: Contro
 	for k in _windows:
 		(_windows[k] as Control).visible = k == kind
 	var w: GameWindow = _windows[kind]
+	_sync_holder_layout(w)
 	w.show_view(v, section, bool(is_locked.call()))
+	_sync_holder_layout(w)
 	_apply_window_width(w)
 	_sync_header_visuals(w, w.window_title(v))
 	if not visible or opener != null:
@@ -454,6 +490,7 @@ func close_panel() -> void:
 	_opener = null
 	if not _should_animate_exit():
 		visible = false
+		_sync_holder_layout(null)
 		closed.emit()
 		return
 	# ExitFadeInputBlocker (MOUSE_FILTER_STOP) sits on top during the 0.10 s fade to block ghost clicks on fading buttons.
@@ -492,6 +529,7 @@ func reset_session() -> void:
 		if w != null:
 			w.visible = false
 			w.reset_session()
+	_sync_holder_layout(null)
 	if was_open:
 		closed.emit()
 
@@ -556,7 +594,9 @@ func _step() -> void:
 		for k in _windows:
 			(_windows[k] as Control).visible = k == str(e.kind)
 		if not bool(is_busy.call()):
+			_sync_holder_layout(w)
 			w.show_view({"gone": true}, "", true)
+		_sync_holder_layout(w)
 		_apply_window_width(w)
 		_sync_header_visuals(w, w.window_title(w.view))
 		shown.emit(str(e.kind), str(e.subject))
@@ -575,7 +615,9 @@ func _show(kind: String, subject: String, section: String, is_refresh: bool = fa
 	var w: GameWindow = _windows[kind]
 	if not is_refresh and (subject != "" or section != "") and w.has_method("set_pending_focus"):
 		w.call("set_pending_focus", subject, section)
+	_sync_holder_layout(w)
 	w.show_view(v, section, bool(is_locked.call()))
+	_sync_holder_layout(w)
 	_apply_window_width(w)
 	_sync_header_visuals(w, w.window_title(v))
 	shown.emit(kind, subject)
@@ -587,6 +629,53 @@ func sync_width() -> void:
 	var w: GameWindow = current()
 	if w != null:
 		_apply_window_width(w)
+
+
+func _allocated_slot_width() -> float:
+	var parent_w: float = 0.0
+	var p: Node = get_parent()
+	if p is Control:
+		parent_w = (p as Control).size.x
+	if parent_w <= 0.0 and is_inside_tree():
+		parent_w = get_viewport_rect().size.x
+	if parent_w <= 0.0:
+		return 0.0
+	return maxf(0.0, parent_w * (anchor_right - anchor_left) + offset_right - offset_left)
+
+
+func _panel_horizontal_margin() -> float:
+	var psb: StyleBox = get_theme_stylebox(&"panel")
+	if psb != null:
+		return maxf(0.0, psb.get_margin(SIDE_LEFT) + psb.get_margin(SIDE_RIGHT))
+	return 0.0
+
+
+func _sync_holder_width_ceiling() -> void:
+	if _holder == null:
+		return
+	var slot_w: float = _allocated_slot_width()
+	var cap: float = maxf(0.0, slot_w - _panel_horizontal_margin()) if slot_w > 0.0 else -1.0
+	if not is_equal_approx(_holder.max_width_px, cap):
+		_holder.max_width_px = cap
+		_holder.update_minimum_size()
+
+
+func _sync_holder_layout(w: GameWindow) -> void:
+	# Clip inner window contents strictly to Z6's anchored slot so no dense table can bleed over Z3/Z4 or past
+	# y = 720, while preserving exterior right-edge chrome (e.g. ProvinceWindow's WorksWingToggle) and host shadows.
+	_holder.clip_contents = w == null or not w.has_method("sync_exterior_chrome")
+	if w != null and w.scroll != null:
+		var keep_scroll_policy: bool = (
+			bool(w.get_meta(META_KEEP_SCROLL_POLICY, false))
+			or bool(w.scroll.get_meta(META_KEEP_SCROLL_POLICY, false))
+			or bool(w.get_meta(&"keep_scroll_policy", false))
+			or bool(w.scroll.get_meta(&"keep_scroll_policy", false))
+		)
+		if not keep_scroll_policy:
+			w.scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+			w.scroll.custom_minimum_size.y = 0.0
+	_sync_holder_width_ceiling()
+	_holder.queue_sort()
 
 
 func _apply_window_width(w: GameWindow) -> void:
@@ -604,12 +693,14 @@ func _apply_window_width(w: GameWindow) -> void:
 			var max_right_px: float = maxf(320.0, vp_w - 16.0)
 			var desired_right_px: float = clampf(left_px + req_px, left_px + 320.0, max_right_px)
 			anchor_right = clampf(desired_right_px / vp_w, 0.25, 0.96)
+			_sync_holder_width_ceiling()
 			if w.has_method("sync_exterior_chrome"):
 				w.call("sync_exterior_chrome")
 				if w.is_inside_tree():
 					w.call_deferred("sync_exterior_chrome")
 			return
 	anchor_right = base_share
+	_sync_holder_width_ceiling()
 	if w.has_method("sync_exterior_chrome"):
 		w.call("sync_exterior_chrome")
 		if w.is_inside_tree():

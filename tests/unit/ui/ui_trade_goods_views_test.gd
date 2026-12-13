@@ -475,7 +475,7 @@ func test_province_economy_sorts_descending_formats_lt_hit_targets_and_dedups_ti
 				card_order.append(ch.name.trim_prefix("ClassProdCard_"))
 		assert_eq(card_order, ["herb1", "beast1", "ore1"], "Economy class cards sort descending by value then class id (compact=%s)" % str(is_cmp))
 
-		# R2 #5: LocaleFormat + LT unit on class totals, row outputs, and tooltips
+		# R2 #5: LocaleFormat + stones unit on class totals, row outputs, and tooltips
 		var herb_card: PanelContainer = w.body.find_child("ClassProdCard_herb1", true, false) as PanelContainer
 		var herb_hdr: HBoxContainer = herb_card.find_child("ClassHeader_herb1", true, false) as HBoxContainer
 		var hdr_val_node: Node = herb_hdr.get_child(herb_hdr.get_child_count() - 1)
@@ -484,25 +484,25 @@ func test_province_economy_sorts_descending_formats_lt_hit_targets_and_dedups_ti
 			if hdr_val_node is RichTextLabel
 			else ((hdr_val_node as Label).text.strip_edges() if hdr_val_node is Label else "")
 		)
-		assert_eq(hdr_val_txt, "1,500 LT", "class seasonal total uses LocaleFormat + LT")
+		assert_eq(hdr_val_txt, "1,500 stones", "class seasonal total uses LocaleFormat + stones")
 
 		var herb_item: PanelContainer = w.body.find_child("TradeGoodItem_ngung_khi_thao", true, false) as PanelContainer
 		var good_out: Label = herb_item.find_child("GoodOutput", true, false) as Label
-		assert_true(good_out.text.contains("1,500 LT"), "named good row displays LocaleFormat + LT (got %s)" % good_out.text)
+		assert_true(good_out.text.contains("1,500 stones"), "named good row displays LocaleFormat + stones (got %s)" % good_out.text)
 
 		# R1 M5: Tooltip registered ONLY on interactive Button, NOT on wrapper PanelContainer
 		assert_false(herb_item.has_meta(TooltipLayer.META), "TradeGoodItem wrapper omits duplicate TooltipLayer metadata")
 		var herb_btn: Button = w.body.find_child("TradeGoodRow_ngung_khi_thao", true, false) as Button
 		assert_true(herb_btn.has_meta(TooltipLayer.META), "TradeGoodRow button owns TooltipLayer metadata")
 		var tip_d: Dictionary = Dictionary(herb_btn.get_meta(TooltipLayer.META, {}))
-		assert_true(str(tip_d.get("fact", "")).contains("1,500 LT"), "good tooltip fact uses LocaleFormat + LT")
+		assert_true(str(tip_d.get("fact", "")).contains("1,500 stones"), "good tooltip fact uses LocaleFormat + stones")
 		var tip_lines: String = "\n".join(Array(tip_d.get("lines", [])))
 		assert_true(tip_lines.contains("1,200 linh thạch"), "good tooltip unit value uses LocaleFormat")
-		assert_true(tip_lines.contains("1,250 LT") and tip_lines.contains("250 LT"), "good tooltip own/wilds use LocaleFormat + LT")
+		assert_true(tip_lines.contains("1,250 stones") and tip_lines.contains("250 stones"), "good tooltip own/wilds use LocaleFormat + stones")
 
 		var main_tile: PanelContainer = w.header.find_child("Stat_main_good", true, false) as PanelContainer
 		var main_lines: String = "\n".join(Array(Dictionary(main_tile.get_meta(TooltipLayer.META, {})).get("lines", [])))
-		assert_true(main_lines.contains("1,500 LT"), "Stat_main_good tooltip output uses LocaleFormat + LT")
+		assert_true(main_lines.contains("1,500 stones"), "Stat_main_good tooltip output uses LocaleFormat + stones")
 
 		var sec_chip: PanelContainer = w.body.find_child("SecondaryGoodChip_tinh_thiet", true, false) as PanelContainer
 		var sec_btn: Button = w.body.find_child("SecondaryGoodBtn_tinh_thiet", true, false) as Button

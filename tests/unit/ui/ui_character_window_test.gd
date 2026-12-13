@@ -724,7 +724,9 @@ func test_125_scale_mid_layout_h_reduces_portrait_height_above_fold() -> void:
 	add_child(w_compact)
 	w_compact.show_view(_view(), "", false)
 	var p_compact: Control = _find(w_compact, "Portrait") as Control
-	assert_eq(p_compact.custom_minimum_size.y, 96.0, "compact 720p layout keeps 96 px portrait")
+	assert_eq(p_compact.custom_minimum_size.y, CharacterWindow.PORTRAIT_H_COMPACT, "compact 720p layout keeps PORTRAIT_H_COMPACT (118 px) portrait")
+	var compact_aspect: float = p_compact.custom_minimum_size.x / maxf(1.0, p_compact.custom_minimum_size.y)
+	assert_near(compact_aspect, 0.78, 0.04, "compact portrait preserves 3:4 aspect ratio (w/h = %.3f)" % compact_aspect)
 
 
 func test_lifespan_warning_uses_themed_badge_without_raw_emoji_and_inventory_drops_sword_emoji() -> void:
@@ -995,6 +997,72 @@ func test_suffix_leader_title_displays_in_character_window_subtitle() -> void:
 		joined_vi.contains("Lê Hoa Am, Am Chủ"),
 		"VI subtitle resolves suffix title 'Am Chủ': %s" % joined_vi
 	)
+
+
+func test_compact_talent_note_uses_signed_direction_arrows_for_penalty_bonus_and_zero() -> void:
+	# Codex P2-13: negative penalty crossing a grade boundary must render '↓' (NEVER '↑')
+	var neg_drop: String = CharacterWindow._compact_talent_note({
+		"id": "ngo_tinh", "name": "Ngộ tính", "base": 62.0, "value": 56.0,
+		"base_grade": "Thượng", "grade": "Trung", "bonus": -6,
+	})
+	assert_eq(neg_drop, "Trung ↓", "negative penalty crossing grade boundary shows downward arrow")
+	assert_false(neg_drop.contains("↑"), "negative penalty never shows upward arrow")
+
+	# Positive bonus (crossing grade boundary and within same grade) renders '↑'
+	assert_eq(
+		CharacterWindow._compact_talent_note({
+			"id": "can_cot", "name": "Căn cốt", "base": 55.0, "value": 65.0,
+			"base_grade": "Trung", "grade": "Thượng", "bonus": 10,
+		}),
+		"Thượng ↑",
+		"positive bonus crossing grade boundary shows upward arrow"
+	)
+	assert_eq(
+		CharacterWindow._compact_talent_note({
+			"id": "khi_van", "name": "Khí vận", "base": 45.0, "value": 49.0,
+			"base_grade": "Trung", "grade": "Trung", "bonus": 4,
+		}),
+		"Trung ↑",
+		"positive bonus within same grade shows upward arrow"
+	)
+
+	# Zero bonus with unchanged grade renders plain grade without arrow
+	var zero_plain: String = CharacterWindow._compact_talent_note({
+		"id": "dao_tam", "name": "Đạo tâm", "base": 50.0, "value": 50.0,
+		"base_grade": "Trung", "grade": "Trung", "bonus": 0,
+	})
+	assert_eq(zero_plain, "Trung", "zero bonus renders plain grade without arrow")
+	assert_false(zero_plain.contains("↑") or zero_plain.contains("↓"), "zero bonus has no arrow glyph")
+
+	# Numeric fallback when bonus omitted (value < base -> '↓'; rank drop with bonus == 0 -> '↓')
+	assert_eq(
+		CharacterWindow._compact_talent_note({"base": 62.0, "value": 56.0, "base_grade": "Thượng", "grade": "Trung", "bonus": 0}),
+		"Trung ↓",
+		"value < base falls back to downward arrow"
+	)
+	assert_eq(
+		CharacterWindow._compact_talent_note({"base_grade": "Thượng", "grade": "Trung", "bonus": 0}),
+		"Trung ↓",
+		"grade rank drop without numeric delta falls back to downward arrow"
+	)
+
+	# Live compact tile rendering reflects signed arrows accurately
+	var v: Dictionary = _view()
+	v["talents"] = [
+		{"id": "ngo_tinh", "name": "Ngộ tính", "base": 62.0, "value": 56.0, "base_grade": "Thượng", "grade": "Trung", "bonus": -6},
+		{"id": "can_cot", "name": "Căn cốt", "base": 55.0, "value": 65.0, "base_grade": "Trung", "grade": "Thượng", "bonus": 10},
+		{"id": "dao_tam", "name": "Đạo tâm", "base": 50.0, "value": 50.0, "base_grade": "Trung", "grade": "Trung", "bonus": 0},
+	]
+	var w: CharacterWindow = auto_free(CharacterWindow.new())
+	w.compact = true
+	add_child(w)
+	w.show_view(v, "", false)
+	var neg_lbl: Label = (_find(w, "Talent_ngo_tinh") as Node).find_child("TileNote", true, false) as Label
+	var pos_lbl: Label = (_find(w, "Talent_can_cot") as Node).find_child("TileNote", true, false) as Label
+	var zero_lbl: Label = (_find(w, "Talent_dao_tam") as Node).find_child("TileNote", true, false) as Label
+	assert_eq(neg_lbl.text, "Trung ↓", "live compact tile shows 'Trung ↓' for penalty")
+	assert_eq(pos_lbl.text, "Thượng ↑", "live compact tile shows 'Thượng ↑' for positive bonus")
+	assert_eq(zero_lbl.text, "Trung", "live compact tile shows plain 'Trung' for zero bonus")
 
 
 

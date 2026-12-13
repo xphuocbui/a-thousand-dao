@@ -94,7 +94,9 @@ const _RESIST_ELEM := {
 
 static func _tr(loc_override: Loc, key: String, fallback: String = "") -> String:
 	var l: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
-	return l.t(key) if l != null else (fallback if fallback != "" else key)
+	if l != null and (l.has_key(key) or fallback == ""):
+		return l.t(key)
+	return fallback if fallback != "" else key
 
 
 static func _eff_w(width: float) -> float:
@@ -162,7 +164,7 @@ static func build_header(
 		(SIDE_A_WASH_CB if cb else SIDE_A_WASH) if is_player else (SIDE_B_WASH_CB if cb else SIDE_B_WASH)
 	)
 	var outer := _panel(
-		"FighterCardHeader", eff_w, _W.sb(HEADER_BG.lerp(wash_col, 0.22), Illustrated.BRASS, 2, 3, 10, 8)
+		"FighterCardHeader", eff_w, _W.sb(HEADER_BG.lerp(wash_col, 0.22), Illustrated.BRASS, 2, 3, 10, 6)
 	)
 	var hrow := _hbox(outer, 10)
 	var ptex: Texture2D = portrait_tex
@@ -179,7 +181,7 @@ static func build_header(
 	_W.ctl(
 		psocket,
 		{
-			"min": Vector2(68.0, 68.0),
+			"min": Vector2(54.0, 68.0),
 			"mf": Control.MOUSE_FILTER_IGNORE,
 			"sfh": Control.SIZE_SHRINK_BEGIN,
 			"sfv": Control.SIZE_SHRINK_CENTER,
@@ -188,15 +190,15 @@ static func build_header(
 	if ptex != null:
 		var med := _W.tex_rect(
 			psocket,
-			Illustrated.top_crop_square(ptex),
-			Vector2(64.0, 64.0),
+			ptex,
+			Vector2(54.0, 68.0),
 			TextureRect.STRETCH_KEEP_ASPECT_COVERED,
 			"FighterPortraitMedallion"
 		)
 		med.clip_contents = true
 		med.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	else:
-		var ph := PlaceholderArt.make(Vector2(64.0, 64.0), "", loc_override)
+		var ph := PlaceholderArt.make(Vector2(54.0, 68.0), "", loc_override)
 		ph.name = "FighterPortraitMedallion"
 		ph.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		psocket.add_child(ph)
@@ -316,6 +318,8 @@ static func build_header(
 ## Linh Căn Strip, Live Combat Vitals Grid, 4-Up Secondary Stat Strip,
 ## Resistances & Soul Strip, and (when non-empty) Công pháp (Techniques).
 static func populate_body(body_box: VBoxContainer, card: Dictionary, width: float, loc_override: Loc = null) -> void:
+	# Tighten inter-section spacing so locked/pinned cards keep clean bottom clearance above the 720p playback strip.
+	body_box.add_theme_constant_override(&"separation", 4)
 	var eff_w: float = _eff_w(width)
 	var cb: bool = bool(card.get("colourblind", false))
 	body_box.add_child(_build_linh_can_section(card, eff_w, cb, loc_override))
@@ -339,13 +343,13 @@ static func populate_body(body_box: VBoxContainer, card: Dictionary, width: floa
 static func build_footer(card: Dictionary, width: float, loc_override: Loc = null) -> Control:
 	var eff_w: float = _eff_w(width)
 	var cb: bool = bool(card.get("colourblind", false))
-	var sb := _W.sb(FOOTER_BG, Illustrated.BRASS_DIM, 0, 0, 9, 5)
+	var sb := _W.sb(FOOTER_BG, Illustrated.BRASS_DIM, 0, 0, 9, 4)
 	sb.border_width_top = 1
 	sb.corner_radius_bottom_left = 2
 	sb.corner_radius_bottom_right = 2
 	var outer := _panel("FighterCardFooter", eff_w, sb)
-	var col := _vbox(outer, 2)
-	var form_str: String = str(card.get("formation_label", "")).strip_edges()
+	var col := _vbox(outer, 1)
+	var form_str: String = _normalize_pct_spacing(str(card.get("formation_label", "")).strip_edges())
 	if form_str == "":
 		form_str = _tr(loc_override, "ui.fight.plain_row", "Plain row")
 	var form_row := _hbox(col, 5, "FighterFormationRow")
@@ -392,13 +396,14 @@ static func build_footer(card: Dictionary, width: float, loc_override: Loc = nul
 static func _build_linh_can_section(
 	card: Dictionary, width: float, cb: bool, loc_override: Loc = null
 ) -> PanelContainer:
-	var sb := _W.sb(PARCHMENT_STRIP, Illustrated.BRASS_DIM, 0, 0, 8, 6)
+	var sb := _W.sb(PARCHMENT_STRIP, Illustrated.BRASS_DIM, 0, 0, 8, 4)
 	sb.border_width_top = 1
 	sb.border_width_bottom = 1
 	var sec := _panel("FighterLinhCanSection", width, sb)
-	var col := _vbox(sec, 5)
+	var col := _vbox(sec, 4)
 	var grade: String = str(card.get("roots_grade", "")).strip_edges()
-	col.add_child(_micro_heading("LINH CĂN" + ((" · " + grade) if grade != "" else "")))
+	var lc_hdr: String = _tr(loc_override, "ui.char.linh_can", "LINH CĂN").to_upper()
+	col.add_child(_micro_heading(lc_hdr + ((" · " + grade) if grade != "" else "")))
 	var inner_w: float = maxf(120.0, width - 16.0)
 	var roots_list: Array = Array(card.get("roots_list", []))
 	var added_chips: int = 0
@@ -416,11 +421,10 @@ static func _build_linh_can_section(
 			var pur_txt: String = _fmt_purity(float(rd.get("purity", 0.0)))
 			var chip: HBoxContainer = RosewoodTheme.make_element_chip(eid, true, pur_txt, cb, loc_override)
 			chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			if not RosewoodTheme.ELEMENT_HUES.has(eid):
-				var custom_lbl: String = str(rd.get("label", "")).strip_edges()
-				var word_node: Label = chip.find_child("ElementWord", false, false) as Label
-				if custom_lbl != "" and word_node != null:
-					word_node.text = "%s %s" % [custom_lbl, pur_txt]
+			var canon_lbl: String = _root_element_label(eid, rd, loc_override)
+			var word_node: Label = chip.find_child("ElementWord", false, false) as Label
+			if canon_lbl != "" and word_node != null:
+				word_node.text = "%s %s" % [canon_lbl, pur_txt]
 			flow.add_child(chip)
 			added_chips += 1
 		if added_chips > 0:
@@ -445,8 +449,8 @@ static func _build_linh_can_section(
 static func _build_vitals_grid(
 	card: Dictionary, width: float, cb: bool = false, loc_override: Loc = null
 ) -> PanelContainer:
-	var sec := _panel("FighterVitalsGrid", width, _W.sb(PARCHMENT_STRIP, DIVIDER_SEPIA, 1, 3, 8, 6))
-	var col := _vbox(sec, 5)
+	var sec := _panel("FighterVitalsGrid", width, _W.sb(PARCHMENT_STRIP, DIVIDER_SEPIA, 1, 3, 8, 5))
+	var col := _vbox(sec, 4)
 	var row1 := _hbox(col, 8)
 	var hp_cur: float = maxf(0.0, float(card.get("hp_cur", 0.0)))
 	var hp_max: float = maxf(0.0, float(card.get("hp_max", 0.0)))
@@ -486,14 +490,14 @@ static func _build_vitals_grid(
 	col.add_child(_h_hairline())
 	var row2 := _hbox(col, 8)
 	var ward_pts: float = float(card.get("ward_pts", 0.0))
-	var ward_txt: String = (
-		"%s pts · ×%.2f · drain %s"
-		% [
-			_fmt_amount(ward_pts, loc_override),
-			float(card.get("ward_layer", 1.0)),
-			_fmt_amount(float(card.get("drain", 0.0)), loc_override)
-		]
-	)
+	var ward_layer: float = float(card.get("ward_layer", 1.0))
+	var ward_drain: float = float(card.get("drain", 0.0))
+	var ward_parts: PackedStringArray = PackedStringArray(["%s pts" % _fmt_amount(ward_pts, loc_override)])
+	if not is_equal_approx(ward_layer, 1.0) and absf(ward_layer - 1.0) >= 0.005:
+		ward_parts.append("×%.2f" % ward_layer)
+	if absf(ward_drain) >= 0.005:
+		ward_parts.append("drain %s" % _fmt_amount(ward_drain, loc_override))
+	var ward_txt: String = " · ".join(ward_parts)
 	var ward_cell := _vital_cell(
 		_tr(loc_override, "ui.fight_card.ward", "Ward"),
 		ward_txt,
@@ -631,7 +635,7 @@ static func _make_telegraph_pill(text: String, hue: Color, node_name: String) ->
 static func _build_stats_strip(
 	card: Dictionary, width: float, cb: bool = false, loc_override: Loc = null
 ) -> PanelContainer:
-	var sec := _panel("FighterStatsStrip", width, _W.sb(STATS_BAND_BG, Color(Illustrated.SEPIA, 0.55), 1, 3, 6, 5))
+	var sec := _panel("FighterStatsStrip", width, _W.sb(STATS_BAND_BG, Color(Illustrated.SEPIA, 0.55), 1, 3, 6, 4))
 	var row := _hbox(sec, 4)
 	var cols: Array = [
 		[_tr(loc_override, "ui.fight_card.block", "Block"), "%.2f" % float(card.get("block", 0.0)), "status_shield"],
@@ -646,7 +650,7 @@ static func _build_stats_strip(
 			"badge_combat_jian"
 		],
 		[
-			_tr(loc_override, "ui.fight_card.than_thuc", "Thần Thức"),
+			_tr(loc_override, "ui.fight.stat_divine_sense", "DIVINE SENSE"),
 			"%.2f" % float(card.get("divine_sense", 1.0)),
 			"tp_than_hon"
 		],
@@ -725,8 +729,8 @@ static func _build_techniques_section(
 	techs: PackedStringArray, width: float, cb: bool = false, loc_override: Loc = null
 ) -> VBoxContainer:
 	var sec := _vbox(null, 3, "FighterTechniquesSection", width)
-	_W.filigree_rule(sec, 8.0, "FighterTechDivider")
-	sec.add_child(_micro_heading_sym(_tr(loc_override, "ui.fight_card.cong_phap", "Công pháp"), "win_codex", cb))
+	_W.filigree_rule(sec, 6.0, "FighterTechDivider")
+	sec.add_child(_micro_heading_sym(_tr(loc_override, "ui.fight.arts_header", "CULTIVATION ARTS"), "win_codex", cb))
 	var list_lbl := _lbl(sec, " · ".join(techs), 13, Illustrated.INK, &"", "FighterTechniquesList", true)
 	list_lbl.custom_minimum_size = Vector2(width, 0.0)
 	list_lbl.size.x = width
@@ -784,29 +788,18 @@ static func _resolve_primary_way(card: Dictionary) -> Dictionary:
 
 
 static func _resolve_realm_index(card: Dictionary, realm_str: String = "") -> int:
-	if card.has("realm_index"):
-		var ri: int = int(card.get("realm_index", -1))
-		if ri >= 0:
-			return clampi(ri, 0, 4)
-	var pd: Variant = card.get("portrait", null)
-	if pd is Dictionary and (pd as Dictionary).has("realm"):
-		var pri: int = int((pd as Dictionary).get("realm", -1))
-		if pri >= 0:
-			return clampi(pri, 0, 4)
-	var rs: String = realm_str if realm_str != "" else str(card.get("realm", "")).strip_edges()
-	var rid: String = UiSymbols.realm_id_from_text(rs)
-	if rid != "":
-		var idx: int = UiSymbols.REALM_IDS.find(rid)
-		if idx >= 0:
-			return idx
-	return 0
+	var idx: int = UiSymbols.realm_index_of(card)
+	if idx >= 0:
+		return idx
+	var rs: String = realm_str.strip_edges()
+	if rs != "":
+		return UiSymbols.realm_index_of({"realm": rs})
+	return -1
 
 
 static func _resolve_realm_crest(card: Dictionary, realm_str: String) -> Texture2D:
-	if card.has("realm_index"):
-		return UiSymbols.realm_tex(int(card.get("realm_index", 0)))
-	var rid: String = UiSymbols.realm_id_from_text(realm_str)
-	return UiSymbols.tex(rid) if rid != "" else null
+	var idx: int = _resolve_realm_index(card, realm_str)
+	return UiSymbols.realm_tex(idx) if idx >= 0 else null
 
 
 static func _vital_cell(
@@ -967,6 +960,26 @@ static func _format_power_pill(raw: String, loc_override: Loc = null) -> String:
 
 static func _fmt_purity(p: float) -> String:
 	return str(int(roundf(p))) if is_equal_approx(p, roundf(p)) else ("%.1f" % p)
+
+
+static func _root_element_label(eid: String, rd: Dictionary, loc_override: Loc = null) -> String:
+	var key: String = "ui.fight_card.root_elem." + eid
+	var l: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
+	if l != null and l.has_key(key):
+		return l.t(key)
+	var from_card: String = str(rd.get("label", "")).strip_edges()
+	if from_card != "":
+		return from_card
+	if RosewoodTheme.ELEMENT_HUES.has(eid):
+		return str((RosewoodTheme.ELEMENT_HUES[eid] as Dictionary).get("label", ""))
+	return ""
+
+
+static func _normalize_pct_spacing(s: String) -> String:
+	var out: String = s
+	while out.contains("\u00a0%") or out.contains(" %") or out.contains("\u202f%"):
+		out = out.replace("\u00a0%", "%").replace(" %", "%").replace("\u202f%", "%")
+	return out
 
 
 static func _fmt_amount(x: float, loc_override: Loc = null) -> String:

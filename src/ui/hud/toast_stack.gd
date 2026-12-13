@@ -93,10 +93,13 @@ func refresh_locale() -> void:
 
 
 ## Pushes a structured toast [param record] (`{key, params, badge}` or `{text}`).
+## Suppresses consecutive identical records so duplicate toasts never stack 2-deep.
 ## Queues in FIFO order when [method is_deferred_mode] is true; otherwise renders immediately.
 func push_toast(record: Dictionary) -> void:
 	var normalized: Dictionary = _normalize_record(record)
 	if _deferred_mode:
+		if not _deferred_queue.is_empty() and _record_signature(_deferred_queue[-1]) == _record_signature(normalized):
+			return
 		_deferred_queue.append(normalized)
 		return
 	_show_record(normalized)
@@ -196,6 +199,11 @@ func clear_all() -> void:
 	visible = false
 
 
+## Alias for [method clear_all]; removes and frees all visible and deferred toasts immediately.
+func clear_toasts() -> void:
+	clear_all()
+
+
 ## Preferred width of toast cards for the current compact/desktop layout.
 func card_width() -> float:
 	return COMPACT_WIDTH if compact else DEFAULT_WIDTH
@@ -270,7 +278,44 @@ static func _normalize_record(record: Dictionary) -> Dictionary:
 	return out
 
 
+static func _record_signature(rec: Dictionary) -> String:
+	var key: String = str(rec.get("key", ""))
+	var params: Dictionary = Dictionary(rec.get("params", {})) if rec.get("params") is Dictionary else {}
+	var badge: Dictionary = Dictionary(rec.get("badge", {})) if rec.get("badge") is Dictionary else {}
+	if key == "toast.achievement.unlocked" or not badge.is_empty():
+		var bid: String = str(params.get("id", badge.get("id", ""))).strip_edges()
+		var bname: String = str(params.get("name", badge.get("name", ""))).strip_edges()
+		return "ach|%s|%s" % [bid, bname]
+	if key == "toast.generic":
+		return "txt|%s" % str(params.get("text", "")).strip_edges()
+	var keys: Array = params.keys()
+	keys.sort()
+	var parts := PackedStringArray([key])
+	for k in keys:
+		parts.append("%s=%s" % [str(k), str(params[k]).strip_edges()])
+	return "|".join(parts)
+
+
 func _show_record(rec: Dictionary) -> void:
+	var sig: String = _record_signature(rec)
+	if not _active.is_empty() and _record_signature(Dictionary(_active[0].get("record", {}))) == sig:
+		var top_item: Dictionary = _active[0]
+		var reduce_anim_dup: bool = is_reduced_motion()
+		var prev_elapsed: float = float(top_item.get("elapsed", 0.0))
+		if not reduce_anim_dup and prev_elapsed >= FADE_IN_SECONDS:
+			top_item["elapsed"] = FADE_IN_SECONDS
+			top_item["duration"] = maxf(0.1, toast_seconds) + FADE_IN_SECONDS
+		else:
+			top_item["elapsed"] = 0.0
+			top_item["duration"] = maxf(0.1, toast_seconds)
+		var top_node: PanelContainer = top_item.get("node") as PanelContainer
+		if top_node != null and is_instance_valid(top_node):
+			top_node.modulate.a = _alpha_for(
+				float(top_item["elapsed"]), float(top_item["duration"]), reduce_anim_dup
+			)
+		_active[0] = top_item
+		visible = true
+		return
 	_seq += 1
 	var card: PanelContainer = _build_card(rec, _seq)
 	add_child(card)
