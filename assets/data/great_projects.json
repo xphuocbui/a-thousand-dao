@@ -54,8 +54,12 @@
   "kinds": {
     "tu_linh_dai_tran": {
       "key": "tu_linh_dai_tran",
+      "name": "Great Gathering Array",
       "name_en": "Great Gathering Array",
       "name_vi": "Tụ Linh Đại Trận",
+      "desc": "Concentric rings of script-carved array pillars draw ambient heaven-and-earth qi into a slow spiral over a city or sect seat, lifting local spirit density and easing private gathering upkeep.",
+      "desc_en": "Concentric rings of script-carved array pillars draw ambient heaven-and-earth qi into a slow spiral over a city or sect seat, lifting local spirit density and easing private gathering upkeep.",
+      "desc_vi": "Những vòng trụ đá khắc trận văn quy tụ linh khí trời đất thành dòng xoáy chậm trên đầu thành thị hoặc sơn môn, nâng mật độ linh khí địa phương và giảm hao tổn duy trì Tụ Linh Trận cá nhân.",
       "maintenance": "upkept",
       "upkept": true,
       "access_class": "passive_active",
@@ -94,8 +98,12 @@
     },
     "linh_mach_cu": {
       "key": "linh_mach_cu",
+      "name": "Vein Canal",
       "name_en": "Vein Canal",
       "name_vi": "Linh Mạch Cừ",
+      "desc": "Stone-lined sluice channels tap a nearby spirit vein or hot spring to irrigate lower valleys, imbuing the soil with elemental qi and tempering site reserve drain.",
+      "desc_en": "Stone-lined sluice channels tap a nearby spirit vein or hot spring to irrigate lower valleys, imbuing the soil with elemental qi and tempering site reserve drain.",
+      "desc_vi": "Hệ thống kênh đá có cửa cống dẫn khí từ linh mạch hoặc linh tuyền gần đó tưới xuống thung lũng, bồi đắp ngũ hành cho đất và giảm hao hụt trữ lượng linh địa.",
       "maintenance": "permanent",
       "upkept": false,
       "access_class": "passive",
@@ -131,8 +139,12 @@
     },
     "linh_dien": {
       "key": "linh_dien",
+      "name": "Spirit Field Terraces",
       "name_en": "Spirit Field Terraces",
       "name_vi": "Linh Điền",
+      "desc": "Stepped hillside terraces crowned with gathering stones nurture spirit herbs across every season, shielding harvests from blight and accelerating private herb maturation.",
+      "desc_en": "Stepped hillside terraces crowned with gathering stones nurture spirit herbs across every season, shielding harvests from blight and accelerating private herb maturation.",
+      "desc_vi": "Những thửa ruộng bậc thang có đá tụ linh trên đỉnh đồi nuôi dưỡng linh thảo quanh năm, ngăn sâu bệnh mùa vụ và thúc đẩy tốc độ sinh trưởng của vườn dược cá nhân.",
       "maintenance": "permanent",
       "upkept": false,
       "access_class": "passive_active",
@@ -179,8 +191,12 @@
     },
     "thien_the": {
       "key": "thien_the",
+      "name": "Cloud Ladder",
       "name_en": "Cloud Ladder",
       "name_vi": "Thiên Thê",
+      "desc": "Cliff-bolted plank roads, roofed sky bridges, and lantern waystations tame sheer mountain passes, cutting overland travel drag and soothing arrival fatigue.",
+      "desc_en": "Cliff-bolted plank roads, roofed sky bridges, and lantern waystations tame sheer mountain passes, cutting overland travel drag and soothing arrival fatigue.",
+      "desc_vi": "Sạn đạo bám vách đá, vân kiều có mái che và dịch quán treo đèn chế ngự những đèo núi hiểm trở, giảm trở lực hành trình và giúp tu sĩ giữ khí khi vừa đặt chân tới.",
       "maintenance": "permanent",
       "upkept": false,
       "access_class": "passive",
@@ -218,8 +234,12 @@
     },
     "thuong_hoi_quan": {
       "key": "thuong_hoi_quan",
+      "name": "Trade Quarter",
       "name_en": "Trade Quarter",
       "name_vi": "Thương Hội Quán",
+      "desc": "A walled mercantile quarter of guild halls, caravan yards, and bonded warehouses that deepens regional market liquidity and grants favored brokerage terms.",
+      "desc_en": "A walled mercantile quarter of guild halls, caravan yards, and bonded warehouses that deepens regional market liquidity and grants favored brokerage terms.",
+      "desc_vi": "Khu thương hội có tường bao gồm hội quán, bãi thương đoàn và kho chứa giúp tăng sức lưu thông phường thị trong vùng và mang lại mức chiết khấu ưu đãi.",
       "maintenance": "upkept",
       "upkept": true,
       "access_class": "passive_active",
@@ -255,8 +275,12 @@
     },
     "hai_de": {
       "key": "hai_de",
+      "name": "Harbour Works",
       "name_en": "Harbour Works",
       "name_vi": "Hải Đê",
+      "desc": "Twin stone breakwaters, dry docks, and a customs lighthouse shelter coastal and river ports, hastening maritime passages and calming storm-wracked trade lanes.",
+      "desc_en": "Twin stone breakwaters, dry docks, and a customs lighthouse shelter coastal and river ports, hastening maritime passages and calming storm-wracked trade lanes.",
+      "desc_vi": "Đôi đê chắn sóng bằng đá, xưởng đóng thuyền và tháp hải đăng che chở cảng biển lẫn bến sông, rút ngắn hải trình và làm dịu sóng gió trên tuyến thương vận.",
       "maintenance": "permanent",
       "upkept": false,
       "access_class": "passive",
@@ -293,8 +317,12 @@
     },
     "ho_thanh_dai_tran": {
       "key": "ho_thanh_dai_tran",
+      "name": "Warding Wall",
       "name_en": "Warding Wall",
       "name_vi": "Hộ Thành Đại Trận",
+      "desc": "Double masonry ramparts hung with ward talismans project a script-banded dome across a stronghold, blunting beast tides, raids, and siege setbacks.",
+      "desc_en": "Double masonry ramparts hung with ward talismans project a script-banded dome across a stronghold, blunting beast tides, raids, and siege setbacks.",
+      "desc_vi": "Hai lớp tường thành đá treo phù trận dựng lên pháp mạc khắc chữ bao trùm trọng trấn, cản bước thú triều, tập kích và giảm tổn hại khi công thành.",
       "maintenance": "upkept",
       "upkept": true,
       "access_class": "passive",
@@ -333,8 +361,12 @@
     },
     "tang_kinh_cac": {
       "key": "tang_kinh_cac",
+      "name": "Scripture Pavilion",
       "name_en": "Scripture Pavilion",
       "name_vi": "Tàng Kinh Các",
+      "desc": "A multi-storey archive pagoda housing annotated jade slips and lineage manuals, elevating sect intake calibre, study mastery, and archival shelf depth.",
+      "desc_en": "A multi-storey archive pagoda housing annotated jade slips and lineage manuals, elevating sect intake calibre, study mastery, and archival shelf depth.",
+      "desc_vi": "Bảo tháp nhiều tầng lưu giữ ngọc giản chú giải và điển tịch truyền thừa, nâng cao chất lượng đệ tử nhập môn, tốc độ ngộ đạo và kho sách tông môn.",
       "maintenance": "permanent",
       "upkept": false,
       "access_class": "passive_active",
@@ -369,8 +401,12 @@
     },
     "dan_lo": {
       "key": "dan_lo",
+      "name": "Great Furnace",
       "name_en": "Great Furnace",
       "name_vi": "Đan Lô",
+      "desc": "A monumental kiln tapped into geothermal vents or earth veins that steadies refining heat, cuts fuel expenditure, and raises pill and artifact yield.",
+      "desc_en": "A monumental kiln tapped into geothermal vents or earth veins that steadies refining heat, cuts fuel expenditure, and raises pill and artifact yield.",
+      "desc_vi": "Cự lô nối thẳng địa mạch hoặc hỏa huyệt giúp giữ hỏa hầu ổn định, tiết giảm linh nhiên và nâng cao phẩm chất luyện đan cùng luyện khí.",
       "maintenance": "upkept",
       "upkept": true,
       "access_class": "passive_active",
@@ -412,8 +448,12 @@
     },
     "tinh_that": {
       "key": "tinh_that",
+      "name": "Sanctuary",
       "name_en": "Sanctuary",
       "name_vi": "Tĩnh Thất",
+      "desc": "A quiet stone-lantern pavilion set beside a sacred peak or vent without disturbing the land, shielding breakthroughs from backlash and deepening abode potential.",
+      "desc_en": "A quiet stone-lantern pavilion set beside a sacred peak or vent without disturbing the land, shielding breakthroughs from backlash and deepening abode potential.",
+      "desc_vi": "Tĩnh đình treo đèn đá dựng nép bên linh phong hay địa huyệt mà giữ nguyên thế đất, giảm phản phệ khi đột phá và mở rộng tiềm năng động phủ.",
       "maintenance": "permanent",
       "upkept": false,
       "access_class": "passive_active",
@@ -450,15 +490,133 @@
       ]
     }
   },
-  "place_overrides": {},
+  "place_overrides": {
+    "5": ["ho_thanh_dai_tran"],
+    "214": ["tu_linh_dai_tran"],
+    "449": ["tinh_that"],
+    "874": ["ho_thanh_dai_tran"],
+    "1110": ["linh_dien"]
+  },
   "starting_projects": [
-    {"continent_id": 5, "kind": "ho_thanh_dai_tran", "stage": 4, "founder_sect_key": "thien_xu"},
-    {"continent_id": 12, "kind": "dan_lo", "stage": 1, "founder_sect_key": "thai_chi"},
-    {"continent_id": 21, "kind": "tang_kinh_cac", "stage": 3, "founder_sect_key": "nam_pho"},
-    {"continent_id": 33, "kind": "thien_the", "stage": 3, "founder_sect_key": "tung_dao"},
-    {"continent_id": 34, "kind": "hai_de", "stage": 3, "founder_sect_key": "thien_xu"},
-    {"continent_id": 39, "kind": "tu_linh_dai_tran", "stage": 4, "founder_sect_key": "lac_ha"},
-    {"continent_id": 47, "kind": "thuong_hoi_quan", "stage": 2, "founder_sect_key": "tung_dao"},
-    {"continent_id": 181, "kind": "tinh_that", "stage": 2, "founder_sect_key": ""}
+    {
+      "continent_id": 5,
+      "kind": "ho_thanh_dai_tran",
+      "stage": 4,
+      "founder_sect_key": "thien_xu",
+      "custom_name_en": "North Star Bastion Array",
+      "custom_name_vi": "Bắc Thần Hộ Tông Đại Trận",
+      "lore_en": "Seven stepped ramparts trace the Northern Dipper across Thiên Xu's ridge, anchored to the slender black-iron spire at its crest.\nRaised by the first keepers of the North Star Compact, its script-banded dome turns back storm and siege alike.",
+      "lore_vi": "Bảy tầng thành lũy uốn theo thế Bắc Đẩu trên sống núi Thiên Xu, neo vào tháp huyền thiết đen vươn cao trên đỉnh.\nDo các vị thủ ước đời đầu lập nên để giữ Bắc Thần Ước, pháp mạc khắc phù ngăn cả gió bão lẫn binh đao."
+    },
+    {
+      "continent_id": 12,
+      "kind": "dan_lo",
+      "stage": 1,
+      "founder_sect_key": "thai_chi",
+      "custom_name_en": "Four Hermits' Lingzhi Kiln",
+      "custom_name_vi": "Tứ Ẩn Tử Chi Đan Lô",
+      "lore_en": "A low stone hearth built beside the valley throat where four moss-grown hermit statues watch over purple-capped lingzhi terraces.\nLit each spring to the planting chant of Thải Chi Cốc, its gentle chimney smoke seasons fresh-harvested spirit mushrooms.",
+      "lore_vi": "Lò đá thấp dựng cạnh cửa cốc, nơi bốn tượng ẩn sĩ phủ rêu lặng nhìn những bậc linh chi mũ tím.\nMỗi độ xuân về lò lại nổi lửa theo khúc ca trồng nấm của Thải Chi Cốc, làn khói dịu ủ hương cho linh thảo mới thu."
+    },
+    {
+      "continent_id": 21,
+      "kind": "tang_kinh_cac",
+      "stage": 3,
+      "founder_sect_key": "nam_pho",
+      "custom_name_en": "Painted-Cloud Scripture Pavilion",
+      "custom_name_vi": "Vân Họa Tàng Kinh Các",
+      "lore_en": "A five-storey timber library rising above Nam Phố's maple canopy, its rafters thick with generations of ink-and-gold clouds.\nEvery initiate adds one living cloud before drawing their first charm, filling the hall with pine-soot, cinnabar, and talisman lore.",
+      "lore_vi": "Gác gỗ năm tầng vươn lên giữa tán phong Nam Phố, xà nhà tầng tầng lớp lớp vẽ mây mực pha kim phấn qua bao đời.\nMỗi đệ tử nhập môn đều họa một áng mây sống trước khi bán lá bùa đầu tiên, khiến cả tàng kinh các đậm mùi tùng yên chu sa."
+    },
+    {
+      "continent_id": 33,
+      "kind": "thien_the",
+      "stage": 3,
+      "founder_sect_key": "tung_dao",
+      "custom_name_en": "Pine-Wave Cloud Stairs",
+      "custom_name_vi": "Tùng Đào Vân Kiều",
+      "lore_en": "Steep stone stairs and lantern-hung sky bridges scale the forested bluff linking Đào Thanh's river wharves to Tùng Đào's ridge.\nWhen autumn gales sweep the pines like surf, river traders shelter beneath its roofed spans and count the swaying lanterns.",
+      "lore_vi": "Bậc đá dựng đứng và cầu mây treo đèn lồng nối bến sông Đào Thanh lên triền thông rậm của Tùng Đào Cung.\nMỗi khi gió thu thổi rừng thông gào như sóng biển, thương khách đường sông trú dưới mái cầu nghe thông reo mà đếm ánh đèn."
+    },
+    {
+      "continent_id": 34,
+      "kind": "hai_de",
+      "stage": 3,
+      "founder_sect_key": "thien_xu",
+      "custom_name_en": "Mizar Dawnbreak Mole",
+      "custom_name_vi": "Khai Dương Chiếu Hải Đê",
+      "lore_en": "Stone breakwaters and a beacon pagoda stretch from Khai Dương's river mouth beneath the burnished bronze sunrise disc on its east gate.\nBuilt by Thiên Xu Tông to guard timber, cold-iron, and northern salt convoys, its lighthouse catches dawn before the alleys wake.",
+      "lore_vi": "Đê đá và tháp hải đăng vươn ra cửa biển Khai Dương ngay dưới gương đồng đón bình minh trên cổng đông.\nDo Thiên Xu Tông dựng nên để hộ tống thuyền gỗ, hàn thiết và muối phương bắc, ánh đăng sớm bắt tia nắng đầu ngày trước cả phố chợ."
+    },
+    {
+      "continent_id": 39,
+      "kind": "tu_linh_dai_tran",
+      "stage": 4,
+      "founder_sect_key": "lac_ha",
+      "custom_name_en": "Violet-Lightning Gathering Array",
+      "custom_name_vi": "Tử Điện Tụ Linh Trận",
+      "lore_en": "Lit array pillars ring the grey-tiled quarters of Tử Điện Thành around the violet-glazed armoury tower raised after Lạc Hà's 620 claim.\nOn clear evenings a faint purple sheen drifts over smithies and lone courtyard peach trees kept in quiet memory of Lạc Anh.",
+      "lore_vi": "Hàng trụ trận sáng rực vây quanh mái ngói xám Tử Điện Thành, lấy tháp vũ khố ngói tím của Lạc Hà Tông làm trung tâm.\nĐêm trời quang ánh sáng tím nhạt lờ lững trên lò rèn và những gốc đào lẻ loi mà sân cũ vẫn giữ để tưởng nhớ Lạc Anh Phái."
+    },
+    {
+      "continent_id": 47,
+      "kind": "thuong_hoi_quan",
+      "stage": 2,
+      "founder_sect_key": "tung_dao",
+      "custom_name_en": "Nine-Bend Gold-Sift Exchange",
+      "custom_name_vi": "Cửu Khúc Kim Sa Quán",
+      "lore_en": "Covered timber halls and assay yards rise on stilts above the Nine-Bend tidal flats where prospectors pan gold dust from river silt.\nRuled by brass balances and Tùng Đào's market peace, merchants still trade within sight of the charred riverboat ribs from 1173.",
+      "lore_vi": "Sảnh gỗ có mái và kho hàng dựng trên sàn cọc giữa bãi triều Cửu Khúc, nơi thợ đãi cát sàng vàng từ phù sa sông.\nVận hành bằng cân đồng chuẩn xác và thị ước Tùng Đào, thương nhân vẫn mua bán ngay bên cạnh sườn thuyền cháy đen từ biến cố năm 1173."
+    },
+    {
+      "continent_id": 181,
+      "kind": "tinh_that",
+      "stage": 2,
+      "founder_sect_key": "",
+      "custom_name_en": "Companion-Star Drill Sanctuary",
+      "custom_name_vi": "Phụ Tinh Cổ Diễn Đài",
+      "lore_en": "A stone-lantern pavilion beside the frozen drill terrace where Phá Quân Môn once trained by starlight before its 874 fall.\nUnclaimed by any sect, razor-keen Metal qi still whistles through rusted halberd-stakes to temper solitary spear-cultivators.",
+      "lore_vi": "Tĩnh đình treo đèn đá bên nền diễn võ đóng băng nơi Phá Quân Môn từng bí mật luyện thương dưới ánh sao trước năm 874.\nKhông tông môn nào chiếm giữ, Kim khí sắc lạnh vẫn rít qua hàng cọc sắt gỉ để tôi luyện những tán tu cầm thương độc hành."
+    },
+    {
+      "continent_id": 214,
+      "kind": "tu_linh_dai_tran",
+      "stage": 4,
+      "founder_sect_key": "bang_tam",
+      "custom_name_en": "Jade Vessel Grand Array",
+      "custom_name_vi": "Ngọc Hồ Đại Trận",
+      "lore_en": "Inlaid directly into the blue glacier by founder Tần Ngưng Sương in 470, nine rings of jade-veined pillars seal the volcanic steam beneath Băng Tâm's black lava peak.\nIts chill convergence steadies sword-intent across Vessel Hall while the green finial of sunken Hồ Thiên sleeps below the ice.",
+      "lore_vi": "Do tổ sư Tần Ngưng Sương khắc thẳng vào sông băng xanh năm 470, chín vòng trụ ngọc trấn yên hơi núi lửa dưới đỉnh nham thạch đen của Băng Tâm Các.\nHàn khí tụ về dưỡng kiếm tâm khắp Ngọc Hồ Điện, trong khi chóp tháp ngói xanh của Hồ Thiên Phái ngủ yên dưới tầng băng."
+    },
+    {
+      "continent_id": 449,
+      "kind": "tinh_that",
+      "stage": 2,
+      "founder_sect_key": "phuong_minh",
+      "custom_name_en": "Phoenix-Call Spirit Spire",
+      "custom_name_vi": "Phượng Minh Linh Tháp",
+      "lore_en": "A vermilion sanctuary spire perched beside the smoking rim of Chúc Dung Vent, braided to the crater by glowing threads of fire-silk.\nTempered by the ash-born elders who moved Phượng Minh's main court here in 1162, its hearth channels pure volcanic fire for breakthroughs.",
+      "lore_vi": "Linh tháp sơn son đứng bên miệng khói Chúc Dung Khẩu, nối liền với miệng núi lửa bằng những sợi hỏa ti phát sáng.\nDo các trưởng lão sinh trưởng nơi Hỏa Điện dựng khi dời chính cung năm 1162, tháp dẫn địa hỏa thuần khiết trợ lực đột phá cảnh giới."
+    },
+    {
+      "continent_id": 874,
+      "kind": "ho_thanh_dai_tran",
+      "stage": 3,
+      "founder_sect_key": "thinh_vu",
+      "custom_name_en": "Fine-Rain Heart-Listening Ward",
+      "custom_name_vi": "Tế Vũ Thính Tâm Lâu",
+      "lore_en": "Bronze rain-chains and iron ward-wires strung in 1170 by Thạch Liên Hoàn and Lệ Tiêu Hồn bind every black-stone eave of the drum-shaped summit straight into bedrock.\nStorm lightning courses down its chimes to sharpen the ward dome, turning every squall into an ear and a shield for Thính Vũ Lâu.",
+      "lore_vi": "Xích đồng dẫn mưa và dây sắt hộ trận do Thạch Liên Hoàn cùng Lệ Tiêu Hồn giăng năm 1170 nối từng mái đá đen trên đỉnh Trống thẳng xuống đá gốc.\nSét bão chạy dọc chuông đồng tiếp lực cho pháp mạc, biến mỗi cơn giông thành tai mắt và lá chắn của Thính Vũ Lâu."
+    },
+    {
+      "continent_id": 1110,
+      "kind": "linh_dien",
+      "stage": 3,
+      "founder_sect_key": "thuy_vi",
+      "custom_name_en": "Azure-Luan Hundred-Herb Terrace",
+      "custom_name_vi": "Thanh Loan Bách Thảo Viên",
+      "lore_en": "Emerald-misted spirit terraces step up the treeline behind the old post-town courtyards claimed by Head Ngu Lam Sơn after his hundred-day walk.\nFed by mountain dew and forest humus, rare alchemical roots mature beneath the blue-green canopy without a single wall to bar the wind.",
+      "lore_vi": "Những bậc linh điền phủ sương biếc leo dọc bìa rừng sau các sân dịch trạm cũ mà Tông chủ Ngu Lam Sơn dừng chân sau trăm ngày hành cước.\nNhờ sương núi và đất rừng màu mỡ, trăm giống linh thảo luyện đan sinh trưởng dưới tán xanh mà chẳng cần tường vây chắn gió."
+    }
   ]
 }

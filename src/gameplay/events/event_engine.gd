@@ -12,6 +12,7 @@ const _EventResolver = preload("res://src/gameplay/events/event_resolver.gd")
 const PRIO_FOLLOWUP := 0
 const PRIO_HOOK := 1
 const PRIO_PULSE := 2
+const _META_REALM_MILESTONES_ID := "realm_milestones"
 const _NPC_NORM_OPTS_NO_ENV := {"npc_mode": true}
 ## Hooks whose legacy [code]events_templates.json[/code] records are dispatched by dedicated generators (on_talk by
 ## [method EventTemplateSource.generate_on_talk] with cast-key/once/NPC-flag gating; interaction by forced
@@ -135,65 +136,12 @@ func raise_hook(
 ) -> Dictionary:
 	last_warnings = []
 	var queue_only: bool = bool(payload.get("queue_only", false))
+	var is_blocked: bool = busy or bool(payload.get("has_pending", false))
 	var year: int = int(payload.get("year", 0))
 	var season: int = int(payload.get("season", 0))
 	var now_season: int = _abs_season(year, season, payload)
-	var ctx: Dictionary = _build_ctx(root, sheet, year, season, payload)
-	var bound_other_id: String = str(payload.get("other_id", payload.get("npc_id", "")))
-	var bound_other: Dictionary = _db.peek_record("people", bound_other_id) if bound_other_id != "" else {}
-	var env: Dictionary = _templates.env_from_ctx(ctx, bound_other)
-	var forced_tid: String = str(payload.get("template_id", ""))
-	if forced_tid == "":
-		# 1. Hook-keyed follow-ups (Rule 11, AC-EV-17)
-		var triggered_fu: Dictionary = _check_hook_followups(hook_id, root, ctx, env, now_season, year, season)
-		if not triggered_fu.is_empty():
-			if queue_only or busy or bool(payload.get("has_pending", false)):
-				return {"ok": true, "queued": true, "followup": true, "event": {}, "warnings": last_warnings}
-			var drained: Dictionary = drain_queue(root, sheet, rng, year, season, payload)
-			if not drained.is_empty():
-				return {"ok": true, "fired": true, "followup": true, "event": drained, "warnings": last_warnings}
-		# 2. Check hook-started stories (Rule 12; Tier 3B-E deterministic anti-starvation scheduler)
-		for st_def_v in _ordered_hook_story_candidates(hook_id, root, rng, now_season, payload, env):
-			var st_def: Dictionary = st_def_v as Dictionary
-			var sres: Dictionary = start_story(str(st_def.id), root.id, {}, year, season, false, -1, root, sheet)
-			if bool(sres.get("ok", false)):
-				var srec: Dictionary = sres.story
-				var stage0: Dictionary = _stage_def(st_def, str(srec.stage))
-				if not stage0.is_empty():
-					var st_extras: Dictionary = _safe_extras(payload)
-					st_extras.erase("queue_only")
-					st_extras.erase("has_pending")
-					_enqueue_item(
-						{
-							"priority": PRIO_FOLLOWUP,
-							"kind": "story",
-							"event_id": str(stage0.get("event_id", "")),
-							"story_instance_id": str(srec.id),
-							"scheduled_at": now_season,
-							"year": year,
-							"season": season,
-							"extras": st_extras,
-						}
-					)
-					if not queue_only and not busy and not bool(payload.get("has_pending", false)):
-						var d_ev: Dictionary = drain_queue(root, sheet, rng, year, season, payload)
-						if not d_ev.is_empty():
-							return {
-								"ok": true,
-								"fired": true,
-								"story_started": str(st_def.id),
-								"event": d_ev,
-								"warnings": last_warnings
-							}
-					return {
-						"ok": true, "queued": true, "story_started": str(st_def.id), "event": {}, "warnings": last_warnings
-					}
-			else:
-				var s_reason: String = str(sres.get("reason", ""))
-				if s_reason == "all_priority" or (s_reason == "story_cap_full" and not bool(st_def.get("priority", false))):
-					break
-	# 3. Non-nesting / queue-only guard (Rule 10, AC-EV-43)
-	if queue_only or busy or bool(payload.get("has_pending", false)):
+	# Non-nesting / pending-slot guard BEFORE starting any story or consuming a one-shot hook/stage (P1-5, AC-EV-43)
+	if is_blocked:
 		var clean_payload: Dictionary = _safe_extras(payload)
 		clean_payload.erase("queue_only")
 		clean_payload.erase("has_pending")
@@ -210,8 +158,235 @@ func raise_hook(
 			}
 		)
 		return {"ok": true, "queued": true, "event": {}, "warnings": last_warnings}
+	return _dispatch_hook_now(hook_id, root, sheet, rng, year, season, now_season, payload, queue_only)
+
+
+func _dispatch_hook_now(
+	hook_id: String,
+	root: Character,
+	sheet: StatSheet,
+	rng: RandomNumberGenerator,
+	year: int,
+	season: int,
+	now_season: int,
+	payload: Dictionary,
+	queue_only: bool = false
+) -> Dictionary:
+	var ctx: Dictionary = _build_ctx(root, sheet, year, season, payload)
+	var bound_other_id: String = str(payload.get("other_id", payload.get("npc_id", "")))
+	var bound_other: Dictionary = _db.peek_record("people", bound_other_id) if bound_other_id != "" else {}
+	var env: Dictionary = _templates.env_from_ctx(ctx, bound_other)
+	var forced_tid: String = str(payload.get("template_id", ""))
+	var cap: int = int(_gd.budgets().get("pacing", {}).get("player_events_per_season_max", 2))
+	if forced_tid == "":
+		# 1. Hook-keyed follow-ups (Rule 11, AC-EV-17)
+		var triggered_fu: Dictionary = _check_hook_followups(hook_id, root, ctx, env, now_season, year, season)
+		if not triggered_fu.is_empty():
+			if queue_only or busy or bool(payload.get("has_pending", false)):
+				return {"ok": true, "queued": true, "followup": true, "event": {}, "warnings": last_warnings}
+			var drained: Dictionary = drain_queue(root, sheet, rng, year, season, payload)
+			if not drained.is_empty():
+				return {"ok": true, "fired": true, "followup": true, "event": drained, "warnings": last_warnings}
+		# 2. Check hook-started stories (Rule 12; Tier 3B-E deterministic anti-starvation scheduler)
+		if not queue_only and _EventStore.season_events_count(_db, now_season) >= cap:
+			return {"ok": false, "skipped": "season_cap", "event": {}, "warnings": last_warnings}
+		for st_def_v in _ordered_hook_story_candidates(hook_id, root, rng, now_season, payload, env):
+			var st_def: Dictionary = st_def_v as Dictionary
+			var sres: Dictionary = start_story(str(st_def.id), root.id, {}, year, season, false, -1, root, sheet)
+			if bool(sres.get("ok", false)):
+				var srec: Dictionary = sres.story
+				var stage0: Dictionary = _stage_def(st_def, str(srec.stage))
+				if not stage0.is_empty():
+					var st_extras: Dictionary = _safe_extras(payload)
+					st_extras.erase("queue_only")
+					st_extras.erase("has_pending")
+					if not queue_only and not busy and not bool(payload.get("has_pending", false)):
+						var ev_st: Dictionary = _materialize_story_stage(
+							srec, str(stage0.get("event_id", "")), root, sheet, rng, year, season, now_season, st_extras
+						)
+						if not ev_st.is_empty():
+							srec["stage_fired"] = str(srec.get("stage", ""))
+							_EventStore.put_story(_db, srec)
+							return {
+								"ok": true,
+								"fired": true,
+								"story_started": str(st_def.id),
+								"event": ev_st,
+								"warnings": last_warnings
+							}
+					_enqueue_item(
+						{
+							"priority": PRIO_FOLLOWUP,
+							"kind": "story",
+							"event_id": str(stage0.get("event_id", "")),
+							"story_instance_id": str(srec.id),
+							"scheduled_at": now_season,
+							"year": year,
+							"season": season,
+							"extras": st_extras,
+						}
+					)
+					return {
+						"ok": true, "queued": true, "story_started": str(st_def.id), "event": {}, "warnings": last_warnings
+					}
+			else:
+				var s_reason: String = str(sres.get("reason", ""))
+				if s_reason == "all_priority" or (s_reason == "story_cap_full" and not bool(st_def.get("priority", false))):
+					break
+	# 3. Queue-only guard (Rule 10, AC-EV-43)
+	if queue_only or busy or bool(payload.get("has_pending", false)):
+		var clean_payload2: Dictionary = _safe_extras(payload)
+		clean_payload2.erase("queue_only")
+		clean_payload2.erase("has_pending")
+		_enqueue_item(
+			{
+				"priority": PRIO_HOOK,
+				"kind": "hook",
+				"hook_id": hook_id,
+				"event_id": str(payload.get("template_id", hook_id)),
+				"scheduled_at": now_season,
+				"year": year,
+				"season": season,
+				"payload": clean_payload2,
+			}
+		)
+		return {"ok": true, "queued": true, "event": {}, "warnings": last_warnings}
 	# 4. Fire at most one eligible event for this hook (Rule 6, AC-EV-09)
 	return _fire_hook_now(hook_id, root, sheet, rng, year, season, now_season, payload)
+
+
+## Records a realm-transition milestone ([code]on_tribulation_end[/code], [code]on_breakthrough[/code],
+## or [code]on_realm_enter[/code]) in persistent WorldDB [code]event_meta[/code] so it survives
+## pending-event collisions, seasonal queue resets, pacing caps, and save/load round-trips (P1-5).
+func queue_realm_milestone(
+	hook_id: String, realm_index: int, year: int, season: int, result: Dictionary = {}
+) -> void:
+	if _db == null or hook_id == "":
+		return
+	var items: Array = _get_realm_milestones_raw()
+	for raw_e in items:
+		if raw_e is Dictionary:
+			var ed: Dictionary = raw_e as Dictionary
+			if (
+				str(ed.get("hook", "")) == hook_id
+				and int(ed.get("realm_index", -1)) == realm_index
+				and int(ed.get("year", -1)) == year
+				and int(ed.get("season", -1)) == season
+			):
+				return
+	items.append(
+		{
+			"hook": hook_id,
+			"realm_index": realm_index,
+			"year": year,
+			"season": season,
+			"result": result.duplicate(true),
+		}
+	)
+	_set_realm_milestones_raw(items)
+
+
+## Returns a copy of all unconsumed persisted realm-transition milestones.
+func pending_realm_milestones() -> Array:
+	return _get_realm_milestones_raw().duplicate(true)
+
+
+func _get_realm_milestones_raw() -> Array:
+	if _db == null:
+		return []
+	var rec: Dictionary = _db.get_record(_EventStore.TABLE_META, _META_REALM_MILESTONES_ID)
+	if rec.is_empty():
+		return []
+	var raw_items: Variant = rec.get("items", [])
+	return (raw_items as Array).duplicate(true) if raw_items is Array else []
+
+
+func _set_realm_milestones_raw(items: Array) -> void:
+	if _db == null:
+		return
+	_db.put(_EventStore.TABLE_META, {"id": _META_REALM_MILESTONES_ID, "items": items.duplicate(true)})
+
+
+## Drains the next persisted realm-transition milestone when the pending-event slot is free and
+## seasonal pacing allows. Marks a milestone consumed ONLY when an event is actually delivered or
+## genuinely has no eligible follow-ups, stories, or hook templates (never when blocked by pending
+## state or seasonal cap) (P1-5).
+func drain_next_realm_milestone(
+	player: Character,
+	sheet: StatSheet,
+	rng: RandomNumberGenerator,
+	cur_year: int,
+	cur_season: int,
+	extras: Dictionary = {}
+) -> Dictionary:
+	if busy or bool(extras.get("has_pending", false)) or _db == null or player == null:
+		return {}
+	var items: Array = _get_realm_milestones_raw()
+	if items.is_empty():
+		return {}
+	var now_season: int = _abs_season(cur_year, cur_season, extras)
+	var cap: int = int(_gd.budgets().get("pacing", {}).get("player_events_per_season_max", 2))
+	if _EventStore.season_events_count(_db, now_season) >= cap:
+		return {}
+	var idx: int = 0
+	while idx < items.size():
+		if not (items[idx] is Dictionary):
+			items.remove_at(idx)
+			_set_realm_milestones_raw(items)
+			continue
+		var entry: Dictionary = items[idx] as Dictionary
+		var hk: String = str(entry.get("hook", ""))
+		if hk == "":
+			items.remove_at(idx)
+			_set_realm_milestones_raw(items)
+			continue
+		var m_payload: Dictionary = _safe_extras(extras)
+		m_payload.erase("queue_only")
+		m_payload.erase("has_pending")
+		var res_dict: Variant = entry.get("result", {})
+		if res_dict is Dictionary:
+			for rk in (res_dict as Dictionary).keys():
+				m_payload[rk] = (res_dict as Dictionary)[rk]
+		m_payload["year"] = cur_year
+		m_payload["season"] = cur_season
+		m_payload["realm_index"] = int(entry.get("realm_index", player.realm_index))
+		m_payload["milestone_year"] = int(entry.get("year", cur_year))
+		m_payload["milestone_season"] = int(entry.get("season", cur_season))
+		var hres: Dictionary = _dispatch_hook_now(hk, player, sheet, rng, cur_year, cur_season, now_season, m_payload, false)
+		var ev: Dictionary = Dictionary(hres.get("event", {}))
+		if bool(hres.get("ok", false)) and not ev.is_empty():
+			items.remove_at(idx)
+			_set_realm_milestones_raw(items)
+			hres["hook"] = hk
+			return hres
+		if str(hres.get("skipped", "")) == "season_cap":
+			return {}
+		if bool(hres.get("queued", false)):
+			idx += 1
+			continue
+		# Genuinely no eligible follow-ups, stories, or hook templates for this milestone -> consume & advance.
+		items.remove_at(idx)
+		_set_realm_milestones_raw(items)
+	return {}
+
+
+## True when [param ev] does not propose a Dao Companion oath, OR [param player] and its bound
+## [code]npc_id[/code] still satisfy [method EventTemplateSource.is_dao_lu_eligible_for_template] (P0-1).
+func is_event_dao_lu_eligible(ev: Dictionary, player: Character) -> bool:
+	if ev.is_empty():
+		return true
+	var tid: String = str(ev.get("template_id", ""))
+	var tpl: Dictionary = _templates.get_template(tid) if (tid != "" and _templates != null) else {}
+	var ref_t: Dictionary = tpl if not tpl.is_empty() else ev
+	if not _EventTemplateSource.template_offers_dao_lu(ref_t) and not _EventTemplateSource.template_offers_dao_lu(ev):
+		return true
+	if player == null or _db == null or _templates == null:
+		return false
+	var npc_id: String = str(ev.get("npc_id", ""))
+	if npc_id == "":
+		return false
+	var npc_rec: Dictionary = _db.peek_record("people", npc_id)
+	return _templates.is_dao_lu_eligible_for_template(ref_t, player, npc_rec)
 
 
 ## Runs the start-of-season Event Engine heartbeat for [param player]: expires timed flags, checks due/waiting follow-ups, evaluates active non-quest stories
@@ -337,21 +512,34 @@ func drain_queue(
 	season: int = -1,
 	extras: Dictionary = {}
 ) -> Dictionary:
-	if busy:
+	if busy or bool(extras.get("has_pending", false)):
 		return {}
 	var items: Array = _EventStore.get_queue(_db)
-	if items.is_empty():
+	var milestones: Array = _get_realm_milestones_raw()
+	var has_milestones: bool = not milestones.is_empty()
+	if items.is_empty() and not has_milestones:
 		return {}
 	items.sort_custom(_queue_less)
-	var eff_year: int = year if year >= 0 else int(items[0].get("year", 0))
-	var eff_season: int = season if season >= 0 else int(items[0].get("season", 0))
+	var fb_year: int = (
+		int(items[0].get("year", 0))
+		if not items.is_empty()
+		else int(Dictionary(milestones[0]).get("year", extras.get("year", 0)))
+	)
+	var fb_season: int = (
+		int(items[0].get("season", 0))
+		if not items.is_empty()
+		else int(Dictionary(milestones[0]).get("season", extras.get("season", 0)))
+	)
+	var eff_year: int = year if year >= 0 else fb_year
+	var eff_season: int = season if season >= 0 else fb_season
 	var now_season: int = _abs_season(eff_year, eff_season, extras)
 	var cap: int = int(_gd.budgets().get("pacing", {}).get("player_events_per_season_max", 2))
 	if _EventStore.season_events_count(_db, now_season) >= cap:
-		# Cap full: drop hook & pulse items; leave follow-ups in event_followups to wait next season (Rule 10, AC-EV-12).
+		# Cap full: drop hook & pulse items; leave follow-ups and realm milestones to wait next season (Rule 10, AC-EV-12, P1-5).
 		_EventStore.set_queue(_db, [])
 		return {}
-	while not items.is_empty():
+	# Phase 1: PRIO_FOLLOWUP items (due follow-ups & queued story stages)
+	while not items.is_empty() and int(Dictionary(items[0]).get("priority", PRIO_PULSE)) <= PRIO_FOLLOWUP:
 		var entry: Dictionary = items.pop_front()
 		_EventStore.set_queue(_db, items)
 		var ey: int = int(entry.get("year", eff_year))
@@ -369,6 +557,10 @@ func drain_queue(
 				if not ev.is_empty():
 					_EventStore.remove_followup(_db, fid)
 					return ev
+				# Drop deferred Dao Companion oath follow-ups that became ineligible while waiting (P0-1)
+				var fu_t: Dictionary = _templates.get_template(str(fu.get("event_id", "")))
+				if _EventTemplateSource.template_offers_dao_lu(fu_t):
+					_EventStore.remove_followup(_db, fid)
 			"story":
 				var sinst: String = str(entry.get("story_instance_id", ""))
 				var srec: Dictionary = _EventStore.get_story(_db, sinst)
@@ -381,14 +573,31 @@ func drain_queue(
 					srec["stage_fired"] = str(srec.get("stage", ""))
 					_EventStore.put_story(_db, srec)
 					return ev_st
+	# Phase 2: Persisted realm-transition milestones (on_tribulation_end -> on_breakthrough -> on_realm_enter) (P1-5)
+	if has_milestones:
+		var mres: Dictionary = drain_next_realm_milestone(player, sheet, rng, eff_year, eff_season, extras)
+		if bool(mres.get("ok", false)) and not Dictionary(mres.get("event", {})).is_empty():
+			return Dictionary(mres.get("event", {}))
+	# Phase 3: Remaining PRIO_HOOK and PRIO_PULSE items
+	while not items.is_empty():
+		var entry2: Dictionary = items.pop_front()
+		_EventStore.set_queue(_db, items)
+		var ey2: int = int(entry2.get("year", eff_year))
+		var es2: int = int(entry2.get("season", eff_season))
+		var ens2: int = _abs_season(ey2, es2, extras)
+		var merged_ex2: Dictionary = Dictionary(entry2.get("extras", entry2.get("payload", {}))).merged(extras, true)
+		merged_ex2.erase("has_pending")
+		merged_ex2.erase("queue_only")
+		var kind2: String = str(entry2.get("kind", ""))
+		match kind2:
 			"hook":
-				var hres: Dictionary = _fire_hook_now(
-					str(entry.get("hook_id", "")), player, sheet, rng, ey, es, ens, merged_ex
+				var hres: Dictionary = _dispatch_hook_now(
+					str(entry2.get("hook_id", "")), player, sheet, rng, ey2, es2, ens2, merged_ex2, false
 				)
 				if bool(hres.get("ok", false)) and not Dictionary(hres.get("event", {})).is_empty():
 					return Dictionary(hres.event)
 			"pulse":
-				var pres: Dictionary = _draw_pulse_now(player, sheet, rng, ey, es, ens, merged_ex)
+				var pres: Dictionary = _draw_pulse_now(player, sheet, rng, ey2, es2, ens2, merged_ex2)
 				if bool(pres.get("ok", false)) and not Dictionary(pres.get("event", {})).is_empty():
 					return Dictionary(pres.event)
 	return {}
@@ -418,6 +627,22 @@ func resolve_event(
 		or bool((ev_choices[choice_index] as Dictionary).get("locked", false))
 	):
 		return _resolver.resolve(c, sheet, rng, event, choice_index, opts)
+	# Revalidate Dao Companion oath eligibility before committing a choice; suppress oath, rewards, flags & log together (P0-1)
+	if (
+		_EventTemplateSource.choice_offers_dao_lu(ev_choices[choice_index] as Dictionary)
+		and not is_event_dao_lu_eligible(event, c)
+	):
+		return {
+			"ok": false,
+			"success": false,
+			"blocked": true,
+			"reason": "dao_lu_ineligible",
+			"text": "",
+			"lines": [],
+			"items": [],
+			"paid": 0,
+			"died": false,
+		}
 	busy = true
 	var merged_opts: Dictionary = opts.duplicate()
 	merged_opts["year"] = year
@@ -434,16 +659,58 @@ func resolve_event(
 		[str(event.get("place_id", c.location_id))] if str(event.get("place_id", c.location_id)) != "" else []
 	)
 	var log_line: String = str(event.get("log", "")).strip_edges()
+	var tid_log: String = str(event.get("template_id", ""))
+	var l10n_dom: String = str(event.get("source_domain", ""))
+	if l10n_dom == "" and tid_log != "" and _templates != null:
+		l10n_dom = _templates.get_template_domain(tid_log)
+	if l10n_dom == "" and tid_log != "":
+		if str(event.get("story_id", "")) != "":
+			l10n_dom = "events_stories"
+		elif str(event.get("hook", "")) != "":
+			l10n_dom = "events_hooks"
+		else:
+			l10n_dom = "events_templates"
+	var l10n_subs: Dictionary = Dictionary(event.get("subs", {})).duplicate(true)
+	if l10n_subs.is_empty():
+		var p_nm_l: String = c.name if c != null else ""
+		var pl_id_l: String = str(event.get("place_id", c.location_id if c != null else ""))
+		var pl_rec_l: Dictionary = _db.peek_record("places", pl_id_l) if (_db != null and pl_id_l != "") else {}
+		var s_id_l: String = str(event.get("sect_id", c.sect_id if c != null else ""))
+		var s_rec_l: Dictionary = _db.peek_record("sects", s_id_l) if (_db != null and s_id_l != "") else {}
+		var npc_id_l: String = str(event.get("npc_id", ""))
+		var npc_rec_l: Dictionary = _db.peek_record("people", npc_id_l) if (_db != null and npc_id_l != "") else {}
+		l10n_subs = {
+			"root": p_nm_l,
+			"player": p_nm_l,
+			"other": str(npc_rec_l.get("name", "")),
+			"npc": str(npc_rec_l.get("name", "")),
+			"place": str(pl_rec_l.get("name", "")),
+			"sect": str(s_rec_l.get("name", "")),
+		}
+	var chosen_ch: Dictionary = ev_choices[choice_index] as Dictionary
+	var orig_ch_idx: int = int(chosen_ch.get("orig_idx", choice_index))
+	var l10n_outcome: String = "success" if bool(res.success) else "failure"
 	var ev_log_data: Dictionary = {
-		"template_id": str(event.get("template_id", "")),
+		"template_id": tid_log,
 		"source": str(event.get("source", "")),
 		"effects": res.lines,
 		"success": bool(res.success),
 		"paid": int(res.get("paid", 0)),
 	}
+	if l10n_dom != "" and tid_log != "":
+		ev_log_data["l10n_domain"] = l10n_dom
+		ev_log_data["l10n_id"] = tid_log
+		ev_log_data["l10n_subs"] = l10n_subs
+		ev_log_data["l10n_choice_idx"] = orig_ch_idx
+		ev_log_data["l10n_outcome"] = l10n_outcome
+		if log_line != "":
+			ev_log_data["l10n_field"] = "log"
+			var log_var_i: int = int(event.get("log_variant_idx", -1))
+			if log_var_i >= 0:
+				ev_log_data["l10n_variant"] = log_var_i
 	if log_line == "":
 		var ev_title: String = str(event.get("title", ""))
-		var ch_label: String = str(event.choices[choice_index].label)
+		var ch_label: String = str(chosen_ch.label)
 		log_line = (
 			"%s — %s: %s"
 			% [ev_title, ch_label, "thành công" if bool(res.success) else "thất bại"]
@@ -452,7 +719,7 @@ func resolve_event(
 			"history.story_choice_success" if bool(res.success) else "history.story_choice_failure"
 		)
 		ev_log_data["text_params"] = {
-			"template_id": str(event.get("template_id", "")),
+			"template_id": tid_log,
 			"title": ev_title,
 			"choice": ch_label,
 		}
@@ -609,28 +876,42 @@ func end_story(story_instance_id: String, status: String, year: int, season: int
 	if write_log:
 		var st_def: Dictionary = _templates.get_story(str(rec.get("story_id", "")))
 		var lk: String = "log_done" if status == "done" else ("log_timeout" if status == "timed_out" else "log_failed")
-		var has_authored_log: bool = st_def.has(lk) and str(st_def.get(lk, "")).strip_edges() != ""
+		var raw_log_v: Variant = st_def.get(lk, "") if st_def.has(lk) else ""
+		var has_authored_log: bool = false
+		var story_var_idx: int = -1
+		if raw_log_v is Array:
+			var arr_l: Array = raw_log_v as Array
+			if not arr_l.is_empty():
+				has_authored_log = true
+				story_var_idx = 0
+		elif raw_log_v is String and not (raw_log_v as String).strip_edges().is_empty():
+			has_authored_log = true
 		var raw_log: String = (
-			str(st_def.get(lk, ""))
+			(str((raw_log_v as Array)[story_var_idx]) if raw_log_v is Array else str(raw_log_v))
 			if has_authored_log
 			else ("Câu chuyện '%s' kết thúc (%s)." % [str(rec.get("name", "")), status])
 		)
 		var root_rec: Dictionary = _db.peek_record("people", str(rec.get("root_id", "")))
-		var rendered: String = _EventConditions.render_text(
-			raw_log,
-			{
-				"player": str(root_rec.get("name", "")),
-				"root": str(root_rec.get("name", "")),
-				"story_name": str(rec.get("name", ""))
-			}
-		)
+		var story_subs: Dictionary = {
+			"player": str(root_rec.get("name", "")),
+			"root": str(root_rec.get("name", "")),
+			"story_name": str(rec.get("name", ""))
+		}
+		var rendered: String = _EventConditions.render_text(raw_log, story_subs)
 		var people: Array = [str(rec.get("root_id", ""))] if str(rec.get("root_id", "")) != "" else []
 		var end_data: Dictionary = {
 			"story_id": str(rec.get("story_id", "")),
 			"story_instance_id": story_instance_id,
 			"status": status,
 		}
-		if not has_authored_log:
+		if has_authored_log:
+			end_data["l10n_domain"] = "events_stories"
+			end_data["l10n_id"] = str(rec.get("story_id", ""))
+			end_data["l10n_field"] = lk
+			end_data["l10n_subs"] = story_subs
+			if story_var_idx >= 0:
+				end_data["l10n_variant"] = story_var_idx
+		else:
 			end_data["text_key"] = (
 				"history.story_end_done"
 				if status == "done"
@@ -1184,6 +1465,9 @@ func _draw_pulse_now(
 		last_warnings.append("pulse event rejected: %s" % str(norm.error))
 		return {"ok": false, "rolled": true, "hit": true, "event": {}, "warnings": last_warnings}
 	var ev: Dictionary = norm.event
+	_copy_event_l10n_meta(ev, raw_ev)
+	if not is_event_dao_lu_eligible(ev, c):
+		return {"ok": false, "rolled": true, "hit": true, "event": {}, "warnings": last_warnings}
 	# Capability #20: hostile event may pass the player by without consuming pacing cap or cooldown (Edge Cases).
 	# Suppressed while Sun That Never Sets (#8995) is held (design/gdd/effects.md).
 	if bool(extras.get("check_cap20", true)) and DaoDoTree.can_capability_act(c, _gd, 20, sheet):
@@ -1260,6 +1544,9 @@ func _fire_hook_now(
 	)
 	if not bool(norm.ok):
 		last_warnings.append("hook event rejected: %s" % str(norm.error))
+		return {"ok": false, "event": {}, "warnings": last_warnings}
+	_copy_event_l10n_meta(norm.event, raw_ev)
+	if not is_event_dao_lu_eligible(norm.event, root):
 		return {"ok": false, "event": {}, "warnings": last_warnings}
 	_mark_player_event_fired(norm.event, root.id, now_season)
 	return {"ok": true, "fired": true, "event": norm.event, "warnings": norm.warnings, "source": norm.event.source}
@@ -1466,6 +1753,8 @@ func _materialize_followup(
 		if npc_id == "!":
 			return {}
 	var other_rec: Dictionary = _db.peek_record("people", npc_id) if npc_id != "" else {}
+	if _EventTemplateSource.template_offers_dao_lu(t) and not _templates.is_dao_lu_eligible_for_template(t, player, other_rec):
+		return {}
 	var env: Dictionary = _templates.env_from_ctx(ctx, other_rec)
 	var raw_ev: Dictionary = _templates.fill_template(t, ctx, npc_id, rng)
 	if raw_ev.is_empty():
@@ -1477,6 +1766,9 @@ func _materialize_followup(
 		raw_ev, ctx, rng, str(raw_ev.source), {"chain_id": str(fu.get("chain_id", "")), "env": env}
 	)
 	if not bool(norm.ok):
+		return {}
+	_copy_event_l10n_meta(norm.event, raw_ev)
+	if not is_event_dao_lu_eligible(norm.event, player):
 		return {}
 	_mark_player_event_fired(norm.event, player.id, now_season)
 	return norm.event
@@ -1512,6 +1804,8 @@ func _materialize_story_stage(
 			return {}
 	var anchor_rec: Dictionary = _db.peek_record("people", story_anchor_id) if story_anchor_id != "" else {}
 	var npc_rec: Dictionary = _db.peek_record("people", npc_id) if npc_id != "" else {}
+	if _EventTemplateSource.template_offers_dao_lu(t) and not _templates.is_dao_lu_eligible_for_template(t, player, npc_rec):
+		return {}
 	var env: Dictionary = _templates.env_from_ctx(ctx, anchor_rec if not anchor_rec.is_empty() else npc_rec, srec)
 	if not npc_rec.is_empty():
 		env["npc"] = npc_rec
@@ -1523,8 +1817,16 @@ func _materialize_story_stage(
 	)
 	if not bool(norm.ok):
 		return {}
+	_copy_event_l10n_meta(norm.event, raw_ev)
+	if not is_event_dao_lu_eligible(norm.event, player):
+		return {}
 	_mark_player_event_fired(norm.event, player.id, now_season)
 	return norm.event
+
+
+static func _copy_event_l10n_meta(ev: Dictionary, raw_ev: Dictionary) -> void:
+	if raw_ev.has("log_variant_idx") and int(raw_ev.get("log_variant_idx", -1)) >= 0:
+		ev["log_variant_idx"] = int(raw_ev.get("log_variant_idx", -1))
 
 
 ## Returns [param env] with [code]other[/code] rebound to the NPC the filled event resolved

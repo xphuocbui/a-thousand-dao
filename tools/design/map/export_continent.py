@@ -28,10 +28,23 @@ import struct
 import sys
 import zlib
 
+from collections import deque
 from PIL import Image
 
 N8 = [(-1, -1), (0, -1), (1, -1), (-1, 0), (1, 0), (-1, 1), (0, 1), (1, 1)]
 SETTLED = ("great_seat", "minor_seat", "city", "market", "town", "village", "mine")
+SETTLED_WITH_HALLS = ("great_seat", "minor_seat", "sect_hall", "city", "market", "town", "village", "mine")
+SEA_BIOME_ID = 18
+LAKE_BIOME_ID = 17
+RIVER_FEATURE_BIT = 8
+ROAD_NONE = 0
+ROAD_ROAD = 1
+ROAD_TRUNK = 2
+ROAD_LANE = 3
+
+
+def _flat_pixels(im):
+    return list(im.get_flattened_data()) if hasattr(im, "get_flattened_data") else list(im.getdata())
 
 
 GRID_MAGIC = b"DAOGRID1"
@@ -47,20 +60,19 @@ def write_grid(m, roads, w, h, out_path):
     base = os.path.join(m, "base")
     mix_b = Image.open(os.path.join(base, "mix_biome.png")).convert("RGB")
     mix_s = Image.open(os.path.join(base, "mix_share.png")).convert("RGB")
-    flat = lambda im: list(im.getdata()) if not hasattr(im, "get_flattened_data") else list(im.get_flattened_data())
-    mb, ms = flat(mix_b), flat(mix_s)
+    mb, ms = _flat_pixels(mix_b), _flat_pixels(mix_s)
     layers = []
     for k in range(3):
         layers.append((b"BIO%d" % (k + 1), 1, 0, [v[k] for v in mb]))
     for k in range(3):
         layers.append((b"SHR%d" % (k + 1), 1, 0, [v[k] for v in ms]))
-    layers.append((b"MAIN", 1, 0, flat(Image.open(os.path.join(base, "biome.png")))))
-    layers.append((b"ELEV", 2, 1, [v - 10000 for v in flat(Image.open(os.path.join(base, "elevation.png")))]))
-    layers.append((b"TEMP", 1, 0, flat(Image.open(os.path.join(base, "temperature.png")))))
-    layers.append((b"RAIN", 2, 0, flat(Image.open(os.path.join(base, "rainfall.png")))))
-    layers.append((b"FEAT", 2, 0, flat(Image.open(os.path.join(base, "features.png")))))
+    layers.append((b"MAIN", 1, 0, _flat_pixels(Image.open(os.path.join(base, "biome.png")))))
+    layers.append((b"ELEV", 2, 1, [v - 10000 for v in _flat_pixels(Image.open(os.path.join(base, "elevation.png")))]))
+    layers.append((b"TEMP", 1, 0, _flat_pixels(Image.open(os.path.join(base, "temperature.png")))))
+    layers.append((b"RAIN", 2, 0, _flat_pixels(Image.open(os.path.join(base, "rainfall.png")))))
+    layers.append((b"FEAT", 2, 0, _flat_pixels(Image.open(os.path.join(base, "features.png")))))
     layers.append((b"ROAD", 1, 0, roads))
-    layers.append((b"REGN", 1, 0, flat(Image.open(os.path.join(m, "regions.png")))))
+    layers.append((b"REGN", 1, 0, _flat_pixels(Image.open(os.path.join(m, "regions.png")))))
     blob = bytearray(GRID_MAGIC + struct.pack("<HHH", w, h, len(layers)))
     for tag, nb, signed, vals in layers:
         assert len(vals) == w * h, tag
@@ -89,7 +101,7 @@ def track_routes(places, routes, m, travel, w, h):
     cw = [c * scale for c in road_tile_costs(m, dict(travel, road_terrain_share=1.0), w, h)]
     land, _ = PL_pixels(os.path.join(m, "regions.png"))
     lake_id = int(next(k for k, v in load(os.path.join(m, "base", "meta.json"))["legend"]["biome_ids"].items() if v == "lake"))
-    main_b = list(Image.open(os.path.join(m, "base", "biome.png")).getdata())
+    main_b = _flat_pixels(Image.open(os.path.join(m, "base", "biome.png")))
     ok = [land[i] > 0 and main_b[i] != lake_id for i in range(w * h)]
     on_net = set()
     for r in routes:
@@ -215,7 +227,7 @@ def seat_move_routes(moves, places, routes, m, travel, w, h):
     walk_cw = [c * scale for c in road_tile_costs(m, dict(travel, road_terrain_share=1.0), w, h)]
     land, _ = PL_pixels(os.path.join(m, "regions.png"))
     lake_id = int(next(k for k, v in load(os.path.join(m, "base", "meta.json"))["legend"]["biome_ids"].items() if v == "lake"))
-    main_b = list(Image.open(os.path.join(m, "base", "biome.png")).getdata())
+    main_b = _flat_pixels(Image.open(os.path.join(m, "base", "biome.png")))
     # a seat route may cross a lake (by boat or on the ice: Lễ Tuyền's lake seat, 193); never the sea, which takes a lane
     ok = [land[i] > 0 for i in range(w * h)]
     water = [land[i] == 0 or main_b[i] == lake_id for i in range(w * h)]
@@ -270,7 +282,7 @@ def seat_move_routes(moves, places, routes, m, travel, w, h):
 
 def PL_pixels(path):
     im = Image.open(path)
-    return list(im.getdata()), im.size
+    return _flat_pixels(im), im.size
 
 
 def road_tile_costs(m, travel, w, h):
@@ -405,14 +417,506 @@ def lane_length(roads, w, h, a, b):
     return None
 
 
+def read_grid(path):
+    """Parses a DAOGRID1 binary file (matching ContinentGrid._parse_file) and returns (w, h, layers_dict)."""
+    with open(path, "rb") as fh:
+        buf = fh.read()
+    if len(buf) < 14 or buf[:8] != GRID_MAGIC:
+        raise ValueError("%s: invalid DAOGRID1 header" % path)
+    w, h, n_layers = struct.unpack("<HHH", buf[8:14])
+    layers = {}
+    at = 14
+    for _ in range(n_layers):
+        if at + 14 > len(buf):
+            raise ValueError("%s: truncated layer header" % path)
+        tag = buf[at:at + 4].decode("ascii")
+        nb, signed, raw_len, comp_len = struct.unpack("<BBII", buf[at + 4:at + 14])
+        at += 14
+        if at + comp_len > len(buf):
+            raise ValueError("%s: truncated layer %s" % (path, tag))
+        raw = zlib.decompress(buf[at:at + comp_len])
+        at += comp_len
+        if len(raw) != raw_len or raw_len != w * h * nb:
+            raise ValueError("%s: layer %s raw_len mismatch (%d vs %d)" % (path, tag, len(raw), w * h * nb))
+        fmt = {(1, 0): "B", (2, 0): "H", (2, 1): "h"}[(nb, signed)]
+        layers[tag] = struct.unpack("<%d%s" % (w * h, fmt), raw)
+    return w, h, layers
+
+
+def water_lane_path(pa, pb, water, w, h):
+    """Shortest 8-neighbour water path between places pa and pb (sqrt(2) diagonal, 1.0 cardinal).
+    Returns (distance_tiles, tile_indices) or None if no water path directly reaches both tiles."""
+    i0 = pa["tile"][1] * w + pa["tile"][0]
+    goal = pb["tile"][1] * w + pb["tile"][0]
+    best = {i0: 0.0}
+    prev = {}
+    pq = [(0.0, i0)]
+    while pq:
+        c, i = heapq.heappop(pq)
+        if i == goal:
+            path = []
+            cur = i
+            while cur in prev:
+                path.append(cur)
+                cur = prev[cur]
+            path.append(i0)
+            path.reverse()
+            return c, path
+        if c > best.get(i, float("inf")):
+            continue
+        x, y = i % w, i // w
+        for dx, dy in N8:
+            nx, ny = x + dx, y + dy
+            if 0 <= nx < w and 0 <= ny < h:
+                j = ny * w + nx
+                if not water[j] and j != goal:
+                    continue
+                d = math.sqrt(2.0) if dx and dy else 1.0
+                nc = c + d
+                if nc < best.get(j, float("inf")):
+                    best[j] = nc
+                    prev[j] = i
+                    heapq.heappush(pq, (nc, j))
+    return None
+
+
+def apply_route_overrides(overrides_path, places, routes, roads, m, travel, km_per_tile, w, h):
+    """Applies committed connectivity route overrides (design/map/continent-11/route_overrides.json) AFTER
+    seat_move_routes and BEFORE merge_route_names, and deterministically rasterizes sea lanes into roads[].
+
+    Supported rasterize modes:
+    - 'sea_lane': traces shortest pure-water path and burns ROAD_LANE (3) on water tiles where roads[i] == 0
+      (never overwriting ROAD_ROAD/ROAD_TRUNK or land tiles), matching seat_move_routes.
+    - 'existing_sea_lane': reuses an existing roads.png sea lane adjacent to an inland island shore.
+    - 'land_track': verifies a passable overland path exists; leaves roads[] unchanged (walked at wilderness speed).
+    - 'graph_only_ferry': intentionally unrasterized open-sea ferry lane (explicitly tracked for --audit).
+
+    Returns (added_count, newly_burned_tile_count, graph_only_ferry_pairs)."""
+    if not overrides_path or not os.path.exists(overrides_path):
+        return 0, 0, []
+    doc = load(overrides_path)
+    entries = doc.get("routes", [])
+    if not isinstance(entries, list):
+        raise SystemExit("route_overrides.json: 'routes' must be a list")
+    by_id = {p["id"]: p for p in places}
+    existing_keys = {(int(r["a"]), int(r["b"]), str(r["kind"])) for r in routes}
+    land, _ = PL_pixels(os.path.join(m, "regions.png"))
+    lake_id = int(next(k for k, v in load(os.path.join(m, "base", "meta.json"))["legend"]["biome_ids"].items() if v == "lake"))
+    main_b = _flat_pixels(Image.open(os.path.join(m, "base", "biome.png")))
+    ok_land = [land[i] > 0 for i in range(w * h)]
+    water = [land[i] == 0 or main_b[i] == lake_id for i in range(w * h)]
+    scale = float(travel["speed"]["road"]) / float(travel["speed"]["wilderness"])
+    walk_cw = [c * scale for c in road_tile_costs(m, dict(travel, road_terrain_share=1.0), w, h)]
+    burned = 0
+    graph_only_ferries = []
+    valid_modes = ("sea_lane", "existing_sea_lane", "land_track", "graph_only_ferry")
+    for row in entries:
+        a_id, b_id = sorted((int(row["a"]), int(row["b"])))
+        kind = str(row["kind"])
+        rast = str(row.get("rasterize", ""))
+        if rast not in valid_modes:
+            raise SystemExit("route_overrides.json: invalid rasterize mode '%s' for (%d, %d)" % (rast, a_id, b_id))
+        if a_id not in by_id or b_id not in by_id:
+            raise SystemExit("route_overrides.json: unknown place id in (%d, %d)" % (a_id, b_id))
+        key = (a_id, b_id, kind)
+        if key in existing_keys:
+            raise SystemExit("route_overrides.json: duplicate route %s already generated" % (key,))
+        pa, pb = by_id[a_id], by_id[b_id]
+        tiles_val = float(row["tiles"])
+        km_val = float(row["km"])
+        cost_val = float(row["cost"])
+        if rast == "sea_lane":
+            got = water_lane_path(pa, pb, water, w, h)
+            if got is None:
+                raise SystemExit("route_overrides.json: no water path for sea_lane (%d, %d)" % (a_id, b_id))
+            dist, path = got
+            if abs(round(dist, 3) - tiles_val) > 0.002:
+                raise SystemExit("route_overrides.json: sea_lane (%d, %d) tiles mismatch (traced %.3f vs declared %.3f)"
+                                 % (a_id, b_id, dist, tiles_val))
+            for i in path:
+                if water[i] and roads[i] == ROAD_NONE:
+                    roads[i] = ROAD_LANE
+                    burned += 1
+        elif rast == "land_track":
+            got = land_path(pa, pb, walk_cw, ok_land, w, h)
+            if got is None:
+                raise SystemExit("route_overrides.json: no land path for land_track (%d, %d)" % (a_id, b_id))
+            if abs(round(got[0], 3) - tiles_val) > 0.002:
+                raise SystemExit("route_overrides.json: land_track (%d, %d) tiles mismatch (traced %.3f vs declared %.3f)"
+                                 % (a_id, b_id, got[0], tiles_val))
+        elif rast == "graph_only_ferry":
+            graph_only_ferries.append((a_id, b_id))
+        routes.append({
+            "a": a_id,
+            "b": b_id,
+            "kind": kind,
+            "tiles": round(tiles_val, 3),
+            "km": round(km_val, 1),
+            "cost": round(cost_val, 3),
+        })
+        existing_keys.add(key)
+    return len(entries), burned, graph_only_ferries
+
+
+def merge_route_names(routes, path):
+    """Merges authored named-route metadata (design/world/route_names.json) into exported routes AFTER all
+    route generation and seat-move replacements. Fails export if any named pair is missing or duplicated."""
+    if not path or not os.path.exists(path):
+        raise SystemExit("route_names.json missing at %s" % path)
+    doc = load(path)
+    entries = doc.get("routes", [])
+    if not isinstance(entries, list) or not entries:
+        raise SystemExit("route_names.json: 'routes' must be a non-empty list")
+    by_pair = {}
+    dup_exported = []
+    for r in routes:
+        pair = (min(int(r["a"]), int(r["b"])), max(int(r["a"]), int(r["b"])))
+        if pair in by_pair:
+            dup_exported.append(pair)
+        by_pair.setdefault(pair, []).append(r)
+    seen_pairs = set()
+    seen_ids = set()
+    for row in entries:
+        pair = (min(int(row["a"]), int(row["b"])), max(int(row["a"]), int(row["b"])))
+        rid = str(row.get("id", "")).strip()
+        if not rid:
+            raise SystemExit("route_names.json: empty route id for pair %s" % (pair,))
+        if rid in seen_ids:
+            raise SystemExit("route_names.json: duplicate route id '%s'" % rid)
+        seen_ids.add(rid)
+        if pair in seen_pairs:
+            raise SystemExit("route_names.json: duplicate route pair %s (id '%s')" % (pair, rid))
+        seen_pairs.add(pair)
+        hits = by_pair.get(pair, [])
+        if not hits:
+            raise SystemExit("route_names.json: named pair %s (id '%s') missing from exported routes" % (pair, rid))
+        if len(hits) > 1:
+            raise SystemExit("route_names.json: named pair %s (id '%s') duplicated in exported routes (%d matches)" % (pair, rid, len(hits)))
+        target = hits[0]
+        target["id"] = rid
+        target["name"] = str(row["name"])
+        target["name_han"] = str(row["name_han"])
+        target["lore"] = str(row["lore"])
+    return len(entries)
+
+
+def _source_input_paths(map_dir, route_names_path, route_overrides_path, repo_root):
+    """Collects the design/ source inputs read by export_continent so the overwrite guard can compare mtimes."""
+    paths = []
+    for name in (
+        "places.json",
+        "regions.json",
+        "politics_proposal.json",
+        "minor_sects.json",
+        "sacred.json",
+        "origins_proposal.json",
+        "route_overrides.json",
+        "roads.png",
+        "regions.png",
+        "history_places.json",
+        "sites.json",
+        "provinces_v2_places.json",
+        "seat_moves.json",
+        "mine_resources.json",
+        "land_qi.json",
+    ):
+        p = os.path.join(map_dir, name)
+        if os.path.exists(p):
+            paths.append(p)
+    base_dir = os.path.join(map_dir, "base")
+    for name in (
+        "meta.json",
+        "biome.png",
+        "mix_biome.png",
+        "mix_share.png",
+        "elevation.png",
+        "temperature.png",
+        "rainfall.png",
+        "features.png",
+    ):
+        p = os.path.join(base_dir, name)
+        if os.path.exists(p):
+            paths.append(p)
+    seats_path = os.path.join(repo_root, "design", "world", "depth", "seats.json")
+    for extra in (route_names_path, route_overrides_path, seats_path):
+        if extra and os.path.exists(extra) and extra not in paths:
+            paths.append(extra)
+    return paths
+
+
+def check_target_preserves_hand_edits(out_path, out_doc):
+    """Refuses to overwrite out_path when the existing JSON carries live Phase A-D keys outside the exporter's
+    inputs (e.g. 'features', place 'black_market*' fields, or sect seat_region/alignment edits) unless --force."""
+    if not os.path.exists(out_path):
+        return True, ""
+    cur = load(out_path)
+    missing_top = sorted(k for k in cur.keys() if k not in out_doc and k != "map_version")
+    dropped_place_keys = set()
+    cur_places = {p["id"]: p for p in cur.get("places", [])}
+    for p in out_doc.get("places", []):
+        cp = cur_places.get(p["id"])
+        if cp:
+            for k in cp:
+                if k not in p:
+                    dropped_place_keys.add(k)
+    if missing_top or dropped_place_keys:
+        msg = (
+            "REFUSED: target '%s' contains hand-authored keys not produced by current design inputs "
+            "(top-level: %s; place keys: %s). Pass --grid-only to regenerate only the binary grid, or --force to overwrite."
+            % (out_path, missing_top, sorted(dropped_place_keys))
+        )
+        return False, msg
+    return True, ""
+
+
+def _graph_settled_components(places, routes):
+    """Returns (settled_ids, components_list) for the route graph over SETTLED_WITH_HALLS."""
+    settled_ids = sorted(p["id"] for p in places if p["kind"] in SETTLED_WITH_HALLS)
+    settled_set = set(settled_ids)
+    adj = {}
+    for r in routes:
+        a_id, b_id = int(r["a"]), int(r["b"])
+        adj.setdefault(a_id, set()).add(b_id)
+        adj.setdefault(b_id, set()).add(a_id)
+    seen = set()
+    comps = []
+    for sid in settled_ids:
+        if sid in seen:
+            continue
+        q = deque([sid])
+        seen.add(sid)
+        comp_settled = []
+        while q:
+            u = q.popleft()
+            if u in settled_set:
+                comp_settled.append(u)
+            for v in adj.get(u, ()):
+                if v not in seen:
+                    seen.add(v)
+                    q.append(v)
+        comps.append(sorted(comp_settled))
+    comps.sort(key=len, reverse=True)
+    return settled_ids, comps
+
+
+def _grid_settled_reachability(places, grid_w, grid_h, layers):
+    """Replicates TravelGrid (src/gameplay/world/travel_grid.gd:102, 227-241) 8-neighbour passability flood fill
+    and returns (main_component_size, settled_in_main, settled_outside_main)."""
+    bio1, bio2, bio3 = layers["BIO1"], layers["BIO2"], layers["BIO3"]
+    shr1, shr2, shr3 = layers["SHR1"], layers["SHR2"], layers["SHR3"]
+    main_d = layers["MAIN"]
+    road_d = layers["ROAD"]
+    feat_d = layers["FEAT"]
+    n = grid_w * grid_h
+    place_tiles = {p["tile"][1] * grid_w + p["tile"][0] for p in places}
+    mode = [0] * n
+    for i in range(n):
+        wt = 0
+        if shr1[i] > 0 and bio1[i] not in (SEA_BIOME_ID, LAKE_BIOME_ID, 255):
+            wt += shr1[i]
+        if shr2[i] > 0 and bio2[i] not in (SEA_BIOME_ID, LAKE_BIOME_ID, 255):
+            wt += shr2[i]
+        if shr3[i] > 0 and bio3[i] not in (SEA_BIOME_ID, LAKE_BIOME_ID, 255):
+            wt += shr3[i]
+        rd = road_d[i]
+        mn = main_d[i]
+        if rd == ROAD_LANE:
+            mode[i] = 4
+        elif rd in (ROAD_ROAD, ROAD_TRUNK):
+            mode[i] = 2
+        elif (feat_d[i] & RIVER_FEATURE_BIT) != 0 or mn == LAKE_BIOME_ID:
+            mode[i] = 3
+        elif mn == SEA_BIOME_ID or wt <= 0:
+            mode[i] = 1 if i in place_tiles else 0
+        else:
+            mode[i] = 1
+    comp = [-1] * n
+    comp_sizes = []
+    cid = 0
+    for i in range(n):
+        if mode[i] == 0 or comp[i] != -1:
+            continue
+        q = deque([i])
+        comp[i] = cid
+        sz = 0
+        while q:
+            u = q.popleft()
+            sz += 1
+            ux, uy = u % grid_w, u // grid_w
+            for dx, dy in N8:
+                nx, ny = ux + dx, uy + dy
+                if 0 <= nx < grid_w and 0 <= ny < grid_h:
+                    v = ny * grid_w + nx
+                    if mode[v] != 0 and comp[v] == -1:
+                        comp[v] = cid
+                        q.append(v)
+        comp_sizes.append(sz)
+        cid += 1
+    main_comp = max(range(len(comp_sizes)), key=lambda c: comp_sizes[c])
+    in_main, out_main = [], []
+    for p in sorted(places, key=lambda q: q["id"]):
+        if p["kind"] not in SETTLED_WITH_HALLS:
+            continue
+        idx = p["tile"][1] * grid_w + p["tile"][0]
+        if comp[idx] == main_comp:
+            in_main.append(p["id"])
+        else:
+            out_main.append(p["id"])
+    return comp_sizes[main_comp], in_main, out_main
+
+
+def run_audit(out_doc, expected_roads, w, h, out_path, grid_path, rn_path, graph_only_ferries, unresolved):
+    """Non-writing audit verifying origins sync, 636-node graph connectivity, 28 named routes, and
+    continent_11_grid.bin raster parity + TravelGrid reachability. Returns (ok, report_dict, errors_list)."""
+    errors = []
+    if not os.path.exists(out_path):
+        errors.append("missing target JSON: %s" % out_path)
+        return False, {"ok": False, "errors": errors}, errors
+    if not os.path.exists(grid_path):
+        errors.append("missing target grid: %s" % grid_path)
+        return False, {"ok": False, "errors": errors}, errors
+    cur = load(out_path)
+
+    # 1. Origins sync (50 active sect origins + tan_tu + gia_toc)
+    gen_tm = out_doc["origins"].get("tong_mon", {}).get("choices", [])
+    cur_tm = cur.get("origins", {}).get("tong_mon", {}).get("choices", [])
+    if len(gen_tm) != 50:
+        errors.append("origins_proposal.json tong_mon choices=%d (expected 50)" % len(gen_tm))
+    if len(cur_tm) != 50:
+        errors.append("world_continent.json tong_mon choices=%d (expected 50)" % len(cur_tm))
+    if out_doc["origins"] != cur.get("origins"):
+        errors.append("origins_proposal.json origins differ from world_continent.json origins")
+    if out_doc["origin_homes"] != cur.get("origin_homes"):
+        errors.append("derived origin_homes differ from world_continent.json origin_homes")
+    if unresolved:
+        errors.append("unresolved origin homes: %s" % (unresolved,))
+
+    # 2. Route graph reproducibility & 636 settled nodes in 1 connected component
+    gen_routes = out_doc["routes"]
+    cur_routes = cur.get("routes", [])
+    gen_map = {(int(r["a"]), int(r["b"]), str(r["kind"])): r for r in gen_routes}
+    cur_map = {(int(r["a"]), int(r["b"]), str(r["kind"])): r for r in cur_routes}
+    if len(gen_routes) != len(gen_map):
+        errors.append("duplicate (a, b, kind) in generated routes (%d vs %d)" % (len(gen_routes), len(gen_map)))
+    if len(cur_routes) != len(cur_map):
+        errors.append("duplicate (a, b, kind) in world_continent.json routes (%d vs %d)" % (len(cur_routes), len(cur_map)))
+    missing_in_gen = sorted(cur_map.keys() - gen_map.keys())
+    extra_in_gen = sorted(gen_map.keys() - cur_map.keys())
+    route_diffs = [k for k in sorted(cur_map.keys() & gen_map.keys()) if cur_map[k] != gen_map[k]]
+    if missing_in_gen:
+        errors.append("routes in world_continent.json missing from exporter: %s" % (missing_in_gen[:5],))
+    if extra_in_gen:
+        errors.append("extra routes in exporter not in world_continent.json: %s" % (extra_in_gen[:5],))
+    if route_diffs:
+        errors.append("routes differing between exporter and world_continent.json: %d (first: %s)" % (len(route_diffs), route_diffs[0]))
+
+    settled_ids, gen_comps = _graph_settled_components(out_doc["places"], gen_routes)
+    cur_settled_ids, cur_comps = _graph_settled_components(cur.get("places", []), cur_routes)
+    if len(settled_ids) != 636 or len(cur_settled_ids) != 636:
+        errors.append("settled node count mismatch (exporter=%d, world_continent=%d, expected 636)" % (len(settled_ids), len(cur_settled_ids)))
+    if len(gen_comps) != 1:
+        errors.append("exporter route graph settled components=%d (expected 1)" % len(gen_comps))
+    if len(cur_comps) != 1:
+        errors.append("world_continent.json route graph settled components=%d (expected 1)" % len(cur_comps))
+
+    # 3. Named routes (28 records: id, name, name_han, lore)
+    rn_doc = load(rn_path)
+    expected_named = len(rn_doc.get("routes", []))
+    gen_named = {(int(r["a"]), int(r["b"])): {k: r.get(k) for k in ("id", "name", "name_han", "lore")} for r in gen_routes if "id" in r}
+    cur_named = {(int(r["a"]), int(r["b"])): {k: r.get(k) for k in ("id", "name", "name_han", "lore")} for r in cur_routes if "id" in r}
+    if len(gen_named) != 28 or len(cur_named) != 28 or expected_named != 28:
+        errors.append("named routes count mismatch (source=%d, exporter=%d, world_continent=%d, expected 28)" % (expected_named, len(gen_named), len(cur_named)))
+    if gen_named != cur_named:
+        errors.append("named route metadata differs between exporter and world_continent.json")
+    for pair, meta in cur_named.items():
+        for field in ("id", "name", "name_han", "lore"):
+            if not str(meta.get(field, "")).strip():
+                errors.append("named route %s has empty '%s'" % (pair, field))
+
+    # 4. Grid raster parity & TravelGrid reachability
+    gw, gh, layers = read_grid(grid_path)
+    if (gw, gh) != (w, h):
+        errors.append("grid dimensions %dx%d != expected %dx%d" % (gw, gh, w, h))
+    grid_roads = layers["ROAD"]
+    road_mismatches = sum(1 for a, b in zip(expected_roads, grid_roads) if a != b)
+    if road_mismatches > 0:
+        errors.append("continent_11_grid.bin ROAD layer has %d tile mismatches vs exporter raster (run --grid-only)" % road_mismatches)
+    bad_on_road = [p["id"] for p in cur.get("places", []) if p.get("on_road") and grid_roads[p["tile"][1] * gw + p["tile"][0]] == ROAD_NONE]
+    if bad_on_road:
+        errors.append("places marked on_road sitting on ROAD_NONE: %s" % (bad_on_road[:10],))
+    main_sz, grid_in_main, grid_out_main = _grid_settled_reachability(cur.get("places", []), gw, gh, layers)
+    documented_ferry_nodes = set()
+    for a_id, b_id in graph_only_ferries:
+        documented_ferry_nodes.add(a_id)
+        documented_ferry_nodes.add(b_id)
+    unexplained_grid_disconnected = [pid for pid in grid_out_main if pid not in documented_ferry_nodes]
+    if unexplained_grid_disconnected:
+        errors.append("unexplained disconnected settled nodes in continent_11_grid.bin (%d): %s"
+                      % (len(unexplained_grid_disconnected), unexplained_grid_disconnected))
+
+    report = {
+        "ok": len(errors) == 0,
+        "origins_tong_mon": len(gen_tm),
+        "origins_match_world_continent": out_doc["origins"] == cur.get("origins") and out_doc["origin_homes"] == cur.get("origin_homes"),
+        "settled_nodes": len(cur_settled_ids),
+        "graph_connected_components": len(cur_comps),
+        "routes_total": len(cur_routes),
+        "routes_reproducible_match": len(missing_in_gen) == 0 and len(extra_in_gen) == 0 and len(route_diffs) == 0,
+        "named_routes": len(cur_named),
+        "grid_road_mismatches": road_mismatches,
+        "grid_main_component_tiles": main_sz,
+        "grid_settled_connected": len(grid_in_main),
+        "grid_settled_outside_main": grid_out_main,
+        "documented_graph_only_ferries": [list(p) for p in graph_only_ferries],
+        "unexplained_grid_disconnected": unexplained_grid_disconnected,
+        "errors": errors,
+    }
+    return len(errors) == 0, report, errors
+
+
+def check_target_not_newer(out_path, input_paths):
+    """Refuses to overwrite out_path when it is newer than all source design inputs (live Phase A-D edits guard)."""
+    if not os.path.exists(out_path) or not input_paths:
+        return True, ""
+    target_mtime = os.path.getmtime(out_path)
+    newest_src = max(input_paths, key=os.path.getmtime)
+    newest_mtime = os.path.getmtime(newest_src)
+    if target_mtime > newest_mtime:
+        msg = (
+            "REFUSED: target '%s' is newer than source design inputs (newest input: '%s'). "
+            "Live Phase A-D hand edits exist in the target file and re-exporting would overwrite them. "
+            "Pass --force to overwrite intentionally."
+            % (out_path, newest_src)
+        )
+        return False, msg
+    return True, ""
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--map", default="design/map/continent-11")
     ap.add_argument("--out", default="assets/data/world_continent.json")
     ap.add_argument("--travel", default="assets/data/travel_rules.json")
     ap.add_argument("--grid", default="assets/map/continent_11_grid.bin")
+    ap.add_argument("--route-names", default="design/world/route_names.json")
+    ap.add_argument("--route-overrides", default="", help="path to route_overrides.json (default: <map>/route_overrides.json)")
+    ap.add_argument("--check", action="store_true", help="non-writing validation and audit against world_continent.json and continent_11_grid.bin")
+    ap.add_argument("--audit", action="store_true", help="non-writing full audit (origins, 636-node graph, 28 named routes, grid raster parity)")
+    ap.add_argument("--grid-only", action="store_true", help="write only --grid (assets/map/continent_11_grid.bin) without modifying --out")
+    ap.add_argument("--force", action="store_true", help="overwrite target JSON even when it is newer or contains extra hand-authored keys")
     a = ap.parse_args()
     m = a.map
+    audit_mode = bool(a.check or a.audit)
+    repo_root = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".."))
+    rn_path_guard = a.route_names if os.path.isabs(a.route_names) else os.path.join(repo_root, a.route_names)
+    ro_path = a.route_overrides if a.route_overrides else os.path.join(m, "route_overrides.json")
+    if not os.path.isabs(ro_path) and not os.path.exists(ro_path):
+        ro_path = os.path.join(repo_root, ro_path)
+    if not audit_mode and not a.grid_only and not a.force:
+        ok, warn_msg = check_target_not_newer(a.out, _source_input_paths(m, rn_path_guard, ro_path, repo_root))
+        if not ok:
+            print(warn_msg, file=sys.stderr)
+            return 1
     places_doc = load(os.path.join(m, "places.json"))
     regions_doc = load(os.path.join(m, "regions.json"))
     politics = load(os.path.join(m, "politics_proposal.json"))
@@ -422,7 +926,7 @@ def main():
     km_per_tile = float(places_doc["check"]["params"]["km_per_tile"])
     img = Image.open(os.path.join(m, "roads.png"))
     w, h = img.size
-    roads = list(img.getdata()) if not hasattr(img, "get_flattened_data") else list(img.get_flattened_data())
+    roads = _flat_pixels(img)
     travel = load(a.travel)
     ct = road_tile_costs(m, travel, w, h)
 
@@ -654,6 +1158,17 @@ def main():
         else:
             routes[old] = rec
 
+    # Committed connectivity route overrides (design/map/continent-11/route_overrides.json):
+    # applied AFTER seat_move_routes and BEFORE named-route metadata; burns sea-lane ROAD_LANE (3) tiles into roads[].
+    override_routes_count, override_lane_tiles_burned, graph_only_ferries = apply_route_overrides(
+        ro_path, places, routes, roads, m, travel, km_per_tile, w, h
+    )
+
+    # Authored named trunk highways, mountain passes, and sea lanes (design/world/route_names.json):
+    # merged strictly AFTER all route generation, seat-move replacements, and route overrides; fails on missing/duplicate pairs.
+    rn_path = a.route_names if os.path.isabs(a.route_names) else os.path.join(repo_root, a.route_names)
+    named_routes_count = merge_route_names(routes, rn_path)
+
     # each mine's authored resource (user decision 2026-11-20: by its name; mine_resources.json)
     mr_path = os.path.join(m, "mine_resources.json")
     if os.path.exists(mr_path):
@@ -713,24 +1228,71 @@ def main():
         "legend": {"biome_ids": load(os.path.join(m, "base", "meta.json"))["legend"]["biome_ids"],
                    "feature_bits": load(os.path.join(m, "base", "meta.json"))["legend"]["feature_bits"]},
     }
-    grid_bytes = write_grid(m, roads, w, h, a.grid)
-    # the terrain's version (World Generation Core Rule 13): a save records it, and one made on another is refused
-    import hashlib
-    hh = hashlib.sha256()
-    for f in (a.grid, os.path.join(os.path.dirname(a.grid), "continent_11_qi.bin")):
-        if os.path.exists(f):
-            with open(f, "rb") as fh:
-                hh.update(fh.read())
-    out["map_version"] = hh.hexdigest()[:16]
-    os.makedirs(os.path.dirname(a.out), exist_ok=True)
-    with open(a.out, "w", encoding="utf-8") as fh:
-        json.dump(out, fh, ensure_ascii=False, indent=1)
+    grid_bytes = 0
+    written_json = False
+    written_grid = False
+    if audit_mode:
+        ok, audit_report, audit_errors = run_audit(
+            out, roads, w, h, a.out, a.grid, rn_path, graph_only_ferries, unresolved
+        )
+        kinds = {}
+        for r in routes:
+            kinds[r["kind"]] = kinds.get(r["kind"], 0) + 1
+        summary = {
+            "mode": "audit",
+            "regions": len(regions),
+            "great_sects": len(great_out),
+            "minor_sects": len(minor_out),
+            "places": len(places),
+            "routes": kinds,
+            "override_routes": override_routes_count,
+            "override_lane_tiles_burned": override_lane_tiles_burned,
+            "named_routes": named_routes_count,
+            "arrays": len(out["arrays"]),
+            "lanes_not_traced": missing_lanes,
+            "places_without_qi": missing_qi,
+            "origins_unresolved": unresolved,
+            "written": False,
+            "audit": audit_report,
+        }
+        print(json.dumps(summary, ensure_ascii=False, indent=2))
+        if not ok:
+            for err in audit_errors:
+                print("AUDIT FAIL: %s" % err, file=sys.stderr)
+            return 1
+        return 0
+    if a.grid_only:
+        grid_bytes = write_grid(m, roads, w, h, a.grid)
+        written_grid = True
+    else:
+        if not a.force:
+            ok, warn_msg = check_target_preserves_hand_edits(a.out, out)
+            if not ok:
+                print(warn_msg, file=sys.stderr)
+                return 1
+        grid_bytes = write_grid(m, roads, w, h, a.grid)
+        written_grid = True
+        # the terrain's version (World Generation Core Rule 13): a save records it, and one made on another is refused
+        import hashlib
+        hh = hashlib.sha256()
+        for f in (a.grid, os.path.join(os.path.dirname(a.grid), "continent_11_qi.bin")):
+            if os.path.exists(f):
+                with open(f, "rb") as fh:
+                    hh.update(fh.read())
+        out["map_version"] = hh.hexdigest()[:16]
+        os.makedirs(os.path.dirname(a.out), exist_ok=True)
+        with open(a.out, "w", encoding="utf-8") as fh:
+            json.dump(out, fh, ensure_ascii=False, indent=1)
+        written_json = True
     kinds = {}
     for r in routes:
         kinds[r["kind"]] = kinds.get(r["kind"], 0) + 1
     print(json.dumps({"regions": len(regions), "great_sects": len(great_out), "minor_sects": len(minor_out),
-                      "places": len(places), "routes": kinds, "arrays": len(out["arrays"]),
-                      "lanes_not_traced": missing_lanes, "places_without_qi": missing_qi, "origins_unresolved": unresolved, "out": a.out, "grid": a.grid, "grid_bytes": grid_bytes},
+                      "places": len(places), "routes": kinds, "override_routes": override_routes_count,
+                      "override_lane_tiles_burned": override_lane_tiles_burned, "named_routes": named_routes_count,
+                      "arrays": len(out["arrays"]), "lanes_not_traced": missing_lanes, "places_without_qi": missing_qi,
+                      "origins_unresolved": unresolved, "out": a.out, "grid": a.grid, "grid_bytes": grid_bytes,
+                      "written": written_json, "written_grid": written_grid},
                      ensure_ascii=False))
     return 0
 

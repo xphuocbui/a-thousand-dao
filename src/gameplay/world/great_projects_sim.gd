@@ -1988,8 +1988,18 @@ static func _emit_chronicle_event(
 	var cid: int = int(rec.get("continent_id", -1))
 	var kind: String = str(rec.get("kind", ""))
 	var kd: Dictionary = _Catalog.kind_def(gd, kind) if gd != null else {}
+	var sp: Dictionary = _Catalog.starting_project_entry(gd, cid, kind) if (cid >= 0 and kind != "") else {}
 	var proj_name_key: String = "gp.kind.%s.name" % kind if kind != "" else ""
-	var proj_name: String = str(kd.get("name_vi", kd.get("name_en", kind)))
+	var custom_vi: String = str(rec.get("custom_name_vi", sp.get("custom_name_vi", ""))).strip_edges()
+	var custom_en: String = str(rec.get("custom_name_en", sp.get("custom_name_en", ""))).strip_edges()
+	var lore_vi: String = str(rec.get("lore_vi", sp.get("lore_vi", ""))).strip_edges()
+	var lore_en: String = str(rec.get("lore_en", sp.get("lore_en", ""))).strip_edges()
+	var has_custom: bool = custom_en != "" or custom_vi != ""
+	var proj_name: String = (
+		custom_vi
+		if custom_vi != ""
+		else (custom_en if custom_en != "" else str(kd.get("name_vi", kd.get("name_en", kind))))
+	)
 	var place_name: String = str(place.get("name", pid))
 	var holder: String = _Catalog.gp_holder(db, place, prov, rec)
 	var hkind: String = _Catalog.holder_kind(holder)
@@ -2017,6 +2027,11 @@ static func _emit_chronicle_event(
 		"kind": kind,
 		"project_name_key": proj_name_key,
 		"project_name": proj_name,
+		"custom_name_en": custom_en,
+		"custom_name_vi": custom_vi,
+		"has_custom_name": has_custom,
+		"lore_en": lore_en,
+		"lore_vi": lore_vi,
 		"holder_id": holder,
 		"holder_kind": hkind,
 		"holder_name": holder_name,

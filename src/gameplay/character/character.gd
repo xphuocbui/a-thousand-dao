@@ -210,6 +210,14 @@ var loyalty: int = 0
 var sect_id: String = ""
 ## Sect rank: "tong_chu", "truong_lao", "noi_mon", "ngoai_mon", or "".
 var sect_rank: String = ""
+## Former sect id recorded when the character's sect collapses cleanly ("" when none).
+var former_sect_id: String = ""
+## Marital status synced with WorldDB ("", "single", "married", "widowed_open", "vowed_widow", "vowed", "solitary").
+var marital_status: String = ""
+## Display name of late spouse recorded on widow transition ("" when none).
+var late_spouse: String = ""
+## Cast key or person id of late dao_lu recorded on widow transition ("" when none).
+var late_dao_lu: String = ""
 var location_id: String = ""
 ## Place id of the player's động phủ (herb field).
 var home_id: String = ""
@@ -468,6 +476,14 @@ func to_dict() -> Dictionary:
 			pd["stored_jade_art"] = stored_jade_art
 		if si_chosen_tag != "":
 			pd["si_chosen_tag"] = si_chosen_tag
+		if former_sect_id != "":
+			pd["former_sect_id"] = former_sect_id
+		if marital_status != "":
+			pd["marital_status"] = marital_status
+		if late_spouse != "":
+			pd["late_spouse"] = late_spouse
+		if late_dao_lu != "":
+			pd["late_dao_lu"] = late_dao_lu
 		return pd
 	var d: Dictionary = {
 		"id": id,
@@ -610,6 +626,14 @@ func to_dict() -> Dictionary:
 		d["stored_jade_art"] = stored_jade_art
 	if si_chosen_tag != "":
 		d["si_chosen_tag"] = si_chosen_tag
+	if former_sect_id != "":
+		d["former_sect_id"] = former_sect_id
+	if marital_status != "":
+		d["marital_status"] = marital_status
+	if late_spouse != "":
+		d["late_spouse"] = late_spouse
+	if late_dao_lu != "":
+		d["late_dao_lu"] = late_dao_lu
 	if natal_seasons != 0 or natal_item_id != "":
 		d["natal_seasons"] = natal_seasons
 	if not visited.is_empty():
@@ -1553,6 +1577,10 @@ static func from_dict(d: Dictionary) -> Character:
 		c.formations[str(k)] = _as_int(fm, str(k), 0)
 	c.sect_id = _as_str(d, "sect_id", "")
 	c.sect_rank = _as_str(d, "sect_rank", "")
+	c.former_sect_id = _as_str(d, "former_sect_id", "")
+	c.marital_status = _as_str(d, "marital_status", "")
+	c.late_spouse = _as_str(d, "late_spouse", "")
+	c.late_dao_lu = _as_str(d, "late_dao_lu", "")
 	c.location_id = _as_str(d, "location_id", "")
 	c.home_id = _as_str(d, "home_id", "")
 	c.master_id = _as_str(d, "master_id", "")

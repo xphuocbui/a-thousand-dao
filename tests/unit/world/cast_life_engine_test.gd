@@ -12,6 +12,7 @@ extends DaoTestSuite
 
 const _EventStore = preload("res://src/gameplay/events/event_store.gd")
 const CastLifeEngine = preload("res://src/gameplay/world/cast_life_engine.gd")
+const ScriptedWorldEvents = preload("res://src/gameplay/world/scripted_world_events.gd")
 
 
 func _make_world_fixture() -> Dictionary:
@@ -952,3 +953,387 @@ func test_graceful_noop_when_cast_life_data_absent() -> void:
 	assert_true(ids.is_empty())
 	assert_true(news.is_empty())
 	assert_false(db.has_record("world", CastLifeEngine.WORLD_STATE_ID), "no-op does not write world state record")
+
+
+# --- 10. court_03_glacier_cairn Real leave_sect (xuất am) & Year-1345 Guard -----------------------
+
+func _find_authored_courtship_arc(gd: GameData, arc_id: String) -> Dictionary:
+	for arc_v in Array(gd.cast_life_events().get("courtship_arcs", [])):
+		if arc_v is Dictionary and str((arc_v as Dictionary).get("id", "")) == arc_id:
+			return (arc_v as Dictionary).duplicate(true)
+	return {}
+
+
+func _find_authored_scripted_event(gd: GameData, ev_id: String) -> Dictionary:
+	for ev_v in Array(gd.world_scripted_events().get("events", [])):
+		if ev_v is Dictionary and str((ev_v as Dictionary).get("id", "")) == ev_id:
+			return (ev_v as Dictionary).duplicate(true)
+	return {}
+
+
+func _make_court_03_fixture() -> Dictionary:
+	var db := WorldDB.new()
+	db.put("world", {"id": "w_meta", "seed": "court_03_seed_77"})
+	var r_north: String = db.add("regions", {"name": "Bắc Băng Nguyên", "continent_id": 1, "places": []})
+
+	var pl_lh: String = db.add("places", {
+		"name": "Lê Hoa Am",
+		"continent_id": 184,
+		"region_id": r_north,
+		"kind": "sect_hq",
+		"density": 1.6,
+		"hidden": false,
+	})
+	var pl_tk: String = db.add("places", {
+		"name": "Tầm Kiếm Đường",
+		"continent_id": 185,
+		"region_id": r_north,
+		"kind": "sect_hq",
+		"density": 1.6,
+		"hidden": false,
+	})
+
+	var s_lh: String = db.add("sects", {
+		"name": "Lê Hoa Am",
+		"key": "le_hoa",
+		"kind": "middle",
+		"status": "active",
+		"specialty": "kiem_tu",
+		"hq_place_id": pl_lh,
+		"treasury": 5000.0,
+		"attitude": {},
+		"relation": {},
+		"wars": [],
+		"members": [],
+		"leader_id": "",
+	})
+	var s_tk: String = db.add("sects", {
+		"name": "Tầm Kiếm Đường",
+		"key": "tam_kiem",
+		"kind": "middle",
+		"status": "active",
+		"specialty": "kiem_tu",
+		"hq_place_id": pl_tk,
+		"treasury": 5000.0,
+		"attitude": {},
+		"relation": {},
+		"wars": [],
+		"members": [],
+		"leader_id": "",
+	})
+
+	var p_tlt: String = db.add("people", {
+		"name": "Thái Lê Tuyết",
+		"cast_key": "thai_le_tuyet",
+		"alive": true,
+		"gender": "female",
+		"age": 120.0,
+		"realm_index": 2,
+		"stage": 2,
+		"sect_id": s_lh,
+		"sect_rank": "tong_chu",
+		"marital_status": "vowed",
+		"location_id": pl_lh,
+		"home_id": pl_lh,
+		"attitude": 0,
+		"linh_thach": 400.0,
+	})
+	var p_vtl: String = db.add("people", {
+		"name": "Văn Thanh Lê",
+		"cast_key": "van_thanh_le",
+		"alive": true,
+		"gender": "female",
+		"age": 34.0,
+		"realm_index": 2,
+		"stage": 0,
+		"sect_id": s_lh,
+		"sect_rank": "chan_truyen",
+		"marital_status": "vowed",
+		"location_id": pl_lh,
+		"home_id": pl_lh,
+		"attitude": 0,
+		"linh_thach": 250.0,
+	})
+	var p_mtp: String = db.add("people", {
+		"name": "Mạc Tam Phong",
+		"cast_key": "mac_tam_phong",
+		"alive": true,
+		"gender": "male",
+		"age": 38.0,
+		"realm_index": 2,
+		"stage": 1,
+		"sect_id": s_tk,
+		"sect_rank": "chan_truyen",
+		"marital_status": "single",
+		"location_id": pl_tk,
+		"home_id": pl_tk,
+		"attitude": 0,
+		"linh_thach": 250.0,
+	})
+	var p_player: String = db.add("people", {
+		"name": "Lâm Uyên",
+		"alive": true,
+		"is_player": true,
+		"gender": "male",
+		"age": 22.0,
+		"realm_index": 1,
+		"stage": 0,
+		"location_id": pl_lh,
+		"met_list": [],
+	})
+
+	var rec_lh: Dictionary = db.get_record("sects", s_lh)
+	rec_lh["members"] = [p_tlt, p_vtl]
+	rec_lh["leader_id"] = p_tlt
+	db.put("sects", rec_lh)
+	var rec_tk: Dictionary = db.get_record("sects", s_tk)
+	rec_tk["members"] = [p_mtp]
+	db.put("sects", rec_tk)
+
+	_EventStore.set_flag(db, "world", "ov_cr_1214_pass_pact_signed", -1, true)
+	return {
+		"db": db,
+		"pl_lh": pl_lh,
+		"pl_tk": pl_tk,
+		"s_lh": s_lh,
+		"s_tk": s_tk,
+		"p_tlt": p_tlt,
+		"p_vtl": p_vtl,
+		"p_mtp": p_mtp,
+		"p_player": p_player,
+	}
+
+
+func test_court_03_stage2_all_three_branches_apply_real_leave_sect_and_clear_vow() -> void:
+	var gd: GameData = game_data()
+	var arc: Dictionary = _find_authored_courtship_arc(gd, "court_03_glacier_cairn")
+	assert_false(arc.is_empty(), "authored court_03_glacier_cairn must exist in cast_life_events.json")
+	var doc: Dictionary = {"courtship_arcs": [arc]}
+
+	for branch_mode in ["war_crossed", "player_blessed", "peaceful_trial"]:
+		var fx: Dictionary = _make_court_03_fixture()
+		var db: WorldDB = fx.db as WorldDB
+		var s_lh: String = str(fx.s_lh)
+		var s_tk: String = str(fx.s_tk)
+		var p_vtl: String = str(fx.p_vtl)
+		var p_tlt: String = str(fx.p_tlt)
+		var p_pl: String = str(fx.p_player)
+
+		# Stage 1 (1218 s0): spark fires while Văn Thanh Lê is still vowed in Lê Hoa Am.
+		var s1_ids: Array = CastLifeEngine.tick_season(db, gd, rng(1001), 1218, 0, [], null, null, p_pl, doc)
+		assert_eq(s1_ids.size(), 1, "%s: Stage 1 fires" % branch_mode)
+		assert_true(_EventStore.has_flag(db, "world", "cl_court_03_spark", 1218 * 4))
+		var st1: Dictionary = Dictionary(CastLifeEngine.state(db).courtships.get("court_03_glacier_cairn", {}))
+		assert_eq(str(st1.get("origin_sect_a", "")), s_lh, "%s: origin_sect_a snapshotted at Stage 1" % branch_mode)
+		assert_eq(str(st1.get("origin_sect_b", "")), s_tk, "%s: origin_sect_b snapshotted at Stage 1" % branch_mode)
+
+		if branch_mode == "war_crossed":
+			_declare_war(db, s_lh, s_tk)
+		elif branch_mode == "player_blessed":
+			_EventStore.set_flag(db, "world", "cl_player_blessed_court_03", -1, true)
+
+		# Stage 2 (1221 s0 = 12 seasons later): xuất am departure mutates WorldDB!
+		var s2_ids: Array = CastLifeEngine.tick_season(db, gd, rng(1002), 1221, 0, [], null, null, p_pl, doc)
+		assert_eq(s2_ids.size(), 1, "%s: Stage 2 fires" % branch_mode)
+		var ev2: Dictionary = db.get_record("events", str(s2_ids[0]))
+		var d2: Dictionary = ev2.get("data", {}) as Dictionary
+		assert_eq(str(d2.get("branch_id", "")), branch_mode, "selected expected Stage 2 branch")
+		assert_true(str(d2.get("headline_en", "")).contains("Lê Hoa Điện"), "%s: EN headline uses Hán-Việt Lê Hoa Điện" % branch_mode)
+		assert_false(str(d2.get("headline_en", "")).contains("Pear-Blossom Hall"), "%s: Pear-Blossom Hall removed" % branch_mode)
+
+		var vtl: Dictionary = db.get_record("people", p_vtl)
+		assert_eq(str(vtl.get("sect_id", "")), "", "%s: sect_id cleared on xuất am" % branch_mode)
+		assert_eq(str(vtl.get("sect_rank", "")), "", "%s: sect_rank cleared on xuất am" % branch_mode)
+		assert_eq(str(vtl.get("former_sect_id", "")), s_lh, "%s: former_sect_id records le_hoa" % branch_mode)
+		assert_eq(str(vtl.get("marital_status", "")), "single", "%s: vowed status cleared to single" % branch_mode)
+
+		var lh_rec: Dictionary = db.get_record("sects", s_lh)
+		var lh_members: Array = Array(lh_rec.get("members", []))
+		assert_false(lh_members.has(p_vtl), "%s: removed from le_hoa members" % branch_mode)
+		assert_true(lh_members.has(p_tlt), "%s: other le_hoa members remain intact" % branch_mode)
+
+	# Verify leader_id clearing safeguard if an actor leaving a sect happens to be leader_id.
+	var fx_lead: Dictionary = _make_court_03_fixture()
+	var db_lead: WorldDB = fx_lead.db as WorldDB
+	var s_lh_lead: String = str(fx_lead.s_lh)
+	var p_vtl_lead: String = str(fx_lead.p_vtl)
+	var rec_lh_lead: Dictionary = db_lead.get_record("sects", s_lh_lead)
+	rec_lh_lead["leader_id"] = p_vtl_lead
+	db_lead.put("sects", rec_lh_lead)
+	CastLifeEngine.tick_season(db_lead, gd, rng(1003), 1218, 0, [], null, null, str(fx_lead.p_player), doc)
+	CastLifeEngine.tick_season(db_lead, gd, rng(1004), 1221, 0, [], null, null, str(fx_lead.p_player), doc)
+	assert_eq(str(db_lead.get_record("sects", s_lh_lead).get("leader_id", "")), "", "leader_id cleared if departing actor was leader")
+
+
+func test_court_03_interrupted_after_stage2_preserves_origin_sects_and_lay_status_across_reload() -> void:
+	var gd: GameData = game_data()
+	var arc: Dictionary = _find_authored_courtship_arc(gd, "court_03_glacier_cairn")
+	var doc: Dictionary = {"courtship_arcs": [arc]}
+	var fx: Dictionary = _make_court_03_fixture()
+	var db: WorldDB = fx.db as WorldDB
+	var s_lh: String = str(fx.s_lh)
+	var s_tk: String = str(fx.s_tk)
+	var p_vtl: String = str(fx.p_vtl)
+	var p_pl: String = str(fx.p_player)
+
+	assert_eq(CastLifeEngine.tick_season(db, gd, rng(1011), 1218, 0, [], null, null, p_pl, doc).size(), 1)
+	assert_eq(CastLifeEngine.tick_season(db, gd, rng(1012), 1221, 0, [], null, null, p_pl, doc).size(), 1)
+
+	# Player interrupts arc after Stage 2 by claiming Văn Thanh Lê.
+	_EventStore.set_flag(db, "world", "cl_player_claimed_van_thanh_le", -1, true)
+
+	# Save/load round-trip.
+	var reloaded: WorldDB = WorldDB.from_dict(db.to_dict())
+	var st_r: Dictionary = Dictionary(CastLifeEngine.state(reloaded).courtships.get("court_03_glacier_cairn", {}))
+	assert_eq(int(st_r.get("stage", 0)), 2)
+	assert_eq(str(st_r.get("outcome", "")), "")
+	assert_eq(str(st_r.get("origin_sect_a", "")), s_lh, "origin_sect_a survives save/load")
+	assert_eq(str(st_r.get("origin_sect_b", "")), s_tk, "origin_sect_b survives save/load")
+
+	var vtl_r: Dictionary = reloaded.get_record("people", p_vtl)
+	assert_eq(str(vtl_r.get("sect_id", "")), "", "lay sect_id survives save/load")
+	assert_eq(str(vtl_r.get("sect_rank", "")), "", "lay sect_rank survives save/load")
+	assert_eq(str(vtl_r.get("former_sect_id", "")), s_lh, "former_sect_id survives save/load")
+	assert_eq(str(vtl_r.get("marital_status", "")), "single", "cleared vow survives save/load when interrupted")
+
+	# Stage 3 must stay blocked by player claim and never re-impose vowed status.
+	assert_eq(CastLifeEngine.tick_season(reloaded, gd, rng(1013), 1224, 0, [], null, null, p_pl, doc).size(), 0)
+	assert_eq(str(reloaded.get_record("people", p_vtl).get("marital_status", "")), "single")
+
+
+func test_court_03_stage3_war_parting_detects_origin_sect_war_after_departure() -> void:
+	var gd: GameData = game_data()
+	var arc: Dictionary = _find_authored_courtship_arc(gd, "court_03_glacier_cairn")
+	var doc: Dictionary = {"courtship_arcs": [arc]}
+	var fx: Dictionary = _make_court_03_fixture()
+	var db: WorldDB = fx.db as WorldDB
+	var s_lh: String = str(fx.s_lh)
+	var s_tk: String = str(fx.s_tk)
+	var p_vtl: String = str(fx.p_vtl)
+	var p_mtp: String = str(fx.p_mtp)
+	var p_pl: String = str(fx.p_player)
+
+	assert_eq(CastLifeEngine.tick_season(db, gd, rng(1021), 1218, 0, [], null, null, p_pl, doc).size(), 1)
+	assert_eq(CastLifeEngine.tick_season(db, gd, rng(1022), 1221, 0, [], null, null, p_pl, doc).size(), 1)
+	assert_eq(str(db.get_record("people", p_vtl).get("sect_id", "")), "")
+
+	# Reload after Stage 2 departure, then start a war between Lê Hoa Am and Tầm Kiếm Đường.
+	var reloaded: WorldDB = WorldDB.from_dict(db.to_dict())
+	_declare_war(reloaded, s_lh, s_tk)
+
+	var s3_ids: Array = CastLifeEngine.tick_season(reloaded, gd, rng(1023), 1224, 0, [], null, null, p_pl, doc)
+	assert_eq(s3_ids.size(), 1, "Stage 3 war_parting fires even after van_thanh_le left le_hoa")
+	var d3: Dictionary = reloaded.get_record("events", str(s3_ids[0])).get("data", {}) as Dictionary
+	assert_eq(str(d3.get("branch_id", "")), "war_parting", "origin_sect_a detects le_hoa vs tam_kiem war")
+	assert_true(_EventStore.has_flag(reloaded, "world", "cl_court_03_parted", 1224 * 4))
+	assert_false(Ties.has_pin(reloaded, p_vtl, p_mtp, "dao_lu"), "war_parting does not pin dao_lu")
+	assert_eq(str(CastLifeEngine.state(reloaded).courtships["court_03_glacier_cairn"].outcome), "parted")
+
+	var vtl_end: Dictionary = reloaded.get_record("people", p_vtl)
+	assert_eq(str(vtl_end.get("marital_status", "")), "single", "war_parting leaves departed nun single (not vowed)")
+	assert_eq(str(vtl_end.get("sect_id", "")), "")
+	assert_eq(str(vtl_end.get("former_sect_id", "")), s_lh)
+
+
+func test_court_03_stage3_blessed_vow_quiet_vow_and_failed_dao_lu_guard() -> void:
+	var gd: GameData = game_data()
+	var arc: Dictionary = _find_authored_courtship_arc(gd, "court_03_glacier_cairn")
+	var doc: Dictionary = {"courtship_arcs": [arc]}
+
+	# Case A: blessed_vow pins dao_lu, sets married, keeps sect_id == "", and applies +10 sect_relations_delta!
+	var fx_b: Dictionary = _make_court_03_fixture()
+	var db_b: WorldDB = fx_b.db as WorldDB
+	_EventStore.set_flag(db_b, "world", "cl_player_blessed_court_03", -1, true)
+	assert_eq(CastLifeEngine.tick_season(db_b, gd, rng(1031), 1218, 0, [], null, null, str(fx_b.p_player), doc).size(), 1)
+	assert_eq(CastLifeEngine.tick_season(db_b, gd, rng(1032), 1221, 0, [], null, null, str(fx_b.p_player), doc).size(), 1)
+	var rel_before: float = float(Dictionary(db_b.get_record("sects", str(fx_b.s_lh)).get("attitude", {})).get(str(fx_b.s_tk), 0.0))
+	var b3_ids: Array = CastLifeEngine.tick_season(db_b, gd, rng(1033), 1224, 0, [], null, null, str(fx_b.p_player), doc)
+	assert_eq(b3_ids.size(), 1, "blessed_vow fires at Stage 3")
+	assert_eq(str(Dictionary(db_b.get_record("events", str(b3_ids[0])).get("data", {})).get("branch_id", "")), "blessed_vow")
+	assert_true(Ties.has_pin(db_b, str(fx_b.p_vtl), str(fx_b.p_mtp), "dao_lu"), "blessed_vow pins dao_lu")
+	assert_eq(str(db_b.get_record("people", str(fx_b.p_vtl)).get("marital_status", "")), "married")
+	assert_eq(str(db_b.get_record("people", str(fx_b.p_mtp)).get("marital_status", "")), "married")
+	assert_eq(str(db_b.get_record("people", str(fx_b.p_vtl)).get("sect_id", "")), "", "blessed_vow keeps van_thanh_le lay")
+	assert_eq(str(db_b.get_record("people", str(fx_b.p_vtl)).get("former_sect_id", "")), str(fx_b.s_lh))
+	var rel_lh_to_tk: float = float(Dictionary(db_b.get_record("sects", str(fx_b.s_lh)).get("attitude", {})).get(str(fx_b.s_tk), 0.0))
+	var rel_tk_to_lh: float = float(Dictionary(db_b.get_record("sects", str(fx_b.s_tk)).get("attitude", {})).get(str(fx_b.s_lh), 0.0))
+	assert_float(rel_lh_to_tk - rel_before).is_equal_approx(10.0, 1e-6)
+	assert_float(rel_tk_to_lh - rel_before).is_equal_approx(10.0, 1e-6)
+
+	# Case B: quiet_vow pins dao_lu, sets married, keeps sect_id == "".
+	var fx_q: Dictionary = _make_court_03_fixture()
+	var db_q: WorldDB = fx_q.db as WorldDB
+	assert_eq(CastLifeEngine.tick_season(db_q, gd, rng(1034), 1218, 0, [], null, null, str(fx_q.p_player), doc).size(), 1)
+	assert_eq(CastLifeEngine.tick_season(db_q, gd, rng(1035), 1221, 0, [], null, null, str(fx_q.p_player), doc).size(), 1)
+	var q3_ids: Array = CastLifeEngine.tick_season(db_q, gd, rng(1036), 1224, 0, [], null, null, str(fx_q.p_player), doc)
+	assert_eq(q3_ids.size(), 1, "quiet_vow fires at Stage 3")
+	assert_eq(str(Dictionary(db_q.get_record("events", str(q3_ids[0])).get("data", {})).get("branch_id", "")), "quiet_vow")
+	assert_true(Ties.has_pin(db_q, str(fx_q.p_vtl), str(fx_q.p_mtp), "dao_lu"), "quiet_vow pins dao_lu")
+	assert_eq(str(db_q.get_record("people", str(fx_q.p_vtl)).get("marital_status", "")), "married")
+	assert_eq(str(db_q.get_record("people", str(fx_q.p_mtp)).get("marital_status", "")), "married")
+	assert_eq(str(db_q.get_record("people", str(fx_q.p_vtl)).get("sect_id", "")), "", "quiet_vow keeps van_thanh_le lay")
+	assert_eq(str(CastLifeEngine.state(db_q).courtships["court_03_glacier_cairn"].outcome), "dao_lu")
+
+	# Case C: if Ties.add_pinned(..., "dao_lu", ...) fails (e.g. su_do taboo), marital_status & outcome are NOT mutated!
+	var fx_f: Dictionary = _make_court_03_fixture()
+	var db_f: WorldDB = fx_f.db as WorldDB
+	assert_eq(CastLifeEngine.tick_season(db_f, gd, rng(1037), 1218, 0, [], null, null, str(fx_f.p_player), doc).size(), 1)
+	assert_eq(CastLifeEngine.tick_season(db_f, gd, rng(1038), 1221, 0, [], null, null, str(fx_f.p_player), doc).size(), 1)
+	Ties.set_master(gd, db_f, str(fx_f.p_vtl), str(fx_f.p_mtp), 1222 * 4)
+	var f3_ids: Array = CastLifeEngine.tick_season(db_f, gd, rng(1039), 1224, 0, [], null, null, str(fx_f.p_player), doc)
+	assert_eq(f3_ids.size(), 0, "failed Ties.add_pinned aborts Stage 3 vow cleanly")
+	assert_false(Ties.has_pin(db_f, str(fx_f.p_vtl), str(fx_f.p_mtp), "dao_lu"))
+	assert_eq(str(db_f.get_record("people", str(fx_f.p_vtl)).get("marital_status", "")), "single", "marital_status stays single on failed dao_lu")
+	assert_eq(str(db_f.get_record("people", str(fx_f.p_mtp)).get("marital_status", "")), "single")
+	assert_false(_EventStore.has_flag(db_f, "world", "cl_court_03_vow", 1224 * 4))
+	assert_eq(str(CastLifeEngine.state(db_f).courtships["court_03_glacier_cairn"].outcome), "", "outcome stays open on failed dao_lu")
+
+
+func _make_1345_golden_tide_fixture(van_departed: bool) -> Dictionary:
+	var fx: Dictionary = _make_court_03_fixture()
+	var db: WorldDB = fx.db as WorldDB
+	var pl_lh: String = str(fx.pl_lh)
+	var s_mv: String = db.add("sects", {"name": "Mục Vân Trang", "key": "muc_van", "kind": "middle", "status": "active", "attitude": {}, "members": []})
+	var s_cc: String = db.add("sects", {"name": "Cửu Cao Các", "key": "cuu_cao", "kind": "middle", "status": "active", "attitude": {}, "members": []})
+	var s_st: String = db.add("sects", {"name": "Sương Tùng Cốc", "key": "suong_tung", "kind": "middle", "status": "active", "attitude": {}, "members": []})
+	db.add("people", {"name": "Lục Truy Vân", "cast_key": "luc_truy_van", "alive": true, "gender": "male", "age": 60.0, "realm_index": 2, "stage": 1, "sect_id": s_mv, "sect_rank": "chan_truyen", "location_id": pl_lh, "home_id": pl_lh})
+	db.add("people", {"name": "Sở Cửu Tiêu", "cast_key": "so_cuu_tieu", "alive": true, "gender": "male", "age": 58.0, "realm_index": 2, "stage": 1, "sect_id": s_cc, "sect_rank": "chan_truyen", "location_id": pl_lh, "home_id": pl_lh})
+	db.add("people", {"name": "Lương Sương Tùng", "cast_key": "luong_suong_tung", "alive": true, "gender": "male", "age": 62.0, "realm_index": 2, "stage": 1, "sect_id": s_st, "sect_rank": "chan_truyen", "location_id": pl_lh, "home_id": pl_lh})
+	if van_departed:
+		var vtl: Dictionary = db.get_record("people", str(fx.p_vtl))
+		vtl["former_sect_id"] = str(fx.s_lh)
+		vtl["sect_id"] = ""
+		vtl["sect_rank"] = ""
+		vtl["marital_status"] = "single"
+		db.put("people", vtl)
+	return fx
+
+
+func test_swe_cr_1345_golden_tide_does_not_promote_departed_van_thanh_le_to_elder() -> void:
+	var gd: GameData = game_data()
+	var ev_1345: Dictionary = _find_authored_scripted_event(gd, "swe_cr_1345_continental_golden_tide")
+	assert_false(ev_1345.is_empty(), "authored swe_cr_1345_continental_golden_tide must exist")
+
+	# Cases 1 & 2: departed via cl_court_03_trial or cl_court_03_vow -> never takes harmonized_tide or gains truong_lao!
+	for dep_flag in ["cl_court_03_trial", "cl_court_03_vow"]:
+		var fx: Dictionary = _make_1345_golden_tide_fixture(true)
+		var db: WorldDB = fx.db as WorldDB
+		_EventStore.set_flag(db, "world", "ov_cr_1345_golden_tide_harmony", -1, true)
+		_EventStore.set_flag(db, "world", dep_flag, -1, true)
+
+		var fired: Array = ScriptedWorldEvents.tick_season(db, gd, rng(1041), 1345, 1, [], null, [ev_1345])
+		assert_eq(fired.size(), 1, "%s: fallback branch still fires cleanly" % dep_flag)
+		assert_false(_EventStore.has_flag(db, "world", "ov_cr_1345_nascent_awakening", 1345 * 4 + 1), "%s: harmonized_tide blocked" % dep_flag)
+		assert_true(_EventStore.has_flag(db, "world", "ov_cr_1345_tide_endured", 1345 * 4 + 1), "%s: default fallback reached" % dep_flag)
+		var vtl: Dictionary = db.get_record("people", str(fx.p_vtl))
+		assert_eq(str(vtl.get("sect_id", "")), "", "%s: remains lay cultivator" % dep_flag)
+		assert_eq(str(vtl.get("sect_rank", "")), "", "%s: never promoted to le_hoa truong_lao" % dep_flag)
+
+	# Case 3 (control): still in Lê Hoa Am with harmony flag and no court_03 departure -> harmonized_tide promotes to truong_lao.
+	var fx_c: Dictionary = _make_1345_golden_tide_fixture(false)
+	var db_c: WorldDB = fx_c.db as WorldDB
+	_EventStore.set_flag(db_c, "world", "ov_cr_1345_golden_tide_harmony", -1, true)
+	var fired_c: Array = ScriptedWorldEvents.tick_season(db_c, gd, rng(1042), 1345, 1, [], null, [ev_1345])
+	assert_eq(fired_c.size(), 1, "control: harmonized_tide fires when Văn Thanh Lê stayed in Lê Hoa Am")
+	assert_true(_EventStore.has_flag(db_c, "world", "ov_cr_1345_nascent_awakening", 1345 * 4 + 1))
+	assert_eq(str(db_c.get_record("people", str(fx_c.p_vtl)).get("sect_rank", "")), "truong_lao")

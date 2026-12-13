@@ -164,6 +164,56 @@ static func _kind_mult(ki: int, m0: float, m1: float, m2: float, m3: float) -> f
 	return m3 if ki == 3 else 1.0
 
 
+## Applies Great Project `herb_out` flows onto a copy of [param base_flat] (and optional CSR index).
+## Returns `{own_flat, own_nz_offsets, own_nz_gi, added_by_pidx}` without mutating the cached base arrays.
+static func apply_gp_herb_overlay(
+	gd: GameData,
+	db: WorldDB,
+	all_v: Array,
+	vid_to_pidx: Dictionary,
+	good_gi: Dictionary,
+	n_goods: int,
+	base_flat: PackedFloat64Array,
+	base_off: PackedInt32Array,
+	base_gi: PackedInt32Array,
+	gp_herb_out: Dictionary
+) -> Dictionary:
+	var n_pv: int = all_v.size()
+	var flat_copy: PackedFloat64Array = base_flat.duplicate()
+	var added_by_pidx := {}
+	for vid_k in gp_herb_out.keys():
+		var h_add: float = float(gp_herb_out[vid_k])
+		if h_add <= 0.0 or not vid_to_pidx.has(vid_k):
+			continue
+		var pidx_h: int = int(vid_to_pidx[vid_k])
+		var gi_h: int = _Geo.gp_herb_gi(gd, db, all_v[pidx_h], good_gi)
+		if gi_h >= 0:
+			flat_copy[pidx_h * n_goods + gi_h] += h_add
+			added_by_pidx[pidx_h] = gi_h
+	var new_off := PackedInt32Array()
+	var new_gi := PackedInt32Array()
+	if base_off.size() == n_pv + 1:
+		new_off.resize(n_pv + 1)
+		new_off[0] = 0
+		for pi_c in n_pv:
+			var need_g: int = int(added_by_pidx.get(pi_c, -1))
+			var seen_g: bool = need_g < 0
+			for k_c in range(base_off[pi_c], base_off[pi_c + 1]):
+				var g_c: int = base_gi[k_c]
+				new_gi.append(g_c)
+				if g_c == need_g:
+					seen_g = true
+			if not seen_g:
+				new_gi.append(need_g)
+			new_off[pi_c + 1] = new_gi.size()
+	return {
+		"own_flat": flat_copy,
+		"own_nz_offsets": new_off,
+		"own_nz_gi": new_gi,
+		"added_by_pidx": added_by_pidx,
+	}
+
+
 ## Seasonal solver helper `season_native` for [Provinces].
 static func season_native(
 	gd: GameData,
@@ -272,41 +322,32 @@ static func season_native(
 	var gp_herb_out: Dictionary = (
 		GreatProjects.province_flow_maps(gd, db).herb_out if db.count(GreatProjects.TABLE) > 0 else {}
 	)
+	var gp_flat_copy := PackedFloat64Array()
+	var gp_own_off := PackedInt32Array()
+	var gp_own_gi := PackedInt32Array()
+	var gp_added_by_pidx := {}
 	if not gp_herb_out.is_empty():
-		var flat_copy: PackedFloat64Array = (of_d.flat as PackedFloat64Array).duplicate()
-		var good_gi_n: Dictionary = geo_bundle.good_gi
-		var vid_to_pidx_n: Dictionary = bundle.vid_to_pidx
-		var added_by_pidx := {}
-		for vid_k in gp_herb_out.keys():
-			var h_add: float = float(gp_herb_out[vid_k])
-			if h_add <= 0.0 or not vid_to_pidx_n.has(vid_k):
-				continue
-			var pidx_h: int = int(vid_to_pidx_n[vid_k])
-			var gi_h: int = _Geo.gp_herb_gi(gd, db, all_v[pidx_h], good_gi_n)
-			if gi_h >= 0:
-				flat_copy[pidx_h * n_goods + gi_h] += h_add
-				added_by_pidx[pidx_h] = gi_h
-		pv_params["own_flat"] = flat_copy
-		if bool(of_d.get("native_own_csr", false)):
-			var old_off: PackedInt32Array = of_d.own_nz_offsets
-			var old_gi: PackedInt32Array = of_d.own_nz_gi
-			var new_off := PackedInt32Array()
-			new_off.resize(n_pv + 1)
-			var new_gi := PackedInt32Array()
-			new_off[0] = 0
-			for pi_c in n_pv:
-				var need_g: int = int(added_by_pidx.get(pi_c, -1))
-				var seen_g: bool = need_g < 0
-				for k_c in range(old_off[pi_c], old_off[pi_c + 1]):
-					var g_c: int = old_gi[k_c]
-					new_gi.append(g_c)
-					if g_c == need_g:
-						seen_g = true
-				if not seen_g:
-					new_gi.append(need_g)
-				new_off[pi_c + 1] = new_gi.size()
-			pv_params["own_nz_offsets"] = new_off
-			pv_params["own_nz_gi"] = new_gi
+		var use_own_csr: bool = bool(of_d.get("native_own_csr", false))
+		var ov: Dictionary = apply_gp_herb_overlay(
+			gd,
+			db,
+			all_v,
+			bundle.vid_to_pidx,
+			geo_bundle.good_gi,
+			n_goods,
+			of_d.flat as PackedFloat64Array,
+			(of_d.own_nz_offsets as PackedInt32Array) if use_own_csr else PackedInt32Array(),
+			(of_d.own_nz_gi as PackedInt32Array) if use_own_csr else PackedInt32Array(),
+			gp_herb_out
+		)
+		gp_flat_copy = ov.own_flat
+		gp_added_by_pidx = ov.added_by_pidx
+		pv_params["own_flat"] = gp_flat_copy
+		if use_own_csr:
+			gp_own_off = ov.own_nz_offsets
+			gp_own_gi = ov.own_nz_gi
+			pv_params["own_nz_offsets"] = gp_own_off
+			pv_params["own_nz_gi"] = gp_own_gi
 	elif not use_zero_copy:
 		pv_params["own_flat"] = of_d.flat
 		if bool(of_d.get("native_own_csr", false)):
@@ -321,6 +362,44 @@ static func season_native(
 	var prod_used: PackedByteArray = pv_res.prod_used
 	var prod_nz_off: PackedInt32Array = pv_res.prod_nz_offsets
 	var prod_nz_gi: PackedInt32Array = pv_res.prod_nz_gi
+	if not gp_added_by_pidx.is_empty():
+		var patch_si := {}
+		for pidx_k in gp_added_by_pidx:
+			var pidx_h: int = int(pidx_k)
+			var si_h: int = pv_pidx_to_sidx[pidx_h]
+			if si_h >= 0 and prod_used[si_h] == 0:
+				patch_si[si_h] = pidx_h
+		if not patch_si.is_empty():
+			var has_csr: bool = gp_own_off.size() == n_pv + 1
+			var new_p_off := PackedInt32Array()
+			new_p_off.resize(n_settled + 1)
+			var new_p_gi := PackedInt32Array()
+			new_p_off[0] = 0
+			for si_c in n_settled:
+				if patch_si.has(si_c):
+					var pidx_h: int = int(patch_si[si_c])
+					prod_used[si_c] = 1
+					var s_own_b: int = pidx_h * n_goods
+					var p_b: int = si_c * n_goods
+					if has_csr:
+						for k_c in range(gp_own_off[pidx_h], gp_own_off[pidx_h + 1]):
+							var gi_c: int = gp_own_gi[k_c]
+							var gv_c: float = gp_flat_copy[s_own_b + gi_c]
+							if gv_c != 0.0:
+								prod_flat[p_b + gi_c] = gv_c
+								new_p_gi.append(gi_c)
+					else:
+						for gi_c in n_goods:
+							var gv_c: float = gp_flat_copy[s_own_b + gi_c]
+							if gv_c != 0.0:
+								prod_flat[p_b + gi_c] = gv_c
+								new_p_gi.append(gi_c)
+				else:
+					for k_c in range(prod_nz_off[si_c], prod_nz_off[si_c + 1]):
+						new_p_gi.append(prod_nz_gi[k_c])
+				new_p_off[si_c + 1] = new_p_gi.size()
+			prod_nz_off = new_p_off
+			prod_nz_gi = new_p_gi
 	var set_ptot: PackedFloat64Array = pv_res.set_prod_total
 	var set_usage: PackedFloat64Array = pv_res.set_usage
 	var set_infra: PackedFloat64Array = pv_res.set_infra
@@ -549,6 +628,7 @@ static func season_raw(gd: GameData, db: WorldDB, lazy_pv: bool = false) -> void
 		own_flat = own_flat.duplicate()
 		var new_nz: Array = own_nz.duplicate()
 		var vid_to_pidx_gd: Dictionary = bundle.vid_to_pidx
+		var vid_to_sidx_gd: Dictionary = bundle.vid_to_sidx
 		var all_v_gd: Array = bundle.all_v
 		for vid_k in gp_herb_out_gd.keys():
 			var h_add: float = float(gp_herb_out_gd[vid_k])
@@ -565,6 +645,24 @@ static func season_raw(gd: GameData, db: WorldDB, lazy_pv: bool = false) -> void
 					if not dup_l.has(gi_h):
 						dup_l.append(gi_h)
 					new_nz[pidx_h] = dup_l
+				if vid_to_sidx_gd.has(vid_k):
+					var si_h: int = int(vid_to_sidx_gd[vid_k])
+					var p_base_h: int = si_h * n_goods
+					var pnz_h: Array = prod_nz[si_h]
+					if prod_used[si_h] == 0:
+						prod_used[si_h] = 1
+						var s_own_base_h: int = pidx_h * n_goods
+						for ogi_v in new_nz[pidx_h] as Array:
+							var ogi: int = int(ogi_v)
+							var ogv: float = own_flat[s_own_base_h + ogi]
+							if ogv != 0.0:
+								prod_flat[p_base_h + ogi] = ogv
+								pnz_h.append(ogi)
+					else:
+						var p_slot_h: int = p_base_h + gi_h
+						if prod_flat[p_slot_h] == 0.0 and not pnz_h.has(gi_h):
+							pnz_h.append(gi_h)
+						prod_flat[p_slot_h] += h_add
 		own_nz = new_nz
 	var skip_pv_dict: bool = lazy_pv and use_flat
 	if skip_pv_dict:

@@ -7,1807 +7,2108 @@
       "name": "Âm Dương Đạo",
       "title": "Lưỡng Nghi",
       "gloss": "Âm Dương — Lưỡng Nghi",
-      "summary": "Cân bằng đòn Hàn/Hỗn Độn và Hỏa/Quang, nhịp luân chuyển nhật nguyệt và cộng hưởng chồng tầng Bỏng–Băng."
+      "summary": "Cân bằng đòn Hàn/Hỗn Độn và Hỏa/Quang, nhịp luân chuyển nhật nguyệt và cộng hưởng chồng tầng Bỏng–Băng.",
+      "dao_quote": "“Cực hàn sinh ấm, cực dương tàng âm. Nắm trọn lưỡng nghi thì vòng xoay chẳng bao giờ ngưng trệ.”"
     },
     "bang": {
       "name": "Băng Đạo",
       "title": "Băng Tâm",
       "gloss": "Băng — Băng Tâm",
-      "summary": "Tầng Băng gây bất lợi làm tăng tiêu hao linh lực, hộ thuẫn Băng Xuyên nhiều lớp, Đông Kết làm chậm thời gian xuất chiêu và bùng nổ sát thương Hàn."
+      "summary": "Tầng Băng gây bất lợi làm tăng tiêu hao linh lực, hộ thuẫn Băng Xuyên nhiều lớp, Đông Kết làm chậm thời gian xuất chiêu và bùng nổ sát thương Hàn.",
+      "dao_quote": "“Khi tâm cảnh đóng băng trong suốt hơn ngọc đông, mọi cuồng nhiệt hồng trần đều chẳng thể làm rạn mũi kiếm.”"
     },
     "cam": {
       "name": "Cầm Đạo",
       "title": "Thiên Lại",
       "gloss": "Âm Nhạc — Thiên Lại",
-      "summary": "Chuỗi Cộng Hưởng, nhịp điệu Cầm kết hợp Lực và Thần Hồn, Chiến Cổ tăng tốc linh thú, khúc Tiêu trấn tĩnh và Vô Thanh khóa chiêu theo nhịp."
+      "summary": "Chuỗi Cộng Hưởng, nhịp điệu Cầm kết hợp Lực và Thần Hồn, Chiến Cổ tăng tốc linh thú, khúc Tiêu trấn tĩnh và Vô Thanh khóa chiêu theo nhịp.",
+      "dao_quote": "“Bảy dây đàn ứng hòa gió ngàn khe núi: một tiếng lắng lòng người, tiếng kế tiếp đủ làm gãy binh khí.”"
     },
     "can_khon": {
       "name": "Càn Khôn Đạo",
       "title": "Tụ Lý Càn Khôn",
       "gloss": "Không Gian — Tụ Lý Càn Khôn",
-      "summary": "Thuấn di không gian, khe nứt Lực phá hộ thuẫn, nạp vật trong tay áo, súc địa thành thốn và phong ấn quyết đấu."
+      "summary": "Thuấn di không gian, khe nứt Lực phá hộ thuẫn, nạp vật trong tay áo, súc địa thành thốn và phong ấn quyết đấu.",
+      "dao_quote": "“Gấp vạn dặm sơn hà dưới một bước chân, thu trọn nhật nguyệt càn khôn vào trong ống tay áo rộng.”"
     },
     "dan": {
       "name": "Đan Đạo",
       "title": "Cửu Chuyển",
       "gloss": "Đan Đạo — Cửu Chuyển",
-      "summary": "Đai Đan chiến đấu, linh điền trù phú, ném đan Hàn/Độc/Hỏa, linh thiện bồi bổ và y thuật thanh tẩy bất lợi."
+      "summary": "Đai Đan chiến đấu, linh điền trù phú, ném đan Hàn/Độc/Hỏa, linh thiện bồi bổ và y thuật thanh tẩy bất lợi.",
+      "dao_quote": "“Cửu chuyển hỏa hầu gạn sạch phàm chất thảo mộc, nhóm lên một tia trường sinh từ nắm tro tàn.”"
     },
     "hoa": {
       "name": "Hỏa Đạo",
       "title": "Phần Thiên",
       "gloss": "Hỏa — Phần Thiên",
-      "summary": "Chồng tầng Thiêu Đốt vô hạn, chuyển hóa Dung Nham, Đan Hỏa luyện chế, bộc phát Tro Tàn và Niết Bàn tái sinh."
+      "summary": "Chồng tầng Thiêu Đốt vô hạn, chuyển hóa Dung Nham, Đan Hỏa luyện chế, bộc phát Tro Tàn và Niết Bàn tái sinh.",
+      "dao_quote": "“Một đốm lửa dám thách cả vòm trời khô. Chân hỏa đã bùng thì chẳng cần xin phép ai để cháy.”"
     },
     "hoa_paint": {
       "name": "Họa Đạo",
       "title": "Thi Họa",
       "gloss": "Hội Họa — Thi Họa",
-      "summary": "Mặc thú vẽ từ thần thức, trải tranh sơn thủy trên trận địa, chân dung sao chép chỉ số, chuỗi bút pháp tuần hoàn và thi quyển sống."
+      "summary": "Mặc thú vẽ từ thần thức, trải tranh sơn thủy trên trận địa, chân dung sao chép chỉ số, chuỗi bút pháp tuần hoàn và thi quyển sống.",
+      "dao_quote": "“Ba nét mực dựng nên sơn hà: khi đạo ý tràn ngọn bút, đàn hạc trên giấy tự khắc tung cánh.”"
     },
     "hon": {
       "name": "Hồn Đạo",
       "title": "Nguyên Thần",
       "gloss": "Thần Hồn — Nguyên Thần",
-      "summary": "Thần thức áp đảo, điểm sát thần hồn, hộ thuẫn phản chấn tâm thần, linh bộc và khôi lỗi."
+      "summary": "Thần thức áp đảo, điểm sát thần hồn, hộ thuẫn phản chấn tâm thần, linh bộc và khôi lỗi.",
+      "dao_quote": "“Nhục thân suy cho cùng chỉ là con đò—tôi luyện Nguyên Thần vững mạnh mới vượt sóng ngay cả khi thuyền vỡ.”"
     },
     "hon_don": {
       "name": "Hỗn Độn Đạo",
       "title": "Hồng Mông",
       "gloss": "Hỗn Độn — Hồng Mông",
-      "summary": "Sát thương Hỗn Độn xuyên hộ thuẫn, chiêu thức Vô Hình hưởng đủ mọi hệ, Xâm Thực bào mòn kháng tính và hợp nhất tầng Hỗn Độn."
+      "summary": "Sát thương Hỗn Độn xuyên hộ thuẫn, chiêu thức Vô Hình hưởng đủ mọi hệ, Xâm Thực bào mòn kháng tính và hợp nhất tầng Hỗn Độn.",
+      "dao_quote": "“Trước khi thiên địa phân khai, ngũ hành vốn hòa làm một màn hồng mông. Quy về cội nguồn thì vạn pháp đều thuận.”"
     },
     "kiem": {
       "name": "Kiếm Đạo",
       "title": "Kiếm Tâm Thông Minh",
       "gloss": "Kiếm Đạo — Kiếm Tâm Thông Minh",
-      "summary": "Kiếm chiêu tinh chuẩn, phi kiếm ngự không, hàn thiết sắc bén, kiếm cốt hộ thân và kiếm ý bất động."
+      "summary": "Kiếm chiêu tinh chuẩn, phi kiếm ngự không, hàn thiết sắc bén, kiếm cốt hộ thân và kiếm ý bất động.",
+      "dao_quote": "“Kiếm tâm thông minh chém đứt do dự ngay trước khi lưỡi thép rời khỏi vỏ.”"
     },
     "kim": {
       "name": "Kim Đạo",
       "title": "Bách Luyện",
       "gloss": "Kim — Bách Luyện",
-      "summary": "Xuyên giáp vật lý tinh luyện, nhục thân thiết châm, cộng hưởng pháp bảo rèn đúc và tích tầng Kim Phong."
+      "summary": "Xuyên giáp vật lý tinh luyện, nhục thân thiết châm, cộng hưởng pháp bảo rèn đúc và tích tầng Kim Phong.",
+      "dao_quote": "“Trăm búa rèn sắt để gạn sạch tạp chất, đến cuối cùng chỉ còn lại phong mang bất khuất.”"
     },
     "ky_craft": {
       "name": "Kỹ Đạo",
       "title": "Thiên Công",
       "gloss": "Luyện Khí Tạo Vật — Thiên Công",
-      "summary": "Pháp bảo tự rèn vượt trội, tinh thông chu sa vẽ phù, chế tác khôi lỗi, bày trận cấp tốc và lấy linh thạch làm nhiên liệu."
+      "summary": "Pháp bảo tự rèn vượt trội, tinh thông chu sa vẽ phù, chế tác khôi lỗi, bày trận cấp tốc và lấy linh thạch làm nhiên liệu.",
+      "dao_quote": "“Thiên địa sinh khoáng giữa lòng tối—nhát búa thiên công hoàn thiện điều trời đất còn dang dở.”"
     },
     "loi": {
       "name": "Lôi Đạo",
       "title": "Cửu Thiên Lôi",
       "gloss": "Lôi — Cửu Thiên Lôi",
-      "summary": "Bão bạo kích tốc độ cao, tự dẫn thiên lôi, Lôi Thể tôi luyện và thanh tẩy tà uế."
+      "summary": "Bão bạo kích tốc độ cao, tự dẫn thiên lôi, Lôi Thể tôi luyện và thanh tẩy tà uế.",
+      "dao_quote": "“Trời cao ít cất lời, song khi Cửu Thiên Lôi giáng xuống, chẳng hộ trận nào dám giả điếc.”"
     },
     "moc": {
       "name": "Mộc Đạo",
       "title": "Khô Vinh",
       "gloss": "Mộc — Khô Vinh",
-      "summary": "Hồi phục sinh trưởng cùng chồng tầng Độc, gai nhọn phản thương, linh thú rừng sâu và bộc phát Nở Hoa."
+      "summary": "Hồi phục sinh trưởng cùng chồng tầng Độc, gai nhọn phản thương, linh thú rừng sâu và bộc phát Nở Hoa.",
+      "dao_quote": "“Tàn trong sương giá, tách đá giữa mùa xuân—thứ biết thuận sinh cơ sẽ sống lâu hơn cả vách núi.”"
     },
     "nghich": {
       "name": "Nghịch Đạo",
       "title": "Nghịch Thiên Cải Mệnh",
       "gloss": "Nghịch Thiên — Nghịch Thiên Cải Mệnh",
-      "summary": "Sức mạnh bùng nổ khi nghịch cảnh hay vượt cấp đối đầu cường giả, giới hạn sát thương đơn kích và đảo ngược số mệnh."
+      "summary": "Sức mạnh bùng nổ khi nghịch cảnh hay vượt cấp đối đầu cường giả, giới hạn sát thương đơn kích và đảo ngược số mệnh.",
+      "dao_quote": "“Trời viết số mệnh ngươi bằng mực nhạt—cứ giật lấy bút, lội ngược dòng mà gạch xóa tờ phán quyết ấy.”"
     },
     "nhan_qua": {
       "name": "Nhân Quả Đạo",
       "title": "Gieo Nhân Gặt Quả",
       "gloss": "Nhân Quả — Gieo Nhân Gặt Quả",
-      "summary": "Tích Nghiệp bùng phát sát thương Hỗn Độn, Mượn Lực ứng trước uy lực rồi hoàn trả, Báo Ứng phản đòn, gieo thiện nhân và Đoạn thanh tẩy."
+      "summary": "Tích Nghiệp bùng phát sát thương Hỗn Độn, Mượn Lực ứng trước uy lực rồi hoàn trả, Báo Ứng phản đòn, gieo thiện nhân và Đoạn thanh tẩy.",
+      "dao_quote": "“Mỗi nhân duyên gieo lúc trẻ đều kết quả đúng mùa; ngay cả Nguyên Anh cũng khó tránh mùa gặt của chính mình.”"
     },
     "tho": {
       "name": "Thổ Đạo",
       "title": "Bất Động Sơn",
       "gloss": "Thổ — Bất Động Sơn",
-      "summary": "Trọng lực quy đổi từ khí huyết, sơn nhạc đỡ đòn, địa chấn trì hoãn nhịp địch, tầng Trần Tường và Căn Cơ Thâm Hậu."
+      "summary": "Trọng lực quy đổi từ khí huyết, sơn nhạc đỡ đòn, địa chấn trì hoãn nhịp địch, tầng Trần Tường và Căn Cơ Thâm Hậu.",
+      "dao_quote": "“Mặc cuồng phong gào thét, sông lớn đổi dòng; ngọn núi trường tồn chỉ nhờ một chữ bất động.”"
     },
     "thoi": {
       "name": "Thời Đạo",
       "title": "Quang Âm",
       "gloss": "Thời Gian — Quang Âm",
-      "summary": "Thúc chín linh thảo, kéo dài thọ nguyên, gia tốc thi triển, Trì Hoãn Thời Gian và Nghịch Chuyển chiến cuộc."
+      "summary": "Thúc chín linh thảo, kéo dài thọ nguyên, gia tốc thi triển, Trì Hoãn Thời Gian và Nghịch Chuyển chiến cuộc.",
+      "dao_quote": "“Triều đại đổi thay, thương hải hóa tang điền; chỉ kẻ đồng hành cùng quang âm mới vượt qua năm tháng.”"
     },
     "thu": {
       "name": "Thú Đạo",
       "title": "Bách Thú",
       "gloss": "Ngự Thú — Bách Thú",
-      "summary": "Nâng trần chia sẻ uy lực linh thú, cộng hưởng Bầy Đàn tại động phủ, Dã Hình hóa thú, khế ước trọn đời và săn bắt yêu thú."
+      "summary": "Nâng trần chia sẻ uy lực linh thú, cộng hưởng Bầy Đàn tại động phủ, Dã Hình hóa thú, khế ước trọn đời và săn bắt yêu thú.",
+      "dao_quote": "“Chớ chỉ dùng roi vọt sai khiến linh thú—hãy đồng hành cùng nanh vuốt cho đến khi huyết mạch hoang dã tự ứng lời gọi.”"
     },
     "thu_keep": {
       "name": "Thủ Đạo",
       "title": "Thủ Hộ",
       "gloss": "Thủ Hộ — Người Gìn Giữ",
-      "summary": "Hộ thuẫn Thuẫn Tường gia cường lẫn nhau, bảo hộ cứ điểm vững chãi, Phản Thủ chặn đứng đòn đánh và Canh Giữ tự hồi hộ thuẫn."
+      "summary": "Hộ thuẫn Thuẫn Tường gia cường lẫn nhau, bảo hộ cứ điểm vững chãi, Phản Thủ chặn đứng đòn đánh và Canh Giữ tự hồi hộ thuẫn.",
+      "dao_quote": "“Ai cũng có thể vung đao trong cơn giận; chỉ bậc kiên nhẫn như núi mới giữ vững cửa ải tới lúc bình minh.”"
     },
     "thuy": {
       "name": "Thủy Đạo",
       "title": "Nhược Thủy",
       "gloss": "Thủy — Nhược Thủy",
-      "summary": "Linh lực thâm hậu, liên hoàn chiêu thức, sóng triều 12 giây, mưa mùa trị thương và tốc hành đường thủy."
+      "summary": "Linh lực thâm hậu, liên hoàn chiêu thức, sóng triều 12 giây, mưa mùa trị thương và tốc hành đường thủy.",
+      "dao_quote": "“Nước chẳng tranh cao thấp, nhưng mài mòn núi sắt và gom cả trăm khe về một biển sâu.”"
     },
     "tieu_dao": {
       "name": "Tiêu Dao Đạo",
       "title": "Tiêu Dao Du",
       "gloss": "Tiêu Dao — Tiêu Dao Du",
-      "summary": "Giao thương khắp các tông môn không cần nhập môn, ngự mây du hành, cơ duyên trên đường, tự tiêu tâm ma và thoát thân không thể cản."
+      "summary": "Giao thương khắp các tông môn không cần nhập môn, ngự mây du hành, cơ duyên trên đường, tự tiêu tâm ma và thoát thân không thể cản.",
+      "dao_quote": "“Chẳng giữ điện đường, không nghe chuông gọi—cứ cưỡi mây cao nơi cơ duyên kỳ ngộ chờ dọc những lối không tên.”"
     },
     "tran_array": {
       "name": "Trận Đạo",
       "title": "Phong Thủy",
       "gloss": "Trận Pháp — Phong Thủy",
-      "summary": "Liên Trận song hành, dẫn linh mạch chiến đấu, Phù Trận phóng phù liên hoàn, Hộ Trận bảo lưu linh lực và giữ vững động phủ."
+      "summary": "Liên Trận song hành, dẫn linh mạch chiến đấu, Phù Trận phóng phù liên hoàn, Hộ Trận bảo lưu linh lực và giữ vững động phủ.",
+      "dao_quote": "“Mượn gió, mượn nước, mượn địa mạch dưới chân—đại trận sư xuất thủ là lấy cả ngọn núi làm binh khí.”"
     },
     "vo_vi": {
       "name": "Vô Vi Đạo",
       "title": "Vô Vi Nhi Trị",
       "gloss": "Vô Vi — Vô Vi Nhi Trị",
-      "summary": "Tích tầng Tĩnh khi chưa xuất chiêu, khuếch đại sát thương ngoài chiêu thức, Thuận Thế Hoàn Lực, nhu năng khắc cương và miễn nhiễm phản đòn."
+      "summary": "Tích tầng Tĩnh khi chưa xuất chiêu, khuếch đại sát thương ngoài chiêu thức, Thuận Thế Hoàn Lực, nhu năng khắc cương và miễn nhiễm phản đòn.",
+      "dao_quote": "“Thuận thế mà chẳng cưỡng cầu, thì vạn sự dưới gầm trời tự khắc viên thành.”"
     },
     "am": {
       "name": "Ám Đạo",
       "title": "Dạ Hành",
       "gloss": "Ám — Dạ Hành",
-      "summary": "Ám sát bạo kích phủ đầu, bóng tối Hỗn Độn làm mù đối thủ, uy lực Đêm Sâu tăng dần theo thời gian và Ảnh Bộ thoát thân phục kích."
+      "summary": "Ám sát bạo kích phủ đầu, bóng tối Hỗn Độn làm mù đối thủ, uy lực Đêm Sâu tăng dần theo thời gian và Ảnh Bộ thoát thân phục kích.",
+      "dao_quote": "“Bóng đêm chẳng ra tay vì oán hận—nó chỉ lặng lẽ đợi nơi ánh đèn quên soi tới.”"
     },
     "an": {
       "name": "Ấn Đạo",
       "title": "Pháp Ấn",
       "gloss": "Ấn — Pháp Ấn",
-      "summary": "Đóng Ấn Ký rồi kích nổ bằng Thiên Ấn, phong ấn kinh mạch theo nhịp, liên hoàn Khoái Ấn và hộ thuẫn Hộ Ấn phản dấu."
+      "summary": "Đóng Ấn Ký rồi kích nổ bằng Thiên Ấn, phong ấn kinh mạch theo nhịp, liên hoàn Khoái Ấn và hộ thuẫn Hộ Ấn phản dấu.",
+      "dao_quote": "“Ấn một đạo pháp ấn xuống hư không, sức nặng của cả thiên địa liền giáng theo lòng bàn tay.”"
     },
     "bi_ngan": {
       "name": "Bỉ Ngạn Đạo",
       "title": "Bỉ Ngạn Hoa Khai",
       "gloss": "Bờ Bên Kia — Bỉ Ngạn Hoa Nở",
-      "summary": "Hoa bỉ ngạn Hỏa và Hỗn Độn, Hồng Hoa tích cánh theo sinh lực đã mất, Vong Xuyên khóa chiêu và Độ Bỉ Ngạn thoát hiểm chắc chắn."
+      "summary": "Hoa bỉ ngạn Hỏa và Hỗn Độn, Hồng Hoa tích cánh theo sinh lực đã mất, Vong Xuyên khóa chiêu và Độ Bỉ Ngạn thoát hiểm chắc chắn.",
+      "dao_quote": "“Cánh hoa đỏ nở nơi lá với cành chẳng bao giờ gặp—vượt dòng Vong Xuyên mà bỏ lại hối tiếc bên bờ.”"
     },
     "bo_de": {
       "name": "Bồ Đề Đạo",
       "title": "Bồ Đề Bản Vô Thụ",
       "gloss": "Bồ Đề — Bồ Đề Bản Vô Thụ",
-      "summary": "Tích lũy công đức hóa thành Nghiệp Thuẫn và Kim Thân, hồi phục tràn chuyển hóa hộ thuẫn Từ Bi, hành thiện tích phúc và Quang trừ tà ma."
+      "summary": "Tích lũy công đức hóa thành Nghiệp Thuẫn và Kim Thân, hồi phục tràn chuyển hóa hộ thuẫn Từ Bi, hành thiện tích phúc và Quang trừ tà ma.",
+      "dao_quote": "“Bồ đề vốn chẳng phải cội cây cắm rễ hồng trần—cứ hành thiện lặng lẽ, kim quang từ bi tự khắc hộ thân.”"
     },
     "chuong": {
       "name": "Chưởng Đạo",
       "title": "Thiên Thủ",
       "gloss": "Chưởng Pháp — Ngàn Tay",
-      "summary": "Nội Thương xuyên hộ thuẫn bùng nổ theo chu kỳ, Chưởng Phong tích tốc độ, Trọng Chưởng xuyên đỡ đòn và Liệt Hỏa Chưởng tăng tốc theo Thiêu Đốt."
+      "summary": "Nội Thương xuyên hộ thuẫn bùng nổ theo chu kỳ, Chưởng Phong tích tốc độ, Trọng Chưởng xuyên đỡ đòn và Liệt Hỏa Chưởng tăng tốc theo Thiêu Đốt.",
+      "dao_quote": "“Bàn tay mở rộng chẳng giấu binh khí, nhưng ám kình lặng lẽ vẫn xuyên qua giáp đồng làm chấn động tận tủy.”"
     },
     "co": {
       "name": "Cô Đạo",
       "title": "Thiên Sát Cô Tinh",
       "gloss": "Cô Độc — Sao Lẻ Độc Hành",
-      "summary": "Sức mạnh từ bước đi đơn độc: không linh thú, không tông môn, một thanh Cô Kiếm duy nhất và Lãnh Tâm miễn nhiễm tâm ma."
+      "summary": "Sức mạnh từ bước đi đơn độc: không linh thú, không tông môn, một thanh Cô Kiếm duy nhất và Lãnh Tâm miễn nhiễm tâm ma.",
+      "dao_quote": "“Bước dưới sao lẻ chẳng cờ chẳng bạn. Kẻ không vướng bận điều chi cũng chẳng để lộ sườn mềm cho ai đánh.”"
     },
     "cot": {
       "name": "Cốt Đạo",
       "title": "Bạch Cốt",
       "gloss": "Cốt — Bạch Cốt",
-      "summary": "Hộ thân Cốt Phiến tách mảnh tự mọc lại, Cốt Thương đổi khí huyết lấy sát thương Vật lý, Tủy Tuyền hồi phục, Cốt Nô gánh đòn và Sọ Hộ chống Thần Hồn."
+      "summary": "Hộ thân Cốt Phiến tách mảnh tự mọc lại, Cốt Thương đổi khí huyết lấy sát thương Vật lý, Tủy Tuyền hồi phục, Cốt Nô gánh đòn và Sọ Hộ chống Thần Hồn.",
+      "dao_quote": "“Máu thịt úa tàn qua một mùa thu, riêng bạch cốt trường tồn dưới tuyết giá rồi đứng dậy sắc hơn thép tôi.”"
     },
     "dai": {
       "name": "Đại Đạo",
       "title": "Đại Đạo Chí Giản",
       "gloss": "Đại Đạo — Đại Đạo Chí Giản",
-      "summary": "Uy lực từ ô chiêu trống, Nhất Chiêu Nhất Hộ tinh giản, Xả Bỏ thừa thãi, Quy Chân xuyên giảm thương và Vô Chiêu đánh thường hóa thành tất cả."
+      "summary": "Uy lực từ ô chiêu trống, Nhất Chiêu Nhất Hộ tinh giản, Xả Bỏ thừa thãi, Quy Chân xuyên giảm thương và Vô Chiêu đánh thường hóa thành tất cả.",
+      "dao_quote": "“Gột bỏ mọi chiêu trò cầu kỳ đến khi chỉ còn một nét chân chất—Đại Đạo chí giản chẳng cần trang sức.”"
     },
     "dao_arm": {
       "name": "Đao Đạo",
       "title": "Cuồng Đao",
       "gloss": "Đao — Cuồng Đao",
-      "summary": "Tích Cuồng Ý theo đà chém, Hoành Tảo phá mọi hộ thuẫn, Huyết Đao trả máu hồi sinh từ Chảy Máu và Hồi Đao phản kích khi đỡ đòn."
+      "summary": "Tích Cuồng Ý theo đà chém, Hoành Tảo phá mọi hộ thuẫn, Huyết Đao trả máu hồi sinh từ Chảy Máu và Hồi Đao phản kích khi đỡ đòn.",
+      "dao_quote": "“Cần chi vẽ mười vòng hoa mỹ khi một nhát cuồng đao đủ chẻ đôi cơn bão?”"
     },
     "diet": {
       "name": "Diệt Đạo",
       "title": "Tịch Diệt",
       "gloss": "Diệt — Tịch Diệt",
-      "summary": "Phá Vạn Giáp bào mòn kháng đa hệ, Diệt Tuyệt sát thương Hỗn Độn theo máu đã mất, Sụp Đổ vỡ liên hoàn hộ thuẫn và Tai Kiếp đổi máu lấy uy lực."
+      "summary": "Phá Vạn Giáp bào mòn kháng đa hệ, Diệt Tuyệt sát thương Hỗn Độn theo máu đã mất, Sụp Đổ vỡ liên hoàn hộ thuẫn và Tai Kiếp đổi máu lấy uy lực.",
+      "dao_quote": "“Tịch diệt chẳng mang oán hận—nó chỉ lột bỏ mọi hình hài cho đến khi cõi lặng nuốt cả nắm tro tàn.”"
     },
     "dieu": {
       "name": "Điếu Đạo",
       "title": "Hàn Giang Độc Điếu",
       "gloss": "Câu cá — Hàn Giang Độc Điếu",
-      "summary": "Thả Câu tích trọng lượng chờ thời điểm giật cần, Cắn Câu bẫy nhịp mở đầu, cơ duyên sông nước, Mắc Câu khóa chân và tĩnh dưỡng bên hồ."
+      "summary": "Thả Câu tích trọng lượng chờ thời điểm giật cần, Cắn Câu bẫy nhịp mở đầu, cơ duyên sông nước, Mắc Câu khóa chân và tĩnh dưỡng bên hồ.",
+      "dao_quote": "“Ngồi giữa tuyết rơi cùng cần trúc bất động—cả khúc hàn giang chỉ đợi một nhịp giật điềm tĩnh.”"
     },
     "doc": {
       "name": "Độc Đạo",
       "title": "Vạn Độc",
       "gloss": "Độc — Vạn Độc",
-      "summary": "Nọc Độc khó thanh tẩy, luyện Đan Độc và tẩm độc vũ khí, nuôi Cổ trùng gieo độc, Ôn Dịch phản hồi khi bị giải và lấy độc công độc."
+      "summary": "Nọc Độc khó thanh tẩy, luyện Đan Độc và tẩm độc vũ khí, nuôi Cổ trùng gieo độc, Ôn Dịch phản hồi khi bị giải và lấy độc công độc.",
+      "dao_quote": "“Một giọt độc lặng lẽ chẳng cần sấm rền. Nuốt vào không hay biết thì vạn phương linh dược cũng đến muộn.”"
     },
     "dong_tinh": {
       "name": "Động Tĩnh Đạo",
       "title": "Tĩnh Như Xử Nữ, Động Như Thoát Thố",
       "gloss": "Động Tĩnh — Tĩnh Như Xử Nữ, Động Như Thoát Thố",
-      "summary": "Chuyển hóa hai thế Động và Tĩnh theo điều kiện đặt trước, tích lực trong Tĩnh bùng nổ khi Động và phát huy đòn đánh thường bất động."
+      "summary": "Chuyển hóa hai thế Động và Tĩnh theo điều kiện đặt trước, tích lực trong Tĩnh bùng nổ khi Động và phát huy đòn đánh thường bất động.",
+      "dao_quote": "“Tĩnh lặng tựa xử nữ sau khung cửa khép, rồi vụt phóng đi nhanh hơn thỏ rừng thoát khỏi bụi rậm.”"
     },
     "han": {
       "name": "Hận Đạo",
       "title": "Hận Hải Nan Điền",
       "gloss": "Hận — Hận Hải Nan Điền",
-      "summary": "Truy sát Túc Địch ghi trong sổ thù, khuếch đại Báo Thù theo thương tích đã chịu, lập Huyết Thệ đoạt mạng và chuyển tâm ma thành linh lực."
+      "summary": "Truy sát Túc Địch ghi trong sổ thù, khuếch đại Báo Thù theo thương tích đã chịu, lập Huyết Thệ đoạt mạng và chuyển tâm ma thành linh lực.",
+      "dao_quote": "“Biển sâu có cạn, huyết thệ vẫn chẳng nguội—khắc tên kẻ thù tận xương tủy mà chờ ngày thanh toán.”"
     },
     "hiep": {
       "name": "Hiệp Đạo",
       "title": "Hiệp Cốt",
       "gloss": "Hiệp — Hiệp Cốt",
-      "summary": "Quyết Đấu công bằng khóa đan phù, bảo vệ kẻ yếu hành hiệp trượng nghĩa, du hành tích lũy chiến tích và dùng danh tiếng áp đảo khí thế."
+      "summary": "Quyết Đấu công bằng khóa đan phù, bảo vệ kẻ yếu hành hiệp trượng nghĩa, du hành tích lũy chiến tích và dùng danh tiếng áp đảo khí thế.",
+      "dao_quote": "“Giữ một lời hứa, hộ một con đường, tuốt kiếm khi kẻ mạnh ức hiếp kẻ yếu—ấy mới là hiệp cốt.”"
     },
     "hieu": {
       "name": "Hiếu Đạo",
       "title": "Ẩm Thủy Tư Nguyên",
       "gloss": "Hiếu — Ẩm Thủy Tư Nguyên",
-      "summary": "Phúc ấm tổ tiên theo mùa, gia phong lập nền, trung thành tông môn, kế thừa công pháp từ sư phụ và báo ân tích lũy sức mạnh bền lâu."
+      "summary": "Phúc ấm tổ tiên theo mùa, gia phong lập nền, trung thành tông môn, kế thừa công pháp từ sư phụ và báo ân tích lũy sức mạnh bền lâu.",
+      "dao_quote": "“Uống ngụm nước mát nhớ người đào giếng đá—cội nguồn còn giữ hương khói thì gia tộc chẳng bao giờ đơn độc.”"
     },
     "hoa_change": {
       "name": "Hóa Đạo",
       "title": "Vạn Hóa",
       "gloss": "Hóa — Vạn Hóa",
-      "summary": "Biến chuyển Hình thái theo điều kiện giữa trận: Thú Hình nhanh mạnh, Cự Hình máu dày, Tiểu Hình né tránh và Nguyên Tố Hình đồng hóa linh căn."
+      "summary": "Biến chuyển Hình thái theo điều kiện giữa trận: Thú Hình nhanh mạnh, Cự Hình máu dày, Tiểu Hình né tránh và Nguyên Tố Hình đồng hóa linh căn.",
+      "dao_quote": "“Bám víu một hình hài ắt sớm vừa chiếc lồng—hóa thân vào vạn tượng thì chẳng gông cùm nào khóa nổi.”"
     },
     "hoa_lac": {
       "name": "Hoa Đạo",
       "title": "Lạc Hoa",
       "gloss": "Hoa Rơi — Lạc Hoa Hữu Ý",
-      "summary": "Mưa cánh Hoa Vũ kích hoạt đa đòn, chuyển nhịp Hữu Ý và Lưu Thủy Vô Tình, Tàn Hoa chuyển tầng phai thành uy lực và Dư Hương kéo dài."
+      "summary": "Mưa cánh Hoa Vũ kích hoạt đa đòn, chuyển nhịp Hữu Ý và Lưu Thủy Vô Tình, Tàn Hoa chuyển tầng phai thành uy lực và Dư Hương kéo dài.",
+      "dao_quote": "“Hoa rơi hữu ý dẫu nước chảy vô tình—cánh mỏng đáp xuống nhẹ tênh, nhưng dư hương lại ở lại lâu hơn tất cả.”"
     },
     "hoang": {
       "name": "Hoàng Đạo",
       "title": "Nhân Hoàng",
       "gloss": "Đế Vương — Nhân Hoàng Tại Thế",
-      "summary": "Đế Uy áp chế kẻ kém danh vọng, Thánh Chỉ mở trận trói nhịp, Quốc Khố sinh lợi, Thu Cống khắp vùng và Long Ỷ hộ vệ động phủ."
+      "summary": "Đế Uy áp chế kẻ kém danh vọng, Thánh Chỉ mở trận trói nhịp, Quốc Khố sinh lợi, Thu Cống khắp vùng và Long Ỷ hộ vệ động phủ.",
+      "dao_quote": "“Một đạo sắc lệnh nặng hơn vạn thanh trường kiếm khi thiên địa cùng quy về một cán cân.”"
     },
     "hoang_tuyen": {
       "name": "Hoàng Tuyền Đạo",
       "title": "Hoàng Tuyền Lộ",
       "gloss": "Hoàng Tuyền — Đường Xuống Hoàng Tuyền",
-      "summary": "Hạ Tuyền đánh đổi khí huyết lấy uy lực, Di Ngôn xuất chiêu bằng máu, Dẫn Hồn Đăng tích hồn lực và Âm Thủy kết hợp Băng cùng Độc."
+      "summary": "Hạ Tuyền đánh đổi khí huyết lấy uy lực, Di Ngôn xuất chiêu bằng máu, Dẫn Hồn Đăng tích hồn lực và Âm Thủy kết hợp Băng cùng Độc.",
+      "dao_quote": "“Cầm đèn bước một bước xuống đường Hoàng Tuyền. Kẻ dám mặc cả cùng cõi chết chẳng còn sợ cái giá hồng trần.”"
     },
     "hong_tran": {
       "name": "Hồng Trần Đạo",
       "title": "Vạn Trượng Hồng Trần",
       "gloss": "Hồng Trần — Vạn Trượng Hồng Trần",
-      "summary": "Lấy linh thạch đổi uy lực trước trận, duyên phận phàm nhân bảo hộ khí huyết, ngộ đạo từ thất khổ và Phàm Tâm tĩnh hóa tâm ma nơi thị thành."
+      "summary": "Lấy linh thạch đổi uy lực trước trận, duyên phận phàm nhân bảo hộ khí huyết, ngộ đạo từ thất khổ và Phàm Tâm tĩnh hóa tâm ma nơi thị thành.",
+      "dao_quote": "“Trốn chợ đông lên núi vắng làm gì? Vạn trượng hồng trần tôi luyện đạo tâm bền chắc hơn cả vách đá cô quạnh.”"
     },
     "hu_thuc": {
       "name": "Hư Thực Đạo",
       "title": "Hư Hư Thực Thực",
       "gloss": "Hư Thực — Hư Hư Thực Thực",
-      "summary": "Hư Chiêu ít hao mòn câu phản đòn và bào hộ thuẫn, dồn lực vào Thực Kích, phân thân Tàn Ảnh né tránh, Tàng Phong giấu thực lực và hư hóa thực."
+      "summary": "Hư Chiêu ít hao mòn câu phản đòn và bào hộ thuẫn, dồn lực vào Thực Kích, phân thân Tàn Ảnh né tránh, Tàng Phong giấu thực lực và hư hóa thực.",
+      "dao_quote": "“Giơ tay không hư chiêu cho đến lúc địch chớp mắt, rồi để đòn rỗng chợt giáng nặng tựa khối sắt lạnh.”"
     },
     "huyen": {
       "name": "Huyễn Đạo",
       "title": "Kính Hoa Thủy Nguyệt",
       "gloss": "Huyễn — Kính Hoa Thủy Nguyệt",
-      "summary": "Ảo Ảnh né tránh theo thần thức, Kính Phản phản chiếu chiêu thức, Gieo Tâm Ma, Bụi Trần làm mù và Thủy Trung Nguyệt dùng thế thân gánh đòn lớn."
+      "summary": "Ảo Ảnh né tránh theo thần thức, Kính Phản phản chiếu chiêu thức, Gieo Tâm Ma, Bụi Trần làm mù và Thủy Trung Nguyệt dùng thế thân gánh đòn lớn.",
+      "dao_quote": "“Hái hoa trong gương hay vớt trăng đáy nước—khi tay áo ngươi còn chưa kịp khô, đòn thật đã rơi xuống.”"
     },
     "huyet": {
       "name": "Huyết Đạo",
       "title": "Huyết Hải",
       "gloss": "Huyết — Huyết Hải",
-      "summary": "Huyết Giá xuất chiêu bằng khí huyết, Băng Huyết phá trần Chảy Máu kiêm hồi phục, Huyết Thuẫn hóa máu đã chi thành giáp và thức tỉnh Huyết Mạch."
+      "summary": "Huyết Giá xuất chiêu bằng khí huyết, Băng Huyết phá trần Chảy Máu kiêm hồi phục, Huyết Thuẫn hóa máu đã chi thành giáp và thức tỉnh Huyết Mạch.",
+      "dao_quote": "“Đổ dòng máu mình mà chẳng chớp mắt—Huyết Hải trả lại gấp mười lần cho từng giọt sinh cơ tự nguyện bỏ ra.”"
     },
     "kiep": {
       "name": "Kiếp Đạo",
       "title": "Độ Kiếp",
       "gloss": "Kiếp Nạn — Vượt Qua Thiên Kiếp",
-      "summary": "Tự Chuốc thử thách trước trận, Hiểm Phá đánh cược đột phá, Vạn Kiếp tích dấu ấn vĩnh viễn và Kiếp Khí chuyển sinh tử thành lực đánh."
+      "summary": "Tự Chuốc thử thách trước trận, Hiểm Phá đánh cược đột phá, Vạn Kiếp tích dấu ấn vĩnh viễn và Kiếp Khí chuyển sinh tử thành lực đánh.",
+      "dao_quote": "“Phàm nhân cầu tránh mây đen—kẻ độ kiếp lại chủ động bước thẳng dưới sấm trời để tôi luyện cốt cách.”"
     },
     "ky_go": {
       "name": "Kỳ Đạo",
       "title": "Nhất Cục Thiên Hạ",
       "gloss": "Cờ Vây — Nhất Cục Thiên Hạ",
-      "summary": "Bố Cục xuất chuỗi khai cuộc chính xác, Ứng Thủ đánh chặn chiêu thức đối thủ, Khí Tử thí chiêu lấy nhịp, thăm dò phản phạt và tính toán tàn cục."
+      "summary": "Bố Cục xuất chuỗi khai cuộc chính xác, Ứng Thủ đánh chặn chiêu thức đối thủ, Khí Tử thí chiêu lấy nhịp, thăm dò phản phạt và tính toán tàn cục.",
+      "dao_quote": "“Mười chín đường ngang dọc thu trọn sơn hà: một quân cờ lặng lẽ đủ xoay chuyển cả thời cuộc.”"
     },
     "lien": {
       "name": "Liên Đạo",
       "title": "Thanh Liên",
       "gloss": "Hoa Sen — Thanh Liên Xuất Bùn",
-      "summary": "Xuất Bùn biến thanh tẩy thành uy lực, Liên Đài kết cánh hộ thuẫn, Liên Tử trữ trị liệu khi nguy cấp và Hương Liên định tâm địch."
+      "summary": "Xuất Bùn biến thanh tẩy thành uy lực, Liên Đài kết cánh hộ thuẫn, Liên Tử trữ trị liệu khi nguy cấp và Hương Liên định tâm địch.",
+      "dao_quote": "“Vươn mình thanh khiết khỏi bùn đen—mỗi giọt nhơ bẩn chỉ càng nuôi hương thanh liên thêm tinh khiết.”"
     },
     "long": {
       "name": "Long Đạo",
       "title": "Chân Long",
       "gloss": "Long — Chân Long",
-      "summary": "Long Huyết chuyển khí huyết thành sát thương, Long Lân tách vảy chống từng hệ, Long Ngâm áp chế khóa chiêu, Long Tàng tích bảo và Hô Phong Hoán Vũ."
+      "summary": "Long Huyết chuyển khí huyết thành sát thương, Long Lân tách vảy chống từng hệ, Long Ngâm áp chế khóa chiêu, Long Tàng tích bảo và Hô Phong Hoán Vũ.",
+      "dao_quote": "“Ẩn mình đáy vực hay cưỡi mây gọi mưa, Chân Long vừa cất tiếng ngâm thì trăm sông đều lặng dòng lắng nghe.”"
     },
     "luan_hoi": {
       "name": "Luân Hồi Đạo",
       "title": "Lục Đạo Luân Hồi",
       "gloss": "Luân Hồi — Lục Đạo Luân Hồi",
-      "summary": "Bánh Xe xoay chuyển Lục Đạo theo nhịp, Tái Sinh từ chối gục ngã để đổi bộ chiêu, Túc Tuệ kế thừa tiền kiếp, Vãng Sinh kết liễu hồn và tầng tuần hoàn."
+      "summary": "Bánh Xe xoay chuyển Lục Đạo theo nhịp, Tái Sinh từ chối gục ngã để đổi bộ chiêu, Túc Tuệ kế thừa tiền kiếp, Vãng Sinh kết liễu hồn và tầng tuần hoàn.",
+      "dao_quote": "“Sáu nan bánh xe xoay chẳng ngơi nghỉ—thứ rơi xuống bên vành này lại thức dậy tươi mới ở nửa vòng bên kia.”"
     },
     "ma": {
       "name": "Ma Đạo",
       "title": "Thiên Ma",
       "gloss": "Ma — Thiên Ma",
-      "summary": "Dùng tâm ma thay linh lực xuất chiêu, Huyết Tế trước trận, Ma Hóa chuyển Hỗn Độn gây bào mòn, Cấm Thuật uy lực cao và Ma Thân hút máu cực mạnh."
+      "summary": "Dùng tâm ma thay linh lực xuất chiêu, Huyết Tế trước trận, Ma Hóa chuyển Hỗn Độn gây bào mòn, Cấm Thuật uy lực cao và Ma Thân hút máu cực mạnh.",
+      "dao_quote": "“Bậc chính đạo sợ hãi khóa kín tâm ma—cứ thẳng tay nuôi nó, cơn đói tăm tối ấy sẽ ngoan ngoãn nghe lệnh.”"
     },
     "menh": {
       "name": "Mệnh Đạo",
       "title": "Thiên Cơ",
       "gloss": "Mệnh — Thiên Cơ",
-      "summary": "Biến tỉ lệ bạo kích và né tránh thành nhịp đếm xác định, khuếch đại khí vận, xem quẻ tránh hung, Bản Mệnh Tinh và nguyền rủa Hung Tinh."
+      "summary": "Biến tỉ lệ bạo kích và né tránh thành nhịp đếm xác định, khuếch đại khí vận, xem quẻ tránh hung, Bản Mệnh Tinh và nguyền rủa Hung Tinh.",
+      "dao_quote": "“Phàm nhân gọi mệnh là viên xúc xắc ngẫu nhiên, nhưng tinh đồ đã tính sẵn từng nhịp từ trước khi nắm tay mở.”"
     },
     "mi": {
       "name": "Mị Đạo",
       "title": "Khuynh Thành",
       "gloss": "Mị — Khuynh Thành",
-      "summary": "Mê Hoặc kiềm chế thần hồn đối thủ, Hồ Hỏa kết hợp Hỏa và Hồn, Nhất Cố Khuynh Thành đoạt tiên cơ, Mị Lực giảm sát thương và thuyết phục hóa địch."
+      "summary": "Mê Hoặc kiềm chế thần hồn đối thủ, Hồ Hỏa kết hợp Hỏa và Hồn, Nhất Cố Khuynh Thành đoạt tiên cơ, Mị Lực giảm sát thương và thuyết phục hóa địch.",
+      "dao_quote": "“Ánh mắt khuynh thành đâu cần cất cao giọng? Lòng người đã hàng phục trước cả khi hộ trận vỡ tan.”"
     },
     "mong": {
       "name": "Mộng Đạo",
       "title": "Hồ Điệp Mộng",
       "gloss": "Mộng — Hồ Điệp Mộng",
-      "summary": "Mở trận bằng 6 giây Nhập Mộng hoàn trả nửa sát thương đã chịu, né tránh Hồ Điệp tích lũy, Mộng Cảnh trận địa, hoán đổi thương tích và Tỉnh Mộng thanh tẩy."
+      "summary": "Mở trận bằng 6 giây Nhập Mộng hoàn trả nửa sát thương đã chịu, né tránh Hồ Điệp tích lũy, Mộng Cảnh trận địa, hoán đổi thương tích và Tỉnh Mộng thanh tẩy.",
+      "dao_quote": "“Người ngủ mơ hóa hồ điệp hay hồ điệp mơ vết chém? Khẽ tỉnh mộng đi, nửa phần thương tích liền hóa hư không.”"
     },
     "ngoc": {
       "name": "Ngọc Đạo",
       "title": "Ngọc Thanh",
       "gloss": "Ngọc — Ngọc Thanh",
-      "summary": "Ngọc Thể chặn cả sát thương Hỗn Độn, uy lực Vô Hà theo độ thuần linh căn, Khúc Xạ tách tia Quang, Ngọc Giản ghi đạo và điêu khắc Ngọc Khí."
+      "summary": "Ngọc Thể chặn cả sát thương Hỗn Độn, uy lực Vô Hà theo độ thuần linh căn, Khúc Xạ tách tia Quang, Ngọc Giản ghi đạo và điêu khắc Ngọc Khí.",
+      "dao_quote": "“Ngọc thanh không tì vết cự tuyệt trọc khí—tôi luyện căn cơ thuần khiết thì ngay cả hỗn độn cũng trượt qua.”"
     },
     "ngu_hanh": {
       "name": "Ngũ Hành Đạo",
       "title": "Ngũ Hành Luân Chuyển",
       "gloss": "Ngũ Hành — Ngũ Hành Luân Chuyển",
-      "summary": "Chuỗi Tương Sinh nối tiếp giảm tiêu hao, Tương Khắc xóa tầng địch, Quân Bình hưởng lợi theo ngũ hành đồng đều, Luân Chuyển đổi hệ chiêu và Hòa Hợp."
+      "summary": "Chuỗi Tương Sinh nối tiếp giảm tiêu hao, Tương Khắc xóa tầng địch, Quân Bình hưởng lợi theo ngũ hành đồng đều, Luân Chuyển đổi hệ chiêu và Hòa Hợp.",
+      "dao_quote": "“Kim sinh thủy, thủy dưỡng mộc—để năm hành nối tay trao lửa cho nhau thì vòng luân chuyển chẳng bao giờ đứt.”"
     },
     "nhan": {
       "name": "Nhẫn Đạo",
       "title": "Nhẫn Nhất Thời, Phong Bình Lãng Tĩnh",
       "gloss": "Nhẫn — Nhẫn Nhất Thời, Phong Bình Lãng Tĩnh",
-      "summary": "Nhẫn Lực tích sát thương chịu đựng thành đòn trả, Kiên Nhẫn càng đánh lâu càng mạnh, Ý Chí Sắt hóa nguyền thành lực và Âm Ỉ tăng hồi phục theo nhịp."
+      "summary": "Nhẫn Lực tích sát thương chịu đựng thành đòn trả, Kiên Nhẫn càng đánh lâu càng mạnh, Ý Chí Sắt hóa nguyền thành lực và Âm Ỉ tăng hồi phục theo nhịp.",
+      "dao_quote": "“Nuốt trọn mũi nhọn, để sóng dữ tự cạn hơi—kẻ nhẫn được một khắc đắng cay sẽ làm chủ mặt biển lặng phía sau.”"
     },
     "nho": {
       "name": "Nho Đạo",
       "title": "Hạo Nhiên",
       "gloss": "Nho — Hạo Nhiên Chính Khí",
-      "summary": "Chính Khí cường hóa Quang và Lực, Thư Pháp khắc chiêu trước trận, Lễ Chiến cường hóa tỉ thí, Học Vô Bờ Bến tăng ngộ tính và Ngôn Linh trì hoãn chiêu địch."
+      "summary": "Chính Khí cường hóa Quang và Lực, Thư Pháp khắc chiêu trước trận, Lễ Chiến cường hóa tỉ thí, Học Vô Bờ Bến tăng ngộ tính và Ngôn Linh trì hoãn chiêu địch.",
+      "dao_quote": "“Nuôi dưỡng hạo nhiên chính khí giữa trời đất; một câu nói đúng lẽ nặng hơn cả đỉnh đồng ngàn cân.”"
     },
     "phan_than": {
       "name": "Phân Thân Đạo",
       "title": "Nhất Khí Hóa Tam",
       "gloss": "Phân Thân — Nhất Khí Hóa Tam",
-      "summary": "Phân Thân sao chép chiêu thức chiến đấu, Kính Ảnh chia nhỏ sát thương nhận vào, Hóa Thân tu luyện tại gia, Đồng Tâm tách khóa hồn và Thiên Thủ thêm ô chiêu."
+      "summary": "Phân Thân sao chép chiêu thức chiến đấu, Kính Ảnh chia nhỏ sát thương nhận vào, Hóa Thân tu luyện tại gia, Đồng Tâm tách khóa hồn và Thiên Thủ thêm ô chiêu.",
+      "dao_quote": "“Sao phải canh giữ mỗi một góc đèo khi một luồng thần thức phân thân đủ trông nom cả ba ngả núi cùng lúc?”"
     },
     "phe": {
       "name": "Phệ Đạo",
       "title": "Thôn Thiên",
       "gloss": "Thôn Phệ — Nuốt Trời",
-      "summary": "Thôn Thiên hút cạn linh lực phá hộ thuẫn, Cơn Đói tích dồn rồi bùng nổ hút huyết, Độc Là Thực hóa đan độc thành lực và Phệ Hồn đoạt thần."
+      "summary": "Thôn Thiên hút cạn linh lực phá hộ thuẫn, Cơn Đói tích dồn rồi bùng nổ hút huyết, Độc Là Thực hóa đan độc thành lực và Phệ Hồn đoạt thần.",
+      "dao_quote": "“Mở rộng miệng tối nuốt trọn hộ trận, kịch độc lẫn tinh quang—với cơn đói thôn thiên, trời đất chẳng thứ gì thừa.”"
     },
     "phong": {
       "name": "Phong Đạo",
       "title": "Thanh Phong",
       "gloss": "Phong — Thanh Phong",
-      "summary": "Quá Hạn biến tốc độ vượt ngưỡng thành sát thương, Diệp Tùy Phong né đòn tích tầng Phong, Thiên Đao Vạn Quả chém chảy máu, Tốc Tức Lôi và thoát thân tức thì."
+      "summary": "Quá Hạn biến tốc độ vượt ngưỡng thành sát thương, Diệp Tùy Phong né đòn tích tầng Phong, Thiên Đao Vạn Quả chém chảy máu, Tốc Tức Lôi và thoát thân tức thì.",
+      "dao_quote": "“Tấm lưới nào trói nổi thanh phong? Khi cành lá vừa lay động, gió đã vượt qua ba thung lũng.”"
     },
     "phong_nguyet": {
       "name": "Phong Nguyệt Đạo",
       "title": "Phong Hoa Tuyết Nguyệt",
       "gloss": "Phong Hoa Tuyết Nguyệt",
-      "summary": "Bộ cộng hưởng Tứ Cảnh, bạo kích hồi máu, chuỗi Phong Tống Hoa luân chuyển tốc độ với hồi phục và Tuyết Lạc tĩnh tâm."
+      "summary": "Bộ cộng hưởng Tứ Cảnh, bạo kích hồi máu, chuỗi Phong Tống Hoa luân chuyển tốc độ với hồi phục và Tuyết Lạc tĩnh tâm.",
+      "dao_quote": "“Gió đưa cánh hoa, tuyết lắng ánh trăng—kẻ thưởng trọn tứ cảnh phong nguyệt xuất chiêu nhẹ tựa hơi thở.”"
     },
     "quang": {
       "name": "Quang Đạo",
       "title": "Quang Minh",
       "gloss": "Quang Minh — Chân Quang Hiển Lộ",
-      "summary": "Duy trì Hiển Lộ trừ kháng, Tịnh Trừ bóc tầng cường hóa, Hào Quang chặn sát thương Hỗn Độn và Thần Hồn, Phán Xét trừng phạt nguyền rủa."
+      "summary": "Duy trì Hiển Lộ trừ kháng, Tịnh Trừ bóc tầng cường hóa, Hào Quang chặn sát thương Hỗn Độn và Thần Hồn, Phán Xét trừng phạt nguyền rủa.",
+      "dao_quote": "“Quang minh chẳng cần che giấu—nơi ánh sáng đứng thẳng, gian tà đã tàn lụi trước cả khi xuất chiêu.”"
     },
     "quy": {
       "name": "Quỷ Đạo",
       "title": "U Minh",
       "gloss": "Quỷ Hồn — Cõi U Minh",
-      "summary": "Quỷ Bộc công kích trực tiếp Thần Hồn, Nhập Xác khiến chiêu địch phản ngược tự thương, Ám Hồn đeo bám, Quỷ Hỏa và Khai Quỷ Môn."
+      "summary": "Quỷ Bộc công kích trực tiếp Thần Hồn, Nhập Xác khiến chiêu địch phản ngược tự thương, Ám Hồn đeo bám, Quỷ Hỏa và Khai Quỷ Môn.",
+      "dao_quote": "“Hé mở cánh quỷ môn lạnh lẽo, lũ khách u minh lập tức ùa ra—đừng bao giờ ngoảnh lưng trước bóng đen biết thì thầm.”"
     },
     "sat": {
       "name": "Sát Đạo",
       "title": "Tu La",
       "gloss": "Sát Lục — Tu La Chi Đạo",
-      "summary": "Trảm Sát kết liễu địch thấp máu, chuỗi thắng Chiến Liên, Lưỡng Bại Câu Thương tăng uy lực theo máu đã mất và Sát Ý áp chế khai trận."
+      "summary": "Trảm Sát kết liễu địch thấp máu, chuỗi thắng Chiến Liên, Lưỡng Bại Câu Thương tăng uy lực theo máu đã mất và Sát Ý áp chế khai trận.",
+      "dao_quote": "“Bước lên đường Tu La với ánh mắt lạnh; lòng mềm là món nợ trả bằng máu, còn do dự chính là tự ký án tử.”"
     },
     "si": {
       "name": "Si Đạo",
       "title": "Si",
       "gloss": "Chấp Niệm — Nhất Niệm Độc Tôn",
-      "summary": "Chuyên chú Nhất Niệm vào một hệ duy nhất, tầng Si Mê tăng dần, lấy tâm ma làm nhiên liệu Si Cuồng và luyện Tuyệt Kỹ để đời."
+      "summary": "Chuyên chú Nhất Niệm vào một hệ duy nhất, tầng Si Mê tăng dần, lấy tâm ma làm nhiên liệu Si Cuồng và luyện Tuyệt Kỹ để đời.",
+      "dao_quote": "“Quên danh tiếng, quên an nguy, quên luôn tên mình—hiến trọn một kiếp cho duy nhất một đạo, trời cao cũng phải nghiêng nghe.”"
     },
     "sinh_tu": {
       "name": "Sinh Tử Đạo",
       "title": "Sinh Diệt",
       "gloss": "Sinh Tử — Sinh Diệt Luân Chuyển",
-      "summary": "Chuyển hóa hồi máu tràn thành sát thương Quang, Khô Thủ khắc chế hồi phục, Hành Ranh vượt cửa tử, Thi Khí và dưỡng thọ Trường Sinh."
+      "summary": "Chuyển hóa hồi máu tràn thành sát thương Quang, Khô Thủ khắc chế hồi phục, Hành Ranh vượt cửa tử, Thi Khí và dưỡng thọ Trường Sinh.",
+      "dao_quote": "“Lá rụng nuôi rễ mùa xuân; sinh diệt vốn chỉ là hai nhịp thở nối liền nhau.”"
     },
     "su": {
       "name": "Sư Đạo",
       "title": "Truyền Đăng",
       "gloss": "Truyền Đạo — Truyền Đăng Kế Hỏa",
-      "summary": "Thu nhận đệ tử trong thiên hạ, Giáo Học Tương Trưởng tăng ngộ tính, khuếch đại chiêu thức đã truyền thụ, chỉ điểm đột phá và lưu truyền di sản."
+      "summary": "Thu nhận đệ tử trong thiên hạ, Giáo Học Tương Trưởng tăng ngộ tính, khuếch đại chiêu thức đã truyền thụ, chỉ điểm đột phá và lưu truyền di sản.",
+      "dao_quote": "“Một ngọn tâm đăng truyền sáng nghìn bấc đèn mà chẳng hề hao tổn nửa phần lửa cũ.”"
     },
     "tam": {
       "name": "Tâm Đạo",
       "title": "Vấn Tâm",
       "gloss": "Tâm Cảnh — Tự Vấn Bản Tâm",
-      "summary": "Chuyển Ma biến tâm ma thành thực lực vĩnh viễn, rèn Đạo Tâm vững vàng, Vấn Tâm trong bế quan, Kiên Định kháng nguyền và Đốn Minh ngộ đạo."
+      "summary": "Chuyển Ma biến tâm ma thành thực lực vĩnh viễn, rèn Đạo Tâm vững vàng, Vấn Tâm trong bế quan, Kiên Định kháng nguyền và Đốn Minh ngộ đạo.",
+      "dao_quote": "“Hãy tự vấn lòng mình trước khi hỏi trời cao; mỗi tâm ma bị nhìn thẳng trong bế quan đều hóa thành nền sắt dưới chân.”"
     },
     "thai_am": {
       "name": "Thái Âm Đạo",
       "title": "Quảng Hàn",
       "gloss": "Thái Âm — Quảng Hàn",
-      "summary": "Chu kỳ Nguyệt Tướng bốn pha biến hóa, Nguyệt Quang kết hợp Hàn và Quang, dẫn Triều Tịch hệ Thủy, Dạ Hoa nở về đêm và Tá Quang mượn tầng đối thủ."
+      "summary": "Chu kỳ Nguyệt Tướng bốn pha biến hóa, Nguyệt Quang kết hợp Hàn và Quang, dẫn Triều Tịch hệ Thủy, Dạ Hoa nở về đêm và Tá Quang mượn tầng đối thủ.",
+      "dao_quote": "“Trăng lạnh Quảng Hàn kéo cả biển lớn mà chẳng chạm mặt sóng, ngự trị triều cường trong tĩnh lặng ánh bạc.”"
     },
     "thai_duong": {
       "name": "Thái Dương Đạo",
       "title": "Kim Ô",
       "gloss": "Thái Dương — Thần Điểu Kim Ô",
-      "summary": "Nhịp ngày Bình Minh — Chính Ngọ — Hoàng Hôn, song hệ Hỏa Quang phối hợp Liệt Nhật và vòng lửa Nhật Miện tự thiêu đốt địch."
+      "summary": "Nhịp ngày Bình Minh — Chính Ngọ — Hoàng Hôn, song hệ Hỏa Quang phối hợp Liệt Nhật và vòng lửa Nhật Miện tự thiêu đốt địch.",
+      "dao_quote": "“Khi Kim Ô vượt khỏi đỉnh đông, mọi bóng tối vay mượn đều phải cúi đầu tan biến.”"
     },
     "than": {
       "name": "Thần Đạo",
       "title": "Hương Hỏa Thành Thần",
       "gloss": "Thần — Hương Hỏa Thành Thần",
-      "summary": "Thu gom Hương Hỏa từ hệ thống miếu thờ, Thắp Hương trước trận tăng mạnh uy lực, Thánh Địa bảo hộ, Thần Uy theo danh vọng và Hiển Linh ứng cầu."
+      "summary": "Thu gom Hương Hỏa từ hệ thống miếu thờ, Thắp Hương trước trận tăng mạnh uy lực, Thánh Địa bảo hộ, Thần Uy theo danh vọng và Hiển Linh ứng cầu.",
+      "dao_quote": "“Vạn lời khấn nhỏ bé bay lên theo làn hương khói; ứng nghiệm lòng người thì chính niềm tin trần thế sẽ lập nên thần vị.”"
     },
     "thau": {
       "name": "Thâu Đạo",
       "title": "Diệu Thủ",
       "gloss": "Thâu Đạo — Diệu Thủ Không Không",
-      "summary": "Thâu Khí đoạt tầng cường hóa, Thâu Thuật sao chép chiêu thức vào ô trống, Khoái Thủ né đòn đầu và Biến Mất thoát thân chắc chắn."
+      "summary": "Thâu Khí đoạt tầng cường hóa, Thâu Thuật sao chép chiêu thức vào ô trống, Khoái Thủ né đòn đầu và Biến Mất thoát thân chắc chắn.",
+      "dao_quote": "“Bàn tay diệu thủ chỉ để lại ống tay áo trống—mượn tuyệt kỹ của địch, nhón luôn hơi khí rồi biến mất trước khi họ kịp nhìn.”"
     },
     "the": {
       "name": "Thể Đạo",
       "title": "Bất Diệt Thể",
       "gloss": "Thể — Bất Diệt Thể",
-      "summary": "Đồng Bì chặn đòn hai lần, Thiết Cốt tự hồi hộ thể, Ngọc Tủy thanh tẩy kịch độc, Cự Nhân hóa khí huyết thành quyền lực và Không Thủ thắng pháp bảo."
+      "summary": "Đồng Bì chặn đòn hai lần, Thiết Cốt tự hồi hộ thể, Ngọc Tủy thanh tẩy kịch độc, Cự Nhân hóa khí huyết thành quyền lực và Không Thủ thắng pháp bảo.",
+      "dao_quote": "“Pháp bảo có ngày vỡ, đan dược có lúc cạn, chỉ nhục thân vạn luyện là chẳng bao giờ phản chủ.”"
     },
     "the_oath": {
       "name": "Thệ Đạo",
       "title": "Thiên Thệ",
       "gloss": "Lời Thề — Thiên Địa Chứng Giám",
-      "summary": "Tự Thệ trọn đời đổi lấy uy lực vĩnh viễn, Thiên Khế ràng buộc nhân vật, Kết Nghĩa đồng hành, Đòi Ân và trừng phạt kẻ bội thề."
+      "summary": "Tự Thệ trọn đời đổi lấy uy lực vĩnh viễn, Thiên Khế ràng buộc nhân vật, Kết Nghĩa đồng hành, Đòi Ân và trừng phạt kẻ bội thề.",
+      "dao_quote": "“Thốt lời thiên thệ trước trời cao thì giữ trọn từng chữ; trời xanh nhớ rõ lời ước sắt và nghiền nát kẻ bội thề.”"
     },
     "thien": {
       "name": "Thiền Đạo",
       "title": "Minh Tâm",
       "gloss": "Thiền Đạo — Minh Tâm Kiến Tính",
-      "summary": "Lập Thệ Nguyện tự ước thúc để đổi lấy uy lực, Kim Cương Bất Hoại chặn Hỗn Độn, tâm Không trôi mọi nguyền rủa và bế quan Đốn Ngộ."
+      "summary": "Lập Thệ Nguyện tự ước thúc để đổi lấy uy lực, Kim Cương Bất Hoại chặn Hỗn Độn, tâm Không trôi mọi nguyền rủa và bế quan Đốn Ngộ.",
+      "dao_quote": "“Quét sạch bụi trần trên mặt kính, minh tâm tự soi rõ từng đường kiếm trước khi đối thủ kịp động.”"
     },
     "thien_dao": {
       "name": "Thiên Đạo",
       "title": "Thiên Đạo Vô Thân",
       "gloss": "Thiên Đạo — Thiên Đạo Vô Thân",
-      "summary": "Đặt Thiên Quy trói buộc song phương, cắt bằng chỉ số vượt trội, giáng Thiên Phạt Lôi Quang lên kẻ nghịch luật, khóa thanh tẩy và thay trời hành đạo."
+      "summary": "Đặt Thiên Quy trói buộc song phương, cắt bằng chỉ số vượt trội, giáng Thiên Phạt Lôi Quang lên kẻ nghịch luật, khóa thanh tẩy và thay trời hành đạo.",
+      "dao_quote": "“Thiên đạo vô thân—ánh nắng cùng lôi kiếp đều giáng xuống theo chung một thước đo bất biến.”"
     },
     "thuong": {
       "name": "Thương Đạo",
       "title": "Phá Quân",
       "gloss": "Thương Đạo — Phá Quân Chi Thương",
-      "summary": "Xuyên Hộ bỏ qua hộ thuẫn, Tiên Phát xuất chiêu trước, Phá Quân phá phòng tuyến, Thương Trận phản đâm và chuỗi Long Liên theo thứ tự ô chiêu."
+      "summary": "Xuyên Hộ bỏ qua hộ thuẫn, Tiên Phát xuất chiêu trước, Phá Quân phá phòng tuyến, Thương Trận phản đâm và chuỗi Long Liên theo thứ tự ô chiêu.",
+      "dao_quote": "“Trường thương chỉ biết một đường thẳng tiến—đâm thủng một điểm, cả đại quân lập tức vỡ trận.”"
     },
     "ti": {
       "name": "Ti Đạo",
       "title": "Hồng Tuyến",
       "gloss": "Tơ Lụa — Hồng Tuyến Duyên Định",
-      "summary": "Giăng Mạng đón đánh chiêu địch, Trói hãm nhịp và khóa thoát, Dây Rối kéo đòn phản công, Thiên Y dệt hộ thân và Hồng Tuyến định duyên."
+      "summary": "Giăng Mạng đón đánh chiêu địch, Trói hãm nhịp và khóa thoát, Dây Rối kéo đòn phản công, Thiên Y dệt hộ thân và Hồng Tuyến định duyên.",
+      "dao_quote": "“Sợi hồng tuyến vô hình buộc chặt cổ tay lẫn duyên mệnh; chỉ khẽ giật một đầu dây, cường giả kiêu ngạo liền thành con rối.”"
     },
     "tinh": {
       "name": "Tinh Đạo",
       "title": "Tinh Hà",
       "gloss": "Tinh Thần — Tinh Hà Lấp Lánh",
-      "summary": "Thiên Trận mang trận pháp theo người ngay cả khi bị phục kích, bảy đòn giáng sao Lưu Tinh, Tinh Quang khắc né tránh và Bắc Đẩu dẫn lối."
+      "summary": "Thiên Trận mang trận pháp theo người ngay cả khi bị phục kích, bảy đòn giáng sao Lưu Tinh, Tinh Quang khắc né tránh và Bắc Đẩu dẫn lối.",
+      "dao_quote": "“Ngước nhìn đủ lâu ắt thấy Bắc Đẩu chỉ lối: phàm nhân đếm năm tháng, tinh hà đếm hưng suy.”"
     },
     "tinh_cam": {
       "name": "Tình Đạo",
       "title": "Thất Tình",
       "gloss": "Tình Cảm — Bảy Cung Bậc Tình",
-      "summary": "Chuyển hóa tâm trạng trong trận: Hỷ tăng tốc khi bạo kích và hồi phục, Nộ tích uy lực khi chịu đòn, Ai kéo dài nguyền, Ái hộ linh thú và Cụ gây sợ."
+      "summary": "Chuyển hóa tâm trạng trong trận: Hỷ tăng tốc khi bạo kích và hồi phục, Nộ tích uy lực khi chịu đòn, Ai kéo dài nguyền, Ái hộ linh thú và Cụ gây sợ.",
+      "dao_quote": "“Hỷ nâng bước chân, Nộ rèn cổ tay, Ai khắc sâu chú ấn—cớ gì dập tắt lòng người khi thất tình đều có tiếng hát?”"
     },
     "tran_seal": {
       "name": "Trấn Đạo",
       "title": "Trấn Thiên",
       "gloss": "Phong Ấn — Trấn Thiên Phong Pháp",
-      "summary": "Vĩnh Cấm khóa chiêu liên hoàn, Phong Khí ép chi phí linh lực, thu phục linh thú, Lao Ngục khóa đường thoát và Tự Phong tích lực bùng nổ."
+      "summary": "Vĩnh Cấm khóa chiêu liên hoàn, Phong Khí ép chi phí linh lực, thu phục linh thú, Lao Ngục khóa đường thoát và Tự Phong tích lực bùng nổ.",
+      "dao_quote": "“Khóa trời, nhốt thú và trấn áp linh khí sau ấn sắt—đôi khi diệu pháp mạnh nhất lại là tự phong chờ ngày bung mở.”"
     },
     "tu_thoi": {
       "name": "Tứ Thời Đạo",
       "title": "Xuân Hạ Thu Đông",
       "gloss": "Tứ Thời — Xuân Hạ Thu Đông",
-      "summary": "Thuận theo lịch bốn mùa: Xuân dưỡng sinh linh điền, Hạ bùng hỏa nộ, Thu thu hoạch kết liễu, Đông tĩnh tọa hộ thân và Luân Niên tích lũy theo năm tháng."
+      "summary": "Thuận theo lịch bốn mùa: Xuân dưỡng sinh linh điền, Hạ bùng hỏa nộ, Thu thu hoạch kết liễu, Đông tĩnh tọa hộ thân và Luân Niên tích lũy theo năm tháng.",
+      "dao_quote": "“Xuân nảy mầm, hạ rực lửa, thu gặt gọn, đông tĩnh dưỡng—bước thuận theo tứ thời thì mỗi mùa đều trao thêm khí lực.”"
     },
     "tuu": {
       "name": "Tửu Đạo",
       "title": "Túy Tiên",
       "gloss": "Tửu — Túy Tiên",
-      "summary": "Say men tăng né tránh và phản quyền Túy Quyền, ủ Linh Tửu bồi bổ, Hỏa Tửu phun lửa thiêu đốt, Cuồng Hoan tiêu tâm ma và Say Khướt đánh đổi uy lực."
+      "summary": "Say men tăng né tránh và phản quyền Túy Quyền, ủ Linh Tửu bồi bổ, Hỏa Tửu phun lửa thiêu đốt, Cuồng Hoan tiêu tâm ma và Say Khướt đánh đổi uy lực.",
+      "dao_quote": "“Nửa say thì bước chân quên cứng nhắc, lòng người quên sợ hãi—rót thêm chén nữa mà cười với trời cao.”"
     },
     "vo_cuc": {
       "name": "Vô Cực Đạo",
       "title": "Vô Cực Sinh Thái Cực",
       "gloss": "Vô Cực — Vô Cực Sinh Thái Cực",
-      "summary": "Tích tầng Vô Hạn không giới hạn theo thời gian, Vô Tướng miễn nhiễm nguyền rủa, Quy Nhất cân bằng tầng sát thương, Hư Vô mạnh khi cạn linh lực và Sơ Tức mở màn."
+      "summary": "Tích tầng Vô Hạn không giới hạn theo thời gian, Vô Tướng miễn nhiễm nguyền rủa, Quy Nhất cân bằng tầng sát thương, Hư Vô mạnh khi cạn linh lực và Sơ Tức mở màn.",
+      "dao_quote": "“Chẳng ranh giới nào trói nổi thứ khởi sinh vô biên; từ Vô Cực mà vạn tượng nảy nở không cùng.”"
     },
     "vo_tinh": {
       "name": "Vô Tình Đạo",
       "title": "Thái Thượng Vong Tình",
       "gloss": "Vô Tình — Thái Thượng Vong Tình",
-      "summary": "Bình Ổn Chi Lực ổn định suốt trận, Trảm Tình miễn nhiễm tâm ma và mị hoặc, Vô Tình Lực đơn độc mạnh mẽ và Tâm Như Thạch kháng khóa chiêu."
+      "summary": "Bình Ổn Chi Lực ổn định suốt trận, Trảm Tình miễn nhiễm tâm ma và mị hoặc, Vô Tình Lực đơn độc mạnh mẽ và Tâm Như Thạch kháng khóa chiêu.",
+      "dao_quote": "“Đặt xuống cả buồn, vui lẫn quyến luyến—trái tim tạc từ đá lạnh chẳng hề dao động từ bình minh cho tới hoàng hôn.”"
     },
     "vu": {
       "name": "Vụ Đạo",
       "title": "Yên Vũ",
       "gloss": "Vụ — Yên Vũ",
-      "summary": "Ẩn mình trong Màn Sương tái hiện, Hàn Vụ làm mù và tích Băng, Đạp Vân thoát thân khó cản, Tụ Lộ hồi phục khi bất động và Nhấn Chìm rút cạn linh lực."
+      "summary": "Ẩn mình trong Màn Sương tái hiện, Hàn Vụ làm mù và tích Băng, Đạp Vân thoát thân khó cản, Tụ Lộ hồi phục khi bất động và Nhấn Chìm rút cạn linh lực.",
+      "dao_quote": "“Yên vũ lạnh lẽo nuốt trọn ánh đèn lẫn tiếng chân; cứ ẩn tĩnh trong màn sương đến khi kẻ lạc lối lạnh thấu xương.”"
     },
     "vu_dance": {
       "name": "Vũ Đạo",
       "title": "Nghê Thường",
       "gloss": "Vũ — Nghê Thường",
-      "summary": "Hợp Tiết đánh trúng nhịp đập, Toàn tích tầng khi luân phiên chiêu, Uyển Chuyển né tránh hoàn linh lực, Kiếm Vũ rút nhịp kiếm và Biến Tấu đa dạng chiêu thức."
+      "summary": "Hợp Tiết đánh trúng nhịp đập, Toàn tích tầng khi luân phiên chiêu, Uyển Chuyển né tránh hoàn linh lực, Kiếm Vũ rút nhịp kiếm và Biến Tấu đa dạng chiêu thức.",
+      "dao_quote": "“Xoay tà áo nghê thường đúng từng nhịp trống; chẳng lặp lại bước vũ nào hai lần, binh khí khắc nghiệt cũng hóa thành lụa.”"
     },
     "vuc": {
       "name": "Vực Đạo",
       "title": "Lĩnh Vực",
       "gloss": "Lĩnh Vực — Mở Cõi Làm Chủ",
-      "summary": "Triển Khai Lĩnh Vực mang địa thế L4 vào mọi trận chiến, đặt Vực Quy áp luật, Vực Áp đè chậm và phá giáp cùng Vực Hộ giảm thương hồi phục."
+      "summary": "Triển Khai Lĩnh Vực mang địa thế L4 vào mọi trận chiến, đặt Vực Quy áp luật, Vực Áp đè chậm và phá giáp cùng Vực Hộ giảm thương hồi phục.",
+      "dao_quote": "“Mở ra bầu trời riêng ngay nơi gót chân đặt xuống—trong lĩnh vực của bậc làm chủ, ngay cả ngọn gió cũng phải xin phép thổi.”"
     },
     "xa": {
       "name": "Xạ Đạo",
       "title": "Xạ Nhật",
       "gloss": "Xạ — Xạ Nhật",
-      "summary": "Mãn Cung giương cung tích lực, Tiễn Vũ bắn liên hoàn đa mũi, Ưng Nhãn chuyển chính xác dư thành bạo kích, Linh Tiễn tiêu hao thần thức và Truy Tung săn thú."
+      "summary": "Mãn Cung giương cung tích lực, Tiễn Vũ bắn liên hoàn đa mũi, Ưng Nhãn chuyển chính xác dư thành bạo kích, Linh Tiễn tiêu hao thần thức và Truy Tung săn thú.",
+      "dao_quote": "“Kéo cung đến khi núi rừng cùng hơi thở lắng đọng; mũi tên đã trúng đích trước lúc dây cung ngừng ngân.”"
     },
     "am_khi": {
       "name": "Ám Khí Đạo",
       "title": "Cơ Quan Ẩn Sát",
       "gloss": "Đạo của Ám Khí",
-      "summary": "Dùng hư chiêu che mắt để luồn đòn cơ quan ẩn dưới lớp phòng thủ của đối phương."
+      "summary": "Dùng hư chiêu che mắt để luồn đòn cơ quan ẩn dưới lớp phòng thủ của đối phương.",
+      "dao_quote": "“Hư chiêu ồn ã mua trọn ánh mắt địch—cơ quan giấu dưới tay áo mới định đoạt phần còn lại.”"
     },
     "am_tinh": {
       "name": "U Minh Đạo",
       "title": "Cửu Tuyền U Minh",
       "gloss": "Đạo của U Minh",
-      "summary": "Hàn khí chín suối tĩnh mịch khuếch đại áp lực hồn phách lên những kẻ tấn công liều lĩnh."
+      "summary": "Hàn khí chín suối tĩnh mịch khuếch đại áp lực hồn phách lên những kẻ tấn công liều lĩnh.",
+      "dao_quote": "“Dưới Cửu Tuyền, hàn sương chẳng phát tiếng động—nhưng kẻ liều lĩnh đã lạnh thấu hồn trước khi thấy đêm.”"
     },
     "an_dat": {
       "name": "Ẩn Dật Đạo",
       "title": "Thâm Sơn Tĩnh Ngộ",
       "gloss": "Đạo của Ẩn Dật",
-      "summary": "Ẩn cư tĩnh tu nơi núi sâu, mở đầu trận ẩn thân phục kích và tâm cảnh an tĩnh."
+      "summary": "Ẩn cư tĩnh tu nơi núi sâu, mở đầu trận ẩn thân phục kích và tâm cảnh an tĩnh.",
+      "dao_quote": "“Mười mùa đông ẩn cư giữa rừng tùng dạy bậc ẩn sĩ ra tay một lần rồi tan biến vào sương núi.”"
     },
     "an_oai": {
       "name": "Ân Oán Đạo",
       "title": "Hữu Ân Tất Báo",
       "gloss": "Đạo của Ân Oán",
-      "summary": "Ghi sổ từng đòn phải nhận để hoàn trả gấp bội, đồng thời dưỡng thân qua những lần giao phong sòng phẳng."
+      "summary": "Ghi sổ từng đòn phải nhận để hoàn trả gấp bội, đồng thời dưỡng thân qua những lần giao phong sòng phẳng.",
+      "dao_quote": "“Giữ sổ ân oán phân minh: một chén ân tình trả lại ấm lòng, một vết thù hận thanh toán chẳng sót.”"
     },
     "an_tinh": {
       "name": "An Dật Đạo",
       "title": "Thanh Phong Nhàn Vân",
       "gloss": "Đạo của An Dật",
-      "summary": "Hồi phục nhẹ nhàng theo từng nhịp thở, dưỡng thần an ổn và hộ tráo thanh bình."
+      "summary": "Hồi phục nhẹ nhàng theo từng nhịp thở, dưỡng thần an ổn và hộ tráo thanh bình.",
+      "dao_quote": "“Mây nhàn chẳng vội qua đèo, nhưng vẫn vượt hết tầng núi mà không hề hao tổn hơi thở.”"
     },
     "ap_che": {
       "name": "Áp Chế Đạo",
       "title": "Thiên Uy Trấn Áp",
       "gloss": "Đạo của Uy Áp Tối Thượng",
-      "summary": "Uy áp đạo tâm nặng nề làm tăng tiêu hao của địch, kìm hãm độ chuẩn xác và tốc độ đối phương."
+      "summary": "Uy áp đạo tâm nặng nề làm tăng tiêu hao của địch, kìm hãm độ chuẩn xác và tốc độ đối phương.",
+      "dao_quote": "“Nơi thiên uy phủ xuống trận tiền, cờ hiệu kiêu ngạo đã cúi đầu trước cả khi pháp chỉ cất lời.”"
     },
     "ba_hi": {
       "name": "Bá Hí Đạo",
       "title": "Bách Diện Hí Trường",
       "gloss": "Đạo của Mặt Nạ Hí Kịch",
-      "summary": "Xoay chuyển mặt nạ theo từng chiêu, dùng thế thân giấy và màn sương đánh lạc hướng cùng nhịp nhại phản đòn."
+      "summary": "Xoay chuyển mặt nạ theo từng chiêu, dùng thế thân giấy và màn sương đánh lạc hướng cùng nhịp nhại phản đòn.",
+      "dao_quote": "“Vẽ trăm khuôn mặt bước lên hí đài. Qua ba hồi xoay chuyển, chính số mệnh cũng nhận nhầm mặt nạ là người.”"
     },
     "bach_ho": {
       "name": "Bạch Hổ Đạo",
       "title": "Bạch Hổ Sát Phạt",
       "gloss": "Đạo của Bạch Hổ",
-      "summary": "Chúa sơn lâm hệ Kim, đánh hơi máu xé vết thương và uy lực linh thú áp đảo tuyệt đối."
+      "summary": "Chúa sơn lâm hệ Kim, đánh hơi máu xé vết thương và uy lực linh thú áp đảo tuyệt đối.",
+      "dao_quote": "“Gió kim phương tây ngửi thấy mùi máu cách mười dặm. Bạch Hổ chẳng phí hơi gầm lên lời cảnh báo.”"
     },
     "bao_ho": {
       "name": "Bảo Hộ Đạo",
       "title": "Thánh Vực Bất Xâm",
       "gloss": "Đạo của Bảo Hộ",
-      "summary": "Kết giới hộ thuẫn bất hoại, giữ vững tầng chắn và chuyển hóa lượng trị liệu dư thành hộ tráo."
+      "summary": "Kết giới hộ thuẫn bất hoại, giữ vững tầng chắn và chuyển hóa lượng trị liệu dư thành hộ tráo.",
+      "dao_quote": "“Vẽ một vùng thánh vực lặng lẽ cho người sau lưng, thì giông tố lớn đến đâu cũng chẳng dám bước qua ngưỡng.”"
     },
     "bat_dinh": {
       "name": "Bất Định Đạo",
       "title": "Vô Thường Biến Ảo",
       "gloss": "Đạo của Bất Định",
-      "summary": "Nhịp biến ảo vô thường xoay chuyển bạo kích, né tránh và tốc độ khiến kẻ địch cứng nhắc mất thăng bằng."
+      "summary": "Nhịp biến ảo vô thường xoay chuyển bạo kích, né tránh và tốc độ khiến kẻ địch cứng nhắc mất thăng bằng.",
+      "dao_quote": "“Thế đứng cứng nhắc vỡ tan trước màn sương đổi dạng—ai ghìm nổi cơn gió tự quên cả hình hài?”"
     },
     "bat_quai": {
       "name": "Bát Quái Đạo",
       "title": "Tiên Thiên Bát Quái",
       "gloss": "Đạo của Bát Quái",
-      "summary": "Bánh xe bát quái xoay chuyển luân phiên giữa công kích, né tránh, hộ tráo và phản kích."
+      "summary": "Bánh xe bát quái xoay chuyển luân phiên giữa công kích, né tránh, hộ tráo và phản kích.",
+      "dao_quote": "“Càn, Đoài, Ly, Chấn lần lượt đổi ngôi: đọc thấu vòng quái thì hung sát chỉ đánh vào khoảng không.”"
     },
     "bep_cook": {
       "name": "Thực Đạo",
       "title": "Linh Trù Dưỡng Chân",
       "gloss": "Đạo của Linh Trù",
-      "summary": "Ngọn lửa văn hỏa âm ỉ kéo dài tầng tăng cường, nuôi dưỡng sinh lực và khuếch đại linh dược."
+      "summary": "Ngọn lửa văn hỏa âm ỉ kéo dài tầng tăng cường, nuôi dưỡng sinh lực và khuếch đại linh dược.",
+      "dao_quote": "“Ngọn văn hỏa kiên nhẫn dưới nồi đất khơi ra chân vị từ hạt gạo sâu hơn cả lò lửa gào thét.”"
     },
     "bi_ai": {
       "name": "Bi Ai Đạo",
       "title": "Ai Sầu Tĩnh Thế",
       "gloss": "Đạo của Bi Ai",
-      "summary": "Nỗi bi thương trầm nặng làm chậm bạo lực, chuyển hóa thương tổn chịu đựng thành phản chấn thần hồn."
+      "summary": "Nỗi bi thương trầm nặng làm chậm bạo lực, chuyển hóa thương tổn chịu đựng thành phản chấn thần hồn.",
+      "dao_quote": "“Mang nỗi bi ai của vạn nấm mồ mà không oán độc, tự thân tiếng thở dài đã làm dịu lưỡi đao điên cuồng.”"
     },
     "bi_minh": {
       "name": "Minh Tâm Đạo",
       "title": "Minh Tâm Chiếu Ảnh",
       "gloss": "Đạo của Minh Tâm",
-      "summary": "Tâm như mặt kính lặng, đọc thấu đòn đánh lặp lại của địch để tăng chính xác và triệt tiêu lực bạo kích."
+      "summary": "Tâm như mặt kính lặng, đọc thấu đòn đánh lặp lại của địch để tăng chính xác và triệt tiêu lực bạo kích.",
+      "dao_quote": "“Giữ tâm phẳng lặng tựa mặt hồ thu, chiêu thứ ba của đối thủ đã hiện rõ trước lúc đòn đầu kịp tới.”"
     },
     "bich_thuy": {
       "name": "Bích Thủy Đạo",
       "title": "Bích Thủy Minh Kính",
       "gloss": "Đạo của Nước Kính Bích Ngọc",
-      "summary": "Chiêu đỡ nhu hòa làm cùn bạo kích đối phương và hất ngược linh lực về phía kẻ công kích."
+      "summary": "Chiêu đỡ nhu hòa làm cùn bạo kích đối phương và hất ngược linh lực về phía kẻ công kích.",
+      "dao_quote": "“Đập thiết chùy xuống mặt hồ bích ngọc, làn sóng mềm lại bình thản trả nguyên cơn giận về dưới chân ngươi.”"
     },
     "bien_huyen": {
       "name": "Biến Huyễn Đạo",
       "title": "Huyền Vụ Biến Hóa",
       "gloss": "Đạo của Biến Hóa Huyền Ảo",
-      "summary": "Xoay chuyển kháng tính linh hoạt, phủ sương mù và ánh loáng khó lường khiến địch thủ mất phương hướng."
+      "summary": "Xoay chuyển kháng tính linh hoạt, phủ sương mù và ánh loáng khó lường khiến địch thủ mất phương hướng.",
+      "dao_quote": "“Huyền vụ mượn sắc từ ánh mây trôi—ngay khoảnh khắc ngươi gọi tên màu nó, màn sương đã khoác vẻ khác.”"
     },
     "binh_an": {
       "name": "Bình Đạm Đạo",
       "title": "Bình Đạm Thủ Nhất",
       "gloss": "Đạo của Bình Đạm",
-      "summary": "Tâm cảnh bình thản tiết chế bạo kích cực đoan của cả hai phía, lấy sự ổn định và chuẩn xác làm gốc."
+      "summary": "Tâm cảnh bình thản tiết chế bạo kích cực đoan của cả hai phía, lấy sự ổn định và chuẩn xác làm gốc.",
+      "dao_quote": "“Trà nhạt suối trong bền hơn rượu mạnh. Giữ một hơi thở bình đạm, mọi cực đoan đều tự khắc tan rã.”"
     },
     "cam_che": {
       "name": "Cấm Chế Đạo",
       "title": "Thập Cấm Trấn Pháp",
       "gloss": "Đạo của Cấm Chế",
-      "summary": "Pháp tắc cấm ngôn, phong mạch và khắc ấn trói buộc khiến địch không thể thi triển trọn vẹn."
+      "summary": "Pháp tắc cấm ngôn, phong mạch và khắc ấn trói buộc khiến địch không thể thi triển trọn vẹn.",
+      "dao_quote": "“Mười đạo cổ cấm treo vô hình giữa gió. Một tiếng pháp lệnh vang lên, linh khí cuồng ngạo lập tức câm bặt.”"
     },
     "can_bang": {
       "name": "Cân Bằng Đạo",
       "title": "Thiên Bình Quân Hành",
       "gloss": "Đạo của Cân Bằng Động",
-      "summary": "San bằng chênh lệch khí huyết và linh lực, kiềm chế kẻ dẫn trước và biến sự quân bình thành pháp tắc bất di."
+      "summary": "San bằng chênh lệch khí huyết và linh lực, kiềm chế kẻ dẫn trước và biến sự quân bình thành pháp tắc bất di.",
+      "dao_quote": "“Gọt bớt chỗ thừa, bồi đắp nơi thiếu—thiên bình trời đất chẳng dung túng sự kiêu ngạo lẫn phung phí.”"
     },
     "can_cu": {
       "name": "Cần Cù Đạo",
       "title": "Cần Năng Bổ Chuyết",
       "gloss": "Đạo của Sự Cần Cù",
-      "summary": "Tích lũy bền bỉ từ từng đòn đánh thường, thu nhập nhiệm vụ, sức bền ổn định và kỷ luật chân chất."
+      "summary": "Tích lũy bền bỉ từ từng đòn đánh thường, thu nhập nhiệm vụ, sức bền ổn định và kỷ luật chân chất.",
+      "dao_quote": "“Thanh sắt cùn mài suốt vạn buổi bình minh vẫn bén hơn bảo kiếm của bậc kỳ tài lười biếng.”"
     },
     "cau_sickle": {
       "name": "Câu Đạo",
       "title": "Ngân Câu Đoạt Khí",
       "gloss": "Đạo của Lưỡi Câu",
-      "summary": "Móc đoạt thế địch, tước bỏ tầng tăng cường, kéo kẻ né tránh vào tầm chém."
+      "summary": "Móc đoạt thế địch, tước bỏ tầng tăng cường, kéo kẻ né tránh vào tầm chém.",
+      "dao_quote": "“Lưỡi câu cong chẳng tranh ồn ào chính diện—chỉ móc nhẹ cổ tay sơ hở đã bẻ gãy thế kiêu hùng.”"
     },
     "cau_vong": {
       "name": "Cầu Vồng Đạo",
       "title": "Thất Sắc Chiết Quang",
       "gloss": "Đạo của Cầu Vồng",
-      "summary": "Chiết quang thất sắc đa nguyên tố, cộng hưởng ngũ hành và chồng tầng tăng cường."
+      "summary": "Chiết quang thất sắc đa nguyên tố, cộng hưởng ngũ hành và chồng tầng tăng cường.",
+      "dao_quote": "“Đưa hạt mưa trong qua nắng chính ngọ, một tia sáng giản dị liền tách thành bảy sắc pháp tắc rực rỡ.”"
     },
     "cham_needle": {
       "name": "Châm Đạo",
       "title": "Linh Châm Xuyên Huyệt",
       "gloss": "Đạo của Linh Châm",
-      "summary": "Đánh siêu nhanh từng mũi châm nhỏ, tích tầng điểm huyệt xuyên giáp và châm chỉ dẫn khí."
+      "summary": "Đánh siêu nhanh từng mũi châm nhỏ, tích tầng điểm huyệt xuyên giáp và châm chỉ dẫn khí.",
+      "dao_quote": "“Giáp dày cười nhạo búa lớn, nhưng lại mở lối không một tiếng động trước mũi linh châm mảnh tựa sợi tóc.”"
     },
     "chan_gia": {
       "name": "Chân Giả Đạo",
       "title": "Chân Giả Tương Hoán",
       "gloss": "Đạo của Chân Giả",
-      "summary": "Phân thân huyễn ảnh vỡ vụn phản kích và biến đòn đánh hụt thành chân kích."
+      "summary": "Phân thân huyễn ảnh vỡ vụn phản kích và biến đòn đánh hụt thành chân kích.",
+      "dao_quote": "“Thứ tưởng vững chắc tan như sương sớm, còn huyễn ảnh ngươi từng cười nhạo lại rút ra dòng máu thật.”"
     },
     "chan_nga": {
       "name": "Chân Ngã Đạo",
       "title": "Bản Tâm Bất Động",
       "gloss": "Đạo của Chân Ngã",
-      "summary": "Bản tâm kiên cố miễn nhiễm mê hoặc, đoạt xá và khiếp sợ, khuếch đại sức mạnh thuần túy từ chính mình."
+      "summary": "Bản tâm kiên cố miễn nhiễm mê hoặc, đoạt xá và khiếp sợ, khuếch đại sức mạnh thuần túy từ chính mình.",
+      "dao_quote": "“Mặc vạn bóng ma gọi tên giữa sương mù—giữ bản tâm bất động thì chẳng tà niệm nào đoạt nổi chân ngã.”"
     },
     "chan_quake": {
       "name": "Chấn Đạo",
       "title": "Địa Mạch Kinh Lôi",
       "gloss": "Đạo của Địa Chấn",
-      "summary": "Xung chấn địa mạch làm lộ sơ hở và áp bách đối phương, đập tan thế đứng kiên cố."
+      "summary": "Xung chấn địa mạch làm lộ sơ hở và áp bách đối phương, đập tan thế đứng kiên cố.",
+      "dao_quote": "“Gõ nhẹ vào mạch ngầm dưới tầng đá, thế đứng vững chãi nhất cũng chợt nhớ mặt đất vốn có thể rung chuyển.”"
     },
     "chap_niem": {
       "name": "Chấp Niệm Đạo",
       "title": "Nhất Niệm Bất Hưu",
       "gloss": "Đạo của Chấp Niệm",
-      "summary": "Chuyên chú một niệm tích lũy qua từng đòn đánh và pháp quyết, không đạt mục đích quyết không ngừng."
+      "summary": "Chuyên chú một niệm tích lũy qua từng đòn đánh và pháp quyết, không đạt mục đích quyết không ngừng.",
+      "dao_quote": "“Đóng cả thần hồn vào một niệm không đổi—núi cao cũng có ngày mòn trước khi chấp niệm chịu buông tay.”"
     },
     "chi_finger": {
       "name": "Chỉ Đạo",
       "title": "Điểm Huyệt Thấu Mạch",
       "gloss": "Đạo Của Điểm Huyệt Chỉ",
-      "summary": "Tụ lực một điểm xuyên thấu, điểm phong kinh mạch và kích nổ huyệt đạo yếu hại."
+      "summary": "Tụ lực một điểm xuyên thấu, điểm phong kinh mạch và kích nổ huyệt đạo yếu hại.",
+      "dao_quote": "“Gom sức cả dòng sông lên đầu một ngón tay—chạm nhẹ huyệt đạo, kinh mạch kẻ khổng lồ liền lặng thinh.”"
     },
     "chi_paper": {
       "name": "Chỉ Giản Đạo",
       "title": "Tiễn Chỉ Thành Binh",
       "gloss": "Đạo của Hình Nhân Giấy",
-      "summary": "Hình nhân giấy gấp thế thân hứng đòn và bùng cháy quỷ hỏa thiêu đốt kẻ địch khi bị phá vỡ."
+      "summary": "Hình nhân giấy gấp thế thân hứng đòn và bùng cháy quỷ hỏa thiêu đốt kẻ địch khi bị phá vỡ.",
+      "dao_quote": "“Cắt tờ giấy vàng mộc mạc bằng đôi tay tĩnh lặng. Thổi đạo ý vào nếp gấp, mảnh giấy liền hóa thiên binh.”"
     },
     "chiem_omen": {
       "name": "Chiêm Bốc Đạo",
       "title": "Lục Hào Tiên Tri",
       "gloss": "Đạo của Quẻ Bói",
-      "summary": "Xoay chuyển cát hung sáu hào, tích tầng tiên tri cho đòn bạo kích tất trúng và né tránh linh hoạt."
+      "summary": "Xoay chuyển cát hung sáu hào, tích tầng tiên tri cho đòn bạo kích tất trúng và né tránh linh hoạt.",
+      "dao_quote": "“Sáu hào quẻ bói thì thầm cơn gió ngày mai—bước về phía cát tinh, tai kiếp chỉ giáng xuống khoảng đất trống.”"
     },
     "chiet_cat": {
       "name": "Chiết Đoạn Đạo",
       "title": "Nhất Đao Đoạn Duyên",
       "gloss": "Đạo của Cắt Đứt",
-      "summary": "Tước bỏ tầng tăng cường của địch, cắt ngang chiêu đang vận và đoạn tuyệt các hiệu ứng kéo dài."
+      "summary": "Tước bỏ tầng tăng cường của địch, cắt ngang chiêu đang vận và đoạn tuyệt các hiệu ứng kéo dài.",
+      "dao_quote": "“Cần gì gỡ mối bùa rối rắm khi một nhát cắt gọn đủ đoạn tuyệt cả tơ duyên, chú thuật lẫn tai ương?”"
     },
     "chinh": {
       "name": "Chính Đạo",
       "title": "Quang Minh Chính Đại",
       "gloss": "Đạo của Chính Đạo",
-      "summary": "Áp lực quang minh xua tan ẩn nấp và tà thuật, đánh chuẩn xác và giữ khí thế đường hoàng."
+      "summary": "Áp lực quang minh xua tan ẩn nấp và tà thuật, đánh chuẩn xác và giữ khí thế đường hoàng.",
+      "dao_quote": "“Đứng thẳng dưới nắng chính ngọ—mọi tà thuật quanh co đều héo úa khi bị lột sạch bóng tối che thân.”"
     },
     "chuong_bell": {
       "name": "Chung Đạo",
       "title": "Kim Chung Chấn Nhạc",
       "gloss": "Đạo của Kim Chung",
-      "summary": "Hộ tráo kim chung cộng hưởng, mỗi khi chịu đòn lại phát xung chấn phản thương dội ngược vào địch."
+      "summary": "Hộ tráo kim chung cộng hưởng, mỗi khi chịu đòn lại phát xung chấn phản thương dội ngược vào địch.",
+      "dao_quote": "“Đập chuông cổ tự trong cơn giận, thân đồng lập tức vọng lại tiếng sấm làm chấn thương chính kẻ ra tay.”"
     },
     "chuong_khi": {
       "name": "Chướng Khí Đạo",
       "title": "U Minh Chướng Lệ",
       "gloss": "Đạo của Chướng Khí",
-      "summary": "Màn sương độc mù mịt bóp nghẹt hồi phục và linh lực địch, lan truyền héo mòn."
+      "summary": "Màn sương độc mù mịt bóp nghẹt hồi phục và linh lực địch, lan truyền héo mòn.",
+      "dao_quote": "“Chướng khí đầm sâu chẳng hẹn giao đấu—chỉ hai hơi thở bất cẩn, cốt tủy đã úa tàn trước khi kịp rút đao.”"
     },
     "chuy": {
       "name": "Chùy Đạo",
       "title": "Chấn Nhạc Trọng Chùy",
       "gloss": "Đạo Của Trọng Chùy",
-      "summary": "Sóng chấn động gây trầm trọng và tê liệt cùng ám kình xuyên thấu giáp trụ."
+      "summary": "Sóng chấn động gây trầm trọng và tê liệt cùng ám kình xuyên thấu giáp trụ.",
+      "dao_quote": "“Xảo quyệt phỏng có ích gì trước sức nặng chân chất? Để trọng chùy giáng xuống một lần, xương cốt kiêu ngạo liền khuỵu.”"
     },
     "chuyen_hoa": {
       "name": "Chuyển Hóa Đạo",
       "title": "Ngũ Khí Tương Sinh",
       "gloss": "Đạo của Chuyển Hóa",
-      "summary": "Luân chuyển tầng tăng cường và bất lợi theo vòng tương sinh ngũ hành, biến nguyên khí địch thành lực của mình."
+      "summary": "Luân chuyển tầng tăng cường và bất lợi theo vòng tương sinh ngũ hành, biến nguyên khí địch thành lực của mình.",
+      "dao_quote": "“Mộc sinh hỏa, tro dưỡng thổ—mượn nguyên khí của địch mà biến bão tố người khác thành lửa lò nhà mình.”"
     },
     "con": {
       "name": "Côn Đạo",
       "title": "Linh Côn Hoành Tảo",
       "gloss": "Đạo Của Trường Côn",
-      "summary": "Thế côn quét ngang tầm xa, đánh lệch trọng tâm phá thế thủ và nhịp liên kích không dứt."
+      "summary": "Thế côn quét ngang tầm xa, đánh lệch trọng tâm phá thế thủ và nhịp liên kích không dứt.",
+      "dao_quote": "“Đoạn gỗ cứng mộc mạc chẳng cần lưỡi bén—quét thấp, điểm cao, một cây trường côn đủ làm chủ cả cây cầu.”"
     },
     "con_bang": {
       "name": "Côn Bằng Đạo",
       "title": "Bắc Minh Hóa Bằng",
       "gloss": "Đạo của Côn Bằng",
-      "summary": "Thế Côn biển sâu bền bỉ chuyển hóa thành thế Bằng vút trời tốc chiến bùng nổ."
+      "summary": "Thế Côn biển sâu bền bỉ chuyển hóa thành thế Bằng vút trời tốc chiến bùng nổ.",
+      "dao_quote": "“Ngủ yên nơi đáy biển bắc sâu thẳm đợi gió nổi, rồi một lần vỗ cánh xé mây vượt chín vạn dặm trời.”"
     },
     "cong_sinh": {
       "name": "Cộng Sinh Đạo",
       "title": "Đồng Tâm Cộng Mệnh",
       "gloss": "Đạo của Cộng Sinh",
-      "summary": "Hồi phục và tăng cường luân chuyển giữa tu sĩ và linh thú, gắn kết sinh mệnh bền bỉ."
+      "summary": "Hồi phục và tăng cường luân chuyển giữa tu sĩ và linh thú, gắn kết sinh mệnh bền bỉ.",
+      "dao_quote": "“Hai nhịp tim chung một hơi thở chia đôi vết sẹo mà nhân đôi sinh cơ—chẳng ai phải đơn độc giữa gió sương.”"
     },
     "cuc_canh": {
       "name": "Cực Cảnh Đạo",
       "title": "Cực Hạn Bộc Phát",
       "gloss": "Đạo của Cực Cảnh",
-      "summary": "Vượt ngưỡng nhiệt huyết, đánh đổi phòng ngự mỏng manh lấy bạo kích và sát thương bùng nổ."
+      "summary": "Vượt ngưỡng nhiệt huyết, đánh đổi phòng ngự mỏng manh lấy bạo kích và sát thương bùng nổ.",
+      "dao_quote": "“Bước lên mép vực nơi sự dè dặt chấm dứt—đốt sạch từng hơi thở dự phòng cho một khoảnh khắc cực hạn chói lòa.”"
     },
     "cuoc_kick": {
       "name": "Cước Đạo",
       "title": "Vô Ảnh Liên Hoàn Cước",
       "gloss": "Đạo của Vô Ảnh Cước",
-      "summary": "Liên hoàn cước pháp tích tụ đà xoay như toàn phong, đá văng thế đứng khiến địch thất thế."
+      "summary": "Liên hoàn cước pháp tích tụ đà xoay như toàn phong, đá văng thế đứng khiến địch thất thế.",
+      "dao_quote": "“Ánh mắt mải dõi theo đôi tay khi gót chân đã xoay gió—ba bước vô ảnh đủ hất tung thế đứng tựa núi.”"
     },
     "cuong_phong": {
       "name": "Cuồng Phong Đạo",
       "title": "Cửu Tiêu Cuồng Phong",
       "gloss": "Đạo của Cuồng Phong",
-      "summary": "Phong nhận bạo kích cắt gió phá pháp quyết chậm chạp bằng tốc độ và né tránh."
+      "summary": "Phong nhận bạo kích cắt gió phá pháp quyết chậm chạp bằng tốc độ và né tránh.",
+      "dao_quote": "“Cờ lớn rách nát trước cuồng phong đỉnh núi—lướt đi như gió hú để đánh tan pháp quyết chậm chạp giữa chừng.”"
     },
     "cuong_vong": {
       "name": "Cuồng Vọng Đạo",
       "title": "Điên Cuồng Nhập Thần",
       "gloss": "Đạo của Cuồng Ý Thiêng Liêng",
-      "summary": "Đánh đổi phòng thủ và an toàn lấy những đòn bạo kích điên cuồng, tốc độ chóng mặt và ngọn lửa thiêu hồn."
+      "summary": "Đánh đổi phòng thủ và an toàn lấy những đòn bạo kích điên cuồng, tốc độ chóng mặt và ngọn lửa thiêu hồn.",
+      "dao_quote": "“Quăng chữ cẩn trọng xuống khe sâu mà cười giữa bão. Kẻ tỉnh táo giữ tường, người điên cuồng chạm tới trời.”"
     },
     "cuu_tieu": {
       "name": "Cửu Tiêu Đạo",
       "title": "Cửu Tiêu Lăng Phong",
       "gloss": "Đạo của Cửu Tiêu",
-      "summary": "Bay cao tận chín tầng mây để tăng né tránh rồi giáng xuống những đòn lôi kích sấm sét."
+      "summary": "Bay cao tận chín tầng mây để tăng né tránh rồi giáng xuống những đòn lôi kích sấm sét.",
+      "dao_quote": "“Vượt lên chín tầng mây nơi gió mỏng soi sáng tầm nhìn, rồi lao xuống như tia sét từ nền trời xanh ngắt.”"
     },
     "dai_dung": {
       "name": "Đại Dũng Đạo",
       "title": "Hùng Tâm Vô Úy",
       "gloss": "Đạo của Đại Dũng",
-      "summary": "Khí phách tiên phong không lùi bước, càng gặp kẻ địch mạnh hay có hộ thuẫn càng tăng uy lực."
+      "summary": "Khí phách tiên phong không lùi bước, càng gặp kẻ địch mạnh hay có hộ thuẫn càng tăng uy lực.",
+      "dao_quote": "“Cần gì đếm giáo mác hay thành cao trước khi tiến bước? Lòng đại dũng rực sáng nhất khi đối diện bức tường sừng sững.”"
     },
     "dieu_carve": {
       "name": "Điêu Khắc Đạo",
       "title": "Nhất Đao Tạc Ngọc",
       "gloss": "Đạo của Điêu Khắc",
-      "summary": "Đục gọt từng lớp giáp và hộ tráo của địch qua mỗi đòn, đồng thời giữ thân pháp vững chãi như ngọc đá."
+      "summary": "Đục gọt từng lớp giáp và hộ tráo của địch qua mỗi đòn, đồng thời giữ thân pháp vững chãi như ngọc đá.",
+      "dao_quote": "“Ngọc thô giấu dung nhan dưới lớp đá xù xì. Cứ gọt bỏ vỏ ngoài cho đến khi chân hình hiện rõ.”"
     },
     "dinh_tripod": {
       "name": "Đỉnh Đạo",
       "title": "Cửu Đỉnh Trấn Nhạc",
       "gloss": "Đạo Cửu Đỉnh",
-      "summary": "Sức nặng trấn áp của đỉnh đồng, áp chế đối thủ và tăng phẩm chất luyện khí."
+      "summary": "Sức nặng trấn áp của đỉnh đồng, áp chế đối thủ và tăng phẩm chất luyện khí.",
+      "dao_quote": "“Cắm vững ba chân đồng rộng sâu: một khi cửu đỉnh đã định, núi non cũng phải cúi trước sức nặng ấy.”"
     },
     "do_the": {
       "name": "Độ Thế Đạo",
       "title": "Phổ Độ Chúng Sinh",
       "gloss": "Đạo của Độ Thế",
-      "summary": "Thanh tẩy trọc khí từng nhịp, giải trừ ác trạng và tỏa ánh từ quang hộ mệnh."
+      "summary": "Thanh tẩy trọc khí từng nhịp, giải trừ ác trạng và tỏa ánh từ quang hộ mệnh.",
+      "dao_quote": "“Cầm ngọn đèn trong bước vào chốn lầm than—gột sạch trọc khí, con đường cứu độ tự khắc rộng mở.”"
     },
     "doan_tuyet": {
       "name": "Đoạn Tuyệt Đạo",
       "title": "Tuyệt Cảnh Phản Sinh",
       "gloss": "Đạo của Tuyệt Cảnh",
-      "summary": "Lật ngược thế cờ ở ngưỡng sinh lực nguy kịch, từ chối gục ngã và hóa giải tử địa thành sát lực bùng nổ."
+      "summary": "Lật ngược thế cờ ở ngưỡng sinh lực nguy kịch, từ chối gục ngã và hóa giải tử địa thành sát lực bùng nổ.",
+      "dao_quote": "“Chỉ khi sau gót là vách thẳm và ngực còn một hơi thở cuối, đòn phản sinh hung mãnh nhất mới thức tỉnh.”"
     },
     "dung_nham": {
       "name": "Dung Nham Đạo",
       "title": "Địa Hỏa Dung Nham",
       "gloss": "Đạo của Dung Nham",
-      "summary": "Lớp giáp đá núi lửa tỏa nhiệt nóng bức, phá giáp và phun trào dữ dội khi vỡ thuẫn."
+      "summary": "Lớp giáp đá núi lửa tỏa nhiệt nóng bức, phá giáp và phun trào dữ dội khi vỡ thuẫn.",
+      "dao_quote": "“Đá đen phủ lớp vỏ nguội lạnh bên ngoài, nhưng chỉ một vết rạn cũng tuôn trào dòng máu lửa của lòng núi.”"
     },
     "duong_cam": {
       "name": "Cổ Sắt Đạo",
       "title": "Nhị Thập Ngũ Huyền",
       "gloss": "Đạo của Đàn Cổ Sắt",
-      "summary": "Hai mươi lăm dây đàn cộng hưởng điều chỉnh nhịp độ chiến đấu, thanh tẩy tạp âm và ổn định thần hồn."
+      "summary": "Hai mươi lăm dây đàn cộng hưởng điều chỉnh nhịp độ chiến đấu, thanh tẩy tạp âm và ổn định thần hồn.",
+      "dao_quote": "“Hai mươi lăm dây tơ dịu cơn nóng nảy trong hồn—tiếng trầm vừa ngân lên, tạp âm gian tà liền lạc điệu.”"
     },
     "duong_sinh": {
       "name": "Dưỡng Sinh Đạo",
       "title": "Điều Tức Trường Sinh",
       "gloss": "Đạo của Dưỡng Sinh",
-      "summary": "Hô hấp điều tức nhịp nhàng, điều hòa hồi phục khí huyết và linh lực bền bỉ theo từng nhịp giao chiến."
+      "summary": "Hô hấp điều tức nhịp nhàng, điều hòa hồi phục khí huyết và linh lực bền bỉ theo từng nhịp giao chiến.",
+      "dao_quote": "“Hít chậm tựa sương sớm, thở sạch như tùng đông—trường sinh vốn gom góp từ từng nhịp điều tức phẳng lặng.”"
     },
     "giac_ngo": {
       "name": "Giác Ngộ Đạo",
       "title": "Đốn Ngộ Huyền Cơ",
       "gloss": "Đạo của Đốn Ngộ",
-      "summary": "Tích lũy cơ duyên ngộ đạo qua né tránh, bạo kích và đỡ gạt để bùng nổ trạng thái đốn ngộ."
+      "summary": "Tích lũy cơ duyên ngộ đạo qua né tránh, bạo kích và đỡ gạt để bùng nổ trạng thái đốn ngộ.",
+      "dao_quote": "“Mười năm nghiền ngẫm chẳng mở được cửa, cho tới khi một cánh hoa rơi bất chợt soi sáng cả vòm trời.”"
     },
     "giam_thach": {
       "name": "Giám Thạch Đạo",
       "title": "Điểm Thạch Thành Kim",
       "gloss": "Đạo Giám Thạch",
-      "summary": "Soi thấu khe nứt khoáng thạch, phá giáp bạo kích chuẩn xác và tinh luyện thượng phẩm."
+      "summary": "Soi thấu khe nứt khoáng thạch, phá giáp bạo kích chuẩn xác và tinh luyện thượng phẩm.",
+      "dao_quote": "“Gõ nhẹ một đốt tay lên tảng đá lớn, mọi đường mạch ẩn sâu liền tự thú chỗ nào sẽ tách đôi.”"
     },
     "giao_long": {
       "name": "Giao Đạo",
       "title": "Thủy Giao Nghịch Lân",
       "gloss": "Đạo của Thủy Giao",
-      "summary": "Linh thú thủy giao vảy nước cuộn trào, càng thương tổn càng hung mãnh và dồn ép chìm đắm."
+      "summary": "Linh thú thủy giao vảy nước cuộn trào, càng thương tổn càng hung mãnh và dồn ép chìm đắm.",
+      "dao_quote": "“Chạm vào chiếc nghịch lân của thủy giao, con sông phẳng lặng lập tức dâng trào cơn giận đen ngòm.”"
     },
     "hac": {
       "name": "Hạc Đạo",
       "title": "Tiên Hạc Vân Du",
       "gloss": "Đạo của Tiên Hạc",
-      "summary": "Lướt mây né tránh nhẹ nhàng, mỏ hạc bổ nhào xuyên giáp và khí chất trường thọ thanh cao."
+      "summary": "Lướt mây né tránh nhẹ nhàng, mỏ hạc bổ nhào xuyên giáp và khí chất trường thọ thanh cao.",
+      "dao_quote": "“Lông hạc trắng tuyết chẳng vướng bùn nhơ. Cưỡi mây trên đỉnh tùng rồi chỉ bổ nhào nơi trời trong gió lặng.”"
     },
     "hanh_lo": {
       "name": "Hành Lộ Đạo",
       "title": "Vạn Lý Hành Giả",
       "gloss": "Đạo của Hành Lộ",
-      "summary": "Bước chân hành giả dẻo dai qua vạn dặm phong trần, tăng tốc viễn hành và càng đánh lâu càng bền bỉ, sắc bén."
+      "summary": "Bước chân hành giả dẻo dai qua vạn dặm phong trần, tăng tốc viễn hành và càng đánh lâu càng bền bỉ, sắc bén.",
+      "dao_quote": "“Dép cỏ mòn rách ba lần qua vạn dặm phong trần, nhưng bước chân hành giả càng đi xa lại càng nhẹ bẫng.”"
     },
     "hieu_sinh": {
       "name": "Hiếu Sinh Đạo",
       "title": "Thượng Thiên Hiếu Sinh",
       "gloss": "Đạo của Lòng Hiếu Sinh",
-      "summary": "Hồi phục tràn thành hộ thuẫn, xoa dịu thương tích, từ chối sát nghiệt và dưỡng sinh trường tồn."
+      "summary": "Hồi phục tràn thành hộ thuẫn, xoa dịu thương tích, từ chối sát nghiệt và dưỡng sinh trường tồn.",
+      "dao_quote": "“Thượng thiên hiếu sinh, quý bàn tay biết nương cọng lau gãy. Lòng nhân vá lành vết thương sâu hơn thép mở.”"
     },
     "hinh_phat": {
       "name": "Hình Phạt Đạo",
       "title": "Thiên Luật Trừng Giới",
       "gloss": "Đạo của Hình Phạt",
-      "summary": "Thiên luật phản chấn, trừng phạt kẻ địch hồi phục quá mức, bạo kích hoặc thi triển pháp quyết."
+      "summary": "Thiên luật phản chấn, trừng phạt kẻ địch hồi phục quá mức, bạo kích hoặc thi triển pháp quyết.",
+      "dao_quote": "“Tham quá tự viết bản án cho mình—kẻ vơ vét vượt giới hạn ắt tự gọi cây thiết trượng của thiên luật giáng xuống.”"
     },
     "ho_fox": {
       "name": "Hồ Đạo",
       "title": "Cửu Vĩ Huyễn Mị",
       "gloss": "Đạo của Cửu Vĩ Hồ",
-      "summary": "Ảo ảnh mê hoặc phủ màn sương, chín đuôi thế thân né đòn và bạo kích hồ hỏa ma mị."
+      "summary": "Ảo ảnh mê hoặc phủ màn sương, chín đuôi thế thân né đòn và bạo kích hồ hỏa ma mị.",
+      "dao_quote": "“Chín chiếc đuôi trắng quét qua sương trăng—chỉ một nụ cười, thợ săn đã quên bóng nào đang cầm dao.”"
     },
     "ho_phach": {
       "name": "Hổ Phách Đạo",
       "title": "Hổ Phách Phong Tồn",
       "gloss": "Đạo của Hổ Phách",
-      "summary": "Bọc nhựa phong tồn tầng tăng cường và thời hạn hộ tráo, ngưng trệ bảo hộ và dưỡng mạch."
+      "summary": "Bọc nhựa phong tồn tầng tăng cường và thời hạn hộ tráo, ngưng trệ bảo hộ và dưỡng mạch.",
+      "dao_quote": "“Nhựa thông ôm trọn một buổi trưa hạ rồi giữ ánh vàng nguyên vẹn không phai suốt nghìn mùa đông giá.”"
     },
     "hoa_giai": {
       "name": "Hóa Giải Đạo",
       "title": "Hòa Khí Tiêu Dung",
       "gloss": "Đạo của Hóa Giải",
-      "summary": "Thanh tẩy nhịp đếm của đối thủ và làm tiêu tan các tầng bất lợi trong tĩnh lặng."
+      "summary": "Thanh tẩy nhịp đếm của đối thủ và làm tiêu tan các tầng bất lợi trong tĩnh lặng.",
+      "dao_quote": "“Đón nắm đấm siết chặt bằng làn gió xuân rộng mở. Nhẹ tay gỡ nút thắt, cơn giận liền tan thành hơi thở êm.”"
     },
     "hoan_chuyen": {
       "name": "Hoán Chuyển Đạo",
       "title": "Cửu Chuyển Sinh Tức",
       "gloss": "Đạo của Cửu Chuyển Tuần Hoàn",
-      "summary": "Chu kỳ tôi luyện chín bước giúp hồi phục sinh cơ và nâng tầm thể chất sau mỗi vòng tuần hoàn trọn vẹn."
+      "summary": "Chu kỳ tôi luyện chín bước giúp hồi phục sinh cơ và nâng tầm thể chất sau mỗi vòng tuần hoàn trọn vẹn.",
+      "dao_quote": "“Chín lần thoát xác theo vòng tuần hoàn. Mỗi một lượt xoay đều bỏ lại lớp phàm cốt thô nặng trong bụi trần.”"
     },
     "hoan_vu": {
       "name": "Hoàn Vũ Đạo",
       "title": "Thương Khung Bất Lậu",
       "gloss": "Đạo của Hoàn Vũ",
-      "summary": "Vòm trời bao la kết hợp nhiều tầng hộ tráo bền bỉ với sức nặng áp chế dần dần lên kẻ địch."
+      "summary": "Vòm trời bao la kết hợp nhiều tầng hộ tráo bền bỉ với sức nặng áp chế dần dần lên kẻ địch.",
+      "dao_quote": "“Vòm thương khung không một khe hở—đứng dưới sức nặng từ tốn ấy, bốn phương chân trời đều khép chặt vào trong.”"
     },
     "hon_giac": {
       "name": "Mộng Tỉnh Đạo",
       "title": "Thanh Tỉnh Phá Mộng",
       "gloss": "Đạo của Mộng Tỉnh",
-      "summary": "Phá tan mê ngủ, mê hoặc và kinh hãi để hóa thành bạo kích thanh tỉnh sắc bén."
+      "summary": "Phá tan mê ngủ, mê hoặc và kinh hãi để hóa thành bạo kích thanh tỉnh sắc bén.",
+      "dao_quote": "“Tạt gáo nước sớm lạnh buốt qua cơn mê—khoảnh khắc mộng ảo rạn vỡ, đôi mắt tỉnh táo ra tay chẳng hề do dự.”"
     },
     "hon_phach": {
       "name": "Hồn Phách Đạo",
       "title": "Tam Hồn Thất Phách",
       "gloss": "Đạo của Hồn Phách",
-      "summary": "Nhịp luân chuyển giữa Tam Hồn và Thất Phách, vừa củng cố kháng thần hồn vừa khuếch đại đòn đánh hồn phách."
+      "summary": "Nhịp luân chuyển giữa Tam Hồn và Thất Phách, vừa củng cố kháng thần hồn vừa khuếch đại đòn đánh hồn phách.",
+      "dao_quote": "“Tam hồn dẫn lối tâm thần, thất phách giữ vững cốt nhục—đôi bên nhịp nhàng thì chân linh chẳng thể tán loạn.”"
     },
     "hong_thuy": {
       "name": "Hồng Thủy Đạo",
       "title": "Hồng Thủy Thao Thiên",
       "gloss": "Đạo của Hồng Thủy",
-      "summary": "Dòng lũ cuồn cuộn nhấn chìm tốc độ, gột rửa tầng tăng cường và dâng trào hộ thuẫn."
+      "summary": "Dòng lũ cuồn cuộn nhấn chìm tốc độ, gột rửa tầng tăng cường và dâng trào hộ thuẫn.",
+      "dao_quote": "“Đê đất ngăn được con suối, chẳng giữ nổi hồng thủy thao thiên. Bờ đê vừa vỡ, mọi chiêu trò vay mượn đều trôi sạch.”"
     },
     "hu_vo": {
       "name": "Hư Vô Đạo",
       "title": "Vạn Pháp Quy Không",
       "gloss": "Đạo của Hư Vô và Tịch Diệt",
-      "summary": "Dập tắt thế công tích lũy khi trúng đòn của địch và rút cạn cường độ giao tranh về không."
+      "summary": "Dập tắt thế công tích lũy khi trúng đòn của địch và rút cạn cường độ giao tranh về không.",
+      "dao_quote": "“Cứ gầm vang và phô trương hết sức—vạn pháp rực rỡ đến mấy cũng nguội lạnh khi bị kéo về hư vô.”"
     },
     "huong": {
       "name": "Hương Đạo",
       "title": "Thanh Hương Định Thần",
       "gloss": "Đạo của Trầm Hương",
-      "summary": "Làn khói trầm làm mờ mắt địch, nuôi dưỡng hồi phục và hộ hồn ổn định cùng tâm trí thanh minh."
+      "summary": "Làn khói trầm làm mờ mắt địch, nuôi dưỡng hồi phục và hộ hồn ổn định cùng tâm trí thanh minh.",
+      "dao_quote": "“Thả một sợi khói trầm bay ngang đại điện—đối thủ lạc lối trong sương thơm còn thần trí ta lại thanh minh.”"
     },
     "huyen_mon": {
       "name": "Huyền Môn Đạo",
       "title": "Huyền Môn Độn Ảnh",
       "gloss": "Đạo của Huyền Môn",
-      "summary": "Cánh cổng huyền bí ban tốc độ khai cuộc chớp nhoáng, bước ảnh ẩn thân và hộ tráo giữ cửa."
+      "summary": "Cánh cổng huyền bí ban tốc độ khai cuộc chớp nhoáng, bước ảnh ẩn thân và hộ tráo giữ cửa.",
+      "dao_quote": "“Lách qua cánh huyền môn hé mở nơi khoảng cách gấp lại. Cài then sau lưng, kẻ truy đuổi chỉ đụng vách đá lạnh.”"
     },
     "huyen_thu": {
       "name": "Huyền Thú Đạo",
       "title": "Thái Cổ Thú Hồn",
       "gloss": "Đạo của Huyền Thú",
-      "summary": "Thức tỉnh huyết mạch thái cổ, thể phách cương cường và bí thuật thuần phục bách thú."
+      "summary": "Thức tỉnh huyết mạch thái cổ, thể phách cương cường và bí thuật thuần phục bách thú.",
+      "dao_quote": "“Huyết mạch thái cổ vẫn ngân vang dưới lớp vảy dày—đánh thức tiếng gầm hoang dã ấy, tường thành cũng run rẩy.”"
     },
     "khai_khi": {
       "name": "Khai Khí Đạo",
       "title": "Khí Hải Sinh Sinh",
       "gloss": "Đạo của Khai Khí",
-      "summary": "Mở rộng biển linh lực vô biên, hít thở thu hồi khí tức sau mỗi đợt bộc phát."
+      "summary": "Mở rộng biển linh lực vô biên, hít thở thu hồi khí tức sau mỗi đợt bộc phát.",
+      "dao_quote": "“Mở rộng khí hải trong thân thành biển lớn. Thở ra một trận cuồng phong rồi thu trọn thủy triều quay về.”"
     },
     "khai_thien": {
       "name": "Khai Thiên Đạo",
       "title": "Nhất Phủ Khai Hồng Mông",
       "gloss": "Đạo của Khai Thiên",
-      "summary": "Tích tụ thế chém nặng nề qua từng nhịp để tung nhát bổ khai thiên bỏ qua đỡ gạt và né tránh."
+      "summary": "Tích tụ thế chém nặng nề qua từng nhịp để tung nhát bổ khai thiên bỏ qua đỡ gạt và né tránh.",
+      "dao_quote": "“Nâng chiếc búa hồng mông chậm rãi giữa khoảng lặng—một nhát bổ từng tách trời đất há lại ngại lớp phòng thủ?”"
     },
     "khat_seal": {
       "name": "Khắc Ấn Đạo",
       "title": "Linh Ấn Khắc Hồn",
       "gloss": "Đạo của Khắc Ấn",
-      "summary": "Khắc từng tầng linh ấn lên mục tiêu qua mỗi chiêu thức, đủ ngưỡng sẽ kích nổ gây sát thương bùng phát và trói buộc."
+      "summary": "Khắc từng tầng linh ấn lên mục tiêu qua mỗi chiêu thức, đủ ngưỡng sẽ kích nổ gây sát thương bùng phát và trói buộc.",
+      "dao_quote": "“Mỗi lần giao phong khắc lặng lẽ một đạo linh ấn. Đợi đến khi dấu thứ chín bừng sáng, chỉ việc khẽ mở bàn tay.”"
     },
     "khat_vong": {
       "name": "Khát Vọng Đạo",
       "title": "Nghịch Cảnh Bùng Cháy",
       "gloss": "Đạo của Khát Vọng",
-      "summary": "Chí hướng tu hành mãnh liệt bùng phát thành tốc độ, sát thương và sức bật sinh tồn khi máu xuống dưới một nửa."
+      "summary": "Chí hướng tu hành mãnh liệt bùng phát thành tốc độ, sát thương và sức bật sinh tồn khi máu xuống dưới một nửa.",
+      "dao_quote": "“Cứ để vết thương thổi bùng than đỏ trong ngực—khát vọng chân chính chỉ cất tiếng rõ nhất khi đường lên dốc ngược.”"
     },
     "khe_pact": {
       "name": "Khế Ước Đạo",
       "title": "Song Phương Thiết Khế",
       "gloss": "Đạo của Khế Ước",
-      "summary": "Lập khế ước đối xứng đánh thuế cả hai bên, thu lợi bền bỉ từ sự chuẩn xác và giữ đúng quy tắc."
+      "summary": "Lập khế ước đối xứng đánh thuế cả hai bên, thu lợi bền bỉ từ sự chuẩn xác và giữ đúng quy tắc.",
+      "dao_quote": "“Đặt bản thiết khế công bằng lên tay cả hai phía: kẻ giữ trọn từng chữ chỉ việc nhìn người bội ước trả giá.”"
     },
     "khiem": {
       "name": "Khiêm Đạo",
       "title": "Thượng Thiện Nhược Thủy",
       "gloss": "Đạo của Khiêm Hòa",
-      "summary": "Hóa giải đòn nặng, tiết kiệm linh lực từng chiêu và hậu phát chế nhân trước kẻ ham công."
+      "summary": "Hóa giải đòn nặng, tiết kiệm linh lực từng chiêu và hậu phát chế nhân trước kẻ ham công.",
+      "dao_quote": "“Chọn chỗ thấp nơi trăm khe cùng đổ về—để kẻ kiêu ngạo vung quá đà rồi hãy thong dong hậu phát chế nhân.”"
     },
     "kho_hanh": {
       "name": "Khổ Hạnh Đạo",
       "title": "Thiên Chùy Bách Khổ",
       "gloss": "Đạo của Khổ Hạnh",
-      "summary": "Không nương nhờ đan dược, lấy vết sẹo làm giáp và chuyển hóa đòn chịu thành ý chí."
+      "summary": "Không nương nhờ đan dược, lấy vết sẹo làm giáp và chuyển hóa đòn chịu thành ý chí.",
+      "dao_quote": "“Từ chối đan dược êm ái cùng đệm gấm—mỗi vết sẹo nén chịu trong im lặng đều tôi cốt tủy cứng hơn vàng ròng.”"
     },
     "kho_vinh": {
       "name": "Khô Vinh Đạo",
       "title": "Khô Vinh Luân Chuyển",
       "gloss": "Đạo của Khô Vinh",
-      "summary": "Luân chuyển giữa Khô rút cạn sinh cơ địch theo nhịp và Vinh hồi phục sinh mệnh bản thân."
+      "summary": "Luân chuyển giữa Khô rút cạn sinh cơ địch theo nhịp và Vinh hồi phục sinh mệnh bản thân.",
+      "dao_quote": "“Thứ mùa thu rút cạn trên cành lá đối phương lại quay về hóa thành dòng nhựa xanh tươi trong mùa xuân của ta.”"
     },
     "khoi_loi": {
       "name": "Khôi Lỗi Đạo",
       "title": "Cơ Quan Bách Biến",
       "gloss": "Đạo Khôi Lỗi",
-      "summary": "Vỏ thế thân cơ quan, loạt tiễn đồng bộ từ pháp bảo và tự động tu bổ."
+      "summary": "Vỏ thế thân cơ quan, loạt tiễn đồng bộ từ pháp bảo và tự động tu bổ.",
+      "dao_quote": "“Thân gỗ chạm khắc chẳng biết hoảng loạn hay mỏi mệt. Lên dây cót chuẩn xác, khôi lỗi lặng câm bền hơn huyết nhục.”"
     },
     "khoi_nguyen": {
       "name": "Bản Nguyên Đạo",
       "title": "Thái Sơ Bản Nguyên",
       "gloss": "Đạo của Căn Nguyên Sơ Khai",
-      "summary": "Khuếch đại tốc độ khởi đầu giao tranh và làm sắc bén nền tảng chiêu thức căn bản."
+      "summary": "Khuếch đại tốc độ khởi đầu giao tranh và làm sắc bén nền tảng chiêu thức căn bản.",
+      "dao_quote": "“Quay về hơi thở sơ khai trước khi hoa mỹ ra đời—mọi chiêu thức đều bén gọn hơn khi khởi đi từ bản nguyên.”"
     },
     "kich_halberd": {
       "name": "Kích Đạo",
       "title": "Phương Thiên Hoành Kích",
       "gloss": "Đạo của Nguyệt Kích",
-      "summary": "Luân phiên quét ngang và đâm thẳng, dùng lưỡi câu móc giáp tước thế kết hợp mũi kích xuyên sâu."
+      "summary": "Luân phiên quét ngang và đâm thẳng, dùng lưỡi câu móc giáp tước thế kết hợp mũi kích xuyên sâu.",
+      "dao_quote": "“Dùng lưỡi nguyệt nha móc lệch mũi giáo địch, rồi phóng thẳng mũi kích xuyên tâm trước lúc cổ tay kịp thu về.”"
     },
     "kien_abode": {
       "name": "Kiến Đạo",
       "title": "Định Trụ Lập Cương",
       "gloss": "Đạo Kiến Trúc",
-      "summary": "Trụ đá định cương, tăng cường trận pháp động phủ và hộ tráo thánh điện kiên cố."
+      "summary": "Trụ đá định cương, tăng cường trận pháp động phủ và hộ tráo thánh điện kiên cố.",
+      "dao_quote": "“Đặt chín phiến đá nền chuẩn theo dây dọi, từng rường cột dựng lên sẽ biến cuồng phong bên ngoài thành mái nhà.”"
     },
     "kien_nhan": {
       "name": "Kiên Nhẫn Đạo",
       "title": "Thủy Tích Thạch Xuyên",
       "gloss": "Đạo của Kiên Nhẫn",
-      "summary": "Sức bền âm ỉ tích lũy phòng ngự và định lực vững vàng qua từng nhịp giao chiến kéo dài."
+      "summary": "Sức bền âm ỉ tích lũy phòng ngự và định lực vững vàng qua từng nhịp giao chiến kéo dài.",
+      "dao_quote": "“Một giọt mưa chẳng thách thức vách đá, nhưng nước nhỏ giọt đều đặn qua năm tháng đủ xuyên thủng đá núi.”"
     },
     "kim_o": {
       "name": "Kim Ô Đạo",
       "title": "Tam Túc Nhật Luân",
       "gloss": "Đạo của Kim Ô",
-      "summary": "Thần điểu ba chân rực cháy dương quang, thiêu đốt tầng hỏa và làm tan chảy âm hàn bất lợi."
+      "summary": "Thần điểu ba chân rực cháy dương quang, thiêu đốt tầng hỏa và làm tan chảy âm hàn bất lợi.",
+      "dao_quote": "“Ba móng vàng đạp vòng nhật luân. Nơi Kim Ô nghiêng cánh, băng giá u tối lập tức hóa thành làn hơi mỏng.”"
     },
     "kinh_guong": {
       "name": "Kính Đạo",
       "title": "Linh Kính Phản Chiếu",
       "gloss": "Đạo của Linh Kính",
-      "summary": "Tích tầng phản đòn đầu tiên, dội ngược bạo kích và nguyền chú về kẻ thi triển cùng ảo ảnh gương soi."
+      "summary": "Tích tầng phản đòn đầu tiên, dội ngược bạo kích và nguyền chú về kẻ thi triển cùng ảo ảnh gương soi.",
+      "dao_quote": "“Mài mặt gương đồng đến khi bụi chẳng bám nổi—ác ý nào soi vào cũng gặp chính gương mặt mình dội ngược ra.”"
     },
     "kinh_mach": {
       "name": "Kinh Mạch Đạo",
       "title": "Bát Mạch Thông Thiên",
       "gloss": "Đạo của Kinh Mạch",
-      "summary": "Kinh lạc thông suốt không thể phong bế, giúp luân chuyển chiêu thức mượt mà liên tục."
+      "summary": "Kinh lạc thông suốt không thể phong bế, giúp luân chuyển chiêu thức mượt mà liên tục.",
+      "dao_quote": "“Khai thông bát mạch kỳ kinh, linh khí tuôn chảy tựa tuyết tan mùa xuân chẳng cửa đập nào bít nổi.”"
     },
     "ky_luat": {
       "name": "Kỷ Luật Đạo",
       "title": "Thiết Luật Bất Di",
       "gloss": "Đạo của Thiết Luật",
-      "summary": "Khóa chặt tiết tấu trong thế đứng vững chãi để tích lũy độ chính xác và khả năng chống đỡ."
+      "summary": "Khóa chặt tiết tấu trong thế đứng vững chãi để tích lũy độ chính xác và khả năng chống đỡ.",
+      "dao_quote": "“Giữ hơi thở, bước chân và cổ tay theo thiết luật. Cuồng nộ tự đập vỡ trước bức tường chẳng hề lay chuyển.”"
     },
     "lien_hoan": {
       "name": "Liên Hoàn Đạo",
       "title": "Liên Chiêu Bất Tuyệt",
       "gloss": "Đạo của Liên Chiêu",
-      "summary": "Tung pháp quyết liên hoàn không ngắt quãng, tích đà tăng tốc nhịp đánh và luân chuyển linh lực mượt mà."
+      "summary": "Tung pháp quyết liên hoàn không ngắt quãng, tích đà tăng tốc nhịp đánh và luân chuyển linh lực mượt mà.",
+      "dao_quote": "“Một ngọn sóng lẻ chỉ đủ ướt bờ, nhưng sóng nối sóng không khe hở sẽ cuốn phăng cả trụ đá kiên cố.”"
     },
     "linh_mach": {
       "name": "Linh Mạch Đạo",
       "title": "Địa Mạch Trường Lưu",
       "gloss": "Đạo của Địa Mạch",
-      "summary": "Khơi thông linh mạch ngầm dưới lòng đất, trữ bể linh lực dồi dào và hồi phục bền bỉ."
+      "summary": "Khơi thông linh mạch ngầm dưới lòng đất, trữ bể linh lực dồi dào và hồi phục bền bỉ.",
+      "dao_quote": "“Khơi thông địa mạch sâu dưới tầng đá, ngọn đèn của ngươi vẫn sáng rực khi mọi giếng cạn trên mặt đất đã khô.”"
     },
     "linh_vuu": {
       "name": "Linh Viên Đạo",
       "title": "Vân Viên Tiếp Kích",
       "gloss": "Đạo của Linh Viên",
-      "summary": "Linh viên khéo léo tựa mây, né tránh lanh lẹ rồi tung liên hoàn tiếp kích nặng tựa đá vỡ."
+      "summary": "Linh viên khéo léo tựa mây, né tránh lanh lẹ rồi tung liên hoàn tiếp kích nặng tựa đá vỡ.",
+      "dao_quote": "“Vân viên cười khẽ trên cành tùng đung đưa—né khỏi một chưởng trước, đòn nối tiếp đã bổ đôi tảng đá.”"
     },
     "lu_ban": {
       "name": "Cơ Quan Đạo",
       "title": "Thiên Cơ Xuân Tỏa",
       "gloss": "Đạo của Cơ Quan",
-      "summary": "Bánh răng và lẫy lò xo tinh xảo bật ngược phản đòn mỗi khi địch thi triển pháp quyết hay hao phí linh lực."
+      "summary": "Bánh răng và lẫy lò xo tinh xảo bật ngược phản đòn mỗi khi địch thi triển pháp quyết hay hao phí linh lực.",
+      "dao_quote": "“Khớp răng đồng cùng lò xo uốn chặt—chỉ một bước liều lĩnh của kẻ xâm nhập đủ đánh thức cả kho cơ quan.”"
     },
     "lu_khach": {
       "name": "Lữ Khách Đạo",
       "title": "Vạn Lý Độc Hành",
       "gloss": "Đạo của Lữ Khách",
-      "summary": "Bộ pháp đường dài linh hoạt, thoát thân gọn gàng và tốc độ khai trận lanh lẹ."
+      "summary": "Bộ pháp đường dài linh hoạt, thoát thân gọn gàng và tốc độ khai trận lanh lẹ.",
+      "dao_quote": "“Hành trang gọn nhẹ, rời đi trước khi sương tan—đường lớn vạn dặm thuộc về đôi chân vượt xa mọi cạm bẫy.”"
     },
     "luan_ly": {
       "name": "Luân Lý Đạo",
       "title": "Quy Củ Phương Viên",
       "gloss": "Đạo của Trật Tự và Tiết Độ",
-      "summary": "Tôn vinh nhịp đánh xen kẽ chuẩn mực giữa chiêu thường và pháp thuật, trừng phạt sự hỗn loạn."
+      "summary": "Tôn vinh nhịp đánh xen kẽ chuẩn mực giữa chiêu thường và pháp thuật, trừng phạt sự hỗn loạn.",
+      "dao_quote": "“Quy vẽ đường tròn, củ dựng góc vuông. Vừa rời khỏi trật tự tiết độ, sự hỗn loạn liền tự vấp ngã.”"
     },
     "luc": {
       "name": "Lực Đạo",
       "title": "Nhất Lực Phá Vạn Pháp",
       "gloss": "Đạo của Lực Đạo",
-      "summary": "Sức mạnh thuần túy và chấn kình áp đảo, nghiền nát đỡ gạt cùng hộ thuẫn xảo thuật không cần hoa mỹ."
+      "summary": "Sức mạnh thuần túy và chấn kình áp đảo, nghiền nát đỡ gạt cùng hộ thuẫn xảo thuật không cần hoa mỹ.",
+      "dao_quote": "“Mặc kẻ khéo léo bàn luận vạn phép xảo diệu—chỉ một đòn nhất lực chân chất đủ đập nát tất thảy.”"
     },
     "luu_chuyen": {
       "name": "Lưu Chuyển Đạo",
       "title": "Chu Lưu Bất Tức",
       "gloss": "Đạo của Lưu Chuyển Vĩnh Hằng",
-      "summary": "Chuyển hóa năng lượng hộ tráo hấp thu được thành hồi phục linh lực và tốc độ thi triển."
+      "summary": "Chuyển hóa năng lượng hộ tráo hấp thu được thành hồi phục linh lực và tốc độ thi triển.",
+      "dao_quote": "“Sao phải ôm cứng sức nặng đòn đánh vào ngực? Hãy xoay dòng kình qua ống tay áo rồi gửi trả lại nhanh gấp bội.”"
     },
     "luu_ly": {
       "name": "Lưu Ly Đạo",
       "title": "Lưu Ly Tịnh Thân",
       "gloss": "Đạo của Lưu Ly",
-      "summary": "Giáp lưu ly trong suốt chiết quang, thanh tẩy bất lợi và kháng thần hồn, nguyền rủa."
+      "summary": "Giáp lưu ly trong suốt chiết quang, thanh tẩy bất lợi và kháng thần hồn, nguyền rủa.",
+      "dao_quote": "“Nung trong suốt qua lửa lò, thân lưu ly chẳng bám bụi bẩn mà tách mọi ánh gắt thành luồng sáng dịu.”"
     },
     "luu_sa": {
       "name": "Lưu Sa Đạo",
       "title": "Hoàng Sa Trầm Luân",
       "gloss": "Đạo của Lưu Sa",
-      "summary": "Cát lún trì trệ kéo nặng thân pháp, bão cát che mắt và vùi lấp hộ thuẫn địch thủ."
+      "summary": "Cát lún trì trệ kéo nặng thân pháp, bão cát che mắt và vùi lấp hộ thuẫn địch thủ.",
+      "dao_quote": "“Càng vùng vẫy giữa hoàng sa càng chìm nhanh hơn—sa mạc vùi lấp kiêu ngạo bằng từng hạt cát lặng thầm.”"
     },
     "luu_truyen": {
       "name": "Lưu Truyền Đạo",
       "title": "Vạn Cổ Lưu Phương",
       "gloss": "Đạo của Truyền Thừa",
-      "summary": "Ấn ký trường tồn qua muôn kiếp và thiên kiếp, giữ vững tầng tăng cường và khí mạch bất hủ."
+      "summary": "Ấn ký trường tồn qua muôn kiếp và thiên kiếp, giữ vững tầng tăng cường và khí mạch bất hủ.",
+      "dao_quote": "“Triều đại có thể mờ phai dưới rêu phong, nhưng một lời di huấn khắc sâu vẫn vượt qua mười thời đại vẹn nguyên.”"
     },
     "luy": {
       "name": "Lũy Đạo",
       "title": "Thiên Lũy Bất Di",
       "gloss": "Đạo của Thành Lũy",
-      "summary": "Trùng lũy hộ thành nhiều lớp, cứng cáp hơn sau khi chịu đòn nặng, thế đứng bất di bất dịch."
+      "summary": "Trùng lũy hộ thành nhiều lớp, cứng cáp hơn sau khi chịu đòn nặng, thế đứng bất di bất dịch.",
+      "dao_quote": "“Xếp đá tảng sau cổng sắt. Mỗi cơn bão giội vào thành lũy chỉ càng nén chặt thêm nền móng bất di.”"
     },
     "luyen_nguc": {
       "name": "Minh Hỏa Đạo",
       "title": "U Minh Quỷ Hỏa",
       "gloss": "Đạo của Minh Hỏa",
-      "summary": "Ngọn lửa quỷ u minh thiêu đốt linh lực và bào mòn kháng thần hồn của đối thủ."
+      "summary": "Ngọn lửa quỷ u minh thiêu đốt linh lực và bào mòn kháng thần hồn của đối thủ.",
+      "dao_quote": "“Quỷ hỏa xanh nhợt chạm vào tay thấy lạnh, nhưng lại rút cạn thần hồn nơi lửa đỏ chỉ kịp xém da.”"
     },
     "mac_diet": {
       "name": "Mặc Diệt Đạo",
       "title": "Vô Thanh Tịch Diệt",
       "gloss": "Đạo của Mặc Diệt",
-      "summary": "Bản nguyên tịch diệt lặng lẽ xóa sổ hộ tráo, nhịp thời gian và tầng tăng cường của địch về hư vô."
+      "summary": "Bản nguyên tịch diệt lặng lẽ xóa sổ hộ tráo, nhịp thời gian và tầng tăng cường của địch về hư vô.",
+      "dao_quote": "“Không tiếng thét, chẳng tia lửa—chỉ một nét mặc diệt lặng thầm xóa sạch hộ trận lẫn lời khoác lác khỏi trang giấy.”"
     },
     "mac_ink": {
       "name": "Mặc Đạo",
       "title": "Lạc Bút Sinh Linh",
       "gloss": "Đạo Thư Mặc",
-      "summary": "Nét bút linh động, trận mực trói bước, cộng hưởng phù mực và thảo thư liên hoàn."
+      "summary": "Nét bút linh động, trận mực trói bước, cộng hưởng phù mực và thảo thư liên hoàn.",
+      "dao_quote": "“Mài mực tùng cho đặc rồi chấm đẫm đầu lông. Một nét thảo thư phóng khoáng đủ trói cơn gió dữ lên mặt lụa.”"
     },
     "ngam_chant": {
       "name": "Ngâm Vịnh Đạo",
       "title": "Phạn Âm Tịnh Khí",
       "gloss": "Đạo của Ngâm Vịnh",
-      "summary": "Ngâm tụng nhịp nhàng giúp giảm tiêu hao pháp quyết, điều hòa linh lực và làm chậm nhịp thi triển của địch."
+      "summary": "Ngâm tụng nhịp nhàng giúp giảm tiêu hao pháp quyết, điều hòa linh lực và làm chậm nhịp thi triển của địch.",
+      "dao_quote": "“Ngâm một tiếng phạn âm trong trẻo theo hơi thở; khí mạch tự điều hòa còn đối thủ nóng nảy lập tức rối nhịp.”"
     },
     "ngao": {
       "name": "Ngạo Đạo",
       "title": "Ninh Chiết Bất Khuất",
       "gloss": "Đạo của Ngạo Cốt",
-      "summary": "Thà gãy chứ không cúi, từ chối gục ngã và đánh mạnh hơn trước kẻ địch đầy máu hay có hộ thuẫn."
+      "summary": "Thà gãy chứ không cúi, từ chối gục ngã và đánh mạnh hơn trước kẻ địch đầy máu hay có hộ thuẫn.",
+      "dao_quote": "“Thà gãy như ngọc trắng còn hơn cong tựa liễu mềm—sống lưng ngạo cốt cứ đi thẳng qua những bức tường cao nhất.”"
     },
     "nghi": {
       "name": "Nghi Đạo",
       "title": "Nghi Hoặc Phá Vọng",
       "gloss": "Đạo của Hoài Nghi",
-      "summary": "Thẩm vấn soi thấu huyễn ảnh, trừng phạt địch lặp chiêu dễ đoán và làm suy yếu đòn bạo kích."
+      "summary": "Thẩm vấn soi thấu huyễn ảnh, trừng phạt địch lặp chiêu dễ đoán và làm suy yếu đòn bạo kích.",
+      "dao_quote": "“Đừng vội tin lớp sơn son hay chiêu thức lặp lại; chỉ một câu thẩm vấn sắc bén đủ xé toạc vẻ hào nhoáng giả.”"
     },
     "nghich_chuyen": {
       "name": "Nghịch Chuyển Đạo",
       "title": "Đảo Nghịch Càn Khôn",
       "gloss": "Đạo của Nghịch Chuyển",
-      "summary": "Đẩy trả bất lợi về phía kẻ thi triển và chuyển hóa sát thương theo nhịp thành sinh lực."
+      "summary": "Đẩy trả bất lợi về phía kẻ thi triển và chuyển hóa sát thương theo nhịp thành sinh lực.",
+      "dao_quote": "“Lật ngược đồng hồ cát giữa lúc đang chảy; chén độc pha cho ta lập tức chảy ngược về cổ kẻ rót rượu.”"
     },
     "ngoc_tho": {
       "name": "Ngọc Thố Đạo",
       "title": "Quảng Hàn Đảo Dược",
       "gloss": "Đạo của Ngọc Thố",
-      "summary": "Thỏ ngọc giã thuốc dưới trăng, thoắt ẩn thoắt hiện, liên tục nhỏ giọt hồi sinh và dưỡng linh lực."
+      "summary": "Thỏ ngọc giã thuốc dưới trăng, thoắt ẩn thoắt hiện, liên tục nhỏ giọt hồi sinh và dưỡng linh lực.",
+      "dao_quote": "“Dưới mái hiên Quảng Hàn, chày ngọc chẳng bao giờ ngừng giã sương đêm cùng ánh trăng thành chén linh dược.”"
     },
     "ngoc_ty": {
       "name": "Ấn Tỷ Đạo",
       "title": "Ngọc Tỷ Trấn Sơn",
       "gloss": "Đạo của Ngọc Tỷ",
-      "summary": "Sức nặng pháp bảo ấn tỷ đè nặng, áp đặt Trấn Áp và neo đất bất di bất dịch."
+      "summary": "Sức nặng pháp bảo ấn tỷ đè nặng, áp đặt Trấn Áp và neo đất bất di bất dịch.",
+      "dao_quote": "“Đóng thẳng phương ngọc tỷ lên trang chiếu chỉ, cả dãy núi lớn cũng phải lắng yên dưới sức nặng dấu ấn ấy.”"
     },
     "ngu_tang": {
       "name": "Ngũ Tạng Đạo",
       "title": "Ngũ Phủ Kim Chung",
       "gloss": "Đạo của Ngũ Tạng",
-      "summary": "Điều hòa năm tạng nội thân như điện thờ kiên cố, tăng cường sinh lực và kháng nội thương."
+      "summary": "Điều hòa năm tạng nội thân như điện thờ kiên cố, tăng cường sinh lực và kháng nội thương.",
+      "dao_quote": "“Dựng điện đồng vững chãi ngay trong tâm phế cốt tủy; giáp ngoài có nứt thì ngũ tạng bên trong vẫn bất động.”"
     },
     "ngu_van": {
       "name": "Ngũ Vận Đạo",
       "title": "Ngũ Vận Lục Khí",
       "gloss": "Đạo của Ngũ Vận",
-      "summary": "Khí vận bốn mùa chuyển hóa không ngừng, càng đánh lâu nguyên tố thân hòa càng tăng mạnh."
+      "summary": "Khí vận bốn mùa chuyển hóa không ngừng, càng đánh lâu nguyên tố thân hòa càng tăng mạnh.",
+      "dao_quote": "“Gió xuân trao trời cho lửa hạ rồi sương thu—thuận theo ngũ vận luân chuyển, từng mùa qua lại tiếp thêm sức.”"
     },
     "nguyen_vong": {
       "name": "Nguyện Vọng Đạo",
       "title": "Đại Nguyện Thành Chân",
       "gloss": "Đạo của Lời Nguyện và Khấn Cầu",
-      "summary": "Tích tụ tầng nguyện lực qua sự bền bỉ lặng thầm để bùng nở kỳ tích vào cuối trận."
+      "summary": "Tích tụ tầng nguyện lực qua sự bền bỉ lặng thầm để bùng nở kỳ tích vào cuối trận.",
+      "dao_quote": "“Thầm giữ một lời đại nguyện suốt trăm đêm gian khó; trời lúc đầu làm ngơ, rồi bỗng ứng nghiệm tất cả cùng lúc.”"
     },
     "nhan_tinh": {
       "name": "Nhân Tình Đạo",
       "title": "Hồng Trần Tụ Ấm",
       "gloss": "Đạo của Tình Người",
-      "summary": "Gom nhặt sự điềm tĩnh, sức kháng tâm ma và sinh tồn bền bỉ từ nhân duyên hồng trần."
+      "summary": "Gom nhặt sự điềm tĩnh, sức kháng tâm ma và sinh tồn bền bỉ từ nhân duyên hồng trần.",
+      "dao_quote": "“Một bát mì nóng nơi bến đò mưa giữ vững đạo tâm trước những tâm ma mà điện ngọc vàng son cũng chẳng cản nổi.”"
     },
     "nhat_duong": {
       "name": "Dương Viêm Đạo",
       "title": "Thái Dương Viêm Quang",
       "gloss": "Đạo của Nhật Viêm",
-      "summary": "Quang hoàn chói lòa gây chói mắt và nóng bức, xuyên thủng ẩn thân và bóng tối."
+      "summary": "Quang hoàn chói lòa gây chói mắt và nóng bức, xuyên thủng ẩn thân và bóng tối.",
+      "dao_quote": "“Nhìn thẳng vào vầng dương viêm chói lòa, mọi màn ẩn nấp đều cháy mỏng trước khi bóng tối kịp lách sang bên.”"
     },
     "nhat_khi": {
       "name": "Nhất Khí Đạo",
       "title": "Nhất Khí Hóa Tam Thanh",
       "gloss": "Đạo của Nhất Khí",
-      "summary": "Tách một luồng nguyên khí thuần nhất thành ba dư ảnh liên hoàn và phân thân hộ chủ."
+      "summary": "Tách một luồng nguyên khí thuần nhất thành ba dư ảnh liên hoàn và phân thân hộ chủ.",
+      "dao_quote": "“Tách một luồng nguyên khí thành ba dư ảnh thanh sáng, một bóng áo đạo đứng giữa sân cũng tựa ba bậc trưởng lão.”"
     },
     "nhat_thuc": {
       "name": "Nhật Thực Đạo",
       "title": "Nhật Thực Thiên Quang",
       "gloss": "Đạo của Nhật Thực",
-      "summary": "Dung hợp màn Ám Ảnh nhật thực che mắt, ăn mòn kẻ địch bằng né tránh với đợt bộc phát Quang Minh nhật miện bạo kích rực cháy."
+      "summary": "Dung hợp màn Ám Ảnh nhật thực che mắt, ăn mòn kẻ địch bằng né tránh với đợt bộc phát Quang Minh nhật miện bạo kích rực cháy.",
+      "dao_quote": "“Vành đen nuốt gọn chính ngọ khiến chim muông im bặt, rồi một viền lửa bừng sáng sắc hơn cả ban ngày.”"
     },
     "nhuoc_thuy": {
       "name": "Nhược Thủy Đạo",
       "title": "Chí Nhu Dưỡng Sinh",
       "gloss": "Đạo của Nước Mềm",
-      "summary": "Lấy nhu hóa cương, làm dịu sát thương dồn dập thành dòng hồi phục sinh lực và linh lực êm ái."
+      "summary": "Lấy nhu hóa cương, làm dịu sát thương dồn dập thành dòng hồi phục sinh lực và linh lực êm ái.",
+      "dao_quote": "“Nhược thủy chẳng tranh cãi với búa sắt giáng xuống—chỉ tách ra ôm lấy mũi đòn rồi khép lại nguyên vẹn êm đềm.”"
     },
     "no_crossbow": {
       "name": "Nỏ Đạo",
       "title": "Liên Nỏ Phá Giáp",
       "gloss": "Đạo của Liên Nỏ",
-      "summary": "Nạp đạn vào hộp liên nỏ rồi xả loạt tiễn xuyên giáp dồn dập."
+      "summary": "Nạp đạn vào hộp liên nỏ rồi xả loạt tiễn xuyên giáp dồn dập.",
+      "dao_quote": "“Kéo cần gỗ sồi nạp đủ mười mũi tiễn vào rãnh; lẫy cò vừa nhấc lên, giáp dày liền uống trọn cơn mưa sắt.”"
     },
     "nong": {
       "name": "Nông Đạo",
       "title": "Tứ Thời Canh Tác",
       "gloss": "Đạo Linh Nông",
-      "summary": "Gieo trồng thu hái theo bốn mùa, tăng trưởng linh thảo và hồi phục bền bỉ."
+      "summary": "Gieo trồng thu hái theo bốn mùa, tăng trưởng linh thảo và hồi phục bền bỉ.",
+      "dao_quote": "“Gieo hạt trong mưa bụi, làm cỏ dưới nắng trưa, cất kho trước sương giá—bàn tay linh nông gặt đạo từ đất nâu.”"
     },
     "pham_tam": {
       "name": "Phàm Tâm Đạo",
       "title": "Phàm Tâm Bất Diệt",
       "gloss": "Đạo của Phàm Tâm",
-      "summary": "Giữ vững cội nguồn nhân tâm để trấn định đạo tâm, kháng tâm ma và xuyên phá tầng tăng cường hoa mỹ của địch."
+      "summary": "Giữ vững cội nguồn nhân tâm để trấn định đạo tâm, kháng tâm ma và xuyên phá tầng tăng cường hoa mỹ của địch.",
+      "dao_quote": "“Cứ bước lên tầng mây nếu muốn, nhưng hãy giữ lại một đốm phàm tâm kẻo kiêu ngạo lạnh lẽo khoét rỗng lòng mình.”"
     },
     "phan_xa": {
       "name": "Phản Xạ Đạo",
       "title": "Minh Kính Phản Chiếu",
       "gloss": "Đạo của Minh Kính Chân Thực",
-      "summary": "Tấm gương sáng trong phản hồi đòn đánh, sát thương đỡ được và cả nguyền chú trở lại chính kẻ tấn công."
+      "summary": "Tấm gương sáng trong phản hồi đòn đánh, sát thương đỡ được và cả nguyền chú trở lại chính kẻ tấn công.",
+      "dao_quote": "“Giơ tấm minh kính không gợn đục trước cơn giận cùng lời nguyền—nắm đấm vung mạnh nhất lại tự làm đau mình trước.”"
     },
     "phien": {
       "name": "Phiến Đạo",
       "title": "Thiết Cốt Thanh Phong",
       "gloss": "Đạo Của Thiết Phiến",
-      "summary": "Lưỡi gió thanh nhã, ám châm giấu trong nan quạt cùng thân pháp công thủ vẹn toàn."
+      "summary": "Lưỡi gió thanh nhã, ám châm giấu trong nan quạt cùng thân pháp công thủ vẹn toàn.",
+      "dao_quote": "“Khẽ mở cây thiết phiến gọi cơn gió thanh nhã, mà giấu sẵn hàng kim lạnh sau nhành mai vẽ trên mặt giấy.”"
     },
     "phien_thuyen": {
       "name": "Châu Phiệt Đạo",
       "title": "Ngự Phong Độ Hải",
       "gloss": "Đạo của Linh Thuyền",
-      "summary": "Bàn lái vững chãi, tốc độ du hành vượt sóng và buồm gió hộ tráo giữa biển trời biến động."
+      "summary": "Bàn lái vững chãi, tốc độ du hành vượt sóng và buồm gió hộ tráo giữa biển trời biến động.",
+      "dao_quote": "“Giữ bàn lái bình tĩnh mà căng buồm nương gió dữ; biển lớn đến mấy cũng chẳng nhấn chìm con thuyền biết cưỡi sóng.”"
     },
     "phong_an": {
       "name": "Phong Ấn Đạo",
       "title": "Vạn Pháp Giai Phong",
       "gloss": "Đạo của Phong Ấn",
-      "summary": "Chồng tầng phong ấn để khóa linh lực, bế kinh mạch và trấn áp pháp quyết đối phương."
+      "summary": "Chồng tầng phong ấn để khóa linh lực, bế kinh mạch và trấn áp pháp quyết đối phương.",
+      "dao_quote": "“Đắp hết lớp phong ấn này tới lớp khác ngang kinh mạch, cho vạn pháp kiêu hãnh phải ngủ yên sau đá kín.”"
     },
     "phu_axe": {
       "name": "Phủ Đạo",
       "title": "Khai Sơn Đại Phủ",
       "gloss": "Đạo Của Đại Phủ",
-      "summary": "Tích thế chém nặng, bổ vỡ hộ thuẫn lẫn đỡ gạt và khắc ấn phá giáp sâu sắc."
+      "summary": "Tích thế chém nặng, bổ vỡ hộ thuẫn lẫn đỡ gạt và khắc ấn phá giáp sâu sắc.",
+      "dao_quote": "“Núi cao cười nhạo đoản đao, nhưng lưỡi đại phủ vung tròn từ hông đủ bổ đôi đá tảng lẫn kiêu ngạo.”"
     },
     "phu_du": {
       "name": "Phù Du Đạo",
       "title": "Triêu Sinh Mộ Tử",
       "gloss": "Đạo của Phù Du",
-      "summary": "Bùng nổ rực rỡ trong những giây khai chiến đầu tiên, chạy đua cùng thời gian trước khi tàn phai."
+      "summary": "Bùng nổ rực rỡ trong những giây khai chiến đầu tiên, chạy đua cùng thời gian trước khi tàn phai.",
+      "dao_quote": "“Sớm sinh tối mất, cánh phù du dồn trọn cả một đời vào một nhịp đập rực rỡ chói lòa dưới nắng mai.”"
     },
     "phung_hoa": {
       "name": "Pháo Hỏa Đạo",
       "title": "Tinh Hỏa Loạn Tráo",
       "gloss": "Đạo của Pháo Hỏa",
-      "summary": "Tia lửa lễ hội chói lòa và ngòi nổ hẹn giờ bùng phát thành những đợt bạo kích rực sáng."
+      "summary": "Tia lửa lễ hội chói lòa và ngòi nổ hẹn giờ bùng phát thành những đợt bạo kích rực sáng.",
+      "dao_quote": "“Đếm ngòi cháy theo từng nhịp tim; khi ánh mắt mải đuổi tia lửa trên cao, quả pháo sáng đã nở rộ ngay giữa trận.”"
     },
     "phuong": {
       "name": "Phượng Đạo",
       "title": "Niết Bàn Tái Sinh",
       "gloss": "Đạo của Chu Tước Phượng Hoàng",
-      "summary": "Hồi sinh từ tro tàn một lần mỗi trận, lông vũ rực cháy và ngọn lửa tịnh hóa mọi tà khí."
+      "summary": "Hồi sinh từ tro tàn một lần mỗi trận, lông vũ rực cháy và ngọn lửa tịnh hóa mọi tà khí.",
+      "dao_quote": "“Đừng sợ đống tro tàn—chỉ kẻ dám cháy sạch qua hồi kết của chính mình mới thức dậy cùng đôi cánh mới.”"
     },
     "phuong_vi": {
       "name": "Phương Vị Đạo",
       "title": "Bát Phương Di Hình",
       "gloss": "Đạo của Phương Vị",
-      "summary": "Xoay chuyển góc né tránh, định chuẩn phương hướng và thuấn bộ phản kích."
+      "summary": "Xoay chuyển góc né tránh, định chuẩn phương hướng và thuấn bộ phản kích.",
+      "dao_quote": "“Dịch nửa bước qua bát phương định vị, mũi thương nhắm thẳng ngực ngươi chỉ đâm vào khoảng không của khắc trước.”"
     },
     "quy_an": {
       "name": "Quy Ẩn Đạo",
       "title": "Quy Ẩn Sơn Lâm",
       "gloss": "Đạo của Quy Ẩn",
-      "summary": "Ẩn mình nơi rừng núi, thoái lui khéo léo và trừng phạt sắc bén những kẻ đuổi đánh liều lĩnh."
+      "summary": "Ẩn mình nơi rừng núi, thoái lui khéo léo và trừng phạt sắc bén những kẻ đuổi đánh liều lĩnh.",
+      "dao_quote": "“Rời đi chẳng để dấu giày trên rêu ẩm; kẻ ngu dại đuổi theo bậc quy ẩn vào rừng sâu hiếm khi còn đường trở ra.”"
     },
     "quy_shell": {
       "name": "Quy Đạo",
       "title": "Huyền Quy Trường Thọ",
       "gloss": "Đạo của Huyền Quy",
-      "summary": "Sức bền trường thọ trầm tĩnh, phản thương khi có hộ thuẫn và hồi phục bền bỉ."
+      "summary": "Sức bền trường thọ trầm tĩnh, phản thương khi có hộ thuẫn và hồi phục bền bỉ.",
+      "dao_quote": "“Hít một hơi khi chim hạc đập cánh mười lần—dưới lớp mai rùa cổ đầy gai, sự trầm tĩnh sống lâu hơn mọi bão tố.”"
     },
     "quyen": {
       "name": "Quyền Đạo",
       "title": "Thiết Quyền Chấn Nhạc",
       "gloss": "Đạo của Thiết Quyền",
-      "summary": "Liên hoàn quyền cước tích thế theo từng đòn trúng, chấn kình phá hộ thuẫn và thế đứng bất động."
+      "summary": "Liên hoàn quyền cước tích thế theo từng đòn trúng, chấn kình phá hộ thuẫn và thế đứng bất động.",
+      "dao_quote": "“Hạ vững gót chân, siết chặt nắm đấm trần mà tiến thẳng; thiết quyền chẳng cần binh khí vẫn làm rung chuyển đỉnh núi.”"
     },
     "quyet_tam": {
       "name": "Quyết Tâm Đạo",
       "title": "Thiết Chí Phần Hồn",
       "gloss": "Đạo của Quyết Tâm",
-      "summary": "Chủ động thiêu đốt khí huyết dư thừa vào thời khắc then chốt để tung đòn thần hồn bất khả đỡ gạt."
+      "summary": "Chủ động thiêu đốt khí huyết dư thừa vào thời khắc then chốt để tung đòn thần hồn bất khả đỡ gạt.",
+      "dao_quote": "“Đốt sạch cây cầu sau lưng rồi đổ máu nóng vào chiêu cuối—chẳng gì cản nổi thiết chí dám từ chối ngày mai.”"
     },
     "ren": {
       "name": "Chú Kiếm Đạo",
       "title": "Bách Luyện Thành Cương",
       "gloss": "Đạo của Bách Luyện Chú Khí",
-      "summary": "Nhịp búa tôi luyện tích lũy đồng thời công kích lẫn đỡ gạt, nâng tầm tinh luyện pháp bảo."
+      "summary": "Nhịp búa tôi luyện tích lũy đồng thời công kích lẫn đỡ gạt, nâng tầm tinh luyện pháp bảo.",
+      "dao_quote": "“Nung đỏ, đập búa, tôi nước rồi lặp lại—mỗi nhát đánh không bẻ gãy nổi phôi sắt chỉ dạy lưỡi thép cắn sâu hơn.”"
     },
     "sat_luc": {
       "name": "Sát Lục Đạo",
       "title": "Sát Ý Thành Luật",
       "gloss": "Đạo của Sát Lục",
-      "summary": "Sát khí dâng trào theo từng nhịp xuất huyết, đòn thương tích và thế chém kết liễu."
+      "summary": "Sát khí dâng trào theo từng nhịp xuất huyết, đòn thương tích và thế chém kết liễu.",
+      "dao_quote": "“Khi giọt máu đầu tiên thấm xuống sỏi đá, sát lục tự lập thành luật và mỗi vết thương lại gọi nhát chém kế tiếp.”"
     },
     "son_ha": {
       "name": "Sơn Hà Đạo",
       "title": "Sơn Hà Tương Tế",
       "gloss": "Đạo của Sơn Hà",
-      "summary": "Kết hợp sự vững chãi bất di của trùng sơn với dòng chảy linh lực cuồn cuộn không ngừng của trường hà."
+      "summary": "Kết hợp sự vững chãi bất di của trùng sơn với dòng chảy linh lực cuồn cuộn không ngừng của trường hà.",
+      "dao_quote": "“Trùng sơn gánh vòm trời, trường hà nuôi cội rễ—khi núi và sông cùng nâng đỡ nhau thì chẳng bên nào biết mỏi.”"
     },
     "song_hanh": {
       "name": "Song Hành Đạo",
       "title": "Song Ảnh Đồng Hành",
       "gloss": "Đạo của Song Hành",
-      "summary": "Tu sĩ và linh thú phối hợp nhịp nhàng, luân phiên hô ứng và che chở lẫn nhau giữa trận tiền."
+      "summary": "Tu sĩ và linh thú phối hợp nhịp nhàng, luân phiên hô ứng và che chở lẫn nhau giữa trận tiền.",
+      "dao_quote": "“Khi hai bóng dáng song hành nhịp nhàng, đòn đánh sang trái lập tức gặp người bên phải đáp trả từ góc khuất.”"
     },
     "song_kiem": {
       "name": "Song Nhận Đạo",
       "title": "Tả Hữu Song Nhận",
       "gloss": "Đạo của Song Nhận",
-      "summary": "Âm dương song nhận luân phiên: lưỡi trái phá giáp, lưỡi phải đoạt mạng bạo kích."
+      "summary": "Âm dương song nhận luân phiên: lưỡi trái phá giáp, lưỡi phải đoạt mạng bạo kích.",
+      "dao_quote": "“Lưỡi trái tách khe giáp, lưỡi phải luồn thẳng vào trong—đừng bao giờ để mắt địch kịp chọn nên canh bên nào.”"
     },
     "su_chron": {
       "name": "Sử Đạo",
       "title": "Sử Bút Ghi Công Tội",
       "gloss": "Đạo của Sử Ký",
-      "summary": "Ghi chép mọi đòn đánh và đòn chịu vào thẻ sử để tụ thế phán quyết nặng nề cùng ý chí bất khuất."
+      "summary": "Ghi chép mọi đòn đánh và đòn chịu vào thẻ sử để tụ thế phán quyết nặng nề cùng ý chí bất khuất.",
+      "dao_quote": "“Chấm thiết bút vào công tội thay vì mực tàu; từng đòn ra hay chịu đều chép vào sử sách chờ ngày phán quyết.”"
     },
     "suong": {
       "name": "Sương Đạo",
       "title": "Ngân Sương Ngưng Cốt",
       "gloss": "Đạo của Sương Giá",
-      "summary": "Hàn sương làm chậm đòn đánh nhanh, phá tan thế sơ hở giòn vỡ và ngưng kết giáp băng."
+      "summary": "Hàn sương làm chậm đòn đánh nhanh, phá tan thế sơ hở giòn vỡ và ngưng kết giáp băng.",
+      "dao_quote": "“Ngân sương phủ xuống êm hơn cả tuyết, nhưng đủ khiến bản lề sắt giòn rụm vỡ tan chỉ sau một cái búng tay.”"
     },
     "ta_heterodox": {
       "name": "Tà Đạo",
       "title": "Huyết Tế Tà Công",
       "gloss": "Đạo của Tà Đạo",
-      "summary": "Hiến tế khí huyết đổi lấy uy lực cấm kỵ, khuếch đại nguyền chú và kết liễu kẻ địch suy yếu."
+      "summary": "Hiến tế khí huyết đổi lấy uy lực cấm kỵ, khuếch đại nguyền chú và kết liễu kẻ địch suy yếu.",
+      "dao_quote": "“Chính phái khinh miệt tà đàn huyết tế, nhưng chẳng mấy ai hỏi vì sao con sói dồn góc vẫn giữ được mạng mà không cúi đầu.”"
     },
     "tam_dang": {
       "name": "Tâm Đăng Đạo",
       "title": "Tâm Đăng Trường Minh",
       "gloss": "Đạo của Tâm Đăng",
-      "summary": "Ngọn đèn tâm bất diệt soi sáng trong nghịch cảnh, bật hộ tráo cứu nguy khi thấp máu và tịnh hóa tâm ma."
+      "summary": "Ngọn đèn tâm bất diệt soi sáng trong nghịch cảnh, bật hộ tráo cứu nguy khi thấp máu và tịnh hóa tâm ma.",
+      "dao_quote": "“Giữ lấy một ngọn tâm đăng nhỏ trong lồng ngực; khi đêm dày buông xuống và tay chân giá lạnh, đèn vẫn soi rõ bến qua.”"
     },
     "tan_parasol": {
       "name": "Tán Đạo",
       "title": "Linh Tán Khai Hợp",
       "gloss": "Đạo của Linh Tán",
-      "summary": "Xoay tán đỡ gạt, luân phiên thế Khai Tán hộ thân và Hợp Tán công sát."
+      "summary": "Xoay tán đỡ gạt, luân phiên thế Khai Tán hộ thân và Hợp Tán công sát.",
+      "dao_quote": "“Mở chiếc tán dầu gạt sạch mưa đá, khép nan lại mà đâm xuyên giông tố—nhã nhặn cùng hiểm nguy vốn chung một cán.”"
     },
     "tang_an": {
       "name": "Tàng Ẩn Đạo",
       "title": "Ẩn Ảnh Vô Tung",
       "gloss": "Đạo của Ẩn Tích Sâu Kín",
-      "summary": "Khai trận ẩn mình trong bóng tối, né tránh để hồi phục và tung đòn ám kích chí mạng từ hư vô."
+      "summary": "Khai trận ẩn mình trong bóng tối, né tránh để hồi phục và tung đòn ám kích chí mạng từ hư vô.",
+      "dao_quote": "“Xóa sạch mùi hương, dấu gót và bóng dáng đến khi cỏ cao cũng quên ngươi từng qua; đòn hiểm nhất rơi xuống từ vô tung.”"
     },
     "tang_thuong": {
       "name": "Tang Thương Đạo",
       "title": "Thương Hải Tang Điền",
       "gloss": "Đạo của Tang Thương",
-      "summary": "Sức bền dạn dày phong sương càng đánh lâu càng vững, vết thương cũ hóa thành uy thế lão luyện."
+      "summary": "Sức bền dạn dày phong sương càng đánh lâu càng vững, vết thương cũ hóa thành uy thế lão luyện.",
+      "dao_quote": "“Gió muối cùng sẹo cũ dạy điều tuổi trẻ chẳng nghe thấy—mỗi thập kỷ đi qua chỉ khiến bước chân bậc lão luyện thêm sâu.”"
     },
     "tao_hoa": {
       "name": "Tạo Hóa Đạo",
       "title": "Tạo Hóa Sinh Sinh",
       "gloss": "Đạo của Tạo Hóa",
-      "summary": "Khởi nguồn sinh cơ và cơ duyên thiên địa: hồi phục dồi dào, hoàn trả linh lực và thúc đẩy linh đan diệu dược."
+      "summary": "Khởi nguồn sinh cơ và cơ duyên thiên địa: hồi phục dồi dào, hoàn trả linh lực và thúc đẩy linh đan diệu dược.",
+      "dao_quote": "“Mưa xuân đánh thức hạt khô chẳng hỏi ai gieo—mượn một hơi tạo hóa, dòng khí cạn kiệt liền đâm chồi nảy lộc trở lại.”"
     },
     "thai_co": {
       "name": "Thái Cổ Đạo",
       "title": "Thái Cổ Bất Hủ",
       "gloss": "Đạo của Thái Cổ",
-      "summary": "Thế đứng bàn thạch viễn cổ vững chãi, phòng ngự và kháng tính vượt trội, bất động trước sự bào mòn của thời gian."
+      "summary": "Thế đứng bàn thạch viễn cổ vững chãi, phòng ngự và kháng tính vượt trội, bất động trước sự bào mòn của thời gian.",
+      "dao_quote": "“Từ rất lâu trước khi tông môn dựng cờ, bàn thạch thái cổ đã đón cuồng phong—giữ thế cổ xưa thì năm tháng cũng phải mòn.”"
     },
     "thai_cuc": {
       "name": "Thái Cực Đạo",
       "title": "Thái Cực Viên Chuyển",
       "gloss": "Đạo của Thái Cực",
-      "summary": "Vận kình cương nhu viên chuyển, hóa giải đòn nặng của địch thành thế phản kích."
+      "summary": "Vận kình cương nhu viên chuyển, hóa giải đòn nặng của địch thành thế phản kích.",
+      "dao_quote": "“Vẽ vòng tròn chậm rãi bằng đôi cổ tay mềm; mượn nghìn cân hung lực của địch rồi nhẹ nhàng dẫn nó lướt qua vạt áo.”"
     },
     "thai_hu": {
       "name": "Thái Hư Đạo",
       "title": "Thái Hư Vô Ngại",
       "gloss": "Đạo của Thái Hư",
-      "summary": "Hóa thân vào hư không vô tướng, né tránh siêu việt và thi triển pháp quyết gần như không hao tổn linh lực."
+      "summary": "Hóa thân vào hư không vô tướng, né tránh siêu việt và thi triển pháp quyết gần như không hao tổn linh lực.",
+      "dao_quote": "“Khoảng không chẳng đau vì lưỡi thép và không mang sức nặng—hòa mình vào Thái Hư thì đòn nặng đến đâu cũng lướt qua.”"
     },
     "thai_nhat": {
       "name": "Thái Nhất Đạo",
       "title": "Thái Nhất Hợp Đạo",
       "gloss": "Đạo của Thái Nhất",
-      "summary": "Đại đạo dung hợp toàn diện, thưởng cho sự tu tập cân bằng giữa công, thủ, hộ tráo và dưỡng khí."
+      "summary": "Đại đạo dung hợp toàn diện, thưởng cho sự tu tập cân bằng giữa công, thủ, hộ tráo và dưỡng khí.",
+      "dao_quote": "“Vạn con suối mang tên riêng cho tới khi ra biển—gom hết mọi nhánh về Thái Nhất thì chẳng còn khe hở nào lộ ra.”"
     },
     "thai_so": {
       "name": "Thái Sơ Đạo",
       "title": "Thái Sơ Khai Nguyên",
       "gloss": "Đạo của Thái Sơ",
-      "summary": "Khởi đầu bình minh thái sơ nơi vòng chiêu thức đầu tiên vận hành thần tốc và tiết kiệm linh lực."
+      "summary": "Khởi đầu bình minh thái sơ nơi vòng chiêu thức đầu tiên vận hành thần tốc và tiết kiệm linh lực.",
+      "dao_quote": "“Khởi bước ngay trong hơi thở mờ sáng đầu tiên trước lúc bóng đổ dài—kẻ ra tay từ thái sơ đã nắm trọn cục diện.”"
     },
     "tham": {
       "name": "Tham Đạo",
       "title": "Thôn Thiên Đoạt Bảo",
       "gloss": "Đạo của Tham Đạo",
-      "summary": "Hút cạn linh lực đối phương, tước bỏ hộ tráo cùng tầng tăng cường để thu vào túi riêng."
+      "summary": "Hút cạn linh lực đối phương, tước bỏ hộ tráo cùng tầng tăng cường để thu vào túi riêng.",
+      "dao_quote": "“Việc gì phải hao bấc nhà mình khi đèn địch sáng rực? Cứ hút cạn dầu, đoạt lấy lửa rồi bỏ mặc đối thủ trong đêm tối.”"
     },
     "than_moc": {
       "name": "Thần Mộc Đạo",
       "title": "Thần Mộc Bất Lão",
       "gloss": "Đạo của Vỏ Thần Mộc",
-      "summary": "Lớp hộ thuẫn vỏ sắt liên tục tái sinh qua từng nhịp hồi phục và sinh khí mộc mạch."
+      "summary": "Lớp hộ thuẫn vỏ sắt liên tục tái sinh qua từng nhịp hồi phục và sinh khí mộc mạch.",
+      "dao_quote": "“Chém vào thân cổ thụ, dòng nhựa sống lập tức vá kín vết khía—cội cây uống sâu mạch đất chẳng bao giờ chịu đổ.”"
     },
     "than_niem": {
       "name": "Thần Niệm Đạo",
       "title": "Thần Niệm Vô Tướng",
       "gloss": "Đạo của Thần Niệm",
-      "summary": "Thần thức sắc bén như điện chớp, xuyên phá ẩn thân và tăng tốc đòn thần hồn mở màn."
+      "summary": "Thần thức sắc bén như điện chớp, xuyên phá ẩn thân và tăng tốc đòn thần hồn mở màn.",
+      "dao_quote": "“Thần niệm vượt mười thung lũng nhanh hơn dây cung bật; khẽ quét qua tâm trí địch một lần, mọi thế ẩn đều phơi bày.”"
     },
     "than_thong": {
       "name": "Thần Thông Đạo",
       "title": "Thần Thông Quảng Đại",
       "gloss": "Đạo của Thần Thông",
-      "summary": "Gia cường những tuyệt kỹ tiêu hao lớn với dư chấn hủy diệt sau mỗi lần thi triển."
+      "summary": "Gia cường những tuyệt kỹ tiêu hao lớn với dư chấn hủy diệt sau mỗi lần thi triển.",
+      "dao_quote": "“Chớ tiếc linh lực cho một môn đại thần thông—khi thiên uy ứng với pháp ấn, riêng dư ba cũng đủ làm rung chuyển đá tảng.”"
     },
     "thanh_am": {
       "name": "Thanh Âm Đạo",
       "title": "Dư Âm Nhiễu Lương",
       "gloss": "Đạo của Thanh Âm",
-      "summary": "Sóng âm xuyên thấu đỡ gạt, dư âm vọng kích liên hoàn và tiếng chuông làm chậm thời gian."
+      "summary": "Sóng âm xuyên thấu đỡ gạt, dư âm vọng kích liên hoàn và tiếng chuông làm chậm thời gian.",
+      "dao_quote": "“Cổng sắt chắn được tên bay chứ chẳng cản nổi thanh âm; gõ một tiếng trong, dư âm vẫn vọng tới làm rung tủy sau cửa đóng.”"
     },
     "thanh_tinh": {
       "name": "Thanh Tịnh Đạo",
       "title": "Thanh Tịnh Bất Nhiễm",
       "gloss": "Đạo của Thanh Tịnh",
-      "summary": "Thanh tẩy mê hoặc, sợ hãi và tà niệm, giữ tâm thần thanh sáng trước tâm ma và nguyền rủa."
+      "summary": "Thanh tẩy mê hoặc, sợ hãi và tà niệm, giữ tâm thần thanh sáng trước tâm ma và nguyền rủa.",
+      "dao_quote": "“Rửa tâm bằng nước suối nguồn trong vắt cho đến khi nỗi sợ lẫn lời mật ngọt đều chẳng gợn nổi một vòng sóng.”"
     },
     "thi_verse": {
       "name": "Thi Đạo",
       "title": "Thi Vận Nhập Hồn",
       "gloss": "Đạo của Thi Ca",
-      "summary": "Nhịp điệu tứ cú dồn sức cho chiêu thứ tư bùng nổ uy lực, hồi linh lực và bạo kích sắc bén."
+      "summary": "Nhịp điệu tứ cú dồn sức cho chiêu thứ tư bùng nổ uy lực, hồi linh lực và bạo kích sắc bén.",
+      "dao_quote": "“Cân chỉnh bình trắc suốt ba câu mở đầu điềm tĩnh, rồi thả câu kết thứ tư giáng xuống sắc như sét đánh trên nền lụa.”"
     },
     "thien_chuc": {
       "name": "Thiên Chức Đạo",
       "title": "Kinh Vĩ Chức Thiên",
       "gloss": "Đạo của Thiên Chức",
-      "summary": "Dệt liền mạch sợi trận pháp và phù chú, mỗi lần thi triển lại siết chặt khung cửi và tăng uy lực."
+      "summary": "Dệt liền mạch sợi trận pháp và phù chú, mỗi lần thi triển lại siết chặt khung cửi và tăng uy lực.",
+      "dao_quote": "“Căng sợi kinh ngang vòm trời rồi đưa thoi chẳng nghỉ; mỗi lượt dệt qua lại siết chặt thêm khung cửi thiên chức.”"
     },
     "thien_co": {
       "name": "Thiên Cơ Đạo",
       "title": "Thiên Cơ Tinh Toán",
       "gloss": "Đạo của Thiên Cơ",
-      "summary": "Tiên đoán thời điểm địch thi triển, thao túng nhịp thời gian và tung đòn chuẩn xác tựa tinh bàn."
+      "summary": "Tiên đoán thời điểm địch thi triển, thao túng nhịp thời gian và tung đòn chuẩn xác tựa tinh bàn.",
+      "dao_quote": "“Trăm mối tơ vò trong mắt phàm nhân, nhưng một phép tính tĩnh lặng đủ chỉ ra nút thắt tháo cả khung cửi.”"
     },
     "thien_luoi": {
       "name": "Thiên La Đạo",
       "title": "Thiên La Địa Võng",
       "gloss": "Đạo của Lưới Trời",
-      "summary": "Hộ tráo tơ lụa đan xen trói buộc và làm chậm kẻ địch mỗi khi chúng đánh vào màn chắn."
+      "summary": "Hộ tráo tơ lụa đan xen trói buộc và làm chậm kẻ địch mỗi khi chúng đánh vào màn chắn.",
+      "dao_quote": "“Sợi tơ trắng trông mong manh cho đến khi cổ tay chạm phải—con mồi càng vùng vẫy dữ dội, lưới trời càng siết chặt.”"
     },
     "thoat_tuc": {
       "name": "Thoát Tục Đạo",
       "title": "Bất Nhiễm Hồng Trần",
       "gloss": "Đạo của Thoát Tục",
-      "summary": "Thân pháp thanh thoát rũ bỏ bụi trần, kháng các bất lợi trói chân và trì trệ để xuất chiêu linh hoạt."
+      "summary": "Thân pháp thanh thoát rũ bỏ bụi trần, kháng các bất lợi trói chân và trì trệ để xuất chiêu linh hoạt.",
+      "dao_quote": "“Phất sạch bụi trần khỏi gấu áo mà bước lên tầng mây; bẫy rập giăng chờ đôi giày nặng nề chỉ khép lại giữa khoảng không.”"
     },
     "thuan_bash": {
       "name": "Thuẫn Kích Đạo",
       "title": "Bất Động Thiết Thuẫn",
       "gloss": "Đạo Của Thuẫn Kích",
-      "summary": "Chuyển hóa khả năng đỡ gạt và hộ thể thành đòn phản xung nặng nề cùng sát thương phản chấn."
+      "summary": "Chuyển hóa khả năng đỡ gạt và hộ thể thành đòn phản xung nặng nề cùng sát thương phản chấn.",
+      "dao_quote": "“Sao chỉ chịu đựng lặng yên sau bức tường sắt? Cứ tiến thẳng vào mũi đòn mà biến tấm khiên nặng thành cỗ công thành.”"
     },
     "thuan_phac": {
       "name": "Thuần Phác Đạo",
       "title": "Đại Phác Bất Điêu",
       "gloss": "Đạo của Sự Thuần Phác",
-      "summary": "Cường hóa đòn đánh thường và nội lực bản thân, buông bỏ phù hoa nhiều tầng tăng cường."
+      "summary": "Cường hóa đòn đánh thường và nội lực bản thân, buông bỏ phù hoa nhiều tầng tăng cường.",
+      "dao_quote": "“Gỗ mộc chưa chạm chẳng cần sơn son vẫn nâng trọn mái nhà; nhường nét phù hoa cho kẻ dại mà đánh bằng thực lực thuần phác.”"
     },
     "thue_cost": {
       "name": "Chế Hành Đạo",
       "title": "Dĩ Chế Ngự Động",
       "gloss": "Đạo của Chế Hành",
-      "summary": "Đánh thuế linh lực lên mỗi chiêu thức của địch, rút cạn nguồn khí và phản chấn khi kiệt lực."
+      "summary": "Đánh thuế linh lực lên mỗi chiêu thức của địch, rút cạn nguồn khí và phản chấn khi kiệt lực.",
+      "dao_quote": "“Dựng trạm thu thuế chắn ngang kinh mạch—cứ để địch phung phí trả gấp đôi hơi thở cho mỗi chiêu cho tới khi cạn kiệt.”"
     },
     "tich_luy": {
       "name": "Tích Lũy Đạo",
       "title": "Hậu Tích Bạc Phát",
       "gloss": "Đạo của Tích Trữ",
-      "summary": "Tích trữ hồi phục dư thừa và uy lực qua từng nhịp để tung ra đòn quyết định đầy uy thế."
+      "summary": "Tích trữ hồi phục dư thừa và uy lực qua từng nhịp để tung ra đòn quyết định đầy uy thế.",
+      "dao_quote": "“Trữ nước tuyết tan suốt mùa đông sau bức tường đá lặng; khi xuân mở cửa đập, mười mùa tĩnh dưỡng vỡ òa thành một sóng.”"
     },
     "tich_tinh": {
       "name": "Tịch Tĩnh Đạo",
       "title": "Vạn Lại Câu Tịch",
       "gloss": "Đạo của Sự Tịch Tĩnh",
-      "summary": "Bản nguyên tĩnh lặng làm chậm nhịp pháp quyết của địch, hạ hỏa cuồng bạo và giữ nhịp tâm tĩnh."
+      "summary": "Bản nguyên tĩnh lặng làm chậm nhịp pháp quyết của địch, hạ hỏa cuồng bạo và giữ nhịp tâm tĩnh.",
+      "dao_quote": "“Làm lặng mọi ống tiêu cùng tán tùng khắp sơn cốc; giữa cõi tịch tĩnh sâu thẳm, lửa giận cuồng bạo tự nguội trước khi bùng.”"
     },
     "tien_whip": {
       "name": "Tiên Đạo",
       "title": "Linh Xà Trường Tiên",
       "gloss": "Đạo Của Trường Tiên",
-      "summary": "Đường roi dài câu thúc, trói buộc từ xa và trừng phạt kẻ địch né tránh."
+      "summary": "Đường roi dài câu thúc, trói buộc từ xa và trừng phạt kẻ địch né tránh.",
+      "dao_quote": "“Đường roi mềm cuộn nhanh hơn bước chân trốn chạy—quất gió một tiếng, con mồi lanh lợi liền bị kéo về tầm tay.”"
     },
     "tieu_dart": {
       "name": "Tiêu Đạo",
       "title": "Phi Tiêu Đoạt Mệnh",
       "gloss": "Đạo của Phi Tiêu",
-      "summary": "Tiên phát phủ đầu, phi tiêu ngạnh ngược gây xuất huyết và thân pháp du kích né tránh linh hoạt."
+      "summary": "Tiên phát phủ đầu, phi tiêu ngạnh ngược gây xuất huyết và thân pháp du kích né tránh linh hoạt.",
+      "dao_quote": "“Ba cái vẩy cổ tay trước khi địch kịp rút kiếm; phi tiêu ngạnh ngược nương gió mà cắn sâu từ khoảng cách xa.”"
     },
     "tieu_ngao": {
       "name": "Tiếu Ngạo Đạo",
       "title": "Nhất Tiếu Phong Vân",
       "gloss": "Đạo của Tiếu Ngạo",
-      "summary": "Cười nhạo tâm ma và sợ hãi, phóng khoáng bạo kích và bước đi tự tại không ràng buộc."
+      "summary": "Cười nhạo tâm ma và sợ hãi, phóng khoáng bạo kích và bước đi tự tại không ràng buộc.",
+      "dao_quote": "“Cười vang ngay trước mặt tâm ma—nỗi sợ sẽ nhanh chóng chết đói nơi lòng tiếu ngạo chẳng chịu mang vẻ u sầu.”"
     },
     "tin": {
       "name": "Tín Đạo",
       "title": "Thệ Nguyện Bất Hồi",
       "gloss": "Đạo của Tín Niệm",
-      "summary": "Ý chí rèn từ lời thề không lay chuyển, càng lâm nguy và cạn sinh lực càng bùng phát mãnh liệt."
+      "summary": "Ý chí rèn từ lời thề không lay chuyển, càng lâm nguy và cạn sinh lực càng bùng phát mãnh liệt.",
+      "dao_quote": "“Lòng đã thề chẳng biết đường lui; dốc núi càng tối mịt, ngọn lửa tín niệm không đổi lại càng cháy sáng.”"
     },
     "tinh_than": {
       "name": "Tinh Thần Đạo",
       "title": "Tinh Thần Bất Diệt",
       "gloss": "Đạo của Tinh Thần",
-      "summary": "Phóng chiếu tinh thần chịu đựng công kích thần hồn và hồi phục linh lực bền bỉ."
+      "summary": "Phóng chiếu tinh thần chịu đựng công kích thần hồn và hồi phục linh lực bền bỉ.",
+      "dao_quote": "“Trải thần thức rộng khắp tinh hải; nhục thân dưới đất có thể bầm dập nhưng ánh tinh thần trên cao vẫn vẹn nguyên.”"
     },
     "tinh_tu": {
       "name": "Tinh Tú Đạo",
       "title": "Chu Thiên Tinh Tú",
       "gloss": "Đạo của Tinh Tú",
-      "summary": "Tích tụ tầng tinh quang xoay quanh thân, định kỳ giáng xuống những tia tinh lôi uy lực."
+      "summary": "Tích tụ tầng tinh quang xoay quanh thân, định kỳ giáng xuống những tia tinh lôi uy lực.",
+      "dao_quote": "“Sao Tử Vi giữ vững ngôi cao khi tứ tượng xoay vòng—chỉ đợi tinh tú thẳng hàng, tia tinh lôi liền giáng xuống.”"
     },
     "tinh_van": {
       "name": "Tinh Vân Đạo",
       "title": "Ngân Hà Tinh Vân",
       "gloss": "Đạo của Tinh Vân",
-      "summary": "Ánh sao lấp lánh tán xạ đòn phụ, hồi phục tĩnh tại và giữ đạo tâm thanh minh."
+      "summary": "Ánh sao lấp lánh tán xạ đòn phụ, hồi phục tĩnh tại và giữ đạo tâm thanh minh.",
+      "dao_quote": "“Trôi lặng như bụi tinh vân bạc ngang dải ngân hà—nghìn tia sáng nhỏ dịu dàng vẫn rực rỡ hơn một ngọn đuốc ồn.”"
     },
     "tra": {
       "name": "Trà Đạo",
       "title": "Tam Phẩm Thanh Trà",
       "gloss": "Đạo của Trà Lễ",
-      "summary": "Ba tuần trà tuần tự: tuần đầu đắng tỉnh thần, tuần hai thuần hậu vững thế, tuần ba hồi phục an tâm."
+      "summary": "Ba tuần trà tuần tự: tuần đầu đắng tỉnh thần, tuần hai thuần hậu vững thế, tuần ba hồi phục an tâm.",
+      "dao_quote": "“Nước trà đầu đánh thức bằng vị đắng tỉnh táo, nước thứ hai vững tay, nước thứ ba lắng lại hơi ấm an nhiên.”"
     },
     "trao": {
       "name": "Trảo Đạo",
       "title": "Huyết Ưng Liệt Trảo",
       "gloss": "Đạo Của Thiết Trảo",
-      "summary": "Móng vuốt gây chảy máu, xé rách hộ tráo và gia tăng uy lực trước con mồi bị thương."
+      "summary": "Móng vuốt gây chảy máu, xé rách hộ tráo và gia tăng uy lực trước con mồi bị thương.",
+      "dao_quote": "“Lao xuống như huyết ưng nhằm cánh chim rách; bộ trảo cong tìm đúng từng kẽ nứt mảnh rồi xé toạc không thương tiếc.”"
     },
     "trieu": {
       "name": "Triều Đạo",
       "title": "Hải Triều Tức Dũng",
       "gloss": "Đạo của Thủy Triều",
-      "summary": "Thủy triều lên xuống tuần hoàn, hồi phục linh lực theo nhịp rồi phóng thích sóng dữ công phá."
+      "summary": "Thủy triều lên xuống tuần hoàn, hồi phục linh lực theo nhịp rồi phóng thích sóng dữ công phá.",
+      "dao_quote": "“Chớ nhầm triều rút là thoái lui—mỗi con sóng lùi ra khơi đều đang gom sức cả biển lớn để đập nát bến đá.”"
     },
     "trung_nghia": {
       "name": "Trung Nghĩa Đạo",
       "title": "Đan Tâm Chiếu Hãn Thanh",
       "gloss": "Đạo của Trung Nghĩa",
-      "summary": "Hộ vệ đồng hành vững vàng, phản kích chính nghĩa khi chịu đòn và giữ trọn lời thề trung liệt."
+      "summary": "Hộ vệ đồng hành vững vàng, phản kích chính nghĩa khi chịu đòn và giữ trọn lời thề trung liệt.",
+      "dao_quote": "“Tấm đan tâm trung nghĩa sáng rõ qua sử sách lẫn binh đao—đụng tới người đồng hành của ta thì bước qua lưỡi kiếm trước.”"
     },
     "trung_swarm": {
       "name": "Trùng Đạo",
       "title": "Vạn Trùng Thực Cốt",
       "gloss": "Đạo của Linh Trùng",
-      "summary": "Bầy linh trùng rỉa giáp liên miên, gây mòn giáp và áp đảo đối thủ bằng tốc độ linh thú."
+      "summary": "Bầy linh trùng rỉa giáp liên miên, gây mòn giáp và áp đảo đối thủ bằng tốc độ linh thú.",
+      "dao_quote": "“Một con trùng nhỏ tựa hạt bụi dưới giày; vạn đàn thuế biến đủ gặm sạch hộ thuẫn trưởng lão tới tận xương.”"
     },
     "truong_sinh": {
       "name": "Trường Sinh Đạo",
       "title": "Vạn Cổ Trường Thanh",
       "gloss": "Đạo của Trường Sinh",
-      "summary": "Giữ gìn thọ nguyên thâm hậu và mạch hồi phục liên tục để thắng những trận chiến tiêu hao dài lâu."
+      "summary": "Giữ gìn thọ nguyên thâm hậu và mạch hồi phục liên tục để thắng những trận chiến tiêu hao dài lâu.",
+      "dao_quote": "“Lửa gắt tắt lịm trước nửa đêm; giữ một nhịp trường sinh bền bỉ mà nhìn kẻ vội vàng tự tàn úa vì hấp tấp.”"
     },
     "truong_staff": {
       "name": "Trượng Đạo",
       "title": "Thiền Trượng Trấn Địa",
       "gloss": "Đạo của Thiền Trượng",
-      "summary": "Cắm trượng chấn địa phát vòng âm thanh tẩy bất lợi và giữ vững thế thủ như bàn thạch."
+      "summary": "Cắm trượng chấn địa phát vòng âm thanh tẩy bất lợi và giữ vững thế thủ như bàn thạch.",
+      "dao_quote": "“Cắm thẳng cây thiền trượng xuống nền đá; một tiếng vòng đồng ngân vang liền xua sạch chướng khí và định vững đất trời.”"
     },
     "tu_bao": {
       "name": "Tụ Bảo Đạo",
       "title": "Nạp Bách Bảo Khí",
       "gloss": "Đạo Tụ Bảo",
-      "summary": "Cộng hưởng linh bảo, tăng lợi tức thương lộ và bùng nổ hộ thuẫn kim ngân."
+      "summary": "Cộng hưởng linh bảo, tăng lợi tức thương lộ và bùng nổ hộ thuẫn kim ngân.",
+      "dao_quote": "“Tiền đồng cùng linh bảo chỉ nghe tay người biết cân giá trị—tích đầy kho tụ bảo thì ngay cả tài vận cũng ra trận.”"
     },
     "tu_do": {
       "name": "Tự Do Đạo",
       "title": "Tiêu Dao Vô Câu",
       "gloss": "Đạo của Tự Do",
-      "summary": "Rũ bỏ mọi trói buộc và làm chậm bằng thanh tẩy dứt khoát, thân pháp linh hoạt và khả năng thoát thân."
+      "summary": "Rũ bỏ mọi trói buộc và làm chậm bằng thanh tẩy dứt khoát, thân pháp linh hoạt và khả năng thoát thân.",
+      "dao_quote": "“Bứt đứt dây trói, xiềng xích cùng bùa hãm như giật sợi gai khô—tâm hồn tự do chẳng thuộc về bất cứ chiếc lồng nào.”"
     },
     "tu_magnet": {
       "name": "Từ Đạo",
       "title": "Cực Từ Nhiếp Khí",
       "gloss": "Đạo của Từ Lực",
-      "summary": "Âm dương lưỡng cực hút đẩy, nhiễu loạn pháp bảo đối phương, trói chân và xuyên phá hộ tráo."
+      "summary": "Âm dương lưỡng cực hút đẩy, nhiễu loạn pháp bảo đối phương, trói chân và xuyên phá hộ tráo.",
+      "dao_quote": "“Từ lực vô hình kéo lệch mũi kiếm sắt và đẩy dạt ngọn giáo kiêu hãnh mà chẳng cần chạm nửa phân vào thân thép.”"
     },
     "tu_tinh": {
       "name": "Tự Tỉnh Đạo",
       "title": "Phản Cầu Chư Kỷ",
       "gloss": "Đạo của Tự Tỉnh",
-      "summary": "Chuyển hóa ngay đòn đánh hụt hoặc bị đỡ thành độ chính xác sắc bén và sát thương chí mạng."
+      "summary": "Chuyển hóa ngay đòn đánh hụt hoặc bị đỡ thành độ chính xác sắc bén và sát thương chí mạng.",
+      "dao_quote": "“Đừng trách vận hay đổ lỗi đối thủ khi chiêu trượt đích; tự tỉnh một lần, sửa lại nét sai, đòn sau ắt không còn hụt.”"
     },
     "tue_nguyet": {
       "name": "Tuế Nguyệt Đạo",
       "title": "Tuế Nguyệt Trường Lưu",
       "gloss": "Đạo của Tuế Nguyệt",
-      "summary": "Ý cảnh năm tháng trôi qua: làm đối thủ suy tàn, ngưng trệ theo thời gian trong khi bồi đắp nội lực bản thân qua từng nhịp."
+      "summary": "Ý cảnh năm tháng trôi qua: làm đối thủ suy tàn, ngưng trệ theo thời gian trong khi bồi đắp nội lực bản thân qua từng nhịp.",
+      "dao_quote": "“Tuế nguyệt mài cột lớn thành bụi nhưng lại ủ rượu ngon thêm đượm—cứ để năm tháng đứng giữa mà xem sức trẻ hao mòn.”"
     },
     "tuoc_doat": {
       "name": "Tước Đoạt Đạo",
       "title": "Đoạt Khí Phá Tráo",
       "gloss": "Đạo của Tước Đoạt",
-      "summary": "Xé bỏ hộ tráo, tước tầng tăng cường, hút cạn linh lực và bóp nghẹt nguồn hồi phục của địch."
+      "summary": "Xé bỏ hộ tráo, tước tầng tăng cường, hút cạn linh lực và bóp nghẹt nguồn hồi phục của địch.",
+      "dao_quote": "“Lột sạch hộ trận, hút cạn hơi khí, chặn đứt nguồn hồi—để mặc kẻ kiêu ngạo đứng trần trụi giữa cơn gió lạnh.”"
     },
     "tuong_khac": {
       "name": "Tương Khắc Đạo",
       "title": "Ngũ Hành Tương Khắc",
       "gloss": "Đạo của Tương Khắc",
-      "summary": "Khai thác nhược điểm ngũ hành và xuyên kháng để phá vỡ hộ pháp đối nghịch."
+      "summary": "Khai thác nhược điểm ngũ hành và xuyên kháng để phá vỡ hộ pháp đối nghịch.",
+      "dao_quote": "“Nước dập lửa, kim đốn gỗ—mỗi hành kiêu hãnh giữa trời đất đều giấu sẵn một khắc tinh lặng lẽ chờ tới lượt.”"
     },
     "tuong_niem": {
       "name": "Tưởng Niệm Đạo",
       "title": "Cố Nhân Dư Ý",
       "gloss": "Đạo của Tưởng Niệm",
-      "summary": "Hồi ức ngân vang chuyển hóa từng đòn đã chịu và chiêu đã tung thành ánh sáng thần hồn rực rỡ cuối trận."
+      "summary": "Hồi ức ngân vang chuyển hóa từng đòn đã chịu và chiêu đã tung thành ánh sáng thần hồn rực rỡ cuối trận.",
+      "dao_quote": "“Chẳng vị cố nhân nào thực sự mất đi khi dư ý còn được nhớ—mang hồi ức tiến bước cho tới lúc hoàng hôn bừng sáng.”"
     },
     "tuong_sinh": {
       "name": "Tương Sinh Đạo",
       "title": "Ngũ Hành Tương Sinh",
       "gloss": "Đạo của Tương Sinh",
-      "summary": "Nối tiếp các chiêu thức ngũ hành tương sinh để chiêu trước nuôi dưỡng chiêu sau."
+      "summary": "Nối tiếp các chiêu thức ngũ hành tương sinh để chiêu trước nuôi dưỡng chiêu sau.",
+      "dao_quote": "“Củi khô nuôi lửa sáng, tro ấm sinh đất dày—nối từng nhịp tương sinh nâng đỡ nhau thì sức mạnh chẳng bao giờ cạn.”"
     },
     "tuong_so": {
       "name": "Tượng Số Đạo",
       "title": "Hà Lạc Diễn Số",
       "gloss": "Đạo của Tượng Số",
-      "summary": "Nhịp xuất chiêu theo quẻ số cát tường giúp hoàn trả linh lực và chuẩn xác tuyệt đối."
+      "summary": "Nhịp xuất chiêu theo quẻ số cát tường giúp hoàn trả linh lực và chuẩn xác tuyệt đối.",
+      "dao_quote": "“Tam tài, tứ tượng, cửu cung thẳng hàng—khi nhịp bước khớp với tượng số trời đất, bỏ nửa công mà gặt trọn uy lực.”"
     },
     "tuy_nguyen": {
       "name": "Tùy Duyên Đạo",
       "title": "Tùy Duyên Tự Tại",
       "gloss": "Đạo của Tùy Duyên",
-      "summary": "Nương theo cơ duyên và dòng chảy chiến cuộc, biến đổi trạng thái thành linh lực hoàn trả và cơ hội phản kích."
+      "summary": "Nương theo cơ duyên và dòng chảy chiến cuộc, biến đổi trạng thái thành linh lực hoàn trả và cơ hội phản kích.",
+      "dao_quote": "“Thôi chèo ngược khúc sông—nghiêng buồm thuận theo cơ duyên, chính thời vận tự khắc thổi đầy gió mới vào ngực.”"
     },
     "tuy_tam": {
       "name": "Tùy Tâm Đạo",
       "title": "Vô Niệm Tùy Tâm",
       "gloss": "Đạo của Tùy Tâm",
-      "summary": "Bản năng không do dự giúp giảm tiêu hao linh lực pháp quyết và chuyển thế công thủ mượt mà."
+      "summary": "Bản năng không do dự giúp giảm tiêu hao linh lực pháp quyết và chuyển thế công thủ mượt mà.",
+      "dao_quote": "“Cổ tay ngừng lại để tính toán ắt đến chậm một nhịp; để bản tâm tự nhiên dẫn trước, công thủ xoay chuyển không vết nối.”"
     },
     "tuyet_doi": {
       "name": "Tuyệt Đối Đạo",
       "title": "Nhất Ngôn Thành Pháp",
       "gloss": "Đạo của Tuyệt Đối",
-      "summary": "Khoảnh khắc sắc lệnh bất di: chắc chắn bạo kích, xuyên qua đỡ gạt và không thể né tránh."
+      "summary": "Khoảnh khắc sắc lệnh bất di: chắc chắn bạo kích, xuyên qua đỡ gạt và không thể né tránh.",
+      "dao_quote": "“Một khi nhất ngôn đã định thành pháp, chẳng thế đỡ nghiêng hay bước chân nhanh nhẹn nào được quyền cãi lại điểm rơi.”"
     },
     "van_chu": {
       "name": "Văn Đạo",
       "title": "Hạo Nhiên Văn Khí",
       "gloss": "Đạo của Văn Chương",
-      "summary": "Văn khí chính trực sáng tỏ, xua tan tâm ma, lột bỏ ngụy trang và làm nghẽn mạch kẻ gian trá."
+      "summary": "Văn khí chính trực sáng tỏ, xua tan tâm ma, lột bỏ ngụy trang và làm nghẽn mạch kẻ gian trá.",
+      "dao_quote": "“Nét chữ ngay thẳng cắt sâu hơn lời gièm pha; viết sự thật lên khoảng không, mọi lớp ngụy trang liền lặng lẽ bong rơi.”"
     },
     "van_cloud": {
       "name": "Vân Đạo",
       "title": "Bạch Vân Vô Tích",
       "gloss": "Đạo của Bạch Vân",
-      "summary": "Thân pháp vân bộ vô hình né tránh, màn sương che khuất và tiêu dao du hành không mỏi."
+      "summary": "Thân pháp vân bộ vô hình né tránh, màn sương che khuất và tiêu dao du hành không mỏi.",
+      "dao_quote": "“Mây trắng chẳng để dấu chân trên đá biếc—cứ để thép chém qua sương mù khi gót ngươi đã sang đỉnh núi kế bên.”"
     },
     "van_co": {
       "name": "Vạn Cổ Đạo",
       "title": "Trường Thanh Bất Lão",
       "gloss": "Đạo của Vạn Cổ",
-      "summary": "Sinh khí trường thanh vượt qua mọi hao mòn, hồi phục bền bỉ và nhân dần sức bền theo thời gian giao đấu."
+      "summary": "Sinh khí trường thanh vượt qua mọi hao mòn, hồi phục bền bỉ và nhân dần sức bền theo thời gian giao đấu.",
+      "dao_quote": "“Đếm vòng niên luân trên thân bách cổ. Giông bão bẻ gãy mầm non vội vã, riêng gốc sâu vẫn lặng lẽ uống trọn nghìn năm sương gió.”"
     },
     "van_hoi": {
       "name": "Vấn Hỏi Đạo",
       "title": "Thiên Vấn Cầu Chân",
       "gloss": "Đạo của Vấn Hỏi",
-      "summary": "Mỗi chiêu thức địch thi triển đều được quan sát và phân tích, tăng né tránh, độ chính xác và xuyên thủng."
+      "summary": "Mỗi chiêu thức địch thi triển đều được quan sát và phân tích, tăng né tránh, độ chính xác và xuyên thủng.",
+      "dao_quote": "“Nhìn địch xuất chiêu một lần, hỏi vì sao gót chân họ xoay; tới hồi giao phong thứ ba, cả môn phái đã phơi bày trọn vẹn.”"
     },
     "van_kiep": {
       "name": "Vạn Kiếp Đạo",
       "title": "Vạn Kiếp Bất Diệt",
       "gloss": "Đạo của Vạn Kiếp",
-      "summary": "Tôi luyện thân xác trong thiên lôi và tự kiếp để vươn lên bất khuất trước sinh tử."
+      "summary": "Tôi luyện thân xác trong thiên lôi và tự kiếp để vươn lên bất khuất trước sinh tử.",
+      "dao_quote": "“Cứ để vạn đạo thiên lôi giội xuống đôi vai trần—kẻ bước ra từ màn khói kiếp nạn sẽ chẳng còn gì bẻ gãy nổi.”"
     },
     "van_phap": {
       "name": "Vạn Pháp Đạo",
       "title": "Vạn Pháp Quy Nhất",
       "gloss": "Đạo của Vạn Pháp",
-      "summary": "Tôn vinh việc luân chuyển đa dạng chiêu thức ngũ hành và võ kỹ để tích lũy tinh thông."
+      "summary": "Tôn vinh việc luân chuyển đa dạng chiêu thức ngũ hành và võ kỹ để tích lũy tinh thông.",
+      "dao_quote": "“Luyện đủ kiếm, hỏa, sương cùng chưởng pháp cho đến khi vạn pháp quy về một bàn tay mang vạn ngón linh hoạt.”"
     },
     "van_tinh": {
       "name": "Vẫn Tinh Đạo",
       "title": "Tinh Vẫn Thiên Giáng",
       "gloss": "Đạo của Vẫn Tinh",
-      "summary": "Gọi sao sa rơi xuống theo nhịp đếm ngược, chấn nứt mặt đất và thiêu đốt bằng thiên thiết."
+      "summary": "Gọi sao sa rơi xuống theo nhịp đếm ngược, chấn nứt mặt đất và thiêu đốt bằng thiên thiết.",
+      "dao_quote": "“Chỉ lên trời đêm rồi đếm thật chậm—khi khối thiên thiết cháy rực chạm đỉnh núi, hố sâu cùng dư chấn sẽ khép mọi tranh cãi.”"
     },
     "vinh_hang": {
       "name": "Vĩnh Hằng Đạo",
       "title": "Thiên Địa Đồng Thọ",
       "gloss": "Đạo của Vĩnh Hằng",
-      "summary": "Pháp tắc bất hủ kháng lại thời gian và suy tàn, càng giao chiến lâu dài càng bất khả xâm phạm."
+      "summary": "Pháp tắc bất hủ kháng lại thời gian và suy tàn, càng giao chiến lâu dài càng bất khả xâm phạm.",
+      "dao_quote": "“Suy tàn nuốt trọn vương triều vội vã lẫn chiêu thức hấp tấp; bước ra ngoài cơn gấp gáp mà giữ nhịp đồng thọ cùng trời.”"
     },
     "vo_giap": {
       "name": "Huyền Giáp Đạo",
       "title": "Huyền Quy Trấn Giáp",
       "gloss": "Đạo của Trọng Giáp Huyền Quy",
-      "summary": "Khôi giáp khớp nối nặng nề làm dịu đòn bộc phát và phản kích kẻ địch bằng gai thép hộ thân."
+      "summary": "Khôi giáp khớp nối nặng nề làm dịu đòn bộc phát và phản kích kẻ địch bằng gai thép hộ thân.",
+      "dao_quote": "“Từng phiến huyền giáp nối khớp gai thép—cứ để những mũi thương nóng nảy tự cùn đầu trước sống núi rèn bằng sắt đen.”"
     },
     "vo_nga": {
       "name": "Vô Ngã Đạo",
       "title": "Vô Ngã Tùy Phong",
       "gloss": "Đạo của Vô Ngã",
-      "summary": "Buông bỏ chấp niệm để đòn đánh lướt qua hư không, né tránh tự nhiên rồi thuận thế phản kích."
+      "summary": "Buông bỏ chấp niệm để đòn đánh lướt qua hư không, né tránh tự nhiên rồi thuận thế phản kích.",
+      "dao_quote": "“Đổ cạn chữ ngã cho tới khi chẳng còn gì để chịu đau; đòn nặng rít qua khoảng trống rồi tự xoay ngược theo gió.”"
     },
     "vong_delusion": {
       "name": "Vọng Đạo",
       "title": "Huyễn Mộng Điên Đảo",
       "gloss": "Đạo của Ảo Vọng",
-      "summary": "Gương ảnh hư huyễn, thế thân đánh lạc hướng và sương mù mộng cảnh khiến địch lộ sơ hở."
+      "summary": "Gương ảnh hư huyễn, thế thân đánh lạc hướng và sương mù mộng cảnh khiến địch lộ sơ hở.",
+      "dao_quote": "“Giăng làn sương mờ qua đôi mắt tỉnh đến khi gương hóa thành cửa—ảo vọng tự làm thợ săn vấp ngã trước khi thép chạm nhau.”"
     },
     "xa_renounce": {
       "name": "Xả Đạo",
       "title": "Đại Xả Quy Chân",
       "gloss": "Đạo của Xả Đạo",
-      "summary": "Buông bỏ hộ thuẫn và tầng tích trữ dư thừa để bùng phát sát thương cực đại và thanh tẩy tâm trí."
+      "summary": "Buông bỏ hộ thuẫn và tầng tích trữ dư thừa để bùng phát sát thương cực đại và thanh tẩy tâm trí.",
+      "dao_quote": "“Tự đập vỡ bức tường an toàn và buông sạch mọi chỗ dựa thừa—chỉ đôi bàn tay trống không mới phóng nổi tia sét sáng nhất.”"
     },
     "xich_chain": {
       "name": "Tỏa Liêm Đạo",
       "title": "Huyền Xích Tỏa Hồn",
       "gloss": "Đạo của Huyền Xích",
-      "summary": "Xiềng xích linh khí khóa chặt kẻ thoắt ẩn thoắt hiện bằng trói buộc, móc câu và cầm chân."
+      "summary": "Xiềng xích linh khí khóa chặt kẻ thoắt ẩn thoắt hiện bằng trói buộc, móc câu và cầm chân.",
+      "dao_quote": "“Mắt xích huyền thiết khẽ rung một tiếng trong đêm, và bóng dáng nhanh nhẹn nhất chợt thấy cổ chân đã thuộc về sợi xiềng.”"
     },
     "y_med": {
       "name": "Y Đạo",
       "title": "Hạnh Lâm Diệu Thủ",
       "gloss": "Đạo Y Dược",
-      "summary": "Bắt mạch tẩy độc, kháng đan độc thương tổn và nối nhịp hồi phục nhu hòa."
+      "summary": "Bắt mạch tẩy độc, kháng đan độc thương tổn và nối nhịp hồi phục nhu hòa.",
+      "dao_quote": "“Bắt ba nhịp mạch trầm nơi cổ tay, rút sạch độc khí khỏi kinh lạc rồi dẫn xương cốt mùa đông tìm về hơi thở mùa xuân.”"
     }
   }
 }

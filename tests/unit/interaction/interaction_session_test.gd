@@ -521,6 +521,7 @@ func test_on_talk_authored_scene_fires_with_single_greet_gain_ac_ni_25() -> void
 func test_all_17_base_verbs_execute_cleanly_with_money_conservation() -> void:
 	var s := _session()
 	s.player.linh_thach = 5000
+	s.player.age = 24.0
 	s.player.realm_index = 2
 	s.player.level = Ladder.stage_first_level(s.gd, 2, 0)
 	s.sync_player()
@@ -532,6 +533,14 @@ func test_all_17_base_verbs_execute_cleanly_with_money_conservation() -> void:
 		"realm_index": 1, "attitude": 75, "met_player": true, "linh_thach": 2000, "sect_id": sect_id,
 		"npc_traits": {"personality": [], "calling": "", "fate": [], "gained": []},
 	})
+	npc["age"] = 24.0
+	# Separate adult non-disciple peer for dao_lu (su_do pairs are structurally barred from dao_lu).
+	var romantic_peer: Dictionary = _spawn_here(s, {
+		"realm_index": 1, "attitude": 85, "met_player": true, "linh_thach": 500,
+		"npc_traits": {"personality": [], "calling": "", "fate": [], "gained": []},
+	})
+	romantic_peer["age"] = 23.0
+	romantic_peer["aged_old"] = false
 	# Give NPC a spare herb for trade and player a spare herb for trade sell.
 	var npc_h: Dictionary = s.items.herb("ngung_khi_thao", 5.0)
 	npc_h["owner_id"] = str(npc.id)
@@ -574,9 +583,8 @@ func test_all_17_base_verbs_execute_cleanly_with_money_conservation() -> void:
 	npc["interact_meta"] = {}
 	assert_true(bool(s.interact(str(npc.id), "brotherhood").accepted))
 	assert_true(Ties.has_pin(s.db, s.player.id, str(npc.id), "ket_nghia"), "ket_nghia tie written")
-	npc["interact_meta"] = {}
-	assert_true(bool(s.interact(str(npc.id), "dao_lu").accepted))
-	assert_true(Ties.has_pin(s.db, s.player.id, str(npc.id), "dao_lu"), "dao_lu tie written")
+	assert_true(bool(s.interact(str(romantic_peer.id), "dao_lu").accepted))
+	assert_true(Ties.has_pin(s.db, s.player.id, str(romantic_peer.id), "dao_lu"), "dao_lu tie written")
 	npc["interact_meta"] = {}
 	assert_true(bool(s.interact(str(npc.id), "declare_enmity").accepted))
 
@@ -589,6 +597,7 @@ func test_all_19_trait_verb_hooks_side_gating_execution_and_money_conservation()
 	var s := _session()
 	s.player.linh_thach = 5000
 	s.player.tam_ma = 30.0
+	s.player.age = 24.0
 	s.player.realm_index = 1
 	s.sync_player()
 	# Ensure player is at a settled place for command_mortals.
@@ -617,6 +626,8 @@ func test_all_19_trait_verb_hooks_side_gating_execution_and_money_conservation()
 		s.player.season_time_used = 0.0
 		s.sync_player()
 		var npc: Dictionary = _spawn_here(s, {"realm_index": 1, "attitude": 80, "met_player": true, "linh_thach": 2000})
+		npc["age"] = 22.0
+		npc["aged_old"] = false
 		npc["npc_traits"] = {"personality": [], "calling": "", "fate": [], "gained": []}
 
 		# Without the trait on either side, executing must be rejected.
@@ -632,7 +643,10 @@ func test_all_19_trait_verb_hooks_side_gating_execution_and_money_conservation()
 			_add_npc_trait(npc, tkind, tid, 2)   # 'either' unlocked by NPC holding it
 
 		var opts: Dictionary = {}
-		if vid == "trade_curio":
+		if vid == "propose_dual_cultivation":
+			# Non-spouse dual cultivation requires mutual dual_cultivator or a dual_cultivation sect (Decision D4 Path A).
+			_add_npc_trait(npc, tkind, tid, 2)
+		elif vid == "trade_curio":
 			var curio: Dictionary = s.items.artifact(s.rng, 1, 2, "hoa")
 			curio["owner_id"] = s.player.id
 			var cid: String = s.db.add("items", curio)

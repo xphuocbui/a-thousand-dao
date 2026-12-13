@@ -545,6 +545,30 @@
       "title": "Dao Source (Đạo Nguyên)",
       "summary": "The root node at the centre of your Đạo Đồ from which every Dao path radiates.",
       "body": "Every cultivator's [[dao_do|Đạo Đồ]] begins at the Dao Source (Đạo Nguyên). All allocated nodes must trace an unbroken path back to this root."
+    },
+    "social_status.married_of": {
+      "title": "Dao Companion of {name}",
+      "summary": "Bound by a sworn Dao Companion (Đạo Lữ) vow."
+    },
+    "social_status.married": {
+      "title": "Dao Companion",
+      "summary": "Bound by a sworn Dao Companion (Đạo Lữ) vow."
+    },
+    "social_status.vowed_widow": {
+      "title": "Vowed Widow",
+      "summary": "Keeps a solemn vow of devotion to a late Dao Companion."
+    },
+    "social_status.vowed": {
+      "title": "Vowed Celibate",
+      "summary": "Bound by monastic or sect vows of celibacy."
+    },
+    "social_status.solitary": {
+      "title": "Solitary Dao-Seeker",
+      "summary": "Walks the Dao alone, setting aside romantic ties."
+    },
+    "social_status.widowed_open": {
+      "title": "Widowed",
+      "summary": "Survived the passing of a former Dao Companion."
     }
   }
 }

@@ -4,79 +4,129 @@
   "domain": "items_materials",
   "records": {
     "linh_thach_khoang": {
-      "name": "Linh Thạch Khoáng"
+      "name": "Linh Thạch Khoáng",
+      "desc": "Khoáng thạch lẫn tinh thể linh khí khai thác từ hầm mỏ Ngọc Hành Sơn và Trường Thiên Nguyên; giám định sư Thiên Bảo Trai định giá từng xe dựa vào ánh lam lóe lên dọc vết nứt mới.",
+      "lore": "Khoáng thạch lẫn tinh thể linh khí khai thác từ hầm mỏ Ngọc Hành Sơn và Trường Thiên Nguyên; giám định sư Thiên Bảo Trai định giá từng xe dựa vào ánh lam lóe lên dọc vết nứt mới."
     },
     "tinh_thiet": {
-      "name": "Tinh Thiết"
+      "name": "Tinh Thiết",
+      "desc": "Tinh thiết hệ Kim đặc chắc, gõ lên vang thanh, do đệ tử Chân Kim Các và Thối Tinh Môn luyện từ lò than; dễ rèn gấp thành phi kiếm và pháp khí Luyện Khí bền bỉ.",
+      "lore": "Tinh thiết hệ Kim đặc chắc, gõ lên vang thanh, do đệ tử Chân Kim Các và Thối Tinh Môn luyện từ lò than; dễ rèn gấp thành phi kiếm và pháp khí Luyện Khí bền bỉ."
     },
     "yeu_dan": {
-      "name": "Yêu Đan"
+      "name": "Yêu Đan",
+      "desc": "Yêu đan ấm nóng cỡ đầu ngón cái lấy từ yêu thú rừng sâu Kinh Trập Sơn và Thâm Tùng Hải; trận sư nghiền pha mực vẽ trận còn trùng sư tích trữ để nuôi bầy linh trùng.",
+      "lore": "Yêu đan ấm nóng cỡ đầu ngón cái lấy từ yêu thú rừng sâu Kinh Trập Sơn và Thâm Tùng Hải; trận sư nghiền pha mực vẽ trận còn trùng sư tích trữ để nuôi bầy linh trùng."
     },
     "han_ngoc": {
-      "name": "Hàn Ngọc"
+      "name": "Hàn Ngọc",
+      "desc": "Hàn ngọc hệ Thủy khai thác dưới thác băng Hàn Sương Châu và Ngọc Hồ Sơn; cầm vẫn mát lạnh ngay cạnh lò lửa, thợ Băng Tâm Các chuộng dùng khắc phù và pháp khí giữ hàn khí.",
+      "lore": "Hàn ngọc hệ Thủy khai thác dưới thác băng Hàn Sương Châu và Ngọc Hồ Sơn; cầm vẫn mát lạnh ngay cạnh lò lửa, thợ Băng Tâm Các chuộng dùng khắc phù và pháp khí giữ hàn khí."
     },
     "xich_dong": {
-      "name": "Xích Đồng"
+      "name": "Xích Đồng",
+      "desc": "Xích đồng dẫn hỏa khai thác dọc dãy địa nhiệt Tuyết Hỏa Giác và Đan Huyệt Châu; thợ rèn Hồng Lô Cốc gò thành lõi đan lô giữ lửa đều mà chẳng hề cong vênh.",
+      "lore": "Xích đồng dẫn hỏa khai thác dọc dãy địa nhiệt Tuyết Hỏa Giác và Đan Huyệt Châu; thợ rèn Hồng Lô Cốc gò thành lõi đan lô giữ lửa đều mà chẳng hề cong vênh."
     },
     "linh_moc_tam": {
-      "name": "Linh Mộc Tâm"
+      "name": "Linh Mộc Tâm",
+      "desc": "Linh mộc tâm thơm ngát xẻ từ lõi tuyết tùng đổ gió ở Thâm Tùng Hải và Thanh Loan Lĩnh; tuần lâm Hộ Lâm Đường hong khô ba mùa đông mới đem tạc trượng và thẻ phù.",
+      "lore": "Linh mộc tâm thơm ngát xẻ từ lõi tuyết tùng đổ gió ở Thâm Tùng Hải và Thanh Loan Lĩnh; tuần lâm Hộ Lâm Đường hong khô ba mùa đông mới đem tạc trượng và thẻ phù."
     },
     "huyen_hoang_thach": {
-      "name": "Huyền Hoàng Thạch"
+      "name": "Huyền Hoàng Thạch",
+      "desc": "Huyền hoàng thạch hệ Thổ nặng trĩu khai thác từ tầng đá sâu Trường Thiên Nguyên và Cửu Khúc Xuyên; trận sư Thiên Xu đục thành trận bi trấn áp địa mạch chống chấn động.",
+      "lore": "Huyền hoàng thạch hệ Thổ nặng trĩu khai thác từ tầng đá sâu Trường Thiên Nguyên và Cửu Khúc Xuyên; trận sư Thiên Xu đục thành trận bi trấn áp địa mạch chống chấn động."
     },
     "loi_kich_moc": {
-      "name": "Lôi Kích Mộc"
+      "name": "Lôi Kích Mộc",
+      "desc": "Lõi gỗ đào và tuyết tùng bị thiên lôi đánh tách trên đỉnh Kinh Trập Sơn và rặng sét gần phế tích Khải Lôi Môn; thớ gỗ cháy sém còn vương lôi khí khiến âm tà kinh sợ.",
+      "lore": "Lõi gỗ đào và tuyết tùng bị thiên lôi đánh tách trên đỉnh Kinh Trập Sơn và rặng sét gần phế tích Khải Lôi Môn; thớ gỗ cháy sém còn vương lôi khí khiến âm tà kinh sợ."
     },
     "tu_kim_sa": {
-      "name": "Tử Kim Sa"
+      "name": "Tử Kim Sa",
+      "desc": "Cát kim loại ánh tím vàng nặng tay đãi từ bãi muối và suối cạn Cô Yên Mạc; thương đội Trấn Sa Đường chở về nam bán cho luyện khí sư rắc vào thép để tăng độ bén phi kiếm.",
+      "lore": "Cát kim loại ánh tím vàng nặng tay đãi từ bãi muối và suối cạn Cô Yên Mạc; thương đội Trấn Sa Đường chở về nam bán cho luyện khí sư rắc vào thép để tăng độ bén phi kiếm."
     },
     "yeu_cot": {
-      "name": "Yêu Cốt"
+      "name": "Yêu Cốt",
+      "desc": "Xương yêu thú cứng như ngà do thợ săn dọc Dao Quang Lĩnh và Thâm Tùng Hải thu thập; tán bột pha mực phù hay tiện thành còi xương đều còn giữ sát khí dã thú.",
+      "lore": "Xương yêu thú cứng như ngà do thợ săn dọc Dao Quang Lĩnh và Thâm Tùng Hải thu thập; tán bột pha mực phù hay tiện thành còi xương đều còn giữ sát khí dã thú."
     },
     "yeu_thu_bi": {
-      "name": "Yêu Thú Bì"
+      "name": "Yêu Thú Bì",
+      "desc": "Da yêu thú dai dẻo thuộc trong thùng vỏ sồi ở Mục Vân Trang và Xuyên Lâm Môn; cắt làm lớp lót hộ giáp hoặc căng mặt chiến cổ đều chịu được vết kiếm lướt qua.",
+      "lore": "Da yêu thú dai dẻo thuộc trong thùng vỏ sồi ở Mục Vân Trang và Xuyên Lâm Môn; cắt làm lớp lót hộ giáp hoặc căng mặt chiến cổ đều chịu được vết kiếm lướt qua."
     },
     "linh_tuyen_thuy": {
-      "name": "Linh Tuyền Thủy"
+      "name": "Linh Tuyền Thủy",
+      "desc": "Nước linh tuyền mịn trong đóng bình lúc rạng sáng tại suối khoáng Lễ Tuyền Phái và Cửu Khúc Xuyên; đan sư tin rằng chỉ một muôi đủ dung hòa dược tính bất ổn và hạ hỏa đan lô.",
+      "lore": "Nước linh tuyền mịn trong đóng bình lúc rạng sáng tại suối khoáng Lễ Tuyền Phái và Cửu Khúc Xuyên; đan sư tin rằng chỉ một muôi đủ dung hòa dược tính bất ổn và hạ hỏa đan lô."
     },
     "dia_hoa_tinh": {
-      "name": "Địa Hỏa Tinh"
+      "name": "Địa Hỏa Tinh",
+      "desc": "Kết tinh địa hỏa đỏ rực gắp bằng kìm sắt dài từ ống khói núi lửa Tuyết Hỏa Giác và Đan Huyệt Châu; thợ rèn Phượng Minh và Hồng Lô dùng nâng nhiệt lò vượt xa than thường.",
+      "lore": "Kết tinh địa hỏa đỏ rực gắp bằng kìm sắt dài từ ống khói núi lửa Tuyết Hỏa Giác và Đan Huyệt Châu; thợ rèn Phượng Minh và Hồng Lô dùng nâng nhiệt lò vượt xa than thường."
     },
     "huyen_thiet": {
-      "name": "Huyền Thiết"
+      "name": "Huyền Thiết",
+      "desc": "Huyền thiết đen thẫm đào từ giếng mỏ sâu dưới Ngọc Hành Sơn; phải thổi bễ ba ngày ở Chân Kim Các mới mềm nổi, rèn ra binh khí chém ngọt qua các lớp hộ thuẫn tầm thường.",
+      "lore": "Huyền thiết đen thẫm đào từ giếng mỏ sâu dưới Ngọc Hành Sơn; phải thổi bễ ba ngày ở Chân Kim Các mới mềm nổi, rèn ra binh khí chém ngọt qua các lớp hộ thuẫn tầm thường."
     },
     "han_thiet": {
-      "name": "Hàn Thiết"
+      "name": "Hàn Thiết",
+      "desc": "Hàn thiết vân sương kết thành nơi suối băng cắt qua mạch sắt ở Lãnh Nguyệt Lâm và Hàn Sương Châu; được kiếm sư Kết Đan săn tìm để rèn lưỡi kiếm chạm vào liền làm lạnh máu địch.",
+      "lore": "Hàn thiết vân sương kết thành nơi suối băng cắt qua mạch sắt ở Lãnh Nguyệt Lâm và Hàn Sương Châu; được kiếm sư Kết Đan săn tìm để rèn lưỡi kiếm chạm vào liền làm lạnh máu địch."
     },
     "huyen_bang_thach": {
-      "name": "Huyền Băng Thạch"
+      "name": "Huyền Băng Thạch",
+      "desc": "Quặng băng đen ánh lam đẽo từ hang băng biển Hàn Sương Châu và Cô Vụ Đảo; giữa chợ mùa hạ cũng chẳng tan giọt nào, chuyên dùng làm cốt hộ trận và tổ nuôi Hàn Tằm.",
+      "lore": "Quặng băng đen ánh lam đẽo từ hang băng biển Hàn Sương Châu và Cô Vụ Đảo; giữa chợ mùa hạ cũng chẳng tan giọt nào, chuyên dùng làm cốt hộ trận và tổ nuôi Hàn Tằm."
     },
     "yeu_vuong_cot": {
-      "name": "Yêu Vương Cốt"
+      "name": "Yêu Vương Cốt",
+      "desc": "Cốt yêu vương đặc nặng hằn vân tự nhiên lấy từ thú chúa Thâm Tùng Hải và Kinh Trập Sơn; nặng hơn đồng đen và tỏa dư uy, là sống cốt tuyệt phẩm để luyện trường thương pháp trượng.",
+      "lore": "Cốt yêu vương đặc nặng hằn vân tự nhiên lấy từ thú chúa Thâm Tùng Hải và Kinh Trập Sơn; nặng hơn đồng đen và tỏa dư uy, là sống cốt tuyệt phẩm để luyện trường thương pháp trượng."
     },
     "thien_hoa_tinh": {
-      "name": "Thiên Hỏa Tinh"
+      "name": "Thiên Hỏa Tinh",
+      "desc": "Tinh thể thiên hỏa ánh bạch kim ngưng kết trong hầm dung nham sâu nhất Đan Huyệt Châu và Tuyết Hỏa Giác; luyện khí sư phải kẹp bằng nhíp hàn ngọc kẻo nhiệt khí bén cháy cả bàn rèn.",
+      "lore": "Tinh thể thiên hỏa ánh bạch kim ngưng kết trong hầm dung nham sâu nhất Đan Huyệt Châu và Tuyết Hỏa Giác; luyện khí sư phải kẹp bằng nhíp hàn ngọc kẻo nhiệt khí bén cháy cả bàn rèn."
     },
     "thien_thuy_ngoc": {
-      "name": "Thiên Thủy Ngọc"
+      "name": "Thiên Thủy Ngọc",
+      "desc": "Thiên thủy ngọc xanh biếc không tì vết kết thành nơi cổ tuyền tụ đáy Thu Thủy Loan và Ngọc Hồ Sơn; lòng ngọc trong suốt dẫn truyền linh lực gần như không hao tổn cho pháp bảo thượng phẩm.",
+      "lore": "Thiên thủy ngọc xanh biếc không tì vết kết thành nơi cổ tuyền tụ đáy Thu Thủy Loan và Ngọc Hồ Sơn; lòng ngọc trong suốt dẫn truyền linh lực gần như không hao tổn cho pháp bảo thượng phẩm."
     },
     "cuu_u_hoang_thach": {
-      "name": "Cửu U Hoàng Thạch"
+      "name": "Cửu U Hoàng Thạch",
+      "desc": "Cửu u hoàng thạch đào từ khe nứt sâu thẳm Cửu Khúc Xuyên và Ngọc Hành Sơn; chỉ một khối cỡ nắm tay đủ trấn giữ đại trận động phủ hoặc đúc pháp ấn Nguyên Anh.",
+      "lore": "Cửu u hoàng thạch đào từ khe nứt sâu thẳm Cửu Khúc Xuyên và Ngọc Hành Sơn; chỉ một khối cỡ nắm tay đủ trấn giữ đại trận động phủ hoặc đúc pháp ấn Nguyên Anh."
     },
     "hoa_hinh_yeu_dan": {
-      "name": "Hóa Hình Yêu Đan"
+      "name": "Hóa Hình Yêu Đan",
+      "desc": "Yêu đan ngũ sắc cuộn xoáy lấy từ yêu thú đã hóa hình; ẩn chứa thần thức gần ngang tu sĩ nhân tộc, các Đấu Giá Hội lớn bên Thu Thủy Loan luôn dành riêng hộp gấm đón thứ kỳ bảo này.",
+      "lore": "Yêu đan ngũ sắc cuộn xoáy lấy từ yêu thú đã hóa hình; ẩn chứa thần thức gần ngang tu sĩ nhân tộc, các Đấu Giá Hội lớn bên Thu Thủy Loan luôn dành riêng hộp gấm đón thứ kỳ bảo này."
     },
     "yeu_dan_kim": {
-      "name": "Kim Yêu Đan"
+      "name": "Kim Yêu Đan",
+      "desc": "Kim yêu đan ánh vàng ròng do yêu thú cấp Kết Đan vùng Thâm Tùng Hải ngưng tụ; cả ngự thú sư lẫn trùng sư đều coi là chất xúc tác thuần khiết nhất cho linh thú tấn cấp và linh trùng thuế biến.",
+      "lore": "Kim yêu đan ánh vàng ròng do yêu thú cấp Kết Đan vùng Thâm Tùng Hải ngưng tụ; cả ngự thú sư lẫn trùng sư đều coi là chất xúc tác thuần khiết nhất cho linh thú tấn cấp và linh trùng thuế biến."
     },
     "yeu_hon_tinh": {
-      "name": "Yêu Hồn Tinh"
+      "name": "Yêu Hồn Tinh",
+      "desc": "Tinh thể yêu hồn ánh sương tím kết tụ trong hang cổ Tiêu Vũ Lâm và Cô Vụ Đảo; đưa sát tai nghe như có tiếng thì thầm, thường khảm vào pháp kính thần thức hoặc nuôi tổ U Ảnh Điệp.",
+      "lore": "Tinh thể yêu hồn ánh sương tím kết tụ trong hang cổ Tiêu Vũ Lâm và Cô Vụ Đảo; đưa sát tai nghe như có tiếng thì thầm, thường khảm vào pháp kính thần thức hoặc nuôi tổ U Ảnh Điệp."
     },
     "huyen_bang_tinh": {
-      "name": "Huyền Băng Tinh"
+      "name": "Huyền Băng Tinh",
+      "desc": "Huyền băng tinh xanh thẫm ngưng tụ hàng trăm năm dưới đáy suối băng Ngọc Hồ Sơn; chỉ một mảnh nhỏ đủ tỏa hơi lạnh khắp sân viện và nâng pháp bảo hệ Băng lên cực phẩm.",
+      "lore": "Huyền băng tinh xanh thẫm ngưng tụ hàng trăm năm dưới đáy suối băng Ngọc Hồ Sơn; chỉ một mảnh nhỏ đủ tỏa hơi lạnh khắp sân viện và nâng pháp bảo hệ Băng lên cực phẩm."
     },
     "hau_tho_tinh": {
-      "name": "Hậu Thổ Tinh"
+      "name": "Hậu Thổ Tinh",
+      "desc": "Hậu thổ tinh ánh hổ phách ấm áp khai thác từ mạch đá vàng cổ xưa nhất dưới Thiên Tuyền Nguyên; trưởng lão Thiên Xu và Lạc Hà trân quý dùng luyện sơn ấn và hộ trận kiên cố.",
+      "lore": "Hậu thổ tinh ánh hổ phách ấm áp khai thác từ mạch đá vàng cổ xưa nhất dưới Thiên Tuyền Nguyên; trưởng lão Thiên Xu và Lạc Hà trân quý dùng luyện sơn ấn và hộ trận kiên cố."
     }
   }
 }

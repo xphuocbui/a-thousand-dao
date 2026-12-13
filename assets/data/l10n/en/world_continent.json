@@ -247,7 +247,11 @@
     "place.35": {
       "name": "Trường Vân Thành",
       "name_han": "長雲城",
-      "gloss": "City of the Long Clouds"
+      "gloss": "City of the Long Clouds",
+      "black_market_name": "Dạ Bôi Hắc Thị",
+      "black_market_name_han": "夜杯黑市",
+      "black_market_gloss": "Night-Cup Black Market",
+      "black_market_lore": "Tucked behind the salt-warehouses and caravan yards of Trường Vân Thành under Băng Tâm Các's distant maritime suzerainty, Dạ Quang Môn's blood-sabre brokers set a glowing stone cup beside a shuttered lantern whenever illicit lots clear the desert road. Since Year 1194, blades and ship-smugglers have traded undeclared Cô Yên Mạc spirit-ores, ruin relics, and unmarked desert poisons here while Băng Tâm harbour wardens look tactfully the other way."
     },
     "place.36": {
       "name": "Liên Giang Thành",
@@ -282,7 +286,11 @@
     "place.42": {
       "name": "Thu Trì Thành",
       "name_han": "秋池城",
-      "gloss": "City of the Autumn Pools"
+      "gloss": "City of the Autumn Pools",
+      "black_market_name": "Dạ Vũ Hắc Thị",
+      "black_market_name_han": "夜雨黑市",
+      "black_market_gloss": "Night Rain Black Market",
+      "black_market_lore": "Operated under Thính Vũ Lâu's quiet seal along the autumn-pool wharves of Thu Trì Thành since Year 1000, this notorious black market opens strictly after dusk and only while rain drums on double-oiled Trúc Chỉ bamboo-paper awnings. Masked buyers from across Thiên Nguyên barter for forbidden demonic pills, Hồng Đậu Trang venoms, Thu Phần Các grave-jade slips, and unrecorded manuals while innkeepers honor the Year 908 silence and never ask a surname."
     },
     "place.43": {
       "name": "Không Mông Thành",
@@ -5380,7 +5388,11 @@
     "place.1064": {
       "name": "Phù Kiều Trấn",
       "name_han": "浮橋鎮",
-      "gloss": "Town of the Floating Bridge"
+      "gloss": "Town of the Floating Bridge",
+      "black_market_name": "Vụ Đăng Hắc Thị",
+      "black_market_name_han": "霧燈黑市",
+      "black_market_gloss": "Mist-Lantern Black Market",
+      "black_market_lore": "Convened along the chain-bridge river flats of Phù Kiều Trấn whenever Vụ Ẩn Môn's formation brokers hang pale mist-lanterns at dusk beneath Thúy Vi Tông's cape suzerainty, echoing founder Hàm Thủ Lộ's custom of sheltering strangers without asking why. Under Tuyết Hỏa Giác's coastal squalls, ore-runners, debt-brokers, and renegade refiners trade unsealed volcanic fire-jade, forged pass-tallies, and covert manuals before the bridge chains lift at dawn."
     },
     "place.1065": {
       "name": "Hải Điêu Nhai",
@@ -7654,7 +7666,8 @@
       "name": "Lê Hoa Am",
       "name_han": "梨花庵",
       "gloss": "Hermitage of the Pear Blossom",
-      "craft": "ice cultivation; a hermitage near the ice fields"
+      "craft": "ice cultivation; a hermitage near the ice fields",
+      "origin_note": "An all-female glacial hermitage under Băng Tâm Các; its nuns keep strict monastic vows and seldom admit outsiders."
     },
     "sect.trac_anh": {
       "name": "Trạc Anh Đài",
@@ -7762,7 +7775,8 @@
       "name": "Tầm Kiếm Đường",
       "name_han": "尋劍堂",
       "gloss": "Hall of the Sword Seekers",
-      "craft": "mountain hunters and guides who seek a lost sword cave"
+      "craft": "mountain hunters and guides who seek a lost sword cave",
+      "origin_note": "An austere all-male brotherhood of mountain sword-seekers under Băng Tâm Các, bound by oaths to find the lost sword cave."
     },
     "sect.chan_kim": {
       "name": "Chân Kim Các",
@@ -7823,6 +7837,539 @@
       "name_han": "畫星堂",
       "gloss": "Hall of the Painted Stars",
       "craft": "talismans (phù lục) painted with the Dipper"
+    },
+    "origin.tong_mon.thuy_vi": {
+      "sect": "Thúy Vi Tông",
+      "region_name": "Thanh Loan Lĩnh"
+    },
+    "origin.tong_mon.tung_dao": {
+      "sect": "Tùng Đào Cung",
+      "region_name": "Thâm Tùng Hải"
+    },
+    "origin.tong_mon.bang_tam": {
+      "sect": "Băng Tâm Các",
+      "region_name": "Ngọc Hồ Sơn"
+    },
+    "origin.tong_mon.lac_ha": {
+      "sect": "Lạc Hà Tông",
+      "region_name": "Ngư Ca Xuyên"
+    },
+    "origin.tong_mon.thien_xu": {
+      "sect": "Thiên Xu Tông",
+      "region_name": "Thiên Tuyền Nguyên"
+    },
+    "origin.tong_mon.phuong_minh": {
+      "sect": "Phượng Minh Cung",
+      "region_name": "Đan Huyệt Châu"
+    },
+    "origin.tong_mon.thinh_vu": {
+      "sect": "Thính Vũ Lâu",
+      "region_name": "Kinh Trập Sơn"
+    },
+    "origin.tong_mon.ham_nguyet": {
+      "sect": "Hàm Nguyệt Trang",
+      "region_name": "Lãnh Nguyệt Lâm"
+    },
+    "origin.tong_mon.hong_lo": {
+      "sect": "Hồng Lô Cốc",
+      "region_name": "Tuyết Hỏa Giác"
+    },
+    "origin.tong_mon.van_khoi": {
+      "sect": "Vân Khởi Quán",
+      "region_name": "Thanh Loan Lĩnh"
+    },
+    "origin.tong_mon.van_hac": {
+      "sect": "Vạn Hác Viện",
+      "region_name": "Thâm Tùng Hải"
+    },
+    "origin.tong_mon.thai_chi": {
+      "sect": "Thải Chi Cốc",
+      "region_name": "Cửu Khúc Xuyên"
+    },
+    "origin.tong_mon.lang_dao": {
+      "sect": "Lãng Đào Môn",
+      "region_name": "Cửu Khúc Xuyên"
+    },
+    "origin.tong_mon.cuu_cao": {
+      "sect": "Cửu Cao Phái",
+      "region_name": "Dao Quang Lĩnh"
+    },
+    "origin.tong_mon.le_hoa": {
+      "sect": "Lê Hoa Am",
+      "region_name": "Ngọc Hồ Sơn",
+      "note": "An all-female glacial hermitage under Băng Tâm Các; its nuns keep strict monastic vows and seldom admit outsiders."
+    },
+    "origin.tong_mon.da_quang": {
+      "sect": "Dạ Quang Môn",
+      "region_name": "Cô Yên Mạc"
+    },
+    "origin.tong_mon.trac_anh": {
+      "sect": "Trạc Anh Đài",
+      "region_name": "Hàn Sương Châu"
+    },
+    "origin.tong_mon.binh_thuy": {
+      "sect": "Bình Thủy Môn",
+      "region_name": "Cô Vụ Đảo"
+    },
+    "origin.tong_mon.muc_van": {
+      "sect": "Mục Vân Trang",
+      "region_name": "Trường Thiên Nguyên"
+    },
+    "origin.tong_mon.thien_bao": {
+      "sect": "Thiên Bảo Trai",
+      "region_name": "Thu Thủy Loan"
+    },
+    "origin.tong_mon.nam_pho": {
+      "sect": "Nam Phố Đường",
+      "region_name": "Ngư Ca Xuyên"
+    },
+    "origin.tong_mon.cung_tinh": {
+      "sect": "Củng Tinh Quán",
+      "region_name": "Thiên Tuyền Nguyên"
+    },
+    "origin.tong_mon.thoi_tinh": {
+      "sect": "Thối Tinh Môn",
+      "region_name": "Ngọc Hành Sơn"
+    },
+    "origin.tong_mon.phat_y": {
+      "sect": "Phất Y Cốc",
+      "region_name": "Ngọc Hành Sơn"
+    },
+    "origin.tong_mon.truc_thuc": {
+      "sect": "Trúc Thực Viên",
+      "region_name": "Thê Ngô Lĩnh"
+    },
+    "origin.tong_mon.le_tuyen": {
+      "sect": "Lễ Tuyền Phái",
+      "region_name": "Triêu Dương Nguyên"
+    },
+    "origin.tong_mon.hong_dau": {
+      "sect": "Hồng Đậu Trang",
+      "region_name": "Tiêu Vũ Lâm"
+    },
+    "origin.tong_mon.xuyen_lam": {
+      "sect": "Xuyên Lâm Môn",
+      "region_name": "Kinh Trập Sơn"
+    },
+    "origin.tong_mon.phan_vu": {
+      "sect": "Phần Vũ Đường",
+      "region_name": "Đan Huyệt Châu"
+    },
+    "origin.tong_mon.thu_phan": {
+      "sect": "Thu Phần Các",
+      "region_name": "Kinh Trập Sơn"
+    },
+    "origin.tong_mon.ngao_tuyet": {
+      "sect": "Ngạo Tuyết Phái",
+      "region_name": "Cửu Khúc Xuyên"
+    },
+    "origin.tong_mon.bach_vu": {
+      "sect": "Bách Vũ Các",
+      "region_name": "Thê Ngô Lĩnh"
+    },
+    "origin.tong_mon.vong_trieu": {
+      "sect": "Vọng Triều Đường",
+      "region_name": "Triêu Dương Nguyên"
+    },
+    "origin.tong_mon.tran_sa": {
+      "sect": "Trấn Sa Đường",
+      "region_name": "Cô Yên Mạc"
+    },
+    "origin.tong_mon.lanh_giang": {
+      "sect": "Lãnh Giang Phái",
+      "region_name": "Hàn Sương Châu"
+    },
+    "origin.tong_mon.nhan_van": {
+      "sect": "Nhàn Vân Quán",
+      "region_name": "Cô Vụ Đảo"
+    },
+    "origin.tong_mon.nhan_tran": {
+      "sect": "Nhạn Trận Môn",
+      "region_name": "Trường Thiên Nguyên"
+    },
+    "origin.tong_mon.vu_linh": {
+      "sect": "Vũ Linh Đường",
+      "region_name": "Tiêu Vũ Lâm"
+    },
+    "origin.tong_mon.tuan_tung": {
+      "sect": "Tuần Tùng Đường",
+      "region_name": "Thâm Tùng Hải"
+    },
+    "origin.tong_mon.tam_kiem": {
+      "sect": "Tầm Kiếm Đường",
+      "region_name": "Ngọc Hồ Sơn",
+      "note": "An austere all-male brotherhood of mountain sword-seekers under Băng Tâm Các, bound by oaths to find the lost sword cave."
+    },
+    "origin.tong_mon.chan_kim": {
+      "sect": "Chân Kim Các",
+      "region_name": "Ngọc Hành Sơn"
+    },
+    "origin.tong_mon.coc_vu": {
+      "sect": "Cốc Vũ Quán",
+      "region_name": "Kinh Trập Sơn"
+    },
+    "origin.tong_mon.minh_loan": {
+      "sect": "Minh Loan Các",
+      "region_name": "Thu Thủy Loan"
+    },
+    "origin.tong_mon.yen_quang": {
+      "sect": "Yên Quang Các",
+      "region_name": "Ngư Ca Xuyên"
+    },
+    "origin.tong_mon.hoa_cai": {
+      "sect": "Hoa Cái Đường",
+      "region_name": "Thiên Tuyền Nguyên"
+    },
+    "origin.tong_mon.suong_tung": {
+      "sect": "Sương Tùng Các",
+      "region_name": "Lãnh Nguyệt Lâm"
+    },
+    "origin.tong_mon.chuc_ha": {
+      "sect": "Chức Hà Các",
+      "region_name": "Đan Huyệt Châu"
+    },
+    "origin.tong_mon.vu_an": {
+      "sect": "Vụ Ẩn Môn",
+      "region_name": "Tuyết Hỏa Giác"
+    },
+    "origin.tong_mon.ho_lam": {
+      "sect": "Hộ Lâm Đường",
+      "region_name": "Thanh Loan Lĩnh"
+    },
+    "origin.tong_mon.hoa_tinh": {
+      "sect": "Họa Tinh Đường",
+      "region_name": "Dao Quang Lĩnh"
+    },
+    "origin.gia_toc.ta": {
+      "name": "Tạ gia",
+      "name_han": "謝家",
+      "town": "Phong Lâm Trấn",
+      "region_name": "Ngư Ca Xuyên",
+      "note": "Once a prominent cultivation house, now reduced to a small border clan in Phong Lâm Trấn—and the Vương clan's oldest rival."
+    },
+    "origin.gia_toc.vuong": {
+      "name": "Vương gia",
+      "name_han": "王家",
+      "town": "Đạo Hương Trấn",
+      "region_name": "Triêu Dương Nguyên",
+      "note": "The other house of the same line. Far from the Tạ now, in Phượng Minh's rice plain."
+    },
+    "origin.gia_toc.tham": {
+      "name": "Thẩm gia",
+      "name_han": "沈家",
+      "town": "Bạch Sa Trấn",
+      "region_name": "Tuyết Hỏa Giác",
+      "note": "A coast clan of the white sands, on Thúy Vi's far west shore."
+    },
+    "origin.gia_toc.luc": {
+      "name": "Lục gia",
+      "name_han": "陸家",
+      "town": "Phong Đăng Trấn",
+      "region_name": "Kinh Trập Sơn",
+      "note": "A farming clan of good harvests under Thính Vũ's rain."
+    },
+    "origin.gia_toc.on": {
+      "name": "Ôn gia",
+      "name_han": "溫家",
+      "town": "Song Kiều Trấn",
+      "region_name": "Ngọc Hành Sơn",
+      "note": "A clan of the twin bridges on Thiên Xu's river road."
+    },
+    "origin.gia_toc.lam": {
+      "name": "Lâm gia",
+      "name_han": "林家",
+      "town": "Lộc Minh Trấn",
+      "region_name": "Thâm Tùng Hải",
+      "note": "A clan of the deer-call forest under Tùng Đào's pines."
+    },
+    "origin.gia_toc.tieu": {
+      "name": "Tiêu gia",
+      "name_han": "蕭家",
+      "town": "Hòe Âm Trấn",
+      "region_name": "Ngọc Hồ Sơn",
+      "note": "A clan in the locust shade of the cold north, under Lê Hoa Am."
+    },
+    "feature.chiet_kich_nguyen": {
+      "name": "Chiết Kích Nguyên",
+      "name_han": "折戟原",
+      "gloss": "Plain of Broken Halberds",
+      "lore": "Wind-scoured red badlands wedged where the borders of Thiên Xu Tông, Lạc Hà Tông, and Thính Vũ Lâu meet, still choked by pale corpse-miasma since Year 803 when Marshal Quý Trường Kích and ten thousand cultivators fell in a single day. Shattered bronze halberds and splintered array-flags still jut from the dry gullies after rain, warning border patrols not to camp after dusk."
+    },
+    "feature.van_cot_trung": {
+      "name": "Vạn Cốt Trủng",
+      "name_han": "萬骨塚",
+      "gloss": "Barrow of Ten Thousand Bones",
+      "lore": "A vast grey burial mound raised over the Year 803 dead at the heart of Chiết Kích Nguyên, where Quý Trường Kích lies sealed beneath packed gravel beside his unrusted halberd Trầm Sa Kích. Cold Yin vapour seeps endlessly through its fissured stones, feeding the surrounding wasteland and marking the ridge where the periodic Secret Domain of Thiết Mã Cảnh unseals."
+    },
+    "feature.cuu_u_dong": {
+      "name": "Cửu U Động",
+      "name_han": "九幽洞",
+      "gloss": "Cave of the Nine Depths",
+      "lore": "A sheer vertical shaft plunging beneath the high ridges of Ngọc Hành Sơn between Hắc Ưng Phong and Xích Vũ Phong, exhaling a steady draught cold enough to frost iron lamps at noon. Ever since miners charted its rim in Year 780, ore-crews from Chu Đồng Khoáng leave salt cakes and copper coins on the threshold stone before lowering a rope into the dark."
+    },
+    "feature.tang_trap_dong": {
+      "name": "Tàng Trập Động",
+      "name_han": "藏蟄洞",
+      "gloss": "Cave of the Sleepers",
+      "lore": "A terraced limestone cavern tucked below Phi Lôi Phong and the old watch-stockade of Thủ Động Trại in Kinh Trập Sơn, where mountain serpents and scaled spirit beasts curl in winter torpor. On the first spring thunderclap each year since Year 165, veteran hunters line the outer scree with iron nets to meet the waking tide before it spills into the valleys."
+    },
+    "feature.huyen_minh_dong": {
+      "name": "Huyền Minh Động",
+      "name_han": "玄冥洞",
+      "gloss": "Cave of the Dark North",
+      "lore": "A collapsed basalt lava tube winding beneath an extinct volcanic cone of Hàn Sương Châu, not far from the cold shore of Bình Minh Hồ and the rock-juniper slopes of Nham Bách Lâm. Freezing meltwater collects along its glassy ribs until every chamber rings like a stone bell, drawing solitary Băng Tâm Các sword cultivators who test their stillness in absolute dark."
+    },
+    "feature.thanh_lam_mach": {
+      "name": "Thanh Lam Mạch",
+      "name_han": "青嵐脈",
+      "gloss": "Vein of the Green Haze",
+      "lore": "A first-grade Wood-and-Earth spirit vein coiling beneath the wet forested cliffs of Thúy Vi Nhai Đường in Thanh Loan Lĩnh, where blue-green mountain mist clings to the cedars even at midday. Although Thúy Vi Tông shifted its administrative court down to Cổ Dịch Trấn in Years 1001–1006, Grand Elder Cù Thúy Bách still guards the founder's pine where this vein breathes purest."
+    },
+    "feature.phuc_linh_mach": {
+      "name": "Phục Linh Mạch",
+      "name_han": "茯苓脈",
+      "gloss": "Poria Vein",
+      "lore": "An ancient subterranean spirit vein running beneath the root-web of Tùng Đào Cung in Thâm Tùng Hải, named for the dense pale poria tubers that crystallise around thousand-year pine roots along its course. Its slow, restorative Wood-and-Water current steadies the breath of novices meditating in the Wind-Wave Gallery and keeps the surrounding timber sea evergreen through bitter northern frosts."
+    },
+    "feature.han_quang_mach": {
+      "name": "Hàn Quang Mạch",
+      "name_han": "寒光脈",
+      "gloss": "Vein of Cold Light",
+      "lore": "A crisp, dry-country spirit vein threading the eroded badland gullies beneath Cựu Các, the founding desert seat of Băng Tâm Các on the rim of Cô Yên Mạc. Even when midday sun bakes the surrounding dunes, frost rimes the stone cisterns above its eye and chills drawn steel until the blade gleams with pale winter sheen."
+    },
+    "feature.dung_kim_mach": {
+      "name": "Dung Kim Mạch",
+      "name_han": "熔金脈",
+      "gloss": "Vein of Molten Gold",
+      "lore": "A broad low-elevation Earth-and-Metal spirit vein resting beneath the wind-swept steppe of Cựu Hà Viện in Ngư Ca Xuyên, where iron-rich dust catches evening light like poured gold. Lạc Hà Tông's founders raised their original gate above its warm pulse, and initiates still travel back from the newer lakeside halls to temper their foundations against its heavy steppe qi."
+    },
+    "feature.tu_vi_mach": {
+      "name": "Tử Vi Mạch",
+      "name_han": "紫微脈",
+      "gloss": "Vein of the Pole Star",
+      "lore": "A towering highland spirit vein anchored two thousand paces above the plains beneath the stone terraces of Thiên Xu Tông in Thiên Tuyền Nguyên. Its balanced Metal-and-Earth current powers the great formation arrays surrounding Xu Trụ Phong and yields the steady crystalline pressure prized by North Star Compact array-masters."
+    },
+    "feature.lam_huy_mach": {
+      "name": "Lãm Huy Mạch",
+      "name_han": "覽輝脈",
+      "gloss": "Vein of the Beheld Radiance",
+      "lore": "A radiant Fire-and-Wood spirit vein coursing beneath the rain-drenched ridges of Ngô Đồng Đình in Thê Ngô Lĩnh, where warm vapour rises off wet parasol-trees after every southern downpour. Even after Phượng Minh Cung moved its treasury down to the Fire Court in Year 1162, senior elders still draw cauldron-fire from this ancestral ridge to refine high-grade elixirs."
+    },
+    "feature.te_vu_mach": {
+      "name": "Tế Vũ Mạch",
+      "name_han": "細雨脈",
+      "gloss": "Vein of Fine Rain",
+      "lore": "A dense, humid spirit vein rising beneath the high volcanic crater rim of Vũ Lâu in Tiêu Vũ Lâm, where warm fumarole steam condenses into perpetual fine drizzle over the ancestral tower. Though Thính Vũ Lâu shifted its main halls east to Kinh Trập Sơn in Years 1166–1170, First Elder Quan Vũ Thanh holds this quiet height where sound carries far across the mist."
+    },
+    "feature.tinh_tuy_mach": {
+      "name": "Tinh Tủy Mạch",
+      "name_han": "星髓脈",
+      "gloss": "Star Marrow Vein",
+      "lore": "A high-altitude wild spirit vein exposed three thousand metres up the storm-swept granite of Dao Quang Lĩnh near Trích Tinh Phong, glittering with pale metallic seams since Thiên Xu Tông claimed it in Year 470. Only once in seven centuries did its watch stand empty—for three silent years after its entire garrison marched to die on Chiết Kích Nguyên in Year 803."
+    },
+    "feature.thuong_tung_mach": {
+      "name": "Thương Tùng Mạch",
+      "name_han": "蒼松脈",
+      "gloss": "Vein of the Grey Pines",
+      "lore": "A rain-washed mountain spirit vein fenced by Tùng Đào Cung in Year 470 along the southern highland border of Thâm Tùng Hải, just four marches from Thiên Xu Tông's watchposts. Centuries of sharp Metal-and-Wood emanations have bleached the surrounding pine bark ash-grey, turning the quiet grove into both a prized rotation ground and a delicate border marker."
+    },
+    "feature.truong_ha_mach": {
+      "name": "Trường Hà Mạch",
+      "name_han": "長河脈",
+      "gloss": "Vein of the Long River",
+      "lore": "A contested ridge vein charted by Lạc Hà Tông in Year 620 immediately after the Pivot's ruling split the southern marches between Thu Thủy Loan and Thính Vũ Lâu's Tiêu Vũ Lâm. Pulsing with heavy Earth-and-Metal qi just ridges away from Dạ Ngọc Khoáng, its boundary stones are inspected every season lest rival surveyors quietly shift a ward-peg."
+    },
+    "feature.kinh_loi_mach": {
+      "name": "Kinh Lôi Mạch",
+      "name_han": "驚雷脈",
+      "gloss": "Vein of the Startling Thunder",
+      "lore": "A fierce Thunder-charged mountain vein perched above three thousand metres in the monsoon peaks of Kinh Trập Sơn, where summer cloudbursts discharge directly into bare quartz ledges. Guarded by Thính Vũ Lâu's soul-vault master Lệ Tiêu Hồn since Year 1010, its crackling ridges endured six bloody years of siege when Phượng Minh Cung fought to seize it in Years 1040–1046."
+    },
+    "feature.bang_phach_mach": {
+      "name": "Băng Phách Mạch",
+      "name_han": "冰魄脈",
+      "gloss": "Vein of the Ice Soul",
+      "lore": "A glacial Metal-and-Water vein opened by Băng Tâm Các in Year 760 high beneath the snow-heavy peaks of Ngọc Hồ Sơn, where annual snowfall buries paths waist-deep by mid-autumn. Its numbing radiance draws frost-tempered spirit beasts from the upper glaciers—the same cold tide that overran Thủ Tuyết Bảo in Year 1102 and forced the Pavilion to abandon the fort."
+    },
+    "feature.hoa_ngoc_mach": {
+      "name": "Hỏa Ngọc Mạch",
+      "name_han": "火玉脈",
+      "gloss": "Fire Jade Vein",
+      "lore": "A volcanic offshore Fire vein rising out of a smoking cinder island west of Tuyết Hỏa Giác, first charted by Thúy Vi Tông's surveyors in Year 565 and kept under sealed sea-charts ever since. No garrison endures the sulfurous gales year-round; instead, Hồng Lô Cốc and Thúy Vi dispatch armoured alchemy barges only during calm summer windows to quarry luminous fire-jade."
+    },
+    "feature.dan_son_mach": {
+      "name": "Đan Sơn Mạch",
+      "name_han": "丹山脈",
+      "gloss": "Vein of the Cinnabar Mountain",
+      "lore": "A crimson-streaked highland spirit vein discovered by Phượng Minh Cung in Year 900 near the northern border of Thê Ngô Lĩnh, yielding pure cinnabar crystals that dissolve cleanly into cauldron liquor. Because it lies only three marches from Thiên Xu Tông's frontier and feeds the south's finest alchemy furnaces, Thính Vũ Lâu's Year 1150 raid left charred ward-pillars that still scar the ridge."
+    },
+    "route.rt_thien_xu_thach_dao": {
+      "name": "Thiên Xu Thạch Đạo",
+      "name_han": "天樞石道",
+      "gloss": "Heavenly Pivot Stone Way",
+      "lore": "Broad flagstones hewn from Thiên Tuyền granite wind down from Thiên Xu Tông's summit terraces to the public steelyards of Thiên Quyền Thị. Every season, bulk caravans of spirit ore, cinnabar, and sealed writ-chests ascend beneath the sect's formation beacons."
+    },
+    "route.rt_hoa_cai_son_dao": {
+      "name": "Hoa Cái Sơn Đạo",
+      "name_han": "華蓋山道",
+      "gloss": "Star-Canopy Ridge Highway",
+      "lore": "Paved along the wind-scoured ridge between Thiên Xu Tông and Hoa Cái Đường, this high-altitude artery carries red-badland mineral mortars and array stones above the clouds. Survey wardens inspect its milestone wards after every mountain gale."
+    },
+    "route.rt_nam_bac_thong_dao": {
+      "name": "Nam Bắc Thông Đạo",
+      "name_han": "南北通道",
+      "gloss": "North–South Grand Artery",
+      "lore": "Climbing from the rain-fed medicine stalls of Hạnh Hoa Thị in Kinh Trập Sơn onto the cold steppe of Thạch Dương Thôn, this long trunk highway bridges Thính Vũ Lâu's southern marches and Thiên Xu Tông's central highlands. Travelling apothecaries and swift couriers rely on its stone relay posts to cross the divide."
+    },
+    "route.rt_tung_dao_dai_dao": {
+      "name": "Tùng Đào Đại Đạo",
+      "name_han": "松濤大道",
+      "gloss": "Pine-Wave Grand Road",
+      "lore": "Shaded by towering evergreens from Tùng Đào Cung's forest ridge down to the river metropolis of Đào Thanh Thành, this trunk road hums with the scent of cedar resin and lumber carts. River barges wait at Cửu Khúc Xuyên to carry timber and talisman paper across the northern basin."
+    },
+    "route.rt_tung_ha_thuong_dao": {
+      "name": "Tùng Hạ Thương Đạo",
+      "name_han": "松下商道",
+      "gloss": "Beneath-the-Pines Trade Road",
+      "lore": "Worn smooth since Year 205 by pilgrims and loose cultivators trekking between Tùng Hạ Thị and the gates of Tùng Đào Cung, this resin-scented trunk highway is lined with tea shelters and wood-spirit lanterns. Outer-sect stewards collect market tolls at its timber archways."
+    },
+    "route.rt_thanh_tung_hai_dao": {
+      "name": "Thanh Tùng Hải Đạo",
+      "name_han": "青松海道",
+      "gloss": "Emerald-Pine Coast Highway",
+      "lore": "Skirting the storm-warded shoreline between Tùng Gian Thành in Thâm Tùng Hải and the crow-haunted oaks of Ô Đề Thôn in Thanh Loan Lĩnh, this coastal trunk links Tùng Đào Cung and Thúy Vi Tông. Pill-boxes and cured timber move briskly whenever sea fog lifts."
+    },
+    "route.rt_han_tan_dich_dao": {
+      "name": "Hàn Tân Dịch Đạo",
+      "name_han": "寒津驛道",
+      "gloss": "Cold-Ferry Post Road",
+      "lore": "Running south from the tundra harbour of Hàn Tân Thành into the misty valleys of Lam Yên Thị, this post highway carries dried fish, cold-water pearls, and alchemy herbs for Thúy Vi Tông. Oil lamps hang at every milestone to guide wagons through northern sleet."
+    },
+    "route.rt_thuy_vi_co_dao": {
+      "name": "Thúy Vi Cổ Đạo",
+      "name_han": "翠微古道",
+      "gloss": "Emerald-Haze Old Road",
+      "lore": "Carved along misty cedar cliffs between Lam Yên Thị and Thúy Vi Nhai Đường, this steep stone highway once bore every pilgrim to Thúy Vi Tông's ancestral ridge. Even after the sect descended to Cổ Dịch Trấn, herbalists still climb its steps for cliff-grown spirit roots."
+    },
+    "route.rt_han_mac_dich_dao": {
+      "name": "Hàn Mạc Dịch Đạo",
+      "name_han": "寒漠驛道",
+      "gloss": "Frost-and-Desert Post Road",
+      "lore": "Spanning the sudden shift from Cô Yên Mạc's eroded badlands at Cựu Các into the cold pine air of Tống Khách Thị, this trunk road is Băng Tâm Các's spine between its founding desert hall and the frost coast. Sword couriers and fur caravans trade parting cups at its northern gate."
+    },
+    "route.rt_truong_van_sa_dao": {
+      "name": "Trường Vân Sa Đạo",
+      "name_han": "長雲沙道",
+      "gloss": "Long-Cloud Desert Highway",
+      "lore": "Stretching across eight hundred kilometres of wind-cut dunes and steppe between the port of Trường Vân Thành and Trấn Sa Đường, this fortified desert trunk moves wool, obsidian, and covert night-market cargo under armed escort. Veteran guards of Trấn Sa Đường keep cisterns and signal cairns along every stage."
+    },
+    "route.rt_lac_ha_thuong_dao": {
+      "name": "Lạc Hà Thương Đạo",
+      "name_han": "落霞商道",
+      "gloss": "Sunset-Cloud Trade Highway",
+      "lore": "Running straight across the open steppe from Lạc Hà Tông's founding court at Cựu Hà Viện to the riverside weigh-houses of Vật Hoa Thị, this broad trunk road carries wool, river pearls, and auction coffers into Thu Thủy Loan. Mile-markers carved with sunset crests enforce Lạc Hà caravan law."
+    },
+    "route.rt_ngo_dong_son_dao": {
+      "name": "Ngô Đồng Sơn Đạo",
+      "name_han": "梧桐山道",
+      "gloss": "Parasol-Ridge Mountain Highway",
+      "lore": "Descending from Phượng Minh Cung's ancestral mountain hall at Ngô Đồng Đình into the bamboo groves of Thiều Âm Thị, this stone trunk road echoes with cured bamboo flutes and lacquer carts. Senior alchemists still travel its shaded switchbacks to fetch cauldron-fire herbs from the high ridge."
+    },
+    "route.rt_vu_lau_thach_dao": {
+      "name": "Vũ Lâu Thạch Đạo",
+      "name_han": "雨樓石道",
+      "gloss": "Rain-Tower Stone Highway",
+      "lore": "Dropping two thousand metres from the misty volcanic rim of Vũ Lâu in Tiêu Vũ Lâm down to the medicine market of Hạnh Hoa Thị in Kinh Trập Sơn, this slick basalt trunk links Thính Vũ Lâu's old seat to its eastern valleys. Couriers wrap iron cleats around their boots to keep footing in perpetual drizzle."
+    },
+    "route.rt_thu_tri_vu_dao": {
+      "name": "Thu Trì Vũ Đạo",
+      "name_han": "秋池雨道",
+      "gloss": "Autumn-Pool Rain Highway",
+      "lore": "Winding inland from the night-market port of Thu Trì Thành to the bell-casters of Vũ Linh Đường, this raised causeway crosses Tiêu Vũ Lâm's flooded meadows beneath bronze warning chains. Night-time merchants listen to the chimes along the road to tell rain squalls from approaching raiders."
+    },
+    "route.rt_kinh_trap_thien_ai": {
+      "name": "Kinh Trập Thiên Ải",
+      "name_han": "驚蟄天隘",
+      "gloss": "Waking-Thunder Sky Pass",
+      "lore": "One of the continent's most daunting climbs, ascending through monsoon thunderheads from Xuyên Lâm Môn to Thính Vũ Lâu's mountain seat nearly three thousand metres above the sea. Staff-fighters of Xuyên Lâm Môn guide supply trains across its lightning-scarred switchbacks."
+    },
+    "route.rt_xuyen_lam_son_quan": {
+      "name": "Xuyên Lâm Sơn Quan",
+      "name_han": "穿林山關",
+      "gloss": "Forest-Piercing Mountain Pass",
+      "lore": "Cutting across the contested watershed between Thính Vũ Lâu's Kinh Trập Sơn and Phượng Minh Cung's Thê Ngô Lĩnh, this forested mountain pass links Xuyên Lâm Môn with the bamboo weavers of Trúc Ly Thôn. Watch-posts on both slopes inspect every pack-mule for contraband talismans."
+    },
+    "route.rt_xich_kim_hiep_dao": {
+      "name": "Xích Kim Hiệp Đạo",
+      "name_han": "赤金峽道",
+      "gloss": "Red-Gold Canyon Pass",
+      "lore": "Threading red-rock badlands between Thiên Bảo Trai's Xích Kim Khoáng in Thu Thủy Loan and the highland horse-pastures of Mã Lan Thôn in Tiêu Vũ Lâm, this rugged pass bridges Lạc Hà Tông and Thính Vũ Lâu territory. Sure-footed mountain colts bred at Mã Lan haul heavy red-gold ingots across its narrow ledges."
+    },
+    "route.rt_huyen_thiet_linh_ai": {
+      "name": "Huyền Thiết Lĩnh Ải",
+      "name_han": "玄鐵嶺隘",
+      "gloss": "Dark-Iron Ridge Pass",
+      "lore": "Ascending from the flooded rice terraces of Thủy Điền Thôn in Triêu Dương Nguyên to the heavy black-iron shafts of Huyền Thiết Khoáng in Ngọc Hành Sơn, this frontier pass links Phượng Minh Cung's granaries with Thiên Xu Tông's highland foundries. Ox-carts groan under single iron ingots descending the stone ramps."
+    },
+    "route.rt_song_kieu_linh_dao": {
+      "name": "Song Kiều Lĩnh Đạo",
+      "name_han": "雙橋嶺道",
+      "gloss": "Twin-Bridge Highland Pass",
+      "lore": "Winding north from the public assay scales of Song Kiều Trấn across the timbered divide to Hàn Mạch Thôn in Dao Quang Lĩnh, this ridge road binds Thiên Xu Tông's eastern and northern highlands. Buckwheat caravans and ore wagons meet beside the twin stone spans that give the pass its name."
+    },
+    "route.rt_hoang_van_bien_lo": {
+      "name": "Hoàng Vân Biên Lộ",
+      "name_han": "黃雲邊路",
+      "gloss": "Yellow-Cloud Frontier Road",
+      "lore": "Crossing a thousand kilometres of dry frontier between Phượng Minh Cung's granary city of Hoàng Vân Thành and the lotus ponds of Liên Đường Thôn in Cô Yên Mạc, this long caravan track ties the fertile south to Băng Tâm Các's arid borderlands. Grain convoys still remember the Year 649 relief trains that marched east along its ruts."
+    },
+    "route.rt_lam_yen_son_lo": {
+      "name": "Lam Yên Sơn Lộ",
+      "name_han": "嵐煙山路",
+      "gloss": "Mist-Smoke Sect Road",
+      "lore": "Built up after Thúy Vi Tông shifted its main halls down to Cổ Dịch Trấn in Years 1001–1006, this cedar-shaded mountain road connects Lam Yên Thị directly to the sect's outer gate. Bronze awning bells chime at the market end as herb-carts depart at dawn."
+    },
+    "route.rt_dan_huyet_son_lo": {
+      "name": "Đan Huyệt Sơn Lộ",
+      "name_han": "丹穴山路",
+      "gloss": "Cinnabar-Cavern Ascent Road",
+      "lore": "Rising from the crimson mulberry fields of Tang Điền Trấn up the volcanic foothills to Phượng Minh Cung's seat, this warm red-earth road carries fire-tinted silk and rare alchemy vessels into the Palace. Lanterns fed by earth-fire vents glow along its hairpin turns through humid coastal nights."
+    },
+    "route.rt_han_suong_hai_lo": {
+      "name": "Hàn Sương Hải Lộ",
+      "name_han": "寒霜海路",
+      "gloss": "Cold-Frost Sea Lane",
+      "lore": "A sweeping northern maritime artery linking Trường Vân Thành's shipwright yards with the silver ice-fish port of Liên Giang Thành along Băng Tâm Các's frozen seaboard. Heavy iron-prowed merchant junks sail in tight convoys whenever the autumn drift-ice parts."
+    },
+    "route.rt_ngoc_ho_bang_hang": {
+      "name": "Ngọc Hồ Băng Hàng",
+      "name_han": "玉壺冰航",
+      "gloss": "Jade-Vessel Ice Channel",
+      "lore": "Carving past blue glacier walls between Băng Tâm Các's polar coast and the ice-fishing nets of Băng Khổng Thôn, this treacherous sea lane is the Pavilion's lifeline to the southern shores of Ngọc Hồ Sơn. Only pilots trained in Hàn Giang ice-reading dare steer its winter currents."
+    },
+    "route.rt_phuong_hai_hang_dao": {
+      "name": "Phượng Hải Hàng Đạo",
+      "name_han": "鳳海航道",
+      "gloss": "Phoenix Sea Lane",
+      "lore": "Stretching across the warm southeastern gulf between Lai Nghi Thành and the five glaze-guilds of Ngũ Thải Thành, this premier Phượng Minh Cung sea lane carries glazed porcelain, spice, and court musicians between coastal provinces. Trade winds drive swift red-sailed clippers across its open water."
+    },
+    "route.rt_co_vu_hai_do": {
+      "name": "Cô Vụ Hải Độ",
+      "name_han": "孤鶩海渡",
+      "gloss": "Lone-Duck Strait Crossing",
+      "lore": "The busiest strait crossing in Lạc Hà Tông's western waters, shuttling wool bales from Nhạn Thanh Thành across to the drifting boat-market of Tương Phùng Thị on Cô Vụ Đảo. Ferry captains read tide-bells on both shores to time the slack-water passage."
+    },
+    "route.rt_thu_thuy_hai_lo": {
+      "name": "Thu Thủy Hải Lộ",
+      "name_han": "秋水海路",
+      "gloss": "Autumn-Water Coastal Lane",
+      "lore": "Sweeping south from the steppe port of Nhạn Thanh Thành into the sheltered Petal Shore harbour of Tử Điện Thành, this long western sea lane bypasses overland bandits for bulk Lạc Hà cargoes. Purple storm-lanterns on Tử Điện's breakwater mark safe anchorage after dusk."
+    },
+    "route.rt_tuyet_hoa_hai_lo": {
+      "name": "Tuyết Hỏa Hải Lộ",
+      "name_han": "雪火海路",
+      "gloss": "Snow-and-Fire Cape Sea Lane",
+      "lore": "Coasting beneath the smoking volcanic headlands of Tuyết Hỏa Giác between Yên Ba Thành's sea-clearing ward and the pastoral harbour of Mục Ca Thành, this maritime route carries wool, white-sand salt, and volcanic minerals for Thúy Vi Tông. Sailors watch the ash plumes above the cape before setting sail."
     }
   }
 }

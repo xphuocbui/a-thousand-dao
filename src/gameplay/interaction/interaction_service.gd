@@ -38,6 +38,19 @@ var _quests: _QuestService
 var _combat_service: CombatService
 
 
+static func _active_l10n_provider(loc: Variant = null) -> Object:
+	if loc is Object and loc != null:
+		return loc as Object
+	if not Engine.has_meta(&"_game_query_l10n_provider"):
+		return null
+	var ref_v: Variant = Engine.get_meta(&"_game_query_l10n_provider", null)
+	if ref_v is WeakRef:
+		var inst: Variant = (ref_v as WeakRef).get_ref()
+		if inst != null and inst is Object:
+			return inst as Object
+	return null
+
+
 func _init(
 	gd: GameData,
 	db: WorldDB,
@@ -119,10 +132,16 @@ func list_verbs(
 		var req: Dictionary = InteractionRules.check_requirements(_gd, _db, v, player, npc, req_ctx)
 		var greyed: bool = false
 		var grey_reason: String = ""
+		var grey_reason_items: Array = []
 		if not bool(req.ok):
-			if bool(v.get("show_greyed_on_req_fail", false)) and bool(npc.get("met_player", false)):
+			if (
+				not bool(req.get("structural_block", false))
+				and bool(v.get("show_greyed_on_req_fail", false))
+				and bool(npc.get("met_player", false))
+			):
 				greyed = true
 				grey_reason = str(req.reason)
+				grey_reason_items = Array(req.get("reason_items", [])).duplicate(true)
 			else:
 				continue
 
@@ -135,26 +154,35 @@ func list_verbs(
 		var will_acc: bool = true if always_acc else bool(sc.accept)
 		var disabled: bool = greyed
 		var disabled_reason: String = grey_reason
+		var disabled_reason_items: Array = grey_reason_items.duplicate(true)
 
 		if not disabled:
 			if not bool(v.get("bypass_season_limit", false)) and season_count >= max_per_season:
 				disabled = true
 				disabled_reason = "Season limit reached (%d/%d)." % [season_count, max_per_season]
+				disabled_reason_items = [
+					{"code": "season_limit", "params": {"used": season_count, "max": max_per_season}}
+				]
 			elif cd_left > 0:
 				disabled = true
 				disabled_reason = "Cooldown: %d season(s)." % cd_left
+				disabled_reason_items = [{"code": "cooldown", "params": {"seasons": cd_left}}]
 			elif vid == "teach" and int(meta.get("teach_year", -9999)) == year_now:
 				disabled = true
 				disabled_reason = "Already taught you this year."
+				disabled_reason_items = [{"code": "teach_yearly_limit", "params": {}}]
 			elif mercy_waiting:
 				disabled = true
 				disabled_reason = "A mercy decision is waiting."
+				disabled_reason_items = [{"code": "mercy_waiting", "params": {}}]
 			elif v_time > 0.0 and event_waiting:
 				disabled = true
 				disabled_reason = "An event is waiting."
+				disabled_reason_items = [{"code": "event_waiting", "params": {}}]
 			elif v_time > 0.0 and not InteractionRules.has_focus_time(season_time_used, v_time):
 				disabled = true
 				disabled_reason = "Not enough focus time left this season."
+				disabled_reason_items = [{"code": "not_enough_focus", "params": {}}]
 
 		var loan_max_v: int = InteractionRules.loan_cap(_gd, npc) if vid == "help" else 0
 		var wager_max_v: int = InteractionRules.wager_cap(_gd, player, npc) if vid == "wager" else 0
@@ -205,8 +233,11 @@ func list_verbs(
 					"shown": true,
 					"greyed": greyed,
 					"grey_reason": grey_reason,
+					"grey_reason_items": grey_reason_items,
 					"disabled": disabled,
 					"disabled_reason": disabled_reason,
+					"disabled_reason_items": disabled_reason_items,
+					"reason_items": grey_reason_items if greyed else disabled_reason_items,
 					"will_accept": will_acc,
 					"always_accept": always_acc,
 					"score": float(sc.score),
@@ -229,15 +260,19 @@ func list_verbs(
 			var cf_cd: int = maxi(0, int(Dictionary(meta.get("cooldowns", {})).get("call_favour", 0)) - season_now)
 			var cf_disabled: bool = false
 			var cf_reason: String = ""
+			var cf_reason_items: Array = []
 			if season_count >= max_per_season:
 				cf_disabled = true
 				cf_reason = "Season limit reached (%d/%d)." % [season_count, max_per_season]
+				cf_reason_items = [{"code": "season_limit", "params": {"used": season_count, "max": max_per_season}}]
 			elif cf_cd > 0:
 				cf_disabled = true
 				cf_reason = "Cooldown: %d season(s)." % cf_cd
+				cf_reason_items = [{"code": "cooldown", "params": {"seasons": cf_cd}}]
 			elif mercy_waiting:
 				cf_disabled = true
 				cf_reason = "A mercy decision is waiting."
+				cf_reason_items = [{"code": "mercy_waiting", "params": {}}]
 			out.append(
 				{
 					"id": "call_favour",
@@ -253,8 +288,11 @@ func list_verbs(
 					"shown": true,
 					"greyed": false,
 					"grey_reason": "",
+					"grey_reason_items": [],
 					"disabled": cf_disabled,
 					"disabled_reason": cf_reason,
+					"disabled_reason_items": cf_reason_items,
+					"reason_items": cf_reason_items,
 					"will_accept": true,
 					"always_accept": true,
 					"score": 100.0,
@@ -416,7 +454,11 @@ func execute(session: GameSession, npc_id: String, verb_id: String, params: Dict
 		return {"ok": false, "lines": ["No living person %s." % npc_id]}
 	var npc_name: String = str(npc.get("name", npc_id))
 	if str(npc.get("location_id", "")) != player.location_id:
-		return {"ok": false, "lines": ["%s is not here." % npc_name]}
+		var allow_remote_overdue_repay: bool = (
+			verb_id == "repay" and InteractionRules.npc_flags(npc).has("owes_loan_overdue")
+		)
+		if not allow_remote_overdue_repay:
+			return {"ok": false, "lines": ["%s is not here." % npc_name]}
 	if bool(npc.get("is_beast", false)):
 		return {"ok": false, "beast": true, "lines": ["%s only growls." % npc_name]}
 
@@ -495,11 +537,28 @@ func execute(session: GameSession, npc_id: String, verb_id: String, params: Dict
 	}
 	var req: Dictionary = InteractionRules.check_requirements(_gd, _db, verb, player, npc, req_ctx)
 	if not bool(req.ok):
-		return {"ok": false, "reason": str(req.reason), "lines": ["Cannot %s: %s" % [vname, str(req.reason)]]}
+		var req_items: Array = Array(req.get("reason_items", [])).duplicate(true)
+		var l_prov: Object = _active_l10n_provider(params.get("loc", null))
+		var loc_reason: String = (
+			InteractionRules.localized_reasons(req_items, l_prov) if not req_items.is_empty() else str(req.reason)
+		)
+		return {
+			"ok": false,
+			"structural_block": bool(req.get("structural_block", false)),
+			"reason": str(req.reason),
+			"reason_items": req_items,
+			"lines": ["Cannot %s: %s" % [vname, loc_reason]]
+		}
 
 	var sh: StatSheet = session.sheet()
 	var pr: float = sh.effective("mi_luc", player) - 50.0
 	var att_before: int = int(npc.get("attitude", 0))
+	var pre_bond_row: String = ""
+	if verb_id == "dao_lu":
+		var pre_band_b: String = DialogueVoice.attitude_band(_gd, att_before)
+		var pre_tone_b: String = DialogueVoice.tone_of(_gd, npc, params.get("raw_lines", null))
+		var pre_sen_b: String = DialogueVoice.seniority_of(_gd, _db, npc, player_rec)
+		pre_bond_row = DialogueVoice.address_row_id(_db, npc, player_rec, pre_band_b, pre_tone_b, pre_sen_b)
 	var effect_lines: Array = []
 
 	# F7: acting against the player's own traits incurs heart demon (never disables the verb, Rule 7 / AC-NI-07).
@@ -563,6 +622,13 @@ func execute(session: GameSession, npc_id: String, verb_id: String, params: Dict
 	var tgt_ck: String = str(exec_res.get("target_cast_key", "")).strip_edges()
 	if tgt_ck != "" and not voice_opts.has("target_cast_key"):
 		voice_opts["target_cast_key"] = tgt_ck
+	if verb_id == "greet" and not bool(exec_res.get("first_meeting", false)):
+		if not voice_opts.has("pre_attitude"):
+			voice_opts["pre_attitude"] = att_before
+		if not voice_opts.has("pre_band"):
+			voice_opts["pre_band"] = DialogueVoice.attitude_band(_gd, att_before)
+	if verb_id == "dao_lu" and pre_bond_row != "" and not voice_opts.has("pre_bond_row"):
+		voice_opts["pre_bond_row"] = pre_bond_row
 	var voice_verb_id: String = "help" if verb_id == "call_favour" else verb_id
 	var voice: Dictionary = DialogueVoice.pick_line(
 		_gd,
@@ -1665,9 +1731,11 @@ func _exec_bond(
 			_db.mark_hook_dirty(npc_id)
 			_db.mark_hook_dirty(player.id)
 		"dao_lu":
-			res = Ties.add_pinned(_gd, _db, player.id, npc_id, "dao_lu", season_now)
-			_db.mark_hook_dirty(player.id)
-			_db.mark_hook_dirty(npc_id)
+			res = Ties.pin_dao_lu(_gd, _db, player.id, npc_id, season_now, false)
+			if bool(res.get("ok", false)):
+				player.marital_status = "married"
+				_db.mark_hook_dirty(player.id)
+				_db.mark_hook_dirty(npc_id)
 
 	if not bool(res.get("ok", false)):
 		return {
@@ -2035,17 +2103,38 @@ func _exec_trait_verb(
 				Ties.write_soft(_gd, _db, npc_id, player.id, "enmity", -15, season_now, {"cause": {"kind": "exhort"}})
 			effect_lines.append("Exhorted on the Dharma: tâm ma -3 (now %.0f)." % player.tam_ma)
 		"propose_dual_cultivation":
-			var pct: float = (
-				20.0
-				if (
-					(Ties.enabled(_gd) and Ties.has_pin(_db, player.id, npc_id, "dao_lu"))
-					or n_held.has("dual_cultivator")
-				)
-				else 15.0
-			)
+			var is_spouse: bool = Ties.enabled(_gd) and Ties.has_pin(_db, player.id, npc_id, "dao_lu")
+			var pct: float = 20.0 if (is_spouse or n_held.has("dual_cultivator")) else 15.0
 			_add_buff(player, "Song tu: %s" % str(npc.name), "cultivation_speed_pct", pct, season_now + 2)
 			_apply_attitude(npc, InteractionRules.attitude_delta(_gd, 6.0, pr), effect_lines)
 			_spend_focus_time(session, float(verb.get("time", 0.25)), effect_lines)
+			if not is_spouse and player.sect_id != "" and _db != null:
+				var p_sect: Dictionary = _db.peek_record("sects", player.sect_id)
+				if str(p_sect.get("alignment", "")).strip_edges().to_lower() == "chinh":
+					var pen: float = float(InteractionRules.knobs(_gd).get("dual_cultivation_scandal_standing", -8.0))
+					if _sect_members != null and pen != 0.0:
+						var st_delta: float = _sect_members.change_standing(player.sect_id, player.id, pen)
+						var sect_name: String = str(p_sect.get("name", player.sect_id))
+						var delta_str: String = "%+.1f" % st_delta
+						var fb_key: String = "ui.interact.scandal_standing_loss"
+						var fb_params: Dictionary = {
+							"sect": sect_name,
+							"delta": delta_str,
+							"delta_value": st_delta,
+						}
+						out_extra["scandal_standing_delta"] = st_delta
+						out_extra["feedback_key"] = fb_key
+						out_extra["feedback_params"] = fb_params
+						var fb_items: Array = Array(out_extra.get("feedback_items", []))
+						fb_items.append({"key": fb_key, "params": fb_params})
+						out_extra["feedback_items"] = fb_items
+						var l_prov: Object = _active_l10n_provider(params.get("loc", null))
+						var scandal_line: String = (
+							str(l_prov.call(&"t", fb_key, fb_params))
+							if (l_prov != null and l_prov.has_method(&"has_key") and bool(l_prov.call(&"has_key", fb_key)))
+							else ("Righteous sect scandal (%s): sect standing %s." % [sect_name, delta_str])
+						)
+						effect_lines.append(scandal_line)
 			_log_deed(
 				year_now,
 				session.season,
@@ -2757,6 +2846,13 @@ func _place_name(place_id: String) -> String:
 	return "nơi này" if place_id == "" or _db == null else str(_db.get_record("places", place_id).get("name", place_id))
 
 
+func _clan_ripple_cfg() -> Dictionary:
+	if _gd == null:
+		return {}
+	var raw: Variant = InteractionRules.data(_gd).get("clan_ripple", null)
+	return raw as Dictionary if raw is Dictionary else {}
+
+
 func _apply_attitude(npc: Dictionary, delta: int, effect_lines: Array, propagate_clan: bool = true) -> void:
 	var k: Dictionary = InteractionRules.knobs(_gd)
 	var after: int = clampi(
@@ -2770,24 +2866,41 @@ func _apply_attitude(npc: Dictionary, delta: int, effect_lines: Array, propagate
 				% [str(npc.name), delta, after, InteractionRules.attitude_band(_gd, after)]
 			)
 		)
-		if propagate_clan and absi(delta) >= 6:
+		var min_abs_delta: float = float(_clan_ripple_cfg().get("min_abs_delta", 6.0))
+		if propagate_clan and float(absi(delta)) >= min_abs_delta:
 			_ripple_clan_attitude(npc, delta, effect_lines)
 
 
-## Propagates a modest attitude ripple across living kin of [param npc] linked via [Ties]
-## ([code]"kin"[/code] pin) or [Families] parent/child records (FP-71). Returns the number of kin updated.
+## Propagates a modest attitude ripple across living đạo lữ spouse, living kin of [param npc] linked via
+## [Ties] ([code]"dao_lu"[/code] / [code]"kin"[/code] pin) or [Families] parent/child records (FP-71),
+## and living same-[code]clan_id[/code] clan members via the lazy [WorldDB] clan index.
+## Returns the total number of spouse/kin/clan records updated.
 func _ripple_clan_attitude(npc: Dictionary, base_delta: int, effect_lines: Array) -> int:
 	if _db == null or npc.is_empty():
 		return 0
+	var cr_cfg: Dictionary = _clan_ripple_cfg()
+	var clan_share: float = float(cr_cfg.get("share", 0.25))
+	var max_recips: int = maxi(1, int(cr_cfg.get("max_recipients", 6)))
 	var ripple: int = clampi(int(roundf(float(base_delta) * 0.35)), -10, 10)
-	if ripple == 0:
+	var spouse_ripple: int = clampi(int(roundf(float(base_delta) * 0.5)), -12, 12)
+	var clan_ripple: int = clampi(int(roundf(float(base_delta) * clan_share)), -8, 8)
+	if clan_ripple == 0 and ripple != 0:
+		clan_ripple = signi(base_delta)
+	if ripple == 0 and spouse_ripple == 0 and clan_ripple == 0:
 		return 0
 	var npc_id: String = str(npc.get("id", ""))
 	if npc_id == "":
 		return 0
+	var spouse_id: String = ""
 	var kin_ids: Array = []
+	var clan_ids: Array = []
 	var seen := {npc_id: true}
-	if Ties.enabled(_gd):
+	var ties_on: bool = Ties.enabled(_gd)
+	if ties_on:
+		var dl_id: String = Ties.dao_lu_of(_db, npc_id)
+		if dl_id != "" and not seen.has(dl_id):
+			seen[dl_id] = true
+			spouse_id = dl_id
 		for raw_t in _db.ties_of(npc_id):
 			if not (raw_t is Dictionary):
 				continue
@@ -2797,44 +2910,124 @@ func _ripple_clan_attitude(npc: Dictionary, base_delta: int, effect_lines: Array
 			var other_id: String = b_id if a_id == npc_id else a_id
 			if other_id == "" or seen.has(other_id):
 				continue
-			if Ties.has_pin(_db, npc_id, other_id, "kin"):
+			if Ties.has_pin(_db, npc_id, other_id, "dao_lu") and spouse_id == "":
+				seen[other_id] = true
+				spouse_id = other_id
+			elif Ties.has_pin(_db, npc_id, other_id, "kin"):
 				seen[other_id] = true
 				kin_ids.append(other_id)
 	var par_id: String = str(npc.get("parent_id", ""))
 	if par_id != "" and not seen.has(par_id):
 		seen[par_id] = true
 		kin_ids.append(par_id)
-	for child_v in _db.children_of(npc_id):
+	var co_par_id: String = str(npc.get("co_parent_id", ""))
+	if co_par_id != "" and not seen.has(co_par_id):
+		seen[co_par_id] = true
+		kin_ids.append(co_par_id)
+	for child_v in _db.all_children_of(npc_id):
 		var cid: String = str(child_v)
 		if cid != "" and not seen.has(cid):
 			seen[cid] = true
 			kin_ids.append(cid)
-	if kin_ids.is_empty():
+	var npc_clan: String = str(npc.get("clan_id", "")).strip_edges().to_lower()
+	if npc_clan != "":
+		for pid in _db.clan_members_of(npc_clan):
+			if pid == "" or seen.has(pid):
+				continue
+			seen[pid] = true
+			clan_ids.append(pid)
+	if spouse_id == "" and kin_ids.is_empty() and clan_ids.is_empty():
 		return 0
-	kin_ids.sort()
 	var k: Dictionary = InteractionRules.knobs(_gd)
 	var lo: int = int(k.get("relationship_min", -100))
 	var hi: int = int(k.get("relationship_max", 100))
 	var touched: int = 0
-	for kid in kin_ids:
-		if touched >= 6:
-			break
-		var krec: Dictionary = _db.get_record("people", str(kid))
+	if spouse_id != "" and spouse_ripple != 0:
+		var sp_rec: Dictionary = _db.get_record("people", spouse_id)
 		if (
-			krec.is_empty()
-			or not bool(krec.get("alive", false))
-			or bool(krec.get("is_player", false))
-			or bool(krec.get("is_beast", false))
+			not sp_rec.is_empty()
+			and bool(sp_rec.get("alive", false))
+			and not bool(sp_rec.get("is_player", false))
+			and not bool(sp_rec.get("is_beast", false))
 		):
-			continue
-		var before_k: int = int(krec.get("attitude", 0))
-		var after_k: int = clampi(before_k + ripple, lo, hi)
-		if after_k != before_k:
-			krec["attitude"] = after_k
-			_db.put("people", krec)
-			touched += 1
-	if touched > 0:
-		effect_lines.append("Clan attitude ripple: %d kin member(s) shifted %+d." % [touched, ripple])
+			var before_sp: int = int(sp_rec.get("attitude", 0))
+			var after_sp: int = clampi(before_sp + spouse_ripple, lo, hi)
+			if after_sp != before_sp:
+				sp_rec["attitude"] = after_sp
+				_db.put("people", sp_rec)
+				touched += 1
+				effect_lines.append("Dao Companion attitude ripple: %s shifted %+d." % [str(sp_rec.get("name", spouse_id)), spouse_ripple])
+	kin_ids.sort()
+	var kin_touched: int = 0
+	if ripple != 0:
+		for kid in kin_ids:
+			if kin_touched >= max_recips:
+				break
+			var krec: Dictionary = _db.get_record("people", str(kid))
+			if (
+				krec.is_empty()
+				or not bool(krec.get("alive", false))
+				or bool(krec.get("is_player", false))
+				or bool(krec.get("is_beast", false))
+			):
+				continue
+			var before_k: int = int(krec.get("attitude", 0))
+			var after_k: int = clampi(before_k + ripple, lo, hi)
+			if after_k != before_k:
+				krec["attitude"] = after_k
+				_db.put("people", krec)
+				kin_touched += 1
+				touched += 1
+	if kin_touched > 0:
+		effect_lines.append("Clan attitude ripple: %d kin member(s) shifted %+d." % [kin_touched, ripple])
+	var clan_touched: int = 0
+	if clan_ripple != 0 and not clan_ids.is_empty():
+		var season_now: int = Ties.now(_db)
+		var npc_att_now: int = int(npc.get("attitude", 0))
+		var clan_tie_score := {}
+		var clan_hash := {}
+		for clid_v in clan_ids:
+			var clid_s: String = str(clid_v)
+			clan_tie_score[clid_s] = (
+				absf(Ties.tie_value(_gd, _db, npc_id, clid_s, season_now)) if ties_on else 0.0
+			)
+			clan_hash[clid_s] = int(
+				RngUtils.stable_hash("%s:%s:%d:%d:%d" % [npc_id, clid_s, season_now, base_delta, npc_att_now])
+			)
+		clan_ids.sort_custom(
+			func(a_v: Variant, b_v: Variant) -> bool:
+				var a_s: String = str(a_v)
+				var b_s: String = str(b_v)
+				var ta: float = float(clan_tie_score.get(a_s, 0.0))
+				var tb: float = float(clan_tie_score.get(b_s, 0.0))
+				if not is_equal_approx(ta, tb):
+					return ta > tb
+				var ha: int = int(clan_hash.get(a_s, 0))
+				var hb: int = int(clan_hash.get(b_s, 0))
+				if ha != hb:
+					return ha < hb
+				return a_s < b_s
+		)
+		for clid in clan_ids:
+			if clan_touched >= max_recips:
+				break
+			var crec: Dictionary = _db.get_record("people", str(clid))
+			if (
+				crec.is_empty()
+				or not bool(crec.get("alive", false))
+				or bool(crec.get("is_player", false))
+				or bool(crec.get("is_beast", false))
+			):
+				continue
+			var before_c: int = int(crec.get("attitude", 0))
+			var after_c: int = clampi(before_c + clan_ripple, lo, hi)
+			if after_c != before_c:
+				crec["attitude"] = after_c
+				_db.put("people", crec)
+				clan_touched += 1
+				touched += 1
+	if clan_touched > 0:
+		effect_lines.append("Clan house ripple: %d same-clan member(s) shifted %+d." % [clan_touched, clan_ripple])
 	return touched
 
 

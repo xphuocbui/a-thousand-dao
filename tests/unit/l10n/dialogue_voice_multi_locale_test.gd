@@ -121,7 +121,8 @@ func test_all_12_address_rows_across_vi_en_and_zh_tw() -> void:
 	var partner := _make_person("p_dl", "Tô Thanh Yên", {"gender": "female", "realm_index": 1})
 	db.add("people", partner)
 	assert_true(bool(Ties.add_pinned(gd, db, pl_m.id, partner.id, "dao_lu", 1).ok))
-	assert_eq(str(DialogueVoice.address_forms(gd, db, partner, pl_m, "close", "gentle", "peer", en_doc).vocative), "Đạo lữ")
+	assert_eq(str(DialogueVoice.address_forms(gd, db, partner, pl_m, "close", "gentle", "peer", en_doc).vocative), "My husband")
+	assert_eq(str(DialogueVoice.address_forms(gd, db, partner, pl_m, "close", "gentle", "peer", vi_doc).you), "phu quân")
 	assert_eq(str(DialogueVoice.address_forms(gd, db, partner, pl_m, "close", "gentle", "peer", zh_doc).you), "道侶")
 
 	# 5 & 6. ket_nghia_senior M/F & ket_nghia_junior M/F

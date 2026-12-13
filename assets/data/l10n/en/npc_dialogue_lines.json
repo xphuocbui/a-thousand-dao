@@ -59,7 +59,10 @@
       "self": "I"
     },
     "dao_lu": {
-      "vocative": "Đạo lữ",
+      "vocative_m": "My husband",
+      "vocative_f": "My wife",
+      "vocative_same": "Beloved",
+      "vocative": "Beloved",
       "you": "you",
       "self": "I"
     },
@@ -122,7 +125,9 @@
     "target": "that person",
     "item": "this item",
     "amount": "0",
-    "lesson": "a passage of cultivation insight"
+    "lesson": "a passage of cultivation insight",
+    "spouse": "my Dao Companion",
+    "late_spouse": "my late companion"
   },
   "fallback_empty": "{npc} gives a quiet nod.",
   "person_lines": {
@@ -154,6 +159,10 @@
         ],
         "accept": [
           "Affairs under heaven are countless as night stars. {vocative_lead}what news do you bring?"
+        ],
+        "accept_married": [
+          "Snow beats year-round along the northern marches, yet {spouse} holds Tinh Tủy Vein steady so Bắc Thần Điện need never glance over its shoulder. {vocative_lead}since you stand before me at {place}, speak plainly.",
+          "The Compact weighs like a mountain, and I am fortunate to split that burden between Bắc Thần and the border with {spouse}. {vocative_lead}what word do you bring?"
         ]
       }
     },
@@ -174,6 +183,10 @@
         ],
         "accept": [
           "{vocative_lead}if you have worthwhile trade or news, speak it straightaway."
+        ],
+        "accept_married": [
+          "{spouse} prefers the open grass winds of Mục Vân Trang while I hold Lạc Hà's mountain ledgers—leagues apart, yet never out of accord. {vocative_lead}if you brought a venture worth hearing, lay it out now.",
+          "Riders from {spouse} just delivered fresh mare's milk and western caravan reports up to {place} this morning. You caught me in a rare good mood—state your business."
         ]
       }
     },
@@ -194,6 +207,10 @@
         ],
         "accept": [
           "It seems you still have some backbone. {vocative_lead}speak—what brings you here today?"
+        ],
+        "accept_widowed": [
+          "Since {late_spouse} passed, Phượng Minh Cung's throne on my shoulders has not tilted half an inch—the strong do not bow to grief. {vocative_lead}if you seek audience at {place}, show what steel you carry.",
+          "The only soul under heaven who ever held my ear without proving their realm first was {late_spouse}. Anyone standing before me today must speak words worthy of this hall."
         ]
       }
     },
@@ -204,6 +221,10 @@
         ],
         "accept": [
           "{vocative_lead}my ledgers always keep a page open for an honored guest."
+        ],
+        "accept_widowed": [
+          "Thiên Bảo Trai can set a price on ten thousand treasures, yet the old pledge I shared with {late_spouse} stays locked at the bottom of my vault, never touching the auction floor. Now then, {vocative_lead}what bargain brings you to {place}?",
+          "Fools imagine decades of widowhood might soften my eye at the ledger, forgetting it was {late_spouse} who taught me to read men's faces. Deal straight with me and my books stay open to you."
         ]
       }
     },
@@ -222,6 +243,26 @@
           "Beneath the eclipse lens, few whispers slip past Bắc Thần Hall: {rumour}. {vocative_lead}weigh both light and shadow before your next move.",
           "Word has drifted down the northern winds: {rumour}. {vocative_lead}only eyes unafraid of the dark half will read it clearly."
         ]
+      },
+      "dao_lu": {
+        "accept": [
+          "Light and shade on Bắc Thần's terrace must balance cleanly before the halo array closes. Meeting you taught me that one person can be both daylight and shelter for my shadow. {vocative_lead}I gladly bind my path to yours.",
+          "I once worried Bắc Thần Điện's austerity would hollow out whatever human warmth I kept. Standing beside you, neither my brightness nor my shade needs to hide—I accept your vow."
+        ],
+        "refuse": [
+          "The eclipse angle between us has not aligned completely yet. I will not utter a century-vow while questions still flicker in my own mirror—forgive me.",
+          "Thiên Xu teaches us to weigh both light and shadow before deciding. I hold you dear, yet I cannot pledge myself today."
+        ]
+      },
+      "propose_dual_cultivation": {
+        "accept": [
+          "My meridians carry light and umbral threads side by side—a balance few can endure. Yet you always know where the center line lies; sit with me and let us circulate one sun-and-shade cycle.",
+          "Bắc Thần's mirror reflects no falsehood, and I hide none of my trust in you. Close the chamber door; let us harmonize our qi cleanly."
+        ],
+        "refuse": [
+          "The stray umbral thread inside my veins feels slightly restless today; circulating together could unsettle your foundation. Let me quiet it first.",
+          "Light and shadow in my qi sea need to close their own loop after array practice. Forgive me—I cannot share a cycle today."
+        ]
       }
     },
     "bach_ngung_lo": {
@@ -238,6 +279,26 @@
         "accept": [
           "Night rime over the frozen shoals carried a sharp whisper: {rumour}. {vocative_lead}keep your warmth guarded on the road ahead.",
           "Travelers passing Hàn Giao Shoal murmur quietly: {rumour}. {vocative_lead}do not mistake stillness for calm."
+        ]
+      },
+      "dao_lu": {
+        "accept": [
+          "I used to fear that keeping even a trace of warmth in my heart would taint my Ice root. Yet beside you, my rime does not melt—it crystallizes clearer than before. With a calm heart, I accept a lasting bond with you.",
+          "Disciples of Băng Tâm Các speak no flowery pledges. I have considered this carefully beside the frozen lake at Hàn Giao Chử: if it is you, I consent to walk one steady Dao road together."
+        ],
+        "refuse": [
+          "The winter solstice Frost Test still lies ahead, and my Dao Heart is not seasoned enough to bind itself to a lifelong vow. Please understand my restraint.",
+          "The ice across the lake is still thin; stepping too quickly cracks the entire lattice. I appreciate your goodwill, yet I must decline for now."
+        ]
+      },
+      "propose_dual_cultivation": {
+        "accept": [
+          "Dual cultivation touches the very root of an Ice meridian and demands sober discipline. I have gauged the purity of our currents: if you hold your mind completely still, we may circulate one measured cycle that seals warmth within rime.",
+          "Just as fine hoarfrost can hold living warmth without shattering, I trust your true essence to remain restrained and steady. Sit in quiet meditation, and let us begin."
+        ],
+        "refuse": [
+          "My frost meridians are in the middle of a new formation etch and cannot admit outside qi without cracking. Please respect Băng Tâm Các's quiet discipline.",
+          "The lake chill at Hàn Giao Chử sinks too deep today; harmonizing our currents now would trigger backlash. Ask me on a steadier day."
         ]
       }
     },
@@ -256,6 +317,26 @@
           "The sparring yards are buzzing with hot word: {rumour}. {vocative_lead}my fingers itch for my hilt just hearing it—what do you make of it?",
           "Fresh off the Lạc Hà riverfront, {vocative_lead}hear this: {rumour}. If sparks fly, don't leave me out!"
         ]
+      },
+      "dao_lu": {
+        "accept": [
+          "Now that is the kind of straight speech I like! Waiting under the dusk clouds was making my feet itch—with Lạc Hà's twilight as witness, you are the only one I want testing the Seventh Dusk-Sword Stance beside for life!",
+          "My face is only red from the sunset glow, not blushing! ...Oh, fine—yes, I agree! Storms or sect assemblies, from today we charge straight into them side by side!"
+        ],
+        "refuse": [
+          "Hey, don't rattle my focus while the Seventh Dusk-Sword Stance is still missing its final cut! I like your nerve, {vocative_lead}but let me settle this blade first!",
+          "A hundred-year vow is not a single wager on a sparring stage! Give me room to catch my breath before pushing so hard!"
+        ]
+      },
+      "propose_dual_cultivation": {
+        "accept": [
+          "My true essence burns hot as Lạc Hà's old smelting terrace—think you can handle it? Then bolt the door right now and let us run one blazing cycle through all seven sword meridians!",
+          "With anyone else I would call this a bother, yet with you there is no need for stiff politeness. Sit down—I trust your grip to steady my flame!"
+        ],
+        "refuse": [
+          "Hold on! I just came back from cutting falling maple leaves on the ridge, and my sword-qi is roaring way too wild—dual cultivation now would singe your sleeves right off!",
+          "Too restless today to sit still for half an incense stick. Wait until my sword-qi cools down a touch before we try circulating together!"
+        ]
       }
     },
     "to_cam_loan": {
@@ -273,6 +354,26 @@
           "Envoys from Đan Huyệt brought back a lively turn of news: {rumour}. {vocative_lead}how does that cadence strike your ear?",
           "Behind the Vermilion Pavilion screens, events turn like the Seventh Movement: {rumour}. {vocative_lead}keep an eye on the embers."
         ]
+      },
+      "dao_lu": {
+        "accept": [
+          "Through all the courtly turns my phoenix fan has danced in Phượng Minh Cung, I have finally found someone who hears the true Shao cadence beneath the lacquer. {vocative_lead}I gladly bind my century to yours—let the Wutong bronze bells ring in step with our flame.",
+          "For years I dared dance the wild Seventh Movement of the Shao only alone on the ash-terrace at midnight. With you beside me from this day on, my fire no longer has to fold itself inside polite palace lines."
+        ],
+        "refuse": [
+          "{vocative_lead}I receive your sincerity with an open smile, yet the Wutong Court's cracked bells are still unmended. I cannot fold my fan and pledge my century just yet.",
+          "You are a rare confidant in this noisy world, yet my heart still owes a debt to Phượng Minh's hearth. Grant me another season to steady the rhythm."
+        ]
+      },
+      "propose_dual_cultivation": {
+        "accept": [
+          "My phoenix flame runs fierce enough to scorch careless hands, yet with you I hold no fear. Draw the vermilion curtain—let us harmonize one cycle to the ancient Shao cadence.",
+          "Your spiritual qi answers the bronze bell in my chest note for note. {vocative_lead}sit across from me; I gladly entrust my true fire to a shared cycle."
+        ],
+        "refuse": [
+          "The furnace ember in my qi sea is flaring too restlessly today; forcing our currents together might singe your meridians. Wait until my fan slows to an even turn.",
+          "Dual cultivation demands two currents moving in one measure, and my mind is still tangled in Chu Tước Các business. Ask me again on a calmer night."
+        ]
       }
     },
     "tan_tuyet_cam": {
@@ -289,6 +390,26 @@
         "accept": [
           "Envoys crossing the glacier pass left a sober report: {rumour}. {vocative_lead}weigh it calmly before acting.",
           "Along the lower strings, winter winds carry word: {rumour}. {vocative_lead}may your Dao Heart stay unshaken."
+        ]
+      },
+      "dao_lu": {
+        "accept": [
+          "Băng Tâm Các teaches us to govern motion through stillness and never let passing feeling tangle our strings. I have weighed this long against the northern snow: your steadiness does not cloud my Ice Heart, but leaves the zither clearer. I accept a solemn bond with you.",
+          "This frost-plum zither endures only one companion beside it who can hear the full winter melody without snapping a string. After all these frost-bound seasons together, I give you my quiet, unbroken word."
+        ],
+        "refuse": [
+          "An Ice Heart must remain clear and unhurried; a lifelong vow cannot be granted lightly. {vocative_lead}I respect your sincerity, yet I must decline for now.",
+          "My frost-plum strings still hold the truce across the northern pass, leaving no room for private vows today. I ask for your patience and restraint."
+        ]
+      },
+      "propose_dual_cultivation": {
+        "accept": [
+          "For a disciple of Băng Tâm Các, dual cultivation is a grave discipline allowing no stray thought. Trusting your uprightness, {vocative_lead}sit in stillness opposite me and let a measured zither cadence guide our qi.",
+          "My frost currents run deep yet pure, and your calm true essence will harmonize with them cleanly. Quiet your mind; let us complete one sober cycle together."
+        ],
+        "refuse": [
+          "Băng Tâm Các upholds strict solitary composure; unless heart and discipline align without flaw, I do not open my meridians. Please understand.",
+          "My frost essence is presently condensed to temper the soundboard; harmonizing now would fracture the circulation. I must respectfully decline."
         ]
       }
     },
@@ -392,6 +513,26 @@
           "Border dispatches reached Bắc Thần Hall tonight: {rumour}. {vocative_lead}measure every step against the Compact.",
           "Under late starlight, even whispered shifts grow plain: {rumour}. {vocative_lead}I trust your judgment to choose cleanly."
         ]
+      },
+      "dao_lu": {
+        "accept": [
+          "Three centuries of night watch beneath Bắc Thần's stars taught me to expect only cold stone for company. Yet you have never once broken faith before starlight—{vocative_lead}I will gladly carve both our names into a lifelong Compact.",
+          "Thiên Xu's statutes are chiseled in cold slate, yet a heart cannot stay slate forever. I accept your vow; from tonight on, the midnight watch atop Thái Nhất Peak has two shadows instead of one."
+        ],
+        "refuse": [
+          "Too many Compact decrees remain unsettled in Bắc Thần Điện, and my sword-heart is not ready to divide its oath. {vocative_lead}forgive my caution.",
+          "I respect your word deeply, yet once a century-vow is inked it may never be struck out. I cannot set my seal to it today."
+        ]
+      },
+      "propose_dual_cultivation": {
+        "accept": [
+          "Northern Dipper sword-qi bites cold enough to bruise an unsteady spirit, yet I trust the stillness of your Dao Heart. Latch the chamber door—we shall guide starlight through one clean cycle.",
+          "Across three hundred years I have never lowered my defensive ward before another soul. For you alone, {vocative_lead}I set half my guard aside so our true essence may harmonize."
+        ],
+        "refuse": [
+          "The stars above the observatory sit restless tonight, and my sword-qi is not fully sheathed. Circulating together now would risk harm to us both—forgive me.",
+          "My meridians are still settling after a long session in Bắc Thần Điện. Speak of dual cultivation another season when the watch is quiet."
+        ]
       }
     },
     "ngu_tich_nguyet": {
@@ -443,6 +584,26 @@
           "Herb-gatherers from the northern ridges sent word that weighs on me: {rumour}. {vocative_lead}carry compassion if your road leads that way.",
           "Spring wind through the peach orchard carried distant news: {rumour}. {vocative_lead}bitter herbs still heal when tended gently."
         ]
+      },
+      "dao_lu": {
+        "accept": [
+          "Three hundred years tending pine-peach orchards and feeding drops of wood essence to a scarred border root left me expecting a solitary end. With you willing to wait beside me for each slow spring, {vocative_lead}I place my hand in yours without hesitation.",
+          "A peach sapling blooms through frost only when it finds warm soil. My heart opens slowly, yet now that it has turned toward you, a hundred autumns will not alter this pledge."
+        ],
+        "refuse": [
+          "The old wound along Tùng Đào's northern spirit-vein still aches beneath the soil, and my vigilance is not yet finished. Do not think ill of me for holding back today.",
+          "{vocative_lead}I cherish your sincerity like the first tender shoot of spring, yet a three-century vow still weighs on my hands. Let our affinity ripen a little longer."
+        ]
+      },
+      "propose_dual_cultivation": {
+        "accept": [
+          "My wood essence flows mild as morning dew over pine needles, well suited to nourish both our meridians. Shut the apothecary garden gate and let us circulate one unhurried cycle.",
+          "Rarely have I sensed true essence as gentle and trustworthy as yours. Sit beside the incense brazier, {vocative_lead}and let our breath fall into step."
+        ],
+        "refuse": [
+          "I just drew a drop of essence to sustain the old border root, leaving my qi too thin to support a shared cycle. Give me a few quiet days to recover.",
+          "Strong herbal vapors still linger in the quiet chamber; circulating now might unsettle your meridians. Let us wait for a clearer evening."
+        ]
       }
     },
     "do_thanh_tieu": {
@@ -459,6 +620,26 @@
         "accept": [
           "While gathering dry pine cones behind the sheds, I overheard senior sisters whispering: {rumour}. {vocative_lead}please don't say you heard it from me!",
           "A traveler stopping for calming pills mentioned news from beyond the ridge: {rumour}. {vocative_lead}I hope the mountain clinics hold."
+        ]
+      },
+      "dao_lu": {
+        "accept": [
+          "I used to play my bamboo flute alone behind the pine-resin sheds just to coax stubborn pill fires into calm. Since you started staying to hear every breath between the notes, my heart has already chosen its lifelong companion.",
+          "My fingertips are forever stained faint emerald from wild bitter-pine smoke, nothing elegant like the court ladies, yet you treasure me as I am. {vocative_lead}I gladly take your hand and keep this small warm flame for a hundred years."
+        ],
+        "refuse": [
+          "The Heart-Steadying Elixir for Elder Hồ is still unfinished, and my duties at the Pill Room weigh heavy. Wait for me a little longer, please.",
+          "Your sincerity warms my heart, truly—yet I am slow and careful by nature. Let me think over a lifelong promise until my hands are completely steady."
+        ]
+      },
+      "propose_dual_cultivation": {
+        "accept": [
+          "Harmonizing qi is just like steadying a furnace fire with a pine-flute cadence—never rushed, never harsh. With you beside me, I can close my eyes in peace and share a full cycle.",
+          "Your breathing sounds calm as evening wind through pine boughs. Sit close, and I will set a gentle cadence so our true essence blends cleanly."
+        ],
+        "refuse": [
+          "I stayed up all night watching an experimental brazier and my qi is nearly spent; circulating now would only drain you. Let me rest a few days first.",
+          "Bitter-pine smoke still lingers along my meridians, too coarse to harmonize cleanly with yours. Ask me again on a clearer afternoon."
         ]
       }
     },
@@ -511,6 +692,26 @@
           "Thiên Bảo's golden abacus just clicked out word worth a hundred Spirit Stones: {rumour}. {vocative_lead}don't let crooked brokers play you!",
           "Beneath freshly stamped wax seals at Vật Hoa Market, whispers say: {rumour}. {vocative_lead}use it wisely at your next bargain."
         ]
+      },
+      "dao_lu": {
+        "accept": [
+          "Inside Thiên Bảo Trai everything carries a Spirit Stone price—everything except the honest heart you have shown me. {vocative_lead}I gladly stamp my Golden-Ink Authenticity Seal on this vow: genuine jade, never going on the auction block!",
+          "My appraiser's eye rarely misjudges a relic, and it has never once misjudged you. After seasons of careful inspection, I am closing the ledger—I accept you as my Dao Companion!"
+        ],
+        "refuse": [
+          "Easy now—even fine jade in Thiên Bảo Trai passes under three lamps before I stamp it genuine, let alone a lifelong bond. Let me inspect a few more seasons first.",
+          "I admire both your candor and your nerve, yet a stack of counterfeit ore lots still awaits my shadow-ledger. Let me settle accounts before talking marriage."
+        ]
+      },
+      "propose_dual_cultivation": {
+        "accept": [
+          "Fair warning: entrusting my meridians means more to me than handing over the key to Thiên Bảo's vault. For you, though, I waive the appraisal fee—shut the door and let us circulate a cycle!",
+          "My golden-ink talisman qi is terribly picky about resonance, yet beside your true essence it shines without a hairline flaw. Let us begin—just don't smudge my seal."
+        ],
+        "refuse": [
+          "I spent all night auditing sixty forged spirit-ore crates and my spirit sense is half-glazed. Dual cultivation while drowsy is a bad bargain for both of us—another day!",
+          "Fresh golden-ink talisman residue is still drying through my currents; mingling qi right now could scratch a meridian. Let us wait for a quieter evening."
+        ]
       }
     },
     "ninh_da_dang": {
@@ -527,6 +728,26 @@
         "accept": [
           "My wreck-oil lantern flickered toward a shadow downstream: {rumour}. {vocative_lead}check the ferryman's lantern before stepping aboard after dark!",
           "Dock porters at Thủy Khẩu muttered all night about this: {rumour}. {vocative_lead}riverfront gossip often beats Great Sect proclamations!"
+        ]
+      },
+      "dao_lu": {
+        "accept": [
+          "Ever since I can remember, I kept my shoes double-knotted ready to bolt from every wharf, never daring to dream of a room where my lamp could burn till dawn. If you will hang twin warm lanterns with me, I am never running off again!",
+          "Heh... blame the bronze lamp smoke if my eyes look wet! Tonight's shadow-omen shows two silhouettes standing shoulder to shoulder without parting—{vocative_lead}I am yours for the whole river road!"
+        ],
+        "refuse": [
+          "Whoa, hold on! Drop words that heavy out of nowhere and I will trip over my own shoelaces. I care about you deeply, truly—just let me finish these night-ferry runs first.",
+          "A river stray like me is used to sleeping lightly on borrowed docks; I would hate to promise in haste and leave you cold. Give my restless feet a little more time to settle."
+        ]
+      },
+      "propose_dual_cultivation": {
+        "accept": [
+          "Most nights I sleep with one eye on my bronze lantern, yet beside you my shoulders actually drop. Latch the door—let this river lamp keep watch while we circulate one warm cycle.",
+          "My qi carries a touch of night-river mist, a bit cool on the palms yet clean through and through. Take my hand and keep the wick steady while we guide the current."
+        ],
+        "refuse": [
+          "Stranded folk still need a quiet crossing at Thủy Khẩu tonight; my mind cannot sit still long enough to circulate. Ask me again when the wharf is calm!",
+          "Old shadow-omens are still flickering across my currents after tonight's divination; sharing qi now might pull stray gloom into your meridians. Let me clear it first."
         ]
       }
     },
@@ -561,6 +782,26 @@
         "accept": [
           "A slip tucked inside my umbrella ribs brought fresh word: {rumour}. {vocative_lead}knowing one watch early buys one extra road out.",
           "Rain across southern eaves beats out a clear dispatch: {rumour}. {vocative_lead}see that ordinary folk aren't caught between sect blades."
+        ]
+      },
+      "dao_lu": {
+        "accept": [
+          "Beneath Thính Vũ Lâu's night rain, I learned to hide behind spotted bamboo ribs and trust no one whole. Yet beside you I find myself tilting half my umbrella so we share one road. {vocative_lead}I accept your vow.",
+          "The secret ledger inside my umbrella ribs records only warnings and escape routes—never a name beside the word peace. From today, I choose to share one quiet eave out of the storm with you."
+        ],
+        "refuse": [
+          "In Thính Vũ Lâu, handing over complete trust feels much like handing over a knife hilt. I value you deeply, yet I cannot lower my umbrella all the way just yet.",
+          "The night rain is long and my family's old debts are not fully buried. I will not draw you into the shadows until I clear the path myself."
+        ]
+      },
+      "propose_dual_cultivation": {
+        "accept": [
+          "Getting me to disarm every ward inside a quiet room is no small feat. Yet with you, I know no blade waits behind my back. Bolt the latch—let us guide one cycle together.",
+          "Steady rain along the eaves makes good cover for quiet circulation. I am trusting you with half my meridian rhythm—do not disappoint me."
+        ],
+        "refuse": [
+          "My cipher network just flagged fresh movement in the south; I cannot afford to drop my guard for dual cultivation tonight. Wait until this squall clears.",
+          "The concealment array woven through my qi is slightly off-beat today; forcing harmony now would recoil on us both. Another season, perhaps."
         ]
       }
     },
@@ -630,6 +871,26 @@
           "Tidings travel fast along the frozen veins: {rumour}. {vocative_lead}keep it in mind for the road ahead.",
           "A senior sister sent word up from the foothills: {rumour}. {vocative_lead}travelers like you are better warned early."
         ]
+      },
+      "dao_lu": {
+        "accept": [
+          "Since the Glacier Cold-Tide, I have trusted only the clean geometry of hoarfrost across Ngọc Hồ Peak. Your steadfastness and clarity convinced me that some vows outlast even ancient glacier ice. I accept a lasting bond with you.",
+          "Disciples of Băng Tâm Các do not open their hearts lightly, yet once decided, a thousand winters will not shift our word. I set aside my silver hairpin for a moment to walk the Great Dao beside you."
+        ],
+        "refuse": [
+          "The frost-vein fractures beneath Ngọc Hồ Peak have not fully settled, and I may not turn my mind from sect duty. Forgive me—I cannot accept today.",
+          "I value your genuine regard, yet a cultivator of the Hoarfrost path must be wholly clear before swearing a century-vow. Please allow more time."
+        ]
+      },
+      "propose_dual_cultivation": {
+        "accept": [
+          "My hoarfrost sword-qi is crisp and uncompromising, suited to harmonize only with a spirit as upright as yours. Sit in stillness, and let us guide one careful cycle together.",
+          "Like two frost veins converging beneath the aurora without fracturing, our true essence aligns cleanly. Close the chamber doors and let us begin in quiet composure."
+        ],
+        "refuse": [
+          "Hoarfrost essence in my qi sea is currently gathered to seal a cold-vein seam; I cannot open my meridians for dual cultivation today. Please understand.",
+          "Băng Tâm Các grounds every art in quiet stillness; my circulation is not yet settled enough for shared practice. Let us speak of it another season."
+        ]
       }
     },
     "tieu_thien_chi": {
@@ -681,6 +942,26 @@
           "A distant signal-spark reached Phượng Minh with word from afar: {rumour}. {vocative_lead}do not let a stray spark grow into wildfire.",
           "Travelers passing our incense hall spoke of something stirring: {rumour}. {vocative_lead}I tell you now so you can prepare."
         ]
+      },
+      "dao_lu": {
+        "accept": [
+          "The ember I carried out of the Phoenix-Ash Ruin was never meant to scorch—it was meant to shelter the one person I trust most in the dark. Walking through the long nights hand in hand with you, I gladly keep this Minh Vũ lantern burning for our whole lives.",
+          "Every time you draw near, the ember in my palm sings softly in a way it never does for anyone else. It recognized my lifelong companion even before I found the words—yes, I accept!"
+        ],
+        "refuse": [
+          "My heart grows warm whenever you are near, yet the ruin's ember still needs careful tempering before I can bind my fate to yours. Wait for me just a little longer.",
+          "I prize this vow too much to accept before I am strong enough to shelter you in return. Grant me another season to steady my flame."
+        ]
+      },
+      "propose_dual_cultivation": {
+        "accept": [
+          "My phoenix ember is gentle—it will never burn your meridians. Sit close beside its glow, and let me blend Minh Vũ warmth with your true essence through one calm cycle.",
+          "Sharing spiritual qi in complete trust brings me deeper peace than any seclusion. Latch the chamber door, {vocative_lead}and let us circulate together."
+        ],
+        "refuse": [
+          "I just lent my flame to shield fellow disciples, leaving my ember too low to aid your cultivation tonight. Let me kindle it back to strength first.",
+          "A small worry from Đan Huyệt Châu still tugs at my focus, keeping my flame from its purest clarity. Ask me again on a calmer evening."
+        ]
       }
     },
     "mai_nhu_suong": {
@@ -714,6 +995,26 @@
         "accept": [
           "The docks of Ngư Ca Xuyên always hum with fresh gossip: {rumour}. {vocative_lead}shall we go see what the stir is about?",
           "Ferrymen drifting past just swapped word of this: {rumour}. {vocative_lead}handy to know before your next journey."
+        ]
+      },
+      "dao_lu": {
+        "accept": [
+          "Hah, I knew you would speak up beside this golden dusk river sooner or later! Drain your cup—from today across Ngư Ca Xuyên and all nine provinces, my blade and your wine gourd travel as a pair!",
+          "Waiting for you to ask nearly made me spill a whole jar of good vintage! Skip the stiff speeches—yes, I will be your Dao Companion, and we will laugh straight through the next century together!"
+        ],
+        "refuse": [
+          "Hold on—the wine jar isn't even dry and you already want to tether this evening goose? I adore your company, {vocative_lead}but let me roam a few more river bends first!",
+          "Easy there! My Evening Glow blade is at its wildest right now, and rushing a lifelong vow would cramp both our strides. Share a few more dusk cups with me first."
+        ]
+      },
+      "propose_dual_cultivation": {
+        "accept": [
+          "From crossing cups to crossing qi—could an evening get any finer? Don't look so shy; open your meridians and let my Evening Glow sword-qi sweep us through one exhilarating cycle!",
+          "You are the only soul under heaven who can make me set down a full cup for serious meditation. Shut the door—let us start right now!"
+        ],
+        "refuse": [
+          "I had one cup too many down on Ngư Ca Xuyên's wharf, and my true essence smells like plum wine—circulate now and you will get tipsy through your meridians! Ask me tomorrow!",
+          "My sword-qi is still hopping about after a lively spar; I couldn't sit still for a quarter-hour right now. Catch me when the river wind slows down!"
         ]
       }
     },
@@ -884,6 +1185,26 @@
         "accept": [
           "Wayfarers warming their hands by the charcoal stove mentioned this morning: {rumour}. {vocative_lead}tea makes even tangled news easier to weigh calmly.",
           "Gatherers returning from the deep moonlit groves brought word: {rumour}. {vocative_lead}I pass it along for your journey ahead."
+        ]
+      },
+      "dao_lu": {
+        "accept": [
+          "Steeping moon-dew tea beside Hạo Nguyệt Lake through all four seasons, I once believed a single clay pot was enough for a quiet life. Only after pouring for you did I realize the second cup holds the sweetest finish. {vocative_lead}I gladly pledge my century to yours.",
+          "Still lake water mirrors the moon cleanly, and my heart settled on you long ago. Ahead of the coming century's storms, I place my hand in yours to keep one tranquil tea-hearth unbroken."
+        ],
+        "refuse": [
+          "Pour a pot before the leaves unfurl and the fragrance barely touches the tongue. I hold your sincerity dear, yet let our affinity steep a few moonlit seasons longer.",
+          "Too many weary travelers through Lãnh Nguyệt Lâm still need a quiet cup to soothe their inner demons. I cannot close the tea-stall eaves for a private vow just yet."
+        ]
+      },
+      "propose_dual_cultivation": {
+        "accept": [
+          "Moon-tea qi naturally quiets stray thoughts, making it well suited to steady both our Dao Hearts. Finish your warm cup, {vocative_lead}and let us draw the bamboo blind for one serene cycle.",
+          "Night mist has settled softly across the forest outside. Sharing breath across from you leaves my meridians clear as the lake beneath a full moon—let us begin."
+        ],
+        "refuse": [
+          "The moon is waning tonight and lake mist runs murky, ill-suited for harmonizing Moon-Tea currents. Wait with me until a brighter moon rises.",
+          "I spent the afternoon easing a traveler's inner demon, leaving my spirit sense slightly tired. Forgive me—let us share a cycle when both minds are fresh."
         ]
       }
     },
@@ -1514,6 +1835,26 @@
           "The Crimson-Sash patrol just touched down on the sparring terrace with hot news: {rumour}. Let any troublemaker test Lạc Hà's borders if they dare!",
           "{vocative_lead}watchposts along the high peaks signaled this down to {place}: {rumour}. Keep your edge keen when you take the road."
         ]
+      },
+      "dao_lu": {
+        "accept": [
+          "Ever since the old sea-raids off Cô Vụ Island, I have let no one stand directly at my left shoulder in formation—no one except you. If you dare hold that ground beneath Lạc Hà's sunset clouds, then yes—my blade and my century are yours!",
+          "Soft speeches are not my style, yet once my steel chooses a partner it never wavers. From today on, I guard your back and you walk beside my edge."
+        ],
+        "refuse": [
+          "My sword-qi is sharpened on solitary marches; I will not force a lifelong oath before my blade is wholly convinced. Hone your edge further and ask me again.",
+          "Sweet words never softened Lạc Hà steel. I respect your mettle, {vocative_lead}yet binding our paths as Dao Companions is still premature."
+        ]
+      },
+      "propose_dual_cultivation": {
+        "accept": [
+          "My lower meridian still carries a childhood scar I hide from everyone else. Only because it is you will I sheath my edge and circulate a full cycle side by side.",
+          "When two fighters already share a battle line, why stand on ceremony? Shut the sword-room door and set the pace—let us see if our qi matches as cleanly as our blades!"
+        ],
+        "refuse": [
+          "My sword intent is still pulled taut as a bowstring after ridge patrol; mingling our currents now would cut us both. Wait for another day.",
+          "No rushing, {vocative_lead}wait until my blood and qi settle flat before proposing dual cultivation."
+        ]
       }
     },
     "tong_thuy_vu": {
@@ -1609,6 +1950,10 @@
         "accept": [
           "Back again, {vocative}? Pay no mind to this old cloth-wrapped iron blade on my back — I only ever learned one straight cut in my whole life. Pull up a stool and drink first.",
           "Hey now, your footing's steadier than last time! The road is long — keep your heart as straight as a single clean cut, and whenever the dust gets too thick, come split a gourd with me."
+        ],
+        "accept_widowed": [
+          "Hah, back again! Pull up a stool—I just poured the first swig of sorghum wine onto the sands of Cô Yên Mạc for {late_spouse}. A cultivator's centuries stretch long, so drink while good wine and straight company sit right in front of you!",
+          "This cloth-wrapped iron blade on my back has walked through centuries of desert wind since {late_spouse} passed in 920. Seeing your steady stride today reminds Old Hàn this dusty world is still worth walking!"
         ]
       }
     },
@@ -1620,6 +1965,10 @@
         "accept": [
           "Thunder-winds around {place} shifted today. {vocative_lead}sit across the Go board from me awhile—let us see whether you are a stone or a player.",
           "Few under heaven dare hold my gaze. {vocative_lead}since you came all this way, keep it brief."
+        ],
+        "accept_widowed": [
+          "Years of rain on Kinh Lôi Vein never washed out the thunder of the night {late_spouse} left this world. Since then I know for certain that on heaven's Go board, only the hand holding initiative protects what it keeps. Sit down—keep it brief.",
+          "One cup beside my Go board has stayed cold since {late_spouse} departed. {vocative_lead}climbing all the way up to {place}, did you bring a useful stone or a price?"
         ]
       },
       "news": {
@@ -1844,6 +2193,10 @@
         "accept": [
           "Border brawls burn Spirit Stones and lives alike—far better to sit at {place} and balance ledgers so folk live in peace. Do you not agree?",
           "Thúy Vi Sect values harmony that lets prosperity grow. {vocative_lead}take an unhurried sip of tea before we talk."
+        ],
+        "accept_widowed": [
+          "This green leaf at {place} was {late_spouse}'s favorite when Thúy Vi Tông first moved down off the high ridge. Gone since 904, yet the tea's fragrance stays. {vocative_lead}sit and take a quiet sip.",
+          "Since bidding farewell to {late_spouse}, I know all the better that no hollow glory is worth broken homes and border bloodshed. Bring talk of peace or honest trade, and I will gladly hear you."
         ]
       },
       "news": {
@@ -1924,6 +2277,10 @@
         "accept": [
           "Good horses need clean grass, and good friends need plain speech. {vocative_lead}take your time and tell me what brings you to {place}.",
           "The herd just finished watering, leaving me with a quiet hour. {vocative_lead}care to share a warm bowl of mare's milk?"
+        ],
+        "accept_married": [
+          "{spouse} spends half the year counting Spirit Stones up on Lạc Hà's ridge, only breathing easy once down here on the grass. {vocative_lead}dismount at {place} and take a warm bowl of mare's milk first.",
+          "Clean steppe wind like this always makes me tell {spouse} to leave the sect ledgers for a week and ride out with the herd. Now then, {vocative_lead}tell me unhurriedly what brings you."
         ]
       },
       "news": {
@@ -2164,6 +2521,10 @@
         "accept": [
           "The ink on my river-gauge log is still wet; elders argue war and peace above while rivermen still need sound dikes below. {vocative_lead}what word do you bring?",
           "I never tilt toward either faction before seeing the full tally. Lay out the facts and I will weigh them."
+        ],
+        "accept_widowed": [
+          "The dikes outside Đào Thanh City have held through centuries of spring floods, faithful to the promise I made {late_spouse} before the year 1000. {vocative_lead}what dispatch or river news do you bring to Hà Đường at {place}?",
+          "Whenever I finish logging the autumn water gauges, I still set a cup on the sill in memory of {late_spouse}. Tùng Đào's work goes on—lay the facts before me plainly."
         ]
       },
       "news": {
@@ -2420,6 +2781,10 @@
         "accept": [
           "On a board of black and white, every move casts its shadow across the mirror. {vocative_lead}coming to me at {place} means you weigh a difficult verdict.",
           "I have withdrawn behind the mirrors long ago, opening my eyes only when the Compact faces a true crossroads. Speak."
+        ],
+        "accept_widowed": [
+          "The Sun-and-Shade mirror reveals every light and shadow under heaven, yet it could not hold back the years that took {late_spouse}. I have grown used to stillness behind this lens—{vocative_lead}lay the dispute before me.",
+          "Since parting from {late_spouse} in 1090, I have withdrawn deeper behind Bắc Thần's mirrors, speaking only when the Compact demands an upright verdict. What brings you to {place}?"
         ]
       },
       "news": {
@@ -2964,6 +3329,10 @@
         "accept": [
           "My patrol boots prefer frontier snow over desk carpets. With someone open-faced like you, I gladly spare time to talk.",
           "The spirit vein beneath {place} runs steady and the border holds quiet. Any word from the outer provinces?"
+        ],
+        "accept_married": [
+          "{spouse} already spends every watch weighing Compact decrees up in Bắc Thần Điện, so I make sure the northern border stays quiet on my end. {vocative_lead}any news from the outer provinces as you pass {place}?",
+          "Frontier snow around {place} bites cold, yet knowing {spouse} awaits a peaceful dispatch atop Thiên Xu keeps my patrol stride steady. Step inside for hot tea."
         ]
       },
       "news": {
@@ -4020,6 +4389,10 @@
         "accept": [
           "I just came back from checking the terraced plots around {place}. {vocative_lead}sit on the stone sill with a bowl of green tea before we talk business.",
           "Cultivators who look down on farmers soon wonder where their pill herbs and rations vanished. Feel the warmth of good loam and you will understand."
+        ],
+        "accept_married": [
+          "I tend the terraced seed plots of Điền Đường while {spouse} keeps the herb books in Bách Thảo Viện—between the two of us, Thúy Vi's mountain never goes hungry. {vocative_lead}sit awhile and tell me your errand at {place}.",
+          "{spouse} sent over fresh herb seed packets for the coming planting just this morning. Fine morning to cross paths at {place}—share a bowl of green tea before we talk."
         ]
       },
       "news": {
@@ -5476,6 +5849,10 @@
         "accept": [
           "The frost ridge at {place} sits unusually calm today. {vocative_lead}step inside for warm tea before we talk.",
           "Surface frost looks glassy and still; only a longtime warden hears the deep fractures humming below."
+        ],
+        "accept_married": [
+          "I watch the Ice Soul Vein below while {spouse} tends the ice-beasts in Thú Đường; here in Băng Tâm Các we waste few sweet words, simply holding our quiet corner of the frost peak together. {vocative_lead}what brings you to {place}?",
+          "{spouse} stopped by the ice-well head earlier to leave a warm flask before returning to Thú Đường. Step out of the ridge wind and state your business."
         ]
       },
       "news": {
@@ -7300,6 +7677,10 @@
         "accept": [
           "My crew at {place} is securing rigging for the turn of the tide. {vocative_lead}state your crates and destination clearly if you want space aboard.",
           "Deep water hides broken timber, never the shifting eyes of men who knew the risk."
+        ],
+        "accept_widowed": [
+          "Ever since 1187, each time the tide ebbs off the piers at {place}, I still look out to sea remembering {late_spouse}'s vessel. Deep water never gave back the dead, yet I remember every stroke of the ledger against the men who sent that ship into the storm. {vocative_lead}what brings you?",
+          "Bình Thủy Môn's merchant craft still spread sail on every turn of the tide—those are sea lanes {late_spouse} charted, and I will never let them go dark. Booking cargo or bringing word from open water?"
         ]
       },
       "news": {
@@ -8878,17 +9259,40 @@
     },
     "dinh_van_tac": {
       "greet": {
+        "first_meeting_married:lieu_tay_sa": [
+          "Rope-burns on both wrists and hemp dust in my stubble—no point hiding my trade. I am Đinh Vạn Tác of {place}. {vocative_lead}if you're asking after border-run Tang Ma hemp for Lãng Đào's rigs, keep your voice down before my wife Liêu Tẩy Sa glares holes through my ledger."
+        ],
+        "first_meeting_widowed": [
+          "Rope-burns on both wrists and hemp dust in my stubble—no point hiding my trade. I am Đinh Vạn Tác of {place}. Since {late_spouse} passed, I keep the Tang Ma hemp ledger for Lãng Đào's rigs on my own—{vocative_lead}keep your voice low if you're buying."
+        ],
         "first_meeting": [
-          "Boats working Đào Sa Market always need stout hemp lines before flood season hits. I am Đinh Vạn Tác. {vocative_lead}buying rope or asking stock at {place}?"
+          "Rope-burns on both wrists and hemp dust in my stubble—no point hiding my trade. I am Đinh Vạn Tác of {place}. {vocative_lead}if you're asking after border-run Tang Ma hemp for Lãng Đào's rigs, keep your voice down—the ledger here stays locked tight."
+        ],
+        "accept_married:lieu_tay_sa": [
+          "Fresh Tang Ma coils just slipped across the border, stout enough to moor a war-junk—and don't try haggling me soft. My wife Liêu Tẩy Sa keeps our smuggling ledger hidden right under her gold-washing pan, and she counts stricter than any Lạc Hà steward!",
+          "{vocative_lead}always good fortune seeing you back at {place}. Tẩy Sa finished panning the morning sandbar and told me to pour strong tea for steady buyers like you before unlashing the good coils."
+        ],
+        "accept_widowed": [
+          "I still keep the smuggling ledger tucked beside {late_spouse}'s old gold-washing pan—and I count every copper just as strictly as she taught me, so don't try haggling me soft.",
+          "{vocative_lead}seeing you back at {place} lifts the quiet in this shed. I still keep {late_spouse}'s habit of pouring strong tea for steady buyers before unlashing the good Tang Ma coils."
         ],
         "accept": [
-          "Fresh coils of hemp line are stacked at {place}. {vocative_lead}name the gauge and quantity you need.",
-          "No boat holds a quay without stout rope; come flood season, good hemp sells faster than we can twist it."
+          "Fresh Tang Ma coils just slipped across the border, stout enough to moor a war-junk—and don't try haggling me soft; I guard my ledger at {place} stricter than any Lạc Hà steward.",
+          "{vocative_lead}always good fortune seeing you back at {place}. Sit for a cup of strong tea first, then I'll unlash the best hemp coils in the shed."
         ]
       },
       "news": {
+        "accept_married:lieu_tay_sa": [
+          "My wife, Liêu Tẩy Sa, catches every riverboat whisper while panning gold down at the shoal; over supper she told me: {rumour}. Border hemp prices are bound to jump another notch.",
+          "Lãng Đào boatmen loading coils at {place} leaned in and passed me this: {rumour}. Worth three lengths of prime hemp, that tip—{vocative_lead}keep it quiet."
+        ],
+        "accept_widowed": [
+          "Down by the shoal where {late_spouse} used to pan gold, the riverboat crews still stop by to trade news with me: {rumour}. Border hemp prices are bound to jump another notch.",
+          "Lãng Đào boatmen loading coils at {place} leaned in and passed me this: {rumour}. Worth three lengths of prime hemp, that tip—{vocative_lead}keep it quiet."
+        ],
         "accept": [
-          "A ropemaker across the river sent word over: {rumour}. With heavy boat traffic this season, hemp prices are sure to climb."
+          "Lãng Đào boatmen loading coils at {place} leaned in and passed me this: {rumour}. Worth three lengths of prime hemp, that tip—{vocative_lead}keep it quiet.",
+          "Riverfront porters hauling hemp bales past my shed dropped this word: {rumour}. Border rigging prices are bound to jump another notch."
         ]
       }
     },
@@ -8969,6 +9373,388 @@
       "news": {
         "accept": [
           "Pearl divers setting wet baskets beside my table mentioned: {rumour}. Clear sheen on this morning's haul—brisk market ahead!"
+        ]
+      }
+    },
+    "vuong_thua_dien": {
+      "greet": {
+        "first_meeting": [
+          "Mud from the first rain still crusts my cuffs, and already a traveler reaches Đạo Hương Trấn. I am Vương Thừa Điền. {vocative_lead}come to inspect our spirit-rice terraces, or carrying another letter from Phong Lâm?"
+        ],
+        "accept_married:to_nhu_dao": [
+          "Sixty rainy seasons are cut into our boundary stones now. My wife, Tô Như Đạo, always tells me to pour roasted-rice tea when you visit so I don't work myself into a temper over the Tạ house.",
+          "{vocative_lead}you caught me just as I finished honing my brass chisel. Good grain needs no great sect's shadow to grow tall, and neither do stubborn folk."
+        ],
+        "accept_widowed": [
+          "Sixty rainy seasons are cut into our boundary stones now. I still steep roasted-rice tea the way {late_spouse} liked whenever you visit—keeps my temper cooler over the Tạ house."
+        ],
+        "accept": [
+          "Sixty rainy seasons are cut into our boundary stones now. {vocative_lead}sit for roasted-rice tea on the porch before I work myself into a temper over the Tạ house.",
+          "{vocative_lead}you caught me just as I finished honing my brass chisel. Good grain needs no great sect's shadow to grow tall, and neither do stubborn folk."
+        ]
+      },
+      "news": {
+        "accept_married:to_nhu_dao": [
+          "Porters hauling grain across Triêu Dương Nguyên stopped by our porch and told me and my wife Như Đạo: {rumour}. The world shifts wind faster than summer thunderheads.",
+          "Word blew off the high road straight into Đạo Hương's paddies: {rumour}. {vocative_lead}keep an eye out along the lanes, especially around anyone from Phong Lâm."
+        ],
+        "accept_widowed": [
+          "Porters hauling grain across Triêu Dương Nguyên stopped by the porch to pay respects to {late_spouse} and told me: {rumour}. The world shifts wind faster than summer thunderheads."
+        ],
+        "accept": [
+          "Porters hauling grain across Triêu Dương Nguyên stopped by the porch and told me: {rumour}. The world shifts wind faster than summer thunderheads.",
+          "Word blew off the high road straight into Đạo Hương's paddies: {rumour}. {vocative_lead}keep an eye out along the lanes, especially around anyone from Phong Lâm."
+        ]
+      }
+    },
+    "to_nhu_dao": {
+      "greet": {
+        "first_meeting": [
+          "I had only just pressed the last clay seal onto the seed-vault when you stepped over the threshold. I am Tô Như Đạo of the Vương house in {place}. {vocative_lead}sit and share a cup of new-rice tea."
+        ],
+        "accept_married:vuong_thua_dien": [
+          "My husband, Vương Thừa Điền, talks stiffly whenever the Tạ clan comes up, yet he still checks the rain-calendar three times a night. {vocative_lead}your visits always soften his stubbornness a little.",
+          "Dry bins before the autumn typhoons are all I pray for. {vocative_lead}having traveled far to {place}, do you need clean provisions for the road?"
+        ],
+        "accept_widowed": [
+          "I still walk out to check the rain-calendar three times a night as {late_spouse} used to do. {vocative_lead}your visits brighten this house."
+        ],
+        "accept": [
+          "Dry bins before the autumn typhoons are all I pray for. {vocative_lead}having traveled far to {place}, do you need clean provisions for the road?",
+          "Every margin of the seed-vault rain-calendar at {place} is filled this season. {vocative_lead}rest a moment and take a cup of new-rice tea."
+        ]
+      },
+      "news": {
+        "accept_married:vuong_thua_dien": [
+          "While checking the rain-calendar at the seed-vault, grain traders dropped a whisper in my ear: {rumour}. I jotted it in the margin before my husband could forget.",
+          "Once letters between Phong Lâm and {place} started moving again, all sorts of road-talk rode along with them: {rumour}. {vocative_lead}weigh it carefully on your journey."
+        ],
+        "accept_widowed": [
+          "While checking the old rain-calendar {late_spouse} left at the seed-vault, grain traders whispered this to me: {rumour}. {vocative_lead}weigh it carefully on your journey."
+        ],
+        "accept": [
+          "While checking the rain-calendar at the seed-vault, grain traders dropped a whisper in my ear: {rumour}. I jotted it in the margin for the coming season.",
+          "Once letters between Phong Lâm and {place} started moving again, all sorts of road-talk rode along with them: {rumour}. {vocative_lead}weigh it carefully on your journey."
+        ]
+      }
+    },
+    "vuong_canh_vu": {
+      "greet": {
+        "first_meeting": [
+          "My bamboo hat is still dripping from the sluice gates, so forgive the rough greeting. I am Vương Canh Vũ, warden of the spirit-rice terraces at {place}. {vocative_lead}looking for directions, or for my father?"
+        ],
+        "accept": [
+          "The red clay up on the high terrace still needs cutting before spring flood, and meanwhile the house is stirring up old ghosts with that betrothal letter to Phong Lâm. Speaking plainly with you clears my head.",
+          "The sluices run clean today. {vocative_lead}watch your footing on the fresh embankment mud around {place}."
+        ]
+      },
+      "news": {
+        "accept": [
+          "Out clearing the upper ditches at dawn, the diggers were all muttering: {rumour}. Floodwater isn't even here yet and folks are already rattled.",
+          "Tool-peddlers passing {place} left word behind: {rumour}. To my mind, a man tends his own dykes before chasing distant storms."
+        ]
+      }
+    },
+    "vuong_tinh_hoa": {
+      "greet": {
+        "first_meeting": [
+          "My thumb is still stained with cinnabar from warding the granary bins against damp. I am Vương Tĩnh Hòa. {vocative_lead}please speak softly around {place}'s seed jars so the ink seals settle cleanly."
+        ],
+        "accept": [
+          "Summer humidity makes cinnabar flake if you rush, so I inspect every jar twice. {vocative_lead}your passing by gives my eyes a welcome rest.",
+          "The wax on Father's letter to Phong Lâm had barely cooled before the town's mood turned tight. {vocative_lead}have the roads to {place} treated you gently?"
+        ]
+      },
+      "news": {
+        "accept": [
+          "Rumour travels faster than talisman ink dries: {rumour}. I listened twice before repeating it to you.",
+          "Buyers picking up blight-wards this morning mentioned quietly: {rumour}. {vocative_lead}keep your pack sealed well in damp weather."
+        ]
+      }
+    },
+    "vuong_xuan_tu": {
+      "greet": {
+        "first_meeting": [
+          "My lacquered letter-tube is still coated in red-clay road dust—I just ran the outer dyke circuit. I'm Vương Xuân Tự! {vocative_lead}have you walked the gates of the great sects beyond Triêu Dương Nguyên?"
+        ],
+        "accept": [
+          "Grandfather wants me tied to these irrigation dykes, yet ever since I carried that letter to Phong Lâm and watched the Tạ schoolmaster under the swallows' eaves, my boots won't sit still. Tell me what lies beyond the valley!",
+          "{vocative_lead}good timing! I just retied the strap on my message tube—ready to run another road at a moment's notice."
+        ]
+      },
+      "news": {
+        "accept": [
+          "Running letters between Phong Lâm and {place}, I caught fresh word along the post road: {rumour}. Quick feet always hear the best news first!",
+          "Every roadside inn beyond {place} is buzzing with it: {rumour}. {vocative_lead}keep an ear open once you leave Triêu Dương Nguyên."
+        ]
+      }
+    },
+    "vuong_tu_he": {
+      "greet": {
+        "first_meeting": [
+          "My sleeves are still tied high from measuring first-rain spirit density in the rice nursery. I am Vương Tự Hề. {vocative_lead}did the east wind feel unusually crisp on your way into {place}?"
+        ],
+        "accept": [
+          "My porcelain rain-gauge caught two clean fractions of spirit dew at dawn. I'm coaxing a cold-hardy rice strain for the southern terrace—{vocative_lead}rest by the nursery beds awhile.",
+          "Whenever a distant traveler visits {place}, I can't help asking whether wild orchids have bloomed early in the eastern hills. It warms my heart to see you again."
+        ]
+      },
+      "news": {
+        "accept": [
+          "Herb-gatherers coming down from the eastern hills to trade seed told me by the beds: {rumour}. It lingered in my thoughts all afternoon.",
+          "The morning breeze across Đạo Hương's paddies carried strange word: {rumour}. {vocative_lead}wrap warm against early frost on the road."
+        ]
+      }
+    },
+    "tham_hai_lan": {
+      "greet": {
+        "first_meeting": [
+          "Salt spray off Tuyết Hỏa Giác never lets a whalebone sea-coat stay dry for long. I am Thẩm Hải Lan, keeper of Bạch Sa's anchorage tallies. {vocative_lead}step inside our hall out of the wind."
+        ],
+        "accept_married:yen_van_tu": [
+          "Bạch Sa keeps clean piers—no crooked tolls on wintering junks. Truth be told, my wife Yên Vân Tự reads salt and pearl manifests sharper than any port inspector; half this harbour's good name belongs to her.",
+          "I set my ivory sounding-lead beside the gavel this morning and noticed the sealed peach petal warming in the hall. {vocative_lead}you arrived at {place} right as a cold-sea spirit tide turns."
+        ],
+        "accept_widowed": [
+          "Bạch Sa still keeps clean piers with no crooked tolls on wintering junks—exact to the standard {late_spouse} held on every salt and pearl manifest."
+        ],
+        "accept": [
+          "Bạch Sa keeps clean piers—no crooked tolls on wintering junks, and every salt and pearl manifest is audited sharper than a port inspector's blade.",
+          "I set my ivory sounding-lead beside the gavel this morning and noticed the sealed peach petal warming in the hall. {vocative_lead}you arrived at {place} right as a cold-sea spirit tide turns."
+        ]
+      },
+      "news": {
+        "accept_married:yen_van_tu": [
+          "Captains turning in their mooring tallies whispered this to me and my wife: {rumour}. When eastern sea-winds shift, cargo prices jump before the tide ebbs.",
+          "Nothing stays secret on {place}'s wharf past a single tide: {rumour}. {vocative_lead}plan a step ahead whether you sail or take the coast road."
+        ],
+        "accept_widowed": [
+          "Captains turning in their mooring tallies paid quiet respect to {late_spouse}'s memory before whispering to me: {rumour}. When eastern sea-winds shift, cargo prices jump before the tide ebbs."
+        ],
+        "accept": [
+          "Captains turning in their mooring tallies leaned in and told me: {rumour}. When eastern sea-winds shift, cargo prices jump before the tide ebbs.",
+          "Nothing stays secret on {place}'s wharf past a single tide: {rumour}. {vocative_lead}plan a step ahead whether you sail or take the coast road."
+        ]
+      }
+    },
+    "yen_van_tu": {
+      "greet": {
+        "first_meeting_married:tham_hai_lan": [
+          "I barely slipped my coral abacus ring off before you reached the salt warehouse. I am Yên Vân Tự, steward of the Thẩm winter manifests at {place}. {vocative_lead}asking cargo rates, or looking for my husband?"
+        ],
+        "first_meeting_widowed": [
+          "I barely slipped my coral abacus ring off before you reached the salt warehouse. I am Yên Vân Tự, steward of the Thẩm winter manifests at {place} since {late_spouse}'s passing. {vocative_lead}asking cargo rates or harbour berths?"
+        ],
+        "first_meeting": [
+          "I barely slipped my coral abacus ring off before you reached the salt warehouse. I am Yên Vân Tự, steward of the Thẩm winter manifests at {place}. {vocative_lead}asking cargo rates or harbour schedules?"
+        ],
+        "accept_married:tham_hai_lan": [
+          "My husband, Thẩm Hải Lan, insists on keeping generous wharfage for honest captains, which means I click twice as fast on the abacus to secure our eastern berths before ice locks the strait.",
+          "Pearl-grey sea-silk cuts the northern chill better than heavy wool. {vocative_lead}you reached {place} just as fresh pearl and winter salt crates came ashore."
+        ],
+        "accept_widowed": [
+          "I still keep the generous wharfage {late_spouse} promised honest captains, though it means clicking twice as fast on my coral abacus before ice locks the strait."
+        ],
+        "accept": [
+          "Pearl-grey sea-silk cuts the northern chill better than heavy wool. {vocative_lead}you reached {place} just as fresh pearl and winter salt crates came ashore.",
+          "Before winter ice seals the strait, every bead on my coral abacus decides a berth. {vocative_lead}tell me plainly if you want salt or pearl rates."
+        ]
+      },
+      "news": {
+        "accept": [
+          "A manifest arriving on an Yên Ba salt barge tucked a valuable note under the wax: {rumour}. Whoever moves before winter ice seals the strait holds the upper hand.",
+          "Pearl brokers along {place}'s pier are murmuring over this: {rumour}. I have already adjusted our storehouse rates—{vocative_lead}settle your own accounts soon."
+        ]
+      }
+    },
+    "tham_trieu_sinh": {
+      "greet": {
+        "first_meeting": [
+          "My knuckles are black with pitch and my harpoon-line's still wet, so skip the courtly bows. I'm Thẩm Triều Sinh, captain of Bạch Sa's deep-water spirit-net boats."
+        ],
+        "accept": [
+          "Winter squalls off the white sandbar snap masts like twigs, yet I mean to chart every outer shoal before I'm done. {vocative_lead}you keep steady sea-legs on a rocking pier.",
+          "Deep nets drag up odd old bronze now and then—best kept quiet under ballast. {vocative_lead}share a cup of ginger liquor at {place} to thaw the wind out."
+        ]
+      },
+      "news": {
+        "accept": [
+          "My net crew barely tied off at daybreak before shouting down the quay: {rumour}. Strange currents are running off Tuyết Hỏa Giác lately.",
+          "Skippers from the next cove stopped by for lamp oil and told me straight: {rumour}. {vocative_lead}keep your kit lashed tight along the coast."
+        ]
+      }
+    },
+    "tham_bich_sa": {
+      "greet": {
+        "first_meeting": [
+          "My bleached blue shawl smells of whale-oil lamps from tending the harbour fog-beacons. I am Thẩm Bích Sa, keeper of {place}'s night lanterns and the ancestral reliquary."
+        ],
+        "accept": [
+          "Every winter gale I wipe the glass case around our midwinter peach petal; its tint shifted a shade last night, answering some deep vein beneath the surf. {vocative_lead}warm your hands by the brazier.",
+          "The fog-lanterns along {place} burn steady tonight so no junk grazes the reef. {vocative_lead}it eases my mind to see you safe ashore."
+        ]
+      },
+      "news": {
+        "accept": [
+          "Harbour watchmen huddling over the oil stove spoke quietly of this: {rumour}. Voices carry strangely far across sea fog.",
+          "While trimming wicks in the ancestral hall this morning, passing travelers murmured: {rumour}. {vocative_lead}keep it in mind on the road."
+        ]
+      }
+    },
+    "tham_lang_bo": {
+      "greet": {
+        "first_meeting": [
+          "Sea-salt's still stiff in my hair and my bone oyster-knife is corded tight! I'm Thẩm Lãng Ba—I dive the white sandbars off {place} for spirit clams."
+        ],
+        "accept": [
+          "One thumb-sized spirit pearl and I'll buy a Foundation pill outright—no begging favours from anyone! {vocative_lead}ever hear about the warm current east of the shoals?",
+          "The tide's crystal clear to the sand bottom today! Seeing you on {place}'s pier makes me itching to dive another round."
+        ]
+      },
+      "news": {
+        "accept": [
+          "When I surfaced by the skiff for air, divers on the next boat hollered across: {rumour}. Both sea and shore are stirring up today!",
+          "Kelp traders on the sandbar just tipped me off: {rumour}. {vocative_lead}if you find a good haul out there, save me a scrap of news too!"
+        ]
+      }
+    },
+    "tham_dao_nhu": {
+      "greet": {
+        "first_meeting": [
+          "Give me one heartbeat to weigh this kelp bale and stamp Uncle Triều Sinh's anchorage pass! I am Thẩm Đào Như, clerk on {place}'s wharf. Welcome to Bạch Sa Trấn."
+        ],
+        "accept": [
+          "Brass scales and slate stay tucked under my arm all day, though at dawn I still practice array-ink lettering for sea-calming tallies. {vocative_lead}if you know formation script, would you show me a stroke or two?",
+          "Busy quay at {place} today and not a single pass misdated. {vocative_lead}ask me anytime you need sailing schedules."
+        ]
+      },
+      "news": {
+        "accept": [
+          "Whenever a foreign junk checks in, I jot their distant road-talk in the corner of my slate: {rumour}. {vocative_lead}perhaps it will serve you well.",
+          "Every captain weighing dried kelp this morning brought up the same tale: {rumour}. The whole wharf at {place} is leaning in to listen."
+        ]
+      }
+    },
+    "lam_loc_minh": {
+      "greet": {
+        "first_meeting": [
+          "Pine shavings cling to my linen cuffs—forgive the smell of resin and sawdust. I am Lâm Lộc Minh, patriarch of the Lâm framers at {place}. {vocative_lead}take a seat on this freshly planed pine beam."
+        ],
+        "accept_married:bui_tung_anh": [
+          "All I ask before laying down my plumb line is to frame one last hall in Tùng Gian Thành without iron nail or mortar. My wife, Bùi Tùng Anh, just pulled a fresh batch from her resin kilns—she insists honored guests like you try her pine-needle tea.",
+          "I walked out at dawn to the lightning-split heart-pine where the wild stag once called. While the timber stands clean, the Lâm house endures."
+        ],
+        "accept_widowed": [
+          "I still dream of framing one nail-free hall in Tùng Gian Thành; whenever honored guests like you visit the yard, I steep pine-needle tea the way {late_spouse} taught me."
+        ],
+        "accept": [
+          "All I ask before laying down my plumb line is to frame one last hall in Tùng Gian Thành without iron nail or mortar. {vocative_lead}stay for a cup of pine-needle tea before you inspect the yard.",
+          "I walked out at dawn to the lightning-split heart-pine where the wild stag once called. While the timber stands clean, the Lâm house endures."
+        ]
+      },
+      "news": {
+        "accept_married:bui_tung_anh": [
+          "Beam-wagons rolling back from Tùng Gian Thành unhitched and told me and my wife Tùng Anh: {rumour}. Wind through the pine sea never lies about a coming change.",
+          "Visiting joiners stopping at {place} to trade plumb-lines brought word: {rumour}. {vocative_lead}tread carefully through the mountain passes."
+        ],
+        "accept_widowed": [
+          "Beam-wagons rolling back from Tùng Gian Thành lit incense for {late_spouse} before sharing word with me: {rumour}. Wind through the pine sea never lies about a coming change."
+        ],
+        "accept": [
+          "Beam-wagons rolling back from Tùng Gian Thành unhitched at the yard and told me: {rumour}. Wind through the pine sea never lies about a coming change.",
+          "Visiting joiners stopping at {place} to trade plumb-lines brought word: {rumour}. {vocative_lead}tread carefully through the mountain passes."
+        ]
+      }
+    },
+    "bui_tung_anh": {
+      "greet": {
+        "first_meeting": [
+          "My palms are glossy from pine resin right out of the kiln, so spare us stiff bows. I am Bùi Tùng Anh, mistress of the Lâm lacquer kilns at {place}. {vocative_lead}here for seasoned timber or to see the yard?"
+        ],
+        "accept_married:lam_loc_minh": [
+          "My husband, Lâm Lộc Minh, dreams all day of nail-free joinery with his silver plumb line, while I fret over passing my three-coat cold-lacquer craft to our daughter before Lãng Đào Môn hikes the timber levy again.",
+          "Heartwood cured through three coats of cold lacquer laughs at sea-rot. {vocative_lead}you reached {place} right when the kilns smell finest."
+        ],
+        "accept_widowed": [
+          "{late_spouse}'s silver plumb line still hangs on the workshop beam, while I focus on passing my three-coat cold-lacquer craft to our daughter before Lãng Đào Môn hikes the timber levy again."
+        ],
+        "accept": [
+          "Heartwood cured through three coats of cold lacquer laughs at sea-rot. {vocative_lead}you reached {place} right when the kilns smell finest.",
+          "With Lãng Đào Môn eyeing another timber levy hike, I spend my days making sure the three-coat cold-lacquer craft at {place} passes intact to the next generation."
+        ]
+      },
+      "news": {
+        "accept": [
+          "Coastal traders who bring crushed ambergris for my finest lacquer shared a quiet word: {rumour}. With Lãng Đào Môn squeezing the timber tax, early news is worth its weight in resin.",
+          "Hemp-cloth merchants passing {place}'s drying sheds traded this whisper: {rumour}. {vocative_lead}keep it in mind so you stay clear of trouble."
+        ]
+      }
+    },
+    "lam_bach_moc": {
+      "greet": {
+        "first_meeting": [
+          "Sawdust on my shoulders and a chalk-line reel on my belt—I'm Lâm Bách Mộc. Around {place}, we only haul wind-felled spirit pines down to the mill."
+        ],
+        "accept": [
+          "Lãng Đào Môn's tax stewards keep eyeing the young ridges, so I tell them the north slope is too steep to haul and leave the saplings standing. {vocative_lead}a forest stripped bare feeds no one next century.",
+          "A sharp axe and an honest chalk-line keep a house standing. {vocative_lead}walking through Thâm Tùng Hải to {place} must have put miles on your boots."
+        ]
+      },
+      "news": {
+        "accept": [
+          "Sawyers breaking camp on the north ridge came back to {place} and told me blunt: {rumour}. Hope the levies don't tighten again over it.",
+          "Timber-raft hands coming up from the river bend passed word to the yard: {rumour}. {vocative_lead}watch the trail blazes if you head into the high pines."
+        ]
+      }
+    },
+    "lam_thanh_chi": {
+      "greet": {
+        "first_meeting": [
+          "My twelve narrow gouges are freshly stropped and my fingers are taped in linen. I am Lâm Thanh Chi of {place}. {vocative_lead}curious about wood-spirit tenons and silent array grooves?"
+        ],
+        "accept": [
+          "A folding wooden array-frame that opens cleanly without cracking a single Spirit Stone—that is the joint I mean to perfect. Every beam I finish for Tùng Gian Thành hides a tiny antler-mark inside the mortise.",
+          "Fine carving demands a quiet pulse. {vocative_lead}unhurried company like yours suits {place}'s workshop well."
+        ]
+      },
+      "news": {
+        "accept": [
+          "A patron ordering array-frames from Tùng Gian Thành tucked a scrap of news into the commission letter: {rumour}. The outer world turns faster every season.",
+          "Carving tenons by {place}'s open window, I overheard passersby saying: {rumour}. {vocative_lead}worth turning over in your mind."
+        ]
+      }
+    },
+    "lam_van_loc": {
+      "greet": {
+        "first_meeting": [
+          "My ash bow stays unstrung across my back; I just stepped in off the misty ridge. I am Lâm Vân Lộc—I track stag trails and guard timber rafts down from {place}."
+        ],
+        "accept": [
+          "Old foresters swear a white-antlered stag still walks the dawn ridge in heavy mist. I've spotted its tracks in the moss, never the stag itself. {vocative_lead}hear any antler-bells out in the pines?",
+          "The rafts floated downriver clean today without a single ambush. {vocative_lead}good to cross paths with you again at {place}."
+        ]
+      },
+      "news": {
+        "accept": [
+          "Guiding pine rafts past the lower bend, ferrymen hailed me from midstream with word: {rumour}. News runs faster by water than by horse.",
+          "A wandering cultivator who traded me three pages of a movement manual for seasoned pine billets left this word: {rumour}. {vocative_lead}stay alert in the deep ridges."
+        ]
+      }
+    },
+    "lam_tieu_tung": {
+      "greet": {
+        "first_meeting": [
+          "Oh—pine shavings tucked behind my ear again! I'm Lâm Tiểu Tùng, youngest apprentice carver of the Lâm clan at {place}. {vocative_lead}want to see the little spirit-pine stag I just whittled?"
+        ],
+        "accept": [
+          "This folding knife has stayed on my green cord since I was twelve! The day I carve a spirit-wood flute fine enough that wild birds answer back, {vocative_lead}I'll play the first tune for you!",
+          "Caravan guards passed through {place} today and traded me two striped river pebbles. {vocative_lead}seen any strange stones on your travels?"
+        ]
+      },
+      "news": {
+        "accept": [
+          "Escort guards buying my whittled stag charms were chatting loud as crows: {rumour}. I remembered every word to tell you!",
+          "Everyone at {place}'s town gate was buzzing this morning: {rumour}. Sounds straight out of a fireside legend!"
         ]
       }
     }
@@ -9180,6 +9966,78 @@
         "gentle:close": [
           "I knew your footsteps before you turned the corner. Rest awhile here at {place} after the long road.",
           "Spotting your familiar figure here at {place} settles my heart at once."
+        ],
+        "married:courteous": [
+          "{vocative_lead}meeting you at {place} is good fortune. Before I left this morning, {spouse} reminded me to keep an open ear for worthy travelers.",
+          "{vocative_lead}you arrived right on time—I just finished sharing morning tea with {spouse} here at {place}. Come, let us talk."
+        ],
+        "married:blunt": [
+          "{vocative_lead}say what you came for—I still have to head back home before {spouse} scolds me for lingering too long over errands.",
+          "Convenient running into you here. {spouse} told me to go easier on visitors today, so speak first—I am listening."
+        ],
+        "married:haughty": [
+          "Few under heaven merit my attention—aside from {spouse}, scarcely anyone earns my leisure at {place}. Speak clearly.",
+          "Were it not for {spouse} advising me to keep watch on rising outsiders, I would hardly pause here. {vocative_lead}state your errand."
+        ],
+        "married:gentle": [
+          "My spirit feels light today; {spouse} brewed a fresh pot of tea before seeing me off at the gate. {vocative_lead}have the roads to {place} treated you kindly?",
+          "Seeing you brings back what {spouse} always says: across a hundred leagues of cultivation, nothing outshines meeting a kind soul."
+        ],
+        "married:sly": [
+          "No need to eye me like a rival broker. {spouse} keeps the household vault locked tight, leaving me free to weigh interesting bargains with you at {place}.",
+          "If I fail to welcome an intriguing caller at {place}, {spouse} will tease me about poor manners all evening. {vocative_lead}what word do you bring?"
+        ],
+        "married:pious": [
+          "True cultivation rests on keeping faith—both with heaven and with {spouse} beside me. {vocative_lead}what matter brings you to {place}?",
+          "{spouse} and I have walked a disciplined road for decades, grounding every meeting in courtesy. Compose yourself and speak."
+        ],
+        "married:wild": [
+          "Hah! Good timing at {place}! {spouse} made me swear not to start a brawl before noon, so let us keep this talk lively and cheerful!",
+          "With {spouse} holding the hearth steady behind me, stepping out to meet spirited folk like you feels twice as liberating!"
+        ],
+        "married:cold": [
+          "With {spouse} minding our affairs at home, I can attend to business at {place} without distraction. Keep your matter brief.",
+          "I rarely receive outside callers, yet {spouse} spoke well of your composure. State what you came for."
+        ],
+        "married": [
+          "With {spouse} anchoring our quiet hearth across the turning seasons, I can travel {place} with an untroubled mind. {vocative_lead}what brings you today?",
+          "I only just parted from {spouse} to tend an errand at {place} when our paths crossed. {vocative_lead}speak freely."
+        ],
+        "widowed:courteous": [
+          "The breeze across {place} today reminded me of {late_spouse}. Forgive a moment of quiet remembrance—{vocative_lead}please sit and share your news.",
+          "Since {late_spouse} passed on, my days at {place} have grown quiet. Having a courteous caller like you stop by eases the stillness."
+        ],
+        "widowed:blunt": [
+          "Pay no mind to the solemn look—this season's wind always brings back memories of {late_spouse}. Enough of the past; what brings you here?",
+          "Ever since {late_spouse} left this world, I have had little patience for empty pleasantries. Speak plainly."
+        ],
+        "widowed:haughty": [
+          "Since {late_spouse} departed the mortal coil, precious few remain worthy of debating the Dao across from me. {vocative_lead}I trust you brought something worth hearing.",
+          "The only soul who ever talked me into softening my tone was {late_spouse}, and that voice is gone. Lay your business straight before me."
+        ],
+        "widowed:gentle": [
+          "The tea at {place} carries the same faint fragrance {late_spouse} used to steep for me. {vocative_lead}sit and share a warm cup.",
+          "Though {late_spouse} has passed beyond the clouds, the habit of welcoming weary travelers kindly stays with me. Are you well after the road?"
+        ],
+        "widowed:sly": [
+          "Before, {late_spouse} kept my sharper impulses in check; now I weigh every move at {place} alone. {vocative_lead}what bargain did you bring?",
+          "Folk imagine that living alone since {late_spouse} passed has dulled my sharp eye. Sit down and let us see what game you are playing."
+        ],
+        "widowed:pious": [
+          "I lit a single stick of incense in memory of {late_spouse} this morning before stepping out into {place}. {vocative_lead}I return your courtesy—speak.",
+          "Keeping faith with {late_spouse} even across the divide of life and death keeps a cultivator's heart clear. What matter brings you to me?"
+        ],
+        "widowed:wild": [
+          "Just poured a cup onto the ground for {late_spouse} before you walked up. Life slips past fast—while we stand here at {place}, speak straight and drink deep!",
+          "{late_spouse} always used to laugh that I had too wild a spirit to ever turn solemn. Seeing spirited company like you at {place} still lifts my heart!"
+        ],
+        "widowed:cold": [
+          "Half the warmth left me the day I buried {late_spouse}, and the noise of {place} rarely reaches me anymore. State your business swiftly.",
+          "The memorial candle for {late_spouse} in my quiet chamber only just burned down. I have no taste for idle chatter—come to the point."
+        ],
+        "widowed": [
+          "Seasons pass and {place} changes face, yet the memory of {late_spouse} stays quiet and unbroken in my chest. {vocative_lead}what brings you to speak with me?",
+          "Since {late_spouse} passed on, I keep to smaller circles. Meeting you today is fate enough—speak what is on your mind."
         ]
       }
     },
@@ -10027,40 +10885,104 @@
         "generic": [
           "A confidant is rare in a century, and rarer still one to walk toward immortality beside. {vocative_lead}I agree to become your Dao Companion.",
           "{npc}'s gaze softens: \"If it is you, I will gladly walk hand in hand through every storm of the immortal road.\"",
-          "I gladly pledge myself as your Dao companion, standing beside you through every trial ahead."
+          "I gladly pledge myself as your Dao Companion, standing beside you through every trial ahead."
         ],
         "gentle:close": [
           "Through a century of frost and wind with you beside me, what more could I ask? {vocative_lead}from today our Dao roads share one breath.",
-          "My heart turned toward you long before today... from here on, storm or tribulation, we meet it together.",
-          "My hand rests in yours now... through every turning season ahead, let us watch the moon rise together."
+          "My heart turned toward you long before today; storm or tribulation, we shall bear it side by side.",
+          "My hand rests in yours now; through every turning season ahead, let us keep this vow unbroken."
+        ],
+        "gentle:close:senior": [
+          "After centuries of cultivation I thought my heart had settled into winter stillness—yet here you stand, thawing the frost. I accept your vow as Dao Companion.",
+          "Rare indeed is a soul who can stand beside me in the high winds. I gladly take your hand for the long road still ahead."
         ],
         "courteous:close": [
           "Dao companionship is no fleeting fancy, but a vow to gaze upon the Great Dao together. {vocative_lead}I gladly take your hand for this life.",
-          "{vocative_lead}across the long centuries of cultivation, walking beside you as Dao companions is the greatest grace I could ask.",
-          "{vocative_lead}across ten thousand misty leagues of cultivation, binding our paths as Dao companions fulfils my deepest wish."
+          "{vocative_lead}across the long centuries of cultivation, walking beside you as Dao Companions is the greatest grace I could ask.",
+          "{vocative_lead}across ten thousand misty leagues of cultivation, binding our paths as Dao Companions fulfils my deepest wish."
+        ],
+        "courteous:close:senior": [
+          "Having weathered centuries of rise and ruin, I know a Dao Companion's oath weighs as heavily as mountains. If it is you, I accept with a steady heart.",
+          "I weighed this long before nodding: your bearing is worthy to look upon the Great Dao beside mine. From today, our paths are one."
+        ],
+        "cold:close:senior": [
+          "I have opened my gate to almost no one across these centuries, yet you have never once given me cause to regret it. Dao Companion—I agree.",
+          "Flowery pledges are not my custom. From this day on, your road is my road."
+        ],
+        "haughty:close:senior": [
+          "Across all of Thiên Nguyên, those fit to stand level with me can be counted on one hand—and you have earned that place. Since you asked, I accept.",
+          "Few ever climb high enough to meet my gaze as an equal. You have done so; stand beside me and look out over the clouds."
+        ],
+        "pious:close:senior": [
+          "I have long guarded my heart in stillness, yet a sincere fellow cultivator like you is heaven-sent affinity. I accept this vow in solemn reverence.",
+          "If we steady one another's Dao Heart without falling into mortal obsession, then I gladly receive your pledge."
         ],
         "wild:close": [
-          "No need to ask twice! I chose you long ago—heaven and earth as witness, we are Dao companions from this day!",
+          "No need to ask twice! I chose you long ago—heaven and earth as witness, we are Dao Companions from this day!",
           "Hah! About time you spoke up! From today on, {npc} walks every wild ridge beside you, tribulations be damned!",
           "Hah! Took you long enough to ask! From today on, {npc} and you ride straight through thunder together!"
+        ],
+        "wild:close:senior": [
+          "Hah! Centuries on this road and only now does someone make me want to share the journey! Pour the wine—from today we are Dao Companions!",
+          "If you have the nerve to stand level with me and ask, don't you dare take it back! I accept!"
+        ],
+        "blunt:close:senior": [
+          "No need for speeches. I trust you, and you have the stomach for my temper. Let us bind ourselves as Dao Companions.",
+          "Walking beside one dependable partner beats another century alone. Consider it settled."
+        ],
+        "sly:close:senior": [
+          "After a lifetime of careful ledgers, I suppose I can afford to let you win this bargain. Consider our lifelong contract sealed.",
+          "Few read my mind so cleanly and still step forward. Very well—I accept you as my Dao Companion."
         ]
       },
       "refuse": {
         "generic": [
-          "{vocative_lead}binding oneself as Dao Companions is a lifelong vow; my heart is not yet settled enough to accept.",
-          "{vocative_lead}forgive me—our fate as Dao Companions has not yet arrived."
+          "{vocative_lead}binding oneself as Dao Companion is a lifelong vow, and my heart is not yet settled enough to accept.",
+          "{vocative_lead}forgive me—the affinity of Dao Companions between us has not ripened."
         ],
-        "cold": [
-          "My heart faces only the Great Dao and binds itself to no romance. Please take back those words.",
-          "A Dao companion bond cannot be forced; my heart belongs solely to the Way—do not raise this again."
+        "pious:close": [
+          "I have sworn a vow of pure solitary cultivation and severed romantic ties; I thank you for your sincerity, but I cannot accept.",
+          "When affinity has not settled, forcing a bond only breeds heart-demons for us both. Please treasure our fellowship as it stands."
         ],
-        "haughty:cold": [
-          "Whoever stands beside me as Dao companion must match the summit of the realm. {vocative_lead}you are far too early.",
-          "If you hope to stand beside me as a Dao companion, climb to my horizon first."
+        "pious:close:senior": [
+          "I have kept vows of quiet discipline for decades, eyes fixed solely on the Great Dao. I honor your sincerity, yet we must remain fellow cultivators.",
+          "My cultivation precepts forbid entangling myself in marital ties; please withdraw this request with dignity."
         ],
-        "pious:cold": [
-          "Our affinity is not yet deep enough; forcing it only breeds heart demons for both of us. Please speak of it no more.",
-          "I have sworn a vow of solitary stillness; I respect your sincerity, yet I must decline."
+        "cold:close": [
+          "My heart turns solely toward the Great Dao and binds itself to no romantic tie. Please take back those words.",
+          "A Dao Companion's bond cannot be forced; my mind holds no room for romance, so do not raise this again."
+        ],
+        "cold:close:senior": [
+          "My path has always been a solitary walk through cold mist. I value you as a confidant, but do not cross that line.",
+          "A century of stillness is not traded lightly for affection. Do not speak of Dao companionship again."
+        ],
+        "haughty:close": [
+          "Anyone who stands beside me as Dao Companion must stand level with the realm's finest. You still need more tempering.",
+          "If you wish to stand beside me as Dao Companion, climb to my stretch of sky first."
+        ],
+        "haughty:close:senior": [
+          "I respect your spirit, yet seniority and cultivation still divide us. It is far too early to speak of Dao companionship.",
+          "Standing before me to seek a lifelong vow takes more than earnest words—prove your Dao fruit first."
+        ],
+        "courteous:close": [
+          "I deeply cherish our long friendship, yet Dao companionship weighs on an entire lifetime of cultivation—please allow me to decline.",
+          "What we share is clear as mountain water; remaining trusted confidants is already rare enough without forcing a vow."
+        ],
+        "gentle:close": [
+          "I see how sincere your heart is, and it grieves me that affinity cannot be forced round. I hope we may still meet with warm smiles.",
+          "Do not let this wound you—you remain deeply dear to me, only I cannot step across the threshold of Dao companionship."
+        ],
+        "wild:close": [
+          "Hold on! Drinking and fighting back-to-back I'll never turn down, but tying myself into a lifelong vow? Not a chance!",
+          "Hah, bold of you to ask—but a wild wind isn't mooring at any pier yet. Stay my road-companion instead!"
+        ],
+        "blunt:close": [
+          "Better to speak plainly: I respect you, but I have no mind to take a Dao Companion. Drop it before things grow awkward.",
+          "My cultivation leaves no spare room for vows of the heart. Take it cleanly and move on."
+        ],
+        "sly:close": [
+          "A flattering proposal, truly—pity a lifelong debt of the heart is one contract I never sign lightly. Staying allies serves us both better.",
+          "Clever timing on your part, yet I have no wish to hand my future's leash to anyone just now."
         ]
       }
     },
@@ -10280,6 +11202,62 @@
         "haughty:hostile": [
           "Trying seduction tricks on me? {vocative_lead}you underestimate a cultivator's Dao Heart!",
           "Slick flattery before me only shows how shallow you run. Keep your distance!"
+        ],
+        "pious:neutral": [
+          "A Dao Heart rests on stillness; leave honeyed flattery outside the mountain gate.",
+          "I keep my mind settled on cultivation and care nothing for sweet talk. Please mind propriety."
+        ],
+        "pious:warm": [
+          "I value our fellowship, yet please do not test a cultivator's heart with flirtatious words.",
+          "My mind is fixed upon quiet discipline; do not stir stillness with gilded phrases."
+        ],
+        "pious:friendly": [
+          "Even among close peers, propriety matters. Teasing flattery ill suits one who keeps strict precepts.",
+          "My heart is anchored in the precepts; even friendship will not bend it with sweet talk."
+        ],
+        "pious:close": [
+          "However close we stand, I prize a clear Dao Heart above honeyed words. Please do not jest lightly.",
+          "You know I keep quiet vows—please do not test my Dao Heart with honeyed words."
+        ],
+        "cold:neutral": [
+          "Sweet talk buys nothing with me. State your business plainly.",
+          "You are wasting your breath. Keep your distance."
+        ],
+        "cold:warm": [
+          "Speak plainly and I will listen; spare me the flirtation.",
+          "Keep the sweet talk to yourself; if you have business with me, say it plainly."
+        ],
+        "cold:friendly": [
+          "Drop the honeyed tone—we know each other far too well for tricks like that.",
+          "Still trying flattery on me? Save your breath and get to the point."
+        ],
+        "haughty:neutral": [
+          "Hoping a few clever phrases will soften me? You vastly underestimate my Dao Heart.",
+          "I have heard far better praise than that. Save your breath."
+        ],
+        "haughty:warm": [
+          "Your flattery is polished enough, yet it takes far more than that to turn my head.",
+          "Smooth words indeed—a pity my Dao Heart is not moved by mere flattery."
+        ],
+        "haughty:friendly": [
+          "Know when to stop. I am not led around by a few smooth compliments.",
+          "Do not imagine familiarity lets you sway me with a few smooth lines. Enough."
+        ],
+        "courteous:warm:senior": [
+          "You have a silver tongue, yet remember proper courtesy when addressing a senior.",
+          "Propriety comes first; save such playful banter for peers of your own generation."
+        ],
+        "pious:warm:senior": [
+          "Could a century of pure discipline ripple over a junior's honeyed words? Mind your decorum.",
+          "A junior should temper their cultivation, not test a senior's composure with flowery speech."
+        ],
+        "cold:warm:senior": [
+          "Drop that ingratiating tone. Before me, only cultivation speaks.",
+          "Sweet words buy not an ounce of respect before me. Keep them to yourself."
+        ],
+        "haughty:warm:senior": [
+          "Bold of a junior to try pretty words before me. Mend your manners at once.",
+          "Trying flirtation on a senior? You still have much to learn about decorum."
         ]
       }
     },
@@ -10385,6 +11363,22 @@
         "wild:close": [
           "If cultivating together pushes us farther than a year of solitary meditation, why would I refuse? Let us begin!",
           "Hah! Dual cultivation with an equal like you actually sparks real fire! Sit down before the ambient qi drifts!"
+        ],
+        "gentle:close:senior": [
+          "Your spiritual power has grown steady and pure. Close the quiet chamber, and I shall circulate a full cycle beside you.",
+          "Breath moving in such clean accord is rare across a century of cultivation. Sit—let me guide the first current with you."
+        ],
+        "courteous:close:senior": [
+          "Dual cultivation rests on pure true essence and unblemished trust. Trusting you fully, I gladly share one full cycle.",
+          "With meridians harmonized and Dao Hearts unclouded, I willingly circulate a cycle beside you to deepen our cultivation."
+        ],
+        "cold:close:senior": [
+          "Your true essence is refined enough not to muddy mine. Shut the door—one cycle only.",
+          "Keep your mind still and let no stray thought disturb the meridians. Begin."
+        ],
+        "haughty:close:senior": [
+          "Few can keep pace with my meridian circulation. Since you dared ask, keep your qi sea steady!",
+          "See that your true essence does not falter mid-cycle and embarrass me. Sit down and follow my cadence."
         ]
       },
       "refuse": {
@@ -10392,17 +11386,53 @@
           "Dual cultivation touches one's very foundation; {vocative_lead}I cannot entrust myself to you so lightly.",
           "{vocative_lead}your proposal is far too abrupt—I must decline."
         ],
-        "pious:cold": [
+        "pious:friendly": [
           "My path upholds quiet solitude and borrows no shortcut through dual cultivation. Please keep your dignity.",
           "I walk a solitary path of stillness and never practise dual cultivation."
         ],
-        "cold:hostile": [
-          "You dare propose dual cultivation to me?! Have you grown tired of living?!",
-          "You have nerve proposing dual cultivation to me! Get out of my sight at once!"
+        "pious:close": [
+          "Deep as our trust may be, I still uphold solitary discipline and do not step into dual cultivation. Please understand.",
+          "My path relies on quiet self-tempering; I ask you to respect that boundary."
         ],
-        "haughty:cold": [
+        "pious:warm": [
+          "I walk a path of quiet solitude and do not lean on dual cultivation. Please do not raise it again.",
+          "My cultivation rests on solitary clarity, never dual cultivation. Please say no more of it."
+        ],
+        "haughty:friendly": [
           "Your true essence is far too muddled—do not dream of joining currents with mine.",
           "My meridians do not mingle lightly with just anyone—show some restraint."
+        ],
+        "haughty:close": [
+          "Your true essence is still not refined enough to match my meridian cadence. Temper it further first.",
+          "Do you think my meridians mingle on a whim? Even closeness has its measure."
+        ],
+        "cold:friendly": [
+          "Dual cultivation risks one's foundation; I am not in the habit of entrusting my meridians to others.",
+          "I require solitary meditation today. Do not speak of dual cultivation."
+        ],
+        "cold:close": [
+          "My meridians are not settled for harmonizing tonight. Speak of it another season.",
+          "I prefer to refine my currents alone right now without borrowing from dual cultivation."
+        ],
+        "cold:warm": [
+          "Take that back. My meridians are not shared lightly.",
+          "I have no interest in mingling meridians with anyone. Do not waste your breath."
+        ],
+        "courteous:friendly": [
+          "Dual cultivation demands deep affinity and perfectly matched currents; I cannot accept right now.",
+          "I appreciate the offer, yet I prefer to keep my breath settled in solitary practice awhile longer."
+        ],
+        "courteous:close": [
+          "Not for lack of trust, yet my true essence is still settling from seclusion—I cannot safely circulate with you today.",
+          "Forgive me; this cycle I must close on my own lest our currents cross."
+        ],
+        "gentle:friendly": [
+          "Dual cultivation weighs too heavily on my heart right now—please do not press me.",
+          "I cherish the bond between us, yet my heart is not settled enough for dual cultivation right now."
+        ],
+        "gentle:close": [
+          "My meridians feel a little worn today; let us wait until my qi settles before sharing a cycle.",
+          "My breath feels a touch unsettled today, and I would hate to disturb your meridians—let us wait for a calmer night."
         ]
       }
     },
@@ -10956,7 +11986,9 @@
       "target": "that person",
       "item": "this item",
       "amount": "0",
-      "lesson": "a passage of cultivation insight"
+      "lesson": "a passage of cultivation insight",
+      "spouse": "my Dao Companion",
+      "late_spouse": "my late companion"
     },
     "fallback_empty": {
       "text": "{npc} gives a quiet nod."
@@ -10977,7 +12009,10 @@
       "self": "I"
     },
     "address.dao_lu": {
-      "vocative": "Đạo lữ",
+      "vocative_m": "My husband",
+      "vocative_f": "My wife",
+      "vocative_same": "Beloved",
+      "vocative": "Beloved",
       "you": "you",
       "self": "I"
     },
@@ -19841,6 +20876,836 @@
         "gia_hoi_xuan"
       ],
       "text": "{vocative_lead}in this cultivation world, a vow kept past half a century leaves a cleaner mark than any gilded plaque hung over a sect gate."
+    },
+    {
+      "id": "wfl_299_a3_eclipse_lanterns",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "a3_cr_12_eclipse_lanterns_lit"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [],
+      "tones": [],
+      "text": "{vocative_lead}small towns across the roads still string night-watch lanterns whenever dark clouds gather—folk say the beacons lit during the 1242 eclipse kept panic from breaking the border."
+    },
+    {
+      "id": "wfl_300_a3_ice_sword_vault",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "a3_cr_18_vault_decoded"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "ngao_tuyet",
+        "tam_kiem",
+        "bang_tam"
+      ],
+      "region_ids": [
+        7,
+        9
+      ],
+      "tones": [],
+      "text": "{vocative_lead}since the 1312 Ice-Sword Vault array was decoded, northern sword cultivators passing {place} keep their blades tightly sheathed lest they stir the ancient sword-intent."
+    },
+    {
+      "id": "wfl_301_a3_demonic_front_held",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "a3_cr_19_demonic_front_held"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "phuong_minh",
+        "thien_xu",
+        "lac_ha"
+      ],
+      "region_ids": [
+        15,
+        16,
+        20
+      ],
+      "tones": [],
+      "text": "{vocative_lead}the 1325 Demonic Tide pass held only because defenders refused to yield when the sky went dark—herb caravans crossing the ridge still speak of it with gratitude."
+    },
+    {
+      "id": "wfl_302_a5_phantom_market_escaped",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "a5_04_phantom_market_escaped"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [
+        5,
+        8,
+        12
+      ],
+      "tones": [],
+      "text": "{vocative_lead}down by the willow-hung landing of the ten-night fog market, phantom brokers no longer dare bar the exits—word spreads that someone broke their ambush clean and escaped.",
+      "exclude_cast_keys": [
+        "tong_hong_tu"
+      ]
+    },
+    {
+      "id": "wfl_303_ens_eclipse_shattered",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "ens_eclipse_shattered"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "thien_xu",
+        "cung_tinh"
+      ],
+      "region_ids": [
+        14,
+        15
+      ],
+      "tones": [],
+      "text": "{vocative_lead}the outer altar ring split cleanly in two, yet the night sky cleared sharper than glass; star-watchers whisper that fracture severed a peril festering for centuries.",
+      "exclude_cast_keys": [
+        "ve_tinh_han"
+      ]
+    },
+    {
+      "id": "wfl_304_ens_southern_storm_salvaged",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "ens_southern_storm_salvaged"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "thuy_vi",
+        "lac_ha"
+      ],
+      "region_ids": [
+        2,
+        3,
+        10
+      ],
+      "tones": [],
+      "text": "{vocative_lead}in every harbour tavern along the southern coast, sailors still murmur over the Nascent Soul coffer salvaged from the storm—its old sea-charts have opened forgotten lanes."
+    },
+    {
+      "id": "wfl_305_ens_starfall_vault_shared",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "ens_starfall_vault_shared"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "van_khoi",
+        "thien_xu",
+        "thoi_tinh"
+      ],
+      "region_ids": [
+        14,
+        15
+      ],
+      "tones": [],
+      "text": "{vocative_lead}the ley-line rubbings and star-iron ingots from the Starfall Vault were shared openly among the halls; rarely does an ancient vault open without blood staining its stone.",
+      "exclude_cast_keys": [
+        "chu_xich_thiet"
+      ]
+    },
+    {
+      "id": "wfl_306_ens_starfall_vault_claimed",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "ens_starfall_vault_claimed"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [
+        14,
+        15
+      ],
+      "tones": [],
+      "text": "{vocative_lead}since the night the Starfall Vault's core seal was seized outright, relic brokers in {place} keep their voices low—everyone guesses its holder is no ordinary wanderer."
+    },
+    {
+      "id": "wfl_307_ens_autumn_banquet_harmony",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "ens_autumn_banquet_harmony"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "bang_tam",
+        "phuong_minh",
+        "thien_xu"
+      ],
+      "region_ids": [],
+      "tones": [],
+      "text": "{vocative_lead}refined circles still recall that autumn moon when four lanterns—phoenix crimson, snow white, starlight blue, and osmanthus rose—drifted in unbroken harmony across the lake.",
+      "exclude_cast_keys": [
+        "tan_tuyet_cam"
+      ]
+    },
+    {
+      "id": "wfl_308_ens_century_promise_sealed",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "ens_century_promise_sealed"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [],
+      "tones": [],
+      "text": "{vocative_lead}the Century Promise stele—carving great sects, minor halls, and free lantern-keepers on one equal line—still halts travelers in quiet respect.",
+      "exclude_cast_keys": [
+        "to_cam_loan",
+        "bach_ngung_lo"
+      ]
+    },
+    {
+      "id": "wfl_309_a8h_miasma_exposed",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "ov_a8h_miasma_exposed"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [
+        6,
+        11,
+        18
+      ],
+      "tones": [],
+      "text": "{vocative_lead}once the rotting array fissure at Chiết Kích Plain was laid bare, patrols around Vô Định City finally replaced the old foundation stones before grey miasma could seep inside."
+    },
+    {
+      "id": "wfl_310_a8h_lacha_freed",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "ov_a8h_lacha_freed"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "lac_ha",
+        "thien_bao"
+      ],
+      "region_ids": [
+        5,
+        13,
+        14
+      ],
+      "tones": [],
+      "text": "{vocative_lead}freeing those thirty Lạc Hà contracts right inside the auction hall shook every merchant cultivator—no house dares use dusty debt-slips to strangle a neighbour's vein now.",
+      "exclude_cast_keys": [
+        "tram_tich_duong"
+      ]
+    },
+    {
+      "id": "wfl_311_a8h_ascend_gate_drawn",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "ov_a8h_ascend_gate_drawn"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [],
+      "tones": [],
+      "text": "{vocative_lead}coastal folk still speak in awe of the afternoon the clouds above Thính Đào Eye parted in a bright seam—half the continent thought a Deity Transformation sovereign had drawn down the ascension gate."
+    },
+    {
+      "id": "wfl_312_a8h_stay_as_anchor",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "ov_a8h_stay_as_anchor"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [],
+      "tones": [],
+      "text": "{vocative_lead}word travels that a supreme cultivator closed the ascension seam above Thính Đào Eye to remain as an anchor for Thiên Nguyên's veins—cultivators everywhere sleep steadier for it."
+    },
+    {
+      "id": "wfl_313_a8o_vein_sheltered",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "ov_a8o_vein_sheltered"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [
+        6
+      ],
+      "tones": [],
+      "text": "{vocative_lead}the snow-dusted paths of Dao Quang Ridge stay strangely peaceful lately; poor rogue cultivators still gather quiet wisps of qi from the slate seam without patrols driving them off."
+    },
+    {
+      "id": "wfl_314_a8o_sect_restituted",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "ov_a8o_sect_restituted"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "thien_xu",
+        "lac_ha",
+        "phuong_minh"
+      ],
+      "region_ids": [
+        14,
+        15
+      ],
+      "tones": [],
+      "text": "{vocative_lead}after the Thạch Quyền Peak tribunal proved the three-point tilt on the solstice weight, years of shorted tribute were finally restored in full to the rightful vaults."
+    },
+    {
+      "id": "wfl_315_a8w_chan_gia_both_burned",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "ov_a8w_chan_gia_both_burned"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "le_hoa"
+      ],
+      "region_ids": [
+        1,
+        7,
+        12
+      ],
+      "tones": [],
+      "text": "{vocative_lead}the dye-kiln has cooled and Lê Hoa Abbey's ferry oars beat again at dawn—both the old 1150 journal and the new settlement burned clean so the living might lay the grudge to rest."
+    },
+    {
+      "id": "wfl_316_a8w_nghi_buried_803",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "ov_a8w_nghi_buried_803"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "thien_xu"
+      ],
+      "region_ids": [
+        14,
+        15
+      ],
+      "tones": [],
+      "text": "{vocative_lead}inside the stone pavilion at Tinh Tủy Vein, the buried 803 dossier was finally sealed before winter war-drums sounded—sparing the whole region a senseless purge."
+    },
+    {
+      "id": "wfl_317_a8w_omen_borne_self",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "ov_a8w_omen_borne_self"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "cung_tinh",
+        "thuy_vi"
+      ],
+      "region_ids": [
+        3,
+        10,
+        12
+      ],
+      "tones": [],
+      "text": "{vocative_lead}on that moonless night at Triều Âm City's seawall, the spring tide crest passed calm as glass—dyke watchmen swear a high cultivator shouldered the ill omen alone."
+    },
+    {
+      "id": "wfl_318_cross_flame_sunset_accord",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "ov_her_cross_flame_sunset_accord"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "phuong_minh",
+        "lac_ha"
+      ],
+      "region_ids": [
+        13,
+        16,
+        20
+      ],
+      "tones": [],
+      "text": "{vocative_lead}since that cup of sunset peach-wine shared between Phượng Minh and Lạc Hà on the smoke-stained steps, disciples of both great sects trade far fewer barbs in the market.",
+      "exclude_cast_keys": [
+        "tieu_lac_anh",
+        "to_cam_loan"
+      ]
+    },
+    {
+      "id": "wfl_319_cross_star_rain_candor",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "ov_her_cross_star_rain_candor"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "thien_xu",
+        "thinh_vu"
+      ],
+      "region_ids": [
+        14,
+        18,
+        19
+      ],
+      "tones": [],
+      "text": "{vocative_lead}that candid morning after the rain left even Thiên Xu stewards eyeing Thính Vũ guests with less suspicion—plain truth cleared more fog than a hundred sealed reports.",
+      "exclude_cast_keys": [
+        "doan_ngoc_hanh",
+        "ve_tinh_han"
+      ]
+    },
+    {
+      "id": "wfl_320_arc_phoenix_ruin_harmonized",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "arc_phoenix_ruin_harmonized"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "phuong_minh"
+      ],
+      "region_ids": [
+        16,
+        20
+      ],
+      "tones": [],
+      "text": "{vocative_lead}ever since the Phoenix-Ash Ruin at Chúc Dung Mouth opened in serene Shao-music cadence, southern fire-veins have steadied—pill furnaces across neighbouring towns barely misfire anymore."
+    },
+    {
+      "id": "wfl_321_arc_tan_tu_2_stormy",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "arc_tan_tu_2_stormy"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [],
+      "tones": [],
+      "text": "{vocative_lead}young disciples still talk breathless about the Second Ten-Directions Tournament when thunder tides cracked the stone arena—everyone who stood on that stage made a fierce name."
+    },
+    {
+      "id": "wfl_322_arc_western_stele_harmonized",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "arc_western_stele_harmonized"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "lac_ha",
+        "thinh_vu"
+      ],
+      "region_ids": [
+        13,
+        18,
+        19
+      ],
+      "tones": [],
+      "text": "{vocative_lead}since the Western Sword-Rain Stele rang in harmony between Lạc Hà and Thính Vũ, southwestern trade roads have run remarkably smooth without weekly pass-blockades."
+    },
+    {
+      "id": "wfl_323_arc_western_stele_contested",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "arc_western_stele_contested"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "lac_ha",
+        "thinh_vu"
+      ],
+      "region_ids": [
+        13,
+        18,
+        19
+      ],
+      "tones": [],
+      "text": "{vocative_lead}since sword-intent clashed beneath the Western Sword-Rain Stele, tavern patrons clear out fast whenever Lạc Hà and Thính Vũ disciples sit at neighbouring tables."
+    },
+    {
+      "id": "wfl_324_arc_tung_dao_vein_healed",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "arc_tung_dao_vein_healed"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "tung_dao",
+        "thuy_vi"
+      ],
+      "region_ids": [
+        3,
+        4
+      ],
+      "tones": [],
+      "text": "{vocative_lead}the eastern spring-bloom revived Tùng Đào's ancient vein—pine needles gleam deep jade across the hills, and freshly gathered herbs carry richer spiritual qi."
+    },
+    {
+      "id": "wfl_325_arc_eclipse_compact_held",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "arc_eclipse_compact_held"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "thien_xu"
+      ],
+      "region_ids": [
+        14,
+        15
+      ],
+      "tones": [],
+      "text": "{vocative_lead}when the 1242 eclipse swallowed the sky pitch-black, Bắc Thần Hall held the compact beacon firm and kept the central plains from sliding into panic.",
+      "exclude_cast_keys": [
+        "tham_chieu_anh"
+      ]
+    },
+    {
+      "id": "wfl_326_arc_cloud_atlas_adopted",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "arc_cloud_atlas_adopted"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [],
+      "tones": [],
+      "text": "{vocative_lead}since the Eight-Directions Cloud Atlas from the Third Tournament spread across the markets, even newly wandered rogue cultivators travel two regions farther without losing the trail."
+    },
+    {
+      "id": "wfl_327_bnl_living_rime_covenant",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "bnl_living_rime_covenant"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "bang_tam"
+      ],
+      "region_ids": [
+        7,
+        9
+      ],
+      "tones": [],
+      "text": "{vocative_lead}since Bạch Ngưng Lộ ascended to Nascent Soul and sealed the Living Rime Covenant atop Ice-Cliff Peak, the northern frost has lost its killing edge while life-force thrives beneath the snow.",
+      "exclude_cast_keys": [
+        "bach_ngung_lo"
+      ]
+    },
+    {
+      "id": "wfl_328_bnl_pure_ice_sovereign",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "bnl_pure_ice_sovereign"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "bang_tam"
+      ],
+      "region_ids": [
+        7,
+        9
+      ],
+      "tones": [],
+      "text": "{vocative_lead}ever since Bạch Ngưng Lộ claimed Nascent Soul mastery alone atop Ice-Cliff Peak, the chill across Ngọc Hồ Mountain has grown so stern that even great-sect envoys lower their voices.",
+      "exclude_cast_keys": [
+        "bach_ngung_lo"
+      ]
+    },
+    {
+      "id": "wfl_329_tca_eclipse_arbiter",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "tca_eclipse_arbiter"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "thien_xu"
+      ],
+      "region_ids": [
+        14,
+        15
+      ],
+      "tones": [],
+      "text": "{vocative_lead}Thẩm Chiếu Ảnh's Nascent Soul ascension drew sovereigns from all ten quarters; whenever two sects clash today, both sides first ask whether Bắc Thần Hall will arbitrate.",
+      "exclude_cast_keys": [
+        "tham_chieu_anh"
+      ]
+    },
+    {
+      "id": "wfl_330_phen_rogue_academy_endowed",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "phen_07_rogue_academy_endowed"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [],
+      "tones": [],
+      "text": "{vocative_lead}with the Nameless Rogue Academy opening its scripture hall, even penniless wanderers can study clean Foundation Establishment primers instead of piecing together torn scraps."
+    },
+    {
+      "id": "wfl_331_phen_alchemy_triumphed",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "phen_08_alchemy_triumphed"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [],
+      "tones": [],
+      "text": "{vocative_lead}after the Nine-Provinces Alchemy Olympiad shared its improved furnace vents, mid-tier pill prices dipped across the markets—giving ordinary cultivators real breathing room."
+    },
+    {
+      "id": "wfl_332_phen_night_market_smuggled",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "phen_09_night_market_smuggled"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [],
+      "tones": [],
+      "text": "{vocative_lead}since contraband flooded out of the Phantom Night Market, curios in {place}'s back alleys have shot up in price—inspect every piece twice lest it carry a stolen sect mark."
+    },
+    {
+      "id": "wfl_333_phen_dao_debate_synthesized",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "phen_14_dao_debate_synthesized"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [],
+      "tones": [],
+      "text": "{vocative_lead}following the Grand Dao Synthesis Debate among the seven great sects, disciples meeting near {place} trade cultivation insights openly instead of guarding every breath like a state secret."
+    },
+    {
+      "id": "wfl_334_phen_century_lanterns_unified",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "phen_16_century_lanterns_unified"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [],
+      "tones": [],
+      "text": "{vocative_lead}on the night of the Century Lanterns, one unbroken ribbon of light spanned all ten directions—for all a century's storms, folk still remember that not a single blade was drawn beneath that sky."
     }
   ],
   "bond_lines": [
@@ -19893,7 +21758,7 @@
       "results": [
         "accept"
       ],
-      "text": "{vocative_lead}for years {target} kept company only with her frost-zither on the snow pass; seeing her keep a warm cup of tea for you gladdens all of Băng Tâm Pavilion."
+      "text": "{vocative_lead}Băng Tâm Pavilion builds its foundation on a still, unclouded heart; the elders have not forbidden {target}'s vow with you, yet all watch in quiet unease lest attachment crack her Ice Heart. Do not let her composure be in vain."
     },
     {
       "id": "bl_04_bach_ngung_lo_dao_lu",
@@ -19910,7 +21775,7 @@
       "results": [
         "accept"
       ],
-      "text": "{vocative_lead}as {target}'s Dao Companion, you must be well used to Hàn Giao Chử's frost by now. Just do not let her stay out carving lake-ice formations alone all night."
+      "text": "{vocative_lead}the frost around Hàn Giao Chử turns erratic whenever the heart wavers; since {target} bound herself to you, we have watched the rime over her array terrace tremble. If your vow is true, guard her Ice Heart rather than clouding it."
     },
     {
       "id": "bl_05_trieu_xich_ha_dao_lu",
@@ -26427,6 +28292,174 @@
       "requires_flags": [],
       "forbidden_flags": [],
       "text": "fire-silk carrier Tang Tục Lạc made four brisk runs between Chức Hà Các and the Nest this month, sparking rumours he is launching an independent silk route free of palace quotas"
+    },
+    {
+      "id": "rr_241_r19_hong_dau_trellis",
+      "region_id": 19,
+      "sect_key": "hong_dau",
+      "place_cid": 0,
+      "story_id": "",
+      "requires_flags": [
+        "mid_hong_dau_trellis_probed"
+      ],
+      "forbidden_flags": [],
+      "text": "travelers passing the banana groves near Hồng Đậu Manor say the grey-robed gardeners no longer offer strangers warm red-bean tea dusted with violet pollen"
+    },
+    {
+      "id": "rr_242_r08_da_quang_cup",
+      "region_id": 8,
+      "sect_key": "da_quang",
+      "place_cid": 0,
+      "story_id": "",
+      "requires_flags": [
+        "mid_da_quang_cup_oath"
+      ],
+      "forbidden_flags": [],
+      "text": "caravans crossing Cô Yên Desert's sand slopes report that Dạ Quang Sect's blood-blade riders have backed off waving their green-lit stone cups to extort escort tolls"
+    },
+    {
+      "id": "rr_243_r19_thu_phan_slip",
+      "region_id": 19,
+      "sect_key": "thu_phan",
+      "place_cid": 0,
+      "story_id": "",
+      "requires_flags": [
+        "mid_thu_phan_slip_read"
+      ],
+      "forbidden_flags": [],
+      "text": "in the bamboo grove around Thu Phần Pavilion's old barrows, the wooden poetry slips that clacked all night have fallen quiet since someone read the buried verse in full"
+    },
+    {
+      "id": "rr_244_r07_chuc_long_bell",
+      "region_id": 7,
+      "sect_key": "le_hoa",
+      "place_cid": 0,
+      "story_id": "",
+      "requires_flags": [
+        "mid_chuc_long_tremor_noted"
+      ],
+      "forbidden_flags": [],
+      "text": "beneath Lê Hoa Peak the thunder-ice bronze bell tolled low enough to shake snow from every bough, prompting the nuns to double watch against tremors under Chúc Long Mountain"
+    },
+    {
+      "id": "rr_245_r14_cung_tinh_omen",
+      "region_id": 14,
+      "sect_key": "cung_tinh",
+      "place_cid": 0,
+      "story_id": "",
+      "requires_flags": [
+        "mid_cung_tinh_star_omen"
+      ],
+      "forbidden_flags": [],
+      "text": "Củng Tinh Abbey's moss-green armillary sphere chimed three times under a clear night sky while the Dipper's reflection on Tinh Lạc Lake tilted slightly south"
+    },
+    {
+      "id": "rr_246_r14_continental_crisis",
+      "region_id": 14,
+      "sect_key": "",
+      "place_cid": 0,
+      "story_id": "",
+      "requires_flags": [
+        "mid_continental_crisis_rumors"
+      ],
+      "forbidden_flags": [],
+      "text": "merchants from all four quarters whisper in the grand market that both Chúc Long Mountain and Tinh Tủy Vein have doubled their garrisons ahead of coming upheaval"
+    },
+    {
+      "id": "rr_247_r03_eastern_beast_sanctuary",
+      "region_id": 3,
+      "sect_key": "thuy_vi",
+      "place_cid": 0,
+      "story_id": "",
+      "requires_flags": [
+        "arc_eastern_beast_sanctuary"
+      ],
+      "forbidden_flags": [],
+      "text": "since the century-bloom opened across the eastern spirit veins, herds of spirit beasts have gathered peacefully along Thanh Loan Ridge without raiding a single border hamlet"
+    },
+    {
+      "id": "rr_248_r03_beast_pilgrimage_escorted",
+      "region_id": 3,
+      "sect_key": "thuy_vi",
+      "place_cid": 0,
+      "story_id": "",
+      "requires_flags": [
+        "phen_01_beast_pilgrimage_escorted"
+      ],
+      "forbidden_flags": [],
+      "text": "since the Ten-Thousand-Beasts Pilgrimage was escorted safely back to the deep woods, hunters across Thanh Loan Ridge honour a truce against laying snares along the spring migration trails"
+    },
+    {
+      "id": "rr_249_r02_star_iron_shared",
+      "region_id": 2,
+      "sect_key": "thuy_vi",
+      "place_cid": 0,
+      "story_id": "",
+      "requires_flags": [
+        "phen_02_star_iron_shower_shared"
+      ],
+      "forbidden_flags": [],
+      "text": "the star-iron vein that fell along Tuyết Hỏa Cape was apportioned fairly among local forges, easing fine sword-blank prices across the northern coast"
+    },
+    {
+      "id": "rr_250_r11_sword_mound_harmonized",
+      "region_id": 11,
+      "sect_key": "tam_kiem",
+      "place_cid": 0,
+      "story_id": "",
+      "requires_flags": [
+        "phen_03_sword_mound_harmonized"
+      ],
+      "forbidden_flags": [],
+      "text": "after the Nine-Heavens Sword Resonance harmonized beneath the ancient mound, newly uncovered stone sword-manuals are drawing blade cultivators from across Trường Thiên Plain"
+    },
+    {
+      "id": "rr_251_r20_crimson_lotus_tempered",
+      "region_id": 20,
+      "sect_key": "phuong_minh",
+      "place_cid": 0,
+      "story_id": "",
+      "requires_flags": [
+        "phen_04_crimson_lotus_tempered"
+      ],
+      "forbidden_flags": [],
+      "text": "the Crimson Lotus Karma-Fire tide in Đan Huyệt Châu was tempered in time by water arrays, thinning the red miasma enough for fire-herb crews to work the southern slopes again"
+    },
+    {
+      "id": "rr_252_r13_apothecary_chartered",
+      "region_id": 13,
+      "sect_key": "lac_ha",
+      "place_cid": 0,
+      "story_id": "",
+      "requires_flags": [
+        "phen_06_apothecary_chartered"
+      ],
+      "forbidden_flags": [],
+      "text": "thanks to the North-South Apothecary Charter, small towns along Ngư Ca River now stock miasma remedies year-round without fear of hoarders cornering the supply"
+    },
+    {
+      "id": "rr_253_r09_twin_mines_collapsed",
+      "region_id": 9,
+      "sect_key": "bang_tam",
+      "place_cid": 0,
+      "story_id": "",
+      "requires_flags": [
+        "phen_10_twin_mines_collapsed"
+      ],
+      "forbidden_flags": [],
+      "text": "the northern jade-shaft collapse during the Twin Spirit-Mines Reversal has pushed major trading houses to shift their capital toward newly opened southern pits"
+    },
+    {
+      "id": "rr_254_r10_mirage_island_charted",
+      "region_id": 10,
+      "sect_key": "",
+      "place_cid": 0,
+      "story_id": "",
+      "requires_flags": [
+        "phen_13_mirage_island_charted"
+      ],
+      "forbidden_flags": [],
+      "text": "copies of the newly charted sixty-year Mirror-Mirage Island sea-map are passing hand to hand across Cô Vụ Island's piers, stirring crews to outfit fresh expeditions"
     }
   ]
 }

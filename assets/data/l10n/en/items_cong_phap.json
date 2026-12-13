@@ -5,7 +5,8 @@
   "records": {
     "afterimage-sword-canon": {
       "name": "Afterimage Sword Canon (Tàn Ảnh Kiếm Kinh)",
-      "lore": "Wandering blades who pass this canon through border taverns test each other before a single candle. Passing the hand while the wall-shadow lags half a beat proves the cadence has landed."
+      "lore": "Born from Lạc Anh Phái's twin-sword inheritance before the Year 610 schism tore the school apart over Phi Hồng and Tàn Hồng. Its wrist-meridian rhythm leaves a lagging blade-shadow behind every cut, striking twice from one breath.",
+      "provenance": "Lost Manual · Lạc Anh Phái (Ruins #222)"
     },
     "am_anh_bi_thuat": {
       "name": "Ám Ảnh Bí Thuật",
@@ -25,7 +26,8 @@
     },
     "army-breaker-spear": {
       "name": "Army-Breaker Spear (Phá Quân Thương Quyết)",
-      "lore": "Seized into Thiên Xu Tông's vaults after Phá Quân Môn was crushed at Dao Quang Lĩnh in Year 874. Dao Quang Hall leaves the dried stains on its leather cover as a quiet warning to restless vassals."
+      "lore": "The battlefield spear scripture of Phá Quân Môn, whose iron banners once broke three coalitions before the gate itself shattered. Every breath hammers metallic intent down the spine and into the shaft, refusing to yield a single pace.",
+      "provenance": "Lost Manual · Phá Quân Môn (Ruins #218)"
     },
     "ashen-phoenix-canon": {
       "name": "Ashen Phoenix Canon (Hôi Phượng Điển)",
@@ -33,11 +35,13 @@
     },
     "asking-blade-canon": {
       "name": "Asking the Blade Canon (Vấn Phong Kiếm Kinh)",
-      "lore": "Tiêu Vấn Phong drafted this sword book in Year 1162 straight after Lê Hoa Am shut its gate on him. Its terse marginalia strike out the hermitage's high-wrist salute, keeping only a blunt opening challenge."
+      "lore": "The austere sword-brotherhood scripture of Tầm Kiếm Đường on Ngọc Hồ Sơn, where disciples spend years listening to whetstones before earning a blade. Pure metal-qi strips away ornament until each stroke asks a single question of the foe's guard.",
+      "provenance": "Signature Manual · Tầm Kiếm Đường"
     },
     "autumn-grave-canon": {
       "name": "Canon of the Autumn Graves (Thu Phần Kinh)",
-      "lore": "Lý Hận Bích fixed this master text at Thu Phần Các in Year 960 among Lôi Trạch Thành's graves, requiring inner disciples to copy it on dew-damp yellow paper before entering the bamboo grove."
+      "lore": "The grim yin-shadow scripture of Thu Phần Các in the misty hollows of Kinh Trập Sơn, copied on burial-paper slips. It draws chill autumn death-qi into the meridians, withering a living foe's vigor with every lingering curse.",
+      "provenance": "Signature Manual · Thu Phần Các"
     },
     "bark-and-timber-breath": {
       "name": "Bark-and-Timber Breath (Mộc Thạch Phụ Trọng Công)",
@@ -53,7 +57,8 @@
     },
     "black-ice-method": {
       "name": "Black Ice Method (Hắc Băng Quyết)",
-      "lore": "Orthodox frost houses struck this method from their shelves after two branches fell out over its dark-chill glosses. Only illicitly etched slate tablets still change hands along the frozen coast."
+      "lore": "The winter-river lineage art of Hàn Giang Môn, lost when Băng Tâm Các swept the frozen coast in Year 498. Rather than gleaming white frost, it sinks qi into sunless river-bottom ice that cracks steel on contact.",
+      "provenance": "Lost Manual · Hàn Giang Môn (Ruins #216)"
     },
     "black-toad-venom-manual": {
       "name": "Black Toad Venom Scripture (Ô Thiềm Độc Kinh)",
@@ -77,7 +82,8 @@
     },
     "bowing-stars-canon": {
       "name": "Bowing Stars Canon (Củng Tinh Kinh)",
-      "lore": "Củng Tinh Quán fixed this text in Year 150 and bound in four star-chart stanzas in Year 650 upon absorbing Khuy Thiên Các's star-readers. Its spine still shows two distinct thread colors."
+      "lore": "The celestial abbey canon of Củng Tinh Quán on Thiên Tuyền Nguyên, written to mirror the Dipper's nightly turning. Cultivators pace their breathing to starlight azimuths, aligning spiritual qi with heaven's slow geometry.",
+      "provenance": "Signature Manual · Củng Tinh Quán"
     },
     "bronze-sounding-canon": {
       "name": "Bronze Sounding Canon (Thính Kim Khấu Điển)",
@@ -97,31 +103,38 @@
     },
     "buried-vault-coin-canon": {
       "name": "Buried Vault Coin Canon (Mai Khố Tiền Kinh)",
-      "lore": "Locked inside a western merchant vault, this bronze-bound canon opens only at year-end tally. Margin notes warn that anyone greedy for quick interest never clears the third chapter."
+      "lore": "A gilded-brass manual salvaged from the collapsed cellars of Kim Cốc Viên, where merchant-cultivators once weighed qi like bullion. It treats the meridians as a sealed treasury—storing earth-metal essence in silence and spending it all in one decisive strike.",
+      "provenance": "Lost Manual · Kim Cốc Viên (Ruins #219)"
     },
     "burning-feather-body-canon": {
       "name": "Burning Feather Body Canon (Phần Vũ Thể Kinh)",
-      "lore": "In Year 1020, Hùng Phần Vũ raised Phần Vũ Đường over fallen Xích Thành Môn's vents and pieced this body canon from half-vitrified wall carvings left inside the caves."
+      "lore": "Phần Vũ Đường's fiery body-tempering manual on Đan Huyệt Châu, practiced above steaming sulphur fissures. It roasts surface impurities out of skin and marrow until the cultivator's bare fists carry the weight of red-hot slag.",
+      "provenance": "Signature Manual · Phần Vũ Đường"
     },
     "calm-wind-staff-canon": {
       "name": "Staff Canon of the Calmed Wind and Waves (Định Phong Trượng Kinh)",
-      "lore": "Xuyên Lâm Môn elders test applicants on a swaying monsoon rope-bridge. Holding a bamboo staff dead level across the shoulders earns leave to open the volume."
+      "lore": "The road-warden's staff scripture of Xuyên Lâm Môn, born on rain-slick forest trails of Kinh Trập Sơn. Its element-free cadence plants weight through heel and staff-butt so ambushes slide harmlessly past like wind off oiled straw.",
+      "provenance": "Signature Manual · Xuyên Lâm Môn"
     },
     "canglang-body-canon": {
       "name": "Canglang Washing Body Canon (Thương Lãng Trạc Thể Kinh)",
-      "lore": "Born in Year 830 from frost-coast whaleboat crews bracing against slick gunwales at Trạc Anh Đài. Novices still drill its stances barefoot on blubber-greased planks before ever stepping into the surf."
+      "lore": "Trạc Anh Đài's uncompromising body-tempering canon from Hàn Sương Châu, teaching that murky water washes feet while clear water washes ribbons. Element-free discipline hardens flesh through cold river immersion until toxins and curses find no purchase.",
+      "provenance": "Signature Manual · Trạc Anh Đài"
     },
     "canon-of-longing": {
       "name": "Canon of Longing (Tương Tư Kinh)",
-      "lore": "Hồng Đậu Trang inks this canon in red-bean sap and pine soot on thin silk sheets cured behind Tiêu Âm Mạch. In damp air the pages give off a cloying sweetness that makes outsiders dizzy."
+      "lore": "Hồng Đậu Trang's notorious heart-snare scripture, perfected under Nghê Hồng Đậu's crimson eaves in Tiêu Vũ Lâm. It threads alluring fire and wood qi along the pulse, entangling a foe's composure until hesitation becomes fatal.",
+      "provenance": "Signature Manual · Hồng Đậu Trang"
     },
     "canopy-bell-canon": {
       "name": "Canon of the Bells in the Canopy (Lâm Linh Kinh)",
-      "lore": "Vũ Linh Đường compiled this canon in Year 930 while stringing its rain-bell warning network across dark ridges. Opening chapters still keep the three-tap alarm once used for forest raiders."
+      "lore": "Vũ Linh Đường's rain-bell scripture from the wet timberlands of Tiêu Vũ Lâm, where bronze bells hang in every cedar crown. Wood-qi pulses through the lungs like tolling chimes, carrying clear spirit-resonance through thick mist.",
+      "provenance": "Signature Manual · Vũ Linh Đường"
     },
     "canopy-furnace-canon": {
       "name": "Canopy Furnace Canon (Hoa Cái Lô Kinh)",
-      "lore": "Alchemists at Hoa Cái Đường working in brimstone badlands see their fingernails turn pale amber after five years. In trade, their hands never tremble lifting hot crucibles."
+      "lore": "Hoa Cái Đường's high-plateau alchemy scripture on Thiên Tuyền Nguyên, shaped under star-canopy observatories. Dense earth-qi domes over the cauldron-meridian like an imperial canopy, trapping volatile spirit-vapour inside every pill.",
+      "provenance": "Signature Manual · Hoa Cái Đường"
     },
     "censer-smoke-manual": {
       "name": "Censer Smoke Manual (Lô Yên Quyết)",
@@ -153,7 +166,8 @@
     },
     "cloud-herd-body-canon": {
       "name": "Cloud-Herding Body Canon (Mục Vân Thể Kinh)",
-      "lore": "After Mục Vân Trang lost its war-horses on Chiết Kích Nguyên in Year 803, elders reworked this body canon so riders left on foot could still cross the open plain."
+      "lore": "Mục Vân Trang's open-steppe body scripture, forged by riders who shepherd spirit-beasts across Trường Thiên Nguyên. Without relying on elemental roots, it packs wind-toughened stamina into bone and sinew for days in the saddle.",
+      "provenance": "Signature Manual · Mục Vân Trang"
     },
     "cloud-mother-seal": {
       "name": "Cloud Mother Seal (Vân Mẫu Ấn)",
@@ -165,7 +179,8 @@
     },
     "contract-sword-canon": {
       "name": "Contract Sword Canon (Khế Kiếm Kinh)",
-      "lore": "Phất Y Cốc makes every hired sword copy the opening contract oath before drawing the manual. Breaking a commission midway strikes the offender's name from every hall roll."
+      "lore": "The terse escort-sword scripture of Phất Y Cốc, where a blade is drawn only once the terms are settled. It trims wasted flourishing from every meridian cycle, packing an entire duel's worth of edge into three clean cuts.",
+      "provenance": "Signature Manual · Phất Y Cốc"
     },
     "copper-mountain-bell-canon": {
       "name": "Copper Mountain Bell Canon (Đồng Sơn Tàn Chung Kinh)",
@@ -221,7 +236,8 @@
     },
     "duckweed-drift-primer": {
       "name": "Duckweed Drift Primer (Phù Bình Quyết)",
-      "lore": "Bình Thủy Môn instructors float novices face-up in calm harbor water. Anyone whose breath breaks before the swell carries them ten feet starts over from line one."
+      "lore": "The wandering ferryman's scripture of Bình Thủy Môn on Cô Vụ Đảo, favoring survival over pride. Its shallow, nimble circulation rides whatever spirit-current surrounds the cultivator, leaving no wake for pursuers to trace.",
+      "provenance": "Signature Manual · Bình Thủy Môn"
     },
     "dusk-gathering-primer": {
       "name": "Dusk Gathering Primer (Vãn Thái Quyết)",
@@ -229,11 +245,13 @@
     },
     "emerald-haze-canon": {
       "name": "Emerald Haze True Canon (Thúy Vi Chân Kinh)",
-      "lore": "Held in the main hall since Phùng Yên Hà founded Thúy Vi Tông on Thanh Loan Lĩnh in Year 500. Every newly installed elder writes a pledge beneath the final leaf to tend Thanh Lô."
+      "lore": "Thúy Vi Tông's sovereign wood-cultivation scripture, born in the damp emerald ridges of its ancestral peaks. Each breath draws living vapour from leaf and soil, knitting torn meridians faster than battle can fray them.",
+      "provenance": "Signature Manual · Thúy Vi Tông"
     },
     "empty-mountain-sutra": {
       "name": "Empty Mountain Sutra (Không Sơn Kinh)",
-      "lore": "Không Sơn Viện handed this canon whole to Thúy Vi Tông in Year 500 before closing its hill gate for good. Two elder branches still argue whether its closing stanzas suit hillside stillness or the pill furnace."
+      "lore": "The prized stone-echo scripture of Không Sơn Viện, carved into cliff niches before the academy vanished in silence. It empties the lung meridians until mountain qi rushes in to fill the hollow like rain striking bare slate.",
+      "provenance": "Lost Manual · Không Sơn Viện (Ruins #213)"
     },
     "evening-dust-primer": {
       "name": "Evening Dust Primer (Mộ Trần Quyết)",
@@ -245,7 +263,8 @@
     },
     "evening-haze-furnace": {
       "name": "Evening Haze Furnace Art (Yên Quang Lô Pháp)",
-      "lore": "Since Year 1065, Yên Quang Các lends this furnace rite only to disciples who have harvested thirty catties of dusk steppe herbs, copying it under a steward's eye."
+      "lore": "Yên Quang Các's dusk-alchemy scripture from Ngư Ca Xuyên, practiced when river haze turns violet at sundown. Wood-and-earth qi simmers low and even like banked charcoal, coaxing subtle fragrances out of delicate water-meadow herbs.",
+      "provenance": "Signature Manual · Yên Quang Các"
     },
     "evening-song-of-the-boats": {
       "name": "Fishing Boats Sing at Dusk (Ngư Chu Xướng Vãn Khúc)",
@@ -269,7 +288,8 @@
     },
     "five-virtue-phoenix-canon": {
       "name": "Five-Virtue Phoenix Canon (Ngũ Đức Phượng Hoàng Kinh)",
-      "lore": "Phượng Minh Cung's inner hall inks this canon only in cinnabar mixed with vent ash from Chúc Dung Khẩu on wutong-bark paper. Opening a fresh scroll still releases scorched resin and cold furnace smoke."
+      "lore": "The radiant fire canon of Phượng Minh Cung on Đan Huyệt Châu, tempered over geothermal vents. It cycles bright flame through five meridian gates—tempering rash blaze into disciplined, sovereign fire that refuses to gutter.",
+      "provenance": "Signature Manual · Phượng Minh Cung"
     },
     "flooded-field-verse": {
       "name": "Flooded Field Verse (Thủy Điền Quyết)",
@@ -285,7 +305,8 @@
     },
     "frost-pine-ward-canon": {
       "name": "Frost Pine Ward Canon (Sương Tùng Phù Kinh)",
-      "lore": "Since Year 1060, Sương Tùng Các has copied this ward canon strictly onto birch-bark sheets glazed with frost-pine resin so cinnabar lines stay crisp after three nights under snow."
+      "lore": "Sương Tùng Các's talismanic ward manual from Lãnh Nguyệt Lâm, inscribed on pressed pine-bark paper soaked in winter dew. Wood-and-water qi binds ink to paper in frost-tight strokes that hold their charge through blizzards.",
+      "provenance": "Signature Manual · Sương Tùng Các"
     },
     "furrow-iron-breath": {
       "name": "Furrow-Iron Breath (Lê Thiết Tức)",
@@ -313,7 +334,8 @@
     },
     "good-rain-canon": {
       "name": "Canon of the Good Rain (Hảo Vũ Kinh)",
-      "lore": "Cốc Vũ Quán has held this rain-calling canon since Year 610, though local growers complain its last three stanzas fit spirit-rice paddies and invite hail over dry fields."
+      "lore": "Cốc Vũ Quán's seasonal Daoist scripture from Kinh Trập Sơn, honoring the spring grain-rain that wakes dormant fields. Balanced wood-and-water qi falls gently through the meridians, nourishing long cultivation without reckless strain.",
+      "provenance": "Signature Manual · Cốc Vũ Quán"
     },
     "grain-rain-canon": {
       "name": "Grain Rain Canon (Cốc Vũ Kinh)",
@@ -345,11 +367,13 @@
     },
     "heaven-treasure-refining-canon": {
       "name": "Heaven's Treasure Refining Canon (Thiên Bảo Luyện Kinh)",
-      "lore": "Since Year 350, Thiên Bảo Trai has kept this master text vaulted above Khê Thanh brook and never once put it up for auction. Even senior guest refiners read it one stanza at a time by oil lamp."
+      "lore": "The appraiser-refiner's canon of Thiên Bảo Trai along Thu Thủy Loan, balancing merchant acumen with crucible discipline. It steadies metal-qi output to a hair's breadth, revealing flaws in both enemy artifacts and raw ores.",
+      "provenance": "Signature Manual · Thiên Bảo Trai"
     },
     "heavenly-pivot-true-canon": {
       "name": "Heavenly Pivot True Canon (Thiên Xu Chân Kinh)",
-      "lore": "Carved into seven stone columns on Xu Trụ Phong, the canon may never leave Bắc Thần Điện complete. Every hand-copied sheet takes a bronze tally-stamp and burns in the courtyard if a single stroke smudges."
+      "lore": "The supreme foundational canon of Thiên Xu Tông, passed down beneath Bắc Thần Điện since the Compact was sworn. It anchors metal and earth qi around seven star-points in the chest so every formation and decree pivots on one unmoving axis.",
+      "provenance": "Signature Manual · Thiên Xu Tông"
     },
     "heavenly-tribulation-scripture": {
       "name": "Heavenly Tribulation Scripture (Thiên Kiếp Kinh)",
@@ -369,7 +393,8 @@
     },
     "hollow-tide-scripture": {
       "name": "Hollow Tide Scripture (Không Triều Kinh)",
-      "lore": "Circulating among western demonic cultivators from copies hidden at the bottoms of dry wells, these leaves carry damp stains and abrupt black-ink glosses."
+      "lore": "Inscribed on sharkskin scrolls inside the sea-caves of Thôn Hải Môn before the southern purge of Year 781 slew its pirate lords. Its breath mimics an ebbing whirlpool, drawing an enemy's momentum inward before breaking like a reef-wave.",
+      "provenance": "Lost Manual · Thôn Hải Môn (Ruins #217)"
     },
     "hundred-arts-sage-canon": {
       "name": "Hundred Arts Sage Canon (Bách Pháp Hiền Kinh)",
@@ -389,7 +414,8 @@
     },
     "hundred-herb-mending-scripture": {
       "name": "Hundred-Herb Mending Scripture (Bách Thảo Bổ Kinh)",
-      "lore": "Healers of Lễ Tuyền Phái who circulate this scripture through summer carry bitter herb-scent in hair and cuffs, drawing wild bees whenever they walk along the lake springs."
+      "lore": "The healer-midwife's lineage canon of Lễ Tuyền Phái beside the sweet springs of Triêu Dương Nguyên. Gentle wood-qi traces every damaged capillary like warm spring water, purging pill toxicity and knitting wounded vitality.",
+      "provenance": "Signature Manual · Lễ Tuyền Phái"
     },
     "hundred-herbs-tasting": {
       "name": "Hundred Herbs Tasting (Bách Thảo Thường Quyết)",
@@ -409,7 +435,8 @@
     },
     "idle-cloud-reflection-canon": {
       "name": "Idle Cloud Reflection Canon (Nhàn Vân Đàm Ảnh Kinh)",
-      "lore": "Nhàn Vân Quán mounts this canon as a long silk scroll rather than a bound book. Reading the next chapter requires spreading it beside a still water basin and reading the reflection."
+      "lore": "The unhurried Daoist mirror-scripture of Nhàn Vân Quán on Cô Vụ Đảo, where fog drifts between sea-cliff pines. Water-qi stays tranquil as an untouched pond, reflecting an opponent's rhythm without letting agitation ripple inward.",
+      "provenance": "Signature Manual · Nhàn Vân Quán"
     },
     "indigo-vat-canon": {
       "name": "Indigo Vat Canon (Thanh Đỉnh Kinh)",
@@ -433,7 +460,8 @@
     },
     "jade-vessel-ice-heart-canon": {
       "name": "Jade Vessel Ice-Heart Canon (Ngọc Hồ Băng Tâm Kinh)",
-      "lore": "Disciples on Ngọc Hồ Sơn who pass the fourth chapter lose all warmth in their fingertips. In winter, holding a hot teacup for three breaths films the surface with a thin rind of frost."
+      "lore": "The austere core canon of Băng Tâm Các, sworn over the Jade Vessel on Ngọc Hồ Sơn. Practitioners freeze vagrant impulse out of the heart-meridian until their spiritual power runs clear, brittle-bright, and immune to heat or passion.",
+      "provenance": "Signature Manual · Băng Tâm Các"
     },
     "khoi_minh_quang_quyet": {
       "name": "Dawn-Light Pivot Primer",
@@ -445,7 +473,8 @@
     },
     "lamp-ward-seal-canon": {
       "name": "Lamp-Ward Seal Canon (Thủ Đăng Ấn Kinh)",
-      "lore": "Vọng Triều Đường has kept this canon inside a bronze box at its stone sea-beacon since Year 790. Every breakwater watch-chief signs black ink beneath the final leaf at shift change."
+      "lore": "Vọng Triều Đường's beacon-warden scripture along the stormy coast of Triêu Dương Nguyên. Element-free seal discipline keeps one steady inner flame lit against sea squalls, anchoring lighthouse wards through darkest tides.",
+      "provenance": "Signature Manual · Vọng Triều Đường"
     },
     "lantern-ward-art": {
       "name": "Lantern Ward Art (Hộ Đăng Quyết)",
@@ -473,7 +502,8 @@
     },
     "listening-rain-sutra": {
       "name": "Sutra of Listening to the Rain (Thính Vũ Chân Kinh)",
-      "lore": "Phó Tiêu Tương carved this canon atop Kinh Trập Sơn when founding Thính Vũ Lâu in Year 380 during the first rain. Since the Night Rain Edict, its stele stands in an unroofed room open to the downpour."
+      "lore": "The shadowed master-sutra of Thính Vũ Lâu, memorized beneath dripping bronze eaves in Kinh Trập Sơn. It attunes water, metal, and wind qi to the rhythm of rain so lethal intent arrives unheard until the drop has already fallen.",
+      "provenance": "Signature Manual · Thính Vũ Lâu"
     },
     "living-scroll-art": {
       "name": "Living Scroll Art (Hoạt Quyển Thuật)",
@@ -497,7 +527,8 @@
     },
     "lone-line-sitting-canon": {
       "name": "Lone Line Sitting Canon (Độc Điếu Tọa Kinh)",
-      "lore": "Lãnh Giang Phái disciples earn this canon by fishing a single line over an ice-hole for half a day without a brazier. Shivering enough to dip the float an inch fails the test."
+      "lore": "Lãnh Giang Phái's solitary angling scripture from Hàn Sương Châu, studied by elders sitting motionless on winter skiffs. Water-qi hangs taut as a silk fishing line, feeling the slightest tremor beneath black ice before striking once.",
+      "provenance": "Signature Manual · Lãnh Giang Phái"
     },
     "long-sky-one-colour": {
       "name": "Autumn Water and the Long Sky (Thu Thủy Trường Thiên Kinh)",
@@ -517,11 +548,13 @@
     },
     "marsh-reed-breath": {
       "name": "Reed Marsh Breath (Lô Đãng Tức Pháp)",
-      "lore": "Crane-keepers of Cửu Cao Phái seat pupils inside the reed flats to drill. Only when cranes three paces off stop tucking their necks to watch is the breath passed."
+      "lore": "Cửu Cao Phái's wetland breathwork, practiced knee-deep in the misty crane marshes of Dao Quang Lĩnh. Soft, hollow breaths mimic wind through reeds, letting qi slip past heavy blows and rise sharply like a startled crane.",
+      "provenance": "Signature Manual · Cửu Cao Phái"
     },
     "mist-lock-array-canon": {
       "name": "Mist-Lock Array Canon (Tỏa Vụ Trận Kinh)",
-      "lore": "Vụ Ẩn Môn unlocks the mist-locking chapters only for those who pass a Year 1050 fog-forest trial. Candidates must locate three hidden stone markers before a hand-held oil lamp gutters out."
+      "lore": "Vụ Ẩn Môn's fog-cloaking array scripture from Tuyết Hỏa Giác, where sea-mist swallows coastal ridges by noon. Wood-and-water qi braids deceptive veils across the cultivator's trail, turning simple retreats into labyrinths.",
+      "provenance": "Signature Manual · Vụ Ẩn Môn"
     },
     "molten-bronze-litany": {
       "name": "Molten Bronze Litany (Dung Đồng Kệ)",
@@ -529,7 +562,8 @@
     },
     "moon-holding-scripture": {
       "name": "Moon-Holding Scripture (Hàm Nguyệt Kinh)",
-      "lore": "Since Year 410, Hàm Nguyệt Trang has copied this scripture only on the three full-moon nights of mid-autumn using lake water. Well-water ink, they say, dulls the strokes under moonlight."
+      "lore": "The midnight-tide scripture of Hàm Nguyệt Trang in Lãnh Nguyệt Lâm, practiced beside silver-lit pools. It gathers lunar water-qi in calm crescent pulses that sharpen spiritual perception and cool restless meridians.",
+      "provenance": "Signature Manual · Hàm Nguyệt Trang"
     },
     "morning-sun-feather-fan": {
       "name": "Morning Sun Feather Fan (Triêu Dương Vũ Phiến Quyết)",
@@ -577,7 +611,8 @@
     },
     "night-glow-blood-sabre-canon": {
       "name": "Night-Glow Blood Sabre Canon (Dạ Quang Huyết Đao Kinh)",
-      "lore": "Hạng Dạ Bôi founded Dạ Quang Môn in Year 970 on this feared desert saber canon, then had to excise two slaughter chapters upon kneeling to Băng Tâm Các in Year 1121."
+      "lore": "Dạ Quang Môn's fierce desert sabre canon from Cô Yên Mạc, practiced under bone-white dune moons. It ignites bitter fire-metal qi along the blade's spine, trading caution for relentless night-raid momentum.",
+      "provenance": "Signature Manual · Dạ Quang Môn"
     },
     "night-moth-karst-canon": {
       "name": "Night Moth Karst Canon (U Lan Dạ Nga Kinh)",
@@ -597,7 +632,8 @@
     },
     "nine-shao-advent": {
       "name": "Nine Shao Phoenix Advent (Cửu Thành Lai Nghi Kinh)",
-      "lore": "Smoked wutong slats kept in Đan Huyệt Châu's inner sanctuary since Year 480. Each early summer's eve, the head of Phượng Minh Cung opens the chest alone to true the lacquered rhythm notches."
+      "lore": "The apex court-music scripture of Cửu Thiều Cung, scattered after the War of the Nine Shao silenced Vân Môn Thành in Year 340. Nine ascending melodic breaths harmonize fire qi with resonant breath until flames answer like phoenix pipes.",
+      "provenance": "Lost Manual · Cửu Thiều Cung (Ruins #220)"
     },
     "nine-temper-scripture": {
       "name": "Nine-Temper Scripture (Cửu Luyện Kinh)",
@@ -617,7 +653,8 @@
     },
     "opening-thunder-canon": {
       "name": "Canon of Opening the Thunder (Khải Lôi Kinh)",
-      "lore": "Thạch Môn Trại on the Pivot road stood empty after Khải Lôi's garrison left in Year 645; since Đồ Liệt Cơ seized it in Year 951, orthodox elders argue whether the vault copy within was altered."
+      "lore": "Sealed inside copper-bound chests by Head Hầu Xuân Lôi before his fatal tribulation shattered Khải Lôi Môn. It splits lightning qi along twelve drum-meridians so the cultivator's own heartbeat tolls like spring thunder.",
+      "provenance": "Lost Manual · Khải Lôi Môn (Ruins #221)"
     },
     "painted-beams-dawn-flight": {
       "name": "Painted Beams, Dawn Flight (Họa Đống Triêu Phi)",
@@ -625,11 +662,13 @@
     },
     "painted-dipper-canon": {
       "name": "Painted Dipper Canon (Họa Đẩu Kinh)",
-      "lore": "Since Year 910, Họa Tinh Đường has painted the seven-star templates in this canon only with cinnabar ground at midnight. Daylight-mixed ink fades off the black-lacquered sheets within two rainy seasons."
+      "lore": "Họa Tinh Đường's brush-and-star scripture from Dao Quang Lĩnh, where painters chart constellations in luminous mineral pigments. Every wrist-turn lays down clean star-lines of qi that snap shut like ink-drawn talismans.",
+      "provenance": "Signature Manual · Họa Tinh Đường"
     },
     "pear-blossom-snow-sword": {
       "name": "Pear Blossom Snow Sword (Lê Hoa Tuyết Kiếm)",
-      "lore": "Lê Hoa Am has guarded this snow-sword rite since Year 600, though frost-coast duelists still claim it was pared down from an older Hàn Giang Môn sword manual."
+      "lore": "The cloistered convent sword-art of Lê Hoa Am on Ngọc Hồ Sơn, sworn under strict monastic vows. Ice and metal qi scatter like spring pear petals in sudden snow—austere, chaste, and merciless to oath-breakers.",
+      "provenance": "Signature Manual · Lê Hoa Am"
     },
     "pearl-diver-breath": {
       "name": "Pearl Diver's Breath (Tiềm Châu Tức)",
@@ -649,11 +688,13 @@
     },
     "pine-warden-staff-and-bow-canon": {
       "name": "Pine Warden's Staff and Bow Canon (Tuần Tùng Côn Cung Kinh)",
-      "lore": "Compiled in Year 1191 when Tuần Tùng Đường opened its pine-road patrol posts, this canon stitches caravan staff-guards together with old road-wardens' beast-warding archery."
+      "lore": "The ranger scripture of Tuần Tùng Đường patrolling the vast timber seas of Thâm Tùng Hải. Element-free breath steadies both longbow draw and quarterstaff parry, letting wardens guard mountain passes alone for seasons.",
+      "provenance": "Signature Manual · Tuần Tùng Đường"
     },
     "pine-wave-true-canon": {
       "name": "Pine Wave True Canon (Tùng Đào Chân Kinh)",
-      "lore": "Tùng Đào Cung's founding canon at Thâm Tùng Hải since Year 200. After Thiết Tỏa Quan fell in Year 508, sect heads allowed only one spare copy in the quiet chamber and barred it from war-barges."
+      "lore": "The heirloom scripture of Tùng Đào Cung, modeled on centuries-old mountain pines bending through coastal gales without snapping. Wood and water qi rise through the meridians in slow, resinous swells that outlast fiercer rivals.",
+      "provenance": "Signature Manual · Tùng Đào Cung"
     },
     "pine-wind-fingering": {
       "name": "Pine Wind Fingering (Tùng Phong Chỉ Pháp)",
@@ -661,7 +702,8 @@
     },
     "plum-through-snow-sword-canon": {
       "name": "Plum Through Snow Sword Canon (Mai Xuyên Tuyết Kiếm Kinh)",
-      "lore": "Ngạo Tuyết Phái swordsmen who drill this canon through three winters carry a breath so chill that snow on their sleeves melts slower beside a charcoal brazier than anyone else's."
+      "lore": "Ngạo Tuyết Phái's unyielding mountain-sword manual from Cửu Khúc Xuyên, honoring winter plum boughs that bloom beneath frost. Rigid metal-qi coils tight under pressure and snaps outward in crisp, defiant thrusts.",
+      "provenance": "Signature Manual · Ngạo Tuyết Phái"
     },
     "purple-smoke-furnace-canon": {
       "name": "Purple Smoke Furnace Canon (Tử Yên Lô Kinh)",
@@ -669,7 +711,8 @@
     },
     "raft-and-root-primer": {
       "name": "Raft-and-Root Primer (Phiệt Căn Quyết)",
-      "lore": "Timber-rafters working for Hộ Lâm Đường practiced this long breath while wading rapids to free snagged roots, before elders compiled it for the forest patrol."
+      "lore": "Hộ Lâm Đường's timber-rafter scripture from Thanh Loan Lĩnh, born among wardens who float spirit-cedars down mountain gorges. Rooted wood-qi teaches the cultivator to balance on shifting footing and draw steadiness from living timber.",
+      "provenance": "Signature Manual · Hộ Lâm Đường"
     },
     "rain-chain-sword-scripture": {
       "name": "Rain-Chain Sword Scripture (Vũ Liên Kiếm Kinh)",
@@ -681,7 +724,8 @@
     },
     "rain-on-bamboo-breath": {
       "name": "Rain-on-Bamboo Breath (Trúc Vũ Tức)",
-      "lore": "Planters at Trúc Thực Viên seat apprentices under bamboo eaves during rain. Missing a single drip between breaths earns two extra buckets of watering duty."
+      "lore": "Trúc Thực Viên's garden scripture from Thê Ngô Lĩnh, where green bamboo groves feed phoenix-descended birds. Smooth wood-and-water circulation mimics rain running down hollow culms, sustaining calm vitality through lean seasons.",
+      "provenance": "Signature Manual · Trúc Thực Viên"
     },
     "rain-on-bronze-primer": {
       "name": "Rain on Bronze Primer (Vũ Đả Đồng Quyết)",
@@ -709,7 +753,8 @@
     },
     "red-wall-rebirth": {
       "name": "Red Wall Rebirth (Xích Thành Niết Bàn)",
-      "lore": "Tào Tẫn Kiên and Hùng Phần Vũ set a blunt trial at Phần Vũ Đường for anyone seeking this art. Candidates sit beside the hot vent-ledge for half a day until gray ash coats both shoulders without a cough."
+      "lore": "Elders of Phần Vũ Đường salvaged this cinder-plate treatise from the charred stone vaults of fallen Xích Thành Môn. Disciples drove crimson flame through scorched collaterals until old qi burned to ash and rekindled purer from the marrow.",
+      "provenance": "Lost Manual · Xích Thành Môn (Ruins #215)"
     },
     "reeling-thread-breath": {
       "name": "Reeling Thread Breath (Trừu Ti Tức)",
@@ -745,7 +790,8 @@
     },
     "roosting-branch-canon": {
       "name": "Roosting Branch Canon (Thê Chi Kinh)",
-      "lore": "Bách Vũ Các's bird-handlers studied how hawks fold onto rotten limbs without snapping twigs, turning that balance into a canon shared across messenger-bird posts in Year 1110."
+      "lore": "Bách Vũ Các's aviary scripture atop Thê Ngô Lĩnh, shaped by elders who commune with spirit cranes and firebirds. Light wood-qi perches high in the chest-meridians, quickening reflexes and harmonizing beast-taming whistles.",
+      "provenance": "Signature Manual · Bách Vũ Các"
     },
     "rotting-canopy-canon": {
       "name": "Rotting Canopy Canon (Hủ Quan Điển)",
@@ -757,7 +803,8 @@
     },
     "sand-holding-sabre-canon": {
       "name": "Sand-Holding Sabre Canon (Trấn Sa Đao Kinh)",
-      "lore": "Trấn Sa Đường formed in Year 1125 after repeated desert caravan ambushes, anchoring its escort craft on this saber canon. Its final leaf still lists the first three captains killed holding wagons."
+      "lore": "The frontier garrison sabre manual of Trấn Sa Đường, drilled along the wind-scoured salt walls of Cô Yên Mạc. Heavy earth-metal qi anchors the stance like packed dune stone while wide sabre arcs sweep encroaching dunes aside.",
+      "provenance": "Signature Manual · Trấn Sa Đường"
     },
     "sand-wall-primer": {
       "name": "Sand Wall Primer (Sa Tường Quyết)",
@@ -777,7 +824,8 @@
     },
     "sealed-cold-sutra": {
       "name": "Sealed Cold Sutra (Phong Hàn Kinh)",
-      "lore": "Since Year 1020, Lê Hoa Am's abbess has kept this sutra beside the seal on Hoắc Hàn Quang's old cave. Disciples earn one stanza only after three unbroken years patrolling the northern glacier pass."
+      "lore": "Sealed in copper cylinders beneath basalt that buried Hồ Thiên Phái in Year 425, a fragment was later saved by nuns of Lê Hoa Am. Its circuit locks northern frost in the spine so even volcanic heat cannot melt a cultivator's composure.",
+      "provenance": "Lost Manual · Hồ Thiên Phái (Volcanic Ruins)"
     },
     "second-spring-needle-art": {
       "name": "Second Spring Needle Art (Hồi Xuân Châm Pháp)",
@@ -801,7 +849,8 @@
     },
     "shang-mountain-lingzhi-canon": {
       "name": "Shang Mountain Lingzhi Canon (Thương Sơn Chi Kinh)",
-      "lore": "Only disciples of Thải Chi Cốc who tell three same-age lingzhi apart by the soil on their roots—without slicing a cap—may open this canon."
+      "lore": "The hereditary apothecary canon of the Nghiêm clan in Thải Chi Cốc, passed down through herb-gathering baskets and cedar drying lofts. It tempers wood and earth qi to sense hidden roots beneath moss and coax clean potency from every stalk.",
+      "provenance": "Signature Manual · Thải Chi Cốc"
     },
     "shao-remnant-score": {
       "name": "Shao Remnant Score (Thiều Âm Tàn Phổ)",
@@ -809,11 +858,13 @@
     },
     "singing-luan-bell-canon": {
       "name": "Singing Luan Bell Canon (Minh Loan Chung Kinh)",
-      "lore": "When Minh Loan Các moved its foundry up Tằng Loan Phong in Year 1188, master founders re-scored every chant in this canon because high-ridge winds shifted their bronze bells' pitch."
+      "lore": "Minh Loan Các's bell-founder scripture along Thu Thủy Loan, cast from the same bronze lore as its temple chimes. Clear metal-qi rings cleanly along the collarbone meridians, disrupting hostile chants and steadying allies.",
+      "provenance": "Signature Manual · Minh Loan Các"
     },
     "sitting-cloud-canon": {
       "name": "Sit and Watch the Clouds Rise (Tọa Khán Vân Khởi Kinh)",
-      "lore": "Tống Tọa Vân penned the fair copy when founding Vân Khởi Quán in Year 540 and kept it behind the abbey's altar. Disciples must keep three winters of ridge rain-watch before receiving paper for the second scroll."
+      "lore": "The tranquil abbey canon of Vân Khởi Quán atop Thanh Loan Lĩnh, taught to Daoists who watch valley mists rise at dawn. Free of elemental bias, it settles breathing into effortless stillness so spiritual qi gathers of its own accord.",
+      "provenance": "Signature Manual · Vân Khởi Quán"
     },
     "sixty-year-flower": {
       "name": "Sixty-Year Flower (Lục Thập Niên Hoa)",
@@ -825,7 +876,8 @@
     },
     "snow-hearth-primer": {
       "name": "Snow Hearth Primer (Tuyết Táo Quyết)",
-      "lore": "Hồng Lô Cốc disciples carry this heavy sheet out to snow-swept cavern mouths to test hearth-breath. When five exhales in a row cease steaming white in the frost, the test is passed."
+      "lore": "Hồng Lô Cốc's signature forge-breath from the volcanic cliffs of Tuyết Hỏa Giác, where glaciers overhang lava vents. Alternating hot furnace fire with snow-melt water prevents meridian scorch during marathon artifact refining.",
+      "provenance": "Signature Manual · Hồng Lô Cốc"
     },
     "snow-plum-sword": {
       "name": "Snow Plum Sword Method (Tuyết Mai Kiếm Quyết)",
@@ -833,7 +885,8 @@
     },
     "southern-shore-cloud-canon": {
       "name": "Southern Shore Cloud Canon (Nam Phố Vân Kinh)",
-      "lore": "After the Year 1060 loss of Nam Phố Đường's dusk half and the Year 1097 talisman that put its copyist to sleep for three days, elders pruned the last two chapters from common copies."
+      "lore": "Nam Phố Đường's scholarly river-bank scripture from Ngư Ca Xuyên, copied in mulberry ink by generations of archivists. Gentle wood-qi flows like ink soaking Xuan paper, sustaining long formations and measured counter-strikes.",
+      "provenance": "Signature Manual · Nam Phố Đường"
     },
     "spring-flood-raft-art": {
       "name": "Spring Flood Raft Art (Xuân Lũ Phiệt Pháp)",
@@ -853,7 +906,8 @@
     },
     "star-quench-canon": {
       "name": "Star-Quench Canon (Thối Tinh Kinh)",
-      "lore": "Thối Tinh Môn chiseled the master copy into thin star-iron plates in Year 330. Before taking a rubbing, smiths warm the iron to flake off scale so every character prints clean."
+      "lore": "Thối Tinh Môn's smith-cultivator scripture, chanted to the hammer-beat of Ngọc Hành Sơn's star-iron forges. It chills white-hot metal qi in sudden pulses, forging meridian walls as dense as meteoric steel.",
+      "provenance": "Signature Manual · Thối Tinh Môn"
     },
     "startled-goose-step": {
       "name": "Startled Goose Step (Kinh Hồng Bộ)",
@@ -865,7 +919,8 @@
     },
     "still-water-mirror-canon": {
       "name": "Still Water Mirror Canon (Chỉ Thủy Giám Kinh)",
-      "lore": "Hàm Nguyệt Trang locks its lone reverse-engraved silvered glass inside the manor's inner vault. One star-watching elder per generation signs an autumn pledge to carry it out to the windless lake."
+      "lore": "Recovered from the salt-stained chart loft of Bích Không Cảng after the Year 705 hurricane swallowed Cô Phàm Các's fleet. It stills spiritual qi into a calm harbour mirror that reflects distant storms and turns incoming force back onto its sender.",
+      "provenance": "Lost Manual · Cô Phàm Các (Ruins #226)"
     },
     "stilled-hour-sutra": {
       "name": "Stilled Hour Sutra (Đình Thời Kinh)",
@@ -885,7 +940,8 @@
     },
     "sunset-cloud-canon": {
       "name": "Drifting Sunset Cloud True Canon (Lạc Hà Chân Kinh)",
-      "lore": "Nhan Cô Vụ fixed this canon in Year 290, then in Year 805 after Chiết Kích Nguyên cut the ninth verse alongside the boats' old song. Even in Year 1200, Lạc Hà Tông's inner courtyard lowers its voice when it appears."
+      "lore": "Lạc Hà Tông's flagship lineage manual, refined after the sect crossed inland from Cô Vụ Đảo. It blends earth stability with drifting twilight wood-qi so every strike lands heavy as a mountain ridge yet slips away like evening mist.",
+      "provenance": "Signature Manual · Lạc Hà Tông"
     },
     "sweet-spring-wine-rite": {
       "name": "Sweet Spring Wine Rite (Lễ Tửu Quyết)",
@@ -901,7 +957,8 @@
     },
     "ten-thousand-ravines-zither-canon": {
       "name": "Ten Thousand Ravines Zither Canon (Vạn Hác Cầm Kinh)",
-      "lore": "Vạn Hác Viện has housed this canon carved on seven paulownia boards in its zither hall since Year 620. Inner disciples unlock the next chapter only after repairing a cracked instrument by hand."
+      "lore": "Vạn Hác Viện's renowned acoustic canon, composed where ten thousand mountain ravines echo every plucked string. It needs no elemental root—instead tuning breath and tendon tension until the body itself rings like dry paulownia wood.",
+      "provenance": "Signature Manual · Vạn Hác Viện"
     },
     "thanh-nang-balm-canon": {
       "name": "Thanh Nang Balm Canon (Thanh Nang Dưỡng Sinh Kinh)",
@@ -977,7 +1034,8 @@
     },
     "true-gold-canon": {
       "name": "True Gold Canon (Chân Kim Kinh)",
-      "lore": "Chân Kim Các binds its master canon between two assayed brass plates rather than cloth boards, keeping ore-vault damp out while doubling as a hall gauge."
+      "lore": "The clan-forged metal canon of the Tưởng and Ôn houses in Chân Kim Các on Ngọc Hành Sơn. Nine cycles of crucible-breath purge dross from metal-qi until blades and wards gleam with unalloyed golden purity.",
+      "provenance": "Signature Manual · Chân Kim Các"
     },
     "twin-span-pillar-method": {
       "name": "Twin Span Pillar Method (Song Kiều Trụ Pháp)",
@@ -993,7 +1051,8 @@
     },
     "unbroken-thread-canon": {
       "name": "Unbroken Thread Canon (Bất Đoạn Ti Kinh)",
-      "lore": "Chức Hà Các's weaving hall tests applicants with a half-spun fire-silk bobbin. Drawing a hundred feet of unbroken thread unlocks the canon cabinet."
+      "lore": "Chức Hà Các's loom-and-silk scripture from Đan Huyệt Châu, woven by craftswomen who dye spirit-silk in sunset cloud-vats. Continuous wood-and-metal qi spins without knot or snap, mending battle robes and binding foes in luminous strands.",
+      "provenance": "Signature Manual · Chức Hà Các"
     },
     "undertow-litany": {
       "name": "Undertow Litany (Hạ Lưu Kệ)",
@@ -1037,7 +1096,8 @@
     },
     "washing-waves-canon": {
       "name": "Washing Waves Canon (Lãng Đào Kinh)",
-      "lore": "Founded in Year 790 by river-fleet hands, Lãng Đào Môn gathered three generations of pilots' whirlpool and shoal craft into twelve sharkskin-bound chapters."
+      "lore": "Lãng Đào Môn's river-gorge manual from Cửu Khúc Xuyên, where nine rapids scour granite smooth. Cultivators drive water and wood qi in overlapping crests that wear down rigid wards until they buckle.",
+      "provenance": "Signature Manual · Lãng Đào Môn"
     },
     "water-clock-breath": {
       "name": "Water-Clock Breathing (Lậu Khắc Thổ Nạp Pháp)",
@@ -1065,7 +1125,8 @@
     },
     "wild-geese-formation-canon": {
       "name": "Wild Geese Formation Canon (Nhạn Trận Kinh)",
-      "lore": "Thạch Liệt Hàng drafted the first copy in Year 806 from the forty-man wet-cloth retreat off Chiết Kích Nguyên. Its margins still warn that no single file position may ever stand empty."
+      "lore": "Nhạn Trận Môn's battlefield array manual across Trường Thiên Nguyên, modeled on migrating geese shifting V-wings against headwinds. It links spiritual sense cleanly to formation flags so scattered nodes wheel as one disciplined flock.",
+      "provenance": "Signature Manual · Nhạn Trận Môn"
     },
     "winter-toll-canon": {
       "name": "Winter Toll Canon (Đông Toán Kinh)",

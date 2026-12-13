@@ -41,12 +41,11 @@ func test_every_settlement_but_two_off_road_minor_seats_reaches_every_other_ac_t
 	var main: Dictionary = cd.reachable_from(int(settled[0]))
 	var cut: Array = settled.filter(func(id): return not main.has(id))
 	var old_cut: Array = cut.filter(func(id): return not cd.places[id].has("v2_slot"))
-	assert_eq(old_cut.map(func(id): return str(cd.places[id].name)), ["Hồng Lô Cốc", "Thu Phần Các"], "the two cut-off authored settlements")
+	assert_eq(old_cut.map(func(id): return str(cd.places[id].name)), [], "0 cut-off authored settlements (Phase A sea/road links connect Hồng Lô Cốc and Thu Phần Các)")
 	for id in old_cut:
 		assert_eq(str(cd.places[id].kind), "minor_seat", "%s is a minor seat" % cd.places[id].name)
-	# provinces-v2 (2026-11-24): the new settlements join the route graph by road or track, except those on a landmass
-	# with no network (Hồng Lô Cốc's, the far south isles); the map's tile travel (TravelGrid) reaches them anyway
-	assert_eq(cut.size() - old_cut.size(), 17, "17 new settlements on landmasses with no network")
+	# Phase A (2026-12-12): all 20 island/off-road routes connect every v2 settlement to the main network
+	assert_eq(cut.size() - old_cut.size(), 0, "0 cut-off provinces-v2 settlements")
 
 
 func test_routes_are_symmetric_and_have_lengths() -> void:
@@ -91,7 +90,7 @@ func test_each_origin_starts_where_the_fixed_world_decisions_say() -> void:
 		var k: Array = out.keys()
 		k.sort()
 		return k
-	assert_eq(cd.origin_homes.get("tong_mon", []).size(), 30, "30 seats")
+	assert_eq(cd.origin_homes.get("tong_mon", []).size(), 50, "50 seats (7 great + 43 minor sects)")
 	assert_eq(kinds.call("tong_mon"), ["great_seat", "minor_seat"], "only seats")
 	assert_eq(cd.origin_homes.get("tan_tu", []).size(), 10, "10 markets")
 	assert_eq(kinds.call("tan_tu"), ["market"], "only markets")

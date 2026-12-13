@@ -540,7 +540,9 @@ func test_a_world_duel_can_kill_and_names_the_winner_as_a_known_killer() -> void
 	tick["event_chance_per_season"] = 1.0
 	tick["duel_kill_p"] = 100.0
 	tick["duel_kill_p_max"] = 1.0
-	var alive0: int = s.db.living().filter(func(p): return bool(p.get("alive", true))).size()
+	var alive0: int = s.db.living().filter(
+		func(p): return bool(p.get("alive", true)) and not bool(p.get("is_beast", false))
+	).size()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 3
 	var news: Array = s.ticker.tick(rng, 1200, 0)
@@ -557,7 +559,11 @@ func test_a_world_duel_can_kill_and_names_the_winner_as_a_known_killer() -> void
 	var duel_events: Array = news.map(func(id): return s.db.get_record("events", str(id))).filter(func(e): return str(e.get("type", "")) == "tick_duel")
 	assert_eq(duel_events.size(), 1, "the duel event is logged")
 	assert_eq(winner_id, str(duel_events[0].data.refs.winner), "the kill's winner matches the duel's winner")
-	assert_true(s.db.living().filter(func(p): return bool(p.get("alive", true))).size() < alive0, "one fewer living")
+	assert_true(
+		s.db.living().filter(func(p): return bool(p.get("alive", true)) and not bool(p.get("is_beast", false))).size()
+		< alive0,
+		"one fewer living"
+	)
 
 
 func test_with_rankings_off_a_close_world_fight_by_power_makes_rivals_rule_8() -> void:

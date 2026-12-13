@@ -4,28 +4,36 @@
   "domain": "creatures_linh_thu",
   "records": {
     "crane_raptor": {
-      "name": "Hạc Ưng"
+      "name": "Hạc Ưng",
+      "lore": "Làm tổ trên vách sương cao Thanh Loan Lĩnh và đầm lau Dao Quang Lĩnh, linh hạc cùng phong ưng nương luồng khí ấm lướt trăm dặm chẳng cần vỗ cánh. Trưởng lão Bách Vũ Các và Cửu Cao Phái chuộng thuần làm tọa kỵ ngự phong, song tính chúng kiêu ngạo; hễ cắt giảm linh thạch hoặc để Huyết Khế suy yếu, chim trưởng thành lập tức xé gió bỏ chủ bay về tầng mây."
     },
     "spirit_bird": {
-      "name": "Linh Điểu"
+      "name": "Linh Điểu",
+      "lore": "Linh điểu, hỏa tước và chim đưa tin ríu rít khắp rừng trúc Thê Ngô Lĩnh cùng tán rừng ấm vùng Thúy Vi. Thân nhỏ không thể cưỡi nhưng chúng là tai mắt tinh nhạy bậc nhất, tiếng hót thanh vang có thể phá tan huyễn trận—chỉ cần chủ nhân không quên đặt hạt linh cốc và sương sớm bên giá đậu."
     },
     "wolf_hound": {
-      "name": "Lang Khuyển"
+      "name": "Lang Khuyển",
+      "lore": "Lang khuyển hàm sắt và sói lưng bạc rình rập khắp đồi cỏ Trường Thiên Nguyên cùng biên ải gió cát Cô Yên Mạc. Quen săn mồi theo bầy trên nền đá sỏi, chúng trung thành tuyệt đối qua Huyết Khế với chủ nhân quả đoán—nhưng hễ chủ tỏ ra bạc nhược hay bỏ đói dài ngày, bản tính dã thú lập tức phản phệ."
     },
     "spirit_steed": {
-      "name": "Linh Mã"
+      "name": "Linh Mã",
+      "lore": "Được các mục sư Mục Vân Trang nuôi dưỡng giữa đồng cỏ bao la Trường Thiên Nguyên, linh mã tung vó ngự phong bỏ xa cả cơn giông núi. Một con linh mã rút ngắn hàng tuần lộ trình dọc đại lục, song dòng huyết thống hoang dã rất kỵ chuồng đá chật hẹp và sẽ hất ngã kẻ nào thúc ép quá sức mà tiếc linh thảo."
     },
     "sable_marten": {
-      "name": "Điêu Thử"
+      "name": "Điêu Thử",
+      "lore": "Điêu tuyết và chồn sương đào hang dưới gốc cổ thụ Lãnh Nguyệt Lâm và dọc bờ băng Hàn Sương Châu. Thân hình linh hoạt đủ chui lọt khe hở trận pháp để đánh hơi linh mạch ẩn giấu, chúng hay tha trộm ngọc giản sáng bóng nếu không canh chừng và sẵn sàng nhe răng băng cắn chủ khi Huyết Khế lỏng lẻo."
     },
     "lynx_tiger": {
-      "name": "Báo Hổ"
+      "name": "Báo Hổ",
+      "lore": "Hổ núi vằn sắt và linh báo vuốt bén ẩn mình trong khe rừng sâu Thâm Tùng Hải và Kinh Trập Sơn, mỗi tiếng gầm kim khí đủ rung rụng lá thông trên tán cao. Là chiến kỵ đáng gờm nhất trong tông môn đại chiến, mãnh hổ trưởng thành nhớ dai từng vết roi và luôn ngầm thử uy áp chủ nhân mỗi khi sắp đột phá."
     },
     "cattle_turtle": {
-      "name": "Linh Ngưu / Huyền Quy"
+      "name": "Linh Ngưu / Huyền Quy",
+      "lore": "Linh ngưu sừng nặng và huyền quy lưng rêu chậm rãi bước dọc bậc thang Cửu Khúc Xuyên và cao nguyên khoáng thạch Ngọc Hành Sơn. Khó nổi giận nhưng vững chãi hơn cả tường thành, chúng vừa kéo xe quặng vừa gánh đòn trận chiến—song nếu bị ngược đãi, lão quy chỉ rụt đầu vận thổ khí hóa đá mặc chủ nhân ra lệnh."
     },
     "seal_aquatic": {
-      "name": "Thủy Thú"
+      "name": "Thủy Thú",
+      "lore": "Thủy thú, rái cá triều cường và linh thú vảy nước lượn lờ quanh vịnh sương Thu Thủy Loan, Ngư Ca Xuyên và đá ngầm Cô Vụ Đảo. Tinh thông phục kích dưới nước lẫn lặn tìm linh châu, chúng chóng suy kiệt nơi nội lục khô hạn và sẵn sàng phá bỏ Huyết Khế ngay khi ngửi thấy mùi sóng biển."
     }
   }
 }

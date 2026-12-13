@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "locale": "en",
+  "domain": "economy",
+  "records": {
+    "black_market.da_vu_hac_thi": {
+      "name": "Night Rain Black Market (Dạ Vũ Hắc Thị)",
+      "lore": "Operated under Thính Vũ Lâu's quiet seal along the autumn-pool wharves of Thu Trì Thành since Year 1000, this notorious black market opens strictly after dusk and only while rain drums on double-oiled Trúc Chỉ bamboo-paper awnings. Masked buyers from across Thiên Nguyên barter for forbidden demonic pills, Hồng Đậu Trang venoms, Thu Phần Các grave-jade slips, and unrecorded manuals while innkeepers honor the Year 908 silence and never ask a surname.",
+      "opening": "After dusk only, while rain falls on Thu Trì Thành's oiled awnings."
+    },
+    "black_market.da_boi_hac_thi": {
+      "name": "Night-Cup Black Market (Dạ Bôi Hắc Thị)",
+      "lore": "Tucked behind the salt-warehouses and caravan yards of Trường Vân Thành under Băng Tâm Các's distant maritime suzerainty, Dạ Quang Môn's blood-sabre brokers set a glowing stone cup beside a shuttered lantern whenever illicit lots clear the desert road. Since Year 1194, blades and ship-smugglers have traded undeclared Cô Yên Mạc spirit-ores, ruin relics, and unmarked desert poisons here while Băng Tâm harbour wardens look tactfully the other way.",
+      "opening": "Signalled by a glowing stone cup beside a shuttered lantern in the salt-barns."
+    },
+    "black_market.vu_dang_hac_thi": {
+      "name": "Mist-Lantern Black Market (Vụ Đăng Hắc Thị)",
+      "lore": "Convened along the chain-bridge river flats of Phù Kiều Trấn whenever Vụ Ẩn Môn's formation brokers hang pale mist-lanterns at dusk beneath Thúy Vi Tông's cape suzerainty, echoing founder Hàm Thủ Lộ's custom of sheltering strangers without asking why. Under Tuyết Hỏa Giác's coastal squalls, ore-runners, debt-brokers, and renegade refiners trade unsealed volcanic fire-jade, forged pass-tallies, and covert manuals before the bridge chains lift at dawn.",
+      "opening": "Convened at dusk when pale mist-lanterns hang above the chain-bridge flats until dawn."
+    },
+    "grand_auction.signature_house": {
+      "name": "Heavenly Treasure Studio (Thiên Bảo Trai)",
+      "steward_note": "Presided over by Mistress Phan Vật Hoa; buyers bid by silver bell from behind silk screens so rivals never learn who claimed a blade, cauldron, or beast."
+    },
+    "grand_auction.50": {
+      "name": "Land's Riches Sealed-Screen Grand Auction",
+      "theme": "Sealed-screen flagship auction of red-gold artifacts, high-grade storage rings, and rare northern curios.",
+      "lore": "Anchored beside Thiên Bảo Trai's workshops, every winning bid is weighed on Vật Hoa Thị's public steelyard under Lạc Hà law, an iron custom enforced since Kim Cốc's Year 1003 crash."
+    },
+    "grand_auction.52": {
+      "name": "Heavenly Balance Great Assay Auction",
+      "theme": "Spring audit auction of formation diagrams, star-metal ore deeds, and Compact-certified refiner blueprints.",
+      "lore": "Held immediately after Thiên Xu Tông carries its locked bronze master weights into the square each spring, drawing formation masters and bulk ore syndicates from all seven great sects."
+    },
+    "grand_auction.45": {
+      "name": "Mountain Mist Elixir & Herb Auction",
+      "theme": "Mist-shrouded dawn auction of aged highland herbs, surplus Thúy Vi elixirs, and wood-carved pill vessels.",
+      "lore": "Bidders follow the sound of bronze awning bells up Lam Yên Thị's fog-slick stairs; veteran alchemists swear the rarest Thúy Vi cauldrons appear only when mist swallows the tenth step."
+    },
+    "grand_auction.46": {
+      "name": "Pine-Wave Timber & Spell-Staff Auction",
+      "theme": "Northern timber-ring auction of ironwood staves, aged pine-poria roots, and Wood-Water spell manuals.",
+      "lore": "Lantern wardens double the outer watch around Tùng Hạ Thị's timber ring as forest caravans bring down thousand-year resin cores and crane-feather talisman brushes."
+    },
+    "grand_auction.47": {
+      "name": "Washed Sands Ore & Panning Auction",
+      "theme": "River-mouth assay auction of panned spirit gold, northern reef metals, and Thải Chi Cốc longevity roots.",
+      "lore": "Every lot is tested on Đào Sa Thị's sharp brass balances under Tùng Đào's market peace, while harbour guards quietly inspect unfamiliar bidders' palms ever since the Year 1173 raid."
+    },
+    "grand_auction.48": {
+      "name": "Cold Frost Sword & Pelt Grand Auction",
+      "theme": "Winter caravan auction of frost-quenched sword blanks, glacier-beast hides, and high-grade cold jades.",
+      "lore": "Before the snow passes close along the south road, desert merchants and frost-coast hunters gather over parting cups at Tống Khách Thị to bid for Băng Phách cold-iron ingots."
+    },
+    "grand_auction.49": {
+      "name": "Strait Floating-Pier Sea-Treasure Auction",
+      "theme": "Lantern-lit barge auction of deep-strait spirit pearls, island medicinal vines, and nautical ward-bells.",
+      "lore": "Lashed across forty drifting hulls beside the Strangers' Hall mast, this floating auction shifts berths with the tide and settles bids in both Spirit Stones and Bình Thủy ferry tallies."
+    },
+    "grand_auction.51": {
+      "name": "Crane Shoal Talisman & Pill Auction",
+      "theme": "Autumn islet auction pairing Nam Phố Đường cinnabar talismans and Phù Bảo with Lạc Hà refining pills.",
+      "lore": "Staged right after Hạc Đinh Thị's celebrated autumn talisman-contest, where wild river cranes perched beside the bidding awning are taken as an omen of record prices."
+    },
+    "grand_auction.53": {
+      "name": "Shao Music Instrument & Flame-Craft Auction",
+      "theme": "Southern ridge auction of ember-cured bamboo flutes, lacquered war-drums, and cinnabar-fired treasures.",
+      "lore": "Sound-arts masters and southern envoys inspect every flute and chime beneath strict lineage scrutiny, mindful of the eerie unattributed melody that silenced Thiều Âm Thị's ridge-birds in Year 1195."
+    },
+    "grand_auction.54": {
+      "name": "Apricot Blossom Apothecary & Spirit-Insect Auction",
+      "theme": "Neutral healer-quarter auction of rare rainforest botanicals, spirit-insect broods, and life-saving antidotes.",
+      "lore": "Protected by the old healer's truce honoring wandering physician Giả Hồi Xuân, even Thính Vũ enforcers lower their hoods as orthodox and demonic buyers alike bid for rare broods and antidotes."
+    }
+  }
+}

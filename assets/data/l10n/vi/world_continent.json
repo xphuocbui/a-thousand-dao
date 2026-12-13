@@ -247,7 +247,11 @@
     "place.35": {
       "name": "Trường Vân Thành",
       "name_han": "長雲城",
-      "gloss": "Thành Mây Dài"
+      "gloss": "Thành Mây Dài",
+      "black_market_name": "Dạ Bôi Hắc Thị",
+      "black_market_name_han": "夜杯黑市",
+      "black_market_gloss": "Hắc Thị Chén Đêm",
+      "black_market_lore": "Ẩn sau những kho muối và bãi lạc đà của Trường Vân Thành dưới quyền quản hạt ven biển của Băng Tâm Các, người môi giới thuộc Dạ Quang Môn đặt một chiếc chén đá phát sáng cạnh đèn lồng che màn mỗi khi có hàng cấm từ đường sa mạc cập bến. Từ năm 1194, đao khách và thương thuyền lậu trao đổi linh khoáng Cô Yên Mạc không khai báo, di vật phế tích và độc dược sa mạc ngay dưới mắt tuần cảng Băng Tâm làm ngơ."
     },
     "place.36": {
       "name": "Liên Giang Thành",
@@ -282,7 +286,11 @@
     "place.42": {
       "name": "Thu Trì Thành",
       "name_han": "秋池城",
-      "gloss": "Thành Ao Thu"
+      "gloss": "Thành Ao Thu",
+      "black_market_name": "Dạ Vũ Hắc Thị",
+      "black_market_name_han": "夜雨黑市",
+      "black_market_gloss": "Hắc Thị Mưa Đêm",
+      "black_market_lore": "Mở dưới mật ấn của Thính Vũ Lâu dọc bến nước ao thu tại Thu Trì Thành từ năm 1000, khu hắc thị khét tiếng này chỉ họp sau khi trời tối và duy nhất những đêm mưa gõ lên mái giấy dầu hai lớp Trúc Chỉ. Khách đeo mặt nạ từ khắp Thiên Nguyên lặng lẽ trao đổi ma đan cấm, độc dược Hồng Đậu Trang, ngọc mộ Thu Phần Các và bí tịch vô danh, còn chủ quán trọ giữ lệ năm 908 không bao giờ hỏi họ tên."
     },
     "place.43": {
       "name": "Không Mông Thành",
@@ -1219,7 +1227,7 @@
     "place.230": {
       "name": "Thu Phần Các",
       "name_han": "秋墳閣",
-      "gloss": "Pavilion of the Autumn Graves"
+      "gloss": "Các Thu Phần"
     },
     "place.231": {
       "name": "Phục Hổ Cương",
@@ -5380,7 +5388,11 @@
     "place.1064": {
       "name": "Phù Kiều Trấn",
       "name_han": "浮橋鎮",
-      "gloss": "Town of the Floating Bridge"
+      "gloss": "Town of the Floating Bridge",
+      "black_market_name": "Vụ Đăng Hắc Thị",
+      "black_market_name_han": "霧燈黑市",
+      "black_market_gloss": "Hắc Thị Đèn Sương",
+      "black_market_lore": "Nhóm họp dọc bãi sông cầu xích Phù Kiều Trấn mỗi khi trận sư môi giới của Vụ Ẩn Môn treo đèn sương trắng lúc hoàng hôn dưới địa phận mũi biển của Thúy Vi Tông, nối tiếp lệ cũ của tổ sư Hàm Thủ Lộ che giấu khách lạ chẳng hỏi duyên do. Giữa mưa gió vùng Tuyết Hỏa Giác, đám buôn lậu khoáng thạch, chủ nợ ngầm và luyện bảo sư phản tông trao đổi hỏa ngọc núi lửa chưa đóng ấn, lệnh bài giả và mật phổ trước khi xích cầu kéo lên lúc bình minh."
     },
     "place.1065": {
       "name": "Hải Điêu Nhai",
@@ -7654,7 +7666,8 @@
       "name": "Lê Hoa Am",
       "name_han": "梨花庵",
       "gloss": "Am Hoa Lê",
-      "craft": "băng tu; thảo am bên cánh đồng băng"
+      "craft": "băng tu; thảo am bên cánh đồng băng",
+      "origin_note": "Thảo am băng giá chỉ thu nhận nữ tu dưới trướng Băng Tâm Các; các ni cô giữ thanh quy nghiêm ngặt, hiếm khi tiếp nạp người ngoài."
     },
     "sect.trac_anh": {
       "name": "Trạc Anh Đài",
@@ -7762,7 +7775,8 @@
       "name": "Tầm Kiếm Đường",
       "name_han": "尋劍堂",
       "gloss": "Đường Tìm Kiếm",
-      "craft": "thợ săn sơn lâm và người dẫn đường tìm cổ kiếm động"
+      "craft": "thợ săn sơn lâm và người dẫn đường tìm cổ kiếm động",
+      "origin_note": "Đường hội kiếm khách toàn nam tử dưới trướng Băng Tâm Các, lập thệ lùng tìm cổ kiếm động thất truyền giữa núi tuyết."
     },
     "sect.chan_kim": {
       "name": "Chân Kim Các",
@@ -7823,6 +7837,539 @@
       "name_han": "畫星堂",
       "gloss": "Đường Họa Tinh",
       "craft": "vẽ phù lục theo tinh đồ Bắc Đẩu"
+    },
+    "origin.tong_mon.thuy_vi": {
+      "sect": "Thúy Vi Tông",
+      "region_name": "Thanh Loan Lĩnh"
+    },
+    "origin.tong_mon.tung_dao": {
+      "sect": "Tùng Đào Cung",
+      "region_name": "Thâm Tùng Hải"
+    },
+    "origin.tong_mon.bang_tam": {
+      "sect": "Băng Tâm Các",
+      "region_name": "Ngọc Hồ Sơn"
+    },
+    "origin.tong_mon.lac_ha": {
+      "sect": "Lạc Hà Tông",
+      "region_name": "Ngư Ca Xuyên"
+    },
+    "origin.tong_mon.thien_xu": {
+      "sect": "Thiên Xu Tông",
+      "region_name": "Thiên Tuyền Nguyên"
+    },
+    "origin.tong_mon.phuong_minh": {
+      "sect": "Phượng Minh Cung",
+      "region_name": "Đan Huyệt Châu"
+    },
+    "origin.tong_mon.thinh_vu": {
+      "sect": "Thính Vũ Lâu",
+      "region_name": "Kinh Trập Sơn"
+    },
+    "origin.tong_mon.ham_nguyet": {
+      "sect": "Hàm Nguyệt Trang",
+      "region_name": "Lãnh Nguyệt Lâm"
+    },
+    "origin.tong_mon.hong_lo": {
+      "sect": "Hồng Lô Cốc",
+      "region_name": "Tuyết Hỏa Giác"
+    },
+    "origin.tong_mon.van_khoi": {
+      "sect": "Vân Khởi Quán",
+      "region_name": "Thanh Loan Lĩnh"
+    },
+    "origin.tong_mon.van_hac": {
+      "sect": "Vạn Hác Viện",
+      "region_name": "Thâm Tùng Hải"
+    },
+    "origin.tong_mon.thai_chi": {
+      "sect": "Thải Chi Cốc",
+      "region_name": "Cửu Khúc Xuyên"
+    },
+    "origin.tong_mon.lang_dao": {
+      "sect": "Lãng Đào Môn",
+      "region_name": "Cửu Khúc Xuyên"
+    },
+    "origin.tong_mon.cuu_cao": {
+      "sect": "Cửu Cao Phái",
+      "region_name": "Dao Quang Lĩnh"
+    },
+    "origin.tong_mon.le_hoa": {
+      "sect": "Lê Hoa Am",
+      "region_name": "Ngọc Hồ Sơn",
+      "note": "Thảo am băng giá chỉ thu nhận nữ tu dưới trướng Băng Tâm Các; các ni cô giữ thanh quy nghiêm ngặt, hiếm khi tiếp nạp người ngoài."
+    },
+    "origin.tong_mon.da_quang": {
+      "sect": "Dạ Quang Môn",
+      "region_name": "Cô Yên Mạc"
+    },
+    "origin.tong_mon.trac_anh": {
+      "sect": "Trạc Anh Đài",
+      "region_name": "Hàn Sương Châu"
+    },
+    "origin.tong_mon.binh_thuy": {
+      "sect": "Bình Thủy Môn",
+      "region_name": "Cô Vụ Đảo"
+    },
+    "origin.tong_mon.muc_van": {
+      "sect": "Mục Vân Trang",
+      "region_name": "Trường Thiên Nguyên"
+    },
+    "origin.tong_mon.thien_bao": {
+      "sect": "Thiên Bảo Trai",
+      "region_name": "Thu Thủy Loan"
+    },
+    "origin.tong_mon.nam_pho": {
+      "sect": "Nam Phố Đường",
+      "region_name": "Ngư Ca Xuyên"
+    },
+    "origin.tong_mon.cung_tinh": {
+      "sect": "Củng Tinh Quán",
+      "region_name": "Thiên Tuyền Nguyên"
+    },
+    "origin.tong_mon.thoi_tinh": {
+      "sect": "Thối Tinh Môn",
+      "region_name": "Ngọc Hành Sơn"
+    },
+    "origin.tong_mon.phat_y": {
+      "sect": "Phất Y Cốc",
+      "region_name": "Ngọc Hành Sơn"
+    },
+    "origin.tong_mon.truc_thuc": {
+      "sect": "Trúc Thực Viên",
+      "region_name": "Thê Ngô Lĩnh"
+    },
+    "origin.tong_mon.le_tuyen": {
+      "sect": "Lễ Tuyền Phái",
+      "region_name": "Triêu Dương Nguyên"
+    },
+    "origin.tong_mon.hong_dau": {
+      "sect": "Hồng Đậu Trang",
+      "region_name": "Tiêu Vũ Lâm"
+    },
+    "origin.tong_mon.xuyen_lam": {
+      "sect": "Xuyên Lâm Môn",
+      "region_name": "Kinh Trập Sơn"
+    },
+    "origin.tong_mon.phan_vu": {
+      "sect": "Phần Vũ Đường",
+      "region_name": "Đan Huyệt Châu"
+    },
+    "origin.tong_mon.thu_phan": {
+      "sect": "Thu Phần Các",
+      "region_name": "Kinh Trập Sơn"
+    },
+    "origin.tong_mon.ngao_tuyet": {
+      "sect": "Ngạo Tuyết Phái",
+      "region_name": "Cửu Khúc Xuyên"
+    },
+    "origin.tong_mon.bach_vu": {
+      "sect": "Bách Vũ Các",
+      "region_name": "Thê Ngô Lĩnh"
+    },
+    "origin.tong_mon.vong_trieu": {
+      "sect": "Vọng Triều Đường",
+      "region_name": "Triêu Dương Nguyên"
+    },
+    "origin.tong_mon.tran_sa": {
+      "sect": "Trấn Sa Đường",
+      "region_name": "Cô Yên Mạc"
+    },
+    "origin.tong_mon.lanh_giang": {
+      "sect": "Lãnh Giang Phái",
+      "region_name": "Hàn Sương Châu"
+    },
+    "origin.tong_mon.nhan_van": {
+      "sect": "Nhàn Vân Quán",
+      "region_name": "Cô Vụ Đảo"
+    },
+    "origin.tong_mon.nhan_tran": {
+      "sect": "Nhạn Trận Môn",
+      "region_name": "Trường Thiên Nguyên"
+    },
+    "origin.tong_mon.vu_linh": {
+      "sect": "Vũ Linh Đường",
+      "region_name": "Tiêu Vũ Lâm"
+    },
+    "origin.tong_mon.tuan_tung": {
+      "sect": "Tuần Tùng Đường",
+      "region_name": "Thâm Tùng Hải"
+    },
+    "origin.tong_mon.tam_kiem": {
+      "sect": "Tầm Kiếm Đường",
+      "region_name": "Ngọc Hồ Sơn",
+      "note": "Đường hội kiếm khách toàn nam tử dưới trướng Băng Tâm Các, lập thệ lùng tìm cổ kiếm động thất truyền giữa núi tuyết."
+    },
+    "origin.tong_mon.chan_kim": {
+      "sect": "Chân Kim Các",
+      "region_name": "Ngọc Hành Sơn"
+    },
+    "origin.tong_mon.coc_vu": {
+      "sect": "Cốc Vũ Quán",
+      "region_name": "Kinh Trập Sơn"
+    },
+    "origin.tong_mon.minh_loan": {
+      "sect": "Minh Loan Các",
+      "region_name": "Thu Thủy Loan"
+    },
+    "origin.tong_mon.yen_quang": {
+      "sect": "Yên Quang Các",
+      "region_name": "Ngư Ca Xuyên"
+    },
+    "origin.tong_mon.hoa_cai": {
+      "sect": "Hoa Cái Đường",
+      "region_name": "Thiên Tuyền Nguyên"
+    },
+    "origin.tong_mon.suong_tung": {
+      "sect": "Sương Tùng Các",
+      "region_name": "Lãnh Nguyệt Lâm"
+    },
+    "origin.tong_mon.chuc_ha": {
+      "sect": "Chức Hà Các",
+      "region_name": "Đan Huyệt Châu"
+    },
+    "origin.tong_mon.vu_an": {
+      "sect": "Vụ Ẩn Môn",
+      "region_name": "Tuyết Hỏa Giác"
+    },
+    "origin.tong_mon.ho_lam": {
+      "sect": "Hộ Lâm Đường",
+      "region_name": "Thanh Loan Lĩnh"
+    },
+    "origin.tong_mon.hoa_tinh": {
+      "sect": "Họa Tinh Đường",
+      "region_name": "Dao Quang Lĩnh"
+    },
+    "origin.gia_toc.ta": {
+      "name": "Tạ gia",
+      "name_han": "謝家",
+      "town": "Phong Lâm Trấn",
+      "region_name": "Ngư Ca Xuyên",
+      "note": "Từng là đại tộc tu tiên hiển hách, nay sa sút thành tiểu gia tộc nơi biên trấn Phong Lâm — đối thủ truyền kiếp của Vương gia."
+    },
+    "origin.gia_toc.vuong": {
+      "name": "Vương gia",
+      "name_han": "王家",
+      "town": "Đạo Hương Trấn",
+      "region_name": "Triêu Dương Nguyên",
+      "note": "Nhánh còn lại của cùng một dòng họ, nay rời xa Tạ gia, định cư giữa đồng lúa trù phú dưới trướng Phượng Minh Cung."
+    },
+    "origin.gia_toc.tham": {
+      "name": "Thẩm gia",
+      "name_han": "沈家",
+      "town": "Bạch Sa Trấn",
+      "region_name": "Tuyết Hỏa Giác",
+      "note": "Gia tộc duyên hải bên bãi cát trắng, nằm ở bờ tây xa xôi thuộc lãnh địa Thúy Vi Tông."
+    },
+    "origin.gia_toc.luc": {
+      "name": "Lục gia",
+      "name_han": "陸家",
+      "town": "Phong Đăng Trấn",
+      "region_name": "Kinh Trập Sơn",
+      "note": "Gia tộc canh nông được mùa dưới những cơn mưa dài của Thính Vũ Lâu."
+    },
+    "origin.gia_toc.on": {
+      "name": "Ôn gia",
+      "name_han": "溫家",
+      "town": "Song Kiều Trấn",
+      "region_name": "Ngọc Hành Sơn",
+      "note": "Gia tộc bên hai nhịp cầu trên con đường ven sông thuộc địa phận Thiên Xu Tông."
+    },
+    "origin.gia_toc.lam": {
+      "name": "Lâm gia",
+      "name_han": "林家",
+      "town": "Lộc Minh Trấn",
+      "region_name": "Thâm Tùng Hải",
+      "note": "Gia tộc trong khu rừng tiếng hươu dưới tán tùng sâu của Tùng Đào Cung."
+    },
+    "origin.gia_toc.tieu": {
+      "name": "Tiêu gia",
+      "name_han": "蕭家",
+      "town": "Hòe Âm Trấn",
+      "region_name": "Ngọc Hồ Sơn",
+      "note": "Gia tộc dưới bóng hòe phương bắc giá lạnh, trực thuộc Lê Hoa Am."
+    },
+    "feature.chiet_kich_nguyen": {
+      "name": "Chiết Kích Nguyên",
+      "name_han": "折戟原",
+      "gloss": "Đồng Kích Gãy",
+      "lore": "Vùng đất cằn gió rít nơi giáp ranh ba đại tông Thiên Xu Tông, Lạc Hà Tông và Thính Vũ Lâu, từ năm 803 vẫn phủ chướng khí trắng đục sau ngày thống soái Quý Trường Kích cùng vạn tu sĩ ngã xuống chỉ trong một trận. Mỗi độ mưa dứt, mũi kích đồng gãy và mảnh trận kỳ vẫn trồi lên khỏi khe đá khô, nhắc các đội tuần biên chớ dựng trại khi trời sập tối."
+    },
+    "feature.van_cot_trung": {
+      "name": "Vạn Cốt Trủng",
+      "name_han": "萬骨塚",
+      "gloss": "Mộ Vạn Xương",
+      "lore": "Gò mộ xám sừng sững giữa lòng Chiết Kích Nguyên đắp lên hài cốt vạn người tử trận năm 803, nơi Quý Trường Kích an nghỉ dưới lớp sỏi nện cùng thanh Trầm Sa Kích chưa từng gỉ sét. Âm khí lạnh lẽo rỉ ra không dứt qua những khe đá nứt, nuôi dưỡng vùng chướng khí quanh năm và đánh dấu sườn đất nơi bí cảnh Thiết Mã Cảnh định kỳ khai mở."
+    },
+    "feature.cuu_u_dong": {
+      "name": "Cửu U Động",
+      "name_han": "九幽洞",
+      "gloss": "Động Cửu U",
+      "lore": "Hố sâu dựng đứng ăn thẳng xuống lòng dãy Ngọc Hành Sơn giữa Hắc Ưng Phong và Xích Vũ Phong, quanh năm thổi lên luồng gió lạnh buốt làm đóng sương đèn sắt ngay giữa trưa. Từ năm 780 khi thợ mỏ dò tới miệng động, đám thợ từ Chu Đồng Khoáng luôn đặt bánh muối và tiền đồng lên tảng đá cửa hang trước khi thả dây xuống bóng tối."
+    },
+    "feature.tang_trap_dong": {
+      "name": "Tàng Trập Động",
+      "name_han": "藏蟄洞",
+      "gloss": "Động Tàng Trập",
+      "lore": "Hang đá vôi nhiều tầng ẩn dưới chân Phi Lôi Phong và phế trại Thủ Động Trại vùng Kinh Trập Sơn, nơi rắn núi cùng linh thú vảy giáp cuộn mình ngủ đông. Từ năm 165 đến nay, hễ tiếng sấm đầu xuân vang lên, thợ săn lão luyện lại giăng lưới sắt quanh sườn đá đón làn sóng thú tỉnh giấc trước khi chúng tràn xuống thung lũng."
+    },
+    "feature.huyen_minh_dong": {
+      "name": "Huyền Minh Động",
+      "name_han": "玄冥洞",
+      "gloss": "Động Huyền Minh",
+      "lore": "Ống dung nham đá huyền vũ sụp vòm uốn lượn dưới ngọn núi lửa đã tắt của Hàn Sương Châu, không xa bờ lạnh Bình Minh Hồ và rừng bách đá Nham Bách Lâm. Nước băng tan đọng dọc vách đá nhẵn bóng khiến từng khoang hang vang như chuông đá, thu hút kiếm tu Băng Tâm Các đơn độc tìm vào luyện định lực giữa bóng tối tuyệt đối."
+    },
+    "feature.thanh_lam_mach": {
+      "name": "Thanh Lam Mạch",
+      "name_han": "青嵐脈",
+      "gloss": "Mạch Thanh Lam",
+      "lore": "Linh mạch thượng phẩm thuộc Mộc và Thổ uốn lượn dưới vách rừng ẩm ướt của Thúy Vi Nhai Đường vùng Thanh Loan Lĩnh, nơi lam khí xanh biếc quấn quýt tán tùng bách suốt trưa. Dù Thúy Vi Tông đã dời tổng đàn xuống Cổ Dịch Trấn vào năm 1001–1006, Thái Thượng Trưởng Lão Cù Thúy Bách vẫn canh giữ gốc tùng tổ sư nơi mạch khí phun trào thuần khiết nhất."
+    },
+    "feature.phuc_linh_mach": {
+      "name": "Phục Linh Mạch",
+      "name_han": "茯苓脈",
+      "gloss": "Mạch Phục Linh",
+      "lore": "Cổ mạch chạy sâu dưới tầng rễ chằng chịt của Tùng Đào Cung vùng Thâm Tùng Hải, đặt tên theo khối phục linh trắng đục kết tinh quanh rễ tùng nghìn năm dọc đường mạch. Dòng linh khí Mộc Thủy êm ả, bền bỉ này giúp đệ tử ngồi hành lang nghe sóng tùng ổn định hơi thở và giữ biển rừng luôn xanh thẫm qua mùa sương muối phương bắc."
+    },
+    "feature.han_quang_mach": {
+      "name": "Hàn Quang Mạch",
+      "name_han": "寒光脈",
+      "gloss": "Mạch Hàn Quang",
+      "lore": "Linh mạch thanh lãnh xuyên qua những khe đất cằn dưới nền Cựu Các, tổ đình sa mạc đầu tiên của Băng Tâm Các nơi rìa Cô Yên Mạc. Ngay cả khi nắng trưa thiêu đốt cồn cát bên ngoài, sương giá vẫn bám quanh bể đá trên mạch nhãn và làm lưỡi kiếm tuốt vỏ ánh lên sắc lạnh giữa mùa đông."
+    },
+    "feature.dung_kim_mach": {
+      "name": "Dung Kim Mạch",
+      "name_han": "熔金脈",
+      "gloss": "Mạch Dung Kim",
+      "lore": "Linh mạch Thổ Kim rộng lớn nằm dưới thảo nguyên lộng gió của Cựu Hà Viện vùng Ngư Ca Xuyên, nơi bụi đất giàu thiết khoáng bắt ánh hoàng hôn rực lên như vàng chảy. Tổ sư Lạc Hà Tông từng dựng sơn môn đầu tiên trên nhịp mạch trầm hùng này, và đệ tử nhập môn nay vẫn quay về rèn nền tảng giữa luồng địa khí nặng chắc của thảo nguyên."
+    },
+    "feature.tu_vi_mach": {
+      "name": "Tử Vi Mạch",
+      "name_han": "紫微脈",
+      "gloss": "Mạch Tử Vi",
+      "lore": "Linh mạch cao nguyên hùng vĩ neo sâu hai nghìn thước trên mặt đồng bằng, ngay dưới những bậc đá của Thiên Xu Tông vùng Thiên Tuyền Nguyên. Dòng linh khí Kim Thổ cân bằng của mạch nuôi sống đại trận hộ sơn quanh Xu Trụ Phong và tạo nên áp lực tinh thuần được các trận sư Bắc Thần Minh ước trân trọng bậc nhất."
+    },
+    "feature.lam_huy_mach": {
+      "name": "Lãm Huy Mạch",
+      "name_han": "覽輝脈",
+      "gloss": "Mạch Lãm Huy",
+      "lore": "Linh mạch Hỏa Mộc rực sáng chảy dọc sườn núi đẫm mưa dưới nền Ngô Đồng Đình vùng Thê Ngô Lĩnh, nơi hơi ấm bốc lên từ tán ngô đồng sau mỗi cơn mưa lớn phương nam. Dù Phượng Minh Cung đã dời khố tàng xuống Hỏa Đình năm 1162, các trưởng lão vẫn mượn địa hỏa nơi cổ mạch này để luyện chế đan dược thượng phẩm."
+    },
+    "feature.te_vu_mach": {
+      "name": "Tế Vũ Mạch",
+      "name_han": "細雨脈",
+      "gloss": "Mạch Tế Vũ",
+      "lore": "Linh mạch dày đặc ẩn dưới vành miệng núi lửa cao của Vũ Lâu vùng Tiêu Vũ Lâm, nơi hơi nóng khe đá ngưng tụ thành làn mưa bụi quanh năm phủ lấy tòa lầu tổ. Tuy Thính Vũ Lâu đã chuyển chính điện sang đông tới Kinh Trập Sơn năm 1166–1170, Đại Trưởng Lão Quan Vũ Thanh vẫn trấn giữ đỉnh sương này nơi tiếng động vọng rất xa."
+    },
+    "feature.tinh_tuy_mach": {
+      "name": "Tinh Tủy Mạch",
+      "name_han": "星髓脈",
+      "gloss": "Mạch Tinh Tủy",
+      "lore": "Hoang mạch trên độ cao hơn ba nghìn thước giữa vách đá hoa cương lộng gió của Dao Quang Lĩnh gần Trích Tinh Phong, ánh lên những tia khoáng trắng lạnh từ khi Thiên Xu Tông chiếm giữ năm 470. Suốt bảy trăm năm nơi đây chỉ một lần bỏ trống, ấy là ba năm lặng lẽ sau khi toàn bộ quân đồn trú kéo xuống tử trận tại Chiết Kích Nguyên năm 803."
+    },
+    "feature.thuong_tung_mach": {
+      "name": "Thương Tùng Mạch",
+      "name_han": "蒼松脈",
+      "gloss": "Mạch Thương Tùng",
+      "lore": "Sơn mạch đẫm mưa được Tùng Đào Cung dựng rào khoanh giữ từ năm 470 dọc biên giới núi phía nam Thâm Tùng Hải, chỉ cách đồn gác Thiên Xu Tông bốn chặng đường. Hàng trăm năm linh khí Kim Mộc sắc bén thấm lên đã nhuộm vỏ tùng quanh vùng thành màu tro bạc, biến rừng vắng vừa là nơi luân phiên tu luyện vừa là mốc biên nhạy cảm."
+    },
+    "feature.truong_ha_mach": {
+      "name": "Trường Hà Mạch",
+      "name_han": "長河脈",
+      "gloss": "Mạch Trường Hà",
+      "lore": "Linh mạch vùng giáp ranh được Lạc Hà Tông phát hiện năm 620 ngay sau phán quyết của Thiên Xu chia lại biên thùy giữa Thu Thủy Loan và Tiêu Vũ Lâm của Thính Vũ Lâu. Mạch cuộn trào linh khí Thổ Kim dày nặng chỉ cách Dạ Ngọc Khoáng vài dãy núi, khiến bia ranh giới mùa nào cũng phải kiểm tra kẻo trận sư đối thủ lén dời cọc trận."
+    },
+    "feature.kinh_loi_mach": {
+      "name": "Kinh Lôi Mạch",
+      "name_han": "驚雷脈",
+      "gloss": "Mạch Kinh Lôi",
+      "lore": "Linh mạch mang Lôi khí dữ dội tọa lạc trên độ cao hơn ba nghìn thước giữa những đỉnh núi bão mưa của Kinh Trập Sơn, nơi sấm hạ đánh thẳng xuống các tầng thạch anh trần. Do cao thủ hồn khố Lệ Tiêu Hồn của Thính Vũ Lâu trấn thủ từ năm 1010, dãy núi rền vang sấm sét này từng trải qua sáu năm huyết chiến khi Phượng Minh Cung đánh chiếm giai đoạn 1040–1046."
+    },
+    "feature.bang_phach_mach": {
+      "name": "Băng Phách Mạch",
+      "name_han": "冰魄脈",
+      "gloss": "Mạch Băng Phách",
+      "lore": "Linh mạch Kim Thủy băng hàn được Băng Tâm Các khai mở năm 760 dưới những đỉnh tuyết dày của Ngọc Hồ Sơn, nơi tuyết hàng năm vùi lấp lối đi ngang thắt lưng từ giữa thu. Hàn quang buốt xương từ mạch thu hút băng thú từ các sông băng thượng nguồn—chính làn sóng thú lạnh ấy đã tràn ngập Thủ Tuyết Bảo năm 1102 khiến Băng Tâm phải bỏ phế đồn này."
+    },
+    "feature.hoa_ngoc_mach": {
+      "name": "Hỏa Ngọc Mạch",
+      "name_han": "火玉脈",
+      "gloss": "Mạch Hỏa Ngọc",
+      "lore": "Hỏa mạch ngoài khơi trồi lên từ hòn đảo núi lửa bốc khói phía tây Tuyết Hỏa Giác, được đội đo đạc của Thúy Vi Tông lập hải đồ mật từ năm 565 và khóa kín đến nay. Không đội quân nào trụ nổi gió lưu huỳnh quanh năm; chỉ vào mùa hè biển lặng, Hồng Lô Cốc và Thúy Vi mới phái thuyền đan bọc giáp ra khai thác hỏa ngọc rực sáng."
+    },
+    "feature.dan_son_mach": {
+      "name": "Đan Sơn Mạch",
+      "name_han": "丹山脈",
+      "gloss": "Mạch Đan Sơn",
+      "lore": "Linh mạch vùng núi đỏ rực được Phượng Minh Cung tìm thấy năm 900 gần biên giới bắc Thê Ngô Lĩnh, sản sinh tinh thể chu sa tinh khiết tan thẳng vào dược dịch trong lò đan. Bởi nằm cách địa giới Thiên Xu Tông chỉ ba ngày đường và nuôi sống những lò đan tốt nhất phương nam, trận tập kích của Thính Vũ Lâu năm 1150 vẫn để lại dấu trụ trận cháy đen trên sườn núi."
+    },
+    "route.rt_thien_xu_thach_dao": {
+      "name": "Thiên Xu Thạch Đạo",
+      "name_han": "天樞石道",
+      "gloss": "Đường Đá Thiên Xu",
+      "lore": "Những phiến đá hoa cương rộng lớn đục từ núi Thiên Tuyền uốn lượn từ bậc thềm sơn môn Thiên Xu Tông xuống tận cân công tại Thiên Quyền Thị. Mùa nào cũng có đoàn xe chở linh khoáng, chu sa và hòm sắc lệnh ngược dốc dưới ánh đèn hộ trận của tông môn."
+    },
+    "route.rt_hoa_cai_son_dao": {
+      "name": "Hoa Cái Sơn Đạo",
+      "name_han": "華蓋山道",
+      "gloss": "Đường Núi Tán Sao Hoa Cái",
+      "lore": "Lát đá dọc sống núi lộng gió nối liền Thiên Xu Tông với Hoa Cái Đường, tuyến đại đạo trên cao này chuyên vận chuyển khoáng dược đất đỏ và đá trận vượt tầng mây. Sau mỗi trận cuồng phong sơn cước, trận sư tuần sơn lại rà soát từng cột mốc hộ trận dọc đường."
+    },
+    "route.rt_nam_bac_thong_dao": {
+      "name": "Nam Bắc Thông Đạo",
+      "name_han": "南北通道",
+      "gloss": "Trục Chính Xuyên Nam Bắc",
+      "lore": "Leo dốc từ những sạp thuốc đẫm mưa ở Hạnh Hoa Thị vùng Kinh Trập Sơn lên thảo nguyên giá lạnh tại Thạch Dương Thôn, tuyến đại đạo dài này nối liền biên nam của Thính Vũ Lâu với cao nguyên trung tâm của Thiên Xu Tông. Y sư du phương và dịch mã hỏa tốc đều nhờ các trạm dịch đá dọc tuyến mà vượt qua dãy phân thủy."
+    },
+    "route.rt_tung_dao_dai_dao": {
+      "name": "Tùng Đào Đại Đạo",
+      "name_han": "松濤大道",
+      "gloss": "Đường Lớn Rừng Tùng Vi Vu",
+      "lore": "Che bóng dưới những tán tùng cổ thụ chạy từ sườn núi Tùng Đào Cung xuống giang thành Đào Thanh Thành, đại lộ này luôn thoảng mùi nhựa bách và rộn tiếng xe gỗ. Thuyền sông chực sẵn bên lưu vực Cửu Khúc Xuyên để chuyển gỗ quý cùng giấy phù đi khắp miền bắc."
+    },
+    "route.rt_tung_ha_thuong_dao": {
+      "name": "Tùng Hạ Thương Đạo",
+      "name_han": "松下商道",
+      "gloss": "Đường Buôn Dưới Rừng Tùng",
+      "lore": "Mòn nhẵn từ năm 205 dưới bước chân khách hành hương và tán tu đi lại giữa Tùng Hạ Thị và sơn môn Tùng Đào Cung, tuyến thương đạo ngát hương tùng này san sát quán trà cùng đèn linh mộc. Chấp sự ngoại môn thu thuế phường thị ngay dưới cổng vòm gỗ của tuyến đường."
+    },
+    "route.rt_thanh_tung_hai_dao": {
+      "name": "Thanh Tùng Hải Đạo",
+      "name_han": "青松海道",
+      "gloss": "Đường Ven Biển Rừng Tùng Xanh",
+      "lore": "Men theo bờ biển có trận chắn bão nối Tùng Gian Thành vùng Thâm Tùng Hải với rừng sồi quạ đậu của Ô Đề Thôn vùng Thanh Loan Lĩnh, tuyến duyên hải này gắn kết Tùng Đào Cung với Thúy Vi Tông. Hộp đan dược và gỗ tốt lưu thông nhộn nhịp mỗi khi sương biển tan."
+    },
+    "route.rt_han_tan_dich_dao": {
+      "name": "Hàn Tân Dịch Đạo",
+      "name_han": "寒津驛道",
+      "gloss": "Đường Trạm Bến Lạnh Hàn Tân",
+      "lore": "Chạy xuôi nam từ hải cảng đài nguyên Hàn Tân Thành vào thung lũng mù sương của Lam Yên Thị, tuyến dịch đạo này chuyên chở cá khô, châu nước lạnh và dược thảo luyện đan cho Thúy Vi Tông. Đèn dầu treo suốt các cột mốc để dẫn lối xe hàng xuyên mưa tuyết phương bắc."
+    },
+    "route.rt_thuy_vi_co_dao": {
+      "name": "Thúy Vi Cổ Đạo",
+      "name_han": "翠微古道",
+      "gloss": "Đường Cổ Sương Xanh Thúy Vi",
+      "lore": "Đục dọc vách bách phủ sương nối Lam Yên Thị với Thúy Vi Nhai Đường, con cổ đạo đá dốc này từng đón bước mọi kẻ hành hương lên tổ đình cũ của Thúy Vi Tông. Dù tông môn đã dời xuống Cổ Dịch Trấn, dược sư vẫn ngược bậc đá tìm rễ linh thảo mọc trên vách dựng."
+    },
+    "route.rt_han_mac_dich_dao": {
+      "name": "Hàn Mạc Dịch Đạo",
+      "name_han": "寒漠驛道",
+      "gloss": "Đường Trạm Băng Sa Hàn Mạc",
+      "lore": "Vượt qua ranh giới đột ngột từ đất cằn Cô Yên Mạc ở Cựu Các sang khí tùng lạnh giá của Tống Khách Thị, tuyến dịch đạo này là xương sống nối tổ đình sa mạc của Băng Tâm Các với bờ biển sương giá. Kiếm sứ và đoàn buôn da thú thường nâng chén tiễn biệt ngay cửa bắc con đường."
+    },
+    "route.rt_truong_van_sa_dao": {
+      "name": "Trường Vân Sa Đạo",
+      "name_han": "長雲沙道",
+      "gloss": "Đường Cát Dài Trường Vân",
+      "lore": "Trải dài hơn tám trăm dặm cát gió và thảo nguyên nối hải cảng Trường Vân Thành với Trấn Sa Đường, tuyến sa đạo kiên cố này vận chuyển len cừu, hắc diện thạch và hàng hóa ẩn mật dưới sự hộ tống vũ trang. Hộ tiêu kỳ cựu của Trấn Sa Đường giữ giếng nước và tháp hiệu lửa suốt từng chặng nghỉ."
+    },
+    "route.rt_lac_ha_thuong_dao": {
+      "name": "Lạc Hà Thương Đạo",
+      "name_han": "落霞商道",
+      "gloss": "Đường Buôn Ráng Chiều Thảo Nguyên",
+      "lore": "Chạy thẳng qua thảo nguyên bát ngát từ tổ viện Cựu Hà Viện của Lạc Hà Tông tới nhà cân ven sông của Vật Hoa Thị, đại lộ thương mãi này chuyển len, trai sông và rương đấu giá xuống Thu Thủy Loan. Những bia dặm khắc ấn ráng chiều bảo chứng luật hộ thương của Lạc Hà."
+    },
+    "route.rt_ngo_dong_son_dao": {
+      "name": "Ngô Đồng Sơn Đạo",
+      "name_han": "梧桐山道",
+      "gloss": "Đường Núi Rừng Ngô Đồng",
+      "lore": "Đổ dốc từ tổ đình Ngô Đồng Đình của Phượng Minh Cung xuống rừng trúc Thiều Âm Thị, con sơn đạo lát đá này luôn vang tiếng tiêu trúc mới sấy cùng tiếng xe sơn mài. Các đan sư lão luyện vẫn men theo khúc quanh râm mát để thu hái hỏa thảo trên sườn cao."
+    },
+    "route.rt_vu_lau_thach_dao": {
+      "name": "Vũ Lâu Thạch Đạo",
+      "name_han": "雨樓石道",
+      "gloss": "Đường Đá Lầu Mưa Thính Vũ",
+      "lore": "Đổ dốc hơn hai nghìn thước từ vành miệng núi lửa mù sương của Vũ Lâu vùng Tiêu Vũ Lâm xuống chợ thuốc Hạnh Hoa Thị vùng Kinh Trập Sơn, tuyến thạch đạo đá đen trơn ướt này nối tổ đình cũ của Thính Vũ Lâu với các thung lũng phía đông. Dịch sứ phải bọc đinh sắt dưới đế giày để đứng vững giữa cơn mưa bụi quanh năm."
+    },
+    "route.rt_thu_tri_vu_dao": {
+      "name": "Thu Trì Vũ Đạo",
+      "name_han": "秋池雨道",
+      "gloss": "Đường Mưa Ao Thu Trầm Mặc",
+      "lore": "Uốn lượn từ cảng thị đêm Thu Trì Thành vào đất liền tới xưởng đúc chuông của Vũ Linh Đường, con đường đắp cao này băng qua đồng nước Tiêu Vũ Lâm dưới những chuỗi chuông đồng báo động. Thương nhân đi đêm lắng nghe tiếng chuông dọc đường để phân biệt cơn dông với kẻ tập kích."
+    },
+    "route.rt_kinh_trap_thien_ai": {
+      "name": "Kinh Trập Thiên Ải",
+      "name_han": "驚蟄天隘",
+      "gloss": "Cửa Trời Sấm Dậy Vách Đá",
+      "lore": "Một trong những cung đường leo núi hiểm trở nhất đại lục, xuyên qua tầng mây sấm mùa mưa từ Xuyên Lâm Môn lên thẳng tổng đàn Thính Vũ Lâu cao gần ba nghìn thước trên mặt biển. Các côn thủ Xuyên Lâm Môn dẫn đường cho đoàn tiếp tế vượt qua những khúc cua cháy xém vết sét."
+    },
+    "route.rt_xuyen_lam_son_quan": {
+      "name": "Xuyên Lâm Sơn Quan",
+      "name_han": "穿林山關",
+      "gloss": "Đèo Rừng Già Xuyên Lâm",
+      "lore": "Xẻ ngang dãy núi phân thủy tranh chấp giữa Kinh Trập Sơn của Thính Vũ Lâu và Thê Ngô Lĩnh của Phượng Minh Cung, cửa ải xuyên rừng này nối Xuyên Lâm Môn với làng đan trúc Trúc Ly Thôn. Trạm gác hai bên sườn núi khám xét từng thồ hàng để ngăn phù lục cấm vượt biên."
+    },
+    "route.rt_xich_kim_hiep_dao": {
+      "name": "Xích Kim Hiệp Đạo",
+      "name_han": "赤金峽道",
+      "gloss": "Đường Hẻm Núi Quặng Đồng Đỏ",
+      "lore": "Luồn qua khe đá đỏ giữa mỏ Xích Kim Khoáng của Thiên Bảo Trai vùng Thu Thủy Loan với đồng cỏ nuôi ngựa núi Mã Lan Thôn vùng Tiêu Vũ Lâm, con đường hẻm gồ ghề này nối ranh giới Lạc Hà Tông và Thính Vũ Lâu. Những giống ngựa núi vững chân từ Mã Lan thồ từng thỏi xích kim nặng trĩu qua sườn đá hẹp."
+    },
+    "route.rt_huyen_thiet_linh_ai": {
+      "name": "Huyền Thiết Lĩnh Ải",
+      "name_han": "玄鐵嶺隘",
+      "gloss": "Cửa Đèo Đá Sắt Đen",
+      "lore": "Leo từ những thửa ruộng nước Thủy Điền Thôn vùng Triêu Dương Nguyên lên tới hầm mỏ huyền thiết tại Huyền Thiết Khoáng vùng Ngọc Hành Sơn, cửa ải biên giới này nối vựa lúa Phượng Minh Cung với lò rèn cao nguyên của Thiên Xu Tông. Những cỗ xe bò kẽo kẹt chỉ chở nổi một thỏi sắt đen nặng chìm đổ xuống dốc đá."
+    },
+    "route.rt_song_kieu_linh_dao": {
+      "name": "Song Kiều Lĩnh Đạo",
+      "name_han": "雙橋嶺道",
+      "gloss": "Đèo Đôi Cầu Vùng Cao",
+      "lore": "Uốn ngược phía bắc từ cân kiểm khoáng của Song Kiều Trấn vượt sống rừng sang Hàn Mạch Thôn vùng Dao Quang Lĩnh, con đường đỉnh núi này nối liền hai vùng cao nguyên đông và bắc của Thiên Xu Tông. Đoàn xe kiều mạch và xe chở quặng gặp nhau ngay bên hai nhịp cầu đá làm nên tên tuyến."
+    },
+    "route.rt_hoang_van_bien_lo": {
+      "name": "Hoàng Vân Biên Lộ",
+      "name_han": "黃雲邊路",
+      "gloss": "Đường Biên Ải Mây Vàng",
+      "lore": "Băng qua nghìn dặm biên thùy khô cằn nối vựa lương Hoàng Vân Thành của Phượng Minh Cung với đầm sen Liên Đường Thôn vùng Cô Yên Mạc, tuyến đường thương đội dài này gắn phương nam trù phú với vùng đất biên ải của Băng Tâm Các. Các đoàn chở gạo đến nay vẫn nhắc dấu vết những chuyến cứu trợ năm 649 từng tiến sang đông."
+    },
+    "route.rt_lam_yen_son_lo": {
+      "name": "Lam Yên Sơn Lộ",
+      "name_han": "嵐煙山路",
+      "gloss": "Đường Núi Khói Lam Lên Sơn Môn",
+      "lore": "Được mở rộng sau khi Thúy Vi Tông dời chính điện xuống Cổ Dịch Trấn vào giai đoạn 1001–1006, con sơn lộ rợp bóng bách này nối thẳng Lam Yên Thị với sơn môn tông phái. Tiếng chuông đồng dưới mái hiên phường thị ngân vang mỗi sớm khi xe dược thảo lên đường."
+    },
+    "route.rt_dan_huyet_son_lo": {
+      "name": "Đan Huyệt Sơn Lộ",
+      "name_han": "丹穴山路",
+      "gloss": "Đường Dốc Hang Chu Sa",
+      "lore": "Dẫn từ những bãi dâu đất đỏ Tang Điền Trấn ngược chân núi lửa lên tổng đàn Phượng Minh Cung, con đường đất son ấm nóng này chuyển lụa nhuộm hỏa khí và đan lô quý vào cung. Đèn mượn địa hỏa sáng rực dọc các khúc cua tay áo suốt những đêm biển ẩm ướt."
+    },
+    "route.rt_han_suong_hai_lo": {
+      "name": "Hàn Sương Hải Lộ",
+      "name_han": "寒霜海路",
+      "gloss": "Hải Trình Sương Lạnh Phương Bắc",
+      "lore": "Tuyến hải vận lớn phương bắc nối xưởng đóng thuyền Trường Vân Thành với cảng cá băng bạc Liên Giang Thành dọc bờ biển giá lạnh của Băng Tâm Các. Những thuyền buôn mũi bọc sắt thường kết đội vượt sóng mỗi độ băng trôi mùa thu hé lối."
+    },
+    "route.rt_ngoc_ho_bang_hang": {
+      "name": "Ngọc Hồ Băng Hàng",
+      "name_han": "玉壺冰航",
+      "gloss": "Lạch Băng Thông Hồ Ngọc",
+      "lore": "Lách qua những vách băng xanh ngắt nối bờ cực bắc Băng Tâm Các với bãi câu xuyên băng của Băng Khổng Thôn, hải lộ hiểm trở này là huyết mạch dẫn về bờ nam Ngọc Hồ Sơn. Chỉ những hoa tiêu thạo phép đọc băng truyền từ Hàn Giang mới dám cầm lái giữa dòng hải lưu mùa đông."
+    },
+    "route.rt_phuong_hai_hang_dao": {
+      "name": "Phượng Hải Hàng Đạo",
+      "name_han": "鳳海航道",
+      "gloss": "Hải Trình Biển Phượng Nam",
+      "lore": "Vượt vịnh biển ấm đông nam nối Lai Nghi Thành với năm phường men sứ của Ngũ Thải Thành, tuyến hàng hải chủ lực này của Phượng Minh Cung chở đồ sứ tráng men, hương liệu cùng nhạc công giữa các châu duyên hải. Gió mậu dịch đẩy những cánh buồm đỏ rực lướt nhanh qua mặt biển khơi."
+    },
+    "route.rt_co_vu_hai_do": {
+      "name": "Cô Vụ Hải Độ",
+      "name_han": "孤鶩海渡",
+      "gloss": "Bến Vượt Eo Biển Cò Lẻ",
+      "lore": "Chuyến vượt eo biển nhộn nhịp nhất vùng tây hải của Lạc Hà Tông, đưa từng kiện len từ Nhạn Thanh Thành sang chợ thuyền nổi Tương Phùng Thị bên Cô Vụ Đảo. Thuyền trưởng phà biển lắng nghe chuông triều đôi bờ để chọn đúng con nước đứng mà nhổ neo."
+    },
+    "route.rt_thu_thuy_hai_lo": {
+      "name": "Thu Thủy Hải Lộ",
+      "name_han": "秋水海路",
+      "gloss": "Hải Trình Ven Bờ Nước Thu",
+      "lore": "Xuôi nam từ cảng thảo nguyên Nhạn Thanh Thành vào vịnh kín của Tử Điện Thành, tuyến hải vận miền tây này giúp hàng nặng của Lạc Hà Tông tránh nạn đạo tặc đường bộ. Ánh đèn bão sắc tím trên đê chắn sóng Tử Điện dẫn lối thuyền buôn cập bến an toàn khi màn đêm buông xuống."
+    },
+    "route.rt_tuyet_hoa_hai_lo": {
+      "name": "Tuyết Hỏa Hải Lộ",
+      "name_han": "雪火海路",
+      "gloss": "Hải Trình Mũi Tuyết Lửa",
+      "lore": "Men dưới những mũi núi lửa bốc khói của Tuyết Hỏa Giác nối trận bình ba ở Yên Ba Thành với cảng mục đồng Mục Ca Thành, tuyến đường biển này chở len, muối cát trắng và khoáng thạch núi lửa cho Thúy Vi Tông. Thủy thủ luôn ngước nhìn cột tro trên mũi đất trước khi giương buồm ra khơi."
     }
   }
 }

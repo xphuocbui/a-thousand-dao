@@ -643,7 +643,7 @@
       "name": "Vật Hoa Thị",
       "look": "Across the dry steppe below Thiên Bảo Trai stretches a dense grid of canvas stalls surrounding an open stone square. At the plaza's centre towers a giant bronze steelyard suspended from carved granite pillars—tall as a two-storey house—where merchants publicly weigh gold ingots, ore sacks, and spirit herbs.",
       "lore": "Born in 500 beside Thiên Bảo Trai, Vật Hoa Thị enforces one unbreakable rule: any bargain weighed on the public steelyard stands binding under Lạc Hà law, an institution raised after Kim Cốc's 1003 crash ruined half the bay. Since 1110, eccentric master alchemist Lạc Đan Thanh—who famously purchased the sole map of Peach-Blossom Valley right here in 1105—has kept a modest medicine booth in the east row, naming wild prices that buyers nonetheless pay without blinking.",
-      "history": "In 500 a market for the land's riches grew beside Thiên Bảo Trai and was called Vật Hoa Thị. It sold the Trai's refinings and the red gold of Xích Kim, and drew traders from all round Thu Thủy Loan. In 1004, a year after Kim Cốc burned, Kim Cốc's merchants came begging here, and Thiên Bảo Trai hired the ones who could still count. The traders say the great scale was set up in the square after the crash, to keep the market honest. In 1105 Lạc Đan Thanh bought the Đào Nguyên Đồ, the only map of the way into the fisherman's lost valley, here for a pill no one else could make. In 1110 he set up his pill stall in Vật Hoa Thị, and he has charged whatever he likes ever since. Who sold him the painting is not recorded.",
+      "history": "In 500 a market for the land's riches grew beside Thiên Bảo Trai and was called Vật Hoa Thị. It sold the Trai's refinings and the red gold of Xích Kim, and drew traders from all round Thu Thủy Loan. In 1004, a year after Kim Cốc burned, Kim Cốc's merchants came begging here, and Thiên Bảo Trai hired the ones who could still count. The traders say the great scale was set up in the square after the crash, to keep the market honest. In 1105 Lạc Đan Thanh bought the Đào Nguyên Đồ, the only map of the way into the hidden spirit-peach valley of Tuyết Hỏa Giác, here for a pill no one else could make. In 1110 he set up his pill stall in Vật Hoa Thị, and he has charged whatever he likes ever since. Who sold him the painting is not recorded.",
       "special": true,
       "levels": [
         "A covered arcade rings the square and a caravan yard is walled in beside the road.",
@@ -2094,7 +2094,7 @@
     },
     "186": {
       "name": "Cùng Mục Phong",
-      "look": "A slender summit of pale granite piercing above the surrounding crests, so lofty that clear days lay both plains and the gleam of the inland sea right beneath a climber's boots. Its flat caprock is criss-crossed by deep, razor-sharp sword cuts looking fresh as yesterday.",
+      "look": "A slender summit of pale granite piercing above the surrounding crests, so lofty that clear days lay both broad plains and distant river valleys right beneath a climber's boots. Its flat caprock is criss-crossed by deep, razor-sharp sword cuts looking fresh as yesterday.",
       "lore": "Peak of the Farthest Sight draws its name from the poem on climbing one storey higher to see a thousand li farther. Here in 1130 Tư Không Hạc Niên dueled Thang Vô Tạ of Phất Y Cốc for three days to a draw before walking away unattached; since Thang Vô Tạ refuses to speak of it, Phất Y disciples climb the fierce summit winds to read the bout in stone—and not all make it back down.",
       "history": "The three-day draw of 1130 remains the defining sword legend of Ngọc Hành Mountain. Even decades later no moss will root inside those granite gashes, which still hum faintly with lingering sword intent.",
       "special": true
@@ -2500,10 +2500,10 @@
     },
     "243": {
       "name": "Thiên Chu Lâm",
-      "look": "A low, steaming jungle pressing against the bay, its canopy sagging beneath wide sheets of silver silk strung tree to tree. In slanted evening light the webs gleam across the entire wood like billowing sails.",
+      "look": "A low, steaming jungle pressing against the humid Thu Thủy lowlands, its canopy sagging beneath wide sheets of silver silk strung tree to tree. In slanted evening light the webs gleam across the entire wood like billowing sails.",
       "lore": "Venomous spiders weave this thicket so densely that even birds veer clear; no sect claims it and no highway dares cross it. Rumor that Thiên Bảo Trai refiners pay steep coin for spirit spider-silk still tempts a few desperate gatherers inside with lit torches.",
       "special": false,
-      "history": "In 982 a band of young cultivators tried burning a shortcut through the jungle to the bay, only to flee when brood-spiders rained from the upper boughs. Since then only seasoned silk-hunters risk its steaming perimeter."
+      "history": "In 982 a band of young cultivators tried burning a shortcut through the jungle toward the western trade roads, only to flee when brood-spiders rained from the upper boughs. Since then only seasoned silk-hunters risk its steaming perimeter."
     },
     "244": {
       "name": "Hỏa Hồ Nguyên",
@@ -2570,8 +2570,8 @@
     },
     "253": {
       "name": "Chúc Dung Khẩu",
-      "look": "On the eastern shore of Đan Huyệt Châu, a black basalt cone opens in a wide jagged lip shaped like a roaring mouth, where orange lava pools and spills through a notch to hiss in white steam against wet sea-rock.",
-      "lore": "Chúc Dung Khẩu is the fiercest Fire-vein vent on the continent, watched closely by Phượng Minh Cung's ash-wardens and grand elders since the Nest Array was spun from its lip in 592. Fire cultivators descend the scorched rim to temper their arts in moving magma, knowing one misstep of breath turns marrow to ash—yet legends still tell of Chức Hà Các's weavers sneaking down for single strands of fire-silk spun in its updrafts. Coastal fishers watch its smoke-plumes daily: when the vent cools grey instead of glowing, elders brace for tremors shifting beneath the southern coast.",
+      "look": "On the volcanic eastern slope of Đan Huyệt Châu, a black basalt cone opens in a wide jagged lip shaped like a roaring mouth, where orange lava pools and spills through a notch to hiss in white steam against rain-slicked basalt rock.",
+      "lore": "Chúc Dung Khẩu is the fiercest Fire-vein vent on the continent, watched closely by Phượng Minh Cung's ash-wardens and grand elders since the Nest Array was spun from its lip in 592. Fire cultivators descend the scorched rim to temper their arts in moving magma, knowing one misstep of breath turns marrow to ash—yet legends still tell of Chức Hà Các's weavers sneaking down for single strands of fire-silk spun in its updrafts. Valley folk across the eastern slopes watch its smoke-plumes daily: when the vent cools grey instead of glowing, elders brace for tremors shifting beneath the southern ridges.",
       "special": false,
       "history": "Watched by Phượng Minh Cung's ash-wardens ever since the Nest Array was spun across its rim in 592, the continent's fiercest magma vent weathered major subterranean shifts in 1020, 1145, and 1162 under unbroken grand-elder vigilance."
     },
@@ -2591,7 +2591,7 @@
     },
     "256": {
       "name": "Tha Hương Tuyền",
-      "look": "Behind the headland sits a round warm pool rimmed with bather-smoothed flagstones and encircled by hundreds of small wooden boards bearing village names.",
+      "look": "Behind a grassy island rise sits a round warm pool rimmed with bather-smoothed flagstones and encircled by hundreds of small wooden boards bearing village names.",
       "lore": "New initiates of Bình Thủy Môn bathe here on their very first night and nail their home village's name onto a poolside board; disciples swear the warm water tastes faintly of whichever home the bather left behind.",
       "new": true,
       "history": "As Bình Thủy Môn welcomed wanderers from every mainland province across the strait, the ring of wooden name-boards around Tha Hương Tuyền grew into a living chronicle of every distant home left behind for the island gate."
@@ -2689,7 +2689,7 @@
     },
     "270": {
       "name": "Trì Vân Mạch",
-      "look": "Across a gently swelling coastal pasture below Mục Vân Trang, thick silver-green grass ripples ankle-deep even through autumn drought. At dawn, slender spirit foals race along the crest through low ground-mist while motionless riders meditate cross-legged in the dew.",
+      "look": "Across a gently swelling grassland pasture below Mục Vân Trang, thick silver-green grass ripples ankle-deep even through autumn drought. At dawn, slender spirit foals race along the crest through low ground-mist while motionless riders meditate cross-legged in the dew.",
       "lore": "An Earth spirit vein runs shallow beneath Trì Vân Mạch, lending extraordinary bone-density and stamina to any colt weaned on its blades. Khấu Mục Vân reserves the pasture strictly for sworn manor riders at first light; rogue body-cultivators occasionally sneak to its stone boundary-markers after rain to gather silver-green turf-roots prized for tendon-strengthening poultices.",
       "new": true,
       "history": "Mục Vân Trang marked off this shallow earth-vein pasture in 745 to rear dense-boned colts for its riders, though wandering body cultivators still slip along the outer boundary stones after rain for tendon-mending turf roots."
@@ -2710,7 +2710,7 @@
     },
     "273": {
       "name": "Phương Phỉ Nhãn",
-      "look": "A round hollow in the coastal grassland stays lush and blooming long after the surrounding slopes have turned autumn brown.",
+      "look": "A round hollow in the highland grassland stays lush and blooming long after the surrounding slopes have turned autumn brown.",
       "lore": "A modest Wood vein surfaces in the depression, driving medicinal herbs to grow twice as fast as elsewhere on the cape. Thúy Vi Tông's gatherers harvest here every spring while strictly leaving the roots untouched.",
       "new": true,
       "history": "Soon after Thúy Vi Tông claimed Snow-and-Fire Cape in 560, its herbalists noted the out-of-season blooms and set a root-sparing rule. Centuries of restraint have kept the small vein thriving without depletion."
@@ -2725,9 +2725,9 @@
     "275": {
       "name": "Song Tỉnh Trấn",
       "look": "Empty stone houses ring two weathered well-heads in an overgrown square, a jagged fissure splitting the earth straight between them.",
-      "lore": "The settlement once flourished around two sweet wells along the coastal road, serving caravans bound for Thanh Loan Lĩnh. Today both wells hold only brackish silt beneath tangled weeds.",
+      "lore": "The settlement once flourished around two sweet wells along the hill road, serving caravans bound for Thanh Loan Lĩnh. Today both wells hold only brackish mineral silt beneath tangled weeds.",
       "new": true,
-      "history": "The earthquake of 1033 cracked the bedrock between both wells and let seawater flood the sweet springs overnight. Stripped of drinkable water, the entire town emptied within a single year."
+      "history": "The earthquake of 1033 cracked the bedrock between both wells and let bitter subterranean brine flood the sweet springs overnight. Stripped of drinkable water, the entire town emptied within a single year."
     },
     "276": {
       "name": "Thiền Minh Lâm",
@@ -2836,10 +2836,10 @@
     },
     "291": {
       "name": "Hàn Sam Lâm",
-      "look": "Dark firs crowd the low ground tucked behind the shoreline, gripping beds of coarse black volcanic grit with stubborn roots.",
+      "look": "Dark firs crowd a sheltered lowland hollow below the ash-slopes, gripping beds of coarse black volcanic grit with stubborn roots.",
       "lore": "Woodcutters out of Đỗ Quyên saw all their house planks here so the bright azalea slopes stay untouched. Older trunks still wear blackened scorch scars left behind by the mountain's eruption.",
       "new": true,
-      "history": "When ash and fire once scoured the coastal slopes, these hardy firs were the first timber to reclaim the black scree. Đỗ Quyên's elders soon codified the custom of taking lumber solely from the lower stand so the blooming hillsides never thinned."
+      "history": "When ash and fire once scoured the lower slopes, these hardy firs were the first timber to reclaim the black scree. Đỗ Quyên's elders soon codified the custom of taking lumber solely from the lower stand so the blooming hillsides never thinned."
     },
     "292": {
       "name": "Dã Liễu Lâm",
@@ -2885,10 +2885,10 @@
     },
     "298": {
       "name": "Lão Sam Lâm",
-      "look": "Towering ancient firs roof over a quiet coastal inlet, burying the forest floor knee-deep in soft fallen needles.",
+      "look": "Towering ancient firs roof over a quiet forest hollow, burying the forest floor knee-deep in soft fallen needles.",
       "lore": "Children of Lâm Ẩn take their earliest tracking lessons beneath these trunks, whose crowns soar so high that hearth smoke from the village barely clears the green canopy.",
       "new": true,
-      "history": "By swallowing rising chimney smoke under a towering wall of boughs, Lão Sam Lâm hid Lâm Ẩn from coastal raiders through more than one troubled century. Villagers burn only windfall deadwood, guarding the giant firs as their living cloak."
+      "history": "By swallowing rising chimney smoke under a towering wall of boughs, Lão Sam Lâm hid Lâm Ẩn from northern raiders through more than one troubled century. Villagers burn only windfall deadwood, guarding the giant firs as their living cloak."
     },
     "299": {
       "name": "Tầm Tung Viện",
@@ -2906,10 +2906,10 @@
     },
     "301": {
       "name": "Ôn Bối Trì",
-      "look": "Tucked in the grass behind coastal dunes lies a shallow warm spring whose floor gleams pure white with layered old seashells.",
-      "lore": "Shell-gatherers from Bối Sa soak their salt-cracked hands here after cold-weather harvests, tossing one shell from every catch into the pool so its bright floor rises fractionally each year.",
+      "look": "Tucked in a grassy hollow behind wind-swept sandy knolls lies a shallow warm spring whose floor gleams pure white with layered shells brought inland as offerings.",
+      "lore": "Travelling shell-gatherers returning inland from Bối Sa soak their cracked hands here after cold-weather harvests, tossing one shell from their pack into the pool so its bright floor rises fractionally each year.",
       "new": true,
-      "history": "Generations of shell offerings have paved Ôn Bối Trì's basin in luminous white, turning a modest seaside warm spring into Bối Sa's beloved post-winter healing pool."
+      "history": "Generations of shell offerings have paved Ôn Bối Trì's basin in luminous white, turning a modest meadow warm spring into Bối Sa's beloved post-winter healing pool."
     },
     "302": {
       "name": "Bình Thủy Môn",
@@ -2920,7 +2920,7 @@
     },
     "303": {
       "name": "Phục Mãng Cương",
-      "look": "Beyond the coastal willow rows rises a warm bare dune ridge scored across its yellow flank by long, sinuous slithering trails.",
+      "look": "Beyond the windbreak willow rows rises a warm bare sand-ridge scored across its yellow flank by long, sinuous slithering trails.",
       "lore": "Man-thick sand pythons lie buried beneath the heated grit, ambushing whatever steps overhead. Villagers of Dương Liễu swear the shade line of their willow rows is the one boundary the giant snakes refuse to cross.",
       "new": true,
       "history": "Generations of Dương Liễu families have thickened and tended their willow windbreak like a living rampart, trusting its cool roots to hold Phục Mãng Cương's buried ambushers back from the village lanes."
@@ -2955,17 +2955,17 @@
     },
     "308": {
       "name": "Ôn Tân Trì",
-      "look": "A steaming thermal pool set right into the wet foreshore beside weathered ferry pilings, sitting lower than high tide yet untouched by salt water even at the surge's peak.",
-      "lore": "Ferrymen from Chu Tân thaw their stiff limbs here after bitter winter crossings. High water creeps completely around the basin and halts cleanly along its stone rim without spilling over, a quirk no coastal scholar has ever explained away.",
+      "look": "A steaming thermal pool set into a sunken grassy hollow beside weathered causeway pilings, sitting lower than the surrounding marsh-flats yet untouched by cold runoff even at autumn's wettest peak.",
+      "lore": "Drovers and ferrymen travelling from Chu Tân thaw their stiff limbs here after bitter winter journeys. Rain-swollen marsh water creeps completely around the basin and halts cleanly along its stone rim without spilling over, a quirk no plains scholar has ever explained away.",
       "new": true,
-      "history": "Mục Vân Trang array stewards surveyed Ôn Tân Trì in 1045 and traced the barrier to a mild ancient Earth vein pushing back the incoming surf. The manor barred quarrying near the rim so western boatmen would never lose their winter bath."
+      "history": "Mục Vân Trang array stewards surveyed Ôn Tân Trì in 1045 and traced the barrier to a mild ancient Earth vein pushing back the encroaching marsh flood. The manor barred quarrying near the rim so western travellers would never lose their winter bath."
     },
     "309": {
       "name": "Hàn Thú Thang",
-      "look": "A stone-walled hot spring tucked in the meadow behind the reed harbour, paired with a stout timber watchhouse stocked with dry kindling and oilskin cloaks.",
-      "lore": "Lạc Hà Tông raised the watchhouse alongside the western coastal beacons so sentries could warm frozen bones after night duty. Garrison law is blunt: any guard caught slipping off the tower early for a hot soak is marched straight into the cold sea instead.",
+      "look": "A stone-walled hot spring tucked in the meadow behind a valley reed marsh, paired with a stout timber watchhouse stocked with dry kindling and oilskin cloaks.",
+      "lore": "Lạc Hà Tông raised the watchhouse alongside the western steppe beacons so sentries could warm frozen bones after night duty. Garrison law is blunt: any guard caught slipping off the tower early for a hot soak is marched straight into the icy marsh pool instead.",
       "new": true,
-      "history": "Built during the eighth-century coastal watch campaigns, Hàn Thú Thang has sheltered generations of Lạc Hà outer disciples coming off gale duty. The carved penalty board beside the lintel still warns newcomers in faded red ink."
+      "history": "Built during the eighth-century frontier watch campaigns, Hàn Thú Thang has sheltered generations of Lạc Hà outer disciples coming off gale duty. The carved penalty board beside the lintel still warns newcomers in faded red ink."
     },
     "310": {
       "name": "Hàm Thủy Thang",
@@ -3032,10 +3032,10 @@
     },
     "319": {
       "name": "Yển Tùng Lâm",
-      "look": "A stubborn coastal belt of low, wind-sculpted pines hunched behind the dunes, every dark green crown leaning sharply inland away from the sea.",
-      "lore": "These salt-hardened pines shield Phương Thảo's sweet-grass meadows from scorching ocean spray. Grass cutters repeat an old warning that the day these bent pines fall, the meadow will lose its fragrance forever.",
+      "look": "A stubborn woodland belt of low, wind-sculpted pines hunched along sandy rises, every dark green crown leaning sharply away from the prevailing gale.",
+      "lore": "These wind-hardened pines shield Phương Thảo's sweet-grass meadows from parching dust and winter gusts. Grass cutters repeat an old warning that the day these bent pines fall, the meadow will lose its fragrance forever.",
       "new": true,
-      "history": "Early villagers reinforced the natural pine break in the seventh century to keep shifting dunes from burying their reed flats. Through five centuries of coastal gales the tilted trunks have anchored the shore intact."
+      "history": "Early villagers reinforced the natural pine break in the seventh century to keep shifting sand-drifts from burying their reed flats. Through five centuries of fierce gales the tilted trunks have anchored the meadowland intact."
     },
     "320": {
       "name": "Cam Lộ Tuyền",
@@ -3081,17 +3081,17 @@
     },
     "326": {
       "name": "Thạch Hôi Khoáng",
-      "look": "A bright white limestone quarry opening right beside the windy sea, lined with smoking kilns burning raw limestone and coastal shells into quicklime.",
-      "lore": "Its quicklime under Thiên Xu Tông binds the mortar of Tinh Hán Thành's walls and packs the seams along the coastal bone reef. Smoke-reddened lime-burners wade down to splash their stinging eyes with cold seawater every evening.",
+      "look": "A bright white limestone quarry cut into a wind-scoured mountain ridge, lined with smoking kilns burning raw limestone and ancient fossil-beds into quicklime.",
+      "lore": "Its quicklime under Thiên Xu Tông binds the mortar of Tinh Hán Thành's walls and packs the foundations of highland causeways. Smoke-reddened lime-burners rinse their stinging eyes at a cold mountain spring beside the kilns every evening.",
       "new": true,
-      "history": "Burning crushed sea-shells with coastal limestone yields a dense mortar that actually cures harder under salt spray. Walls mortared from Thạch Hôi Kilns have held Tinh Hán's quays firm against centuries of ocean gales."
+      "history": "Burning chalky mountain limestone with dense fossil-vein rock yields a tough hydraulic mortar that cures rock-hard even in damp weather. Walls mortared from Thạch Hôi Kilns have held Tinh Hán's ramparts and quays firm for centuries."
     },
     "327": {
       "name": "Quy Bối Sơn",
-      "look": "A low, rounded dome of grey coastal stone hunched along the shoreline like a giant turtle's carapace, its seaward flank permanently whitened with breaking spray.",
-      "lore": "The hump shields Châu Bạng from raw sea gales behind its lee. Calm, unhurried Water qi settles along its crest, drawing pearl divers up to the stone crown before every season to lengthen and steady their breath.",
+      "look": "A low, rounded dome of grey mountain stone hunched above the highland pass like a giant turtle's carapace, its windward flank scoured pale by relentless mountain gusts.",
+      "lore": "The stone hump shields the trails behind Châu Bạng from raw northern gales. Calm, unhurried Water qi settles along its crest, drawing travelling pearl divers and water cultivators up to the stone crown before every season to lengthen and steady their breath.",
       "new": true,
-      "history": "Generations of Châu Bạng divers have credited Quy Bối's windbreak with keeping their boats whole in northern squalls. Smooth hollows worn across the stone dome mark centuries of pre-season breath vigils."
+      "history": "Generations of Châu Bạng travellers have credited Quy Bối's windbreak with keeping winter caravans safe in northern squalls. Smooth hollows worn across the stone dome mark centuries of pre-season breath vigils."
     },
     "328": {
       "name": "Đào Hoa Thang",
@@ -3137,10 +3137,10 @@
     },
     "334": {
       "name": "Thanh Âu Nhãn",
-      "look": "A small, crystal-clear spring tucked inside the oak woods behind the coastal marsh where white gulls drop down to drink and preen.",
+      "look": "A small, crystal-clear spring tucked inside the oak woods behind a quiet lowland marsh where white waterbirds drop down to drink and preen.",
       "lore": "A clean Water vein surfaces beneath the oaks. Old pearl-diving families insist the famed lustrous pearls of Châu Lệ Cảng drew their sheen from this exact underground stream.",
       "new": true,
-      "history": "Even after pirates burned Châu Lệ Cảng and scattered its divers inland, surviving families kept drawing New Year's offering water from Thanh Âu Nhãn—a modest spring that runs clear even after summer typhoons."
+      "history": "Even after pirates burned Châu Lệ Cảng and scattered its divers inland, surviving families kept drawing New Year's offering water from Thanh Âu Nhãn—a modest woodland spring that runs clear even after summer typhoons."
     },
     "335": {
       "name": "Ngọc Quản Trấn",
@@ -3256,10 +3256,10 @@
     },
     "351": {
       "name": "Cự Giải Chử",
-      "look": "A flat grassy spit wedged between freshwater lake and coastal dunes, riddled with deep mud burrows and littered with shattered crab carapaces the width of shields.",
+      "look": "A flat grassy spit wedged beside a muddy lowland tarn and wind-piled sand banks, riddled with deep mud burrows and littered with shattered crab carapaces the width of shields.",
       "lore": "Spirit-touched giant crabs armed with pincers strong enough to shear an oar dwell beneath the turf. Villagers from Hồ Tâm trap only the smaller young and wisely leave the moss-backed elders undisturbed.",
       "new": true,
-      "history": "That disciplined restraint has preserved an uneasy shoreline balance for generations, keeping the giant pinchers out of Hồ Tâm's boat-sheds so long as traps stay clear of the old dune burrows."
+      "history": "That disciplined restraint has preserved an uneasy marshside balance for generations, keeping the giant pinchers out of Hồ Tâm's boat-sheds so long as traps stay clear of the old mud burrows."
     },
     "352": {
       "name": "Thủy Tùng Lâm",
@@ -3382,10 +3382,10 @@
     },
     "369": {
       "name": "Triều Tịch Mạch",
-      "look": "A deep steppe pool near the coast whose water rises and falls in exact step with ocean tides despite having no visible channel to the sea.",
-      "lore": "A subterranean Water vein links the basin to offshore tides. Tinh Hán's formation masters know of it yet refuse to tap it, saying a vein that keeps the ocean's clock will never obey a city's array.",
+      "look": "A deep steppe pool well inland whose water rises and falls in exact twice-daily pulses despite having no surface channel to any river or sea.",
+      "lore": "A deep subterranean Water vein drives the basin's rhythmic surge. Tinh Hán's formation masters know of it yet refuse to tap it, saying a vein that keeps its own hidden pulse will never obey a city's array.",
       "new": true,
-      "history": "Centuries ago an ambitious array apprentice drove locking stakes around the pool to harness its surge, only for a full-moon tide to heave every stone peg clean out of the earth overnight. None have tried to bridle Triều Tịch Mạch since."
+      "history": "Centuries ago an ambitious array apprentice drove locking stakes around the pool to harness its surge, only for a full-moon swell to heave every stone peg clean out of the earth overnight. None have tried to bridle Triều Tịch Mạch since."
     },
     "370": {
       "name": "Cửu Tấu Mạch",
@@ -3445,7 +3445,7 @@
     },
     "378": {
       "name": "Bạch Dương Lâm",
-      "look": "Tall white poplars crown the dunes behind the river flats, their leaves flashing silver in every gust off the water.",
+      "look": "Tall white poplars crown the wind-drifted sand ridges behind the flats, their leaves flashing silver in every gust across the valley.",
       "lore": "Poplar roots lock the dunes in place so blowing sand never buries the gold-washing cradles below, while prospectors gather dry deadfall beneath their shade.",
       "new": true,
       "history": "Once windblown sand routinely choked the washing sluices until Bạch Dương Lâm anchored the crests; grateful gold-washers have guarded every sapling on the dunes ever since."
@@ -3550,7 +3550,7 @@
     },
     "393": {
       "name": "Sam Ảnh Lâm",
-      "look": "Dark, ruler-straight firs crowd close behind the white beach of Bạch Sa, throwing long afternoon shadows straight across the dazzling sand.",
+      "look": "Dark, ruler-straight firs crowd the pale sandy rises inland of Bạch Sa, throwing long afternoon shadows across the bright quartz grit.",
       "lore": "The Thẩm clan cuts its boat timber and net poles from this stand alone. Curious outsiders chasing rumors of the hidden valley's peach-blossom stream often wander its shaded paths peering into every brook.",
       "new": true,
       "history": "Since the 1120 midwinter peach petal sparked quiet rumors at Bạch Sa Trấn, visiting cultivators have combed Sam Ảnh's streams in vain while the Thẩm clan tightly guards its timber rights."
@@ -3662,14 +3662,14 @@
     },
     "409": {
       "name": "Hiểu Lộ Mạch",
-      "look": "A coastal-steppe meadow drenched in heavy dew every dawn even in dry months, its grass starkly greener than the surrounding plains.",
+      "look": "An open steppe meadow drenched in heavy dew every dawn even in dry months, its grass starkly greener than the surrounding plains.",
       "lore": "Hidden beneath the pasture, a gentle Wood vein draws morning dew thickly onto every blade. Herders of Kê Minh drive their lambs out at first cockcrow so they graze while the grass still gleams wet.",
       "new": true,
-      "history": "Flocks raised on Hiểu Lộ Mạch yield the warmest winter wool along Cold Frost Coast. Băng Tâm Các has bought Kê Minh's fleeces for centuries while protecting the meadow from encroachment."
+      "history": "Flocks raised on Hiểu Lộ Mạch yield the warmest winter wool across Hàn Sương Châu. Băng Tâm Các has bought Kê Minh's fleeces for centuries while protecting the meadow from encroachment."
     },
     "410": {
       "name": "Sài Quần Nguyên",
-      "look": "Open red-soiled grassland spreads inland above the sea cliffs, crisscrossed by worn hunting trails and littered with weathered bones.",
+      "look": "Open red-soiled grassland spreads across an inland plateau above steep crags, crisscrossed by worn hunting trails and littered with weathered bones.",
       "lore": "Packs of rust-red spirit dholes course across this plateau matching the exact hue of the red rock beneath their paws; Xích Ngạn townsfolk pen their goats at dusk and keep watchfires burning along the cliff stair.",
       "new": true,
       "history": "Pack-clever and nearly invisible against crimson scree at twilight, Sài Quần's dholes taught generations of Xích Ngạn herders never to let the evening cliff-stair braziers die down."
@@ -3683,8 +3683,8 @@
     },
     "412": {
       "name": "Lục Âm Mạch",
-      "look": "A dim stand of dense coastal jungle behind town where interlocking boughs hold cool, emerald-tinted shade even at blazing noon.",
-      "lore": "A Wood vein courses beneath the canopy, drawing twilight insects that feed the sea swallows of Hải Yến. Nest harvesters nap beneath its shade at midday and swear they never catch coastal fever.",
+      "look": "A dim stand of dense lowland jungle behind town where interlocking boughs hold cool, emerald-tinted shade even at blazing noon.",
+      "lore": "A Wood vein courses beneath the canopy, drawing twilight insects that feed the swiftlets of Hải Yến. Nest harvesters nap beneath its shade at midday and swear they never catch jungle fever.",
       "new": true,
       "history": "For generations Hải Yến's nest-gatherers have forbidden cutting a single branch inside Lục Âm Mạch. When Lạc Hà Tông surveyed the island, it respected the taboo and kept the shady stand intact."
     },
@@ -3802,15 +3802,15 @@
     },
     "429": {
       "name": "Kim Trúc Lâm",
-      "look": "A hillside woodland of golden-yellow bamboo crowns the slopes above the port, its polished culms glowing brightly in slanting evening sun. Sea wind combs through the leaves with a dry rustle heard all the way down to the wharves.",
-      "lore": "Shipwrights of Thanh Khê harvest these golden canes for slender spars and lantern poles prized for their spring and resistance to salt rot. Every beacon hanging along Thanh Khê's harbour wall swings from golden bamboo cut on this hill.",
+      "look": "A hillside woodland of golden-yellow bamboo crowns the upland slopes inland of Thanh Khê, its polished culms glowing brightly in slanting evening sun. Warm highland wind combs through the leaves with a dry rustle heard across the neighbouring valleys.",
+      "lore": "Timber crews haul these golden canes down to Thanh Khê's shipwrights for slender spars and lantern poles prized for their spring and resistance to rot. Every beacon hanging along Thanh Khê's walls swings from golden bamboo cut on this hill.",
       "new": true,
-      "history": "Local woodcutters credit the sheen of Kim Trúc Lâm to subtle mineral veins beneath the coastal clay that tighten the cane grain. Each late autumn, Thanh Khê's yards send crews to thin only mature culms, preserving both the harbour's lantern-pole supply and sunlit room for spring shoots."
+      "history": "Local woodcutters credit the sheen of Kim Trúc Lâm to subtle mineral veins beneath the hillside clay that tighten the cane grain. Each late autumn, Thanh Khê's yards send crews uphill to thin only mature culms, preserving both their lantern-pole supply and sunlit room for spring shoots."
     },
     "430": {
       "name": "Cựu Khê Trấn",
-      "look": "Turf-grown earthen walls hidden among hillside bamboo above the port, fronted outside the gate by a neat row of quiet grave mounds.",
-      "lore": "Built by bamboo cutters ten years after Thanh Khê's founding, the town was emptied by a fierce fever in 812 that claimed half its people before Lễ Tuyền Phái's healers could arrive; the survivors moved down to the harbour and never came back.",
+      "look": "Turf-grown earthen walls hidden among hillside bamboo in the uplands above Thanh Khê, fronted outside the gate by a neat row of quiet grave mounds.",
+      "lore": "Built by bamboo cutters ten years after Thanh Khê's founding, the town was emptied by a fierce fever in 812 that claimed half its people before Lễ Tuyền Phái's healers could arrive; the survivors moved down to Thanh Khê Thành and never came back.",
       "new": true,
       "history": "The 812 tragedy spurred Phượng Minh Cung to fund mountain apothecary posts and expand Lễ Tuyền Phái's reach. Every spring, descendants from Thanh Khê still climb up to trim weeds around the mounds outside the silent gate."
     },
@@ -3879,7 +3879,7 @@
     },
     "440": {
       "name": "Lôi Trúc Lâm",
-      "look": "Dense ranks of thick-walled dark bamboo crowd a humid coastal hollow, their leaves glistening with static dew even before thunderheads gather offshore. Split culms along the grove edge show faint violet scorch-lines running along their inner nodes.",
+      "look": "Dense ranks of thick-walled dark bamboo crowd a humid valley hollow, their leaves glistening with static dew even before thunderheads gather over the ridges. Split culms along the grove edge show faint violet scorch-lines running along their inner nodes.",
       "lore": "Lôi Trúc Lâm awakens at the first crack of spring thunder, shooting up tender jade stalks laced with natural Thunder qi that locals dig for delicate stews while older blackened stems go to Thính Vũ Lâu's smiths for weapon-quenching rods. Cốc Vũ Quán's rain-callers patrol the outer ditch to stop rogue cultivators from harvesting whole root-clumps during summer gales. Since the great storm of 1048, elders whisper that the grove's thunder-pulse has slowly drifted eastward toward Thần Cổ Phong—a silent clue long before the Tower moved its halls.",
       "new": true,
       "history": "Long yielding tender spring thunder-shoots for mountain pots and charred quenching rods for Thính Vũ Lâu's smiths, the grove saw its subtle lightning pulse begin drifting eastward toward Thần Cổ Phong after the great storm of 1048."
@@ -3893,10 +3893,10 @@
     },
     "442": {
       "name": "Bàn Thạch Huyệt",
-      "look": "A flat shelf of solid bedrock rising through the meadow behind the harbour, encircled by a weathered ring of antique fleet mooring stones.",
-      "lore": "A stout Earth vein anchors the rock below. Local sailors swear this buried foundation is what kept the harbour's old jetty standing against gulf storms for four full centuries.",
+      "look": "A flat shelf of solid bedrock rising through an inland meadow, encircled by a weathered ring of antique mooring stones hauled here as boundary markers.",
+      "lore": "A stout Earth vein anchors the rock below. Local veterans swear a matching shelf of this buried bedrock is what kept Đan Huyệt Châu's old war-piers standing against southern storms for four full centuries.",
       "new": true,
-      "history": "The mooring bollards ringing Bàn Thạch Huyệt were sunk in 776 to tether war-junks bound for the Pirate Purge; as the shoreline silted outward, the stranded ring became an unshakable Earth-qi seat."
+      "history": "The weathered stone bollards ringing Bàn Thạch Huyệt were carved in 776 for the Pirate Purge campaign and later set around this meadow shelf as a memorial marker; today the ring serves as an unshakable Earth-qi seat."
     },
     "443": {
       "name": "Xích Nhưỡng Mạch",
@@ -3998,10 +3998,10 @@
     },
     "457": {
       "name": "Ba Tiêu Lâm",
-      "look": "Dense thickets of wild plantains crowd the coastal grass, their broad wind-shredded fronds clattering steadily in the sea breeze.",
-      "lore": "Wild plantains carry nearby villages through lean years, and rain drumming across their huge leaves carries clearly all the way down to the beach. Children sent to gather fruit are warned never to step past the very last tree.",
+      "look": "Dense thickets of wild plantains crowd the island grassland, their broad wind-shredded fronds clattering steadily in the warm breeze.",
+      "lore": "Wild plantains carry nearby villages through lean years, and rain drumming across their huge leaves carries clearly across the surrounding meadows. Children sent to gather fruit are warned never to step past the very last tree.",
       "new": true,
-      "history": "Whenever coastal typhoons flooded fields or wrecked fishing skiffs on Cô Vụ Đảo, Ba Tiêu Lâm's resilient fruit kept shore families fed—while the elders' warning at the last trunk kept curious youngsters clear of wilder jungle beyond."
+      "history": "Whenever monsoon typhoons flooded fields on Cô Vụ Đảo, Ba Tiêu Lâm's resilient fruit kept nearby families fed—while the elders' warning at the last trunk kept curious youngsters clear of wilder jungle beyond."
     },
     "458": {
       "name": "Xướng Vãn Thôn",
@@ -4026,10 +4026,10 @@
     },
     "461": {
       "name": "Nịch Tùng Lâm",
-      "look": "Below sea level spreads a drowned forest where straight water pines stand knee-deep in dark tidal water alongside the mangroves.",
-      "lore": "Rot-proof water-pine timber earns steep silver from Lan Chu's boatwrights. Cutters slip in by skiff strictly at dead low tide and haul clear before the rising sea reclaims the trunks.",
+      "look": "In a sunken basin below sea level spreads a drowned jungle forest where straight water pines stand knee-deep in dark swamp water beside tangled buttress roots.",
+      "lore": "Rot-proof water-pine timber earns steep silver from Lan Chu's boatwrights. Cutters slip in by flat-bottomed skiff strictly during dry-season low water and haul clear before the monsoon floods reclaim the trunks.",
       "new": true,
-      "history": "Lan Chu's famously long-lived hulls owe their seaworthiness to timber harvested on the razor clock of Nịch Tùng's tides. Submerged stumps left beneath the black flood turn the grove into an unforgiving snag-field for any unfamiliar craft."
+      "history": "Lan Chu's famously long-lived hulls owe their durability to timber harvested on the narrow dry-season window of Nịch Tùng's swamp basin. Submerged stumps left beneath the black water turn the grove into an unforgiving snag-field for any unfamiliar craft."
     },
     "462": {
       "name": "Phương Lân Thôn",
@@ -4152,10 +4152,10 @@
     },
     "479": {
       "name": "Hải Quy Chử",
-      "look": "Along this grassy sandy shore, cart-wide nesting pits pock the dunes with broad flipper tracks dragging up from the surf.",
-      "lore": "Giant spirit sea turtles haul ashore every year to lay eggs, and guarding mothers can bite clean through a boat's planking. Đê Hạ villagers stay strictly off the beach until the last hatchlings reach open water.",
+      "look": "Along this grassy sandy rise beside marshy rainwater ponds, cart-wide nesting pits pock the soft soil with broad claw-dragged tracks crisscrossing the reeds.",
+      "lore": "Giant spirit marsh-turtles haul up onto the dry sandbanks every year to lay eggs, and guarding mothers can bite clean through a hardwood cart-axle. Đê Hạ villagers stay strictly clear of the nesting flats until the last hatchlings scatter back into the pools.",
       "new": true,
-      "history": "Leaving Hải Quy Chử untouched through nesting season spared Đê Hạ's boats from splintered hulls while letting locals safely gather naturally shed elder shells washed up after autumn tides."
+      "history": "Leaving Hải Quy Chử untouched through nesting season spared Đê Hạ's herders from vicious bites while letting locals safely gather naturally shed elder shells left along the reeds after autumn rains."
     },
     "480": {
       "name": "Đê Hạ Thôn",
@@ -4194,10 +4194,10 @@
     },
     "485": {
       "name": "Nhất Sắc Mạch",
-      "look": "A level sweep of grassy shore where, on windless evenings, sea and sky bleed into a single hue until the horizon disappears completely.",
-      "lore": "A broad Water vein threads beneath the shore, named after the classical verse of autumn waters merging with endless sky. Lạc Hà Tông disciples come here to meditate at sunset when the vein's stillness peaks.",
+      "look": "A level sweep of grassy plain cradling mirror-flat rainwater flats where, on windless evenings, water and sky bleed into a single hue until the horizon disappears completely.",
+      "lore": "A broad Water vein threads beneath the flat meadow, named after the classical verse of autumn waters merging with endless sky. Lạc Hà Tông disciples come here to meditate at sunset when the vein's stillness peaks.",
       "new": true,
-      "history": "From Lạc Hà Tông's earliest centuries, elders brought novices to this shore to steady their breath at dusk. Though centuries of tides have shifted the outer sandbars, the Water vein below has never thinned."
+      "history": "From Lạc Hà Tông's earliest centuries, elders brought novices to this mirror-flat plain to steady their breath at dusk. Though centuries of seasonal rains have reshaped the shallow pools, the Water vein below has never thinned."
     },
     "486": {
       "name": "Thanh Phong Trấn",
@@ -4218,7 +4218,7 @@
       "look": "A ring of rounded felt tents and stone livestock pens clustered around two deep stone-collared wells standing out in the open grass.",
       "lore": "Herders under Lạc Hà Tông rotate their flocks between the two wells with the turning seasons so neither vein is ever pumped dry. Whenever a water-turn dispute flares up, the village's eldest woman delivers the binding ruling.",
       "new": true,
-      "history": "Settlers sank the twin shafts late in the sixth century after a brutal drought cracked the coastal grass. Seasonal rotation and matriarchal arbitration have kept both wells clear and peaceful for over six hundred years."
+      "history": "Settlers sank the twin shafts late in the sixth century after a brutal drought cracked the steppe grass. Seasonal rotation and matriarchal arbitration have kept both wells clear and peaceful for over six hundred years."
     },
     "489": {
       "name": "Hắc Thứu Đài",
@@ -4243,7 +4243,7 @@
     },
     "492": {
       "name": "Liệt Mã Cương",
-      "look": "A windswept grassy ridge high above the sea, its thick turf ripped into dark scars by pounding hooves.",
+      "look": "A windswept grassy ridge rising high above the western plain, its thick turf ripped into dark scars by pounding hooves.",
       "lore": "Fierce wild spirit stallions range this crest and trample any domestic mount that wanders into their band. Every year Mục Vân Trang's horse-breakers ride up with braided ropes hoping to take one, and every year fewer riders come back down than went up.",
       "new": true,
       "history": "Steppe lore traces the untamed herd to spirit mounts that broke free during the fatal freeze of 1120. Their grey-maned lead stallion once threw a Foundation Establishment cultivator clean from the saddle, earning the ridge cautious respect."
@@ -4299,7 +4299,7 @@
     },
     "500": {
       "name": "Thanh Vân Mạch",
-      "look": "A lofty forested shoulder overlooking the coast where pale clouds drift straight through the tall timber.",
+      "look": "A lofty forested shoulder overlooking the broad plains where pale clouds drift straight through the tall timber.",
       "lore": "A crisp Wood vein threads beneath the forest, named after the classical counsel never to let one's blue-cloud ambition fall. Lạc Hà Tông sends young initiates up here to steady their minds before their first sect trial.",
       "new": true,
       "history": "Centuries ago Lạc Hà elders laid a simple stone stair up this wooded ridge as an initiation climb for novices. Many noted disciples of later generations carved a single quiet vow into the pine bark here before leaving the mountain."
@@ -4358,7 +4358,7 @@
       "look": "A grassy knoll backed by a sheer wall of lush jungle standing upright like a jade folding screen.",
       "lore": "A vibrant Wood vein flows beneath the rise. Villagers in Đào Ẩn swear their orchard trees always bear their sweetest fruit on the branches facing this green screen.",
       "new": true,
-      "history": "Shielded from salt gales by the jungle wall, Đào Ẩn prospered beneath the rise for generations. Lạc Hà Tông planted a boundary marker forbidding timber felling along the forest edge so Thúy Bình Mạch would never lose its shelter."
+      "history": "Shielded from fierce monsoon gales by the jungle wall, Đào Ẩn prospered beneath the rise for generations. Lạc Hà Tông planted a boundary marker forbidding timber felling along the forest edge so Thúy Bình Mạch would never lose its shelter."
     },
     "509": {
       "name": "Đào Ẩn Thôn",
@@ -5160,17 +5160,17 @@
     },
     "623": {
       "name": "Hải Lam Khoáng",
-      "look": "Blue-stained rock faces line an old coastal mountain cutting where a bright azure brook still trickles past abandoned ore-washing floors.",
+      "look": "Blue-stained rock faces line an old high-mountain cutting where a bright azure brook still trickles past abandoned ore-washing floors.",
       "lore": "Miners under Phất Y Cốc worked azurite and traces of malachite here until groundwater flooded the lower gallery. Smelted, the ore yielded fine copper; ground fine, it supplied the vivid blue paint still gleaming on Thiên Xu Tông's halls.",
       "new": true,
       "history": "A tenth-century subterranean flood ended deep extraction here, leaving the outflow tinted vivid sky-blue ever since. Traveling painters still scoop mineral silt from the lower washings to mix classic azure pigments."
     },
     "624": {
       "name": "Lục Bình Phong",
-      "look": "A broad grassy-topped mountain whose long emerald ridge unfolds like a jade screen gazing far out toward the distant coast.",
-      "lore": "On cloudless days distant ocean water glints cleanly from its turf crest. Blended Wood and Earth qi nurtures rare mountain gentian along this ridge that refuses to grow anywhere else along the plateau rim.",
+      "look": "A broad grassy-topped mountain whose long emerald ridge unfolds like a jade screen gazing far out across the rolling plateau.",
+      "lore": "On cloudless days distant snowpeaks and river bends glint cleanly from its turf crest. Blended Wood and Earth qi nurtures rare mountain gentian along this ridge that refuses to grow anywhere else along the plateau rim.",
       "new": true,
-      "history": "Củng Tinh Quán and Thiên Xu apothecaries long ago agreed to harvest no more than a third of the gentian crop each summer so the meadow stays lush. Warm sea drafts climbing the southern face keep the ridge unusually mild."
+      "history": "Củng Tinh Quán and Thiên Xu apothecaries long ago agreed to harvest no more than a third of the gentian crop each summer so the meadow stays lush. Warm valley updrafts climbing the southern face keep the ridge unusually mild."
     },
     "625": {
       "name": "Bạch Trâm Phong",
@@ -5419,10 +5419,10 @@
     },
     "660": {
       "name": "Tuần Hải Bảo",
-      "look": "A stone bastion gripping a rocky coastal headland, its seaward wall split by salt-eaten cracks and its summit beacon cold beneath circling gulls.",
+      "look": "A stone bastion gripping a high rocky ridge overlooking the eastern approaches, its weathered outer wall split by frost-cracks and its summit beacon cold beneath circling kites.",
       "lore": "Thiên Xu Tông built this watch-fort in 650 to spot raiders from the dreaded Thôn Hải Môn pirate league. After the Pirate Purge wiped them out in 781, the post outlived its need and was stood down in 790.",
       "new": true,
-      "history": "Across a century and a half of vigilance, Tuần Hải Bảo repeatedly flashed warning fires that let Thiên Xu squadrons ambush raiders off the cape. Mariners still sight its cracked ramparts from offshore to steer clear of sunken reefs."
+      "history": "Across a century and a half of vigilance, Tuần Hải Bảo repeatedly relayed warning fires from coastal pickets so Thiên Xu squadrons could ambush raiders before they struck inland. Mountain guides still sight its cracked ramparts across the passes as a sure waymark in fog."
     },
     "661": {
       "name": "Hùng Điêu Nhai",
@@ -5517,10 +5517,10 @@
     },
     "674": {
       "name": "Quải Vân Phong",
-      "look": "A monumental snow peak towers above the sea cliffs, long ribbons of white cloud trailing from its shoulders like unfurled banners. Below the sheer rock face, waves of the inland sea crash into salt spray that merges into year-round mountain mist.",
-      "lore": "Metal and Water qi saturate the massif where rising salt haze meets high-altitude snow. Fishermen far out on the inland sea steer by its white crest, while cultivators of Water arts meditate along the lower cliff ledges to draw sea mist through their meridians.",
+      "look": "A monumental snow peak towers above sheer cloud-cliffs, long ribbons of white cloud trailing from its shoulders like unfurled banners. Below the sheer rock face, freezing updrafts churn valley fog into billowing vapor that merges into year-round mountain mist.",
+      "lore": "Metal and Water qi saturate the massif where rising cloud-vapor meets high-altitude snow. Caravan guides across the distant plains steer by its white crest, while cultivators of Water arts meditate along the lower cliff ledges to draw pure mountain mist through their meridians.",
       "new": true,
-      "history": "Old coastal rutters mark Quải Vân Phong in vermilion ink because its cloud-draped snowline remains visible twenty leagues offshore. Foundation Establishment wanderers from the Ngọc Hành littoral have long built wind-sheltered lean-tos beneath its lower eaves, using the seasonal freeze to refine pure Water essence before attempting a breakthrough."
+      "history": "Old highland road-charts mark Quải Vân Phong in vermilion ink because its cloud-draped snowline remains visible twenty leagues across the ranges. Foundation Establishment wanderers from across Ngọc Hành Sơn have long built wind-sheltered lean-tos beneath its lower eaves, using the seasonal freeze to refine pure Water essence before attempting a breakthrough."
     },
     "675": {
       "name": "Hắc Sa Khoáng",
@@ -5664,8 +5664,8 @@
     },
     "695": {
       "name": "Hắc Ưng Phong",
-      "look": "A dark peak looms above the eastern coast while black hawks wheel incessantly around its jagged crown. Directly beneath its sheer cliff opens the yawning black mouth of Cửu U Động, drawing the sea wind inward with a hollow moan.",
-      "lore": "Even the hardiest miners of Thối Tinh Môn refuse to step inside the mouth of Cửu U Động below. Cold Metal qi saturates the heights, and coastal folk warn that the summit's black hawks strike only those foolish enough to fall asleep on the crest.",
+      "look": "A dark peak looms above the eastern ridges while black hawks wheel incessantly around its jagged crown. Directly beneath its sheer cliff opens the yawning black mouth of Cửu U Động, drawing the mountain wind inward with a hollow moan.",
+      "lore": "Even the hardiest miners of Thối Tinh Môn refuse to step inside the mouth of Cửu U Động below. Cold Metal qi saturates the heights, and mountain folk warn that the summit's black hawks strike only those foolish enough to fall asleep on the crest.",
       "new": true,
       "history": "When Thối Tinh Môn first prospected along the eastern Ngọc Hành cliffs, a survey crew strayed into the outer threshold of Cửu U Động and returned half-mad from its unnatural chill. Sect elders planted warning markers outside the cavern mouth and left Hắc Ưng Phong to its circling hawks as a grim landmark against trespass."
     },
@@ -5734,10 +5734,10 @@
     },
     "705": {
       "name": "Phù Dung Phong",
-      "look": "A densely wooded peak rises above the shore, its slopes bursting into swathes of pink hibiscus blossoms each summer. Sea breezes lift drifting petals from the canopy and scatter them across the clear water below.",
-      "lore": "Warm Wood qi sustained by coastal moisture keeps the flowering woods lush and punctual. Sailors crossing the inland sea say summer has truly arrived the moment the flanks of Phù Dung Phong blush pink.",
+      "look": "A densely wooded peak rises above a deep highland gorge, its slopes bursting into swathes of pink hibiscus blossoms each summer. Mountain breezes lift drifting petals from the canopy and scatter them across the clear stream pools below.",
+      "lore": "Warm Wood qi sustained by valley moisture keeps the flowering woods lush and punctual. Travellers crossing the Ngọc Hành passes say summer has truly arrived the moment the flanks of Phù Dung Phong blush pink.",
       "new": true,
-      "history": "Merchant crews working the Ngọc Hành inland sea have long watched Phù Dung Phong's bloom to time the shift to southern trade winds. Coastal fishing households also gather wind-fallen petals to dry for cooling summer tea, turning a navigational mark into a cherished seasonal custom."
+      "history": "Merchant caravans working the Ngọc Hành mountain roads have long watched Phù Dung Phong's bloom to time the shift to southern summer winds. Valley households also gather wind-fallen petals to dry for cooling summer tea, turning a highland landmark into a cherished seasonal custom."
     },
     "706": {
       "name": "Trấn Sơn Phong",
@@ -5797,17 +5797,17 @@
     },
     "714": {
       "name": "Thanh Thiết Khoáng",
-      "look": "Blue-grey iron ore gleams inside an elevated mountain cut overlooking open sea, linked by a steep porter path straight down to coastal loading skiffs.",
-      "lore": "Carried down to boats under Thiên Xu Tông's authority, this blue-tinted ore sails directly to Tinh Hán Thành's quays. Harbour smiths praise Thanh Thiết steel for taking and holding a remarkably keen edge.",
+      "look": "Blue-grey iron ore gleams inside an elevated mountain cut overlooking steep forested gorges, linked by a switchback porter path down toward the valley cart-roads.",
+      "lore": "Hauled down by mule train under Thiên Xu Tông's authority, this blue-tinted ore travels all the way to Tinh Hán Thành's foundries. City smiths praise Thanh Thiết steel for taking and holding a remarkably keen edge.",
       "new": true,
-      "history": "Direct boat haulage to Tinh Hán spared inland ox tracks while supplying coastal workshops with crisp steel. Eastern Sea mariners still recognize Thanh Thiết knives and grappling hooks by their faint slate-blue sheen."
+      "history": "Well-graded mule switchbacks to Tinh Hán kept heavy ore moving steadily down from the ridges to supply regional workshops with crisp steel. Miners and mariners alike still recognize Thanh Thiết knives and hooks by their faint slate-blue sheen."
     },
     "715": {
       "name": "Ngư Ông Phong",
-      "look": "A headland peak juts out over the cape in the unmistakable silhouette of an old fisherman leaning over his line. Incoming swells burst against the lower cliff, drenching a flat rock shelf just above the waterline in salt spray.",
-      "lore": "Pure Water qi gathers around the promontory, which serves coastal boats as a dependable steering landmark. At dawn, cultivators of Water arts sit upon the spray-wet ledge to breathe in the turning tide's fresh essence.",
+      "look": "A jutting crag overhangs a misty mountain gorge in the unmistakable silhouette of an old fisherman leaning over his line. Cold valley updrafts curl constantly around the lower cliff, dampening a flat rock shelf above the ravine in fine mountain spray.",
+      "lore": "Pure Water qi gathers around the overhanging peak, which serves highland wayfarers as a dependable landmark through mountain fog. At dawn, cultivators of Water arts sit upon the mist-wet ledge to breathe in the rising valley vapor's fresh essence.",
       "new": true,
-      "history": "Fishermen along the Ngọc Hành shore marvel that Ngư Ông Phong has kept its bent-angler profile through centuries of winter storms that shattered nearby reefs. Before departing on deep-water voyages, skippers still bow toward the stone silhouette to ask for calm seas and full nets."
+      "history": "Wayfarers across eastern Ngọc Hành marvel that Ngư Ông Phong has kept its bent-angler profile through centuries of winter gales that shattered neighbouring ridges. Before setting out across the storm-prone passes, travellers still bow toward the stone silhouette for clear weather."
     },
     "716": {
       "name": "Ô Thiết Khoáng",
@@ -5895,17 +5895,17 @@
     },
     "728": {
       "name": "Xích Đồng Khoáng",
-      "look": "Copper workings bite directly into the base of the sea cliffs, where salt spray streaks the rock verdigris and rust-red beside a weathered timber landing built for ore barges.",
-      "lore": "Miners from Thanh Khê work the exposed seams at dead low tide and haul back before the swell turns. Boats ferry the red copper straight to port, where smiths cast it into Phượng Minh Palace's bronze bells and harbour lantern frames.",
+      "look": "Copper workings bite directly into the base of steep misty cliffs, where mineral seepage streaks the rock verdigris and rust-red beside a weathered timber loading ramp built for ore carts.",
+      "lore": "Miners from Thanh Khê work the deep seams through the dry months and pull back before monsoon runoff floods the shafts. Carts haul the red copper down to the city, where smiths cast it into Phượng Minh Cung's bronze bells and lantern frames.",
       "new": true,
-      "history": "Decades of surf have rotted and replaced the landing pilings many times over, yet the tide-washed copper veins continue feeding both palace foundries and coastal beacon-keepers without fail."
+      "history": "Decades of mountain runoff have rotted and replaced the timber ramp pilings many times over, yet the damp copper veins continue feeding Phượng Minh Cung's foundries without fail."
     },
     "729": {
       "name": "Vọng Dương Phong",
-      "look": "Towering bare above the gulf, this steep summit shows an eastern cliff-face scorched charcoal-dark by centuries of first-light sun striking straight off the water.",
-      "lore": "Fire disciples of Phượng Minh Palace scale its ledges before fifth watch to draw in the earliest rays clearing the horizon. Crisp, yang-heavy Fire Qi flares across the stone the instant dawn breaks.",
+      "look": "Towering bare above the misty eastern valleys, this steep summit shows an eastern cliff-face scorched charcoal-dark by centuries of fierce first-light sun.",
+      "lore": "Fire disciples of Phượng Minh Cung scale its ledges before fifth watch to draw in the earliest rays clearing the eastern horizon. Crisp, yang-heavy Fire Qi flares across the stone the instant dawn breaks.",
       "new": true,
-      "history": "Successive generations of fire cultivators have chiselled flat meditation niches along the blackened eastern face, marking the spots where sunrise warmth strikes hardest after coastal night-mist lifts."
+      "history": "Successive generations of fire cultivators have chiselled flat meditation niches along the blackened eastern face, marking the spots where sunrise warmth strikes hardest after mountain night-mist lifts."
     },
     "730": {
       "name": "Hàm Đan Phong",
@@ -5916,21 +5916,21 @@
     },
     "731": {
       "name": "Thạch Thanh Khoáng",
-      "look": "Shallow open pits along the rocky shoreline expose bright azure veins gleaming vividly in coastal sunlight, flanked by neat piles of sorted blue cobbles beneath bamboo sun-shelters.",
+      "look": "Shallow open pits along a rocky mountain slope expose bright azure veins gleaming vividly in highland sunlight, flanked by neat piles of sorted blue cobbles beneath bamboo sun-shelters.",
       "lore": "Workers grind the azurite ore into fine cerulean pigment, selling it to painters across the province and supplying Phượng Minh Palace's lacquer workshops.",
       "new": true,
-      "history": "Easy access to seawater and fresh spring runoff made washing the crushed mineral straightforward; many of the deep-blue lacquered screens inside Phượng Minh Palace owe their enduring tint to these modest coastal pits."
+      "history": "Easy access to clear mountain spring runoff made washing the crushed mineral straightforward; many of the deep-blue lacquered screens inside Phượng Minh Cung owe their enduring tint to these modest highland pits."
     },
     "732": {
       "name": "Lâm Hải Nhai",
-      "look": "A sheer bamboo-crowned precipice plunges straight into the gulf surf, its ledges streaked chalk-white with thousands of nesting seabirds above booming spray.",
-      "lore": "Gulf fishing crews steer by that bright white cliff-band whenever sea-fog swallows the coast. Brine-heavy Water Qi surges straight up the rock face from the churning tide below.",
+      "look": "A sheer bamboo-crowned precipice drops straight into a chasm of churning white valley cloud, its ledges streaked chalk-white with thousands of nesting cliff-swifts above the roaring wind.",
+      "lore": "Bamboo cutters and valley travellers steer by that bright white cliff-band whenever monsoon fog swallows the ridges. Moisture-heavy Water Qi surges straight up the rock face from the cloud-filled ravine below.",
       "new": true,
-      "history": "Long before harbour lanterns lined the shore, boatmen passed down the habit of listening for seabird cries echoing off Lâm Hải Cliff to clear the hidden reefs on blind, fog-bound nights."
+      "history": "Long before stone cairns lined the ridge trails, travellers passed down the habit of listening for cliff-bird cries echoing off Lâm Hải Nhai to stay clear of blind drop-offs on fog-bound nights."
     },
     "733": {
       "name": "Ngưng Hà Lĩnh",
-      "look": "Rising above the rolling bamboo canopy, this stone ridge holds a warm crimson glow on clear evenings long after the sun has dropped behind the horizon.",
+      "look": "Rising above the rolling bamboo canopy, this stone ridge holds a warm crimson glow on clear evenings long after the sun has dropped behind the western ranges.",
       "lore": "Villagers below say sunset clouds drift here to sleep through the night. Its Fire Qi runs mellow rather than scorching, ideal for novices soothing agitated meridians after dusk.",
       "new": true,
       "history": "Wandering cultivators and local poets crossing Thê Ngô Lĩnh have long made Ngưng Hà Ridge a twilight halting place, watching ember-coloured light linger in the quartz-flecked rock as darkness climbs the valley."
@@ -6224,8 +6224,8 @@
     },
     "775": {
       "name": "Hàm Ôn Tuyền",
-      "look": "A steaming spring set in the flat coastal steppe, its rocky rim crusted thick with bright white salt.",
-      "lore": "Warm and briny from underground sea seams, its water draws coastal laver gatherers who come to soak salt-cracked hands after long tides.",
+      "look": "A steaming mineral spring set in the flat inland steppe, its rocky rim crusted thick with bright white alkali salt.",
+      "lore": "Warm and briny from deep underground salt-beds, its water draws weary steppe herders and travelling gatherers who come to soak wind-cracked hands after long dry spells.",
       "new": true,
       "history": "Wayfarers crossing the salt flats have camped beside Hàm Ôn Tuyền for centuries, using its warmth against night chills and scraping rim salt for travel rations. Though the white crust thickens each dry season, the underlying flow never varies."
     },
@@ -6350,17 +6350,17 @@
     },
     "793": {
       "name": "Thâm Tỉnh Thôn",
-      "look": "Across dry coastal steppe, low houses cluster tightly around a single ancient stone-lined well topped with a long timber sweep pole.",
+      "look": "Across dry open steppe, low houses cluster tightly around a single ancient stone-lined well topped with a long timber sweep pole.",
       "lore": "Both the families and their flocks of sheep depend entirely on that hidden aquifer; the shaft sinks so deep that a dropped pebble takes a slow count of ten before splashing back up.",
       "new": true,
       "history": "No chronicle preserves who first sank the well through arid bedrock, yet through every severe drought of the past century Thâm Tỉnh's deep spring has never once run dry."
     },
     "794": {
       "name": "Phủ Điền Lĩnh",
-      "look": "A high ridge of turf and stone bows its crest forward over the rice plain like a lowered head, while the crumbling ramparts of an old coastal fort cling to its seaward back.",
-      "lore": "Farmers say the ridge bows each spring to the first seedling planted at Thủy Điền, and they return the bow before entering the paddies. Heavy, unshakeable Earth Qi anchors the rock, which the fort's old garrison called the steadiest ground along the coast.",
+      "look": "A high ridge of turf and stone bows its crest forward over the rice plain like a lowered head, while the crumbling ramparts of an old watch-fort cling to its windward back.",
+      "lore": "Farmers say the ridge bows each spring to the first seedling planted at Thủy Điền, and they return the bow before entering the paddies. Heavy, unshakeable Earth Qi anchors the rock, which the fort's old garrison called the steadiest ground on the plain's rim.",
       "new": true,
-      "history": "Though the seaward fort fell to ruin after bygone coastal wars, Phủ Điền Ridge still breaks the salt gales off the gulf and stands sentinel over the lowland fields."
+      "history": "Though the ridge fort fell to ruin after bygone frontier wars, Phủ Điền Ridge still breaks the fierce monsoon gales sweeping off the lowlands and stands sentinel over the rice fields."
     },
     "795": {
       "name": "Liệu Phàm Bảo",
@@ -6532,10 +6532,10 @@
     },
     "819": {
       "name": "Hương Lệ Lâm",
-      "look": "Inland from the salt coast, old agarwood trees dot the tall grass, their scarred trunks weeping dark, slow-hardening resin that scents the damp breeze.",
+      "look": "Across the damp inland grasslands of Tiêu Vũ Lâm, old agarwood trees dot the tall grass, their scarred trunks weeping dark, slow-hardening resin that scents the humid breeze.",
       "lore": "True agarwood forms only around healed wounds, so cutters from Da Âm score the bark with surgical care and wait decades for it to mature. Red-Bean Manor buys the resin weight-for-weight in silver, and villagers know better than to ask what rites burn it.",
       "new": true,
-      "history": "Patient generations of bark-scoring have sustained Da Âm's foresters while keeping Red-Bean Manor quietly supplied with resin too fine to appear in ordinary coastal markets."
+      "history": "Patient generations of bark-scoring have sustained Da Âm's foresters while keeping Hồng Đậu Trang quietly supplied with resin too fine to appear in ordinary market stalls."
     },
     "820": {
       "name": "Da Âm Thôn",
@@ -6784,24 +6784,24 @@
     },
     "855": {
       "name": "Thủy Tinh Khoáng",
-      "look": "Low abandoned galleries bite into a sea cliff above booming surf, their damp stone walls studded with clear six-sided quartz crystals beaded with salt mist.",
+      "look": "Low abandoned galleries bite into a sheer gorge cliff above roaring mountain wind, their damp stone walls studded with clear six-sided quartz crystals beaded with cold mist.",
       "lore": "Such pure rock crystal would fashion prized array focuses and scholars' lenses, yet the cliffside rope-path parted in a violent gale years ago and no miner has risked climbing down since.",
       "new": true,
-      "history": "Though Rain-Listening Tower occasionally weighs stringing a new suspension track, savage updrafts and slick surf-wet rock have kept Thủy Tinh's crystal shafts sealed by nature."
+      "history": "Though Thính Vũ Lâu occasionally weighs stringing a new suspension track, savage updrafts and slick mist-wet rock have kept Thủy Tinh's crystal shafts sealed by nature."
     },
     "856": {
       "name": "Vọng Triều Phong",
-      "look": "A steep peak leaps straight out of the coastal cliffs, its upper ledges streaked brilliant chalk-white by legions of nesting seabirds.",
-      "lore": "Whenever sea-fog lifts, coastal fishers glance at the surf-line around its foot to judge the turning tide. Fresh Water Qi climbs constantly up its face off the restless ocean.",
+      "look": "A steep peak leaps straight out of the cloud-choked ranges, its upper ledges streaked chalk-white by legions of nesting mountain swifts.",
+      "lore": "Whenever morning fog lifts, valley dwellers glance at the cloud-line curling around its foot to judge incoming rainstorms. Fresh Water Qi climbs constantly up its face out of the mist-filled gorges below.",
       "new": true,
-      "history": "Long before stone tide-gauges stood at the harbours, the foam-line on Vọng Triều's dark base told eastern fishing crews when shoals were safe to clear."
+      "history": "Long before weather-vanes stood on the market towers, the shifting cloud-belt around Vọng Triều's dark base told eastern ridge folk when mountain storms were safe to clear."
     },
     "857": {
       "name": "Hải Giác Phong",
-      "look": "A sheer headland peak towers over booming sea caves where white surf explodes constantly against its roots even on glassy, windless days.",
-      "lore": "As the last stretch of shore Lãng Hoa's fishers sight when sailing east, every outgoing crew bows toward its crest for safe return. Brine-rich Water Qi hangs heavy in its ceaseless spray.",
+      "look": "A sheer horn-shaped peak towers over booming wind-carved caves where mountain gales roar constantly through its hollowed roots even on quiet valley days.",
+      "lore": "As the last towering horn travellers from Lãng Hoa sight when crossing east into the ranges, every outgoing caravan bows toward its crest for safe return. Cool Water Qi hangs heavy in its ceaseless cave-mist.",
       "new": true,
-      "history": "Enduring centuries of ocean swell, Hải Giác's bold headland remains both the solemn farewell and the joyous homecoming landmark for every sailor out of Lãng Hoa."
+      "history": "Enduring centuries of mountain squalls, Hải Giác's bold horn remains both the solemn farewell and the joyous homecoming landmark for travellers out of Lãng Hoa."
     },
     "858": {
       "name": "Giảng Đạo Phong",
@@ -6861,17 +6861,17 @@
     },
     "866": {
       "name": "Lạc Nhật Phong",
-      "look": "A rugged peak of crimson badland rock stands sentinel over the salt-scoured plain, flaring deep scarlet every evening as the sun sinks.",
-      "lore": "Dry, steady Earth Qi rests within its red strata. Coastal salt-rakers watch its crest closely and shoulder their tools for home the moment its fiery crown fades dark.",
+      "look": "A rugged peak of crimson badland rock stands sentinel over the red-earth plain, flaring deep scarlet every evening as the sun sinks.",
+      "lore": "Dry, steady Earth Qi rests within its red strata. Quarrymen and salt-boilers working the inland pans watch its crest closely and shoulder their tools for home the moment its fiery crown fades dark.",
       "new": true,
-      "history": "Across generations of harsh brine-pan toil, Lạc Nhật Peak's dying sunset flare has served coastal workers as a faithful evening bell."
+      "history": "Across generations of harsh toil across the badland flats, Lạc Nhật Peak's dying sunset flare has served local workers as a faithful evening bell."
     },
     "867": {
       "name": "Vọng Phàm Bảo",
-      "look": "Perched on a mountain spur overlooking the sea, the square ramparts of an abandoned watch-fort face the waves beside a collapsed corner signal tower.",
-      "lore": "Raised by Thính Vũ Lâu during the pirate decades to watch for Thôn Hải sails, the fort lost its purpose after the Pirate Purge, and its garrison marched home for good in 810.",
+      "look": "Perched on a high mountain spur commanding the eastern passes, the square ramparts of an abandoned watch-fort overlook the misty valleys beside a collapsed corner signal tower.",
+      "lore": "Raised by Thính Vũ Lâu during the pirate decades to relay warnings of Thôn Hải raids moving inland from the south, the fort lost its purpose after the Pirate Purge, and its garrison marched home for good in 810.",
       "new": true,
-      "history": "While Thôn Hải raiders prowled the southern gulf, beacon fires from Vọng Phàm Bảo linked coastal alerts inland toward Kinh Trập Sơn. Since 810, only nesting seabirds and occasional wandering cultivators climb its salt-pitted walls."
+      "history": "While Thôn Hải raiders prowled the southern waters, beacon fires from Vọng Phàm Bảo carried alerts swiftly across the ridges to Kinh Trập Sơn. Since 810, only nesting mountain hawks and occasional wandering cultivators climb its wind-pitted walls."
     },
     "868": {
       "name": "Lôi Trụ Phong",
@@ -7008,10 +7008,10 @@
     },
     "887": {
       "name": "Hải Trúc Lâm",
-      "look": "Along the windy shoreline clings a thicket of tough, salt-stunted bamboo whose hard culms have been burnished pale silver by constant sea spray.",
-      "lore": "This brine-hardened cane weaves the longest-lasting fish traps anywhere along the coast. Villagers from Cố Trạch fell it only in winter and cure the cut poles submerged in marsh mud for a full year.",
+      "look": "Along a windswept marsh ridge clings a thicket of tough, wind-stunted bamboo whose hard culms have been burnished pale silver by constant valley gales.",
+      "lore": "This weather-hardened cane weaves the longest-lasting fish traps anywhere across the southern marshes. Villagers from Cố Trạch fell it only in winter and cure the cut poles submerged in marsh mud for a full year.",
       "new": true,
-      "history": "That patient year-long marsh-curing renders Hải Trúc traps impervious to shipworms and rot, anchoring the trap-fishing livelihoods of the nearby coastal lagoons."
+      "history": "That patient year-long marsh-curing renders Hải Trúc traps impervious to borers and rot, anchoring the trap-fishing livelihoods of the nearby wetlands."
     },
     "888": {
       "name": "Cố Trạch Thôn",
@@ -7022,10 +7022,10 @@
     },
     "889": {
       "name": "Triều Tịch Tuyền",
-      "look": "A stone-rimmed spring in the coastal meadow that swells and subsides precisely twice a day in rhythm with the unseen sea.",
-      "lore": "A tidal Water vein breathing in step with offshore currents. Cultivators settle beside it at high water when its qi peaks and rise cleanly as the ebb begins.",
+      "look": "A stone-rimmed spring in the open meadow that swells and subsides precisely twice a day in a steady subterranean rhythm.",
+      "lore": "A pulsing Water vein breathing in step with deep underground currents. Cultivators settle beside it at peak swell when its qi brims highest and rise cleanly as the flow recedes.",
       "new": true,
-      "history": "Generations of southern water cultivators and inland sailors have read the gulf's tides straight from this stone basin, wearing its rim smooth with centuries of timed retreats."
+      "history": "Generations of southern water cultivators have timed their daily circulation cycles straight from this stone basin, wearing its rim smooth with centuries of disciplined retreats."
     },
     "890": {
       "name": "Tảo Điền Thôn",
@@ -7120,10 +7120,10 @@
     },
     "903": {
       "name": "Cự Giác Nguyên",
-      "look": "Broad sweeps of head-high coastal grass churned into muddy wallows, where massive dark buffalo stand half-submerged with only sweeping black horns visible above the blades.",
+      "look": "Broad sweeps of head-high lowland grass churned into muddy wallows, where massive dark buffalo stand half-submerged with only sweeping black horns visible above the blades.",
       "lore": "A spirit-touched wild herd roams the flats behind a bull whose horn-span exceeds a farm cart. Yên Vũ's herders keep domestic cattle miles clear of its range, and no traveller dares cross the lead bull's path.",
       "new": true,
-      "history": "Whenever seasonal flooding nudges the herd closer to the coast road, Yên Vũ posts red flags halting carts until the great horned bull moves on, upholding a centuries-old truce of distance."
+      "history": "Whenever seasonal flooding nudges the herd closer to the highway, Yên Vũ posts red flags halting carts until the great horned bull moves on, upholding a centuries-old truce of distance."
     },
     "904": {
       "name": "Yên Vũ Trấn",
@@ -7134,10 +7134,10 @@
     },
     "905": {
       "name": "Lão Ngạc Chử",
-      "look": "Waterlogged coastal grass-flats behind the dunes, crisscrossed by shallow tidal channels where long dark shapes float motionless like sodden driftwood.",
-      "lore": "Giant saltwater crocodiles bask here under an ancient spirit beast the fishers fondly dub the Old Log. Crews toss it fresh fish heads after every haul and swear it has never harmed a single villager.",
+      "look": "Waterlogged grass-flats behind low sand-banks, crisscrossed by shallow muddy channels where long dark shapes float motionless like sodden driftwood.",
+      "lore": "Giant marsh crocodiles bask here under an ancient spirit beast the villagers fondly dub the Old Log. Locals toss it fresh fish heads after every pond haul and swear it has never harmed a single soul from the hamlet.",
       "new": true,
-      "history": "That quiet tribute of offal has turned a perilous marsh into a living moat behind the beaches, deterring unfamiliar raiders from sneaking ashore through the tidal creeks."
+      "history": "That quiet tribute of offal has turned a perilous marsh into a living moat protecting the settlement's rear, deterring unfamiliar bandits from sneaking through the reedy channels."
     },
     "906": {
       "name": "Mãn Võng Thôn",
@@ -7149,9 +7149,9 @@
     "907": {
       "name": "Dạ Bức Lâm",
       "look": "A swathe of lowland jungle whose boughs sag black beneath thousands of roosting fruit bats, carpeting the forest floor white with pungent guano and dropped rinds.",
-      "lore": "Huge spirit-touched fruit bats sleep through the glare and pour seaward at dusk like a billowing cloud of smoke. Night-fishers of Dạ Chúc say the dark wings trail right behind their bow torches out over the waves.",
+      "lore": "Huge spirit-touched fruit bats sleep through the glare and pour out across the valleys at dusk like a billowing cloud of smoke. Night-fishers of Dạ Chúc say the dark wings trail right behind their marsh lanterns.",
       "new": true,
-      "history": "Orchard-keepers around Dạ Chúc gather rich bat-guano from the grove's fringes, while torch-boat crews read the dusk flight-line to forecast offshore wind shifts."
+      "history": "Orchard-keepers around Dạ Chúc gather rich bat-guano from the grove's fringes, while night watchmen read the dusk flight-line to forecast shifting valley winds."
     },
     "908": {
       "name": "Dạ Chúc Thôn",
@@ -7386,8 +7386,8 @@
     },
     "941": {
       "name": "Bạch Hùng Nguyên",
-      "look": "Flat white tundra near the shore lies pocked with snow dens and bleached seal bones, where massive white shapes stir and settle back into the wind.",
-      "lore": "White bears haul ashore here every autumn to den through the dark months. Northern herders cross the flats only at midsummer when the bears are hunting out on the water.",
+      "look": "Flat white tundra lies pocked with deep snow dens and bleached caribou bones, where massive white shapes stir and settle back into the wind.",
+      "lore": "White bears roam inland across the snowfields every autumn to den through the dark months. Northern herders cross the flats only at midsummer when the bears withdraw northward toward the frozen lakes and outer ice.",
       "new": true,
       "history": "Early fur crews learned the hard way not to mistake wind-packed den mounds for empty snowdrifts; today seasonal crossing poles mark the safe midsummer corridor."
     },
@@ -7744,9 +7744,9 @@
     "992": {
       "name": "Mộc Miên Lâm",
       "look": "A steep jungle hillside crowned with towering kapok trees that shed every leaf in early spring before exploding into huge scarlet blossoms along bare limbs.",
-      "lore": "Coastfolk call them hero trees. Once the pods split, their buoyant white floss stuffs the town's pillows and caulks seams along deep-water hulls and sails.",
+      "lore": "Locals call them hero trees. Once the pods split, their buoyant white floss stuffs the region's pillows and travels down to boatyards to caulk seams along hulls and sails.",
       "new": true,
-      "history": "Because kapok fibre sheds seawater and refuses to sink, the hillside's seasonal snow of seed-floss has kept local shipwrights and sailmakers steadily supplied for generations."
+      "history": "Because kapok fibre sheds water and refuses to sink, the hillside's seasonal snow of seed-floss has kept Đan Huyệt Châu's boatwrights and upholsterers steadily supplied for generations."
     },
     "993": {
       "name": "Nam Tân Trấn",
@@ -7778,10 +7778,10 @@
     },
     "997": {
       "name": "Nam Minh Mạch",
-      "look": "A rocky jungle hilltop holding a crystal spring that gazes straight out across the boundless southern sea.",
+      "look": "A rocky jungle hilltop holding a crystal spring that gazes out across endless green ridges sloping southward.",
       "lore": "A Water vein named for the fabled Southern Deep where the great Roc spreads its wings in ancient scripture; oddly, the spring's outflow always bends gently southward.",
       "new": true,
-      "history": "Wandering cultivators reaching the continent's southern rim have climbed Nam Minh Mạch for centuries to look out across open ocean before turning north again, drawing vast calm from its sky-mirroring spring."
+      "history": "Wandering cultivators reaching the southern hills of Đan Huyệt Châu have climbed Nam Minh Mạch for centuries to look out over the far southern horizon before turning north again, drawing vast calm from its sky-mirroring spring."
     },
     "998": {
       "name": "Bằng Trình Thôn",
@@ -7897,10 +7897,10 @@
     },
     "1014": {
       "name": "Thanh Can Mạch",
-      "look": "A coastal bamboo grove whose vibrant green canes grow twice as thick as any surrounding stand, creaking steadily in the salt breeze.",
+      "look": "A lush lowland bamboo grove whose vibrant green canes grow twice as thick as any surrounding stand, creaking steadily in the humid southern breeze.",
       "lore": "A vigorous Wood vein flows beneath the roots. Villagers of Trúc Lâu cut its giant stalks only for main house pillars, while weavers from Chức Hà Các come to sit quietly here before stringing a fresh loom.",
       "new": true,
-      "history": "Ever since Chức Hà Các perfected its coastal looms, master weavers have drawn calm rhythm from Thanh Can Mạch's supple stalks swaying unbroken in sea gales. Both Trúc Lâu and the pavilion honor a shared limit of ten felled canes per year."
+      "history": "Ever since Chức Hà Các perfected its famous looms on Đan Huyệt Châu, master weavers have drawn calm rhythm from Thanh Can Mạch's supple stalks swaying unbroken in monsoon gales. Both Trúc Lâu and the pavilion honor a shared limit of ten felled canes per year."
     },
     "1015": {
       "name": "Trúc Lâu Thôn",
@@ -7946,8 +7946,8 @@
     },
     "1021": {
       "name": "Phượng Vĩ Lâm",
-      "look": "A sweeping stand of wide-crowned flame trees dots the coastal grassland, erupting every summer into a blazing canopy of scarlet blossoms.",
-      "lore": "Coastfolk call them phoenix-tail trees, and each summer Phượng Minh Palace disciples walk down to collect crisp fallen petals for the sect's solstice rites.",
+      "look": "A sweeping stand of wide-crowned flame trees dots the open grassland, erupting every summer into a blazing canopy of scarlet blossoms.",
+      "lore": "Locals call them phoenix-tail trees, and each summer Phượng Minh Cung disciples walk down to collect crisp fallen petals for the sect's solstice rites.",
       "new": true,
       "history": "Blooming in faithful harmony with Phượng Minh's summer calendar, Phượng Vĩ Grove stands untouched by axes as a living scarlet banner on the palace's southern plain."
     },
@@ -7995,10 +7995,10 @@
     },
     "1028": {
       "name": "Thải Phượng Phong",
-      "look": "Towering above the western coastline rises a vivid red crag whose cliff-strata ribbon across the rock in sweeping bands of scarlet, ochre-gold, and silver-grey.",
-      "lore": "Ancient tales say the legendary five-coloured bird once wheeled above this summit, lending its auspicious name to the entire coast below. Bright Fire Qi hums warmly through the banded stone.",
+      "look": "Towering above the western ranges rises a vivid red crag whose cliff-strata ribbon across the rock in sweeping bands of scarlet, ochre-gold, and silver-grey.",
+      "lore": "Ancient tales say the legendary five-coloured bird once wheeled above this summit, lending its auspicious name to the valleys below. Bright Fire Qi hums warmly through the banded stone.",
       "new": true,
-      "history": "Old western sea-charts mark Thải Phượng Peak's striped crag as a sure coastal landfall, while Phượng Minh disciples climb its ledges at sunset to watch three-coloured rock blaze like phoenix plumage."
+      "history": "Old western caravan maps mark Thải Phượng Peak's striped crag as an unmistakable highland landmark, while Phượng Minh disciples climb its ledges at sunset to watch three-coloured rock blaze like phoenix plumage."
     },
     "1029": {
       "name": "Đại Thát Chử",
@@ -8072,7 +8072,7 @@
     },
     "1039": {
       "name": "Hoa Thụ Lâm",
-      "look": "Low ground behind the bay carries a bright white-trunked birch wood that gleams cleanly even beneath leaden coastal skies.",
+      "look": "Low sheltered ground inland of Hàn Loan carries a bright white-trunked birch wood that gleams cleanly even beneath leaden northern skies.",
       "lore": "Hàn Loan villagers peel single bands of bark for baskets, boxes, and roofing; healed dark rings around the pale trunks serve as living marks of the families who harvested them.",
       "new": true,
       "history": "Over generations the banded scars across Hoa Thụ Lâm's elders have turned the birch grove into a quiet chronicle of Hàn Loan's craft families."
@@ -8086,10 +8086,10 @@
     },
     "1041": {
       "name": "Du Thụ Lâm",
-      "look": "Spreading elms tower across low coastal flats just inland of the kelp-strewn beach.",
+      "look": "Spreading elms tower across low woodland flats well inland of Hải Đới, their broad crowns sheltering deep beds of moss and leaf-litter.",
       "lore": "In lean famine years the cape's poor gather elm seeds and sweet inner bark here freely, a charity Hải Đới villagers never restrict.",
       "new": true,
-      "history": "Dating back to the brutal famine winter of 860 when elm bark carried hundreds of shore families through frozen waters, Hải Đới has kept Du Thụ Lâm open to the hungry ever since."
+      "history": "Dating back to the brutal famine winter of 860 when elm bark carried hundreds of cape families through frozen months, Hải Đới has kept Du Thụ Lâm open to the hungry ever since."
     },
     "1042": {
       "name": "Hải Đới Thôn",
@@ -8240,8 +8240,8 @@
     },
     "1063": {
       "name": "Vụ Ẩn Môn",
-      "look": "Low grey-slate halls sit deep in the coastal forest east of the river, half-erased by a circle of tall standing stones that breathe out a cool emerald mist. At dawn the mist clings knee-high to the mossy flags, and only the faint clack of wooden wind-tallies betrays where the gate stands.",
-      "lore": "Vụ Ẩn Môn is a neutral minor sect of formation masters sworn to Thúy Vi Tông, founded in 1050 by an elder who mastered the Haze Walk on the Emerald Ridge and came down to turn mist into shelter. Every spring its disciples walk the cape roads planting stone fog-pegs that confuse bandits while guiding salt-carters home by bell-echo. In late autumn, when cold sea-squalls meet warm mountain air, the outer standing stones ring softly by themselves—rumour says a deeper pre-sect array lies beneath their roots, answering only to Thúy Vi's jade tokens.",
+      "look": "Low grey-slate halls sit deep in the inland forest of Tuyết Hỏa Giác, half-erased by a circle of tall standing stones that breathe out a cool emerald mist. At dawn the mist clings knee-high to the mossy flags, and only the faint clack of wooden wind-tallies betrays where the gate stands.",
+      "lore": "Vụ Ẩn Môn is a neutral minor sect of formation masters sworn to Thúy Vi Tông, founded in 1050 by an elder who mastered the Haze Walk on Thanh Loan Lĩnh and came down to turn mist into shelter. Every spring its disciples walk the cape roads planting stone fog-pegs that confuse bandits while guiding salt-carters home by bell-echo. In late autumn, when cold northern squalls meet warm mountain air, the outer standing stones ring softly by themselves—rumour says a deeper pre-sect array lies beneath their roots, answering only to Thúy Vi's jade tokens.",
       "new": true,
       "history": "Founded in 1050 by a Thúy Vi Tông elder who turned Haze Walk mastery into protective mist arrays, Vụ Ẩn Môn expanded its bell-echo fog-peg network in 1081, securing the salt roads across Tuyết Hỏa Giác against highwaymen."
     },
@@ -8254,10 +8254,10 @@
     },
     "1065": {
       "name": "Hải Điêu Nhai",
-      "look": "A wooded sea cliff overlooking the oyster beds wears massive stick nests along its crown above white-streaked rock faces.",
-      "lore": "Sea eagles with wingspans broader than a fishing skiff nest overhead and swoop to snatch fish straight from the rakers' baskets. Coastal villagers loathe the birds bitterly.",
+      "look": "A wooded cliff ridge rising inland of the outer flats wears massive stick nests along its crown above white-streaked rock faces.",
+      "lore": "Huge sea eagles with wingspans broader than a fishing skiff roost high on these inland crags and range out to snatch fish straight from the rakers' baskets. Villagers across the cape loathe the birds bitterly.",
       "new": true,
-      "history": "In 1170 a huge sea eagle carried off a village child from the shore, sparking an enduring grudge; oyster gatherers still carry long poles and keep children well clear of the cliff."
+      "history": "In 1170 a huge sea eagle from these crags carried off a village child from the distant oyster flats, sparking an enduring grudge; gatherers still carry long poles and keep children well clear when eagles wheel overhead."
     },
     "1066": {
       "name": "Mẫu Lệ Thôn",
@@ -8268,10 +8268,10 @@
     },
     "1067": {
       "name": "Tùng La Lâm",
-      "look": "Beards of grey-green lichen drape every bough across this damp coastal pine wood.",
+      "look": "Beards of grey-green lichen drape every bough across this damp upland pine wood.",
       "lore": "Healers gather the hanging lichen to dress wounds and ease stubborn coughs. Practitioners from the ruined healing hall nearby first taught villagers how to prepare it.",
       "new": true,
-      "history": "Before the neighbouring medical hall fell to ruin, its herbalists proved that salt-mist lichen from aged pines staunched bleeding and cleared winter phlegm. Local families preserved the harvest recipes long after the hall's roof collapsed."
+      "history": "Before the neighbouring medical hall fell to ruin, its herbalists proved that mist-fed lichen from aged pines staunched bleeding and cleared winter phlegm. Local families preserved the harvest recipes long after the hall's roof collapsed."
     },
     "1068": {
       "name": "Thanh Nang Đường",
@@ -8324,7 +8324,7 @@
     },
     "1075": {
       "name": "Trà Viên Thôn",
-      "look": "Trim rows of tea bushes climb cleared hillsides around grey-roofed dwellings, half veiled in drifting coastal haze.",
+      "look": "Trim rows of tea bushes climb cleared hillsides around grey-roofed dwellings, half veiled in drifting valley mist.",
       "lore": "Growers credit the pale mist with the vivid green of their leaf. Thúy Vi Tông buys the entire first flush for its mountain seat and leaves the later pickings for Yên Ba Thành.",
       "new": true,
       "history": "Propagated originally from wild shoots along nearby Ngưng Lục Lâm, these terraced bushes yielded a brisk liquor prized by cultivators. An old charter reserves the spring first picking for Thúy Vi Tông in exchange for labour exemptions during harvest."
@@ -8681,10 +8681,10 @@
     },
     "1126": {
       "name": "Thâm U Lâm",
-      "look": "Canopy layers lock so tightly over this coastal forest that velvet moss carpets even the trodden footpaths beneath.",
+      "look": "Canopy layers lock so tightly over this deep woodland that velvet moss carpets even the trodden footpaths beneath.",
       "lore": "Herbalists from the neighbouring town forage shade-loving plants here found nowhere else in the ridges. Gatherers tie guide cords to tree trunks before venturing inward so they can trace their way back.",
       "new": true,
-      "history": "Perpetual dusk and trapped sea mist foster cool, yin-leaning herbs valued for treating fire poisons. After several overconfident pickers lost their bearings on the moss-hidden trails, trailing hemp lines became an unbroken rule at the forest edge."
+      "history": "Perpetual dusk and trapped valley mist foster cool, yin-leaning herbs valued for treating fire poisons. After several overconfident pickers lost their bearings on the moss-hidden trails, trailing hemp lines became an unbroken rule at the forest edge."
     },
     "1127": {
       "name": "Minh Kính Đường",
@@ -8780,9 +8780,9 @@
     "1140": {
       "name": "Quan Nhật Phong",
       "look": "The tallest bare summit in the ridges catches the first shaft of dawn long before sunlight reaches the valleys below.",
-      "lore": "Metal qi sharpens within its exposed granite. From the crest, a single glance takes in both the northern headland and the open eastern sea.",
+      "lore": "Metal qi sharpens within its exposed granite. From the crest, a single glance takes in both the northern ridges of Tuyết Hỏa Giác and the sweeping eastern valleys.",
       "new": true,
-      "history": "Commanding the widest horizon in Thanh Loan Lĩnh, this bleak crest long served as an informal vantage for reading approaching coastal storms. Sword cultivators attuned to metal qi still climb in darkness to meet first light rising off the eastern waves."
+      "history": "Commanding the widest horizon in Thanh Loan Lĩnh, this bleak crest long served as an informal vantage for reading approaching eastern storms. Sword cultivators attuned to metal qi still climb in darkness to meet first light breaking over the eastern cloudbank."
     },
     "1141": {
       "name": "Tuyết Thố Nguyên",
@@ -8899,16 +8899,16 @@
     "1157": {
       "name": "Bão Nhất Quán",
       "look": "Perched on a high granite crag, roofless stone halls encircle a dry spring basin strewn with weathered prayer stones.",
-      "lore": "Older even than Không Sơn Viện, this small Daoist abbey once sheltered solitary hermits high above the coastal mist.",
+      "lore": "Older even than Không Sơn Viện, this small Daoist abbey once sheltered solitary hermits high above the valley mist.",
       "new": true,
       "history": "Once the mountaintop spring failed for good, the last abbot locked the empty cistern and descended in 488 to live out his years as a guest at Không Sơn Viện."
     },
     "1158": {
       "name": "Tùng Linh Mạch",
-      "look": "A tight grove of ancient pines rises from the cold tundra, its needles richer green than any timber along the coast.",
+      "look": "A tight grove of ancient pines rises from a cold woodland clearing, its needles richer green than any surrounding timber in the ridges.",
       "lore": "Wood qi wells beneath the stand, sustaining its deep color through bitter winds. Hunters believe the eldest pine harbors a quiet spirit and leave scraps of trail food among its roots.",
       "new": true,
-      "history": "When an iron-ice storm flattened northern windbreaks centuries back, Tùng Linh Mạch stood without losing a major bough. Hunters and coastal wardens have treated the stand as a blessed shelter ever since."
+      "history": "When an iron-ice storm flattened northern windbreaks centuries back, Tùng Linh Mạch stood without losing a major bough. Hunters and forest wardens have treated the stand as a blessed shelter ever since."
     },
     "1159": {
       "name": "Phi Thử Lâm",
@@ -9087,10 +9087,10 @@
     },
     "1184": {
       "name": "Lãnh Triều Tuyền",
-      "look": "In the woods behind the shore, a cold spring wells into a natural stone basin, its water brine-chilled and faintly scented of the sea.",
-      "lore": "A vein of Water qi drives the spring, surging highest at flood tide. For two centuries the tide-watchers of old Vọng Triều Các drew all their drinking water from this stone basin.",
+      "look": "Deep in the cool pine woods, a cold mineral spring wells into a natural stone basin, its water crisp, faintly saline, and icy to the touch.",
+      "lore": "A pulsing vein of Water qi drives the spring, surging highest twice each day in a steady subterranean tide. For two centuries the water-watchers of old Vọng Triều Các drew all their drinking water from this stone basin.",
       "new": true,
-      "history": "Long after the old tide pavilion moved on, Lãng Đào Môn river scouts still check the basin's rise and fall to predict coastal surges a full day ahead."
+      "history": "Long after the old pavilion moved on, Lãng Đào Môn river scouts still check the basin's rise and fall to gauge deep-water surges across the northern watershed a full day ahead."
     },
     "1185": {
       "name": "Bích Lạc Phong",
@@ -9318,10 +9318,10 @@
     },
     "1217": {
       "name": "Hải Phong Lâm",
-      "look": "Along the low coast a pine belt bends inland before salt gales, its seaward edge dwarfed and salt-singed while sheltered inner trunks rise tall and straight.",
-      "lore": "Triều Thanh fishers forecast offshore squalls by the wind's pitch in its crowns and tap its pitch to caulk hulls, grateful for the windbreak shielding village gardens from salt spray.",
+      "look": "Along a wind-scoured upland ridge, a pine belt bends permanently inland before fierce northern gales, its windward edge dwarfed and twisted while sheltered inner trunks rise tall and straight.",
+      "lore": "Travellers and Triều Thanh folk forecast approaching gales by the wind's pitch in its crowns and tap its resin to seal roofs and hulls, grateful for the windbreak shielding village gardens from biting winter gusts.",
       "new": true,
-      "history": "Time and again its stunted outer pines have absorbed brutal autumn storms so Triều Thanh's coastal plots survived untouched, inspiring generations of villagers to tend the windbreak."
+      "history": "Time and again its stunted outer pines have absorbed brutal autumn storms so Triều Thanh's terraced plots survived untouched, inspiring generations of villagers to tend the windbreak."
     },
     "1218": {
       "name": "Triều Thanh Thôn",
@@ -9731,10 +9731,10 @@
     },
     "1276": {
       "name": "Thanh Điêu Lâm",
-      "look": "Along a coastal pine wood, blue-grey martens dart swiftly across high boughs above ground littered with stripped pine cones.",
+      "look": "Along an upland pine wood, blue-grey martens dart swiftly across high boughs above ground littered with stripped pine cones.",
       "lore": "Agile blue martens hunt squirrels overhead and carry pelts prized in winter fairs; trappers from Bạch Thạch set traps strictly in deep winter when coats grow fullest.",
       "new": true,
-      "history": "By honoring a strict midwinter-only trapping window, Bạch Thạch hunters preserved both the coastal marten population and their pelts' top reputation at northern markets."
+      "history": "By honoring a strict midwinter-only trapping window, Bạch Thạch hunters preserved both the woodland marten population and their pelts' top reputation at northern markets."
     },
     "1277": {
       "name": "Bạch Thạch Thôn",
@@ -9893,7 +9893,7 @@
     "1299": {
       "name": "Mật Tùng Lâm",
       "look": "Black-barked pines pack together so tightly that full noon dwindles to premature dusk beneath their interlaced canopy.",
-      "lore": "No coastal road has ever punched through this tangle, forcing travelers to detour along the open shore. Resin tappers work only the sunlit fringes, claiming the interior lies choked with centuries of uncleared deadfall.",
+      "lore": "No highway has ever punched through this tangle, forcing travelers to detour miles around the outer ridges. Resin tappers work only the sunlit fringes, claiming the interior lies choked with centuries of uncleared deadfall.",
       "new": true,
       "history": "A merchant road-crew once attempted to hack a straight track across the timberland, abandoning the venture after two weeks of snapped blades and impassable blowdowns. Uncut ever since, the dark core shelters beasts and fugitives alike."
     },
@@ -10109,10 +10109,10 @@
     },
     "1330": {
       "name": "Phục Tùng Lâm",
-      "look": "Sea gales have pressed these coastal pines flat against the ground, forcing gnarled trunks to crawl sideways across the pale dunes.",
-      "lore": "Relentless northern winds bend every sapling horizontal before it reaches waist height. Folk of Hải Đê gather only driftwood and fallen cones beneath the creeping boughs, leaving every living branch unharmed.",
+      "look": "Bitter northern gales have pressed these woodland pines flat against the ground, forcing gnarled trunks to crawl sideways across pale wind-blown sand ridges.",
+      "lore": "Relentless northern winds bend every sapling horizontal before it reaches waist height. Folk of Hải Đê gather only deadfall twigs and fallen cones beneath the creeping boughs, leaving every living branch unharmed.",
       "new": true,
-      "history": "Those matted trunks anchor shifting dune-sand that would otherwise bury Hải Đê's salt pans and roofs during winter storms. Village custom therefore treats cutting a live creeping pine as endangering the entire settlement."
+      "history": "Those matted trunks anchor shifting sand-drifts that would otherwise bury nearby tracks and pastures during winter storms. Local custom therefore treats cutting a live creeping pine as endangering the whole district."
     },
     "1331": {
       "name": "Hải Đê Thôn",
@@ -10172,10 +10172,10 @@
     },
     "1339": {
       "name": "Hải Vụ Mạch",
-      "look": "A wooded depression close to the shore where sea fog pools and lingers all day, beading every leaf with clear moisture.",
-      "lore": "A vein of Water qi binds the coastal mist to the trees. Fishermen of Cự Môn swear the fog in this hollow never lifts until the ocean tide turns.",
+      "look": "A wooded upland depression where thick white fog pools and lingers all day, beading every leaf with clear moisture.",
+      "lore": "A vein of Water qi binds the mist tightly to the trees. Wayfarers from Cự Môn swear the fog in this hollow never lifts until the mountain wind shifts at dusk.",
       "new": true,
-      "history": "Coasting vessels have long watched the pale mist pillar above Hải Vụ Mạch to judge the turn of the tide. Passing Cửu Cao Phái patrols likewise pause beneath its cool, wet canopy."
+      "history": "Highland scouts have long watched the pale mist pillar above Hải Vụ Mạch to judge incoming storm fronts. Passing Cửu Cao Phái patrols likewise pause beneath its cool, wet canopy."
     },
     "1340": {
       "name": "Cự Môn Trấn",
@@ -10186,10 +10186,10 @@
     },
     "1341": {
       "name": "Quan Triều Phong",
-      "look": "A sheer grey peak towers directly above the sea cliffs, frequently wearing a solitary cap of cloud pinned to its brow.",
-      "lore": "Cự Môn's fishermen forecast by that cloud alone: a crisp white cap promises calm waters, while a leaden grey one warns of night squalls. Water qi rises and ebbs with the tide below, drawing Water cultivators to its seaward ledges to pace their breath to the surf.",
+      "look": "A sheer grey peak towers directly above a precipitous cloud-filled gorge, frequently wearing a solitary cap of cloud pinned to its brow.",
+      "lore": "Cự Môn's townsfolk forecast weather by that cloud alone: a crisp white cap promises clear skies, while a leaden grey one warns of night squalls. Water qi rises and ebbs in rhythmic pulses through the massif, drawing Water cultivators to its upper ledges to pace their breath to the shifting mountain wind.",
       "new": true,
-      "history": "Long before signal beacons lined the headlands, Cự Môn fleets lived and died by reading Quan Triều's cloud-cap before weighing anchor. Shallow niches cut into the salt-crusted seaward face mark where generations of Water ascetics matched their breathing to the ocean's pulse."
+      "history": "Long before weather-beacons lined the passes, Cự Môn travellers lived and died by reading Quan Triều's cloud-cap before setting out. Shallow niches cut into the frost-crusted eastern face mark where generations of Water ascetics matched their breathing to the mountain's pulse."
     },
     "1342": {
       "name": "Thụ Tâm Mạch",
@@ -10242,10 +10242,10 @@
     },
     "1349": {
       "name": "Ngọa Tùng Lâm",
-      "look": "Relentless coastal winds pin these pines flat along the frozen soil, aiming every crown uniformly inland.",
-      "lore": "When sea fog blots out the shoreline, Hải Báo's hunters navigate home simply by reading the inland-pointing boughs. Seals haul themselves beneath the low branches to pup, and the village enforces a strict ban on hunting inside the wood.",
+      "look": "Relentless northern winds pin these pines flat along the frozen soil, aiming every crown uniformly southward.",
+      "lore": "When blizzard fog blots out the trails, Hải Báo's hunters navigate home simply by reading the wind-bent boughs. Arctic foxes and snow-hares den beneath the low branches to litter, and the village enforces a strict ban on hunting inside the wood.",
       "new": true,
-      "history": "Treating Ngọa Tùng Lâm as an inviolate pupping sanctuary has kept Hải Báo's winter seal grounds healthy for centuries. Older hunters teach youths that sparing the crawling pines protects both the rookery and the shore's surest fog-compass."
+      "history": "Treating Ngọa Tùng Lâm as an inviolate winter sanctuary has kept Hải Báo's hunting grounds healthy for centuries. Older hunters teach youths that sparing the crawling pines protects both the wild litters and the tundra's surest fog-compass."
     },
     "1350": {
       "name": "Hải Báo Thôn",
@@ -10273,7 +10273,7 @@
       "look": "Firs and boggy pools dissolve into a dense white ground-fog that clings stubbornly to the earth and scarcely ever lifts.",
       "lore": "Strangers who stray off the faint track here are recovered days later if at all, and even Bộc Ngư's seasoned fishers refuse to step inside unless roped securely together.",
       "new": true,
-      "history": "Chest-high vapor masking sudden peat-sinkholes claimed more than one shortcut-seeking traveler over the centuries. Bộc Ngư's rope-line rule began after two experienced woodsmen vanished within earshot of the shore."
+      "history": "Chest-high vapor masking sudden peat-sinkholes claimed more than one shortcut-seeking traveler over the centuries. Bộc Ngư's rope-line rule began after two experienced woodsmen vanished within earshot of the outer trail."
     },
     "1354": {
       "name": "Bộc Ngư Thôn",
@@ -10305,10 +10305,10 @@
     },
     "1358": {
       "name": "Kình Bối Phong",
-      "look": "A long, smooth dome of bare grey stone humps directly over the cold sea like the breaching back of a giant whale.",
-      "lore": "Metal and Water qi converge across its wind-scoured crest above the breakers. Coasting vessels along the eastern seaboard take their bearings from its unmistakable silhouette.",
+      "look": "A long, smooth dome of bare grey stone humps high above the surrounding snow-ridges like the breaching back of a giant whale.",
+      "lore": "Metal and Water qi converge across its wind-scoured crest above the cloudline. Sled-trains and mountain scouts crossing eastern Ngọc Hồ Sơn take their bearings from its unmistakable silhouette.",
       "new": true,
-      "history": "Eastern pilots have marked Kình Bối Phong on coastal charts for centuries as the headland where northern cold currents begin. Sheltered behind its leeward slope, stone hearth-rings left by storm-bound crews still dot the shingle."
+      "history": "Eastern guides have marked Kình Bối Phong on highland trail-charts for centuries as the crest where the bitterest northern frost-winds begin. Sheltered behind its leeward slope, stone hearth-rings left by storm-bound travellers still dot the scree."
     },
     "1359": {
       "name": "Vọng Triều Bảo",
@@ -10431,7 +10431,7 @@
     },
     "1376": {
       "name": "Thùy Thiên Phong",
-      "look": "Nearly four thousand metres of sheer white mountain rear straight from the sea, vanishing almost perpetually into thick cloud.",
+      "look": "Nearly four thousand metres of sheer white mountain rear straight from the frozen valleys, vanishing almost perpetually into thick cloud.",
       "lore": "Its Metal and Water qi run fierce and bone-chilling. Precious few climbers have ever reached the upper reaches, and folk murmur that none came down wearing the same face they carried up.",
       "new": true,
       "history": "Rare survivors who straggled back off Thùy Thiên's upper aprons returned with frost-bleached hair or hollow, distant eyes as though they had stared past mortal bounds. Even those bleak tales never quite deter bold masters from testing its frozen flanks."
@@ -10466,10 +10466,10 @@
     },
     "1381": {
       "name": "Bạch Thủ Phong",
-      "look": "At the very tip of the headland rises a rounded white dome of ice resembling the silvered crown of an old man.",
-      "lore": "Seal hunters steer home by its pale rise and affectionately call it the Old Man. Its faint Water qi draws no cultivators, leaving the frozen knoll entirely to roosting seabirds.",
+      "look": "At the far northern tip of the glacier spur rises a rounded white dome of ice resembling the silvered crown of an old man.",
+      "lore": "Northern sled-hunters steer home by its pale rise and affectionately call it the Old Man. Its faint Water qi draws no cultivators, leaving the frozen knoll entirely to roosting snow-owls and ptarmigan.",
       "new": true,
-      "history": "Lacking rich veins or storied relics, Bạch Thủ Phong nonetheless earned a warm place in maritime memory. Sighting that white cap through sleet and spray has told generations of northern boatmen that safe anchorage lay just around the point."
+      "history": "Lacking rich veins or storied relics, Bạch Thủ Phong nonetheless earned a warm place in northern trail memory. Sighting that white cap through sleet and blizzard has told generations of ice-hunters that shelter lay just beyond the spur."
     },
     "1382": {
       "name": "Hàn Kim Quật",
@@ -10536,10 +10536,10 @@
     },
     "1391": {
       "name": "Ngân Bình Phong",
-      "look": "A sweeping wall of snow-draped summit rises like a gleaming silver screen directly above the southern sea cliffs.",
-      "lore": "Metal and Water qi meet in the salt wind over the precipice, while seabirds nest by the tens of thousands across every ledge of its steep face.",
+      "look": "A sweeping wall of snow-draped summit rises like a gleaming silver screen directly above the southern ice-gorges.",
+      "lore": "Metal and Water qi meet in the razor-sharp wind over the precipice, while snow-martins and rock doves nest by the thousands across every sheltered ledge of its steep face.",
       "new": true,
-      "history": "Passing ships sight Ngân Bình's flashing snow-wall and swirling bird-clouds from miles offshore when closing on Ngọc Hồ Sơn's southern coast. Local egg-gatherers rope down only the lowest fringe ledges, leaving the crowded upper cliffs undisturbed."
+      "history": "Approaching caravans sight Ngân Bình's flashing snow-wall and swirling bird-clouds from miles away when closing on southern Ngọc Hồ Sơn. Local climbers rope down only the lowest fringe ledges to gather shed feathers, leaving the crowded upper cliffs undisturbed."
     },
     "1392": {
       "name": "Phong Tuyết Đỉnh",
@@ -10550,17 +10550,17 @@
     },
     "1393": {
       "name": "Băng Bích Nhai",
-      "look": "Facing the cold sea stands a tall grey cliff sheathed from brow to foot in a solid curtain of translucent ice.",
-      "lore": "Cold Water qi collects throughout the frozen sheet. Coastal hunters caught out by summer squalls duck into the dry overhangs along its base until the gale blows past.",
+      "look": "Facing the bitter northern icefields stands a tall grey cliff sheathed from brow to foot in a solid curtain of translucent ice.",
+      "lore": "Cold Water qi collects throughout the frozen sheet. Highland hunters caught out by summer squalls duck into the dry overhangs along its base until the gale blows past.",
       "new": true,
-      "history": "Generations of trappers and shore-foragers have waited out coastal storms huddled beneath that gleaming wall. Summer sun occasionally calves sharp shards from the upper lip, teaching veterans to hug the deep inner rock rather than the threshold."
+      "history": "Generations of trappers and ice-foragers have waited out mountain storms huddled beneath that gleaming wall. Summer sun occasionally calves sharp shards from the upper lip, teaching veterans to hug the deep inner rock rather than the threshold."
     },
     "1394": {
       "name": "Bắc Đình Thành",
-      "look": "Moss-choked stone footings trace a quiet square along the tundra coast, leaving only the weathered stump of a single gate tower facing the northern sea.",
-      "lore": "Hồ Thiên Phái founded this northern fur and ivory port around 260. Once the eruption of 425 buried the school, coastal trade collapsed and the last families abandoned the harbour within a few short years.",
+      "look": "Ash-dusted, moss-choked stone footings trace a quiet square along the tundra coast, leaving only the weathered stump of a single gate tower facing the northern sea.",
+      "lore": "Founded around 260 as Hồ Thiên Phái's northern fur-and-ivory outpost, Bắc Đình Thành is the vanished sect's sole surviving volcanic-ash ruin above the frost—for Băng Tâm Các later raised its halls directly atop Hồ Thiên's buried main seat on Ngọc Hồ Sơn. When Chúc Long Sơn's 425 eruption buried the school and its founder Khúc Hồ Già, fleeing disciples carried relics north to this ash-dusted harbour before trade collapsed and the last families left in 432; sword-seekers still whisper that the school's unmelting ice blade Phi Tuyết lies lost beneath its frost-sealed footings.",
       "new": true,
-      "history": "Long before Băng Tâm Các rose to govern the frost coast, Bắc Đình Thành had already sunk beneath tundra moss; after winter storms, ivory hunters still occasionally uncover antique Hồ Thiên coins washed out from its ruined gate."
+      "history": "Raised around 260 to anchor Hồ Thiên Phái's northern shore, the outpost briefly sheltered survivors of the 425 volcanic disaster before emptying completely by 432. Long before Băng Tâm Các built over the sect's original seat and rose to govern the frost coast, Bắc Đình Thành had sunk beneath ash and tundra moss; after winter storms, ivory hunters still uncover antique Hồ Thiên coins washed from its ruined gate, while delvers comb its collapsed vaults in search of Phi Tuyết."
     },
     "1395": {
       "name": "Đống Thủy Nhãn",
@@ -10858,10 +10858,10 @@
     },
     "1437": {
       "name": "Hải Vụ Lâm",
-      "look": "Curtains of trailing grey moss drape firs shrouded in a thick sea mist that seldom lifts from dawn to dark.",
+      "look": "Curtains of trailing grey moss drape firs shrouded in a thick forest mist that seldom lifts from dawn to dark.",
       "lore": "Locals harvest the soft moss to stuff winter bedding and pack bleeding wounds, though the blind fog turns a careless walk through the trunks into a hopeless maze.",
       "new": true,
-      "history": "Dried Hải Vụ moss has staunched cuts for generations of coastal hunters and fishermen far from any town physician. Experienced gatherers tie guide-twine to an outer trunk before stepping ten paces into the shifting white gloom."
+      "history": "Dried Hải Vụ moss has staunched cuts for generations of northern hunters and travellers far from any town physician. Experienced gatherers tie guide-twine to an outer trunk before stepping ten paces into the shifting white gloom."
     },
     "1438": {
       "name": "Lãnh Ngạn Thôn",
@@ -10907,7 +10907,7 @@
     },
     "1444": {
       "name": "Cực Quang Phong",
-      "look": "At the northern crest of the frost coast stands a glacier peak bathed during clear winter nights beneath rippling curtains of green aurora light.",
+      "look": "At the northern crest of Hàn Sương Châu stands a glacier peak bathed during clear winter nights beneath rippling curtains of green aurora light.",
       "lore": "Its Water qi surges strongest whenever the sky ribbons unfurl, drawing dedicated ice cultivators up the snowfields through the longest nights of the year.",
       "new": true,
       "history": "Cultivation journals across Hàn Sương Châu praise Cực Quang Phong as a rare mirror where sky-light and deep frost sharpen sudden insight. Faint spiral marks etched into bare summit stone bear quiet witness to masters who kept solstice vigils beneath the green glow."
@@ -10942,10 +10942,10 @@
     },
     "1449": {
       "name": "Sam Âm Mạch",
-      "look": "A tall stand of coastal firs behind the shore whose shaded floor stays carpeted in bright green moss while snow blankets everything beyond.",
+      "look": "A tall stand of northern firs in a sheltered valley hollow whose shaded floor stays carpeted in bright green moss while snow blankets everything beyond.",
       "lore": "A Wood spirit vein threads beneath the firs. Băng Tâm Các's herbalists gather a cold green moss here prized for staunching wounds, and Triều Bình villagers refuse to fell a single tree inside the stand.",
       "new": true,
-      "history": "After storm-battered fishermen of Triều Bình learned the firs' cold moss stopped heavy bleeding, the village swore never to take an axe into Sam Âm Mạch and guards it alongside Băng Tâm gatherers."
+      "history": "After winter-battered travellers and villagers of Triều Bình learned the firs' cold moss stopped heavy bleeding, the settlement swore never to take an axe into Sam Âm Mạch and guards it alongside Băng Tâm gatherers."
     },
     "1450": {
       "name": "Triều Bình Thôn",
@@ -10956,10 +10956,10 @@
     },
     "1451": {
       "name": "Hàn Lục Lâm",
-      "look": "A thick mantle of firs clothes the coastal slopes, holding a deep stubborn green even under heavy drifts of winter snow.",
+      "look": "A thick mantle of firs clothes the northern hillslopes, holding a deep stubborn green even under heavy drifts of winter snow.",
       "lore": "Lư Ngư's boatwrights fell straight trunks here for keels and masts while red deer winter beneath the sheltered boughs; honoring both needs, the village cuts no more timber than the year's hulls require.",
       "new": true,
-      "history": "That disciplined yearly quota has kept Lư Ngư supplied with supple masts while leaving the coastal deer herd an unbroken winter refuge. Quiet woodcutters often work within bowshot of watchful stags that have learned the village axe never takes too much."
+      "history": "That disciplined yearly quota has kept Lư Ngư supplied with supple masts while leaving the woodland deer herd an unbroken winter refuge. Quiet woodcutters often work within bowshot of watchful stags that have learned the village axe never takes too much."
     },
     "1452": {
       "name": "Lư Ngư Thôn",
@@ -11043,7 +11043,7 @@
       "look": "A broad patch of rich red clay set into the cold steppe, always soft and faintly warm underfoot.",
       "lore": "An Earth spirit vein keeps the clay unfrozen through winter. Folk of Hoàng Dương dig it for sturdy pottery and red house-wash, while shepherds let their flocks lick its mineral-rich edge.",
       "new": true,
-      "history": "Hoàng Dương's red-washed cottages shrug off salt gales far better than ordinary plaster thanks to this unfrozen clay pit. Băng Tâm Các leaves surface digging open to villagers while protecting the deeper vein."
+      "history": "Hoàng Dương's red-washed cottages shrug off bitter winter gales far better than ordinary plaster thanks to this unfrozen clay pit. Băng Tâm Các leaves surface digging open to villagers while protecting the deeper vein."
     },
     "1464": {
       "name": "Hoàng Dương Thôn",

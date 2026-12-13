@@ -5,6 +5,7 @@ extends RefCounted
 
 const HISTORY_FILE := "world_history"
 const TRAVEL_FILE := "travel_rules"
+const WORLD_SCHEMA_MIGRATION := 2
 const _QCommon := preload("res://src/gameplay/session/query_common.gd")
 
 ## The year play starts (world_history.json start_year, Core Rule 11).
@@ -63,6 +64,7 @@ func generate(rng: RandomNumberGenerator, game_seed: String = "") -> WorldDB:
 	_step_history()
 	_step_cast()
 	_step_beasts()
+	_step_cast_legendary_items()
 	_step_ties()
 	_step_rolls()
 	_step_sites()
@@ -96,7 +98,8 @@ func generate(rng: RandomNumberGenerator, game_seed: String = "") -> WorldDB:
 			"map_version": str(_gd.file(ContinentData.DATA_FILE).get("map_version", "")),
 			"seed": _seed,
 			"ledger": ledger,
-			"provinces_version": int(_gd.file(Provinces.FILE).get("provinces_version", 0))
+			"provinces_version": int(_gd.file(Provinces.FILE).get("provinces_version", 0)),
+			"world_schema_migration": WORLD_SCHEMA_MIGRATION
 		}
 	)
 	Market.new(_gd, _db, ItemFactory.new(_gd)).stock_guaranteed()
@@ -250,6 +253,8 @@ func _step_sects() -> void:
 	for s in _hist.sects:
 		var seat: String = place_ids.get(int(s.seat), "")
 		var hq: Dictionary = _db.get_record("places", seat)
+		var mp_raw: Variant = s.get("marriage_policy", null)
+		var mp: String = str(mp_raw).strip_edges().to_lower() if mp_raw != null else ""
 		var rec := {
 			"name": str(s.name),
 			"key": str(s.key),
@@ -271,6 +276,8 @@ func _step_sects() -> void:
 			"tier": int(s.get("tier", 0)),
 			"loyalty": s.get("loyalty", null),
 			"doctrine": str(s.get("doctrine", "")),
+			"archetype": str(s.get("archetype", "")),
+			"marriage_policy": mp if mp != "" else "open",
 			"capacity_mult": maxf(0.1, float(s.get("capacity_mult", 1.0)))
 		}
 		if s.has("lineage_elements"):
@@ -302,7 +309,11 @@ func _step_sects() -> void:
 				regions.append(str(r._db))
 		rec["regions"] = regions
 	for f in _hist.fallen_sects:
-		var ruin: String = place_ids.get(int(f.ruin), "") if f.get("ruin") != null else ""
+		var ruin: String = _resolve_place_ref(f.get("ruin", null))
+		var ruin_place: Dictionary = _db.get_record("places", ruin) if ruin != "" else {}
+		var rs_raw: Variant = f.get("ruin_slot", null)
+		var fmp_raw: Variant = f.get("marriage_policy", null)
+		var fmp: String = str(fmp_raw).strip_edges().to_lower() if fmp_raw != null else ""
 		sect_ids[str(f.key)] = _db.add(
 			"sects",
 			{
@@ -315,13 +326,16 @@ func _step_sects() -> void:
 				"fell_year": int(f.fell),
 				"cause": str(f.get("cause", "")),
 				"hq_place_id": ruin,
-				"region_id": "",
+				"region_id": str(ruin_place.get("region_id", "")),
 				"leader_id": "",
 				"members": [],
 				"alignment": "",
 				"alignment_name": "",
 				"specialty": "",
-				"ruin_slot": str(f.get("ruin_slot", ""))
+				"doctrine": str(f.get("doctrine", "")),
+				"archetype": str(f.get("archetype", "")),
+				"marriage_policy": fmp if fmp != "" else "open",
+				"ruin_slot": str(rs_raw).strip_edges() if rs_raw != null else ""
 			}
 		)
 	for p in _db.all("places"):
@@ -364,6 +378,7 @@ func _step_cast() -> void:
 	for p in _hist.people:
 		var pid: String = person_ids[str(p.key)]
 		var sect: String = sect_ids.get(str(p.get("sect", "")), "")
+		var raw_rank: String = str(p.get("rank", "")).strip_edges()
 		if not bool(p.alive):
 			var c := Character.new()
 			c.name = str(p.name)
@@ -372,7 +387,7 @@ func _step_cast() -> void:
 			c.realm_index = _realm_index(str(p.get("peak_realm", "luyen_khi")))
 			c.death_cause = str(p.get("cause", ""))
 			c.sect_id = sect
-			c.sect_rank = str(ranks.get(str(p.get("rank", "")), ""))
+			c.sect_rank = str(ranks.get(raw_rank, ""))
 			c.age = float(int(p.get("died", 0)) - int(p.born))
 			var dead_r_life: float = maxf(1.0, float(_gd.realm(c.realm_index).get("lifespan", 120.0)))
 			if (
@@ -388,13 +403,15 @@ func _step_cast() -> void:
 					"born_year": int(p.born),
 					"created_by": "history",
 					"cast_key": str(p.key),
-					"role": str(p.get("role", ""))
+					"role": str(p.get("role", "")),
+					"authored_rank": raw_rank
 				},
 				true
 			)
 			for key in ["abode_slot", "served_under"]:
 				if p.has(key):
 					rec[key] = str(p[key])
+			_apply_social_fields(rec, p)
 			_db.put("people", rec)
 			continue
 		var home: String = place_ids.get(int(p.home), "") if p.get("home") != null else ""
@@ -402,7 +419,7 @@ func _step_cast() -> void:
 		var opts := {
 			"realm_index": _realm_index(str(p.realm)),
 			"sect_id": sect,
-			"sect_rank": str(ranks.get(str(p.get("rank", "")), "")),
+			"sect_rank": str(ranks.get(raw_rank, "")),
 			"location_id": home,
 			"birthplace": birthplace,
 			"name": str(p.name),
@@ -432,12 +449,14 @@ func _step_cast() -> void:
 		rec["cast_key"] = str(p.key)
 		rec["born_year"] = int(p.born)
 		rec["role"] = str(p.get("role", ""))
+		rec["authored_rank"] = raw_rank
 		var cast_r_life: float = maxf(1.0, float(_gd.realm(int(rec.get("realm_index", 0))).get("lifespan", 120.0)))
 		if (
 			_QCommon.CANON_OLD_CAST.has(str(p.key))
 			or float(rec.get("age", 16.0)) >= 0.92 * cast_r_life
 		):
 			rec["aged_old"] = true
+		_apply_social_fields(rec, p)
 		if p.has("fates") and p.fates != null:
 			rec["fates"] = p.fates.duplicate(true) if (p.fates is Dictionary or p.fates is Array) else p.fates
 		var sec_txt: String = (
@@ -569,13 +588,32 @@ func _step_beasts() -> void:
 func _step_ties() -> void:
 	var season: int = current_year * maxi(1, int(_gd.cultivation_rules().get("seasons_per_year", 4)))
 	var pinned: Array = []
+	var master_ties: Array = []
 	var soft: Array = []
 	for t in _hist.get("ties", []):
 		var kind: String = str(t.kind)
-		if kind in ["kin", "ket_nghia", "dao_lu", "feud"]:
+		if kind == "master":
+			master_ties.append(t)
+		elif kind in ["kin", "ket_nghia", "dao_lu", "feud"]:
 			pinned.append(t)
 		elif kind in ["friend", "rival", "enmity", "debt"]:
 			soft.append(t)
+	for t in master_ties:
+		var disciple_id: String = str(person_ids.get(str(t.get("a", "")), ""))
+		var master_id: String = str(person_ids.get(str(t.get("b", "")), ""))
+		if disciple_id == "" or master_id == "" or disciple_id == master_id:
+			continue
+		var disciple: Dictionary = _db.get_record("people", disciple_id)
+		if disciple.is_empty():
+			continue
+		var existing_master: String = str(disciple.get("master_id", ""))
+		if (
+			existing_master != ""
+			and existing_master != master_id
+			and not _db.peek_record("people", existing_master).is_empty()
+		):
+			continue
+		Ties.set_master(_gd, _db, disciple_id, master_id, season)
 	for t in pinned:
 		var a: String = str(person_ids.get(str(t.a), ""))
 		var b: String = str(person_ids.get(str(t.b), ""))
@@ -611,22 +649,32 @@ func slot_pick(kind: String, slot_id: String, n: int) -> int:
 
 func _step_rolls() -> void:
 	for s in _hist.hidden_slots:
-		var i: int = slot_pick("slot", str(s.slot), s.candidates.size())
-		ledger[str(s.slot)] = {
+		var slot_id: String = str(s.slot)
+		var i: int = slot_pick("slot", slot_id, s.candidates.size())
+		ledger[slot_id] = {
 			"family": "slot",
+			"slot": slot_id,
 			"kind": str(s.kind),
 			"tile": s.candidates[i],
 			"candidate": i,
-			"origin": str(s.get("origin", ""))
+			"origin": str(s.get("origin", "")),
+			"name": str(s.get("name", "")).strip_edges(),
+			"name_han": str(s.get("name_han", "")).strip_edges(),
+			"lore": str(s.get("lore", "")).strip_edges(),
 		}
 	for s in _hist.tile_secrets:
-		var i: int = slot_pick("tile_secret", str(s.slot), s.candidates.size())
-		ledger[str(s.slot)] = {
+		var slot_id: String = str(s.slot)
+		var i: int = slot_pick("tile_secret", slot_id, s.candidates.size())
+		ledger[slot_id] = {
 			"family": "tile_secret",
+			"slot": slot_id,
 			"kind": str(s.kind),
 			"tile": s.candidates[i],
 			"candidate": i,
-			"region": int(s.region)
+			"region": int(s.region),
+			"name": str(s.get("name", "")).strip_edges(),
+			"name_han": str(s.get("name_han", "")).strip_edges(),
+			"lore": str(s.get("lore", "")).strip_edges(),
 		}
 
 
@@ -645,6 +693,16 @@ func _step_sites() -> void:
 		var k: Dictionary = kinds.get(str(f.kind), {"type": "son"})
 		var tile: Array = f.tile
 		var region_cid: int = int(f.region) if int(f.region) > 0 else grid.region(int(tile[0]), int(tile[1]))
+		var raw_fs_key: String = str(f.get("key", "")).strip_edges()
+		if raw_fs_key == "":
+			raw_fs_key = str(f.get("id", "")).strip_edges()
+		if raw_fs_key == "":
+			raw_fs_key = str(f.name).strip_edges()
+		var fs_key: String = (
+			raw_fs_key
+			if raw_fs_key.begins_with("site.")
+			else ("site." + raw_fs_key if raw_fs_key != "" else "")
+		)
 		var rec := {
 			"name": str(f.name),
 			"type": str(k.type),
@@ -659,9 +717,12 @@ func _step_sites() -> void:
 			"tile": tile,
 			"qi": f.get("qi", {}).duplicate(true),
 			"famous": true,
+			"famous_site_key": fs_key,
 			"holder": sect_ids.get(str(f.get("holder", "")), ""),
 			"name_han": str(f.get("name_han", "")),
-			"gloss": str(f.get("gloss", ""))
+			"gloss": str(f.get("gloss", "")),
+			"note": str(f.get("note", "")).strip_edges(),
+			"lore": str(f.get("lore", "")).strip_edges()
 		}
 		if f.has("cycle"):
 			rec["cycle"] = f.cycle
@@ -702,6 +763,9 @@ func _step_sites() -> void:
 			"qi": cq.get("qi", {}).duplicate(true),
 			"hidden": true,
 			"slot": str(s.slot),
+			"hidden_slot_id": str(s.slot),
+			"name_han": str(s.get("name_han", "")).strip_edges(),
+			"lore": str(s.get("lore", "")).strip_edges(),
 			"hidden_h": float(s.get("hidden_h", 1000)),
 			"origin_event": str(s.get("origin", "")),
 			"owner_key": str(s.get("owner", ""))
@@ -853,7 +917,26 @@ static func _place_herb_fits(
 	return out
 
 
+static func _resolve_l10n_optional(domain: String, rec_id: String, field: String) -> String:
+	if rec_id == "" or not Engine.has_meta(&"_game_query_l10n_provider"):
+		return ""
+	var ref_v: Variant = Engine.get_meta(&"_game_query_l10n_provider", null)
+	if ref_v is WeakRef:
+		var inst: Variant = (ref_v as WeakRef).get_ref()
+		if inst != null and inst is Object and (inst as Object).has_method(&"resolve_optional_data"):
+			return str((inst as Object).call(&"resolve_optional_data", domain, rec_id, field)).strip_edges()
+	return ""
+
+
 func _hidden_name(s: Dictionary, kind: String, region: String) -> String:
+	var slot_id: String = str(s.get("slot", "")).strip_edges()
+	if slot_id != "":
+		var ov_name: String = _resolve_l10n_optional("world_history", "hidden_slot." + slot_id, "name")
+		if ov_name != "":
+			return ov_name
+	var authored_name: String = str(s.get("name", "")).strip_edges()
+	if authored_name != "":
+		return authored_name
 	var rname: String = str(_db.get_record("regions", region).get("name", ""))
 	var owner: String = str(s.get("owner", ""))
 	if owner != "":
@@ -1452,6 +1535,89 @@ func _wild_home_in_region(
 	return str(here[rng.randi_range(0, maxi(1, int(ceil(share * float(here.size())))) - 1)].id)
 
 
+## Resolves a named item template's optional authored `holder` cast key:
+## returns `{status: "living", holder: Dictionary}` for a living non-beast person in `person_ids`,
+## `{status: "historical", holder: {}}` for a deceased or beast cast key, or `{status: "none", holder: {}}`.
+func _resolve_template_holder(t: Dictionary) -> Dictionary:
+	var hkey_raw: Variant = t.get("holder", null)
+	var hkey: String = str(hkey_raw).strip_edges() if hkey_raw != null else ""
+	if hkey == "":
+		return {"status": "none", "holder": {}}
+	var hid: String = str(person_ids.get(hkey, ""))
+	if hid == "":
+		return {"status": "none", "holder": {}}
+	var hrec: Dictionary = _db.get_record("people", hid)
+	if hrec.is_empty():
+		return {"status": "none", "holder": {}}
+	if bool(hrec.get("alive", false)) and not bool(hrec.get("is_beast", false)):
+		return {"status": "living", "holder": hrec}
+	return {"status": "historical", "holder": {}}
+
+
+## Spawns canonical living-cast-held legendary and named-holder items before `_step_random_fill` so their
+## WorldDB item IDs and `RatingService.build_sig()` stay deterministic across `world_cultivators`
+## settings (precomputed `cast_ratings.json` vs full 5,000-NPC worldgen).
+func _step_cast_legendary_items() -> void:
+	var leg_by_key := {}
+	var leg_by_name := {}
+	for raw_leg in _hist.get("legendary_items", []):
+		if not (raw_leg is Dictionary):
+			continue
+		var leg_d: Dictionary = raw_leg as Dictionary
+		var lk: String = str(leg_d.get("key", "")).strip_edges()
+		if lk != "":
+			leg_by_key[lk] = leg_d
+		var lname: String = str(leg_d.get("name", "")).strip_edges().to_lower()
+		if lname != "" and not leg_by_name.has(lname):
+			leg_by_name[lname] = leg_d
+	if not leg_by_key.is_empty() or not leg_by_name.is_empty():
+		for t in _gd.named_items():
+			if not _items.is_unique(str(t.id)):
+				continue
+			var leg: Dictionary = _match_legendary_item(t, leg_by_key, leg_by_name)
+			if leg.is_empty():
+				continue
+			if str(leg.get("status", "lost")).strip_edges().to_lower() != "held":
+				continue
+			if not _items.named_available(_db, str(t.id), current_year):
+				continue
+			var hkey_raw: Variant = leg.get("holder", null)
+			var hkey: String = str(hkey_raw).strip_edges() if hkey_raw != null else ""
+			var hid: String = str(person_ids.get(hkey, "")) if hkey != "" else ""
+			if hid == "":
+				continue
+			var hrec: Dictionary = _db.get_record("people", hid)
+			if hrec.is_empty() or not bool(hrec.get("alive", false)) or bool(hrec.get("is_beast", false)):
+				continue
+			var ltier: int = int(hrec.get("realm_index", 0))
+			var lart: Dictionary = _items.named_artifact(str(t.id), ltier, _db, current_year)
+			if lart.is_empty():
+				continue
+			var laid: String = _db.add("items", lart)
+			_db.set_owner(lart, str(hrec.id))
+			if not BuildGenerator.is_record_npc_forbidden(_gd, t):
+				_equip_held(hrec, laid)
+	for t in _gd.named_items():
+		if not _items.is_unique(str(t.id)):
+			continue
+		if not _match_legendary_item(t, leg_by_key, leg_by_name).is_empty():
+			continue
+		if not _items.named_available(_db, str(t.id), current_year):
+			continue
+		var th: Dictionary = _resolve_template_holder(t)
+		if str(th.status) != "living":
+			continue
+		var hrec: Dictionary = th.holder
+		var htier: int = int(hrec.get("realm_index", 0))
+		var hart: Dictionary = _items.named_artifact(str(t.id), htier, _db, current_year)
+		if hart.is_empty():
+			continue
+		var haid: String = _db.add("items", hart)
+		_db.set_owner(hart, str(hrec.id))
+		if not BuildGenerator.is_record_npc_forbidden(_gd, t):
+			_equip_held(hrec, haid)
+
+
 func _step_named_items(rng: RandomNumberGenerator) -> void:
 	var cfg: Dictionary = _gd.artifacts_file().named
 	var held_chance: float = float(_gd.world_gen().history.legend_held_chance)
@@ -1466,8 +1632,104 @@ func _step_named_items(rng: RandomNumberGenerator) -> void:
 			)
 	)
 	var wild: Array = _db.find("places", func(p): return str(p.kind) in _cfg.wild_kinds or str(p.kind) == "ruin")
+	var leg_by_key := {}
+	var leg_by_name := {}
+	for raw_leg in _hist.get("legendary_items", []):
+		if not (raw_leg is Dictionary):
+			continue
+		var leg_d: Dictionary = raw_leg as Dictionary
+		var lk: String = str(leg_d.get("key", "")).strip_edges()
+		if lk != "":
+			leg_by_key[lk] = leg_d
+		var lname: String = str(leg_d.get("name", "")).strip_edges().to_lower()
+		if lname != "" and not leg_by_name.has(lname):
+			leg_by_name[lname] = leg_d
+	var slot_places := {}
+	for sk in ledger:
+		var entry: Variant = ledger[sk]
+		if entry is Dictionary:
+			var spid: String = str((entry as Dictionary).get("place_id", ""))
+			if spid != "":
+				slot_places[str(sk)] = spid
+	var place_by_name := {}
+	for pl in _db.all("places"):
+		var pl_id: String = str(pl.get("id", ""))
+		var pl_slot: String = str(pl.get("slot", "")).strip_edges()
+		if pl_slot != "" and not slot_places.has(pl_slot):
+			slot_places[pl_slot] = pl_id
+		var pl_name: String = str(pl.get("name", "")).strip_edges().to_lower()
+		if pl_name != "" and not place_by_name.has(pl_name):
+			place_by_name[pl_name] = pl_id
 	for t in _gd.named_items():
 		if not _items.is_unique(str(t.id)):
+			continue
+		var leg: Dictionary = _match_legendary_item(t, leg_by_key, leg_by_name)
+		if not leg.is_empty():
+			if not _items.named_available(_db, str(t.id), current_year):
+				continue
+			var leg_status: String = str(leg.get("status", "lost")).strip_edges().to_lower()
+			var canon_holder: Dictionary = {}
+			if leg_status == "held":
+				var hkey_raw: Variant = leg.get("holder", null)
+				var hkey: String = str(hkey_raw).strip_edges() if hkey_raw != null else ""
+				var hid: String = str(person_ids.get(hkey, "")) if hkey != "" else ""
+				if hid != "":
+					var hrec: Dictionary = _db.get_record("people", hid)
+					if (
+						not hrec.is_empty()
+						and bool(hrec.get("alive", false))
+						and not bool(hrec.get("is_beast", false))
+					):
+						canon_holder = hrec
+			if not canon_holder.is_empty():
+				var ltier: int = int(canon_holder.get("realm_index", 0))
+				var lart: Dictionary = _items.named_artifact(str(t.id), ltier, _db, current_year)
+				if lart.is_empty():
+					continue
+				var laid: String = _db.add("items", lart)
+				_db.set_owner(lart, str(canon_holder.id))
+				if not BuildGenerator.is_record_npc_forbidden(_gd, t):
+					_equip_held(canon_holder, laid)
+			else:
+				var ltier: int = rng.randi_range(int(cfg.holder_realm_min), _gd.realms().size() - 1)
+				var lart: Dictionary = _items.named_artifact(str(t.id), ltier, _db, current_year)
+				if lart.is_empty():
+					continue
+				_db.add("items", lart)
+				var dest_place: String = _resolve_legendary_place(leg, slot_places, place_by_name, wild)
+				if dest_place == "":
+					var pool: Array = wild if not wild.is_empty() else _db.all("places")
+					if not pool.is_empty():
+						dest_place = str(RngUtils.pick(rng, pool).id)
+				if dest_place != "":
+					_db.set_owner(lart, dest_place)
+				_db.mark_lost(lart, true)
+			continue
+		if not _items.named_available(_db, str(t.id), current_year):
+			continue
+		var tpl_holder: Dictionary = _resolve_template_holder(t)
+		var tpl_status: String = str(tpl_holder.status)
+		if tpl_status == "living":
+			var hrec: Dictionary = tpl_holder.holder
+			var htier: int = int(hrec.get("realm_index", 0))
+			var hart: Dictionary = _items.named_artifact(str(t.id), htier, _db, current_year)
+			if hart.is_empty():
+				continue
+			var haid: String = _db.add("items", hart)
+			_db.set_owner(hart, str(hrec.id))
+			if not BuildGenerator.is_record_npc_forbidden(_gd, t):
+				_equip_held(hrec, haid)
+			continue
+		if tpl_status == "historical":
+			var hist_tier: int = rng.randi_range(int(cfg.holder_realm_min), _gd.realms().size() - 1)
+			var hist_art: Dictionary = _items.named_artifact(str(t.id), hist_tier, _db, current_year)
+			if hist_art.is_empty():
+				continue
+			_db.add("items", hist_art)
+			var hist_pool: Array = wild if not wild.is_empty() else _db.all("places")
+			if not hist_pool.is_empty():
+				_db.set_owner(hist_art, str(RngUtils.pick(rng, hist_pool).id))
+			_db.mark_lost(hist_art, true)
 			continue
 		var holder: Dictionary = {}
 		if (
@@ -1490,8 +1752,132 @@ func _step_named_items(rng: RandomNumberGenerator) -> void:
 			_db.set_owner(art, holder.id)
 			_equip_held(holder, aid)
 		else:
-			_db.set_owner(art, str(RngUtils.pick(rng, wild).id))
+			var fallback_pool: Array = wild if not wild.is_empty() else _db.all("places")
+			if not fallback_pool.is_empty():
+				_db.set_owner(art, str(RngUtils.pick(rng, fallback_pool).id))
 			_db.mark_lost(art, true)
+
+
+static func _apply_social_fields(rec: Dictionary, p: Dictionary) -> void:
+	var vab_raw: Variant = p.get("visual_age_band", null)
+	var vab: String = str(vab_raw).strip_edges().to_lower() if vab_raw != null else ""
+	if p.get("aged_old", false) is bool and bool(p.get("aged_old", false)):
+		rec["aged_old"] = true
+	if vab == "elderly":
+		rec["aged_old"] = true
+	elif bool(rec.get("aged_old", false)):
+		vab = "elderly"
+	rec["visual_age_band"] = vab
+	var ms_raw: Variant = p.get("marital_status", null)
+	rec["marital_status"] = str(ms_raw).strip_edges().to_lower() if ms_raw != null else ""
+	var ro_raw: Variant = p.get("romance_open", null)
+	rec["romance_open"] = bool(ro_raw) if ro_raw != null else false
+	var ls_raw: Variant = p.get("late_spouse", null)
+	if ls_raw == null:
+		rec["late_spouse"] = ""
+	elif ls_raw is Dictionary or ls_raw is Array:
+		rec["late_spouse"] = ls_raw.duplicate(true)
+	else:
+		rec["late_spouse"] = str(ls_raw).strip_edges()
+	var ldl_raw: Variant = p.get("late_dao_lu", null)
+	rec["late_dao_lu"] = str(ldl_raw).strip_edges() if ldl_raw != null else ""
+	var cid_raw: Variant = p.get("clan_id", null)
+	var cid_s: String = str(cid_raw).strip_edges().to_lower() if cid_raw != null else ""
+	if cid_s != "":
+		rec["clan_id"] = cid_s
+
+
+func _resolve_place_ref(ref: Variant, place_by_name: Dictionary = {}) -> String:
+	if ref == null:
+		return ""
+	if ref is int or ref is float:
+		return str(place_ids.get(int(ref), ""))
+	var s: String = str(ref).strip_edges()
+	if s == "":
+		return ""
+	if s.is_valid_int():
+		return str(place_ids.get(int(s), ""))
+	if _db != null and _db.has_record("places", s):
+		return s
+	if ledger.has(s) and ledger[s] is Dictionary:
+		var spid: String = str((ledger[s] as Dictionary).get("place_id", ""))
+		if spid != "":
+			return spid
+	var sl: String = s.to_lower()
+	if place_by_name.has(sl):
+		return str(place_by_name[sl])
+	if _db != null:
+		for pl in _db.all("places"):
+			if str(pl.get("name", "")).strip_edges().to_lower() == sl:
+				return str(pl.get("id", ""))
+	return ""
+
+
+static func _match_legendary_item(t: Dictionary, leg_by_key: Dictionary, leg_by_name: Dictionary) -> Dictionary:
+	if leg_by_key.is_empty() and leg_by_name.is_empty():
+		return {}
+	var lk_raw: Variant = t.get("legendary_key", null)
+	var lk: String = str(lk_raw).strip_edges() if lk_raw != null else ""
+	if lk != "" and leg_by_key.has(lk):
+		return leg_by_key[lk]
+	var tid: String = str(t.get("id", "")).strip_edges()
+	if tid != "" and leg_by_key.has(tid):
+		return leg_by_key[tid]
+	var raw_name: String = str(t.get("name", "")).strip_edges()
+	if raw_name == "":
+		return {}
+	var cands: Array = [raw_name.to_lower()]
+	var lp: int = raw_name.rfind("(")
+	var rp: int = raw_name.rfind(")")
+	if lp >= 0 and rp > lp:
+		cands.append(raw_name.substr(lp + 1, rp - lp - 1).strip_edges().to_lower())
+	var cm: int = raw_name.find(",")
+	if cm > 0:
+		cands.append(raw_name.substr(0, cm).strip_edges().to_lower())
+	for c in cands:
+		if leg_by_name.has(c):
+			return leg_by_name[c]
+	return {}
+
+
+func _resolve_legendary_place(
+	leg: Dictionary, slot_places: Dictionary, place_by_name: Dictionary, wild: Array
+) -> String:
+	var slot_raw: Variant = leg.get("slot", null)
+	var slot_key: String = str(slot_raw).strip_edges() if slot_raw != null else ""
+	if slot_key != "":
+		var spid: String = str(slot_places.get(slot_key, ""))
+		if spid != "" and _db.has_record("places", spid):
+			return spid
+	var pid: String = _resolve_place_ref(leg.get("place", null), place_by_name)
+	if pid != "":
+		return pid
+	var fsid: String = _resolve_place_ref(leg.get("famous_site", null), place_by_name)
+	if fsid != "":
+		return fsid
+	var tile_v: Variant = leg.get("tile", null)
+	if tile_v is Array and (tile_v as Array).size() >= 2:
+		var target_tile := Vector2i(int((tile_v as Array)[0]), int((tile_v as Array)[1]))
+		var pool: Array = wild if not wild.is_empty() else _db.all("places")
+		var best_id: String = ""
+		var best_d2: int = 2147483647
+		var best_cid: int = 2147483647
+		for pl in pool:
+			if not pl.has("tile"):
+				continue
+			var d2: int = _sq_dist(_tile_vec(pl), target_tile)
+			var cid: int = int(pl.get("continent_id", 2147483647))
+			var pl_id: String = str(pl.get("id", ""))
+			if (
+				d2 < best_d2
+				or (d2 == best_d2 and (cid < best_cid or (cid == best_cid and (best_id == "" or pl_id < best_id))))
+			):
+				best_d2 = d2
+				best_cid = cid
+				best_id = pl_id
+		if best_id != "":
+			return best_id
+	return ""
 
 
 func _equip_held(holder: Dictionary, item_id: String) -> void:

@@ -58,7 +58,13 @@ var _tie_meta: Dictionary = {}
 var _hook_dirty: Dictionary = {}
 var _kids_ix: Dictionary = {}
 var _parent_of: Dictionary = {}
+var _co_kids_ix: Dictionary = {}
+var _co_parent_of: Dictionary = {}
 var _kids_on: bool = false
+## Lazy living same-clan index: normalized clan_id -> {person_id: true}, plus inverse `_clan_of`.
+var _clan_ix: Dictionary = {}
+var _clan_of: Dictionary = {}
+var _clan_on: bool = false
 var _tie_on: bool = false
 ## Lazy index of Lost items (`item_id -> true`) for O(k) Spring decay (ADR-0014).
 var _lost_ix: Dictionary = {}
@@ -1694,8 +1700,11 @@ func _note_person(rid: String, record: Dictionary) -> void:
 				mark_s2_dirty_slot(sl)
 	if _kids_on:
 		_kids_set(rid, _str_field(record, "parent_id"))
+		_co_kids_set(rid, _str_field(record, "co_parent_id"))
 	var alive: bool = bool(record.get("alive", true))
 	var is_pl: bool = bool(record.get("is_player", false))
+	if _clan_on:
+		_clan_update_person(rid, record, alive, is_pl)
 	if _inh_on:
 		if alive:
 			_inh_update_person(rid, record, is_pl)
@@ -1757,6 +1766,8 @@ func mark_dead(rid: String) -> void:
 			mark_s2_dirty_slot(sl)
 	if _inh_on:
 		_inh_drop_person(rid)
+	if _clan_on:
+		_clan_drop(rid)
 	if _player_id == rid:
 		_player_id = ""
 	if _dead_ix_on:
@@ -2088,6 +2099,9 @@ func remove(table: String, record_id: String) -> void:
 			_colony_dirty_ids.erase(record_id)
 		if _kids_on:
 			_kids_drop(record_id)
+			_co_kids_drop(record_id)
+		if _clan_on:
+			_clan_drop(record_id)
 
 
 # --- Items ------------------------------------------------------------------------
@@ -2572,6 +2586,50 @@ func children_of(parent_id: String) -> Array:
 	return out
 
 
+## The living people whose co-parent (`co_parent_id`) is [param co_parent_id].
+func co_children_of(co_parent_id: String) -> Array:
+	if co_parent_id == "":
+		return []
+	if not _kids_on:
+		_build_kids_index()
+	var out: Array = []
+	var people_tbl: Dictionary = _tables.people
+	for k in _co_kids_ix.get(co_parent_id, []):
+		var cid: String = str(k)
+		var p_v: Variant = people_tbl.get(cid)
+		if p_v is Dictionary and not (p_v as Dictionary).is_empty() and bool((p_v as Dictionary).get("alive", true)):
+			out.append(cid)
+	return out
+
+
+## The deduplicated living people whose primary parent (`parent_id`) OR co-parent (`co_parent_id`) is [param parent_id].
+func all_children_of(parent_id: String) -> Array:
+	if parent_id == "":
+		return []
+	if not _kids_on:
+		_build_kids_index()
+	var out: Array = []
+	var seen := {}
+	var people_tbl: Dictionary = _tables.people
+	for k in _kids_ix.get(parent_id, []):
+		var cid: String = str(k)
+		if seen.has(cid):
+			continue
+		var p_v: Variant = people_tbl.get(cid)
+		if p_v is Dictionary and not (p_v as Dictionary).is_empty() and bool((p_v as Dictionary).get("alive", true)):
+			seen[cid] = true
+			out.append(cid)
+	for k in _co_kids_ix.get(parent_id, []):
+		var cid: String = str(k)
+		if seen.has(cid):
+			continue
+		var p_v: Variant = people_tbl.get(cid)
+		if p_v is Dictionary and not (p_v as Dictionary).is_empty() and bool((p_v as Dictionary).get("alive", true)):
+			seen[cid] = true
+			out.append(cid)
+	return out
+
+
 ## True when the lazy children index (`_kids_ix`) has been built.
 func is_kids_index_ready() -> bool:
 	return _kids_on
@@ -2592,20 +2650,37 @@ func note_child(parent_id: String, child_id: String) -> void:
 		_kids_set(child_id, parent_id)
 
 
+## Families.link_with_spouse: [param child_id] now records [param co_parent_id] as co-parent (separate from primary `children_max`).
+func note_co_child(co_parent_id: String, child_id: String) -> void:
+	if child_id == "":
+		return
+	if _kids_on:
+		_co_kids_set(child_id, co_parent_id)
+
+
 func _build_kids_index() -> void:
 	_kids_ix = {}
 	_parent_of = {}
+	_co_kids_ix = {}
+	_co_parent_of = {}
 	for key in _tables.get("people", {}):
 		var p: Variant = _tables.people[key]
 		if not (p is Dictionary):
 			continue
-		var par: String = _str_field(p as Dictionary, "parent_id")
+		var pd: Dictionary = p as Dictionary
+		var cid: String = str(key)
+		var par: String = _str_field(pd, "parent_id")
 		if par != "":
-			var cid: String = str(key)
 			if not _kids_ix.has(par):
 				_kids_ix[par] = []
 			_kids_ix[par].append(cid)
 			_parent_of[cid] = par
+		var copar: String = _str_field(pd, "co_parent_id")
+		if copar != "":
+			if not _co_kids_ix.has(copar):
+				_co_kids_ix[copar] = []
+			_co_kids_ix[copar].append(cid)
+			_co_parent_of[cid] = copar
 	_kids_on = true
 
 
@@ -2632,9 +2707,32 @@ func _kids_drop(child_id: String) -> void:
 			_kids_ix.erase(old_parent)
 
 
-## Spring S11 upkeep: removes dead/missing child ids from `_kids_ix` / `_parent_of` and drops empty buckets.
+func _co_kids_set(child_id: String, co_parent_id: String) -> void:
+	if _co_parent_of.has(child_id) and str(_co_parent_of[child_id]) != co_parent_id:
+		_co_kids_drop(child_id)
+	if co_parent_id != "":
+		if not _co_kids_ix.has(co_parent_id):
+			_co_kids_ix[co_parent_id] = []
+		if not Array(_co_kids_ix[co_parent_id]).has(child_id):
+			_co_kids_ix[co_parent_id].append(child_id)
+		_co_parent_of[child_id] = co_parent_id
+
+
+func _co_kids_drop(child_id: String) -> void:
+	if not _co_parent_of.has(child_id):
+		return
+	var old_cp: String = str(_co_parent_of[child_id])
+	_co_parent_of.erase(child_id)
+	if _co_kids_ix.has(old_cp):
+		var bucket: Array = _co_kids_ix[old_cp]
+		bucket.erase(child_id)
+		if bucket.is_empty():
+			_co_kids_ix.erase(old_cp)
+
+
+## Spring S11 upkeep: removes dead/missing child ids from `_kids_ix` / `_parent_of` and `_co_kids_ix` / `_co_parent_of`.
 func sweep_dead_kids_index() -> int:
-	if not _kids_on or _kids_ix.is_empty():
+	if not _kids_on or (_kids_ix.is_empty() and _co_kids_ix.is_empty()):
 		return 0
 	var people_tbl: Dictionary = _tables.people
 	var drop_parents: Array = []
@@ -2655,7 +2753,102 @@ func sweep_dead_kids_index() -> int:
 			_kids_ix[raw_par] = kept
 	for raw_par in drop_parents:
 		_kids_ix.erase(raw_par)
+	var drop_co_parents: Array = []
+	for raw_cp in _co_kids_ix:
+		var kept_cp: Array = []
+		var changed_cp: bool = false
+		for raw_cid in _co_kids_ix[raw_cp]:
+			var cid: String = str(raw_cid)
+			var crec: Variant = people_tbl.get(cid, null)
+			if crec is Dictionary and bool((crec as Dictionary).get("alive", true)):
+				kept_cp.append(cid)
+			else:
+				changed_cp = true
+				_co_parent_of.erase(cid)
+		if kept_cp.is_empty():
+			drop_co_parents.append(raw_cp)
+		elif changed_cp:
+			_co_kids_ix[raw_cp] = kept_cp
+	for raw_cp in drop_co_parents:
+		_co_kids_ix.erase(raw_cp)
 	return drop_parents.size()
+
+
+## Returns living non-player, non-beast person ids belonging to normalized [param clan_id] via lazy index.
+func clan_members_of(clan_id: String) -> PackedStringArray:
+	var ck: String = clan_id.strip_edges().to_lower()
+	if ck == "":
+		return PackedStringArray()
+	if not _clan_on:
+		_build_clan_index()
+	var bucket: Variant = _clan_ix.get(ck, null)
+	if not (bucket is Dictionary) or (bucket as Dictionary).is_empty():
+		return PackedStringArray()
+	var out := PackedStringArray()
+	var people_tbl: Dictionary = _tables.people
+	for raw_pid in (bucket as Dictionary).keys():
+		var pid: String = str(raw_pid)
+		var p_v: Variant = people_tbl.get(pid, null)
+		if p_v is Dictionary:
+			var pd: Dictionary = p_v as Dictionary
+			if (
+				bool(pd.get("alive", false))
+				and not bool(pd.get("is_player", false))
+				and not bool(pd.get("is_beast", false))
+				and _str_field(pd, "clan_id").strip_edges().to_lower() == ck
+			):
+				out.append(pid)
+	return out
+
+
+func _build_clan_index() -> void:
+	_clan_ix = {}
+	_clan_of = {}
+	for key in _tables.get("people", {}):
+		var p: Variant = _tables.people[key]
+		if not (p is Dictionary):
+			continue
+		var pd: Dictionary = p as Dictionary
+		if not bool(pd.get("alive", false)) or bool(pd.get("is_player", false)) or bool(pd.get("is_beast", false)):
+			continue
+		var ck: String = _str_field(pd, "clan_id").strip_edges().to_lower()
+		if ck == "":
+			continue
+		var pid: String = str(key)
+		if not _clan_ix.has(ck):
+			_clan_ix[ck] = {}
+		(_clan_ix[ck] as Dictionary)[pid] = true
+		_clan_of[pid] = ck
+	_clan_on = true
+
+
+func _clan_update_person(pid: String, record: Dictionary, alive: bool, is_pl: bool) -> void:
+	if not alive or is_pl or bool(record.get("is_beast", false)):
+		_clan_drop(pid)
+		return
+	var ck: String = _str_field(record, "clan_id").strip_edges().to_lower()
+	var old_ck: String = str(_clan_of.get(pid, ""))
+	if old_ck == ck:
+		return
+	if old_ck != "":
+		_clan_drop(pid)
+	if ck != "":
+		if not _clan_ix.has(ck):
+			_clan_ix[ck] = {}
+		(_clan_ix[ck] as Dictionary)[pid] = true
+		_clan_of[pid] = ck
+
+
+func _clan_drop(pid: String) -> void:
+	if not _clan_of.has(pid):
+		return
+	var old_ck: String = str(_clan_of[pid])
+	_clan_of.erase(pid)
+	if _clan_ix.has(old_ck):
+		var bucket: Dictionary = _clan_ix[old_ck]
+		bucket.erase(pid)
+		if bucket.is_empty():
+			_clan_ix.erase(old_ck)
 
 
 ## The tie record between [param a] and [param b], or an empty Dictionary.

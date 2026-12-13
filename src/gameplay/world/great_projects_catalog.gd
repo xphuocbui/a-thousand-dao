@@ -68,6 +68,8 @@ const _INT_RECORD_FIELDS: Array[String] = [
 	"completed_year",
 ]
 const _OPT_INT_RECORD_FIELDS: Array[String] = ["pending_npc_alloc", "pending_upkeep"]
+const _CUSTOM_TEXT_FIELDS: Array[String] = ["custom_name_en", "custom_name_vi", "lore_en", "lore_vi"]
+const _GP_DATA_PATH := "res://assets/data/great_projects.json"
 const DEFAULT_COST_INT_GUARD: int = 1000000000000000
 const UPKEEP_PRIORITY_INDEX: int = 4
 const _GEO_SITE_KINDS: Array[String] = ["spirit_vein", "hot_spring", "lava_vent", "beast_lair"]
@@ -88,6 +90,7 @@ static var _stage_manifest_loaded: bool = false
 static var _stage_manifest_idx: Dictionary = {}
 static var _stage_manifest_loader: Callable = Callable()
 static var _stage_manifest_path_override: String = ""
+static var _disk_gp_cache: Dictionary = {}
 
 
 ## Clears the weak-cached static geography index and stage manifest cache.
@@ -101,6 +104,7 @@ static func clear_cache() -> void:
 	_stage_manifest_idx.clear()
 	_stage_manifest_loader = Callable()
 	_stage_manifest_path_override = ""
+	_disk_gp_cache.clear()
 	_geo_mutex.unlock()
 
 
@@ -189,6 +193,147 @@ static func is_permanent(gd: GameData, k: String) -> bool:
 static func starting_projects_cfg(gd: GameData) -> Array:
 	var sp: Variant = cfg(gd).get("starting_projects", null)
 	return sp as Array if sp is Array else []
+
+
+static func _cfg_or_disk(gd: GameData) -> Dictionary:
+	var d: Dictionary = cfg(gd)
+	if not d.is_empty():
+		return d
+	_geo_mutex.lock()
+	if _disk_gp_cache.is_empty() and FileAccess.file_exists(_GP_DATA_PATH):
+		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(_GP_DATA_PATH))
+		if parsed is Dictionary:
+			_disk_gp_cache = parsed as Dictionary
+	var cached: Dictionary = _disk_gp_cache
+	_geo_mutex.unlock()
+	return cached
+
+
+static func _norm_lang(locale: String) -> String:
+	return locale.strip_edges().to_lower().get_slice("_", 0).get_slice("-", 0)
+
+
+## Returns the curated `starting_projects` entry for [param continent_id] (matching [param kind] when provided,
+## falling back to a kind-less entry only if none specifies [code]kind[/code]), or `{}` if none.
+static func starting_project_entry(gd: GameData, continent_id: int, kind: String = "") -> Dictionary:
+	if continent_id < 0:
+		return {}
+	var raw_sp: Variant = _cfg_or_disk(gd).get("starting_projects", null)
+	if not (raw_sp is Array):
+		return {}
+	var want_kind: String = kind.strip_edges()
+	var fallback_no_kind: Dictionary = {}
+	for raw_e in raw_sp as Array:
+		if not (raw_e is Dictionary):
+			continue
+		var ed: Dictionary = raw_e as Dictionary
+		if int(ed.get("continent_id", -1)) != continent_id:
+			continue
+		var entry_kind: String = str(ed.get("kind", "")).strip_edges()
+		if want_kind == "":
+			return ed
+		if entry_kind == want_kind:
+			return ed
+		if entry_kind == "" and fallback_no_kind.is_empty():
+			fallback_no_kind = ed
+	return fallback_no_kind
+
+
+## Resolves the display name for Great Project [param rec] in [param locale] (`"en"`, `"vi"`, or bilingual when empty),
+## preferring optional `custom_name_en` / `custom_name_vi` over the generic project kind name.
+static func project_display_name(gd: GameData, rec: Dictionary, locale: String = "") -> String:
+	var cid: int = int(rec.get("continent_id", -1))
+	var kind: String = str(rec.get("kind", ""))
+	var sp: Dictionary = starting_project_entry(gd, cid, kind)
+	var c_en: String = str(rec.get("custom_name_en", sp.get("custom_name_en", ""))).strip_edges()
+	var c_vi: String = str(rec.get("custom_name_vi", sp.get("custom_name_vi", ""))).strip_edges()
+	var lang: String = _norm_lang(locale)
+	if c_en != "" or c_vi != "":
+		if lang != "":
+			var by_lang: Dictionary = {"en": c_en, "vi": c_vi}
+			var hit: String = str(by_lang.get(lang, "")).strip_edges()
+			if hit != "":
+				return hit
+			return c_en if c_en != "" else c_vi
+		if c_en != "" and c_vi != "":
+			return "%s (%s)" % [c_en, c_vi]
+		return c_en if c_en != "" else c_vi
+	var kd: Dictionary = Dictionary(Dictionary(_cfg_or_disk(gd).get("kinds", {})).get(kind, {}))
+	var k_en: String = str(kd.get("name_en", kd.get("name", kind))).strip_edges()
+	var k_vi: String = str(kd.get("name_vi", kind)).strip_edges()
+	if lang != "":
+		var k_by_lang: Dictionary = {"en": k_en, "vi": k_vi}
+		var khit: String = str(k_by_lang.get(lang, "")).strip_edges()
+		if khit != "":
+			return khit
+		return k_en if k_en != "" else kind
+	if k_en != "" and k_vi != "" and k_en != k_vi:
+		return "%s (%s)" % [k_en, k_vi]
+	return k_en if k_en != "" else kind
+
+
+## Resolves the diegetic lore (or kind description fallback) for Great Project [param rec] in [param locale].
+static func project_lore(gd: GameData, rec: Dictionary, locale: String = "") -> String:
+	var cid: int = int(rec.get("continent_id", -1))
+	var kind: String = str(rec.get("kind", ""))
+	var sp: Dictionary = starting_project_entry(gd, cid, kind)
+	var l_en: String = str(rec.get("lore_en", sp.get("lore_en", ""))).strip_edges()
+	var l_vi: String = str(rec.get("lore_vi", sp.get("lore_vi", ""))).strip_edges()
+	var lang: String = _norm_lang(locale)
+	if l_en != "" or l_vi != "":
+		if lang != "":
+			var by_lang: Dictionary = {"en": l_en, "vi": l_vi}
+			var hit: String = str(by_lang.get(lang, "")).strip_edges()
+			if hit != "":
+				return hit
+		return l_en if l_en != "" else l_vi
+	var kd: Dictionary = Dictionary(Dictionary(_cfg_or_disk(gd).get("kinds", {})).get(kind, {}))
+	var d_en: String = str(kd.get("desc_en", kd.get("desc", ""))).strip_edges()
+	var d_vi: String = str(kd.get("desc_vi", "")).strip_edges()
+	if lang != "":
+		var d_by_lang: Dictionary = {"en": d_en, "vi": d_vi}
+		var dhit: String = str(d_by_lang.get(lang, "")).strip_edges()
+		if dhit != "":
+			return dhit
+	return d_en if d_en != "" else d_vi
+
+
+## Returns curated Year-0 Wonders anchored to [param sect_key] or [param seat_cid] (sorted by `continent_id`).
+static func starting_wonders_for_sect(gd: GameData, sect_key: String, seat_cid: int = -1) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var sk: String = sect_key.strip_edges()
+	if sk == "" and seat_cid < 0:
+		return out
+	var doc: Dictionary = _cfg_or_disk(gd)
+	var raw_sp: Variant = doc.get("starting_projects", null)
+	if not (raw_sp is Array):
+		return out
+	var ks: Dictionary = Dictionary(doc.get("kinds", {}))
+	for raw_e in raw_sp as Array:
+		if not (raw_e is Dictionary):
+			continue
+		var entry: Dictionary = raw_e as Dictionary
+		var cid: int = int(entry.get("continent_id", -1))
+		var fkey: String = str(entry.get("founder_sect_key", ""))
+		if (sk != "" and fkey == sk) or (seat_cid >= 0 and cid == seat_cid):
+			var kind: String = str(entry.get("kind", ""))
+			var st_v: Variant = Dictionary(ks.get(kind, {})).get("stages", null)
+			var n_k: int = (st_v as Array).size() if st_v is Array else 0
+			out.append(
+				{
+					"continent_id": cid,
+					"kind": kind,
+					"stage": int(entry.get("stage", 0)),
+					"max_stages": n_k,
+					"founder_sect_key": fkey,
+					"custom_name_en": str(entry.get("custom_name_en", "")),
+					"custom_name_vi": str(entry.get("custom_name_vi", "")),
+					"lore_en": str(entry.get("lore_en", "")),
+					"lore_vi": str(entry.get("lore_vi", "")),
+				}
+			)
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a.continent_id) < int(b.continent_id))
+	return out
 
 
 ## Returns any authored `place_overrides` kind keys for static integer [param continent_id].
@@ -564,31 +709,35 @@ static func make_record(
 	place_id: String, continent_id: int, province_id: String, kind: String, stage: int = 0, opts: Dictionary = {}
 ) -> Dictionary:
 	var stg: int = maxi(0, stage)
-	return normalize_record(
-		{
-			"id": place_id,
-			"place_id": place_id,
-			"continent_id": continent_id,
-			"province_id": province_id,
-			"kind": kind,
-			"stage": stg,
-			"refinement": opts.get("refinement", 0),
-			"standing_state": opts.get("standing_state", STANDING_INTACT if stg >= 1 else STANDING_UNBUILT),
-			"work_phase": opts.get("work_phase", PHASE_IDLE),
-			"work_mode": opts.get("work_mode", MODE_NONE),
-			"damaged_stage": opts.get("damaged_stage", 0),
-			"target_cost": opts.get("target_cost", 0),
-			"pool_lt": opts.get("pool_lt", 0),
-			"player_pledged_stage": opts.get("player_pledged_stage", 0),
-			"seasons_left": opts.get("seasons_left", 0),
-			"unpaid_seasons": opts.get("unpaid_seasons", 0),
-			"patron_ids": opts.get("patron_ids", {}),
-			"pledges_total": opts.get("pledges_total", {}),
-			"owner_player_id": opts.get("owner_player_id", ""),
-			"founder_sect_id": opts.get("founder_sect_id", ""),
-			"completed_year": opts.get("completed_year", 0),
-		}
-	)
+	var rec: Dictionary = {
+		"id": place_id,
+		"place_id": place_id,
+		"continent_id": continent_id,
+		"province_id": province_id,
+		"kind": kind,
+		"stage": stg,
+		"refinement": opts.get("refinement", 0),
+		"standing_state": opts.get("standing_state", STANDING_INTACT if stg >= 1 else STANDING_UNBUILT),
+		"work_phase": opts.get("work_phase", PHASE_IDLE),
+		"work_mode": opts.get("work_mode", MODE_NONE),
+		"damaged_stage": opts.get("damaged_stage", 0),
+		"target_cost": opts.get("target_cost", 0),
+		"pool_lt": opts.get("pool_lt", 0),
+		"player_pledged_stage": opts.get("player_pledged_stage", 0),
+		"seasons_left": opts.get("seasons_left", 0),
+		"unpaid_seasons": opts.get("unpaid_seasons", 0),
+		"patron_ids": opts.get("patron_ids", {}),
+		"pledges_total": opts.get("pledges_total", {}),
+		"owner_player_id": opts.get("owner_player_id", ""),
+		"founder_sect_id": opts.get("founder_sect_id", ""),
+		"completed_year": opts.get("completed_year", 0),
+	}
+	for ck in _CUSTOM_TEXT_FIELDS:
+		if opts.has(ck):
+			var cv: String = str(opts[ck]).strip_edges()
+			if cv != "":
+				rec[ck] = cv
+	return normalize_record(rec)
 
 
 ## Idempotently coerces a Great Project record's fields back to canonical types (`ADR-0011`).
@@ -633,6 +782,13 @@ static func normalize_record(rec: Dictionary) -> Dictionary:
 				rec.erase(ok)
 			else:
 				rec[ok] = oi
+	for ck in _CUSTOM_TEXT_FIELDS:
+		if rec.has(ck):
+			var cv: String = str(rec[ck]).strip_edges()
+			if cv == "":
+				rec.erase(ck)
+			else:
+				rec[ck] = cv
 	return rec
 
 
@@ -772,6 +928,18 @@ static func init_starting_projects(gd: GameData, db: WorldDB) -> int:
 			continue
 		var founder_key: String = str(entry.get("founder_sect_key", ""))
 		var founder_sect_id: String = str(sect_by_key.get(founder_key, "")) if founder_key != "" else ""
+		var rec_opts: Dictionary = {
+			"standing_state": STANDING_INTACT,
+			"work_phase": PHASE_IDLE,
+			"work_mode": MODE_NONE,
+			"founder_sect_id": founder_sect_id,
+			"completed_year": int(entry.get("completed_year", start_year if stage >= n_k else 0)),
+		}
+		for ck in _CUSTOM_TEXT_FIELDS:
+			if entry.has(ck):
+				var cv: String = str(entry[ck]).strip_edges()
+				if cv != "":
+					rec_opts[ck] = cv
 		(
 			db
 			. put(
@@ -782,13 +950,7 @@ static func init_starting_projects(gd: GameData, db: WorldDB) -> int:
 					str(place.get("province_id", "")),
 					kind,
 					stage,
-					{
-						"standing_state": STANDING_INTACT,
-						"work_phase": PHASE_IDLE,
-						"work_mode": MODE_NONE,
-						"founder_sect_id": founder_sect_id,
-						"completed_year": int(entry.get("completed_year", start_year if stage >= n_k else 0)),
-					}
+					rec_opts
 				)
 			)
 		)

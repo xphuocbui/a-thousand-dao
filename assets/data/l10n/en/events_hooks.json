@@ -27791,6 +27791,1371 @@
           }
         }
       ]
+    },
+    "ev_b6_01": {
+      "title": "Neighboring Minor Sects Present Jade Trays at Your Core Formation",
+      "text": "Hardly has the chime of your newly formed Core faded above {place} than three stewards from nearby minor sects wait through the morning frost outside the stone gate, lifting trays of spirit ore and crimson calling cards to greet a new Core Formation True Person. Beneath their deference lies a clear plea: they want your name to shield a contested border mine.",
+      "log": "{root} received minor-sect envoys bearing tribute on entering Core Formation at {place}.",
+      "choices": [
+        {
+          "label": "Accept the tribute and carve a three-year protective tally with clear terms (Presence)",
+          "success": {
+            "text": "All three stewards bow deeply to receive the tally; word of your measured authority spreads across the borderland."
+          },
+          "failure": {
+            "text": "The stewards still leave the ore, though uneasy glances betray fear of heavier demands later."
+          }
+        },
+        {
+          "label": "Accept only a warm cup of tea and decline heavy gifts to stay clear of entanglements",
+          "success": {
+            "text": "They withdraw the jade trays with deeper respect; free of obligations, your newborn Core settles in pure stillness."
+          }
+        },
+        {
+          "label": "Claim the entire offering and demand an annual share of their spirit-vein output",
+          "success": {
+            "text": "The stewards pale yet dare not cross a Core Formation master, signing the levy slip with clenched jaws before departing."
+          }
+        }
+      ]
+    },
+    "ev_b6_02": {
+      "title": "An Old Foundation Rival Sends Half a Broken Scabbard",
+      "text": "An unmarked black-lacquer box sits quietly on the steps of {place}. Inside lies half a scabbard nicked during your Foundation Establishment days, beside a jar of bitter wine and a bold note from {npc}: \"You have formed your Core and stepped above the clouds while I remain trapped at the old gate. If you have not forgotten past days, grant one last bout to settle my heart.\"",
+      "log": "{root} received a broken scabbard and a final duel request from old rival {npc} upon reaching Core Formation.",
+      "choices": [
+        {
+          "label": "Step onto the ridge for an honest bout, holding back three-tenths of your Core pressure",
+          "success": {
+            "text": "After thirty exchanges, {npc}'s sword stance breaks amid a clear laugh; he salutes in relief, a decades-long knot finally undone."
+          },
+          "failure": {
+            "text": "{npc} risks everything on a desperate strike that grazes your shoulder before collapsing spent, conceding the gap between realms."
+          }
+        },
+        {
+          "label": "Mend the broken scabbard with Core-Fire and return it with a meridian-nurturing pill",
+          "success": {
+            "text": "You spend spirit stones on forging flux to mend the scabbard. Days later word arrives that {npc} entered seclusion in quiet gratitude."
+          }
+        },
+        {
+          "label": "Drink the bitter wine alone and leave old rivalries behind the clouds",
+          "success": {
+            "text": "The sharp wine tastes of leaner years; you close the lacquer box and turn back to tempering your Core."
+          }
+        }
+      ]
+    },
+    "ev_b6_03": {
+      "title": "The Immortal Market Presents a Crimson Jade Pass",
+      "text": "On the first night your Core qi settles at {place}, the chief steward of a long-standing Immortal Market personally delivers a Crimson Jade Pass—an emblem reserved for Core Formation cultivators and above, granting entry to inner-chamber auctions where century-old herbs and rare ores never reach the public floor.",
+      "log": "{root} received an inner-chamber Crimson Jade Pass from the market steward upon reaching Core Formation at {place}.",
+      "choices": [
+        {
+          "label": "Examine the private ledger that night to appraise the upcoming rare lots (Comprehension)",
+          "success": {
+            "text": "Your sharp eye catches a rare herb mislabeled in the ledger, securing it before rival buyers notice its true age."
+          },
+          "failure": {
+            "text": "The guild cipher proves dense, though you still glean a solid grasp of regional prices."
+          }
+        },
+        {
+          "label": "Use your new Core Formation stature to negotiate lighter brokerage fees (Presence)",
+          "success": {
+            "text": "Respecting a new True Person's clout, the steward trims the brokerage levy and presents a courteous pouch of Spirit Stones."
+          },
+          "failure": {
+            "text": "The steward politely sidesteps fee cuts, leaving only your inner-chamber seating intact."
+          }
+        },
+        {
+          "label": "Pocket the pass and close your doors to refine your Core-Fire before stepping out",
+          "success": {
+            "text": "Three days of quiet consolidation spin your Core without flaw, untouched by market clamor."
+          }
+        }
+      ]
+    },
+    "ev_b6_04": {
+      "title": "Nascent Soul Grand Rite (Kết Anh Đại Điển): Great Sect Envoys Bear Tribute",
+      "text": "A new Nascent Soul sovereign rising at {place} shifts the balance of an entire province. Within half a moon, spirit-boats bearing banners of Thiên Xu Tông, Lạc Hà Tông, and neighboring Great Sects anchor outside the valley for your Nascent Soul Grand Rite (Kết Anh Đại Điển)—bringing tribute with one hand while measuring where this new Old Ancestor will stand.",
+      "log": "{root} held a Nascent Soul Grand Rite at {place}, receiving envoys from the Great Sects.",
+      "choices": [
+        {
+          "label": "Convene the Grand Rite atop the peak and let your Nascent Soul pressure steady every envoy (Soul Strength)",
+          "success": {
+            "text": "Your serene Nascent Soul aura stills every probing gaze like a deep tide; humbled envoys add Ancient Dao-Comprehension Tea to their tribute."
+          },
+          "failure": {
+            "text": "Though your newborn aura flickers slightly, your composed bearing still commands solemn courtesy."
+          }
+        },
+        {
+          "label": "Receive each envoy privately behind carved screens, trading courtesy for continental intelligence (Presence)",
+          "success": {
+            "text": "Three watches of quiet conversation lay bare hidden rifts among the Great Sects alongside handsome diplomatic gifts."
+          },
+          "failure": {
+            "text": "The seasoned diplomats reveal only half-truths, yet their tribute chests remain full."
+          }
+        },
+        {
+          "label": "Return every treasure chest and keep only three sticks of plain incense for heaven and earth",
+          "success": {
+            "text": "Word that the new Nascent Soul Ancestor refused every gilded chest sweeps the continent; your Dao Heart stands spotless."
+          }
+        }
+      ]
+    },
+    "ev_b6_05": {
+      "title": "A Jealous Nascent Soul Ancestor Probes Your Intent",
+      "text": "During the quiet third watch at {place}, a blade-cold sweep of spiritual sense cuts straight across your abode wards from a hundred miles away. It is a neighboring Nascent Soul elder—{npc}—uneasy that a newcomer might encroach on local spirit veins and testing whether your newly formed Nascent Soul is hollow or steel.",
+      "log": "{root} was probed from afar by a jealous Nascent Soul elder, {npc}, shortly after entering the realm at {place}.",
+      "choices": [
+        {
+          "label": "Trace the thread back and snap their probe cleanly in midair (Soul Strength)",
+          "success": {
+            "text": "A soundless crack ripples a hundred miles out; the intruding sense recoils instantly, leaving you with sharper command of Nascent Soul projection."
+          },
+          "failure": {
+            "text": "The clash jolts your sea of consciousness, yet the unseen elder gains nothing and withdraws."
+          }
+        },
+        {
+          "label": "Ascend above the clouds and summon {npc} to settle the boundary in a peer duel",
+          "success": {
+            "text": "Treasure-light tears the night clouds over {place}; forced back thirty paces, {npc} offers an artifact in apology and swears to respect your bounds."
+          },
+          "failure": {
+            "text": "The elder's seasoned craft drains your Vitality, yet your fierce resolve still forces them to retreat without pressing further."
+          }
+        },
+        {
+          "label": "Fold your radiance like a deep well so the prober cannot gauge your depth (Dao Heart)",
+          "success": {
+            "text": "The probe skims over your stillness without raising a ripple; unable to fathom your strength, the elder retreats in wariness."
+          },
+          "failure": {
+            "text": "You conceal most of your depth, though a faint irritation lingers."
+          }
+        }
+      ]
+    },
+    "ev_b6_06": {
+      "title": "Vassal Petitions and a Distant Mortal Echo",
+      "text": "On the morning your Nascent Soul name spreads beyond {place}, two letters rest side by side on your desk: a vermilion-sealed petition from two minor sects begging to swear fealty under your banner, and a yellowed sheet from a mortal county a thousand miles away where distant kin still light incense before a tablet bearing your youthful name.",
+      "log": "{root} weighed minor-sect fealty petitions alongside a distant mortal letter upon reaching Nascent Soul.",
+      "choices": [
+        {
+          "label": "Carve a protective ward-talisman for the mortal shrine first and let the vassal envoys wait",
+          "success": {
+            "text": "A quiet ward shields that mortal town for a century; ancient worldly karma settles into lucid peace within your Dao Heart."
+          }
+        },
+        {
+          "label": "Hear the minor-sect petitions and formalize protection alongside regular mineral levies",
+          "success": {
+            "text": "Relieved to gain a Nascent Soul patron, both minor sects promptly deliver their first season's stones and ores."
+          }
+        },
+        {
+          "label": "Burn both letters in the censer, severing mortal nostalgia and vassal burdens alike",
+          "success": {
+            "text": "Pale smoke carries away both old ties and petty dominion; you return to solitude with an uncluttered path."
+          }
+        }
+      ]
+    },
+    "ev_b6_07": {
+      "title": "Deity Transformation Proclamation (Hóa Thần Chiếu Cáo): Sky-Wide Pressure",
+      "text": "The instant your Primordial Spirit crosses into Deity Transformation at {place}, spiritual qi across a thousand miles stills like mirrored water. High clouds part in concentric rings while bronze bells in distant mountain halls chime untouched—all of Thiên Nguyên Continent feels the silent proclamation of a new Deity Transformation sovereign.",
+      "log": "{root} ascended to Deity Transformation at {place}, sending sky-wide pressure across Thiên Nguyên Continent.",
+      "choices": [
+        {
+          "label": "Speak your Dao-title into the parting sky and etch the resonance into your Đạo Đồ (Soul Strength)",
+          "success": {
+            "text": "Heaven and earth answer in a once-in-a-lifetime chime; your Primordial Spirit's resonance crystallizes into deep Đạo Đồ mastery."
+          },
+          "failure": {
+            "text": "Though the sky-omen fades sooner than hoped, your title is nonetheless etched into every Great Sect's annals."
+          }
+        },
+        {
+          "label": "Soften and disperse the sky pressure so mortals and low-realm cultivators below suffer no harm",
+          "success": {
+            "text": "The pressure dissolves into a gentle spiritual rain across the valleys below; your Dao Heart widens without a trace of heaviness."
+          }
+        },
+        {
+          "label": "Draw the stirred heaven-and-earth essence straight back into your Dao Source",
+          "success": {
+            "text": "A torrent of primordial essence rapidly strengthens your new realm, though its fierce heat stirs brief restlessness."
+          }
+        }
+      ]
+    },
+    "ev_b6_08": {
+      "title": "Great Sect Grand Elders Dispatch Formal Jade Seals",
+      "text": "Less than half a moon after your Deity Transformation proclamation at {place}, three spirit-sealed jade boxes alight upon your stone table—formal seals from the reclusive Grand Elders of Thiên Xu Tông, Tùng Đào Cung, and Thính Vũ Lâu. None presume to command you, yet every line asks the same urgent question: do you mean to redraw the Seven Great Sects' borders?",
+      "log": "{root} received formal jade seals from the Grand Elders of the Great Sects upon reaching Deity Transformation.",
+      "choices": [
+        {
+          "label": "Stamp a single character—\"Stillness\"—on all three seals, binding the Great Sects to peace (Presence)",
+          "success": {
+            "text": "Your calm authority steadies the Grand Elders; in relieved accord they dispatch a Void-Crystal of Grand Emptiness in tribute."
+          },
+          "failure": {
+            "text": "The Great Sects outwardly stay their hand, though wary eyes remain fixed on your next move."
+          }
+        },
+        {
+          "label": "Answer by demanding access to their sealed ancient archives to study ascension records (Comprehension)",
+          "success": {
+            "text": "Unwilling to refuse a Deity Transformation sovereign, the archives yield guarded copies of thousand-year ascension treatises."
+          },
+          "failure": {
+            "text": "The copies arrive carefully redacted, preserving only fragments on ancient spirit veins."
+          }
+        },
+        {
+          "label": "Dissolve the wax seals on the wind, signaling you stand beyond sect politics",
+          "success": {
+            "text": "Untethered from continental dominion, your Primordial Spirit settles in quiet, ancient clarity."
+          }
+        }
+      ]
+    },
+    "ev_b6_09": {
+      "title": "An Ancient Hermit Breaks Four Centuries of Silence",
+      "text": "As dusk settles over {place}, a hemp-robed elder—{npc}, vanished from the annals four centuries ago—steps calmly out of the mist carrying an earthen teapot. \"At last another soul on this continent can hear what lies beyond the realm barrier,\" the hermit murmurs, pouring tea. \"Shall we speak of the thinning veins over tea, or test with one strike whether your Dao is hard enough?\"",
+      "log": "{root} met ancient hermit {npc}, breaking four centuries of silence for Deity Transformation discourse at {place}.",
+      "choices": [
+        {
+          "label": "Sit across the tea mat until dawn debating the realm barrier and Thiên Nguyên's thinning qi (Comprehension)",
+          "success": {
+            "text": "An all-night exchange unveils truths absent from every sect archive; at parting, {npc} leaves behind an Undying Azure Wood Heart."
+          },
+          "failure": {
+            "text": "Much of the ancient hermit's riddle-speech stays elusive, yet even a few pointed remarks illuminate your road ahead."
+          }
+        },
+        {
+          "label": "Ask {npc} for a single clash above the clouds to gauge your Primordial Spirit firsthand",
+          "success": {
+            "text": "The four-century hermit's stroke cuts like primeval frost, yet you hold your ground; {npc} nods with a rare smile before vanishing into the mist."
+          },
+          "failure": {
+            "text": "The ancient art shakes your Vitality, yet that very collision exposes a subtle flaw in your defense before real peril strikes."
+          }
+        },
+        {
+          "label": "Drink three silent cups and record the forgotten ruin coordinates {npc} mentions in passing",
+          "success": {
+            "text": "Seeking neither triumph nor argument, you gather the bearings of a forgotten site in peaceful dusk."
+          }
+        }
+      ]
+    },
+    "ev_b6_10": {
+      "title": "Severing Supply Lines Amid {sect}'s War",
+      "text": "An urgent war tally reaches you: {sect}'s vanguard is pinned near {place}, while an enemy convoy of spirit-boats carrying pills and talismans will cross the northern pass tonight. At Core Formation, you can either lead a strike to burn their supplies or anchor the rear while inner disciples withdraw.",
+      "log": "{root} chose between raiding enemy supplies or shielding retreating disciples during {sect}'s war.",
+      "choices": [
+        {
+          "label": "Slip into the northern gorge and torch the enemy supply convoy yourself (Soul Strength)",
+          "success": {
+            "text": "Flames erupt across the pass, snapping the enemy supply line; the frontline turns, and {sect} awards you high merit."
+          },
+          "failure": {
+            "text": "The convoy's escort arrays lash back fiercely, forcing a bloodied withdrawal—though their advance is still delayed."
+          }
+        },
+        {
+          "label": "Hold the rear formation to bring dozens of inner disciples safely out of the encirclement",
+          "success": {
+            "text": "You take light wounds yet lose not a single disciple; tales of your steadfastness echo through every hall of {sect}."
+          }
+        },
+        {
+          "label": "Salvage abandoned war-stores along the border and fortify the rear line",
+          "success": {
+            "text": "Avoiding reckless night raids, you recover substantial forging materials for the rear depot."
+          }
+        }
+      ]
+    },
+    "ev_b6_11": {
+      "title": "A Tacit Compact Against Nascent Soul Slaughter",
+      "text": "As {sect}'s war drags into another season, a paper crane carrying an enemy Nascent Soul elder's spiritual seal glides through the fog into your chamber at {place}. Its message is stark: \"If our Nascent Souls descend onto the field, both sects will bleed hollow while onlookers feast. Agree to keep the fighting at Core Formation and below—what says Fellow Daoist?\"",
+      "log": "{root} received a covert truce proposal from a rival Nascent Soul elder to spare both sects' foundations.",
+      "choices": [
+        {
+          "label": "Accept the tacit compact, placing {sect}'s long-term roots above immediate bloodshed (Dao Heart)",
+          "success": {
+            "text": "Both ancestors rein in their might; border skirmishes continue, yet neither sect's foundation suffers ruin."
+          },
+          "failure": {
+            "text": "A few hawkish elders in {sect} grumble at your restraint, though most disciples quietly breathe easier."
+          }
+        },
+        {
+          "label": "Tear the paper crane apart and appear personally at the front to shatter enemy morale",
+          "success": {
+            "text": "Your sudden descent snaps the enemy vanguard in a single day, reaping rich spoils—though the blood-feud deepens beyond easy peace."
+          }
+        },
+        {
+          "label": "Feign assent and pass the dispatch to {sect}'s leader to lay a counter-ambush (Presence)",
+          "success": {
+            "text": "Believing the upper tier restrained, the enemy exposes a pill depot; {sect} strikes cleanly."
+          },
+          "failure": {
+            "text": "The rival ancestor smells the trap and tears up the truce, plunging the front into brutal escalation."
+          }
+        }
+      ]
+    },
+    "ev_b6_12": {
+      "title": "One Deity Transformation Palm to End a Sect War",
+      "text": "War-smoke shrouds {sect}'s marches. Elders kneel across the stone terrace begging you—a Deity Transformation sovereign—to descend upon the rival sect's mountain gate. Everyone knows the price: one palm from you would shatter their grand formation in a day, yet every other Great Sect would immediately band together in dread of you.",
+      "log": "{root} weighed unleashing Deity Transformation might to end {sect}'s war outright.",
+      "choices": [
+        {
+          "label": "Project a Primordial Spirit phantom a hundred miles out to force peace without slaughter (Soul Strength)",
+          "success": {
+            "text": "Your looming phantom across half the sky compels the rival leader to sue for terms at once; {sect} prevails without inviting continental coalition."
+          },
+          "failure": {
+            "text": "The rival activates an ancestral ward to save face, yet still pulls every banner back from the border."
+          }
+        },
+        {
+          "label": "Descend personally, shatter three outer wards, exact heavy war-indemnity, and return",
+          "success": {
+            "text": "Three outer mountain wards dissolve at a sweep of your sleeve; spoils flood {sect}'s vaults, though suspicious eyes turn toward you across the continent."
+          }
+        },
+        {
+          "label": "Refuse to intervene, reminding the elders to shoulder the karma of the war they began",
+          "success": {
+            "text": "The elders withdraw in sober silence; untouched by war-karma, your Primordial Spirit deepens in clarity."
+          }
+        }
+      ]
+    },
+    "ev_b6_13": {
+      "title": "A Captured Core Formation Captain and the Array Key",
+      "text": "Sword-mist still hangs over the stones of {place} as a wounded enemy Core Formation captain kneels beside his snapped flying sword, drawing a formation scroll from his lapel: \"I trade the left-flank array map for the lives of six young disciples hiding in the ravine behind us. Will Fellow Daoist keep your word?\"",
+      "log": "{root} bargained over a formation map with a captured enemy Core Formation officer at {place}.",
+      "choices": [
+        {
+          "label": "Swear an oath sparing the six young disciples in exchange for the intact formation map",
+          "success": {
+            "text": "The captain hands over the complete scroll and seals his own meridians; his map lets {sect} dismantle the enemy flank without needless loss."
+          }
+        },
+        {
+          "label": "Inspect the scroll for false array nodes before agreeing (Comprehension)",
+          "success": {
+            "text": "You catch two falsified nodes meant to lure your vanguard into a kill-zone; exposed, the captive surrenders the genuine map."
+          },
+          "failure": {
+            "text": "Your hesitation lets enemy scouts snatch the captives away, leaving only half a torn chart."
+          }
+        },
+        {
+          "label": "Seize both the map and his storage pouch and march every captive to {sect}'s penal hall",
+          "success": {
+            "text": "The war-chest gains stones and spoils, though the captain's bitter glare leaves a stubborn splinter of killing-karma."
+          }
+        }
+      ]
+    },
+    "ev_b6_14": {
+      "title": "Prisoner Parley Atop the Shattered Formation Ridge",
+      "text": "Shockwaves from Nascent Soul combat have split the mountainside around {place}. As stone dust settles, Core Formation elders carrying white banners ascend from both lines, pleading for you to preside over a prisoner exchange and recover the fallen before lingering resentment curdles the ridge into a death-scar.",
+      "log": "{root} was asked by both war-lines to oversee a prisoner exchange and recovery of the fallen at {place}.",
+      "choices": [
+        {
+          "label": "Oversee a fair exchange and personally purify the battlefield's killing-miasma",
+          "success": {
+            "text": "Both sides bow to a true Old Ancestor's magnanimity; the settled spirit-field lends fresh clarity to your sea of consciousness."
+          }
+        },
+        {
+          "label": "Press the rival elders for a steep ransom in Spirit Stones before opening the cordon (Presence)",
+          "success": {
+            "text": "The rivals pay dearly to retrieve their core disciples; {sect}'s war-chest swells at the cost of a chillier reputation."
+          },
+          "failure": {
+            "text": "Talks collapse in bitterness; both sides withdraw leaving the ridge unsettled under cold rain."
+          }
+        },
+        {
+          "label": "Study the ancient formation fragments exposed in the cracked cliff and leave the parley to stewards",
+          "success": {
+            "text": "The split rock exposes a sliver of a thousand-year array; you quietly commit rare runic patterns to memory."
+          }
+        }
+      ]
+    },
+    "ev_b6_15": {
+      "title": "Year-End Casualty Ledger and an Empty Pill Vault",
+      "text": "The new year opens not with celebratory chimes but with {sect}'s black-bound casualty ledger on the council table. The Rejuvenation Pill vaults are nearly bare, and three border vassals beg for tax relief after losing half their disciples—every gaze in the hall turns to a Nascent Soul elder like you.",
+      "log": "{root} confronted {sect}'s year-end casualty ledger and depleted pill vaults amid war.",
+      "choices": [
+        {
+          "label": "Draw from your own purse to restock the pill vault and halve vassal levies",
+          "success": {
+            "text": "The alchemy furnaces relight before the equinox; halls and vassals alike hail you as the true pillar of the sect."
+          }
+        },
+        {
+          "label": "Restructure war-mine allocations and trim rear-hall stipends to fund the front (Presence)",
+          "success": {
+            "text": "Your firm decree silences rear-hall grumbling; the frontline receives enough pills to hold through spring."
+          },
+          "failure": {
+            "text": "Disgruntled logistics elders drag their feet, delaying resupply by half a moon."
+          }
+        },
+        {
+          "label": "Enforce full vassal levies without mercy so the frontline lacks not a single pill",
+          "success": {
+            "text": "The vaults refill swiftly, yet bitter resentment spreads through the vassal hills, sowing future defection."
+          }
+        }
+      ]
+    },
+    "ev_b6_16": {
+      "title": "A Wavering Vassal Hall Under War-Smoke",
+      "text": "Stopping at {place} amid wartime tension, a vassal sect master aligned with {sect} quietly ushers you into a rear courtyard. His fingers tremble slightly beside a cold teacup: \"Enemy scouts promised to spare my hundred Foundation disciples if I unlock the spirit-ore shaft. Tell me plainly, Core Formation senior—can {sect} truly hold this march?\"",
+      "log": "{root} confronted a wavering vassal master under wartime pressure at {place}.",
+      "choices": [
+        {
+          "label": "Leave a sword-intent token and pledge personal relief if enemy banners march here (Presence)",
+          "success": {
+            "text": "Reassured, the master kneels in thanks, seals the mine shafts, and sends refined ore to {sect}'s front."
+          },
+          "failure": {
+            "text": "He holds the shafts out of awe for your Core, though worry still clouds his brow."
+          }
+        },
+        {
+          "label": "Point out the flaws in their valley wards and reinforce the array overnight (Comprehension)",
+          "success": {
+            "text": "By dawn the valley mist-wards run twice as thick; the vassal holds firm on solid steel rather than empty words."
+          },
+          "failure": {
+            "text": "Tangled earth-veins limit your repair to half its intended strength."
+          }
+        },
+        {
+          "label": "Deliver a cold warning: betraying {sect} means total purge with no retreat",
+          "success": {
+            "text": "The master blanches and bows hastily; the mine stays loyal through terror rather than trust."
+          }
+        }
+      ]
+    },
+    "ev_b6_17": {
+      "title": "Final Words in {other}'s Cracked Jade Slip",
+      "text": "A pale novice travels leagues to {place}, hands shaking as he presents a split jade slip holding {other}'s final breath. A broken voice echoes in your mind: \"My lifespan is spent, and I regret leaving my hidden herb patch beyond the ravine unclaimed. I beg a Core Formation peer to take it for old acquaintance's sake, rather than let scavengers strip it bare.\"",
+      "log": "{root} received the cracked final-will jade slip of the late {other}.",
+      "choices": [
+        {
+          "label": "Follow the map to harvest the herbs and share a generous stipend with the messenger novice",
+          "success": {
+            "text": "The aged herbs still carry fresh mountain dew; the novice weeps in gratitude before returning to tend {other}'s grave."
+          }
+        },
+        {
+          "label": "Read the faint alchemy notes etched along the back of the jade slip (Comprehension)",
+          "success": {
+            "text": "Behind the farewell lies {other}'s lifelong craft in preserving herb potency, deepening your own cultivation."
+          },
+          "failure": {
+            "text": "The crack blurs most of the older script, leaving only the path to the herb patch legible."
+          }
+        },
+        {
+          "label": "Seal the herb terrace as a quiet cairn for {other}, light three sticks of incense, and depart",
+          "success": {
+            "text": "Taking not a single blade from the dead, your Dao Heart settles into rare serenity amid silent mountain wind."
+          }
+        }
+      ]
+    },
+    "ev_b6_18": {
+      "title": "Vultures at the Late {other}'s Cave Abode",
+      "text": "Before {other}'s funeral incense burns down, sharp shouting breaks out at their old cave abode near {place}: two creditors and self-proclaimed kinsmen are prying at the entry ward to strip the dead cultivator's artifacts and stones. Seeing a Core Formation True Person who knew {other} approach, the crowd freezes.",
+      "log": "{root} intervened as scavengers quarreled over the late {other}'s abode.",
+      "choices": [
+        {
+          "label": "Audit the estate fairly, settle verified debts, and reserve the rest for {other}'s heir (Presence)",
+          "success": {
+            "text": "None dare dispute a Core Formation arbiter; {other}'s grateful disciple presses a fine material into your hands."
+          },
+          "failure": {
+            "text": "The creditors retreat muttering once paid their principal, leaving thin resentment behind."
+          }
+        },
+        {
+          "label": "Sweep your sleeve to scatter the vultures and seal the abode with your own mark",
+          "success": {
+            "text": "Core Formation pressure scatters the crowd; inside the quiet chamber sits an unopened bottle of pills {other} never lived to use."
+          }
+        },
+        {
+          "label": "Claim the choicest stash as an executor's fee and leave the scraps to the crowd",
+          "success": {
+            "text": "You pocket a heavy pouch of Spirit Stones, trailed by hushed contempt along the mountain path."
+          }
+        }
+      ]
+    },
+    "ev_b6_19": {
+      "title": "A Cup for {other} Across the Turning Centuries",
+      "text": "Word of {other}'s death reaches you just as you step out of long meditation at {place}. At Nascent Soul, a five-hundred-year lifespan suddenly feels starkly cold: familiar faces turn to dust one by one, leaving only pine-wind to remind you that longevity is a road that grows emptier with every century.",
+      "log": "{root} poured a cup for the late {other}, reflecting on the quiet toll of long years.",
+      "choices": [
+        {
+          "label": "Pour the wine onto the pine roots and meditate on impermanence to temper your Dao Heart (Dao Heart)",
+          "success": {
+            "text": "Grief distills from bitterness into lucid stillness, unveiling a faint glimpse of the Way of Passing Years."
+          },
+          "failure": {
+            "text": "Old memories weigh on you through the night, yet never curdle into a Heart Demon."
+          }
+        },
+        {
+          "label": "Carve a modest stone marker bearing {other}'s name beside your cliff-terrace",
+          "success": {
+            "text": "Your finger-qi carves three inches into granite; keeping one small mark for an old acquaintance eases the silence."
+          }
+        },
+        {
+          "label": "Shut the chamber doors and drive deeper into cultivation—only a higher realm escapes the dust",
+          "success": {
+            "text": "Urgency against time drives your Nascent Soul harder, yielding swift progress at the price of inner tension."
+          }
+        }
+      ]
+    },
+    "ev_b6_20": {
+      "title": "Heart-Demon Echo From {other}'s Passing",
+      "text": "The night news of {other}'s death arrives, a silent silhouette rises inside the mist of your sea of consciousness—not weeping, merely asking about an old crossroads between you. For a Nascent Soul cultivator, one unclosed karmic knot can fester into a fatal Heart Demon during the next tribulation.",
+      "log": "{root} faced a karmic Heart-Demon echo stirred by {other}'s passing.",
+      "choices": [
+        {
+          "label": "Meet the phantom's gaze and acknowledge every right and wrong without flinching (Dao Heart)",
+          "success": {
+            "text": "The silhouette nods once and dissolves into silver mist; a deep karmic knot unravels at the root."
+          },
+          "failure": {
+            "text": "The phantom laughs softly and sinks deeper into your mind, leaving a cold chill behind."
+          }
+        },
+        {
+          "label": "Burn the phantom down with Nascent Soul true fire, severing karma by force (Soul Strength)",
+          "success": {
+            "text": "Azure fire consumes the lingering echo in a single breath; your sea of consciousness clears to a razor edge."
+          },
+          "failure": {
+            "text": "Your own spirit-fire recoils briefly, jarring your Vitality before the echo fades."
+          }
+        },
+        {
+          "label": "Light Soul-Settling Incense and dispatch a quiet funerary offering to {other}'s kin",
+          "success": {
+            "text": "Late though the offering is, it closes the debt cleanly; gentle incense calms your Dao Source."
+          }
+        }
+      ]
+    },
+    "ev_b6_21": {
+      "title": "One Lantern Extinguished Beneath a Thousand-Year Sky",
+      "text": "Standing on the high terrace of {place}, you feel a familiar thread of qi snap a thousand miles away—{other}'s span has run out. At Deity Transformation, those who still remember your unadorned name from youth can be counted on one hand.",
+      "log": "{root} sensed the late {other}'s life-thread snap a thousand miles away, feeling the solitude of Deity Transformation.",
+      "choices": [
+        {
+          "label": "Send a gentle wind across a thousand miles to bloom wildflowers around {other}'s grave",
+          "success": {
+            "text": "A single Deity Transformation thought brings unseasonable spring to distant dust; your Dao Heart stays warm yet unchained."
+          }
+        },
+        {
+          "label": "Quietly contemplate the cycle of birth and fading along that vanishing qi-thread (Comprehension)",
+          "success": {
+            "text": "In the instant a mortal span closes, you glimpse the fine seam where life turns back to stillness."
+          },
+          "failure": {
+            "text": "Your contemplation drifts quietly away, leaving only a faint, clean ache."
+          }
+        },
+        {
+          "label": "Inscribe one brief line for {other} in your private jade journal and look back to the high clouds",
+          "success": {
+            "text": "Refusing to let sorrow anchor your stride, you sleeve the jade slip and resume your path."
+          }
+        }
+      ]
+    },
+    "ev_b6_22": {
+      "title": "Reading {other}'s Final Trace With Primordial Spirit",
+      "text": "Across mountains and rivers, your Deity Transformation spirit catches a fragile shred of Dao-intent left behind in {other}'s final moment—half regret over an unfinished art, half farewell to the younger generation left behind on Thiên Nguyên.",
+      "log": "{root} sensed the final Dao-trace left behind by the late {other}.",
+      "choices": [
+        {
+          "label": "Stitch the broken Dao-trace together to complete their unfinished insight (Soul Strength)",
+          "success": {
+            "text": "{other}'s remnant flares once in your consciousness before fading in peace, leaving behind a true spark of comprehension."
+          },
+          "failure": {
+            "text": "The trace is too fragile and disperses at your touch, leaving only quiet hush."
+          }
+        },
+        {
+          "label": "Carry {other}'s last message into the dream of their surviving disciple",
+          "success": {
+            "text": "A lucid dream a thousand miles away closes a master-disciple bond in peace; your Dao Heart feels whole."
+          }
+        }
+      ]
+    },
+    "ev_b6_23": {
+      "title": "New Office: Arbitrating a Vassal Spirit-Vein Dispute",
+      "text": "Hardly have you taken your new seal in {sect} than the first dossier on your desk reeks of gunpowder: two vassal minor sects both claim a newly exposed spirit vein along their shared ridge, and their disciples have already drawn blades, leaving three badly wounded.",
+      "log": "{root} used newly granted authority in {sect} to arbitrate a vassal spirit-vein dispute.",
+      "choices": [
+        {
+          "label": "Survey the earth-vein yourself, split output by labor, and ban further brawls (Comprehension)",
+          "success": {
+            "text": "Your crisp survey leaves neither vassal room to protest; your name for fair judgment rises across {sect}."
+          },
+          "failure": {
+            "text": "Both houses sign reluctantly under your Core Formation authority, still nursing quiet grudges."
+          }
+        },
+        {
+          "label": "Place the contested vein directly under {sect}'s treasury for three years to end the quarrel",
+          "success": {
+            "text": "Both vassals lose the prize yet dare not defy the writ; {sect}'s treasury swells and grants you a handsome share."
+          }
+        },
+        {
+          "label": "Rule in favor of the wealthier vassal and press the other into taking a token payout",
+          "success": {
+            "text": "Your pouch grows heavier at once, though whispers of partiality linger down the inner cloisters."
+          }
+        }
+      ]
+    },
+    "ev_b6_24": {
+      "title": "A Once-in-a-Century Prodigy Caught Between Two Halls",
+      "text": "During your promotion assembly in {sect}, an eighteen-year-old youth with a spiritual root seen once a century stands quietly in the hall. Both the Sword Hall and the Alchemy Hall clamor to claim the prodigy, and the sect leader smiles, leaving the decision to you as a newly elevated master.",
+      "log": "{root} decided the training path of a once-in-a-century prodigy in {sect}.",
+      "choices": [
+        {
+          "label": "Test and guide the youth for three days, then let them choose the hall fitting their heart",
+          "success": {
+            "text": "The youth grasps your pointers with startling clarity; both rival halls respect your fairness."
+          }
+        },
+        {
+          "label": "Take the prodigy under your own wing as a personal pupil, investing your own stones",
+          "success": {
+            "text": "Explaining fundamentals to a true prodigy unexpectedly illuminates subtle flaws in your own technique."
+          }
+        },
+        {
+          "label": "Yield the prodigy to whichever hall trades access to its high-grade spirit-gathering chamber (Presence)",
+          "success": {
+            "text": "The Alchemy Hall promptly trades chamber privileges and fine pills for your endorsement."
+          },
+          "failure": {
+            "text": "Both halls bristle at the bargaining and settle between themselves, sending only polite tea."
+          }
+        }
+      ]
+    },
+    "ev_b6_25": {
+      "title": "Keys to {sect}'s Sealed Scripture Vault",
+      "text": "Entering {sect}'s inner council at Nascent Soul places a verdigris bronze key in your palm—the key to the sealed Scripture Vault holding not only fragmentary ancient arts, but also secret blood-oaths from sect wars three centuries gone.",
+      "log": "{root} received the key to {sect}'s sealed Scripture Vault upon rising in rank.",
+      "choices": [
+        {
+          "label": "Spend seven days comparing fragmentary ancient manuals against your own cultivation path (Comprehension)",
+          "success": {
+            "text": "Amid brittle pages you uncover a refined qi-turning cadence that harmonizes directly with your Nascent Soul."
+          },
+          "failure": {
+            "text": "Too many passages are worm-eaten, yielding only a handful of useful marginal notes."
+          }
+        },
+        {
+          "label": "Study the three-century-old blood-oath records to grasp {sect}'s true hidden rivalries",
+          "success": {
+            "text": "Buried records strip away surface propaganda, revealing the real chessboard among the Great Sects."
+          }
+        },
+        {
+          "label": "Log the inventory and relock the vault without stirring ancestral vendettas",
+          "success": {
+            "text": "Unmoved by forbidden secrets, your reputation for steady restraint deepens among the elders."
+          }
+        }
+      ]
+    },
+    "ev_b6_26": {
+      "title": "The Thirty-Year Council of {sect}'s Elders",
+      "text": "Taking your seat in {sect}'s elder council for the first time, you witness a sharp three-way deadlock over the next thirty years: traditionalists demand sealing the peaks to nurse the spirit veins, merchant elders push to expand markets, and martial halls demand steeper vassal levies to forge war-gear.",
+      "log": "{root} cast a decisive voice in {sect}'s thirty-year elder council.",
+      "choices": [
+        {
+          "label": "Back spirit-vein conservation and leaner budgets to preserve the sect's long-term roots",
+          "success": {
+            "text": "The sect leader endorses your measured course; pomp shrinks, yet the inner mountain veins breathe deeper."
+          }
+        },
+        {
+          "label": "Expand Immortal Markets and trade routes, feeding profits back into alchemy (Presence)",
+          "success": {
+            "text": "Your balanced pitch wins over doubters; the opening trade season enriches both treasury and your stipend."
+          },
+          "failure": {
+            "text": "Traditionalist pushback trims your charter down to a modest pilot market."
+          }
+        },
+        {
+          "label": "Side with the martial halls, accelerating artifact forging and auditing every steward's strength",
+          "success": {
+            "text": "The martial halls surge with vigor and present a fine artifact to honor your decisive backing."
+          }
+        }
+      ]
+    },
+    "ev_b6_27": {
+      "title": "The Grand Elder's Seal Anchoring {sect}",
+      "text": "On the day you assume supreme rank in {sect} at Deity Transformation, the mountain-guarding grand array chimes three times unbidden across the valley. The Nascent Soul elders salute in unison, beseeching you to impress a Primordial Spirit ward-seal into the guardian stele so the sect stays shielded for centuries even during your long seclusions.",
+      "log": "{root} assumed supreme rank in {sect} and was asked to etch a Deity Transformation guardian seal.",
+      "choices": [
+        {
+          "label": "Imprint a pure strand of Primordial Spirit into the guardian stele (Soul Strength)",
+          "success": {
+            "text": "The stele blazes once before settling into ancient calm; though taxing, all of {sect} reveres you as a living patriarch."
+          },
+          "failure": {
+            "text": "The seal holds at seven-tenths strength—still more than enough to deter any intruder."
+          }
+        },
+        {
+          "label": "Instead of a personal seal, bequeath an improved array diagram so juniors guard their own gate",
+          "success": {
+            "text": "Refining the grand array sharpens your own formation insight while teaching {sect} self-reliance."
+          }
+        },
+        {
+          "label": "Accept the supreme seat while declaring you will intervene only against existential ruin",
+          "success": {
+            "text": "The elders understand a Deity Transformation sovereign's distance; none dare trouble your seclusion with trifles."
+          }
+        }
+      ]
+    },
+    "ev_b6_28": {
+      "title": "Rewriting {sect}'s Thousand-Year Charter",
+      "text": "At the summit of {sect}, the thousand-year stone charter reveals clauses worn brittle by time: bans barring outer disciples from core primers, and spirit-vein shares tilted toward entrenched lineages. One word from a Deity Transformation sovereign like you can either reform the charter or preserve ancestral order.",
+      "log": "{root} decided whether to reform or preserve {sect}'s thousand-year charter.",
+      "choices": [
+        {
+          "label": "Open core teachings to humble-born disciples and break entrenched lineage monopolies (Presence)",
+          "success": {
+            "text": "Old lineage heads bristle in silence; a surge of gifted newcomers breathes fresh life into {sect}."
+          },
+          "failure": {
+            "text": "Steward inertia blunts the reform, letting only half the new statutes take hold at first."
+          }
+        },
+        {
+          "label": "Keep the ancestral charter intact while opening a Guest Elder hall for gifted loose cultivators",
+          "success": {
+            "text": "The deft compromise pleases traditionalists and newcomers alike, drawing seasoned loose cultivators to your banner."
+          }
+        },
+        {
+          "label": "Honor the thousand-year order rather than reshaping the sect to one sovereign's whim",
+          "success": {
+            "text": "Restraint before absolute authority anchors your Dao Heart like bedrock."
+          }
+        }
+      ]
+    },
+    "ev_b6_29": {
+      "title": "Guest-Elder Banquet Welcoming a Core Formation Master to {sect}",
+      "text": "Entering {sect} already at Core Formation spares you the outer-disciple queue. That very afternoon, the external-affairs elder hosts a private tea in the bamboo pavilion, laying out two charters: one for an autonomous Guest Elder with light duties, the other for full hall authority and deeper access.",
+      "log": "{root} joined {sect} with Core Formation honors and negotiated terms at a private banquet.",
+      "choices": [
+        {
+          "label": "Accept full hall duties in exchange for inner-mountain vein and archive access (Presence)",
+          "success": {
+            "text": "Pleased by your commitment, the elder stamps the charter, awarding both entrance stones and standing."
+          },
+          "failure": {
+            "text": "Veteran elders remain cool toward a newcomer, though your full stipend is honored."
+          }
+        },
+        {
+          "label": "Choose a light Guest Elder charter, preserving your seasons for personal cultivation",
+          "success": {
+            "text": "Clear of internal factions, you accept a courteous welcome pill and keep your freedom intact."
+          }
+        },
+        {
+          "label": "Request a three-exchange demonstration with a resident elder to establish respect on day one",
+          "success": {
+            "text": "Three crisp exchanges hush the pavilion; from that day none in {sect} treat you as a mere outsider."
+          },
+          "failure": {
+            "text": "The resident elder uses familiar ground to edge ahead, yet praises your forthright spirit."
+          }
+        }
+      ]
+    },
+    "ev_b6_30": {
+      "title": "Grand Hall Bells Welcome a Nascent Soul Ancestor into the Sect",
+      "text": "A Nascent Soul master entering {sect} reshapes regional power overnight. Three strokes of the grand bell roll across the peaks as the sect leader leads the elders down the stone steps to welcome you—yet amid the bowed silk sleeves, you catch a few wary glances from entrenched veterans guarding their authority.",
+      "log": "{root} entered {sect} at Nascent Soul amid grand ancestral honors.",
+      "choices": [
+        {
+          "label": "Declare on the steps that you seek quiet cultivation and defense of the gate, not daily politics (Presence)",
+          "success": {
+            "text": "Wary eyes relax at once; the relieved sect leader gifts a rare treasure from the inner vault."
+          },
+          "failure": {
+            "text": "Your gracious words ease the air, though cautious elders wait to judge you by deeds."
+          }
+        },
+        {
+          "label": "Firmly request an independent spirit peak and full access to {sect}'s secret manuals",
+          "success": {
+            "text": "Needing a Nascent Soul pillar, {sect} yields to every term and hands over the peak's jade key."
+          }
+        },
+        {
+          "label": "Ask after the younger disciples and gift a batch of pills to the outer courtyard as a welcome",
+          "success": {
+            "text": "Cheers ripple up the mountain steps; you win swift devotion from outer novices to hall masters."
+          }
+        }
+      ]
+    },
+    "ev_b6_31": {
+      "title": "A Deity Transformation Sect Patron Shakes the Four Directions",
+      "text": "Within a single day of your name entering {sect}'s registry at Deity Transformation, three neighboring sects hurry envoys with gifts and pull back their border patrols. Inside the hushed main hall, {sect}'s leader lifts the ancestral seal with both hands, asking which sovereign peak you choose for your Dao terrace.",
+      "log": "{root} affiliated with {sect} at Deity Transformation, shifting neighboring sects' posture overnight.",
+      "choices": [
+        {
+          "label": "Choose a quiet outer peak and bestow a single Dao-discourse upon the assembled elders",
+          "success": {
+            "text": "Your brief discourse sparks breakthroughs among several listening Core Formation elders; your prestige peaks."
+          }
+        },
+        {
+          "label": "Task {sect}'s entire network with locating rare apex treasures across the continent",
+          "success": {
+            "text": "Hundreds of stewards fan out across the continent; before long an apex treasure is laid upon your desk."
+          }
+        }
+      ]
+    },
+    "ev_b6_32": {
+      "title": "Blood-Oath Trial Inside Demonic Sect {sect}",
+      "text": "The Demonic Path holds no gentle initiation. On your first night in {sect} at Core Formation, blood-hall elder {npc} tosses a cup of venom-steeped wine and a short dagger before your feet: \"Whoever crosses this threshold is either strong enough to make me sheathe my steel, or ruthless enough to drain that cup without blinking.\"",
+      "log": "{root} faced a ruthless initiation test upon joining demonic sect {sect}.",
+      "choices": [
+        {
+          "label": "Drain the poisoned wine and force the venom out as dark vapor through your palm (Physique)",
+          "success": {
+            "text": "{npc} bursts into rough laughter, tossing you an inner-hall token alongside a vial of Blood-Slaughter Pills."
+          },
+          "failure": {
+            "text": "Residual poison scorches your meridians, yet your unflinching stare still wins grudging respect."
+          }
+        },
+        {
+          "label": "Kick the dagger back and duel {npc} outright to set your own standing",
+          "success": {
+            "text": "A demonic sect respects only force; besting {npc} on day one secures immediate dominance."
+          },
+          "failure": {
+            "text": "You take deep cuts in a brutal exchange; {npc} snorts and concedes your right to remain."
+          }
+        },
+        {
+          "label": "Tip the cup aside and remind {npc} that an intact Core Formation ally profits the hall more (Presence)",
+          "success": {
+            "text": "{npc} narrows his eyes with a cold smirk and sheathes the blade: \"Sharp—the demonic road needs calculators too.\""
+          },
+          "failure": {
+            "text": "{npc} sneers at your caution, making your first seasons in the hall prickly."
+          }
+        }
+      ]
+    },
+    "ev_b6_33": {
+      "title": "Returning the Seal Under the Stone Arch",
+      "text": "A Core Formation cultivator cannot simply walk down the mountain unremarked. Beneath the stone arch at {place}, two enforcement elders have set an incense table and a Dao-oath scroll requiring you to swear never to divulge the sect's inner arrays or spirit-vein charts to outsiders.",
+      "log": "{root} returned old seals and settled secrecy oaths upon leaving a sect at {place}.",
+      "choices": [
+        {
+          "label": "Swear the secrecy oath cleanly and salute the mountain gate in farewell",
+          "success": {
+            "text": "Both enforcement elders return a deep salute; a clean parting leaves not a shred of malice behind."
+          }
+        },
+        {
+          "label": "Return every token yet refuse any oath that binds your Dao Heart (Dao Heart)",
+          "success": {
+            "text": "Your resolute bearing deters coercion; taking back the tokens, they step aside in quiet tension."
+          },
+          "failure": {
+            "text": "Sharp words flare into a brief skirmish before you stride past the stone arch."
+          }
+        },
+        {
+          "label": "Leave a generous pouch of Spirit Stones to settle every past debt of mentorship",
+          "success": {
+            "text": "Debts paid to the last grain of spirit jade, your steps down the mountain feel wholly free."
+          }
+        }
+      ]
+    },
+    "ev_b6_34": {
+      "title": "Three Miles of Kneeling Disciples as an Ancestor Departs",
+      "text": "Word of a Nascent Soul ancestor leaving the sect travels ahead of the dawn bell. Along three miles of pine road out of {place}, hundreds of former disciples kneel quietly beside the stones; two pupils you once mentored step forward begging to renounce the sect and follow you into the wider world.",
+      "log": "{root} departed a sect along three miles of kneeling disciples at {place}.",
+      "choices": [
+        {
+          "label": "Urge them to remain and steady their old sect, leaving behind a jade slip of your insights",
+          "success": {
+            "text": "The pupils bow in tears; your magnanimity becomes a tale retold across generations."
+          }
+        },
+        {
+          "label": "Lift them up with a modest gift of Spirit Stones, promising to meet again if fate wills",
+          "success": {
+            "text": "Master-pupil affection closes warmly without humiliating the sect you leave behind."
+          }
+        },
+        {
+          "label": "Veil your aura and vanish into the clouds as a streak of flight-light without looking back",
+          "success": {
+            "text": "Severing attachment in a single breath, high-altitude wind clears every lingering tie."
+          }
+        }
+      ]
+    },
+    "ev_b6_35": {
+      "title": "A Rival House Intercepts the Newly Unbound Ancestor",
+      "text": "Scarcely a day past {place} after leaving your former sect, a spirit-carriage halts beside a pass-side teahouse. An envoy of a rival power steps out smiling, offering a heavy treasure box and a generous charter: merely whisper a few weaknesses of your old mountain gate, and their vaults stand open.",
+      "log": "{root} was intercepted by a rival envoy seeking secrets of your former sect.",
+      "choices": [
+        {
+          "label": "Push the treasure box aside and warn them never to confuse departure with betrayal (Dao Heart)",
+          "success": {
+            "text": "Nascent Soul pressure sends the envoy retreating in cold sweat; your integrity leaves your Dao Heart spotless."
+          },
+          "failure": {
+            "text": "The envoy withdraws with a thin smirk yet dares not press a step further."
+          }
+        },
+        {
+          "label": "Feed a clever mix of harmless rumors and decoys to pocket the advance gift and vanish (Presence)",
+          "success": {
+            "text": "The envoy gladly pays out a heavy purse, unaware they just bought an empty mirage."
+          },
+          "failure": {
+            "text": "The seasoned envoy spots the hollow bait and snaps the box shut."
+          }
+        },
+        {
+          "label": "Trade genuine intelligence on your former sect's outer routes for a rare treasure",
+          "success": {
+            "text": "You claim a prized treasure, fully aware a bitter blood-feud has just been carved in stone."
+          }
+        }
+      ]
+    },
+    "ev_b6_36": {
+      "title": "When a Deity Transformation Sovereign Withdraws, the Mountain Mist Thins",
+      "text": "On the day you withdraw your name from your former sect at {place}, the spirit-clouds that gathered around the peak for years visibly thin. The silver-haired sect leader stands quietly on the steps—daring not detain a Deity Transformation sovereign, asking only that you leave one stroke of sword-intent on the cliff face as solace for younger generations.",
+      "log": "{root} withdrew Deity Transformation presence from a former sect at {place}.",
+      "choices": [
+        {
+          "label": "Draw one finger-stroke across the ancient cliff, leaving a warm trace of Dao-rhythm before departing",
+          "success": {
+            "text": "The mark sinks deep into granite, offering insight for centuries to come; you leave with zero debt."
+          }
+        },
+        {
+          "label": "Gather back every trace of your aura, returning the mountain to its own unadorned fate",
+          "success": {
+            "text": "Your Primordial Spirit returns intact without shedding a spark; the road ahead lies boundless."
+          }
+        }
+      ]
+    },
+    "ev_b6_37": {
+      "title": "Sealing a Decaying Spirit Vein in the Valley",
+      "text": "At the turn of the season, sulfur-heavy gray mist seeps from the valley floor near {place}: a mid-grade spirit vein over-mined for decades is fracturing, threatening to poison every herb terrace downstream. Helpless Foundation Establishment cultivators look to a Core Formation master for intervention.",
+      "log": "{root} confronted a fracturing spirit vein leaking miasma near {place}.",
+      "choices": [
+        {
+          "label": "Channel Core-Fire for two days and nights to weld the earth-vein fracture (Physique)",
+          "success": {
+            "text": "The fault seals with a deep rumble; rebounding pure qi condenses into an Earth-Vein Spirit Heart at your feet."
+          },
+          "failure": {
+            "text": "Miasma backlash bruises your Vitality, though the fracture stops widening."
+          }
+        },
+        {
+          "label": "Rig a siphon array to harvest the escaping essence before letting the vein collapse",
+          "success": {
+            "text": "You drink the vein's final surge for swift cultivation gains, leaving the valley barren for years."
+          }
+        },
+        {
+          "label": "Fund stabilizing ores and direct local cultivators to patch the vein themselves",
+          "success": {
+            "text": "The terraces remain green, and local cultivators praise your steadiness all season."
+          }
+        }
+      ]
+    },
+    "ev_b6_38": {
+      "title": "Whispered Auction for a Genuine Lifespan Pill",
+      "text": "An unsigned agarwood card slips beneath your door at {place}: on the full moon, a closed exchange will offer one intact Lifespan Pill (Diên Thọ Đan). Everyone knows two graying Core Formation patriarchs near the end of their span are liquidating their clans—and sharpening blades—for twenty more years to glimpse Nascent Soul.",
+      "log": "{root} received word of a covert exchange for a Lifespan Pill at {place}.",
+      "choices": [
+        {
+          "label": "Outbid the room outright and secure the Lifespan Pill for your own long road",
+          "success": {
+            "text": "None dare outbid a Nascent Soul ancestor; you pocket the Lifespan Pill beneath two aging patriarchs' hollow stares."
+          }
+        },
+        {
+          "label": "Preside as guarantor of the exchange, earning rare materials while preventing a bloodbath (Presence)",
+          "success": {
+            "text": "Under your Nascent Soul gaze, the exchange closes without bloodshed; the host presents a lavish guarantor's fee."
+          },
+          "failure": {
+            "text": "One buyer tries a concealed poison needle you catch in time; the gathering scatters in cold tension."
+          }
+        },
+        {
+          "label": "Inspect the pill's luster for hidden toxicity and slip away before the storm breaks (Comprehension)",
+          "success": {
+            "text": "You spot the telltale haze of rushed blood-herb alchemy, dodging a costly snare while sharpening your eye."
+          },
+          "failure": {
+            "text": "Unable to verify the pill in dim lantern-light, you withdraw with your purse intact."
+          }
+        }
+      ]
+    },
+    "ev_b6_39": {
+      "title": "Two Minor Sects Bring Bloodied Boundary Stones to Your Door",
+      "text": "Outside your abode at {place}, two Core Formation minor-sect masters kneel beside sword-scarred boundary stones. Their dispute over a spirit-ore seam has bled for eight years; both know only a Nascent Soul ancestor's word can halt a winter bloodbath.",
+      "log": "{root} mediated an eight-year boundary feud brought to your door at {place}.",
+      "choices": [
+        {
+          "label": "Reset the stones by ancient vein-records and require mutual disciple exchanges to guarantee peace (Comprehension)",
+          "success": {
+            "text": "Your sharp settlement leaves neither side room for war; both houses deliver prime ore in gratitude."
+          },
+          "failure": {
+            "text": "Both sects accept a three-year truce, though bitter glares linger."
+          }
+        },
+        {
+          "label": "Offer to buy out the contested ridge at fair value, uprooting the cause of the feud",
+          "success": {
+            "text": "Both houses accept your payout with honor intact, while you acquire the choicest vein deposits."
+          }
+        },
+        {
+          "label": "Decline worldly arbitration and tell them to settle their own karma by cultivator law",
+          "success": {
+            "text": "The two masters withdraw in silence, leaving your secluded stillness unbroken."
+          }
+        }
+      ]
+    },
+    "ev_b6_40": {
+      "title": "Deep Earth-Vein Rift: Mend the Land or Drink Its Essence",
+      "text": "Your Deity Transformation spirit trembles to a deep crack three hundred yards beneath {place}. A primordial earth-vein is leaking raw essence through subterranean stone: mending it will enrich the region for three centuries, while siphoning its core will vault your own cultivation forward.",
+      "log": "{root} sensed a primordial earth-vein rift beneath {place} and chose its fate.",
+      "choices": [
+        {
+          "label": "Weave a Primordial Spirit mending-seal to stitch the deep vein for future generations (Soul Strength)",
+          "success": {
+            "text": "The earth settles like a relieved breath across the mountains; heaven answers with a rare Dao glimpse."
+          },
+          "failure": {
+            "text": "The effort drains your Vitality, yet the deep fault closes safely at last."
+          }
+        },
+        {
+          "label": "Lay a gathering array and draw the primordial surge directly into your own Dao Source",
+          "success": {
+            "text": "Primeval essence floods your Primordial Spirit, while the ridge above withers along a pale scar."
+          }
+        },
+        {
+          "label": "Split the current cleanly: claim one condensed core and guide the rest back into the main vein",
+          "success": {
+            "text": "A Heaven-Wrought Dao Crystal condenses in your palm without wounding the land's roots."
+          }
+        }
+      ]
+    },
+    "ev_b6_41": {
+      "title": "A Tattered Youth Kneeling Three Days in Frost Outside Your Gate",
+      "text": "On New Year's frost at {place}, opening your gate reveals a thin-clad youth who has knelt three days in the snow, breath shallow yet eyes clear as cold iron—an impure spiritual root paired with an unyielding Dao Heart. Bowing once, the youth speaks: \"I beg no pills, Core Formation senior—only one honest answer on whether a mixed-root mortal deserves the immortal road.\"",
+      "log": "{root} met a mixed-root youth kneeling three days in frost seeking a New Year's word of guidance.",
+      "choices": [
+        {
+          "label": "Invite them in for ginger tea, speak candidly of the road's cruelty, and gift a basic primer",
+          "success": {
+            "text": "The youth memorizes every word before descending with steady eyes; watching them go reminds you of your own first step."
+          }
+        },
+        {
+          "label": "Test their resolve with Core Formation pressure—if they endure three breaths, gift a Marrow-Cleansing Pill",
+          "success": {
+            "text": "Biting a bleeding lip, the youth stays upright; pleased, you bestow the pill and feel your own Dao Heart sharpen."
+          }
+        },
+        {
+          "label": "Tell the stark truth that the immortal road devours the weak, and urge a peaceful mortal life",
+          "success": {
+            "text": "The youth stands silent a long while, then bows in thanks for your candor before turning back toward the valley."
+          }
+        }
+      ]
+    },
+    "ev_b6_42": {
+      "title": "New Year's Frost Reflecting Rivals Left Behind",
+      "text": "On a hushed New Year's dawn at {place}, frost across the stone basin calls back the faces of rivals who contested you across the past century—some now dry bone, some trapped forever in Core Formation, some nursing silent hatred in hiding. No climb to Nascent Soul is free of the fallen.",
+      "log": "{root} confronted memories of a century's rivals during New Year's stillness at {place}.",
+      "choices": [
+        {
+          "label": "Accept the harsh law of cultivation without guilt, forging old strife into iron Dao Heart (Dao Heart)",
+          "success": {
+            "text": "The basin stills without a ripple; hidden Heart-Demon shadows dissolve with the morning frost."
+          },
+          "failure": {
+            "text": "A few old faces linger in memory, weighing lightly on the opening morning of the year."
+          }
+        },
+        {
+          "label": "Revisit every dangerous strike those old rivals used and refine counters against them (Comprehension)",
+          "success": {
+            "text": "Seen from Nascent Soul height, old life-or-death bouts reveal fresh tactical truths."
+          },
+          "failure": {
+            "text": "You glean only minor refinements to your qi-cadence."
+          }
+        },
+        {
+          "label": "Float three paper lanterns down the New Year's stream to close old grudges in quiet grace",
+          "success": {
+            "text": "Small flames drift away through white mist, leaving your spirit light for the year ahead."
+          }
+        }
+      ]
+    },
+    "ev_b6_43": {
+      "title": "Deity Transformation New Year: Where the Continent's Fortune Tilts",
+      "text": "Another year turns across Thiên Nguyên Continent. From the height of Deity Transformation at {place}, you watch the rise and ebb of the Seven Great Sects, minor houses flaring like lantern sparks, and spiritual qi thinning century by century. On this hundred-year board, will you steady the age or step off the board entirely?",
+      "log": "{root} surveyed the continent's shifting fortune on New Year's dawn from {place} at Deity Transformation.",
+      "choices": [
+        {
+          "label": "Dispatch a calm admonition urging nearby sects to curb reckless spirit-vein mining",
+          "success": {
+            "text": "A Deity Transformation sovereign's word weighs like a mountain; nearby halls bank their furnaces and the land steadies."
+          }
+        },
+        {
+          "label": "Study the thousand-year rhythm of rise and decay to sharpen your path toward ascension (Comprehension)",
+          "success": {
+            "text": "Within time's endless current, you seize another truth about the bounds of the lower realm."
+          },
+          "failure": {
+            "text": "Heaven's pattern stays veiled behind deep clouds, yet leaves your mind wide and clear."
+          }
+        },
+        {
+          "label": "Draw back your Primordial Spirit and let the world turn by its own karma",
+          "success": {
+            "text": "Effortless and detached, your Primordial Spirit rests in spring wind without clinging."
+          }
+        }
+      ]
+    },
+    "ev_b6_44": {
+      "title": "Closed-Door Barter Among Three Nascent Soul Elders at {place}",
+      "text": "The moment your Nascent Soul aura crosses {place}, a fine voice-transmission talisman floats to your sleeve: three anonymous elders are holding a closed barter tea in an upper timber loft—where ordinary Spirit Stones are refused and only ancient ores, tribulation notes, and peer-grade treasures change hands.",
+      "log": "{root} attended a closed Nascent Soul barter tea at {place}.",
+      "choices": [
+        {
+          "label": "Trade hard-won tribulation notes and spirit stones for a rare soul-nurturing treasure (Presence)",
+          "success": {
+            "text": "Impressed by your tribulation notes, the elders gladly trade a sealed box of Clear-Void Dust-Cleansing Pills."
+          },
+          "failure": {
+            "text": "The shrewd elders hold firm, yielding only modest aged herbs for your stake."
+          }
+        },
+        {
+          "label": "Listen to the elders compare Secret Domain omens and offer one sharp observation (Comprehension)",
+          "success": {
+            "text": "Your pointed observation wins a gray-robed elder's respect, earning the bearings of a hidden site."
+          },
+          "failure": {
+            "text": "The tea ends in guarded pleasantries, though you still gather useful regional rumors."
+          }
+        },
+        {
+          "label": "Drink one cup of cool tea and take your leave without showing a single card",
+          "success": {
+            "text": "Keeping one's hand hidden among peers is the oldest wisdom; you descend the stairs unburdened."
+          }
+        }
+      ]
+    },
+    "ev_b6_45": {
+      "title": "Nine Ward-Bells Chime Unbidden at a Deity Transformation Arrival",
+      "text": "Even with your aura folded tight as you reach {place}, the nine ward-bells atop the watchtower hum softly in heaven-and-earth resonance. Moments later, the garrison elder hurries outside the gate bareheaded in solemn salute, asking how the settlement may serve a visiting Deity Transformation sovereign.",
+      "log": "Ward-bells at {place} rang unbidden upon {root}'s Deity Transformation arrival.",
+      "choices": [
+        {
+          "label": "Wave off the ceremony so daily life continues, leaving a quick charm to steady the town's ward",
+          "success": {
+            "text": "The town breathes easy in quiet awe; the garrison elder presents a box of aged herbs in thanks."
+          }
+        },
+        {
+          "label": "Inquire directly about regional anomalies, ruins, and shifting faction strength (Soul Strength)",
+          "success": {
+            "text": "Daring to hide nothing, the elder brings out sealed scouts' notes on a newly exposed hidden ground."
+          },
+          "failure": {
+            "text": "The district holds no major secret—only routine guild whispers."
+          }
+        },
+        {
+          "label": "Accept a modest welcoming offering and slip quietly into the market alleys",
+          "success": {
+            "text": "You accept a modest gift and melt back into the lanes like an ordinary traveler."
+          }
+        }
+      ]
+    },
+    "ev_b6_46": {
+      "title": "Before Tribulation Smoke Clears, an Alchemy Elder Begs for Thunder-Earth",
+      "text": "Blue smoke still curls from the thunder-crater around {place}. Stepping from behind the rocks, a Core Formation alchemist with sleeves singed from watching at a distance bows deeply: \"Congratulations on clearing the tribulation! Might I trade for a handful of lightning-steeped earth from your crater as a furnace catalyst?\"",
+      "log": "{root} was approached by an alchemist seeking thunder-steeped earth right after clearing tribulation at {place}.",
+      "choices": [
+        {
+          "label": "Trade a scoop of thunder-earth for pills that steady your post-tribulation Vitality (Presence)",
+          "success": {
+            "text": "Delighted, the alchemist hands over fine Origin-Condensing Pills and promises future furnace favors."
+          },
+          "failure": {
+            "text": "The alchemist carries only modest stones, yet pays a fair rate."
+          }
+        },
+        {
+          "label": "Use your own spiritual sense to extract the Heaven-Thunder Marrow at the crater's heart (Comprehension)",
+          "success": {
+            "text": "Before the alchemist's envious gaze, you condense a rare drop of pure Heaven-Thunder Marrow."
+          },
+          "failure": {
+            "text": "The thunder-charge dissipates too swiftly, leaving only storm-tempered ore."
+          }
+        },
+        {
+          "label": "Generously gift a handful of thunder-earth outright and sit down to mend your breath",
+          "success": {
+            "text": "The alchemist bows in warm gratitude while your calm breathing clears the lingering thunder-shock."
+          }
+        }
+      ]
+    },
+    "ev_b6_47": {
+      "title": "After Nascent Soul Tribulation: Watching Predators Retreat in Silence",
+      "text": "As the final tribulation bolt dies over {place}, parting storm-clouds bare cold stars. When you open your eyes and sweep your spiritual sense across eight directions, two black-robed figures and a high-tier spirit beast lurking thirty miles out to scavenge a crippled survivor stiffen—realizing your aura is not broken, but sharper than before.",
+      "log": "{root} swept spiritual sense over lurking predators after clearing tribulation at {place}.",
+      "choices": [
+        {
+          "label": "Lock onto one black-robed vulture and pursue them to claim their pouch as a warning",
+          "success": {
+            "text": "Your swift strike forces the lurker to drop their spoils and flee; word of your intact might warns off the whole region."
+          },
+          "failure": {
+            "text": "The lurker burns a blood-escape talisman into the rain, costing you extra Vitality for the chase."
+          }
+        },
+        {
+          "label": "Send a single cold hum straight into all three minds, driving them off without lifting a hand (Soul Strength)",
+          "success": {
+            "text": "All three presences scatter into the night at once; you conserve your strength to drink the post-tribulation spirit rain."
+          },
+          "failure": {
+            "text": "They retreat, yet fling back a petty hex that ruffles your aura before vanishing."
+          }
+        },
+        {
+          "label": "Ignore the jackals and sit in stillness to absorb the pure heaven-and-earth qi after the storm",
+          "success": {
+            "text": "Your unhurried calm alone keeps them at bay while your newly tempered realm settles deep."
+          }
+        }
+      ]
+    },
+    "ev_b6_48": {
+      "title": "Advancing in Deity Transformation: Upper-Realm Wind Brushes the Spirit",
+      "text": "Every minor step inside Deity Transformation at {place} makes Thiên Nguyên's sky feel narrower. As your true essence climbs another rung, an unearthly chill brushes your Primordial Spirit—carrying both the crushing weight of the realm barrier and a distant summons from the upper realm.",
+      "log": "{root} advanced a stage within Deity Transformation at {place}, sensing wind from the realm barrier.",
+      "choices": [
+        {
+          "label": "Press your Primordial Spirit deliberately into that barrier-wind to gauge heaven's weight (Soul Strength)",
+          "success": {
+            "text": "Knife-cold pressure slices across your consciousness, repaid with priceless clarity on the road to ascension."
+          },
+          "failure": {
+            "text": "The barrier's weight rebounds hard, shaking your Primordial Spirit until you pull back."
+          }
+        },
+        {
+          "label": "Commit the wind's cadence to memory and reinforce your lower-realm foundation first",
+          "success": {
+            "text": "Unhurried before the void, your Dao Heart deepens into calm purity."
+          }
+        },
+        {
+          "label": "Borrow that pressure to purge lingering impurities and old pill toxicity from your frame",
+          "success": {
+            "text": "Your complexion clears like freshly polished jade, meridians scrubbed clean of old pill toxicity."
+          }
+        }
+      ]
     }
   }
 }

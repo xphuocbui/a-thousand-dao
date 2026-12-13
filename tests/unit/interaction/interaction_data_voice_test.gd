@@ -256,7 +256,7 @@ func test_voice_distinguishes_tones_and_relation_ties() -> void:
 	assert_eq(str(f_master.self), "vi sư", "master calls self vi sư")
 
 	var f_dl: Dictionary = DialogueVoice.address_forms(gd, db, partner_npc, player, "close", "gentle", "peer")
-	assert_eq(str(f_dl.you), "đạo lữ", "dao_lu addresses partner as đạo lữ")
+	assert_eq(str(f_dl.you), "phu quân", "female dao_lu addresses male partner as phu quân (never literal 'đạo lữ')")
 
 	var f_kn: Dictionary = DialogueVoice.address_forms(gd, db, sib_npc, player, "friendly", "wild", "peer")
 	assert_eq(str(f_kn.you), "hiền đệ", "older sworn brother addresses male player as hiền đệ")

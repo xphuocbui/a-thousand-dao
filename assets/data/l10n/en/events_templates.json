@@ -24,9 +24,9 @@
           }
         },
         {
-          "label": "Walk away",
+          "label": "Buy the elder hot tea and ask how mountain herbs draw qi",
           "success": {
-            "text": "You shake your head and move on."
+            "text": "You pass on the weathered root but pay for hot tea; warmed by the courtesy, {npc} shares a seasoned herb-gatherer's breathing tip that subtly sharpens your circulation."
           }
         }
       ]
@@ -111,9 +111,12 @@
           }
         },
         {
-          "label": "Record the location and depart",
+          "label": "Decode the outer ward seams from afar, then withdraw (Insight)",
           "success": {
-            "text": "You etch the coordinates onto a jade slip for another day."
+            "text": "Keeping clear of the crumbling gate, you read the seniors' prohibition arcs cleanly before withdrawing—gaining sharp cultivation insight without a scratch."
+          },
+          "failure": {
+            "text": "A hidden counter-ward snaps back as your gaze hooks a blind node, bruising your vitality as you pull away empty-handed."
           }
         }
       ]
@@ -324,9 +327,9 @@
           }
         },
         {
-          "label": "Mark the spot and leave",
+          "label": "Breathe the fruit's drifting fragrance downwind, then retreat",
           "success": {
-            "text": "You depart in silence; perhaps fate has not yet aligned."
+            "text": "Unwilling to wake {npc}, you linger downwind to drink the tree's sweet spirit mist before slipping away; your cultivation stirs, though the taste of an unclaimed treasure gnaws at your mind."
           }
         }
       ]
@@ -751,9 +754,9 @@
           }
         },
         {
-          "label": "Quietly withdraw and let the Dao rhythm fade on the mountain wind",
+          "label": "Seal the resonance into your channels without opening a Way",
           "success": {
-            "text": "You close your eyes, draw a steady breath, and continue onward with an unhurried heart."
+            "text": "Rather than reaching for a new Great Way, you compress the surging heaven-earth cadence directly into your channels; the pressure bruises your vitality yet leaves dense cultivation behind."
           }
         }
       ]
@@ -999,9 +1002,9 @@
           }
         },
         {
-          "label": "Bow respectfully to the predecessors and walk on",
+          "label": "Strike the chime once yourself to test its echo before moving on",
           "success": {
-            "text": "The note fades behind you, leaving an unhurried stillness in its wake."
+            "text": "The answering note vibrates cleanly through your ribs, giving a crisp nudge to your cultivation, though disturbing the empty courtyard's silence leaves a brief uneasy echo."
           }
         }
       ]
@@ -1123,9 +1126,12 @@
           }
         },
         {
-          "label": "Disperse the excess outward and wait for stillness",
+          "label": "Vent the countercurrent through your palms cleanly (Dao Heart)",
           "success": {
-            "text": "Better to shed a little true qi than let a countercurrent scar your Dao Source."
+            "text": "Unshaken nerve lets you bleed both clashing eddies out through your palms in twin white plumes, leaving your Dao Source spotless and steadier."
+          },
+          "failure": {
+            "text": "The sudden recoil jolts your palms raw and aches through your channels, yet your core settles safely once the mist clears."
           }
         }
       ]
@@ -1151,9 +1157,9 @@
           }
         },
         {
-          "label": "Bow in thanks and leave the stone chamber untouched",
+          "label": "Kneel on bare stone beside the cushion for one slow breath",
           "success": {
-            "text": "You step quietly back out, steadied by the silent trace of one who walked the path before you."
+            "text": "Keeping clear of the fragile weave, you sit on cold bare flagstone to share the chamber's residual warmth—chilling your knees slightly while gleaning a gentle cultivation pulse."
           }
         }
       ]
@@ -1179,9 +1185,9 @@
           }
         },
         {
-          "label": "Observe from a safe step and leave the scorched grove",
+          "label": "Pry fused spirit-ore from the charred roots and leave",
           "success": {
-            "text": "Lightning qi is no toy; you note the landmark and move on intact."
+            "text": "A stray spark numbs your palm as you pry a lightning-fused chunk of spirit-ore from the scorched roots—costing a touch of vitality while the brief jolt stirs your cultivation."
           }
         }
       ]
@@ -1238,9 +1244,12 @@
           }
         },
         {
-          "label": "Seal your aura and leave the unstable fissure behind",
+          "label": "Brace against one earth tremor before leaving (Constitution)",
           "success": {
-            "text": "Broken ground rewards no loitering; you step clear before the next tremor rolls up."
+            "text": "Your frame absorbs the deep subterranean rumble cleanly, using its heavy cadence to tighten your qi flow and advance your cultivation."
+          },
+          "failure": {
+            "text": "The subterranean shock hits harder than expected, rattling your ribs and bruising your vitality before you step clear."
           }
         }
       ]
@@ -1300,9 +1309,9 @@
           }
         },
         {
-          "label": "Bow in apology and step back from the threshold",
+          "label": "Leave a stone lamp-offering and ask {npc} the hall's rite",
           "success": {
-            "text": "{npc} sheaths the blade and the green plinth lamps sink back into shadow."
+            "text": "{npc} lowers the blade a finger's width at the respectful offering, sharing a brief word on the ancient hall's sword-breath before you withdraw."
           }
         }
       ]
@@ -1331,9 +1340,12 @@
           }
         },
         {
-          "label": "Keep out of the affair and skirt around the shrine",
+          "label": "Hide to study {npc}'s craft, then slip away (Spirit Soul)",
           "success": {
-            "text": "You veil your aura and follow the back path, avoiding a pointless grudge with an unknown raider."
+            "text": "Unseen behind the thorns, you trace how {npc} inverts spirit qi from the stone idol before slipping off—gaining sharp tactical insight despite a faint sting of conscience."
+          },
+          "failure": {
+            "text": "{npc} catches the brush of your gaze and whips a blood-qi barb through the thicket, grazing your arm as you retreat."
           }
         }
       ]
@@ -1362,9 +1374,12 @@
           }
         },
         {
-          "label": "Ignore the provocation and take the side steps",
+          "label": "Step past {npc} on the side stair with icy poise (Presence)",
           "success": {
-            "text": "You turn calmly to the side stair; a seeker of the Dao owes no spectacle to a hothead."
+            "text": "Your icy composure draws quiet chuckles at {npc} left posturing alone on the steps; you keep every shred of poise untouched."
+          },
+          "failure": {
+            "text": "{npc} jeers after your back to loud laughter along the stair, stinging your pride as you walk away."
           }
         }
       ]
@@ -1458,9 +1473,9 @@
           }
         },
         {
-          "label": "Leave the seam to them and avoid pointless bloodshed",
+          "label": "Pocket the loose shards already at your boots and yield the vein",
           "success": {
-            "text": "You shoulder your pack and leave; intact ribs are worth more than rough ore."
+            "text": "You scoop up the shards of Cold Jade your pick already freed and back off before the spear closes; {npc} curses your cheek as you depart with usable crystal."
           }
         }
       ]
@@ -1489,9 +1504,9 @@
           }
         },
         {
-          "label": "Respect the prior claim and step away quietly",
+          "label": "Match your breath to the beast's stance before backing off",
           "success": {
-            "text": "You back quietly out of the hollow, leaving the herb to its longtime keeper."
+            "text": "Holding eye contact while backing out step by step strains your nerves and breath, yet studying a wild beast's poised lethality sharpens your instincts."
           }
         }
       ]
@@ -1520,9 +1535,9 @@
           }
         },
         {
-          "label": "Decline courteously with pressing travel ahead",
+          "label": "Decline steel, gift {npc} wine, and trade one sword pointer",
           "success": {
-            "text": "{npc} hides their disappointment behind a crisp bow and wishes you a clear road."
+            "text": "Though disappointed to keep their blade sheathed, {npc} laughs over the gifted wine and demonstrates a crisp wrist-turning cadence before you part."
           }
         }
       ]
@@ -1585,9 +1600,9 @@
           }
         },
         {
-          "label": "Skip the quarrel and take the upper ridge detour",
+          "label": "Toss {npc} the bridge toll and cross without drawing notice",
           "success": {
-            "text": "The high ridge costs extra footsteps, yet both your purse and ribs stay intact."
+            "text": "{npc} grins and parts the pale banners for you; paying off a road bully stings your pride slightly, yet saves time and leaves a loose acquaintance on the pass."
           }
         }
       ]
@@ -1647,9 +1662,9 @@
           }
         },
         {
-          "label": "Leave them to the ancient seal and walk away",
+          "label": "Watch from a high ledge as {npc} pries the ward, then slip away",
           "success": {
-            "text": "Old tombs hold more curses than fortunes; you leave the ruin cleanly behind."
+            "text": "Keeping clear of {npc}'s halberd, you study how the ancient seal reacts to each pry—gaining clean warding insight from safety, though leaving the vault behind pricks your ambition."
           }
         }
       ]
@@ -1740,9 +1755,12 @@
           }
         },
         {
-          "label": "Descend the ridge immediately to avoid a clash",
+          "label": "Sprint down the scree slope to outrun its lunge (Constitution)",
           "success": {
-            "text": "You drop swiftly down the slope before the beast commits to a chase."
+            "text": "Nimble footing carries you down the loose shale ahead of the thunder beast's blue arc, leaving your poise razor-sharp and your movement crisper."
+          },
+          "failure": {
+            "text": "Loose shale twists under your heel and stray blue sparks scorch your shoulder before you scramble into cover."
           }
         }
       ]
@@ -1830,9 +1848,9 @@
           }
         },
         {
-          "label": "Veil your aura and step clear of the unstable sky",
+          "label": "Hold at the tremor's rim to test your frame in void-wind",
           "success": {
-            "text": "You watch from beyond the tremor's rim until the sky settles back to ordinary blue."
+            "text": "You stay outside the spatial tear yet let its fringe chill wash across your cloak; the biting draft shaves your vitality while tempering your Nascent Soul's grasp of ambient pressure."
           }
         }
       ]
@@ -1892,9 +1910,9 @@
           }
         },
         {
-          "label": "Veil your Deity Transformation aura and restore quiet skies",
+          "label": "Press your aura inward so the sky-bell spares the valleys",
           "success": {
-            "text": "The parted clouds close gently overhead, leaving the valleys below undisturbed."
+            "text": "Swallowing a heaven-earth chime mid-ring bruises your chest with bottled pressure, yet the clouds close gently overhead and deep serenity settles in your Dao Heart."
           }
         }
       ]
@@ -1923,9 +1941,9 @@
           }
         },
         {
-          "label": "Decline politely, citing quiet recuperation",
+          "label": "Refuse coolly, naming your seclusion above a wanderer's whetstone",
           "success": {
-            "text": "{npc} honors a peer's wish without a word of friction and dissolves back into the clouds."
+            "text": "{npc}'s autumn eyes cool a shade as they sheath their sword and depart into the cloud-bank; you lose a peer's warmth yet guard your unbroken stillness."
           }
         }
       ]
@@ -1954,9 +1972,9 @@
           }
         },
         {
-          "label": "Bow in apology for disturbing its sleep and withdraw",
+          "label": "Leave pure spirit stones by its den as tribute and withdraw",
           "success": {
-            "text": "The golden lids slide shut; you depart the ancient haunt untouched."
+            "text": "The ancient sovereign snorts in mild approval as the bright stones tumble beside its paws; the modest tribute buys safe passage, a calm heart, and a quiet brush with primal aura."
           }
         }
       ]
@@ -1985,9 +2003,9 @@
           }
         },
         {
-          "label": "Salute the ancient stele and descend in quiet respect",
+          "label": "Copy two fading glyphs onto your sleeve before descending",
           "success": {
-            "text": "Asking nothing by force, you descend through the evening mist with a steady heart."
+            "text": "Even sketching a pair of drifting strokes from afar pulls sharp archaic backlash across your wrist; you descend nursing a dull ache, carrying a crisp shard of elder insight."
           }
         }
       ]
@@ -2050,9 +2068,12 @@
           }
         },
         {
-          "label": "Rise calmly and leave the campfire before trouble starts",
+          "label": "Kick dirt on the embers and bolt into the dark (Luck)",
           "success": {
-            "text": "On the rogue road, spotting bad intent early is half of staying alive."
+            "text": "Your timing catches {npc} mid-draw; flying ash blinds their swing and you vanish cleanly into the dark with sharpened road instincts."
+          },
+          "failure": {
+            "text": "{npc} anticipates the scatter of sparks and nicks your arm before you break free into the cold timber."
           }
         }
       ]
@@ -2134,9 +2155,9 @@
           }
         },
         {
-          "label": "Salute {npc} politely and walk on",
+          "label": "Decline a bout, share tea with {npc}, and trade one insight",
           "success": {
-            "text": "{npc} returns your bow and turns back to the scarred rock."
+            "text": "Over a brief cup beneath the scarred cliff, {npc} appreciates your courtesy and drops a sharp comment on the spear-thrust's angle before you part."
           }
         }
       ]
@@ -2193,9 +2214,9 @@
           }
         },
         {
-          "label": "Brush dust off the bronze lid and leave the relic undisturbed",
+          "label": "Warm your palms over the herbal vapor before shutting the lid",
           "success": {
-            "text": "The faint herbal aroma leaves your thoughts clear and calm."
+            "text": "You leave the bronze furnace intact yet absorb a brief wisp of century-old herb vapor—gaining gentle cultivation at the cost of a faint coating of pill residue."
           }
         }
       ]
@@ -2255,9 +2276,12 @@
           }
         },
         {
-          "label": "Leave the grave matter untouched and hurry down the lane",
+          "label": "Watch {npc}'s soul-jar craft from the trees (Spirit Soul)",
           "success": {
-            "text": "You quicken your step past the cypress line, clear of lingering grudges."
+            "text": "From the cypress shadow you watch unseen as {npc} funnels stray wisps into the dark jar before slipping off—gaining cool insight into soul defense at the cost of a chill weight on your conscience."
+          },
+          "failure": {
+            "text": "A stray wisp betrays your hiding place; {npc} lashes a chill streak of grave-mist through the cypresses, bruising your vitality as you pull away."
           }
         }
       ]
@@ -3382,9 +3406,9 @@
           }
         },
         {
-          "label": "Salute politely and decline to keep your stamina fresh for the road",
+          "label": "Decline flatly—you are no stranger's sparring post",
           "success": {
-            "text": "{npc} nods without resentment, smiling that you will cross paths at a grand conclave someday."
+            "text": "{npc}'s smile cools into a stiff bow as they yank both sabres from the flagstone; you spare your strength and keep a clear mind at the cost of their esteem."
           }
         }
       ]
@@ -3441,9 +3465,9 @@
           }
         },
         {
-          "label": "Close your eyes to the high wind and let your Nascent Soul settle",
+          "label": "Chip frost-stone shards from the ledge before the gale peaks",
           "success": {
-            "text": "Unruffled stillness beneath the grand sky clears years of subtle mental dust."
+            "text": "Rather than risk the vortex heart, you brave stinging altitude winds to chip loose Profound Ice Stone along the rock rim—bruising your breath for solid crafting stock."
           }
         }
       ]
@@ -3565,9 +3589,9 @@
           }
         },
         {
-          "label": "Sit quietly along the shore and let the moonlight wash your thoughts",
+          "label": "Sit in the cold shore mist until dawn to scour your mind clean",
           "success": {
-            "text": "Leaving the mist untouched still rinses worldly fret cleanly from your spirit."
+            "text": "You touch none of the silver veil, enduring the freezing pre-dawn damp until moonset; the night chill stiffens your limbs yet washes every trace of restlessness from your heart."
           }
         }
       ]
@@ -3596,9 +3620,9 @@
           }
         },
         {
-          "label": "Fold your Deity Transformation presence inward so the sky settles calm",
+          "label": "Pin one fading thread's echo into memory as you seal your aura",
           "success": {
-            "text": "The horizon calms instantly, leaving your Dao Heart deeper and wholly unruffled."
+            "text": "You fold your Deity Transformation presence back before heaven stirs further, snatching only a single vibrating afterimage—gaining modest cultivation at the cost of a nagging sense of a chance half-taken."
           }
         }
       ]
@@ -3847,9 +3871,9 @@
           }
         },
         {
-          "label": "Watch the suspended snowflakes from the rim to calm your heart",
+          "label": "Breathe the permafrost chill from the rim to temper your channels",
           "success": {
-            "text": "Absolute frozen stillness clears every restless ripple from your spirit."
+            "text": "You keep safely back from the sapphire core yet draw three measured breaths of the hovering frost-air; the severe cold bites your vitality while refining your true qi."
           }
         }
       ]
@@ -3878,9 +3902,9 @@
           }
         },
         {
-          "label": "Step back past the buried perimeter stones so it powers down",
+          "label": "Snatch a shed bronze plate as you sprint past the boundary stones",
           "success": {
-            "text": "Once you cross the sunken boundary line, {npc}'s glowing eyes dim quiet again."
+            "text": "A stray crimson bolt grazes your cloak before {npc} powers down at the perimeter line, yet you come away clutching a shed plate of Crimson Bronze."
           }
         }
       ]
@@ -3906,9 +3930,9 @@
           }
         },
         {
-          "label": "Admire the dark lotus blooming calmly in mire and step away",
+          "label": "Breathe the hollow's faint lotus mist from afar, then leave",
           "success": {
-            "text": "Seeing beauty bloom untouched by poison clears lingering gloom from your heart."
+            "text": "You leave the lethal drop untouched yet absorb a breath of medicinal mist drifting off the petals—gaining a gentle pulse of cultivation alongside a trace of miasma toxin."
           }
         }
       ]
@@ -3999,9 +4023,9 @@
           }
         },
         {
-          "label": "Salute the ancient wellspring respectfully and leave it undisturbed",
+          "label": "Turn from {npc}'s test, choosing solitude over stewardship",
           "success": {
-            "text": "Restraint before raw treasure polishes your sage Dao Heart spotless."
+            "text": "{npc}'s jade spear lowers with a faint sigh of disappointment as you leave the wellspring untouched; you keep your Dao Heart serene by refusing another heavy tie."
           }
         }
       ]
@@ -4641,9 +4665,12 @@
           }
         },
         {
-          "label": "Show your plain travel pack calmly so the whole ferry clears port",
+          "label": "Slip {npc} a quiet fee to clear the ferry fast (Presence)",
           "success": {
-            "text": "Finding nothing beyond travel rations, the boarders cast off and let the ferry pass."
+            "text": "A discreet pouch paired with an easy word softens {npc}'s bark at once; the boarders wave the ferry straight past the boom, leaving a useful river contact."
+          },
+          "failure": {
+            "text": "{npc} pockets the stones yet still rifles your outer satchel with a sneer before letting the skiff cast off, leaving your temper sour."
           }
         }
       ]
@@ -4672,9 +4699,9 @@
           }
         },
         {
-          "label": "Shake your head flatly and walk clear of the shadow stalls",
+          "label": "Refuse fake crests, but quietly buy an unmarked charm from {npc}",
           "success": {
-            "text": "Steering clear of counterfeit tokens keeps your name spotless."
+            "text": "You leave the counterfeit badges in the box and buy only a plain Concealment Talisman from {npc}; handy for rough roads, though rubbing elbows with forgers leaves a faint grit on your mind."
           }
         }
       ]
@@ -4824,9 +4851,9 @@
           }
         },
         {
-          "label": "Step back and leave the jade seam unclaimed to keep your mind clear",
+          "label": "Yield the jade coldly, warning {npc} bright veins draw foes",
           "success": {
-            "text": "Refusing to fight over stone leaves your Dao Heart bright and light."
+            "text": "{npc}'s cool smile stiffens at your blunt parting remark, yet walking away from a contested vein leaves your Nascent Soul clear and unburdened."
           }
         }
       ]
@@ -4852,9 +4879,12 @@
           }
         },
         {
-          "label": "Leave every stone untouched so the old game waits among the clouds",
+          "label": "Read one corner clash swiftly before walking away (Insight)",
           "success": {
-            "text": "Respecting an elder's unfinished game leaves your spirit peacefully hushed."
+            "text": "Within half a watch you spot the hidden escape buried in the corner clash, descending the peak with crisp strategic insight and fresh cultivation."
+          },
+          "failure": {
+            "text": "The century-old corner refuses to yield before sunset, leaving a stubborn knot of restlessness nagging at your mind as you depart."
           }
         }
       ]
@@ -4939,9 +4969,9 @@
           }
         },
         {
-          "label": "Lower your gaze and stroll down the quiet lane into evening breeze",
+          "label": "Walk the mortal lane incognito and buy warm lantern-oil",
           "success": {
-            "text": "Unconcerned with distance between immortal and mortal, your spirit rests wholly free."
+            "text": "Spending modest stones like an ordinary traveler beside warm hearth-lamps grounds your Deity Transformation spirit—washing your mind spotless and quietly deepening your sage foundation."
           }
         }
       ]
@@ -5017,9 +5047,9 @@
           }
         },
         {
-          "label": "Keep walking—a dying digger's map usually leads straight to whoever cut them",
+          "label": "Read the blade-cut to gauge local hazards, then take the ridge",
           "success": {
-            "text": "You set a cold water-gourd beside the milestone and take the ridge trail. Without sect walls behind you, staying alive means knowing which bargains to leave in the dirt."
+            "text": "Leaving a water-gourd beside the milestone, you study the clean sabre-notch on their ribs before taking the ridge trail—sharpening your survival edge while carrying a cold ache of guilt."
           }
         }
       ]
@@ -5522,9 +5552,9 @@
           }
         },
         {
-          "label": "Set a single calming talisman on the saucer and depart without sitting",
+          "label": "Rein in your aura and walk out without taking the chair",
           "success": {
-            "text": "The brief call serves as a silent reminder of where high-realm boundaries sit; you walk back out through the mountain gate unencumbered."
+            "text": "You rein your Deity Transformation aura tightly inward so you can walk back out without shattering the steward's cup; the abrupt restraint bruises your breath, yet leaves your Dao Heart sovereign and unentangled."
           }
         }
       ]
@@ -5550,9 +5580,9 @@
           }
         },
         {
-          "label": "Burn all three bamboo tubes on the shingle and push the skiff back out",
+          "label": "Scan the petitions, burn all three tubes, and push off",
           "success": {
-            "text": "The higher you climb, the more hands try to borrow your blade; paper ash sinks into brine while your Dao Heart stays cool."
+            "text": "You refuse to lend an ancestor's blade to coastal blood-feuds, yet weighing the rival clans' schemes before burning the tubes sharpens your sage discernment alongside the faint weight of unchecked bloodshed."
           }
         }
       ]
@@ -5578,9 +5608,9 @@
           }
         },
         {
-          "label": "Slide the stone slab back over the mouth and leave the stove untouched",
+          "label": "Heave the basalt slab shut and keep a brief vigil in frost",
           "success": {
-            "text": "The basalt slab clicks home against the mountain wind; at the end of a long cultivation road, a sheltered niche is all most elders ask."
+            "text": "Lifting the frost-locked stone and meditating briefly in the biting mountain wind chills your blood-qi, yet honoring an elder's quiet finish deepens your Dao Heart."
           }
         }
       ]
@@ -5780,9 +5810,9 @@
           }
         },
         {
-          "label": "Light a stick of incense and circle respectfully around the barrow",
+          "label": "Burn spirit incense and scatter stone-dust for the blades",
           "success": {
-            "text": "The metallic hum fades with the thin smoke. Honoring the dead keeps one's own Dao Heart steady."
+            "text": "You spend spirit stones on fine incense and scatter powdered crystal over the mound; the restless sword-hum softens into a clear chime that settles your heart and nudges your Dao Source."
           }
         }
       ]
@@ -5808,9 +5838,9 @@
           }
         },
         {
-          "label": "Decline gently—every cultivator must walk their own road without extra karma",
+          "label": "Memorize his map at a glance, refuse aid, and raid the gully",
           "success": {
-            "text": "You clasp your hands behind your back and step inside. The Dao is long, and not every tie is worth carrying."
+            "text": "One practiced Core Formation sweep reads every landmark on his upturned hide before you turn him away coldly; later you harvest a wild root from his gully, though his crestfallen stare lingers."
           }
         }
       ]
@@ -5836,9 +5866,13 @@
           }
         },
         {
-          "label": "Lay a flat slab over the vent to veil the fledgling vein for the wilds",
+          "label": "Pry loose the raw stone cluster in the fissure (Luck)",
           "success": {
-            "text": "A newborn vein drained dry will wither in a season. You tuck it back beneath green moss, feeling an uncommon calm."
+            "text": "You wrench free {paid} spirit stones from the rough crystals along the fissure before anyone arrives; your purse grows heavier, though bruising a fledgling vein leaves a faint sting in your Dao Heart.",
+            "empty_text": "Earlier passersby already stripped the fissure lip clean of usable stones; you leave empty-handed, having bruised a fledgling vein for nothing and left a faint sting in your Dao Heart."
+          },
+          "failure": {
+            "text": "The brittle cluster shatters under your pry-blade, spraying sharp qi-shards across your hands as the fissure snaps shut."
           }
         }
       ]
@@ -5864,9 +5898,9 @@
           }
         },
         {
-          "label": "Bank and quench the lingering embers before leaving the ruin",
+          "label": "Inhale the kiln's last bitter steam to test its blend",
           "success": {
-            "text": "Furnace and master alike belong to dust. You cap the kiln neatly with stone and step back into the open air."
+            "text": "You draw in a measured breath of the warm bitter vapor before banking the embers; your Dao Source catches a faint herbal surge, paid for with a touch of lingering pill dross."
           }
         }
       ]
@@ -5892,9 +5926,9 @@
           }
         },
         {
-          "label": "Withdraw from the foothills before the fallout spreads",
+          "label": "Pace the outer ridge to study how scavengers time lulls",
           "success": {
-            "text": "You veil your aura and leave the foothills well behind, taking no part in a stranger's calamity."
+            "text": "You skirt the outer foothills at a hard stride to watch how circling rivals read the storm's pauses—taxing your vitality on the forced march while sharpening your own tribulation instincts."
           }
         }
       ]
@@ -5948,9 +5982,9 @@
           }
         },
         {
-          "label": "Carve a warning mark on a nearby trunk and steer clear",
+          "label": "Spend true qi to ground the leaking spatial chill before leaving",
           "success": {
-            "text": "Broken ancient wards are unpredictable traps. You blaze a warning for later travelers and walk on."
+            "text": "Rather than leave a jagged ward open on a public trail, you press true qi into the broken corner until the distortion subsides; the effort drains your vitality yet steadies your Dao Heart."
           }
         }
       ]
@@ -5976,9 +6010,10 @@
           }
         },
         {
-          "label": "Shake your head and leave—nine out of ten back-alley relics are fakes",
+          "label": "Tip off a spirit-ore broker outside the gate for a cut",
           "success": {
-            "text": "You pay for your tea and walk out, purse untouched and judgment sharp."
+            "text": "You skip bidding and quietly tip off an eager spirit-ore broker outside; you pocket {paid} spirit stones as local spirit-ore prices stir, though back-alley scheming leaves a faint stain.",
+            "empty_text": "You quietly tip off a spirit-ore broker outside, stirring local spirit-ore prices at once, yet the market's petty purse is bone-dry and pays nothing—leaving only the faint stain of back-alley scheming."
           }
         }
       ]
@@ -6032,9 +6067,9 @@
           }
         },
         {
-          "label": "Press a stabilizing talisman beside the seam until it closes cleanly",
+          "label": "Anchor a stone-fed stabilizing ward to seal the spatial seam shut",
           "success": {
-            "text": "The silver gleam shrinks to a pinhole and vanishes. The gorge falls safe again, leaving your Dao Heart calm."
+            "text": "You spend spirit stones to fuel a quick stabilizing array beside the cliff; watching the silver rift stitch cleanly shut calms your spirit and teaches a neat spatial seal."
           }
         }
       ]
@@ -6060,9 +6095,9 @@
           }
         },
         {
-          "label": "Anchor back into flesh at once and double-check your perimeter wards",
+          "label": "Snap back into flesh and flush your perimeter wards with vital qi",
           "success": {
-            "text": "An unguarded body is an open invitation to enemies. You check every corner ward before resuming meditation."
+            "text": "An unguarded vessel invites knives. Pulling your primordial spirit down abruptly jars your blood-qi, yet the reinforced perimeter wards leave your mind utterly secure."
           }
         }
       ]
@@ -6088,9 +6123,9 @@
           }
         },
         {
-          "label": "Salute the departed master and leave the gorge in peace",
+          "label": "Echo the scabbard's three-breath hum, then bow out",
           "success": {
-            "text": "The bronze scabbard falls quiet as if answering your bow. You depart with a serene mind."
+            "text": "You answer the bronze scabbard's resonance at arm's length before departing; the residual blade-chill nicks your breath-channels yet sharpens your Nascent Soul circulation."
           }
         }
       ]
@@ -6116,9 +6151,10 @@
           }
         },
         {
-          "label": "Refuse calmly—every sect's rise and fall rests on its own strength",
+          "label": "Sell him a single unsigned line of tactical advice, not your name",
           "success": {
-            "text": "The elder bows heavily and withdraws. In the cultivation world, shouldering another house's karma rarely ends cleanly."
+            "text": "You decline to hang your seal on a dying house, charging {paid} spirit stones for pointing out their gate's weakest ridge; your purse thickens, though the elder's bitter bow leaves a shadow.",
+            "empty_text": "The elder searches his sleeve only to find the minor sect's treasury already bled dry; you leave empty-handed after a terse word, carrying only the shadow of his bitter bow."
           }
         }
       ]
@@ -6200,9 +6236,9 @@
           }
         },
         {
-          "label": "Brush sand back over the relic so no reckless hand abuses it",
+          "label": "Take a swift rubbing of the alien stars, then bury the ring",
           "success": {
-            "text": "Not every relic of bygone ages begs to be unearthed. You return the ruin to quiet sand and move on."
+            "text": "Pressing spirit paper against the spinning brass numbs your fingertips with archaic chill, yet you hide the relic safely under sand and carry away a crisp shard of astral insight."
           }
         }
       ]
@@ -6228,9 +6264,9 @@
           }
         },
         {
-          "label": "Restrain your intake and leave the local vein undisturbed to recover",
+          "label": "Exhale surplus essence back into the parched slope to revive it",
           "success": {
-            "text": "Restraint at the summit is its own mastery. Green shoots revive along the slope as your Dao Heart deepens."
+            "text": "You invert your breath and return a measure of vital essence into the drooping hillside; your frame feels briefly hollowed, yet watching the valley flush green again polishes your Dao Heart."
           }
         }
       ]
@@ -6284,9 +6320,12 @@
           }
         },
         {
-          "label": "Shut the window and draw inward lest mortal clamor stain your mind",
+          "label": "Listen to mortal hearths in the rain before closing (Dao Heart)",
           "success": {
-            "text": "Mortal worries feed Heart Demons easily. You shutter your spirit sea and keep your quiet solitude."
+            "text": "You hear grief and laughter alike across a hundred rain-lit hearths yet remain untouched as clear glass, deepening your sage Dao in quiet clarity."
+          },
+          "failure": {
+            "text": "Mortal anxieties cling stubbornly to your primordial spirit as you pull back, trading a touch of worldly insight for a heavy mist over your heart."
           }
         }
       ]
@@ -6340,9 +6379,10 @@
           }
         },
         {
-          "label": "Decline audience—juniors' border quarrels are beneath an ancestor's concern",
+          "label": "Take their gate-offering, then tell them to settle it alone",
           "success": {
-            "text": "The envoys bow to the closed gate and depart. Staying clear of territorial bargains keeps your spirit untroubled."
+            "text": "You collect {paid} spirit stones in customary audience tribute and tell all three envoys that steel settles borders; your purse thickens, though leaving three houses to bleed weighs coldly on your Dao Heart.",
+            "empty_text": "The envoys' travel purses are already bled dry and yield no extra stones as you coldly dismiss them to fight it out; you leave empty-handed with only a cold weight settling on your Dao Heart."
           }
         }
       ]
@@ -6427,9 +6467,9 @@
           }
         },
         {
-          "label": "Bow in silent tribute to the fallen pioneer and continue on your way",
+          "label": "Leave a spirit-stone lamp at the stele and muse on patience",
           "success": {
-            "text": "Even those who fall leave a lantern for the ones who follow. You bow deeply and descend the crag."
+            "text": "You set a stone-fed lantern beside the fractured jade to warn future climbers; spending modest stones brings deep stillness and a quiet polish to your sage foundation."
           }
         }
       ]

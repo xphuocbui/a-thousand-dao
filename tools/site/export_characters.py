@@ -1579,11 +1579,11 @@ def run_selftest(dataset: dict[str, Any], repo_root: Path = REPO_ROOT) -> list[s
 
     counts = dataset["counts"]
     expected_counts = {
-        "total": 2038,
-        "living_cast": 1833,
+        "total": 2056,
+        "living_cast": 1851,
         "dead_cast": 161,
         "beasts": 44,
-        "rated": 1877,
+        "rated": 1895,
     }
     for k, exp in expected_counts.items():
         if counts.get(k) != exp:
@@ -1847,8 +1847,8 @@ def run_selftest(dataset: dict[str, Any], repo_root: Path = REPO_ROOT) -> list[s
                 if st["id"] not in set_ids:
                     errors.append(f"{cid}: unresolved set id {st['id']}")
 
-    if rated_seen != 1877:
-        errors.append(f"rated_seen = {rated_seen}, expected 1877")
+    if rated_seen != 1895:
+        errors.append(f"rated_seen = {rated_seen}, expected 1895")
     if portrait_on_disk != int(counts.get("with_portrait", 0)):
         errors.append(f"portrait_on_disk = {portrait_on_disk}, expected counts.with_portrait ({counts.get('with_portrait')})")
     if portrait_on_disk < 1993:
@@ -1861,8 +1861,8 @@ def run_selftest(dataset: dict[str, Any], repo_root: Path = REPO_ROOT) -> list[s
         errors.append(f"multi_portrait_seen = {multi_portrait_seen}, expected counts.multi_portrait ({counts.get('multi_portrait')})")
 
     ranks = [c["rating"]["global_rank"] for c in chars if c["rating"] is not None]
-    if ranks != list(range(1, 1878)):
-        errors.append("global_rank sequence is not strictly 1..1877 in canonical order")
+    if ranks != list(range(1, 1896)):
+        errors.append("global_rank sequence is not strictly 1..1895 in canonical order")
 
     bundle_bytes = len(render_data_bundle_bytes("CHARACTERS_DATA", dataset))
     if bundle_bytes > CHARACTERS_BUNDLE_MAX_BYTES:

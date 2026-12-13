@@ -77,7 +77,9 @@ func test_the_dead_are_replaced_by_new_qi_refining_cultivators_ac69() -> void:
 		p["alive"] = false
 		db.mark_dead(str(p.id))
 	_tick_years(db, 1, 13, {"world_cultivators": 200})
-	var fresh: Array = db.all("people").filter(func(p): return not before.has(p.id))
+	var fresh: Array = db.all("people").filter(
+		func(p): return not before.has(p.id) and not bool(p.get("is_beast", false))
+	)
 	assert_true(fresh.size() >= 30, "30 replaced, got %d" % fresh.size())
 	assert_true(_alive(db) >= 200, "back to the target, got %d" % _alive(db))
 	for p in fresh:

@@ -4,28 +4,36 @@
   "domain": "creatures_linh_thu",
   "records": {
     "crane_raptor": {
-      "name": "Crane & Raptor"
+      "name": "Crane & Raptor",
+      "lore": "Nesting on the high mist-ledges of Thanh Loan Lĩnh and the reedy meres of Dao Quang Lĩnh, spirit cranes and wind-raptors ride thermal drafts for a hundred leagues without beating a wing. Elders of Bách Vũ Các and Cửu Cao Phái prize them as swift sky-mounts, yet their proud temper demands steady spirit-stone fare; let a Blood Contract (Huyết Khế) weaken and a grown raptor will bolt straight back into the storm clouds."
     },
     "spirit_bird": {
-      "name": "Spirit Bird"
+      "name": "Spirit Bird",
+      "lore": "Songbirds, ember-finches, and plumed messengers flit through the bamboo valleys of Thê Ngô Lĩnh and the warm cedar canopies of Thúy Vi ridges. Too slight to bear a rider, they serve as watchful sentries and spirit-herb spotters whose clear calls disrupt hostile illusions—provided their keeper keeps fresh seed and spirit dew beside the perch."
     },
     "wolf_hound": {
-      "name": "Wolf & Hound"
+      "name": "Wolf & Hound",
+      "lore": "Lean iron-jawed hounds and silver-backed wolves prowl the scrub hills of Trường Thiên Nguyên and the wind-scoured borders of Cô Yên Mạc. Pack-bred to run down quarry across stone scree, they bond fiercely through a Blood Contract (Huyết Khế) to a decisive master—yet any cultivator who shows hesitation or starves them risks seeing their pack loyalty snap into a throat-lunge."
     },
     "spirit_steed": {
-      "name": "Spirit Steed"
+      "name": "Spirit Steed",
+      "lore": "Raised by the herders of Mục Vân Trang across the vast grasslands of Trường Thiên Nguyên, spirit steeds outrun mountain squalls on wind-tempered hooves. A single steed cuts weeks off continental road-marches, though wild bloodlines despise cramped cave stables and buck ruthlessly if driven past exhaustion without spirit fodder."
     },
     "sable_marten": {
-      "name": "Sable & Marten"
+      "name": "Sable & Marten",
+      "lore": "Frost-coated sables and snow-martens burrow beneath root hollows in Lãnh Nguyệt Lâm and along the frozen banks of Hàn Sương Châu. Agile enough to slip through formation cracks and sniff out buried spirit veins, they steal shiny jade slips whenever unsupervised and turn frost-fanged if a master's Blood Contract (Huyết Khế) frays."
     },
     "lynx_tiger": {
-      "name": "Lynx & Tiger"
+      "name": "Lynx & Tiger",
+      "lore": "Stripe-flanked mountain tigers and blade-clawed lynxes stalk the deep timber gorges of Thâm Tùng Hải and Kinh Trập Sơn, where their metal-sharp roars shake pine needles loose from the canopy. Feared as peerless shock-mounts in sect wars, an adult tiger remembers every slight and tests its master's aura whenever its own cultivation nears a breakthrough."
     },
     "cattle_turtle": {
-      "name": "Earth Ox & Tortoise"
+      "name": "Earth Ox & Tortoise",
+      "lore": "Heavy-horned spirit oxen and moss-backed black tortoises lumber along the river terraces of Cửu Khúc Xuyên and the mineral plateaus of Ngọc Hành Sơn. Slow to anger and sturdier than forged ramparts, they haul ore carts and soak battlefield barrages alike—yet if mistreated, an awakened tortoise simply retracts beneath stone-hard earth qi and refuses every command."
     },
     "seal_aquatic": {
-      "name": "Aquatic Spirit"
+      "name": "Aquatic Spirit",
+      "lore": "Slick river-seals, tide-otters, and scaled water-beasts haunt the misty coves of Thu Thủy Loan, Ngư Ca Xuyên, and the outer reefs of Cô Vụ Đảo. Masters of submerged ambushes and pearl-diving, they wither quickly in arid inland provinces and will break a dry-land Blood Contract (Huyết Khế) at the first scent of salt water."
     }
   }
 }

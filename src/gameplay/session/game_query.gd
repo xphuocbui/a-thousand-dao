@@ -109,7 +109,7 @@ static func _portrait_for_character(s: GameSession, c: Character) -> Dictionary:
 	return portrait_of(s, pdict)
 
 
-## The player's essentials a screen needs beside StateSnapshot: {id, name, location_id, home_id, realm_label}.
+## The player's essentials a screen needs beside StateSnapshot: {id, name, location_id, home_id, realm_index, realm_label}.
 static func player(s: GameSession) -> Dictionary:
 	var c: Character = s.player
 	if c == null:
@@ -119,6 +119,7 @@ static func player(s: GameSession) -> Dictionary:
 		"name": c.name,
 		"location_id": str(c.location_id),
 		"home_id": str(c.home_id),
+		"realm_index": c.realm_index,
 		"realm_label": s.gd.realm_label(c.realm_index, c.stage),
 		"death_cause": str(c.death_cause),
 		"ascended": str(c.death_cause) == "ascended",
@@ -156,18 +157,36 @@ static func here(s: GameSession) -> Dictionary:
 static func known_places(s: GameSession) -> Array:
 	var c: Character = s.player
 	var loc_id: String = str(c.location_id) if c != null else ""
+	var provider: Object = _active_l10n_provider(null)
+	var active_loc_code: String = (
+		str(provider.call(&"active_locale"))
+		if (provider != null and provider.has_method(&"active_locale"))
+		else ""
+	)
 	var cache_key: Array = [
-		s.state_revision, loc_id, s.db.count("places"), s.knowledge.places.size() if s.knowledge != null else -1
+		s.state_revision,
+		loc_id,
+		s.db.count("places"),
+		s.knowledge.places.size() if s.knowledge != null else -1,
+		active_loc_code,
 	]
 	var cached_v: Variant = s._read_cache.get("known_places", null)
 	if cached_v is Dictionary and (cached_v as Dictionary).get("key", null) == cache_key:
 		return ((cached_v as Dictionary)["data"] as Array).duplicate(true)
 	var reg_names: Dictionary = {}
+	var reg_cids: Dictionary = {}
 	for reg in s.db.all("regions"):
 		reg_names[str(reg.id)] = str(reg.get("name", ""))
+		reg_cids[str(reg.id)] = int(reg.get("continent_id", -1))
 	var sect_names: Dictionary = {}
 	for sec in s.db.all("sects"):
 		sect_names[str(sec.id)] = str(sec.get("name", ""))
+	var bm_by_cid: Dictionary = _black_markets_index(s.gd, provider)
+	var feat_idx: Dictionary = _continent_features_index(s.gd, provider)
+	var route_idx: Dictionary = _named_routes_index(s, provider)
+	var routes_by_pair: Dictionary = route_idx.get("by_pair", {}) as Dictionary
+	var here_rec: Dictionary = s.db.get_record("places", loc_id) if loc_id != "" else {}
+	var here_cid: int = int(here_rec.get("continent_id", -1))
 	var mctx: Dictionary = LandQi.prepare_match_context(c, s.gd) if c != null else {}
 	var out: Array = []
 	for p in s.db.all("places"):
@@ -175,13 +194,29 @@ static func known_places(s: GameSession) -> Array:
 			var v: Dictionary = p.duplicate(true)
 			var holder: String = str(p.get("holder", ""))
 			var qi: Dictionary = p.get("qi", {})
-			v["region_name"] = str(reg_names.get(str(p.get("region_id", "")), ""))
+			var rid_s: String = str(p.get("region_id", ""))
+			var p_cid: int = int(p.get("continent_id", -1))
+			v["region_name"] = str(reg_names.get(rid_s, ""))
 			v["holder_name"] = str(sect_names.get(holder, holder)) if holder != "" else ""
 			v["land_match"] = (
 				LandQi.land_match_total_ctx(mctx, c, s.gd, qi) if (not qi.is_empty() and c != null) else 0.0
 			)
 			v["here"] = str(p.id) == loc_id
 			v["known"] = true
+			var bm: Dictionary = (bm_by_cid.get(p_cid, {}) as Dictionary).duplicate(true) if p_cid >= 0 else {}
+			v["black_market"] = bm
+			v["black_market_name"] = str(bm.get("name", ""))
+			v["black_market_lore"] = str(bm.get("lore", ""))
+			v["black_market_opening"] = str(bm.get("opening_condition", ""))
+			v["features"] = _features_for_place_from_index(feat_idx, p_cid, int(reg_cids.get(rid_s, -1)))
+			var direct_rt: Dictionary = (
+				(routes_by_pair.get(_route_pair_key(here_cid, p_cid), {}) as Dictionary).duplicate(true)
+				if (p_cid >= 0 and here_cid >= 0 and p_cid != here_cid)
+				else {}
+			)
+			v["direct_route"] = direct_rt
+			v["named_routes"] = _named_routes_for_place(route_idx, p_cid, direct_rt, 2)
+			v["all_named_routes"] = _named_routes_for_place(route_idx, p_cid, direct_rt, 0)
 			out.append(v)
 	s.cache_put("known_places", {"key": cache_key, "data": out})
 	return out.duplicate(true)
@@ -340,6 +375,21 @@ static func pending_event(s: GameSession, preset_override: Dictionary = {}) -> D
 	ev["illustration"] = str(ev.get("illustration", ""))
 	ev["mercy_pending"] = s.has_pending_mercy()
 	ev["mercy_target_id"] = str(s.pending_mercy.get("target_id", ""))
+	var provider: Object = _active_l10n_provider(null)
+	var pl_vit: float = float(s.player.vitality) if s.player != null else 1.0
+	var cap5_rescue: bool = (
+		s.player != null
+		and s.player.has_capability(5)
+		and not s.player.cap_used.has("5")
+	)
+	var kh_dies: bool = (
+		bool(s.gd.session().death.khi_huyet_zero_dies)
+		if (s.gd != null and s.gd.session().has("death"))
+		else true
+	)
+	ev["player_vitality"] = pl_vit
+	ev["player_vitality_pct"] = pl_vit * 100.0
+	ev["cap5_rescue_ready"] = cap5_rescue
 	var choices_in: Array = Array(ev.get("choices", []))
 	var enriched: Array = []
 	for i in choices_in.size():
@@ -349,49 +399,195 @@ static func pending_event(s: GameSession, preset_override: Dictionary = {}) -> D
 		var ch: Dictionary = (choices_in[i] as Dictionary).duplicate(true)
 		var prev: Dictionary = Advisor.event_choice_preview(s, ev, i, preset_override)
 		var is_hidden: bool = bool(ch.get("hidden", false))
+		var vit_loss_pct: float = choice_vitality_loss_pct(ch)
+		var vit_lethal: bool = (
+			kh_dies
+			and not cap5_rescue
+			and vit_loss_pct > 0.0
+			and (pl_vit - vit_loss_pct / 100.0) <= 0.0001
+		)
 		ch["affordable"] = bool(prev.get("ok", true))
 		ch["disable_reason"] = str(prev.get("reason", ""))
 		ch["trait_badge"] = str(ch.get("trait_badge", ch.get("trait", "")))
 		ch["always_costs"] = Array(ch.get("always", [])).duplicate(true)
 		ch["hidden"] = is_hidden
-		ch["deadly"] = bool(ch.get("deadly", false))
+		ch["deadly"] = bool(ch.get("deadly", false)) or vit_lethal
+		ch["vitality_loss_pct"] = vit_loss_pct
+		ch["player_vitality_pct"] = pl_vit * 100.0
+		ch["cap5_rescue_ready"] = cap5_rescue
+		ch["vitality_lethal_risk"] = vit_lethal
 		ch["situation"] = str(Dictionary(ch.get("check", {})).get("situation", ev.get("situation", "foreseen")))
 		ch["preview"] = prev.duplicate(true)
 		ch["check_breakdown"] = Dictionary(prev.get("check_breakdown", {})).duplicate(true)
 		ch["fight_odds"] = Dictionary(prev.get("fight_odds", {})).duplicate(true)
-		ch["outcome_summary"] = "" if (is_hidden or bool(ch.get("locked", false))) else _summarize_choice_outcomes(ch)
+		ch["outcome_summary"] = (
+			"" if (is_hidden or bool(ch.get("locked", false))) else summarize_choice_outcomes(ch, provider)
+		)
 		enriched.append(ch)
 	ev["choices"] = enriched
 	return ev
 
 
 ## Story/flag bookkeeping effects that are not player-facing outcomes (hidden from the outcome summary).
-const _INTERNAL_CONTROL_EFFECTS: Array[String] = ["story_stage", "set_flag", "clear_flag", "var_add", "var_set"]
+const _INTERNAL_CONTROL_EFFECTS: Array[String] = [
+	"story_stage",
+	"story_end",
+	"story_start",
+	"set_flag",
+	"clear_flag",
+	"var_add",
+	"var_set",
+	"set_world_flag",
+	"clear_world_flag",
+	"world_flag",
+	"world_var",
+	"schedule_followup",
+	"followup",
+	"queue_event",
+	"chronicle",
+	"add_tag",
+	"remove_tag",
+	"trait_trigger",
+	"npc_dao_awaken",
+]
+
+
+static func _l10n_t(provider: Object, key: String, fallback: String, params: Dictionary = {}) -> String:
+	if provider != null and provider.has_method(&"t"):
+		var hit: String = str(provider.call(&"t", key, params))
+		if not hit.is_empty() and hit != key and not hit.begins_with("[MISSING:"):
+			return hit
+	var out: String = fallback
+	for pk in params:
+		out = out.replace("{%s}" % str(pk), str(params[pk]))
+	return out
+
+
+static func _sum_vitality_loss_pct(effects: Array) -> float:
+	var total: float = 0.0
+	for fx in effects:
+		if fx is Dictionary and str((fx as Dictionary).get("type", "")) == "khi_huyet_loss_pct":
+			total += maxf(0.0, float((fx as Dictionary).get("amount", 0.0)))
+	return total
+
+
+## Worst-case vitality loss percentage (`always` + max of reachable `success`/`failure`) for event choice [param ch].
+static func choice_vitality_loss_pct(ch: Dictionary) -> float:
+	var always_loss: float = _sum_vitality_loss_pct(Array(ch.get("always", ch.get("always_costs", []))))
+	var suc_loss: float = _sum_vitality_loss_pct(Array(Dictionary(ch.get("success", {})).get("effects", [])))
+	var chk_type: String = str(Dictionary(ch.get("check", {})).get("type", "none")).strip_edges().to_lower()
+	var has_check: bool = chk_type != "" and chk_type != "none"
+	var fail_loss: float = (
+		_sum_vitality_loss_pct(Array(Dictionary(ch.get("failure", {})).get("effects", []))) if has_check else 0.0
+	)
+	return always_loss + maxf(suc_loss, fail_loss)
+
+
+## Formats one event effect dictionary [param d] as a concise, signed, localized summary tag
+## (e.g. `"-8% Vitality"`, `"+3 Heart Demon"`, `"-5 Sect Standing"`). Returns `""` for internal control effects.
+static func format_effect_tag(d: Dictionary, provider: Object = null) -> String:
+	var t: String = str(d.get("type", "")).strip_edges()
+	if t == "" or _INTERNAL_CONTROL_EFFECTS.has(t):
+		return ""
+	match t:
+		"linh_thach":
+			var s_lt: String = "%+d" % int(roundf(float(d.get("amount", 0.0))))
+			return _l10n_t(provider, "ui.centre.cost.linh_thach", "{p0} Spirit Stones", {"p0": s_lt})
+		"tu_vi":
+			var s_tv: String = "%+.0f" % float(d.get("amount", 0.0))
+			return _l10n_t(provider, "ui.centre.cost.tu_vi", "{p0} Cultivation", {"p0": s_tv})
+		"khi_huyet_loss_pct":
+			var pct: int = int(roundf(absf(float(d.get("amount", 0.0)))))
+			return _l10n_t(provider, "ui.centre.cost.khi_huyet_loss_pct", "-{p0}% Vitality", {"p0": pct})
+		"tam_ma":
+			var s_tm: String = "%+d" % int(roundf(float(d.get("amount", 0.0))))
+			return _l10n_t(provider, "ui.centre.cost.tam_ma", "{p0} Heart Demon", {"p0": s_tm})
+		"dan_doc":
+			var s_dd: String = "%+d" % int(roundf(float(d.get("amount", 0.0))))
+			return _l10n_t(provider, "ui.centre.cost.dan_doc", "{p0} Pill Toxicity", {"p0": s_dd})
+		"relationship":
+			var s_rel: String = "%+d" % int(roundf(float(d.get("amount", 0.0))))
+			return _l10n_t(provider, "ui.centre.cost.relationship", "Attitude {p0}", {"p0": s_rel})
+		"sect_standing":
+			var s_ss: String = "%+d" % int(roundf(float(d.get("amount", 0.0))))
+			return _l10n_t(provider, "ui.centre.cost.sect_standing", "Sect Standing {p0}", {"p0": s_ss})
+		"sect_loyalty":
+			var s_sl: String = "%+d" % int(roundf(float(d.get("amount", 0.0))))
+			return _l10n_t(provider, "ui.centre.cost.sect_loyalty", "Sect Loyalty {p0}", {"p0": s_sl})
+		"sect_attitude":
+			var s_sa: String = "%+d" % int(roundf(float(d.get("amount", 0.0))))
+			return _l10n_t(provider, "ui.centre.cost.sect_attitude", "Sect Relations {p0}", {"p0": s_sa})
+		"tree_points", "dao_do_points":
+			var s_dp: String = "%+d" % int(roundf(float(d.get("amount", 0.0))))
+			return _l10n_t(provider, "ui.centre.cost.dao_points", "{p0} Đạo Đồ", {"p0": s_dp})
+		"lifespan":
+			var s_ls: String = "%+.0f" % float(d.get("amount", 0.0))
+			return _l10n_t(provider, "ui.centre.cost.lifespan", "{p0} yrs Lifespan", {"p0": s_ls})
+		"herb":
+			return _l10n_t(provider, "ui.centre.fx.herb", "Spirit Herb")
+		"material":
+			return _l10n_t(provider, "ui.centre.fx.material", "Refining Material")
+		"artifact":
+			return _l10n_t(provider, "ui.centre.fx.artifact", "Spirit Artifact")
+		"cong_phap":
+			return _l10n_t(provider, "ui.centre.fx.cong_phap", "Cultivation Manual")
+		"pill":
+			return _l10n_t(provider, "ui.centre.fx.pill", "Spirit Pill")
+		"talisman":
+			return _l10n_t(provider, "ui.centre.fx.talisman", "Talisman")
+		"treasure":
+			return _l10n_t(provider, "ui.centre.fx.treasure", "Treasure")
+		"clue":
+			return _l10n_t(provider, "ui.centre.fx.clue", "Clue")
+		"market_shock":
+			return _l10n_t(provider, "ui.centre.fx.market_shock", "Market Shift")
+		"beast_egg":
+			return _l10n_t(provider, "ui.centre.fx.beast_egg", "Spirit Beast Egg")
+		"dao_glimpse":
+			return _l10n_t(provider, "ui.centre.fx.dao_glimpse", "Dao Insight")
+		"grant_trait":
+			return _l10n_t(provider, "ui.centre.fx.grant_trait", "Trait Gained")
+		"remove_trait":
+			return _l10n_t(provider, "ui.centre.fx.remove_trait", "Trait Removed")
+		_:
+			var amt_v: Variant = d.get("amount", null)
+			if amt_v is int or amt_v is float:
+				return "%s %+.0f" % [t.replace("_", " "), float(amt_v)]
+			return t.replace("_", " ")
+
+
+## Formats signed, localized effect summaries for event choice [param ch].
+## Suppresses the failure section on guaranteed (`check == "none"`) choices so effects are never duplicated.
+static func summarize_choice_outcomes(ch: Dictionary, provider: Object = null) -> String:
+	var chk_type: String = str(Dictionary(ch.get("check", {})).get("type", "none")).strip_edges().to_lower()
+	var has_check: bool = chk_type != "" and chk_type != "none"
+	var sections: Array = [
+		["ui.centre.summary.cost", "Cost: {p0}", Array(ch.get("always", []))],
+		[
+			"ui.centre.summary.success" if has_check else "ui.centre.summary.outcome",
+			"Success: {p0}" if has_check else "Outcome: {p0}",
+			Array(Dictionary(ch.get("success", {})).get("effects", [])),
+		],
+	]
+	if has_check:
+		sections.append(
+			["ui.centre.summary.failure", "Failure: {p0}", Array(Dictionary(ch.get("failure", {})).get("effects", []))]
+		)
+	var parts: Array = []
+	for sec in sections:
+		var tags: Array = []
+		for fx in sec[2] as Array:
+			if fx is Dictionary:
+				var tag: String = format_effect_tag(fx as Dictionary, provider)
+				if tag != "":
+					tags.append(tag)
+		if not tags.is_empty():
+			parts.append(_l10n_t(provider, str(sec[0]), str(sec[1]), {"p0": ", ".join(tags)}))
+	return " | ".join(parts)
 
 
 static func _summarize_choice_outcomes(ch: Dictionary) -> String:
-	var parts: Array = []
-	for pair in [
-		["Chi phí: ", Array(ch.get("always", []))],
-		["Thành công: ", Array(Dictionary(ch.get("success", {})).get("effects", []))],
-		["Thất bại: ", Array(Dictionary(ch.get("failure", {})).get("effects", []))],
-	]:
-		var tags: Array = []
-		for fx in pair[1] as Array:
-			if fx is Dictionary:
-				var d: Dictionary = fx as Dictionary
-				var t: String = str(d.get("type", ""))
-				if t == "linh_thach":
-					tags.append("%+d LT" % int(d.get("amount", 0)))
-				elif t == "tu_vi":
-					tags.append("%+.0f tu vi" % float(d.get("amount", 0.0)))
-				elif t == "relationship":
-					tags.append("hảo cảm %+d" % int(d.get("amount", 0)))
-				elif t != "" and not _INTERNAL_CONTROL_EFFECTS.has(t):
-					tags.append(t)
-		if not tags.is_empty():
-			parts.append(str(pair[0]) + ", ".join(tags))
-	return " | ".join(parts)
+	return summarize_choice_outcomes(ch, _active_l10n_provider(null))
 
 
 ## The market's goods at [param place_id] as display lines (a stand-in until the trade window is designed).
@@ -703,9 +899,18 @@ static func place_land_details(s: GameSession, place_id: String) -> Dictionary:
 			var gp: Dictionary = raw_gp as Dictionary
 			great_project = {
 				"id": place_id,
+				"continent_id": int(gp.get("continent_id", p.get("continent_id", -1))),
 				"kind": str(gp.get("kind", "")),
 				"name": str(gp.get("name", "")),
 				"name_key": str(gp.get("name_key", "")),
+				"name_han": str(gp.get("name_han", "")),
+				"custom_name_en": str(gp.get("custom_name_en", "")),
+				"custom_name_vi": str(gp.get("custom_name_vi", "")),
+				"has_custom_name": bool(gp.get("has_custom_name", false)),
+				"lore": str(gp.get("lore", "")),
+				"lore_en": str(gp.get("lore_en", "")),
+				"lore_vi": str(gp.get("lore_vi", "")),
+				"has_custom_lore": bool(gp.get("has_custom_lore", false)),
 				"stage": int(gp.get("stage", 0)),
 				"max_stage": int(gp.get("max_stages", 0)),
 				"standing_state": str(gp.get("standing_state", "")),
@@ -1065,6 +1270,8 @@ static func register_l10n_provider(loc: Object) -> void:
 static func _active_l10n_provider(loc: Variant) -> Object:
 	if loc != null and loc is Object and (loc as Object).has_method(&"resolve_data"):
 		return loc as Object
+	if not Engine.has_meta(_L10N_PROVIDER_META):
+		return null
 	var ref_v: Variant = Engine.get_meta(_L10N_PROVIDER_META, null)
 	if ref_v is WeakRef:
 		var inst: Variant = (ref_v as WeakRef).get_ref()
@@ -1073,19 +1280,166 @@ static func _active_l10n_provider(loc: Variant) -> Object:
 	return null
 
 
-## Authored look, lore, and history for [param place_id] (`world_place_lore.json`), or `{}` if absent.
-## Applies the active [Loc] Tier-2 `world_place_lore` overlay to `look`, `lore`, and `history`,
-## falling back to the base JSON when absent or when no localization provider is active.
+static func _famous_site_slug(raw: String) -> String:
+	var folded: String = TextNorm.fold(raw.strip_edges())
+	var out: String = ""
+	var prev_us: bool = false
+	for i in folded.length():
+		var ch: String = folded.substr(i, 1)
+		var is_alnum: bool = (ch >= "a" and ch <= "z") or (ch >= "0" and ch <= "9")
+		if is_alnum:
+			out += ch
+			prev_us = false
+		elif not prev_us and out != "":
+			out += "_"
+			prev_us = true
+	return out.trim_suffix("_")
+
+
+static func _resolve_provider_opt_field(provider: Object, domain: String, rec_key: String, field: String) -> String:
+	if provider == null or domain == "" or rec_key == "" or field == "":
+		return ""
+	if provider.has_method(&"resolve_optional_data"):
+		var hit: String = str(provider.call(&"resolve_optional_data", domain, rec_key, field)).strip_edges()
+		if hit != "" and not hit.begins_with("[MISSING:"):
+			return hit
+	elif provider.has_method(&"resolve_data"):
+		var hit2: String = str(provider.call(&"resolve_data", domain, rec_key, field, {}, "en")).strip_edges()
+		if hit2 != "" and not hit2.begins_with("[MISSING:"):
+			return hit2
+	return ""
+
+
+static func _famous_site_lore(gd: GameData, p: Dictionary, provider: Object) -> Dictionary:
+	if gd == null or p.is_empty():
+		return {}
+	var raw_key: String = str(p.get("famous_site_key", "")).strip_edges()
+	var clean_key: String = raw_key.substr(5) if raw_key.begins_with("site.") else raw_key
+	var clean_key_slug: String = _famous_site_slug(clean_key) if clean_key != "" else ""
+	var pname: String = str(p.get("name", "")).strip_edges()
+	var pname_slug: String = _famous_site_slug(pname) if pname != "" else ""
+	var site_rec: Dictionary = {}
+	var wh: Dictionary = (
+		gd.file("world_history")
+		if (gd.registry != null and gd.registry.has_file("world_history"))
+		else {}
+	)
+	var sites_v: Variant = wh.get("famous_sites", [])
+	if sites_v is Array:
+		for raw_f in sites_v as Array:
+			if not (raw_f is Dictionary):
+				continue
+			var f: Dictionary = raw_f as Dictionary
+			var fname: String = str(f.get("name", "")).strip_edges()
+			var fkey: String = str(f.get("key", f.get("id", ""))).strip_edges()
+			var fslug: String = _famous_site_slug(fname) if fname != "" else ""
+			if clean_key != "":
+				if (
+					fkey == raw_key
+					or fkey == clean_key
+					or fname == clean_key
+					or (clean_key_slug != "" and fslug == clean_key_slug)
+				):
+					site_rec = f
+					break
+			if site_rec.is_empty() and pname != "" and (fname == pname or (pname_slug != "" and fslug == pname_slug)):
+				site_rec = f
+				if clean_key == "":
+					break
+	var name_s: String = str(site_rec.get("name", pname)).strip_edges()
+	var name_han_s: String = str(site_rec.get("name_han", p.get("name_han", ""))).strip_edges()
+	var gloss_s: String = str(site_rec.get("gloss", p.get("gloss", ""))).strip_edges()
+	var look_s: String = str(site_rec.get("note", p.get("look", ""))).strip_edges()
+	var lore_s: String = str(site_rec.get("lore", "")).strip_edges()
+	if lore_s == "":
+		lore_s = str(p.get("lore", "")).strip_edges()
+	var history_s: String = str(site_rec.get("history", p.get("history", ""))).strip_edges()
+
+	if provider != null:
+		var cand_keys: Array[String] = []
+		for ck in [
+			("site." + name_s) if name_s != "" else "",
+			raw_key,
+			("site." + clean_key) if clean_key != "" else "",
+			clean_key,
+			name_s,
+		]:
+			if ck != "" and not cand_keys.has(ck):
+				cand_keys.append(ck)
+		for dom in ["world_history", "famous_sites"]:
+			var matched_key: String = ""
+			for ck in cand_keys:
+				var probe_lore: String = _resolve_provider_opt_field(provider, dom, ck, "lore")
+				var probe_note: String = _resolve_provider_opt_field(provider, dom, ck, "note")
+				var probe_look: String = _resolve_provider_opt_field(provider, dom, ck, "look")
+				if probe_lore != "" or probe_note != "" or probe_look != "":
+					matched_key = ck
+					break
+			if matched_key == "":
+				continue
+			var ov_name: String = _resolve_provider_opt_field(provider, dom, matched_key, "name")
+			if ov_name != "":
+				name_s = ov_name
+			var ov_han: String = _resolve_provider_opt_field(provider, dom, matched_key, "name_han")
+			if ov_han != "":
+				name_han_s = ov_han
+			var ov_gloss: String = _resolve_provider_opt_field(provider, dom, matched_key, "gloss")
+			if ov_gloss != "":
+				gloss_s = ov_gloss
+			var ov_look: String = _resolve_provider_opt_field(provider, dom, matched_key, "look")
+			if ov_look == "":
+				ov_look = _resolve_provider_opt_field(provider, dom, matched_key, "note")
+			if ov_look != "":
+				look_s = ov_look
+			var ov_lore: String = _resolve_provider_opt_field(provider, dom, matched_key, "lore")
+			if ov_lore != "":
+				lore_s = ov_lore
+			var ov_hist: String = _resolve_provider_opt_field(provider, dom, matched_key, "history")
+			if ov_hist != "":
+				history_s = ov_hist
+			break
+
+	if name_s == "" and look_s == "" and lore_s == "" and history_s == "":
+		return {}
+	return {
+		"look": look_s,
+		"lore": lore_s,
+		"history": history_s,
+		"name": name_s,
+		"name_han": name_han_s,
+		"gloss": gloss_s,
+	}
+
+
+## Authored look, lore, and history for [param place_id] (`world_place_lore.json` or `world_history.json["famous_sites"]`),
+## or `{}` if absent. Applies the active [Loc] Tier-2 overlay (`world_history` for famous sites; `world_place_lore` for
+## continent places), falling back to the base JSON when absent or when no localization provider is active.
 static func place_lore(s: GameSession, place_id: String, loc: Variant = null) -> Dictionary:
 	if s == null or s.db == null or s.gd == null:
 		return {}
 	var p: Dictionary = s.db.get_record("places", place_id)
-	if p.is_empty() or not p.has("continent_id"):
+	if p.is_empty():
+		return {}
+	var provider: Object = _active_l10n_provider(loc)
+	if bool(p.get("famous", false)):
+		var famous_out: Dictionary = _famous_site_lore(s.gd, p, provider)
+		if not famous_out.is_empty():
+			return famous_out
+	if not p.has("continent_id"):
 		return {}
 	var cid: String = str(int(p.continent_id))
 	var base: Dictionary = s.gd.file("world_place_lore").get("places", {}).get(cid, {}).duplicate(true)
-	var provider: Object = _active_l10n_provider(loc)
+	var cid_int: int = int(p.continent_id)
+	var bm: Dictionary = _black_market_by_continent_id(s.gd, cid_int, provider)
+	var feats: Array = _continent_features_for_place(s.gd, s.db, p, provider)
 	if provider == null:
+		if not bm.is_empty():
+			base["black_market"] = bm
+			base["black_market_name"] = str(bm.get("name", ""))
+			base["black_market_lore"] = str(bm.get("lore", ""))
+			base["black_market_opening"] = str(bm.get("opening_condition", ""))
+		if not feats.is_empty():
+			base["features"] = feats
 		return base
 	if base.is_empty():
 		var ov_doc: Variant = (
@@ -1094,12 +1448,212 @@ static func place_lore(s: GameSession, place_id: String, loc: Variant = null) ->
 			else {}
 		)
 		if not (ov_doc is Dictionary) or not Dictionary((ov_doc as Dictionary).get("records", {})).has(cid):
-			return {}
+			if bm.is_empty() and feats.is_empty():
+				return {}
 	for field in ["look", "lore", "history"]:
 		var resolved: String = str(provider.call(&"resolve_data", "world_place_lore", cid, field, base, "en"))
 		if not resolved.is_empty() and not resolved.begins_with("[MISSING:"):
 			base[field] = resolved
+	if not bm.is_empty():
+		base["black_market"] = bm
+		base["black_market_name"] = str(bm.get("name", ""))
+		base["black_market_lore"] = str(bm.get("lore", ""))
+		base["black_market_opening"] = str(bm.get("opening_condition", ""))
+	if not feats.is_empty():
+		base["features"] = feats
 	return base
+
+
+## Pure read-only lookup of any continental Black Market (`Hắc Thị`) hub at [param place_id]
+## from `economy.json["black_markets"]["hubs"]` (`#42 Thu Trì Thành`, `#35 Trường Vân Thành`,
+## `#1064 Phù Kiều Trấn`), returning `{}` when the place has no black market.
+static func black_market_for_place(s: GameSession, place_id: String, loc: Variant = null) -> Dictionary:
+	if s == null or s.db == null or s.gd == null or place_id == "":
+		return {}
+	var p: Dictionary = s.db.get_record("places", place_id)
+	if p.is_empty() or not p.has("continent_id"):
+		return {}
+	return _black_market_by_continent_id(s.gd, int(p.get("continent_id", -1)), _active_l10n_provider(loc))
+
+
+## Pure read-only list of canonical continental landmarks & spirit-vein features from
+## `world_continent.json["features"]` (localized via `l10n/{en,vi}/world_continent.json` when
+## a localization provider is active). Pass [param region_continent_id] `>= 0` to filter by region.
+static func continent_features(s: GameSession, region_continent_id: int = -1, loc: Variant = null) -> Array:
+	if s == null or s.gd == null:
+		return []
+	var provider: Object = _active_l10n_provider(loc)
+	var idx: Dictionary = _continent_features_index(s.gd, provider)
+	if region_continent_id < 0:
+		return (idx.get("all", []) as Array).duplicate(true)
+	var out: Array = []
+	for raw_f in Array(idx.get("all", [])):
+		if raw_f is Dictionary and int((raw_f as Dictionary).get("region", -1)) == region_continent_id:
+			out.append((raw_f as Dictionary).duplicate(true))
+	return out
+
+
+static func _black_markets_index(gd: GameData, provider: Object) -> Dictionary:
+	return _QueryMarket.black_markets_index(gd, provider)
+
+
+static func _black_market_by_continent_id(gd: GameData, continent_id: int, provider: Object) -> Dictionary:
+	return _QueryMarket.black_market_by_continent_id(gd, continent_id, provider)
+
+
+static func _continent_features_index(gd: GameData, provider: Object) -> Dictionary:
+	return _QueryMarket.continent_features_index(gd, provider)
+
+
+static func _features_for_place_from_index(idx: Dictionary, place_cid: int, region_cid: int) -> Array:
+	return _QueryMarket.features_for_place_from_index(idx, place_cid, region_cid)
+
+
+static func _continent_features_for_place(gd: GameData, db: WorldDB, p: Dictionary, provider: Object) -> Array:
+	return _QueryMarket.continent_features_for_place(gd, db, p, provider)
+
+
+## Undirected pair key for two continent place IDs (used to look up named trunk highways, mountain passes,
+## and sea lanes in `world_continent.json["routes"]`).
+static func _route_pair_key(cid_a: int, cid_b: int) -> String:
+	return "%d:%d" % [mini(cid_a, cid_b), maxi(cid_a, cid_b)]
+
+
+static func _route_kind_priority(kind: String) -> int:
+	match kind:
+		"trunk":
+			return 0
+		"lane":
+			return 1
+		"road":
+			return 2
+		_:
+			return 3
+
+
+## Ephemerally cached (inside `s._read_cache`, zero `static var` state per ADR-0006 / AC-GL-30) index of all
+## named routes from `world_continent.json["routes"]`, localized via `Loc.resolve_optional_data("world_continent", "route.<id>", ...)`.
+static func _named_routes_index(s: GameSession, provider: Object) -> Dictionary:
+	var empty := {"by_pair": {}, "by_cid": {}, "all": []}
+	if s == null or s.gd == null:
+		return empty
+	var active_loc_code: String = (
+		str(provider.call(&"active_locale"))
+		if (provider != null and provider.has_method(&"active_locale"))
+		else ""
+	)
+	var routes_v: Variant = s.gd.file("world_continent").get("routes", [])
+	if not (routes_v is Array):
+		return empty
+	var routes_arr: Array = routes_v as Array
+	var cache_key: Array = [active_loc_code, int(s.gd.get_instance_id()), routes_arr.size()]
+	var cached_v: Variant = s._read_cache.get("named_routes_index", null)
+	if cached_v is Dictionary and (cached_v as Dictionary).get("key", null) == cache_key:
+		return (cached_v as Dictionary)["data"] as Dictionary
+	var by_pair := {}
+	var by_cid := {}
+	var all_routes: Array = []
+	var can_opt: bool = provider != null and provider.has_method(&"resolve_optional_data")
+	for raw_rt in routes_arr:
+		if not (raw_rt is Dictionary):
+			continue
+		var rt: Dictionary = raw_rt as Dictionary
+		var rid: String = str(rt.get("id", "")).strip_edges()
+		if rid == "":
+			continue
+		var a_cid: int = int(rt.get("a", -1))
+		var b_cid: int = int(rt.get("b", -1))
+		if a_cid < 0 or b_cid < 0:
+			continue
+		var rec_key: String = "route." + rid
+		var nm: String = str(rt.get("name", ""))
+		var gloss: String = str(rt.get("gloss", ""))
+		var lore: String = str(rt.get("lore", ""))
+		if can_opt:
+			var ov_nm: String = str(provider.call(&"resolve_optional_data", "world_continent", rec_key, "name"))
+			if not ov_nm.is_empty():
+				nm = ov_nm
+			var ov_gl: String = str(provider.call(&"resolve_optional_data", "world_continent", rec_key, "gloss"))
+			if not ov_gl.is_empty():
+				gloss = ov_gl
+			var ov_lr: String = str(provider.call(&"resolve_optional_data", "world_continent", rec_key, "lore"))
+			if not ov_lr.is_empty():
+				lore = ov_lr
+		var entry := {
+			"id": rid,
+			"name": nm,
+			"name_han": str(rt.get("name_han", "")),
+			"gloss": gloss,
+			"lore": lore,
+			"kind": str(rt.get("kind", "")),
+			"a": a_cid,
+			"b": b_cid,
+			"km": float(rt.get("km", 0.0)),
+		}
+		by_pair[_route_pair_key(a_cid, b_cid)] = entry
+		for cid in [a_cid, b_cid]:
+			if not by_cid.has(cid):
+				by_cid[cid] = []
+			(by_cid[cid] as Array).append(entry)
+		all_routes.append(entry)
+	for cid in by_cid:
+		var lst: Array = by_cid[cid] as Array
+		lst.sort_custom(
+			func(x: Dictionary, y: Dictionary) -> bool:
+				var px: int = _route_kind_priority(str(x.get("kind", "")))
+				var py: int = _route_kind_priority(str(y.get("kind", "")))
+				if px != py:
+					return px < py
+				return str(x.get("id", "")) < str(y.get("id", ""))
+		)
+	var idx := {"by_pair": by_pair, "by_cid": by_cid, "all": all_routes}
+	s.cache_put("named_routes_index", {"key": cache_key, "data": idx})
+	return idx
+
+
+static func _named_routes_for_place(idx: Dictionary, place_cid: int, direct_rt: Dictionary, limit: int = 2) -> Array:
+	var out: Array = []
+	if place_cid < 0:
+		return out
+	var seen := {}
+	var dr_id: String = str(direct_rt.get("id", "")).strip_edges()
+	if dr_id != "":
+		seen[dr_id] = true
+		out.append(direct_rt.duplicate(true))
+	var by_cid: Dictionary = idx.get("by_cid", {}) as Dictionary
+	if by_cid.has(place_cid):
+		for raw_rt in by_cid[place_cid] as Array:
+			if limit > 0 and out.size() >= limit:
+				break
+			if not (raw_rt is Dictionary):
+				continue
+			var rt: Dictionary = raw_rt as Dictionary
+			var rid: String = str(rt.get("id", "")).strip_edges()
+			if rid == "" or seen.has(rid):
+				continue
+			seen[rid] = true
+			out.append(rt.duplicate(true))
+	return out
+
+
+## Pure read-only list of all canonical named trunk highways, mountain passes, and sea lanes from
+## `world_continent.json["routes"]` (localized via `l10n/{en,vi}/world_continent.json` `"route.<id>"`).
+static func named_routes(s: GameSession, loc: Variant = null) -> Array:
+	if s == null or s.gd == null:
+		return []
+	var idx: Dictionary = _named_routes_index(s, _active_l10n_provider(loc))
+	return (idx.get("all", []) as Array).duplicate(true)
+
+
+## Pure read-only lookup of the localized named route directly connecting continent place IDs
+## [param cid_a] and [param cid_b], or `{}` if no named route connects them directly.
+static func named_route_between(s: GameSession, cid_a: int, cid_b: int, loc: Variant = null) -> Dictionary:
+	if s == null or s.gd == null or cid_a < 0 or cid_b < 0 or cid_a == cid_b:
+		return {}
+	var idx: Dictionary = _named_routes_index(s, _active_l10n_provider(loc))
+	var by_pair: Dictionary = idx.get("by_pair", {}) as Dictionary
+	var key: String = _route_pair_key(cid_a, cid_b)
+	return (by_pair[key] as Dictionary).duplicate(true) if by_pair.has(key) else {}
 
 
 ## Plain-text display lines for the stand-in character sheet (ADR-0006 Decision 4: pure read-only
@@ -1260,10 +1814,13 @@ static func person(s: GameSession, person_id: String) -> Dictionary:
 		"archetype": str(gd.archetype(str(p.get("archetype", ""))).get("name", p.get("archetype", ""))),
 		"sect": str(sect.get("name", "")),
 		"sect_id": str(p.get("sect_id", "")),
+		"sect_rank": str(p.get("sect_rank", "")),
+		"authored_rank": str(p.get("authored_rank", "")).strip_edges(),
+		"rank_key": SectMembers.effective_rank_key(p, sect),
 		"rank":
 		(
-			s.sect_members.rank_name(str(p.get("sect_rank", "")))
-			if s.sect_members != null and str(p.get("sect_rank", "")) != ""
+			SectMembers.display_rank_for(gd, p, sect)
+			if SectMembers.effective_rank_key(p, sect) != ""
 			else ""
 		),
 		"attitude": att,
@@ -1686,6 +2243,27 @@ static func character(s: GameSession, person_id: String = "") -> Dictionary:
 	var edge_on: bool = is_me and s.edge
 	var has_next_gate: bool = edge_on and c.realm_index >= 0 and c.realm_index < gd.realms().size() - 1
 	var cd_limit: int = ProgressionEdges.co_duyen_limit(gd, c.realm_index) if has_next_gate else 0
+	var c_db_rec: Dictionary = s.db.peek_record("people", c.id) if (s.db != null and c.id != "") else {}
+	var c_db_matches: bool = (
+		not c_db_rec.is_empty()
+		and str(c_db_rec.get("sect_id", "")) == c.sect_id
+		and str(c_db_rec.get("sect_rank", "")) == c.sect_rank
+	)
+	var c_authored_rank: String = str(c_db_rec.get("authored_rank", "")).strip_edges() if c_db_matches else ""
+	var c_eff_rank_key: String = (
+		SectMembers.effective_rank_key(c_db_rec, sect)
+		if c_db_matches
+		else c.sect_rank
+	)
+	var c_rank_disp: String = (
+		SectMembers.display_rank_for(gd, c_db_rec, sect)
+		if c_authored_rank != ""
+		else (
+			s.sect_members.rank_name(c.sect_rank)
+			if s.sect_members != null and c.sect_rank != ""
+			else ""
+		)
+	)
 	var out := {
 		"id": c.id,
 		"name": c.name,
@@ -1701,7 +2279,10 @@ static func character(s: GameSession, person_id: String = "") -> Dictionary:
 		"gender": c.gender,
 		"traits": traits_view(gd, c.npc_traits, icon_cache),
 		"sect": str(sect.get("name", "")),
-		"rank": s.sect_members.rank_name(c.sect_rank) if s.sect_members != null and c.sect_rank != "" else "",
+		"sect_rank": c.sect_rank,
+		"authored_rank": c_authored_rank,
+		"rank_key": c_eff_rank_key,
+		"rank": c_rank_disp,
 		"age": c.age,
 		"lifespan": life.total,
 		"power": int(res.get("power", -1)),
@@ -2595,6 +3176,7 @@ static func rankings(s: GameSession, which: Variant) -> Dictionary:
 			"stage": str(stage_labels[stage_k]),
 			"rating": r,
 			"realm": realm_names[ri_c],
+			"realm_index": ri_c,
 			"base": base_v,
 			"offset": off_v,
 			"power": pwr_v,
@@ -2918,6 +3500,7 @@ static func sect(s: GameSession, sect_id: String = "", notables_limit: int = 4, 
 			if mode == "member"
 			else []
 		)
+		var live_wonders_res: Dictionary = _sect_live_wonders(s, srec, loc)
 		sect_view = {
 			"id": str(srec.id),
 			"key": str(srec.get("key", "")),
@@ -2940,6 +3523,8 @@ static func sect(s: GameSession, sect_id: String = "", notables_limit: int = 4, 
 			{
 				"id": str(head.get("id", "")),
 				"name": str(head.get("name", "")),
+				"gender": str(head.get("gender", "")),
+				"realm_index": int(head.get("realm_index", 0)) if not head.is_empty() else -1,
 				"realm_label":
 				(
 					gd.realm_label(int(head.get("realm_index", 0)), int(head.get("stage", 0)))
@@ -2956,6 +3541,8 @@ static func sect(s: GameSession, sect_id: String = "", notables_limit: int = 4, 
 			"levels": Dictionary(srec.get("levels", {})).duplicate(true),
 			"regions": held,
 			"liege": {"id": str(liege.get("id", "")), "name": str(liege.get("name", ""))},
+			"wonders": Array(live_wonders_res.get("wonders", [])),
+			"founded_wonders": Array(live_wonders_res.get("founded_wonders", [])),
 		}
 	var out := {
 		"mode": mode,
@@ -2974,7 +3561,8 @@ static func sect(s: GameSession, sect_id: String = "", notables_limit: int = 4, 
 		"join": {},
 		"others": [],
 		"great": [],
-		"teaching": []
+		"teaching": [],
+		"teaching_manuals": []
 	}
 	# what the sect teaches (Formations rule 8, sects_teaching.json; user 2026-11-24)
 	for t in Diagrams.taught_at(gd, str(srec.get("key", ""))):
@@ -3007,6 +3595,7 @@ static func sect(s: GameSession, sect_id: String = "", notables_limit: int = 4, 
 				"view": diagram_view(gd, c, drec, max_lv, [], {}, max_lv)
 			}
 		)
+	out.teaching_manuals = _sect_teaching_manuals(s, srec, mode, loc)
 	if mode == "member":
 		var st0: float = sm.standing(sid, c.id)
 		var contrib: int = sm.contribution(sid, c.id)
@@ -5105,6 +5694,7 @@ static func diagram_view(
 		"total_nodes": Array(rec.nodes).size(),
 		"reserve_share": float(rec.get("reserve_share", 0.0)),
 		"idea": str(rec.get("idea", "")),
+		"origin": str(rec.get("origin", "")),
 		"taught_by": str(rec.get("taught_by", ""))
 	}
 
@@ -5169,7 +5759,8 @@ static func formations(s: GameSession) -> Dictionary:
 				"total_nodes": 0,
 				"level": 1,
 				"max_level": 1,
-				"idea": "Your arts in plain slots, in your order: no rules, no reservation, no fuel. Everyone knows it."
+				"idea": "Your arts in plain slots, in your order: no rules, no reservation, no fuel. Everyone knows it.",
+				"origin": ""
 			}
 		}
 	]
@@ -5279,18 +5870,15 @@ static func effect_of(gd: GameData, record_id: String) -> Dictionary:
 static func _sect_notables(s: GameSession, rec: Dictionary, notables_limit: int = 4) -> Array:
 	if notables_limit <= 0:
 		return []
-	var ladder: Array = Array(s.gd.world_gen().sects.rank_ladder)
-	var rank_idx: Dictionary = {}
-	for i in ladder.size():
-		rank_idx[str(ladder[i])] = i
 	var top_p: Array = []
 	var top_k: PackedInt32Array = PackedInt32Array()
 	for pid in Array(rec.get("members", [])):
 		var p: Dictionary = s.db.peek_record("people", str(pid))
 		if p.is_empty() or not bool(p.get("alive", true)):
 			continue
+		var eff_rk: String = SectMembers.effective_rank_key(p, rec)
 		var key: int = (
-			(int(rank_idx.get(str(p.get("sect_rank", "")), -1)) + 1) * 16 + clampi(int(p.get("realm_index", 0)), 0, 15)
+			(SectMembers.rank_sort_order(eff_rk) + 1) * 16 + clampi(int(p.get("realm_index", 0)), 0, 15)
 		)
 		var cur_sz: int = top_p.size()
 		if cur_sz >= notables_limit and key <= top_k[notables_limit - 1]:
@@ -5305,14 +5893,212 @@ static func _sect_notables(s: GameSession, rec: Dictionary, notables_limit: int 
 			top_k.resize(notables_limit)
 	return top_p.map(
 		func(p):
+			var eff_rk: String = SectMembers.effective_rank_key(p, rec)
+			var auth_rk: String = str(p.get("authored_rank", "")).strip_edges()
 			return {
 				"id": str(p.id),
 				"name": str(p.get("name", "")),
-				"rank": s.sect_members.rank_name(str(p.get("sect_rank", ""))) if s.sect_members != null else "",
+				"gender": str(p.get("gender", "")),
+				"rank": (
+					SectMembers.display_rank_for(s.gd, p, rec)
+					if s.gd != null
+					else (s.sect_members.display_rank_name(p, rec) if s.sect_members != null else "")
+				),
+				"sect_rank": str(p.get("sect_rank", "")),
+				"authored_rank": auth_rk,
+				"rank_key": eff_rk,
+				"rank_index": SectMembers.rank_sort_order(eff_rk),
+				"realm_index": int(p.get("realm_index", 0)),
 				"realm_label": s.gd.realm_label(int(p.get("realm_index", 0)), int(p.get("stage", 0))),
 				"portrait": portrait_of(s, p),
 			}
 	)
+
+
+static func _sect_live_wonders(s: GameSession, srec: Dictionary, loc: Variant = null) -> Dictionary:
+	var live_wonders: Array[Dictionary] = []
+	var founded_wonders: Array[Dictionary] = []
+	if s == null or s.db == null or s.gd == null or srec.is_empty():
+		return {"wonders": live_wonders, "founded_wonders": founded_wonders}
+	var sid: String = str(srec.get("id", ""))
+	var skey: String = str(srec.get("key", "")).strip_edges()
+	var provider: Object = _active_l10n_provider(loc)
+	for rec_v in GreatProjects.sorted_records(s.db):
+		if not (rec_v is Dictionary):
+			continue
+		var rec: Dictionary = rec_v as Dictionary
+		var kind: String = str(rec.get("kind", "")).strip_edges()
+		var stg: int = int(rec.get("stage", 0))
+		var ss: String = str(rec.get("standing_state", GreatProjects.STANDING_UNBUILT))
+		if kind == "" or (stg <= 0 and ss == GreatProjects.STANDING_UNBUILT):
+			continue
+		var pid: String = str(rec.get("place_id", rec.get("id", "")))
+		var place: Dictionary = s.db.peek_record("places", pid) if pid != "" else {}
+		var prov_id: String = str(rec.get("province_id", place.get("province_id", "")))
+		var prov: Dictionary = s.db.peek_record(Provinces.TABLE, prov_id) if prov_id != "" else {}
+		var holder_id: String = GreatProjects.gp_holder(s.db, place, prov, rec)
+		var hkind: String = GreatProjects.holder_kind(holder_id)
+		var f_sid: String = str(rec.get("founder_sect_id", "")).strip_edges()
+		var f_key: String = str(rec.get("founder_sect_key", "")).strip_edges()
+		var is_held: bool = sid != "" and holder_id == sid
+		var is_founded: bool = (
+			(sid != "" and f_sid == sid)
+			or (f_sid == "" and skey != "" and f_key == skey)
+		)
+		if not is_held and not is_founded:
+			continue
+		var wid: Dictionary = _QueryGreatProjects.resolve_wonder_identity(s.gd, rec, provider)
+		var entry := {
+			"place_id": pid,
+			"place_name": str(place.get("name", pid)),
+			"continent_id": int(rec.get("continent_id", place.get("continent_id", -1))),
+			"province_id": prov_id,
+			"kind": kind,
+			"stage": stg,
+			"max_stages": GreatProjects.stage_count(s.gd, kind),
+			"refinement": int(rec.get("refinement", 0)),
+			"standing_state": ss,
+			"work_phase": str(rec.get("work_phase", GreatProjects.PHASE_IDLE)),
+			"holder_id": holder_id,
+			"holder_kind": hkind,
+			"holder_name": _QueryGreatProjects._gp_holder_name(s.db, holder_id, hkind),
+			"founder_sect_id": f_sid,
+			"founder_sect_key": f_key,
+			"currently_held": is_held,
+			"name": str(wid["name"]),
+			"name_en": str(wid["name_en"]),
+			"name_vi": str(wid["name_vi"]),
+			"custom_name_en": str(wid["custom_name_en"]),
+			"custom_name_vi": str(wid["custom_name_vi"]),
+			"has_custom_name": bool(wid["has_custom_name"]),
+			"lore": str(wid["lore"]),
+			"lore_en": str(wid["lore_en"]),
+			"lore_vi": str(wid["lore_vi"]),
+			"has_custom_lore": bool(wid["has_custom_lore"]),
+			"kind_desc": str(wid["kind_desc"]),
+		}
+		if is_held:
+			live_wonders.append(entry.duplicate(true))
+		if is_founded:
+			founded_wonders.append(entry.duplicate(true))
+	return {"wonders": live_wonders, "founded_wonders": founded_wonders}
+
+
+static func _sect_teaching_manuals(
+	s: GameSession, srec: Dictionary, mode: String, loc: Variant = null
+) -> Array:
+	var out: Array = []
+	if s == null or s.gd == null or s.player == null or srec.is_empty():
+		return out
+	var gd: GameData = s.gd
+	var c: Character = s.player
+	var sm: SectMembers = s.sect_members
+	var skey: String = str(srec.get("key", "")).strip_edges()
+	if skey == "":
+		return out
+	var entries: Array = SectMembers.taught_cong_phap(gd, skey)
+	if entries.is_empty():
+		return out
+	var tpl_by_id: Dictionary = {}
+	for raw_t in Array(gd.cong_phap_file().get("templates", [])):
+		if raw_t is Dictionary:
+			var td: Dictionary = raw_t as Dictionary
+			var tid: String = str(td.get("id", "")).strip_edges()
+			if tid != "":
+				tpl_by_id[tid] = td
+	var learned_ids: Dictionary = {}
+	for raw_k in c.techniques.keys():
+		learned_ids[str(raw_k)] = true
+		var tv: Variant = c.techniques[raw_k]
+		if tv is Dictionary:
+			var def_id: String = str(Dictionary((tv as Dictionary).get("def", {})).get("id", "")).strip_edges()
+			if def_id != "":
+				learned_ids[def_id] = true
+	var owned_ids: Dictionary = {}
+	if s.db != null:
+		for raw_it in s.db.all("items"):
+			if not (raw_it is Dictionary):
+				continue
+			var it: Dictionary = raw_it as Dictionary
+			if str(it.get("owner_id", "")) == c.id and str(it.get("kind", "")) == "cong_phap":
+				var tech_id: String = str(it.get("tech_id", "")).strip_edges()
+				if tech_id != "":
+					owned_ids[tech_id] = true
+	var player_rec: Dictionary = s.db.peek_record("people", c.id) if (s.db != null and c.id != "") else {}
+	var player_rank_key: String = c.sect_rank
+	if (
+		not player_rec.is_empty()
+		and str(player_rec.get("sect_id", "")) == c.sect_id
+		and str(player_rec.get("sect_rank", "")) == c.sect_rank
+	):
+		var eff_pr: String = SectMembers.effective_rank_key(player_rec, srec)
+		if eff_pr != "":
+			player_rank_key = eff_pr
+	var provider: Object = _active_l10n_provider(loc)
+	var icon_cache: Dictionary = _icon_cache(s)
+	var sname: String = str(srec.get("name", ""))
+	for raw_e in entries:
+		if not (raw_e is Dictionary):
+			continue
+		var ed: Dictionary = raw_e as Dictionary
+		var mid: String = str(ed.get("id", "")).strip_edges()
+		if mid == "" or not tpl_by_id.has(mid):
+			continue
+		var tpl: Dictionary = tpl_by_id[mid] as Dictionary
+		var tier_i: int = int(tpl.get("tier", 0))
+		var tier_d: Dictionary = gd.cong_phap_tier(tier_i)
+		var need_rank: String = str(ed.get("rank", "ngoai_mon")).strip_edges()
+		var is_sig: bool = (
+			str(tpl.get("signature_sect", "")).strip_edges() == skey
+			or bool(ed.get("signature", false))
+		)
+		var eligible: bool = mode == "member" and Diagrams.rank_reaches(player_rank_key, need_rank)
+		var learned: bool = learned_ids.has(mid)
+		var owned: bool = owned_ids.has(mid)
+		var m_name: String = str(tpl.get("name", mid))
+		var m_lore: String = str(tpl.get("lore", "")).strip_edges()
+		var m_prov: String = str(tpl.get("provenance", "")).strip_edges()
+		if provider != null:
+			var ov_nm: String = _resolve_provider_opt_field(provider, "items_cong_phap", mid, "name")
+			if ov_nm != "":
+				m_name = ov_nm
+			var ov_lr: String = _resolve_provider_opt_field(provider, "items_cong_phap", mid, "lore")
+			if ov_lr != "":
+				m_lore = ov_lr
+			var ov_pr: String = _resolve_provider_opt_field(provider, "items_cong_phap", mid, "provenance")
+			if ov_pr != "":
+				m_prov = ov_pr
+		var rank_disp: String = (
+			sm.rank_name(need_rank) if sm != null else SectMembers.rank_title(gd, need_rank, sname)
+		)
+		var source_s: String = (
+			m_prov
+			if m_prov != ""
+			else ("%s · Scripture Pavilion (Tàng Kinh Các)" % sname if sname != "" else "Scripture Pavilion (Tàng Kinh Các)")
+		)
+		out.append(
+			{
+				"id": mid,
+				"name": m_name,
+				"grade": tier_i,
+				"grade_id": str(tier_d.get("id", "")),
+				"grade_name": str(tier_d.get("name", "")),
+				"tech_kind": str(tpl.get("tech_kind", "main")),
+				"elements": Array(tpl.get("names", [])).duplicate(),
+				"layers": int(tpl.get("layers", 0)),
+				"is_signature": is_sig,
+				"rank": need_rank,
+				"rank_name": rank_disp,
+				"eligible": eligible,
+				"known": learned or owned,
+				"learned": learned,
+				"owned": owned,
+				"source": source_s,
+				"summary": m_lore,
+				"icon": tech_icon(tpl, icon_cache),
+			}
+		)
+	return out
 
 
 ## The painted icon of technique definition [param d] (tools/asset-pipeline/icons/gen_tech_icons.py): its own
@@ -5503,11 +6289,32 @@ static func _place_view(s: GameSession, p: Dictionary) -> Dictionary:
 	var v: Dictionary = p.duplicate(true)
 	var holder: String = str(p.get("holder", ""))
 	var qi: Dictionary = p.get("qi", {})
+	var provider: Object = _active_l10n_provider(null)
+	var p_cid: int = int(p.get("continent_id", -1))
 	v["region_name"] = str(s.db.get_record("regions", str(p.get("region_id", ""))).get("name", ""))
 	v["holder_name"] = str(s.db.get_record("sects", holder).get("name", holder)) if holder != "" else ""
 	v["land_match"] = LandQi.land_match_total(s.player, s.gd, qi) if not qi.is_empty() else 0.0
 	v["here"] = str(p.id) == str(s.player.location_id)
 	v["known"] = true
+	var bm: Dictionary = _black_market_by_continent_id(s.gd, p_cid, provider)
+	v["black_market"] = bm
+	v["black_market_name"] = str(bm.get("name", ""))
+	v["black_market_lore"] = str(bm.get("lore", ""))
+	v["black_market_opening"] = str(bm.get("opening_condition", ""))
+	v["features"] = _continent_features_for_place(s.gd, s.db, p, provider)
+	var route_idx: Dictionary = _named_routes_index(s, provider)
+	var routes_by_pair: Dictionary = route_idx.get("by_pair", {}) as Dictionary
+	var loc_id: String = str(s.player.location_id) if s.player != null else ""
+	var here_rec: Dictionary = s.db.get_record("places", loc_id) if loc_id != "" else {}
+	var here_cid: int = int(here_rec.get("continent_id", -1))
+	var direct_rt: Dictionary = (
+		(routes_by_pair.get(_route_pair_key(here_cid, p_cid), {}) as Dictionary).duplicate(true)
+		if (p_cid >= 0 and here_cid >= 0 and p_cid != here_cid)
+		else {}
+	)
+	v["direct_route"] = direct_rt
+	v["named_routes"] = _named_routes_for_place(route_idx, p_cid, direct_rt, 2)
+	v["all_named_routes"] = _named_routes_for_place(route_idx, p_cid, direct_rt, 0)
 	return v
 
 
@@ -6747,6 +7554,11 @@ static func map_great_projects(s: GameSession) -> Array[Dictionary]:
 	return _QueryGreatProjects.map_great_projects(s)
 
 
+## Shared localized Wonder name & lore resolver keyed strictly by `(continent_id, kind)`. Pure read-only.
+static func resolve_wonder_identity(gd: GameData, rec: Dictionary, loc: Variant = null) -> Dictionary:
+	return _QueryGreatProjects.resolve_wonder_identity(gd, rec, loc)
+
+
 static func _gp_tu_linh_upkeep_cut(s: GameSession, home_id: String) -> Variant:
 	return _QueryGreatProjects.gp_tu_linh_upkeep_cut(s, home_id)
 
@@ -6755,3 +7567,27 @@ static func _gp_tu_linh_upkeep_cut(s: GameSession, home_id: String) -> Variant:
 ## so `src/ui/` never imports [WorldDB] directly (ADR-0006, ADR-0012).
 static func flush_pending_cache_evictions() -> void:
 	GameSession.flush_pending_cache_evictions()
+
+
+## Returns a deep copy of the last resolved event's localization metadata, or `{}` when absent (ADR-0006).
+static func last_event_resolve_meta(s: GameSession) -> Dictionary:
+	if s != null and s.resolver != null and not s.resolver.last_resolve_meta.is_empty():
+		return s.resolver.last_resolve_meta.duplicate(true)
+	return {}
+
+
+## Returns the configured cultivation realm count (at least 5) for read-only UI localization snapshots (ADR-0006).
+static func realm_count(s: GameSession) -> int:
+	if s != null and s.gd != null:
+		return maxi(5, s.gd.realms().size())
+	return 5
+
+
+## Returns a deep copy of the most recent recorded event for [param person_id], or `{}` when absent (ADR-0006).
+static func person_last_event(s: GameSession, person_id: String) -> Dictionary:
+	if s == null or s.db == null or person_id == "":
+		return {}
+	var evs: Array = s.db.events_of(person_id)
+	if evs.is_empty() or not (evs[-1] is Dictionary):
+		return {}
+	return (evs[-1] as Dictionary).duplicate(true)

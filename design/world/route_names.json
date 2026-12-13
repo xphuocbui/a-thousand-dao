@@ -1,0 +1,230 @@
+{
+  "schema_version": 1,
+  "_doc": "Authored named trunk highways, mountain passes, and sea lanes for continent-11 (merged by tools/design/map/export_continent.py after all route generation and seat-move replacements; keyed by canonical [min(a,b), max(a,b)] place IDs).",
+  "routes": [
+    {
+      "a": 1,
+      "b": 45,
+      "id": "rt_thuy_vi_co_dao",
+      "name": "Thúy Vi Cổ Đạo",
+      "name_han": "翠微古道",
+      "lore": "Carved along misty cedar cliffs between Lam Yên Thị and Thúy Vi Nhai Đường, this steep stone highway once bore every pilgrim to Thúy Vi Tông's ancestral ridge. Even after the sect descended to Cổ Dịch Trấn, herbalists still climb its steps for cliff-grown spirit roots."
+    },
+    {
+      "a": 2,
+      "b": 33,
+      "id": "rt_tung_dao_dai_dao",
+      "name": "Tùng Đào Đại Đạo",
+      "name_han": "松濤大道",
+      "lore": "Shaded by towering evergreens from Tùng Đào Cung's forest ridge down to the river metropolis of Đào Thanh Thành, this trunk road hums with the scent of cedar resin and lumber carts. River barges wait at Cửu Khúc Xuyên to carry timber and talisman paper across the northern basin."
+    },
+    {
+      "a": 2,
+      "b": 46,
+      "id": "rt_tung_ha_thuong_dao",
+      "name": "Tùng Hạ Thương Đạo",
+      "name_han": "松下商道",
+      "lore": "Worn smooth since Year 205 by pilgrims and loose cultivators trekking between Tùng Hạ Thị and the gates of Tùng Đào Cung, this resin-scented trunk highway is lined with tea shelters and wood-spirit lanterns. Outer-sect stewards collect market tolls at its timber archways."
+    },
+    {
+      "a": 3,
+      "b": 48,
+      "id": "rt_han_mac_dich_dao",
+      "name": "Hàn Mạc Dịch Đạo",
+      "name_han": "寒漠驛道",
+      "lore": "Spanning the sudden shift from Cô Yên Mạc's eroded badlands at Cựu Các into the cold pine air of Tống Khách Thị, this trunk road is Băng Tâm Các's spine between its founding desert hall and the frost coast. Sword couriers and fur caravans trade parting cups at its northern gate."
+    },
+    {
+      "a": 4,
+      "b": 50,
+      "id": "rt_lac_ha_thuong_dao",
+      "name": "Lạc Hà Thương Đạo",
+      "name_han": "落霞商道",
+      "lore": "Running straight across the open steppe from Lạc Hà Tông's founding court at Cựu Hà Viện to the riverside weigh-houses of Vật Hoa Thị, this broad trunk road carries wool, river pearls, and auction coffers into Thu Thủy Loan. Mile-markers carved with sunset crests enforce Lạc Hà caravan law."
+    },
+    {
+      "a": 5,
+      "b": 52,
+      "id": "rt_thien_xu_thach_dao",
+      "name": "Thiên Xu Thạch Đạo",
+      "name_han": "天樞石道",
+      "lore": "Broad flagstones hewn from Thiên Tuyền granite wind down from Thiên Xu Tông's summit terraces to the public steelyards of Thiên Quyền Thị. Every season, bulk caravans of spirit ore, cinnabar, and sealed writ-chests ascend beneath the sect's formation beacons."
+    },
+    {
+      "a": 5,
+      "b": 565,
+      "id": "rt_hoa_cai_son_dao",
+      "name": "Hoa Cái Sơn Đạo",
+      "name_han": "華蓋山道",
+      "lore": "Paved along the wind-scoured ridge between Thiên Xu Tông and Hoa Cái Đường, this high-altitude artery carries red-badland mineral mortars and array stones above the clouds. Survey wardens inspect its milestone wards after every mountain gale."
+    },
+    {
+      "a": 6,
+      "b": 53,
+      "id": "rt_ngo_dong_son_dao",
+      "name": "Ngô Đồng Sơn Đạo",
+      "name_han": "梧桐山道",
+      "lore": "Descending from Phượng Minh Cung's ancestral mountain hall at Ngô Đồng Đình into the bamboo groves of Thiều Âm Thị, this stone trunk road echoes with cured bamboo flutes and lacquer carts. Senior alchemists still travel its shaded switchbacks to fetch cauldron-fire herbs from the high ridge."
+    },
+    {
+      "a": 7,
+      "b": 54,
+      "id": "rt_vu_lau_thach_dao",
+      "name": "Vũ Lâu Thạch Đạo",
+      "name_han": "雨樓石道",
+      "lore": "Dropping two thousand metres from the misty volcanic rim of Vũ Lâu in Tiêu Vũ Lâm down to the medicine market of Hạnh Hoa Thị in Kinh Trập Sơn, this slick basalt trunk links Thính Vũ Lâu's old seat to its eastern valleys. Couriers wrap iron cleats around their boots to keep footing in perpetual drizzle."
+    },
+    {
+      "a": 28,
+      "b": 720,
+      "id": "rt_xuyen_lam_son_quan",
+      "name": "Xuyên Lâm Sơn Quan",
+      "name_han": "穿林山關",
+      "lore": "Cutting across the contested watershed between Thính Vũ Lâu's Kinh Trập Sơn and Phượng Minh Cung's Thê Ngô Lĩnh, this forested mountain pass links Xuyên Lâm Môn with the bamboo weavers of Trúc Ly Thôn. Watch-posts on both slopes inspect every pack-mule for contraband talismans."
+    },
+    {
+      "a": 31,
+      "b": 45,
+      "id": "rt_han_tan_dich_dao",
+      "name": "Hàn Tân Dịch Đạo",
+      "name_han": "寒津驛道",
+      "lore": "Running south from the tundra harbour of Hàn Tân Thành into the misty valleys of Lam Yên Thị, this post highway carries dried fish, cold-water pearls, and alchemy herbs for Thúy Vi Tông. Oil lamps hang at every milestone to guide wagons through northern sleet."
+    },
+    {
+      "a": 32,
+      "b": 102,
+      "id": "rt_thanh_tung_hai_dao",
+      "name": "Thanh Tùng Hải Đạo",
+      "name_han": "青松海道",
+      "lore": "Skirting the storm-warded shoreline between Tùng Gian Thành in Thâm Tùng Hải and the crow-haunted oaks of Ô Đề Thôn in Thanh Loan Lĩnh, this coastal trunk links Tùng Đào Cung and Thúy Vi Tông. Pill-boxes and cured timber move briskly whenever sea fog lifts."
+    },
+    {
+      "a": 35,
+      "b": 359,
+      "id": "rt_truong_van_sa_dao",
+      "name": "Trường Vân Sa Đạo",
+      "name_han": "長雲沙道",
+      "lore": "Stretching across eight hundred kilometres of wind-cut dunes and steppe between the port of Trường Vân Thành and Trấn Sa Đường, this fortified desert trunk moves wool, obsidian, and covert night-market cargo under armed escort. Veteran guards of Trấn Sa Đường keep cisterns and signal cairns along every stage."
+    },
+    {
+      "a": 42,
+      "b": 372,
+      "id": "rt_thu_tri_vu_dao",
+      "name": "Thu Trì Vũ Đạo",
+      "name_han": "秋池雨道",
+      "lore": "Winding inland from the night-market port of Thu Trì Thành to the bell-casters of Vũ Linh Đường, this raised causeway crosses Tiêu Vũ Lâm's flooded meadows beneath bronze warning chains. Night-time merchants listen to the chimes along the road to tell rain squalls from approaching raiders."
+    },
+    {
+      "a": 54,
+      "b": 609,
+      "id": "rt_nam_bac_thong_dao",
+      "name": "Nam Bắc Thông Đạo",
+      "name_han": "南北通道",
+      "lore": "Climbing from the rain-fed medicine stalls of Hạnh Hoa Thị in Kinh Trập Sơn onto the cold steppe of Thạch Dương Thôn, this long trunk highway bridges Thính Vũ Lâu's southern marches and Thiên Xu Tông's central highlands. Travelling apothecaries and swift couriers rely on its stone relay posts to cross the divide."
+    },
+    {
+      "a": 82,
+      "b": 1322,
+      "id": "rt_song_kieu_linh_dao",
+      "name": "Song Kiều Lĩnh Đạo",
+      "name_han": "雙橋嶺道",
+      "lore": "Winding north from the public assay scales of Song Kiều Trấn across the timbered divide to Hàn Mạch Thôn in Dao Quang Lĩnh, this ridge road binds Thiên Xu Tông's eastern and northern highlands. Buckwheat caravans and ore wagons meet beside the twin stone spans that give the pass its name."
+    },
+    {
+      "a": 85,
+      "b": 117,
+      "id": "rt_hoang_van_bien_lo",
+      "name": "Hoàng Vân Biên Lộ",
+      "name_han": "黃雲邊路",
+      "lore": "Crossing a thousand kilometres of dry frontier between Phượng Minh Cung's granary city of Hoàng Vân Thành and the lotus ponds of Liên Đường Thôn in Cô Yên Mạc, this long caravan track ties the fertile south to Băng Tâm Các's arid borderlands. Grain convoys still remember the Year 649 relief trains that marched east along its ruts."
+    },
+    {
+      "a": 148,
+      "b": 174,
+      "id": "rt_huyen_thiet_linh_ai",
+      "name": "Huyền Thiết Lĩnh Ải",
+      "name_han": "玄鐵嶺隘",
+      "lore": "Ascending from the flooded rice terraces of Thủy Điền Thôn in Triêu Dương Nguyên to the heavy black-iron shafts of Huyền Thiết Khoáng in Ngọc Hành Sơn, this frontier pass links Phượng Minh Cung's granaries with Thiên Xu Tông's highland foundries. Ox-carts groan under single iron ingots descending the stone ramps."
+    },
+    {
+      "a": 169,
+      "b": 829,
+      "id": "rt_xich_kim_hiep_dao",
+      "name": "Xích Kim Hiệp Đạo",
+      "name_han": "赤金峽道",
+      "lore": "Threading red-rock badlands between Thiên Bảo Trai's Xích Kim Khoáng in Thu Thủy Loan and the highland horse-pastures of Mã Lan Thôn in Tiêu Vũ Lâm, this rugged pass bridges Lạc Hà Tông and Thính Vũ Lâu territory. Sure-footed mountain colts bred at Mã Lan haul heavy red-gold ingots across its narrow ledges."
+    },
+    {
+      "a": 38,
+      "b": 49,
+      "id": "rt_co_vu_hai_do",
+      "name": "Cô Vụ Hải Độ",
+      "name_han": "孤鶩海渡",
+      "lore": "The busiest strait crossing in Lạc Hà Tông's western waters, shuttling wool bales from Nhạn Thanh Thành across to the drifting boat-market of Tương Phùng Thị on Cô Vụ Đảo. Ferry captains read tide-bells on both shores to time the slack-water passage."
+    },
+    {
+      "a": 38,
+      "b": 39,
+      "id": "rt_thu_thuy_hai_lo",
+      "name": "Thu Thủy Hải Lộ",
+      "name_han": "秋水海路",
+      "lore": "Sweeping south from the steppe port of Nhạn Thanh Thành into the sheltered Petal Shore harbour of Tử Điện Thành, this long western sea lane bypasses overland bandits for bulk Lạc Hà cargoes. Purple storm-lanterns on Tử Điện's breakwater mark safe anchorage after dusk."
+    },
+    {
+      "a": 35,
+      "b": 36,
+      "id": "rt_han_suong_hai_lo",
+      "name": "Hàn Sương Hải Lộ",
+      "name_han": "寒霜海路",
+      "lore": "A sweeping northern maritime artery linking Trường Vân Thành's shipwright yards with the silver ice-fish port of Liên Giang Thành along Băng Tâm Các's frozen seaboard. Heavy iron-prowed merchant junks sail in tight convoys whenever the autumn drift-ice parts."
+    },
+    {
+      "a": 30,
+      "b": 56,
+      "id": "rt_tuyet_hoa_hai_lo",
+      "name": "Tuyết Hỏa Hải Lộ",
+      "name_han": "雪火海路",
+      "lore": "Coasting beneath the smoking volcanic headlands of Tuyết Hỏa Giác between Yên Ba Thành's sea-clearing ward and the pastoral harbour of Mục Ca Thành, this maritime route carries wool, white-sand salt, and volcanic minerals for Thúy Vi Tông. Sailors watch the ash plumes above the cape before setting sail."
+    },
+    {
+      "a": 41,
+      "b": 44,
+      "id": "rt_phuong_hai_hang_dao",
+      "name": "Phượng Hải Hàng Đạo",
+      "name_han": "鳳海航道",
+      "lore": "Stretching across the warm southeastern gulf between Lai Nghi Thành and the five glaze-guilds of Ngũ Thải Thành, this premier Phượng Minh Cung sea lane carries glazed porcelain, spice, and court musicians between coastal provinces. Trade winds drive swift red-sailed clippers across its open water."
+    },
+    {
+      "a": 94,
+      "b": 449,
+      "id": "rt_dan_huyet_son_lo",
+      "name": "Đan Huyệt Sơn Lộ",
+      "name_han": "丹穴山路",
+      "lore": "Rising from the crimson mulberry fields of Tang Điền Trấn up the volcanic foothills to Phượng Minh Cung's seat, this warm red-earth road carries fire-tinted silk and rare alchemy vessels into the Palace. Lanterns fed by earth-fire vents glow along its hairpin turns through humid coastal nights."
+    },
+    {
+      "a": 45,
+      "b": 1110,
+      "id": "rt_lam_yen_son_lo",
+      "name": "Lam Yên Sơn Lộ",
+      "name_han": "嵐煙山路",
+      "lore": "Built up after Thúy Vi Tông shifted its main halls down to Cổ Dịch Trấn in Years 1001–1006, this cedar-shaded mountain road connects Lam Yên Thị directly to the sect's outer gate. Bronze awning bells chime at the market end as herb-carts depart at dawn."
+    },
+    {
+      "a": 214,
+      "b": 1346,
+      "id": "rt_ngoc_ho_bang_hang",
+      "name": "Ngọc Hồ Băng Hàng",
+      "name_han": "玉壺冰航",
+      "lore": "Carving past blue glacier walls between Băng Tâm Các's polar coast and the ice-fishing nets of Băng Khổng Thôn, this treacherous sea lane is the Pavilion's lifeline to the southern shores of Ngọc Hồ Sơn. Only pilots trained in Hàn Giang ice-reading dare steer its winter currents."
+    },
+    {
+      "a": 28,
+      "b": 874,
+      "id": "rt_kinh_trap_thien_ai",
+      "name": "Kinh Trập Thiên Ải",
+      "name_han": "驚蟄天隘",
+      "lore": "One of the continent's most daunting climbs, ascending through monsoon thunderheads from Xuyên Lâm Môn to Thính Vũ Lâu's mountain seat nearly three thousand metres above the sea. Staff-fighters of Xuyên Lâm Môn guide supply trains across its lightning-scarred switchbacks."
+    }
+  ]
+}

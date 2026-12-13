@@ -5,7 +5,7 @@
     {
       "id": "tk_na_canh_loi_chuy",
       "name": "Canh Kim Lôi Chùy",
-      "lore": "White-gold killing qi compresses inside the tribulation clouds and slams straight onto the crown as the core shatters. Each peal jars deep into bone, splitting stone underfoot into shards.",
+      "lore": "White-gold killing qi compresses inside the tribulation clouds and slams straight onto the crown as the core shatters. Each peal jars deep into bone, splitting stone underfoot into shards—like the thunder drums of Cửu Thiều Cung's Minh Cổ Bảo echoing down the ridges of Thê Ngô Lĩnh on the night Lạc Thiều Âm fell in the War of the Nine Shao.",
       "tactical_note": "Heavy Physical and Lightning strikes, charging retorts when hit; use block, body shield, and Lightning resistance.",
       "provisional": false,
       "steps": [
@@ -788,7 +788,7 @@
     {
       "id": "tk_kim_loi_ton",
       "name": "Tử Kim Lôi Tôn",
-      "lore": "Tribulation clouds condense into a heavy purple-gold thunderbolt, striking down to test whether sinew, bone, and ward can bear Heaven's weight.",
+      "lore": "Tribulation clouds condense into a heavy purple-gold thunderbolt, striking down to test whether sinew, bone, and ward can bear Heaven's weight. Elders of Kinh Trập Sơn still whisper that this same bolt shattered Hầu Xuân Lôi of Khải Lôi Môn in Year 480, ending the Gate That Opens the Thunder in a single stroke.",
       "tactical_note": "Physical and Lightning strikes retort when struck; Lightning resistance, block, and Spiritual Power sustain hold.",
       "provisional": false,
       "steps": [
@@ -1173,7 +1173,7 @@
     {
       "id": "tk_thien_hoa_kiem",
       "name": "Thiên Hỏa Lô Kiếp",
-      "lore": "Scarlet fire-lightning closes in an unseen kiln, cracking protective wards and charring every layer of spiritual defense.",
+      "lore": "Scarlet fire-lightning closes in an unseen kiln, cracking protective wards and charring every layer of spiritual defense. Chroniclers compare its trapped fury to Year 425, when Chúc Long Sơn erupted beneath the ice of Ngọc Hồ Sơn and sealed Khúc Hồ Già and all of Hồ Thiên Phái inside a mountain furnace.",
       "tactical_note": "Stacks penetrating Fire burns and Lightning; Fire and Lightning resistance plus early cleanse cut the blaze.",
       "provisional": false,
       "steps": [
@@ -1704,7 +1704,7 @@
     {
       "id": "tk_u_minh_than_kiep",
       "name": "U Minh Đoạn Hồn Lôi",
-      "lore": "Soundless ash-gray thunder falls from the Nether verge, seeding ghost fire across Divine Sense to sever soul from flesh.",
+      "lore": "Soundless ash-gray thunder falls from the Nether verge, seeding ghost fire across Divine Sense to sever soul from flesh. It carries the cold hush of Chiết Kích Nguyên after the War of Broken Halberds in Year 803, when Quý Trường Kích and ten thousand fell in a single day and the miasma of Vạn Cốt Trủng swallowed the plain.",
       "tactical_note": "Seeds ghost fire and silences arts; high Dao Heart, Soul resistance, cleanse, and Physical or Fire strikes counter it.",
       "provisional": false,
       "steps": [
@@ -1843,7 +1843,7 @@
     {
       "id": "tk_nghiep_hoa_loi_kiep",
       "name": "Nghiệp Quả Thiên Lôi",
-      "lore": "Crimson-black thunder carries a century's karmic ledger, tallying every art cast before driving retribution back into the soul.",
+      "lore": "Crimson-black thunder carries a century's karmic ledger, tallying every art cast before driving retribution back into the soul. Where the writs of Thiên Xu Tông's North Star Compact (Bắc Thần Ước) settle borders among sects, this bolt collects older debts—every broken oath, burned lineage, and fallen rival whose name Heaven never struck from its scroll.",
       "tactical_note": "Tallies casts for Soul retribution and caps each hit; steady hits, firm Dao Heart, and Soul and Lightning resistance.",
       "provisional": false,
       "steps": [

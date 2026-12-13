@@ -13,13 +13,13 @@
       "name": "Biến Dị Linh Căn",
       "seen_when": "Đã từng bắt gặp ở bất kỳ tu sĩ nào.",
       "known_when": "Từng tự mình sở hữu.",
-      "effect": "Đã Thấy: hiện mô tả. Thông Hiểu: hé lộ điều kiện hình thành."
+      "effect": "Ghi chép mô tả khi bắt gặp và hé lộ điều kiện hình thành khi đã từng sở hữu."
     },
     "secrets": {
       "name": "Bí Cảnh & Bí Mật",
       "seen_when": "Nghe nhắc tới qua tin đồn.",
       "known_when": "Đã từng đặt chân vào trong.",
-      "effect": "Thông Hiểu: ghi chép điển tích cùng các vùng và tọa độ khả dĩ theo lời đồn (không tiết lộ vị trí thực của kiếp này)."
+      "effect": "Ghi chép điển tích cùng các vùng và tọa độ đồn đoán sau khi đặt chân vào; vị trí thực luôn đổi theo từng kiếp."
     },
     "cast": {
       "name": "Nhân Vật Chí",
@@ -37,13 +37,13 @@
       "name": "Công Pháp",
       "seen_when": "Đã từng thấy qua.",
       "known_when": "Đã từng sở hữu.",
-      "effect": "Ghi lại yêu cầu và mô tả công pháp; không lưu giữ bản bí tịch."
+      "effect": "Ghi chép các bộ công pháp, bí thuật và điều kiện tu luyện mà ngươi từng gặp qua."
     },
     "items": {
       "name": "Danh Bảo",
       "seen_when": "Đã từng thấy qua.",
       "known_when": "Đã từng sở hữu.",
-      "effect": "Ghi lại yêu cầu và mô tả danh bảo; không lưu giữ bản thân pháp bảo."
+      "effect": "Ghi chép danh bảo, cổ khí và pháp bảo hữu danh mà ngươi từng gặp qua."
     },
     "beasts": {
       "name": "Linh Thú",

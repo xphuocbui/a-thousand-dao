@@ -416,10 +416,21 @@ func test_trait_unlocked_verbs_self_other_either_and_game_query() -> void:
 
 func test_bond_formation_lifecycle_companion_disciple_brotherhood_dao_lu() -> void:
 	var s := _session()
+	s.player.age = 22.0        # Adult (>= 18) for ratified dao_lu romance eligibility
 	s.player.realm_index = 2   # Kết Đan (notable + above Trúc Cơ disciple target)
 	s.player.level = Ladder.stage_first_level(s.gd, 2, 0)
 	s.sync_player()
 	var ally: Dictionary = _spawn_here(s, {"realm_index": 1, "attitude": 20, "met_player": true, "npc_traits": {"personality": ["loyal", "humble"]}})
+	ally["age"] = 22.0
+	ally["aged_old"] = false
+	ally["visual_age_band"] = "youth"
+	ally["marital_status"] = "single"
+	# Separate adult non-disciple peer for dao_lu formation (su_do pairs are structurally barred from dao_lu).
+	var partner: Dictionary = _spawn_here(s, {"realm_index": 1, "attitude": 20, "met_player": true, "npc_traits": {"personality": ["loyal", "humble"]}})
+	partner["age"] = 22.0
+	partner["aged_old"] = false
+	partner["visual_age_band"] = "youth"
+	partner["marital_status"] = "single"
 
 	# At attitude 20 (warm): companion, brotherhood, dao_lu are shown greyed with clear requirement reasons!
 	var pv_warm: Dictionary = GameQuery.person_verbs(s, str(ally.id))
@@ -432,6 +443,7 @@ func test_bond_formation_lifecycle_companion_disciple_brotherhood_dao_lu() -> vo
 
 	# Raise attitude to 85 (close): all 4 bonds become ungreyed and succeed across seasons!
 	ally["attitude"] = 85
+	partner["attitude"] = 85
 	var pv_close: Dictionary = GameQuery.person_verbs(s, str(ally.id))
 	for bid in ["companion", "disciple", "brotherhood", "dao_lu"]:
 		var vb: Dictionary = _find_verb(pv_close, bid)
@@ -443,20 +455,24 @@ func test_bond_formation_lifecycle_companion_disciple_brotherhood_dao_lu() -> vo
 	assert_true(bool(s.interact(str(ally.id), "disciple").accepted), "disciple formed")
 	s._pass_season("")
 	assert_true(bool(s.interact(str(ally.id), "brotherhood").accepted), "brotherhood formed")
-	assert_true(bool(s.interact(str(ally.id), "dao_lu").accepted), "dao_lu formed")
+	assert_true(bool(s.interact(str(partner.id), "dao_lu").accepted), "dao_lu formed")
 
 	assert_true(Ties.has_pin(s.db, s.player.id, str(ally.id), "companion"), "companion pin stored")
 	assert_eq(Ties.master_of(s.db, str(ally.id)), s.player.id, "su_do master stored")
 	assert_true(Ties.has_pin(s.db, s.player.id, str(ally.id), "ket_nghia"), "ket_nghia pin stored")
-	assert_true(Ties.has_pin(s.db, s.player.id, str(ally.id), "dao_lu"), "dao_lu pin stored")
+	assert_true(Ties.has_pin(s.db, s.player.id, str(partner.id), "dao_lu"), "dao_lu pin stored")
 
-	# After forming disciple and dao_lu, GameQuery greys them with living-master / living-dao-lu reasons.
+	# After forming disciple and dao_lu, GameQuery greys disciple (living master) and structurally hides dao_lu.
 	s._pass_season("")
 	var pv_after: Dictionary = GameQuery.person_verbs(s, str(ally.id))
 	var v_disc_after: Dictionary = _find_verb(pv_after, "disciple")
-	var v_dl_after: Dictionary = _find_verb(pv_after, "dao_lu")
+	var v_dl_after_ally: Dictionary = _find_verb(pv_after, "dao_lu")
+	var pv_partner_after: Dictionary = GameQuery.person_verbs(s, str(partner.id))
+	var v_dl_after_partner: Dictionary = _find_verb(pv_partner_after, "dao_lu")
 	assert_true(bool(v_disc_after.get("greyed", false)) and str(v_disc_after.get("grey_reason", "")).to_lower().contains("master"), "disciple greys once target has living master")
-	assert_true(bool(v_dl_after.get("greyed", false)) and str(v_dl_after.get("grey_reason", "")).to_lower().contains("dao companion"), "dao_lu greys once living dao_lu exists")
+	assert_true(v_dl_after_ally.is_empty(), "dao_lu structurally hidden for disciple once living dao_lu exists")
+	assert_true(v_dl_after_partner.is_empty(), "dao_lu structurally hidden once living dao_lu exists")
+	assert_false(bool(s.interact(str(partner.id), "dao_lu").get("accepted", false)), "repeat dao_lu rejected while living dao_lu exists")
 	s.shutdown()
 
 

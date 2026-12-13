@@ -504,6 +504,11 @@ static func market_view(s: Object, place_id: String = "") -> Dictionary:
 			)
 	)
 
+	var p_cid: int = int(place.get("continent_id", -1))
+	var provider: Object = active_l10n_provider(null)
+	var bm: Dictionary = black_market_by_continent_id(gd, p_cid, provider)
+	var feats: Array = continent_features_for_place(gd, db, place, provider)
+
 	return (
 		{
 			"place_id": eff_pid,
@@ -522,6 +527,12 @@ static func market_view(s: Object, place_id: String = "") -> Dictionary:
 			"market_sect_id": str(pstat.sect_id),
 			"pool_balance": float(pstat.pool_balance),
 			"pool_start_of_season": float(pstat.pool_start_of_season),
+			"black_market": bm,
+			"black_market_id": str(bm.get("id", "")),
+			"black_market_name": str(bm.get("name", "")),
+			"black_market_lore": str(bm.get("lore", "")),
+			"black_market_opening": str(bm.get("opening_condition", "")),
+			"features": feats,
 			"buy": buy_rows,
 			"sell": sell_rows,
 			"plant_plan_herbs": needed_info.get("plant_plan_herbs", []),
@@ -545,6 +556,204 @@ static func market_view(s: Object, place_id: String = "") -> Dictionary:
 		}
 		. duplicate(true)
 	)
+
+
+## Returns the active [Loc]-compatible localization provider registered via weak reference on [Engine],
+## or [param loc] when explicitly injected.
+static func active_l10n_provider(loc: Variant = null) -> Object:
+	if loc != null and loc is Object and (loc as Object).has_method(&"resolve_data"):
+		return loc as Object
+	if not Engine.has_meta(&"_game_query_l10n_provider"):
+		return null
+	var ref_v: Variant = Engine.get_meta(&"_game_query_l10n_provider", null)
+	if ref_v is WeakRef:
+		var inst: Variant = (ref_v as WeakRef).get_ref()
+		if inst != null and inst is Object and (inst as Object).has_method(&"resolve_data"):
+			return inst as Object
+	return null
+
+
+static func _resolve_optional_l10n(provider: Object, domain: String, rec_id: String, field: String) -> String:
+	if provider == null or rec_id == "" or not provider.has_method(&"resolve_optional_data"):
+		return ""
+	return str(provider.call(&"resolve_optional_data", domain, rec_id, field)).strip_edges()
+
+
+## Single shared Black Market (`economy.json["black_markets"]["hubs"]`) index keyed by `continent_id`,
+## localized through Tier-2 `l10n/{en,vi}/economy.json` (`black_market.<id>`) via [method Loc.resolve_optional_data].
+static func black_markets_index(gd: GameData, provider: Object = null) -> Dictionary:
+	var out := {}
+	if gd == null:
+		return out
+	var econ: Dictionary = gd.file("economy")
+	var bm_v: Variant = econ.get("black_markets", null)
+	if not (bm_v is Dictionary):
+		return out
+	var prov: Object = provider if provider != null else active_l10n_provider(null)
+	for raw_h in Array((bm_v as Dictionary).get("hubs", [])):
+		if not (raw_h is Dictionary):
+			continue
+		var h: Dictionary = raw_h as Dictionary
+		var pid: int = int(h.get("place_id", -1))
+		if pid < 0:
+			continue
+		var hid: String = str(h.get("id", "")).strip_edges()
+		var rec_key: String = ("black_market." + hid) if hid != "" else ""
+		var name_vi: String = str(h.get("name_vi", "")).strip_edges()
+		var name_en: String = str(h.get("name_en", "")).strip_edges()
+		var lore_vi: String = str(h.get("lore_vi", "")).strip_edges()
+		var lore_en: String = str(h.get("lore_en", "")).strip_edges()
+		var cond_vi: String = str(h.get("opening_condition_vi", "")).strip_edges()
+		var cond_en: String = str(h.get("opening_condition_en", "")).strip_edges()
+		var default_name: String = (
+			"%s (%s)" % [name_en, name_vi]
+			if (name_en != "" and name_vi != "")
+			else (name_en if name_en != "" else name_vi)
+		)
+		var ov_name: String = _resolve_optional_l10n(prov, "economy", rec_key, "name")
+		var ov_lore: String = _resolve_optional_l10n(prov, "economy", rec_key, "lore")
+		var ov_open: String = _resolve_optional_l10n(prov, "economy", rec_key, "opening")
+		out[pid] = {
+			"id": hid,
+			"place_id": pid,
+			"name": ov_name if ov_name != "" else default_name,
+			"name_vi": name_vi,
+			"name_en": name_en,
+			"name_han": str(h.get("name_han", "")),
+			"lore": ov_lore if ov_lore != "" else (lore_en if lore_en != "" else lore_vi),
+			"lore_vi": lore_vi,
+			"lore_en": lore_en,
+			"opening_condition": ov_open if ov_open != "" else (cond_en if cond_en != "" else cond_vi),
+			"opening_condition_vi": cond_vi,
+			"opening_condition_en": cond_en,
+			"patron_sect": str(h.get("patron_sect", "")),
+			"sovereign_sect": str(h.get("sovereign_sect", "")),
+			"markup_mult": float(h.get("markup_mult", 1.35)),
+			"fence_buyback_mult": float(h.get("fence_buyback_mult", 0.72)),
+			"scandal_risk": float(h.get("scandal_risk", 0.15)),
+			"contraband_tags": Array(h.get("contraband_tags", [])).duplicate(),
+		}
+	return out
+
+
+## Single shared lookup of any Black Market hub at [param continent_id].
+static func black_market_by_continent_id(gd: GameData, continent_id: int, provider: Object = null) -> Dictionary:
+	if gd == null or continent_id < 0:
+		return {}
+	var idx: Dictionary = black_markets_index(gd, provider)
+	return (idx.get(continent_id, {}) as Dictionary).duplicate(true) if idx.has(continent_id) else {}
+
+
+## Resolves localized Grand Auction venue display fields (`grand_auction.<place_id>`) from
+## Tier-2 `l10n/{en,vi}/economy.json` overlays with clean fallbacks to base `economy.json`.
+static func grand_auction_venue_info(venue: Dictionary, provider: Object = null) -> Dictionary:
+	var prov: Object = provider if provider != null else active_l10n_provider(null)
+	var vpid: int = int(venue.get("place_id", -1))
+	var rec_key: String = ("grand_auction.%d" % vpid) if vpid >= 0 else ""
+	var name_vi: String = str(venue.get("name_vi", "")).strip_edges()
+	var name_en: String = str(venue.get("name_en", "")).strip_edges()
+	var theme_vi: String = str(venue.get("theme_vi", "")).strip_edges()
+	var theme_en: String = str(venue.get("theme_en", "")).strip_edges()
+	var lore_vi: String = str(venue.get("lore_vi", "")).strip_edges()
+	var lore_en: String = str(venue.get("lore_en", "")).strip_edges()
+	var ov_name: String = _resolve_optional_l10n(prov, "economy", rec_key, "name")
+	var ov_theme: String = _resolve_optional_l10n(prov, "economy", rec_key, "theme")
+	var ov_lore: String = _resolve_optional_l10n(prov, "economy", rec_key, "lore")
+	return {
+		"place_id": vpid,
+		"name": ov_name if ov_name != "" else (name_en if name_en != "" else name_vi),
+		"name_vi": name_vi,
+		"name_en": name_en,
+		"theme": ov_theme if ov_theme != "" else (theme_en if theme_en != "" else theme_vi),
+		"theme_vi": theme_vi,
+		"theme_en": theme_en,
+		"lore": ov_lore if ov_lore != "" else (lore_en if lore_en != "" else lore_vi),
+	}
+
+
+## Single shared index of canonical continental features (`world_continent.json["features"]`),
+## localized through Tier-2 `l10n/{en,vi}/world_continent.json` (`feature.<id>`).
+static func continent_features_index(gd: GameData, provider: Object = null) -> Dictionary:
+	var by_place := {}
+	var by_region := {}
+	var all_feats: Array = []
+	if gd == null:
+		return {"by_place": by_place, "by_region": by_region, "all": all_feats}
+	var prov: Object = provider if provider != null else active_l10n_provider(null)
+	var wc: Dictionary = gd.file("world_continent")
+	for raw_f in Array(wc.get("features", [])):
+		if not (raw_f is Dictionary):
+			continue
+		var f: Dictionary = raw_f as Dictionary
+		var fid: String = str(f.get("id", "")).strip_edges()
+		var rec_key: String = ("feature." + fid) if fid != "" else ""
+		var nm: String = str(f.get("name", ""))
+		var gloss: String = str(f.get("gloss", ""))
+		var lore: String = str(f.get("lore", ""))
+		if prov != null and rec_key != "":
+			var ov_nm: String = _resolve_optional_l10n(prov, "world_continent", rec_key, "name")
+			if not ov_nm.is_empty():
+				nm = ov_nm
+			var ov_gl: String = _resolve_optional_l10n(prov, "world_continent", rec_key, "gloss")
+			if not ov_gl.is_empty():
+				gloss = ov_gl
+			var ov_lr: String = _resolve_optional_l10n(prov, "world_continent", rec_key, "lore")
+			if not ov_lr.is_empty():
+				lore = ov_lr
+		var pid_v: Variant = f.get("place_id", null)
+		var has_pid: bool = pid_v != null and (pid_v is int or pid_v is float)
+		var pid_i: int = int(pid_v) if has_pid else -1
+		var reg_i: int = int(f.get("region", -1))
+		var entry := {
+			"id": fid,
+			"kind": str(f.get("kind", "")),
+			"name": nm,
+			"name_han": str(f.get("name_han", "")),
+			"gloss": gloss,
+			"lore": lore,
+			"region": reg_i,
+			"place_id": pid_i if has_pid else null,
+			"tile": Array(f.get("tile", [])).duplicate(),
+			"holder": str(f.get("holder", "")),
+		}
+		all_feats.append(entry)
+		if has_pid:
+			if not by_place.has(pid_i):
+				by_place[pid_i] = []
+			(by_place[pid_i] as Array).append(entry)
+		elif reg_i >= 0:
+			if not by_region.has(reg_i):
+				by_region[reg_i] = []
+			(by_region[reg_i] as Array).append(entry)
+	return {"by_place": by_place, "by_region": by_region, "all": all_feats}
+
+
+static func features_for_place_from_index(idx: Dictionary, place_cid: int, region_cid: int) -> Array:
+	var out: Array = []
+	var by_place: Dictionary = idx.get("by_place", {}) as Dictionary
+	var by_region: Dictionary = idx.get("by_region", {}) as Dictionary
+	if place_cid >= 0 and by_place.has(place_cid):
+		for f in by_place[place_cid] as Array:
+			var fd: Dictionary = (f as Dictionary).duplicate(true)
+			fd["scope"] = "place"
+			out.append(fd)
+	if region_cid >= 0 and by_region.has(region_cid):
+		for f in by_region[region_cid] as Array:
+			var fd: Dictionary = (f as Dictionary).duplicate(true)
+			fd["scope"] = "region"
+			out.append(fd)
+	return out
+
+
+static func continent_features_for_place(gd: GameData, db: WorldDB, p: Dictionary, provider: Object = null) -> Array:
+	if gd == null or p.is_empty():
+		return []
+	var place_cid: int = int(p.get("continent_id", -1))
+	var reg_cid: int = -1
+	var rid_s: String = str(p.get("region_id", ""))
+	if db != null and rid_s != "":
+		reg_cid = int(db.get_record("regions", rid_s).get("continent_id", -1))
+	return features_for_place_from_index(continent_features_index(gd, provider), place_cid, reg_cid)
 
 
 ## Pure-peek read-only view of one Periodic Auction [param auction_id] (ADR-0006, market.md Rule 10 Ch. 2C).

@@ -242,35 +242,50 @@ func visible_entries(book: String) -> Array:
 		return store.lives.duplicate(true)
 	var authored: Dictionary = _authored_catalogue(book)
 	var stored: Dictionary = store.entries_in(book)
-	var meta: Dictionary = book_meta(book)
-	var effect_text: String = str(meta.get("effect", ""))
 	var ids: Array = stored.keys()
 	ids.sort()
 	var out: Array = []
 	for raw_id in ids:
 		var eid: String = str(raw_id)
-		if not authored.has(eid):
+		var arec: Dictionary = authored.get(eid, {})
+		if arec.is_empty() and book == BOOK_SECRETS:
+			arec = _legacy_secret_catalogue_entry(eid)
+		if arec.is_empty():
 			continue
 		var srec: Dictionary = Dictionary(stored[eid])
 		var lv: String = str(srec.get("level", CodexStore.LEVEL_NONE))
 		if lv == CodexStore.LEVEL_NONE:
 			continue
-		var arec: Dictionary = authored[eid]
+		var title_str: String = str(arec.get("title", eid))
+		var desc_str: String = str(arec.get("desc", ""))
+		if book == BOOK_SECRETS and lv != CodexStore.LEVEL_KNOWN:
+			var gen_t: String = str(arec.get("generic_title", "")).strip_edges()
+			var gen_d: String = str(arec.get("generic_desc", "")).strip_edges()
+			if gen_t != "":
+				title_str = gen_t
+			if gen_d != "":
+				desc_str = gen_d
 		var item := {
 			"id": eid,
 			"book": book,
 			"level": lv,
-			"title": str(arec.get("title", eid)),
-			"desc": str(arec.get("desc", "")),
-			"effect": effect_text,
+			"title": title_str,
+			"desc": desc_str,
 			"first_year": int(srec.get("first_year", 0)),
 			"first_life": str(srec.get("first_life", "")),
 		}
+		var entry_effect: String = str(arec.get("effect", "")).strip_edges()
+		if entry_effect != "":
+			item["effect"] = entry_effect
 		for meta_k in [
 			"source_domain",
 			"pb_tier",
 			"secret_kind",
 			"secret_region",
+			"secret_family",
+			"authored_name",
+			"authored_lore",
+			"name_han",
 			"origin_id",
 			"element_id",
 			"mount_eligible",
@@ -295,6 +310,49 @@ func visible_entries(book: String) -> Array:
 	return out
 
 
+static func _find_legacy_tile_secret(wh: Dictionary, slot_id: String) -> Dictionary:
+	var raw_leg: Variant = wh.get("legacy_tile_secrets", null)
+	if raw_leg is Array:
+		for raw_r in raw_leg as Array:
+			if raw_r is Dictionary and str((raw_r as Dictionary).get("slot", "")) == slot_id:
+				return raw_r as Dictionary
+	elif raw_leg is Dictionary:
+		var leg_d: Dictionary = raw_leg as Dictionary
+		if leg_d.has(slot_id) and leg_d[slot_id] is Dictionary:
+			return leg_d[slot_id] as Dictionary
+	return {}
+
+
+func _legacy_secret_catalogue_entry(slot_id: String) -> Dictionary:
+	if not _gd.registry.has_file("world_history"):
+		return {}
+	var wh: Dictionary = _gd.file("world_history")
+	var ts: Dictionary = _find_legacy_tile_secret(wh, slot_id)
+	if ts.is_empty():
+		return {}
+	var reg_names: Dictionary = _region_name_map()
+	var tkind: String = str(ts.get("kind", ""))
+	var tkind_lbl: String = _secret_kind_label(tkind)
+	var treg_lbl: String = _secret_region_label(ts, reg_names)
+	var gen_t: String = "%s — %s" % [tkind_lbl, treg_lbl] if treg_lbl != "" else tkind_lbl
+	var gen_d: String = _secret_fallback_desc(tkind, treg_lbl)
+	var authored_name: String = str(ts.get("name", "")).strip_edges()
+	var authored_lore: String = _strip_internal_refs(str(ts.get("lore", "")))
+	return {
+		"title": authored_name if authored_name != "" else gen_t,
+		"desc": authored_lore if authored_lore != "" else gen_d,
+		"generic_title": gen_t,
+		"generic_desc": gen_d,
+		"secret_kind": tkind,
+		"secret_region": treg_lbl,
+		"secret_family": "tile_secret",
+		"authored_name": authored_name,
+		"authored_lore": authored_lore,
+		"name_han": str(ts.get("name_han", "")).strip_edges(),
+		"origin_id": "",
+	}
+
+
 func _authored_secret(slot_id: String) -> Dictionary:
 	if not _gd.registry.has_file("world_history"):
 		return {}
@@ -305,7 +363,7 @@ func _authored_secret(slot_id: String) -> Dictionary:
 	for rec in wh.get("tile_secrets", []):
 		if str(rec.get("slot", "")) == slot_id:
 			return rec
-	return {}
+	return _find_legacy_tile_secret(wh, slot_id)
 
 
 func _region_name_map() -> Dictionary:
@@ -380,11 +438,21 @@ func _authored_catalogue(book: String) -> Dictionary:
 					var origin_desc: String = str(ev_texts.get(origin_id, "")).strip_edges()
 					if origin_desc == "":
 						origin_desc = _secret_fallback_desc(kind, reg_lbl)
+					var gen_t: String = "%s — %s" % [kind_lbl, reg_lbl] if reg_lbl != "" else kind_lbl
+					var gen_d: String = _strip_internal_refs(origin_desc)
+					var authored_name: String = str(s.get("name", "")).strip_edges()
+					var authored_lore: String = _strip_internal_refs(str(s.get("lore", "")))
 					out[sid] = {
-						"title": "%s — %s" % [kind_lbl, reg_lbl] if reg_lbl != "" else kind_lbl,
-						"desc": _strip_internal_refs(origin_desc),
+						"title": authored_name if authored_name != "" else gen_t,
+						"desc": authored_lore if authored_lore != "" else gen_d,
+						"generic_title": gen_t,
+						"generic_desc": gen_d,
 						"secret_kind": kind,
 						"secret_region": reg_lbl,
+						"secret_family": "hidden_slot",
+						"authored_name": authored_name,
+						"authored_lore": authored_lore,
+						"name_han": str(s.get("name_han", "")).strip_edges(),
 						"origin_id": origin_id,
 					}
 				for ts in wh.get("tile_secrets", []):
@@ -392,11 +460,21 @@ func _authored_catalogue(book: String) -> Dictionary:
 					var tkind: String = str(ts.get("kind", ""))
 					var tkind_lbl: String = _secret_kind_label(tkind)
 					var treg_lbl: String = _secret_region_label(ts, reg_names)
+					var tgen_t: String = "%s — %s" % [tkind_lbl, treg_lbl] if treg_lbl != "" else tkind_lbl
+					var tgen_d: String = _secret_fallback_desc(tkind, treg_lbl)
+					var t_authored_name: String = str(ts.get("name", "")).strip_edges()
+					var t_authored_lore: String = _strip_internal_refs(str(ts.get("lore", "")))
 					out[tsid] = {
-						"title": "%s — %s" % [tkind_lbl, treg_lbl] if treg_lbl != "" else tkind_lbl,
-						"desc": _secret_fallback_desc(tkind, treg_lbl),
+						"title": t_authored_name if t_authored_name != "" else tgen_t,
+						"desc": t_authored_lore if t_authored_lore != "" else tgen_d,
+						"generic_title": tgen_t,
+						"generic_desc": tgen_d,
 						"secret_kind": tkind,
 						"secret_region": treg_lbl,
+						"secret_family": "tile_secret",
+						"authored_name": t_authored_name,
+						"authored_lore": t_authored_lore,
+						"name_han": str(ts.get("name_han", "")).strip_edges(),
 						"origin_id": "",
 					}
 		BOOK_CAST:

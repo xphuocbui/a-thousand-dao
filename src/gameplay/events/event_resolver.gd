@@ -22,6 +22,8 @@ var last_fight_names: Array = []
 var last_fight_seq: int = 0
 ## Self-contained live fight snapshot for [GameQuery] / [FightScreen] replay serialization (MP-01).
 var last_fight_meta: Dictionary = {}
+## Metadata of the last resolved event outcome for locale-aware presentation (Phase D P1-3).
+var last_resolve_meta: Dictionary = {}
 ## Metadata of the last fight request passed to Combat (situation per side, ground_tags, no_heal, alarm_stepped).
 var last_fight_request: Dictionary = {}
 ## Power Rankings rule 12: when set and enabled, a fight against a rated NPC moves both offsets at once (Formulas D).
@@ -87,6 +89,303 @@ static func format_belt_pill_outcome(pill_name: String, dan_doc: float) -> Strin
 	)
 
 
+## Returns true if [param fx] is a Dao Companion pin/marriage effect (`tie_add`/`tie_strengthen` with
+## `kind == "dao_lu"`, or explicit `pin_dao_lu`/`add_dao_lu`/`marry` effect types).
+static func _is_dao_lu_pin_effect(fx: Variant) -> bool:
+	if not (fx is Dictionary):
+		return false
+	var d: Dictionary = fx as Dictionary
+	var ft: String = str(d.get("type", ""))
+	if ft in ["pin_dao_lu", "add_dao_lu", "marry"]:
+		return true
+	if ft in ["tie_add", "tie_strengthen"] and str(d.get("kind", "")) == "dao_lu":
+		return true
+	return false
+
+
+static func _collect_dao_lu_effects(effects: Array) -> Array:
+	var out: Array = []
+	for fx in effects:
+		if _is_dao_lu_pin_effect(fx):
+			out.append(fx as Dictionary)
+	return out
+
+
+static func _collect_choice_dao_lu_effects(choice: Dictionary) -> Array:
+	var out: Array = []
+	var av: Variant = choice.get("always", [])
+	if av is Array:
+		out.append_array(_collect_dao_lu_effects(av as Array))
+	for br in ["success", "failure"]:
+		var bv: Variant = choice.get(br, null)
+		if bv is Dictionary:
+			var ev: Variant = (bv as Dictionary).get("effects", [])
+			if ev is Array:
+				out.append_array(_collect_dao_lu_effects(ev as Array))
+	return out
+
+
+static func _event_requires_attainable_dao_lu(event: Dictionary, fx: Dictionary) -> bool:
+	if fx.has("require_attainable"):
+		return bool(fx.get("require_attainable", true))
+	if event.has("require_attainable"):
+		return bool(event.get("require_attainable", true))
+	var is_story_ev: bool = str(event.get("kind", "")) == "story" or str(event.get("story_id", "")) != ""
+	return not is_story_ev
+
+
+func _check_dao_lu_effects_for_player(c: Character, event: Dictionary, fxs: Array) -> Dictionary:
+	var dl_fxs: Array = _collect_dao_lu_effects(fxs)
+	if dl_fxs.is_empty():
+		return {"ok": true, "blocked": false, "pairs": []}
+	var pairs: Array = []
+	for dl_fx in dl_fxs:
+		var fx: Dictionary = dl_fx as Dictionary
+		var other_id: String = _resolve_npc_target(str(fx.get("npc", "event_npc")), event)
+		if c == null or _db == null or other_id == "" or other_id == c.id:
+			var inv_it: Array = [{"code": "invalid_pair", "params": {}}]
+			return {
+				"ok": false,
+				"blocked": true,
+				"structural_block": true,
+				"reason": InteractionRules.localized_reason(inv_it[0]),
+				"reason_items": inv_it,
+				"target_id": other_id,
+			}
+		if c.age < InteractionRules.ROMANCE_MIN_AGE:
+			var ua_it: Array = [{"code": "underage", "params": {}}]
+			return {
+				"ok": false,
+				"blocked": true,
+				"structural_block": true,
+				"reason": InteractionRules.localized_reason(ua_it[0]),
+				"reason_items": ua_it,
+				"target_id": other_id,
+			}
+		var req_att: bool = _event_requires_attainable_dao_lu(event, fx)
+		var elig: Dictionary
+		var has_db_player: bool = c.id != "" and not _db.peek_record("people", c.id).is_empty()
+		if has_db_player:
+			elig = InteractionRules.can_pair_dao_lu_in_event(_gd, _db, c.id, other_id, req_att)
+			# Also guard against unsynced in-memory player vow/marriage state.
+			if bool(elig.get("eligible", false)) and not bool(elig.get("already_spouses", false)):
+				var mem_ms: String = c.marital_status.strip_edges().to_lower()
+				if mem_ms in InteractionRules.STRUCTURAL_MARITAL_BLOCKS:
+					var ms_it: Array = [{"code": mem_ms, "params": {}}]
+					return {
+						"ok": false,
+						"blocked": true,
+						"structural_block": true,
+						"reason": InteractionRules.localized_reason(ms_it[0]),
+						"reason_items": ms_it,
+						"target_id": other_id,
+					}
+		else:
+			var other_rec: Dictionary = _db.peek_record("people", other_id)
+			if other_rec.is_empty() or not bool(other_rec.get("alive", true)):
+				var dead_it: Array = [{"code": "missing_or_dead", "params": {}}]
+				return {
+					"ok": false,
+					"blocked": true,
+					"structural_block": true,
+					"reason": InteractionRules.localized_reason(dead_it[0]),
+					"reason_items": dead_it,
+					"target_id": other_id,
+				}
+			var rel: Dictionary = InteractionRules.is_romance_eligible(_gd, _db, c, other_rec, "dao_lu")
+			var is_st: bool = bool(rel.get("structural_block", false))
+			var a_codes: Array = Array(rel.get("attainable_codes", []))
+			var is_el: bool = (not is_st) and (a_codes.is_empty() if req_att else true)
+			elig = {
+				"eligible": is_el,
+				"already_spouses": false,
+				"structural_block": is_st,
+				"reason_items":
+				Array(rel.get("structural_reason_items", []))
+				if is_st
+				else (Array(rel.get("attainable_reason_items", [])) if req_att else []),
+				"reason": str(rel.get("reason", "")) if (is_st or req_att) else "",
+			}
+		if not bool(elig.get("eligible", false)):
+			return {
+				"ok": false,
+				"blocked": true,
+				"structural_block": bool(elig.get("structural_block", false)),
+				"reason": str(elig.get("reason", "")),
+				"reason_items": Array(elig.get("reason_items", [])).duplicate(true),
+				"target_id": other_id,
+			}
+		pairs.append(
+			{
+				"other_id": other_id,
+				"fx": fx,
+				"already_spouses": bool(elig.get("already_spouses", false)),
+			}
+		)
+	return {"ok": true, "blocked": false, "pairs": pairs}
+
+
+func _commit_dao_lu_effects_for_player(
+	c: Character, event: Dictionary, fxs: Array, now_season: int, rctx: Dictionary
+) -> Dictionary:
+	var chk: Dictionary = _check_dao_lu_effects_for_player(c, event, fxs)
+	if not bool(chk.get("ok", false)):
+		return chk
+	var pairs: Array = Array(chk.get("pairs", []))
+	if pairs.is_empty():
+		return {"ok": true, "blocked": false}
+	var pre: Dictionary = (
+		rctx.get("dao_lu_precommitted", {}) as Dictionary if rctx.get("dao_lu_precommitted", null) is Dictionary else {}
+	)
+	var is_story_ev: bool = str(event.get("kind", "")) == "story" or str(event.get("story_id", "")) != ""
+	for pair_v in pairs:
+		var pair: Dictionary = pair_v as Dictionary
+		var other_id: String = str(pair.other_id)
+		var fx: Dictionary = pair.fx as Dictionary
+		if pre.has(other_id):
+			continue
+		if not Ties.enabled(_gd):
+			continue
+		var is_authored: bool = bool(fx.get("authored", is_story_ev))
+		var pin_opts := {
+			"allow_taboo": bool(fx.get("allow_taboo", false)),
+			"allow_vow_override": bool(fx.get("allow_vow_override", false)),
+		}
+		var pin_res: Dictionary = Ties.pin_dao_lu(_gd, _db, c.id, other_id, now_season, is_authored, pin_opts)
+		if not bool(pin_res.get("ok", false)):
+			var err_code: String = str(pin_res.get("code", "invalid_pair"))
+			var err_items: Array = [{"code": err_code, "params": {}}]
+			return {
+				"ok": false,
+				"blocked": true,
+				"structural_block": true,
+				"reason": str(pin_res.get("reason", InteractionRules.localized_reason(err_items[0]))),
+				"reason_items": err_items,
+				"target_id": other_id,
+			}
+		c.marital_status = "married"
+		_db.mark_hook_dirty(c.id)
+		_db.mark_hook_dirty(other_id)
+		pre[other_id] = pin_res
+	rctx["dao_lu_precommitted"] = pre
+	return {"ok": true, "blocked": false}
+
+
+func _blocked_dao_lu_result(
+	event: Dictionary, choice: Dictionary, index: int, blk: Dictionary, warnings: Array
+) -> Dictionary:
+	var ev_tid: String = str(event.get("template_id", ""))
+	var ev_dom: String = str(event.get("source_domain", ""))
+	var orig_ci: int = int(choice.get("orig_idx", index))
+	var ev_subs: Dictionary = (
+		Dictionary(event.get("subs", {})).duplicate(true)
+		if event.get("subs", null) is Dictionary
+		else {}
+	)
+	var b_reason: String = str(blk.get("reason", ""))
+	var b_items: Array = Array(blk.get("reason_items", [])).duplicate(true)
+	last_resolve_meta = {
+		"ok": false,
+		"blocked": true,
+		"dao_lu_blocked": true,
+		"error": "dao_lu_blocked",
+		"reason": b_reason,
+		"reason_items": b_items,
+		"template_id": ev_tid,
+		"source_domain": ev_dom,
+		"choice_index": index,
+		"orig_choice_index": orig_ci,
+		"success": false,
+		"paid": 0,
+		"budget_empty": false,
+		"used_empty_text": false,
+		"outcome_text": "",
+		"choice_label": str(choice.get("label", "")),
+		"subs": ev_subs,
+	}
+	return {
+		"ok": false,
+		"success": false,
+		"locked": false,
+		"blocked": true,
+		"dao_lu_blocked": true,
+		"structural_block": bool(blk.get("structural_block", false)),
+		"error": "dao_lu_blocked",
+		"reason": b_reason,
+		"reason_items": b_items,
+		"lines": [],
+		"items": [],
+		"died": false,
+		"ascended": false,
+		"check_line": "",
+		"outcome_text": "",
+		"mercy_npc_id": "",
+		"mercy_pending": false,
+		"mercy_target_id": "",
+		"tame_offer": {},
+		"tame_pending": false,
+		"tame_result": {},
+		"warnings": warnings,
+		"paid": 0,
+		"budget_empty": false,
+		"co_duyen_granted": false,
+		"scheduled_followups": [],
+		"story_actions": [],
+		"uncovered_chronicles": [],
+		"dao_glimpse": {},
+		"events": [],
+		"talisman_used": [],
+		"talisman_unslotted": [],
+		"template_id": ev_tid,
+		"source_domain": ev_dom,
+		"choice_index": index,
+		"orig_choice_index": orig_ci,
+		"used_empty_text": false,
+		"subs": ev_subs,
+	}
+
+
+func _commit_dao_lu_effects_for_npc(
+	pid: String, other_id: String, event: Dictionary, fxs: Array, abs_season: int, precommitted: Dictionary
+) -> Dictionary:
+	var dl_fxs: Array = _collect_dao_lu_effects(fxs)
+	if dl_fxs.is_empty():
+		return {"ok": true, "blocked": false}
+	var is_story_ev: bool = str(event.get("kind", "")) == "story" or str(event.get("story_id", "")) != ""
+	for dl_fx in dl_fxs:
+		var fx: Dictionary = dl_fx as Dictionary
+		var req_att: bool = _event_requires_attainable_dao_lu(event, fx)
+		var elig: Dictionary = InteractionRules.can_pair_dao_lu_in_event(_gd, _db, pid, other_id, req_att)
+		if not bool(elig.get("eligible", false)):
+			return {
+				"ok": false,
+				"blocked": true,
+				"structural_block": bool(elig.get("structural_block", false)),
+				"reason": str(elig.get("reason", "")),
+				"reason_items": Array(elig.get("reason_items", [])).duplicate(true),
+			}
+		if not Ties.enabled(_gd) or precommitted.has(other_id):
+			continue
+		var is_authored: bool = bool(fx.get("authored", is_story_ev))
+		var pin_opts := {
+			"allow_taboo": bool(fx.get("allow_taboo", false)),
+			"allow_vow_override": bool(fx.get("allow_vow_override", false)),
+		}
+		var pin_res: Dictionary = Ties.pin_dao_lu(_gd, _db, pid, other_id, abs_season, is_authored, pin_opts)
+		if not bool(pin_res.get("ok", false)):
+			return {
+				"ok": false,
+				"blocked": true,
+				"structural_block": true,
+				"reason": str(pin_res.get("reason", "")),
+				"reason_items": [{"code": str(pin_res.get("code", "invalid_pair")), "params": {}}],
+			}
+		_db.mark_hook_dirty(pid)
+		_db.mark_hook_dirty(other_id)
+		precommitted[other_id] = pin_res
+	return {"ok": true, "blocked": false}
+
+
 ## True if the player can choose option [param index] (not locked and can afford its "always" costs).
 ## Returns [code]{ok, reason, ...}[/code] plus special-branch metadata when present.
 func can_choose(c: Character, event: Dictionary, index: int) -> Dictionary:
@@ -121,6 +420,24 @@ func can_choose(c: Character, event: Dictionary, index: int) -> Dictionary:
 				res_cost["unlock_reason_vi"] = u_vi
 				res_cost["unlock_reason_en"] = u_en
 			return res_cost
+	var dl_fxs: Array = _collect_choice_dao_lu_effects(ch)
+	if not dl_fxs.is_empty():
+		var dl_chk: Dictionary = _check_dao_lu_effects_for_player(c, event, dl_fxs)
+		if not bool(dl_chk.get("ok", false)):
+			var res_dl := {
+				"ok": false,
+				"blocked": true,
+				"dao_lu_blocked": true,
+				"structural_block": bool(dl_chk.get("structural_block", false)),
+				"reason": str(dl_chk.get("reason", "")),
+				"reason_items": Array(dl_chk.get("reason_items", [])).duplicate(true),
+			}
+			if is_special:
+				res_dl["special_branch"] = true
+				res_dl["locked"] = false
+				res_dl["unlock_reason_vi"] = u_vi
+				res_dl["unlock_reason_en"] = u_en
+			return res_dl
 	if is_special:
 		return {
 			"ok": true,
@@ -392,7 +709,22 @@ func resolve(
 		"story_start_fn": opts.get("story_start_fn", Callable()),
 		"story_stage_fn": opts.get("story_stage_fn", Callable()),
 		"story_end_fn": opts.get("story_end_fn", Callable()),
+		"dao_lu_precommitted": {},
 	}
+	# P0-1 / P1-1: Revalidate any Dao Companion oath choice BEFORE running `choice.always` or checks,
+	# so blocked choices cannot set story flags, pay costs, roll checks, or celebrate an oath.
+	var choice_dl_fxs: Array = _collect_choice_dao_lu_effects(choice)
+	if not choice_dl_fxs.is_empty():
+		var pre_dl_chk: Dictionary = _check_dao_lu_effects_for_player(c, event, choice_dl_fxs)
+		if not bool(pre_dl_chk.get("ok", false)):
+			warnings.append("blocked dao_lu choice %d: %s" % [index, str(pre_dl_chk.get("reason", ""))])
+			return _blocked_dao_lu_result(event, choice, index, pre_dl_chk, warnings)
+	var always_dl_commit: Dictionary = _commit_dao_lu_effects_for_player(
+		c, event, Array(choice.get("always", [])), now_season, rctx
+	)
+	if not bool(always_dl_commit.get("ok", false)):
+		warnings.append("blocked dao_lu always choice %d: %s" % [index, str(always_dl_commit.get("reason", ""))])
+		return _blocked_dao_lu_result(event, choice, index, always_dl_commit, warnings)
 	for fx in choice.always:
 		var always_line: String = _apply(c, sheet, rng, event, fx, items, rctx)
 		_mark_co_duyen_if_granted(fx, always_line, rctx)
@@ -508,14 +840,43 @@ func resolve(
 	if check_line != "":
 		lines.push_front(check_line)
 	var outcome: Dictionary = choice.success if success else choice.failure
-	for fx in outcome.effects:
+	# P0-1 / P1-1: Atomically revalidate and commit any Dao Companion pin BEFORE running rewards,
+	# relationship bonuses, story flags, or story_end effects.
+	var outcome_fxs: Array = Array(outcome.get("effects", []))
+	var dl_commit: Dictionary = _commit_dao_lu_effects_for_player(c, event, outcome_fxs, now_season, rctx)
+	if not bool(dl_commit.get("ok", false)):
+		warnings.append("blocked dao_lu outcome choice %d: %s" % [index, str(dl_commit.get("reason", ""))])
+		return _blocked_dao_lu_result(event, choice, index, dl_commit, warnings)
+	for fx in outcome_fxs:
 		var out_line: String = _apply(c, sheet, rng, event, fx, items, rctx)
 		_mark_co_duyen_if_granted(fx, out_line, rctx)
 		lines.append(out_line)
 	var raw_otext: String = str(outcome.get("text", ""))
-	if bool(rctx.had_zero_grant) and str(outcome.get("empty_text", "")).strip_edges() != "":
+	var used_empty_text: bool = bool(rctx.had_zero_grant) and str(outcome.get("empty_text", "")).strip_edges() != ""
+	if used_empty_text:
 		raw_otext = str(outcome.empty_text)
 	var outcome_text: String = raw_otext.replace("{paid}", str(int(rctx.paid)))
+	var ev_tid: String = str(event.get("template_id", ""))
+	var ev_dom: String = str(event.get("source_domain", ""))
+	var orig_ci: int = int(choice.get("orig_idx", index))
+	var ev_subs: Dictionary = (
+		Dictionary(event.get("subs", {})).duplicate(true)
+		if event.get("subs", null) is Dictionary
+		else {}
+	)
+	last_resolve_meta = {
+		"template_id": ev_tid,
+		"source_domain": ev_dom,
+		"choice_index": index,
+		"orig_choice_index": orig_ci,
+		"success": success,
+		"paid": int(rctx.paid),
+		"budget_empty": bool(rctx.had_zero_grant),
+		"used_empty_text": used_empty_text,
+		"outcome_text": outcome_text,
+		"choice_label": str(choice.get("label", "")),
+		"subs": ev_subs,
+	}
 	var mercy_npc_id: String = ""
 	if success and chk_type == "combat" and (bool(chk.get("mercy_allowed", false)) or _has_mercy_choice(event)):
 		var target_id: String = str(chk.enemy)
@@ -568,6 +929,12 @@ func resolve(
 		"events": rctx.events,
 		"talisman_used": talisman_used,
 		"talisman_unslotted": talisman_unslotted,
+		"template_id": ev_tid,
+		"source_domain": ev_dom,
+		"choice_index": index,
+		"orig_choice_index": orig_ci,
+		"used_empty_text": used_empty_text,
+		"subs": ev_subs,
 	}
 
 
@@ -692,8 +1059,12 @@ func resolve_mercy(c: Character, target_id: String, kill: bool, year: int = 0, s
 		kill_npc_fn.call(target_id, cause)
 	else:
 		rec["alive"] = false
+		_db.mark_dead(target_id)
 		rec["death_cause"] = cause
 		rec["death_year"] = year
+		_db.put("people", rec)
+		if not bool(rec.get("is_beast", false)):
+			Families.apply_widow_transition(_gd, _db, rec)
 		var k_target_name: String = str(rec.get("name", target_id))
 		var kill_params := {
 			"actor_id": c.id,
@@ -1369,9 +1740,31 @@ func resolve_npc(
 	keyed_rng.seed = RngUtils.stable_hash("npc_ev:%d:%s:%d:%s" % [game_seed, pid, abs_season, eid])
 	var scheduled_followups: Array = []
 	var warnings: Array = []
+	var npc_other_id: String = str(event.get("npc_id", ""))
+	var npc_dl_precommitted: Dictionary = {}
 	var ch_always_v: Variant = choice.get("always")
 	if ch_always_v is Array and not (ch_always_v as Array).is_empty():
+		var alw_commit: Dictionary = _commit_dao_lu_effects_for_npc(
+			pid, npc_other_id, event, ch_always_v as Array, abs_season, npc_dl_precommitted
+		)
+		if not bool(alw_commit.get("ok", false)):
+			warnings.append("npc_mode blocked dao_lu always: %s" % str(alw_commit.get("reason", "")))
+			return {
+				"ok": false,
+				"blocked": true,
+				"dao_lu_blocked": true,
+				"choice_index": choice_idx,
+				"success": false,
+				"event_log_id": "",
+				"reaches_news": false,
+				"scheduled_followups": [],
+				"warnings": warnings,
+				"reason": str(alw_commit.get("reason", "")),
+				"reason_items": Array(alw_commit.get("reason_items", [])).duplicate(true),
+			}
 		for fx in ch_always_v as Array:
+			if _is_dao_lu_pin_effect(fx) and npc_dl_precommitted.has(npc_other_id):
+				continue
 			_apply_npc_effect(
 				npc_rec,
 				event,
@@ -1419,7 +1812,27 @@ func resolve_npc(
 	if out_v is Dictionary:
 		var fx_v: Variant = (out_v as Dictionary).get("effects")
 		if fx_v is Array and not (fx_v as Array).is_empty():
+			var out_commit: Dictionary = _commit_dao_lu_effects_for_npc(
+				pid, npc_other_id, event, fx_v as Array, abs_season, npc_dl_precommitted
+			)
+			if not bool(out_commit.get("ok", false)):
+				warnings.append("npc_mode blocked dao_lu outcome: %s" % str(out_commit.get("reason", "")))
+				return {
+					"ok": false,
+					"blocked": true,
+					"dao_lu_blocked": true,
+					"choice_index": choice_idx,
+					"success": false,
+					"event_log_id": "",
+					"reaches_news": false,
+					"scheduled_followups": [],
+					"warnings": warnings,
+					"reason": str(out_commit.get("reason", "")),
+					"reason_items": Array(out_commit.get("reason_items", [])).duplicate(true),
+				}
 			for fx in fx_v as Array:
+				if _is_dao_lu_pin_effect(fx) and npc_dl_precommitted.has(npc_other_id):
+					continue
 				_apply_npc_effect(
 					npc_rec,
 					event,
@@ -1567,11 +1980,11 @@ func _apply(
 				int(rec.get("attitude", 0)) + int(fx.amount), int(cfg.relationship_min), int(cfg.relationship_max)
 			)
 			return "%s's attitude %+d (now %d)" % [rec.name, int(fx.amount), int(rec.attitude)]
-		"tie_add", "tie_strengthen", "tie_weaken", "tie_end":
+		"tie_add", "tie_strengthen", "tie_weaken", "tie_end", "pin_dao_lu", "add_dao_lu", "marry":
 			var other: String = _resolve_npc_target(str(fx.get("npc", "event_npc")), event)
 			if other == "" or not Ties.enabled(_gd):
 				return ""
-			var kind: String = str(fx.get("kind", "friend"))
+			var kind: String = "dao_lu" if ftype in ["pin_dao_lu", "add_dao_lu", "marry"] else str(fx.get("kind", "friend"))
 			var holder: String = c.id if str(fx.get("holder", "npc")) == "player" else other
 			var to: String = other if holder == c.id else c.id
 			var d: int = int(fx.get("delta", 20))
@@ -1584,10 +1997,36 @@ func _apply(
 			if kind == "debt":
 				TieTick.enqueue(_db, {"kind": "debt", "debtor": holder, "creditor": to, "delta": d, "cause": cause})
 			elif kind in Ties.PINNED:
-				TieTick.enqueue(
-					_db,
-					{"kind": "pinned", "a": holder, "b": to, "pk": kind, "authored": bool(fx.get("authored", false))}
-				)
+				if kind == "dao_lu":
+					var pre_map: Dictionary = (
+						rctx.get("dao_lu_precommitted", {}) as Dictionary
+						if rctx.get("dao_lu_precommitted", null) is Dictionary
+						else {}
+					)
+					if pre_map.has(other):
+						var pre_res: Dictionary = Dictionary(pre_map[other])
+						return "dao_lu (already spouses)" if bool(pre_res.get("already_spouses", false)) else "dao_lu confirmed"
+					var dl_c: Dictionary = _commit_dao_lu_effects_for_player(c, event, [fx], now_season, rctx)
+					if not bool(dl_c.get("ok", false)):
+						return ""
+					var after_map: Dictionary = (
+						rctx.get("dao_lu_precommitted", {}) as Dictionary
+						if rctx.get("dao_lu_precommitted", null) is Dictionary
+						else {}
+					)
+					var after_res: Dictionary = Dictionary(after_map.get(other, {}))
+					return "dao_lu (already spouses)" if bool(after_res.get("already_spouses", false)) else "dao_lu confirmed"
+				else:
+					TieTick.enqueue(
+						_db,
+						{
+							"kind": "pinned",
+							"a": holder,
+							"b": to,
+							"pk": kind,
+							"authored": bool(fx.get("authored", false))
+						}
+					)
 			else:
 				TieTick.enqueue(
 					_db, {"kind": "soft", "holder": holder, "other": to, "sk": kind, "delta": d, "cause": cause}
@@ -1954,14 +2393,25 @@ func _apply(
 			var gk: String = str(fx.get("good_kind", fx.get("class_id", "herb")))
 			var delta: float = float(fx.get("delta", 0.2))
 			var dur: int = int(fx.get("duration_seasons", 2))
-			var classes: Dictionary = Dictionary(mk.get("classes", {}))
 			var eco_cfg: Dictionary = _gd.file(WorldEconomy.FILE).get("classes", {})
-			var p_min: float = float(Dictionary(eco_cfg.get("p_min", {})).get(gk, 0.5))
-			var p_max: float = float(Dictionary(eco_cfg.get("p_max", {})).get(gk, 3.0))
-			for cid in classes:
-				if str(cid) == gk or str(Dictionary(classes[cid]).get("kind", "")) == gk:
-					var cl: Dictionary = classes[cid]
-					cl["p"] = clampf(float(cl.get("p", 1.0)) * (1.0 + delta), p_min, p_max)
+			var p_min_map: Dictionary = Dictionary(eco_cfg.get("p_min", {}))
+			var p_max_map: Dictionary = Dictionary(eco_cfg.get("p_max", {}))
+			var hit_count: int = 0
+			for bucket_key in ["classes", "crafted"]:
+				var bucket: Variant = mk.get(bucket_key, null)
+				if not (bucket is Dictionary):
+					continue
+				for cid in bucket as Dictionary:
+					var cl: Dictionary = (bucket as Dictionary)[cid] as Dictionary
+					var cl_kind: String = str(cl.get("kind", ""))
+					if str(cid) == gk or cl_kind == gk:
+						var pk: String = cl_kind if cl_kind != "" else gk
+						var p_min: float = float(p_min_map.get(pk, p_min_map.get(gk, 0.5)))
+						var p_max: float = float(p_max_map.get(pk, p_max_map.get(gk, 3.0)))
+						cl["p"] = clampf(float(cl.get("p", 1.0)) * (1.0 + delta), p_min, p_max)
+						hit_count += 1
+			if hit_count <= 0:
+				return ""
 			var shocks: Array = Array(mk.get("event_shocks", []))
 			shocks.append({"kind": gk, "delta": delta, "expires_season": now_season + dur})
 			mk["event_shocks"] = shocks
@@ -2259,6 +2709,17 @@ func _apply_npc_effect(
 		"tu_vi":
 			var cur_tv: float = float(npc_rec.get("tu_vi", 0.0))
 			npc_rec["tu_vi"] = cur_tv + maxf(0.0, float(fx.get("amount", 0.0)))
+		"material":
+			if _items != null and _db != null and pid != "":
+				var mat_id: String = str(fx.get("material", "")).strip_edges()
+				var m_item: Dictionary = (
+					_items.material(mat_id, 1)
+					if mat_id != ""
+					else _items.random_material(rng, int(fx.get("rarity_max", 2)), str(fx.get("element", "")))
+				)
+				if not m_item.is_empty():
+					m_item["owner_id"] = pid
+					_db.add("items", m_item)
 		"khi_huyet_loss_pct":
 			var v: float = float(npc_rec.get("vitality", 1.0)) - float(fx.get("amount", 0.0)) / 100.0
 			npc_rec["vitality"] = maxf(0.1, v)  # off-screen NPC pulses wound but don't bypass ticker death accounting
@@ -2281,10 +2742,10 @@ func _apply_npc_effect(
 						"cause": {"kind": "npc_event"}
 					}
 				)
-		"tie_add", "tie_strengthen", "tie_weaken", "tie_end":
+		"tie_add", "tie_strengthen", "tie_weaken", "tie_end", "pin_dao_lu", "add_dao_lu", "marry":
 			if other_id == "" or not Ties.enabled(_gd):
 				return
-			var kind: String = str(fx.get("kind", "friend"))
+			var kind: String = "dao_lu" if ftype in ["pin_dao_lu", "add_dao_lu", "marry"] else str(fx.get("kind", "friend"))
 			var d: int = int(fx.get("delta", 20))
 			if ftype == "tie_weaken":
 				d = -absi(d)
@@ -2298,7 +2759,11 @@ func _apply_npc_effect(
 					{"kind": "debt", "debtor": pid, "creditor": other_id, "delta": d, "cause": {"kind": "npc_event"}}
 				)
 			elif kind in Ties.PINNED:
-				TieTick.enqueue(_db, {"kind": "pinned", "a": pid, "b": other_id, "pk": kind, "authored": false})
+				if kind == "dao_lu":
+					var npc_pre: Dictionary = {}
+					_commit_dao_lu_effects_for_npc(pid, other_id, event, [fx], abs_season, npc_pre)
+				else:
+					TieTick.enqueue(_db, {"kind": "pinned", "a": pid, "b": other_id, "pk": kind, "authored": false})
 			else:
 				TieTick.enqueue(
 					_db,

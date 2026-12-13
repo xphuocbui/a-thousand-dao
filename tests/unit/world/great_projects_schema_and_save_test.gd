@@ -374,19 +374,23 @@ func test_ac_gp_03_year0_landmarks_manifest_parity_and_zero_mine_change() -> voi
 			var ed: Dictionary = entry as Dictionary
 			manifest_keys["%d:%s:%d" % [int(ed.get("place", -1)), str(ed.get("kind", "")), int(ed.get("stage", 0))]] = str(ed.get("file", ""))
 
-	# Verify exact 8 curated Year-0 landmarks at authored stages and exact sorted order
+	# Verify exact 12 curated Year-0 landmarks (8 with custom painted stage sprites + 4 Great Sect named Wonders) in sorted order
 	var expected_y0: Array = [
-		[5, "ho_thanh_dai_tran", 4, 4, "thien_xu"],
-		[12, "dan_lo", 1, 3, "thai_chi"],
-		[21, "tang_kinh_cac", 3, 3, "nam_pho"],
-		[33, "thien_the", 3, 4, "tung_dao"],
-		[34, "hai_de", 3, 4, "thien_xu"],
-		[39, "tu_linh_dai_tran", 4, 5, "lac_ha"],
-		[47, "thuong_hoi_quan", 2, 4, "tung_dao"],
-		[181, "tinh_that", 2, 2, ""],
+		[5, "ho_thanh_dai_tran", 4, 4, "thien_xu", true],
+		[12, "dan_lo", 1, 3, "thai_chi", true],
+		[21, "tang_kinh_cac", 3, 3, "nam_pho", true],
+		[33, "thien_the", 3, 4, "tung_dao", true],
+		[34, "hai_de", 3, 4, "thien_xu", true],
+		[39, "tu_linh_dai_tran", 4, 5, "lac_ha", true],
+		[47, "thuong_hoi_quan", 2, 4, "tung_dao", true],
+		[181, "tinh_that", 2, 2, "", true],
+		[214, "tu_linh_dai_tran", 4, 5, "bang_tam", false],
+		[449, "tinh_that", 2, 2, "phuong_minh", false],
+		[874, "ho_thanh_dai_tran", 3, 4, "thinh_vu", false],
+		[1110, "linh_dien", 3, 3, "thuy_vi", false],
 	]
 	var recs: Array = GreatProjects.sorted_records(db_a)
-	assert_eq(recs.size(), 8, "exact 8 Year-0 starting_projects initialized")
+	assert_eq(recs.size(), 12, "exact 12 Year-0 starting_projects initialized")
 	for i in expected_y0.size():
 		var spec: Array = expected_y0[i]
 		var cid: int = int(spec[0])
@@ -394,6 +398,7 @@ func test_ac_gp_03_year0_landmarks_manifest_parity_and_zero_mine_change() -> voi
 		var stage: int = int(spec[2])
 		var max_stg: int = int(spec[3])
 		var fkey: String = str(spec[4])
+		var expect_stage_art: bool = bool(spec[5])
 		var rec: Dictionary = recs[i]
 		assert_eq(int(rec["continent_id"]), cid, "sorted index %d continent_id == %d" % [i, cid])
 		assert_eq(str(rec["kind"]), kind, "cid=%d kind == %s" % [cid, kind])
@@ -415,7 +420,14 @@ func test_ac_gp_03_year0_landmarks_manifest_parity_and_zero_mine_change() -> voi
 		else:
 			assert_eq(int(rec["completed_year"]), 0, "cid=%d incomplete landmark has completed_year == 0" % cid)
 		var mkey: String = "%d:%s:%d" % [cid, kind, stage]
-		assert_true(manifest_keys.has(mkey), "manifest.json has painted sprite for Year-0 landmark %s" % mkey)
+		var sp_info: Dictionary = GreatProjects.stage_sprite_info(rec, place)
+		if expect_stage_art:
+			assert_true(manifest_keys.has(mkey), "manifest.json has painted sprite for Year-0 landmark %s" % mkey)
+			assert_true(bool(sp_info.get("has_custom_stage_art", false)), "stage_sprite_info resolves custom art for %s" % mkey)
+		else:
+			assert_false(bool(sp_info.get("has_custom_stage_art", false)), "cid=%d uses base place sprite cleanly without fake manifest placeholder" % cid)
+			assert_false(str(rec.get("custom_name_en", "")).strip_edges().is_empty(), "cid=%d carries custom_name_en" % cid)
+			assert_false(str(rec.get("custom_name_vi", "")).strip_edges().is_empty(), "cid=%d carries custom_name_vi" % cid)
 
 	# All other eligible places (e.g., 2, 145, 4) start unbuilt (no record in great_projects)
 	for unbuilt_cid in [2, 145, 4]:
@@ -472,7 +484,7 @@ func test_ac_gp_20_worlddb_22nd_table_save_v3_roundtrip_legacy_and_determinism()
 	sess.pending_event = {}
 
 	var y0_recs: Array = GreatProjects.sorted_records(sess.db)
-	assert_eq(y0_recs.size(), 8, "new_game session carries 8 Year-0 landmarks")
+	assert_eq(y0_recs.size(), 12, "new_game session carries 12 Year-0 landmarks")
 	var target_rec: Dictionary = y0_recs[5]   # cid 39 tu_linh_dai_tran 4/5
 	var target_pid: String = str(target_rec["place_id"])
 	target_rec["work_phase"] = GreatProjects.PHASE_FUNDING

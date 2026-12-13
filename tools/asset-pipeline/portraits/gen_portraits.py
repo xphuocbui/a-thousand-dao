@@ -17,7 +17,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 OUT = os.path.join(HERE, "out")
 GAME = os.path.join(ROOT, "assets", "portraits")
-MODEL, QUALITY, SIZE = "gpt-image-2", "low", "1024x1536"
+MODEL, QUALITY, SIZE = "gpt-image-2.6-sunburst", "low", "1024x1536"
 PRICE_LOW = 0.01   # USD per low 1024x1536 image, an estimate (round 3 measured 120 output image tokens per 1536x864)
 
 STYLE = ("A single painted character portrait for a historical grand-strategy game set in an original Chinese "
@@ -107,13 +107,29 @@ def cast_prompt(p, year, sects):
         " Painted as a memorial portrait of someone long dead: slightly faded, as on old silk." if not p.get("alive", True) else "")
 
 
+def _openai_api_key():
+    val = os.environ.get("OPENAI_API_KEY", "").strip()
+    if val:
+        return val
+    if sys.platform == "win32":
+        try:
+            import winreg
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, "Environment") as reg_key:
+                reg_val, _ = winreg.QueryValueEx(reg_key, "OPENAI_API_KEY")
+                if reg_val and str(reg_val).strip():
+                    return str(reg_val).strip()
+        except OSError:
+            pass
+    raise RuntimeError("OPENAI_API_KEY not found in os.environ or HKCU\\Environment.")
+
+
 def paint(key, prompt, folder):
     full = os.path.join(OUT, folder, key + ".png")
     if os.path.exists(full):
         return key, "skip"
     body = json.dumps({"model": MODEL, "prompt": prompt, "n": 1, "size": SIZE, "quality": QUALITY}).encode()
     req = urllib.request.Request("https://api.openai.com/v1/images/generations", data=body, headers={
-        "Authorization": "Bearer " + os.environ["OPENAI_API_KEY"], "Content-Type": "application/json"})
+        "Authorization": "Bearer " + _openai_api_key(), "Content-Type": "application/json"})
     for attempt in range(3):
         try:
             r = json.load(urllib.request.urlopen(req, timeout=600))

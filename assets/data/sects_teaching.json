@@ -813,34 +813,704 @@
   ]
  },
  "cong_phap": {
-  "bang_tam": [
+  "thien_xu": [
    {
-    "id": "north-wind-cold-light-sword",
+    "id": "weighing-stone-primer",
+    "rank": "ngoai_mon"
+   },
+   {
+    "id": "formless-ruin-canon",
     "rank": "noi_mon"
+   },
+   {
+    "id": "heavenly-pivot-true-canon",
+    "rank": "truong_lao"
    }
   ],
-  "phat_y": [
+  "tung_dao": [
    {
-    "id": "khoi_minh_quang_quyet",
+    "id": "listening-pine-primer",
     "rank": "ngoai_mon"
+   },
+   {
+    "id": "verdant-cycle-scripture",
+    "rank": "noi_mon"
+   },
+   {
+    "id": "pine-wave-true-canon",
+    "rank": "truong_lao"
    }
   ],
   "lac_ha": [
    {
     "id": "khoi_minh_quang_quyet",
     "rank": "ngoai_mon"
+   },
+   {
+    "id": "mountain-heart-canon",
+    "rank": "noi_mon"
+   },
+   {
+    "id": "sunset-cloud-canon",
+    "rank": "truong_lao"
    }
   ],
-  "thien_xu": [
+  "thinh_vu": [
    {
-    "id": "formless-ruin-canon",
+    "id": "rain-on-bronze-primer",
+    "rank": "ngoai_mon"
+   },
+   {
+    "id": "rain-chain-sword-scripture",
     "rank": "noi_mon"
+   },
+   {
+    "id": "listening-rain-sutra",
+    "rank": "truong_lao"
+   }
+  ],
+  "bang_tam": [
+   {
+    "id": "clear-frost-breath",
+    "rank": "ngoai_mon"
+   },
+   {
+    "id": "north-wind-cold-light-sword",
+    "rank": "noi_mon"
+   },
+   {
+    "id": "jade-vessel-ice-heart-canon",
+    "rank": "truong_lao"
+   }
+  ],
+  "thuy_vi": [
+   {
+    "id": "seed-and-soil-primer",
+    "rank": "ngoai_mon"
+   },
+   {
+    "id": "verdant-cycle-scripture",
+    "rank": "noi_mon"
+   },
+   {
+    "id": "emerald-haze-canon",
+    "rank": "truong_lao"
+   }
+  ],
+  "phuong_minh": [
+   {
+    "id": "wutong-dawn-breath",
+    "rank": "ngoai_mon"
+   },
+   {
+    "id": "red-sun-scripture",
+    "rank": "noi_mon"
+   },
+   {
+    "id": "five-virtue-phoenix-canon",
+    "rank": "truong_lao"
+   }
+  ],
+  "thoi_tinh": [
+   {
+    "id": "nine-temper-scripture",
+    "rank": "ngoai_mon"
+   },
+   {
+    "id": "star-quench-canon",
+    "rank": "noi_mon"
+   },
+   {
+    "id": "fallen-star-forging-rite",
+    "rank": "truong_lao"
+   }
+  ],
+  "phat_y": [
+   {
+    "id": "khoi_minh_quang_quyet",
+    "rank": "ngoai_mon"
+   },
+   {
+    "id": "contract-sword-canon",
+    "rank": "noi_mon"
+   },
+   {
+    "id": "brushed-sleeve-step",
+    "rank": "truong_lao"
+   }
+  ],
+  "cung_tinh": [
+   {
+    "id": "star-pacing-primer",
+    "rank": "ngoai_mon"
+   },
+   {
+    "id": "armillary-array-canon",
+    "rank": "noi_mon"
+   },
+   {
+    "id": "bowing-stars-canon",
+    "rank": "truong_lao"
+   }
+  ],
+  "cuu_cao": [
+   {
+    "id": "marsh-reed-breath",
+    "rank": "ngoai_mon"
+   },
+   {
+    "id": "gale-courier-scripture",
+    "rank": "noi_mon"
+   },
+   {
+    "id": "crane-bond-rite",
+    "rank": "truong_lao"
+   }
+  ],
+  "ham_nguyet": [
+   {
+    "id": "pearl-diver-breath",
+    "rank": "ngoai_mon"
+   },
+   {
+    "id": "nacre-over-grit-canon",
+    "rank": "noi_mon"
+   },
+   {
+    "id": "moon-holding-scripture",
+    "rank": "truong_lao"
+   }
+  ],
+  "van_hac": [
+   {
+    "id": "pine-wind-fingering",
+    "rank": "ngoai_mon"
+   },
+   {
+    "id": "the-monks-rest",
+    "rank": "noi_mon"
+   },
+   {
+    "id": "ten-thousand-ravines-zither-canon",
+    "rank": "truong_lao"
    }
   ],
   "thai_chi": [
    {
+    "id": "lingzhi-pickers-song",
+    "rank": "ngoai_mon"
+   },
+   {
     "id": "formless-ruin-canon",
     "rank": "noi_mon"
+   },
+   {
+    "id": "shang-mountain-lingzhi-canon",
+    "rank": "truong_lao"
+   }
+  ],
+  "lang_dao": [
+   {
+    "id": "ferry-pole-primer",
+    "rank": "ngoai_mon"
+   },
+   {
+    "id": "nine-bends-art",
+    "rank": "noi_mon"
+   },
+   {
+    "id": "washing-waves-canon",
+    "rank": "truong_lao"
+   }
+  ],
+  "binh_thuy": [
+   {
+    "id": "duckweed-drift-primer",
+    "rank": "ngoai_mon"
+   },
+   {
+    "id": "returning-wake-verse",
+    "rank": "noi_mon"
+   },
+   {
+    "id": "still-moon-tide-scripture",
+    "rank": "truong_lao"
+   }
+  ],
+  "muc_van": [
+   {
+    "id": "river-ice-groom-breath",
+    "rank": "ngoai_mon"
+   },
+   {
+    "id": "cloud-herd-body-canon",
+    "rank": "noi_mon"
+   },
+   {
+    "id": "herd-call",
+    "rank": "truong_lao"
+   }
+  ],
+  "thien_bao": [
+   {
+    "id": "nine-temper-scripture",
+    "rank": "ngoai_mon"
+   },
+   {
+    "id": "appraisers-eye",
+    "rank": "noi_mon"
+   },
+   {
+    "id": "heaven-treasure-refining-canon",
+    "rank": "truong_lao"
+   }
+  ],
+  "nam_pho": [
+   {
+    "id": "mulberry-ink-primer",
+    "rank": "ngoai_mon"
+   },
+   {
+    "id": "southern-shore-cloud-canon",
+    "rank": "noi_mon"
+   },
+   {
+    "id": "thorn-and-ink-verses",
+    "rank": "truong_lao"
+   }
+  ],
+  "xuyen_lam": [
+   {
+    "id": "straw-sandal-step-primer",
+    "rank": "ngoai_mon"
+   },
+   {
+    "id": "calm-wind-staff-canon",
+    "rank": "noi_mon"
+   },
+   {
+    "id": "unheeding-rain-heart-method",
+    "rank": "truong_lao"
+   }
+  ],
+  "hong_dau": [
+   {
+    "id": "red-bean-primer",
+    "rank": "ngoai_mon"
+   },
+   {
+    "id": "thorn-and-ink-verses",
+    "rank": "noi_mon"
+   },
+   {
+    "id": "canon-of-longing",
+    "rank": "truong_lao"
+   }
+  ],
+  "le_hoa": [
+   {
+    "id": "gate-sword-primer",
+    "rank": "ngoai_mon"
+   },
+   {
+    "id": "pear-blossom-snow-sword",
+    "rank": "noi_mon"
+   },
+   {
+    "id": "sealed-cold-sutra",
+    "rank": "truong_lao"
+   }
+  ],
+  "trac_anh": [
+   {
+    "id": "unbroken-flesh-canon",
+    "rank": "ngoai_mon"
+   },
+   {
+    "id": "canglang-body-canon",
+    "rank": "noi_mon"
+   },
+   {
+    "id": "whale-line-harpoon",
+    "rank": "truong_lao"
+   }
+  ],
+  "da_quang": [
+   {
+    "id": "red-sand-sabre-primer",
+    "rank": "ngoai_mon"
+   },
+   {
+    "id": "debt-ledger-blade",
+    "rank": "noi_mon"
+   },
+   {
+    "id": "night-glow-blood-sabre-canon",
+    "rank": "truong_lao"
+   }
+  ],
+  "hong_lo": [
+   {
+    "id": "snow-hearth-primer",
+    "rank": "ngoai_mon"
+   },
+   {
+    "id": "red-sun-scripture",
+    "rank": "noi_mon"
+   },
+   {
+    "id": "water-over-fire-canon",
+    "rank": "truong_lao"
+   }
+  ],
+  "van_khoi": [
+   {
+    "id": "water-ends-primer",
+    "rank": "ngoai_mon"
+   },
+   {
+    "id": "cloud-mother-seal",
+    "rank": "noi_mon"
+   },
+   {
+    "id": "sitting-cloud-canon",
+    "rank": "truong_lao"
+   }
+  ],
+  "truc_thuc": [
+   {
+    "id": "rain-on-bamboo-breath",
+    "rank": "ngoai_mon"
+   },
+   {
+    "id": "flooded-field-verse",
+    "rank": "noi_mon"
+   },
+   {
+    "id": "sixty-year-flower",
+    "rank": "truong_lao"
+   }
+  ],
+  "le_tuyen": [
+   {
+    "id": "dew-gathering-breath",
+    "rank": "ngoai_mon"
+   },
+   {
+    "id": "hundred-herb-mending-scripture",
+    "rank": "noi_mon"
+   },
+   {
+    "id": "sweet-spring-wine-rite",
+    "rank": "truong_lao"
+   }
+  ],
+  "phan_vu": [
+   {
+    "id": "vent-sitting-breath",
+    "rank": "ngoai_mon"
+   },
+   {
+    "id": "burning-feather-body-canon",
+    "rank": "noi_mon"
+   },
+   {
+    "id": "red-wall-rebirth",
+    "rank": "truong_lao"
+   }
+  ],
+  "thu_phan": [
+   {
+    "id": "grave-sweeping-chant",
+    "rank": "ngoai_mon"
+   },
+   {
+    "id": "autumn-grave-canon",
+    "rank": "noi_mon"
+   },
+   {
+    "id": "jade-of-resentment-ward",
+    "rank": "truong_lao"
+   }
+  ],
+  "ngao_tuyet": [
+   {
+    "id": "cold-plum-sword-primer",
+    "rank": "ngoai_mon"
+   },
+   {
+    "id": "plum-through-snow-sword-canon",
+    "rank": "noi_mon"
+   },
+   {
+    "id": "lone-branch-sword",
+    "rank": "truong_lao"
+   }
+  ],
+  "bach_vu": [
+   {
+    "id": "hundred-call-breath",
+    "rank": "ngoai_mon"
+   },
+   {
+    "id": "roosting-branch-canon",
+    "rank": "noi_mon"
+   },
+   {
+    "id": "moulted-feather-fan",
+    "rank": "truong_lao"
+   }
+  ],
+  "vong_trieu": [
+   {
+    "id": "lamp-ward-seal-canon",
+    "rank": "ngoai_mon"
+   },
+   {
+    "id": "tide-reading-gaze",
+    "rank": "noi_mon"
+   },
+   {
+    "id": "last-lamp-vigil",
+    "rank": "truong_lao"
+   }
+  ],
+  "tran_sa": [
+   {
+    "id": "sand-wall-primer",
+    "rank": "ngoai_mon"
+   },
+   {
+    "id": "sand-holding-sabre-canon",
+    "rank": "noi_mon"
+   },
+   {
+    "id": "sword-washing-temper",
+    "rank": "truong_lao"
+   }
+  ],
+  "lanh_giang": [
+   {
+    "id": "ice-fish-boat-breath",
+    "rank": "ngoai_mon"
+   },
+   {
+    "id": "lone-line-sitting-canon",
+    "rank": "noi_mon"
+   },
+   {
+    "id": "old-reflection-art",
+    "rank": "truong_lao"
+   }
+  ],
+  "nhan_van": [
+   {
+    "id": "ink-grinding-primer",
+    "rank": "ngoai_mon"
+   },
+   {
+    "id": "idle-cloud-reflection-canon",
+    "rank": "noi_mon"
+   },
+   {
+    "id": "living-scroll-art",
+    "rank": "truong_lao"
+   }
+  ],
+  "nhan_tran": [
+   {
+    "id": "wild-geese-formation-canon",
+    "rank": "ngoai_mon"
+   },
+   {
+    "id": "spring-levy-drum",
+    "rank": "noi_mon"
+   },
+   {
+    "id": "walking-out-of-the-grey",
+    "rank": "truong_lao"
+   }
+  ],
+  "vu_linh": [
+   {
+    "id": "charcoal-burners-primer",
+    "rank": "ngoai_mon"
+   },
+   {
+    "id": "canopy-bell-canon",
+    "rank": "noi_mon"
+   },
+   {
+    "id": "listening-bell-seal",
+    "rank": "truong_lao"
+   }
+  ],
+  "tuan_tung": [
+   {
+    "id": "unbroken-flesh-canon",
+    "rank": "ngoai_mon"
+   },
+   {
+    "id": "pine-warden-staff-and-bow-canon",
+    "rank": "noi_mon"
+   },
+   {
+    "id": "wolf-winter-arrow",
+    "rank": "truong_lao"
+   }
+  ],
+  "tam_kiem": [
+   {
+    "id": "tracker-sword-primer",
+    "rank": "ngoai_mon"
+   },
+   {
+    "id": "asking-blade-canon",
+    "rank": "noi_mon"
+   },
+   {
+    "id": "seal-listening-art",
+    "rank": "truong_lao"
+   }
+  ],
+  "chan_kim": [
+   {
+    "id": "touchstone-primer",
+    "rank": "ngoai_mon"
+   },
+   {
+    "id": "true-gold-canon",
+    "rank": "noi_mon"
+   },
+   {
+    "id": "hundred-refinings-art",
+    "rank": "truong_lao"
+   }
+  ],
+  "coc_vu": [
+   {
+    "id": "seedling-breath-primer",
+    "rank": "ngoai_mon"
+   },
+   {
+    "id": "good-rain-canon",
+    "rank": "noi_mon"
+   },
+   {
+    "id": "rite-of-the-grain-rain",
+    "rank": "truong_lao"
+   }
+  ],
+  "minh_loan": [
+   {
+    "id": "clay-mould-primer",
+    "rank": "ngoai_mon"
+   },
+   {
+    "id": "singing-luan-bell-canon",
+    "rank": "noi_mon"
+   },
+   {
+    "id": "unstruck-bell-canon",
+    "rank": "truong_lao"
+   }
+  ],
+  "yen_quang": [
+   {
+    "id": "dusk-gathering-primer",
+    "rank": "ngoai_mon"
+   },
+   {
+    "id": "evening-haze-furnace",
+    "rank": "noi_mon"
+   },
+   {
+    "id": "gathered-haze-canon",
+    "rank": "truong_lao"
+   }
+  ],
+  "hoa_cai": [
+   {
+    "id": "cinnabar-washing-primer",
+    "rank": "ngoai_mon"
+   },
+   {
+    "id": "canopy-furnace-canon",
+    "rank": "noi_mon"
+   },
+   {
+    "id": "nine-cycle-mercury-art",
+    "rank": "truong_lao"
+   }
+  ],
+  "suong_tung": [
+   {
+    "id": "pine-paper-talisman-primer",
+    "rank": "ngoai_mon"
+   },
+   {
+    "id": "frost-pine-ward-canon",
+    "rank": "noi_mon"
+   },
+   {
+    "id": "lantern-ward-art",
+    "rank": "truong_lao"
+   }
+  ],
+  "chuc_ha": [
+   {
+    "id": "mulberry-leaf-breath",
+    "rank": "ngoai_mon"
+   },
+   {
+    "id": "unbroken-thread-canon",
+    "rank": "noi_mon"
+   },
+   {
+    "id": "fire-in-the-thread",
+    "rank": "truong_lao"
+   }
+  ],
+  "vu_an": [
+   {
+    "id": "road-mist-primer",
+    "rank": "ngoai_mon"
+   },
+   {
+    "id": "mist-lock-array-canon",
+    "rank": "noi_mon"
+   },
+   {
+    "id": "hidden-gate-array",
+    "rank": "truong_lao"
+   }
+  ],
+  "ho_lam": [
+   {
+    "id": "raft-and-root-primer",
+    "rank": "ngoai_mon"
+   },
+   {
+    "id": "night-beside-the-tree",
+    "rank": "noi_mon"
+   },
+   {
+    "id": "spring-flood-raft-art",
+    "rank": "truong_lao"
+   }
+  ],
+  "hoa_tinh": [
+   {
+    "id": "ink-grinding-breath",
+    "rank": "ngoai_mon"
+   },
+   {
+    "id": "painted-dipper-canon",
+    "rank": "noi_mon"
+   },
+   {
+    "id": "rainfast-ink-art",
+    "rank": "truong_lao"
    }
   ]
  }

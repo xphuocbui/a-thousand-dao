@@ -5,7 +5,7 @@
   "records": {
     "tk_na_canh_loi_chuy": {
       "name": "Canh Kim Lôi Chùy",
-      "lore": "Sát khí bạch kim nén chặt trong mây kiếp rồi nện thẳng xuống đỉnh đầu kẻ vừa phá đan. Tiếng rền dội sâu vào xương cốt, làm đá núi dưới chân rạn thành mảnh vụn.",
+      "lore": "Sát khí bạch kim nén chặt trong mây kiếp rồi nện thẳng xuống đỉnh đầu kẻ vừa phá đan. Tiếng rền dội sâu vào xương cốt, làm đá núi dưới chân rạn thành mảnh vụn—hệt như hồi trống sấm từ Minh Cổ Bảo của Cửu Thiều Cung dội vang khắp dãy Thê Ngô Lĩnh trong đêm Lạc Thiều Âm tử trận giữa Cửu Thiều Chi Chiến.",
       "tactical_note": "Đòn vật lý và Lôi nặng, tích phản kích khi bị đánh; hãy dựa vào đỡ đòn, hộ thể cương khí và kháng Lôi.",
       "reward_label": "Thiên Công Đạo Tinh"
     },
@@ -41,7 +41,7 @@
     },
     "tk_kim_loi_ton": {
       "name": "Tử Kim Lôi Tôn",
-      "lore": "Mây kiếp ép đặc thành khối sát khí tử kim, giáng từng đòn sấm sét nặng nề thử xem cân cốt và hộ thuẫn có đủ gánh lấy thiên uy.",
+      "lore": "Mây kiếp ép đặc thành khối sát khí tử kim, giáng từng đòn sấm sét nặng nề thử xem cân cốt và hộ thuẫn có đủ gánh lấy thiên uy. Các bậc trưởng lão vùng Kinh Trập Sơn vẫn truyền tai nhau rằng chính đạo tử kim lôi này đã đánh gục Hầu Xuân Lôi của Khải Lôi Môn vào năm 480, đặt dấu chấm hết cho môn phái từng dám mời gọi thiên lôi.",
       "tactical_note": "Đòn vật lý và Lôi kèm phản kích khi bị đánh; kháng Lôi, đỡ đòn và hồi linh lực giúp trụ vững.",
       "reward_label": "Thiên Lôi Đạo Tủy"
     },
@@ -59,7 +59,7 @@
     },
     "tk_thien_hoa_kiem": {
       "name": "Thiên Hỏa Lô Kiếp",
-      "lore": "Hỏa lôi đỏ rực khép vòng bốn phía thành lò luyện vô hình, nung nứt hộ thuẫn và đốt cháy từng lớp linh quang chống cự.",
+      "lore": "Hỏa lôi đỏ rực khép vòng bốn phía thành lò luyện vô hình, nung nứt hộ thuẫn và đốt cháy từng lớp linh quang chống cự. Sử gia Thiên Nguyên vẫn ví cơn thịnh nộ khép kín ấy với năm 425, khi Chúc Long Sơn phun trào dưới lớp băng Ngọc Hồ Sơn, vùi kín Khúc Hồ Già cùng cả Hồ Thiên Phái trong lò lửa giữa lòng núi tuyết.",
       "tactical_note": "Chồng thiêu đốt Hỏa và Lôi xuyên kháng; kháng Hỏa, kháng Lôi và tẩy giải sớm cắt mạch đốt.",
       "reward_label": "Thái Thanh Hóa Đan"
     },
@@ -83,13 +83,13 @@
     },
     "tk_u_minh_than_kiep": {
       "name": "U Minh Đoạn Hồn Lôi",
-      "lore": "Sấm xám không tiếng động rơi xuống từ cõi u minh, gieo quỷ hỏa thiêu đốt thần thức và chặt đứt mạch liên kết thân hồn.",
+      "lore": "Sấm xám không tiếng động rơi xuống từ cõi u minh, gieo quỷ hỏa thiêu đốt thần thức và chặt đứt mạch liên kết thân hồn. Thứ sấm lặng ấy mang theo hơi lạnh chết chóc của Chiết Kích Nguyên sau trận chiến năm 803, khi Quý Trường Kích cùng vạn tu sĩ ngã xuống trong một ngày để lại chướng khí Vạn Cốt Trủng phủ kín bình nguyên.",
       "tactical_note": "Gieo quỷ hỏa và phong ấn chiêu thức; cần Đạo tâm cao, kháng thần hồn, tẩy giải và công vật lý hoặc Hỏa.",
       "reward_label": "Thái Hư Không Tinh"
     },
     "tk_nghiep_hoa_loi_kiep": {
       "name": "Nghiệp Quả Thiên Lôi",
-      "lore": "Lôi quang đỏ đen mang theo sổ nghiệp trăm năm sát phạt, mỗi chiêu tung ra đều bị thiên đạo ghi sổ rồi giáng ngược vào thần hồn.",
+      "lore": "Lôi quang đỏ đen mang theo sổ nghiệp trăm năm sát phạt, mỗi chiêu tung ra đều bị thiên đạo ghi sổ rồi giáng ngược vào thần hồn. Nếu chiếu thư Bắc Thần Ước của Thiên Xu Tông chỉ định đoạt ranh giới giữa các tông môn, thì đạo thiên lôi này đòi lại những món nợ sâu hơn—mọi lời thệ bội ước, tông phái bị diệt môn cùng những đối thủ đã khuất mà trời đất chưa từng xóa tên.",
       "tactical_note": "Ghi sổ chiêu thức phạt thần hồn và chặn mỗi đòn đơn; đánh đều tay, giữ Đạo tâm vững và kháng thần hồn, Lôi.",
       "reward_label": "Thanh Hư Tịnh Trần Đan"
     }

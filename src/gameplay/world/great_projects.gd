@@ -102,6 +102,26 @@ static func starting_projects_cfg(gd: GameData) -> Array:
 	return _Catalog.starting_projects_cfg(gd)
 
 
+## Returns the curated `starting_projects` entry for [param continent_id], or `{}` if none.
+static func starting_project_entry(gd: GameData, continent_id: int) -> Dictionary:
+	return _Catalog.starting_project_entry(gd, continent_id)
+
+
+## Resolves the display name for Great Project [param rec] in [param locale], preferring custom Wonder names.
+static func project_display_name(gd: GameData, rec: Dictionary, locale: String = "") -> String:
+	return _Catalog.project_display_name(gd, rec, locale)
+
+
+## Resolves the diegetic lore (or kind description fallback) for Great Project [param rec] in [param locale].
+static func project_lore(gd: GameData, rec: Dictionary, locale: String = "") -> String:
+	return _Catalog.project_lore(gd, rec, locale)
+
+
+## Returns curated Year-0 Wonders anchored to [param sect_key] or [param seat_cid] (sorted by `continent_id`).
+static func starting_wonders_for_sect(gd: GameData, sect_key: String, seat_cid: int = -1) -> Array[Dictionary]:
+	return _Catalog.starting_wonders_for_sect(gd, sect_key, seat_cid)
+
+
 ## Returns any authored `place_overrides` kind keys for static integer [param continent_id].
 static func place_overrides_for(gd: GameData, continent_id: int) -> Array[String]:
 	return _Catalog.place_overrides_for(gd, continent_id)

@@ -51,6 +51,7 @@
    "max_level": 3,
    "taught_by": "everyone (the starter)",
    "idea": "A line that grows a node with each level (2, 3, 4): the tail drives the body, the body drives the head.",
+   "origin": "Common Road Tradition · Border-Pass Drill Scroll",
    "nodes": [
     {
      "polarity": "+",
@@ -177,6 +178,7 @@
    "max_level": 1,
    "taught_by": "Daoist and righteous sects, outer disciple",
    "idea": "Only two nodes, each feeding the other: yang strikes, yin pays. One level: it is complete as taught.",
+   "origin": "Tùng Đào Cung · Outer-Court Twin-Pole Slate",
    "nodes": [
     {
      "polarity": "+",
@@ -250,6 +252,7 @@
    "max_level": 5,
    "taught_by": "sects of any path, outer disciple",
    "idea": "Heaven, Earth and Man around a circle; at level 3 the centre opens and all three feed it.",
+   "origin": "Thiên Xu Tông · Tri-Vein Stone Courtyard Primer",
    "nodes": [
     {
      "polarity": "+",
@@ -412,6 +415,7 @@
    "max_level": 5,
    "taught_by": "righteous sects, outer disciple",
    "idea": "Plates of a shell around the wards: cheaper wards, faster beside them, a held heal for when it cracks. All four plates from the start; levels only harden them.",
+   "origin": "Nhạn Trận Môn & Vọng Triều Đường · Shield-Wall Shell-Plate Manual",
    "nodes": [
     {
      "polarity": "+",
@@ -644,6 +648,7 @@
    "max_level": 5,
    "taught_by": "formation-master sects, inner disciple",
    "idea": "All four beasts from the start, joined around the ring; at level 3 the crossing opens: Dragon feeds Tiger and Bird feeds Tortoise across the centre.",
+   "origin": "Thiên Xu Tông · Tuyền Cơ Đài Four-Quarter Diagram",
    "nodes": [
     {
      "polarity": "+",
@@ -813,6 +818,7 @@
    "max_level": 5,
    "taught_by": "formation-master sects, core disciple",
    "idea": "All five elements around the circle, each feeding the one it creates; at level 4 the star of overcoming lights up and each element also feeds the one it overcomes.",
+   "origin": "Thiên Xu Tông · Bắc Thần Điện Five-Phase Matrix",
    "nodes": [
     {
      "polarity": "+",
@@ -1015,6 +1021,7 @@
    "max_level": 5,
    "taught_by": "great sects, inner disciple",
    "idea": "A heavy art at the sun with one moon in orbit; a second moon rises at level 3 and a third at level 5. Each moon pays a price and feeds the sun.",
+   "origin": "Lạc Hà Tông & Tùng Đào Cung · Dawn-Tide Twin-Orb Scroll",
    "nodes": [
     {
      "polarity": "+",
@@ -1146,6 +1153,7 @@
    "max_level": 1,
    "taught_by": "a loose cultivators' manual (a later drop); sects of any path, inner disciple",
    "idea": "With your back to the river: a held art for below half health, a strong art beside it, and a costly feeder that drives the held one. One level: a desperate trick, never refined.",
+   "origin": "Lãng Đào Môn · River-Ford Last-Stand Folio",
    "nodes": [
     {
      "polarity": "?",
@@ -1263,6 +1271,7 @@
    "max_level": 3,
    "taught_by": "demonic and curse sects, inner disciple",
    "idea": "Curses spiral inward toward a centre that fires only after 10 s, when the maze has closed. Four nodes always; three levels.",
+   "origin": "Dạ Quang Môn · Night-Lantern Labyrinth Inkplate",
    "nodes": [
     {
      "polarity": "+",
@@ -1382,6 +1391,7 @@
    "max_level": 5,
    "taught_by": "great sects, core disciple",
    "idea": "Two dragons coil toward a pearl and their heads feed its heavy art; at level 4 both dragons grow their bodies at once, each feeding its head.",
+   "origin": "Tùng Đào Cung · Thạch Thượng Tuyền Twin-Coil Chart",
    "nodes": [
     {
      "polarity": "+",
@@ -1554,6 +1564,7 @@
    "max_level": 4,
    "taught_by": "sword sects, core disciple",
    "idea": "The four bowl stars from the start, each quicker beside a sword art; at level 3 the whole handle appears at once, feeding toward Dao Quang, the sword star at its end (seven nodes: Hóa Thần, or a bonus art slot).",
+   "origin": "Thối Tinh Môn & Họa Tinh Đường · Dipper-Sword Star Plate",
    "nodes": [
     {
      "polarity": "+",
@@ -1789,6 +1800,7 @@
    "max_level": 5,
    "taught_by": "formation-master great sects, elder",
    "idea": "The four cardinal trigrams from the start, opposite pairs feeding across the taiji; at level 4 the four between them open together, joined in a ring (eight nodes: Hóa Thần with a bonus art slot).",
+   "origin": "Thiên Xu Tông · Elder Hall Eight-Trigram Compass",
    "nodes": [
     {
      "polarity": "+",
@@ -2080,6 +2092,7 @@
    "max_level": 3,
    "taught_by": "Daoist sects, outer disciple",
    "idea": "Three petals around a crown: each petal's art is cheaper, and all three feed the crown when it opens at level 2.",
+   "origin": "Vân Khởi Quán · Mountain-Abbey Three-Flower Primer",
    "nodes": [
     {
      "polarity": "+",
@@ -2201,6 +2214,7 @@
    "max_level": 2,
    "taught_by": "a wandering cultivator's manual (a drop)",
    "idea": "Two wheels side by side: the wind wheel spins the fire wheel faster, the fire wheel burns hotter. Two levels.",
+   "origin": "Cô Yên Mạc Wayfarers · Twin-Wheel Caravan Manual",
    "nodes": [
     {
      "polarity": "+",
@@ -2280,6 +2294,7 @@
    "max_level": 4,
    "taught_by": "sword sects, outer disciple",
    "idea": "Along a blade: hilt, edge and point. The point opens at level 4 and the edge feeds it.",
+   "origin": "Phất Y Cốc & Tầm Kiếm Đường · Outer Blade-Line Chart",
    "nodes": [
     {
      "polarity": "+",
@@ -2378,6 +2393,7 @@
    "max_level": 5,
    "taught_by": "healing and alchemist sects, outer disciple",
    "idea": "A sprouting branch for healers: cheaper heals, and a heal that waits until you are below 70 % health.",
+   "origin": "Thúy Vi Tông · Hoành Thúy Đình Apothecary Scroll",
    "nodes": [
     {
      "polarity": "+",
@@ -2472,6 +2488,7 @@
    "max_level": 1,
    "taught_by": "lightning sects, outer disciple",
    "idea": "Two nodes and a bolt: the striker charges the finisher, which waits until the foe is below 30 % health. One level.",
+   "origin": "Thính Vũ Lâu · Văn Lôi Đài Outer Storm-Strike Plate",
    "nodes": [
     {
      "polarity": "+",
@@ -2546,6 +2563,7 @@
    "max_level": 3,
    "taught_by": "earth and body sects, outer disciple",
    "idea": "Three peaks of a wall: cheaper bulwark and ward arts, and earth arts quicker beside them.",
+   "origin": "Phần Vũ Đường · Volcanic-Vent Rampart Blueprint",
    "nodes": [
     {
      "polarity": "+",
@@ -2641,6 +2659,7 @@
    "max_level": 4,
    "taught_by": "formation-master sects, inner disciple",
    "idea": "A square courtyard with a gate on each side: two gates open at first, the third at level 2, the last at level 4; each gate quickens the next.",
+   "origin": "Củng Tinh Quán & Thiên Xu Tông · Four-Gate Watch Chart",
    "nodes": [
     {
      "polarity": "+",
@@ -2782,6 +2801,7 @@
    "max_level": 5,
    "taught_by": "water sects, inner disciple",
    "idea": "Four drops along a falling curtain, water arts each; at level 3 the curtain closes and the drops feed each other down it.",
+   "origin": "Bình Thủy Môn & Tùng Đào Cung · Falling-Veil Water Chart",
    "nodes": [
     {
      "polarity": "+",
@@ -2906,6 +2926,7 @@
    "max_level": 4,
    "taught_by": "fire sects, inner disciple",
    "idea": "A fire dragon coils inward to its head; a fourth coil opens at level 4. The tail pays the price.",
+   "origin": "Hồng Lô Cốc · Flame-Kiln Coiling-Dragon Rubbing",
    "nodes": [
     {
      "polarity": "-",
@@ -3033,6 +3054,7 @@
    "max_level": 5,
    "taught_by": "cold sects, inner disciple",
    "idea": "A six-pointed ice crystal: cold arts beside each other run quicker; its control node holds until the foe carries two statuses.",
+   "origin": "Băng Tâm Các · Tố Tâm Động Frost-Jade Matrix",
    "nodes": [
     {
      "polarity": "+",
@@ -3164,6 +3186,7 @@
    "max_level": 5,
    "taught_by": "demonic sects, inner disciple",
    "idea": "A net of four knots: seal arts bind quicker beside control arts, and the net's last knot holds a curse until the foe is cursed twice.",
+   "origin": "Thính Vũ Lâu · Rain-Vault Snare-Knot Diagram",
    "nodes": [
     {
      "polarity": "+",
@@ -3299,6 +3322,7 @@
    "max_level": 3,
    "taught_by": "demonic sects, inner disciple",
    "idea": "A cold wind of poisons: two costly nodes drive the poison and curse arts hard. Strong and expensive.",
+   "origin": "Hồng Đậu Trang & Dạ Quang Môn · Black-Gale Venom Scroll",
    "nodes": [
     {
      "polarity": "-",
@@ -3427,6 +3451,7 @@
    "max_level": 5,
    "taught_by": "body-cultivation and Buddhist sects, inner disciple",
    "idea": "A bell over the body: body arts and bells cheaper, and a struck bell rings back while your body shield holds.",
+   "origin": "Tuần Tùng Đường & Minh Loan Các · Bronze-Bell Temper Chart",
    "nodes": [
     {
      "polarity": "+",
@@ -3527,6 +3552,7 @@
    "max_level": 5,
    "taught_by": "Buddhist and healing sects, inner disciple",
    "idea": "A seat with two petals; at level 3 two more petals open together. The petals carry the seat's heals and wards.",
+   "origin": "Lê Hoa Am & Thúy Vi Tông · Four-Petal Sanctuary Scroll",
    "nodes": [
     {
      "polarity": "+",
@@ -3669,6 +3695,7 @@
    "max_level": 5,
    "taught_by": "music sects, inner disciple",
    "idea": "Strings of a zither: song arts beside each other play quicker; the third string waits for the fifth pulse of every cycle.",
+   "origin": "Minh Loan Các · Fallen Cửu Thiều Cung Seven-String Sound Score",
    "nodes": [
     {
      "polarity": "+",
@@ -3787,6 +3814,7 @@
    "max_level": 5,
    "taught_by": "spear and military sects, inner disciple",
    "idea": "A spearhead wedge: the point and two shoulders from the start; at level 4 both flanks open together and drive the shoulders.",
+   "origin": "Chân Kim Các & Xuyên Lâm Môn · Fallen Phá Quân Môn Spear-Wedge",
    "nodes": [
     {
      "polarity": "+",
@@ -3949,6 +3977,7 @@
    "max_level": 2,
    "taught_by": "assassin and wind sects, inner disciple",
    "idea": "On a crescent: quick arts strike first and fastest, and the shadow's blow only lands in the first 8 s. Two levels.",
+   "origin": "Vụ Ẩn Môn & Hàm Nguyệt Trang · Crescent Ambush Sketch",
    "nodes": [
     {
      "polarity": "+",
@@ -4043,6 +4072,7 @@
    "max_level": 5,
    "taught_by": "sword great sects, core disciple",
    "idea": "A fan of blades converging on one: four sword nodes feed the centre's heavy sword art. No growth, only strength.",
+   "origin": "Băng Tâm Các & Thính Vũ Lâu · Core Blade-Convergence Plate",
    "nodes": [
     {
      "polarity": "+",
@@ -4203,6 +4233,7 @@
    "max_level": 5,
    "taught_by": "formation-master great sects, core disciple",
    "idea": "The magic square: the centre cross of five from the start; two corners at level 3, the other two at level 5 (nine nodes: only with bonus art slots). Corners quicken the arts beside them.",
+   "origin": "Thiên Xu Tông & Thiên Bảo Trai · Nine-Square Vault Grid",
    "nodes": [
     {
      "polarity": "+",
@@ -4462,6 +4493,7 @@
    "max_level": 4,
    "taught_by": "demonic great sects, core disciple",
    "idea": "Above, a net of control; below, a snare of seals. The snare's jaw closes only on a foe below half health.",
+   "origin": "Thính Vũ Lâu · Night-Rain Edict Capture Matrix",
    "nodes": [
     {
      "polarity": "+",
@@ -4626,6 +4658,7 @@
    "max_level": 3,
    "taught_by": "blood-path demonic sects, core disciple",
    "idea": "A red tide that rises with your wounds: two nodes strike only once you have lost half your health, a third pays the tide's price.",
+   "origin": "Hồng Đậu Trang · Seized Blood-Path Elder Forbidden Folio",
    "nodes": [
     {
      "polarity": "?",
@@ -4778,6 +4811,7 @@
    "max_level": 5,
    "taught_by": "star-gazing sects, core disciple",
    "idea": "Five stars along the galaxy's curve, each feeding the next downstream; at level 5 the river closes into a loop.",
+   "origin": "Củng Tinh Quán & Tùng Đào Cung · Armillary Star-River Chart",
    "nodes": [
     {
      "polarity": "+",
@@ -4936,6 +4970,7 @@
    "max_level": 5,
    "taught_by": "lightning and wind sects, core disciple",
    "idea": "Two wind nodes and two thunder nodes in alternation; wind feeds thunder, thunder feeds wind, and the eye of the storm opens at level 4.",
+   "origin": "Lạc Hà Tông & Vân Khởi Quán · Fallen Khải Lôi Môn Storm-Ridge Chart",
    "nodes": [
     {
      "polarity": "+",
@@ -5107,6 +5142,7 @@
    "max_level": 5,
    "taught_by": "Buddhist great sects, core disciple",
    "idea": "The vajra's two prongs and its grip: wards and bulwarks cheap at the grip, the prongs strike hardest while your body shield holds.",
+   "origin": "Fallen Tuyết Thiền Tự & Khô Mộc Tự Monastic Lineage · Vajra-Prong Canon",
    "nodes": [
     {
      "polarity": "+",
@@ -5245,6 +5281,7 @@
    "max_level": 5,
    "taught_by": "ghost-path demonic sects, core disciple",
    "idea": "A procession of summons under lanterns; two more ghosts join the end of the line at level 5. Each ghost hastens the one ahead.",
+   "origin": "Thu Phần Các · Cửu U Lantern-Procession Codex",
    "nodes": [
     {
      "polarity": "+",
@@ -5402,6 +5439,7 @@
    "max_level": 3,
    "taught_by": "poison sects, core disciple",
    "idea": "A drill that bores into a cursed foe: its tip strikes only once the foe carries three curses; the threads feed the tip.",
+   "origin": "Hồng Đậu Trang · Marsh-Venom Spiral-Drill Scroll",
    "nodes": [
     {
      "polarity": "+",
@@ -5526,6 +5564,7 @@
    "max_level": 5,
    "taught_by": "a ruin's carvings (found by exploring)",
    "idea": "Fish below, bird above: the fish half pays and feeds the bird half, which strikes only while your linh lực is above 60 %.",
+   "origin": "Fallen Cô Phàm Các Sea-Cliff Carvings · Côn Bằng Stele",
    "nodes": [
     {
      "polarity": "-",
@@ -5680,6 +5719,7 @@
    "max_level": 5,
    "taught_by": "formation-master great sects, elder",
    "idea": "Two triangles of a hexagram: the upward one quickens, the downward one strikes; each point is beside its two neighbours of the other triangle.",
+   "origin": "Thiên Xu Tông · Xu Trụ Phong Six-Harmony Hexagram",
    "nodes": [
     {
      "polarity": "+",
@@ -5875,6 +5915,7 @@
    "max_level": 4,
    "taught_by": "demonic great sects, elder",
    "idea": "A burst of ten rays from one heart: six nodes on the rays all feed the heart's art, which strikes only after you have not been hit for 3 s.",
+   "origin": "Thính Vũ Lâu · Elder Vault Ten-Ray Annihilation Plate",
    "nodes": [
     {
      "polarity": "?",
@@ -6044,6 +6085,7 @@
    "max_level": 1,
    "taught_by": "a Daoist immortal's stele (a special encounter)",
    "idea": "Concentric emptiness: one centre, and two rings that pour into it. One level: perfect as found, never raised.",
+   "origin": "Fallen Không Sơn Viện Cliff Stele · Nameless Ancient Master",
    "nodes": [
     {
      "polarity": "+",
@@ -6217,6 +6259,7 @@
    "max_level": 5,
    "taught_by": "beast-taming sects, elder",
    "idea": "Summons gather toward the throne: three beasts from the start, a fourth at level 2, a fifth at level 5; every beast beside a summon art strikes harder.",
+   "origin": "Phượng Minh Cung · Bích Ngô Đình Beast-Homage Canon",
    "nodes": [
     {
      "polarity": "+",
@@ -6388,6 +6431,7 @@
    "max_level": 5,
    "taught_by": "formation-master great sects, elder",
    "idea": "Eight doors around a hidden centre; the doors that open change with the pulse (open on every second pulse), and the centre steals linh lực back.",
+   "origin": "Thiên Xu Tông · Thiết Mã Cảnh Hidden-Stem Compass",
    "nodes": [
     {
      "polarity": "?",
@@ -6596,6 +6640,7 @@
    "max_level": 4,
    "taught_by": "alchemist great sects, elder",
    "idea": "A cauldron on three legs: the fire below feeds the vessel, and whatever burns in it gains more the more elements burn on you.",
+   "origin": "Thúy Vi Tông · Đào Nguyên Cảnh Tri-Leg Cauldron Array",
    "nodes": [
     {
      "polarity": "+",
@@ -6742,6 +6787,7 @@
    "max_level": 5,
    "taught_by": "the highest formation-master sect's founder's hall",
    "idea": "Seven stars on three orbits around the pole star: the inner orbit feeds the pole, the outer orbits feed the inner; the third orbit opens at level 3.",
+   "origin": "Thiên Xu Tông · Founder's Hall Great Star-Wheel Canon",
    "nodes": [
     {
      "polarity": "+",
@@ -6957,6 +7003,7 @@
    "max_level": 5,
    "taught_by": "sword great sects' sect head",
    "idea": "Four great swords planted at the four gates, each feeding the next around the ring; at level 4 the centre awakens and every sword feeds it.",
+   "origin": "Thính Vũ Lâu & Băng Tâm Các · Sect-Head Four-Gate Sword Canon",
    "nodes": [
     {
      "polarity": "+",
@@ -7181,6 +7228,7 @@
    "max_level": 5,
    "taught_by": "chaos-path ruins (a special encounter)",
    "idea": "No fixed shape: chaos arts swirl through five uneven nodes, quickening each other in a loop, while two nodes pay the price of holding chaos together.",
+   "origin": "Vạn Cốt Trủng & Cố Lũy Pre-Compact Ruins · Fractured Chaos Slate",
    "nodes": [
     {
      "polarity": "+",
@@ -7355,6 +7403,7 @@
    "max_level": 5,
    "taught_by": "a reincarnated cultivator's teaching (a special character)",
    "idea": "Six paths around a wheel, each feeding the next; the hub's art turns only when you are near death, once below 25 % health.",
+   "origin": "Six-Path Wanderer's Oral Lineage · Dục Nhật Đảo Tide-Tablet",
    "nodes": [
     {
      "polarity": "?",
@@ -7560,6 +7609,7 @@
    "max_level": 2,
    "taught_by": "a sect-founder's final manuscript (a rare drop)",
    "idea": "Many arts, one strike: six outer nodes all feed a single centre, each costing more. Two levels only, but the second adds the seventh.",
+   "origin": "Fallen Cửu Thiều Cung Founder's Final Manuscript · Unsealed Folio",
    "nodes": [
     {
      "polarity": "+",

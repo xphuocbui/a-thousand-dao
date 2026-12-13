@@ -1087,7 +1087,7 @@
       "name": "Vụ Vũ Lâm",
       "name_han": "鶩羽林",
       "gloss": "Wood of Duck Feathers",
-      "lore": "The wooded isle of Phù Chử Đảo, forest from shore to crown, ringed by a raft of wild ducks so thick the water looks feathered. No one lives here and no sect holds it; egg-gatherers row over from the plain coast each spring, wait for the ducks to part before landing, and take only a few eggs from each nest. The forest floor is soft with moulted down, which gives the wood its name."
+      "lore": "Phù Chử Đảo rises from the coastal shallows clad in dense broadleaf woods, its shoreline ringed by rafts of wild ducks so thick the water looks feathered. Untouched by villages or sect claims, the islet sees visitors only in spring, when egg-gatherers row out from the plain, wait for the flocks to part along the tide-line, and take no more than a clutch from each nest. Beneath the canopy, rich Water qi keeps the moss damp and cushions the trails in moulted down."
     },
     "prov_r11_10": {
       "name": "Bạch Thảo",
@@ -1165,13 +1165,13 @@
       "name": "Hoàng Trần Hoang",
       "name_han": "黃塵荒",
       "gloss": "Waste of the Yellow Dust",
-      "lore": "High dry badlands and steppe with a few bare peaks, where the wind lifts yellow dust every afternoon. No one lives here; there is no water and the poisoned plain lies not far beyond its hills. Thiên Bảo's prospectors cross it for the Earth vein on its high steppe and leave before dark."
+      "lore": "Every afternoon the wind lifts ochre dust off these cracked badlands and dry steppe spurs, scouring the bare knolls where rain rarely settles. Dry gullies and the proximity of the poisoned plain beyond the hills keep homesteads away, leaving the high ground to lizards and dry thorn. Only Thiên Bảo's prospectors thread these ridges by daylight to trace the Earth vein on the upper steppe, packing up camp well before dusk."
     },
     "prov_r12_10": {
       "name": "Viên Nhật Nguyên",
       "name_han": "圓日原",
       "gloss": "Plain of the Round Sun",
-      "lore": "Dry steppe and desert under high bare mountains on the border with Thính Vũ Lâu. No one lives here but Lạc Hà's watch on the ridge of Trường Hà Mạch. The plain takes its name from the same line as the vein, the long river and the round setting sun, which here sinks straight into the flat land."
+      "lore": "Under the bare western peaks bordering Thính Vũ Lâu, dry steppe yields to gravel desert where the setting sun drops straight and round into the flat horizon. Beyond Lạc Hà's watchmen keeping vigil along the ridge of Trường Hà Mạch, the flats hold only weathered stone cairns and dust-devils spinning down the dry draws. Passing riders measure the border by the long shadow of the ridge at dusk."
     },
     "prov_r12_11": {
       "name": "Thu Tân",
@@ -1207,7 +1207,7 @@
       "name": "Liệt Nham Lĩnh",
       "name_han": "裂巖嶺",
       "gloss": "Split Crag Ridge",
-      "lore": "Badlands and high split crags, with no water and no roads. No one lives here but iron miners in summer. Its high peak can be seen from Thiên Bảo Trai, and the poisoned plain lies beyond its far side."
+      "lore": "Cloven crags and waterless badlands rise without a single road, their split sandstone faces glowing copper in the afternoon glare. The high crest stands clear on the horizon from Thiên Bảo Trai, while the poisoned plain stretches unseen beyond its far slope. Summer iron miners haul water up by mule-pack to work the exposed seams, abandoning the pits to rockfall and kestrels once autumn frost sets in."
     },
     "prov_r12_3": {
       "name": "Hàn Nham Lĩnh",
@@ -1255,7 +1255,7 @@
       "name": "Thạch Trụ Lâm",
       "name_han": "石柱林",
       "gloss": "Forest of Stone Pillars",
-      "lore": "A coast of grey karst pillars and forest, honeycombed with caves where beasts den. No one lives here; Lạc Hà holds the Jade Milk Spring but sends its disciples only in groups. Lime-cutters come for the cave stone and leave before dark."
+      "lore": "Grey karst pillars and salt-bitten forest crowd this coastal stretch, riddled with limestone caverns where fierce beasts den out of the sea wind. Lạc Hà holds the Jade Milk Spring deep among the shafts, yet sends its disciples only in armed bands, and lime-cutters who quarry the pale cave stone always row clear before twilight settles over the sinkholes."
     },
     "prov_r13_10": {
       "name": "Than Đầu",
@@ -1267,7 +1267,7 @@
       "name": "Sùng A Lĩnh",
       "name_han": "崇阿嶺",
       "gloss": "Ridge of the High Hills",
-      "lore": "Forest, high mountains, steppe and badlands, the highest ground in Ngư Ca Xuyên. No one lives here; its slopes are too steep to farm and the mountain apes drive off hunters. Lạc Hà's disciples climb it to look out over the whole river land."
+      "lore": "Steep forested flanks give way to bare rock, dry steppe, and eroded badlands on the highest crest in Ngư Ca Xuyên. Too sheer for terraces and patrolled by territorial mountain apes that hurl stones at intruding hunters, the upper slopes stay wild save for Lạc Hà's disciples climbing the wind-scoured ridge to survey the whole river country below."
     },
     "prov_r13_12": {
       "name": "Lô Địch",
@@ -1279,19 +1279,19 @@
       "name": "Mộ Tử Nguyên",
       "name_han": "暮紫原",
       "gloss": "Plain of the Evening Purple",
-      "lore": "Badlands and dry steppe whose hills turn purple at dusk, as the old line says the evening hills do. No one lives here; there is no water. An Earth vein in the badlands draws Lạc Hà's disciples to cultivate at sunset."
+      "lore": "Dry badlands and parched steppe roll across waterless hills whose iron-rich flanks bruise deep purple in the last light of evening. Without spring or well to sustain a hamlet, the gullies stay hushed until dusk, when Lạc Hà's disciples arrive on foot to sit above the hidden Earth vein as the cooling stone gives off dry, steady qi."
     },
     "prov_r13_14": {
       "name": "Hồng Nham Hoang",
       "name_han": "紅巖荒",
       "gloss": "Red Crag Waste",
-      "lore": "High red badlands and bare mountains with no water and no road. No one lives here but copper miners in summer. A boiling spring among the crags is the only water for a day's walk."
+      "lore": "High red badlands and barren peaks lift above a roadless expanse where rain evaporates almost as soon as it strikes hot shale. A lone boiling spring steaming among the crags is the only water within a day's march, drawing summer copper miners who set up temporary shade cloths beside the seams and vanish as soon as the cool winds return."
     },
     "prov_r13_2": {
       "name": "Vạn Động Lĩnh",
       "name_han": "萬洞嶺",
       "gloss": "Ridge of Ten Thousand Caves",
-      "lore": "Forest and karst full of caves and winding gorges. No one lives here; the caves are dens and the gorges flood. Gypsum cutters come in the dry season for the white stone the alchemists use."
+      "lore": "Tangled woodland covers a maze of karst towers, sinkholes, and narrow gorges that turn into roaring sluices whenever storms break upstream. Beast dens pack the dark limestone mouths, keeping villagers away all year save in the dry season, when gypsum cutters slip into the canyon beds to pry out white stone for the alchemists' furnaces."
     },
     "prov_r13_3": {
       "name": "Hầu Đầu",
@@ -1345,7 +1345,7 @@
       "name": "Phong Thực Nguyên",
       "name_han": "風蝕原",
       "gloss": "Wind-Eaten Plain",
-      "lore": "Steppe and grey badland worn into pillars and hollows by the wind, around the sulphur pans of Lưu Hoàng Khoáng. No one lives here; sulphur workers come in shifts. A Fire vein breathes under the badland floor, and its heat keeps the snow off the pans."
+      "lore": "Wind-carved pillars and chalky hollows ring the yellow sulphur pans of Lưu Hoàng Khoáng, where sharp fumes sting the throat even a li downwind. Beneath the grey badland crust, a warm Fire vein keeps snow from ever settling on the pans, letting rotating shifts of sulphur workers scrape the crust through winter before tramping back down to the plain."
     },
     "prov_r14_11": {
       "name": "Xích Thổ Nguyên",
@@ -1381,7 +1381,7 @@
       "name": "Đẩu Bính Lĩnh",
       "name_han": "斗柄嶺",
       "gloss": "Ridge of the Dipper's Handle",
-      "lore": "Mountain, steppe and grassland south of the market, curving like the handle of the Dipper on the map. No one lives here now. A beacon fort on its slopes once passed warnings from the borders to the seat."
+      "lore": "South of the market, mountain spurs, steppe, and high grass bend in a long arc shaped like the handle of the Dipper. Only ruined signal walls and dry grass remain where a beacon fort once relayed border warnings back to the seat, its ash-stained fire pits now sheltering wild sheep from the ridge wind."
     },
     "prov_r14_17": {
       "name": "Thiên Thị Lĩnh",
@@ -1399,19 +1399,19 @@
       "name": "Bi Phong Lĩnh",
       "name_han": "悲風嶺",
       "gloss": "Ridge of the Mournful Wind",
-      "lore": "Bare mountains and badlands on the western rim of the plain, near the old ramparts of Cố Lũy and the poisoned waste of Chiết Kích Nguyên. No one lives here. The wind moans in its gaps, and herders say it moans loudest in the season the battle was fought."
+      "lore": "Bare grey ridges and eroded badlands rise along the western rim of the plain, overlooking the ancient earthworks of Cố Lũy and the blighted flats of Chiết Kích Nguyên. Grazing stops at the foot of the scree; up in the rocky gaps the wind keens without pause, and herders swear its pitch deepens every year in the season the great battle was fought."
     },
     "prov_r14_2": {
       "name": "Hoàng Bách Lĩnh",
       "name_han": "黃檗嶺",
       "gloss": "Ridge of the Cork Trees",
-      "lore": "Forest and mountain in the north-west, grown with cork trees whose yellow inner bark is a dye and a medicine. Bark peelers come up in summer and dry their bark on racks. No one stays through the winter."
+      "lore": "Dense stands of yellow-barked cork trees clothe these north-western mountain slopes, their bitter inner rind prized equally by dyers and apothecaries. Through summer, bark peelers rig drying racks along the sunlit clearings and fill the hollows with resin smoke, before heavy early snow seals the passes and drives every crew back down the valley."
     },
     "prov_r14_20": {
       "name": "Tàn Kỳ Lĩnh",
       "name_han": "殘旗嶺",
       "gloss": "Ridge of the Tattered Banners",
-      "lore": "Mountain, steppe and badland on the edge of Chiết Kích Nguyên, where the War of Broken Halberds ended in 803. No one lives here; alum is dug by day crews who leave by dusk. Shepherds will not cross its upper slopes, which run down toward the miasma."
+      "lore": "Wind-scoured mountains, steppe, and badland ledges drop steeply toward Chiết Kích Nguyên, where the War of Broken Halberds ended in Year 803. Alum crews work the chalky seams by daylight and pack out before the evening inversion lifts damp mist from the hollow, while shepherds keep their flocks clear of every upper slope that tilts toward the miasma."
     },
     "prov_r14_21": {
       "name": "Mao Ngưu",
@@ -1447,7 +1447,7 @@
       "name": "Hôi Vụ Hoang",
       "name_han": "灰霧荒",
       "gloss": "The Grey Fog Waste",
-      "lore": "Mountains and high plain around Chiết Kích Nguyên, the plain poisoned by the battle of 803, and the Vạn Cốt Trủng that rose over the dead. No one lives here, and shepherds will not cross it. Thiên Xu's patrols walk its rim and do not go in."
+      "lore": "High ridges and pale highland benches ring Chiết Kích Nguyên, where the slaughter of Year 803 soured the soil and raised Vạn Cốt Trủng above the fallen. Grey fog clings to the hollows long after noon; shepherds detour miles around the watershed, and Thiên Xu's armed patrols walk only the outer crestline, never stepping down into the grey haze."
     },
     "prov_r14_27": {
       "name": "Thạch Điền",
@@ -1471,7 +1471,7 @@
       "name": "Xuyên Vân Lĩnh",
       "name_han": "穿雲嶺",
       "gloss": "Cloud-Piercing Ridge",
-      "lore": "Forest and steep mountain in the north of the plain, whose peaks stand above the cloud on most mornings. No one lives here; woodcutters from the plain climb up for timber in summer. Its white hairpin peak can be seen from Mộc Hương Thôn."
+      "lore": "Steep forested ridges north of the plain lift their pale crests clear above the morning cloud deck, with one white hairpin spire visible all the way from Mộc Hương Thôn. Timber crews haul saws up the lower gullies during the dry summer weeks, leaving the slick upper cliffs to mountain goats and mist once autumn rain turns the logging tracks to mud."
     },
     "prov_r14_30": {
       "name": "Mã Nãi",
@@ -1489,7 +1489,7 @@
       "name": "Hoàng Sa Nguyên",
       "name_han": "黃沙原",
       "gloss": "Plain of Yellow Sand",
-      "lore": "Desert and dry steppe along a river on the south-eastern edge. No one lives here but a few river fishermen in summer. Golden scorpions as big as dogs hide in its sand, and caravans do not camp in the open."
+      "lore": "Shifting yellow dunes and dry steppe press up to a shallow river along the south-eastern rim, where golden scorpions the size of hounds bury themselves under sun-baked crust. A handful of river fishermen cast nets from gravel bars in summer, while passing caravans push straight through to hard ground rather than risk a night camp on open sand."
     },
     "prov_r14_33": {
       "name": "Du Mục",
@@ -1507,7 +1507,7 @@
       "name": "Nam Đẩu Lĩnh",
       "name_han": "南斗嶺",
       "gloss": "Ridge of the Southern Dipper",
-      "lore": "High mountains on the southern rim of Thiên Tuyền, named for the southern constellation that faces the northern Dipper. No one lives here; a few crews dig rubies in summer. Its peak of the longevity star is climbed by old cultivators near the end of their years."
+      "lore": "Along the southern rim of Thiên Tuyền, lofty bare peaks rise above two thousand metres, taking their name from the southern constellation facing the Dipper. Summer ruby crews chip small pockets out of the high scree, and now and then an aging cultivator nearing the end of their lifespan climbs alone to the longevity-star crest to watch one last autumn turn."
     },
     "prov_r14_36": {
       "name": "Vọng Dương Lĩnh",
@@ -1531,7 +1531,7 @@
       "name": "Bắc Cực Lĩnh",
       "name_han": "北極嶺",
       "gloss": "Ridge of the Pole",
-      "lore": "High bare mountains just north of the Pivot's seat, under the pole star in the sky. No one lives here but the seat's watchmen. Gold is dug in a small mine for the sect's own use."
+      "lore": "Sheer, treeless mountains tower directly north of Thiên Xu's seat beneath the cold gleam of the pole star. Only the Pivot's ridge watchmen and the bonded miners working a small gold seam for the sect's own treasury tread the frost-split trails, their lantern signals marking the skyline after dark."
     },
     "prov_r14_7": {
       "name": "Hoàng Kỳ",
@@ -1555,7 +1555,7 @@
       "name": "Cao Hàn Lĩnh",
       "name_han": "高寒嶺",
       "gloss": "Ridge of the High Cold",
-      "lore": "Bare, very high mountains in the north-east of Ngọc Hành, part of the great snow massif. No one lives here. Calamine is dug in a low valley at its foot and carried to the forges."
+      "lore": "Part of the great north-eastern snow massif of Ngọc Hành, these bare granite spires climb past four thousand six hundred metres into air too thin for pine or grass. Wind strips the upper ridges down to blue ice, while far below in a sheltered draw, calamine diggers chip ore during the brief thaw and pack it down to the valley forges."
     },
     "prov_r15_10": {
       "name": "Thập Giáp",
@@ -1573,37 +1573,37 @@
       "name": "Thiết Ngưu Lĩnh",
       "name_han": "鐵牛嶺",
       "gloss": "Iron Ox Ridge",
-      "lore": "Mountain and steppe in the middle of Ngọc Hành, crossed by the ore roads. Its name comes from the strong oxen that haul ore over it. No one lives here but the copper crews."
+      "lore": "Rugged mountain saddles and high steppe cut across the middle of Ngọc Hành, scored deep by iron-shod cart ruts along the ore roads. Named for the broad-shouldered oxen that haul heavy slag up its grades, the highland holds only seasonal copper crews camped beside the smelters and stone waymarkers guiding convoys through mountain fog."
     },
     "prov_r15_13": {
       "name": "Hỏa Diệm Lĩnh",
       "name_han": "火焰嶺",
       "gloss": "Flame Ridge",
-      "lore": "High mountain around the volcanic vent of Xích Viêm Khẩu, which Thiên Xu wards. No one may camp inside the warding ring, and no one lives here. An old fire-warden fort stands empty below the pillars."
+      "lore": "Jagged peaks ring the smoking volcanic throat of Xích Viêm Khẩu, where Thiên Xu's inscribed boundary pillars hum with warding arrays. Camping inside the ring is strictly forbidden; heat shimmers off blackened basalt slopes above an empty fire-warden fort whose watch-bells have hung silent for generations."
     },
     "prov_r15_14": {
       "name": "Lưu Sa Nguyên",
       "name_han": "流沙原",
       "gloss": "Plain of Shifting Sands",
-      "lore": "Desert, steppe and high plain along a river on the western edge. Its dunes move with every storm, and no one lives here. A warm spring in the sand is the only sure water."
+      "lore": "Along a western river, wind-blown dunes constantly reshape the desert floor and swallow every track left behind a passing caravan. Dry steppe benches and gravel flats offer no hold for walls or roofs, leaving only a warm, mineral-tasting spring bubbling out of the sand as the one reliable watering stop for miles."
     },
     "prov_r15_15": {
       "name": "Hãn Hải Nguyên",
       "name_han": "瀚海原",
       "gloss": "Plain of the Sand Sea",
-      "lore": "Desert and steppe along a river in the south-west. No one lives here now. A Fire and Earth vein lies on the steppe, and the cells of an ascetic sect stand empty in the mountain above."
+      "lore": "Dry sand sea and hardpan steppe stretch beside a sluggish south-western river, baked by day and biting cold under clear desert stars. A quiet Fire-and-Earth vein pulses beneath the steppe crust, while high on the barren flank above, the rock-cut cells of a long-vanished ascetic sect stare empty across the dunes."
     },
     "prov_r15_16": {
       "name": "Thương Mạc Nguyên",
       "name_han": "蒼漠原",
       "gloss": "Grey Desert Plain",
-      "lore": "Grey desert, steppe and mountain along a river in the south-west. Sand pythons hunt its dunes, and no one lives here. The empty temple of Thanh Đăng Tự stands on a mountain shoulder above the sand."
+      "lore": "Ash-grey dunes, scrub steppe, and stark foothills flank a south-western river where sand pythons lie half-buried along the warm banks to ambush drinking game. Beyond a rough caravan track skirting the water, the land belongs to wind and scales, watched over from a high mountain shoulder by the abandoned halls of Thanh Đăng Tự."
     },
     "prov_r15_17": {
       "name": "Vạn Nhận Lĩnh",
       "name_han": "萬仞嶺",
       "gloss": "Ridge of Ten Thousand Fathoms",
-      "lore": "High mountains rising steeply out of the desert edge. No one lives here but a few black-silver miners. Its leaning peak is a landmark across the desert."
+      "lore": "Sheer stone walls vault abruptly out of the desert margin to over two thousand metres, their tilted crown serving as a compass mark for travellers days out on the flats. Only small crews of black-silver miners cling to the high ledges during the cool months, hauling ore down by basket before summer heat bakes the cliff face."
     },
     "prov_r15_18": {
       "name": "Cổ Đạo Lĩnh",
@@ -1615,19 +1615,19 @@
       "name": "Bát Diện Lĩnh",
       "name_han": "八面嶺",
       "gloss": "Eight-Faced Ridge",
-      "lore": "Bare high mountains whose peaks face every direction. No one lives here. Pyrite is dug on its flanks and sold for fire-strikers and sulphur."
+      "lore": "Eight faceted granite faces catch sun and gale from every point of the compass across this barren ridge, shedding angular scree down every flank. Frost-shattered ledges yield rich seams of golden pyrite, dug in brief foraging runs for fire-strikers and sulphur before snow sweeps the upper passes clean."
     },
     "prov_r15_2": {
       "name": "Lâm Uyên Lĩnh",
       "name_han": "臨淵嶺",
       "gloss": "Ridge Above the Abyss",
-      "lore": "Very high mountains dropping to the inland sea in sheer walls, part of the great snow massif of the north-east. No one lives here. Fishermen see its cloud-hung peak from far out on the water."
+      "lore": "Sheer snow-crowned walls of the north-eastern massif plunge straight into the cold waters of the inland sea without beach or cove to anchor a landing. Far out on the dark swells, fishermen steer by its cloud-wreathed summit, watching eagles ride the updrafts off four-thousand-metre cliffs."
     },
     "prov_r15_20": {
       "name": "Tiêu Thổ Lĩnh",
       "name_han": "焦土嶺",
       "gloss": "Ridge of the Scorched Earth",
-      "lore": "High mountains with a few small volcanic vents, running down to the coast. No one lives here; its rock is burned black in places. An old sea patrol fort stands empty on the coast below."
+      "lore": "Charred basalt and active fumaroles scar these high coastal ridges, staining whole cliff faces soot-black above the breaking surf. Salt spray hisses over warm volcanic shingle below, where an empty sea-patrol fort crumbles into the scrub with nothing left to guard but gulls and sulfur vents."
     },
     "prov_r15_21": {
       "name": "Đà Đội",
@@ -1657,7 +1657,7 @@
       "name": "Hùng Quan Lĩnh",
       "name_han": "雄關嶺",
       "gloss": "Ridge of the Mighty Pass",
-      "lore": "High bare mountains with a single pass between the western and eastern ore valleys. No one lives here. Ore trains cross the pass in summer."
+      "lore": "Bare rock walls close over a single narrow saddle linking the eastern and western ore valleys, funneling bitter crosswinds straight through the gap. Through the summer thaw, bells of heavily laden ore trains echo off the granite cliffs; by winter, snowdrifts seal the pass shut and return the stone to silence."
     },
     "prov_r15_26": {
       "name": "Ngân Chu Lĩnh",
@@ -1675,7 +1675,7 @@
       "name": "Kim Phong Lĩnh",
       "name_han": "金風嶺",
       "gloss": "Ridge of the Autumn Wind",
-      "lore": "Mountain and steppe in the south-west, swept by a cold dry wind from the desert each autumn. No one lives here. Its white stone peak is seen from the caravan road."
+      "lore": "Every autumn a dry, razor-cold wind pours off the western desert across these high slopes and steppe spurs, stripping the grass to pale straw overnight. Travellers along the distant caravan road sight by its chalk-white peak, keeping to the lowland wells rather than climbing into the whistling scree."
     },
     "prov_r15_29": {
       "name": "Bạch Lãng Lĩnh",
@@ -1687,13 +1687,13 @@
       "name": "Đông Cực Nhai",
       "name_han": "東極崖",
       "gloss": "Cliffs of the Far East",
-      "lore": "Steep mountains above the eastern coast, home to the star-iron mine of Thiên Ngoại Khoáng. No one lives here but Thối Tinh Môn's miners. Below its black hawk peak opens the mouth of the deep cave Cửu U Động, which the miners do not enter."
+      "lore": "Sheer eastern cliffs drop straight toward the sea around Thiên Ngoại Khoáng, where star-iron seams glint dark blue in split basalt. Only Thối Tinh Môn's miners work the high galleries, turning back whenever dusk falls beneath the black hawk peak—for below its shadow yawns Cửu U Động, a deep cavern even veteran diggers refuse to enter."
     },
     "prov_r15_30": {
       "name": "Thanh Trúc Lĩnh",
       "name_han": "青竹嶺",
       "gloss": "Green Bamboo Ridge",
-      "lore": "Mountain with forest and bamboo on its southern flanks. No one lives here. Black magnetite sand is dug in a gully."
+      "lore": "Broadleaf woods and patches of hardy mountain bamboo cling to the warmer southern flanks below a bare granite crest. In a shaded gully carved by snowmelt, visiting prospectors pan heavy black magnetite sand from the streambed gravel, packing out sacks of magnetic grit before the autumn rains wash the cut away."
     },
     "prov_r15_31": {
       "name": "Hoàng Hoa",
@@ -1705,7 +1705,7 @@
       "name": "Ngọa Vân Nguyên",
       "name_han": "臥雲原",
       "gloss": "Plain of the Lying Clouds",
-      "lore": "Mountain, grassland and badland on the southern coast. Cloud lies on its grassy plateau most mornings. No one lives here."
+      "lore": "High above the southern coast, sea mist pools across a grassy tableland flanked by eroded red badlands and rocky ridges. Most mornings the plateau vanishes beneath a motionless blanket of white cloud, hiding deer trails and rain-filled hollows until the midday sun burns the vapor off the cliffs."
     },
     "prov_r15_33": {
       "name": "Mục Khuyển",
@@ -1717,13 +1717,13 @@
       "name": "Phi Bộc Lĩnh",
       "name_han": "飛瀑嶺",
       "gloss": "Ridge of the Flying Falls",
-      "lore": "High mountains with bamboo and forest along a river that falls in long cascades. No one lives here. Silver is dug in thin veins in its rock."
+      "lore": "A mountain river leaps down sheer rock benches in long white cascades, feeding damp groves of bamboo and moss-hung timber along the gorge walls. Thin silver seams thread the wet slate beside the spray, drawing occasional prospectors who chip out ore by torchlight and haul it out before spring melt swells the falls."
     },
     "prov_r15_35": {
       "name": "Trùng Loan Lĩnh",
       "name_han": "重巒嶺",
       "gloss": "Ridge of Layered Peaks",
-      "lore": "High mountains standing in rank behind rank in the south of Ngọc Hành. No one lives here. Banded marble is quarried on a low shoulder."
+      "lore": "Rank upon rank of steep forested ridges climb into bare crests above two thousand eight hundred metres across southern Ngọc Hành. Quarrymen come up only to a low accessible shoulder where seams of cleanly banded marble split along natural beds, leaving the maze of inner peaks to mountain eagles and snowmelt."
     },
     "prov_r15_36": {
       "name": "Lục Thủy Câu",
@@ -1735,37 +1735,37 @@
       "name": "Chu Nhai Câu",
       "name_han": "朱崖溝",
       "gloss": "Vermilion Cliff Gully",
-      "lore": "Red badland, mountain and grassland along a river in the south. No one lives here. Copper ore is dug from the red cliffs by the river."
+      "lore": "A swift southern river slices through iron-red badlands and grassy benches beneath high rocky ridges, staining its shallows ochre after every downpour. Summer miners chip green-streaked copper ore straight out of the vermilion river cliffs, loading flat skiffs whenever the current runs calm enough to pole downstream."
     },
     "prov_r15_38": {
       "name": "Bích Tiêu Lĩnh",
       "name_han": "碧霄嶺",
       "gloss": "Ridge of the Blue Sky",
-      "lore": "High mountains with forest and bamboo in the south. No one lives here. An old boundary stockade lies under an avalanche slope."
+      "lore": "Steep crests laced with mountain forest and bamboo lift into clear blue sky across the southern massif, their snowfields loud with shifting ice in spring. Beneath a scarred avalanche chute stands the timber frame of an old boundary stockade, half-buried in boulders and reclaimed by wild cedar."
     },
     "prov_r15_39": {
       "name": "Song Tuyền Lĩnh",
       "name_han": "雙泉嶺",
       "gloss": "Ridge of the Twin Springs",
-      "lore": "High mountains along a river in the south, fed by two springs from the same rock. No one lives here. Topaz is dug in its rock."
+      "lore": "Two cold springs burst side by side from a single fractured cliff face, feeding a bright southern river framed by high crags, grassy ledges, and pockets of bamboo. Clear yellow topaz crystals weather out of the quartz veins above the water, drawing sharp-eyed rockhounds who comb the talus slopes after heavy rain."
     },
     "prov_r15_4": {
       "name": "Thanh Ngạn Lĩnh",
       "name_han": "青岸嶺",
       "gloss": "Ridge of the Green Shore",
-      "lore": "Mountain and forest running down to the inland sea in the north-east. No one lives here. Its hibiscus peak flowers in pink every summer."
+      "lore": "Forested ridges tumble straight down to the north-eastern shore of the inland sea, catching salt spray on their lower pines while mist wraps the upper crags. Untouched by axe or plow, the slopes burst into pale pink every summer when wild mountain hibiscus blooms across the whole seaward peak."
     },
     "prov_r15_40": {
       "name": "Thiên Biên Lĩnh",
       "name_han": "天邊嶺",
       "gloss": "Ridge at the Edge of the Sky",
-      "lore": "High mountains on the southern rim of Ngọc Hành, looking down toward Thính Vũ's vein of Kinh Lôi Mạch. No one lives here. An old border watch fort stands on its heights."
+      "lore": "High bare ridges form the southern skyline of Ngọc Hành, gazing straight down toward Thính Vũ's lightning-charged Kinh Lôi Mạch. An old border watch fort still perches on the windy crest, its weathered stone walls offering dry shelter to passing scouts who pause to count storm-lights over the southern valleys."
     },
     "prov_r15_41": {
       "name": "Lan Khê Lĩnh",
       "name_han": "蘭溪嶺",
       "gloss": "Orchid Brook Ridge",
-      "lore": "Mountain and forest along an orchid-lined brook in the south. No one lives here. A red silver mine and an old toll stockade lie on the old ore road."
+      "lore": "Wild mountain orchids scent the damp banks of a clear brook winding between steep forested hills along the southern ore route. Beside the overgrown track lie a quiet red-silver pit and the tumbled timber of an old toll stockade, now frequented only by seasonal herb-gatherers and pack-mules cutting across the ridge."
     },
     "prov_r15_42": {
       "name": "Thiên Lý Lĩnh",
@@ -1777,7 +1777,7 @@
       "name": "Bích Lưu Lĩnh",
       "name_han": "碧流嶺",
       "gloss": "Ridge of the Green Torrent",
-      "lore": "High mountains and a little bamboo along a green torrent in the south. No one lives here. Gold is washed from the torrent's gravel."
+      "lore": "A jade-green torrent roars down a narrow rocky defile framed by towering cliffs and stray clumps of mountain bamboo. During low water, itinerant panners crouch on the cold gravel bars to wash fine gold dust out of the silt, packing out their pans before mountain cloudbursts turn the gorge impassable."
     },
     "prov_r15_5": {
       "name": "Huyền Nham Nhai",
@@ -1795,7 +1795,7 @@
       "name": "Khô Thảo Nguyên",
       "name_han": "枯草原",
       "gloss": "Plain of Withered Grass",
-      "lore": "Grassland and badland in the north-west, dry by midsummer. No one lives here. Orpiment is dug here, and a red Earth and Fire vein lies in the badland."
+      "lore": "Dry upland grass turns brittle ochre across these north-western flats by midsummer, breaking into eroded badlands stained orange by mineral crust. Bright yellow orpiment is pried from shallow clefts, while deeper in the cracked clay pulses a red Earth-and-Fire vein that warms the ground long after sunset."
     },
     "prov_r15_8": {
       "name": "Mã Đầu",
@@ -1807,7 +1807,7 @@
       "name": "Hải Giác Lĩnh",
       "name_han": "海角嶺",
       "gloss": "Cape Ridge",
-      "lore": "Mountain and forest on a cape of the inland sea. No one lives here. Blue iron is dug on its slopes, and fishermen steer by its peak."
+      "lore": "A rugged cape of mountain and timber juts into the inland sea, its high silhouette serving as a seamark for fishermen beating home ahead of squalls. Along the steep inner slopes, seasonal crews dig seams of dense blue iron and sledge the ore down to hidden coves when the tide lies flat."
     },
     "prov_r16_1": {
       "name": "Kiều Mạch",
@@ -1855,7 +1855,7 @@
       "name": "Thạch Lũy Lĩnh",
       "name_han": "石壘嶺",
       "gloss": "Ridge of Stacked Stone",
-      "lore": "Almost all bare high mountain, dropping straight into the gulf on the south-east. No one lives here but copper miners at the sea's edge. Phượng Minh's fire disciples climb its tallest peak to meet the sunrise."
+      "lore": "Stacked slabs of bare grey stone drop almost vertically into the south-eastern gulf, leaving barely a ledge where surf breaks white against the rock. Copper miners work narrow veins right at the tide-edge during calm months, while Phượng Minh's fire disciples scale the highest spire at dawn to draw the first morning sun."
     },
     "prov_r16_17": {
       "name": "Thanh Trúc Câu",
@@ -1885,7 +1885,7 @@
       "name": "Thạch Duẩn Lĩnh",
       "name_han": "石筍嶺",
       "gloss": "Ridge of Stone Shoots",
-      "lore": "Karst towers, bamboo and rock along the gulf, facing the spotted-bamboo isle of Tương Phi Đảo. No one lives here; alchemists' miners take stalactite from the caves. Boatmen fall silent passing the cliffs, as they do passing the isle."
+      "lore": "Towering karst needles and dense bamboo crowd the gulf shore opposite the spotted-bamboo isle of Tương Phi Đảo. Only alchemists' diggers slip into the damp sea-facing caverns to harvest pale stalactites; passing boatmen rest their oars and drop their voices beneath these cliffs, keeping the same hush they owe the island across the strait."
     },
     "prov_r16_21": {
       "name": "Lôi Hậu",
@@ -1897,7 +1897,7 @@
       "name": "Hi Quang Lĩnh",
       "name_han": "曦光嶺",
       "gloss": "Ridge of Dawn Light",
-      "lore": "The highest mountains of the south, rising to Cao Cương Phong above the coast, with a little volcanic ground. No one lives here; pilgrims and Phượng Minh's disciples climb to the crest at dawn. Realgar is dug on the flank of the old volcanic cone."
+      "lore": "Southern ridges climb past two thousand five hundred metres to Cao Cương Phong, catching the first scarlet light off the sea while old volcanic slag still dusts the lower spurs. Realgar cutters work the ochre-stained seams along the weathered cone, sharing the steep switchbacks with pilgrims and Phượng Minh disciples climbing before daybreak."
     },
     "prov_r16_23": {
       "name": "Tiêu Giang",
@@ -1915,7 +1915,7 @@
       "name": "Hôi Tẫn Lĩnh",
       "name_han": "灰燼嶺",
       "gloss": "Ridge of Ash and Embers",
-      "lore": "High volcanic mountains on the south coast, grey with ash around Niết Hỏa Khẩu. No one lives here; the burned wutong sprout again after every outburst. Phượng Minh's fire disciples come to the vent for trial and leave before dark."
+      "lore": "Drifts of fine volcanic ash coat these steep southern coastal ridges around the restless vent of Niết Hỏa Khẩu, where blackened wutong trees stubbornly push fresh green shoots out of cooled cinder after every eruption. Phượng Minh's fire disciples climb to the crater rim for heat trials by day and descend before night chill cracks the cooling crust."
     },
     "prov_r16_26": {
       "name": "Đằng Khê",
@@ -1975,7 +1975,7 @@
       "name": "Minh Tuyền Câu",
       "name_han": "鳴泉溝",
       "gloss": "Ravine of the Singing Springs",
-      "lore": "A high ravine of rock and forest on the western ridges, cut by a cold mountain stream. No one lives here; the springs whistle through the rocks in the wind. Phượng Minh's elders discourage disciples from lingering to listen."
+      "lore": "A cold mountain stream threads this high western ravine of granite slabs, broadleaf timber, and wind-bent bamboo. Whenever ridge gusts funnel down the slot, water and stone whistle together in eerie, pitch-clear harmonics—a sound Phượng Minh's elders warn disciples never to linger and trace to its source."
     },
     "prov_r16_8": {
       "name": "Thê Vân Lĩnh",
@@ -1993,7 +1993,7 @@
       "name": "Hồng Thổ Hoang",
       "name_han": "紅土荒",
       "gloss": "Red Earth Waste",
-      "lore": "High mountains and red badlands at the north-western corner of the plain, dry and bare. No one lives here but copper miners in season. Its red peak is said to have grown from a single fallen feather."
+      "lore": "Sun-baked red badlands and barren metallic ridges anchor the north-western corner of Triêu Dương Nguyên, where dry wind rasps over iron-stained cairns and scrub thorn. Seasonal copper miners chip veins exposed by summer flash-wash and haul ore down the rough cart track before winter frost splits the rock; local lore claims the vermilion summit grew where a single blazing feather once fell."
     },
     "prov_r17_10": {
       "name": "Hoàng Lương",
@@ -2029,7 +2029,7 @@
       "name": "Thúy Bình Lĩnh",
       "name_han": "翠屏嶺",
       "gloss": "Ridge of the Green Screen",
-      "lore": "High mountains with forest and bamboo on the western edge of the plain, rising like a screen behind Hoàng Vân. No one lives here; jade miners come up in summer. The plain's farmers read the weather by the cloud on its peak."
+      "lore": "Steep forested ridges and wind-rustled bamboo climb behind Hoàng Vân like a dark-green folding screen along the western margin of Triêu Dương Nguyên. Jade diggers and herb-gatherers trace old mule cairns up the Metal-rich slopes through summer, while plain farmers far below watch how morning cloud wraps the crest to call rain or drought days ahead."
     },
     "prov_r17_3": {
       "name": "Tùng Ngạn Lĩnh",
@@ -2053,7 +2053,7 @@
       "name": "Liệt Nhật Lĩnh",
       "name_han": "烈日嶺",
       "gloss": "Ridge of the Blazing Sun",
-      "lore": "High mountains on the western gulf coast, hot and bare on their sunward side. No one lives here. Phượng Minh's fire disciples sit on its peak at noon in summer."
+      "lore": "Facing the western gulf with bare, sun-hammered granite flanks, these coastal ridges radiate dry heat well past twilight while salt haze hangs over the narrow bamboo hollows below. Herb-gatherers slip along the shaded seaward ledges at dawn for heat-hardened roots, leaving the blazing summit at high noon to Phượng Minh's fire disciples sitting motionless in the glare."
     },
     "prov_r17_7": {
       "name": "Hải Mục",
@@ -2077,7 +2077,7 @@
       "name": "Tận Vũ Lĩnh",
       "name_han": "盡雨嶺",
       "gloss": "Ridge Where the Rain Ends",
-      "lore": "Bare red ridges and badlands at the northern rim of Tiêu Vũ Lâm, where the rain clouds off the sea tear apart on the crests and drop their water before they cross. No one lives here; iron prospectors come up in the dry months and leave before the storms. Herders call it the place where the rain ends."
+      "lore": "Bare crimson ridges and eroded badlands wall off the northern rim of Tiêu Vũ Lâm, tearing sea-born rain clouds apart against their crests so the valleys behind lie in dry rain shadow. Iron prospectors follow the chalky washbeds during the dry months and clear out ahead of the first storm squalls, echoing the herders' name for the divide: the place where the rain ends."
     },
     "prov_r18_10": {
       "name": "Vũ Ảnh Nguyên",
@@ -2143,7 +2143,7 @@
       "name": "Lãnh Vụ Lĩnh",
       "name_han": "冷霧嶺",
       "gloss": "Ridge of the Cold Mist",
-      "lore": "High mountains and cold broadleaf forest in the far north-east of Tiêu Vũ Lâm, nearly always in cloud. No one lives here; the forest is too steep to cut and the summits too cold to graze. The Tower's disciples climb its highest peak to train in the mist."
+      "lore": "Nearly perpetual cloud wraps these cold broadleaf slopes and bare high summits at the north-eastern edge of Tiêu Vũ Lâm, dripping steady condensation onto slick lichen and twisted birch. Too precipitous for logging and too raw for grazing, the upper ridge sees only Thính Vũ Lâu's disciples ascending into the chill mist to sharpen their senses against unseen strikes."
     },
     "prov_r18_20": {
       "name": "Lạc Triều",
@@ -2173,7 +2173,7 @@
       "name": "Lôi Kích Nhai",
       "name_han": "雷擊崖",
       "gloss": "Lightning-Struck Cliffs",
-      "lore": "A short range of bare mountains and badland cliffs north of the Tower, where the storms off the sea break first and lightning strikes the same crests night after night. The rock is scarred black along the ridgelines. No one lives here, and herders keep their flocks off the high ground in the storm months."
+      "lore": "North of the Tower, bare rock crests and jagged badland cliffs catch the first fury of sea-born tempests, drawing forks of lightning onto the same blackened spines night after night. Charred fissures zigzag down every ridge; herders drive their flocks down to lowland hollows the moment storm season nears, leaving the scarred heights to thunder and scorched stone."
     },
     "prov_r18_5": {
       "name": "Đồng Nham Câu",
@@ -2209,7 +2209,7 @@
       "name": "Tàng Vân Lĩnh",
       "name_han": "藏雲嶺",
       "gloss": "Ridge Where the Clouds Hide",
-      "lore": "High mountains at the north-western end of Kinh Trập Sơn, with a little steppe and badland on the lower spurs. Clouds pile into its high valleys and sit there for days. No one lives here; miners dig lodestone on one slope in the dry season."
+      "lore": "Heavy cloud banks pour into the high valleys of north-western Kinh Trập Sơn and pool there for days, muffling every hoofbeat along the gravel trail skirting the lower steppe spurs. In the dry weeks between storms, miners climb a steep iron-dark slope to pry out veins of natural lodestone before the next wall of fog rolls in."
     },
     "prov_r19_10": {
       "name": "Tiêu Thổ Hoang",
@@ -2245,13 +2245,13 @@
       "name": "Thiên Nhận Lĩnh",
       "name_han": "千仞嶺",
       "gloss": "Ridge of a Thousand Fathoms",
-      "lore": "A block of sheer mountain rising from near sea level to a high crest. There is no level ground on it to build on, and no one lives here. A soapstone mine at its foot sends its stone down to Lãng Hoa."
+      "lore": "A sheer massif of grey stone vaults almost straight from near sea level to fifteen hundred metres without offering a single flat shelf broad enough for a courtyard. Along its wet talus skirt, quarrymen split smooth blocks of pale soapstone and mule-haul them down to Lãng Hoa while the vertical upper walls stay strictly the realm of swifts and fog."
     },
     "prov_r19_16": {
       "name": "Ám Vân Lĩnh",
       "name_han": "暗雲嶺",
       "gloss": "Ridge of the Dark Clouds",
-      "lore": "High, bare mountains in the middle of the range, where storm clouds gather dark on the crest before they break over the south. No one lives here. Miners dig a black ore on its slopes and leave when the clouds sink low."
+      "lore": "Standing dead-centre in Kinh Trập Sơn, these treeless peaks act as an anvil where dark storm clouds pile high and blacken before spilling south in sheets of rain. Small bands of miners work seams of heavy black ore along the wind-scoured flanks, dropping their picks and descending the instant cloud-bellies sink below the upper cairns."
     },
     "prov_r19_17": {
       "name": "Khởi Trập Nguyên",
@@ -2287,7 +2287,7 @@
       "name": "Kinh Đào Nhai",
       "name_han": "驚濤崖",
       "gloss": "Cliffs of the Startling Waves",
-      "lore": "Sheer coastal mountain where storm waves boom in the sea caves under the cliffs. No one lives here. Its cape peak is the last land the Lãng Hoa fishers see when they sail east."
+      "lore": "Sheer coastal walls plunge straight into heavy eastern surf, where storm swells hammer deep inside drowned sea caves and boom like distant drums. Far out past the breakers, fishermen sailing east out of Lãng Hoa fix their bearings by its stark headland peak—the last solid silhouette before open water swallows the horizon."
     },
     "prov_r19_22": {
       "name": "Hoa Vũ Lĩnh",
@@ -2323,13 +2323,13 @@
       "name": "Hàm Phong Nguyên",
       "name_han": "鹹風原",
       "gloss": "Plain of the Salt Wind",
-      "lore": "Mountain, steppe and grass sloping to the coast, swept by a salt wind that stunts every tree. Herders and salt-gatherers pass through, but no one stays. An old fort from the pirate years watches the shore from a spur."
+      "lore": "Mountain spurs, dry steppe, and coarse grass tilt toward the shore beneath a relentless salt gale that twists every pine into a low, wind-sheared hedge. Passing herders and coastal salt-gatherers camp briefly in the lee of dry stone walls before moving on, watched from a bleak headland spur by a weathered fort left over from the pirate years."
     },
     "prov_r19_28": {
       "name": "Bạo Vũ Lĩnh",
       "name_han": "暴雨嶺",
       "gloss": "Ridge of the Cloudbursts",
-      "lore": "Very high mountains in the eastern range, where storms empty in sudden cloudbursts that send torrents down every gully. No one lives here. The earthquake of 1199 split the stockade on its pass, and it has stood empty since."
+      "lore": "Towering past three thousand metres in the eastern range, these bare crags catch warm sea air and wring it dry in sudden cloudbursts that send brown flash-torrents roaring down every chute. High on the pass sits the splintered timber of a frontier stockade split clean open by the earthquake of Year 1199, untouched since its garrison withdrew."
     },
     "prov_r19_29": {
       "name": "Liên Vân Lĩnh",
@@ -2365,7 +2365,7 @@
       "name": "Thanh Chướng Lĩnh",
       "name_han": "青嶂嶺",
       "gloss": "Ridge of the Green Screens",
-      "lore": "Forested mountains standing in rows like green screens above the bamboo country. No one lives here, but woodcutters climb its lower slopes for hardwood. Rain comes to it every evening."
+      "lore": "Steep forested ridges stand rank behind rank like layered emerald screens overlooking the bamboo valleys below, drenched almost like clockwork by cool evening showers. Woodcutters climb the mossy lower spurs in dry morning hours to fell dense highland hardwood, hauling logs down the slick chutes before dusk rain swells the rills."
     },
     "prov_r19_34": {
       "name": "Xuân Duẩn",
@@ -2461,7 +2461,7 @@
       "name": "Tiễu Bích Lĩnh",
       "name_han": "峭壁嶺",
       "gloss": "Sheer Wall Ridge",
-      "lore": "A wall of bare mountain in the north of the range, all cliff and scree. No one lives here; miners reach its one mine by rope. Its summit is one of the first to catch the storms."
+      "lore": "All vertical cliff and rattling scree along the northern edge of Kinh Trập Sơn, this bare rampart takes the opening brunt of every storm front rolling inland. Its sole mine gallery clings halfway up a sheer face reachable only by knotted hemp ropes, worked in short fair-weather spells before wind and sleet turn the rock to glass."
     },
     "prov_r19_7": {
       "name": "Trầm Lôi Lĩnh",
@@ -2473,7 +2473,7 @@
       "name": "Huyền Bộc Lĩnh",
       "name_han": "懸瀑嶺",
       "gloss": "Ridge of the Hanging Falls",
-      "lore": "High mountains with a little forest, where storm water pours off the cliffs in falls that blow sideways in the wind. No one lives here. Its tallest peak sends down a dozen falls after every storm."
+      "lore": "High granite cliffs threaded with narrow bands of dark timber channel storm runoff into hanging waterfalls that ridge gusts whip sideways into drifting spray. After every squall, a dozen white ribbons leap simultaneously off its tallest spire, turning the misty gorges below loud with falling water for days."
     },
     "prov_r19_9": {
       "name": "Bắc Thú Lĩnh",
@@ -2485,7 +2485,7 @@
       "name": "Bắc Đài Nguyên",
       "name_han": "北苔原",
       "gloss": "Northern Moss Plain",
-      "lore": "Flat lichen tundra on the far northern shore, frozen most of the year and broken only by stands of stunted larch. No one lives here; reindeer herders cross it in summer and leave before the first snow. White bears den along its shore, and Tùng Đào sends no patrols past the larches."
+      "lore": "Flat lichen tundra stretches to the far northern surf, locked in permafrost nine months a year and broken only by crooked stands of wind-stunted larch. Reindeer herders graze their bands across the moss during the brief bright summer and pull south ahead of the first freeze, leaving the ice-rimmed shore to denning white bears well beyond Tùng Đào's last patrol post."
     },
     "prov_r1_10": {
       "name": "Hàn Sam Nguyên",
@@ -2551,7 +2551,7 @@
       "name": "Bạch Mang Hoang",
       "name_han": "白茫荒",
       "gloss": "White Waste",
-      "lore": "Bare tundra on the northern shore, white for nine months of the year. No one lives here; the cold wind off the water keeps even herders away. A spirit vein of water qi lies frozen in a hollow near its middle, and Tùng Đào's cultivators come to it in summer."
+      "lore": "Bleak coastal tundra lies white beneath packed snow for three-quarters of the year, scoured by raw winds off the northern sea that turn back even roving herders. Near its centre, a frozen hollow seals a dense vein of Water qi beneath clear blue ice, drawing Tùng Đào cultivators north during the brief summer thaw to meditate beside the meltwater."
     },
     "prov_r1_20": {
       "name": "Tịch Ba",
@@ -2617,13 +2617,13 @@
       "name": "Đống Thổ Nguyên",
       "name_han": "凍土原",
       "gloss": "Frozen Earth Plain",
-      "lore": "Flat, frozen tundra on the northern shore, wet in the short summer and iron-hard in winter. No one lives here. A deep vein of water qi lies under the frost, and it never thaws."
+      "lore": "Low northern tundra thaws into ankle-deep mire during the brief summer weeks before freezing hard as hammered iron through the long dark winter. Beneath the frost-heaved turf pulses a deep vein of Water qi so cold that the ground above it never yields a spade's depth even under the highest sun."
     },
     "prov_r1_4": {
       "name": "Tàn Tuyết Câu",
       "name_han": "殘雪溝",
       "gloss": "Gully of the Lingering Snow",
-      "lore": "Tundra and stunted forest in shallow gullies where snow lies until midsummer. No one lives here now, though the stones of the old Bắc Minh Quán still stand on the shore. A cold spring of water qi runs from the gullies."
+      "lore": "Shallow gullies cut through stunted coastal timber and pale tundra where drifted snow refuses to melt until midsummer. On the windswept shingle stand the weathered foundation stones of old Bắc Minh Quán, while a steady cold spring rich in Water qi trickles out of the shadowed draws and steams faintly in the salt air."
     },
     "prov_r1_5": {
       "name": "Thương Mang Nguyên",
@@ -2653,7 +2653,7 @@
       "name": "Ô Nê Trạch",
       "name_han": "烏泥澤",
       "gloss": "Black Mud Marsh",
-      "lore": "A cold black-mud marsh on the shore, frozen half the year and stinking in summer. No one lives here; the poison toads of its shoals are reason enough. Alchemists' collectors come for toad venom in late summer."
+      "lore": "Black peat mud and shallow coastal pools lie locked under dirty ice half the year and steam with sour marsh gas once summer arrives. Swarms of mottled poison toads rule the reed shoals, deterring stray travellers while drawing bold alchemists' collectors in late summer with wicker traps and lime-dusted gloves to harvest fresh venom."
     },
     "prov_r20_1": {
       "name": "Tân Sinh",
@@ -2809,7 +2809,7 @@
       "name": "Thiên Bạch Nguyên",
       "name_han": "天白原",
       "gloss": "Plain Where the Sky Is White",
-      "lore": "Flat frozen tundra along the northern sea, where snow and sky meet without a line between them. No one lives here; sealers come in summer and leave before the first snow. Herds of frost elephants cross it each year and leave tusk-scored ice behind."
+      "lore": "Endless white tundra meets the northern sea without headland or tree to break the glare, blurring snowfield and pale sky into a single horizon. Only summer sealers haul skiffs across the drift ice before autumn gales close the strait, and each spring migrating herds of frost elephants tramp across the Water-rich flats, leaving long furrows scored deep by their tusks."
     },
     "prov_r2_10": {
       "name": "Bồ Diệp",
@@ -2875,7 +2875,7 @@
       "name": "Vĩnh Đông Hoang",
       "name_han": "永凍荒",
       "gloss": "Waste of Lasting Frost",
-      "lore": "Frozen coastal tundra whose ground never thaws more than a hand deep. No one lives here. A spirit vein of black ice lies under the snow, and Thúy Vi's alchemists come for its cold water."
+      "lore": "Iron-hard permafrost grips this coastal plain of Tuyết Hỏa Giác so tightly that summer sunlight softens barely a hand's breadth of mossy crust above the frozen subsoil. Beneath the snowfields runs a dense spirit vein of black ice, marked by stacked stone cairns that guide Thúy Vi's alchemists across the glare when they come to draw chilled spirit water."
     },
     "prov_r2_20": {
       "name": "Man Ngư",
@@ -2941,13 +2941,13 @@
       "name": "Lạc Tuyết Nguyên",
       "name_han": "落雪原",
       "gloss": "Plain of Falling Snow",
-      "lore": "Tundra and scattered forest on the north-west shore, where snow falls on more days than not. No one lives here now. On the coast stand the snowed-in halls of a sword sect older than Thúy Vi's claim on the cape."
+      "lore": "Snow squalls sweep across this north-western tundra and sparse coastal timber on more days of the year than clear sky ever holds. Wind-piled drifts bury the courtyards of a forgotten sword sect's cliffside halls—weathered stone older than Thúy Vi's claim on the cape—where passing herb-gatherers occasionally shelter behind collapsed gables to wait out whiteouts."
     },
     "prov_r2_30": {
       "name": "Hỏa Tích Lĩnh",
       "name_han": "火脊嶺",
       "gloss": "Ridge of the Fire Spine",
-      "lore": "A short spine of high mountains and volcanic cones on the south coast, snow above and warm rock below. No one lives here, but Thúy Vi's alchemists climb to Tuyết Để Tuyền for its water. Miners cut black glass from the cones."
+      "lore": "Snow-capped peaks and steaming volcanic cones press side by side along the southern shore of Tuyết Hỏa Giác, fusing fierce Fire and Water qi into swirling coastal fog. Thúy Vi's alchemists follow cairn-marked switchbacks up to Tuyết Để Tuyền for its mineral-pure meltwater, passing obsidian cutters who pry glossy black glass from cooled lava benches below."
     },
     "prov_r2_31": {
       "name": "Nhũ Lạc",
@@ -2959,7 +2959,7 @@
       "name": "Viêm Bích Lĩnh",
       "name_han": "炎壁嶺",
       "gloss": "Ridge of the Burning Wall",
-      "lore": "High mountains and an active cone on the south coast, with forest only at their feet. No one lives here. Lava still flows from a vent near the summit, and Hồng Lô's alchemists come to it for fire they need not carry from the isles."
+      "lore": "Sparse forest clings only to the warm lower aprons of these steep southern coastal ridges, where an active volcanic vent glows dull orange through blowing sea snow. Slow ribbons of molten rock creep out near the crest, drawing Hồng Lô's alchemists across the strait to tap raw earth-fire without hauling coal or brazier fuel from the outer isles."
     },
     "prov_r2_33": {
       "name": "Lật Thụ",
@@ -2989,31 +2989,31 @@
       "name": "Tàn Tuyết Hoang",
       "name_han": "殘雪荒",
       "gloss": "Waste of Lingering Snow",
-      "lore": "Tundra with fringes of forest along the north coast, where the snow lingers into summer. No one lives here; fire foxes den on its plain of Hỏa Hồ Nguyên. Brave hunters come for their pelts."
+      "lore": "Patches of snow linger well past midsummer along the wind-flattened pines and northern tundra fringes of Tuyết Hỏa Giác. Across the pale flats of Hỏa Hồ Nguyên, crimson-pelted fire foxes dig warm burrows along thermal cracks, luring winter trappers and beast-hunters who read frost-melted tracks across the crust to stalk their prized furs."
     },
     "prov_r2_5": {
       "name": "Thương Đài Nguyên",
       "name_han": "蒼苔原",
       "gloss": "Plain of Grey Moss",
-      "lore": "Tundra of grey moss and frozen pools on the north coast. No one lives here. Snow owls hunt over it, and on the coast lie the whale-bone halls of a sect of sea hunters."
+      "lore": "Muted grey moss carpets frozen tidal pools and low tundra ridges along the northern cape, patrolled silently by wide-winged snow owls gliding low over the heather. Down on the pebble shore stand the weathered whale-bone halls of a vanished sea-hunting sect, their bleached ribs singing softly whenever polar gusts sweep off the pack ice."
     },
     "prov_r2_6": {
       "name": "Hàn Thạch Nguyên",
       "name_han": "寒石原",
       "gloss": "Plain of Cold Stones",
-      "lore": "Stony tundra rising to bare rock in the north-east of the cape. No one lives here. White bears come ashore from the ice in winter and den on its ridges."
+      "lore": "Frost-split cobbles and windswept tundra climb toward bare stone ribs at the north-eastern shoulder of Tuyết Hỏa Giác, rich in scattered surface ore washed free by spring melt. Every winter, great white bears come ashore off the sea ice to dig dens along the leeward ridges, keeping passing prospectors on sharp watch from first thaw to autumn freeze."
     },
     "prov_r2_7": {
       "name": "Sương Trạch",
       "name_han": "霜澤",
       "gloss": "The Frost Marsh",
-      "lore": "Tundra, thin forest and frozen marsh behind the north coast. No one lives here. Ptarmigan flocks winter on it, and their wings sound like thunder when they rise."
+      "lore": "Thin larch woods edge a half-frozen coastal marsh behind the northern shingle of Tuyết Hỏa Giác, its peat waters glinting with iron-stained bog ore. Through the bitter months, huge flocks of white ptarmigan shelter in the frozen sedge; if a wandering hunter startles them, thousands of wings erupt together with a clap like low thunder."
     },
     "prov_r2_8": {
       "name": "Trùng Sương Lĩnh",
       "name_han": "重霜嶺",
       "gloss": "Ridges of Heavy Frost",
-      "lore": "High bare mountains above the coast north of Hồng Lô Cốc, frosted most of the year. No one lives here. A peak of grey iron-bearing rock stands at its heart."
+      "lore": "Frost-crusted crags rise over twelve hundred metres above the coast north of Hồng Lô Cốc, rimed white almost year-round by freezing spray off the sea. At the heart of the range stands a dark peak laced with iron-bearing veins, its lower scree visited only by hardy herb-gatherers seeking frost-cured moss and prospectors eyeing the unworked seams."
     },
     "prov_r2_9": {
       "name": "Liệp Hải",
@@ -3025,7 +3025,7 @@
       "name": "Bạch Mang Nguyên",
       "name_han": "白茫原",
       "gloss": "Plain of the White Blankness",
-      "lore": "Flat frozen tundra on the far northern sea, white in every direction. No one lives here. A deep cold spirit vein lies under the ice, and Thúy Vi's alchemists come for its water."
+      "lore": "Level frozen tundra runs straight into the far northern sea under an unbroken glare where drifted snow erases every landmark. Far beneath the pale ice sheets hums a deep cold spirit vein, marked by wooden poles that Thúy Vi's alchemists re-set each thaw when they haul sledges out to draw crisp glacial water."
     },
     "prov_r3_10": {
       "name": "Phiệt Công",
@@ -3085,19 +3085,19 @@
       "name": "Tỏa Vân Lĩnh",
       "name_han": "鎖雲嶺",
       "gloss": "Ridges That Lock the Clouds",
-      "lore": "Forest and high mountain west of the seat, where cloud gathers in the valleys and stays. No one lives here but a few hermits. A pale stone pillar of a peak rises from the cloud."
+      "lore": "West of Thúy Vi's seat, forested valleys trap damp mountain clouds that refuse to lift for days at a time, hiding all but a single pale stone spire piercing the mist. Only scattered hermits build lean-tos under the cedar overhangs, trading silence for the cool, steady qi pooling in the foggy hollows."
     },
     "prov_r3_2": {
       "name": "Vô Thụ Hoang",
       "name_han": "無樹荒",
       "gloss": "The Treeless Waste",
-      "lore": "Tundra on the northern coast with only a few stunted trees at its southern edge. No one lives here. Snow hares in their thousands feed the foxes and owls of the north."
+      "lore": "Open northern tundra stretches to the surf with barely a line of crooked spruce surviving along its sheltered southern fringe. Across the wind-scoured moss, snow hares gather by the thousands each summer, drawing lean arctic foxes and pale owls down from the higher ridges to hunt under the long twilight."
     },
     "prov_r3_20": {
       "name": "Cửu Điệp Lĩnh",
       "name_han": "九疊嶺",
       "gloss": "Ridges of Ninefold Folds",
-      "lore": "Folded high ridges and forest just east of Thúy Vi Tông's seat. No one lives here but miners and the sect's watchers. An empty fort above the north road dates from the years the Cold Ford was lost."
+      "lore": "Ninefold ridges of dark timber and fractured granite fold just east of Thúy Vi Tông's seat, hiding winding ore paths beneath thick pine needles. Beyond the sect's watchmen and seasonal miners, the slopes hold only the mossy shell of an abandoned fort overlooking the north road—a relic from the hard years when the Cold Ford was lost."
     },
     "prov_r3_21": {
       "name": "Hoa Mạch",
@@ -3115,19 +3115,19 @@
       "name": "Trầm Vân Lĩnh",
       "name_han": "沉雲嶺",
       "gloss": "Ridges of Sunken Cloud",
-      "lore": "High mountain and forest in the west of the ridges, where clouds sink into the valleys at dusk. No one lives here now. High on a shoulder lie the buried streets of a mountain town lost to an avalanche."
+      "lore": "Every evening, cool valley clouds sink down through these western ridges and steep woods until the treetops stand like dark islands in white vapor. High on a scarred shoulder lie the snow-crushed flagstones of a mountain town buried generations ago by an avalanche, visited now only by wild deer picking through moss-grown lintels."
     },
     "prov_r3_24": {
       "name": "Bích Chướng Lĩnh",
       "name_han": "碧嶂嶺",
       "gloss": "Ridges of the Green Screen",
-      "lore": "Steep high mountains clad in forest on their lower slopes, west of the seat. No one lives here but miners. Blue-green jade is dug below a cliff that cuts the clouds."
+      "lore": "Dense timber cloaks the lower aprons of these steep ridges west of the seat before giving way to a sheer wall of stone that slices clean across low clouds. Below that mist-washed cliff, summer mining crews camp beside narrow trenches to chip seams of blue-green jade before early sleet forces them back down the mountain."
     },
     "prov_r3_25": {
       "name": "Tuyệt Bích Lĩnh",
       "name_han": "絕壁嶺",
       "gloss": "Ridges of Sheer Walls",
-      "lore": "The highest bare walls of rock south of the seat, with only a little forest in the clefts. No one lives here. Miners dig cold iron from its flanks for Thúy Vi's furnace fittings."
+      "lore": "South of the seat, the tallest bare stone walls in the range soar past fifteen hundred metres with only scrub pines gripping the narrow clefts. Along the scree-strewn flanks, small crews quarry cold iron prized for Thúy Vi's furnace fittings, hauling the dense ingots out before winter ice turns every ledge treacherous."
     },
     "prov_r3_26": {
       "name": "Lưu Thúy Lĩnh",
@@ -3139,25 +3139,25 @@
       "name": "Ngọa Ngưu Lĩnh",
       "name_han": "臥牛嶺",
       "gloss": "Ridges of the Sleeping Ox",
-      "lore": "A short ridge of mountain and forest by a river, shaped like an ox lying down. No one lives here. Herdsmen from below say the ridge breathes on cold mornings."
+      "lore": "Beside a swift river bend, a short forested ridge humps along the bank in the unmistakable outline of a resting ox. Valley herdsmen never drive cattle up its mossy spine, swearing that on frost-bitten mornings warm mist rises in rhythmic puffs from its clefts as though the stone beast were breathing."
     },
     "prov_r3_28": {
       "name": "Vô Nhân Lĩnh",
       "name_han": "無人嶺",
       "gloss": "Ridges Where No One Is Seen",
-      "lore": "High mountain above the south coast where Không Sơn Viện stands empty and unlooted. No one lives here, and Thúy Vi keeps it so. A soapstone pit at the foot of the ridge is the only work done in the land."
+      "lore": "High coastal crags rise above the southern surf where the empty halls of Không Sơn Viện still stand intact and unlooted behind silent gates. Out of deference to its vanished master, Thúy Vi leaves the heights undisturbed; only a small soapstone pit at the foot of the ridge sees pick and cart from one season to the next."
     },
     "prov_r3_29": {
       "name": "Thiên Thúy Lĩnh",
       "name_han": "天翠嶺",
       "gloss": "Ridges of Heaven's Green",
-      "lore": "The highest mountains of the ridges, south-east of the seat, falling to the coast through forest. No one lives here. From its sunrise peak one can see both the cape and the eastern sea."
+      "lore": "The highest crests of the ridges fall through dense evergreen woods to the south-eastern sea, turning vivid jade after every coastal shower. Hikers and wandering cultivators who scale its sunrise peak on a clear morning take in both the jagged cape and the long blue sweep of the eastern sea before sea fog rolls back in."
     },
     "prov_r3_3": {
       "name": "Lẫm Phong Hoang",
       "name_han": "凜風荒",
       "gloss": "Waste of the Biting Wind",
-      "lore": "Tundra and bare high rock on the north coast, swept by wind off the ice. No one lives here. Ice rhinoceroses cross it on the plain of Băng Tê Nguyên."
+      "lore": "Raw wind off the northern sea ice scours this stretch of tundra and bare rock ridges, polishing boulders smooth and stripping lichen down to grey crust. Across the flat expanse of Băng Tê Nguyên, herds of armoured ice rhinoceroses migrate along age-old frost tracks, keeping every casual hunter well off the headland."
     },
     "prov_r3_30": {
       "name": "Tùng Yên",
@@ -3187,13 +3187,13 @@
       "name": "Sương Tùng Nguyên",
       "name_han": "霜松原",
       "gloss": "Plain of Frosted Pines",
-      "lore": "Tundra and pine forest on the northern coast. No one lives here. On its shore stand the ruins of a sect that went out on the ice after a mirage."
+      "lore": "Rime-coated pine groves break the monotony of coastal tundra along the northern shore, their needles clinking softly in the freezing breeze. Down by the ice-choked tideline crumble the roofless walls of a forgotten sect whose disciples marched out onto the winter pack ice chasing a mirage and never returned."
     },
     "prov_r3_5": {
       "name": "Hắc Thủy Trạch",
       "name_han": "黑水澤",
       "gloss": "Marsh of Black Water",
-      "lore": "Forest, tundra and black peat marsh in the north. No one lives here. Frost toads sing in the marsh pools all summer."
+      "lore": "Dark peat bogs soak between stunted northern woods and mossy tundra, staining every shallow pool the color of steep-brewed tea. Through the brief summer thaw, thousands of frost toads raise a ringing chorus across the black water, warning passing trappers away from soft mire that swallows boots whole."
     },
     "prov_r3_6": {
       "name": "Nghịch Triều",
@@ -3205,13 +3205,13 @@
       "name": "Đông Hà Hoang",
       "name_han": "凍河荒",
       "gloss": "Waste of the Frozen River",
-      "lore": "Tundra and thin forest where a river freezes solid down to the sea. No one lives here. Snow roe deer winter along the frozen banks."
+      "lore": "Here a sluggish northern river locks solid from bank to surf each autumn, turning its mouth into a pale ribbon of ridged ice flanked by sparse spruce and tundra. Through the deepest cold, small herds of snow roe deer browse willow shoots along the frozen banks before melting floes break the crossing open again in spring."
     },
     "prov_r3_8": {
       "name": "Cô Tùng Lĩnh",
       "name_han": "孤松嶺",
       "gloss": "Ridges of the Lone Pine",
-      "lore": "Tundra, forest and a few high crags on the north-west coast. No one lives here. A pine-spirit vein lies in its forest, and an old abbey ruin stands on the crag."
+      "lore": "Scattered sea-facing crags punch up through coastal tundra and dark pine thickets on the north-western shore. Deep in the trees hums a quiet pine-spirit vein smelling faintly of crushed resin, watched over from the highest headland by the wind-bitten ruins of an old stone abbey."
     },
     "prov_r3_9": {
       "name": "Việt Quất",
@@ -3223,7 +3223,7 @@
       "name": "Hàn Than Hoang",
       "name_han": "寒灘荒",
       "gloss": "Cold Shoal Waste",
-      "lore": "Tundra, bog and thin forest on the northern coast, with cold shoals offshore. No one lives here now. The fallen pavilion of Vọng Triều Các stands on the shore, and a spring of water qi rises in the woods behind."
+      "lore": "Cold offshore shoals, wet peat bog, and wind-bent shore timber line this stretch of the northern coast where salt spray freezes on the reeds. Above the tide-line lean the collapsed timbers of Vọng Triều Các, while back in the sheltered pines a clear spring rich in Water qi wells steadily out of mossy gravel."
     },
     "prov_r4_10": {
       "name": "Tùng Mặc",
@@ -3325,7 +3325,7 @@
       "name": "Hôi Nham Lĩnh",
       "name_han": "灰巖嶺",
       "gloss": "Grey Crag Ridges",
-      "lore": "Bare high mountain near the border of the heart, rising to over eighteen hundred metres. No one lives here but Tùng Đào's watch on Thương Tùng Mạch and the miners of the grey iron mine. The rock is grey like the pines on the summit."
+      "lore": "Bare grey crags heave past eighteen hundred metres along the inner border, their weathered faces matching the dusty silver of the dwarfed pines clinging to the crest. Only Tùng Đào's watchmen stationed over Thương Tùng Mạch and the seasonal miners working the grey-iron drifts break the stillness of the upper scree."
     },
     "prov_r4_26": {
       "name": "Tửu Phường",
@@ -3385,7 +3385,7 @@
       "name": "Sóc Phong Nguyên",
       "name_han": "朔風原",
       "gloss": "Plain of the North Wind",
-      "lore": "Flat tundra on the northern coast, scoured bare by the north wind. No one lives here; reindeer cross it in summer and leave before the first snow. A cold spring of water qi rises in its middle."
+      "lore": "Relentless north winds sweep this coastal flat clean of snowdrifts and brush alike, leaving bare frost-cracked turf stretching down to the grey surf. Migrating reindeer herds graze the lichen flats through the short summer before retreating south ahead of the first freeze, pausing to drink around a cold spring of Water qi bubbling in the middle of the plain."
     },
     "prov_r5_10": {
       "name": "Điếu Đài",
@@ -3451,7 +3451,7 @@
       "name": "Hoang Tự Câu",
       "name_han": "荒寺溝",
       "gloss": "Gully of the Ruined Temple",
-      "lore": "Forest and tundra in the north, with gullies where a temple stood before Tùng Đào came. No one lives here now. A northern birch wood shelters the ruins."
+      "lore": "Frost-etched gullies cut through mixed northern forest and boggy tundra where an older temple stood long before Tùng Đào ever claimed the watershed. Today a pale stand of northern birch crowds close around the sunken flagstones, shedding bright yellow leaves across broken steps every autumn."
     },
     "prov_r5_20": {
       "name": "Tân Lưu",
@@ -3517,7 +3517,7 @@
       "name": "Thương Lô Trạch",
       "name_han": "蒼蘆澤",
       "gloss": "Grey Reed Marsh",
-      "lore": "Swamp and forest on the northern coast, thick with grey reeds. No one lives here. Mud dragons hold its shoals."
+      "lore": "Tall grey reeds choke the coastal swamp and damp woods along this northern shore, rustling like dry parchment whenever cold gusts roll off the sea. Heavy-scaled mud dragons bask across the brackish shoals and burrow under sunken roots, keeping boatmen and trappers well clear of the twisting channels."
     },
     "prov_r5_30": {
       "name": "Tầng Điền",
@@ -3529,7 +3529,7 @@
       "name": "Lẫm Phong Lĩnh",
       "name_han": "凜峰嶺",
       "gloss": "Ridge of the Biting Peaks",
-      "lore": "The highest mountains of the basin, rising to nearly two thousand metres. No one lives here but miners. From its peak the whole river can be seen."
+      "lore": "Rising nearly two thousand metres at the head of the basin, these steep forested flanks and bare upper summits command a clear sightline down the entire winding river below. Only hardy ore crews climb the narrow switchbacks in fair weather to work the exposed veins, descending before winter gales glaze the scree in black ice."
     },
     "prov_r5_4": {
       "name": "Tùng Tâm",
@@ -3547,7 +3547,7 @@
       "name": "Băng Thảo Hoang",
       "name_han": "冰草荒",
       "gloss": "Ice-Grass Waste",
-      "lore": "Tundra on the northern coast, its grass frozen most of the year. No one lives here. A vein of water qi lies under the ice."
+      "lore": "Stiff tundra grass stands locked in rime for most of the year along this windswept northern shore, rattling sharply under every gust off the water. Deep below the frozen sod runs a quiet vein of Water qi, leaking just enough cold mist through frost cracks to coat the coastal pebbles in clear glaze."
     },
     "prov_r5_7": {
       "name": "Bạch Thạch",
@@ -3631,7 +3631,7 @@
       "name": "Trường Canh Lĩnh",
       "name_han": "長庚嶺",
       "gloss": "Ridge of the Evening Star",
-      "lore": "Bare high mountains of black rock below Trích Tinh Phong, where the evening star is first seen over the ridge. Nothing grows here but lichen, and no one lives here but the guard of Tinh Tủy Mạch. The guard has stood since 470 and was doubled in 1189; its fires are the only lights on the ridge at night."
+      "lore": "Stark black rock vaults past four thousand metres beneath Trích Tinh Phong, where Metal qi bites thin mountain air and the evening star shows first above the jagged crest. Lichen alone clings to the frost-split ledges beside the stone watch-huts guarding Tinh Tủy Mạch—a garrison kept since Year 470 and doubled in 1189 whose watch-fires burn as the ridge's sole lights after dusk."
     },
     "prov_r6_2": {
       "name": "Mộc Phiệt",
@@ -3649,7 +3649,7 @@
       "name": "Liêm Trinh Nguyên",
       "name_han": "廉貞原",
       "gloss": "Plain of the Liêm Trinh Star",
-      "lore": "Broken country of steppe, mountain, forest and badland named for the fifth of the Dipper's star-lords. Nobody farms it; herders pass through in summer, and prospectors come for the Metal vein hidden in its woods. The land is dry and the springs are few and far apart."
+      "lore": "Broken steppe, craggy spurs, dry woods, and chalky badlands tangle across this dry highland named for the fifth of the Dipper's star-lords, where rare springs lie a half-day's march apart. Plows never bite this stony ground; nomadic herders drive lean sheep along the ridge grass in summer, while prospectors and herb-gatherers trace weathered cairns toward a Metal vein concealed in the timbered draws."
     },
     "prov_r6_22": {
       "name": "Vũ Khúc Lĩnh",
@@ -3673,7 +3673,7 @@
       "name": "Thiên Thê Lĩnh",
       "name_han": "天梯嶺",
       "gloss": "Ridge of the Heavenly Stair",
-      "lore": "The high spine of Dao Quang, crowned by Trích Tinh Phong and its thousand rock-cut steps. Pilgrims climb the stair all summer; no one lives here but the keepers of a few rest huts. On a shoulder below the summit lie the broken gate and walls of Phá Quân Môn."
+      "lore": "This towering granite spine lifts Dao Quang Lĩnh above four thousand seven hundred metres to Trích Tinh Phong, stitched by a thousand steps chiselled straight into living stone. Summer pilgrims and solitary cultivators climb past small cairn-marked rest huts kept by seasonal wardens, passing a windswept shoulder below the crest where the broken gate and toppled walls of Phá Quân Môn still lie exposed to frost."
     },
     "prov_r6_26": {
       "name": "Hàn Đẩu Lĩnh",
@@ -3691,7 +3691,7 @@
       "name": "Bằng Dực Lĩnh",
       "name_han": "鵬翼嶺",
       "gloss": "Ridge of the Roc's Wing",
-      "lore": "High mountain and badland under the cliffs of Bằng Sào Nhai, where a roc nests. No one lives here, and herders keep their flocks well away. Lodestone is dug on the ridge by crews who work under rock overhangs, out of sight of the sky."
+      "lore": "High fractured ridges and red badlands fall away beneath the sheer faces of Bằng Sào Nhai, where a giant roc nests high above the thermals and casts a moving shadow across the gullies. Herders swing miles wide with their flocks, while lodestone diggers chip ore only under deep rock overhangs, listening to the wind and keeping strictly out of sight from the sky."
     },
     "prov_r6_29": {
       "name": "Hoang Đài Nguyên",
@@ -3721,7 +3721,7 @@
       "name": "Thiết Lăng Câu",
       "name_han": "鐵稜溝",
       "gloss": "Gully of the Iron Ridges",
-      "lore": "Sharp-edged badland ridges and mountain at the southern edge of the region. No one lives here, but turquoise is dug from the copper-stained rock and carried north. The gullies are bitter cold at night and hot by noon."
+      "lore": "Knife-edged badland ribs and metal-veined ridges drop along the southern rim of Dao Quang Lĩnh, baking under noon sun before plummeting into biting frost after dark. Passing herb-gatherers scour the dry gullies for desert roots, crossing paths with seasonal diggers prying blue turquoise from copper-stained seams to pack north over the cairn trails."
     },
     "prov_r6_33": {
       "name": "Liệt Thạch Câu",
@@ -3775,7 +3775,7 @@
       "name": "Cực Băng Nguyên",
       "name_han": "極冰原",
       "gloss": "Ice Plain at the World's End",
-      "lore": "A flat tongue of glacier at the very top of the continent, pushed into a frozen sea. No one lives here; the ice cracks too often to camp on. Băng Tâm sends novices here for a night alone to see if the cold breaks them."
+      "lore": "A flat tongue of blue glacier grinds straight into the frozen northern sea at the continent's upper tip, groaning day and night as pressure cracks split the sheet without warning. Too unstable to pitch a lasting camp, the icefield serves Băng Tâm Các as a proving ground where novices spend a lone winter night to test whether the bitter wind breaks their resolve."
     },
     "prov_r7_10": {
       "name": "Lịch Thanh",
@@ -3823,7 +3823,7 @@
       "name": "Hải Nhai Lĩnh",
       "name_han": "海崖嶺",
       "gloss": "Sea Cliff Ridge",
-      "lore": "A short range drops straight into the eastern sea in cliffs. No one lives here now, but iron is dug where the rock meets the water. A ruined fort on the cliffs once watched for pirates."
+      "lore": "A short, jagged range shears off into the eastern sea in spray-drenched cliffs, leaving only narrow boulder shelves at low tide. Prospectors chip heavy iron ore right where dark rock meets cold surf, working beneath the roofless watchtower of a ruined coastal fort that once scanned these waters for pirate sails."
     },
     "prov_r7_18": {
       "name": "Thanh Hàn Lĩnh",
@@ -3853,7 +3853,7 @@
       "name": "Liệt Phong Lĩnh",
       "name_han": "烈風嶺",
       "gloss": "Ridge of Fierce Wind",
-      "lore": "High bare mountains where the wind off the sea never stops. A stockade from Hồ Thiên's age lies in the lower pass. No one lives here, and Băng Tâm disciples come only to train in the wind."
+      "lore": "Gale-force winds off the sea hammer these bare, high granite crests without pause, stripping snow down to striated rock and whistling through the decayed timbers of a pass stockade left over from Hồ Thiên's era. Only Băng Tâm's disciples climb these freezing saddles, bracing against the blasts to temper their stance and breath."
     },
     "prov_r7_22": {
       "name": "Hàn Khê",
@@ -3883,49 +3883,49 @@
       "name": "Vân Tiêu Lĩnh",
       "name_han": "雲霄嶺",
       "gloss": "Ridge Above the Clouds",
-      "lore": "A wall of high mountains rising almost from the western shore to nearly four thousand metres. Tin is mined in the low valleys. No one lives above the clouds."
+      "lore": "Sheer granite walls shoot up from the western shore nearly four thousand metres into freezing cloud, leaving the upper snowfields strictly to storm wind and gliding hawks. Only down in the narrow snowmelt valleys below the cloud line do summer tin miners sling sluice-boxes beside cold creeks before early frost seals the slopes."
     },
     "prov_r7_27": {
       "name": "Lam Hỏa Lĩnh",
       "name_han": "藍火嶺",
       "gloss": "Blue Fire Ridge",
-      "lore": "High mountains with a small volcanic heart, where Hàn Diễm Khẩu breathes cold blue flame through the glacier. Alchemists come for its heat and leave quickly. The ice here is treacherous, and no one lives on it."
+      "lore": "Deep within this coastal mountain wall, the volcanic vent of Hàn Diễm Khẩu breathes pale, eerie blue flame straight up through glacial ice, wreathing the crags in hissing steam. Crevasses open overnight beneath drifting snow, keeping settlement away; visiting alchemists rush in to draw the cold-flame heat and withdraw before the glacier shifts."
     },
     "prov_r7_28": {
       "name": "Hàn Thạch Lĩnh",
       "name_han": "寒石嶺",
       "gloss": "Cold Stone Ridge",
-      "lore": "Bare high mountains in the heart of the range. Silver is mined at the edge of the ice. No one lives here; the cold splits stone in a single night."
+      "lore": "At the frozen core of Ngọc Hồ Sơn, bare ridges rise past two thousand six hundred metres into air so bitter that wet granite cracks with a pistol-sharp report overnight. Small crews chip silver ore along the ragged ice margin during brief summer thaws, packing out their sacks the instant autumn chill returns to the ledges."
     },
     "prov_r7_29": {
       "name": "Đoạn Vân Lĩnh",
       "name_han": "斷雲嶺",
       "gloss": "Ridge of Broken Clouds",
-      "lore": "High mountains where the clouds from the sea break on the summits. A lodestone mine is worked here for compass needles and formation plates. No one stays the winter."
+      "lore": "Tall inland peaks tear sea-born cloud decks to tatters across their jagged crowns, dumping sleet and freezing mist over the scree for much of the year. During the brief dry summer window, miners work a prized lodestone vein for compass needles and formation plates, sealing the gallery mouth before winter blizzards bury the trail."
     },
     "prov_r7_3": {
       "name": "Vĩnh Đống Nguyên",
       "name_han": "永凍原",
       "gloss": "Plain of the Endless Freeze",
-      "lore": "A broad sheet of ice that climbs from the shore to a lone summit. It has never thawed in living memory, and no one lives on it. Ice cultivators of Băng Tâm walk out here to sit where the Water qi is purest and the wind is worst."
+      "lore": "A vast, unbroken apron of glacier rises steadily from the frozen shore to a lone wind-scoured summit, solid and unthawed in living memory. Băng Tâm's ice cultivators trek miles across the creaking blue crust to meditate where Water qi runs purest and the screaming gale strips away every stray thought."
     },
     "prov_r7_30": {
       "name": "Cửu Chuyển Lĩnh",
       "name_han": "九轉嶺",
       "gloss": "Ridge of Nine Turns",
-      "lore": "High mountains around Hồi Lộ Phong and its winding ice stair. No one lives here. Băng Tâm disciples climb the stair roped together, and the ridge is named for its turns."
+      "lore": "Towering snow-sheathed cliffs close around Hồi Lộ Phong and the dizzying ice stair that doubles back nine times across its face, giving the ridge its name. Roped together against sudden gusts, Băng Tâm's disciples ascend the glazed steps for endurance trials, leaving only crampon scars and wind-blown prayer strips behind on the ledges."
     },
     "prov_r7_31": {
       "name": "Băng Bích Lĩnh",
       "name_han": "冰壁嶺",
       "gloss": "Ridge of the Ice Walls",
-      "lore": "Sheer high mountains above the desert side of the range. A gold vein is worked high on the rock, and a pass fort lies buried by snow. No one lives here."
+      "lore": "Vertical walls of rime-glazed rock drop steeply toward the western desert rim, catching bitter updrafts that bury the lower saddles in drifted snow. High on the cliff face, daring miners chip a thin gold vein while down in the choked pass the stone roof of an old guard fort peeks half-buried out of the glacier."
     },
     "prov_r7_32": {
       "name": "Vọng Tinh Lĩnh",
       "name_han": "望星嶺",
       "gloss": "Star-Watching Ridge",
-      "lore": "High mountains on the border with Thiên Xu's land, looking down on the wild vein Tinh Tủy Mạch. No one lives here, and Băng Tâm has kept its people off the ridge since its claim to the vein was rejected in 1188. An agate cavern is still worked on the near side."
+      "lore": "High ridges along the Thiên Xu border gaze straight down onto the coveted wild vein of Tinh Tủy Mạch, their crests sharp against the winter stars. Ever since its claim to the vein was turned back in Year 1188, Băng Tâm has kept its disciples off the skyline; only miners working an agate cavern on the near flank still break the quiet."
     },
     "prov_r7_33": {
       "name": "Băng Giản Câu",
@@ -3937,7 +3937,7 @@
       "name": "Bách Nhận Lĩnh",
       "name_han": "百仞嶺",
       "gloss": "Ridge of a Hundred Fathoms",
-      "lore": "High mountains falling to the southern sea in great cliffs. No one lives here and no road crosses it. Seabirds nest on its walls in their thousands."
+      "lore": "Towering cliffs plunge nearly three thousand metres down to the southern surf without road, landing cove, or passable ledge along the entire wall. Every stone shelf and fissure belongs to shrieking seabirds that nest here by the thousands, whitening the dark rock above the booming breakers."
     },
     "prov_r7_4": {
       "name": "Chúc Âm Nguyên",
@@ -3973,13 +3973,13 @@
       "name": "Tích Tuyết Nguyên",
       "name_han": "積雪原",
       "gloss": "Plain of Deep Snow",
-      "lore": "Half fir forest and half open tundra, where snow falls on more days than not. No one lives here, but a Wood vein in the forest draws Băng Tâm's herb gatherers in summer. The coast is low and drowned in ice for half the year."
+      "lore": "Dark fir woods and open snowy tundra split this low coastal expanse, where sea ice drowns the flats half the year and snow flurries outnumber sunny days. Through the short thaw, a quiet Wood vein threading the firs draws Băng Tâm's herb-gatherers out with wicker baskets to harvest frost-tolerant roots before the shore locks solid again."
     },
     "prov_r8_1": {
       "name": "Xích Nham Lĩnh",
       "name_han": "赤巖嶺",
       "gloss": "Red Rock Ridge",
-      "lore": "Red-rocked mountains between the ice range and the desert. No one lives here now; turquoise is mined in the hills. The burned stockade of Dạ Quang's raider days still stands in a side valley."
+      "lore": "Rust-red mountains stand sentinel between the frozen peaks and the dry dunes, their iron-tinted cliffs glowing hot orange at sunrise. Seasonal diggers work shallow turquoise veins in the foothill scree, passing the charred palisade of an old raider stockade from Dạ Quang's outlaw years still rotting in a sheltered side valley."
     },
     "prov_r8_10": {
       "name": "Hạn Sa Nguyên",
@@ -3991,19 +3991,19 @@
       "name": "Sạn Đạo Lĩnh",
       "name_han": "棧道嶺",
       "gloss": "Plank Road Ridge",
-      "lore": "High mountains, badlands and desert cut by the gorge of Viên Đề Hạp and its plank road. No sect holds the road and no one lives here; caravans cross with wax in their ears. Copper-red rock and dry slopes surround the gorge."
+      "lore": "Copper-red rock walls and dry badland slopes close tight around Viên Đề Hạp, where a precarious plank road clings above the roaring river gorge. Unclaimed by any sect and loud with echoing wind and monkey cries, the canyon sees only passing caravans whose drivers plug their ears with wax and push hard to clear the planks before dark."
     },
     "prov_r8_12": {
       "name": "Hãn Hải Mạc",
       "name_han": "瀚海漠",
       "gloss": "Desert of the Sand Sea",
-      "lore": "Open desert with a few bare hills and badland ridges. No one lives here but at a boiling spring in the sand, where caravans water their beasts. Băng Tâm keeps a cairn of water jars there for travellers."
+      "lore": "Sweeping dunes, wind-scoured hills, and broken badland ridges stretch toward the horizon under a dry, cloudless sky. At the sole boiling spring steaming out of the flat sand, passing caravans water their pack beasts and refill skins beside a stone cairn where Băng Tâm leaves sealed water jars for desert travellers."
     },
     "prov_r8_13": {
       "name": "Lưu Sa Câu",
       "name_han": "流沙溝",
       "gloss": "Gully of Shifting Sand",
-      "lore": "Desert cut by a thin river whose bed shifts every year. Wild camels graze the river edge, and no one settles here. Caravans follow the river and pay for guides who know where the sand is soft."
+      "lore": "A shallow desert river cuts across loose dunes here, carving a fresh channel every spring melt so yesterday's ford turns into tomorrow's quicksand. Herds of wild camels graze the tamarisk fringe along the shifting banks, while passing caravans hire seasoned sand-guides who read water ripples to steer wagons clear of soft pockets."
     },
     "prov_r8_14": {
       "name": "Chiên Trướng",
@@ -4045,7 +4045,7 @@
       "name": "Lạc Nhật Nguyên",
       "name_han": "落日原",
       "gloss": "Plain of the Setting Sun",
-      "lore": "Half steppe and half desert along a long river, where the lone smoke of caravan fires rises straight in still air. No one settles here. A Fire vein lies where the sun sets over the river."
+      "lore": "Half dry steppe and half golden sand border a long river bend where rising smoke from caravan cooking fires lifts straight as a plumb-line in the still evening air. Beyond temporary campfire rings along the shingle, the flats stay untouched; where the red sun sinks directly into the river glare, a warm Fire vein hums quietly beneath the dry gravel."
     },
     "prov_r8_7": {
       "name": "Dương Bằng",
@@ -4057,25 +4057,25 @@
       "name": "Tuyết Hải Lĩnh",
       "name_han": "雪海嶺",
       "gloss": "Snow Sea Ridge",
-      "lore": "Huge mountains with small glaciers rise over the west of the desert. No one lives here. The empty fort of Băng Tâm's first ice keepers stands in a pass."
+      "lore": "Colossal granite massifs crowned with hanging glaciers soar past four thousand six hundred metres above the western desert rim, spilling cold downdrafts onto the dunes far below. High in a windswept pass stands the empty stone fort built by Băng Tâm's earliest ice keepers, its shuttered embrasures staring silently across the sand sea."
     },
     "prov_r8_9": {
       "name": "Liệt Thạch Lĩnh",
       "name_han": "裂石嶺",
       "gloss": "Split Stone Ridge",
-      "lore": "Mountains and red badlands split by heat and frost. No one lives here, and the old caravan fort lies under sand. Snakes and scorpions shelter in the cracks."
+      "lore": "Blistering noon sun and freezing desert nights wedge frost into every seam of these red badlands and rocky ridges, shattering boulders into razor-sharp slabs. Drifting sand has half-swallowed the old caravan fort in the dry wash, leaving its cracked cellars to desert vipers and pale scorpions hiding from the midday glare."
     },
     "prov_r9_1": {
       "name": "Thiên Bắc Hoang",
       "name_han": "天北荒",
       "gloss": "Waste at Heaven's North",
-      "lore": "Tundra, glacier and bare rock at the northern tip of the frost coast. No one lives here now. A city of Hàn Giang's age lies empty on the shore."
+      "lore": "Glacial tongues, frost-cracked rock, and bleak tundra cap the northernmost point of Hàn Sương Châu, where bitter spray freezes instantly along the cliffs and Water qi runs thick in the air. Along the ice-scoured shore stand the empty streets of a ruined city from Hàn Giang's age, visited only by passing herb-gatherers digging rare cold-root herbs from sheltered rubble."
     },
     "prov_r9_10": {
       "name": "Chưng Vụ Lĩnh",
       "name_han": "蒸霧嶺",
       "gloss": "Ridge of Rising Steam",
-      "lore": "Tundra and hills around the snow-capped cone of Sương Diễm Sơn. No sect holds the mountain, and no one lives on its slopes. Fire and water cultivators both come here, each wary of the other."
+      "lore": "Plumes of white volcanic steam curl ceaselessly off the snow-capped cone of Sương Diễm Sơn, melting green rings of moss into the surrounding tundra and hills of Hàn Sương Châu. Unclaimed by any sect, the clashing Fire-and-Water slopes draw rival cultivators of both elements who pitch temporary windbreaks on opposite spurs, eyeing each other's smoke across the snow."
     },
     "prov_r9_11": {
       "name": "Bích Thạch Lĩnh",
@@ -4087,7 +4087,7 @@
       "name": "Tàn Tuyết Nguyên",
       "name_han": "殘雪原",
       "gloss": "Plain of Lingering Snow",
-      "lore": "Tundra, hills and forest where snow lingers into summer. No one lives here since the city on its coast was abandoned in 655. Broken ice cliffs face the sea."
+      "lore": "Drifted snow clings to these forested hills and tundra terraces of Hàn Sương Châu well into summer, feeding icy trickles over splintered glacial cliffs that drop straight into dark surf. Since the coastal city below was abandoned in Year 655, frost heaves have tilted its harbour stones while migrating seabirds reclaim every weathered tower."
     },
     "prov_r9_13": {
       "name": "Ngân Ngư",
@@ -4111,7 +4111,7 @@
       "name": "Ám Sam Lĩnh",
       "name_han": "暗杉嶺",
       "gloss": "Dark Fir Ridge",
-      "lore": "Fir forest, bare hills and tundra on the west coast. No one lives here. Snow leopards hunt from its cliffs."
+      "lore": "Dark fir woods crowd against wind-scoured hills and coastal tundra along the western rim of Hàn Sương Châu, heavy with sea frost that coats the boughs like white iron. Pale snow leopards prowl the cliff ledges above the breakers, their silent tracks across fresh snow enough to keep passing trappers hugging the lower pebble beach."
     },
     "prov_r9_17": {
       "name": "Lãnh Ngạn",
@@ -4171,7 +4171,7 @@
       "name": "Thanh Lăng Lĩnh",
       "name_han": "青棱嶺",
       "gloss": "Blue Edge Ridge",
-      "lore": "Mountains and forest inland of the frost coast. No one lives here. Azurite is mined in summer."
+      "lore": "Inland from the frost coast of Hàn Sương Châu, Metal-rich crags rise behind cold evergreen woods where frost lingers late into spring along the shaded north faces. During the short thaw, herb-gatherers search the damp needles for bitter highland roots while small summer crews follow old cairns to chip bright blue azurite out of fractured veins."
     },
     "prov_r9_26": {
       "name": "Xích Quả",
@@ -4195,31 +4195,31 @@
       "name": "Ngân Sương Nguyên",
       "name_han": "銀霜原",
       "gloss": "Silver Frost Plain",
-      "lore": "Tundra rising to bare hills and small glaciers, white with frost most of the year. No one lives here. A Water spring that grows frost flowers draws Băng Tâm's ice cultivators."
+      "lore": "Hoarfrost silvers these rolling tundra flats, bare hills, and pocket glaciers of Hàn Sương Châu for most of the year, crunching like spun glass underfoot. Beside a clear spring whose Water qi coaxes crystalline frost flowers from the rocks, Băng Tâm's ice cultivators set simple wind-stones and meditate through the pale northern twilight."
     },
     "prov_r9_4": {
       "name": "Phong Đao Lĩnh",
       "name_han": "風刀嶺",
       "gloss": "Wind-Knife Ridge",
-      "lore": "Bare hills and tundra on the north coast, where the wind cuts like a knife. Black jade is mined here in summer. No one lives here in winter."
+      "lore": "Razor-sharp coastal gales slice straight across these bare hills and frozen tundra of Hàn Sương Châu, scouring snow into hard wave-like ridges that cut boot leather. Through the brief summer thaw, quarry crews haul picks up to exposed veins of lustrous black jade, packing every sledge out before autumn ice locks the shore into frozen stillness."
     },
     "prov_r9_5": {
       "name": "Đống Trạch Hoang",
       "name_han": "凍澤荒",
       "gloss": "Frozen Marsh Waste",
-      "lore": "Tundra and frozen marsh with patches of forest on the north coast. No one lives here; yaks graze the plain in summer. Trappers cross it only when the marsh is frozen."
+      "lore": "Frozen coastal marshes, stunted timber, and mossy tundra border the northern shore of Hàn Sương Châu, turning into a treacherous sponge of peat pools as soon as the thaw begins. Migrating herds of shaggy wild yaks graze the greening sedge all summer, while trappers wait for winter to freeze the bog solid before crossing its frost-rimed tracks."
     },
     "prov_r9_6": {
       "name": "Hào Phong Lĩnh",
       "name_han": "號風嶺",
       "gloss": "Howling Wind Ridge",
-      "lore": "Bare hills and tundra around Tuyết Lang Nguyên, the snow wolves' plain. No one lives here. A Hàn Giang fort broken in the War of the Frost Coast stands on the coast."
+      "lore": "Wind howls across bare coastal hills and frost-bitten tundra ringing Tuyết Lang Nguyên, where packs of pale snow wolves trot along ridge crests under low winter clouds. Down on the storm-beaten shore crouch the shattered walls of a Hàn Giang fort broken in the War of the Frost Coast, its fallen gate-stones serving as dry cairns for wary travellers."
     },
     "prov_r9_7": {
       "name": "Hàn Vụ Nguyên",
       "name_han": "寒霧原",
       "gloss": "Cold Fog Plain",
-      "lore": "Tundra, forest and low hills often wrapped in cold fog from the sea. No one lives here. A mirror-clear Water vein lies on the plain."
+      "lore": "Cold grey fog rolls constantly off the sea across these low hills, stunted woods, and tundra flats of Hàn Sương Châu, beading on lichen and muffling the surf to a dull hush. Deep in the misty flats gleams a mirror-still Water vein whose rim grows pale cold-weather herbs prized by wandering gatherers brave enough to navigate the whiteout by compass."
     },
     "prov_r9_8": {
       "name": "Bộ Điêu",

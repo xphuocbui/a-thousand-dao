@@ -5,6 +5,8 @@ extends RefCounted
 
 const SAVE_VERSION := 3
 const SAVE_VERSIONS_READ := [3]
+const WORLD_SCHEMA_MIGRATION := 2
+const _QCommon := preload("res://src/gameplay/session/query_common.gd")
 
 
 static func _err(msg: String) -> Dictionary:
@@ -429,6 +431,7 @@ static func load_dict(s: Object, d: Variant, owns_dict: bool = false) -> Diction
 		s.evict_db_caches(old_db_id)
 
 	Ties.migrate(s.gd, s.db, s.year * spy + s.season)
+	migrate_world_schema(s.gd, s.db)
 	var load_warnings: Array = []
 	var tree_baseline: String = DaoDoTree.BASELINE
 	var tree_nodes_map: Dictionary = s.tree.nodes
@@ -876,3 +879,265 @@ static func normalize_heir_baselines(raw: Dictionary) -> Dictionary:
 		var fv: float = float(raw[k])
 		out[ks] = maxf(0.0, fv) if ks == "age" else maxi(0, int(roundf(fv)))
 	return out
+
+
+## Versioned, idempotent pre-campaign world-schema migration (`WORLD_SCHEMA_MIGRATION = 2`).
+## Restores missing static sect policies/archetypes, cast authored ranks, elderly visage sync,
+## live-reconciled social fields (without replaying Year-1200 ties over later history), and
+## famous-site keys/lore on saves loaded without running [WorldBuilder].
+## Returns true when the migration pass ran, or false when already at target version / unavailable.
+static func migrate_world_schema(gd: GameData, db: WorldDB) -> bool:
+	if gd == null or db == null:
+		return false
+	if gd.registry == null or not gd.registry.has_file("world_history"):
+		return false
+	var has_meta: bool = db.has_record("world", "w_meta")
+	var meta: Dictionary = db.get_record("world", "w_meta") if has_meta else {}
+	if has_meta and int(meta.get("world_schema_migration", 0)) >= WORLD_SCHEMA_MIGRATION:
+		return false
+
+	var hist: Dictionary = gd.file("world_history")
+	var rank_map: Dictionary = Dictionary(gd.world_gen().get("continent", {}).get("authored_rank", {}))
+
+	# --- 1. Sects (keyed by sect.key): restore missing static policy/archetype/metadata ---
+	var hist_sects: Dictionary = {}
+	for raw_s in Array(hist.get("sects", [])):
+		if raw_s is Dictionary:
+			var sk: String = str((raw_s as Dictionary).get("key", "")).strip_edges()
+			if sk != "":
+				hist_sects[sk] = raw_s as Dictionary
+	var hist_fallen: Dictionary = {}
+	for raw_f in Array(hist.get("fallen_sects", [])):
+		if raw_f is Dictionary:
+			var fk: String = str((raw_f as Dictionary).get("key", "")).strip_edges()
+			if fk != "":
+				hist_fallen[fk] = raw_f as Dictionary
+
+	var sect_id_to_key: Dictionary = {}
+	for srec in db.all("sects"):
+		var sid: String = str(srec.get("id", ""))
+		var skey: String = str(srec.get("key", "")).strip_edges()
+		if sid != "" and skey != "":
+			sect_id_to_key[sid] = skey
+		var src: Dictionary = (
+			hist_sects[skey]
+			if hist_sects.has(skey)
+			else (hist_fallen[skey] if hist_fallen.has(skey) else {})
+		)
+		if src.is_empty():
+			continue
+		if str(srec.get("marriage_policy", "")).strip_edges() == "":
+			var mp_raw: Variant = src.get("marriage_policy", null)
+			var mp: String = str(mp_raw).strip_edges().to_lower() if mp_raw != null else ""
+			srec["marriage_policy"] = mp if mp != "" else "open"
+		if str(srec.get("archetype", "")).strip_edges() == "":
+			var arch: String = str(src.get("archetype", "")).strip_edges()
+			if arch != "" or not srec.has("archetype"):
+				srec["archetype"] = arch
+		if str(srec.get("doctrine", "")).strip_edges() == "":
+			var doc_s: String = str(src.get("doctrine", "")).strip_edges()
+			if doc_s != "":
+				srec["doctrine"] = doc_s
+		if str(srec.get("status", "")) != "fallen":
+			if not srec.has("capacity_mult") and src.has("capacity_mult"):
+				srec["capacity_mult"] = maxf(0.1, float(src.get("capacity_mult", 1.0)))
+		else:
+			if str(srec.get("ruin_slot", "")).strip_edges() == "" and src.has("ruin_slot"):
+				var rs_raw: Variant = src.get("ruin_slot", null)
+				if rs_raw != null and str(rs_raw).strip_edges() != "":
+					srec["ruin_slot"] = str(rs_raw).strip_edges()
+
+	# --- 2. Cast & living people: rank preservation, aged_old sync, and live-reconciled social fields ---
+	var hist_people: Dictionary = {}
+	for raw_p in Array(hist.get("people", [])):
+		if raw_p is Dictionary:
+			var pk: String = str((raw_p as Dictionary).get("key", "")).strip_edges()
+			if pk != "":
+				hist_people[pk] = raw_p as Dictionary
+
+	for rec in db.all("people"):
+		if bool(rec.get("is_beast", false)):
+			continue
+		var pid: String = str(rec.get("id", ""))
+		var ck: String = str(rec.get("cast_key", "")).strip_edges()
+		var src: Dictionary = hist_people[ck] if (ck != "" and hist_people.has(ck)) else {}
+
+		# Inspect ACTUAL live/deceased dao_lu ties in db (never replay Year-1200 ties over save history).
+		var living_sp_id: String = ""
+		var dead_sp_rec: Dictionary = {}
+		if pid != "":
+			for t_rec in db.ties_of(pid):
+				if not Dictionary(t_rec.get("pin", {})).has("dao_lu"):
+					continue
+				var other_id: String = Ties._other(t_rec, pid)
+				if other_id == "":
+					continue
+				var other_rec: Dictionary = db.peek_record("people", other_id)
+				if other_rec.is_empty():
+					continue
+				if bool(other_rec.get("alive", false)):
+					if living_sp_id == "":
+						living_sp_id = other_id
+				else:
+					if dead_sp_rec.is_empty():
+						dead_sp_rec = other_rec
+
+		if src.is_empty():
+			# Non-cast record: only reconcile missing marital_status when alive with a living dao_lu tie.
+			if bool(rec.get("alive", false)) and living_sp_id != "" and str(rec.get("marital_status", "")).strip_edges() == "":
+				rec["marital_status"] = "married"
+			continue
+
+		# 2(a). Bidirectional elderly visage / aged_old sync (must run before widowing age check).
+		var cur_vab: String = str(rec.get("visual_age_band", "")).strip_edges().to_lower()
+		if not rec.has("visual_age_band") or cur_vab == "":
+			var hist_vab_raw: Variant = src.get("visual_age_band", null)
+			var vab: String = str(hist_vab_raw).strip_edges().to_lower() if hist_vab_raw != null else ""
+			if (src.get("aged_old", false) is bool and bool(src.get("aged_old", false))) or _QCommon.CANON_OLD_CAST.has(ck):
+				rec["aged_old"] = true
+			if rec.has("age"):
+				var rl: int = int(rec.get("realm_index", 0))
+				var r_life: float = maxf(1.0, float(gd.realm(rl).get("lifespan", 120.0)))
+				if float(rec.get("age", 16.0)) >= 0.92 * r_life:
+					rec["aged_old"] = true
+			if vab == "elderly":
+				rec["aged_old"] = true
+			elif bool(rec.get("aged_old", false)):
+				vab = "elderly"
+			rec["visual_age_band"] = vab
+		else:
+			if cur_vab == "elderly" and not bool(rec.get("aged_old", false)):
+				rec["aged_old"] = true
+			elif bool(rec.get("aged_old", false)) and cur_vab != "elderly":
+				rec["visual_age_band"] = "elderly"
+
+		# 2(b). Authored rank & missing mechanical sect_rank (respecting promotions and transfers).
+		var orig_sect_key: String = str(src.get("sect", "")).strip_edges()
+		var cur_sect_id: String = str(rec.get("sect_id", "")).strip_edges()
+		var cur_sect_key: String = str(sect_id_to_key.get(cur_sect_id, ""))
+		var same_sect: bool = (cur_sect_key == orig_sect_key)
+		var raw_rank: String = str(src.get("rank", "")).strip_edges()
+		var mapped_rank: String = str(rank_map.get(raw_rank, ""))
+		var cur_sect_rank: String = str(rec.get("sect_rank", "")).strip_edges()
+		if not rec.has("authored_rank") or str(rec.get("authored_rank", "")).strip_edges() == "":
+			if same_sect and raw_rank != "":
+				if cur_sect_rank == "" or cur_sect_rank == mapped_rank:
+					rec["authored_rank"] = raw_rank
+					if cur_sect_rank == "" and mapped_rank != "" and cur_sect_id != "":
+						rec["sect_rank"] = mapped_rank
+				else:
+					rec["authored_rank"] = cur_sect_rank
+			elif not rec.has("authored_rank"):
+				rec["authored_rank"] = cur_sect_rank
+
+		# 2(c). Static clan_id and romance_open (only when missing).
+		if str(rec.get("clan_id", "")).strip_edges() == "":
+			var cid_raw: Variant = src.get("clan_id", null)
+			var cid_s: String = str(cid_raw).strip_edges().to_lower() if cid_raw != null else ""
+			if cid_s != "":
+				rec["clan_id"] = cid_s
+		if not rec.has("romance_open"):
+			var ro_raw: Variant = src.get("romance_open", null)
+			rec["romance_open"] = bool(ro_raw) if ro_raw != null else false
+
+		# 2(d). Marital status & bereavement reconciliation against live save ties.
+		var is_alive: bool = bool(rec.get("alive", false))
+		var cur_ms: String = str(rec.get("marital_status", "")).strip_edges().to_lower()
+		if is_alive and living_sp_id != "":
+			if cur_ms != "married":
+				rec["marital_status"] = "married"
+		elif not rec.has("marital_status") or (is_alive and cur_ms == ""):
+			if not is_alive:
+				if not rec.has("marital_status"):
+					rec["marital_status"] = ""
+			elif not dead_sp_rec.is_empty():
+				if bool(rec.get("is_player", false)):
+					rec["marital_status"] = "widowed_open"
+				else:
+					var vab_now: String = str(rec.get("visual_age_band", "")).strip_edges().to_lower()
+					var is_aged: bool = (
+						vab_now == "elderly"
+						or bool(rec.get("aged_old", false))
+						or _QCommon.is_elderly_visage(gd, rec)
+					)
+					if not is_aged and rec.has("age"):
+						var w_rl: int = int(rec.get("realm_index", 0))
+						var w_life: float = maxf(1.0, float(gd.realm(w_rl).get("lifespan", 120.0)))
+						if float(rec.get("age", 0.0)) >= 0.70 * w_life:
+							is_aged = true
+					rec["marital_status"] = "vowed_widow" if is_aged else "widowed_open"
+				var cur_ls_v: Variant = rec.get("late_spouse", null)
+				if cur_ls_v == null or (cur_ls_v is String and (cur_ls_v as String).strip_edges() == ""):
+					rec["late_spouse"] = str(dead_sp_rec.get("name", str(dead_sp_rec.get("id", ""))))
+				if str(rec.get("late_dao_lu", "")).strip_edges() == "":
+					var dead_ck: String = str(dead_sp_rec.get("cast_key", "")).strip_edges()
+					rec["late_dao_lu"] = dead_ck if dead_ck != "" else str(dead_sp_rec.get("id", ""))
+			else:
+				var hist_ms_raw: Variant = src.get("marital_status", null)
+				var hist_ms: String = str(hist_ms_raw).strip_edges().to_lower() if hist_ms_raw != null else ""
+				if hist_ms == "vowed":
+					rec["marital_status"] = "vowed" if same_sect else "single"
+				elif hist_ms == "solitary" or hist_ms == "vowed_widow" or hist_ms == "widowed_open":
+					rec["marital_status"] = hist_ms
+				elif hist_ms == "married":
+					# No live or deceased dao_lu tie in this save; avoid orphan "married" without a spouse.
+					rec["marital_status"] = "single"
+				else:
+					rec["marital_status"] = hist_ms
+
+		var final_ms: String = str(rec.get("marital_status", "")).strip_edges().to_lower()
+		var is_widowed_ms: bool = final_ms in ["vowed_widow", "widowed_open"]
+		var cur_ls_post: Variant = rec.get("late_spouse", null)
+		var ls_empty_post: bool = cur_ls_post == null or (cur_ls_post is String and (cur_ls_post as String).strip_edges() == "")
+		if not rec.has("late_spouse") or (is_widowed_ms and ls_empty_post and src.get("late_spouse", null) != null):
+			var ls_raw: Variant = src.get("late_spouse", null) if is_widowed_ms else null
+			if ls_raw == null:
+				rec["late_spouse"] = ""
+			elif ls_raw is Dictionary or ls_raw is Array:
+				rec["late_spouse"] = ls_raw.duplicate(true)
+			else:
+				rec["late_spouse"] = str(ls_raw).strip_edges()
+		var ldl_empty_post: bool = str(rec.get("late_dao_lu", "")).strip_edges() == ""
+		if not rec.has("late_dao_lu") or (is_widowed_ms and ldl_empty_post and src.get("late_dao_lu", null) != null):
+			var ldl_raw: Variant = src.get("late_dao_lu", null) if is_widowed_ms else null
+			rec["late_dao_lu"] = str(ldl_raw).strip_edges() if ldl_raw != null else ""
+
+	# --- 3. Famous sites: backfill missing famous_site_key, lore, and note (never etymology_note) ---
+	var famous_by_name: Dictionary = {}
+	for raw_fs in Array(hist.get("famous_sites", [])):
+		if raw_fs is Dictionary:
+			var fs_d: Dictionary = raw_fs as Dictionary
+			var fs_nm: String = str(fs_d.get("name", "")).strip_edges()
+			if fs_nm != "":
+				famous_by_name[fs_nm] = fs_d
+	if not famous_by_name.is_empty():
+		for pl in db.all("places"):
+			if not bool(pl.get("famous", false)):
+				continue
+			var pl_nm: String = str(pl.get("name", "")).strip_edges()
+			if not famous_by_name.has(pl_nm):
+				continue
+			var fsrc: Dictionary = famous_by_name[pl_nm]
+			if str(pl.get("famous_site_key", "")).strip_edges() == "":
+				var raw_fsk: String = str(fsrc.get("key", "")).strip_edges()
+				if raw_fsk == "":
+					raw_fsk = str(fsrc.get("id", "")).strip_edges()
+				if raw_fsk == "":
+					raw_fsk = pl_nm
+				pl["famous_site_key"] = (
+					raw_fsk
+					if raw_fsk.begins_with("site.")
+					else ("site." + raw_fsk if raw_fsk != "" else "")
+				)
+			if str(pl.get("lore", "")).strip_edges() == "":
+				var fs_lore: String = str(fsrc.get("lore", "")).strip_edges()
+				if fs_lore != "":
+					pl["lore"] = fs_lore
+			if str(pl.get("note", "")).strip_edges() == "":
+				var fs_note: String = str(fsrc.get("note", "")).strip_edges()
+				if fs_note != "":
+					pl["note"] = fs_note
+
+	if has_meta:
+		meta["world_schema_migration"] = WORLD_SCHEMA_MIGRATION
+	return true

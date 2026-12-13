@@ -5,7 +5,8 @@
   "records": {
     "afterimage-sword-canon": {
       "name": "Tàn Ảnh Kiếm Kinh",
-      "lore": "Đám kiếm khách tự do lưu truyền bộ kiếm kinh này ở các quán rượu biên ải thường thử nhau dưới ánh nến đơn. Vung tay gạt qua mà bóng kiếm trên vách tường vẫn đứng chậm nửa nhịp mới coi là đắc ý."
+      "lore": "Khởi nguồn từ song kiếm tổ truyền của Lạc Anh Phái trước khi cuộc phân liệt năm 610 vì Phi Hồng và Tàn Hồng xé nát sơn môn. Nhịp cổ tay cố ý giữ bóng kiếm chậm nửa nhịp sau lưỡi thật, một hơi thở chém ra hai đường sát cơ.",
+      "provenance": "Tàn quyển thất truyền · Lạc Anh Phái"
     },
     "am_anh_bi_thuat": {
       "name": "Ám Ảnh Bí Thuật",
@@ -25,7 +26,8 @@
     },
     "army-breaker-spear": {
       "name": "Phá Quân Thương Quyết",
-      "lore": "Thu về kho Thiên Xu Tông sau khi Phá Quân Môn bị san phẳng tại Dao Quang Lĩnh năm 874. Điện Dao Quang giữ nguyên vết máu khô trên bìa da làm bài học răn đe các tiểu phái phản nghịch."
+      "lore": "Thương kinh sa trường của Phá Quân Môn, từng giương cờ thiết kỵ phá tan ba liên quân trước khi sơn môn sụp đổ. Mỗi hơi thở dồn sát khí canh kim dọc sống lưng xuống mũi thương, thà gãy chứ không lùi nửa bước.",
+      "provenance": "Tàn quyển thất truyền · Phá Quân Môn"
     },
     "ashen-phoenix-canon": {
       "name": "Hôi Phượng Điển",
@@ -33,11 +35,13 @@
     },
     "asking-blade-canon": {
       "name": "Vấn Phong Kiếm Kinh",
-      "lore": "Tiêu Vấn Phong soạn vội bộ kiếm phổ này năm 1162 ngay sau khi bị Lê Hoa Am đóng cổng từ chối. Lời phê bên lề thẳng tay gạch bỏ thế chào cổ tay cao của bản am, chỉ giữ lại nhịp hỏi kiếm cụt lủn."
+      "lore": "Kiếm kinh khổ tu của Tầm Kiếm Đường trên Ngọc Hồ Sơn, nơi đệ tử nghe tiếng đá mài nhiều năm mới được trao kiếm. Thuần kim linh khí gọt sạch hoa mỹ, để mỗi đường kiếm chém ra chỉ hỏi thẳng vào sơ hở của đối phương.",
+      "provenance": "Trấn phái công pháp · Tầm Kiếm Đường"
     },
     "autumn-grave-canon": {
       "name": "Thu Phần Kinh",
-      "lore": "Lý Hận Bích lập bản chính tại Thu Phần Các năm 960 giữa bãi mộ Lôi Trạch Thành, buộc mỗi đệ tử nội môn tự tay chép lại trên giấy vàng ẩm sương thu trước khi được bước vào rừng trúc."
+      "lore": "Âm u mật kinh của Thu Phần Các trong thung lũng sương mù Kinh Trập Sơn, chép trên thẻ giấy tế mộ. Công pháp dẫn hàn khí thu tàn nhập mạch, dùng chú lực âm trầm bào mòn sinh cơ kẻ sống.",
+      "provenance": "Trấn phái công pháp · Thu Phần Các"
     },
     "bark-and-timber-breath": {
       "name": "Mộc Thạch Phụ Trọng Công",
@@ -53,7 +57,8 @@
     },
     "black-ice-method": {
       "name": "Hắc Băng Quyết",
-      "lore": "Các chính phái vùng băng nguyên từng gạch tên bộ quyết này khỏi tàng kinh các sau khi hai chi nhánh trở mặt vì phần chú giải âm hàn. Giờ chỉ còn vài phiến đá bảng khắc lén chuyền tay dọc bờ biển lạnh."
+      "lore": "Bí pháp hàn giang của Hàn Giang Môn, thất lạc khi Băng Tâm Các bình định bờ băng năm 498. Khác với bạch sương sáng lạnh, công pháp trầm khí thành băng đen đáy sông, chạm tới đâu nứt thép tới đó.",
+      "provenance": "Tàn quyển thất truyền · Hàn Giang Môn"
     },
     "black-toad-venom-manual": {
       "name": "Ô Thiềm Độc Kinh",
@@ -77,7 +82,8 @@
     },
     "bowing-stars-canon": {
       "name": "Củng Tinh Kinh",
-      "lore": "Củng Tinh Quán dựng bản chính từ năm 150 rồi bổ sung thêm bốn thiên tinh đồ năm 650 khi tiếp nhận các tinh sư của Khuy Thiên Các. Gáy sách tới nay vẫn còn hai màu chỉ khâu khác biệt."
+      "lore": "Đạo kinh chiêm tinh của Củng Tinh Quán trên Thiên Tuyền Nguyên, phỏng theo vòng xoay Bắc Đẩu mỗi đêm. Đạo sĩ điều tức theo phương vị tinh tú, đưa linh lực nhập cùng quỹ đạo chậm rãi của thiên cơ.",
+      "provenance": "Trấn phái công pháp · Củng Tinh Quán"
     },
     "bronze-sounding-canon": {
       "name": "Thính Kim Khấu Điển",
@@ -97,31 +103,38 @@
     },
     "buried-vault-coin-canon": {
       "name": "Mai Khố Tiền Kinh",
-      "lore": "Cất dưới hầm sâu thương hội miền tây, bộ kinh bọc đồng này chỉ được mở ra mỗi dịp khóa sổ cuối năm. Chủ kho ghi chú bên lề rằng kẻ tham lãi nóng chưa từng qua nổi chương ba."
+      "lore": "Bản kinh đồng mạ vàng đào lên từ hầm sập của Kim Cốc Viên, nơi các thương tu từng cân đo linh khí như nén vàng. Công pháp coi kinh mạch như mật khố: âm thầm tích trữ kim thổ tinh hoa rồi dốc trọn trong một kích định cục.",
+      "provenance": "Tàn quyển thất truyền · Kim Cốc Viên"
     },
     "burning-feather-body-canon": {
       "name": "Phần Vũ Thể Kinh",
-      "lore": "Năm 1020, Hùng Phần Vũ dựng Phần Vũ Đường ngay trên các miệng lửa cũ của Xích Thành Môn và chắp vá lại bộ thể kinh này từ những mảng đá cháy dở còn sót trong hang."
+      "lore": "Thể tu hỏa kinh của Phần Vũ Đường tại Đan Huyệt Châu, luyện ngay trên khe lưu huỳnh bốc khói. Công pháp dùng nhiệt khí đốt sạch tạp chất ngoài da lẫn trong tủy, khiến đôi quyền trần mang sức nặng của xỉ sắt nung đỏ.",
+      "provenance": "Trấn phái công pháp · Phần Vũ Đường"
     },
     "calm-wind-staff-canon": {
       "name": "Định Phong Trượng Kinh",
-      "lore": "Trưởng lão Xuyên Lâm Môn thử kẻ xin học trượng kinh trên chiếc cầu treo lộng gió mùa mưa. Giữ cây gậy tre ngang vai không chao đảo mới được mở quyển đọc chương đầu."
+      "lore": "Trượng kinh tuần sơn của Xuyên Lâm Môn, khai sinh trên những con đường rừng trơn mưa ở Kinh Trập Sơn. Nhịp vận khí vô hệ dồn trọng tâm xuống gót chân và đuôi trượng, khiến đòn phục kích trượt đi như gió lướt áo tơi.",
+      "provenance": "Trấn phái công pháp · Xuyên Lâm Môn"
     },
     "canglang-body-canon": {
       "name": "Thương Lãng Trạc Thể Kinh",
-      "lore": "Ra đời năm 830 từ thói quen gồng chân trên mạn thuyền săn cá voi ngoài bờ biển băng giá của dân Trạc Anh Đài. Đệ tử mới vẫn phải tập bộ pháp chân trần trên tấm ván trơn mỡ cá trước lúc xuống nước."
+      "lore": "Thể tu chân kinh cương trực của Trạc Anh Đài tại Hàn Sương Châu, lấy nước trong giặt mũ, nước đục rửa chân làm răn. Kỷ luật vô hệ tôi luyện nhục thân giữa sông lạnh cho đến khi độc chướng lẫn nguyền rủa đều khó bám thân.",
+      "provenance": "Trấn phái công pháp · Trạc Anh Đài"
     },
     "canon-of-longing": {
       "name": "Tương Tư Kinh",
-      "lore": "Hồng Đậu Trang chép bộ kinh này bằng nhựa hạt đậu đỏ trộn mực thông trên giấy lụa mảnh phơi sau vườn Tiêu Âm Mạch. Trời chuyển ẩm, trang giấy tỏa mùi ngọt gắt khiến người ngoài đọc lâu dễ váng đầu."
+      "lore": "Bí kinh nhiếp tâm khét tiếng của Hồng Đậu Trang, được hoàn thiện dưới mái hiên đỏ của Nghê Hồng Đậu tại Tiêu Vũ Lâm. Công pháp dệt hỏa mộc linh khí theo nhịp mạch, quấn lấy đạo tâm đối thủ khiến một thoáng do dự hóa thành tử lộ.",
+      "provenance": "Trấn phái công pháp · Hồng Đậu Trang"
     },
     "canopy-bell-canon": {
       "name": "Lâm Linh Kinh",
-      "lore": "Vũ Linh Đường soạn bộ kinh này năm 930 khi dựng mạng lưới chuông báo mưa dọc sườn rừng tối. Các chương đầu vẫn giữ nguyên mật hiệu gõ ba tiếng ngắn từng dùng để báo đám giặc rừng áp sát."
+      "lore": "Lâm linh tâm kinh của Vũ Linh Đường giữa rừng mưa Tiêu Vũ Lâm, nơi tán tuyết tùng nào cũng treo chuông đồng. Mộc khí ngân rung qua phế mạch như tiếng chuông gió, truyền linh âm xuyên qua màn sương đặc.",
+      "provenance": "Trấn phái công pháp · Vũ Linh Đường"
     },
     "canopy-furnace-canon": {
       "name": "Hoa Cái Lô Kinh",
-      "lore": "Đan sư Hoa Cái Đường luyện kinh giữa vùng đất đỏ lưu huỳnh thường thấy móng tay ngả màu hổ phách sau năm năm. Đổi lại, bàn tay họ chẳng còn run rẩy khi bốc nồi thuốc nóng."
+      "lore": "Luyện đan tâm kinh cao nguyên của Hoa Cái Đường trên Thiên Tuyền Nguyên, đặt dưới đài quan tinh. Thổ khí dày đặc chụp kín đan mạch như tán lọng Hoa Cái, khóa chặt linh vụ dễ tán vào từng viên linh đan.",
+      "provenance": "Trấn phái công pháp · Hoa Cái Đường"
     },
     "censer-smoke-manual": {
       "name": "Lô Yên Quyết",
@@ -153,7 +166,8 @@
     },
     "cloud-herd-body-canon": {
       "name": "Mục Vân Thể Kinh",
-      "lore": "Sau khi Mục Vân Trang mất sạch đàn chiến mã trên Chiết Kích Nguyên năm 803, các trưởng lão sửa lại bộ thể kinh này để người không còn ngựa vẫn giữ được sức chạy băng thảo nguyên."
+      "lore": "Thể tu tâm kinh thảo nguyên của Mục Vân Trang, rèn giũa bởi những kỵ sĩ chăn linh thú khắp Trường Thiên Nguyên. Không nương tựa ngũ hành, công pháp rèn sức bền dẻo dai vào gân cốt để rong ruổi nhiều ngày không mỏi.",
+      "provenance": "Trấn phái công pháp · Mục Vân Trang"
     },
     "cloud-mother-seal": {
       "name": "Vân Mẫu Ấn",
@@ -165,7 +179,8 @@
     },
     "contract-sword-canon": {
       "name": "Khế Kiếm Kinh",
-      "lore": "Phất Y Cốc buộc mỗi kiếm khách nhận thuê việc tự tay chép điều ước trang đầu trước khi lĩnh sổ. Bỏ dở giao kèo giữa đường đồng nghĩa bị xóa tên khỏi sổ kiếm toàn cốc."
+      "lore": "Kiếm kinh kiệm lời của Phất Y Cốc, quy ước đã nhận khế mới tuốt kiếm khỏi vỏ. Công quyết gọt bỏ mọi đường vận khí rườm rà, dồn trọn phong mang cả trận đấu vào ba đường kiếm gọn ghẽ.",
+      "provenance": "Trấn phái công pháp · Phất Y Cốc"
     },
     "copper-mountain-bell-canon": {
       "name": "Đồng Sơn Tàn Chung Kinh",
@@ -221,7 +236,8 @@
     },
     "duckweed-drift-primer": {
       "name": "Phù Bình Quyết",
-      "lore": "Người Bình Thủy Môn dạy tân đệ tử nằm ngửa thả nổi giữa vũng nước lặng ngoài bến tàu. Ai để nhịp thở vỡ trước khi sóng nhẹ đẩy trôi quá một trượng phải tập lại từ đầu."
+      "lore": "Công pháp lãng du của Bình Thủy Môn trên Cô Vụ Đảo, trọng sinh tồn hơn hư danh. Đường vận khí nhẹ nông thuận theo linh lưu bốn phía, lướt đi như bèo dạt không để lại dấu vết cho kẻ truy đuổi.",
+      "provenance": "Trấn phái công pháp · Bình Thủy Môn"
     },
     "dusk-gathering-primer": {
       "name": "Vãn Thái Quyết",
@@ -229,11 +245,13 @@
     },
     "emerald-haze-canon": {
       "name": "Thúy Vi Chân Kinh",
-      "lore": "Từ ngày Phùng Yên Hà dựng Thúy Vi Tông năm 500 trên Thanh Loan Lĩnh, bản chính luôn đặt trong chính điện. Trưởng lão mới nhận ấn đều tự tay chép lời dặn giữ lửa Thanh Lô xuống trang cuối."
+      "lore": "Trấn tông mộc đạo chân kinh của Thúy Vi Tông, khởi sinh từ dãy núi lam chướng ẩm ướt quanh tổ đình. Mỗi hơi thổ nạp dẫn sinh khí cỏ cây, bồi bổ kinh mạch rách nát nhanh hơn tốc độ giao phong tàn phá.",
+      "provenance": "Trấn phái công pháp · Thúy Vi Tông"
     },
     "empty-mountain-sutra": {
       "name": "Không Sơn Kinh",
-      "lore": "Không Sơn Viện giao trọn bộ kinh cho Thúy Vi Tông năm 500 rồi lặng lẽ đóng cổng núi. Hai nhánh trưởng lão tới nay vẫn bất đồng xem các thiên cuối hợp tĩnh tọa trên đồi hay hợp giữ lửa lò đan."
+      "lore": "Bộ kinh trấn viện của Không Sơn Viện, khắc trên vách đá trước khi học viện tiêu tán trong tĩnh lặng. Công quyết rút rỗng phế mạch để địa khí sơn lĩnh tự tràn vào như mưa gõ trên phiến đá trống.",
+      "provenance": "Tàn quyển thất truyền · Không Sơn Viện"
     },
     "evening-dust-primer": {
       "name": "Mộ Trần Quyết",
@@ -245,7 +263,8 @@
     },
     "evening-haze-furnace": {
       "name": "Yên Quang Lô Pháp",
-      "lore": "Từ năm 1065, Yên Quang Các chỉ cho phép đệ tử đã tự tay gom đủ ba mươi cân cỏ thảo nguyên lúc chạng vạng mượn tờ lô pháp này chép lại dưới sự giám sát của quản sự."
+      "lore": "Đan lô tâm pháp buổi hoàng hôn của Yên Quang Các tại Ngư Ca Xuyên, luyện khi khói sông ngả sắc tím chiều. Mộc thổ linh khí ủ lửa văn hỏa êm đều như than vùi, giữ trọn hương tinh của các loài linh thảo ven bãi.",
+      "provenance": "Trấn phái công pháp · Yên Quang Các"
     },
     "evening-song-of-the-boats": {
       "name": "Ngư Chu Xướng Vãn Khúc",
@@ -269,7 +288,8 @@
     },
     "five-virtue-phoenix-canon": {
       "name": "Ngũ Đức Phượng Hoàng Kinh",
-      "lore": "Nội viện Phượng Minh Cung chỉ chép kinh bằng chu sa trộn tro miệng lửa Chúc Dung Khẩu lên giấy vỏ ngô đồng. Mở cuộn mới vẫn thoáng mùi nhựa cháy quyện khói lò nguội."
+      "lore": "Chân kinh trấn cung của Phượng Minh Cung tại Đan Huyệt Châu, tôi luyện bên miệng địa hỏa. Công pháp luân chuyển liệt diễm qua ngũ quan kinh mạch, gọt bỏ táo khí để luyện thành phượng hỏa đoan chính bất diệt.",
+      "provenance": "Trấn phái công pháp · Phượng Minh Cung"
     },
     "flooded-field-verse": {
       "name": "Thủy Điền Quyết",
@@ -285,7 +305,8 @@
     },
     "frost-pine-ward-canon": {
       "name": "Sương Tùng Phù Kinh",
-      "lore": "Từ năm 1060, Sương Tùng Các chỉ chép bộ phù kinh này lên giấy vỏ bạch dương quét nhựa thông sương, nhờ vậy đặt dưới tuyết ba đêm mà nét chu sa vẫn sắc nguyên không nhòe."
+      "lore": "Phù trận tâm kinh của Sương Tùng Các ở Lãnh Nguyệt Lâm, vẽ trên giấy vỏ thông tẩm sương đông. Mộc thủy linh khí khóa chặt nét chu sa vào thớ giấy, giữ nguyên linh lực phù lục ngay giữa bão tuyết.",
+      "provenance": "Trấn phái công pháp · Sương Tùng Các"
     },
     "furrow-iron-breath": {
       "name": "Lê Thiết Tức",
@@ -313,7 +334,8 @@
     },
     "good-rain-canon": {
       "name": "Hảo Vũ Kinh",
-      "lore": "Cốc Vũ Quán giữ bộ kinh cầu mưa từ năm 610, nhưng giới nông phu quanh vùng hay cãi rằng ba thiên cuối chỉ hợp ruộng linh mễ chứ đọc trên đồng cạn dễ gọi mưa đá hỏng mùa."
+      "lore": "Đạo kinh thuận tiết của Cốc Vũ Quán tại Kinh Trập Sơn, tôn thờ cơn mưa xuân đánh thức ruộng đồng. Mộc thủy linh khí điều hòa thấm nhẹ qua kinh mạch, bồi dưỡng căn cơ đường dài mà chẳng cầu gấp gáp.",
+      "provenance": "Trấn phái công pháp · Cốc Vũ Quán"
     },
     "grain-rain-canon": {
       "name": "Cốc Vũ Kinh",
@@ -345,11 +367,13 @@
     },
     "heaven-treasure-refining-canon": {
       "name": "Thiên Bảo Luyện Kinh",
-      "lore": "Từ năm 350, Thiên Bảo Trai lưu bản chính trong kho kín trên suối Khê Thanh và không bao giờ đem bán đấu giá. Ngay cả khách khanh lâu năm cũng chỉ được mượn xem từng thiên dưới ánh đèn dầu."
+      "lore": "Luyện khí kinh của Thiên Bảo Trai bên Thu Thủy Loan, dung hòa nhãn lực thương gia với kỷ luật lò rèn. Công quyết giữ dòng kim khí ổn định tới từng sợi tóc, soi rõ vết rạn trên pháp bảo địch lẫn khoáng thạch thô.",
+      "provenance": "Trấn phái công pháp · Thiên Bảo Trai"
     },
     "heavenly-pivot-true-canon": {
       "name": "Thiên Xu Chân Kinh",
-      "lore": "Khắc sâu lên bảy trụ đá ở Xu Trụ Phong, không cho mang bản chép trọn bộ rời Bắc Thần Điện. Mỗi tờ chép tay đều đóng triện đồng và đốt ngay trong sân nếu nhòe một nét mực."
+      "lore": "Trấn tông chân kinh của Thiên Xu Tông, truyền thừa dưới Bắc Thần Điện từ ngày lập Minh Ước. Công quyết định trụ kim thổ quanh thất tinh nơi lồng ngực, khiến mọi trận pháp và pháp lệnh đều xoay quanh một trục bất động.",
+      "provenance": "Trấn phái công pháp · Thiên Xu Tông"
     },
     "heavenly-tribulation-scripture": {
       "name": "Thiên Kiếp Kinh",
@@ -369,7 +393,8 @@
     },
     "hollow-tide-scripture": {
       "name": "Không Triều Kinh",
-      "lore": "Lưu lạc trong giới ma tu phương tây từ những bản chép tay giấu trong đáy giếng cạn, bộ kinh này mang đầy vết mốc nước và những dòng chú giải cụt ngủn bằng mực đen lạnh."
+      "lore": "Chép trên da cá mập trong hải động của Thôn Hải Môn trước cuộc thanh trừng phương nam năm 781. Khẩu quyết bắt chước xoáy nước rút triều, hút trọn thế công của địch rồi dội ngược như sóng đập đá ngầm.",
+      "provenance": "Tàn quyển thất truyền · Thôn Hải Môn"
     },
     "hundred-arts-sage-canon": {
       "name": "Bách Pháp Hiền Kinh",
@@ -389,7 +414,8 @@
     },
     "hundred-herb-mending-scripture": {
       "name": "Bách Thảo Bổ Kinh",
-      "lore": "Y tu ở Lễ Tuyền Phái hành công bằng bộ kinh này suốt mùa hè thường ám mùi thảo dược đắng khắp tóc tai và tay áo, khiến lũ ong rừng bám theo mỗi khi họ đi qua bờ hồ."
+      "lore": "Y tu tổ truyền kinh của Lễ Tuyền Phái bên suối ngọt Triêu Dương Nguyên. Mộc khí ôn nhu len theo từng mạch máu tổn thương như dòng suối ấm, hóa giải đan độc và hàn gắn khí huyết hao hụt.",
+      "provenance": "Trấn phái công pháp · Lễ Tuyền Phái"
     },
     "hundred-herbs-tasting": {
       "name": "Bách Thảo Thường Quyết",
@@ -409,7 +435,8 @@
     },
     "idle-cloud-reflection-canon": {
       "name": "Nhàn Vân Đàm Ảnh Kinh",
-      "lore": "Nhàn Vân Quán không đóng gáy sách mà bồi bộ kinh này thành cuộn tranh lụa dài. Muốn đọc chương kế, người học phải trải cuộn lụa cạnh chậu nước tĩnh rồi soi chữ qua mặt nước."
+      "lore": "Đạo kinh nhàn tĩnh của Nhàn Vân Quán trên Cô Vụ Đảo, nơi mây mù lững lờ qua rặng thông vách biển. Thủy khí phẳng lặng như mặt đầm không gió, phản chiếu nhịp công của đối thủ mà không gợn một chút xao động.",
+      "provenance": "Trấn phái công pháp · Nhàn Vân Quán"
     },
     "indigo-vat-canon": {
       "name": "Thanh Đỉnh Kinh",
@@ -433,7 +460,8 @@
     },
     "jade-vessel-ice-heart-canon": {
       "name": "Ngọc Hồ Băng Tâm Kinh",
-      "lore": "Đệ tử Ngọc Hồ Sơn đọc qua chương thứ tư thường mất hẳn hơi ấm nơi đầu ngón tay. Mùa đông chỉ cần họ nâng chén trà nóng quá ba nhịp thở, mặt nước đã đóng váng băng mỏng."
+      "lore": "Cốt lõi chân kinh của Băng Tâm Các, lập thệ trước Ngọc Hồ trên Ngọc Hồ Sơn. Tu sĩ đông cứng mọi tạp niệm khỏi tâm mạch, luyện linh lực thành dòng băng trong vắt, bất động trước lửa giận lẫn tình niệm.",
+      "provenance": "Trấn phái công pháp · Băng Tâm Các"
     },
     "khoi_minh_quang_quyet": {
       "name": "Khởi Minh Quang Quyết",
@@ -445,7 +473,8 @@
     },
     "lamp-ward-seal-canon": {
       "name": "Thủ Đăng Ấn Kinh",
-      "lore": "Vọng Triều Đường cất bộ kinh này trong hộp đồng tại tháp hải đăng đá từ năm 790. Mỗi đợt đổi ca gác đê chắn sóng, trưởng toán đều ký mực đen dưới trang cuối."
+      "lore": "Thủ đăng ấn kinh của Vọng Triều Đường dọc bờ biển sóng gió Triêu Dương Nguyên. Kỷ luật kết ấn vô hệ giữ một ngọn tâm đăng không tắt giữa bão biển, neo chặt hộ trận hải đăng qua những con triều tối nhất.",
+      "provenance": "Trấn phái công pháp · Vọng Triều Đường"
     },
     "lantern-ward-art": {
       "name": "Hộ Đăng Quyết",
@@ -473,7 +502,8 @@
     },
     "listening-rain-sutra": {
       "name": "Thính Vũ Chân Kinh",
-      "lore": "Phó Tiêu Tương khắc bộ chân kinh này trên đỉnh Kinh Trập Sơn khi lập Thính Vũ Lâu năm 380 giữa cơn mưa đầu mùa. Từ ngày ban Dạ Vũ Lệnh, bia gốc được niêm trong phòng không mái để mưa rơi thẳng xuống mặt chữ."
+      "lore": "Mật kinh trấn lâu của Thính Vũ Lâu, truyền thụ dưới mái đồng nhỏ giọt giữa Kinh Trập Sơn. Công pháp hợp thủy kim phong theo nhịp mưa rơi, giấu sát cơ không một tiếng động cho tới khi giọt mưa đã chạm cổ họng.",
+      "provenance": "Trấn phái công pháp · Thính Vũ Lâu"
     },
     "living-scroll-art": {
       "name": "Hoạt Quyển Thuật",
@@ -497,7 +527,8 @@
     },
     "lone-line-sitting-canon": {
       "name": "Độc Điếu Tọa Kinh",
-      "lore": "Đệ tử Lãnh Giang Phái muốn lĩnh bộ kinh này phải ngồi câu một dây trên hố băng suốt nửa ngày không nhóm bếp. Hễ đầu gối run làm phao câu chìm lệch một tấc liền bị loại."
+      "lore": "Độc điếu tâm kinh của Lãnh Giang Phái tại Hàn Sương Châu, truyền cho những trưởng lão ngồi bất động trên thuyền băng. Thủy khí căng mảnh như sợi cước tơ, cảm nhận từng gợn động nhỏ nhất dưới mặt băng rồi chỉ ra tay một lần.",
+      "provenance": "Trấn phái công pháp · Lãnh Giang Phái"
     },
     "long-sky-one-colour": {
       "name": "Thu Thủy Trường Thiên Kinh",
@@ -517,11 +548,13 @@
     },
     "marsh-reed-breath": {
       "name": "Lô Đãng Tức Pháp",
-      "lore": "Người nuôi hạc ở Cửu Cao Phái dặn học trò ngồi yên giữa bãi sậy mà tập. Bao giờ lũ hạc cách ba bước thôi rụt cổ ngó chừng mới coi là vượt qua."
+      "lore": "Thổ nạp pháp đầm lầy của Cửu Cao Phái, tập luyện giữa bãi lau sương mù ở Dao Quang Lĩnh. Hơi thở mềm rỗng như gió luồn thân sậy, mượn thế tránh đòn nặng rồi vọt lên sắc bén tựa hạc kinh.",
+      "provenance": "Trấn phái công pháp · Cửu Cao Phái"
     },
     "mist-lock-array-canon": {
       "name": "Tỏa Vụ Trận Kinh",
-      "lore": "Vụ Ẩn Môn chỉ mở các chương khóa sương cho kẻ vượt qua bài thử rừng mù có từ năm 1050. Người thi phải tìm đủ ba cọc mốc đá giấu kín trước khi ngọn đèn dầu cầm tay tắt lịm."
+      "lore": "Ẩn trận tâm kinh của Vụ Ẩn Môn tại Tuyết Hỏa Giác, nơi sương biển nuốt chửng sườn núi ngay giữa trưa. Mộc thủy linh khí đan màn sương đánh lạc hướng dọc dấu chân, biến lối rút lui bình thường thành mê trận.",
+      "provenance": "Trấn phái công pháp · Vụ Ẩn Môn"
     },
     "molten-bronze-litany": {
       "name": "Dung Đồng Kệ",
@@ -529,7 +562,8 @@
     },
     "moon-holding-scripture": {
       "name": "Hàm Nguyệt Kinh",
-      "lore": "Hàm Nguyệt Trang từ năm 410 chỉ sao chép bộ kinh này vào ba đêm trăng tròn giữa thu bằng mực nghiền nước hồ. Họ tin mực pha nước giếng thường sẽ làm mờ nét khi đem ra soi dưới ánh trăng."
+      "lore": "Tâm kinh đón trăng của Hàm Nguyệt Trang tại Lãnh Nguyệt Lâm, tu luyện bên mặt đầm ánh bạc. Công quyết gom thủy khí nguyệt hoa theo nhịp trăng lưỡi liềm, làm sắc bén thần thức và lắng dịu kinh mạch.",
+      "provenance": "Trấn phái công pháp · Hàm Nguyệt Trang"
     },
     "morning-sun-feather-fan": {
       "name": "Triêu Dương Vũ Phiến Quyết",
@@ -577,7 +611,8 @@
     },
     "night-glow-blood-sabre-canon": {
       "name": "Dạ Quang Huyết Đao Kinh",
-      "lore": "Hạng Dạ Bôi lập Dạ Quang Môn năm 970 với bộ đao kinh khét tiếng khắp sa mạc, trước khi buộc phải cắt bỏ hai thiên đồ sát khi quỳ hàng Băng Tâm Các năm 1121."
+      "lore": "Huyết đao kinh tàn liệt của Dạ Quang Môn ở Cô Yên Mạc, luyện dưới ánh trăng trắng xóa trên cồn cát. Công pháp thắp hỏa kim sát khí dọc sống đao, bỏ qua phòng thủ rườm rà để đổi lấy thế tập kích không ngừng nghỉ.",
+      "provenance": "Trấn phái công pháp · Dạ Quang Môn"
     },
     "night-moth-karst-canon": {
       "name": "U Lan Dạ Nga Kinh",
@@ -597,7 +632,8 @@
     },
     "nine-shao-advent": {
       "name": "Cửu Thành Lai Nghi Kinh",
-      "lore": "Các thẻ gỗ ngô đồng hun khói này cất trong hậu điện Đan Huyệt Châu từ năm 480. Mỗi đêm lập hạ, chỉ một mình cung chủ Phượng Minh Cung mở hộp chỉnh lại các khấc sơn đánh dấu nhịp điệu."
+      "lore": "Thượng cổ nhạc kinh của Cửu Thiều Cung, thất tán sau Chiến dịch Cửu Thiều làm lặng tiếng Vân Môn Thành năm 340. Chín nhịp thổ nạp theo cung bậc hợp hòa hỏa khí với âm luật, khiến ngọn lửa ứng hòa như tiếng sáo phượng.",
+      "provenance": "Tàn quyển thất truyền · Cửu Thiều Cung"
     },
     "nine-temper-scripture": {
       "name": "Cửu Luyện Kinh",
@@ -617,7 +653,8 @@
     },
     "opening-thunder-canon": {
       "name": "Khải Lôi Kinh",
-      "lore": "Thạch Môn Trại trên trục Thiên Xu vốn là đồn cũ của Khải Lôi Môn bỏ trống năm 645; từ khi Đồ Liệt Cơ chiếm trại năm 951, các phái chính đạo vẫn cãi nhau xem bản kinh sót lại trong hầm đá có bị sửa sai hay chưa."
+      "lore": "Được Môn chủ Hầu Xuân Lôi niêm trong rương bọc đồng trước khi thiên kiếp đánh sập Khải Lôi Môn. Công quyết tách lôi khí chạy dọc mười hai kinh lạc như mặt trống, khiến chính nhịp tim tu sĩ vang rền như xuân lôi.",
+      "provenance": "Tàn quyển thất truyền · Khải Lôi Môn"
     },
     "painted-beams-dawn-flight": {
       "name": "Họa Đống Triêu Phi",
@@ -625,11 +662,13 @@
     },
     "painted-dipper-canon": {
       "name": "Họa Đẩu Kinh",
-      "lore": "Từ năm 910, Họa Tinh Đường chỉ vẽ bảy chấm sao mẫu trong bộ kinh này bằng chu sa nghiền lúc nửa đêm. Nếu pha mực ban ngày, nét đỏ trên giấy sơn đen sẽ bạc màu chỉ sau hai mùa mưa."
+      "lore": "Họa tinh tâm kinh của Họa Tinh Đường tại Dao Quang Lĩnh, nơi họa sĩ chấm tinh đồ bằng khoáng sắc phát quang. Mỗi nét xoay cổ tay phác ra đường linh khí tinh tú sắc gọn, khép thế mau lẹ như lá phù vừa điểm chu sa.",
+      "provenance": "Trấn phái công pháp · Họa Tinh Đường"
     },
     "pear-blossom-snow-sword": {
       "name": "Lê Hoa Tuyết Kiếm",
-      "lore": "Nữ tu Lê Hoa Am giữ kín thế kiếm tuyết này suốt từ năm 600, bất chấp nhiều kiếm khách ngoài băng nguyên cho rằng nó thực ra cắt gọn từ một bộ kiếm phổ cổ của Hàn Giang Môn."
+      "lore": "Kiếm quyết thanh tu của Lê Hoa Am trên Ngọc Hồ Sơn, truyền dạy dưới giới luật nghiêm ngặt. Băng kim linh khí tung bay như hoa lê giữa tuyết xuân—thanh lãnh, thoát tục mà tuyệt tình với kẻ phạm giới.",
+      "provenance": "Trấn phái công pháp · Lê Hoa Am"
     },
     "pearl-diver-breath": {
       "name": "Tiềm Châu Tức",
@@ -649,11 +688,13 @@
     },
     "pine-warden-staff-and-bow-canon": {
       "name": "Tuần Tùng Côn Cung Kinh",
-      "lore": "Ra đời năm 1191 khi Tuần Tùng Đường dựng trạm hộ lộ dọc rừng thông, bộ kinh gộp vội thế gậy giữ xe hàng với cách bắn tên cản thú của đám lính gác đường cũ."
+      "lore": "Tuần lâm công kinh của Tuần Tùng Đường canh giữ biển rừng Thâm Tùng Hải. Hơi thở vô hệ giữ vững cả lực kéo trường cung lẫn thế gạt trường côn, giúp hộ lâm sứ đơn độc trấn ải suốt nhiều mùa.",
+      "provenance": "Trấn phái công pháp · Tuần Tùng Đường"
     },
     "pine-wave-true-canon": {
       "name": "Tùng Đào Chân Kinh",
-      "lore": "Trấn tông chi bảo của Tùng Đào Cung từ năm 200 tại Thâm Tùng Hải. Sau trận Thiết Tỏa Quan năm 508, các đời cung chủ chỉ cho chép đúng một bản phụ đặt tại tĩnh thất, cấm đưa xuống thuyền chiến."
+      "lore": "Tổ truyền chân kinh của Tùng Đào Cung, mô phỏng tùng cổ trên đỉnh núi uốn mình trong gió biển mà không hề gãy đổ. Mộc thủy linh khí dâng lên theo từng đợt chậm rãi bền bỉ, lấy trường cửu chế thắng địch thủ bạo liệt.",
+      "provenance": "Trấn phái công pháp · Tùng Đào Cung"
     },
     "pine-wind-fingering": {
       "name": "Tùng Phong Chỉ Pháp",
@@ -661,7 +702,8 @@
     },
     "plum-through-snow-sword-canon": {
       "name": "Mai Xuyên Tuyết Kiếm Kinh",
-      "lore": "Kiếm tu Ngạo Tuyết Phái luyện bộ kiếm kinh này suốt ba đông thường có hơi thở lạnh buốt tới mức đứng gần chậu than hồng vẫn làm hoa tuyết trên tay áo lâu tan hơn người khác."
+      "lore": "Kiếm kinh kiên cường của Ngạo Tuyết Phái ở Cửu Khúc Xuyên, lấy cành mai nở ngược tuyết lạnh làm đạo tâm. Kim khí cuộn chặt dưới áp lực rồi bật ra bằng những đường đâm sắc gọn, càng nghịch cảnh càng bén.",
+      "provenance": "Trấn phái công pháp · Ngạo Tuyết Phái"
     },
     "purple-smoke-furnace-canon": {
       "name": "Tử Yên Lô Kinh",
@@ -669,7 +711,8 @@
     },
     "raft-and-root-primer": {
       "name": "Phiệt Căn Quyết",
-      "lore": "Phu thả bè gỗ cho Hộ Lâm Đường tập giữ hơi dài khi lội suối gỡ rễ cây mắc ghềnh, sau được các trưởng bối thu gom thành bài luyện khí cơ bản cho đội tuần rừng."
+      "lore": "Hộ lâm công quyết của Hộ Lâm Đường tại Thanh Loan Lĩnh, khai sinh từ những người kết bè linh mộc xuôi khe núi. Mộc khí bám rễ dạy tu sĩ giữ thăng bằng trên thế chân chông chênh và mượn sinh lực từ đại thụ.",
+      "provenance": "Trấn phái công pháp · Hộ Lâm Đường"
     },
     "rain-chain-sword-scripture": {
       "name": "Vũ Liên Kiếm Kinh",
@@ -681,7 +724,8 @@
     },
     "rain-on-bamboo-breath": {
       "name": "Trúc Vũ Tức",
-      "lore": "Người trồng linh cốc ở Trúc Thực Viên dạy đệ tử ngồi dưới hiên lá nghe mưa rơi qua từng đốt trúc. Ai đếm sót một giọt khi chuyển hơi liền phải gánh thêm hai thùng nước tưới."
+      "lore": "Viên lâm công pháp của Trúc Thực Viên tại Thê Ngô Lĩnh, nơi rừng trúc xanh nuôi dưỡng linh điểu. Đường vận khí mộc thủy mượt mà như mưa chảy dọc thân trúc rỗng, giữ vững sinh cơ thanh hòa qua những mùa khan hiếm.",
+      "provenance": "Trấn phái công pháp · Trúc Thực Viên"
     },
     "rain-on-bronze-primer": {
       "name": "Vũ Đả Đồng Quyết",
@@ -709,7 +753,8 @@
     },
     "red-wall-rebirth": {
       "name": "Xích Thành Niết Bàn",
-      "lore": "Tào Tẫn Kiên và Hùng Phần Vũ giữ bài sát hạch khắc nghiệt ở Phần Vũ Đường cho kẻ xin đọc mật pháp này. Người thi phải ngồi sát gờ miệng lửa suốt nửa ngày tới khi tro xám phủ kín vai mà không ho một tiếng."
+      "lore": "Trưởng lão Phần Vũ Đường thu hồi bản khắc phiến xỉ từ thạch thất cháy sém sau khi thành đỏ Xích Thành Môn sụp đổ. Đệ tử thúc xích diễm đốt cạn kinh lạc cũ thành tro tàn rồi nhóm lại chân hỏa thuần khiết hơn từ cốt tủy.",
+      "provenance": "Tàn quyển thất truyền · Xích Thành Môn"
     },
     "reeling-thread-breath": {
       "name": "Trừu Ti Tức",
@@ -745,7 +790,8 @@
     },
     "roosting-branch-canon": {
       "name": "Thê Chi Kinh",
-      "lore": "Người luyện chim của Bách Vũ Các quan sát cách chim ưng thu cánh đậu trên cành mục mà không làm gãy nhánh, rồi dựng thành bộ kinh truyền khắp các trạm chim đưa thư năm 1110."
+      "lore": "Ngự cầm công kinh của Bách Vũ Các trên Thê Ngô Lĩnh, kết tinh từ các trưởng lão giao cảm cùng linh hạc và hỏa điểu. Mộc khí nhẹ nhàng đậu nơi thượng tiêu, giúp thân pháp mau lẹ và tiếng huýt gọi thú thêm linh nghiệm.",
+      "provenance": "Trấn phái công pháp · Bách Vũ Các"
     },
     "rotting-canopy-canon": {
       "name": "Hủ Quan Điển",
@@ -757,7 +803,8 @@
     },
     "sand-holding-sabre-canon": {
       "name": "Trấn Sa Đao Kinh",
-      "lore": "Trấn Sa Đường lập năm 1125 sau nhiều vụ thương đoàn bị phục kích giữa sa mạc, lấy bộ đao kinh này làm gốc hộ tiêu. Trang cuối vẫn chép tên ba đội trưởng đầu tiên bỏ mạng khi giữ xe hàng."
+      "lore": "Đao kinh trấn ải của Trấn Sa Đường, thao luyện dọc tường muối đầy gió cát Cô Yên Mạc. Thổ kim linh khí ghìm tấn vững như đá sa mạc, còn những đường đao rộng quét bạt cát bụi lẫn kẻ xâm lấn.",
+      "provenance": "Trấn phái công pháp · Trấn Sa Đường"
     },
     "sand-wall-primer": {
       "name": "Sa Tường Quyết",
@@ -777,7 +824,8 @@
     },
     "sealed-cold-sutra": {
       "name": "Phong Hàn Kinh",
-      "lore": "Từ năm 1020, am chủ Lê Hoa Am giữ bản kinh này ngay bên cạnh dấu niêm động cổ của Hoắc Hàn Quang. Đệ tử chỉ được đọc từng thiên sau ba năm canh giữ đường băng phía bắc không một lần rời vị trí."
+      "lore": "Niêm trong ống đồng dưới đá huyền vũ vùi Hồ Thiên Phái năm 425, một tàn quyển về sau được ni sư Lê Hoa Am thu giữ. Đường vận khí khóa chặt hàn sương phương bắc dọc sống lưng để ngay cả địa hỏa phun trào cũng khó làm tan đạo tâm.",
+      "provenance": "Tàn quyển thất truyền · Hồ Thiên Phái"
     },
     "second-spring-needle-art": {
       "name": "Hồi Xuân Châm Pháp",
@@ -801,7 +849,8 @@
     },
     "shang-mountain-lingzhi-canon": {
       "name": "Thương Sơn Chi Kinh",
-      "lore": "Kho kinh Thải Chi Cốc chỉ mở bộ này cho kẻ phân biệt được ba cây linh chi cùng tuổi chỉ qua mùi đất bám gốc rễ mà không cần bẻ lát xem vân."
+      "lore": "Gia truyền dược kinh của họ Nghiêm ở Thải Chi Cốc, lưu truyền qua gùi hái thuốc và gác phơi gỗ bách. Công pháp hòa mộc thổ linh khí để cảm nhận rễ linh thảo dưới rêu sâu và giữ trọn dược tính mỗi cọng cỏ.",
+      "provenance": "Trấn phái công pháp · Thải Chi Cốc"
     },
     "shao-remnant-score": {
       "name": "Thiều Âm Tàn Phổ",
@@ -809,11 +858,13 @@
     },
     "singing-luan-bell-canon": {
       "name": "Minh Loan Chung Kinh",
-      "lore": "Năm 1188, khi Minh Loan Các dời lò đúc lên đỉnh Tằng Loan Phong, các thợ cả phải chép lại toàn bộ âm luật trong kinh vì gió cao nguyên làm đổi cao độ hồi âm của chuông đồng."
+      "lore": "Chung luật tâm kinh của Minh Loan Các bên Thu Thủy Loan, kết tinh từ bí thuật đúc chuông đồng cổ. Kim khí thanh vang ngân dọc kinh mạch vai cổ, phá rối chú ngữ địch thủ và giữ vững tâm thần đồng đạo.",
+      "provenance": "Trấn phái công pháp · Minh Loan Các"
     },
     "sitting-cloud-canon": {
       "name": "Tọa Khán Vân Khởi Kinh",
-      "lore": "Tống Tọa Vân tự tay chép bản sạch khi lập Vân Khởi Quán năm 540 và cất sau bàn thờ tổ đạo quán. Đệ tử phải giữ phiên trông mưa trên đỉnh núi đủ ba mùa đông mới được phát giấy chép cuộn thứ hai."
+      "lore": "Tĩnh tu đạo kinh của Vân Khởi Quán trên đỉnh Thanh Loan Lĩnh, truyền cho đạo sĩ sớm tối ngắm mây đùn khe núi. Không thiên lệch ngũ hành, công pháp đưa hơi thở vào cảnh giới tĩnh lặng tự nhiên để linh khí tự tụ về thân.",
+      "provenance": "Trấn phái công pháp · Vân Khởi Quán"
     },
     "sixty-year-flower": {
       "name": "Lục Thập Niên Hoa",
@@ -825,7 +876,8 @@
     },
     "snow-hearth-primer": {
       "name": "Tuyết Táo Quyết",
-      "lore": "Đệ tử Hồng Lô Cốc mang bản giấy dày này ra cửa hang đầy gió tuyết để luyện giữ hơi ấm. Hễ hơi thở phả ra không còn hóa khói trắng trong năm nhịp là vượt qua bài thử."
+      "lore": "Công quyết lò rèn trứ danh của Hồng Lô Cốc trên vách núi lửa Tuyết Hỏa Giác, nơi băng tuyết treo ngay trên miệng dung nham. Luân chuyển hỏa khí địa lô với hàn thủy tuyết tan giúp kinh mạch không bị cháy sém khi luyện bảo dài ngày.",
+      "provenance": "Trấn phái công pháp · Hồng Lô Cốc"
     },
     "snow-plum-sword": {
       "name": "Tuyết Mai Kiếm Quyết",
@@ -833,7 +885,8 @@
     },
     "southern-shore-cloud-canon": {
       "name": "Nam Phố Vân Kinh",
-      "lore": "Sau biến cố năm 1060 cướp mất nửa bài chiều của Nam Phố Đường và vụ lá phù năm 1097 làm thợ chép ngủ mê ba ngày, trưởng đường liền cắt bỏ hai chương cuối khỏi bản truyền phổ thông."
+      "lore": "Văn tu công kinh bên bến Nam Phố ở Ngư Ca Xuyên, được bao đời điển tịch sao chép bằng mực dâu. Mộc khí ôn hòa lan tỏa như mực thấm giấy Tuyên, nuôi dưỡng trận thế dài hơi và những đòn phản kích trầm ổn.",
+      "provenance": "Trấn phái công pháp · Nam Phố Đường"
     },
     "spring-flood-raft-art": {
       "name": "Xuân Lũ Phiệt Pháp",
@@ -853,7 +906,8 @@
     },
     "star-quench-canon": {
       "name": "Thối Tinh Kinh",
-      "lore": "Thối Tinh Môn đục bản gốc lên phiến sắt thiên thạch mỏng từ năm 330. Trước mỗi lần rập mực, thợ rèn phải hơ nóng tấm sắt cho vảy bụi rơi hết để nét chữ in ra sắc gọn."
+      "lore": "Công kinh rèn khí của Thối Tinh Môn, tụng theo nhịp búa tại lò tinh thiết Ngọc Hành Sơn. Khẩu quyết tôi lạnh kim khí đang nung đỏ theo từng nhịp đột ngột, luyện thành vách kinh mạch rắn đặc như thiên thạch.",
+      "provenance": "Trấn phái công pháp · Thối Tinh Môn"
     },
     "startled-goose-step": {
       "name": "Kinh Hồng Bộ",
@@ -865,7 +919,8 @@
     },
     "still-water-mirror-canon": {
       "name": "Chỉ Thủy Giám Kinh",
-      "lore": "Hàm Nguyệt Trang khóa bản gương bạc khắc ngược duy nhất trong kho kín của trang viện. Mỗi thế hệ chỉ một trưởng lão quan tinh được ký tờ ước mùa thu để mượn gương ra soi bên mặt hồ không gió."
+      "lore": "Nhặt lại từ lầu hải đồ thấm muối ở Bích Không Cảng sau cơn cuồng phong năm 705 nhấn chìm hạm đội Cô Phàm Các. Công pháp lắng linh lực phẳng như mặt vũng lặng sóng, soi rõ phong ba từ xa và mượn lực trả lại kẻ ra tay.",
+      "provenance": "Tàn quyển thất truyền · Cô Phàm Các"
     },
     "stilled-hour-sutra": {
       "name": "Đình Thời Kinh",
@@ -885,7 +940,8 @@
     },
     "sunset-cloud-canon": {
       "name": "Lạc Hà Chân Kinh",
-      "lore": "Nhan Cô Vụ định bản gốc năm 290, rồi năm 805 sau Chiết Kích Nguyên tự tay xóa bỏ đoạn thứ chín cùng nhịp hát thuyền cũ. Tới năm 1200, nội viện Lạc Hà Tông vẫn tự hạ giọng mỗi khi thỉnh kinh ra điện chính."
+      "lore": "Trấn phái tâm kinh của Lạc Hà Tông, được tu chỉnh sau khi tông môn rời Cô Vụ Đảo tiến vào nội lục. Công quyết hòa hậu thổ trầm ổn với mộc khí chiều tà, xuất chiêu nặng như sơn lĩnh mà thu thế nhẹ tựa ráng mây.",
+      "provenance": "Trấn phái công pháp · Lạc Hà Tông"
     },
     "sweet-spring-wine-rite": {
       "name": "Lễ Tửu Quyết",
@@ -901,7 +957,8 @@
     },
     "ten-thousand-ravines-zither-canon": {
       "name": "Vạn Hác Cầm Kinh",
-      "lore": "Vạn Hác Viện đặt bản gốc khắc trên bảy tấm gỗ đồng mộc trong sảnh cầm từ năm 620. Đệ tử nội viện chỉ được đọc chương tiếp theo sau khi tự tay sửa xong một cây cổ cầm nứt mặt."
+      "lore": "Cầm kinh trứ danh của Vạn Hác Viện, soạn nên nơi vạn khe núi vọng lại từng tiếng tơ đồng. Không câu nệ ngũ hành, công pháp điều chỉnh hơi thở và gân cốt cho đến khi toàn thân vang ngân như gỗ ngô đồng.",
+      "provenance": "Trấn phái công pháp · Vạn Hác Viện"
     },
     "thanh-nang-balm-canon": {
       "name": "Thanh Nang Dưỡng Sinh Kinh",
@@ -977,7 +1034,8 @@
     },
     "true-gold-canon": {
       "name": "Chân Kim Kinh",
-      "lore": "Chân Kim Các không đóng bìa vải cho bộ kinh chính mà kẹp giữa hai tấm đồng mỏng đã thử tuổi vàng, vừa chống ẩm kho quặng vừa làm thước đo tiêu chuẩn khi kiểm hàng."
+      "lore": "Gia truyền kim kinh của hai họ Tưởng – Ôn tại Chân Kim Các trên Ngọc Hành Sơn. Chín vòng thổ nạp theo lửa lò gạn sạch tạp chất khỏi kim khí, luyện pháp bảo và hộ thuẫn tỏa ánh chân kim thuần khiết.",
+      "provenance": "Trấn phái công pháp · Chân Kim Các"
     },
     "twin-span-pillar-method": {
       "name": "Song Kiều Trụ Pháp",
@@ -993,7 +1051,8 @@
     },
     "unbroken-thread-canon": {
       "name": "Bất Đoạn Ti Kinh",
-      "lore": "Xưởng dệt Chức Hà Các thử người xin học bộ kinh này bằng một suốt tơ lửa nối dở. Kéo liền một mạch trăm thước không đứt sợi mới được mở khóa tủ kinh."
+      "lore": "Chức cẩm công kinh của Chức Hà Các tại Đan Huyệt Châu, do các nữ tu nhuộm linh ti trong vạc ráng chiều sáng tạo. Mộc kim linh khí kéo sợi liền mạch không đứt đoạn, vừa dệt pháp y vừa trói địch trong tơ sáng.",
+      "provenance": "Trấn phái công pháp · Chức Hà Các"
     },
     "undertow-litany": {
       "name": "Hạ Lưu Kệ",
@@ -1037,7 +1096,8 @@
     },
     "washing-waves-canon": {
       "name": "Lãng Đào Kinh",
-      "lore": "Lãng Đào Môn thành lập năm 790 từ giới thủy thủ sông lớn, gom hết kinh nghiệm đọc luồng xoáy và ghềnh đá của ba đời hoa tiêu vào mười hai chương sách bọc da cá nhám."
+      "lore": "Công kinh vượt ghềnh của Lãng Đào Môn tại Cửu Khúc Xuyên, nơi chín khúc thác mài nhẵn đá hoa cương. Tu sĩ thúc thủy mộc linh khí cuộn thành từng đợt sóng gối đầu, bào mòn hộ thuẫn cứng nhắc cho tới khi vỡ vụn.",
+      "provenance": "Trấn phái công pháp · Lãng Đào Môn"
     },
     "water-clock-breath": {
       "name": "Lậu Khắc Thổ Nạp Pháp",
@@ -1065,7 +1125,8 @@
     },
     "wild-geese-formation-canon": {
       "name": "Nhạn Trận Kinh",
-      "lore": "Thạch Liệt Hàng viết bản thảo đầu tiên năm 806 từ đội hình bốn mươi người lùi khỏi Chiết Kích Nguyên qua mảnh vải ướt. Mép giấy vẫn dặn kỹ không vị trí nào trong hàng được phép bỏ trống."
+      "lore": "Trận kinh sa trường của Nhạn Trận Môn trên Trường Thiên Nguyên, phỏng theo đàn nhạn đổi cánh chữ nhân ngược gió. Công pháp nối thông thần thức với trận kỳ, khiến từng trận nhãn rời rạc xoay chuyển ăn ý như một đàn chim.",
+      "provenance": "Trấn phái công pháp · Nhạn Trận Môn"
     },
     "winter-toll-canon": {
       "name": "Đông Toán Kinh",

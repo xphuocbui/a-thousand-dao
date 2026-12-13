@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "locale": "vi",
+  "domain": "economy",
+  "records": {
+    "black_market.da_vu_hac_thi": {
+      "name": "Dạ Vũ Hắc Thị",
+      "lore": "Mở dưới mật ấn của Thính Vũ Lâu dọc bến nước ao thu tại Thu Trì Thành từ năm 1000, khu hắc thị khét tiếng này chỉ họp sau khi trời tối và duy nhất những đêm mưa gõ lên mái giấy dầu hai lớp Trúc Chỉ. Khách đeo mặt nạ từ khắp Thiên Nguyên lặng lẽ trao đổi ma đan cấm, độc dược Hồng Đậu Trang, ngọc mộ Thu Phần Các và bí tịch vô danh, còn chủ quán trọ giữ lệ năm 908 không bao giờ hỏi họ tên.",
+      "opening": "Chỉ mở sau khi trời tối và khi mưa rơi trên mái hiên giấy dầu Thu Trì Thành."
+    },
+    "black_market.da_boi_hac_thi": {
+      "name": "Dạ Bôi Hắc Thị",
+      "lore": "Ẩn sau những kho muối và bãi lạc đà của Trường Vân Thành dưới quyền quản hạt ven biển của Băng Tâm Các, người môi giới thuộc Dạ Quang Môn đặt một chiếc chén đá phát sáng cạnh đèn lồng che màn mỗi khi có hàng cấm từ đường sa mạc cập bến. Từ năm 1194, đao khách và thương thuyền lậu trao đổi linh khoáng Cô Yên Mạc không khai báo, di vật phế tích và độc dược sa mạc ngay dưới mắt tuần cảng Băng Tâm làm ngơ.",
+      "opening": "Ra hiệu bằng chén đá dạ quang đặt cạnh đèn lồng che màn trong dãy kho muối."
+    },
+    "black_market.vu_dang_hac_thi": {
+      "name": "Vụ Đăng Hắc Thị",
+      "lore": "Nhóm họp dọc bãi sông cầu xích Phù Kiều Trấn mỗi khi trận sư môi giới của Vụ Ẩn Môn treo đèn sương trắng lúc hoàng hôn dưới địa phận mũi biển của Thúy Vi Tông, nối tiếp lệ cũ của tổ sư Hàm Thủ Lộ che giấu khách lạ chẳng hỏi duyên do. Giữa mưa gió vùng Tuyết Hỏa Giác, đám buôn lậu khoáng thạch, chủ nợ ngầm và luyện bảo sư phản tông trao đổi hỏa ngọc núi lửa chưa đóng ấn, lệnh bài giả và mật phổ trước khi xích cầu kéo lên lúc bình minh.",
+      "opening": "Họp từ chập tối khi đèn sương trắng treo trên bãi cầu xích cho tới lúc bình minh."
+    },
+    "grand_auction.signature_house": {
+      "name": "Thiên Bảo Trai",
+      "steward_note": "Do Trai Chủ Phan Vật Hoa chủ trì; khách đấu giá rung chuông bạc sau rèm lụa để đối thủ không rõ ai đã thu về bảo kiếm, đan đỉnh hay linh thú."
+    },
+    "grand_auction.50": {
+      "name": "Vật Hoa Mật Liêm Đấu Giá Hội",
+      "theme": "Phiên đấu giá rèm lụa trứ danh với pháp bảo xích kim, nhẫn trữ vật cao giai và kỳ trân phương bắc.",
+      "lore": "Mở ngay cạnh xưởng luyện bảo của Thiên Bảo Trai, mọi giao dịch trúng giá đều cân định trên cân công Vật Hoa Thị theo luật Lạc Hà từ sau vụ sụp đổ của Kim Cốc năm 1003."
+    },
+    "grand_auction.52": {
+      "name": "Thiên Quyền Công Bình Đấu Giá Hội",
+      "theme": "Phiên đấu giá kiểm cân đầu xuân chuyên trận đồ, khế ước tinh khoáng và bản vẽ luyện bảo chuẩn Bắc Thần.",
+      "lore": "Khai mạc ngay sau lễ rước quả cân đồng mẫu từ mật khố Thiên Xu Tông mỗi mùa xuân, quy tụ trận sư và thương đoàn khoáng thạch từ cả bảy đại tông."
+    },
+    "grand_auction.45": {
+      "name": "Lam Yên Linh Dược Đấu Giá Hội",
+      "theme": "Phiên đấu giá sương sớm chuyên linh thảo lâu năm, dư đan Thúy Vi và bình ngọc trữ dược.",
+      "lore": "Người đấu giá lần theo tiếng chuông đồng dưới mái hiên leo bậc đá phủ sương của Lam Yên Thị; các đan sư lão luyện truyền rằng những lô dư đan quý nhất chỉ xuất hiện khi sương nuốt trọn bậc thứ mười."
+    },
+    "grand_auction.46": {
+      "name": "Tùng Đào Trân Mộc Đấu Giá Hội",
+      "theme": "Phiên đấu giá vòng gỗ phương bắc chuyên pháp trượng thiết mộc, phục linh cổ thụ và đạo phổ Mộc Thủy.",
+      "lore": "Tuần lộ tăng gấp đôi đèn canh quanh vòng chợ gỗ Tùng Hạ Thị khi thương đoàn rừng sâu đưa về lõi nhựa thông nghìn năm cùng bút phù lông hạc."
+    },
+    "grand_auction.47": {
+      "name": "Đào Sa Kim Thạch Đấu Giá Hội",
+      "theme": "Phiên đấu giá cửa sông chuyên sa kim linh khoáng, kim loại biển bắc và linh chi Thải Chi Cốc.",
+      "lore": "Mọi phẩm vật đều thử tuổi trên cân đồng sắc bén của Đào Sa Thị dưới lệnh giữ trị an của Tùng Đào, còn lính bến vẫn lặng lẽ nhìn lòng bàn tay khách lạ từ sau vụ tập kích năm 1173."
+    },
+    "grand_auction.48": {
+      "name": "Hàn Sương Băng Kiếm Đấu Giá Hội",
+      "theme": "Phiên đấu giá thương đoàn mùa đông chuyên phôi kiếm tôi băng, da băng thú và hàn ngọc thượng phẩm.",
+      "lore": "Trước khi tuyết phủ kín đèo nam, thương nhân sa mạc và thợ săn bờ băng nâng chén tiễn biệt tại Tống Khách Thị để tranh mua thỏi hàn thiết từ Mạch Băng Phách."
+    },
+    "grand_auction.49": {
+      "name": "Cô Vụ Hải Trân Đấu Giá Hội",
+      "theme": "Phiên đấu giá trên bến thuyền đèn hoa chuyên linh châu biển sâu, dây thuốc hải đảo và chuông hộ thuyền.",
+      "lore": "Nối liền bốn mươi thân thuyền nổi bên cột buồm Khách Sảnh, phiên đấu giá trên sóng này dời bến theo thủy triều và nhận cả linh thạch lẫn lệnh bài phà Bình Thủy."
+    },
+    "grand_auction.51": {
+      "name": "Hạc Đinh Phù Đan Đấu Giá Hội",
+      "theme": "Phiên đấu giá cồn sông mùa thu hội tụ phù lục chu sa, Phù Bảo của Nam Phố Đường cùng đan dược Lạc Hà.",
+      "lore": "Tổ chức ngay sau hội thi vẽ phù mùa thu trứ danh tại Hạc Đinh Thị, nơi đàn hạc sông đậu bên mái rạp luôn được coi là điềm báo một mùa đấu giá được giá kỷ lục."
+    },
+    "grand_auction.53": {
+      "name": "Thiều Âm Cầm Khí Đấu Giá Hội",
+      "theme": "Phiên đấu giá núi nam chuyên sáo trúc hun than thơm, chiến cổ sơn mài và pháp bảo luyện bằng chu sa.",
+      "lore": "Các âm tu và sứ giả phương nam kiểm tra kỹ từng ống sáo, chiếc khánh dưới lệ xét sư thừa nghiêm ngặt, vẫn dè chừng khúc nhạc vô danh từng làm bặt tiếng chim núi năm 1195."
+    },
+    "grand_auction.54": {
+      "name": "Hạnh Hoa Kỳ Trùng Đan Dược Đấu Giá Hội",
+      "theme": "Phiên đấu giá khu y quán trung lập chuyên dược thảo rừng mưa, trùng đàn linh trùng và giải độc linh đan.",
+      "lore": "Được che chở bởi ước định y quán tưởng nhớ danh y Giả Hồi Xuân, ngay cả chấp pháp Thính Vũ cũng hạ mũ trùm khi tu sĩ chính ma cùng đấu giá linh trùng và giải độc đan."
+    }
+  }
+}

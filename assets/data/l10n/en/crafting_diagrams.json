@@ -4,154 +4,204 @@
   "domain": "crafting_diagrams",
   "records": {
     "truong_xa": {
-      "name": "Long Serpent Line"
+      "name": "Long Serpent Line",
+      "origin": "Common Road Tradition · Border-Pass Drill Scroll"
     },
     "luong_nghi": {
-      "name": "Two Poles"
+      "name": "Two Poles",
+      "origin": "Tùng Đào Cung · Outer-Court Twin-Pole Slate"
     },
     "tam_tai": {
-      "name": "Three Talents"
+      "name": "Three Talents",
+      "origin": "Thiên Xu Tông · Tri-Vein Stone Courtyard Primer"
     },
     "quy_giap": {
-      "name": "Turtle Shell"
+      "name": "Turtle Shell",
+      "origin": "Nhạn Trận Môn & Vọng Triều Đường · Shield-Wall Shell-Plate Manual"
     },
     "tu_tuong": {
-      "name": "Four Symbols"
+      "name": "Four Symbols",
+      "origin": "Thiên Xu Tông · Tuyền Cơ Đài Four-Quarter Diagram"
     },
     "ngu_hanh": {
-      "name": "Five Phases"
+      "name": "Five Phases",
+      "origin": "Thiên Xu Tông · Bắc Thần Điện Five-Phase Matrix"
     },
     "nhat_nguyet": {
-      "name": "Sun and Moons"
+      "name": "Sun and Moons",
+      "origin": "Lạc Hà Tông & Tùng Đào Cung · Dawn-Tide Twin-Orb Scroll"
     },
     "boi_thuy": {
-      "name": "Back to the River"
+      "name": "Back to the River",
+      "origin": "Lãng Đào Môn · River-Ford Last-Stand Folio"
     },
     "me_hon": {
-      "name": "Soul Maze"
+      "name": "Soul Maze",
+      "origin": "Dạ Quang Môn · Night-Lantern Labyrinth Inkplate"
     },
     "song_long": {
-      "name": "Twin Dragons and the Pearl"
+      "name": "Twin Dragons and the Pearl",
+      "origin": "Tùng Đào Cung · Thạch Thượng Tuyền Twin-Coil Chart"
     },
     "that_tinh": {
-      "name": "Seven Stars of the Northern Dipper"
+      "name": "Seven Stars of the Northern Dipper",
+      "origin": "Thối Tinh Môn & Họa Tinh Đường · Dipper-Sword Star Plate"
     },
     "bat_quai": {
-      "name": "Eight Trigrams"
+      "name": "Eight Trigrams",
+      "origin": "Thiên Xu Tông · Elder Hall Eight-Trigram Compass"
     },
     "ba_hoa": {
-      "name": "Three Flowers at the Crown"
+      "name": "Three Flowers at the Crown",
+      "origin": "Vân Khởi Quán · Mountain-Abbey Three-Flower Primer"
     },
     "phong_hoa_luan": {
-      "name": "Wind and Fire Wheels"
+      "name": "Wind and Fire Wheels",
+      "origin": "Cô Yên Mạc Wayfarers · Twin-Wheel Caravan Manual"
     },
     "thanh_phong_kiem": {
-      "name": "Clear Breeze Sword"
+      "name": "Clear Breeze Sword",
+      "origin": "Phất Y Cốc & Tầm Kiếm Đường · Outer Blade-Line Chart"
     },
     "hoi_xuan": {
-      "name": "Spring Return"
+      "name": "Spring Return",
+      "origin": "Thúy Vi Tông · Hoành Thúy Đình Apothecary Scroll"
     },
     "loi_dinh": {
-      "name": "Thunderclap"
+      "name": "Thunderclap",
+      "origin": "Thính Vũ Lâu · Văn Lôi Đài Outer Storm-Strike Plate"
     },
     "tho_bich": {
-      "name": "Earth Wall"
+      "name": "Earth Wall",
+      "origin": "Phần Vũ Đường · Volcanic-Vent Rampart Blueprint"
     },
     "tu_mon": {
-      "name": "Four Gates"
+      "name": "Four Gates",
+      "origin": "Củng Tinh Quán & Thiên Xu Tông · Four-Gate Watch Chart"
     },
     "thuy_liem": {
-      "name": "Water Curtain"
+      "name": "Water Curtain",
+      "origin": "Bình Thủy Môn & Tùng Đào Cung · Falling-Veil Water Chart"
     },
     "hoa_long_quyen": {
-      "name": "Fire Dragon Coil"
+      "name": "Fire Dragon Coil",
+      "origin": "Hồng Lô Cốc · Flame-Kiln Coiling-Dragon Rubbing"
     },
     "bang_phong": {
-      "name": "Ice Seal"
+      "name": "Ice Seal",
+      "origin": "Băng Tâm Các · Tố Tâm Động Frost-Jade Matrix"
     },
     "khon_tien_vong": {
-      "name": "Immortal-Binding Net"
+      "name": "Immortal-Binding Net",
+      "origin": "Thính Vũ Lâu · Rain-Vault Snare-Knot Diagram"
     },
     "hac_sat": {
-      "name": "Black Fiend Wind"
+      "name": "Black Fiend Wind",
+      "origin": "Hồng Đậu Trang & Dạ Quang Môn · Black-Gale Venom Scroll"
     },
     "kim_chung": {
-      "name": "Golden Bell Cover"
+      "name": "Golden Bell Cover",
+      "origin": "Tuần Tùng Đường & Minh Loan Các · Bronze-Bell Temper Chart"
     },
     "lien_hoa": {
-      "name": "Lotus Throne"
+      "name": "Lotus Throne",
+      "origin": "Lê Hoa Am & Thúy Vi Tông · Four-Petal Sanctuary Scroll"
     },
     "cam_am": {
-      "name": "Seven-String Zither"
+      "name": "Seven-String Zither",
+      "origin": "Minh Loan Các · Fallen Cửu Thiều Cung Seven-String Sound Score"
     },
     "pha_quan": {
-      "name": "Army-Breaker Wedge"
+      "name": "Army-Breaker Wedge",
+      "origin": "Chân Kim Các & Xuyên Lâm Môn · Fallen Phá Quân Môn Spear-Wedge"
     },
     "nguyet_anh": {
-      "name": "Moon Shadow"
+      "name": "Moon Shadow",
+      "origin": "Vụ Ẩn Môn & Hàm Nguyệt Trang · Crescent Ambush Sketch"
     },
     "van_kiem": {
-      "name": "Myriad Swords Return"
+      "name": "Myriad Swords Return",
+      "origin": "Băng Tâm Các & Thính Vũ Lâu · Core Blade-Convergence Plate"
     },
     "cuu_cung": {
-      "name": "Nine Palaces"
+      "name": "Nine Palaces",
+      "origin": "Thiên Xu Tông & Thiên Bảo Trai · Nine-Square Vault Grid"
     },
     "thien_la": {
-      "name": "Heaven's Net, Earth's Snare"
+      "name": "Heaven's Net, Earth's Snare",
+      "origin": "Thính Vũ Lâu · Night-Rain Edict Capture Matrix"
     },
     "huyet_hai": {
-      "name": "Sea of Blood"
+      "name": "Sea of Blood",
+      "origin": "Hồng Đậu Trang · Seized Blood-Path Elder Forbidden Folio"
     },
     "tinh_ha": {
-      "name": "River of Stars"
+      "name": "River of Stars",
+      "origin": "Củng Tinh Quán & Tùng Đào Cung · Armillary Star-River Chart"
     },
     "phong_loi": {
-      "name": "Wind and Thunder"
+      "name": "Wind and Thunder",
+      "origin": "Lạc Hà Tông & Vân Khởi Quán · Fallen Khải Lôi Môn Storm-Ridge Chart"
     },
     "kim_cuong": {
-      "name": "Vajra Demon-Subduing"
+      "name": "Vajra Demon-Subduing",
+      "origin": "Fallen Tuyết Thiền Tự & Khô Mộc Tự Monastic Lineage · Vajra-Prong Canon"
     },
     "bach_quy": {
-      "name": "Night Parade of a Hundred Ghosts"
+      "name": "Night Parade of a Hundred Ghosts",
+      "origin": "Thu Phần Các · Cửu U Lantern-Procession Codex"
     },
     "doc_long": {
-      "name": "Poison Dragon Drill"
+      "name": "Poison Dragon Drill",
+      "origin": "Hồng Đậu Trang · Marsh-Venom Spiral-Drill Scroll"
     },
     "con_bang": {
-      "name": "Kun Becomes Peng"
+      "name": "Kun Becomes Peng",
+      "origin": "Fallen Cô Phàm Các Sea-Cliff Carvings · Côn Bằng Stele"
     },
     "luc_hop": {
-      "name": "Six Harmonies"
+      "name": "Six Harmonies",
+      "origin": "Thiên Xu Tông · Xu Trụ Phong Six-Harmony Hexagram"
     },
     "thap_phuong": {
-      "name": "Ten Directions Annihilation"
+      "name": "Ten Directions Annihilation",
+      "origin": "Thính Vũ Lâu · Elder Vault Ten-Ray Annihilation Plate"
     },
     "thai_cuc_vo_cuc": {
-      "name": "Taiji Returns to Wuji"
+      "name": "Taiji Returns to Wuji",
+      "origin": "Fallen Không Sơn Viện Cliff Stele · Nameless Ancient Master"
     },
     "van_thu": {
-      "name": "Myriad Beasts Pay Homage"
+      "name": "Myriad Beasts Pay Homage",
+      "origin": "Phượng Minh Cung · Bích Ngô Đình Beast-Homage Canon"
     },
     "ky_mon": {
-      "name": "Strange Gates Hidden Stems"
+      "name": "Strange Gates Hidden Stems",
+      "origin": "Thiên Xu Tông · Thiết Mã Cảnh Hidden-Stem Compass"
     },
     "lo_luyen": {
-      "name": "Furnace of Heaven and Earth"
+      "name": "Furnace of Heaven and Earth",
+      "origin": "Thúy Vi Tông · Đào Nguyên Cảnh Tri-Leg Cauldron Array"
     },
     "chu_thien": {
-      "name": "Great Celestial Star Wheel"
+      "name": "Great Celestial Star Wheel",
+      "origin": "Thiên Xu Tông · Founder's Hall Great Star-Wheel Canon"
     },
     "tu_thien_kiem": {
-      "name": "Four Heavenly Swords"
+      "name": "Four Heavenly Swords",
+      "origin": "Thính Vũ Lâu & Băng Tâm Các · Sect-Head Four-Gate Sword Canon"
     },
     "hon_don": {
-      "name": "Primordial Chaos"
+      "name": "Primordial Chaos",
+      "origin": "Vạn Cốt Trủng & Cố Lũy Pre-Compact Ruins · Fractured Chaos Slate"
     },
     "luan_hoi": {
-      "name": "Wheel of Rebirth"
+      "name": "Wheel of Rebirth",
+      "origin": "Six-Path Wanderer's Oral Lineage · Dục Nhật Đảo Tide-Tablet"
     },
     "van_tuong": {
-      "name": "Myriad Phenomena Return to One"
+      "name": "Myriad Phenomena Return to One",
+      "origin": "Fallen Cửu Thiều Cung Founder's Final Manuscript · Unsealed Folio"
     }
   }
 }

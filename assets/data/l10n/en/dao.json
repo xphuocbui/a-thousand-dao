@@ -7,1807 +7,2108 @@
       "name": "Âm Dương Đạo",
       "title": "Lưỡng Nghi",
       "gloss": "Yin and Yang — the Two Forms",
-      "summary": "Balanced Cold/Chaos and Fire/Light strikes, day-night rhythm, and paired Burn-Ice stacks."
+      "summary": "Balanced Cold/Chaos and Fire/Light strikes, day-night rhythm, and paired Burn-Ice stacks.",
+      "dao_quote": "“Where extreme cold turns, a spark is born. Hold both halves, and the wheel never stalls.”"
     },
     "bang": {
       "name": "Băng Đạo",
       "title": "Băng Tâm",
       "gloss": "Ice — Ice Heart",
-      "summary": "Cost-locking Ice debuff stacks, layered Glacier ward shields, Frozen Clock timer delays, and Cold shatter bursts."
+      "summary": "Cost-locking Ice debuff stacks, layered Glacier ward shields, Frozen Clock timer delays, and Cold shatter bursts.",
+      "dao_quote": "“When the heart freezes clearer than winter jade, no fever of the mortal world can crack its edge.”"
     },
     "cam": {
       "name": "Cầm Đạo",
       "title": "Thiên Lại",
       "gloss": "Music — the Pipes of Heaven",
-      "summary": "Resonance streaks, Force-and-Soul zither cadence, War Drum companion tempo, calming flutes, and timed Silence."
+      "summary": "Resonance streaks, Force-and-Soul zither cadence, War Drum companion tempo, calming flutes, and timed Silence.",
+      "dao_quote": "“Seven strings answer the wind across ten thousand ravines: one note calms a crowd, the next snaps blades.”"
     },
     "can_khon": {
       "name": "Càn Khôn Đạo",
       "title": "Tụ Lý Càn Khôn",
       "gloss": "Space — Heaven and Earth in a Sleeve",
-      "summary": "Spatial blinks, Force rifts that crack wards, sleeve storage, earth-folding travel, and sealed duels."
+      "summary": "Spatial blinks, Force rifts that crack wards, sleeve storage, earth-folding travel, and sealed duels.",
+      "dao_quote": "“Fold ten thousand leagues beneath a single heel, and tuck mountain, river, and sky inside one wide sleeve.”"
     },
     "dan": {
       "name": "Đan Đạo",
       "title": "Cửu Chuyển",
       "gloss": "Alchemy — the Nine Turnings",
-      "summary": "Combat pill belts, thriving spirit fields, thrown Cold/Poison/Fire pills, spirit cuisine, and cleansing medicine."
+      "summary": "Combat pill belts, thriving spirit fields, thrown Cold/Poison/Fire pills, spirit cuisine, and cleansing medicine.",
+      "dao_quote": "“Nine turnings of fire strip herb and mineral of mortal dross, coaxing immortality from a pinch of ash.”"
     },
     "hoa": {
       "name": "Hỏa Đạo",
       "title": "Phần Thiên",
       "gloss": "Fire — Burning Heaven",
-      "summary": "Unbounded Burn stacks, Lava conversion, Pill Fire alchemy, Ash bursts, and Phoenix rebirth."
+      "summary": "Unbounded Burn stacks, Lava conversion, Pill Fire alchemy, Ash bursts, and Phoenix rebirth.",
+      "dao_quote": "“A single spark dares the dry sky. Once kindled, true flame asks no permission to burn.”"
     },
     "hoa_paint": {
       "name": "Họa Đạo",
       "title": "Thi Họa",
       "gloss": "Painting — Poetry and Painting",
-      "summary": "Ink-painted companions, unrolled landscape grounds, stat-copying portraits, cyclic brushstroke combos, and living scrolls."
+      "summary": "Ink-painted companions, unrolled landscape grounds, stat-copying portraits, cyclic brushstroke combos, and living scrolls.",
+      "dao_quote": "“Three strokes of ink raise peaks and rivers: when intent fills the brush, painted cranes take flight.”"
     },
     "hon": {
       "name": "Hồn Đạo",
       "title": "Nguyên Thần",
       "gloss": "Soul — the Primordial Spirit",
-      "summary": "Thần thức supremacy, soul-strike sniping, soul reflection wards, spirit servants, and puppetry."
+      "summary": "Thần thức supremacy, soul-strike sniping, soul reflection wards, spirit servants, and puppetry.",
+      "dao_quote": "“Flesh is merely a ferryboat—temper the Primordial Spirit, and you cross storms long after the hull breaks.”"
     },
     "hon_don": {
       "name": "Hỗn Độn Đạo",
       "title": "Hồng Mông",
       "gloss": "Primordial Chaos — the Primal Haze",
-      "summary": "Ward-bypassing Chaos damage, all-element Unformed arts, resistance-shredding Erosion, and merged Chaos stacks."
+      "summary": "Ward-bypassing Chaos damage, all-element Unformed arts, resistance-shredding Erosion, and merged Chaos stacks.",
+      "dao_quote": "“Before heaven split from earth, five elements slept as one haze. Return to that source, and all laws bend.”"
     },
     "kiem": {
       "name": "Kiếm Đạo",
       "title": "Kiếm Tâm Thông Minh",
       "gloss": "The Sword — a Sword Heart, Clear and Bright",
-      "summary": "Precision blades, flying swords, cold steel, edge body, and unmoving sword intent."
+      "summary": "Precision blades, flying swords, cold steel, edge body, and unmoving sword intent.",
+      "dao_quote": "“A clear sword-heart cuts doubt before steel leaves the scabbard.”"
     },
     "kim": {
       "name": "Kim Đạo",
       "title": "Bách Luyện",
       "gloss": "Metal — Hundred Temperings",
-      "summary": "Refined Physical penetration, anvil body shields, forge artifact scaling, and Metal edge stacks."
+      "summary": "Refined Physical penetration, anvil body shields, forge artifact scaling, and Metal edge stacks.",
+      "dao_quote": "“Strike iron a hundred times to shed its dross, until only unyielding edge remains.”"
     },
     "ky_craft": {
       "name": "Kỹ Đạo",
       "title": "Thiên Công",
       "gloss": "Craft — Heaven's Craftsmanship",
-      "summary": "Self-made gear premiums, talisman ink mastery, puppet crafting, fast folding arrays, and spirit stones as fuel."
+      "summary": "Self-made gear premiums, talisman ink mastery, puppet crafting, fast folding arrays, and spirit stones as fuel.",
+      "dao_quote": "“Heaven shapes ore in darkness—the craftsman's hammer finishes what heaven left unformed.”"
     },
     "loi": {
       "name": "Lôi Đạo",
       "title": "Cửu Thiên Lôi",
       "gloss": "Thunder — Thunder of the Nine Heavens",
-      "summary": "Crit-storm Lightning speed, self-carried tribulation bolts, Thunder Body, and purging cleanses."
+      "summary": "Crit-storm Lightning speed, self-carried tribulation bolts, Thunder Body, and purging cleanses.",
+      "dao_quote": "“Heaven speaks rarely, yet when Nine-Heavens Thunder falls, no ward dares pretend it did not hear.”"
     },
     "moc": {
       "name": "Mộc Đạo",
       "title": "Khô Vinh",
       "gloss": "Wood — Wither and Bloom",
-      "summary": "Growing regeneration and Poison stacks, thorny retaliation, forest companions, and Blossom bursts."
+      "summary": "Growing regeneration and Poison stacks, thorny retaliation, forest companions, and Blossom bursts.",
+      "dao_quote": "“Wither in frost, break stone in spring—what bends with life outlasts the cliff it roots in.”"
     },
     "nghich": {
       "name": "Nghịch Đạo",
       "title": "Nghịch Thiên Cải Mệnh",
       "gloss": "Defying Heaven — Defy Heaven, Change Fate",
-      "summary": "Power from fighting behind or upward against higher realms, single-hit caps, and fate rerolls."
+      "summary": "Power from fighting behind or upward against higher realms, single-hit caps, and fate rerolls.",
+      "dao_quote": "“Heaven penned your fate in pale ink—seize the brush, swim upstream, and cross out its decree.”"
     },
     "nhan_qua": {
       "name": "Nhân Quả Đạo",
       "title": "Gieo Nhân Gặt Quả",
       "gloss": "Karma — Sow the Cause, Reap the Fruit",
-      "summary": "Delayed Karma Chaos payouts, front-loaded Borrowed Power loans, Retribution vengeance, fated causes, and Sever cleanses."
+      "summary": "Delayed Karma Chaos payouts, front-loaded Borrowed Power loans, Retribution vengeance, fated causes, and Sever cleanses.",
+      "dao_quote": "“Every debt sown in youth ripens in due season; not even a Nascent Soul (Nguyên Anh) escapes its own harvest.”"
     },
     "tho": {
       "name": "Thổ Đạo",
       "title": "Bất Động Sơn",
       "gloss": "Earth — Unmoving Mountain",
-      "summary": "Gravity health-scaled Force, mountain block, timer-delaying quakes, Dust Wall stacks, and Deep Roots."
+      "summary": "Gravity health-scaled Force, mountain block, timer-delaying quakes, Dust Wall stacks, and Deep Roots.",
+      "dao_quote": "“Let gales roar and rivers shift their beds; the mountain endures by refusing to move.”"
     },
     "thoi": {
       "name": "Thời Đạo",
       "title": "Quang Âm",
       "gloss": "Time — Passing Light",
-      "summary": "Herb ageing, lifespan, art-speed haste, Slowed Time control, and combat Rewind."
+      "summary": "Herb ageing, lifespan, art-speed haste, Slowed Time control, and combat Rewind.",
+      "dao_quote": "“Dynasties crumble and oceans turn to mulberry fields; only he who walks beside passing light outlives the hour.”"
     },
     "thu": {
       "name": "Thú Đạo",
       "title": "Bách Thú",
       "gloss": "Beasts — a Hundred Beasts",
-      "summary": "Companion-carry power caps, home Pack scaling, Beast Body morphs, lifelong Beast Soul bonds, and creature hunting."
+      "summary": "Companion-carry power caps, home Pack scaling, Beast Body morphs, lifelong Beast Soul bonds, and creature hunting.",
+      "dao_quote": "“Speak not to beasts with whips alone—walk beside fang and feather until wild blood answers your call.”"
     },
     "thu_keep": {
       "name": "Thủ Đạo",
       "title": "Thủ Hộ",
       "gloss": "Keeping — the Keeper",
-      "summary": "Mutual-reinforcing Shield Wall wards, sworn Gatekeeper bastions, full-stop Guarded Counters, and Vigil shield refills."
+      "summary": "Mutual-reinforcing Shield Wall wards, sworn Gatekeeper bastions, full-stop Guarded Counters, and Vigil shield refills.",
+      "dao_quote": "“Anyone can swing a blade in anger; it takes a mountain's patience to stand watch until dawn.”"
     },
     "thuy": {
       "name": "Thủy Đạo",
       "title": "Nhược Thủy",
       "gloss": "Water — Like Water",
-      "summary": "Deep linh lực pools, art-chain flows, 12-second tidal waves, monsoon healing, and river travel."
+      "summary": "Deep linh lực pools, art-chain flows, 12-second tidal waves, monsoon healing, and river travel.",
+      "dao_quote": "“Water contests no height, yet wears iron mountains smooth and gathers every valley to itself.”"
     },
     "tieu_dao": {
       "name": "Tiêu Dao Đạo",
       "title": "Tiêu Dao Du",
       "gloss": "Free Wandering — Free and Easy Wandering",
-      "summary": "Sect-free market access, soaring cloud travel, road cơ duyên fortune, carefree heart-demon decay, and unstoppable escape."
+      "summary": "Sect-free market access, soaring cloud travel, road cơ duyên fortune, carefree heart-demon decay, and unstoppable escape.",
+      "dao_quote": "“Own no hall, answer no bell—ride high clouds where rare providence waits along unmarked roads.”"
     },
     "tran_array": {
       "name": "Trận Đạo",
       "title": "Phong Thủy",
       "gloss": "Arrays — Wind and Water",
-      "summary": "Linked dual formations, spirit-vein tapping, Talisman Sleeve barrages, reserved Ward Arrays, and Home Ground fortresses."
+      "summary": "Linked dual formations, spirit-vein tapping, Talisman Sleeve barrages, reserved Ward Arrays, and Home Ground fortresses.",
+      "dao_quote": "“Borrow wind, borrow water, borrow the vein beneath your boots—a master fights with the whole mountain.”"
     },
     "vo_vi": {
       "name": "Vô Vi Đạo",
       "title": "Vô Vi Nhi Trị",
       "gloss": "Non-Action — Rule by Not Acting",
-      "summary": "Stillness stacks from not casting, non-art passive amplification, yielding Force returns, soft dampening, and trigger immunity."
+      "summary": "Stillness stacks from not casting, non-art passive amplification, yielding Force returns, soft dampening, and trigger immunity.",
+      "dao_quote": "“Do nothing against the current, and nothing beneath heaven remains undone.”"
     },
     "am": {
       "name": "Ám Đạo",
       "title": "Dạ Hành",
       "gloss": "Darkness — Night Walker",
-      "summary": "First-strike assassination crits, blinding Chaos darkness, escalating deep-night power, and shade-step ambushes."
+      "summary": "First-strike assassination crits, blinding Chaos darkness, escalating deep-night power, and shade-step ambushes.",
+      "dao_quote": "“Night does not strike from hatred—it simply waits where lanterns forget to reach.”"
     },
     "an": {
       "name": "Ấn Đạo",
       "title": "Pháp Ấn",
       "gloss": "Seals — Dharma Seals",
-      "summary": "Stacking Seal Marks detonated by heaven seals, tempo curses that bind meridians, rapid finger signs, and marking cast wards."
+      "summary": "Stacking Seal Marks detonated by heaven seals, tempo curses that bind meridians, rapid finger signs, and marking cast wards.",
+      "dao_quote": "“Press one Dharma Seal upon the air, and heaven's own weight drops where your palm falls.”"
     },
     "bi_ngan": {
       "name": "Bỉ Ngạn Đạo",
       "title": "Bỉ Ngạn Hoa Khai",
       "gloss": "The Other Shore — the Far-Shore Flower Blooms",
-      "summary": "Fire-and-Chaos spider lily bursts, Red Petals grown from lost health, River of Forgetting Silences, and sure escapes."
+      "summary": "Fire-and-Chaos spider lily bursts, Red Petals grown from lost health, River of Forgetting Silences, and sure escapes.",
+      "dao_quote": "“Crimson petals open where leaf and stem never meet—cross the dark river and leave regret on the bank.”"
     },
     "bo_de": {
       "name": "Bồ Đề Đạo",
       "title": "Bồ Đề Bản Vô Thụ",
       "gloss": "Bodhi — Bodhi Was Never a Tree",
-      "summary": "World merit turned into golden body shields, compassionate over-healing barriers, righteous good deeds, and Light exorcism."
+      "summary": "World merit turned into golden body shields, compassionate over-healing barriers, righteous good deeds, and Light exorcism.",
+      "dao_quote": "“Bodhi was never a tree rooted in dust—walk in quiet mercy and golden grace stands watch beside you.”"
     },
     "chuong": {
       "name": "Chưởng Đạo",
       "title": "Thiên Thủ",
       "gloss": "Palm — a Thousand Hands",
-      "summary": "Shield-bypassing Internal Injury, rapid Palm Wind strikes, block-ignoring Force palms, and Burn-accelerated hands."
+      "summary": "Shield-bypassing Internal Injury, rapid Palm Wind strikes, block-ignoring Force palms, and Burn-accelerated hands.",
+      "dao_quote": "“An open palm carries no steel, yet its quiet shock slips past bronze plates to rattle marrow and bone.”"
     },
     "co": {
       "name": "Cô Đạo",
       "title": "Thiên Sát Cô Tinh",
       "gloss": "Solitude — the Lone Star of Calamity",
-      "summary": "Power priced from walking alone: no companion, no sect, a single bonded weapon, and a cold heart immune to mind games."
+      "summary": "Power priced from walking alone: no companion, no sect, a single bonded weapon, and a cold heart immune to mind games.",
+      "dao_quote": "“Walk beneath a lone star with no banner and no company. He who clings to nothing leaves no soft flank.”"
     },
     "cot": {
       "name": "Cốt Đạo",
       "title": "Bạch Cốt",
       "gloss": "Bone — White Bones",
-      "summary": "Regrowing Bone Plate body shields, max-health-fueled Bone Spears, marrow healing, soaking Bone Servants, and Skull Wards against Soul."
+      "summary": "Regrowing Bone Plate body shields, max-health-fueled Bone Spears, marrow healing, soaking Bone Servants, and Skull Wards against Soul.",
+      "dao_quote": "“Flesh fades in a single autumn, yet bleached bone endures under frost and rises sharper than tempered steel.”"
     },
     "dai": {
       "name": "Đại Đạo",
       "title": "Đại Đạo Chí Giản",
       "gloss": "The Great Way — Simplicity",
-      "summary": "Power from empty art slots, a single art paired with a single ward, letting go of excess gear, dampen-piercing hits, and formless basic attacks."
+      "summary": "Power from empty art slots, a single art paired with a single ward, letting go of excess gear, dampen-piercing hits, and formless basic attacks.",
+      "dao_quote": "“Strip away cleverness until one honest stroke remains—the Great Way wears no ornament.”"
     },
     "dao_arm": {
       "name": "Đao Đạo",
       "title": "Cuồng Đao",
       "gloss": "The Saber — the Mad Saber",
-      "summary": "Momentum-building Fury stacks, ward-splitting sweeping cuts, blood-paid Bleed sabers, and blocking return strokes."
+      "summary": "Momentum-building Fury stacks, ward-splitting sweeping cuts, blood-paid Bleed sabers, and blocking return strokes.",
+      "dao_quote": "“Why trace ten dainty circles when one mad sabre-stroke splits the storm in two?”"
     },
     "diet": {
       "name": "Diệt Đạo",
       "title": "Tịch Diệt",
       "gloss": "Destruction — Silent Extinction",
-      "summary": "Multi-type Sundered resistance shred, missing-health Chaos annihilation, double-shield collapse bursts, and self-cost Calamity fuel."
+      "summary": "Multi-type Sundered resistance shred, missing-health Chaos annihilation, double-shield collapse bursts, and self-cost Calamity fuel.",
+      "dao_quote": "“Silent extinction carries no grudge—it simply strips form away until hush swallows even the ash.”"
     },
     "dieu": {
       "name": "Điếu Đạo",
       "title": "Hàn Giang Độc Điếu",
       "gloss": "Angling — Lone Angler on the Cold River",
-      "summary": "Guard-timed Line weight bursts, opening Lure tempo traps, river fortune catches, Hooked locks, and calm-lake sustain."
+      "summary": "Guard-timed Line weight bursts, opening Lure tempo traps, river fortune catches, Hooked locks, and calm-lake sustain.",
+      "dao_quote": "“Sit through falling snow with an unmoving bamboo rod—the whole cold river waits on one calm tug.”"
     },
     "doc": {
       "name": "Độc Đạo",
       "title": "Vạn Độc",
       "gloss": "Poison — Ten Thousand Poisons",
-      "summary": "Cleanse-resistant Venom batches, toxic pills and blade coatings, venomous Gu companions, rebounding Plague, and poison-turning Antidotes."
+      "summary": "Cleanse-resistant Venom batches, toxic pills and blade coatings, venomous Gu companions, rebounding Plague, and poison-turning Antidotes.",
+      "dao_quote": "“A quiet drop of venom asks for no thunder. Sip it unseen, and ten thousand medicines arrive too late.”"
     },
     "dong_tinh": {
       "name": "Động Tĩnh Đạo",
       "title": "Tĩnh Như Xử Nữ, Động Như Thoát Thố",
       "gloss": "Motion and Stillness — Still as a Maiden, Swift as a Fleeing Hare",
-      "summary": "Alternating Motion and Stillness stances, coiled-spring L5 bursts, unmoving basic-attack scaling, and pure-stance keystones."
+      "summary": "Alternating Motion and Stillness stances, coiled-spring L5 bursts, unmoving basic-attack scaling, and pure-stance keystones.",
+      "dao_quote": "“Coil quiet as a maiden behind shuttered wood, then flash out swifter than a startled hare.”"
     },
     "han": {
       "name": "Hận Đạo",
       "title": "Hận Hải Nan Điền",
       "gloss": "Hatred — a Sea of Hatred No One Can Fill",
-      "summary": "Sworn Nemesis hunts, World Database grudge lists, retaliatory Vengeance scaling, deadly Blood Oaths, and heart-demon fueled qi."
+      "summary": "Sworn Nemesis hunts, World Database grudge lists, retaliatory Vengeance scaling, deadly Blood Oaths, and heart-demon fueled qi.",
+      "dao_quote": "“Seas run dry before a blood oath cools—keep every debtor's name warm in marrow until the hour strikes.”"
     },
     "hiep": {
       "name": "Hiệp Đạo",
       "title": "Hiệp Cốt",
       "gloss": "Chivalry — Bones of a Hero",
-      "summary": "Formal challenge duels without pills or talismans, defending mortals and weak NPCs, heroic wandering quests, and intimidating renown."
+      "summary": "Formal challenge duels without pills or talismans, defending mortals and weak NPCs, heroic wandering quests, and intimidating renown.",
+      "dao_quote": "“Keep one promise, guard one road, and draw steel when the strong bully the weak—that alone is hero's bone.”"
     },
     "hieu": {
       "name": "Hiếu Đạo",
       "title": "Ẩm Thủy Tư Nguyên",
       "gloss": "Filial Piety — Drinking Water, Remember the Source",
-      "summary": "Ancestral shrine blessings, house rules, loyal sect backing, master inheritances, and permanent power from repaying kindness."
+      "summary": "Ancestral shrine blessings, house rules, loyal sect backing, master inheritances, and permanent power from repaying kindness.",
+      "dao_quote": "“Drink cool well water and remember who dug the stone—roots honoured in incense never leave a house alone.”"
     },
     "hoa_change": {
       "name": "Hóa Đạo",
       "title": "Vạn Hóa",
       "gloss": "Transformation — Ten Thousand Changes",
-      "summary": "Guard-switched combat Forms rewriting your stat profile: Beast claws, towering Giant health, evasive Small speed, and pure Elemental bodies."
+      "summary": "Guard-switched combat Forms rewriting your stat profile: Beast claws, towering Giant health, evasive Small speed, and pure Elemental bodies.",
+      "dao_quote": "“Cling to one shape and a cage soon fits you—pour yourself into ten thousand forms and nothing holds you.”"
     },
     "hoa_lac": {
       "name": "Hoa Đạo",
       "title": "Lạc Hoa",
       "gloss": "Falling Petals — Petals with Intent",
-      "summary": "Swirling Petal Rain trigger hits, phase-shifting Intent and Indifference, Fading Bloom buff payouts, and Lingering Scents."
+      "summary": "Swirling Petal Rain trigger hits, phase-shifting Intent and Indifference, Fading Bloom buff payouts, and Lingering Scents.",
+      "dao_quote": "“Drifting blossoms know their aim even as the stream runs cold—petals fall softly, yet scent lingers longest.”"
     },
     "hoang": {
       "name": "Hoàng Đạo",
       "title": "Nhân Hoàng",
       "gloss": "Sovereignty — Emperor of Men",
-      "summary": "Imperial majesty that weakens lesser rivals, pre-fight Decrees, a growing treasury, regional tributes, and the Dragon Throne."
+      "summary": "Imperial majesty that weakens lesser rivals, pre-fight Decrees, a growing treasury, regional tributes, and the Dragon Throne.",
+      "dao_quote": "“A single decree weighs heavier than ten thousand swords when heaven and earth share one scale.”"
     },
     "hoang_tuyen": {
       "name": "Hoàng Tuyền Đạo",
       "title": "Hoàng Tuyền Lộ",
       "gloss": "The Yellow Springs — the Road to the Yellow Springs",
-      "summary": "Voluntary Nine Springs max-health gambits, health-paid Last Words casts, carried Soul Lantern charges, and Cold-Chaos Dark Water."
+      "summary": "Voluntary Nine Springs max-health gambits, health-paid Last Words casts, carried Soul Lantern charges, and Cold-Chaos Dark Water.",
+      "dao_quote": "“Walk one pace down the Yellow Springs with lantern lit. He who bargains with death fears no mortal price.”"
     },
     "hong_tran": {
       "name": "Hồng Trần Đạo",
       "title": "Vạn Trượng Hồng Trần",
       "gloss": "Red Dust — Ten Thousand Fathoms of Red Dust",
-      "summary": "Spirit-stone preparation power, mortal NPC bonds, comprehension tempered by sorrow, and town-life heart-demon calm."
+      "summary": "Spirit-stone preparation power, mortal NPC bonds, comprehension tempered by sorrow, and town-life heart-demon calm.",
+      "dao_quote": "“Why flee market clamor for a bare peak? Ten thousand fathoms of red dust temper the heart truer than stone.”"
     },
     "hu_thuc": {
       "name": "Hư Thực Đạo",
       "title": "Hư Hư Thực Thực",
       "gloss": "Empty and Full — Empty and Full, Full and Empty",
-      "summary": "Cheap Feints that drain per-hit wards and bait counters, loaded true strikes, evasive afterimages, concealed display power, and feints turning real."
+      "summary": "Cheap Feints that drain per-hit wards and bait counters, loaded true strikes, evasive afterimages, concealed display power, and feints turning real.",
+      "dao_quote": "“Show empty hands until the rival blinks, then let the hollow feint fall heavy as cold iron.”"
     },
     "huyen": {
       "name": "Huyễn Đạo",
       "title": "Kính Hoa Thủy Nguyệt",
       "gloss": "Illusion — Flowers in a Mirror, Moon in Water",
-      "summary": "Thần thức mirages, art-reflecting mirrors, in-fight heart demon sowing, blinding Earth dust, and hit-absorbing Moon-in-Water decoys."
+      "summary": "Thần thức mirages, art-reflecting mirrors, in-fight heart demon sowing, blinding Earth dust, and hit-absorbing Moon-in-Water decoys.",
+      "dao_quote": "“Pluck flowers from a mirror or scoop the moon from a pond—before your sleeve dries, the real blow lands.”"
     },
     "huyet": {
       "name": "Huyết Đạo",
       "title": "Huyết Hải",
       "gloss": "Blood — Sea of Blood",
-      "summary": "Health-paid art economy, uncapped healing Bleed stacks, Blood Shields forged from spent life, and Bloodline Purity."
+      "summary": "Health-paid art economy, uncapped healing Bleed stacks, Blood Shields forged from spent life, and Bloodline Purity.",
+      "dao_quote": "“Spill your own crimson without blinking—the Sea of Blood returns tenfold every drop spent by choice.”"
     },
     "kiep": {
       "name": "Kiếp Đạo",
       "title": "Độ Kiếp",
       "gloss": "Calamity — Crossing the Calamity",
-      "summary": "Self-imposed combat Trials, high-stakes breakthrough gambles, permanent Calamity Marks, and Calamity Qi forged from surviving disasters."
+      "summary": "Self-imposed combat Trials, high-stakes breakthrough gambles, permanent Calamity Marks, and Calamity Qi forged from surviving disasters.",
+      "dao_quote": "“Mortals pray to dodge dark clouds—the calamity-walker steps beneath the thunder to temper his bones.”"
     },
     "ky_go": {
       "name": "Kỳ Đạo",
       "title": "Nhất Cục Thiên Hạ",
       "gloss": "Go — the World in One Game",
-      "summary": "Sequenced Opening Book bursts, reactive Answer Move foresight, strategic art sacrifices, feint punishes, and endgame counting."
+      "summary": "Sequenced Opening Book bursts, reactive Answer Move foresight, strategic art sacrifices, feint punishes, and endgame counting.",
+      "dao_quote": "“Nineteen lines hold mountains and seas: a single quiet stone turns the tide of an age.”"
     },
     "lien": {
       "name": "Liên Đạo",
       "title": "Thanh Liên",
       "gloss": "Lotus — Blue Lotus",
-      "summary": "Cleansing debuffs into L5 power, a patient Lotus Throne ward of petals, stored Lotus Seed heals, and calming lotus scent."
+      "summary": "Cleansing debuffs into L5 power, a patient Lotus Throne ward of petals, stored Lotus Seed heals, and calming lotus scent.",
+      "dao_quote": "“Rise spotless from black silt—every drop of mire only deepens the cool fragrance of the blue lotus.”"
     },
     "long": {
       "name": "Long Đạo",
       "title": "Chân Long",
       "gloss": "Dragon — The True Dragon",
-      "summary": "Health-scaled Dragon Blood power, elemental Dragon Scales, silencing Roars, treasure-fueled Hoard artifacts, and Cold-Lightning Rain-Calling."
+      "summary": "Health-scaled Dragon Blood power, elemental Dragon Scales, silencing Roars, treasure-fueled Hoard artifacts, and Cold-Lightning Rain-Calling.",
+      "dao_quote": "“Coiled in deep abyss or riding storm clouds, the True Dragon parts its jaws and rivers hush to listen.”"
     },
     "luan_hoi": {
       "name": "Luân Hồi Đạo",
       "title": "Lục Đạo Luân Hồi",
       "gloss": "Reincarnation — The Six Paths Wheel",
-      "summary": "Rotating Six-Path combat buffs, mid-fight Rebirth loadout swaps on Down refusal, past-life Dao memory, soul executes, and cycling stacks."
+      "summary": "Rotating Six-Path combat buffs, mid-fight Rebirth loadout swaps on Down refusal, past-life Dao memory, soul executes, and cycling stacks.",
+      "dao_quote": "“Six spokes turn without mercy—what falls beneath one rim wakes anew on the far side of the wheel.”"
     },
     "ma": {
       "name": "Ma Đạo",
       "title": "Thiên Ma",
       "gloss": "Demon — The Heavenly Demon",
-      "summary": "Heart demon as a second casting pool, pre-fight Blood Sacrifices, Chaos Corruption with Sundered/Withering crits, Forbidden Arts, and leeching Demon Body."
+      "summary": "Heart demon as a second casting pool, pre-fight Blood Sacrifices, Chaos Corruption with Sundered/Withering crits, Forbidden Arts, and leeching Demon Body.",
+      "dao_quote": "“Orthodox elders lock away the demon inside—feed it without flinching, and dark hunger obeys your wrist.”"
     },
     "menh": {
       "name": "Mệnh Đạo",
       "title": "Thiên Cơ",
       "gloss": "Fate — Heaven's Secret",
-      "summary": "Deterministic counted crits and dodges, amplified khí vận fortune shifts, omen divination, star signs, and Ill Star hexes."
+      "summary": "Deterministic counted crits and dodges, amplified khí vận fortune shifts, omen divination, star signs, and Ill Star hexes.",
+      "dao_quote": "“Mortals call fate a tumbling die, yet star charts tally every turn long before the fist unclenches.”"
     },
     "mi": {
       "name": "Mị Đạo",
       "title": "Khuynh Thành",
       "gloss": "Charm — City-Toppling Beauty",
-      "summary": "Enthralling soul control, hybrid Fire-and-Soul Fox Fire, opening-glance hesitation, allure dampening, and silver-tongued persuasion."
+      "summary": "Enthralling soul control, hybrid Fire-and-Soul Fox Fire, opening-glance hesitation, allure dampening, and silver-tongued persuasion.",
+      "dao_quote": "“Does a glance that tilts cities ever need a raised voice? Hearts surrender long before the ward falls.”"
     },
     "mong": {
       "name": "Mộng Đạo",
       "title": "Hồ Điệp Mộng",
       "gloss": "Dream — the Butterfly Dream",
-      "summary": "An opening 6-second Dream that rewinds half the damage taken, butterfly evade scaling, dreamscape grounds, health-loss swaps, and clean waking."
+      "summary": "An opening 6-second Dream that rewinds half the damage taken, butterfly evade scaling, dreamscape grounds, health-loss swaps, and clean waking.",
+      "dao_quote": "“Did the sleeper dream the butterfly, or the butterfly dream the cut? Wake gently, and half the scar fades.”"
     },
     "ngoc": {
       "name": "Ngọc Đạo",
       "title": "Ngọc Thanh",
       "gloss": "Jade — Jade Purity",
-      "summary": "Chaos-stopping jade body shells, high-purity root payoffs, prismatic hit refraction, insight-recording jade slips, and carved jade vessels."
+      "summary": "Chaos-stopping jade body shells, high-purity root payoffs, prismatic hit refraction, insight-recording jade slips, and carved jade vessels.",
+      "dao_quote": "“Flawless jade refuses muddy qi—polish the root clean enough and even primordial chaos slides off its sheen.”"
     },
     "ngu_hanh": {
       "name": "Ngũ Hành Đạo",
       "title": "Ngũ Hành Luân Chuyển",
       "gloss": "Five Phases — The Five Turning",
-      "summary": "Generating-cycle art chains, overcoming-cycle buff stripping, five-pile Balance scaling, rotating-element arts, and paired-phase Harmony."
+      "summary": "Generating-cycle art chains, overcoming-cycle buff stripping, five-pile Balance scaling, rotating-element arts, and paired-phase Harmony.",
+      "dao_quote": "“Metal births water and water feeds wood—let all five phases pass the torch and the ring never breaks.”"
     },
     "nhan": {
       "name": "Nhẫn Đạo",
       "title": "Nhẫn Nhất Thời, Phong Bình Lãng Tĩnh",
       "gloss": "Forbearance — Endure a Moment, and Wind and Waves Fall Still",
-      "summary": "Damage-taken Endured Strength stores, uncapped Patience late-fight scaling, Iron Will curse fueling, and Slow Burn regeneration."
+      "summary": "Damage-taken Endured Strength stores, uncapped Patience late-fight scaling, Iron Will curse fueling, and Slow Burn regeneration.",
+      "dao_quote": "“Swallow the slight and let wild surf spend itself—he who bears one bitter breath owns the calm beyond.”"
     },
     "nho": {
       "name": "Nho Đạo",
       "title": "Hạo Nhiên",
       "gloss": "Confucianism — Vast Righteousness",
-      "summary": "Righteousness-fueled Light and Force, pre-inscribed Calligraphy arts, foreseen-duel Rites, scholarly Learning, and timing-delaying Words of Power."
+      "summary": "Righteousness-fueled Light and Force, pre-inscribed Calligraphy arts, foreseen-duel Rites, scholarly Learning, and timing-delaying Words of Power.",
+      "dao_quote": "“Nurture vast upright qi between heaven and earth; one calm sentence spoken in rightness outweighs bronze.”"
     },
     "phan_than": {
       "name": "Phân Thân Đạo",
       "title": "Nhất Khí Hóa Tam",
       "gloss": "Clones — One Breath, Three Bodies",
-      "summary": "Art-copying Clone companions, blow-splitting Mirror Images, home-cultivating Avatars, separate Soul-lockout Shared Minds, and Many Hands extra slots."
+      "summary": "Art-copying Clone companions, blow-splitting Mirror Images, home-cultivating Avatars, separate Soul-lockout Shared Minds, and Many Hands extra slots.",
+      "dao_quote": "“Why guard only one corner of the ridge when one divided spirit can keep watch over three passes at once?”"
     },
     "phe": {
       "name": "Phệ Đạo",
       "title": "Thôn Thiên",
       "gloss": "Devouring — Swallowing Heaven",
-      "summary": "Linh lực drains that starve enemy wards, starve-and-gorge Hunger bursts, pill toxicity turned to fuel, and soul-devouring maws."
+      "summary": "Linh lực drains that starve enemy wards, starve-and-gorge Hunger bursts, pill toxicity turned to fuel, and soul-devouring maws.",
+      "dao_quote": "“Open the dark maw and dine on ward, venom, and starlight alike—nothing goes to waste to true hunger.”"
     },
     "phong": {
       "name": "Phong Đạo",
       "title": "Thanh Phong",
       "gloss": "Wind — Clear Breeze",
-      "summary": "Speed past the minimum cooldown floor converted to damage, evade-fuelled Wind stacks, rapid Bleed wind blades, Thunder-crit tempests, and instant escape."
+      "summary": "Speed past the minimum cooldown floor converted to damage, evade-fuelled Wind stacks, rapid Bleed wind blades, Thunder-crit tempests, and instant escape.",
+      "dao_quote": "“What net can bind a clear breeze? By the time the branches sway, the wind is already three valleys away.”"
     },
     "phong_nguyet": {
       "name": "Phong Nguyệt Đạo",
       "title": "Phong Hoa Tuyết Nguyệt",
       "gloss": "Wind, Flowers, Snow, Moon",
-      "summary": "Four-Beauty breadth set bonuses, healing crits, wind-to-petal tempo chains, and snow-calm Cold/Light grace."
+      "summary": "Four-Beauty breadth set bonuses, healing crits, wind-to-petal tempo chains, and snow-calm Cold/Light grace.",
+      "dao_quote": "“Wind carries blossoms and snow stills the moon—who savours all four beauties moves as lightly as breath.”"
     },
     "quang": {
       "name": "Quang Đạo",
       "title": "Quang Minh",
       "gloss": "Radiance — Light Laid Bare",
-      "summary": "Extended Exposed uptime, buff-stripping Light dispels, Chaos/Soul-stopping Halos, and curse-punishing Judgement."
+      "summary": "Extended Exposed uptime, buff-stripping Light dispels, Chaos/Soul-stopping Halos, and curse-punishing Judgement.",
+      "dao_quote": "“Light asks for no disguise—where radiance stands bare, deceit withers before a blow is struck.”"
     },
     "quy": {
       "name": "Quỷ Đạo",
       "title": "U Minh",
       "gloss": "Ghosts — the Netherworld",
-      "summary": "Soul-striking ghost companions, Possession that turns enemy arts on themselves, lingering Haunts, Ghost Fire, and the Ghost Gate."
+      "summary": "Soul-striking ghost companions, Possession that turns enemy arts on themselves, lingering Haunts, Ghost Fire, and the Ghost Gate.",
+      "dao_quote": "“Draw open the cold gate of the netherworld and pale guests hurry forth—never trust a shadow that whispers.”"
     },
     "sat": {
       "name": "Sát Đạo",
       "title": "Tu La",
       "gloss": "Killing — the Asura Way",
-      "summary": "Executioner culls, consecutive battle streaks, blood-sea mutual ruin, and cold-blooded killing intent."
+      "summary": "Executioner culls, consecutive battle streaks, blood-sea mutual ruin, and cold-blooded killing intent.",
+      "dao_quote": "“Walk the Asura road with cold eyes; mercy is a coin spent in blood, and hesitation signs your own warrant.”"
     },
     "si": {
       "name": "Si Đạo",
       "title": "Si",
       "gloss": "Obsession — One Thought Above All",
-      "summary": "Single-tag devotion, resetting Infatuation stacks, heart-demon fueled madness, and a lifelong Peerless Art."
+      "summary": "Single-tag devotion, resetting Infatuation stacks, heart-demon fueled madness, and a lifelong Peerless Art.",
+      "dao_quote": "“Forget praise, forget safety, forget even your name—give one whole life to a single art and heaven leans close.”"
     },
     "sinh_tu": {
       "name": "Sinh Tử Đạo",
       "title": "Sinh Diệt",
       "gloss": "Life and Death — Arising and Passing",
-      "summary": "Overflow healing turned into Light damage, anti-heal Withering, Down-step threshold walking, Corpse Rot, and longevity."
+      "summary": "Overflow healing turned into Light damage, anti-heal Withering, Down-step threshold walking, Corpse Rot, and longevity.",
+      "dao_quote": "“Fallen leaves feed the spring root; life and passing are two halves of one breath.”"
     },
     "su": {
       "name": "Sư Đạo",
       "title": "Truyền Đăng",
       "gloss": "Teaching — Passing the Lamp",
-      "summary": "NPC pupils in the world, comprehension through teaching, lineage-boosted arts, breakthrough mentoring, and lasting legacy."
+      "summary": "NPC pupils in the world, comprehension through teaching, lineage-boosted arts, breakthrough mentoring, and lasting legacy.",
+      "dao_quote": "“One lamp lights a thousand wicks yet loses none of its own flame.”"
     },
     "tam": {
       "name": "Tâm Đạo",
       "title": "Vấn Tâm",
       "gloss": "The Heart — Questioning the Heart",
-      "summary": "Turning heart-demon trials into permanent strength, forging an unshakable Dao Heart, seclusion clarity, and iron combat resolve."
+      "summary": "Turning heart-demon trials into permanent strength, forging an unshakable Dao Heart, seclusion clarity, and iron combat resolve.",
+      "dao_quote": "“Question your own chest before questioning heaven; every demon stared down in seclusion turns into iron stride.”"
     },
     "thai_am": {
       "name": "Thái Âm Đạo",
       "title": "Quảng Hàn",
       "gloss": "Great Moon — the Moon Palace",
-      "summary": "Four-phase 24-second lunar cycles, Cold-and-Light Moonlight synergy, Water tide amplification, night blooms, and borrowed enemy buffs."
+      "summary": "Four-phase 24-second lunar cycles, Cold-and-Light Moonlight synergy, Water tide amplification, night blooms, and borrowed enemy buffs.",
+      "dao_quote": "“The cold moon pulls the sea without touching a wave, ruling the tides in silver silence.”"
     },
     "thai_duong": {
       "name": "Thái Dương Đạo",
       "title": "Kim Ô",
       "gloss": "The Great Sun — the Golden Crow",
-      "summary": "The arc of the solar day (Sunrise burst, High Noon peak, Sunset blaze), Fire-on-Light Exposed synergies, and the burning Corona aura."
+      "summary": "The arc of the solar day (Sunrise burst, High Noon peak, Sunset blaze), Fire-on-Light Exposed synergies, and the burning Corona aura.",
+      "dao_quote": "“When the Golden Crow climbs the eastern ridge, every borrowed shadow remembers its place.”"
     },
     "than": {
       "name": "Thần Đạo",
       "title": "Hương Hỏa Thành Thần",
       "gloss": "Divinity — A God Made of Incense Smoke",
-      "summary": "Shrine-harvested Incense offerings, Divine Tablet pre-fight power, Holy Ground wards, renown-scaled Divine Majesty, and answering mortal prayers."
+      "summary": "Shrine-harvested Incense offerings, Divine Tablet pre-fight power, Holy Ground wards, renown-scaled Divine Majesty, and answering mortal prayers.",
+      "dao_quote": "“Ten thousand humble wishes rise in curls of incense; answer mortal cries, and belief crowns you with living awe.”"
     },
     "thau": {
       "name": "Thâu Đạo",
       "title": "Diệu Thủ",
       "gloss": "Theft — the Wondrous Hand",
-      "summary": "Stealing enemy buff stacks and linh lực, copying fired arts into empty slots, quick hands, and guaranteed escapes."
+      "summary": "Stealing enemy buff stacks and linh lực, copying fired arts into empty slots, quick hands, and guaranteed escapes.",
+      "dao_quote": "“Clever fingers leave empty sleeves behind—borrow a rival's finest trick, lift his breath, and vanish before he looks.”"
     },
     "the": {
       "name": "Thể Đạo",
       "title": "Bất Diệt Thể",
       "gloss": "Body — the Undying Body",
-      "summary": "Double-blocking Bronze Skin, regenerating Iron Bones, poison-purging Jade Marrow, max-health Giant strikes, and gearless Bare-Hand mastery."
+      "summary": "Double-blocking Bronze Skin, regenerating Iron Bones, poison-purging Jade Marrow, max-health Giant strikes, and gearless Bare-Hand mastery.",
+      "dao_quote": "“Treasures shatter and pills run dry, yet flesh tempered ten thousand times never betrays its master.”"
     },
     "the_oath": {
       "name": "Thệ Đạo",
       "title": "Thiên Thệ",
       "gloss": "Oaths — Oath to Heaven",
-      "summary": "Lifelong self-oaths granting permanent power, heaven-enforced NPC contracts, sworn siblings, debts called in, and wrath on oath-breakers."
+      "summary": "Lifelong self-oaths granting permanent power, heaven-enforced NPC contracts, sworn siblings, debts called in, and wrath on oath-breakers.",
+      "dao_quote": "“Speak a vow before high heaven and keep every syllable; the sky remembers iron oaths and breaks whoever mocks them.”"
     },
     "thien": {
       "name": "Thiền Đạo",
       "title": "Minh Tâm",
       "gloss": "Zen — the Bright Heart",
-      "summary": "Pre-fight Vows that turn self-restriction into power, Chaos-stopping Diamond Body, Emptiness against curses, and seclusion insight."
+      "summary": "Pre-fight Vows that turn self-restriction into power, Chaos-stopping Diamond Body, Emptiness against curses, and seclusion insight.",
+      "dao_quote": "“Sweep dust from the mirror once, and the bright heart reflects every blade before it moves.”"
     },
     "thien_dao": {
       "name": "Thiên Đạo",
       "title": "Thiên Đạo Vô Thân",
       "gloss": "Heaven's Law — Heaven Has No Favourites",
-      "summary": "Mutual pre-fight Heaven's Rules, impartial outlier clipping, Thunder-and-Light punishment for rule-breakers, cleanse-locked Laws, and acting for Heaven."
+      "summary": "Mutual pre-fight Heaven's Rules, impartial outlier clipping, Thunder-and-Light punishment for rule-breakers, cleanse-locked Laws, and acting for Heaven.",
+      "dao_quote": "“Heaven plays no favourites—sunlight and lightning fall by the same unbending measure.”"
     },
     "thuong": {
       "name": "Thương Đạo",
       "title": "Phá Quân",
       "gloss": "The Spear — the Army-Breaker",
-      "summary": "Ward-bypassing thrusts, first-strike opening haste, ward-crushing charges, counter-thrust Spear Walls, and Dragon Combo strings."
+      "summary": "Ward-bypassing thrusts, first-strike opening haste, ward-crushing charges, counter-thrust Spear Walls, and Dragon Combo strings.",
+      "dao_quote": "“A spear knows only the straight line forward—pierce one point and an army's spine breaks.”"
     },
     "ti": {
       "name": "Ti Đạo",
       "title": "Hồng Tuyến",
       "gloss": "Threads — the Red Thread",
-      "summary": "Prepared Web traps firing on enemy arts, stacking Bound threads, puppet-string counter strikes, silk body shields, and red threads of fate."
+      "summary": "Prepared Web traps firing on enemy arts, stacking Bound threads, puppet-string counter strikes, silk body shields, and red threads of fate.",
+      "dao_quote": "“Unseen crimson threads bind wrist, sleeve, and fate alike; tug one quiet strand and proud fighters dance like dolls.”"
     },
     "tinh": {
       "name": "Tinh Đạo",
       "title": "Tinh Hà",
       "gloss": "Stars — River of Stars",
-      "summary": "Carried sky formations that hold in ambushes, seven-hit Falling Star meteors, anti-evade starlight precision, and Dipper navigation."
+      "summary": "Carried sky formations that hold in ambushes, seven-hit Falling Star meteors, anti-evade starlight precision, and Dipper navigation.",
+      "dao_quote": "“Look up long enough and the Dipper reveals every road: mortals count years while stars count empires.”"
     },
     "tinh_cam": {
       "name": "Tình Đạo",
       "title": "Thất Tình",
       "gloss": "Feeling — the Seven Feelings",
-      "summary": "Swinging emotional moods — Joy haste on crits/heals, stacking Anger when struck, Sorrow curses, protective Love, and Fear hesitation."
+      "summary": "Swinging emotional moods — Joy haste on crits/heals, stacking Anger when struck, Sorrow curses, protective Love, and Fear hesitation.",
+      "dao_quote": "“Joy speeds the stride, wrath hardens the wrist, sorrow deepens the hex—let all seven feelings sing.”"
     },
     "tran_seal": {
       "name": "Trấn Đạo",
       "title": "Trấn Thiên",
       "gloss": "Sealing — Suppressing Heaven",
-      "summary": "Lockout-free Silence chains, qi-spending suppression, beast binding, inescapable prisons, and coiled Self-Seal release."
+      "summary": "Lockout-free Silence chains, qi-spending suppression, beast binding, inescapable prisons, and coiled Self-Seal release.",
+      "dao_quote": "“Bar sky, beast, and unruly qi behind iron seals—at times the surest art is sealing yourself till release.”"
     },
     "tu_thoi": {
       "name": "Tứ Thời Đạo",
       "title": "Xuân Hạ Thu Đông",
       "gloss": "Four Seasons — Spring, Summer, Autumn, Winter",
-      "summary": "Calendar-driven seasonal power across Spring growth, Summer fury, Autumn harvest executes, Winter stillness, and years lived."
+      "summary": "Calendar-driven seasonal power across Spring growth, Summer fury, Autumn harvest executes, Winter stillness, and years lived.",
+      "dao_quote": "“Sprout in spring, blaze in summer, reap clean in autumn, rest in winter—walk with the turning year.”"
     },
     "tuu": {
       "name": "Tửu Đạo",
       "title": "Túy Tiên",
       "gloss": "Wine — the Drunken Immortal",
-      "summary": "Tipsiness-fueled Drunken Fist evasion and counters, brewed spirit wines, Fire-breathing liquor burns, carefree revelry, and heavy-drinking power."
+      "summary": "Tipsiness-fueled Drunken Fist evasion and counters, brewed spirit wines, Fire-breathing liquor burns, carefree revelry, and heavy-drinking power.",
+      "dao_quote": "“Half-drunk, the feet forget stiffness and the heart forgets fear—pour another cup and laugh at the sky.”"
     },
     "vo_cuc": {
       "name": "Vô Cực Đạo",
       "title": "Vô Cực Sinh Thái Cực",
       "gloss": "The Limitless — Giving Birth to Taiji",
-      "summary": "Unbounded per-second Boundless growth, Formless curse immunity, layer-unifying Return to One, empty-pool Emptiness power, and First Breath openers."
+      "summary": "Unbounded per-second Boundless growth, Formless curse immunity, layer-unifying Return to One, empty-pool Emptiness power, and First Breath openers.",
+      "dao_quote": "“No boundary holds what begins without edge; from the Limitless spring all ten thousand forms.”"
     },
     "vo_tinh": {
       "name": "Vô Tình Đạo",
       "title": "Thái Thượng Vong Tình",
       "gloss": "Heartless — the Highest Forget Feeling",
-      "summary": "Unwavering flat Steady Power immune to combat swings, total immunity to heart demons and mind games, solitary strength, and stone resolve."
+      "summary": "Unwavering flat Steady Power immune to combat swings, total immunity to heart demons and mind games, solitary strength, and stone resolve.",
+      "dao_quote": "“Set down grief, joy, and fondness alike—a heart cut from cold stone never wavers at dawn, noon, or dusk.”"
     },
     "vu": {
       "name": "Vụ Đạo",
       "title": "Yên Vũ",
       "gloss": "Mist — Misty Rain",
-      "summary": "Re-veiling ambush shrouds, blinding Cold Mist fog, cloud-walking escapes, untouched Dew regeneration, and linh lực-draining Drowning."
+      "summary": "Re-veiling ambush shrouds, blinding Cold Mist fog, cloud-walking escapes, untouched Dew regeneration, and linh lực-draining Drowning.",
+      "dao_quote": "“Cold valley mist drinks lantern glow and footstep alike; wait still inside the veil till lost foes chill through.”"
     },
     "vu_dance": {
       "name": "Vũ Đạo",
       "title": "Nghê Thường",
       "gloss": "Dance — The Rainbow Robe",
-      "summary": "Pulse-timed On the Beat strikes, alternating-art Spin streaks, evade-refunding Grace, evasive Sword Dance, and varied Never the Same Dance combos."
+      "summary": "Pulse-timed On the Beat strikes, alternating-art Spin streaks, evade-refunding Grace, evasive Sword Dance, and varied Never the Same Dance combos.",
+      "dao_quote": "“Wheel through bright sleeves on the exact beat of the drum; never step the same figure twice, and blades turn silk.”"
     },
     "vuc": {
       "name": "Vực Đạo",
       "title": "Lĩnh Vực",
       "gloss": "Domain — the Unfolded Realm",
-      "summary": "Mid-fight unfolded Domains bringing L4 ground anywhere, sovereign Domain Rules, crushing Slowed Time/Sundered pressure, and Sanctuary wards."
+      "summary": "Mid-fight unfolded Domains bringing L4 ground anywhere, sovereign Domain Rules, crushing Slowed Time/Sundered pressure, and Sanctuary wards.",
+      "dao_quote": "“Unfold your own sky wherever your boots settle—inside a sovereign domain, even the breeze asks leave to blow.”"
     },
     "xa": {
       "name": "Xạ Đạo",
       "title": "Xạ Nhật",
       "gloss": "Archery — Shooting the Suns",
-      "summary": "Guard-held Full Draw slow arrows, multi-hit Rain of Arrows volleys, spare-accuracy Hawk's Eye crits, thần thức-paid Spirit Arrows, and creature Tracking."
+      "summary": "Guard-held Full Draw slow arrows, multi-hit Rain of Arrows volleys, spare-accuracy Hawk's Eye crits, thần thức-paid Spirit Arrows, and creature Tracking.",
+      "dao_quote": "“Draw the bow until mountain and breath grow still; the arrow strikes before the string ceases humming.”"
     },
     "am_khi": {
       "name": "Ám Khí Đạo",
       "title": "Cơ Quan Ẩn Sát",
       "gloss": "Way of Hidden Mechanisms",
-      "summary": "Feinted strikes that slip concealed secondary mechanism hits beneath the foe's guard."
+      "summary": "Feinted strikes that slip concealed secondary mechanism hits beneath the foe's guard.",
+      "dao_quote": "“A loud feint buys the enemy's eyes—the concealed spring beneath the sleeve claims everything else.”"
     },
     "am_tinh": {
       "name": "U Minh Đạo",
       "title": "Cửu Tuyền U Minh",
       "gloss": "Way of the Nine Springs Abyss",
-      "summary": "Cold subterranean hush amplifying dark/soul pressure against reckless attackers."
+      "summary": "Cold subterranean hush amplifying dark/soul pressure against reckless attackers.",
+      "dao_quote": "“Beneath the Nine Springs, frost makes no sound—yet reckless spirits chill before they sense the dark.”"
     },
     "an_dat": {
       "name": "Ẩn Dật Đạo",
       "title": "Thâm Sơn Tĩnh Ngộ",
       "gloss": "Way of Seclusion",
-      "summary": "Quiet hermitage cultivation, opening stealth and ambush haste, and serene mountain calm."
+      "summary": "Quiet hermitage cultivation, opening stealth and ambush haste, and serene mountain calm.",
+      "dao_quote": "“Ten quiet winters among deep pines teach a hermit to strike once and vanish back into mist.”"
     },
     "an_oai": {
       "name": "Ân Oán Đạo",
       "title": "Hữu Ân Tất Báo",
       "gloss": "Way of Debt & Grudge",
-      "summary": "Tracking received hits as grudge stacks to repay amplified retribution, while restoring vitality from fair clashes."
+      "summary": "Tracking received hits as grudge stacks to repay amplified retribution, while restoring vitality from fair clashes.",
+      "dao_quote": "“Keep an honest ledger of grace and wrong: every kindness returns warmed, every slight repaid in full.”"
     },
     "an_tinh": {
       "name": "An Dật Đạo",
       "title": "Thanh Phong Nhàn Vân",
       "gloss": "Way of Peaceful Ease",
-      "summary": "Effortless recovery between pulses, serene regeneration, and gentle protective ward calm."
+      "summary": "Effortless recovery between pulses, serene regeneration, and gentle protective ward calm.",
+      "dao_quote": "“Idle clouds never hurry over a mountain pass, yet cross every ridge without spending their breath.”"
     },
     "ap_che": {
       "name": "Áp Chế Đạo",
       "title": "Thiên Uy Trấn Áp",
       "gloss": "Way of Sovereign Suppression",
-      "summary": "Heavy Dao-heart aura that taxes enemy arts, dampens foe accuracy and speed, and enforces sovereign law."
+      "summary": "Heavy Dao-heart aura that taxes enemy arts, dampens foe accuracy and speed, and enforces sovereign law.",
+      "dao_quote": "“Where sovereign majesty settles over the field, proud banners bow before a single decree is spoken.”"
     },
     "ba_hi": {
       "name": "Way of the Painted Mask",
       "title": "Hundred-Faced Grand Stage",
       "gloss": "Way of the Painted Mask",
-      "summary": "Theatrical mask-stance shifts, paper-decoy and veiled misdirection, and mimicry counter-rhythms."
+      "summary": "Theatrical mask-stance shifts, paper-decoy and veiled misdirection, and mimicry counter-rhythms.",
+      "dao_quote": "“Paint a hundred faces and mount the stage. By the third turn, even fate mistakes the mask for flesh.”"
     },
     "bach_ho": {
       "name": "Bạch Hổ Đạo",
       "title": "Bạch Hổ Sát Phạt",
       "gloss": "Way of the White Tiger",
-      "summary": "Metal apex predator, wound-scenting bleed frenzy, and ferocious companion power."
+      "summary": "Metal apex predator, wound-scenting bleed frenzy, and ferocious companion power.",
+      "dao_quote": "“Iron wind from the west scents blood ten leagues off. The White Tiger wastes no breath on a warning.”"
     },
     "bao_ho": {
       "name": "Bảo Hộ Đạo",
       "title": "Thánh Vực Bất Xâm",
       "gloss": "Way of Sacred Sanctuary",
-      "summary": "Unbreakable shield-hold fortification and heal-overflow ward barriers."
+      "summary": "Unbreakable shield-hold fortification and heal-overflow ward barriers.",
+      "dao_quote": "“Draw one quiet sanctuary for those behind your back, and no tempest dares step across its threshold.”"
     },
     "bat_dinh": {
       "name": "Bất Định Đạo",
       "title": "Vô Thường Biến Ảo",
       "gloss": "Way of Infinite Uncertainty",
-      "summary": "Cyclic pulse unpredictability swinging crit, evade, and haste while throwing rigid foes off balance."
+      "summary": "Cyclic pulse unpredictability swinging crit, evade, and haste while throwing rigid foes off balance.",
+      "dao_quote": "“Rigid stances shatter against shifting mist—who can pin down a wind that forgets its own shape?”"
     },
     "bat_quai": {
       "name": "Bát Quái Đạo",
       "title": "Tiên Thiên Bát Quái",
       "gloss": "Way of the Eight Trigrams",
-      "summary": "Cyclical trigram wheel shifting between offense, evade, ward, and counter blessings."
+      "summary": "Cyclical trigram wheel shifting between offense, evade, ward, and counter blessings.",
+      "dao_quote": "“Heaven, lake, fire, and thunder trade thrones in turn: read the wheel, and violence walks into empty air.”"
     },
     "bep_cook": {
       "name": "Thực Đạo",
       "title": "Linh Trù Dưỡng Chân",
       "gloss": "Way of Spiritual Cuisine",
-      "summary": "Simmering cauldron warmth that sustains vitality, stretches buff durations, and enriches pill nourishment."
+      "summary": "Simmering cauldron warmth that sustains vitality, stretches buff durations, and enriches pill nourishment.",
+      "dao_quote": "“A patient hearth beneath an earthen cauldron coaxes truer essence from grain than a raging furnace.”"
     },
     "bi_ai": {
       "name": "Bi Ai Đạo",
       "title": "Ai Sầu Tĩnh Thế",
       "gloss": "Way of Sorrowful Mercy",
-      "summary": "Solemn mourning weight that slows reckless violence, turning suffered wounds into quiet soul retribution."
+      "summary": "Solemn mourning weight that slows reckless violence, turning suffered wounds into quiet soul retribution.",
+      "dao_quote": "“Bear the sorrow of ten thousand graves without venom, and quiet grief alone stills a frantic blade.”"
     },
     "bi_minh": {
       "name": "Minh Tâm Đạo",
       "title": "Minh Tâm Chiếu Ảnh",
       "gloss": "Way of the Mirror Mind",
-      "summary": "A still mirror-mind that reads repeated enemy attacks to sharpen accuracy and dampen incoming critical force."
+      "summary": "A still mirror-mind that reads repeated enemy attacks to sharpen accuracy and dampen incoming critical force.",
+      "dao_quote": "“Keep the mind calm as autumn water, and a rival's third blow shows itself before the first arrives.”"
     },
     "bich_thuy": {
       "name": "Bích Thủy Đạo",
       "title": "Bích Thủy Minh Kính",
       "gloss": "Way of Jade Mirror Water",
-      "summary": "Soft flowing parry that blunts enemy critical strikes and splashes linh lực back at the attacker."
+      "summary": "Soft flowing parry that blunts enemy critical strikes and splashes linh lực back at the attacker.",
+      "dao_quote": "“Strike a jade pool with heavy iron, and soft ripples calmly hand your own fury back to your feet.”"
     },
     "bien_huyen": {
       "name": "Biến Huyễn Đạo",
       "title": "Huyền Vụ Biến Hóa",
       "gloss": "Way of Profound Mystery",
-      "summary": "Shifting resistances, mist and glint unpredictability, and ever-changing elemental shrouds."
+      "summary": "Shifting resistances, mist and glint unpredictability, and ever-changing elemental shrouds.",
+      "dao_quote": "“Mountain mist borrows colour from passing light—the instant you name its hue, the veil wears another.”"
     },
     "binh_an": {
       "name": "Bình Đạm Đạo",
       "title": "Bình Đạm Thủ Nhất",
       "gloss": "Way of Plain Serenity",
-      "summary": "Calm, even-tempered mastery that dampens volatile crit extremes on both sides in favor of steady consistency."
+      "summary": "Calm, even-tempered mastery that dampens volatile crit extremes on both sides in favor of steady consistency.",
+      "dao_quote": "“Plain spring tea outlasts fiery wine. Hold one level breath, and wild extremes undo themselves.”"
     },
     "cam_che": {
       "name": "Cấm Chế Đạo",
       "title": "Thập Cấm Trấn Pháp",
       "gloss": "Way of Forbidden Restrictions",
-      "summary": "Xianxia law-seals silencing enemy casts, locking meridians, and stacking restriction glyphs."
+      "summary": "Xianxia law-seals silencing enemy casts, locking meridians, and stacking restriction glyphs.",
+      "dao_quote": "“Ten ancient seals hang invisible in the wind. Utter one decree, and unruly qi forgets how to speak.”"
     },
     "can_bang": {
       "name": "Cân Bằng Đạo",
       "title": "Thiên Bình Quân Hành",
       "gloss": "Way of Dynamic Equilibrium",
-      "summary": "Equalizing health and qi gaps, curbing runaway leads, and turning balance into unyielding law."
+      "summary": "Equalizing health and qi gaps, curbing runaway leads, and turning balance into unyielding law.",
+      "dao_quote": "“Trim what brims over and mend what runs thin—heaven's scales pardon neither excess nor neglect.”"
     },
     "can_cu": {
       "name": "Cần Cù Đạo",
       "title": "Cần Năng Bổ Chuyết",
       "gloss": "Way of Relentless Diligence",
-      "summary": "Steady accumulation from basic hits, tireless stamina, mission income, and honest discipline."
+      "summary": "Steady accumulation from basic hits, tireless stamina, mission income, and honest discipline.",
+      "dao_quote": "“Dull iron whetted ten thousand dawns outcuts a lazy prodigy's treasured blade.”"
     },
     "cau_sickle": {
       "name": "Câu Đạo",
       "title": "Ngân Câu Đoạt Khí",
       "gloss": "Way of the Hook-Blade",
-      "summary": "Hooked disarms, stripping enemy buffs, dragging evasive foes off-guard, and bleed-laced sickle sweeps."
+      "summary": "Hooked disarms, stripping enemy buffs, dragging evasive foes off-guard, and bleed-laced sickle sweeps.",
+      "dao_quote": "“A curved iron edge seeks no noisy clash—it catches the stray wrist and bends pride into surrender.”"
     },
     "cau_vong": {
       "name": "Cầu Vồng Đạo",
       "title": "Thất Sắc Chiết Quang",
       "gloss": "Way of the Sevenfold Prism",
-      "summary": "Refracting multi-element streaks, element affinity scaling, and prismatic buff stacking."
+      "summary": "Refracting multi-element streaks, element affinity scaling, and prismatic buff stacking.",
+      "dao_quote": "“Pass clear rain through noon light and one modest ray parts into seven radiant laws of heaven.”"
     },
     "cham_needle": {
       "name": "Châm Đạo",
       "title": "Linh Châm Xuyên Huyệt",
       "gloss": "Way of the Spirit Needle",
-      "summary": "Ultra-fast micro hits, acupoint needle-thread stacks, and ward-piercing precision."
+      "summary": "Ultra-fast micro hits, acupoint needle-thread stacks, and ward-piercing precision.",
+      "dao_quote": "“Heavy plate laughs at broad axes, yet parts without a whisper before a single hair-fine needle.”"
     },
     "chan_gia": {
       "name": "Chân Giả Đạo",
       "title": "Truth & Falsehood Swapped",
       "gloss": "Way of Truth & Falsehood",
-      "summary": "Spawning shattering decoys and turning missed or evaded hits real."
+      "summary": "Spawning shattering decoys and turning missed or evaded hits real.",
+      "dao_quote": "“What looks solid melts like morning frost, while the phantom you mocked draws unmistakable blood.”"
     },
     "chan_nga": {
       "name": "Chân Ngã Đạo",
       "title": "Bản Tâm Bất Động",
       "gloss": "Way of the True Self",
-      "summary": "Unshakeable sovereign identity immune to charm, possession, and fear, amplifying pure self-born power."
+      "summary": "Unshakeable sovereign identity immune to charm, possession, and fear, amplifying pure self-born power.",
+      "dao_quote": "“Let ten thousand phantoms call your name—keep the original heart unshaken, and none may claim it.”"
     },
     "chan_quake": {
       "name": "Chấn Đạo",
       "title": "Địa Mạch Kinh Lôi",
       "gloss": "Way of Tectonic Shock",
-      "summary": "Seismic pulses inflicting off-guard and pressed, shattering enemy ground stances."
+      "summary": "Seismic pulses inflicting off-guard and pressed, shattering enemy ground stances.",
+      "dao_quote": "“Tap the hidden vein under bedrock, and the proudest stance remembers that earth itself can stagger.”"
     },
     "chap_niem": {
       "name": "Chấp Niệm Đạo",
       "title": "Nhất Niệm Bất Hưu",
       "gloss": "Way of Relentless Obsession",
-      "summary": "Single-minded focus ramping on repeated strikes and casts, refusing to yield until the target breaks."
+      "summary": "Single-minded focus ramping on repeated strikes and casts, refusing to yield until the target breaks.",
+      "dao_quote": "“Nail the whole spirit to one unbroken vow—high peaks crumble before obsession unclenches its fist.”"
     },
     "chi_finger": {
       "name": "Acupoint Finger Dao",
       "title": "Meridian-Piercing Finger",
       "gloss": "Way of the Acupoint Finger",
-      "summary": "Single-point piercing strikes that seal meridians and detonate vital acupoints."
+      "summary": "Single-point piercing strikes that seal meridians and detonate vital acupoints.",
+      "dao_quote": "“Gather a river's force onto one fingertip—touch the vital gate and a giant's meridians fall hushed.”"
     },
     "chi_paper": {
       "name": "Chỉ Giản Đạo",
       "title": "Tiễn Chỉ Thành Binh",
       "gloss": "Way of Paper Figures",
-      "summary": "Folded paper decoys that absorb incoming strikes and ignite attackers when torn or broken."
+      "summary": "Folded paper decoys that absorb incoming strikes and ignite attackers when torn or broken.",
+      "dao_quote": "“Shear humble yellow paper with calm hands. Breathe intent into the folds, and scraps march like armies.”"
     },
     "chiem_omen": {
       "name": "Way of Hexagrams & Omens",
       "title": "Six-Line Foresight",
       "gloss": "Way of Hexagrams & Omens",
-      "summary": "Auspicious and inauspicious hexagram shifts, counted-meter foresight, guaranteed omen crits, and fortune-turning evasion."
+      "summary": "Auspicious and inauspicious hexagram shifts, counted-meter foresight, guaranteed omen crits, and fortune-turning evasion.",
+      "dao_quote": "“Six yarrow lines whisper tomorrow's gale—step where fortune leans and calamity strikes empty stone.”"
     },
     "chiet_cat": {
       "name": "Way of Clean Severance",
       "title": "One Cut Severs All Ties",
       "gloss": "Way of Clean Severance",
-      "summary": "Surgically strip enemy buffs, break channeling arts with silence, and sever ongoing timers and lingering curses."
+      "summary": "Surgically strip enemy buffs, break channeling arts with silence, and sever ongoing timers and lingering curses.",
+      "dao_quote": "“Why untie a tangled hex when one clean edge severs thread, lingering vow, and bad fate alike?”"
     },
     "chinh": {
       "name": "Chính Đạo",
       "title": "Quang Minh Chính Đại",
       "gloss": "Way of Righteous Orthodoxy",
-      "summary": "Broad-daylight pressure stripping enemy veil and guile, steadfast accuracy, and upright power."
+      "summary": "Broad-daylight pressure stripping enemy veil and guile, steadfast accuracy, and upright power.",
+      "dao_quote": "“Stand bare under noon sky—every crooked art withers once stripped of its shadow and pretext.”"
     },
     "chuong_bell": {
       "name": "Chung Đạo",
       "title": "Kim Chung Chấn Nhạc",
       "gloss": "Way of the Golden Bell",
-      "summary": "Resonant golden bell barriers that ring with concussion damage whenever struck."
+      "summary": "Resonant golden bell barriers that ring with concussion damage whenever struck.",
+      "dao_quote": "“Strike a temple bell in wrath, and bronze answers back with thunder that bruises your own ears.”"
     },
     "chuong_khi": {
       "name": "Chướng Khí Đạo",
       "title": "U Minh Chướng Lệ",
       "gloss": "Way of Miasma & Blight",
-      "summary": "Toxic fogged mist choking enemy healing and stamina while spreading withering rot."
+      "summary": "Toxic fogged mist choking enemy healing and stamina while spreading withering rot.",
+      "dao_quote": "“Swamp miasma demands no duel—draw two careless breaths and marrow sours before a blade leaves leather.”"
     },
     "chuy": {
       "name": "War Mace Dao",
       "title": "Earth-Shaking Mace",
       "gloss": "Way of the War Mace",
-      "summary": "Concussive weighed and paralytic shockwaves with armor-bypassing blunt tremors."
+      "summary": "Concussive weighed and paralytic shockwaves with armor-bypassing blunt tremors.",
+      "dao_quote": "“What use is cleverness against honest weight? Let the iron mace fall once, and proud ribs forget their poise.”"
     },
     "chuyen_hoa": {
       "name": "Chuyển Hóa Đạo",
       "title": "Ngũ Khí Tương Sinh",
       "gloss": "Way of Elemental Transmutation",
-      "summary": "Converting elemental buff and debuff stacks across generating cycles, turning enemy elements into your own fuel."
+      "summary": "Converting elemental buff and debuff stacks across generating cycles, turning enemy elements into your own fuel.",
+      "dao_quote": "“Wood feeds fire and ash wakes earth—borrow your rival's element and warm your own hearth with his storm.”"
     },
     "con": {
       "name": "Staff Dao",
       "title": "Sweeping Spirit Staff",
       "gloss": "Way of the Staff",
-      "summary": "Sweeping martial arcs, stagger and guard-break reach, and relentless multi-hit staff cadence."
+      "summary": "Sweeping martial arcs, stagger and guard-break reach, and relentless multi-hit staff cadence.",
+      "dao_quote": "“A length of plain hardwood needs no keen edge—sweep low, tap high, and rule the whole bridge.”"
     },
     "con_bang": {
       "name": "Côn Bằng Đạo",
       "title": "Bắc Minh Hóa Bằng",
       "gloss": "Way of the Kun-Peng",
-      "summary": "Abyssal leviathan endurance that flips into sky-cleaving burst speed."
+      "summary": "Abyssal leviathan endurance that flips into sky-cleaving burst speed.",
+      "dao_quote": "“Sleep fathoms deep in the dark northern sea until the gale rises, then beat the clouds across nine leagues.”"
     },
     "cong_sinh": {
       "name": "Cộng Sinh Đạo",
       "title": "Đồng Tâm Cộng Mệnh",
       "gloss": "Way of Symbiosis",
-      "summary": "Shared healing and buff circulation between cultivator and companion, building bonded endurance."
+      "summary": "Shared healing and buff circulation between cultivator and companion, building bonded endurance.",
+      "dao_quote": "“Two hearts sharing one breath divide every scar and double every spring—neither ever walks half-armed.”"
     },
     "cuc_canh": {
       "name": "Cực Cảnh Đạo",
       "title": "Extreme Limit Overdrive",
       "gloss": "Way of the Extreme Limit",
-      "summary": "High-heat overdrive trading thin defensive margin for explosive crit and damage windows."
+      "summary": "High-heat overdrive trading thin defensive margin for explosive crit and damage windows.",
+      "dao_quote": "“Step onto the narrow ledge where caution dies—burn every spare breath for one blinding peak.”"
     },
     "cuoc_kick": {
       "name": "Cước Đạo",
       "title": "Vô Ảnh Liên Hoàn Cước",
       "gloss": "Way of Shadowless Kick",
-      "summary": "Whirlwind chaining kick momentum that knocks foes off-guard."
+      "summary": "Whirlwind chaining kick momentum that knocks foes off-guard.",
+      "dao_quote": "“Eyes chase the hands while the heel already turns the gale—three shadowless strides unseat a mountain.”"
     },
     "cuong_phong": {
       "name": "Cuồng Phong Đạo",
       "title": "Cửu Tiêu Cuồng Phong",
       "gloss": "Way of the Tempest",
-      "summary": "Howling wind-shear crits disrupting slow heavy casts with blinding speed and gale evasion."
+      "summary": "Howling wind-shear crits disrupting slow heavy casts with blinding speed and gale evasion.",
+      "dao_quote": "“Heavy banners shred before a ridge gale—move as howling air and scatter slow chants mid-syllable.”"
     },
     "cuong_vong": {
       "name": "Cuồng Vọng Đạo",
       "title": "Điên Cuồng Nhập Thần",
       "gloss": "Way of Sacred Madness",
-      "summary": "Berserk delirium trading defense and safety for terrifying unstable crits, speed, and soul frenzy."
+      "summary": "Berserk delirium trading defense and safety for terrifying unstable crits, speed, and soul frenzy.",
+      "dao_quote": "“Toss prudence into the ravine and laugh at the tempest. Sane men guard their walls while madmen touch the sky.”"
     },
     "cuu_tieu": {
       "name": "Cửu Tiêu Đạo",
       "title": "Cửu Tiêu Lăng Phong",
       "gloss": "Way of the Nine Empyreans",
-      "summary": "Soaring sky height elevating evade and thunderous plunging impacts."
+      "summary": "Soaring sky height elevating evade and thunderous plunging impacts.",
+      "dao_quote": "“Climb past the ninth cloud layer where thin wind clears sight, then stoop like lightning from blue sky.”"
     },
     "dai_dung": {
       "name": "Đại Dũng Đạo",
       "title": "Hùng Tâm Vô Úy",
       "gloss": "Way of Great Valor",
-      "summary": "Fearless frontline grit that gains bonus power against higher-health or shielded foes and stands firm under pressure."
+      "summary": "Fearless frontline grit that gains bonus power against higher-health or shielded foes and stands firm under pressure.",
+      "dao_quote": "“Why count spears or ramparts before stepping forward? True valor shines brightest against a towering wall.”"
     },
     "dieu_carve": {
       "name": "Way of Living Sculpture",
       "title": "One Chisel Carves the Jade",
       "gloss": "Way of Living Sculpture",
-      "summary": "Chisel away enemy armor and ward with every blow while cultivating unmoved jade-and-stone poise."
+      "summary": "Chisel away enemy armor and ward with every blow while cultivating unmoved jade-and-stone poise.",
+      "dao_quote": "“Raw jade hides its face beneath rough stone. Chip away the crust until only true form remains.”"
     },
     "dinh_tripod": {
       "name": "Đỉnh Đạo",
       "title": "Cửu Đỉnh Trấn Nhạc",
       "gloss": "Way of the Nine Tripods",
-      "summary": "Crushing cauldron mass, suppressive weighed and pressed auras, furnace refining mastery, and unyielding stance."
+      "summary": "Crushing cauldron mass, suppressive weighed and pressed auras, furnace refining mastery, and unyielding stance.",
+      "dao_quote": "“Plant three bronze feet wide and deep: once the great tripod settles, mountains bow to its weight.”"
     },
     "do_the": {
       "name": "Độ Thế Đạo",
       "title": "Phổ Độ Chúng Sinh",
       "gloss": "Way of World-Deliverance",
-      "summary": "Purifies corrupted ticks, cleanses ailments, and radiates protective benevolence."
+      "summary": "Purifies corrupted ticks, cleanses ailments, and radiates protective benevolence.",
+      "dao_quote": "“Carry a clear lantern into plague and mire—wash away rot and the road opens of its own accord.”"
     },
     "doan_tuyet": {
       "name": "Đoạn Tuyệt Đạo",
       "title": "Tuyệt Cảnh Phản Sinh",
       "gloss": "Way of Desperate Extremity",
-      "summary": "Last-stand clutch reversals at critical health thresholds, refusing defeat and turning near-death into overwhelming power."
+      "summary": "Last-stand clutch reversals at critical health thresholds, refusing defeat and turning near-death into overwhelming power.",
+      "dao_quote": "“Only with the cliff at your heel and one breath left does the fiercest reversal wake.”"
     },
     "dung_nham": {
       "name": "Dung Nham Đạo",
       "title": "Địa Hỏa Dung Nham",
       "gloss": "Way of Molten Magma",
-      "summary": "Crusted volcanic armor radiating heat haze, molten sunder, and heavy caldera eruptions."
+      "summary": "Crusted volcanic armor radiating heat haze, molten sunder, and heavy caldera eruptions.",
+      "dao_quote": "“Black basalt wears a cold crust above, yet one cracked seam pours out the mountain's fiery blood.”"
     },
     "duong_cam": {
       "name": "Cổ Sắt Đạo",
       "title": "Nhị Thập Ngũ Huyền",
       "gloss": "Way of the Twenty-Five-String Se",
-      "summary": "Resonant twenty-five-string chords tuning combat tempo while cleansing discordant curses and soul strain."
+      "summary": "Resonant twenty-five-string chords tuning combat tempo while cleansing discordant curses and soul strain.",
+      "dao_quote": "“Twenty-five silk strings soothe a fevered spirit—let the low bass roll, and crooked chants lose pitch.”"
     },
     "duong_sinh": {
       "name": "Dưỡng Sinh Đạo",
       "title": "Điều Tức Trường Sinh",
       "gloss": "Way of Nurturing Vitality",
-      "summary": "Rhythmic breathing and meridian circulation that harmonize steady health and linh lực regeneration."
+      "summary": "Rhythmic breathing and meridian circulation that harmonize steady health and linh lực regeneration.",
+      "dao_quote": "“Draw breath slow as dawn mist, release it clean as winter pine—longevity grows one even pulse at a time.”"
     },
     "giac_ngo": {
       "name": "Giác Ngộ Đạo",
       "title": "Đốn Ngộ Huyền Cơ",
       "gloss": "Way of Sudden Enlightenment",
-      "summary": "An epiphany counter charged by evades, crits, and blocks that erupts into a decisive burst state."
+      "summary": "An epiphany counter charged by evades, crits, and blocks that erupts into a decisive burst state.",
+      "dao_quote": "“Ten years of pondering unlock nothing, until a single falling petal flashes open the whole sky.”"
     },
     "giam_thach": {
       "name": "Giám Thạch Đạo",
       "title": "Điểm Thạch Thành Kim",
       "gloss": "Way of Ore-Appraisal",
-      "summary": "Expose structural seams in stone and armor, sundered and critical precision, and refine-grade sharpness."
+      "summary": "Expose structural seams in stone and armor, sundered and critical precision, and refine-grade sharpness.",
+      "dao_quote": "“Tap a boulder once with an iron knuckle, and every hidden vein confesses where the stone will part.”"
     },
     "giao_long": {
       "name": "Giao Đạo",
       "title": "Thủy Giao Nghịch Lân",
       "gloss": "Way of the Flood Dragon",
-      "summary": "Water-scaled companion coils that surge in ferocity and drowned pressure as health drops."
+      "summary": "Water-scaled companion coils that surge in ferocity and drowned pressure as health drops.",
+      "dao_quote": "“Bruise a flood dragon's reverse scale and the quiet river climbs its banks in black fury.”"
     },
     "hac": {
       "name": "Hạc Đạo",
       "title": "Tiên Hạc Vân Du",
       "gloss": "Way of the Immortal Crane",
-      "summary": "Cloud-soaring evasion, swooping beak pierce, and serene immortal lifespan grace."
+      "summary": "Cloud-soaring evasion, swooping beak pierce, and serene immortal lifespan grace.",
+      "dao_quote": "“Snow-white plumes brush no mud. Ride clear clouds above the pines and stoop only where the air is true.”"
     },
     "hanh_lo": {
       "name": "Hành Lộ Đạo",
       "title": "Vạn Lý Hành Giả",
       "gloss": "Way of the Long Pilgrimage",
-      "summary": "Travel-hardened stride that accelerates world journeys and builds unstoppable late-fight stamina and momentum."
+      "summary": "Travel-hardened stride that accelerates world journeys and builds unstoppable late-fight stamina and momentum.",
+      "dao_quote": "“Straw sandals wear through three times over ten thousand leagues, yet the pilgrim's stride only grows lighter.”"
     },
     "hieu_sinh": {
       "name": "Hiếu Sinh Đạo",
       "title": "Thượng Thiên Hiếu Sinh",
       "gloss": "Way of Reverence for Life",
-      "summary": "Overflow heal shields, gentle wound soothing, refusal of lethal execution, and enduring vitality."
+      "summary": "Overflow heal shields, gentle wound soothing, refusal of lethal execution, and enduring vitality.",
+      "dao_quote": "“Heaven favours the hand that spares a bruised reed. Mercy mends deeper wounds than iron ever opens.”"
     },
     "hinh_phat": {
       "name": "Hình Phạt Đạo",
       "title": "Thiên Luật Trừng Giới",
       "gloss": "Way of Heavenly Punishment",
-      "summary": "Judicial backlash that punishes excessive foe healing, crits, and art surges."
+      "summary": "Judicial backlash that punishes excessive foe healing, crits, and art surges.",
+      "dao_quote": "“Excess writes its own sentence—whoever grasps past his measure summons heaven's iron rod upon himself.”"
     },
     "ho_fox": {
       "name": "Hồ Đạo",
       "title": "Cửu Vĩ Huyễn Mị",
       "gloss": "Way of the Nine-Tailed Fox",
-      "summary": "Charmed and veiled illusions, nine-tail decoy saves, and enchanting critical strikes."
+      "summary": "Charmed and veiled illusions, nine-tail decoy saves, and enchanting critical strikes.",
+      "dao_quote": "“Nine pale tails brush moonlit mist—smile once, and the hunter forgets which shadow holds the knife.”"
     },
     "ho_phach": {
       "name": "Hổ Phách Đạo",
       "title": "Hổ Phách Phong Tồn",
       "gloss": "Way of Amber Preservation",
-      "summary": "Encasing and preserving buffs and timers, resin stasis wards, and steady amber regeneration."
+      "summary": "Encasing and preserving buffs and timers, resin stasis wards, and steady amber regeneration.",
+      "dao_quote": "“Pine resin catches a single summer noon and keeps it gleaming unspoiled across a thousand winters.”"
     },
     "hoa_giai": {
       "name": "Hóa Giải Đạo",
       "title": "Hòa Khí Tiêu Dung",
       "gloss": "Way of Dissolution",
-      "summary": "Peacefully cleanse enemy countdown timers and erode hostile debuff stacks to stillness."
+      "summary": "Peacefully cleanse enemy countdown timers and erode hostile debuff stacks to stillness.",
+      "dao_quote": "“Meet a clenched fist with open spring air. Untie the knot gently, and wrath melts into quiet breath.”"
     },
     "hoan_chuyen": {
       "name": "Hoán Chuyển Đạo",
       "title": "Cửu Chuyển Sinh Tức",
       "gloss": "Way of Nine Revolutions",
-      "summary": "Nine-step cyclical tempering that restores health and elevates vitality with each completed turn."
+      "summary": "Nine-step cyclical tempering that restores health and elevates vitality with each completed turn.",
+      "dao_quote": "“Shed the mortal husk nine times around the wheel. Each turning leaves coarser dross behind in the dust.”"
     },
     "hoan_vu": {
       "name": "Hoàn Vũ Đạo",
       "title": "Thương Khung Bất Lậu",
       "gloss": "Way of the All-Encompassing Firmament",
-      "summary": "Vast cosmic dome combining durable multi-layered wards with slow, inescapable firmament pressure."
+      "summary": "Vast cosmic dome combining durable multi-layered wards with slow, inescapable firmament pressure.",
+      "dao_quote": "“No seam cracks the overarching firmament—stand beneath its slow weight, and all four horizons close in.”"
     },
     "hon_giac": {
       "name": "Mộng Tỉnh Đạo",
       "title": "Thanh Tỉnh Phá Mộng",
       "gloss": "Way of Lucid Awakening",
-      "summary": "Shattering sleep, charm, and fear into razor-sharp lucid clarity and guaranteed critical strikes."
+      "summary": "Shattering sleep, charm, and fear into razor-sharp lucid clarity and guaranteed critical strikes.",
+      "dao_quote": "“Splash cold dawn water across the dream—the instant illusion cracks, waking eyes strike without mercy.”"
     },
     "hon_phach": {
       "name": "Hồn Phách Đạo",
       "title": "Tam Hồn Thất Phách",
       "gloss": "Way of the Three Hun & Seven Po",
-      "summary": "Cyclic spiritual Hun and physical Po pulses that alternate between fortifying soul defense and amplifying soul strikes."
+      "summary": "Cyclic spiritual Hun and physical Po pulses that alternate between fortifying soul defense and amplifying soul strikes.",
+      "dao_quote": "“Three ethereal hun steer the mind while seven corporeal po anchor bone—keep both in step and spirit holds.”"
     },
     "hong_thuy": {
       "name": "Hồng Thủy Đạo",
       "title": "Hồng Thủy Thao Thiên",
       "gloss": "Way of the Deluge",
-      "summary": "Sweeping floodwater drowning enemy haste, washing off buffs, and surging with relentless tides."
+      "summary": "Sweeping floodwater drowning enemy haste, washing off buffs, and surging with relentless tides.",
+      "dao_quote": "“Dikes turn back a creek, never a sky-high deluge. Once the levee gives, borrowed tricks wash downstream.”"
     },
     "hu_vo": {
       "name": "Hư Vô Đạo",
       "title": "Vạn Pháp Quy Không",
       "gloss": "Way of Void & Annihilation",
-      "summary": "Quench enemy on-hit momentum and drain combat intensity toward absolute zero."
+      "summary": "Quench enemy on-hit momentum and drain combat intensity toward absolute zero.",
+      "dao_quote": "“Boast and roar as loud as you like—every fevered art cools and thins once dragged back toward zero.”"
     },
     "huong": {
       "name": "Way of Sacred Incense",
       "title": "Pure Incense Anchoring the Spirit",
       "gloss": "Way of Sacred Incense",
-      "summary": "Lingering aromatic mist that fogs foes, builds slow steady soul and regeneration buffers, and sharpens mental clarity."
+      "summary": "Lingering aromatic mist that fogs foes, builds slow steady soul and regeneration buffers, and sharpens mental clarity.",
+      "dao_quote": "“Curl one thread of sandalwood smoke through the hall—foes lose the room while the spirit settles clear.”"
     },
     "huyen_mon": {
       "name": "Huyền Môn Đạo",
       "title": "Huyền Môn Độn Ảnh",
       "gloss": "Way of the Arcane Gate",
-      "summary": "Threshold portals granting blink-speed openings, untargetable veil steps, and impenetrable gatekeeper wards."
+      "summary": "Threshold portals granting blink-speed openings, untargetable veil steps, and impenetrable gatekeeper wards.",
+      "dao_quote": "“Slip through a half-shut gate where distance folds. Bolt the latch behind you, and pursuers strike blank stone.”"
     },
     "huyen_thu": {
       "name": "Huyền Thú Đạo",
       "title": "Thái Cổ Thú Hồn",
       "gloss": "Way of Primordial Beasts",
-      "summary": "Ancestral bloodline awakening, raw physique surge, and supreme spirit-beast taming mastery."
+      "summary": "Ancestral bloodline awakening, raw physique surge, and supreme spirit-beast taming mastery.",
+      "dao_quote": "“Ancient wild blood still hums beneath scaled hide—wake that older roar, and tame walls shiver.”"
     },
     "khai_khi": {
       "name": "Khai Khí Đạo",
       "title": "Boundless Qi Sea",
       "gloss": "Way of Primal Breath",
-      "summary": "Boundless linh lực reserves, breathing back spent qi after every burst."
+      "summary": "Boundless linh lực reserves, breathing back spent qi after every burst.",
+      "dao_quote": "“Widen the inner sea until breath holds a horizon. Exhale a gale, then call the whole tide straight back home.”"
     },
     "khai_thien": {
       "name": "Khai Thiên Đạo",
       "title": "Nhất Phủ Khai Hồng Mông",
       "gloss": "Way of World-Cleaving",
-      "summary": "Monumental slow-charging cleave that winds power across pulses to ignore block and evade once fully wound."
+      "summary": "Monumental slow-charging cleave that winds power across pulses to ignore block and evade once fully wound.",
+      "dao_quote": "“Raise the primordial axe slowly through hushed air—one honest stroke split heaven from earth and mocks all guards.”"
     },
     "khat_seal": {
       "name": "Khắc Ấn Đạo",
       "title": "Linh Ấn Khắc Hồn",
       "gloss": "Way of Engraved Seals",
-      "summary": "Carve cumulative rune seals onto foes with every art and strike, then detonate them into binding burst damage."
+      "summary": "Carve cumulative rune seals onto foes with every art and strike, then detonate them into binding burst damage.",
+      "dao_quote": "“Carve one quiet glyph with every clash. Wait until the ninth mark glows, then open your hand.”"
     },
     "khat_vong": {
       "name": "Khát Vọng Đạo",
       "title": "Nghịch Cảnh Bùng Cháy",
       "gloss": "Way of Burning Aspiration",
-      "summary": "Fierce cultivation drive that erupts into clutch surges of speed, power, and survival when battered below half health."
+      "summary": "Fierce cultivation drive that erupts into clutch surges of speed, power, and survival when battered below half health.",
+      "dao_quote": "“Let bruised ribs fan the ember brighter—true ambition finds its voice only when the slope turns steep.”"
     },
     "khe_pact": {
       "name": "Khế Ước Đạo",
       "title": "Song Phương Thiết Khế",
       "gloss": "Way of Binding Pacts",
-      "summary": "Symmetric law covenants taxing both sides evenly while profiting from strict compliance."
+      "summary": "Symmetric law covenants taxing both sides evenly while profiting from strict compliance.",
+      "dao_quote": "“Set the iron clause evenly on both hands: he who honours every letter watches oath-breakers bleed.”"
     },
     "khiem": {
       "name": "Khiêm Đạo",
       "title": "Thượng Thiện Nhược Thủy",
       "gloss": "Way of Deep Humility",
-      "summary": "Dampening incoming spikes, frugal low-cost steady arts, and measured counter-strikes against overextended foes."
+      "summary": "Dampening incoming spikes, frugal low-cost steady arts, and measured counter-strikes against overextended foes.",
+      "dao_quote": "“Take the low ground where valleys gather streams—let the boastful overreach before you step in.”"
     },
     "kho_hanh": {
       "name": "Khổ Hạnh Đạo",
       "title": "Thiên Chùy Bách Khổ",
       "gloss": "Way of Ascetic Endurance",
-      "summary": "Thriving without pills, scarred fortitude, and converting endured blows into unyielding grit."
+      "summary": "Thriving without pills, scarred fortitude, and converting endured blows into unyielding grit.",
+      "dao_quote": "“Refuse soft pills and silk cushions—every scar borne in silence hardens into truer marrow than gold.”"
     },
     "kho_vinh": {
       "name": "Khô Vinh Đạo",
       "title": "Khô Vinh Luân Chuyển",
       "gloss": "Way of Wither & Bloom",
-      "summary": "Alternating desiccation ticks that drain enemy vitality and rejuvenating blooms that restore your own."
+      "summary": "Alternating desiccation ticks that drain enemy vitality and rejuvenating blooms that restore your own.",
+      "dao_quote": "“What autumn steals from a rival's bough returns as fresh green sap inside your own spring.”"
     },
     "khoi_loi": {
       "name": "Khôi Lỗi Đạo",
       "title": "Cơ Quan Bách Biến",
       "gloss": "Way of the Automaton",
-      "summary": "Clockwork decoy shells, synchronized artifact volleys, mechanical self-repair, and precision puppeteering."
+      "summary": "Clockwork decoy shells, synchronized artifact volleys, mechanical self-repair, and precision puppeteering.",
+      "dao_quote": "“Carved timber knows neither panic nor fatigue. Wind the brass spring true, and silent puppets outlast flesh.”"
     },
     "khoi_nguyen": {
       "name": "Bản Nguyên Đạo",
       "title": "Thái Sơ Bản Nguyên",
       "gloss": "Way of Genesis Root",
-      "summary": "Amplify opening-cycle speed and sharpen foundational basic and art clarity."
+      "summary": "Amplify opening-cycle speed and sharpen foundational basic and art clarity.",
+      "dao_quote": "“Return to the first uncarved breath before ornament began—every art strikes cleaner from its source.”"
     },
     "kich_halberd": {
       "name": "Kích Đạo",
       "title": "Phương Thiên Hoành Kích",
       "gloss": "Way of the Crescent Halberd",
-      "summary": "Sweep-and-lunge halberd alternation combining armor-hooking disarms with deep piercing thrusts."
+      "summary": "Sweep-and-lunge halberd alternation combining armor-hooking disarms with deep piercing thrusts.",
+      "dao_quote": "“Hook the spear aside with the crescent edge, then drive the straight point home before the wrist recovers.”"
     },
     "kien_abode": {
       "name": "Kiến Đạo",
       "title": "Định Trụ Lập Cương",
       "gloss": "Way of Sacred Architecture",
-      "summary": "Anchor pillars, formation upkeep and power scaling, sanctuary ward fortification, and unshakeable geometry."
+      "summary": "Anchor pillars, formation upkeep and power scaling, sanctuary ward fortification, and unshakeable geometry.",
+      "dao_quote": "“Set nine cornerstones true to the plumb line, and every beam above them turns storm wind into shelter.”"
     },
     "kien_nhan": {
       "name": "Kiên Nhẫn Đạo",
       "title": "Thủy Tích Thạch Xuyên",
       "gloss": "Way of Unyielding Patience",
-      "summary": "Slow-boil endurance that stacks permanent resilience and steady composure across elapsed combat pulses."
+      "summary": "Slow-boil endurance that stacks permanent resilience and steady composure across elapsed combat pulses.",
+      "dao_quote": "“A single raindrop mocks no cliff, yet steady eaves bore cleanly through mountain granite given years.”"
     },
     "kim_o": {
       "name": "Kim Ô Đạo",
       "title": "Tam Túc Nhật Luân",
       "gloss": "Way of the Three-Legged Crow",
-      "summary": "Solar companion scorching enemies with stacked fire while melting away dark and cold ailments."
+      "summary": "Solar companion scorching enemies with stacked fire while melting away dark and cold ailments.",
+      "dao_quote": "“Three golden talons tread the noon wheel. Wherever the solar crow banks, black frost turns to steam.”"
     },
     "kinh_guong": {
       "name": "Kính Đạo",
       "title": "Linh Kính Phản Chiếu",
       "gloss": "Way of the Spirit Mirror",
-      "summary": "First-hit reflection charges, rebounding enemy crits and curses, and crystal mirror decoys."
+      "summary": "First-hit reflection charges, rebounding enemy crits and curses, and crystal mirror decoys.",
+      "dao_quote": "“Polish clear bronze until dust finds no perch—whatever malice peers within meets its own face returning.”"
     },
     "kinh_mach": {
       "name": "Kinh Mạch Đạo",
       "title": "Eight Vessels Unsealed",
       "gloss": "Way of Meridian Architecture",
-      "summary": "Unstoppable qi conduits immune to sealed meridians, driving smooth art cycling."
+      "summary": "Unstoppable qi conduits immune to sealed meridians, driving smooth art cycling.",
+      "dao_quote": "“Unseal all eight extraordinary vessels, and qi runs like spring snowmelt that no sluice gate can choke.”"
     },
     "ky_luat": {
       "name": "Kỷ Luật Đạo",
       "title": "Thiết Luật Bất Di",
       "gloss": "Way of Iron Discipline",
-      "summary": "Lock your tempo in rigid iron poise to build compounding accuracy and unwavering block."
+      "summary": "Lock your tempo in rigid iron poise to build compounding accuracy and unwavering block.",
+      "dao_quote": "“Bind breath, heel, and wrist to iron measure. Wild fury breaks itself against a wall that never sways.”"
     },
     "lien_hoan": {
       "name": "Liên Hoàn Đạo",
       "title": "Liên Chiêu Bất Tuyệt",
       "gloss": "Way of Unbroken Chains",
-      "summary": "Chaining back-to-back arts without pause, escalating combo cadence, and seamless linh lực flow between casts."
+      "summary": "Chaining back-to-back arts without pause, escalating combo cadence, and seamless linh lực flow between casts.",
+      "dao_quote": "“One lonely wave barely wets the bank, yet wave linked seamlessly to wave tears down stone piers.”"
     },
     "linh_mach": {
       "name": "Linh Mạch Đạo",
       "title": "Địa Mạch Trường Lưu",
       "gloss": "Way of Earthly Leylines",
-      "summary": "Tapping subterranean spirit veins for deep linh lực reservoirs, steady regen, and overflow wards."
+      "summary": "Tapping subterranean spirit veins for deep linh lực reservoirs, steady regen, and overflow wards.",
+      "dao_quote": "“Tap the deep earth vein under bedrock, and your lamp stays bright long after surface wells run dry.”"
     },
     "linh_vuu": {
       "name": "Linh Viên Đạo",
       "title": "Vân Viên Tiếp Kích",
       "gloss": "Way of the Cloud Ape",
-      "summary": "Agile cloud-ape companion echoing basic strikes with heavy, stone-splitting follow-ups."
+      "summary": "Agile cloud-ape companion echoing basic strikes with heavy, stone-splitting follow-ups.",
+      "dao_quote": "“The cloud ape grins from a swaying pine bough—slip past one paw and the second already splits the rock.”"
     },
     "lu_ban": {
       "name": "Cơ Quan Đạo",
       "title": "Thiên Cơ Xuân Tỏa",
       "gloss": "Way of Celestial Clockwork",
-      "summary": "Precision spring-traps and interlocking gears snapping back whenever foes fire arts or overspend linh lực."
+      "summary": "Precision spring-traps and interlocking gears snapping back whenever foes fire arts or overspend linh lực.",
+      "dao_quote": "“Mesh bronze tooth to coiled spring—one reckless step by an intruder wakes the whole silent workshop.”"
     },
     "lu_khach": {
       "name": "Lữ Khách Đạo",
       "title": "Vạn Lý Độc Hành",
       "gloss": "Way of the Wandering Traveler",
-      "summary": "Brisk travel speed, unshakeable escape poise, and agile opening momentum on the open road."
+      "summary": "Brisk travel speed, unshakeable escape poise, and agile opening momentum on the open road.",
+      "dao_quote": "“Pack light and leave before the frost melts—the open road belongs to feet that outrun every snare.”"
     },
     "luan_ly": {
       "name": "Luân Lý Đạo",
       "title": "Quy Củ Phương Viên",
       "gloss": "Way of Order & Measure",
-      "summary": "Reward strict basic-art-basic cadence with rising precision and punish chaotic bursts."
+      "summary": "Reward strict basic-art-basic cadence with rising precision and punish chaotic bursts.",
+      "dao_quote": "“Compass draws the circle and square sets the corner. Break true measure once, and chaos trips itself.”"
     },
     "luc": {
       "name": "Lực Đạo",
       "title": "Nhất Lực Phá Vạn Pháp",
       "gloss": "Way of Absolute Force",
-      "summary": "Raw overwhelming physical shockwaves that crush finesse shields and blocks without tricks."
+      "summary": "Raw overwhelming physical shockwaves that crush finesse shields and blocks without tricks.",
+      "dao_quote": "“Let scholars debate ten thousand clever tricks—one honest heave of raw strength breaks them all together.”"
     },
     "luu_chuyen": {
       "name": "Lưu Chuyển Đạo",
       "title": "Chu Lưu Bất Tức",
       "gloss": "Way of Eternal Flux",
-      "summary": "Cycle absorbed ward energy directly into linh lực recovery and surging art speed."
+      "summary": "Cycle absorbed ward energy directly into linh lực recovery and surging art speed.",
+      "dao_quote": "“Why hoard a heavy blow against your ribs? Spin its force through the sleeve and return it brisker.”"
     },
     "luu_ly": {
       "name": "Lưu Ly Đạo",
       "title": "Lưu Ly Tịnh Thân",
       "gloss": "Way of Glazed Crystal",
-      "summary": "Translucent crystal armor, light refraction, active debuff cleansing, and high curse and soul-hit resistance."
+      "summary": "Translucent crystal armor, light refraction, active debuff cleansing, and high curse and soul-hit resistance.",
+      "dao_quote": "“Tempered clear through kiln flame, glazed crystal refuses soot and splits harsh glare into calm light.”"
     },
     "luu_sa": {
       "name": "Lưu Sa Đạo",
       "title": "Hoàng Sa Trầm Luân",
       "gloss": "Way of Shifting Sands",
-      "summary": "Sinking quicksand attrition with weighed and snared stacks, blinding grit, and burial shield-drain."
+      "summary": "Sinking quicksand attrition with weighed and snared stacks, blinding grit, and burial shield-drain.",
+      "dao_quote": "“Thrash harder in yellow quicksand and you sink sooner—the desert buries pride grain by quiet grain.”"
     },
     "luu_truyen": {
       "name": "Lưu Truyền Đạo",
       "title": "Vạn Cổ Lưu Phương",
       "gloss": "Way of Eternal Transmission",
-      "summary": "Enduring seals and legacy bonuses preserved across bouts and tribulations, refusing erasure and carrying power forward."
+      "summary": "Enduring seals and legacy bonuses preserved across bouts and tribulations, refusing erasure and carrying power forward.",
+      "dao_quote": "“Dynasties fade into lichen, yet one true precept carved deep in stone crosses ten eras unscathed.”"
     },
     "luy": {
       "name": "Lũy Đạo",
       "title": "Thiên Lũy Bất Di",
       "gloss": "Way of the Citadel Rampart",
-      "summary": "Layered bastion fortifications, hardening armor after surviving bursts, and immovable citadel anchor."
+      "summary": "Layered bastion fortifications, hardening armor after surviving bursts, and immovable citadel anchor.",
+      "dao_quote": "“Set dressed stone behind iron gates. Every storm that beats the rampart only packs its footing tighter.”"
     },
     "luyen_nguc": {
       "name": "Minh Hỏa Đạo",
       "title": "U Minh Quỷ Hỏa",
       "gloss": "Way of Ghostfire",
-      "summary": "Spectral ghostfire flames searing enemy linh lực and eroding soul resistance."
+      "summary": "Spectral ghostfire flames searing enemy linh lực and eroding soul resistance.",
+      "dao_quote": "“Pale ghostfire feels cold to bare fingers, yet drinks spirit dry where red flame leaves barely a scorch.”"
     },
     "mac_diet": {
       "name": "Mặc Diệt Đạo",
       "title": "Vô Thanh Tịch Diệt",
       "gloss": "Way of Quiet Obliteration",
-      "summary": "Xianxia primordial erasure silently dissolving enemy wards, timers, and buffs into nothingness."
+      "summary": "Xianxia primordial erasure silently dissolving enemy wards, timers, and buffs into nothingness.",
+      "dao_quote": "“No shout, no ember—only a quiet brush of blank void that wipes wards and boasts cleanly off the scroll.”"
     },
     "mac_ink": {
       "name": "Mặc Đạo",
       "title": "Lạc Bút Sinh Linh",
       "gloss": "Way of Ink & Script",
-      "summary": "Living calligraphy strokes, rune-bound ink slows and binds, talisman ink synergy, and sweeping brush arcs."
+      "summary": "Living calligraphy strokes, rune-bound ink slows and binds, talisman ink synergy, and sweeping brush arcs.",
+      "dao_quote": "“Grind pine-soot dark and charge the bristles. One sweeping cursive stroke chains rushing wind to silk.”"
     },
     "ngam_chant": {
       "name": "Ngâm Vịnh Đạo",
       "title": "Phạn Âm Tịnh Khí",
       "gloss": "Way of Sacred Mantras",
-      "summary": "Rhythmic sacred chanting that lowers art costs, steadies qi circulation, and quiets enemy casting tempo."
+      "summary": "Rhythmic sacred chanting that lowers art costs, steadies qi circulation, and quiets enemy casting tempo.",
+      "dao_quote": "“Intone one clear mantra on the exhale; breath lengthens, qi obeys lightly, and frantic foes lose step.”"
     },
     "ngao": {
       "name": "Ngạo Đạo",
       "title": "Ninh Chiết Bất Khuất",
       "gloss": "Way of Unbowed Pride",
-      "summary": "Defiant refusal to fall, surging power against higher-health or shielded foes, and unbowed spine."
+      "summary": "Defiant refusal to fall, surging power against higher-health or shielded foes, and unbowed spine.",
+      "dao_quote": "“Better to snap like white jade than bow like wet willow—the unbent spine climbs straight over high walls.”"
     },
     "nghi": {
       "name": "Nghi Đạo",
       "title": "Nghi Hoặc Phá Vọng",
       "gloss": "Way of Creative Doubt",
-      "summary": "Skeptical scrutiny that probes illusions, punishes predictable enemy art repeats, and blunts enemy crits."
+      "summary": "Skeptical scrutiny that probes illusions, punishes predictable enemy art repeats, and blunts enemy crits.",
+      "dao_quote": "“Trust no gilded surface and no repeated flourish; one sharp question pulls false splendour apart.”"
     },
     "nghich_chuyen": {
       "name": "Nghịch Chuyển Đạo",
       "title": "Đảo Nghịch Càn Khôn",
       "gloss": "Way of Reversal",
-      "summary": "Turning enemy debuffs back onto the caster and inverting healing or damage surges."
+      "summary": "Turning enemy debuffs back onto the caster and inverting healing or damage surges.",
+      "dao_quote": "“Turn the hourglass over in mid-pour; poison mixed for your cup runs straight back down the pourer's throat.”"
     },
     "ngoc_tho": {
       "name": "Ngọc Thố Đạo",
       "title": "Quảng Hàn Đảo Dược",
       "gloss": "Way of the Moon Hare",
-      "summary": "Elusive medicinal companion brewing periodic heals, linh lực drops, and moonlight decoys."
+      "summary": "Elusive medicinal companion brewing periodic heals, linh lực drops, and moonlight decoys.",
+      "dao_quote": "“Under cold palace eaves the jade pestle never tires, grinding dew and moonlight into quiet draughts.”"
     },
     "ngoc_ty": {
       "name": "Ấn Tỷ Đạo",
       "title": "Ngọc Tỷ Trấn Sơn",
       "gloss": "Way of the Imperial Seal",
-      "summary": "Crushing artifact seal weights inflicting pressed and ground anchors with unmovable defense."
+      "summary": "Crushing artifact seal weights inflicting pressed and ground anchors with unmovable defense.",
+      "dao_quote": "“Press a carved jade seal squarely onto the scroll, and mountain ridges settle quiet beneath its mark.”"
     },
     "ngu_tang": {
       "name": "Ngũ Tạng Đạo",
       "title": "Five-Temple Golden Bell",
       "gloss": "Way of the Five Viscera",
-      "summary": "Internal five-organ temple harmony hardening vitality and internal injury resilience."
+      "summary": "Internal five-organ temple harmony hardening vitality and internal injury resilience.",
+      "dao_quote": "“Raise a brass sanctuary inside heart, lungs, and marrow; outer armour splits while five organs hold firm.”"
     },
     "ngu_van": {
       "name": "Ngũ Vận Đạo",
       "title": "Ngũ Vận Lục Khí",
       "gloss": "Way of the Five Heavenly Motions",
-      "summary": "Seasonal cosmic flux escalating elemental affinity across prolonged fights."
+      "summary": "Seasonal cosmic flux escalating elemental affinity across prolonged fights.",
+      "dao_quote": "“Spring breeze hands the sky to summer flame and autumn frost—sail with the turning year and time lends might.”"
     },
     "nguyen_vong": {
       "name": "Nguyện Vọng Đạo",
       "title": "Đại Nguyện Thành Chân",
       "gloss": "Way of Vows & Prayers",
-      "summary": "Stacking quiet devotion charges through endurance toward a transcendent late-fight miracle."
+      "summary": "Stacking quiet devotion charges through endurance toward a transcendent late-fight miracle.",
+      "dao_quote": "“Whisper one true vow through a hundred lean nights; heaven stays deaf at first, then answers all at once.”"
     },
     "nhan_tinh": {
       "name": "Nhân Tình Đạo",
       "title": "Hồng Trần Tụ Ấm",
       "gloss": "Way of Mortal Warmth",
-      "summary": "Drawing quiet composure, heart-demon resistance, and steady survival from mortal ties and shared warmth."
+      "summary": "Drawing quiet composure, heart-demon resistance, and steady survival from mortal ties and shared warmth.",
+      "dao_quote": "“A bowl of warm noodles at a rainy ferry steadies the Dao heart against demons that golden halls let in.”"
     },
     "nhat_duong": {
       "name": "Dương Viêm Đạo",
       "title": "Thái Dương Viêm Quang",
       "gloss": "Way of Solar Corona",
-      "summary": "Blinding solar corona bursts, heat haze pressure, and radiant flares that pierce shadow and stealth."
+      "summary": "Blinding solar corona bursts, heat haze pressure, and radiant flares that pierce shadow and stealth.",
+      "dao_quote": "“Stare into the sun's white crown and every lurking veil burns thin before a shadow can step sideways.”"
     },
     "nhat_khi": {
       "name": "Nhất Khí Đạo",
       "title": "Nhất Khí Hóa Tam Thanh",
       "gloss": "Way of the One Primordial Breath",
-      "summary": "Splitting one primordial core qi into cascading triple micro-echoes and protective qi decoys."
+      "summary": "Splitting one primordial core qi into cascading triple micro-echoes and protective qi decoys.",
+      "dao_quote": "“Part one pure breath into three clear echoes, and a single robed figure fills the yard like three elders.”"
     },
     "nhat_thuc": {
       "name": "Nhật Thực Đạo",
       "title": "Nhật Thực Thiên Quang",
       "gloss": "Way of the Eclipse",
-      "summary": "Fuses Darkness (Ám) eclipse veils and Light (Quang) corona supernovas — blinding and eroding foes through Shadow Veil evasion before detonating amplified Solar crits."
+      "summary": "Fuses Darkness (Ám) eclipse veils and Light (Quang) corona supernovas — blinding and eroding foes through Shadow Veil evasion before detonating amplified Solar crits.",
+      "dao_quote": "“Black ring swallows noon until birds hush, then one blazing rim breaks out sharper than open day.”"
     },
     "nhuoc_thuy": {
       "name": "Nhược Thủy Đạo",
       "title": "Chí Nhu Dưỡng Sinh",
       "gloss": "Way of Soft Water",
-      "summary": "Non-resisting yielding that softens incoming heavy bursts into gentle vitality restoration and flowing linh lực."
+      "summary": "Non-resisting yielding that softens incoming heavy bursts into gentle vitality restoration and flowing linh lực.",
+      "dao_quote": "“Soft water refuses to argue with falling hammers—it parts around iron and closes unbroken over the shore.”"
     },
     "no_crossbow": {
       "name": "Nỏ Đạo",
       "title": "Liên Nỏ Phá Giáp",
       "gloss": "Way of the Repeating Arbalest",
-      "summary": "Loads a bolt magazine counter to unleash rapid armor-piercing salvo bursts."
+      "summary": "Loads a bolt magazine counter to unleash rapid armor-piercing salvo bursts.",
+      "dao_quote": "“Crank the oak lever until ten bolts seat home; once the catch lifts, thick plate drinks iron rain.”"
     },
     "nong": {
       "name": "Nông Đạo",
       "title": "Tứ Thời Canh Tác",
       "gloss": "Way of Spirit Husbandry",
-      "summary": "Seasonal sowing and reaping stacked growth, accelerated spirit-herb growth and regeneration, and deep root nourishment."
+      "summary": "Seasonal sowing and reaping stacked growth, accelerated spirit-herb growth and regeneration, and deep root nourishment.",
+      "dao_quote": "“Sow in fine drizzle, weed under noon heat, store before frost—the patient tiller reaps spirit from clay.”"
     },
     "pham_tam": {
       "name": "Phàm Tâm Đạo",
       "title": "Phàm Tâm Bất Diệt",
       "gloss": "Way of the Mortal Heart",
-      "summary": "Grounded humanity that anchors dao heart, resists mental corruption, and pierces ornate enemy buffs."
+      "summary": "Grounded humanity that anchors dao heart, resists mental corruption, and pierces ornate enemy buffs.",
+      "dao_quote": "“Climb past the clouds if you must, yet guard one ember of mortal dust lest cold pride hollow out your chest.”"
     },
     "phan_xa": {
       "name": "Phản Xạ Đạo",
       "title": "Minh Kính Phản Chiếu",
       "gloss": "Way of the True Mirror",
-      "summary": "A spotless mirror guard that rebounds incoming strikes, blocked force, and curses back at attackers."
+      "summary": "A spotless mirror guard that rebounds incoming strikes, blocked force, and curses back at attackers.",
+      "dao_quote": "“Raise unclouded glass before fury and curse alike—the fist that swings hardest bruises itself first.”"
     },
     "phien": {
       "name": "Iron Fan Dao",
       "title": "Iron-Ribbed Gale Fan",
       "gloss": "Way of the Iron Fan",
-      "summary": "Wind and feather-blade gusts, concealed needle bursts, and unfolding block-and-evade grace."
+      "summary": "Wind and feather-blade gusts, concealed needle bursts, and unfolding block-and-evade grace.",
+      "dao_quote": "“Flick an iron-ribbed fan to stir a polite breeze, and hide cold needles behind painted plum blossoms.”"
     },
     "phien_thuyen": {
       "name": "Châu Phiệt Đạo",
       "title": "Ngự Phong Độ Hải",
       "gloss": "Way of Spirit Vessels",
-      "summary": "Steady helm balance, swift world transit, and wind-sail ward protection across turbulent skies."
+      "summary": "Steady helm balance, swift world transit, and wind-sail ward protection across turbulent skies.",
+      "dao_quote": "“Keep a calm palm on the helm and trim the sail to gale wind; no raging sea sinks a keel that rides the swell.”"
     },
     "phong_an": {
       "name": "Phong Ấn Đạo",
       "title": "Vạn Pháp Giai Phong",
       "gloss": "Way of Absolute Sealing",
-      "summary": "Cumulative seal stacks that lock qi, meridians, and silence enemy arts."
+      "summary": "Cumulative seal stacks that lock qi, meridians, and silence enemy arts.",
+      "dao_quote": "“Layer seal upon seal across meridian and breath until ten thousand proud arts sleep behind waxed stone.”"
     },
     "phu_axe": {
       "name": "Great Axe Dao",
       "title": "Mountain-Splitting Axe",
       "gloss": "Way of the Great Axe",
-      "summary": "Heavy cleave buildup, shield and block shattering, and sundered physical impact."
+      "summary": "Heavy cleave buildup, shield and block shattering, and sundered physical impact.",
+      "dao_quote": "“Mountains scoff at daggers, yet a broad iron head swung from the waist splits granite and pride clean in two.”"
     },
     "phu_du": {
       "name": "Phù Du Đạo",
       "title": "Triêu Sinh Mộ Tử",
       "gloss": "Way of the Mayfly",
-      "summary": "Dazzling explosive opening-seconds brilliance that races against the clock before fading."
+      "summary": "Dazzling explosive opening-seconds brilliance that races against the clock before fading.",
+      "dao_quote": "“Born at dawn and spent by dusk, the mayfly pours an entire lifetime into one dazzling beat of its wings.”"
     },
     "phung_hoa": {
       "name": "Pháo Hỏa Đạo",
       "title": "Tinh Hỏa Loạn Tráo",
       "gloss": "Way of Starfire Pyrotechnics",
-      "summary": "Blinding festival sparks and timed fuse shells that detonate into dazzling critical bursts."
+      "summary": "Blinding festival sparks and timed fuse shells that detonate into dazzling critical bursts.",
+      "dao_quote": "“Count the fuse by heartbeats; while eyes chase festival sparks above, the bright shell blooms in their midst.”"
     },
     "phuong": {
       "name": "Phượng Đạo",
       "title": "Niết Bàn Tái Sinh",
       "gloss": "Way of the Vermilion Phoenix",
-      "summary": "Ash-rebirth survival once per fight, radiant fire plumage, and purifying phoenix flame."
+      "summary": "Ash-rebirth survival once per fight, radiant fire plumage, and purifying phoenix flame.",
+      "dao_quote": "“Do not fear the ash pile—only what burns cleanly through its own ending wakes with newborn wings.”"
     },
     "phuong_vi": {
       "name": "Phương Vị Đạo",
       "title": "Bát Phương Di Hình",
       "gloss": "Way of Spatial Bearings",
-      "summary": "Manipulation of evade angles, directional accuracy, and spatial blink counters."
+      "summary": "Manipulation of evade angles, directional accuracy, and spatial blink counters.",
+      "dao_quote": "“Shift half a pace across the eight bearings, and a spear aimed at your chest pierces only yesterday's air.”"
     },
     "quy_an": {
       "name": "Quy Ẩn Đạo",
       "title": "Quy Ẩn Sơn Lâm",
       "gloss": "Way of Returning to the Vale",
-      "summary": "Graceful disengagement, veiled mountain calm, and sharp counter-punishes against reckless pursuers."
+      "summary": "Graceful disengagement, veiled mountain calm, and sharp counter-punishes against reckless pursuers.",
+      "dao_quote": "“Leave no print on damp moss as you step back; the fool who chases a hermit into deep pines rarely walks out.”"
     },
     "quy_shell": {
       "name": "Quy Đạo",
       "title": "Huyền Quy Trường Thọ",
       "gloss": "Way of the Spirit Tortoise",
-      "summary": "Glacial endurance, thorny carapace return damage when shielded, and deep longevity recovery."
+      "summary": "Glacial endurance, thorny carapace return damage when shielded, and deep longevity recovery.",
+      "dao_quote": "“Draw one breath while cranes flap ten times—beneath thorny ancient shell, stillness outlives every gale.”"
     },
     "quyen": {
       "name": "Quyền Đạo",
       "title": "Thiết Quyền Chấn Nhạc",
       "gloss": "Way of the Iron Fist",
-      "summary": "Bare-knuckle combo momentum ramping per consecutive hit, shock-tremor bursts, and unbreakable stance."
+      "summary": "Bare-knuckle combo momentum ramping per consecutive hit, shock-tremor bursts, and unbreakable stance.",
+      "dao_quote": "“Sink both heels, close bare knuckles, and drive straight ahead; iron fists need no blade to shake a peak.”"
     },
     "quyet_tam": {
       "name": "Quyết Tâm Đạo",
       "title": "Thiết Chí Phần Hồn",
       "gloss": "Way of Iron Resolve",
-      "summary": "Voluntarily burns spare vitality at critical moments to unleash massive unblockable soul bursts."
+      "summary": "Voluntarily burns spare vitality at critical moments to unleash massive unblockable soul bursts.",
+      "dao_quote": "“Burn the bridge behind your heel and pour hot blood into the blow—nothing bars a will that refuses tomorrow.”"
     },
     "ren": {
       "name": "Chú Kiếm Đạo",
       "title": "Bách Luyện Thành Cương",
       "gloss": "Way of Hundredfold Forging",
-      "summary": "Cumulative hammering that tempers both attack and block while elevating artifact forging mastery."
+      "summary": "Cumulative hammering that tempers both attack and block while elevating artifact forging mastery.",
+      "dao_quote": "“Heat, hammer, quench, repeat—every blow that fails to crack the ingot only teaches its edge to bite deeper.”"
     },
     "sat_luc": {
       "name": "Sát Lục Đạo",
       "title": "Sát Ý Thành Luật",
       "gloss": "Way of Slaughter",
-      "summary": "Escalating crimson carnage fed by bleed ticks, wounded blows, and kill momentum."
+      "summary": "Escalating crimson carnage fed by bleed ticks, wounded blows, and kill momentum.",
+      "dao_quote": "“Once first crimson wets the gravel, slaughter writes its own law and every wound calls the next stroke home.”"
     },
     "son_ha": {
       "name": "Sơn Hà Đạo",
       "title": "Sơn Hà Tương Tế",
       "gloss": "Way of Mountains & Rivers",
-      "summary": "Fuses immovable mountain defense and heavy body shields with fluid river linh lực regeneration and art flow."
+      "summary": "Fuses immovable mountain defense and heavy body shields with fluid river linh lực regeneration and art flow.",
+      "dao_quote": "“Granite ridges bear the sky while long rivers feed the roots—when peak and current answer together, neither tires.”"
     },
     "song_hanh": {
       "name": "Song Hành Đạo",
       "title": "Song Ảnh Đồng Hành",
       "gloss": "Way of the Twin Path",
-      "summary": "Dual-actor choreography where cultivator and spirit companion alternate triggers, echo each other's strikes, and share shelter."
+      "summary": "Dual-actor choreography where cultivator and spirit companion alternate triggers, echo each other's strikes, and share shelter.",
+      "dao_quote": "“Where two shadows stride in step, a blow aimed at the left meets the right already answering from its blind side.”"
     },
     "song_kiem": {
       "name": "Song Nhận Đạo",
       "title": "Tả Hữu Song Nhận",
       "gloss": "Way of Twin Blades",
-      "summary": "Odd/even strike polarity: left blade sunders armor, right blade delivers lethal crits."
+      "summary": "Odd/even strike polarity: left blade sunders armor, right blade delivers lethal crits.",
+      "dao_quote": "“Left steel peels the seam apart while right steel slips inside—never give an eye time to choose which edge to watch.”"
     },
     "su_chron": {
       "name": "Way of the Living Chronicle",
       "title": "Annals Recording Merit and Fault",
       "gloss": "Way of the Living Chronicle",
-      "summary": "Records hits dealt and taken into chronicle annal counters that empower weighted judgment arts and iron-willed resilience."
+      "summary": "Records hits dealt and taken into chronicle annal counters that empower weighted judgment arts and iron-willed resilience.",
+      "dao_quote": "“Dip an iron brush in deeds rather than ink; every strike dealt or borne enters the annal and awaits verdict.”"
     },
     "suong": {
       "name": "Sương Đạo",
       "title": "Ngân Sương Ngưng Cốt",
       "gloss": "Way of Hoarfrost",
-      "summary": "Brittle hoarfrost chill slowing fast strikes, shattering exposed guards, and freezing incoming blows."
+      "summary": "Brittle hoarfrost chill slowing fast strikes, shattering exposed guards, and freezing incoming blows.",
+      "dao_quote": "“Silver rime settles quieter than snow, yet turns iron hinges brittle enough to snap at a fingertip's tap.”"
     },
     "ta_heterodox": {
       "name": "Tà Đạo",
       "title": "Huyết Tế Tà Công",
       "gloss": "Way of Heterodox Guile",
-      "summary": "Forbidden blood-life sacrifices, amplified curses, and ruthless low-HP execution."
+      "summary": "Forbidden blood-life sacrifices, amplified curses, and ruthless low-HP execution.",
+      "dao_quote": "“Orthodox halls sneer at blood altars, yet never ask why a cornered wolf keeps its skin without bowing.”"
     },
     "tam_dang": {
       "name": "Tâm Đăng Đạo",
       "title": "Tâm Đăng Trường Minh",
       "gloss": "Way of the Soul-Lamp",
-      "summary": "Unquenchable inner lantern offering clutch low-HP wards, heart-demon resistance, and soul clarity."
+      "summary": "Unquenchable inner lantern offering clutch low-HP wards, heart-demon resistance, and soul clarity.",
+      "dao_quote": "“Guard one small flame beneath the ribs; when night shuts thick and limbs grow cold, the inner lamp still lights the ford.”"
     },
     "tan_parasol": {
       "name": "Tán Đạo",
       "title": "Linh Tán Khai Hợp",
       "gloss": "Way of the Spirit Parasol",
-      "summary": "Rotating canopy parry, alternating Open-Ward and Closed-Storm stances, and deflecting whirlwind arcs."
+      "summary": "Rotating canopy parry, alternating Open-Ward and Closed-Storm stances, and deflecting whirlwind arcs.",
+      "dao_quote": "“Open the oiled canopy to turn aside hail, snap its ribs shut to pierce the storm—grace and peril share one handle.”"
     },
     "tang_an": {
       "name": "Tàng Ẩn Đạo",
       "title": "Ẩn Ảnh Vô Tung",
       "gloss": "Way of Deep Concealment",
-      "summary": "Veiled openings, stealth evade recovery, and lethal ambushes loosed from unbroken shadow."
+      "summary": "Veiled openings, stealth evade recovery, and lethal ambushes loosed from unbroken shadow.",
+      "dao_quote": "“Erase scent, heel-print, and shadow until tall grass forgets you passed; the deadliest blow falls from nowhere.”"
     },
     "tang_thuong": {
       "name": "Tang Thương Đạo",
       "title": "Thương Hải Tang Điền",
       "gloss": "Way of Worldly Vicissitudes",
-      "summary": "Weathered elder resilience that grows stronger as rounds wear on and scars deepen."
+      "summary": "Weathered elder resilience that grows stronger as rounds wear on and scars deepen.",
+      "dao_quote": "“Salt wind and old scars teach what youth never hears—each turning decade only seats an elder's footing deeper.”"
     },
     "tao_hoa": {
       "name": "Tạo Hóa Đạo",
       "title": "Tạo Hóa Sinh Sinh",
       "gloss": "Way of Genesis & Providence",
-      "summary": "Creative healing catalysts, linh lực refunds, pill mastery, and celestial providence."
+      "summary": "Creative healing catalysts, linh lực refunds, pill mastery, and celestial providence.",
+      "dao_quote": "“Spring drizzle wakes dry seeds without asking who sowed them—borrow creation's breath and spent qi blooms anew.”"
     },
     "thai_co": {
       "name": "Thái Cổ Đạo",
       "title": "Thái Cổ Bất Hủ",
       "gloss": "Way of Primordial Antiquity",
-      "summary": "Ancient monolith poise with high base defense, elemental & status suppression, and strong timer resistance."
+      "summary": "Ancient monolith poise with high base defense, elemental & status suppression, and strong timer resistance.",
+      "dao_quote": "“Long before sects or banners stood, dark monoliths bore the gale—stand with ancient weight and eras wear thin.”"
     },
     "thai_cuc": {
       "name": "Thái Cực Đạo",
       "title": "Thái Cực Viên Chuyển",
       "gloss": "Way of the Supreme Ultimate",
-      "summary": "Circular soft-hard parrying redirecting enemy heavy hits into counter power."
+      "summary": "Circular soft-hard parrying redirecting enemy heavy hits into counter power.",
+      "dao_quote": "“Trace a slow circle with yielding wrists; borrow a thousand pounds of reckless fury and usher it past your robe.”"
     },
     "thai_hu": {
       "name": "Thái Hư Đạo",
       "title": "Thái Hư Vô Ngại",
       "gloss": "Way of the Great Vacuum",
-      "summary": "Ethereal empty-space phasing with high evade, tick dodging, and near-weightless linh lực casting cost."
+      "summary": "Ethereal empty-space phasing with high evade, tick dodging, and near-weightless linh lực casting cost.",
+      "dao_quote": "“Empty air feels no blade and carries no weight—step into the Great Void and heavy arts pass through untouched.”"
     },
     "thai_nhat": {
       "name": "Thái Nhất Đạo",
       "title": "Thái Nhất Hợp Đạo",
       "gloss": "Way of the Supreme One",
-      "summary": "Grand harmonizing synthesis rewarding broad mastery across distinct facets with balanced offence, defence, and sustain."
+      "summary": "Grand harmonizing synthesis rewarding broad mastery across distinct facets with balanced offence, defence, and sustain.",
+      "dao_quote": "“Ten thousand streams keep separate names until they reach the sea—braid every strand into one, and no seam remains.”"
     },
     "thai_so": {
       "name": "Thái Sơ Đạo",
       "title": "Nascent Dawn Opening",
       "gloss": "Way of the First Origin",
-      "summary": "Nascent dawn opening where the first art cycle runs accelerated and cost-reduced."
+      "summary": "Nascent dawn opening where the first art cycle runs accelerated and cost-reduced.",
+      "dao_quote": "“Move inside the first pale breath of dawn before shadows stretch—who strikes at origin already commands the field.”"
     },
     "tham": {
       "name": "Tham Đạo",
       "title": "Thôn Thiên Đoạt Bảo",
       "gloss": "Way of Bottomless Avarice",
-      "summary": "Siphoning enemy linh lực and stripping wards and buffs into your own coffers."
+      "summary": "Siphoning enemy linh lực and stripping wards and buffs into your own coffers.",
+      "dao_quote": "“Why trim your own wick while a rival's lantern burns bright? Drink his oil, pocket his sparks, and leave him dark.”"
     },
     "than_moc": {
       "name": "Thần Mộc Đạo",
       "title": "Thần Mộc Bất Lão",
       "gloss": "Way of the World-Tree Bark",
-      "summary": "Iron-bark shields regenerated continuously by active healing ticks and living wood vitality."
+      "summary": "Iron-bark shields regenerated continuously by active healing ticks and living wood vitality.",
+      "dao_quote": "“Hack an ancient trunk and living sap seals the notch—what drinks deep from earth's heartwood refuses to topple.”"
     },
     "than_niem": {
       "name": "Thần Niệm Đạo",
       "title": "Thần Niệm Vô Tướng",
       "gloss": "Way of Divine Thought",
-      "summary": "Lightning-fast divine sense probes that pierce stealth, expose openings, and accelerate opening soul strikes."
+      "summary": "Lightning-fast divine sense probes that pierce stealth, expose openings, and accelerate opening soul strikes.",
+      "dao_quote": "“Thought crosses ten valleys faster than a bowstring snaps; brush a foe's mind once and every hidden stance stands bare.”"
     },
     "than_thong": {
       "name": "Thần Thông Đạo",
       "title": "Grand Miraculous Arts",
       "gloss": "Way of Miraculous Arts",
-      "summary": "Supercharging expensive signature arts with devastating secondary discharges."
+      "summary": "Supercharging expensive signature arts with devastating secondary discharges.",
+      "dao_quote": "“Spare nothing on a true miraculous art—when heaven's majesty answers the seal, even the aftershock shakes stone.”"
     },
     "thanh_am": {
       "name": "Thanh Âm Đạo",
       "title": "Dư Âm Nhiễu Lương",
       "gloss": "Way of Resonance & Echo",
-      "summary": "Sonic waves that bypass block, delayed echoing secondary hits, and time-slowing chimes."
+      "summary": "Sonic waves that bypass block, delayed echoing secondary hits, and time-slowing chimes.",
+      "dao_quote": "“Iron gates keep out arrows, never sound; strike one pure note and lingering echoes bruise marrow behind shut doors.”"
     },
     "thanh_tinh": {
       "name": "Thanh Tịnh Đạo",
       "title": "Thanh Tịnh Bất Nhiễm",
       "gloss": "Way of Immaculate Purity",
-      "summary": "Cleanses charm, fear, and possession while guarding spiritual serenity against heart demons and curses."
+      "summary": "Cleanses charm, fear, and possession while guarding spiritual serenity against heart demons and curses.",
+      "dao_quote": "“Rinse the mind in mountain spring water until neither terror nor honeyed whisper leaves a ripple across its calm.”"
     },
     "thi_verse": {
       "name": "Way of Inscribed Verse",
       "title": "Poetic Cadence Entering the Soul",
       "gloss": "Way of Inscribed Verse",
-      "summary": "Metered four-line art cadence crowning the fourth art with poetic burst, linh lực restoration, and crisp critical strikes."
+      "summary": "Metered four-line art cadence crowning the fourth art with poetic burst, linh lực restoration, and crisp critical strikes.",
+      "dao_quote": "“Weigh tone against meter across three poised lines, then let the closing fourth couplet fall like lightning on silk.”"
     },
     "thien_chuc": {
       "name": "Thiên Chức Đạo",
       "title": "Kinh Vĩ Chức Thiên",
       "gloss": "Way of Celestial Weaving",
-      "summary": "Seamless formation and talisman thread stacks that tighten and empower every subsequent cast."
+      "summary": "Seamless formation and talisman thread stacks that tighten and empower every subsequent cast.",
+      "dao_quote": "“Stretch warp across the sky and throw the shuttle without pause; every pass pulls the celestial loom one notch tighter.”"
     },
     "thien_co": {
       "name": "Thiên Cơ Đạo",
       "title": "Thiên Cơ Tinh Toán",
       "gloss": "Way of Celestial Mechanisms",
-      "summary": "Foreseeing enemy cast timings, manipulating timers and clocks, and striking with astronomical precision."
+      "summary": "Foreseeing enemy cast timings, manipulating timers and clocks, and striking with astronomical precision.",
+      "dao_quote": "“A hundred threads tangle to mortal eyes, yet one quiet tally reveals which knot unravels the loom.”"
     },
     "thien_luoi": {
       "name": "Thiên La Đạo",
       "title": "Thiên La Địa Võng",
       "gloss": "Way of the Sky Net",
-      "summary": "Interlocking silk wards that snare and slow attackers each time they strike your barrier."
+      "summary": "Interlocking silk wards that snare and slow attackers each time they strike your barrier.",
+      "dao_quote": "“Pale silk looks delicate until a wrist brushes its mesh—the harder the quarry thrashes, the tighter the net cinches.”"
     },
     "thoat_tuc": {
       "name": "Thoát Tục Đạo",
       "title": "Bất Nhiễm Hồng Trần",
       "gloss": "Way of Transcending the Dust",
-      "summary": "Detached lightness that shakes off weighed and snared grime, turning clean movement into swift grace."
+      "summary": "Detached lightness that shakes off weighed and snared grime, turning clean movement into swift grace.",
+      "dao_quote": "“Flick red dust cleanly off your hem and step onto high mist; snares laid for heavy boots close on empty air.”"
     },
     "thuan_bash": {
       "name": "Shield Bash Dao",
       "title": "Immovable Iron Bastion",
       "gloss": "Way of the Shield Bash",
-      "summary": "Converts block rating and body-shield resilience into blunt counter-rams and return damage."
+      "summary": "Converts block rating and body-shield resilience into blunt counter-rams and return damage.",
+      "dao_quote": "“Why only huddle behind an iron wall? Step straight into the strike and turn your heavy bulwark into a ram.”"
     },
     "thuan_phac": {
       "name": "Thuần Phác Đạo",
       "title": "Đại Phác Bất Điêu",
       "gloss": "Way of Uncarved Simplicity",
-      "summary": "Supercharges raw basic attacks and unadorned endurance while trading away flashy multi-buff reliance."
+      "summary": "Supercharges raw basic attacks and unadorned endurance while trading away flashy multi-buff reliance.",
+      "dao_quote": "“Uncarved timber needs no lacquer to hold up a roof; leave gilded flourishes to fools and swing with honest marrow.”"
     },
     "thue_cost": {
       "name": "Chế Hành Đạo",
       "title": "Dĩ Chế Ngự Động",
       "gloss": "Way of Restraint & Checks",
-      "summary": "Taxing every enemy cast with extra linh lực drain, cost penalties, and qi backlash."
+      "summary": "Taxing every enemy cast with extra linh lực drain, cost penalties, and qi backlash.",
+      "dao_quote": "“Set a tollgate across every meridian—let lavish foes pay double breath for each flourish until their lungs run dry.”"
     },
     "tich_luy": {
       "name": "Tích Lũy Đạo",
       "title": "Hậu Tích Bạc Phát",
       "gloss": "Way of Patient Accumulation",
-      "summary": "Banking unused regeneration, overhealing, and pulse energy across time for a decisive, overwhelming release."
+      "summary": "Banking unused regeneration, overhealing, and pulse energy across time for a decisive, overwhelming release.",
+      "dao_quote": "“Bank winter snowmelt behind quiet stone; when spring lifts the sluice, ten calm seasons break loose in one surge.”"
     },
     "tich_tinh": {
       "name": "Tịch Tĩnh Đạo",
       "title": "Vạn Lại Câu Tịch",
       "gloss": "Way of Deep Quietude",
-      "summary": "Xianxia Bản Nguyên of hushed stillness that slows enemy art cadence, cools overheating fury, and calms the pulse."
+      "summary": "Xianxia Bản Nguyên of hushed stillness that slows enemy art cadence, cools overheating fury, and calms the pulse.",
+      "dao_quote": "“Hush every flute and pine needle across the valley; inside deep quietude, fevered fury cools before it catches flame.”"
     },
     "tien_whip": {
       "name": "Spirit Whip Dao",
       "title": "Coiling Serpent Whip",
       "gloss": "Way of the Spirit Whip",
-      "summary": "Long-lash snared, hooked, and bound control that punishes evading foes from afar."
+      "summary": "Long-lash snared, hooked, and bound control that punishes evading foes from afar.",
+      "dao_quote": "“A supple lash coils faster than heels can flee—crack the air once and nimble prey snaps back in reach.”"
     },
     "tieu_dart": {
       "name": "Tiêu Đạo",
       "title": "Phi Tiêu Đoạt Mệnh",
       "gloss": "Way of Throwing Darts",
-      "summary": "Ambush opening salvos, barbed bleed darts, and agile kiting evasion."
+      "summary": "Ambush opening salvos, barbed bleed darts, and agile kiting evasion.",
+      "dao_quote": "“Three flicks of the wrist before steel leaves leather; barbed darts ride the breeze and bite from afar.”"
     },
     "tieu_ngao": {
       "name": "Tiếu Ngạo Đạo",
       "title": "Nhất Tiếu Phong Vân",
       "gloss": "Way of Carefree Mirth",
-      "summary": "Laughing off heart demons and dread, audacious critical flair, and untethered swagger."
+      "summary": "Laughing off heart demons and dread, audacious critical flair, and untethered swagger.",
+      "dao_quote": "“Laugh straight into a demon's teeth—dread starves quickly where wild mirth refuses to look solemn.”"
     },
     "tin": {
       "name": "Tín Đạo",
       "title": "Thệ Nguyện Bất Hồi",
       "gloss": "Way of Unbroken Conviction",
-      "summary": "Vow-forged resolve that refuses defeat and escalates fiercely under adversity and low health."
+      "summary": "Vow-forged resolve that refuses defeat and escalates fiercely under adversity and low health.",
+      "dao_quote": "“A sworn heart knows no retreat; the darker the ridge grows, the brighter an unbroken vow burns.”"
     },
     "tinh_than": {
       "name": "Tinh Thần Đạo",
       "title": "Tinh Thần Bất Diệt",
       "gloss": "Way of Astral Spirit",
-      "summary": "Astral spirit projection that endures soul assaults, anchors decoys, and steadily replenishes spirit qi."
+      "summary": "Astral spirit projection that endures soul assaults, anchors decoys, and steadily replenishes spirit qi.",
+      "dao_quote": "“Cast spirit wide across the starry sea; flesh may bruise below while astral light stands whole above.”"
     },
     "tinh_tu": {
       "name": "Tinh Tú Đạo",
       "title": "Chu Thiên Tinh Tú",
       "gloss": "Way of the Constellations",
-      "summary": "Orbiting starlight stacks releasing periodic celestial bolt strikes."
+      "summary": "Orbiting starlight stacks releasing periodic celestial bolt strikes.",
+      "dao_quote": "“The North Star holds its throne while four mansions wheel around—wait for alignment and star-bolts fall.”"
     },
     "tinh_van": {
       "name": "Tinh Vân Đạo",
       "title": "Ngân Hà Tinh Vân",
       "gloss": "Way of Stardust",
-      "summary": "Luminous astral shimmer scattering micro-hits, serene regeneration, and starlight poise."
+      "summary": "Luminous astral shimmer scattering micro-hits, serene regeneration, and starlight poise.",
+      "dao_quote": "“Drift like silver stardust across heaven's quiet river—a thousand soft glints outshine one loud torch.”"
     },
     "tra": {
       "name": "Way of the Tea Ceremony",
       "title": "Three Steepings of Pure Tea",
       "gloss": "Way of the Tea Ceremony",
-      "summary": "Three steepings progression: bitter early awakening, mellow mid-fight steadiness, and calm late-fight restoration."
+      "summary": "Three steepings progression: bitter early awakening, mellow mid-fight steadiness, and calm late-fight restoration.",
+      "dao_quote": "“First steeping wakes the tongue with bitter truth, second steadies the hand, third leaves warm calm.”"
     },
     "trao": {
       "name": "Talon Dao",
       "title": "Crimson Hawk Talon",
       "gloss": "Way of the Talon",
-      "summary": "Bleed lacerations, ward-tearing claws, and wounded predator scaling."
+      "summary": "Bleed lacerations, ward-tearing claws, and wounded predator scaling.",
+      "dao_quote": "“Stoop like a blood hawk upon a frayed wing; curved talons find every hairline seam and tear it wide.”"
     },
     "trieu": {
       "name": "Triều Đạo",
       "title": "Hải Triều Tức Dũng",
       "gloss": "Way of Tides",
-      "summary": "Cyclical ebb-and-flow surges, rhythmic qi recovery, and crushing wave releases."
+      "summary": "Cyclical ebb-and-flow surges, rhythmic qi recovery, and crushing wave releases.",
+      "dao_quote": "“Never mistake ebbing water for retreat—every wave drawing back is gathering the sea to smash the pier.”"
     },
     "trung_nghia": {
       "name": "Trung Nghĩa Đạo",
       "title": "Đan Tâm Chiếu Hãn Thanh",
       "gloss": "Way of Loyalty & Honor",
-      "summary": "Steadfast companion guard, righteous counter-strikes when struck, and an unyielding oath of honor."
+      "summary": "Steadfast companion guard, righteous counter-strikes when struck, and an unyielding oath of honor.",
+      "dao_quote": "“A loyal heart gleams clear through ink and iron alike—strike my sworn kin and answer my edge first.”"
     },
     "trung_swarm": {
       "name": "Trùng Đạo",
       "title": "Vạn Trùng Thực Cốt",
       "gloss": "Way of Spirit Insects",
-      "summary": "Relentless swarm ticks, corrosive chitin attrition, and high-tempo companion pressure."
+      "summary": "Relentless swarm ticks, corrosive chitin attrition, and high-tempo companion pressure.",
+      "dao_quote": "“A lone beetle is dust under a boot; ten thousand molted broods strip an elder's ward to bare bone.”"
     },
     "truong_sinh": {
       "name": "Trường Sinh Đạo",
       "title": "Vạn Cổ Trường Thanh",
       "gloss": "Way of Longevity",
-      "summary": "Deep lifespan preservation, steady vitality regeneration, and calm endurance that outlasts frantic duels."
+      "summary": "Deep lifespan preservation, steady vitality regeneration, and calm endurance that outlasts frantic duels.",
+      "dao_quote": "“Fierce sparks die by midnight; tend one evergreen pulse and watch hasty rivals wither of their own rush.”"
     },
     "truong_staff": {
       "name": "Trượng Đạo",
       "title": "Thiền Trượng Trấn Địa",
       "gloss": "Way of the Zen Scepter",
-      "summary": "Earth-planting shock rings that pacify debuffs and anchor steady defense."
+      "summary": "Earth-planting shock rings that pacify debuffs and anchor steady defense.",
+      "dao_quote": "“Plant the ringed scepter squarely in stone; one bronze chime scatters dark miasma and anchors the hall.”"
     },
     "tu_bao": {
       "name": "Tụ Bảo Đạo",
       "title": "Nạp Bách Bảo Khí",
       "gloss": "Way of Commerce & Hoards",
-      "summary": "Artifact-power treasure scaling, mission income and bargain leverage, and opulent shield-bank bursts."
+      "summary": "Artifact-power treasure scaling, mission income and bargain leverage, and opulent shield-bank bursts.",
+      "dao_quote": "“Bronze coin and spirit vessel obey hands that weigh true worth—fill the coffer well and fortune fights too.”"
     },
     "tu_do": {
       "name": "Tự Do Đạo",
       "title": "Tiêu Dao Vô Câu",
       "gloss": "Way of Unfettered Liberty",
-      "summary": "Shrugging off bind, snared, and slowed restraints with crisp cleanse bursts, escape mastery, and flowing agility."
+      "summary": "Shrugging off bind, snared, and slowed restraints with crisp cleanse bursts, escape mastery, and flowing agility.",
+      "dao_quote": "“Snap tether, chain, and slowing hex like dry hemp—an untamed spirit belongs to no cage and no fence.”"
     },
     "tu_magnet": {
       "name": "Từ Đạo",
       "title": "Cực Từ Nhiếp Khí",
       "gloss": "Way of Magnetism",
-      "summary": "Polarized pull and repel charges, artifact interference, and magnetic ward bypass."
+      "summary": "Polarized pull and repel charges, artifact interference, and magnetic ward bypass.",
+      "dao_quote": "“Unseen lodestone tugs iron blades off course and shoves proud spears aside without ever touching steel.”"
     },
     "tu_tinh": {
       "name": "Tự Tỉnh Đạo",
       "title": "Phản Cầu Chư Kỷ",
       "gloss": "Way of Self-Reflection",
-      "summary": "Converting own misses, evaded strikes, or blocked blows immediately into sharp next-hit accuracy, insight, and poise."
+      "summary": "Converting own misses, evaded strikes, or blocked blows immediately into sharp next-hit accuracy, insight, and poise.",
+      "dao_quote": "“Blame neither luck nor foe when a stroke goes wide; look inward once, mend the seam, and miss no more.”"
     },
     "tue_nguyet": {
       "name": "Tuế Nguyệt Đạo",
       "title": "Tuế Nguyệt Trường Lưu",
       "gloss": "Way of Passing Years",
-      "summary": "Xianxia passage of time: weathers foes with Stagnation and Withering while ripening your own power across pulses."
+      "summary": "Xianxia passage of time: weathers foes with Stagnation and Withering while ripening your own power across pulses.",
+      "dao_quote": "“Passing years rot tall pillars to dust while ripening fine wine—let time sit between you and watch youth sag.”"
     },
     "tuoc_doat": {
       "name": "Tước Đoạt Đạo",
       "title": "Đoạt Khí Phá Tráo",
       "gloss": "Way of Deprivation",
-      "summary": "Stripping enemy wards and buffs, draining qi on hit, and starving recovery."
+      "summary": "Stripping enemy wards and buffs, draining qi on hit, and starving recovery.",
+      "dao_quote": "“Peel away the ward, drink the breath, starve the wound—leave a proud cultivator standing bare in cold wind.”"
     },
     "tuong_khac": {
       "name": "Tương Khắc Đạo",
       "title": "Ngũ Hành Tương Khắc",
       "gloss": "Way of Mutual Restraint",
-      "summary": "Exploit elemental weaknesses and resist penetration to shatter opposing buffs."
+      "summary": "Exploit elemental weaknesses and resist penetration to shatter opposing buffs.",
+      "dao_quote": "“Water quenches flame and iron fells timber—every proud element hides one quiet nemesis waiting its turn.”"
     },
     "tuong_niem": {
       "name": "Tưởng Niệm Đạo",
       "title": "Cố Nhân Dư Ý",
       "gloss": "Way of Ancestral Remembrance",
-      "summary": "Echoing memories convert past blows and fallen instants into radiant late-fight soul strikes."
+      "summary": "Echoing memories convert past blows and fallen instants into radiant late-fight soul strikes.",
+      "dao_quote": "“No elder truly vanishes while his stance is remembered—carry old echoes onward until twilight blazes bright.”"
     },
     "tuong_sinh": {
       "name": "Tương Sinh Đạo",
       "title": "Ngũ Hành Tương Sinh",
       "gloss": "Way of Mutual Generation",
-      "summary": "Chain elemental arts in living succession so each strike feeds the next element."
+      "summary": "Chain elemental arts in living succession so each strike feeds the next element.",
+      "dao_quote": "“Dry timber feeds flame and warm ash births earth—link each breath to cradle the next and strength never dries.”"
     },
     "tuong_so": {
       "name": "Tượng Số Đạo",
       "title": "Hà Lạc Diễn Số",
       "gloss": "Way of Cosmic Numerology",
-      "summary": "Auspicious numbered cast cadences granting cost refunds and guaranteed precision."
+      "summary": "Auspicious numbered cast cadences granting cost refunds and guaranteed precision.",
+      "dao_quote": "“Three sparks, four emblems, nine palaces in line—when steps match cosmic numbers, half the effort strikes whole.”"
     },
     "tuy_nguyen": {
       "name": "Tùy Duyên Đạo",
       "title": "Tùy Duyên Tự Tại",
       "gloss": "Way of Following Affinity",
-      "summary": "Fortune-guided adaptability that turns shifting combat states into opportunistic linh lực refunds and lucky strikes."
+      "summary": "Fortune-guided adaptability that turns shifting combat states into opportunistic linh lực refunds and lucky strikes.",
+      "dao_quote": "“Stop fighting the river's bend; slant your sail to passing affinity and chance pours fresh wind home.”"
     },
     "tuy_tam": {
       "name": "Tùy Tâm Đạo",
       "title": "Vô Niệm Tùy Tâm",
       "gloss": "Way of Spontaneous Intent",
-      "summary": "Zero-hesitation instincts cutting art cast cost and shifting smoothly between attack and guard."
+      "summary": "Zero-hesitation instincts cutting art cast cost and shifting smoothly between attack and guard.",
+      "dao_quote": "“The wrist that pauses to tally arrives late; let clear instinct move first and stance turns without a seam.”"
     },
     "tuyet_doi": {
       "name": "Tuyệt Đối Đạo",
       "title": "Nhất Ngôn Thành Pháp",
       "gloss": "Way of Unconditional Decree",
-      "summary": "Unconditional precision windows granting sure crits, block-ignore, and no-evade decrees."
+      "summary": "Unconditional precision windows granting sure crits, block-ignore, and no-evade decrees.",
+      "dao_quote": "“Once one sovereign word becomes law, neither slanted guard nor swift heel may argue with where it lands.”"
     },
     "van_chu": {
       "name": "Văn Đạo",
       "title": "Hạo Nhiên Văn Khí",
       "gloss": "Way of Living Literature",
-      "summary": "Luminous scholar prose that purges tâm ma, strips false buffs, and silences deceitful foes."
+      "summary": "Luminous scholar prose that purges tâm ma, strips false buffs, and silences deceitful foes.",
+      "dao_quote": "“Clean ink cuts deeper than slander; write plain truth onto the air and false glamour peels off in silence.”"
     },
     "van_cloud": {
       "name": "Vân Đạo",
       "title": "Bạch Vân Vô Tích",
       "gloss": "Way of Drifting Clouds",
-      "summary": "Intangible cloudstep evasion, veiled and fogged shrouds, and effortless travel."
+      "summary": "Intangible cloudstep evasion, veiled and fogged shrouds, and effortless travel.",
+      "dao_quote": "“White clouds leave no print on blue stone—let steel slice your mist while your heels already cross the ridge.”"
     },
     "van_co": {
       "name": "Vạn Cổ Đạo",
       "title": "Trường Thanh Bất Lão",
       "gloss": "Way of Ten Thousand Ages",
-      "summary": "Evergreen vitality that out-heals attrition and steadily multiplies combat stamina across long fights."
+      "summary": "Evergreen vitality that out-heals attrition and steadily multiplies combat stamina across long fights.",
+      "dao_quote": "“Count the rings inside an ancient cypress. Storms snap eager saplings, yet deep roots drink the centuries in silence.”"
     },
     "van_hoi": {
       "name": "Vấn Hỏi Đạo",
       "title": "Thiên Vấn Cầu Chân",
       "gloss": "Way of Relentless Inquiry",
-      "summary": "Every enemy art observed sharpens evade, accuracy, and penetration as you dissect their patterns."
+      "summary": "Every enemy art observed sharpens evade, accuracy, and penetration as you dissect their patterns.",
+      "dao_quote": "“Watch a foe show his hand once, ask why his heel turned, and by the third clash his whole school stands open.”"
     },
     "van_kiep": {
       "name": "Vạn Kiếp Đạo",
       "title": "Vạn Kiếp Bất Diệt",
       "gloss": "Way of Ten Thousand Tribulations",
-      "summary": "Tempering the body in tribulation lightning and self-inflicted trials to emerge unyielding."
+      "summary": "Tempering the body in tribulation lightning and self-inflicted trials to emerge unyielding.",
+      "dao_quote": "“Let ten thousand tribulation bolts pour onto bare shoulders—what walks out of the smoke refuses to break again.”"
     },
     "van_phap": {
       "name": "Vạn Pháp Đạo",
       "title": "Myriad Methods as One",
       "gloss": "Way of Myriad Methods",
-      "summary": "Rewarding varied elemental and physical art alternation with rising multi-layer mastery."
+      "summary": "Rewarding varied elemental and physical art alternation with rising multi-layer mastery.",
+      "dao_quote": "“Learn blade, flame, frost, and palm alike until every distinct art moves as one hand with ten thousand fingers.”"
     },
     "van_tinh": {
       "name": "Vẫn Tinh Đạo",
       "title": "Tinh Vẫn Thiên Giáng",
       "gloss": "Way of Fallen Stars",
-      "summary": "Delayed countdown meteor impacts, crater shockwaves, and burning astral iron."
+      "summary": "Delayed countdown meteor impacts, crater shockwaves, and burning astral iron.",
+      "dao_quote": "“Mark the night sky and count slow—when burning star-iron kisses the ridge, crater and shockwave end debate.”"
     },
     "vinh_hang": {
       "name": "Vĩnh Hằng Đạo",
       "title": "Thiên Địa Đồng Thọ",
       "gloss": "Way of Eternity",
-      "summary": "Xianxia Pháp Tắc: timeless durability resisting timers/decay and thriving in ultra-long fights."
+      "summary": "Xianxia Pháp Tắc: timeless durability resisting timers/decay and thriving in ultra-long fights.",
+      "dao_quote": "“Decay claims hurried empires and fevered spells alike; step beyond the rush and match your pulse to heaven.”"
     },
     "vo_giap": {
       "name": "Huyền Giáp Đạo",
       "title": "Huyền Quy Trấn Giáp",
       "gloss": "Way of Xuanwu Plate",
-      "summary": "Articulated heavy plate that dampens alpha bursts and punishes attackers with thorny guard counters."
+      "summary": "Articulated heavy plate that dampens alpha bursts and punishes attackers with thorny guard counters.",
+      "dao_quote": "“Black iron plates linked joint by thorny joint—let rash spears blunt their points against a forged ridge.”"
     },
     "vo_nga": {
       "name": "Vô Ngã Đạo",
       "title": "Vô Ngã Tùy Phong",
       "gloss": "Way of Selflessness",
-      "summary": "Shedding the ego so incoming strikes glance harmlessly off emptiness, flowing into effortless evasion counters."
+      "summary": "Shedding the ego so incoming strikes glance harmlessly off emptiness, flowing into effortless evasion counters.",
+      "dao_quote": "“Empty the vessel of self until nothing stays to bruise; heavy blows whistle through open air and spin back.”"
     },
     "vong_delusion": {
       "name": "Vọng Đạo",
       "title": "Huyễn Mộng Điên Đảo",
       "gloss": "Way of Waking Dream & Delusion",
-      "summary": "Phantom mirrors, decoy feints, and dream-fog that leave enemies striking shadows and exposing off-guard stances."
+      "summary": "Phantom mirrors, decoy feints, and dream-fog that leave enemies striking shadows and exposing off-guard stances.",
+      "dao_quote": "“Hang pale fog across waking eyes until mirror looks like door—delusion trips the hunter before iron touches.”"
     },
     "xa_renounce": {
       "name": "Xả Đạo",
       "title": "Đại Xả Quy Chân",
       "gloss": "Way of Great Renunciation",
-      "summary": "Consuming excess wards and attachments to unleash devastating burst damage and clarity."
+      "summary": "Consuming excess wards and attachments to unleash devastating burst damage and clarity.",
+      "dao_quote": "“Crack your own safe wall and toss away every spare crutch; only empty hands loose the brightest thunderbolt.”"
     },
     "xich_chain": {
       "name": "Tỏa Liêm Đạo",
       "title": "Huyền Xích Tỏa Hồn",
       "gloss": "Way of Spirit Chains",
-      "summary": "Binding iron shackles applying bound, snared, and hooked against elusive targets."
+      "summary": "Binding iron shackles applying bound, snared, and hooked against elusive targets.",
+      "dao_quote": "“Cold iron links rattle once in the dark, and the fleetest shadow finds its ankle already belongs to the chain.”"
     },
     "y_med": {
       "name": "Y Đạo",
       "title": "Hạnh Lâm Diệu Thủ",
       "gloss": "Way of Medicine",
-      "summary": "Diagnostic cleanse, pill-toxin and injury resistance, and soothing restorative pulse chains."
+      "summary": "Diagnostic cleanse, pill-toxin and injury resistance, and soothing restorative pulse chains.",
+      "dao_quote": "“Read three quiet pulses at the wrist, draw venom cleanly from the vein, and coax winter bones back to spring.”"
     }
   }
 }

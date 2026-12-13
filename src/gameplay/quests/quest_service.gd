@@ -2384,6 +2384,8 @@ func _kill_adversary_at_knockout(
 		_db.release_npc_beasts(adv_rec)
 		BuildGenerator.clear_natal_bond(adv_rec)
 	_db.put("people", adv_rec)
+	if not is_beast_rec:
+		Families.apply_widow_transition(_gd, _db, adv_rec)
 	var isvc_script: GDScript = load("res://src/gameplay/interaction/interaction_service.gd") as GDScript
 	if isvc_script != null:
 		isvc_script.on_npc_death(_db, pid, year, season)

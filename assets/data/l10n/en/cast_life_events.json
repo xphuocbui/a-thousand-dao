@@ -71,7 +71,7 @@
     "arrival.ta_tuyet_ngan": {
       "headline": "Snow-Bank Zither: Tạ Tuyết Ngạn Appears in Hàn Sương Châu",
       "text": "In winter at Tống Khách Thị, wandering Core Formation zitherist Tạ Tuyết Ngạn appears with a frost-dusted seven-stringed zither whose first chord stills the northern wind.",
-      "bio": "A secluded wandering zitherist drifting along the snowy riverbanks of Hàn Sương Châu with a seven-stringed ancient guqin, seeking not fame but one kindred ear who understands the silence between notes."
+      "bio": "A secluded wandering zitherist drifting along the snowy riverbanks of Hàn Sương Châu with a seven-stringed zither (cổ cầm), seeking not fame but one kindred ear who understands the silence between notes."
     },
     "arrival.ly_tinh_uyen": {
       "headline": "Leyline Cartographer: Lý Tinh Uyên Surveys the 1280 Vein Shift",
@@ -103,7 +103,7 @@
       "text": "When a river-wyrm ambushed a salt convoy, dusk-sword and storm-saber moved as one beat; afterward the two quietly kept matching jade signal tallies."
     },
     "courtship.court_01_dusk_and_storm.s3.war_parting": {
-      "headline": "Vow at the Sunset Shoal",
+      "headline": "Parted at the Sunset Shoal",
       "text": "Unbroken sect warfare forces Triệu Xích Hà and Phàn Kinh Đào to sever private vows on the Nine-Bends sandbar—one clean blade-line drawn in wet sand, henceforth only rivals."
     },
     "courtship.court_01_dusk_and_storm.s3.blessed_vow": {
@@ -134,7 +134,7 @@
       "text": "Through a brutal freeze at Hàn Giao Shoal, Bạch Ngưng Lộ steadies Đinh Phá Sơn's meridians with living rime while he stands unbroken vigil outside her frost-cave."
     },
     "courtship.court_02_frost_and_granite.s3.war_parting": {
-      "headline": "Thaw Upon the Granite Bench",
+      "headline": "Frost Unbroken Upon the Granite Bench",
       "text": "Wartime sect discipline forbids a Băng Tâm disciple from binding her fate to an unaligned wanderer; Bạch Ngưng Lộ returns his carved stone token as Đinh Phá Sơn walks down the pass alone."
     },
     "courtship.court_02_frost_and_granite.s3.blessed_vow": {
@@ -146,35 +146,35 @@
       "text": "Without grand ceremony, Bạch Ngưng Lộ lays a living-rime sprig upon Đinh Phá Sơn's hand-honed stone bench, sealing their quiet vow as Dao Companions."
     },
     "courtship.court_03_glacier_cairn": {
-      "title": "Whetstones at Hồi Lộ Pass"
+      "title": "Whetstones Beyond the Cloister Gate"
     },
     "courtship.court_03_glacier_cairn.s1.spark_default": {
-      "headline": "Winter Solstice Poultice by the Cairn",
-      "text": "Mountain scouts between Lê Hoa Hermitage and Tầm Kiếm Hall whisper of fresh footholds chiseled into the sheer north ice-wall—and warm herb-poultices left beside fine whetstones at the pass cairn."
+      "headline": "Convent Bells and the Glacier Cairn",
+      "text": "Beneath Lê Hoa Am's evening bells, Sword-Guardian Văn Thanh Lê still keeps every letter of the hermitage's pure monastic precepts (thanh quy), yet her stillness has begun to fracture. Scouts along Hồi Lộ Pass murmur of fresh footholds chiseled into the sheer north ice-wall by Mạc Tam Phong—and unnamed winter-solstice herb-poultices laid beside fine whetstones at the glacier cairn beyond the cloister gate, never a word spoken inside the nunnery."
     },
     "courtship.court_03_glacier_cairn.s2.war_crossed": {
-      "headline": "Three Passes Through Falling Pear-Snow",
-      "text": "Though border bans tighten between their halls, Văn Thanh Lê and Mạc Tam Phong meet amid a Hồi Lộ blizzard, fighting back-to-back with sheathed scabbards against glacier beasts."
+      "headline": "Returning the Robe in Lê Hoa Điện",
+      "text": "When border bans tighten across Hồi Lộ Pass and Văn Thanh Lê fights back-to-back with Mạc Tam Phong against glacier beasts in a blizzard, she refuses to carry a concealed attachment back inside the cloister. Returning straight to Lê Hoa Am's Lê Hoa Điện, she kneels before Abbess (Am Chủ) Thái Lê Tuyết, openly acknowledges breaking monastic stillness (phá giới) without deceit or scandal, and sets down her white-jade precept token and monastic robe to depart the nunnery (xuất am) and return to lay life (hoàn tục) as a lay cultivator."
     },
     "courtship.court_03_glacier_cairn.s2.player_blessed": {
-      "headline": "Three Passes Through Falling Pear-Snow",
-      "text": "With an observant mediator revealing the long-kept secret of whetstones and ice-footholds, Văn Thanh Lê and Mạc Tam Phong begin patrolling the cold-jade approaches side by side."
+      "headline": "Returning the Robe in Lê Hoa Điện",
+      "text": "Once an observant mediator names the long-kept secret of whetstones and ice-footholds, Văn Thanh Lê refuses to sneak past monastic law. In Lê Hoa Am's Lê Hoa Điện, she kneels before Abbess (Am Chủ) Thái Lê Tuyết, confesses her breach of monastic detachment (phá giới) with quiet dignity, returns her white-jade precept token and monastic robe in formal departure from the nunnery (xuất am) and return to lay life (hoàn tục), and steps past the gate as a lay cultivator to patrol the cold-jade approaches openly beside Mạc Tam Phong."
     },
     "courtship.court_03_glacier_cairn.s2.peaceful_trial": {
-      "headline": "Three Passes Through Falling Pear-Snow",
-      "text": "During their annual winter spar, Mạc Tam Phong turns his blade a hair aside to catch a stray frost-recoil for Văn Thanh Lê, keeping them talking beside a brazier until dawn."
+      "headline": "Returning the Robe in Lê Hoa Điện",
+      "text": "After Mạc Tam Phong turns his blade a hair aside during their winter spar to catch a stray frost-recoil for her, Văn Thanh Lê will not wear the hermitage's habit with a divided heart. At dawn she kneels before Abbess (Am Chủ) Thái Lê Tuyết in Lê Hoa Am's Lê Hoa Điện, openly owns her broken monastic vow of detachment (phá giới) with full dignity, lays down her white-jade precept token and monastic robe to formally depart the nunnery (xuất am) and return to lay life (hoàn tục), and walks down the glacier stair as a lay cultivator."
     },
     "courtship.court_03_glacier_cairn.s3.war_parting": {
-      "headline": "Pear Blossoms Upon the Glacier Wall",
-      "text": "Hermitage vows and wartime duty pull Văn Thanh Lê back behind the glacier shrine while Mạc Tam Phong bars Tầm Kiếm Pass; one final poultice bundle freezes beneath drifting snow."
+      "headline": "Parting Below the Glacier Cairn",
+      "text": "Even after Văn Thanh Lê has departed Lê Hoa Am cleanly through formal return to lay life (xuất am), unbroken wartime strife between the mountain halls still splits Hồi Lộ Pass. She stays along the lower cold-jade road to shelter miners alone while Mạc Tam Phong bars Tầm Kiếm Đường's eastern stair; one final poultice bundle freezes untouched beside the cairn."
     },
     "courtship.court_03_glacier_cairn.s3.blessed_vow": {
-      "headline": "Pear Blossoms Upon the Glacier Wall",
-      "text": "Before the Hồi Lộ Pass cairn, Văn Thanh Lê and Mạc Tam Phong lay down decades of quiet restraint to plight their Dao Companion vows, warming ties between Lê Hoa and Tầm Kiếm."
+      "headline": "Dao Companion Vow at the Glacier Cairn",
+      "text": "Beyond Lê Hoa Am's cloister gate at the Hồi Lộ Pass glacier cairn, lay cultivator Văn Thanh Lê and Mạc Tam Phong seal their Dao Companion (Đạo Lữ) bond beneath drifting pear-snow. Living free of the nunnery's vow while honoring the quiet grace she carried out of the mountains, their dignified departure—witnessed by an ally and quietly respected by Abbess Thái Lê Tuyết—warms ties between Lê Hoa Am and Tầm Kiếm Đường."
     },
     "courtship.court_03_glacier_cairn.s3.quiet_vow": {
-      "headline": "Pear Blossoms Upon the Glacier Wall",
-      "text": "After decades of unspoken care across the frost-bound border, Văn Thanh Lê and Mạc Tam Phong share a carved white pear-wood hairpin and become Core Formation Dao Companions."
+      "headline": "Dao Companion Vow at the Glacier Cairn",
+      "text": "Beyond the cloister gate at the Hồi Lộ Pass glacier cairn, living free of Lê Hoa Am's monastic vow yet keeping the serene grace she carried down from the frozen peak, Văn Thanh Lê accepts a carved white pear-wood hairpin from Mạc Tam Phong. Without secrecy or pomp, the two Core Formation sword-cultivators seal their Dao Companion (Đạo Lữ) bond amid the falling snow."
     },
     "courtship.court_04_sleeve_and_sunset": {
       "title": "Brushed Sleeve and Sunset Blade"
@@ -196,7 +196,7 @@
       "text": "During a ninety-nine-stroke spar atop Jade Balance Peak, Thang Vô Tạ notices Tiêu Lạc Anh's old lower-meridian strain and quietly imparts Phất Y's breath-stepping gait."
     },
     "courtship.court_04_sleeve_and_sunset.s3.war_parting": {
-      "headline": "One Brushed Sleeve, One Setting Sun",
+      "headline": "Parted Blades at Sunset",
       "text": "Wartime loyalty leaves neither Tiêu Lạc Anh nor Thang Vô Tạ willing to bend; their blades tap once in sober salute before each turns back to an embattled house."
     },
     "courtship.court_04_sleeve_and_sunset.s3.blessed_vow": {
@@ -227,7 +227,7 @@
       "text": "During an audit sabotage crisis, Khương Trực Kiếm quietly spares desperate villagers while Thẩm Chiếu Ảnh's eclipse-light lattice shields his mercy from harsh elders."
     },
     "courtship.court_05_eclipse_and_iron.s3.war_parting": {
-      "headline": "Sunlight Without Seclusion",
+      "headline": "Parted Beneath Clouded Sunlight",
       "text": "Escalating war forces Law Enforcement and the Array Terrace into bitter disagreement over martial orders; Khương Trực Kiếm chooses iron duty as Thẩm Chiếu Ảnh seals her chamber."
     },
     "courtship.court_05_eclipse_and_iron.s3.blessed_vow": {
@@ -258,7 +258,7 @@
       "text": "Through three flood seasons along Ngư Ca River, Tạ Quy Yến and Lý Khê Thư draft river-calming seals shoulder to shoulder until their brushwork moves as one hand."
     },
     "courtship.court_06_dusk_petals_seal.s3.war_parting": {
-      "headline": "Two Red Seals on One Sheet",
+      "headline": "Unstamped Seals of Parting",
       "text": "Clan duty and wartime postings sever river couriers between the two halls; Lý Khê Thư closes her talisman ledger and lets the last paper petal drift away."
     },
     "courtship.court_06_dusk_petals_seal.s3.blessed_vow": {
@@ -289,7 +289,7 @@
       "text": "On the dark moon at Tân Khẩu, instead of letting Đồ Tiểu Liên cross alone, Hồ Đăng Sơn quietly waits at the skiff prow and sees her safely through three leagues of miasma."
     },
     "courtship.court_07_miasma_millet_jar.s3.war_parting": {
-      "headline": "Homeward from the Miasma Landing",
+      "headline": "Shattered Jar at the Miasma Landing",
       "text": "Wartime orders split the watch in two—one sent north, one held by the southern marsh; the old clay millet-jar lies shattered on Tân Khẩu's wet pier."
     },
     "courtship.court_07_miasma_millet_jar.s3.blessed_vow": {
@@ -320,7 +320,7 @@
       "text": "After an early frost snaps across the valley, Cung Hoàng Tinh and Mễ Điền Nhi keep five straight nights of warming-mist vigil, earning a shared terrace deed."
     },
     "courtship.court_08_terrace_spirit_grain.s3.war_parting": {
-      "headline": "Golden Harvest on Emerald Terraces",
+      "headline": "Unshared Harvest on Emerald Terraces",
       "text": "Wartime requisitions shatter the terrace trade routes; Mễ Điền Nhi packs her remaining herbs down the mountain to clear her debts alone, leaving Cung Hoàng Tinh behind in the mist."
     },
     "courtship.court_08_terrace_spirit_grain.s3.blessed_vow": {
@@ -344,14 +344,14 @@
     },
     "courtship.court_09_pine_gale_and_frost_moth.s2.player_blessed": {
       "headline": "Frost-Mist Over the Herb Terraces",
-      "text": "Encouraged by a kindly intermediary to set rank aside, Lưu Tùng Nhai and Diệp Sương Ngải tended smudge-braziers side by side through a bitter frost to save an entire lingzhi harvest."
+      "text": "Encouraged by a kindly intermediary to set rank aside, Lưu Tùng Nhai and Diệp Sương Ngải tended smudge-braziers side by side through a bitter frost to save an entire spirit-mushroom (linh chi) harvest."
     },
     "courtship.court_09_pine_gale_and_frost_moth.s2.peaceful_trial": {
       "headline": "Frost-Mist Over the Herb Terraces",
       "text": "Through three freezing nights, Lưu Tùng Nhai kept wind-watch by the bamboo porch with his sword across his knees while Diệp Sương Ngải nursed her frost-moth cocoons."
     },
     "courtship.court_09_pine_gale_and_frost_moth.s3.war_parting": {
-      "headline": "Vow Amid the Deep Pine Sea",
+      "headline": "Parted Amid the Deep Pine Sea",
       "text": "Unrelenting sect strife leaves Diệp Sương Ngải no choice but to return the carved pine hairpin at the valley gate, stepping back to distant courtesy."
     },
     "courtship.court_09_pine_gale_and_frost_moth.s3.blessed_vow": {
@@ -386,11 +386,11 @@
       "text": "Wartime blockades close the straits; Thủy Vãn Triều sends Mộc Tĩnh Hoài's herb pouch back on the outgoing tide and turns her prow toward the island."
     },
     "courtship.court_10_still_tide_and_cauldron.s3.blessed_vow": {
-      "headline": "Parting at the Quiet Pier",
-      "text": "With elders of Bình Thủy Môn and Thúy Vi Sect looking on, Thủy Vãn Triều and Mộc Tĩnh Hoài pledge their Dao Companion vow, opening peaceful herb lanes across the southern straits."
+      "headline": "Vow at the Quiet Pier",
+      "text": "With elders of Bình Thủy Môn and Thúy Vi Tông looking on, Thủy Vãn Triều and Mộc Tĩnh Hoài pledge their Dao Companion vow, opening peaceful herb lanes across the southern straits."
     },
     "courtship.court_10_still_tide_and_cauldron.s3.quiet_vow": {
-      "headline": "Parting at the Quiet Pier",
+      "headline": "Vow at the Quiet Pier",
       "text": "Without pomp, Thủy Vãn Triều moors her skiff beside Mộc Tĩnh Hoài's drying dock and exchanges a flask of still tide-water for a spirit-herb seed as Dao Companions."
     },
     "courtship.court_11_woven_ember_and_starlight": {
@@ -405,11 +405,11 @@
       "text": "Even as sect mobilization divided north and south, Hạng Tinh Sa smuggled luminous star-sand to Vân Tố Khanh so her dusk-silk patterns could still guide travelers through dust storms."
     },
     "courtship.court_11_woven_ember_and_starlight.s2.player_blessed": {
-      "headline": "Weaving Star-Signal Silk Through Wartime Night",
+      "headline": "Weaving Star-Signal Silk by Night",
       "text": "With a trusted friend bridging suspicion between south and desert, Hạng Tinh Sa set his star-astrolabe beside Vân Tố Khanh's loom to weave a starlight-threaded ward cloak together."
     },
     "courtship.court_11_woven_ember_and_starlight.s2.peaceful_trial": {
-      "headline": "Weaving Star-Signal Silk Through Wartime Night",
+      "headline": "Weaving Star-Signal Silk by Night",
       "text": "Under the eaves of Chức Hà Các, Hạng Tinh Sa ground star-sand into luminous thread for Vân Tố Khanh's loom across three quiet rainy nights."
     },
     "courtship.court_11_woven_ember_and_starlight.s3.war_parting": {
@@ -417,11 +417,11 @@
       "text": "Sect conflict forces Vân Tố Khanh to snip the golden thread from her loom; henceforth they meet only across opposing battle lines."
     },
     "courtship.court_11_woven_ember_and_starlight.s3.blessed_vow": {
-      "headline": "Severed Threads at Twilight",
+      "headline": "Star-Woven Vow at Twilight",
       "text": "Beneath Chức Hà lanterns and witnesses from both halls, Vân Tố Khanh dons her star-woven shawl as Hạng Tinh Sa's Dao Companion, softening mistrust between Dạ Quang Môn and the south."
     },
     "courtship.court_11_woven_ember_and_starlight.s3.quiet_vow": {
-      "headline": "Severed Threads at Twilight",
+      "headline": "Star-Woven Vow at Twilight",
       "text": "As the first evening stars broke through, Vân Tố Khanh tied a ribbon of dusk-silk around Hạng Tinh Sa's wrist, quietly sealing their Dao Companion vow across every border."
     },
     "courtship.court_12_lunar_mirror_and_dipper_ink": {
@@ -436,11 +436,11 @@
       "text": "Though wartime patrols choked mountain roads, Tống Mặc Tinh braved sleet to carry rain-fast star ink straight to Dư Nguyệt Giám's lunar-mirror terrace."
     },
     "courtship.court_12_lunar_mirror_and_dipper_ink.s2.player_blessed": {
-      "headline": "Shielding the Star-Charts in Wartime Snow",
-      "text": "With a knowing friend nudging them past academic shyness, Dư Nguyệt Giám handed Tống Mặc Tinh her pearl-ink brush to finish the Milky Way arc on her lunar mirror."
+      "headline": "Shielding the Star-Charts in Mountain Snow",
+      "text": "With a knowing friend nudging them past academic shyness, Dư Nguyệt Giám handed Tống Mặc Tinh her pearl-ink brush to finish the Silver River (Ngân Hà) arc on her lunar mirror."
     },
     "courtship.court_12_lunar_mirror_and_dipper_ink.s2.peaceful_trial": {
-      "headline": "Shielding the Star-Charts in Wartime Snow",
+      "headline": "Shielding the Star-Charts in Mountain Snow",
       "text": "Beneath crisp northern moonlight, Dư Nguyệt Giám angled the silver mirror while Tống Mặc Tinh dotted soot-dyed silk, finishing a complete Dipper survey in warm silence."
     },
     "courtship.court_12_lunar_mirror_and_dipper_ink.s3.war_parting": {
@@ -448,11 +448,11 @@
       "text": "Sect orders sever their shared survey; Dư Nguyệt Giám turns her silver mirror face-down, leaving half a star-scroll unfinished in quiet regret."
     },
     "courtship.court_12_lunar_mirror_and_dipper_ink.s3.blessed_vow": {
-      "headline": "Silver Mirror Clouded by Strife",
+      "headline": "Silver Mirror Under Clear Moonlight",
       "text": "Blessed by elders of both Hàm Nguyệt Trang and Họa Tinh Đường, Dư Nguyệt Giám and Tống Mặc Tinh seal their Dao Companion vow, uniting northern lunar and stellar halls in lasting harmony."
     },
     "courtship.court_12_lunar_mirror_and_dipper_ink.s3.quiet_vow": {
-      "headline": "Silver Mirror Clouded by Strife",
+      "headline": "Silver Mirror Under Clear Moonlight",
       "text": "On a cloudless full-moon night, Dư Nguyệt Giám and Tống Mặc Tinh signed both their names in the corner of the Dipper scroll and quietly became Dao Companions."
     },
     "scenario.cl_exp_01.triumph": {

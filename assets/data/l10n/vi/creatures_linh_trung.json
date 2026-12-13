@@ -4,28 +4,36 @@
   "domain": "creatures_linh_trung",
   "records": {
     "thiet_khai": {
-      "name": "Thiết Khải Giáp Trùng"
+      "name": "Thiết Khải Giáp Trùng",
+      "lore": "Được ghi chép trang trọng trong Kỳ Trùng Phổ, Thiết Khải Giáp Trùng đào hang dọc mạch xỉ khoáng Ngọc Hành Sơn và Cô Yên Mạc, gặm tinh thiết và tử kim sa để luyện lớp vỏ cứng vang như chuông. Mỗi lần thuế biến giáp xác lại thêm kiên cố đến mức phi kiếm chém vào chỉ tóe lửa—nhưng bầy trùng bỏ đói sẽ gặm thủng cả khóa túi trữ vật và phản chủ ngay khi Huyết Khế suy yếu."
     },
     "han_tam": {
-      "name": "Hàn Tằm"
+      "name": "Hàn Tằm",
+      "lore": "Hàn Tằm sinh trưởng trong khe băng quanh Ngọc Hồ Sơn và Hàn Sương Châu, uống linh tuyền thủy và gặm mảnh hàn ngọc để nhả tơ băng trong suốt. Qua nhiều kỳ thuế biến, sợi tơ đủ lạnh để đông cứng kinh mạch địch thủ giữa lúc xuất chiêu; kẻ nuôi sơ suất rất dễ tỉnh dậy thấy ống tay áo đóng băng khi đàn trùng đói giật ngược Huyết Khế."
     },
     "huyet_sat": {
-      "name": "Huyết Sát Duệ"
+      "name": "Huyết Sát Duệ",
+      "lore": "Khét tiếng vùng Kinh Trập Sơn và Tiêu Vũ Lâm, Huyết Sát Duệ chẳng màng linh thảo mà chỉ bâu kín yêu cốt, yêu bì và yêu đan trong vò đất tối. Sau mỗi lần thuế biến, vòi đỏ càng sắc bén xuyên thủng hộ thuẫn—các trùng sư lão luyện luôn dặn chớ bao giờ để rỉ máu bên miệng vò kẻo đàn trùng nếm quen mùi chủ rồi cắn đứt Huyết Khế."
     },
     "xich_diem": {
-      "name": "Xích Diệm Nga"
+      "name": "Xích Diệm Nga",
+      "lore": "Xích Diệm Nga nở bên khe lưu huỳnh Tuyết Hỏa Giác và Đan Huyệt Châu, ăn mạt xích đồng, địa hỏa tinh và hỏa thảo khô. Khi cả đàn bước vào kỳ thuế biến, vảy cánh rụng xuống tựa tàn lửa bén cháy đạo bào đối phương—nếu tổ gốm quá nóng hay cạn khoáng hỏa, đàn nga điên loạn sẽ thiêu rụi chính động phủ của chủ nhân."
     },
     "loi_cham": {
-      "name": "Lôi Châm Phong"
+      "name": "Lôi Châm Phong",
+      "lore": "Lôi Châm Phong làm tổ trong thân cây cháy sét quanh phế tích Khải Lôi Môn và rừng núi Kinh Trập Sơn, nhai lôi kích mộc và bụi tinh thiết để tích điện nơi ngòi châm. Mỗi lần thuế biến tiếng vo ve lại chuyển thành tia sét làm tê liệt linh lực; gặp cơn giông mùa hạ, tổ ong hung hãn luôn chực vùng thoát khỏi Huyết Khế yếu ớt."
     },
     "thon_linh": {
-      "name": "Thôn Linh Thiền"
+      "name": "Thôn Linh Thiền",
+      "lore": "Thôn Linh Thiền bám trên vỏ tuyết tùng cổ ở Thâm Tùng Hải và khe núi Thúy Vi, hút sương suối và gặm linh mộc tâm cho đến khi đôi cánh trong như pha lê. Sau mỗi kỳ thuế biến lặng lẽ, tiếng ve có thể rút cạn linh khí trận pháp đối phương—song nếu để chúng đói quá lâu, cả đàn sẽ âm thầm hút ngược linh lực của chính chủ nhân qua sợi dây Huyết Khế."
     },
     "bich_doc": {
-      "name": "Bích Độc Trùng"
+      "name": "Bích Độc Trùng",
+      "lore": "Bích Độc Trùng bò dưới rễ mục và khe đá vàng dọc Cửu Khúc Xuyên cùng đầm ẩm Dao Quang Lĩnh, tiêu hóa huyền hoàng thạch và thảo mộc đắng thành mật độc xanh biếc. Mỗi kỳ thuế biến chúng bỏ lại xác ngọc độc được đan sư săn lùng, nhưng kẻ nuôi bất cẩn chạm tay trần vào đàn trùng bất mãn dễ bị độc khí ăn mòn kinh mạch."
     },
     "u_anh": {
-      "name": "U Ảnh Điệp"
+      "name": "U Ảnh Điệp",
+      "lore": "U Ảnh Điệp bám trên vòm đá vôi tối tăm ở Cô Vụ Đảo và khe ẩm Tiêu Vũ Lâm, gặm hàn ngọc, huyền hoàng thạch và yêu hồn tinh để dệt lớp vảy nuốt sáng. Qua mỗi lần thuế biến, nhịp cánh không tiếng động làm mù thần thức kẻ địch—nhưng đàn trùng thiếu kỷ luật sẽ tuột khỏi Huyết Khế lỏng lẻo và quấy nhiễu lúc chủ nhân tĩnh tọa bằng những tiếng thì thầm ảo ảnh."
     }
   }
 }

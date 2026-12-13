@@ -13,13 +13,13 @@
       "name": "Variant Roots (Biến Dị Linh Căn)",
       "seen_when": "Seen on any person.",
       "known_when": "Owned by you.",
-      "effect": "Seen: description. Known: formation conditions."
+      "effect": "Records descriptions when encountered, and reveals formation conditions once awakened."
     },
     "secrets": {
       "name": "Secrets & Hidden Places (Bí Cảnh & Bí Mật)",
       "seen_when": "A rumour names it.",
       "known_when": "Entered at least once.",
-      "effect": "Known: lore and candidate regions/sites as rumours (never this game's rolled site)."
+      "effect": "Records lore and rumoured regions or sites once entered; actual hidden locations shift each playthrough."
     },
     "cast": {
       "name": "Fixed Cast (Nhân Vật Chí)",
@@ -37,13 +37,13 @@
       "name": "Techniques (Công Pháp)",
       "seen_when": "Seen.",
       "known_when": "Owned.",
-      "effect": "Requirements and description; never the manual itself."
+      "effect": "Cultivation manuals, secret arts, and their requirements recorded across your journeys."
     },
     "items": {
       "name": "Named Items (Danh Bảo)",
       "seen_when": "Seen.",
       "known_when": "Owned.",
-      "effect": "Requirements and description; never the item itself."
+      "effect": "Relics, artifacts, and storied gear recorded across your journeys."
     },
     "beasts": {
       "name": "Spirit Beasts (Linh Thú)",

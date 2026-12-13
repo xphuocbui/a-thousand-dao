@@ -11,7 +11,8 @@ extends RefCounted
 ## State: each sect record keeps [code]attitude[/code] {sect id: A}, [code]grudge[/code] {sect id: g},
 ## [code]relation[/code] {sect id: "peace" | "pact" | "feud" | "war" | "truce"}, [code]truce[/code] {sect id: seasons
 ## left}, [code]wars[/code] [sect ids], [code]s0[/code] (its strength at the start), [code]state[/code] (Thriving /
-## Steady / Strained / Collapsing / Fallen) and, for a vassal, [code]loyalty[/code] and [code]loyalty_state[/code].
+## Steady / Strained / Collapsing / Fallen) and, for a minor sect, [code]loyalty[/code] and [code]loyalty_state[/code]
+## ([code]"loyal"[/code] | [code]"restless"[/code] | [code]"defiant"[/code] | [code]"rebelling"[/code] | [code]"independent"[/code]).
 ## The wars themselves are the world record [code]w_wars[/code].
 ##
 ## Usage:
@@ -24,6 +25,14 @@ const WARS := "w_wars"
 const _WorldSimBackend := preload("res://src/gameplay/world/world_sim_backend.gd")
 const _REL_NAMES: PackedStringArray = ["peace", "pact", "feud", "war", "truce"]
 const _REL_CODE := {"peace": 0, "pact": 1, "feud": 2, "war": 3, "truce": 4}
+
+## Fallback emergent minor-sect collapse & vassal splinter thresholds (overridden by `sects_members.json:emergent`).
+const EMERGENT_SECT_MIN_YEAR := 1250
+const EMERGENT_COLLAPSE_SEASONS := 8
+const EMERGENT_CRITICAL_LOYALTY := 15.0
+const EMERGENT_SPLINTER_CRISIS_SEASONS := 1
+const EMERGENT_SPLINTER_PROLONGED_SEASONS := 6
+const EMERGENT_SPLINTER_SEASONS := 6
 
 ## Player-initiated sect diplomacy action identifiers (FP-72b).
 const DIPLOMACY_ACTION_TRUCE := "propose_truce"
@@ -79,6 +88,8 @@ static var last_war_deaths: int = 0
 static var last_war_dead_recs: Array = []
 ## Records of any founders who joined a newly founded minor sect during [method season] (for S2->S7 counters).
 static var last_founded_founders: Array = []
+## Sect id from which the living player was released by an emergent minor-sect collapse during the most recent [method season] call ("" if none).
+static var last_released_player_sect_id: String = ""
 static var _evictor_registered: bool = false
 
 
@@ -104,6 +115,7 @@ static func evict_db_cache(db_id: int) -> void:
 		last_war_deaths = 0
 		last_war_dead_recs = []
 		last_founded_founders = []
+		last_released_player_sect_id = ""
 	if _site_v_db == db_id:
 		_site_v_db = 0
 		_site_v_nplaces = -1
@@ -137,6 +149,17 @@ static func _cfg(gd: GameData) -> Dictionary:
 
 static func _ck_cfg(gd: GameData) -> Dictionary:
 	return _cfg(gd).get("compact_keeper", {})
+
+
+static func _emergent_cfg(gd: GameData) -> Dictionary:
+	if gd == null:
+		return {}
+	var root: Dictionary = gd.file("sects_members")
+	var top: Variant = root.get("emergent", null)
+	if top is Dictionary:
+		return top as Dictionary
+	var pol_em: Variant = _cfg(gd).get("emergent", null)
+	return pol_em as Dictionary if pol_em is Dictionary else {}
 
 
 static func _is_compact_keeper(s: Dictionary) -> bool:
@@ -370,11 +393,25 @@ static func setup(gd: GameData, db: WorldDB, grudges: Array = []) -> void:
 			s["loyalty"] = 60.0 if loy == null else float(loy)
 			s["loyalty_state"] = loyalty_state(gd, float(s.loyalty))
 	for g in grudges:
-		var a: String = str(by_key.get(str(g.pair[0]), ""))
-		var b: String = str(by_key.get(str(g.pair[1]), ""))
-		if a != "" and b != "":
-			db.get_record("sects", a).grudge[b] = float(g.g)
-			db.get_record("sects", b).grudge[a] = float(g.g)
+		if not (g is Dictionary):
+			continue
+		var pair: Array = Array(g.get("pair", []))
+		if pair.size() < 2:
+			continue
+		var a: String = str(by_key.get(str(pair[0]), ""))
+		var b: String = str(by_key.get(str(pair[1]), ""))
+		if a == "" or b == "":
+			continue
+		var sa: Dictionary = db.get_record("sects", a)
+		var sb: Dictionary = db.get_record("sects", b)
+		if sa.is_empty() or sb.is_empty() or not sa.has("relation") or not sb.has("relation"):
+			continue
+		var kind: String = str(g.get("kind", "")).strip_edges().to_lower()
+		if kind == "pact" or kind == "counter_coalition":
+			_set_relation(sa, sb, "pact")
+		else:
+			sa.grudge[b] = float(g.get("g", 0.0))
+			sb.grudge[a] = float(g.get("g", 0.0))
 	var greats: Array = sects.filter(func(s): return str(s.get("kind", "")) == "great")
 	var strength := strengths(gd, db, sects)
 	_bp = _season_bp(db, strength, greats)
@@ -384,6 +421,7 @@ static func setup(gd: GameData, db: WorldDB, grudges: Array = []) -> void:
 	var align_same: float = float(c.align_same)
 	var align_opposed: float = float(c.align_opposed)
 	var b_k: float = float(c.b_k)
+	var p_k: float = float(c.p_k)
 	var feud_line: float = float(c.feud_line)
 	var v: Dictionary = _extract_sect_vecs(gd, db, sects, false)
 	var n_s: int = sects.size()
@@ -417,11 +455,19 @@ static func setup(gd: GameData, db: WorldDB, grudges: Array = []) -> void:
 				+ (v.bias_opp[i] if opp else 0.0)
 				+ (v.bias_from_right[j] if ai == 0 else 0.0)
 			)
+			var is_pact: bool = str(rel_d.get(oid, "")) == "pact"
 			var tgt: float = (
-				al + b_k * bord + (float(gr_d.get(oid, 0.0)) if has_gr else 0.0) + pull - v.bp_vals[j] - fr_v
+				al
+				+ b_k * bord
+				+ (p_k if is_pact else 0.0)
+				+ (float(gr_d.get(oid, 0.0)) if has_gr else 0.0)
+				+ pull
+				- v.bp_vals[j]
+				- fr_v
 			)
 			att_d[oid] = tgt
-			rel_d[oid] = "feud" if tgt <= feud_line else "peace"
+			if not is_pact:
+				rel_d[oid] = "feud" if tgt <= feud_line else "peace"
 		s["s0"] = float(strength.get(sid, 0.0))
 	_in_season_db = 0
 	_season_pulls = {}
@@ -431,8 +477,11 @@ static func setup(gd: GameData, db: WorldDB, grudges: Array = []) -> void:
 	db.put("world", {"id": WARS, "wars": [], "next": 1})
 
 
-## The loyalty state of a vassal at [param loy] (States: Loyal 60+, Restless 30-59, Defiant below the break line).
-static func loyalty_state(gd: GameData, loy: float) -> String:
+## The loyalty state of a minor sect at [param loy] (States: Loyal 60+, Restless 30-59, Defiant below the break line;
+## returns [code]"independent"[/code] when [param has_lord] is false, e.g. after breaking away from a suzerain).
+static func loyalty_state(gd: GameData, loy: float, has_lord: bool = true) -> String:
+	if not has_lord:
+		return "independent"
 	var c: Dictionary = _cfg(gd)
 	return "loyal" if loy >= float(c.loyal_line) else ("restless" if loy >= float(c.break_line) else "defiant")
 
@@ -705,6 +754,7 @@ static func season(
 	last_war_deaths = 0
 	last_war_dead_recs = []
 	last_founded_founders = []
+	last_released_player_sect_id = ""
 	var news: Array = []
 	if not db.has_record("world", WARS):
 		return news
@@ -753,6 +803,10 @@ static func season(
 						pre_war_members[wsid] = wlist
 	news.append_array(_resolve_wars(gd, db, money, strength, year, season_i, game_seed, pre_war_members))
 	news.append_array(_loyalty(gd, db, strength, year, season_i, active, greats))
+	if year >= int(_emergent_cfg(gd).get("start_year", EMERGENT_SECT_MIN_YEAR)):
+		news.append_array(
+			_emergent_minor_politics(gd, db, money, year, season_i, active, greats, sect_realm_counts)
+		)
 	news.append_array(_found_sects(gd, db, money, year, season_i, game_seed, active, greats))
 	_in_season_db = 0
 	_season_pulls = {}
@@ -1913,9 +1967,14 @@ static func _resolve_wars(
 		)
 		for s in [a, d]:
 			var ms: String = str(s.id) if str(s.get("kind", "")) == "great" else str(s.get("lord_id", ""))
-			money.transfer(
-				"sect:%s" % s.id, "pool:%s" % ms, float(c.war_cost) * float(stip.get(str(s.id), 0.0)), "war_cost"
-			)
+			if ms == "":
+				var srid: String = str(s.get("region_id", ""))
+				if srid != "":
+					ms = str(db.peek_record("regions", srid).get("holder", ""))
+			if ms != "":
+				money.transfer(
+					"sect:%s" % s.id, "pool:%s" % ms, float(c.war_cost) * float(stip.get(str(s.id), 0.0)), "war_cost"
+				)
 			if (
 				int(w.seasons) % int(c.military_drop_every) == 0
 				and not (str(w.goal.kind) == "compact_enforce" and _is_compact_keeper(s))
@@ -2006,6 +2065,7 @@ static func _war_losses(
 		p["equipped"] = []
 		p["equip_slots"] = {}
 		db.put("people", p)
+		Families.apply_widow_transition(gd, db, p)
 		InteractionService.on_npc_death(db, pid, year, season_i)
 		var loc: String = str(p.get("location_id", ""))
 		TieTick.enqueue(db, {"kind": "death", "dead": pid, "killer": "", "known": false, "cause": "war", "place": loc})
@@ -2460,6 +2520,517 @@ static func _loyalty(
 		if str(v.get("lord_id", "")) == lid:
 			news.append_array(_maybe_rebel(gd, db, v, lord, strength, year, season_i, greats))
 	return news
+
+
+## Post-1250 emergent minor-sect collapse and vassal breakaway/suzerain-switch pass
+## (Wave 4, Decision D12 Path A). Strictly operates on `kind == "minor"` sects only —
+## all Great Sects remain protected from emergent collapse/splinter unless shattered in war.
+static func _emergent_minor_politics(
+	gd: GameData,
+	db: WorldDB,
+	money: MoneyLedger,
+	year: int,
+	season_i: int,
+	active_opt: Variant = null,
+	greats_opt: Variant = null,
+	sect_realm_counts: Variant = null
+) -> Array:
+	last_released_player_sect_id = ""
+	var news: Array = []
+	if db == null or gd == null:
+		return news
+	var em_cfg: Dictionary = _emergent_cfg(gd)
+	var min_year: int = int(em_cfg.get("start_year", EMERGENT_SECT_MIN_YEAR))
+	if year < min_year:
+		return news
+	var collapse_seasons: int = maxi(1, int(em_cfg.get("collapse_vitality_seasons", EMERGENT_COLLAPSE_SEASONS)))
+	var crit_loyalty: float = float(em_cfg.get("splinter_loyalty_threshold", EMERGENT_CRITICAL_LOYALTY))
+	var crisis_splinter_seasons: int = maxi(
+		1, int(em_cfg.get("splinter_crisis_seasons", EMERGENT_SPLINTER_CRISIS_SEASONS))
+	)
+	var prolonged_splinter_seasons: int = maxi(
+		crisis_splinter_seasons,
+		int(em_cfg.get("splinter_prolonged_seasons", EMERGENT_SPLINTER_PROLONGED_SEASONS))
+	)
+	var active: Array = active_opt as Array if active_opt is Array else _active(db)
+	var greats: Array = (
+		greats_opt as Array
+		if greats_opt is Array
+		else active.filter(func(s): return str(s.get("kind", "")) == "great")
+	)
+	var minors: Array = active.filter(
+		func(s): return str(s.get("kind", "")) == "minor" and str(s.get("status", "active")) == "active"
+	)
+	if minors.is_empty():
+		return news
+
+	var total_by_sect := {}
+	var seniors_by_sect := {}
+	if sect_realm_counts is Dictionary:
+		for sid_k in sect_realm_counts as Dictionary:
+			var arr: Array = (sect_realm_counts as Dictionary)[sid_k]
+			var tot: int = 0
+			var sen: int = 0
+			for rl in arr.size():
+				var cnt: int = int(arr[rl])
+				tot += cnt
+				if rl >= 1:
+					sen += cnt
+			total_by_sect[str(sid_k)] = tot
+			seniors_by_sect[str(sid_k)] = sen
+	else:
+		for raw_p in db.living_raw():
+			if not (raw_p is Dictionary):
+				continue
+			var p: Dictionary = raw_p as Dictionary
+			if not bool(p.get("alive", false)) or bool(p.get("is_beast", false)) or bool(p.get("is_player", false)):
+				continue
+			var psid: String = str(p.get("sect_id", ""))
+			if psid == "":
+				continue
+			total_by_sect[psid] = int(total_by_sect.get(psid, 0)) + 1
+			if int(p.get("realm_index", 0)) >= 1:
+				seniors_by_sect[psid] = int(seniors_by_sect.get(psid, 0)) + 1
+
+	var player_id: String = db.player_id()
+	var player_sid: String = (
+		str(db.peek_record("people", player_id).get("sect_id", "")) if player_id != "" else ""
+	)
+	var now_abs: int = MapChange.abs_season(year, season_i, gd)
+	var c: Dictionary = _cfg(gd)
+
+	for s in minors:
+		if str(s.get("status", "active")) != "active" or str(s.get("kind", "")) != "minor":
+			continue
+		var sid: String = str(s.get("id", ""))
+		var living_npcs: int = int(total_by_sect.get(sid, 0))
+		var living_seniors: int = int(seniors_by_sect.get(sid, 0))
+		var player_here: bool = player_sid != "" and player_sid == sid
+
+		# 1. Emergent minor-sect collapse (total extinction OR sustained vitality/elder collapse).
+		if living_npcs <= 0 and not player_here:
+			news.append_array(_collapse_minor_sect(gd, db, money, s, year, season_i, "Đoạn tuyệt truyền thừa", greats))
+			continue
+		var vitality_collapsed: bool = (
+			living_seniors <= 0
+			and (str(s.get("state", "steady")) == "collapsing" or float(s.get("treasury", 0.0)) <= 0.0)
+		)
+		if vitality_collapsed:
+			var streak: int = int(s.get("collapse_vitality_seasons", 0)) + 1
+			s["collapse_vitality_seasons"] = streak
+			if streak >= collapse_seasons:
+				news.append_array(_collapse_minor_sect(gd, db, money, s, year, season_i, "Suy tàn tan rã", greats))
+				if player_here:
+					player_sid = ""
+				continue
+		elif int(s.get("collapse_vitality_seasons", 0)) != 0:
+			s["collapse_vitality_seasons"] = 0
+
+		# 2. Emergent vassal breakaway / suzerain switch on critically low loyalty during war/crisis.
+		var lid: String = str(s.get("lord_id", ""))
+		if lid == "":
+			continue
+		var lord: Dictionary = db.get_record("sects", lid)
+		if lord.is_empty() or str(lord.get("status", "active")) != "active":
+			continue
+		if s.get("wars") is Array and (s.wars as Array).has(lid):
+			continue
+		var loy: float = float(s.get("loyalty", 60.0))
+		if loy <= crit_loyalty:
+			var crit_s: int = int(s.get("critical_loyalty_seasons", 0)) + 1
+			s["critical_loyalty_seasons"] = crit_s
+			var lord_at_war: bool = is_sect_at_war(db, lid)
+			var lord_crisis: bool = str(lord.get("state", "steady")) in ["strained", "collapsing"]
+			var reg_crisis: bool = false
+			var srid: String = str(s.get("region_id", ""))
+			if srid != "":
+				var rrec: Dictionary = db.peek_record("regions", srid)
+				var cp_v: Variant = rrec.get("crisis_pressure", null)
+				if cp_v is Dictionary and now_abs < int((cp_v as Dictionary).get("expires_season", -1)):
+					reg_crisis = true
+			if ((lord_at_war or lord_crisis or reg_crisis) and crit_s >= crisis_splinter_seasons) or crit_s >= prolonged_splinter_seasons:
+				news.append_array(_splinter_minor_vassal(gd, db, s, lord, greats, year, season_i, c))
+		elif int(s.get("critical_loyalty_seasons", 0)) != 0:
+			s["critical_loyalty_seasons"] = 0
+
+	return news
+
+
+static func _person_dead_or_missing(db: WorldDB, pid: String) -> bool:
+	if pid == "" or db == null:
+		return true
+	var rec: Dictionary = db.peek_record("people", pid)
+	return rec.is_empty() or not bool(rec.get("alive", false))
+
+
+static func _living_sect_representative(db: WorldDB, sect: Dictionary) -> String:
+	if db == null or sect.is_empty():
+		return ""
+	var sid: String = str(sect.get("id", ""))
+	var lid: String = str(sect.get("leader_id", ""))
+	if lid != "":
+		var lrec: Dictionary = db.peek_record("people", lid)
+		if not lrec.is_empty() and bool(lrec.get("alive", false)) and not bool(lrec.get("is_player", false)):
+			return lid
+	var mems: Array = Array(sect.get("members", [])).duplicate()
+	mems.sort()
+	for raw_m in mems:
+		var mid: String = str(raw_m)
+		var mrec: Dictionary = db.peek_record("people", mid)
+		if not mrec.is_empty() and bool(mrec.get("alive", false)) and not bool(mrec.get("is_player", false)):
+			return mid
+	if sid != "":
+		var fallback: Array = []
+		for raw_p in db.living_raw():
+			if raw_p is Dictionary:
+				var pd: Dictionary = raw_p as Dictionary
+				if (
+					bool(pd.get("alive", false))
+					and not bool(pd.get("is_player", false))
+					and not bool(pd.get("is_beast", false))
+					and str(pd.get("sect_id", "")) == sid
+				):
+					fallback.append(str(pd.get("id", "")))
+		if not fallback.is_empty():
+			fallback.sort()
+			return str(fallback[0])
+	return ""
+
+
+static func _collapse_successor_for_place(
+	db: WorldDB, pl: Dictionary, fallen_sid: String, active_lord_id: String, greats: Array
+) -> String:
+	if active_lord_id != "":
+		return active_lord_id
+	var pl_rid: String = str(pl.get("region_id", ""))
+	if pl_rid != "":
+		var rrec: Dictionary = db.peek_record("regions", pl_rid)
+		if not rrec.is_empty():
+			for rk in ["holder", "owner_sect"]:
+				var cand: String = str(rrec.get(rk, ""))
+				if cand != "" and cand != fallen_sid:
+					var srec: Dictionary = db.peek_record("sects", cand)
+					if not srec.is_empty() and str(srec.get("status", "active")) == "active":
+						return cand
+		var reg_greats: Array = []
+		for g_v in greats:
+			if g_v is Dictionary:
+				var g: Dictionary = g_v as Dictionary
+				var gid: String = str(g.get("id", ""))
+				if gid == "" or gid == fallen_sid or str(g.get("status", "active")) != "active":
+					continue
+				if str(g.get("region_id", "")) == pl_rid:
+					reg_greats.append(gid)
+		if not reg_greats.is_empty():
+			reg_greats.sort()
+			return str(reg_greats[0])
+	return ""
+
+
+static func _collapse_minor_sect(
+	gd: GameData,
+	db: WorldDB,
+	money: MoneyLedger,
+	s: Dictionary,
+	year: int,
+	season_i: int,
+	cause_str: String,
+	greats: Array
+) -> Array:
+	var sid: String = str(s.get("id", ""))
+	if sid == "" or str(s.get("kind", "")) != "minor":
+		return []
+	var sname: String = str(s.get("name", sid))
+	var lid: String = str(s.get("lord_id", ""))
+	var lord: Dictionary = db.get_record("sects", lid) if lid != "" else {}
+	var active_lord_id: String = lid if (not lord.is_empty() and str(lord.get("status", "active")) == "active") else ""
+
+	# End any active wars involving the collapsing minor sect cleanly.
+	var wars_rec: Dictionary = db.get_record("world", WARS)
+	if not wars_rec.is_empty() and wars_rec.get("wars") is Array:
+		var kept: Array = []
+		var changed_wars: bool = false
+		for raw_w in wars_rec.wars as Array:
+			if raw_w is Dictionary:
+				var wd: Dictionary = raw_w as Dictionary
+				var wa: String = str(wd.get("a", ""))
+				var wd_id: String = str(wd.get("d", ""))
+				if wa == sid or wd_id == sid:
+					var opp_id: String = wd_id if wa == sid else wa
+					var opp: Dictionary = db.get_record("sects", opp_id) if opp_id != "" else {}
+					_end_war(db, wd, s, opp, "peace", 0)
+					if not opp.is_empty():
+						db.put("sects", opp)
+					changed_wars = true
+					continue
+			kept.append(raw_w)
+		if changed_wars:
+			wars_rec["wars"] = kept
+			db.put("world", wars_rec)
+
+	# Conserve treasury via MoneyLedger (Formula H |gap| == 0).
+	if money != null:
+		var bal: float = maxf(0.0, money.balance("sect:%s" % sid))
+		if bal > 0.0:
+			var dest: String = ""
+			if active_lord_id != "":
+				dest = "sect:%s" % active_lord_id
+			else:
+				var srid: String = str(s.get("region_id", ""))
+				var r_holder: String = str(db.peek_record("regions", srid).get("holder", "")) if srid != "" else ""
+				if r_holder != "" and db.has_record("sects", r_holder):
+					dest = "sect:%s" % r_holder
+				elif not greats.is_empty():
+					dest = "sect:%s" % str((greats[0] as Dictionary).id)
+			if dest != "":
+				money.transfer("sect:%s" % sid, dest, bal, "sect_collapse_estate")
+
+	# Safely release remaining living members (including player if any) without soft-locks.
+	var released_member_ids := {}
+	for raw_p in db.living_raw():
+		if not (raw_p is Dictionary):
+			continue
+		var p: Dictionary = raw_p as Dictionary
+		if str(p.get("sect_id", "")) != sid:
+			continue
+		var pid: String = str(p.get("id", ""))
+		released_member_ids[pid] = true
+		db.sync_purse(pid)
+		p["sect_id"] = ""
+		p["sect_rank"] = ""
+		if bool(p.get("is_player", false)):
+			p["former_sect_id"] = sid
+			last_released_player_sect_id = sid
+		db.put("people", p)
+
+	# Re-home active or offered quests tied to the collapsed sect when an active suzerain exists;
+	# when no active suzerain exists, leave offerer_sect_id intact for QuestService's normal orphan path.
+	if active_lord_id != "":
+		var lord_rep: String = _living_sect_representative(db, lord)
+		for raw_q in db.all("quests"):
+			if not (raw_q is Dictionary):
+				continue
+			var q: Dictionary = raw_q as Dictionary
+			var qst: String = str(q.get("state", ""))
+			if qst != "active" and qst != "offered":
+				continue
+			var offer_kind: String = str(q.get("offer_kind", ""))
+			var matches_q: bool = (
+				str(q.get("offerer_sect_id", "")) == sid
+				or (offer_kind == "board" and str(q.get("offerer_id", "")) == sid)
+			)
+			if not matches_q:
+				continue
+			q["offerer_sect_id"] = active_lord_id
+			if q.has("sect_id") and str(q.get("sect_id", "")) == sid:
+				q["sect_id"] = active_lord_id
+			var cur_oid: String = str(q.get("offerer_id", ""))
+			if offer_kind == "board" or cur_oid == sid:
+				q["offerer_id"] = active_lord_id
+			var old_root: String = str(q.get("offerer_root_id", ""))
+			var rebound_root: bool = false
+			if lord_rep != "":
+				var root_needs_rebind: bool = (
+					old_root == sid
+					or released_member_ids.has(old_root)
+					or (old_root != "" and _person_dead_or_missing(db, old_root))
+					or (offer_kind == "sect" and old_root == "")
+				)
+				if root_needs_rebind:
+					q["offerer_root_id"] = lord_rep
+					rebound_root = true
+				if offer_kind != "board" and cur_oid != "" and cur_oid != active_lord_id and db.table_of(cur_oid) == "people":
+					if released_member_ids.has(cur_oid) or _person_dead_or_missing(db, cur_oid):
+						q["offerer_id"] = lord_rep
+				if q.has("speaker_id"):
+					var spk_id: String = str(q.get("speaker_id", ""))
+					if spk_id == "" or spk_id == sid or released_member_ids.has(spk_id) or _person_dead_or_missing(db, spk_id):
+						q["speaker_id"] = lord_rep
+			if q.get("slots") is Dictionary:
+				var slots_d: Dictionary = q.slots as Dictionary
+				if str(slots_d.get("offerer_sect", "")) == sid:
+					slots_d["offerer_sect"] = active_lord_id
+				if rebound_root and old_root != "" and str(slots_d.get("offerer", "")) == old_root:
+					slots_d["offerer"] = lord_rep
+			if rebound_root and old_root != "" and _person_dead_or_missing(db, old_root) and q.get("plan") is Dictionary:
+				var plan_d: Dictionary = q.plan as Dictionary
+				if plan_d.get("stages") is Array:
+					for raw_st in plan_d.stages as Array:
+						if raw_st is Dictionary and str((raw_st as Dictionary).get("target_id", "")) == old_root:
+							(raw_st as Dictionary)["target_id"] = lord_rep
+			q["rehomed_from_sect"] = sid
+			db.put("quests", q)
+
+	# Reassign ALL places held/controlled by the collapsed sect (HQ + outlying holdings),
+	# preserving the fallen sect's historical `hq_place_id` reference on `s`.
+	var hq_id: String = str(s.get("hq_place_id", ""))
+	var any_holder_changed: bool = false
+	for raw_pl in db.all("places"):
+		if not (raw_pl is Dictionary):
+			continue
+		var pl: Dictionary = raw_pl as Dictionary
+		var before_holder: String = str(pl.get("holder", ""))
+		var before_terr: String = str(pl.get("territory", ""))
+		var before_sect: String = str(pl.get("sect_id", ""))
+		if before_holder != sid and before_terr != sid and before_sect != sid:
+			continue
+		var pl_id: String = str(pl.get("id", ""))
+		var successor_id: String = _collapse_successor_for_place(db, pl, sid, active_lord_id, greats)
+		if before_sect == sid:
+			pl["sect_id"] = ""
+		if before_holder == sid:
+			pl["holder"] = successor_id
+		if before_terr == sid:
+			pl["territory"] = successor_id
+		db.put("places", pl)
+		if before_holder == sid and before_holder != successor_id:
+			any_holder_changed = true
+			GreatProjects.on_holder_changed(gd, db, pl_id, before_holder, successor_id, false, year, season_i)
+	if any_holder_changed:
+		_WorldSimBackend.invalidate_geo_cache(db)
+		invalidate_site_v(db)
+
+	s["status"] = "fallen"
+	s["state"] = "fallen"
+	s["fell_year"] = year
+	s["cause"] = cause_str
+	s["leader_id"] = ""
+	s["members"] = []
+	s["wars"] = []
+	s["collapse_vitality_seasons"] = 0
+	s["critical_loyalty_seasons"] = 0
+	db.put("sects", s)
+	ProvinceBuildings.invalidate_bills(db)
+
+	var text: String = "Năm %d, %s %s, chính thức diệt vong để lại di chỉ hoang phế." % [year, sname, cause_str.to_lower()]
+	var tparams := {
+		"year": year,
+		"season": season_i,
+		"s1": sname,
+		"sect_id": sid,
+		"cause": cause_str,
+	}
+	var eid: String = db.log_event(
+		year,
+		season_i,
+		"sect_fallen",
+		text,
+		[sid, active_lord_id] if active_lord_id != "" else [sid],
+		[hq_id] if hq_id != "" else [],
+		[],
+		{
+			"news": true,
+			"newsworthy": true,
+			"category": "sects",
+			"sect_id": sid,
+			"emergent_collapse": true,
+			"text_key": "history.sect_minor_collapsed",
+			"text_params": tparams,
+		}
+	)
+	return [eid]
+
+
+static func _splinter_minor_vassal(
+	gd: GameData,
+	db: WorldDB,
+	v: Dictionary,
+	lord: Dictionary,
+	greats: Array,
+	year: int,
+	season_i: int,
+	c: Dictionary
+) -> Array:
+	var vid: String = str(v.get("id", ""))
+	var lid: String = str(lord.get("id", ""))
+	var vname: String = str(v.get("name", vid))
+	var lname: String = str(lord.get("name", lid))
+	_ensure_sect_politics_fields(v)
+	_ensure_sect_politics_fields(lord)
+
+	var seek_att: float = float(c.get("seek_attitude", 20.0))
+	var best_rival: Dictionary = {}
+	var best_score: float = -INF
+	for g_v in greats:
+		var g: Dictionary = g_v as Dictionary
+		var gid: String = str(g.get("id", ""))
+		if gid == "" or gid == lid or str(g.get("status", "active")) != "active":
+			continue
+		var g_rel: Dictionary = g.get("relation", {}) if g.get("relation") is Dictionary else {}
+		var rel_v: String = str(g_rel.get(vid, "peace"))
+		if rel_v == "war" or rel_v == "feud":
+			continue
+		var g_att: Dictionary = g.get("attitude", {}) if g.get("attitude") is Dictionary else {}
+		var att_v: float = float(g_att.get(vid, 0.0))
+		var att_l: float = float(g_att.get(lid, 0.0))
+		var rel_l: String = str(g_rel.get(lid, "peace"))
+		var is_rival_lord: bool = rel_l == "war" or rel_l == "feud" or att_l <= -seek_att
+		if att_v < seek_att and not is_rival_lord:
+			continue
+		var sc: float = att_v + (40.0 if is_rival_lord else 0.0) - 0.5 * att_l
+		if sc > best_score or (is_equal_approx(sc, best_score) and (best_rival.is_empty() or gid < str(best_rival.get("id", "")))):
+			best_score = sc
+			best_rival = g
+
+	if not best_rival.is_empty():
+		var rid_new: String = str(best_rival.get("id", ""))
+		var rname: String = str(best_rival.get("name", rid_new))
+		v["former_lord_id"] = lid
+		v["lord_id"] = rid_new
+		v["loyalty"] = float(c.get("new_lord_loyalty", 50.0))
+		v["loyalty_state"] = loyalty_state(gd, float(v.loyalty))
+		v["critical_loyalty_seasons"] = 0
+		lord.attitude[rid_new] = clampf(float(lord.attitude.get(rid_new, 0.0)) - 15.0, -100.0, 100.0)
+		db.put("sects", v)
+		db.put("sects", lord)
+		var tparams_sw := {"year": year, "season": season_i, "s1": vname, "s2": lname, "s3": rname}
+		var eid_sw: String = db.log_event(
+			year,
+			season_i,
+			"vassal_splinter_switch",
+			"Năm %d, %s bất mãn ách thống trị của %s, nhân biến loạn tách ra quy phục %s." % [year, vname, lname, rname],
+			[vid, lid, rid_new],
+			[],
+			[],
+			{
+				"news": true,
+				"newsworthy": true,
+				"category": "sects",
+				"sect_id": vid,
+				"text_key": "history.vassal_splinter_switch",
+				"text_params": tparams_sw,
+			}
+		)
+		return [eid_sw]
+
+	# No rival suzerain available: break away cleanly into an independent minor sect.
+	v["former_lord_id"] = lid
+	v["lord_id"] = ""
+	v["loyalty"] = 50.0
+	v["loyalty_state"] = loyalty_state(gd, float(v.loyalty), false)
+	v["critical_loyalty_seasons"] = 0
+	lord.attitude[vid] = clampf(float(lord.attitude.get(vid, 0.0)) - 20.0, -100.0, 100.0)
+	db.put("sects", v)
+	db.put("sects", lord)
+	var tparams_ind := {"year": year, "season": season_i, "s1": vname, "s2": lname}
+	var eid_ind: String = db.log_event(
+		year,
+		season_i,
+		"vassal_splinter_independent",
+		"Năm %d, %s nhân thời biến cố thoát ly khỏi %s, tuyên bố tự lập môn hộ." % [year, vname, lname],
+		[vid, lid],
+		[],
+		[],
+		{
+			"news": true,
+			"newsworthy": true,
+			"category": "sects",
+			"sect_id": vid,
+			"text_key": "history.vassal_splinter_independent",
+			"text_params": tparams_ind,
+		}
+	)
+	return [eid_ind]
 
 
 static func _maybe_rebel(

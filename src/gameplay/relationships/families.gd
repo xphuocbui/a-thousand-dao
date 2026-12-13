@@ -9,21 +9,102 @@ extends RefCounted
 ##   Families.at_start(gd, db, seed_s, season)          # the start's keyed kin_share of the random cultivators
 
 const FILE := "world_generation"
+const _QCommon := preload("res://src/gameplay/session/query_common.gd")
+## Default target share of eligible random-fill adults (age >= 30, non-monastic) paired as `dao_lu` at worldgen
+## (overridden by `world_generation.json:marriage.worldgen_target_married_share`).
+const WORLDGEN_MARRIAGE_SHARE := 0.25
+const WORLDGEN_MARRIAGE_MIN_AGE := 30.0
+const WORLDGEN_MARRIAGE_MAX_AGE_GAP := 45.0
+const _MARITAL_UNAVAILABLE := ["married", "vowed", "vowed_widow", "solitary"]
+const _COMPOUND_SURNAMES := [
+	"Mộ Dung",
+	"Âu Dương",
+	"Thượng Quan",
+	"Tư Mã",
+	"Đông Phương",
+	"Nam Cung",
+	"Gia Cát",
+	"Độc Cô",
+	"Công Tôn",
+	"Lệnh Hồ",
+	"Bách Lý",
+	"Hoàng Phủ",
+	"Tư Không",
+	"Hiên Viên",
+	"Vũ Văn",
+	"Hạ Hầu",
+	"Tây Môn",
+	"Trưởng Tôn",
+	"Đoan Mộc",
+	"Uất Trì",
+]
 
 
 ## The families block: kin_share, parent_age_gap, children_max, birth_share.
 static func cfg(gd: GameData) -> Dictionary:
-	return gd.file(FILE).get("families", {})
+	return gd.file(FILE).get("families", {}) if gd != null else {}
+
+
+## The marriage block from `world_generation.json`: worldgen & procedural marriage tuning knobs.
+static func marriage_cfg(gd: GameData) -> Dictionary:
+	if gd == null:
+		return {}
+	var raw: Variant = gd.file(FILE).get("marriage", {})
+	return raw as Dictionary if raw is Dictionary else {}
+
+
+## Returns the eligible living `dao_lu` co-parent record for [param parent] and a child of
+## [param child_age], enforcing `families.parent_age_gap` (default 18: co-parent age >=
+## child_age + parent_age_gap). Returns `{}` when no eligible co-parent exists.
+static func eligible_co_parent(
+	gd: GameData, db: WorldDB, parent: Dictionary, child_age: float = 16.0
+) -> Dictionary:
+	if db == null or gd == null or parent.is_empty() or not Ties.enabled(gd):
+		return {}
+	var pid: String = str(parent.get("id", ""))
+	if pid == "":
+		return {}
+	var spouse_id: String = Ties.dao_lu_of(db, pid)
+	if spouse_id == "" or spouse_id == pid:
+		return {}
+	if db.has_dirty_ages():
+		db.sync_age(spouse_id)
+	var spouse: Dictionary = db.peek_record("people", spouse_id)
+	if spouse.is_empty() or not bool(spouse.get("alive", false)) or bool(spouse.get("is_beast", false)):
+		return {}
+	var min_age: float = child_age + float(cfg(gd).get("parent_age_gap", 18))
+	if float(spouse.get("age", 0.0)) < min_age:
+		return {}
+	return spouse
 
 
 ## [param name]'s surname from the names list (the longest that fits, for two-word surnames), or its first word.
 static func surname_of(gd: GameData, name: String) -> String:
+	var trimmed: String = name.strip_edges()
+	if trimmed == "":
+		return ""
 	var best: String = ""
-	for s in gd.names().get("surnames", []):
-		var sn: String = str(s)
-		if name.begins_with(sn + " ") and sn.length() > best.length():
-			best = sn
-	return best if best != "" else name.split(" ")[0]
+	if gd != null:
+		for s in gd.names().get("surnames", []):
+			var sn: String = str(s)
+			if trimmed.begins_with(sn + " ") and sn.length() > best.length():
+				best = sn
+	for cs in _COMPOUND_SURNAMES:
+		if trimmed.begins_with(cs + " ") and cs.length() > best.length():
+			best = cs
+	return best if best != "" else trimmed.split(" ")[0]
+
+
+## Returns true when [param a] and [param b] share the same family surname (`đồng tính bất hôn`)
+## or non-empty `clan_id`, supporting both single-word and compound Hán-Việt surnames.
+static func shares_surname(gd: GameData, a: Dictionary, b: Dictionary) -> bool:
+	var ca: String = str(a.get("clan_id", "")).strip_edges().to_lower()
+	var cb: String = str(b.get("clan_id", "")).strip_edges().to_lower()
+	if ca != "" and ca == cb:
+		return true
+	var sa: String = surname_of(gd, str(a.get("name", ""))).strip_edges().to_lower()
+	var sb: String = surname_of(gd, str(b.get("name", ""))).strip_edges().to_lower()
+	return sa != "" and sa == sb
 
 
 ## [param name] with its surname replaced by [param surname].
@@ -45,11 +126,26 @@ static func link(
 ) -> void:
 	var cid: String = str(child.id)
 	var pid: String = str(parent.id)
-	var sibs: Array = idx.kids.get(pid, []).duplicate() if not idx.is_empty() else []
-	if idx.is_empty():
-		for p in db.living():
-			if str(p.get("parent_id", "")) == pid and bool(p.get("alive", true)):
-				sibs.append(str(p.id))
+	var sibs: Array = []
+	var seen_sibs := {cid: true}
+	if not idx.is_empty():
+		for raw_sid in idx.kids.get(pid, []):
+			var sid_s: String = str(raw_sid)
+			if sid_s != "" and not seen_sibs.has(sid_s):
+				seen_sibs[sid_s] = true
+				sibs.append(sid_s)
+		# Also consult co-parent children of `pid` (stored separately from primary `children_max`).
+		for raw_csid in db.co_children_of(pid):
+			var csid_s: String = str(raw_csid)
+			if csid_s != "" and not seen_sibs.has(csid_s):
+				seen_sibs[csid_s] = true
+				sibs.append(csid_s)
+	else:
+		for raw_sid in db.all_children_of(pid):
+			var sid_s: String = str(raw_sid)
+			if sid_s != "" and not seen_sibs.has(sid_s):
+				seen_sibs[sid_s] = true
+				sibs.append(sid_s)
 	for sid in sibs:
 		if str(sid) != cid:
 			Ties.add_pinned(gd, db, cid, str(sid), "kin", season, true)
@@ -65,6 +161,97 @@ static func link(
 	if not keep_name:
 		_rename_line(gd, db, child, surname_of(gd, str(parent.get("name", ""))), idx, 0)
 	Ties.add_pinned(gd, db, pid, cid, "kin", season, true)
+
+
+## Links [param child] to [param parent] via [method link] and, if [param parent] has an eligible
+## living `dao_lu` spouse meeting `families.parent_age_gap` (or an explicit [param co_parent_id_override]),
+## also records a pinned `kin` tie with the second parent and all living children (primary AND co-parent)
+## of that spouse without altering `parent_id` or primary `children_max` counts.
+## Pass `co_parent_id_override = ""` to force the clean single-parent path.
+## Returns the co-parent spouse id when linked, else `""`.
+static func link_with_spouse(
+	gd: GameData,
+	db: WorldDB,
+	child: Dictionary,
+	parent: Dictionary,
+	season: int,
+	keep_name: bool = false,
+	idx: Dictionary = {},
+	co_parent_id_override: Variant = null
+) -> String:
+	link(gd, db, child, parent, season, keep_name, idx)
+	if db == null or gd == null or not Ties.enabled(gd):
+		return ""
+	var cid: String = str(child.id)
+	var pid: String = str(parent.id)
+	var spouse_id: String = ""
+	if co_parent_id_override is String:
+		spouse_id = (co_parent_id_override as String).strip_edges()
+	else:
+		var sp_rec: Dictionary = eligible_co_parent(gd, db, parent, float(child.get("age", 16.0)))
+		spouse_id = str(sp_rec.get("id", ""))
+	if spouse_id == "" or spouse_id == cid or spouse_id == pid:
+		return ""
+	var spouse: Dictionary = db.peek_record("people", spouse_id)
+	if spouse.is_empty() or not bool(spouse.get("alive", false)) or bool(spouse.get("is_beast", false)):
+		return ""
+	Ties.add_pinned(gd, db, spouse_id, cid, "kin", season, true)
+	child["co_parent_id"] = spouse_id
+	db.note_co_child(spouse_id, cid)
+	for half_sib in db.all_children_of(spouse_id):
+		var hsid: String = str(half_sib)
+		if hsid != "" and hsid != cid and bool(db.peek_record("people", hsid).get("alive", false)):
+			Ties.add_pinned(gd, db, cid, hsid, "kin", season, true)
+	return spouse_id
+
+
+## Transitions any surviving living `dao_lu` spouse of [param dead] to `"vowed_widow"`
+## (if elderly/aged) or `"widowed_open"` (if young/prime or player), setting `late_spouse`
+## and `late_dao_lu`. Returns the list of surviving spouse ids updated.
+static func apply_widow_transition(gd: GameData, db: WorldDB, dead: Dictionary) -> Array:
+	var updated: Array = []
+	if db == null or dead.is_empty():
+		return updated
+	var dead_id: String = str(dead.get("id", ""))
+	if dead_id == "":
+		return updated
+	var close: Dictionary = TieTick.close_ties(db, dead_id)
+	var spouses: Array = Array(close.get("dao_lu", []))
+	if spouses.is_empty():
+		return updated
+	if db.has_dirty_ages():
+		db.flush_all_ages()
+	var dead_name: String = str(dead.get("name", dead_id))
+	var dead_ck: String = str(dead.get("cast_key", "")).strip_edges()
+	var dead_ref: String = dead_ck if dead_ck != "" else dead_id
+	for raw_spid in spouses:
+		var spid: String = str(raw_spid)
+		if spid == "" or spid == dead_id:
+			continue
+		var sp: Dictionary = db.get_record("people", spid)
+		if sp.is_empty() or not bool(sp.get("alive", false)) or bool(sp.get("is_beast", false)):
+			continue
+		if bool(sp.get("is_player", false)):
+			sp["marital_status"] = "widowed_open"
+		else:
+			var vab: String = str(sp.get("visual_age_band", "")).strip_edges().to_lower()
+			var is_aged: bool = (
+				vab == "elderly"
+				or bool(sp.get("aged_old", false))
+				or _QCommon.is_elderly_visage(gd, sp)
+			)
+			if not is_aged and gd != null and sp.has("age"):
+				var rl: int = int(sp.get("realm_index", 0))
+				var life: float = maxf(1.0, float(gd.realm(rl).get("lifespan", 120.0)))
+				if float(sp.get("age", 0.0)) >= 0.70 * life:
+					is_aged = true
+			sp["marital_status"] = "vowed_widow" if is_aged else "widowed_open"
+		db.sync_purse(spid)
+		sp["late_spouse"] = dead_name
+		sp["late_dao_lu"] = dead_ref
+		db.put("people", sp)
+		updated.append(spid)
+	return updated
 
 
 static func _rename_line(
@@ -179,29 +366,170 @@ static func pick_parent(gd: GameData, idx: Dictionary, region: String, age: floa
 
 
 ## World Generation rule 8, Families: a keyed kin_share of the random cultivators (created_by worldgen, by id order)
-## each get a parent of their region. Returns the number linked.
+## each get a parent of their region, followed by deterministic zero-spawn `dao_lu` pairing of eligible
+## random-fill non-monastic adults (`age >= 30`). Returns the number of parent-child kin links made.
 static func at_start(gd: GameData, db: WorldDB, seed_s: String, season: int) -> int:
 	var share: float = float(cfg(gd).get("kin_share", 0.0))
-	if share <= 0.0:
-		return 0
-	var idx: Dictionary = index(db)
-	var pool: Array = db.living().filter(
-		func(p):
-			return (
-				str(p.get("created_by", "")) == "worldgen"
-				and not bool(p.get("is_beast", false))
-				and str(p.get("parent_id", "")) == ""
-			)
-	)
-	pool.sort_custom(func(a, b): return str(a.id) < str(b.id))
 	var n: int = 0
-	for p in pool:
-		if RngUtils.keyed_rng("%s:kin:%s" % [seed_s, p.id]).randf() >= share:
-			continue
-		var rid: String = str(db.get_record("places", str(p.get("location_id", ""))).get("region_id", ""))
-		var par: Dictionary = pick_parent(gd, idx, rid, float(p.get("age", 16.0)), "%s:parent:%s" % [seed_s, p.id])
-		if par.is_empty() or str(par.id) == str(p.id):
-			continue
-		link(gd, db, p, par, season, false, idx)
-		n += 1
+	if share > 0.0:
+		var idx: Dictionary = index(db)
+		var pool: Array = db.living().filter(
+			func(p):
+				return (
+					str(p.get("created_by", "")) == "worldgen"
+					and not bool(p.get("is_beast", false))
+					and str(p.get("parent_id", "")) == ""
+				)
+		)
+		pool.sort_custom(func(a, b): return str(a.id) < str(b.id))
+		for p in pool:
+			if RngUtils.keyed_rng("%s:kin:%s" % [seed_s, p.id]).randf() >= share:
+				continue
+			var rid: String = str(db.get_record("places", str(p.get("location_id", ""))).get("region_id", ""))
+			var par: Dictionary = pick_parent(gd, idx, rid, float(p.get("age", 16.0)), "%s:parent:%s" % [seed_s, p.id])
+			if par.is_empty() or str(par.id) == str(p.id):
+				continue
+			link(gd, db, p, par, season, false, idx)
+			n += 1
+	if Ties.enabled(gd):
+		pair_worldgen_marriages(gd, db, seed_s, season)
 	return n
+
+
+## Pairs a deterministic share (configured by `world_generation.json:marriage.worldgen_target_married_share`,
+## default ~25%) of eligible random-fill non-monastic adults (`age >= 30`, opposite sex, within
+## `worldgen_max_age_gap`, non-kin, non-`su_do`, same place & sect, not `cast_key`) as `dao_lu` couples
+## (`marital_status = "married"`) without spawning any extra NPCs or logging chronicle events.
+## Returns the number of couples formed.
+static func pair_worldgen_marriages(
+	gd: GameData, db: WorldDB, seed_s: String, season: int, target_share: float = -1.0
+) -> int:
+	if gd == null or db == null or not Ties.enabled(gd):
+		return 0
+	var m_cfg: Dictionary = marriage_cfg(gd)
+	var eff_share: float = (
+		target_share
+		if target_share >= 0.0
+		else float(m_cfg.get("worldgen_target_married_share", WORLDGEN_MARRIAGE_SHARE))
+	)
+	if eff_share <= 0.0:
+		return 0
+	var max_age_gap: float = float(m_cfg.get("worldgen_max_age_gap", WORLDGEN_MARRIAGE_MAX_AGE_GAP))
+	var sect_policy := {}
+	for raw_s in db.all("sects"):
+		if raw_s is Dictionary:
+			var s: Dictionary = raw_s as Dictionary
+			sect_policy[str(s.get("id", ""))] = str(s.get("marriage_policy", "open")).strip_edges().to_lower()
+
+	var buckets := {}
+	var eligible_total: int = 0
+	for raw_p in db.living_raw():
+		if not (raw_p is Dictionary):
+			continue
+		var p: Dictionary = raw_p as Dictionary
+		if not bool(p.get("alive", false)) or bool(p.get("is_beast", false)) or bool(p.get("is_player", false)):
+			continue
+		if str(p.get("created_by", "")) != "worldgen" or str(p.get("cast_key", "")) != "":
+			continue
+		if float(p.get("age", 0.0)) < WORLDGEN_MARRIAGE_MIN_AGE:
+			continue
+		var pid: String = str(p.get("id", ""))
+		if pid == "":
+			continue
+		var ms: String = str(p.get("marital_status", "")).strip_edges().to_lower()
+		if ms in _MARITAL_UNAVAILABLE or Ties.dao_lu_of(db, pid) != "":
+			continue
+		var sid: String = str(p.get("sect_id", ""))
+		if sid != "" and str(sect_policy.get(sid, "open")) == "celibate_strict":
+			continue
+		var g: String = str(p.get("gender", "")).strip_edges().to_lower()
+		if g != "male" and g != "female":
+			continue
+		var loc_id: String = str(p.get("location_id", ""))
+		if loc_id == "":
+			continue
+		eligible_total += 1
+		var bkey: String = "%s|%s" % [sid, loc_id]
+		if not buckets.has(bkey):
+			buckets[bkey] = {"male": [], "female": []}
+		(buckets[bkey][g] as Array).append(p)
+
+	if eligible_total < 2:
+		return 0
+
+	var bkeys: Array = buckets.keys()
+	bkeys.sort()
+	var candidate_pairs: Array = []
+	var sort_peer := func(a: Dictionary, b: Dictionary) -> bool:
+		var ra: int = int(a.get("realm_index", 0))
+		var rb: int = int(b.get("realm_index", 0))
+		if ra != rb:
+			return ra < rb
+		var aa: float = float(a.get("age", 0.0))
+		var ab: float = float(b.get("age", 0.0))
+		if not is_equal_approx(aa, ab):
+			return aa < ab
+		return str(a.get("id", "")) < str(b.get("id", ""))
+
+	for bk in bkeys:
+		var grp: Dictionary = buckets[bk] as Dictionary
+		var males: Array = grp.male as Array
+		var females: Array = grp.female as Array
+		if males.is_empty() or females.is_empty():
+			continue
+		males.sort_custom(sort_peer)
+		females.sort_custom(sort_peer)
+		var used_f := {}
+		for mi in males.size():
+			var m: Dictionary = males[mi] as Dictionary
+			var mid: String = str(m.id)
+			var f_pick: Dictionary = {}
+			var f_idx_pick: int = -1
+			var start_fi: int = mini(mi, females.size() - 1)
+			var checked: int = 0
+			for delta in females.size():
+				var fi: int = (start_fi + delta) % females.size()
+				if used_f.has(fi):
+					continue
+				checked += 1
+				var f: Dictionary = females[fi] as Dictionary
+				var fid: String = str(f.id)
+				if (
+					absf(float(m.get("age", 0.0)) - float(f.get("age", 0.0))) <= max_age_gap
+					and not InteractionRules.shares_kin_relation(db, mid, m, fid, f)
+					and not InteractionRules.shares_su_do_relation(db, mid, m, fid, f)
+					and not shares_surname(gd, m, f)
+				):
+					f_pick = f
+					f_idx_pick = fi
+					break
+				if checked >= 8:
+					break
+			if f_idx_pick >= 0:
+				used_f[f_idx_pick] = true
+				candidate_pairs.append([m, f_pick])
+
+	if candidate_pairs.is_empty():
+		return 0
+
+	var target_pairs: int = mini(
+		candidate_pairs.size(),
+		maxi(1, int(round(float(eligible_total) * clampf(eff_share, 0.0, 0.90) * 0.5)))
+	)
+	var mrng: RandomNumberGenerator = RngUtils.keyed_rng("%s:worldgen_marriages" % seed_s)
+	var shuffled: Array = RngUtils.shuffled(mrng, candidate_pairs)
+	var paired: int = 0
+	for pair_v in shuffled:
+		if paired >= target_pairs:
+			break
+		var pair: Array = pair_v as Array
+		var a: Dictionary = pair[0] as Dictionary
+		var b: Dictionary = pair[1] as Dictionary
+		var aid: String = str(a.id)
+		var bid: String = str(b.id)
+		var res: Dictionary = Ties.add_pinned(gd, db, aid, bid, "dao_lu", season, true)
+		if bool(res.get("ok", false)):
+			a["marital_status"] = "married"
+			b["marital_status"] = "married"
+			paired += 1
+	return paired

@@ -211,7 +211,12 @@ func _talk_template(npc: Dictionary, ctx: Dictionary, rng: RandomNumberGenerator
 			raw_lines_v,
 			{"locale": loc}
 		)
-		greeting = str(voice.get("text", "")).strip_edges()
+		var voice_text: String = str(voice.get("text", "")).strip_edges()
+		if voice_text != "":
+			if npc_name != "" and not voice_text.contains(npc_name):
+				greeting = ('%s道：“%s”' if is_zh else '%s: "%s"') % [npc_name, voice_text]
+			else:
+				greeting = voice_text
 	if greeting == "":
 		if is_vi:
 			if att >= 30:

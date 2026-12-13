@@ -839,7 +839,7 @@ static func _tick_courtships(ctx: Dictionary, courtship_arcs: Array) -> bool:
 			continue
 		var pa: Dictionary = _alive_record(db, pid_a)
 		var pb: Dictionary = _alive_record(db, pid_b)
-		if pa.is_empty() or pb.is_empty() or _has_any_dao_lu(db, pid_a) or _has_any_dao_lu(db, pid_b):
+		if pa.is_empty() or pb.is_empty() or not bool(can_pair_marry(db, pid_a, pid_b, true).get("ok", false)):
 			continue
 
 		# HARD PLAYER-AGENCY GUARDRAIL: blocks ALL stages (1, 2, 3) when player courts/claims either actor.
@@ -872,8 +872,24 @@ static func _tick_courtships(ctx: Dictionary, courtship_arcs: Array) -> bool:
 		if _any_world_flag(db, _arr(st_def, "forbidden_flags"), abs_season):
 			continue
 
-		var sect_a: String = str(pa.get("sect_id", ""))
-		var sect_b: String = str(pb.get("sect_id", ""))
+		var live_sect_a: String = str(pa.get("sect_id", "")).strip_edges()
+		var live_sect_b: String = str(pb.get("sect_id", "")).strip_edges()
+		var origin_sect_a: String = _str(prog, "origin_sect_a")
+		var origin_sect_b: String = _str(prog, "origin_sect_b")
+		if origin_sect_a == "":
+			origin_sect_a = live_sect_a
+			if origin_sect_a == "":
+				origin_sect_a = str(pa.get("former_sect_id", "")).strip_edges()
+			if origin_sect_a == "":
+				origin_sect_a = _resolve_sect_id(db, idx.sect_by_key as Dictionary, arc.get("sect_a", ""))
+		if origin_sect_b == "":
+			origin_sect_b = live_sect_b
+			if origin_sect_b == "":
+				origin_sect_b = str(pb.get("former_sect_id", "")).strip_edges()
+			if origin_sect_b == "":
+				origin_sect_b = _resolve_sect_id(db, idx.sect_by_key as Dictionary, arc.get("sect_b", ""))
+		var sect_a: String = live_sect_a if live_sect_a != "" else origin_sect_a
+		var sect_b: String = live_sect_b if live_sect_b != "" else origin_sect_b
 		var branch: Dictionary = _select_courtship_branch(
 			db, _arr(st_def, "branches"), _are_sects_at_war(ctx.war_lookup as Dictionary, sect_a, sect_b), abs_season
 		)
@@ -887,17 +903,40 @@ static func _tick_courtships(ctx: Dictionary, courtship_arcs: Array) -> bool:
 		var grant_dao_lu: bool = bool(branch.get("grant_dao_lu", outcome == "dao_lu"))
 		var is_parted: bool = outcome == "parted"
 
+		if grant_dao_lu:
+			var allow_vow_break: bool = bool(branch.get("allow_vow_break", false))
+			var elig: Dictionary = can_pair_marry(db, pid_a, pid_b, allow_vow_break)
+			if not bool(elig.get("ok", false)):
+				continue
+			var dao_lu_ok: bool = false
+			if Ties.enabled(gd):
+				var dl_res: Dictionary = Ties.add_pinned(gd, db, pid_a, pid_b, "dao_lu", abs_season, true)
+				dao_lu_ok = bool(dl_res.get("ok", false))
+			if not dao_lu_ok:
+				continue
+			for married_pid in [pid_a, pid_b]:
+				db.sync_purse(married_pid)
+				var mrec: Dictionary = db.get_record("people", married_pid)
+				if not mrec.is_empty():
+					mrec["marital_status"] = "married"
+					db.put("people", mrec)
+				db.mark_s2_dirty(married_pid)
+				db.mark_hook_dirty(married_pid)
+			if outcome == "":
+				outcome = "dao_lu"
+
 		if Ties.enabled(gd):
 			var cause := {"kind": "cast_courtship", "arc": arc_id, "stage": next_stage_num}
 			for t_item in _as_dict_list(branch.get("tie_delta", null)) + _arr(branch, "ties_add"):
 				if t_item is Dictionary:
 					_apply_tie_mutation(gd, db, pid_a, pid_b, t_item as Dictionary, abs_season, cause, is_parted)
-			if grant_dao_lu:
-				Ties.add_pinned(gd, db, pid_a, pid_b, "dao_lu", abs_season, true)
-				db.mark_hook_dirty(pid_a)
-				db.mark_hook_dirty(pid_b)
-				if outcome == "":
-					outcome = "dao_lu"
+
+		for ls_item in _as_dict_list(branch.get("leave_sect", null)):
+			if ls_item is Dictionary:
+				var ls_spec: Dictionary = ls_item as Dictionary
+				var ls_pid: String = _resolve_courtship_actor(ls_spec, pid_a, pid_b, cast_by_key)
+				if ls_pid != "":
+					_apply_leave_sect(db, ls_pid, ls_spec)
 
 		var sr_delta: float = float(branch.get("sect_relations_delta", 0.0))
 		if absf(sr_delta) > 1e-6 and sect_a != "" and sect_b != "" and sect_a != sect_b:
@@ -942,7 +981,16 @@ static func _tick_courtships(ctx: Dictionary, courtship_arcs: Array) -> bool:
 			}
 		)
 
-		courtships[arc_id] = {"stage": next_stage_num, "last_season": abs_season, "outcome": outcome}
+		var next_prog := {
+			"stage": next_stage_num,
+			"last_season": abs_season,
+			"outcome": outcome,
+		}
+		if origin_sect_a != "":
+			next_prog["origin_sect_a"] = origin_sect_a
+		if origin_sect_b != "":
+			next_prog["origin_sect_b"] = origin_sect_b
+		courtships[arc_id] = next_prog
 		dirty = true
 		advanced += 1
 
@@ -1770,6 +1818,123 @@ static func _resolve_actor_ref(
 	return ""
 
 
+static func _resolve_courtship_actor(
+	spec: Dictionary, pid_a: String, pid_b: String, cast_by_key: Dictionary
+) -> String:
+	var who: String = _str(spec, "actor")
+	if who == "a":
+		return pid_a
+	if who == "b":
+		return pid_b
+	if who != "":
+		return str(cast_by_key.get(who, ""))
+	return ""
+
+
+static func _apply_leave_sect(db: WorldDB, actor_id: String, spec: Dictionary) -> bool:
+	if db == null or actor_id == "":
+		return false
+	db.sync_purse(actor_id)
+	var rec: Dictionary = db.get_record("people", actor_id)
+	if rec.is_empty() or not bool(rec.get("alive", false)):
+		return false
+	var old_sect_id: String = str(rec.get("sect_id", "")).strip_edges()
+	var clear_vow: bool = bool(spec.get("clear_vow", false))
+	var changed: bool = false
+
+	if old_sect_id != "":
+		var srec: Dictionary = db.get_record("sects", old_sect_id)
+		if not srec.is_empty():
+			var members: Array = _arr(srec, "members").duplicate(false)
+			var sect_dirty: bool = false
+			var idx_m: int = members.find(actor_id)
+			while idx_m >= 0:
+				members.remove_at(idx_m)
+				sect_dirty = true
+				idx_m = members.find(actor_id)
+			if sect_dirty:
+				srec["members"] = members
+			if str(srec.get("leader_id", "")) == actor_id:
+				srec["leader_id"] = ""
+				sect_dirty = true
+			if sect_dirty:
+				db.put("sects", srec)
+		rec["former_sect_id"] = old_sect_id
+		rec["sect_id"] = ""
+		rec["sect_rank"] = ""
+		rec["authored_rank"] = ""
+		changed = true
+
+	if clear_vow and str(rec.get("marital_status", "")).strip_edges().to_lower() == "vowed":
+		rec["marital_status"] = "single"
+		changed = true
+
+	if changed:
+		db.put("people", rec)
+		db.mark_s2_dirty(actor_id)
+		db.mark_hook_dirty(actor_id)
+	return changed
+
+
+## Shared structural marriage invariant check for automated NPC-to-NPC marriages
+## (cast-life courtships, scenario ties, and scripted-world royal marriages).
+## Enforces: distinct living people, age >= [constant InteractionRules.ROMANCE_MIN_AGE] (18),
+## not kin, not master/disciple ([code]su_do[/code]), neither has a living [code]dao_lu[/code]
+## or [code]"married"[/code] status, and (unless [param allow_vow_break] is explicitly true)
+## neither is bound by a personal vow ([code]vowed[/code], [code]vowed_widow[/code],
+## [code]solitary[/code]) or an incompatible celibate sect policy ([code]celibate_strict[/code],
+## or [code]celibate_elders[/code] at an elder rank).
+## Returns [code]{ok: bool, reason: String}[/code].
+static func can_pair_marry(
+	db: WorldDB, pid_a: String, pid_b: String, allow_vow_break: bool = false
+) -> Dictionary:
+	if db == null or pid_a == "" or pid_b == "" or pid_a == pid_b:
+		return {"ok": false, "reason": "invalid_pair"}
+	var pa: Dictionary = db.peek_record("people", pid_a)
+	var pb: Dictionary = db.peek_record("people", pid_b)
+	if (
+		pa.is_empty()
+		or pb.is_empty()
+		or not bool(pa.get("alive", false))
+		or not bool(pb.get("alive", false))
+	):
+		return {"ok": false, "reason": "not_alive"}
+	if (
+		float(pa.get("age", InteractionRules.ROMANCE_MIN_AGE)) < InteractionRules.ROMANCE_MIN_AGE
+		or float(pb.get("age", InteractionRules.ROMANCE_MIN_AGE)) < InteractionRules.ROMANCE_MIN_AGE
+	):
+		return {"ok": false, "reason": "underage"}
+	if InteractionRules.shares_kin_relation(db, pid_a, pa, pid_b, pb):
+		return {"ok": false, "reason": "kin"}
+	if InteractionRules.shares_su_do_relation(db, pid_a, pa, pid_b, pb):
+		return {"ok": false, "reason": "su_do"}
+	if InteractionRules.has_living_dao_lu(db, pid_a) or InteractionRules.has_living_dao_lu(db, pid_b):
+		return {"ok": false, "reason": "has_living_spouse"}
+	for prec in [pa, pb]:
+		var rec: Dictionary = prec as Dictionary
+		var ms: String = str(rec.get("marital_status", "single")).strip_edges().to_lower()
+		if ms == "married":
+			return {"ok": false, "reason": "already_married"}
+		if not allow_vow_break:
+			if ms in InteractionRules.DUAL_CULT_MARITAL_BLOCKS:
+				return {"ok": false, "reason": "vowed_status:" + ms}
+			var sid: String = str(rec.get("sect_id", "")).strip_edges()
+			if sid != "":
+				var srec: Dictionary = db.peek_record("sects", sid)
+				var policy: String = str(srec.get("marriage_policy", "open")).strip_edges().to_lower()
+				if policy == "celibate_strict":
+					return {"ok": false, "reason": "celibate_strict"}
+				if policy == "celibate_elders":
+					var rk_a: String = str(rec.get("authored_rank", "")).strip_edges().to_lower()
+					var rk_s: String = str(rec.get("sect_rank", "")).strip_edges().to_lower()
+					if (
+						rk_a in InteractionRules.CELIBATE_ELDER_RANKS
+						or rk_s in InteractionRules.CELIBATE_ELDER_RANKS
+					):
+						return {"ok": false, "reason": "celibate_elders"}
+	return {"ok": true, "reason": ""}
+
+
 static func _apply_tie_mutation(
 	gd: GameData,
 	db: WorldDB,
@@ -1796,6 +1961,20 @@ static func _apply_tie_mutation(
 		Ties.set_master(gd, db, pid_b, pid_a, abs_season)
 		db.mark_hook_dirty(pid_a)
 		db.mark_hook_dirty(pid_b)
+	elif tkind == "dao_lu":
+		var allow_vow: bool = bool(td.get("allow_vow_break", false))
+		if not bool(can_pair_marry(db, pid_a, pid_b, allow_vow).get("ok", false)):
+			return
+		var dl_res: Dictionary = Ties.add_pinned(gd, db, pid_a, pid_b, "dao_lu", abs_season, true)
+		if bool(dl_res.get("ok", false)):
+			for married_pid in [pid_a, pid_b]:
+				db.sync_purse(married_pid)
+				var mrec: Dictionary = db.get_record("people", married_pid)
+				if not mrec.is_empty():
+					mrec["marital_status"] = "married"
+					db.put("people", mrec)
+				db.mark_s2_dirty(married_pid)
+				db.mark_hook_dirty(married_pid)
 	elif tkind in Ties.PINNED:
 		Ties.add_pinned(gd, db, pid_a, pid_b, tkind, abs_season, true)
 		db.mark_hook_dirty(pid_a)

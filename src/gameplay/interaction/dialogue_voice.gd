@@ -36,7 +36,7 @@ const _EN_VOCATIVE_DEFAULTS := {
 	"hostile_or_haughty": {"vocative": ""},
 	"master_to_disciple": {"vocative": "Đồ nhi"},
 	"disciple_to_master": {"vocative": "Sư phụ"},
-	"dao_lu": {"vocative": "Đạo lữ"},
+	"dao_lu": {"vocative_m": "My husband", "vocative_f": "My wife", "vocative_same": "Beloved", "vocative": "Beloved"},
 	"ket_nghia_senior": {"vocative_m": "Hiền đệ", "vocative_f": "Hiền muội"},
 	"ket_nghia_junior": {"vocative_m": "Huynh trưởng", "vocative_f": "Tỷ tỷ"},
 	"same_sect_senior": {"vocative_m": "Sư đệ", "vocative_f": "Sư muội"},
@@ -50,12 +50,12 @@ const _REL_PLAIN := {
 	"hostile_or_haughty": ["ngươi", "ta"],
 	"master_to_disciple": ["đồ nhi", "vi sư"],
 	"disciple_to_master": ["sư phụ", "đồ nhi"],
-	"dao_lu": ["đạo lữ", "ta"],
 	"same_sect_peer": ["đồng môn", "tại hạ"],
 	"junior": ["tiền bối", "vãn bối"],
 	"peer": ["đạo hữu", "tại hạ"],
 }
 const _REL_GENDERED := {
+	"dao_lu": ["phu quân", "ta"],
 	"ket_nghia_senior": ["hiền đệ", "vi huynh"],
 	"ket_nghia_junior": ["huynh trưởng", "tiểu đệ"],
 	"same_sect_senior": ["sư đệ", "sư huynh"],
@@ -76,6 +76,8 @@ const _VI_DEFAULT_TOKENS := {
 	"item": "món đồ này",
 	"amount": "0",
 	"lesson": "một đoạn tâm đắc",
+	"spouse": "bạn đời",
+	"late_spouse": "cố nhân",
 }
 const _EN_DEFAULT_TOKENS := {
 	"history": "cultivating in quiet seclusion",
@@ -92,12 +94,16 @@ const _EN_DEFAULT_TOKENS := {
 	"item": "this item",
 	"amount": "0",
 	"lesson": "a passage of cultivation insight",
+	"spouse": "my Dao Companion",
+	"late_spouse": "my late companion",
 }
 const _EN_REALM_FALLBACK := [
 	"Qi Refining", "Foundation Establishment", "Core Formation", "Nascent Soul", "Deity Transformation"
 ]
 
 static var _token_re: RegEx = null
+const _WH_CACHE_META := "_dv_wh_name_by_key"
+const _SPOUSE_GREET_BANDS := ["warm", "friendly", "neutral"]
 
 
 ## Returns the attitude band name ("hostile", "cold", "neutral", "warm", "friendly", or "close")
@@ -224,7 +230,9 @@ static func address_forms(
 		var entry: Dictionary = Dictionary(tbl.get(row_id, {}))
 		var def_entry: Dictionary = Dictionary(_EN_VOCATIVE_DEFAULTS.get(row_id, {"vocative": "Đạo hữu"}))
 		var vk: String = ("vocative_f" if player_female else "vocative_m") if _REL_GENDERED.has(row_id) else "vocative"
-		var voc: String = str(entry.get(vk, entry.get("vocative", def_entry.get(vk, ""))))
+		if row_id == "dao_lu" and npc_female == player_female:
+			vk = "vocative_same"
+		var voc: String = str(entry.get(vk, entry.get("vocative", def_entry.get(vk, def_entry.get("vocative", "")))))
 		return {
 			"you": str(entry.get("you", "you")),
 			"self": str(entry.get("self", "I")),
@@ -234,7 +242,18 @@ static func address_forms(
 			"address_mode": mode
 		}
 	var pair: Dictionary
-	if _REL_GENDERED.has(row_id):
+	if row_id == "dao_lu":
+		var drec: Dictionary = Dictionary(tbl.get("dao_lu", {}))
+		var gdef_dl: Array = _REL_GENDERED["dao_lu"]
+		pair = _gendered_pair(drec, player_female, npc_female, gdef_dl[0], gdef_dl[1])
+		if drec.has("you_m") or drec.has("you_f"):
+			if npc_female == player_female and drec.has("you_same"):
+				pair["you"] = str(drec["you_same"])
+			elif tone in ["courteous", "pious", "cold"]:
+				var ck_you: String = "you_f_courteous" if player_female else "you_m_courteous"
+				if drec.has(ck_you):
+					pair["you"] = str(drec[ck_you])
+	elif _REL_GENDERED.has(row_id):
 		var gdef: Array = _REL_GENDERED[row_id]
 		pair = _gendered_pair(Dictionary(tbl.get(row_id, {})), player_female, npc_female, gdef[0], gdef[1])
 	elif row_id == "senior":
@@ -244,9 +263,10 @@ static func address_forms(
 		if gd != null and not gd.realms().is_empty():
 			var na_idx: int = gd.realm_index("nguyen_anh")
 			high_r = na_idx if na_idx >= 0 else maxi(1, gd.realms().size() - 2)
+		var v_band: String = str(npc.get("visual_age_band", "")).strip_edges().to_lower()
 		if int(npc.get("realm_index", 0)) >= high_r:
 			self_str = str(srec.get("self_high", "bản tọa"))
-		elif float(npc.get("age", 0)) >= float(ELDER_AGE_MIN):
+		elif float(npc.get("age", 0)) >= float(ELDER_AGE_MIN) and not (v_band in ["youth", "prime"]):
 			self_str = str(srec.get("self_f_old", "lão thân")) if npc_female else str(srec.get("self_m_old", "lão phu"))
 		pair = {"you": str(srec.get("you", "tiểu hữu")), "self": self_str}
 	else:
@@ -317,6 +337,10 @@ static func render(template_text: String, subs: Dictionary) -> String:
 ## - [code]fallback_empty[/code]: String template used when variant array is empty
 ## - [code]history_resolver[/code]: Callable(event_rec: Dictionary) -> String
 ## - [code]realm_resolver[/code]: Callable(realm_index: int, stage: int) -> String
+## - [code]pre_attitude[/code]: int pre-action attitude (e.g. before repeat-greet gain)
+## - [code]pre_band[/code]: String pre-action attitude band override (takes precedence over [code]pre_attitude[/code])
+## - [code]pre_bond_row[/code]: String pre-mutation [method address_row_id] for bond proposals (e.g. [code]dao_lu[/code])
+## - [code]force_spouse_greet[/code]: bool (optional test hook bypassing the ~35% [code]spouse_slot[/code] roll while keeping band/status gates)
 ## Returns [code]{text, key, fallback_level, variant, tone, seniority, band, forms, locale}[/code].
 static func pick_line(
 	gd: GameData,
@@ -337,24 +361,110 @@ static func pick_line(
 		locale_opts.get("locale", lines_doc.get("locale", "en" if mode == "vocative_en" else "vi"))
 	)
 	var band: String = attitude_band(gd, int(npc.get("attitude", 0)))
+	var pre_band_opt: String = str(locale_opts.get("pre_band", "")).strip_edges()
+	if pre_band_opt != "":
+		band = pre_band_opt
+	elif locale_opts.has("pre_attitude"):
+		band = attitude_band(gd, int(locale_opts["pre_attitude"]))
 	var tone: String = tone_of(gd, npc, lines_doc)
 	var seniority: String = seniority_of(gd, db, npc, player)
 	var forms: Dictionary = address_forms(gd, db, npc, player, band, tone, seniority, lines_doc, locale_opts)
+	# Pre-bond dao_lu senior softening (accept & dignified close/youthful refuse) — works both pre-pin and after live Ties.add_pinned("dao_lu").
+	var effective_bond_row: String = str(locale_opts.get("pre_bond_row", "")).strip_edges()
+	if effective_bond_row == "":
+		if verb_id == "dao_lu" and str(forms.get("row", "")) == "dao_lu":
+			effective_bond_row = _pre_dao_lu_row_id(db, npc, player, band, tone, seniority)
+		else:
+			effective_bond_row = str(forms.get("row", ""))
+	var v_band: String = str(npc.get("visual_age_band", "")).strip_edges().to_lower()
+	var soften_senior_dao_lu: bool = (
+		verb_id == "dao_lu"
+		and effective_bond_row == "senior"
+		and (
+			result == "accept"
+			or (result == "refuse" and (band in ["friendly", "close"] or v_band in ["youth", "prime"]))
+		)
+	)
+	if soften_senior_dao_lu:
+		forms = forms.duplicate(false)
+		if mode == "vocative_en":
+			var p_voc: String = str(Dictionary(lines_doc.get("address_table", {})).get("peer", {}).get("vocative", "Đạo hữu"))
+			forms["vocative"] = p_voc
+			forms["vocative_lead"] = (p_voc + ", ") if not p_voc.is_empty() else ""
+		else:
+			var p_rec: Dictionary = Dictionary(lines_doc.get("address_table", {})).get("peer", {})
+			var p_you: String = str(p_rec.get("you", "đạo hữu"))
+			forms["you"] = p_you
+			forms["self"] = "ta"
+			forms["vocative"] = p_you
+			forms["vocative_lead"] = (_capitalize_start(p_you) + ", ") if not p_you.is_empty() else ""
+		forms["senior_softened"] = true
 	var variants: Array = []
 	var chosen_key: String = ""
 	var fallback_level: int = 4
 	var cast_key: String = str(npc.get("cast_key", ""))
 	var has_person_lines: bool = false
-	if cast_key != "":
-		var p_res: Variant = (
-			Dictionary(Dictionary(Dictionary(lines_doc.get("person_lines", {})).get(cast_key, {})).get(verb_id, {}))
-			. get(result, [])
+	var spouse_ctx: Dictionary = _spouse_greeting_context(gd, db, npc, player, subs)
+	var spouse_mode: String = str(spouse_ctx.get("mode", ""))
+	var has_spouse_tok: bool = str(spouse_ctx.get("spouse", "")) != "" or _has_sub(subs, "spouse")
+	var has_late_tok: bool = str(spouse_ctx.get("late_spouse", "")) != "" or _has_sub(subs, "late_spouse")
+	var allow_spouse_greet: bool = (
+		verb_id == "greet" and result == "accept" and (band in _SPOUSE_GREET_BANDS) and spouse_mode != ""
+	)
+	var who_key_sp: String = str(npc.get("id", cast_key))
+	var use_spouse_greet: bool = (
+		allow_spouse_greet
+		and (
+			bool(locale_opts.get("force_spouse_greet", false))
+			or (
+				RngUtils.keyed_index(
+					TextNorm.to_nfc("spouse_slot|%d|%d|%s|%s" % [seed_val, season_idx, who_key_sp, verb_id]), 20
+				)
+				< 7
+			)
 		)
-		if typeof(p_res) == TYPE_ARRAY and not (p_res as Array).is_empty():
-			variants = p_res as Array
-			chosen_key = "person:%s" % cast_key
-			fallback_level = 0
-			has_person_lines = true
+	)
+	if cast_key != "":
+		var p_verb: Dictionary = Dictionary(
+			Dictionary(Dictionary(lines_doc.get("person_lines", {})).get(cast_key, {})).get(verb_id, {})
+		)
+		var sp_ck: String = str(spouse_ctx.get("spouse_cast_key", "")).strip_edges()
+		if sp_ck != "" and spouse_mode == "married":
+			var pair_key: String = "%s_married:%s" % [result, sp_ck]
+			var sp_pair: Array = _filter_spouse_variants(
+				p_verb.get(pair_key, []), has_spouse_tok, has_late_tok
+			)
+			if not sp_pair.is_empty():
+				variants = sp_pair
+				chosen_key = "person:%s:%s" % [cast_key, pair_key]
+				fallback_level = 0
+				has_person_lines = true
+		if variants.is_empty() and spouse_mode == "widowed" and (verb_id != "greet" or result != "accept"):
+			var wid_key: String = "%s_widowed" % result
+			var wid_person: Array = _filter_spouse_variants(
+				p_verb.get(wid_key, []), has_spouse_tok, has_late_tok
+			)
+			if not wid_person.is_empty():
+				variants = wid_person
+				chosen_key = "person:%s:%s" % [cast_key, wid_key]
+				fallback_level = 0
+				has_person_lines = true
+		if variants.is_empty() and use_spouse_greet:
+			var sp_person: Array = _filter_spouse_variants(
+				p_verb.get("accept_" + spouse_mode, []), has_spouse_tok, has_late_tok
+			)
+			if not sp_person.is_empty():
+				variants = sp_person
+				chosen_key = "person:%s:%s" % [cast_key, spouse_mode]
+				fallback_level = 0
+				has_person_lines = true
+		if variants.is_empty():
+			var p_res: Array = _filter_spouse_variants(p_verb.get(result, []), has_spouse_tok, has_late_tok)
+			if not p_res.is_empty():
+				variants = p_res
+				chosen_key = "person:%s" % cast_key
+				fallback_level = 0
+				has_person_lines = true
 
 	# Living-world reactive dialogue (bond_lines & world_flag_lines) when live WorldDB context matches.
 	var try_bond: bool = false
@@ -401,10 +511,18 @@ static func pick_line(
 			return world_reply
 	if variants.is_empty():
 		var res_map: Dictionary = Dictionary(Dictionary(lines_doc.get("lines", {})).get(verb_id, {})).get(result, {})
-		for cand in [["%s:%s:%s" % [tone, band, seniority], 1], ["%s:%s" % [tone, band], 2], [band, 3], ["generic", 4]]:
-			var arr: Variant = res_map.get(str(cand[0]), [])
-			if typeof(arr) == TYPE_ARRAY and not (arr as Array).is_empty():
-				variants = arr as Array
+		var cands: Array = []
+		if use_spouse_greet:
+			cands.append(["%s:%s" % [spouse_mode, tone], 2])
+			cands.append([spouse_mode, 3])
+		cands.append(["%s:%s:%s" % [tone, band, seniority], 1])
+		cands.append(["%s:%s" % [tone, band], 2])
+		cands.append([band, 3])
+		cands.append(["generic", 4])
+		for cand in cands:
+			var arr: Array = _filter_spouse_variants(res_map.get(str(cand[0]), []), has_spouse_tok, has_late_tok)
+			if not arr.is_empty():
+				variants = arr
 				chosen_key = str(cand[0])
 				fallback_level = int(cand[1])
 				break
@@ -438,7 +556,14 @@ static func pick_line(
 		chosen_key,
 		fallback_level,
 		variant_idx,
-		{"band": band, "tone": tone, "seniority": seniority, "forms": forms, "locale": locale_code}
+		{
+			"band": band,
+			"tone": tone,
+			"seniority": seniority,
+			"forms": forms,
+			"locale": locale_code,
+			"spouse_ctx": spouse_ctx,
+		}
 	)
 
 
@@ -704,11 +829,178 @@ static func pick_regional_rumour(
 
 
 static func _has_sub(subs: Dictionary, key: String) -> bool:
+	return _get_sub(subs, key) != ""
+
+
+static func _get_sub(subs: Dictionary, key: String) -> String:
+	if subs.has(key):
+		var v: String = str(subs[key]).strip_edges()
+		if v != "":
+			return v
 	var braced: String = "{%s}" % key
-	return (
-		(subs.has(key) and str(subs[key]).strip_edges() != "")
-		or (subs.has(braced) and str(subs[braced]).strip_edges() != "")
-	)
+	if subs.has(braced):
+		var vb: String = str(subs[braced]).strip_edges()
+		if vb != "":
+			return vb
+	return ""
+
+
+static func _pre_dao_lu_row_id(
+	db: WorldDB, npc: Dictionary, player: Dictionary, band: String, tone: String, seniority: String
+) -> String:
+	if band == "hostile":
+		return "hostile_or_haughty"
+	var npc_id: String = str(npc.get("id", ""))
+	var player_id: String = str(player.get("id", ""))
+	if db != null and npc_id != "" and player_id != "":
+		if Ties.master_of(db, player_id) == npc_id:
+			return "master_to_disciple"
+		if Ties.master_of(db, npc_id) == player_id:
+			return "disciple_to_master"
+		if Ties.has_pin(db, npc_id, player_id, "ket_nghia"):
+			var elder: bool = (
+				seniority == "senior"
+				or (seniority == "peer" and float(npc.get("age", 0)) >= float(player.get("age", 0)))
+			)
+			return "ket_nghia_senior" if elder else "ket_nghia_junior"
+	if tone == "haughty" and seniority != "junior" and band != "close":
+		return "hostile_or_haughty"
+	var npc_sect: String = str(npc.get("sect_id", ""))
+	if npc_sect != "" and npc_sect == str(player.get("sect_id", "")):
+		return "same_sect_" + seniority
+	return seniority if seniority in ["senior", "junior"] else "peer"
+
+
+static func _wh_person_name(gd: GameData, cast_key: String) -> String:
+	if cast_key == "" or gd == null or gd.registry == null or not gd.registry.has_file("world_history"):
+		return ""
+	var reg_id: int = gd.registry.get_instance_id()
+	var name_map: Dictionary = {}
+	var cached_v: Variant = gd.get_meta(_WH_CACHE_META, null)
+	if cached_v is Dictionary and int((cached_v as Dictionary).get("reg_id", -1)) == reg_id:
+		name_map = Dictionary((cached_v as Dictionary).get("map", {}))
+	else:
+		for raw_p in Array(gd.file("world_history").get("people", [])):
+			if raw_p is Dictionary:
+				var p: Dictionary = raw_p as Dictionary
+				var k: String = str(p.get("key", p.get("cast_key", ""))).strip_edges()
+				var nm: String = str(p.get("name", "")).strip_edges()
+				if k != "" and nm != "":
+					name_map[k] = nm
+		gd.set_meta(_WH_CACHE_META, {"reg_id": reg_id, "map": name_map})
+	return str(name_map.get(cast_key, ""))
+
+
+static func _clean_late_spouse_label(db: WorldDB, raw_val: Variant) -> String:
+	if raw_val == null:
+		return ""
+	if raw_val is Dictionary:
+		return _clean_late_spouse_label(db, (raw_val as Dictionary).get("name", ""))
+	var s: String = str(raw_val).strip_edges()
+	if s == "":
+		return ""
+	if db != null:
+		var rec: Dictionary = db.peek_record("people", s)
+		if not rec.is_empty():
+			var rnm: String = str(rec.get("name", "")).strip_edges()
+			if rnm != "":
+				return rnm
+	var paren_idx: int = s.find(" (")
+	if paren_idx > 0:
+		s = s.substr(0, paren_idx).strip_edges()
+	var low: String = s.to_lower()
+	if low.begins_with("late wife "):
+		s = s.substr(10).strip_edges()
+	elif low.begins_with("late husband "):
+		s = s.substr(13).strip_edges()
+	elif low.begins_with("late "):
+		return ""
+	return s
+
+
+static func _resolve_living_spouse(db: WorldDB, npc: Dictionary, player: Dictionary, subs: Dictionary = {}) -> Dictionary:
+	var npc_id: String = str(npc.get("id", "")).strip_edges()
+	var player_id: String = str(player.get("id", "")).strip_edges()
+	if db != null and npc_id != "":
+		if player_id != "" and Ties.has_pin(db, npc_id, player_id, "dao_lu"):
+			return {"name": "", "cast_key": "", "is_player_spouse": true, "has_living_tie": true}
+		var sp_id: String = Ties.dao_lu_of(db, npc_id)
+		if sp_id != "" and sp_id != player_id:
+			var sp_rec: Dictionary = db.peek_record("people", sp_id)
+			if not sp_rec.is_empty() and bool(sp_rec.get("alive", false)):
+				var sp_name: String = str(sp_rec.get("name", "")).strip_edges()
+				var sp_ck: String = str(sp_rec.get("cast_key", "")).strip_edges()
+				return {"name": sp_name, "cast_key": sp_ck, "is_player_spouse": false, "has_living_tie": true}
+	var ms: String = str(npc.get("marital_status", "")).strip_edges().to_lower()
+	if ms == "married":
+		var sub_sp: String = _get_sub(subs, "spouse")
+		if sub_sp != "":
+			var sub_ck: String = _get_sub(subs, "spouse_cast_key")
+			return {"name": sub_sp, "cast_key": sub_ck, "is_player_spouse": false, "has_living_tie": false}
+	return {"name": "", "cast_key": "", "is_player_spouse": false, "has_living_tie": false}
+
+
+static func _resolve_late_spouse_name(gd: GameData, db: WorldDB, npc: Dictionary, subs: Dictionary = {}) -> String:
+	var sub_late: String = _get_sub(subs, "late_spouse")
+	if sub_late != "":
+		return sub_late
+	var ldl: String = str(npc.get("late_dao_lu", "")).strip_edges()
+	if ldl != "":
+		if db != null:
+			var rec: Dictionary = db.peek_record("people", ldl)
+			if not rec.is_empty():
+				var rnm: String = str(rec.get("name", "")).strip_edges()
+				if rnm != "":
+					return rnm
+		if not ldl.begins_with("p_"):
+			var wh_nm: String = _wh_person_name(gd, ldl)
+			if wh_nm != "":
+				return wh_nm
+			if db != null:
+				var found: Array = db.find("people", func(p: Dictionary) -> bool: return str(p.get("cast_key", "")) == ldl)
+				if not found.is_empty():
+					var fnm: String = str((found[0] as Dictionary).get("name", "")).strip_edges()
+					if fnm != "":
+						return fnm
+	return _clean_late_spouse_label(db, npc.get("late_spouse", ""))
+
+
+static func _spouse_greeting_context(
+	gd: GameData, db: WorldDB, npc: Dictionary, player: Dictionary, subs: Dictionary = {}
+) -> Dictionary:
+	var living: Dictionary = _resolve_living_spouse(db, npc, player, subs)
+	if bool(living.get("is_player_spouse", false)):
+		return {"mode": "", "spouse": "", "spouse_cast_key": "", "late_spouse": ""}
+	var ms: String = str(npc.get("marital_status", "")).strip_edges().to_lower()
+	var sp_name: String = str(living.get("name", ""))
+	if (ms == "married" or bool(living.get("has_living_tie", false))) and sp_name != "":
+		return {
+			"mode": "married",
+			"spouse": sp_name,
+			"spouse_cast_key": str(living.get("cast_key", "")),
+			"late_spouse": "",
+		}
+	if ms in ["vowed_widow", "widowed_open", "widowed"]:
+		var late_nm: String = _resolve_late_spouse_name(gd, db, npc, subs)
+		if late_nm != "":
+			return {"mode": "widowed", "spouse": "", "spouse_cast_key": "", "late_spouse": late_nm}
+	return {"mode": "", "spouse": "", "spouse_cast_key": "", "late_spouse": ""}
+
+
+static func _filter_spouse_variants(raw_arr: Variant, has_spouse: bool, has_late_spouse: bool) -> Array:
+	if typeof(raw_arr) != TYPE_ARRAY:
+		return []
+	var out: Array = []
+	for item in raw_arr as Array:
+		var s: String = str(item)
+		if s.strip_edges().is_empty():
+			continue
+		if s.contains("{spouse}") and not has_spouse:
+			continue
+		if s.contains("{late_spouse}") and not has_late_spouse:
+			continue
+		out.append(s)
+	return out
 
 
 static func _entry_id(chosen: Dictionary, idx: int) -> String:
@@ -839,7 +1131,12 @@ static func _build_reply(
 		if ctx.has("forms")
 		else address_forms(gd, db, npc, player, band, tone, seniority, lines_doc, locale_opts)
 	)
-	var full_subs: Dictionary = _default_tokens(gd, db, npc, player, forms, lines_doc, locale_opts)
+	var spouse_ctx: Dictionary = (
+		ctx["spouse_ctx"] as Dictionary
+		if ctx.has("spouse_ctx") and ctx["spouse_ctx"] is Dictionary
+		else _spouse_greeting_context(gd, db, npc, player, subs)
+	)
+	var full_subs: Dictionary = _default_tokens(gd, db, npc, player, forms, lines_doc, locale_opts, spouse_ctx)
 	for k in subs.keys():
 		var ks: String = str(k)
 		full_subs[ks if (ks.begins_with("{") and ks.ends_with("}")) else ("{" + ks + "}")] = str(subs[k])
@@ -1045,7 +1342,8 @@ static func _default_tokens(
 	player: Dictionary,
 	forms: Dictionary,
 	lines_doc: Dictionary = {},
-	locale_opts: Dictionary = {}
+	locale_opts: Dictionary = {},
+	spouse_ctx: Dictionary = {}
 ) -> Dictionary:
 	var mode: String = _address_mode(lines_doc, locale_opts)
 	var base_defaults: Dictionary = _EN_DEFAULT_TOKENS if mode == "vocative_en" else _VI_DEFAULT_TOKENS
@@ -1105,6 +1403,8 @@ static func _default_tokens(
 					history_line = raw_h.trim_suffix(".")
 	var npc_name: String = str(npc.get("name", "")).strip_edges()
 	var player_name: String = str(player.get("name", "")).strip_edges()
+	var sp_name: String = str(spouse_ctx.get("spouse", "")).strip_edges()
+	var late_sp_name: String = str(spouse_ctx.get("late_spouse", "")).strip_edges()
 	return {
 		"{you}": str(forms.get("you", def_for.call("you"))),
 		"{self}": str(forms.get("self", def_for.call("self"))),
@@ -1121,6 +1421,8 @@ static func _default_tokens(
 		"{item}": def_for.call("item"),
 		"{amount}": def_for.call("amount"),
 		"{lesson}": def_for.call("lesson"),
+		"{spouse}": sp_name if not sp_name.is_empty() else def_for.call("spouse"),
+		"{late_spouse}": late_sp_name if not late_sp_name.is_empty() else def_for.call("late_spouse"),
 	}
 
 

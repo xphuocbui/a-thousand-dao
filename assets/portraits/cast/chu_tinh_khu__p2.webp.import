@@ -2,10 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://cwn7ru1pt3tdi"
+path="res://.godot/imported/chu_tinh_khu__p2.webp-726101d96ae7b83f444c9738691eb924.ctex"
+metadata={
+"vram_texture": false
+}
 
 [deps]
 
 source_file="res://assets/portraits/cast/chu_tinh_khu__p2.webp"
+dest_files=["res://.godot/imported/chu_tinh_khu__p2.webp-726101d96ae7b83f444c9738691eb924.ctex"]
 
 [params]
 

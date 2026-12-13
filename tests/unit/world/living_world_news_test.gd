@@ -86,10 +86,47 @@ func test_great_project_completion_surfaces_in_event_news_and_localizes() -> voi
 	)
 	loc.set_locale("en")
 	var en_txt: String = loc.render_chronicle(ev)
-	assert_true(en_txt.contains("Great Gathering Array"), "EN chronicle renders localized project name: %s" % en_txt)
+	assert_true(
+		en_txt.contains("Violet-Lightning Gathering Array"),
+		"EN chronicle renders custom starting Wonder name for Tử Điện Thành: %s" % en_txt
+	)
 	loc.set_locale("vi")
 	var vi_txt: String = loc.render_chronicle(ev)
-	assert_true(vi_txt.contains("Tụ Linh Đại Trận"), "VI chronicle renders localized project name: %s" % vi_txt)
+	assert_true(
+		vi_txt.contains("Tử Điện Tụ Linh Trận"),
+		"VI chronicle renders custom starting Wonder name for Tử Điện Thành: %s" % vi_txt
+	)
+
+	# Generic non-Wonder place without a starting override still renders the localized generic kind name.
+	var gen_pl_id: String = db.add("places", {"name": "Thanh Khê Trấn", "continent_id": 9999, "holder": ""})
+	var gen_gp_rec := {
+		"id": gen_pl_id,
+		"place_id": gen_pl_id,
+		"province_id": "",
+		"continent_id": 9999,
+		"kind": "tu_linh_dai_tran",
+		"stage": n_k - 1,
+		"refinement": 0,
+		"standing_state": GreatProjects.STANDING_INTACT,
+		"work_mode": GreatProjects.MODE_STAGE,
+		"patron_ids": {},
+	}
+	_GpSim._complete_work(gd, db, gen_gp_rec, s.year, s.season)
+	var gen_evs: Array = db.find("events", func(e): return str(e.get("type", "")) == "great_project_completed")
+	var gen_ev: Dictionary = gen_evs[gen_evs.size() - 1]
+	assert_true(str(gen_ev.get("id", "")) != str(ev.get("id", "")), "generic completion logged a distinct event")
+	loc.set_locale("en")
+	var gen_en_txt: String = loc.render_chronicle(gen_ev)
+	assert_true(
+		gen_en_txt.contains("Great Gathering Array"),
+		"EN chronicle renders generic localized project kind name: %s" % gen_en_txt
+	)
+	loc.set_locale("vi")
+	var gen_vi_txt: String = loc.render_chronicle(gen_ev)
+	assert_true(
+		gen_vi_txt.contains("Tụ Linh Đại Trận"),
+		"VI chronicle renders generic localized project kind name: %s" % gen_vi_txt
+	)
 
 
 func test_sect_wars_truces_and_map_changes_surface_in_event_news() -> void:

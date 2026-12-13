@@ -25,7 +25,7 @@
       "name": "Biến Dị Linh Căn (Variant Roots)",
       "seen_when": "Seen on any person.",
       "known_when": "Owned by the player.",
-      "effect": "Seen: description. Known: formation conditions.",
+      "effect": "Records descriptions when encountered, and reveals formation conditions once awakened.",
       "counts_for_karma": true,
       "has_known_tier": true
     },
@@ -34,7 +34,7 @@
       "name": "Bí Cảnh & Bí Mật (Secrets & Hidden Places)",
       "seen_when": "A rumour names it.",
       "known_when": "The player enters it.",
-      "effect": "Known: lore and candidate regions/sites as rumours (never this game's rolled site).",
+      "effect": "Records lore and rumoured regions or sites once entered; actual hidden locations shift each playthrough.",
       "counts_for_karma": true,
       "has_known_tier": true
     },
@@ -61,7 +61,7 @@
       "name": "Công Pháp (Techniques)",
       "seen_when": "Seen.",
       "known_when": "Owned.",
-      "effect": "Requirements and description; never the manual itself.",
+      "effect": "Cultivation manuals, secret arts, and their requirements recorded across your journeys.",
       "counts_for_karma": true,
       "has_known_tier": true
     },
@@ -70,7 +70,7 @@
       "name": "Danh Bảo (Named Items)",
       "seen_when": "Seen.",
       "known_when": "Owned.",
-      "effect": "Requirements and description; never the item itself.",
+      "effect": "Relics, artifacts, and storied gear recorded across your journeys.",
       "counts_for_karma": true,
       "has_known_tier": true
     },

@@ -15607,6 +15607,1371 @@
           }
         }
       ]
+    },
+    "ev_b6_01": {
+      "title": "Phiên Tông Lân Cận Dâng Khay Ngọc Mừng Tân Kết Đan",
+      "text": "Tiếng đan minh vừa lắng trên vùng trời {place}, ba vị chưởng sự của các tiểu tông quanh dãy núi đã đội sương đứng ngoài cổng đá, hai tay nâng khay linh khoáng cùng thiếp đỏ xin yết kiến tân chân nhân Kết Đan. Trong lời chúc tụng kính cẩn ẩn ý rõ ràng: họ muốn mượn danh hiệu của ngươi che chở cho một tuyến mỏ biên giới.",
+      "log": "{root} tiếp sứ giả tiểu tông dâng lễ chúc mừng ngày thành tựu Kết Đan tại {place}.",
+      "choices": [
+        {
+          "label": "Nhận lễ và khắc một đạo lệnh phù che chở, đặt rõ giới hạn ba năm (Mị lực)",
+          "success": {
+            "text": "Ba vị chưởng sự đồng loạt khom lưng lĩnh mệnh; tiếng tăm khoan hòa mà có mực thước của ngươi lan nhanh khắp vùng."
+          },
+          "failure": {
+            "text": "Các chưởng sự vẫn dâng lễ, nhưng ánh mắt lộ vẻ e dè sợ ngươi đòi hỏi quá nặng về sau."
+          }
+        },
+        {
+          "label": "Chỉ giữ một chung trà nóng, khước từ lễ nặng để tránh dây dưa nhân quả",
+          "success": {
+            "text": "Họ thu khay ngọc với vẻ kính trọng càng sâu hơn; lòng ngươi nhẹ bẫng, chân nguyên Kết Đan càng thêm thuần tịnh."
+          }
+        },
+        {
+          "label": "Thu trọn lễ vật và đòi thêm phần chiết khấu linh mạch hàng năm",
+          "success": {
+            "text": "Ba vị chưởng sự tái mặt nhưng không dám trái lời một tôn Kết Đan, cắn răng ký vào văn khế trước khi lui xuống."
+          }
+        }
+      ]
+    },
+    "ev_b6_02": {
+      "title": "Cố Địch Trúc Cơ Gửi Nửa Vỏ Kiếm Gãy Tới Cửa",
+      "text": "Một hộp gỗ sơn đen không đề tên được đặt lặng lẽ ngoài bậc thềm {place}. Bên trong là nửa vỏ kiếm từng bị ngươi chém sứt hồi còn ở Trúc Cơ, kèm một vò rượu đắng và nét chữ mạnh mẽ của {npc}: \"Ngươi đã kết đan bước lên tầng mây khác, còn ta vẫn kẹt ở cửa ải cũ. Nếu chưa quên người xưa, xin cho một trận cuối cho trọn tâm niệm.\"",
+      "log": "{root} nhận nửa vỏ kiếm cũ cùng lời mời quyết chiến sau cùng từ cố địch {npc} ngày lên Kết Đan.",
+      "choices": [
+        {
+          "label": "Ra ngoài dốc núi tiếp một trận công bằng, thu bớt ba phần đan uy",
+          "success": {
+            "text": "Ba mươi hiệp qua đi, kiếm thế của {npc} cuối cùng tan vỡ trong tiếng cười sảng khoái; hắn chắp tay bái phục, tâm kết bao năm tan theo gió núi."
+          },
+          "failure": {
+            "text": "{npc} liều mạng đánh ra một kiếm vượt cảnh khiến ngươi bị sượt vai, nhưng chính đòn đó cũng rút cạn chân khí khiến hắn khụy xuống thừa nhận thua cuộc."
+          }
+        },
+        {
+          "label": "Dùng đan hỏa hàn lại vỏ kiếm gãy rồi gửi trả kèm bình linh đan dưỡng mạch",
+          "success": {
+            "text": "Ngươi bỏ ra một khoản linh thạch mua phụ liệu hàn vỏ kiếm. Vài ngày sau có tin {npc} bế quan lĩnh ngộ, giữ trọn thiện duyên với ngươi."
+          }
+        },
+        {
+          "label": "Uống cạn vò rượu đắng một mình, để mặc quá khứ ở lại sau lưng",
+          "success": {
+            "text": "Rượu chát trượt qua cổ họng mang theo dư vị những năm tháng chật vật; ngươi khép hộp gỗ, chuyên tâm củng cố cảnh giới mới."
+          }
+        }
+      ]
+    },
+    "ev_b6_03": {
+      "title": "Phường Thị Trình Chu Ngọc Bài Cho Tân Chân Nhân",
+      "text": "Đêm đầu tiên đan khí ổn định tại {place}, đại quản sự một tòa phường thị lâu đời tự mình mang tới một tấm Chu Ngọc Bài—tín vật chỉ trao cho tu sĩ từ Kết Đan trở lên để bước vào nội thất đấu giá ngầm, nơi những dược thảo trăm năm và khoáng thạch hiếm không bao giờ bày ngoài sảnh chính.",
+      "log": "{root} nhận Chu Ngọc Bài nội thất từ đại quản sự phường thị nhân dịp kết đan tại {place}.",
+      "choices": [
+        {
+          "label": "Tra kỹ sổ ngầm ngay trong đêm để định giá lô linh tài sắp mở bán (Ngộ tính)",
+          "success": {
+            "text": "Con mắt tinh tường của ngươi nhận ra một gốc linh thảo bị ghi nhầm niên đại trong sổ và kịp đặt giữ trước khi đám thương lái kịp hay."
+          },
+          "failure": {
+            "text": "Sổ sách viết bằng mật ngữ thương hội khá rắc rối, nhưng ngươi vẫn nắm được mạch giá chung của vùng."
+          }
+        },
+        {
+          "label": "Dùng danh vị tân Kết Đan đàm phán giảm thuế giao dịch cho đường buôn quanh vùng (Mị lực)",
+          "success": {
+            "text": "Đại quản sự nể uy tân chân nhân, lập tức cắt giảm phí môi giới và dâng tặng một túi linh thạch kết giao."
+          },
+          "failure": {
+            "text": "Thương hội khéo léo thoái thác chuyện thuế suất, chỉ giữ nguyên quyền dự hội nội thất của ngươi."
+          }
+        },
+        {
+          "label": "Nhận bài rồi đóng cửa tĩnh tọa, lấy đan hỏa luyện lại khí tức trước khi lộ mặt",
+          "success": {
+            "text": "Ba ngày tĩnh tọa giúp chân nguyên Kết Đan xoay tròn không tì vết, lòng không vướng tạp niệm thị trường."
+          }
+        }
+      ]
+    },
+    "ev_b6_04": {
+      "title": "Kết Anh Đại Điển: Sứ Giả Thất Đại Tông Tới Hiến Lễ",
+      "text": "Một tôn Nguyên Anh mới xuất thế tại {place} đủ sức làm cán cân cả vùng đất nghiêng lại. Chưa đầy nửa tháng, linh chu mang cờ hiệu của Thiên Xu Tông, Lạc Hà Tông và các tông môn lớn lân cận đã lần lượt đỗ ngoài sơn cốc, dâng lễ chúc mừng Kết Anh Đại Điển—vừa kính trọng, vừa dò xem vị lão tổ mới này sẽ đứng về phía nào.",
+      "log": "{root} cử hành Kết Anh Đại Điển tại {place}, tiếp nhận lễ chúc mừng từ sứ giả các đại tông.",
+      "choices": [
+        {
+          "label": "Khai mở đại điển giữa đỉnh núi, thả uy áp Nguyên Anh trấn định chư sứ (Thần hồn)",
+          "success": {
+            "text": "Khí tức Nguyên Anh thuần hậu như biển lặng ép mọi ánh mắt dò xét phải cúi xuống; các sứ giả đồng loạt dâng thêm Ngộ Đạo Cổ Trà tỏ lòng kính phục."
+          },
+          "failure": {
+            "text": "Dù khí tức còn hơi dao động sau phá cảnh, phong thái tự tại của ngươi vẫn đủ khiến các sứ giả giữ lễ trang nghiêm."
+          }
+        },
+        {
+          "label": "Tiếp riêng từng sứ giả sau bức bình phong, đổi lễ vật lấy mật tin đại lục (Mị lực)",
+          "success": {
+            "text": "Ba canh giờ mật đàm giúp ngươi nắm rõ những vết rạn ngầm giữa các đại tông cùng một khoản lễ tạ nặng tay."
+          },
+          "failure": {
+            "text": "Các sứ giả vốn lão luyện nên chỉ hé lộ nửa chừng, song lễ vật vẫn đủ đầy không thiếu một phần."
+          }
+        },
+        {
+          "label": "Trả lại toàn bộ trân bảo, chỉ nhận ba nén thanh hương tế trời đất",
+          "success": {
+            "text": "Tin vị tân Nguyên Anh không màng lễ trọng truyền khắp đại lục; tâm cảnh ngươi trong suốt, không vướng chút bụi trần."
+          }
+        }
+      ]
+    },
+    "ev_b6_05": {
+      "title": "Thần Thức Lão Tổ Đố Kỵ Dò Xét Giữa Lúc Ổn Đạo",
+      "text": "Canh ba yên ắng tại {place}, một luồng thần thức lạnh lẽo như dao băng chợt từ cách hơn trăm dặm quét thẳng qua trận pháp hộ phủ của ngươi. Đó là một vị lão tổ Nguyên Anh đồng vùng—{npc}—lo sợ ngươi vừa phá cảnh sẽ tranh đoạt mạch tài nguyên nên cố tình thử độ dày mỏng của nguyên anh mới kết.",
+      "log": "{root} bị lão tổ Nguyên Anh {npc} phóng thần thức dò xét ngay sau khi tiến cảnh tại {place}.",
+      "choices": [
+        {
+          "label": "Lần ngược sợi thần thức, chấn đứt mũi dò ngay giữa không trung (Thần hồn)",
+          "success": {
+            "text": "Một tiếng rền vô thanh vang lên ngoài trăm dặm; luồng thần thức kia lập tức rút chạy không dám ngoái lại, còn ngươi lĩnh ngộ sâu thêm về công dụng nguyên thần."
+          },
+          "failure": {
+            "text": "Hai luồng thần thức va nhau làm thức hải ngươi hơi rung động, nhưng đối phương cũng không chiếm được chút lợi thế nào."
+          }
+        },
+        {
+          "label": "Bước thẳng ra tầng mây, mời {npc} hiện thân luận đạo một trận định ranh giới",
+          "success": {
+            "text": "Ánh pháp bảo xé rách mây đêm trên {place}; {npc} buộc phải lùi ba mươi trượng, dâng một kiện pháp bảo làm lễ tạ lỗi rồi thề không xâm phạm địa giới."
+          },
+          "failure": {
+            "text": "Lão tổ kia kinh nghiệm dày dạn hơn nửa bậc khiến ngươi tốn không ít khí huyết, nhưng uy thế tân Nguyên Anh của ngươi vẫn đủ buộc đối phương rút lui."
+          }
+        },
+        {
+          "label": "Thu liễm hào quang như mặt giếng sâu, khiến kẻ dò xét không đo nổi nông sâu (Đạo tâm)",
+          "success": {
+            "text": "Luồng thần thức lướt qua như gió chạm mặt nước không gợn sóng; không đo nổi thực hư, đối phương đành dè chừng rút lui."
+          },
+          "failure": {
+            "text": "Ngươi che giấu được phần lớn thực lực, dù vẫn còn đôi chút bất mãn trong lòng."
+          }
+        }
+      ]
+    },
+    "ev_b6_06": {
+      "title": "Biểu Văn Phiên Tông Và Bức Thư Khói Hương Phàm Trần",
+      "text": "Buổi sáng danh hiệu Nguyên Anh của ngươi truyền khỏi {place}, trên án gỗ đặt song song hai bức thư: một là biểu văn đóng dấu son của hai tiểu tông xin quy phụ dưới trướng ngươi, một là tờ giấy vàng ố từ một huyện phàm cách nghìn dặm—nơi hậu nhân xa xưa vẫn thắp hương trước bài vị có khắc tên ngươi từ thuở thiếu thời.",
+      "log": "{root} đứng trước biểu văn quy phụ của phiên tông cùng bức thư từ cõi phàm nhân ngày thành Nguyên Anh.",
+      "choices": [
+        {
+          "label": "Khắc một đạo phù hộ trạch gửi về huyện phàm trước, để chư sứ phiên tông chờ ngoài cửa",
+          "success": {
+            "text": "Một đạo linh quang lặng lẽ bảo hộ cõi phàm trăm năm bình an; nhân quả cũ lắng xuống thành nét sáng trong suốt trong đạo tâm."
+          }
+        },
+        {
+          "label": "Đọc biểu văn phiên tông, định rõ quy chế bảo hộ và phần cống nạp linh tài",
+          "success": {
+            "text": "Hai tiểu tông mừng rỡ lĩnh lệnh, lập tức dâng lô linh thạch và khoáng liệu đầu mùa làm lễ ra mắt."
+          }
+        },
+        {
+          "label": "Tự tay thiêu cả hai bức thư trong lò hương, cắt đứt trần duyên lẫn gánh nặng quyền bính",
+          "success": {
+            "text": "Khói trắng bay lên mang theo cả tình cũ lẫn hư danh; ngươi quay lại tĩnh thất, đường tu từ đây chỉ còn lại bản tâm và thiên địa."
+          }
+        }
+      ]
+    },
+    "ev_b6_07": {
+      "title": "Hóa Thần Chiếu Cáo: Uy Áp Trải Khắp Cửu Châu",
+      "text": "Khoảnh khắc nguyên thần bước qua ranh giới Hóa Thần tại {place}, linh khí trong nghìn dặm chợt ngưng lại như mặt gương. Tầng mây trên cao tự tách thành vòng sáng đồng tâm, chuông đồng ở các sơn môn xa xôi không đánh mà kêu—cả đại lục Thiên Nguyên đều nghe rõ lời chiếu cáo vô thanh của một tôn Hóa Thần mới.",
+      "log": "{root} thành tựu Hóa Thần tại {place}, uy áp chấn động khắp đại lục Thiên Nguyên.",
+      "choices": [
+        {
+          "label": "Mượn thế trời đất chiếu cáo đạo hiệu, khắc ấn nguyên thần vào Đạo Đồ (Thần hồn)",
+          "success": {
+            "text": "Trời đất ứng hòa một nhịp duy nhất trong đời; thanh âm nguyên thần vang vọng ngàn dặm, kết thành một điểm ngộ đạo sâu thẳm."
+          },
+          "failure": {
+            "text": "Dù thiên tượng tan sớm hơn dự liệu, đạo hiệu của ngươi vẫn đã khắc sâu vào ký ức mọi đại tông."
+          }
+        },
+        {
+          "label": "Thu liễm uy áp trước khi đè nặng lên phàm nhân và tán tu tầng thấp dưới chân núi",
+          "success": {
+            "text": "Ánh mây hóa thành cơn mưa linh khí dịu nhẹ tưới khắp thung lũng; đạo tâm ngươi rộng mở không một gợn sát khí."
+          }
+        },
+        {
+          "label": "Hút ngược dòng nguyên khí thiên địa vừa khuấy động thẳng vào Đạo Nguyên",
+          "success": {
+            "text": "Dòng linh khí cuồn cuộn bồi đắp nguyên thần mới thành cực nhanh, dù dư khí nóng rực khiến thức hải hơi xao động."
+          }
+        }
+      ]
+    },
+    "ev_b6_08": {
+      "title": "Thái Thượng Đại Tông Đồng Loạt Gửi Ngọc Ấn Thỉnh Ý",
+      "text": "Chưa hết nửa tháng sau ngày Hóa Thần chiếu cáo tại {place}, ba chiếc hộp ngọc niêm phong bằng thần thức đã lần lượt hạ xuống bàn đá—ấn tín chính thức từ các bậc Thái Thượng Trưởng Lão của Thiên Xu Tông, Tùng Đào Cung và Thính Vũ Lâu. Không ai dám ra lệnh, nhưng từng dòng chữ đều hỏi thẳng: ngươi có định vẽ lại địa đồ thất đại tông hay không?",
+      "log": "{root} nhận ngọc ấn thỉnh ý từ Thái Thượng Trưởng Lão các đại tông sau khi bước lên Hóa Thần.",
+      "choices": [
+        {
+          "label": "Đóng một chữ \"Tĩnh\" trả lại cả ba ấn, buộc thất đại tông giữ nguyên ước pháp (Mị lực)",
+          "success": {
+            "text": "Sự điềm tĩnh đầy uy quyền của ngươi khiến các bậc Thái Thượng đồng loạt thở phào và gửi dâng Thái Hư Không Tinh làm lễ kết ước."
+          },
+          "failure": {
+            "text": "Các đại tông tạm thu binh ngoài mặt nhưng vẫn ngầm đề phòng bước đi tiếp theo của ngươi."
+          }
+        },
+        {
+          "label": "Đáp lời sứ giả bằng yêu cầu mở cửa mật khố cổ thư để đối chiếu đạo lộ phi thăng (Ngộ tính)",
+          "success": {
+            "text": "Không dám từ chối một tôn Hóa Thần, các đại tông đành chép gửi bản sao cổ điển ngàn năm từng chôn kín trong mật khố."
+          },
+          "failure": {
+            "text": "Những bản sao gửi tới đã bị cắt xén phần cốt lõi, chỉ còn lại vài ghi chú cổ về linh mạch đại lục."
+          }
+        },
+        {
+          "label": "Phủi tay làm tan dấu niêm phong trong gió, tỏ rõ ngươi đứng ngoài tranh chấp tông môn",
+          "success": {
+            "text": "Không màng quyền bính thế gian, nguyên thần ngươi càng thêm tự tại, đạo niệm vững như đá cổ."
+          }
+        }
+      ]
+    },
+    "ev_b6_09": {
+      "title": "Ẩn Tu Bốn Trăm Năm Phá Quan Mang Ấm Đất Luận Đạo",
+      "text": "Hoàng hôn buông xuống {place}, một lão nhân mặc áo vải thô—{npc}, kẻ đã biến mất khỏi sử sách bốn trăm năm trước—lặng lẽ bước ra khỏi màn sương mang theo chiếc ấm đất nung. \"Cả đại lục mới thêm được một người nghe nổi câu chuyện bên kia giới bích,\" lão khẽ rót trà. \"Ngươi muốn uống trà bàn chuyện cạn mạch, hay muốn thử một chiêu xem đường đi có đủ cứng?\"",
+      "log": "{root} đón tiếp cổ tu ẩn thế {npc} phá quan sau bốn trăm năm để luận đạo Hóa Thần tại {place}.",
+      "choices": [
+        {
+          "label": "Ngồi đối ẩm tới sáng, cùng luận về giới bích và sự suy thoái linh khí Thiên Nguyên (Ngộ tính)",
+          "success": {
+            "text": "Cuộc đàm đạo kéo dài trọn đêm mở ra chân trời mới; lúc cáo từ, {npc} để lại một mảnh Bất Tử Thanh Mộc Tâm làm tin."
+          },
+          "failure": {
+            "text": "Nhiều ẩn ngữ của bậc cổ tu vẫn quá sâu xa, nhưng vài câu điểm phá cũng đủ giúp ngươi nhìn rõ hướng đi phía trước."
+          }
+        },
+        {
+          "label": "Mời {npc} xuất một chiêu cổ pháp trên tầng mây để tự tay đo độ sắc của nguyên thần",
+          "success": {
+            "text": "Chiêu thức của bậc ẩn tu bốn trăm năm sắc lạnh như sương cổ, nhưng ngươi đứng vững trọn vẹn; {npc} mỉm cười gật đầu rồi ẩn vào mây trắng."
+          },
+          "failure": {
+            "text": "Cổ pháp thâm sâu khiến khí huyết ngươi chao đảo, song chính cú va chạm ấy lại giúp ngươi nhận ra kẽ hở chí mạng trong hộ thể."
+          }
+        },
+        {
+          "label": "Uống ba chén trà lặng lẽ rồi chép lại địa đồ di tích cổ mà {npc} nhắc thoáng qua",
+          "success": {
+            "text": "Không tranh thắng thua, ngươi thu trọn manh mối một địa điểm thất truyền trong gió chiều thanh tịnh."
+          }
+        }
+      ]
+    },
+    "ev_b6_10": {
+      "title": "Đoạn Mạch Lương Thảo Giữa Chiến Hỏa {sect}",
+      "text": "Chiến báo khẩn bay tới tay ngươi: cánh quân tiền tiêu của {sect} đang bị vây ép gần {place}, còn một đoàn linh chu chở đan dược và phù lục của địch sắp vượt qua khe núi phía bắc trong đêm nay. Với tu vi Kết Đan, ngươi đủ sức dẫn đội tập kích hoặc ở lại che chắn cho các đệ tử nội môn rút lui.",
+      "log": "{root} đứng trước lựa chọn tập kích lương thảo hay hộ tống rút quân trong cuộc chiến của {sect}.",
+      "choices": [
+        {
+          "label": "Tự mình lẻn vào khe núi phóng hỏa đốt đoàn linh chu tiếp tế của địch (Thần hồn)",
+          "success": {
+            "text": "Ánh lửa bùng lên giữa khe núi phá tan đường tiếp tế địch; chiến cục tiền tuyến đảo chiều, {sect} ghi công lớn cho ngươi."
+          },
+          "failure": {
+            "text": "Trận pháp hộ tống trên linh chu phản kích dữ dội khiến ngươi phải rút lui giữa vòng vây, nhưng vẫn làm chậm bước tiến của địch."
+          }
+        },
+        {
+          "label": "Dựng trận chắn đường rút, bảo toàn tính mạng cho hàng chục đệ tử nội môn",
+          "success": {
+            "text": "Ngươi chịu vài vết thương nhẹ nhưng không một đệ tử nào bỏ lại sau lưng; danh vọng nghĩa trọng của ngươi lan khắp các đường khẩu {sect}."
+          }
+        },
+        {
+          "label": "Thu gom chiến lợi phẩm còn sót ở biên giới rồi củng cố trận phòng thủ tuyến sau",
+          "success": {
+            "text": "Ngươi không mạo hiểm tính mạng trong đêm mà thu hồi được không ít tài liệu luyện khí cho kho hậu cần."
+          }
+        }
+      ]
+    },
+    "ev_b6_11": {
+      "title": "Mật Ước Không Khai Nguyên Anh Chi Chiến",
+      "text": "Chiến tranh của {sect} đã kéo dài sang mùa thứ ba. Trong đêm sương đặc, một con giấy hạc mang ấn thần thức của trưởng lão Nguyên Anh phe địch bay thẳng vào tĩnh thất ngươi tại {place}, gửi lời nhắn lạnh lùng: \"Nếu hai bên cùng thả Nguyên Anh xuống chiến trường, cả hai sơn môn đều tàn phế để kẻ thứ ba hưởng lợi. Định ước chỉ để Kết Đan trở xuống phân thắng bại, ý đạo hữu thế nào?\"",
+      "log": "{root} nhận mật thư của lão tổ phe địch bàn chuyện ước định không khai Nguyên Anh chi chiến.",
+      "choices": [
+        {
+          "label": "Chấp thuận mật ước, đặt lợi ích căn cơ lâu dài của {sect} lên trên cơn khát máu (Đạo tâm)",
+          "success": {
+            "text": "Hai vị lão tổ cùng thu hồi uy áp; chiến tuyến vẫn ác liệt nhưng căn cơ hai sơn môn được giữ nguyên vẹn không sụp đổ."
+          },
+          "failure": {
+            "text": "Một vài trưởng lão chủ chiến trong {sect} nghi ngờ ngươi mềm yếu, nhưng phần lớn môn nhân đều ngầm cảm kích."
+          }
+        },
+        {
+          "label": "Xé nát hạc giấy, đích thân xuất hiện trên chiến tuyến bẻ gãy sĩ khí phe địch",
+          "success": {
+            "text": "Sự xuất hiện bất ngờ của một tôn Nguyên Anh khiến tiền quân địch tan vỡ ngay trong ngày, mang về chiến lợi phẩm lớn—nhưng mối thù hai tông từ đây khó bề hóa giải."
+          }
+        },
+        {
+          "label": "Giả vờ ưng thuận rồi báo mật tin cho chưởng môn {sect} giăng bẫy phản kích (Mị lực)",
+          "success": {
+            "text": "Địch tưởng tiền tuyến an toàn nên sơ hở lộ kho đan dược; quân {sect} thắng lớn một trận gọn gàng."
+          },
+          "failure": {
+            "text": "Lão tổ đối phương sớm nhận ra mưu kế nên hủy ước, chiến trường lập tức trở nên khốc liệt hơn gấp bội."
+          }
+        }
+      ]
+    },
+    "ev_b6_12": {
+      "title": "Một Chưởng Hóa Thần Định Chiến Cục Hai Tông",
+      "text": "Khói chiến hỏa bao phủ biên cảnh {sect}. Chư vị trưởng lão quỳ kín trước thềm điện thỉnh ngươi—tôn Hóa Thần tọa trấn—đích thân giáng lâm trước sơn môn địch. Ai cũng hiểu: chỉ cần ngươi xuất một chưởng phá hộ sơn đại trận, cuộc chiến sẽ chấm dứt trong một ngày, nhưng toàn bộ các đại tông khác sẽ lập tức liên thủ đề phòng ngươi.",
+      "log": "{root} cân nhắc có nên xuất thủ Hóa Thần dứt điểm cuộc chiến của {sect} hay không.",
+      "choices": [
+        {
+          "label": "Chỉ hiện nguyên thần hư ảnh ngoài trăm dặm, ép địch ký hòa ước không cần đổ máu (Thần hồn)",
+          "success": {
+            "text": "Hư ảnh Hóa Thần che nửa bầu trời khiến tông chủ địch lập tức ngừng binh nghị hòa; {sect} thắng toàn cục mà không gây họa diệt môn."
+          },
+          "failure": {
+            "text": "Đối phương cắn răng kích hoạt cổ trận giữ thể diện, nhưng vẫn phải rút quân khỏi biên giới."
+          }
+        },
+        {
+          "label": "Đích thân giáng lâm đánh nát ba tầng ngoại trận, thu chiến phí rồi quay về",
+          "success": {
+            "text": "Ba tầng hộ sơn trận tan thành bụi sáng chỉ sau một cái phất tay; kho bạc {sect} tràn ngập chiến lợi phẩm, nhưng bầu trời đại lục phủ đầy sát khí nghi kỵ."
+          }
+        },
+        {
+          "label": "Từ chối nhúng tay vào tranh chấp phàm tục, nhắc chư trưởng lão tự gánh nhân quả chiến sự",
+          "success": {
+            "text": "Chư trưởng lão lặng lẽ lui ra trong nỗi hổ thẹn; bản tâm ngươi không vướng sát nghiệp, nguyên thần thêm một phần thanh tĩnh."
+          }
+        }
+      ]
+    },
+    "ev_b6_13": {
+      "title": "Tù Binh Kết Đan Và Mật Đồ Trận Nhãn",
+      "text": "Khói kiếm còn lơ lửng trên bãi đá {place}, một đội trưởng Kết Đan phe địch bị thương nặng quỳ bên thanh phi kiếm gãy, rút từ trong áo ra cuộn mật đồ bố trí trận nhãn cánh trái: \"Ta đổi cả đồ án này lấy mạng sống cho sáu tên đệ tử trẻ đang ẩn trong khe đá phía sau. Đạo hữu có giữ lời không?\"",
+      "log": "{root} mặc cả mật đồ trận nhãn với tù binh Kết Đan phe địch tại {place}.",
+      "choices": [
+        {
+          "label": "Lập thệ tha mạng cho sáu đệ tử trẻ, đổi lấy bản mật đồ hoàn chỉnh",
+          "success": {
+            "text": "Viên đội trưởng trao trọn cuộn đồ rồi tự phong kinh mạch chịu trói; mật đồ giúp {sect} phá tuyến phòng ngự địch không tốn một giọt máu."
+          }
+        },
+        {
+          "label": "Kiểm tra bẫy ẩn trên cuộn đồ trước rồi mới quyết định (Ngộ tính)",
+          "success": {
+            "text": "Ngươi kịp phát hiện hai nét vẽ lệch có thể dẫn quân vào tử trận; bị vạch trần, kẻ địch đành giao ra bản thật."
+          },
+          "failure": {
+            "text": "Ngươi nghi ngờ quá lâu khiến toán viện binh địch kịp tới cướp người, chỉ giữ lại được nửa mảnh đồ án rách."
+          }
+        },
+        {
+          "label": "Tịch thu cả mật đồ lẫn túi trữ vật, áp giải toàn bộ về hình đường {sect}",
+          "success": {
+            "text": "Kho quân nhu thu thêm linh thạch, nhưng ánh mắt căm hận của viên đội trưởng đọng lại thành một sợi sát niệm khó tan."
+          }
+        }
+      ]
+    },
+    "ev_b6_14": {
+      "title": "Huyết Thệ Trao Đổi Tù Binh Trên Đỉnh Phế Trận",
+      "text": "Dư chấn giao phong cấp Nguyên Anh làm nứt toác sườn núi quanh {place}. Khi bụi đá vừa lắng, hai vị trưởng lão Kết Đan cầm cờ trắng từ hai phía cùng bước lên mỏm đá, khẩn cầu ngươi làm chủ trì cuộc trao đổi tù binh và thu liễm thi hài đồng môn trước khi âm khí tích tụ thành sát vực.",
+      "log": "{root} được hai chiến tuyến thỉnh chủ trì cuộc trao đổi tù binh và thu liễm tử sĩ tại {place}.",
+      "choices": [
+        {
+          "label": "Chủ trì trao đổi công minh và tự tay thanh tẩy sát khí trên sườn núi",
+          "success": {
+            "text": "Cả hai phía đều cúi đầu kính phục khí độ bậc lão tổ; khí tức bình hòa khiến thức hải ngươi thêm một tầng sáng suốt."
+          }
+        },
+        {
+          "label": "Ép phe địch trả thêm linh thạch chuộc người rồi mới mở vòng phong tỏa (Mị lực)",
+          "success": {
+            "text": "Phe địch cắn răng móc túi chuộc các đệ tử nòng cốt; {sect} có thêm quân phí nhưng uy danh hào hiệp của ngươi sứt mẻ đôi phần."
+          },
+          "failure": {
+            "text": "Cuộc thương lượng đổ vỡ giữa chừng, đôi bên hậm hực rút về bỏ mặc xác đồng môn dưới mưa lạnh."
+          }
+        },
+        {
+          "label": "Dùng thần thức ghi lại tàn ảnh trận pháp cổ lộ ra dưới lớp đá nứt rồi trao quyền cho chấp sự",
+          "success": {
+            "text": "Vết nứt giao chiến vô tình phơi bày một góc cổ trận ngàn năm; ngươi lặng lẽ khắc ghi vài đạo văn hiếm thấy."
+          }
+        }
+      ]
+    },
+    "ev_b6_15": {
+      "title": "Sổ Tử Sĩ Cuối Năm Và Kho Đan Cạn Đáy",
+      "text": "Đầu năm mới không có pháo chúc mà chỉ có tập sổ đen tử sĩ đặt trên bàn nghị sự của {sect}. Kho Hồi Xuân Đan đã cạn tới đáy, ba phiên tông biên giới gửi thư xin hoãn cống nạp vì đệ tử thương vong quá nửa—mọi ánh mắt trong điện đều hướng về một vị lão tổ Nguyên Anh như ngươi.",
+      "log": "{root} xử lý sổ tử sĩ đầu năm và cơn khủng hoảng kho đan trong cuộc chiến của {sect}.",
+      "choices": [
+        {
+          "label": "Tự bỏ linh thạch riêng mua dược liệu bù kho đan và miễn một nửa thuế cho phiên tông",
+          "success": {
+            "text": "Kho đan ấm lửa trở lại ngay trước xuân phân; cả chư đường lẫn phiên tông đều tôn ngươi như trụ cột thật sự của sơn môn."
+          }
+        },
+        {
+          "label": "Mở cuộc họp quân vụ, tái phân bổ mỏ linh thạch và cắt bổng các đường hậu phương (Mị lực)",
+          "success": {
+            "text": "Lời nói đanh thép của ngươi dập tắt mọi tiếng kêu ca ở hậu phương; tuyến trước có đủ đan dược cầm cự suốt mùa xuân."
+          },
+          "failure": {
+            "text": "Một vài trưởng lão hậu cần ngấm ngầm cản trở khiến lệnh điều chuyển chậm mất nửa tháng."
+          }
+        },
+        {
+          "label": "Ép phiên tông giao đủ cống nạp để nuôi quân tiền tuyến không được thiếu một viên đan",
+          "success": {
+            "text": "Kho đan đầy nhanh nhưng tiếng oán thán lan khắp vùng phiên thuộc, gieo mầm ly tâm cho những năm tới."
+          }
+        }
+      ]
+    },
+    "ev_b6_16": {
+      "title": "Phiên Tông Rung Lắc Trước Làn Khói Chiến Hỏa",
+      "text": "Vừa ghé chân tại {place} giữa thời chiến, một vị chưởng môn tiểu tông thuộc cánh {sect} đã kín đáo mời ngươi vào hậu viện. Ngón tay lão run nhẹ trên chén trà nguội: \"Thám tử phe địch hứa nếu ta mở cổng mỏ linh thạch, họ sẽ tha cho trăm đệ tử Trúc Cơ. Xin tiền bối Kết Đan nói thật một lời—{sect} có thật sự giữ nổi vùng này không?\"",
+      "log": "{root} trấn an vị chưởng môn phiên tông đang lung lay trước áp lực chiến tranh tại {place}.",
+      "choices": [
+        {
+          "label": "Để lại một đạo kiếm khí hộ thân và cam kết đích thân ứng cứu nếu địch tiến đánh (Mị lực)",
+          "success": {
+            "text": "Vị chưởng môn quỳ tạ, lập tức niêm phong hầm mỏ và dâng một phần tinh khoáng tiếp viện cho {sect}."
+          },
+          "failure": {
+            "text": "Lão vẫn giữ cổng mỏ vì sợ uy Kết Đan của ngươi, nhưng ánh mắt vẫn nặng trĩu âu lo."
+          }
+        },
+        {
+          "label": "Chỉ thẳng điểm yếu trong trận pháp phòng thủ của họ và giúp gia cố trong một đêm (Ngộ tính)",
+          "success": {
+            "text": "Sáng hôm sau sương trận dày lên gấp đôi; tiểu tông vững tâm giữ biên ải mà không cần dựa vào lời hứa suông."
+          },
+          "failure": {
+            "text": "Địa mạch nơi đây quá hỗn loạn khiến việc gia cố chỉ đạt nửa phần hiệu quả."
+          }
+        },
+        {
+          "label": "Cảnh cáo lạnh lùng: phản bội {sect} đồng nghĩa với án tru diệt không đường lui",
+          "success": {
+            "text": "Vị chưởng môn tái xanh mặt gật đầu liên tục; hầm mỏ được giữ nhưng lòng trung thành đã rạn nứt thành nỗi sợ."
+          }
+        }
+      ]
+    },
+    "ev_b6_17": {
+      "title": "Di Ngôn Trong Ngọc Giản Nứt Của {other}",
+      "text": "Một đồng tử mặt tái nhợt vượt dặm tìm tới {place}, hai tay run rẩy trao mảnh ngọc giản nứt đôi mang hơi thở cuối cùng của {other}. Giọng nói đứt quãng vọng ra trong thức hải ngươi: \"Thọ nguyên ta tận, chỉ tiếc mảnh dược viên bí mật ngoài khe đá chưa kịp trao người xứng đáng. Mong đạo hữu Kết Đan nể tình cũ mà thu lấy, đừng để rơi vào tay kẻ bất nghĩa.\"",
+      "log": "{root} nhận mảnh ngọc giản di ngôn cuối đời của cố nhân {other}.",
+      "choices": [
+        {
+          "label": "Theo bản đồ tới thu dược thảo rồi chia một phần lễ tạ cho đồng tử truyền tin",
+          "success": {
+            "text": "Mấy gốc linh thảo lâu năm còn nguyên hương đất; đồng tử rơi lệ bái tạ trước khi trở về lo hậu sự cho {other}."
+          }
+        },
+        {
+          "label": "Dùng thần thức đọc kỹ ghi chép luyện đan khắc ở mặt sau ngọc giản (Ngộ tính)",
+          "success": {
+            "text": "Ẩn sau vài dòng di ngôn là tâm đắc cả đời của {other} về cách giữ linh tính thảo dược, giúp tu vi ngươi tiến thêm một bước."
+          },
+          "failure": {
+            "text": "Vết nứt trên ngọc giản đã làm nhòe phần lớn chữ cổ, chỉ còn đọc rõ đường tới dược viên."
+          }
+        },
+        {
+          "label": "Phong kín dược viên làm mộ phần cho {other}, thắp ba nén hương rồi quay bước",
+          "success": {
+            "text": "Không lấy một cọng cỏ của người đã khuất, đạo tâm ngươi thanh thản lạ thường giữa gió núi lặng thinh."
+          }
+        }
+      ]
+    },
+    "ev_b6_18": {
+      "title": "Tranh Chấp Di Sản Trước Động Phủ Cố Nhân {other}",
+      "text": "Hương tang của {other} chưa kịp tàn, ngoài cổng động phủ cũ tại {place} đã vang tiếng cãi vã gay gắt: hai gã chủ nợ cùng vài kẻ tự xưng thân tộc đang toan phá cấm chế lấy sạch pháp khí và linh thạch của người quá cố. Thấy một vị chân nhân Kết Đan từng quen biết {other} bước tới, cả đám lập tức im bặt.",
+      "log": "{root} đứng ra phân định cuộc tranh đoạt di sản ngoài động phủ cố nhân {other}.",
+      "choices": [
+        {
+          "label": "Đứng ra kiểm kê công minh, trả đúng nợ cũ rồi giao phần dư cho đệ tử {other} (Mị lực)",
+          "success": {
+            "text": "Chẳng ai dám cãi lời một tôn Kết Đan giữ phép công; đệ tử của {other} dâng lại một kiện linh tài cảm tạ ân nghĩa."
+          },
+          "failure": {
+            "text": "Đám chủ nợ hậm hực rút lui sau khi nhận đủ gốc, nhưng vẫn buông lời bóng gió dọc đường."
+          }
+        },
+        {
+          "label": "Phất tay áo quát lui toàn bộ kẻ trục lợi, tự tay niêm phong động phủ",
+          "success": {
+            "text": "Uy áp Kết Đan khiến cả đám chạy tán loạn; trong gian tĩnh thất còn sót lại một bình đan dược {other} chưa kịp dùng."
+          }
+        },
+        {
+          "label": "Mượn danh cố nhân thu phần giá trị nhất làm phí thanh lý rồi mặc họ tự chia phần thừa",
+          "success": {
+            "text": "Ngươi thu gọn túi linh thạch nặng tay, nhưng tiếng xì xào khinh bỉ theo sau lưng suốt nửa chặng đường."
+          }
+        }
+      ]
+    },
+    "ev_b6_19": {
+      "title": "Chén Rượu Tế {other} Giữa Trăm Năm Tuế Nguyệt",
+      "text": "Tin {other} vẫn lạc truyền tới đúng lúc ngươi vừa bước ra khỏi kỳ tĩnh tọa dài tại {place}. Ở cảnh giới Nguyên Anh, năm trăm năm thọ nguyên mở ra trước mắt bỗng lạnh lẽo lạ thường: từng gương mặt cũ lần lượt hóa thành tro bụi, chỉ còn tiếng gió lùa qua rặng tùng nhắc nhớ rằng trường sinh vốn là con đường càng đi càng vắng người đồng hành.",
+      "log": "{root} rót chén rượu tiễn cố nhân {other}, cảm thán tuế nguyệt vô tình.",
+      "choices": [
+        {
+          "label": "Đổ chén rượu xuống rễ tùng, tĩnh tâm quán chiếu vô thường để tôi luyện đạo tâm (Đạo tâm)",
+          "success": {
+            "text": "Nỗi bi thương lắng xuống không còn đắng chát mà hóa thành một tia sáng trong trẻo về Tuế Nguyệt Đạo."
+          },
+          "failure": {
+            "text": "Ký ức cũ vẫn làm lòng ngươi chùng xuống suốt đêm, nhưng không đến mức sinh tâm ma."
+          }
+        },
+        {
+          "label": "Khắc một tấm bia nhỏ ghi tên {other} cạnh thạch thất để trăm năm sau còn người nhớ mặt",
+          "success": {
+            "text": "Nét chữ khắc bằng chỉ lực sâu ba tấc đá; lòng ngươi thấy nhẹ nhõm khi giữ lại một dấu vết cho người xưa."
+          }
+        },
+        {
+          "label": "Khép cửa tĩnh thất tiếp tục khổ tu—chỉ có bước lên cảnh giới cao hơn mới thoát khỏi cát bụi",
+          "success": {
+            "text": "Nỗi sợ thời gian thúc đẩy chân nguyên vận chuyển dữ dội, tu vi tăng rõ rệt nhưng để lại một vệt gấp gáp trong thức hải."
+          }
+        }
+      ]
+    },
+    "ev_b6_20": {
+      "title": "Tâm Ma Hồi Vọng Từ Cái Chết Của {other}",
+      "text": "Đêm nghe tin {other} lìa đời, giữa tầng sương thức hải của ngươi chợt hiện lên bóng dáng người ấy—không khóc lóc, chỉ đứng lặng hỏi lại một quyết định năm xưa giữa hai người. Với tu sĩ Nguyên Anh, một vết gợn nhân quả chưa khép rất dễ hóa thành tâm ma phục kích trong kỳ độ kiếp kế tiếp.",
+      "log": "{root} đối diện hồi vọng tâm ma khởi sinh sau cái chết của {other}.",
+      "choices": [
+        {
+          "label": "Nhìn thẳng vào ảo ảnh, thừa nhận trọn vẹn phần đúng sai năm xưa không né tránh (Đạo tâm)",
+          "success": {
+            "text": "Bóng người khẽ gật đầu rồi tan thành ánh sương bạc; một khúc mắc sâu kín được gỡ bỏ tận gốc."
+          },
+          "failure": {
+            "text": "Ảo ảnh bật cười lạnh rồi chìm xuống đáy thức hải, để lại cơn lạnh buốt sau gáy."
+          }
+        },
+        {
+          "label": "Dùng nguyên anh chân hỏa trực tiếp luyện hóa chấp niệm, lấy sát phạt cắt đứt nhân quả (Thần hồn)",
+          "success": {
+            "text": "Ngọn lửa xanh nuốt trọn dư ảnh trong một hơi thở; thức hải sạch bóng tạp niệm, tinh thần sắc bén hơn trước."
+          },
+          "failure": {
+            "text": "Lửa nguyên thần phản chấn nhẹ khiến khí huyết xao động trước khi bóng ma chịu tan."
+          }
+        },
+        {
+          "label": "Đặt một nén Định Hồn Hương rồi gửi lễ viếng kín tới tông môn hoặc quê cũ của {other}",
+          "success": {
+            "text": "Lễ viếng tuy muộn nhưng trọn tình; khói hương dịu nhẹ xoa êm gợn sóng trong Đạo Nguyên."
+          }
+        }
+      ]
+    },
+    "ev_b6_21": {
+      "title": "Một Ngọn Đèn Tắt Dưới Bầu Trời Ngàn Năm",
+      "text": "Đứng trên bậc đá cao tại {place}, ngươi cảm nhận rõ một sợi khí cơ quen thuộc vừa đứt hẳn ngoài nghìn dặm—{other} đã đi hết vòng đời. Tới cảnh giới Hóa Thần, những người từng gọi đúng tên cũ của ngươi nay đếm chưa đầy một bàn tay.",
+      "log": "{root} cảm ứng khí cơ cố nhân {other} đoạn tuyệt ngoài nghìn dặm, trầm tư về cô độc Hóa Thần.",
+      "choices": [
+        {
+          "label": "Gửi một đạo thanh phong vượt ngàn dặm làm hoa cỏ quanh mộ {other} nở trái mùa",
+          "success": {
+            "text": "Một ý niệm Hóa Thần biến cát bụi thành sắc xuân trong khoảnh khắc; đạo tâm ngươi ấm áp mà chẳng hề vướng lụy."
+          }
+        },
+        {
+          "label": "Lặng lẽ quán chiếu vòng sinh diệt từ sợi khí cơ vừa tắt (Ngộ tính)",
+          "success": {
+            "text": "Từ khoảnh khắc một đời người khép lại, ngươi bắt gặp mạch luật tinh vi của sinh tử chuyển hóa."
+          },
+          "failure": {
+            "text": "Dòng suy tưởng trôi xa trong lặng lẽ, chỉ để lại chút bồi hồi nhàn nhạt."
+          }
+        },
+        {
+          "label": "Ghi lại một dòng ngắn về {other} trong sổ ngọc riêng rồi hướng mắt nhìn lên tầng mây cao",
+          "success": {
+            "text": "Không để bi lụy kéo chậm bước chân, ngươi cất sổ ngọc vào tay áo và trở lại nhịp tu hành thường nhật."
+          }
+        }
+      ]
+    },
+    "ev_b6_22": {
+      "title": "Thần Thức Hóa Thần Đọc Lại Dư Âm Cuối Của {other}",
+      "text": "Dù cách núi ngăn sông, nguyên thần Hóa Thần vẫn bắt được một mảnh đạo niệm rời rạc mà {other} để lại trước phút lâm chung—nửa phần là nỗi tiếc nuối một bí pháp chưa hoàn thiện, nửa phần là lời nhắn gửi tới những hậu bối còn ở lại cõi Thiên Nguyên.",
+      "log": "{root} dùng nguyên thần Hóa Thần cảm ứng mảnh đạo niệm sau cùng của {other}.",
+      "choices": [
+        {
+          "label": "Nối lại mảnh đạo niệm đứt quãng để hoàn thiện một đoạn tâm pháp còn dang dở (Thần hồn)",
+          "success": {
+            "text": "Tàn niệm của {other} bừng sáng lần cuối trong thức hải ngươi rồi tan vào hư không, trao lại một tia lĩnh ngộ chân thật."
+          },
+          "failure": {
+            "text": "Đạo niệm quá mong manh nên tan rã ngay khi vừa chạm tới, chỉ còn lưu lại dư âm thanh tĩnh."
+          }
+        },
+        {
+          "label": "Truyền lại lời nhắn cuối của {other} vào mộng của đệ tử thân truyền người ấy",
+          "success": {
+            "text": "Một giấc mộng thanh minh nơi nghìn dặm xa xôi khép trọn nhân duyên thầy trò; đạo tâm ngươi thêm phần viên mãn."
+          }
+        }
+      ]
+    },
+    "ev_b6_23": {
+      "title": "Nhận Ấn Tân Vị, Phân Xử Án Linh Mạch Hai Phiên Tông",
+      "text": "Vừa tiếp nhận ấn tín mới trong {sect}, án kiện đầu tiên đặt lên bàn ngươi đã nhuốm mùi thuốc súng: hai tiểu tông phiên thuộc cùng tuyên bố chủ quyền một nhánh linh mạch mới lộ ở vùng giáp ranh, đệ tử hai bên đã rút kiếm xô xát khiến ba người trọng thương.",
+      "log": "{root} dùng quyền hạn tân vị trong {sect} phân xử tranh chấp linh mạch giữa hai phiên tông.",
+      "choices": [
+        {
+          "label": "Đích thân đo địa mạch, định rõ tỉ lệ chia đôi theo công khai phá và cấm động võ (Ngộ tính)",
+          "success": {
+            "text": "Bản phán quyết rạch ròi khiến cả hai tiểu tông tâm phục khẩu phục; danh tiếng công minh của ngươi vang khắp {sect}."
+          },
+          "failure": {
+            "text": "Hai bên miễn cưỡng ký tên dưới uy áp Kết Đan, nhưng vẫn hậm hực ngầm tranh nhau từng tấc đá."
+          }
+        },
+        {
+          "label": "Tạm thu nhánh linh mạch về thẳng công khố {sect} ba năm để dập tắt tranh chấp",
+          "success": {
+            "text": "Cả hai phiên tông mất phần ngon nhưng không dám kháng lệnh; công khố {sect} dày thêm và ngươi được trích thưởng hậu hĩnh."
+          }
+        },
+        {
+          "label": "Phán lợi về phía tiểu tông dâng lễ hậu hơn rồi ép bên kia nhận khoản đền bù nhỏ",
+          "success": {
+            "text": "Túi trữ vật của ngươi nặng thêm tức thì, dù lời đồn thiếu công tâm âm ỉ trong các hành lang nội viện."
+          }
+        }
+      ]
+    },
+    "ev_b6_24": {
+      "title": "Đệ Tử Bách Niên Nhất Ngộ Và Hai Đường Tranh Nhận",
+      "text": "Nhân lễ thăng vị của ngươi tại {sect}, một thiếu niên mười tám tuổi có linh căn tinh thuần hiếm gặp trăm năm đứng lặng giữa điện. Cả Kiếm Đường lẫn Đan Đường đều muốn giành người về dưới trướng, còn chưởng môn mỉm cười đẩy quyền lựa chọn sang cho ngươi—người mới nắm quyền truyền công.",
+      "log": "{root} định đoạt đường tu cho một đệ tử kỳ tài bách niên nhất ngộ tại {sect}.",
+      "choices": [
+        {
+          "label": "Tự tay chỉ điểm ba ngày, để chính thiếu niên chọn con đường hợp bản tâm nhất",
+          "success": {
+            "text": "Thiếu niên lĩnh ngộ nhanh đến kinh người; chính cách đối xử tôn trọng ấy khiến cả hai đường đều nể phục khí độ của ngươi."
+          }
+        },
+        {
+          "label": "Thu nhận làm ký danh đệ tử dưới trướng mình, dồn tài nguyên bồi dưỡng riêng",
+          "success": {
+            "text": "Quá trình giảng giải căn cơ cho kỳ tài vô tình soi rọi lại lỗ hổng trong công pháp của chính ngươi—một lợi ích khó ngờ."
+          }
+        },
+        {
+          "label": "Nhường kỳ tài cho đường khẩu chịu đổi quyền sử dụng mật thất tụ linh cao giai (Mị lực)",
+          "success": {
+            "text": "Đan Đường lập tức nhượng kỳ dùng tĩnh thất thượng hạng kèm hai bình linh đan quý để đổi lấy cái gật đầu của ngươi."
+          },
+          "failure": {
+            "text": "Hai đường đều cho rằng ngươi quá tính toán nên tự thương lượng với nhau, chỉ gửi lại lễ xã giao."
+          }
+        }
+      ]
+    },
+    "ev_b6_25": {
+      "title": "Chìa Khóa Mật Các Tàng Kinh Của {sect}",
+      "text": "Đặt chân lên hàng ngũ trọng thần của {sect} ở cảnh giới Nguyên Anh, ngươi được trao chiếc chìa đồng xanh mở tầng cấm Tàng Kinh Các—nơi lưu giữ không chỉ cổ pháp tàn khuyết mà cả những bản huyết thệ bí mật từ các cuộc chiến tông môn ba trăm năm trước.",
+      "log": "{root} nhận chìa khóa tầng cấm Tàng Kinh Các của {sect} nhân dịp thăng vị.",
+      "choices": [
+        {
+          "label": "Dành trọn bảy ngày đối chiếu tàn quyển cổ pháp với đường tu của chính mình (Ngộ tính)",
+          "success": {
+            "text": "Giữa những trang giấy mục nát, ngươi lần ra một đạo chuyển khí tinh diệu có thể hòa nhập thẳng vào chân nguyên."
+          },
+          "failure": {
+            "text": "Cổ văn quá nhiều đoạn thất lạc khiến ngươi chỉ chép được đôi dòng tham khảo."
+          }
+        },
+        {
+          "label": "Đọc kỹ hồ sơ huyết thệ ba trăm năm trước để hiểu rõ ân oán thật sự của {sect}",
+          "success": {
+            "text": "Những bí mật bị chôn vùi giúp ngươi nhìn thấu bàn cờ các đại tông mà không còn bị lời tuyên truyền bề nổi đánh lừa."
+          }
+        },
+        {
+          "label": "Chỉ ghi nhận danh mục rồi khóa kín cửa mật các, tránh động chạm oán nghiệp tiền nhân",
+          "success": {
+            "text": "Tâm không tham bí mật cấm kỵ, uy tín trầm ổn của ngươi trong hội đồng trưởng lão càng thêm vững chắc."
+          }
+        }
+      ]
+    },
+    "ev_b6_26": {
+      "title": "Nghị Sự Ba Mươi Năm Của Hội Đồng Trưởng Lão {sect}",
+      "text": "Lần đầu ngồi vào ghế chính hội đồng trưởng lão {sect}, ngươi chứng kiến ba phe tranh cãi nảy lửa về sách lược ba mươi năm tới: phe bảo thủ đòi đóng cửa nuôi linh mạch, phe thương vụ muốn mở rộng phường thị, còn phe võ đường muốn ép thuế các phiên tông để luyện khí phòng bị chiến tranh.",
+      "log": "{root} phát biểu định hướng sách lược ba mươi năm trong hội đồng trưởng lão {sect}.",
+      "choices": [
+        {
+          "label": "Ủng hộ dưỡng linh mạch và tinh giản chi tiêu, giữ nội lực bền lâu cho sơn môn",
+          "success": {
+            "text": "Đề nghị điềm đạm của ngươi được chưởng môn tán thành; sơn môn bớt phô trương nhưng linh khí nội sơn dần dồi dào trở lại."
+          }
+        },
+        {
+          "label": "Mở rộng phường thị và tuyến giao thương, lấy linh thạch nuôi ngược lại đan dược (Mị lực)",
+          "success": {
+            "text": "Kế sách cân bằng thuyết phục cả hai phe; phiên giao dịch đầu mùa mang về lợi tức lớn cho công khố lẫn phần thưởng của ngươi."
+          },
+          "failure": {
+            "text": "Phe bảo thủ phản đối dữ dội nên đề án chỉ được thông qua ở quy mô nhỏ."
+          }
+        },
+        {
+          "label": "Đứng về phía võ đường, đốc thúc luyện khí và kiểm duyệt thực lực toàn bộ chấp sự",
+          "success": {
+            "text": "Võ đường sôi sục sĩ khí và lập tức kính dâng một kiện pháp bảo thượng phẩm mừng ngươi cầm ấn."
+          }
+        }
+      ]
+    },
+    "ev_b6_27": {
+      "title": "Ngọc Ấn Thái Thượng Trấn Sơn Môn {sect}",
+      "text": "Ngày ngươi nhận tôn vị bậc tối cao trong {sect} ở cảnh giới Hóa Thần, hộ sơn đại trận tự động rung lên ba hồi chuông ngân vang khắp sơn cốc. Chư vị trưởng lão Nguyên Anh cùng hành lễ, khẩn thỉnh ngươi khắc một đạo nguyên thần pháp ấn vào bia trấn sơn để bảo hộ sơn môn trăm năm sau dù ngươi có bế quan dài ngày.",
+      "log": "{root} nhận tôn vị tối cao tại {sect}, được thỉnh khắc pháp ấn Hóa Thần trấn sơn.",
+      "choices": [
+        {
+          "label": "Tách một tia nguyên thần tinh thuần khắc vào bia trấn sơn (Thần hồn)",
+          "success": {
+            "text": "Bia đá bừng sáng rồi trầm lắng lại như núi cổ; dù hao chút nguyên khí, toàn thể {sect} tôn kính ngươi như tổ sư sống."
+          },
+          "failure": {
+            "text": "Tia ấn chỉ khắc được bảy phần uy lực nhưng vẫn đủ răn đe bất kỳ kẻ xâm nhập nào."
+          }
+        },
+        {
+          "label": "Thay vì khắc ấn riêng, truyền lại một bộ trận đồ cải tiến để hậu bối tự giữ sơn môn",
+          "success": {
+            "text": "Quá trình chỉnh lý đại trận giúp ngươi tinh thông thêm huyền cơ trận đạo, còn {sect} không ỷ lại vào một cá nhân."
+          }
+        },
+        {
+          "label": "Nhận tôn vị nhưng tuyên bố chỉ xuất thủ khi đại họa diệt môn ập tới",
+          "success": {
+            "text": "Chư trưởng lão hiểu rõ ranh giới của bậc Hóa Thần; sơn môn kính trọng sự tự chủ của ngươi mà không dám quấy rầy chuyện vặt."
+          }
+        }
+      ]
+    },
+    "ev_b6_28": {
+      "title": "Cải Định Môn Quy Ngàn Năm Của {sect}",
+      "text": "Đứng trên đỉnh quyền lực của {sect}, bản môn quy khắc đá từ ngàn năm trước hiện rõ từng điều khoản đã lạc hậu: quy định cấm đệ tử ngoại môn đọc sách cốt lõi, luật chia phần linh mạch thiên vị các nhánh lâu đời. Chỉ một lời của tôn Hóa Thần như ngươi là đủ cải định hoặc giữ nguyên lề lối cổ.",
+      "log": "{root} đứng trước lựa chọn cải định hay giữ nguyên môn quy ngàn năm của {sect}.",
+      "choices": [
+        {
+          "label": "Mở rộng cửa học thuật cho đệ tử xuất thân nghèo khó, phá bỏ độc quyền nhánh cũ (Mị lực)",
+          "success": {
+            "text": "Một số trưởng lão bảo thủ phẫn uất nhưng không dám phản đối; làn sóng nhân tài trẻ bùng lên tiếp sinh khí mới cho {sect}."
+          },
+          "failure": {
+            "text": "Cuộc cải cách gặp sức ì nặng nề ở tầng chấp sự, chỉ thực thi được một nửa trong năm đầu."
+          }
+        },
+        {
+          "label": "Giữ nguyên môn quy tổ sư nhưng lập thêm đường Khách Khanh thu nạp tán tu tài năng",
+          "success": {
+            "text": "Cách dung hòa khéo léo làm yên lòng cả lớp trưởng lão cũ lẫn người mới; các tán tu cao giai bắt đầu đổ về kết giao."
+          }
+        },
+        {
+          "label": "Tôn trọng lề lối ngàn năm, không để ý chí một đời xáo trộn căn cơ tông môn",
+          "success": {
+            "text": "Sự tự kiềm chế trước quyền lực tối thượng giúp đạo tâm ngươi vững như bàn thạch."
+          }
+        }
+      ]
+    },
+    "ev_b6_29": {
+      "title": "Tiệc Khách Khanh Đón Chân Nhân Kết Đan Nhập Môn {sect}",
+      "text": "Nhập môn {sect} khi đã thành tựu Kết Đan, ngươi không phải xếp hàng nhận áo đệ tử ngoại môn. Ngay buổi chiều, trưởng lão ngoại vụ mở tiệc trà riêng trong đình trúc, bày sẵn bổng lộc linh thạch cùng hai bản khế ước: một là chức Khách Khanh tự do, hai là gánh hẳn ấn vụ thực quyền trong tông.",
+      "log": "{root} nhập môn {sect} với lễ ngộ Kết Đan, bàn định quyền hạn tại tiệc trúc.",
+      "choices": [
+        {
+          "label": "Nhận trọng trách thực quyền để đổi quyền vào tàng kinh các và linh mạch nội sơn (Mị lực)",
+          "success": {
+            "text": "Trưởng lão ngoại vụ hài lòng đóng ấn; ngươi lập tức được cấp phần linh thạch nhập môn và danh vọng cao."
+          },
+          "failure": {
+            "text": "Các trưởng lão cũ vẫn giữ khoảng cách với người ngoài mới tới, nhưng phần bổng lộc vẫn cấp đủ."
+          }
+        },
+        {
+          "label": "Chọn quy chế Khách Khanh thanh nhàn, giữ trọn thời gian cho tu luyện riêng",
+          "success": {
+            "text": "Không bị cuốn vào tranh chấp phe cánh, ngươi lặng lẽ thu về một bình đan dược ra mắt và sự tự tại quý giá."
+          }
+        },
+        {
+          "label": "Đề nghị luận kiếm ba chiêu với một trưởng lão tại chỗ để lập uy ngay ngày đầu",
+          "success": {
+            "text": "Ba chiêu gọn gàng dứt khoát làm đình trúc im phăng phắc; từ hôm đó không ai trong {sect} dám coi nhẹ ngươi là khách ngoài."
+          },
+          "failure": {
+            "text": "Trưởng lão bản môn chiếm ưu thế bằng địa lợi trận pháp, nhưng vẫn tán thưởng dũng khí của ngươi."
+          }
+        }
+      ]
+    },
+    "ev_b6_30": {
+      "title": "Chuông Đại Điện Rền Vang Đón Lão Tổ Nguyên Anh Nhập Môn",
+      "text": "Một tôn Nguyên Anh gia nhập {sect} đủ làm thay đổi thế cục cả một phương. Ba hồi đại chung vang vọng khắp sơn mạch, đích thân chưởng môn dẫn chư trưởng lão xuống tận chân bậc đá nghênh đón—nhưng giữa hàng áo gấm cung kính ấy, ngươi thoáng thấy vài ánh mắt e ngại của các nguyên lão sợ bị chia mất thực quyền.",
+      "log": "{root} nhập môn {sect} ở cảnh giới Nguyên Anh giữa lễ đón long trọng bậc lão tổ.",
+      "choices": [
+        {
+          "label": "Tuyên bố ngay trước thềm điện rằng ngươi chỉ cầu tĩnh tu và hộ tông, không tranh quyền vụ (Mị lực)",
+          "success": {
+            "text": "Những ánh mắt nghi kỵ lập tức dịu lại; chưởng môn cảm kích dâng tặng một vị thuốc quý từ kho bí mật."
+          },
+          "failure": {
+            "text": "Lời nói hòa nhã giúp không khí êm dịu hẳn, dù phe bảo thủ vẫn cần thêm thời gian tin cậy."
+          }
+        },
+        {
+          "label": "Thẳng thắn yêu cầu một ngọn linh phong độc lập và quyền đọc toàn bộ bí điển {sect}",
+          "success": {
+            "text": "Cần sức mạnh của một tôn Nguyên Anh, {sect} cắn răng chấp thuận trọn vẹn, giao ngay chìa khóa ngọc phong."
+          }
+        },
+        {
+          "label": "Hỏi thăm tình hình đệ tử trẻ và tặng một mẻ linh đan làm lễ ra mắt cho ngoại viện",
+          "success": {
+            "text": "Tiếng reo vui lan khắp sơn môn; ngươi nhanh chóng thu phục nhân tâm từ tầng dưới lên tận điện chính."
+          }
+        }
+      ]
+    },
+    "ev_b6_31": {
+      "title": "Tôn Vị Hộ Tông Hóa Thần Làm Chấn Động Tứ Phương",
+      "text": "Chỉ trong một ngày tin tôn Hóa Thần như ngươi đặt chân vào danh tịch {sect} truyền ra, ba tông môn lân cận đã vội sai sứ gửi lễ chúc mừng và điều chỉnh lại tuyến tuần tra biên giới. Trong đại điện tĩnh lặng, chưởng môn {sect} dâng chiếc ấn cổ bằng cả hai tay, hỏi xem ngươi muốn đặt đạo tràng trên ngọn chủ phong nào.",
+      "log": "{root} gia nhập {sect} ở cảnh giới Hóa Thần, khiến các thế lực lân cận đồng loạt kính nể.",
+      "choices": [
+        {
+          "label": "Chọn ngọn núi vắng xa trung tâm, ban một đạo tâm đắc cho toàn thể trưởng lão",
+          "success": {
+            "text": "Một buổi giảng đạo ngắn ngủi làm mấy vị Kết Đan trong điện đồng loạt bừng ngộ; danh vọng ngươi đạt tới cực điểm."
+          }
+        },
+        {
+          "label": "Yêu cầu {sect} huy động mạng lưới tìm kiếm kỳ vật hiếm có bậc Thiên Nguyên cho ngươi",
+          "success": {
+            "text": "Hàng trăm đệ tử ngoại vụ lập tức tỏa đi khắp châu lục; chẳng mấy chốc một kỳ vật quý đã được dâng lên tận án."
+          }
+        }
+      ]
+    },
+    "ev_b6_32": {
+      "title": "Huyết Khế Thử Đởm Tại Ma Tông {sect}",
+      "text": "Ở Ma Đạo không có lễ bái sư ôn hòa. Đêm đầu tiên bước vào {sect} với tu vi Kết Đan, trưởng lão huyết đường {npc} ném một chén rượu pha độc thảo cùng thanh đoản đao xuống trước mặt ngươi: \"Kẻ vào cửa này hoặc đủ mạnh để ép ta cất đao, hoặc đủ ngoan để uống cạn chén rượu không chớp mắt.\"",
+      "log": "{root} vượt qua phép thử đởm khí ngày nhập ma tông {sect}.",
+      "choices": [
+        {
+          "label": "Vận chân nguyên Kết Đan uống cạn chén độc tửu rồi bức độc hóa khói ngay trên lòng bàn tay (Căn cốt)",
+          "success": {
+            "text": "{npc} bật cười ha hả vỗ tay tán thưởng, lập tức trao lệnh bài nội điện cùng một bình Huyết Sát Đan."
+          },
+          "failure": {
+            "text": "Dư độc làm kinh mạch ngươi đau rát, nhưng nét mặt bất động vẫn đủ khiến ma đường nể sợ."
+          }
+        },
+        {
+          "label": "Đá ngược thanh đoản đao, thẳng tay giao đấu lập quy củ với {npc}",
+          "success": {
+            "text": "Ma tông chỉ tôn kẻ mạnh; đánh bại {npc} ngay ngày đầu giúp ngươi giành trọn uy quyền không ai dám gây sự."
+          },
+          "failure": {
+            "text": "Trận đấu bất phân nhưng ngươi chịu vài vết chém sâu; {npc} hừ lạnh công nhận ngươi đủ tư cách ở lại."
+          }
+        },
+        {
+          "label": "Hất đổ chén rượu, dùng lý lẽ lợi ích thuyết phục {npc} rằng kẻ sống khỏe hữu dụng hơn kẻ trúng độc (Mị lực)",
+          "success": {
+            "text": "{npc} nheo mắt cười lạnh rồi thu đao: \"Khôn ngoan—ma đạo cũng cần kẻ biết tính toán.\""
+          },
+          "failure": {
+            "text": "{npc} khinh thường gọi ngươi là kẻ nhát gan, khiến đường tiến thân ban đầu khá chông gai."
+          }
+        }
+      ]
+    },
+    "ev_b6_33": {
+      "title": "Trả Ấn Dưới Cổng Đá Và Lời Thề Phong Bí Pháp",
+      "text": "Một tu sĩ Kết Đan rời khỏi sơn môn không thể chỉ lặng lẽ xách tay nải đi xuống núi. Ngay dưới cổng đá {place}, hai vị chấp pháp trưởng lão đã bày sẵn hương án cùng tờ tâm thệ yêu cầu ngươi cam kết không tiết lộ mật trận và đường linh mạch cũ cho thế lực bên ngoài.",
+      "log": "{root} trả ấn cũ và giải quyết lời thề giữ bí mật khi rời sơn môn tại {place}.",
+      "choices": [
+        {
+          "label": "Đàng hoàng lập tâm thệ giữ kín bí mật tông môn rồi chắp tay cáo biệt",
+          "success": {
+            "text": "Hai vị chấp pháp cúi đầu đáp lễ trọng hậu; chia tay quang minh khiến ngươi không mang theo chút thù oán nào."
+          }
+        },
+        {
+          "label": "Trả đủ lệnh bài nhưng từ chối ký tâm thệ trói buộc đạo tâm (Đạo tâm)",
+          "success": {
+            "text": "Khí độ kiên định của ngươi khiến hai chấp pháp không dám cưỡng ép; họ thu lệnh bài rồi lặng lẽ tránh đường."
+          },
+          "failure": {
+            "text": "Cuộc tranh cãi gay gắt kết thúc bằng vài chiêu va chạm nhẹ trước khi ngươi bước qua cổng đá."
+          }
+        },
+        {
+          "label": "Để lại một khoản linh thạch thanh toán trọn vẹn ân tình bồi dưỡng năm xưa",
+          "success": {
+            "text": "Ân oán phân minh không nợ một đồng; bước chân rời núi của ngươi nhẹ nhõm chưa từng thấy."
+          }
+        }
+      ]
+    },
+    "ev_b6_34": {
+      "title": "Nguyên Anh Rời Núi, Chư Đệ Tử Quỳ Tiễn Ba Dặm Tùng",
+      "text": "Tin một vị lão tổ Nguyên Anh rời khỏi sơn môn lan đi trước cả tiếng chuông sớm. Dọc ba dặm đường tùng dẫn ra khỏi {place}, hàng trăm đệ tử cũ lặng lẽ quỳ hai bên vệ đường tiễn biệt; hai môn đồ từng được ngươi chỉ điểm bước lên khẩn cầu được bỏ tông theo ngươi làm kẻ hầu hạ.",
+      "log": "{root} rời sơn môn giữa hàng trăm đệ tử quỳ tiễn dọc ba dặm đường tùng tại {place}.",
+      "choices": [
+        {
+          "label": "Khuyên họ ở lại giữ hương hỏa sơn môn cũ và để lại một đạo ngọc giản tâm đắc",
+          "success": {
+            "text": "Hai đệ tử rơi lệ cúi lạy; nghĩa cử độ lượng của ngươi lưu danh như giai thoại đẹp suốt nhiều thế hệ."
+          }
+        },
+        {
+          "label": "Đỡ họ dậy và tặng ít linh thạch làm vốn tu hành, dặn dò hữu duyên sẽ gặp lại",
+          "success": {
+            "text": "Tình nghĩa thầy trò khép lại ấm áp mà không gây khó xử cho tông môn cũ."
+          }
+        },
+        {
+          "label": "Thu hồi toàn bộ khí tức, hóa thành một luồng độn quang bay thẳng khỏi đỉnh núi không ngoái lại",
+          "success": {
+            "text": "Cắt đứt quyến luyến trong một khoảnh khắc; gió cao tầng mây thổi sạch mọi vương vấn trần thế."
+          }
+        }
+      ]
+    },
+    "ev_b6_35": {
+      "title": "Sứ Giả Thế Lực Đối Địch Đón Đường Lão Tổ Vừa Ly Tông",
+      "text": "Chưa đi khỏi ranh giới vùng {place} quá một ngày sau khi rời tông, một chiếc linh xa lặng lẽ dừng bên quán trà ven đèo. Sứ giả một đại thế lực đối địch bước xuống chắp tay mỉm cười, dâng lên hộp trân bảo nặng tay cùng lời mời hậu hĩnh: chỉ cần ngươi tiết lộ vài sơ hở của sơn môn cũ, kho báu của họ luôn rộng mở.",
+      "log": "{root} bị sứ giả đối địch đón đường dụ dỗ bán đứng bí mật sơn môn cũ sau khi ly tông.",
+      "choices": [
+        {
+          "label": "Hất lạnh hộp lễ, cảnh cáo kẻ kia đừng nhầm giữa rời tông và phản bội (Đạo tâm)",
+          "success": {
+            "text": "Uy áp Nguyên Anh làm tên sứ giả toát mồ hôi lạnh vội cáo lui; khí tiết quang minh khiến đạo tâm ngươi sáng ngời."
+          },
+          "failure": {
+            "text": "Tên sứ giả vẫn cười nhạt rút lui nhưng không dám đeo bám thêm bước nào."
+          }
+        },
+        {
+          "label": "Cố tình trao vài tin giả lẫn thật để nhận trước lễ vật rồi xóa sạch dấu tích (Mị lực)",
+          "success": {
+            "text": "Sứ giả mừng rỡ giao túi linh thạch lớn mà chẳng biết mình vừa mua một vở kịch rỗng ruột."
+          },
+          "failure": {
+            "text": "Sứ giả lão luyện nhận ra lời ngươi rỗng tuếch, lập tức thu hộp lễ quay xe rời đi."
+          }
+        },
+        {
+          "label": "Đổi tin tức thực chất về tuyến phòng thủ cũ lấy một kiện bảo vật hiếm",
+          "success": {
+            "text": "Ngươi thu về bảo vật hiếm thấy trong giới tu tiên, nhưng biết rõ một mối huyết thù mới vừa được khắc sâu."
+          }
+        }
+      ]
+    },
+    "ev_b6_36": {
+      "title": "Hóa Thần Thu Hồi Pháp Ấn, Mây Đỉnh Núi Tự Tán",
+      "text": "Ngày ngươi rút tên khỏi tông môn cũ tại {place}, tầng mây linh khí vốn tụ quanh đỉnh núi suốt nhiều năm bỗng tản ra thấy rõ. Vị chưởng môn tóc bạc đứng lặng trước thềm đá, không dám giữ chân một tôn Hóa Thần, chỉ khẩn xin ngươi để lại một nét kiếm ý trên vách đá làm chỗ dựa tinh thần cho lớp hậu bối.",
+      "log": "{root} thu hồi khí tức Hóa Thần rời tông cũ, để lại dư ảnh trên đỉnh núi tại {place}.",
+      "choices": [
+        {
+          "label": "Vạch một đường chỉ lực lên vách đá cổ, lưu lại tia đạo vận ấm áp rồi rời đi",
+          "success": {
+            "text": "Nét khắc chìm vào đá ba thước, trăm năm sau đệ tử ngồi dưới vách vẫn có thể lĩnh hội; lòng ngươi viên mãn không còn nợ nần."
+          }
+        },
+        {
+          "label": "Thu hồi trọn vẹn mọi dấu ấn từng lưu lại, trả sơn môn về đúng bản sắc nguyên thủy của nó",
+          "success": {
+            "text": "Nguyên thần thu về trọn vẹn không hao tổn một tia; đường đi phía trước rộng mở vô biên."
+          }
+        }
+      ]
+    },
+    "ev_b6_37": {
+      "title": "Phong Ấn Linh Mạch Suy Kiệt Dưới Thung Lũng",
+      "text": "Đầu mùa mới, mặt đất quanh thung lũng gần {place} rỉ ra làn sương xám nồng mùi lưu huỳnh: một nhánh linh mạch trung phẩm bị khai thác quá độ suốt nhiều thập kỷ đang rạn vỡ, đe dọa làm ô uế cả vùng dược điền. Các tu sĩ Trúc Cơ quanh đó bất lực, chỉ còn trông cậy vào một bậc Kết Đan ra tay.",
+      "log": "{root} đứng trước một nhánh linh mạch đang rạn vỡ và rỉ chướng khí gần {place}.",
+      "choices": [
+        {
+          "label": "Vận đan hỏa Kết Đan hàn lại vết nứt địa mạch suốt hai ngày đêm (Căn cốt)",
+          "success": {
+            "text": "Vết nứt khép kín trong tiếng trầm đục; dòng linh khí trong lành dâng ngược lại tặng ngươi một viên Địa Mạch Linh Tâm kết tinh."
+          },
+          "failure": {
+            "text": "Chướng khí phản phệ làm khí huyết ngươi suy tổn, nhưng vết nứt cũng đã ngừng lan rộng."
+          }
+        },
+        {
+          "label": "Dựng trận dẫn dòng linh khí thừa vào bình tụ linh riêng trước khi để mạch tự sập",
+          "success": {
+            "text": "Ngươi thu trọn đợt tinh khí cuối cùng làm tu vi tăng vọt, bỏ lại thung lũng hóa thành bãi đá khô cằn nhiều năm."
+          }
+        },
+        {
+          "label": "Bỏ linh thạch mua khoáng thạch trấn mạch, chỉ đạo tu sĩ địa phương tự tay vá lỗi",
+          "success": {
+            "text": "Thung lũng giữ được màu xanh, còn dân tu trong vùng chuyền tai nhau ân đức của ngươi suốt mùa."
+          }
+        }
+      ]
+    },
+    "ev_b6_38": {
+      "title": "Mật Tín Đấu Giá Một Viên Diên Thọ Đan",
+      "text": "Một tấm thiếp gỗ trầm không ghi tên người gửi trượt qua khe cửa tại {place}: đêm rằm tới có buổi đổi chác kín một viên Diên Thọ Đan nguyên vẹn. Ai cũng biết hai vị gia chủ Kết Đan đã sắp cạn thọ nguyên đang gom sạch gia sản—và sẵn sàng đổ máu—chỉ để mua thêm hai mươi năm nhìn thấy cửa ải Nguyên Anh.",
+      "log": "{root} nhận mật tín về buổi giao dịch kín một viên Diên Thọ Đan tại {place}.",
+      "choices": [
+        {
+          "label": "Xuất linh thạch mua đứt viên Diên Thọ Đan để phòng thân cho đường tu dài lâu",
+          "success": {
+            "text": "Không ai dám tranh giá với một tôn Nguyên Anh; ngươi thu viên Diên Thọ Đan vào hộp ngọc dưới ánh mắt tuyệt vọng của hai vị lão gia chủ."
+          }
+        },
+        {
+          "label": "Đứng ra làm người bảo chứng phiên đổi, thu lệ phí khoáng liệu và ngăn án giết người đoạt đan (Mị lực)",
+          "success": {
+            "text": "Dưới uy áp Nguyên Anh của ngươi, cuộc giao dịch diễn ra êm thấm không một giọt máu đổ; chủ buổi đấu giá dâng lễ tạ hậu hĩnh."
+          },
+          "failure": {
+            "text": "Một bên vẫn âm thầm gài độc nhưng bị ngươi phát giác kịp lúc, buổi đổi giải tán trong căng thẳng."
+          }
+        },
+        {
+          "label": "Soi kỹ đan văn nhận ra thuốc có tạp chất độc, lặng lẽ rời khỏi vũng nước đục (Ngộ tính)",
+          "success": {
+            "text": "Ngươi kịp nhìn ra dấu vết luyện gấp bằng huyết thảo; tránh được cái bẫy đắt giá mà còn rút ra kinh nghiệm quý về đan đạo."
+          },
+          "failure": {
+            "text": "Khó phân thật giả trong ánh đèn mờ, ngươi chọn rút lui giữ nguyên linh thạch."
+          }
+        }
+      ]
+    },
+    "ev_b6_39": {
+      "title": "Hai Phiên Tông Mang Bia Đá Đẫm Máu Tới Cầu Phán",
+      "text": "Ngoài cửa động phủ tại {place}, hai vị chưởng môn tiểu tông Kết Đan cùng quỳ xuống giữa hai tấm bia ranh giới còn vương vết kiếm. Mối tranh chấp mỏ linh thạch giữa họ đã kéo dài tám năm; cả hai đều biết chỉ một câu phán của bậc Nguyên Anh mới chặn nổi cuộc tàn sát trước mùa đông.",
+      "log": "{root} phân xử tranh chấp tám năm giữa hai tiểu tông tìm tới cầu phán tại {place}.",
+      "choices": [
+        {
+          "label": "Định lại mốc đá theo cổ sử địa mạch, buộc hai bên trao đổi đệ tử làm con tin hòa bình (Ngộ tính)",
+          "success": {
+            "text": "Phán quyết sắc bén làm hai nhà không còn đường gây chiến; cả hai đồng loạt dâng lễ tạ tinh khoáng thượng phẩm."
+          },
+          "failure": {
+            "text": "Hai nhà tạm chấp nhận đình chiến ba năm, dù ánh mắt vẫn hằn sâu nghi kỵ."
+          }
+        },
+        {
+          "label": "Đề nghị đứng ra mua lại cả khu mỏ tranh chấp bằng giá công bằng, cắt đứt gốc rễ mối thù",
+          "success": {
+            "text": "Hai tiểu tông mừng rỡ nhận linh thạch rút lui trong thể diện, còn ngươi thu về một lô khoáng sản quý hiếm."
+          }
+        },
+        {
+          "label": "Từ chối xen vào ân oán thế tục, bảo họ tự giải quyết theo quy củ tu tiên",
+          "success": {
+            "text": "Hai vị chưởng môn cúi đầu lặng lẽ rút lui; ngươi giữ trọn sự tĩnh lặng của kẻ cầu đạo."
+          }
+        }
+      ]
+    },
+    "ev_b6_40": {
+      "title": "Địa Mạch Thiên Nguyên Rạn Sâu: Bổ Thiên Hay Hấp Nạp",
+      "text": "Nguyên thần Hóa Thần của ngươi chợt rung động bởi tiếng nứt trầm sâu ba trăm trượng dưới lòng đất {place}. Một mạch nguyên khí cổ từ thời khai thiên đang rò rỉ ra khe đá ngầm: nếu ngươi chịu hao tâm lực vá lại, linh khí cả vùng sẽ hưng thịnh thêm ba trăm năm; ngược lại, hút trọn luồng tinh hoa ấy sẽ đẩy tu vi ngươi tiến một bước dài.",
+      "log": "{root} phát hiện vết rạn địa mạch cổ dưới lòng đất {place} và định đoạt số phận của nó.",
+      "choices": [
+        {
+          "label": "Vận nguyên thần kết ấn Bổ Mạch, hàn gắn tầng đá sâu cho hậu thế (Thần hồn)",
+          "success": {
+            "text": "Địa mạch lắng xuống êm ả như tiếng thở dài nhẹ nhõm của sơn hà; thiên địa đáp lại bằng một tia cảm ngộ hiếm thấy."
+          },
+          "failure": {
+            "text": "Khí huyết tiêu hao nặng nề nhưng vết rạn cuối cùng cũng khép lại an toàn."
+          }
+        },
+        {
+          "label": "Đặt trận tụ nguyên hút trọn luồng tinh hoa cổ mạch vào Đạo Nguyên của riêng mình",
+          "success": {
+            "text": "Luồng khí tinh thuần như nước suối đầu nguồn tràn vào nguyên thần, nhưng sườn núi phía trên lập tức úa vàng một vệt dài."
+          }
+        },
+        {
+          "label": "Chia dòng nguyên khí làm đôi: giữ lại một viên tinh hạch và dẫn phần còn lại về mạch chính",
+          "success": {
+            "text": "Một viên Thiên Công Đạo Tinh kết tụ trong lòng bàn tay mà không làm tổn hại căn cơ vùng đất."
+          }
+        }
+      ]
+    },
+    "ev_b6_41": {
+      "title": "Thiếu Niên Khổ Hạnh Quỳ Ba Ngày Tuyết Trước Cổng Động Phủ",
+      "text": "Sáng đầu năm tuyết phủ trắng bậc đá {place}, ngươi mở cửa thì thấy một thiếu niên áo mỏng đã quỳ suốt ba ngày, hơi thở yếu ớt nhưng mắt sáng lạ thường—linh căn tuy tạp nhưng đạo tâm cứng như sắt nguội. Cậu chỉ dập đầu một cái: \"Con không xin đan dược, chỉ xin tiền bối Kết Đan chỉ cho một câu xem phàm nhân tạp căn có đáng bước vào tiên lộ không.\"",
+      "log": "{root} gặp thiếu niên tạp linh căn quỳ ba ngày tuyết cầu một lời chỉ điểm đầu năm.",
+      "choices": [
+        {
+          "label": "Mời vào uống chén trà gừng, chỉ điểm thẳng thắn mọi hiểm trở và tặng bản tâm pháp căn bản",
+          "success": {
+            "text": "Thiếu niên khắc ghi từng chữ rồi bước xuống núi đầy vững vàng; nhìn bóng lưng ấy, ngươi như thấy lại chính mình thuở sơ tâm."
+          }
+        },
+        {
+          "label": "Thử đởm khí bằng một luồng uy áp Kết Đan—chịu nổi ba hơi thì trao một bình Tẩy Tủy Đan",
+          "success": {
+            "text": "Thiếu niên cắn bật máu môi vẫn không khuỵu gối; ngươi hài lòng trao đan, thấy đạo tâm mình cũng thêm một phần sắc bén."
+          }
+        },
+        {
+          "label": "Nói thật rằng tiên lộ ăn thịt người, khuyên cậu quay về sống trọn một đời phàm nhân yên ấm",
+          "success": {
+            "text": "Thiếu niên lặng người hồi lâu rồi cúi đầu tạ ơn lời thật lòng trước khi quay xuống núi."
+          }
+        }
+      ]
+    },
+    "ev_b6_42": {
+      "title": "Sương Đầu Năm Soi Lại Những Kẻ Từng Bại Dưới Tay Ngươi",
+      "text": "Sáng mùng một yên ắng lạ thường tại {place}, hơi sương đọng trên mặt hồ đá bỗng gợi lại bóng dáng những đối thủ từng tranh cơ duyên với ngươi suốt trăm năm qua—kẻ đã hóa xương khô, kẻ kẹt mãi ở Kết Đan, kẻ vẫn ôm hận ẩn mình đâu đó. Con đường lên Nguyên Anh chưa từng sạch dấu chân người bại trận.",
+      "log": "{root} đối diện ký ức những cố địch trăm năm trong buổi tĩnh tọa đầu năm tại {place}.",
+      "choices": [
+        {
+          "label": "Thản nhiên thừa nhận quy luật cạnh tranh của tu đạo, hóa sát niệm thành đạo tâm kiên định (Đạo tâm)",
+          "success": {
+            "text": "Mặt hồ phẳng lặng trở lại không một gợn sóng; tâm ma ẩn tàng tan biến theo làn sương sớm."
+          },
+          "failure": {
+            "text": "Một vài gương mặt cũ vẫn lẩn khuất trong ý niệm khiến buổi tĩnh tọa đầu năm có phần nặng nề."
+          }
+        },
+        {
+          "label": "Ôn lại từng chiêu thức hiểm độc của những đối thủ cũ để tìm điểm phá giải mới (Ngộ tính)",
+          "success": {
+            "text": "Những trận sinh tử năm xưa nay nhìn từ tầm mắt Nguyên Anh bỗng lộ ra vô số huyền cơ võ đạo."
+          },
+          "failure": {
+            "text": "Ngươi chỉ rút ra được vài điều chỉnh nhỏ trong nhịp vận khí."
+          }
+        },
+        {
+          "label": "Thả ba ngọn đèn giấy xuôi suối đầu năm, khép lại mọi ân oán cũ đã qua",
+          "success": {
+            "text": "Ánh đèn nhỏ trôi xa giữa sương trắng, lòng ngươi nhẹ nhàng bước sang năm tu luyện mới."
+          }
+        }
+      ]
+    },
+    "ev_b6_43": {
+      "title": "Tuế Nguyệt Hóa Thần: Khí Vận Đại Lục Nghiêng Về Đâu",
+      "text": "Thêm một năm nữa trôi qua trên đại lục Thiên Nguyên. Đứng trên đỉnh cao Hóa Thần tại {place}, ngươi nhìn thấy rõ nhịp hưng suy của bảy đại tông, những phiên tông mới nổi rồi tắt như đốm lửa đèn, và tầng linh khí mỏng dần theo từng thế kỷ. Trong thế cờ trăm năm ấy, ngươi chọn làm người giữ nhịp hay kẻ lặng lẽ vượt khỏi bàn cờ?",
+      "log": "{root} quan sát khí vận đại lục đầu năm từ đỉnh cao Hóa Thần tại {place}.",
+      "choices": [
+        {
+          "label": "Ban một đạo thiên thư nhắc nhở các tông môn tiết chế khai thác linh mạch",
+          "success": {
+            "text": "Lời của tôn Hóa Thần nặng tựa Thái Sơn; nhiều sơn môn lập tức giảm lò luyện đan, khí vận vùng đất thêm phần điều hòa."
+          }
+        },
+        {
+          "label": "Dùng nguyên thần quán chiếu quy luật hưng suy ngàn năm để mài sắc đạo lộ phi thăng (Ngộ tính)",
+          "success": {
+            "text": "Giữa dòng chảy vô tận của thời gian, ngươi nắm bắt thêm một mảnh chân lý về giới hạn của cõi hạ giới."
+          },
+          "failure": {
+            "text": "Thiên cơ ẩn hiện sau tầng mây dày, chỉ để lại cảm giác khoáng đạt trong thức hải."
+          }
+        },
+        {
+          "label": "Thu hồi thần thức, mặc thiên hạ tự xoay vần theo nhân quả của chính nó",
+          "success": {
+            "text": "Vô vi mà tự tại; nguyên thần ngươi hòa vào gió xuân không gợn chút chấp niệm."
+          }
+        }
+      ]
+    },
+    "ev_b6_44": {
+      "title": "Trà Hội Đổi Bảo Kín Của Tam Vị Lão Tổ Tại {place}",
+      "text": "Vừa hiện thân ở {place}, khí tức Nguyên Anh của ngươi lập tức gọi ra một bức truyền âm phù tinh xảo: ba vị lão tổ ẩn danh đang mở trà hội đổi bảo kín trên gác gỗ cổ—nơi không dùng linh thạch phàm tục mà chỉ lấy cổ tài, mật bản độ kiếp và bảo vật đồng bậc để trao đổi ngang hàng.",
+      "log": "{root} dự trà hội đổi bảo kín dành riêng cho hàng ngũ Nguyên Anh tại {place}.",
+      "choices": [
+        {
+          "label": "Mang tâm đắc độ kiếp và một phần linh tài đổi lấy bí dược dưỡng hồn (Mị lực)",
+          "success": {
+            "text": "Ba vị lão tổ gật gù tán thưởng kiến giải sâu sắc của ngươi và đồng thuận đổi lấy một hộp Thanh Hư Tịnh Trần Đan."
+          },
+          "failure": {
+            "text": "Các lão tổ giữ giá khá chặt nên ngươi chỉ đổi được ít dược liệu cổ vừa tầm."
+          }
+        },
+        {
+          "label": "Ngồi nghe chư lão trao đổi tin tức Bí Cảnh sắp mở, góp vài lời nhận định sắc bén (Ngộ tính)",
+          "success": {
+            "text": "Một câu điểm đúng mạch khí của ngươi khiến vị lão tổ áo xám kính trọng tiết lộ tọa độ một địa điểm ẩn."
+          },
+          "failure": {
+            "text": "Cuộc trò chuyện kết thúc bằng vài câu xã giao kín kẽ nhưng cũng mở mang không ít tin tức vùng."
+          }
+        },
+        {
+          "label": "Uống một chén trà lạnh rồi cáo từ, không để lộ bất kỳ quân bài nào trong tay",
+          "success": {
+            "text": "Giữ kín thực lực giữa chốn đồng bậc vốn là thượng sách; ngươi rời gác gỗ lòng nhẹ như không."
+          }
+        }
+      ]
+    },
+    "ev_b6_45": {
+      "title": "Chín Tầng Chuông Thành Tự Vang Khi Hóa Thần Giá Lâm",
+      "text": "Dù ngươi đã cố ý thu liễm khí tức khi bước tới {place}, chín quả chuông hộ thành trên lầu canh vẫn khẽ rung lên theo cộng hưởng thiên địa. Chỉ trong chốc lát, vị trưởng lão trấn thủ mặt mày nghiêm cẩn đã để đầu trần chạy ra tận ngoài cổng thành hành đại lễ, hỏi xem có việc gì cần địa phương cung phụng.",
+      "log": "Chuông hộ trận tại {place} tự ngân vang đón bước chân Hóa Thần của {root}.",
+      "choices": [
+        {
+          "label": "Khoát tay bảo mọi sinh hoạt cứ giữ nguyên, thuận tiện ban một đạo phù ổn định trận pháp thành",
+          "success": {
+            "text": "Dân tu trong thành thở phào kính ngưỡng; trưởng lão trấn thủ dâng hộp linh thảo lâu năm tạ ơn chỉ điểm."
+          }
+        },
+        {
+          "label": "Hỏi thẳng tình hình dị biến, di tích và biến động thế lực trong vùng (Thần hồn)",
+          "success": {
+            "text": "Không dám giấu nửa chữ trước tôn Hóa Thần, trưởng lão lập tức trình ra bản ghi chép kín về một bí địa mới lộ."
+          },
+          "failure": {
+            "text": "Địa phương quả thực yên bình không có biến lớn, chỉ có ít tin đồn thương hội quanh vùng."
+          }
+        },
+        {
+          "label": "Thu lễ cúng dường tượng trưng một ít linh thạch rồi lập tức ẩn bóng vào phố chợ",
+          "success": {
+            "text": "Ngươi thu gọn túi lễ vừa phải rồi dạo bước như một khách qua đường bình thường."
+          }
+        }
+      ]
+    },
+    "ev_b6_46": {
+      "title": "Khói Kiếp Chưa Tan, Trưởng Lão Đan Các Cầu Xin Lôi Thổ",
+      "text": "Hố sét quanh {place} vẫn còn bốc khói xanh khét lẹt mùi thiên lôi. Từ ngoài rặng đá, một vị đan sư Kết Đan mặc áo bào cháy xém vài vệt vì đứng xem từ xa bước tới khom lưng hành lễ: \"Chúc mừng đạo hữu vượt kiếp bình an! Xin hỏi có thể đổi lấy một nắm đất thấm lôi tủy dưới chân đạo hữu làm dược dẫn luyện đan không?\"",
+      "log": "{root} được một đan sư hỏi đổi lôi thổ ngay khi khói thiên kiếp vừa tan tại {place}.",
+      "choices": [
+        {
+          "label": "Trao đổi nắm lôi thổ lấy một bình linh đan giúp ổn định khí huyết sau kiếp (Mị lực)",
+          "success": {
+            "text": "Đan sư mừng rỡ dâng ngay bình Ngưng Nguyên Đan thượng phẩm kèm lời hứa lần sau luyện đan giảm giá."
+          },
+          "failure": {
+            "text": "Đan sư chỉ mang theo ít linh thạch thông thường, nhưng vẫn trả giá sòng phẳng."
+          }
+        },
+        {
+          "label": "Tự mình dùng thần thức tách tinh hoa Thiên Lôi Đạo Tủy dưới đáy hố sét (Ngộ tính)",
+          "success": {
+            "text": "Trước ánh mắt thèm thuồng của đan sư, ngươi ngưng tụ được một giọt lôi tủy tinh khiết hiếm có khó tìm."
+          },
+          "failure": {
+            "text": "Dư sét tản quá nhanh khiến tinh hoa hóa thành mảnh khoáng thường, song vẫn đủ dùng luyện khí."
+          }
+        },
+        {
+          "label": "Hào phóng tặng không một nắm lôi thổ rồi ngồi xuống điều tức dưỡng thương",
+          "success": {
+            "text": "Đan sư cảm kích kết thiện duyên, còn ngươi tĩnh tọa bình hòa nhanh chóng tiêu tan dư chấn thiên lôi."
+          }
+        }
+      ]
+    },
+    "ev_b6_47": {
+      "title": "Sau Nguyên Anh Kiếp: Chư Cường Giả Rình Rập Lặng Lẽ Lui Bóng",
+      "text": "Đạo thiên lôi cuối cùng vừa dứt trên đỉnh {place}, mây đen tản lộ ánh sao lạnh. Khi ngươi mở mắt phóng thần thức ra tám hướng, hai đạo bóng người mặc hắc bào cùng một đầu yêu thú cao giai vốn ẩn mình ngoài ba mươi dặm chờ nhặt xác lập tức cứng người—nhận ra nguyên khí ngươi không hề suy kiệt mà còn sắc lạnh hơn trước.",
+      "log": "{root} phóng thần thức xua tan đám cường giả rình rập sau cơn thiên kiếp tại {place}.",
+      "choices": [
+        {
+          "label": "Khóa chặt một kẻ hắc bào, đuổi theo cướp lại túi trữ vật làm bài học răn đe",
+          "success": {
+            "text": "Đòn phủ đầu dữ dội khiến kẻ rình rập phải quăng pháp khí bỏ chạy; tin ngươi vượt kiếp toàn thắng lập tức răn đe cả vùng."
+          },
+          "failure": {
+            "text": "Kẻ kia dùng huyết độn phù thoát thân giữa màn mưa, còn ngươi tốn thêm một phần khí huyết đuổi theo."
+          }
+        },
+        {
+          "label": "Gửi một tiếng hừ lạnh vang thẳng vào thức hải cả ba kẻ kia, khiến chúng tự lui không cần động thủ (Thần hồn)",
+          "success": {
+            "text": "Ba luồng khí tức tức khắc tan biến vào đêm sâu; ngươi giữ trọn khí lực để hấp thu linh vũ hậu kiếp."
+          },
+          "failure": {
+            "text": "Chúng vẫn rút lui nhưng còn cố ý ném lại một đạo chú thuật quấy nhiễu trước khi biến mất."
+          }
+        },
+        {
+          "label": "Phớt lờ đám chuột nhắt, tĩnh tọa hấp thụ trọn vẹn luồng thiên địa linh khí sau kiếp",
+          "success": {
+            "text": "Khí độ thong dong của ngươi tự khắc khiến bọn chúng không dám tiến nửa bước; tu vi được củng cố vững vàng."
+          }
+        }
+      ]
+    },
+    "ev_b6_48": {
+      "title": "Hóa Thần Tiến Bậc: Gió Thượng Giới Phớt Qua Nguyên Thần",
+      "text": "Mỗi bước tiến nhỏ bên trong cảnh giới Hóa Thần tại {place} lại khiến vòm trời Thiên Nguyên trở nên chật chội hơn một phần. Khi chân nguyên vừa dâng lên nấc mới, một luồng gió lạnh không thuộc cõi phàm chợt lướt qua nguyên thần ngươi—mang theo sức ép mênh mông của giới bích lẫn lời gọi xa xăm từ thượng giới.",
+      "log": "{root} tiến thêm một bậc trong cảnh giới Hóa Thần tại {place}, cảm ứng hơi gió từ giới bích.",
+      "choices": [
+        {
+          "label": "Chủ động chạm nguyên thần vào luồng gió giới bích để đo lực áp chế thiên địa (Thần hồn)",
+          "success": {
+            "text": "Cơn buốt lạnh như cắt xuyên thức hải đổi lại một tia hiểu biết vô giá về cách mở đường phi thăng."
+          },
+          "failure": {
+            "text": "Sức ép giới bích phản chấn làm nguyên thần ngươi chao đảo, buộc phải lập tức thu hồi."
+          }
+        },
+        {
+          "label": "Ghi nhớ dư vị luồng gió ấy rồi quay về củng cố đạo cơ hạ giới thật vững trước khi mưu cầu phi thăng",
+          "success": {
+            "text": "Không nóng vội trước hư không, đạo tâm ngươi càng thêm trầm ổn và thuần khiết."
+          }
+        },
+        {
+          "label": "Mượn tia áp lực ấy luyện hóa tàn tạp khí trong toàn thân, gột sạch đan độc cũ",
+          "success": {
+            "text": "Khí sắc ngươi bừng sáng như ngọc mới mài, kinh mạch thanh sạch không còn dấu vết đan độc."
+          }
+        }
+      ]
     }
   }
 }

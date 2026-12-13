@@ -10,6 +10,7 @@ extends DaoTestSuite
 ##   6. WorldSimCore.step_cave_abode (FNV-1a + PCG32 loose-NPC abode upkeep/upgrade batch)
 
 const WorldSimBackend := preload("res://src/gameplay/world/world_sim_backend.gd")
+const ProvincesSeason := preload("res://src/gameplay/world/provinces_season.gd")
 
 var _gd: GameData
 var _db: WorldDB
@@ -367,6 +368,25 @@ func test_map_production_and_provinces_parity_real_world() -> void:
 		"b_standing": p_bundle.b_standing,
 		"b_infra": p_bundle.b_infra,
 	}
+	var gp_herb_out: Dictionary = (
+		GreatProjects.province_flow_maps(_gd, db_test).herb_out if db_test.count(GreatProjects.TABLE) > 0 else {}
+	)
+	if not gp_herb_out.is_empty():
+		var gp_ov: Dictionary = ProvincesSeason.apply_gp_herb_overlay(
+			_gd,
+			db_test,
+			all_v,
+			p_bundle.vid_to_pidx,
+			geo_bundle.good_gi,
+			int(geo_bundle.n_goods),
+			mp_res.own_flat as PackedFloat64Array,
+			mp_res.own_nz_offsets as PackedInt32Array,
+			mp_res.own_nz_gi as PackedInt32Array,
+			gp_herb_out
+		)
+		pv_params["own_flat"] = gp_ov.own_flat
+		pv_params["own_nz_offsets"] = gp_ov.own_nz_offsets
+		pv_params["own_nz_gi"] = gp_ov.own_nz_gi
 	var t_cpp_pv0: int = Time.get_ticks_usec()
 	var pv_res: Dictionary = WorldSimBackend.step_provinces(geo, pv_params)
 	var t_cpp_pv: int = Time.get_ticks_usec() - t_cpp_pv0

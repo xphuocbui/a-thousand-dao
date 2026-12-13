@@ -545,6 +545,30 @@
       "title": "Đạo Nguyên",
       "summary": "Nút gốc ở trung tâm Đạo Đồ, nơi mọi nhánh đạo văn tỏa ra.",
       "body": "Mọi [[dao_do|Đạo Đồ]] đều khởi phát từ Đạo Nguyên. Mọi đạo văn đã điểm đều phải nối liền mạch về nút gốc này."
+    },
+    "social_status.married_of": {
+      "title": "Đạo lữ của {name}",
+      "summary": "Đã kết thệ đồng tu cùng đạo lữ."
+    },
+    "social_status.married": {
+      "title": "Đã kết đạo lữ",
+      "summary": "Đã kết thệ đồng tu cùng đạo lữ."
+    },
+    "social_status.vowed_widow": {
+      "title": "Thủ tiết",
+      "summary": "Giữ trọn nghĩa tình với cố đạo lữ, không tái kết duyên."
+    },
+    "social_status.vowed": {
+      "title": "Thanh tu",
+      "summary": "Giữ giới luật thanh tu, đoạn tuyệt tình duyên."
+    },
+    "social_status.solitary": {
+      "title": "Độc hành",
+      "summary": "Một lòng cầu đạo độc hành, không màng tình duyên."
+    },
+    "social_status.widowed_open": {
+      "title": "Góa",
+      "summary": "Từng trải qua cảnh tang ngẫu với cố đạo lữ."
     }
   }
 }

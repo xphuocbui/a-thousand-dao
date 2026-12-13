@@ -24,6 +24,18 @@ const FILE := "npc_relationships"
 const TABLE := "ties"
 const PINNED := ["kin", "su_do", "ket_nghia", "dao_lu", "companion"]
 const SOFT := ["friend", "rival", "enmity"]
+## Shared Dao Companion invariant constants (kept local to avoid cyclic class_name dependency with InteractionRules).
+const DAO_LU_MIN_AGE := 18.0
+const DAO_LU_VOW_BLOCKS := ["vowed", "vowed_widow", "solitary"]
+const DAO_LU_CELIBATE_ELDER_RANKS := [
+	"tong_chu",
+	"truong_lao",
+	"thai_thuong",
+	"pho_tong",
+	"pho_tong_chu",
+	"retired_head",
+	"khach_khanh",
+]
 ## Rule 1b's table: the news kind of each end reason ("" for none).
 const NEWS := {
 	"avenged": "feud_end_avenged",
@@ -160,6 +172,33 @@ static func has_pin(db: WorldDB, a: String, b: String, kind: String) -> bool:
 	return Dictionary(db.tie_between(a, b).get("pin", {})).has(kind)
 
 
+## Whether [param pid] currently holds at least one pinned tie of [param kind] in [param db]
+## (defaulting to living partners only so ended/deceased spouses do not count as active).
+static func has_kind(db: WorldDB, pid: String, kind: String, living_only: bool = true) -> bool:
+	if db == null or pid == "" or kind == "":
+		return false
+	for rec in db.ties_of(pid):
+		if Dictionary(rec.get("pin", {})).has(kind):
+			if not living_only:
+				return true
+			var other: String = _other(rec, pid)
+			if bool(db.peek_record("people", other).get("alive", false)):
+				return true
+	return false
+
+
+## The living đạo lữ partner id of [param pid] by the store, or "".
+static func dao_lu_of(db: WorldDB, pid: String) -> String:
+	if db == null or pid == "":
+		return ""
+	for rec in db.ties_of(pid):
+		if Dictionary(rec.get("pin", {})).has("dao_lu"):
+			var other: String = _other(rec, pid)
+			if other != "" and bool(db.peek_record("people", other).get("alive", false)):
+				return other
+	return ""
+
+
 ## The living master of [param disciple_id] by the store, or "".
 static func master_of(db: WorldDB, disciple_id: String) -> String:
 	for rec in db.ties_of(disciple_id):
@@ -179,7 +218,8 @@ static func notable(_gd: GameData, db: WorldDB, pid: String) -> bool:
 		bool(p.get("is_player", false))
 		or str(p.get("cast_key", "")) != ""
 		or int(p.get("realm_index", 0)) >= 3
-		or str(p.get("sect_rank", "")) in ["truong_lao", "tong_chu"]
+		or str(p.get("sect_rank", "")) in ["truong_lao", "tong_chu", "thai_thuong", "retired_head", "khach_khanh"]
+		or str(p.get("authored_rank", "")) in ["truong_lao", "tong_chu", "thai_thuong", "retired_head", "khach_khanh"]
 	):
 		return true
 	return met_list(db).has(pid)
@@ -342,14 +382,195 @@ static func _drop_if_empty(db: WorldDB, rec: Dictionary) -> void:
 		db.remove(TABLE, str(rec.id))
 
 
+static func _sync_married_status(db: WorldDB, a: String, b: String) -> void:
+	if db == null:
+		return
+	for pid in [a, b]:
+		if pid == "":
+			continue
+		var rec: Dictionary = db.get_record("people", pid)
+		if not rec.is_empty():
+			rec["marital_status"] = "married"
+
+
+static func _dao_lu_vow_or_celibacy_block(db: WorldDB, rec: Dictionary) -> Dictionary:
+	if rec.is_empty():
+		return {}
+	var ms: String = str(rec.get("marital_status", "single")).strip_edges().to_lower()
+	if ms in DAO_LU_VOW_BLOCKS:
+		return {"code": ms, "reason": "bound by a vow or solitary path"}
+	if bool(rec.get("romance_open", false)):
+		return {}
+	var sid: String = str(rec.get("sect_id", ""))
+	if db != null and sid != "":
+		var sect: Dictionary = db.peek_record("sects", sid)
+		var pol: String = str(sect.get("marriage_policy", "open")).strip_edges().to_lower()
+		if pol == "celibate_strict":
+			return {"code": "celibate_strict", "reason": "bound by a strict celibate sect vow"}
+		if pol == "celibate_elders":
+			for rk_key in ["authored_rank", "sect_rank", "rank"]:
+				var rk: String = str(rec.get(rk_key, "")).strip_edges().to_lower()
+				if rk != "" and rk in DAO_LU_CELIBATE_ELDER_RANKS:
+					return {"code": "celibate_elders", "reason": "senior elders of this sect are bound by a celibate vow"}
+	return {}
+
+
+## Atomically validates and commits a living [code]dao_lu[/code] tie between [param a] and [param b],
+## writing [code]marital_status = "married"[/code] on BOTH endpoints ONLY inside the confirmed pin.
+##
+## Enforces shared invariants: living endpoints, age >= 18 on both sides, not kin or [code]su_do[/code]
+## (unless [code]opts.allow_taboo == true[/code]), no competing living [code]dao_lu[/code], not bound by
+## an incompatible vow or sect celibacy (unless [code]opts.allow_vow_override == true[/code]), and
+## notability on non-authored calls. Handles an existing identical living pair idempotently with
+## [code]{ok: true, already_spouses: true}[/code]. Returns [code]{ok, already_spouses, reason, code}[/code].
+static func pin_dao_lu(
+	gd: GameData,
+	db: WorldDB,
+	a: String,
+	b: String,
+	_season: int,
+	authored: bool = false,
+	opts: Dictionary = {}
+) -> Dictionary:
+	if db == null or a == "" or b == "" or a == b:
+		return {"ok": false, "already_spouses": false, "reason": "bad tie", "code": "invalid_pair"}
+	var pa: Dictionary = db.peek_record("people", a)
+	var pb: Dictionary = db.peek_record("people", b)
+	var pa_alive: bool = pa.is_empty() or bool(pa.get("alive", true))
+	var pb_alive: bool = pb.is_empty() or bool(pb.get("alive", true))
+	if not authored and (not pa_alive or not pb_alive):
+		return {"ok": false, "already_spouses": false, "reason": "partner is deceased", "code": "missing_or_dead"}
+	var age_a: float = float(pa.get("age", DAO_LU_MIN_AGE))
+	var age_b: float = float(pb.get("age", DAO_LU_MIN_AGE))
+	if age_a < DAO_LU_MIN_AGE or age_b < DAO_LU_MIN_AGE:
+		return {
+			"ok": false,
+			"already_spouses": false,
+			"reason": "requires both parties to be at least 18",
+			"code": "underage",
+		}
+	var allow_taboo: bool = bool(opts.get("allow_taboo", false))
+	if not allow_taboo:
+		if (
+			has_pin(db, a, b, "kin")
+			or str(pa.get("parent_id", "")) == b
+			or str(pb.get("parent_id", "")) == a
+			or db.children_of(a).has(b)
+			or db.children_of(b).has(a)
+		):
+			return {"ok": false, "already_spouses": false, "reason": "kin cannot become đạo lữ", "code": "kin"}
+		if (
+			has_pin(db, a, b, "su_do")
+			or str(pa.get("master_id", "")) == b
+			or str(pb.get("master_id", "")) == a
+			or master_of(db, a) == b
+			or master_of(db, b) == a
+		):
+			return {
+				"ok": false,
+				"already_spouses": false,
+				"reason": "master and disciple cannot become đạo lữ",
+				"code": "su_do",
+			}
+	# Existing identical living pair: idempotent success without double-pinning.
+	if has_pin(db, a, b, "dao_lu"):
+		if pa_alive and pb_alive:
+			_sync_married_status(db, a, b)
+		return {"ok": true, "already_spouses": true, "reason": "", "code": ""}
+	# Competing living dao_lu on either side.
+	for who in [a, b]:
+		for r in db.ties_of(who):
+			var o: String = _other(r, who)
+			if (
+				Dictionary(r.get("pin", {})).has("dao_lu")
+				and o != (b if who == a else a)
+				and bool(db.peek_record("people", o).get("alive", false))
+			):
+				return {
+					"ok": false,
+					"already_spouses": false,
+					"reason": "already has a living đạo lữ",
+					"code": "married",
+				}
+	if not authored and not (notable(gd, db, a) or notable(gd, db, b)):
+		return {
+			"ok": false,
+			"already_spouses": false,
+			"reason": "kết nghĩa and đạo lữ need a notable person",
+			"code": "not_notable",
+		}
+	var allow_vow_override: bool = bool(opts.get("allow_vow_override", false))
+	if not allow_vow_override:
+		var blk_a: Dictionary = _dao_lu_vow_or_celibacy_block(db, pa)
+		if not blk_a.is_empty():
+			return {
+				"ok": false,
+				"already_spouses": false,
+				"reason": str(blk_a.reason),
+				"code": str(blk_a.code),
+			}
+		var blk_b: Dictionary = _dao_lu_vow_or_celibacy_block(db, pb)
+		if not blk_b.is_empty():
+			return {
+				"ok": false,
+				"already_spouses": false,
+				"reason": str(blk_b.reason),
+				"code": str(blk_b.code),
+			}
+		var ms_a: String = str(pa.get("marital_status", "")).strip_edges().to_lower()
+		var ms_b: String = str(pb.get("marital_status", "")).strip_edges().to_lower()
+		# Non-authored calls block unpaired raw "married" status; authored worldgen/test hydration
+		# relies on the competing-living-dao_lu check above so pre-tagged spouses succeed cleanly.
+		if not authored and (ms_a == "married" or ms_b == "married"):
+			return {
+				"ok": false,
+				"already_spouses": false,
+				"reason": "already bound to another Dao Companion",
+				"code": "married",
+			}
+	var rec: Dictionary = _record(db, a, b)
+	var updated: Dictionary = rec.duplicate(false)
+	var new_pin: Dictionary = (rec.get("pin", {}) as Dictionary).duplicate(false)
+	new_pin["dao_lu"] = true
+	updated["pin"] = new_pin
+	updated["outside_cap"] = ""
+	_store(db, updated)
+	if pa_alive and pb_alive:
+		_sync_married_status(db, a, b)
+	return {"ok": true, "already_spouses": false, "reason": "", "code": ""}
+
+
+## Alias for [method pin_dao_lu] for explicit atomic marriage commit call sites.
+static func commit_dao_lu(
+	gd: GameData,
+	db: WorldDB,
+	a: String,
+	b: String,
+	season: int,
+	authored: bool = false,
+	opts: Dictionary = {}
+) -> Dictionary:
+	return pin_dao_lu(gd, db, a, b, season, authored, opts)
+
+
 ## Rules 2 and 6: adds pinned kind [param kind] between [param a] and [param b] (for su_do, a is the master). Refuses
-## a second living master or đạo lữ, a companion that is not the player's, and kết nghĩa or đạo lữ between two
-## ordinary people unless [param authored]. A new pinned tie always forms (overflow, rule 7). Returns {ok, reason}.
+## a second living master or đạo lữ, a companion that is not the player's, đạo lữ on kin or su_do pairs (unless
+## [param allow_taboo] is explicitly passed by worldgen/tests), and kết nghĩa or đạo lữ between two ordinary people
+## unless [param authored]. A new pinned tie always forms (overflow, rule 7). Returns {ok, reason}.
 static func add_pinned(
-	gd: GameData, db: WorldDB, a: String, b: String, kind: String, _season: int, authored: bool = false
+	gd: GameData,
+	db: WorldDB,
+	a: String,
+	b: String,
+	kind: String,
+	_season: int,
+	authored: bool = false,
+	allow_taboo: bool = false
 ) -> Dictionary:
 	if a == b or not kind in PINNED:
 		return {"ok": false, "reason": "bad tie"}
+	if kind == "dao_lu":
+		return pin_dao_lu(gd, db, a, b, _season, authored, {"allow_taboo": allow_taboo})
 	var pa: Dictionary = db.peek_record("people", a)
 	var pb: Dictionary = db.peek_record("people", b)
 	if kind == "companion" and not (bool(pa.get("is_player", false)) or bool(pb.get("is_player", false))):
@@ -360,16 +581,6 @@ static func add_pinned(
 		var m: String = master_of(db, b)
 		if m != "" and m != a:
 			return {"ok": false, "reason": "the disciple has a living master"}
-	if kind == "dao_lu":
-		for who in [a, b]:
-			for r in db.ties_of(who):
-				var o: String = _other(r, who)
-				if (
-					Dictionary(r.get("pin", {})).has("dao_lu")
-					and o != (b if who == a else a)
-					and bool(db.peek_record("people", o).get("alive", false))
-				):
-					return {"ok": false, "reason": "already has a living đạo lữ"}
 	var rec: Dictionary = _record(db, a, b)
 	var updated: Dictionary = rec.duplicate(false)
 	var new_pin: Dictionary = (rec.get("pin", {}) as Dictionary).duplicate(false)

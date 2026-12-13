@@ -149,7 +149,6 @@ static func upkeep(gd: GameData, sect: Dictionary) -> float:
 ## Once at world generation: each sect's investment is what its authored levels cost (F1), so the levels are its own.
 static func seed_investment(gd: GameData, db: WorldDB) -> void:
 	var u: float = float(_cfg(gd).u)
-	var def_dials: Dictionary = gd.file("sects_members").get("default_dials", {})
 	for s in db.all("sects"):
 		var inv := {}
 		var sp := {}
@@ -159,8 +158,8 @@ static func seed_investment(gd: GameData, db: WorldDB) -> void:
 			sp[tr] = u * c_val
 		s["invested"] = inv
 		s["spend"] = sp
-		if not s.has("dials"):
-			s["dials"] = def_dials.duplicate()
+		if not s.has("dials") or not (s.get("dials") is Dictionary) or (s.get("dials") as Dictionary).is_empty():
+			s["dials"] = SectMembers.starting_dials_for_sect(gd, s)
 
 
 ## F19: the track a season's investment goes to.

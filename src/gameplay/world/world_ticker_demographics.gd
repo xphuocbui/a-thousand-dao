@@ -3,6 +3,62 @@ extends RefCounted
 ## and tick chronicle logging for [WorldTicker].
 
 const _MarketAuctions = preload("res://src/gameplay/economy/market_auctions.gd")
+const _QCommon = preload("res://src/gameplay/session/query_common.gd")
+const _CastLifeEngine = preload("res://src/gameplay/world/cast_life_engine.gd")
+
+## Fallback procedural mid-life marriage continuity parameters (overridden by `world_generation.json:marriage`).
+const PROC_MARRIAGE_MIN_AGE := 18.0
+const PROC_MARRIAGE_MAX_PER_YEAR := 6
+const PROC_MARRIAGE_TARGET_SHARE := 0.30
+const PROC_MARRIAGE_MAX_AGE_GAP := 45.0
+const PROC_MARRIAGE_MAX_REALM_GAP := 1
+const _MARITAL_BLOCKED := ["married", "vowed", "vowed_widow", "solitary"]
+const _STORY_DL_PROTECTED_KEYS := {
+	"to_cam_loan": true,
+	"ve_tinh_han": true,
+	"tan_tuyet_cam": true,
+	"hua_thanh_dao": true,
+	"tieu_lac_anh": true,
+	"tham_tich_vu": true,
+	"bach_ngung_lo": true,
+	"tham_chieu_anh": true,
+	"do_thanh_tieu": true,
+	"trieu_xich_ha": true,
+	"vuong_kim_tri": true,
+	"ninh_da_dang": true,
+	"to_ngan_tuyet": true,
+	"chu_hoa_linh": true,
+	"diep_hoang_ha": true,
+	"nguyet_thanh_tra": true,
+}
+## Static baseline of all 24 cast actors participating in `cast_life_events.json` `courtship_arcs`
+## (also merged dynamically from `cast_life_events.json` at runtime so future arcs stay protected).
+const _COURTSHIP_ARC_PROTECTED_KEYS := {
+	"bach_ngung_lo": true,
+	"cung_hoang_tinh": true,
+	"diep_suong_ngai": true,
+	"dinh_pha_son": true,
+	"do_tieu_lien": true,
+	"du_nguyet_giam": true,
+	"hang_tinh_sa": true,
+	"ho_dang_son": true,
+	"khuong_truc_kiem": true,
+	"luu_tung_nhai": true,
+	"ly_khe_thu": true,
+	"mac_tam_phong": true,
+	"me_dien_nhi": true,
+	"moc_tinh_hoai": true,
+	"phan_kinh_dao": true,
+	"ta_quy_yen": true,
+	"tham_chieu_anh": true,
+	"thang_vo_ta": true,
+	"thuy_van_trieu": true,
+	"tieu_lac_anh": true,
+	"tong_mac_tinh": true,
+	"trieu_xich_ha": true,
+	"van_thanh_le": true,
+	"van_to_khanh": true,
+}
 
 ## Target wild Spirit Beast population bounds for [method replenish_wild_beasts] (FP-54).
 const WILD_BEAST_TARGET := 48
@@ -202,7 +258,15 @@ func release_npc_beasts(dead_npc: Dictionary) -> void:
 	_db.release_npc_beasts(dead_npc)
 
 
+## Transitions any surviving living `dao_lu` spouse of [param dead] to `"vowed_widow"`
+## (if elderly/aged) or `"widowed_open"` (if young/prime or player), recording `late_spouse`
+## and `late_dao_lu`. Delegates to [method Families.apply_widow_transition].
+static func apply_widow_transition(gd: GameData, db: WorldDB, dead: Dictionary) -> Array:
+	return Families.apply_widow_transition(gd, db, dead)
+
+
 func _bereave(dead: Dictionary, year: int, season: int) -> void:
+	apply_widow_transition(_gd, _db, dead)
 	for pid in TieTick.close_ties(_db, str(dead.id)).all:
 		var p: Dictionary = _db.get_record("people", str(pid))
 		if bool(p.get("alive", false)):
@@ -235,6 +299,13 @@ func _succeed_leader(dead: Dictionary, living_list: Variant = null, inh_idx: Var
 	return Inheritance.settle_sect_leader(_gd, _db, dead, living_list, inh_idx)
 
 
+func _parent_traits_for(parent: Dictionary, co_parent: Dictionary = {}) -> Array:
+	var out: Array = [parent.get("npc_traits", {})]
+	if not co_parent.is_empty():
+		out.append(co_parent.get("npc_traits", {}))
+	return out
+
+
 func _spawn_stub(
 	rng: RandomNumberGenerator,
 	stub: Dictionary,
@@ -260,14 +331,16 @@ func _spawn_stub(
 	if has_sect:
 		opts["master_id"] = master_id
 	var par_rec: Dictionary = stub.parent_rec as Dictionary
+	var co_par: Dictionary = {}
 	if not par_rec.is_empty():
-		opts["parent_traits"] = [par_rec.get("npc_traits", {})]
+		co_par = Families.eligible_co_parent(_gd, _db, par_rec, 16.0)
+		opts["parent_traits"] = _parent_traits_for(par_rec, co_par)
 	var pid: String = _builds.create_person(rng, opts)
 	if has_sect:
 		sect.members.append(pid)
 	var rec: Dictionary = _db.get_record("people", pid)
 	if not par_rec.is_empty():
-		Families.link(_gd, _db, rec, par_rec, Ties.now(_db), false, idx)
+		Families.link_with_spouse(_gd, _db, rec, par_rec, Ties.now(_db), false, idx, str(co_par.get("id", "")))
 	return rec
 
 
@@ -339,6 +412,7 @@ func intake(
 			if not psect.is_empty() and str(psect.get("status", "active")) != "active":
 				psect = {}
 			if not psect.is_empty() and SectAdmission.admits_outer(_gd, psect, lc):
+				var co_par_p: Dictionary = Families.eligible_co_parent(_gd, _db, parent, 16.0)
 				var pid_p: String = (
 					_builds
 					. create_person(
@@ -355,13 +429,15 @@ func intake(
 							"take_linh_can": true,
 							"skip_power": skip_pow,
 							"master_id": SectEconomy.pick_master(_gd, _db, psect, 0, rng, master_cache),
-							"parent_traits": [parent.get("npc_traits", {})],
+							"parent_traits": _parent_traits_for(parent, co_par_p),
 						}
 					)
 				)
 				psect.members.append(pid_p)
 				var rec_p: Dictionary = _db.get_record("people", pid_p)
-				Families.link(_gd, _db, rec_p, parent, Ties.now(_db), false, idx)
+				Families.link_with_spouse(
+					_gd, _db, rec_p, parent, Ties.now(_db), false, idx, str(co_par_p.get("id", ""))
+				)
 				all_born.append(rec_p)
 			else:
 				pool.append(
@@ -751,6 +827,7 @@ func _birth_to_parent(
 	var lc: LinhCan = LinhCan.roll(
 		_gd, rng, LinhCan.province_land(_gd, _db.get_record("places", bp_id) if bp_id != "" else {})
 	)
+	var co_par: Dictionary = Families.eligible_co_parent(_gd, _db, parent, 16.0)
 	var opts := {
 		"realm_index": 0,
 		"stage": 0,
@@ -758,7 +835,7 @@ func _birth_to_parent(
 		"location_id": bp_id,
 		"birthplace": bp_id,
 		"linh_can": lc,
-		"parent_traits": [parent.get("npc_traits", {})]
+		"parent_traits": _parent_traits_for(parent, co_par)
 	}
 	var psect: Dictionary = (
 		_db.get_record("sects", str(parent.get("sect_id", ""))) if str(parent.get("sect_id", "")) != "" else {}
@@ -781,8 +858,248 @@ func _birth_to_parent(
 	if not joined.is_empty():
 		joined.members.append(pid)
 	var rec: Dictionary = _db.get_record("people", pid)
-	Families.link(_gd, _db, rec, parent, Ties.now(_db), false, idx)
+	Families.link_with_spouse(_gd, _db, rec, parent, Ties.now(_db), false, idx, str(co_par.get("id", "")))
 	return rec
+
+
+static func _collect_courtship_arc_keys(gd: GameData) -> Dictionary:
+	var out: Dictionary = _COURTSHIP_ARC_PROTECTED_KEYS.duplicate()
+	if gd == null:
+		return out
+	var cle: Dictionary = gd.file("cast_life_events")
+	for raw_arc in Array(cle.get("courtship_arcs", [])):
+		if not (raw_arc is Dictionary):
+			continue
+		var arc: Dictionary = raw_arc as Dictionary
+		for ak in ["actor_a", "actor_b"]:
+			var ck: String = str(arc.get(ak, "")).strip_edges()
+			if ck != "":
+				out[ck] = true
+	return out
+
+
+static func _is_story_dl_protected(p: Dictionary, extra_protected: Dictionary = {}) -> bool:
+	var ck: String = str(p.get("cast_key", "")).strip_edges()
+	if ck != "" and (
+		_STORY_DL_PROTECTED_KEYS.has(ck)
+		or _COURTSHIP_ARC_PROTECTED_KEYS.has(ck)
+		or extra_protected.has(ck)
+	):
+		return true
+	var sid_tag: String = str(p.get("story_id", "")).strip_edges()
+	return sid_tag.begins_with("story_dl_")
+
+
+## Lightweight annual (Spring) procedural mid-life NPC-to-NPC marriage pass (Wave 1 / Phase C1).
+## Pairs existing eligible single NPCs (same place & sect, opposite sex, `age >= 24`, non-kin,
+## non-`su_do`, non-`celibate_strict`, non-elderly visage, non-player, non-`story_dl_` protected,
+## not courted by player) into `dao_lu` unions (`marital_status = "married"`) with a concise
+## 1-line chronicle — 0 extra NPCs spawned and 0 draws from caller RNG.
+func tick_procedural_marriages(
+	year: int, season: int, seed_str: String = "", news: Variant = null, max_pairs_override: int = -1
+) -> Array:
+	var logged: Array = []
+	if _db == null or _gd == null or not Ties.enabled(_gd):
+		return logged
+	if max_pairs_override < 0 and season != 0:
+		return logged
+	if _db.has_dirty_ages():
+		_db.flush_all_ages()
+	var abs_season: int = MapChange.abs_season(year, season, _gd)
+	var eff_player_id: String = tick_player_id if tick_player_id != "" else _db.player_id()
+
+	var m_cfg: Dictionary = Families.marriage_cfg(_gd)
+	var min_age: float = float(m_cfg.get("proc_min_age", PROC_MARRIAGE_MIN_AGE))
+	var target_share: float = float(m_cfg.get("proc_target_married_share", PROC_MARRIAGE_TARGET_SHARE))
+	var max_per_year: int = maxi(1, int(m_cfg.get("proc_max_couples_per_year", PROC_MARRIAGE_MAX_PER_YEAR)))
+	var max_age_gap: float = float(m_cfg.get("proc_max_age_gap", PROC_MARRIAGE_MAX_AGE_GAP))
+	var max_realm_gap: int = maxi(0, int(m_cfg.get("proc_max_realm_gap", PROC_MARRIAGE_MAX_REALM_GAP)))
+
+	var protected_courtship: Dictionary = _collect_courtship_arc_keys(_gd)
+	var sect_policy := {}
+	for raw_s in _db.all("sects"):
+		if raw_s is Dictionary:
+			var s: Dictionary = raw_s as Dictionary
+			sect_policy[str(s.get("id", ""))] = str(s.get("marriage_policy", "open")).strip_edges().to_lower()
+
+	var buckets := {}
+	var adult_pool_total: int = 0
+	var adult_married_total: int = 0
+
+	for raw_p in _db.living_raw():
+		if not (raw_p is Dictionary):
+			continue
+		var p: Dictionary = raw_p as Dictionary
+		if not bool(p.get("alive", false)) or bool(p.get("is_beast", false)) or bool(p.get("is_player", false)):
+			continue
+		var pid: String = str(p.get("id", ""))
+		if pid == "" or pid == eff_player_id:
+			continue
+		if float(p.get("age", 0.0)) < min_age:
+			continue
+		var sid: String = str(p.get("sect_id", ""))
+		if sid != "" and str(sect_policy.get(sid, "open")) == "celibate_strict":
+			continue
+		var vab: String = str(p.get("visual_age_band", "")).strip_edges().to_lower()
+		if vab == "elderly" or _QCommon.is_elderly_visage(_gd, p):
+			continue
+		adult_pool_total += 1
+		var ms: String = str(p.get("marital_status", "")).strip_edges().to_lower()
+		var sp_now: String = Ties.dao_lu_of(_db, pid)
+		if ms == "married" and sp_now == "":
+			# Stale married flag with no living dao_lu spouse: recover cleanly to widowed_open.
+			ms = "widowed_open"
+			p["marital_status"] = ms
+		var has_spouse: bool = sp_now != ""
+		if has_spouse:
+			adult_married_total += 1
+			continue
+		if ms in _MARITAL_BLOCKED:
+			continue
+		if _is_story_dl_protected(p, protected_courtship):
+			continue
+		var rk: String = str(p.get("sect_rank", "")).strip_edges().to_lower()
+		if rk in ["thai_thuong", "retired_head"]:
+			continue
+		if _CastLifeEngine.is_player_courting(_db, _gd, pid, eff_player_id, [], abs_season):
+			continue
+		var g: String = str(p.get("gender", "")).strip_edges().to_lower()
+		if g != "male" and g != "female":
+			continue
+		var loc_id: String = str(p.get("location_id", ""))
+		if loc_id == "":
+			continue
+		var bkey: String = "%s|%s" % [sid, loc_id]
+		if not buckets.has(bkey):
+			buckets[bkey] = {"male": [], "female": []}
+		(buckets[bkey][g] as Array).append(p)
+
+	if buckets.is_empty():
+		return logged
+
+	var cap_pairs: int = max_pairs_override
+	if cap_pairs < 0:
+		var cur_share: float = float(adult_married_total) / maxf(float(adult_pool_total), 1.0)
+		if cur_share < target_share:
+			var deficit_pairs: int = maxi(
+				1,
+				int(ceil((target_share - cur_share) * float(adult_pool_total) * 0.5))
+			)
+			cap_pairs = mini(max_per_year, deficit_pairs)
+		else:
+			cap_pairs = 2 if adult_pool_total >= 40 else 1
+	if cap_pairs <= 0:
+		return logged
+
+	var bkeys: Array = buckets.keys()
+	bkeys.sort()
+	var candidate_pairs: Array = []
+	for bk in bkeys:
+		var grp: Dictionary = buckets[bk] as Dictionary
+		var males: Array = grp.male as Array
+		var females: Array = grp.female as Array
+		if males.is_empty() or females.is_empty():
+			continue
+		males.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return str(a.get("id", "")) < str(b.get("id", "")))
+		females.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return str(a.get("id", "")) < str(b.get("id", "")))
+		var used_f := {}
+		for m_v in males:
+			var m: Dictionary = m_v as Dictionary
+			var mid: String = str(m.id)
+			var m_age: float = float(m.get("age", 24.0))
+			var m_rl: int = int(m.get("realm_index", 0))
+			for fi in females.size():
+				if used_f.has(fi):
+					continue
+				var f: Dictionary = females[fi] as Dictionary
+				var fid: String = str(f.id)
+				var f_age: float = float(f.get("age", 24.0))
+				var f_rl: int = int(f.get("realm_index", 0))
+				var min_rl: int = mini(m_rl, f_rl)
+				var eff_max_age_gap: float = (
+					max_age_gap if (min_rl <= 1 or minf(m_age, f_age) < 60.0) else max_age_gap * float(min_rl)
+				)
+				if absi(m_rl - f_rl) > max_realm_gap or absf(m_age - f_age) > eff_max_age_gap:
+					continue
+				if (
+					InteractionRules.shares_kin_relation(_db, mid, m, fid, f)
+					or InteractionRules.shares_su_do_relation(_db, mid, m, fid, f)
+					or Families.shares_surname(_gd, m, f)
+				):
+					continue
+				used_f[fi] = true
+				candidate_pairs.append([m, f])
+				break
+
+	if candidate_pairs.is_empty():
+		return logged
+
+	var s_key: String = seed_str
+	if s_key == "" and _db.has_record("world", "w_meta"):
+		s_key = str(_db.get_record("world", "w_meta").get("seed", ""))
+	var mrng: RandomNumberGenerator = RngUtils.keyed_rng("proc_marriage:%s:%d:%d" % [s_key, year, season])
+	var shuffled: Array = RngUtils.shuffled(mrng, candidate_pairs)
+	var formed: int = 0
+	for pair_v in shuffled:
+		if formed >= cap_pairs:
+			break
+		var pair: Array = pair_v as Array
+		var a: Dictionary = pair[0] as Dictionary
+		var b: Dictionary = pair[1] as Dictionary
+		var aid: String = str(a.id)
+		var bid: String = str(b.id)
+		var res: Dictionary = Ties.add_pinned(_gd, _db, aid, bid, "dao_lu", abs_season, true)
+		if not bool(res.get("ok", false)):
+			continue
+		_db.sync_purse(aid)
+		_db.sync_purse(bid)
+		a["marital_status"] = "married"
+		b["marital_status"] = "married"
+		_db.put("people", a)
+		_db.put("people", b)
+		formed += 1
+		var a_name: String = str(a.get("name", aid))
+		var b_name: String = str(b.get("name", bid))
+		var loc_id: String = str(a.get("location_id", ""))
+		var loc_rec: Dictionary = _db.get_record("places", loc_id) if loc_id != "" else {}
+		var pl_name: String = str(loc_rec.get("name", loc_id)) if not loc_rec.is_empty() else "Cửu Châu"
+		var is_news: bool = (
+			tick_met_set.has(aid)
+			or tick_met_set.has(bid)
+			or int(a.get("realm_index", 0)) >= 2
+			or int(b.get("realm_index", 0)) >= 2
+			or str(a.get("cast_key", "")) != ""
+			or str(b.get("cast_key", "")) != ""
+		)
+		var tparams := {
+			"year": year,
+			"season": season,
+			"a": a_name,
+			"a_id": aid,
+			"b": b_name,
+			"b_id": bid,
+			"place": pl_name,
+			"place_id": loc_id,
+		}
+		var eid: String = _db.log_event(
+			year,
+			season,
+			"tick_npc_marriage",
+			"%s và %s kết thành đạo lữ tại %s." % [a_name, b_name, pl_name],
+			[aid, bid],
+			[loc_id] if loc_id != "" else [],
+			[],
+			{
+				"news": is_news,
+				"newsworthy": is_news,
+				"text_key": "history.tick_npc_marriage",
+				"text_params": tparams,
+			}
+		)
+		logged.append(eid)
+		if is_news and news is Array:
+			(news as Array).append(eid)
+	return logged
 
 
 ## Demographics helper `settled_places` for [WorldTicker].

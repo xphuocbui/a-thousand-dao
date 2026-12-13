@@ -17,6 +17,7 @@ var _npc_tpl_arr_size: int = -1
 var _npc_hook_arr_ref: Variant = null
 var _npc_hook_arr_size: int = -1
 var _template_by_id: Dictionary = {}
+var _template_domain_by_id: Dictionary = {}
 var _template_by_id_built: bool = false
 var _tpl_id_t_ref: Variant = null
 var _tpl_id_t_size: int = -1
@@ -500,12 +501,19 @@ func _ensure_template_by_id() -> void:
 	):
 		return
 	_template_by_id = {}
-	for src_arr in [t_arr, h_arr, s_arr]:
-		for t in src_arr:
+	_template_domain_by_id = {}
+	for pair in [
+		["events_templates", t_arr],
+		["events_hooks", h_arr],
+		["events_stories", s_arr],
+	]:
+		var dom: String = str(pair[0])
+		for t in pair[1] as Array:
 			if t is Dictionary:
 				var tid: String = str((t as Dictionary).get("id", ""))
 				if tid != "" and not _template_by_id.has(tid):
 					_template_by_id[tid] = t
+					_template_domain_by_id[tid] = dom
 	_tpl_id_t_ref = t_arr
 	_tpl_id_t_size = t_arr.size()
 	_tpl_id_h_ref = h_arr
@@ -522,6 +530,15 @@ func get_template(template_id: String) -> Dictionary:
 	_ensure_template_by_id()
 	var hit: Variant = _template_by_id.get(template_id)
 	return hit as Dictionary if hit is Dictionary else {}
+
+
+## Returns the Tier-2 L10n overlay domain name ([code]"events_templates"[/code], [code]"events_hooks"[/code],
+## or [code]"events_stories"[/code]) owning [param template_id], or [code]""[/code] when unknown.
+func get_template_domain(template_id: String) -> String:
+	if template_id == "":
+		return ""
+	_ensure_template_by_id()
+	return str(_template_domain_by_id.get(template_id, ""))
 
 
 ## Returns the hook registry config entry for [param hook_id] from [code]events_hooks.json[/code], or {}.
@@ -901,6 +918,7 @@ func env_from_ctx(
 					k
 					in [
 						"at_bottleneck",
+						"age",
 						"tam_ma",
 						"linh_thach",
 						"realm_index",
@@ -1006,6 +1024,102 @@ func eligible(ctx: Dictionary) -> Array:
 	return pool.filter(func(t): return is_template_eligible(t, ctx, env, ptype, pkind))
 
 
+## True when a single choice dictionary [param ch] contains a Dao Companion oath effect
+## ([code]pin_dao_lu[/code], [code]add_dao_lu[/code], or [code]tie_add[/code] with [code]kind == "dao_lu"[/code]).
+static func choice_offers_dao_lu(ch: Dictionary) -> bool:
+	if ch.is_empty():
+		return false
+	for fx_v in Array(ch.get("always", [])):
+		if _effect_offers_dao_lu(fx_v):
+			return true
+	for blk in ["success", "failure"]:
+		var b_v: Variant = ch.get(blk, null)
+		if b_v is Dictionary:
+			for fx_v in Array((b_v as Dictionary).get("effects", [])):
+				if _effect_offers_dao_lu(fx_v):
+					return true
+	return false
+
+
+static func _effect_offers_dao_lu(fx_v: Variant) -> bool:
+	if not (fx_v is Dictionary):
+		return false
+	var fx: Dictionary = fx_v as Dictionary
+	var ftype: String = str(fx.get("type", "")).strip_edges()
+	if ftype == "pin_dao_lu" or ftype == "add_dao_lu":
+		return true
+	if ftype == "tie_add" and str(fx.get("kind", "")).strip_edges() == "dao_lu":
+		return true
+	return false
+
+
+## True when template or normalized event [param t] proposes a Dao Companion oath
+## (via [code]requires_dao_lu_eligible[/code], a [code]"dao_lu"[/code] tag, or any choice carrying a Dao Companion oath effect).
+static func template_offers_dao_lu(t: Dictionary) -> bool:
+	if t.is_empty():
+		return false
+	if bool(t.get("requires_dao_lu_eligible", false)):
+		return true
+	for tag_field in ["tags", "ground_tags"]:
+		var tv: Variant = t.get(tag_field, null)
+		if tv is Array and (tv as Array).has("dao_lu"):
+			return true
+	for ch_v in Array(t.get("choices", [])):
+		if ch_v is Dictionary and choice_offers_dao_lu(ch_v as Dictionary):
+			return true
+	return false
+
+
+## Evaluates whether [param actor] and [param target_rec] are eligible for a Dao Companion oath
+## template [param t] via [method InteractionRules.is_romance_eligible].
+## Generic hooks/pulses/follow-ups (and any template with [code]requires_dao_lu_eligible: true[/code])
+## require full eligibility (both structural blocks AND attainable gates: close attitude, realm parity,
+## sect-restricted attitude). Authored adult-only story stages ([code]kind == "story"[/code] or explicit
+## [code]dao_lu_skip_attainable: true[/code]) may skip attainable gates, but NEVER bypass structural
+## 18+/kin/su_do/monogamy/vow/elderly/closed-rank checks.
+func is_dao_lu_eligible_for_template(t: Dictionary, actor: Variant, target_rec: Dictionary) -> bool:
+	if target_rec.is_empty() or not bool(target_rec.get("alive", false)):
+		return false
+	var elig: Dictionary = InteractionRules.is_romance_eligible(_gd, _db, actor, target_rec, "dao_lu")
+	var authored_story_exception: bool = (
+		(str(t.get("kind", "")) == "story" or bool(t.get("dao_lu_skip_attainable", false)))
+		and not bool(t.get("requires_dao_lu_eligible", false))
+	)
+	if authored_story_exception:
+		if not bool(elig.get("structural_block", false)):
+			return true
+		# Idempotent case for an authored story finale whose partners already took the oath with each other.
+		if bool(elig.get("are_spouses", false)):
+			var scodes: Array = Array(elig.get("structural_codes", []))
+			if scodes.size() == 1 and str(scodes[0]) == "married":
+				return true
+		return false
+	return bool(elig.get("eligible", false))
+
+
+func _actor_passes_dao_lu_preflight(t: Dictionary, actor: Variant) -> bool:
+	var dummy_target := {
+		"id": "__dao_lu_preflight__",
+		"alive": true,
+		"age": InteractionRules.ROMANCE_MIN_AGE,
+		"realm_index": 0,
+		"marital_status": "single",
+		"romance_open": true,
+		"attitude": 100,
+	}
+	var elig: Dictionary = InteractionRules.is_romance_eligible(_gd, _db, actor, dummy_target, "dao_lu")
+	var scodes: Array = Array(elig.get("structural_codes", []))
+	if scodes.has("underage") or scodes.has("celibate_strict") or scodes.has("celibate_elders"):
+		return false
+	var authored_story_exception: bool = (
+		(str(t.get("kind", "")) == "story" or bool(t.get("dao_lu_skip_attainable", false)))
+		and not bool(t.get("requires_dao_lu_eligible", false))
+	)
+	if not authored_story_exception and scodes.has("married"):
+		return false
+	return true
+
+
 ## Checks whether one template record [param t] passes place, legacy requirement, condition AST,
 func is_template_eligible(
 	t: Dictionary, ctx: Dictionary, env: Dictionary, ptype: String = "", pkind: String = ""
@@ -1063,6 +1177,23 @@ func eligible_weight(t: Dictionary, ctx: Dictionary, env: Dictionary, ptype: Str
 			return 0.0
 		if not _has_living_past_tie(ctx):
 			return 0.0
+	if template_offers_dao_lu(t):
+		var root_dl: Dictionary = Dictionary(env.get("root", ctx.get("player", {})))
+		var other_dl: Dictionary = Dictionary(env.get("other", {}))
+		if other_dl.is_empty():
+			var npc_spec_dl: Dictionary = _npc_spec_of(t)
+			var npc_mode_dl: String = str(npc_spec_dl.get("mode", ""))
+			if npc_mode_dl == "bound":
+				return 0.0
+			if npc_mode_dl == "cast_key":
+				var ck_dl: String = str(npc_spec_dl.get("key", npc_spec_dl.get("cast_key", "")))
+				if ck_dl != "":
+					other_dl = _lookup_cast_person(ck_dl)
+		if not other_dl.is_empty():
+			if not is_dao_lu_eligible_for_template(t, root_dl, other_dl):
+				return 0.0
+		elif not _actor_passes_dao_lu_preflight(t, root_dl):
+			return 0.0
 	if t.has("conditions") and t.conditions is Dictionary and not (t.conditions as Dictionary).is_empty():
 		if not _EventConditions.evaluate(t.conditions as Dictionary, env, _gd, _db):
 			return 0.0
@@ -1101,6 +1232,8 @@ func eligible_on_talk(ctx: Dictionary, npc: Dictionary) -> Array:
 			if bool(t.get("requires_sect", false)) and str(ctx.sect.id) == "":
 				return false
 			if int(t.get("requires_realm_min", 0)) > int(ctx.player.get("realm_index", 0)):
+				return false
+			if template_offers_dao_lu(t) and not is_dao_lu_eligible_for_template(t, ctx.get("player", {}), npc):
 				return false
 			return true
 	)
@@ -1190,7 +1323,12 @@ func bind_other_scope(t: Dictionary, ctx: Dictionary, rng: RandomNumberGenerator
 					var cast_gender: String = str(cast_rec.get("gender", ""))
 					if cast_gender != "" and str(spec.get("gender", "")) == "":
 						spec["gender"] = cast_gender
-	return _bind_npc(spec, ctx, rng, bound_npc_id)
+	var bound_id: String = _bind_npc(spec, ctx, rng, bound_npc_id)
+	if bound_id != "" and bound_id != "!" and template_offers_dao_lu(t) and _db != null:
+		var cand_rec: Dictionary = _db.peek_record("people", bound_id)
+		if not is_dao_lu_eligible_for_template(t, ctx.get("player", {}), cand_rec):
+			return "!"
+	return bound_id
 
 
 func _lookup_cast_person(ck: String) -> Dictionary:
@@ -1350,7 +1488,14 @@ func fill_template(
 		if not npc.is_empty():
 			env["npc"] = npc
 	var root_id: String = str(Dictionary(ctx.get("player", {})).get("id", ""))
+	if not npc_mode and template_offers_dao_lu(t):
+		var actor_dl: Dictionary = Dictionary(env.get("root", ctx.get("player", {})))
+		if not is_dao_lu_eligible_for_template(t, actor_dl, npc):
+			return {}
 	var abs_s: int = int(env.get("now_season", 0))
+	var title_var_idx: int = -1
+	var text_var_idx: int = -1
+	var log_var_idx: int = -1
 	if npc_mode:
 		var raw_title_v: Variant = t.get("title", "")
 		var raw_log_v: Variant = t.get("log", "")
@@ -1394,9 +1539,15 @@ func fill_template(
 			body = "_"
 	else:
 		subs = _build_subs(ctx, npc, npc_id, story_rec, extra_subs, true, true)
-		title = _EventConditions.render_text(t.get("title", ""), subs, "ev_text:%s:%s:%d:title" % [tid, root_id, abs_s])
-		body = _EventConditions.render_text(t.get("text", ""), subs, "ev_text:%s:%s:%d:text" % [tid, root_id, abs_s])
-		log_line = _EventConditions.render_text(t.get("log", ""), subs, "ev_text:%s:%s:%d:log" % [tid, root_id, abs_s])
+		var title_seed: String = "ev_text:%s:%s:%d:title" % [tid, root_id, abs_s]
+		var text_seed: String = "ev_text:%s:%s:%d:text" % [tid, root_id, abs_s]
+		var log_seed: String = "ev_text:%s:%s:%d:log" % [tid, root_id, abs_s]
+		title_var_idx = _pick_variant_index(t.get("title", ""), title_seed)
+		text_var_idx = _pick_variant_index(t.get("text", ""), text_seed)
+		log_var_idx = _pick_variant_index(t.get("log", ""), log_seed)
+		title = _EventConditions.render_text(t.get("title", ""), subs, title_seed)
+		body = _EventConditions.render_text(t.get("text", ""), subs, text_seed)
+		log_line = _EventConditions.render_text(t.get("log", ""), subs, log_seed)
 	var raw_choices: Array = []
 	var ch_list: Array = Array(t.get("choices", []))
 	for ci in ch_list.size():
@@ -1441,6 +1592,7 @@ func fill_template(
 			}
 		else:
 			ch_out = {
+				"orig_idx": ci,
 				"label":
 				_EventConditions.render_text(
 					c.get("label", ""), subs, "ev_text:%s:%s:%d:ch%d_lbl" % [tid, root_id, abs_s, ci]
@@ -1499,9 +1651,18 @@ func fill_template(
 		raw_choices.append(ch_out)
 	if raw_choices.size() < _min_choices_cached:
 		return {}
+	var src_dom: String = get_template_domain(tid)
+	if src_dom == "":
+		if str(story_rec.get("story_id", t.get("story_id", ""))) != "":
+			src_dom = "events_stories"
+		elif str(t.get("hook", "")) != "":
+			src_dom = "events_hooks"
+		elif tid != "":
+			src_dom = "events_templates"
 	var raw := {
 		"source": "template:%s" % tid,
 		"template_id": tid,
+		"source_domain": src_dom,
 		"kind": str(t.get("kind", "hook" if str(t.get("hook", "")) != "" else "pulse")),
 		"hook": str(t.get("hook", "")),
 		"story_id": str(story_rec.get("story_id", t.get("story_id", ""))),
@@ -1530,6 +1691,14 @@ func fill_template(
 		"sect_id": str(Dictionary(ctx.get("sect", {})).get("id", "")),
 		"choices": raw_choices,
 	}
+	if not npc_mode:
+		raw["subs"] = subs.duplicate(true)
+		if title_var_idx >= 0:
+			raw["title_variant_idx"] = title_var_idx
+		if text_var_idx >= 0:
+			raw["text_variant_idx"] = text_var_idx
+		if log_var_idx >= 0:
+			raw["log_variant_idx"] = log_var_idx
 	return raw
 
 
@@ -1699,6 +1868,15 @@ func _get_npc_fill_meta(t: Dictionary, tid: String) -> Dictionary:
 	if tid != "":
 		_npc_fill_meta_cache[tid] = fm
 	return fm
+
+
+static func _pick_variant_index(raw_text: Variant, seed_key: String) -> int:
+	if raw_text is Array:
+		var arr: Array = raw_text as Array
+		if arr.is_empty():
+			return -1
+		return RngUtils.keyed_index(seed_key, arr.size()) if seed_key != "" else 0
+	return -1
 
 
 static func _pick_raw_text(raw_text: Variant, seed_key: String) -> String:

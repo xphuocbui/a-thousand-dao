@@ -97,16 +97,41 @@
           ]
         },
         {
-          "label": "Bỏ đi",
+          "label": "Mời lão giả chén trà rồi hỏi phép nhận linh khí thảo mộc",
           "check": {
             "type": "none"
           },
           "success": {
-            "text": "Ngươi lắc đầu bước qua.",
-            "effects": []
+            "text": "Ngươi không mua gốc thảo cũ mà đãi một ấm trà nóng; cảm mến lễ nghĩa, {npc} chia sẻ bí quyết cảm ứng linh khí sơn lâm giúp mạch tu hành thêm thông suốt.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.04,
+                  0.07
+                ]
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 10
+              }
+            ]
           },
           "tags": [
-            "cautious"
+            "cautious",
+            "social",
+            "pragmatic"
+          ],
+          "always": [
+            {
+              "type": "linh_thach",
+              "budget_frac": [
+                -0.08,
+                -0.04
+              ],
+              "source": "commons"
+            }
           ]
         }
       ],
@@ -431,17 +456,38 @@
           ]
         },
         {
-          "label": "Ghi nhớ vị trí rồi rời đi",
+          "label": "Đứng ngoài giải cấu trúc mạch cấm chế rồi rút lui (Ngộ tính)",
           "check": {
-            "type": "none"
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 48
           },
           "success": {
-            "text": "Ngươi khắc dấu vị trí vào ngọc giản, để dành sau này.",
-            "effects": []
+            "text": "Ngươi đứng ngoài cửa động đọc rõ kết cấu cổ trận trước khi rút lui; không chạm bẫy mà vẫn thu được một đoạn tâm đắc trận pháp giúp tu vi tinh tiến.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.08,
+                  0.12
+                ]
+              }
+            ]
           },
           "tags": [
+            "diligent",
             "cautious"
-          ]
+          ],
+          "always": [],
+          "failure": {
+            "text": "Một nét cấm chế ẩn bỗng lóe phản phệ khi thần thức ngươi vừa chạm tới, khiến khí huyết chấn động buộc ngươi phải lùi gấp.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 8
+              }
+            ]
+          }
         }
       ],
       "kind": "pulse",
@@ -1182,17 +1228,30 @@
           ]
         },
         {
-          "label": "Ghi nhớ nơi này rồi rời đi",
+          "label": "Đứng cuối gió hít lấy hương linh quả rồi lặng lẽ rút lui",
           "check": {
             "type": "none"
           },
           "always": [],
           "success": {
-            "text": "Ngươi lặng lẽ rời đi; có lẽ duyên chưa tới.",
-            "effects": []
+            "text": "Không muốn kinh động {npc}, ngươi nán lại cuối gió hít một hơi linh hương rồi rút khỏi rừng; tu vi khẽ tăng nhưng nỗi tiếc nuối bảo quả chưa hái vẫn vương nhẹ trong lòng.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.05,
+                  0.09
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": 3
+              }
+            ]
           },
           "tags": [
-            "cautious"
+            "cautious",
+            "diligent"
           ]
         }
       ],
@@ -2741,17 +2800,30 @@
           }
         },
         {
-          "label": "Lặng lẽ thu tâm, để đạo vận tự tan vào gió núi",
+          "label": "Ép trọn đạo vận nhập kinh mạch thay vì mở lối Ngộ Đạo",
           "tags": [
-            "cautious"
+            "pragmatic",
+            "diligent"
           ],
           "check": {
             "type": "none"
           },
           "always": [],
           "success": {
-            "text": "Ngươi khép mắt hít sâu, giữ nguyên bản tâm rồi tiếp tục bước đường phía trước.",
-            "effects": []
+            "text": "Ngươi không vội khai mở Đại Đạo mà dồn thẳng nhịp cộng hưởng trời đất vào kinh mạch; áp lực làm khí huyết chấn động nhẹ nhưng đổi lại lớp tu vi cô đặc.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.07,
+                  0.12
+                ]
+              },
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 10
+              }
+            ]
           }
         }
       ]
@@ -3728,21 +3800,29 @@
           }
         },
         {
-          "label": "Chắp tay cúi chào tiền nhân rồi bước tiếp",
+          "label": "Gõ thử một tiếng khánh nghe dư âm rồi mới cất bước",
           "tags": [
-            "humble",
-            "devout"
+            "cautious",
+            "diligent",
+            "humble"
           ],
           "check": {
             "type": "none"
           },
           "always": [],
           "success": {
-            "text": "Tiếng khánh tắt dần sau lưng, để lại một khoảng bình yên hiếm có.",
+            "text": "Tiếng ngân đáp lại làm khí huyết rung nhịp mang về chút tiến triển tu vi, song việc phá tan vẻ tĩnh mịch cổ viện cũng để lại một gợn băn khoăn nhỏ.",
             "effects": [
               {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.05,
+                  0.09
+                ]
+              },
+              {
                 "type": "tam_ma",
-                "amount": -3
+                "amount": 2
               }
             ]
           }
@@ -4232,17 +4312,40 @@
           }
         },
         {
-          "label": "Chủ động tản khí ra ngoài, đợi Đạo Nguyên tự bình lặng",
+          "label": "Xả gấp dòng nghịch lưu qua lòng bàn tay bảo toàn lõi (Đạo tâm)",
           "tags": [
-            "cautious"
+            "cautious",
+            "pragmatic"
           ],
           "check": {
-            "type": "none"
+            "type": "stat",
+            "stat": "dao_tam",
+            "difficulty": 52
           },
           "always": [],
           "success": {
-            "text": "Ngươi thà hao một chút chân khí còn hơn để nghịch lưu làm rạn Đạo Nguyên.",
+            "text": "Tâm thần bất động giúp ngươi dẫn cả hai luồng nghịch lưu thoát gọn qua lòng bàn tay thành hai làn sương trắng, để Đạo Nguyên lắng trong và tiến thêm một bước.",
             "effects": [
+              {
+                "type": "tam_ma",
+                "amount": -6
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.04,
+                  0.07
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Lực phản xung làm hai bàn tay tê rát và kinh mạch đau nhói, dẫu vậy Đạo Nguyên cuối cùng vẫn kịp lắng lại an toàn.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 10
+              },
               {
                 "type": "tam_ma",
                 "amount": -2
@@ -4344,21 +4447,28 @@
           }
         },
         {
-          "label": "Chắp tay bái tạ rồi giữ nguyên thạch thất như cũ",
+          "label": "Ngồi trên đá lạnh cạnh bồ đoàn điều tức một nhịp rồi đi",
           "tags": [
-            "humble",
-            "devout"
+            "diligent",
+            "cautious"
           ],
           "check": {
             "type": "none"
           },
           "always": [],
           "success": {
-            "text": "Ngươi nhẹ chân bước ra ngoài, lòng thấy thanh thản trước dấu tích của người đi trước.",
+            "text": "Không chạm vào tấm cỏ dễ nát, ngươi ngồi trên phiến đá lạnh mượn chút dư ấm quanh phòng—đầu gối hơi nhiễm hàn nhưng thu được một nhịp tu vi êm dịu.",
             "effects": [
               {
-                "type": "tam_ma",
-                "amount": -4
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.05,
+                  0.08
+                ]
+              },
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 6
               }
             ]
           }
@@ -4443,8 +4553,9 @@
           }
         },
         {
-          "label": "Đứng xa quan sát rồi lặng lẽ rời khỏi khu rừng cháy",
+          "label": "Nạy khối linh thạch khoáng dính rễ cháy rồi rời rừng sét",
           "tags": [
+            "pragmatic",
             "cautious"
           ],
           "check": {
@@ -4452,11 +4563,23 @@
           },
           "always": [],
           "success": {
-            "text": "Lôi khí không dễ đùa; ngươi ghi nhớ vị trí thân cây rồi tiếp tục lên đường.",
+            "text": "Tia điện vụn giật tê bàn tay khi ngươi bẩy khối linh thạch khoáng quanh gốc cây cháy—hao chút khí huyết nhưng luồng điện mỏng cũng kích nhẹ tu vi trước khi ngươi rời đi.",
             "effects": [
               {
-                "type": "tam_ma",
-                "amount": -2
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.05,
+                  0.08
+                ]
+              },
+              {
+                "type": "material",
+                "material": "linh_thach_khoang",
+                "rarity_max": 2
+              },
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 7
               }
             ]
           }
@@ -4659,20 +4782,35 @@
           }
         },
         {
-          "label": "Khép khí tức, nhanh chóng rời xa khu địa mạch bất ổn",
+          "label": "Đứng vững chịu một đợt rung địa mạch rồi mới rời đi (Căn cốt)",
           "tags": [
+            "diligent",
             "cautious"
           ],
           "check": {
-            "type": "none"
+            "type": "stat",
+            "stat": "can_cot",
+            "difficulty": 52
           },
           "always": [],
           "success": {
-            "text": "Chỗ đất gãy không nên ở lâu; ngươi rời đi gọn gàng trước khi đợt rung tiếp theo dội lên.",
+            "text": "Gân cốt ngươi đứng vững đón trọn đợt rung trầm sâu dưới lòng đất, mượn dư chấn điều thuận chân khí khiến tu vi thêm vững chắc.",
             "effects": [
               {
-                "type": "tam_ma",
-                "amount": -2
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.07,
+                  0.11
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Đợt địa chấn dội mạnh hơn dự liệu làm ngực ngươi chấn tức, phải lùi khỏi khe nứt trong cơn đau âm ỉ.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 9
               }
             ]
           }
@@ -4902,21 +5040,38 @@
           }
         },
         {
-          "label": "Chắp tay cáo lỗi rồi rút khỏi ngưỡng cửa",
+          "label": "Đặt lễ dầu đèn ngoài ngưỡng rồi hỏi {npc} lệ cổ điện",
           "tags": [
-            "humble",
+            "pragmatic",
             "cautious"
           ],
           "check": {
             "type": "none"
           },
-          "always": [],
+          "always": [
+            {
+              "type": "linh_thach",
+              "budget_frac": [
+                -0.07,
+                -0.04
+              ],
+              "source": "commons"
+            }
+          ],
           "success": {
-            "text": "{npc} thu kiếm về vỏ, ánh đèn xanh trên bệ đá lại chìm vào bóng tối.",
+            "text": "Thấy ngươi giữ lễ dâng lễ vật nhỏ, {npc} hạ mũi kiếm một tấc và chia sẻ đôi lời về nhịp kiếm khí cổ điện trước khi ngươi cáo từ.",
             "effects": [
               {
-                "type": "tam_ma",
-                "amount": -2
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 10
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.04,
+                  0.07
+                ]
               }
             ]
           }
@@ -5024,21 +5179,44 @@
           }
         },
         {
-          "label": "Không xen vào chuyện người khác, lặng lẽ vòng qua",
+          "label": "Ẩn khí quan sát phép hút khí của {npc} rồi rút (Thần hồn)",
           "tags": [
-            "cautious",
-            "pragmatic"
+            "pragmatic",
+            "deceitful"
           ],
           "check": {
-            "type": "none"
+            "type": "stat",
+            "stat": "than_hon",
+            "difficulty": 52,
+            "evade": true
           },
           "always": [],
           "success": {
-            "text": "Ngươi thu liễm khí tức đi vòng đường đất phía sau, tránh chuốc oán với ma tu không rõ lai lịch.",
+            "text": "Ẩn mình sau bụi gai không lộ chút khí tức, ngươi nhìn thấu cách {npc} đảo ngược linh khí từ tượng đá trước khi rút lui—thu thêm kiến giải thực chiến dù lòng vẫn hơi gợn.",
             "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.06,
+                  0.1
+                ]
+              },
               {
                 "type": "tam_ma",
                 "amount": 2
+              }
+            ]
+          },
+          "failure": {
+            "text": "{npc} bất chợt nhận ra ánh nhìn từ bụi cây và vung một đạo huyết khí sượt qua cánh tay ngươi lúc rút chạy.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": 5
+              },
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 7
               }
             ]
           }
@@ -5150,21 +5328,42 @@
           }
         },
         {
-          "label": "Không chấp lời khiêu khích, đi vòng lối phụ",
+          "label": "Liếc lạnh bước qua lối phụ, mặc {npc} giữa thềm (Mị lực)",
           "tags": [
             "cautious",
-            "humble"
+            "pragmatic"
           ],
           "check": {
-            "type": "none"
+            "type": "stat",
+            "stat": "mi_luc",
+            "difficulty": 50
           },
           "always": [],
           "success": {
-            "text": "Ngươi bình thản rẽ sang bậc đá bên cạnh; người cầu đạo không cần tranh hơn thua với kẻ nóng nảy.",
+            "text": "Khí độ lạnh nhạt của ngươi khiến kẻ đứng xem bật cười trước dáng vẻ gồng mình vô ích của {npc}; ngươi giữ trọn phong thái mà chẳng tốn nửa phân lực.",
             "effects": [
               {
                 "type": "tam_ma",
-                "amount": -2
+                "amount": -5
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": -6
+              }
+            ]
+          },
+          "failure": {
+            "text": "{npc} cất giọng giễu cợt sau lưng khiến cả thềm đá ồn lên tiếng cười, làm lòng ngươi vương chút bực dọc khi rảo bước.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": 3
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": -10
               }
             ]
           }
@@ -5501,21 +5700,28 @@
           }
         },
         {
-          "label": "Bỏ lại mạch khoáng cho hắn, tránh đổ máu vô ích",
+          "label": "Nhặt gọn mấy mảnh khoáng đã vỡ dưới chân rồi mới nhường mạch đá",
           "tags": [
             "cautious",
-            "humble"
+            "pragmatic",
+            "deceitful"
           ],
           "check": {
             "type": "none"
           },
           "always": [],
           "success": {
-            "text": "Ngươi thu đồ nghề quay lưng bước đi; giữ toàn thân quan trọng hơn vài tảng khoáng thô.",
+            "text": "Ngươi vơ nhanh mấy mảnh hàn ngọc vừa cuốc rơi rồi lùi khỏi tầm thương; {npc} hậm hực mắng theo còn ngươi vẫn có khối tinh khoáng mang đi.",
             "effects": [
               {
-                "type": "tam_ma",
-                "amount": -2
+                "type": "material",
+                "material": "han_ngoc",
+                "rarity_max": 2
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": -8
               }
             ]
           }
@@ -5622,21 +5828,28 @@
           }
         },
         {
-          "label": "Tôn trọng sinh linh có trước, lặng lẽ rời đi",
+          "label": "Giữ nhịp thở đối mắt cùng linh thú rồi từng bước lùi ra",
           "tags": [
-            "merciful",
-            "humble"
+            "cautious",
+            "diligent"
           ],
           "check": {
             "type": "none"
           },
           "always": [],
           "success": {
-            "text": "Ngươi thu bước lui khỏi khe suối, để lại gốc linh thảo cho kẻ đã canh giữ nó nhiều năm.",
+            "text": "Vừa quan sát thế thủ của linh thú vừa chậm rãi rút bước khiến khí huyết căng mỏi đôi chút, nhưng giúp ngươi lĩnh hội thêm nhạy bén thực chiến.",
             "effects": [
               {
-                "type": "tam_ma",
-                "amount": -3
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.05,
+                  0.08
+                ]
+              },
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 6
               }
             ]
           }
@@ -5762,22 +5975,39 @@
           }
         },
         {
-          "label": "Chắp tay từ chối vì còn việc gấp trên đường",
+          "label": "Từ chối đấu kiếm, tặng {npc} bầu rượu đổi một chiêu tâm đắc",
           "tags": [
-            "humble",
-            "cautious"
+            "cautious",
+            "pragmatic",
+            "social"
           ],
           "check": {
             "type": "none"
           },
-          "always": [],
+          "always": [
+            {
+              "type": "linh_thach",
+              "budget_frac": [
+                -0.06,
+                -0.03
+              ],
+              "source": "commons"
+            }
+          ],
           "success": {
-            "text": "{npc} hơi thất vọng nhưng vẫn giữ lễ, chắp tay chúc ngươi thượng lộ bình an.",
+            "text": "Tuy hơi tiếc vì chưa được thử lưỡi, {npc} vẫn vui vẻ nhận bầu rượu ngon và chỉ cho ngươi một nhịp xoay cổ tay sắc gọn trước khi từ biệt.",
             "effects": [
               {
                 "type": "relationship",
                 "npc": "event_npc",
-                "amount": 3
+                "amount": 10
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.04,
+                  0.07
+                ]
               }
             ]
           }
@@ -6006,20 +6236,35 @@
           }
         },
         {
-          "label": "Không đôi co, đi vòng đường núi phía thượng lưu",
+          "label": "Ném cho {npc} tiền mãi lộ để qua cầu nhanh không gây chú ý",
           "tags": [
+            "pragmatic",
             "cautious"
           ],
           "check": {
             "type": "none"
           },
-          "always": [],
+          "always": [
+            {
+              "type": "linh_thach",
+              "budget_frac": [
+                -0.08,
+                -0.04
+              ],
+              "source": "commons"
+            }
+          ],
           "success": {
-            "text": "Ngươi tốn thêm chút công sức vòng qua sườn dốc, giữ trọn túi tiền lẫn khí huyết.",
+            "text": "{npc} cười khẩy phất cờ mở lối; chịu nhịn bỏ linh thạch cho kẻ chặn đường khiến lòng hơi bực nhưng đổi lấy lối đi êm thấm và chút quen mặt nơi cửa ải.",
             "effects": [
               {
                 "type": "tam_ma",
-                "amount": -1
+                "amount": 2
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 6
               }
             ]
           }
@@ -6241,20 +6486,28 @@
           }
         },
         {
-          "label": "Mặc kệ hắn tự xử lý phong ấn, ngươi lặng lẽ rời đi",
+          "label": "Nấp trên gờ đá quan sát cách {npc} phá cấm chế rồi rút lui",
           "tags": [
-            "cautious"
+            "cautious",
+            "pragmatic"
           ],
           "check": {
             "type": "none"
           },
           "always": [],
           "success": {
-            "text": "Cổ mộ thường ẩn họa nhiều hơn phúc; ngươi không dây dưa mà sớm rời khỏi phế tích.",
+            "text": "Ngươi tránh xa ngọn kích của {npc} nhưng kịp học được quy luật phản ứng của lớp phong ấn cổ; thu về chút lĩnh ngộ trận pháp dù trong lòng vẫn hơi tiếc kho báu bỏ lại.",
             "effects": [
               {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.05,
+                  0.08
+                ]
+              },
+              {
                 "type": "tam_ma",
-                "amount": -2
+                "amount": 3
               }
             ]
           }
@@ -6608,17 +6861,42 @@
           }
         },
         {
-          "label": "Chủ động rút thẳng xuống chân dốc tránh giao tranh",
+          "label": "Dốc sức lao xuống triền đá thoát tầm vồ của thú (Căn cốt)",
           "tags": [
-            "cautious"
+            "cautious",
+            "pragmatic"
           ],
           "check": {
-            "type": "none"
+            "type": "stat",
+            "stat": "can_cot",
+            "difficulty": 56,
+            "evade": true
           },
           "always": [],
           "success": {
-            "text": "Ngươi lùi nhanh khỏi vùng lãnh địa của lôi thú trước khi nó kịp khóa mục tiêu.",
-            "effects": []
+            "text": "Thân pháp linh hoạt giúp ngươi phóng vọt qua dốc đá vụn trước khi lôi thú kịp vồ tới; thoát hiểm gọn gàng khiến tâm cảnh vững vàng và thân thủ thêm sắc.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": -4
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.04,
+                  0.07
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Đá vụn trượt dưới chân khiến ngươi trật nhịp, bị tia điện dư quẹt xước vai trước khi thoát vào hẻm sâu.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 10
+              }
+            ]
           }
         }
       ],
@@ -7002,20 +7280,28 @@
           }
         },
         {
-          "label": "Thu liễm khí tức, lặng lẽ tránh xa vùng thiên địa dị biến",
+          "label": "Đứng rìa chấn động hứng gió hư không rồi mới lùi bước",
           "tags": [
-            "cautious"
+            "cautious",
+            "diligent"
           ],
           "check": {
             "type": "none"
           },
           "always": [],
           "success": {
-            "text": "Ngươi đứng ngoài phạm vi chấn động quan sát cho tới khi bầu trời trở lại bình lặng.",
+            "text": "Ngươi không bước vào khe nứt mà đứng ngoài rìa chịu đựng luồng hàn phong xẹt qua; khí huyết tổn hao nhẹ nhưng chân nguyên Nguyên Anh thêm phần tinh luyện.",
             "effects": [
               {
-                "type": "tam_ma",
-                "amount": -3
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.05,
+                  0.09
+                ]
+              },
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 8
               }
             ]
           }
@@ -7250,21 +7536,26 @@
           }
         },
         {
-          "label": "Thu liễm khí tức Hóa Thần, trả lại yên bình cho trời đất",
+          "label": "Ép ngược khí tức Hóa Thần để tiếng chuông khỏi động sơn cốc",
           "tags": [
+            "cautious",
             "humble",
-            "cautious"
+            "merciful"
           ],
           "check": {
             "type": "none"
           },
           "always": [],
           "success": {
-            "text": "Vòng mây khép lại êm ả; dưới chân núi chẳng mấy ai hay vừa có bậc đại năng đi qua.",
+            "text": "Gượng nuốt lại dư âm thiên địa khiến lồng ngực chấn nhẹ, đổi lại biển mây êm ả khép vòng và đạo tâm ngươi lắng sâu không gợn sóng.",
             "effects": [
               {
                 "type": "tam_ma",
-                "amount": -4
+                "amount": -7
+              },
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 7
               }
             ]
           }
@@ -7392,21 +7683,26 @@
           }
         },
         {
-          "label": "Tạ lễ chối từ, nói mình đang chuyên tâm tĩnh dưỡng",
+          "label": "Lạnh nhạt khước từ, chẳng muốn làm đá mài kiếm cho người lạ",
           "tags": [
             "cautious",
-            "humble"
+            "pragmatic"
           ],
           "check": {
             "type": "none"
           },
           "always": [],
           "success": {
-            "text": "{npc} gật đầu tôn trọng ý muốn của bậc đồng cảnh rồi lặng lẽ ẩn vào biển mây.",
+            "text": "Ánh mắt thu thủy của {npc} lạnh đi một phần trước khi thu kiếm tan vào biển mây; ngươi mất đi thiện cảm của bậc đồng cảnh nhưng giữ trọn tâm cảnh bất động.",
             "effects": [
               {
                 "type": "tam_ma",
-                "amount": -3
+                "amount": -4
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": -8
               }
             ]
           }
@@ -7515,21 +7811,38 @@
           }
         },
         {
-          "label": "Chắp tay cáo lỗi vì đã làm động giấc ngủ rồi lặng lẽ rời đi",
+          "label": "Đặt ít linh thạch trước cửa hang làm lễ tạ rồi lui bước",
           "tags": [
+            "cautious",
             "humble",
-            "cautious"
+            "pragmatic"
           ],
           "check": {
             "type": "none"
           },
-          "always": [],
+          "always": [
+            {
+              "type": "linh_thach",
+              "budget_frac": [
+                -0.08,
+                -0.05
+              ],
+              "source": "commons"
+            }
+          ],
           "success": {
-            "text": "Đôi mắt vàng khẽ nhắm lại; ngươi bình yên rời khỏi cổ địa mà không khơi dậy cơn thịnh nộ ngàn năm.",
+            "text": "Cổ thú hừ nhẹ tỏ ý hài lòng khi thấy mấy khối linh thạch sáng lấp lánh bên móng vuốt; lễ tạ nhỏ đổi lấy đường lui an toàn, đạo tâm thanh tĩnh và chút dư vận thượng cổ.",
             "effects": [
               {
                 "type": "tam_ma",
-                "amount": -3
+                "amount": -6
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.05,
+                  0.08
+                ]
               }
             ]
           }
@@ -7633,21 +7946,28 @@
           }
         },
         {
-          "label": "Chắp tay bái cổ bi rồi nhẹ bước xuống núi",
+          "label": "Vội chép lại hai nét đạo văn mờ lên tay áo rồi mới xuống núi",
           "tags": [
-            "humble",
-            "devout"
+            "diligent",
+            "cautious"
           ],
           "check": {
             "type": "none"
           },
           "always": [],
           "success": {
-            "text": "Lòng không tham cưỡng, bước chân xuống núi nhẹ tênh giữa sương chiều.",
+            "text": "Chỉ ghi lại hai nét sáng từ xa cũng khiến cổ tay tê dại vì dư lực cổ bi; ngươi xuống núi với chút hao tổn khí huyết nhưng giữ được mảnh cảm ngộ quý giá.",
             "effects": [
               {
-                "type": "tam_ma",
-                "amount": -5
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.06,
+                  0.1
+                ]
+              },
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 9
               }
             ]
           }
@@ -7904,20 +8224,40 @@
           }
         },
         {
-          "label": "Đứng dậy phủi áo rời khỏi đống lửa ngay khi còn kịp",
+          "label": "Hất đất dập lửa rồi chuồn nhanh vào rừng đêm (Khí vận)",
           "tags": [
-            "cautious"
+            "cautious",
+            "pragmatic"
           ],
           "check": {
-            "type": "none"
+            "type": "stat",
+            "stat": "khi_van",
+            "difficulty": 50,
+            "evade": true
           },
           "always": [],
           "success": {
-            "text": "Trên đường tán tu, nhìn ra sát ý sớm một khắc là giữ được một mạng.",
+            "text": "Cú hất tro đúng khoảnh khắc {npc} vừa trở tay làm lóa mắt đối phương; ngươi thoát gọn vào rừng đêm, bản năng hành tẩu thêm sắc bén.",
             "effects": [
               {
                 "type": "tam_ma",
-                "amount": -2
+                "amount": -5
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.04,
+                  0.06
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "{npc} sớm đề phòng cú hất tro và chém sượt tay áo ngươi trước khi ngươi kịp lao mất vào rừng lạnh.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 9
               }
             ]
           }
@@ -8260,21 +8600,39 @@
           }
         },
         {
-          "label": "Chắp tay chào {npc} rồi tiếp tục hành trình",
+          "label": "Từ chối tỷ thí, mời {npc} chén linh trà trao đổi vài lời",
           "tags": [
+            "cautious",
             "humble",
-            "cautious"
+            "social"
           ],
           "check": {
             "type": "none"
           },
-          "always": [],
+          "always": [
+            {
+              "type": "linh_thach",
+              "budget_frac": [
+                -0.06,
+                -0.03
+              ],
+              "source": "commons"
+            }
+          ],
           "success": {
-            "text": "{npc} gật đầu đáp lễ rồi tiếp tục trầm ngâm trước vách đá.",
+            "text": "Bên chén trà ngắn dưới chân vách đá, {npc} cảm mến nhã ý và thuận miệng chỉ ra một điểm tinh diệu của vết thương cổ giúp ngươi thêm phần sáng mắt.",
             "effects": [
               {
-                "type": "tam_ma",
-                "amount": -2
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 9
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.04,
+                  0.07
+                ]
               }
             ]
           }
@@ -8469,20 +8827,28 @@
           }
         },
         {
-          "label": "Chùi bụi nhẹ trên nắp đồng rồi để yên cổ vật tại chỗ",
+          "label": "Hơ tay hứng chút dư hương dược thảo cổ rồi đậy nắp lò",
           "tags": [
-            "humble"
+            "diligent",
+            "cautious"
           ],
           "check": {
             "type": "none"
           },
           "always": [],
           "success": {
-            "text": "Hương thảo cổ dịu nhẹ làm lòng ngươi lắng lại êm đềm.",
+            "text": "Ngươi giữ nguyên chiếc đan lô cổ nhưng hít nhẹ làn hương thuốc trăm năm—tu vi khẽ nhích lên đổi lại vương thêm một chút đan độc nhẹ.",
             "effects": [
               {
-                "type": "tam_ma",
-                "amount": -3
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.05,
+                  0.08
+                ]
+              },
+              {
+                "type": "dan_doc",
+                "amount": 3
               }
             ]
           }
@@ -8700,17 +9066,46 @@
           }
         },
         {
-          "label": "Không dính líu chuyện âm phần, lặng lẽ rời khỏi nghĩa địa",
+          "label": "Ẩn bóng cây dò nhịp thu hồn của {npc} rồi bỏ đi (Thần hồn)",
           "tags": [
-            "cautious"
+            "cautious",
+            "pragmatic"
           ],
           "check": {
-            "type": "none"
+            "type": "stat",
+            "stat": "than_hon",
+            "difficulty": 54,
+            "evade": true
           },
           "always": [],
           "success": {
-            "text": "Ngươi bước nhanh qua rặng cây, tránh chuốc lấy oán khí không đáng có.",
-            "effects": []
+            "text": "Từ sau rặng bách, ngươi lặng lẽ quan sát {npc} dẫn tàn hồn vào chiếc bình âm trước khi rời nghĩa địa—thu thêm kinh nghiệm phòng bị thần hồn nhưng cảnh oan hồn vẫn gợn tâm cảnh.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.06,
+                  0.1
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": 3
+              }
+            ]
+          },
+          "failure": {
+            "text": "Một tia âm hồn lạc hướng làm lộ vị trí của ngươi; {npc} lập tức hất làn mộ vụ lạnh buốt xuyên qua tán bách khiến ngươi trúng lạnh phải lùi xa.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": 5
+              },
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 6
+              }
+            ]
           }
         }
       ],
@@ -13303,21 +13698,26 @@
           }
         },
         {
-          "label": "Chắp tay từ chối khéo để giữ nguyên khí lực cho hành trình phía trước",
+          "label": "Từ chối thẳng: chẳng rảnh làm bao cát thử đao cho người lạ",
           "tags": [
             "cautious",
-            "humble"
+            "pragmatic"
           ],
           "check": {
             "type": "none"
           },
           "always": [],
           "success": {
-            "text": "{npc} không làm khó, chỉ mỉm cười hẹn hữu duyên gặp lại nơi đại hội.",
+            "text": "Nụ cười của {npc} tắt hẳn khi rút mạnh song đao khỏi phiến đá; ngươi giữ được sức lực và tỉnh táo nhưng khiến đối phương ôm lòng không vui.",
             "effects": [
               {
                 "type": "tam_ma",
-                "amount": -3
+                "amount": -4
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": -8
               }
             ]
           }
@@ -13544,21 +13944,26 @@
           }
         },
         {
-          "label": "Khép mắt đón gió tầng cao, để Nguyên Anh tự điều hòa không cưỡng cầu",
+          "label": "Gạn lấy mảnh huyền băng thạch trên gờ đá trước khi gió lớn",
           "tags": [
-            "humble",
-            "cautious"
+            "cautious",
+            "pragmatic"
           ],
           "check": {
             "type": "none"
           },
           "always": [],
           "success": {
-            "text": "Sự điềm tĩnh trước thiên tượng lớn giúp đạo tâm vững vàng và xua sạch tạp niệm tích tụ nhiều năm.",
+            "text": "Không mạo hiểm chạm tâm xoáy mây, ngươi chịu gió buốt tầng cao gõ lấy mảnh huyền băng thạch đọng trên mép đá—hao nhẹ khí huyết để đổi lấy nguyên liệu luyện chế.",
             "effects": [
               {
-                "type": "tam_ma",
-                "amount": -7
+                "type": "material",
+                "material": "huyen_bang_thach",
+                "rarity_max": 3
+              },
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 8
               }
             ]
           }
@@ -14057,20 +14462,25 @@
           }
         },
         {
-          "label": "Ngồi yên trên phiến đá ven bờ để ánh trăng thanh tẩy tâm cảnh",
+          "label": "Ngồi chịu sương lạnh ven hồ tới tận hừng đông để tẩy sạch tâm ma",
           "tags": [
-            "humble"
+            "humble",
+            "diligent"
           ],
           "check": {
             "type": "none"
           },
           "always": [],
           "success": {
-            "text": "Không động tới một giọt sương, ngươi vẫn cảm thấy mọi phiền lụy trần gian lắng sạch theo tiếng sóng nhẹ.",
+            "text": "Ngươi chẳng động tới màn sương bạc mà ngồi chịu hàn khí trước bình minh cho đến khi trăng lặn; thân thể hơi nhiễm lạnh hao khí nhưng tâm ma tan biến sạch sẽ.",
             "effects": [
               {
                 "type": "tam_ma",
-                "amount": -7
+                "amount": -6
+              },
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 6
               }
             ]
           }
@@ -14181,21 +14591,28 @@
           }
         },
         {
-          "label": "Thu liễm toàn bộ khí tức Hóa Thần để trời đất trở lại nguyên trạng",
+          "label": "Vội níu giữ một dư ảnh vân luật trong lúc thu liễm khí tức",
           "tags": [
             "cautious",
-            "humble"
+            "diligent"
           ],
           "check": {
             "type": "none"
           },
           "always": [],
           "success": {
-            "text": "Trời đất tĩnh lặng trở lại, còn đạo tâm ngươi càng thêm thâm trầm bất động.",
+            "text": "Ngươi thu gấp uy áp Hóa Thần trước khi thiên địa dao động thêm, chỉ kịp giữ lại một nét dư ảnh; tu vi tiến thêm chút ít nhưng nỗi băn khoăn vì bỏ lỡ đại cơ duyên vẫn thoáng gợn.",
             "effects": [
               {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.05,
+                  0.09
+                ]
+              },
+              {
                 "type": "tam_ma",
-                "amount": -8
+                "amount": 3
               }
             ]
           }
@@ -15204,21 +15621,28 @@
           }
         },
         {
-          "label": "Đứng ngoài miệng khe ngắm bông tuyết đứng yên để tĩnh định đạo tâm",
+          "label": "Đứng bên miệng khe hít ba hơi hàn khí cổ để tôi luyện kinh mạch",
           "tags": [
-            "humble",
-            "cautious"
+            "cautious",
+            "pragmatic"
           ],
           "check": {
             "type": "none"
           },
           "always": [],
           "success": {
-            "text": "Vẻ tĩnh lặng tuyệt đối giữa trời băng làm tan sạch mọi xao động trong lòng ngươi.",
+            "text": "Ngươi giữ khoảng cách an toàn với lõi huyền băng nhưng vẫn hít ba hơi hàn khí ngưng đọng; cái lạnh thấu xương làm hao nhẹ khí huyết nhưng khiến chân khí thêm tinh thuần.",
             "effects": [
               {
-                "type": "tam_ma",
-                "amount": -7
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.05,
+                  0.09
+                ]
+              },
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 8
               }
             ]
           }
@@ -15328,20 +15752,26 @@
           }
         },
         {
-          "label": "Lùi khỏi phạm vi vạch đá chôn dưới cát để khôi lỗi tự quay về trạng thái ngủ",
+          "label": "Vơ nhanh mảnh giáp đồng rụng bên cát rồi chạy thoát ranh đá cổ",
           "tags": [
-            "cautious"
+            "cautious",
+            "pragmatic"
           ],
           "check": {
             "type": "none"
           },
           "always": [],
           "success": {
-            "text": "Vừa bước ngoài ranh đá cổ, đôi mắt đỏ rực của {npc} liền tắt lịm trở lại im ắng.",
+            "text": "Một tia trận quang sượt nhẹ qua vạt áo trước khi {npc} tắt mắt nơi ranh giới, đổi lại ngươi kịp giật về một tấm xích đồng rụng từ cổ khôi lỗi.",
             "effects": [
               {
-                "type": "tam_ma",
-                "amount": -3
+                "type": "material",
+                "material": "xich_dong",
+                "rarity_max": 3
+              },
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 8
               }
             ]
           }
@@ -15453,9 +15883,9 @@
           }
         },
         {
-          "label": "Ngắm sắc sen tím nở giữa chướng khí rồi lặng lẽ rời hõm đầm",
+          "label": "Đứng ngoài hõm đầm hít chút hương sen thoảng rồi rút bước",
           "tags": [
-            "humble",
+            "pragmatic",
             "cautious"
           ],
           "check": {
@@ -15463,11 +15893,18 @@
           },
           "always": [],
           "success": {
-            "text": "Hiểu rằng thanh khiết vẫn mọc lên từ bùn độc giúp tâm ma lắng sạch.",
+            "text": "Ngươi không chạm vào giọt độc tinh mà chỉ hít nhẹ làn hương thuốc bay ngoài mép đầm—tu vi tăng thêm đôi chút nhưng cơ thể vương nhẹ chút độc khí.",
             "effects": [
               {
-                "type": "tam_ma",
-                "amount": -6
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.05,
+                  0.09
+                ]
+              },
+              {
+                "type": "dan_doc",
+                "amount": 4
               }
             ]
           }
@@ -15831,21 +16268,26 @@
           }
         },
         {
-          "label": "Chắp tay bái chào nguồn mạch vạn năm rồi lùi ra ngoài không quấy động",
+          "label": "Quay lưng từ chối thử thách của {npc}, chọn giữ thân thanh tịnh",
           "tags": [
-            "cautious",
-            "humble"
+            "humble",
+            "cautious"
           ],
           "check": {
             "type": "none"
           },
           "always": [],
           "success": {
-            "text": "Biết dừng trước bảo vật trời đất khiến đạo tâm Hóa Thần thêm sáng trong.",
+            "text": "{npc} hạ mũi thương kèm một tiếng thở dài thất vọng khi ngươi rời khỏi lõi mạch; ngươi giữ được đạo tâm nhẹ nhõm nhờ không gánh thêm trách nhiệm nặng nề.",
             "effects": [
               {
                 "type": "tam_ma",
-                "amount": -8
+                "amount": -6
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": -6
               }
             ]
           }
@@ -18437,21 +18879,51 @@
           }
         },
         {
-          "label": "Mở nhẹ gói hành lý thường ngoài mặt cho êm chuyện để cả đò qua bến",
+          "label": "Nhét khéo phí qua sông cho {npc} để đò rời bến (Mị lực)",
           "tags": [
-            "cautious",
-            "humble"
+            "pragmatic",
+            "cautious"
           ],
           "check": {
-            "type": "none"
+            "type": "stat",
+            "stat": "mi_luc",
+            "difficulty": 54
           },
-          "always": [],
+          "always": [
+            {
+              "type": "linh_thach",
+              "budget_frac": [
+                -0.08,
+                -0.04
+              ],
+              "source": "commons"
+            }
+          ],
           "success": {
-            "text": "Không thấy món vũ khí chiến trận nào, đội phong tỏa hậm hực nhả móc cho chuyến đò tiếp tục.",
+            "text": "Vài viên linh thạch kèm lời nói khéo léo lập tức làm dịu sắc mặt {npc}; đám tuần giang phất tay cho đò qua bến êm thấm, để lại một mối quen biết trên sông.",
             "effects": [
               {
                 "type": "tam_ma",
-                "amount": -3
+                "amount": -4
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 12
+              }
+            ]
+          },
+          "failure": {
+            "text": "{npc} đút túi linh thạch nhưng vẫn cười khẩy lục tung tay nải ngoài của ngươi trước khi thả đò đi, khiến lòng ngươi thêm phần bực bội.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": 3
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": -4
               }
             ]
           }
@@ -18552,21 +19024,36 @@
           }
         },
         {
-          "label": "Lắc đầu từ chối thẳng rồi bước nhanh khỏi khu chợ đen phức tạp",
+          "label": "Từ chối thẻ giả, chỉ mua kín một lá Ẩn Thân Phù từ {npc}",
           "tags": [
             "cautious",
-            "humble"
+            "pragmatic",
+            "deceitful"
           ],
           "check": {
             "type": "none"
           },
-          "always": [],
+          "always": [
+            {
+              "type": "linh_thach",
+              "budget_frac": [
+                -0.07,
+                -0.04
+              ],
+              "source": "commons"
+            }
+          ],
           "success": {
-            "text": "Không dính dáng tới đồ giả mạo giúp hành trình giữ sạch rắc rối không đáng có.",
+            "text": "Ngươi khước từ đống thẻ bài giả, chỉ mua lại một lá Ẩn Thân Phù từ {npc}; rất tiện khi đi đường nhưng giao du chốn chợ đen khiến tâm cảnh hơi vương bụi.",
             "effects": [
               {
+                "type": "talisman",
+                "talisman": "an_than",
+                "qty": 1
+              },
+              {
                 "type": "tam_ma",
-                "amount": -4
+                "amount": 3
               }
             ]
           }
@@ -19182,9 +19669,9 @@
           }
         },
         {
-          "label": "Lùi bước nhường vách ngọc cho kẻ hữu duyên, giữ đạo tâm thanh thản",
+          "label": "Lạnh nhạt nhường mạch ngọc, nhắc {npc} ngọc lộ dễ rước họa",
           "tags": [
-            "humble",
+            "pragmatic",
             "cautious"
           ],
           "check": {
@@ -19192,11 +19679,16 @@
           },
           "always": [],
           "success": {
-            "text": "Không vì ngoại vật mà sinh tranh chấp giúp tâm ma lắng sạch.",
+            "text": "Nụ cười của {npc} khựng lại trước câu nói thẳng thừng của ngươi, đổi lại việc dứt khoát bỏ qua tranh chấp giúp đạo tâm Nguyên Anh sáng trong.",
             "effects": [
               {
                 "type": "tam_ma",
-                "amount": -6
+                "amount": -5
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": -8
               }
             ]
           }
@@ -19302,21 +19794,35 @@
           }
         },
         {
-          "label": "Không xê dịch một quân nào, giữ nguyên thế cờ xưa giữa mây trắng",
+          "label": "Đọc nhanh một góc cờ tàn rồi rời đi không đặt quân (Ngộ tính)",
           "tags": [
-            "humble",
-            "cautious"
+            "cautious",
+            "diligent"
           ],
           "check": {
-            "type": "none"
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 62
           },
           "always": [],
           "success": {
-            "text": "Tôn trọng tàn cuộc của tiền nhân khiến lòng ngươi lắng dịu sâu xa.",
+            "text": "Chỉ qua nửa canh giờ quan sát, ngươi nhận ra nước giải vây ẩn nơi góc bàn cờ rồi nhẹ nhàng xuống núi với tu vi và tâm cảnh đều sáng rõ.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.07,
+                  0.11
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Thế cờ trăm năm rối rắm đến tận hoàng hôn vẫn chưa tìm ra cửa thoát, khiến tâm cảnh ngươi vương chút bứt rứt khi bỏ đi.",
             "effects": [
               {
                 "type": "tam_ma",
-                "amount": -6
+                "amount": 4
               }
             ]
           }
@@ -19673,21 +20179,38 @@
           }
         },
         {
-          "label": "Thu ánh mắt lại và bước chậm xuống con đường nhỏ hòa vào gió đêm",
+          "label": "Thu khí dạo phố phàm, ghé quán nhỏ mua dầu đèn hòa đêm thường",
           "tags": [
+            "cautious",
             "humble",
-            "cautious"
+            "generous"
           ],
           "check": {
             "type": "none"
           },
-          "always": [],
+          "always": [
+            {
+              "type": "linh_thach",
+              "budget_frac": [
+                -0.07,
+                -0.04
+              ],
+              "source": "commons"
+            }
+          ],
           "success": {
-            "text": "Không màng cao thấp tiên phàm, lòng ngươi thanh nhẹ hoàn toàn.",
+            "text": "Bỏ ít linh thạch sống như một lữ khách bình thường giữa ánh đèn bếp giúp ngươi rửa sạch mọi gợn tâm ma và âm thầm bồi dày căn cơ Hóa Thần.",
             "effects": [
               {
                 "type": "tam_ma",
                 "amount": -8
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.04,
+                  0.07
+                ]
               }
             ]
           }
@@ -20034,7 +20557,7 @@
           }
         },
         {
-          "label": "Bước qua—bản đồ của kẻ sắp chết thường dẫn thẳng tới kẻ đã chém người ấy",
+          "label": "Nhìn vết chém bên sườn lường trước hiểm họa rồi rẽ đường núi",
           "tags": [
             "cautious",
             "pragmatic"
@@ -20044,11 +20567,18 @@
           },
           "always": [],
           "success": {
-            "text": "Ngươi để lại bình nước lạnh cạnh cột mốc rồi rẽ sang đường núi. Tu hành không chỗ dựa, sống lâu nhờ biết món hời nào không nên nhặt.",
+            "text": "Để lại bình nước bên cột mốc, ngươi kịp nhận ra đường đao trên vết thương để tự rèn cảnh giác trước khi rời đi—kinh nghiệm sinh tồn sắc hơn nhưng nỗi lạnh lòng khi bỏ mặc người bị thương vẫn vương nhẹ.",
             "effects": [
               {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.05,
+                  0.08
+                ]
+              },
+              {
                 "type": "tam_ma",
-                "amount": -2
+                "amount": 3
               }
             ]
           }
@@ -22288,8 +22818,9 @@
           }
         },
         {
-          "label": "Đặt một lá phù Thanh Tâm lên đĩa sứ rồi rời điện không ngồi",
+          "label": "Thu liễm uy áp rồi quay gót rời điện, chẳng ngồi ghế cao",
           "tags": [
+            "pragmatic",
             "cautious"
           ],
           "check": {
@@ -22297,11 +22828,15 @@
           },
           "always": [],
           "success": {
-            "text": "Chuyến ghé thăm ngắn gọn như một lời nhắc không lời về ranh giới giữa các đại môn; lòng ngươi nhẹ bẫng khi bước ra khỏi cổng sơn môn.",
+            "text": "Ngươi nén chặt uy áp Hóa Thần trong ngực để bước ra cổng mà không làm vỡ chén trà trên tay chấp sự; kinh mạch hơi tức vì phải thu liễm đột ngột, đổi lại đạo tâm giữ vẹn vẻ tự tại chẳng vướng lễ nghi.",
             "effects": [
               {
                 "type": "tam_ma",
-                "amount": -4
+                "amount": -5
+              },
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 6
               }
             ]
           }
@@ -22396,21 +22931,28 @@
           }
         },
         {
-          "label": "Đốt cả ba ống trúc ngay trên bãi sỏi và đẩy thuyền trống ra khơi",
+          "label": "Đọc lướt đơn cầu viện rồi đốt cả ba ống trúc đẩy thuyền đi",
           "tags": [
-            "cautious",
-            "humble"
+            "pragmatic",
+            "cautious"
           ],
           "check": {
             "type": "none"
           },
           "always": [],
           "success": {
-            "text": "Đời tu hành càng lên cao càng lắm kẻ muốn mượn dao của bậc Hóa Thần; tro giấy rơi xuống nước mặn, đạo tâm ngươi giữ nguyên vẻ lạnh tĩnh.",
+            "text": "Ngươi không để kẻ khác mượn dao Hóa Thần, nhưng việc đọc qua thế cục hai nhà trước khi châm lửa giúp tâm trí thêm sắc bén kèm chút gợn lòng trước cơn đổ máu sắp tới.",
             "effects": [
               {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.05,
+                  0.08
+                ]
+              },
+              {
                 "type": "tam_ma",
-                "amount": -6
+                "amount": 3
               }
             ]
           }
@@ -22508,20 +23050,25 @@
           }
         },
         {
-          "label": "Đặt phiến đá che kín lại miệng hang, giữ nguyên bếp nguội cho người đã khuất",
+          "label": "Kéo phiến đá nặng che kín hang rồi ngồi mặc niệm giữa sương",
           "tags": [
-            "humble"
+            "humble",
+            "diligent"
           ],
           "check": {
             "type": "none"
           },
           "always": [],
           "success": {
-            "text": "Phiến đá khép khớp vào rãnh cũ trong tiếng gió núi; một đời tu hành cuối cùng cũng chỉ cần một chỗ khuất gió mà thôi.",
+            "text": "Dịch chuyển khối đá đông cứng giữa gió tuyết làm khí huyết hơi lạnh hao, bù lại sự trang trọng trước chặng cuối của tiền nhân khiến đạo tâm lắng sâu.",
             "effects": [
               {
                 "type": "tam_ma",
-                "amount": -6
+                "amount": -7
+              },
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 6
               }
             ]
           }
@@ -23226,21 +23773,38 @@
           }
         },
         {
-          "label": "Thắp một nén hương trầm rồi lặng lẽ vòng qua gò kiếm",
+          "label": "Dâng hương linh và rắc bột linh thạch tế gò kiếm gãy",
           "tags": [
+            "cautious",
             "humble",
-            "cautious"
+            "devout"
           ],
           "check": {
             "type": "none"
           },
-          "always": [],
+          "always": [
+            {
+              "type": "linh_thach",
+              "budget_frac": [
+                -0.07,
+                -0.04
+              ],
+              "source": "commons"
+            }
+          ],
           "success": {
-            "text": "Tiếng ngân dần lắng xuống theo làn khói mỏng. Tôn trọng người xưa cũng là cách giữ yên đạo tâm.",
+            "text": "Ngươi bỏ chút linh thạch thắp nén hương tốt rồi rắc bột tinh thể trước gò cổ; tiếng kiếm ngân lắng thành dư âm thanh thoát giúp đạo tâm yên định và tu vi khẽ tiến.",
             "effects": [
               {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.06,
+                  0.1
+                ]
+              },
+              {
                 "type": "tam_ma",
-                "amount": -4
+                "amount": -5
               }
             ]
           }
@@ -23350,20 +23914,30 @@
           }
         },
         {
-          "label": "Lắc đầu từ chối: đường tu vốn tự đi, chẳng nên kết nhân quả thừa",
+          "label": "Liếc nhớ địa đồ da thú, từ chối chỉ điểm rồi tự ra khe hái",
           "tags": [
-            "cautious"
+            "cautious",
+            "pragmatic",
+            "cruel"
           ],
           "check": {
             "type": "none"
           },
           "always": [],
           "success": {
-            "text": "Ngươi chắp tay sau lưng bước qua bậc thềm. Đường dài lắm duyên nhưng không phải duyên nào cũng nên gánh.",
+            "text": "Chỉ một ánh mắt Kết Đan đã thu trọn địa danh trên mảnh da thú trước khi ngươi lạnh lùng bước qua; hôm sau ngươi tìm được gốc linh thảo ngoài khe núi, song ánh nhìn thất vọng của tiểu bối vẫn vương nhẹ trong lòng.",
             "effects": [
               {
+                "type": "herb",
+                "age_range": [
+                  12,
+                  35
+                ],
+                "rarity_max": 2
+              },
+              {
                 "type": "tam_ma",
-                "amount": -2
+                "amount": 4
               }
             ]
           }
@@ -23461,21 +24035,45 @@
           }
         },
         {
-          "label": "Đặt phiến đá phẳng che miệng khe, để lại một phần phúc địa cho sơn lâm",
+          "label": "Nạy nhanh cụm linh thạch thô nơi miệng khe (Khí vận)",
           "tags": [
-            "humble",
-            "merciful"
+            "pragmatic",
+            "greedy"
           ],
           "check": {
-            "type": "none"
+            "type": "stat",
+            "stat": "khi_van",
+            "difficulty": 56
           },
           "always": [],
           "success": {
-            "text": "Mạch mới lộ mà bị vắt kiệt sẽ chết yểu. Ngươi giấu kín miệng khe dưới rêu xanh, lòng thấy thanh thản lạ thường.",
+            "text": "Ngươi nhanh tay bẩy được {paid} linh thạch kết tụ trên mép đá trước khi người khác kéo tới; túi tiền rủng rỉnh hơn nhưng làm tổn hại nhánh ẩn mạch non khiến đạo tâm hơi gợn.",
             "effects": [
               {
+                "type": "linh_thach",
+                "budget_frac": [
+                  0.1,
+                  0.16
+                ],
+                "source": "stash"
+              },
+              {
                 "type": "tam_ma",
-                "amount": -6
+                "amount": 3
+              }
+            ],
+            "empty_text": "Miệng khe đã bị kẻ đi trước bẩy sạch chẳng còn viên linh thạch nguyên vẹn nào; ngươi chỉ nạy được vụn đá rỗng mà làm tổn hại nhánh ẩn mạch non khiến đạo tâm hơi gợn."
+          },
+          "failure": {
+            "text": "Cụm tinh thể giòn vỡ tan ngay dưới lưỡi nạy, mảnh linh khí sắc bắn rát hai tay khi khe đá đột ngột khép lại.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 8
+              },
+              {
+                "type": "tam_ma",
+                "amount": 4
               }
             ]
           }
@@ -23569,21 +24167,28 @@
           }
         },
         {
-          "label": "Gạt tro dập hẳn tàn hỏa kẻo gây cháy rừng rồi rời đi",
+          "label": "Hít thử làn hơi thuốc đắng cuối cùng trước khi dập lò cổ",
           "tags": [
-            "cautious",
-            "just"
+            "diligent",
+            "cautious"
           ],
           "check": {
             "type": "none"
           },
           "always": [],
           "success": {
-            "text": "Lò cũ chủ xưa đã hóa cát bụi, giữ lại chút tàn hỏa cũng chẳng ích gì. Ngươi phủ đá kín miệng lò rồi bước ra ngoài.",
+            "text": "Ngươi hít nhẹ làn khí ấm còn vương trước khi lấp kín miệng lò; Đạo Nguyên đón được một đợt dược lực nhẹ nhưng đổi lại đọng thêm ít cặn đan độc.",
             "effects": [
               {
-                "type": "tam_ma",
-                "amount": -4
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.06,
+                  0.1
+                ]
+              },
+              {
+                "type": "dan_doc",
+                "amount": 4
               }
             ]
           }
@@ -23678,20 +24283,28 @@
           }
         },
         {
-          "label": "Rút lui khỏi vùng núi trước khi dư chấn lan sang",
+          "label": "Chạy dọc triền ngoài xem đám rình rập canh nhịp sấm ngớt",
           "tags": [
-            "cautious"
+            "cautious",
+            "pragmatic"
           ],
           "check": {
             "type": "none"
           },
           "always": [],
           "success": {
-            "text": "Ngươi thu gọn khí tức rời xa dãy núi, chẳng dính vào họa kiếp của người lạ.",
+            "text": "Ngươi gắng sức di chuyển dọc triền ngoài để xem mấy luồng độn quang tính nhịp lôi kiếp rồi mới rút xa; khí huyết hơi hao nhưng tích lũy thêm kinh nghiệm ứng biến thiên uy.",
             "effects": [
               {
-                "type": "tam_ma",
-                "amount": -3
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.05,
+                  0.09
+                ]
+              },
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 7
               }
             ]
           }
@@ -23909,8 +24522,9 @@
           }
         },
         {
-          "label": "Đặt dấu cảnh báo trên thân cây rồi tránh xa vùng khí dị thường",
+          "label": "Hao chân khí dẫn đất khóa bớt luồng hàn khí không gian rồi mới đi",
           "tags": [
+            "just",
             "cautious"
           ],
           "check": {
@@ -23918,11 +24532,15 @@
           },
           "always": [],
           "success": {
-            "text": "Trận cổ hư hại khó lường sâu cạn. Ngươi đánh dấu để người đi sau khỏi bước nhầm rồi rời đi.",
+            "text": "Không muốn để trận vỡ gây họa cho người qua đường, ngươi nén chân khí ép góc nứt dịu xuống rồi mới bước tiếp; khí huyết hao hụt đôi chút nhưng đạo tâm thêm vững chãi.",
             "effects": [
               {
                 "type": "tam_ma",
-                "amount": -3
+                "amount": -5
+              },
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 8
               }
             ]
           }
@@ -24036,23 +24654,38 @@
           }
         },
         {
-          "label": "Lắc đầu đứng dậy — mười món đồ ngầm hết chín món là bẫy",
+          "label": "Bán tin mảnh cổ ngọc cho thương nhân linh khoáng lấy hoa hồng",
           "tags": [
-            "cautious",
-            "pragmatic"
+            "pragmatic",
+            "deceitful"
           ],
           "check": {
             "type": "none"
           },
           "always": [],
           "success": {
-            "text": "Ngươi trả tiền trà rồi bước ra ngoài, giữ nguyên túi linh thạch chẳng mảy may suy suyển.",
+            "text": "Ngươi không ra giá mà lén báo tin cho một thương nhân linh khoáng lắm tiền ngoài tửu lâu; ngươi đút túi {paid} linh thạch khi giá linh khoáng quanh chợ rục rịch tăng, song trò đi đêm cũng để lại chút gợn trong lòng.",
             "effects": [
               {
+                "type": "linh_thach",
+                "budget_frac": [
+                  0.06,
+                  0.1
+                ],
+                "source": "commons"
+              },
+              {
+                "type": "market_shock",
+                "good_kind": "ore",
+                "delta": 0.12,
+                "duration_seasons": 2
+              },
+              {
                 "type": "tam_ma",
-                "amount": -2
+                "amount": 3
               }
-            ]
+            ],
+            "empty_text": "Ngươi lén báo tin cho tay buôn linh khoáng ngoài cổng khiến giá linh khoáng quanh chợ lập tức rục rịch tăng, nhưng quỹ chợ đã cạn nên hắn khất nợ chẳng trao đồng hoa hồng nào; trò đi đêm chỉ để lại chút gợn trong lòng."
           }
         }
       ]
@@ -24261,21 +24894,38 @@
           }
         },
         {
-          "label": "Đặt một đạo phù trấn không giúp khe nứt khép hẳn rồi rời khỏi hẻm",
+          "label": "Tốn linh thạch lập tiểu trận trấn không để khép kín vết nứt",
           "tags": [
+            "cautious",
             "just",
-            "cautious"
+            "diligent"
           ],
           "check": {
             "type": "none"
           },
-          "always": [],
+          "always": [
+            {
+              "type": "linh_thach",
+              "budget_frac": [
+                -0.08,
+                -0.05
+              ],
+              "source": "commons"
+            }
+          ],
           "success": {
-            "text": "Ánh bạc co lại thành một chấm nhỏ rồi biến mất. Con hẻm trở lại an yên, đạo tâm ngươi cũng thêm phần vững vàng.",
+            "text": "Ngươi bỏ linh thạch thúc một đạo trận trấn không ngay vách đá; nhìn khe bạc khép hẳn không chỉ giúp đạo tâm an ổn mà còn để lại chút lĩnh ngộ về pháp tắc phong ấn.",
             "effects": [
               {
                 "type": "tam_ma",
                 "amount": -6
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.05,
+                  0.09
+                ]
               }
             ]
           }
@@ -24376,20 +25026,25 @@
           }
         },
         {
-          "label": "Thu thần về xác ngay lập tức, kiểm tra lại trận hộ thất quanh mình",
+          "label": "Thu gấp nguyên thần về xác, dồn khí huyết gia cố lại trận hộ thất",
           "tags": [
-            "cautious"
+            "cautious",
+            "diligent"
           ],
           "check": {
             "type": "none"
           },
           "always": [],
           "success": {
-            "text": "Nguyên thần rời xác là lúc dễ bị đánh lén nhất. Ngươi cẩn trọng kiểm tra lại bốn góc tĩnh thất rồi mới tiếp tục tu luyện.",
+            "text": "Nhục thân trống chủ là kẽ hở lớn nhất. Việc thu thần đột ngột làm khí huyết chấn nhẹ, bù lại bốn góc tĩnh thất kín kẽ giúp tâm cảnh hoàn toàn yên ổn.",
             "effects": [
               {
                 "type": "tam_ma",
-                "amount": -3
+                "amount": -5
+              },
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 7
               }
             ]
           }
@@ -24486,20 +25141,28 @@
           }
         },
         {
-          "label": "Chắp tay thi lễ với tiền nhân rồi lặng lẽ rời khỏi thung lũng",
+          "label": "Hòa ba nhịp khí tức theo tiếng ngân vỏ kiếm rồi bái biệt",
           "tags": [
-            "humble"
+            "humble",
+            "diligent"
           ],
           "check": {
             "type": "none"
           },
           "always": [],
           "success": {
-            "text": "Tiếng ngân trên vỏ kiếm đồng lắng xuống như lời đáp lễ. Ngươi quay gót rời đi, giữ trọn lòng kính trọng.",
+            "text": "Ngươi đứng cách vách đá họa theo ba nhịp kiếm ngân trước khi quay gót; dư ý sắc lạnh cắt nhẹ khí huyết nhưng rèn thêm độ sắc cho chân nguyên Nguyên Anh.",
             "effects": [
               {
-                "type": "tam_ma",
-                "amount": -5
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.05,
+                  0.09
+                ]
+              },
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 8
               }
             ]
           }
@@ -24606,22 +25269,33 @@
           }
         },
         {
-          "label": "Khước từ ôn hòa: hưng suy của môn phái vốn do tự thân gây dựng",
+          "label": "Từ chối cho mượn danh, chỉ lấy lễ phí bán một kế giữ sơn môn",
           "tags": [
-            "cautious"
+            "cautious",
+            "pragmatic",
+            "cruel"
           ],
           "check": {
             "type": "none"
           },
           "always": [],
           "success": {
-            "text": "Lão giả thở dài hành lễ lui ra. Trong giới tu chân, gánh thêm nhân quả của người khác đôi khi lại rước họa vào thân.",
+            "text": "Ngươi không chịu gánh nhân quả môn phái mà chỉ nhận {paid} linh thạch lễ phí để vạch ra sơ hở phòng thủ; túi tiền đầy thêm nhưng dáng lưng còng nặng của lão giả để lại chút gợn trong lòng.",
             "effects": [
               {
+                "type": "linh_thach",
+                "budget_frac": [
+                  0.1,
+                  0.16
+                ],
+                "source": "commons"
+              },
+              {
                 "type": "tam_ma",
-                "amount": -2
+                "amount": 5
               }
-            ]
+            ],
+            "empty_text": "Lão giả lục khắp túi trữ vật mà quỹ tiểu tông đã kiệt sạch chẳng còn lấy một viên linh thạch; ngươi lạnh nhạt chỉ qua loa một câu rồi bỏ đi, dáng lưng còng nặng của ông để lại chút gợn trong lòng."
           }
         }
       ]
@@ -24960,21 +25634,28 @@
           }
         },
         {
-          "label": "Phủ cát che lại di vật cổ để tránh kẻ lòng dạ bất chính lạm dụng",
+          "label": "Dập nhanh bản sao tinh văn lạ rồi vùi cát che kín vòng đồng",
           "tags": [
             "cautious",
-            "humble"
+            "diligent"
           ],
           "check": {
             "type": "none"
           },
           "always": [],
           "success": {
-            "text": "Chuyện thượng cổ không phải thứ nào cũng nên đào bới. Ngươi trả lại sự yên tĩnh cho phế tích rồi cất bước.",
+            "text": "Ép giấy phù lên vành đồng đang xoay khiến đầu ngón tay tê buốt vì hàn khí cổ, nhưng ngươi kịp giấu di vật xuống cát và giữ lại một mảnh cảm ngộ tinh tú.",
             "effects": [
               {
-                "type": "tam_ma",
-                "amount": -5
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.05,
+                  0.09
+                ]
+              },
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 7
               }
             ]
           }
@@ -25082,21 +25763,26 @@
           }
         },
         {
-          "label": "Thu liễm hô hấp, nhường lại mạch linh khí cho sơn lâm tự phục hồi",
+          "label": "Thở trả một phần tinh khí xuống sườn đồi để cỏ cây hồi sinh",
           "tags": [
+            "cautious",
             "merciful",
-            "humble"
+            "diligent"
           ],
           "check": {
             "type": "none"
           },
           "always": [],
           "success": {
-            "text": "Thu phóng tự tại cũng là một cảnh giới. Cỏ non xanh lại dưới chân đồi, đạo tâm ngươi càng thêm trầm tĩnh.",
+            "text": "Ngươi đảo ngược nhịp thở trả lại một luồng tinh khí xuống vạt cỏ rũ lá; nhục thân hơi suy hao nhưng nhìn sơn lâm xanh trở lại khiến đạo tâm Hóa Thần thêm trong sáng.",
             "effects": [
               {
                 "type": "tam_ma",
-                "amount": -8
+                "amount": -7
+              },
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 8
               }
             ]
           }
@@ -25307,20 +25993,46 @@
           }
         },
         {
-          "label": "Khép cửa sổ thu thần ngay lập tức, tránh vướng tạp niệm hồng trần",
+          "label": "Lắng nghe trăm hộ nhân gian trong mưa rồi thu thần (Đạo tâm)",
           "tags": [
-            "cautious"
+            "cautious",
+            "pragmatic"
           ],
           "check": {
-            "type": "none"
+            "type": "stat",
+            "stat": "dao_tam",
+            "difficulty": 68
           },
           "always": [],
           "success": {
-            "text": "Phàm trần trăm nỗi ưu tư dễ sinh tâm ma. Ngươi khóa chặt thức hải, giữ một tấc thanh tĩnh cho riêng mình.",
+            "text": "Ngươi lắng trọn vui buồn của trăm hộ nhân gian giữa màn mưa đêm mà đạo tâm vẫn trong suốt như gương, thu về một đợt ngộ cảnh sâu sắc cho Hóa Thần.",
             "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.07,
+                  0.11
+                ]
+              },
               {
                 "type": "tam_ma",
                 "amount": -4
+              }
+            ]
+          },
+          "failure": {
+            "text": "Nỗi lo cơm áo nhân gian bám dai vào nguyên thần lúc thu về, tuy có thêm chút cảm ngộ hồng trần nhưng lòng lại nặng thêm sương mù.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.04,
+                  0.07
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": 5
               }
             ]
           }
@@ -25534,23 +26246,33 @@
           }
         },
         {
-          "label": "Đóng cửa không tiếp: việc tranh lợi của hậu bối, lão tổ chẳng cần nhúng tay",
+          "label": "Nhận lễ bái kiến rồi phán ba tông tự dùng thực lực phân định",
           "tags": [
             "cautious",
-            "humble"
+            "pragmatic",
+            "cruel"
           ],
           "check": {
             "type": "none"
           },
           "always": [],
           "success": {
-            "text": "Ba sứ giả hành lễ ngoài cửa rồi lặng lẽ rút lui. Tránh xa chuyện phân chia quyền lợi giúp đạo tâm ngươi chẳng vướng bụi trần.",
+            "text": "Ngươi thu {paid} linh thạch lễ bái kiến theo lệ cũ rồi lạnh nhạt bảo biên giới phải định bằng thực lực; túi tiền nặng hơn nhưng bỏ mặc ba tông lao vào chém giết để lại vết gợn khó tan trong đạo tâm.",
             "effects": [
               {
+                "type": "linh_thach",
+                "budget_frac": [
+                  0.1,
+                  0.16
+                ],
+                "source": "commons"
+              },
+              {
                 "type": "tam_ma",
-                "amount": -5
+                "amount": 5
               }
-            ]
+            ],
+            "empty_text": "Các sứ giả đã cạn quỹ hành trình nên chẳng còn viên linh thạch nào dâng thêm khi ngươi lạnh nhạt đuổi họ tự phân thắng bại; ngươi tay trắng rời đi, chỉ còn vết gợn lạnh lẽo đọng lại trong đạo tâm."
           }
         }
       ]
@@ -25892,20 +26614,37 @@
           }
         },
         {
-          "label": "Cúi đầu hành lễ trước bậc tiền nhân rồi lặng lẽ tiếp tục hành trình",
+          "label": "Đặt ngọn đèn linh thạch trước bia cổ rồi lặng ngẫm chữ nhẫn",
           "tags": [
-            "humble"
+            "humble",
+            "cautious"
           ],
           "check": {
             "type": "none"
           },
-          "always": [],
+          "always": [
+            {
+              "type": "linh_thach",
+              "budget_frac": [
+                -0.07,
+                -0.04
+              ],
+              "source": "commons"
+            }
+          ],
           "success": {
-            "text": "Kẻ đi trước dù gục ngã vẫn để lại ngọn đèn cho người đến sau. Ngươi thi lễ một vái sâu rồi rảo bước xuống núi.",
+            "text": "Ngươi tốn ít linh thạch thắp ngọn trường minh đăng bên tấm bia nứt để răn người đến sau; đạo tâm lắng sâu và căn cơ Hóa Thần thêm một tầng viên mãn.",
             "effects": [
               {
                 "type": "tam_ma",
-                "amount": -6
+                "amount": -8
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.05,
+                  0.08
+                ]
               }
             ]
           }

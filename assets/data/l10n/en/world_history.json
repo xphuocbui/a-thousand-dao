@@ -352,7 +352,7 @@
       "text": "The students of Trúc Địch Viện, Cửu Thiều Cung's flute school, go up to the palace's last stand and do not come back."
     },
     "V132": {
-      "text": "In the War of the Nine Shao, Cửu Thiều Cung's drum fort Minh Cổ Bảo falls; Phượng Minh leaves it as it fell."
+      "text": "In the War of the Nine Shao, Cửu Thiều Cung's drum fort Minh Cổ Bảo falls; its broken ramparts are left untouched along the ridge as a silent warning."
     },
     "V133": {
       "text": "The hall of Cửu Thiều Cung's chime makers, Kích Khánh Đường, is smashed in the war; its broken chimes still ring when stepped on."
@@ -916,7 +916,7 @@
       "text": "Thối Tinh Môn forges the halberd Trầm Sa Kích from star iron for a young officer of Thiên Xu, Quý Trường Kích."
     },
     "C125": {
-      "text": "A wandering painter paints the fisherman's lost valley from his telling; the Đào Nguyên Đồ is the only map of the way in."
+      "text": "A wandering painter drafts the Đào Nguyên Đồ from a river-skiff survivor's notes on the spirit-peach gorge; it remains the only chart of the way in."
     },
     "N-clans-01": {
       "text": "Nhan Dư Ti, a reeler's daughter out of burning Hỏa Ti, marries into the Đới of Tang Điền and teaches the house to reel."
@@ -2080,7 +2080,7 @@
       "text": "The Pivot ends the Thunder Vein War: Thính Vũ keeps the vein, and the south remembers."
     },
     "N-thinh_vu-07": {
-      "text": "With the vein kept, the Tower builds its new guard on Thần Cổ Phong above the ashes of Thủ Lôi Bảo, and names the guardhouse for Tạ Thiết Trụ."
+      "text": "With the vein kept, the Tower builds its new guard on Thần Cổ Phong above the ashes of Thủ Lôi Bảo, and names the guardhouse in memory of the fallen Tạ Thiết Trụ."
     },
     "N-thuy_vi-07": {
       "text": "Tất Hành Vụ teaches the Haze Walk to his sworn brother, a road guard of the cape."
@@ -3211,7 +3211,7 @@
     "fallen.co_pham": {
       "name": "Cô Phàm Các",
       "name_han": "孤帆閣",
-      "gloss": "Pavilion of the Lone Sail (Lý Bạch: cô phàm viễn ảnh bích không tận)",
+      "gloss": "Pavilion of the Lone Sail",
       "cause": "the whole sect and its fleet were lost at sea in a storm"
     },
     "person.doan_ngoc_hanh": {
@@ -3253,7 +3253,7 @@
     "person.so_ngoc_ho": {
       "name": "Sở Ngọc Hồ",
       "name_han": "楚玉壺",
-      "gloss": "Ngọc hồ is the jade vessel that holds the ice heart (Vương Xương Linh)",
+      "gloss": "Jade vessel that holds the ice heart",
       "role": "Head of Băng Tâm Các, Keeper of the Vessel",
       "appearance": "Tall, white-haired since her Kết Đan, with eyes the pale grey of lake ice; she wears the jade vessel at her belt and nothing else of colour.",
       "wants": "To leave the Pavilion stronger than she found it, and to name an heir who will not need her.",
@@ -3271,7 +3271,7 @@
     "person.hoa_trieu_duong": {
       "name": "Hoa Triêu Dương",
       "name_han": "華朝陽",
-      "gloss": "The phoenix sings to the morning sun (Thi Kinh)",
+      "gloss": "The phoenix calling out to greet the morning sun",
       "role": "Head of Phượng Minh Cung; keeper of the Tiêu Thiều Quản",
       "appearance": "Small and quick, with the red-gold colouring of the vent birds and a laugh that carries across a hall; she keeps the panpipes in a plain cloth bag in her sleeve and has never been seen to open it.",
       "wants": "To make Phượng Minh what its name promises: the sect whose coming means the age is well governed, standing beside the Pivot as the south's judge rather than beneath it.",
@@ -3288,13 +3288,13 @@
       "name": "Kỳ Tùng Ẩn",
       "name_han": "祁松隱",
       "gloss": "The hermit of the pines",
-      "role": "Founder of Tùng Đào Cung (year 200, at 130); lies under the oldest pine in the palace yard",
-      "cause": "old age at 620, as the sect records it"
+      "role": "Founder of Tùng Đào Cung (year 200, at 140); lies under the oldest pine in the palace yard",
+      "cause": "old age at 630, as the sect records it"
     },
     "person.nhan_co_vu": {
       "name": "Nhan Cô Vụ",
       "name_han": "顏孤鶩",
-      "gloss": "The lone wild duck (Vương Bột: lạc hà dữ cô vụ tề phi)",
+      "gloss": "The lone wild duck flying beside drifting sunset clouds",
       "role": "Founder of Lạc Hà Tông (year 290, at 140)",
       "appearance": "Remembered as a thin old man in grass-stained hemp who sat facing west every evening of his life.",
       "wants": "Dead. In life: to sit where the sun goes down and teach whoever came to sit with him.",
@@ -3334,7 +3334,7 @@
     "person.mac_quy_khu": {
       "name": "Mạc Quy Khư",
       "name_han": "莫歸墟",
-      "gloss": "Quy khư is the abyss at the sea's end where all waters return (Liệt Tử)",
+      "gloss": "Quy Khư — the boundless abyss at the sea's end where all waters return",
       "role": "The oldest living person (age 1,440): a hermit on Dục Nhật Đảo by the gate of Phù Tang Cảnh, who remembers the world before the sects and answers one question a year",
       "appearance": "A small brown old man in a fisherman's coat, barefoot on the rocks, who looks no more than seventy until he turns his eyes on you; they hold five colours at once.",
       "wants": "To give the true answer to one person who will not use it, and to carry the vase back through the gate of Phù Tang Cảnh before he dies.",
@@ -3343,7 +3343,7 @@
     "person.thoi_khinh_hong": {
       "name": "Thôi Khinh Hồng",
       "name_han": "崔輕鴻",
-      "gloss": "Light as a wild goose (Lạc Thần Phú: phiên nhược kinh hồng)",
+      "gloss": "Light as a startled wild goose on the wing",
       "role": "Disciple of the founder; second head of Tùng Đào Cung (690-900), retired to the retreat at Thính Đào Nhãn; the sect's one Hóa Thần",
       "appearance": "A small, straight old woman with white hair cut at the jaw, a grey-green sash that stirs when there is no wind, and a wolf's tooth on a cord.",
       "wants": "To hear the fifteenth layer of the Pine Wave canon before she dies, and to hand it to someone who can hold it without a war.",
@@ -3352,7 +3352,7 @@
     "person.tham_bac_than": {
       "name": "Thẩm Bắc Thần",
       "name_han": "沈北辰",
-      "gloss": "Bắc thần is the pole star that keeps its place while the stars bow to it (Luận Ngữ)",
+      "gloss": "Bắc Thần — the pole star that keeps its place while the constellations bow around it",
       "role": "Head of Củng Tinh Quán since 560, formations and star divination; keeper of the armillary Tuyền Cơ Nghi",
       "appearance": "A small, bald, very old Daoist with a face like a dried river bed, who looks at people as if they were a little out of focus and the sky behind them were not.",
       "wants": "To have the new ring found at a dusk winding and the Rudder written into the book as the abbey's oldest knowledge, not its newest shame; and to be heeded once before he dies.",
@@ -3361,7 +3361,7 @@
     "person.tong_toa_van": {
       "name": "Tống Tọa Vân",
       "name_han": "宋坐雲",
-      "gloss": "Sit and watch the clouds rise (Vương Duy)",
+      "gloss": "Sits in stillness and watches the mountain clouds rise",
       "role": "Abbot and founder of Vân Khởi Quán (540); the empty mountain's last student",
       "appearance": "A thin, very old man in patched grey hemp who walks slowly uphill and sits down wherever the path ends, as if he had been waiting there.",
       "wants": "To leave the abbey to someone who can sit as Thôi sat, and to die on Thủy Cùng Phong at the place where the water ends.",
@@ -3370,7 +3370,7 @@
     "person.phan_vat_hoa": {
       "name": "Phan Vật Hoa",
       "name_han": "潘物華",
-      "gloss": "The riches of the land are the treasures of heaven (Vương Bột)",
+      "gloss": "The riches of the land are the treasures of heaven",
       "role": "Mistress of Thiên Bảo Trai since 1050; holds the season auction, the red gold mine and Lạc Hà's debt of 1179",
       "appearance": "A small, upright woman who looks forty, dressed in plain grey with a single red-gold pin, whose eyes go to what you are carrying before they go to your face.",
       "wants": "To own the Lone Duck Ring outright when the loan's term runs out, and with it the key to her lord's treasury. If she must be paid instead, to be paid in people: thirty Lạc Hà contracts that run to 1230, so that her lord's children work her furnace and her floor for a generation after the ring goes home. After that, to be the one house in the west that no sect can afford to quarrel with.",
@@ -3397,7 +3397,7 @@
     "person.ung_hac_minh": {
       "name": "Ung Hạc Minh",
       "name_han": "雍鶴鳴",
-      "gloss": "The crane cries (Kinh Thi)",
+      "gloss": "The clear cry of a crane across the nine marshes",
       "role": "Head of Cửu Cao Phái since 1095, crane riders and beast tamers; rider of the crane king Thanh Điền",
       "appearance": "A wiry, weathered woman with a laugh that carries across the marsh, crane down caught in her braid and a small bronze bell at her belt.",
       "wants": "To bring the old cranes home from the vein circuit before it kills them, without failing the Pivot.",
@@ -3415,7 +3415,7 @@
     "person.ha_thinh_tung": {
       "name": "Hà Thính Tùng",
       "name_han": "何聽松",
-      "gloss": "Listens to the pines (Lý Bạch: như thính vạn hác tùng)",
+      "gloss": "Listens to the wind sweeping through ten thousand ravines of pines",
       "role": "Head of Vạn Hác Viện, the zither academy of the ravines; the one living player who has played its canon to the end",
       "appearance": "A long, thin old man with nails grown hard as plectra and a habit of tapping out the rhythm of whoever is speaking to him.",
       "wants": "To hear Quan Tịch Âm play the twelfth movement through to dawn, and to fill the terraces with good ears while the pines argue about it.",
@@ -3460,7 +3460,7 @@
     "person.chau_phi_van": {
       "name": "Châu Phi Vân",
       "name_han": "周飛雲",
-      "gloss": "Flying clouds (Vương Bột: họa đống triêu phi Nam Phố vân)",
+      "gloss": "Flying clouds drifting past the southern shore eaves",
       "role": "Hall-mistress of Nam Phố Đường since 1100; the west's talisman maker",
       "appearance": "A slight woman with ink-grey fingertips and her hair pinned with a brush, who rises before the birds and has not missed a dawn in two hundred years.",
       "wants": "To meet the lord's war orders without painting another fire talisman, and to paint the whole Painted Beams talisman once, dawn and dusk together, before she dies.",
@@ -3469,7 +3469,7 @@
     "person.uc_diep_thanh": {
       "name": "Úc Diệp Thanh",
       "name_han": "郁葉聲",
-      "gloss": "The sound of rain on leaves (Tô Thức)",
+      "gloss": "The quiet patter of rain on forest leaves",
       "role": "Head of Xuyên Lâm Môn since 1170: staff and footwork, guides through the rain forest; the Tower's chính vassal and its least willing one",
       "appearance": "A broad, weathered man in a straw cape with a bamboo staff worn pale at the grip, who walks everywhere and is never out of breath.",
       "wants": "His nephew home and the Gate out from under the Tower without a war; and, for himself, someone who can teach the Thunder in his root.",
@@ -3478,7 +3478,7 @@
     "person.nghe_hong_dau": {
       "name": "Nghê Hồng Đậu",
       "name_han": "倪紅豆",
-      "gloss": "The red bean of longing (Vương Duy)",
+      "gloss": "The crimson bean of remembrance and longing",
       "role": "Mistress of Hồng Đậu Trang since 910: poisons and charms behind a gracious door (ma đạo); holder of Phi Hồng",
       "appearance": "A tall woman in red silk with a voice like warm water, who pours tea with both hands and has not aged a day in three hundred years.",
       "wants": "Tàn Hồng, the other sword. With both she could call herself heir of Lạc Anh Phái, and with that name claim the forest that the Pivot gave the Tower in 620.",
@@ -3496,7 +3496,7 @@
     "person.doan_thanh_lang": {
       "name": "Đoàn Thanh Lãng",
       "name_han": "段清浪",
-      "gloss": "Clear waves (Khuất Nguyên: when the water is clear, wash your hat strings)",
+      "gloss": "Clear coastal waves where mariners wash their hat strings",
       "role": "Head of Trạc Anh Đài since 1080; sea hunter of the frost coast; sworn brother of Băng Tâm's Thẩm Hàn Giang",
       "appearance": "A thick, quiet man with a seal hunter's squint and a white hide coat, who stands in freezing surf as if it were a warm bath.",
       "wants": "To keep the terrace from selling the Old Ivory's calf to Thiên Bảo, and to keep it out of the Pavilion's succession. Under that, to meet the Old Ivory once more in a boat and learn whether he would throw the iron or cut again.",
@@ -3505,7 +3505,7 @@
     "person.hang_da_boi": {
       "name": "Hạng Dạ Bôi",
       "name_han": "項夜杯",
-      "gloss": "The night-glowing cup (Vương Hàn)",
+      "gloss": "The night-glowing jade cup lifted before desert battle",
       "role": "Founder (970) and head of Dạ Quang Môn; the desert raider who knelt to Băng Tâm in 1121",
       "appearance": "A huge grey-bearded rider with a burn across one side of his face and a jade cup that glows on his belt at night.",
       "wants": "His son home before he dies, and one day to watch the Keeper of the Vessel kneel.",
@@ -3523,7 +3523,7 @@
     "person.mai_le_tuyen": {
       "name": "Mai Lễ Tuyền",
       "name_han": "梅醴泉",
-      "gloss": "The sweet spring (Trang Tử)",
+      "gloss": "The sweet mountain spring that never dries",
       "role": "Head of Lễ Tuyền Phái since 930; healer of the plain, and the midwife who delivered the palace's head",
       "appearance": "A round, laughing old woman with plum blossom pinned in white hair, a gourd on one hip and a roll of needles on the other, who smells faintly of wine at every hour.",
       "wants": "For the school to be remembered for its healers, not its wine.",
@@ -3532,7 +3532,7 @@
     "person.ninh_truc_thuc": {
       "name": "Ninh Trúc Thực",
       "name_han": "甯竹實",
-      "gloss": "The bamboo seed the phoenix eats (Trang Tử)",
+      "gloss": "The rare bamboo seed sought by the phoenix",
       "role": "Head of Trúc Thực Viên since 1050; the spirit farmer who makes the bamboo seed every year",
       "appearance": "A broad, slow man with mud dried grey to the knee, a straw hat on his back and a red clay censer hung from his belt like a lantern.",
       "wants": "To find one disciple who can carry the censer into the grove after him.",
@@ -3816,7 +3816,7 @@
     "person.le_tieu_hon": {
       "name": "Lệ Tiêu Hồn",
       "name_han": "厲銷魂",
-      "gloss": "The soul melts away (Giang Yêm, Biệt Phú)",
+      "gloss": "When parting makes the spirit melt away",
       "role": "Master of the soul vaults and keeper of Kinh Lôi Mạch (age 380); heads the Thunder Hall",
       "appearance": "A thin, stooped man with bronze-stained fingers and white eyebrows, who smells of lamp oil and speaks so quietly that people lean in.",
       "wants": "The Xuân Lôi Cổ and the rest of Khải Lôi's canon, sealed inside the ridge in 470, and with them a way through his own tribulation.",
@@ -3825,7 +3825,7 @@
     "person.ly_han_bich": {
       "name": "Lý Hận Bích",
       "name_han": "李恨碧",
-      "gloss": "The blood of resentment turns to jade (Lý Hạ: hận huyết thiên niên thổ trung bích)",
+      "gloss": "Old blood of grievance hardened into deep-earth jade",
       "role": "Founder and head of Thu Phần Các (960): soul arts and grave wards among the graves of Lôi Trạch Thành (ma đạo)",
       "appearance": "A gaunt woman in undyed hemp mourning, with grave-earth in the hem and a small bronze bell at her wrist that rings when no one moves.",
       "wants": "To hear the oldest song of Lôi Trạch to its end before it is drunk dry, and to see a whole stone of grave jade ripen in her lifetime, not a fleck.",
@@ -3861,7 +3861,7 @@
     "person.vien_co_yen": {
       "name": "Viên Cô Yên",
       "name_han": "袁孤煙",
-      "gloss": "A lone column of smoke over the desert (Vương Duy: đại mạc cô yên trực)",
+      "gloss": "A lone straight column of smoke rising over the vast desert",
       "role": "A founder (1125) and head of Trấn Sa Đường, the caravan guards of Trường Vân",
       "appearance": "A square, sun-darkened woman in a dust cloak who sits with her back to a wall in every room and counts the doors.",
       "wants": "Proof that Dạ Quang means to raid again, put in front of the Pavilion, so that it finishes what it began in 1121.",
@@ -3870,7 +3870,7 @@
     "person.lu_doc_dieu": {
       "name": "Lư Độc Điếu",
       "name_han": "盧獨釣",
-      "gloss": "Fishing alone in the snow on the cold river (Liễu Tông Nguyên: độc điếu hàn giang tuyết)",
+      "gloss": "Fishing alone in falling snow upon the frozen river",
       "role": "A founder (1140) and head of Lãnh Giang Phái; the man who pieced Hàn Giang's ice-hole sitting back together",
       "appearance": "A thin, stooped man with frost in his beard in every season, who speaks as if each word cost him a fish.",
       "wants": "The true manual of Hàn Giang Môn, or the ninth layer by any road.",
@@ -3906,7 +3906,7 @@
     "person.hua_van_cung": {
       "name": "Hứa Vãn Cung",
       "name_han": "許挽弓",
-      "gloss": "Draws the bow (Đỗ Phủ: vãn cung đương vãn cường)",
+      "gloss": "Draws the heaviest war-bow to full bend",
       "role": "Founder and head of Tuần Tùng Đường (1191): road wardens and caravan guards of the pine sea, staff and bow",
       "appearance": "A broad, plain man with a broken nose and a staff worn smooth, who stands between people and the door without seeming to.",
       "wants": "A hall that outlives him on its own pelts: a real canon, a Kết Đan elder, the rule against shooting a running beast kept, and the road from Tùng Hạ to Cổ Độ never closed again.",
@@ -3933,7 +3933,7 @@
     "person.duong_hao_vu": {
       "name": "Dương Hảo Vũ",
       "name_han": "楊好雨",
-      "gloss": "The good rain that knows its season (Đỗ Phủ: hảo vũ tri thời tiết)",
+      "gloss": "The timely spring rain that knows the farmers' season",
       "role": "Abbess of Cốc Vũ Quán since 958: rain-calling rites and spirit-rice terraces for the farmers of the south",
       "appearance": "A small, brown, smiling woman in a patched grey robe and a rice-straw hat, with mud to the knee and a cough she hides in her sleeve.",
       "wants": "Rain for every planting and no rain sold; her abbey whole again; and the dead of Lôi Trạch at rest before she is.",
@@ -3942,7 +3942,7 @@
     "person.yen_boi_ngoc": {
       "name": "Yến Bội Ngọc",
       "name_han": "晏佩玉",
-      "gloss": "Jade pendants beside the singing bells (Vương Bột: bội ngọc minh loan)",
+      "gloss": "Jade pendants chiming beside singing carriage bells",
       "role": "A founder (960) and head of Minh Loan Các; casts the ward bells of Lạc Hà's ships, caravans and Cloud Bridge",
       "appearance": "A stout, quick woman with burn-scarred forearms, three blue jade pendants at her throat and a laugh that carries across a market.",
       "wants": "To finish the Hundred-Bell Eaves on the mountain before she dies, whatever bronze it takes, and to learn what has been ringing the Cloud Bridge bells from below.",
@@ -3951,7 +3951,7 @@
     "person.tao_mo_tu": {
       "name": "Tào Mộ Tử",
       "name_han": "曹暮紫",
-      "gloss": "The purple of the evening hills (Vương Bột: yên quang ngưng nhi mộ sơn tử)",
+      "gloss": "The deep violet mist gathering on evening ridges",
       "role": "Head of Yên Quang Các since 1150; moved it to the wild mulberry wood in 1187; Lạc Hà's pill supplier",
       "appearance": "A lean, unhurried man in a smoke-grey robe with his sleeves tied, whose lips are stained faintly purple from seventy years of tasting pills.",
       "wants": "To make the miasma antidote, the one pill the Maple Hall cannot make, before his lord stops needing the pavilion at all.",
@@ -3990,7 +3990,7 @@
       "gloss": "Locked in mist",
       "role": "Head of Vụ Ẩn Môn since 1146: mist formations and concealment arrays along the cape's roads",
       "appearance": "A thin, grey, unremarkable man in an oiled cloak, easy to forget even when he is standing in front of you, which he has practised.",
-      "wants": "To keep Vụ Ẩn Môn out of every quarrel coming toward it: no tithe to Thúy Vi, no bargain with Tùng Đào, no robbers on his roads, and no one reading the pages but the man who buys them.",
+      "wants": "To keep Vụ Ẩn Môn out of every quarrel coming toward it—leaning on his vassal-accord liên hôn marriage to Thúy Vi true disciple Tề Tử Tô to hold the suzerain at arm's length: no tithe to Thúy Vi, no bargain with Tùng Đào, no robbers on his roads, and no one reading the pages but the man who buys them.",
       "secret": "Since 1190 he has sold Thúy Vi's Hall of Rules a list of what passes under the mist, a page each new moon, for patrols on the Đồng Sơn road and for Nhạc Chính Hành's silence on the tithe. He gets the lines by asking each road's keepers what every fee was paid for, as if for the accounts. Ký Thất Lộ carries the pages to the milestone by Đồng Sơn Trấn. Thai Vãn Xa's other carts are on the next one."
     },
     "person.luc_thanh_sam": {
@@ -4005,7 +4005,7 @@
     "person.ky_ngan_chuc": {
       "name": "Kỷ Ngân Chúc",
       "name_han": "紀銀燭",
-      "gloss": "The silver candle by the painted screen, under the autumn stars (Đỗ Mục, Thu tịch)",
+      "gloss": "A silver candle beside a painted screen beneath autumn stars",
       "role": "Hall-mistress of Họa Tinh Đường since 1137, talismans painted with the Dipper in Mặc Yên soot",
       "appearance": "A slight, grey-haired woman in a black robe flecked with soot, who sits so still at the painting table that moths settle on her sleeves.",
       "wants": "To stop the forged Dipper without opening the box, by some proof that does not say why the true one holds; and to keep painting until the candle burns down.",
@@ -4014,7 +4014,7 @@
     "person.co_phuong_nghi": {
       "name": "Cơ Phượng Nghi",
       "name_han": "姬鳳儀",
-      "gloss": "The phoenix comes in stately order (Kinh Thư: phượng hoàng lai nghi)",
+      "gloss": "The phoenix arriving in stately, measured grace",
       "role": "Founder of Cửu Thiều Cung (70) and maker of the Tiêu Thiều Quản"
     },
     "person.ly_thien_co": {
@@ -4026,7 +4026,7 @@
     "person.bui_loc_trai": {
       "name": "Bùi Lộc Trại",
       "name_han": "裴鹿柴",
-      "gloss": "Lộc Trại, the Deer Fence poem of 'không sơn bất kiến nhân', which Bùi Địch wrote with Vương Duy",
+      "gloss": "Deer Fence — empty mountain ridge where only distant voices echo",
       "role": "Founder of Không Sơn Viện (180)"
     },
     "person.khuc_ho_gia": {
@@ -4038,37 +4038,37 @@
     "person.dao_tan_phan": {
       "name": "Đào Tân Phân",
       "name_han": "陶繽紛",
-      "gloss": "Petals in profusion (Đào Uyên Minh: lạc anh tân phân)",
+      "gloss": "Falling peach petals drifting in profusion",
       "role": "Founder of Lạc Anh Phái (230) and maker of the twin swords Phi Hồng and Tàn Hồng"
     },
     "person.ton_ha_khoi": {
       "name": "Tôn Hà Khởi",
       "name_han": "孫霞起",
-      "gloss": "The rosy cloud rises (Tôn Xước: Xích Thành hà khởi)",
+      "gloss": "The crimson glow rising above the volcanic ramparts",
       "role": "Founder of Xích Thành Môn (250)"
     },
     "person.lieu_thoa_lap": {
       "name": "Liễu Thoa Lạp",
       "name_han": "柳蓑笠",
-      "gloss": "Straw cloak and hat (Liễu Tông Nguyên: cô chu thoa lạp ông)",
+      "gloss": "Straw cloak and bamboo hat against the river snow",
       "role": "Founder of Hàn Giang Môn (300)"
     },
     "person.giang_bich_khong": {
       "name": "Giang Bích Không",
       "name_han": "江碧空",
-      "gloss": "The blue sky over the river (Lý Bạch: cô phàm viễn ảnh bích không tận)",
+      "gloss": "The boundless azure sky stretching over the river's edge",
       "role": "Founder of Cô Phàm Các (400), maker of the Viễn Ảnh Châm; swore the Strait Oath in 500"
     },
     "person.thoi_bat_kien": {
       "name": "Thôi Bất Kiến",
       "name_han": "崔不見",
-      "gloss": "Not seen (Vương Duy: không sơn bất kiến nhân)",
+      "gloss": "Unseen within the deep, quiet mountain woods",
       "role": "Last master of Không Sơn Viện (460-500); gave the hills to Thúy Vi's founder"
     },
     "person.lieu_co_chu": {
       "name": "Liễu Cô Chu",
       "name_han": "柳孤舟",
-      "gloss": "A lone boat (Liễu Tông Nguyên: cô chu thoa lạp ông)",
+      "gloss": "A solitary skiff moored in winter mist",
       "role": "Last head of Hàn Giang Môn; fell in the War of the Frost Coast"
     },
     "person.diep_phi_hong": {
@@ -5126,7 +5126,7 @@
     "person.hau_bach_chu": {
       "name": "Hầu Bách Chu",
       "name_han": "侯柏舟",
-      "gloss": "The cypress boat (Shijing)",
+      "gloss": "A sturdy cypress boat braving midstream currents",
       "role": "Shipwright of the Tide Hall; built the ferry, the coast traders and both lost boats",
       "appearance": "A stooped cane-raft man with sawdust in his eyebrows and three fingers on his left hand.",
       "wants": "One hull of his reaching the far shore and coming home with its paint dry.",
@@ -5931,7 +5931,7 @@
     "person.thoi_tri_tiet": {
       "name": "Thời Tri Tiết",
       "name_han": "時知節",
-      "gloss": "Knows its season (Đỗ Phủ)",
+      "gloss": "Knows the exact turning of wind and rain",
       "role": "Prior (giám viện) of the abbey: its stores, its tax, and the rain it sells at a posted price",
       "appearance": "A plump, pleasant monk with an abacus in his sleeve and the soft hands of a man who keeps the books.",
       "wants": "The abbey's granary full and its pills paid for, and Hà Tĩnh Cần's grove crawling back to the gate for a bowl of rice.",
@@ -5949,7 +5949,7 @@
     "person.la_tiem_da": {
       "name": "Lã Tiềm Dạ",
       "name_han": "呂潛夜",
-      "gloss": "Steals into the night (Đỗ Phủ: tùy phong tiềm nhập dạ)",
+      "gloss": "Steals quietly into the night upon the breeze",
       "role": "The abbey's rain-caller in Thu Trì, who calls the Night Rain Market's rain",
       "appearance": "Tall, in a black rain cloak over the abbey's grey, seen in Thu Trì only on dry nights.",
       "wants": "A room above the market with a window on the rain, and no grey robe to wear in it.",
@@ -5958,7 +5958,7 @@
     "person.lam_nhuan_chi": {
       "name": "Lam Nhuận Chi",
       "name_han": "藍潤芝",
-      "gloss": "A moistened herb (Đỗ Phủ: nhuận vật)",
+      "gloss": "A young herb silently nourished by night rain",
       "role": "Herb nun of the abbey's gardens",
       "appearance": "Sniffs every hand she shakes, as if reading it."
     },
@@ -6872,7 +6872,7 @@
     "person.van_nhan_chi_thuy": {
       "name": "Văn Nhân Chỉ Thủy",
       "name_han": "聞人止水",
-      "gloss": "Still water (Trang Tử: no one mirrors himself in running water, only in still water)",
+      "gloss": "Still water — only a quiet pool reflects a true likeness",
       "role": "A Hóa Thần master of water from before the calendar, whose name only Mạc Quy Khư remembers; left the world from Hạo Nguyệt Hồ in the year 40",
       "cause": "left the world: walked over the long lake into the moon; no body, and no word of where"
     },
@@ -7192,7 +7192,7 @@
     "person.lac_to_binh": {
       "name": "Lạc Tố Bình",
       "name_han": "駱素屏",
-      "gloss": "A plain screen (the same poem)",
+      "gloss": "A plain unpainted screen lit by autumn moonlight",
       "role": "Chief painter of the Hall, holder of the Dipper Talisman Seal; selling the rain-fast stroke to Thính Vũ Lâu",
       "appearance": "A tall woman with ink to the elbow and a boxwood seal on a cord, who talks while she paints, which no one else dares.",
       "wants": "The second half of Hoàng Tiêu Diệp's price next spring, and her ink sold in every market south of the pines.",
@@ -7265,7 +7265,7 @@
     "person.ky_thu_tich": {
       "name": "Kỷ Thu Tịch",
       "name_han": "紀秋夕",
-      "gloss": "An autumn evening (Đỗ Mục, Thu tịch)",
+      "gloss": "A cool, clear autumn evening",
       "role": "Founder of Họa Tinh Đường (910); she painted the Dipper's stars and kept a forbidden book",
       "appearance": "A short fungus-dyer's daughter with violet nails, shown on the Hall's screen with a brush in each hand.",
       "cause": "kiln soot in her lungs from three centuries of ink-making, at 317, at the painting table"
@@ -7322,7 +7322,7 @@
     "person.nghe_xuan_chi": {
       "name": "Nghê Xuân Chi",
       "name_han": "倪春枝",
-      "gloss": "A branch in spring (Vương Duy: xuân lai phát kỷ chi)",
+      "gloss": "A tender branch putting forth new buds in spring",
       "role": "Mistress of the back garden at Tiêu Âm Mạch: the bean trellises, the poison beds and the gardeners who do not leave",
       "appearance": "A thin woman with earth under her nails and a hat of banana leaf, who looks at people the way she looks at a trellis that needs cutting back.",
       "wants": "To be mistress after her mother, to close the second cup, and to send the gardeners home before someone comes for them.",
@@ -7331,7 +7331,7 @@
     "person.lieu_da_thai": {
       "name": "Liễu Đa Thải",
       "name_han": "柳多採",
-      "gloss": "Gather more (Vương Duy: nguyện quân đa thải hiệt)",
+      "gloss": "Gathers the brightest blossoms while the season lasts",
       "role": "Mistress of the gracious door at the manor house (27): she greets the guests and pours the tea",
       "appearance": "Round-faced and laughing, in rose silk, with a fan she never opens all the way.",
       "wants": "The second cup poured forever, and Nghê Xuân Chi's garden brought under her door.",
@@ -8690,7 +8690,7 @@
     "person.dai_tuyet_lap": {
       "name": "Đái Tuyết Lạp",
       "name_han": "戴雪笠",
-      "gloss": "Wearing a snow hat (Liễu Tông Nguyên: cô chu thoa lạp ông)",
+      "gloss": "Wears a snow-dusted bamboo hat along the frozen bank",
       "role": "Co-founder of Lãnh Giang Phái (1140)",
       "appearance": "Remembered as a broad, loud man with a gap-toothed laugh and fish-scale scars on both hands.",
       "cause": "went through the river ice while sitting the seventh layer, at 88"
@@ -9945,7 +9945,7 @@
     "person.thoi_duong_giac": {
       "name": "Thôi Dương Giác",
       "name_han": "崔羊角",
-      "gloss": "The ram's-horn whirlwind (Zhuangzi)",
+      "gloss": "The ram's-horn whirlwind rising ninety thousand li",
       "role": "Elder of the manor; the last disciple of Phù Dao Quán, keeper of its Wind book",
       "appearance": "A narrow, weathered woman who stands facing into the wind out of habit, with a frostbitten left hand she keeps in her sleeve.",
       "wants": "To light the abbey on the steppe again with Wind-born disciples. Lạc Hà looked at Phù Dao Quán for its new seat and passed it over as the vassal's; she wants it given to her in writing.",
@@ -10090,7 +10090,7 @@
       "name_han": "柯朝飛",
       "gloss": "Flying at dawn",
       "role": "First elder; head of the dusk line and the hall's dealings with Lạc Hà",
-      "appearance": "A handsome, grey-temple scholar in a dusk-violet robe a shade too close to Lạc Hà's, who quotes Vương Bột in every second sentence.",
+      "appearance": "A handsome, grey-temple scholar in a dusk-violet robe a shade too close to Lạc Hà's, who quotes old Lạc Hà river-odes in every second sentence.",
       "wants": "To bring the hall back into its lord's favour, by Châu's war orders or by her fall, and to take the prize seal back from Lạc Hà's prodigy at the next contest.",
       "secret": "He knew what the fire talismans were for. The Boat Hall's master Lô Xướng Vãn told him in 1173, and Kha wrote the reed beds on the slip so that Châu would paint them. He keeps a record of the four war orders she has 'lost', copied by his scribe Doanh Mộ Vũ, and has told her that a fifth sends it to Lạc Hà's Vassal Hall; he would keep the hall for its lord after her."
     },
@@ -10131,7 +10131,7 @@
       "name_han": "李溪書",
       "gloss": "Writing on the brook",
       "role": "The hall-mistress's youngest disciple; writes talismans on petals",
-      "appearance": "A round-faced girl of sixteen with petal stains on her sleeves and a habit of humming while she paints.",
+      "appearance": "A round-faced girl of eighteen with petal stains on her sleeves and a habit of humming while she paints.",
       "wants": "To be taught the dusk half by anyone at all, before Kha's fragments are lost with him.",
       "secret": "She writes dusk-ward petals at night from the fragments Doanh Mộ Vũ lent her, and floats them in the brook to see whether they answer. One has begun to sink slowly instead of floating."
     },
@@ -11596,7 +11596,7 @@
     "person.lien_thieu_nghi": {
       "name": "Liên Thiều Nghi",
       "name_han": "連韶儀",
-      "gloss": "The Shao, and the phoenix's stately coming (Thư Kinh)",
+      "gloss": "The Shao music and the phoenix's stately coming",
       "role": "Master of the Hall of Rites (Lễ Đường) at the Wutong Court: music, funerals, the score archive",
       "appearance": "A long-faced woman with a musician's flat fingertips and a habit of tapping out a beat on whatever is in front of her.",
       "wants": "The Shao restored whole and played openly as the palace's rite music, and the Vân Môn Khánh found to prove her reading.",
@@ -11653,7 +11653,7 @@
       "gloss": "The vermilion hill",
       "role": "Warden of Đan Sơn Mạch, the cinnabar vein on the Pivot's border",
       "appearance": "A square, red-handed woman with a thunder burn across her jaw and cinnabar dust in every seam of her armour.",
-      "wants": "Cố Dạ Lan before the vein's snow.",
+      "wants": "Cố Dạ Lan before the vein's snow, and to honour the suzerain-vassal liên hôn marriage with Trúc Thực Viên steward Kha Tùng Canh that binds the bamboo grain-trains to her Đan Sơn Mạch garrison.",
       "secret": "She sends Mông Chu Tiêu a dozen men a month under false names, off the palace's muster, to hold the vein wall if the palace stops paying."
     },
     "person.chu_tri_am": {
@@ -12314,7 +12314,7 @@
     "person.bach_vong_ngon": {
       "name": "Bách Vong Ngôn",
       "name_han": "柏忘言",
-      "gloss": "Forget the words once the meaning is got (Trang Tử)",
+      "gloss": "Sets the words aside once the true meaning is grasped",
       "role": "Envoy of the Khai Dương Hall to the Tùng Đào lands; the envoy who forgot his message in 1080",
       "appearance": "Mild and round-shouldered, with long fingers he keeps in his sleeves and calluses on their tips that he says are from the brush.",
       "wants": "To play one whole air under the open sky inside the seat's walls.",
@@ -12323,7 +12323,7 @@
     "person.do_vo_cuu": {
       "name": "Đồ Vô Cữu",
       "name_han": "屠無咎",
-      "gloss": "Without blame (the I Ching's 'no fault')",
+      "gloss": "Without blame — walking cleanly past fault and reckoning",
       "role": "Guest elder and the Pivot's hound: hunter of deserters, rogues and the ma đạo",
       "appearance": "Wiry and scarred with lightning-tree burns, he wears no sect colours and sits with his back to the wall.",
       "wants": "Triệu Huyết Y's name struck through on his hunting roll.",
@@ -12422,7 +12422,7 @@
     "person.giai_do_nam": {
       "name": "Giải Đồ Nam",
       "name_han": "解圖南",
-      "gloss": "Plans for the south, like Trang Tử's roc",
+      "gloss": "Charts the long southern passage like a great sea-roc",
       "role": "Keeper of the boundary rolls and the Compact's great map",
       "appearance": "Map-roller callus on one shoulder; his eyes flick to the door before he answers anything."
     },
@@ -12569,7 +12569,7 @@
     "person.bo_loc_minh": {
       "name": "Bồ Lộc Minh",
       "name_han": "蒲鹿鳴",
-      "gloss": "The deer's cry (Thi Kinh)",
+      "gloss": "The clear call of deer echoing across green mountain pastures",
       "role": "Warden of the deer meadow of Lộc Uyển",
       "appearance": "Antler-velvet stains on his sleeves; a gentle voice for deer, none for people."
     },
@@ -14153,7 +14153,7 @@
     "person.bao_thu_xuong": {
       "name": "Bào Thu Xướng",
       "name_han": "鮑秋唱",
-      "gloss": "An autumn song (Lý Hạ: Bão gia thi)",
+      "gloss": "An autumn elegy sung beside old tombstones",
       "role": "Singing master of the Pavilion, who leads the autumn chant at the graves",
       "appearance": "A soft-spoken old man with a zither on his back, his voice able to fill a valley without being raised.",
       "wants": "To hear Lương Thanh Mộ's voice another autumn, and to have the river's drowned lie where the abbess's rice pays for them to lie.",
@@ -14162,7 +14162,7 @@
     "person.tham_tho_bich": {
       "name": "Thẩm Thổ Bích",
       "name_han": "沈土碧",
-      "gloss": "Jade in the earth (Lý Hạ)",
+      "gloss": "Deep-buried jade gleaming beneath dark earth",
       "role": "The head's true disciple; keeper of the grave-jade beds",
       "appearance": "A square-shouldered, plain-faced woman with a jade-cutter's lens on a cord and dirt to the elbows.",
       "wants": "One whole stone of grave jade for her Kết Đan, and the head's seat after the head.",
@@ -14313,7 +14313,7 @@
       "gloss": "Perilla",
       "role": "The Furnace Hall's senior inner alchemist; a heretic in the making",
       "appearance": "Thin, sharp-boned and very still, with perilla-purple stains on her fingers.",
-      "wants": "To finish reading the Rotting Canopy Canon before the sealed shelf is found open.",
+      "wants": "To finish reading the Rotting Canopy Canon before the sealed shelf is found open, while using her Great-Sect–vassal liên hôn marriage to Vụ Ẩn Môn head Bàng Yên Tỏa as quiet cover for her forbidden herb deliveries.",
       "secret": "She is copying the forbidden canon into her wound-pill recipes a line at a time, and one batch in forty carries a trace of it; Dư Tục Đoạn's patients are drinking it."
     },
     "person.au_duong_tan_di": {
@@ -14391,7 +14391,7 @@
     "person.khang_thach_tuyen": {
       "name": "Khang Thạch Tuyền",
       "name_han": "康石泉",
-      "gloss": "Spring over stones (Vương Duy: the clear spring flows over the stones)",
+      "gloss": "A clear mountain spring flowing over smooth stones",
       "role": "Array runner of the Array Hall",
       "appearance": "Taps each stone he passes with his ring."
     },
@@ -14447,7 +14447,7 @@
     "person.tat_que_lac": {
       "name": "Tất Quế Lạc",
       "name_han": "畢桂落",
-      "gloss": "Osmanthus falls (Vương Duy: a quiet man, the osmanthus falls)",
+      "gloss": "Quiet osmanthus blossoms drifting down at night",
       "role": "Array Hall disciple; Tất Hành Vụ's granddaughter",
       "appearance": "Her grandfather's quick, bent walk."
     },
@@ -14731,7 +14731,7 @@
     "person.chu_hoai_son": {
       "name": "Chử Hoài Sơn",
       "name_han": "褚淮山",
-      "gloss": "Chinese yam",
+      "gloss": "mountain yam (sơn dược)",
       "role": "Steward of the Cold Ford Hall's stores and boat lamps",
       "appearance": "A pleasantly blank face that gives nothing away."
     },
@@ -14998,7 +14998,7 @@
     "person.thieu_thanh_dai": {
       "name": "Thiệu Thanh Đài",
       "name_han": "邵青苔",
-      "gloss": "Green moss (Vương Duy: the returning light shines again on the green moss)",
+      "gloss": "Evening sunlight returning upon deep green moss",
       "role": "The head's true disciple and the sect's best healer-grower; holds the first plot of the Heir's Garden",
       "appearance": "Slight and soft-spoken, with grey-green eyes and her sleeves always rolled; a mirror furred with moss hangs at her waist.",
       "wants": "To keep the sect as her master made it, quiet and green, whether or not she is the one who leads it.",
@@ -15371,7 +15371,7 @@
     "person.vien_truong_ha": {
       "name": "Viên Trường Hà",
       "name_han": "袁長河",
-      "gloss": "The long river (Vương Duy: trường hà lạc nhật viên)",
+      "gloss": "The long desert river beneath a round setting sun",
       "role": "Caravan-guard captain of Trường Vân; father of Viên Cô Yên",
       "cause": "killed by Dạ Quang raiders below Viên Đề Hạp, a night-glow cup left on his chest, at 60"
     },
@@ -15465,7 +15465,8 @@
       "name_han": "柯松耕",
       "gloss": "Ploughs under the pines",
       "role": "Steward of the lower bamboo rows; father of Kha Thanh Miêu, now at the palace",
-      "appearance": "Brass ring of row keys at his belt; his chin lifts whenever his daughter is named."
+      "appearance": "Brass ring of row keys at his belt; his chin lifts whenever his daughter is named.",
+      "wants": "To see his daughter Kha Thanh Miêu rise high in Phượng Minh Cung and to uphold the suzerain-vassal liên hôn marriage with Elder Hách Chu Lăng that secures Trúc Thực Viên's bamboo tribute quota."
     },
     "person.an_coc_vu": {
       "name": "Ân Cốc Vũ",
@@ -16344,7 +16345,7 @@
     "person.thieu_lang_ba": {
       "name": "Thiều Lăng Ba",
       "name_han": "韶凌波",
-      "gloss": "Walking on the waves (Lạc Thần Phú: lăng ba vi bộ)",
+      "gloss": "Light steps gliding over rippling waves",
       "role": "Lake Warden: keeps the Lake Hall at Noãn Ốc and watches Băng Tâm's boats on the north shore of Hạo Nguyệt Hồ",
       "appearance": "A short, wind-burned woman in a sealskin cloak with a bronze mirror at her hip.",
       "wants": "An inner gate at Noãn Ốc for the lake's Water-rooted children, and Băng Tâm's skiffs fishing only the north shore.",
@@ -16606,14 +16607,14 @@
     "person.han_thanh_dai": {
       "name": "Hàn Thanh Đài",
       "name_han": "韓青苔",
-      "gloss": "Green moss, her Dao name, from Vương Duy's 'and shines again upon the green moss'",
+      "gloss": "Green Moss — her Dao name taken from twilight resting on mountain moss",
       "role": "Keeper of the lamp oil and the guests' millet",
       "appearance": "Oil-dark fingertips; she sniffs every jar before she signs for it."
     },
     "person.ha_khong_thuy": {
       "name": "Hạ Không Thúy",
       "name_han": "夏空翠",
-      "gloss": "Empty green, his Dao name, from Vương Duy's 'the empty green wets one's clothes'",
+      "gloss": "Empty Green — his Dao name taken from mountain mist wetting a traveler's robe",
       "role": "Teaches letters at the Bách Diệp school",
       "appearance": "Grey stubble shaved on feast days only; ears reddened by the cold."
     },
@@ -16641,7 +16642,7 @@
     "person.ha_que_hoa": {
       "name": "Hà Quế Hoa",
       "name_han": "何桂花",
-      "gloss": "Cassia flowers, her Dao name, from Vương Duy's 'idle, the cassia flowers fall'",
+      "gloss": "Cassia Flowers — her Dao name taken from blossoms falling in a quiet courtyard",
       "role": "Young monk who carries the Reader's bell",
       "appearance": "Shaved head, a pale half-moon on the left palm where the bell rope sits."
     },
@@ -16655,7 +16656,7 @@
     "person.van_nhan_huong": {
       "name": "Văn Nhân Hưởng",
       "name_han": "聞人響",
-      "gloss": "But voices are heard (Vương Duy, Lộc Trại)",
+      "gloss": "Echoing voices heard through an empty mountain valley",
       "role": "The Reader: reads the Empty Mountain Sutra aloud in Không Sơn Viện once a year",
       "appearance": "A small, sharp-eyed woman with a mica-miner's cracked hands and a reader's voice, low and very clear, that carries through stone.",
       "wants": "To understand what she has been reading for twenty years, and to read it once in daylight, with Thúy Vi's leave, so that it is no longer a secret.",
@@ -16673,7 +16674,7 @@
     "person.lanh_xuan_gian": {
       "name": "Lãnh Xuân Giản",
       "name_han": "冷春澗",
-      "gloss": "The spring brook (Vương Duy: thời minh xuân giản trung)",
+      "gloss": "A clear spring brook chiming through mountain stones",
       "role": "Keeper of the mica and the Cloud Mother Seal",
       "appearance": "A pale woman who holds every stone up to the light before she speaks to the person who brought it.",
       "wants": "To keep the last clear mica hidden until the abbot dies.",
@@ -16682,7 +16683,7 @@
     "person.nong_bach_thach": {
       "name": "Nông Bạch Thạch",
       "name_han": "農白石",
-      "gloss": "White stone (Vương Duy: kinh khê bạch thạch xuất)",
+      "gloss": "Pale white stones emerging from a shallow autumn creek",
       "role": "Teaches the novices the walk; turned away by Thúy Vi's inner gate",
       "appearance": "A broad, quiet man who smells of lime and always has a white pebble in his hand.",
       "wants": "To see one of his turned-away novices sit as long as the abbot's master did.",
@@ -16691,21 +16692,21 @@
     "person.trang_thanh_tuyen": {
       "name": "Trang Thanh Tuyền",
       "name_han": "莊清泉",
-      "gloss": "Clear spring (Vương Duy: thanh tuyền thạch thượng lưu)",
+      "gloss": "Clear spring water gliding over cold stone",
       "role": "Schoolmistress of the abbey's school in Bách Diệp Trấn",
       "appearance": "Chalk-white cuffs; she taps the desk twice before she speaks."
     },
     "person.tho_u_hoang": {
       "name": "Thọ U Hoàng",
       "name_han": "壽幽篁",
-      "gloss": "The dark bamboo (Vương Duy: độc tọa u hoàng lý)",
+      "gloss": "Sitting alone inside a deep, shadowed bamboo grove",
       "role": "Hermit of the Peak of Sitting Alone",
       "appearance": "Long yellow nail on the plucking thumb; eyes that look through whoever stands in front of him."
     },
     "person.ho_kinh_dieu": {
       "name": "Hỗ Kinh Điểu",
       "name_han": "扈驚鳥",
-      "gloss": "The startled bird (Vương Duy: nguyệt xuất kinh sơn điểu)",
+      "gloss": "Mountain birds startled into flight as the moon rises",
       "role": "A Yên Ba merchant's son sent up for schooling",
       "appearance": "Round cheeks sticky with sweets; a tailor-made robe let out at the waist."
     },
@@ -16726,14 +16727,14 @@
     "person.cu_tung_gian": {
       "name": "Cừ Tùng Gian",
       "name_han": "璩松間",
-      "gloss": "Among the pines (Vương Duy: minh nguyệt tùng gian chiếu)",
+      "gloss": "Bright moonlight filtering down among tall pines",
       "role": "The abbey's cook; a ridge child",
       "appearance": "Wide cook's forearm burn-scarred in a ladder of pale marks."
     },
     "person.ba_xuan_son": {
       "name": "Ba Xuân Sơn",
       "name_han": "巴春山",
-      "gloss": "The spring mountain (Vương Duy: dạ tĩnh xuân sơn không)",
+      "gloss": "A still spring mountain resting under night mist",
       "role": "Youngest novice; wants to be the next Reader",
       "appearance": "Knees permanently scabbed; a braid cut short with a kitchen knife."
     },
@@ -17219,7 +17220,7 @@
     "person.nghiem_quy_khu": {
       "name": "Nghiêm Quy Khứ",
       "name_han": "嚴歸去",
-      "gloss": "Going home (Tô Thức: quy khứ)",
+      "gloss": "Turning homeward without haste or regret",
       "role": "The Tower's deserter of 1177, now a staff of the Gate; his life lamp still burns in the Tower's soul vaults",
       "appearance": "A quiet man with a bronze cup still hung at his throat, which he has never taken off.",
       "wants": "To die when his own lamp goes out, not when the Tower's shears close.",
@@ -17244,7 +17245,7 @@
     "person.ky_khinh_ma": {
       "name": "Kỳ Khinh Mã",
       "name_han": "祁輕馬",
-      "gloss": "Lighter than a horse (Tô Thức)",
+      "gloss": "Walks with bamboo staff and straw sandals lighter than a swift horse",
       "role": "The head's last disciple and the fastest guide on the forest road; the Gate's courier to its hostage",
       "appearance": "Long-legged and sunburnt, with her sandals tied on with red thread and her staff across her shoulders like a yoke.",
       "wants": "The hostage home, and one letter she may sign herself.",
@@ -17281,28 +17282,28 @@
     "person.uc_yen_vu": {
       "name": "Úc Yên Vũ",
       "name_han": "郁煙雨",
-      "gloss": "Misty rain (Tô Thức: nhất thoa yên vũ)",
+      "gloss": "One straw cloak carried calmly through a lifetime of misty rain",
       "role": "The hostage's daughter, raised at the gate",
       "appearance": "Her father's staff, cut down to her height, never leaves her hand."
     },
     "person.mac_nhat_thoa": {
       "name": "Mạc Nhất Thoa",
       "name_han": "莫一蓑",
-      "gloss": "One straw cape (Tô Thức)",
+      "gloss": "One weathered straw cape for wind and rain",
       "role": "Founder of Xuyên Lâm Môn (690); author of its primer and its staff canon",
       "cause": "a centipede's venom in Xích Túc Cốc, guiding a caravan through"
     },
     "person.nham_binh_sinh": {
       "name": "Nhậm Bình Sinh",
       "name_han": "任平生",
-      "gloss": "Let it be, all my life (Tô Thức: nhậm bình sinh)",
+      "gloss": "Lets storm and clear sky pass without striving",
       "role": "Second head of Xuyên Lâm Môn (878-1169); refused the Night Rain arts",
       "cause": "the winter after nine days in the rain at the Tower's new gate"
     },
     "person.uc_tu_hanh": {
       "name": "Úc Từ Hành",
       "name_han": "郁徐行",
-      "gloss": "Walking slowly (Tô Thức)",
+      "gloss": "Walks slowly while singing through the forest rain",
       "role": "The head's younger brother; guide to the Tower's column in the Cinnabar Vein War",
       "cause": "lost with Kỷ Vãn Tình's rear guard at the pass of Đan Sơn Mạch"
     },
@@ -17460,19 +17461,19 @@
       "name": "Du Long Thao",
       "name_han": "遊龍絛",
       "gloss": "Wandering Dragon Sash",
-      "story": "Lạc Thần Phú: phiên nhược kinh hồng, uyển nhược du long, the line her name comes from. Worn through 1,100 years."
+      "story": "Woven from storm-silk and worn by Thôi Khinh Hồng for eleven hundred years; when loosed in battle it moves like a startled swan turning into a drifting water-dragon."
     },
     "item.tung_phong_cam": {
       "name": "Tùng Phong Cầm",
       "name_han": "松風琴",
       "gloss": "Pine-Wind Zither",
-      "story": "Lý Bạch's monk's zither: như thính vạn hác tùng, like pines in ten thousand ravines."
+      "story": "A spirit-wood zither carved from a lightning-struck ridge pine; when plucked in stillness its resonance rolls like wind rushing through ten thousand mountain ravines."
     },
     "item.tu_dien": {
       "name": "Tử Điện",
       "name_han": "紫電",
       "gloss": "Purple Lightning",
-      "story": "One of Vương Bột's twin swords of General Vương's armoury, after which Tử Điện Thành is named. Its twin was lost in 803."
+      "story": "One of a famous twin pair forged for the ancient marshal's armoury that gave Tử Điện Thành its name; its lightning-veined twin vanished during the War of Broken Halberds in 803."
     },
     "item.tuong_phi_tan": {
       "name": "Tương Phi Tán",
@@ -17484,7 +17485,7 @@
       "name": "Băng Tâm Ngọc Hồ",
       "name_han": "冰心玉壺",
       "gloss": "Jade Vessel of the Ice Heart",
-      "story": "The sect's founding treasure, from Vương Xương Linh's line; its head bears its name."
+      "story": "The founding frost-jade vessel of Băng Tâm Các, sealed with clear glacial qi; every sect head since the founding takes the vessel's title as their oath of stillness."
     },
     "item.bach_van_phat_tran": {
       "name": "Bạch Vân Phất Trần",
@@ -17520,7 +17521,7 @@
       "name": "Cô Hạc",
       "name_han": "孤鶴",
       "gloss": "Lone Crane",
-      "story": "Tô Thức, Hậu Xích Bích Phú: a lone crane crossing the river from the east."
+      "story": "A slender feather-light spirit spear quenched in eastern river frost, named for the solitary white crane that crossed the mist-choked waters before the battle began."
     },
     "item.thuong_tang_kinh": {
       "name": "Thương Tang Kính",
@@ -17538,7 +17539,7 @@
       "name": "Trầm Sa Kích",
       "name_han": "沈沙戟",
       "gloss": "Halberd Sunk in Sand",
-      "story": "Đỗ Mục: chiết kích trầm sa thiết vị tiêu. The marshal Quý Trường Kích's own halberd, under ten thousand bones."
+      "story": "Marshal Quý Trường Kích's own war-halberd, still unrusted beneath the shifting dunes and ten thousand bones of Chiết Kích Nguyên since the battle of 803."
     },
     "item.thanh_suong": {
       "name": "Thanh Sương",
@@ -17568,7 +17569,7 @@
       "name": "Tử Yên Lô",
       "name_han": "紫煙爐",
       "gloss": "Purple Smoke Furnace",
-      "story": "Lý Bạch: the sun on Incense Burner Peak makes purple smoke. Cao Đan Hà's furnace, with the pill that killed her."
+      "story": "Cao Đan Hà's crimson-bronze alchemy furnace, which breathed out plumes of purple smoke whenever sun-qi touched its vents; it still holds the unfinished pill that claimed her life."
     },
     "item.thiet_ma_ky": {
       "name": "Thiết Mã Kỳ",
@@ -17586,7 +17587,7 @@
       "name": "Ngũ Nguyệt Mai",
       "name_han": "五月梅",
       "gloss": "Plum of the Fifth Month",
-      "story": "Lý Bạch: giang thành ngũ nguyệt lạc mai hoa. Lương Lạc Mai's jade flute that is also a blade; her death is still unexplained, and the flute is the clue."
+      "story": "Lương Lạc Mai's pale jade flute concealing a frost-edge blade, whose fifth-month notes fell like plum petals over the river town; her sudden death remains unsolved, and the flute still holds the clue."
     },
     "item.huyet_mac_but": {
       "name": "Huyết Mặc Bút",
@@ -17616,13 +17617,13 @@
       "name": "Độc Điếu Can",
       "name_han": "獨釣竿",
       "gloss": "Lone Fisher's Rod",
-      "story": "Liễu Tông Nguyên: fishing alone in the snow of the cold river."
+      "story": "A black-bamboo spirit rod tempered by the river hermits of Hàn Giang Môn, built to draw cold-water qi while sitting alone on the frozen midstream in deep snow."
     },
     "item.phi_tuyet": {
       "name": "Phi Tuyết",
       "name_han": "飛雪",
       "gloss": "Flying Snow",
-      "story": "Sầm Tham: snow flies in the eighth month. Under the lava with the school."
+      "story": "A frost-tempered treasure blade whose drawn arc scatters mid-autumn snow even above warm stone; buried beneath volcanic basalt when its school fell."
     },
     "item.kinh_nha": {
       "name": "Kình Nha",
@@ -17634,7 +17635,7 @@
       "name": "Lục Châu",
       "name_han": "綠珠",
       "gloss": "Green Pearl",
-      "story": "After the Kim Cốc garden story and Đỗ Mục's poem; lost in the ashes of 1003."
+      "story": "The prized sea-green spirit pearl kept at the heart of Kim Cốc Viên's terraced vaults; vanished into the smoke and collapsed cellars during the great fire of 1003."
     },
     "item.van_mon_khanh": {
       "name": "Vân Môn Khánh",
@@ -17646,85 +17647,99 @@
       "name": "Thiết Mã Cảnh",
       "name_han": "鐵馬境",
       "gloss": "Realm of the Armoured Horses",
-      "note": "Lục Du: thiết mã băng hà nhập mộng lai, armoured horses and frozen rivers come into my dreams. Its gate opens inside Chiết Kích Nguyên, near the barrow; whose war it holds is for the history (#27)."
+      "note": "A periodic Secret Domain whose gate opens beside Vạn Cốt Trủng inside Chiết Kích Nguyên.",
+      "lore": "First unsealed in Year 810, seven years after Marshal Quý Trường Kích and ten thousand cultivators fell on Chiết Kích Nguyên. Within its rift stretches an endless frozen plain where spectral horsemen in battered iron still hold their battle line beneath a leaden sky."
     },
     "site.Phù Tang Cảnh": {
       "name": "Phù Tang Cảnh",
       "name_han": "扶桑境",
       "gloss": "Realm of the Sunrise Mulberry",
-      "note": "Sơn Hải Kinh: in the hot valley stands the Phù Tang tree, where the ten suns bathe. Its gate is on the island Dục Nhật Đảo, where the sun bathes."
+      "note": "A scorching solar Secret Domain whose gate opens on the volcanic island of Dục Nhật Đảo.",
+      "lore": "In Year 0 of the Thiên Nguyên calendar, Mạc Quy Khư entered its first recorded opening and returned with his spirit root seared by tenfold solar glare and an unglazed frost vase in his arms. Between openings, boiling springs and golden haze mark the dormant rift along the shore."
     },
     "site.Đào Nguyên Cảnh": {
       "name": "Đào Nguyên Cảnh",
       "name_han": "桃源境",
-      "gloss": "Realm of the Peach Blossom Spring",
-      "note": "Đào Uyên Minh: a fisherman follows a stream of peach petals through a cave into a hidden valley, and can never find it again. Its gate is a cave by a forest stream."
+      "gloss": "Domain of the Spirit-Peach Source",
+      "note": "A cyclic Wood-vein Secret Domain veiled behind a spirit-mist gorge in Tuyết Hỏa Giác.",
+      "lore": "First sighted in Year 560 when a storm-driven river-skiff drifted up a flowering ravine in Tuyết Hỏa Giác during a rare Wood-vein surge, revealing a sheltered cultivation valley nourished by warm mineral springs and ancient spirit-peach roots. Once the seasonal qi-tide ebbed, illusion-mist sealed the cleft and erased every memory of the approach; only every twenty years does the veil thin enough for cultivators bearing the Đào Nguyên Đồ to enter."
     },
     "site.Cố Lũy": {
       "name": "Cố Lũy",
       "name_han": "故壘",
       "gloss": "The Old Ramparts",
-      "note": "Tô Thức: cố lũy tây biên, nhân đạo thị Tam Quốc Chu lang Xích Bích, west of the old ramparts, they say, is where the Three Kingdoms fought. Fallen walls on the edge of Chiết Kích Nguyên; whose they were is for the history (#27)."
+      "note": "Fallen stone-and-earth ramparts standing along the western rim of Chiết Kích Nguyên.",
+      "lore": "Raised in Year 798 by Quý Trường Kích to anchor the plain's approaches and held for five bitter winters until the grey miasma swallowed the battlefield in Year 803. Cracked formation pillars and rusted spearheads still jut from the weathered earthworks."
     },
     "site.Bắc Thần Phúc Địa": {
       "name": "Bắc Thần Phúc Địa",
       "name_han": "北辰福地",
       "gloss": "Blessed Land of the North Star",
-      "note": "Luận Ngữ: like the North Star, which keeps its place while all the stars turn toward it. Around Thiên Xu Tông's seat."
+      "note": "The expansive Metal-vein blessed land surrounding Thiên Xu Tông's mountain seat.",
+      "lore": "Since Founder Chung Hoài Cực established Thiên Xu Tông in Year 120, converging spirit veins have steadily enriched the ridges around its gate. True to its name, the blessed land holds steady like the North Star while lesser veins across the central plateau wheel around it."
     },
     "site.Thiên Xích Phúc Địa": {
       "name": "Thiên Xích Phúc Địa",
       "name_han": "千尺福地",
       "gloss": "Blessed Land of the Thousand-Foot Pines",
-      "note": "Đỗ Phủ: thanh tùng hận bất cao thiên xích, I only regret the green pine is not a thousand feet tall. Around Tùng Đào Cung's seat."
+      "note": "The mist-draped pine ridges forming the blessed land around Tùng Đào Cung's seat.",
+      "lore": "Ancient spirit pines climb the sheer slopes encircling Tùng Đào Cung, their roots drinking from braided Wood and Water veins deep beneath the stone. Morning dew and resin-scented vapour hang over the canopy, nourishing rare mountain herbs year-round."
     },
     "site.Địa Linh Phúc Địa": {
       "name": "Địa Linh Phúc Địa",
       "name_han": "地靈福地",
       "gloss": "Blessed Land Where the Earth Is Alive",
-      "note": "Vương Bột, Đằng Vương Các Tự (the text Lạc Hà is named from): nhân kiệt địa linh, great men where the earth is alive with spirit. Around Lạc Hà Tông's seat."
+      "note": "The fertile river-fed blessed land encompassing Lạc Hà Tông's seat.",
+      "lore": "Warm Earth and Wood currents well up through the crimson clay terraces around Lạc Hà Tông, keeping its orchards, workshops, and spirit fields lush across every season. Cultivators of the central plains say the living earth here has raised more gifted disciples than any single valley."
     },
     "site.Tuyền Cơ Đài": {
       "name": "Tuyền Cơ Đài",
       "name_han": "璇璣臺",
       "gloss": "Terrace of the Armillary",
-      "note": "Tuyền cơ, the bowl of the Dipper and the armillary that tracks it. The sect head's retreat."
+      "note": "The sect head's private observatory retreat above Thiên Xu Tông.",
+      "lore": "A windswept terrace of pale granite ringed with bronze sighting arcs and star-aligned formation stones. Here the head of Thiên Xu Tông enters seclusion to chart shifts in the continent's spirit veins beneath the unobstructed vault of the night sky."
     },
     "site.Thạch Thượng Tuyền": {
       "name": "Thạch Thượng Tuyền",
       "name_han": "石上泉",
       "gloss": "Spring Over the Stones",
-      "note": "Vương Duy: minh nguyệt tùng gian chiếu, thanh tuyền thạch thượng lưu; the city Tùng Gian took the first half. The sect head's retreat."
+      "note": "The sect head's secluded mountain-spring retreat behind Tùng Đào Cung.",
+      "lore": "A ribbon of clear spring water runs over pale, smooth boulders beneath towering pines far from the outer halls. The head of Tùng Đào Cung withdraws to its quiet banks to steady the breath, listen to the water, and refine pure qi in solitude."
     },
     "site.Châu Liêm Đình": {
       "name": "Châu Liêm Đình",
       "name_han": "珠簾亭",
       "gloss": "Pavilion of the Pearl Blinds",
-      "note": "Vương Bột: châu liêm mộ quyển Tây Sơn vũ, at dusk the pearl blinds roll up on the rain over the western hills. The sect head's retreat."
+      "note": "The sect head's cliffside pavilion retreat overlooking the western hills of Lạc Hà Tông.",
+      "lore": "Strung with curtains of polished spirit-jade beads that chime softly in the evening wind, the pavilion faces the rain-swept ridges west of the sect. Here the head of Lạc Hà Tông retreats at dusk to watch sunset clouds gather over the valley and weigh the sect's next course."
     },
     "site.Văn Lôi Đài": {
       "name": "Văn Lôi Đài",
       "name_han": "聞雷臺",
       "gloss": "Terrace Where Thunder Is Heard",
-      "note": "Where the rain the tower listens to turns to thunder. The sect head's retreat."
+      "note": "The storm-crowned ancestral retreat terrace at Thính Vũ Lâu's former seat in Tiêu Vũ Lâm.",
+      "lore": "Carved into dark ironstone above Thính Vũ Lâu's ancestral mountain gate in Tiêu Vũ Lâm, where mountain squalls sharpen into dry thunder. On this terrace in Year 540, Nhiếp Văn Lôi inscribed the Văn Lôi Kinh; even after the sect shifted its main seat east to Kinh Trập Sơn, each Tower Master still journeys back to this former-seat terrace to temper lightning arts against the storm."
     },
     "site.Tố Tâm Động": {
       "name": "Tố Tâm Động",
       "name_han": "素心洞",
       "gloss": "Cave of the Plain Heart",
-      "note": "The ice heart in its jade pot, kept plain. The sect head's retreat."
+      "note": "Băng Tâm Các's unadorned northern mountain refuge carved in Hàn Sương Châu after Year 498.",
+      "lore": "Hollowed from clear frost-veined stone high in the snow cliffs of Hàn Sương Châu—a northern mountain refuge carved after the pavilion shifted to Hàn Sương Châu in Year 498, echoing the older desert cloister at Cựu Các. Bare of tapestry, censer, or ornament, the cavern remains where each Pavilion Master retreats from Ngọc Hồ Sơn to strip away distraction and keep the sword-heart clear as winter ice."
     },
     "site.Hoành Thúy Đình": {
       "name": "Hoành Thúy Đình",
       "name_han": "橫翠亭",
       "gloss": "Pavilion Across the Green",
-      "note": "Lý Bạch: thương thương hoành thúy vi, grey-green, the emerald haze lies across the hills. The sect head's retreat."
+      "note": "The hilltop retreat pavilion overlooking the emerald ridges of Thúy Vi Tông.",
+      "lore": "Set on a timber terrace above layered green peaks where medicinal mountain mist drifts through every season. Here the head of Thúy Vi Tông withdraws from the outer halls to tend rare spirit shoots and watch quiet alchemy furnaces in peace."
     },
     "site.Bích Ngô Đình": {
       "name": "Bích Ngô Đình",
       "name_han": "碧梧亭",
       "gloss": "Pavilion of the Green Wutong",
-      "note": "Đỗ Phủ: bích ngô thê lão phượng hoàng chi, on the green wutong the old phoenix perches. The sect head's retreat."
+      "note": "The sunlit wutong-grove retreat pavilion at Phượng Minh Cung's ancestral former seat in Thê Ngô Lĩnh.",
+      "lore": "Built beneath a crown of ancient emerald wutong trees along a warm ridge in Thê Ngô Lĩnh, the ancestral former seat of Phượng Minh Cung before the palace shifted east to Đan Huyệt Châu. Rising Fire and Wood spirit currents still stir the broad leaves in dry mountain breezes, drawing each Palace Master back to this old-seat roost for deep seclusion."
     },
     "person.tu_nhat_minh": {
       "name": "Từ Nhật Minh",
@@ -18060,8 +18075,8 @@
       "name": "Bạch Ngưng Lộ",
       "name_han": "白凝露",
       "gloss": "White Congealed Dew — frost gathered on the cusp of warmth",
-      "role": "Sixteen-year-old Ice-root prodigy of the outer gate at Hàn Giao Chử; etches frost-lattice formation diagrams on lake ice",
-      "appearance": "Slight and straight-backed at sixteen, with translucent pale skin, silver-grey eyes, a tiny pale chisel-nick at the outer edge of her left eyebrow, and midnight hair pinned with a chipped white-jade dewdrop hairpin; she tucks her left hand into her sleeve whenever it trembles from long hours tracing fractures on the frozen lake.",
+      "role": "Eighteen-year-old Ice-root prodigy of the outer gate at Hàn Giao Chử; etches frost-lattice formation diagrams on lake ice",
+      "appearance": "Slight and straight-backed at eighteen, with translucent pale skin, silver-grey eyes, a tiny pale chisel-nick at the outer edge of her left eyebrow, and midnight hair pinned with a chipped white-jade dewdrop hairpin; she tucks her left hand into her sleeve whenever it trembles from long hours tracing fractures on the frozen lake.",
       "wants": "To pass the winter solstice Frost Test cleanly enough to earn First Elder Tiết Hàn Mai's instruction — and, secretly, to be told once that she does not have to freeze away every trace of warmth to hold the Pavilion's arrays together.",
       "secret": "Three nights a month she slips to a hairline steam-crack on the south ridge of Hàn Giao Chử where a side-vein of Cold Flame Vent leaks upward; using a cracked celadon tea-bowl, she freezes living steam layer by layer to learn how rime can seal heat instead of fleeing it, terrified Đỗ Sương Nhi or Viên Chước will report her for tainting her Ice root."
     },
@@ -18069,17 +18084,17 @@
       "name": "Thẩm Chiếu Ảnh",
       "name_han": "沈照影",
       "gloss": "Shadowed Reflection — daylight caught cleanly on the dark rim of a solar eclipse",
-      "role": "Sixteen-year-old Foundation prodigy of Bắc Thần Điện; noticed by Grand Arbiter Từ Nhật Minh during the solar halo of 1196 for her dual light-and-shadow mirror sense",
-      "appearance": "Slender and still at sixteen in slate-grey and bronze inner robes, with clear fair skin, dark obsidian eyes bearing a tiny golden-amber fleck at the lower rim of her LEFT iris, a pale crescent beauty mark high on her right cheekbone, and ink-black hair pinned with a twin-ringed black-bronze and white-jade eclipse hairpin.",
-      "wants": "To master the Sun-and-Shade array without becoming as sealed off from living warmth as her secluded patron Từ Nhật Minh — and to meet someone whose gaze neither flinches from her shadow nor flatters her brilliance.",
+      "role": "Eighteen-year-old Foundation prodigy of Bắc Thần Điện; noticed by Grand Arbiter Từ Nhật Minh during the solar halo of 1196 for her dual light-and-shadow mirror sense",
+      "appearance": "Slender and still at eighteen in slate-grey and bronze inner robes, with clear fair skin, dark obsidian eyes bearing a tiny golden-amber fleck at the lower rim of her left iris, a pale crescent beauty mark high on her right cheekbone, and ink-black hair pinned with a twin-ringed black-bronze and white-jade eclipse hairpin.",
+      "wants": "To master the Sun-and-Shade array without letting the cold austerity of Bắc Thần Điện hollow out her human warmth, and to prove her dual light-and-shadow insight belongs in the open court.",
       "secret": "Her eclipse resonance was not pure Light at all: during the 1196 halo she instinctively drank a stray thread of northern Umbral qi to shield a burning orchard below the ridge, and still hides a blackened bronze shard in her sleeve that warms whenever Khương Trực Kiếm argues with her about sect law."
     },
     "person.khuong_truc_kiem": {
       "name": "Khương Trực Kiếm",
       "name_han": "姜直劍",
       "gloss": "Upright Sword — an iron blade that refuses to bend for rank or favour",
-      "role": "Seventeen-year-old Law Enforcement iron-sword junior on Thạch Quyền Phong; spars daily beside the Level Beam and trades sharp-tongued debates with Thẩm Chiếu Ảnh",
-      "appearance": "Broad-shouldered and weather-tanned at seventeen in dark iron-grey enforcement robes, with steady steel-dark eyes, thick straight brows, a pale horizontal notch scar across the bridge of his nose, and coarse black hair tied high with a square matte-iron weight-bead.",
+      "role": "Nineteen-year-old Law Enforcement iron-sword junior on Thạch Quyền Phong; spars daily beside the Level Beam and trades sharp-tongued debates with Thẩm Chiếu Ảnh",
+      "appearance": "Broad-shouldered and weather-tanned at nineteen in dark iron-grey enforcement robes, with steady steel-dark eyes, thick straight brows, a pale horizontal notch scar across the bridge of his nose, and coarse black hair tied high with a square matte-iron weight-bead.",
       "wants": "To earn the Law Enforcement iron tally cleanly on his own merit — and to prove to Thẩm Chiếu Ảnh that straight steel can protect people without hiding behind clever grey loopholes.",
       "secret": "Three winters ago he secretly filed half a fraction off a crooked grain-bailiff's brass measure before an inspection rather than expose the bailiff's starving younger sister, and still wakes sweating over whether breaking a small rule to save a life already stained his Sword Heart."
     },
@@ -18087,18 +18102,18 @@
       "name": "Đỗ Thanh Tiêu",
       "name_han": "杜清簫",
       "gloss": "Clear Jade Flute — quiet breath that steadies boiling spirit-sap in the pill furnace",
-      "role": "Fifteen-year-old spirit-alchemist and pine-flute apprentice at Tùng Đào Cung's Pill Room; calms unruly furnace fires with bamboo-flute breath cadences",
-      "appearance": "Soft-featured and slight at fifteen in bark-cream and pine-green silk, with clear moss-flecked dark eyes, willow-leaf brows, a tiny pale cinnabar-burn dot beside her RIGHT lip corner, and chestnut-black hair coiled neatly with a carved green-jade pine-cone flute-tassel hairpin.",
-      "wants": "To refine a gentle Heart-Steadying Elixir strong enough to ease Elder Hồ Tùng Nguyệt's old Cold Ford chill — and to play one true melody for someone who listens to the quiet pauses between notes, not only the bright high tones.",
+      "role": "Eighteen-year-old spirit-alchemist and pine-flute apprentice at Tùng Đào Cung's Pill Room; calms unruly furnace fires with bamboo-flute breath cadences",
+      "appearance": "Soft-featured and slight at eighteen in bark-cream and pine-green silk, with clear moss-flecked dark eyes, willow-leaf brows, a tiny pale cinnabar-burn dot beside her right lip corner, and chestnut-black hair coiled neatly with a carved green-jade pine-cone flute-tassel hairpin.",
+      "wants": "To refine a Heart-Steadying Elixir pure enough to draw the lingering Cold Ford chill from Elder Hồ Tùng Nguyệt's meridians, and to set the Pine Wave zither-score down cleanly before the old tunes are lost.",
       "secret": "Because the Pill Room forbids wasting costly pine-amber fuel on beginners' experiments, she tests her soft-flame flute harmonies at midnight over a stolen earthenware tea-brazier behind the resin sheds, using wild bitter-pine needles whose smoke turns her fingertips faint emerald for days."
     },
     "person.trieu_xich_ha": {
       "name": "Triệu Xích Hà",
       "name_han": "趙赤霞",
       "gloss": "Crimson Dusk — sparks struck from an old sunset-blade buried in cold ash",
-      "role": "Seventeen-year-old fiery twilight-cloud sword prodigy of Lạc Hà Tông; obsessed with reviving the sect's forgotten Seventh Dusk-Sword Stance from pre-migration scroll fragments",
-      "appearance": "Vibrant and lithe at seventeen in sunset-rust and dusk-violet silk, with blazing ember-amber eyes, high arched brows, a tiny vertical ember-scar just below her RIGHT cheekbone, and raven hair swept high with a forged red-copper sunset-cloud sword-guard hair-clasp.",
-      "wants": "To master the Seventh Dusk-Sword Stance cleanly in open challenge before Lạc Hà's counting houses trade away the last of the sect's old martial pride — and to find a companion bold enough to stand shoulder-to-shoulder against her full flame without flinching or pulling their stroke.",
+      "role": "Nineteen-year-old fiery twilight-cloud sword prodigy of Lạc Hà Tông; obsessed with reviving the sect's forgotten Seventh Dusk-Sword Stance from pre-migration scroll fragments",
+      "appearance": "Vibrant and lithe at nineteen in sunset-rust and dusk-violet silk, with blazing ember-amber eyes, high arched brows, a tiny vertical ember-scar just below her right cheekbone, and raven hair swept high with a forged red-copper sunset-cloud sword-guard hair-clasp.",
+      "wants": "To master the Seventh Dusk-Sword Stance in open spar before Lạc Hà's counting houses trade away the last of the sect's martial edge for harbor tariffs.",
       "secret": "Three times a week she sneaks down to the abandoned old smelting terrace beneath Lạc Hà's mountain bridge where Nhan Tề Phi's rusted iron markers were dumped after the war; she practices the forbidden Seventh Stance by cutting falling red maple leaves before they touch water, terrified Tô Vãn Chiếu will trade her martial seat for a caravan charter."
     },
     "person.han_truy_phong": {
@@ -18106,7 +18121,7 @@
       "name_han": "韓追風",
       "gloss": "Chasing Gale — a reckless steppe spear faster than mountain wind",
       "role": "Eighteen-year-old reckless wind-spear orphan at Cựu Hà Viện on the western steppe pass; volunteers for every dangerous caravan escort with a loud grin",
-      "appearance": "Tall and lean at eighteen with sun-bronzed steppe skin, bright wind-keen hazel eyes, a crooked grin showing a small pale split-lip nick on his LEFT lower lip, and wind-tousled dark hair bound with a notched dark-iron spear-ring.",
+      "appearance": "Tall and lean at eighteen with sun-bronzed steppe skin, bright wind-keen hazel eyes, a crooked grin showing a small pale split-lip nick on his left lower lip, and wind-tousled dark hair bound with a notched dark-iron spear-ring.",
       "wants": "To pay off his dead elder brother's caravan debt down to the last copper coin and outride the western steppe squalls until no merchant dares call their name cheap.",
       "secret": "His elder brother did not die defending a Lạc Hà caravan from bandits — he threw himself into a dry ravine to decoy a rogue Core Formation beast away from twelve-year-old Truy Phong, and Truy Phong still hides the brother's shattered iron spearhead wrapped in oilcloth beneath his saddle."
     },
@@ -18114,18 +18129,18 @@
       "name": "Chương Vũ Cầm",
       "name_han": "章雨琴",
       "gloss": "Rain Zither — fine strings and water-needles tuned to the cadence of footsteps on wet stone",
-      "role": "Sixteen-year-old rain-listening zither and water-needle apprentice at Thính Vũ Lâu; detects unspoken lies by measuring the micro-hesitation of footsteps in courtyard rain",
-      "appearance": "Quiet and still at sixteen in storm-violet and oiled black silk, with unusually watchful slate-violet eyes tilting faintly downward at the outer corners, pale rain-cool skin, a tiny dark mole beneath her LEFT ear, and dark hair pinned with a slim silver raindrop-shaped zither plectrum.",
-      "wants": "To master the Silent String Needle technique cleanly without becoming an emotionless spy for Hall of Echoes — and to meet one person whose heartbeat and footsteps stay completely unguarded even when they know she is listening.",
+      "role": "Eighteen-year-old rain-listening zither and water-needle apprentice at Thính Vũ Lâu; detects unspoken lies by measuring the micro-hesitation of footsteps in courtyard rain",
+      "appearance": "Quiet and still at eighteen in storm-violet and oiled black silk, with unusually watchful slate-violet eyes tilting faintly downward at the outer corners, pale rain-cool skin, a tiny dark mole beneath her left ear, and dark hair pinned with a slim silver raindrop-shaped zither plectrum.",
+      "wants": "To master the Silent String Needle arts for her own survival without surrendering her conscience to the Hall of Echoes' whispering ledgers.",
       "secret": "She keeps a sealed bamboo cylinder beneath her zither bridge containing three silk-wrapped water-needles she intercepted from an assassin sent against a harmless Pingye merchant family — and tells Nhiếp Vô Thanh she failed to catch the trail so the family could slip away in the mist."
     },
     "person.sam_man_dang": {
       "name": "Sầm Mạn Đằng",
       "name_han": "岑蔓藤",
       "gloss": "Trailing Emerald Vine — wild tendrils that find hidden life beneath cracked stone",
-      "role": "Fifteen-year-old wild-hearted emerald-vine spirit-beast whisperer and herb prodigy of Thúy Vi Tông; prefers sleeping in the Marten Yard rafters to inner-gate etiquette",
-      "appearance": "Sun-warmed and agile at fifteen in haze-indigo and sage silk, with bright golden-hazel eyes, lively dark brows, a tiny pale vine-thorn scratch across the bridge of her nose, and thick dark hair looped through a living green-jade vine-ring hairpin threaded with two shed silver-marten whiskers.",
-      "wants": "To breed a lineage of gentle herb-seeking silver martens immune to ridge miasma — and to meet someone who walks into deep woods without bringing iron traps or trying to cage wild things.",
+      "role": "Eighteen-year-old wild-hearted emerald-vine spirit-beast whisperer and herb prodigy of Thúy Vi Tông; prefers sleeping in the Marten Yard rafters to inner-gate etiquette",
+      "appearance": "Sun-warmed and agile at eighteen in haze-indigo and sage silk, with bright golden-hazel eyes, lively dark brows, a tiny pale vine-thorn scratch across the bridge of her nose, and thick dark hair looped through a living green-jade vine-ring hairpin threaded with two shed silver-marten whiskers.",
+      "wants": "To breed a gentle line of herb-seeking silver martens immune to ridge miasma, and to keep Thúy Vi's deeper ravines off the poachers' traplines.",
       "secret": "When a crippled young silver marten kit failed the Marten Yard quota and was marked to be turned out onto the freezing ridge, she hid it inside a hollow spirit-mulberry stump behind Bách Thảo Viện and fed it half her own Wood-qi pills every morning until it learned to sniff out rare stone-orchid roots."
     },
     "person.lac_dong_minh": {
@@ -18133,7 +18148,7 @@
       "name_han": "駱銅鳴",
       "gloss": "Resounding Bronze — a furnace bell that rings true without waiting for court permission",
       "role": "Seventeen-year-old soot-streaked bronze-bell and phoenix-flame refiner's apprentice at Phượng Minh Cung; refuses palace bowing etiquette and argues furnace temperatures with elders",
-      "appearance": "Broad-shouldered and solid at seventeen in soot-smudged dawn-gold and vermilion work silk, with bright ember-dark eyes, broad stubborn jaw, faint permanent soot smudges at the outer edge of his RIGHT temple, and dark hair skewered with a small hammered bronze bell-clapper pin.",
+      "appearance": "Broad-shouldered and solid at seventeen in soot-smudged dawn-gold and vermilion work silk, with bright ember-dark eyes, broad stubborn jaw, faint permanent soot smudges at the outer edge of his right temple, and dark hair skewered with a small hammered bronze bell-clapper pin.",
       "wants": "To cast a spirit-bronze warning bell whose tone carries clean across Chúc Dung Khẩu's volcanic rumble — and to prove to the silk-fan courtiers that honest hammer-marks outshine polite bows.",
       "secret": "He melted down two broken practice bronze chimes from the old Wutong Court scrap pile without filing a treasury requisition so he could test a new volcanic-iron alloy for Mao Khải Đán's outer-gate alarm bell, hiding the surplus ingots inside his cold ash-pit."
     },
@@ -18141,27 +18156,27 @@
       "name": "Dư Nguyệt Giám",
       "name_han": "余月鑑",
       "gloss": "Moon-Mirror — silver glass reflecting star-conjunctions across cold lake water",
-      "role": "Sixteen-year-old silver-mirror astronomer and lunar-water array prodigy at Hàm Nguyệt Trang; maps moon-tide alignments on the false-moon terrace in pearl ink",
-      "appearance": "Cool and luminous at sixteen in moon-white and evening-blue silk, with remarkably clear pale-silver-blue eyes that reflect lantern fire like still water, a tiny pearl-pale birthmark dot at the outer corner of her RIGHT eye, and midnight hair pinned with a crescent silver-filigree astrolabe-mirror hairpin.",
-      "wants": "To prove that the estate's ancient false-moon shell mirror was originally built to chart northern stellar tides rather than merely light pearl cages — and to share one clear midnight vigil with someone who loves questions more than easy answers.",
+      "role": "Twenty-year-old silver-mirror astronomer and lunar-water array prodigy at Hàm Nguyệt Trang; maps moon-tide alignments on the false-moon terrace in pearl ink",
+      "appearance": "Cool and luminous at twenty in moon-white and evening-blue silk, with remarkably clear pale-silver-blue eyes that reflect lantern fire like still water, a tiny pearl-pale birthmark dot at the outer corner of her right eye, and midnight hair pinned with a crescent silver-filigree astrolabe-mirror hairpin.",
+      "wants": "To prove that Hàm Nguyệt Trang's ancient false-moon shell mirror was wrought to chart northern stellar tides rather than merely light pearl pavilions.",
       "secret": "Using polished river-clam shells dipped in powdered pearl-lime, she secretly maps strange westward star-drifts above Hạo Nguyệt Hồ that contradict Hàm Nguyệt's old water-clock tables, hiding the shell charts beneath the false moon's brass oil tray."
     },
     "person.vuong_kim_tri": {
       "name": "Vương Kim Tri",
       "name_han": "王金知",
       "gloss": "Golden Appraisal — sharp eyes that read true marrow beneath gilded lacquer",
-      "role": "Seventeen-year-old clever golden-ink talisman and appraisal prodigy of Thiên Bảo Trai; navigates auction-floor intrigue between vault ledgers and crooked brokers",
-      "appearance": "Poised and quick-eyed at seventeen in crisp silver-grey and warm gold-trimmed silk, with sharp fox-bright dark amber eyes, fine arched brows, a tiny golden-brown beauty mole just below her LEFT cheekbone, and glossy dark hair pinned with a gold-inlaid abacus-bead and talisman-brush hairpin.",
-      "wants": "To expose every forged relic slipping through Vật Hoa Thị's seasonal auction without losing her place in Phan Vật Hoa's vault — and to meet one soul whose honesty cannot be bought or priced at any auction table.",
+      "role": "Nineteen-year-old clever golden-ink talisman and appraisal prodigy of Thiên Bảo Trai; navigates auction-floor intrigue between vault ledgers and crooked brokers",
+      "appearance": "Poised and quick-eyed at nineteen in crisp silver-grey and warm gold-trimmed silk, with sharp fox-bright dark amber eyes, fine arched brows, a tiny golden-brown beauty mole just below her left cheekbone, and glossy dark hair pinned with a gold-inlaid abacus-bead and talisman-brush hairpin.",
+      "wants": "To expose every forged relic slipping through Vật Hoa Thị's seasonal auction without losing her seat inside Phan Vật Hoa's appraisal vault.",
       "secret": "She secretly stamps microscopic golden-ink hairline talismans under the wax seals of suspicious auction lots belonging to Tiền Ngũ Phân, creating a private shadow-ledger that traces which corrupt brokers are passing counterfeit spirit-ores back to Lạc Hà's debtors."
     },
     "person.diep_suong_ngai": {
       "name": "Diệp Sương Ngải",
       "name_han": "葉霜艾",
       "gloss": "Frost-Mugwort — pale bitter herb that blooms clean when valley mist freezes at dawn",
-      "role": "Fifteen-year-old mist-valley herb-seeker and spirit-insect caretaker of Thải Chi Cốc; tends the damp terraced beds with a glowing pale frost-moth companion",
-      "appearance": "Gentle and quiet at fifteen in cream and herb-green silk, with soft misty grey-green eyes, a faint cluster of pale freckles across the bridge of her nose, and dark hair pinned with a carved pale-ice-jade frost-moth hairpin whose slender wings quiver faintly in spirit wind.",
-      "wants": "To breed frost-moth silkworms whose cooling breath preserves delicate spirit-lingzhi for three extra seasons so sick-house patients never die waiting for winter harvests — and to walk once beside someone unafraid of damp mist and quiet hospitals.",
+      "role": "Eighteen-year-old mist-valley herb-seeker and spirit-insect caretaker of Thải Chi Cốc; tends the damp terraced beds with a glowing pale frost-moth companion",
+      "appearance": "Gentle and quiet at eighteen in cream and herb-green silk, with soft misty grey-green eyes, a faint cluster of pale freckles across the bridge of her nose, and dark hair pinned with a carved pale-ice-jade frost-moth hairpin whose slender wings quiver faintly in spirit wind.",
+      "wants": "To breed frost-moth silkworms whose cool breath keeps spirit-lingzhi fresh through three extra winters so valley sick-houses never run bare before spring.",
       "secret": "Her glowing frost-moth did not hatch from Thải Chi's valley stock: she found its chilled jade-colored cocoon tucked inside the collar of a dying river-refugee brought to Nghiêm Kim Ngân's sick-house during a winter flood, and hides the moth's cold breath from envious terrace weeders."
     },
     "person.phan_kinh_dao": {
@@ -18169,7 +18184,7 @@
       "name_han": "樊驚濤",
       "gloss": "Startling Billows — a storm-tide saber raised to cleave the southern hurricane",
       "role": "Eighteen-year-old storm-tide saber prodigy of Lãng Đào Môn born on a river-mouth fishing junk; drills at the prow during squalls dreaming of splitting the southern hurricane",
-      "appearance": "Broad-shouldered and salt-tanned at eighteen in river-green and tar-black silk, with keen stormy blue-black eyes, a crisp pale gaff-hook scar nicking the outer corner of his RIGHT brow, and salt-tousled dark hair pinned with a bleached shark-tooth and braided copper wire pin.",
+      "appearance": "Broad-shouldered and salt-tanned at eighteen in river-green and tar-black silk, with keen stormy blue-black eyes, a crisp pale gaff-hook scar nicking the outer corner of his right brow, and salt-tousled dark hair pinned with a bleached shark-tooth and braided copper wire pin.",
       "wants": "To master the Lightning-Wake Tide Saber and break the seasonal rogue squalls that sink outer-river fishing junks before toll boats even weigh anchor — and to prove a fisherman's son can stand equal beside Giang Hồi Lan.",
       "secret": "When he was eleven, his grandfather's fishing junk took a lightning strike in the Nine Bends estuary; Kinh Đào was thrown into the boiling current holding an iron boat-hook and survived only because a stray bolt sparked a dormant Thunder root inside his drenched marrow — a secret he hides from ferry clerks who mistrust volatile Thunder cultivators aboard wooden barges."
     },
@@ -18178,17 +18193,17 @@
       "name_han": "瞿雲圖",
       "gloss": "Cloud-Map — light footsteps tracing forgotten spirit veins in mica ink",
       "role": "Sixteen-year-old cloud-step wandering cartographer and talisman apprentice of Vân Khởi Quán; maps buried spirit veins across misty ridges in mica-and-soot ink",
-      "appearance": "Lean and bright-eyed at sixteen in cloud-grey abbey silk dusted faintly at the knees with pale mica, with observant slate-grey eyes, a small ink-black birthmark dot beside his LEFT nostril, and dark hair pinned with a slender brass compass-needle and cloud-mica hairpin.",
-      "wants": "To chart every forgotten spirit-vein fissure linking Vân Khởi Quán's quiet abbey back to the ancient Empty Mountain paths before Thúy Vi's mines dig them away — and to share the open cloud trails with a companion who walks light and laughs easily.",
+      "appearance": "Lean and bright-eyed at sixteen in cloud-grey abbey silk dusted faintly at the knees with pale mica, with observant slate-grey eyes, a small ink-black birthmark dot beside his left nostril, and dark hair pinned with a slender brass compass-needle and cloud-mica hairpin.",
+      "wants": "To chart every forgotten spirit-vein fissure linking Vân Khởi Quán's quiet abbey back to the old Empty Mountain paths before Thúy Vi's diggers cut through them.",
       "secret": "He discovered a half-collapsed warm mica tunnel beneath Vân Mẫu Khoáng whose air glows faint turquoise at midnight and hums with the rhythm of the Empty Mountain Sutra; he has kept the tunnel off every sect map so neither Thúy Vi's overseers nor greedy miners break into it."
     },
     "person.ninh_da_dang": {
       "name": "Ninh Dạ Đăng",
       "name_han": "寧夜燈",
       "gloss": "Night-Ferry Lantern — a small steady wick floating unextinguished between shadowed river crossings",
-      "role": "Sixteen-year-old orphaned river-lantern shadow-diviner drifting between Central and Eastern river ferries; trades sharp wit, night-passage omens, and fierce loyalty for warm bowls of noodles",
-      "appearance": "Quick-eyed and slight at sixteen in patched river-blue and soot-black traveler's silk, with bright obsidian-dark eyes catching warm lantern amber inside shadowed irises, a faint crescent tear-mole beneath her LEFT eye, and dark hair pinned with a tiny blackened-silver oil-wick and river-glass lantern hairpin.",
-      "wants": "To keep the unlit river crossings safe for runaway mortals and wandering disciples without ever selling a friend's whereabouts to sect hunters — and to find one steady hearth where she does not have to sleep with her boots laced.",
+      "role": "Eighteen-year-old orphaned river-lantern shadow-diviner drifting between Central and Eastern river ferries; trades sharp wit, night-passage omens, and fierce loyalty for warm bowls of noodles",
+      "appearance": "Quick-eyed and slight at eighteen in patched river-blue and soot-black traveler's silk, with bright obsidian-dark eyes catching warm lantern amber inside shadowed irises, a faint crescent tear-mole beneath her left eye, and dark hair pinned with a tiny blackened-silver oil-wick and river-glass lantern hairpin.",
+      "wants": "To keep the unlit river crossings open for fleeing mortals and outer-gate strays without ever trading a friend's trail to sect pursuers, and one day own a quiet wharfside room where her lantern can stay lit till dawn.",
       "secret": "Her shadow-divining lantern burns oil skimmed from sunken wreck-jars below Thủy Khẩu, and inside its tarnished bronze base she hides three half-burned ferryman tallies belonging to families she guided past sect toll-pickets during last winter's blockade."
     },
     "person.dinh_pha_son": {
@@ -18196,7 +18211,7 @@
       "name_han": "丁破山",
       "gloss": "Mountain-Breaker — bare fists that split quarry granite under falling cold water",
       "role": "Nineteen-year-old stubborn mountain-quarry body-cultivator prodigy; achieved Foundation Establishment without any sect by tempering bones beneath granite quarry waterfalls",
-      "appearance": "Broad-shouldered and thick-boned at nineteen in coarse undyed hemp and earth-brown cloth, with steady granite-dark eyes, thick straight brows, a crisp horizontal pale chisel-scar across his LEFT cheekbone, and coarse black hair pinned with an unpolished grey river-quartz wedge.",
+      "appearance": "Broad-shouldered and thick-boned at nineteen in coarse undyed hemp and earth-brown cloth, with steady granite-dark eyes, thick straight brows, a crisp horizontal pale chisel-scar across his left cheekbone, and coarse black hair pinned with an unpolished grey river-quartz wedge.",
       "wants": "To temper a mountain-body strong enough that no sect overseer can ever force quarry laborers to work cracked winter shafts again — and to test his bare knuckles honestly against the best sect champions.",
       "secret": "He did not reach Foundation Establishment with sect pills: he broke open a buried vein of cold mineral marrow while clearing a collapsed shaft at Nghiên Thạch Khoáng at fourteen and swallowed the bitter stone-water himself so the overseer could not confiscate it before paying the injured miners' families."
     },
@@ -18206,7 +18221,7 @@
       "gloss": "Brocade Luan-Bird — phoenix-kin of crimson silk and measured song",
       "role": "Senior True Disciple and Envoy-Mistress of the Vermilion Pavilion; bridges the volcanic court of Phượng Minh Cung and the old Wutong Court",
       "appearance": "Slender, radiant, and poised like a court dancer in vermilion and dawn-orange silk, with bright amber-brown eyes quick to catch a joke or a feint, raven hair coiled high beneath a slim gold flame-crest and paired red-jade phoenix pins, and faint ember-soot stains hidden along the inside of her right wrist beneath her embroidered cuffs.",
-      "wants": "To keep the old Wutong Court's Shao music alive beside the volcanic palace's ambition — and to meet a peer who can match three turns of her Phoenix Fan without flattering her or asking her to dim her flame.",
+      "wants": "To keep the ancient Wutong Court's Shao music resonant beside Phượng Minh's volcanic ambition, and to carry the Phoenix Fan through three unbroken turns without borrowing her elders' prestige.",
       "secret": "She secretly siphons surplus phoenix-silk commissions to repair the Wutong Court's cracked ritual bells behind Hall of Trust Elder Vưu Cẩm Thư's public ledger — and dances an unapproved, wilder Seventh Movement of the Shao alone on the ash-terrace at midnight because the palace's polite choreography feels too tight around her fire."
     },
     "person.ve_tinh_han": {
@@ -18215,7 +18230,7 @@
       "gloss": "Star-Frost Sentinel — bright dipper light holding winter law steady",
       "role": "Radiant Starlight-and-Law Sword-Scribe of Bắc Thần Điện; drafts Compact decrees by starlight and adjudicates cross-sect sword duels under Từ Nhật Minh's eclipse watch",
       "appearance": "Tall, porcelain-pale, and luminously composed in obsidian-and-bronze Bắc Thần Điện elder silk, with clear star-bright amber-grey eyes that weigh a speaker's intent before a word finishes, raven hair threaded with two silver strands beneath a seven-star silver-gold circlet, and a faint star-shaped silver ink-callus along the side of her right middle finger.",
-      "wants": "To keep Thiên Xu Tông's Compact law clear as starlight rather than buried beneath secretive mountain politics — and to meet one person who sees past her unbending Sword-Scribe mantle to the quiet woman keeping lonely night watches.",
+      "wants": "To keep Thiên Xu Tông's Compact law clear as starlight rather than buried beneath back-hall bargains, even if upholding the written statute leaves her standing alone on night watch.",
       "secret": "Once a season she climbs Thái Nhất Phong at midnight to leave warm pine-nut cakes on Quản Hoài Sơn's stone bench and plays slow frontier melodies on a pocket jade reed-pipe, terrified that admitting how deeply three centuries of imperial duty have hollowed her nights would cast doubt on Bắc Thần Điện's judgment."
     },
     "person.tan_tuyet_cam": {
@@ -18233,7 +18248,7 @@
       "gloss": "Green Peach-Bough — spring sap turning ancient bark to blossom",
       "role": "Ageless Pine-Elixir & Peach-Blossom Grand Alchemist of Tùng Đào Cung; tends the ancient Spirit-Peach Cloister while seeking a cure for a withered mountain spirit-vein",
       "appearance": "Ageless and warmly radiant at a glance of thirty-one, with luminous honey-ivory skin, soft moss-hazel eyes crinkling easily with amused kindness, dark hair braided loosely with fresh peach-blossom sprigs and a carved green-pine jade hairpin, and faint evergreen sap-stains tucked neatly along the hem of her wide pine-green silk sleeves.",
-      "wants": "To coax full spring life back into the scarred root-veins along Tùng Đào Cung's northern border before her own three-hundred-year oath expires — and to share peach-blossom tea with someone unhurried enough to watch one seed sprout.",
+      "wants": "To coax living spring back into the scarred root-veins along Tùng Đào Cung's northern border before her three-hundred-year vigil ends, leaving behind an orchard that outlives old war grudges.",
       "secret": "Three hundred years ago she swore an unrecorded blood-vow beside the dying root of a scarred border spirit-vein after an early furnace error blistered its sap; every elixir she distills without rest feeds one drop of her own Nascent Soul wood-essence back into that hidden root."
     },
     "person.tieu_lac_anh": {
@@ -18242,7 +18257,7 @@
       "gloss": "Falling Sunset Petals — swift crimson blade across the evening clouds",
       "role": "Sunset-Edge Sword Duelist & Pavilion Strategist of Lạc Hà Tông; commands the mountain seat's Crimson-Sash flying patrol and drills border champions",
       "appearance": "Striking, athletic, and vivid as evening clouds in dusk-violet and sunset-crimson silk bound tightly with a bold scarlet sash, with bright fearless phoenix-tail eyes, sleek raven hair swept into a high martial ponytail pinned with a gold cloud-crest, and a narrow faint blade-nick across her left collarbone left unhidden by her collar.",
-      "wants": "To keep Lạc Hà Tông's sword edge razor-keen after the move up the mountain so merchant prosperity never turns the sect soft — and to trade honest full-force strokes with an opponent who never pulls a blow.",
+      "wants": "To keep Lạc Hà Tông's sword-line sharp after the move up the mountain so merchant prosperity never softens the sect's steel, and to test her full blade-edge in honest contests across the seven seats.",
       "secret": "She secretly fears she relies too much on reckless forward momentum to mask a childhood injury along her lower meridian from the old Cô Vụ Đảo sea-raids, and refuses to let anyone stand directly at her left shoulder in formation unless she trusts them with her life."
     },
     "person.tham_tich_vu": {
@@ -18260,7 +18275,7 @@
       "gloss": "Jade-Orchid Grace — emerald canopy guiding wild wings and mountain beasts",
       "role": "Jade-Orchid Spirit Beast Sovereign of Thúy Vi Tông; raises mist-leopards and emerald mountain cranes while guarding the inner beast sanctuaries",
       "appearance": "Radiant, supple, and mountain-graceful in flowing emerald-and-jade spirit-silk patterned with silver-veined orchids, with bright clear forest-amber eyes, glossy dark chestnut-black hair looped high with a carved jade-orchid hairpin and tiny silver beast-bell, and pale claw-scar threads across her forearm beneath her sleeve.",
-      "wants": "To keep Thúy Vi Tông's wild spirit-beast packs free from forced pill-collar enslavement — and to meet someone whose scent makes her notoriously wary mist-leopard step closer instead of baring teeth.",
+      "wants": "To keep Thúy Vi Tông's wild spirit-beast packs free from forced pill-collar enslavement, proving that patient mutual trust outlasts every binding talisman.",
       "secret": "She secretly loosens or alters the obedience-seals on wounded wild spirit beasts brought to the sect's lower cages, letting recovered cubs slip back into Thanh Loan Lĩnh's mist valleys while telling the Furnace Hall they vanished in mountain fog."
     },
     "person.ngu_tich_nguyet": {
@@ -18296,7 +18311,7 @@
       "gloss": "Summer Tide-Jasper — lightning-tipped pearl spear laughing into typhoons",
       "role": "Sea-Storm Pearl-Spear Captain of Lãng Đào Môn; escorts river-mouth convoys through typhoon shoals and challenges rival skippers across nine bends",
       "appearance": "Sun-warmed, athletic, and exhilarating in deep sea-green and indigo Lãng Đào storm-silk pinned high at the hems, with bright fearless sea-dark eyes and wind-tousled raven hair braided around a glowing sea-pearl hairpin, bare forearms braced by silver wave-cuffs and her lightning-edged pearl spear slung ready across one shoulder.",
-      "wants": "To chart a safe storm-run passage past the outer typhoon shoals so Lãng Đào Môn's skiffs can outrun great-sect tolls — and to find a sparring partner bold enough to race her cutter under black storm-clouds.",
+      "wants": "To chart a clean storm-run passage past the outer typhoon shoals so Lãng Đào Môn's swift cutters can outrun Great Sect toll fleets in any monsoon.",
       "secret": "Beneath her fearless typhoon laugh, she still wakes listening for drowned oars after losing her younger brother's fishing skiff on the eighth bend at age fourteen; she never leaves a drifting raft behind in any storm, even when sect orders demand haste."
     },
     "person.lieu_binh_lan": {
@@ -18332,7 +18347,7 @@
       "gloss": "Swallow Listening to the Lantern — twilight fortune-teller drifting on river-boats",
       "role": "Enchanting Lantern-Boat Fortune-Teller & Rare-Relic Broker; drifts between river markets in a covered black-lacquer skiff trading veiled secrets for true stories",
       "appearance": "Enchanting, twilight-soft, and mysterious in deep indigo-and-amber silk aboard her covered lantern skiff, with knowing twilight-amber eyes beneath arched brows, a tiny silver crescent earring gleaming in her left ear, midnight hair pinned with an amber-glass hairpin, and antique brass fortune-coins strung smoothly through her slender fingers.",
-      "wants": "To gather the scattered fragments of an ancient pre-Compact river-chart buried across three canal markets — and to hear one completely unvarnished human confession not bought with spirit stones.",
+      "wants": "To piece together the scattered leaves of an ancient pre-Compact river-chart buried across three canal markets, and separate genuine river folklore from the gilded lies traded over spirit stones.",
       "secret": "She never takes coin for her truest prophecies: she trades veiled relic leads only for real, unguarded memories from her clients because her Spirit-eyed gift gradually dulls unless anchored by honest mortal feeling."
     },
     "person.ly_hong_sa": {
@@ -18404,7 +18419,7 @@
       "gloss": "Clear Pear-Blossom — frost-edged sword-nun keeping vigil before the northern glacier shrine",
       "role": "Sword-Guardian of the Northern Glacier Shrine at Lê Hoa Am; patrols the cold-jade approaches alongside the Grey Gate",
       "appearance": "Slender, crisp, and luminous in white wool-silk and soft silver-grey shrine layers, with clear slate-blue eyes steady as glacier water, a single pale frost-scar along her left collarbone, and ink-black hair kept under the Gate-Shrine covenant and pinned with a carved white pear-wood blossom.",
-      "wants": "To shield the cold-jade miners and border shrines without letting Abbess Thái Lê Tuyết's ancient glacier seal harden the hermitage's heart — and to meet one sword-peer whose warmth can thaw frost without shattering it.",
+      "wants": "To shield the cold-jade miners and frozen border shrines under the Grey Gate's covenant without letting Abbess Thái Lê Tuyết's ancient glacier seal numb the hermitage to mortal suffering.",
       "secret": "Every winter solstice she leaves an unnamed bundle of warm herb-poultices and fine whetstones at the mountain cairn between Lê Hoa Am and Tầm Kiếm Đường, quietly honoring an unspoken truce with the outer-pass guides whom her elders officially keep at arm's length."
     },
     "person.tong_hong_tu": {
@@ -18413,7 +18428,7 @@
       "gloss": "Crimson Sleeve — velvet-voiced enchantress of the Red-Bean Manor whose poison cup spares the earnest",
       "role": "Mistress of the Second Trellis and Outer Envoy of Hồng Đậu Trang; negotiates night-market poison-herb tolls with quiet grace",
       "appearance": "Lithesome and bewitching in layered crimson-and-rose silk beneath drifting rose gauze, with warm dark-plum eyes that smile half a beat before her lips, glossy raven hair coiled with gold vine-pins, and a single bright scarlet love-bean knotted on a fine red silk cord at her throat.",
-      "wants": "To keep Hồng Đậu Trang's demonic reputation fierce enough to deter greedy righteous elders while quietly ensuring the ferry-villages along Yên Kiều survive each flood season — and to find someone who dares drink her tea without mistaking gentleness for weakness.",
+      "wants": "To keep Hồng Đậu Trang's demonic name sharp enough to deter covetous orthodox elders while quietly keeping the Yên Kiều ferry villages fed through every summer flood.",
       "secret": "She secretly brews clean fever-antidotes inside the same porcelain kiln used for the manor's thorn-venoms, slipping sealed ceramic vials to Yên Kiều Thôn's midwives behind Elder Nghê Xuân Chi's poison ledger."
     },
     "person.ky_ngao_mai": {
@@ -18422,7 +18437,7 @@
       "gloss": "Frost-Defying Plum — proud blade of Thạch Khẩu forged in winter ore",
       "role": "Lead Inner-Gate Metal-Sword Prodigy of Ngạo Tuyết Phái; guards the frozen ore tailings of Thạch Khẩu and tests challengers on the Plum Stair",
       "appearance": "Tall, crisp-featured, and striking in snow-white silk embroidered with pale pink plum boughs, with bright steel-dark eyes that never blink during a draw, high cheekbones flushed faintly from mountain wind, and long black hair pinned with a dark plum-wood stick sprouting two pale pink blossoms.",
-      "wants": "To forge Ngạo Tuyết Phái's first Core Formation sword in a century so the school never has to kneel for protection — and to cross blades with someone proud enough not to yield an inch out of courtesy.",
+      "wants": "To break into Core Formation and forge Ngạo Tuyết Phái's first Core sword in a century, so the small northern school never again bows its knee for outside shelter.",
       "secret": "Though she boasts loudly of pure Metal discipline, she tends a frost-split winter plum sapling behind the tailings forge with her own Wood-qi every dawn so its blossoms open before the spring thaw."
     },
     "person.tong_thuy_vu": {
@@ -18431,7 +18446,7 @@
       "gloss": "Kingfisher Feather — high-canopy spirit-archer whose moulted-feather bow never misses a wind-current",
       "role": "Canopy Patrol Elder and Spirit-Bow Warden of Bách Vũ Các; guards the jungle ridge air-routes and moulting lofts",
       "appearance": "Graceful, sun-kissed, and vivid in leaf-green and russet silk beneath a shimmering elder mantle of overlapping blue, brown, and russet feathers, with bright hazel-green eyes trained on distant treetops, a fine leather-and-silk archery gauntlet on her left wrist, and a delicate feather crown pinned in chestnut-black hair.",
-      "wants": "To keep the southern canopy air-routes free from poachers and Great Sect feather-tribute quotas — and to share a high lookout branch with someone who reads the forest wind without needing a single word.",
+      "wants": "To keep the southern canopy air-routes clear of poachers and Great Sect feather-tribute quotas, preserving the nesting ridges that have sheltered Bách Vũ Các for four centuries.",
       "secret": "She secretly shelters wounded spirit-hawks from Phượng Minh Palace's hunting grounds in a hidden cliff-nest above Noãn Ba Tuyền, mending their wings before releasing them beyond the border."
     },
     "person.ha_pho_lan": {
@@ -18440,7 +18455,7 @@
       "gloss": "River-Shore Orchid — warm herbalist-steward of Nam Phố's ferry landing who brews mist-bane salves and paints safe-crossing talismans",
       "role": "River-Dock Herbalist and Ferry Talisman Steward of Nam Phố Đường; tends landing wards and damp-fever remedies at the southern shore",
       "appearance": "Gentle, approachable, and glowing softly in mulberry-grey silk under a pale dawn-pink gauze over-robe, with warm doe-brown eyes crinkled easily in a smile, faint smudges of blue-green ink at her cuffs, and soft dark hair pinned with a carved white-orchid wood hairpin.",
-      "wants": "To make sure every river boatman and novice scribe docking at Nam Phố receives a dry cloak, a safe-water talisman, and warm ginger-orchid broth — and to find someone who returns to her lantern-lit dock after the storm.",
+      "wants": "To see every river boatman and novice scribe docking at Nam Phố leave with a dry cloak, a sound water-ward, and warm ginger-orchid broth before the night fog closes the strait.",
       "secret": "She blends Lạc Hà's banned marsh-lotus pollen with her own dawn-ink paste to stabilize fever wards for mortal dock families, hiding the jars beneath the ferry landing's dry salt barrels."
     },
     "person.luc_truy_van": {
@@ -18449,7 +18464,7 @@
       "gloss": "Cloud-Chaser — swift wind-riding beauty of Mục Vân's high pasture whose spirit-mare outruns western gales",
       "role": "Lead Outrider and Spirit-Steed Tamer of Mục Vân Trang; leads the long steppe remount runs across the western plain",
       "appearance": "Lithe, spirited, and sun-bronzed in grass-green and cloud-white riding silk under a streaming sky-blue gauze over-robe, with laughing amber eyes bright as open sky, glossy dark hair bound in a high knot with a silver ring, and a carved white-jade horse gleaming at her broad sash.",
-      "wants": "To breed a generation of cloud-maned spirit steeds swift enough to cross the continent between dawn and dusk without breaking under Lạc Hà's war-tribute demands — and to ride beside someone who keeps pace across open grass without clutching the reins.",
+      "wants": "To breed a bloodline of cloud-maned spirit steeds swift enough to cross the western plains between dawn and dusk without breaking under Lạc Hà's war-tribute demands.",
       "secret": "She secretly leads unbranded wild colts through the hidden pass of Trì Vân Mạch away from Lạc Hà's tribute appraisers, teaching them wind-whistle calls only she and Elder Thôi Dương Giác know."
     },
     "person.so_cuu_tieu": {
@@ -18458,7 +18473,7 @@
       "gloss": "Crane-Flute — silver-tongued central-peak envoy whose wind-flute calls mist-cranes across the Nine Marshes",
       "role": "Envoy-Elder and Wind-Flute Messenger of Cửu Cao Phái; coordinates aerial dispatches between the central peaks and northern plateau",
       "appearance": "Tall, poised, and silvery-graceful in flowing dove-grey and white silk beneath a long crane-down mantle, with clear silver-brown eyes that miss no subtle hesitation, glossy raven hair crowned with a silver crane crest and a pale grey-and-white crane feather, and slender fingers resting along a pale-jade vertical flute.",
-      "wants": "To preserve Cửu Cao Phái's aerial neutrality so cranes carry healing letters and warning dispatches rather than Great Sect war-ultimatums — and to find someone whose heart resonates with the unwritten ninth stanza of her marsh-flute.",
+      "wants": "To preserve Cửu Cao Phái's aerial neutrality so its white cranes carry healing letters and storm warnings rather than Great Sect war-ultimatums, and to finish the unwritten ninth stanza of her marsh-flute.",
       "secret": "She keeps a private cipher-tune on her jade flute that warns independent middle sects along the Ba Quang route whenever Thiên Xu Tông's hawk-couriers sweep for unregistered formations."
     },
     "person.dam_da_hoa": {
@@ -18467,7 +18482,7 @@
       "gloss": "Night-Gleam Ember — dry-witted desert blade who collects caravan blood-debts only from those who earned them",
       "role": "Night-Watch Enforcer of Dạ Quang Môn; hunts oath-breakers and predatory toll-bandits along the Đà Linh desert edge",
       "appearance": "Sleek, sharp-eyed, and striking in deep night-blue and dune-gold silk under drifting sand-gauze, with cool amber-dark eyes framed by a dark silk headwrap and gold crescent pin, a pale ember-nick near her right brow, a glowing green-white jade cup at her sash, and a narrow curved desert sabre balanced at her hip.",
-      "wants": "To keep Dạ Quang Môn's blades bound to strict desert debt-honor rather than wanton slaughter — and to meet one person who does not flinch at a demonic banner yet still calls crooked deeds crooked.",
+      "wants": "To keep Dạ Quang Môn's desert blades bound to strict debt-honor rather than wanton bloodletting, proving a demonic house can still hold its sworn word.",
       "secret": "When Elder Đồ Xích Linh orders punitive night raids on unpaid caravans, Dạ Hỏa quietly intercepts corrupt desert factors first and leaves the poorest water-wagons untouched behind dune ridges."
     },
     "person.chu_xich_thiet": {
@@ -18485,7 +18500,7 @@
       "gloss": "Jade-Bamboo Tea — calm garden scholar who brews sixty-year bamboo-dew tea that steadies heart demons",
       "role": "Garden Scholar and Spirit-Tea Brewer of Trúc Thực Viên; catalogs bamboo-seed harvests and brews calming dew-teas for flood-terrace wards",
       "appearance": "Slender, cool, and serene in pale straw-gold bamboo silk with green bamboo-leaf embroidery, a woven split-bamboo conical hat slung cleanly across her back on a silk cord, quiet moss-dark eyes, and ink-black hair pinned with a polished jade bamboo node.",
-      "wants": "To compile a complete sixty-year almanac linking Trúc Thực Viên's bamboo-seed yields to southern spirit-vein tides — and to share an unhurried kettle of first-steeping bamboo tea with someone who listens to the quiet between raindrops.",
+      "wants": "To finish a sixty-year almanac tying Trúc Thực Viên's bamboo-seed yields to southern spirit-vein tides so no valley harvest is ever caught unawares by drought.",
       "secret": "She secretly cross-breeds wild sixty-year bamboo shoots with water-lotus roots in a shaded terrace corner above Bích Lãng Thôn so mortal farmers still have famine-grain if the Wutong tribute leaves the granaries bare."
     },
     "person.vu_thanh_tuyen": {
@@ -18494,7 +18509,7 @@
       "gloss": "Clear-Spring Bell — graceful ritual-dancer and healer whose silver water-bells mend fractured meridians",
       "role": "Ritual-Healer Elder of Lễ Tuyền Phái; tends the sweet-spring purification rites and rescues poisoned travelers across the lake meadows",
       "appearance": "Luminous, poised, and gentle in fine spring-green silk beneath a drifting pale jade-green gauze over-robe, with warm clear-amber eyes, silver healing-herbs embroidered at her collars, a neat roll of silver acupuncture needles at her white sash, and raven hair beneath a delicate carved jade elder crown.",
-      "wants": "To keep the Cam Lộ sweet springs uncorrupted by rising southern miasma so Lễ Tuyền's healing bells never fall silent — and to meet one kindred spirit who lets her rest her healer's hands without carrying another burden.",
+      "wants": "To keep the Cam Lộ sweet springs pure against the creeping southern miasma so Lễ Tuyền's healing bells never fall silent over the mountain wards.",
       "secret": "She secretly distills half her finest spring-dew wine into free meridian-soothing draughts for wounded rogue cultivators hiding along the salt marshes, hiding the empty casks behind Nhạc Thuần Nhưỡng's tribute racks."
     },
     "person.mac_tam_phong": {
@@ -18512,7 +18527,7 @@
       "gloss": "Bright-Simurgh Mirror — patient bronze-and-mirror artisan who polishes sound-reflecting spirit mirrors beside the bell foundries",
       "role": "Spirit-Mirror Craftswoman of Minh Loan Các; grinds acoustic bronze-silver mirrors that pair with Lạc Hà's Cloud Bridge bells",
       "appearance": "Poised, clear-eyed, and luminous in bronze-brown and gold silk with bell-and-ripple embroidered collars, clay-grey casting under-sleeves, a small chiming bronze bell at her sash, and warm amber-brown eyes that study reflections with quiet amusement.",
-      "wants": "To cast a flawless twin-mirror bell-plate that turns demonic sound-curses back on their caster before Lạc Hà's coastal bridges face war — and to share her quiet foundry bench with someone who sees truth behind polished surfaces.",
+      "wants": "To cast a flawless twin-mirror bell-plate that turns demonic sound-curses back upon their caster before Lạc Hà's coastal bridges are tested by war.",
       "secret": "She kept one cracked prototype mirror from her first Core-ore attempt hidden behind the Tằng Loan Phong kilns; its faint echo reveals hidden illusion arrays within thirty paces even when she leaves her workshop."
     },
     "person.hua_van_quang": {
@@ -18521,7 +18536,7 @@
       "gloss": "Evening-Glow Orchid — gentle twilight herb-gatherer who hunts rare dusk-blooming roots by spirit-lantern light",
       "role": "Twilight Herb-Gatherer and Pill Apprentice of Yên Quang Các; harvests dusk-blooming antidote roots between the mulberry wood and old Dusk Field",
       "appearance": "Soft-featured, gentle, and glowing like evening twilight in smoke-grey silk tied back with violet cords under a drifting violet gauze over-robe, with dreamy dark-violet-brown eyes, a fresh purple twilight-herb sprig tucked at her collar, and an amber herb-satchel swinging beside her glowing spirit-lantern.",
-      "wants": "To reconcile Hall-head Tào Mộ Tử's mulberry-wood pill furnaces with Grand Elder Diêm Tử Tô's quiet Dusk Field before Yên Quang Các splits cleanly in two — and to walk a twilight ridge path with someone whose quiet step never frightens the dusk-blooms shut.",
+      "wants": "To reconcile Hall-head Tào Mộ Tử's mulberry-wood pill furnaces with Grand Elder Diêm Tử Tô's quiet Dusk Field before Yên Quang Các fractures into rival courts.",
       "secret": "Once a month she slips along the miasma border carrying dried evening-haze leaves to bridge the secret seed-exchange between Grand Elder Diêm Tử Tô and Hall-head Tào Mộ Tử without either stubborn elder admitting they still depend on the other."
     },
     "person.luong_suong_tung": {
@@ -18944,6 +18959,846 @@
       "appearance": "A nimble emerald-furred spirit marten with a silver-tipped brush tail that blends effortlessly into cliffside ferns.",
       "backstory": "Known to local herb-pickers for stealing dew-soaked sprouts right out of woven baskets in Vạn Trùng Hạp, yet quick to guide lost travellers clear of venomous hollows.",
       "bond": "Unbonded forager of Vạn Trùng Hạp; curious toward herb-gatherers and patient tamers alike."
+    },
+    "person.vuong_thua_dien": {
+      "name": "Vương Thừa Điền",
+      "name_han": "王承田",
+      "gloss": "Heir to the Paddy",
+      "role": "Patriarch of the Vương of Đạo Hương Trấn; keeper of the engraved rain-stones and the old rivalry with the Tạ of Phong Lâm",
+      "appearance": "A lean, sun-browned elder in washed hemp with mud dried along his cuffs and a brass chisel tucked in his sash for cutting the year's first rain into paddy boundary stones.",
+      "wants": "To see the Vương granaries outlast the Tạ's ink-hall without begging a great sect for patronage.",
+      "secret": "He let the letters to Phong Lâm lapse for forty years out of pride after two lean harvests, and only sent the late-1199 betrothal letter when he learned the Tạ still had no inner-gate disciple."
+    },
+    "person.to_nhu_dao": {
+      "name": "Tô Như Đạo",
+      "name_han": "蘇如稻",
+      "gloss": "Like Ripening Rice",
+      "role": "Wife of Vương Thừa Điền; keeper of the clan seed-vault and the rain-calendar ledgers",
+      "appearance": "A composed woman with silver-threaded hair bound in rice-straw silk and three clay seed-seals strung at her belt.",
+      "wants": "Full dry bins before the autumn typhoons and a quiet match for her grandchildren.",
+      "secret": "She kept three old unanswered letters from Tạ Cựu Đường locked inside the seed-vault lid so her husband would never burn them."
+    },
+    "person.vuong_canh_vu": {
+      "name": "Vương Canh Vũ",
+      "name_han": "王耕雨",
+      "gloss": "Ploughing in Rain",
+      "role": "Eldest son and heir of the Vương of Đạo Hương; warden of the terraced spirit-rice sluices",
+      "appearance": "Broad-shouldered and weather-lined, wearing rolled indigo trousers and a bamboo rain-hat slung across his back.",
+      "wants": "To cut a new upper terrace into the red clay before the next spring flood.",
+      "secret": "He suspects the 1199 betrothal letter will only reopen a feud neither house can afford."
+    },
+    "person.vuong_tinh_hoa": {
+      "name": "Vương Tĩnh Hòa",
+      "name_han": "王靜禾",
+      "gloss": "Still Grain",
+      "role": "Daughter of the Vương patriarch; granary talisman-scribe who wards the rice bins against damp and blight",
+      "appearance": "Ink on her thumb and rice-bran dust along her apron; she speaks softly and checks every jar seal twice.",
+      "wants": "A cleaner cinnabar paste that does not flake in summer humidity.",
+      "secret": "She copied her father's 1199 letter in secret before the wax cooled, expecting trouble."
+    },
+    "person.vuong_xuan_tu": {
+      "name": "Vương Xuân Tự",
+      "name_han": "王春緒",
+      "gloss": "Spring Thread",
+      "role": "Vương grandson who carried the late-1199 letter toward Phong Lâm and inspects the outer irrigation dykes",
+      "appearance": "Wiry and quick-footed in travel leggings stained with red-clay road dust, carrying a lacquered letter-tube on his hip.",
+      "wants": "To see the great sects beyond Triêu Dương Nguyên before his grandfather binds him to the dykes.",
+      "secret": "He lingered a day in Phong Lâm just to watch the Tạ schoolmaster teach under the swallows' eaves."
+    },
+    "person.vuong_tu_he": {
+      "name": "Vương Tự Hề",
+      "name_han": "王緒蹊",
+      "gloss": "Path Among Seedlings",
+      "role": "Youngest granddaughter of the Vương clan; tends the spirit-rice nursery beds and measures first-rain spirit density",
+      "appearance": "Slender with sleeves tied high above wet forearms, carrying a porcelain rain-gauge bowl lined with faint water-marks.",
+      "wants": "To breed a cold-hardy spirit rice that survives an early frost on the southern terrace.",
+      "secret": "She hides a sprig of wild orchid from the eastern hills inside her rain-gauge box."
+    },
+    "person.tham_hai_lan": {
+      "name": "Thẩm Hải Lan",
+      "name_han": "沈海瀾",
+      "gloss": "Sea Swell",
+      "role": "Patriarch of the Thẩm of Bạch Sa Trấn; presides over the ancestral hall court and the port's anchorage tallies",
+      "appearance": "Salt-cured and broad-chested in a dark blue sea-coat with whalebone toggles; keeps a polished ivory sounding-lead beside his gavel in the clan hall.",
+      "wants": "To keep Bạch Sa Trấn's harbour piers free of smuggling tolls while wintering trading junks pay fair wharfage.",
+      "secret": "He knows the sealed midwinter peach petal in the ancestral hall turns warm whenever a cold-sea spirit tide rises off Tuyết Hỏa Giác."
+    },
+    "person.yen_van_tu": {
+      "name": "Yên Vân Tự",
+      "name_han": "燕雲嶼",
+      "gloss": "Cloud Islet",
+      "role": "Wife of Thẩm Hải Lan, wed from an Yên Ba merchant house; manages Bạch Sa Trấn's salt, pearl, and winter-cargo manifests",
+      "appearance": "Crisp and poised in pearl-grey sea-silk lined with fox fur at the cuffs, wearing a carved coral abacus ring on her right thumb.",
+      "wants": "A permanent trading berth for Thẩm junks in the eastern ports before the ice shuts the northern strait.",
+      "secret": "She still holds a silent third share in an Yên Ba salt barge that her husband believes was sold ten years ago."
+    },
+    "person.tham_trieu_sinh": {
+      "name": "Thẩm Triều Sinh",
+      "name_han": "沈潮生",
+      "gloss": "Tide-Born",
+      "role": "Eldest son and heir of the Thẩm clan; captain of Bạch Sa's deep-water spirit-net fleet",
+      "appearance": "Wind-reddened cheeks, tar-dark knuckles, and a coiled hemp harpoon-line slung cleanly over one shoulder.",
+      "wants": "To chart the outer shoals beyond the white sandbar without losing a boat to winter squalls.",
+      "secret": "His nets dragged up a bronze bell-clapper stamped with an old fallen-sect seal last winter; he hid it beneath his keel ballast."
+    },
+    "person.tham_bich_sa": {
+      "name": "Thẩm Bích Sa",
+      "name_han": "沈碧沙",
+      "gloss": "Jade Sand",
+      "role": "Keeper of the Thẩm ancestral hall's glass-sealed midwinter peach petal and the harbour's night fog-lanterns",
+      "appearance": "Wrapped in a salt-bleached blue shawl smelling faintly of whale-oil lamps, with steady pale eyes accustomed to sea fog.",
+      "wants": "To keep the ancestral hall's glass reliquary uncracked through the winter gales.",
+      "secret": "She records the exact day each year the sealed peach petal shifts colour, suspecting it answers an underwater spirit vein."
+    },
+    "person.tham_lang_bo": {
+      "name": "Thẩm Lãng Ba",
+      "name_han": "沈浪波",
+      "gloss": "Cresting Wave",
+      "role": "Young pearl-diver and tide-scout of the Thẩm clan who harvests spirit clams along the white sandbars",
+      "appearance": "Lean and sun-bronzed with sea-salt dried in his hair and a bone oyster-knife corded to his wrist.",
+      "wants": "To find a thumb-sized spirit pearl deep enough to buy a Foundation pill outright.",
+      "secret": "He knows a submerged lava vent two leagues east where warm currents shelter rare kelp."
+    },
+    "person.tham_dao_nhu": {
+      "name": "Thẩm Đào Như",
+      "name_han": "沈桃如",
+      "gloss": "Peach-Like",
+      "role": "Youngest granddaughter of the Thẩm clan; weighs dried kelp and drafts anchorage passes on the wharf",
+      "appearance": "Quick-handed in a pale peach wool vest over sea-green sleeves, keeping a slate and brass scales tucked under one arm.",
+      "wants": "To learn array-ink lettering well enough to engrave sea-calming tallies for her uncle's fleet.",
+      "secret": "She secretly practices sword strokes on the empty pier at dawn using a salt-stained measuring rod."
+    },
+    "person.lam_loc_minh": {
+      "name": "Lâm Lộc Minh",
+      "name_han": "林鹿鳴",
+      "gloss": "Calling Stag",
+      "role": "Patriarch of the Lâm of Lộc Minh Trấn; master spirit-timber framer and head woodcarver of the pine sea",
+      "appearance": "Tall and resin-scented in pine-bark brown linen, with shavings caught in his cuffs and a silver-inlaid plumb line looped at his belt.",
+      "wants": "To frame one last hall in Tùng Gian Thành whose beams need neither iron nail nor mortar.",
+      "secret": "He still visits the hollow clearing where the first wild stag called, keeping a single lightning-split pine untouched as the clan's heart-tree."
+    },
+    "person.bui_tung_anh": {
+      "name": "Bùi Tùng Anh",
+      "name_han": "裴松英",
+      "gloss": "Pine Blossom",
+      "role": "Wife of Lâm Lộc Minh; mistress of the resin kilns who seasons heartwood beams with spirit-pine lacquer",
+      "appearance": "Warm-eyed and brisk in amber-dyed hemp, her palms glossy from pine resin and a carved boxwood comb pinning her dark hair.",
+      "wants": "To pass her three-coat cold-lacquer formula intact to her daughter before Lãng Đào Môn claims more timber tax.",
+      "secret": "She blends a pinch of crushed ambergris bought from coastal traders into the clan's finest lacquer so it resists sea-rot."
+    },
+    "person.lam_bach_moc": {
+      "name": "Lâm Bách Mộc",
+      "name_han": "林百木",
+      "gloss": "Hundred Timbers",
+      "role": "Eldest son and heir of the Lâm clan; head sawyer who marks wind-felled spirit pines across the mountain ridges",
+      "appearance": "Thick-armed and quiet, smelling of fresh sawdust, with a chalk-line reel hooked at his waist and pine needles in his boots.",
+      "wants": "To keep Lãng Đào Môn's timber levies from stripping the young slopes bare.",
+      "secret": "He leaves unmarked sapling groves untouched on the north ridge, telling the tax steward the slope is too steep to haul."
+    },
+    "person.lam_thanh_chi": {
+      "name": "Lâm Thanh Chi",
+      "name_han": "林青枝",
+      "gloss": "Green Bough",
+      "role": "Daughter of Lâm Lộc Minh; carves wood-spirit talismanic joints and silent array grooves into hall tenons",
+      "appearance": "Long calloused fingers wrapped in thin linen tape, carrying a leather roll of twelve narrow carving gouges.",
+      "wants": "To carve a portable wooden array-frame that unfolds without a single spirit-stone crack.",
+      "secret": "She leaves a tiny antler-mark hidden inside every beam she carves for Tùng Gian Thành."
+    },
+    "person.lam_van_loc": {
+      "name": "Lâm Vân Lộc",
+      "name_han": "林雲鹿",
+      "gloss": "Cloud Stag",
+      "role": "Young forester of the Lâm clan who tracks wild stag trails and guards timber rafts downriver",
+      "appearance": "Light-footed in moss-green hunting leggings with an ash-wood bow unstrung across his shoulder.",
+      "wants": "To spot the white-antlered stag the old foresters claim still walks the misty dawn ridge.",
+      "secret": "He once traded a bundle of seasoned pine billets to a wandering cultivator for three pages of a broken movement manual."
+    },
+    "person.lam_tieu_tung": {
+      "name": "Lâm Tiểu Tùng",
+      "name_han": "林小松",
+      "gloss": "Little Pine",
+      "role": "Youngest apprentice carver of the Lâm clan; whittles spirit-pine charms and miniature stag tokens for travellers",
+      "appearance": "Pine-shavings tucked behind one ear and a small folding whittling knife hung from a braided green cord.",
+      "wants": "To carve a spirit-wood flute fine enough that birds answer it in the pine sea.",
+      "secret": "She keeps a pocketful of odd river pebbles traded from passing caravan guards."
+    },
+    "person.thach_kim_coc": {
+      "name": "Thạch Kim Cốc",
+      "name_han": "石金谷",
+      "gloss": "Golden Valley — merchant-cultivator who built the garden terraces around the river market",
+      "role": "Founder of Kim Cốc Viên (760); turned a river toll-wharf into the wealthiest garden-vault of the southern plains",
+      "cause": "perished from meridian collapse during a Nascent Soul breakthrough attempt beside his ledger-pond (age 217)"
+    },
+    "person.luc_minh_chau": {
+      "name": "Lục Hàn Châu",
+      "name_han": "陸寒舟",
+      "gloss": "Cold Skiff — spirit-pearl appraiser and array-warden of the mineral valley",
+      "role": "Last head and vault array-warden of Kim Cốc Viên; master spirit-pearl appraiser who held the mineral-valley wards through the 1003 market collapse and fire",
+      "cause": "perished holding the vault-suppression arrays during the great fire of Kim Cốc Viên (age 138)"
+    },
+    "clan.ta": {
+      "name": "Tạ gia",
+      "name_han": "謝家",
+      "specialty": "Spirit-maple timber, calligraphy scholarship, and river-border brokerage",
+      "lore": "Once a storied cultivation house on the western bends, the Tạ of Phong Lâm Trấn now tend their maple groves and clan school beneath the banner of Lạc Hà Tông and Nam Phố Đường. Their elders still guard four decades of proud, half-forged letters exchanged across the continent with their estranged Vương rivals."
+    },
+    "clan.vuong": {
+      "name": "Vương gia",
+      "name_han": "王家",
+      "specialty": "Terraced spirit-rice cultivation, rain-calling wards, and granary talismans",
+      "lore": "Sharing ancient roots with the Tạ before the two lines drifted to opposite ends of the continent, the Vương of Đạo Hương Trấn hold the rain-carved rice terraces of Triêu Dương Nguyên under Phượng Minh Cung. Pride after two lean harvests silenced their letters to Phong Lâm for forty years, until a young grandson finally rode west."
+    },
+    "clan.tham": {
+      "name": "Thẩm gia",
+      "name_han": "沈家",
+      "specialty": "Deep-water pearl diving, spirit-kelp curing, and cold-coast shipping",
+      "lore": "Anchored on the white sands of Bạch Sa Trấn along Tuyết Hỏa Giác's far western shore, the Thẩm clan harvests cold-current pearls and dried spirit kelp for Thúy Vi Tông's western ports. Their ancestral hall keeps a glass-sealed midwinter peach petal and competes sharply with northern frost-coast traders."
+    },
+    "clan.luc": {
+      "name": "Lục gia",
+      "name_han": "陸家",
+      "specialty": "Flooded spirit-paddies, granary tallies, and earth-wood field stewardship",
+      "lore": "Since Lục Đa Cốc cleared the first paddies in Year 600, the Lục of Phong Đăng Trấn have tilled three hundred mu of thunder-fed spirit rice beneath the watchful counters of Thính Vũ Lâu. Quietly chafing at the Tower's tithes, they vie with eastern grain houses like the Vương to supply the continent's finest spirit harvests."
+    },
+    "clan.on": {
+      "name": "Ôn gia",
+      "name_han": "溫家",
+      "specialty": "Twin-bridge toll brokerage, masonry, and ore-road administration",
+      "lore": "Descendants of bridge-builder Ôn Giá Hồng, the Ôn of Song Kiều Trấn hold the twin river spans that funnel Ngọc Hành Sơn's ore caravans toward Thiên Xu Tông. Bound to the Tưởng of Chân Kim Các by intermarriage yet divided by ledger politics, the two houses wage a polite, unending duel over tolls and market weights."
+    },
+    "clan.lam": {
+      "name": "Lâm gia",
+      "name_han": "林家",
+      "specialty": "Spirit-pine timber framing, resin kilns, and talismanic woodcraft",
+      "lore": "Settled where a wild stag called for a full year along Thâm Tùng Hải's eaves, the Lâm of Lộc Minh Trấn season heartwood beams and lacquer charms under Tùng Đào Cung and Lãng Đào Môn. Their lumber rights along the upper river frequently rub against the herb-terrace watersheds guarded by Thải Chi Cốc's Nghiêm house."
+    },
+    "clan.tieu": {
+      "name": "Tiêu gia",
+      "name_han": "蕭家",
+      "specialty": "Locust-bud dye works, frost-pass post inns, and mountain-guide swordcraft",
+      "lore": "Founded when Tiêu Chủng Hòe planted the locust road in Year 520, the Tiêu of Hòe Âm Trấn run the dye vats, river landings, and snow-pass post inns under Băng Tâm Các and Lê Hoa Am. Ever since scion Tiêu Vấn Phong founded Tầm Kiếm Đường on the upper slopes, the clan's bloodline has bridged frost-country trade and austere swordcraft."
+    },
+    "clan.nghiem": {
+      "name": "Nghiêm gia",
+      "name_han": "嚴家",
+      "specialty": "Lingzhi herb terraces, restorative alchemy, and adopted-clan healing halls",
+      "lore": "Centered on Valley-Mistress Nghiêm Linh Chi and the hereditary sect-clan of Thải Chi Cốc, the Nghiêm house gathers flood orphans from Cửu Khúc Xuyên, gives them its surname, and trains them in lingzhi cultivation and bone-setting under Tùng Đào Cung's patronage. Protecting their misty terraces puts them at odds with upstream timbermen."
+    },
+    "clan.tuong": {
+      "name": "Tưởng gia",
+      "name_han": "蔣家",
+      "specialty": "Spirit-ore assaying, standard weights, and crucible metal refinement",
+      "lore": "The hereditary bloodline behind Chân Kim Các, founded by crucible master Tưởng Bách Luyện in Year 980 under Thiên Xu Tông's eastern mountains. Though married into Song Kiều's Ôn clan, the Tưởng fiercely defend their assay monopoly over Ngọc Hành's silver mines and resent every shaved weight or bridge surcharge."
+    },
+    "hidden_slot.R-1": {
+      "name": "Tinh Vẫn Thiết Cảnh",
+      "name_han": "星隕鐵境",
+      "lore": "A sealed pocket of star-iron and cold starlight formed inside the crater of the northern meteor fall in Year 60. Its boundary fractures open only when the Dipper's handle aligns above the ridge, drawing metallurgists and star-readers alike."
+    },
+    "hidden_slot.R-2": {
+      "name": "Tuyết Hỏa Kiếp Cảnh",
+      "name_han": "雪火劫境",
+      "lore": "Torn open in Year 260 when Mạc Quy Khư weathered his Deity Transformation tribulation, this seasonal domain binds volcanic fire and glacial snow within a single scar of thunder-glazed stone. It unseals briefly whenever winter yields to spring."
+    },
+    "hidden_slot.R-3": {
+      "name": "Xuân Lôi Bí Cảnh",
+      "name_han": "春雷秘境",
+      "lore": "Carved deep inside Kinh Trập Sơn in Year 470 by Khải Lôi Môn's last head, Hầu Xuân Lôi, to shelter his school's thunder heritage before his fatal tribulation. Rumors swear the lost drum Xuân Lôi Cổ still hums behind its lightning seals."
+    },
+    "hidden_slot.V-1": {
+      "name": "Lạc Anh Tàn Viện",
+      "name_han": "落英殘院",
+      "lore": "The overgrown inner courtyard where Lạc Anh Phái splintered in Year 610 and its final head, Khương Vọng Nguyệt, vanished without a trace. Wild peach trees still shed petals over broken flagstones believed to conceal the twin blade Tàn Hồng."
+    },
+    "hidden_slot.V-2": {
+      "name": "Khải Lôi Kiếp Đàn",
+      "name_han": "啟雷劫壇",
+      "lore": "The shattered tribulation terrace in Kinh Trập Sơn where Hầu Xuân Lôi fell beneath his own lightning in Year 480, ending Khải Lôi Môn and clearing the ridges for Thính Vũ Lâu's rise. Fused bronze chimes still jut from the blackened slate."
+    },
+    "hidden_slot.V-3": {
+      "name": "Cửu Thiều Nhạc Phế",
+      "name_han": "九韶樂廢",
+      "lore": "Silent terraced pavilions on Thê Ngô Lĩnh where Cửu Thiều Cung made its last stand under Lạc Thiều Âm during the War of the Nine Shao in Year 340. When mountain wind sweeps through the cracked stone colonnades, half a court hymn still trembles on the air."
+    },
+    "hidden_slot.V-4": {
+      "name": "Cô Phàm Cựu Ổ",
+      "name_han": "孤帆舊塢",
+      "lore": "A tide-rotted slipway and watch-cliff left empty in Year 705 after a single storm swallowed Mã Viễn Ảnh and the entire fleet of Cô Phàm Các. Barnacle-crusted mooring rings and forgotten chart lockers still line the sea-cave below."
+    },
+    "hidden_slot.A-1": {
+      "name": "Hàn Quang Băng Phủ",
+      "name_han": "寒光冰府",
+      "lore": "The frost-sealed cliff abode of wandering ice swordsman Hoắc Hàn Quang, locked tight after his failed Deity Transformation tribulation in Year 700. Behind its clear blue ice gate rests his legendary sword Sóc Khí, waiting for a steady hand."
+    },
+    "hidden_slot.A-2": {
+      "name": "Đan Hà Tử Yên Phủ",
+      "name_han": "丹霞紫煙府",
+      "lore": "The hidden pill-chamber where renowned alchemist Cao Đan Hà perished from her own unfinished elixir in Year 920. Purple-tinged vapour still seeps through hairline cracks in the rock above her crimson-bronze furnace Tử Yên Lô."
+    },
+    "hidden_slot.A-3": {
+      "name": "Thiết Mã Mộ Phủ",
+      "name_han": "鐵馬墓府",
+      "lore": "A war-scarred stone shelter near the plain where battlefield survivor Lôi Vô Danh finally succumbed in Year 950 to miasma carried off the field 147 years earlier. Wrapped beside his remains lies the marshal's war-banner Thiết Mã Kỳ."
+    },
+    "hidden_slot.A-4": {
+      "name": "Hỏa Vân Diệm Phủ",
+      "name_han": "火雲焰府",
+      "lore": "A cinder-choked chamber tucked between fumaroles on Tuyết Hỏa Giác, where fire cultivator Cung Hỏa Vân hid in Year 640 and never walked out. Heat-warded basalt shelves inside are said to guard his blazing fan Diễm Dương Phiến."
+    },
+    "hidden_slot.A-5": {
+      "name": "Lạc Mai U Phủ",
+      "name_han": "落梅幽府",
+      "lore": "The quiet, tightly warded cave abode where wandering swordswoman Lương Lạc Mai was discovered dead in Year 860 with no mark of battle. Her pale jade sword-flute Ngũ Nguyệt Mai remains sealed within, holding the sole clue to her final night."
+    },
+    "hidden_slot.A-6": {
+      "name": "Huyết Mặc Ám Phủ",
+      "name_han": "血墨暗府",
+      "lore": "The blood-warded lair where demonic master Mặc Huyết Sinh was cornered and slain under the North Star Compact in Year 1090. His surviving disciple Triệu Huyết Y still hunts these mountains for the master's sinister relic brush Huyết Mặc Bút."
+    },
+    "hidden_slot.L-1": {
+      "name": "Bắc Hồ Quy Thủy Phúc Địa",
+      "name_han": "北湖歸水福地",
+      "lore": "A vast, frost-rimmed blessed land lingering by the long northern lake since Year 40, when a nameless Deity Transformation water master departed the mortal world beneath young Mạc Quy Khư's gaze. Its still basins condense deep, mirror-clear water qi."
+    },
+    "hidden_slot.L-2": {
+      "name": "Lão Long Hỏa Huyệt Phúc Địa",
+      "name_han": "老龍火穴福地",
+      "lore": "The warm, cinder-veined cavern basin where an ancient fire dragon died of natural age in Year 150. Centuries later, the residual heat of its long life still radiates upward, turning the surrounding earth into a prized fire-aligned blessed land."
+    },
+    "hidden_slot.S-1": {
+      "name": "Đoạn Kiếm Trủng Địa",
+      "name_han": "斷劍塚地",
+      "lore": "An unmarked mound where a Year 410 duel shattered two peerless blades and the survivor buried both halves in silence. Sword cultivators who pass nearby feel their scabbards hum with the buried metal qi."
+    },
+    "hidden_slot.S-2": {
+      "name": "Hàn Thiết Tinh Khanh",
+      "name_han": "寒鐵星坑",
+      "lore": "A pale-blue hollow in the high frost where a chunk of celestial cold iron struck earth in Year 590. Even under midday sun, frost crystals form along its metallic rim, feeding a crisp pocket of refined metal essence."
+    },
+    "hidden_slot.S-3": {
+      "name": "Đạp Sơn Cổ Động",
+      "name_han": "踏山古洞",
+      "lore": "The heavy-earthed grotto where a Year 330 hermit famed for shaking hills with a single stomp chose to spend his final years. Pebbles within the cave sit twice as heavy as ordinary stone, steeped in dense earth qi."
+    },
+    "hidden_slot.S-4": {
+      "name": "Cố Hà Linh Đàm",
+      "name_han": "故河靈潭",
+      "lore": "An oxbow pool stranded in Cửu Khúc Xuyên when the great river jumped its banks in Year 280. Cut off from the main channel yet never drying, the pool retains the surging water essence of the river's vanished course."
+    },
+    "hidden_slot.S-5": {
+      "name": "Bách Niên Đan Thạch",
+      "name_han": "百年丹石",
+      "lore": "A ring of vitrified hearth-stones where a hermit alchemist kept one furnace lit for a full century before departing in Year 650. Rain hisses to steam on the rocks, and fire-path cultivators prize the calm, steady warmth held inside."
+    },
+    "hidden_slot.S-6": {
+      "name": "Hạc Giá Thanh Phong Ải",
+      "name_han": "鶴駕清風隘",
+      "lore": "A narrow saddle pass where a crane-riding sage is remembered to have ascended in Year 710. Prayer pennants never hang slack here, lifted day and night by a clear updraft of pure wind qi."
+    },
+    "hidden_slot.S-7": {
+      "name": "Ngự Phong Tức Động",
+      "name_han": "御風息洞",
+      "lore": "A resonant wind-carved cavern where a wandering swordsman spent the bitter winter of Year 520 mastering wind-riding steps. His breath patterns remain etched into the stone flutes, whistling softly whenever a cultivator circulates qi inside."
+    },
+    "hidden_slot.S-8": {
+      "name": "Triêu Nhật Tọa Phong",
+      "name_han": "朝日坐峰",
+      "lore": "A high eastern ledge where an ascetic monk meditated facing sunrise for a hundred years until passing away in Year 100. Long after dusk settles over the valleys below, a pale halo of gathered light qi still clings to his stone seat."
+    },
+    "hidden_slot.S-9": {
+      "name": "Tàn Tinh Hiểu Địa",
+      "name_han": "殘星曉地",
+      "lore": "A pale patch of highland earth struck every dawn throughout Year 870 by the dying ray of a fading star. Dewdrops here sparkle silver before sunrise, marking a quiet reservoir of luminous essence."
+    },
+    "hidden_slot.S-10": {
+      "name": "Phong Ma Hàn Ngạn",
+      "name_han": "封魔寒岸",
+      "lore": "A black-shingled frost shore where hunters bound a prowling night-fiend beneath sea ice in Year 420. Lanterns dim near the rune-etched boulders, and dark-path cultivators sense cold shadow qi pooling beneath the permafrost."
+    },
+    "hidden_slot.S-11": {
+      "name": "Thiều Bi U Cốc",
+      "name_han": "韶悲幽谷",
+      "lore": "A hushed burial hollow in the ridges of Thê Ngô Lĩnh where mourners laid the fallen of Cửu Thiều Cung to rest in Year 345. Unmelting shade lingers beneath the bamboo canopy, steeped in heavy yin and quiet darkness."
+    },
+    "hidden_slot.S-12": {
+      "name": "Đống Lôi Băng Phong",
+      "name_han": "凍雷冰峰",
+      "lore": "A jagged spire on Ngọc Hồ Sơn where Hoắc Hàn Quang's failed Year 700 tribulation froze mid-strike into blue thunder-ice. Splinters chipped from its snow-drifts stay bitter cold even beside a refiner's brazier."
+    },
+    "hidden_slot.S-13": {
+      "name": "Bách Dạ Lôi Đỉnh",
+      "name_han": "百夜雷頂",
+      "lore": "The copper-veined crag struck nightly by dry lightning for a full year in Year 90. Iron hairpins buzz at its crest, and thunder-path seekers still climb its glassy ledges to temper their meridian channels."
+    },
+    "tile_secret.S1-1": {
+      "name": "Băng Lâm Thạch Mạch",
+      "name_han": "冰林石脈",
+      "lore": "Beneath frost-cracked boulders at the cold edge of Lãnh Nguyệt Lâm, a thin seam of pale spirit stone hums softly whenever winter mist freezes along the birch trunks."
+    },
+    "tile_secret.S1-2": {
+      "name": "Hàn Nguyệt Chi Phố",
+      "name_han": "寒月芝圃",
+      "lore": "Beneath dead birch roots along the bog's cold rim, frost-silver lingzhi caps sprout only during the waning moon."
+    },
+    "tile_secret.S1-3": {
+      "name": "Lộc Ảnh Cổ Tàng",
+      "name_han": "鹿影古藏",
+      "lore": "Antler-marked stones beside a collapsed herder's cellar conceal waxed leather satchels left by an old winter wanderer."
+    },
+    "tile_secret.S1-4": {
+      "name": "Tuyết Kính Linh Tuyền",
+      "name_han": "雪鏡靈泉",
+      "lore": "An unfrozen forest well fed by deep lake seepage stays mirror-still even when northern gales bend the surrounding pines."
+    },
+    "tile_secret.S2-1": {
+      "name": "Tro Tuyết Chu Thảo",
+      "name_han": "灰雪朱草",
+      "lore": "Red-veined spirit grass thrives in the warm volcanic ash pockets sheltered between windswept tundra hummocks."
+    },
+    "tile_secret.S2-2": {
+      "name": "Băng Chước Hải Tàng",
+      "name_han": "冰灼海藏",
+      "lore": "Half-buried in sulfur shingle above the surf, a salt-pitted bronze chest preserves the salvage of a wrecked western cutter."
+    },
+    "tile_secret.S2-3": {
+      "name": "Tuyết Phí Ôn Trì",
+      "name_han": "雪沸溫池",
+      "lore": "Steam curls through a hidden cleft of pumice where boiling mineral water meets meltwater snow in a clear, invigorating basin."
+    },
+    "tile_secret.S2-4": {
+      "name": "Huyền Diễm Tiểu Mạch",
+      "name_han": "玄焰小脈",
+      "lore": "Where black basalt splits beneath drifting snow, a shallow seam of warm fire-earth qi keeps the moss green through midwinter."
+    },
+    "tile_secret.S2-5": {
+      "name": "Lưu Hoàng Địa Dũng",
+      "name_han": "硫磺地湧",
+      "lore": "Yellow-rimmed vents behind a collapsed lava tube feed a warm medicinal spring prized by Thúy Vi alchemists for softening spirit ores."
+    },
+    "tile_secret.S3-1": {
+      "name": "Tiều Ca Tàng Thư Thất",
+      "name_han": "樵歌藏書室",
+      "lore": "A dry fissure behind a timber-chute overhang hides oiled bamboo tubes stuffed with talisman drafts and old woodcutter maps."
+    },
+    "tile_secret.S3-2": {
+      "name": "Bích Nhai Phi Tuyền",
+      "name_han": "碧崖飛泉",
+      "lore": "Filtered through twenty spans of blue ridge limestone, a thread-thin cascade gathers in a moss basin cold enough to numb the wrist."
+    },
+    "tile_secret.S3-3": {
+      "name": "Thanh Loan Thạch Tủy",
+      "name_han": "青巒石髓",
+      "lore": "High inside a limestone chimney, pale blue mineral veins drip concentrated earth-wood essence down the karst walls."
+    },
+    "tile_secret.S3-4": {
+      "name": "Vân Loan Lan Cốc",
+      "name_han": "雲巒蘭谷",
+      "lore": "Clinging to mist-wet karst ledges out of reach of mountain goats, fragrant cloud-orchids open pale indigo petals at dawn."
+    },
+    "tile_secret.S3-5": {
+      "name": "Bách Lĩnh Tàn Mạch",
+      "name_han": "柏嶺殘脈",
+      "lore": "Beneath the gnarled cypress roots once tended by Không Sơn Viện, a slender spirit seam still hums with scholarly stillness."
+    },
+    "tile_secret.S4-1": {
+      "name": "Thính Tùng Lãnh Tỉnh",
+      "name_han": "聽松冷井",
+      "lore": "An old stone-lined spring tucked inside a fern ravine mirrors the swaying pine canopy and clarifies cloudy spirit tea."
+    },
+    "tile_secret.S4-2": {
+      "name": "Tùng Căn Linh Khiếu",
+      "name_han": "松根靈竅",
+      "lore": "Entangled in the fossilized roots of a fallen thousand-year pine, a pocket of pure wood qi draws deer and herb-seekers alike."
+    },
+    "tile_secret.S4-3": {
+      "name": "Hổ Phách Phục Linh Khanh",
+      "name_han": "琥珀茯苓坑",
+      "lore": "In a shaded resin hollow deep off the logging tracks, amber-skinned spirit poria swells undisturbed beneath thick pine needles."
+    },
+    "tile_secret.S4-4": {
+      "name": "Tùng Cốc Cựu Tàng",
+      "name_han": "松谷舊藏",
+      "lore": "Sealed inside a resin-caulked stone hollow beneath fallen pines of Thâm Tùng Hải, an old wandering cultivator left oiled satchels of jade slips and travel rations."
+    },
+    "tile_secret.S5-1": {
+      "name": "Khúc Thủy Linh Khiếu",
+      "name_han": "曲水靈竅",
+      "lore": "Where a quiet bend of Cửu Khúc Xuyên undercuts pale limestone, clear river qi gathers inside a water-worn pocket vein just wide enough for one cultivator to meditate."
+    },
+    "tile_secret.S5-2": {
+      "name": "Cửu Khúc Thủy Chi Châu",
+      "name_han": "九曲水芝洲",
+      "lore": "On a silt-bar exposed only during autumn low water, dew-heavy river herbs grow thick beside wild reed thickets."
+    },
+    "tile_secret.S5-3": {
+      "name": "Đào Sa Cựu Đỉnh Tàng",
+      "name_han": "淘沙舊鼎藏",
+      "lore": "Wedged beneath an abandoned gold-washer's sluice timber sits a sealed earthenware jar packed with river-worn spirit stones."
+    },
+    "tile_secret.S5-4": {
+      "name": "Hồi Lan Cam Tuyền",
+      "name_han": "回瀾甘泉",
+      "lore": "Bubbling straight up through white river sand beside a quiet bend, this sweet spring stays crystal clear even in spring flood."
+    },
+    "tile_secret.S6-1": {
+      "name": "Noãn Tuyết Thanh Thảo Pha",
+      "name_han": "暖雪青草坡",
+      "lore": "On a geothermal upland slope where winter snow melts on contact, rare evergreen stalks stay supple through the harshest frost."
+    },
+    "tile_secret.S6-2": {
+      "name": "Minh Thạch Cổ Hạp",
+      "name_han": "鳴石古匣",
+      "lore": "Stacked beneath humming storm-stones that herders avoid, an ironwood box holds weathered array pegs and survey tallies."
+    },
+    "tile_secret.S6-3": {
+      "name": "Bạch Thạch Tĩnh Tuyền",
+      "name_han": "白石靜泉",
+      "lore": "Hidden behind wind-carved chalk spires, a shallow pool collects mineral runoff sweet with crisp metal and earth qi."
+    },
+    "tile_secret.S6-4": {
+      "name": "Dao Quang Tinh Khích",
+      "name_han": "搖光晶隙",
+      "lore": "A narrow seam of star-flecked quartz runs through the upper badlands, faintly illuminating the gully on moonless nights."
+    },
+    "tile_secret.S7-1": {
+      "name": "Hồ Thiên Tàn Hạp",
+      "name_han": "壺天殘匣",
+      "lore": "Preserved dry in permafrost above the buried approaches of fallen Hồ Thiên Phái, a frost-lacquered satchel holds old sword-oils and notes."
+    },
+    "tile_secret.S7-2": {
+      "name": "Ngọc Tủy Băng Đàm",
+      "name_han": "玉髓冰潭",
+      "lore": "Under a vaulted shelf of blue ice, a tiny meltwater pool never crusts over, brimming with soothing cold qi prized by Băng Tâm juniors."
+    },
+    "tile_secret.S7-3": {
+      "name": "Ngọc Băng Hàn Mạch",
+      "name_han": "玉冰寒脈",
+      "lore": "Trapped inside a blue glacier crevasse, a compressed vein of ice-water essence sings like struck jade when wind crosses its lip."
+    },
+    "tile_secret.S7-4": {
+      "name": "Băng Liên Tuyết Nham",
+      "name_han": "冰蓮雪岩",
+      "lore": "Rooted in hairline cracks of sheer glacial cliff, translucent snow-lotus buds draw nourishment directly from biting mountain mist."
+    },
+    "tile_secret.S7-5": {
+      "name": "Chúc Long Dư Khí Khích",
+      "name_han": "燭龍餘氣隙",
+      "lore": "Where an ancient frost ridge meets deep geothermal rock below Chúc Long Sơn, clashing fire and ice qi condense into sharp spirit crystals."
+    },
+    "tile_secret.S7-6": {
+      "name": "Tuyết Lộ Kiếm Nang",
+      "name_han": "雪路劍囊",
+      "lore": "Pinned beneath a cairn of slate beside a forgotten pass, an ice-rimmed sword wrap marks where a Frost-Test pilgrim turned back forever."
+    },
+    "tile_secret.S8-1": {
+      "name": "Nguyệt Nha Ám Tỉnh",
+      "name_han": "月牙暗井",
+      "lore": "A sunken crescent hollow ringed by wild tamarisk hides cool brackish groundwater sweet enough to save a stranded desert rider."
+    },
+    "tile_secret.S8-2": {
+      "name": "Hoàng Sa Kim Tủy",
+      "name_han": "黃沙金髓",
+      "lore": "Exposed whenever northern gales strip the dune crests, a ribbon of sun-baked golden sandstone pulses with dry metal qi."
+    },
+    "tile_secret.S8-3": {
+      "name": "Cô Yên Sa Sâm Đỗng",
+      "name_han": "孤煙沙參洞",
+      "lore": "In the cool morning shadow of an alkali bluff, thorny desert ginseng roots twist deep toward damp sub-surface clay."
+    },
+    "tile_secret.S8-4": {
+      "name": "Lạc Đà Cổ Nang",
+      "name_han": "駱駝古囊",
+      "lore": "Half-swallowed by shifting red gravel along an abandoned caravan shortcut, sun-bleached saddlebags guard sealed spice jars and silver ingots."
+    },
+    "tile_secret.S8-5": {
+      "name": "Cựu Các Sa Khố",
+      "name_han": "舊閣沙庫",
+      "lore": "Tucked inside a collapsed watch-cellar miles from the old Desert Pavilion, dusty jade slips chronicle vanished oasis routes."
+    },
+    "tile_secret.S9-1": {
+      "name": "Sương Ngạn Tinh Mạch",
+      "name_han": "霜岸晶脈",
+      "lore": "Along a wind-scoured sea-bluff in the frost country, pale frost-iron seams gleam between layers of fractured grey shale."
+    },
+    "tile_secret.S9-2": {
+      "name": "Hàn Đàm Tuyết Cúc",
+      "name_han": "寒潭雪菊",
+      "lore": "Clustered beside peat hummocks along the frozen marsh edge, waxy white frost-chrysanthemums bloom late into the dark months."
+    },
+    "tile_secret.S9-3": {
+      "name": "Ngư Hỏa Thạch Khố",
+      "name_han": "漁火石庫",
+      "lore": "Hidden under driftwood timbers above the winter ice-line, a tarred sea-chest holds bone harpoons and water-warding talismans."
+    },
+    "tile_secret.S9-4": {
+      "name": "Vụ Hải Tĩnh Tuyền",
+      "name_han": "霧海靜泉",
+      "lore": "Just inland from the rime-coated headlands, a sunken moss spring steams gently at dawn, tasting faintly of sea-salt and pine."
+    },
+    "tile_secret.S10-1": {
+      "name": "Cô Vụ Trúc Chi Lâm",
+      "name_han": "孤鶩竹芝林",
+      "lore": "Where sea-mist hangs heavy inside a sheltered bamboo hollow, tender jade shoots and purple cloud-fungi spring up after every squall."
+    },
+    "tile_secret.S10-2": {
+      "name": "Bối Sa Hải Hạp",
+      "name_han": "貝沙海匣",
+      "lore": "Buried under bleached coral rubble above a hidden cove, an oiled lacquer box preserves shell-coins and an island navigator's compass needle."
+    },
+    "tile_secret.S10-3": {
+      "name": "Hải Nhãn Cam Trì",
+      "name_han": "海眼甘池",
+      "lore": "Ringed by wild palms only a bowshot from the surf, a freshwater sinkhole stays miraculously free of sea-salt at every tide."
+    },
+    "tile_secret.S10-4": {
+      "name": "Hải Vụ Ngân Mạch",
+      "name_han": "海霧銀脈",
+      "lore": "Exposed only at low tide along the fog-bound cliffs of Cô Vụ Đảo, a ribbon of salt-bright quartz draws thin sea-mist into a steady pulse of coastal qi."
+    },
+    "tile_secret.S11-1": {
+      "name": "Mã Minh Thảo Tàng",
+      "name_han": "馬鳴草藏",
+      "lore": "Beneath a ring of wind-whitened horse skulls in waist-high steppe grass, felt-wrapped pouches store dry travelling pills and horse-wards."
+    },
+    "tile_secret.S11-2": {
+      "name": "Thiên Kính Thảo Trì",
+      "name_han": "天鏡草池",
+      "lore": "A depression invisible until a rider's boot touches its rim holds sky-blue prairie water prized by Mục Vân Trang's long-range outriders."
+    },
+    "tile_secret.S11-3": {
+      "name": "Trường Nguyên Địa Khiếu",
+      "name_han": "長原地竅",
+      "lore": "Beneath a wind-scoured ridge of Trường Thiên Nguyên, dry grass grows greener in a narrow crescent where a shallow earth vein leaks clear spirit qi."
+    },
+    "tile_secret.S11-4": {
+      "name": "Phong Thảo Cổ Phố",
+      "name_han": "風草古圃",
+      "lore": "Sheltered in a sunken limestone fold across Trường Thiên Nguyên, hardy wind-stem herbs cluster around a ruined boundary stone left by an older herbalist."
+    },
+    "tile_secret.S12-1": {
+      "name": "Thu Ba Ẩn Tuyền",
+      "name_han": "秋波隱泉",
+      "lore": "Tucked behind willow roots along the quiet inlets of Thu Thủy Loan, an unmarked cold spring wells through white gravel with a faint scent of lotus dew."
+    },
+    "tile_secret.S12-2": {
+      "name": "Liên Trì Thạch Tủy",
+      "name_han": "蓮池石髓",
+      "lore": "Beneath silt-buried flagstones near the marshes of Thu Thủy Loan, a narrow pocket vein warms the winter mud and leaves faint mineral sheen along the reeds."
+    },
+    "tile_secret.S12-3": {
+      "name": "Thu Thủy Lô Hoa Châu",
+      "name_han": "秋水蘆花洲",
+      "lore": "On a quiet reed-choked sandspit where river and bay water mingle, pale silver-root marsh herbs perfume the evening mist."
+    },
+    "tile_secret.S12-4": {
+      "name": "Thương Phàm Ám Khố",
+      "name_han": "商帆暗庫",
+      "lore": "Inside a bricked-up culvert behind an old salt-drying flat, wax-sealed clay crocks hold forgotten trade scrip and copper talisman plates."
+    },
+    "tile_secret.S13-1": {
+      "name": "Ngư Ca Thạch Nhũ Mạch",
+      "name_han": "漁歌石乳脈",
+      "lore": "Hidden inside a dry karst sinkhole above the river bends, luminous stalactites drip slow beads of earth-water essence."
+    },
+    "tile_secret.S13-2": {
+      "name": "Phong Lâm Lộ Thảo Pha",
+      "name_han": "楓林露草坡",
+      "lore": "Sheltered beneath red-leafed maple gullies off the main ferry road, sweet dew-herbs glint crimson against dark wet loam."
+    },
+    "tile_secret.S13-3": {
+      "name": "Ngư Độ Cổ Hạp",
+      "name_han": "漁渡古匣",
+      "lore": "Wedged under the collapsed pier stones of an old ferry landing on Ngư Ca Xuyên, a lacquered cedar box preserves brass talisman plates and yellowed river charts."
+    },
+    "tile_secret.S13-4": {
+      "name": "Vãn Xướng Thanh Tuyền",
+      "name_han": "晚唱清泉",
+      "lore": "A bubbling limestone spring just above the fishermen's towpath chimes softly over hollow stone whenever dusk wind rises."
+    },
+    "tile_secret.S14-1": {
+      "name": "Thiên Tuyền Dược Pha",
+      "name_han": "天璇藥坡",
+      "lore": "Along a sunlit terrace of Thiên Tuyền Nguyên where old irrigation channels still trickle, wild star-leaf herbs root deep in the mineral-rich loam."
+    },
+    "tile_secret.S14-2": {
+      "name": "Thạch Kiều Cựu Khế Khanh",
+      "name_han": "石橋舊契坑",
+      "lore": "Under the ruined foundation of an early traders' waystation, a leaded stone box preserves pre-Compact scales and silver trade tokens."
+    },
+    "tile_secret.S14-3": {
+      "name": "Ngọc Tỉnh Thanh Tuyền",
+      "name_han": "玉井清泉",
+      "lore": "Ringed by worn stone slabs in a quiet hollow of Thiên Tuyền Nguyên, a hidden spring stays sweet and brisk through dry summers when nearby brooks shrink to dust."
+    },
+    "tile_secret.S14-4": {
+      "name": "Vẫn Thiết Tàn Tiết",
+      "name_han": "隕鐵殘屑",
+      "lore": "Deep in an eroded highland ravine off the central post roads, scattered nodules of ancient star-iron still anchor a crisp vein of metal qi."
+    },
+    "tile_secret.S15-1": {
+      "name": "Thiết Môn Tàn Hầm",
+      "name_han": "鐵門殘窖",
+      "lore": "Beyond the abandoned bosses' gates of Thiết Môn Bảo, a collapsed ore-cart drift still hides stamped ingots and miners' ward charms."
+    },
+    "tile_secret.S15-2": {
+      "name": "Hành Sơn Thạch Nhũ Trì",
+      "name_han": "衡山石乳池",
+      "lore": "High above the dusty mine trails, a shaded overhang shelters a milky mineral spring that clears stone-dust from cultivators' lungs."
+    },
+    "tile_secret.S15-3": {
+      "name": "Ngọc Hành Ngân Mạch",
+      "name_han": "玉衡銀脈",
+      "lore": "A slender offshoot of the silver lodes runs untouched beneath scree slopes high above Chân Kim Các's official diggings."
+    },
+    "tile_secret.S15-4": {
+      "name": "Thạch Tủy Hoàng Tinh Nhai",
+      "name_han": "石髓黃精崖",
+      "lore": "Wedged in sun-warmed crevices of the ore cliffs, gnarled golden-seal tubers draw metallic richness from the powdered rock."
+    },
+    "tile_secret.S15-5": {
+      "name": "Bạch Thạch Kim Tinh Khiếu",
+      "name_han": "白石金晶竅",
+      "lore": "Inside a sun-bleached granite cleft, interlocking golden mica plates focus dry mountain wind into a sharp node of metal qi."
+    },
+    "tile_secret.S15-6": {
+      "name": "Tầng Nham Hỏa Lôi Tiết",
+      "name_han": "層岩火雷節",
+      "lore": "Where red ironstone strata tilt upright on the eastern crags, heat-scarred ore seams crackle faintly before summer squalls."
+    },
+    "tile_secret.S16-1": {
+      "name": "Tẩy Vũ Linh Đàm",
+      "name_han": "洗羽靈潭",
+      "lore": "Fed by warm ridge runoff beneath flowering vines, a clear emerald pool steams gently after every afternoon downpour."
+    },
+    "tile_secret.S16-2": {
+      "name": "Ngô Căn Hỏa Ngọc Mạch",
+      "name_han": "梧根火玉脈",
+      "lore": "Beneath the mossy roots of ancient ridge wutong trees, warm red-veined jade pebbles mark a quiet pocket of wood-fire qi."
+    },
+    "tile_secret.S16-3": {
+      "name": "Phượng Vũ Chu Quả Lâm",
+      "name_han": "鳳羽朱果林",
+      "lore": "Drenched by the continent's heaviest monsoon rains, a hidden jungle shelf bears scarlet spirit-berries prized for fire-path pills."
+    },
+    "tile_secret.S16-4": {
+      "name": "Nhạc Phủ Thạch Tàng",
+      "name_han": "樂府石藏",
+      "lore": "Sealed behind a vine-curtained cliff niche since the fall of Cửu Thiều Cung, a jade-pinned chest holds bronze tuning reeds and court scores."
+    },
+    "tile_secret.S16-5": {
+      "name": "Thiều Vũ Thanh Trúc Cốc",
+      "name_han": "韶雨青竹谷",
+      "lore": "Inside a misty bamboo gorge below the old palace ridges, translucent spirit-bamboo shoots hum faintly when rain beads fall."
+    },
+    "tile_secret.S17-1": {
+      "name": "Triêu Hà Kim Khiếu",
+      "name_han": "朝霞金竅",
+      "lore": "Under red sandstone outcrops catching first light across Triêu Dương Nguyên, a pocket vein of warm metal-earth qi glints softly whenever morning dew burns away."
+    },
+    "tile_secret.S17-2": {
+      "name": "Dương Cốc Linh Thảo",
+      "name_han": "陽谷靈草",
+      "lore": "In a sun-warmed cleft of Triêu Dương Nguyên shielded from northern gusts, golden-veined spirit grass thrives beside moss-covered cairns."
+    },
+    "tile_secret.S17-3": {
+      "name": "Đạo Điền Cổ Diêu Tàng",
+      "name_han": "稻田古窯藏",
+      "lore": "Inside a sunken brick kiln abandoned beside the old irrigation canal, glazed urns guard fire-cured talisman paper and vintage spirit grain."
+    },
+    "tile_secret.S17-4": {
+      "name": "Triêu Lộ Thạch Tỉnh",
+      "name_han": "朝露石井",
+      "lore": "Ringed by low mulberry trees at the edge of the morning plain, a stone-curbed spring catches the first gold light before mist lifts."
+    },
+    "tile_secret.S18-1": {
+      "name": "Vũ Diệp U Lan Trạch",
+      "name_han": "雨葉幽蘭澤",
+      "lore": "Deep inside the rain-drumming forest canopy, dark-petalled rain orchids bloom on fallen moss logs where sunlight barely reaches."
+    },
+    "tile_secret.S18-2": {
+      "name": "Đào Cánh Cựu Phủ Tàng",
+      "name_han": "桃徑舊府藏",
+      "lore": "Hidden under a vine-choked stone lantern off the old forest trail, an oiled iron tube holds letters and seals from Lạc Anh's final season."
+    },
+    "tile_secret.S18-3": {
+      "name": "Tích Thủy Tiêu Đàm",
+      "name_han": "滴水蕉潭",
+      "lore": "Rainwater funnels down broad banana fronds into a limestone hollow lined with clean river quartz that refreshes weary spirit-sense."
+    },
+    "tile_secret.S18-4": {
+      "name": "Tiêu Lâm Thanh Mạch",
+      "name_han": "蕉林青脈",
+      "lore": "Beneath a tangle of giant banana roots and wet karst boulders, a damp seam of wood-water qi keeps the ravine lush year-round."
+    },
+    "tile_secret.S18-5": {
+      "name": "Chướng Biên Tử Chi Khê",
+      "name_han": "瘴邊紫芝溪",
+      "lore": "Along the humid badland fringe where grey mist lingers, tough purple spirit-fungi convert bitter dampness into potent antidote herbs."
+    },
+    "tile_secret.S19-1": {
+      "name": "Hổ Cương Liệp Hộ Tàng",
+      "name_han": "虎岡獵戶藏",
+      "lore": "Tucked in a dry overhang above the spirit-beast trails, bound leather quivers and beast-lure censers wait for a hunter who never returned."
+    },
+    "tile_secret.S19-2": {
+      "name": "Tỉnh Trập Lôi Trì",
+      "name_han": "醒蟄雷池",
+      "lore": "A sunken mountain spring charged by storm runoff tingles against bare skin, invigorating body-refiners who bathe before dawn."
+    },
+    "tile_secret.S19-3": {
+      "name": "Kinh Điện Lôi Thạch Mạch",
+      "name_han": "驚電雷石脈",
+      "lore": "Scoured bare by spring squalls on the upper ridges, a jagged vein of lightning-struck copper ore snaps with residual static."
+    },
+    "tile_secret.S19-4": {
+      "name": "Lôi Kích Mộc Dược Pha",
+      "name_han": "雷擊木藥坡",
+      "lore": "Around the charred stumps of lightning-split camphor trees, pale spark-blossoms sprout every spring right after the day of Kinh Trập."
+    },
+    "tile_secret.S19-5": {
+      "name": "Trập Động Thanh Đồng Khiếu",
+      "name_han": "蟄洞青銅竅",
+      "lore": "Deep within a resonant cavern fissure, oxidized green copper seams hum like distant drums whenever thunder rolls across the range."
+    },
+    "tile_secret.S19-6": {
+      "name": "Vũ Lâu Mật Hạp",
+      "name_han": "雨樓密匣",
+      "lore": "Wedged inside a mossy cliff crevice overlooking the mountain paths, a rain-sealed cipher box preserves dead-drop tallies from a forgotten courier."
+    },
+    "tile_secret.S20-1": {
+      "name": "Chu Tước Ôn Tuyền",
+      "name_han": "朱雀溫泉",
+      "lore": "Steaming softly beneath tangled banyan roots, a red-clay hot spring carries pure fire-water balance suited to refining meridian toxins."
+    },
+    "tile_secret.S20-2": {
+      "name": "Đan Sa Xích Mạch",
+      "name_han": "丹砂赤脈",
+      "lore": "Visible as a vermilion stripe along a coastal cliff-fault, a rich seam of cinnabar-fire qi warms the surrounding sea-spray."
+    },
+    "tile_secret.S20-3": {
+      "name": "Xích Thổ Tang Linh Phố",
+      "name_han": "赤土桑靈圃",
+      "lore": "In a clearing of rich red volcanic loam behind the mangrove coast, wild flame-mulberry saplings yield leaves coveted by southern silkworm keepers."
+    },
+    "tile_secret.S20-4": {
+      "name": "Xích Nham Cựu Khố",
+      "name_han": "赤岩舊庫",
+      "lore": "Chiseled into a cooled lava ledge on Đan Huyệt Châu and sealed with blackened bronze pegs, a forgotten alchemist cellar holds charred crucibles and fire-resistant jars."
+    },
+    "tile_secret.S20-5": {
+      "name": "Dục Nhật Dung Nham Tiết",
+      "name_han": "浴日熔岩節",
+      "lore": "Where old black lava cooled into honeycomb arches above the jungle floor, crimson fire-crystals cluster inside the hollow ribs."
+    },
+    "tile_secret.S20-6": {
+      "name": "Đan Động Hỏa Liên Đàm",
+      "name_han": "丹洞火蓮潭",
+      "lore": "Rooted in warm jungle mud outside a vermilion grotto, five-petalled scarlet lotus blossoms open only under noon heat."
+    },
+    "tile_secret.S20-7": {
+      "name": "Hải Hỏa Bích Trì",
+      "name_han": "海火碧池",
+      "lore": "A sheltered tidal rock-pool heated from beneath by volcanic seepage shimmers turquoise against dark coastal basalt."
     }
   }
 }

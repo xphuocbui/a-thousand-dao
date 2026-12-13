@@ -47,7 +47,8 @@
     "hostile_threshold": -30,
     "friendly_threshold": 30,
     "relationship_min": -100,
-    "relationship_max": 100
+    "relationship_max": 100,
+    "dual_cultivation_scandal_standing": -8.0
   },
   "allowed_conditions": [
     "met",
@@ -66,6 +67,8 @@
     "notable_either",
     "target_no_living_master",
     "neither_has_dao_lu",
+    "romance_eligible",
+    "dual_cultivation_eligible",
     "has_open_obligation",
     "settled_place",
     "has_known_other",
@@ -594,6 +597,7 @@
         {"type": "met"},
         {"type": "ties_enabled"},
         {"type": "notable_either"},
+        {"type": "romance_eligible", "mode": "dao_lu"},
         {"type": "neither_has_dao_lu"},
         {"type": "band_min", "band": "close"}
       ],
@@ -747,9 +751,10 @@
       "tags": ["social"],
       "flag_mods": {},
       "requirements": [
-        {"type": "met"}
+        {"type": "met"},
+        {"type": "romance_eligible", "mode": "charm"}
       ],
-      "show_greyed_on_req_fail": false,
+      "show_greyed_on_req_fail": true,
       "required_results": ["accept", "refuse"],
       "accept_effects": [
         {"type": "attitude", "formula": "charm_tier", "base": 4, "per_tier": 2},
@@ -843,9 +848,9 @@
       "flag_mods": {"dao_lu_tie": 30},
       "requirements": [
         {"type": "met"},
-        {"type": "band_min", "band": "friendly"}
+        {"type": "dual_cultivation_eligible"}
       ],
-      "show_greyed_on_req_fail": false,
+      "show_greyed_on_req_fail": true,
       "required_results": ["accept", "refuse"],
       "accept_effects": [
         {"type": "grant_season_buff", "stat": "cultivation_speed_pct", "value": 15.0, "synergy_value": 20.0},
@@ -1230,5 +1235,10 @@
         {"type": "attitude", "amount": -1}
       ]
     }
-  ]
+  ],
+  "clan_ripple": {
+    "min_abs_delta": 6.0,
+    "share": 0.25,
+    "max_recipients": 6
+  }
 }

@@ -412,12 +412,30 @@
     "_doc": "Market & Spirit Stone Economy (#20) F6 auto-Showcase slot-count and category weights for Van Bao Lau curated shelves.",
     "slots": {
       "city": {
-        "counts": [0, 1, 2],
-        "weights": [25, 50, 25]
+        "counts": [
+          0,
+          1,
+          2
+        ],
+        "weights": [
+          25,
+          50,
+          25
+        ]
       },
       "great_seat": {
-        "counts": [1, 2, 3, 4],
-        "weights": [15, 35, 35, 15]
+        "counts": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "weights": [
+          15,
+          35,
+          35,
+          15
+        ]
       }
     },
     "category_weights": {
@@ -486,5 +504,331 @@
       "treasure": 4,
       "beast_egg": 3
     }
+  },
+  "grand_auctions": {
+    "_doc": "Data-driven schedule and lore metadata for the rotating continental Grand Auctions (Đấu Giá Hội) across all 10 immortal markets (phường thị #45-#54), anchored by Thiên Bảo Trai's sealed-screen auction circuit at Vật Hoa Thị (#50). Complements the core `auction` mechanics without modifying any existing price, tax, reserve, or money-conservation formulas.",
+    "signature_house": {
+      "sect_key": "thien_bao",
+      "name_vi": "Thiên Bảo Trai",
+      "name_han": "天寶齋",
+      "name_en": "Heavenly Treasure Studio",
+      "seat_place_id": 20,
+      "flagship_market_id": 50,
+      "steward_note_en": "Presided over by Mistress Phan Vật Hoa; buyers bid by silver bell from behind silk screens so rivals never learn who claimed a blade, cauldron, or beast.",
+      "steward_note_vi": "Do Trai Chủ Phan Vật Hoa chủ trì; khách đấu giá rung chuông bạc sau rèm lụa để đối thủ không rõ ai đã thu về bảo kiếm, đan đỉnh hay linh thú."
+    },
+    "circuit_period_years": 4,
+    "venues": [
+      {
+        "place_id": 50,
+        "place_name": "Vật Hoa Thị",
+        "region": 12,
+        "host_sect": "lac_ha",
+        "co_host_sect": "thien_bao",
+        "season": "spring",
+        "year_offset": 0,
+        "flagship": true,
+        "name_vi": "Vật Hoa Mật Liêm Đấu Giá Hội",
+        "name_han": "物華密簾拍賣會",
+        "name_en": "Land's Riches Sealed-Screen Grand Auction",
+        "specialty_categories": [
+          "artifact",
+          "storage",
+          "treasure",
+          "beast_egg"
+        ],
+        "theme_en": "Sealed-screen flagship auction of red-gold artifacts, high-grade storage rings, and rare northern curios.",
+        "theme_vi": "Phiên đấu giá rèm lụa trứ danh với pháp bảo xích kim, nhẫn trữ vật cao giai và kỳ trân phương bắc.",
+        "lore_en": "Anchored beside Thiên Bảo Trai's workshops, every winning bid is weighed on Vật Hoa Thị's public steelyard under Lạc Hà law, an iron custom enforced since Kim Cốc's Year 1003 crash.",
+        "lore_vi": "Mở ngay cạnh xưởng luyện bảo của Thiên Bảo Trai, mọi giao dịch trúng giá đều cân định trên cân công Vật Hoa Thị theo luật Lạc Hà từ sau vụ sụp đổ của Kim Cốc năm 1003."
+      },
+      {
+        "place_id": 52,
+        "place_name": "Thiên Quyền Thị",
+        "region": 14,
+        "host_sect": "thien_xu",
+        "co_host_sect": "cung_tinh",
+        "season": "spring",
+        "year_offset": 1,
+        "flagship": false,
+        "name_vi": "Thiên Quyền Công Bình Đấu Giá Hội",
+        "name_han": "天權公平拍賣會",
+        "name_en": "Heavenly Balance Great Assay Auction",
+        "specialty_categories": [
+          "diagram_manual",
+          "artifact_blueprint",
+          "ore",
+          "artifact"
+        ],
+        "theme_en": "Spring audit auction of formation diagrams, star-metal ore deeds, and Compact-certified refiner blueprints.",
+        "theme_vi": "Phiên đấu giá kiểm cân đầu xuân chuyên trận đồ, khế ước tinh khoáng và bản vẽ luyện bảo chuẩn Bắc Thần.",
+        "lore_en": "Held immediately after Thiên Xu Tông carries its locked bronze master weights into the square each spring, drawing formation masters and bulk ore syndicates from all seven great sects.",
+        "lore_vi": "Khai mạc ngay sau lễ rước quả cân đồng mẫu từ mật khố Thiên Xu Tông mỗi mùa xuân, quy tụ trận sư và thương đoàn khoáng thạch từ cả bảy đại tông."
+      },
+      {
+        "place_id": 45,
+        "place_name": "Lam Yên Thị",
+        "region": 3,
+        "host_sect": "thuy_vi",
+        "co_host_sect": "van_khoi",
+        "season": "summer",
+        "year_offset": 1,
+        "flagship": false,
+        "name_vi": "Lam Yên Linh Dược Đấu Giá Hội",
+        "name_han": "嵐煙靈藥拍賣會",
+        "name_en": "Mountain Mist Elixir & Herb Auction",
+        "specialty_categories": [
+          "herb",
+          "pill",
+          "artifact_blueprint",
+          "storage"
+        ],
+        "theme_en": "Mist-shrouded dawn auction of aged highland herbs, surplus Thúy Vi elixirs, and wood-carved pill vessels.",
+        "theme_vi": "Phiên đấu giá sương sớm chuyên linh thảo lâu năm, dư đan Thúy Vi và bình ngọc trữ dược.",
+        "lore_en": "Bidders follow the sound of bronze awning bells up Lam Yên Thị's fog-slick stairs; veteran alchemists swear the rarest Thúy Vi cauldrons appear only when mist swallows the tenth step.",
+        "lore_vi": "Người đấu giá lần theo tiếng chuông đồng dưới mái hiên leo bậc đá phủ sương của Lam Yên Thị; các đan sư lão luyện truyền rằng những lô dư đan quý nhất chỉ xuất hiện khi sương nuốt trọn bậc thứ mười."
+      },
+      {
+        "place_id": 46,
+        "place_name": "Tùng Hạ Thị",
+        "region": 4,
+        "host_sect": "tung_dao",
+        "co_host_sect": "van_hac",
+        "season": "autumn",
+        "year_offset": 1,
+        "flagship": false,
+        "name_vi": "Tùng Đào Trân Mộc Đấu Giá Hội",
+        "name_han": "松濤珍木拍賣會",
+        "name_en": "Pine-Wave Timber & Spell-Staff Auction",
+        "specialty_categories": [
+          "artifact",
+          "diagram_manual",
+          "herb",
+          "talisman_pattern"
+        ],
+        "theme_en": "Northern timber-ring auction of ironwood staves, aged pine-poria roots, and Wood-Water spell manuals.",
+        "theme_vi": "Phiên đấu giá vòng gỗ phương bắc chuyên pháp trượng thiết mộc, phục linh cổ thụ và đạo phổ Mộc Thủy.",
+        "lore_en": "Lantern wardens double the outer watch around Tùng Hạ Thị's timber ring as forest caravans bring down thousand-year resin cores and crane-feather talisman brushes.",
+        "lore_vi": "Tuần lộ tăng gấp đôi đèn canh quanh vòng chợ gỗ Tùng Hạ Thị khi thương đoàn rừng sâu đưa về lõi nhựa thông nghìn năm cùng bút phù lông hạc."
+      },
+      {
+        "place_id": 47,
+        "place_name": "Đào Sa Thị",
+        "region": 5,
+        "host_sect": "tung_dao",
+        "co_host_sect": "thai_chi",
+        "season": "summer",
+        "year_offset": 2,
+        "flagship": false,
+        "name_vi": "Đào Sa Kim Thạch Đấu Giá Hội",
+        "name_han": "淘沙金石拍賣會",
+        "name_en": "Washed Sands Ore & Panning Auction",
+        "specialty_categories": [
+          "ore",
+          "artifact_blueprint",
+          "herb",
+          "storage"
+        ],
+        "theme_en": "River-mouth assay auction of panned spirit gold, northern reef metals, and Thải Chi Cốc longevity roots.",
+        "theme_vi": "Phiên đấu giá cửa sông chuyên sa kim linh khoáng, kim loại biển bắc và linh chi Thải Chi Cốc.",
+        "lore_en": "Every lot is tested on Đào Sa Thị's sharp brass balances under Tùng Đào's market peace, while harbour guards quietly inspect unfamiliar bidders' palms ever since the Year 1173 raid.",
+        "lore_vi": "Mọi phẩm vật đều thử tuổi trên cân đồng sắc bén của Đào Sa Thị dưới lệnh giữ trị an của Tùng Đào, còn lính bến vẫn lặng lẽ nhìn lòng bàn tay khách lạ từ sau vụ tập kích năm 1173."
+      },
+      {
+        "place_id": 48,
+        "place_name": "Tống Khách Thị",
+        "region": 9,
+        "host_sect": "bang_tam",
+        "co_host_sect": "trac_anh",
+        "season": "winter",
+        "year_offset": 2,
+        "flagship": false,
+        "name_vi": "Hàn Sương Băng Kiếm Đấu Giá Hội",
+        "name_han": "寒霜冰劍拍賣會",
+        "name_en": "Cold Frost Sword & Pelt Grand Auction",
+        "specialty_categories": [
+          "artifact",
+          "phu_bao",
+          "beast_egg",
+          "ore"
+        ],
+        "theme_en": "Winter caravan auction of frost-quenched sword blanks, glacier-beast hides, and high-grade cold jades.",
+        "theme_vi": "Phiên đấu giá thương đoàn mùa đông chuyên phôi kiếm tôi băng, da băng thú và hàn ngọc thượng phẩm.",
+        "lore_en": "Before the snow passes close along the south road, desert merchants and frost-coast hunters gather over parting cups at Tống Khách Thị to bid for Băng Phách cold-iron ingots.",
+        "lore_vi": "Trước khi tuyết phủ kín đèo nam, thương nhân sa mạc và thợ săn bờ băng nâng chén tiễn biệt tại Tống Khách Thị để tranh mua thỏi hàn thiết từ Mạch Băng Phách."
+      },
+      {
+        "place_id": 49,
+        "place_name": "Tương Phùng Thị",
+        "region": 10,
+        "host_sect": "lac_ha",
+        "co_host_sect": "binh_thuy",
+        "season": "autumn",
+        "year_offset": 2,
+        "flagship": false,
+        "name_vi": "Cô Vụ Hải Trân Đấu Giá Hội",
+        "name_han": "孤鶩海珍拍賣會",
+        "name_en": "Strait Floating-Pier Sea-Treasure Auction",
+        "specialty_categories": [
+          "storage",
+          "treasure",
+          "beast_egg",
+          "herb"
+        ],
+        "theme_en": "Lantern-lit barge auction of deep-strait spirit pearls, island medicinal vines, and nautical ward-bells.",
+        "theme_vi": "Phiên đấu giá trên bến thuyền đèn hoa chuyên linh châu biển sâu, dây thuốc hải đảo và chuông hộ thuyền.",
+        "lore_en": "Lashed across forty drifting hulls beside the Strangers' Hall mast, this floating auction shifts berths with the tide and settles bids in both Spirit Stones and Bình Thủy ferry tallies.",
+        "lore_vi": "Nối liền bốn mươi thân thuyền nổi bên cột buồm Khách Sảnh, phiên đấu giá trên sóng này dời bến theo thủy triều và nhận cả linh thạch lẫn lệnh bài phà Bình Thủy."
+      },
+      {
+        "place_id": 51,
+        "place_name": "Hạc Đinh Thị",
+        "region": 13,
+        "host_sect": "lac_ha",
+        "co_host_sect": "nam_pho",
+        "season": "autumn",
+        "year_offset": 0,
+        "flagship": false,
+        "name_vi": "Hạc Đinh Phù Đan Đấu Giá Hội",
+        "name_han": "鶴汀符丹拍賣會",
+        "name_en": "Crane Shoal Talisman & Pill Auction",
+        "specialty_categories": [
+          "phu_bao",
+          "talisman_pattern",
+          "pill",
+          "artifact"
+        ],
+        "theme_en": "Autumn islet auction pairing Nam Phố Đường cinnabar talismans and Phù Bảo with Lạc Hà refining pills.",
+        "theme_vi": "Phiên đấu giá cồn sông mùa thu hội tụ phù lục chu sa, Phù Bảo của Nam Phố Đường cùng đan dược Lạc Hà.",
+        "lore_en": "Staged right after Hạc Đinh Thị's celebrated autumn talisman-contest, where wild river cranes perched beside the bidding awning are taken as an omen of record prices.",
+        "lore_vi": "Tổ chức ngay sau hội thi vẽ phù mùa thu trứ danh tại Hạc Đinh Thị, nơi đàn hạc sông đậu bên mái rạp luôn được coi là điềm báo một mùa đấu giá được giá kỷ lục."
+      },
+      {
+        "place_id": 53,
+        "place_name": "Thiều Âm Thị",
+        "region": 16,
+        "host_sect": "phuong_minh",
+        "co_host_sect": "truc_thuc",
+        "season": "summer",
+        "year_offset": 3,
+        "flagship": false,
+        "name_vi": "Thiều Âm Cầm Khí Đấu Giá Hội",
+        "name_han": "韶音琴器拍賣會",
+        "name_en": "Shao Music Instrument & Flame-Craft Auction",
+        "specialty_categories": [
+          "artifact",
+          "diagram_manual",
+          "talisman_pattern",
+          "treasure"
+        ],
+        "theme_en": "Southern ridge auction of ember-cured bamboo flutes, lacquered war-drums, and cinnabar-fired treasures.",
+        "theme_vi": "Phiên đấu giá núi nam chuyên sáo trúc hun than thơm, chiến cổ sơn mài và pháp bảo luyện bằng chu sa.",
+        "lore_en": "Sound-arts masters and southern envoys inspect every flute and chime beneath strict lineage scrutiny, mindful of the eerie unattributed melody that silenced Thiều Âm Thị's ridge-birds in Year 1195.",
+        "lore_vi": "Các âm tu và sứ giả phương nam kiểm tra kỹ từng ống sáo, chiếc khánh dưới lệ xét sư thừa nghiêm ngặt, vẫn dè chừng khúc nhạc vô danh từng làm bặt tiếng chim núi năm 1195."
+      },
+      {
+        "place_id": 54,
+        "place_name": "Hạnh Hoa Thị",
+        "region": 19,
+        "host_sect": "thinh_vu",
+        "co_host_sect": "coc_vu",
+        "season": "winter",
+        "year_offset": 3,
+        "flagship": false,
+        "name_vi": "Hạnh Hoa Kỳ Trùng Đan Dược Đấu Giá Hội",
+        "name_han": "杏花奇蟲丹藥拍賣會",
+        "name_en": "Apricot Blossom Apothecary & Spirit-Insect Auction",
+        "specialty_categories": [
+          "insect_brood",
+          "herb",
+          "pill",
+          "phu_bao"
+        ],
+        "theme_en": "Neutral healer-quarter auction of rare rainforest botanicals, spirit-insect broods, and life-saving antidotes.",
+        "theme_vi": "Phiên đấu giá khu y quán trung lập chuyên dược thảo rừng mưa, trùng đàn linh trùng và giải độc linh đan.",
+        "lore_en": "Protected by the old healer's truce honoring wandering physician Giả Hồi Xuân, even Thính Vũ enforcers lower their hoods as orthodox and demonic buyers alike bid for rare broods and antidotes.",
+        "lore_vi": "Được che chở bởi ước định y quán tưởng nhớ danh y Giả Hồi Xuân, ngay cả chấp pháp Thính Vũ cũng hạ mũ trùm khi tu sĩ chính ma cùng đấu giá linh trùng và giải độc đan."
+      }
+    ]
+  },
+  "black_markets": {
+    "_doc": "Data-driven contraband and shadow-markup metadata for the 3 continental Black Markets (Hắc Thị) operating under sub-sect patronage beneath Great Sect suzerainty (no independent mortal kingdoms). Descriptive table only; does not alter existing shop margins, market links, or money conservation.",
+    "default_markup_mult": 1.35,
+    "default_fence_buyback_mult": 0.72,
+    "scandal_risk_base": 0.15,
+    "hubs": [
+      {
+        "id": "da_vu_hac_thi",
+        "place_id": 42,
+        "place_name": "Thu Trì Thành",
+        "region": 18,
+        "sovereign_sect": "thinh_vu",
+        "patron_sect": "thinh_vu",
+        "name_vi": "Dạ Vũ Hắc Thị",
+        "name_han": "夜雨黑市",
+        "name_en": "Night Rain Black Market",
+        "opening_condition_en": "After dusk only, while rain falls on Thu Trì Thành's oiled awnings.",
+        "opening_condition_vi": "Chỉ mở sau khi trời tối và khi mưa rơi trên mái hiên giấy dầu Thu Trì Thành.",
+        "markup_mult": 1.4,
+        "fence_buyback_mult": 0.75,
+        "scandal_risk": 0.2,
+        "contraband_tags": [
+          "demonic_pill",
+          "rare_venom",
+          "soul_slip",
+          "unrecorded_manual"
+        ],
+        "lore_en": "Operated under Thính Vũ Lâu's quiet seal along the autumn-pool wharves of Thu Trì Thành since Year 1000, this notorious black market opens strictly after dusk and only while rain drums on double-oiled Trúc Chỉ bamboo-paper awnings. Masked buyers from across Thiên Nguyên barter for forbidden demonic pills, Hồng Đậu Trang venoms, Thu Phần Các grave-jade slips, and unrecorded manuals while innkeepers honor the Year 908 silence and never ask a surname.",
+        "lore_vi": "Mở dưới mật ấn của Thính Vũ Lâu dọc bến nước ao thu tại Thu Trì Thành từ năm 1000, khu hắc thị khét tiếng này chỉ họp sau khi trời tối và duy nhất những đêm mưa gõ lên mái giấy dầu hai lớp Trúc Chỉ. Khách đeo mặt nạ từ khắp Thiên Nguyên lặng lẽ trao đổi ma đan cấm, độc dược Hồng Đậu Trang, ngọc mộ Thu Phần Các và bí tịch vô danh, còn chủ quán trọ giữ lệ năm 908 không bao giờ hỏi họ tên."
+      },
+      {
+        "id": "da_boi_hac_thi",
+        "place_id": 35,
+        "place_name": "Trường Vân Thành",
+        "region": 8,
+        "sovereign_sect": "bang_tam",
+        "patron_sect": "da_quang",
+        "name_vi": "Dạ Bôi Hắc Thị",
+        "name_han": "夜杯黑市",
+        "name_en": "Night-Cup Black Market",
+        "opening_condition_en": "Signalled by a glowing stone cup beside a shuttered lantern in the salt-barns.",
+        "opening_condition_vi": "Ra hiệu bằng chén đá dạ quang đặt cạnh đèn lồng che màn trong dãy kho muối.",
+        "markup_mult": 1.35,
+        "fence_buyback_mult": 0.7,
+        "scandal_risk": 0.15,
+        "contraband_tags": [
+          "undeclared_ore",
+          "ruin_relic",
+          "sabre_poison",
+          "caravan_contraband"
+        ],
+        "lore_en": "Tucked behind the salt-warehouses and caravan yards of Trường Vân Thành under Băng Tâm Các's distant maritime suzerainty, Dạ Quang Môn's blood-sabre brokers set a glowing stone cup beside a shuttered lantern whenever illicit lots clear the desert road. Since Year 1194, blades and ship-smugglers have traded undeclared Cô Yên Mạc spirit-ores, ruin relics, and unmarked desert poisons here while Băng Tâm harbour wardens look tactfully the other way.",
+        "lore_vi": "Ẩn sau những kho muối và bãi lạc đà của Trường Vân Thành dưới quyền quản hạt ven biển của Băng Tâm Các, người môi giới thuộc Dạ Quang Môn đặt một chiếc chén đá phát sáng cạnh đèn lồng che màn mỗi khi có hàng cấm từ đường sa mạc cập bến. Từ năm 1194, đao khách và thương thuyền lậu trao đổi linh khoáng Cô Yên Mạc không khai báo, di vật phế tích và độc dược sa mạc ngay dưới mắt tuần cảng Băng Tâm làm ngơ."
+      },
+      {
+        "id": "vu_dang_hac_thi",
+        "place_id": 1064,
+        "place_name": "Phù Kiều Trấn",
+        "region": 2,
+        "sovereign_sect": "thuy_vi",
+        "patron_sect": "vu_an",
+        "name_vi": "Vụ Đăng Hắc Thị",
+        "name_han": "霧燈黑市",
+        "name_en": "Mist-Lantern Black Market",
+        "opening_condition_en": "Convened at dusk when pale mist-lanterns hang above the chain-bridge flats until dawn.",
+        "opening_condition_vi": "Họp từ chập tối khi đèn sương trắng treo trên bãi cầu xích cho tới lúc bình minh.",
+        "markup_mult": 1.3,
+        "fence_buyback_mult": 0.72,
+        "scandal_risk": 0.12,
+        "contraband_tags": [
+          "unsealed_fire_jade",
+          "forged_tally",
+          "debt_bond",
+          "covert_manual"
+        ],
+        "lore_en": "Convened along the chain-bridge river flats of Phù Kiều Trấn whenever Vụ Ẩn Môn's formation brokers hang pale mist-lanterns at dusk beneath Thúy Vi Tông's cape suzerainty, echoing founder Hàm Thủ Lộ's custom of sheltering strangers without asking why. Under Tuyết Hỏa Giác's coastal squalls, ore-runners, debt-brokers, and renegade refiners trade unsealed volcanic fire-jade, forged pass-tallies, and covert manuals before the bridge chains lift at dawn.",
+        "lore_vi": "Nhóm họp dọc bãi sông cầu xích Phù Kiều Trấn mỗi khi trận sư môi giới của Vụ Ẩn Môn treo đèn sương trắng lúc hoàng hôn dưới địa phận mũi biển của Thúy Vi Tông, nối tiếp lệ cũ của tổ sư Hàm Thủ Lộ che giấu khách lạ chẳng hỏi duyên do. Giữa mưa gió vùng Tuyết Hỏa Giác, đám buôn lậu khoáng thạch, chủ nợ ngầm và luyện bảo sư phản tông trao đổi hỏa ngọc núi lửa chưa đóng ấn, lệnh bài giả và mật phổ trước khi xích cầu kéo lên lúc bình minh."
+      }
+    ]
   }
 }

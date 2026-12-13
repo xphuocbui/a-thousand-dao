@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "_doc": "Authored no-LLM Template Quests (#31) library across Errand (12), Ordinary (14), Major (10), and Legendary (6) tiers — 42 templates total. Covers all 3 offer kinds (person, sect, board), all 7 stage kinds (event, visit, deliver, craft, mission, reach, defeat), role slots, if_target_lost clauses (orphan, skip, drop), outcomes, and fixed-world Legendary anchors. Every template passes QuestValidator.validate_templates() across its realm band.",
+  "_doc": "Authored no-LLM Template Quests (#31) library across Errand (24), Ordinary (54), Major (109), and Legendary (38) tiers — 225 templates total. Covers all 3 offer kinds (person, sect, board), all 7 stage kinds (event, visit, deliver, craft, mission, reach, defeat), role slots, if_target_lost clauses (orphan, skip, drop), outcomes, and fixed-world Legendary anchors. Every template passes QuestValidator.validate_templates() across its realm band.",
   "templates": [
     {
       "id": "qt_errand_herb_delivery",

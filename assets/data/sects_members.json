@@ -24,13 +24,249 @@
     "war_readiness": 2,
     "recruitment": 2
   },
+  "archetype_dials": {
+    "compact_keeper": {
+      "tax": 2,
+      "expansion": 1,
+      "openness": 3,
+      "war_readiness": 3,
+      "recruitment": 3
+    },
+    "orthodox_sword": {
+      "tax": 2,
+      "expansion": 2,
+      "openness": 2,
+      "war_readiness": 3,
+      "recruitment": 2
+    },
+    "austere_monastic": {
+      "tax": 1,
+      "expansion": 1,
+      "openness": 1,
+      "war_readiness": 1,
+      "recruitment": 1
+    },
+    "ice_heart_order": {
+      "tax": 2,
+      "expansion": 1,
+      "openness": 1,
+      "war_readiness": 3,
+      "recruitment": 1
+    },
+    "mercantile_house": {
+      "tax": 3,
+      "expansion": 2,
+      "openness": 4,
+      "war_readiness": 1,
+      "recruitment": 3
+    },
+    "herb_alchemy": {
+      "tax": 2,
+      "expansion": 1,
+      "openness": 3,
+      "war_readiness": 1,
+      "recruitment": 2
+    },
+    "artisan_forge": {
+      "tax": 2,
+      "expansion": 2,
+      "openness": 3,
+      "war_readiness": 2,
+      "recruitment": 2
+    },
+    "beast_taming": {
+      "tax": 2,
+      "expansion": 2,
+      "openness": 2,
+      "war_readiness": 2,
+      "recruitment": 3
+    },
+    "demonic_shadow": {
+      "tax": 3,
+      "expansion": 3,
+      "openness": 1,
+      "war_readiness": 4,
+      "recruitment": 2
+    },
+    "bloodline_clan": {
+      "tax": 2,
+      "expansion": 1,
+      "openness": 1,
+      "war_readiness": 2,
+      "recruitment": 1
+    }
+  },
+  "sect_archetypes": {
+    "thien_xu": "compact_keeper",
+    "tung_dao": "beast_taming",
+    "lac_ha": "mercantile_house",
+    "thinh_vu": "demonic_shadow",
+    "bang_tam": "ice_heart_order",
+    "thuy_vi": "herb_alchemy",
+    "phuong_minh": "artisan_forge",
+    "thoi_tinh": "orthodox_sword",
+    "phat_y": "orthodox_sword",
+    "cung_tinh": "austere_monastic",
+    "cuu_cao": "beast_taming",
+    "ham_nguyet": "mercantile_house",
+    "van_hac": "austere_monastic",
+    "thai_chi": "bloodline_clan",
+    "lang_dao": "mercantile_house",
+    "binh_thuy": "mercantile_house",
+    "muc_van": "beast_taming",
+    "thien_bao": "mercantile_house",
+    "nam_pho": "mercantile_house",
+    "xuyen_lam": "beast_taming",
+    "hong_dau": "demonic_shadow",
+    "le_hoa": "austere_monastic",
+    "trac_anh": "beast_taming",
+    "da_quang": "demonic_shadow",
+    "hong_lo": "artisan_forge",
+    "van_khoi": "austere_monastic",
+    "truc_thuc": "herb_alchemy",
+    "le_tuyen": "herb_alchemy",
+    "phan_vu": "artisan_forge",
+    "thu_phan": "demonic_shadow",
+    "ngao_tuyet": "orthodox_sword",
+    "bach_vu": "beast_taming",
+    "vong_trieu": "beast_taming",
+    "tran_sa": "orthodox_sword",
+    "lanh_giang": "ice_heart_order",
+    "nhan_van": "austere_monastic",
+    "nhan_tran": "beast_taming",
+    "vu_linh": "demonic_shadow",
+    "tuan_tung": "beast_taming",
+    "tam_kiem": "orthodox_sword",
+    "chan_kim": "bloodline_clan",
+    "coc_vu": "austere_monastic",
+    "minh_loan": "artisan_forge",
+    "yen_quang": "herb_alchemy",
+    "hoa_cai": "herb_alchemy",
+    "suong_tung": "ice_heart_order",
+    "chuc_ha": "mercantile_house",
+    "vu_an": "beast_taming",
+    "ho_lam": "herb_alchemy",
+    "hoa_tinh": "artisan_forge"
+  },
   "join_realm_floor": 0,
   "contribution_per_cash": 0.25,
+  "leader_title_by_suffix": {
+    "Tông": {
+      "en": "Sect Head",
+      "vi": "Tông Chủ"
+    },
+    "Cung": {
+      "en": "Palace Master",
+      "vi": "Cung Chủ"
+    },
+    "Các": {
+      "en": "Pavilion Master",
+      "vi": "Các Chủ"
+    },
+    "Lâu": {
+      "en": "Tower Master",
+      "vi": "Lâu Chủ"
+    },
+    "Am": {
+      "en": "Abbess",
+      "vi": "Am Chủ"
+    },
+    "Quán": {
+      "en": "Abbot",
+      "en_f": "Abbess",
+      "vi": "Quán Chủ"
+    },
+    "Trang": {
+      "en": "Manor Lord",
+      "en_f": "Manor Lady",
+      "vi": "Trang Chủ"
+    },
+    "Cốc": {
+      "en": "Valley Master",
+      "vi": "Cốc Chủ"
+    },
+    "Trai": {
+      "en": "Studio Master",
+      "vi": "Trai Chủ"
+    },
+    "Viện": {
+      "en": "Academy Master",
+      "vi": "Viện Chủ"
+    },
+    "Đường": {
+      "en": "Hall Master",
+      "vi": "Đường Chủ"
+    },
+    "Môn": {
+      "en": "Gate Master",
+      "vi": "Môn Chủ"
+    },
+    "Phái": {
+      "en": "School Master",
+      "vi": "Chưởng Môn"
+    },
+    "Viên": {
+      "en": "Garden Master",
+      "vi": "Viên Chủ"
+    },
+    "Đài": {
+      "en": "Terrace Master",
+      "vi": "Đài Chủ"
+    }
+  },
   "rank_names": {
+    "tap_dich": "servitor disciple (tạp dịch)",
     "ngoai_mon": "outer disciple (ngoại môn)",
     "noi_mon": "inner disciple (nội môn)",
+    "chap_su": "steward (chấp sự)",
+    "chan_truyen": "core disciple (chân truyền)",
     "truong_lao": "elder (trưởng lão)",
+    "khach_khanh": "guest elder (khách khanh)",
+    "thai_thuong": "supreme elder (thái thượng trưởng lão)",
+    "retired_head": "retired head (tông chủ thoái vị)",
     "tong_chu": "sect head (tông chủ)"
+  },
+  "rank_titles": {
+    "tap_dich": {
+      "en": "Servitor Disciple",
+      "vi": "Tạp Dịch"
+    },
+    "ngoai_mon": {
+      "en": "Outer Disciple",
+      "vi": "Ngoại Môn"
+    },
+    "noi_mon": {
+      "en": "Inner Disciple",
+      "vi": "Nội Môn"
+    },
+    "chap_su": {
+      "en": "Steward",
+      "vi": "Chấp Sự"
+    },
+    "chan_truyen": {
+      "en": "Core Disciple",
+      "vi": "Chân Truyền"
+    },
+    "truong_lao": {
+      "en": "Elder",
+      "vi": "Trưởng Lão"
+    },
+    "khach_khanh": {
+      "en": "Guest Elder",
+      "vi": "Khách Khanh"
+    },
+    "thai_thuong": {
+      "en": "Supreme Elder",
+      "vi": "Thái Thượng Trưởng Lão"
+    },
+    "retired_head": {
+      "en": "Retired Head",
+      "vi": "Tông Chủ Thoái Vị"
+    },
+    "tong_chu": {
+      "en": "Sect Head",
+      "vi": "Tông Chủ"
+    }
   },
   "promotion": {
     "noi_mon": {
@@ -75,7 +311,8 @@
       "loyal": 1.0,
       "restless": 1.0,
       "defiant": 0.5,
-      "rebelling": 0.0
+      "rebelling": 0.0,
+      "independent": 0.0
     },
     "unpaid_seasons_to_fall": 2,
     "trouble_seasons": 4,
@@ -134,7 +371,8 @@
       "loyal": 1.0,
       "restless": 0.5,
       "defiant": 0.0,
-      "rebelling": 0.0
+      "rebelling": 0.0,
+      "independent": 0.0
     },
     "war_readiness_min": 3,
     "war_odds": 1.15,
@@ -184,6 +422,7 @@
       "military": 2,
       "trade": 2
     },
+    "hereditary_clan_kin_realm_bonus": 1,
     "compact_keeper": {
       "_doc": "World Police doctrine (doctrine == 'compact_keeper', e.g. Thien Xu Tong): caps Expansion, forbids land-grab conquest wars, softens hostile attitude drift, collects seasonal Compact Dues from non-hostile Great Sects, and intervenes via compact_enforce wars (zero land taken; imposes truce + fine) against aggressors.",
       "expansion_max": 1,
@@ -204,5 +443,12 @@
       "compact_enforce_threshold": 36,
       "compact_fine_share": 0.2
     }
+  },
+  "emergent": {
+    "start_year": 1250,
+    "collapse_vitality_seasons": 8,
+    "splinter_loyalty_threshold": 15.0,
+    "splinter_crisis_seasons": 1,
+    "splinter_prolonged_seasons": 6
   }
 }

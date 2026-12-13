@@ -5,6 +5,7 @@ extends RefCounted
 ## (ADR-0006, AC-GL-30) and zero back-references to [GameQuery] or [GameSession].
 
 const _QCommon := preload("res://src/gameplay/session/query_common.gd")
+const _GpCatalog := preload("res://src/gameplay/world/great_projects_catalog.gd")
 const _TU_LINH_ACCESS_MAP := {
 	"own_ground": "own_ground",
 	"member": "member",
@@ -13,6 +14,123 @@ const _TU_LINH_ACCESS_MAP := {
 	"unheld": "honored",
 	"outsider": "outsider_pass",
 }
+
+
+## Shared localized Wonder name & lore resolver keyed strictly by `(continent_id, kind)` so a
+## different project kind built at the same place never inherits another kind's custom Wonder name
+## or lore. Checks active [Loc] Tier-2 overlays (`great_projects_overrides`, `great_projects`)
+## first, then record/catalog custom Wonder fields, then generic kind names. Pure read-only.
+static func resolve_wonder_identity(gd: GameData, rec: Dictionary, loc: Variant = null) -> Dictionary:
+	var cid: int = int(rec.get("continent_id", -1))
+	var kind: String = str(rec.get("kind", "")).strip_edges()
+	var doc: Dictionary = _GpCatalog._cfg_or_disk(gd)
+	var kd: Dictionary = Dictionary(Dictionary(doc.get("kinds", {})).get(kind, {})) if kind != "" else {}
+	var sp: Dictionary = _GpCatalog.starting_project_entry(gd, cid, kind) if (cid >= 0 and kind != "") else {}
+
+	var kind_en: String = str(kd.get("name_en", kd.get("name", kind))).strip_edges() if kind != "" else ""
+	var kind_vi: String = str(kd.get("name_vi", "")).strip_edges() if kind != "" else ""
+	var desc_en: String = str(kd.get("desc_en", kd.get("desc", ""))).strip_edges() if kind != "" else ""
+	var desc_vi: String = str(kd.get("desc_vi", "")).strip_edges() if kind != "" else ""
+
+	var c_en: String = str(rec.get("custom_name_en", "")).strip_edges()
+	if c_en == "":
+		c_en = str(sp.get("custom_name_en", "")).strip_edges()
+	var c_vi: String = str(rec.get("custom_name_vi", "")).strip_edges()
+	if c_vi == "":
+		c_vi = str(sp.get("custom_name_vi", "")).strip_edges()
+	var l_en: String = str(rec.get("lore_en", "")).strip_edges()
+	if l_en == "":
+		l_en = str(sp.get("lore_en", "")).strip_edges()
+	var l_vi: String = str(rec.get("lore_vi", "")).strip_edges()
+	if l_vi == "":
+		l_vi = str(sp.get("lore_vi", "")).strip_edges()
+
+	var raw_locale: String = ""
+	var loc_obj: Object = loc as Object if (loc != null and loc is Object) else null
+	if loc_obj != null and loc_obj.has_method(&"active_locale"):
+		raw_locale = str(loc_obj.call(&"active_locale"))
+	elif loc is String:
+		raw_locale = str(loc)
+	var is_pseudo: bool = raw_locale == "en-x-pseudo"
+	var lang: String = (
+		"en" if is_pseudo else raw_locale.strip_edges().to_lower().get_slice("_", 0).get_slice("-", 0)
+	)
+	if lang == "":
+		lang = "en"
+
+	var ov_name: String = ""
+	var ov_lore: String = ""
+	if loc_obj != null and loc_obj.has_method(&"resolve_optional_data") and cid >= 0 and kind != "":
+		var ov_keys: Array[String] = ["%d:%s" % [cid, kind], "wonder.%d.%s" % [cid, kind]]
+		for dom in ["great_projects_overrides", "great_projects"]:
+			for okey in ov_keys:
+				if ov_name == "":
+					var nm_hit: String = str(loc_obj.call(&"resolve_optional_data", dom, okey, "name")).strip_edges()
+					if nm_hit != "" and not nm_hit.begins_with("[MISSING:"):
+						ov_name = nm_hit
+				if ov_lore == "":
+					var lr_hit: String = str(loc_obj.call(&"resolve_optional_data", dom, okey, "lore")).strip_edges()
+					if lr_hit != "" and not lr_hit.begins_with("[MISSING:"):
+						ov_lore = lr_hit
+			if ov_name != "" and ov_lore != "":
+				break
+
+	var has_custom_name: bool = ov_name != "" or c_en != "" or c_vi != ""
+	var has_custom_lore: bool = ov_lore != "" or l_en != "" or l_vi != ""
+
+	var display_name: String = ""
+	if ov_name != "":
+		display_name = ov_name
+	elif c_en != "" or c_vi != "":
+		var c_map := {"en": c_en, "vi": c_vi}
+		display_name = str(c_map.get(lang, "")).strip_edges()
+		if display_name == "":
+			display_name = c_en if c_en != "" else c_vi
+		if is_pseudo and loc_obj != null and loc_obj.has_method(&"pseudo_transform"):
+			display_name = str(loc_obj.call(&"pseudo_transform", display_name))
+	elif kind != "":
+		if loc_obj != null and loc_obj.has_method(&"has_key") and loc_obj.has_method(&"t"):
+			var k_po: String = "gp.kind.%s.name" % kind
+			if bool(loc_obj.call(&"has_key", k_po)):
+				display_name = str(loc_obj.call(&"t", k_po)).strip_edges()
+		if display_name == "":
+			var k_map := {"en": kind_en, "vi": kind_vi}
+			display_name = str(k_map.get(lang, "")).strip_edges()
+			if display_name == "":
+				display_name = kind_en if kind_en != "" else kind
+
+	var display_lore: String = ""
+	if ov_lore != "":
+		display_lore = ov_lore
+	elif l_en != "" or l_vi != "":
+		var l_map := {"en": l_en, "vi": l_vi}
+		display_lore = str(l_map.get(lang, "")).strip_edges()
+		if display_lore == "":
+			display_lore = l_en if l_en != "" else l_vi
+		if is_pseudo and loc_obj != null and loc_obj.has_method(&"pseudo_transform"):
+			display_lore = str(loc_obj.call(&"pseudo_transform", display_lore))
+
+	var d_map := {"en": desc_en, "vi": desc_vi}
+	var kind_desc: String = str(d_map.get(lang, "")).strip_edges()
+	if kind_desc == "":
+		kind_desc = desc_en if desc_en != "" else desc_vi
+
+	return {
+		"has_custom": has_custom_name or has_custom_lore,
+		"has_custom_name": has_custom_name,
+		"has_custom_lore": has_custom_lore,
+		"name": display_name,
+		"name_en": c_en if c_en != "" else kind_en,
+		"name_vi": c_vi if c_vi != "" else kind_vi,
+		"custom_name_en": c_en,
+		"custom_name_vi": c_vi,
+		"lore": display_lore,
+		"lore_en": l_en,
+		"lore_vi": l_vi,
+		"kind_desc": kind_desc,
+		"kind_name_en": kind_en,
+		"kind_name_vi": kind_vi,
+	}
 
 
 ## Pure-peek list of Great Project records & eligible unbuilt sites inside [param province_id]
@@ -407,7 +525,7 @@ static func map_great_projects(s: Object) -> Array[Dictionary]:
 		if place.is_empty() or bool(place.get("hidden", false)) or (know != null and not know.knows_place(pid)):
 			continue
 		var kind: String = str(rec.get("kind", ""))
-		var kd: Dictionary = GreatProjects.kind_def(gd, kind)
+		var wid: Dictionary = resolve_wonder_identity(gd, rec)
 		var prov_id: String = str(rec.get("province_id", place.get("province_id", "")))
 		var prov: Dictionary = db.peek_record(Provinces.TABLE, prov_id) if prov_id != "" else {}
 		var holder_id: String = GreatProjects.gp_holder(db, place, prov, rec)
@@ -426,10 +544,17 @@ static func map_great_projects(s: Object) -> Array[Dictionary]:
 						"province_id": prov_id,
 						"place_name": str(place.get("name", pid)),
 						"kind": kind,
-						"name": str(kd.get("name_en", kind)),
+						"name": str(wid["name_en"]),
 						"name_key": ("gp.kind.%s.name" % kind) if kind != "" else "",
-						"name_han": str(kd.get("name_vi", "")),
+						"name_han": str(wid["name_vi"]),
 						"name_han_key": ("gp.kind.%s.name_han" % kind) if kind != "" else "",
+						"custom_name_en": str(wid["custom_name_en"]),
+						"custom_name_vi": str(wid["custom_name_vi"]),
+						"has_custom_name": bool(wid["has_custom_name"]),
+						"lore": str(wid["lore"]),
+						"lore_en": str(wid["lore_en"]),
+						"lore_vi": str(wid["lore_vi"]),
+						"has_custom_lore": bool(wid["has_custom_lore"]),
 						"stage": int(rec.get("stage", 0)),
 						"max_stages": GreatProjects.stage_count(gd, kind),
 						"refinement": int(rec.get("refinement", 0)),
@@ -709,6 +834,7 @@ static func _gp_project_record(
 		)
 	)
 	var sp_info: Dictionary = GreatProjects.stage_sprite_info(rec, place)
+	var wid: Dictionary = resolve_wonder_identity(gd, rec) if kind != "" else {}
 
 	return (
 		{
@@ -718,10 +844,17 @@ static func _gp_project_record(
 			"place_name_key": ("place.%d" % cid) if cid >= 0 else "",
 			"province_id": prov_id,
 			"kind": kind,
-			"name": str(kd.get("name_en", kind)) if kind != "" else "",
+			"name": str(wid.get("name_en", "")) if kind != "" else "",
 			"name_key": ("gp.kind.%s.name" % kind) if kind != "" else "",
-			"name_han": str(kd.get("name_vi", "")) if kind != "" else "",
+			"name_han": str(wid.get("name_vi", "")) if kind != "" else "",
 			"name_han_key": ("gp.kind.%s.name_han" % kind) if kind != "" else "",
+			"custom_name_en": str(wid.get("custom_name_en", "")) if kind != "" else "",
+			"custom_name_vi": str(wid.get("custom_name_vi", "")) if kind != "" else "",
+			"has_custom_name": bool(wid.get("has_custom_name", false)) if kind != "" else false,
+			"lore": str(wid.get("lore", "")) if kind != "" else "",
+			"lore_en": str(wid.get("lore_en", "")) if kind != "" else "",
+			"lore_vi": str(wid.get("lore_vi", "")) if kind != "" else "",
+			"has_custom_lore": bool(wid.get("has_custom_lore", false)) if kind != "" else false,
 			"maintenance": str(kd.get("maintenance", "")) if kind != "" else "",
 			"candidate_kinds": candidates,
 			"holder_id": holder_id,

@@ -83,7 +83,7 @@ def check_scripted_events(root: Path, setters: dict[str, list[str]]) -> tuple[in
             continue
         eid = str(ev.get("id", "?"))
         branches = ev.get("branches", []) or []
-        seen_req_sets: set[tuple[str, ...]] = set()
+        seen_req_sets: set[tuple[bool, tuple[str, ...]]] = set()
         has_fallback = False
         for bi, br in enumerate(branches):
             if not isinstance(br, dict):
@@ -94,10 +94,10 @@ def check_scripted_events(root: Path, setters: dict[str, list[str]]) -> tuple[in
             if not reqs:
                 has_fallback = True
             else:
-                key = tuple(sorted(reqs))
+                key = (bool(br.get("pact_fallback", False)), tuple(sorted(reqs)))
                 if key in seen_req_sets:
                     errors.append(
-                        "DUPLICATE requires_flags in %s branch '%s': %s" % (eid, bid, list(key))
+                        "DUPLICATE requires_flags in %s branch '%s': %s" % (eid, bid, list(key[1]))
                     )
                 seen_req_sets.add(key)
             for fl in reqs:

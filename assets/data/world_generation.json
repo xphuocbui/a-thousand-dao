@@ -808,7 +808,13 @@
       "truong_lao": "truong_lao",
       "noi_mon": "noi_mon",
       "ngoai_mon": "ngoai_mon",
+      "tap_dich": "ngoai_mon",
+      "chap_su": "noi_mon",
+      "chan_truyen": "noi_mon",
+      "khach_khanh": "truong_lao",
+      "thai_thuong": "truong_lao",
       "retired_head": "truong_lao",
+      "elder": "truong_lao",
       "war_marshal": "truong_lao",
       "former_officer": "truong_lao",
       "founder": "tong_chu",
@@ -826,6 +832,42 @@
       "Light": "quang",
       "Ice": "bang",
       "Poison": "am"
+    }
+  },
+  "marriage": {
+    "worldgen_target_married_share": 0.25,
+    "worldgen_max_age_gap": 45,
+    "proc_target_married_share": 0.30,
+    "proc_max_couples_per_year": 6,
+    "proc_min_age": 18,
+    "proc_max_age_gap": 45,
+    "proc_max_realm_gap": 1
+  },
+  "evergreen_cycles": {
+    "secret_realm": {
+      "min_years": 60,
+      "max_years": 100,
+      "start_year": 1250
+    },
+    "beast_tide": {
+      "min_years": 40,
+      "max_years": 60,
+      "start_year": 1250,
+      "crisis_duration_seasons": 8,
+      "vassal_loyalty_penalty": -4.0
+    },
+    "grand_gathering": {
+      "min_years": 25,
+      "max_years": 40,
+      "start_year": 1250
+    },
+    "prodigy_wave": {
+      "min_years": 15,
+      "max_years": 25,
+      "start_year": 1295,
+      "max_age": 35,
+      "count": 2,
+      "reputation_bonus": 25.0
     }
   }
 }

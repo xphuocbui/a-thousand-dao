@@ -966,7 +966,10 @@
       ],
       "seal_clusters": [],
       "origin": "authored",
-      "source": "design"
+      "source": "design",
+      "fallen_sect": "lac_anh",
+      "fallen_ruin": 222,
+      "lore": "Born from Lạc Anh Phái's twin-sword inheritance before the Year 610 schism tore the school apart over Phi Hồng and Tàn Hồng. Its wrist-meridian rhythm leaves a lagging blade-shadow behind every cut, striking twice from one breath."
     },
     {
       "id": "hunters-reach-canon",
@@ -1705,7 +1708,10 @@
       ],
       "seal_clusters": [],
       "origin": "authored",
-      "source": "design"
+      "source": "design",
+      "fallen_sect": "thon_hai",
+      "fallen_ruin": 217,
+      "lore": "Inscribed on sharkskin scrolls inside the sea-caves of Thôn Hải Môn before the southern purge of Year 781 slew its pirate lords. Its breath mimics an ebbing whirlpool, drawing an enemy's momentum inward before breaking like a reef-wave."
     },
     {
       "id": "ruin-ledger-scripture",
@@ -2432,7 +2438,9 @@
       ],
       "seal_clusters": [],
       "origin": "authored",
-      "source": "design"
+      "source": "design",
+      "signature_sect": "bach_vu",
+      "lore": "Bách Vũ Các's aviary scripture atop Thê Ngô Lĩnh, shaped by elders who commune with spirit cranes and firebirds. Light wood-qi perches high in the chest-meridians, quickening reflexes and harmonizing beast-taming whistles."
     },
     {
       "id": "moulted-feather-fan",
@@ -2661,7 +2669,9 @@
       ],
       "seal_clusters": [],
       "origin": "authored",
-      "source": "design"
+      "source": "design",
+      "signature_sect": "bang_tam",
+      "lore": "The austere core canon of Băng Tâm Các, sworn over the Jade Vessel on Ngọc Hồ Sơn. Practitioners freeze vagrant impulse out of the heart-meridian until their spiritual power runs clear, brittle-bright, and immune to heat or passion."
     },
     {
       "id": "snow-plum-sword",
@@ -2866,7 +2876,9 @@
       ],
       "seal_clusters": [],
       "origin": "authored",
-      "source": "design"
+      "source": "design",
+      "signature_sect": "binh_thuy",
+      "lore": "The wandering ferryman's scripture of Bình Thủy Môn on Cô Vụ Đảo, favoring survival over pride. Its shallow, nimble circulation rides whatever spirit-current surrounds the cultivator, leaving no wake for pursuers to trace."
     },
     {
       "id": "touchstone-primer",
@@ -2970,7 +2982,9 @@
           "passive_art": true
         }
       ],
-      "source": "design"
+      "source": "design",
+      "signature_sect": "chan_kim",
+      "lore": "The clan-forged metal canon of the Tưởng and Ôn houses in Chân Kim Các on Ngọc Hành Sơn. Nine cycles of crucible-breath purge dross from metal-qi until blades and wards gleam with unalloyed golden purity."
     },
     {
       "id": "hundred-refinings-art",
@@ -3136,7 +3150,9 @@
           "passive_art": true
         }
       ],
-      "source": "design"
+      "source": "design",
+      "signature_sect": "chuc_ha",
+      "lore": "Chức Hà Các's loom-and-silk scripture from Đan Huyệt Châu, woven by craftswomen who dye spirit-silk in sunset cloud-vats. Continuous wood-and-metal qi spins without knot or snap, mending battle robes and binding foes in luminous strands."
     },
     {
       "id": "fire-in-the-thread",
@@ -3699,7 +3715,9 @@
           "passive_art": true
         }
       ],
-      "source": "design"
+      "source": "design",
+      "signature_sect": "coc_vu",
+      "lore": "Cốc Vũ Quán's seasonal Daoist scripture from Kinh Trập Sơn, honoring the spring grain-rain that wakes dormant fields. Balanced wood-and-water qi falls gently through the meridians, nourishing long cultivation without reckless strain."
     },
     {
       "id": "rite-of-the-grain-rain",
@@ -3873,7 +3891,9 @@
       ],
       "seal_clusters": [],
       "origin": "authored",
-      "source": "design"
+      "source": "design",
+      "signature_sect": "cung_tinh",
+      "lore": "The celestial abbey canon of Củng Tinh Quán on Thiên Tuyền Nguyên, written to mirror the Dipper's nightly turning. Cultivators pace their breathing to starlight azimuths, aligning spiritual qi with heaven's slow geometry."
     },
     {
       "id": "armillary-array-canon",
@@ -4056,7 +4076,9 @@
       ],
       "seal_clusters": [],
       "origin": "authored",
-      "source": "design"
+      "source": "design",
+      "signature_sect": "cuu_cao",
+      "lore": "Cửu Cao Phái's wetland breathwork, practiced knee-deep in the misty crane marshes of Dao Quang Lĩnh. Soft, hollow breaths mimic wind through reeds, letting qi slip past heavy blows and rise sharply like a startled crane."
     },
     {
       "id": "crane-bond-rite",
@@ -4255,7 +4277,9 @@
           "passive_art": true
         }
       ],
-      "source": "design"
+      "source": "design",
+      "signature_sect": "da_quang",
+      "lore": "Dạ Quang Môn's fierce desert sabre canon from Cô Yên Mạc, practiced under bone-white dune moons. It ignites bitter fire-metal qi along the blade's spine, trading caution for relentless night-raid momentum."
     },
     {
       "id": "blood-ink-canon",
@@ -4656,7 +4680,10 @@
           "passive_art": true
         }
       ],
-      "source": "design"
+      "source": "design",
+      "fallen_sect": "han_giang",
+      "fallen_ruin": 216,
+      "lore": "The winter-river lineage art of Hàn Giang Môn, lost when Băng Tâm Các swept the frozen coast in Year 498. Rather than gleaming white frost, it sinks qi into sunless river-bottom ice that cracks steel on contact."
     },
     {
       "id": "copper-mountain-bell-canon",
@@ -4874,7 +4901,9 @@
       ],
       "seal_clusters": [],
       "origin": "authored",
-      "source": "design"
+      "source": "design",
+      "signature_sect": "ham_nguyet",
+      "lore": "The midnight-tide scripture of Hàm Nguyệt Trang in Lãnh Nguyệt Lâm, practiced beside silver-lit pools. It gathers lunar water-qi in calm crescent pulses that sharpen spiritual perception and cool restless meridians."
     },
     {
       "id": "nacre-over-grit-canon",
@@ -4991,7 +5020,10 @@
       ],
       "seal_clusters": [],
       "origin": "authored",
-      "source": "design"
+      "source": "design",
+      "fallen_sect": "co_pham",
+      "fallen_ruin": 226,
+      "lore": "Recovered from the salt-stained chart loft of Bích Không Cảng after the Year 705 hurricane swallowed Cô Phàm Các's fleet. It stills spiritual qi into a calm harbour mirror that reflects distant storms and turns incoming force back onto its sender."
     },
     {
       "id": "north-wind-cold-light-sword",
@@ -5390,7 +5422,9 @@
       ],
       "seal_clusters": [],
       "origin": "authored",
-      "source": "design"
+      "source": "design",
+      "signature_sect": "ho_lam",
+      "lore": "Hộ Lâm Đường's timber-rafter scripture from Thanh Loan Lĩnh, born among wardens who float spirit-cedars down mountain gorges. Rooted wood-qi teaches the cultivator to balance on shifting footing and draw steadiness from living timber."
     },
     {
       "id": "night-beside-the-tree",
@@ -5616,7 +5650,9 @@
       ],
       "seal_clusters": [],
       "origin": "authored",
-      "source": "design"
+      "source": "design",
+      "signature_sect": "hoa_cai",
+      "lore": "Hoa Cái Đường's high-plateau alchemy scripture on Thiên Tuyền Nguyên, shaped under star-canopy observatories. Dense earth-qi domes over the cauldron-meridian like an imperial canopy, trapping volatile spirit-vapour inside every pill."
     },
     {
       "id": "nine-cycle-mercury-art",
@@ -5845,7 +5881,9 @@
       ],
       "seal_clusters": [],
       "origin": "authored",
-      "source": "design"
+      "source": "design",
+      "signature_sect": "hoa_tinh",
+      "lore": "Họa Tinh Đường's brush-and-star scripture from Dao Quang Lĩnh, where painters chart constellations in luminous mineral pigments. Every wrist-turn lays down clean star-lines of qi that snap shut like ink-drawn talismans."
     },
     {
       "id": "rainfast-ink-art",
@@ -6029,7 +6067,9 @@
       ],
       "seal_clusters": [],
       "origin": "authored",
-      "source": "design"
+      "source": "design",
+      "signature_sect": "hong_dau",
+      "lore": "Hồng Đậu Trang's notorious heart-snare scripture, perfected under Nghê Hồng Đậu's crimson eaves in Tiêu Vũ Lâm. It threads alluring fire and wood qi along the pulse, entangling a foe's composure until hesitation becomes fatal."
     },
     {
       "id": "snow-hearth-primer",
@@ -6085,7 +6125,9 @@
       ],
       "seal_clusters": [],
       "origin": "authored",
-      "source": "design"
+      "source": "design",
+      "signature_sect": "hong_lo",
+      "lore": "Hồng Lô Cốc's signature forge-breath from the volcanic cliffs of Tuyết Hỏa Giác, where glaciers overhang lava vents. Alternating hot furnace fire with snow-melt water prevents meridian scorch during marathon artifact refining."
     },
     {
       "id": "water-over-fire-canon",
@@ -6485,7 +6527,9 @@
           "passive_art": true
         }
       ],
-      "source": "design"
+      "source": "design",
+      "signature_sect": "lac_ha",
+      "lore": "Lạc Hà Tông's flagship lineage manual, refined after the sect crossed inland from Cô Vụ Đảo. It blends earth stability with drifting twilight wood-qi so every strike lands heavy as a mountain ridge yet slips away like evening mist."
     },
     {
       "id": "evening-song-of-the-boats",
@@ -6871,7 +6915,9 @@
       ],
       "seal_clusters": [],
       "origin": "authored",
-      "source": "design"
+      "source": "design",
+      "signature_sect": "lang_dao",
+      "lore": "Lãng Đào Môn's river-gorge manual from Cửu Khúc Xuyên, where nine rapids scour granite smooth. Cultivators drive water and wood qi in overlapping crests that wear down rigid wards until they buckle."
     },
     {
       "id": "nine-bends-art",
@@ -7010,7 +7056,9 @@
       ],
       "seal_clusters": [],
       "origin": "authored",
-      "source": "design"
+      "source": "design",
+      "signature_sect": "lanh_giang",
+      "lore": "Lãnh Giang Phái's solitary angling scripture from Hàn Sương Châu, studied by elders sitting motionless on winter skiffs. Water-qi hangs taut as a silk fishing line, feeling the slightest tremor beneath black ice before striking once."
     },
     {
       "id": "gate-sword-primer",
@@ -7119,7 +7167,9 @@
       ],
       "seal_clusters": [],
       "origin": "authored",
-      "source": "design"
+      "source": "design",
+      "signature_sect": "le_hoa",
+      "lore": "The cloistered convent sword-art of Lê Hoa Am on Ngọc Hồ Sơn, sworn under strict monastic vows. Ice and metal qi scatter like spring pear petals in sudden snow—austere, chaste, and merciless to oath-breakers."
     },
     {
       "id": "sealed-cold-sutra",
@@ -7186,7 +7236,10 @@
       ],
       "seal_clusters": [],
       "origin": "authored",
-      "source": "design"
+      "source": "design",
+      "fallen_sect": "ho_thien",
+      "fallen_ruin": 1394,
+      "lore": "Sealed in copper cylinders beneath basalt that buried Hồ Thiên Phái in Year 425, a fragment was later saved by nuns of Lê Hoa Am. Its circuit locks northern frost in the spine so even volcanic heat cannot melt a cultivator's composure."
     },
     {
       "id": "dew-gathering-breath",
@@ -7304,7 +7357,9 @@
       ],
       "seal_clusters": [],
       "origin": "authored",
-      "source": "design"
+      "source": "design",
+      "signature_sect": "le_tuyen",
+      "lore": "The healer-midwife's lineage canon of Lễ Tuyền Phái beside the sweet springs of Triêu Dương Nguyên. Gentle wood-qi traces every damaged capillary like warm spring water, purging pill toxicity and knitting wounded vitality."
     },
     {
       "id": "sweet-spring-wine-rite",
@@ -7688,7 +7743,10 @@
       ],
       "seal_clusters": [],
       "origin": "authored",
-      "source": "design"
+      "source": "design",
+      "fallen_sect": "kim_coc",
+      "fallen_ruin": 219,
+      "lore": "A gilded-brass manual salvaged from the collapsed cellars of Kim Cốc Viên, where merchant-cultivators once weighed qi like bullion. It treats the meridians as a sealed treasury—storing earth-metal essence in silence and spending it all in one decisive strike."
     },
     {
       "id": "bronze-sounding-canon",
@@ -7937,7 +7995,9 @@
       ],
       "seal_clusters": [],
       "origin": "authored",
-      "source": "design"
+      "source": "design",
+      "signature_sect": "minh_loan",
+      "lore": "Minh Loan Các's bell-founder scripture along Thu Thủy Loan, cast from the same bronze lore as its temple chimes. Clear metal-qi rings cleanly along the collarbone meridians, disrupting hostile chants and steadying allies."
     },
     {
       "id": "hanging-bells-array",
@@ -8139,7 +8199,9 @@
       ],
       "seal_clusters": [],
       "origin": "authored",
-      "source": "design"
+      "source": "design",
+      "signature_sect": "muc_van",
+      "lore": "Mục Vân Trang's open-steppe body scripture, forged by riders who shepherd spirit-beasts across Trường Thiên Nguyên. Without relying on elemental roots, it packs wind-toughened stamina into bone and sinew for days in the saddle."
     },
     {
       "id": "herd-call",
@@ -8361,7 +8423,9 @@
       ],
       "seal_clusters": [],
       "origin": "authored",
-      "source": "design"
+      "source": "design",
+      "signature_sect": "nam_pho",
+      "lore": "Nam Phố Đường's scholarly river-bank scripture from Ngư Ca Xuyên, copied in mulberry ink by generations of archivists. Gentle wood-qi flows like ink soaking Xuan paper, sustaining long formations and measured counter-strikes."
     },
     {
       "id": "painted-beams-dawn-flight",
@@ -8558,7 +8622,9 @@
       ],
       "seal_clusters": [],
       "origin": "authored",
-      "source": "design"
+      "source": "design",
+      "signature_sect": "ngao_tuyet",
+      "lore": "Ngạo Tuyết Phái's unyielding mountain-sword manual from Cửu Khúc Xuyên, honoring winter plum boughs that bloom beneath frost. Rigid metal-qi coils tight under pressure and snaps outward in crisp, defiant thrusts."
     },
     {
       "id": "lone-branch-sword",
@@ -8686,7 +8752,9 @@
       ],
       "seal_clusters": [],
       "origin": "authored",
-      "source": "design"
+      "source": "design",
+      "signature_sect": "nhan_tran",
+      "lore": "Nhạn Trận Môn's battlefield array manual across Trường Thiên Nguyên, modeled on migrating geese shifting V-wings against headwinds. It links spiritual sense cleanly to formation flags so scattered nodes wheel as one disciplined flock."
     },
     {
       "id": "spring-levy-drum",
@@ -8907,7 +8975,9 @@
       ],
       "seal_clusters": [],
       "origin": "authored",
-      "source": "design"
+      "source": "design",
+      "signature_sect": "nhan_van",
+      "lore": "The unhurried Daoist mirror-scripture of Nhàn Vân Quán on Cô Vụ Đảo, where fog drifts between sea-cliff pines. Water-qi stays tranquil as an untouched pond, reflecting an opponent's rhythm without letting agitation ripple inward."
     },
     {
       "id": "living-scroll-art",
@@ -9142,7 +9212,9 @@
       ],
       "seal_clusters": [],
       "origin": "authored",
-      "source": "design"
+      "source": "design",
+      "signature_sect": "phan_vu",
+      "lore": "Phần Vũ Đường's fiery body-tempering manual on Đan Huyệt Châu, practiced above steaming sulphur fissures. It roasts surface impurities out of skin and marrow until the cultivator's bare fists carry the weight of red-hot slag."
     },
     {
       "id": "red-wall-rebirth",
@@ -9214,7 +9286,10 @@
       ],
       "seal_clusters": [],
       "origin": "authored",
-      "source": "design"
+      "source": "design",
+      "fallen_sect": "xich_thanh",
+      "fallen_ruin": 215,
+      "lore": "Elders of Phần Vũ Đường salvaged this cinder-plate treatise from the charred stone vaults of fallen Xích Thành Môn. Disciples drove crimson flame through scorched collaterals until old qi burned to ash and rekindled purer from the marrow."
     },
     {
       "id": "charcoal-pit-breath",
@@ -9362,7 +9437,9 @@
           "passive_art": true
         }
       ],
-      "source": "design"
+      "source": "design",
+      "signature_sect": "phat_y",
+      "lore": "The terse escort-sword scripture of Phất Y Cốc, where a blade is drawn only once the terms are settled. It trims wasted flourishing from every meridian cycle, packing an entire duel's worth of edge into three clean cuts."
     },
     {
       "id": "brushed-sleeve-step",
@@ -9560,7 +9637,9 @@
           "passive_art": true
         }
       ],
-      "source": "design"
+      "source": "design",
+      "signature_sect": "phuong_minh",
+      "lore": "The radiant fire canon of Phượng Minh Cung on Đan Huyệt Châu, tempered over geothermal vents. It cycles bright flame through five meridian gates—tempering rash blaze into disciplined, sovereign fire that refuses to gutter."
     },
     {
       "id": "morning-sun-feather-fan",
@@ -9784,7 +9863,10 @@
       ],
       "seal_clusters": [],
       "origin": "authored",
-      "source": "design"
+      "source": "design",
+      "fallen_sect": "cuu_thieu",
+      "fallen_ruin": 220,
+      "lore": "The apex court-music scripture of Cửu Thiều Cung, scattered after the War of the Nine Shao silenced Vân Môn Thành in Year 340. Nine ascending melodic breaths harmonize fire qi with resonant breath until flames answer like phoenix pipes."
     },
     {
       "id": "hearth-ash-breath",
@@ -9939,7 +10021,9 @@
       ],
       "seal_clusters": [],
       "origin": "authored",
-      "source": "design"
+      "source": "design",
+      "signature_sect": "suong_tung",
+      "lore": "Sương Tùng Các's talismanic ward manual from Lãnh Nguyệt Lâm, inscribed on pressed pine-bark paper soaked in winter dew. Wood-and-water qi binds ink to paper in frost-tight strokes that hold their charge through blizzards."
     },
     {
       "id": "lantern-ward-art",
@@ -10090,7 +10174,9 @@
       ],
       "seal_clusters": [],
       "origin": "authored",
-      "source": "design"
+      "source": "design",
+      "signature_sect": "tam_kiem",
+      "lore": "The austere sword-brotherhood scripture of Tầm Kiếm Đường on Ngọc Hồ Sơn, where disciples spend years listening to whetstones before earning a blade. Pure metal-qi strips away ornament until each stroke asks a single question of the foe's guard."
     },
     {
       "id": "seal-listening-art",
@@ -10271,7 +10357,9 @@
           "passive_art": true
         }
       ],
-      "source": "design"
+      "source": "design",
+      "signature_sect": "thai_chi",
+      "lore": "The hereditary apothecary canon of the Nghiêm clan in Thải Chi Cốc, passed down through herb-gathering baskets and cedar drying lofts. It tempers wood and earth qi to sense hidden roots beneath moss and coax clean potency from every stalk."
     },
     {
       "id": "hundred-herbs-tasting",
@@ -10485,7 +10573,9 @@
       ],
       "seal_clusters": [],
       "origin": "authored",
-      "source": "design"
+      "source": "design",
+      "signature_sect": "thien_bao",
+      "lore": "The appraiser-refiner's canon of Thiên Bảo Trai along Thu Thủy Loan, balancing merchant acumen with crucible discipline. It steadies metal-qi output to a hair's breadth, revealing flaws in both enemy artifacts and raw ores."
     },
     {
       "id": "appraisers-eye",
@@ -10863,7 +10953,9 @@
           "passive_art": true
         }
       ],
-      "source": "design"
+      "source": "design",
+      "signature_sect": "thien_xu",
+      "lore": "The supreme foundational canon of Thiên Xu Tông, passed down beneath Bắc Thần Điện since the Compact was sworn. It anchors metal and earth qi around seven star-points in the chest so every formation and decree pivots on one unmoving axis."
     },
     {
       "id": "boundary-stele-array-canon",
@@ -10998,7 +11090,10 @@
       ],
       "seal_clusters": [],
       "origin": "authored",
-      "source": "design"
+      "source": "design",
+      "fallen_sect": "pha_quan",
+      "fallen_ruin": 218,
+      "lore": "The battlefield spear scripture of Phá Quân Môn, whose iron banners once broke three coalitions before the gate itself shattered. Every breath hammers metallic intent down the spine and into the shaft, refusing to yield a single pace."
     },
     {
       "id": "water-clock-breath",
@@ -11650,7 +11745,9 @@
       ],
       "seal_clusters": [],
       "origin": "authored",
-      "source": "design"
+      "source": "design",
+      "signature_sect": "thinh_vu",
+      "lore": "The shadowed master-sutra of Thính Vũ Lâu, memorized beneath dripping bronze eaves in Kinh Trập Sơn. It attunes water, metal, and wind qi to the rhythm of rain so lethal intent arrives unheard until the drop has already fallen."
     },
     {
       "id": "opening-thunder-canon",
@@ -11715,7 +11812,10 @@
       ],
       "seal_clusters": [],
       "origin": "authored",
-      "source": "design"
+      "source": "design",
+      "fallen_sect": "khai_loi",
+      "fallen_ruin": 221,
+      "lore": "Sealed inside copper-bound chests by Head Hầu Xuân Lôi before his fatal tribulation shattered Khải Lôi Môn. It splits lightning qi along twelve drum-meridians so the cultivator's own heartbeat tolls like spring thunder."
     },
     {
       "id": "black-toad-venom-manual",
@@ -11926,7 +12026,9 @@
           "passive_art": true
         }
       ],
-      "source": "design"
+      "source": "design",
+      "signature_sect": "thoi_tinh",
+      "lore": "Thối Tinh Môn's smith-cultivator scripture, chanted to the hammer-beat of Ngọc Hành Sơn's star-iron forges. It chills white-hot metal qi in sudden pulses, forging meridian walls as dense as meteoric steel."
     },
     {
       "id": "fallen-star-forging-rite",
@@ -12091,7 +12193,9 @@
       ],
       "seal_clusters": [],
       "origin": "authored",
-      "source": "design"
+      "source": "design",
+      "signature_sect": "thu_phan",
+      "lore": "The grim yin-shadow scripture of Thu Phần Các in the misty hollows of Kinh Trập Sơn, copied on burial-paper slips. It draws chill autumn death-qi into the meridians, withering a living foe's vigor with every lingering curse."
     },
     {
       "id": "jade-of-resentment-ward",
@@ -12311,7 +12415,9 @@
       ],
       "seal_clusters": [],
       "origin": "authored",
-      "source": "design"
+      "source": "design",
+      "signature_sect": "thuy_vi",
+      "lore": "Thúy Vi Tông's sovereign wood-cultivation scripture, born in the damp emerald ridges of its ancestral peaks. Each breath draws living vapour from leaf and soil, knitting torn meridians faster than battle can fray them."
     },
     {
       "id": "haze-walk",
@@ -12610,7 +12716,10 @@
           "passive_art": true
         }
       ],
-      "source": "design"
+      "source": "design",
+      "fallen_sect": "khong_son",
+      "fallen_ruin": 213,
+      "lore": "The prized stone-echo scripture of Không Sơn Viện, carved into cliff niches before the academy vanished in silence. It empties the lung meridians until mountain qi rushes in to fill the hollow like rain striking bare slate."
     },
     {
       "id": "thanh-nang-balm-canon",
@@ -12835,7 +12944,9 @@
       ],
       "seal_clusters": [],
       "origin": "authored",
-      "source": "design"
+      "source": "design",
+      "signature_sect": "trac_anh",
+      "lore": "Trạc Anh Đài's uncompromising body-tempering canon from Hàn Sương Châu, teaching that murky water washes feet while clear water washes ribbons. Element-free discipline hardens flesh through cold river immersion until toxins and curses find no purchase."
     },
     {
       "id": "whale-line-harpoon",
@@ -12994,7 +13105,9 @@
       ],
       "seal_clusters": [],
       "origin": "authored",
-      "source": "design"
+      "source": "design",
+      "signature_sect": "tran_sa",
+      "lore": "The frontier garrison sabre manual of Trấn Sa Đường, drilled along the wind-scoured salt walls of Cô Yên Mạc. Heavy earth-metal qi anchors the stance like packed dune stone while wide sabre arcs sweep encroaching dunes aside."
     },
     {
       "id": "sword-washing-temper",
@@ -13094,7 +13207,9 @@
       ],
       "seal_clusters": [],
       "origin": "authored",
-      "source": "design"
+      "source": "design",
+      "signature_sect": "truc_thuc",
+      "lore": "Trúc Thực Viên's garden scripture from Thê Ngô Lĩnh, where green bamboo groves feed phoenix-descended birds. Smooth wood-and-water circulation mimics rain running down hollow culms, sustaining calm vitality through lean seasons."
     },
     {
       "id": "flooded-field-verse",
@@ -13334,7 +13449,9 @@
           "passive_art": true
         }
       ],
-      "source": "design"
+      "source": "design",
+      "signature_sect": "tuan_tung",
+      "lore": "The ranger scripture of Tuần Tùng Đường patrolling the vast timber seas of Thâm Tùng Hải. Element-free breath steadies both longbow draw and quarterstaff parry, letting wardens guard mountain passes alone for seasons."
     },
     {
       "id": "three-nights-on-the-road",
@@ -13581,7 +13698,9 @@
           "unlock_layer": 15
         }
       ],
-      "source": "design"
+      "source": "design",
+      "signature_sect": "tung_dao",
+      "lore": "The heirloom scripture of Tùng Đào Cung, modeled on centuries-old mountain pines bending through coastal gales without snapping. Wood and water qi rise through the meridians in slow, resinous swells that outlast fiercer rivals."
     },
     {
       "id": "pine-rain-canon",
@@ -13872,7 +13991,9 @@
       ],
       "seal_clusters": [],
       "origin": "authored",
-      "source": "design"
+      "source": "design",
+      "signature_sect": "van_hac",
+      "lore": "Vạn Hác Viện's renowned acoustic canon, composed where ten thousand mountain ravines echo every plucked string. It needs no elemental root—instead tuning breath and tendon tension until the body itself rings like dry paulownia wood."
     },
     {
       "id": "the-monks-rest",
@@ -14032,7 +14153,9 @@
       ],
       "seal_clusters": [],
       "origin": "authored",
-      "source": "design"
+      "source": "design",
+      "signature_sect": "van_khoi",
+      "lore": "The tranquil abbey canon of Vân Khởi Quán atop Thanh Loan Lĩnh, taught to Daoists who watch valley mists rise at dawn. Free of elemental bias, it settles breathing into effortless stillness so spiritual qi gathers of its own accord."
     },
     {
       "id": "cloud-mother-seal",
@@ -14141,7 +14264,9 @@
           "passive_art": true
         }
       ],
-      "source": "design"
+      "source": "design",
+      "signature_sect": "vong_trieu",
+      "lore": "Vọng Triều Đường's beacon-warden scripture along the stormy coast of Triêu Dương Nguyên. Element-free seal discipline keeps one steady inner flame lit against sea squalls, anchoring lighthouse wards through darkest tides."
     },
     {
       "id": "tide-reading-gaze",
@@ -14365,7 +14490,9 @@
           "passive_art": true
         }
       ],
-      "source": "design"
+      "source": "design",
+      "signature_sect": "vu_an",
+      "lore": "Vụ Ẩn Môn's fog-cloaking array scripture from Tuyết Hỏa Giác, where sea-mist swallows coastal ridges by noon. Wood-and-water qi braids deceptive veils across the cultivator's trail, turning simple retreats into labyrinths."
     },
     {
       "id": "hidden-gate-array",
@@ -14522,7 +14649,9 @@
           "passive_art": true
         }
       ],
-      "source": "design"
+      "source": "design",
+      "signature_sect": "vu_linh",
+      "lore": "Vũ Linh Đường's rain-bell scripture from the wet timberlands of Tiêu Vũ Lâm, where bronze bells hang in every cedar crown. Wood-qi pulses through the lungs like tolling chimes, carrying clear spirit-resonance through thick mist."
     },
     {
       "id": "molten-bronze-litany",
@@ -14703,7 +14832,9 @@
           "passive_art": true
         }
       ],
-      "source": "design"
+      "source": "design",
+      "signature_sect": "xuyen_lam",
+      "lore": "The road-warden's staff scripture of Xuyên Lâm Môn, born on rain-slick forest trails of Kinh Trập Sơn. Its element-free cadence plants weight through heel and staff-butt so ambushes slide harmlessly past like wind off oiled straw."
     },
     {
       "id": "straw-sandal-step-primer",
@@ -14904,7 +15035,9 @@
       ],
       "seal_clusters": [],
       "origin": "authored",
-      "source": "design"
+      "source": "design",
+      "signature_sect": "yen_quang",
+      "lore": "Yên Quang Các's dusk-alchemy scripture from Ngư Ca Xuyên, practiced when river haze turns violet at sundown. Wood-and-earth qi simmers low and even like banked charcoal, coaxing subtle fragrances out of delicate water-meadow herbs."
     },
     {
       "id": "gathered-haze-canon",

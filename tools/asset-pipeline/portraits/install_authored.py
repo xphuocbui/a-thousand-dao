@@ -72,10 +72,19 @@ def known_cast_keys():
     return keys
 
 
+NON_CAST_BATCHES = ("x-tribulation", "x-beasts")
+NON_CAST_PREFIXES = ("contact_sheet", "qc_")
+
+
 def sources():
     out = {}
     for f in sorted(glob.glob(os.path.join(SRC, "x-*", "*.png"))):
+        batch = os.path.basename(os.path.dirname(f))
+        if batch in NON_CAST_BATCHES:
+            continue
         key = os.path.basename(f)[:-4]
+        if key.startswith(NON_CAST_PREFIXES):
+            continue
         if key in out:
             raise SystemExit("portrait %s is in two batches: %s, %s" % (key, out[key], f))
         out[key] = f

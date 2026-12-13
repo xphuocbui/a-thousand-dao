@@ -241,18 +241,103 @@ static func check_path(
 	return lines
 
 
+static func _active_l10n_provider(loc: Object = null) -> Object:
+	if loc != null and loc.has_method(&"resolve_optional_data"):
+		return loc
+	if not Engine.has_meta(&"_game_query_l10n_provider"):
+		return null
+	var ref_v: Variant = Engine.get_meta(&"_game_query_l10n_provider", null)
+	if ref_v is WeakRef:
+		var inst: Variant = (ref_v as WeakRef).get_ref()
+		if inst != null and inst is Object and (inst as Object).has_method(&"resolve_optional_data"):
+			return inst as Object
+	return null
+
+
+static func _find_legacy_tile_secret(wh: Dictionary, slot: String) -> Dictionary:
+	var raw_leg: Variant = wh.get("legacy_tile_secrets", null)
+	if raw_leg is Array:
+		for raw_r in raw_leg as Array:
+			if raw_r is Dictionary and str((raw_r as Dictionary).get("slot", "")) == slot:
+				return raw_r as Dictionary
+	elif raw_leg is Dictionary:
+		var leg_d: Dictionary = raw_leg as Dictionary
+		if leg_d.has(slot) and leg_d[slot] is Dictionary:
+			return leg_d[slot] as Dictionary
+	return {}
+
+
+## Resolves authored metadata (`name`, `name_han`, `lore`, `kind`, `family`) for hidden slot or
+## tile secret [param slot] from `l10n/{en,vi}/world_history.json` (`hidden_slot.<slot>` /
+## `tile_secret.<slot>`), falling back to base `world_history.json` (`hidden_slots`, `tile_secrets`,
+## `legacy_tile_secrets`) and [param roll].
+static func secret_info(gd: GameData, slot: String, roll: Dictionary = {}, loc: Object = null) -> Dictionary:
+	var base: Dictionary = {}
+	var family: String = str(roll.get("family", ""))
+	if gd != null and gd.registry != null and gd.registry.has_file("world_history"):
+		var wh: Dictionary = gd.file("world_history")
+		for raw_s in Array(wh.get("hidden_slots", [])):
+			if raw_s is Dictionary and str((raw_s as Dictionary).get("slot", "")) == slot:
+				base = raw_s as Dictionary
+				family = "slot"
+				break
+		if base.is_empty():
+			for raw_ts in Array(wh.get("tile_secrets", [])):
+				if raw_ts is Dictionary and str((raw_ts as Dictionary).get("slot", "")) == slot:
+					base = raw_ts as Dictionary
+					family = "tile_secret"
+					break
+		if base.is_empty():
+			base = _find_legacy_tile_secret(wh, slot)
+			if not base.is_empty():
+				family = "tile_secret"
+	if family == "":
+		family = "slot" if roll.has("place_id") else "tile_secret"
+	var rec_prefix: String = "hidden_slot." if family == "slot" else "tile_secret."
+	var rec_key: String = rec_prefix + slot if slot != "" else ""
+	var provider: Object = _active_l10n_provider(loc)
+	var nm: String = ""
+	var lore: String = ""
+	if provider != null and rec_key != "":
+		nm = str(provider.call(&"resolve_optional_data", "world_history", rec_key, "name")).strip_edges()
+		lore = str(provider.call(&"resolve_optional_data", "world_history", rec_key, "lore")).strip_edges()
+	if nm == "":
+		nm = str(base.get("name", roll.get("name", ""))).strip_edges()
+	if lore == "":
+		lore = str(base.get("lore", roll.get("lore", ""))).strip_edges()
+	return {
+		"slot": slot,
+		"family": family,
+		"kind": str(base.get("kind", roll.get("kind", ""))).strip_edges(),
+		"name": nm,
+		"name_han": str(base.get("name_han", roll.get("name_han", ""))).strip_edges(),
+		"lore": lore,
+	}
+
+
 ## Records a find (rule 17, 30): the slot joins the finder's knowledge, a hidden place joins their map and the World
 ## Database's log, a found blessed land's layer 3 turns on for everyone there, and a secret pays what it holds.
 static func discover(
 	gd: GameData, db: WorldDB, k: MapKnowledge, c: Character, slot: String, year: int, season: int, how: String
 ) -> Array:
 	var roll: Dictionary = ledger(db).get(slot, {})
-	k.found[slot] = {"year": year, "how": how}
+	var info: Dictionary = secret_info(gd, slot, roll)
+	var sec_name: String = str(info.get("name", "")).strip_edges()
+	var sec_lore: String = str(info.get("lore", "")).strip_edges()
+	var found_rec: Dictionary = {"year": year, "how": how, "slot": slot, "family": str(info.get("family", ""))}
+	if sec_name != "":
+		found_rec["name"] = sec_name
+	k.found[slot] = found_rec
 	var lines: Array = []
 	if roll.has("place_id"):
 		var place: Dictionary = db.get_record("places", str(roll.place_id))
 		k.places[str(place.id)] = true
 		place["found_by"] = Array(place.get("found_by", [])) + [c.id]
+		if str(place.get("slot", "")) == "":
+			place["slot"] = slot
+		if str(place.get("hidden_slot_id", "")) == "":
+			place["hidden_slot_id"] = slot
+		var disp_place: String = sec_name if sec_name != "" else str(place.get("name", slot))
 		if str(place.get("kind", "")) == "blessed_land":
 			for p in db.all("places"):
 				var activated: bool = false
@@ -267,43 +352,63 @@ static func discover(
 			year,
 			season,
 			"discovery",
-			"%s tìm thấy %s." % [c.name, place.name],
+			"%s tìm thấy %s." % [c.name, disp_place],
 			[c.id],
 			[str(place.id)],
 			[],
 			{
 				"slot": slot,
+				"hidden_slot_id": slot,
+				"secret_name": sec_name,
+				"secret_lore": sec_lore,
 				"how": how,
 				"text_key": "history.discovery_place",
-				"text_params": {"actor": c.name, "place": str(place.name)},
+				"text_params": {"actor": c.name, "place": disp_place},
 			}
 		)
 		lines.append(
-			"  !!! You find %s (%s). It is on your map now." % [place.name, _kind_words(str(roll.get("kind", "")))]
+			"  !!! You find %s (%s). It is on your map now." % [disp_place, _kind_words(str(roll.get("kind", "")))]
 		)
+		if sec_lore != "":
+			lines.append("  %s" % sec_lore)
 	else:
+		var ev_text: String = "%s tìm thấy %s." % [c.name, sec_name] if sec_name != "" else "%s tìm thấy một bí mật nhỏ." % c.name
+		var ev_tkey: String = "history.secret_found_named" if sec_name != "" else "history.secret_found"
+		var ev_tparams: Dictionary = (
+			{"actor": c.name, "secret": sec_name} if sec_name != "" else {"actor": c.name}
+		)
 		db.log_event(
 			year,
 			season,
 			"secret_found",
-			"%s tìm thấy một bí mật nhỏ." % c.name,
+			ev_text,
 			[c.id],
 			[],
 			[],
 			{
 				"slot": slot,
-				"kind": str(roll.get("kind", "")),
+				"kind": str(roll.get("kind", info.get("kind", ""))),
 				"tile": roll.get("tile", []),
-				"text_key": "history.secret_found",
-				"text_params": {"actor": c.name},
+				"secret_name": sec_name,
+				"secret_lore": sec_lore,
+				"text_key": ev_tkey,
+				"text_params": ev_tparams,
 			}
 		)
-		lines.append(
-			(
-				"  !!! You find a %s here (tile %s). It is yours to know."
-				% [str(roll.get("kind", "secret")), str(roll.get("tile", []))]
+		if sec_name != "":
+			lines.append(
+				"  !!! You find %s (%s, tile %s). It is yours to know."
+				% [sec_name, str(roll.get("kind", info.get("kind", "secret"))), str(roll.get("tile", []))]
 			)
-		)
+		else:
+			lines.append(
+				(
+					"  !!! You find a %s here (tile %s). It is yours to know."
+					% [str(roll.get("kind", "secret")), str(roll.get("tile", []))]
+				)
+			)
+		if sec_lore != "":
+			lines.append("  %s" % sec_lore)
 		var pay: Dictionary = _cfg(gd).get("secret_pay", {}).get(str(roll.get("kind", "")), {})
 		if pay.has("linh_thach_frac"):
 			var lt: int = int(

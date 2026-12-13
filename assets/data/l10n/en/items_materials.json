@@ -4,79 +4,129 @@
   "domain": "items_materials",
   "records": {
     "linh_thach_khoang": {
-      "name": "Spirit Stone Ore"
+      "name": "Spirit Stone Ore",
+      "desc": "Unrefined crystal-veined rock hauled from hillside galleries across Ngọc Hành Sơn and Trường Thiên Nguyên; assay clerks at Thiên Bảo Trai grade every cartload by the faint blue glow along fresh fractures.",
+      "lore": "Unrefined crystal-veined rock hauled from hillside galleries across Ngọc Hành Sơn and Trường Thiên Nguyên; assay clerks at Thiên Bảo Trai grade every cartload by the faint blue glow along fresh fractures."
     },
     "tinh_thiet": {
-      "name": "Refined Iron"
+      "name": "Refined Iron",
+      "desc": "Dense, clean-ringing Metal iron smelted in charcoal bloomeries by Chân Kim Các and Thối Tinh Môn apprentices; it folds cleanly under hammer-blows into reliable Qi Refining blades and fittings.",
+      "lore": "Dense, clean-ringing Metal iron smelted in charcoal bloomeries by Chân Kim Các and Thối Tinh Môn apprentices; it folds cleanly under hammer-blows into reliable Qi Refining blades and fittings."
     },
     "yeu_dan": {
-      "name": "Demon Core"
+      "name": "Demon Core",
+      "desc": "A warm, thumb-sized beast core cut from fierce forest quarry across Kinh Trập Sơn and Thâm Tùng Hải; refiners dissolve it into formation ink while beast-tamers hoard it to feed blood-hungry swarms.",
+      "lore": "A warm, thumb-sized beast core cut from fierce forest quarry across Kinh Trập Sơn and Thâm Tùng Hải; refiners dissolve it into formation ink while beast-tamers hoard it to feed blood-hungry swarms."
     },
     "han_ngoc": {
-      "name": "Frost Jade"
+      "name": "Frost Jade",
+      "desc": "Pale Water-natured jade quarried beneath winter waterfalls in Hàn Sương Châu and Ngọc Hồ Sơn; cool even beside a roaring furnace, Băng Tâm Các crafts use it to steady frost-conducting talismans.",
+      "lore": "Pale Water-natured jade quarried beneath winter waterfalls in Hàn Sương Châu and Ngọc Hồ Sơn; cool even beside a roaring furnace, Băng Tâm Các crafts use it to steady frost-conducting talismans."
     },
     "xich_dong": {
-      "name": "Crimson Copper"
+      "name": "Crimson Copper",
+      "desc": "Fire-conducting red copper mined along geothermal ridges of Tuyết Hỏa Giác and Đan Huyệt Châu; Hồng Lô Cốc smiths hammer it into cauldron linings that hold an even blaze without warping.",
+      "lore": "Fire-conducting red copper mined along geothermal ridges of Tuyết Hỏa Giác and Đan Huyệt Châu; Hồng Lô Cốc smiths hammer it into cauldron linings that hold an even blaze without warping."
     },
     "linh_moc_tam": {
-      "name": "Spirit Wood Heart"
+      "name": "Spirit Wood Heart",
+      "desc": "Aromatic Wood-natured heartwood cut from wind-felled spirit cedars in Thâm Tùng Hải and Thanh Loan Lĩnh; Hộ Lâm Đường timber-wardens season it three winters before carving staves or talisman slips.",
+      "lore": "Aromatic Wood-natured heartwood cut from wind-felled spirit cedars in Thâm Tùng Hải and Thanh Loan Lĩnh; Hộ Lâm Đường timber-wardens season it three winters before carving staves or talisman slips."
     },
     "huyen_hoang_thach": {
-      "name": "Profound Yellow Stone"
+      "name": "Profound Yellow Stone",
+      "desc": "Heavy dark-yellow Earth stone quarried from deep strata of Trường Thiên Nguyên and Cửu Khúc Xuyên; Thiên Xu formation-masters chisel it into boundary steles that pin spirit arrays against tremors.",
+      "lore": "Heavy dark-yellow Earth stone quarried from deep strata of Trường Thiên Nguyên and Cửu Khúc Xuyên; Thiên Xu formation-masters chisel it into boundary steles that pin spirit arrays against tremors."
     },
     "loi_kich_moc": {
-      "name": "Lightning-Struck Wood"
+      "name": "Lightning-Struck Wood",
+      "desc": "Charred peach- and cedar-heartwood split by heavenly lightning atop Kinh Trập Sơn and the storm ridges near Khải Lôi Môn's ruins; its scorched grain snaps with residual thunder-qi feared by yin ghosts.",
+      "lore": "Charred peach- and cedar-heartwood split by heavenly lightning atop Kinh Trập Sơn and the storm ridges near Khải Lôi Môn's ruins; its scorched grain snaps with residual thunder-qi feared by yin ghosts."
     },
     "tu_kim_sa": {
-      "name": "Purple Gold Sand"
+      "name": "Purple Gold Sand",
+      "desc": "Heavy violet-gold Metal silt panned from dry salt pans and desert washes across Cô Yên Mạc; Trấn Sa Đường caravans trade it south to refiners who sprinkle it into steel to sharpen flying-sword edges.",
+      "lore": "Heavy violet-gold Metal silt panned from dry salt pans and desert washes across Cô Yên Mạc; Trấn Sa Đường caravans trade it south to refiners who sprinkle it into steel to sharpen flying-sword edges."
     },
     "yeu_cot": {
-      "name": "Demon Bone"
+      "name": "Demon Bone",
+      "desc": "Ivory-hard demon-beast bones stripped by hunters along Dao Quang Lĩnh and Thâm Tùng Hải; ground into talisman powder or hollowed into bone whistles, they carry a lingering predatory edge.",
+      "lore": "Ivory-hard demon-beast bones stripped by hunters along Dao Quang Lĩnh and Thâm Tùng Hải; ground into talisman powder or hollowed into bone whistles, they carry a lingering predatory edge."
     },
     "yeu_thu_bi": {
-      "name": "Demon Beast Hide"
+      "name": "Demon Beast Hide",
+      "desc": "Tough, qi-supple beast hide cured in oak-bark vats across Mục Vân Trang and Xuyên Lâm Môn; cut into soft armour linings or stretched onto formation drums that shrug off glancing sword cuts.",
+      "lore": "Tough, qi-supple beast hide cured in oak-bark vats across Mục Vân Trang and Xuyên Lâm Môn; cut into soft armour linings or stretched onto formation drums that shrug off glancing sword cuts."
     },
     "linh_tuyen_thuy": {
-      "name": "Spirit Spring Water"
+      "name": "Spirit Spring Water",
+      "desc": "Silky spirit-spring water bottled at dawn from mineral geysers in Lễ Tuyền Phái and Cửu Khúc Xuyên; alchemists swear a single ladle steadies volatile herbs and cools over-heated cauldrons.",
+      "lore": "Silky spirit-spring water bottled at dawn from mineral geysers in Lễ Tuyền Phái and Cửu Khúc Xuyên; alchemists swear a single ladle steadies volatile herbs and cools over-heated cauldrons."
     },
     "dia_hoa_tinh": {
-      "name": "Earth-Fire Crystal"
+      "name": "Earth-Fire Crystal",
+      "desc": "Glowing red nodules scraped from volcanic chimneys in Tuyết Hỏa Giác and Đan Huyệt Châu using long iron tongs; Phượng Minh and Hồng Lô smiths burn them to push crucibles past ordinary charcoal heat.",
+      "lore": "Glowing red nodules scraped from volcanic chimneys in Tuyết Hỏa Giác and Đan Huyệt Châu using long iron tongs; Phượng Minh and Hồng Lô smiths burn them to push crucibles past ordinary charcoal heat."
     },
     "huyen_thiet": {
-      "name": "Profound Iron"
+      "name": "Profound Iron",
+      "desc": "Midnight-dark Metal ore drawn from deep shaft-mines under Ngọc Hành Sơn; requiring three days of bellows-work at Chân Kim Các just to soften, it yields blades that bite clean through lesser shields.",
+      "lore": "Midnight-dark Metal ore drawn from deep shaft-mines under Ngọc Hành Sơn; requiring three days of bellows-work at Chân Kim Các just to soften, it yields blades that bite clean through lesser shields."
     },
     "han_thiet": {
-      "name": "Frost Iron"
+      "name": "Frost Iron",
+      "desc": "Frost-veined spirit iron forged where icy streams meet iron lodes in Lãnh Nguyệt Lâm and Hàn Sương Châu; prized by Core Formation swordsmiths for blades that chill a foe's blood on contact.",
+      "lore": "Frost-veined spirit iron forged where icy streams meet iron lodes in Lãnh Nguyệt Lâm and Hàn Sương Châu; prized by Core Formation swordsmiths for blades that chill a foe's blood on contact."
     },
     "huyen_bang_thach": {
-      "name": "Profound Ice Stone"
+      "name": "Profound Ice Stone",
+      "desc": "Translucent blue-black glacial ore chipped from sea-ice caves of Hàn Sương Châu and Cô Vụ Đảo; never melting even in midsummer markets, it cools high-tier defensive formations and Frost-Silk hives.",
+      "lore": "Translucent blue-black glacial ore chipped from sea-ice caves of Hàn Sương Châu and Cô Vụ Đảo; never melting even in midsummer markets, it cools high-tier defensive formations and Frost-Silk hives."
     },
     "yeu_vuong_cot": {
-      "name": "Demon King Bone"
+      "name": "Demon King Bone",
+      "desc": "Dense, rune-mottled bone claimed from apex beast lords of Thâm Tùng Hải and Kinh Trập Sơn; heavier than bronze and humming with residual pressure, it serves as the spine of masterwork spears and staves.",
+      "lore": "Dense, rune-mottled bone claimed from apex beast lords of Thâm Tùng Hải and Kinh Trập Sơn; heavier than bronze and humming with residual pressure, it serves as the spine of masterwork spears and staves."
     },
     "thien_hoa_tinh": {
-      "name": "Heaven-Fire Crystal"
+      "name": "Heaven-Fire Crystal",
+      "desc": "Crystallized white-gold flame essence condensed in the deepest lava vaults of Đan Huyệt Châu and Tuyết Hỏa Giác; refiners handle it only with cold-jade pincers lest its radiant heat ignite the workbench.",
+      "lore": "Crystallized white-gold flame essence condensed in the deepest lava vaults of Đan Huyệt Châu and Tuyết Hỏa Giác; refiners handle it only with cold-jade pincers lest its radiant heat ignite the workbench."
     },
     "thien_thuy_ngoc": {
-      "name": "Heaven-Water Jade"
+      "name": "Heaven-Water Jade",
+      "desc": "Flawless celestial-blue Water jade formed where ancient spirit springs pool under Thu Thủy Loan and Ngọc Hồ Sơn; its clear heart channels spiritual power without friction for upper-tier treasures.",
+      "lore": "Flawless celestial-blue Water jade formed where ancient spirit springs pool under Thu Thủy Loan and Ngọc Hồ Sơn; its clear heart channels spiritual power without friction for upper-tier treasures."
     },
     "cuu_u_hoang_thach": {
-      "name": "Nine-Nether Yellow Stone"
+      "name": "Nine-Nether Yellow Stone",
+      "desc": "Abyssal yellow-earth stone excavated from sunken fissures of Cửu Khúc Xuyên and Ngọc Hành Sơn; a fist-sized block anchors an entire cave-abode array or weights a Nascent Soul seal.",
+      "lore": "Abyssal yellow-earth stone excavated from sunken fissures of Cửu Khúc Xuyên and Ngọc Hành Sơn; a fist-sized block anchors an entire cave-abode array or weights a Nascent Soul seal."
     },
     "hoa_hinh_yeu_dan": {
-      "name": "Transformed Demon Core"
+      "name": "Transformed Demon Core",
+      "desc": "A swirling, iridescent core taken from a shape-transforming demon beast; pulsing with near-human spiritual sense, grand auction houses across Thu Thủy Loan reserve velvet cases for its rare arrival.",
+      "lore": "A swirling, iridescent core taken from a shape-transforming demon beast; pulsing with near-human spiritual sense, grand auction houses across Thu Thủy Loan reserve velvet cases for its rare arrival."
     },
     "yeu_dan_kim": {
-      "name": "Golden Demon Core"
+      "name": "Golden Demon Core",
+      "desc": "Burnished golden demon-beast core condensed by Core Formation apex predators across Thâm Tùng Hải; beast-masters and insect-keepers alike prize it as the purest catalyst for bloodline advancement and molts.",
+      "lore": "Burnished golden demon-beast core condensed by Core Formation apex predators across Thâm Tùng Hải; beast-masters and insect-keepers alike prize it as the purest catalyst for bloodline advancement and molts."
     },
     "yeu_hon_tinh": {
-      "name": "Demon Soul Crystal"
+      "name": "Demon Soul Crystal",
+      "desc": "Violet-mist soul crystal coalesced inside ancient beast lairs of Tiêu Vũ Lâm and Cô Vụ Đảo; whispering faintly when held near the ear, refiners inlay it into spirit-sensing mirrors and Shadow-Veil nests.",
+      "lore": "Violet-mist soul crystal coalesced inside ancient beast lairs of Tiêu Vũ Lâm and Cô Vụ Đảo; whispering faintly when held near the ear, refiners inlay it into spirit-sensing mirrors and Shadow-Veil nests."
     },
     "huyen_bang_tinh": {
-      "name": "Profound Ice Crystal"
+      "name": "Profound Ice Crystal",
+      "desc": "Deep-blue glacial heart-crystal condensed over centuries at the bottom of Ngọc Hồ Sơn's frozen springs; a single sliver chills a whole courtyard and elevates ice-element treasures to apex grade.",
+      "lore": "Deep-blue glacial heart-crystal condensed over centuries at the bottom of Ngọc Hồ Sơn's frozen springs; a single sliver chills a whole courtyard and elevates ice-element treasures to apex grade."
     },
     "hau_tho_tinh": {
-      "name": "Thick-Earth Crystal"
+      "name": "Thick-Earth Crystal",
+      "desc": "Warm amber-gold primeval earth crystal drawn from the oldest yellow-stone veins beneath Thiên Tuyền Nguyên; Thiên Xu and Lạc Hà elders treasure it for crafting unyielding mountain-seals and fortress wards.",
+      "lore": "Warm amber-gold primeval earth crystal drawn from the oldest yellow-stone veins beneath Thiên Tuyền Nguyên; Thiên Xu and Lạc Hà elders treasure it for crafting unyielding mountain-seals and fortress wards."
     }
   }
 }

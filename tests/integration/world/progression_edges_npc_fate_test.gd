@@ -440,7 +440,7 @@ func test_ac3_continent_worldgen_93_rich_family_and_innate_only_npc_edge_score()
 	var db: WorldDB = builder.generate(rng(101), "101")
 	assert_true(builder.errors.is_empty(), "continent worldgen succeeds: %s" % str(builder.errors))
 
-	# Verify all 93 living cast with upbringing in ["clan_heir", "mortal_noble"] get background == "rich_family" (+0.30)
+	# Verify all 106 living cast with upbringing in ["clan_heir", "mortal_noble"] (93 original + 13 Phase A4 ghost-clan cast) get background == "rich_family" (+0.30)
 	var rich_upbringings: Array = ["clan_heir", "mortal_noble"]
 	var matched_rich: int = 0
 	var non_rich_checked: int = 0
@@ -456,7 +456,7 @@ func test_ac3_continent_worldgen_93_rich_family_and_innate_only_npc_edge_score()
 			assert_true(has_rich_line, "cast %s receives +0.30 Rich family in npc_edge_score" % str(rec.get("cast_key", "")))
 		elif up != "":
 			non_rich_checked += 1
-	assert_eq(matched_rich, 93, "all 93 living cast with clan_heir/mortal_noble upbringing receive rich_family")
+	assert_eq(matched_rich, 106, "all 106 living cast with clan_heir/mortal_noble upbringing receive rich_family")
 	assert_true(non_rich_checked > 0, "checked non-rich cast upbringings")
 
 	# Verify opening Đạo Đồ purity roads leaves npc_edge_score strictly unchanged (reads innate linh_can.elements only)

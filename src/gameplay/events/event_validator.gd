@@ -85,7 +85,9 @@ func normalize(
 	var has_env: bool = not env.is_empty()
 	# Only a stamp set in-process by EventTemplateSource.fill_template is authoritative; LLM output may not carry one.
 	var trust_stamp: bool = not source.begins_with("llm")
-	for rc in raw_choices as Array:
+	var raw_choices_arr: Array = raw_choices as Array
+	for oi in raw_choices_arr.size():
+		var rc: Variant = raw_choices_arr[oi]
 		if typeof(rc) != TYPE_DICTIONARY:
 			warnings.append("dropped a non-object choice")
 			continue
@@ -123,7 +125,7 @@ func normalize(
 				# Fail closed: non-vwl (or npc_mode) conditional choices cannot leak open without env or stamp.
 				continue
 		filtered_raw.append(rcd)
-		filtered_meta.append({"locked": is_locked, "special": is_special})
+		filtered_meta.append({"locked": is_locked, "special": is_special, "orig_idx": int(rcd.get("orig_idx", oi))})
 	if filtered_raw.size() < min_choices:
 		return {"ok": false, "error": "too few valid choices", "warnings": warnings}
 	var max_choices: int = int(cfg.max_choices)
@@ -160,6 +162,7 @@ func normalize(
 			if not has_cost:
 				free_exists = true
 		var ch_out := {
+			"orig_idx": int(fmeta.get("orig_idx", fi)),
 			"label": _text(rcd.get("label", "?"), max_title),
 			"tags": _choice_tags(rcd.get("tags")),
 			"trait_badge": str(rcd.get("trait_badge", "")),
@@ -195,6 +198,7 @@ func normalize(
 			choices
 			. append(
 				{
+					"orig_idx": -1,
 					"label": str(exit.label),
 					"tags": ["cautious"],
 					"trait_badge": "",
@@ -230,6 +234,7 @@ func normalize(
 		"sect_id": sect_id,
 		"source": source,
 		"template_id": str(rd.get("template_id", rd.get("id", ""))),
+		"source_domain": str(rd.get("source_domain", "")),
 		"kind": str(rd.get("kind", "hook" if hook_s != "" else "pulse")),
 		"hook": hook_s,
 		"story_id": str(rd.get("story_id", "")),
@@ -253,6 +258,22 @@ func normalize(
 		"newsworthy": bool(rd.get("newsworthy", false)),
 		"choices": choices,
 	}
+	var subs_v: Variant = rd.get("subs", null)
+	if subs_v is Dictionary and not (subs_v as Dictionary).is_empty():
+		var subs_copy: Dictionary = (subs_v as Dictionary).duplicate(true)
+		if npc_id != "" and str(subs_copy.get("npc", "")).strip_edges() == "" and _db != null:
+			var nrec: Dictionary = _db.get_record("people", npc_id)
+			if not nrec.is_empty():
+				var nnm: String = str(nrec.get("name", ""))
+				if nnm != "":
+					subs_copy["npc"] = nnm
+					if str(subs_copy.get("other", "")).strip_edges() == "":
+						subs_copy["other"] = nnm
+		event["subs"] = subs_copy
+	if rd.has("text_variant_idx") and int(rd.get("text_variant_idx", -1)) >= 0:
+		event["text_variant_idx"] = int(rd.get("text_variant_idx", -1))
+	if rd.has("title_variant_idx") and int(rd.get("title_variant_idx", -1)) >= 0:
+		event["title_variant_idx"] = int(rd.get("title_variant_idx", -1))
 	return {"ok": true, "event": event, "warnings": warnings, "error": ""}
 
 
@@ -670,7 +691,11 @@ func _effects(
 				if fxd.has("other_sect"):
 					e["other_sect"] = str(fxd.other_sect)
 			"market_shock":
-				e["good_kind"] = str(fxd.get("good_kind", fxd.get("class_id", "herb")))
+				var gk: String = str(fxd.get("good_kind", fxd.get("class_id", "herb"))).strip_edges()
+				if not _is_valid_market_shock_kind(gk):
+					warnings.append("%s: market_shock invalid good_kind '%s'; dropped" % [label, gk])
+					continue
+				e["good_kind"] = gk
 				e["delta"] = clampf(float(fxd.get("delta", 0.2)), -0.5, 0.5)
 				e["duration_seasons"] = clampi(int(fxd.get("duration_seasons", 2)), 1, 8)
 				if fxd.has("sect"):
@@ -1465,3 +1490,24 @@ static func _trait_names(gd: GameData, trait_id: String) -> Dictionary:
 					var en_n: String = str(ed.get("name", vi_n)).strip_edges()
 					return {"vi": vi_n if vi_n != "" else trait_id, "en": en_n if en_n != "" else trait_id}
 	return {"vi": trait_id, "en": trait_id}
+
+
+func _is_valid_market_shock_kind(gk: String) -> bool:
+	if gk == "":
+		return false
+	if gk in ["herb", "ore", "beast", "special"] or gk in CraftEconomy.KINDS:
+		return true
+	if _gd != null:
+		var cids: Array = WorldEconomy.class_ids(_gd)
+		if cids.has(gk):
+			return true
+		for cid in cids:
+			if WorldEconomy.kind_of_class(str(cid)) == gk:
+				return true
+		var crafted_specs: Dictionary = CraftEconomy.specs(_gd)
+		if crafted_specs.has(gk):
+			return true
+		for cid in crafted_specs:
+			if CraftEconomy.kind_of_class(str(cid)) == gk:
+				return true
+	return false

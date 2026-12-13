@@ -719,12 +719,67 @@ def targets(n, weights):
     return t
 
 
+def _source_input_paths(depth_keys):
+    """Collects the design/ source files read by Export so the overwrite guard can compare mtimes."""
+    paths = []
+    for name in (
+        "sect_start_proposal.json",
+        "cast_proposal.json",
+        "leader_traits_proposal.json",
+        "chronicle_proposal.json",
+        "annals_proposal.json",
+        "records_proposal.json",
+        "legendary_items_proposal.json",
+        "territory_history_proposal.json",
+        "cast_builds.json",
+    ):
+        p = os.path.join(WORLD, name)
+        if os.path.exists(p):
+            paths.append(p)
+    for name in ("sect_start_v2.json", "cast_v2.json", "annals_v2.json"):
+        p = os.path.join(WORLD, "provinces-v2", name)
+        if os.path.exists(p):
+            paths.append(p)
+    for name in ("history.json", "sacred.json", "minor_sects.json", "land_qi.json", "seat_moves.json"):
+        p = os.path.join(MAP, name)
+        if os.path.exists(p):
+            paths.append(p)
+    if depth_keys:
+        paths.extend(p for p in depth_export.version_files() if os.path.exists(p))
+    return paths
+
+
+def check_target_not_newer(out_path, input_paths):
+    """Refuses to overwrite out_path when it is newer than all source design inputs (live Phase A-D edits guard)."""
+    if not os.path.exists(out_path) or not input_paths:
+        return True, ""
+    target_mtime = os.path.getmtime(out_path)
+    newest_src = max(input_paths, key=os.path.getmtime)
+    newest_mtime = os.path.getmtime(newest_src)
+    if target_mtime > newest_mtime:
+        msg = (
+            "REFUSED: target '%s' is newer than source design inputs (newest input: '%s'). "
+            "Live Phase A-D hand edits exist in the target file and re-exporting would overwrite them. "
+            "Pass --force to overwrite intentionally (or --check to validate without writing)."
+            % (out_path, newest_src)
+        )
+        return False, msg
+    return True, ""
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--check", action="store_true")
+    ap.add_argument("--force", action="store_true", help="overwrite target JSON even when it is newer than source design inputs")
     ap.add_argument("--sect", default="", help="world-depth owners to export (comma list, or all); ADR-0009")
     a = ap.parse_args()
-    ex = Export(depth_export.owners(a.sect) if a.sect else None)
+    depth_keys = depth_export.owners(a.sect) if a.sect else None
+    if not a.check and not a.force:
+        ok, warn_msg = check_target_not_newer(OUT, _source_input_paths(depth_keys))
+        if not ok:
+            print(warn_msg, file=sys.stderr)
+            return 1
+    ex = Export(depth_keys)
     out = ex.build()
     for w in ex.warnings:
         print("observation:", w)

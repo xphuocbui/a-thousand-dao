@@ -1073,7 +1073,7 @@
       "canonical_dao": "cam",
       "dao_facet": "Hàn Cầm (Frost-Bridge Zither)",
       "bio_vi": "Tán tu ẩn thế ôm cổ cầm bảy dây lang thang qua bờ sông tuyết Hàn Sương Châu, tiếng đàn không cầu danh lợi mà chỉ tìm một tri âm hiểu nổi quãng lặng giữa dây tơ.",
-      "bio_en": "A secluded wandering zitherist drifting along the snowy riverbanks of Hàn Sương Châu with a seven-stringed ancient guqin, seeking not fame but one kindred ear who understands the silence between notes.",
+      "bio_en": "A secluded wandering zitherist drifting along the snowy riverbanks of Hàn Sương Châu with a seven-stringed zither (cổ cầm), seeking not fame but one kindred ear who understands the silence between notes.",
       "trigger": {
         "year_min": 1273,
         "year_max": 1279,
@@ -1241,7 +1241,7 @@
       "protected_romance_flags": [
         "cl_player_claimed_trieu_xich_ha",
         "ov_seed2_trieu_xich_ha_daolu",
-        "story_seed2_trieu_xich_ha"
+        "ov_dl_trieu_xich_ha_eternal"
       ],
       "stages": [
         {
@@ -1370,8 +1370,8 @@
               "set_world_flags": [
                 "cl_court_01_parted"
               ],
-              "headline_vi": "Lời Thề Bến Hoàng Hôn",
-              "headline_en": "Vow at the Sunset Shoal",
+              "headline_vi": "Chia Ly Nơi Bãi Tà Dương",
+              "headline_en": "Parted at the Sunset Shoal",
               "text_vi": "Khói lửa giữa hai tông không dứt khiến Triệu Xích Hà và Phàn Kinh Đào đành gác lại tình riêng bên bến Cửu Khúc; một nhát kiếm rạch ranh cát, từ nay gặp lại chỉ còn phân thắng bại.",
               "text_en": "Unbroken sect warfare forces Triệu Xích Hà and Phàn Kinh Đào to sever private vows on the Nine-Bends sandbar—one clean blade-line drawn in wet sand, henceforth only rivals.",
               "outcome": "parted",
@@ -1431,7 +1431,7 @@
       "protected_romance_flags": [
         "cl_player_claimed_bach_ngung_lo",
         "ov_seed2_bach_ngung_lo_daolu",
-        "story_seed2_bach_ngung_lo"
+        "ov_dl_bach_ngung_lo_eternal"
       ],
       "stages": [
         {
@@ -1558,8 +1558,8 @@
               "set_world_flags": [
                 "cl_court_02_parted"
               ],
-              "headline_vi": "Tuyết Tan Nơi Đá Tảng",
-              "headline_en": "Thaw Upon the Granite Bench",
+              "headline_vi": "Băng Lạnh Trên Ghế Đá Hoa Cương",
+              "headline_en": "Frost Unbroken Upon the Granite Bench",
               "text_vi": "Môn quy thời chiến không cho phép đệ tử Băng Tâm gắn bó cùng tán tu ngoài cõi; Bạch Ngưng Lộ trả lại miếng đá khắc tên, còn Đinh Phá Sơn lặng lẽ xuống núi chẳng ngoái đầu.",
               "text_en": "Wartime sect discipline forbids a Băng Tâm disciple from binding her fate to an unaligned wanderer; Bạch Ngưng Lộ returns his carved stone token as Đinh Phá Sơn walks down the pass alone.",
               "outcome": "parted",
@@ -1610,8 +1610,8 @@
     {
       "id": "court_03_glacier_cairn",
       "pairing_type": "cross_sect",
-      "title_vi": "Đá Mài Nơi Đèo Hồi Lộ",
-      "title_en": "Whetstones at Hồi Lộ Pass",
+      "title_vi": "Đá Mài Ngoài Cổng Am",
+      "title_en": "Whetstones Beyond the Cloister Gate",
       "actor_a": "van_thanh_le",
       "actor_b": "mac_tam_phong",
       "sect_a": "le_hoa",
@@ -1622,8 +1622,8 @@
       "stages": [
         {
           "stage": 1,
-          "name_vi": "Bọc Thuốc Đêm Đông Chí",
-          "name_en": "Winter Solstice Poultice by the Cairn",
+          "name_vi": "Tiếng Chuông Am Và Đá Mốc Hồi Lộ",
+          "name_en": "Convent Bells and the Glacier Cairn",
           "min_year": 1218,
           "min_seasons_since_prev": 0,
           "min_friend": 0,
@@ -1643,10 +1643,10 @@
               "set_world_flags": [
                 "cl_court_03_spark"
               ],
-              "headline_vi": "Bọc Thuốc Đêm Đông Chí",
-              "headline_en": "Winter Solstice Poultice by the Cairn",
-              "text_vi": "Tuần sơn giữa Lê Hoa Am và Tầm Kiếm Đường rì rầm kể lại: ai đó đã khắc bậc đá trên vách băng bắc, còn bên đống đá mốc đèo lại xuất hiện bọc thuốc ấm và đá mài kiếm tinh xảo.",
-              "text_en": "Mountain scouts between Lê Hoa Hermitage and Tầm Kiếm Hall whisper of fresh footholds chiseled into the sheer north ice-wall—and warm herb-poultices left beside fine whetstones at the pass cairn.",
+              "headline_vi": "Tiếng Chuông Am Và Đá Mốc Hồi Lộ",
+              "headline_en": "Convent Bells and the Glacier Cairn",
+              "text_vi": "Dưới hồi chuông chiều của Lê Hoa Am, Kiếm Thủ Văn Thanh Lê vẫn giữ trọn từng điều thanh quy nơi cửa am, nhưng đạo tâm tĩnh lặng bấy lâu đã khẽ gợn một vết nứt sâu. Tuần sơn qua đèo Hồi Lộ rì rầm kể lại: trên vách băng bắc dựng đứng đã có những bậc chân do Mạc Tam Phong âm thầm đục sẵn, còn bên đống đá mốc ngoài cổng am vẫn đều đặn xuất hiện bọc thuốc ấm đêm đông chí đặt cạnh đá mài kiếm tinh xảo—chẳng một lời hẹn ước nào dám phạm vào chốn thanh tu.",
+              "text_en": "Beneath Lê Hoa Am's evening bells, Sword-Guardian Văn Thanh Lê still keeps every letter of the hermitage's pure monastic precepts (thanh quy), yet her stillness has begun to fracture. Scouts along Hồi Lộ Pass murmur of fresh footholds chiseled into the sheer north ice-wall by Mạc Tam Phong—and unnamed winter-solstice herb-poultices laid beside fine whetstones at the glacier cairn beyond the cloister gate, never a word spoken inside the nunnery.",
               "tie_delta": {
                 "kind": "friend",
                 "delta": 45,
@@ -1657,8 +1657,8 @@
         },
         {
           "stage": 2,
-          "name_vi": "Ba Chiêu Kiếm Dưới Tuyết Rơi",
-          "name_en": "Three Passes Through Falling Pear-Snow",
+          "name_vi": "Trả Áo Xuất Am Tại Lê Hoa Điện",
+          "name_en": "Returning the Robe in Lê Hoa Điện",
           "min_year": 0,
           "min_seasons_since_prev": 12,
           "min_friend": 0,
@@ -1677,10 +1677,14 @@
               "set_world_flags": [
                 "cl_court_03_trial"
               ],
-              "headline_vi": "Ba Chiêu Kiếm Dưới Tuyết Rơi",
-              "headline_en": "Three Passes Through Falling Pear-Snow",
-              "text_vi": "Dù lệnh phong sơn giữa hai môn đang xiết chặt, Văn Thanh Lê và Mạc Tam Phong vẫn hẹn nhau dưới cơn bão tuyết ở Hồi Lộ Quan, giấu mũi kiếm trong bao mà đỡ giúp nhau thoát đàn yêu thú băng nguyên.",
-              "text_en": "Though border bans tighten between their halls, Văn Thanh Lê and Mạc Tam Phong meet amid a Hồi Lộ blizzard, fighting back-to-back with sheathed scabbards against glacier beasts.",
+              "headline_vi": "Trả Áo Xuất Am Tại Lê Hoa Điện",
+              "headline_en": "Returning the Robe in Lê Hoa Điện",
+              "text_vi": "Giữa lúc lệnh phong sơn siết chặt khắp đèo Hồi Lộ và Văn Thanh Lê cùng Mạc Tam Phong sánh vai đẩy lùi yêu thú băng nguyên trong bão tuyết, nàng nhất quyết không mang tấm lòng vướng bận trở về dối gạt cửa am. Trở lại Lê Hoa Điện, nàng ngay thẳng quỳ trước Am Chủ Thái Lê Tuyết, công khai nhận mình đã phá giới mà không hề che giấu hay gây điều tiếng, hai tay dâng trả ngọc bài thanh quy cùng tấm áo am trắng để chính thức xuất am hoàn tục, rời Lê Hoa Am làm một tu sĩ tại gia.",
+              "text_en": "When border bans tighten across Hồi Lộ Pass and Văn Thanh Lê fights back-to-back with Mạc Tam Phong against glacier beasts in a blizzard, she refuses to carry a concealed attachment back inside the cloister. Returning straight to Lê Hoa Am's Lê Hoa Điện, she kneels before Abbess (Am Chủ) Thái Lê Tuyết, openly acknowledges breaking monastic stillness (phá giới) without deceit or scandal, and sets down her white-jade precept token and monastic robe to depart the nunnery (xuất am) and return to lay life (hoàn tục) as a lay cultivator.",
+              "leave_sect": {
+                "actor": "a",
+                "clear_vow": true
+              },
               "tie_delta": {
                 "kind": "friend",
                 "delta": 45,
@@ -1697,10 +1701,14 @@
               "set_world_flags": [
                 "cl_court_03_trial"
               ],
-              "headline_vi": "Ba Chiêu Kiếm Dưới Tuyết Rơi",
-              "headline_en": "Three Passes Through Falling Pear-Snow",
-              "text_vi": "Nhờ có người nói toạc câu chuyện đá mài và bậc băng năm nào, Văn Thanh Lê không còn né tránh ánh mắt Mạc Tam Phong; hai vị kiếm tu Kết Đan công khai cùng tuần tra tuyến mỏ hàn ngọc.",
-              "text_en": "With an observant mediator revealing the long-kept secret of whetstones and ice-footholds, Văn Thanh Lê and Mạc Tam Phong begin patrolling the cold-jade approaches side by side.",
+              "headline_vi": "Trả Áo Xuất Am Tại Lê Hoa Điện",
+              "headline_en": "Returning the Robe in Lê Hoa Điện",
+              "text_vi": "Khi có người sáng suốt nói rõ câu chuyện đá mài và bậc băng năm nào, Văn Thanh Lê nhất quyết chẳng chịu lén lút phạm quy nơi cửa thiền. Nàng bước vào Lê Hoa Điện, nghiêm trang quỳ trước Am Chủ Thái Lê Tuyết thẳng thắn nhận mình đã phá giới, dâng trả ngọc bài thanh quy cùng tấm áo am trắng để đường hoàng xuất am hoàn tục, rồi rời khỏi cổng Lê Hoa Am với thân phận tu sĩ tại gia để công khai cùng Mạc Tam Phong tuần tra tuyến mỏ hàn ngọc.",
+              "text_en": "Once an observant mediator names the long-kept secret of whetstones and ice-footholds, Văn Thanh Lê refuses to sneak past monastic law. In Lê Hoa Am's Lê Hoa Điện, she kneels before Abbess (Am Chủ) Thái Lê Tuyết, confesses her breach of monastic detachment (phá giới) with quiet dignity, returns her white-jade precept token and monastic robe in formal departure from the nunnery (xuất am) and return to lay life (hoàn tục), and steps past the gate as a lay cultivator to patrol the cold-jade approaches openly beside Mạc Tam Phong.",
+              "leave_sect": {
+                "actor": "a",
+                "clear_vow": true
+              },
               "tie_delta": {
                 "kind": "friend",
                 "delta": 45,
@@ -1715,10 +1723,14 @@
               "set_world_flags": [
                 "cl_court_03_trial"
               ],
-              "headline_vi": "Ba Chiêu Kiếm Dưới Tuyết Rơi",
-              "headline_en": "Three Passes Through Falling Pear-Snow",
-              "text_vi": "Trong buổi luận kiếm thường niên trên đèo, Mạc Tam Phong cố ý thu mũi kiếm nửa tấc để đỡ giúp Văn Thanh Lê luồng hàn khí nghịch mạch, khiến cả hai ngồi lại bên bếp lửa tới sáng.",
-              "text_en": "During their annual winter spar, Mạc Tam Phong turns his blade a hair aside to catch a stray frost-recoil for Văn Thanh Lê, keeping them talking beside a brazier until dawn.",
+              "headline_vi": "Trả Áo Xuất Am Tại Lê Hoa Điện",
+              "headline_en": "Returning the Robe in Lê Hoa Điện",
+              "text_vi": "Sau buổi luận kiếm mùa đông khi Mạc Tam Phong cố ý thu mũi kiếm nửa tấc đỡ hộ luồng hàn khí nghịch mạch, Văn Thanh Lê không đành khoác áo am mà giữ lòng vương vấn. Rạng sáng hôm sau, nàng quỳ ngay ngắn trước Am Chủ Thái Lê Tuyết tại Lê Hoa Điện, quang minh nhận lỗi phá giới chẳng chút giấu giếm, dâng trả ngọc bài thanh quy và tấm áo am trắng để chính thức xuất am hoàn tục, thong dong bước xuống bậc băng làm một tu sĩ tại gia.",
+              "text_en": "After Mạc Tam Phong turns his blade a hair aside during their winter spar to catch a stray frost-recoil for her, Văn Thanh Lê will not wear the hermitage's habit with a divided heart. At dawn she kneels before Abbess (Am Chủ) Thái Lê Tuyết in Lê Hoa Am's Lê Hoa Điện, openly owns her broken monastic vow of detachment (phá giới) with full dignity, lays down her white-jade precept token and monastic robe to formally depart the nunnery (xuất am) and return to lay life (hoàn tục), and walks down the glacier stair as a lay cultivator.",
+              "leave_sect": {
+                "actor": "a",
+                "clear_vow": true
+              },
               "tie_delta": {
                 "kind": "friend",
                 "delta": 45,
@@ -1729,8 +1741,8 @@
         },
         {
           "stage": 3,
-          "name_vi": "Hoa Lê Nở Giữa Vách Băng",
-          "name_en": "Pear Blossoms Upon the Glacier Wall",
+          "name_vi": "Ước Đạo Lữ Nơi Đá Mốc Băng Đèo",
+          "name_en": "Dao Companion Vow at the Glacier Cairn",
           "min_year": 0,
           "min_seasons_since_prev": 12,
           "min_friend": 65,
@@ -1749,10 +1761,10 @@
               "set_world_flags": [
                 "cl_court_03_parted"
               ],
-              "headline_vi": "Hoa Lê Nở Giữa Vách Băng",
-              "headline_en": "Pear Blossoms Upon the Glacier Wall",
-              "text_vi": "Giới luật am tự và thế cục chiến tranh buộc Văn Thanh Lê phải quay về giữ miếu băng, còn Mạc Tam Phong đóng chặt cửa ải Tầm Kiếm; bọc thuốc cuối cùng nằm nguội lạnh dưới lớp tuyết dày.",
-              "text_en": "Hermitage vows and wartime duty pull Văn Thanh Lê back behind the glacier shrine while Mạc Tam Phong bars Tầm Kiếm Pass; one final poultice bundle freezes beneath drifting snow.",
+              "headline_vi": "Chia Ly Dưới Đá Mốc Băng Đèo",
+              "headline_en": "Parting Below the Glacier Cairn",
+              "text_vi": "Dẫu Văn Thanh Lê đã đường hoàng xuất am hoàn tục rời khỏi Lê Hoa Am, khói lửa chiến sự triền miên giữa hai sơn môn vẫn chia cắt lối đèo Hồi Lộ. Nàng một mình ở lại tuyến mỏ hàn ngọc che chở phu mỏ, còn Mạc Tam Phong đành đóng chặt bậc đá đông của Tầm Kiếm Đường; bọc thuốc cuối cùng nằm nguội lạnh bên đống đá mốc dưới lớp tuyết dày.",
+              "text_en": "Even after Văn Thanh Lê has departed Lê Hoa Am cleanly through formal return to lay life (xuất am), unbroken wartime strife between the mountain halls still splits Hồi Lộ Pass. She stays along the lower cold-jade road to shelter miners alone while Mạc Tam Phong bars Tầm Kiếm Đường's eastern stair; one final poultice bundle freezes untouched beside the cairn.",
               "outcome": "parted",
               "grant_dao_lu": false,
               "tie_delta": {
@@ -1771,10 +1783,10 @@
               "set_world_flags": [
                 "cl_court_03_vow"
               ],
-              "headline_vi": "Hoa Lê Nở Giữa Vách Băng",
-              "headline_en": "Pear Blossoms Upon the Glacier Wall",
-              "text_vi": "Trước tấm bia đá trên đèo Hồi Lộ, Văn Thanh Lê và Mạc Tam Phong cùng cởi bỏ chấp niệm nhiều thập kỷ, kết làm đạo lữ và mở ra một thời kỳ hòa hảo hiếm có giữa Lê Hoa Am với Tầm Kiếm Đường.",
-              "text_en": "Before the Hồi Lộ Pass cairn, Văn Thanh Lê and Mạc Tam Phong lay down decades of quiet restraint to plight their Dao Companion vows, warming ties between Lê Hoa and Tầm Kiếm.",
+              "headline_vi": "Ước Đạo Lữ Nơi Đá Mốc Băng Đèo",
+              "headline_en": "Dao Companion Vow at the Glacier Cairn",
+              "text_vi": "Ngoài cổng sắt Lê Hoa Am, trước đống đá mốc đèo Hồi Lộ giữa màn tuyết trắng như hoa lê, Văn Thanh Lê nay đã xuất am hoàn tục cùng Mạc Tam Phong chính thức kết ước Đạo Lữ. Sống tự tại ngoài vòng giới luật am tự mà vẫn giữ trọn khí độ thanh nhã mang theo từ núi tuyết, cuộc ra đi quang minh chính đại ấy—có đạo hữu chứng giám và được Am Chủ Thái Lê Tuyết lặng lẽ thành toàn—đã sưởi ấm giao tình giữa Lê Hoa Am và Tầm Kiếm Đường.",
+              "text_en": "Beyond Lê Hoa Am's cloister gate at the Hồi Lộ Pass glacier cairn, lay cultivator Văn Thanh Lê and Mạc Tam Phong seal their Dao Companion (Đạo Lữ) bond beneath drifting pear-snow. Living free of the nunnery's vow while honoring the quiet grace she carried out of the mountains, their dignified departure—witnessed by an ally and quietly respected by Abbess Thái Lê Tuyết—warms ties between Lê Hoa Am and Tầm Kiếm Đường.",
               "outcome": "dao_lu",
               "grant_dao_lu": true,
               "sect_relations_delta": 10.0
@@ -1787,10 +1799,10 @@
               "set_world_flags": [
                 "cl_court_03_vow"
               ],
-              "headline_vi": "Hoa Lê Nở Giữa Vách Băng",
-              "headline_en": "Pear Blossoms Upon the Glacier Wall",
-              "text_vi": "Sau nhiều thập niên lặng lẽ che chở cho nhau nơi biên ải tuyết phủ, Văn Thanh Lê và Mạc Tam Phong cài chung một trâm gỗ lê trắng, chính thức thành đạo lữ Kết Đan.",
-              "text_en": "After decades of unspoken care across the frost-bound border, Văn Thanh Lê and Mạc Tam Phong share a carved white pear-wood hairpin and become Core Formation Dao Companions.",
+              "headline_vi": "Ước Đạo Lữ Nơi Đá Mốc Băng Đèo",
+              "headline_en": "Dao Companion Vow at the Glacier Cairn",
+              "text_vi": "Ngoài cổng am thanh tịnh, bên đống đá mốc đèo Hồi Lộ, Văn Thanh Lê nay đã trọn vẹn tự do khỏi giới luật Lê Hoa Am mà vẫn giữ nguyên phong thái thanh khiết mang xuống từ đỉnh băng, lặng lẽ nhận chiếc trâm gỗ lê trắng từ tay Mạc Tam Phong. Không điều giấu giếm cũng chẳng kèn trống rình rang, hai vị kiếm tu Kết Đan chính thức kết ước Đạo Lữ giữa làn tuyết bay.",
+              "text_en": "Beyond the cloister gate at the Hồi Lộ Pass glacier cairn, living free of Lê Hoa Am's monastic vow yet keeping the serene grace she carried down from the frozen peak, Văn Thanh Lê accepts a carved white pear-wood hairpin from Mạc Tam Phong. Without secrecy or pomp, the two Core Formation sword-cultivators seal their Dao Companion (Đạo Lữ) bond amid the falling snow.",
               "outcome": "dao_lu",
               "grant_dao_lu": true
             }
@@ -1811,8 +1823,7 @@
         "cl_player_claimed_tieu_lac_anh",
         "ov_her_tieu_lac_anh_bonded",
         "ov_her_tieu_lac_anh_daolu",
-        "story_her_tieu_lac_anh",
-        "story_her2_tieu_lac_anh"
+        "ov_dl_tieu_lac_anh_eternal"
       ],
       "stages": [
         {
@@ -1939,8 +1950,8 @@
               "set_world_flags": [
                 "cl_court_04_parted"
               ],
-              "headline_vi": "Một Tay Áo, Một Ánh Tà",
-              "headline_en": "One Brushed Sleeve, One Setting Sun",
+              "headline_vi": "Hai Ngả Tay Áo Lúc Tà Dương",
+              "headline_en": "Parted Blades at Sunset",
               "text_vi": "Trách nhiệm với sơn môn trong cơn binh đao khiến cả Tiêu Lạc Anh lẫn Thang Vô Tạ đều không chịu cúi đầu; hai thanh kiếm chạm nhau một tiếng rồi quay lưng về hai ngả.",
               "text_en": "Wartime loyalty leaves neither Tiêu Lạc Anh nor Thang Vô Tạ willing to bend; their blades tap once in sober salute before each turns back to an embattled house.",
               "outcome": "parted",
@@ -2000,7 +2011,7 @@
       "protected_romance_flags": [
         "cl_player_claimed_tham_chieu_anh",
         "ov_seed2_tham_chieu_anh_daolu",
-        "story_seed2_tham_chieu_anh"
+        "ov_dl_tham_chieu_anh_eternal"
       ],
       "stages": [
         {
@@ -2129,8 +2140,8 @@
               "set_world_flags": [
                 "cl_court_05_parted"
               ],
-              "headline_vi": "Ánh Sáng Không Côi Cút",
-              "headline_en": "Sunlight Without Seclusion",
+              "headline_vi": "Chia Tay Dưới Nắng Mờ",
+              "headline_en": "Parted Beneath Clouded Sunlight",
               "text_vi": "Chiến sự dồn dập khiến Chấp Pháp Đường và Đài Trận Pháp xung đột gay gắt về quân lệnh; Khương Trực Kiếm đành chọn thiết luật, còn Thẩm Chiếu Ảnh lặng lẽ khép cửa bế quan.",
               "text_en": "Escalating war forces Law Enforcement and the Array Terrace into bitter disagreement over martial orders; Khương Trực Kiếm chooses iron duty as Thẩm Chiếu Ảnh seals her chamber.",
               "outcome": "parted",
@@ -2315,8 +2326,8 @@
               "set_world_flags": [
                 "cl_court_06_parted"
               ],
-              "headline_vi": "Triện Đỏ Đóng Chung Một Tờ",
-              "headline_en": "Two Red Seals on One Sheet",
+              "headline_vi": "Ấn Đỏ Chưa Đóng Đã Chia Ly",
+              "headline_en": "Unstamped Seals of Parting",
               "text_vi": "Áp lực gia tộc họ Tạ và lệnh điều chuyển thời chiến cắt đứt đường thư giữa hai bến sông; Lý Khê Thư khép quyển phù cũ, để mặc cánh hoa trôi hết một mùa nước lạnh.",
               "text_en": "Clan duty and wartime postings sever river couriers between the two halls; Lý Khê Thư closes her talisman ledger and lets the last paper petal drift away.",
               "outcome": "parted",
@@ -2501,8 +2512,8 @@
               "set_world_flags": [
                 "cl_court_07_parted"
               ],
-              "headline_vi": "Trở Về Từ Bến Sương Mù",
-              "headline_en": "Homeward from the Miasma Landing",
+              "headline_vi": "Hũ Vỡ Nơi Bến Sương Mù",
+              "headline_en": "Shattered Jar at the Miasma Landing",
               "text_vi": "Quân lệnh chia đôi đội tuần tiễu: một người bị điều giữ ải bắc, một người kẹt lại đầm nam; chiếc hũ đất năm nào vỡ đôi trên bậc đá bến đò Tân Khẩu.",
               "text_en": "Wartime orders split the watch in two—one sent north, one held by the southern marsh; the old clay millet-jar lies shattered on Tân Khẩu's wet pier.",
               "outcome": "parted",
@@ -2687,8 +2698,8 @@
               "set_world_flags": [
                 "cl_court_08_parted"
               ],
-              "headline_vi": "Mùa Vàng Trên Ruộng Bậc Thang",
-              "headline_en": "Golden Harvest on Emerald Terraces",
+              "headline_vi": "Mùa Vàng Chia Ngả Trên Ruộng Bích",
+              "headline_en": "Unshared Harvest on Emerald Terraces",
               "text_vi": "Loạn lạc cắt đứt tuyến thương mạo và khiến sổ ruộng bị trưng dụng; Mễ Điền Nhi ôm gánh thảo dược xuống núi trả nốt nợ cũ, bỏ lại Cung Hoàng Tinh giữa ruộng sương.",
               "text_en": "Wartime requisitions shatter the terrace trade routes; Mễ Điền Nhi packs her remaining herbs down the mountain to clear her debts alone, leaving Cung Hoàng Tinh behind in the mist.",
               "outcome": "parted",
@@ -2826,7 +2837,7 @@
               "headline_vi": "Đêm Sương Đổ Trên Thung Lũng Thuốc",
               "headline_en": "Frost-Mist Over the Herb Terraces",
               "text_vi": "Nhờ có đồng đạo đứng ra se duyên, Lưu Tùng Nhai và Diệp Sương Ngải thôi giữ kẽ chuyện thượng tông – phụ thuộc, cùng thắp đèn sưởi suốt đêm sương muối cứu trọn mùa linh chi.",
-              "text_en": "Encouraged by a kindly intermediary to set rank aside, Lưu Tùng Nhai and Diệp Sương Ngải tended smudge-braziers side by side through a bitter frost to save an entire lingzhi harvest.",
+              "text_en": "Encouraged by a kindly intermediary to set rank aside, Lưu Tùng Nhai and Diệp Sương Ngải tended smudge-braziers side by side through a bitter frost to save an entire spirit-mushroom (linh chi) harvest.",
               "tie_delta": {
                 "kind": "friend",
                 "delta": 45,
@@ -2875,8 +2886,8 @@
               "set_world_flags": [
                 "cl_court_09_parted"
               ],
-              "headline_vi": "Lời Hẹn Giữa Biển Tùng Xanh",
-              "headline_en": "Vow Amid the Deep Pine Sea",
+              "headline_vi": "Chia Ly Giữa Biển Tùng Sâu",
+              "headline_en": "Parted Amid the Deep Pine Sea",
               "text_vi": "Xung đột tông môn không dứt khiến Diệp Sương Ngải đành trả lại chiếc trâm gỗ tùng bên rào thung lũng; hai người lùi về giữ lễ đồng đạo từ xa.",
               "text_en": "Unrelenting sect strife leaves Diệp Sương Ngải no choice but to return the carved pine hairpin at the valley gate, stepping back to distant courtesy.",
               "outcome": "parted",
@@ -3044,8 +3055,8 @@
         },
         {
           "stage": 3,
-          "name_vi": "Bến Cũ Chia Ly",
-          "name_en": "Parting at the Quiet Pier",
+          "name_vi": "Lời Hẹn Nơi Bến Lặng",
+          "name_en": "Vow at the Quiet Pier",
           "min_year": 0,
           "min_seasons_since_prev": 12,
           "min_friend": 65,
@@ -3086,10 +3097,10 @@
               "set_world_flags": [
                 "cl_court_10_vow"
               ],
-              "headline_vi": "Bến Cũ Chia Ly",
-              "headline_en": "Parting at the Quiet Pier",
+              "headline_vi": "Lời Hẹn Nơi Bến Lặng",
+              "headline_en": "Vow at the Quiet Pier",
               "text_vi": "Giữa tiệc trà trên bến Bình Thủy có sự chứng kiến của trưởng bối Thúy Vi, Thủy Vãn Triều và Mộc Tĩnh Hoài chính thức kết thành đạo lữ, mở thông tuyến thuốc nam hải.",
-              "text_en": "With elders of Bình Thủy Môn and Thúy Vi Sect looking on, Thủy Vãn Triều and Mộc Tĩnh Hoài pledge their Dao Companion vow, opening peaceful herb lanes across the southern straits.",
+              "text_en": "With elders of Bình Thủy Môn and Thúy Vi Tông looking on, Thủy Vãn Triều and Mộc Tĩnh Hoài pledge their Dao Companion vow, opening peaceful herb lanes across the southern straits.",
               "outcome": "dao_lu",
               "grant_dao_lu": true,
               "sect_relations_delta": 10.0
@@ -3102,8 +3113,8 @@
               "set_world_flags": [
                 "cl_court_10_vow"
               ],
-              "headline_vi": "Bến Cũ Chia Ly",
-              "headline_en": "Parting at the Quiet Pier",
+              "headline_vi": "Lời Hẹn Nơi Bến Lặng",
+              "headline_en": "Vow at the Quiet Pier",
               "text_vi": "Không ồn ào nghi lễ, Thủy Vãn Triều cột dây thuyền cạnh bến thuốc của Mộc Tĩnh Hoài, trao nhau bình ngọc đựng nước triều và hạt giống linh thảo kết làm đạo lữ.",
               "text_en": "Without pomp, Thủy Vãn Triều moors her skiff beside Mộc Tĩnh Hoài's drying dock and exchanges a flask of still tide-water for a spirit-herb seed as Dao Companions.",
               "outcome": "dao_lu",
@@ -3162,7 +3173,7 @@
         {
           "stage": 2,
           "name_vi": "Canh Bạc Dệt Đèn Xuyên Màn Đêm",
-          "name_en": "Weaving Star-Signal Silk Through Wartime Night",
+          "name_en": "Weaving Star-Signal Silk by Night",
           "min_year": 0,
           "min_seasons_since_prev": 12,
           "min_friend": 0,
@@ -3202,7 +3213,7 @@
                 "cl_court_11_trial"
               ],
               "headline_vi": "Canh Bạc Dệt Đèn Xuyên Màn Đêm",
-              "headline_en": "Weaving Star-Signal Silk Through Wartime Night",
+              "headline_en": "Weaving Star-Signal Silk by Night",
               "text_vi": "Nhờ người bạn chung tháo gỡ định kiến chính – tà giữa hai miền, Hạng Tinh Sa đặt sa bàn sao trời ngay cạnh khung cửi của Vân Tố Khanh, cùng dệt nên tấm áo hộ thân ánh tinh hà.",
               "text_en": "With a trusted friend bridging suspicion between south and desert, Hạng Tinh Sa set his star-astrolabe beside Vân Tố Khanh's loom to weave a starlight-threaded ward cloak together.",
               "tie_delta": {
@@ -3220,7 +3231,7 @@
                 "cl_court_11_trial"
               ],
               "headline_vi": "Canh Bạc Dệt Đèn Xuyên Màn Đêm",
-              "headline_en": "Weaving Star-Signal Silk Through Wartime Night",
+              "headline_en": "Weaving Star-Signal Silk by Night",
               "text_vi": "Dưới mái hiên Chức Hà Các, Hạng Tinh Sa nghiền bột tinh sa thành chỉ vàng cho Vân Tố Khanh dệt họa tiết chòm sao phương tây suốt ba đêm mưa nhẹ.",
               "text_en": "Under the eaves of Chức Hà Các, Hạng Tinh Sa ground star-sand into luminous thread for Vân Tố Khanh's loom across three quiet rainy nights.",
               "tie_delta": {
@@ -3233,8 +3244,8 @@
         },
         {
           "stage": 3,
-          "name_vi": "Đứt Chỉ Ráng Chiều",
-          "name_en": "Severed Threads at Twilight",
+          "name_vi": "Chỉ Sao Dệt Ước Hoàng Hôn",
+          "name_en": "Star-Woven Vow at Twilight",
           "min_year": 0,
           "min_seasons_since_prev": 12,
           "min_friend": 65,
@@ -3275,8 +3286,8 @@
               "set_world_flags": [
                 "cl_court_11_vow"
               ],
-              "headline_vi": "Đứt Chỉ Ráng Chiều",
-              "headline_en": "Severed Threads at Twilight",
+              "headline_vi": "Chỉ Sao Dệt Ước Hoàng Hôn",
+              "headline_en": "Star-Woven Vow at Twilight",
               "text_vi": "Trước ánh đèn lồng Chức Hà và chứng giám của bằng hữu đôi nhà, Vân Tố Khanh khoác tấm lụa sao trời kết duyên đạo lữ cùng Hạng Tinh Sa, làm dịu ác cảm giữa Dạ Quang Môn và phương nam.",
               "text_en": "Beneath Chức Hà lanterns and witnesses from both halls, Vân Tố Khanh dons her star-woven shawl as Hạng Tinh Sa's Dao Companion, softening mistrust between Dạ Quang Môn and the south.",
               "outcome": "dao_lu",
@@ -3291,8 +3302,8 @@
               "set_world_flags": [
                 "cl_court_11_vow"
               ],
-              "headline_vi": "Đứt Chỉ Ráng Chiều",
-              "headline_en": "Severed Threads at Twilight",
+              "headline_vi": "Chỉ Sao Dệt Ước Hoàng Hôn",
+              "headline_en": "Star-Woven Vow at Twilight",
               "text_vi": "Khi ánh sao đầu đêm vừa ló rạng, Vân Tố Khanh buộc dải lụa ráng chiều vào cổ tay Hạng Tinh Sa, hai người lặng lẽ kết thành đạo lữ vượt mọi khoảng cách.",
               "text_en": "As the first evening stars broke through, Vân Tố Khanh tied a ribbon of dusk-silk around Hạng Tinh Sa's wrist, quietly sealing their Dao Companion vow across every border.",
               "outcome": "dao_lu",
@@ -3348,7 +3359,7 @@
         {
           "stage": 2,
           "name_vi": "Che Gió Tuyết Trên Đài Sao Đêm",
-          "name_en": "Shielding the Star-Charts in Wartime Snow",
+          "name_en": "Shielding the Star-Charts in Mountain Snow",
           "min_year": 0,
           "min_seasons_since_prev": 12,
           "min_friend": 0,
@@ -3388,9 +3399,9 @@
                 "cl_court_12_trial"
               ],
               "headline_vi": "Che Gió Tuyết Trên Đài Sao Đêm",
-              "headline_en": "Shielding the Star-Charts in Wartime Snow",
+              "headline_en": "Shielding the Star-Charts in Mountain Snow",
               "text_vi": "Nhờ có người đồng đạo khéo léo nhắc chuyện thức khuya trên đài kính, Dư Nguyệt Giám thẹn thùng đưa cây bút mực ngọc trai để Tống Mặc Tinh vẽ tiếp dải Ngân Hà còn dang dở.",
-              "text_en": "With a knowing friend nudging them past academic shyness, Dư Nguyệt Giám handed Tống Mặc Tinh her pearl-ink brush to finish the Milky Way arc on her lunar mirror.",
+              "text_en": "With a knowing friend nudging them past academic shyness, Dư Nguyệt Giám handed Tống Mặc Tinh her pearl-ink brush to finish the Silver River (Ngân Hà) arc on her lunar mirror.",
               "tie_delta": {
                 "kind": "friend",
                 "delta": 45,
@@ -3406,7 +3417,7 @@
                 "cl_court_12_trial"
               ],
               "headline_vi": "Che Gió Tuyết Trên Đài Sao Đêm",
-              "headline_en": "Shielding the Star-Charts in Wartime Snow",
+              "headline_en": "Shielding the Star-Charts in Mountain Snow",
               "text_vi": "Dưới ánh trăng suông trên đỉnh bắc, Dư Nguyệt Giám chỉnh góc kính bạc còn Tống Mặc Tinh chấm mực lụa đen, hai người lặng lẽ hoàn thành trọn bộ tinh đồ bắc đẩu.",
               "text_en": "Beneath crisp northern moonlight, Dư Nguyệt Giám angled the silver mirror while Tống Mặc Tinh dotted soot-dyed silk, finishing a complete Dipper survey in warm silence.",
               "tie_delta": {
@@ -3419,8 +3430,8 @@
         },
         {
           "stage": 3,
-          "name_vi": "Kính Lạnh Chia Đôi",
-          "name_en": "Silver Mirror Clouded by Strife",
+          "name_vi": "Kính Bạc Soi Chung Một Vầng Trăng",
+          "name_en": "Silver Mirror Under Clear Moonlight",
           "min_year": 0,
           "min_seasons_since_prev": 12,
           "min_friend": 65,
@@ -3461,8 +3472,8 @@
               "set_world_flags": [
                 "cl_court_12_vow"
               ],
-              "headline_vi": "Kính Lạnh Chia Đôi",
-              "headline_en": "Silver Mirror Clouded by Strife",
+              "headline_vi": "Kính Bạc Soi Chung Một Vầng Trăng",
+              "headline_en": "Silver Mirror Under Clear Moonlight",
               "text_vi": "Dưới sự chúc phúc của trưởng bối Hàm Nguyệt Trang và Họa Tinh Đường, Dư Nguyệt Giám cùng Tống Mặc Tinh kết thành đạo lữ, gắn kết hai đường tinh – nguyệt phương bắc thành một mối thâm giao.",
               "text_en": "Blessed by elders of both Hàm Nguyệt Trang and Họa Tinh Đường, Dư Nguyệt Giám and Tống Mặc Tinh seal their Dao Companion vow, uniting northern lunar and stellar halls in lasting harmony.",
               "outcome": "dao_lu",
@@ -3477,8 +3488,8 @@
               "set_world_flags": [
                 "cl_court_12_vow"
               ],
-              "headline_vi": "Kính Lạnh Chia Đôi",
-              "headline_en": "Silver Mirror Clouded by Strife",
+              "headline_vi": "Kính Bạc Soi Chung Một Vầng Trăng",
+              "headline_en": "Silver Mirror Under Clear Moonlight",
               "text_vi": "Vào một đêm trăng tròn không mây, Dư Nguyệt Giám và Tống Mặc Tinh cùng đặt tên chung lên góc bức tinh đồ rồi lặng lẽ kết làm đạo lữ đồng hành.",
               "text_en": "On a cloudless full-moon night, Dư Nguyệt Giám and Tống Mặc Tinh signed both their names in the corner of the Dipper scroll and quietly became Dao Companions.",
               "outcome": "dao_lu",

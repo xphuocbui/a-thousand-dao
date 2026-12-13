@@ -256,6 +256,7 @@ static func make(
 	BuildGenerator.populate_talisman_pouch(c, gd, db, items, game_seed, false)
 	var fresh: Dictionary = c.to_dict()
 	fresh["created_by"] = "cast"
+	fresh["authored_rank"] = str(p.get("rank", "")).strip_edges()
 	if exception != "":
 		fresh["exception"] = exception
 	if p.has("fates") and p.fates != null:

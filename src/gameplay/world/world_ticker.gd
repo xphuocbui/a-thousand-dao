@@ -7,6 +7,7 @@ const _EventEngine = preload("res://src/gameplay/events/event_engine.gd")
 const _MarketAuctions = preload("res://src/gameplay/economy/market_auctions.gd")
 const _ScriptedWorldEvents = preload("res://src/gameplay/world/scripted_world_events.gd")
 const _CastLifeEngine = preload("res://src/gameplay/world/cast_life_engine.gd")
+const _EvergreenWorldCycles = preload("res://src/gameplay/world/evergreen_world_cycles.gd")
 const _WorldSimBackend = preload("res://src/gameplay/world/world_sim_backend.gd")
 const _Demographics = preload("res://src/gameplay/world/world_ticker_demographics.gd")
 const _S2 = preload("res://src/gameplay/world/world_ticker_s2.gd")
@@ -1223,6 +1224,27 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 	var era_eid: String = _tick_living_era_chronicle(year, season, seed_str, news)
 	if era_eid != "":
 		s8_events.append(era_eid)
+	var eg_ids: Array = _EvergreenWorldCycles.tick_season(_db, _gd, year, season, seed_str, news, _builds, player_id)
+	if not eg_ids.is_empty():
+		s8_events.append_array(eg_ids)
+	# Procedural annual marriages start on the first live gameplay Spring (Year 1201+);
+	# Year 1200 Season 0 already ran worldgen pair_worldgen_marriages and must keep Tick 0 S2 deferred ages intact.
+	if season == 0 and year > 1200:
+		var pm_news: Array = []
+		var pm_ids: Array = _demographics.tick_procedural_marriages(year, season, seed_str, pm_news)
+		if not pm_ids.is_empty():
+			s8_events.append_array(pm_ids)
+		for peid in pm_news:
+			var pev: Dictionary = _db.peek_record("events", str(peid))
+			var pdata: Variant = pev.get("data", {})
+			var is_pm_news: bool = bool(
+				pev.get("news", pdata.get("news", false) if pdata is Dictionary else false)
+			)
+			if is_pm_news:
+				news.append(peid)
+	if do_prof:
+		prof["S8_evergreen"] = Time.get_ticks_usec() - s8_t0
+		s8_t0 = Time.get_ticks_usec()
 	if not s8_events.is_empty():
 		var s8_seen := {}
 		var tree_ref: DaoDoTree = _builds.dao_do_tree() if _builds != null else null

@@ -1,5 +1,5 @@
 {
- "status": "approved by the user 2026-11-14; Thu Phần Các added 2026-11-15",
+ "status": "approved by the user 2026-11-14; Thu Phần Các added 2026-11-15; all 50 active sect origins (7 great + 43 minor, post-seat-move seats/regions) and gia_toc notes synced with assets/data/world_continent.json 2026-12-13 (P2-7)",
  "note": "Home regions for the three origins built in assets/data/character_attributes.json (tan_tu, tong_mon, gia_toc). The fixed-world decision says each origin has a few home regions; a character starts knowing its home region, the main roads and every city (Travel & Map rule 14). Clans are households of cultivators living in a town under its sect, not powers (Sects rule 1). #27 may add more origins.",
  "origins": {
   "tong_mon": {
@@ -8,183 +8,498 @@
    "choices": [
     {
      "sect": "Thúy Vi Tông",
+     "key": "thuy_vi",
      "kind": "great_seat",
+     "seat": 1110,
      "region": 3,
-     "region_name": "Thanh Loan Lĩnh"
+     "region_name": "Thanh Loan Lĩnh",
+     "alignment": "chính đạo"
     },
     {
      "sect": "Tùng Đào Cung",
+     "key": "tung_dao",
      "kind": "great_seat",
+     "seat": 2,
      "region": 4,
-     "region_name": "Thâm Tùng Hải"
+     "region_name": "Thâm Tùng Hải",
+     "alignment": "chính đạo"
     },
     {
      "sect": "Băng Tâm Các",
+     "key": "bang_tam",
      "kind": "great_seat",
-     "region": 8,
-     "region_name": "Cô Yên Mạc"
+     "seat": 214,
+     "region": 7,
+     "region_name": "Ngọc Hồ Sơn",
+     "alignment": "chính đạo"
     },
     {
      "sect": "Lạc Hà Tông",
+     "key": "lac_ha",
      "kind": "great_seat",
+     "seat": 558,
      "region": 13,
-     "region_name": "Ngư Ca Xuyên"
+     "region_name": "Ngư Ca Xuyên",
+     "alignment": "trung lập"
     },
     {
      "sect": "Thiên Xu Tông",
+     "key": "thien_xu",
      "kind": "great_seat",
+     "seat": 5,
      "region": 14,
-     "region_name": "Thiên Tuyền Nguyên"
+     "region_name": "Thiên Tuyền Nguyên",
+     "alignment": "trung lập"
     },
     {
      "sect": "Phượng Minh Cung",
+     "key": "phuong_minh",
      "kind": "great_seat",
-     "region": 16,
-     "region_name": "Thê Ngô Lĩnh"
+     "seat": 449,
+     "region": 20,
+     "region_name": "Đan Huyệt Châu",
+     "alignment": "chính đạo"
     },
     {
      "sect": "Thính Vũ Lâu",
+     "key": "thinh_vu",
      "kind": "great_seat",
-     "region": 18,
-     "region_name": "Tiêu Vũ Lâm"
+     "seat": 874,
+     "region": 19,
+     "region_name": "Kinh Trập Sơn",
+     "alignment": "ma đạo"
     },
     {
      "sect": "Hàm Nguyệt Trang",
+     "key": "ham_nguyet",
      "kind": "minor_seat",
+     "seat": 260,
      "region": 1,
-     "region_name": "Lãnh Nguyệt Lâm"
+     "region_name": "Lãnh Nguyệt Lâm",
+     "lord": "tung_dao",
+     "alignment": "chính đạo"
     },
     {
      "sect": "Hồng Lô Cốc",
+     "key": "hong_lo",
      "kind": "minor_seat",
+     "seat": 9,
      "region": 2,
-     "region_name": "Tuyết Hỏa Giác"
+     "region_name": "Tuyết Hỏa Giác",
+     "lord": "thuy_vi",
+     "alignment": "chính đạo"
     },
     {
      "sect": "Vân Khởi Quán",
+     "key": "van_khoi",
      "kind": "minor_seat",
+     "seat": 10,
      "region": 3,
-     "region_name": "Thanh Loan Lĩnh"
+     "region_name": "Thanh Loan Lĩnh",
+     "lord": "thuy_vi",
+     "alignment": "chính đạo"
     },
     {
      "sect": "Vạn Hác Viện",
+     "key": "van_hac",
      "kind": "minor_seat",
+     "seat": 11,
      "region": 4,
-     "region_name": "Thâm Tùng Hải"
+     "region_name": "Thâm Tùng Hải",
+     "lord": "tung_dao",
+     "alignment": "chính đạo"
     },
     {
      "sect": "Thải Chi Cốc",
+     "key": "thai_chi",
      "kind": "minor_seat",
+     "seat": 12,
      "region": 5,
-     "region_name": "Cửu Khúc Xuyên"
+     "region_name": "Cửu Khúc Xuyên",
+     "lord": "tung_dao",
+     "alignment": "chính đạo"
     },
     {
      "sect": "Lãng Đào Môn",
+     "key": "lang_dao",
      "kind": "minor_seat",
+     "seat": 13,
      "region": 5,
-     "region_name": "Cửu Khúc Xuyên"
+     "region_name": "Cửu Khúc Xuyên",
+     "lord": "tung_dao",
+     "alignment": "chính đạo"
     },
     {
      "sect": "Cửu Cao Phái",
+     "key": "cuu_cao",
      "kind": "minor_seat",
+     "seat": 14,
      "region": 6,
-     "region_name": "Dao Quang Lĩnh"
+     "region_name": "Dao Quang Lĩnh",
+     "lord": "thien_xu",
+     "alignment": "chính đạo"
     },
     {
      "sect": "Lê Hoa Am",
+     "key": "le_hoa",
      "kind": "minor_seat",
+     "seat": 184,
      "region": 7,
-     "region_name": "Ngọc Hồ Sơn"
+     "region_name": "Ngọc Hồ Sơn",
+     "lord": "bang_tam",
+     "alignment": "chính đạo",
+     "note": "An all-female glacial hermitage under Băng Tâm Các; its nuns keep strict monastic vows and seldom admit outsiders."
     },
     {
      "sect": "Dạ Quang Môn",
+     "key": "da_quang",
      "kind": "minor_seat",
+     "seat": 16,
      "region": 8,
-     "region_name": "Cô Yên Mạc"
+     "region_name": "Cô Yên Mạc",
+     "lord": "bang_tam",
+     "alignment": "ma đạo"
     },
     {
      "sect": "Trạc Anh Đài",
+     "key": "trac_anh",
      "kind": "minor_seat",
+     "seat": 17,
      "region": 9,
-     "region_name": "Hàn Sương Châu"
+     "region_name": "Hàn Sương Châu",
+     "lord": "bang_tam",
+     "alignment": "trung lập"
     },
     {
      "sect": "Bình Thủy Môn",
+     "key": "binh_thuy",
      "kind": "minor_seat",
+     "seat": 302,
      "region": 10,
-     "region_name": "Cô Vụ Đảo"
+     "region_name": "Cô Vụ Đảo",
+     "lord": "lac_ha",
+     "alignment": "trung lập"
     },
     {
      "sect": "Mục Vân Trang",
+     "key": "muc_van",
      "kind": "minor_seat",
+     "seat": 19,
      "region": 11,
-     "region_name": "Trường Thiên Nguyên"
+     "region_name": "Trường Thiên Nguyên",
+     "lord": "lac_ha",
+     "alignment": "trung lập"
     },
     {
      "sect": "Thiên Bảo Trai",
+     "key": "thien_bao",
      "kind": "minor_seat",
+     "seat": 20,
      "region": 12,
-     "region_name": "Thu Thủy Loan"
+     "region_name": "Thu Thủy Loan",
+     "lord": "lac_ha",
+     "alignment": "trung lập"
     },
     {
      "sect": "Nam Phố Đường",
+     "key": "nam_pho",
      "kind": "minor_seat",
+     "seat": 21,
      "region": 13,
-     "region_name": "Ngư Ca Xuyên"
+     "region_name": "Ngư Ca Xuyên",
+     "lord": "lac_ha",
+     "alignment": "chính đạo"
     },
     {
      "sect": "Củng Tinh Quán",
+     "key": "cung_tinh",
      "kind": "minor_seat",
+     "seat": 22,
      "region": 14,
-     "region_name": "Thiên Tuyền Nguyên"
+     "region_name": "Thiên Tuyền Nguyên",
+     "lord": "thien_xu",
+     "alignment": "trung lập"
     },
     {
      "sect": "Thối Tinh Môn",
+     "key": "thoi_tinh",
      "kind": "minor_seat",
+     "seat": 23,
      "region": 15,
-     "region_name": "Ngọc Hành Sơn"
+     "region_name": "Ngọc Hành Sơn",
+     "lord": "thien_xu",
+     "alignment": "trung lập"
     },
     {
      "sect": "Phất Y Cốc",
+     "key": "phat_y",
      "kind": "minor_seat",
+     "seat": 24,
      "region": 15,
-     "region_name": "Ngọc Hành Sơn"
+     "region_name": "Ngọc Hành Sơn",
+     "lord": "thien_xu",
+     "alignment": "chính đạo"
     },
     {
      "sect": "Trúc Thực Viên",
+     "key": "truc_thuc",
      "kind": "minor_seat",
+     "seat": 25,
      "region": 16,
-     "region_name": "Thê Ngô Lĩnh"
+     "region_name": "Thê Ngô Lĩnh",
+     "lord": "phuong_minh",
+     "alignment": "chính đạo"
     },
     {
      "sect": "Lễ Tuyền Phái",
+     "key": "le_tuyen",
      "kind": "minor_seat",
+     "seat": 193,
      "region": 17,
-     "region_name": "Triêu Dương Nguyên"
+     "region_name": "Triêu Dương Nguyên",
+     "lord": "phuong_minh",
+     "alignment": "chính đạo"
     },
     {
      "sect": "Hồng Đậu Trang",
+     "key": "hong_dau",
      "kind": "minor_seat",
+     "seat": 263,
      "region": 18,
-     "region_name": "Tiêu Vũ Lâm"
+     "region_name": "Tiêu Vũ Lâm",
+     "lord": "thinh_vu",
+     "alignment": "ma đạo"
     },
     {
      "sect": "Xuyên Lâm Môn",
+     "key": "xuyen_lam",
      "kind": "minor_seat",
+     "seat": 28,
      "region": 19,
-     "region_name": "Kinh Trập Sơn"
+     "region_name": "Kinh Trập Sơn",
+     "lord": "thinh_vu",
+     "alignment": "chính đạo"
     },
     {
      "sect": "Phần Vũ Đường",
+     "key": "phan_vu",
      "kind": "minor_seat",
+     "seat": 29,
      "region": 20,
-     "region_name": "Đan Huyệt Châu"
+     "region_name": "Đan Huyệt Châu",
+     "lord": "phuong_minh",
+     "alignment": "trung lập"
     },
     {
      "sect": "Thu Phần Các",
+     "key": "thu_phan",
      "kind": "minor_seat",
+     "seat": 230,
      "region": 19,
-     "region_name": "Kinh Trập Sơn"
+     "region_name": "Kinh Trập Sơn",
+     "lord": "thinh_vu",
+     "alignment": "ma đạo"
+    },
+    {
+     "sect": "Ngạo Tuyết Phái",
+     "key": "ngao_tuyet",
+     "kind": "minor_seat",
+     "seat": 1262,
+     "region": 5,
+     "region_name": "Cửu Khúc Xuyên",
+     "lord": "tung_dao",
+     "alignment": "chính đạo"
+    },
+    {
+     "sect": "Bách Vũ Các",
+     "key": "bach_vu",
+     "kind": "minor_seat",
+     "seat": 330,
+     "region": 16,
+     "region_name": "Thê Ngô Lĩnh",
+     "lord": "phuong_minh",
+     "alignment": "chính đạo"
+    },
+    {
+     "sect": "Vọng Triều Đường",
+     "key": "vong_trieu",
+     "kind": "minor_seat",
+     "seat": 337,
+     "region": 17,
+     "region_name": "Triêu Dương Nguyên",
+     "lord": "phuong_minh",
+     "alignment": "chính đạo"
+    },
+    {
+     "sect": "Trấn Sa Đường",
+     "key": "tran_sa",
+     "kind": "minor_seat",
+     "seat": 359,
+     "region": 8,
+     "region_name": "Cô Yên Mạc",
+     "lord": "bang_tam",
+     "alignment": "chính đạo"
+    },
+    {
+     "sect": "Lãnh Giang Phái",
+     "key": "lanh_giang",
+     "kind": "minor_seat",
+     "seat": 361,
+     "region": 9,
+     "region_name": "Hàn Sương Châu",
+     "lord": "bang_tam",
+     "alignment": "trung lập"
+    },
+    {
+     "sect": "Nhàn Vân Quán",
+     "key": "nhan_van",
+     "kind": "minor_seat",
+     "seat": 364,
+     "region": 10,
+     "region_name": "Cô Vụ Đảo",
+     "lord": "lac_ha",
+     "alignment": "trung lập"
+    },
+    {
+     "sect": "Nhạn Trận Môn",
+     "key": "nhan_tran",
+     "kind": "minor_seat",
+     "seat": 367,
+     "region": 11,
+     "region_name": "Trường Thiên Nguyên",
+     "lord": "lac_ha",
+     "alignment": "chính đạo"
+    },
+    {
+     "sect": "Vũ Linh Đường",
+     "key": "vu_linh",
+     "kind": "minor_seat",
+     "seat": 372,
+     "region": 18,
+     "region_name": "Tiêu Vũ Lâm",
+     "lord": "thinh_vu",
+     "alignment": "ma đạo"
+    },
+    {
+     "sect": "Tuần Tùng Đường",
+     "key": "tuan_tung",
+     "kind": "minor_seat",
+     "seat": 376,
+     "region": 4,
+     "region_name": "Thâm Tùng Hải",
+     "lord": "tung_dao",
+     "alignment": "chính đạo"
+    },
+    {
+     "sect": "Tầm Kiếm Đường",
+     "key": "tam_kiem",
+     "kind": "minor_seat",
+     "seat": 406,
+     "region": 7,
+     "region_name": "Ngọc Hồ Sơn",
+     "lord": "bang_tam",
+     "alignment": "trung lập",
+     "note": "An austere all-male brotherhood of mountain sword-seekers under Băng Tâm Các, bound by oaths to find the lost sword cave."
+    },
+    {
+     "sect": "Chân Kim Các",
+     "key": "chan_kim",
+     "kind": "minor_seat",
+     "seat": 427,
+     "region": 15,
+     "region_name": "Ngọc Hành Sơn",
+     "lord": "thien_xu",
+     "alignment": "trung lập"
+    },
+    {
+     "sect": "Cốc Vũ Quán",
+     "key": "coc_vu",
+     "kind": "minor_seat",
+     "seat": 441,
+     "region": 19,
+     "region_name": "Kinh Trập Sơn",
+     "lord": "thinh_vu",
+     "alignment": "trung lập"
+    },
+    {
+     "sect": "Minh Loan Các",
+     "key": "minh_loan",
+     "kind": "minor_seat",
+     "seat": 519,
+     "region": 12,
+     "region_name": "Thu Thủy Loan",
+     "lord": "lac_ha",
+     "alignment": "trung lập"
+    },
+    {
+     "sect": "Yên Quang Các",
+     "key": "yen_quang",
+     "kind": "minor_seat",
+     "seat": 423,
+     "region": 13,
+     "region_name": "Ngư Ca Xuyên",
+     "lord": "lac_ha",
+     "alignment": "chính đạo"
+    },
+    {
+     "sect": "Hoa Cái Đường",
+     "key": "hoa_cai",
+     "kind": "minor_seat",
+     "seat": 565,
+     "region": 14,
+     "region_name": "Thiên Tuyền Nguyên",
+     "lord": "thien_xu",
+     "alignment": "chính đạo"
+    },
+    {
+     "sect": "Sương Tùng Các",
+     "key": "suong_tung",
+     "kind": "minor_seat",
+     "seat": 948,
+     "region": 1,
+     "region_name": "Lãnh Nguyệt Lâm",
+     "lord": "tung_dao",
+     "alignment": "chính đạo"
+    },
+    {
+     "sect": "Chức Hà Các",
+     "key": "chuc_ha",
+     "kind": "minor_seat",
+     "seat": 1013,
+     "region": 20,
+     "region_name": "Đan Huyệt Châu",
+     "lord": "phuong_minh",
+     "alignment": "trung lập"
+    },
+    {
+     "sect": "Vụ Ẩn Môn",
+     "key": "vu_an",
+     "kind": "minor_seat",
+     "seat": 1063,
+     "region": 2,
+     "region_name": "Tuyết Hỏa Giác",
+     "lord": "thuy_vi",
+     "alignment": "trung lập"
+    },
+    {
+     "sect": "Hộ Lâm Đường",
+     "key": "ho_lam",
+     "kind": "minor_seat",
+     "seat": 1105,
+     "region": 3,
+     "region_name": "Thanh Loan Lĩnh",
+     "lord": "thuy_vi",
+     "alignment": "chính đạo"
+    },
+    {
+     "sect": "Họa Tinh Đường",
+     "key": "hoa_tinh",
+     "kind": "minor_seat",
+     "seat": 1328,
+     "region": 6,
+     "region_name": "Dao Quang Lĩnh",
+     "lord": "thien_xu",
+     "alignment": "chính đạo"
     }
    ],
    "start": "at the seat, as an outer disciple"
@@ -283,7 +598,8 @@
      "region_name": "Ngư Ca Xuyên",
      "lord": "Lạc Hà Tông",
      "town_holder": "Nam Phố Đường",
-     "note": "Lưu Vũ Tích: cựu thời Vương Tạ đường tiền yến, phi nhập tầm thường bách tính gia, the swallows of the old Vương and Tạ halls now nest in common homes. A great house fallen to a small clan, and the Vương clan's old rival."
+     "note": "Once a prominent cultivation house, now reduced to a small border clan in Phong Lâm Trấn—and the Vương clan's oldest rival.",
+     "etymology_note": "Lưu Vũ Tích: cựu thời Vương Tạ đường tiền yến, phi nhập tầm thường bách tính gia (the swallows of the old Vương and Tạ halls now nest in common homes)."
     },
     {
      "key": "vuong",

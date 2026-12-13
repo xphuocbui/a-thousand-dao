@@ -352,7 +352,7 @@
       "text": "Học trò Trúc Địch Viện, trường sáo của Cửu Thiều Cung, lên tham gia trận tử thủ cuối cùng của cung và không trở về."
     },
     "V132": {
-      "text": "Trong Cửu Thiều Chi Chiến, pháo đài trống Minh Cổ Bảo của Cửu Thiều Cung thất thủ; Phượng Minh để nguyên nó như lúc đổ."
+      "text": "Trong Cửu Thiều Chi Chiến, pháo đài trống Minh Cổ Bảo của Cửu Thiều Cung thất thủ; lũy đổ dọc sườn núi được để nguyên như lời răn lặng lẽ."
     },
     "V133": {
       "text": "Kích Khánh Đường, tòa đường của những người làm khánh đá của Cửu Thiều Cung, bị đập phá trong chiến tranh; những chiếc khánh vỡ vẫn ngân khi bị giẫm lên."
@@ -916,7 +916,7 @@
       "text": "Thối Tinh Môn rèn cây kích Trầm Sa Kích từ tinh thiết cho một sĩ quan trẻ của Thiên Xu, Quý Trường Kích."
     },
     "C125": {
-      "text": "Một họa sĩ lang thang vẽ lại thung lũng đã mất theo lời kể của người ngư phủ; Đào Nguyên Đồ là tấm bản đồ duy nhất dẫn lối vào."
+      "text": "Một họa sĩ lang thang vẽ lại Đào Nguyên Đồ theo ghi chép của người đi thuyền sông từng lạc vào khe linh đào; đó là tấm họa đồ duy nhất dẫn lối vào."
     },
     "N-clans-01": {
       "text": "Nhan Dư Ti, con gái một thợ ươm tơ từ Hỏa Ti đang cháy, về làm dâu họ Đới ở Tang Điền và dạy cả nhà ươm tơ."
@@ -2080,7 +2080,7 @@
       "text": "Xu chấm dứt Kinh Lôi Chi Chiến: Thính Vũ giữ được linh mạch, và phương nam ghi nhớ."
     },
     "N-thinh_vu-07": {
-      "text": "Giữ được mạch, Thính Vũ Lâu dựng đội canh mới trên Thần Cổ Phong, phía trên tro tàn của Thủ Lôi Bảo, và đặt tên gác canh theo Tạ Thiết Trụ."
+      "text": "Giữ được mạch, Thính Vũ Lâu dựng đội canh mới trên Thần Cổ Phong, phía trên tro tàn của Thủ Lôi Bảo, và đặt tên gác canh để tưởng nhớ cố trưởng lão Tạ Thiết Trụ."
     },
     "N-thuy_vi-07": {
       "text": "Tất Hành Vụ truyền Vụ Bộ cho người anh em kết nghĩa của mình, một lính giữ đường của mũi đất."
@@ -3211,7 +3211,7 @@
     "fallen.co_pham": {
       "name": "Cô Phàm Các",
       "name_han": "孤帆閣",
-      "gloss": "Các cánh buồm cô độc (Lý Bạch: cô phàm viễn ảnh bích không tận)",
+      "gloss": "Các Cánh Buồm Cô Độc",
       "cause": "cả tông môn cùng hạm đội mất tích giữa biển trong một cơn bão"
     },
     "person.doan_ngoc_hanh": {
@@ -3247,13 +3247,13 @@
       "gloss": "Mưa trong đêm",
       "role": "Chưởng môn Thính Vũ Lâu; người ban bố Dạ Vũ Sắc Lệnh và dời các điện lên sống núi sấm",
       "appearance": "Một người đàn ông gầy gò khoác áo mưa lụa dầu màu đen, luôn giữ chiếc ô trúc đốm khép gọn bên hông ngay cả khi ở trong nhà, và thường quay đầu về phía âm thanh trước khi đưa mắt nhìn.",
-      "wants": "Chứng kiến Bắc Thần Minh Ước tan vỡ mà không phải đánh một cuộc chiến mà ông có thể thua, và chọn được người kế vị trước khi nàng tự chọn lấy mình.",
+      "wants": "Chứng kiến Bắc Thần Ước tan vỡ mà không phải đánh một cuộc chiến mà ông có thể thua, và chọn được người kế vị trước khi nàng tự chọn lấy mình.",
       "secret": "Tại Đan Sơn Mạch, ông đã hạ lệnh cho hậu quân của Kỷ Vãn Tình giữ ải để đại quân rút lui, dù biết rõ trận pháp của Thiên Xu sẽ khép lại vây kín nơi đó. Mạnh Lưu Ly là con gái của nàng và ông. Ông chưa từng nói cho nàng biết cả hai chuyện ấy."
     },
     "person.so_ngoc_ho": {
       "name": "Sở Ngọc Hồ",
       "name_han": "楚玉壺",
-      "gloss": "Ngọc hồ là chiếc bình ngọc chứa trái tim băng giá (Vương Xương Linh)",
+      "gloss": "Chiếc bình ngọc giữ trọn băng tâm",
       "role": "Chưởng môn Băng Tâm Các, Người Giữ Ngọc Hồ",
       "appearance": "Cao ráo, tóc bạc trắng từ khi Kết Đan, đôi mắt xám nhạt như băng hồ; bà đeo chiếc bình ngọc bên thắt lưng và không mang thêm bất kỳ sắc màu nào khác.",
       "wants": "Để lại một Băng Tâm Các vững mạnh hơn lúc bà tiếp nhận, và lập được một người kế vị không cần dựa vào bà.",
@@ -3271,7 +3271,7 @@
     "person.hoa_trieu_duong": {
       "name": "Hoa Triêu Dương",
       "name_han": "華朝陽",
-      "gloss": "Phượng hót chào bình minh (Kinh Thi)",
+      "gloss": "Phượng hoàng cất tiếng hót chào ánh nắng bình minh",
       "role": "Cung chủ Phượng Minh Cung; người giữ Tiêu Thiều Quản",
       "appearance": "Dáng người nhỏ nhắn, nhanh nhẹn, mang sắc đỏ vàng như loài chim nơi khe núi, tiếng cười vang vọng khắp đại điện; bà cất ống sáo trúc trong một chiếc túi vải thô nơi tay áo và chưa từng để ai thấy mình mở ra.",
       "wants": "Đưa Phượng Minh trở thành đúng như danh xưng của nó: tông môn mà sự hiện diện báo hiệu thời thế thái bình, đứng ngang hàng cùng Thiên Xu như bậc phán quan phương nam chứ không phải kẻ dưới trướng.",
@@ -3281,20 +3281,20 @@
       "name": "Chung Hoài Cực",
       "name_han": "鍾懷極",
       "gloss": "Người nắm giữ Bắc Cực",
-      "role": "Tổ sư sáng lập Thiên Xu Tông (năm 120, thọ 80 tuổi) và là người lập ra Bắc Thần Minh Ước",
+      "role": "Tổ sư sáng lập Thiên Xu Tông (năm 120, thọ 80 tuổi) và là người lập ra Bắc Thần Ước",
       "cause": "tọa hóa năm 720 khi bế quan dưới chân Thái Nhất Phong, lúc đang thử đột phá Hóa Thần"
     },
     "person.ky_tung_an": {
       "name": "Kỳ Tùng Ẩn",
       "name_han": "祁松隱",
       "gloss": "Ẩn sĩ chốn rừng tùng",
-      "role": "Tổ sư sáng lập Tùng Đào Cung (năm 200, thọ 130 tuổi); yên nghỉ dưới gốc tùng cổ nhất trong sân cung",
-      "cause": "tuổi già mất năm 620, theo ghi chép của tông môn"
+      "role": "Tổ sư sáng lập Tùng Đào Cung (năm 200, thọ 140 tuổi); yên nghỉ dưới gốc tùng cổ nhất trong sân cung",
+      "cause": "tuổi già mất năm 630, theo ghi chép của tông môn"
     },
     "person.nhan_co_vu": {
       "name": "Nhan Cô Vụ",
       "name_han": "顏孤鶩",
-      "gloss": "Cánh nhạn lẻ loi (Vương Bột: lạc hà dữ cô vụ tề phi)",
+      "gloss": "Cánh nhạn lẻ loi bay cùng ráng chiều",
       "role": "Tổ sư sáng lập Lạc Hà Tông (năm 290, thọ 140 tuổi)",
       "appearance": "Được nhớ đến là một ông lão gầy gò mặc áo vải thô nhuốm màu cỏ, chiều nào trong đời cũng ngồi quay mặt về hướng tây.",
       "wants": "Đã mất. Khi còn sống: ngồi nơi mặt trời lặn và truyền dạy cho bất cứ ai đến ngồi cùng mình.",
@@ -3334,7 +3334,7 @@
     "person.mac_quy_khu": {
       "name": "Mạc Quy Khư",
       "name_han": "莫歸墟",
-      "gloss": "Quy khư là vực sâu tận cùng biển cả nơi mọi dòng nước đều đổ về (Liệt Tử)",
+      "gloss": "Quy Khư — vực thẳm nơi tận cùng biển cả mà muôn dòng nước đều quy về",
       "role": "Người sống lâu nhất thế gian (1.440 tuổi): một ẩn sĩ trên Dục Nhật Đảo bên cổng Phù Tang Cảnh, người còn nhớ thế giới trước khi có các tông môn và mỗi năm chỉ đáp một câu hỏi",
       "appearance": "Một ông lão nhỏ thó, da ngăm nâu, mặc áo tơi ngư phủ, chân trần trên đá, trông không quá bảy mươi tuổi cho đến khi ông quay mắt nhìn bạn; đôi mắt ấy chứa cùng lúc năm sắc màu.",
       "wants": "Trao câu trả lời chân thật cho một người sẽ không dùng nó, và mang chiếc bình trở lại qua cổng Phù Tang Cảnh trước khi ông qua đời.",
@@ -3343,7 +3343,7 @@
     "person.thoi_khinh_hong": {
       "name": "Thôi Khinh Hồng",
       "name_han": "崔輕鴻",
-      "gloss": "Nhẹ tựa cánh nhạn (Lạc Thần Phú: phiên nhược kinh hồng)",
+      "gloss": "Nhẹ tựa cánh hồng nhạn tung bay",
       "role": "Đệ tử của tổ sư; Cung chủ đời thứ hai của Tùng Đào Cung (690-900), lui về ẩn cư tại Thính Đào Nhãn; vị Hóa Thần duy nhất của tông môn",
       "appearance": "Một bà lão nhỏ nhắn, lưng thẳng, tóc trắng cắt ngang hàm, dải lụa xám lục khẽ lay ngay cả khi không có gió, và một chiếc nanh sói đeo trên dây.",
       "wants": "Được nghe tầng công pháp thứ mười lăm của Tùng Đào kinh điển trước khi bà qua đời, và trao lại nó cho người có thể giữ gìn mà không gây ra chiến tranh.",
@@ -3352,7 +3352,7 @@
     "person.tham_bac_than": {
       "name": "Thẩm Bắc Thần",
       "name_han": "沈北辰",
-      "gloss": "Bắc thần là ngôi sao Bắc Cực giữ nguyên vị trí trong khi muôn sao hướng về (Luận Ngữ)",
+      "gloss": "Bắc Thần — ngôi sao bắc cực đứng yên một chỗ cho chư tinh xoay vần hướng về",
       "role": "Quán chủ Củng Tinh Quán từ năm 560, tinh thông trận pháp và chiêm tinh; người giữ hồn thiên nghi Tuyền Cơ Nghi",
       "appearance": "Một đạo sĩ nhỏ bé, hói đầu, rất già với gương mặt như lòng sông khô cạn, nhìn người khác cứ như họ hơi nhòe đi còn bầu trời sau lưng họ thì không.",
       "wants": "Để vòng trong mới được tìm thấy vào một buổi chiều lên dây, và Bánh Lái được chép vào sách như tri thức cổ xưa nhất của đạo quán chứ không phải nỗi hổ thẹn mới nhất; và được lắng nghe một lần trước khi ông qua đời.",
@@ -3361,7 +3361,7 @@
     "person.tong_toa_van": {
       "name": "Tống Tọa Vân",
       "name_han": "宋坐雲",
-      "gloss": "Ngồi ngắm mây bay (Vương Duy)",
+      "gloss": "Ngồi tĩnh lặng ngắm mây núi dâng lên",
       "role": "Quán chủ và người sáng lập Vân Khởi Quán (năm 540); đệ tử cuối cùng của ngọn núi trống",
       "appearance": "Một ông lão gầy gò, rất già, mặc áo vải gai xám vá víu, bước chậm rãi lên dốc và ngồi xuống bất cứ nơi nào con đường kết thúc, như thể ông đã đợi ở đó từ lâu.",
       "wants": "Để lại đạo quán cho người biết ngồi như Thôi từng ngồi, và qua đời trên Thủy Cùng Phong tại nơi dòng nước tận cùng.",
@@ -3370,7 +3370,7 @@
     "person.phan_vat_hoa": {
       "name": "Phan Vật Hoa",
       "name_han": "潘物華",
-      "gloss": "Sản vật của đất trời là báu vật của thiên hạ (Vương Bột)",
+      "gloss": "Sản vật của đất trời là báu vật thiên hạ",
       "role": "Chủ nhân Thiên Bảo Trai từ năm 1050; nắm giữ phiên đấu giá theo mùa, mỏ xích kim và món nợ năm 1179 của Lạc Hà",
       "appearance": "Một phụ nữ nhỏ nhắn, ngay thẳng, trông như ngoài bốn mươi, mặc y phục xám giản dị cài một chiếc trâm xích kim, ánh mắt luôn nhìn vào thứ bạn mang theo trước khi nhìn lên mặt bạn.",
       "wants": "Sở hữu trọn vẹn Chiếc Nhẫn Nhạn Lẻ khi kỳ hạn vay kết thúc, và cùng với nó là chiếc chìa khóa mở kho báu của chủ nhân nàng. Nếu buộc phải nhận trả nợ thay thế, nàng muốn được trả bằng người: ba mươi khế ước của Lạc Hà kéo dài đến năm 1230, để con cháu của chủ nhân phải làm việc bên lò luyện và sàn nhà của nàng suốt một thế hệ sau khi chiếc nhẫn trở về chốn cũ. Sau đó, trở thành gia tộc duy nhất ở phương tây mà không tông môn nào dám gây hấn.",
@@ -3397,7 +3397,7 @@
     "person.ung_hac_minh": {
       "name": "Ung Hạc Minh",
       "name_han": "雍鶴鳴",
-      "gloss": "Tiếng hạc kêu (Kinh Thi)",
+      "gloss": "Tiếng hạc kêu thanh vang khắp chín đầm",
       "role": "Phái chủ Cửu Cao Phái từ năm 1095, kỵ sĩ cưỡi hạc và thuần thú sư; người cưỡi hạc vương Thanh Điền",
       "appearance": "Một phụ nữ gân guốc, dạn dày sương gió với tiếng cười vang vọng khắp đầm lầy, lông tơ hạc vương trên bím tóc và một chiếc chuông đồng nhỏ bên thắt lưng.",
       "wants": "Đưa những con hạc già trở về từ tuyến tuần tra linh mạch trước khi nó giết chết chúng, mà không làm phụ lòng Thiên Xu.",
@@ -3415,7 +3415,7 @@
     "person.ha_thinh_tung": {
       "name": "Hà Thính Tùng",
       "name_han": "何聽松",
-      "gloss": "Lắng nghe tiếng tùng reo (Lý Bạch: như thính vạn hác tùng)",
+      "gloss": "Lắng nghe tiếng gió thông vang khắp muôn khe núi",
       "role": "Viện trưởng Vạn Hác Viện, học viện cầm đạo nơi khe núi; người chơi đàn còn sống duy nhất từng tấu trọn bộ kinh điển của viện đến hết",
       "appearance": "Một ông lão cao gầy với móng tay mọc cứng như phím gảy đàn và thói quen gõ nhịp theo lời của bất cứ ai đang nói chuyện với mình.",
       "wants": "Được nghe Quan Tịch Âm tấu trọn khúc thứ mười hai cho đến rạng đông, và lấp đầy các bậc thềm bằng những đôi tai tinh tường trong lúc rừng tùng bàn tán về nó.",
@@ -3460,7 +3460,7 @@
     "person.chau_phi_van": {
       "name": "Châu Phi Vân",
       "name_han": "周飛雲",
-      "gloss": "Mây bay (Vương Bột: họa đống triêu phi Nam Phố vân)",
+      "gloss": "Mây bay lướt qua mái hiên bến nam",
       "role": "Đường chủ Nam Phố Đường từ năm 1100; bậc thầy chế phù của miền tây",
       "appearance": "Một phụ nữ mảnh mai, đầu ngón tay nhuốm màu mực xám, tóc búi bằng cây bút lông, luôn thức dậy trước tiếng chim hót và suốt hai trăm năm qua chưa từng bỏ lỡ một buổi bình minh nào.",
       "wants": "Đáp ứng quân lệnh của tông chủ mà không phải vẽ thêm một lá hỏa phù nào nữa, và trước khi nhắm mắt xuôi tay, được một lần vẽ trọn vẹn lá phù Họa Đống — cả bình minh lẫn hoàng hôn hòa làm một.",
@@ -3469,7 +3469,7 @@
     "person.uc_diep_thanh": {
       "name": "Úc Diệp Thanh",
       "name_han": "郁葉聲",
-      "gloss": "Tiếng mưa rơi trên lá (Tô Thức)",
+      "gloss": "Tiếng mưa rơi trên tán lá rừng",
       "role": "Môn chủ Xuyên Lâm Môn từ năm 1170: tinh thông côn pháp và thân pháp, dẫn đường xuyên rừng mưa; chính thuộc tông của Thính Vũ Lâu nhưng cũng là kẻ bất phục nhất",
       "appearance": "Một người đàn ông vạm vỡ, phong trần trong chiếc áo tơi rơm, tay cầm cây gậy trúc đã mòn bạc ở chỗ nắm, đi bộ khắp nơi mà chưa bao giờ thấy hụt hơi.",
       "wants": "Đưa cháu trai về nhà và giúp môn phái thoát khỏi sự kìm kẹp của Thính Vũ Lâu mà không phải nổ ra chiến tranh; còn với riêng mình, tìm được người có thể chỉ dạy Lôi đạo trong linh căn của ông.",
@@ -3478,7 +3478,7 @@
     "person.nghe_hong_dau": {
       "name": "Nghê Hồng Đậu",
       "name_han": "倪紅豆",
-      "gloss": "Hạt đậu đỏ tương tư (Vương Duy)",
+      "gloss": "Hạt đậu đỏ của nỗi nhớ thương",
       "role": "Trang chủ Hồng Đậu Trang từ năm 910: ẩn giấu độc dược và mê hương sau cánh cửa nhã nhặn (ma đạo); người nắm giữ Phi Hồng",
       "appearance": "Một phụ nữ cao ráo vận lụa đỏ, giọng nói ấm áp như nước xuân, dâng trà bằng cả hai tay và suốt ba trăm năm qua dung nhan chẳng hề già đi một ngày.",
       "wants": "Tàn Hồng — thanh kiếm còn lại. Có đủ cả hai thanh, bà có thể tự xưng là truyền nhân của Lạc Anh Phái, và dựa vào danh nghĩa đó để đòi lại khu rừng mà Thiên Xu Tông đã ban cho Thính Vũ Lâu vào năm 620.",
@@ -3496,7 +3496,7 @@
     "person.doan_thanh_lang": {
       "name": "Đoàn Thanh Lãng",
       "name_han": "段清浪",
-      "gloss": "Sóng trong (Khuất Nguyên: nước trong thì giặt dải mũ)",
+      "gloss": "Sóng trong nơi người đi biển giặt dải mũ",
       "role": "Đài chủ Trạc Anh Đài từ năm 1080; thợ săn biển vùng bờ băng; huynh đệ kết nghĩa với Thẩm Hàn Giang của Băng Tâm",
       "appearance": "Một người đàn ông vạm vỡ, ít nói, đôi mắt nheo lại như thợ săn hải cẩu, khoác áo da thú trắng, đứng giữa sóng biển lạnh cóng mà cứ như đang tắm nước ấm.",
       "wants": "Ngăn không cho Trạc Anh Đài bán con của Lão Ngà cho Thiên Bảo, và giữ nó đứng ngoài cuộc tranh đoạt kế vị của Băng Tâm Các. Sâu xa hơn, ông muốn một lần nữa gặp lại Lão Ngà trên thuyền để xem rốt cuộc hắn sẽ ném lao sắt hay lại vung đao.",
@@ -3505,7 +3505,7 @@
     "person.hang_da_boi": {
       "name": "Hạng Dạ Bôi",
       "name_han": "項夜杯",
-      "gloss": "Chén dạ quang (Vương Hàn)",
+      "gloss": "Chén ngọc dạ quang nâng lên trước giờ xuất trận nơi đại mạc",
       "role": "Người sáng lập (năm 970) kiêm môn chủ Dạ Quang Môn; kẻ cướp sa mạc từng quỳ gối quy hàng Băng Tâm vào năm 1121",
       "appearance": "Một kỵ sĩ to lớn râu bạc, một bên mặt mang vết bỏng, bên thắt lưng đeo chiếc chén ngọc phát sáng trong đêm.",
       "wants": "Đón con trai trở về trước khi nhắm mắt, và một ngày nào đó được chứng kiến Kẻ Giữ Bình phải quỳ gối.",
@@ -3523,7 +3523,7 @@
     "person.mai_le_tuyen": {
       "name": "Mai Lễ Tuyền",
       "name_han": "梅醴泉",
-      "gloss": "Suối ngọt (Trang Tử)",
+      "gloss": "Dòng suối ngọt trên núi chẳng bao giờ cạn",
       "role": "Chưởng môn Lễ Tuyền Phái từ năm 930; y sư vùng đồng bằng, đồng thời là bà đỡ đã đón sinh linh của cung chủ hiện tại",
       "appearance": "Một bà lão tròn trịa, hay cười, mái tóc bạc cài hoa mai, một bên hông đeo bầu rượu, bên kia đeo cuộn kim châm, lúc nào trên người cũng thoang thoảng mùi rượu.",
       "wants": "Để môn phái được người đời nhớ đến nhờ y thuật, chứ không phải nhờ rượu.",
@@ -3532,7 +3532,7 @@
     "person.ninh_truc_thuc": {
       "name": "Ninh Trúc Thực",
       "name_han": "甯竹實",
-      "gloss": "Hạt trúc mà phượng hoàng ăn (Trang Tử)",
+      "gloss": "Hạt trúc quý mà chim phượng tìm ăn",
       "role": "Viên chủ Trúc Thực Viên từ năm 1050; linh nông tạo ra hạt trúc mỗi năm",
       "appearance": "Một người đàn ông vạm vỡ, chậm rãi, bùn đất khô xám đóng đến tận đầu gối, sau lưng đeo nón lá, bên hông treo chiếc lư đất nung đỏ như một ngọn đèn lồng.",
       "wants": "Tìm được một đệ tử có thể thay ông mang chiếc lư hương bước vào rừng trúc.",
@@ -3816,7 +3816,7 @@
     "person.le_tieu_hon": {
       "name": "Lệ Tiêu Hồn",
       "name_han": "厲銷魂",
-      "gloss": "Linh hồn tan biến (Giang Yêm, Biệt Phú)",
+      "gloss": "Nỗi ly biệt khiến hồn phách như tan",
       "role": "Chưởng quản Hồn Khố và là người trông giữ Kinh Lôi Mạch (380 tuổi); đứng đầu Lôi Điện",
       "appearance": "Một người đàn ông gầy gò, lưng còng với những ngón tay ố màu đồng và đôi lông mày bạc trắng, người tỏa ra mùi dầu đèn và nói nhỏ đến mức người khác phải ghé sát lại.",
       "wants": "Xuân Lôi Cổ và phần còn lại trong bí lục của Khải Lôi, bị phong ấn bên trong dãy núi vào năm 470, và cùng với chúng là con đường giúp ông vượt qua thiên kiếp của chính mình.",
@@ -3825,7 +3825,7 @@
     "person.ly_han_bich": {
       "name": "Lý Hận Bích",
       "name_han": "李恨碧",
-      "gloss": "Máu oán hận hóa thành ngọc bích (Lý Hạ: hận huyết thiên niên thổ trung bích)",
+      "gloss": "Máu oán hận nghìn năm kết thành ngọc bích dưới lòng đất",
       "role": "Người sáng lập và đứng đầu Thu Phần Các (960): hồn thuật và mộ trận giữa những ngôi mộ của Lôi Trạch Thành (ma đạo)",
       "appearance": "Một nữ tu gầy guộc trong bộ tang phục bằng vải gai mộc chưa nhuộm, gấu áo dính đầy đất mộ và cổ tay đeo một chiếc chuông đồng nhỏ tự reo lên khi chẳng có ai cử động.",
       "wants": "Được nghe khúc hát cổ xưa nhất của Lôi Trạch cho đến tận cùng trước khi nó bị hút cạn, và được thấy một viên ngọc mộ nguyên vẹn chín muồi ngay trong đời mình, chứ không phải chỉ là một mảnh vụn.",
@@ -3861,7 +3861,7 @@
     "person.vien_co_yen": {
       "name": "Viên Cô Yên",
       "name_han": "袁孤煙",
-      "gloss": "Làn khói cô độc bốc lên giữa đại mạc (Vương Duy: đại mạc cô yên trực)",
+      "gloss": "Làn khói cô độc vươn thẳng giữa đại mạc",
       "role": "Một trong những người sáng lập (1125) và là đường chủ Trấn Sa Đường, đội hộ vệ thương đoàn của Trường Vân",
       "appearance": "Một nữ nhân vạm vỡ, da sạm nắng trong chiếc áo choàng chắn bụi, luôn ngồi tựa lưng vào tường trong mọi căn phòng và đếm số cửa ra vào.",
       "wants": "Bằng chứng cho thấy Dạ Quang có ý định cướp bóc lần nữa, đặt ngay trước mặt Các, để Các hoàn tất những gì đã khởi sự từ năm 1121.",
@@ -3870,7 +3870,7 @@
     "person.lu_doc_dieu": {
       "name": "Lư Độc Điếu",
       "name_han": "盧獨釣",
-      "gloss": "Một mình câu cá giữa trời tuyết trên dòng sông lạnh (Liễu Tông Nguyên: độc điếu hàn giang tuyết)",
+      "gloss": "Một mình buông câu giữa trời tuyết trên dòng sông lạnh",
       "role": "Một trong những người sáng lập (1140) và là chưởng môn Lãnh Giang Phái; người đã chắp vá lại pháp môn tọa thiền bên hố băng của Hàn Giang",
       "appearance": "Một lão nhân gầy gò, lưng còng với râu bám đầy sương giá quanh năm, nói năng như thể mỗi lời thốt ra đều khiến ông mất đi một con cá.",
       "wants": "Bí tịch chân chính của Hàn Giang Môn, hoặc đột phá tầng công pháp thứ chín bằng bất cứ con đường nào.",
@@ -3906,7 +3906,7 @@
     "person.hua_van_cung": {
       "name": "Hứa Vãn Cung",
       "name_han": "許挽弓",
-      "gloss": "Giương cung kéo mạnh (Đỗ Phủ: vãn cung đương vãn cường)",
+      "gloss": "Giương cây cung cứng nhất tới tận độ",
       "role": "Người sáng lập và đường chủ Tuần Tùng Đường (1191): tuần tra đường sá và hộ tống thương đoàn vùng biển thông, dùng trượng và cung",
       "appearance": "Một người đàn ông vai rộng, giản dị với sống mũi gãy và cây trượng mòn nhẵn, luôn đứng chắn giữa mọi người và cánh cửa mà như thể chẳng hề cố ý.",
       "wants": "Một đường khẩu có thể tự sống sót qua đời ông bằng chính số da thú của mình: một bộ kinh điển thực thụ, một trưởng lão Kết Đan, quy tắc cấm bắn thú đang chạy được giữ vững, và con đường từ Tùng Hạ đến Cổ Độ không bao giờ bị đóng lại nữa.",
@@ -3933,7 +3933,7 @@
     "person.duong_hao_vu": {
       "name": "Dương Hảo Vũ",
       "name_han": "楊好雨",
-      "gloss": "Cơn mưa lành biết rõ mùa màng (Đỗ Phủ: hảo vũ tri thời tiết)",
+      "gloss": "Cơn mưa lành biết rõ tiết mùa nhà nông",
       "role": "Quán chủ Cốc Vũ Quán từ năm 958: nghi lễ cầu mưa và ruộng bậc thang linh mễ cho nông dân phương nam",
       "appearance": "Một nữ nhân nhỏ bé, da ngăm, hay cười trong chiếc áo bào xám vá chằng vá đụp và chiếc nón lá, bùn lấm tới đầu gối cùng cơn ho luôn giấu trong tay áo.",
       "wants": "Mưa thuận gió hòa cho mọi vụ gieo trồng và không một giọt mưa nào bị đem bán; đạo quán của bà được nguyên vẹn trở lại; và vong linh người chết ở Lôi Trạch được yên nghỉ trước khi bà nhắm mắt.",
@@ -3942,7 +3942,7 @@
     "person.yen_boi_ngoc": {
       "name": "Yến Bội Ngọc",
       "name_han": "晏佩玉",
-      "gloss": "Ngọc bội bên tiếng chuông ngân (Vương Bột: bội ngọc minh loan)",
+      "gloss": "Ngọc bội khẽ ngân bên tiếng chuông loan",
       "role": "Một trong những người sáng lập (960) và là các chủ Minh Loan Các; đúc chuông hộ thân cho thuyền bè, thương đoàn của Lạc Hà và Cầu Mây",
       "appearance": "Một nữ nhân đẫy đà, nhanh nhẹn với hai cánh tay đầy sẹo bỏng, ba miếng ngọc bội xanh đeo nơi cổ họng và giọng cười vang vọng khắp cả khu chợ.",
       "wants": "Hoàn thành Mái Hiên Trăm Chuông trên núi trước khi qua đời, bất kể tốn bao nhiêu đồng, và tìm hiểu xem thứ gì đã rung những chiếc chuông dưới Cầu Mây từ bên dưới.",
@@ -3951,7 +3951,7 @@
     "person.tao_mo_tu": {
       "name": "Tào Mộ Tử",
       "name_han": "曹暮紫",
-      "gloss": "Sắc tím của rặng núi buổi chiều tà (Vương Bột: yên quang ngưng nhi mộ sơn tử)",
+      "gloss": "Sắc tím khói lam đọng trên rặng núi chiều tà",
       "role": "Các chủ Yên Quang Các từ năm 1150; dời các đến rừng dâu dại năm 1187; nguồn cung cấp đan dược của Lạc Hà",
       "appearance": "Một người đàn ông gầy gò, ung dung trong chiếc áo bào màu khói xám với tay áo buộc gọn, đôi môi nhuốm sắc tím nhạt sau bảy mươi năm nếm thử đan dược.",
       "wants": "Chế tạo ra thuốc giải chướng khí, loại đan dược duy nhất mà Phong Đường không thể luyện được, trước khi thành chủ của ông không còn cần đến các nữa.",
@@ -3990,7 +3990,7 @@
       "gloss": "Khóa chặt trong sương mù",
       "role": "Môn chủ Vụ Ẩn Môn từ năm 1146: sương trận và ẩn nấp trận pháp dọc các con đường vùng mũi đất",
       "appearance": "Một người đàn ông gầy gò, xám xịt, tầm thường trong chiếc áo choàng tẩm dầu, dễ dàng bị lãng quên ngay cả khi ông đang đứng trước mặt bạn, điều mà ông đã dày công luyện tập.",
-      "wants": "Giữ cho Vụ Ẩn Môn đứng ngoài mọi cuộc tranh chấp đang ập tới: không nộp thập phân thuế cho Thúy Vi, không thỏa hiệp với Tùng Đào, không có cướp bóc trên đường của ông, và không một ai đọc được những trang giấy ấy ngoại trừ người mua chúng.",
+      "wants": "Giữ cho Vụ Ẩn Môn đứng ngoài mọi cuộc tranh chấp đang ập tới—dựa vào cuộc liên hôn chư hầu với chân truyền Thúy Vi là Tề Tử Tô để giữ khoảng cách an toàn với tông chủ quản hạt: không nộp thập phân thuế cho Thúy Vi, không thỏa hiệp với Tùng Đào, không có cướp bóc trên đường của ông, và không một ai đọc được những trang giấy ấy ngoại trừ người mua chúng.",
       "secret": "Từ năm 1190, ông đã bán cho Luật Đường của Thúy Vi danh sách những gì đi qua dưới màn sương, mỗi ngày đầu tháng một trang, để đổi lấy các đội tuần tra trên đường Đồng Sơn và sự im lặng của Nhạc Chính Hành về khoản thập phân thuế. Ông lấy thông tin bằng cách hỏi những người gác đường xem mỗi khoản phí được trả cho việc gì, làm như thể để ghi sổ sách. Ký Thất Lộ mang các trang giấy đến cột mốc gần Đồng Sơn Trấn. Những chiếc xe ngựa khác của Thai Vãn Xa nằm ở trang tiếp theo."
     },
     "person.luc_thanh_sam": {
@@ -4005,7 +4005,7 @@
     "person.ky_ngan_chuc": {
       "name": "Kỷ Ngân Chúc",
       "name_han": "紀銀燭",
-      "gloss": "Ngọn nến bạc bên bình phong vẽ, dưới bầu trời sao mùa thu (Đỗ Mục, Thu tịch)",
+      "gloss": "Ngọn nến bạc bên bình phong vẽ dưới bầu trời sao thu",
       "role": "Đường chủ Họa Tinh Đường từ năm 1137, vẽ phù chú theo chòm sao Bắc Đẩu bằng muội than Mặc Yên",
       "appearance": "Một nữ nhân mảnh khảnh, tóc bạc trong chiếc áo bào đen lấm tấm muội than, ngồi bên bàn vẽ bất động đến mức lũ ngài đêm đậu cả lên tay áo bà.",
       "wants": "Chặn đứng chòm Bắc Đẩu giả mạo mà không cần mở chiếc hộp, bằng một bằng chứng nào đó không tiết lộ lý do vì sao chòm sao thật lại hiệu nghiệm; và tiếp tục vẽ cho đến khi ngọn nến tàn.",
@@ -4014,7 +4014,7 @@
     "person.co_phuong_nghi": {
       "name": "Cơ Phượng Nghi",
       "name_han": "姬鳳儀",
-      "gloss": "Phượng hoàng đến trong vẻ uy nghi (Kinh Thư: phượng hoàng lai nghi)",
+      "gloss": "Phượng hoàng giáng lâm trong dáng vẻ uy nghi",
       "role": "Tổ sư của Cửu Thiều Cung (năm 70) và là người chế tác Tiêu Thiều Quản"
     },
     "person.ly_thien_co": {
@@ -4026,7 +4026,7 @@
     "person.bui_loc_trai": {
       "name": "Bùi Lộc Trại",
       "name_han": "裴鹿柴",
-      "gloss": "Lộc Trại, bài thơ có câu \"không sơn bất kiến nhân\" mà Bùi Địch viết cùng Vương Duy",
+      "gloss": "Lộc Trại — núi vắng chỉ nghe tiếng người vọng lại từ xa",
       "role": "Tổ sư của Không Sơn Viện (năm 180)"
     },
     "person.khuc_ho_gia": {
@@ -4038,37 +4038,37 @@
     "person.dao_tan_phan": {
       "name": "Đào Tân Phân",
       "name_han": "陶繽紛",
-      "gloss": "Cánh hoa rơi rụng tơi bời (Đào Uyên Minh: lạc anh tân phân)",
+      "gloss": "Cánh hoa rơi rụng tơi bời khắp lối",
       "role": "Tổ sư của Lạc Anh Phái (năm 230) và là người rèn cặp song kiếm Phi Hồng và Tàn Hồng"
     },
     "person.ton_ha_khoi": {
       "name": "Tôn Hà Khởi",
       "name_han": "孫霞起",
-      "gloss": "Ráng đỏ bừng lên (Tôn Xước: Xích Thành hà khởi)",
+      "gloss": "Ráng đỏ bừng sáng trên vách núi lửa",
       "role": "Tổ sư của Xích Thành Môn (năm 250)"
     },
     "person.lieu_thoa_lap": {
       "name": "Liễu Thoa Lạp",
       "name_han": "柳蓑笠",
-      "gloss": "Áo tơi nón lá (Liễu Tông Nguyên: cô chu thoa lạp ông)",
+      "gloss": "Áo tơi nón lá giữa tuyết lạnh trên sông",
       "role": "Tổ sư của Hàn Giang Môn (năm 300)"
     },
     "person.giang_bich_khong": {
       "name": "Giang Bích Không",
       "name_han": "江碧空",
-      "gloss": "Bầu trời xanh thẳm trên sông (Lý Bạch: cô phàm viễn ảnh bích không tận)",
+      "gloss": "Bầu trời xanh thẳm trải dài nơi cuối dòng sông",
       "role": "Tổ sư của Cô Phàm Các (năm 400), người chế tác Viễn Ảnh Châm; đã lập Lời Thề Eo Biển vào năm 500"
     },
     "person.thoi_bat_kien": {
       "name": "Thôi Bất Kiến",
       "name_han": "崔不見",
-      "gloss": "Chẳng thấy bóng người (Vương Duy: không sơn bất kiến nhân)",
+      "gloss": "Ẩn bóng chẳng thấy dấu vết giữa núi rừng sâu thẳm",
       "role": "Chưởng môn cuối cùng của Không Sơn Viện (460-500); đã nhường lại vùng đồi cho tổ sư của Thúy Vi"
     },
     "person.lieu_co_chu": {
       "name": "Liễu Cô Chu",
       "name_han": "柳孤舟",
-      "gloss": "Con thuyền lẻ loi (Liễu Tông Nguyên: cô chu thoa lạp ông)",
+      "gloss": "Con thuyền lẻ loi neo giữa sương đông",
       "role": "Chưởng môn cuối cùng của Hàn Giang Môn; tử trận trong Chiến tranh Bờ Băng"
     },
     "person.diep_phi_hong": {
@@ -5126,7 +5126,7 @@
     "person.hau_bach_chu": {
       "name": "Hầu Bách Chu",
       "name_han": "侯柏舟",
-      "gloss": "Thuyền gỗ bách (Kinh Thi)",
+      "gloss": "Con thuyền gỗ bách vững vàng giữa dòng xiết",
       "role": "Thợ đóng thuyền của Triều Đường; người đã đóng chiếc phà, đội thương thuyền duyên hải và cả hai con thuyền mất tích",
       "appearance": "Một người thợ đóng bè lau lưng còng với mùn cưa vương trên lông mày và bàn tay trái chỉ còn ba ngón.",
       "wants": "Một thân thuyền do ông đóng cập được bờ bên kia và trở về với lớp sơn còn nguyên vẹn.",
@@ -5931,7 +5931,7 @@
     "person.thoi_tri_tiet": {
       "name": "Thời Tri Tiết",
       "name_han": "時知節",
-      "gloss": "Biết đúng thời tiết (Đỗ Phủ)",
+      "gloss": "Biết rõ thời tiết và tiết chuyển gió mưa",
       "role": "Giám viện của quán: coi sóc kho tàng, thuế má và lượng mưa đem bán theo giá niêm yết",
       "appearance": "Một vị tăng nhân mập mạp, hiền hòa, tay áo giấu bàn tính và đôi bàn tay mềm mại của kẻ quen cầm sổ sách.",
       "wants": "Kho lương của quán đầy ắp, đan dược được trả đủ tiền, và rừng trúc của Hà Tĩnh Cần phải bò về tận cổng xin một bát cơm.",
@@ -5949,7 +5949,7 @@
     "person.la_tiem_da": {
       "name": "Lã Tiềm Dạ",
       "name_han": "呂潛夜",
-      "gloss": "Lẻn vào màn đêm (Đỗ Phủ: tùy phong tiềm nhập dạ)",
+      "gloss": "Nương theo làn gió lặng lẽ bước vào màn đêm",
       "role": "Người cầu mưa của quán tại Thu Trì, kẻ gọi mưa cho Chợ Mưa Đêm",
       "appearance": "Dáng người cao, khoác áo tơi đen bên ngoài lớp áo xám của quán, chỉ thấy xuất hiện ở Thu Trì vào những đêm khô ráo.",
       "wants": "Một căn phòng phía trên khu chợ có cửa sổ trông ra màn mưa, và chẳng còn phải khoác chiếc áo xám ấy nữa.",
@@ -5958,7 +5958,7 @@
     "person.lam_nhuan_chi": {
       "name": "Lam Nhuận Chi",
       "name_han": "藍潤芝",
-      "gloss": "Cỏ được thấm nhuần (Đỗ Phủ: nhuận vật)",
+      "gloss": "Ngọn cỏ non được mưa đêm âm thầm thấm nhuần",
       "role": "Ni cô trồng dược thảo của vườn quán",
       "appearance": "Hít ngửi từng bàn tay mình bắt, cứ như đang đọc vị người đối diện."
     },
@@ -6872,7 +6872,7 @@
     "person.van_nhan_chi_thuy": {
       "name": "Văn Nhân Chỉ Thủy",
       "name_han": "聞人止水",
-      "gloss": "Nước lặng (Trang Tử: không ai soi mình trong dòng nước chảy, chỉ soi mình trong nước lặng)",
+      "gloss": "Nước lặng — chỉ mặt hồ tĩnh mới soi rõ chân diện",
       "role": "Một vị cao nhân Thủy đạo cảnh giới Hóa Thần từ thời tiền lịch, chỉ còn Mạc Quy Khư nhớ tên; ông đã rời thế gian tại Hạo Nguyệt Hồ vào năm 40",
       "cause": "rời thế gian: bước đi trên mặt hồ dài vào trong trăng; không thấy thi hài, cũng không rõ tung tích"
     },
@@ -7192,7 +7192,7 @@
     "person.lac_to_binh": {
       "name": "Lạc Tố Bình",
       "name_han": "駱素屏",
-      "gloss": "Bình phong mộc mạc (cùng bài thơ ấy)",
+      "gloss": "Tấm bình phong mộc mạc dưới ánh trăng thu",
       "role": "Chủ bút của Đường, người giữ Bắc Đẩu Phù Ấn; đang bán nét mực không phai trong mưa cho Thính Vũ Lâu",
       "appearance": "Một phụ nhân cao ráo, mực dính đến khuỷu tay, đeo chiếc ấn gỗ hoàng dương bên dây lưng; bà vừa vẽ vừa nói, điều mà không ai khác dám làm.",
       "wants": "Nửa tiền còn lại của Hoàng Tiêu Diệp vào mùa xuân tới, và mực của bà được bán ở mọi khu chợ phía nam rừng thông.",
@@ -7265,7 +7265,7 @@
     "person.ky_thu_tich": {
       "name": "Kỷ Thu Tịch",
       "name_han": "紀秋夕",
-      "gloss": "Đêm thu (Đỗ Mục, Thu tịch)",
+      "gloss": "Một đêm thu trong trẻo se lạnh",
       "role": "Tổ sư sáng lập Họa Tinh Đường (910); bà đã vẽ các vì sao Bắc Đẩu và giữ một cuốn cấm thư",
       "appearance": "Một nữ nhi thấp bé con nhà thợ nhuộm nấm với những móng tay tím, được vẽ trên bình phong của Đường với hai tay hai bút.",
       "cause": "bụi bồ hóng lò đốt tích tụ trong phổi suốt ba thế kỷ làm mực, ở tuổi 317, ngay bên bàn vẽ"
@@ -7322,7 +7322,7 @@
     "person.nghe_xuan_chi": {
       "name": "Nghê Xuân Chi",
       "name_han": "倪春枝",
-      "gloss": "Một nhành xuân (Vương Duy: xuân lai phát kỷ chi)",
+      "gloss": "Một nhành xuân đâm chồi nảy lộc",
       "role": "Chủ nhân hậu viên tại Tiêu Âm Mạch: nơi có giàn đậu, luống độc và những người làm vườn không bao giờ rời đi",
       "appearance": "Một phụ nữ gầy gò, dưới móng tay dính đất, đội chiếc nón lá chuối, nhìn người khác y như nhìn một giàn cây cần phải tỉa bớt.",
       "wants": "Kế nhiệm mẹ làm chủ nhân hậu viên, đóng lại chén thứ hai, và đưa những người làm vườn về nhà trước khi có kẻ đến tìm họ.",
@@ -7331,7 +7331,7 @@
     "person.lieu_da_thai": {
       "name": "Liễu Đa Thải",
       "name_han": "柳多採",
-      "gloss": "Hái nhiều thêm (Vương Duy: nguyện quân đa thải hiệt)",
+      "gloss": "Hái thêm nhiều nhánh hoa khi tiết trời còn thắm",
       "role": "Chủ nhân cánh cửa nhã nhặn tại trang viên (27): nàng đón khách và rót trà",
       "appearance": "Khuôn mặt tròn hay cười, mặc lụa hồng, tay cầm chiếc quạt chưa bao giờ mở hết.",
       "wants": "Chén thứ hai rót mãi không ngừng, và khu vườn của Nghê Xuân Chi quy về dưới trướng nàng.",
@@ -8690,7 +8690,7 @@
     "person.dai_tuyet_lap": {
       "name": "Đái Tuyết Lạp",
       "name_han": "戴雪笠",
-      "gloss": "Đội nón tuyết (Liễu Tông Nguyên: cô chu thoa lạp ông)",
+      "gloss": "Đội chiếc nón phủ tuyết dọc bờ sông giá lạnh",
       "role": "Đồng sáng lập Lãnh Giang Phái (1140)",
       "appearance": "Được nhớ đến là một người đàn ông vạm vỡ, giọng lớn với nụ cười hở răng và những vết sẹo vảy cá trên cả hai bàn tay.",
       "cause": "rơi xuống băng sông khi đang ngồi tu tầng thứ bảy, hưởng thọ 88 tuổi"
@@ -9945,7 +9945,7 @@
     "person.thoi_duong_giac": {
       "name": "Thôi Dương Giác",
       "name_han": "崔羊角",
-      "gloss": "Cơn gió lốc sừng dê (Trang Tử)",
+      "gloss": "Cơn gió lốc sừng dê xoáy bốc lên chín vạn dặm",
       "role": "Trưởng lão của trang viên; đệ tử cuối cùng của Phù Dao Quán, người giữ quyển Phong thư của quán",
       "appearance": "Một phụ nữ gầy gò, phong sương, có thói quen đứng quay mặt đón gió, bàn tay trái bị tê cóng luôn giấu trong tay áo.",
       "wants": "Thắp sáng lại đạo quán trên thảo nguyên với những đệ tử mang Phong linh căn. Lạc Hà từng nhắm Phù Dao Quán làm nơi đóng đô mới rồi lại bỏ qua vì coi đó là đất của phiên thuộc; bà muốn có văn tự chính thức giao nơi ấy cho mình.",
@@ -10090,7 +10090,7 @@
       "name_han": "柯朝飛",
       "gloss": "Bay lúc bình minh",
       "role": "Đại trưởng lão; đứng đầu nhánh Mộ và phụ trách mọi giao thiệp của đường với Lạc Hà",
-      "appearance": "Một văn sĩ tuấn tú, thái dương điểm bạc, khoác trường bào màu tím hoàng hôn gần giống hệt sắc áo của Lạc Hà, cứ cách hai câu lại dẫn thơ Vương Bột.",
+      "appearance": "Một văn sĩ tuấn tú, thái dương điểm bạc, khoác trường bào màu tím hoàng hôn gần giống hệt sắc áo của Lạc Hà, cứ cách hai câu lại dẫn khúc giang phú cổ của Lạc Hà.",
       "wants": "Đưa đường môn trở lại ân sủng của tôn chủ, hoặc nhờ quân lệnh của Châu, hoặc nhờ nàng sụp đổ, và đoạt lại ấn thưởng từ tay kỳ tài của Lạc Hà tại kỳ tỷ thí tới.",
       "secret": "Hắn biết rõ công dụng của những lá hỏa phù ấy. Đường chủ Chu Đường là Lô Xướng Vãn đã nói cho hắn từ năm 1173, và Kha đã viết tên các bãi lau sậy lên tờ giấy để Châu vẽ theo. Hắn giữ sổ ghi bốn đạo quân lệnh mà nàng đã 'làm mất', do thư lại Doanh Mộ Vũ sao chép, và đã nói với nàng rằng nếu mất thêm đạo thứ năm thì sẽ bị giao cho Chi Đường của Lạc Hà; hắn muốn giữ đường môn cho tôn chủ sau khi nàng rời đi."
     },
@@ -10131,7 +10131,7 @@
       "name_han": "李溪書",
       "gloss": "Viết trên dòng suối",
       "role": "Đệ tử nhỏ tuổi nhất của đường chủ; viết phù lên cánh hoa",
-      "appearance": "Một thiếu nữ mười sáu tuổi mặt tròn, tay áo dính vết cánh hoa, có thói quen ngân nga khi vẽ phù.",
+      "appearance": "Một thiếu nữ mười tám tuổi mặt tròn, tay áo dính vết cánh hoa, có thói quen ngân nga khi vẽ phù.",
       "wants": "Được bất kỳ ai truyền thụ cho nửa phần hoàng hôn, trước khi những mảnh tàn bản của Kha thất truyền theo ông ta.",
       "secret": "Ban đêm nàng viết phù hoàng hôn lên cánh hoa theo những mảnh tàn bản mà Doanh Mộ Vũ cho mượn, rồi thả xuống suối xem chúng có hồi đáp không. Một cánh hoa đã bắt đầu chìm xuống chậm rãi thay vì trôi nổi."
     },
@@ -11596,7 +11596,7 @@
     "person.lien_thieu_nghi": {
       "name": "Liên Thiều Nghi",
       "name_han": "連韶儀",
-      "gloss": "Nhạc Thiều, và dáng vẻ uy nghi của phượng hoàng khi giáng lâm (Thư Kinh)",
+      "gloss": "Khúc nhạc Thiều và dáng phượng hoàng giáng lâm uy nghi",
       "role": "Đường chủ Lễ Đường tại Ngô Đồng Đình: phụ trách âm nhạc, tang lễ và kho lưu trữ nhạc phổ",
       "appearance": "Một phụ nữ mặt dài với đầu ngón tay phẳng của nhạc công và thói quen gõ nhịp lên bất cứ thứ gì trước mặt.",
       "wants": "Phục dựng trọn vẹn Thiều Nhạc và tấu lên công khai như lễ nhạc của cung đình, đồng thời tìm ra Vân Môn Khánh để chứng minh cách diễn giải của bà.",
@@ -11653,7 +11653,7 @@
       "gloss": "Đồi son",
       "role": "Thủ vệ Đan Sơn Mạch, mạch chu sa nơi biên giới Thiên Xu",
       "appearance": "Một nữ tu vóc dáng vuông vức, đôi tay đỏ ửng với vết bỏng sét ngang hàm và bụi chu sa bám kín mọi đường may trên giáp trụ.",
-      "wants": "Cố Dạ Lan trước khi tuyết phủ lên mạch mỏ.",
+      "wants": "Cố Dạ Lan trước khi tuyết phủ lên mạch mỏ, và giữ trọn cuộc liên hôn tông chủ – chư hầu với chấp sự Trúc Thực Viên là Kha Tùng Canh để tuyến vận lương măng trúc luôn gắn chặt với đồn biên Đan Sơn Mạch.",
       "secret": "Bà gửi cho Mông Chu Tiêu mỗi tháng mười hai người dưới tên giả, nằm ngoài danh sách điểm binh của cung điện, để trấn giữ vách mạch mỏ phòng khi cung điện ngừng trả lương."
     },
     "person.chu_tri_am": {
@@ -12314,7 +12314,7 @@
     "person.bach_vong_ngon": {
       "name": "Bách Vong Ngôn",
       "name_han": "柏忘言",
-      "gloss": "Được ý quên lời (Trang Tử)",
+      "gloss": "Được ý quên lời khi đã ngộ chân lý",
       "role": "Sứ giả của Khai Dương Điện đến vùng đất Tùng Đào; vị sứ giả đã quên mất lời nhắn của mình vào năm 1080",
       "appearance": "Hiền hòa và vai hơi gù, những ngón tay dài luôn giấu trong tay áo, đầu ngón tay có vết chai mà ông bảo là do cầm bút.",
       "wants": "Được đàn trọn một khúc nhạc dưới bầu trời rộng mở bên trong tường thành tông môn.",
@@ -12323,7 +12323,7 @@
     "person.do_vo_cuu": {
       "name": "Đồ Vô Cữu",
       "name_han": "屠無咎",
-      "gloss": "Không lỗi lầm (quẻ 'Vô Cữu' trong Kinh Dịch)",
+      "gloss": "Vô Cữu — bước qua mọi lỗi lầm mà không vướng nghiệp chướng",
       "role": "Khách khanh trưởng lão và là chó săn của Thiên Xu: kẻ săn lùng đào binh, tán tu và ma đạo",
       "appearance": "Gân guốc và đầy sẹo cháy do lôi kích, hắn không mặc y phục tông môn và luôn ngồi quay lưng vào tường.",
       "wants": "Tên của Triệu Huyết Y bị gạch bỏ khỏi danh sách truy nã của hắn.",
@@ -12422,7 +12422,7 @@
     "person.giai_do_nam": {
       "name": "Giải Đồ Nam",
       "name_han": "解圖南",
-      "gloss": "Mưu đồ phương Nam, tựa chim bằng của Trang Tử",
+      "gloss": "Mưu đồ đường lớn phương Nam tựa chim bằng vượt biển",
       "role": "Người giữ các cuộn ranh giới và tấm đại bản đồ của Minh Ước",
       "appearance": "Một bên vai có vết chai do vác ống bản đồ; mắt ông ta luôn liếc nhanh ra cửa trước khi trả lời bất cứ điều gì."
     },
@@ -12569,7 +12569,7 @@
     "person.bo_loc_minh": {
       "name": "Bồ Lộc Minh",
       "name_han": "蒲鹿鳴",
-      "gloss": "Tiếng hươu kêu (Thi Kinh)",
+      "gloss": "Tiếng hươu kêu thanh vang khắp đồng cỏ núi xanh",
       "role": "Người trông coi đồng cỏ hươu của Lộc Uyển",
       "appearance": "Tay áo dính vết nhung hươu; giọng nói dịu dàng với hươu, nhưng chẳng hề dịu dàng với người."
     },
@@ -14153,7 +14153,7 @@
     "person.bao_thu_xuong": {
       "name": "Bào Thu Xướng",
       "name_han": "鮑秋唱",
-      "gloss": "Khúc thu ca (Lý Hạ: Bão gia thi)",
+      "gloss": "Khúc thu ca ngân bên bia đá cổ",
       "role": "Nhạc sư của Lâu, người dẫn đầu khúc thu ca tại khu mộ",
       "appearance": "Một lão nhân ăn nói nhỏ nhẹ, lưng đeo đàn cổ, giọng hát có thể vang vọng khắp thung lũng mà chẳng cần gằn giọng.",
       "wants": "Được nghe giọng hát của Lương Thanh Mộ thêm một mùa thu nữa, và để những người chết đuối trên sông được yên nghỉ tại nơi mà gạo của am chủ đã trả tiền cho họ nằm xuống.",
@@ -14162,7 +14162,7 @@
     "person.tham_tho_bich": {
       "name": "Thẩm Thổ Bích",
       "name_han": "沈土碧",
-      "gloss": "Ngọc trong lòng đất (Lý Hạ)",
+      "gloss": "Viên ngọc bích ẩn sáng dưới lòng đất sâu",
       "role": "Chân truyền đệ tử của môn chủ; người trông coi các giường ngọc mộ phần",
       "appearance": "Một phụ nhân vai vuông, dung mạo bình thường, đeo kính lúp thợ ngọc trên dây cổ và bùn đất bám đến tận khuỷu tay.",
       "wants": "Một viên ngọc mộ nguyên vẹn để chuẩn bị cho Kết Đan của nàng, và chiếc ghế môn chủ sau khi môn chủ qua đời.",
@@ -14313,7 +14313,7 @@
       "gloss": "Tía tô",
       "role": "Đan sư nội môn thâm niên của Lò Đan Đường; một kẻ dị đoan đang thành hình",
       "appearance": "Gầy gò, xương cốt sắc cạnh và cực kỳ trầm tĩnh, trên các ngón tay vương vết ố màu tím của lá tía tô.",
-      "wants": "Đọc xong cuốn Hủ Tán Kinh trước khi người ta phát hiện ra giá sách niêm phong đã bị mở.",
+      "wants": "Đọc xong cuốn Hủ Tán Kinh trước khi người ta phát hiện ra giá sách niêm phong đã bị mở, đồng thời mượn cuộc liên hôn giữa đại tông và chư hầu với môn chủ Vụ Ẩn Môn Bàng Yên Tỏa làm bình phong kín đáo cho những chuyến dược thảo cấm.",
       "secret": "Nàng đang chép từng dòng của bộ cấm kinh vào các đơn thuốc trị thương của mình, và cứ bốn mươi mẻ thuốc lại có một mẻ vương dấu vết của nó; bệnh nhân của Dư Tục Đoạn đang uống thứ thuốc ấy."
     },
     "person.au_duong_tan_di": {
@@ -14391,7 +14391,7 @@
     "person.khang_thach_tuyen": {
       "name": "Khang Thạch Tuyền",
       "name_han": "康石泉",
-      "gloss": "Suối chảy trên đá (thơ Vương Duy: thanh tuyền thạch thượng lưu)",
+      "gloss": "Dòng suối trong chảy róc rách trên phiến đá",
       "role": "Đệ tử truyền tin của Trận Đường",
       "appearance": "Hễ đi qua tảng đá nào là lại dùng nhẫn gõ nhẹ lên đó."
     },
@@ -14447,7 +14447,7 @@
     "person.tat_que_lac": {
       "name": "Tất Quế Lạc",
       "name_han": "畢桂落",
-      "gloss": "Quế rụng (Vương Duy: người nhàn hoa quế rụng)",
+      "gloss": "Hoa quế rụng khẽ giữa đêm núi tĩnh lặng",
       "role": "Đệ tử Trận Đường; cháu gái của Tất Hành Vụ",
       "appearance": "Dáng đi nhanh nhẹn, hơi khom lưng giống hệt ông nội nàng."
     },
@@ -14998,7 +14998,7 @@
     "person.thieu_thanh_dai": {
       "name": "Thiệu Thanh Đài",
       "name_han": "邵青苔",
-      "gloss": "Rêu xanh (thơ Vương Duy: phản chiếu lại lên rêu xanh)",
+      "gloss": "Ánh chiều tà chiếu rọi lên lớp rêu xanh thẫm",
       "role": "Chân truyền đệ tử của chưởng môn và là dược sư trồng linh thảo giỏi nhất tông môn; nắm giữ mảnh đất đầu tiên của Tự Quân Viên",
       "appearance": "Nàng mảnh mai, nói năng nhỏ nhẹ, đôi mắt xanh xám và tay áo luôn xắn cao; bên hông treo một chiếc gương phủ đầy rêu.",
       "wants": "Giữ cho tông môn đúng như những gì sư phụ đã gây dựng, tĩnh lặng và xanh tươi, bất kể nàng có phải là người dẫn dắt hay không.",
@@ -15371,7 +15371,7 @@
     "person.vien_truong_ha": {
       "name": "Viên Trường Hà",
       "name_han": "袁長河",
-      "gloss": "Dòng sông dài (Vương Duy: trường hà lạc nhật viên)",
+      "gloss": "Dòng sông dài giữa đại mạc dưới vầng nhật tròn lặn xuống",
       "role": "Đội trưởng hộ tống thương đoàn của Trường Vân; phụ thân của Viên Cô Yên",
       "cause": "bị cướp Dạ Quang sát hại dưới chân Viên Đề Hạp, một chiếc chén dạ quang đặt trên ngực, hưởng thọ 60 tuổi"
     },
@@ -15465,7 +15465,8 @@
       "name_han": "柯松耕",
       "gloss": "Cày cấy dưới tán thông",
       "role": "Quản sự các hàng trúc dưới; phụ thân của Kha Thanh Miêu, hiện đang ở cung điện",
-      "appearance": "Vòng chìa khóa đồng của các hàng trúc đeo bên thắt lưng; cằm ông hếch lên mỗi khi tên con gái được nhắc đến."
+      "appearance": "Vòng chìa khóa đồng của các hàng trúc đeo bên thắt lưng; cằm ông hếch lên mỗi khi tên con gái được nhắc đến.",
+      "wants": "Thấy con gái Kha Thanh Miêu tiến xa tại Phượng Minh Cung và giữ vững cuộc liên hôn tông chủ – chư hầu với trưởng lão Hách Chu Lăng để bảo toàn định mức cống trúc của Trúc Thực Viên."
     },
     "person.an_coc_vu": {
       "name": "Ân Cốc Vũ",
@@ -16344,7 +16345,7 @@
     "person.thieu_lang_ba": {
       "name": "Thiều Lăng Ba",
       "name_han": "韶凌波",
-      "gloss": "Bước trên sóng (Lạc Thần Phú: lăng ba vi bộ)",
+      "gloss": "Bước chân nhẹ nhàng lướt trên mặt sóng",
       "role": "Hồ Sứ: giữ Hồ Đường tại Noãn Ốc và canh chừng thuyền của Băng Tâm ở bờ bắc Hạo Nguyệt Hồ",
       "appearance": "Một phụ nữ thấp bé, sạm gió trong áo choàng da hải cẩu, bên hông đeo gương đồng.",
       "wants": "Một nội môn tại Noãn Ốc cho những đứa trẻ mang Thủy linh căn quanh hồ, và thuyền của Băng Tâm chỉ đánh cá ở bờ bắc.",
@@ -16606,14 +16607,14 @@
     "person.han_thanh_dai": {
       "name": "Hàn Thanh Đài",
       "name_han": "韓青苔",
-      "gloss": "Rêu xanh, đạo hiệu của bà, lấy từ câu thơ của Vương Duy 'phản chiếu rêu xanh lại'",
+      "gloss": "Thanh Đài — đạo hiệu lấy từ sắc rêu xanh đọng nắng chiều trong núi",
       "role": "Người giữ dầu đèn và kê cho khách",
       "appearance": "Đầu ngón tay sạm đen vì dầu; bà ngửi từng hũ trước khi ký nhận."
     },
     "person.ha_khong_thuy": {
       "name": "Hạ Không Thúy",
       "name_han": "夏空翠",
-      "gloss": "Không thúy (sắc xanh trống rỗng), đạo hiệu của ông, lấy từ câu thơ của Vương Duy 'sắc xanh trống rỗng thấm ướt áo người'",
+      "gloss": "Không Thúy — đạo hiệu lấy từ sắc núi xanh mù sương thấm ướt vạt áo",
       "role": "Dạy chữ nghĩa tại học xá Bách Diệp",
       "appearance": "Râu lún phún bạc chỉ cạo vào những ngày lễ; đôi tai đỏ ửng vì cái lạnh."
     },
@@ -16641,7 +16642,7 @@
     "person.ha_que_hoa": {
       "name": "Hà Quế Hoa",
       "name_han": "何桂花",
-      "gloss": "Hoa quế, đạo hiệu của cô, lấy từ câu thơ của Vương Duy 'nhàn rỗi, hoa quế rơi'",
+      "gloss": "Quế Hoa — đạo hiệu lấy từ hoa quế lặng lẽ rơi giữa sân vắng",
       "role": "Tiểu ni cô mang chuông cho Người Đọc Kinh",
       "appearance": "Đầu cạo trọc, một vết chai hình trăng khuyết nhạt màu trên lòng bàn tay trái nơi dây chuông tì vào."
     },
@@ -16655,7 +16656,7 @@
     "person.van_nhan_huong": {
       "name": "Văn Nhân Hưởng",
       "name_han": "聞人響",
-      "gloss": "Nhưng nghe tiếng người vang (Vương Duy, Lộc Trại)",
+      "gloss": "Tiếng người vọng nhẹ qua khe núi vắng",
       "role": "Người Đọc Kinh: mỗi năm một lần đọc to Không Sơn Kinh tại Không Sơn Viện",
       "appearance": "Một phụ nữ nhỏ nhắn, mắt sắc sảo với đôi bàn tay nứt nẻ của thợ mỏ vân mẫu và giọng đọc kinh trầm ấm, rất đỗi trong trẻo, vang vọng xuyên qua đá núi.",
       "wants": "Hiểu được điều nàng đã đọc suốt hai mươi năm qua, và được đọc nó một lần dưới ánh sáng ban ngày, với sự cho phép của Thúy Vi, để nó không còn là bí mật nữa.",
@@ -16673,7 +16674,7 @@
     "person.lanh_xuan_gian": {
       "name": "Lãnh Xuân Giản",
       "name_han": "冷春澗",
-      "gloss": "Suối xuân (Vương Duy: thời minh xuân giản trung)",
+      "gloss": "Dòng suối xuân reo vang giữa khe đá núi",
       "role": "Người giữ vân mẫu và Ấn Vân Mẫu",
       "appearance": "Một phụ nữ nhợt nhạt, luôn giơ từng viên đá lên soi dưới ánh sáng trước khi nói chuyện với người mang nó đến.",
       "wants": "Giữ kín mảnh vân mẫu trong suốt cuối cùng cho đến khi trụ trì viên tịch.",
@@ -16682,7 +16683,7 @@
     "person.nong_bach_thach": {
       "name": "Nông Bạch Thạch",
       "name_han": "農白石",
-      "gloss": "Đá trắng (Vương Duy: kinh khê bạch thạch xuất)",
+      "gloss": "Những phiến đá trắng lộ ra giữa dòng khe cạn",
       "role": "Dạy các đệ tử mới nhập môn phép đi bộ; từng bị cổng trong của Thúy Vi từ chối",
       "appearance": "Một người đàn ông vạm vỡ, trầm lặng, người thoang thoảng mùi vôi và luôn cầm một viên sỏi trắng trong tay.",
       "wants": "Được thấy một trong những đệ tử bị từ chối của mình tọa thiền lâu ngang ngửa sư phụ của trụ trì.",
@@ -16691,21 +16692,21 @@
     "person.trang_thanh_tuyen": {
       "name": "Trang Thanh Tuyền",
       "name_han": "莊清泉",
-      "gloss": "Suối trong (Vương Duy: thanh tuyền thạch thượng lưu)",
+      "gloss": "Suối trong chảy mượt qua nền đá lạnh",
       "role": "Nữ giáo đầu của học đường tu viện tại Bách Diệp Trấn",
       "appearance": "Cổ tay áo trắng như phấn; bà gõ nhẹ lên bàn hai cái trước khi cất tiếng."
     },
     "person.tho_u_hoang": {
       "name": "Thọ U Hoàng",
       "name_han": "壽幽篁",
-      "gloss": "Rừng trúc u tĩnh (Vương Duy: độc tọa u hoàng lý)",
+      "gloss": "Ngồi tĩnh tọa giữa rừng trúc sâu u tịch",
       "role": "Ẩn sĩ của Độc Tọa Phong",
       "appearance": "Móng tay cái bên gảy đàn dài và vàng ố; đôi mắt nhìn xuyên thấu bất kỳ ai đứng trước mặt ông."
     },
     "person.ho_kinh_dieu": {
       "name": "Hỗ Kinh Điểu",
       "name_han": "扈驚鳥",
-      "gloss": "Chim giật mình (Vương Duy: nguyệt xuất kinh sơn điểu)",
+      "gloss": "Chim núi giật mình tung cánh khi vầng trăng lên",
       "role": "Con trai một thương nhân ở Yên Ba được gửi lên núi học đạo",
       "appearance": "Đôi má tròn trịa dính đầy kẹo ngọt; chiếc áo bào may đo riêng được nới rộng ở phần eo."
     },
@@ -16726,14 +16727,14 @@
     "person.cu_tung_gian": {
       "name": "Cừ Tùng Gian",
       "name_han": "璩松間",
-      "gloss": "Giữa rừng thông (Vương Duy: minh nguyệt tùng gian chiếu)",
+      "gloss": "Ánh trăng sáng soi rọi qua kẽ lá rừng thông",
       "role": "Đầu bếp của tu viện; một đứa trẻ sinh ra ở vùng núi",
       "appearance": "Đôi cẳng tay to bè của người đầu bếp chằng chịt những vết sẹo bỏng xếp thành hàng dài nhợt nhạt."
     },
     "person.ba_xuan_son": {
       "name": "Ba Xuân Sơn",
       "name_han": "巴春山",
-      "gloss": "Núi xuân (Vương Duy: dạ tĩnh xuân sơn không)",
+      "gloss": "Ngọn núi xuân yên ả dưới làn sương đêm",
       "role": "Tiểu đồ trẻ tuổi nhất; muốn trở thành Độc Kinh Nhân tiếp theo",
       "appearance": "Đầu gối lúc nào cũng đóng vảy; bím tóc bị cắt ngắn nham nhở bằng dao bếp."
     },
@@ -17219,7 +17220,7 @@
     "person.nghiem_quy_khu": {
       "name": "Nghiêm Quy Khứ",
       "name_han": "嚴歸去",
-      "gloss": "Trở về (Tô Thức: quy khứ)",
+      "gloss": "Quay bước trở về chẳng vướng bận ưu tư",
       "role": "Kẻ đào ngũ khỏi Lâu năm 1177, nay là một cây trượng của Môn; ngọn đèn bản mệnh của ông vẫn cháy trong hồn khố của Lâu",
       "appearance": "Một người đàn ông trầm lặng, cổ vẫn đeo chiếc chén đồng chưa từng tháo ra.",
       "wants": "Được chết khi ngọn đèn của chính mình lụi tàn, chứ không phải khi chiếc kéo của Lâu khép lại.",
@@ -17244,7 +17245,7 @@
     "person.ky_khinh_ma": {
       "name": "Kỳ Khinh Mã",
       "name_han": "祁輕馬",
-      "gloss": "Nhẹ tựa ngựa phi (Tô Thức)",
+      "gloss": "Chống gậy trúc đi giày cỏ mà nhẹ nhàng hơn cả ngựa phi",
       "role": "Đệ tử cuối cùng của Môn chủ và là người dẫn đường nhanh nhất trên con đường rừng; sứ giả của Môn gửi đến chỗ con tin",
       "appearance": "Chân dài, da rám nắng, dép buộc chỉ đỏ, cây trượng vắt ngang vai như đòn gánh.",
       "wants": "Đưa con tin trở về, và có một bức thư được tự tay ký tên.",
@@ -17281,28 +17282,28 @@
     "person.uc_yen_vu": {
       "name": "Úc Yên Vũ",
       "name_han": "郁煙雨",
-      "gloss": "Mưa bụi mịt mù (Tô Thức: nhất thoa yên vũ)",
+      "gloss": "Một chiếc áo tơi điềm nhiên bước qua cả đời mưa bụi",
       "role": "Con gái của con tin, lớn lên tại Môn",
       "appearance": "Cây trượng của cha nàng, được cắt ngắn lại cho vừa tầm tay, chưa từng rời khỏi tay nàng."
     },
     "person.mac_nhat_thoa": {
       "name": "Mạc Nhất Thoa",
       "name_han": "莫一蓑",
-      "gloss": "Một chiếc áo tơi (Tô Thức)",
+      "gloss": "Một chiếc áo tơi cũ mặc cho gió mưa",
       "role": "Người sáng lập Xuyên Lâm Môn (690); tác giả bộ sách nhập môn và trượng pháp của Môn",
       "cause": "trúng độc rết ở Xích Túc Cốc khi dẫn một đoàn thương buôn đi qua"
     },
     "person.nham_binh_sinh": {
       "name": "Nhậm Bình Sinh",
       "name_han": "任平生",
-      "gloss": "Mặc kệ cuộc đời (Tô Thức: nhậm bình sinh)",
+      "gloss": "Điềm nhiên trước gió mưa suốt cả cuộc đời",
       "role": "Đệ nhị Môn chủ của Xuyên Lâm Môn (878-1169); từng từ chối tu luyện Dạ Vũ công pháp",
       "cause": "mùa đông sau chín ngày dầm mưa trước cổng mới của Lâu"
     },
     "person.uc_tu_hanh": {
       "name": "Úc Từ Hành",
       "name_han": "郁徐行",
-      "gloss": "Bước đi thong thả (Tô Thức)",
+      "gloss": "Bước đi thong thả cất tiếng hát giữa mưa rừng",
       "role": "Em trai của Môn chủ; người dẫn đường cho đạo quân của Lâu trong Chiến tranh Chu Sa Mạch",
       "cause": "mất tích cùng đội hậu quân của Kỷ Vãn Tình tại cửa ải Đan Sơn Mạch"
     },
@@ -17460,19 +17461,19 @@
       "name": "Du Long Thao",
       "name_han": "遊龍絛",
       "gloss": "Dải Lụa Rồng Bay",
-      "story": "Lạc Thần Phú: phiên nhược kinh hồng, uyển nhược du long, câu thơ làm nên tên gọi của nàng. Đeo suốt 1.100 năm."
+      "story": "Dệt từ lụa phong lôi, được Thôi Khinh Hồng mang bên mình suốt một nghìn một trăm năm; khi xuất trận dải lụa uốn lượn nhẹ tựa hồng nhạn giật mình hóa du long."
     },
     "item.tung_phong_cam": {
       "name": "Tùng Phong Cầm",
       "name_han": "松風琴",
       "gloss": "Đàn Gió Thông",
-      "story": "Cây đàn của vị tăng nhân trong thơ Lý Bạch: như thính vạn hác tùng, tựa nghe thông reo trong muôn khe núi."
+      "story": "Cây cổ cầm đẽo từ thân tùng cổ chịu lôi kiếp trên sườn núi; khi gảy giữa tĩnh lặng tiếng đàn ngân vang tựa gió thông thổi qua muôn khe núi."
     },
     "item.tu_dien": {
       "name": "Tử Điện",
       "name_han": "紫電",
       "gloss": "Tử Điện",
-      "story": "Một trong cặp song kiếm của Tướng quân Vương trong kho vũ khí của Vương Bột, nơi Tử Điện Thành được đặt tên theo. Thanh kiếm còn lại đã thất lạc năm 803."
+      "story": "Một trong cặp song kiếm nổi tiếng rèn cho võ khố của vị nguyên soái cổ đại làm nên tên gọi Tử Điện Thành; thanh song sinh mang vân sét đã thất lạc trong Chiết Kích Chi Chiến năm 803."
     },
     "item.tuong_phi_tan": {
       "name": "Tương Phi Tán",
@@ -17484,7 +17485,7 @@
       "name": "Băng Tâm Ngọc Hồ",
       "name_han": "冰心玉壺",
       "gloss": "Bình Ngọc Băng Tâm",
-      "story": "Bảo vật lập phái, xuất từ dòng dõi Vương Xương Linh; chưởng môn đời nay mang danh hiệu của nó."
+      "story": "Bảo vật lập phái của Băng Tâm Các tạc từ băng ngọc trong suốt phong giữ hàn khí; mỗi đời các chủ từ ngày khai sơn đều lấy danh hiệu bảo bình làm lời thề giữ tâm tĩnh lặng."
     },
     "item.bach_van_phat_tran": {
       "name": "Bạch Vân Phất Trần",
@@ -17520,7 +17521,7 @@
       "name": "Cô Hạc",
       "name_han": "孤鶴",
       "gloss": "Hạc Lẻ Bóng",
-      "story": "Tô Thức, Hậu Xích Bích Phú: một cánh hạc lẻ loi bay ngang dòng sông từ phương đông."
+      "story": "Ngọn linh thương mảnh nhẹ tôi trong sương lạnh dòng sông phương đông, đặt tên theo cánh bạch hạc lẻ loi bay ngang mặt nước mù sương trước giờ khai chiến."
     },
     "item.thuong_tang_kinh": {
       "name": "Thương Tang Kính",
@@ -17538,7 +17539,7 @@
       "name": "Trầm Sa Kích",
       "name_han": "沈沙戟",
       "gloss": "Kích Chìm Cát",
-      "story": "Đỗ Mục: chiết kích trầm sa thiết vị tiêu. Ngọn kích của chính nguyên soái Quý Trường Kích, vùi dưới vạn bộ xương."
+      "story": "Ngọn chiến kích của chính nguyên soái Quý Trường Kích, dù vùi dưới lớp cát chuyển và vạn bộ xương ở Chiết Kích Nguyên từ trận năm 803 vẫn chưa hề han gỉ."
     },
     "item.thanh_suong": {
       "name": "Thanh Sương",
@@ -17568,7 +17569,7 @@
       "name": "Tử Yên Lô",
       "name_han": "紫煙爐",
       "gloss": "Lò khói tím",
-      "story": "Lý Bạch: ánh mặt trời trên đỉnh Hương Lô hóa thành khói tím. Chiếc lò của Cao Đan Hà, bên trong còn viên đan dược đã lấy mạng bà."
+      "story": "Lò luyện đan bằng đồng đỏ của Cao Đan Hà, mỗi khi nhật khí chạm vào cửa lò lại tỏa ra từng cuộn khói tím; bên trong vẫn còn viên đan dược dang dở đã lấy mạng bà."
     },
     "item.thiet_ma_ky": {
       "name": "Thiết Mã Kỳ",
@@ -17586,7 +17587,7 @@
       "name": "Ngũ Nguyệt Mai",
       "name_han": "五月梅",
       "gloss": "Hoa mai tháng năm",
-      "story": "Lý Bạch: giang thành ngũ nguyệt lạc mai hoa. Cây ngọc tiêu kiêm đoản đao của Lương Lạc Mai; cái chết của nàng vẫn là bí ẩn, và cây tiêu này chính là manh mối."
+      "story": "Cây ngọc tiêu ẩn lưỡi đoản đao hàn khí của Lương Lạc Mai, tiếng tiêu tháng năm từng rơi như hoa mai rụng khắp trấn ven sông; cái chết đột ngột của nàng đến nay vẫn là ẩn số và cây tiêu chính là manh mối."
     },
     "item.huyet_mac_but": {
       "name": "Huyết Mặc Bút",
@@ -17616,13 +17617,13 @@
       "name": "Độc Điếu Can",
       "name_han": "獨釣竿",
       "gloss": "Cần câu cô độc",
-      "story": "Liễu Tông Nguyên: một mình buông câu giữa trời tuyết trên dòng sông lạnh."
+      "story": "Cần câu trúc đen được các ẩn sĩ sông lạnh của Hàn Giang Môn luyện chế, dùng để dẫn hàn thủy linh khí khi một mình ngồi câu giữa tuyết dày trên dòng sông đóng băng."
     },
     "item.phi_tuyet": {
       "name": "Phi Tuyết",
       "name_han": "飛雪",
       "gloss": "Tuyết bay",
-      "story": "Sầm Tham: tháng tám tuyết bay trắng trời. Bị chôn vùi dưới dung nham cùng môn phái."
+      "story": "Bảo đao tôi bằng hàn tinh, mỗi đường rút đao đều làm tuyết tháng tám tung bay ngay cả trên đá ấm; đã bị chôn vùi dưới lớp dung nham cùng môn phái năm xưa."
     },
     "item.kinh_nha": {
       "name": "Kình Nha",
@@ -17634,7 +17635,7 @@
       "name": "Lục Châu",
       "name_han": "綠珠",
       "gloss": "Ngọc châu xanh",
-      "story": "Bắt nguồn từ điển tích vườn Kim Cốc và thơ Đỗ Mục; đã thất lạc trong đống tro tàn năm 1003."
+      "story": "Viên linh châu xanh biếc quý giá bậc nhất cất giữ tại tâm bảo khố của Kim Cốc Viên; đã biến mất giữa biển lửa và hầm sập trong trận đại hỏa hoạn năm 1003."
     },
     "item.van_mon_khanh": {
       "name": "Vân Môn Khánh",
@@ -17646,85 +17647,99 @@
       "name": "Thiết Mã Cảnh",
       "name_han": "鐵馬境",
       "gloss": "Cảnh giới ngựa giáp sắt",
-      "note": "Lục Du: thiết mã băng hà nhập mộng lai — ngựa sắt sông băng hiện vào trong mộng. Cửa vào mở ra bên trong Chiết Kích Nguyên, gần gò mộ cổ; cuộc chiến của ai lưu lại nơi đây thuộc về sử sách (#27)."
+      "note": "Bí cảnh định kỳ có cửa mở bên cạnh Vạn Cốt Trủng trong Chiết Kích Nguyên.",
+      "lore": "Lần đầu khai mở vào năm 810, bảy năm sau khi Nguyên soái Quý Trường Kích cùng vạn tu sĩ ngã xuống tại Chiết Kích Nguyên. Bên trong vết nứt là bình nguyên băng giá vô tận, nơi thiết kỵ khoác giáp tàn vẫn giữ chặt trận tuyến dưới bầu trời xám chì."
     },
     "site.Phù Tang Cảnh": {
       "name": "Phù Tang Cảnh",
       "name_han": "扶桑境",
       "gloss": "Cảnh giới cây dâu mặt trời mọc",
-      "note": "Sơn Hải Kinh: trong thung lũng nóng bỏng có cây Phù Tang, nơi mười vầng thái dương tắm mình. Cửa vào nằm trên đảo Dục Nhật Đảo, nơi mặt trời tắm gội."
+      "note": "Bí cảnh dương hỏa nóng rực có cửa mở trên đảo núi lửa Dục Nhật Đảo.",
+      "lore": "Năm thứ 0 lịch Thiên Nguyên, Mạc Quy Khư bước vào lần khai mở đầu tiên được ghi chép rồi mang theo căn cốt bị thập nhật thiêu cháy cùng chiếc bình sương chưa tráng men trở về. Giữa các kỳ mở cửa, suối sôi và ráng vàng vẫn đánh dấu khe nứt ngủ yên bên bờ đảo."
     },
     "site.Đào Nguyên Cảnh": {
       "name": "Đào Nguyên Cảnh",
       "name_han": "桃源境",
-      "gloss": "Cảnh giới suối nguồn hoa đào",
-      "note": "Đào Uyên Minh: một ngư phủ lần theo dòng suối đầy cánh hoa đào xuyên qua hang động vào một thung lũng ẩn giấu, rồi không bao giờ tìm lại được nữa. Cửa vào là một hang động bên dòng suối trong rừng."
+      "gloss": "Bí cảnh linh đào thủy nguyên",
+      "note": "Bí cảnh mộc mạch tuần hoàn ẩn sau khe sương linh tại Tuyết Hỏa Giác.",
+      "lore": "Lần đầu được phát hiện năm 560 khi một chiếc thuyền sông tránh bão trôi ngược vào khe hoa ở Tuyết Hỏa Giác đúng kỳ mộc mạch dâng tràn, lộ ra thung lũng tu luyện ẩn khuất được nuôi bằng suối khoáng ấm và cổ thụ linh đào ngàn năm. Khi triều linh khí rút đi, huyễn vụ khép kín cửa khe và xóa nhòa mọi ký ức về lối vào; chỉ cứ hai mươi năm một lần màn sương mới mỏng đủ để tu sĩ cầm Đào Nguyên Đồ tiến nhập."
     },
     "site.Cố Lũy": {
       "name": "Cố Lũy",
       "name_han": "故壘",
       "gloss": "Thành lũy cổ",
-      "note": "Tô Thức: cố lũy tây biên, nhân đạo thị Tam Quốc Chu lang Xích Bích — phía tây thành lũy cũ, người đời bảo là nơi Chu Du thời Tam Quốc đánh trận Xích Bích. Những bức tường đổ nát ở rìa Chiết Kích Nguyên; thuộc về ai thì thuộc về sử sách (#27)."
+      "note": "Tường lũy đất đá đổ nát chạy dọc rìa tây Chiết Kích Nguyên.",
+      "lore": "Do Quý Trường Kích cho đắp vào năm 798 để trấn giữ cửa ngõ bình nguyên và cố thủ suốt năm mùa đông khắc nghiệt, cho đến khi chướng khí xám nuốt chửng chiến trường năm 803. Những trụ trận rạn nứt và mũi thương gỉ sét đến nay vẫn nhô lên giữa nền đất cũ."
     },
     "site.Bắc Thần Phúc Địa": {
       "name": "Bắc Thần Phúc Địa",
       "name_han": "北辰福地",
       "gloss": "Phúc địa sao Bắc Đẩu",
-      "note": "Luận Ngữ: tựa như sao Bắc Đẩu, giữ vững vị trí của mình trong khi muôn sao đều hướng về. Nằm quanh sơn môn của Thiên Xu Tông."
+      "note": "Phúc địa kim mạch rộng lớn bao quanh sơn môn Thiên Xu Tông.",
+      "lore": "Từ khi tổ sư Chung Hoài Cực lập Thiên Xu Tông năm 120, các linh mạch hội tụ đã bồi đắp dãy núi quanh sơn môn ngày càng trù phú. Như sao Bắc Đẩu bất động giữa bầu trời đêm, phúc địa này giữ thế vững chãi làm trục xoay cho linh khí vùng cao nguyên trung tâm."
     },
     "site.Thiên Xích Phúc Địa": {
       "name": "Thiên Xích Phúc Địa",
       "name_han": "千尺福地",
       "gloss": "Phúc địa thông ngàn trượng",
-      "note": "Đỗ Phủ: thanh tùng hận bất cao thiên xích — chỉ hận tùng xanh chẳng cao ngàn thước. Nằm quanh sơn môn của Tùng Đào Cung."
+      "note": "Dãy núi tùng phủ sương tạo nên phúc địa quanh sơn môn Tùng Đào Cung.",
+      "lore": "Cổ tùng linh mộc bám dọc sườn dốc bao quanh Tùng Đào Cung, rễ cắm sâu vào mạch Mộc Thủy đan xen dưới lòng đá. Sương mai và khí nhựa thông bảng lảng trên tán rừng quanh năm, nuôi dưỡng vô số linh thảo quý hiếm."
     },
     "site.Địa Linh Phúc Địa": {
       "name": "Địa Linh Phúc Địa",
       "name_han": "地靈福地",
       "gloss": "Phúc địa đất linh thiêng",
-      "note": "Vương Bột, Đằng Vương Các Tự (áng văn đặt tên cho Lạc Hà): nhân kiệt địa linh — đất linh sinh người kiệt. Nằm quanh sơn môn của Lạc Hà Tông."
+      "note": "Phúc địa ven sông trù phú bao bọc sơn môn Lạc Hà Tông.",
+      "lore": "Linh khí Thổ Mộc ấm áp dâng lên từ những triền đất đỏ quanh Lạc Hà Tông, giúp vườn quả, xưởng luyện và linh điền xanh tốt suốt bốn mùa. Tu sĩ trung nguyên thường truyền nhau rằng chính mảnh đất sống động này đã nuôi lớn bao thế hệ kỳ tài."
     },
     "site.Tuyền Cơ Đài": {
       "name": "Tuyền Cơ Đài",
       "name_han": "璇璣臺",
       "gloss": "Đài hỗn thiên nghi",
-      "note": "Tuyền cơ, chỉ phần gầu của chòm Bắc Đẩu và hỗn thiên nghi dùng để quan trắc nó. Nơi bế quan của tông chủ."
+      "note": "Đài quan tinh bế quan riêng của tông chủ trên đỉnh núi Thiên Xu Tông.",
+      "lore": "Một đài đá hoa cương lộng gió với các vòng đồng đo sao và trận thạch xếp theo tinh tượng. Tông chủ Thiên Xu Tông thường bế quan tại đây để quan trắc biến động linh mạch đại lục dưới vòm trời đêm quang đãng."
     },
     "site.Thạch Thượng Tuyền": {
       "name": "Thạch Thượng Tuyền",
       "name_han": "石上泉",
       "gloss": "Suối chảy trên đá",
-      "note": "Vương Duy: minh nguyệt tùng gian chiếu, thanh tuyền thạch thượng lưu; thành Tùng Gian lấy tên từ nửa câu đầu. Nơi bế quan của tông chủ."
+      "note": "Khe suối núi thanh tịnh nơi tông chủ Tùng Đào Cung bế quan.",
+      "lore": "Dòng suối trong vắt chảy qua những tảng đá nhẵn trắng dưới tán cổ tùng, cách biệt hoàn toàn với ngoại điện. Tông chủ Tùng Đào Cung thường lui về bên bờ suối tĩnh lặng này để điều tức, lắng nghe tiếng nước và tinh luyện linh khí."
     },
     "site.Châu Liêm Đình": {
       "name": "Châu Liêm Đình",
       "name_han": "珠簾亭",
       "gloss": "Đình rèm châu",
-      "note": "Vương Bột: châu liêm mộ quyển Tây Sơn vũ — chiều buông rèm châu cuốn lên đón mưa núi Tây Sơn. Nơi bế quan của tông chủ."
+      "note": "Đình ven vách núi nơi tông chủ Lạc Hà Tông bế quan hướng về rặng núi phía tây.",
+      "lore": "Những tấm rèm kết từ hạt linh ngọc mài nhẵn khẽ ngân vang trong gió chiều, nhìn thẳng ra dãy núi đón mưa phía tây sơn môn. Tông chủ Lạc Hà Tông thường lui về đây lúc hoàng hôn để ngắm ráng chiều tan trên thung lũng và suy ngẫm đại sự tông môn."
     },
     "site.Văn Lôi Đài": {
       "name": "Văn Lôi Đài",
       "name_han": "聞雷臺",
       "gloss": "Đài nghe sấm",
-      "note": "Nơi tiếng mưa mà lầu các lắng nghe hóa thành tiếng sấm. Nơi bế quan của tông chủ."
+      "note": "Đài đá đón bão tại cựu sơn môn của Thính Vũ Lâu ở Tiêu Vũ Lâm, nơi lâu chủ bế quan.",
+      "lore": "Tạc vào tầng đá thiết thạch sẫm màu trên đỉnh cựu sơn môn của Thính Vũ Lâu tại Tiêu Vũ Lâm, nơi những cơn mưa núi gắt lên thành tiếng sấm rền. Năm 540, Nhiếp Văn Lôi đã khắc Văn Lôi Kinh tại đài này; dẫu về sau tông môn dời đại bản doanh sang Kinh Trập Sơn, các đời lâu chủ vẫn quay về chốn cựu sơn môn ấy bế quan, tôi luyện lôi pháp giữa giông bão."
     },
     "site.Tố Tâm Động": {
       "name": "Tố Tâm Động",
       "name_han": "素心洞",
       "gloss": "Động lòng thuần khiết",
-      "note": "Băng tâm trong bình ngọc, giữ trọn vẻ thuần khiết. Nơi bế quan của tông chủ."
+      "note": "Hang băng mộc mạc được đục làm chốn tĩnh tu núi bắc của Băng Tâm Các tại Hàn Sương Châu sau năm 498.",
+      "lore": "Khoét sâu trong vách đá tuyết phủ tại Hàn Sương Châu—chốn tĩnh tu núi bắc được đục ra sau khi Băng Tâm Các chuyển sang Hàn Sương Châu năm 498, vọng theo nét thanh tịch xưa cũ của Cựu Các nơi rìa sa mạc. Bốn bề chỉ có băng tinh và đá trắng, không rèm trướng hay lư hương trang sức; từ Ngọc Hồ Sơn, các đời các chủ vẫn tìm về động này bế quan để gột sạch tạp niệm, giữ kiếm tâm trong trẻo như băng tuyết."
     },
     "site.Hoành Thúy Đình": {
       "name": "Hoành Thúy Đình",
       "name_han": "橫翠亭",
       "gloss": "Đình ngang sắc biếc",
-      "note": "Lý Bạch: thương thương hoành thúy vi — xanh thẫm mênh mang, làn sương biếc vắt ngang sườn núi. Nơi bế quan của tông chủ."
+      "note": "Đình gỗ trên đỉnh đồi nơi tông chủ Thúy Vi Tông bế quan nhìn xuống dãy núi xanh biếc.",
+      "lore": "Dựng trên nền gỗ cao vượt lên những tầng núi phủ sương dược thảo quanh năm. Tông chủ Thúy Vi Tông thường tạm rời ngoại điện về đây chăm sóc linh miêu hiếm quý và lặng lẽ canh lò luyện đan."
     },
     "site.Bích Ngô Đình": {
       "name": "Bích Ngô Đình",
       "name_han": "碧梧亭",
       "gloss": "Đình ngô đồng biếc",
-      "note": "Đỗ Phủ: bích ngô thê lão phượng hoàng chi — trên cành ngô đồng biếc, phượng hoàng già đậu lại. Nơi bế quan của tông chủ."
+      "note": "Đình nắng ấm dưới tán cổ thụ ngô đồng biếc tại cựu sơn môn Phượng Minh Cung ở Thê Ngô Lĩnh.",
+      "lore": "Dựng dưới vòm ngô đồng cổ thụ xanh biếc dọc sống núi ấm áp nơi cựu sơn môn Phượng Minh Cung tại Thê Ngô Lĩnh, trước khi tông môn dời sang Đan Huyệt Châu. Luồng linh khí Hỏa Mộc dâng cao theo gió núi khô ráo vẫn lay động tán lá rộng, đưa các đời cung chủ trở về chốn cũ tĩnh tại chuyên tâm bế quan."
     },
     "person.tu_nhat_minh": {
       "name": "Từ Nhật Minh",
@@ -18060,8 +18075,8 @@
       "name": "Bạch Ngưng Lộ",
       "name_han": "白凝露",
       "gloss": "Bạch Ngưng Lộ — giọt sương băng kết trên ranh giới hơi ấm",
-      "role": "Kỳ tài Băng căn mười sáu tuổi ở ngoại môn bên Hàn Giao Chử; khắc trận đồ lưới sương trên mặt băng hồ",
-      "appearance": "Mười sáu tuổi mảnh khảnh mà thẳng lưng, da trắng trong như sứ, mắt xám bạc, nơi đuôi mày trái có vết sẹo đục nhỏ màu nhạt; tóc đen tuyền cài chiếc trâm ngọc trắng hình giọt sương hơi sứt mẻ, hễ tay trái run vì khắc băng lâu giờ nàng lại giấu gọn vào tay áo.",
+      "role": "Kỳ tài Băng căn mười tám tuổi ở ngoại môn bên Hàn Giao Chử; khắc trận đồ lưới sương trên mặt băng hồ",
+      "appearance": "Mười tám tuổi mảnh khảnh mà thẳng lưng, da trắng trong như sứ, mắt xám bạc, nơi đuôi mày trái có vết sẹo đục nhỏ màu nhạt; tóc đen tuyền cài chiếc trâm ngọc trắng hình giọt sương hơi sứt mẻ, hễ tay trái run vì khắc băng lâu giờ nàng lại giấu gọn vào tay áo.",
       "wants": "Vượt qua kỳ Thử Sương đông chí thật sạch sẽ để được Đại trưởng lão Tiết Hàn Mai chỉ điểm — và thầm mong có một lần được nghe ai đó nói rằng nàng không cần đóng băng mọi hơi ấm mới giữ nổi trận pháp của Các.",
       "secret": "Mỗi tháng ba đêm, nàng lén đến khe hơi ấm mảnh nơi sườn nam Hàn Giao Chử — chỗ mạch phụ Hàn Diễm Khẩu rỉ lên; dùng chiếc chén sứ thanh nứt miệng, nàng đóng băng từng lớp hơi nước sống để học cách dùng sương khóa nhiệt chứ không chạy trốn nó, nơm nớp sợ Đỗ Sương Nhi hay Viên Chước phát giác sẽ buộc tội nàng làm vẩn Băng căn."
     },
@@ -18069,17 +18084,17 @@
       "name": "Thẩm Chiếu Ảnh",
       "name_han": "沈照影",
       "gloss": "Thẩm Chiếu Ảnh — tia sáng ban ngày đọng trên vành tối nhật thực",
-      "role": "Kỳ tài Trúc Cơ mười sáu tuổi của Bắc Thần Điện; được Thái thượng Từ Nhật Minh chú ý trong lần nhật vầng năm 1196 nhờ linh giác song ảnh quang ám",
-      "appearance": "Mười sáu tuổi thanh mảnh tĩnh lặng trong đạo bào xám đá viền đồng, da trắng thanh, đôi mắt đen sâu có một đốm hổ phách nhỏ ánh lên nơi viền dưới tròng mắt TRÁI, nốt ruồi nhạt hình trăng non trên gò má phải, tóc đen cài trâm nhật thực hai vòng đồng đen và bạch ngọc.",
-      "wants": "Thông tuệ Nhật Nguyệt Song Kính Trận mà không tự khóa mình khỏi hơi ấm nhân gian như Thái thượng Từ Nhật Minh — và gặp được một người nhìn thẳng vào cả bóng tối lẫn vầng sáng nơi nàng mà chẳng né tránh hay nịnh hót.",
+      "role": "Kỳ tài Trúc Cơ mười tám tuổi của Bắc Thần Điện; được Thái thượng Từ Nhật Minh chú ý trong lần nhật vầng năm 1196 nhờ linh giác song ảnh quang ám",
+      "appearance": "Mười tám tuổi thanh mảnh tĩnh lặng trong đạo bào xám đá viền đồng, da trắng thanh, đôi mắt đen sâu có một đốm hổ phách nhỏ ánh lên nơi viền dưới tròng mắt trái, nốt ruồi nhạt hình trăng non trên gò má phải, tóc đen cài trâm nhật thực hai vòng đồng đen và bạch ngọc.",
+      "wants": "Thông tuệ Nhật Nguyệt Song Kính Trận mà không để sự lạnh lẽo của Bắc Thần Điện làm cạn kiệt hơi ấm nhân gian, đồng thời chứng tỏ linh giác song ảnh quang ám xứng đáng đứng giữa đại điện.",
       "secret": "Cảm ứng nhật thực của nàng vốn không thuần Quang: trong nhật vầng năm 1196, nàng từng theo bản năng nuốt một luồng Ám khí để che cho vườn quả dưới chân núi khỏi bị thiêu rụi, đến nay vẫn giấu mảnh đồng cháy đen trong tay áo — mảnh đồng luôn ấm lên mỗi khi Khương Trực Kiếm cãi lý về môn quy với nàng."
     },
     "person.khuong_truc_kiem": {
       "name": "Khương Trực Kiếm",
       "name_han": "姜直劍",
       "gloss": "Khương Trực Kiếm — mũi kiếm sắt chẳng chịu cong trước quyền thế",
-      "role": "Đệ tử ngoại môn mười bảy tuổi của Chấp Pháp Đường trên Thạch Quyền Phong; ngày ngày luyện thiết kiếm bên Thước Bình Hoành và hay tranh biện thẳng thừng với Thẩm Chiếu Ảnh",
-      "appearance": "Mười bảy tuổi vai rộng rám nắng trong áo xám sắt ngoại môn, mắt đen kiên định, hàng mày rậm thẳng với vết sẹo ngang nhạt bắc qua sống mũi, tóc đen buộc cao xâu hạt cân sắt vuông xỉn màu.",
+      "role": "Đệ tử ngoại môn mười chín tuổi của Chấp Pháp Đường trên Thạch Quyền Phong; ngày ngày luyện thiết kiếm bên Thước Bình Hoành và hay tranh biện thẳng thừng với Thẩm Chiếu Ảnh",
+      "appearance": "Mười chín tuổi vai rộng rám nắng trong áo xám sắt ngoại môn, mắt đen kiên định, hàng mày rậm thẳng với vết sẹo ngang nhạt bắc qua sống mũi, tóc đen buộc cao xâu hạt cân sắt vuông xỉn màu.",
       "wants": "Tự mình giành lấy thiết bài Chấp Pháp bằng thực lực quang minh — và chứng minh cho Thẩm Chiếu Ảnh thấy kiếm thẳng vẫn bảo vệ được người vô tội mà chẳng cần nương vào kẽ hở mập mờ.",
       "secret": "Ba mùa đông trước, anh từng lén giũa lại quả cân đồng gian lận giúp một sai dịch trước giờ thanh tra để em gái người ấy khỏi chết đói, đến giờ vẫn day dứt không biết phá một điều luật nhỏ để cứu người có làm sứt mẻ Kiếm Tâm của mình hay chăng."
     },
@@ -18087,18 +18102,18 @@
       "name": "Đỗ Thanh Tiêu",
       "name_han": "杜清簫",
       "gloss": "Đỗ Thanh Tiêu — tiếng tiêu ngọc trong giữ lửa lò đan êm nhịp",
-      "role": "Đệ tử luyện đan kiêm thổi tiêu mười lăm tuổi của Dược Phòng Tùng Đào Cung; dùng hơi trúc tiêu điều hòa hỏa hầu những lò đan bất ổn",
-      "appearance": "Mười lăm tuổi vóc dáng nhỏ nhắn hiền hòa trong áo lụa kem vỏ cây và xanh tùng, mắt đen ánh rêu trong trẻo, mày liễu thanh tú, chấm sẹo bỏng chu sa nhỏ bên khóe môi PHẢI, tóc đen ánh nâu cài trâm quả thông ngọc bích chạm tua tiêu.",
-      "wants": "Luyện thành một lò Định Tâm Đan đủ ấm để xoa dịu hàn khí năm xưa của trưởng lão Hồ Tùng Nguyệt — và thổi trọn một khúc tiêu cho người chịu lắng nghe cả khoảng lặng giữa những nốt nhạc.",
+      "role": "Đệ tử luyện đan kiêm thổi tiêu mười tám tuổi của Dược Phòng Tùng Đào Cung; dùng hơi trúc tiêu điều hòa hỏa hầu những lò đan bất ổn",
+      "appearance": "Mười tám tuổi vóc dáng nhỏ nhắn hiền hòa trong áo lụa kem vỏ cây và xanh tùng, mắt đen ánh rêu trong trẻo, mày liễu thanh tú, chấm sẹo bỏng chu sa nhỏ bên khóe môi phải, tóc đen ánh nâu cài trâm quả thông ngọc bích chạm tua tiêu.",
+      "wants": "Luyện thành một lò Định Tâm Đan đủ thuần khiết để trục sạch hàn khí Hàn Tân khỏi kinh mạch trưởng lão Hồ Tùng Nguyệt, đồng thời ghi chép trọn vẹn cổ phổ Tùng Đào trước khi khúc xưa thất truyền.",
       "secret": "Vì Dược Phòng cấm tân đệ tử phung phí linh mộc để thử lửa, nàng lén nhóm lò đất nung pha trà sau dãy kho nhựa thông vào nửa đêm để tập thổi tiêu dẫn hỏa bằng lá thông đắng hoang dã — thứ khói khiến đầu ngón tay nàng ám sắc lục nhạt suốt mấy ngày liền."
     },
     "person.trieu_xich_ha": {
       "name": "Triệu Xích Hà",
       "name_han": "趙赤霞",
       "gloss": "Triệu Xích Hà — tia lửa ráng chiều nhen lại từ thanh kiếm cổ vùi trong tro tàn",
-      "role": "Nữ kiếm tu kỳ tài mười bảy tuổi của Lạc Hà Tông; mang chí phục dựng thế Kiếm Lạc Hà Thức Thứ Bảy đã thất truyền từ những mảnh kiếm phổ cổ trước ngày thiên tông",
-      "appearance": "Mười bảy tuổi rạng rỡ linh hoạt trong đạo bào gỉ đồng và tím ráng chiều, đôi mắt hổ phách rực lửa, hàng mày xếch kiêu hãnh, vết sẹo bỏng dọc nhỏ ngay dưới gò má PHẢI, tóc đen búi cao cài trâm đồng đỏ chạm hình chắn kiếm ráng mây.",
-      "wants": "Khôi phục trọn vẹn Lạc Hà Thức Thứ Bảy trên lôi đài trước khi các phòng sổ sách biến toàn tông thành thương hội — và gặp được một người đủ can đảm đứng sóng vai giữa ngọn lửa kiếm của nàng mà không lùi bước cũng chẳng nhường đao.",
+      "role": "Nữ kiếm tu kỳ tài mười chín tuổi của Lạc Hà Tông; mang chí phục dựng thế Kiếm Lạc Hà Thức Thứ Bảy đã thất truyền từ những mảnh kiếm phổ cổ trước ngày thiên tông",
+      "appearance": "Mười chín tuổi rạng rỡ linh hoạt trong đạo bào gỉ đồng và tím ráng chiều, đôi mắt hổ phách rực lửa, hàng mày xếch kiêu hãnh, vết sẹo bỏng dọc nhỏ ngay dưới gò má phải, tóc đen búi cao cài trâm đồng đỏ chạm hình chắn kiếm ráng mây.",
+      "wants": "Luyện thành Đệ Thất Thức Lạc Hà Kiếm trên lôi đài công khai trước khi các thương điếm của Lạc Hà đổi hết kiếm khí thuở xưa lấy thuế bến đò.",
       "secret": "Mỗi tuần ba bận, nàng lén xuống bãi lò rèn bỏ hoang dưới chân cầu núi nơi từng vứt bỏ bia sắt gỉ của Nhan Tề Phi sau đại chiến; nàng luyện thế kiếm thứ bảy thất truyền bằng cách chém lá phong đỏ trước khi chạm mặt nước, sợ Tô Vãn Chiếu biết được sẽ đem tư cách chân truyền của nàng đi đổi lấy khế ước thương đội."
     },
     "person.han_truy_phong": {
@@ -18114,18 +18129,18 @@
       "name": "Chương Vũ Cầm",
       "name_han": "章雨琴",
       "gloss": "Chương Vũ Cầm — dây cầm và ngân châm bắt nhịp từng bước chân trên đá ướt",
-      "role": "Đệ tử nội môn mười sáu tuổi của Thính Vũ Lâu chuyên ngọc cầm và thủy châm; nghe nhịp bước chân trên sân mưa để nhận biết từng lời nói dối chưa thốt ra",
-      "appearance": "Mười sáu tuổi trầm tĩnh như nước đọng trong áo lụa tím bão và đen phủ dầu, đôi mắt tím đá ánh nhìn sâu khẽ cụp nơi đuôi mắt, làn da trắng mát hơi lạnh sương mưa, nốt ruồi nhỏ dưới tai TRÁI, tóc đen cài chiếc móng gảy cầm bằng bạc hình giọt mưa.",
-      "wants": "Luyện thành Tĩnh Huyền Thủy Châm mà không biến lòng mình thành cỗ máy dò xét lạnh lẽo của Hồi Âm Đường — và gặp được một người có tiếng bước chân lẫn nhịp tim luôn chân thành, không cần đề phòng ngay cả khi biết nàng đang lắng nghe.",
+      "role": "Đệ tử nội môn mười tám tuổi của Thính Vũ Lâu chuyên ngọc cầm và thủy châm; nghe nhịp bước chân trên sân mưa để nhận biết từng lời nói dối chưa thốt ra",
+      "appearance": "Mười tám tuổi trầm tĩnh như nước đọng trong áo lụa tím bão và đen phủ dầu, đôi mắt tím đá ánh nhìn sâu khẽ cụp nơi đuôi mắt, làn da trắng mát hơi lạnh sương mưa, nốt ruồi nhỏ dưới tai trái, tóc đen cài chiếc móng gảy cầm bằng bạc hình giọt mưa.",
+      "wants": "Tinh thông Tĩnh Huyền Châm Pháp để tự bảo vệ lấy mình mà không bán rẻ lương tâm cho sổ sách mật thám của Hồi Âm Đường.",
       "secret": "Dưới ngựa đàn cổ cầm của nàng giấu một ống trúc niêm kín đựng ba cây thủy châm nàng từng chặn được từ sát thủ nhắm vào một nhà buôn vô tội ở Bình Dã; nàng đã báo lại với Nhiếp Vô Thanh rằng mình mất dấu để cả gia đình ấy kịp trốn khỏi sương đêm."
     },
     "person.sam_man_dang": {
       "name": "Sầm Mạn Đằng",
       "name_han": "岑蔓藤",
       "gloss": "Sầm Mạn Đằng — dây mạn đằng xanh tìm mạch sống dưới lớp đá nứt",
-      "role": "Thiếu nữ ngoại môn mười lăm tuổi tính tình hoang dã của Thúy Vi Tông, thông linh thú và dược thảo; thà ngủ trên xà gỗ sân chồn tuyết còn hơn ngồi nghe lễ nghi nội viện",
-      "appearance": "Mười lăm tuổi khỏe khoắn rám nắng rừng núi trong áo lụa chàm khói và xanh xám, đôi mắt nâu vàng sáng rỡ hiếu kỳ, vết xước gai nhỏ nhạt vắt ngang sống mũi, mái tóc đen dày búi gọn bằng chiếc vòng ngọc xanh hình dây leo luồn hai sợi râu chồn tuyết rụng.",
-      "wants": "Thuần dưỡng được một đàn chồn tuyết tìm linh thảo miễn nhiễm chướng khí trên đỉnh núi — và gặp được một người bước vào rừng sâu mà không mang bẫy sắt, cũng chẳng muốn nhốt bất cứ sinh linh hoang dã nào vào lồng.",
+      "role": "Thiếu nữ ngoại môn mười tám tuổi tính tình hoang dã của Thúy Vi Tông, thông linh thú và dược thảo; thà ngủ trên xà gỗ sân chồn tuyết còn hơn ngồi nghe lễ nghi nội viện",
+      "appearance": "Mười tám tuổi khỏe khoắn rám nắng rừng núi trong áo lụa chàm khói và xanh xám, đôi mắt nâu vàng sáng rỡ hiếu kỳ, vết xước gai nhỏ nhạt vắt ngang sống mũi, mái tóc đen dày búi gọn bằng chiếc vòng ngọc xanh hình dây leo luồn hai sợi râu chồn tuyết rụng.",
+      "wants": "Thuần dưỡng một giống chồn bạc tầm dược miễn nhiễm sơn chướng, giữ cho những khe sâu của Thúy Vi thoát khỏi bẫy sắt của bọn thợ săn trộm.",
       "secret": "Khi một con chồn tuyết non bị què chân trượt chỉ tiêu của Ngân Điêu Đài và sắp bị đuổi lên đỉnh núi lạnh, nàng đã lén giấu nó trong gốc dâu tằm rỗng phía sau Bách Thảo Viện rồi ngày ngày chia nửa phần đan dược Mộc khí cho nó ăn, đến nay nó đã tự đánh hơi được cả rễ thạch lan quý hiếm."
     },
     "person.lac_dong_minh": {
@@ -18133,7 +18148,7 @@
       "name_han": "駱銅鳴",
       "gloss": "Lạc Đồng Minh — tiếng chuông đồng vang thật chẳng đợi lễ nghi triều đường",
       "role": "Đệ tử luyện khí mười bảy tuổi người dính đầy muội than của Phượng Minh Cung; chúa ghét lễ nghi cung đình và hay cãi tay đôi với trưởng lão về nhiệt độ lò luyện chuông đồng",
-      "appearance": "Mười bảy tuổi vai rộng chắc nịch trong áo lụa vàng bình minh và chu sa lấm muội lò, mắt đen ánh lửa sắc bén, hàm bạnh bướng bỉnh, vệt muội than mờ ăn sâu nơi thái dương PHẢI, mái tóc đen buộc xiên bằng chiếc dùi chuông đồng rèn tay nhỏ.",
+      "appearance": "Mười bảy tuổi vai rộng chắc nịch trong áo lụa vàng bình minh và chu sa lấm muội lò, mắt đen ánh lửa sắc bén, hàm bạnh bướng bỉnh, vệt muội than mờ ăn sâu nơi thái dương phải, mái tóc đen buộc xiên bằng chiếc dùi chuông đồng rèn tay nhỏ.",
       "wants": "Đúc thành một quả chuông linh đồng có âm vang xuyên qua tiếng ầm ì của miệng núi lửa Chúc Dung Khẩu — và chứng minh cho đám đệ tử múa quạt thấy dấu búa thật còn rực rỡ hơn trăm lần cúi chào khách sáo.",
       "secret": "Cậu từng tự ý nấu chảy hai mảnh chuông đồng gãy trong đống phế liệu của Ngô Đồng Đình mà không xin phiếu kho để thử hợp kim thiết thạch núi lửa cho quả chuông báo động ngoại môn của Mao Khải Đán; số phôi đồng dư vẫn đang giấu dưới hố tro nguội sau lò."
     },
@@ -18141,27 +18156,27 @@
       "name": "Dư Nguyệt Giám",
       "name_han": "余月鑑",
       "gloss": "Dư Nguyệt Giám — tấm gương bạc soi hội tinh tú trên mặt hồ trăng lạnh",
-      "role": "Đệ tử nội môn mười sáu tuổi của Hàm Nguyệt Trang chuyên kính bạc thiên văn và trận thủy nguyệt; ngày đêm vẽ quỹ đạo trăng nước bằng mực ngọc trai trên đài giả nguyệt",
-      "appearance": "Mười sáu tuổi thanh lạnh trong áo lụa trắng trăng và xanh chiều, đôi mắt xanh bạc nhạt trong vắt soi ánh đèn như mặt nước tĩnh, chấm bớt nhỏ trắng ngọc nơi khóe mắt PHẢI, mái tóc đen tuyền cài chiếc trâm bạc chạm gương trăng khuyết và vòng tinh bàn.",
-      "wants": "Chứng minh cổ kính vỏ trai nơi trăng giả vốn được dựng để đo thủy triều tinh tú phương bắc chứ không chỉ để soi lồng nuôi ngọc — và có được một đêm thanh vắng canh sao cùng người yêu thích truy tìm chân lý hơn những lời giải đáp qua loa.",
+      "role": "Đệ tử nội môn hai mươi tuổi của Hàm Nguyệt Trang chuyên kính bạc thiên văn và trận thủy nguyệt; ngày đêm vẽ quỹ đạo trăng nước bằng mực ngọc trai trên đài giả nguyệt",
+      "appearance": "Hai mươi tuổi thanh lạnh trong áo lụa trắng trăng và xanh chiều, đôi mắt xanh bạc nhạt trong vắt soi ánh đèn như mặt nước tĩnh, chấm bớt nhỏ trắng ngọc nơi khóe mắt phải, mái tóc đen tuyền cài chiếc trâm bạc chạm gương trăng khuyết và vòng tinh bàn.",
+      "wants": "Chứng minh tấm cổ kính Ảo Nguyệt của Hàm Nguyệt Trang vốn được rèn để đo tinh triều phương bắc chứ không chỉ để soi sáng các gác ngọc.",
       "secret": "Nàng lén dùng vỏ trai mài bóng hòa bột vôi ngọc trai để ghi lại những vệt sao trôi lệch về hướng tây trên bầu trời Hạo Nguyệt Hồ — những tinh tượng trái ngược hẳn với bảng thủy lậu cổ của Hàm Nguyệt Trang; toàn bộ vỏ trai tinh đồ ấy đều giấu dưới khay dầu đồng của đài trăng giả."
     },
     "person.vuong_kim_tri": {
       "name": "Vương Kim Tri",
       "name_han": "王金知",
       "gloss": "Vương Kim Tri — đôi mắt tinh anh nhận ra chân chất ẩn dưới lớp sơn son thếp vàng",
-      "role": "Thiếu nữ kỳ tài mười bảy tuổi của Thiên Bảo Trai chuyên vẽ kim mặc phù và giám bảo; khéo léo xoay xở giữa sổ sách kho báu và những mưu chước nơi sàn đấu giá",
-      "appearance": "Mười bảy tuổi lanh lợi đoan trang trong áo lụa xám bạc viền chỉ vàng kim, đôi mắt hổ phách sẫm tinh anh như mắt cáo, hàng mày thanh tú nhướng nhẹ, nốt ruồi son nâu vàng nhỏ ngay dưới gò má TRÁI, tóc đen óng cài trâm bút phù nạm vàng xâu hạt bàn tính.",
-      "wants": "Vạch trần mọi món cổ vật giả mạo lọt qua phiên đấu giá theo mùa ở Vật Hoa Thị mà vẫn giữ vững vị trí nơi kho bảo của Phan Vật Hoa — và gặp được một người có tấm lòng chẳng thể định giá hay mua chuộc trên bất kỳ sạp hàng nào.",
+      "role": "Thiếu nữ kỳ tài mười chín tuổi của Thiên Bảo Trai chuyên vẽ kim mặc phù và giám bảo; khéo léo xoay xở giữa sổ sách kho báu và những mưu chước nơi sàn đấu giá",
+      "appearance": "Mười chín tuổi lanh lợi đoan trang trong áo lụa xám bạc viền chỉ vàng kim, đôi mắt hổ phách sẫm tinh anh như mắt cáo, hàng mày thanh tú nhướng nhẹ, nốt ruồi son nâu vàng nhỏ ngay dưới gò má trái, tóc đen óng cài trâm bút phù nạm vàng xâu hạt bàn tính.",
+      "wants": "Vạch trần từng món cổ vật giả lọt qua phiên đấu giá bốn mùa tại Vật Hoa Thị mà vẫn giữ vững chỗ đứng trong giám bảo khố của Phan Vật Hoa.",
       "secret": "Nàng lén chấm những nét kim mặc phù cực mảnh dưới dấu sáp của các lô đấu giá khả nghi do Tiền Ngũ Phân phụ trách, lập một cuốn sổ ngầm lần theo dấu vết những kẻ môi giới tuồn khoáng thạch giả về cho các con nợ của Lạc Hà."
     },
     "person.diep_suong_ngai": {
       "name": "Diệp Sương Ngải",
       "name_han": "葉霜艾",
       "gloss": "Diệp Sương Ngải — nhánh ngải sương đắng nở hoa trắng sạch lúc sương thung lũng se lạnh buổi sớm",
-      "role": "Thiếu nữ tìm dược và nuôi linh trùng mười lăm tuổi của Thải Chi Cốc; chăm những thửa thuốc đẫm sương cùng một chú ngài tuyết phát sáng làm bạn đồng hành",
-      "appearance": "Mười lăm tuổi dịu dàng thanh nhã trong áo lụa kem và xanh lá thuốc, đôi mắt xanh xám mờ sương hiền hậu, vài đốm tàn nhang nhạt lấm tấm ngang sống mũi, mái tóc đen cài chiếc trâm ngọc băng nhạt chạm hình ngài sương khẽ rung cánh theo gió linh khí.",
-      "wants": "Nhân giống được loài tằm ngài sương có hơi lạnh tinh khiết giữ tươi linh chi thêm ba mùa để bệnh nhân ở bệnh xá dưới thung lũng không phải chờ đến mùa thu hoạch tiếp theo — và có một người chẳng ngại sương ẩm bệnh xá cùng nàng sánh bước.",
+      "role": "Thiếu nữ tìm dược và nuôi linh trùng mười tám tuổi của Thải Chi Cốc; chăm những thửa thuốc đẫm sương cùng một chú ngài tuyết phát sáng làm bạn đồng hành",
+      "appearance": "Mười tám tuổi dịu dàng thanh nhã trong áo lụa kem và xanh lá thuốc, đôi mắt xanh xám mờ sương hiền hậu, vài đốm tàn nhang nhạt lấm tấm ngang sống mũi, mái tóc đen cài chiếc trâm ngọc băng nhạt chạm hình ngài sương khẽ rung cánh theo gió linh khí.",
+      "wants": "Nuôi thành công giống tằm sương nhả hàn khí giúp bảo quản linh chi thêm ba mùa đông, để y quán trong cốc chẳng còn cảnh thiếu thuốc chờ xuân.",
       "secret": "Chú ngài sương phát sáng của nàng không nở từ giống linh trùng của cốc: nàng nhặt được chiếc kén màu ngọc lạnh trong cổ áo một nạn dân sông hấp hối được khiêng tới bệnh xá của Nghiêm Kim Ngân trận lụt năm xưa, và luôn giấu kín hơi băng của nó trước mấy kẻ ghen tị trên ruộng linh chi."
     },
     "person.phan_kinh_dao": {
@@ -18169,7 +18184,7 @@
       "name_han": "樊驚濤",
       "gloss": "Phàn Kinh Đào — lưỡi đao kinh đào vung lên chém đôi cuồng phong biển nam",
       "role": "Đệ tử nội môn mười tám tuổi của Lãng Đào Môn sinh ra trên thuyền chài cửa biển; ngày bão thường đứng mũi thuyền luyện lôi triều đao với mộng chém đôi trận cuồng phong phương nam",
-      "appearance": "Mười tám tuổi vai rộng da sạm gió biển trong áo lụa xanh sông và đen hắc ín, mắt đen ánh xanh giông bão sắc lẹm, vết sẹo móc câu cá nhạt sượt qua đuôi mày PHẢI, mái tóc đen rối muối biển cài chiếc trâm răng cá mập trắng quấn dây đồng.",
+      "appearance": "Mười tám tuổi vai rộng da sạm gió biển trong áo lụa xanh sông và đen hắc ín, mắt đen ánh xanh giông bão sắc lẹm, vết sẹo móc câu cá nhạt sượt qua đuôi mày phải, mái tóc đen rối muối biển cài chiếc trâm răng cá mập trắng quấn dây đồng.",
       "wants": "Luyện thành Lôi Triều Đao đánh tan những trận gió chướng bất ngờ thường nhấn chìm thuyền chài cửa sông trước khi thuyền thu thuế kịp nhổ neo — và chứng minh con nhà chài vẫn đứng ngang hàng với Giang Hồi Lan.",
       "secret": "Năm mười một tuổi, chiếc thuyền chài của ông nội cậu trúng sét giữa cửa sông Cửu Khúc; Kinh Đào văng xuống dòng nước cuộn siết khi tay vẫn nắm chặt chiếc móc sắt và sống sót nhờ tia sét ấy đánh thức Lôi căn tiềm ẩn trong tủy — bí mật cậu luôn giấu kín vì bọn chấp sự bến đò vốn kiêng dè tu sĩ Lôi hệ trên thuyền gỗ."
     },
@@ -18178,17 +18193,17 @@
       "name_han": "瞿雲圖",
       "gloss": "Cù Vân Đồ — bước chân khinh vân dò vẽ những linh mạch bị lãng quên bằng mực vân mẫu",
       "role": "Đệ tử vân du kiêm vẽ phù mười sáu tuổi của Vân Khởi Quán; đi khắp các dãy núi mù sương dùng mực vân mẫu và muội thông ghi chép những linh mạch bị vùi lấp",
-      "appearance": "Mười sáu tuổi mảnh khảnh nhanh nhẹn trong đạo bào xám mây của Vân Khởi Quán, đầu gối vương bụi vân mẫu nhạt, đôi mắt xám đá tinh anh hay quan sát, nốt ruồi đen như giọt mực bên cánh mũi TRÁI, tóc đen cài chiếc trâm kim chỉ nam bằng đồng khảm mảnh vân mẫu hình mây.",
-      "wants": "Vẽ trọn bản đồ mọi kẽ linh mạch cổ nối Vân Khởi Quán về dãy Không Sơn trước khi các hầm khoáng của Thúy Vi đào lấp mất dấu — và được đồng hành trên những cung đường mây cùng một người bước nhẹ lòng thanh, dễ cất tiếng cười.",
+      "appearance": "Mười sáu tuổi mảnh khảnh nhanh nhẹn trong đạo bào xám mây của Vân Khởi Quán, đầu gối vương bụi vân mẫu nhạt, đôi mắt xám đá tinh anh hay quan sát, nốt ruồi đen như giọt mực bên cánh mũi trái, tóc đen cài chiếc trâm kim chỉ nam bằng đồng khảm mảnh vân mẫu hình mây.",
+      "wants": "Đo vẽ trọn vẹn các khe linh mạch cổ nối liền Vân Khởi Quán với đường xưa Không Sơn trước khi phu mỏ của Thúy Vi đào đứt hết mạch nguồn.",
       "secret": "Cậu từng phát hiện một đường hầm vân mẫu sụp nửa dưới Vân Mẫu Khoáng có luồng khí ngọc lam phát sáng mờ vào nửa đêm và ngân vang đúng nhịp Không Sơn Kinh; cậu cố tình giấu đường hầm ấy khỏi mọi bản đồ tông môn để đám quản khoáng Thúy Vi lẫn thợ đào tham lam không đụng tới."
     },
     "person.ninh_da_dang": {
       "name": "Ninh Dạ Đăng",
       "name_han": "寧夜燈",
       "gloss": "Ninh Dạ Đăng — ngọn đèn đêm nhỏ nhoi cháy bền bỉ giữa những bến đò mù sương",
-      "role": "Cô nhi mười sáu tuổi bói bóng đèn sông rày đây mai đó giữa các bến đò Trung Nguyên và Đông Vực; đổi những lời bói đêm sắc sảo và lòng nghĩa khí ấm áp lấy bát mì nóng bên bến nước",
-      "appearance": "Mười sáu tuổi nhỏ nhắn lanh lợi trong áo lữ khách xanh sông sẫm và đen tro vá khéo, đôi mắt đen thẳm ánh lên tia vàng hổ phách từ ngọn đèn đêm, nốt ruồi lệ hình trăng khuyết mờ dưới mắt TRÁI, tóc đen cài chiếc trâm bạc hun đen hình tim đèn dầu khảm thủy tinh sông.",
-      "wants": "Giữ những bến đò khuất nẻo được bình yên cho kẻ tha hương lẫn đệ tử lạc bước mà chẳng bao giờ bán đứng tung tích bằng hữu cho đám truy nã tông môn — và tìm được một bếp lửa thật sự ấm áp để không còn phải ngủ trong đôi hài thắt sẵn dây.",
+      "role": "Cô nhi mười tám tuổi bói bóng đèn sông rày đây mai đó giữa các bến đò Trung Nguyên và Đông Vực; đổi những lời bói đêm sắc sảo và lòng nghĩa khí ấm áp lấy bát mì nóng bên bến nước",
+      "appearance": "Mười tám tuổi nhỏ nhắn lanh lợi trong áo lữ khách xanh sông sẫm và đen tro vá khéo, đôi mắt đen thẳm ánh lên tia vàng hổ phách từ ngọn đèn đêm, nốt ruồi lệ hình trăng khuyết mờ dưới mắt trái, tóc đen cài chiếc trâm bạc hun đen hình tim đèn dầu khảm thủy tinh sông.",
+      "wants": "Giữ thông các bến đò không đèn cho phàm nhân chạy nạn và đệ tử lạc bước mà chẳng bao giờ bán đứng tung tích bằng hữu, để một ngày có được căn phòng nhỏ ven bến chẳng cần đi ngủ mà vẫn buộc chặt dây giày.",
       "secret": "Ngọn đèn bói bóng của nàng đốt bằng thứ dầu vớt từ những hũ tàu đắm dưới đáy bến Thủy Khẩu; bên trong đế đồng xỉn màu của đèn giấu ba mảnh thẻ đò cháy dở của những gia đình nàng từng lén dẫn vượt trạm kiểm soát mùa đông năm ngoái."
     },
     "person.dinh_pha_son": {
@@ -18196,7 +18211,7 @@
       "name_han": "丁破山",
       "gloss": "Đinh Phá Sơn — nắm đấm trần rèn dưới thác lạnh chẻ đá hoa cương nơi hầm khoáng",
       "role": "Kỳ tài thể tu mười chín tuổi cứng đầu cứng cổ nơi mỏ đá; chẳng nương tựa tông môn nào mà tự khổ luyện gân cốt dưới thác nước đá hoa cương đến tận Trúc Cơ viên mãn",
-      "appearance": "Mười chín tuổi vạm vỡ gân guốc trong áo vải thô màu đất chưa nhuộm, mắt đen trầm tĩnh như đá tảng, hàng mày rậm thẳng, vết sẹo đục đá ngang nhạt vắt qua gò má TRÁI, mái tóc đen thô buộc gọn bằng mảnh thạch anh sông xám chưa mài.",
+      "appearance": "Mười chín tuổi vạm vỡ gân guốc trong áo vải thô màu đất chưa nhuộm, mắt đen trầm tĩnh như đá tảng, hàng mày rậm thẳng, vết sẹo đục đá ngang nhạt vắt qua gò má trái, mái tóc đen thô buộc gọn bằng mảnh thạch anh sông xám chưa mài.",
       "wants": "Tôi luyện nhục thân cứng như sơn thạch để chẳng gã giám sát tông môn nào còn dám ép phu mỏ xuống hầm đá nứt giữa mùa đông nữa — và thử sức tay không sòng phẳng với những thiên kiêu danh môn chính phái.",
       "secret": "Anh không bước vào Trúc Cơ nhờ đan dược tông môn: năm mười bốn tuổi, khi dọn hầm sập ở Nghiên Thạch Khoáng, anh đào trúng một mạch thạch tủy lạnh và tự uống cạn thứ nước đá đắng ngắt ấy để tránh việc quản khoáng tịch thu sạch mà không bồi thường cho gia đình thợ mỏ tử nạn."
     },
@@ -18206,7 +18221,7 @@
       "gloss": "Chim Loan khoác gấm — dòng phượng hỏa trong lụa đỏ và nhịp nhạc chuẩn mực",
       "role": "Thứ tịch chân truyền kiêm Chưởng sứ Chu Tước Các; cầu nối giữa tân cung núi lửa Phượng Minh Cung và cổ đình Ngô Đồng Đình",
       "appearance": "Thon thả, rực rỡ và uyển chuyển như vũ sư triều đình trong áo lụa đỏ son pha cam rạng đông, đôi mắt nâu hổ phách tinh nhanh bắt trọn từng lời đùa lẫn chiêu hư, tóc đen vấn cao cài kim quan hình ngọn lửa cùng đôi trâm phượng ngọc đỏ, bên trong cổ tay phải ẩn vết muội tro mảnh dưới lớp tay áo thêu kim tuyến.",
-      "wants": "Giữ cho nhã nhạc Thiều Âm nơi Ngô Đồng Đình còn ngân vang song hành cùng tham vọng của tân cung núi lửa — và gặp một người ngang tầm có thể tiếp trọn ba nhịp Phượng Phiến mà không nịnh nọt hay đòi nàng thu bớt ngọn lửa của mình.",
+      "wants": "Giữ cho Nhạc Thiều cổ của Ngô Đồng Viện vang vọng bên cạnh tham vọng hỏa mạch của Phượng Minh, và tự tay múa trọn ba hồi Phượng Phiến mà chẳng cần mượn uy danh trưởng lão.",
       "secret": "Nàng âm thầm trích phần dư từ thương vụ tơ phượng để tu sửa chuông lễ rạn nứt tại Ngô Đồng Đình sau lưng sổ sách công khai của trưởng lão Tín Đường Vưu Cẩm Thư — và nửa đêm vẫn một mình múa khúc Thiều Âm thứ bảy phóng khoáng ngoài thềm tro vì vũ phổ khuôn phép trong cung quá chật hẹp so với ngọn lửa của nàng."
     },
     "person.ve_tinh_han": {
@@ -18215,7 +18230,7 @@
       "gloss": "Sao Hàn Trấn Thủ — ánh Bắc Đẩu sáng trong giữ vững phép tắc mùa đông",
       "role": "Kiếm Bút Tinh Quang của Bắc Thần Điện; thảo sắc lệnh Minh Ước dưới ánh sao và phân xử các trận luận kiếm liên tông dưới mắt nhìn nhật thực của Từ Nhật Minh",
       "appearance": "Cao ráo, trắng trong như ngọc lạnh và đoan trang rạng rỡ trong pháp bào huyền thiết pha đồng sẫm của trưởng lão Bắc Thần Điện, đôi mắt xám hổ phách sáng như sao soi thấu lòng người trước khi dứt lời, mái tóc đen điểm hai sợi bạc vấn cao dưới kim quan thất tinh bằng bạc pha vàng, bên cạnh ngón giữa tay phải còn vết chai mảnh ánh bạc do nhiều thế kỷ cầm bút kiếm.",
-      "wants": "Giữ cho luật lệ Minh Ước của Thiên Xu Tông minh bạch như ánh sao thay vì chìm vào mưu tính thâm sơn — và gặp được một người nhìn thấu lớp áo Kiếm Bút nghiêm cẩn để thấy nỗi cô độc suốt những canh đêm dài.",
+      "wants": "Giữ cho Minh Ước của Thiên Xu Tông sáng tỏ như ánh sao chứ không bị chôn vùi dưới những cuộc mặc cả hậu điện, dẫu cho giữ đúng pháp độ khiến nàng phải đơn độc canh đêm.",
       "secret": "Mỗi quý một lần lúc nửa đêm, nàng lén lên Thái Nhất Phong đặt bánh thông ấm trên thềm đá cho thái thượng trưởng lão Quản Hoài Sơn rồi thổi vài khúc biên tái bằng ống sáo ngọc bỏ túi, sợ rằng nếu để lộ nỗi trống trải sau ba trăm năm giữ luật, uy tín Bắc Thần Điện sẽ bị nghi ngờ."
     },
     "person.tan_tuyet_cam": {
@@ -18233,7 +18248,7 @@
       "gloss": "Cành Đào Xanh — nhựa xuân hóa vỏ cổ thụ thành hoa nở",
       "role": "Đại Đan Sư Tùng Đào bất lão của Tùng Đào Cung; trông coi Cổ Viện Linh Đào trong khi âm thầm tìm phương thuốc hồi sinh một linh mạch núi khô héo",
       "appearance": "Trẻ trung rạng rỡ như mới ba mươi mốt tuổi dù trải qua trăm năm, làn da ngà mật ấm áp, đôi mắt nâu rêu dịu dàng hay cong lên nét cười khoan hậu, tóc đen nhánh tết lỏng điểm vài nhành hoa đào tươi cùng trâm ngọc tùng xanh, nơi gấu tay áo lụa xanh tùng rộng còn vương vệt nhựa cây thanh khiết.",
-      "wants": "Đánh thức sinh cơ cho đoạn linh mạch mang sẹo dọc biên ải phía bắc Tùng Đào Cung trước khi lời thề ba trăm năm cạn hạn — và cùng một người đủ kiên nhẫn thưởng trà hoa đào ngắm một hạt mầm nảy chồi.",
+      "wants": "Đánh thức lại mạch xuân cho những rễ linh mộc mang sẹo dọc biên ải bắc Tùng Đào Cung trước khi lời thề ba trăm năm khép lại, để lại một rừng đào sống lâu hơn mọi oán thù chiến chinh.",
       "secret": "Ba trăm năm trước nàng từng lập huyết thệ không ghi sổ bên gốc linh mạch bị thương vì một lần sai lửa lò; từ đó mỗi mẻ linh đan luyện thành đều âm thầm chắt một giọt mộc nguyên Nguyên Anh của chính nàng trả lại vào mạch ngầm ấy."
     },
     "person.tieu_lac_anh": {
@@ -18242,7 +18257,7 @@
       "gloss": "Cánh Hoa Ráng Chiều — đường kiếm đỏ thắm lướt qua mây hoàng hôn",
       "role": "Kiếm Khách Ráng Chiều kiêm Sách Lược Các của Lạc Hà Tông; thống lĩnh đội tuần tiễu Dải Đỏ nơi sơn môn mới và rèn giũa các đệ tử biên trấn",
       "appearance": "Sắc sảo, khỏe khoắn và rực rỡ như ráng chiều trong lụa tím hoàng hôn pha đỏ son thắt gọn bằng dải lụa đỏ thắm nổi bật, đôi mắt phượng sáng rực không biết sợ, mái tóc đen mượt buộc cao kiểu võ giả cài trâm mây vàng, nơi xương quai xanh bên trái vẫn để lộ một vết sẹo kiếm mảnh nhạt màu.",
-      "wants": "Giữ cho mũi kiếm Lạc Hà Tông sắc bén sau ngày dời núi để sự giàu sang thương buôn không làm môn hạ mềm yếu — và được giao phong sòng phẳng hết sức với một đối thủ không bao giờ nương tay.",
+      "wants": "Giữ cho kiếm mạch của Lạc Hà Tông sắc bén sau ngày dời lên núi để sự giàu sang của thương đạo không làm mòn thép kiếm, đồng thời thử hết phong mang qua những trận luận kiếm đường hoàng khắp thất đại tông.",
       "secret": "Nàng thầm lo mình quá ỷ vào thế tiến công liều lĩnh để che giấu vết thương kinh mạch thuở nhỏ từ trận hải tặc Cô Vụ Đảo xưa, và tuyệt đối không để bất kỳ ai đứng sát phía vai trái mình trong trận thế nếu chưa phó thác sinh tử."
     },
     "person.tham_tich_vu": {
@@ -18260,7 +18275,7 @@
       "gloss": "Lan Biếc Thanh Nhã — tán ngọc dẫn lối linh thú và hạc núi hoang dã",
       "role": "Ngự Thú Sư Thúy Lan của Thúy Vi Tông; nuôi dưỡng báo sương và thanh hạc núi cao đồng thời trấn giữ thung lũng linh thú nội môn",
       "appearance": "Rạng rỡ, uyển chuyển và thanh thoát giữa núi rừng trong lụa xanh ngọc bích thêu lan chỉ bạc, đôi mắt hổ phách rừng xanh trong veo tinh anh, mái tóc nâu đen óng ả búi nửa đầu cài trâm ngọc lan xanh kèm chuông bạc nhỏ, dưới cổ tay áo còn vương vài vết sẹo vuốt thú nhạt màu.",
-      "wants": "Giữ cho bầy linh thú của Thúy Vi Tông không bị xiềng xích bằng đan hoàn cưỡng ép — và gặp được một người mang khí tức khiến con báo sương đa nghi nhất của nàng tự bước lại gần thay vì nhe nanh.",
+      "wants": "Giữ cho các bầy linh thú hoang của Thúy Vi Tông khỏi vòng khống thú ép buộc, chứng tỏ lòng tin bền bỉ thắng xa mọi đạo phù trói buộc.",
       "secret": "Nàng âm thầm nới lỏng hoặc sửa ấn chế ngự trên những linh thú bị thương đưa về lồng hạ viện, thả các con non đã lành lặn trở về khe sương Thanh Loan Lĩnh rồi báo với Lô Đường rằng chúng đã lạc mất giữa sương núi."
     },
     "person.ngu_tich_nguyet": {
@@ -18296,7 +18311,7 @@
       "gloss": "Triều Ngọc Mùa Hạ — mũi thương trân châu ánh sét cười vang giữa bão tố",
       "role": "Thuyền Trưởng Trân Châu Thương của Lãng Đào Môn; hộ tống thương thuyền cửa sông vượt bãi cạn mùa bão và thách đấu các lái thuyền khắp chín khúc sông",
       "appearance": "Nắng gió khỏe khoắn, rạng ngời sức sống trong trang phục bão màu xanh sông thẫm pha chàm biển của Lãng Đào Môn xắn gọn gấu áo, đôi mắt đen ánh biển không chút sợ hãi, mái tóc đen tung bay trong gió tết gọn quanh trâm ngọc trai biển sáng dịu, cẳng tay để trần đeo vòng bạc chạm sóng và cây thương đầu ngọc ánh sét vắt ngang vai.",
-      "wants": "Vẽ thông tuyến vượt bão qua bãi đá ngầm ngoài khơi để thuyền Lãng Đào Môn thoát khỏi trạm thuế các đại tông — và tìm được một đối thủ đủ gan đua thuyền cùng nàng dưới tầng mây đen cuồng phong.",
+      "wants": "Đo vẽ tuyến hải đạo xuyên bão qua bãi cạn ngoài khơi để thuyền nhanh của Lãng Đào Môn vượt mặt thuyền thuế của đại tông bất kể mùa gió chướng.",
       "secret": "Ẩn sau tiếng cười sảng khoái giữa bão giông, nàng vẫn giật mình nghe tiếng mái chèo chìm nước kể từ ngày mất chiếc thuyền câu của em trai ở khúc sông thứ tám năm mười bốn tuổi; dù lệnh tông môn hối thúc đến đâu, nàng cũng không bao giờ bỏ mặc một chiếc bè trôi dạt giữa giông tố."
     },
     "person.lieu_binh_lan": {
@@ -18332,7 +18347,7 @@
       "gloss": "Chim Yến Nghe Đèn — nữ bốc sư thuyền đèn lững lờ giữa hoàng hôn sông nước",
       "role": "Nữ Bốc Sư Thuyền Đèn kiêm Môi Giới Cổ Vật quyến rũ; dong chiếc thuyền mui đen sơn mài qua các bến chợ sông, đổi tin mật lấy những câu chuyện thật lòng",
       "appearance": "Mê hoặc, dịu dàng như ánh chạng vạng và đầy bí ẩn trong tà lụa chàm thẫm pha vàng hổ phách trên khoang thuyền đèn, đôi mắt nâu hoàng hôn tinh tường dưới hàng mày cong thanh tú, tai trái đeo khuyên bạc trăng khuyết nhỏ ánh sáng, tóc đen như mực cài trâm thủy tinh hổ phách, giữa các ngón tay mảnh xoay tròn những đồng tiền đồng cổ.",
-      "wants": "Góp nhặt trọn vẹn các mảnh hải đồ sông cổ có từ trước Minh Ước đang thất lạc khắp ba chợ kênh — và được nghe một lời tự thú chân thành không pha chút giả dối nào của lòng người.",
+      "wants": "Gom đủ những trang tàn lục của cổ đồ thủy lộ tiền Minh Ước thất lạc qua ba khu phường thị kênh đào, lọc lấy sự thật của người sông nước giữa muôn lời dối trá mua bằng linh thạch.",
       "secret": "Nàng chưa từng lấy tiền cho những quẻ bói chân thực nhất: nàng chỉ đổi manh mối bảo vật lấy ký ức thật sự không phòng bị của khách ghé thuyền, bởi thiên nhãn của nàng sẽ dần phai mờ nếu không được neo giữ bằng tình cảm trần thế chân thật."
     },
     "person.ly_hong_sa": {
@@ -18404,7 +18419,7 @@
       "gloss": "Thanh Lê — kiếm ni sương hoa lê canh giữ trước cổ am băng hà phương bắc",
       "role": "Kiếm tu thủ hộ Bắc Băng Am tại Lê Hoa Am; tuần tra lối mỏ Hàn Ngọc cùng chư tỷ muội áo xám",
       "appearance": "Thon thả, thanh thoát trong áo lụa len trắng tinh điểm lớp lót xám bạc của am cổ, đôi mắt xanh xám trong vắt như nước băng hà, nơi xương quai xanh trái ẩn vết sẹo lạnh nhạt màu, mái tóc đen mượt giữ theo quy ước Môn Am cài một đóa hoa lê chạm gỗ trắng.",
-      "wants": "Che chở phu mỏ Hàn Ngọc và các am miếu biên ải mà không để phong ấn băng cổ của am chủ Thái Lê Tuyết làm chai cứng lòng từ bi trong am — và gặp một kiếm hữu đủ ấm áp để làm dịu băng sương mà không phá vỡ nó.",
+      "wants": "Che chở phu mỏ Hàn Ngọc và các cổ miếu biên ải theo ước thệ Môn Am mà không để phong ấn băng cổ của am chủ Thái Lê Tuyết khiến lòng từ bi trong am hóa đá trước nỗi khổ phàm trần.",
       "secret": "Mỗi tiết đông chí, nàng đều lặng lẽ đặt một bọc cao dược giữ ấm cùng đá mài tốt bên đống đá ranh giới giữa Lê Hoa Am và Tầm Kiếm Đường, giữ trọn giao ước thầm lặng với những người dẫn đường ải ngoài mà trưởng bối trong am vẫn giữ khoảng cách."
     },
     "person.tong_hong_tu": {
@@ -18413,7 +18428,7 @@
       "gloss": "Hồng Tụ — yêu nữ ma tông tay áo đỏ thắm nơi Hồng Đậu Trang, chén độc vẫn chừa lối cho người chân thành",
       "role": "Chưởng giàn thứ hai kiêm ngoại sứ của Hồng Đậu Trang; thu xếp cống lệ độc thảo chợ đêm bằng phong thái ung dung",
       "appearance": "Thon thả, quyến rũ trong áo lụa đỏ thắm pha hồng đào dưới lớp sa mỏng bay nhẹ, đôi mắt nâu mận ấm áp luôn cười trước khóe môi nửa nhịp, tóc đen vấn cao cài trâm dây leo vàng, nơi cổ thắt sợi dây tơ đỏ xâu một hạt hồng đậu tươi rực.",
-      "wants": "Giữ cho danh tiếng ma đạo của Hồng Đậu Trang đủ sắc lạnh để khiến các trưởng lão chính phái tham lam chùn bước, đồng thời âm thầm giúp các xóm đò Yên Kiều vượt qua mùa lũ — và tìm một người dám uống chén trà của nàng mà không nhầm sự dịu dàng thành yếu đuối.",
+      "wants": "Giữ cho thanh danh ma đạo của Hồng Đậu Trang đủ sắc lạnh để đẩy lùi những trưởng lão chính đạo tham lam, đồng thời âm thầm giúp các thôn bến đò Yên Kiều vượt qua mỗi mùa lũ hạ.",
       "secret": "Nàng bí mật luyện thuốc giải nhiệt sạch ngay trong chiếc lò sứ dùng chế độc gai của trang viên, lén gửi từng lọ sứ niêm kín cho bà đỡ thôn Yên Kiều sau lưng sổ độc của trưởng lão Nghê Xuân Chi."
     },
     "person.ky_ngao_mai": {
@@ -18422,7 +18437,7 @@
       "gloss": "Ngạo Mai — kỳ tài Kim kiếm kiêu hãnh nơi Thạch Khẩu, tôi luyện mũi kiếm giữa băng tuyết",
       "role": "Đệ tử nội môn đứng đầu kiếm đường Ngạo Tuyết Phái; trấn giữ bãi quặng băng Thạch Khẩu và khảo nghiệm người thách đấu trên Bậc Mai",
       "appearance": "Cao ráo, đường nét sắc sảo nổi bật trong áo lụa trắng tuyết thêu cành mai phớt hồng, đôi mắt đen ánh thép không hề chớp khi rút kiếm, gò má cao ửng nhẹ trước gió núi, mái tóc đen dài cài chiếc trâm gỗ mai sẫm điểm hai đóa hoa mai hồng nhạt.",
-      "wants": "Thành tựu thanh Kết Đan kiếm đầu tiên sau trăm năm của Ngạo Tuyết Phái để môn phái không bao giờ phải quỵ lụy cầu che chở — và giao kiếm cùng một đối thủ đủ kiêu hãnh không nhường một tấc vì khách sáo.",
+      "wants": "Đột phá Kết Đan và rèn nên thanh Kết Đan kiếm đầu tiên của Ngạo Tuyết Phái sau một thế kỷ, để tiểu phái phương bắc chẳng còn phải cúi đầu cầu che chở.",
       "secret": "Dù ngoài miệng luôn tự hào về kỷ luật thuần Kim, mỗi rạng đông nàng đều lén truyền Mộc khí nuôi một gốc mai đông nứt vỏ sau lò rèn bãi quặng để hoa nở sớm trước tiết tan băng."
     },
     "person.tong_thuy_vu": {
@@ -18431,7 +18446,7 @@
       "gloss": "Thúy Vũ — mỹ nhân linh cung trăm lông chim trấn giữ tán rừng phương nam của Bách Vũ Các",
       "role": "Trưởng lão tuần lâm kiêm Chưởng cung của Bách Vũ Các; hộ vệ đường chim bay và lầu thay lông giữa rừng thẳm",
       "appearance": "Uyển chuyển, khỏe khoắn trong áo lụa xanh lá pha nâu gỉ dưới lớp áo choàng trưởng lão kết từ trăm chiếc lông rụng óng ánh xanh lam, nâu và hung đỏ, đôi mắt nâu xanh tinh anh dõi theo ngọn cây xa, cổ tay trái đeo găng xạ tiễn da lụa tinh xảo, mái tóc đen hạt dẻ cài vương miện lông chim.",
-      "wants": "Giữ cho tuyến rừng phương nam sạch bóng kẻ săn trộm và tránh khỏi gánh nặng cống nạp lông vũ của đại tông — và được sánh vai trên chạc cây canh gió cùng một người thấu hiểu rừng sâu chẳng cần nhiều lời.",
+      "wants": "Giữ thông các đường bay trên tán rừng phương nam khỏi bọn săn trộm và lệ cống lông vũ của đại tông, bảo vệ những rặng cây làm tổ đã che chở Bách Vũ Các suốt bốn trăm năm.",
       "secret": "Nàng bí mật che chở những con linh ưng bị thương từ bãi săn Phượng Minh Cung trong một tổ vách đá ẩn phía trên Noãn Ba Tuyền, chữa lành đôi cánh rồi thả chúng bay xa khỏi ranh giới."
     },
     "person.ha_pho_lan": {
@@ -18440,7 +18455,7 @@
       "gloss": "Phố Lan — nữ y sư kiêm chấp sự bến đò ấm áp nơi Nam Phố Đường, chế cao giải chướng và vẽ phù hộ độ",
       "role": "Chấp sự dược thảo và bến đò của Nam Phố Đường; trông coi trận hộ bến và thuốc trị thấp chướng ven bờ nam",
       "appearance": "Dịu dàng, gần gũi trong áo lụa xám dâu dưới lớp sa hồng rạng đông, đôi mắt nâu hiền hậu dễ khẽ cong theo nụ cười, nơi cổ tay áo vương vài vệt mực xanh lam nhạt, mái tóc đen mềm cài chiếc trâm gỗ lan trắng chạm tinh tế.",
-      "wants": "Bảo đảm mọi người chèo đò và đệ tử mới cập bến Nam Phố đều có áo khô, phù bình thủy và bát canh gừng hoa lan nóng hổi — và tìm một người luôn quay về bên ánh đèn bến đò của nàng sau giông bão.",
+      "wants": "Giúp mỗi người lái đò và thư sinh tập sự cập bến Nam Phố đều có áo tơi khô, bùa hộ thủy vững chắc và bát canh lan gừng nóng trước khi sương đêm khóa kín eo biển.",
       "secret": "Nàng bí mật trộn phấn sen đầm bị cấm của Lạc Hà với hồ mực rạng đông để giữ ổn định trận giải nhiệt cho gia đình dân bến đò, giấu kín những vò thuốc dưới thùng muối khô của bến."
     },
     "person.luc_truy_van": {
@@ -18449,7 +18464,7 @@
       "gloss": "Truy Vân — mỹ nhân kỵ mã đuổi mây nơi thảo nguyên Mục Vân Trang",
       "role": "Thống lĩnh kỵ đội kiêm Ngự thú sư của Mục Vân Trang; dẫn dắt những chuyến chạy đường dài qua bình nguyên phương tây",
       "appearance": "Thon gọn, rạng rỡ và rám nắng nhẹ trong bộ y phục kỵ mã lụa xanh cỏ pha trắng mây dưới lớp sa xanh da trời bay phấp phới, đôi mắt hổ phách ánh cười sáng như bầu trời rộng, tóc đen vấn cao luồn chiếc vòng bạc, thắt lưng cài ngọc bội bạch mã.",
-      "wants": "Nhân giống một lứa linh mã bờm mây đủ nhanh để vượt lục địa từ rạng đông đến chạng vạng mà không gục dưới gánh nặng cống mã cho Lạc Hà — và được phóng ngựa sóng đôi trên đồng cỏ cùng người biết giữ nhịp gió.",
+      "wants": "Nhân giống một dòng linh mã bờm mây đủ nhanh để vượt thảo nguyên phía tây từ bình minh tới hoàng hôn mà không kiệt sức dưới lệ cống chiến mã của Lạc Hà.",
       "secret": "Nàng bí mật dẫn những con ngựa tơ chưa đóng ấn qua hẻm núi ẩn Trì Vân Mạch tránh mặt quan kiểm cống Lạc Hà, dạy chúng tiếng sáo gió chỉ riêng nàng và trưởng lão Thôi Dương Giác thông hiểu."
     },
     "person.so_cuu_tieu": {
@@ -18458,7 +18473,7 @@
       "gloss": "Cửu Tiêu — sứ giả sáo ngọc gọi hạc sương giữa các đỉnh núi trung tâm của Cửu Cao Phái",
       "role": "Trưởng lão sứ giả kiêm Tiêu sư của Cửu Cao Phái; điều phối tin tức đường không giữa dãy núi trung tâm và cao nguyên bắc",
       "appearance": "Cao ráo, thanh tao trong áo lụa xám bồ câu pha trắng dưới chiếc áo choàng lông hạc trắng muốt, đôi mắt nâu bạc tinh tường không bỏ sót một nhịp ngập ngừng, tóc đen vấn cao cài miện hạc bạc cùng chiếc lông hạc xám trắng, ngón tay thon đặt hờ trên ống tiêu ngọc bích.",
-      "wants": "Giữ trọn thế trung lập trên không trung của Cửu Cao Phái để linh hạc chỉ mang thư cứu trợ và cảnh báo thay vì tối hậu thư chiến tranh của đại tông — và gặp người có tâm hồn hòa nhịp với khúc thứ chín chưa từng chép của ống tiêu đầm sương.",
+      "wants": "Giữ vững thế trung lập trên không trung của Cửu Cao Phái để bầy hạc trắng chỉ mang thư cứu bệnh và tin báo bão chứ không mang tối hậu thư chiến tranh, đồng thời viết trọn khúc thứ chín còn bỏ ngỏ của ống tiêu đầm lầy.",
       "secret": "Nàng lưu giữ một làn điệu mật mã trên ống tiêu ngọc để báo trước cho các trung môn dọc tuyến Ba Quang mỗi khi ưng sứ Thiên Xu Tông quét tìm trận pháp chưa đăng bạ."
     },
     "person.dam_da_hoa": {
@@ -18467,7 +18482,7 @@
       "gloss": "Dạ Hỏa — nữ thích khách hắc diễm hài hước lạnh lùng nơi Dạ Quang Môn, chỉ đòi nợ máu đúng kẻ đáng tội",
       "role": "Chấp pháp tuần dạ của Dạ Quang Môn; truy sát kẻ bội ước và lũ cướp lộ dọc biên sa mạc Đà Linh",
       "appearance": "Gọn gàng, sắc sảo trong áo lụa xanh đêm thẫm pha vàng cồn cát dưới lớp sa màu cát bay nhẹ, đôi mắt hổ phách sẫm lạnh lùng dưới khăn lụa tối cài trâm trăng vàng, gần đuôi mày phải có vết sẹo lửa mờ, bên hông đeo chén ngọc phát sáng xanh trắng và thanh loan đao sa mạc mảnh bén.",
-      "wants": "Giữ cho đao của Dạ Quang Môn gắn chặt với đạo nghĩa nợ trả nơi sa mạc thay vì chém giết bừa bãi — và gặp một người không run sợ trước cờ ma đạo mà vẫn thẳng thắn phân định đúng sai.",
+      "wants": "Giữ cho lưỡi đao sa mạc của Dạ Quang Môn tuân thủ nghiêm ngặt tín nghĩa nợ máu thay vì chém giết bừa bãi, chứng tỏ ma môn vẫn giữ trọn lời thề.",
       "secret": "Mỗi khi trưởng lão Đồ Xích Linh hạ lệnh tập kích ban đêm các đoàn buôn chậm thuế, Dạ Hỏa luôn âm thầm chặn đánh đám thương đầu gian xảo trước rồi chừa lối cho những xe nước nghèo thoát sau đồi cát."
     },
     "person.chu_xich_thiet": {
@@ -18485,7 +18500,7 @@
       "gloss": "Trúc Quân — học giả vườn trúc pha trà sương trúc sáu mươi năm giúp an định tâm ma",
       "role": "Học giả vườn trúc kiêm Trà sư của Trúc Thực Viên; ghi chép mùa hạt trúc và pha trà sương an thần cho các ruộng bậc thang",
       "appearance": "Mảnh mai, điềm tĩnh trong áo lụa trúc vàng rơm nhạt thêu lá trúc xanh biếc, sau lưng khoác chiếc nón lá trúc chẻ đan mịn bằng dây lụa, đôi mắt đen ánh rêu sâu lắng, mái tóc đen mực cài chiếc trâm ngọc bích hình đốt trúc.",
-      "wants": "Hoàn thành bộ nông lịch sáu mươi năm nối liền sản lượng hạt trúc của Trúc Thực Viên với thủy triều linh mạch phương nam — và cùng một người thong thả nhấp ấm trà trúc nước đầu, lắng nghe khoảng lặng giữa hai cơn mưa.",
+      "wants": "Hoàn thành cuốn nông lịch sáu mươi năm đối chiếu mùa hạt trúc của Trúc Thực Viên với thủy triều linh mạch phương nam để không mùa gặt nào trong cốc bị hạn hán đánh úp.",
       "secret": "Nàng bí mật lai giống măng trúc sáu mươi năm với ngó sen nước ở góc ruộng râm phía trên Bích Lãng Thôn để nông dân vẫn còn lương thực cứu đói khi cống lệ Ngô Đồng vét cạn kho."
     },
     "person.vu_thanh_tuyen": {
@@ -18494,7 +18509,7 @@
       "gloss": "Thanh Tuyền — trưởng lão vũ y cầm chuông nước bạc chữa lành kinh mạch nơi Lễ Tuyền Phái",
       "role": "Trưởng lão y lễ của Lễ Tuyền Phái; chủ trì nghi thức thanh tuyền cam lộ và cứu giải độc cho lữ khách khắp đồng hồ",
       "appearance": "Thanh tao, dịu dàng trong áo lụa xanh xuân mịn dưới lớp sa xanh ngọc nhạt bay nhẹ, đôi mắt hổ phách trong ấm, cổ áo thêu thảo dược và chén rượu bằng chỉ bạc, bên thắt lưng trắng giắt cuộn kim bạc gọn gàng, mái tóc đen vấn cao dưới miện ngọc chạm tinh xảo.",
-      "wants": "Giữ cho dòng suối ngọt Cam Lộ không bị chướng khí phương nam vấy đục để tiếng chuông chữa lành của Lễ Tuyền chẳng bao giờ tắt — và gặp một tri kỷ để nàng được đặt nhẹ đôi tay y sư xuống mà không phải gánh thêm một nỗi lo nào.",
+      "wants": "Giữ cho suối ngọt Cam Lộ trong lành trước sơn chướng phương nam đang lan rộng để tiếng chuông cứu thương của Lễ Tuyền chẳng bao giờ tắt trên sườn núi.",
       "secret": "Nàng bí mật chưng cất một nửa số rượu sương suối tinh túy nhất thành thuốc dưỡng mạch phát miễn phí cho tán tu trọng thương ẩn náu ven đầm muối, giấu những vò rỗng sau giá cống phẩm của Nhạc Thuần Nhưỡng."
     },
     "person.mac_tam_phong": {
@@ -18512,7 +18527,7 @@
       "gloss": "Chiếu Loan — nghệ nhân luyện gương đồng sáng tiếng bên lò đúc chuông của Minh Loan Các",
       "role": "Nghệ nhân luyện linh kính của Minh Loan Các; mài gương đồng bạc cộng hưởng ghép cùng hệ chuông cầu Vân Kiều của Lạc Hà",
       "appearance": "Đoan trang, sáng rõ trong áo lụa nâu đồng pha vàng kim với cổ tròn thêu hình chuông và gợn sóng âm, tay áo trong màu xám đất nung gọn gàng, bên thắt lưng treo chiếc chuông đồng nhỏ ngân nhẹ, đôi mắt nâu hổ phách ấm áp dõi nhìn từng ánh phản chiếu với nét tinh tế.",
-      "wants": "Đúc thành cặp kính đồng song hưởng hoàn mỹ có thể phản hồi âm chú ma đạo về phía kẻ thi triển trước khi những cây cầu ven biển Lạc Hà gặp chiến họa — và sẻ chia bàn mài yên tĩnh cùng người nhìn thấu chân tâm sau mặt gương.",
+      "wants": "Đúc thành tấm chuông song kính hoàn mỹ có thể phản dội âm chú ma đạo về phía kẻ thi pháp trước khi các cầu biển của Lạc Hà bị chiến hỏa thử thách.",
       "secret": "Nàng vẫn cất giấu một tấm gương thử nghiệm bị rạn từ mẻ quặng đầu tiên sau lò Tằng Loan Phong; dư âm khẽ khàng của nó có thể vạch trần huyễn trận ẩn trong phạm vi ba mươi bước."
     },
     "person.hua_van_quang": {
@@ -18521,7 +18536,7 @@
       "gloss": "Vãn Quang — thiếu nữ hái thuốc hoàng hôn cầm đèn linh đi tìm rễ cỏ nở lúc chạng vạng nơi Yên Quang Các",
       "role": "Đệ tử hái thuốc hoàng hôn kiêm học trò luyện đan của Yên Quang Các; thu hái linh thảo giải chướng giữa rừng dâu và Vãn Điền cổ",
       "appearance": "Thanh tú, dịu dàng như ánh ráng chiều trong áo lụa xám khói buộc gọn tay áo bằng dây tím dưới lớp sa tím hoàng hôn, đôi mắt nâu thẫm mơ màng ánh sắc tím dịu, nơi cổ áo cài nhánh cỏ tím mới hái, bên hông đeo túi dược thảo đung đưa cạnh chiếc linh đăng tỏa sáng ấm.",
-      "wants": "Hòa giải lò đan rừng dâu của các chủ Tào Mộ Tử với Vãn Điền tĩnh lặng của thái thượng Diêm Tử Tô trước khi Yên Quang Các rẽ đôi — và cùng một người bước nhẹ trên lối núi chạng vạng mà không làm những đóa hoa đêm khép cánh.",
+      "wants": "Hòa giải lò đan gỗ dâu của đường chủ Tào Mộ Tử với mảnh Tịch Điền tĩnh lặng của Thái thượng Diêm Tử Tô trước khi Yên Quang Các chia rẽ thành hai phe.",
       "secret": "Mỗi tháng một lần, nàng lén mang lá sương chiều vượt ranh giới chướng khí để nối nhịp trao đổi hạt giống bí mật giữa thái thượng Diêm Tử Tô và các chủ Tào Mộ Tử mà không để hai vị trưởng bối bướng bỉnh phải mở lời nhận cần nhau."
     },
     "person.luong_suong_tung": {
@@ -18944,6 +18959,846 @@
       "appearance": "Một con linh điêu nhanh nhẹn lông xanh ngọc lục bảo có chiếc đuôi xù chóp bạc, ẩn mình hoàn hảo giữa lớp dương xỉ vách đá.",
       "backstory": "Nổi tiếng với người hái thuốc địa phương vì hay trộm mầm dược đẫm sương ngay trong giỏ đan ở Vạn Trùng Hạp, nhưng cũng nhanh trí dẫn đường cho lữ khách lạc lối tránh xa những hốc độc.",
       "bond": "Linh thú hoang dã vô chủ của Vạn Trùng Hạp; hiếu kỳ trước người hái thuốc và những ngự thú sư kiên nhẫn."
+    },
+    "person.vuong_thua_dien": {
+      "name": "Vương Thừa Điền",
+      "name_han": "王承田",
+      "gloss": "Người kế thừa ruộng lúa",
+      "role": "Gia chủ họ Vương ở Đạo Hương Trấn; người giữ bia khắc mưa đầu mùa và mối hiềm khích cũ với họ Tạ ở Phong Lâm",
+      "appearance": "Một bậc trưởng lão gầy rắn, da rám nắng trong áo vải gai bạc màu, gấu tay áo dính bùn ruộng và dắt chiếc đục đồng bên hông để khắc trận mưa đầu năm lên cột mốc bờ thửa.",
+      "wants": "Muốn kho lúa họ Vương bền vững hơn thư đường họ Tạ mà chẳng phải quỵ lụy cầu che chở nơi đại tông môn.",
+      "secret": "Ông đã để bặt thư từ với Phong Lâm suốt bốn mươi năm chỉ vì lòng tự tôn sau hai vụ mất mùa, mãi cuối năm 1199 mới gửi thư cầu thân khi hay tin họ Tạ vẫn chưa có đệ tử nội môn."
+    },
+    "person.to_nhu_dao": {
+      "name": "Tô Như Đạo",
+      "name_han": "蘇如稻",
+      "gloss": "Như lúa chín trĩu bông",
+      "role": "Thê tử của Vương Thừa Điền; người giữ kho giống gia tộc và sổ lịch mưa nắng",
+      "appearance": "Người phụ nữ điềm đạm, mái tóc điểm sợi bạc vấn bằng lụa rơm vàng, thắt lưng đeo ba quả ấn đất nung niêm hũ giống.",
+      "wants": "Kho thóc khô ráo đầy ắp trước mùa bão thu và một mối nhân duyên yên ổn cho các cháu.",
+      "secret": "Bà vẫn cất ba bức thư cũ chưa hồi âm của Tạ Cựu Đường dưới nắp rương giống để phu quân không đem đốt mất."
+    },
+    "person.vuong_canh_vu": {
+      "name": "Vương Canh Vũ",
+      "name_han": "王耕雨",
+      "gloss": "Cày trong màn mưa",
+      "role": "Trưởng tử kiêm người kế vị họ Vương ở Đạo Hương; trông coi hệ thống cống nước ruộng bậc thang linh đạo",
+      "appearance": "Vai rộng, mặt dạn sương gió, mặc quần chàm xắn cao ống và khoác chiếc nón lá tre sau lưng.",
+      "wants": "Khai thêm một bậc ruộng đất đỏ phía trên trước trận lũ xuân tới.",
+      "secret": "Ông lo ngại lá thư cầu thân năm 1199 sẽ chỉ khơi lại mối thù cũ mà cả hai nhà đều không gánh nổi."
+    },
+    "person.vuong_tinh_hoa": {
+      "name": "Vương Tĩnh Hòa",
+      "name_han": "王靜禾",
+      "gloss": "Lúa tĩnh giữa đồng",
+      "role": "Con gái gia chủ họ Vương; họa phù trấn kho lúa chống ẩm mốc và sâu bệnh",
+      "appearance": "Đầu ngón cái vương mực, tạp dề dính bụi cám; ăn nói nhỏ nhẹ và luôn kiểm tra niêm phong từng vại thóc hai lượt.",
+      "wants": "Pha được thứ mực chu sa tinh khiết hơn, không bong tróc giữa mùa hạ ẩm ướt.",
+      "secret": "Nàng đã chép lại lá thư năm 1199 của cha trước khi sáp niêm nguội, phòng khi biến cố xảy ra."
+    },
+    "person.vuong_xuan_tu": {
+      "name": "Vương Xuân Tự",
+      "name_han": "王春緒",
+      "gloss": "Mối tơ mùa xuân",
+      "role": "Cháu trai họ Vương đã đưa lá thư cuối năm 1199 về phía Phong Lâm và đi tuần các con đê dẫn nước vòng ngoài",
+      "appearance": "Dáng người gầy nhanh nhẹn, xà cạp bám bụi đất đỏ đường xa, bên hông treo một ống thư sơn mài.",
+      "wants": "Được thấy các đại tông môn ngoài Triêu Dương Nguyên trước khi ông nội trói chân bên bờ đê.",
+      "secret": "Hắn đã nán lại Phong Lâm thêm một ngày chỉ để lén xem thầy đồ họ Tạ giảng bài dưới mái tổ én."
+    },
+    "person.vuong_tu_he": {
+      "name": "Vương Tự Hề",
+      "name_han": "王緒蹊",
+      "gloss": "Lối nhỏ giữa mạ non",
+      "role": "Cháu gái út họ Vương; chăm luống mạ linh đạo và đo độ linh khí của trận mưa đầu mùa",
+      "appearance": "Mảnh khảnh, tay áo xắn cao để lộ cẳng tay ướt nước, ôm chiếc bát sứ đo mưa có khắc những vạch mực mảnh.",
+      "wants": "Gây giống một loại linh đạo chịu rét vượt qua được sương muối sớm trên bậc ruộng nam.",
+      "secret": "Nàng giấu một nhánh lan rừng hái từ đồi đông trong hộp bát đo mưa."
+    },
+    "person.tham_hai_lan": {
+      "name": "Thẩm Hải Lan",
+      "name_han": "沈海瀾",
+      "gloss": "Sóng biển dâng trào",
+      "role": "Gia chủ họ Thẩm ở Bạch Sa Trấn; chủ tọa từ đường kiêm công đường trấn và giữ sổ bến đậu thuyền",
+      "appearance": "Ngực rộng, da dạn gió muối trong chiếc áo biển xanh sẫm cài khuy xương cá voi; cạnh chiếc búa công đường luôn đặt một quả chì dò nước bằng ngà.",
+      "wants": "Giữ cầu cảng Bạch Sa Trấn sạch bóng lệ phí buôn lậu để thương thuyền trú đông trả bến phí công bằng.",
+      "secret": "Ông biết cánh hoa đào giữa đông niêm trong kính ở từ đường sẽ ấm lên mỗi khi linh triều biển lạnh dâng ngoài Tuyết Hỏa Giác."
+    },
+    "person.yen_van_tu": {
+      "name": "Yên Vân Tự",
+      "name_han": "燕雲嶼",
+      "gloss": "Đảo mây chim én",
+      "role": "Thê tử của Thẩm Hải Lan, xuất thân thương hộ Yên Ba; quản sổ muối, trân châu và hàng vận tải mùa đông của Bạch Sa Trấn",
+      "appearance": "Đoan trang sắc sảo trong áo lụa biển xám ngọc viền lông cáo nơi cổ tay, ngón cái tay phải đeo chiếc nhẫn bàn tính khắc san hô.",
+      "wants": "Giành được một bến đỗ cố định cho thuyền họ Thẩm tại các cảng phía đông trước khi băng đóng eo biển bắc.",
+      "secret": "Bà vẫn lặng lẽ giữ một phần ba cổ phần trên một chiếc thuyền muối Yên Ba mà phu quân tưởng đã bán từ mười năm trước."
+    },
+    "person.tham_trieu_sinh": {
+      "name": "Thẩm Triều Sinh",
+      "name_han": "沈潮生",
+      "gloss": "Sinh theo con nước",
+      "role": "Trưởng tử kiêm người kế vị họ Thẩm; thuyền trưởng đội thuyền lưới linh ngư vùng nước sâu của Bạch Sa",
+      "appearance": "Gò má đỏ gió biển, khớp tay đen nhựa hắc ín, vai vắt gọn một cuộn dây lao bằng gai dầu.",
+      "wants": "Vẽ trọn hải đồ bãi cạn ngoài cồn cát trắng mà không mất chiếc thuyền nào trong giông đông.",
+      "secret": "Lưới thuyền ông mùa đông trước kéo lên một quả lắc chuông đồng khắc ấn tông môn cổ đã diệt; ông giấu nó dưới đá dằn đáy tàu."
+    },
+    "person.tham_bich_sa": {
+      "name": "Thẩm Bích Sa",
+      "name_han": "沈碧沙",
+      "gloss": "Cát biếc",
+      "role": "Người giữ cánh hoa đào giữa đông niêm kính tại từ đường họ Thẩm và thắp đèn sương đêm ngoài cầu cảng",
+      "appearance": "Choàng tấm khăn xanh bạc màu muối biển thoang thoảng mùi dầu đèn cá voi, đôi mắt nhạt màu điềm tĩnh quen nhìn xuyên sương mù.",
+      "wants": "Giữ nguyên vẹn hộp kính thờ từ đường qua những trận gió chướng mùa đông.",
+      "secret": "Bà ghi chép chính xác ngày cánh hoa đào trong kính đổi sắc mỗi năm, nghi rằng nó ứng với một linh mạch dưới đáy biển."
+    },
+    "person.tham_lang_bo": {
+      "name": "Thẩm Lãng Ba",
+      "name_han": "沈浪波",
+      "gloss": "Đầu ngọn sóng",
+      "role": "Chàng trai lặn ngọc và dò triều của họ Thẩm, chuyên bắt trai linh dọc các cồn cát trắng",
+      "appearance": "Thân hình săn chắc rám nắng, tóc vương muối khô, cổ tay buộc dây con dao tách vỏ trai bằng xương.",
+      "wants": "Tìm được một viên linh châu to bằng ngón cái đủ đổi thẳng một viên Trúc Cơ Đan.",
+      "secret": "Hắn biết một miệng khe nham thạch ngầm cách bờ hai dặm về phía đông, nơi dòng nước ấm nuôi lớn thứ hải tảo quý hiếm."
+    },
+    "person.tham_dao_nhu": {
+      "name": "Thẩm Đào Như",
+      "name_han": "沈桃如",
+      "gloss": "Như sắc hoa đào",
+      "role": "Cháu gái út họ Thẩm; cân tảo biển khô và viết giấy thông bến ngay trên cầu cảng",
+      "appearance": "Nhanh tay trong chiếc áo ghi-lê len màu đào nhạt khoác ngoài tay áo xanh biển, nách kẹp tấm bảng đá và cân đồng.",
+      "wants": "Học vẽ phù văn trận pháp đủ tinh thông để khắc thẻ trấn sóng cho đoàn thuyền của chú.",
+      "secret": "Mỗi rạng sáng nàng lén tập kiếm chiêu trên cầu cảng vắng bằng chiếc thước đo dính muối."
+    },
+    "person.lam_loc_minh": {
+      "name": "Lâm Lộc Minh",
+      "name_han": "林鹿鳴",
+      "gloss": "Tiếng hươu gọi bình minh",
+      "role": "Gia chủ họ Lâm ở Lộc Minh Trấn; bậc thầy dựng khung linh mộc và đệ nhất mộc tượng vùng biển thông",
+      "appearance": "Dáng cao thoảng mùi nhựa thông trong áo vải nâu vỏ tùng, ống tay áo dính phoi bào, bên hông đeo quả rọi khảm bạc.",
+      "wants": "Dựng thêm một tòa đại điện nữa ở Tùng Gian Thành mà toàn bộ xà kèo chẳng cần một chiếc đinh sắt hay vữa hồ.",
+      "secret": "Ông vẫn thường ghé khoảng rừng trống nơi con hươu hoang đầu tiên từng cất tiếng gọi bình minh, giữ nguyên một cây thông bị sét đánh làm linh mộc trấn tộc."
+    },
+    "person.bui_tung_anh": {
+      "name": "Bùi Tùng Anh",
+      "name_han": "裴松英",
+      "gloss": "Hoa thông",
+      "role": "Thê tử của Lâm Lộc Minh; chủ lò nhựa chuyên hong lõi gỗ thông bằng sơn mài linh nhựa",
+      "appearance": "Ánh mắt ấm áp, nhanh nhẹn trong áo gai nhuộm màu hổ phách, lòng bàn tay bóng nhựa thông, tóc đen cài lược gỗ hoàng dương chạm trổ.",
+      "wants": "Truyền trọn bài sơn lạnh ba lớp cho con gái trước khi Lãng Đào Môn tăng thêm thuế gỗ.",
+      "secret": "Bà trộn thêm chút long diên hương nghiền mua từ thương nhân ven biển vào thứ sơn thượng hạng của gia tộc để gỗ chống mục nước mặn."
+    },
+    "person.lam_bach_moc": {
+      "name": "Lâm Bách Mộc",
+      "name_han": "林百木",
+      "gloss": "Trăm thứ gỗ quý",
+      "role": "Trưởng tử kiêm người kế vị họ Lâm; thợ cưa cả chuyên đánh dấu những thân linh tùng đổ gió khắp dãy núi",
+      "appearance": "Cánh tay chắc khỏe, ít lời, người thơm mùi mùn cưa tươi, thắt lưng đeo cuộn dây bật mực phấn và ủng dính lá thông.",
+      "wants": "Ngăn thuế gỗ của Lãng Đào Môn chặt trơ trụi những sườn thông non.",
+      "secret": "Ông cố tình bỏ lại những khoảnh cây non chưa đánh dấu trên sườn bắc, nói với lại thuế rằng dốc quá đứng không kéo gỗ xuống được."
+    },
+    "person.lam_thanh_chi": {
+      "name": "Lâm Thanh Chi",
+      "name_han": "林青枝",
+      "gloss": "Cành xanh",
+      "role": "Con gái Lâm Lộc Minh; chuyên khắc mộng gỗ phù văn và rãnh trận ngầm ngay trong đầu xà kèo",
+      "appearance": "Những ngón tay dài chai sạn quấn dải vải lanh mỏng, mang theo cuộn da đựng mười hai mũi đục chạm mảnh.",
+      "wants": "Chạm thành công một khung trận gỗ xếp gọn mở ra chẳng làm nứt lấy một viên linh thạch.",
+      "secret": "Nàng luôn khắc ngầm một dấu gạc hươu nhỏ xíu bên trong mỗi thanh xà nàng làm cho Tùng Gian Thành."
+    },
+    "person.lam_van_loc": {
+      "name": "Lâm Vân Lộc",
+      "name_han": "林雲鹿",
+      "gloss": "Hươu trong mây",
+      "role": "Chàng trai giữ rừng họ Lâm, chuyên theo dấu hươu hoang và hộ tống bè gỗ xuôi sông",
+      "appearance": "Bước chân nhẹ bẫng trong xà cạp đi săn xanh rêu, vai khoác chiếc cung gỗ tần bì chưa lắp dây.",
+      "wants": "Tận mắt thấy con hươu gạc trắng mà các lão tiều phu truyền rằng vẫn đi qua sườn núi sương sớm.",
+      "secret": "Hắn từng đổi một bó gỗ thông hong khô cho một tán tu ngang đường lấy ba trang thân pháp rách góc."
+    },
+    "person.lam_tieu_tung": {
+      "name": "Lâm Tiểu Tùng",
+      "name_han": "林小松",
+      "gloss": "Cây thông nhỏ",
+      "role": "Học trò chạm gỗ trẻ nhất họ Lâm; chuyên gọt bùa gỗ linh tùng và tượng hươu nhỏ cho khách đường xa",
+      "appearance": "Vài sợi phoi bào thông vương sau tai, trước ngực đeo con dao gọt gấp buộc dây tết xanh biếc.",
+      "wants": "Gọt được một ống tiêu linh mộc tinh xảo đến mức chim rừng biển thông nghe tiếng liền hót đáp lại.",
+      "secret": "Nàng giữ cả túi sỏi sông kỳ lạ đổi được từ những hộ vệ thương đội ghé trấn."
+    },
+    "person.thach_kim_coc": {
+      "name": "Thạch Kim Cốc",
+      "name_han": "石金谷",
+      "gloss": "Kim Cốc — thương tu dựng nên vườn lầu bậc thang quanh bến chợ sông",
+      "role": "Tổ sư lập phái Kim Cốc Viên (năm 760); biến bến thu thuế ven sông thành vườn bảo khố giàu có nhất bình nguyên phương nam",
+      "cause": "tọa hóa vì kinh mạch vỡ nát khi trùng kích Nguyên Anh thất bại bên hồ sổ sách (tuổi 217)"
+    },
+    "person.luc_minh_chau": {
+      "name": "Lục Hàn Châu",
+      "name_han": "陸寒舟",
+      "gloss": "Hàn Châu — bậc giám định linh châu và trận sư thủ khố nơi thung lũng khoáng mạch",
+      "role": "Viên chủ cuối cùng kiêm trận sư thủ khố của Kim Cốc Viên; bậc thầy giám định linh châu đã trấn giữ đại trận thung lũng khoáng mạch giữa cơn sụp đổ thị trường và biển lửa năm 1003",
+      "cause": "tuẫn nạn khi giữ trận áp hỏa cho bảo khố trong trận đại hỏa hoạn Kim Cốc Viên (tuổi 138)"
+    },
+    "clan.ta": {
+      "name": "Tạ gia",
+      "name_han": "謝家",
+      "specialty": "Gỗ phong linh, thư học gia tộc và thương lái biên thủy",
+      "lore": "Từng là một danh môn tu tiên bên khúc quanh sông phía tây, Tạ gia ở Phong Lâm Trấn nay giữ rừng phong linh và gia học dưới trướng Lạc Hà Tông cùng Nam Phố Đường. Các trưởng bối vẫn gìn giữ bốn mươi năm thư từ nửa thật nửa giả trao qua lại với cựu địch Vương gia nơi bình nguyên phía đông."
+    },
+    "clan.vuong": {
+      "name": "Vương gia",
+      "name_han": "王家",
+      "specialty": "Ruộng bậc thang linh đạo, trận cầu vũ và phù trấn kho thóc",
+      "lore": "Vốn cùng nguồn cội xưa với Tạ gia trước khi đôi nhánh dạt về hai đầu đại lục, Vương gia ở Đạo Hương Trấn trấn giữ ruộng bậc thang linh đạo trên Triêu Dương Nguyên dưới sự che chở của Phượng Minh Cung. Lòng kiêu hãnh sau hai vụ mất mùa khiến họ bặt thư với Phong Lâm suốt bốn mươi năm, mãi tới khi một người cháu trẻ lên đường sang tây."
+    },
+    "clan.tham": {
+      "name": "Thẩm gia",
+      "name_han": "沈家",
+      "specialty": "Lặn ngọc biển sâu, chế biến linh tảo và hải vận bờ lạnh",
+      "lore": "Đóng rễ trên bãi cát trắng Bạch Sa Trấn nơi bờ tây xa xôi của Tuyết Hỏa Giác, Thẩm gia chuyên lặn ngọc dòng lạnh và phơi linh tảo cung ứng cho các thương cảng của Thúy Vi Tông. Từ đường họ giữ cánh đào giữa đông niêm trong bình lưu ly, và thường cạnh tranh gay gắt với các thương tộc vùng bờ băng phía bắc."
+    },
+    "clan.luc": {
+      "name": "Lục gia",
+      "name_han": "陸家",
+      "specialty": "Linh điền ngập nước, sổ sách thương lẫm và canh tác thổ mộc",
+      "lore": "Từ khi Lục Đa Cốc khai khẩn thửa ruộng đầu tiên năm 600, Lục gia ở Phong Đăng Trấn đã canh tác ba trăm mẫu linh đạo dưới làn mưa sấm và ánh mắt kiểm kê của Thính Vũ Lâu. Âm thầm chống chọi khoản thuế cống nặng nề, họ cạnh tranh danh tiếng linh cốc với những gia tộc trồng lúa phương đông như Vương gia."
+    },
+    "clan.on": {
+      "name": "Ôn gia",
+      "name_han": "溫家",
+      "specialty": "Thu phí song kiều, thạch công cầu đường và quản lý thương đạo quặng",
+      "lore": "Là hậu duệ của thạch công Ôn Giá Hồng, Ôn gia ở Song Kiều Trấn nắm giữ đôi cầu đá dẫn mọi đoàn xe quặng từ Ngọc Hành Sơn về Thiên Xu Tông. Dù thông gia với Tưởng gia của Chân Kim Các, hai họ vẫn âm thầm đấu trí không dứt quanh mức thuế cầu và cân lượng trên quảng trường."
+    },
+    "clan.lam": {
+      "name": "Lâm gia",
+      "name_han": "林家",
+      "specialty": "Mộc công tùng linh, lò luyện nhựa thông và phù mộc điêu khắc",
+      "lore": "Định cư nơi tiếng hươu rừng vang suốt một năm bên bìa Thâm Tùng Hải, Lâm gia ở Lộc Minh Trấn chuyên luyện gỗ lõi thông và sơn ta phù mộc dưới sự che chở của Tùng Đào Cung cùng Lãng Đào Môn. Quyền khai thác lâm mộc thượng nguồn của họ thường va chạm với nguồn nước dược điền do Nghiêm gia ở Thải Chi Cốc gìn giữ."
+    },
+    "clan.tieu": {
+      "name": "Tiêu gia",
+      "name_han": "蕭家",
+      "specialty": "Xưởng nhuộm hoa hòe, dịch quán ải băng và kiếm thuật dẫn đường",
+      "lore": "Khởi dựng từ năm 520 khi Tiêu Chủng Hòe trồng con đường hòe, Tiêu gia ở Hòe Âm Trấn điều hành xưởng nhuộm, bến thuyền và dịch quán ải tuyết dưới trướng Băng Tâm Các cùng Lê Hoa Am. Từ khi hậu duệ Tiêu Vấn Phong lập Tầm Kiếm Đường trên sườn núi cao, huyết mạch họ Tiêu nối liền thương lộ miền băng với kiếm đạo thanh khổ."
+    },
+    "clan.nghiem": {
+      "name": "Nghiêm gia",
+      "name_han": "嚴家",
+      "specialty": "Dược điền linh chi, đan đạo cứu thương và y quán tông tộc",
+      "lore": "Xoay quanh Cốc Chủ Nghiêm Linh Chi cùng thế gia tông môn Thải Chi Cốc, Nghiêm gia cưu mang trẻ mồ côi sau mỗi mùa lũ ở Cửu Khúc Xuyên, ban họ tộc và truyền dạy nghề trồng linh chi, đan dược cứu thương dưới trướng Tùng Đào Cung. Việc giữ gìn nguồn nước dược điền khiến họ hay bất đồng với các gia tộc đốn gỗ thượng nguồn."
+    },
+    "clan.tuong": {
+      "name": "Tưởng gia",
+      "name_han": "蔣家",
+      "specialty": "Giám định linh khoáng, chuẩn cân lượng và luyện lò tinh kim",
+      "lore": "Là dòng tộc thế tập đứng sau Chân Kim Các, do đại sư luyện kim Tưởng Bách Luyện khai lập năm 980 dưới chân dãy núi phía đông của Thiên Xu Tông. Dù có duyên thông gia với Ôn gia ở Song Kiều, Tưởng gia vẫn quyết giữ độc quyền giám định mỏ bạc Ngọc Hành và luôn cảnh giác trước mọi khoản phụ thu qua cầu."
+    },
+    "hidden_slot.R-1": {
+      "name": "Tinh Vẫn Thiết Cảnh",
+      "name_han": "星隕鐵境",
+      "lore": "Một tiểu bí cảnh kết tụ từ tinh thiết và ánh sao lạnh hình thành trong hố sao rơi trên dãy núi phương bắc năm 60. Kết giới nơi này chỉ mở khe hở khi chuôi chòm Bắc Đẩu chiếu thẳng đỉnh núi, thu hút cả luyện khí sư lẫn chiêm tinh giả."
+    },
+    "hidden_slot.R-2": {
+      "name": "Tuyết Hỏa Kiếp Cảnh",
+      "name_han": "雪火劫境",
+      "lore": "Bị xé mở năm 260 khi Mạc Quy Khư vượt qua thiên kiếp Hóa Thần, tiểu bí cảnh này giam chung địa hỏa núi lửa và băng tuyết vĩnh cửu trong một vết sẹo đá cháy sém. Cửa cảnh chỉ hé mở thoáng chốc mỗi độ giao mùa đông xuân."
+    },
+    "hidden_slot.R-3": {
+      "name": "Xuân Lôi Bí Cảnh",
+      "name_han": "春雷秘境",
+      "lore": "Được chưởng môn cuối cùng của Khải Lôi Môn là Hầu Xuân Lôi mở sâu trong lòng Kinh Trập Sơn năm 470 để cất giấu truyền thừa lôi đạo trước khi độ kiếp thất bại. Lời đồn kể rằng chiếc trống thất truyền Xuân Lôi Cổ vẫn âm ỉ vang sau lớp ấn sét."
+    },
+    "hidden_slot.V-1": {
+      "name": "Lạc Anh Tàn Viện",
+      "name_han": "落英殘院",
+      "lore": "Khu nội viện hoang phế nơi Lạc Anh Phái tan rã năm 610 và chưởng môn cuối cùng Khương Vọng Nguyệt biến mất không dấu vết. Rừng đào dại vẫn rải cánh hoa trên nền đá vỡ, nơi người ta tin thanh song kiếm thất lạc Tàn Hồng còn nằm ngủ yên."
+    },
+    "hidden_slot.V-2": {
+      "name": "Khải Lôi Kiếp Đàn",
+      "name_han": "啟雷劫壇",
+      "lore": "Đài độ kiếp tan nát giữa Kinh Trập Sơn, nơi Hầu Xuân Lôi ngã xuống dưới chính thiên lôi của mình năm 480, khép lại Khải Lôi Môn và mở lối cho Thính Vũ Lâu trỗi dậy. Những mảnh chuông đồng chảy dính vẫn nhô lên từ nền đá đen."
+    },
+    "hidden_slot.V-3": {
+      "name": "Cửu Thiều Nhạc Phế",
+      "name_han": "九韶樂廢",
+      "lore": "Những lầu các câm lặng trên sườn Thê Ngô Lĩnh, nơi Cửu Thiều Cung chiến đấu trận cuối cùng dưới tay Lạc Thiều Âm trong Chiến Tranh Cửu Thiều năm 340. Mỗi khi gió núi lùa qua hàng cột đá nứt, nửa khúc nhã nhạc xưa vẫn rung nhẹ trong không trung."
+    },
+    "hidden_slot.V-4": {
+      "name": "Cô Phàm Cựu Ổ",
+      "name_han": "孤帆舊塢",
+      "lore": "Ụ tàu mục nát và vách đá canh biển bị bỏ trống từ năm 705 sau khi một cơn bão nhấn chìm Mã Viễn Ảnh cùng toàn bộ hạm đội Cô Phàm Các. Những vòng neo bám hà và hộc hải đồ cũ kỹ vẫn còn nằm dọc hang biển bên dưới."
+    },
+    "hidden_slot.A-1": {
+      "name": "Hàn Quang Băng Phủ",
+      "name_han": "寒光冰府",
+      "lore": "Động phủ đóng băng trên vách núi của tán tu băng kiếm Hoắc Hàn Quang, khép kín từ sau khi ông độ kiếp Hóa Thần thất bại năm 700. Sau cánh cửa băng xanh trong suốt là thanh danh kiếm Sóc Khí vẫn lặng lẽ chờ người hữu duyên."
+    },
+    "hidden_slot.A-2": {
+      "name": "Đan Hà Tử Yên Phủ",
+      "name_han": "丹霞紫煙府",
+      "lore": "Đan thất ẩn sâu trong núi nơi danh sư luyện đan Cao Đan Hà bỏ mạng vì chính viên linh đan dang dở của mình năm 920. Làn khói ánh tím vẫn rỉ qua những khe đá mảnh phía trên chiếc lò đồng đỏ Tử Yên Lô."
+    },
+    "hidden_slot.A-3": {
+      "name": "Thiết Mã Mộ Phủ",
+      "name_han": "鐵馬墓府",
+      "lore": "Động đá mang dấu tích chiến tranh gần bình nguyên, nơi kẻ sống sót Lôi Vô Danh cuối cùng ngã gục năm 950 vì chướng khí mang theo từ trận chiến 147 năm trước. Cuộn cạnh di hài ông là lá quân kỳ Thiết Mã Kỳ từng hiệu lệnh ba quân."
+    },
+    "hidden_slot.A-4": {
+      "name": "Hỏa Vân Diệm Phủ",
+      "name_han": "火雲焰府",
+      "lore": "Thạch thất phủ đầy tro xỉ ẩn giữa các khe khí núi lửa trên Tuyết Hỏa Giác, nơi hỏa tu Cung Hỏa Vân ẩn mình năm 640 và không bao giờ bước ra nữa. Trên kệ đá huyền vũ khắc trận ngăn nhiệt tương truyền vẫn cất chiếc quạt Diễm Dương Phiến."
+    },
+    "hidden_slot.A-5": {
+      "name": "Lạc Mai U Phủ",
+      "name_han": "落梅幽府",
+      "lore": "Động phủ u tịch được bày cấm chế nghiêm ngặt, nơi nữ kiếm khách Lương Lạc Mai được tìm thấy đã tạ thế năm 860 mà không hề có dấu vết giao đấu. Thanh ngọc tiêu giấu kiếm Ngũ Nguyệt Mai vẫn nằm sau lớp ấn, giữ manh mối duy nhất về đêm cuối cùng của bà."
+    },
+    "hidden_slot.A-6": {
+      "name": "Huyết Mặc Ám Phủ",
+      "name_han": "血墨暗府",
+      "lore": "Hang ổ bố đầy huyết trận nơi ma đầu Mặc Huyết Sinh bị liên quân Minh Ước Bắc Đẩu vây diệt năm 1090. Đệ tử sống sót duy nhất Triệu Huyết Y đến nay vẫn lùng sục khắp vùng núi này để tìm cây bảo bút Huyết Mặc Bút của sư phụ."
+    },
+    "hidden_slot.L-1": {
+      "name": "Bắc Hồ Quy Thủy Phúc Địa",
+      "name_han": "北湖歸水福地",
+      "lore": "Một đại phúc địa viền sương bên hồ dài phương bắc tồn tại từ năm 40, khi một vị Hóa Thần thủy đạo vô danh rời bỏ nhân gian ngay trước mắt Mạc Quy Khư thuở trẻ. Những vũng nước tĩnh lặng nơi đây kết tụ thủy linh khí sâu thẳm trong như gương."
+    },
+    "hidden_slot.L-2": {
+      "name": "Lão Long Hỏa Huyệt Phúc Địa",
+      "name_han": "老龍火穴福地",
+      "lore": "Thung lũng hang động ấm nóng đầy mạch than hồng, nơi một con hỏa long cổ đại chết già năm 150. Nhiều thế kỷ trôi qua, dư nhiệt cả đời nó vẫn thấm lên mặt đất, biến vùng quanh đó thành đại phúc địa hỏa hành hiếm có."
+    },
+    "hidden_slot.S-1": {
+      "name": "Đoạn Kiếm Trủng Địa",
+      "name_han": "斷劍塚地",
+      "lore": "Gò đất không bia mộ nơi hai thanh bảo kiếm gãy đôi trong trận quyết đấu năm 410 và kẻ thắng đã lặng lẽ chôn cả hai mảnh xuống lòng đất. Kiếm tu đi ngang qua vẫn nghe vỏ kiếm bên hông khẽ rung trước kim khí sắc bén dưới nền."
+    },
+    "hidden_slot.S-2": {
+      "name": "Hàn Thiết Tinh Khanh",
+      "name_han": "寒鐵星坑",
+      "lore": "Hố trũng ánh lam nhạt trên vùng cao lạnh giá, nơi một khối hàn thiết thiên ngoại rơi xuống năm 590. Ngay cả dưới nắng chính ngọ, tinh thể băng vẫn kết dọc viền quặng, nuôi dưỡng một mạch kim linh khí tinh thuần."
+    },
+    "hidden_slot.S-3": {
+      "name": "Đạp Sơn Cổ Động",
+      "name_han": "踏山古洞",
+      "lore": "Hang cổ nền đất nặng trĩu nơi một vị ẩn sĩ năm 330 nổi danh một bước rung núi đã chọn làm nơi quy ẩn cuối đời. Từng viên sỏi trong động đều nặng gấp đôi đá thường vì thấm đẫm thổ linh khí dày đặc."
+    },
+    "hidden_slot.S-4": {
+      "name": "Cố Hà Linh Đàm",
+      "name_han": "故河靈潭",
+      "lore": "Đầm nước cũ bị bỏ lại giữa Cửu Khúc Xuyên khi con sông lớn đổi dòng năm 280. Tách khỏi lòng sông chính nhưng chẳng bao giờ cạn, mặt đầm vẫn giữ nguyên thủy khí cuồn cuộn của dòng sông năm xưa."
+    },
+    "hidden_slot.S-5": {
+      "name": "Bách Niên Đan Thạch",
+      "name_han": "百年丹石",
+      "lore": "Vòng đá bếp chảy bóng như men, nơi một vị ẩn sĩ luyện đan đốt lửa suốt trăm năm không tắt trước khi rời đi năm 650. Nước mưa rơi xuống đá còn xèo bốc hơi, khiến hỏa tu rất chuộng luồng ấm ôn hòa đọng mãi trong đá."
+    },
+    "hidden_slot.S-6": {
+      "name": "Hạc Giá Thanh Phong Ải",
+      "name_han": "鶴駕清風隘",
+      "lore": "Con đèo hẹp nơi một vị tiên nhân cưỡi hạc phi thăng trong truyền thuyết năm 710. Dải phướn cầu phúc nơi này chẳng bao giờ rủ xuống, ngày đêm được nâng lên bởi luồng thanh phong linh khí trong trẻo."
+    },
+    "hidden_slot.S-7": {
+      "name": "Ngự Phong Tức Động",
+      "name_han": "御風息洞",
+      "lore": "Hang gió vang vọng nơi một kiếm khách lãng du trú suốt mùa đông khắc nghiệt năm 520 để lĩnh ngộ thân pháp ngự phong. Nhịp hô hấp của người ấy còn vương trong các khe đá, khẽ sáo lên mỗi khi tu sĩ vận khí bên trong."
+    },
+    "hidden_slot.S-8": {
+      "name": "Triêu Nhật Tọa Phong",
+      "name_han": "朝日坐峰",
+      "lore": "Mỏm đá cao hướng đông nơi một vị khổ hạnh tăng ngồi thiền đón bình minh suốt trăm năm cho đến khi viên tịch năm 100. Rất lâu sau khi hoàng hôn phủ kín thung lũng dưới chân, quầng quang linh khí thanh tịnh vẫn lưu luyến quanh thạch tọa."
+    },
+    "hidden_slot.S-9": {
+      "name": "Tàn Tinh Hiểu Địa",
+      "name_han": "殘星曉地",
+      "lore": "Khoảng đất cao nguyên sáng nhạt từng đón tia sáng cuối cùng của một ngôi sao lụi tàn vào mỗi bình minh suốt năm 870. Giọt sương nơi đây lấp lánh ánh bạc trước cả lúc mặt trời mọc, đánh dấu một mạch quang khí tĩnh lặng."
+    },
+    "hidden_slot.S-10": {
+      "name": "Phong Ma Hàn Ngạn",
+      "name_han": "封魔寒岸",
+      "lore": "Bờ băng trải đá đen nơi các thợ săn năm 420 đã phong ấn một con dạ ma dưới lớp băng biển sau cuộc truy lùng dài. Ánh đèn tự mờ đi khi lại gần những tảng đá khắc phù, nơi ám linh khí lạnh lẽo vẫn tụ mãi dưới tầng đất đóng băng."
+    },
+    "hidden_slot.S-11": {
+      "name": "Thiều Bi U Cốc",
+      "name_han": "韶悲幽谷",
+      "lore": "Thung lũng mai táng tĩnh mịch giữa dãy Thê Ngô Lĩnh, nơi thân nhân chôn cất những môn đồ Cửu Thiều Cung tử trận năm 345. Bóng râm chẳng tan dưới tán trúc dày đặc, thấm đẫm âm hàn và ám khí bi ai."
+    },
+    "hidden_slot.S-12": {
+      "name": "Đống Lôi Băng Phong",
+      "name_han": "凍雷冰峰",
+      "lore": "Ngọn đỉnh lởm chởm trên Ngọc Hồ Sơn, nơi thiên kiếp thất bại năm 700 của Hoắc Hàn Quang hóa thành băng lôi xanh thẳm. Mảnh băng tách ra từ đụn tuyết nơi đây vẫn lạnh buốt ngay cả khi đặt cạnh lò luyện khí."
+    },
+    "hidden_slot.S-13": {
+      "name": "Bách Dạ Lôi Đỉnh",
+      "name_han": "百夜雷頂",
+      "lore": "Đỉnh đá lẫn mạch đồng từng bị sét khan đánh trúng mỗi đêm suốt trọn một năm vào năm 90. Trâm sắt rung rè rè trên đỉnh, khiến những tu sĩ lôi đạo vẫn leo lên các bậc đá cháy bóng để tôi luyện kinh mạch."
+    },
+    "tile_secret.S1-1": {
+      "name": "Băng Lâm Thạch Mạch",
+      "name_han": "冰林石脈",
+      "lore": "Dưới những khối đá nứt giá nơi rìa lạnh Lãnh Nguyệt Lâm, một nhánh linh thạch nhạt màu khẽ ngân mỗi khi sương đông đóng băng dọc thân bạch dương."
+    },
+    "tile_secret.S1-2": {
+      "name": "Hàn Nguyệt Chi Phố",
+      "name_han": "寒月芝圃",
+      "lore": "Dưới gốc bạch dương mục dọc rìa đầm lạnh, những tán linh chi ánh bạc sương chỉ nhú lên vào tuần trăng khuyết."
+    },
+    "tile_secret.S1-3": {
+      "name": "Lộc Ảnh Cổ Tàng",
+      "name_han": "鹿影古藏",
+      "lore": "Những phiến đá khắc hình gạc hươu cạnh hầm chăn tuần lộc sụp đổ giấu mấy túi da tẩm sáp của một tán tu mùa đông xưa."
+    },
+    "tile_secret.S1-4": {
+      "name": "Tuyết Kính Linh Tuyền",
+      "name_han": "雪鏡靈泉",
+      "lore": "Mạch suối rừng không đóng băng nhờ nước hồ ngầm thấm tới, mặt nước phẳng như gương ngay cả khi gió bắc làm oằn rừng thông."
+    },
+    "tile_secret.S2-1": {
+      "name": "Tro Tuyết Chu Thảo",
+      "name_han": "灰雪朱草",
+      "lore": "Thứ linh thảo gân đỏ mọc tươi tốt trong những hốc tro núi lửa ấm áp ẩn giữa gò lãnh nguyên lộng gió."
+    },
+    "tile_secret.S2-2": {
+      "name": "Băng Chước Hải Tàng",
+      "name_han": "冰灼海藏",
+      "lore": "Vùi nửa thân trong sỏi lưu huỳnh phía trên mép sóng, chiếc rương đồng rỗ muối còn giữ chiến lợi phẩm của một con thuyền phương tây đắm bão."
+    },
+    "tile_secret.S2-3": {
+      "name": "Tuyết Phí Ôn Trì",
+      "name_han": "雪沸溫池",
+      "lore": "Hơi ấm cuộn lên từ khe đá bọt kín đáo, nơi mạch khoáng sôi gặp nước tuyết tan tạo thành bồn suối trong vắt dồi dào linh khí."
+    },
+    "tile_secret.S2-4": {
+      "name": "Huyền Diễm Tiểu Mạch",
+      "name_han": "玄焰小脈",
+      "lore": "Nơi đá huyền vũ nứt toác dưới lớp tuyết bay, một mạch địa hỏa nông giữ cho rêu đá xanh rì suốt giữa mùa đông."
+    },
+    "tile_secret.S2-5": {
+      "name": "Lưu Hoàng Địa Dũng",
+      "name_han": "硫磺地湧",
+      "lore": "Khe đá viền vàng sau một đường dung nham sập dẫn ra mạch suối dược ấm mà đan sư Thúy Vi quý dùng để tôi mềm linh khoáng."
+    },
+    "tile_secret.S3-1": {
+      "name": "Tiều Ca Tàng Thư Thất",
+      "name_han": "樵歌藏書室",
+      "lore": "Khe đá khô sau mái đá trượt gỗ giấu những ống trúc tẩm dầu nhét đầy bản thảo phù lục và địa đồ tiều phu cổ."
+    },
+    "tile_secret.S3-2": {
+      "name": "Bích Nhai Phi Tuyền",
+      "name_han": "碧崖飛泉",
+      "lore": "Lọc qua hai mươi trượng đá vôi xanh, dòng suối mảnh như sợi chỉ tụ vào chậu rêu lạnh buốt thấu cổ tay."
+    },
+    "tile_secret.S3-3": {
+      "name": "Thanh Loan Thạch Tủy",
+      "name_han": "青巒石髓",
+      "lore": "Sâu trong ống đá vôi trên núi cao, mạch khoáng xanh nhạt nhỏ từng giọt thạch tủy đậm đặc thổ mộc linh khí dọc vách đá."
+    },
+    "tile_secret.S3-4": {
+      "name": "Vân Loan Lan Cốc",
+      "name_han": "雲巒蘭谷",
+      "lore": "Bám trên vách đá vôi ẩm sương ngoài tầm dê núi, những khóm vân lan nở cánh chàm nhạt mỗi buổi tinh mơ."
+    },
+    "tile_secret.S3-5": {
+      "name": "Bách Lĩnh Tàn Mạch",
+      "name_han": "柏嶺殘脈",
+      "lore": "Dưới bộ rễ bách cổ thụ xưa do học trò Không Sơn Viện vun trồng, một nhánh linh mạch mảnh vẫn âm ỉ hơi thở thanh tĩnh."
+    },
+    "tile_secret.S4-1": {
+      "name": "Thính Tùng Lãnh Tỉnh",
+      "name_han": "聽松冷井",
+      "lore": "Mạch giếng đá cổ ẩn trong khe dương xỉ soi bóng tán thông reo, nước giếng pha linh trà giúp lắng sạch tạp khí."
+    },
+    "tile_secret.S4-2": {
+      "name": "Tùng Căn Linh Khiếu",
+      "name_han": "松根靈竅",
+      "lore": "Cuộn trong bộ rễ hóa thạch của cây thông nghìn năm đổ gục, một huyệt mộc linh khí tinh thuần thu hút cả hươu rừng lẫn người hái thuốc."
+    },
+    "tile_secret.S4-3": {
+      "name": "Hổ Phách Phục Linh Khanh",
+      "name_han": "琥珀茯苓坑",
+      "lore": "Trong hố nhựa thông râm mát khuất xa lối đốn gỗ, những củ phục linh vỏ hổ phách lớn yên ả dưới lớp lá kim dày."
+    },
+    "tile_secret.S4-4": {
+      "name": "Tùng Cốc Cựu Tàng",
+      "name_han": "松谷舊藏",
+      "lore": "Ẩn trong hốc đá trét nhựa thông dưới tầng tùng đổ giữa Thâm Tùng Hải, một vị tán tu năm xưa để lại mấy túi vải dầu đựng ngọc giản và lương khô đi đường."
+    },
+    "tile_secret.S5-1": {
+      "name": "Khúc Thủy Linh Khiếu",
+      "name_han": "曲水靈竅",
+      "lore": "Tại khúc uốn lặng của Cửu Khúc Xuyên ăn sâu vào vách đá vôi trắng, linh khí sông trong tụ lại thành một tiểu linh mạch vừa đủ chỗ cho một tu sĩ tĩnh tọa."
+    },
+    "tile_secret.S5-2": {
+      "name": "Cửu Khúc Thủy Chi Châu",
+      "name_han": "九曲水芝洲",
+      "lore": "Trên bãi bồi chỉ lộ ra khi nước sông cạn mùa thu, thảo dược ưa ẩm mọc dày đặc bên những bụi lau sậy hoang."
+    },
+    "tile_secret.S5-3": {
+      "name": "Đào Sa Cựu Đỉnh Tàng",
+      "name_han": "淘沙舊鼎藏",
+      "lore": "Kẹt dưới máng gỗ đãi vàng bỏ hoang là vò gốm trét kín đựng đầy linh thạch đã bị nước sông mài tròn cạnh."
+    },
+    "tile_secret.S5-4": {
+      "name": "Hồi Lan Cam Tuyền",
+      "name_han": "回瀾甘泉",
+      "lore": "Sủi thẳng qua lớp cát sông trắng bên một khúc quanh êm ả, mạch cam tuyền này vẫn trong vắt ngay cả mùa lũ xuân."
+    },
+    "tile_secret.S6-1": {
+      "name": "Noãn Tuyết Thanh Thảo Pha",
+      "name_han": "暖雪青草坡",
+      "lore": "Trên sườn đồi địa nhiệt nơi tuyết đông chạm đất là tan, những thân linh thảo thường xanh vẫn mềm mượt giữa băng giá."
+    },
+    "tile_secret.S6-2": {
+      "name": "Minh Thạch Cổ Hạp",
+      "name_han": "鳴石古匣",
+      "lore": "Chôn dưới những hòn đá ngân vang trước bão mà dân chăn thả thường tránh, hộp gỗ thiết mộc chứa cọc trận và thẻ đo địa mạch xưa."
+    },
+    "tile_secret.S6-3": {
+      "name": "Bạch Thạch Tĩnh Tuyền",
+      "name_han": "白石靜泉",
+      "lore": "Ẩn sau những cột đá phấn gió gọt, vũng nước nông gom dòng thấm khoáng chất đậm vị kim thổ thanh khiết."
+    },
+    "tile_secret.S6-4": {
+      "name": "Dao Quang Tinh Khích",
+      "name_han": "搖光晶隙",
+      "lore": "Một mạch thạch anh lấm tấm ánh sao chạy dọc vùng đất xấu trên cao, hắt sáng mờ ảo khắp khe núi những đêm không trăng."
+    },
+    "tile_secret.S7-1": {
+      "name": "Hồ Thiên Tàn Hạp",
+      "name_han": "壺天殘匣",
+      "lore": "Được bảo quản khô ráo trong tầng đất đóng băng phía trên lối vào cũ của Hồ Thiên Phái, túi sơn băng còn giữ dầu kiếm và bút ký xưa."
+    },
+    "tile_secret.S7-2": {
+      "name": "Ngọc Tủy Băng Đàm",
+      "name_han": "玉髓冰潭",
+      "lore": "Dưới mái vòm băng xanh, vũng nước tan nhỏ chẳng bao giờ đóng váng, đầy ắp hàn khí ôn nhu mà đệ tử Băng Tâm rất chuộng."
+    },
+    "tile_secret.S7-3": {
+      "name": "Ngọc Băng Hàn Mạch",
+      "name_han": "玉冰寒脈",
+      "lore": "Kẹt trong khe nứt sông băng xanh thẳm, một nhánh hàn mạch băng thủy ngân lên như tiếng ngọc mỗi khi gió lùa qua miệng khe."
+    },
+    "tile_secret.S7-4": {
+      "name": "Băng Liên Tuyết Nham",
+      "name_han": "冰蓮雪岩",
+      "lore": "Bám rễ trong khe nứt mảnh của vách băng dựng đứng, những nụ băng liên trong suốt hút thẳng tinh hoa từ sương núi cắt da."
+    },
+    "tile_secret.S7-5": {
+      "name": "Chúc Long Dư Khí Khích",
+      "name_han": "燭龍餘氣隙",
+      "lore": "Nơi dải băng cổ chạm tầng đá địa nhiệt sâu dưới chân Chúc Long Sơn, hỏa băng giao xung kết thành tinh thể linh khí sắc lạnh."
+    },
+    "tile_secret.S7-6": {
+      "name": "Tuyết Lộ Kiếm Nang",
+      "name_han": "雪路劍囊",
+      "lore": "Ép dưới đống đá mốc bên con đèo bị lãng quên, bao kiếm phủ sương đánh dấu nơi một khách cầu đạo năm xưa quay gót không về."
+    },
+    "tile_secret.S8-1": {
+      "name": "Nguyệt Nha Ám Tỉnh",
+      "name_han": "月牙暗井",
+      "lore": "Hố trũng hình trăng khuyết bao quanh bởi rặng liễu đỏ giấu mạch nước ngầm mát lành đủ cứu sống kỵ sĩ lạc giữa sa mạc."
+    },
+    "tile_secret.S8-2": {
+      "name": "Hoàng Sa Kim Tủy",
+      "name_han": "黃沙金髓",
+      "lore": "Lộ ra mỗi khi gió bắc thổi bay đỉnh cồn cát, dải sa thạch ánh vàng cháy nắng đập nhẹ luồng kim khí khô ráo."
+    },
+    "tile_secret.S8-3": {
+      "name": "Cô Yên Sa Sâm Đỗng",
+      "name_han": "孤煙沙參洞",
+      "lore": "Trong bóng râm sớm mai của vách đất kiềm, những gốc sa sâm gai góc cắm rễ sâu xuống tầng đất sét ẩm bên dưới."
+    },
+    "tile_secret.S8-4": {
+      "name": "Lạc Đà Cổ Nang",
+      "name_han": "駱駝古囊",
+      "lore": "Bị sỏi đỏ di động nuốt nửa chừng dọc lối tắt thương đoàn bỏ hoang, cặp túi yên bạc nắng còn giữ hũ dược liệu niêm kín và bạc nén."
+    },
+    "tile_secret.S8-5": {
+      "name": "Cựu Các Sa Khố",
+      "name_han": "舊閣沙庫",
+      "lore": "Giấu trong hầm canh đổ nát cách Cựu Các nhiều dặm, mấy thẻ ngọc phủ bụi ghi chép những tuyến đường ốc đảo đã biến mất."
+    },
+    "tile_secret.S9-1": {
+      "name": "Sương Ngạn Tinh Mạch",
+      "name_han": "霜岸晶脈",
+      "lore": "Dọc vách biển bị gió bào mòn ở miền sương giá, những đường hàn thiết nhạt lấp lánh giữa lớp đá phiến xám nứt vỡ."
+    },
+    "tile_secret.S9-2": {
+      "name": "Hàn Đàm Tuyết Cúc",
+      "name_han": "寒潭雪菊",
+      "lore": "Tụ thành khóm bên mô than bùn rìa đầm lạnh, những đóa tuyết cúc cánh sáp trắng nở muộn tận những tháng trời tối lạnh."
+    },
+    "tile_secret.S9-3": {
+      "name": "Ngư Hỏa Thạch Khố",
+      "name_han": "漁火石庫",
+      "lore": "Giấu dưới đám gỗ trôi phía trên ngấn băng mùa đông, chiếc rương trét hắc ín chứa lao xương và phù tránh thủy xưa."
+    },
+    "tile_secret.S9-4": {
+      "name": "Vụ Hải Tĩnh Tuyền",
+      "name_han": "霧海靜泉",
+      "lore": "Lùi nhẹ vào đất liền sau mũi đất phủ sương muối, mạch suối rêu trũng bốc khói mỏng lúc bình minh, thoảng vị muối biển và thông."
+    },
+    "tile_secret.S10-1": {
+      "name": "Cô Vụ Trúc Chi Lâm",
+      "name_han": "孤鶩竹芝林",
+      "lore": "Nơi sương biển đọng dày trong hẻm trúc khuất gió, măng ngọc non và nấm vân tím mọc rộ sau mỗi trận mưa giông."
+    },
+    "tile_secret.S10-2": {
+      "name": "Bối Sa Hải Hạp",
+      "name_han": "貝沙海匣",
+      "lore": "Chôn dưới mảnh san hô bạc trắng phía trên vịnh kín, hộp sơn dầu còn giữ tiền vỏ sò và kim chỉ nam của một hải sư đảo xưa."
+    },
+    "tile_secret.S10-3": {
+      "name": "Hải Nhãn Cam Trì",
+      "name_han": "海眼甘池",
+      "lore": "Bao quanh bởi hàng cọ hoang chỉ cách mép sóng một tầm tên, hố nước ngọt này kỳ lạ chẳng bao giờ nhiễm mặn dù triều lên."
+    },
+    "tile_secret.S10-4": {
+      "name": "Hải Vụ Ngân Mạch",
+      "name_han": "海霧銀脈",
+      "lore": "Chỉ lộ ra lúc thủy triều rút dọc vách đá mù sương Cô Vụ Đảo, một dải thạch anh ánh bạc hút làn sương biển thành nhịp linh khí bền bỉ ven bờ."
+    },
+    "tile_secret.S11-1": {
+      "name": "Mã Minh Thảo Tàng",
+      "name_han": "馬鳴草藏",
+      "lore": "Dưới vòng xương đầu ngựa bạc nắng giữa đồng cỏ cao ngang hông, những bọc nỉ cất linh đan hành lộ và bùa hộ mã xưa."
+    },
+    "tile_secret.S11-2": {
+      "name": "Thiên Kính Thảo Trì",
+      "name_han": "天鏡草池",
+      "lore": "Vũng trũng khuất tầm mắt tận khi mũi giày chạm mép lại chứa dòng nước xanh màu trời mà kỵ sĩ Mục Vân Trang rất trân quý."
+    },
+    "tile_secret.S11-3": {
+      "name": "Trường Nguyên Địa Khiếu",
+      "name_han": "長原地竅",
+      "lore": "Dưới triền gò lộng gió của Trường Thiên Nguyên, cỏ khô bỗng xanh mướt thành vầng trăng khuyết nơi một nhánh địa mạch nông rỉ ra luồng linh khí trong lành."
+    },
+    "tile_secret.S11-4": {
+      "name": "Phong Thảo Cổ Phố",
+      "name_han": "風草古圃",
+      "lore": "Nép trong nếp trũng đá vôi giữa Trường Thiên Nguyên, những khóm linh thảo chịu gió mọc quây quanh tảng đá mốc rêu phong do một dược sư cổ để lại."
+    },
+    "tile_secret.S12-1": {
+      "name": "Thu Ba Ẩn Tuyền",
+      "name_han": "秋波隱泉",
+      "lore": "Khuất sau chùm rễ liễu dọc vịnh lặng Thu Thủy Loan, một mạch suối lạnh vô danh đùn lên qua lớp sỏi trắng, thoang thoảng hương sương sen sớm."
+    },
+    "tile_secret.S12-2": {
+      "name": "Liên Trì Thạch Tủy",
+      "name_han": "蓮池石髓",
+      "lore": "Dưới lớp đá lát chìm bùn gần đầm lầy Thu Thủy Loan, một tiểu linh mạch sưởi ấm lớp bùn đông và để lại ánh khoáng mỏng dọc những khóm lau sậy."
+    },
+    "tile_secret.S12-3": {
+      "name": "Thu Thủy Lô Hoa Châu",
+      "name_han": "秋水蘆花洲",
+      "lore": "Trên doi cát lau sậy nơi nước sông hòa vịnh biển, thảo dược rễ bạc tỏa hương thanh dịu trong làn sương chiều."
+    },
+    "tile_secret.S12-4": {
+      "name": "Thương Phàm Ám Khố",
+      "name_han": "商帆暗庫",
+      "lore": "Trong cống gạch bịt kín sau ruộng muối cũ, những hũ đất niêm sáp còn giữ khế ước thương thuyền và bản đồng khắc phù."
+    },
+    "tile_secret.S13-1": {
+      "name": "Ngư Ca Thạch Nhũ Mạch",
+      "name_han": "漁歌石乳脈",
+      "lore": "Ẩn trong hố sụt đá vôi khô ráo trên khúc quanh sông, nhũ đá phát sáng nhỏ từng giọt tinh hoa thổ thủy chậm rãi."
+    },
+    "tile_secret.S13-2": {
+      "name": "Phong Lâm Lộ Thảo Pha",
+      "name_han": "楓林露草坡",
+      "lore": "Nép dưới khe rừng phong lá đỏ khuất xa đường bến đò, những khóm lộ thảo ánh đỏ thắm trên nền đất ẩm đen."
+    },
+    "tile_secret.S13-3": {
+      "name": "Ngư Độ Cổ Hạp",
+      "name_han": "漁渡古匣",
+      "lore": "Kẹt dưới phiến đá vỡ của một bến đò cổ trên Ngư Ca Xuyên, chiếc hộp gỗ sơn mài vẫn giữ nguyên mấy tấm phù đồng cùng bản đồ sông nước ngả vàng."
+    },
+    "tile_secret.S13-4": {
+      "name": "Vãn Xướng Thanh Tuyền",
+      "name_han": "晚唱清泉",
+      "lore": "Mạch suối đá vôi sủi nhẹ ngay trên lối kéo thuyền của ngư phủ, phát tiếng ngân khe khẽ qua hốc đá rỗng mỗi chiều gió lên."
+    },
+    "tile_secret.S14-1": {
+      "name": "Thiên Tuyền Dược Pha",
+      "name_han": "天璇藥坡",
+      "lore": "Dọc triền bậc thang đón nắng trên Thiên Tuyền Nguyên nơi mương cổ vẫn róc rách chảy, những cụm tinh diệp thảo mọc dại bám rễ sâu vào lớp đất giàu khoáng."
+    },
+    "tile_secret.S14-2": {
+      "name": "Thạch Kiều Cựu Khế Khanh",
+      "name_han": "石橋舊契坑",
+      "lore": "Dưới nền móng đổ nát của một trạm dịch thương nhân cổ, hộp đá bọc chì còn giữ cân cổ trước thời Minh Ước và thẻ bạc."
+    },
+    "tile_secret.S14-3": {
+      "name": "Ngọc Tỉnh Thanh Tuyền",
+      "name_han": "玉井清泉",
+      "lore": "Bao quanh bởi mấy phiến đá mòn giữa khe vắng Thiên Tuyền Nguyên, dòng suối ẩn vẫn trong mát suốt mùa hạ khô khi khe lạch quanh vùng cạn trơ đáy."
+    },
+    "tile_secret.S14-4": {
+      "name": "Vẫn Thiết Tàn Tiết",
+      "name_han": "隕鐵殘屑",
+      "lore": "Sâu trong khe cao nguyên xói mòn xa dịch đạo trung tâm, những mảnh tinh thiết rơi năm xưa vẫn neo giữ một mạch kim khí sắc nét."
+    },
+    "tile_secret.S15-1": {
+      "name": "Thiết Môn Tàn Hầm",
+      "name_han": "鐵門殘窖",
+      "lore": "Ngoài cánh cổng bỏ hoang của Thiết Môn Bảo, đường lò xe quặng sập vẫn giấu những thỏi khoáng đóng dấu và bùa hộ thân của thợ mỏ."
+    },
+    "tile_secret.S15-2": {
+      "name": "Hành Sơn Thạch Nhũ Trì",
+      "name_han": "衡山石乳池",
+      "lore": "Cao phía trên những lối mòn mỏ bụi bặm, mái đá râm mát che chở mạch suối khoáng trắng đục giúp thanh lọc bụi đá trong phổi tu sĩ."
+    },
+    "tile_secret.S15-3": {
+      "name": "Ngọc Hành Ngân Mạch",
+      "name_han": "玉衡銀脈",
+      "lore": "Một nhánh mảnh của mạch ngân khoáng chạy nguyên vẹn dưới sườn đá vụn trên cao, vượt ngoài khu khai thác của Chân Kim Các."
+    },
+    "tile_secret.S15-4": {
+      "name": "Thạch Tủy Hoàng Tinh Nhai",
+      "name_han": "石髓黃精崖",
+      "lore": "Kẹt trong khe đá ấm nắng trên vách mỏ, những củ hoàng tinh già hút lấy tinh chất kim khoáng từ lớp bụi đá."
+    },
+    "tile_secret.S15-5": {
+      "name": "Bạch Thạch Kim Tinh Khiếu",
+      "name_han": "白石金晶竅",
+      "lore": "Trong khe hoa cương bạc nắng, các phiến vân mẫu ánh vàng đan cài gom gió núi khô thành một huyệt kim khí sắc bén."
+    },
+    "tile_secret.S15-6": {
+      "name": "Tầng Nham Hỏa Lôi Tiết",
+      "name_han": "層岩火雷節",
+      "lore": "Nơi tầng đá sắt đỏ dựng đứng trên vách đá phía đông, mạch quặng cháy xém khẽ lách tách trước mỗi cơn mưa rào mùa hạ."
+    },
+    "tile_secret.S16-1": {
+      "name": "Tẩy Vũ Linh Đàm",
+      "name_han": "洗羽靈潭",
+      "lore": "Đón dòng chảy ấm từ sườn núi dưới giàn dây leo nở hoa, hồ nước xanh ngọc bốc hơi mỏng sau mỗi cơn mưa chiều."
+    },
+    "tile_secret.S16-2": {
+      "name": "Ngô Căn Hỏa Ngọc Mạch",
+      "name_han": "梧根火玉脈",
+      "lore": "Dưới rễ rêu của những cây ngô đồng cổ trên sườn núi, lớp sỏi ngọc vân đỏ ấm áp đánh dấu một huyệt mộc hỏa thanh thuần."
+    },
+    "tile_secret.S16-3": {
+      "name": "Phượng Vũ Chu Quả Lâm",
+      "name_han": "鳳羽朱果林",
+      "lore": "Đón lượng mưa dồi dào nhất đại lục, bậc rừng rậm kín đáo kết đầy chu quả đỏ thắm được giới luyện đan hỏa đạo săn tìm."
+    },
+    "tile_secret.S16-4": {
+      "name": "Nhạc Phủ Thạch Tàng",
+      "name_han": "樂府石藏",
+      "lore": "Niêm sau hốc đá phủ dây leo từ ngày Cửu Thiều Cung sụp đổ, chiếc rương cài chốt ngọc còn giữ lưỡi đồng chỉnh âm và cổ phổ."
+    },
+    "tile_secret.S16-5": {
+      "name": "Thiều Vũ Thanh Trúc Cốc",
+      "name_han": "韶雨青竹谷",
+      "lore": "Trong khe trúc mù sương dưới dãy đồi cung điện xưa, những búp linh trúc trong mờ khẽ ngân khi giọt mưa rơi xuống."
+    },
+    "tile_secret.S17-1": {
+      "name": "Triêu Hà Kim Khiếu",
+      "name_han": "朝霞金竅",
+      "lore": "Dưới mỏm đá sa thạch đỏ đón ánh bình minh trên Triêu Dương Nguyên, một tiểu linh mạch mang hơi ấm kim thổ ánh lên khe khẽ mỗi lúc sương mai tan."
+    },
+    "tile_secret.S17-2": {
+      "name": "Dương Cốc Linh Thảo",
+      "name_han": "陽谷靈草",
+      "lore": "Trong khe đá ấm nắng kín gió bắc của Triêu Dương Nguyên, những bụi linh thảo gân vàng mọc xanh tốt bên dãy mô đá phủ rêu."
+    },
+    "tile_secret.S17-3": {
+      "name": "Đạo Điền Cổ Diêu Tàng",
+      "name_han": "稻田古窯藏",
+      "lore": "Trong lò gạch trũng bỏ hoang bên kênh dẫn nước xưa, mấy chiếc vò men còn giữ giấy phù sấy lửa và giống linh đạo cổ."
+    },
+    "tile_secret.S17-4": {
+      "name": "Triêu Lộ Thạch Tỉnh",
+      "name_han": "朝露石井",
+      "lore": "Bao quanh bởi rặng dâu thấp rìa đồng bằng bình minh, mạch giếng viền đá đón tia nắng vàng đầu tiên trước khi sương tan."
+    },
+    "tile_secret.S18-1": {
+      "name": "Vũ Diệp U Lan Trạch",
+      "name_han": "雨葉幽蘭澤",
+      "lore": "Sâu dưới tán rừng nghe tiếng mưa gõ lá, những khóm u lan cánh sẫm nở trên thân cây mục rêu phong nơi ánh nắng hiếm khi chạm tới."
+    },
+    "tile_secret.S18-2": {
+      "name": "Đào Cánh Cựu Phủ Tàng",
+      "name_han": "桃徑舊府藏",
+      "lore": "Giấu dưới chiếc đèn đá quấn dây leo khuất lối mòn rừng cũ, ống sắt tẩm dầu giữ thư tín và ấn triện từ mùa cuối của Lạc Anh Phái."
+    },
+    "tile_secret.S18-3": {
+      "name": "Tích Thủy Tiêu Đàm",
+      "name_han": "滴水蕉潭",
+      "lore": "Nước mưa men theo tàu lá chuối rộng đổ vào hốc đá vôi lót thạch anh sạch, giúp thần thức mệt mỏi mau chóng tỉnh táo."
+    },
+    "tile_secret.S18-4": {
+      "name": "Tiêu Lâm Thanh Mạch",
+      "name_han": "蕉林青脈",
+      "lore": "Dưới chùm rễ chuối rừng khổng lồ và tảng đá vôi ẩm ướt, mạch mộc thủy giữ cho khe núi xanh tốt suốt bốn mùa."
+    },
+    "tile_secret.S18-5": {
+      "name": "Chướng Biên Tử Chi Khê",
+      "name_han": "瘴邊紫芝溪",
+      "lore": "Dọc rìa đất xấu ẩm ướt nơi sương xám quanh quẩn, những tán tử chi cứng cáp chuyển hóa khí ẩm đắng thành vị giải độc quý."
+    },
+    "tile_secret.S19-1": {
+      "name": "Hổ Cương Liệp Hộ Tàng",
+      "name_han": "虎岡獵戶藏",
+      "lore": "Cất trong mái đá khô trên lối thú dữ đi qua, ống tên da buộc chặt và lư hương dụ thú còn đợi người thợ săn chẳng quay về."
+    },
+    "tile_secret.S19-2": {
+      "name": "Tỉnh Trập Lôi Trì",
+      "name_han": "醒蟄雷池",
+      "lore": "Mạch suối núi trũng tích tụ dòng nước sau giông khiến da thịt tê nhẹ, tiếp thêm sinh lực cho thể tu tắm trước bình minh."
+    },
+    "tile_secret.S19-3": {
+      "name": "Kinh Điện Lôi Thạch Mạch",
+      "name_han": "驚電雷石脈",
+      "lore": "Bị mưa giông mùa xuân bào lộ trên dãy đỉnh cao, mạch đồng bị sét đánh lởm chởm vẫn nổ lách tách dư điện."
+    },
+    "tile_secret.S19-4": {
+      "name": "Lôi Kích Mộc Dược Pha",
+      "name_han": "雷擊木藥坡",
+      "lore": "Quanh những gốc long não bị sét chẻ cháy đen, hoa điện trắng muốt nảy nở mỗi mùa xuân ngay sau tiết Kinh Trập."
+    },
+    "tile_secret.S19-5": {
+      "name": "Trập Động Thanh Đồng Khiếu",
+      "name_han": "蟄洞青銅竅",
+      "lore": "Sâu trong khe hang vang vọng, mạch đồng xanh gỉ ngân lên như tiếng trống xa mỗi khi sấm rền ngang dãy núi."
+    },
+    "tile_secret.S19-6": {
+      "name": "Vũ Lâu Mật Hạp",
+      "name_han": "雨樓密匣",
+      "lore": "Nhét trong khe vách phủ rêu nhìn xuống đường núi, hộp mật mã chắn mưa giữ những thẻ truyền tin của một mật sứ đã khuất bóng."
+    },
+    "tile_secret.S20-1": {
+      "name": "Chu Tước Ôn Tuyền",
+      "name_han": "朱雀溫泉",
+      "lore": "Bốc hơi êm dịu dưới bộ rễ đa chằng chịt, mạch suối nóng đất đỏ mang hỏa thủy điều hòa thích hợp luyện sạch độc tố kinh mạch."
+    },
+    "tile_secret.S20-2": {
+      "name": "Đan Sa Xích Mạch",
+      "name_han": "丹砂赤脈",
+      "lore": "Hiện thành vệt đỏ son dọc vết đứt gãy vách biển, mạch chu sa hỏa khí giàu có làm ấm cả làn bụi sóng xung quanh."
+    },
+    "tile_secret.S20-3": {
+      "name": "Xích Thổ Tang Linh Phố",
+      "name_han": "赤土桑靈圃",
+      "lore": "Trong khoảnh đất đỏ núi lửa màu mỡ sau rừng đước ven biển, những gốc dâu lửa hoang cho lá linh được người nuôi tằm phương nam săn tìm."
+    },
+    "tile_secret.S20-4": {
+      "name": "Xích Nham Cựu Khố",
+      "name_han": "赤岩舊庫",
+      "lore": "Đục sâu vào thềm đá nham thạch nguội trên Đan Huyệt Châu và chốt bằng đinh đồng ám khói, căn hầm đan sư bị lãng quên còn giữ lại lò nung sém lửa cùng vài hũ chịu nhiệt."
+    },
+    "tile_secret.S20-5": {
+      "name": "Dục Nhật Dung Nham Tiết",
+      "name_han": "浴日熔岩節",
+      "lore": "Nơi dung nham đen cổ nguội thành vòm tổ ong trên nền rừng rậm, tinh thể hỏa hồng kết thành chùm bên trong kẽ đá rỗng."
+    },
+    "tile_secret.S20-6": {
+      "name": "Đan Động Hỏa Liên Đàm",
+      "name_han": "丹洞火蓮潭",
+      "lore": "Cắm rễ trong lớp bùn rừng ấm áp ngoài hang đỏ, những đóa hỏa liên năm cánh chỉ bung nở giữa cái nóng chính ngọ."
+    },
+    "tile_secret.S20-7": {
+      "name": "Hải Hỏa Bích Trì",
+      "name_han": "海火碧池",
+      "lore": "Hồ đá ven triều khuất gió được mạch địa hỏa sưởi ấm từ bên dưới lấp lánh sắc xanh ngọc trên nền đá huyền vũ sẫm màu."
     }
   }
 }

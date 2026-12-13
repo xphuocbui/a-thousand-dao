@@ -110,7 +110,7 @@ func test_all_1748_living_cast_thien_phu_traits_and_rich_family_ac_nb_06_07() ->
 	for p in wh.people:
 		if bool(p.get("alive", false)):
 			living_cast.append(p)
-	assert_eq(living_cast.size(), 1833, "exactly 1,833 living cast in world_history.json")
+	assert_eq(living_cast.size(), 1851, "exactly 1,851 living cast in world_history.json")
 
 	var db1 := WorldDB.new()
 	var db2 := WorldDB.new()
@@ -171,13 +171,13 @@ func test_all_1748_living_cast_thien_phu_traits_and_rich_family_ac_nb_06_07() ->
 			non_rich_checked += 1
 
 	assert_eq(authored_tp_count, 503, "503 authored Tier-A/B thien_phu cast")
-	assert_eq(tier_c_count, 1330, "1,330 Tier-C backfilled thien_phu cast")
+	assert_eq(tier_c_count, 1348, "1,348 Tier-C backfilled thien_phu cast")
 	assert_eq(empty_or_incomplete_tp, 0, "0 living cast with empty or incomplete thien_phu")
-	assert_eq(authored_mismatch, 0, "all 502 authored thien_phu match world_history.json verbatim")
-	assert_eq(cross_seed_diff, 0, "all 1,330 Tier-C backfills identical between game_seed 101 and 999")
+	assert_eq(authored_mismatch, 0, "all 503 authored thien_phu match world_history.json verbatim")
+	assert_eq(cross_seed_diff, 0, "all 1,348 Tier-C backfills identical between game_seed 101 and 999")
 	assert_eq(unauthored_perks, 0, "0 un-authored perks rolled on cast")
 	assert_eq(missing_step1_traits, 0, "c.npc_traits populated in Step 1 of CastBuilds.make")
-	assert_eq(rich_count, 93, "all 93 clan_heir/mortal_noble living cast derive rich_family")
+	assert_eq(rich_count, 106, "all 106 clan_heir/mortal_noble living cast derive rich_family")
 	assert_true(non_rich_checked > 0, "verified village_born/servant_born stay empty")
 
 

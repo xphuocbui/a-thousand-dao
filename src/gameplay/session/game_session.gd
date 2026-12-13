@@ -134,6 +134,9 @@ var co_duyen_used: Dictionary = {}
 ## Events of the running action (a breakthrough, the end of the life), handed back by [method run] in its result
 ## (ADR-0006 decision 7). Not saved.
 var _events: Array = []
+## Ephemeral guard active during [method multi_step] when an explicit [code]boundary_event[/code] is supplied,
+## preventing queued hooks/stories from shadowing the caller's boundary event before activation. Not saved.
+var _boundary_event_pending: bool = false
 ## Ephemeral read-query memoization cache cap (ADR-0006, AC-GL-30). Not saved.
 const READ_CACHE_MAX_ENTRIES := 128
 ## Monotonic ephemeral state revision incremented on mutating actions (ADR-0006). Not saved.
@@ -604,8 +607,23 @@ func _starting_element() -> String:
 func sync_player(bump_revision: bool = true) -> void:
 	if player == null or db == null:
 		return
-	var rec: Dictionary = player.to_dict()
 	var old: Dictionary = db.get_record("people", player.id)
+	# Pull DB-owned collapse-history and relationship status fields onto the live player
+	# before rebuilding the people row so sync_player() / save() never erase tick updates.
+	if not old.is_empty():
+		var old_former: String = str(old.get("former_sect_id", ""))
+		if old_former != "" and player.former_sect_id == "":
+			player.former_sect_id = old_former
+		var old_ms: String = str(old.get("marital_status", ""))
+		if old_ms != "":
+			player.marital_status = old_ms
+		var old_ls: String = str(old.get("late_spouse", ""))
+		if old_ls != "":
+			player.late_spouse = old_ls
+		var old_ldl: String = str(old.get("late_dao_lu", ""))
+		if old_ldl != "":
+			player.late_dao_lu = old_ldl
+	var rec: Dictionary = player.to_dict()
 	rec["created_by"] = "player"
 	if builds != null:
 		rec["power"] = builds.power_of(player)
@@ -613,6 +631,16 @@ func sync_player(bump_revision: bool = true) -> void:
 		rec["death_year"] = old.death_year
 	if old.has("cast_key"):
 		rec["cast_key"] = old.cast_key
+	if player.former_sect_id != "":
+		rec["former_sect_id"] = player.former_sect_id
+	elif old.has("former_sect_id") and str(old.get("former_sect_id", "")) != "":
+		rec["former_sect_id"] = str(old.get("former_sect_id", ""))
+	if player.marital_status != "":
+		rec["marital_status"] = player.marital_status
+	if player.late_spouse != "":
+		rec["late_spouse"] = player.late_spouse
+	if player.late_dao_lu != "":
+		rec["late_dao_lu"] = player.late_dao_lu
 	db.put("people", rec)
 	if bump_revision:
 		_bump_state_revision()
@@ -904,6 +932,7 @@ func _event_extras(extra: Dictionary = {}) -> Dictionary:
 		"co_duyen_left": left,
 		"past_ties": past_ties,
 		"recognition_left": maxi(0, KarmicRules.recognition_max(gd) - recognition_used),
+		"has_pending": has_pending_event() or has_pending_mercy() or has_pending_way_glimpse() or _boundary_event_pending,
 	}
 	for k in extra.keys():
 		out[k] = extra[k]
@@ -914,6 +943,8 @@ func _event_extras(extra: Dictionary = {}) -> Dictionary:
 func _activate_engine_event(ev: Dictionary, extra_meta: Dictionary = {}) -> Array:
 	if ev.is_empty():
 		return []
+	if event_engine != null and player != null and not event_engine.is_event_dao_lu_eligible(ev, player):
+		return []
 	pending_event = ev
 	_event_talisman_toggles = {}
 	pending_meta = {"source": str(ev.get("source", "")), "warnings": Array(ev.get("_warnings", [])), "llm_error": ""}
@@ -922,6 +953,23 @@ func _activate_engine_event(ev: Dictionary, extra_meta: Dictionary = {}) -> Arra
 	if _is_past_life_event(pending_event):
 		recognition_used += 1
 	return ["", "*** EVENT: %s ***  (type 'event' to read, 'choose <n>' to act)" % str(pending_event.get("title", ""))]
+
+
+## Drains the next persisted realm-transition milestone when the pending-event slot is free (P1-5).
+func _drain_realm_milestones() -> Array:
+	if event_engine == null or player == null or life_over:
+		return []
+	if has_pending_event() or has_pending_mercy() or has_pending_way_glimpse():
+		return []
+	var mres: Dictionary = event_engine.drain_next_realm_milestone(
+		player, sheet(), rng, year, season, _event_extras()
+	)
+	if not bool(mres.get("ok", false)):
+		return []
+	var ev: Dictionary = Dictionary(mres.get("event", {}))
+	if ev.is_empty():
+		return []
+	return _activate_engine_event(ev, {"hook": str(mres.get("hook", "")), "realm_milestone": true})
 
 
 ## Raises an [EventEngine] hook; if an event fires and none is waiting, activates it and returns banner lines.
@@ -1401,8 +1449,13 @@ func _pass_season(mode: String, travel_share: float = -1.0, cd_warmup: bool = fa
 	if event_engine != null:
 		event_engine.on_season_start(player, sheet(), rng, year, season, _event_extras())
 		# FP-01: authored on_season_start hook scenes, queued (drained on the next interactive action) and paced by
-		# hooks.on_season_start.chance; never raised inside a closed-door retreat season.
-		if mode != "closed_door":
+		# hooks.on_season_start.chance; never raised inside a closed-door retreat or Phù Bảo sealing seclusion season.
+		var in_seclusion_bulk: bool = (
+			mode == "closed_door"
+			or (_bulk_left > 0 and str(_multi_run.get("kind", "")) == "seal_phu_bao")
+			or (player != null and player.sealing_job is Dictionary)
+		)
+		if not in_seclusion_bulk:
 			_raise_event_hook("on_season_start", {"year": year, "season": season, "queue_only": true})
 		var at_pinnacle: bool = (
 			bool(player.player_milestones.get(CultivationRules.PINNACLE_MILESTONE, false))
@@ -1424,6 +1477,34 @@ func _pass_season(mode: String, travel_share: float = -1.0, cd_warmup: bool = fa
 	if ticker != null:
 		ticker.past_ties = past_ties
 	out.news = ticker.tick(rng, year, season)
+	# Reconcile player sect release and widow status written on WorldDB during ticker.tick()
+	# BEFORE quest, market, benefit processing, and sync_player().
+	if player != null and db != null:
+		if player.sect_id != "":
+			var ps_rec: Dictionary = db.peek_record("sects", player.sect_id)
+			var released_sid: String = SectPolitics.last_released_player_sect_id
+			if (
+				(not ps_rec.is_empty() and str(ps_rec.get("status", "active")) == "fallen")
+				or (released_sid != "" and released_sid == player.sect_id)
+			):
+				var old_sid: String = player.sect_id
+				if sect_members != null:
+					sect_members.leave(player, false)
+				else:
+					player.sect_id = ""
+					player.sect_rank = ""
+				player.former_sect_id = old_sid
+		var p_db_after: Dictionary = db.peek_record("people", player.id)
+		if not p_db_after.is_empty():
+			var db_ms: String = str(p_db_after.get("marital_status", ""))
+			if db_ms != "":
+				player.marital_status = db_ms
+			var db_ls: String = str(p_db_after.get("late_spouse", ""))
+			if db_ls != "":
+				player.late_spouse = db_ls
+			var db_ldl: String = str(p_db_after.get("late_dao_lu", ""))
+			if db_ldl != "":
+				player.late_dao_lu = db_ldl
 	_check_new_pinned_bond_milestone(bonds_before_tick)
 	_raise_known_death_hooks(known_before_tick)
 	_MarketAuctions.reconcile_player_refunds(db, player)
@@ -1593,8 +1674,13 @@ func _maybe_event(bonus: float, mode: String = "cultivate") -> Array:
 	if not fu.is_empty():
 		var fu_npc: Dictionary = db.get_record("people", str(fu.get("npc_id", "")))
 		if not fu_npc.is_empty() and bool(fu_npc.get("alive", false)):
+			var fu_tid: String = str(fu.get("template_id", ""))
+			if fu_tid == "loan_collection" and player != null and player.location_id != "":
+				if str(fu_npc.get("location_id", "")) != player.location_id:
+					fu_npc["location_id"] = player.location_id
+					db.mark_hook_dirty(str(fu_npc.id))
 			var ctx: Dictionary = event_context()
-			var raw_fu: Dictionary = templates.generate_for_npc(ctx, fu_npc, rng, str(fu.get("template_id", "")))
+			var raw_fu: Dictionary = templates.generate_for_npc(ctx, fu_npc, rng, fu_tid)
 			if not raw_fu.is_empty():
 				var norm_fu: Dictionary = validator.normalize(
 					raw_fu, ctx, rng, str(raw_fu.source), {"env": templates.env_from_ctx(ctx, fu_npc)}
@@ -4774,7 +4860,17 @@ func multi_latch_stop() -> void:
 ## Action. Returns {ok, done, paused, stop_reason, done_reason, elapsed_seasons, planned_seasons, ...};
 ## a frontend calls it through run() (ADR-0006).
 func multi_step(opts: Dictionary = {}) -> Dictionary:
-	return _MultiRunner.multi_step(self, opts)
+	var has_boundary: bool = (
+		opts.has("boundary_event")
+		and opts["boundary_event"] is Dictionary
+		and not (opts["boundary_event"] as Dictionary).is_empty()
+	)
+	var prev_boundary: bool = _boundary_event_pending
+	if has_boundary:
+		_boundary_event_pending = true
+	var res: Dictionary = _MultiRunner.multi_step(self, opts)
+	_boundary_event_pending = prev_boundary
+	return res
 
 
 ## Resumes a paused stepped multi-season run (`retreat_until_ripe` or `seal_phu_bao`) or a detached
@@ -6734,12 +6830,19 @@ func breakthrough(
 	if t.died:
 		push_meta.call(death_lines(), "failure")
 	elif not life_over:
-		push_meta.call(
-			_raise_event_hook("on_breakthrough", {"success": bool(res.success), "realm_index": player.realm_index}),
-			"plain"
-		)
-		if bool(res.success) and not has_pending_event():
-			push_meta.call(_raise_event_hook("on_realm_enter", {"realm_index": player.realm_index}), "plain")
+		if bool(res.success) and event_engine != null:
+			event_engine.queue_realm_milestone(
+				"on_breakthrough", player.realm_index, year, season, {"success": true}
+			)
+			event_engine.queue_realm_milestone("on_realm_enter", player.realm_index, year, season, {})
+			push_meta.call(_drain_realm_milestones(), "plain")
+		else:
+			push_meta.call(
+				_raise_event_hook("on_breakthrough", {"success": bool(res.success), "realm_index": player.realm_index}),
+				"plain"
+			)
+			if bool(res.success) and not has_pending_event():
+				push_meta.call(_raise_event_hook("on_realm_enter", {"realm_index": player.realm_index}), "plain")
 	return {
 		"ok": true,
 		"success": bool(res.success),
@@ -7063,17 +7166,31 @@ func _run_tribulation(tk_step: Dictionary, next_realm: Dictionary, sh: StatSheet
 			)
 		)
 		lines.append_array(_on_breakthrough_succeeded())
-		lines.append_array(
-			_raise_event_hook(
+		if event_engine != null:
+			event_engine.queue_realm_milestone(
 				"on_tribulation_end",
+				player.realm_index,
+				year,
+				season,
 				{
 					"survived": true,
 					"step_id": str(tk.step_id),
 					"waves_cleared": int(tk.waves_cleared),
-					"realm_index": player.realm_index
 				}
 			)
-		)
+			lines.append_array(_drain_realm_milestones())
+		else:
+			lines.append_array(
+				_raise_event_hook(
+					"on_tribulation_end",
+					{
+						"survived": true,
+						"step_id": str(tk.step_id),
+						"waves_cleared": int(tk.waves_cleared),
+						"realm_index": player.realm_index
+					}
+				)
+			)
 		_events.append(
 			{
 				"kind": "tribulation",
@@ -7974,11 +8091,29 @@ func choose(index: int) -> Dictionary:
 		return g
 	if not has_pending_event():
 		return {"ok": false, "lines": ["No event is waiting."]}
+	if event_engine != null and not event_engine.is_event_dao_lu_eligible(pending_event, player):
+		pending_event = {}
+		pending_meta = {}
+		_event_talisman_toggles = {}
+		var suppressed_lines: Array = []
+		if not has_pending_mercy() and not has_pending_way_glimpse() and not life_over:
+			var next_after_drop: Dictionary = event_engine.drain_queue(player, sheet(), rng, year, season, _event_extras())
+			if not next_after_drop.is_empty():
+				suppressed_lines.append_array(_activate_engine_event(next_after_drop, {"queued": true}))
+		_sync_and_rate()
+		return {
+			"ok": false,
+			"blocked": true,
+			"suppressed": true,
+			"reason": "dao_lu_ineligible",
+			"lines": suppressed_lines,
+		}
 	var check: Dictionary = resolver.can_choose(player, pending_event, index)
 	if not check.ok:
 		return {"ok": false, "lines": ["Cannot choose that: %s." % check.reason]}
 	var event: Dictionary = pending_event
 	var ev_src_pre: String = str(event.get("source", ""))
+	var meta_src_pre: String = str(pending_meta.get("source", ""))
 	var ev_toggles: Dictionary = _effective_event_toggles_for(index)
 	var sh: StatSheet = sheet()
 	var beasts_before: int = player.beasts.size()
@@ -8009,6 +8144,22 @@ func choose(index: int) -> Dictionary:
 			ev_src_pre != "template:provoke_duel" and not ev_src_pre.begins_with("interaction:")
 		)
 		result = event_engine.resolve_event(player, sh, rng, event, index, year, season, resolve_opts)
+		if bool(result.get("blocked", false)):
+			pending_event = {}
+			pending_meta = {}
+			_event_talisman_toggles = {}
+			var blocked_lines: Array = []
+			if not has_pending_mercy() and not has_pending_way_glimpse() and not life_over:
+				var next_after_blk: Dictionary = event_engine.drain_queue(player, sheet(), rng, year, season, _event_extras())
+				if not next_after_blk.is_empty():
+					blocked_lines.append_array(_activate_engine_event(next_after_blk, {"queued": true}))
+			_sync_and_rate()
+			return {
+				"ok": false,
+				"blocked": true,
+				"reason": str(result.get("reason", "dao_lu_ineligible")),
+				"lines": blocked_lines,
+			}
 		story = narrator.narrate(event, index, result)
 		var log_id: String = str(result.get("event_log_id", ""))
 		if log_id != "":
@@ -8136,7 +8287,13 @@ func choose(index: int) -> Dictionary:
 		var killer_id: String = str(event.get("npc_id", "")) if str(event.choices[index].check.type) == "combat" else ""
 		_end_life(player.death_cause, killer_id, "duel" if killer_id != "" else "event")
 		lines.append_array(death_lines())
-	elif not has_pending_event() and not has_pending_mercy() and not has_pending_way_glimpse() and event_engine != null:
+	elif (
+		not has_pending_event()
+		and not has_pending_mercy()
+		and not has_pending_way_glimpse()
+		and event_engine != null
+		and meta_src_pre != "boundary_trigger"
+	):
 		var next_ev: Dictionary = event_engine.drain_queue(player, sheet(), rng, year, season, _event_extras())
 		if not next_ev.is_empty():
 			lines.append_array(_activate_engine_event(next_ev, {"queued": true}))

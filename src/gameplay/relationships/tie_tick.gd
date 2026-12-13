@@ -85,9 +85,25 @@ static func run(gd: GameData, db: WorldDB, season: int) -> Array:
 				later.append(it)
 	for it in live:
 		if str(it.kind) == "pinned":
-			Ties.add_pinned(gd, db, str(it.a), str(it.b), str(it.pk), season, bool(it.get("authored", false)))
-			touched[str(it.a)] = true
-			touched[str(it.b)] = true
+			var pk: String = str(it.pk)
+			var a_id: String = str(it.a)
+			var b_id: String = str(it.b)
+			var authored: bool = bool(it.get("authored", false))
+			var pin_res: Dictionary
+			if pk == "dao_lu":
+				var pin_opts: Dictionary = (
+					Dictionary(it.get("opts", {})).duplicate(false) if it.get("opts", null) is Dictionary else {}
+				)
+				if it.has("allow_taboo") and not pin_opts.has("allow_taboo"):
+					pin_opts["allow_taboo"] = bool(it.get("allow_taboo", false))
+				if it.has("allow_vow_override") and not pin_opts.has("allow_vow_override"):
+					pin_opts["allow_vow_override"] = bool(it.get("allow_vow_override", false))
+				pin_res = Ties.pin_dao_lu(gd, db, a_id, b_id, season, authored, pin_opts)
+			else:
+				pin_res = Ties.add_pinned(gd, db, a_id, b_id, pk, season, authored)
+			if bool(pin_res.get("ok", false)):
+				touched[a_id] = true
+				touched[b_id] = true
 	for it in later:
 		_apply(gd, db, it, season, touched)
 	for pid in _sort_ids(touched.keys()):

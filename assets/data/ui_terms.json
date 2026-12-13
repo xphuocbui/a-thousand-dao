@@ -171,5 +171,31 @@
       "summary_key": "wiki.succession_karma_codex.summary",
       "body": "When [[tho_nguyen|lifespan]] ends or a battle proves fatal, your deeds are inscribed into the persistent Codex (books of items, recipes, realms, beasts, secrets, and legends). In Continue mode, accrued Karma from Codex milestones and achievements funds Destiny Perks and lineage carryover for your successor, while One-Life mode records your journey as an unassisted ironman chronicle."
     }
+  },
+  "social_status": {
+    "married_of": {
+      "title": "Dao Companion of {name}",
+      "summary": "Bound by a sworn Dao Companion (Đạo Lữ) vow."
+    },
+    "married": {
+      "title": "Dao Companion",
+      "summary": "Bound by a sworn Dao Companion (Đạo Lữ) vow."
+    },
+    "vowed_widow": {
+      "title": "Vowed Widow",
+      "summary": "Keeps a solemn vow of devotion to a late Dao Companion."
+    },
+    "vowed": {
+      "title": "Vowed Celibate",
+      "summary": "Bound by monastic or sect vows of celibacy."
+    },
+    "solitary": {
+      "title": "Solitary Dao-Seeker",
+      "summary": "Walks the Dao alone, setting aside romantic ties."
+    },
+    "widowed_open": {
+      "title": "Widowed",
+      "summary": "Survived the passing of a former Dao Companion."
+    }
   }
 }

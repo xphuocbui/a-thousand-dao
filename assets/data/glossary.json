@@ -115,11 +115,11 @@
       "en_rich_format": "The Way (Đạo)",
       "context_notes": "Named cultivation Ways render Hán-Việt first (e.g. Điếu Đạo · Hàn Giang Độc Điếu); never called a đồ.",
       "forbidden_aliases": [],
-      "wiki_enabled": false,
-      "wiki_summary_en": "",
-      "wiki_summary_vi": "",
-      "wiki_body_en": "",
-      "wiki_body_vi": ""
+      "wiki_enabled": true,
+      "wiki_summary_en": "A personal Dao path (Đạo) glimpsed at realm milestones, opening an authored cluster graph of specialized powers.",
+      "wiki_summary_vi": "Con đường Đạo cá nhân lĩnh ngộ ở các mốc cảnh giới, mở ra đồ thị đạo văn chuyên sâu cho riêng hướng tu.",
+      "wiki_body_en": "Separate from the continent-wide [[dao_do|Đạo Đồ]], each Way (Đạo) grants five facets and rival capstones unlocked with shared points once glimpsed from [[truc_co|Foundation Establishment]] onward.",
+      "wiki_body_vi": "Tách biệt với [[dao_do|Đạo Đồ]] chung, mỗi con đường Đạo gồm năm phương diện và các đỉnh chốt tương khắc, mở dần bằng điểm dùng chung từ [[truc_co|Trúc Cơ]] trở đi."
     },
     {
       "id": "thien_nguyen_calendar",
@@ -133,11 +133,49 @@
       "en_rich_format": "Thiên Nguyên Calendar (天元曆)",
       "context_notes": "World era calendar; four seasons per year.",
       "forbidden_aliases": [],
-      "wiki_enabled": false,
-      "wiki_summary_en": "",
-      "wiki_summary_vi": "",
-      "wiki_body_en": "",
-      "wiki_body_vi": ""
+      "wiki_enabled": true,
+      "wiki_summary_en": "The continent's standard calendar, counting four seasons per year from the founding era of Thiên Nguyên.",
+      "wiki_summary_vi": "Lịch pháp chung của đại lục, tính bốn mùa mỗi năm kể từ kỷ nguyên lập lịch Thiên Nguyên.",
+      "wiki_body_en": "Every turn advances one [[mua|season]] along the Thiên Nguyên Calendar. Play begins in Year 1200, as historic treaties and rivalries across the seven Great Sects enter a new century.",
+      "wiki_body_vi": "Mỗi lượt trôi qua một [[mua|mùa]] trên Thiên Nguyên lịch. Ván chơi khởi đầu vào năm 1200, khi minh ước và ân oán của bảy đại tông bước sang kỷ nguyên mới."
+    },
+    {
+      "id": "thien_nguyen",
+      "tier": "1a",
+      "en": "Thiên Nguyên",
+      "en_prose_case": "Thiên Nguyên",
+      "vi": "Thiên Nguyên",
+      "zh_cn": "天元",
+      "zh_tw": "天元",
+      "han_tu": "天元",
+      "en_rich_format": "Thiên Nguyên (天元, Heavenly Origin Continent)",
+      "context_notes": "Canonical name of the game's continent; Hán-Việt first in all locales.",
+      "forbidden_aliases": [],
+      "wiki_enabled": true,
+      "wiki_summary_en": "The vast continent of twenty regions where seven Great Sects, mortal cities, and ancient spirit veins contend.",
+      "wiki_summary_vi": "Đại lục rộng lớn gồm hai mươi vùng đất, nơi bảy đại tông môn, các thành trấn phàm trần và cổ linh mạch cùng tranh phong.",
+      "wiki_body_en": "Spanning frozen northern peaks to volcanic southern isles, Thiên Nguyên is charted along the [[thien_nguyen_calendar|Thiên Nguyên Calendar]] and bound in uneasy peace by the [[bac_than_uoc|Bắc Thần Ước]].",
+      "wiki_body_vi": "Trải dài từ đỉnh tuyết phương bắc tới đảo lửa phương nam, đại lục Thiên Nguyên vận hành theo [[thien_nguyen_calendar|Thiên Nguyên lịch]] và giữ thế cân bằng mong manh nhờ [[bac_than_uoc|Bắc Thần Ước]]."
+    },
+    {
+      "id": "bac_than_uoc",
+      "tier": "1a",
+      "en": "Bắc Thần Ước",
+      "en_prose_case": "Bắc Thần Ước",
+      "vi": "Bắc Thần Ước",
+      "zh_cn": "北辰约",
+      "zh_tw": "北辰約",
+      "han_tu": "北辰約",
+      "en_rich_format": "Bắc Thần Ước (北辰約, North Star Compact)",
+      "context_notes": "Canonical inter-sect treaty sealed by Thiên Xu Tông's Bắc Thần Ấn governing borders, tribute scales, and truces across Thiên Nguyên. Standardize on Bắc Thần Ước (not Bắc Thần Minh Ước).",
+      "forbidden_aliases": [
+        "Bắc Thần Minh Ước"
+      ],
+      "wiki_enabled": true,
+      "wiki_summary_en": "The foundational inter-sect compact sealed beneath Thiên Xu Tông's star-seal, binding how territory and truces change hands.",
+      "wiki_summary_vi": "Bản minh ước nền tảng giữa các đại tông môn dưới ấn Bắc Thần của Thiên Xu Tông, định đoạt luật phân tranh lãnh thổ và đình chiến.",
+      "wiki_body_en": "Sworn across [[thien_nguyen|Thiên Nguyên]] by the seven Great [[tong_mon|Sects]], Bắc Thần Ước decrees that mountain seats change hands only by fall, gift, sworn oath, or formal wager.",
+      "wiki_body_vi": "Được bảy đại [[tong_mon|tông môn]] khắp [[thien_nguyen|Thiên Nguyên]] cùng lập thệ, Bắc Thần Ước quy định sơn môn chỉ đổi chủ khi tông diệt, nhượng địa, lập thệ hoặc thắng ước chiến."
     },
     {
       "id": "van_dinh_bang",
@@ -151,11 +189,11 @@
       "en_rich_format": "Vấn Đỉnh Bảng (問鼎榜, Summit-Asking List)",
       "context_notes": "Top-realm power rankings list covering Nascent Soul and Deity Transformation cultivators.",
       "forbidden_aliases": [],
-      "wiki_enabled": false,
-      "wiki_summary_en": "",
-      "wiki_summary_vi": "",
-      "wiki_body_en": "",
-      "wiki_body_vi": ""
+      "wiki_enabled": true,
+      "wiki_summary_en": "The continental power list ranking the foremost Nascent Soul and Deity Transformation cultivators alive.",
+      "wiki_summary_vi": "Bảng xếp hạng thực lực đỉnh cao của đại lục, ghi danh những tu sĩ Nguyên Anh và Hóa Thần hàng đầu đang tại thế.",
+      "wiki_body_en": "Updated as grand elders break through, fall in battle, or retire into seclusion, Vấn Đỉnh Bảng records the shifting balance of power between the seven Great Sects and lone [[nguyen_anh|Nascent Soul]] or [[hoa_than|Deity Transformation]] masters.",
+      "wiki_body_vi": "Được cập nhật mỗi khi đại năng đột phá, ngã xuống hay quy ẩn, Vấn Đỉnh Bảng phản chiếu cục diện giữa bảy đại tông và các bậc [[nguyen_anh|Nguyên Anh]], [[hoa_than|Hóa Thần]] tán tu."
     },
     {
       "id": "thien_thu",
@@ -169,11 +207,11 @@
       "en_rich_format": "Thiên Thư (天書, Codex)",
       "context_notes": "Profile-wide Codex recording seen and known knowledge across lives.",
       "forbidden_aliases": [],
-      "wiki_enabled": false,
-      "wiki_summary_en": "",
-      "wiki_summary_vi": "",
-      "wiki_body_en": "",
-      "wiki_body_vi": ""
+      "wiki_enabled": true,
+      "wiki_summary_en": "Your profile-wide Codex recording every recipe, technique, beast, herb, historical chronicle, and past life discovered.",
+      "wiki_summary_vi": "Bộ Thiên Thư lưu giữ xuyên suốt các kiếp tu mọi đan phương, công pháp, linh thú, linh thảo, sử ký và tiền kiếp từng biết.",
+      "wiki_body_en": "Entries in Thiên Thư progress from Seen to Known as you inspect, craft, or live through them, persisting across incarnations alongside earned achievements.",
+      "wiki_body_vi": "Các mục trong Thiên Thư nâng từ Đã thấy lên Đã biết khi ngươi quan sát, luyện chế hoặc trải nghiệm, được lưu truyền qua nhiều kiếp cùng hệ thống thành tựu."
     },
     {
       "id": "thien_dinh",
@@ -187,11 +225,11 @@
       "en_rich_format": "Thiên Định (Fated Birth)",
       "context_notes": "Rolled birth / default silhouette life mode eligible for achievements.",
       "forbidden_aliases": [],
-      "wiki_enabled": false,
-      "wiki_summary_en": "",
-      "wiki_summary_vi": "",
-      "wiki_body_en": "",
-      "wiki_body_vi": ""
+      "wiki_enabled": true,
+      "wiki_summary_en": "Destiny-rolled birth mode where innate roots, talents, and starting circumstances are cast by heaven.",
+      "wiki_summary_vi": "Chế độ khai sinh theo thiên mệnh, nơi linh căn, thiên phú và xuất thân được định đoạt ngẫu nhiên.",
+      "wiki_body_en": "In Thiên Định mode, cultivators accept the hand fate deals at birth and earn full eligibility for profile achievements inside [[thien_thu|Thiên Thư]].",
+      "wiki_body_vi": "Ở chế độ Thiên Định, tu sĩ đón nhận mệnh cách trời định lúc nhập thế và đủ điều kiện mở khóa toàn bộ thành tựu trong [[thien_thu|Thiên Thư]]."
     },
     {
       "id": "tu_dinh",
@@ -205,11 +243,11 @@
       "en_rich_format": "Tự Định (Self-Made Birth)",
       "context_notes": "Custom birth / visible mode.",
       "forbidden_aliases": [],
-      "wiki_enabled": false,
-      "wiki_summary_en": "",
-      "wiki_summary_vi": "",
-      "wiki_body_en": "",
-      "wiki_body_vi": ""
+      "wiki_enabled": true,
+      "wiki_summary_en": "Custom birth mode allowing you to choose spiritual roots, talents, and origin freely before entering the world.",
+      "wiki_summary_vi": "Chế độ tự chọn mệnh cách cho phép tùy chỉnh linh căn, thiên phú và xuất thân trước khi bước vào đại lục.",
+      "wiki_body_en": "Tự Định mode is designed for experimenting with bespoke builds, rare variant [[linh_can|spiritual roots]], and specific [[tong_mon|sect]] starts.",
+      "wiki_body_vi": "Chế độ Tự Định dành cho việc thử nghiệm hướng tu tự chọn, các [[linh_can|linh căn]] biến dị hiếm gặp và xuất thân [[tong_mon|tông môn]] cụ thể."
     },
     {
       "id": "tien_boi",
@@ -223,11 +261,11 @@
       "en_rich_format": "Tiền bối (前輩, Senior)",
       "context_notes": "Honorific used by a junior addressing a higher-realm or senior cultivator.",
       "forbidden_aliases": [],
-      "wiki_enabled": false,
-      "wiki_summary_en": "",
-      "wiki_summary_vi": "",
-      "wiki_body_en": "",
-      "wiki_body_vi": ""
+      "wiki_enabled": true,
+      "wiki_summary_en": "Respectful honorific used by a junior cultivator when addressing a higher-realm elder or seasoned master.",
+      "wiki_summary_vi": "Xưng hô kính trọng của bậc hậu bối khi thưa chuyện với tu sĩ cảnh giới cao hơn hoặc trưởng bối lâu năm.",
+      "wiki_body_en": "In cultivation etiquette (bối phận), addressing a [[ket_dan|Core Formation]] or [[nguyen_anh|Nascent Soul]] elder as Tiền bối signals deference to both realm seniority and lineage standing.",
+      "wiki_body_vi": "Trong lễ nghi bối phận giới tu tiên, gọi bậc [[ket_dan|Kết Đan]] hay [[nguyen_anh|Nguyên Anh]] là tiền bối thể hiện sự tôn kính cảnh giới và tư lịch."
     },
     {
       "id": "van_boi",
@@ -241,11 +279,11 @@
       "en_rich_format": "Vãn bối (晚輩, Junior Self)",
       "context_notes": "Humble self-reference in Vietnamese/Chinese relational dialogue toward a senior.",
       "forbidden_aliases": [],
-      "wiki_enabled": false,
-      "wiki_summary_en": "",
-      "wiki_summary_vi": "",
-      "wiki_body_en": "",
-      "wiki_body_vi": ""
+      "wiki_enabled": true,
+      "wiki_summary_en": "Humble self-reference spoken by a younger or lower-realm cultivator when addressing a senior.",
+      "wiki_summary_vi": "Cách tự xưng khiêm nhường của tu sĩ trẻ tuổi hoặc cảnh giới thấp hơn trước mặt tiền bối.",
+      "wiki_body_en": "Paired naturally with [[tien_boi|Tiền bối]], using Vãn bối preserves courtesy across steep realm gaps and avoids giving unnecessary offense to touchy elders.",
+      "wiki_body_vi": "Thường đi cặp với [[tien_boi|tiền bối]], tự xưng vãn bối giữ trọn lễ độ trước khoảng cách cảnh giới và tránh đắc tội trưởng bối khó tính."
     },
     {
       "id": "dao_huu",
@@ -259,11 +297,11 @@
       "en_rich_format": "Đạo hữu (道友, Fellow Cultivator)",
       "context_notes": "Polite peer address between cultivators of comparable standing.",
       "forbidden_aliases": [],
-      "wiki_enabled": false,
-      "wiki_summary_en": "",
-      "wiki_summary_vi": "",
-      "wiki_body_en": "",
-      "wiki_body_vi": ""
+      "wiki_enabled": true,
+      "wiki_summary_en": "Polite peer-to-peer address shared between cultivators of comparable realm and standing.",
+      "wiki_summary_vi": "Cách xưng hô lịch sự ngang hàng giữa những tu sĩ đồng cảnh giới hoặc ngang vai vế.",
+      "wiki_body_en": "Calling another cultivator Đạo hữu acknowledges them as a fellow walker on the immortal road without claiming sect seniority or personal intimacy.",
+      "wiki_body_vi": "Gọi nhau một tiếng đạo hữu thừa nhận đối phương là người đồng hành trên đường tu đạo mà không phân cao thấp tông môn hay thân sơ."
     },
     {
       "id": "tai_ha",
@@ -277,11 +315,11 @@
       "en_rich_format": "Tại hạ (在下, Humble Self)",
       "context_notes": "Polite peer self-reference in Vietnamese/Chinese dialogue.",
       "forbidden_aliases": [],
-      "wiki_enabled": false,
-      "wiki_summary_en": "",
-      "wiki_summary_vi": "",
-      "wiki_body_en": "",
-      "wiki_body_vi": ""
+      "wiki_enabled": true,
+      "wiki_summary_en": "Measured, courteous self-reference used among peers and strangers of equal rank.",
+      "wiki_summary_vi": "Cách tự xưng nhã nhặn, đúng mực khi giao tiếp với người ngang hàng hoặc mới sơ giao.",
+      "wiki_body_en": "Cultivators pair Tại hạ with [[dao_huu|Đạo hữu]] during trade negotiations, market meetings, and formal duels to keep exchanges dignified.",
+      "wiki_body_vi": "Tu sĩ thường dùng tại hạ đi cùng [[dao_huu|đạo hữu]] khi thương lượng giao dịch, gặp gỡ tại phường thị hoặc trước khi tỷ thí."
     },
     {
       "id": "tieu_huu",
@@ -295,11 +333,11 @@
       "en_rich_format": "Tiểu hữu (小友, Young Friend)",
       "context_notes": "Warm address from a senior cultivator to a junior.",
       "forbidden_aliases": [],
-      "wiki_enabled": false,
-      "wiki_summary_en": "",
-      "wiki_summary_vi": "",
-      "wiki_body_en": "",
-      "wiki_body_vi": ""
+      "wiki_enabled": true,
+      "wiki_summary_en": "Warm, approving address spoken by a senior elder toward a promising junior cultivator.",
+      "wiki_summary_vi": "Cách gọi thân thiện, có phần ưu ái của bậc trưởng bối dành cho hậu bối có triển vọng.",
+      "wiki_body_en": "Hearing a high-realm [[tien_boi|Tiền bối]] address you as Tiểu hữu signals goodwill or mentorship interest rather than cold condescension.",
+      "wiki_body_vi": "Được một vị [[tien_boi|tiền bối]] cảnh giới cao gọi là tiểu hữu cho thấy thiện ý hoặc ý muốn chỉ điểm thay vì thái độ xa cách."
     },
     {
       "id": "su_huynh",
@@ -313,11 +351,11 @@
       "en_rich_format": "Sư huynh (師兄, Senior Sect Brother)",
       "context_notes": "Same-sect senior male fellow disciple.",
       "forbidden_aliases": [],
-      "wiki_enabled": false,
-      "wiki_summary_en": "",
-      "wiki_summary_vi": "",
-      "wiki_body_en": "",
-      "wiki_body_vi": ""
+      "wiki_enabled": true,
+      "wiki_summary_en": "Senior male fellow disciple who entered the same sect or master's lineage earlier than you.",
+      "wiki_summary_vi": "Đệ tử nam đồng môn nhập môn trước hoặc có tư lịch cao hơn trong cùng tông môn, sư môn.",
+      "wiki_body_en": "Inside a [[tong_mon|sect]], a Sư huynh often guides outer-court newcomers, mediates minor disputes, and expects respect in lineage order.",
+      "wiki_body_vi": "Trong [[tong_mon|tông môn]], sư huynh thường dìu dắt đệ tử mới nhập môn, phân xử việc nhỏ và giữ trật tự trưởng ấu trong sư môn."
     },
     {
       "id": "su_ty",
@@ -331,11 +369,11 @@
       "en_rich_format": "Sư tỷ (師姊, Senior Sect Sister)",
       "context_notes": "Same-sect senior female fellow disciple.",
       "forbidden_aliases": [],
-      "wiki_enabled": false,
-      "wiki_summary_en": "",
-      "wiki_summary_vi": "",
-      "wiki_body_en": "",
-      "wiki_body_vi": ""
+      "wiki_enabled": true,
+      "wiki_summary_en": "Senior female fellow disciple who entered the same sect or master's lineage earlier than you.",
+      "wiki_summary_vi": "Đệ tử nữ đồng môn nhập môn trước hoặc có tư lịch cao hơn trong cùng tông môn, sư môn.",
+      "wiki_body_en": "Senior female disciples (Sư tỷ) uphold [[tong_mon|sect]] discipline alongside [[su_huynh|Sư huynh]] and pass practical craft or combat tips down to juniors.",
+      "wiki_body_vi": "Sư tỷ cùng [[su_huynh|sư huynh]] giữ gìn quy củ [[tong_mon|tông môn]] và truyền lại kinh nghiệm luyện công, chiến đấu cho lớp sau."
     },
     {
       "id": "su_de",
@@ -349,11 +387,11 @@
       "en_rich_format": "Sư đệ (師弟, Junior Sect Brother)",
       "context_notes": "Same-sect junior male fellow disciple.",
       "forbidden_aliases": [],
-      "wiki_enabled": false,
-      "wiki_summary_en": "",
-      "wiki_summary_vi": "",
-      "wiki_body_en": "",
-      "wiki_body_vi": ""
+      "wiki_enabled": true,
+      "wiki_summary_en": "Junior male fellow disciple who entered the same sect or master's lineage after you.",
+      "wiki_summary_vi": "Đệ tử nam đồng môn nhập môn sau trong cùng tông môn hoặc dưới cùng một vị sư phụ.",
+      "wiki_body_en": "As your standing rises inside a [[tong_mon|sect]], mentoring a capable Sư đệ builds trusted allies for future missions and sect politics.",
+      "wiki_body_vi": "Khi địa vị trong [[tong_mon|tông môn]] nâng cao, nâng đỡ một vị sư đệ đáng tin cậy sẽ tạo hậu thuẫn vững chắc cho nhiệm vụ và thế cục sau này."
     },
     {
       "id": "su_muoi",
@@ -367,11 +405,11 @@
       "en_rich_format": "Sư muội (師妹, Junior Sect Sister)",
       "context_notes": "Same-sect junior female fellow disciple.",
       "forbidden_aliases": [],
-      "wiki_enabled": false,
-      "wiki_summary_en": "",
-      "wiki_summary_vi": "",
-      "wiki_body_en": "",
-      "wiki_body_vi": ""
+      "wiki_enabled": true,
+      "wiki_summary_en": "Junior female fellow disciple who entered the same sect or master's lineage after you.",
+      "wiki_summary_vi": "Đệ tử nữ đồng môn nhập môn sau trong cùng tông môn hoặc dưới cùng một vị sư phụ.",
+      "wiki_body_en": "Protecting and advising a Sư muội within your [[tong_mon|sect]] deepens lineage bonds and strengthens your standing among fellow disciples.",
+      "wiki_body_vi": "Che chở và chỉ dẫn cho sư muội trong [[tong_mon|tông môn]] giúp thắt chặt tình đồng môn và nâng cao uy tín cá nhân."
     },
     {
       "id": "su_phu",
@@ -385,11 +423,11 @@
       "en_rich_format": "Sư phụ (師父, Master)",
       "context_notes": "Address used by a disciple toward their master.",
       "forbidden_aliases": [],
-      "wiki_enabled": false,
-      "wiki_summary_en": "",
-      "wiki_summary_vi": "",
-      "wiki_body_en": "",
-      "wiki_body_vi": ""
+      "wiki_enabled": true,
+      "wiki_summary_en": "Revered address used by a disciple toward their formal cultivation master.",
+      "wiki_summary_vi": "Danh xưng tôn kính của đệ tử dành cho vị thầy đã chính thức thu nhận truyền đạo.",
+      "wiki_body_en": "A master-disciple bond (sư đồ) carries weighty obligations across Thiên Nguyên: a Sư phụ imparts [[cong_phap|cultivation techniques]] and shelters juniors, while disciples honor lineage loyalty.",
+      "wiki_body_vi": "Đạo nghĩa sư đồ rất trọng tại Thiên Nguyên: sư phụ truyền thụ [[cong_phap|công pháp]] và che chở hậu bối, còn đệ tử trọn đời giữ lễ tôn sư."
     },
     {
       "id": "do_nhi",
@@ -403,11 +441,11 @@
       "en_rich_format": "Đồ nhi (徒兒, Disciple)",
       "context_notes": "Address used by a master toward their disciple.",
       "forbidden_aliases": [],
-      "wiki_enabled": false,
-      "wiki_summary_en": "",
-      "wiki_summary_vi": "",
-      "wiki_body_en": "",
-      "wiki_body_vi": ""
+      "wiki_enabled": true,
+      "wiki_summary_en": "Affectionate yet authoritative address spoken by a master to their formal disciple.",
+      "wiki_summary_vi": "Cách gọi vừa gần gũi vừa mang uy nghiêm của sư phụ dành cho đệ tử chính thức của mình.",
+      "wiki_body_en": "Elders call trusted disciples Đồ nhi when assigning dangerous errands, passing down heirlooms, or preparing a successor for their seat.",
+      "wiki_body_vi": "Trưởng bối gọi đệ tử thân tín là đồ nhi khi giao phó trọng trách, truyền lại pháp bảo hoặc bồi dưỡng người kế thừa."
     },
     {
       "id": "dao_lu",
@@ -421,11 +459,11 @@
       "en_rich_format": "Đạo lữ (道侶, Dao Companion)",
       "context_notes": "Bonded cultivation partner address.",
       "forbidden_aliases": [],
-      "wiki_enabled": false,
-      "wiki_summary_en": "",
-      "wiki_summary_vi": "",
-      "wiki_body_en": "",
-      "wiki_body_vi": ""
+      "wiki_enabled": true,
+      "wiki_summary_en": "Sworn Dao Companion—a bonded cultivation partner sharing heart, hearth, and the long road to immortality.",
+      "wiki_summary_vi": "Đạo lữ—người bạn đời kết duyên đồng tu, cùng sẻ chia đạo tâm và chặng đường trường sinh dài đằng đẵng.",
+      "wiki_body_en": "Becoming Đạo lữ binds two cultivators in mutual loyalty, unlocks sanctioned dual cultivation, links inheritance, and causes clan and spousal attitude ripples when either partner is wronged.",
+      "wiki_body_vi": "Kết thành đạo lữ gắn kết hai tu sĩ bằng lời thề thủy chung, mở ra song tu chính danh, liên kết thừa kế và khiến hai bên đồng cam cộng khổ trước mọi ân oán."
     },
     {
       "id": "dong_mon",
@@ -439,11 +477,11 @@
       "en_rich_format": "Đồng môn (同門, Fellow Sect Member)",
       "context_notes": "Same-sect peer vocative.",
       "forbidden_aliases": [],
-      "wiki_enabled": false,
-      "wiki_summary_en": "",
-      "wiki_summary_vi": "",
-      "wiki_body_en": "",
-      "wiki_body_vi": ""
+      "wiki_enabled": true,
+      "wiki_summary_en": "Fellow sect member sharing the same mountain gate, lineage banners, and mutual obligations.",
+      "wiki_summary_vi": "Người cùng một tông môn, chung sơn môn, truyền thừa và nghĩa vụ bảo vệ môn phái.",
+      "wiki_body_en": "Even outside strict master-disciple lines, [[tong_mon|sect]] members address one another as Đồng môn when rallying against outsiders or trading within sect halls.",
+      "wiki_body_vi": "Ngay cả khi không chung sư phụ, người trong cùng [[tong_mon|tông môn]] vẫn gọi nhau là đồng môn khi kề vai đối ngoại hay giao dịch trong nội viện."
     },
     {
       "id": "canh_gioi",
@@ -495,11 +533,11 @@
       "en_rich_format": "Foundation Establishment (Trúc Cơ)",
       "context_notes": "Realm 1 (levels 11-40).",
       "forbidden_aliases": [],
-      "wiki_enabled": false,
-      "wiki_summary_en": "",
-      "wiki_summary_vi": "",
-      "wiki_body_en": "",
-      "wiki_body_vi": ""
+      "wiki_enabled": true,
+      "wiki_summary_en": "The second major realm (levels 11–40), where spiritual qi condenses from mist into liquid foundation.",
+      "wiki_summary_vi": "Đại cảnh giới thứ hai (cấp 11–40), nơi linh khí ngưng tụ từ sương thành dịch lỏng đặt nền móng đạo cơ.",
+      "wiki_body_en": "Reaching Foundation Establishment (Trúc Cơ) extends [[tho_nguyen|lifespan]] sharply, unlocks your first glimpse of [[the_way|The Way]], and raises you into the true backbone of any [[tong_mon|sect]].",
+      "wiki_body_vi": "Đạt tới Trúc Cơ giúp tăng vọt [[tho_nguyen|thọ nguyên]], mở cơ hội đầu tiên lĩnh ngộ [[the_way|Đạo]] và đưa tu sĩ thành lực lượng nòng cốt của mọi [[tong_mon|tông môn]]."
     },
     {
       "id": "ket_dan",
@@ -515,11 +553,11 @@
       "forbidden_aliases": [
         "Kim Đan"
       ],
-      "wiki_enabled": false,
-      "wiki_summary_en": "",
-      "wiki_summary_vi": "",
-      "wiki_body_en": "",
-      "wiki_body_vi": ""
+      "wiki_enabled": true,
+      "wiki_summary_en": "The third major realm (levels 41–80), forging liquid qi into a radiant Core within the cultivator.",
+      "wiki_summary_vi": "Đại cảnh giới thứ ba (cấp 41–80), ngưng luyện chân nguyên lỏng thành nội đan sáng rực trong cơ thể.",
+      "wiki_body_en": "Core Formation (Kết Đan) marks true elder stature across Thiên Nguyên, unlocking natal [[phap_bao|magic treasures]], centuries of [[tho_nguyen|lifespan]], and high sect authority.",
+      "wiki_body_vi": "Kết Đan đánh dấu địa vị trưởng lão thực thụ trên đại lục Thiên Nguyên, mở khóa bản mệnh [[phap_bao|pháp bảo]], hàng trăm năm [[tho_nguyen|thọ nguyên]] và quyền hành lớn trong tông môn."
     },
     {
       "id": "nguyen_anh",
@@ -533,11 +571,11 @@
       "en_rich_format": "Nascent Soul (Nguyên Anh)",
       "context_notes": "Realm 3 (levels 81-100).",
       "forbidden_aliases": [],
-      "wiki_enabled": false,
-      "wiki_summary_en": "",
-      "wiki_summary_vi": "",
-      "wiki_body_en": "",
-      "wiki_body_vi": ""
+      "wiki_enabled": true,
+      "wiki_summary_en": "The fourth major realm (levels 81–100), shattering the Core to birth an immortal Nascent Soul.",
+      "wiki_summary_vi": "Đại cảnh giới thứ tư (cấp 81–100), phá đan thành anh, dựng nên Nguyên Anh bất hủ.",
+      "wiki_body_en": "Only a few dozen Nascent Soul (Nguyên Anh) grand elders walk the entire continent; their names headline [[van_dinh_bang|Vấn Đỉnh Bảng]] and decide wars between Great Sects.",
+      "wiki_body_vi": "Cả đại lục chỉ có vài chục bậc lão tổ Nguyên Anh tại thế; danh tính của họ đứng đầu [[van_dinh_bang|Vấn Đỉnh Bảng]] và định đoạt thắng bại giữa các đại tông."
     },
     {
       "id": "hoa_than",
@@ -551,11 +589,11 @@
       "en_rich_format": "Deity Transformation (Hóa Thần)",
       "context_notes": "Realm 4 (levels 101-110), top realm at launch.",
       "forbidden_aliases": [],
-      "wiki_enabled": false,
-      "wiki_summary_en": "",
-      "wiki_summary_vi": "",
-      "wiki_body_en": "",
-      "wiki_body_vi": ""
+      "wiki_enabled": true,
+      "wiki_summary_en": "The pinnacle fifth realm (levels 101–110), harmonizing soul and heaven-earth qi across a millennium of life.",
+      "wiki_summary_vi": "Cảnh giới đỉnh phong thứ năm (cấp 101–110), thần hồn giao cảm thiên địa với thọ nguyên vượt thiên niên.",
+      "wiki_body_en": "Deity Transformation (Hóa Thần) requires surviving a lethal [[thien_kiep|Heavenly Tribulation]]. Barely a handful of such sovereign beings exist in any era of Thiên Nguyên.",
+      "wiki_body_vi": "Hóa Thần đòi hỏi vượt qua [[thien_kiep|Thiên kiếp]] sinh tử. Cả kỷ nguyên Thiên Nguyên cũng chỉ đếm trên đầu ngón tay những đại năng đứng ở tầng đỉnh này."
     },
     {
       "id": "tu_vi",
@@ -623,11 +661,11 @@
       "en_rich_format": "Heavenly Tribulation (Thiên Kiếp)",
       "context_notes": "High-realm breakthrough ordeal.",
       "forbidden_aliases": [],
-      "wiki_enabled": false,
-      "wiki_summary_en": "",
-      "wiki_summary_vi": "",
-      "wiki_body_en": "",
-      "wiki_body_vi": ""
+      "wiki_enabled": true,
+      "wiki_summary_en": "A catastrophic lightning-and-heart ordeal sent by heaven when cultivators push into apex realms.",
+      "wiki_summary_vi": "Kiếp nạn lôi đình và tâm ma do thiên địa giáng xuống khi tu sĩ chạm ngưỡng cảnh giới đỉnh cao.",
+      "wiki_body_en": "Surviving a Heavenly Tribulation (Thiên kiếp) demands deep preparation—defensive wards, [[tran_phap|formations]], cleansing pills, and an unbroken Dao Heart (Đạo tâm).",
+      "wiki_body_vi": "Vượt qua Thiên kiếp đòi hỏi chuẩn bị chu toàn từ hộ thuẫn, [[tran_phap|trận pháp]], đan dược tẩy trừ cho tới một Đạo tâm bất khuất."
     },
     {
       "id": "be_quan",
@@ -641,11 +679,11 @@
       "en_rich_format": "Closed-Door Cultivation (Bế Quan)",
       "context_notes": "Multi-season secluded cultivation.",
       "forbidden_aliases": [],
-      "wiki_enabled": false,
-      "wiki_summary_en": "",
-      "wiki_summary_vi": "",
-      "wiki_body_en": "",
-      "wiki_body_vi": ""
+      "wiki_enabled": true,
+      "wiki_summary_en": "Secluded multi-season meditation devoted to uninterrupted cultivation, comprehension, or bottleneck breakthroughs.",
+      "wiki_summary_vi": "Trạng thái đóng cửa tĩnh tu nhiều mùa liền để chuyên tâm tích lũy tu vi, lĩnh ngộ hoặc xung kích bình cảnh.",
+      "wiki_body_en": "Inside a quiet [[dong_phu|cave abode]], Closed-Door Cultivation (Bế quan) accelerates [[tu_vi|cultivation progress]] while automatically pausing if urgent events or [[binh_canh|bottlenecks]] arise.",
+      "wiki_body_vi": "Trong [[dong_phu|động phủ]] thanh tĩnh, Bế quan giúp đẩy nhanh tốc độ [[tu_vi|tu vi]] và tự động dừng lại khi có biến cố khẩn cấp hay chạm [[binh_canh|bình cảnh]]."
     },
     {
       "id": "tho_nguyen",
@@ -771,11 +809,11 @@
       "en_rich_format": "Magic Treasure (Pháp Bảo)",
       "context_notes": "Equippable artifact controlled via divine sense.",
       "forbidden_aliases": [],
-      "wiki_enabled": false,
-      "wiki_summary_en": "",
-      "wiki_summary_vi": "",
-      "wiki_body_en": "",
-      "wiki_body_vi": ""
+      "wiki_enabled": true,
+      "wiki_summary_en": "Refined magic treasures—weapons, robes, rings, pendants, and seals—wielded through Divine Sense in battle.",
+      "wiki_summary_vi": "Các món pháp bảo được luyện chế—binh khí, pháp y, nhẫn, ngọc bội, pháp ấn—điều khiển bằng thần thức khi giao chiến.",
+      "wiki_body_en": "Magic Treasures (Pháp bảo) supply combat arts, wards, modifiers, and unique effects. Higher realms allow nurturing a lifelong natal treasure bound to your own [[linh_luc|spiritual power]].",
+      "wiki_body_vi": "Pháp bảo cung cấp chiêu thức, hộ thuẫn, thuộc tính và hiệu ứng đặc biệt. Lên cảnh giới cao có thể ôn dưỡng bản mệnh pháp bảo gắn liền với [[linh_luc|linh lực]] của bản thân."
     },
     {
       "id": "cong_phap",
@@ -789,11 +827,11 @@
       "en_rich_format": "Cultivation Technique (Công Pháp)",
       "context_notes": "Main methods, secret arts, and body techniques.",
       "forbidden_aliases": [],
-      "wiki_enabled": false,
-      "wiki_summary_en": "",
-      "wiki_summary_vi": "",
-      "wiki_body_en": "",
-      "wiki_body_vi": ""
+      "wiki_enabled": true,
+      "wiki_summary_en": "Structured cultivation scriptures governing qi circulation speed, passive bonuses, and combat techniques.",
+      "wiki_summary_vi": "Bộ kinh quyết tu luyện quyết định tốc độ hấp thu linh khí, chỉ số bổ trợ và bí thuật chiến đấu.",
+      "wiki_body_en": "Cultivators slot one main method alongside auxiliary secret arts and body manuals. Matching a manual's elements to your [[linh_can|spiritual root]] maximizes cultivation speed and power.",
+      "wiki_body_vi": "Tu sĩ trang bị một công pháp chính cùng các bí thuật phụ trợ và thể thuật. Hệ của công pháp khớp với [[linh_can|linh căn]] sẽ phát huy tốc độ tu luyện và uy lực tối đa."
     },
     {
       "id": "dao_van",
@@ -809,11 +847,11 @@
       "forbidden_aliases": [
         "huyet"
       ],
-      "wiki_enabled": false,
-      "wiki_summary_en": "",
-      "wiki_summary_vi": "",
-      "wiki_body_en": "",
-      "wiki_body_vi": ""
+      "wiki_enabled": true,
+      "wiki_summary_en": "An individual node inscribed across the Đạo Đồ skill tree granting stats, passives, or rule-bending effects.",
+      "wiki_summary_vi": "Từng điểm nút khắc trên bản đồ Đạo Đồ mang lại chỉ số, nội tại hoặc hiệu ứng đặc thù.",
+      "wiki_body_en": "Every Dao Mark (Đạo văn) must connect back along an unbroken path to your [[dao_nguyen|Dao Source]] on the [[dao_do|Đạo Đồ]].",
+      "wiki_body_vi": "Mỗi Đạo văn được mở đều phải nối liền mạch về [[dao_nguyen|Đạo Nguyên]] tại trung tâm [[dao_do|Đạo Đồ]]."
     },
     {
       "id": "dao_nguyen",
@@ -851,11 +889,11 @@
         "secret realm",
         "Secret Realm"
       ],
-      "wiki_enabled": false,
-      "wiki_summary_en": "",
-      "wiki_summary_vi": "",
-      "wiki_body_en": "",
-      "wiki_body_vi": ""
+      "wiki_enabled": true,
+      "wiki_summary_en": "A hidden, perilous pocket domain sealed away from ordinary roads, guarding ancient herbs, beasts, and lost relics.",
+      "wiki_summary_vi": "Vùng bí địa ẩn khuất tách biệt với đường lớn, cất giữ cổ dược, yêu thú và di bảo thất lạc.",
+      "wiki_body_en": "Secret Domains (Bí cảnh) open on irregular cycles or through rare clues. Exploring them offers high-risk [[co_duyen|Fortuitous Encounters]] alongside deadly guardians.",
+      "wiki_body_vi": "Bí cảnh chỉ mở theo chu kỳ nhất định hoặc nhờ cơ duyên manh mối. Thám hiểm nơi đây vừa ẩn chứa [[co_duyen|cơ duyên]] hiếm có vừa đầy rẫy hiểm nguy."
     },
     {
       "id": "tong_mon",
@@ -869,11 +907,11 @@
       "en_rich_format": "Sect (Tông Môn)",
       "context_notes": "Cultivation sect organization.",
       "forbidden_aliases": [],
-      "wiki_enabled": false,
-      "wiki_summary_en": "",
-      "wiki_summary_vi": "",
-      "wiki_body_en": "",
-      "wiki_body_vi": ""
+      "wiki_enabled": true,
+      "wiki_summary_en": "An organized cultivation sect holding territory, spirit veins, scripture halls, and formal disciple ranks.",
+      "wiki_summary_vi": "Tổ chức tu tiên nắm giữ lãnh địa, linh mạch, tàng kinh các và hệ thống phẩm cấp đệ tử quy củ.",
+      "wiki_body_en": "Fifty sects rule the continent of Thiên Nguyên—seven Great Sects and forty-three vassal Minor Sects—each enforcing its own doctrine, teaching library, and marriage custom.",
+      "wiki_body_vi": "Năm mươi tông môn cai quản đại lục Thiên Nguyên—gồm bảy đại tông và bốn mươi ba tiểu tông phụ thuộc—mỗi phái giữ riêng tông quy, tàng thư và phong tục hôn phối."
     },
     {
       "id": "kim",
@@ -889,11 +927,11 @@
       "forbidden_aliases": [
         "Metal [Kim]"
       ],
-      "wiki_enabled": false,
-      "wiki_summary_en": "",
-      "wiki_summary_vi": "",
-      "wiki_body_en": "",
-      "wiki_body_vi": ""
+      "wiki_enabled": true,
+      "wiki_summary_en": "One of the Five Base Elements, embodying sharp edge, forged steel, discipline, and penetrating force.",
+      "wiki_summary_vi": "Một trong Ngũ Hành cơ bản, tượng trưng cho phong mang sắc bén, kim thiết rèn đúc và sức xuyên phá.",
+      "wiki_body_en": "In the Five-Element cycle, Earth generates Metal, Metal generates [[thuy|Water]], Metal overcomes [[moc|Wood]], and [[hoa|Fire]] overcomes Metal.",
+      "wiki_body_vi": "Trong vòng Ngũ Hành, [[tho|Thổ]] sinh Kim, Kim sinh [[thuy|Thủy]], Kim khắc [[moc|Mộc]] và [[hoa|Hỏa]] khắc Kim."
     },
     {
       "id": "moc",
@@ -909,11 +947,11 @@
       "forbidden_aliases": [
         "Wood [Mộc]"
       ],
-      "wiki_enabled": false,
-      "wiki_summary_en": "",
-      "wiki_summary_vi": "",
-      "wiki_body_en": "",
-      "wiki_body_vi": ""
+      "wiki_enabled": true,
+      "wiki_summary_en": "One of the Five Base Elements, embodying living growth, healing vitality, herbs, and persistent regeneration.",
+      "wiki_summary_vi": "Một trong Ngũ Hành cơ bản, tượng trưng cho sinh cơ tăng trưởng, hồi phục khí huyết và dược tính thảo mộc.",
+      "wiki_body_en": "In the Five-Element cycle, [[thuy|Water]] generates Wood, Wood generates [[hoa|Fire]], Wood overcomes [[tho|Earth]], and [[kim|Metal]] overcomes Wood.",
+      "wiki_body_vi": "Trong vòng Ngũ Hành, [[thuy|Thủy]] sinh Mộc, Mộc sinh [[hoa|Hỏa]], Mộc khắc [[tho|Thổ]] và [[kim|Kim]] khắc Mộc."
     },
     {
       "id": "thuy",
@@ -929,11 +967,11 @@
       "forbidden_aliases": [
         "Water [Thủy]"
       ],
-      "wiki_enabled": false,
-      "wiki_summary_en": "",
-      "wiki_summary_vi": "",
-      "wiki_body_en": "",
-      "wiki_body_vi": ""
+      "wiki_enabled": true,
+      "wiki_summary_en": "One of the Five Base Elements, embodying calm flow, reflection, mist, wards, and enduring qi circulation.",
+      "wiki_summary_vi": "Một trong Ngũ Hành cơ bản, tượng trưng cho dòng chảy tĩnh lặng, phản chiếu, sương mù và tuần hoàn bền bỉ.",
+      "wiki_body_en": "In the Five-Element cycle, [[kim|Metal]] generates Water, Water generates [[moc|Wood]], Water overcomes [[hoa|Fire]], and [[tho|Earth]] overcomes Water.",
+      "wiki_body_vi": "Trong vòng Ngũ Hành, [[kim|Kim]] sinh Thủy, Thủy sinh [[moc|Mộc]], Thủy khắc [[hoa|Hỏa]] và [[tho|Thổ]] khắc Thủy."
     },
     {
       "id": "hoa",
@@ -949,11 +987,11 @@
       "forbidden_aliases": [
         "Fire [Hỏa]"
       ],
-      "wiki_enabled": false,
-      "wiki_summary_en": "",
-      "wiki_summary_vi": "",
-      "wiki_body_en": "",
-      "wiki_body_vi": ""
+      "wiki_enabled": true,
+      "wiki_summary_en": "One of the Five Base Elements, embodying blazing offense, pill-furnace heat, forging crucibles, and fierce bursts.",
+      "wiki_summary_vi": "Một trong Ngũ Hành cơ bản, tượng trưng cho hỏa lực mãnh liệt, lửa đan lô, lò rèn và bùng nổ sát thương.",
+      "wiki_body_en": "In the Five-Element cycle, [[moc|Wood]] generates Fire, Fire generates [[tho|Earth]], Fire overcomes [[kim|Metal]], and [[thuy|Water]] overcomes Fire.",
+      "wiki_body_vi": "Trong vòng Ngũ Hành, [[moc|Mộc]] sinh Hỏa, Hỏa sinh [[tho|Thổ]], Hỏa khắc [[kim|Kim]] và [[thuy|Thủy]] khắc Hỏa."
     },
     {
       "id": "tho",
@@ -969,11 +1007,11 @@
       "forbidden_aliases": [
         "Earth [Thổ]"
       ],
-      "wiki_enabled": false,
-      "wiki_summary_en": "",
-      "wiki_summary_vi": "",
-      "wiki_body_en": "",
-      "wiki_body_vi": ""
+      "wiki_enabled": true,
+      "wiki_summary_en": "One of the Five Base Elements, embodying mountain stillness, heavy wards, earth veins, and immovable defense.",
+      "wiki_summary_vi": "Một trong Ngũ Hành cơ bản, tượng trưng cho sự trầm ổn như núi, hộ thuẫn kiên cố và địa mạch vững bền.",
+      "wiki_body_en": "In the Five-Element cycle, [[hoa|Fire]] generates Earth, Earth generates [[kim|Metal]], Earth overcomes [[thuy|Water]], and [[moc|Wood]] overcomes Earth.",
+      "wiki_body_vi": "Trong vòng Ngũ Hành, [[hoa|Hỏa]] sinh Thổ, Thổ sinh [[kim|Kim]], Thổ khắc [[thuy|Thủy]] và [[moc|Mộc]] khắc Thổ."
     },
     {
       "id": "bang",
@@ -987,11 +1025,11 @@
       "en_rich_format": "Ice (Băng)",
       "context_notes": "Active variant spiritual root.",
       "forbidden_aliases": [],
-      "wiki_enabled": false,
-      "wiki_summary_en": "",
-      "wiki_summary_vi": "",
-      "wiki_body_en": "",
-      "wiki_body_vi": ""
+      "wiki_enabled": true,
+      "wiki_summary_en": "A variant spiritual root condensed from Water and Metal, excelling in frost locks, cold wards, and control.",
+      "wiki_summary_vi": "Linh căn biến dị kết tinh từ Thủy và Kim, chuyên về đóng băng khống chế, hàn thuẫn và áp chế tốc độ.",
+      "wiki_body_en": "Ice (Băng) cultivators chill enemy meridians and slow opposing tempo, championed most famously by Băng Tâm Các atop Ngọc Hồ Sơn.",
+      "wiki_body_vi": "Tu sĩ hệ Băng làm đông lạnh kinh mạch và kìm hãm nhịp đánh đối thủ, nổi danh nhất là Băng Tâm Các trên đỉnh Ngọc Hồ Sơn."
     },
     {
       "id": "loi",
@@ -1005,11 +1043,11 @@
       "en_rich_format": "Thunder (Lôi)",
       "context_notes": "Active variant spiritual root.",
       "forbidden_aliases": [],
-      "wiki_enabled": false,
-      "wiki_summary_en": "",
-      "wiki_summary_vi": "",
-      "wiki_body_en": "",
-      "wiki_body_vi": ""
+      "wiki_enabled": true,
+      "wiki_summary_en": "A fierce variant spiritual root born from Metal and Fire, famed for rapid shock strikes and tribulation affinity.",
+      "wiki_summary_vi": "Linh căn biến dị bạo liệt sinh từ Kim và Hỏa, nổi tiếng với đòn sét chớp nhoáng và sức phá tà.",
+      "wiki_body_en": "Thunder (Lôi) arts strike swiftly and shatter stubborn shields, carrying the raw awe of [[thien_kiep|Heavenly Tribulation]].",
+      "wiki_body_vi": "Lôi pháp ra đòn mau lẹ, phá tan hộ thuẫn kiên cố và mang theo uy thế uy nghiêm của [[thien_kiep|Thiên kiếp]]."
     },
     {
       "id": "phong",
@@ -1023,11 +1061,11 @@
       "en_rich_format": "Wind (Phong)",
       "context_notes": "Active variant spiritual root.",
       "forbidden_aliases": [],
-      "wiki_enabled": false,
-      "wiki_summary_en": "",
-      "wiki_summary_vi": "",
-      "wiki_body_en": "",
-      "wiki_body_vi": ""
+      "wiki_enabled": true,
+      "wiki_summary_en": "A swift variant spiritual root born from Wood and Water, mastering speed, evasion, and long-range blades.",
+      "wiki_summary_vi": "Linh căn biến dị linh hoạt sinh từ Mộc và Thủy, tinh thông tốc độ, né tránh và phong nhận tầm xa.",
+      "wiki_body_en": "Wind (Phong) cultivators outpace heavier rivals across both battlefields and continental travel routes.",
+      "wiki_body_vi": "Tu sĩ hệ Phong vượt trội về tốc độ thân pháp lẫn di chuyển đường dài trên khắp đại lục."
     },
     {
       "id": "huyet",
@@ -1043,11 +1081,11 @@
       "forbidden_aliases": [
         "huyet"
       ],
-      "wiki_enabled": false,
-      "wiki_summary_en": "",
-      "wiki_summary_vi": "",
-      "wiki_body_en": "",
-      "wiki_body_vi": ""
+      "wiki_enabled": true,
+      "wiki_summary_en": "A perilous variant root drawing power directly from vitality and crimson essence, trading safety for relentless sustain.",
+      "wiki_summary_vi": "Linh căn biến dị hiểm nguy mượn sức mạnh trực tiếp từ khí huyết, đánh đổi an toàn để lấy sức chiến đấu điên cuồng.",
+      "wiki_body_en": "Blood (Huyết) techniques siphon [[khi_huyet|vitality]] and empower desperate surges, often viewed with deep suspicion by orthodox sects.",
+      "wiki_body_vi": "Huyết đạo bí thuật hút lấy [[khi_huyet|khí huyết]] và kích phát bùng nổ liều mạng, thường bị các tông môn chính đạo dè chừng."
     },
     {
       "id": "quang",
@@ -1061,11 +1099,11 @@
       "en_rich_format": "Light (Quang)",
       "context_notes": "Active variant spiritual root.",
       "forbidden_aliases": [],
-      "wiki_enabled": false,
-      "wiki_summary_en": "",
-      "wiki_summary_vi": "",
-      "wiki_body_en": "",
-      "wiki_body_vi": ""
+      "wiki_enabled": true,
+      "wiki_summary_en": "A radiant variant root of pure illumination, purging dark curses and landing piercing solar strikes.",
+      "wiki_summary_vi": "Linh căn biến dị quang minh thuần khiết, chuyên trừ khử âm chú và tung đòn sáng xuyên thấu.",
+      "wiki_body_en": "Light (Quang) aligns closely with [[hoa|Fire]] in elemental harmony and stands as the natural nemesis of [[am|Darkness]] and ghostly curses.",
+      "wiki_body_vi": "Quang hệ tương hòa mật thiết với [[hoa|Hỏa]] và là khắc tinh tự nhiên của [[am|Ám]] cùng các loại âm chú."
     },
     {
       "id": "am",
@@ -1079,11 +1117,11 @@
       "en_rich_format": "Darkness (Ám)",
       "context_notes": "Active variant spiritual root.",
       "forbidden_aliases": [],
-      "wiki_enabled": false,
-      "wiki_summary_en": "",
-      "wiki_summary_vi": "",
-      "wiki_body_en": "",
-      "wiki_body_vi": ""
+      "wiki_enabled": true,
+      "wiki_summary_en": "A veiled variant root of shadow and night, thriving on ambushes, misdirection, and lingering soul pressure.",
+      "wiki_summary_vi": "Linh căn biến dị ẩn mật của bóng tối, sở trường phục kích, đánh lạc hướng và bào mòn thần hồn.",
+      "wiki_body_en": "Darkness (Ám) cultivators slip past rigid guards and strike from blind angles, favored by covert lineages such as Thính Vũ Lâu.",
+      "wiki_body_vi": "Tu sĩ hệ Ám luồn qua phòng tuyến cứng nhắc để đánh từ góc khuất, được các môn phái ẩn mật như Thính Vũ Lâu ưa chuộng."
     },
     {
       "id": "hu_khong",
@@ -1097,11 +1135,11 @@
       "en_rich_format": "Void (Hư Không)",
       "context_notes": "Variant spiritual root.",
       "forbidden_aliases": [],
-      "wiki_enabled": false,
-      "wiki_summary_en": "",
-      "wiki_summary_vi": "",
-      "wiki_body_en": "",
-      "wiki_body_vi": ""
+      "wiki_enabled": true,
+      "wiki_summary_en": "A rare spatial variant root bending distance, phasing attacks, and slipping beyond conventional barriers.",
+      "wiki_summary_vi": "Linh căn biến dị không gian cực hiếm, bẻ cong khoảng cách, xuyên thấu phòng ngự và lẩn khỏi giam cầm.",
+      "wiki_body_en": "Void (Hư Không) marks one of the rarest affinities on Thiên Nguyên, coveted by master formation-keepers and wandering elders.",
+      "wiki_body_vi": "Hư Không là một trong những linh căn hiếm bậc nhất Thiên Nguyên, được đại trận sư và ẩn sĩ đỉnh cao khát khao."
     },
     {
       "id": "hon_don",
@@ -1115,11 +1153,11 @@
       "en_rich_format": "Primordial Chaos (Hỗn Độn)",
       "context_notes": "Variant spiritual root.",
       "forbidden_aliases": [],
-      "wiki_enabled": false,
-      "wiki_summary_en": "",
-      "wiki_summary_vi": "",
-      "wiki_body_en": "",
-      "wiki_body_vi": ""
+      "wiki_enabled": true,
+      "wiki_summary_en": "An ancient primordial variant root harmonizing all elements before their separation, flexible yet demanding to master.",
+      "wiki_summary_vi": "Linh căn biến dị nguyên thủy dung hòa vạn tượng trước khi phân ngũ hành, biến hóa khôn lường nhưng khó tu luyện.",
+      "wiki_body_en": "Primordial Chaos (Hỗn Độn) bridges contradictory forces on the [[dao_do|Đạo Đồ]], rewarding bold multi-element builds.",
+      "wiki_body_vi": "Hỗn Độn nối liền những lực lượng tương phản trên [[dao_do|Đạo Đồ]], đền đáp xứng đáng cho các hướng tu đa hệ táo bạo."
     },
     {
       "id": "khi_huyet",
@@ -1135,11 +1173,11 @@
       "forbidden_aliases": [
         "khi huyet"
       ],
-      "wiki_enabled": false,
-      "wiki_summary_en": "",
-      "wiki_summary_vi": "",
-      "wiki_body_en": "",
-      "wiki_body_vi": ""
+      "wiki_enabled": true,
+      "wiki_summary_en": "Your physical life force and bodily resilience in combat; when Vitality falls to zero, defeat follows.",
+      "wiki_summary_vi": "Sinh lực nhục thân và sức chịu đựng trong chiến đấu; khi Khí huyết cạn về không, tu sĩ thất bại hoặc ngã xuống.",
+      "wiki_body_en": "Vitality (Khí huyết) scales with [[canh_gioi|realm]], Physique (Căn cốt), body manuals, and healing pills.",
+      "wiki_body_vi": "Khí huyết tăng theo [[canh_gioi|cảnh giới]], Căn cốt, thể thuật và các loại đan dược hồi phục."
     },
     {
       "id": "linh_luc",
@@ -1155,11 +1193,11 @@
       "forbidden_aliases": [
         "linh luc"
       ],
-      "wiki_enabled": false,
-      "wiki_summary_en": "",
-      "wiki_summary_vi": "",
-      "wiki_body_en": "",
-      "wiki_body_vi": ""
+      "wiki_enabled": true,
+      "wiki_summary_en": "The refined spiritual qi pool spent to unleash combat arts, sustain defensive wards, and fuel formations.",
+      "wiki_summary_vi": "Nguồn chân nguyên tinh luyện dùng để thi triển chiêu thức, duy trì hộ thuẫn và vận hành trận pháp.",
+      "wiki_body_en": "Managing Spiritual Power (Linh lực) sustain across a long duel is the heart of combat: running dry leaves wards collapsed and arts silent.",
+      "wiki_body_vi": "Duy trì hồi phục Linh lực suốt trận đấu dài là cốt lõi chiến đấu: cạn linh lực sẽ khiến hộ thuẫn vỡ và chiêu thức ngưng trệ."
     },
     {
       "id": "than_thuc",
@@ -1173,11 +1211,11 @@
       "en_rich_format": "Divine Sense (Thần Thức)",
       "context_notes": "Controls worn magic treasures and perception.",
       "forbidden_aliases": [],
-      "wiki_enabled": false,
-      "wiki_summary_en": "",
-      "wiki_summary_vi": "",
-      "wiki_body_en": "",
-      "wiki_body_vi": ""
+      "wiki_enabled": true,
+      "wiki_summary_en": "Mental perception radiating from the soul, governing how many treasures you control, detection, and accuracy.",
+      "wiki_summary_vi": "Cảm tri tinh thần tỏa ra từ thần hồn, quyết định khả năng điều khiển pháp bảo, trinh sát và độ chuẩn xác.",
+      "wiki_body_en": "Divine Sense (Thần thức) grows from Soul Strength (Thần hồn) and higher [[canh_gioi|realms]], letting masters read ambushes and govern multiple flying swords.",
+      "wiki_body_vi": "Thần thức trưởng thành theo Thần hồn và [[canh_gioi|cảnh giới]], giúp đại năng nhìn thấu phục kích và ngự nhiều phi kiếm cùng lúc."
     },
     {
       "id": "tam_ma",
@@ -1193,11 +1231,11 @@
       "forbidden_aliases": [
         "tam ma"
       ],
-      "wiki_enabled": false,
-      "wiki_summary_en": "",
-      "wiki_summary_vi": "",
-      "wiki_body_en": "",
-      "wiki_body_vi": ""
+      "wiki_enabled": true,
+      "wiki_summary_en": "Accumulated inner turmoil and karmic strain that threatens qi deviation during breakthroughs.",
+      "wiki_summary_vi": "Tâm cảnh bất ổn và chướng ngại nội tâm tích tụ, đe dọa gây tẩu hỏa nhập ma khi đột phá.",
+      "wiki_body_en": "Reckless slaughter, broken oaths, or rushed cultivation swell Heart Demons (Tâm ma). Calm them with cleansing pills, quiet retreats, or a sturdy Dao Heart (Đạo tâm).",
+      "wiki_body_vi": "Sát nghiệp quá nặng, bội ước hay tu luyện hấp tấp đều nuôi lớn Tâm ma. Hãy hóa giải bằng thanh tâm đan, tĩnh tọa hoặc giữ Đạo tâm kiên định."
     },
     {
       "id": "dan_doc",
@@ -1213,11 +1251,11 @@
       "forbidden_aliases": [
         "dan doc"
       ],
-      "wiki_enabled": false,
-      "wiki_summary_en": "",
-      "wiki_summary_vi": "",
-      "wiki_body_en": "",
-      "wiki_body_vi": ""
+      "wiki_enabled": true,
+      "wiki_summary_en": "Medicinal residue left in your meridians after swallowing elixirs, dulling pill effectiveness until purged.",
+      "wiki_summary_vi": "Dược cặn tích đọng trong kinh mạch sau khi dùng đan dược, làm giảm hiệu lực đan mới cho đến khi thanh tẩy.",
+      "wiki_body_en": "Every [[luyen_dan|alchemy]] elixir adds Pill Toxicity (Đan độc) alongside its benefits. Cleanse it gradually over quiet [[mua|seasons]] or with dedicated detox pills.",
+      "wiki_body_vi": "Mỗi viên đan [[luyen_dan|luyện đan]] đều để lại một phần Đan độc bên cạnh dược lực. Hãy để cơ thể tự tiêu trừ qua các [[mua|mùa]] yên tĩnh hoặc dùng đan giải độc."
     },
     {
       "id": "ngo_tinh",
@@ -1234,11 +1272,11 @@
         "ngo tinh",
         "ngo_tinh"
       ],
-      "wiki_enabled": false,
-      "wiki_summary_en": "",
-      "wiki_summary_vi": "",
-      "wiki_body_en": "",
-      "wiki_body_vi": ""
+      "wiki_enabled": true,
+      "wiki_summary_en": "Innate mental acuity governing how swiftly you comprehend cultivation manuals, crafts, and breakthroughs.",
+      "wiki_summary_vi": "Tư chất lĩnh ngộ bẩm sinh quyết định tốc độ thấu hiểu công pháp, nghề phụ và vượt bình cảnh.",
+      "wiki_body_en": "High Comprehension (Ngộ tính) accelerates [[cong_phap|technique]] mastery, speeds craft skill growth, and softens stubborn realm [[binh_canh|bottlenecks]].",
+      "wiki_body_vi": "Ngộ tính cao đẩy nhanh độ thuần thục [[cong_phap|công pháp]], tăng tiến kỹ nghệ và giúp hóa giải [[binh_canh|bình cảnh]] thuận lợi hơn."
     },
     {
       "id": "can_cot",
@@ -1255,11 +1293,11 @@
         "can cot",
         "can_cot"
       ],
-      "wiki_enabled": false,
-      "wiki_summary_en": "",
-      "wiki_summary_vi": "",
-      "wiki_body_en": "",
-      "wiki_body_vi": ""
+      "wiki_enabled": true,
+      "wiki_summary_en": "Innate bodily constitution governing Vitality, physical durability, and body-cultivation scaling.",
+      "wiki_summary_vi": "Tư chất nhục thân bẩm sinh quyết định lượng Khí huyết, sức chịu đòn và hiệu quả luyện thể.",
+      "wiki_body_en": "Strong Physique (Căn cốt) bolsters [[khi_huyet|Vitality]] and amplifies body-tempering [[cong_phap|cultivation techniques]] that need no elemental root.",
+      "wiki_body_vi": "Căn cốt vững vàng nâng cao [[khi_huyet|Khí huyết]] và khuếch đại sức mạnh các bộ thể thuật [[cong_phap|công pháp]] không phụ thuộc ngũ hành."
     },
     {
       "id": "than_hon",
@@ -1275,11 +1313,11 @@
       "forbidden_aliases": [
         "than_hon"
       ],
-      "wiki_enabled": false,
-      "wiki_summary_en": "",
-      "wiki_summary_vi": "",
-      "wiki_body_en": "",
-      "wiki_body_vi": ""
+      "wiki_enabled": true,
+      "wiki_summary_en": "Innate depth of the spirit, anchoring Divine Sense capacity, soul damage resistance, and beast taming.",
+      "wiki_summary_vi": "Chiều sâu thần hồn bẩm sinh, đặt nền móng cho Thần thức, kháng sát thương linh hồn và ngự thú.",
+      "wiki_body_en": "Higher Soul Strength (Thần hồn) expands [[than_thuc|Divine Sense]], strengthens mental wards, and lets a keeper control additional spirit beasts.",
+      "wiki_body_vi": "Thần hồn mạnh mẽ mở rộng [[than_thuc|Thần thức]], củng cố phòng ngự tinh thần và cho phép khế ước thêm linh thú."
     },
     {
       "id": "khi_van",
@@ -1295,11 +1333,11 @@
       "forbidden_aliases": [
         "khi_van"
       ],
-      "wiki_enabled": false,
-      "wiki_summary_en": "",
-      "wiki_summary_vi": "",
-      "wiki_body_en": "",
-      "wiki_body_vi": ""
+      "wiki_enabled": true,
+      "wiki_summary_en": "Intangible karmic favor nudging lucky encounters, treasure drops, and critical successes in crafting.",
+      "wiki_summary_vi": "Vận số vô hình nâng đỡ các kỳ ngộ dọc đường, cơ hội gặp bảo vật và xuất hiện đại thành khi luyện chế.",
+      "wiki_body_en": "Fortune (Khí vận) never replaces solid build preparation, yet it tilts uncertain markets, wild exploration, and [[ky_ngo|Lucky Encounters]] quietly in your favor.",
+      "wiki_body_vi": "Khí vận không thay thế thực lực căn cơ, nhưng âm thầm nghiêng phần may mắn về phía ngươi trong giao dịch, thám hiểm và các [[ky_ngo|kỳ ngộ]]."
     },
     {
       "id": "dao_tam",
@@ -1315,11 +1353,11 @@
       "forbidden_aliases": [
         "dao_tam"
       ],
-      "wiki_enabled": false,
-      "wiki_summary_en": "",
-      "wiki_summary_vi": "",
-      "wiki_body_en": "",
-      "wiki_body_vi": ""
+      "wiki_enabled": true,
+      "wiki_summary_en": "Unshakable inner resolve resisting Heart Demons, mental curses, and tribulation terror.",
+      "wiki_summary_vi": "Ý chí cầu đạo kiên định chống lại Tâm ma, nguyền rủa tinh thần và nỗi sợ trước thiên kiếp.",
+      "wiki_body_en": "A firm Dao Heart (Đạo tâm) suppresses [[tam_ma|Heart Demon]] buildup and keeps a cultivator steady through [[thien_kiep|Heavenly Tribulation]].",
+      "wiki_body_vi": "Đạo tâm vững chãi kìm hãm sự lớn mạnh của [[tam_ma|Tâm ma]] và giúp tu sĩ đứng vững giữa [[thien_kiep|Thiên kiếp]]."
     },
     {
       "id": "mi_luc",
@@ -1335,11 +1373,11 @@
       "forbidden_aliases": [
         "mi_luc"
       ],
-      "wiki_enabled": false,
-      "wiki_summary_en": "",
-      "wiki_summary_vi": "",
-      "wiki_body_en": "",
-      "wiki_body_vi": ""
+      "wiki_enabled": true,
+      "wiki_summary_en": "Personal bearing and charisma shaping first impressions, sect favor, barter terms, and social ties.",
+      "wiki_summary_vi": "Khí chất và phong thái cá nhân ảnh hưởng tới thiện cảm ban đầu, giao dịch và các mối nhân duyên.",
+      "wiki_body_en": "Presence (Mị lực) smooths diplomatic requests, softens market appraisals, and deepens friendships or courtship across Thiên Nguyên.",
+      "wiki_body_vi": "Mị lực giúp việc giao thiệp, thương lượng giá cả và kết giao bằng hữu hay đạo lữ trên đại lục trở nên thuận lợi hơn."
     },
     {
       "id": "luyen_bao",
@@ -1355,11 +1393,11 @@
       "forbidden_aliases": [
         "luyện khí success"
       ],
-      "wiki_enabled": false,
-      "wiki_summary_en": "",
-      "wiki_summary_vi": "",
-      "wiki_body_en": "",
-      "wiki_body_vi": ""
+      "wiki_enabled": true,
+      "wiki_summary_en": "The craft of forging ores, beast bones, and spirit crystals into Magic Treasures and gear.",
+      "wiki_summary_vi": "Kỹ nghệ rèn luyện khoáng thạch, yêu cốt và linh tinh thành pháp bảo cùng trang bị chiến đấu.",
+      "wiki_body_en": "Artifact Refining (Luyện bảo) uses your [[khi_dao|Way of Artifacts]] mastery alongside furnaces, blueprints, and regional ores to forge bespoke [[phap_bao|Magic Treasures]].",
+      "wiki_body_vi": "Luyện bảo vận dụng cảnh giới [[khi_dao|Khí Đạo]] cùng lò rèn, đồ phổ và khoáng liệu địa phương để tạo nên những món [[phap_bao|pháp bảo]] vừa tay."
     },
     {
       "id": "khi_dao",
@@ -1375,11 +1413,11 @@
       "forbidden_aliases": [
         "Luyện khí level"
       ],
-      "wiki_enabled": false,
-      "wiki_summary_en": "",
-      "wiki_summary_vi": "",
-      "wiki_body_en": "",
-      "wiki_body_vi": ""
+      "wiki_enabled": true,
+      "wiki_summary_en": "Your mastery rank in the Way of Artifacts, determining the grade and precision of treasures you can refine.",
+      "wiki_summary_vi": "Cảnh giới tinh thông Khí Đạo, quyết định phẩm cấp và độ tinh xảo của pháp bảo ngươi có thể luyện chế.",
+      "wiki_body_en": "Raising Way of Artifacts (Khí Đạo) unlocks higher-grade [[luyen_bao|Artifact Refining]] recipes, steadier furnace control, and cleaner affix rolls.",
+      "wiki_body_vi": "Nâng cao Khí Đạo mở khóa đồ phổ [[luyen_bao|Luyện bảo]] phẩm cấp cao hơn, giữ lửa ổn định và rèn ra dòng thuộc tính tinh thuần hơn."
     },
     {
       "id": "luyen_dan",
@@ -1393,11 +1431,11 @@
       "en_rich_format": "Alchemy (Luyện Đan)",
       "context_notes": "Pill brewing craft.",
       "forbidden_aliases": [],
-      "wiki_enabled": false,
-      "wiki_summary_en": "",
-      "wiki_summary_vi": "",
-      "wiki_body_en": "",
-      "wiki_body_vi": ""
+      "wiki_enabled": true,
+      "wiki_summary_en": "The art of brewing aged spirit herbs inside a cauldron into breakthrough elixirs and restorative pills.",
+      "wiki_summary_vi": "Nghệ thuật dùng đan lô luyện hóa linh thảo lâu năm thành đan dược đột phá và hồi phục.",
+      "wiki_body_en": "Alchemy (Luyện đan) balances elemental herb potency, cauldron heat, and recipe timing while keeping [[dan_doc|Pill Toxicity]] under control.",
+      "wiki_body_vi": "Luyện đan cân bằng dược lực ngũ hành theo năm tuổi linh thảo, hỏa hầu lò đan và kiểm soát [[dan_doc|Đan độc]]."
     },
     {
       "id": "tran_phap",
@@ -1411,11 +1449,11 @@
       "en_rich_format": "Formation (Trận Pháp)",
       "context_notes": "Abode arrays and combat formation diagrams.",
       "forbidden_aliases": [],
-      "wiki_enabled": false,
-      "wiki_summary_en": "",
-      "wiki_summary_vi": "",
-      "wiki_body_en": "",
-      "wiki_body_vi": ""
+      "wiki_enabled": true,
+      "wiki_summary_en": "The discipline of arranging spirit stones and diagrams into battlefield arrays and Cave Abode wards.",
+      "wiki_summary_vi": "Học thuật sắp đặt linh thạch và trận đồ thành chiến trận trên sa trường hoặc hộ trận bảo vệ động phủ.",
+      "wiki_body_en": "Formations (Trận pháp) power both your active combat loadout diagram and your [[dong_phu|Cave Abode]] qi-gathering arrays.",
+      "wiki_body_vi": "Trận pháp vừa tạo thành trận đồ chiêu thức khi giao chiến vừa vận hành tụ linh trận và hộ trận tại [[dong_phu|động phủ]]."
     },
     {
       "id": "phu_luc",
@@ -1429,11 +1467,11 @@
       "en_rich_format": "Talisman (Phù Lục)",
       "context_notes": "Consumable inscribed talismans.",
       "forbidden_aliases": [],
-      "wiki_enabled": false,
-      "wiki_summary_en": "",
-      "wiki_summary_vi": "",
-      "wiki_body_en": "",
-      "wiki_body_vi": ""
+      "wiki_enabled": true,
+      "wiki_summary_en": "Consumable spirit-ink talismans inscribed on bark or jade paper for combat bursts, travel, and breakthroughs.",
+      "wiki_summary_vi": "Lá phù vẽ bằng linh mặc trên giấy vỏ cây hay ngọc chỉ, dùng một lần để công thủ, độn hành hoặc hộ đạo đột phá.",
+      "wiki_body_en": "Talismans (Phù lục) let cultivators carry emergency wards, pre-fight buffs, or travel charms without spending extra [[than_thuc|Divine Sense]] slots.",
+      "wiki_body_vi": "Phù lục giúp tu sĩ mang theo hộ thuẫn khẩn cấp, phù trợ chiến hay độn phù mà không tốn thêm ô [[than_thuc|Thần thức]]."
     },
     {
       "id": "tang_luyen_khi",
@@ -1447,11 +1485,11 @@
       "en_rich_format": "Qi Refining Layer (Tầng)",
       "context_notes": "Use msgctxt 'realm_layer' in dual-context tooltips (Rule C6).",
       "forbidden_aliases": [],
-      "wiki_enabled": false,
-      "wiki_summary_en": "",
-      "wiki_summary_vi": "",
-      "wiki_body_en": "",
-      "wiki_body_vi": ""
+      "wiki_enabled": true,
+      "wiki_summary_en": "The nine progressive sub-stages within the opening Qi Refining realm before Foundation Establishment.",
+      "wiki_summary_vi": "Chín cấp bậc nhỏ nối tiếp nhau trong giai đoạn Luyện Khí trước khi xung kích Trúc Cơ.",
+      "wiki_body_en": "Each step through Qi Refining (Luyện Khí) deepens your spirit pool until the ninth stage prepares you for the [[truc_co|Foundation Establishment]] bottleneck.",
+      "wiki_body_vi": "Mỗi bước tiến trong [[luyen_khi|Luyện Khí]] giúp mở rộng biển linh lực cho đến viên mãn tầng chín để xung kích [[truc_co|Trúc Cơ]]."
     },
     {
       "id": "tang_cong_phap",
@@ -1465,11 +1503,11 @@
       "en_rich_format": "Technique Layer (Tầng Công Pháp)",
       "context_notes": "Use msgctxt 'tech_layer' whenever Qi Refining layer could be confused (Rule C6).",
       "forbidden_aliases": [],
-      "wiki_enabled": false,
-      "wiki_summary_en": "",
-      "wiki_summary_vi": "",
-      "wiki_body_en": "",
-      "wiki_body_vi": ""
+      "wiki_enabled": true,
+      "wiki_summary_en": "Progressive mastery stages inside a cultivation scripture that unlock stronger passives and combat arts.",
+      "wiki_summary_vi": "Các cấp độ tinh thông bên trong một bộ công pháp, mở khóa nội tại mạnh hơn và chiêu thức mới.",
+      "wiki_body_en": "Advancing each technique layer (tầng công pháp) raises passive scaling and unlocks dormant combat arts, bounded by your current [[canh_gioi|realm]].",
+      "wiki_body_vi": "Tu luyện lên từng tầng công pháp giúp khuếch đại chỉ số bổ trợ và khai mở chiêu thức ẩn trong kinh quyết, tùy theo [[canh_gioi|cảnh giới]] hiện tại."
     },
     {
       "id": "co_duyen",
@@ -1483,11 +1521,11 @@
       "en_rich_format": "Fortuitous Encounter (Cơ Duyên)",
       "context_notes": "Bounded Progression Edge (#11) events; never conflate with Lucky Encounter / kỳ ngộ (Rule C7).",
       "forbidden_aliases": [],
-      "wiki_enabled": false,
-      "wiki_summary_en": "",
-      "wiki_summary_vi": "",
-      "wiki_body_en": "",
-      "wiki_body_vi": ""
+      "wiki_enabled": true,
+      "wiki_summary_en": "A rare, life-shaping destiny event offering extraordinary relics, lost manuals, or hidden inheritances.",
+      "wiki_summary_vi": "Duyên phận hiếm có xoay chuyển vận mệnh, mang tới cổ bảo, bí tịch thất truyền hoặc truyền thừa ẩn mật.",
+      "wiki_body_en": "Fortuitous Encounters (Cơ duyên) are bounded milestones tied to [[bi_canh|Secret Domains]], fallen-sect ruins, and continent legends.",
+      "wiki_body_vi": "Cơ duyên là những mốc ngoặt hiếm hoi gắn liền với [[bi_canh|Bí cảnh]], phế tích cổ tông và truyền thuyết trên đại lục."
     },
     {
       "id": "ky_ngo",
@@ -1501,11 +1539,11 @@
       "en_rich_format": "Lucky Encounter (Kỳ Ngộ)",
       "context_notes": "Ordinary lucky world/travel events; never conflate with Fortuitous Encounter / cơ duyên (Rule C7).",
       "forbidden_aliases": [],
-      "wiki_enabled": false,
-      "wiki_summary_en": "",
-      "wiki_summary_vi": "",
-      "wiki_body_en": "",
-      "wiki_body_vi": ""
+      "wiki_enabled": true,
+      "wiki_summary_en": "An unexpected stroke of good fortune encountered on roads, markets, or mountain trails.",
+      "wiki_summary_vi": "Sự việc may mắn bất ngờ bắt gặp dọc đường du lịch, phường thị hoặc khe núi.",
+      "wiki_body_en": "Lucky Encounters (Kỳ ngộ) reflect everyday worldly serendipity—a rare herb by the path, a grateful traveler's tip, or a bargain stall find influenced by Fortune (Khí vận).",
+      "wiki_body_vi": "Kỳ ngộ là những điều may mắn đời thường—nhặt được linh thảo ven đường, tin tức từ khách lữ hành hay món hời nơi sạp chợ chịu ảnh hưởng bởi Khí vận."
     },
     {
       "id": "chan_truyen_de_tu",
@@ -1519,11 +1557,11 @@
       "en_rich_format": "True Disciple (Chân Truyền Đệ Tử)",
       "context_notes": "Sect rank/title; requires msgctxt 'sect_rank' in .po catalogs (Rule C8).",
       "forbidden_aliases": [],
-      "wiki_enabled": false,
-      "wiki_summary_en": "",
-      "wiki_summary_vi": "",
-      "wiki_body_en": "",
-      "wiki_body_vi": ""
+      "wiki_enabled": true,
+      "wiki_summary_en": "An elite inner-lineage disciple chosen directly by a sect's senior elders to inherit its core teachings.",
+      "wiki_summary_vi": "Đệ tử tinh anh thuộc hàng kế thừa nòng cốt được trưởng bối tông môn đích thân lựa chọn truyền đạo.",
+      "wiki_body_en": "Standing above ordinary inner disciples inside a [[tong_mon|sect]], a True Disciple holds priority access to restricted scriptures, spirit veins, and leadership succession.",
+      "wiki_body_vi": "Đứng trên đệ tử nội môn thông thường trong [[tong_mon|tông môn]], vị thế này được ưu tiên tiếp cận mật điển, linh mạch thượng hạng và quyền kế vị."
     },
     {
       "id": "chan_truyen_bi_tich",
@@ -1537,11 +1575,11 @@
       "en_rich_format": "Legacy Manual (Chân Truyền Bí Tịch)",
       "context_notes": "Sect-forbidden provenance tag; requires msgctxt 'item_provenance' in .po catalogs (Rule C8).",
       "forbidden_aliases": [],
-      "wiki_enabled": false,
-      "wiki_summary_en": "",
-      "wiki_summary_vi": "",
-      "wiki_body_en": "",
-      "wiki_body_vi": ""
+      "wiki_enabled": true,
+      "wiki_summary_en": "A closely guarded, sect-restricted core manual forbidden from leaking outside its mountain gate.",
+      "wiki_summary_vi": "Bộ bí tịch cốt lõi được tông môn canh giữ nghiêm ngặt, tuyệt cấm lưu truyền ra ngoài sơn môn.",
+      "wiki_body_en": "Possessing a Legacy Manual outside its parent [[tong_mon|sect]] brings immense build power—and fierce pursuit if its former keepers learn of the leak.",
+      "wiki_body_vi": "Sở hữu bí tịch trấn phái ngoài phạm vi [[tong_mon|tông môn]] mang lại sức mạnh vượt trội—song cũng kéo theo sự truy sát gắt gao nếu bị phát hiện."
     },
     {
       "id": "ui_settings",
@@ -1555,11 +1593,11 @@
       "en_rich_format": "Settings",
       "context_notes": "Pure UI chrome (Tier 4).",
       "forbidden_aliases": [],
-      "wiki_enabled": false,
-      "wiki_summary_en": "",
-      "wiki_summary_vi": "",
-      "wiki_body_en": "",
-      "wiki_body_vi": ""
+      "wiki_enabled": true,
+      "wiki_summary_en": "Preferences menu controlling display scale, language, audio mix, accessibility, and keybindings.",
+      "wiki_summary_vi": "Bảng cài đặt điều chỉnh tỷ lệ hiển thị, ngôn ngữ, âm thanh, trợ năng và phím tắt.",
+      "wiki_body_en": "Open Settings at any time to switch live between English and Vietnamese, toggle reduced motion or colourblind palettes, and review hotkeys.",
+      "wiki_body_vi": "Mở Cài đặt bất cứ lúc nào để chuyển đổi trực tiếp giữa tiếng Anh và tiếng Việt, bật giảm chuyển động hay chế độ mù màu và chỉnh phím tắt."
     },
     {
       "id": "ui_end_turn",
@@ -1573,11 +1611,11 @@
       "en_rich_format": "End Turn",
       "context_notes": "Pure UI chrome (Tier 4).",
       "forbidden_aliases": [],
-      "wiki_enabled": false,
-      "wiki_summary_en": "",
-      "wiki_summary_vi": "",
-      "wiki_body_en": "",
-      "wiki_body_vi": ""
+      "wiki_enabled": true,
+      "wiki_summary_en": "Advances the continent by one full season, resolving cultivation, crafting, markets, and world events.",
+      "wiki_summary_vi": "Chuyển đại lục sang một mùa mới, xử lý tu luyện, luyện chế, phường thị và các biến cố thế giới.",
+      "wiki_body_en": "Pressing End Turn (Kết thúc mùa) ticks your [[mua|season]] forward along the [[thien_nguyen_calendar|Thiên Nguyên Calendar]], updating all sects, NPCs, and ongoing projects.",
+      "wiki_body_vi": "Nhấn Kết thúc mùa sẽ đưa thời gian tiến thêm một [[mua|mùa]] trên [[thien_nguyen_calendar|Thiên Nguyên lịch]], cập nhật toàn bộ tông môn, nhân vật và công trình."
     },
     {
       "id": "dev_combat_effect_keys",
@@ -1591,11 +1629,11 @@
       "en_rich_format": "combat_effects.json keys (immutable Tier 5)",
       "context_notes": "All 474 canonical English keys in assets/data/combat_effects.json and 168 keys in ui_hud.json:fight_screen.effect_icons are strictly immutable; display names live in assets/data/l10n/<locale>/combat_effects.json.",
       "forbidden_aliases": [],
-      "wiki_enabled": false,
-      "wiki_summary_en": "",
-      "wiki_summary_vi": "",
-      "wiki_body_en": "",
-      "wiki_body_vi": ""
+      "wiki_enabled": true,
+      "wiki_summary_en": "Internal engine registry locking canonical combat effect identifiers across gameplay data and localization.",
+      "wiki_summary_vi": "Bảng định danh nội bộ giữ cố định khóa hiệu ứng chiến đấu giữa dữ liệu trò chơi và bản địa hóa.",
+      "wiki_body_en": "All canonical combat effect keys remain stable under the hood while player-facing names and rules localize cleanly through Tier-2 overlays.",
+      "wiki_body_vi": "Mọi khóa hiệu ứng chiến đấu lõi được giữ bất biến ở tầng hệ thống trong khi tên gọi và mô tả hiển thị được dịch trọn vẹn qua lớp bản địa hóa."
     },
     {
       "id": "dev_unlocalized_tools",
@@ -1609,11 +1647,11 @@
       "en_rich_format": "Debug Terminal (#36) & Balance Harness (#33)",
       "context_notes": "Permanently unlocalized dev-only surfaces (src/debug_terminal/, tools/balance/).",
       "forbidden_aliases": [],
-      "wiki_enabled": false,
-      "wiki_summary_en": "",
-      "wiki_summary_vi": "",
-      "wiki_body_en": "",
-      "wiki_body_vi": ""
+      "wiki_enabled": true,
+      "wiki_summary_en": "Developer-only diagnostic utilities excluded from player-facing localization overlays.",
+      "wiki_summary_vi": "Bộ công cụ chẩn đoán dành riêng cho nhà phát triển, tách khỏi lớp bản địa hóa người chơi.",
+      "wiki_body_en": "Internal debug terminals and automated balance harnesses operate strictly outside normal gameplay sessions.",
+      "wiki_body_vi": "Bảng gỡ lỗi nội bộ và công cụ kiểm định cân bằng chỉ vận hành ngoài phiên chơi thông thường."
     }
   ]
 }

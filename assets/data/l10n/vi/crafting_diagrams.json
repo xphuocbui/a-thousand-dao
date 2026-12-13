@@ -4,154 +4,204 @@
   "domain": "crafting_diagrams",
   "records": {
     "truong_xa": {
-      "name": "Trường Xà Trận"
+      "name": "Trường Xà Trận",
+      "origin": "Tán Tu Cổ Pháp · Trận Đồ Diễn Tập Biên Ải"
     },
     "luong_nghi": {
-      "name": "Lưỡng Nghi Trận"
+      "name": "Lưỡng Nghi Trận",
+      "origin": "Tùng Đào Cung · Lưỡng Nghi Thạch Bản Ngoại Môn"
     },
     "tam_tai": {
-      "name": "Tam Tài Trận"
+      "name": "Tam Tài Trận",
+      "origin": "Thiên Xu Tông · Tam Tài Khai Môn Trận Lục"
     },
     "quy_giap": {
-      "name": "Quy Giáp Trận"
+      "name": "Quy Giáp Trận",
+      "origin": "Nhạn Trận Môn & Vọng Triều Đường · Quy Giáp Thủ Trận Phổ"
     },
     "tu_tuong": {
-      "name": "Tứ Tượng Trận"
+      "name": "Tứ Tượng Trận",
+      "origin": "Thiên Xu Tông · Tứ Tượng Trận Đồ Tuyền Cơ Đài"
     },
     "ngu_hanh": {
-      "name": "Ngũ Hành Trận"
+      "name": "Ngũ Hành Trận",
+      "origin": "Thiên Xu Tông · Ngũ Hành Trận Bàn Bắc Thần Điện"
     },
     "nhat_nguyet": {
-      "name": "Nhật Nguyệt Trận"
+      "name": "Nhật Nguyệt Trận",
+      "origin": "Lạc Hà Tông & Tùng Đào Cung · Nhật Nguyệt Giao Huy Đồ"
     },
     "boi_thuy": {
-      "name": "Bối Thủy Trận"
+      "name": "Bối Thủy Trận",
+      "origin": "Lãng Đào Môn · Bối Thủy Quyết Chiến Phổ"
     },
     "me_hon": {
-      "name": "Mê Hồn Trận"
+      "name": "Mê Hồn Trận",
+      "origin": "Dạ Quang Môn · Mê Hồn Dạ Đăng Trận Bản"
     },
     "song_long": {
-      "name": "Song Long Hí Châu Trận"
+      "name": "Song Long Hí Châu Trận",
+      "origin": "Tùng Đào Cung · Song Long Trận Đồ Thạch Thượng Tuyền"
     },
     "that_tinh": {
-      "name": "Thất Tinh Bắc Đẩu Trận"
+      "name": "Thất Tinh Bắc Đẩu Trận",
+      "origin": "Thối Tinh Môn & Họa Tinh Đường · Bắc Đẩu Kiếm Tinh Bản"
     },
     "bat_quai": {
-      "name": "Bát Quái Trận"
+      "name": "Bát Quái Trận",
+      "origin": "Thiên Xu Tông · Bát Quái La Bàn Trưởng Lão Điện"
     },
     "ba_hoa": {
-      "name": "Tam Hoa Tụ Đỉnh Trận"
+      "name": "Tam Hoa Tụ Đỉnh Trận",
+      "origin": "Vân Khởi Quán · Tam Hoa Tụ Đỉnh Đạo Quán Phổ"
     },
     "phong_hoa_luan": {
-      "name": "Phong Hỏa Luân Trận"
+      "name": "Phong Hỏa Luân Trận",
+      "origin": "Tán Tu Cô Yên Mạc · Phong Hỏa Song Luân Bí Lục"
     },
     "thanh_phong_kiem": {
-      "name": "Thanh Phong Kiếm Trận"
+      "name": "Thanh Phong Kiếm Trận",
+      "origin": "Phất Y Cốc & Tầm Kiếm Đường · Thanh Phong Ngoại Môn Phổ"
     },
     "hoi_xuan": {
-      "name": "Hồi Xuân Trận"
+      "name": "Hồi Xuân Trận",
+      "origin": "Thúy Vi Tông · Hồi Xuân Dược Trận Hoành Thúy Đình"
     },
     "loi_dinh": {
-      "name": "Lôi Đình Nhất Kích Trận"
+      "name": "Lôi Đình Nhất Kích Trận",
+      "origin": "Thính Vũ Lâu · Lôi Đình Trận Bản Văn Lôi Đài"
     },
     "tho_bich": {
-      "name": "Thổ Độn Bích Trận"
+      "name": "Thổ Độn Bích Trận",
+      "origin": "Phần Vũ Đường · Hỏa Khanh Thổ Bích Trận Đồ"
     },
     "tu_mon": {
-      "name": "Tứ Môn Trận"
+      "name": "Tứ Môn Trận",
+      "origin": "Củng Tinh Quán & Thiên Xu Tông · Tứ Môn Thủ Đạo Đồ"
     },
     "thuy_liem": {
-      "name": "Thủy Liêm Trận"
+      "name": "Thủy Liêm Trận",
+      "origin": "Bình Thủy Môn & Tùng Đào Cung · Thủy Liêm Giáng Vũ Đồ"
     },
     "hoa_long_quyen": {
-      "name": "Hỏa Long Quyển Trận"
+      "name": "Hỏa Long Quyển Trận",
+      "origin": "Hồng Lô Cốc · Hỏa Long Địa Diêu Trận Phổ"
     },
     "bang_phong": {
-      "name": "Băng Phong Vạn Lý Trận"
+      "name": "Băng Phong Vạn Lý Trận",
+      "origin": "Băng Tâm Các · Hàn Ngọc Băng Phong Trận Tố Tâm Động"
     },
     "khon_tien_vong": {
-      "name": "Khốn Tiên Võng Trận"
+      "name": "Khốn Tiên Võng Trận",
+      "origin": "Thính Vũ Lâu · Khốn Tiên Kết Võng Đồ"
     },
     "hac_sat": {
-      "name": "Hắc Sát Âm Phong Trận"
+      "name": "Hắc Sát Âm Phong Trận",
+      "origin": "Hồng Đậu Trang & Dạ Quang Môn · Hắc Sát Độc Phong Phổ"
     },
     "kim_chung": {
-      "name": "Kim Chung Tráo Trận"
+      "name": "Kim Chung Tráo Trận",
+      "origin": "Tuần Tùng Đường & Minh Loan Các · Kim Chung Tôi Thể Đồ"
     },
     "lien_hoa": {
-      "name": "Liên Hoa Tọa Trận"
+      "name": "Liên Hoa Tọa Trận",
+      "origin": "Lê Hoa Am & Thúy Vi Tông · Liên Hoa Tĩnh Tọa Phổ"
     },
     "cam_am": {
-      "name": "Thất Huyền Cầm Âm Trận"
+      "name": "Thất Huyền Cầm Âm Trận",
+      "origin": "Minh Loan Các · Di Phổ Thất Huyền Cầm Cửu Thiều Cung"
     },
     "pha_quan": {
-      "name": "Phá Quân Trận"
+      "name": "Phá Quân Trận",
+      "origin": "Chân Kim Các & Xuyên Lâm Môn · Di Phổ Phá Quân Môn"
     },
     "nguyet_anh": {
-      "name": "Nguyệt Ảnh Trận"
+      "name": "Nguyệt Ảnh Trận",
+      "origin": "Vụ Ẩn Môn & Hàm Nguyệt Trang · Nguyệt Ảnh Đột Tập Đồ"
     },
     "van_kiem": {
-      "name": "Vạn Kiếm Quy Tông Trận"
+      "name": "Vạn Kiếm Quy Tông Trận",
+      "origin": "Băng Tâm Các & Thính Vũ Lâu · Vạn Kiếm Quy Tông Trận Bản"
     },
     "cuu_cung": {
-      "name": "Cửu Cung Trận"
+      "name": "Cửu Cung Trận",
+      "origin": "Thiên Xu Tông & Thiên Bảo Trai · Cửu Cung Địa Đồ"
     },
     "thien_la": {
-      "name": "Thiên La Địa Võng Trận"
+      "name": "Thiên La Địa Võng Trận",
+      "origin": "Thính Vũ Lâu · Thiên La Địa Võng Trận Dạ Vũ Lệnh"
     },
     "huyet_hai": {
-      "name": "Huyết Hải Trận"
+      "name": "Huyết Hải Trận",
+      "origin": "Hồng Đậu Trang · Huyết Đạo Cấm Phổ Trưởng Lão Đường"
     },
     "tinh_ha": {
-      "name": "Tinh Hà Trận"
+      "name": "Tinh Hà Trận",
+      "origin": "Củng Tinh Quán & Tùng Đào Cung · Tinh Hà Tuyền Cơ Đồ"
     },
     "phong_loi": {
-      "name": "Phong Lôi Trận"
+      "name": "Phong Lôi Trận",
+      "origin": "Lạc Hà Tông & Vân Khởi Quán · Di Phổ Phong Lôi Khải Lôi Môn"
     },
     "kim_cuong": {
-      "name": "Kim Cương Phục Ma Trận"
+      "name": "Kim Cương Phục Ma Trận",
+      "origin": "Di Mạch Cổ Tự Tuyết Thiền Tự & Khô Mộc Tự · Kim Cương Phục Ma Phổ"
     },
     "bach_quy": {
-      "name": "Bách Quỷ Dạ Hành Trận"
+      "name": "Bách Quỷ Dạ Hành Trận",
+      "origin": "Thu Phần Các · Bách Quỷ Dạ Đăng Trận Lục"
     },
     "doc_long": {
-      "name": "Độc Long Toản Trận"
+      "name": "Độc Long Toản Trận",
+      "origin": "Hồng Đậu Trang · Độc Long Toản Mạch Phổ"
     },
     "con_bang": {
-      "name": "Côn Bằng Trận"
+      "name": "Côn Bằng Trận",
+      "origin": "Thạch Khắc Hải Nhai Cô Phàm Các · Côn Bằng Cổ Bi"
     },
     "luc_hop": {
-      "name": "Lục Hợp Trận"
+      "name": "Lục Hợp Trận",
+      "origin": "Thiên Xu Tông · Lục Hợp Tinh Trận Xu Trụ Phong"
     },
     "thap_phuong": {
-      "name": "Thập Phương Câu Diệt Trận"
+      "name": "Thập Phương Câu Diệt Trận",
+      "origin": "Thính Vũ Lâu · Thập Phương Câu Diệt Trận Bản"
     },
     "thai_cuc_vo_cuc": {
-      "name": "Thái Cực Vô Cực Trận"
+      "name": "Thái Cực Vô Cực Trận",
+      "origin": "Cổ Bi Vô Danh Không Sơn Viện · Thái Cực Vô Cực"
     },
     "van_thu": {
-      "name": "Vạn Thú Triều Tông Trận"
+      "name": "Vạn Thú Triều Tông Trận",
+      "origin": "Phượng Minh Cung · Vạn Thú Triều Tông Phổ Bích Ngô Đình"
     },
     "ky_mon": {
-      "name": "Kỳ Môn Độn Giáp Trận"
+      "name": "Kỳ Môn Độn Giáp Trận",
+      "origin": "Thiên Xu Tông · Kỳ Môn Độn Giáp Đồ Thiết Mã Cảnh"
     },
     "lo_luyen": {
-      "name": "Thiên Địa Hồng Lô Trận"
+      "name": "Thiên Địa Hồng Lô Trận",
+      "origin": "Thúy Vi Tông · Thiên Địa Hồng Lô Trận Đào Nguyên Cảnh"
     },
     "chu_thien": {
-      "name": "Chu Thiên Tinh Đấu Đại Trận"
+      "name": "Chu Thiên Tinh Đấu Đại Trận",
+      "origin": "Thiên Xu Tông · Tổ Sư Điện Chu Thiên Tinh Đấu Đồ"
     },
     "tu_thien_kiem": {
-      "name": "Tứ Thiên Kiếm Trận"
+      "name": "Tứ Thiên Kiếm Trận",
+      "origin": "Thính Vũ Lâu & Băng Tâm Các · Chưởng Môn Tứ Thiên Kiếm Trận"
     },
     "hon_don": {
-      "name": "Hỗn Độn Trận"
+      "name": "Hỗn Độn Trận",
+      "origin": "Di Tích Cổ Lũy Tiền Bắc Thần Ước · Hỗn Độn Tàn Bản"
     },
     "luan_hoi": {
-      "name": "Luân Hồi Trận"
+      "name": "Luân Hồi Trận",
+      "origin": "Khẩu Truyền Lục Đạo Hành Giả · Luân Hồi Bi Dục Nhật Đảo"
     },
     "van_tuong": {
-      "name": "Vạn Tượng Quy Nhất Trận"
+      "name": "Vạn Tượng Quy Nhất Trận",
+      "origin": "Di Bản Cuối Đời Tổ Sư Cửu Thiều Cung · Vạn Tượng Quy Nhất"
     }
   }
 }

@@ -384,7 +384,7 @@ static func place_density_bonus(gd: GameData, db: WorldDB, place_or_id: Variant)
 	var d2u: float = l_eff(float(ps.get("density_d2u", 0.12)), s_eff, r_eff) if kind == "tu_linh_dai_tran" else 0.0
 	var d2p: float = l_eff(float(ps.get("density_d2p", 0.05)), s_eff, r_eff) if kind == "linh_mach_cu" else 0.0
 	var total: float = d2u + d2p
-	var lbl: String = "%s (%s)" % [str(kd.get("name_en", kind)), str(kd.get("name_vi", kind))]
+	var lbl: String = _Catalog.project_display_name(gd, rec)
 	var bd := Breakdown.new("Great Project Density")
 	bd.add(lbl, total)
 	return {"total": total, "d2u": d2u, "d2p": d2p, "kind": kind, "label": lbl, "breakdown": bd}

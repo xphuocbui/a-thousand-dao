@@ -190,7 +190,8 @@
             }
           ]
         }
-      ]
+      ],
+      "lore": "Recorded high in the Strange Insect Compendium (Kỳ Trùng Phổ), Iron-Shell Beetles burrow through the slag veins of Ngọc Hành Sơn and Cô Yên Mạc, crunching raw iron ore and purple-gold sand into metallic chime-shells. Each molt (thuế biến) hardens their carapace until flying swords spark harmlessly off their backs—yet a starved swarm chews straight through brass storage locks and ignores a careless master's Blood Contract (Huyết Khế)."
     },
     "han_tam": {
       "name": "Frost-Silk Worm",
@@ -230,7 +231,8 @@
             }
           ]
         }
-      ]
+      ],
+      "lore": "Frost-Silk Worms thrive in glacial fissures around Ngọc Hồ Sơn and Hàn Sương Châu, drinking spirit-spring water and nibbling cold jade slivers to spin translucent ice-thread. Through successive molts (thuế biến) their silk turns chill enough to lock a cultivator's meridians mid-cast; negligent keepers wake to find their own sleeves rimed white when a hungry brood tugs against its Blood Contract (Huyết Khế)."
     },
     "huyet_sat": {
       "name": "Crimson-Leech Gnat",
@@ -286,7 +288,8 @@
             }
           ]
         }
-      ]
+      ],
+      "lore": "Dreaded across Kinh Trập Sơn and Tiêu Vũ Lâm, Crimson-Leech Gnats disdain herbs altogether, swarming over demon-beast bones, hides, and blood-warm cores inside darkened clay jars. Every molt (thuế biến) sharpens their crimson proboscis to pierce defensive wards—and veteran insect-tamers warn never to bleed near an unsealed jar lest the brood taste its own master and snap the Blood Contract (Huyết Khế)."
     },
     "xich_diem": {
       "name": "Ember-Wing Moth",
@@ -324,7 +327,8 @@
             }
           ]
         }
-      ]
+      ],
+      "lore": "Ember-Wing Moths hatch beside the sulphur vents of Tuyết Hỏa Giác and Đan Huyệt Châu, feeding on red copper filings, earth-fire essence, and scorched flame herbs. When a colony enters molt (thuế biến), shed wing-scales drift like sparks that ignite enemy robes—and if its clay hive overheats or runs dry of fire ore, the frenzied swarm scorches its own keeper's cave abode."
     },
     "loi_cham": {
       "name": "Thunder-Needle Hornet",
@@ -365,7 +369,8 @@
             }
           ]
         }
-      ]
+      ],
+      "lore": "Thunder-Needle Hornets nest inside charred trunks struck by lightning around the storm-scarred ruins of Khải Lôi Môn and the ridge forests of Kinh Trập Sơn, chewing lightning-struck wood and star-iron dust to charge their stingers. Each molt (thuế biến) raises their hum into a crackling arc that numbs spiritual power; during summer squalls, unruly hives strain fiercely against weak Blood Contracts (Huyết Khế)."
     },
     "thon_linh": {
       "name": "Spirit-Siphon Cicada",
@@ -412,7 +417,8 @@
             }
           ]
         }
-      ]
+      ],
+      "lore": "Spirit-Siphon Cicadas cling to ancient cedar bark in Thâm Tùng Hải and Thúy Vi's emerald gorges, drinking spring dew and gnawing spirit heartwood until their wings turn clear as river glass. After each silent molt (thuế biến), their chorus drains ambient spiritual power from enemy formations—yet if kept hungry too long, they quietly siphon qi straight back through the Blood Contract (Huyết Khế) from their master."
     },
     "bich_doc": {
       "name": "Venom-Jade Scarab",
@@ -462,7 +468,8 @@
             }
           ]
         }
-      ]
+      ],
+      "lore": "Venom-Jade Scarabs crawl beneath rotting roots and yellow-earth fissures along Cửu Khúc Xuyên and Dao Quang Lĩnh's damp marshes, digesting abyssal earth stone and bitter wood herbs into emerald bile. Every molt (thuế biến) leaves behind a toxic jade husk prized by apothecaries, though any keeper who handles a discontent colony without gloves risks slow meridian rot."
     },
     "u_anh": {
       "name": "Shadow-Veil Moth",
@@ -505,7 +512,8 @@
             }
           ]
         }
-      ]
+      ],
+      "lore": "Shadow-Veil Moths cling to sunless limestone vaults on Cô Vụ Đảo and the wet ravines of Tiêu Vũ Lâm, nibbling cold jade, abyssal stone, and demon-beast soul crystals to weave light-swallowing dusk-scales. After each molt (thuế biến), their silent fluttering blinds enemy divine sense—yet undisciplined colonies slip free of loose Blood Contracts (Huyết Khế) and haunt their keeper's meditations with phantom whispers."
     }
   }
 }

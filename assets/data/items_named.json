@@ -367,7 +367,7 @@
         "event",
         "quest"
       ],
-      "holder": "An elder of a sword sect at Core Formation or above; otherwise Lost in a sword-tomb that no sect has opened"
+      "spawn_hint": "An elder of a sword sect at Core Formation or above; otherwise Lost in a sword-tomb that no sect has opened"
     },
     {
       "id": "blade-thread-edge-sword",
@@ -604,7 +604,7 @@
         "npc",
         "event"
       ],
-      "holder": "A Nascent Soul sword cultivator who has not lost a duel in a century; otherwise Lost in the ruins of a sword sect"
+      "spawn_hint": "A Nascent Soul sword cultivator who has not lost a duel in a century; otherwise Lost in the ruins of a sword sect"
     },
     {
       "id": "blade-whetted-ring",
@@ -1076,7 +1076,7 @@
         "event",
         "quest"
       ],
-      "holder": "A Nascent Soul thể tu who has held it since the last sect war; otherwise the final reward of a Legendary quest in a body sect's ruins"
+      "spawn_hint": "A Nascent Soul thể tu who has held it since the last sect war; otherwise the final reward of a Legendary quest in a body sect's ruins"
     },
     {
       "id": "body-pledge-anchor",
@@ -1328,7 +1328,7 @@
         "npc",
         "event"
       ],
-      "holder": "An elder of a body-tempering sect at Core Formation or above; otherwise Lost beneath a collapsed mountain gate"
+      "spawn_hint": "An elder of a body-tempering sect at Core Formation or above; otherwise Lost beneath a collapsed mountain gate"
     },
     {
       "id": "bt-black-backed-mirror",
@@ -1849,7 +1849,10 @@
       ],
       "holder": "so_ngoc_ho",
       "exception": "world-depth signature item: its base's common art or ward until an authored one is ruled (review R6)",
-      "unique": true
+      "unique": true,
+      "legendary_key": "bang_tam_ngoc_ho",
+      "status": "held",
+      "lore": "Each head of Băng Tâm Các since Tần Ngưng Sương in Year 440 takes its name, and the pale vessel is the lone touch of color at Sở Ngọc Hồ's belt. New elders press one palm to its cold rim to swear their oath."
     },
     {
       "id": "bt-last-order-seal",
@@ -5553,7 +5556,7 @@
         "npc",
         "event"
       ],
-      "holder": "An elder of an Earth sect at Nascent Soul; otherwise Lost beneath a collapsed mountain pass"
+      "spawn_hint": "An elder of an Earth sect at Nascent Soul; otherwise Lost beneath a collapsed mountain pass"
     },
     {
       "id": "earth-quarryman-pick",
@@ -5834,7 +5837,7 @@
         "npc",
         "event"
       ],
-      "holder": "The gate guardian of an Earth sect, a Core Formation elder; otherwise Lost in a flooded quarry"
+      "spawn_hint": "The gate guardian of an Earth sect, a Core Formation elder; otherwise Lost in a flooded quarry"
     },
     {
       "id": "fire-ashen-phoenix-fan",
@@ -5907,7 +5910,7 @@
         "npc",
         "event"
       ],
-      "holder": "An elder of a Fire sect at Core Formation or above; otherwise Lost in a burned-out secret realm"
+      "spawn_hint": "An elder of a Fire sect at Core Formation or above; otherwise Lost in a burned-out secret realm"
     },
     {
       "id": "fire-blood-kindling-ring",
@@ -6556,7 +6559,7 @@
         "event",
         "quest"
       ],
-      "holder": "A Nascent Soul Fire cultivator, or the final reward of a Legendary quest in a Fire sect's ruins"
+      "spawn_hint": "A Nascent Soul Fire cultivator, or the final reward of a Legendary quest in a Fire sect's ruins"
     },
     {
       "id": "force-chaos-ash-to-void-pendant",
@@ -6687,7 +6690,7 @@
         "event",
         "quest"
       ],
-      "holder": "The ledger-master of a Chaos-root sect; otherwise Lost in the ruins at the centre of the map"
+      "spawn_hint": "The ledger-master of a Chaos-root sect; otherwise Lost in the ruins at the centre of the map"
     },
     {
       "id": "force-chaos-hollow-bell",
@@ -6871,7 +6874,7 @@
         "event",
         "quest"
       ],
-      "holder": "The keeper of the Shadow Shrine, or Lost in a sunken tomb on the Darkness island"
+      "spawn_hint": "The keeper of the Shadow Shrine, or Lost in a sunken tomb on the Darkness island"
     },
     {
       "id": "force-chaos-ledger-branding-iron",
@@ -7193,7 +7196,7 @@
         "event",
         "quest"
       ],
-      "holder": "An elder of a Chaos-root lineage at Nascent Soul or above; otherwise Lost in the ruins at the centre of the map"
+      "spawn_hint": "An elder of a Chaos-root lineage at Nascent Soul or above; otherwise Lost in the ruins at the centre of the map"
     },
     {
       "id": "force-chaos-shock-zither",
@@ -7422,7 +7425,7 @@
         "event",
         "quest"
       ],
-      "holder": "A Nascent Soul merchant-cultivator who deals in spirit stones; otherwise Lost in a buried merchant vault"
+      "spawn_hint": "A Nascent Soul merchant-cultivator who deals in spirit stones; otherwise Lost in a buried merchant vault"
     },
     {
       "id": "general-hundred-patch-armour",
@@ -7572,7 +7575,7 @@
         "event",
         "quest"
       ],
-      "holder": "The elder of a sect's treasure hall at Core Formation or above; otherwise Lost in a collapsed sect vault"
+      "spawn_hint": "The elder of a sect's treasure hall at Core Formation or above; otherwise Lost in a collapsed sect vault"
     },
     {
       "id": "general-pilgrim-sword",
@@ -8242,7 +8245,10 @@
       ],
       "holder": "nghe_hong_dau",
       "exception": "world-depth signature item: its base's common art or ward until an authored one is ruled (review R6)",
-      "unique": true
+      "unique": true,
+      "legendary_key": "phi_hong",
+      "status": "held",
+      "lore": "Half of the twin blades Lạc Anh Phái forged in Year 240, whose inheritance feud broke the school in Year 610 while its mate vanished. Nghê Hồng Đậu keeps it flat behind her tea screen at Hồng Đậu Trang, refusing any substitute scabbard."
     },
     {
       "id": "hd-red-bean-robe",
@@ -9146,7 +9152,11 @@
         "npc"
       ],
       "exception": "world-depth signature item: its base's common art or ward until an authored one is ruled (review R6)",
-      "unique": true
+      "unique": true,
+      "legendary_key": "diem_duong_phien",
+      "status": "lost",
+      "slot": "A-4",
+      "lore": "A thin beaten-bronze fan Cung Hỏa Vân left in his Year 450 volcanic-vent retreat, one face black with volcanic smoke and the other bright as noon. Two vent-fire lineages still dispute who holds rightful claim to it."
     },
     {
       "id": "hs-crane-bone-pendant",
@@ -9227,7 +9237,11 @@
         "npc"
       ],
       "exception": "world-depth signature item: its base's common art or ward until an authored one is ruled (review R6)",
-      "unique": true
+      "unique": true,
+      "legendary_key": "ngu_nguyet_mai",
+      "status": "lost",
+      "slot": "A-5",
+      "lore": "Lương Lạc Mai's Year 600 pale-jade flute hiding a narrow blade of unknown forge. Since her unexplained death, three generations of sword and music cultivators have argued whether it was wrought first as steel or song."
     },
     {
       "id": "hs-lone-crane",
@@ -9275,7 +9289,10 @@
       ],
       "holder": "tu_khong_hac_nien",
       "exception": "world-depth signature item: its base's common art or ward until an authored one is ruled (review R6)",
-      "unique": true
+      "unique": true,
+      "legendary_key": "co_hac",
+      "status": "held",
+      "lore": "Cast in Year 760 with a slender crane on the guard, it leans untouched beside Tư Không Hạc Niên's dusk cup in Tống Khách Thị. Travelers who watch blowing snow slide dry off the scabbard know better than to draw."
     },
     {
       "id": "hs-mirror-of-seas-and-fields",
@@ -9318,7 +9335,10 @@
         "npc"
       ],
       "holder": "doan_thuong_hai",
-      "unique": true
+      "unique": true,
+      "legendary_key": "thuong_tang_kinh",
+      "status": "held",
+      "lore": "Unbroken since the Year 1060 sea tribulation that killed Đoạn Thương Hải's master and took his sight. He lays its clouded face downward on Đàm Ảnh Thành's stone pool-lip, wiping salt mist off the rim by touch."
     },
     {
       "id": "hs-north-wind-breath",
@@ -9364,7 +9384,11 @@
         "npc"
       ],
       "exception": "world-depth signature item: its base's common art or ward until an authored one is ruled (review R6)",
-      "unique": true
+      "unique": true,
+      "legendary_key": "soc_khi",
+      "status": "lost",
+      "slot": "A-1",
+      "lore": "Hoắc Hàn Quang's Year 300 frost blade, left inside his sealed Ngọc Hồ Sơn cave after his Year 700 tribulation. A hairline seam of ice along its fuller has refused to thaw through five hundred summer noons."
     },
     {
       "id": "hs-pool-bell",
@@ -9451,7 +9475,11 @@
       "sources": [
         "npc"
       ],
-      "unique": true
+      "unique": true,
+      "legendary_key": "tu_yen_lo",
+      "status": "lost",
+      "slot": "A-2",
+      "lore": "Cao Đan Hà's Year 500 pill furnace still rests shut over the elixir that killed her. In morning sun, faint haze rising through its lid turns pale violet and numbs nearby tongues with cold incense smoke."
     },
     {
       "id": "hs-quy-khu-vase",
@@ -9495,7 +9523,10 @@
       ],
       "holder": "mac_quy_khu",
       "exception": "world-depth signature item: its base's common art or ward until an authored one is ruled (review R6)",
-      "unique": true
+      "unique": true,
+      "legendary_key": "quy_khu_binh",
+      "status": "held",
+      "lore": "Set on Dục Nhật Đảo's shingle shore beside the eastern stone arch, its unglazed neck never takes sea salt. Visitors who come for Mạc Quy Khư's yearly answer feel wet hems turn dry and chill within three paces."
     },
     {
       "id": "hs-scorched-robe",
@@ -9909,7 +9940,7 @@
         "event",
         "quest"
       ],
-      "holder": "A Nascent Soul Ice cultivator of a northern sect; otherwise Lost under a frozen lake"
+      "spawn_hint": "A Nascent Soul Ice cultivator of a northern sect; otherwise Lost under a frozen lake"
     },
     {
       "id": "ice-glacier-plate",
@@ -10175,7 +10206,7 @@
         "npc",
         "event"
       ],
-      "holder": "An elder of a northern sword sect at Core Formation or above; otherwise Lost in a snow-buried sword tomb"
+      "spawn_hint": "An elder of a northern sword sect at Core Formation or above; otherwise Lost in a snow-buried sword tomb"
     },
     {
       "id": "ice-rimed-band",
@@ -12131,7 +12162,10 @@
         "npc"
       ],
       "exception": "world-depth signature item: its base's common art or ward until an authored one is ruled (review R6)",
-      "unique": true
+      "unique": true,
+      "legendary_key": "thanh_suong",
+      "status": "lost",
+      "lore": "Cast beside Tử Điện in Year 360 by Nhan Cô Vụ, this frost blade went to war with Nhan Tề Phi and vanished on Chiết Kích Nguyên in Year 803. Nearly four centuries later, Ngư Ca Xuyên fishers still skip one dusk verse."
     },
     {
       "id": "lh-treasury-wall-armour",
@@ -12221,7 +12255,10 @@
       ],
       "holder": "to_van_chieu",
       "exception": "world-depth signature item: its base's common art or ward until an authored one is ruled (review R6)",
-      "unique": true
+      "unique": true,
+      "legendary_key": "tu_dien",
+      "status": "held",
+      "lore": "Cast in Year 360 as one of Lạc Hà Tông's twin blades, it has hung quiet at Tô Vãn Chiếu's hip since 1160 like an unopened ledger. Its scabbard-mouth stays dry in river fog, yet iron hairpins hum faintly near it at dusk."
     },
     {
       "id": "lh-van-gian-miner-lamp",
@@ -13667,7 +13704,7 @@
         "event",
         "quest"
       ],
-      "holder": "A Nascent Soul blood-forger of a demonic-path sect; otherwise Lost under a battlefield's bone mound"
+      "spawn_hint": "A Nascent Soul blood-forger of a demonic-path sect; otherwise Lost under a battlefield's bone mound"
     },
     {
       "id": "metal-bronze-peal-bell",
@@ -13961,8 +13998,8 @@
         "event",
         "quest"
       ],
-      "holder": "A Gold-root merchant elder at Core Formation or above; otherwise Lost in a sunken treasury vault",
-      "npc": false
+      "npc": false,
+      "spawn_hint": "A Gold-root merchant elder at Core Formation or above; otherwise Lost in a sunken treasury vault"
     },
     {
       "id": "metal-hundred-edge-flying-sword",
@@ -14720,7 +14757,11 @@
       "sources": [
         "npc"
       ],
-      "unique": true
+      "unique": true,
+      "legendary_key": "luc_chau",
+      "status": "lost",
+      "place": 219,
+      "lore": "A pale green pearl kept by Kim Cốc Viên from Year 800 and lost when fire brought down Kim Cốc Thành in Year 1003. A faint smear of gray ash still clouds one side beneath every polish."
     },
     {
       "id": "mf-hull-armour",
@@ -14959,7 +15000,10 @@
         "npc"
       ],
       "holder": "lac_dan_thanh",
-      "unique": true
+      "unique": true,
+      "legendary_key": "dao_nguyen_do",
+      "status": "held",
+      "lore": "Painted on raw silk in Year 600, it remains the sole map into Đào Nguyên Cảnh. Lạc Đan Thanh unrolls it only by daylight under Vật Hoa Thị's canvas awnings, since candle warmth fades its ink paths until morning."
     },
     {
       "id": "mf-pigment-gourd",
@@ -16125,9 +16169,9 @@
       "sources": [
         "npc"
       ],
-      "holder": "Thiên Xu Tông's Quang+Ám Peak Nascent Soul elder",
       "exception": "signature Eclipse mirror treasure: carries its own mirror-beam art alongside Dark of the Moon and Eclipse Halo",
-      "unique": true
+      "unique": true,
+      "spawn_hint": "Thiên Xu Tông's Quang+Ám Peak Nascent Soul elder"
     },
     {
       "id": "nhat_thuc_thien_quang_kiem",
@@ -17963,7 +18007,10 @@
       ],
       "holder": "hoa_trieu_duong",
       "exception": "world-depth signature item: its base's common art or ward until an authored one is ruled (review R6)",
-      "unique": true
+      "unique": true,
+      "legendary_key": "tieu_thieu_quan",
+      "status": "held",
+      "lore": "Hoa Triêu Dương keeps the tied plain-cloth pouch untouched in her sleeve. Outside, Phượng Minh Cung rite elders still argue whether a palace head should play antique chime-tubes at Ngô Đồng Đình or leave all old vault pipes silent."
     },
     {
       "id": "pm-tower-rain-chain-sword",
@@ -18533,7 +18580,10 @@
         "npc"
       ],
       "holder": "hung_phan_vu",
-      "unique": true
+      "unique": true,
+      "legendary_key": "xich_ha_ky",
+      "status": "held",
+      "lore": "Woven in Year 260 for Xích Thành Môn and seized in Year 590, its silk hem keeps unmended scorch holes. Hùng Phần Vũ plants the charred timber pole beside Phần Vũ Đường's steaming vents where rising heat holds the cloth taut."
     },
     {
       "id": "py-contract-blade",
@@ -19062,7 +19112,7 @@
         "event",
         "quest"
       ],
-      "holder": "The abbot of a Soul sect's mountain temple; otherwise Lost in a collapsed meditation cave"
+      "spawn_hint": "The abbot of a Soul sect's mountain temple; otherwise Lost in a collapsed meditation cave"
     },
     {
       "id": "soul-song-seal-quiet-mind-ring",
@@ -19301,7 +19351,7 @@
         "npc",
         "event"
       ],
-      "holder": "An elder of a Soul sect at Nascent Soul or above; otherwise Lost under the silted lake of a drowned music hall"
+      "spawn_hint": "An elder of a Soul sect at Nascent Soul or above; otherwise Lost under the silted lake of a drowned music hall"
     },
     {
       "id": "soul-song-seal-toll-counting-needle",
@@ -21219,7 +21269,10 @@
       ],
       "holder": "thoi_khinh_hong",
       "exception": "world-depth signature item: its base's common art or ward until an authored one is ruled (review R6)",
-      "unique": true
+      "unique": true,
+      "legendary_key": "du_long_thao",
+      "status": "held",
+      "lore": "Even on windless noons among Tùng Đào Cung's pines, the gray-green silk loomed in Year 200 stirs softly at Thôi Khinh Hồng's waist. Disciples passing Thính Đào Nhãn drop their voices at its faintest rustle."
     },
     {
       "id": "td-ward-song-seal",
@@ -21666,7 +21719,7 @@
         "event",
         "quest"
       ],
-      "holder": "The head of a Thunder sect, kept in its rain-calling hall; otherwise Lost in a drowned thunder temple"
+      "spawn_hint": "The head of a Thunder sect, kept in its rain-calling hall; otherwise Lost in a drowned thunder temple"
     },
     {
       "id": "thunder-lightning-step-charm",
@@ -21792,7 +21845,7 @@
         "npc",
         "event"
       ],
-      "holder": "An elder of a Thunder sect at Nascent Soul; otherwise Lost on a thunder-scarred peak"
+      "spawn_hint": "An elder of a Thunder sect at Nascent Soul; otherwise Lost on a thunder-scarred peak"
     },
     {
       "id": "thunder-peal-heart-pendant",
@@ -24359,7 +24412,10 @@
       ],
       "holder": "ngu_lam_son",
       "exception": "world-depth signature item: its base's common art or ward until an authored one is ruled (review R6)",
-      "unique": true
+      "unique": true,
+      "legendary_key": "bach_van_phat_tran",
+      "status": "held",
+      "lore": "Không Sơn Viện bound white strands onto plain pearwood in Year 300 and gave it with the hills in 500, lacking even a brass ferrule. Ngu Lam Sơn still tucks the worn grip into his damp belt like a teahouse fly-swat."
     },
     {
       "id": "tv-winter-quay-coat",
@@ -25535,7 +25591,10 @@
       ],
       "holder": "manh_da_vu",
       "exception": "world-depth signature item: its base's common art or ward until an authored one is ruled (review R6)",
-      "unique": true
+      "unique": true,
+      "legendary_key": "tuong_phi_tan",
+      "status": "held",
+      "lore": "Beneath these spotted ribs of Tương Phi Đảo bamboo split in Year 380 for founder Phó Tiêu Tương, Mạnh Dạ Vũ proclaimed the Night Rain Edict. Indoors he keeps it furled, tapping the iron tip once to end a hall vote."
     },
     {
       "id": "tvl-umbrella-bearer-sword",
@@ -25800,7 +25859,10 @@
       ],
       "holder": "doan_ngoc_hanh",
       "exception": "world-depth signature item: its base's common art or ward until an authored one is ruled (review R6)",
-      "unique": true
+      "unique": true,
+      "legendary_key": "bac_than_an",
+      "status": "held",
+      "lore": "Since Year 510, no war writ has left Bắc Thần Điện without the vermilion stamp of the stone seal slung at Doãn Ngọc Hành's chest. Each winter clerks still scrape crusted paste from its worn corners."
     },
     {
       "id": "tx-breaker-scale-coat",
@@ -26422,7 +26484,11 @@
       "sources": [
         "npc"
       ],
-      "unique": true
+      "unique": true,
+      "legendary_key": "thiet_ma_ky",
+      "status": "lost",
+      "slot": "A-3",
+      "lore": "Made in Year 785 for Thiên Xu Tông's marshal and gone since Year 803 when Lôi Vô Danh vanished with it, this lost banner still divides hawks hunting the old muster from elders content to leave it buried."
     },
     {
       "id": "tx-iron-horse-tally",
@@ -26465,7 +26531,10 @@
         "npc"
       ],
       "exception": "world-depth signature item: its base's common art or ward until an authored one is ruled (review R6)",
-      "unique": true
+      "unique": true,
+      "legendary_key": "thiet_ma_phu",
+      "status": "lost",
+      "lore": "Cast beside its banner in Year 785, this iron-horse command tally vanished after Chiết Kích Nguyên drowned in miasma in Year 803. Bắc Thần Điện's vault roll has left one blank line for it for nearly four centuries."
     },
     {
       "id": "tx-level-of-the-seat",
@@ -26705,7 +26774,10 @@
       ],
       "holder": "do_tinh_ha",
       "exception": "world-depth signature item: its base's common art or ward until an authored one is ruled (review R6)",
-      "unique": true
+      "unique": true,
+      "legendary_key": "pha_quan_thuong",
+      "status": "held",
+      "lore": "Seized in Year 874 when Thiên Xu Tông crushed Phá Quân Môn on Dao Quang Lĩnh, this heavy rebel spear tops the trophy roll and passed to Đỗ Tinh Hà when he led the sect. Now first elder, he leans on it like a walking staff."
     },
     {
       "id": "tx-plumb-line-sword",
@@ -27333,7 +27405,10 @@
       ],
       "holder": "ha_thinh_tung",
       "exception": "world-depth signature item: its base's common art or ward until an authored one is ruled (review R6)",
-      "unique": true
+      "unique": true,
+      "legendary_key": "tung_phong_cam",
+      "status": "held",
+      "lore": "Carved in Year 620 from a wind-split pine when Vạn Hác Viện opened, its lacquer wears to bare wood at the seventh stop under Hà Thính Tùng's horn-hard nails. On damp nights the soundbox still clicks with sap-cracks in ravine wind."
     },
     {
       "id": "vk-cloud-mother-mirror",
@@ -28274,7 +28349,7 @@
         "event",
         "quest"
       ],
-      "holder": "A Nascent Soul Water cultivator of an illusion-leaning sect, otherwise Lost at the bottom of a drowned-moon lake"
+      "spawn_hint": "A Nascent Soul Water cultivator of an illusion-leaning sect, otherwise Lost at the bottom of a drowned-moon lake"
     },
     {
       "id": "water-moon-well-pendant",
@@ -28390,7 +28465,7 @@
         "npc",
         "event"
       ],
-      "holder": "A Nascent Soul Water or Ice cultivator who keeps to a deep-sea sect; otherwise Lost in a flooded secret realm"
+      "spawn_hint": "A Nascent Soul Water or Ice cultivator who keeps to a deep-sea sect; otherwise Lost in a flooded secret realm"
     },
     {
       "id": "water-owed-water-pendant",
@@ -28849,7 +28924,7 @@
         "npc",
         "quest"
       ],
-      "holder": "A travelling Nascent Soul cultivator, or Lost in the last waystation of a road that no longer exists"
+      "spawn_hint": "A travelling Nascent Soul cultivator, or Lost in the last waystation of a road that no longer exists"
     },
     {
       "id": "wind-four-winds-banner",
@@ -29084,7 +29159,7 @@
         "npc",
         "event"
       ],
-      "holder": "A Wind sect elder at Core Formation or above; otherwise Lost in a cliff-top ruin where the wind never stops"
+      "spawn_hint": "A Wind sect elder at Core Formation or above; otherwise Lost in a cliff-top ruin where the wind never stops"
     },
     {
       "id": "wind-hollow-echo-ring",
@@ -29577,7 +29652,7 @@
         "event",
         "quest"
       ],
-      "holder": "An elder of a Wood or poison sect at Nascent Soul; otherwise Lost in a sunken tomb in a poison marsh"
+      "spawn_hint": "An elder of a Wood or poison sect at Nascent Soul; otherwise Lost in a sunken tomb in a poison marsh"
     },
     {
       "id": "wood-heartwood-bulwark",
@@ -30113,7 +30188,7 @@
         "event",
         "quest"
       ],
-      "holder": "The keeper of a Green Wood Array grove in a Wood sect; otherwise Lost in a forest spirit's hollow"
+      "spawn_hint": "The keeper of a Green Wood Array grove in a Wood sect; otherwise Lost in a forest spirit's hollow"
     },
     {
       "id": "wood-venom-drinker-pendant",
@@ -31591,7 +31666,8 @@
         "npc"
       ],
       "holder": "mac_van_thu",
-      "unique": true
+      "unique": true,
+      "lore": "A worn Vân Khởi Quán folding fan brushed with mica-ink cranes on the front—and an irreverent sketch of Abbot Tống Tọa Vân dozing under a pine on the back. Each brisk snap spins paper cranes into wind wards that restore Mạc Vân Thư's spirit energy."
     },
     {
       "id": "s2c-d1-soaring-crimson-vault-sword",
@@ -31651,7 +31727,8 @@
       ],
       "holder": "lang_hong_tieu",
       "exception": "world-depth signature item: its base's common art or ward until an authored one is ruled (review R6)",
-      "unique": true
+      "unique": true,
+      "lore": "A slender, red-scabbarded flying sword carrying no sect stamp and smelling faintly of roadside plum wine. Lăng Hồng Tiêu draws it light as a mountain gale, letting each laughing crimson arc kindle stubborn embers that never go out while her steel keeps moving."
     },
     {
       "id": "s2c-d1-falling-petal-sunset-blade",
@@ -31708,7 +31785,8 @@
         "npc"
       ],
       "holder": "tieu_lac_anh",
-      "unique": true
+      "unique": true,
+      "lore": "A crimson-tasseled patrol blade forged for Lạc Hà Tông's vanguard after moving inland from Cô Vụ Đảo. Tiêu Lạc Anh drives it in cascading sunset arcs that ignite metal chips, its balanced guard covering the scar along her left shoulder."
     },
     {
       "id": "s2c-d1-dipper-law-starlight-sword",
@@ -31764,7 +31842,8 @@
       ],
       "holder": "ve_tinh_han",
       "exception": "world-depth signature item: its base's common art or ward until an authored one is ruled (review R6)",
-      "unique": true
+      "unique": true,
+      "lore": "An obsidian-and-silver decree blade engraved with the seven measures of Bắc Thần Điện's Compact. Vệ Tinh Hàn drafts no hasty verdict with it: each clear starlight stroke exposes a rival's blind flank and steadies her night-watch barrier against retaliation."
     },
     {
       "id": "s2c-d1-black-lacquer-skiff-lantern",
@@ -31812,7 +31891,8 @@
         "npc"
       ],
       "holder": "yen_thinh_dang",
-      "unique": true
+      "unique": true,
+      "lore": "A hooded river-boat lantern lacquered midnight black and fitted with thin amber glass panes that soften twilight mist over canal markets. Hung at Yến Thính Đăng's prow, its sheltered wick flashes clean omen-light whenever an enemy blow glances off her ward."
     },
     {
       "id": "s2c-d1-hollow-rib-cipher-needles",
@@ -31861,7 +31941,8 @@
       ],
       "holder": "tham_tich_vu",
       "exception": "world-depth signature item: its base's common art or ward until an authored one is ruled (review R6)",
-      "unique": true
+      "unique": true,
+      "lore": "Slender water-quenched silver needles tucked inside the hollow bamboo ribs of Thẩm Tịch Vũ's oiled umbrella beside cipher slips for Thu Trì Thành. Every sidestep beneath her canopy looses a hushed volley before the attacker can recover."
     },
     {
       "id": "s2c-d1-hao-nguyet-silver-mirror",
@@ -31909,7 +31990,8 @@
         "npc"
       ],
       "holder": "ngu_tich_nguyet",
-      "unique": true
+      "unique": true,
+      "lore": "A palm-sized silver moon-mirror tied with pearl silk to Hàm Nguyệt Trang's astronomer-mistress. Ngu Tịch Nguyệt reads incoming arcs on its pale rim and pivots tide-light back in one breath, turning warded blows or broken decoys into cold beams."
     },
     {
       "id": "s2c-d1-vermilion-luan-shao-fan",
@@ -31962,7 +32044,8 @@
       ],
       "holder": "to_cam_loan",
       "exception": "world-depth signature item: its base's common art or ward until an authored one is ruled (review R6)",
-      "unique": true
+      "unique": true,
+      "lore": "A crimson silk-and-phoenix-plume fan mended with brass rivets salvaged from the old Wutong Court's cracked ritual bells. In Tô Cẩm Loan's hand, every Shao note scatters burning feathers and keeps her seventh-movement dance right on beat."
     },
     {
       "id": "s2c-d2-celadon-steam-bowl",
@@ -32007,7 +32090,8 @@
         "quest"
       ],
       "holder": "bach_ngung_lo",
-      "unique": true
+      "unique": true,
+      "lore": "A hairline-cracked celadon tea-bowl Bạch Ngưng Lộ carries to the south-ridge vent of Hàn Giao Chử three nights a month, freezing living steam plate by plate to prove that frost can shelter warmth rather than flee it."
     },
     {
       "id": "s2c-d2-bitter-pine-flute-pendant",
@@ -32048,7 +32132,8 @@
         "quest"
       ],
       "holder": "do_thanh_tieu",
-      "unique": true
+      "unique": true,
+      "lore": "Carved from pale pine-cone jade and stained faint emerald along its tassel by midnight bitter-pine smoke, this keepsake lets Đỗ Thanh Tiêu turn the quiet rests between flute phrases into steady furnace warmth."
     },
     {
       "id": "s2c-d2-tide-jasper-pearl-spear",
@@ -32105,7 +32190,8 @@
         "quest"
       ],
       "holder": "ha_trieu_dao",
-      "unique": true
+      "unique": true,
+      "lore": "Fitted with a storm-charged sea pearl beneath its iron-wood socket, Hạ Triều Dao's spear cracks thunder off cresting spray across all nine river bends—and carries an eighth-bend oar splinter lashed beneath the grip so no drifting raft is ever abandoned."
     },
     {
       "id": "s2c-d2-lingzhi-butterfly-gourd",
@@ -32151,7 +32237,8 @@
         "quest"
       ],
       "holder": "hua_thai_diep",
-      "unique": true
+      "unique": true,
+      "lore": "A polished purple-brown medicine gourd hung beside Hứa Thải Điệp's herb apron; its stopper hides a twin-chamber vial of harmless bitter tonic for bullying enforcers and sweet mist-pollen that summons toxin-sensing spirit butterflies."
     },
     {
       "id": "s2c-d2-spirit-peach-censer",
@@ -32205,7 +32292,8 @@
         "quest"
       ],
       "holder": "hua_thanh_dao",
-      "unique": true
+      "unique": true,
+      "lore": "Cast from evergreen bronze and seasoned with three centuries of pine resin and peach-blossom dew, Hứa Thanh Đào's cloister censer distills every spare drop of vitality back into the withered northern spirit-vein she swore to heal."
     },
     {
       "id": "s2c-d2-brook-clear-abacus",
@@ -32255,7 +32343,8 @@
         "quest"
       ],
       "holder": "kim_ngoc_khe",
-      "unique": true
+      "unique": true,
+      "lore": "A palm-sized brass-and-jade abacus slung from Kim Ngọc Khê's sash; every bright clack of its beads weighs forged spirit-jade in a heartbeat and tallies the quiet side-bids she uses to buy back village heirlooms."
     },
     {
       "id": "s2c-d2-orchid-sanctuary-bell",
@@ -32308,7 +32397,8 @@
         "quest"
       ],
       "holder": "lam_thuy_uyen",
-      "unique": true
+      "unique": true,
+      "lore": "Looped beside Lâm Thúy Uyển's jade-orchid hairpin, this tiny silver bell carries no obedience-seal at all—only the mountain cadence that wild mist-leopards and emerald cranes answer by choice."
     },
     {
       "id": "s2c-d2-duckweed-lotus-blade",
@@ -32353,7 +32443,8 @@
         "quest"
       ],
       "holder": "lieu_binh_lan",
-      "unique": true
+      "unique": true,
+      "lore": "A narrow water-tempered straight blade tucked cleanly inside Liễu Bình Lan's pale-green sash; two strokes calm the strait like falling rain on lotus leaves, while the secret third ripple turns a pirate's own wake lethal."
     },
     {
       "id": "s2c-d2-crimson-oasis-bell",
@@ -32398,7 +32489,8 @@
         "quest"
       ],
       "holder": "ly_hong_sa",
-      "unique": true
+      "unique": true,
+      "lore": "Polished bright by Cô Yên Mạc grit and tied to Lý Hồng Sa's hip with a strip of crimson desert gauze, this bronze bell rallies her desert lynx through blinding heat-mirages and rings clear over every hidden sweet-water cistern."
     },
     {
       "id": "s2c-d2-wreck-oil-ferry-lantern",
@@ -32436,7 +32528,8 @@
         "quest"
       ],
       "holder": "ninh_da_dang",
-      "unique": true
+      "unique": true,
+      "lore": "Burning oil skimmed from sunken wreck-jars below Thủy Khẩu, Ninh Dạ Đăng's tarnished bronze lantern conceals three half-burned ferryman tallies in its hollow base—reminders of every fugitive family she guided safely past winter pickets."
     },
     {
       "id": "s2c-d2-glacier-snow-zither",
@@ -32491,7 +32584,8 @@
         "quest"
       ],
       "holder": "tan_tuyet_cam",
-      "unique": true
+      "unique": true,
+      "lore": "Cold glacier lacquer shields seven frost-tempered strings on the outside, while a loosened lower soundboard talisman lets Tần Tuyết Cầm play warm southern folk ballads by midnight beside a hidden flask of spiced ginger wine."
     },
     {
       "id": "s2c-d2-eclipse-bronze-shard",
@@ -32538,7 +32632,8 @@
         "quest"
       ],
       "holder": "tham_chieu_anh",
-      "unique": true
+      "unique": true,
+      "lore": "Scorched black during the solar halo of 1196 when Thẩm Chiếu Ảnh drank a stray thread of northern Umbral spirit energy to shield a burning ridge orchard, this sleeve-hidden bronze shard turns glare and shadow into one clean eclipse edge."
     },
     {
       "id": "s2c-d2-dusk-marker-blade",
@@ -32582,7 +32677,8 @@
         "quest"
       ],
       "holder": "trieu_xich_ha",
-      "unique": true
+      "unique": true,
+      "lore": "Ground into a lean practice sword from one of Nhan Tề Phi's rusted iron war markers dumped beneath Lạc Hà's bridge, this pitted blade showers dusk sparks through falling maple leaves whenever Triệu Xích Hà drills the Seventh Stance."
     },
     {
       "id": "s2c-d2-shadow-ledger-brush",
@@ -32631,7 +32727,8 @@
         "quest"
       ],
       "holder": "vuong_kim_tri",
-      "unique": true
+      "unique": true,
+      "lore": "A needle-fine golden-ink talisman brush Vương Kim Tri keeps tucked beside her vault sleeve; with one invisible stroke beneath a crooked broker's wax seal, every counterfeit lot marks itself before the gavel falls."
     },
     {
       "id": "s2c-d10-iron-verdict-seal",
@@ -34466,6 +34563,540 @@
         "event",
         "quest"
       ]
+    },
+    {
+      "id": "ct-tuyen-co-nghi",
+      "name": "The Armillary (Tuyền Cơ Nghi)",
+      "base": "kinh",
+      "grade": 4,
+      "element": "tho",
+      "family": "earth",
+      "modifiers": [
+        {
+          "key": "attack_pct",
+          "value": 18,
+          "scope": [
+            "tho"
+          ]
+        },
+        {
+          "key": "than_thuc_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "status_resist_pct",
+          "value": 12,
+          "scope": []
+        },
+        {
+          "key": "linh_luc_pct",
+          "value": 10,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "The Dipper Guides"
+      ],
+      "arts": [],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": [
+        "npc"
+      ],
+      "holder": "tham_bac_than",
+      "legendary_key": "tuyen_co_nghi",
+      "status": "held",
+      "unique": true,
+      "lore": "Cast by Củng Tinh Quán in Year 180, its star-iron rings turn without wind to read the Dipper across the northern plateau. It foretold the War of the Pivot before a banner moved; Abbot Thẩm Bắc Thần still sets its bronze rings each solstice."
+    },
+    {
+      "id": "hs-tram-sa-kich",
+      "name": "Halberd Sunk in Sand (Trầm Sa Kích)",
+      "base": "thuong",
+      "grade": 4,
+      "element": "kim",
+      "family": "metal",
+      "modifiers": [
+        {
+          "key": "attack_pct",
+          "value": 24,
+          "scope": [
+            "kim"
+          ]
+        },
+        {
+          "key": "pierce_pct",
+          "value": 12,
+          "scope": []
+        },
+        {
+          "key": "crit_chance_pct",
+          "value": 8,
+          "scope": []
+        },
+        {
+          "key": "khi_huyet_pct",
+          "value": 10,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Cross-Halberd Dominion"
+      ],
+      "arts": [],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": [
+        "event"
+      ],
+      "legendary_key": "tram_sa_kich",
+      "status": "lost",
+      "exception": "world-depth signature item: its base's common art or ward until an authored one is ruled (review R6)",
+      "unique": true,
+      "lore": "Forged by Thôi Tinh Tông in Year 600 for Marshal Quý Trường Kích, this heavy iron war-halberd broke three formations before its master fell. Buried beneath the chalk-white cairns of Vạn Cốt Trủng, its bronze crescent blade remains untouched by rust."
+    },
+    {
+      "id": "hs-phu-tang-chi",
+      "name": "Branch of the Sun Tree (Phù Tang Chi)",
+      "base": "ngoc_boi",
+      "grade": 4,
+      "element": "hoa",
+      "family": "fire",
+      "modifiers": [
+        {
+          "key": "attack_pct",
+          "value": 20,
+          "scope": [
+            "hoa"
+          ]
+        },
+        {
+          "key": "healing_pct",
+          "value": 14,
+          "scope": []
+        },
+        {
+          "key": "linh_luc_regen_inc_pct",
+          "value": 12,
+          "scope": []
+        },
+        {
+          "key": "soul_res_pct",
+          "value": 10,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "A Sun That Never Sets"
+      ],
+      "arts": [],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": [
+        "event"
+      ],
+      "legendary_key": "phu_tang_chi",
+      "status": "lost",
+      "unique": true,
+      "lore": "A petrified bough glowing with dawn-gold sap, broken from the ancient eastern sun-mulberry inside Phù Tang Cảnh. Even in deep winter its bark holds the heat of noon and drives miasma back ten paces."
+    },
+    {
+      "id": "hs-huyet-mac-but",
+      "name": "Blood-Ink Brush (Huyết Mặc Bút)",
+      "base": "but_long",
+      "grade": 4,
+      "element": "",
+      "family": "talisman",
+      "modifiers": [
+        {
+          "key": "attack_pct",
+          "value": 20,
+          "scope": [
+            "am"
+          ]
+        },
+        {
+          "key": "status_duration_pct",
+          "value": 18,
+          "scope": []
+        },
+        {
+          "key": "than_thuc_pct",
+          "value": 8,
+          "scope": []
+        },
+        {
+          "key": "leech_health_pct",
+          "value": 6,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Iron Brush of the Annals"
+      ],
+      "arts": [],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": [
+        "event"
+      ],
+      "legendary_key": "huyet_mac_but",
+      "status": "lost",
+      "slot": "A-6",
+      "exception": "world-depth signature item: its base's common art or ward until an authored one is ruled (review R6)",
+      "unique": true,
+      "lore": "Carved in Year 700 by the rogue talisman master Mặc Huyết Sinh, whose vermilion strokes drank blood-qi straight from the parchment. Lost after his death and sealed in an ancient vault, it is still hunted across the continent by his last disciple Triệu Huyết Y."
+    },
+    {
+      "id": "hs-xuan-loi-co",
+      "name": "Spring Thunder Drum (Xuân Lôi Cổ)",
+      "base": "co",
+      "grade": 4,
+      "element": "loi",
+      "family": "thunder",
+      "modifiers": [
+        {
+          "key": "attack_pct",
+          "value": 22,
+          "scope": [
+            "loi"
+          ]
+        },
+        {
+          "key": "art_speed_pct",
+          "value": 12,
+          "scope": [
+            "loi"
+          ]
+        },
+        {
+          "key": "stack_effect_pct",
+          "value": 24,
+          "scope": [
+            "loi",
+            "debuff"
+          ]
+        },
+        {
+          "key": "linh_luc_pct",
+          "value": 8,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "First Thunder"
+      ],
+      "arts": [],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": [
+        "event"
+      ],
+      "legendary_key": "xuan_loi_co",
+      "status": "lost",
+      "slot": "R-3",
+      "unique": true,
+      "lore": "Stretched with storm-wyrm hide by Khải Lôi Môn in Year 200 and sealed away by Head Hầu Xuân Lôi in Year 470 ten years before his fatal tribulation. One strike wakes dormant thunder-qi across an entire valley."
+    },
+    {
+      "id": "hd-tan-hong",
+      "name": "Fallen Red (Tàn Hồng Kiếm)",
+      "base": "phi_kiem",
+      "grade": 4,
+      "element": "moc",
+      "family": "wood",
+      "modifiers": [
+        {
+          "key": "attack_pct",
+          "value": 22,
+          "scope": [
+            "sword"
+          ]
+        },
+        {
+          "key": "crit_damage_pct",
+          "value": 22,
+          "scope": [
+            "sword"
+          ]
+        },
+        {
+          "key": "stack_duration_pct",
+          "value": 24,
+          "scope": [
+            "moc",
+            "debuff"
+          ]
+        },
+        {
+          "key": "evade_pct",
+          "value": 8,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Half of a Pair"
+      ],
+      "arts": [],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": [
+        "event"
+      ],
+      "legendary_key": "tan_hong",
+      "status": "lost",
+      "slot": "V-1",
+      "exception": "world-depth signature item: its base's common art or ward until an authored one is ruled (review R6)",
+      "unique": true,
+      "lore": "The lost twin of Phi Hồng, forged by Lạc Anh Phái in Year 240 and vanished with its final head during the school's collapse in Year 610. Nghê Hồng Đậu still covets it from Hồng Đậu Trang to reunite the paired blades."
+    },
+    {
+      "id": "hs-vien-anh-cham",
+      "name": "Needle of the Distant Sail (Viễn Ảnh Châm)",
+      "base": "cham",
+      "grade": 4,
+      "element": "thuy",
+      "family": "water",
+      "modifiers": [
+        {
+          "key": "attack_pct",
+          "value": 20,
+          "scope": [
+            "thuy"
+          ]
+        },
+        {
+          "key": "accuracy_pct",
+          "value": 14,
+          "scope": []
+        },
+        {
+          "key": "art_speed_pct",
+          "value": 12,
+          "scope": [
+            "thuy"
+          ]
+        },
+        {
+          "key": "than_thuc_pct",
+          "value": 6,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Compass Sense"
+      ],
+      "arts": [],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": [
+        "event"
+      ],
+      "legendary_key": "vien_anh_cham",
+      "status": "lost",
+      "place": 226,
+      "exception": "world-depth signature item: its base's common art or ward until an authored one is ruled (review R6)",
+      "unique": true,
+      "lore": "Tempered by Cô Phàm Các founder Giang Bích Không in Year 420 as a lodestone sea-needle that always swings toward the last hull to clear harbour. Left behind at Bích Không Cảng when the hurricane of Year 705 swallowed the fleet."
+    },
+    {
+      "id": "hs-doc-dieu-can",
+      "name": "Lone Fisher's Rod (Độc Điếu Can)",
+      "base": "con",
+      "grade": 4,
+      "element": "bang",
+      "family": "ice",
+      "modifiers": [
+        {
+          "key": "attack_pct",
+          "value": 18,
+          "scope": [
+            "bang"
+          ]
+        },
+        {
+          "key": "stack_effect_pct",
+          "value": 26,
+          "scope": [
+            "bang",
+            "debuff"
+          ]
+        },
+        {
+          "key": "resist_pct",
+          "value": 16,
+          "scope": [
+            "bang"
+          ]
+        },
+        {
+          "key": "linh_luc_regen_inc_pct",
+          "value": 10,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Snow Falls Silently"
+      ],
+      "arts": [],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": [
+        "event"
+      ],
+      "legendary_key": "doc_dieu_can",
+      "status": "lost",
+      "place": 216,
+      "exception": "world-depth signature item: its base's common art or ward until an authored one is ruled (review R6)",
+      "unique": true,
+      "lore": "Cut from frost-tempered river bamboo by Hàn Giang Môn in Year 320 for elders who meditated beside frozen ice-holes until breath and current matched. Dropped amid the snowy ruins of Hàn Giang Môn when Băng Tâm Các conquered the frost coast in Year 498."
+    },
+    {
+      "id": "hs-phi-tuyet",
+      "name": "Flying Snow (Phi Tuyết Kiếm)",
+      "base": "phi_kiem",
+      "grade": 4,
+      "element": "bang",
+      "family": "ice",
+      "modifiers": [
+        {
+          "key": "attack_pct",
+          "value": 22,
+          "scope": [
+            "bang"
+          ]
+        },
+        {
+          "key": "art_speed_pct",
+          "value": 12,
+          "scope": [
+            "sword"
+          ]
+        },
+        {
+          "key": "stack_duration_pct",
+          "value": 24,
+          "scope": [
+            "bang",
+            "debuff"
+          ]
+        },
+        {
+          "key": "crit_chance_pct",
+          "value": 8,
+          "scope": [
+            "sword"
+          ]
+        }
+      ],
+      "effects": [
+        "Snow Beauty"
+      ],
+      "arts": [],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": [
+        "event"
+      ],
+      "legendary_key": "phi_tuyet",
+      "status": "lost",
+      "place": 1394,
+      "exception": "world-depth signature item: its base's common art or ward until an authored one is ruled (review R6)",
+      "unique": true,
+      "lore": "Hồ Thiên Phái's ice-quenched heirloom blade, forged in Year 230 so finely that frost feathers drift off its flat whenever drawn. Buried beneath basalt ash during the Year 425 eruption that ended the northern school."
+    },
+    {
+      "id": "hs-kinh-nha",
+      "name": "Whale Tooth (Kình Nha Đao)",
+      "base": "phi_kiem",
+      "grade": 4,
+      "element": "thuy",
+      "family": "water",
+      "modifiers": [
+        {
+          "key": "attack_pct",
+          "value": 24,
+          "scope": [
+            "thuy"
+          ]
+        },
+        {
+          "key": "pierce_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "khi_huyet_pct",
+          "value": 12,
+          "scope": []
+        },
+        {
+          "key": "crit_damage_pct",
+          "value": 18,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Abyssal Hush Seal"
+      ],
+      "arts": [],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": [
+        "event"
+      ],
+      "legendary_key": "kinh_nha",
+      "status": "lost",
+      "place": 217,
+      "exception": "world-depth signature item: its base's common art or ward until an authored one is ruled (review R6)",
+      "unique": true,
+      "lore": "Carved from a deep-sea spirit-leviathan's fang and bound in sea-iron by Thôn Hải Môn founder Ô Kình Hải in Year 660. Lost inside the burning sea-cave of Thôn Hải Môn when the southern purge slew its pirate lord in Year 781."
+    },
+    {
+      "id": "hs-van-mon-khanh",
+      "name": "Cloud Gate Chime (Vân Môn Khánh)",
+      "base": "chuong",
+      "grade": 4,
+      "element": "tho",
+      "family": "soul-song-seal",
+      "modifiers": [
+        {
+          "key": "x_soul",
+          "value": 14,
+          "scope": []
+        },
+        {
+          "key": "defense_pct",
+          "value": 16,
+          "scope": []
+        },
+        {
+          "key": "soul_res_pct",
+          "value": 14,
+          "scope": []
+        },
+        {
+          "key": "ward_efficiency_pct",
+          "value": 14,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Chime of Stillness"
+      ],
+      "arts": [],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": [
+        "event"
+      ],
+      "legendary_key": "van_mon_khanh",
+      "status": "lost",
+      "place": 220,
+      "exception": "world-depth signature item: its base's common art or ward until an authored one is ruled (review R6)",
+      "unique": true,
+      "lore": "Cut from resonant green mountain-jade by Cửu Thiều Cung in Year 130 as the earthen twin to the Shao panpipes. Left silent in the abandoned plazas of Vân Môn Thành after the War of the Nine Shao scattered the palace's musicians in Year 340."
     }
   ]
 }

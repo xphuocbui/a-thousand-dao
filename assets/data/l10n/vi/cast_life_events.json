@@ -103,7 +103,7 @@
       "text": "Trong một chuyến hộ tống thuyền muối gặp giao long quấy phá, kiếm ráng và đao bão hợp kích đẩy lùi thủy quái; từ đó hai người lặng lẽ giữ chung một thẻ bài liên lạc."
     },
     "courtship.court_01_dusk_and_storm.s3.war_parting": {
-      "headline": "Lời Thề Bến Hoàng Hôn",
+      "headline": "Chia Ly Nơi Bãi Tà Dương",
       "text": "Khói lửa giữa hai tông không dứt khiến Triệu Xích Hà và Phàn Kinh Đào đành gác lại tình riêng bên bến Cửu Khúc; một nhát kiếm rạch ranh cát, từ nay gặp lại chỉ còn phân thắng bại."
     },
     "courtship.court_01_dusk_and_storm.s3.blessed_vow": {
@@ -134,7 +134,7 @@
       "text": "Trong kỳ rét đậm ở Hàn Giao Chử, Bạch Ngưng Lộ dùng sương dịu giữ mạch cho Đinh Phá Sơn bế quan luyện thể, còn chàng gác cửa động suốt bốn mùa không rời nửa bước."
     },
     "courtship.court_02_frost_and_granite.s3.war_parting": {
-      "headline": "Tuyết Tan Nơi Đá Tảng",
+      "headline": "Băng Lạnh Trên Ghế Đá Hoa Cương",
       "text": "Môn quy thời chiến không cho phép đệ tử Băng Tâm gắn bó cùng tán tu ngoài cõi; Bạch Ngưng Lộ trả lại miếng đá khắc tên, còn Đinh Phá Sơn lặng lẽ xuống núi chẳng ngoái đầu."
     },
     "courtship.court_02_frost_and_granite.s3.blessed_vow": {
@@ -146,35 +146,35 @@
       "text": "Không lễ nghi rình rang, Bạch Ngưng Lộ đặt nhành sương hoa lên tảng đá núi do Đinh Phá Sơn mài nhẵn, cùng chàng kết ước đạo lữ trọn đời."
     },
     "courtship.court_03_glacier_cairn": {
-      "title": "Đá Mài Nơi Đèo Hồi Lộ"
+      "title": "Đá Mài Ngoài Cổng Am"
     },
     "courtship.court_03_glacier_cairn.s1.spark_default": {
-      "headline": "Bọc Thuốc Đêm Đông Chí",
-      "text": "Tuần sơn giữa Lê Hoa Am và Tầm Kiếm Đường rì rầm kể lại: ai đó đã khắc bậc đá trên vách băng bắc, còn bên đống đá mốc đèo lại xuất hiện bọc thuốc ấm và đá mài kiếm tinh xảo."
+      "headline": "Tiếng Chuông Am Và Đá Mốc Hồi Lộ",
+      "text": "Dưới hồi chuông chiều của Lê Hoa Am, Kiếm Thủ Văn Thanh Lê vẫn giữ trọn từng điều thanh quy nơi cửa am, nhưng đạo tâm tĩnh lặng bấy lâu đã khẽ gợn một vết nứt sâu. Tuần sơn qua đèo Hồi Lộ rì rầm kể lại: trên vách băng bắc dựng đứng đã có những bậc chân do Mạc Tam Phong âm thầm đục sẵn, còn bên đống đá mốc ngoài cổng am vẫn đều đặn xuất hiện bọc thuốc ấm đêm đông chí đặt cạnh đá mài kiếm tinh xảo—chẳng một lời hẹn ước nào dám phạm vào chốn thanh tu."
     },
     "courtship.court_03_glacier_cairn.s2.war_crossed": {
-      "headline": "Ba Chiêu Kiếm Dưới Tuyết Rơi",
-      "text": "Dù lệnh phong sơn giữa hai môn đang xiết chặt, Văn Thanh Lê và Mạc Tam Phong vẫn hẹn nhau dưới cơn bão tuyết ở Hồi Lộ Quan, giấu mũi kiếm trong bao mà đỡ giúp nhau thoát đàn yêu thú băng nguyên."
+      "headline": "Trả Áo Xuất Am Tại Lê Hoa Điện",
+      "text": "Giữa lúc lệnh phong sơn siết chặt khắp đèo Hồi Lộ và Văn Thanh Lê cùng Mạc Tam Phong sánh vai đẩy lùi yêu thú băng nguyên trong bão tuyết, nàng nhất quyết không mang tấm lòng vướng bận trở về dối gạt cửa am. Trở lại Lê Hoa Điện, nàng ngay thẳng quỳ trước Am Chủ Thái Lê Tuyết, công khai nhận mình đã phá giới mà không hề che giấu hay gây điều tiếng, hai tay dâng trả ngọc bài thanh quy cùng tấm áo am trắng để chính thức xuất am hoàn tục, rời Lê Hoa Am làm một tu sĩ tại gia."
     },
     "courtship.court_03_glacier_cairn.s2.player_blessed": {
-      "headline": "Ba Chiêu Kiếm Dưới Tuyết Rơi",
-      "text": "Nhờ có người nói toạc câu chuyện đá mài và bậc băng năm nào, Văn Thanh Lê không còn né tránh ánh mắt Mạc Tam Phong; hai vị kiếm tu Kết Đan công khai cùng tuần tra tuyến mỏ hàn ngọc."
+      "headline": "Trả Áo Xuất Am Tại Lê Hoa Điện",
+      "text": "Khi có người sáng suốt nói rõ câu chuyện đá mài và bậc băng năm nào, Văn Thanh Lê nhất quyết chẳng chịu lén lút phạm quy nơi cửa thiền. Nàng bước vào Lê Hoa Điện, nghiêm trang quỳ trước Am Chủ Thái Lê Tuyết thẳng thắn nhận mình đã phá giới, dâng trả ngọc bài thanh quy cùng tấm áo am trắng để đường hoàng xuất am hoàn tục, rồi rời khỏi cổng Lê Hoa Am với thân phận tu sĩ tại gia để công khai cùng Mạc Tam Phong tuần tra tuyến mỏ hàn ngọc."
     },
     "courtship.court_03_glacier_cairn.s2.peaceful_trial": {
-      "headline": "Ba Chiêu Kiếm Dưới Tuyết Rơi",
-      "text": "Trong buổi luận kiếm thường niên trên đèo, Mạc Tam Phong cố ý thu mũi kiếm nửa tấc để đỡ giúp Văn Thanh Lê luồng hàn khí nghịch mạch, khiến cả hai ngồi lại bên bếp lửa tới sáng."
+      "headline": "Trả Áo Xuất Am Tại Lê Hoa Điện",
+      "text": "Sau buổi luận kiếm mùa đông khi Mạc Tam Phong cố ý thu mũi kiếm nửa tấc đỡ hộ luồng hàn khí nghịch mạch, Văn Thanh Lê không đành khoác áo am mà giữ lòng vương vấn. Rạng sáng hôm sau, nàng quỳ ngay ngắn trước Am Chủ Thái Lê Tuyết tại Lê Hoa Điện, quang minh nhận lỗi phá giới chẳng chút giấu giếm, dâng trả ngọc bài thanh quy và tấm áo am trắng để chính thức xuất am hoàn tục, thong dong bước xuống bậc băng làm một tu sĩ tại gia."
     },
     "courtship.court_03_glacier_cairn.s3.war_parting": {
-      "headline": "Hoa Lê Nở Giữa Vách Băng",
-      "text": "Giới luật am tự và thế cục chiến tranh buộc Văn Thanh Lê phải quay về giữ miếu băng, còn Mạc Tam Phong đóng chặt cửa ải Tầm Kiếm; bọc thuốc cuối cùng nằm nguội lạnh dưới lớp tuyết dày."
+      "headline": "Chia Ly Dưới Đá Mốc Băng Đèo",
+      "text": "Dẫu Văn Thanh Lê đã đường hoàng xuất am hoàn tục rời khỏi Lê Hoa Am, khói lửa chiến sự triền miên giữa hai sơn môn vẫn chia cắt lối đèo Hồi Lộ. Nàng một mình ở lại tuyến mỏ hàn ngọc che chở phu mỏ, còn Mạc Tam Phong đành đóng chặt bậc đá đông của Tầm Kiếm Đường; bọc thuốc cuối cùng nằm nguội lạnh bên đống đá mốc dưới lớp tuyết dày."
     },
     "courtship.court_03_glacier_cairn.s3.blessed_vow": {
-      "headline": "Hoa Lê Nở Giữa Vách Băng",
-      "text": "Trước tấm bia đá trên đèo Hồi Lộ, Văn Thanh Lê và Mạc Tam Phong cùng cởi bỏ chấp niệm nhiều thập kỷ, kết làm đạo lữ và mở ra một thời kỳ hòa hảo hiếm có giữa Lê Hoa Am với Tầm Kiếm Đường."
+      "headline": "Ước Đạo Lữ Nơi Đá Mốc Băng Đèo",
+      "text": "Ngoài cổng sắt Lê Hoa Am, trước đống đá mốc đèo Hồi Lộ giữa màn tuyết trắng như hoa lê, Văn Thanh Lê nay đã xuất am hoàn tục cùng Mạc Tam Phong chính thức kết ước Đạo Lữ. Sống tự tại ngoài vòng giới luật am tự mà vẫn giữ trọn khí độ thanh nhã mang theo từ núi tuyết, cuộc ra đi quang minh chính đại ấy—có đạo hữu chứng giám và được Am Chủ Thái Lê Tuyết lặng lẽ thành toàn—đã sưởi ấm giao tình giữa Lê Hoa Am và Tầm Kiếm Đường."
     },
     "courtship.court_03_glacier_cairn.s3.quiet_vow": {
-      "headline": "Hoa Lê Nở Giữa Vách Băng",
-      "text": "Sau nhiều thập niên lặng lẽ che chở cho nhau nơi biên ải tuyết phủ, Văn Thanh Lê và Mạc Tam Phong cài chung một trâm gỗ lê trắng, chính thức thành đạo lữ Kết Đan."
+      "headline": "Ước Đạo Lữ Nơi Đá Mốc Băng Đèo",
+      "text": "Ngoài cổng am thanh tịnh, bên đống đá mốc đèo Hồi Lộ, Văn Thanh Lê nay đã trọn vẹn tự do khỏi giới luật Lê Hoa Am mà vẫn giữ nguyên phong thái thanh khiết mang xuống từ đỉnh băng, lặng lẽ nhận chiếc trâm gỗ lê trắng từ tay Mạc Tam Phong. Không điều giấu giếm cũng chẳng kèn trống rình rang, hai vị kiếm tu Kết Đan chính thức kết ước Đạo Lữ giữa làn tuyết bay."
     },
     "courtship.court_04_sleeve_and_sunset": {
       "title": "Phất Y Đón Ánh Tà Dương"
@@ -196,7 +196,7 @@
       "text": "Trong trận đấu tập chín mươi chín hiệp trên đỉnh Ngọc Hành, Thang Vô Tạ nhận ra vết thương kinh mạch năm xưa của Tiêu Lạc Anh và lặng lẽ truyền cho nàng bộ pháp điều tức Phất Y."
     },
     "courtship.court_04_sleeve_and_sunset.s3.war_parting": {
-      "headline": "Một Tay Áo, Một Ánh Tà",
+      "headline": "Hai Ngả Tay Áo Lúc Tà Dương",
       "text": "Trách nhiệm với sơn môn trong cơn binh đao khiến cả Tiêu Lạc Anh lẫn Thang Vô Tạ đều không chịu cúi đầu; hai thanh kiếm chạm nhau một tiếng rồi quay lưng về hai ngả."
     },
     "courtship.court_04_sleeve_and_sunset.s3.blessed_vow": {
@@ -227,7 +227,7 @@
       "text": "Trong một đêm kiểm tra cân thuế bị kẻ xấu phá hoại, Khương Trực Kiếm giấu nhẹm lỗi nhỏ giúp dân nghèo trong khi trận ánh sáng của Thẩm Chiếu Ảnh khéo léo che mờ dấu vết điều tra."
     },
     "courtship.court_05_eclipse_and_iron.s3.war_parting": {
-      "headline": "Ánh Sáng Không Côi Cút",
+      "headline": "Chia Tay Dưới Nắng Mờ",
       "text": "Chiến sự dồn dập khiến Chấp Pháp Đường và Đài Trận Pháp xung đột gay gắt về quân lệnh; Khương Trực Kiếm đành chọn thiết luật, còn Thẩm Chiếu Ảnh lặng lẽ khép cửa bế quan."
     },
     "courtship.court_05_eclipse_and_iron.s3.blessed_vow": {
@@ -258,7 +258,7 @@
       "text": "Suốt ba mùa mưa lũ bên bến Ngư Ca, Tạ Quy Yến và Lý Khê Thư kề vai vẽ phù trấn thủy cứu dân làng hạ lưu, nét bút hòa quyện như cùng một người hạ thủ."
     },
     "courtship.court_06_dusk_petals_seal.s3.war_parting": {
-      "headline": "Triện Đỏ Đóng Chung Một Tờ",
+      "headline": "Ấn Đỏ Chưa Đóng Đã Chia Ly",
       "text": "Áp lực gia tộc họ Tạ và lệnh điều chuyển thời chiến cắt đứt đường thư giữa hai bến sông; Lý Khê Thư khép quyển phù cũ, để mặc cánh hoa trôi hết một mùa nước lạnh."
     },
     "courtship.court_06_dusk_petals_seal.s3.blessed_vow": {
@@ -289,7 +289,7 @@
       "text": "Đêm trăng tối ở Tân Khẩu, thay vì để Đồ Tiểu Liên đi một mình, Hồ Đăng Sơn lẳng lặng vác thương đứng sẵn nơi mũi thuyền, cùng nàng dò hết ba dặm chướng khí bình an trở về."
     },
     "courtship.court_07_miasma_millet_jar.s3.war_parting": {
-      "headline": "Trở Về Từ Bến Sương Mù",
+      "headline": "Hũ Vỡ Nơi Bến Sương Mù",
       "text": "Quân lệnh chia đôi đội tuần tiễu: một người bị điều giữ ải bắc, một người kẹt lại đầm nam; chiếc hũ đất năm nào vỡ đôi trên bậc đá bến đò Tân Khẩu."
     },
     "courtship.court_07_miasma_millet_jar.s3.blessed_vow": {
@@ -320,7 +320,7 @@
       "text": "Sau trận sương muối đầu đông, Cung Hoàng Tinh và Mễ Điền Nhi thức suốt năm đêm dựng màn linh khí bảo vệ mầm cỏ non, từ đó cùng ghi chung tên trên sổ ruộng Thúy Vi."
     },
     "courtship.court_08_terrace_spirit_grain.s3.war_parting": {
-      "headline": "Mùa Vàng Trên Ruộng Bậc Thang",
+      "headline": "Mùa Vàng Chia Ngả Trên Ruộng Bích",
       "text": "Loạn lạc cắt đứt tuyến thương mạo và khiến sổ ruộng bị trưng dụng; Mễ Điền Nhi ôm gánh thảo dược xuống núi trả nốt nợ cũ, bỏ lại Cung Hoàng Tinh giữa ruộng sương."
     },
     "courtship.court_08_terrace_spirit_grain.s3.blessed_vow": {
@@ -351,7 +351,7 @@
       "text": "Giữa cơn sương giá kéo dài ba đêm liền, Lưu Tùng Nhai ngồi chắn gió bên hiên trúc cho Diệp Sương Ngải ấp kén tằm sương, bình kiếm đặt ngang gối mà lòng bình yên lạ thường."
     },
     "courtship.court_09_pine_gale_and_frost_moth.s3.war_parting": {
-      "headline": "Lời Hẹn Giữa Biển Tùng Xanh",
+      "headline": "Chia Ly Giữa Biển Tùng Sâu",
       "text": "Xung đột tông môn không dứt khiến Diệp Sương Ngải đành trả lại chiếc trâm gỗ tùng bên rào thung lũng; hai người lùi về giữ lễ đồng đạo từ xa."
     },
     "courtship.court_09_pine_gale_and_frost_moth.s3.blessed_vow": {
@@ -386,11 +386,11 @@
       "text": "Chiến sự khiến hai bến bờ phong tỏa; Thủy Vãn Triều gửi trả túi dược hương theo con nước thủy triều rồi quay mũi thuyền về hải đảo."
     },
     "courtship.court_10_still_tide_and_cauldron.s3.blessed_vow": {
-      "headline": "Bến Cũ Chia Ly",
+      "headline": "Lời Hẹn Nơi Bến Lặng",
       "text": "Giữa tiệc trà trên bến Bình Thủy có sự chứng kiến của trưởng bối Thúy Vi, Thủy Vãn Triều và Mộc Tĩnh Hoài chính thức kết thành đạo lữ, mở thông tuyến thuốc nam hải."
     },
     "courtship.court_10_still_tide_and_cauldron.s3.quiet_vow": {
-      "headline": "Bến Cũ Chia Ly",
+      "headline": "Lời Hẹn Nơi Bến Lặng",
       "text": "Không ồn ào nghi lễ, Thủy Vãn Triều cột dây thuyền cạnh bến thuốc của Mộc Tĩnh Hoài, trao nhau bình ngọc đựng nước triều và hạt giống linh thảo kết làm đạo lữ."
     },
     "courtship.court_11_woven_ember_and_starlight": {
@@ -417,11 +417,11 @@
       "text": "Khói lửa tông môn buộc Vân Tố Khanh cắt đứt sợi chỉ vàng trên khung cửi; từ nay hai người chỉ gặp lại nhau trên chiến tuyến đối lập."
     },
     "courtship.court_11_woven_ember_and_starlight.s3.blessed_vow": {
-      "headline": "Đứt Chỉ Ráng Chiều",
+      "headline": "Chỉ Sao Dệt Ước Hoàng Hôn",
       "text": "Trước ánh đèn lồng Chức Hà và chứng giám của bằng hữu đôi nhà, Vân Tố Khanh khoác tấm lụa sao trời kết duyên đạo lữ cùng Hạng Tinh Sa, làm dịu ác cảm giữa Dạ Quang Môn và phương nam."
     },
     "courtship.court_11_woven_ember_and_starlight.s3.quiet_vow": {
-      "headline": "Đứt Chỉ Ráng Chiều",
+      "headline": "Chỉ Sao Dệt Ước Hoàng Hôn",
       "text": "Khi ánh sao đầu đêm vừa ló rạng, Vân Tố Khanh buộc dải lụa ráng chiều vào cổ tay Hạng Tinh Sa, hai người lặng lẽ kết thành đạo lữ vượt mọi khoảng cách."
     },
     "courtship.court_12_lunar_mirror_and_dipper_ink": {
@@ -448,11 +448,11 @@
       "text": "Lệnh tông môn buộc hai người thu lại bản đồ chung; Dư Nguyệt Giám úp mặt kính bạc xuống bàn đá, giữ lại phần mực chưa ráo như một kỷ niệm lỡ dở."
     },
     "courtship.court_12_lunar_mirror_and_dipper_ink.s3.blessed_vow": {
-      "headline": "Kính Lạnh Chia Đôi",
+      "headline": "Kính Bạc Soi Chung Một Vầng Trăng",
       "text": "Dưới sự chúc phúc của trưởng bối Hàm Nguyệt Trang và Họa Tinh Đường, Dư Nguyệt Giám cùng Tống Mặc Tinh kết thành đạo lữ, gắn kết hai đường tinh – nguyệt phương bắc thành một mối thâm giao."
     },
     "courtship.court_12_lunar_mirror_and_dipper_ink.s3.quiet_vow": {
-      "headline": "Kính Lạnh Chia Đôi",
+      "headline": "Kính Bạc Soi Chung Một Vầng Trăng",
       "text": "Vào một đêm trăng tròn không mây, Dư Nguyệt Giám và Tống Mặc Tinh cùng đặt tên chung lên góc bức tinh đồ rồi lặng lẽ kết làm đạo lữ đồng hành."
     },
     "scenario.cl_exp_01.triumph": {

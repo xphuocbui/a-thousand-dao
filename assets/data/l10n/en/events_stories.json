@@ -4078,7 +4078,7 @@
     },
     "st_bnl_1": {
       "title": "The Frost-Cup by the Warm Fissure",
-      "text": "At twilight along the southern pressure-ridge of {place}, cold drafts sweep down from Băng Tâm Các's high halls, where Sect Head Sở Ngọc Hồ keeps silent watch over the straining Jade Vessel Array. Kneeling beside a hairline fissure leaking steam from a side-vein of Cold Flame Vent, sixteen-year-old {other} ({other_realm}) sets a chipped celadon tea-bowl on the ice; her iron needle scores delicate shells of white rime around the vapour instead of snuffing it out. At your step she freezes—fearing Đỗ Sương Nhi or Viên Chước on patrol—and hides her trembling left hand inside her ice-trimmed sleeve.",
+      "text": "At twilight along the southern pressure-ridge of {place}, cold drafts sweep down from Băng Tâm Các's high halls, where Sect Head Sở Ngọc Hồ keeps silent watch over the straining Jade Vessel Array. Kneeling beside a hairline fissure leaking steam from a side-vein of Cold Flame Vent, eighteen-year-old {other} ({other_realm}) sets a chipped celadon tea-bowl on the ice; her iron needle scores delicate shells of white rime around the vapour instead of snuffing it out. At your step she freezes—fearing Đỗ Sương Nhi or Viên Chước on patrol—and hides her trembling left hand inside her ice-trimmed sleeve.",
       "log": "{root} discovered {other} quietly etching rime-sealing patterns beside a warm fissure at {place}.",
       "choices": [
         {
@@ -4215,7 +4215,7 @@
     },
     "st_ov_tca_1": {
       "title": "Blackened Bronze After Curfew",
-      "text": "After curfew on the sundial terrace of North Star Hall at {place}, Sect Head Doãn Ngọc Hành's distant study lantern has gone out, leaving star-wind where Sword-Scribe Vệ Tinh Hàn keeps midnight watch. In slate-grey robes, sixteen-year-old {other} ({other_realm}) tilts a black-bronze and white-jade mirror by Elder Chu Tinh Khu's leave—yet a blackened bronze shard humming with faint Umbral qi slips from her sleeve, the relic that warms whenever peer Khương Trực Kiếm argues sect law with her. The amber fleck in her left iris trembles as her eyes meet yours.",
+      "text": "After curfew on the sundial terrace of North Star Hall at {place}, Sect Head Doãn Ngọc Hành's distant study lantern has gone out, leaving star-wind where Sword-Scribe Vệ Tinh Hàn keeps midnight watch. In slate-grey robes, eighteen-year-old {other} ({other_realm}) tilts a black-bronze and white-jade mirror by Elder Chu Tinh Khu's leave—yet a blackened bronze shard humming with faint Umbral qi slips from her sleeve, the relic that warms whenever peer Khương Trực Kiếm argues sect law with her. The amber fleck in her left iris trembles as her eyes meet yours.",
       "log": "{root} noticed {other}'s blackened Umbral bronze shard on the sundial terrace at {place}.",
       "choices": [
         {
@@ -4352,7 +4352,7 @@
     },
     "st_ov_dtt_1": {
       "title": "Earthen Brazier Behind the Resin Sheds",
-      "text": "Past midnight behind the resin sheds at {place}, long after Grand Alchemist Hứa Thanh Đào's Spirit-Peach Cloister above has fallen quiet, bitter wild-pine smoke curls from a stolen earthenware tea-brazier. Fifteen-year-old {other} ({other_realm}) paces the embers with soft vertical-flute notes—her fingertips stained faint emerald, the tiny cinnabar burn beside her right lip catching hearth-glow. Startled at your step, she nearly drops her medicine gourd before whispering that a creeping blight is withering the lower pine grove sheltered by Sect Head Đàm Tùng Lại before dawn.",
+      "text": "Past midnight behind the resin sheds at {place}, long after Grand Alchemist Hứa Thanh Đào's Spirit-Peach Cloister above has fallen quiet, bitter wild-pine smoke curls from a stolen earthenware tea-brazier. Eighteen-year-old {other} ({other_realm}) paces the embers with soft vertical-flute notes—her fingertips stained faint emerald, the tiny cinnabar burn beside her right lip catching hearth-glow. Startled at your step, she nearly drops her medicine gourd before whispering that a creeping blight is withering the lower pine grove sheltered by Sect Head Đàm Tùng Lại before dawn.",
       "log": "{root} found {other} brewing an urgent pine-grove counter-toxin over a midnight brazier at {place}.",
       "choices": [
         {
@@ -4421,7 +4421,7 @@
     },
     "st_ov_dtt_3": {
       "title": "Morning Dew Beneath the Cured Pines",
-      "text": "At dawn beneath the freshly revived pine canopy of {place}, clean herbal fragrance drifts toward the outer herb valleys like an early promise of a great spring bloom to come. {other} packs the spare antidote vials beside her green-jade pine-cone hairpin, smiling softly that even Bồ Hạnh Lâm merely checked the ash tray and gave one silent nod, while stooped Sect Head Đàm Tùng Lại paused on the ridge to hear the needles sigh alive again. The fifteen-year-old sets two warm cups of pine-dew tea on the stone bench and looks quietly up at you.",
+      "text": "At dawn beneath the freshly revived pine canopy of {place}, clean herbal fragrance drifts toward the outer herb valleys like an early promise of a great spring bloom to come. {other} packs the spare antidote vials beside her green-jade pine-cone hairpin, smiling softly that even Bồ Hạnh Lâm merely checked the ash tray and gave one silent nod, while stooped Sect Head Đàm Tùng Lại paused on the ridge to hear the needles sigh alive again. The eighteen-year-old sets two warm cups of pine-dew tea on the stone bench and looks quietly up at you.",
       "log": "{root} and {other} brought the pine-grove antidote trial to a close at {place}.",
       "choices": [
         {
@@ -4458,7 +4458,7 @@
     },
     "st_ov_txh_1": {
       "title": "Red Maples Over the Abandoned Smelter",
-      "text": "Crimson sunset washes the abandoned smelting terrace beneath Cloud Bridge at {place}, where Nhan Tề Phi's rusted wartime iron markers still lean beside the creek—ground Tô Vãn Chiếu's and Tông Thủ Tín's counting clerks keep eyeing for new warehouses to pay off Phan Vật Hoa's 1179 debt. Seventeen-year-old {other} ({other_realm}) slices falling red maple leaves before they hit water to revive the lost Seventh Dusk-Sword Stance, while young Hàn Truy Phong leans against a post tossing pebbles to test her timing. The vertical ember-scar below her right cheekbone gleams in sword-fire.",
+      "text": "Crimson sunset washes the abandoned smelting terrace beneath Cloud Bridge at {place}, where Nhan Tề Phi's rusted wartime iron markers still lean beside the creek—ground Tô Vãn Chiếu's and Tông Thủ Tín's counting clerks keep eyeing for new warehouses to pay off Phan Vật Hoa's 1179 debt. Nineteen-year-old {other} ({other_realm}) slices falling red maple leaves before they hit water to revive the lost Seventh Dusk-Sword Stance, while young Hàn Truy Phong leans against a post tossing pebbles to test her timing. The vertical ember-scar below her right cheekbone gleams in sword-fire.",
       "log": "{root} found {other} and Hàn Truy Phong secretly drilling the lost sunset stance at {place}.",
       "choices": [
         {
@@ -4595,7 +4595,7 @@
     },
     "st_ov_cvc_1": {
       "title": "Forged Ledger in the Flooded Pavilion",
-      "text": "Grey drizzle curtains the flooded waterside pavilion at {place}, answered from afar by the cold drip of Elder Tưởng Lậu Thanh's water clock. Clad in oiled storm-violet silk, sixteen-year-old {other} ({other_realm}) plucks one lone zither string. A silver raindrop plectrum glints beside the tiny dark mole beneath her left ear as her slate-violet eyes rest on wet flagstones where an eavesdropper just fled, dropping a courier ledger stamped with forged seals against a Bình Dã caravan. Without looking up, she asks softly whether the cadence of your footsteps hides a lie.",
+      "text": "Grey drizzle curtains the flooded waterside pavilion at {place}, answered from afar by the cold drip of Elder Tưởng Lậu Thanh's water clock. Clad in oiled storm-violet silk, eighteen-year-old {other} ({other_realm}) plucks one lone zither string. A silver raindrop plectrum glints beside the tiny dark mole beneath her left ear as her slate-violet eyes rest on wet flagstones where an eavesdropper just fled, dropping a courier ledger stamped with forged seals against a Bình Dã caravan. Without looking up, she asks softly whether the cadence of your footsteps hides a lie.",
       "log": "{root} met {other} beside a forged courier ledger in the flooded pavilion at {place}.",
       "choices": [
         {
@@ -4704,7 +4704,7 @@
     },
     "st_ov_smd_1": {
       "title": "Hollow Mulberry Behind the Herb Gardens",
-      "text": "Behind the moss-grown wall of Hundred-Herbs Garden at {place}, wet cedar resin mingles with freshly dug stone-orchid root. Barefoot on a mossy pine bough sits fifteen-year-old {other} ({other_realm}), dark hair looped through a living green-jade vine-ring threaded with two shed silver-marten whiskers. In her lap nestle a crippled silver marten kit she hid from the Marten Yard quota and a newborn emerald spirit cub. Ever since Sect Master Ngu Lam Sơn moved Thúy Vi down off the high ridge and Furnace Hall Master Úy Thanh Diễm tightened herb quotas, iron-trap hunters have haunted the slopes. Wrinkling the faint thorn-scratch across her nose, she points downslope at snares glinting through the mist.",
+      "text": "Behind the moss-grown wall of Hundred-Herbs Garden at {place}, wet cedar resin mingles with freshly dug stone-orchid root. Barefoot on a mossy pine bough sits eighteen-year-old {other} ({other_realm}), dark hair looped through a living green-jade vine-ring threaded with two shed silver-marten whiskers. In her lap nestle a crippled silver marten kit she hid from the Marten Yard quota and a newborn emerald spirit cub. Ever since Sect Master Ngu Lam Sơn moved Thúy Vi down off the high ridge and Furnace Hall Master Úy Thanh Diễm tightened herb quotas, iron-trap hunters have haunted the slopes. Wrinkling the faint thorn-scratch across her nose, she points downslope at snares glinting through the mist.",
       "log": "{root} found {other} hiding a silver marten kit and newborn emerald cub near {place}.",
       "choices": [
         {
@@ -4831,7 +4831,7 @@
     },
     "st_ov_dng_1": {
       "title": "Brass Oil Tray on the False-Moon Terrace",
-      "text": "At midnight on the false-moon terrace beside Hạo Nguyệt Hồ at {place}, the oil wick Đàm Thiềm Đăng trimmed casts cold light across the pale silver-blue eyes of sixteen-year-old {other} ({other_realm}) and the tiny pearl mark at her right eye corner. Beneath the brass oil tray, she draws out polished river-clam shells painted in powdered pearl-lime charting strange westward star-drifts—readings that contradict Mistress Kiều Nguyệt Châu's old water-clocks yet echo letters from her star-painter friend Tống Mặc Tinh. Just then, a phantom mirror-spirit rises from the lake, drinking moonlight straight off the shell reflector.",
+      "text": "At midnight on the false-moon terrace beside Hạo Nguyệt Hồ at {place}, the oil wick Đàm Thiềm Đăng trimmed casts cold light across the pale silver-blue eyes of twenty-year-old {other} ({other_realm}) and the tiny pearl mark at her right eye corner. Beneath the brass oil tray, she draws out polished river-clam shells painted in powdered pearl-lime charting strange westward star-drifts—readings that contradict Mistress Kiều Nguyệt Châu's old water-clocks yet echo letters from her star-painter friend Tống Mặc Tinh. Just then, a phantom mirror-spirit rises from the lake, drinking moonlight straight off the shell reflector.",
       "log": "{root} and {other} spotted a rogue mirror-spirit draining moon-tide qi at {place}.",
       "choices": [
         {
@@ -4930,7 +4930,7 @@
     },
     "st_ov_vkt_1": {
       "title": "Hairline Ink Beneath the Wax Seal",
-      "text": "Under warm brass lamps in the back appraisal room at {place}, seventeen-year-old {other} ({other_realm}) in silver-grey and gold-trimmed silk taps her talisman brush against a red-gold ingot stamped with a forged Khang Thiên Chùy furnace mark. The tiny mole below her left cheekbone sharpens her fox-bright half-smile: Steward Tiền Ngũ Phân means to slip this lead-cored lot to brokers tied to Lạc Hà Tông's famous 1179 debt. Hidden beneath the wax seal gleams a microscopic golden-ink talisman she stamped herself—a private shadow-ledger unseen even by floor appraisers Phòng Tứ Giá and Kim Ngọc Khê.",
+      "text": "Under warm brass lamps in the back appraisal room at {place}, nineteen-year-old {other} ({other_realm}) in silver-grey and gold-trimmed silk taps her talisman brush against a red-gold ingot stamped with a forged Khang Thiên Chùy furnace mark. The tiny mole below her left cheekbone sharpens her fox-bright half-smile: Steward Tiền Ngũ Phân means to slip this lead-cored lot to brokers tied to Lạc Hà Tông's famous 1179 debt. Hidden beneath the wax seal gleams a microscopic golden-ink talisman she stamped herself—a private shadow-ledger unseen even by floor appraisers Phòng Tứ Giá and Kim Ngọc Khê.",
       "log": "{root} uncovered {other}'s hidden golden-ink appraisal trail at {place}.",
       "choices": [
         {
@@ -5064,7 +5064,7 @@
     },
     "st_ov_dsn_1": {
       "title": "Frost-Moth on the Night Terraces",
-      "text": "Before fifth watch on the mist-soaked lingzhi terraces of {place}, faint ember-glow from Thải Chi Cốc's newly kindled Grand Pill Furnace drifts through blue valley fog. Fifteen-year-old {other} ({other_realm}) in cream and herb-green silk holds out her thumb for a glowing ice-blue frost-moth, her pale-jade moth hairpin quivering in the spirit breeze. She whispers an urgent plea: shield her fragile brood while they gather night-blooming lingzhi nectar before Nghiêm Bạc Hà's patrol crosses Nghiêm Bạch Truật's beds, or fever-stricken river refugees in Hứa Thải Điệp's sick-house will run out of cooling draughts.",
+      "text": "Before fifth watch on the mist-soaked lingzhi terraces of {place}, faint ember-glow from Thải Chi Cốc's newly kindled Grand Pill Furnace drifts through blue valley fog. Eighteen-year-old {other} ({other_realm}) in cream and herb-green silk holds out her thumb for a glowing ice-blue frost-moth, her pale-jade moth hairpin quivering in the spirit breeze. She whispers an urgent plea: shield her fragile brood while they gather night-blooming lingzhi nectar before Nghiêm Bạc Hà's patrol crosses Nghiêm Bạch Truật's beds, or fever-stricken river refugees in Hứa Thải Điệp's sick-house will run out of cooling draughts.",
       "log": "{root} met {other} harvesting night nectar with her frost-moth brood at {place}.",
       "choices": [
         {
@@ -5173,7 +5173,7 @@
     },
     "st_ov_ndd_1": {
       "title": "Hot Noodles at Thủy Khẩu Landing",
-      "text": "Thick river fog wraps the damp timber dock at {place}, broken only by ginger-noodle steam rising from a riverside stall. Sixteen-year-old {other} ({other_realm}) in neatly patched traveler's silk raises an oxidized bronze lantern burning wreck-jar oil, its amber glow touching the faint tear-mole beneath her left eye. Even weather-seer Đoan Mộc Thính of Thiều Âm Thị grumbles that this sectless orphan reads river shadows nearly as cleanly as Cold Ford night-ferryman Nhâm Độ Hàn. Sliding a hot bowl of noodles your way in trade for a passage omen, she drops her voice: three mortal ferries fleeing tolls are trapped out in the bend between patrol pickets and river ghosts.",
+      "text": "Thick river fog wraps the damp timber dock at {place}, broken only by ginger-noodle steam rising from a riverside stall. Eighteen-year-old {other} ({other_realm}) in neatly patched traveler's silk raises an oxidized bronze lantern burning wreck-jar oil, its amber glow touching the faint tear-mole beneath her left eye. Even weather-seer Đoan Mộc Thính of Thiều Âm Thị grumbles that this sectless orphan reads river shadows nearly as cleanly as Cold Ford night-ferryman Nhâm Độ Hàn. Sliding a hot bowl of noodles your way in trade for a passage omen, she drops her voice: three mortal ferries fleeing tolls are trapped out in the bend between patrol pickets and river ghosts.",
       "log": "{root} met river-lantern diviner {other} at the fogbound landing in {place}.",
       "choices": [
         {
@@ -7896,7 +7896,7 @@
     },
     "st_s2_bnl_1": {
       "title": "Warm Pine Tea Without Waiting for Frost",
-      "text": "Twenty winters have passed since a guarded sixteen-year-old outer disciple knelt beside Hàn Giao Chử's south-ridge steam fissure, terrified Đỗ Sương Nhi would catch her freezing living steam in a cracked celadon bowl. Today, high on the white-stone terrace of {place}, {other} ({other_realm}) stands poised amid five silently orbiting rime-mirrors, her silver-grey eyes beneath the tiny chisel-nick at her left brow calm as deep glacier water, the chipped white-jade dewdrop pin still fastened in her dark hair. Lifting that same cracked celadon cup, she pours steaming pine tea without waiting for frost to rim the lip and quietly bids you sit.",
+      "text": "Twenty winters have passed since a guarded eighteen-year-old outer disciple knelt beside Hàn Giao Chử's south-ridge steam fissure, terrified Đỗ Sương Nhi would catch her freezing living steam in a cracked celadon bowl. Today, high on the white-stone terrace of {place}, {other} ({other_realm}) stands poised amid five silently orbiting rime-mirrors, her silver-grey eyes beneath the tiny chisel-nick at her left brow calm as deep glacier water, the chipped white-jade dewdrop pin still fastened in her dark hair. Lifting that same cracked celadon cup, she pours steaming pine tea without waiting for frost to rim the lip and quietly bids you sit.",
       "log": "{root} reunited with {other} over warm pine tea on the glacier terrace at {place}.",
       "choices": [
         {
@@ -7974,7 +7974,7 @@
     },
     "st_s2_bnl_3a": {
       "title": "A Warm Cup Beneath Falling Snow",
-      "text": "Fine snow drifts onto the lakeside pavilion eaves of {place}, dusting the same stone bridge where a shy sixteen-year-old once pressed a fern-etched ice crystal into your hand. No longer guarded or afraid of thawing, {other} ({other_realm}) unpins her chipped white-jade dewdrop hairpin and sets it beside the warm celadon cup. She tells you quietly that Head Sở Ngọc Hồ has just entrusted her with half the array seal as First Elder Tiết Hàn Mai fades into retirement — then meets your eyes: across a century of glacier snow, she only wants one person who understands why the outer rime must cradle a ember within.",
+      "text": "Fine snow drifts onto the lakeside pavilion eaves of {place}, dusting the same stone bridge where the quiet young woman once pressed a fern-etched ice crystal into your hand. No longer guarded or afraid of thawing, {other} ({other_realm}) unpins her chipped white-jade dewdrop hairpin and sets it beside the warm celadon cup. She tells you quietly that Head Sở Ngọc Hồ has just entrusted her with half the array seal as First Elder Tiết Hàn Mai fades into retirement — then meets your eyes: across a century of glacier snow, she only wants one person who understands why the outer rime must cradle a ember within.",
       "log": "{root} and {other} sealed an enduring vow beside the warm celadon cup at {place}.",
       "choices": [
         {
@@ -8005,7 +8005,7 @@
     },
     "st_s2_bnl_3b": {
       "title": "Living Rime Measures Unyielding Frost",
-      "text": "Dawn casts cold silver across Ice Wall Cliff above {place}, where glacier wind once lashed her stiff new inner-gate robes twenty years ago. Five pentagonal ice-mirrors revolve effortlessly around {other}'s ({other_realm}) wrist, refracting sunrise like cut crystal while hiding a calm, living pulse inside. Raising her pale-jade array needle across her breast, her voice rings clear with none of her teenage hesitation: \"That solstice night you forced my frost heart to stay unrippled — now at Core Formation, let us see whose Dao Heart truly stands unshaken.\"",
+      "text": "Dawn casts cold silver across Ice Wall Cliff above {place}, where glacier wind once lashed her stiff new inner-gate robes twenty years ago. Five pentagonal ice-mirrors revolve effortlessly around {other}'s ({other_realm}) wrist, refracting sunrise like cut crystal while hiding a calm, living pulse inside. Raising her pale-jade array needle across her breast, her voice rings clear with none of her old hesitation: \"That solstice night you forced my frost heart to stay unrippled — now at Core Formation, let us see whose Dao Heart truly stands unshaken.\"",
       "log": "{root} and {other} clashed in their promised Core Formation array duel above {place}.",
       "choices": [
         {
@@ -8144,7 +8144,7 @@
     },
     "st_s2_tca_3b": {
       "title": "Twin Mirrors Measure the Eclipse",
-      "text": "On the dew-washed dawn terrace of {place}, early sunlight catches the twin concentric rings of black bronze and white jade orbiting before {other}'s ({other_realm}) breast. Elder Chu Tinh Khu stands witness along the stone rail while Khương Trực Kiếm watches in silent appraisal. No longer the sixteen-year-old pushed to her edge beneath curfew stars, {other} turns her unrippled mirror squarely toward you, the amber fleck in her left eye bright: \"Twenty years ago on these very steps I asked if you dared stand opposite my mirror at Core Formation — give me your answer now.\"",
+      "text": "On the dew-washed dawn terrace of {place}, early sunlight catches the twin concentric rings of black bronze and white jade orbiting before {other}'s ({other_realm}) breast. Elder Chu Tinh Khu stands witness along the stone rail while Khương Trực Kiếm watches in silent appraisal. No longer the eighteen-year-old pushed to her edge beneath curfew stars, {other} turns her unrippled mirror squarely toward you, the amber fleck in her left eye bright: \"Twenty years ago on these very steps I asked if you dared stand opposite my mirror at Core Formation — give me your answer now.\"",
       "log": "{root} and {other} fought their promised Core Formation bout at Bắc Thần Hall in {place}.",
       "choices": [
         {
@@ -8181,7 +8181,7 @@
     },
     "st_s2_dtt_1": {
       "title": "The Old Clay Brazier After Twenty Winters",
-      "text": "Inside the pine-scented Pill Room of {place}, a rumbling tier-4 furnace settles smoothly to the quiet pauses between liquid notes from {other}'s ({other_realm}) emerald jade flute. Twenty winters have passed since a shy fifteen-year-old hid fingertips stained faint emerald by wild bitter-pine smoke behind the resin sheds; now she stands as Tùng Đào Palace's luminous Master Alchemist, her old green-jade pine-cone pin still tucked in her twist. As the final breath fades, she turns past the grand bronze kilns and lifts the old soot-darkened earthenware tea-brazier kept safely on a stone shelf, smiling warmly at you.",
+      "text": "Inside the pine-scented Pill Room of {place}, a rumbling tier-4 furnace settles smoothly to the quiet pauses between liquid notes from {other}'s ({other_realm}) emerald jade flute. Twenty winters have passed since a shy eighteen-year-old hid fingertips stained faint emerald by wild bitter-pine smoke behind the resin sheds; now she stands as Tùng Đào Palace's luminous Master Alchemist, her old green-jade pine-cone pin still tucked in her twist. As the final breath fades, she turns past the grand bronze kilns and lifts the old soot-darkened earthenware tea-brazier kept safely on a stone shelf, smiling warmly at you.",
       "log": "{root} reunited with {other} beside the tier-4 elixir kiln at {place}.",
       "choices": [
         {
@@ -8196,7 +8196,7 @@
         {
           "label": "Critique the tier-4 kiln flame and test her flute pacing (Comprehension)",
           "success": {
-            "text": "{other} smiles with quiet poise far beyond her teenage years, tapping her jade flute to ask if you dare man the draft vents yourself during tonight's batch."
+            "text": "{other} smiles with quiet poise far beyond the first day you met, tapping her jade flute to ask if you dare man the draft vents yourself during tonight's batch."
           },
           "failure": {
             "text": "Her jade flute seals the kiln lid cleanly without a wisp of stray smoke; {other} nods toward tonight's tier-4 firing to settle the measure."
@@ -8304,7 +8304,7 @@
         {
           "label": "Catch the maple leaf with two fingers and name the old smelter (Physique)",
           "success": {
-            "text": "{other}'s eyes blaze like the seventeen-year-old who defied the counting houses to slice falling maple leaves over water. She recalls six blades and strides eagerly down toward the old smelter."
+            "text": "{other}'s eyes blaze like the nineteen-year-old who defied the counting houses to slice falling maple leaves over water. She recalls six blades and strides eagerly down toward the old smelter."
           },
           "failure": {
             "text": "Sword wind trims the corner of your sleeve, yet {other} laughs brightly that you haven't lost your grit and leads you down to the old smelter."
@@ -8407,7 +8407,7 @@
     },
     "st_s2_txh_3b": {
       "title": "Rematch on the Western Cliff",
-      "text": "Upon the wind-swept western cliff of {place}, red maple leaves whirl past the drop just like that dawn twenty years ago when she pared away every stray spark from the Seventh Stance and pointed her blade at your heart. Now {other}'s ({other_realm}) seven ember swords form a blazing crimson array across the clouds, forged pure without a trace of teenage recklessness. Tapping her pommel with radiant battle-spirit, she calls out: \"Wild Geese Hall never bowed to ledgers, and I never forgot our promise — come at me with everything you have!\"",
+      "text": "Upon the wind-swept western cliff of {place}, red maple leaves whirl past the drop just like that dawn twenty years ago when she pared away every stray spark from the Seventh Stance and pointed her blade at your heart. Now {other}'s ({other_realm}) seven ember swords form a blazing crimson array across the clouds, forged pure without a trace of youthful recklessness. Tapping her pommel with radiant battle-spirit, she calls out: \"Wild Geese Hall never bowed to ledgers, and I never forgot our promise — come at me with everything you have!\"",
       "log": "{root} fought {other}'s twenty-year western cliff rematch at {place}.",
       "choices": [
         {
@@ -8561,7 +8561,7 @@
     },
     "st_s2_smd_1": {
       "title": "Silver Fur in the Cedar Mist",
-      "text": "Twenty years ago, a wild-hearted fifteen-year-old who preferred sleeping barefoot in Silver Marten Yard rafters hid a crippled snow-marten kit inside a hollow mulberry stump behind Hundred-Herb Courtyard, splitting half her own Wood-qi pills with it every dawn. Today, above the misty terraces of {place}, {other} ({other_realm}) moves with effortless woodland grace, the old thorn-scar across her nose bridge faded to a pale silver thread. Draped across her shoulders is that same kit, now a radiant adult white spirit marten — still favoring its healed hind paw by half a beat as it bounds softly onto your sleeve, making {other} laugh brightly.",
+      "text": "Twenty years ago, a wild-hearted eighteen-year-old who preferred sleeping barefoot in Silver Marten Yard rafters hid a crippled snow-marten kit inside a hollow mulberry stump behind Hundred-Herb Courtyard, splitting half her own Wood-qi pills with it every dawn. Today, above the misty terraces of {place}, {other} ({other_realm}) moves with effortless woodland grace, the old thorn-scar across her nose bridge faded to a pale silver thread. Draped across her shoulders is that same kit, now a radiant adult white spirit marten — still favoring its healed hind paw by half a beat as it bounds softly onto your sleeve, making {other} laugh brightly.",
       "log": "{root} reunited with {other} and her radiant white spirit marten in the mist at {place}.",
       "choices": [
         {
@@ -8601,7 +8601,7 @@
     },
     "st_s2_smd_2": {
       "title": "Guarding the Ancient Spirit-Tree Heart",
-      "text": "Deep in the mist-hung valley of {place}, a thousand-year spirit mulberry leaks fragrant emerald sap — drawing black-market poachers hired out of the Phantom Night Market to lay jagged iron snares around its roots, driving miasma-crazed beasts into a frenzy. No longer the trembling teenager clutching a single vine, {other} sweeps living emerald creepers effortlessly around the scarred roots while the white marten streaks through the boughs like silver lightning, both glancing back for your signal.",
+      "text": "Deep in the mist-hung valley of {place}, a thousand-year spirit mulberry leaks fragrant emerald sap — drawing black-market poachers hired out of the Phantom Night Market to lay jagged iron snares around its roots, driving miasma-crazed beasts into a frenzy. No longer the trembling young disciple clutching a single vine, {other} sweeps living emerald creepers effortlessly around the scarred roots while the white marten streaks through the boughs like silver lightning, both glancing back for your signal.",
       "log": "{root}, {other}, and the white marten drove back black-market poachers to save the ancient tree at {place}.",
       "choices": [
         {
@@ -8632,7 +8632,7 @@
     },
     "st_s2_smd_3": {
       "title": "Beneath a Canopy Without Cages",
-      "text": "Upon the highest bough of the spirit-tree overlooking a sea of clouds at {place}, breeze stirs blooming stone-orchids — the very roots her crippled kit once learned to sniff out to earn its keep. Now the grown white marten curls peacefully asleep between you, while {other} ({other_realm}) dangles her feet in morning sun much like her fifteen-year-old self, turning her jade vine-ring hairpin between her fingers. Smiling brightly without guile, she says that among all free creatures of Thanh Loan Ridge she asks for no gilded cage — only whether you will walk the wild woods beside her for life.",
+      "text": "Upon the highest bough of the spirit-tree overlooking a sea of clouds at {place}, breeze stirs blooming stone-orchids — the very roots her crippled kit once learned to sniff out to earn its keep. Now the grown white marten curls peacefully asleep between you, while {other} ({other_realm}) dangles her feet in morning sun much like the first day you met, turning her jade vine-ring hairpin between her fingers. Smiling brightly without guile, she says that among all free creatures of Thanh Loan Ridge she asks for no gilded cage — only whether you will walk the wild woods beside her for life.",
       "log": "{root} and {other} sealed their bond beneath the ancient canopy at {place}.",
       "choices": [
         {
@@ -8678,7 +8678,7 @@
     },
     "st_s2_dng_1": {
       "title": "Shell Star-Charts Under the Harvest Moon",
-      "text": "On the open pier of Hạo Nguyệt Lake in {place}, warm brass-tray lamp oil mingles with harvest moonlight on still water. Twenty years ago, a quiet sixteen-year-old hid river-clam shells painted in pearl-lime beneath that tray because her westward star-drift contradicted Hàm Nguyệt's ancient water-clocks. Today, the continent murmurs of shifting skies and the Celestial Observatory; poised amid three silver astrolabe mirrors, {other} ({other_realm}) lifts silver-blue eyes marked by a pale pearl fleck, presses that old shell into your palm, and asks if you will anchor her unfinished array.",
+      "text": "On the open pier of Hạo Nguyệt Lake in {place}, warm brass-tray lamp oil mingles with harvest moonlight on still water. Twenty years ago, a quiet twenty-year-old hid river-clam shells painted in pearl-lime beneath that tray because her westward star-drift contradicted Hàm Nguyệt's ancient water-clocks. Today, the continent murmurs of shifting skies and the Celestial Observatory; poised amid three silver astrolabe mirrors, {other} ({other_realm}) lifts silver-blue eyes marked by a pale pearl fleck, presses that old shell into your palm, and asks if you will anchor her unfinished array.",
       "log": "{root} reunited with {other} on the lake pier of {place} to anchor her three-mirror array.",
       "choices": [
         {
@@ -8755,7 +8755,7 @@
         {
           "label": "Rest your hand on hers and pledge to be her Dao Companion anchor (Presence)",
           "success": {
-            "text": "Moonlight seems to pause upon the water. {other} rests her brow lightly against your shoulder and presses her sixteen-year-old shell star-chart into your hand as a Dao Companion token."
+            "text": "Moonlight seems to pause upon the water. {other} rests her brow lightly against your shoulder and presses her twenty-year-old shell star-chart into your hand as a Dao Companion token."
           },
           "failure": {
             "text": "She smiles shyly and tucks the shell away, clasping your hand in lifelong friendship instead."
@@ -8912,7 +8912,7 @@
     },
     "st_s2_dsn_1": {
       "title": "Frost-Moth Glow Above the Lingzhi Bridge",
-      "text": "Upon the mist-hung stone bridge spanning the damp herb terraces of {place}, three pale ice-blue frost-moths glow softly around a basket of night-blooming jade lingzhi. Twenty misty seasons have passed since a fifteen-year-old war orphan dodged Nghiêm Bạc Hà's patrol lantern to shield a single moth hatched from a chilled jade cocoon found inside a dying winter-flood refugee's collar. Today, {other} ({other_realm}) stands composed, grey-green eyes calm as shaded moss beneath her pale-jade moth hairpin; seeing you step cleanly through the sick-house chill without flinching, she warms the old cocoon-case in her palm and invites you into the night garden.",
+      "text": "Upon the mist-hung stone bridge spanning the damp herb terraces of {place}, three pale ice-blue frost-moths glow softly around a basket of night-blooming jade lingzhi. Twenty misty seasons have passed since an eighteen-year-old war orphan dodged Nghiêm Bạc Hà's patrol lantern to shield a single moth hatched from a chilled jade cocoon found inside a dying winter-flood refugee's collar. Today, {other} ({other_realm}) stands composed, grey-green eyes calm as shaded moss beneath her pale-jade moth hairpin; seeing you step cleanly through the sick-house chill without flinching, she warms the old cocoon-case in her palm and invites you into the night garden.",
       "log": "{root} crossed the misty bridge to reunite with {other} and her glowing frost-moths at {place}.",
       "choices": [
         {
@@ -9044,7 +9044,7 @@
         {
           "label": "Trace the three hidden beacons in fog and challenge her (Soul Strength)",
           "success": {
-            "text": "{other} laughs lightly just as she did at sixteen, lifting her bronze lantern to dare you through tonight's guarded fog-channel."
+            "text": "{other} laughs lightly just as she did at eighteen, lifting her bronze lantern to dare you through tonight's guarded fog-channel."
           },
           "failure": {
             "text": "Folded river-shadows fool your sense for one beat, yet {other} laughs brightly and waves you aboard."
@@ -9069,7 +9069,7 @@
     },
     "st_s2_ndd_2": {
       "title": "Lanterns Across Three Darkened Provinces",
-      "text": "In the fog-choked narrows beyond {place}, Đoan Mộc Thính's toll-pickets stretch iron river chains and patrol lamps across the bend to trap fleeing mortals alongside wounded rogue cultivators seeking refuge beyond great-sect ledgers. River water laps the timber hull as {other} folds shadow cleanly along the gunwale with amber-violet lantern light; no longer a lone frightened teen rowing through the dark, she glances back with steady grit: slip unseen beneath the bridge arches, or shatter the iron chains outright?",
+      "text": "In the fog-choked narrows beyond {place}, Đoan Mộc Thính's toll-pickets stretch iron river chains and patrol lamps across the bend to trap fleeing mortals alongside wounded rogue cultivators seeking refuge beyond great-sect ledgers. River water laps the timber hull as {other} folds shadow cleanly along the gunwale with amber-violet lantern light; no longer a lone frightened young woman rowing through the dark, she glances back with steady grit: slip unseen beneath the bridge arches, or shatter the iron chains outright?",
       "log": "{root} and {other} broke the river blockade for fleeing folk and wounded rogues near {place}.",
       "choices": [
         {
@@ -9131,7 +9131,7 @@
     },
     "st_s2_ndd_3b": {
       "title": "Lantern-Light Tested on the Stone Bridge",
-      "text": "Upon the fog-wrapped stone bridge spanning {place}, three amber-violet beacons and {other}'s ({other_realm}) bronze dark-flame lantern weave shifting river-shadows along the parapet, folding moonlight and current alike. Twenty years ago, a stubborn sixteen-year-old laced her boots tight on a ferry bow and dared you to prove whose road reached farther than her lantern; now the grown Core Formation sage turns her wrist with that same fearless, mischievous glint: \"I've walked dark water across three provinces alone — show me if you can keep pace with my light tonight!\"",
+      "text": "Upon the fog-wrapped stone bridge spanning {place}, three amber-violet beacons and {other}'s ({other_realm}) bronze dark-flame lantern weave shifting river-shadows along the parapet, folding moonlight and current alike. Twenty years ago, a stubborn eighteen-year-old laced her boots tight on a ferry bow and dared you to prove whose road reached farther than her lantern; now the grown Core Formation sage turns her wrist with that same fearless, mischievous glint: \"I've walked dark water across three provinces alone — show me if you can keep pace with my light tonight!\"",
       "log": "{root} and {other} tested lantern and shadow upon the misty stone bridge at {place}.",
       "choices": [
         {
@@ -11433,7 +11433,7 @@
     },
     "st_arr_06_d": {
       "title": "The Unpriced Treasure",
-      "text": "At midnight in the breezy upper gallery overlooking Thu Thủy Loan at {place}, every silver scale and valuation ledger is locked inside iron chests. {other} ({other_realm}) sets her jade loupe beside cooled tea, resting her chin on her hand as merchant lanterns drift across the bay: 'Since sixteen I have weighed everything—true jade, thin gold, greed, hollow vows. Yet whenever you stand across the table, my abacus refuses to settle. Tell me: what treasure has no price?'",
+      "text": "At midnight in the breezy upper gallery overlooking Thu Thủy Loan at {place}, every silver scale and valuation ledger is locked inside iron chests. {other} ({other_realm}) sets her jade loupe beside cooled tea, resting her chin on her hand as merchant lanterns drift across the bay: 'Since eighteen I have weighed everything—true jade, thin gold, greed, hollow vows. Yet whenever you stand across the table, my abacus refuses to settle. Tell me: what treasure has no price?'",
       "log": "{root} and {other} spoke late into the night above the appraisal gallery at {place}.",
       "choices": [
         {
@@ -13030,7 +13030,7 @@
     },
     "st_ens_al_2b": {
       "title": "Behind the Screen: An Unmasked Toast",
-      "text": "In the quiet nook behind {place}'s rosewood lacquer screen, lantern glow softens to amber haze and four great-sect masks finally slip away. Tần Tuyết Cầm rests her zither flat across her knees, a rare weariness warming her voice: \"Up on the glacier peak keeping form all year, one forgets how ordinary laughter sounds.\" Thẩm Chiếu Ảnh turns a plain cup slowly, speaking softly of elders' expectations borne since sixteen. Tống Hồng Tụ sets out four humble clay cups in place of jade, while {other} ({other_realm}) folds her Phoenix Fan shut and meets your eyes unguarded, waiting for one truly honest toast.",
+      "text": "In the quiet nook behind {place}'s rosewood lacquer screen, lantern glow softens to amber haze and four great-sect masks finally slip away. Tần Tuyết Cầm rests her zither flat across her knees, a rare weariness warming her voice: \"Up on the glacier peak keeping form all year, one forgets how ordinary laughter sounds.\" Thẩm Chiếu Ảnh turns a plain cup slowly, speaking softly of elders' expectations borne since eighteen. Tống Hồng Tụ sets out four humble clay cups in place of jade, while {other} ({other_realm}) folds her Phoenix Fan shut and meets your eyes unguarded, waiting for one truly honest toast.",
       "log": "{root}, {other}, and her three companions shared an unmasked toast behind {place}'s autumn screen.",
       "choices": [
         {
@@ -14389,7 +14389,7 @@
     },
     "st_dl_07_a": {
       "title": "Hidden Left Hand at the South-Ridge Vent",
-      "text": "Thin steam rises from the south-ridge thermal crack at {place}, beading frost on her cracked celadon tea-bowl. {other} ({other_realm}) arrives half a watch late, left hand tucked deep inside her sleeve and the chisel-nick at her brow drawn tight. Steward Đỗ Sương Nhi caught her shivering earlier and gently urged her to leave the vent before she ruined her foundation ahead of the Solstice Test—well-meant worry that bruised her sixteen-year-old pride raw. Setting the rime ring on the stone, she keeps her voice steady by force: 'Steward Đỗ thinks I'll hurt myself. Look at the ring—are you going to tell me to stop too?'",
+      "text": "Thin steam rises from the south-ridge thermal crack at {place}, beading frost on her cracked celadon tea-bowl. {other} ({other_realm}) arrives half a watch late, left hand tucked deep inside her sleeve and the chisel-nick at her brow drawn tight. Steward Đỗ Sương Nhi caught her shivering earlier and gently urged her to leave the vent before she ruined her foundation ahead of the Solstice Test—well-meant worry that bruised her eighteen-year-old pride raw. Setting the rime ring on the stone, she keeps her voice steady by force: 'Steward Đỗ thinks I'll hurt myself. Look at the ring—are you going to tell me to stop too?'",
       "log": "{root} and {other} worked on her warm-core rime ring beside the south-ridge steam vent at {place}.",
       "choices": [
         {
@@ -15958,7 +15958,7 @@
         {
           "label": "Meet the Thunder-Seal head-on and duel {npc} in the cloister",
           "success": {
-            "text": "Thunder-light and Nascent Soul qi clash in blinding arcs along the gallery. You shatter the Thunder-Seal sanction cleanly, breaking {npc}'s guard and forcing him off balance, his glare shifting to startled respect for your upright strength."
+            "text": "{npc}'s Peak Core Formation (Half-Step Nascent Soul) thunder-light and your true qi clash in blinding arcs along the gallery. You shatter the Thunder-Seal sanction cleanly, breaking {npc}'s guard and forcing him off balance, his glare shifting to startled respect for your upright strength."
           },
           "failure": {
             "text": "The Thunder-Seal numbs half your arm and drops you to one knee on the flagstones. Just then, Doãn Ngọc Hành's council bell tolls from the main hall, compelling {npc} to stay his hand and escort both you and the scroll to the assembly."
@@ -32534,7 +32534,7 @@
           }
         },
         {
-          "label": "Speak privately with House Ôn's sixteen-year-old ward before the hall locks",
+          "label": "Speak privately with House Ôn's eighteen-year-old ward before the hall locks",
           "success": {
             "text": "She has already tied up her wooden brush-case and two plain linen coats at the foot of the bed. Her voice stays level: \"If an allied witness like you tells me to sign, I will—I just know once I cross the Tưởng threshold they will sit me behind a warehouse ledger and never hand me a cultivation pill.\""
           }
@@ -34350,6 +34350,948 @@
             "text": "The brass mirror cracks clean in half as you pull the ill hexagram's spike straight through yourself; the sea-bore breaks white over the outer reef, sparing both harbor and fishing hamlets. Zero stones, zero commendation, ribs hollow and mind bruised—yet the Celestial Pivot opens before you without a broker's stain."
           },
           "lock_hint": "Requires: high omen clarity and contained celestial debt"
+        }
+      ]
+    },
+    "story_b6_01": {
+      "name": "Drums of the Core-Investiture",
+      "log_done": "{player} formally claimed their first spirit peak upon entering Core Formation.",
+      "log_failed": "{player} closed the Core Formation investiture quietly.",
+      "log_timeout": "The drums of Core-Investiture faded into mountain mist."
+    },
+    "st_b6_01_1": {
+      "title": "A Cracked Peak Array on Investiture Day",
+      "text": "Hardly have the three bronze drums honoring your Core Formation faded than an inner steward leads you to your newly granted spirit peak. Yet the moment you step onto the stone pavilion, you feel two keystone runes scraped from the gathering array below, bleeding qi down into the gorge.",
+      "log": "{root} discovered covert sabotage in the gathering array of their newly granted peak.",
+      "choices": [
+        {
+          "label": "Trace the faint residual Core-Fire scorch marks on the flagstone to find the culprit (Comprehension)",
+          "success": {
+            "text": "The scorch marks match the furnace signature of a veteran steward who coveted this peak for a decade."
+          },
+          "failure": {
+            "text": "The traces were scrubbed well; you salvage only a pinch of suspicious talisman ash before dusk."
+          }
+        },
+        {
+          "label": "Seal the peak and mend the array node quietly yourself before rumors spread",
+          "success": {
+            "text": "The gathering array steadies for now, though the unseen saboteur still watches from the shadows."
+          }
+        }
+      ]
+    },
+    "st_b6_01_2": {
+      "title": "The Veteran Steward Beneath Night Pines",
+      "text": "The next night along the lower creek, you confront {npc}—the senior Core Formation steward of the adjoining herb terrace. He makes no denial, smiling coldly: \"Twelve years I tended this ridge without a peak seal, and three days after forming your Core you claim it. If you deserve the seat, prove your rank now.\"",
+      "log": "{root} confronted the resentful senior steward {npc} beneath the spirit peak.",
+      "choices": [
+        {
+          "label": "Accept his challenge beside the creek to anchor your Core Formation authority",
+          "success": {
+            "text": "A dozen decisive exchanges knock {npc}'s weapon into the creek; he bows his head and concedes your right to the peak."
+          },
+          "failure": {
+            "text": "{npc} uses familiar terrain to push you back, yet dares not escalate further under sect eyes."
+          }
+        },
+        {
+          "label": "Offer him a three-tenths share of the lower herb terraces in exchange for loyal stewardship (Presence)",
+          "success": {
+            "text": "Calm authority paired with fairness melts {npc}'s bitterness; he salutes and agrees to manage your lower terraces faithfully."
+          },
+          "failure": {
+            "text": "{npc} snorts and refuses partnership, yet vows to leave your array untouched."
+          }
+        }
+      ]
+    },
+    "st_b6_01_3": {
+      "title": "Sealing the Peak Charter Before the Council",
+      "text": "On the morning of formal investiture, the elders gather on the summit as the repaired gathering array glows bright beneath the sun. The charter lies open before you—time to set the law of the first peak bearing your Dao-title.",
+      "log": "{root} completed the Core Formation peak-investiture rite.",
+      "choices": [
+        {
+          "label": "Carve an upgraded formation onto the summit stele and open your peak as a hall of craft and discourse",
+          "success": {
+            "text": "Prestige, steel, and fairness converge: the elders acclaim your charter and present an Earth-Vein Spirit Heart to anchor the peak."
+          },
+          "lock_hint": "Requires: Peak Resolve at least 3"
+        },
+        {
+          "label": "Enforce strict peak discipline focused on alchemy output and stone reserves",
+          "success": {
+            "text": "Your peak settles into crisp order, its first harvest filling your personal reserves."
+          }
+        },
+        {
+          "label": "Close the peak gates as a quiet retreat reserved strictly for deep meditation",
+          "success": {
+            "text": "Pine-wind hums around your quiet pavilion free of politics; your Core Formation foundation deepens."
+          }
+        }
+      ]
+    },
+    "story_b6_02": {
+      "name": "Nascent Soul Grand Rite: Twelve Crimson Invitations",
+      "log_done": "{player} completed the Nascent Soul Grand Rite, establishing their name across Thiên Nguyên.",
+      "log_failed": "{player}'s Nascent Soul Grand Rite closed quietly ahead of schedule.",
+      "log_timeout": "The lanterns of the Nascent Soul Grand Rite faded into mountain mist."
+    },
+    "st_b6_02_1": {
+      "title": "Twelve Crimson Invitations Across Thiên Nguyên",
+      "text": "Your sect prepares a full Nascent Soul Grand Rite (Kết Anh Đại Điển) to herald your rise as an Old Ancestor. Twelve gold-inked crimson invitations wait on your desk: who you invite—from Thiên Xu Tông and Băng Tâm Các to Tùng Đào Cung or Thính Vũ Lâu—will send a political signal heard across the continent.",
+      "log": "{root} set the continental guest list for the Nascent Soul Grand Rite.",
+      "choices": [
+        {
+          "label": "Send invitations across both Orthodox and Demonic halls, proving an ancestor fears no whispers (Presence)",
+          "success": {
+            "text": "Your fearless poise sets the whole continent talking; every sect prepares its finest gifts."
+          },
+          "failure": {
+            "text": "Cautious elders fret at the volatile guest list, though your name travels far regardless."
+          }
+        },
+        {
+          "label": "Invite only allies and old acquaintances, keeping the Grand Rite intimate and dignified",
+          "success": {
+            "text": "A tight guest list keeps schemers away and grants rare warmth to the coming ceremony."
+          }
+        }
+      ]
+    },
+    "st_b6_02_2": {
+      "title": "An Uninvited Challenger Crashes the Sky Terrace",
+      "text": "At the height of the Nascent Soul Grand Rite upon the cloud terrace, crimson sword-light rips through the mist. {npc}—an uninvited, famously arrogant Nascent Soul cultivator—hovers above the banquet laughing: \"Scarcely consolidated and already throwing a grand feast? Take three strikes and prove you belong in the high seat!\"",
+      "log": "{root} was challenged mid-banquet by an uninvited Nascent Soul intruder, {npc}.",
+      "choices": [
+        {
+          "label": "Set down your wine cup and rise into the clouds to answer {npc} blade for blade",
+          "success": {
+            "text": "Your surging Nascent Soul overwhelms {npc} before every watching envoy; the whole terrace rises in hushed salute."
+          },
+          "failure": {
+            "text": "You trade blows stubbornly to hold the terrace until {npc} sneers and withdraws before the sect's wards."
+          }
+        },
+        {
+          "label": "Remain seated and press down with pure spiritual sense to force {npc} to toast in apology (Soul Strength)",
+          "success": {
+            "text": "Unseen weight presses down like a falling peak; paling, {npc} lowers his blade, drains an apology cup, and departs."
+          },
+          "failure": {
+            "text": "Clashing senses shatter several jade cups, yet {npc} gains no upper hand and leaves."
+          }
+        }
+      ]
+    },
+    "st_b6_02_3": {
+      "title": "Closing Dao-Discourse of the Grand Rite",
+      "text": "Evening gold washes the mountain eaves as the Grand Rite reaches its close. Before hundreds of Core Formation cultivators and Great Sect envoys waiting in silence, you step to the stone dais to deliver the closing discourse that will define your Nascent Soul name across Thiên Nguyên.",
+      "log": "{root} brought the Nascent Soul Grand Rite to a resonant close.",
+      "choices": [
+        {
+          "label": "Deliver an unguarded discourse on breaking the Core, claiming the salute of all four quarters",
+          "success": {
+            "text": "Your Dao-voice carries three miles across the ridge, sparking realizations across the crowd; envoys present apex tribute in awe."
+          },
+          "lock_hint": "Requires: Grand Rite Prestige at least 3"
+        },
+        {
+          "label": "Proclaim open trade and peaceful compacts with the attending envoys",
+          "success": {
+            "text": "Pleased by your statesmanship, the envoys raise their cups and leave generous stone tributes."
+          }
+        },
+        {
+          "label": "Salute the guests briefly and retire to quiet meditation, unswayed by pomp",
+          "success": {
+            "text": "Banquet lanterns fade while your Dao Heart shines like a clear moon, settling your realm deeply."
+          }
+        }
+      ]
+    },
+    "story_b6_03": {
+      "name": "Deity Transformation Decree: Fracture Above the Ninth Cloud",
+      "log_done": "{player} plumbed the fracture above the ninth cloud and fixed their Deity Transformation vow.",
+      "log_failed": "{player} closed off the ninth-cloud resonance early.",
+      "log_timeout": "The ancient pulses above the ninth cloud fell silent once more."
+    },
+    "st_b6_03_1": {
+      "title": "Three Ancient Pulses Answering Across the Sky",
+      "text": "Just after advancing inside Deity Transformation at {place}, three distant pulses answer from Thiên Nguyên's oldest peaks—not human voices, but primordial imprints left by ancient Deity Transformation sovereigns who brushed the ninth cloud layer before vanishing from history.",
+      "log": "{root} sensed three ancient Primordial Spirit echoes after advancing in Deity Transformation.",
+      "choices": [
+        {
+          "label": "Weave your Primordial Spirit across all three pulses to reconstruct their forgotten message (Soul Strength)",
+          "success": {
+            "text": "The three pulses braid into an ancient fragment pointing toward the barrier seam where upper-realm qi once leaked down."
+          },
+          "failure": {
+            "text": "The ancient resonance shakes your mind; you catch only a dim fragment before withdrawing."
+          }
+        },
+        {
+          "label": "Record the qi-bearings cautiously without risking direct spiritual resonance",
+          "success": {
+            "text": "You avoid ancestral backlash while keeping a firm bearing toward the upper cloud-seam."
+          }
+        }
+      ]
+    },
+    "st_b6_03_2": {
+      "title": "Remnant Shadow of a Failed Ancient Ascendant",
+      "text": "A season later on a moonless night, a remnant in antique robes manifests before you—the lingering will of a thousand-year predecessor who tried to force the realm barrier and failed. The shade warns hoarsely: \"Thiên Nguyên's qi thinned because ancient sovereigns bled the earth-veins to pry heaven open. Force your way out, and the mountains below will crack!\"",
+      "log": "{root} conversed with a failed ancient ascendant's shade over the price of piercing the barrier.",
+      "choices": [
+        {
+          "label": "Counter that true ascension comes from perfecting one's own Dao, not bleeding the earth dry (Comprehension)",
+          "success": {
+            "text": "The shade pauses long, smiles gently, and dissolves, leaving behind a primeval Dao-mark affirming your path."
+          },
+          "failure": {
+            "text": "The shade shakes its head coldly and fades, leaving a heavy question behind."
+          }
+        },
+        {
+          "label": "Compel the shade to yield every memory of the barrier's structure by sheer spiritual might",
+          "success": {
+            "text": "You wrench away priceless memories of the barrier's lattice, though the shade's bitter sigh lingers."
+          }
+        }
+      ]
+    },
+    "st_b6_03_3": {
+      "title": "A Sovereign's Vow Between Earth and Sky",
+      "text": "First light sweeps across the white cloud-sea. Standing between Thiên Nguyên's quiet peaks and the thin upper sky, you grasp both the fragility of this world and the weight of your own stride. Now you set your supreme vow for the Deity Transformation age.",
+      "log": "{root} forged a supreme Deity Transformation vow between earth and sky.",
+      "choices": [
+        {
+          "label": "Vow to harmonize mountain veins and Primordial Spirit, seeking ascension without harming the world below",
+          "success": {
+            "text": "Heaven answers with a clear band of dawn-light; perfected Dao Heart yields deep Đạo Đồ insight and a Void-Crystal of Grand Emptiness."
+          },
+          "lock_hint": "Requires: Ninth-Cloud Clarity at least 3"
+        },
+        {
+          "label": "Pour every ounce into tempering your Primordial Spirit, treating Thiên Nguyên as a brief waystation",
+          "success": {
+            "text": "Your essence surges cleanly upward, carving a long stride toward the summit."
+          }
+        },
+        {
+          "label": "Return stillness to the mountains and watch the turning world in quiet detachment",
+          "success": {
+            "text": "Every clinging thought melts with the morning dew; your mind rests deep as a soundless sea."
+          }
+        }
+      ]
+    },
+    "story_b6_04": {
+      "name": "Lightning-Ash Jade: When the Thunder Vein Answers",
+      "log_done": "{player} mastered the Thunder-Iron core uncovered in their tribulation crater.",
+      "log_failed": "{player} abandoned forging the Thunder-Iron core.",
+      "log_timeout": "The storm-charge inside the Thunder-Iron cooled away with time."
+    },
+    "st_b6_04_1": {
+      "title": "A Thunder-Iron Core Exposed in Your Crater",
+      "text": "The Heavenly Tribulation that just cleared over {place} split the bedrock beneath you, baring a fist-sized core of raw Thunder-Iron humming softly—a century-old earth-vein nugget awakened only by living sky-lightning.",
+      "log": "{root} uncovered a raw Thunder-Iron core at the bottom of their tribulation crater at {place}.",
+      "choices": [
+        {
+          "label": "Endure the lingering shock to seal the escaping thunder-essence before it fades (Physique)",
+          "success": {
+            "text": "Though residual lightning numbs your fingers, you seal the core's pure electric heart intact."
+          },
+          "failure": {
+            "text": "Part of the charge bleeds skyward, yet the iron heart remains rare and potent."
+          }
+        },
+        {
+          "label": "Wrap the core in spirit-insulating cloth and leave the crater before onlookers arrive",
+          "success": {
+            "text": "You swiftly cover your tracks and slip the nugget safely into your sleeve."
+          }
+        }
+      ]
+    },
+    "st_b6_04_2": {
+      "title": "A Forge-Sect Envoy Claims Salvage Rights",
+      "text": "A season later, the faint storm-scent draws {npc}—a master artificer wearing an old forge-guild badge—to your door. He lays a weathered survey slip on the table: \"Our forge staked that iron seam thirty years ago. Your tribulation cracked it open—surely Fellow Daoist does not mean to keep every ounce without settlement?\"",
+      "log": "{root} negotiated with artificer {npc} over ownership of the Thunder-Iron core.",
+      "choices": [
+        {
+          "label": "Partner with {npc} at the furnace, trading surplus thunder-slag for masterwork forging (Presence)",
+          "success": {
+            "text": "Seeing both poise and fairness, {npc} gladly agrees to lend his guild's secret furnace fire to your forging."
+          },
+          "failure": {
+            "text": "{npc} haggles stubbornly before conceding the main core to you."
+          }
+        },
+        {
+          "label": "Point out the survey deed expired twenty years ago and invite {npc} to settle it by combat",
+          "success": {
+            "text": "A sharp clash splits {npc}'s badge; he pockets the expired deed and leaves fine ore in apology."
+          },
+          "failure": {
+            "text": "The artificer's defensive gear absorbs your blow and bruises you before both sides disengage."
+          }
+        }
+      ]
+    },
+    "st_b6_04_3": {
+      "title": "Midnight Furnace of the Thunder-Iron Core",
+      "text": "Beneath a waning moon, the furnace burns white-hot. Inside the coals, the Thunder-Iron core coils with blue sparks like miniature dragons—the decisive hour for the shard of sky-lightning you carried out of tribulation.",
+      "log": "{root} opened the midnight furnace to finish working the tribulation Thunder-Iron.",
+      "choices": [
+        {
+          "label": "Fuse tribulation lightning and secret furnace fire into a peerless artifact and Thunder-Dao insight",
+          "success": {
+            "text": "A clean thunderclap rings inside the furnace: a lightning-veined artifact emerges alongside a spark of the Way of Thunder."
+          },
+          "lock_hint": "Requires: Thunder Tempering at least 3"
+        },
+        {
+          "label": "Reforge the nugget into twin storm-seals and sell them to the guild for heavy Spirit Stones",
+          "success": {
+            "text": "Guild buyers pay a steep premium for metal genuinely kissed by Heavenly Tribulation."
+          }
+        },
+        {
+          "label": "Bury the Thunder-Iron back into the earth-vein to heal the valley after your tribulation",
+          "success": {
+            "text": "The scorched earth slowly greens again; your spirit settles calm as rain after thunder."
+          }
+        }
+      ]
+    },
+    "story_b6_05": {
+      "name": "After-Tribulation Mirror: One Hundred Years Reflected",
+      "log_done": "{player} cleared the Mirror of a Hundred Years, purging post-tribulation Heart-Demon residue.",
+      "log_failed": "{player} stepped away from the Mirror of a Hundred Years.",
+      "log_timeout": "The post-tribulation reflection sank quietly back into the deep mind."
+    },
+    "st_b6_05_1": {
+      "title": "A Reflection Wearing Your Youthful Face",
+      "text": "At dawn after surviving high-realm tribulation at {place}, leaning over a bronze water basin reveals not your present visage—but yourself as a fresh Qi Refining initiate, clear eyes asking softly: \"You have walked so far—do you still remember why you lifted your very first manual?\"",
+      "log": "{root} beheld a reflection of their youthful self in a water basin after tribulation.",
+      "choices": [
+        {
+          "label": "Sit motionless gazing into the basin for an incense stick without driving the shade away (Dao Heart)",
+          "success": {
+            "text": "The water stays clear; your younger reflection smiles and dissolves into quiet stillness."
+          },
+          "failure": {
+            "text": "A brief tremor ripples the surface, yet you hold your ground before the illusion deepens."
+          }
+        },
+        {
+          "label": "Tip the basin onto the flagstones rather than indulge post-tribulation phantoms",
+          "success": {
+            "text": "The water shatters across the stone, yet the unspoken question follows you into the next season."
+          }
+        }
+      ]
+    },
+    "st_b6_05_2": {
+      "title": "An Old Crossroads Reborn in Meditation",
+      "text": "A season later during breath-circulation, the Heart-Demon mirage returns: before you lies an old fork—on one side a warm mortal lane surrounded by kin, on the other the steep snow-swept ridge you have climbed for centuries.",
+      "log": "{root} entered a Heart-Demon mirage replaying their greatest life crossroads.",
+      "choices": [
+        {
+          "label": "Walk calmly between both paths, acknowledging mortal roots and immortal climb as one self (Comprehension)",
+          "success": {
+            "text": "The mirage breaks into motes of light that fold back into your Nascent Soul, healing the rift between regret and ambition."
+          },
+          "failure": {
+            "text": "The mirage-fog delays you long before you break clear."
+          }
+        },
+        {
+          "label": "Shatter the mortal lane with sword-intent to prove unshakable resolve",
+          "success": {
+            "text": "The illusion shatters with a cold chime; your Dao Heart grows keener, and a shade colder."
+          }
+        }
+      ]
+    },
+    "st_b6_05_3": {
+      "title": "The Bronze Mirror Inside the Sea of Consciousness",
+      "text": "The last remnant of your post-tribulation Heart Demon condenses into a bronze mirror floating inside your sea of consciousness. Shatter it, refine it into a mirror of clarity, or siphon its energy—your choice will accompany you into the next tribulation.",
+      "log": "{root} resolved the post-tribulation Mirror of a Hundred Years.",
+      "choices": [
+        {
+          "label": "Refine the reflection into a Lucid-Heart Mirror, illuminating every future Heart Demon at birth",
+          "success": {
+            "text": "The mirror sinks effortlessly into your Dao Source, granting lasting lucidity and a Dao glimpse."
+          },
+          "lock_hint": "Requires: Inner Lucidity at least 3"
+        },
+        {
+          "label": "Consume the mirror's condensed spirit-force to accelerate your cultivation",
+          "success": {
+            "text": "A sharp current sweeps through your meridians, driving your cultivation strongly forward."
+          }
+        },
+        {
+          "label": "Shatter the mirror to dust, keeping not a single shard of tribulation residue",
+          "success": {
+            "text": "Your sea of consciousness clears completely, holding no shadow beside yourself."
+          }
+        }
+      ]
+    },
+    "story_b6_06": {
+      "name": "The Ten-Year Closed Ledger",
+      "log_done": "{player} unraveled and resolved the sect's Ten-Year Closed Ledger affair.",
+      "log_failed": "{player} set aside the Ten-Year Closed Ledger inquiry.",
+      "log_timeout": "The ten-year mineral ledger slipped back beneath vault dust."
+    },
+    "st_b6_06_1": {
+      "title": "Missing Figures in the Ten-Year Ore Ledger",
+      "text": "Less than five days after rising in rank, opening the sect's ten-year treasury ledger reveals an eerily steady gap: every winter, exactly two-tenths of vassal spirit-ore tribute vanishes before reaching the main vault, signed off by the same circle of logistics stewards.",
+      "log": "{root} uncovered a ten-year skimming pattern in the sect's mineral ledgers.",
+      "choices": [
+        {
+          "label": "Secretly copy the altered tallies and cross-check them against river-wharf manifests (Comprehension)",
+          "success": {
+            "text": "You trace the smuggling barges leaving every waning moon, securing solid first proof."
+          },
+          "failure": {
+            "text": "Several manifest pages were torn out, yet you still narrow down the next midnight shipment."
+          }
+        },
+        {
+          "label": "Summon the signing steward directly to test his nerves before alerting the upper hall",
+          "success": {
+            "text": "The steward pales and stammers excuses—confirming a heavier hand stands behind him."
+          }
+        }
+      ]
+    },
+    "st_b6_06_2": {
+      "title": "Covered Wagons at the Fog-Bound Wharf",
+      "text": "On a fog-choked night at the stone wharf, you intercept three unmarked oilcloth spirit-wagons. Their captain—{npc}—draws steel before spotting your new rank seal and lowering his voice: \"A newly promoted master needs Spirit Stones to build clout, yes? Take one full wagon for yourself, and call the fog too thick to see tonight.\"",
+      "log": "{root} intercepted the sect's smuggled ore convoy at the foggy wharf.",
+      "choices": [
+        {
+          "label": "Reject the bribe, subdue {npc}, and seal all three wagons as ironclad evidence",
+          "success": {
+            "text": "All three ore wagons are seized intact alongside a buyers' list hidden inside an axle."
+          },
+          "failure": {
+            "text": "{npc} overturns a wagon to flee in the confusion, yet you capture two wagons and the manifest."
+          }
+        },
+        {
+          "label": "Play along long enough to extract the mastermind's name before springing the trap (Presence)",
+          "success": {
+            "text": "Believing you bought, {npc} lets slip the name of a senior logistics elder—the final piece you needed."
+          },
+          "failure": {
+            "text": "{npc} stays tight-lipped, tossing over half a chest of stones before hastening away."
+          }
+        }
+      ]
+    },
+    "st_b6_06_3": {
+      "title": "Reckoning Before the Sect Council",
+      "text": "Next morning, every hall convenes in the main pavilion. The ten-year ledger weighs heavy in your palm: lay every proof bare to cleanse the treasury, or hold half the names back as political leverage?",
+      "log": "{root} closed the Ten-Year Closed Ledger affair before the sect council.",
+      "choices": [
+        {
+          "label": "Lay out the complete evidence chain and establish an annual open-ledger audit",
+          "success": {
+            "text": "The entire embezzlement ring falls in a single morning; the sect leader awards high standing and vault treasures."
+          },
+          "lock_hint": "Requires: Ledger Proof at least 3"
+        },
+        {
+          "label": "Prosecute only the junior stewards while keeping the senior culprit's name as quiet leverage",
+          "success": {
+            "text": "That very night a heavy chest of Spirit Stones arrives silently at your gate alongside promises of council votes."
+          }
+        },
+        {
+          "label": "Hand the dossier privately to the sect leader so the house cleans itself without public scandal",
+          "success": {
+            "text": "The scandal is settled quietly behind closed doors; the sect leader rewards your discretion."
+          }
+        }
+      ]
+    },
+    "story_b6_07": {
+      "name": "Keeper of the Vassal Seal: A Winter Secession",
+      "log_done": "{player} quelled the winter vassal secession and forged a new frontier compact.",
+      "log_failed": "{player} withdrew from the border vassal dispute.",
+      "log_timeout": "Winter snow buried the pass before a new frontier compact could be signed."
+    },
+    "st_b6_07_1": {
+      "title": "Secret Dispatch of a Defecting Border Vassal",
+      "text": "No sooner do you assume higher council rank at Nascent Soul than a sealed intelligence slip hits your desk: a border vassal controlling a key western ore pass has secretly entertained envoys from a rival Great Sect for two months, poised to switch banners before winter levies.",
+      "log": "{root} received word that a border vassal sect is plotting winter secession.",
+      "choices": [
+        {
+          "label": "Hold back the war banners and fly alone to the vassal's mountain gate tonight (Soul Strength)",
+          "success": {
+            "text": "Your silent, overwhelming arrival as a Nascent Soul ancestor catches the vassal master off guard, compelling an honest hearing."
+          },
+          "failure": {
+            "text": "The vassal's perimeter ward trips early, turning the meeting tense from the first breath."
+          }
+        },
+        {
+          "label": "Cordon off their trade roads with patrols first, then summon their master to answer",
+          "success": {
+            "text": "The blockade forces the vassal master to ride through winter wind to your camp."
+          }
+        }
+      ]
+    },
+    "st_b6_07_2": {
+      "title": "The Grievance Beneath the Vassal Charter",
+      "text": "Inside a frigid timber hall, vassal master {npc} spreads two crimson-inked ledgers: three straight years of doubled levies while a beast tide ravaged their pass without a single relief squad from their overlord. \"We did not wish to betray anyone,\" {npc} grits out, \"but five more years of this will leave our sect nothing but gravestones!\"",
+      "log": "{root} heard vassal master {npc} lay bare the real grievance behind the secession plot.",
+      "choices": [
+        {
+          "label": "Tear up the abusive surcharge on the spot and pledge a border relief beacon (Presence)",
+          "success": {
+            "text": "Stunned, {npc} drops to one knee and hands over every secret letter sent by the rival Great Sect."
+          },
+          "failure": {
+            "text": "{npc} doubts other elders will honor your pledge, yet agrees to freeze talks with the rival."
+          }
+        },
+        {
+          "label": "Declare that whatever their grievance, parleying with rivals answers to the sword",
+          "success": {
+            "text": "You break {npc}'s guard in a few crisp strokes, stripping the seal and installing a compliant successor."
+          },
+          "failure": {
+            "text": "{npc} triggers an ancestral ward in desperation, draining your Vitality before surrendering."
+          }
+        }
+      ]
+    },
+    "st_b6_07_3": {
+      "title": "Redrawing the Winter Frontier Compact",
+      "text": "First snow blankets the western pass. The rival Great Sect's envoys have already vanished upon learning a Nascent Soul ancestor took personal charge; now you set the new frontier compact for the entire vassal belt.",
+      "log": "{root} settled the winter frontier compact after averting vassal secession.",
+      "choices": [
+        {
+          "label": "Proclaim a New Vassal Charter: cut levies by three-tenths and build a frontier relief-beacon chain",
+          "success": {
+            "text": "Every border vassal renews fealty wholeheartedly; your prestige stands unshakable and grateful houses offer prime tribute."
+          },
+          "lock_hint": "Requires: Vassal Accord at least 3"
+        },
+        {
+          "label": "Maintain old levies while stationing permanent garrison wards along the pass",
+          "success": {
+            "text": "Iron discipline secures the pass without losing a single stone of winter revenue."
+          }
+        },
+        {
+          "label": "Grant the minor sect semi-autonomy in return for a century-long oath of neutrality",
+          "success": {
+            "text": "The sect sheds a costly burden while the western hills escape a bitter border war."
+          }
+        }
+      ]
+    },
+    "story_b6_08": {
+      "name": "Unfinished Testament: The Dead Friend's Tally",
+      "log_done": "{player} fulfilled a late acquaintance's testament and freed their pupil from ruthless collectors.",
+      "log_failed": "{player} left the unfinished testament behind.",
+      "log_timeout": "The red wax on the late friend's parcel crumbled with the seasons."
+    },
+    "st_b6_08_1": {
+      "title": "A Hemp Parcel Carrying a Final Testament",
+      "text": "Days after learning of a known cultivator's death, a trembling courier delivers a red-waxed hemp parcel: inside lies an old debt tally owed to a cold alchemist and a hurried dying note begging you to shield their young pupil before collectors seize the family's pill manual.",
+      "log": "{root} received a late acquaintance's testament asking protection for their endangered pupil.",
+      "choices": [
+        {
+          "label": "Follow the tally's clues immediately to locate the inn where the pupil hides (Soul Strength)",
+          "success": {
+            "text": "You spirit the frightened pupil out of the inn half a watch before the collectors smash down the door."
+          },
+          "failure": {
+            "text": "You arrive a beat late, yet track the collectors' footprints toward the ferry landing."
+          }
+        },
+        {
+          "label": "Take the debt tally straight to the alchemy shop to confront the creditor first",
+          "success": {
+            "text": "A Core Formation master walking into his parlor compels the creditor to pause the manhunt."
+          }
+        }
+      ]
+    },
+    "st_b6_08_2": {
+      "title": "Settling the Tally Under a Cold Alchemy Eave",
+      "text": "Across the brass scales of the alchemy shop, Core Formation creditor {npc} taps a usurious ledger: \"Death does not wipe a tally. Pay triple in Spirit Stones or hand over the dead cultivator's pill manual—otherwise we settle by roadside law!\"",
+      "log": "{root} confronted creditor {npc} to settle a late friend's debt.",
+      "choices": [
+        {
+          "label": "Expose the unlawful interest rate and pressure {npc} into accepting fair principal (Presence)",
+          "success": {
+            "text": "Afraid of market wardens learning of his illegal rates, {npc} grinds his teeth and stamps the tally paid."
+          },
+          "failure": {
+            "text": "{npc} squeezes out extra interest yet finally surrenders the canceled bond."
+          }
+        },
+        {
+          "label": "Shatter the rigged brass scales and force {npc} to tear up the usurious tally in combat",
+          "success": {
+            "text": "Overwhelmed in a brief clash, {npc} hurriedly burns the ledger and begs your forbearance."
+          },
+          "failure": {
+            "text": "{npc} escapes behind poison smoke, leaving the torn bond behind on the tiles."
+          }
+        }
+      ]
+    },
+    "st_b6_08_3": {
+      "title": "Laying the Token on a High Ridge",
+      "text": "With the debt erased, the late cultivator's young pupil buries their master's broken token on a windswept pine ridge and lifts the sole surviving alchemy manual with both hands: \"I have nothing else to repay your mercy—please take my master's legacy, Senior.\"",
+      "log": "{root} fulfilled the late acquaintance's final testament on a windy pine ridge.",
+      "choices": [
+        {
+          "label": "Copy only a single page of notes, return the original manual, and leave the youth clear guidance",
+          "success": {
+            "text": "The testament closes without blemish; clarity fills your chest alongside a glimpse of the Way of Alchemy and fine pills."
+          },
+          "lock_hint": "Requires: Testament Grace at least 3"
+        },
+        {
+          "label": "Accept the manual as earned payment and arrange safe apprenticeship for the pupil",
+          "success": {
+            "text": "Both sides walk away whole; you gain refined crafting lore and aged herbs."
+          }
+        },
+        {
+          "label": "Decline the manual, burn one last incense stick for the dead, and walk away quietly",
+          "success": {
+            "text": "A debt of grace repaid without reward leaves your Dao Heart steadier in the ridge wind."
+          }
+        }
+      ]
+    },
+    "story_b6_09": {
+      "name": "Stele Upon the Old Vein: Vigil at the Spirit Hall",
+      "log_done": "{player} protected a late acquaintance's hidden cliff-abode from tomb-raiders.",
+      "log_failed": "{player} left the cliff-abode affair unfinished.",
+      "log_timeout": "Mountain fog reclaimed the path to the late cultivator's cliff-abode."
+    },
+    "st_b6_09_1": {
+      "title": "Uninvited Mourners at the Night Vigil",
+      "text": "The death of an acquaintance in your circle quickly sparks whispers of an uninherited cliff-abode. During the hushed night vigil, your Nascent Soul sense catches hidden killing-aura beneath the mourning robes of three strangers in the courtyard—tomb-raiders who stalk the newly fallen.",
+      "log": "{root} spotted tomb-raiders disguised as mourners at a late acquaintance's vigil.",
+      "choices": [
+        {
+          "label": "Tag the ringleader's hem with an invisible wisp of spiritual sense to shadow them (Soul Strength)",
+          "success": {
+            "text": "Oblivious to a Nascent Soul ancestor's mark, the raiders lead you straight toward their target."
+          },
+          "failure": {
+            "text": "The ringleader senses a glance and scatters early, yet you still deduce the ridge they seek."
+          }
+        },
+        {
+          "label": "Drop your Nascent Soul pressure on the courtyard to unmask them and protect the vigil",
+          "success": {
+            "text": "Panic-stricken, the raiders drop a stolen map fragment and scatter into the night."
+          }
+        }
+      ]
+    },
+    "st_b6_09_2": {
+      "title": "The Cliff-Abode Door Before the Raiders Strike",
+      "text": "Tracing the trail to a cloud-wrapped cliff, you catch raider chief {npc} pasting breach-talismans onto your late acquaintance's hidden stone door. Seeing you step from the mist, {npc} grins coldly: \"The dead are ash, and relics rot in stone. Why not split whatever sleeps inside, Old Ancestor?\"",
+      "log": "{root} intercepted raider chief {npc} outside the late cultivator's cliff-abode.",
+      "choices": [
+        {
+          "label": "Strike down {npc}'s arrogance before the tomb door to defend the dead's dignity",
+          "success": {
+            "text": "Swift blows subdue {npc} and strip his breach-charms; the abode door remains unmarred."
+          },
+          "failure": {
+            "text": "{npc} detonates a smoke-talisman to flee, scorching the doorframe as he vanishes."
+          }
+        },
+        {
+          "label": "Disarm both the raiders' breach-charms and the outer ward cleanly by formation skill (Comprehension)",
+          "success": {
+            "text": "Reversing the ward turns {npc}'s own talismans to ash; awed, he retreats down the cliff without a fight."
+          },
+          "failure": {
+            "text": "A warning spark pushes both you and {npc} back, yet scares the raiders off the ledge."
+          }
+        }
+      ]
+    },
+    "st_b6_09_3": {
+      "title": "The Still Chamber Behind the Stone Door",
+      "text": "The stone door yields quietly: inside rests a cold censer, a neatly wrapped treasure box, and a bundle of jade slips holding a lifetime of cultivation notes. No one stands here save you and the mountain wind.",
+      "log": "{root} decided the fate of the late cultivator's hidden cliff-abode.",
+      "choices": [
+        {
+          "label": "Lay a stronger tomb-seal over the chamber and take only the open cultivation slips left for peers",
+          "success": {
+            "text": "The tomb rests sealed in mountain clouds; the final slip reads like a quiet blessing alongside a rare treasure."
+          },
+          "lock_hint": "Requires: Vigil Honor at least 3"
+        },
+        {
+          "label": "Claim the sealed treasure box and stones—unclaimed legacies belong to the living who reach them",
+          "success": {
+            "text": "You gather the valuable cache into your storage pouch and draw the stone door shut."
+          }
+        },
+        {
+          "label": "Dispatch the entire cache to the deceased's former house and erase the cliff trail",
+          "success": {
+            "text": "Untempted by unguarded wealth, your Nascent Soul Dao Heart settles into serene strength."
+          }
+        }
+      ]
+    },
+    "story_b6_10": {
+      "name": "Border War-Fire: Breaking the Siege Formation",
+      "log_done": "{player} shattered the enemy siege furnaces and relieved the frontier pass.",
+      "log_failed": "{player} pulled back from the frontier siege campaign.",
+      "log_timeout": "War-smoke over the northern pass drifted away with the seasonal wind."
+    },
+    "st_b6_10_1": {
+      "title": "War-Horn From the Northern Stone Pass",
+      "text": "At season's turn, urgent war-horns echo from the contested frontier: enemy forces have planted three mobile fire-furnaces outside the stone gorge, hammering cracks into your sect's defensive barrier. The war office dispatches a crimson tally summoning a Core Formation master like you to the line.",
+      "log": "{root} answered a crimson war tally to break an enemy siege formation at the border pass.",
+      "choices": [
+        {
+          "label": "Survey the gorge's earth-veins to find a concealed flanking route behind the furnaces (Comprehension)",
+          "success": {
+            "text": "You uncover a subterranean wind-crack leading directly to the enemy's fuel depot."
+          },
+          "failure": {
+            "text": "Smoke obscures the pass, yielding only a rough sketch of the outer perimeter."
+          }
+        },
+        {
+          "label": "Stand openly atop the stone parapet reinforcing the shield to rally the garrison",
+          "success": {
+            "text": "Seeing a Core Formation master hold the wall, the defenders rally and keep the barrier intact."
+          }
+        }
+      ]
+    },
+    "st_b6_10_2": {
+      "title": "Midnight Raid on the Siege Furnaces",
+      "text": "At the third watch as the wind shifts, you lead the strike into the enemy's fire-furnace camp. Core Formation siege commander {npc} charges out through flickering embers with an iron halberd, blocking the gorge mouth before you can plant the breach-charms.",
+      "log": "{root} led a midnight raid against the enemy siege furnaces.",
+      "choices": [
+        {
+          "label": "Clash head-on against {npc}'s iron halberd to clear the way for your demolition squad",
+          "success": {
+            "text": "Chain explosions toss all three siege furnaces skyward; {npc} sounds a ragged retreat into the dark."
+          },
+          "failure": {
+            "text": "{npc} stalls you through scorching flames, yet two of the three furnaces still collapse."
+          }
+        },
+        {
+          "label": "Feint against {npc} while guiding a distant talisman into the furnace fuel-line (Soul Strength)",
+          "success": {
+            "text": "Severed fuel-lines choke the furnaces in recoil; your strike team withdraws without a scratch."
+          },
+          "failure": {
+            "text": "Fire-wards deflect the talisman, crippling only one furnace before you pull back."
+          }
+        }
+      ]
+    },
+    "st_b6_10_3": {
+      "title": "Dawn Over the Relieved Frontier Pass",
+      "text": "Morning light breaks over the smoking gorge: the siege is shattered, an enemy forward depot lies exposed three miles down-valley, and your own wounded defenders urgently need recovery.",
+      "log": "{root} decided the aftermath of the relieved frontier pass.",
+      "choices": [
+        {
+          "label": "Sweep the exposed forward depot cleanly and plant your banner across the pass",
+          "success": {
+            "text": "A decisive rout secures the entire pass; the sect awards high merit and captured war-gear."
+          },
+          "lock_hint": "Requires: Siege Momentum at least 3"
+        },
+        {
+          "label": "Halt the pursuit to gather battlefield spoils and tend every wounded sect-mate",
+          "success": {
+            "text": "Dozens of sect-mates survive the morning; deep gratitude spreads through the camp."
+          }
+        },
+        {
+          "label": "Pocket the rare fire-tempered metals from the shattered furnaces and file your victory report",
+          "success": {
+            "text": "The pass holds safe while your pouch brims with furnace-forged ores."
+          }
+        }
+      ]
+    },
+    "story_b6_11": {
+      "name": "The Ancestors' Armistice Compact",
+      "log_done": "{player} steered the Nascent Soul Ancestors' Armistice Compact on the mist island.",
+      "log_failed": "{player} walked away from the mist-island parley.",
+      "log_timeout": "The unsigned armistice parchment dampened in island mist."
+    },
+    "st_b6_11_1": {
+      "title": "Parley Summons on a Neutral Mist Island",
+      "text": "Protracted war has bled two major border spirit veins dry. A neutral elder sends a jade summons inviting you to an unaligned mist island for a Nascent Soul parley—both sides are exhausted, yet neither dares blink first.",
+      "log": "{root} received a summons to a Nascent Soul armistice parley on a neutral mist island.",
+      "choices": [
+        {
+          "label": "Arrive a watch early and sweep the mist island's wards for hidden ambushes (Soul Strength)",
+          "success": {
+            "text": "You spot black-cloaked merchant scouts hiding listening-charms in the reeds—a third party intent on sabotaging peace."
+          },
+          "failure": {
+            "text": "Heavy mist scrambles your sweep, yet you still sense a third pair of eyes along the shore."
+          }
+        },
+        {
+          "label": "Descend openly onto the stone pavilion at noon to seize psychological initiative",
+          "success": {
+            "text": "Your calm entrance immediately softens the rival envoy's bluster."
+          }
+        }
+      ]
+    },
+    "st_b6_11_2": {
+      "title": "The War-Profiteer Feeding Both Sides' Hatred",
+      "text": "Mid-parley, rival ancestor {npc} slams the tea table accusing your sect of slaughtering their envoys last night—just as you recognize the forged seal as the handiwork of black-market arms brokers reaping fortunes off this war.",
+      "log": "{root} confronted a sabotage plot threatening the Nascent Soul armistice talks.",
+      "choices": [
+        {
+          "label": "Lay out the captured listening-charms and expose the war-profiteers before {npc} (Presence)",
+          "success": {
+            "text": "{npc} inspects the forged seal and lets out a grim sigh: \"We nearly bled both sects white to fatten arms peddlers!\""
+          },
+          "failure": {
+            "text": "Suspicious yet rattled, {npc} pauses hostilities to verify the forged dispatch."
+          }
+        },
+        {
+          "label": "Skip explanations and press {npc} in a sharp duel to dictate the parley's terms",
+          "success": {
+            "text": "Your commanding strikes force {npc} back to the table in sober respect."
+          },
+          "failure": {
+            "text": "An even clash brings down half the pavilion roof until the neutral host steps between you."
+          }
+        }
+      ]
+    },
+    "st_b6_11_3": {
+      "title": "Stamping the Armistice Beneath Late Mist",
+      "text": "The oil lamp on the mist island burns low. The armistice parchment waits for Nascent Soul seals: close the war in clean balance, squeeze concessions from a weary foe, or jointly raid the war-profiteers' hidden vaults?",
+      "log": "{root} sealed the outcome of the mist-island armistice parley.",
+      "choices": [
+        {
+          "label": "Sign a fair armistice and join hands to purge the war-profiteers' smuggling vault",
+          "success": {
+            "text": "The profiteers' hoard is seized and split cleanly; both sects save face while you reap prestige and rare treasure."
+          },
+          "lock_hint": "Requires: Parley Leverage at least 3"
+        },
+        {
+          "label": "Press the weary rival for heavy Spirit Stone reparations and border mining rights",
+          "success": {
+            "text": "Harsh terms bring a rich windfall to both your sect and your personal purse."
+          }
+        },
+        {
+          "label": "Sign an unconditional ceasefire so the two scarred border spirit veins can heal",
+          "success": {
+            "text": "Dawn fog lifts over still water; ending needless slaughter leaves your Dao Heart deeply serene."
+          }
+        }
+      ]
+    },
+    "story_b6_12": {
+      "name": "Century Longevity Conclave: Bargain on the Snow Ridge",
+      "log_done": "{player} completed the Century Longevity Conclave atop the snow ridge.",
+      "log_failed": "{player} departed the snow ridge before the Longevity Pill auction closed.",
+      "log_timeout": "The Century Longevity Conclave dispersed into snow-mist before {player} acted."
+    },
+    "st_b6_12_1": {
+      "title": "Frost-Sealed Invitation to the Century Longevity Conclave",
+      "text": "On New Year's dawn, an unmelting shard of frost-jade lands in your palm: the once-a-century Longevity Conclave convenes atop an unnamed snow ridge to barter a genuine Heavenly Origin Longevity Pill (Thiên Nguyên Thọ Đan) recovered from a fallen sect's vault. Word warns that two masterwork counterfeits sit beside it.",
+      "log": "{root} received a frost-jade summons to the Century Longevity Conclave.",
+      "choices": [
+        {
+          "label": "Inspect the pill's fragrance and surface veins in crisp snow-light to spot counterfeits (Comprehension)",
+          "success": {
+            "text": "One discerning glance tells you the true pill radiates quiet vital warmth rather than perfumed glaze."
+          },
+          "failure": {
+            "text": "Wards on the jade vials mask the scent, letting you rule out only the crudest decoy."
+          }
+        },
+        {
+          "label": "Read the other attending elders' auras to see who is closest to lifespan exhaustion (Soul Strength)",
+          "success": {
+            "text": "You quickly spot a white-haired elder masking failing breath—someone ready to trade a lifetime's secrets for twenty more years."
+          },
+          "failure": {
+            "text": "Seasoned elders veil their decay tightly, yielding only vague impressions."
+          }
+        }
+      ]
+    },
+    "st_b6_12_2": {
+      "title": "Whisper From an Elder at Lifespan's Edge",
+      "text": "Before bidding opens, aged elder {npc} draws you into a snowy alcove, voice dry as winter leaves: \"I have less than ten years left. Fellow Daoist is still in your prime—step aside so I win that Longevity Pill, and I will trade three centuries of my Nascent Soul notes plus my vault share for your backing.\"",
+      "log": "{root} was approached by fading elder {npc}, offering three centuries of Dao notes to yield the Longevity Pill.",
+      "choices": [
+        {
+          "label": "Accept the pact provided {npc} swears clean payment with no blood-price behind the bid (Presence)",
+          "success": {
+            "text": "{npc} swears in quiet relief and hands over the first half of his three-century treatises."
+          },
+          "failure": {
+            "text": "Wary of betrayal, {npc} promises the notes only after the vial is safely in hand."
+          }
+        },
+        {
+          "label": "Refuse plainly: on the immortal road, longevity belongs to whoever can claim it",
+          "success": {
+            "text": "{npc}'s eyes darken to winter ice; no quarter will be asked or given on the snow ridge."
+          }
+        }
+      ]
+    },
+    "st_b6_12_3": {
+      "title": "Unsealing the Jade Vial on the Snow Ridge",
+      "text": "Under the brightest winter moon on the snow ridge, the jade vial holding the Heavenly Origin Longevity Pill is set upon the ice table. Its cool vital scent stills every breath in the hall—the final turn belongs to you.",
+      "log": "{root} concluded the Century Longevity Conclave atop the snow ridge.",
+      "choices": [
+        {
+          "label": "Honor the bargain to yield the pill, claiming three centuries of Dao notes and profound insight",
+          "success": {
+            "text": "Clutching the vial in trembling hands, the elder bows deep and delivers three centuries of secrets alongside profound Đạo Đồ mastery."
+          },
+          "lock_hint": "Requires: Conclave Insight at least 3"
+        },
+        {
+          "label": "Pay heavily in Spirit Stones to claim the Heavenly Origin Longevity Pill for yourself",
+          "success": {
+            "text": "The cool jade vial slips into your sleeve—priceless insurance against the relentless turning of years."
+          }
+        },
+        {
+          "label": "Stand clear of the fevered bidding and let the spectacle temper your calm before time",
+          "success": {
+            "text": "Watching mighty ancestors claw over decades, you leave the ridge with an unusually lucid Dao Heart."
+          }
         }
       ]
     }
