@@ -1579,9 +1579,9 @@ def run_selftest(dataset: dict[str, Any], repo_root: Path = REPO_ROOT) -> list[s
 
     counts = dataset["counts"]
     expected_counts = {
-        "total": 2056,
+        "total": 2058,
         "living_cast": 1851,
-        "dead_cast": 161,
+        "dead_cast": 163,
         "beasts": 44,
         "rated": 1895,
     }
@@ -1604,8 +1604,8 @@ def run_selftest(dataset: dict[str, Any], repo_root: Path = REPO_ROOT) -> list[s
         errors.append(f"dev-only counts keys must not ship: {leaked_counts}")
 
     chars = dataset["characters"]
-    if len(chars) != 2038:
-        errors.append(f"len(characters) = {len(chars)}, expected 2038")
+    if len(chars) != 2058:
+        errors.append(f"len(characters) = {len(chars)}, expected 2058")
 
     all_ids = {c["id"] for c in chars}
     if len(all_ids) != len(chars):

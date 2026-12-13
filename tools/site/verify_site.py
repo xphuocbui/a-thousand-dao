@@ -26,7 +26,7 @@ Checks:
      - Existence, < 1.2 MB ceiling, 0 `SharedArrayBuffer` refs, Node.js WASM smoke check (init + 1-fight benchmark)
   9. Progression & Mastery data verification:
      - `DAO_DO_DATA.masteries` (19 groups, 95 options, 863 clusters)
-     - `CODEX_DATA` (`dao_slip`, 19 masteries, 10 lineage stories, 301 trials, 80 clean glossary terms with 0 `dev_`)
+     - `CODEX_DATA` (`dao_slip`, 19 masteries, 10 lineage stories, 301 trials, 82 clean glossary terms with 0 `dev_`)
  10. `build_site.py --dist <tmp> --dry-run`, `--dist <tmp> --web-optimize --dry-run`, and
      sample zero-blur sharpness unit check on `optimize_media_file()`
 """
@@ -1081,8 +1081,8 @@ def check_progression_and_mastery_data(v: Verifier) -> None:
         codex_errs.append(f"lineage_stories={len(stories)} (want 10)")
     if len(trials) != 301:
         codex_errs.append(f"dao_trials={len(trials)} (want 301)")
-    if len(glossary_terms) != 80:
-        codex_errs.append(f"glossary_terms={len(glossary_terms)} (want 80)")
+    if len(glossary_terms) != 82:
+        codex_errs.append(f"glossary_terms={len(glossary_terms)} (want 82)")
     if dev_terms:
         codex_errs.append(f"dev_ glossary terms found: {dev_terms[:5]}")
 
@@ -1094,15 +1094,15 @@ def check_progression_and_mastery_data(v: Verifier) -> None:
             f"{len(stories)} lineage stories, {len(trials)} trials, {len(glossary_terms)} clean glossary terms / 0 dev_)"
         )
 
-    # Verify CODEX_DATA.tabs.tribulation (2 steps, 15 bosses, 30 portraits, bilingual fields, valid deep links)
+    # Verify CODEX_DATA.tabs.tribulation (3 steps, 23 bosses, 46 portraits, bilingual fields, valid deep links)
     trib = tabs.get("tribulation") or {}
     t_steps = trib.get("steps") or []
     t_bosses = trib.get("bosses") or []
     trib_errs: list[str] = []
-    if len(t_steps) != 2:
-        trib_errs.append(f"steps={len(t_steps)} (want 2)")
-    if len(t_bosses) != 15:
-        trib_errs.append(f"bosses={len(t_bosses)} (want 15)")
+    if len(t_steps) != 3:
+        trib_errs.append(f"steps={len(t_steps)} (want 3)")
+    if len(t_bosses) != 23:
+        trib_errs.append(f"bosses={len(t_bosses)} (want 23)")
     portrait_ok = 0
     for tb in t_bosses:
         bid = str(tb.get("id") or "?")
@@ -1129,8 +1129,8 @@ def check_progression_and_mastery_data(v: Verifier) -> None:
                     trib_errs.append(f"{bid}.{ef.get('id')} missing bilingual {ef_k}")
                 elif "_" in str(ev.get("en")) or "_" in str(ev.get("vi")):
                     trib_errs.append(f"{bid}.{ef.get('id')}.{ef_k} leaks snake_case")
-    if portrait_ok != 30:
-        trib_errs.append(f"portraits_on_disk={portrait_ok} (want 30)")
+    if portrait_ok != 46:
+        trib_errs.append(f"portraits_on_disk={portrait_ok} (want 46)")
 
     meta = load_data_bundle("site_meta.js")
     feat_trib = meta.get("featured_tribulation") or []

@@ -1179,8 +1179,8 @@ def run_selftest(payload: dict[str, Any]) -> list[str]:
         )
     if len(gps) != 10:
         errors.append(f"Expected 10 Great Projects, got {len(gps)}")
-    if counts["starting_projects"] != 8:
-        errors.append(f"Expected 8 starting Great Projects, got {counts['starting_projects']}")
+    if counts["starting_projects"] != 9:
+        errors.append(f"Expected 9 starting Great Projects, got {counts['starting_projects']}")
 
     region_ids = {r["id"] for r in regions}
     place_by_id = {p["id"]: p for p in places}

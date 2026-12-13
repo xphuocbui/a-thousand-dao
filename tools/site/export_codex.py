@@ -736,6 +736,20 @@ TRIB_COUNTER_LABELS: dict[str, tuple[str, str]] = {
     "mountain_weight": ("Mountain Weight", "Sơn Nhạc Trấn Trọng"),
     "five_cycle": ("Five-Element Cycle", "Ngũ Hành Luân Chuyển"),
     "karma_tally": ("Karma Tally", "Sổ Nghiệp Tích Lũy"),
+    "vajra_temper": ("Vajra Temper", "Kim Cương Tôi Luyện"),
+    "peak_weight": ("Peak Weight", "Thái Sơn Trấn Trọng"),
+    "seam_charge": ("Realm-Seam Charge", "Giới Bích Tích Lực"),
+}
+
+TRIB_PORTRAIT_FALLBACK: dict[str, str] = {
+    "tk_asc_kim_cuong_thien_hinh": "tk_kim_loi_ton",
+    "tk_asc_thai_son_ap_dinh": "tk_huyen_nhac_loi",
+    "tk_asc_cuu_tieu_loi_bao": "tk_na_thanh_loi_kiet",
+    "tk_asc_thai_duong_chan_hoa": "tk_thien_hoa_kiem",
+    "tk_asc_van_dao_tam_ma": "tk_tam_ma_loi_anh",
+    "tk_asc_thai_hu_hon_kiep": "tk_u_minh_than_kiep",
+    "tk_asc_khong_gian_liet_kiep": "tk_ngu_hanh_loi",
+    "tk_asc_cuu_thien_pha_gioi": "tk_cuu_tieu_hinh",
 }
 
 TRIB_STATUS_LABELS: dict[str, tuple[str, str]] = {
@@ -2459,6 +2473,12 @@ def build_codex_data() -> dict[str, Any]:
 
         portrait = verify_icon(f"portraits/tribulation/{bid}.webp")
         portrait_p2 = verify_icon(f"portraits/tribulation/{bid}__p2.webp")
+        fb_bid = TRIB_PORTRAIT_FALLBACK.get(bid)
+        if fb_bid:
+            if not portrait:
+                portrait = verify_icon(f"portraits/tribulation/{fb_bid}.webp")
+            if not portrait_p2:
+                portrait_p2 = verify_icon(f"portraits/tribulation/{fb_bid}__p2.webp")
 
         boss_arts_out: list[dict[str, Any]] = []
         for a_ref in bld.get("arts") or []:
@@ -2728,21 +2748,21 @@ def run_selftest(payload: dict[str, Any]) -> int:
         "mastery_choices": 95,
         "lineage_stories": 10,
         "dao_trials": 301,
-        "glossary": 80,
-        "tribulation_steps": 2,
-        "tribulation_bosses": 15,
+        "glossary": 82,
+        "tribulation_steps": 3,
+        "tribulation_bosses": 23,
     }
     for k, min_v in expected_mins.items():
         if c.get(k, 0) < min_v:
             errors.append(f"Count mismatch for {k}: got {c.get(k, 0)}, expected >= {min_v}")
 
-    # Verify player-facing Glossary: exactly 5 player tiers, 80 terms, zero dev_/Tier-5/.json entries
+    # Verify player-facing Glossary: exactly 5 player tiers, 82 terms, zero dev_/Tier-5/.json entries
     gl_tiers = tabs["glossary"]["tiers"]
     gl_terms = tabs["glossary"]["terms"]
     if len(gl_tiers) != 5:
         errors.append(f"Expected 5 player glossary tiers (excluding Tier 5), got {len(gl_tiers)}")
-    if len(gl_terms) != 80:
-        errors.append(f"Expected 80 player glossary terms (excluding Tier 5), got {len(gl_terms)}")
+    if len(gl_terms) != 82:
+        errors.append(f"Expected 82 player glossary terms (excluding Tier 5), got {len(gl_terms)}")
     for gt in gl_tiers:
         if str(gt.get("id")) == "5":
             errors.append("Developer Tier 5 leaked into glossary.tiers")
@@ -2895,14 +2915,14 @@ def run_selftest(payload: dict[str, Any]) -> int:
                 f"(sample: {missing_lore[:5]})"
             )
 
-    # Verify Heavenly Tribulation (2 steps, 15 bosses, 30 portraits, bilingual prose, zero snake_case leaks)
+    # Verify Heavenly Tribulation (3 steps, 23 bosses, 46 portraits, bilingual prose, zero snake_case leaks)
     trib = tabs.get("tribulation") or {}
     t_steps = trib.get("steps") or []
     t_bosses = trib.get("bosses") or []
-    if c.get("tribulation_steps") != 2 or len(t_steps) != 2:
-        errors.append(f"Expected 2 tribulation steps, got count={c.get('tribulation_steps')} len={len(t_steps)}")
-    if c.get("tribulation_bosses") != 15 or len(t_bosses) != 15:
-        errors.append(f"Expected 15 tribulation bosses, got count={c.get('tribulation_bosses')} len={len(t_bosses)}")
+    if c.get("tribulation_steps") != 3 or len(t_steps) != 3:
+        errors.append(f"Expected 3 tribulation steps, got count={c.get('tribulation_steps')} len={len(t_steps)}")
+    if c.get("tribulation_bosses") != 23 or len(t_bosses) != 23:
+        errors.append(f"Expected 23 tribulation bosses, got count={c.get('tribulation_bosses')} len={len(t_bosses)}")
     art_ids_set = {a["id"] for a in tabs["arts"]}
     trib_portraits_verified = 0
     for st in t_steps:
@@ -2942,8 +2962,9 @@ def run_selftest(payload: dict[str, Any]) -> int:
                 else:
                     if "_" in str(ev.get("en")) or "_" in str(ev.get("vi")):
                         errors.append(f"Raw snake_case leaked in tribulation boss {bid} effect {ef.get('id')}.{ef_fld}: {ev!r}")
-    if trib_portraits_verified != 30:
-        errors.append(f"Expected 30 tribulation boss portraits on disk, verified {trib_portraits_verified}")
+    expected_trib_portraits = len(t_bosses) * 2
+    if trib_portraits_verified != expected_trib_portraits:
+        errors.append(f"Expected {expected_trib_portraits} tribulation boss portraits on disk, verified {trib_portraits_verified}")
 
     if errors:
         for e in errors:
