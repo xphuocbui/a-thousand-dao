@@ -280,6 +280,50 @@
       "standing": 40
     }
   },
+  "enforcement": {
+    "_doc": "Enforcement Hall (Chap Phap Duong) discipline thresholds and redemption/atonement path.",
+    "warning_standing": -25.0,
+    "expulsion_standing": -50.0,
+    "expulsion_standing_cap": -50.0,
+    "atonement_cooldown_seasons": 8,
+    "atonement_stone_cost_base": 500,
+    "atonement_stone_realm_mult": [
+      1.0,
+      2.0,
+      4.0,
+      8.0,
+      16.0
+    ],
+    "atonement_standing_reset": -20.0
+  },
+  "succession": {
+    "_doc": "Rule 28 opt-in tong_chu Succession Trial gates and costs when a sect head dies/retires or is challenged by an eligible Elder.",
+    "min_rank": "truong_lao",
+    "min_realm_great": 3,
+    "min_realm_minor": 2,
+    "min_standing": 60.0,
+    "min_contribution": 1500,
+    "trial_contribution_cost": 1500,
+    "opportunity_seasons": 4,
+    "hereditary_clan_kin_realm_bonus": 1
+  },
+  "pavilion": {
+    "_doc": "Scripture Pavilion (Tang Kinh Cac) contribution pricing and standing gates by required rank.",
+    "standing_by_rank": {
+      "ngoai_mon": 0.0,
+      "noi_mon": 15.0,
+      "truong_lao": 40.0,
+      "tong_chu": 60.0
+    },
+    "contrib_by_tier": [
+      80,
+      220,
+      600,
+      1500,
+      3500
+    ],
+    "value_to_contrib_ratio": 0.4
+  },
   "economy": {
     "_doc": "Sects & Missions' development and money (design/gdd/sects.md Formulas F1, F2, F4, F17, F19; SectEconomy). c0, g: F1's cost of level 1 and growth; u: upkeep a season as a share of the total invested; w_v: weight of vassals' investment in a great sect's effective level. mix_*: F19's mix (War readiness sets the Military share; the rest split Holdings 0.25 : Institutions 0.20 : Trade 0.25). cap_base, i: F2's seat capacity. r_floor, r_ceil, pay_by_state: F4's tribute. unpaid_seasons_to_fall, trouble_seasons: F1's fall and F19's 4-season priority. intake_target, rec_k: F17. desert_share: Sects F3's stipend-shortfall desertions: the share of a sect's Luyện Khí members who leave (become loose) in a season it could not pay its stipends in full (guess).",
     "c0": {
@@ -324,7 +368,90 @@
       0.15,
       0.2
     ],
-    "desert_share": 0.05
+    "desert_share": 0.05,
+    "treasury_catalog": {
+      "_doc": "Deterministic rotating seasonal Sect Treasury stock (3-6 slots): sect-specialty herbs, cleansing/respec pills, refining materials, and breakthrough sub-ingredients priced in Contribution + Spirit Stones.",
+      "slot_min": 3,
+      "slot_max": 6,
+      "stone_share": 0.85,
+      "raw_stone_share": 0.95,
+      "contrib_share": 0.35,
+      "min_stone_cost": 10,
+      "min_contrib_cost": 15,
+      "cleansing_pills": [
+        {
+          "id": "thanh_doc_dan",
+          "min_institutions": 0,
+          "qty": 2,
+          "quality": 1
+        },
+        {
+          "id": "tinh_tam_dan",
+          "min_institutions": 1,
+          "qty": 1,
+          "quality": 1
+        },
+        {
+          "id": "tay_mach_dan",
+          "min_institutions": 1,
+          "qty": 1,
+          "quality": 1
+        },
+        {
+          "id": "tay_tuy_dan",
+          "min_institutions": 2,
+          "qty": 1,
+          "quality": 1
+        },
+        {
+          "id": "tuyet_lien_giai_doc_dan",
+          "min_institutions": 3,
+          "qty": 1,
+          "quality": 1
+        },
+        {
+          "id": "bang_tam_ngung_than_dan",
+          "min_institutions": 4,
+          "qty": 1,
+          "quality": 1
+        },
+        {
+          "id": "thanh_hu_tinh_tran_dan",
+          "min_institutions": 5,
+          "qty": 1,
+          "quality": 1
+        }
+      ],
+      "breakthrough_sub_ingredients": [
+        {
+          "herb_id": "hoa_linh_chi",
+          "age": 8.0,
+          "min_institutions": 0
+        },
+        {
+          "herb_id": "bach_kim_hoa",
+          "age": 10.0,
+          "min_institutions": 1
+        },
+        {
+          "herb_id": "xich_huyet_dang",
+          "age": 24.0,
+          "min_institutions": 2
+        },
+        {
+          "herb_id": "bang_tam_thao",
+          "age": 35.0,
+          "min_institutions": 3
+        }
+      ],
+      "element_purity_pills": {
+        "kim": "canh_kim_tinh_can_dan",
+        "moc": "thanh_moc_tinh_can_dan",
+        "thuy": "huyen_thuy_tinh_can_dan",
+        "hoa": "xich_diem_tinh_can_dan",
+        "tho": "hau_tho_tinh_can_dan"
+      }
+    }
   },
   "masters": {
     "_doc": "Sects rule 20a (user decision 2026-11-21): a newcomer gets a master with World Generation's master_share; the master is a higher-realm member with fewer than disciples_max living disciples, weighted 1 + rank index.",
@@ -442,6 +569,88 @@
       "compact_intervene_odds": 1.15,
       "compact_enforce_threshold": 36,
       "compact_fine_share": 0.2
+    },
+    "player_diplomacy": {
+      "_doc": "JSON-scaled costs, cooldowns, warscore/attitude deltas for player sect diplomacy actions and strategic Elder/Head levers.",
+      "realm_stone_mult": [
+        1.0,
+        1.5,
+        3.0,
+        6.0,
+        12.0
+      ],
+      "realm_contrib_mult": [
+        1.0,
+        1.0,
+        1.0,
+        1.5,
+        2.0
+      ],
+      "rank_stone_mult": {
+        "ngoai_mon": 1.0,
+        "noi_mon": 1.0,
+        "truong_lao": 1.25,
+        "tong_chu": 1.5
+      },
+      "truce": {
+        "cooldown_seasons": 4,
+        "contrib_cost": 200,
+        "stone_cost": 300,
+        "attitude_gain": 8.0,
+        "grudge_relief": 10.0,
+        "rank_bonus_elder": 8.0,
+        "rank_bonus_head": 15.0
+      },
+      "rally": {
+        "cooldown_seasons": 4,
+        "contrib_cost": 0,
+        "stone_cost": 120,
+        "contrib_gain": 40,
+        "standing_gain": 4.0,
+        "warscore_base": 6,
+        "warscore_elder_bonus": 2,
+        "warscore_head_bonus": 4
+      },
+      "envoy": {
+        "cooldown_seasons": 4,
+        "contrib_cost": 150,
+        "stone_cost": 200,
+        "attitude_base": 12.0,
+        "attitude_head_bonus": 4.0,
+        "grudge_relief": 5.0
+      },
+      "levers": {
+        "vassal_decree": {
+          "cooldown_seasons": 4,
+          "soothe_contrib_cost": 120,
+          "soothe_stone_cost": 200,
+          "soothe_loyalty_gain": 15.0,
+          "press_loyalty_loss": 15.0,
+          "press_tribute_frac": 0.15,
+          "press_tribute_max": 2500.0
+        },
+        "nudge_dial": {
+          "cooldown_seasons": 4,
+          "contrib_cost": 150,
+          "stone_cost": 150,
+          "head_contrib_mult": 0.5,
+          "allowed_dials": [
+            "tax",
+            "expansion",
+            "openness",
+            "war_readiness",
+            "recruitment"
+          ]
+        },
+        "petition_thien_xu": {
+          "cooldown_seasons": 6,
+          "contrib_cost": 200,
+          "stone_cost": 300,
+          "min_target_breach": 1.5,
+          "breach_boost": 0.75,
+          "attitude_penalty": -10.0
+        }
+      }
     }
   },
   "emergent": {

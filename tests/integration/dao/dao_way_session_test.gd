@@ -812,7 +812,8 @@ func test_ac3_statsheet_phase8_curves_ceiling_acyclicity_perf_and_advisor() -> v
 	var ctrl_post: Dictionary = CombatPower.controlled(c, gd, s.db, sh_post_tt)
 	assert_true(int(ctrl_post.get("limit", 0)) >= 1, "Phase 7 CombatPower.controlled runs acyclically with Way than_thuc_pct")
 
-	# 4. Breakthrough 10 pp q-extras ceiling (AC-DAO-18): Way breakthrough_chance enters other_breakthrough(), NOT KIND_TREE
+	# 4. Breakthrough C^1 soft-knee q-extras curve & overflow mitigation (AC-DAO-18):
+	#    Way breakthrough_chance enters other_breakthrough(), NOT KIND_TREE, and combines with Dao Do under soft-knee.
 	var bt_dao: Dictionary = {
 		"schema_version": 1,
 		"baseline": "bt-test",
@@ -836,7 +837,7 @@ func test_ac3_statsheet_phase8_curves_ceiling_acyclicity_perf_and_advisor() -> v
 	c_bt.thien_phu["dao_tam"] = 0
 	c_bt.ways_unlocked = ["w_bt"]
 	c_bt.way_nodes_open = {"w_bt": [0, 1]}
-	# Case A: Dao Do 8.0 pp (post-curve) + Way 4.0 pp = 12.0 pp -> clamped to 10.0 pp with ceiling step
+	# Case A: Dao Do 8.0 pp (post-curve) + Way 4.0 pp = 12.0 pp raw -> C^1 soft-knee (knee 6.0 pp -> ~10.1589 pp) + overflow mitigation
 	var k_bt: float = float(gd_bt.dao_do_config().tree_breakthrough_k)
 	var raw_8pp: float = k_bt * (exp(8.0 / k_bt) - 1.0)
 	var raw_55pp: float = k_bt * (exp(5.5 / k_bt) - 1.0)
@@ -846,21 +847,37 @@ func test_ac3_statsheet_phase8_curves_ceiling_acyclicity_perf_and_advisor() -> v
 	sh_a.add_mod("Dao Do Test", "breakthrough_chance", raw_8pp, StatSheet.KIND_TREE)
 	assert_true(absf(sh_a.tree_breakthrough() - 8.0) < 0.05, "Dao Do tree_breakthrough() curves to ~8.0 pp")
 	var bd_a: Breakdown = CultivationRules.breakthrough_chance(c_bt, gd_bt, sh_a, 0)
-	var has_ceil_a: bool = false
+	var eb_a: Dictionary = CultivationRules.breakthrough_extras_breakdown(c_bt, gd_bt, sh_a, 0)
+	var curve_step_a: Dictionary = {}
 	for st in bd_a.steps:
-		if str((st as Dictionary).get("label", "")).contains("ceiling"):
-			has_ceil_a = true
-	assert_true(has_ceil_a, "8 pp Dao Do + 4 pp Way clamps at 10 pp ceiling (AC-DAO-18)")
-	# Case B: Dao Do 5.5 pp (post-curve) + Way 4.0 pp = 9.5 pp -> unclamped (no ceiling step)
+		if str((st as Dictionary).get("label", "")).contains("soft-knee"):
+			curve_step_a = st as Dictionary
+	assert_false(curve_step_a.is_empty(), "8 pp Dao Do + 4 pp Way applies C^1 soft-knee curve (AC-DAO-18)")
+	var expected_eff_a: float = CultivationRules.soft_knee_extras_pp(float(eb_a.raw_extras_pp), float(eb_a.ceiling_pp))
+	assert_true(expected_eff_a > 10.0 and expected_eff_a < float(eb_a.raw_extras_pp), "12+ pp raw curves smoothly above 10 pp without flat wall")
+	assert_true(absf(float(curve_step_a.get("effective_extras_pp", 0.0)) - expected_eff_a) < 1e-4, "effective_extras_pp matches soft_knee_extras_pp(raw_pp, ceiling_pp)")
+	assert_true(float(curve_step_a.get("overflow_pp", 0.0)) > 1.9, "12+ pp raw produces >= 2 pp overflow above 10 pp")
+	assert_true(float(curve_step_a.get("backlash_mitigation_frac", 0.0)) > 0.0, "overflow grants positive backlash mitigation")
+	# Case B: Dao Do 5.5 pp (post-curve) + Way 4.0 pp = ~9.5 pp raw -> soft-knee active (> 6 pp), zero overflow (<= 10 pp)
 	var sh_b: StatSheet = StatSheet.build(c_bt, gd_bt, s.db, null)
 	sh_b.add_mod("Dao Do Test", "breakthrough_chance", raw_55pp, StatSheet.KIND_TREE)
 	assert_true(absf(sh_b.tree_breakthrough() - 5.5) < 0.05, "Dao Do tree_breakthrough() curves to ~5.5 pp")
 	var bd_b: Breakdown = CultivationRules.breakthrough_chance(c_bt, gd_bt, sh_b, 0)
-	var has_ceil_b: bool = false
+	var eb_b: Dictionary = CultivationRules.breakthrough_extras_breakdown(c_bt, gd_bt, sh_b, 0)
+	var curve_step_b: Dictionary = {}
 	for st in bd_b.steps:
-		if str((st as Dictionary).get("label", "")).contains("ceiling"):
-			has_ceil_b = true
-	assert_false(has_ceil_b, "5.5 pp Dao Do + 4 pp Way = 9.5 pp stays unclamped (AC-DAO-18)")
+		if str((st as Dictionary).get("label", "")).contains("soft-knee"):
+			curve_step_b = st as Dictionary
+	assert_false(curve_step_b.is_empty(), "5.5 pp Dao Do + 4 pp Way = ~9.5 pp enters soft-knee (> 6 pp knee)")
+	assert_true(absf(float(curve_step_b.get("overflow_pp", -1.0)) - maxf(0.0, float(eb_b.raw_extras_pp) - float(eb_b.ceiling_pp))) < 1e-4, "Case B overflow matches raw_extras_pp - ceiling_pp (AC-DAO-18)")
+	# Case C: Way 4.0 pp alone (<= 6.0 pp knee) -> exact 1:1 linear, no soft-knee adjustment step
+	var sh_c: StatSheet = StatSheet.build(c_bt, gd_bt, s.db, null)
+	var bd_c: Breakdown = CultivationRules.breakthrough_chance(c_bt, gd_bt, sh_c, 0)
+	var has_knee_c: bool = false
+	for st in bd_c.steps:
+		if str((st as Dictionary).get("label", "")).contains("soft-knee"):
+			has_knee_c = true
+	assert_false(has_knee_c, "4.0 pp Way alone stays 1:1 linear below 6 pp soft knee")
 
 	# 5. Pure-peek deep-copied GameQuery.dao_ways(s): 0 to_dict() / rng mutations, mutation-isolated
 	var save_before_q: String = JSON.stringify(s.to_dict(), "", false, true)

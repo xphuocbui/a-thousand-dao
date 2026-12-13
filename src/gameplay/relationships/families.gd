@@ -205,6 +205,272 @@ static func link_with_spouse(
 	return spouse_id
 
 
+## Minimum parent-minus-child age gap for player adoption / child registration (Codex #20, Opus P2-7).
+const PLAYER_CHILD_MIN_AGE_GAP := 12.0
+
+
+## Reads `families.player_child_min_age_gap` from `session_actions.json` (default [constant PLAYER_CHILD_MIN_AGE_GAP]).
+static func player_child_min_age_gap(gd: GameData = null) -> float:
+	if gd != null:
+		var fcfg: Variant = gd.session().get("families", null)
+		if fcfg is Dictionary and (fcfg as Dictionary).has("player_child_min_age_gap"):
+			return float((fcfg as Dictionary).get("player_child_min_age_gap", PLAYER_CHILD_MIN_AGE_GAP))
+	return PLAYER_CHILD_MIN_AGE_GAP
+
+
+static func _is_ancestor_of(db: WorldDB, maybe_ancestor_id: String, desc_id: String) -> bool:
+	if db == null or maybe_ancestor_id == "" or desc_id == "":
+		return false
+	var stack: Array = [desc_id]
+	var visited: Dictionary = {desc_id: true}
+	var steps: int = 0
+	while not stack.is_empty() and steps < 64:
+		steps += 1
+		var cur_id: String = str(stack.pop_back())
+		var rec: Dictionary = db.peek_record("people", cur_id)
+		if rec.is_empty():
+			continue
+		for pk in ["parent_id", "co_parent_id", "biological_parent_id"]:
+			var par_id: String = str(rec.get(pk, "")).strip_edges()
+			if par_id == "":
+				continue
+			if par_id == maybe_ancestor_id:
+				return true
+			if not visited.has(par_id):
+				visited[par_id] = true
+				stack.append(par_id)
+	return false
+
+
+## Pure read-only validation helper for [method register_player_child] and [method GameSession.adoptable_child_candidates]
+## (Codex #20, Opus P2-7). Enforces age gap (`child.age < player.age - 12`), realm cap (`child.realm <= player.realm`),
+## cycle/ancestor/spouse/master exclusion, no overwriting living parents unless orphaned, and disciple/orphan provenance.
+## Returns `{ok, reason, parent_id, co_parent_id, child_id, kind, is_disciple, is_orphan}`.
+static func can_register_player_child(
+	db: WorldDB,
+	player: Variant,
+	child_id: String,
+	kind: String = "adopted",
+	gd: GameData = null
+) -> Dictionary:
+	var norm_kind: String = kind.strip_edges().to_lower()
+	if norm_kind == "":
+		norm_kind = "adopted"
+	var fail := func(rsn: String, pid: String = "", cid_s: String = "") -> Dictionary:
+		return {
+			"ok": false,
+			"reason": rsn,
+			"parent_id": pid,
+			"co_parent_id": "",
+			"child_id": cid_s,
+			"kind": norm_kind,
+			"is_disciple": false,
+			"is_orphan": false,
+		}
+	if db == null:
+		return fail.call("no_db", "", child_id.strip_edges())
+	var player_id: String = ""
+	var player_age: float = -1.0
+	var player_realm: int = -1
+	if player is Character:
+		var pc: Character = player as Character
+		player_id = pc.id
+		player_age = pc.age
+		player_realm = pc.realm_index
+	elif player is Dictionary:
+		var pd: Dictionary = player as Dictionary
+		player_id = str(pd.get("id", ""))
+		if pd.has("age"):
+			player_age = float(pd.get("age", 0.0))
+		if pd.has("realm_index"):
+			player_realm = int(pd.get("realm_index", 0))
+	elif player is String:
+		player_id = (player as String).strip_edges()
+	var cid: String = child_id.strip_edges()
+	if player_id == "":
+		return fail.call("invalid_player", "", cid)
+	if norm_kind != "adopted" and norm_kind != "biological":
+		return fail.call("invalid_kind", player_id, cid)
+	if db.has_dirty_ages():
+		db.sync_age(player_id)
+		if cid != "":
+			db.sync_age(cid)
+	var parent_rec: Dictionary = db.peek_record("people", player_id)
+	if parent_rec.is_empty() or not bool(parent_rec.get("alive", false)) or bool(parent_rec.get("is_beast", false)):
+		return fail.call("ineligible_parent", player_id, cid)
+	if player_age < 0.0:
+		player_age = float(parent_rec.get("age", 0.0))
+	if player_realm < 0:
+		player_realm = int(parent_rec.get("realm_index", 0))
+	if cid == "" or cid == player_id:
+		return fail.call("invalid_child", player_id, cid)
+	var child_rec: Dictionary = db.peek_record("people", cid)
+	if child_rec.is_empty() or not bool(child_rec.get("alive", false)) or bool(child_rec.get("is_beast", false)):
+		return fail.call("ineligible_child", player_id, cid)
+	if bool(child_rec.get("is_player", false)):
+		return fail.call("ineligible_child", player_id, cid)
+
+	# Reject existing child, spouse, master, or lineage cycle/ancestor.
+	if str(child_rec.get("parent_id", "")) == player_id or str(child_rec.get("co_parent_id", "")) == player_id:
+		return fail.call("already_child", player_id, cid)
+	var spouse_id_live: String = Ties.dao_lu_of(db, player_id)
+	if spouse_id_live == cid:
+		return fail.call("cannot_adopt_spouse", player_id, cid)
+	if Ties.master_of(db, player_id) == cid or str(parent_rec.get("master_id", "")) == cid:
+		return fail.call("cannot_adopt_master", player_id, cid)
+	if _is_ancestor_of(db, cid, player_id) or _is_ancestor_of(db, player_id, cid):
+		return fail.call("lineage_cycle", player_id, cid)
+
+	# Age gap & realm cap guards.
+	var min_age_gap: float = player_child_min_age_gap(gd)
+	var child_age: float = float(child_rec.get("age", 0.0))
+	if child_age >= player_age - min_age_gap:
+		return fail.call("child_too_old", player_id, cid)
+	var child_realm: int = int(child_rec.get("realm_index", 0))
+	if child_realm > player_realm:
+		return fail.call("child_realm_above_parent", player_id, cid)
+
+	var spouse_id: String = ""
+	if norm_kind == "biological":
+		if spouse_id_live == "" or spouse_id_live == player_id or spouse_id_live == cid:
+			return fail.call("no_living_dao_lu", player_id, cid)
+		if db.has_dirty_ages():
+			db.sync_age(spouse_id_live)
+		var sp_rec: Dictionary = db.peek_record("people", spouse_id_live)
+		if sp_rec.is_empty() or not bool(sp_rec.get("alive", false)) or bool(sp_rec.get("is_beast", false)):
+			return fail.call("no_living_dao_lu", player_id, cid)
+		if _is_ancestor_of(db, cid, spouse_id_live):
+			return fail.call("lineage_cycle", player_id, cid)
+		if child_age >= float(sp_rec.get("age", 0.0)) - min_age_gap:
+			return fail.call("child_too_old_for_spouse", player_id, cid)
+		spouse_id = spouse_id_live
+
+	# Existing living parent check (refuse overwriting a living parent unless orphaned).
+	var prev_parent: String = str(child_rec.get("parent_id", "")).strip_edges()
+	var prev_co_parent: String = str(child_rec.get("co_parent_id", "")).strip_edges()
+	var has_living_parent: bool = false
+	if prev_parent != "" and prev_parent != player_id and (spouse_id == "" or prev_parent != spouse_id):
+		var pr_rec: Dictionary = db.peek_record("people", prev_parent)
+		if not pr_rec.is_empty() and bool(pr_rec.get("alive", false)):
+			has_living_parent = true
+	if prev_co_parent != "" and prev_co_parent != player_id and (spouse_id == "" or prev_co_parent != spouse_id):
+		var cpr_rec: Dictionary = db.peek_record("people", prev_co_parent)
+		if not cpr_rec.is_empty() and bool(cpr_rec.get("alive", false)):
+			has_living_parent = true
+	if has_living_parent:
+		return fail.call("has_living_parent", player_id, cid)
+
+	var is_disciple: bool = Ties.master_of(db, cid) == player_id or str(child_rec.get("master_id", "")) == player_id
+	var is_orphan: bool = not has_living_parent
+	if norm_kind == "adopted" and not is_disciple and not is_orphan:
+		return fail.call("not_disciple_or_orphan", player_id, cid)
+
+	return {
+		"ok": true,
+		"reason": "",
+		"parent_id": player_id,
+		"co_parent_id": spouse_id,
+		"child_id": cid,
+		"kind": norm_kind,
+		"is_disciple": is_disciple,
+		"is_orphan": is_orphan,
+	}
+
+
+## Opt-in player child registration (Council P1-6, Codex #20, Opus P2-7): links living non-beast [param child_id] as the
+## player's child (`"adopted"` for formal disciple/orphan adoption, or `"biological"` requiring a
+## living `dao_lu` spouse co-parent), enforces age/realm/lineage/living-parent safeguards, sets parent/lineage metadata,
+## preserves co-parent indexes cleanly, and calls `db.note_child` so [method KarmicRules.heir_candidates] exposes the
+## `"child"` / `"child & disciple"` path without altering automatic NPC birth filtering (`index` / `index_star`).
+## [param player] may be a [Character], a people record [Dictionary], or a person id [String].
+## Returns `{ok, reason, parent_id, co_parent_id, child_id, kind}`.
+static func register_player_child(
+	db: WorldDB,
+	player: Variant,
+	child_id: String,
+	kind: String = "adopted",
+	gd: GameData = null,
+	season: int = 0,
+	keep_name: bool = true
+) -> Dictionary:
+	var chk: Dictionary = can_register_player_child(db, player, child_id, kind, gd)
+	if not bool(chk.get("ok", false)):
+		return {
+			"ok": false,
+			"reason": str(chk.get("reason", "ineligible")),
+			"parent_id": str(chk.get("parent_id", "")),
+			"co_parent_id": "",
+			"child_id": str(chk.get("child_id", child_id.strip_edges())),
+			"kind": str(chk.get("kind", kind)),
+		}
+	var player_id: String = str(chk.parent_id)
+	var cid: String = str(chk.child_id)
+	var norm_kind: String = str(chk.kind)
+	var spouse_id: String = str(chk.co_parent_id)
+	var parent_rec: Dictionary = db.peek_record("people", player_id)
+	var player_name: String = (
+		(player as Character).name
+		if player is Character
+		else (str((player as Dictionary).get("name", "")) if player is Dictionary else "")
+	)
+	if player_name == "":
+		player_name = str(parent_rec.get("name", ""))
+	var child_rec: Dictionary = db.get_record("people", cid)
+
+	# Collect existing siblings before updating child indices.
+	var existing_sibs: Array = []
+	var seen_sibs: Dictionary = {cid: true}
+	for raw_sid in db.all_children_of(player_id):
+		var sid_s: String = str(raw_sid)
+		if sid_s != "" and not seen_sibs.has(sid_s):
+			seen_sibs[sid_s] = true
+			existing_sibs.append(sid_s)
+	if spouse_id != "":
+		for raw_hsid in db.all_children_of(spouse_id):
+			var hsid_s: String = str(raw_hsid)
+			if hsid_s != "" and not seen_sibs.has(hsid_s):
+				seen_sibs[hsid_s] = true
+				existing_sibs.append(hsid_s)
+
+	var prev_parent: String = str(child_rec.get("parent_id", ""))
+	if norm_kind == "adopted" and prev_parent != "" and prev_parent != player_id and str(child_rec.get("biological_parent_id", "")) == "":
+		child_rec["biological_parent_id"] = prev_parent
+
+	db.sync_purse(cid)
+	child_rec["parent_id"] = player_id
+	child_rec["child_kind"] = norm_kind
+	child_rec["lineage_parent_id"] = player_id
+	if spouse_id != "":
+		child_rec["co_parent_id"] = spouse_id
+	if not keep_name and player_name != "":
+		var parent_sn: String = surname_of(gd, player_name)
+		if parent_sn != "":
+			child_rec["name"] = with_surname(gd, str(child_rec.get("name", "")), parent_sn)
+	db.put("people", child_rec)
+	db.note_child(player_id, cid)
+	if spouse_id != "":
+		db.note_co_child(spouse_id, cid)
+	elif str(child_rec.get("co_parent_id", "")) != "":
+		db.note_co_child(str(child_rec["co_parent_id"]), cid)
+
+	if gd != null and Ties.enabled(gd):
+		Ties.add_pinned(gd, db, player_id, cid, "kin", season, true)
+		if spouse_id != "":
+			Ties.add_pinned(gd, db, spouse_id, cid, "kin", season, true)
+		for sid_s in existing_sibs:
+			if bool(db.peek_record("people", str(sid_s)).get("alive", false)):
+				Ties.add_pinned(gd, db, cid, str(sid_s), "kin", season, true)
+
+	return {
+		"ok": true,
+		"reason": "",
+		"parent_id": player_id,
+		"co_parent_id": spouse_id,
+		"child_id": cid,
+		"kind": norm_kind,
+	}
+
+
 ## Transitions any surviving living `dao_lu` spouse of [param dead] to `"vowed_widow"`
 ## (if elderly/aged) or `"widowed_open"` (if young/prime or player), setting `late_spouse`
 ## and `late_dao_lu`. Returns the list of surviving spouse ids updated.

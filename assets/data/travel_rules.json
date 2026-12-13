@@ -61,6 +61,7 @@
     "sea": 0.5,
     "flight": 0.25
   },
+  "safe_roads_hazard_weight": 6.0,
   "teleport": {
     "jump_seasons": 0.05,
     "fee_base_frac": 0.05,

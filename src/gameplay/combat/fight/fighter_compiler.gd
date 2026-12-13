@@ -8,6 +8,8 @@ const REFERENCE_FILE := "combat_reference_fighters"
 const LIBRARY_FILE := "combat_library"
 ## Preloaded insect colony keeper so headless runs never depend on global_script_class_cache.cfg.
 const _Colonies := preload("res://src/gameplay/character/insect_colony_keeper.gd")
+## Maximum user-configured guard conditions permitted per regular art (WC-P0-01).
+const MAX_USER_ART_GUARDS := 2
 
 ## Thread-safe weak cache of combat modifier key lists/sets per [GameData] instance.
 static var _ck_mutex: Mutex = Mutex.new()
@@ -1116,7 +1118,206 @@ static func character_build_file(
 	_compile_track_c_hooks(c, gd, sheet, d, held, tech_effects, lib, fight_prep, for_ranking)
 	_apply_sheet_convert_tags(d, sheet, lib, to_engine)
 	_apply_npc_pill_belt(c, d, held, tech_effects, fight_prep, r)
+	_apply_character_art_guards_and_order(c, gd, d, lib)
 	return d
+
+
+## Validates a regular-art user guard specification (`Array` of `{read, op, value}` dicts, max
+## [constant MAX_USER_ART_GUARDS] = 2) through [EffectCompiler.compile_conds]. Accepts `"fight.time"`
+## as an alias for `"time"` so curated [FormationBoard.REGULAR_ART_GUARDS] presets compile identically
+## across GDScript and C++ FightCore while preserving the stored UI key.
+## Returns `{ok, code, reason, compiled_spec, stored_spec}`.
+static func validate_art_guard_spec(
+	gd: GameData, guard_spec: Variant, counters: Dictionary = {}
+) -> Dictionary:
+	if guard_spec == null:
+		return {"ok": true, "code": "", "reason": "", "compiled_spec": [], "stored_spec": []}
+	if not (guard_spec is Array):
+		return {
+			"ok": false,
+			"code": "invalid_guard_spec",
+			"reason": "Guard specification must be a list of conditions.",
+			"compiled_spec": [],
+			"stored_spec": [],
+		}
+	var raw_arr: Array = guard_spec as Array
+	if raw_arr.is_empty():
+		return {"ok": true, "code": "", "reason": "", "compiled_spec": [], "stored_spec": []}
+	if raw_arr.size() > MAX_USER_ART_GUARDS:
+		return {
+			"ok": false,
+			"code": "too_many_guards",
+			"reason": "At most %d guard conditions may be set per art." % MAX_USER_ART_GUARDS,
+			"compiled_spec": [],
+			"stored_spec": [],
+		}
+	var compiled_spec: Array = []
+	var stored_spec: Array = []
+	for raw_cond in raw_arr:
+		if not (raw_cond is Dictionary):
+			return {
+				"ok": false,
+				"code": "invalid_guard_spec",
+				"reason": "Each guard condition must be a Dictionary.",
+				"compiled_spec": [],
+				"stored_spec": [],
+			}
+		var cd: Dictionary = raw_cond as Dictionary
+		var rk_raw: String = str(cd.get("read", "")).strip_edges()
+		var op_s: String = str(cd.get("op", "")).strip_edges()
+		var val_v: Variant = cd.get("value", null)
+		if rk_raw == "" or op_s == "" or not (val_v is int or val_v is float):
+			return {
+				"ok": false,
+				"code": "invalid_guard_spec",
+				"reason": "Guard condition requires read, op, and numeric value.",
+				"compiled_spec": [],
+				"stored_spec": [],
+			}
+		var rk_norm: String = "time" if rk_raw == "fight.time" else rk_raw
+		var val_f: float = float(val_v)
+		compiled_spec.append({"read": rk_norm, "op": op_s, "value": val_f})
+		stored_spec.append({"read": rk_raw, "op": op_s, "value": val_f})
+	if gd != null:
+		var k: CombatConstants = CombatConstants.from_game_data(gd)
+		var ec := EffectCompiler.new(k)
+		var compiled: Array[EffectDef.CondDef] = ec.compile_conds(compiled_spec, "art_guard", counters)
+		if not ec.errors.is_empty() or compiled.size() != compiled_spec.size():
+			return {
+				"ok": false,
+				"code": "invalid_guard_spec",
+				"reason": "; ".join(ec.errors) if not ec.errors.is_empty() else "Guard condition failed to compile.",
+				"compiled_spec": [],
+				"stored_spec": [],
+			}
+	return {
+		"ok": true,
+		"code": "",
+		"reason": "",
+		"compiled_spec": compiled_spec,
+		"stored_spec": stored_spec,
+	}
+
+
+static func _is_regular_plain_art_entry(ad: Dictionary) -> bool:
+	return (
+		not bool(ad.get("is_talisman", false))
+		and not bool(ad.get("talisman_free_slot", false))
+		and str(ad.get("free_slot_kind", "")) == ""
+	)
+
+
+static func _art_entry_id(ad: Dictionary, lib_arts: Dictionary) -> String:
+	var explicit_id: String = str(ad.get("id", "")).strip_edges()
+	if explicit_id != "":
+		return explicit_id
+	if ad.has("lib"):
+		var lid: String = str(ad["lib"]).strip_edges()
+		var base_v: Variant = lib_arts.get(lid, null)
+		if base_v is Dictionary:
+			var bid: String = str((base_v as Dictionary).get("id", "")).strip_edges()
+			if bid != "":
+				return bid
+		return lid
+	return ""
+
+
+## Shared compilation pass applying validated `art_guards` (appending to mandatory/library guards and
+## setting `has_user_guard = true`) and stable `plain_order` reordering to regular arts on build dict [param d].
+## Empty/default guards & order leave [param d] completely untouched so default replays stay byte-identical.
+static func apply_art_guards_and_plain_order_to_build(
+	d: Dictionary, art_guards: Dictionary, plain_order: Array, gd: GameData, lib_arts: Dictionary = {}
+) -> void:
+	if not (d.get("arts") is Array) or (d["arts"] as Array).is_empty():
+		return
+	if art_guards.is_empty() and plain_order.is_empty():
+		return
+	var arts_arr: Array = (d["arts"] as Array).duplicate()
+	var changed := false
+	if not art_guards.is_empty():
+		var counters_map: Dictionary = {}
+		for raw_c in Array(d.get("counters", [])):
+			if raw_c is Dictionary and str((raw_c as Dictionary).get("id", "")) != "":
+				counters_map[str((raw_c as Dictionary)["id"])] = raw_c
+		for i in arts_arr.size():
+			if not (arts_arr[i] is Dictionary):
+				continue
+			var ad: Dictionary = arts_arr[i] as Dictionary
+			if not _is_regular_plain_art_entry(ad):
+				continue
+			var aid: String = _art_entry_id(ad, lib_arts)
+			if aid == "" or not art_guards.has(aid):
+				continue
+			var chk: Dictionary = validate_art_guard_spec(gd, art_guards[aid], counters_map)
+			var compiled_spec: Array = Array(chk.get("compiled_spec", []))
+			if not bool(chk.get("ok", false)) or compiled_spec.is_empty():
+				continue
+			var ad_copy: Dictionary = ad.duplicate(true)
+			var merged_guards: Array = []
+			if ad_copy.has("guards") and ad_copy["guards"] is Array:
+				merged_guards.append_array((ad_copy["guards"] as Array).duplicate(true))
+			elif ad_copy.has("lib"):
+				var base_v: Variant = lib_arts.get(str(ad_copy["lib"]), null)
+				if base_v is Dictionary and (base_v as Dictionary).get("guards", null) is Array:
+					merged_guards.append_array(((base_v as Dictionary)["guards"] as Array).duplicate(true))
+			merged_guards.append_array(compiled_spec.duplicate(true))
+			ad_copy["guards"] = merged_guards
+			ad_copy["has_user_guard"] = true
+			arts_arr[i] = ad_copy
+			changed = true
+	if not plain_order.is_empty():
+		var order_rank: Dictionary = {}
+		var next_rank: int = 0
+		for raw_oid in plain_order:
+			var oid: String = str(raw_oid).strip_edges()
+			if oid != "" and not order_rank.has(oid):
+				order_rank[oid] = next_rank
+				next_rank += 1
+		if not order_rank.is_empty():
+			const _UNLISTED_RANK := 1000000000
+			var reg_slots: Array[int] = []
+			var reg_items: Array = []
+			var matched_any := false
+			for i in arts_arr.size():
+				if not (arts_arr[i] is Dictionary):
+					continue
+				var ad: Dictionary = arts_arr[i] as Dictionary
+				if not _is_regular_plain_art_entry(ad):
+					continue
+				var aid: String = _art_entry_id(ad, lib_arts)
+				var rk: int = int(order_rank.get(aid, _UNLISTED_RANK))
+				if rk < _UNLISTED_RANK:
+					matched_any = true
+				reg_slots.append(i)
+				reg_items.append({"art": arts_arr[i], "rank": rk, "orig_idx": i})
+			if matched_any and reg_items.size() > 1:
+				reg_items.sort_custom(
+					func(a: Dictionary, b: Dictionary) -> bool:
+						var ra: int = int(a.rank)
+						var rb: int = int(b.rank)
+						if ra != rb:
+							return ra < rb
+						return int(a.orig_idx) < int(b.orig_idx)
+				)
+				for k in reg_slots.size():
+					arts_arr[reg_slots[k]] = (reg_items[k] as Dictionary)["art"]
+				changed = true
+	if changed:
+		d["arts"] = arts_arr
+
+
+static func _apply_character_art_guards_and_order(
+	c: Character, gd: GameData, d: Dictionary, lib: Dictionary
+) -> void:
+	if c == null or not (c.interaction_flags is Dictionary) or c.interaction_flags.is_empty():
+		return
+	var raw_guards: Variant = c.interaction_flags.get("art_guards", null)
+	var raw_order: Variant = c.interaction_flags.get("plain_order", null)
+	var ag: Dictionary = raw_guards as Dictionary if raw_guards is Dictionary else {}
+	var po: Array = raw_order as Array if raw_order is Array else []
+	if ag.is_empty() and po.is_empty():
+		return
+	apply_art_guards_and_plain_order_to_build(d, ag, po, gd, Dictionary(lib.get("arts", {})))
 
 
 ## Wires Track C Lane C1 hooks (R4 free_slots, R8 prep_choices, R9 carried_ground, R30 second_arts/stored_jade_art,
@@ -1672,6 +1873,7 @@ static func _shallow_clone_for_swap(src: Character, new_eq: Array, new_slots: Di
 	c.home_id = src.home_id
 	c.has_edge = src.has_edge
 	c.perks = src.perks
+	c.interaction_flags = src.interaction_flags
 	c.equipped = new_eq
 	c.equip_slots = new_slots
 	return c
@@ -1829,6 +2031,7 @@ static func _compile_swap_variant(baseline: Dictionary, c_swap: Character, eff_o
 	_compile_track_c_hooks(c_swap, gd, sheet_swap, d, build_held, tech_effects, lib, eff_opts, for_ranking)
 	_apply_sheet_convert_tags(d, sheet_swap, lib, scope_el_s)
 	_apply_npc_pill_belt(c_swap, d, build_held, tech_effects, eff_opts, r)
+	_apply_character_art_guards_and_order(c_swap, gd, d, lib)
 	return d
 
 

@@ -247,7 +247,7 @@ func npc_death(
 	)
 	if not is_beast_rec:
 		_db.items_on_death(p.id, str(p.get("location_id", "")), killer, heir)
-		var succ: String = _succeed_leader(p, living_list, inh_idx)
+		var succ: String = _succeed_leader(p, living_list, inh_idx, MapChange.abs_season(year, season, _gd))
 		if succ != "":
 			news.append(log_event(year, season, "tick_succession", texts, {"a": succ, "b": p.id}))
 	return news
@@ -281,8 +281,8 @@ func grant(p: Dictionary, id: String, year: int, season: int) -> void:
 
 
 ## Public entry for sect leader succession when a player or NPC sect leader dies (Tick rule 9).
-func settle_sect_leader(dead: Dictionary) -> String:
-	return _succeed_leader(dead)
+func settle_sect_leader(dead: Dictionary, season_idx: int = -1) -> String:
+	return _succeed_leader(dead, null, null, season_idx)
 
 
 ## Public entry for bereaving close living ties of [param dead] before S8b removes the dead's ties.
@@ -291,12 +291,16 @@ func bereave_close_ties(dead: Dictionary, year: int, season: int) -> void:
 
 
 ## Resolves sect leader succession when [param dead] led a sect.
-func succeed_leader(dead: Dictionary, living_list: Variant = null, inh_idx: Variant = null) -> String:
-	return _succeed_leader(dead, living_list, inh_idx)
+func succeed_leader(
+	dead: Dictionary, living_list: Variant = null, inh_idx: Variant = null, season_idx: int = -1
+) -> String:
+	return _succeed_leader(dead, living_list, inh_idx, season_idx)
 
 
-func _succeed_leader(dead: Dictionary, living_list: Variant = null, inh_idx: Variant = null) -> String:
-	return Inheritance.settle_sect_leader(_gd, _db, dead, living_list, inh_idx)
+func _succeed_leader(
+	dead: Dictionary, living_list: Variant = null, inh_idx: Variant = null, season_idx: int = -1
+) -> String:
+	return Inheritance.settle_sect_leader(_gd, _db, dead, living_list, inh_idx, season_idx)
 
 
 func _parent_traits_for(parent: Dictionary, co_parent: Dictionary = {}) -> Array:

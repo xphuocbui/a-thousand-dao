@@ -49,20 +49,25 @@ static func run(params: Dictionary, gd: GameData, fight_fn: Callable = Callable(
 	if dest_realm < 0:
 		var def_dest: int = maxi(0, gd.realms().size() - 1) if not gd.realms().is_empty() else 4
 		dest_realm = int(params.get("dest_realm", def_dest))
-	var wave_count: int = int(
+	var prep: Dictionary = (params.get("prep", {}) as Dictionary).duplicate(true)
+	var raw_sanc: Variant = params.get(
+		"sanctuary_prep_mult",
 		params.get(
-			"wave_count",
-			(
-				overrides["wave_count"]
-				if overrides.has("wave_count")
-				else step.get("wave_count", rules.get("wave_count", 3))
-			)
+			"sanctuary_bonus_mult",
+			prep.get("sanctuary_prep_mult", prep.get("sanctuary_bonus_mult", 1.0))
 		)
 	)
+	var eff_rules: Dictionary = TribulationRules.effective_step_rules(
+		gd, step, true, float(raw_sanc), overrides, params
+	)
+	var wave_count: int = int(eff_rules.wave_count)
 	var pool_ramp: float = TribulationRules.step_pool_ramp(rules, step, overrides)
 	var m_cap: float = float(rules.get("m_cap", 10.0))
-	var rest_pulses: int = TribulationRules.step_rest_pulses(rules, step, overrides, params)
-	var step_buff_w: float = TribulationRules.step_tempered_buff_w(rules, step, overrides)
+	var rest_pulses: int = int(eff_rules.rest_pulses)
+	var bonus_rest_pulses: int = int(eff_rules.bonus_rest_pulses)
+	var sanctuary_prep_mult: float = float(eff_rules.sanctuary_prep_mult)
+	var sanctuary_m_eff_floor: float = float(eff_rules.sanctuary_m_eff_floor)
+	var step_buff_w: float = float(eff_rules.tempered_buff_w)
 	var pool: Array = Array(params.get("pool", []))
 	if pool.is_empty() and step_id != "":
 		pool = TribulationRules.bosses_for_step(gd, step_id)
@@ -72,7 +77,7 @@ static func run(params: Dictionary, gd: GameData, fight_fn: Callable = Callable(
 	var regen_base: float = float(params.get("regen_base", k_const.regen_base))
 	var regen_k: float = float(params.get("regen_k", k_const.regen_k))
 	var player_profile: FighterProfile = params.get("player_profile")
-	var prep: Dictionary = (params.get("prep", {}) as Dictionary).duplicate(true)
+	# Do NOT mutate prep["sanctuary_prep_mult"] before setup_hash() so boss draws stay invariant (WA-P2-03).
 	var setup_h: int = TribulationRules.setup_hash(player_profile, prep)
 	var tk_id: int = TribulationRules.tribulation_id(
 		int(params.get("world_seed", 0)),
@@ -81,7 +86,7 @@ static func run(params: Dictionary, gd: GameData, fight_fn: Callable = Callable(
 		int(params.get("abs_season", 0)),
 		setup_h
 	)
-	var drawn: Array = TribulationRules.draw_waves(pool, wave_count, tk_id)
+	var drawn: Array = TribulationRules.draw_waves_for_step(step, pool, wave_count, tk_id)
 	if drawn.size() < wave_count:
 		return {"ok": false, "error": "failed to draw %d bosses" % wave_count}
 	var ground_tags: Array[StringName] = _build_ground_tags(Array(params.get("place_tags", [])))
@@ -174,6 +179,11 @@ static func run(params: Dictionary, gd: GameData, fight_fn: Callable = Callable(
 	var on_wave_start: Variant = params.get("on_wave_start", Callable())
 	var wave_results: Array = []
 	var notes: PackedStringArray = []
+	if sanctuary_prep_mult > 1.0 + TribulationRules.EPS:
+		notes.append(
+			"Sanctuary / Array prep active (%.2fx): wave scaling attenuated and +%d rest pulses."
+			% [sanctuary_prep_mult, bonus_rest_pulses]
+		)
 	var survived: bool = true
 	var waves_cleared: int = 0
 	var fatal_wave: int = 0
@@ -188,6 +198,8 @@ static func run(params: Dictionary, gd: GameData, fight_fn: Callable = Callable(
 		var boss_mult: float = float(boss_rec.get("boss_pool_mult", 1.0))
 		var mult_info: Dictionary = TribulationRules.effective_pool_mult(boss_mult, pool_ramp, k_wave, m_cap)
 		var m_eff: float = float(mult_info.m_eff)
+		if sanctuary_prep_mult > 1.0 + TribulationRules.EPS:
+			m_eff = maxf(sanctuary_m_eff_floor, m_eff / sanctuary_prep_mult)
 		var m_capped: bool = bool(mult_info.capped)
 		var wave_notes: PackedStringArray = []
 		if m_capped:
@@ -295,6 +307,7 @@ static func run(params: Dictionary, gd: GameData, fight_fn: Callable = Callable(
 			"boss_id": boss_id,
 			"boss_name": boss_name,
 			"main_kind": str(boss_rec.get("main_kind", "")),
+			"wave_domain": str(boss_rec.get("wave_domain", boss_rec.get("main_kind", ""))),
 			"m_eff": m_eff,
 			"m_capped": m_capped,
 			"start_h": h_share,
@@ -379,10 +392,86 @@ static func run(params: Dictionary, gd: GameData, fight_fn: Callable = Callable(
 		"offense_prep": offense_prep,
 		"defense_prep": defense_prep,
 		"end_meters": carried_meters.duplicate(),
+		"rest_pulses": rest_pulses,
+		"bonus_rest_pulses": bonus_rest_pulses,
+		"sanctuary_prep_mult": sanctuary_prep_mult,
 		"tempered_buff": tempered_buff,
 		"reward_choices": reward_choices,
 		"notes": notes,
 	}
+
+
+## Public entrypoint for Wave B [code]GameSession.attempt_ascension()[/code]: executes the 4-wave Lv 110
+## Ascension Tribulation ([i]Cửu Thiên Phi Thăng Kiếp[/i], [constant TribulationRules.ASCENSION_STEP_ID]).
+## Honors [code]params.tribulation_enabled[/code] (falling back to [method TribulationRules.is_enabled]):
+## when disabled, completes the Ascension Ritual cleanly without combat. Supports an optional Great Project
+## Sanctuary / Array protective multiplier via [code]params.sanctuary_prep_mult[/code] (alias
+## [code]sanctuary_bonus_mult[/code], >= 1.0).
+static func run_ascension(params: Dictionary, gd: GameData, fight_fn: Callable = Callable()) -> Dictionary:
+	var overrides: Dictionary = params.get("rules_override", {})
+	var step: Dictionary = params.get("step", {})
+	if step.is_empty():
+		step = TribulationRules.ascension_step(gd)
+	var enabled: bool = bool(params.get("tribulation_enabled", TribulationRules.is_enabled(gd)))
+	var prep_raw: Dictionary = params.get("prep", {}) if params.get("prep") is Dictionary else {}
+	var raw_sanc: Variant = params.get(
+		"sanctuary_prep_mult",
+		params.get(
+			"sanctuary_bonus_mult",
+			prep_raw.get("sanctuary_prep_mult", prep_raw.get("sanctuary_bonus_mult", 1.0))
+		)
+	)
+	var eff: Dictionary = TribulationRules.effective_step_rules(gd, step, enabled, float(raw_sanc), overrides, params)
+	if not enabled:
+		return {
+			"ok": true,
+			"ascension": true,
+			"tribulation_enabled": false,
+			"ritual_bypassed": true,
+			"world_seed": int(params.get("world_seed", 0)),
+			"tribulation_id": 0,
+			"setup_hash": 0,
+			"step_id": str(step.get("id", TribulationRules.ASCENSION_STEP_ID)),
+			"step_name": str(step.get("name", "Cửu Thiên Phi Thăng Kiếp")),
+			"tempered_buff_w": float(eff.tempered_buff_w),
+			"survived": true,
+			"ascended": true,
+			"final_ending": "ascended_ritual",
+			"fail_reason": "",
+			"waves_cleared": 0,
+			"wave_count": int(eff.wave_count),
+			"rest_pulses": int(eff.rest_pulses),
+			"bonus_rest_pulses": int(eff.bonus_rest_pulses),
+			"waves": [],
+			"fatal_wave": 0,
+			"fatal_boss": {},
+			"remaining_stock": {},
+			"spent_stock": {},
+			"run_remaining": {},
+			"run_pb_charges_start": 0,
+			"run_pb_charges": 0,
+			"phu_bao_charges_used": 0,
+			"phu_bao_armed": false,
+			"slotted_talisman_usages": [],
+			"offense_prep": {},
+			"defense_prep": {},
+			"end_meters": {},
+			"sanctuary_prep_mult": float(eff.sanctuary_prep_mult),
+			"tempered_buff": Dictionary(eff.tempered_buff),
+			"reward_choices": [],
+			"notes": PackedStringArray([str(eff.disabled_note)]),
+		}
+	var run_params: Dictionary = params.duplicate(true)
+	run_params["step"] = step
+	run_params["step_id"] = str(step.get("id", TribulationRules.ASCENSION_STEP_ID))
+	var res: Dictionary = run(run_params, gd, fight_fn)
+	res["ascension"] = true
+	res["tribulation_enabled"] = true
+	res["ritual_bypassed"] = false
+	res["ascended"] = bool(res.get("ok", false)) and bool(res.get("survived", false))
+	if bool(res.get("ok", false)):
+		res["final_ending"] = "ascended" if bool(res.ascended) else "failed"
+	return res
 
 
 ## Post-run Heavenly Tribulation talisman & Phù Bảo settlement (talismans.md Rules 5a/5b/5d, AC-TL-15,

@@ -799,23 +799,42 @@ static func pledge_player(
 	var st_gain: float = 0.0
 	if hkind == "sect":
 		var sm := SectMembers.new(gd, db)
+		var mrec: Dictionary = sm.record(holder, player.id)
 		if player.sect_id == holder:
 			cp_gain = int(floor(float(amount) * float(c.get("gp_cp_per_lt", 0.5))))
 			if cp_gain > 0:
-				var mrec: Dictionary = sm.record(holder, player.id)
 				mrec["contribution"] = int(mrec.get("contribution", 0)) + cp_gain
 		if player.gp_st_season != s_idx:
 			player.gp_st_season = s_idx
 			player.gp_st_raw_used = {}
+		var st_unit: int = maxi(1, int(c.get("gp_st_lt_unit", 1000)))
+		var st_cap: int = maxi(0, int(c.get("gp_st_cap_season", 10)))
 		var used_raw: int = int(player.gp_st_raw_used.get(holder, 0))
-		var raw_pts: int = mini(
-			maxi(0, int(c.get("gp_st_cap_season", 10)) - used_raw), amount / maxi(1, int(c.get("gp_st_lt_unit", 1000)))
-		)
-		if raw_pts > 0:
-			var cur_st: float = sm.standing(holder, player.id)
-			st_gain = float(raw_pts) * (1.0 - maxf(0.0, cur_st) / 100.0)
-			sm.record(holder, player.id)["standing"] = clampf(cur_st + st_gain, -100.0, 100.0)
-			player.gp_st_raw_used[holder] = used_raw + raw_pts
+		var cur_st: float = float(mrec.get("standing", 0.0))
+		if int(mrec.get("gp_patron_season", -999999)) != s_idx:
+			mrec["gp_patron_season"] = s_idx
+			mrec["gp_patron_lt"] = used_raw * st_unit
+			mrec["gp_patron_raw_credited"] = used_raw
+			mrec["gp_patron_st_credited"] = float(used_raw) * (1.0 - maxf(0.0, cur_st) / 100.0)
+			mrec["gp_patron_base_st"] = cur_st
+		var prev_lt: int = maxi(int(mrec.get("gp_patron_lt", 0)), used_raw * st_unit)
+		var prev_raw: int = maxi(int(mrec.get("gp_patron_raw_credited", 0)), used_raw)
+		var prev_st_credited: float = float(mrec.get("gp_patron_st_credited", 0.0))
+		var base_st: float = float(mrec.get("gp_patron_base_st", cur_st))
+		var cum_lt: int = prev_lt + amount
+		var target_raw: int = mini(st_cap, int(cum_lt / st_unit))
+		var delta_raw: int = maxi(0, target_raw - prev_raw)
+		if delta_raw > 0:
+			var target_total_st: float = float(target_raw) * (1.0 - maxf(0.0, base_st) / 100.0)
+			var st_delta: float = maxf(0.0, target_total_st - prev_st_credited)
+			var next_st: float = clampf(cur_st + st_delta, -100.0, 100.0)
+			st_gain = next_st - cur_st
+			mrec["standing"] = next_st
+			mrec["gp_patron_st_credited"] = prev_st_credited + st_gain
+		mrec["gp_patron_lt"] = cum_lt
+		mrec["gp_patron_raw_credited"] = prev_raw + delta_raw
+		player.gp_st_raw_used[holder] = prev_raw + delta_raw
+		db.put(SectMembers.TABLE, mrec)
 	var started_building: bool = false
 	var seas_left: int = 0
 	if int(rec["pool_lt"]) >= target_cost:
@@ -1122,7 +1141,7 @@ static func commission_own_ground(
 		return {
 			"ok": false,
 			"reason": "abode_requirements_not_met",
-			"lines": ["You have no Cave Abode or founded sect seat."]
+			"lines": ["You have no Cave Abode."]
 		}
 	if player.location_id != player.home_id:
 		return {"ok": false, "reason": "away", "lines": ["Return to your Cave Abode to commission a Great Project."]}
@@ -1141,7 +1160,7 @@ static func commission_own_ground(
 			"lines":
 			[
 				(
-					"Requires Cave Abode Grade >= %d and active stacked density >= %.1f, or a founded minor sect seat."
+					"Requires Cave Abode Grade >= %d and active stacked density >= %.1f."
 					% [int(elig_own.get("min_grade", 4)), float(elig_own.get("min_density", 1.5))]
 				)
 			],

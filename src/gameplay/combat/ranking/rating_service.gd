@@ -325,6 +325,32 @@ func build_sig(person: Dictionary) -> String:
 		var norm_masteries: Dictionary = Character.normalize_dao_do_masteries(raw_masteries)
 		if not norm_masteries.is_empty():
 			parts.append(["masteries", norm_masteries])
+	# Codex R11: append canonical non-empty art_guards and ordered plain_order from interaction_flags so
+	# editing guards or Plain-Row priority invalidates cached ratings while NPCs/unchanged players stay bit-identical.
+	var raw_iflags: Variant = person.get("interaction_flags", null)
+	if raw_iflags is Dictionary and not (raw_iflags as Dictionary).is_empty():
+		var iflags: Dictionary = raw_iflags as Dictionary
+		var raw_ag: Variant = iflags.get("art_guards", null)
+		if raw_ag is Dictionary and not (raw_ag as Dictionary).is_empty():
+			var norm_ag: Dictionary = {}
+			var ag_keys: Array = (raw_ag as Dictionary).keys()
+			ag_keys.sort()
+			for raw_ak in ag_keys:
+				var ak: String = str(raw_ak).strip_edges()
+				var conds_v: Variant = (raw_ag as Dictionary)[raw_ak]
+				if ak != "" and conds_v is Array and not (conds_v as Array).is_empty():
+					norm_ag[ak] = _norm_array(conds_v as Array)
+			if not norm_ag.is_empty():
+				parts.append(["art_guards", norm_ag])
+		var raw_po: Variant = iflags.get("plain_order", null)
+		if raw_po is Array and not (raw_po as Array).is_empty():
+			var norm_po: Array = []
+			for raw_oid in raw_po as Array:
+				var oid: String = str(raw_oid).strip_edges()
+				if oid != "" and not norm_po.has(oid):
+					norm_po.append(oid)
+			if not norm_po.is_empty():
+				parts.append(["plain_order", norm_po])
 	var sig := str(_stable_hash(JSON.stringify(parts, "", true)))
 	if _planning:
 		_plan_sigs[pid] = sig

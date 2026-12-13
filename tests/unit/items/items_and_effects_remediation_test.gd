@@ -204,3 +204,27 @@ func test_item_factory_guards_and_multi_file_cache_invalidation() -> void:
 	gd_c.registry.set_file("dao_do_capabilities", cap_copy)
 	gd_c.setup(gd_c.registry)
 	assert_eq(int(EquipSlots._cfg(gd_c)["cap2_slots"]), 99, "EquipSlots cache invalidates on secondary dao_do_capabilities replacement")
+
+
+func test_exclude_roles_blocks_nguyen_to_on_rings_and_necklaces() -> void:
+	var gd: GameData = game_data()
+	var db := WorldDB.new()
+	var fac := ItemFactory.new(gd)
+	var ref := Refinery.new(gd, db, fac)
+
+	for jewel_base in ["nhan", "ngoc_boi"]:
+		var wmap: Dictionary = ref.compute_affix_weights(jewel_base, "hoa", [], 1)
+		assert_near(float(wmap.get("nguyen_to", -1.0)), 0.0, 1e-9, "Refinery sets nguyen_to weight to 0.0 on %s" % jewel_base)
+		var r_w := rng(701)
+		for _i in 20:
+			var rolled: Array = fac.roll_weighted_affixes(r_w, jewel_base, "hoa", 4, {"nguyen_to": 999.0})
+			for raw_af in rolled:
+				assert_true(str((raw_af as Dictionary).get("id", "")) != "nguyen_to", "weighted roll never yields nguyen_to on %s" % jewel_base)
+		var r_u := rng(702)
+		for _j in 40:
+			var art: Dictionary = fac.artifact(r_u, 2, 4, "hoa", jewel_base)
+			for raw_af in Array(art.get("affixes", [])):
+				assert_true(str((raw_af as Dictionary).get("id", "")) != "nguyen_to", "unweighted roll never yields nguyen_to on %s" % jewel_base)
+
+	var weapon_w: Dictionary = ref.compute_affix_weights("phi_kiem", "hoa", [], 1)
+	assert_true(float(weapon_w.get("nguyen_to", 0.0)) > 0.0, "Refinery allows nguyen_to on elemental weapon phi_kiem")

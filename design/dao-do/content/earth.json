@@ -2444,15 +2444,15 @@
 "",
 4,
 4.0
-]
 ],
-"pending": [
 [
-"formation_upkeep_pct",
+"formation_power_pct",
 "",
-3
+3,
+3.0
 ]
 ],
+"pending": [],
 "cap": null,
 "effect": null,
 "twin_copy": false
@@ -4881,15 +4881,15 @@
 "force",
 3,
 93
-]
 ],
-"pending": [
 [
-"recharge_delay_pct",
+"ward_efficiency_pct",
 "",
-3
+3,
+3.0
 ]
 ],
+"pending": [],
 "cap": null,
 "effect": null,
 "twin_copy": false

@@ -883,6 +883,160 @@ static func apply_allocations(
 	return apply_masteries(c, gd, tree, picks, db)
 
 
+static func _resolve_unallocate_target(
+	c: Character, target_id: Variant, gd: GameData = null, tree: DaoDoTree = null
+) -> Dictionary:
+	if c == null or c.dao_do_masteries.is_empty():
+		return {}
+	var cid_direct: int = _parse_cluster_id(target_id)
+	if cid_direct >= 0:
+		var ck_d: String = str(cid_direct)
+		if c.dao_do_masteries.has(ck_d):
+			var mid_d: String = str(c.dao_do_masteries[ck_d]).strip_edges()
+			var gid_d: String = (
+				option_group(gd, mid_d)
+				if gd != null
+				else (cluster_group(tree, cid_direct) if tree != null else "")
+			)
+			return {"cluster_id": cid_direct, "cluster_key": ck_d, "mastery_id": mid_d, "group_id": gid_d}
+		return {}
+	if not (target_id is String):
+		return {}
+	var target_s: String = (target_id as String).strip_edges()
+	if target_s == "":
+		return {}
+	var sorted_keys: Array = c.dao_do_masteries.keys()
+	sorted_keys.sort_custom(func(a: Variant, b: Variant) -> bool: return str(a) < str(b))
+	# Match exact mastery_id first.
+	for raw_k in sorted_keys:
+		var ks: String = str(raw_k)
+		var mid_v: String = str(c.dao_do_masteries[raw_k]).strip_edges()
+		if mid_v == target_s:
+			var cid_m: int = _parse_cluster_id(ks)
+			var gid_m: String = (
+				option_group(gd, mid_v)
+				if gd != null
+				else (cluster_group(tree, cid_m) if tree != null and cid_m >= 0 else "")
+			)
+			return {"cluster_id": cid_m, "cluster_key": ks, "mastery_id": mid_v, "group_id": gid_m}
+	# Otherwise match by Mastery group_id (e.g., "fire_offense"), picking the first allocated cluster deterministically.
+	for raw_k in sorted_keys:
+		var ks: String = str(raw_k)
+		var cid_g: int = _parse_cluster_id(ks)
+		var mid_g: String = str(c.dao_do_masteries[raw_k]).strip_edges()
+		var gid_g: String = (
+			option_group(gd, mid_g)
+			if gd != null
+			else (cluster_group(tree, cid_g) if tree != null and cid_g >= 0 else "")
+		)
+		if gid_g == target_s:
+			return {"cluster_id": cid_g, "cluster_key": ks, "mastery_id": mid_g, "group_id": gid_g}
+	return {}
+
+
+## Validates whether an allocated Cluster Mastery matching [param target_id] (a `cluster_id` int/string,
+## `mastery_id`, or `group_id`) can be unallocated from [param c] (`Council P1-3`).
+static func can_unallocate_mastery(
+	c: Character, target_id: Variant, gd: GameData = null, tree: DaoDoTree = null
+) -> Dictionary:
+	if c == null:
+		return {"ok": false, "reason": "No character available.", "reason_code": "missing_context", "cost_lt": 0}
+	if gd != null and not data(gd).is_empty() and not allow_reallocate(gd):
+		return {
+			"ok": false,
+			"reason": "Cluster Mastery reallocation is disabled.",
+			"reason_code": "reallocate_disabled",
+			"cost_lt": 0
+		}
+	var hit: Dictionary = _resolve_unallocate_target(c, target_id, gd, tree)
+	if hit.is_empty():
+		return {
+			"ok": false,
+			"reason": "No allocated Cluster Mastery found for '%s'." % str(target_id),
+			"reason_code": "not_allocated",
+			"cost_lt": 0
+		}
+	var fee_lt: int = reallocate_cost_lt(c, gd) if gd != null else 0
+	return {
+		"ok": true,
+		"reason": "",
+		"reason_code": "",
+		"cluster_id": int(hit["cluster_id"]),
+		"cluster_key": str(hit["cluster_key"]),
+		"group_id": str(hit["group_id"]),
+		"mastery_id": str(hit["mastery_id"]),
+		"cost_lt": fee_lt,
+	}
+
+
+## Unallocates one Cluster Mastery matching [param target_id] (`cluster_id`, `mastery_id`, or `group_id`)
+## on [param c] (`Council P1-3`), returning +1 Mastery Point and unblocking branch respec (`would_orphan_mastery`).
+## Charges either one unreserved *Tẩy Mạch Đan* (`use_pill = true`; fails closed with `no_respec_pill`)
+## or `reallocate_cost_lt(c, gd)` through `MoneyLedger.player_pay(..., "burn_respec")`.
+static func unallocate_mastery(
+	c: Character,
+	target_id: Variant,
+	gd: GameData = null,
+	db: WorldDB = null,
+	use_pill: bool = false,
+	tree: DaoDoTree = null
+) -> Dictionary:
+	var chk: Dictionary = can_unallocate_mastery(c, target_id, gd, tree)
+	if not bool(chk.get("ok", false)):
+		return chk
+	var fee_lt: int = int(chk.get("cost_lt", 0))
+	var paid_with_pill: bool = false
+	if use_pill:
+		if not DaoDoTree._consume_respec_pill(c, db):
+			return {
+				"ok": false,
+				"reason": "No unreserved Tẩy Mạch Đan available for respec.",
+				"reason_code": "no_respec_pill",
+				"cost_lt": fee_lt
+			}
+		paid_with_pill = true
+		fee_lt = 0
+	elif fee_lt > 0:
+		if c.linh_thach < fee_lt:
+			return {
+				"ok": false,
+				"reason": "Unallocating this Cluster Mastery costs %d linh thạch; you have %d." % [fee_lt, c.linh_thach],
+				"reason_code": "insufficient_linh_thach",
+				"cost_lt": fee_lt
+			}
+		if db != null:
+			MoneyLedger.player_pay(db, c, "", float(fee_lt), "burn_respec")
+		else:
+			c.linh_thach -= fee_lt
+	var ckey: String = str(chk["cluster_key"])
+	var cid: int = int(chk["cluster_id"])
+	var gid: String = str(chk["group_id"])
+	var mid: String = str(chk["mastery_id"])
+	var opt_name: String = str(option(gd, mid).get("name", mid)) if gd != null else mid
+	c.dao_do_masteries.erase(ckey)
+	var line: String = (
+		"Đạo Đồ Mastery #%d unallocated: %s (+1 Mastery pt, used Tẩy Mạch Đan)." % [cid, opt_name]
+		if paid_with_pill
+		else (
+			"Đạo Đồ Mastery #%d unallocated: %s (+1 Mastery pt, -%d linh thạch)." % [cid, opt_name, fee_lt]
+			if fee_lt > 0
+			else "Đạo Đồ Mastery #%d unallocated: %s (+1 Mastery pt)." % [cid, opt_name]
+		)
+	)
+	return {
+		"ok": true,
+		"reason": "",
+		"reason_code": "",
+		"cluster_id": cid,
+		"group_id": gid,
+		"mastery_id": mid,
+		"cost_lt": fee_lt,
+		"paid_with_pill": paid_with_pill,
+		"mastery_points_left": points_unspent(c, gd) if gd != null else 0,
+		"lines": [line],
+	}
+
+
 static func _parse_cluster_id(raw: Variant) -> int:
 	if raw is int:
 		return int(raw) if int(raw) >= 0 else -1

@@ -129,7 +129,7 @@ inline double apply_body_soul_soak(FightT &f, Side &dfn, double &amount, const C
 // Mutates ctx.stopped = true when !reached && !is_tick && amount > 0.0.
 template <typename FightT>
 inline double defend(FightT &f, Side &att, Side &dfn, double amount, int dtype, const ArtDef *art, Context &ctx,
-		bool is_tick, bool is_companion = false) {
+		bool is_tick, bool is_companion = false, HitDefendTelemetry *tel = nullptr) {
 	const Constants &k = f.k;
 	int eff_dt = dtype;
 	if (dtype == k.dt_elem && art != nullptr) {
@@ -143,7 +143,10 @@ inline double defend(FightT &f, Side &att, Side &dfn, double amount, int dtype, 
 			double sr = f.soul_res(att, dfn);
 			amount = sr >= 0.0 ? amount / (1.0 + sr / 100.0) : amount * (1.0 + std::fabs(sr) / 100.0);
 		}
-		apply_body_soul_soak(f, dfn, amount, &ctx);
+		double bsoak_s = apply_body_soul_soak(f, dfn, amount, &ctx);
+		if (tel != nullptr) {
+			tel->body_sh += bsoak_s;
+		}
 		dfn.hp -= amount;
 		return amount;
 	}
@@ -247,6 +250,9 @@ inline double defend(FightT &f, Side &att, Side &dfn, double amount, int dtype, 
 			dfn.qi -= bill;
 		}
 		dfn.ward_paid += paid;
+		if (tel != nullptr) {
+			tel->ward_drain += paid;
+		}
 		if (paid > 0.0 && f.listens(att, EV_FOE_WARD_PAID)) {
 			Context fev;
 			fev.amount = paid;
@@ -377,6 +383,9 @@ inline double defend(FightT &f, Side &att, Side &dfn, double amount, int dtype, 
 			w.quiet_since = f.t;
 			rest -= soak;
 			ward_took += soak;
+			if (tel != nullptr) {
+				tel->ward_sh += soak;
+			}
 		}
 
 		if (rest > 0.0 && !dfn.tal_shields.empty() && !is_tick && dtype != k.dt_soul) {
@@ -394,6 +403,9 @@ inline double defend(FightT &f, Side &att, Side &dfn, double amount, int dtype, 
 					}
 					rest -= tsoak;
 					ward_took += tsoak;
+					if (tel != nullptr) {
+						tel->ward_sh += tsoak;
+					}
 					if (!no_wear && ts.left <= 1e-9) {
 						ts.left = 0.0;
 						broken_count++;
@@ -428,6 +440,9 @@ inline double defend(FightT &f, Side &att, Side &dfn, double amount, int dtype, 
 			}
 			rest -= ssoak;
 			ward_took += ssoak;
+			if (tel != nullptr) {
+				tel->ward_sh += ssoak;
+			}
 		}
 
 		av = rest + through;
@@ -451,6 +466,9 @@ inline double defend(FightT &f, Side &att, Side &dfn, double amount, int dtype, 
 				}
 			} else {
 				bsoak = bpart * mod_floor;
+			}
+			if (tel != nullptr) {
+				tel->body_sh += bsoak;
 			}
 			av -= bsoak;
 			reached = bsoak > 0.0;

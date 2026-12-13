@@ -509,6 +509,7 @@ inline fc::json::JsonVal normalize_resolved_art(const fc::json::JsonVal &a) {
 	out.obj_set("talisman_cost_cd_mult", JsonVal::make_double(jnum(a, "talisman_cost_cd_mult", 1.0)));
 	out.obj_set("free_slot_kind", JsonVal::make_string(jstr(a, "free_slot_kind", "")));
 	out.obj_set("is_common_rolled", JsonVal::make_bool(jbool(a, "is_common_rolled", false)));
+	out.obj_set("has_user_guard", JsonVal::make_bool(jbool(a, "has_user_guard", false)));
 
 	if (const JsonVal *tg = a.find("tags"); tg && tg->type == JsonVal::Type::ARRAY) {
 		out.obj_set("tags", *tg);
@@ -1103,7 +1104,7 @@ inline void write_log_row_wasm(fc::json::JsonWriter &w, const fc::LogRow &r) {
 	static const char *kKinds[] = {
 		"pulse", "art", "hit", "tick", "qi_tick", "stacks", "status", "soul", "cleanse", "effect", "bank", "cull",
 		"down", "reflect", "return", "escape", "step", "empower", "feed", "movement", "meter", "tal_ward", "pb_start",
-		"pb_interrupt"
+		"pb_interrupt", "fatigue", "evade", "rhythm", "miss"
 	};
 	w.begin_arr();
 	int kind_idx = (r.kind >= 0 && r.kind < static_cast<int>(sizeof(kKinds) / sizeof(kKinds[0]))) ? r.kind : 0;
@@ -1112,6 +1113,8 @@ inline void write_log_row_wasm(fc::json::JsonWriter &w, const fc::LogRow &r) {
 	w.val_char(r.side);
 	switch (r.kind) {
 		case fc::LK_HIT:
+		case fc::LK_EVADE:
+		case fc::LK_MISS:
 			w.val_str(r.hit_kind);
 			w.val_str(r.name);
 			break;
@@ -1136,6 +1139,7 @@ inline void write_log_row_wasm(fc::json::JsonWriter &w, const fc::LogRow &r) {
 		case fc::LK_TAL_WARD:
 		case fc::LK_PB_START:
 		case fc::LK_PB_INTERRUPT:
+		case fc::LK_RHYTHM:
 			w.val_str(r.name);
 			break;
 		default:
@@ -1145,6 +1149,39 @@ inline void write_log_row_wasm(fc::json::JsonWriter &w, const fc::LogRow &r) {
 		w.val_double(r.v[i]);
 	}
 	w.end_arr();
+}
+
+inline void write_side_art_miss_summary_wasm(fc::json::JsonWriter &w, const fc::Side &s) {
+	w.begin_obj();
+	if (!s.art_misses.empty()) {
+		std::vector<std::string> art_keys;
+		art_keys.reserve(s.art_misses.size());
+		for (const auto &kv : s.art_misses) {
+			art_keys.push_back(kv.first);
+		}
+		std::sort(art_keys.begin(), art_keys.end());
+		for (const std::string &ak : art_keys) {
+			const fc::Side::ArtMissEntry &ent = s.art_misses.at(ak);
+			w.key(ak);
+			w.begin_obj();
+			w.kv_int("first_t_ms", ent.first_t_ms);
+			w.kv_str("first_reason", ent.first_reason);
+			w.key("by_reason");
+			w.begin_obj();
+			std::vector<std::string> r_keys;
+			r_keys.reserve(ent.by_reason.size());
+			for (const auto &rkv : ent.by_reason) {
+				r_keys.push_back(rkv.first);
+			}
+			std::sort(r_keys.begin(), r_keys.end());
+			for (const std::string &rk : r_keys) {
+				w.kv_int(rk.c_str(), ent.by_reason.at(rk));
+			}
+			w.end_obj();
+			w.end_obj();
+		}
+	}
+	w.end_obj();
 }
 
 inline void write_side_end_wasm(fc::json::JsonWriter &w, fc::Fight &f, fc::Side &s) {
@@ -1669,6 +1706,13 @@ FC_WASM_EXPORT char *fc_wasm_run_fight(
 			write_log_row_wasm(w, r);
 		}
 		w.end_arr();
+		w.key("art_miss_summary");
+		w.begin_obj();
+		w.key("A");
+		write_side_art_miss_summary_wasm(w, f.a);
+		w.key("B");
+		write_side_art_miss_summary_wasm(w, f.b);
+		w.end_obj();
 	}
 	w.end_obj();
 	return dup_str(w.buf);

@@ -411,9 +411,9 @@ func test_two_step_tribulation_stacking_save_reload_and_all_15_rewards() -> void
 	assert_near(s_rel.sheet().total("attack_pct"), sh_full.total("attack_pct"), 1e-6, "stacked attack_pct preserved on reload")
 	s_rel.shutdown()
 
-	# 3. Verify _create_tribulation_reward_item() materializes ALL 15/15 live boss rewards cleanly
+	# 3. Verify _create_tribulation_reward_item() materializes ALL 23/23 live boss rewards cleanly (6 NA + 9 HT + 8 Ascension)
 	var all_bosses: Array = Array(gd.file("tribulation_bosses").get("bosses", []))
-	assert_eq(all_bosses.size(), 15, "15 live tribulation bosses")
+	assert_eq(all_bosses.size(), 23, "23 live tribulation bosses (6 NA + 9 HT + 8 Ascension)")
 	for raw_b in all_bosses:
 		var b: Dictionary = raw_b as Dictionary
 		var bid: String = str(b.get("id", ""))

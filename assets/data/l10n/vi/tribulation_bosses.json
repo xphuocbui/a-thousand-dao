@@ -92,6 +92,54 @@
       "lore": "Lôi quang đỏ đen mang theo sổ nghiệp trăm năm sát phạt, mỗi chiêu tung ra đều bị thiên đạo ghi sổ rồi giáng ngược vào thần hồn. Nếu chiếu thư Bắc Thần Ước của Thiên Xu Tông chỉ định đoạt ranh giới giữa các tông môn, thì đạo thiên lôi này đòi lại những món nợ sâu hơn—mọi lời thệ bội ước, tông phái bị diệt môn cùng những đối thủ đã khuất mà trời đất chưa từng xóa tên.",
       "tactical_note": "Ghi sổ chiêu thức phạt thần hồn và chặn mỗi đòn đơn; đánh đều tay, giữ Đạo tâm vững và kháng thần hồn, Lôi.",
       "reward_label": "Thanh Hư Tịnh Trần Đan"
+    },
+    "tk_asc_kim_cuong_thien_hinh": {
+      "name": "Kim Cương Thiên Hình",
+      "lore": "Khi Hóa Thần đỉnh phong tầng 110 rung chuyển khung trời, kim cương thiên lôi giáng xuống đầu tiên để rèn ép gân cốt và kinh mạch tới cực hạn. Mỗi nhát đánh mang theo sức nặng vạn dặm lôi đình của Cửu Thiên.",
+      "tactical_note": "Đợt 1 Khảo Nghiệm Nhục Thân: đòn vật lý và Lôi liên hoàn, tích phản kích khi bị đánh kèm phá giáp; hãy dựa vào đỡ đòn, hộ thể cương khí và kháng Lôi.",
+      "reward_label": "Thiên Lôi Đạo Tủy"
+    },
+    "tk_asc_thai_son_ap_dinh": {
+      "name": "Thái Sơn Áp Đỉnh",
+      "lore": "Thiên địa Thổ khí ngưng thành ngọn núi bất động treo thẳng trên đỉnh đầu, thử xem gân cốt và đạo thế phàm trần có đứng vững khi cả khung trời đè xuống.",
+      "tactical_note": "Đợt 1 Khảo Nghiệm Nhục Thân: hộ thể cương khí cực dày và áp lực hệ Thổ tăng dần theo trận khiến lối đánh chậm bị nghiền nát; cần xuyên kháng, tẩy giải và hỏa lực ổn định.",
+      "reward_label": "Bất Tử Thanh Mộc Tâm"
+    },
+    "tk_asc_cuu_tieu_loi_bao": {
+      "name": "Cửu Tiêu Lôi Bạo",
+      "lore": "Chín tầng thanh lôi và tử lôi cuộn lại thành lôi bạo gầm rú, bóc trần hộ thuẫn và rút cạn linh lực trước khi đợt kiếp thứ ba kịp tụ hình.",
+      "tactical_note": "Đợt 2 Khảo Nghiệm Linh Lực: loạt sét nặng rút linh lực mạnh mỗi khi bạo kích; ưu tiên hồi linh lực, kháng Lôi và giữ vững hộ thuẫn.",
+      "reward_label": "Thái Ất Tịnh Căn Liên"
+    },
+    "tk_asc_thai_duong_chan_hoa": {
+      "name": "Thái Dương Chân Hỏa",
+      "lore": "Thái dương chân hỏa trắng vàng từ tầng mây đổ xuống, đốt giòn mạch linh lực và nung nóng mọi lớp phòng hộ cho tới khi kinh mạch bốc cháy âm ỉ.",
+      "tactical_note": "Đợt 2 Khảo Nghiệm Linh Lực: chồng suy yếu Hỏa kích nổ đòn thiêu đốt xuyên kháng và Khô Héo; mang kháng Hỏa, tẩy giải cùng đòn Hàn hoặc vật lý dứt khoát.",
+      "reward_label": "Hàn Băng Linh Phách"
+    },
+    "tk_asc_van_dao_tam_ma": {
+      "name": "Vạn Đạo Tâm Ma",
+      "lore": "Mọi đạo lộ từng bỏ dở, lời thệ đổ vỡ và chấp niệm chưa tròn suốt trăm năm tu hành hóa thành ma ảnh chí tôn ngay trong thần thức. Chỉ Đạo tâm bất động và tâm cảnh thanh minh mới trụ nổi trước ánh nhìn của nó.",
+      "tactical_note": "Đợt 3 Khảo Nghiệm Thần Hồn & Tâm Ma: soi trực tiếp Đạo tâm và Tâm ma hiện tại; Đạo tâm từ 85 trở lên áp chế nó rõ rệt, còn Tâm ma từ 20 trở lên khuếch đại sát thương thần hồn.",
+      "reward_label": "Cửu Chuyển Định Hồn Châu"
+    },
+    "tk_asc_thai_hu_hon_kiep": {
+      "name": "Thái Hư Đoạn Hồn Kiếp",
+      "lore": "Một luồng tinh khí bạc lặng thinh quét ra từ cõi Thái Hư, gieo quỷ hỏa trắng tro khắp Nguyên Thần đồng thời phong ấn những pháp quyết vội vã.",
+      "tactical_note": "Đợt 3 Khảo Nghiệm Thần Hồn & Tâm Ma: đọc trực tiếp Đạo tâm và Tâm ma, chồng quỷ hỏa cùng phong ấn chiêu; hạ Tâm ma dưới 20 và củng cố kháng thần hồn.",
+      "reward_label": "Tẩy Trần Linh Tuyền"
+    },
+    "tk_asc_khong_gian_liet_kiep": {
+      "name": "Giới Bích Liệt Kiếp",
+      "lore": "Bức giới bích ngăn cách hạ giới và thượng giới rạch mở thành đường nứt hỗn độn tím chói. Chỉ tu sĩ giữ vững phòng ngự, linh lực và đạo ngộ sau ba đợt kiếp mới đủ sức bước qua đường ranh giới bích.",
+      "tactical_note": "Đợt 4 Giới Bích Phán Kiếp: tích lũy xung chấn Hỗn Độn và Lực đồng thời ăn mòn kháng tính; hộ thuẫn bền bỉ, kháng Hỗn Độn, kháng Lôi và tẩy giải mở lối phi thăng.",
+      "reward_label": "Thái Hư Không Tinh"
+    },
+    "tk_asc_cuu_thien_pha_gioi": {
+      "name": "Cửu Thiên Phá Giới Kiếp",
+      "lore": "Đạo thiên luật phán kiếp cuối cùng giáng xuống như thần kích đúc từ tinh tú chém mở đường giới bích, định đoạt xem tu sĩ phàm trần đã thực sự vượt thoát hạ giới hay chưa.",
+      "tactical_note": "Đợt 4 Giới Bích Phán Kiếp: đòn phán quyết vật lý xuyên giáp và Lực-Lôi tăng uy lực dữ dội khi tỉ lệ sinh lực chiến đấu của bạn xuống từ 30% trở xuống; giữ tỉ lệ sinh lực cao và dự trữ dày tới hồi kết.",
+      "reward_label": "Thanh Hư Tịnh Trần Đan"
     }
   }
 }

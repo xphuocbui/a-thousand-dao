@@ -8,6 +8,20 @@
   "heir_cost": [0, 1, 3, 6, 10],
   "recognition_max": 2,
   "rebirth_seasons_default": 64,
+  "abode_reattune_seasons": 1,
+  "heir_lineage_ties_max": 2,
+  "fresh_achievement_karma": {
+    "min_generation": 2,
+    "cap_per_life": 6,
+    "na_ht_stage_climb_max": 2,
+    "milestones": {
+      "great_project_patronage": 2,
+      "major_quest_clear": 1,
+      "legendary_quest_clear": 2,
+      "na_ht_stage_climb": 1,
+      "ascension_clear": 2
+    }
+  },
   "modes": ["one_life", "continue"],
   "playthrough_statuses": ["active", "succession", "ended"],
   "books": [

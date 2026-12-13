@@ -216,6 +216,278 @@ static func compute_deadline(
 	return {"window_sum": w_sum, "deadline": dl, "deadline_max": dl_max, "ok": w_sum <= dl_max and dl_max > 0}
 
 
+## Pure shared travel leg estimator (Codex #15): routes through [method Travel.estimate_journey_risk]
+## with identical MapKnowledge visibility, Beast Tide / Great Project road modifiers, and `season_time_used`
+## across Quest Journal, Advisor, and MultiRunner wake stops.
+## Returns `{reachable: bool, seasons: int, total_time: float, exact_seasons: float, reason: String}`.
+static func estimate_travel_seasons_to(
+	from_place: String,
+	to_place: String,
+	gd: GameData,
+	db: WorldDB,
+	knowledge: MapKnowledge = null,
+	season_time_used: float = 0.0,
+	abs_season: int = -1,
+	player: Character = null,
+	sheet: StatSheet = null
+) -> Dictionary:
+	var eff_used: float = clampf(season_time_used, 0.0, 0.999999)
+	if db == null or to_place == "":
+		return {"reachable": false, "seasons": -1, "total_time": -1.0, "exact_seasons": -1.0, "reason": "invalid_args"}
+	if not db.has_record("places", to_place):
+		return {"reachable": false, "seasons": -1, "total_time": -1.0, "exact_seasons": -1.0, "reason": "missing_place"}
+	var dest_rec: Dictionary = db.peek_record("places", to_place)
+	if dest_rec.has("open") and not bool(dest_rec.get("open", true)):
+		return {"reachable": false, "seasons": -1, "total_time": -1.0, "exact_seasons": -1.0, "reason": "place_closed"}
+	if knowledge != null and bool(dest_rec.get("hidden", false)) and not knowledge.knows_place(to_place):
+		return {"reachable": false, "seasons": -1, "total_time": -1.0, "exact_seasons": -1.0, "reason": "unknown_destination"}
+	if from_place == "":
+		return {"reachable": false, "seasons": -1, "total_time": -1.0, "exact_seasons": -1.0, "reason": "no_origin"}
+	if from_place == to_place:
+		return {"reachable": true, "seasons": 0, "total_time": eff_used, "exact_seasons": 0.0, "reason": ""}
+	if gd == null:
+		var qroute: Dictionary = Travel.quickest(db, from_place, to_place, 1.0)
+		if qroute.is_empty():
+			return {"reachable": false, "seasons": -1, "total_time": -1.0, "exact_seasons": -1.0, "reason": "unreachable"}
+		var qs: float = maxf(0.0, float(qroute.get("seasons", 0.0)))
+		var qtot: float = eff_used + qs
+		var qarr: int = 0 if qs <= EPS else maxi(1, int(ceil(qtot - EPS)))
+		return {"reachable": true, "seasons": qarr, "total_time": qtot, "exact_seasons": qs, "reason": ""}
+	var eff_player: Character = player
+	if eff_player == null:
+		for raw_p in db.living_raw():
+			if raw_p is Dictionary and bool((raw_p as Dictionary).get("is_player", false)):
+				eff_player = Character.from_dict((raw_p as Dictionary).duplicate(true))
+				break
+		if eff_player == null:
+			eff_player = Character.new()
+			eff_player.location_id = from_place
+			eff_player.alive = true
+	var eff_sheet: StatSheet = sheet
+	if eff_sheet == null and eff_player != null:
+		eff_sheet = StatSheet.build(eff_player, gd, db, null)
+	var flags: Dictionary = {}
+	if abs_season >= 0:
+		flags["current_abs_season"] = abs_season
+	var est: Dictionary = Travel.estimate_journey_risk(
+		db, eff_player, from_place, to_place, "ground", flags, gd, eff_sheet, knowledge, eff_used
+	)
+	if not bool(est.get("ok", false)):
+		return {
+			"reachable": false,
+			"seasons": -1,
+			"total_time": -1.0,
+			"exact_seasons": -1.0,
+			"reason": str(est.get("code", est.get("reason", "unreachable"))),
+		}
+	var exact_s: float = maxf(0.0, float(est.get("seasons", 0.0)))
+	var total_t: float = eff_used + exact_s
+	var arr_s: int = int(est.get("arrival_seasons", 0 if exact_s <= EPS else maxi(1, int(ceil(total_t - EPS)))))
+	return {
+		"reachable": true,
+		"seasons": arr_s,
+		"total_time": total_t,
+		"exact_seasons": exact_s,
+		"reason": "",
+	}
+
+
+## Travel-aware remaining season estimator (Codex GP06): combines remaining stage work
+## (including partial `mission` progress via `seasons_done`) AND actual travel seasons to
+## known mandatory physical stops (`visit`, `deliver`, and `"field"` `mission` stages).
+## Distinguishes inaccessible destinations (`reachable: false`, `inaccessible_stops`) from
+## 0-season same-place legs (`reachable: true`, `travel_seasons: 0.0`). Pure read.
+static func estimate_remaining_seasons(
+	db: WorldDB,
+	player: Character,
+	quest: Dictionary,
+	travel_plan_fn: Callable = Callable(),
+	gd: GameData = null,
+	rules_override: Dictionary = {},
+	current_season_idx: int = -1
+) -> Dictionary:
+	var plan: Dictionary = Dictionary(quest.get("plan", quest))
+	var stages: Array = Array(plan.get("stages", []))
+	var cur_idx: int = maxi(0, int(quest.get("stage", 1)) - 1)
+	var skipped: Array = Array(quest.get("skipped_stages", []))
+	var cursor_place: String = (
+		player.location_id
+		if (player != null and player.location_id != "")
+		else str(quest.get("place_id", ""))
+	)
+	var stage_seasons_rem: int = 0
+	var travel_seasons_rem: float = 0.0
+	var travel_legs: Array = []
+	var inaccessible_stops: Array = []
+	var has_inaccessible: bool = false
+
+	for i in range(cur_idx, stages.size()):
+		if skipped.has(i) or not (stages[i] is Dictionary):
+			continue
+		var st: Dictionary = stages[i] as Dictionary
+		var kind: String = str(st.get("kind", ""))
+		var rem_work: int = 0
+		if kind == "mission":
+			var need_s: int = (
+				maxi(1, stage_seasons(gd, st, rules_override))
+				if gd != null
+				else maxi(1, int(st.get("seasons", st.get("mission_seasons", 1))))
+			)
+			var done_s: int = maxi(0, int(st.get("seasons_done", 0))) if i == cur_idx else 0
+			rem_work = maxi(0, need_s - done_s)
+		elif kind == "visit" or kind == "reach":
+			rem_work = 0
+		elif kind == "deliver":
+			# WB-P2-08: `quest_deliver` is 0-season instant delivery (Formula A keeps `stage_seasons_default.deliver = 1`
+			# for reward budgeting; unannotated deliver stages cost 0 seasons while explicit authored `seasons` is honored).
+			rem_work = maxi(0, int(st.get("seasons", 0))) if st.has("seasons") else 0
+		elif gd != null:
+			rem_work = maxi(0, stage_seasons(gd, st, rules_override))
+		else:
+			match kind:
+				"craft":
+					rem_work = int(st.get("seasons", 2))
+				"event", "defeat":
+					rem_work = int(st.get("seasons", 1))
+				_:
+					rem_work = maxi(0, int(st.get("seasons", 0)))
+		stage_seasons_rem += rem_work
+
+		var is_mandatory_stop: bool = false
+		var dest_id: String = ""
+		if kind == "visit":
+			is_mandatory_stop = true
+			var tgt_id: String = str(st.get("target_id", ""))
+			if db != null and tgt_id != "" and db.table_of(tgt_id) == "people":
+				var prec: Dictionary = db.peek_record("people", tgt_id)
+				if not prec.is_empty() and bool(prec.get("alive", false)):
+					dest_id = str(prec.get("location_id", ""))
+			if dest_id == "":
+				dest_id = str(st.get("place_id", ""))
+		elif kind == "deliver":
+			is_mandatory_stop = true
+			dest_id = str(st.get("place_id", ""))
+		elif kind == "mission":
+			var presence: String = str(st.get("presence", "")).strip_edges().to_lower()
+			if presence == "field":
+				is_mandatory_stop = true
+				dest_id = str(st.get("place_id", ""))
+
+		if not is_mandatory_stop or dest_id == "":
+			continue
+		if dest_id == cursor_place:
+			travel_legs.append(
+				{"stage_index": i, "from_id": cursor_place, "to_id": dest_id, "seasons": 0.0, "accessible": true}
+			)
+			continue
+
+		var leg_ok: bool = true
+		var leg_reason: String = ""
+		var leg_seasons: float = 0.0
+		if db != null:
+			if not db.has_record("places", dest_id):
+				leg_ok = false
+				leg_reason = "missing_place"
+			else:
+				var pl_rec: Dictionary = db.peek_record("places", dest_id)
+				if pl_rec.has("open") and not bool(pl_rec.get("open", true)):
+					leg_ok = false
+					leg_reason = "place_closed"
+		if leg_ok:
+			if travel_plan_fn.is_valid():
+				var plan_res: Variant = travel_plan_fn.call(cursor_place, dest_id)
+				if plan_res is Dictionary:
+					var pd: Dictionary = plan_res as Dictionary
+					if (
+						pd.is_empty()
+						or (pd.has("ok") and not bool(pd.get("ok", false)))
+						or bool(pd.get("inaccessible", false))
+					):
+						leg_ok = false
+						leg_reason = str(pd.get("code", pd.get("reason", "unreachable")))
+					else:
+						var s_val: float = float(pd.get("seasons", -1.0))
+						if s_val < 0.0 or is_inf(s_val) or is_nan(s_val):
+							leg_ok = false
+							leg_reason = "unreachable"
+						else:
+							leg_seasons = s_val
+				elif plan_res is float or plan_res is int:
+					var f_val: float = float(plan_res)
+					if f_val < 0.0 or is_inf(f_val) or is_nan(f_val):
+						leg_ok = false
+						leg_reason = "unreachable"
+					else:
+						leg_seasons = f_val
+				else:
+					leg_ok = false
+					leg_reason = "unreachable"
+			elif db != null and cursor_place != "":
+				var route: Dictionary = Travel.quickest(db, cursor_place, dest_id, 1.0)
+				if route.is_empty():
+					leg_ok = false
+					leg_reason = "unreachable"
+				else:
+					leg_seasons = maxf(0.0, float(route.get("seasons", 0.0)))
+			else:
+				leg_ok = false
+				leg_reason = "no_origin"
+
+		if leg_ok:
+			travel_seasons_rem += leg_seasons
+			travel_legs.append(
+				{
+					"stage_index": i,
+					"from_id": cursor_place,
+					"to_id": dest_id,
+					"seasons": leg_seasons,
+					"accessible": true,
+				}
+			)
+			cursor_place = dest_id
+		else:
+			has_inaccessible = true
+			inaccessible_stops.append(
+				{"stage_index": i, "place_id": dest_id, "kind": kind, "reason": leg_reason}
+			)
+			travel_legs.append(
+				{
+					"stage_index": i,
+					"from_id": cursor_place,
+					"to_id": dest_id,
+					"seasons": -1.0,
+					"accessible": false,
+					"reason": leg_reason,
+				}
+			)
+
+	var travel_ceil: int = int(ceil(travel_seasons_rem - EPS)) if travel_seasons_rem > EPS else 0
+	var total_exact: float = float(stage_seasons_rem) + travel_seasons_rem
+	var total_s: int = stage_seasons_rem + travel_ceil
+	var reachable: bool = not has_inaccessible
+	var seasons_until_dl: int = -1
+	var slack_s: int = 0
+	var can_meet: bool = reachable
+	if current_season_idx >= 0 and quest.has("deadline_season"):
+		seasons_until_dl = int(quest.get("deadline_season", 0)) - current_season_idx
+		slack_s = seasons_until_dl - total_s
+		can_meet = reachable and seasons_until_dl >= total_s
+	return {
+		"reachable": reachable,
+		"has_inaccessible": has_inaccessible,
+		"stage_seasons": stage_seasons_rem,
+		"travel_seasons": travel_seasons_rem,
+		"travel_seasons_ceil": travel_ceil,
+		"total_seasons_exact": total_exact,
+		"total_seasons": total_s,
+		"seasons_until_deadline": seasons_until_dl,
+		"slack_seasons": slack_s,
+		"can_meet_deadline": can_meet,
+		"travel_legs": travel_legs,
+		"inaccessible_stops": inaccessible_stops,
+	}
+
+
 ## Formula B helper: fight power [code]F = Off * ehp[/code] scaled by current vitality.
 static func fight_power_F(c: Character, gd: GameData, db: WorldDB, sheet: StatSheet) -> float:
 	if c == null or gd == null:

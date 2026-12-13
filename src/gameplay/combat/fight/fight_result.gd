@@ -30,6 +30,9 @@ var talisman_non_fire_reasons: Dictionary = {}
 var life_costs: Dictionary = {"A": 0.0, "B": 0.0}
 ## Track C R30 (Ngọc Đạo store_seen_art): last foe art id observed firing per side (keys "A" and "B").
 var last_seen_foe_art_id: Dictionary = {"A": "", "B": ""}
+## Per-side art miss/refusal summary when log_enabled is true (Codex GP08):
+## {"A": {art_id: {first_t_ms, first_reason, by_reason: {reason: count}}}, "B": {...}}.
+var art_miss_summary: Dictionary = {"A": {}, "B": {}}
 
 
 ## The sim's win code: "A", "B", "draw" (both down) or "time" (the limit).

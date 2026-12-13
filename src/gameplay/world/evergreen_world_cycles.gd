@@ -23,6 +23,13 @@ extends RefCounted
 
 const _EventStore = preload("res://src/gameplay/events/event_store.gd")
 const _QueryMarket = preload("res://src/gameplay/session/query_market.gd")
+const _MarketAuctionsBidding = preload("res://src/gameplay/economy/market_auctions_bidding.gd")
+const _MarketAuctionsPool = preload("res://src/gameplay/economy/market_auctions_pool.gd")
+
+const DEFAULT_TOURNAMENT_CHALLENGE_WINDOW := 4
+const DEFAULT_BEAST_TIDE_HAZARD_MULT := 1.5
+const DEFAULT_DEMONIC_INCURSION_HAZARD_MULT := 1.65
+const DEFAULT_BEAST_TIDE_DANGER_BONUS := 1
 
 ## WorldDB `"world"` record id storing persistent evergreen cycle history and memory.
 const WORLD_STATE_ID := "w_evergreen_cycles"
@@ -84,6 +91,79 @@ const PRODIGY_MAX_COUNT := 2
 ## Returns a deep copy of the persisted `world:w_evergreen_cycles` state record from [param db].
 static func state(db: WorldDB) -> Dictionary:
 	return _empty_state() if db == null else _load_state(db).duplicate(true)
+
+
+## Pure read query returning live active evergreen cycles for `GameSession` / `MapScreen`
+## (Council P0-7, Codex GP16, Codex GP20). When [param current_abs_season] `>= 0`, filters
+## out expired entries. Optional [param cycle_filter] matches either `cycle_id` or `kind`.
+static func get_active_cycles(
+	db: WorldDB, current_abs_season: int = -1, cycle_filter: String = ""
+) -> Array:
+	if db == null or not db.has_record("world", WORLD_STATE_ID):
+		return []
+	var st: Dictionary = _load_state(db)
+	var raw_active: Array = Array(st.get("active_cycles", []))
+	var out: Array = []
+	for raw_entry in raw_active:
+		if not (raw_entry is Dictionary):
+			continue
+		var entry: Dictionary = raw_entry as Dictionary
+		var exp_s: int = int(entry.get("expires_season", -1))
+		if current_abs_season >= 0 and exp_s >= 0 and current_abs_season >= exp_s:
+			continue
+		if str(entry.get("status", "active")) == "settled" and current_abs_season >= 0 and exp_s >= 0 and current_abs_season >= exp_s:
+			continue
+		if cycle_filter != "":
+			if str(entry.get("cycle_id", "")) != cycle_filter and str(entry.get("kind", "")) != cycle_filter:
+				continue
+		out.append(entry.duplicate(true))
+	return out
+
+
+## Pure read helper returning active Beast Tide / Demonic Incursion travel & defense modifiers
+## for [param region_id] (or `{active: false, hazard_mult: 1.0, danger_bonus: 0, defense_quest_tag: ""}`).
+## Requires explicit [param current_abs_season] `>= 0` so expired tides are strictly rejected and never stay permanent.
+static func beast_tide_modifiers_for_region(
+	db: WorldDB, region_id: String, current_abs_season: int = -1
+) -> Dictionary:
+	var none := {
+		"active": false,
+		"kind": "",
+		"hazard_mult": 1.0,
+		"danger_bonus": 0,
+		"defense_quest_tag": "",
+		"expires_season": -1,
+		"place_id": "",
+	}
+	if db == null or region_id == "" or current_abs_season < 0:
+		return none
+	for entry_v in get_active_cycles(db, current_abs_season, CYCLE_BEAST_TIDE):
+		var entry: Dictionary = entry_v as Dictionary
+		if str(entry.get("region_id", "")) == region_id:
+			return {
+				"active": true,
+				"kind": str(entry.get("crisis_kind", entry.get("kind", "beast_tide"))),
+				"hazard_mult": float(entry.get("hazard_mult", DEFAULT_BEAST_TIDE_HAZARD_MULT)),
+				"danger_bonus": int(entry.get("danger_bonus", DEFAULT_BEAST_TIDE_DANGER_BONUS)),
+				"defense_quest_tag": str(entry.get("defense_quest_tag", "")),
+				"expires_season": int(entry.get("expires_season", -1)),
+				"place_id": str(entry.get("place_id", "")),
+			}
+	var reg: Dictionary = db.peek_record("regions", region_id)
+	if not reg.is_empty() and reg.get("crisis_pressure") is Dictionary:
+		var cp: Dictionary = reg["crisis_pressure"] as Dictionary
+		var exp_s: int = int(cp.get("expires_season", -1))
+		if exp_s >= 0 and current_abs_season < exp_s:
+			return {
+				"active": true,
+				"kind": str(cp.get("kind", "beast_tide")),
+				"hazard_mult": float(cp.get("hazard_mult", DEFAULT_BEAST_TIDE_HAZARD_MULT)),
+				"danger_bonus": int(cp.get("danger_bonus", DEFAULT_BEAST_TIDE_DANGER_BONUS)),
+				"defense_quest_tag": str(cp.get("defense_quest_tag", "")),
+				"expires_season": exp_s,
+				"place_id": str(cp.get("place_id", "")),
+			}
+	return none
 
 
 static func _cycles_cfg(gd: GameData) -> Dictionary:
@@ -204,59 +284,95 @@ static func tick_season(
 		resolved_seed = str(db.get_record("world", "w_meta").get("seed", ""))
 	var s_key: String = resolved_seed if resolved_seed != "" else "default"
 
-	# Non-Spring seasons only fire a persisted pending seasonal Grand Auction (zero overhead otherwise).
+	# Non-Spring seasons fire persisted pending Grand Auctions and settle expired open Sect Tournaments.
 	if season != 0:
 		if not db.has_record("world", WORLD_STATE_ID):
 			return []
 		var st_ns: Dictionary = _load_state(db)
 		var cmap_ns: Dictionary = st_ns.cycles as Dictionary
 		var gg_ns: Dictionary = _ensure_cycle_state(cmap_ns, CYCLE_GRAND_GATHERING)
+		var abs_s_ns: int = MapChange.abs_season(year, season, gd)
+		var logged_ns: Array = []
+		var dirty_ns: bool = false
+
+		# Auto-settle expired open Sect Tournament if player did not intervene.
+		var trn_eid_ns: String = _maybe_settle_expired_tournament(db, gd, year, season, abs_s_ns, st_ns, gg_ns)
+		if trn_eid_ns != "":
+			logged_ns.append(trn_eid_ns)
+			if news is Array:
+				(news as Array).append(trn_eid_ns)
+			dirty_ns = true
+
 		var pa_v: Variant = gg_ns.get("pending_auction", null)
-		if not (pa_v is Dictionary) or (pa_v as Dictionary).is_empty():
-			return []
-		var pa: Dictionary = pa_v as Dictionary
-		if int(pa.get("year", -1)) != year or int(pa.get("season", -1)) != season:
-			return []
-		var fired_ns: Dictionary = gg_ns.fired as Dictionary
-		var yr_k_ns: String = str(year)
-		if fired_ns.has(yr_k_ns):
-			gg_ns.erase("pending_auction")
+		if pa_v is Dictionary and not (pa_v as Dictionary).is_empty():
+			var pa: Dictionary = pa_v as Dictionary
+			if int(pa.get("year", -1)) == year and int(pa.get("season", -1)) == season:
+				var fired_ns: Dictionary = gg_ns.fired as Dictionary
+				var yr_k_ns: String = str(year)
+				if fired_ns.has(yr_k_ns):
+					gg_ns.erase("pending_auction")
+					dirty_ns = true
+				else:
+					var pa_cidx: int = int(pa.get("cycle_index", 0))
+					var pa_eid: String = _emit_grand_auction(db, gd, year, season, abs_s_ns, s_key, pa_cidx, st_ns, gg_ns, pa)
+					gg_ns.erase("pending_auction")
+					if pa_eid != "":
+						fired_ns[yr_k_ns] = pa_eid
+						gg_ns["count"] = int(gg_ns.get("count", 0)) + 1
+						gg_ns["last_year"] = year
+						gg_ns["last_idx"] = pa_cidx
+						logged_ns.append(pa_eid)
+						if news is Array:
+							(news as Array).append(pa_eid)
+					dirty_ns = true
+
+		if dirty_ns:
+			_prune_expired_active_cycles(st_ns, abs_s_ns)
 			cmap_ns[CYCLE_GRAND_GATHERING] = gg_ns
 			_persist_state(db, st_ns, cmap_ns)
-			return []
-		var abs_s_ns: int = MapChange.abs_season(year, season, gd)
-		var pa_cidx: int = int(pa.get("cycle_index", 0))
-		var pa_eid: String = _emit_grand_auction(db, gd, year, season, abs_s_ns, s_key, pa_cidx, gg_ns, pa)
-		gg_ns.erase("pending_auction")
-		var logged_ns: Array = []
-		if pa_eid != "":
-			fired_ns[yr_k_ns] = pa_eid
-			gg_ns["count"] = int(gg_ns.get("count", 0)) + 1
-			gg_ns["last_year"] = year
-			gg_ns["last_idx"] = pa_cidx
-			logged_ns.append(pa_eid)
-			if news is Array:
-				(news as Array).append(pa_eid)
-		cmap_ns[CYCLE_GRAND_GATHERING] = gg_ns
-		_persist_state(db, st_ns, cmap_ns)
 		return logged_ns
 
+	var abs_season: int = MapChange.abs_season(year, season, gd)
 	var due_cycles: Array = []
 	for cid in CYCLE_ORDER:
 		var cidx: int = cycle_index_for_year(s_key, cid, year, gd)
 		if cidx >= 0:
 			due_cycles.append({"id": cid, "idx": cidx})
+	var has_existing_state: bool = db.has_record("world", WORLD_STATE_ID)
 	if due_cycles.is_empty():
-		return []
+		if not has_existing_state:
+			return []
+		var st_idle: Dictionary = _load_state(db)
+		var cmap_idle: Dictionary = st_idle.cycles as Dictionary
+		var gg_idle: Dictionary = _ensure_cycle_state(cmap_idle, CYCLE_GRAND_GATHERING)
+		var trn_idle_eid: String = _maybe_settle_expired_tournament(db, gd, year, season, abs_season, st_idle, gg_idle)
+		if trn_idle_eid == "":
+			return []
+		_prune_expired_active_cycles(st_idle, abs_season)
+		cmap_idle[CYCLE_GRAND_GATHERING] = gg_idle
+		_persist_state(db, st_idle, cmap_idle)
+		if news is Array:
+			(news as Array).append(trn_idle_eid)
+		return [trn_idle_eid]
 	if db.has_dirty_ages():
 		db.flush_all_ages()
 
 	var st: Dictionary = _load_state(db)
 	var cycles_map: Dictionary = st.cycles as Dictionary
-	var abs_season: int = MapChange.abs_season(year, season, gd)
 	var eff_player_id: String = player_id if player_id != "" else db.player_id()
 	var logged: Array = []
 	var dirty: bool = false
+
+	# Settle any previously open Sect Tournament whose challenge window has elapsed before firing new cycles.
+	if cycles_map.has(CYCLE_GRAND_GATHERING):
+		var gg_pre: Dictionary = _ensure_cycle_state(cycles_map, CYCLE_GRAND_GATHERING)
+		var pre_trn_eid: String = _maybe_settle_expired_tournament(db, gd, year, season, abs_season, st, gg_pre)
+		if pre_trn_eid != "":
+			cycles_map[CYCLE_GRAND_GATHERING] = gg_pre
+			logged.append(pre_trn_eid)
+			if news is Array:
+				(news as Array).append(pre_trn_eid)
+			dirty = true
 
 	for entry in due_cycles:
 		var cid: String = str((entry as Dictionary).id)
@@ -278,17 +394,17 @@ static func tick_season(
 		var eid: String = ""
 		match cid:
 			CYCLE_SECRET_REALM:
-				eid = _fire_secret_realm(db, gd, year, season, abs_season, s_key, cidx, cstate, eff_player_id)
+				eid = _fire_secret_realm(db, gd, year, season, abs_season, s_key, cidx, st, cstate, eff_player_id)
 			CYCLE_BEAST_TIDE:
-				eid = _fire_beast_tide(db, gd, year, season, abs_season, s_key, cidx, cstate)
+				eid = _fire_beast_tide(db, gd, year, season, abs_season, s_key, cidx, st, cstate)
 			CYCLE_GRAND_GATHERING:
-				var gg_res: Dictionary = _fire_grand_gathering(db, gd, year, season, abs_season, s_key, cidx, cstate, eff_player_id)
+				var gg_res: Dictionary = _fire_grand_gathering(db, gd, year, season, abs_season, s_key, cidx, st, cstate, eff_player_id)
 				eid = str(gg_res.get("eid", ""))
 				if bool(gg_res.get("deferred", false)):
 					cycles_map[cid] = cstate
 					dirty = true
 			CYCLE_PRODIGY_WAVE:
-				eid = _fire_prodigy_wave(db, gd, year, season, abs_season, s_key, cidx, cstate, builds, eff_player_id)
+				eid = _fire_prodigy_wave(db, gd, year, season, abs_season, s_key, cidx, st, cstate, builds, eff_player_id)
 
 		if eid != "":
 			fired[yr_k] = eid
@@ -302,6 +418,7 @@ static func tick_season(
 			dirty = true
 
 	if dirty:
+		_prune_expired_active_cycles(st, abs_season)
 		_persist_state(db, st, cycles_map)
 
 	return logged
@@ -337,10 +454,11 @@ static func _fire_secret_realm(
 	abs_season: int,
 	s_key: String,
 	cycle_idx: int,
+	st: Dictionary,
 	cstate: Dictionary,
 	player_id: String
 ) -> String:
-	var sites: Array = _secret_realm_candidates(db)
+	var sites: Array = _secret_realm_candidates(db, abs_season, s_key)
 	if sites.is_empty():
 		return ""
 	var prev_site_id: String = str(cstate.get("previous_site_id", ""))
@@ -358,14 +476,23 @@ static func _fire_secret_realm(
 	var reg_rec: Dictionary = db.get_record("regions", reg_id) if reg_id != "" else {}
 	var reg_name: String = str(reg_rec.get("name", reg_id)) if not reg_rec.is_empty() else "Thiên Nguyên"
 	var fallen_origin_name: String = str(site.get("_fallen_sect_name", ""))
+	var schedule_state: Dictionary = MapChange.realm_state(site, abs_season, s_key)
+	var schedule_open: bool = bool(schedule_state.get("open", true))
 
 	var ruling_sect: Dictionary = _ruling_sect_for_place(db, site, reg_rec)
 	var ruling_sid: String = str(ruling_sect.get("id", ""))
 	var ruling_name: String = str(ruling_sect.get("name", "Tán Tu Liên Minh")) if not ruling_sect.is_empty() else "Tán Tu Liên Minh"
 
-	var relic: Dictionary = _pick_unclaimed_lost_relic(db, reg_id, site_id)
-	var relic_id: String = str(relic.get("id", ""))
-	var relic_name: String = str(relic.get("name", "")) if not relic.is_empty() else ""
+	# Codex GP16: ONLY claim a local relic inside this site when its current owner_id matches site_id;
+	# otherwise fall back to a traceable same-region rumor (never an impossible cross-site pilgrimage).
+	var local_relic: Dictionary = _pick_local_site_relic(db, site_id)
+	var relic_id: String = str(local_relic.get("id", ""))
+	var relic_name: String = str(local_relic.get("name", "")) if not local_relic.is_empty() else ""
+	var relic_local: bool = relic_name != ""
+	var rumor_relic: Dictionary = {} if relic_local else _pick_regional_relic_rumor(db, reg_id, site_id)
+	var rumor_relic_id: String = str(rumor_relic.get("id", ""))
+	var rumor_relic_name: String = str(rumor_relic.get("name", "")) if not rumor_relic.is_empty() else ""
+	var relic_scope: String = "local" if relic_local else ("regional_rumor" if rumor_relic_name != "" else "none")
 
 	var prev_winner: String = str(cstate.get("previous_winner", ""))
 	var prev_site_name: String = str(cstate.get("previous_site_name", ""))
@@ -389,8 +516,13 @@ static func _fire_secret_realm(
 			"Năm %d, Bí Cảnh %s thuộc %s ứng kỳ bách niên nhất khai, %s lập trận chủ trì đại hội thám hiểm."
 			% [year, site_name, reg_name, ruling_name]
 		)
-	if relic_name != "":
+	if relic_local:
 		text_parts.append("Lời đồn cổ bảo thất truyền [%s] đang hiển lộ khí tức trong bí cảnh." % relic_name)
+	elif rumor_relic_name != "":
+		text_parts.append(
+			"Khắp %s cũng rộ tin cổ bảo [%s] từng lộ dấu tích quanh vùng, chờ người lần theo manh mối."
+			% [reg_name, rumor_relic_name]
+		)
 	if prev_winner != "":
 		var prev_ref: String = "tại %s" % prev_site_name if prev_site_name != "" else "kỳ trước"
 		text_parts.append("Khắp châu vẫn nhắc chiến tích đoạt cơ duyên %s của %s, nay hào kiệt lại tranh phong." % [prev_ref, prev_winner])
@@ -415,6 +547,12 @@ static func _fire_secret_realm(
 		"ruling_sect_id": ruling_sid,
 		"relic": relic_name,
 		"relic_id": relic_id,
+		"relic_local": relic_local,
+		"relic_scope": relic_scope,
+		"relic_rumor": rumor_relic_name,
+		"relic_rumor_id": rumor_relic_id,
+		"relic_rumor_region_id": reg_id if rumor_relic_name != "" else "",
+		"schedule_open": schedule_open,
 		"previous_winner": prev_winner,
 		"winner": new_winner,
 		"fallen_sect": fallen_origin_name,
@@ -423,8 +561,15 @@ static func _fire_secret_realm(
 		"history.evergreen_secret_realm_ruin" if fallen_origin_name != "" else "history.evergreen_secret_realm"
 	)
 	var sr_suffixes: Array = []
-	if relic_name != "":
+	if relic_local:
 		sr_suffixes.append({"key": "history.evergreen_relic_rumour", "params": {"relic": relic_name}})
+	elif rumor_relic_name != "":
+		sr_suffixes.append(
+			{
+				"key": "history.evergreen_regional_relic_rumour",
+				"params": {"relic": rumor_relic_name, "region": reg_name},
+			}
+		)
 	if prev_winner != "":
 		sr_suffixes.append({"key": "history.evergreen_previous_winner", "params": {"previous_winner": prev_winner}})
 	var eid: String = _log_evergreen_event(
@@ -440,7 +585,8 @@ static func _fire_secret_realm(
 		cycle_idx,
 		sr_suffixes
 	)
-	_EventStore.set_flag(db, "world", "evergreen_secret_realm_active", abs_season + 8, site_id)
+	var exp_s: int = abs_season + 8
+	_EventStore.set_flag(db, "world", "evergreen_secret_realm_active", exp_s, site_id)
 	_EventStore.set_flag(
 		db,
 		"world",
@@ -452,7 +598,39 @@ static func _fire_secret_realm(
 			"site_name": site_name,
 			"ruling_sect_id": ruling_sid,
 			"relic_id": relic_id,
+			"relic_local": relic_local,
+			"relic_scope": relic_scope,
+			"relic_rumor_id": rumor_relic_id,
 			"winner": new_winner,
+		}
+	)
+	_upsert_active_cycle(
+		st,
+		{
+			"id": "sr_%d" % cycle_idx,
+			"cycle_id": CYCLE_SECRET_REALM,
+			"kind": "secret_realm",
+			"status": "active",
+			"year": year,
+			"season": season,
+			"cycle_index": cycle_idx,
+			"start_abs_season": abs_season,
+			"expires_season": exp_s,
+			"site_id": site_id,
+			"place_id": site_id,
+			"place_name": site_name,
+			"region_id": reg_id,
+			"region_name": reg_name,
+			"host_sect_id": ruling_sid,
+			"host_sect_name": ruling_name,
+			"relic_id": relic_id,
+			"relic_name": relic_name,
+			"relic_local": relic_local,
+			"relic_scope": relic_scope,
+			"relic_rumor": rumor_relic_name,
+			"relic_rumor_id": rumor_relic_id,
+			"schedule_open": schedule_open,
+			"event_id": eid,
 		}
 	)
 	cstate["previous_site_id"] = site_id
@@ -461,10 +639,23 @@ static func _fire_secret_realm(
 	return eid
 
 
-static func _secret_realm_candidates(db: WorldDB) -> Array:
+static func _is_site_accessible_and_open(p: Dictionary, abs_season: int, s_key: String) -> bool:
+	if bool(p.get("hidden", false)):
+		return false
+	if abs_season >= 0 and p.get("cycle") is Dictionary and not (p["cycle"] as Dictionary).is_empty():
+		var rs: Dictionary = MapChange.realm_state(p, abs_season, s_key)
+		if not bool(rs.get("open", false)):
+			return false
+	return true
+
+
+static func _secret_realm_candidates(db: WorldDB, abs_season: int = -1, s_key: String = "") -> Array:
 	var by_id := {}
-	var out: Array = []
-	# 1. Major Secret Domains (Thiết Mã Cảnh, Phù Tang Cảnh, Đào Nguyên Cảnh, or kind == "secret_realm").
+	var open_sr: Array = []
+	var open_ruins: Array = []
+	var fallback_open: Array = []
+	# 1. Major Secret Domains (Thiết Mã Cảnh, Phù Tang Cảnh, Đào Nguyên Cảnh, or kind == "secret_realm")
+	#    strictly filtered to accessible (non-hidden) sites open on their actual MapChange schedule.
 	for raw_p in db.all("places"):
 		if not (raw_p is Dictionary):
 			continue
@@ -475,9 +666,10 @@ static func _secret_realm_candidates(db: WorldDB) -> Array:
 		var kind: String = str(p.get("kind", "")).strip_edges().to_lower()
 		var pname: String = str(p.get("name", ""))
 		if kind == "secret_realm" or pname in CANON_SECRET_REALM_NAMES:
-			by_id[pid] = true
-			out.append(p)
-	# 2. Living fallen-sect ruins (including any minor sects that collapsed emergently!).
+			if _is_site_accessible_and_open(p, abs_season, s_key):
+				by_id[pid] = true
+				open_sr.append(p)
+	# 2. Living fallen-sect ruins (including any minor sects that collapsed emergently!), accessible & open.
 	var fallen_sects: Array = db.find("sects", func(s): return str(s.get("status", "")) == "fallen")
 	fallen_sects.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return str(a.get("id", "")) < str(b.get("id", "")))
 	for fs in fallen_sects:
@@ -485,30 +677,72 @@ static func _secret_realm_candidates(db: WorldDB) -> Array:
 		if hq_id == "" or by_id.has(hq_id):
 			continue
 		var pl: Dictionary = db.get_record("places", hq_id)
-		if pl.is_empty():
+		if pl.is_empty() or not _is_site_accessible_and_open(pl, abs_season, s_key):
 			continue
 		by_id[hq_id] = true
 		var entry: Dictionary = pl.duplicate(false)
 		entry["_fallen_sect_name"] = str((fs as Dictionary).get("name", ""))
-		out.append(entry)
-	# 3. Fallback for minimal test DBs without secret realms or fallen-sect ruins.
+		open_ruins.append(entry)
+	var out: Array = open_sr + open_ruins
+	# 3. Fallback for minimal test DBs or seasons where every cycled secret realm is closed.
 	if out.is_empty():
 		for raw_p in db.all("places"):
 			if not (raw_p is Dictionary):
 				continue
 			var p: Dictionary = raw_p as Dictionary
+			if not _is_site_accessible_and_open(p, abs_season, s_key):
+				continue
 			var kind: String = str(p.get("kind", "")).strip_edges().to_lower()
 			if kind == "ruin" or bool(p.get("famous", false)):
-				out.append(p)
+				fallback_open.append(p)
+		out = fallback_open
 	if out.is_empty():
 		for raw_p in db.all("places"):
-			if raw_p is Dictionary and not bool((raw_p as Dictionary).get("hidden", false)):
+			if raw_p is Dictionary and _is_site_accessible_and_open(raw_p as Dictionary, abs_season, s_key):
 				out.append(raw_p)
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return str(a.get("id", "")) < str(b.get("id", "")))
 	return out
 
 
-static func _pick_unclaimed_lost_relic(db: WorldDB, reg_id: String, site_id: String) -> Dictionary:
+static func _is_legendary_relic(it: Dictionary) -> bool:
+	return (
+		bool(it.get("legendary", false))
+		or str(it.get("named_id", "")) != ""
+		or str(it.get("rarity", "")) in ["legendary", "mythic", "celestial", "tien_pham", "cuc_pham"]
+	)
+
+
+## Picks an unclaimed lost relic strictly located at [param site_id] (`owner_id == site_id`).
+## Never returns a relic located at another site (Codex GP16).
+static func _pick_local_site_relic(db: WorldDB, site_id: String) -> Dictionary:
+	if db == null or site_id == "":
+		return {}
+	var lost_list: Array = db.lost_items()
+	if lost_list.is_empty():
+		return {}
+	var best: Dictionary = {}
+	var best_score: int = -1
+	var best_id: String = ""
+	for raw_it in lost_list:
+		if not (raw_it is Dictionary):
+			continue
+		var it: Dictionary = raw_it as Dictionary
+		var iid: String = str(it.get("id", ""))
+		if iid == "" or str(it.get("owner_id", "")) != site_id:
+			continue
+		var sc: int = (30 if _is_legendary_relic(it) else 0) + int(it.get("tier", 0))
+		if sc > best_score or (sc == best_score and (best_id == "" or iid < best_id)):
+			best_score = sc
+			best_id = iid
+			best = it
+	return best
+
+
+## Picks an unclaimed lost relic in the same region [param reg_id] (at a distinct place from [param site_id])
+## for framing as a traceable regional rumor rather than a local site claim (Codex GP16).
+static func _pick_regional_relic_rumor(db: WorldDB, reg_id: String, site_id: String) -> Dictionary:
+	if db == null or reg_id == "":
+		return {}
 	var lost_list: Array = db.lost_items()
 	if lost_list.is_empty():
 		return {}
@@ -523,21 +757,24 @@ static func _pick_unclaimed_lost_relic(db: WorldDB, reg_id: String, site_id: Str
 		if iid == "":
 			continue
 		var owner_pl_id: String = str(it.get("owner_id", ""))
-		var same_site: bool = site_id != "" and owner_pl_id == site_id
-		var same_reg: bool = false
-		if not same_site and reg_id != "" and owner_pl_id != "" and db.has_record("places", owner_pl_id):
-			same_reg = str(db.peek_record("places", owner_pl_id).get("region_id", "")) == reg_id
-		var is_leg: bool = (
-			bool(it.get("legendary", false))
-			or str(it.get("named_id", "")) != ""
-			or str(it.get("rarity", "")) in ["legendary", "mythic", "celestial", "tien_pham", "cuc_pham"]
-		)
-		var sc: int = (100 if same_site else (50 if same_reg else 0)) + (30 if is_leg else 0) + int(it.get("tier", 0))
+		if owner_pl_id == "" or owner_pl_id == site_id or not db.has_record("places", owner_pl_id):
+			continue
+		var owner_pl: Dictionary = db.peek_record("places", owner_pl_id)
+		if str(owner_pl.get("region_id", "")) != reg_id:
+			continue
+		var sc: int = (30 if _is_legendary_relic(it) else 0) + int(it.get("tier", 0))
 		if sc > best_score or (sc == best_score and (best_id == "" or iid < best_id)):
 			best_score = sc
 			best_id = iid
 			best = it
 	return best
+
+
+static func _pick_unclaimed_lost_relic(db: WorldDB, reg_id: String, site_id: String) -> Dictionary:
+	var local_it: Dictionary = _pick_local_site_relic(db, site_id)
+	if not local_it.is_empty():
+		return local_it
+	return _pick_regional_relic_rumor(db, reg_id, site_id)
 
 
 # --- Cycle 2: 40-60y Beast Tides & Demonic Incursions ---------------------------------------------
@@ -551,6 +788,7 @@ static func _fire_beast_tide(
 	abs_season: int,
 	s_key: String,
 	cycle_idx: int,
+	st: Dictionary,
 	cstate: Dictionary
 ) -> String:
 	var regs: Array = db.all("regions")
@@ -647,17 +885,41 @@ static func _fire_beast_tide(
 		anchor_pl_id = str(pl_pick.get("id", ""))
 		anchor_pl_name = str(pl_pick.get("name", anchor_pl_id))
 
-	# Apply temporary regional pressure metadata + gentle vassal pressure (zero money delta).
+	# Apply timed regional & province hazard modifiers + defense-quest trigger tag + gentle vassal pressure (zero money delta).
 	var bt_cfg: Dictionary = _cycles_cfg(gd).get(CYCLE_BEAST_TIDE, {}) as Dictionary if _cycles_cfg(gd).get(CYCLE_BEAST_TIDE) is Dictionary else {}
 	var crisis_dur: int = maxi(1, int(bt_cfg.get("crisis_duration_seasons", 8)))
 	var loy_pen: float = maxf(0.0, float(bt_cfg.get("vassal_loyalty_penalty", 4.0)))
-	best_reg["crisis_pressure"] = {
+	var hazard_mult: float = float(
+		bt_cfg.get(
+			"hazard_mult",
+			DEFAULT_DEMONIC_INCURSION_HAZARD_MULT if mode == "demonic_incursion" else DEFAULT_BEAST_TIDE_HAZARD_MULT
+		)
+	)
+	var danger_bonus: int = maxi(0, int(bt_cfg.get("danger_bonus", DEFAULT_BEAST_TIDE_DANGER_BONUS)))
+	var defense_tag: String = "evergreen_defense_%s_%d" % [mode, cycle_idx]
+	var exp_s: int = abs_season + crisis_dur
+	var hazard_payload := {
 		"kind": mode,
 		"year": year,
-		"expires_season": abs_season + crisis_dur,
+		"region_id": reg_id,
+		"place_id": anchor_pl_id,
+		"hazard_mult": hazard_mult,
+		"danger_bonus": danger_bonus,
+		"defense_quest_tag": defense_tag,
+		"defense_quest_active": true,
+		"expires_season": exp_s,
 		"cycle_index": cycle_idx,
 	}
+	best_reg["crisis_pressure"] = hazard_payload.duplicate(true)
 	db.put("regions", best_reg)
+	var affected_provs: Array = []
+	if WorldDB.TABLES.has("provinces"):
+		for raw_prov in db.all("provinces"):
+			if raw_prov is Dictionary and str((raw_prov as Dictionary).get("region_id", "")) == reg_id:
+				var prov: Dictionary = raw_prov as Dictionary
+				prov["beast_tide_hazard"] = hazard_payload.duplicate(true)
+				db.put("provinces", prov)
+				affected_provs.append(str(prov.get("id", "")))
 	if low_loy_vassals_by_reg.has(reg_id):
 		var vlist: Array = low_loy_vassals_by_reg[reg_id] as Array
 		vlist.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return str(a.get("id", "")) < str(b.get("id", "")))
@@ -714,8 +976,48 @@ static func _fire_beast_tide(
 		cycle_idx,
 		bt_suffixes
 	)
-	_EventStore.set_flag(db, "world", "evergreen_beast_tide_active", abs_season + crisis_dur, reg_id)
-	_EventStore.set_flag(db, "world", "evergreen_beast_tide_region_%s" % reg_id, abs_season + crisis_dur, mode)
+	_EventStore.set_flag(db, "world", "evergreen_beast_tide_active", exp_s, reg_id)
+	_EventStore.set_flag(db, "world", "evergreen_beast_tide_region_%s" % reg_id, exp_s, mode)
+	_EventStore.set_flag(
+		db,
+		"world",
+		"evergreen_defense_quest_region_%s" % reg_id,
+		exp_s,
+		{
+			"region_id": reg_id,
+			"place_id": anchor_pl_id,
+			"kind": mode,
+			"tag": defense_tag,
+			"hazard_mult": hazard_mult,
+			"danger_bonus": danger_bonus,
+		}
+	)
+	_upsert_active_cycle(
+		st,
+		{
+			"id": "bt_%d" % cycle_idx,
+			"cycle_id": CYCLE_BEAST_TIDE,
+			"kind": mode,
+			"crisis_kind": mode,
+			"status": "active",
+			"year": year,
+			"season": season,
+			"cycle_index": cycle_idx,
+			"start_abs_season": abs_season,
+			"expires_season": exp_s,
+			"place_id": anchor_pl_id,
+			"place_name": anchor_pl_name,
+			"region_id": reg_id,
+			"region_name": reg_name,
+			"host_sect_id": holder_id,
+			"host_sect_name": holder_name,
+			"hazard_mult": hazard_mult,
+			"danger_bonus": danger_bonus,
+			"defense_quest_tag": defense_tag,
+			"province_ids": affected_provs,
+			"event_id": eid,
+		}
+	)
 	cstate["previous_region_id"] = reg_id
 	cstate["previous_region_name"] = reg_name
 	cstate["previous_winner"] = holder_name
@@ -733,13 +1035,17 @@ static func _fire_grand_gathering(
 	abs_season: int,
 	s_key: String,
 	cycle_idx: int,
+	st: Dictionary,
 	cstate: Dictionary,
 	player_id: String
 ) -> Dictionary:
 	var count_i: int = int(cstate.get("count", 0))
 	if (count_i % 2) == 0:
-		return _schedule_or_fire_grand_auction(db, gd, year, season, abs_season, s_key, cycle_idx, cstate)
-	return {"eid": _fire_sect_tournament(db, gd, year, season, abs_season, s_key, cycle_idx, cstate, player_id), "deferred": false}
+		return _schedule_or_fire_grand_auction(db, gd, year, season, abs_season, s_key, cycle_idx, st, cstate)
+	return {
+		"eid": _fire_sect_tournament(db, gd, year, season, abs_season, s_key, cycle_idx, st, cstate, player_id),
+		"deferred": false,
+	}
 
 
 static func _grand_auction_venues_index(gd: GameData) -> Dictionary:
@@ -814,6 +1120,7 @@ static func _schedule_or_fire_grand_auction(
 	abs_season: int,
 	s_key: String,
 	cycle_idx: int,
+	st: Dictionary,
 	cstate: Dictionary
 ) -> Dictionary:
 	var ga_idx: Dictionary = _grand_auction_venues_index(gd)
@@ -887,7 +1194,133 @@ static func _schedule_or_fire_grand_auction(
 		"place_continent_id": mk_cid,
 		"place_name": mk_name,
 	}
-	return {"eid": _emit_grand_auction(db, gd, year, season, abs_season, s_key, cycle_idx, cstate, pa_now), "deferred": false}
+	return {
+		"eid": _emit_grand_auction(db, gd, year, season, abs_season, s_key, cycle_idx, st, cstate, pa_now),
+		"deferred": false,
+	}
+
+
+static func _schedule_live_grand_auction(
+	db: WorldDB,
+	gd: GameData,
+	market: Dictionary,
+	abs_season: int,
+	s_key: String,
+	cycle_idx: int,
+	venue_name_vi: String,
+	venue_name_en: String,
+	host_sid: String
+) -> Dictionary:
+	var out := {"auction_id": "", "fire_season": abs_season + 4, "lot_count": 0, "featured_lot_id": "", "featured_lot_name": ""}
+	if db == null or gd == null or market.is_empty() or not WorldDB.TABLES.has(MarketAuctions.TABLE):
+		return out
+	var mk_id: String = str(market.get("id", ""))
+	if mk_id == "" or _MarketAuctionsPool.is_venue_closed(db, mk_id):
+		return out
+
+	var auc_cfg: Dictionary = MarketAuctions.config(gd)
+	var announce_lead: int = maxi(1, int(auc_cfg.get("auction_announce_seasons", 4)))
+	var spy: int = maxi(1, int(gd.cultivation_rules().get("seasons_per_year", 4)))
+	var auc_id: String = ""
+	var auc: Dictionary = {}
+
+	# Reuse an existing upcoming announced auction at this venue if one is already scheduled.
+	for raw_a in db.all(MarketAuctions.TABLE):
+		if not (raw_a is Dictionary):
+			continue
+		var a: Dictionary = raw_a as Dictionary
+		if str(a.get("place_id", "")) == mk_id and str(a.get("status", "")) == "announced" and int(a.get("fire_season", -1)) >= abs_season:
+			auc = a
+			auc_id = str(a.get("id", ""))
+			break
+
+	var seed_hash: int = int(RngUtils.stable_hash("%s:eg_ga_lots:%d:%s" % [s_key, cycle_idx, mk_id]))
+	if auc_id == "":
+		var fire_s: int = abs_season + announce_lead
+		auc_id = _MarketAuctionsBidding.create_announced_auction(
+			gd, db, market, abs_season, fire_s, spy, seed_hash, null, null
+		)
+		if auc_id == "":
+			return out
+		auc = db.get_record(MarketAuctions.TABLE, auc_id)
+	else:
+		# Inject up to 2 prestige Evergreen House lots into the existing announced auction (0 MoneyLedger delta).
+		var arng := RandomNumberGenerator.new()
+		arng.seed = seed_hash
+		var items := ItemFactory.new(gd)
+		var house_pools: Dictionary = _MarketAuctionsPool.house_pool_for(gd, items)
+		var auc_owner_id: String = MarketAuctions.auction_owner(auc_id)
+		var lots: Array = Array(auc.get("lots", []))
+		var lot_seq: int = int(auc.get("_next_lot_seq", lots.size()))
+		var added: int = 0
+		var guard: int = 0
+		while added < 2 and guard < 8:
+			guard += 1
+			var hit: Dictionary = _MarketAuctionsPool.spawn_house_lot_item(gd, items, arng, true, house_pools)
+			if hit.is_empty():
+				continue
+			hit["owner_id"] = auc_owner_id
+			hit["consigned"] = true
+			hit["consignor_id"] = ""
+			hit["consigned_auction_id"] = auc_id
+			hit["evergreen_grand_lot"] = true
+			var hid: String = db.add("items", hit)
+			var v_app_h: int = _MarketAuctionsPool.v_appraised_fast(gd, items, db.get_record("items", hid))
+			lot_seq += 1
+			lots.append(
+				{
+					"lot_id": "lot_%d" % lot_seq,
+					"item_id": hid,
+					"consignor_id": "",
+					"consignor_sect_id": "",
+					"source": "house",
+					"v_appraised": v_app_h,
+					"reserve": MarketAuctions.house_reserve_of(gd, v_app_h),
+					"listing_fee": 0,
+					"reserved_listing_fee": 0,
+					"hammer": 0,
+					"winner_id": "",
+					"status": "pending",
+					"evergreen_grand_lot": true,
+				}
+			)
+			added += 1
+		auc["lots"] = lots
+		auc["_next_lot_seq"] = lot_seq
+
+	if auc.is_empty():
+		return out
+	auc["evergreen_grand_auction"] = true
+	auc["evergreen_cycle_index"] = cycle_idx
+	auc["venue_name_vi"] = venue_name_vi
+	auc["venue_name_en"] = venue_name_en
+	if host_sid != "":
+		auc["evergreen_host_sect_id"] = host_sid
+	db.put(MarketAuctions.TABLE, auc)
+
+	# Pick the highest-appraised lot from the real announced auction as the featured headline lot.
+	var lots_arr: Array = Array(auc.get("lots", []))
+	var best_v: int = -1
+	var feat_id: String = ""
+	var feat_name: String = ""
+	for raw_l in lots_arr:
+		if not (raw_l is Dictionary):
+			continue
+		var ld: Dictionary = raw_l as Dictionary
+		var v_a: int = int(ld.get("v_appraised", 0))
+		var iid: String = str(ld.get("item_id", ""))
+		if v_a > best_v and iid != "":
+			var irec: Dictionary = db.peek_record("items", iid)
+			if not irec.is_empty():
+				best_v = v_a
+				feat_id = iid
+				feat_name = str(irec.get("name", ""))
+	out["auction_id"] = auc_id
+	out["fire_season"] = int(auc.get("fire_season", abs_season + announce_lead))
+	out["lot_count"] = lots_arr.size()
+	out["featured_lot_id"] = feat_id
+	out["featured_lot_name"] = feat_name
+	return out
 
 
 static func _emit_grand_auction(
@@ -896,8 +1329,9 @@ static func _emit_grand_auction(
 	year: int,
 	season: int,
 	abs_season: int,
-	_s_key: String,
+	s_key: String,
 	cycle_idx: int,
+	st: Dictionary,
 	cstate: Dictionary,
 	pending: Dictionary
 ) -> String:
@@ -976,8 +1410,19 @@ static func _emit_grand_auction(
 	var theme_vi: String = str(venue_info.get("theme_vi", venue.get("theme_vi", ""))).strip_edges()
 	var theme_en: String = str(venue_info.get("theme_en", venue.get("theme_en", ""))).strip_edges()
 
-	var relic: Dictionary = _pick_unclaimed_lost_relic(db, reg_id, mk_id)
-	var lot_name: String = str(relic.get("name", "")) if not relic.is_empty() else ""
+	# Council P0-7: inject real announced auction & lots into MarketAuctions (zero MoneyLedger leak).
+	var live_auc: Dictionary = _schedule_live_grand_auction(
+		db, gd, market, abs_season, s_key, cycle_idx, venue_name_vi, venue_name_en, host_sid
+	)
+	var live_auc_id: String = str(live_auc.get("auction_id", ""))
+	var live_fire_s: int = int(live_auc.get("fire_season", abs_season + 4))
+	var live_lot_count: int = int(live_auc.get("lot_count", 0))
+	var live_feat_id: String = str(live_auc.get("featured_lot_id", ""))
+	var live_feat_name: String = str(live_auc.get("featured_lot_name", ""))
+
+	var local_relic: Dictionary = _pick_local_site_relic(db, mk_id)
+	var local_relic_name: String = str(local_relic.get("name", "")) if not local_relic.is_empty() else ""
+	var lot_name: String = local_relic_name if local_relic_name != "" else live_feat_name
 	var lot_vi: String = lot_name if lot_name != "" else "dị bảo thượng cổ"
 	var prev_mk: String = str(cstate.get("previous_auction_market", ""))
 
@@ -1011,6 +1456,9 @@ static func _emit_grand_auction(
 		"host_sect_id": host_sid,
 		"co_host_sect": co_host_name,
 		"co_host_sect_key": co_host_key,
+		"auction_id": live_auc_id,
+		"auction_fire_season": live_fire_s,
+		"auction_lot_count": live_lot_count,
 		"auction_venue": venue_name_vi,
 		"auction_venue_en": venue_name_en,
 		"auction_venue_display": venue_display,
@@ -1018,6 +1466,7 @@ static func _emit_grand_auction(
 		"theme": theme_vi,
 		"theme_en": theme_en,
 		"featured_lot": lot_name,
+		"featured_lot_id": live_feat_id,
 		"previous_market": prev_mk,
 	}
 	var auc_people: Array = []
@@ -1041,7 +1490,38 @@ static func _emit_grand_auction(
 		cycle_idx,
 		auc_suffixes
 	)
-	_EventStore.set_flag(db, "world", "evergreen_grand_auction_active", abs_season + 4, mk_id)
+	var exp_s: int = maxi(abs_season + 4, live_fire_s + 1)
+	_EventStore.set_flag(db, "world", "evergreen_grand_auction_active", exp_s, mk_id)
+	_upsert_active_cycle(
+		st,
+		{
+			"id": "ga_%d" % cycle_idx,
+			"cycle_id": CYCLE_GRAND_GATHERING,
+			"kind": "grand_auction",
+			"status": "announced",
+			"year": year,
+			"season": season,
+			"cycle_index": cycle_idx,
+			"start_abs_season": abs_season,
+			"fire_season": live_fire_s,
+			"expires_season": exp_s,
+			"place_id": mk_id,
+			"place_name": mk_name,
+			"region_id": reg_id,
+			"region_name": reg_name,
+			"host_sect_id": host_sid,
+			"host_sect_name": host_name,
+			"co_host_sect_id": co_host_sid,
+			"co_host_sect_name": co_host_name,
+			"auction_id": live_auc_id,
+			"lot_count": live_lot_count,
+			"venue_name_vi": venue_name_vi,
+			"venue_name_en": venue_name_en,
+			"featured_lot_id": live_feat_id,
+			"featured_lot_name": lot_name,
+			"event_id": eid,
+		}
+	)
 	cstate["auction_rot"] = int(cstate.get("auction_rot", 0)) + 1
 	cstate["previous_auction_market"] = mk_name
 	return eid
@@ -1055,6 +1535,7 @@ static func _fire_sect_tournament(
 	abs_season: int,
 	s_key: String,
 	cycle_idx: int,
+	st: Dictionary,
 	cstate: Dictionary,
 	player_id: String
 ) -> String:
@@ -1073,8 +1554,12 @@ static func _fire_sect_tournament(
 	var hq_id: String = str(host.get("hq_place_id", ""))
 	var hq_rec: Dictionary = db.get_record("places", hq_id) if hq_id != "" else {}
 	var hq_name: String = str(hq_rec.get("name", host_name)) if not hq_rec.is_empty() else host_name
+	var reg_id: String = str(hq_rec.get("region_id", host.get("region_id", "")))
+	var reg_rec: Dictionary = db.peek_record("regions", reg_id) if reg_id != "" else {}
+	var reg_name: String = str(reg_rec.get("name", reg_id)) if not reg_rec.is_empty() else "Thiên Nguyên"
 
-	# Spotlight top 2-3 living rising non-player contenders.
+	# Spotlight top 2-3 living rising non-player contenders; contenders[0] stands as incumbent champion
+	# during the open challenge window (Council P0-7, Codex GP20) before autonomous settlement.
 	var contenders: Array = _pick_tournament_contenders(db, player_id, 3)
 	var contender_ids: Array = []
 	var contender_names: PackedStringArray = PackedStringArray()
@@ -1084,28 +1569,39 @@ static func _fire_sect_tournament(
 		contender_names.append(str(cd.get("name", str(cd.get("id", "")))))
 
 	var prev_champ: String = str(cstate.get("previous_winner", ""))
+	var inc_id: String = ""
+	var inc_name: String = ""
+	var inc_sid: String = ""
+	var inc_sect_name: String = ""
+	var inc_realm: int = 0
 	var new_champ_label: String = host_name
+	var gg_cfg: Dictionary = _cycles_cfg(gd).get(CYCLE_GRAND_GATHERING, {}) as Dictionary if _cycles_cfg(gd).get(CYCLE_GRAND_GATHERING) is Dictionary else {}
+	var challenge_win: int = maxi(1, int(gg_cfg.get("tournament_challenge_seasons", DEFAULT_TOURNAMENT_CHALLENGE_WINDOW)))
+	var deadline_s: int = abs_season + challenge_win
+
 	var text: String = ""
 	if not contenders.is_empty():
-		var victor: Dictionary = contenders[0] as Dictionary
-		var v_name: String = str(victor.get("name", str(victor.get("id", ""))))
-		var v_realm: String = gd.realm_label(int(victor.get("realm_index", 0)), int(victor.get("stage", 0)))
-		var v_sid: String = str(victor.get("sect_id", ""))
-		var v_sect_name: String = str(db.peek_record("sects", v_sid).get("name", "")) if v_sid != "" else "Tán Tu"
-		new_champ_label = "%s (%s)" % [v_name, v_sect_name]
+		var incumbent: Dictionary = contenders[0] as Dictionary
+		inc_id = str(incumbent.get("id", ""))
+		inc_name = str(incumbent.get("name", inc_id))
+		inc_realm = int(incumbent.get("realm_index", 0))
+		var v_realm: String = gd.realm_label(inc_realm, int(incumbent.get("stage", 0)))
+		inc_sid = str(incumbent.get("sect_id", ""))
+		inc_sect_name = str(db.peek_record("sects", inc_sid).get("name", "")) if inc_sid != "" else "Tán Tu"
+		new_champ_label = "%s (%s)" % [inc_name, inc_sect_name]
 		var others_str: String = ", ".join(contender_names.slice(1)) if contender_names.size() > 1 else ""
 		if others_str != "":
 			text = (
-				"Năm %d, %s đăng đàn mở Đại Hội Tông Môn tại %s; %s (%s, %s) vượt qua %s để đoạt khôi thủ."
-				% [year, host_name, hq_name, v_name, v_realm, v_sect_name, others_str]
+				"Năm %d, %s đăng đàn mở Đại Hội Tông Môn tại %s; đương kim thủ lôi %s (%s, %s) tiếp chiêu quần hùng cùng %s, mở kỳ khiêu chiến %d mùa."
+				% [year, host_name, hq_name, inc_name, v_realm, inc_sect_name, others_str, challenge_win]
 			)
 		else:
 			text = (
-				"Năm %d, %s đăng đàn mở Đại Hội Tông Môn tại %s; %s (%s, %s) vang danh khôi thủ."
-				% [year, host_name, hq_name, v_name, v_realm, v_sect_name]
+				"Năm %d, %s đăng đàn mở Đại Hội Tông Môn tại %s; đương kim thủ lôi %s (%s, %s) trấn đàn chờ khách luận kiếm trong %d mùa."
+				% [year, host_name, hq_name, inc_name, v_realm, inc_sect_name, challenge_win]
 			)
 	else:
-		text = "Năm %d, %s đăng đàn mở Đại Hội Tông Môn tại %s, các đại tông cử đệ tử tinh anh luận kiếm tỷ thí." % [year, host_name, hq_name]
+		text = "Năm %d, %s đăng đàn mở Đại Hội Tông Môn tại %s, các đại tông cử đệ tử tinh anh luận kiếm tỷ thí trong %d mùa." % [year, host_name, hq_name, challenge_win]
 
 	var trn_suffixes: Array = []
 	if prev_champ != "":
@@ -1124,8 +1620,12 @@ static func _fire_sect_tournament(
 		"place": hq_name,
 		"place_id": hq_id,
 		"contenders": Array(contender_names),
+		"incumbent": inc_name,
+		"incumbent_id": inc_id,
 		"winner": new_champ_label,
 		"previous_winner": prev_champ,
+		"challenge_open": true,
+		"challenge_deadline_season": deadline_s,
 	}
 	var eid: String = _log_evergreen_event(
 		db,
@@ -1140,9 +1640,468 @@ static func _fire_sect_tournament(
 		cycle_idx,
 		trn_suffixes
 	)
-	_EventStore.set_flag(db, "world", "evergreen_sect_tournament_active", abs_season + 4, host_id)
+	_EventStore.set_flag(db, "world", "evergreen_sect_tournament_active", deadline_s, host_id)
+	var trn_rec := {
+		"id": "trn_%d" % cycle_idx,
+		"cycle_id": CYCLE_GRAND_GATHERING,
+		"kind": "sect_tournament",
+		"status": "announced",
+		"year": year,
+		"season": season,
+		"cycle_index": cycle_idx,
+		"start_abs_season": abs_season,
+		"challenge_deadline_season": deadline_s,
+		"expires_season": deadline_s,
+		"host_sect_id": host_id,
+		"host_sect_name": host_name,
+		"place_id": hq_id,
+		"place_name": hq_name,
+		"region_id": reg_id,
+		"region_name": reg_name,
+		"incumbent_id": inc_id,
+		"incumbent_name": inc_name,
+		"incumbent_sect_id": inc_sid,
+		"incumbent_sect_name": inc_sect_name,
+		"incumbent_realm_index": inc_realm,
+		"incumbent_label": new_champ_label,
+		"contender_ids": contender_ids,
+		"contender_names": Array(contender_names),
+		"previous_winner": prev_champ,
+		"player_challenged": false,
+		"player_won": false,
+		"winner_id": inc_id,
+		"winner_name": new_champ_label,
+		"event_id": eid,
+	}
+	cstate["open_tournament"] = trn_rec.duplicate(true)
 	cstate["tournament_rot"] = tourn_rot + 1
-	cstate["previous_winner"] = new_champ_label
+	_upsert_active_cycle(st, trn_rec)
+	return eid
+
+
+static func _resolve_living_tournament_incumbent(db: WorldDB, trn: Dictionary) -> Dictionary:
+	var orig_id: String = str(trn.get("incumbent_id", ""))
+	var cand_ids: Array = []
+	if orig_id != "":
+		cand_ids.append(orig_id)
+	for cid_v in Array(trn.get("contender_ids", [])):
+		var cid_s: String = str(cid_v)
+		if cid_s != "" and not cand_ids.has(cid_s):
+			cand_ids.append(cid_s)
+	for cid in cand_ids:
+		var rec: Dictionary = db.peek_record("people", str(cid))
+		if rec.is_empty() or not bool(rec.get("alive", false)) or bool(rec.get("is_player", false)) or bool(rec.get("is_beast", false)):
+			continue
+		var cname: String = str(rec.get("name", str(cid)))
+		var csid: String = str(rec.get("sect_id", ""))
+		var csname: String = str(db.peek_record("sects", csid).get("name", "")) if csid != "" else "Tán Tu"
+		if csname == "":
+			csname = "Tán Tu"
+		var clabel: String = (
+			str(trn.get("incumbent_label", "%s (%s)" % [cname, csname]))
+			if str(cid) == orig_id and str(trn.get("incumbent_label", "")) != ""
+			else "%s (%s)" % [cname, csname]
+		)
+		return {
+			"found": true,
+			"id": str(cid),
+			"name": cname,
+			"sect_id": csid,
+			"sect_name": csname,
+			"realm_index": int(rec.get("realm_index", 0)),
+			"label": clabel,
+			"rec": rec,
+		}
+	return {"found": false, "id": "", "name": "", "sect_id": "", "sect_name": "", "realm_index": -1, "label": "", "rec": {}}
+
+
+static func _parse_tournament_fight_result(
+	fight_result: Variant, trn: Dictionary, player: Character, inc_rec: Dictionary
+) -> Dictionary:
+	var raw_r: Variant = fight_result
+	if raw_r is Callable:
+		var cb: Callable = raw_r as Callable
+		if not cb.is_valid():
+			return {"valid": false, "player_won": false, "code": "", "reason": "invalid_fight_result"}
+		raw_r = cb.call(trn.duplicate(true), player, inc_rec.duplicate(true))
+	if raw_r == null:
+		return {"valid": false, "player_won": false, "code": "", "reason": "missing_fight_result"}
+	if raw_r is FightResult:
+		var fr: FightResult = raw_r as FightResult
+		var wc: String = fr.win_code()
+		if wc == "A":
+			return {"valid": true, "player_won": true, "code": "win", "reason": ""}
+		if wc == "B":
+			return {"valid": true, "player_won": false, "code": "loss", "reason": ""}
+		if wc in ["draw", "time", "flight"]:
+			return {"valid": true, "player_won": false, "code": wc, "reason": ""}
+		return {"valid": false, "player_won": false, "code": "", "reason": "invalid_fight_result"}
+	if raw_r is Dictionary:
+		var rd: Dictionary = raw_r as Dictionary
+		if rd.is_empty():
+			return {"valid": false, "player_won": false, "code": "", "reason": "missing_fight_result"}
+		if rd.has("fight_result") and rd["fight_result"] is FightResult:
+			return _parse_tournament_fight_result(rd["fight_result"], trn, player, inc_rec)
+		if rd.has("win") and rd["win"] is bool:
+			var won_b: bool = bool(rd["win"])
+			return {"valid": true, "player_won": won_b, "code": "win" if won_b else "loss", "reason": ""}
+		if rd.has("winner"):
+			var wv: Variant = rd["winner"]
+			if wv is int:
+				var wi: int = int(wv)
+				if wi == FightResult.Winner.A:
+					return {"valid": true, "player_won": true, "code": "win", "reason": ""}
+				if wi == FightResult.Winner.B:
+					return {"valid": true, "player_won": false, "code": "loss", "reason": ""}
+				if wi == FightResult.Winner.DRAW:
+					return {"valid": true, "player_won": false, "code": "draw", "reason": ""}
+				return {"valid": false, "player_won": false, "code": "", "reason": "invalid_fight_result"}
+			if wv is String:
+				var ws_raw: String = str(wv).strip_edges()
+				var ws: String = ws_raw.to_lower()
+				var pid: String = player.id if player != null else ""
+				var iid: String = str(inc_rec.get("id", ""))
+				if ws in ["a", "player", "win", "victory", "knockout", "a_win"] or (pid != "" and ws_raw == pid):
+					return {"valid": true, "player_won": true, "code": "win", "reason": ""}
+				if ws in ["b", "opponent", "incumbent", "npc", "loss", "lose", "down", "defeat", "b_win"] or (iid != "" and ws_raw == iid):
+					return {"valid": true, "player_won": false, "code": "loss", "reason": ""}
+				if ws in ["draw", "tie", "time", "flight", "flee"]:
+					return {"valid": true, "player_won": false, "code": ws, "reason": ""}
+				return {"valid": false, "player_won": false, "code": "", "reason": "invalid_fight_result"}
+		if rd.has("result") or rd.has("code"):
+			var rv: Variant = rd.get("result", rd.get("code", null))
+			if rv is FightResult:
+				return _parse_tournament_fight_result(rv, trn, player, inc_rec)
+			if rv is String:
+				return _parse_tournament_fight_result(rv, trn, player, inc_rec)
+		return {"valid": false, "player_won": false, "code": "", "reason": "invalid_fight_result"}
+	if raw_r is String:
+		var rs: String = str(raw_r).strip_edges().to_lower()
+		if rs in ["win", "knockout", "victory", "a_win", "a"]:
+			return {"valid": true, "player_won": true, "code": rs, "reason": ""}
+		if rs in ["loss", "lose", "down", "defeat", "b_win", "b", "draw", "tie", "time", "flight", "flee"]:
+			return {"valid": true, "player_won": false, "code": rs, "reason": ""}
+		return {"valid": false, "player_won": false, "code": "", "reason": "invalid_fight_result"}
+	return {"valid": false, "player_won": false, "code": "", "reason": "invalid_fight_result"}
+
+
+## Pure eligibility check for the opt-in Great Sect Tournament 1v1 nonlethal challenge
+## (Council P0-7, Codex GP20). Never mutates WorldDB or draws RNG.
+static func can_enter_tournament(
+	db: WorldDB, player: Character, current_abs_season: int = -1
+) -> Dictionary:
+	var base := {
+		"ok": false,
+		"reason": "no_open_tournament",
+		"at_venue": false,
+		"tournament": {},
+		"place_id": "",
+		"host_sect_id": "",
+		"incumbent_id": "",
+		"incumbent_name": "",
+		"seasons_left": 0,
+	}
+	if db == null or not db.has_record("world", WORLD_STATE_ID):
+		return base
+	var st: Dictionary = _load_state(db)
+	var gg: Dictionary = _ensure_cycle_state(st.cycles as Dictionary, CYCLE_GRAND_GATHERING)
+	var trn_v: Variant = gg.get("open_tournament", null)
+	if not (trn_v is Dictionary) or (trn_v as Dictionary).is_empty():
+		return base
+	var trn: Dictionary = (trn_v as Dictionary).duplicate(true)
+	if str(trn.get("status", "")) != "announced" or bool(trn.get("player_challenged", false)):
+		base["reason"] = "tournament_already_settled"
+		base["tournament"] = trn
+		return base
+	var deadline_s: int = int(trn.get("challenge_deadline_season", -1))
+	var seasons_left: int = maxi(0, deadline_s - current_abs_season) if (current_abs_season >= 0 and deadline_s >= 0) else DEFAULT_TOURNAMENT_CHALLENGE_WINDOW
+	var place_id: String = str(trn.get("place_id", ""))
+	var host_sid: String = str(trn.get("host_sect_id", ""))
+	var inc_info: Dictionary = _resolve_living_tournament_incumbent(db, trn)
+	var inc_id: String = str(inc_info.id)
+	var inc_name: String = str(inc_info.name)
+	if bool(inc_info.found):
+		trn["incumbent_id"] = inc_id
+		trn["incumbent_name"] = inc_name
+		trn["incumbent_sect_id"] = str(inc_info.sect_id)
+		trn["incumbent_sect_name"] = str(inc_info.sect_name)
+		trn["incumbent_realm_index"] = int(inc_info.realm_index)
+		trn["incumbent_label"] = str(inc_info.label)
+	base["tournament"] = trn
+	base["place_id"] = place_id
+	base["host_sect_id"] = host_sid
+	base["incumbent_id"] = inc_id
+	base["incumbent_name"] = inc_name
+	base["seasons_left"] = seasons_left
+
+	if current_abs_season >= 0 and deadline_s >= 0 and current_abs_season >= deadline_s:
+		base["reason"] = "window_expired"
+		return base
+	if player == null or not player.alive:
+		base["reason"] = "player_unavailable"
+		return base
+	if not bool(inc_info.found):
+		base["reason"] = "no_incumbent"
+		return base
+	if host_sid != "":
+		var hrec: Dictionary = db.peek_record("sects", host_sid)
+		if hrec.is_empty() or str(hrec.get("status", "active")) != "active":
+			base["reason"] = "host_sect_fallen"
+			return base
+		var st_rec: Dictionary = db.peek_record(SectMembers.TABLE, "%s:%s" % [host_sid, player.id])
+		if bool(st_rec.get("expelled_from_sect", false)) or float(st_rec.get("standing", 0.0)) <= -30.0:
+			base["reason"] = "hostile_to_host_sect"
+			return base
+	var at_venue: bool = place_id == "" or player.location_id == place_id
+	base["at_venue"] = at_venue
+	if not at_venue:
+		base["reason"] = "not_at_venue"
+		return base
+	base["ok"] = true
+	base["reason"] = ""
+	return base
+
+
+## Resolves the player's optional nonlethal 1v1 Sect Tournament challenge against the incumbent champion
+## (Council P0-7, Codex GP20). Accepts a [FightResult], a native combat result dict (`win`/`winner`/`result`),
+## a `"win"`/`"loss"`/`"knockout"`/`"down"` string, or a `Callable(tournament, player, incumbent_rec)`.
+## Refuses missing or invalid fight results without mutating or closing the challenge window.
+static func resolve_player_tournament_challenge(
+	db: WorldDB,
+	gd: GameData,
+	player: Character,
+	year: int,
+	season: int,
+	fight_result: Variant = null,
+	opts: Dictionary = {}
+) -> Dictionary:
+	if db == null or gd == null or player == null:
+		return {"ok": false, "reason": "missing_context"}
+	var abs_s: int = MapChange.abs_season(year, season, gd)
+	var check: Dictionary = can_enter_tournament(db, player, abs_s)
+	if not bool(check.ok):
+		if not (str(check.reason) == "not_at_venue" and bool(opts.get("ignore_location", false))):
+			return check
+
+	var st: Dictionary = _load_state(db)
+	var cmap: Dictionary = st.cycles as Dictionary
+	var gg: Dictionary = _ensure_cycle_state(cmap, CYCLE_GRAND_GATHERING)
+	var trn: Dictionary = (gg.get("open_tournament", {}) as Dictionary).duplicate(true)
+	var inc_info: Dictionary = _resolve_living_tournament_incumbent(db, trn)
+	if not bool(inc_info.found):
+		return {"ok": false, "reason": "no_incumbent", "nonlethal": true, "tournament": trn}
+	var inc_id: String = str(inc_info.id)
+	var inc_rec: Dictionary = db.get_record("people", inc_id)
+	var inc_name: String = str(inc_info.name)
+	var inc_label: String = str(inc_info.label)
+	trn["incumbent_id"] = inc_id
+	trn["incumbent_name"] = inc_name
+	trn["incumbent_sect_id"] = str(inc_info.sect_id)
+	trn["incumbent_sect_name"] = str(inc_info.sect_name)
+	trn["incumbent_realm_index"] = int(inc_info.realm_index)
+	trn["incumbent_label"] = inc_label
+
+	var parsed: Dictionary = _parse_tournament_fight_result(fight_result, trn, player, inc_rec)
+	if not bool(parsed.valid):
+		return {"ok": false, "reason": str(parsed.reason), "nonlethal": true, "tournament": trn}
+
+	var host_id: String = str(trn.get("host_sect_id", ""))
+	var host_name: String = str(trn.get("host_sect_name", host_id))
+	var hq_id: String = str(trn.get("place_id", ""))
+	var hq_name: String = str(trn.get("place_name", host_name))
+	var cycle_idx: int = int(trn.get("cycle_index", 0))
+	var outcome_code: String = str(parsed.code)
+	var player_won: bool = bool(parsed.player_won)
+	var p_sect_name: String = (
+		str(db.peek_record("sects", player.sect_id).get("name", "Tán Tu"))
+		if player.sect_id != ""
+		else "Tán Tu"
+	)
+	var winner_id: String = player.id if player_won else inc_id
+	var winner_label: String = (
+		"%s (%s)" % [player.name, p_sect_name]
+		if player_won
+		else inc_label
+	)
+
+	# Strictly nonlethal: neither fighter dies; victor earns durable host sect standing, player renown
+	# (persisted across sync_player via interaction_flags + player_milestones), and chronicle record.
+	var renown_gained: int = 0
+	var host_standing_delta: float = 0.0
+	if player_won:
+		renown_gained = 35
+		player.interaction_flags["tournament_renown"] = int(player.interaction_flags.get("tournament_renown", 0)) + renown_gained
+		player.player_milestones["evergreen_tournament_champion"] = true
+		player.player_milestones["evergreen_tournament_win_%d" % cycle_idx] = true
+		var prec: Dictionary = db.get_record("people", player.id)
+		if not prec.is_empty():
+			var p_flags: Dictionary = Dictionary(prec.get("interaction_flags", {})).duplicate(true)
+			p_flags["tournament_renown"] = int(player.interaction_flags["tournament_renown"])
+			prec["interaction_flags"] = p_flags
+			var p_miles: Dictionary = Dictionary(prec.get("player_milestones", {})).duplicate(true)
+			p_miles["evergreen_tournament_champion"] = true
+			p_miles["evergreen_tournament_win_%d" % cycle_idx] = true
+			prec["player_milestones"] = p_miles
+			db.put("people", prec)
+		if host_id != "" and db.has_record("sects", host_id):
+			var sm := SectMembers.new(gd, db)
+			host_standing_delta = sm.change_standing(host_id, player.id, 6.0)
+
+	trn["status"] = "settled"
+	trn["player_challenged"] = true
+	trn["player_won"] = player_won
+	trn["challenge_result"] = outcome_code
+	trn["winner_id"] = winner_id
+	trn["winner_name"] = winner_label
+	trn["settled_year"] = year
+	trn["settled_season"] = season
+	trn["settled_reason"] = "player_challenge"
+
+	var settle_text: String = (
+		"Năm %d, tại Đại Hội Tông Môn %s (%s), %s đăng đài luận kiếm hạ gục thủ lôi %s, đoạt danh hiệu khôi thủ!"
+		% [year, host_name, hq_name, player.name, inc_name]
+		if player_won
+		else "Năm %d, tại Đại Hội Tông Môn %s (%s), %s đăng đài khiêu chiến nhưng thủ lôi %s vẫn vững ngôi khôi thủ."
+		% [year, host_name, hq_name, player.name, inc_name]
+	)
+	var eid: String = _log_evergreen_event(
+		db,
+		year,
+		season,
+		"evergreen_sect_tournament_settled",
+		"history.evergreen_sect_tournament_settled",
+		settle_text,
+		[player.id, inc_id, host_id] if host_id != "" else [player.id, inc_id],
+		[hq_id] if hq_id != "" else [],
+		{
+			"year": year,
+			"season": season,
+			"cycle_index": cycle_idx,
+			"host_sect": host_name,
+			"host_sect_id": host_id,
+			"place": hq_name,
+			"place_id": hq_id,
+			"player_challenged": true,
+			"player_won": player_won,
+			"nonlethal": true,
+			"incumbent": inc_name,
+			"incumbent_id": inc_id,
+			"winner": winner_label,
+			"winner_id": winner_id,
+		},
+		cycle_idx
+	)
+	trn["settled_event_id"] = eid
+	gg["previous_winner"] = winner_label
+	gg.erase("open_tournament")
+	_upsert_active_cycle(st, trn)
+	cmap[CYCLE_GRAND_GATHERING] = gg
+	_persist_state(db, st, cmap)
+
+	return {
+		"ok": true,
+		"nonlethal": true,
+		"result": outcome_code,
+		"player_won": player_won,
+		"renown_gained": renown_gained,
+		"host_standing_delta": host_standing_delta,
+		"winner_id": winner_id,
+		"winner_name": winner_label,
+		"incumbent_id": inc_id,
+		"incumbent_name": inc_name,
+		"event_id": eid,
+		"tournament": trn,
+	}
+
+
+static func _maybe_settle_expired_tournament(
+	db: WorldDB,
+	_gd: GameData,
+	year: int,
+	season: int,
+	abs_season: int,
+	st: Dictionary,
+	gg: Dictionary
+) -> String:
+	var trn_v: Variant = gg.get("open_tournament", null)
+	if not (trn_v is Dictionary) or (trn_v as Dictionary).is_empty():
+		return ""
+	var trn: Dictionary = (trn_v as Dictionary).duplicate(true)
+	if str(trn.get("status", "")) != "announced":
+		gg.erase("open_tournament")
+		return ""
+	var deadline_s: int = int(trn.get("challenge_deadline_season", -1))
+	if deadline_s < 0 or abs_season < deadline_s:
+		return ""
+	var inc_info: Dictionary = _resolve_living_tournament_incumbent(db, trn)
+	if not bool(inc_info.found):
+		trn["status"] = "cancelled"
+		trn["settled_year"] = year
+		trn["settled_season"] = season
+		trn["settled_reason"] = "no_living_contender"
+		trn["winner_id"] = ""
+		trn["winner_name"] = ""
+		gg.erase("open_tournament")
+		_upsert_active_cycle(st, trn)
+		return ""
+	var host_id: String = str(trn.get("host_sect_id", ""))
+	var host_name: String = str(trn.get("host_sect_name", host_id))
+	var hq_id: String = str(trn.get("place_id", ""))
+	var hq_name: String = str(trn.get("place_name", host_name))
+	var inc_id: String = str(inc_info.id)
+	var inc_name: String = str(inc_info.name)
+	var winner_label: String = str(inc_info.label)
+	var cycle_idx: int = int(trn.get("cycle_index", 0))
+
+	trn["incumbent_id"] = inc_id
+	trn["incumbent_name"] = inc_name
+	trn["incumbent_sect_id"] = str(inc_info.sect_id)
+	trn["incumbent_sect_name"] = str(inc_info.sect_name)
+	trn["incumbent_realm_index"] = int(inc_info.realm_index)
+	trn["incumbent_label"] = winner_label
+	trn["status"] = "settled"
+	trn["settled_year"] = year
+	trn["settled_season"] = season
+	trn["settled_reason"] = "autonomous"
+	trn["winner_id"] = inc_id
+	trn["winner_name"] = winner_label
+
+	var people_refs: Array = []
+	if inc_id != "":
+		people_refs.append(inc_id)
+	if host_id != "":
+		people_refs.append(host_id)
+	var eid: String = _log_evergreen_event(
+		db,
+		year,
+		season,
+		"evergreen_sect_tournament_settled",
+		"history.evergreen_sect_tournament_settled",
+		"Năm %d, Đại Hội Tông Môn %s tại %s khép màn; %s giữ vững ngôi khôi thủ." % [year, host_name, hq_name, winner_label],
+		people_refs,
+		[hq_id] if hq_id != "" else [],
+		{
+			"year": year,
+			"season": season,
+			"cycle_index": cycle_idx,
+			"host_sect": host_name,
+			"host_sect_id": host_id,
+			"place": hq_name,
+			"place_id": hq_id,
+			"player_challenged": false,
+			"player_won": false,
+			"nonlethal": true,
+			"incumbent": inc_name,
+			"incumbent_id": inc_id,
+			"winner": winner_label,
+			"winner_id": inc_id,
+		},
+		cycle_idx
+	)
+	trn["settled_event_id"] = eid
+	gg["previous_winner"] = winner_label
+	gg.erase("open_tournament")
+	_upsert_active_cycle(st, trn)
 	return eid
 
 
@@ -1193,6 +2152,7 @@ static func _fire_prodigy_wave(
 	abs_season: int,
 	s_key: String,
 	cycle_idx: int,
+	st: Dictionary,
 	cstate: Dictionary,
 	builds: BuildGenerator,
 	player_id: String
@@ -1334,7 +2294,26 @@ static func _fire_prodigy_wave(
 		cycle_idx,
 		pw_suffixes
 	)
-	_EventStore.set_flag(db, "world", "evergreen_prodigy_wave_active", abs_season + 8, promoted_ids)
+	var exp_s: int = abs_season + 8
+	_EventStore.set_flag(db, "world", "evergreen_prodigy_wave_active", exp_s, promoted_ids)
+	_upsert_active_cycle(
+		st,
+		{
+			"id": "pw_%d" % cycle_idx,
+			"cycle_id": CYCLE_PRODIGY_WAVE,
+			"kind": "prodigy_wave",
+			"status": "active",
+			"year": year,
+			"season": season,
+			"cycle_index": cycle_idx,
+			"start_abs_season": abs_season,
+			"expires_season": exp_s,
+			"prodigy_ids": promoted_ids,
+			"prodigies": Array(promoted_labels),
+			"place_id": str(place_refs[0]) if not place_refs.is_empty() else "",
+			"event_id": eid,
+		}
+	)
 	cstate["previous_winner"] = lead_label
 	return eid
 
@@ -1343,7 +2322,7 @@ static func _fire_prodigy_wave(
 
 
 static func _empty_state() -> Dictionary:
-	return {"id": WORLD_STATE_ID, "cycles": {}}
+	return {"id": WORLD_STATE_ID, "cycles": {}, "active_cycles": []}
 
 
 static func _load_state(db: WorldDB) -> Dictionary:
@@ -1351,10 +2330,40 @@ static func _load_state(db: WorldDB) -> Dictionary:
 	if rec.is_empty():
 		return _empty_state()
 	var c_v: Variant = rec.get("cycles", null)
+	var ac_v: Variant = rec.get("active_cycles", null)
 	return {
 		"id": WORLD_STATE_ID,
 		"cycles": (c_v as Dictionary).duplicate(true) if c_v is Dictionary else {},
+		"active_cycles": (ac_v as Array).duplicate(true) if ac_v is Array else [],
 	}
+
+
+static func _upsert_active_cycle(st: Dictionary, entry: Dictionary) -> void:
+	var arr: Array = Array(st.get("active_cycles", []))
+	var eid: String = str(entry.get("id", ""))
+	for i in arr.size():
+		if arr[i] is Dictionary and str((arr[i] as Dictionary).get("id", "")) == eid:
+			arr[i] = entry.duplicate(true)
+			st["active_cycles"] = arr
+			return
+	arr.append(entry.duplicate(true))
+	st["active_cycles"] = arr
+
+
+static func _prune_expired_active_cycles(st: Dictionary, current_abs_season: int) -> void:
+	var raw_arr: Array = Array(st.get("active_cycles", []))
+	if raw_arr.is_empty():
+		return
+	var kept: Array = []
+	for raw_e in raw_arr:
+		if not (raw_e is Dictionary):
+			continue
+		var e: Dictionary = raw_e as Dictionary
+		var exp_s: int = int(e.get("expires_season", -1))
+		if exp_s >= 0 and current_abs_season >= exp_s:
+			continue
+		kept.append(e)
+	st["active_cycles"] = kept
 
 
 static func _ensure_cycle_state(cycles_map: Dictionary, cid: String) -> Dictionary:

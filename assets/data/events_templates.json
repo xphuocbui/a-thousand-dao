@@ -6997,18 +6997,16 @@
                 "rarity_max": 4
               },
               {
-                "type": "tu_vi",
-                "budget_frac": [
-                  0.1,
-                  0.18
-                ]
-              },
-              {
                 "type": "relationship",
                 "npc": "event_npc",
                 "amount": 15
               }
-            ]
+            ],
+            "build_piece": {
+              "pool": "cong_phap",
+              "tag_bias": true,
+              "rarity_offset": 0
+            }
           },
           "failure": {
             "text": "Một chiêu thu phóng tự nhiên của {npc} phá vỡ thế thủ của ngươi ngay trong chớp mắt, nhưng đổi lại ngươi nhận ra rõ chỗ sơ hở.",
@@ -7097,13 +7095,6 @@
             "text": "Sóng khí hai bên va nhau làm rung chuyển cả triền núi; ngươi giữ vững thế thượng phong buộc {npc} thu kiếm bái phục, đạo tâm sáng rực.",
             "effects": [
               {
-                "type": "tu_vi",
-                "budget_frac": [
-                  0.16,
-                  0.26
-                ]
-              },
-              {
                 "type": "tam_ma",
                 "amount": -5
               },
@@ -7112,7 +7103,12 @@
                 "npc": "event_npc",
                 "amount": 12
               }
-            ]
+            ],
+            "build_piece": {
+              "pool": "named",
+              "tag_bias": true,
+              "rarity_offset": 0
+            }
           },
           "failure": {
             "text": "Chiêu thức của {npc} lão luyện hơn một bậc; ngươi chịu thương tích buộc phải thu thế, nhưng lửa chiến ý càng cháy bền.",
@@ -7611,18 +7607,16 @@
                 "treasure": "linh_can_qua"
               },
               {
-                "type": "tu_vi",
-                "budget_frac": [
-                  0.14,
-                  0.22
-                ]
-              },
-              {
                 "type": "relationship",
                 "npc": "event_npc",
                 "amount": 20
               }
-            ]
+            ],
+            "build_piece": {
+              "pool": "set_piece",
+              "tag_bias": true,
+              "rarity_offset": 0
+            }
           },
           "failure": {
             "text": "Kiếm đạo của {npc} quả thật đạt tới hóa cảnh; ngươi chịu thương nhẹ lùi bước, nhưng cũng nhìn thấy con đường mới phía trước.",
@@ -7763,7 +7757,12 @@
                   0.24
                 ]
               }
-            ]
+            ],
+            "build_piece": {
+              "pool": "named",
+              "tag_bias": true,
+              "rarity_offset": 0
+            }
           },
           "failure": {
             "text": "Yêu lực cổ xưa của cổ thú hung mãnh khôn lường; ngươi bị chấn lùi nặng nề phải rút khỏi lãnh địa của nó.",
@@ -9263,18 +9262,16 @@
                 "talisman": "canh_kim_phu"
               },
               {
-                "type": "tu_vi",
-                "budget_frac": [
-                  0.08,
-                  0.14
-                ]
-              },
-              {
                 "type": "relationship",
                 "npc": "event_npc",
                 "amount": 16
               }
-            ]
+            ],
+            "build_piece": {
+              "pool": "cong_phap",
+              "tag_bias": true,
+              "rarity_offset": 0
+            }
           },
           "failure": {
             "text": "Binh ý của {npc} sắc bén hơn một bậc khiến ngươi bầm dập lùi bước, nhưng vẫn thu được bài học quý.",
@@ -9479,7 +9476,12 @@
                   0.2
                 ]
               }
-            ]
+            ],
+            "build_piece": {
+              "pool": "set_piece",
+              "tag_bias": true,
+              "rarity_offset": 0
+            }
           },
           "failure": {
             "text": "Ngọn thương sắc bén của {npc} ép ngươi lùi khỏi vòng sáng với vai áo rách máu.",
@@ -9566,7 +9568,12 @@
                 ],
                 "offer_bonus": 1
               }
-            ]
+            ],
+            "build_piece": {
+              "pool": "diagram_manual",
+              "tag_bias": true,
+              "rarity_offset": 0
+            }
           },
           "failure": {
             "text": "Lớp mai cổ cứng như núi đá dội ngược lực đánh khiến ngươi bị chấn thương phải lui bước.",
@@ -13644,7 +13651,12 @@
                 "type": "material",
                 "rarity_max": 4
               }
-            ]
+            ],
+            "build_piece": {
+              "pool": "set_piece",
+              "tag_bias": true,
+              "rarity_offset": 0
+            }
           },
           "failure": {
             "text": "Song nhận xoáy liên hoàn cắt rách ống tay áo làm ngươi bị thương nhẹ trước khi {npc} thu đao chắp tay.",
@@ -14021,7 +14033,12 @@
                 "type": "material",
                 "rarity_max": 5
               }
-            ]
+            ],
+            "build_piece": {
+              "pool": "cong_phap",
+              "tag_bias": true,
+              "rarity_offset": 0
+            }
           },
           "failure": {
             "text": "Lão tán tu ra chiêu lão luyện chấn thương khí hải ngươi trước khi cười vang cưỡi gió rời đi.",
@@ -14278,7 +14295,12 @@
                 "type": "sect_standing",
                 "amount": 10
               }
-            ]
+            ],
+            "build_piece": {
+              "pool": "named",
+              "tag_bias": true,
+              "rarity_offset": 0
+            }
           },
           "failure": {
             "text": "Huyết khí ăn mòn làm khí huyết ngươi hao tổn nặng trước khi phá vây thoát khỏi hẻm núi.",
@@ -14670,7 +14692,12 @@
                 "type": "material",
                 "rarity_max": 5
               }
-            ]
+            ],
+            "build_piece": {
+              "pool": "cong_phap",
+              "tag_bias": true,
+              "rarity_offset": 0
+            }
           },
           "failure": {
             "text": "Lão ẩn sĩ ra tay thâm hậu ép ngươi thương tổn không nhẹ trước khi dừng chiêu khen ngợi khí phách.",
@@ -14916,7 +14943,12 @@
                 "type": "sect_standing",
                 "amount": 7
               }
-            ]
+            ],
+            "build_piece": {
+              "pool": "named",
+              "tag_bias": true,
+              "rarity_offset": 0
+            }
           },
           "failure": {
             "text": "Hơi lạnh thấu xương cùng cú tát của {npc} đánh bật ngươi vào đống tuyết trước khi đội canh kịp nổ pháo đuổi thú.",
@@ -15313,7 +15345,12 @@
                 ],
                 "source": "victim"
               }
-            ]
+            ],
+            "build_piece": {
+              "pool": "named",
+              "tag_bias": true,
+              "rarity_offset": 0
+            }
           },
           "failure": {
             "text": "Móc sắt quệt rách vai áo trước khi tiếng còi cảng vang lên buộc {npc} nhảy xuống biển rút chạy.",
@@ -15444,7 +15481,12 @@
                 "type": "material",
                 "rarity_max": 5
               }
-            ]
+            ],
+            "build_piece": {
+              "pool": "diagram_manual",
+              "tag_bias": true,
+              "rarity_offset": 0
+            }
           },
           "failure": {
             "text": "Kình lực biên ải thô bạo làm khí huyết ngươi chấn động mạnh trước khi {npc} cười lớn dừng tay.",
@@ -15700,7 +15742,12 @@
                   0.16
                 ]
               }
-            ]
+            ],
+            "build_piece": {
+              "pool": "named",
+              "tag_bias": true,
+              "rarity_offset": 0
+            }
           },
           "failure": {
             "text": "Cánh tay đồng nặng tựa núi đè quét trúng mạn sườn buộc ngươi phải nhảy lùi khỏi đồi cát.",
@@ -15962,7 +16009,12 @@
                 "type": "material",
                 "rarity_max": 5
               }
-            ]
+            ],
+            "build_piece": {
+              "pool": "set_piece",
+              "tag_bias": true,
+              "rarity_offset": 0
+            }
           },
           "failure": {
             "text": "Lực lượng Hóa Thần va chạm làm ngươi trọng thương nhẹ trước khi {npc} thu chiêu chắp tay kính phục.",
@@ -16213,7 +16265,12 @@
                 "type": "material",
                 "rarity_max": 5
               }
-            ]
+            ],
+            "build_piece": {
+              "pool": "diagram_manual",
+              "tag_bias": true,
+              "rarity_offset": 0
+            }
           },
           "failure": {
             "text": "Mũi thương linh khí xuyên vỡ hộ thể làm ngươi bị đẩy bật khỏi tâm mạch, khí huyết hao tổn nặng.",
@@ -18831,7 +18888,12 @@
                 ],
                 "source": "victim"
               }
-            ]
+            ],
+            "build_piece": {
+              "pool": "set_piece",
+              "tag_bias": true,
+              "rarity_offset": 0
+            }
           },
           "failure": {
             "text": "Khoang thuyền chòng chành làm ngươi lỡ nhịp trúng một cú cán thương trước khi đò kịp tách mạn.",
@@ -19109,7 +19171,12 @@
                 "type": "material",
                 "rarity_max": 4
               }
-            ]
+            ],
+            "build_piece": {
+              "pool": "diagram_manual",
+              "tag_bias": true,
+              "rarity_offset": 0
+            }
           },
           "failure": {
             "text": "Sóng lớn tạt lên đá trơn khiến ngươi bị {npc} đánh trúng vai trước khi đội tuần đê tới kịp.",
@@ -19358,7 +19425,12 @@
                 "type": "sect_standing",
                 "amount": 8
               }
-            ]
+            ],
+            "build_piece": {
+              "pool": "named",
+              "tag_bias": true,
+              "rarity_offset": 0
+            }
           },
           "failure": {
             "text": "{npc} vung chùy sắt đánh bật ngươi vào vách đá trước khi đội áp tải kịp bắn pháo gọi cứu viện.",
@@ -19620,7 +19692,12 @@
                 ],
                 "offer_bonus": 1
               }
-            ]
+            ],
+            "build_piece": {
+              "pool": "set_piece",
+              "tag_bias": true,
+              "rarity_offset": 0
+            }
           },
           "failure": {
             "text": "Lực chưởng trong trẻo mà nặng của {npc} đánh bật ngươi lùi khỏi vách đá trước khi hắn cười thu tay.",
@@ -20001,7 +20078,12 @@
                 "type": "material",
                 "rarity_max": 5
               }
-            ]
+            ],
+            "build_piece": {
+              "pool": "named",
+              "tag_bias": true,
+              "rarity_offset": 0
+            }
           },
           "failure": {
             "text": "Đao khí dày nặng chém vỡ hộ thể làm ngươi trọng thương trước khi {npc} gật đầu thu đao.",

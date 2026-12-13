@@ -3178,12 +3178,12 @@ func test_act11_tribulation_boss_vfx_sfx_themes_and_phase2_awakening() -> void:
 	var sfx_doc: Dictionary = gd.file("sfx_recipes")
 
 	var bosses: Array = Array(tb_doc.get("bosses", []))
-	assert_eq(bosses.size(), 15, "tribulation_bosses.json defines all 15 Act XI bosses")
+	assert_eq(bosses.size(), 23, "tribulation_bosses.json defines all 23 Act XI + Ascension bosses")
 
 	var vfx_bosses: Dictionary = vfx_doc.get("tribulation_bosses", {}) as Dictionary
 	var sfx_bosses: Dictionary = sfx_doc.get("tribulation_bosses", {}) as Dictionary
-	assert_eq(vfx_bosses.size(), 15, "vfx_recipes.tribulation_bosses covers all 15 bosses")
-	assert_eq(sfx_bosses.size(), 15, "sfx_recipes.tribulation_bosses covers all 15 bosses")
+	assert_eq(vfx_bosses.size(), bosses.size(), "vfx_recipes.tribulation_bosses covers every tribulation boss")
+	assert_eq(sfx_bosses.size(), bosses.size(), "sfx_recipes.tribulation_bosses covers every tribulation boss")
 
 	var tex_fields: Array[String] = [
 		"flipbook",
@@ -3204,11 +3204,18 @@ func test_act11_tribulation_boss_vfx_sfx_themes_and_phase2_awakening() -> void:
 		assert_true(sfx_bosses.has(boss_id), "sfx_recipes.tribulation_bosses has '%s'" % boss_id)
 
 		var vb: Dictionary = vfx_bosses[boss_id] as Dictionary
-		assert_eq(
-			str(vb.get("flipbook", "")),
-			"res://assets/vfx/flipbooks/trib_%s.webp" % boss_id,
-			"tribulation boss '%s' flipbook path matches canonical naming" % boss_id
-		)
+		var fb_path: String = str(vb.get("flipbook", ""))
+		if boss_id.begins_with("tk_asc_"):
+			assert_true(
+				fb_path.begins_with("res://assets/vfx/flipbooks/trib_") and fb_path.ends_with(".webp"),
+				"Ascension boss '%s' flipbook references verified tribulation flipbook: %s" % [boss_id, fb_path]
+			)
+		else:
+			assert_eq(
+				fb_path,
+				"res://assets/vfx/flipbooks/trib_%s.webp" % boss_id,
+				"tribulation boss '%s' flipbook path matches canonical naming" % boss_id
+			)
 		for field in tex_fields:
 			var tpath: String = str(vb.get(field, "")).strip_edges()
 			assert_true(tpath != "", "tribulation boss '%s'.%s is non-empty" % [boss_id, field])

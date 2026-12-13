@@ -6,10 +6,11 @@ extends RefCounted
 ## with zero side effects and zero mutations, mirroring [FighterCompiler], [CongPhap],
 ## [BuildFileCompiler], and [code]tools/design/world/lint_compiled_builds.py[/code]:
 ##   - E7: Keystone stat overrides / taxes & [code]only_tag[/code] compile-time art stripping.
-##   - E8: Variant-root purity padlocks ([code]requires.root_has[/code] < 40 unless [code]adapted_copy[/code])
-##         & zero-offense win-condition bar check.
+##   - E8: Variant-root purity padlocks ([code]requires.root_has[/code] <= 0 unless [code]adapted_copy[/code],
+##         matching [BuildFileCompiler._root_gate]) & zero-offense win-condition bar check.
 ##   - E9: Live per-scoped-mod / per-notable / per-item [code]matched_art_count[/code] plus phantom
-##         companion notables (0 beasts) and unscoped dead healing ([code]healing_pct >= 10%[/code] w/ 0 heals).
+##         companion notables (0 effective combat companions: active+loyal beasts or deployed insect swarms)
+##         and unscoped dead healing ([code]healing_pct >= 10%[/code] w/ 0 heals).
 ##   - E10: Dual-stance legal coexistence ([code]stance_group[/code] / [code]coexists_with[/code]) vs
 ##          same-group / cap collisions, plus sequence-breaker & impossible CD > decay clock conflicts.
 
@@ -94,7 +95,8 @@ const _COEXISTING_STANCE_IDS := {
 	"eighth-month-snow": true,
 }
 
-const _VARIANT_ROOT_MIN_PURITY: float = 40.0
+const _VARIANT_ROOT_MIN_PURITY: float = 0.0
+const _Colonies = preload("res://src/gameplay/character/insect_colony_keeper.gd")
 
 
 ## Canonicalizes a single art/scope tag (Vietnamese element ids, aliases, lowercase).
@@ -243,7 +245,7 @@ static func analyze(
 						continue
 					var vk: String = str(_VARIANT_KEY_BY_CANON.get(req_el, req_el))
 					var cur_p: float = float(root_purity.get(vk, root_purity.get(req_el, 0.0)))
-					if cur_p < _VARIANT_ROOT_MIN_PURITY - 1e-6:
+					if cur_p <= _VARIANT_ROOT_MIN_PURITY:
 						if is_adapted:
 							if not adapted_art_ids.has(aid):
 								adapted_art_ids.append(aid)
@@ -253,7 +255,7 @@ static func analyze(
 								"art_name": str(a.get("name", aid)),
 								"elem": req_el,
 								"elem_key": vk,
-								"required": int(_VARIANT_ROOT_MIN_PURITY),
+								"required": 1,
 								"current": cur_p,
 								"adapted_copy": false,
 							}
@@ -370,11 +372,14 @@ static func analyze(
 			_append_unique_source(companion_mod_sources, "stat:" + sks, sks, "stat")
 
 	var owned_beasts_count: int = int(ctx.get("owned_beasts_count", 0))
+	var effective_beasts_count: int = int(ctx.get("effective_beasts_count", owned_beasts_count))
+	var deployed_swarms_count: int = int(ctx.get("deployed_swarms_count", 0))
+	var effective_companions_count: int = effective_beasts_count + deployed_swarms_count
 	var beast_bonded: bool = bool(ctx.get("beast_bonded", false))
 	var has_summon_art: bool = _has_summon_art(active_arts)
 	var phantom_comp_detected: bool = (
 		(beast_bonded or not companion_mod_sources.is_empty())
-		and owned_beasts_count == 0
+		and effective_companions_count == 0
 		and not has_summon_art
 	)
 	var phantom_companions := {
@@ -382,6 +387,9 @@ static func analyze(
 		"companion_mod_count": companion_mod_sources.size(),
 		"beast_bonded": beast_bonded,
 		"owned_beasts": owned_beasts_count,
+		"effective_beasts": effective_beasts_count,
+		"deployed_swarms": deployed_swarms_count,
+		"effective_companions": effective_companions_count,
 		"has_summon_art": has_summon_art,
 		"sources": companion_mod_sources,
 	}
@@ -545,6 +553,8 @@ static func _extract_context(
 		"unscoped_stats": {},
 		"companion_sources": [],
 		"owned_beasts_count": 0,
+		"effective_beasts_count": 0,
+		"deployed_swarms_count": 0,
 		"beast_bonded": false,
 		"base_stats": {},
 	}
@@ -762,13 +772,52 @@ static func _extract_from_character(
 		base_stats["evade"] = roundf(float(unscoped_stats.get("evade_pct", 0.0)))
 		base_stats["art_speed_pct"] = roundf(float(unscoped_stats.get("art_speed_pct", 0.0)))
 
-	# 7. Traits (beast_bonded)
+	# 7. Traits (beast_bonded) & effective combat companions (Codex GP09: active+loyal beasts & deployed swarms)
 	var beast_bonded: bool = false
 	if c.npc_traits is Dictionary:
 		for raw_pt in Array(c.npc_traits.get("path", [])):
 			if str(raw_pt).to_lower() == "beast_bonded":
 				beast_bonded = true
 				break
+
+	var effective_beasts: Array = []
+	var effective_beasts_count: int = 0
+	if db != null and not c.beasts.is_empty():
+		var seen_bids := {}
+		for raw_bid in c.beasts:
+			var bid: String = str(raw_bid)
+			if bid == "" or seen_bids.has(bid):
+				continue
+			seen_bids[bid] = true
+			var brec: Dictionary = db.get_record("people", bid)
+			if brec.is_empty() or not bool(brec.get("alive", false)) or str(brec.get("owner_id", "")) != c.id:
+				continue
+			if not bool(brec.get("active_in_combat", true)):
+				continue
+			var min_loy: int = BeastKeeper.loyalty_min_for(gd, c.realm_index, brec) if gd != null else 30
+			if int(brec.get("loyalty", 0)) < min_loy:
+				continue
+			effective_beasts.append(brec)
+		effective_beasts_count = effective_beasts.size()
+	else:
+		effective_beasts_count = c.beasts.size()
+
+	var deployed_swarms_count: int = 0
+	if not c.insect_colonies.is_empty():
+		if gd != null and gd.registry != null and gd.registry.has_file("creatures_linh_trung"):
+			var col_keeper = _Colonies.new(gd, db)
+			var swarm_opts: Dictionary = {"active_beasts_override": effective_beasts}
+			var metrics: Dictionary = col_keeper.evaluate_swarm_combat_metrics(c, sheet, swarm_opts)
+			var n_eff_map: Dictionary = Dictionary(Dictionary(metrics.get("trim", {})).get("n_eff_by_id", {}))
+			for raw_cid in n_eff_map:
+				if int(n_eff_map[raw_cid]) > 0:
+					deployed_swarms_count += 1
+		else:
+			for raw_col in c.insect_colonies:
+				if raw_col is Dictionary:
+					var col: Dictionary = raw_col as Dictionary
+					if str(col.get("mode", "maintain")) != "dormant" and int(col.get("deploy_count", 0)) > 0 and int(col.get("count", 0)) > 0:
+						deployed_swarms_count += 1
 
 	return {
 		"held_effects": held_effects,
@@ -778,6 +827,8 @@ static func _extract_from_character(
 		"unscoped_stats": unscoped_stats,
 		"companion_sources": companion_sources,
 		"owned_beasts_count": c.beasts.size(),
+		"effective_beasts_count": effective_beasts_count,
+		"deployed_swarms_count": deployed_swarms_count,
 		"beast_bonded": beast_bonded,
 		"base_stats": base_stats,
 	}
@@ -919,6 +970,41 @@ static func _extract_from_dict(d: Dictionary, gd: GameData) -> Dictionary:
 
 	var beasts_v: Variant = d.get("beasts", d.get("owned_beasts", []))
 	var owned_beasts_count: int = (beasts_v as Array).size() if beasts_v is Array else int(beasts_v)
+	var effective_beasts_count: int = 0
+	var owner_realm_d: int = int(d.get("realm_index", d.get("realm", 0)))
+	if beasts_v is Array:
+		for raw_b in beasts_v as Array:
+			if raw_b is Dictionary:
+				var bd: Dictionary = raw_b as Dictionary
+				if not bool(bd.get("alive", true)) or not bool(bd.get("active_in_combat", true)):
+					continue
+				if bd.has("loyalty"):
+					var min_loy_d: int = BeastKeeper.loyalty_min_for(gd, owner_realm_d, bd) if gd != null else 30
+					if int(bd.get("loyalty", 0)) < min_loy_d:
+						continue
+				effective_beasts_count += 1
+			elif str(raw_b) != "":
+				effective_beasts_count += 1
+	else:
+		effective_beasts_count = int(beasts_v)
+
+	var deployed_swarms_count: int = 0
+	var swarms_v: Variant = d.get("insect_colonies", d.get("swarms", d.get("deployed_swarms", [])))
+	if swarms_v is Array:
+		for raw_sw in swarms_v as Array:
+			if raw_sw is Dictionary:
+				var sw: Dictionary = raw_sw as Dictionary
+				if str(sw.get("mode", "maintain")) == "dormant":
+					continue
+				var dep_n: int = int(sw.get("deploy_count", sw.get("n_eff", 0)))
+				var cnt_n: int = int(sw.get("count", dep_n))
+				if dep_n > 0 and cnt_n > 0:
+					deployed_swarms_count += 1
+			elif str(raw_sw) != "":
+				deployed_swarms_count += 1
+	else:
+		deployed_swarms_count = maxi(0, int(swarms_v))
+
 	var beast_bonded: bool = bool(d.get("beast_bonded", false))
 	var traits_v: Variant = d.get("traits", {})
 	if traits_v is Dictionary:
@@ -935,6 +1021,8 @@ static func _extract_from_dict(d: Dictionary, gd: GameData) -> Dictionary:
 		"unscoped_stats": unscoped_stats,
 		"companion_sources": companion_sources,
 		"owned_beasts_count": owned_beasts_count,
+		"effective_beasts_count": effective_beasts_count,
+		"deployed_swarms_count": deployed_swarms_count,
 		"beast_bonded": beast_bonded,
 		"base_stats": base_stats,
 	}

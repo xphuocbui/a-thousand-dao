@@ -20,6 +20,22 @@ extends RefCounted
 
 const RULES_FILE := "travel_rules"
 const TALISMAN_CONFIG_FILE := "crafting_talismans"
+## Fallback hazard weight applied to stretch/tile routing cost when `safe_roads == true`
+## (Council P2-5, Opus P3-4; overridden by `safe_roads_hazard_weight` in `travel_rules.json`).
+const SAFE_ROADS_HAZARD_WEIGHT := 6.0
+
+static var _fallback_gd: GameData = null
+
+
+## Returns the data-driven `safe_roads_hazard_weight` from `travel_rules.json` (fallback 6.0).
+static func safe_roads_hazard_weight(gd: GameData = null, rules_override: Dictionary = {}) -> float:
+	if not rules_override.is_empty() and rules_override.has("safe_roads_hazard_weight"):
+		return maxf(0.0, float(rules_override["safe_roads_hazard_weight"]))
+	if gd != null and gd.registry != null and gd.registry.has_file(RULES_FILE):
+		var rcfg: Dictionary = gd.file(RULES_FILE)
+		if rcfg.has("safe_roads_hazard_weight"):
+			return maxf(0.0, float(rcfg["safe_roads_hazard_weight"]))
+	return SAFE_ROADS_HAZARD_WEIGHT
 
 
 ## Formula D's speed factor max(f_min, 1 + tsp / 100).
@@ -27,8 +43,19 @@ static func speed_factor(gd: GameData, travel_speed_pct: float) -> float:
 	return maxf(float(gd.file(RULES_FILE).get("travel_speed_floor", 0.25)), 1.0 + travel_speed_pct / 100.0)
 
 
-static func _dijkstra_places(db: WorldDB, from_id: String, stop_id: String = "") -> Dictionary:
+static func _dijkstra_places(
+	db: WorldDB,
+	from_id: String,
+	stop_id: String = "",
+	safe_roads: bool = false,
+	gd: GameData = null
+) -> Dictionary:
+	var rcfg: Dictionary = gd.file(RULES_FILE) if gd != null else {}
+	var hz_arr: Array = Array(rcfg.get("hazard_per_season", [0.15, 0.35, 0.7, 1.2]))
+	var mf_map: Dictionary = Dictionary(rcfg.get("mode_factor", {}))
+	var safe_hz_w: float = safe_roads_hazard_weight(gd, rcfg)
 	var dist := {from_id: 0.0}
+	var time_dist := {from_id: 0.0}
 	var prev := {}
 	var done := {}
 	var hd := PackedFloat64Array([0.0])
@@ -69,11 +96,28 @@ static func _dijkstra_places(db: WorldDB, from_id: String, stop_id: String = "")
 		done[id] = true
 		if track_prev and id == stop_id:
 			break
-		for l in db.get_record("places", id).get("links", []):
+		var cur_time: float = float(time_dist.get(id, 0.0))
+		var from_pl: Dictionary = db.get_record("places", id)
+		var from_danger: int = maxi(1, int(from_pl.get("danger", 1)))
+		for l in from_pl.get("links", []):
 			var to: String = str(l.to)
-			var d: float = cur_d + float(l.seasons)
+			var l_seasons: float = float(l.seasons)
+			var edge_w: float = l_seasons
+			if safe_roads:
+				var l_mode: String = str(l.get("mode", "road"))
+				var to_danger: int = maxi(1, int(db.peek_record("places", to).get("danger", from_danger))) if db.has_record("places", to) else from_danger
+				var l_danger: int = int(l.get("danger", maxi(from_danger, to_danger)))
+				var l_hz: float = (
+					float(l["hazard"])
+					if l.has("hazard")
+					else float(hz_arr[clampi(l_danger - 1, 0, maxi(0, hz_arr.size() - 1))])
+				)
+				var l_mf: float = float(mf_map.get(l_mode, 0.4 if l_mode == "road" else 1.0))
+				edge_w = l_seasons * (1.0 + safe_hz_w * l_hz * l_mf)
+			var d: float = cur_d + edge_w
 			if not dist.has(to) or d < float(dist[to]) - 1e-9:
 				dist[to] = d
+				time_dist[to] = cur_time + l_seasons
 				if track_prev:
 					prev[to] = id
 				var s: int = seq_next
@@ -97,15 +141,17 @@ static func _dijkstra_places(db: WorldDB, from_id: String, stop_id: String = "")
 				hd[pos] = d
 				hseq[pos] = s
 				hid[pos] = to
-	return {"dist": dist, "prev": prev}
+	return {"dist": dist, "time_dist": time_dist, "prev": prev}
 
 
-## The quickest path from [param from_id] to [param to_id] over the places' links (Dijkstra on link seasons), at
-## speed factor [param f]: {path: [place ids, from first], seasons: T, hops}; {} when unreachable or the same place.
-static func quickest(db: WorldDB, from_id: String, to_id: String, f: float = 1.0) -> Dictionary:
+## The quickest (or safest when [param safe_roads] is `true`) path from [param from_id] to [param to_id]
+## over the places' links, at speed factor [param f]: `{path, seasons, hops, safe_roads}`; `{}` when unreachable or same place.
+static func quickest(
+	db: WorldDB, from_id: String, to_id: String, f: float = 1.0, safe_roads: bool = false, gd: GameData = null
+) -> Dictionary:
 	if from_id == to_id or not db.has_record("places", to_id) or not db.has_record("places", from_id):
 		return {}
-	var res: Dictionary = _dijkstra_places(db, from_id, to_id)
+	var res: Dictionary = _dijkstra_places(db, from_id, to_id, safe_roads, gd)
 	var dist: Dictionary = res.dist
 	if not dist.has(to_id):
 		return {}
@@ -113,7 +159,13 @@ static func quickest(db: WorldDB, from_id: String, to_id: String, f: float = 1.0
 	var path: Array = [to_id]
 	while path[0] != from_id:
 		path.push_front(prev[path[0]])
-	return {"path": path, "seasons": float(dist[to_id]) / maxf(f, 0.0001), "hops": path.size() - 1}
+	var raw_time: float = float((res.time_dist as Dictionary).get(to_id, dist[to_id]))
+	return {
+		"path": path,
+		"seasons": raw_time / maxf(f, 0.0001),
+		"hops": path.size() - 1,
+		"safe_roads": safe_roads,
+	}
 
 
 ## Single-source Dijkstra from [param from_id] over all places' links at speed factor [param f].
@@ -357,7 +409,7 @@ static func plan_tiles(
 			dt_base = (step_len * c_t) / (v_base_mode * f_base)
 			dt_boost = (step_len * c_t) / (v_base_mode * f_boost)
 		else:
-			var raw_dt: float = maxf(0.0, float(t.get("dt", 0.0)))
+			var raw_dt: float = maxf(0.0, float(t.get("dt", t.get("seasons", 0.0))))
 			dt_base = raw_dt * (src_f / f_base)
 			dt_boost = raw_dt * (src_f / f_boost)
 			v_base_mode = _mode_speed_default(gd, mode, fly_speed_opt)
@@ -534,21 +586,62 @@ static func _close_stretch(cur: Dictionary, use_at: bool, c_mult: float, c_max: 
 	}
 
 
-static func _quickest_legs(db: WorldDB, path: Array) -> Array:
+static func _quickest_legs(db: WorldDB, path: Array, safe_roads: bool = false, gd: GameData = null) -> Array:
+	var rcfg: Dictionary = gd.file(RULES_FILE) if gd != null else {}
+	var hz_arr: Array = Array(rcfg.get("hazard_per_season", [0.15, 0.35, 0.7, 1.2]))
+	var mf_map: Dictionary = Dictionary(rcfg.get("mode_factor", {}))
+	var safe_hz_w: float = safe_roads_hazard_weight(gd, rcfg)
 	var legs: Array = []
 	for i in range(path.size() - 1):
 		var a_id: String = str(path[i])
 		var b_id: String = str(path[i + 1])
+		var a_pl: Dictionary = db.get_record("places", a_id)
+		var b_pl: Dictionary = db.get_record("places", b_id)
+		var def_danger: int = maxi(1, maxi(int(a_pl.get("danger", 1)), int(b_pl.get("danger", 1))))
+		var best_score: float = INF
 		var best_t: float = 1.0
+		var best_mode: String = "road"
+		var best_danger: int = def_danger
+		var best_hz: float = -1.0
 		var found: bool = false
-		for l in db.get_record("places", a_id).get("links", []):
+		for l in a_pl.get("links", []):
 			if str(l.to) == b_id:
 				var lt: float = float(l.seasons)
-				if not found or lt < best_t:
+				var lm: String = str(l.get("mode", "road"))
+				var ld: int = int(l.get("danger", def_danger))
+				var lh: float = (
+					float(l["hazard"])
+					if l.has("hazard")
+					else float(hz_arr[clampi(ld - 1, 0, maxi(0, hz_arr.size() - 1))])
+				)
+				var score: float = (
+					lt * (1.0 + safe_hz_w * lh * float(mf_map.get(lm, 0.4 if lm == "road" else 1.0)))
+					if safe_roads
+					else lt
+				)
+				if not found or score < best_score:
+					best_score = score
 					best_t = lt
+					best_mode = lm
+					best_danger = ld
+					best_hz = float(l["hazard"]) if l.has("hazard") else -1.0
 					found = true
-		legs.append({"from": a_id, "to": b_id, "mode": "road", "dt": best_t, "danger": 1, "tile": Vector2i(i, 0)})
+		var leg_rec := {
+			"from": a_id,
+			"to": b_id,
+			"mode": best_mode,
+			"dt": best_t,
+			"danger": best_danger,
+			"tile": Vector2i(i, 0),
+		}
+		if best_hz >= 0.0:
+			leg_rec["hazard"] = best_hz
+		legs.append(leg_rec)
 	return legs
+
+
+static func _grid_trip_safe_roads(tg: TravelGrid, a: Vector2i, b: Vector2i, f: float) -> Dictionary:
+	return tg.trip_safe_roads(a, b, f)
 
 
 ## Arrival leftover-season cultivation efficiency at [param dest_id], applying `thien_the`
@@ -638,9 +731,93 @@ static func apply_great_project_steps(
 	return out
 
 
+static func _resolve_current_abs_season(gd: GameData, db: WorldDB, opts: Dictionary) -> int:
+	if opts.has("current_abs_season"):
+		return int(opts["current_abs_season"])
+	if opts.has("year"):
+		var y: int = int(opts["year"])
+		var s: int = int(opts.get("season", 0))
+		return MapChange.abs_season(y, s, gd) if gd != null else (y * 4 + s)
+	if db != null and db.has_record("world", "w_meta"):
+		var meta: Dictionary = db.peek_record("world", "w_meta")
+		if meta.has("abs_season"):
+			return int(meta["abs_season"])
+		if meta.has("year"):
+			var my: int = int(meta["year"])
+			var ms: int = int(meta.get("season", 0))
+			return MapChange.abs_season(my, ms, gd) if gd != null else (my * 4 + ms)
+	return -1
+
+
+## Applies active Beast Tide / Demonic Incursion regional hazard multipliers across ALL traversed
+## regions on a grid route's tile steps before Formula E stretches are computed. Requires explicit
+## [param cur_abs] `>= 0` so expired tides are strictly filtered out and never stay permanent.
+static func apply_beast_tide_steps(
+	gd: GameData,
+	db: WorldDB,
+	steps: Array,
+	from_place: Dictionary = {},
+	dest_place: Dictionary = {},
+	cur_abs: int = -1
+) -> Dictionary:
+	if gd == null or db == null or steps.is_empty() or cur_abs < 0:
+		return {"steps": steps, "max_mult": 1.0, "applied": false}
+	var tg: TravelGrid = TravelGrid.of(gd)
+	var has_grid: bool = tg != null and tg.errors.is_empty()
+	var cid_to_rid := {}
+	if has_grid:
+		for r_rec in db.all("regions"):
+			if not (r_rec is Dictionary):
+				continue
+			var rcid: int = int((r_rec as Dictionary).get("continent_id", -1))
+			if rcid >= 0:
+				cid_to_rid[rcid] = str((r_rec as Dictionary).get("id", ""))
+	var bm_by_reg := {}
+	var any_active: bool = false
+	var max_mult: float = 1.0
+	var check_reg := func(rid: String) -> void:
+		if rid == "" or bm_by_reg.has(rid):
+			return
+		var bm: Dictionary = EvergreenWorldCycles.beast_tide_modifiers_for_region(db, rid, cur_abs)
+		bm_by_reg[rid] = bm
+		if bool(bm.get("active", false)):
+			any_active = true
+			max_mult = maxf(max_mult, float(bm.get("hazard_mult", 1.0)))
+	check_reg.call(str(from_place.get("region_id", "")))
+	check_reg.call(str(dest_place.get("region_id", "")))
+	var step_rids: Array[String] = []
+	step_rids.resize(steps.size())
+	for idx in steps.size():
+		var st: Dictionary = steps[idx] as Dictionary
+		var rid_s: String = ""
+		var t_coord: Variant = st.get("tile", null)
+		if has_grid and t_coord is Vector2i:
+			rid_s = str(cid_to_rid.get(tg.region_at(t_coord as Vector2i), ""))
+		if rid_s == "":
+			rid_s = str(from_place.get("region_id", dest_place.get("region_id", "")))
+		step_rids[idx] = rid_s
+		check_reg.call(rid_s)
+	if not any_active:
+		return {"steps": steps, "max_mult": 1.0, "applied": true}
+	var hz_arr: Array = gd.file(RULES_FILE).get("hazard_per_season", [0.15, 0.35, 0.7, 1.2])
+	var out: Array = []
+	out.resize(steps.size())
+	for idx in steps.size():
+		var st: Dictionary = (steps[idx] as Dictionary).duplicate()
+		var bm: Dictionary = Dictionary(bm_by_reg.get(step_rids[idx], {}))
+		if bool(bm.get("active", false)):
+			var hm: float = float(bm.get("hazard_mult", 1.0))
+			var hz_v: float = float(st.get("hazard", -1.0))
+			if hz_v < 0.0:
+				hz_v = float(hz_arr[clampi(int(st.get("danger", 1)) - 1, 0, maxi(0, hz_arr.size() - 1))])
+			st["hazard"] = hz_v * hm
+		out[idx] = st
+	return {"steps": out, "max_mult": max_mult, "applied": true}
+
+
 ## Plans a journey from [param c]'s current place to [param dest_id] by [param how]
-## (`"ground"`, `"flight"`, or `"teleport"`) with optional departure talisman toggles
-## `{use_suc_dia: bool, use_an_than: bool}` (default both `false`).
+## (`"ground"`, `"flight"`, or `"teleport"`) with optional departure talisman & route posture toggles
+## `{use_suc_dia: bool, use_an_than: bool, safe_roads: bool}` (all default `false`).
 ## Pure (0 WorldDB writes, 0 RNG draws; `ADR-0002`, `ADR-0006`).
 static func plan(
 	gd: GameData,
@@ -653,14 +830,34 @@ static func plan(
 ) -> Dictionary:
 	if gd == null or db == null or c == null:
 		return {"ok": false, "code": "no_context", "reason": "missing travel context"}
-	var here: Dictionary = db.get_record("places", c.location_id)
+	return _plan_between(gd, db, c, sheet, c.location_id, dest_id, how, talisman_opts, false, false)
+
+
+static func _plan_between(
+	gd: GameData,
+	db: WorldDB,
+	c: Character,
+	sheet: StatSheet,
+	from_id: String,
+	dest_id: String,
+	how: String = "ground",
+	talisman_opts: Dictionary = {},
+	skip_ownership_check: bool = false,
+	include_link_stretches: bool = false
+) -> Dictionary:
+	if gd == null or db == null or c == null:
+		return {"ok": false, "code": "no_context", "reason": "missing travel context"}
+	var here: Dictionary = db.get_record("places", from_id)
 	var dest: Dictionary = db.get_record("places", dest_id)
 	if here.is_empty() or dest.is_empty():
 		return {"ok": false, "code": "unknown_place", "reason": "unknown origin or destination"}
-	if dest_id == c.location_id:
+	if dest_id == from_id:
 		return {"ok": false, "code": "same_place", "reason": "You are already at %s." % str(here.get("name", dest_id))}
 	var is_tp: bool = how == "teleport"
-	var val: Dictionary = validate_talisman_opts(gd, db, c, talisman_opts, is_tp)
+	var safe_roads: bool = bool(talisman_opts.get("safe_roads", false)) and how == "ground"
+	var val: Dictionary = validate_talisman_opts(
+		gd, null if skip_ownership_check else db, null if skip_ownership_check else c, talisman_opts, is_tp
+	)
 	if not bool(val.ok):
 		return val
 
@@ -683,8 +880,10 @@ static func plan(
 			"ok": true,
 			"code": "",
 			"reason": "",
+			"from_id": from_id,
 			"dest_id": dest_id,
 			"how": "teleport",
+			"safe_roads": false,
 			"is_teleport": true,
 			"fee": int(round(lt_max * frac * float(tp_cfg.get("owner_mult", 1.0)))),
 			"tiles": d_tiles,
@@ -696,7 +895,7 @@ static func plan(
 			"by_mode": {},
 			"stretches": [],
 			"path_tiles": [],
-			"route_path": [c.location_id, dest_id],
+			"route_path": [from_id, dest_id],
 			"hops": "teleport array (%d tiles)" % d_tiles,
 			"use_suc_dia": false,
 			"use_an_than": bool(val.use_an_than),
@@ -722,60 +921,290 @@ static func plan(
 					"code": "cannot_fly",
 					"reason": "You cannot fly yet: flight opens at %s." % str(gd.realm(1).name)
 				}
-		var trip: Dictionary = tg.trip(
-			Vector2i(int(here.tile[0]), int(here.tile[1])),
-			Vector2i(int(dest.tile[0]), int(dest.tile[1])),
-			how,
-			f_base,
-			fly_speed
+		var from_v := Vector2i(int(here.tile[0]), int(here.tile[1]))
+		var dest_v := Vector2i(int(dest.tile[0]), int(dest.tile[1]))
+		var trip: Dictionary = (
+			_grid_trip_safe_roads(tg, from_v, dest_v, f_base)
+			if safe_roads
+			else tg.trip(from_v, dest_v, how, f_base, fly_speed)
 		)
 		if not trip.is_empty():
 			var gp_steps: Array = apply_great_project_steps(gd, db, trip.steps, how, here, dest)
+			var cur_abs: int = _resolve_current_abs_season(gd, db, talisman_opts)
+			var bt_res: Dictionary = apply_beast_tide_steps(gd, db, gp_steps, here, dest, cur_abs)
+			var final_steps: Array = bt_res.steps as Array
 			var res: Dictionary = plan_tiles(
-				gd, gp_steps, tsp, talisman_opts, {"source_speed_factor": f_base, "fly_speed": fly_speed, "how": how}
+				gd, final_steps, tsp, talisman_opts, {"source_speed_factor": f_base, "fly_speed": fly_speed, "how": how}
 			)
 			if not bool(res.ok):
 				return res
 			var legs_str: PackedStringArray = []
 			for m in res.by_mode:
 				legs_str.append("%s %.2f" % [str(m), float(res.by_mode[m])])
+			res["from_id"] = from_id
 			res["dest_id"] = dest_id
 			res["how"] = how
+			res["safe_roads"] = safe_roads
 			res["route_kind"] = "grid"
 			res["path_tiles"] = Array(trip.tiles).duplicate()
-			res["route_path"] = [c.location_id, dest_id]
+			res["route_path"] = [from_id, dest_id]
 			res["hops"] = "%d tiles: %s" % [trip.steps.size(), ", ".join(legs_str)]
 			res["flown"] = float(trip.steps.size()) if how == "flight" else 0.0
+			res["beast_tide_hazard_mult"] = float(bt_res.max_mult)
+			res["beast_tide_applied"] = bool(bt_res.applied)
 			return res
 	if how == "flight":
 		return {
 			"ok": false, "code": "no_route", "reason": "There is no flight path to %s." % str(dest.get("name", dest_id))
 		}
-	var route: Dictionary = quickest(db, c.location_id, dest_id, 1.0)
+	var route: Dictionary = quickest(db, from_id, dest_id, 1.0, safe_roads, gd)
 	if route.is_empty():
 		return {
 			"ok": false,
 			"code": "no_route",
 			"reason":
-			"%s cannot be reached from %s." % [str(dest.get("name", dest_id)), str(here.get("name", c.location_id))]
+			"%s cannot be reached from %s." % [str(dest.get("name", dest_id)), str(here.get("name", from_id))]
 		}
 	var lres: Dictionary = plan_tiles(
-		gd, _quickest_legs(db, route.path), tsp, talisman_opts, {"source_speed_factor": 1.0, "how": how}
+		gd,
+		_quickest_legs(db, route.path, safe_roads, gd),
+		tsp,
+		talisman_opts,
+		{"source_speed_factor": 1.0, "how": how}
 	)
 	if not bool(lres.ok):
 		return lres
+	lres["from_id"] = from_id
 	lres["dest_id"] = dest_id
 	lres["how"] = how
+	lres["safe_roads"] = safe_roads
 	lres["route_kind"] = "links"
+	if not include_link_stretches:
+		lres["stretches"] = []
 	lres["path_tiles"] = []
 	lres["route_path"] = Array(route.path).duplicate()
 	lres["hops"] = "%d leg(s)" % int(route.hops)
 	lres["flown"] = 0.0
-	lres["stretches"] = []
 	lres["an_than_truncated"] = (
 		bool(lres.use_an_than) and int(lres.split.seasons) > int(_talisman_travel_knobs(gd).conceal_max_seasons)
 	)
 	return lres
+
+
+static func _resolve_gd(gd: GameData, opts: Dictionary) -> GameData:
+	if gd != null:
+		return gd
+	var opt_gd: Variant = opts.get("gd", null)
+	if opt_gd is GameData:
+		return opt_gd as GameData
+	if _fallback_gd == null:
+		_fallback_gd = GameData.load_from()
+	return _fallback_gd
+
+
+## Unified read-only route-based travel risk estimator (Codex GP02, Council P2-5).
+## Computes exact compound encounter risk `1.0 - Π(1.0 - p_i)` across the route's real Formula E
+## stretches using `travel_rules.json`'s real `hazard_per_season`, respects undiscovered tile
+## secrecy when [param knowledge] is supplied, supports `safe_roads: bool` posture, and includes
+## `season_time_used` in arrival-season rounding. Pure (0 WorldDB writes, 0 RNG draws).
+static func estimate_journey_risk(
+	db: WorldDB,
+	player: Character,
+	from_id: String,
+	to_id: String,
+	mode: String = "ground",
+	talisman_flags: Dictionary = {},
+	gd: GameData = null,
+	sheet: StatSheet = null,
+	knowledge: MapKnowledge = null,
+	season_time_used: float = 0.0
+) -> Dictionary:
+	var eff_gd: GameData = _resolve_gd(gd, talisman_flags)
+	if eff_gd == null or db == null or player == null:
+		return {"ok": false, "code": "no_context", "reason": "missing travel context"}
+	var eff_sheet: StatSheet = sheet
+	if eff_sheet == null and talisman_flags.get("sheet", null) is StatSheet:
+		eff_sheet = talisman_flags["sheet"] as StatSheet
+	var eff_k: MapKnowledge = knowledge
+	if eff_k == null and talisman_flags.get("knowledge", null) is MapKnowledge:
+		eff_k = talisman_flags["knowledge"] as MapKnowledge
+	var eff_used: float = clampf(float(talisman_flags.get("season_time_used", season_time_used)), 0.0, 0.999999)
+	var safe_roads: bool = bool(talisman_flags.get("safe_roads", false)) and mode == "ground"
+
+	# Respect hidden destination secrecy when MapKnowledge is provided.
+	if eff_k != null and to_id != "" and db.has_record("places", to_id):
+		var dest_rec: Dictionary = db.peek_record("places", to_id)
+		if bool(dest_rec.get("hidden", false)) and not eff_k.knows_place(to_id):
+			return {"ok": false, "code": "unknown_destination", "reason": "Destination has not been discovered."}
+
+	var plan_opts: Dictionary = talisman_flags.duplicate(true)
+	plan_opts["safe_roads"] = safe_roads
+	var cur_abs: int = _resolve_current_abs_season(eff_gd, db, talisman_flags)
+	if cur_abs >= 0:
+		plan_opts["current_abs_season"] = cur_abs
+	# Allow pure UI/what-if previews ONLY inside estimate_journey_risk(), never in live Travel.plan()/depart().
+	var skip_owner_est: bool = bool(
+		talisman_flags.get("_skip_talisman_ownership_check", talisman_flags.get("what_if", false))
+	)
+
+	var plan_res: Dictionary
+	if talisman_flags.get("steps", null) is Array and not (talisman_flags["steps"] as Array).is_empty():
+		var tsp_s: float = eff_sheet.total("travel_speed_pct") if eff_sheet != null else 0.0
+		plan_res = plan_tiles(
+			eff_gd,
+			Array(talisman_flags["steps"]),
+			tsp_s,
+			plan_opts,
+			{"source_speed_factor": speed_factor(eff_gd, tsp_s), "how": mode}
+		)
+		if not bool(plan_res.ok):
+			return plan_res
+		plan_res["from_id"] = from_id
+		plan_res["dest_id"] = to_id
+		plan_res["how"] = mode
+		plan_res["safe_roads"] = safe_roads
+		plan_res["route_kind"] = "steps"
+	else:
+		plan_res = _plan_between(
+			eff_gd, db, player, eff_sheet, from_id, to_id, mode, plan_opts, skip_owner_est, true
+		)
+		if not bool(plan_res.ok):
+			return plan_res
+
+	var rcfg: Dictionary = eff_gd.file(RULES_FILE)
+	var hz_arr: Array = Array(rcfg.get("hazard_per_season", [0.15, 0.35, 0.7, 1.2]))
+	var raw_steps: Array = Array(plan_res.get("steps", []))
+	var route_kind: String = str(plan_res.get("route_kind", ""))
+	var is_tp: bool = bool(plan_res.get("is_teleport", false))
+
+	# Check undiscovered tile secrecy for grid routes when MapKnowledge is provided.
+	var unknown_tiles: int = 0
+	var total_tiles: int = 0
+	var masked_steps: Array = []
+	var has_unknown: bool = false
+	if not is_tp and not raw_steps.is_empty():
+		var here_d: int = maxi(1, int(db.peek_record("places", from_id).get("danger", 1))) if db.has_record("places", from_id) else 1
+		var dest_d: int = maxi(1, int(db.peek_record("places", to_id).get("danger", 1))) if db.has_record("places", to_id) else 1
+		var fog_danger: int = clampi(mini(here_d, dest_d), 1, 2)
+		var fog_hazard: float = float(hz_arr[clampi(fog_danger - 1, 0, maxi(0, hz_arr.size() - 1))])
+		for raw_s in raw_steps:
+			var st: Dictionary = (raw_s as Dictionary).duplicate()
+			var t_v: Variant = st.get("tile", null)
+			var known_t: bool = true
+			if eff_k != null and route_kind == "grid" and t_v is Vector2i:
+				total_tiles += 1
+				var tv: Vector2i = t_v as Vector2i
+				if not eff_k.knows_tile(tv.x, tv.y):
+					known_t = false
+					unknown_tiles += 1
+					has_unknown = true
+					st["danger"] = fog_danger
+					st["hazard"] = fog_hazard
+					st["_unknown_tile"] = true
+			masked_steps.append(st)
+
+	var stretches: Array = Array(plan_res.get("stretches", []))
+	if has_unknown:
+		var tsp_m: float = eff_sheet.total("travel_speed_pct") if eff_sheet != null else 0.0
+		var masked_plan: Dictionary = plan_tiles(
+			eff_gd,
+			masked_steps,
+			tsp_m,
+			plan_opts,
+			{"source_speed_factor": speed_factor(eff_gd, tsp_m), "how": mode}
+		)
+		if bool(masked_plan.ok):
+			stretches = Array(masked_plan.get("stretches", []))
+
+	# Apply active Beast Tide / Demonic Incursion regional hazard multiplier (Council P0-7) when present
+	# and not already baked into grid steps by _plan_between() (requires explicit cur_abs >= 0).
+	var bt_already_applied: bool = bool(plan_res.get("beast_tide_applied", false))
+	var bt_mult: float = float(plan_res.get("beast_tide_hazard_mult", 1.0)) if bt_already_applied else 1.0
+	var stretch_bt_mult: float = 1.0
+	if not is_tp and not bt_already_applied and cur_abs >= 0:
+		var seen_regs := {}
+		var route_places: Array = Array(plan_res.get("route_path", [from_id, to_id]))
+		if route_places.is_empty():
+			route_places = [from_id, to_id]
+		for pid_v in route_places:
+			var rid_s: String = str(db.peek_record("places", str(pid_v)).get("region_id", ""))
+			if rid_s != "" and not seen_regs.has(rid_s):
+				seen_regs[rid_s] = true
+				var bm: Dictionary = EvergreenWorldCycles.beast_tide_modifiers_for_region(db, rid_s, cur_abs)
+				if bool(bm.get("active", false)):
+					stretch_bt_mult = maxf(stretch_bt_mult, float(bm.get("hazard_mult", 1.0)))
+		bt_mult = stretch_bt_mult
+
+	# Exact compound encounter risk: 1.0 - Π(1.0 - p_i).
+	var p_safe_all: float = 1.0
+	var max_danger: int = 0
+	var stretch_summaries: Array = []
+	for raw_st in stretches:
+		var st: Dictionary = raw_st as Dictionary
+		var h_eff: float = float(st.get("hazard", 0.0)) * stretch_bt_mult
+		var p_i: float = clampf(1.0 - exp(-h_eff), 0.0, 1.0) if h_eff > 0.0 else clampf(float(st.get("chance", 0.0)), 0.0, 1.0)
+		p_safe_all *= (1.0 - p_i)
+		var t_coord: Variant = st.get("tile", null)
+		var tile_known: bool = true
+		if eff_k != null and route_kind == "grid" and t_coord is Vector2i:
+			var tv2: Vector2i = t_coord as Vector2i
+			tile_known = eff_k.knows_tile(tv2.x, tv2.y)
+		var d_val: int = int(st.get("danger", 1))
+		if tile_known:
+			max_danger = maxi(max_danger, d_val)
+		stretch_summaries.append(
+			{
+				"stretch": int(st.get("stretch", int(st.get("season", 0)) + 1)),
+				"season": int(st.get("season", 0)),
+				"chance": p_i,
+				"baseline_chance": float(st.get("baseline_chance", p_i)),
+				"hazard": h_eff,
+				"mode": str(st.get("mode", mode)),
+				"danger": d_val if tile_known else -1,
+				"danger_known": tile_known,
+				"tile_known": tile_known,
+			}
+		)
+
+	var compound_risk: float = 0.0 if is_tp else clampf(1.0 - p_safe_all, 0.0, 1.0)
+	var route_seasons: float = float(plan_res.get("seasons", 0.0))
+	var total_from_start: float = eff_used + route_seasons
+	var arrival_seasons: int = 0 if route_seasons <= 1e-9 else maxi(1, int(ceil(total_from_start - 1e-9)))
+	var arrival_last_share: float = (
+		eff_used
+		if arrival_seasons == 0
+		else clampf(total_from_start - float(arrival_seasons - 1), 0.0, 1.0)
+	)
+	return {
+		"ok": true,
+		"code": "",
+		"reason": "",
+		"from_id": from_id,
+		"to_id": to_id,
+		"mode": mode,
+		"safe_roads": safe_roads,
+		"is_teleport": is_tp,
+		"route_kind": route_kind,
+		"seasons": route_seasons,
+		"baseline_seasons": float(plan_res.get("baseline_seasons", route_seasons)),
+		"seasons_saved": float(plan_res.get("seasons_saved", 0.0)),
+		"season_time_used": eff_used,
+		"arrival_seasons": arrival_seasons,
+		"arrival_last_share": arrival_last_share,
+		"encounter_chance": compound_risk,
+		"journey_risk": compound_risk,
+		"max_known_danger": max_danger,
+		"stretches": stretch_summaries,
+		"unknown_tile_count": unknown_tiles,
+		"total_tile_count": total_tiles,
+		"has_unknown_tiles": has_unknown,
+		"risk_is_estimate": has_unknown,
+		"beast_tide_hazard_mult": bt_mult,
+		"use_suc_dia": bool(plan_res.get("use_suc_dia", false)),
+		"use_an_than": bool(plan_res.get("use_an_than", false)),
+		"fee": int(plan_res.get("fee", 0)),
+		"hops": str(plan_res.get("hops", "")),
+	}
 
 
 ## Pure-peek preview of a travel plan with optional `{use_suc_dia: bool, use_an_than: bool}` toggles.

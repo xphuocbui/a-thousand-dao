@@ -1686,15 +1686,15 @@
 "",
 4,
 3.0
-]
 ],
-"pending": [
 [
 "talisman_power_pct",
 "",
-3
+3,
+4.3
 ]
 ],
+"pending": [],
 "cap": null,
 "effect": null,
 "twin_copy": false
@@ -4130,15 +4130,15 @@
 "",
 4,
 0.8
-]
 ],
-"pending": [
 [
 "cultivation_speed_pct",
-"travelling",
-3
+"",
+3,
+1.4
 ]
 ],
+"pending": [],
 "cap": null,
 "effect": null,
 "twin_copy": false,
@@ -7212,15 +7212,15 @@
 "companion",
 3,
 4.5
-]
 ],
-"pending": [
 [
 "talisman_power_pct",
 "",
-3
+3,
+4.3
 ]
 ],
+"pending": [],
 "cap": null,
 "effect": null,
 "twin_copy": false

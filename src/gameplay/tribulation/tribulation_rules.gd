@@ -4,8 +4,16 @@ extends RefCounted
 
 const RULES_FILE := "tribulation_rules"
 const BOSSES_FILE := "tribulation_bosses"
+const ASCENSION_STEP_ID := "hoa_than_to_ascension"
 const THREAT_KINDS := ["body", "qi", "soul"]
 const NON_STACKABLE_REWARD_KINDS := ["treasure", "herb", "artifact", "cong_phap"]
+const HEAL_SUPPRESSED_STATS := [
+	"health_regen_pct",
+	"health_regen_inc_pct",
+	"healing_pct",
+	"healing_taken_pct",
+	"leech_health_pct",
+]
 const EPS := 1e-9
 
 
@@ -19,11 +27,15 @@ static func is_enabled(gd: GameData) -> bool:
 	return bool(config(gd).get("tribulation_enabled", true))
 
 
-## Returns the tribulation step row whose from_realm matches [param from_realm_idx], or {} if unlisted.
+## Returns the breakthrough tribulation step row whose from_realm matches [param from_realm_idx],
+## or {} if unlisted. Skips Ascension-only steps ([code]is_ascension: true[/code]); use
+## [method ascension_step] or [method step_by_id] for [constant ASCENSION_STEP_ID].
 static func step_for(gd: GameData, from_realm_idx: int) -> Dictionary:
 	var cfg: Dictionary = config(gd)
 	for step in cfg.get("tribulation_steps", []):
 		if not (step is Dictionary):
+			continue
+		if bool((step as Dictionary).get("is_ascension", false)):
 			continue
 		var from_idx: int = gd.realm_index(str(step.get("from_realm", "")))
 		if from_idx == from_realm_idx and from_idx >= 0:
@@ -38,6 +50,79 @@ static func step_by_id(gd: GameData, step_id: String) -> Dictionary:
 		if step is Dictionary and str(step.get("id", "")) == step_id:
 			return step
 	return {}
+
+
+## Returns the Lv 110 Ascension tribulation step ([constant ASCENSION_STEP_ID]), or {} if absent.
+static func ascension_step(gd: GameData) -> Dictionary:
+	return step_by_id(gd, ASCENSION_STEP_ID)
+
+
+## True when [param c] meets the Lv 110 Hóa Thần pinnacle requirement to attempt Ascension.
+static func can_attempt_ascension(c: Character, gd: GameData) -> bool:
+	if c == null or gd == null:
+		return false
+	var step: Dictionary = ascension_step(gd)
+	var req_lvl: int = int(step.get("required_level", gd.ladder().level_cap))
+	return c.level >= req_lvl and CultivationRules.is_capped(c, gd)
+
+
+## True when attempting Ascension requires running the 4-wave [constant ASCENSION_STEP_ID] tribulation.
+## Returns false when Heavenly Tribulation is disabled (Ascension Ritual completes without a fight).
+static func should_trigger_ascension(gd: GameData, c: Character, session_enabled: Variant = null) -> bool:
+	var on: bool = bool(session_enabled) if session_enabled != null else is_enabled(gd)
+	return on and can_attempt_ascension(c, gd) and not ascension_step(gd).is_empty()
+
+
+## Resolves the Dao Heart / Heart Demon readiness thresholds for [param step].
+static func step_dao_tam_thresholds(step: Dictionary) -> Dictionary:
+	var raw: Variant = step.get("dao_tam_thresholds", null)
+	if raw is Dictionary and not (raw as Dictionary).is_empty():
+		var d: Dictionary = raw as Dictionary
+		return {
+			"safe": float(d.get("safe", 70.0)),
+			"danger": float(d.get("danger", 45.0)),
+			"tam_ma_warn": float(d.get("tam_ma_warn", 25.0)),
+		}
+	return {"safe": 70.0, "danger": 45.0, "tam_ma_warn": 25.0}
+
+
+## Returns ordered wave-domain descriptors for [param step] without ever disclosing hidden boss IDs.
+static func step_wave_domains(gd: GameData, step: Dictionary) -> Array:
+	if step.is_empty():
+		return []
+	var explicit: Variant = step.get("wave_domains", null)
+	if explicit is Array and not (explicit as Array).is_empty():
+		var out: Array = []
+		for row in explicit as Array:
+			if row is Dictionary:
+				out.append((row as Dictionary).duplicate(true))
+		return out
+	var step_id: String = str(step.get("id", ""))
+	var kinds_present: Dictionary = {}
+	var has_heart_demon: bool = false
+	for b in bosses_for_step(gd, step_id):
+		if not (b is Dictionary):
+			continue
+		var mk: String = str((b as Dictionary).get("main_kind", ""))
+		if mk != "":
+			kinds_present[mk] = true
+		var tags: Array = Array((b as Dictionary).get("build", {}).get("tags", []))
+		if mk == "soul" or ("demonic" in tags) or ("ghost" in tags):
+			has_heart_demon = true
+	var fallback: Array = []
+	if kinds_present.has("body"):
+		fallback.append({"wave": 0, "domain": "body", "label": "Body / Physical"})
+	if kinds_present.has("qi"):
+		fallback.append({"wave": 0, "domain": "qi", "label": "Qi / Elemental"})
+	if kinds_present.has("soul"):
+		fallback.append(
+			{
+				"wave": 0,
+				"domain": "soul",
+				"label": "Soul / Heart Demon" if has_heart_demon else "Soul",
+			}
+		)
+	return fallback
 
 
 ## Resolves the effective [code]pool_ramp[/code] for [param step] with precedence:
@@ -105,6 +190,86 @@ static func step_rest_pulses(
 	if step.has("rest_pulses"):
 		return int(step["rest_pulses"])
 	return int(rules.get("rest_pulses", 8))
+
+
+## Resolves the effective Sanctuary / Array rest-pulse scale from [param rules_override] > [param rules] > 10.0.
+static func sanctuary_rest_pulse_scale(rules: Dictionary, rules_override: Dictionary = {}) -> float:
+	if rules_override.has("sanctuary_rest_pulse_scale"):
+		return maxf(0.0, float(rules_override["sanctuary_rest_pulse_scale"]))
+	return maxf(0.0, float(rules.get("sanctuary_rest_pulse_scale", 10.0)))
+
+
+## Resolves the effective Sanctuary / Array m_eff floor from [param rules_override] > [param rules] > 0.5.
+static func sanctuary_m_eff_floor(rules: Dictionary, rules_override: Dictionary = {}) -> float:
+	if rules_override.has("sanctuary_m_eff_floor"):
+		return maxf(0.0, float(rules_override["sanctuary_m_eff_floor"]))
+	return maxf(0.0, float(rules.get("sanctuary_m_eff_floor", 0.5)))
+
+
+## Shared effective rules resolver for both [method ascension_preview] / [method inspect_loadout_warnings]
+## and [method TribulationRunner.run] / [method TribulationRunner.run_ascension] (Codex #16, Opus P2-14/P2-15).
+## Computes effective wave count, rest pulses (including data-driven Sanctuary bonus pulses with float-safe
+## [code]floori((s - 1.0) * scale + 1e-9)[/code]), Sanctuary m_eff floor, tempered buff parity, and
+## disabled-mode zero-wave text in one place.
+static func effective_step_rules(
+	gd: GameData,
+	step: Dictionary,
+	enabled: bool = true,
+	sanctuary_prep_mult: float = 1.0,
+	rules_override: Dictionary = {},
+	params: Dictionary = {}
+) -> Dictionary:
+	var rules: Dictionary = config(gd) if gd != null else {}
+	var eff_sanc: float = maxf(1.0, sanctuary_prep_mult)
+	var pulse_scale: float = sanctuary_rest_pulse_scale(rules, rules_override)
+	var m_floor: float = sanctuary_m_eff_floor(rules, rules_override)
+	var base_wave_count: int = 0
+	if params.has("wave_count"):
+		base_wave_count = int(params["wave_count"])
+	elif rules_override.has("wave_count"):
+		base_wave_count = int(rules_override["wave_count"])
+	elif not step.is_empty():
+		base_wave_count = int(step.get("wave_count", rules.get("wave_count", 3)))
+	elif not params.is_empty():
+		base_wave_count = int(rules.get("wave_count", 3))
+	var wave_count: int = base_wave_count if enabled else 0
+	var base_rest_pulses: int = step_rest_pulses(rules, step, rules_override, params)
+	var bonus_rest_pulses: int = (
+		floori((eff_sanc - 1.0) * pulse_scale + EPS)
+		if (enabled and eff_sanc > 1.0 + EPS and pulse_scale > 0.0)
+		else 0
+	)
+	var rest_pulses: int = (base_rest_pulses + bonus_rest_pulses) if enabled else 0
+	var is_asc: bool = bool(step.get("is_ascension", false)) or str(step.get("id", "")) == ASCENSION_STEP_ID
+	var disabled_note: String = (
+		"Heavenly Tribulation disabled — Ascension Ritual completes without combat (0 waves)."
+		if is_asc
+		else "Heavenly Tribulation disabled — breakthrough completes without combat (0 waves)."
+	)
+	var requires_combat: bool = enabled and wave_count > 0 and not step.is_empty()
+	var tempered_buff_w: float = step_tempered_buff_w(rules, step, rules_override) if enabled else 0.0
+	var tempered_buff: Dictionary = (
+		(step.get("tempered_buff", {}) as Dictionary).duplicate(true)
+		if (enabled and step.get("tempered_buff") is Dictionary)
+		else {}
+	)
+	var wave_domains: Array = step_wave_domains(gd, step) if (enabled and gd != null and not step.is_empty()) else []
+	return {
+		"enabled": enabled,
+		"requires_combat": requires_combat,
+		"base_wave_count": base_wave_count,
+		"wave_count": wave_count,
+		"base_rest_pulses": base_rest_pulses,
+		"bonus_rest_pulses": bonus_rest_pulses,
+		"rest_pulses": rest_pulses,
+		"sanctuary_prep_mult": eff_sanc,
+		"sanctuary_rest_pulse_scale": pulse_scale,
+		"sanctuary_m_eff_floor": m_floor,
+		"tempered_buff_w": tempered_buff_w,
+		"tempered_buff": tempered_buff,
+		"wave_domains": wave_domains,
+		"disabled_note": disabled_note,
+	}
 
 
 ## Resolves the effective [code]targets[/code] dictionary for [param step_id], shallow-merging
@@ -311,6 +476,44 @@ static func draw_waves(pool: Array, wave_count: int, tk_id: int) -> Array:
 	return drawn
 
 
+## Draws [param wave_count] distinct bosses for [param step]. When [code]step.wave_slots[/code] is true
+## (such as the 4-wave Lv 110 Ascension tribulation), wave [code]k[/code] draws deterministically from
+## bosses assigned to [code]wave_slot == k[/code] while preserving boss secrecy across candidates;
+## otherwise delegates byte-identically to [method draw_waves].
+static func draw_waves_for_step(step: Dictionary, pool: Array, wave_count: int, tk_id: int) -> Array:
+	if not bool(step.get("wave_slots", false)):
+		return draw_waves(pool, wave_count, tk_id)
+	var drawn: Array = []
+	if pool.is_empty() or wave_count <= 0:
+		return drawn
+	var local_rng := RandomNumberGenerator.new()
+	local_rng.seed = tk_id
+	var remaining: Array = pool.duplicate()
+	var count: int = mini(wave_count, remaining.size())
+	for wave_idx in count:
+		var slot_k: int = wave_idx + 1
+		var candidates: Array = []
+		var cand_rem_indices: Array[int] = []
+		for ri in remaining.size():
+			var rec: Variant = remaining[ri]
+			if rec is Dictionary and int((rec as Dictionary).get("wave_slot", 0)) == slot_k:
+				candidates.append(rec)
+				cand_rem_indices.append(ri)
+		if candidates.is_empty():
+			for ri in remaining.size():
+				candidates.append(remaining[ri])
+				cand_rem_indices.append(ri)
+		var weights: Array = []
+		for rec in candidates:
+			weights.append(float(rec.get("weight", 0.0)))
+		var pick: int = RngUtils.weighted_index(local_rng, weights)
+		if pick < 0:
+			break
+		drawn.append(candidates[pick])
+		remaining.remove_at(cand_rem_indices[pick])
+	return drawn
+
+
 ## Rule 8 (AC-TK-81): true if [param profile] has any slotted escape art.
 static func has_escape_art(profile: FighterProfile) -> bool:
 	if profile == null:
@@ -319,6 +522,606 @@ static func has_escape_art(profile: FighterProfile) -> bool:
 		if a.escape > 0.0:
 			return true
 	return false
+
+
+## Pre-flight read-only loadout inspector & omen checklist for Heavenly Tribulation (Codex GP01, Council P2-8).
+## Keeps [code]no_heal: true[/code] intact inside every wave and surfaces every equipped art, effect,
+## passive, or Combat Belt pill whose healing, health regeneration, or life leech will be suppressed,
+## alongside clear HP carry vs. Qi recovery notes and a boss-secret omen checklist.
+static func inspect_loadout_warnings(
+	c: Character,
+	world_db: WorldDB,
+	gd: GameData,
+	step_key: String = "",
+	sheet: StatSheet = null,
+	fight_prep: Dictionary = {},
+	profile: FighterProfile = null,
+	session_enabled: Variant = null,
+	sanctuary_prep_mult: float = 1.0
+) -> Dictionary:
+	var step: Dictionary = {}
+	if gd != null:
+		if step_key != "":
+			step = step_by_id(gd, step_key)
+		elif c != null:
+			if CultivationRules.is_capped(c, gd):
+				step = ascension_step(gd)
+			else:
+				step = step_for(gd, c.realm_index)
+	var step_id: String = str(step.get("id", step_key))
+	var enabled: bool = bool(session_enabled) if session_enabled != null else (is_enabled(gd) if gd != null else true)
+	var eff_rules: Dictionary = effective_step_rules(gd, step, enabled, sanctuary_prep_mult)
+	var wave_count: int = int(eff_rules.wave_count)
+	var rest_pulses: int = int(eff_rules.rest_pulses)
+	var base_rest_pulses: int = int(eff_rules.base_rest_pulses)
+	var bonus_rest_pulses: int = int(eff_rules.bonus_rest_pulses)
+	var eff_sheet: StatSheet = sheet
+	if eff_sheet == null and c != null and gd != null:
+		eff_sheet = StatSheet.build(c, gd, world_db, null)
+	var eff_prof: FighterProfile = profile
+	if eff_prof == null and c != null and gd != null:
+		eff_prof = FighterCompiler.compile(c, gd, world_db, eff_sheet, [], [], fight_prep)
+		if eff_prof != null and world_db != null:
+			Diagrams.compile_read(gd, world_db, c, eff_prof, eff_sheet)
+	var suppressed: Array = []
+	var seen_keys: Dictionary = {}
+	_collect_suppressed_arts(eff_prof, gd, suppressed, seen_keys)
+	_collect_suppressed_effects(eff_prof, gd, suppressed, seen_keys)
+	_collect_suppressed_passives(eff_prof, eff_sheet, suppressed, seen_keys)
+	_collect_suppressed_pills(c, world_db, gd, fight_prep, suppressed, seen_keys)
+	var escape_art_ids: Array[String] = []
+	if eff_prof != null:
+		for a in eff_prof.arts:
+			if a.escape > 0.0:
+				escape_art_ids.append(str(a.id))
+	var has_escape: bool = not escape_art_ids.is_empty()
+	var escape_warning: String = (
+		"Escape arts cannot flee a Heavenly Tribulation — fleeing fails the tribulation."
+		if has_escape
+		else ""
+	)
+	var hp_carry_note := {
+		"in_wave_heal_suppressed": enabled,
+		"between_wave_hp_carries": enabled,
+		"between_wave_hp_restored": false,
+		"text": (
+			"In-wave healing, health regeneration, and life leech are suppressed (no_heal); remaining HP carries directly into the next wave with no HP restored between waves."
+			if enabled
+			else str(eff_rules.disabled_note)
+		),
+	}
+	var qi_text: String = str(eff_rules.disabled_note)
+	if enabled:
+		if bonus_rest_pulses > 0:
+			qi_text = (
+				"Spiritual Power (Qi) recovery, Qi-restore arts/pills, shields, and wards work normally in-wave, and Qi recovers for %d rest pulses between waves (%d base +%d Sanctuary prep)."
+				% [rest_pulses, base_rest_pulses, bonus_rest_pulses]
+			)
+		else:
+			qi_text = (
+				"Spiritual Power (Qi) recovery, Qi-restore arts/pills, shields, and wards work normally in-wave, and Qi recovers for %d rest pulses between waves."
+				% rest_pulses
+			)
+	var qi_recovery_note := {
+		"in_wave_qi_recovery_works": true,
+		"between_wave_qi_restores": enabled,
+		"rest_pulses": rest_pulses,
+		"base_rest_pulses": base_rest_pulses,
+		"bonus_rest_pulses": bonus_rest_pulses,
+		"text": qi_text,
+	}
+	var dao_tam_val: float = 0.0
+	var tam_ma_val: float = 0.0
+	if c != null:
+		dao_tam_val = (
+			eff_sheet.effective("dao_tam", c)
+			if eff_sheet != null
+			else float(c.thien_phu.get("dao_tam", 0.0))
+		)
+		tam_ma_val = c.tam_ma
+	elif eff_prof != null:
+		dao_tam_val = float(eff_prof.life.get("dao_tam", 0.0))
+		tam_ma_val = eff_prof.tam_ma
+	var thresh: Dictionary = step_dao_tam_thresholds(step)
+	var dt_safe: float = float(thresh.safe)
+	var dt_danger: float = float(thresh.danger)
+	var tm_warn: float = float(thresh.tam_ma_warn)
+	var tm_danger: float = tm_warn * 1.6
+	var dt_is_fragile: bool = dao_tam_val < dt_danger
+	var tm_is_fragile: bool = tam_ma_val >= tm_danger
+	var dt_is_caution: bool = dao_tam_val < dt_safe
+	var tm_is_caution: bool = tam_ma_val >= tm_warn
+	var band: String = "steady"
+	var band_summary: String = ""
+	if dt_is_fragile or tm_is_fragile:
+		band = "fragile"
+		var heading_parts: PackedStringArray = []
+		var detail_parts: PackedStringArray = []
+		if dt_is_fragile:
+			heading_parts.append("Fragile Dao Heart")
+			detail_parts.append("Dao Heart %.0f < %.0f danger threshold (%.0f target)" % [dao_tam_val, dt_danger, dt_safe])
+		elif dt_is_caution:
+			heading_parts.append("Borderline Dao Heart")
+			detail_parts.append("Dao Heart %.0f < %.0f target" % [dao_tam_val, dt_safe])
+		if tm_is_fragile:
+			heading_parts.append("Severe Heart Demon")
+			detail_parts.append("Heart Demon %.0f >= %.0f severe threshold" % [tam_ma_val, tm_danger])
+		elif tm_is_caution:
+			heading_parts.append("Elevated Heart Demon")
+			detail_parts.append("Heart Demon %.0f >= %.0f warning threshold" % [tam_ma_val, tm_warn])
+		band_summary = (
+			"%s (%s) — Soul / Heart-Demon waves will hit sharply harder."
+			% [" / ".join(heading_parts), ", ".join(detail_parts)]
+		)
+	elif dt_is_caution or tm_is_caution:
+		band = "caution"
+		var c_heading: PackedStringArray = []
+		var c_detail: PackedStringArray = []
+		if dt_is_caution:
+			c_heading.append("Borderline Dao Heart")
+			c_detail.append("Dao Heart %.0f < %.0f target" % [dao_tam_val, dt_safe])
+		if tm_is_caution:
+			c_heading.append("Elevated Heart Demon")
+			c_detail.append("Heart Demon %.0f >= %.0f threshold" % [tam_ma_val, tm_warn])
+		band_summary = (
+			"%s (%s) — %s before attempting."
+			% [
+				" / ".join(c_heading),
+				", ".join(c_detail),
+				(
+					"steady Dao Heart and calm Heart Demon"
+					if (dt_is_caution and tm_is_caution)
+					else ("steady Dao Heart" if dt_is_caution else "calm Heart Demon")
+				),
+			]
+		)
+	else:
+		band = "steady"
+		band_summary = (
+			"Steady Dao Heart (%.0f >= %.0f) and calm Heart Demon (%.0f < %.0f) — Soul / Heart-Demon refraction active."
+			% [dao_tam_val, dt_safe, tam_ma_val, tm_warn]
+		)
+	var dao_tam_readiness := {
+		"dao_tam": dao_tam_val,
+		"tam_ma": tam_ma_val,
+		"dao_tam_target": dt_safe,
+		"dao_tam_danger": dt_danger,
+		"tam_ma_warn": tm_warn,
+		"band": band,
+		"heart_demon_risk": tm_is_caution,
+		"summary": band_summary,
+	}
+	var wave_domains: Array = Array(eff_rules.wave_domains)
+	var domain_labels: PackedStringArray = []
+	for wd in wave_domains:
+		if wd is Dictionary:
+			domain_labels.append(str((wd as Dictionary).get("label", (wd as Dictionary).get("domain", ""))))
+	var checks: Array = [
+		{
+			"id": "no_heal_loadout",
+			"status": "info" if not enabled else ("warn" if not suppressed.is_empty() else "ok"),
+			"label": "In-Wave Healing Suppressed (no_heal)",
+			"detail": (
+				str(eff_rules.disabled_note)
+				if not enabled
+				else (
+					"%d equipped heal/regen/leech source(s) will be suppressed inside every wave; swap to wards, shields, cleanse, or Qi recovery."
+					% suppressed.size()
+					if not suppressed.is_empty()
+					else "No healing, health-regen, or life-leech sources are wasted by no_heal."
+				)
+			),
+		},
+		{
+			"id": "hp_carry_and_qi_rest",
+			"status": "info",
+			"label": "HP Carry & Qi Rest Pulses",
+			"detail": (
+				"%s %s" % [hp_carry_note.text, qi_recovery_note.text]
+				if enabled
+				else str(eff_rules.disabled_note)
+			),
+		},
+		{
+			"id": "dao_tam_vs_tam_ma",
+			"status": "ok" if band == "steady" else ("warn" if band == "caution" else "danger"),
+			"label": "Dao Heart vs Heart Demon",
+			"detail": band_summary,
+		},
+		{
+			"id": "escape_art",
+			"status": "warn" if (enabled and has_escape) else "ok",
+			"label": "Escape Art Check",
+			"detail": (
+				str(eff_rules.disabled_note)
+				if not enabled
+				else (escape_warning if has_escape else "No escape arts slotted.")
+			),
+		},
+		{
+			"id": "wave_domains",
+			"status": "info",
+			"label": "Tribulation Omens (%d Waves)" % wave_count,
+			"detail": (
+				str(eff_rules.disabled_note)
+				if not enabled
+				else (
+					"Expected wave domains: %s (specific descending tribulation forms remain veiled until each wave begins)."
+					% (", ".join(domain_labels) if not domain_labels.is_empty() else "Body, Qi, Soul")
+				)
+			),
+		},
+	]
+	var omen_checklist := {
+		"step_id": step_id,
+		"step_name": str(step.get("name", "")),
+		"tribulation_enabled": enabled,
+		"wave_count": wave_count,
+		"rest_pulses": rest_pulses,
+		"wave_domains": wave_domains,
+		"domain_labels": Array(domain_labels),
+		"dao_tam_readiness": dao_tam_readiness,
+		"has_escape_art": has_escape,
+		"escape_art_ids": escape_art_ids,
+		"escape_warning": escape_warning,
+		"boss_secrecy_preserved": true,
+		"checks": checks,
+	}
+	return {
+		"step_id": step_id,
+		"tribulation_enabled": enabled,
+		"wave_count": wave_count,
+		"rest_pulses": rest_pulses,
+		"no_heal_active": enabled,
+		"has_suppressed_heals": not suppressed.is_empty(),
+		"suppressed_heal_count": suppressed.size(),
+		"suppressed_heal_sources": suppressed,
+		"hp_carry_note": hp_carry_note,
+		"qi_recovery_note": qi_recovery_note,
+		"has_escape_art": has_escape,
+		"escape_art_ids": escape_art_ids,
+		"escape_warning": escape_warning,
+		"omen_checklist": omen_checklist,
+		"boss_secrecy_preserved": true,
+	}
+
+
+## Public read-only Ascension preview entrypoint for Wave B [code]GameQuery.ascension_preview()[/code].
+## Preserves boss secrecy (never discloses drawn boss IDs) and includes full [method inspect_loadout_warnings]
+## and Great Project Sanctuary / Array prep multiplier telemetry via shared [method effective_step_rules].
+static func ascension_preview(
+	c: Character,
+	world_db: WorldDB,
+	gd: GameData,
+	session_enabled: Variant = null,
+	sheet: StatSheet = null,
+	fight_prep: Dictionary = {},
+	sanctuary_prep_mult: float = 1.0,
+	profile: FighterProfile = null
+) -> Dictionary:
+	var step: Dictionary = ascension_step(gd) if gd != null else {}
+	var enabled: bool = bool(session_enabled) if session_enabled != null else (is_enabled(gd) if gd != null else true)
+	var eligible: bool = can_attempt_ascension(c, gd)
+	var req_lvl: int = int(step.get("required_level", gd.ladder().level_cap if gd != null else 110))
+	var eff: Dictionary = effective_step_rules(gd, step, enabled, sanctuary_prep_mult)
+	var warnings: Dictionary = inspect_loadout_warnings(
+		c, world_db, gd, ASCENSION_STEP_ID, sheet, fight_prep, profile, enabled, float(eff.sanctuary_prep_mult)
+	)
+	return {
+		"eligible": eligible,
+		"required_level": req_lvl,
+		"current_level": c.level if c != null else 0,
+		"tribulation_enabled": enabled,
+		"requires_combat": bool(eff.requires_combat),
+		"step_id": ASCENSION_STEP_ID,
+		"step_name": str(step.get("name", "Cửu Thiên Phi Thăng Kiếp")),
+		"step_lore": str(step.get("lore", "")),
+		"from_realm": str(step.get("from_realm", "hoa_than")),
+		"to_realm": str(step.get("to_realm", "ascension")),
+		"wave_count": int(eff.wave_count),
+		"rest_pulses": int(eff.rest_pulses),
+		"base_rest_pulses": int(eff.base_rest_pulses),
+		"bonus_rest_pulses": int(eff.bonus_rest_pulses),
+		"wave_domains": Array(eff.wave_domains),
+		"sanctuary_prep_mult": float(eff.sanctuary_prep_mult),
+		"tempered_buff": Dictionary(eff.tempered_buff),
+		"disabled_note": "" if enabled else str(eff.disabled_note),
+		"loadout_warnings": warnings,
+		"omen_checklist": warnings.get("omen_checklist", {}),
+		"boss_secrecy_preserved": true,
+	}
+
+
+static func _add_suppressed_source(
+	out: Array, seen: Dictionary, kind: String, category: String, id: String, label: String, detail: String
+) -> void:
+	var key: String = "%s:%s:%s" % [kind, category, id]
+	if seen.has(key):
+		return
+	seen[key] = true
+	out.append(
+		{
+			"kind": kind,
+			"category": category,
+			"id": id,
+			"label": label,
+			"detail": detail,
+		}
+	)
+
+
+static func _collect_suppressed_arts(prof: FighterProfile, gd: GameData, out: Array, seen: Dictionary) -> void:
+	if prof == null:
+		return
+	var lib_arts: Dictionary = gd.file("combat_library").get("arts", {}) if gd != null else {}
+	for a in prof.arts:
+		var aid: String = str(a.id)
+		var is_heal_art: bool = a.heal > 0.0
+		if not is_heal_art:
+			for st in a.steps:
+				if st is Dictionary and (float((st as Dictionary).get("heal", 0.0)) > 0.0 or float((st as Dictionary).get("c_heal", 0.0)) > 0.0):
+					is_heal_art = true
+					break
+		if not is_heal_art:
+			for mv in a.movements:
+				if mv is Dictionary and _actions_contain_heal(Array((mv as Dictionary).get("do", []))):
+					is_heal_art = true
+					break
+		if not is_heal_art:
+			for t in a.tags_s:
+				if str(t).to_lower() == "heal":
+					is_heal_art = true
+					break
+		if is_heal_art:
+			var rec: Dictionary = Dictionary(lib_arts.get(aid, {}))
+			var lbl: String = str(rec.get("name", aid)) if not rec.is_empty() else aid
+			_add_suppressed_source(
+				out,
+				seen,
+				"art",
+				"art_heal",
+				aid,
+				lbl,
+				"Art healing is suppressed by no_heal inside every tribulation wave."
+			)
+
+
+static func _actions_contain_heal(actions: Array) -> bool:
+	for act in actions:
+		if act is EffectDef.ActionDef:
+			var ad: EffectDef.ActionDef = act
+			if ad.verb == "heal":
+				return true
+			if _actions_contain_heal(ad.then) or _actions_contain_heal(ad.otherwise):
+				return true
+		elif act is Dictionary:
+			var d: Dictionary = act as Dictionary
+			if d.has("heal"):
+				return true
+			if d.has("then") and _actions_contain_heal(Array(d.get("then", []))):
+				return true
+			if d.has("otherwise") and _actions_contain_heal(Array(d.get("otherwise", []))):
+				return true
+	return false
+
+
+static func _scan_effect_actions(
+	eff_id: String, actions: Array, gd: GameData, out: Array, seen: Dictionary
+) -> void:
+	for act in actions:
+		if not (act is EffectDef.ActionDef):
+			continue
+		var ad: EffectDef.ActionDef = act
+		if ad.verb == "heal":
+			if eff_id.begins_with("combat_belt:"):
+				var rid: String = eff_id.substr("combat_belt:".length()).split("#")[0]
+				var rname: String = str(gd.recipe(rid).get("name", rid)) if gd != null and not gd.recipe(rid).is_empty() else rid
+				_add_suppressed_source(
+					out,
+					seen,
+					"pill",
+					"pill_heal",
+					rid,
+					rname,
+					"Armed Combat Belt healing pill is suppressed by no_heal inside every tribulation wave."
+				)
+			else:
+				_add_suppressed_source(
+					out,
+					seen,
+					"effect",
+					"effect_heal",
+					eff_id,
+					eff_id,
+					"Effect healing trigger is suppressed by no_heal inside every tribulation wave."
+				)
+		elif ad.verb == "burn_pill" and ad.arg is Dictionary:
+			var belt_eff: String = str((ad.arg as Dictionary).get("belt_effect", "")).to_lower()
+			if belt_eff == "heal_hp_pct":
+				var rid2: String = (
+					eff_id.substr("combat_belt:".length()).split("#")[0]
+					if eff_id.begins_with("combat_belt:")
+					else eff_id
+				)
+				var rname2: String = str(gd.recipe(rid2).get("name", rid2)) if gd != null and not gd.recipe(rid2).is_empty() else rid2
+				_add_suppressed_source(
+					out,
+					seen,
+					"pill",
+					"pill_heal",
+					rid2,
+					rname2,
+					"Armed Combat Belt healing pill is suppressed by no_heal inside every tribulation wave."
+				)
+		elif ad.verb == "mod" and ad.arg is Dictionary:
+			var md: Dictionary = ad.arg as Dictionary
+			if float(md.get("hregen", 0.0)) > 0.0 or float(md.get("hregen_inc", 0.0)) > 0.0:
+				_add_suppressed_source(
+					out,
+					seen,
+					"effect",
+					"health_regen",
+					eff_id,
+					eff_id,
+					"Effect health regeneration is suppressed by no_heal inside every tribulation wave."
+				)
+			if float(md.get("leech_hp", 0.0)) > 0.0 or float(md.get("leech_on_ticks", 0.0)) > 0.0:
+				_add_suppressed_source(
+					out,
+					seen,
+					"effect",
+					"life_leech",
+					eff_id,
+					eff_id,
+					"Effect life leech is suppressed by no_heal inside every tribulation wave."
+				)
+			if float(md.get("tick_to_heal", 0.0)) > 0.0:
+				_add_suppressed_source(
+					out,
+					seen,
+					"effect",
+					"effect_heal",
+					eff_id,
+					eff_id,
+					"Tick-to-heal conversion is suppressed by no_heal inside every tribulation wave."
+				)
+			if float(md.get("healing", 0.0)) > 0.0 or float(md.get("heal_taken", 0.0)) > 0.0:
+				_add_suppressed_source(
+					out,
+					seen,
+					"effect",
+					"healing_bonus",
+					eff_id,
+					eff_id,
+					"Healing modifier has no effect while no_heal suppresses all healing in-wave."
+				)
+		if not ad.then.is_empty():
+			_scan_effect_actions(eff_id, ad.then, gd, out, seen)
+		if not ad.otherwise.is_empty():
+			_scan_effect_actions(eff_id, ad.otherwise, gd, out, seen)
+
+
+static func _collect_suppressed_effects(prof: FighterProfile, gd: GameData, out: Array, seen: Dictionary) -> void:
+	if prof == null:
+		return
+	for eff in prof.effects:
+		_scan_effect_actions(eff.id, eff.actions, gd, out, seen)
+	for st_id in prof.states:
+		var st_def: Variant = prof.states[st_id]
+		if not (st_def is Dictionary):
+			continue
+		var mods: Variant = (st_def as Dictionary).get("mods", null)
+		if not (mods is Dictionary):
+			continue
+		var md: Dictionary = mods as Dictionary
+		var sid: String = "stance:" + str(st_id)
+		if float(md.get("hregen", 0.0)) > 0.0 or float(md.get("hregen_inc", 0.0)) > 0.0:
+			_add_suppressed_source(
+				out, seen, "effect", "health_regen", sid, str(st_id),
+				"Stance health regeneration is suppressed by no_heal inside every tribulation wave."
+			)
+		if float(md.get("leech_hp", 0.0)) > 0.0:
+			_add_suppressed_source(
+				out, seen, "effect", "life_leech", sid, str(st_id),
+				"Stance life leech is suppressed by no_heal inside every tribulation wave."
+			)
+		if float(md.get("tick_to_heal", 0.0)) > 0.0:
+			_add_suppressed_source(
+				out, seen, "effect", "effect_heal", sid, str(st_id),
+				"Stance tick-to-heal is suppressed by no_heal inside every tribulation wave."
+			)
+
+
+static func _collect_suppressed_passives(
+	prof: FighterProfile, sheet: StatSheet, out: Array, seen: Dictionary
+) -> void:
+	var covered_hregen := false
+	var covered_leech := false
+	var covered_healing := false
+	if sheet != null:
+		for stat_key in HEAL_SUPPRESSED_STATS:
+			if sheet.total(stat_key) <= 0.0:
+				continue
+			var cat: String = "healing_bonus"
+			var detail: String = "Healing bonus passive provides no benefit under no_heal."
+			if stat_key == "health_regen_pct" or stat_key == "health_regen_inc_pct":
+				cat = "health_regen"
+				detail = "Health regeneration passive is suppressed by no_heal inside every tribulation wave."
+				covered_hregen = true
+			elif stat_key == "leech_health_pct":
+				cat = "life_leech"
+				detail = "Life leech passive is suppressed by no_heal inside every tribulation wave."
+				covered_leech = true
+			else:
+				covered_healing = true
+			var srcs: Array = sheet.sources(stat_key)
+			if srcs.is_empty():
+				_add_suppressed_source(out, seen, "passive", cat, stat_key, stat_key, detail)
+			else:
+				for m in srcs:
+					if m is Dictionary and float((m as Dictionary).get("value", 0.0)) > 0.0:
+						var src_lbl: String = str((m as Dictionary).get("source", stat_key))
+						_add_suppressed_source(
+							out, seen, "passive", cat, "%s:%s" % [stat_key, src_lbl], src_lbl, detail
+						)
+	if prof != null:
+		if prof.hregen > 0.0 and not covered_hregen:
+			_add_suppressed_source(
+				out, seen, "passive", "health_regen", "profile:hregen", "Health Regeneration",
+				"Passive health regeneration (%.2f%%/pulse) is suppressed by no_heal." % (prof.hregen * 100.0)
+			)
+		if prof.leech_hp > 0.0 and not covered_leech:
+			_add_suppressed_source(
+				out, seen, "passive", "life_leech", "profile:leech_hp", "Life Leech",
+				"Passive life leech (%.1f%%) is suppressed by no_heal." % (prof.leech_hp * 100.0)
+			)
+		if prof.healing > 0.0 and not covered_healing:
+			_add_suppressed_source(
+				out, seen, "passive", "healing_bonus", "profile:healing", "Healing Bonus",
+				"Passive healing bonus (+%.1f%%) provides no benefit under no_heal." % (prof.healing * 100.0)
+			)
+
+
+static func _collect_suppressed_pills(
+	c: Character, world_db: WorldDB, gd: GameData, fight_prep: Dictionary, out: Array, seen: Dictionary
+) -> void:
+	if gd == null or fight_prep.is_empty():
+		return
+	var entries: Array = []
+	var raw_multi: Variant = fight_prep.get("combat_belt_pills", null)
+	if raw_multi is Array:
+		for e in raw_multi as Array:
+			if e is Dictionary:
+				entries.append(e)
+	var raw_single: Variant = fight_prep.get("combat_belt_pill", null)
+	if raw_single is Dictionary and not (raw_single as Dictionary).is_empty():
+		entries.append(raw_single)
+	for raw_bp in entries:
+		var bp: Dictionary = raw_bp as Dictionary
+		var rid: String = str(bp.get("recipe_id", bp.get("template", ""))).strip_edges()
+		var item_id: String = str(bp.get("item_id", "")).strip_edges()
+		var pname: String = ""
+		if rid == "" and item_id != "" and world_db != null:
+			var it: Dictionary = world_db.peek_record("items", item_id)
+			if not it.is_empty() and (c == null or str(it.get("owner_id", "")) == c.id):
+				rid = str(it.get("template", ""))
+				pname = str(it.get("name", ""))
+		if rid == "":
+			continue
+		var cb: Dictionary = FighterCompiler.combat_belt_recipe_spec(gd, rid)
+		if str(cb.get("effect", "")).strip_edges().to_lower() == "heal_hp_pct":
+			if pname == "":
+				var rdef: Dictionary = gd.recipe(rid)
+				pname = str(rdef.get("name", rid))
+			_add_suppressed_source(
+				out,
+				seen,
+				"pill",
+				"pill_heal",
+				rid,
+				pname,
+				"Armed Combat Belt healing pill is suppressed by no_heal; swap to Qi-restore, Cleanse, or Soul-Shield pills."
+			)
 
 
 ## Formulas E (AC-TK-79): computes total W cost of [param mods] against [param weights].
@@ -447,6 +1250,15 @@ static func lint(gd: GameData, rules_override: Dictionary = {}, bosses_override:
 			errors.append(
 				"step %s coverage: pool size %d is below wave_count %d" % [step_id, step_pool.size(), step_waves]
 			)
+		if bool(step.get("wave_slots", false)):
+			for slot_k in range(1, maxi(0, step_waves) + 1):
+				var has_slot := false
+				for sb in step_pool:
+					if sb is Dictionary and int((sb as Dictionary).get("wave_slot", 0)) == slot_k:
+						has_slot = true
+						break
+				if not has_slot:
+					errors.append("step %s coverage: missing boss for wave_slot %d" % [step_id, slot_k])
 		var kind_counts := {"body": 0, "qi": 0, "soul": 0}
 		var kind_weights := {"body": 0.0, "qi": 0.0, "soul": 0.0}
 		var total_weight: float = 0.0

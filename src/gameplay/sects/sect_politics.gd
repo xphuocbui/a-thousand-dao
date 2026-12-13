@@ -34,15 +34,19 @@ const EMERGENT_SPLINTER_CRISIS_SEASONS := 1
 const EMERGENT_SPLINTER_PROLONGED_SEASONS := 6
 const EMERGENT_SPLINTER_SEASONS := 6
 
-## Player-initiated sect diplomacy action identifiers (FP-72b).
+## Player-initiated sect diplomacy action identifiers (FP-72b) and Elder/Head strategic levers.
 const DIPLOMACY_ACTION_TRUCE := "propose_truce"
 const DIPLOMACY_ACTION_RALLY := "rally_war_banner"
 const DIPLOMACY_ACTION_ENVOY := "send_pact_envoy"
+const LEVER_VASSAL_DECREE := "lever_vassal_decree"
+const LEVER_NUDGE_DIAL := "lever_nudge_dial"
+const LEVER_PETITION_THIEN_XU := "lever_petition_thien_xu"
 
 const _ELDER_RANKS := ["truong_lao", "tong_chu"]
 const _WAR_BANNER_RANKS := ["noi_mon", "truong_lao", "tong_chu"]
+## Fallback defaults only; canonical values live in `sects_members.json["politics"]["player_diplomacy"]`.
 const _DIPLO_COOLDOWN_TRUCE := 4
-const _DIPLO_COOLDOWN_RALLY := 2
+const _DIPLO_COOLDOWN_RALLY := 4
 const _DIPLO_COOLDOWN_ENVOY := 4
 const _TRUCE_CONTRIB_COST := 200
 const _TRUCE_STONE_COST := 300
@@ -1045,16 +1049,28 @@ static func _set_dials(
 		var needs_halved: bool = bool(pl.get("needs_halved", false))
 		var pl_dials: Dictionary = pl.get("dials", {})
 		var pl_thriving: Dictionary = pl.get("dial_when_thriving", {}) if st == "thriving" else {}
+		var dial_bias_v: Variant = s.get("dial_bias", null)
+		var dial_bias: Dictionary = dial_bias_v as Dictionary if dial_bias_v is Dictionary else {}
+		var expired_bias_keys: Array = []
 		var max_step: int = 1 + (bold_extra if bold else 0)
 		for di in 5:
 			var d: String = dial_keys[di]
 			var nd: int = clampi(int(needs[di]), -2, 2)
 			if needs_halved:
 				nd = int(nd / 2)
+			var bias_pull: float = 0.0
+			if dial_bias.has(d) and dial_bias[d] is Dictionary:
+				var b_entry: Dictionary = dial_bias[d] as Dictionary
+				var exp_s: int = int(b_entry.get("expires_season", -1))
+				if exp_s < 0 or _season_key < exp_s:
+					bias_pull = float(int(b_entry.get("dir", 0)))
+				else:
+					expired_bias_keys.append(d)
 			var pull: float = (
 				float(pl_dials.get(d, 0.0))
 				+ (float(pl_thriving.get(d, 0.0)) if not pl_thriving.is_empty() else 0.0)
 				+ (fickle_v if di == fickle_i else 0)
+				+ bias_pull
 			)
 			var cap_hi: int = ck_exp_max if (is_ck and di == 1) else 4
 			var tgt: int = clampi(2 + nd + int(round(pull)), 0, cap_hi)
@@ -1064,6 +1080,11 @@ static func _set_dials(
 				nv = mini(nv, ck_exp_max)
 			if nv != cur or not dials.has(d):
 				dials[d] = nv
+		if not expired_bias_keys.is_empty():
+			for ek in expired_bias_keys:
+				dial_bias.erase(ek)
+			if dial_bias.is_empty():
+				s.erase("dial_bias")
 		if dials_v == null:
 			s["dials"] = dials
 
@@ -2070,7 +2091,7 @@ static func _war_losses(
 		var loc: String = str(p.get("location_id", ""))
 		TieTick.enqueue(db, {"kind": "death", "dead": pid, "killer": "", "known": false, "cause": "war", "place": loc})
 		_fallen[pid] = loc
-		Inheritance.settle_sect_leader(gd, db, p)
+		Inheritance.settle_sect_leader(gd, db, p, null, null, MapChange.abs_season(year, season_i, gd))
 		last_war_deaths += 1
 		last_war_dead_recs.append(p)
 	return []
@@ -3212,15 +3233,117 @@ static func _find_active_war_record(db: WorldDB, sid_a: String, sid_b: String) -
 	return {}
 
 
+static func _pol_cfg_or_disk(gd: GameData) -> Dictionary:
+	if gd != null and gd.registry != null and gd.registry.has_file("sects_members"):
+		return Dictionary(gd.file("sects_members").get("politics", {}))
+	return Dictionary(SectMembers._cfg_or_disk(gd).get("politics", {}))
+
+
+static func _player_diplo_cfg(gd: GameData) -> Dictionary:
+	return Dictionary(_pol_cfg_or_disk(gd).get("player_diplomacy", {}))
+
+
+static func _resolve_sect(db: WorldDB, sect_key_or_id: String) -> Dictionary:
+	if db == null or sect_key_or_id == "":
+		return {}
+	var direct: Dictionary = db.get_record("sects", sect_key_or_id)
+	if not direct.is_empty():
+		return direct
+	for raw_s in db.all("sects"):
+		if raw_s is Dictionary and str((raw_s as Dictionary).get("key", "")) == sect_key_or_id:
+			return raw_s as Dictionary
+	return {}
+
+
+static func _now_abs_season(year: int, season_i: int, gd: GameData) -> int:
+	if gd != null:
+		return MapChange.abs_season(year, season_i, gd)
+	return year * 4 + season_i
+
+
+static func _realm_mult(arr: Array, realm_idx: int, fallback: float = 1.0) -> float:
+	if arr.is_empty():
+		return fallback
+	return float(arr[clampi(realm_idx, 0, arr.size() - 1)])
+
+
+## Resolves JSON-scaled Spirit Stone cost, Contribution cost, and seasonal cooldown for any player
+## sect diplomacy action or strategic Elder/Head lever from `sects_members.json["politics"]["player_diplomacy"]`.
+static func diplomacy_costs(gd: GameData, action_id: String, player: Character = null) -> Dictionary:
+	var pd: Dictionary = _player_diplo_cfg(gd)
+	var r_idx: int = player.realm_index if player != null else 0
+	var rank: String = SectMembers.canonical_ladder_rank(player.sect_rank) if player != null else "noi_mon"
+	var stone_mult: float = _realm_mult(
+		Array(pd.get("realm_stone_mult", [1.0, 1.5, 3.0, 6.0, 12.0])), r_idx, 1.0
+	)
+	var contrib_mult: float = _realm_mult(
+		Array(pd.get("realm_contrib_mult", [1.0, 1.0, 1.0, 1.5, 2.0])), r_idx, 1.0
+	)
+	var rank_stone_map: Dictionary = Dictionary(
+		pd.get("rank_stone_mult", {"ngoai_mon": 1.0, "noi_mon": 1.0, "truong_lao": 1.25, "tong_chu": 1.5})
+	)
+	var rank_mult: float = float(rank_stone_map.get(rank, 1.0))
+	var base_stones: float = 0.0
+	var base_contrib: float = 0.0
+	var cd: int = 4
+	var head_contrib_mult: float = 1.0
+	var levers: Dictionary = Dictionary(pd.get("levers", {}))
+	match action_id:
+		DIPLOMACY_ACTION_TRUCE:
+			var tc: Dictionary = Dictionary(pd.get("truce", {}))
+			base_stones = float(tc.get("stone_cost", _TRUCE_STONE_COST))
+			base_contrib = float(tc.get("contrib_cost", _TRUCE_CONTRIB_COST))
+			cd = maxi(1, int(tc.get("cooldown_seasons", _DIPLO_COOLDOWN_TRUCE)))
+		DIPLOMACY_ACTION_RALLY:
+			var rc: Dictionary = Dictionary(pd.get("rally", {}))
+			base_stones = float(rc.get("stone_cost", _RALLY_STONE_COST))
+			base_contrib = float(rc.get("contrib_cost", 0))
+			cd = maxi(1, int(rc.get("cooldown_seasons", _DIPLO_COOLDOWN_RALLY)))
+		DIPLOMACY_ACTION_ENVOY:
+			var ec: Dictionary = Dictionary(pd.get("envoy", {}))
+			base_stones = float(ec.get("stone_cost", _ENVOY_STONE_COST))
+			base_contrib = float(ec.get("contrib_cost", _ENVOY_CONTRIB_COST))
+			cd = maxi(1, int(ec.get("cooldown_seasons", _DIPLO_COOLDOWN_ENVOY)))
+		LEVER_VASSAL_DECREE:
+			var vc: Dictionary = Dictionary(levers.get("vassal_decree", {}))
+			base_stones = float(vc.get("soothe_stone_cost", 200))
+			base_contrib = float(vc.get("soothe_contrib_cost", 120))
+			cd = maxi(1, int(vc.get("cooldown_seasons", 4)))
+		LEVER_NUDGE_DIAL:
+			var nc: Dictionary = Dictionary(levers.get("nudge_dial", {}))
+			base_stones = float(nc.get("stone_cost", 150))
+			base_contrib = float(nc.get("contrib_cost", 150))
+			cd = maxi(1, int(nc.get("cooldown_seasons", 4)))
+			if rank == "tong_chu":
+				head_contrib_mult = float(nc.get("head_contrib_mult", 0.5))
+		LEVER_PETITION_THIEN_XU:
+			var pc: Dictionary = Dictionary(levers.get("petition_thien_xu", {}))
+			base_stones = float(pc.get("stone_cost", 300))
+			base_contrib = float(pc.get("contrib_cost", 200))
+			cd = maxi(1, int(pc.get("cooldown_seasons", 6)))
+	return {
+		"stone_cost": int(roundf(base_stones * stone_mult * rank_mult)) if base_stones > 0.0 else 0,
+		"contrib_cost": int(roundf(base_contrib * contrib_mult * head_contrib_mult)) if base_contrib > 0.0 else 0,
+		"cooldown_seasons": cd,
+		"realm_stone_mult": stone_mult,
+		"realm_contrib_mult": contrib_mult,
+		"rank_stone_mult": rank_mult,
+	}
+
+
 static func _truce_willingness(
-	sm: SectMembers, player: Character, srec: Dictionary, opp: Dictionary, war_info: Dictionary
+	sm: SectMembers, player: Character, srec: Dictionary, opp: Dictionary, war_info: Dictionary, gd: GameData = null
 ) -> Dictionary:
 	var rel_ws: int = int(war_info.get("warscore", 0))
 	var thr: int = maxi(1, int(war_info.get("threshold", 30)))
 	var opp_w: float = float(war_info.get("opp_weariness", 0.0))
 	var sid: String = str(srec.get("id", ""))
 	var opp_att: float = float(Dictionary(opp.get("attitude", {})).get(sid, 0.0))
-	var rank_bonus: float = 15.0 if player.sect_rank == "tong_chu" else 8.0
+	var tc: Dictionary = Dictionary(_player_diplo_cfg(gd).get("truce", {}))
+	var head_bonus: float = float(tc.get("rank_bonus_head", 15.0))
+	var elder_bonus: float = float(tc.get("rank_bonus_elder", 8.0))
+	var canon_rank: String = SectMembers.canonical_ladder_rank(player.sect_rank)
+	var rank_bonus: float = head_bonus if canon_rank == "tong_chu" else elder_bonus
 	var st_val: float = sm.standing(sid, player.id) if sm != null else 0.0
 	var st_bonus: float = clampf(st_val * 0.2, 0.0, 20.0)
 	var score: float = float(rel_ws) + opp_w * 0.6 + opp_att * 0.25 + rank_bonus + st_bonus
@@ -3229,16 +3352,24 @@ static func _truce_willingness(
 	return {"willing": willing, "score": score, "min_ws": min_ws}
 
 
-static func _rally_warscore_shift(rank: String) -> int:
-	if rank == "tong_chu":
-		return _RALLY_WARSCORE_BASE + 4
-	if rank == "truong_lao":
-		return _RALLY_WARSCORE_BASE + 2
-	return _RALLY_WARSCORE_BASE
+static func _rally_warscore_shift(rank: String, gd: GameData = null) -> int:
+	var canon: String = SectMembers.canonical_ladder_rank(rank)
+	var rc: Dictionary = Dictionary(_player_diplo_cfg(gd).get("rally", {}))
+	var base_ws: int = int(rc.get("warscore_base", _RALLY_WARSCORE_BASE))
+	if canon == "tong_chu":
+		return base_ws + int(rc.get("warscore_head_bonus", 4))
+	if canon == "truong_lao":
+		return base_ws + int(rc.get("warscore_elder_bonus", 2))
+	return base_ws
 
 
-static func _envoy_attitude_gain(rank: String) -> float:
-	return _ENVOY_ATTITUDE_BASE + 4.0 if rank == "tong_chu" else _ENVOY_ATTITUDE_BASE
+static func _envoy_attitude_gain(rank: String, gd: GameData = null) -> float:
+	var canon: String = SectMembers.canonical_ladder_rank(rank)
+	var ec: Dictionary = Dictionary(_player_diplo_cfg(gd).get("envoy", {}))
+	var base_att: float = float(ec.get("attitude_base", _ENVOY_ATTITUDE_BASE))
+	if canon == "tong_chu":
+		return base_att + float(ec.get("attitude_head_bonus", 4.0))
+	return base_att
 
 
 static func _envoy_candidates(db: WorldDB, sid: String, srec: Dictionary, max_count: int = 3) -> Array:
@@ -3307,6 +3438,7 @@ static func player_diplomacy_actions(
 	var now_abs: int = MapChange.abs_season(year, season_i, gd)
 	var contrib: int = sm.contribution(sect_id, player.id)
 	var hostile_self: bool = sm.hostile(sect_id, player.id)
+	var canon_rank: String = SectMembers.canonical_ladder_rank(player.sect_rank)
 	var wars: Array = active_wars_for(db, sect_id)
 	var cfg: Dictionary = _cfg(gd)
 	var truce_len: int = maxi(1, int(cfg.get("truce_seasons", 15)))
@@ -3315,7 +3447,16 @@ static func player_diplomacy_actions(
 	if not wars.is_empty():
 		var cd_rally: int = _diplo_cooldown_left(srec, DIPLOMACY_ACTION_RALLY, now_abs)
 		var cd_truce: int = _diplo_cooldown_left(srec, DIPLOMACY_ACTION_TRUCE, now_abs)
-		var rally_shift: int = _rally_warscore_shift(player.sect_rank)
+		var rally_shift: int = _rally_warscore_shift(canon_rank, gd)
+		var rally_costs: Dictionary = diplomacy_costs(gd, DIPLOMACY_ACTION_RALLY, player)
+		var rally_stone_cost: int = int(rally_costs.stone_cost)
+		var rally_contrib_cost: int = int(rally_costs.contrib_cost)
+		var rc_cfg: Dictionary = Dictionary(_player_diplo_cfg(gd).get("rally", {}))
+		var rally_contrib_gain: int = int(rc_cfg.get("contrib_gain", _RALLY_CONTRIB_GAIN))
+		var rally_standing_gain: float = float(rc_cfg.get("standing_gain", _RALLY_STANDING_GAIN))
+		var truce_costs: Dictionary = diplomacy_costs(gd, DIPLOMACY_ACTION_TRUCE, player)
+		var truce_stone_cost: int = int(truce_costs.stone_cost)
+		var truce_contrib_cost: int = int(truce_costs.contrib_cost)
 		for raw_w in wars:
 			var w: Dictionary = raw_w as Dictionary
 			var opp_id: String = str(w.opponent_id)
@@ -3329,7 +3470,7 @@ static func player_diplomacy_actions(
 			if hostile_self:
 				rally_ok = false
 				rally_reason = "hostile_standing"
-			elif not (player.sect_rank in _WAR_BANNER_RANKS):
+			elif not (canon_rank in _WAR_BANNER_RANKS):
 				rally_ok = false
 				rally_reason = "rank_required"
 				rally_rparams = {"rank": sm.rank_name("noi_mon")}
@@ -3337,10 +3478,14 @@ static func player_diplomacy_actions(
 				rally_ok = false
 				rally_reason = "cooldown"
 				rally_rparams = {"seasons": cd_rally}
-			elif player.linh_thach < _RALLY_STONE_COST:
+			elif rally_contrib_cost > 0 and contrib < rally_contrib_cost:
+				rally_ok = false
+				rally_reason = "insufficient_contribution"
+				rally_rparams = {"need": rally_contrib_cost, "have": contrib}
+			elif player.linh_thach < rally_stone_cost:
 				rally_ok = false
 				rally_reason = "insufficient_stones"
-				rally_rparams = {"need": _RALLY_STONE_COST, "have": player.linh_thach}
+				rally_rparams = {"need": rally_stone_cost, "have": player.linh_thach}
 			actions.append(
 				{
 					"id": DIPLOMACY_ACTION_RALLY,
@@ -3350,14 +3495,14 @@ static func player_diplomacy_actions(
 					"reason": rally_reason,
 					"reason_params": rally_rparams,
 					"cooldown_left": cd_rally,
-					"contribution_cost": 0,
-					"stone_cost": _RALLY_STONE_COST,
+					"contribution_cost": rally_contrib_cost,
+					"stone_cost": rally_stone_cost,
 					"min_rank": "noi_mon",
 					"min_rank_name": sm.rank_name("noi_mon"),
 					"extra": {
 						"warscore_shift": rally_shift,
-						"contribution_gain": _RALLY_CONTRIB_GAIN,
-						"standing_gain": int(_RALLY_STANDING_GAIN),
+						"contribution_gain": rally_contrib_gain,
+						"standing_gain": int(rally_standing_gain),
 						"warscore": int(w.warscore),
 						"threshold": int(w.threshold),
 					},
@@ -3365,14 +3510,14 @@ static func player_diplomacy_actions(
 			)
 
 			# 2. Propose Truce (Elder / Master)
-			var will: Dictionary = _truce_willingness(sm, player, srec, opp, w)
+			var will: Dictionary = _truce_willingness(sm, player, srec, opp, w, gd)
 			var truce_ok: bool = true
 			var truce_reason: String = ""
 			var truce_rparams: Dictionary = {}
 			if hostile_self:
 				truce_ok = false
 				truce_reason = "hostile_standing"
-			elif not (player.sect_rank in _ELDER_RANKS):
+			elif not (canon_rank in _ELDER_RANKS):
 				truce_ok = false
 				truce_reason = "rank_required"
 				truce_rparams = {"rank": sm.rank_name("truong_lao")}
@@ -3380,14 +3525,14 @@ static func player_diplomacy_actions(
 				truce_ok = false
 				truce_reason = "cooldown"
 				truce_rparams = {"seasons": cd_truce}
-			elif contrib < _TRUCE_CONTRIB_COST:
+			elif contrib < truce_contrib_cost:
 				truce_ok = false
 				truce_reason = "insufficient_contribution"
-				truce_rparams = {"need": _TRUCE_CONTRIB_COST, "have": contrib}
-			elif player.linh_thach < _TRUCE_STONE_COST:
+				truce_rparams = {"need": truce_contrib_cost, "have": contrib}
+			elif player.linh_thach < truce_stone_cost:
 				truce_ok = false
 				truce_reason = "insufficient_stones"
-				truce_rparams = {"need": _TRUCE_STONE_COST, "have": player.linh_thach}
+				truce_rparams = {"need": truce_stone_cost, "have": player.linh_thach}
 			elif not bool(will.willing):
 				truce_ok = false
 				truce_reason = "truce_rejected_score"
@@ -3401,8 +3546,8 @@ static func player_diplomacy_actions(
 					"reason": truce_reason,
 					"reason_params": truce_rparams,
 					"cooldown_left": cd_truce,
-					"contribution_cost": _TRUCE_CONTRIB_COST,
-					"stone_cost": _TRUCE_STONE_COST,
+					"contribution_cost": truce_contrib_cost,
+					"stone_cost": truce_stone_cost,
 					"min_rank": "truong_lao",
 					"min_rank_name": sm.rank_name("truong_lao"),
 					"extra": {
@@ -3416,7 +3561,10 @@ static func player_diplomacy_actions(
 	else:
 		# 3. Send Pact Envoy while at peace (Elder / Master)
 		var cd_envoy: int = _diplo_cooldown_left(srec, DIPLOMACY_ACTION_ENVOY, now_abs)
-		var att_gain: int = int(roundf(_envoy_attitude_gain(player.sect_rank)))
+		var att_gain: int = int(roundf(_envoy_attitude_gain(canon_rank, gd)))
+		var envoy_costs: Dictionary = diplomacy_costs(gd, DIPLOMACY_ACTION_ENVOY, player)
+		var envoy_stone_cost: int = int(envoy_costs.stone_cost)
+		var envoy_contrib_cost: int = int(envoy_costs.contrib_cost)
 		for raw_cand in _envoy_candidates(db, sect_id, srec, 3):
 			var cand: Dictionary = raw_cand as Dictionary
 			var envoy_ok: bool = true
@@ -3425,7 +3573,7 @@ static func player_diplomacy_actions(
 			if hostile_self:
 				envoy_ok = false
 				envoy_reason = "hostile_standing"
-			elif not (player.sect_rank in _ELDER_RANKS):
+			elif not (canon_rank in _ELDER_RANKS):
 				envoy_ok = false
 				envoy_reason = "rank_required"
 				envoy_rparams = {"rank": sm.rank_name("truong_lao")}
@@ -3433,14 +3581,14 @@ static func player_diplomacy_actions(
 				envoy_ok = false
 				envoy_reason = "cooldown"
 				envoy_rparams = {"seasons": cd_envoy}
-			elif contrib < _ENVOY_CONTRIB_COST:
+			elif contrib < envoy_contrib_cost:
 				envoy_ok = false
 				envoy_reason = "insufficient_contribution"
-				envoy_rparams = {"need": _ENVOY_CONTRIB_COST, "have": contrib}
-			elif player.linh_thach < _ENVOY_STONE_COST:
+				envoy_rparams = {"need": envoy_contrib_cost, "have": contrib}
+			elif player.linh_thach < envoy_stone_cost:
 				envoy_ok = false
 				envoy_reason = "insufficient_stones"
-				envoy_rparams = {"need": _ENVOY_STONE_COST, "have": player.linh_thach}
+				envoy_rparams = {"need": envoy_stone_cost, "have": player.linh_thach}
 			actions.append(
 				{
 					"id": DIPLOMACY_ACTION_ENVOY,
@@ -3450,8 +3598,8 @@ static func player_diplomacy_actions(
 					"reason": envoy_reason,
 					"reason_params": envoy_rparams,
 					"cooldown_left": cd_envoy,
-					"contribution_cost": _ENVOY_CONTRIB_COST,
-					"stone_cost": _ENVOY_STONE_COST,
+					"contribution_cost": envoy_contrib_cost,
+					"stone_cost": envoy_stone_cost,
 					"min_rank": "truong_lao",
 					"min_rank_name": sm.rank_name("truong_lao"),
 					"extra": {
@@ -3484,7 +3632,7 @@ static func propose_truce(
 		return {"ok": false, "reason": "sect_unavailable", "lines": ["Your sect is not active."]}
 	if sm.hostile(sid, player.id):
 		return {"ok": false, "reason": "hostile_standing", "lines": ["Your sect treats you as hostile."]}
-	if not (player.sect_rank in _ELDER_RANKS):
+	if not (SectMembers.canonical_ladder_rank(player.sect_rank) in _ELDER_RANKS):
 		return {
 			"ok": false,
 			"reason": "rank_required",
@@ -3514,20 +3662,27 @@ static func propose_truce(
 	var opp: Dictionary = db.get_record("sects", opp_id)
 	if opp.is_empty() or str(opp.get("status", "active")) != "active":
 		return {"ok": false, "reason": "no_target", "lines": ["Target sect is no longer active."]}
+	var truce_costs: Dictionary = diplomacy_costs(gd, DIPLOMACY_ACTION_TRUCE, player)
+	var truce_contrib_cost: int = int(truce_costs.contrib_cost)
+	var truce_stone_cost: int = int(truce_costs.stone_cost)
+	var truce_cd: int = int(truce_costs.cooldown_seasons)
+	var tc_cfg: Dictionary = Dictionary(_player_diplo_cfg(gd).get("truce", {}))
+	var truce_att_gain: float = float(tc_cfg.get("attitude_gain", 8.0))
+	var truce_grudge_rel: float = float(tc_cfg.get("grudge_relief", 10.0))
 	var contrib: int = sm.contribution(sid, player.id)
-	if contrib < _TRUCE_CONTRIB_COST:
+	if contrib < truce_contrib_cost:
 		return {
 			"ok": false,
 			"reason": "insufficient_contribution",
-			"lines": ["Need %d contribution (have %d)." % [_TRUCE_CONTRIB_COST, contrib]],
+			"lines": ["Need %d contribution (have %d)." % [truce_contrib_cost, contrib]],
 		}
-	if player.linh_thach < _TRUCE_STONE_COST:
+	if player.linh_thach < truce_stone_cost:
 		return {
 			"ok": false,
 			"reason": "insufficient_stones",
-			"lines": ["Need %d Spirit Stones (have %d)." % [_TRUCE_STONE_COST, player.linh_thach]],
+			"lines": ["Need %d Spirit Stones (have %d)." % [truce_stone_cost, player.linh_thach]],
 		}
-	var will: Dictionary = _truce_willingness(sm, player, srec, opp, war_info)
+	var will: Dictionary = _truce_willingness(sm, player, srec, opp, war_info, gd)
 	if not bool(will.willing):
 		return {
 			"ok": false,
@@ -3541,8 +3696,8 @@ static func propose_truce(
 			],
 		}
 	var mrec: Dictionary = sm.record(sid, player.id)
-	mrec["contribution"] = maxi(0, int(mrec.contribution) - _TRUCE_CONTRIB_COST)
-	MoneyLedger.player_pay(db, player, "sect:%s" % opp_id, float(_TRUCE_STONE_COST), "truce_envoy")
+	mrec["contribution"] = maxi(0, int(mrec.contribution) - truce_contrib_cost)
+	MoneyLedger.player_pay(db, player, "sect:%s" % opp_id, float(truce_stone_cost), "truce_envoy")
 	var truce_len: int = maxi(1, int(_cfg(gd).get("truce_seasons", 15)))
 	var closed: bool = close_scripted_war(db, sid, opp_id, "truce", truce_len)
 	if not closed:
@@ -3553,11 +3708,11 @@ static func propose_truce(
 	opp = db.get_record("sects", opp_id)
 	_ensure_sect_politics_fields(srec)
 	_ensure_sect_politics_fields(opp)
-	srec.attitude[opp_id] = clampf(float(srec.attitude.get(opp_id, 0.0)) + 8.0, -100.0, 100.0)
-	opp.attitude[sid] = clampf(float(opp.attitude.get(sid, 0.0)) + 8.0, -100.0, 100.0)
-	srec.grudge[opp_id] = clampf(float(srec.grudge.get(opp_id, 0.0)) + 10.0, -100.0, 0.0)
-	opp.grudge[sid] = clampf(float(opp.grudge.get(sid, 0.0)) + 10.0, -100.0, 0.0)
-	_set_diplo_cooldown(srec, DIPLOMACY_ACTION_TRUCE, now_abs + _DIPLO_COOLDOWN_TRUCE)
+	srec.attitude[opp_id] = clampf(float(srec.attitude.get(opp_id, 0.0)) + truce_att_gain, -100.0, 100.0)
+	opp.attitude[sid] = clampf(float(opp.attitude.get(sid, 0.0)) + truce_att_gain, -100.0, 100.0)
+	srec.grudge[opp_id] = clampf(float(srec.grudge.get(opp_id, 0.0)) + truce_grudge_rel, -100.0, 0.0)
+	opp.grudge[sid] = clampf(float(opp.grudge.get(sid, 0.0)) + truce_grudge_rel, -100.0, 0.0)
+	_set_diplo_cooldown(srec, DIPLOMACY_ACTION_TRUCE, now_abs + truce_cd)
 	db.put("sects", srec)
 	db.put("sects", opp)
 	var s1_name: String = str(srec.get("name", sid))
@@ -3588,12 +3743,15 @@ static func propose_truce(
 		"action": DIPLOMACY_ACTION_TRUCE,
 		"target_sect_id": opp_id,
 		"truce_seasons": truce_len,
+		"contribution_cost": truce_contrib_cost,
+		"stone_cost": truce_stone_cost,
+		"cooldown_seasons": truce_cd,
 		"event_id": ev_id,
 		"lines":
 		[
 			(
 				"You brokered a %d-season truce between %s and %s (-%d contribution, -%d Spirit Stones)."
-				% [truce_len, s1_name, s2_name, _TRUCE_CONTRIB_COST, _TRUCE_STONE_COST]
+				% [truce_len, s1_name, s2_name, truce_contrib_cost, truce_stone_cost]
 			)
 		],
 	}
@@ -3619,7 +3777,7 @@ static func rally_war_banner(
 		return {"ok": false, "reason": "sect_unavailable", "lines": ["Your sect is not active."]}
 	if sm.hostile(sid, player.id):
 		return {"ok": false, "reason": "hostile_standing", "lines": ["Your sect treats you as hostile."]}
-	if not (player.sect_rank in _WAR_BANNER_RANKS):
+	if not (SectMembers.canonical_ladder_rank(player.sect_rank) in _WAR_BANNER_RANKS):
 		return {
 			"ok": false,
 			"reason": "rank_required",
@@ -3649,28 +3807,37 @@ static func rally_war_banner(
 	var opp: Dictionary = db.get_record("sects", opp_id)
 	if opp.is_empty() or str(opp.get("status", "active")) != "active":
 		return {"ok": false, "reason": "target_unavailable", "lines": ["That opposing sect is no longer active."]}
-	if player.linh_thach < _RALLY_STONE_COST:
+	var rally_costs: Dictionary = diplomacy_costs(gd, DIPLOMACY_ACTION_RALLY, player)
+	var rally_stone_cost: int = int(rally_costs.stone_cost)
+	var rally_contrib_cost: int = int(rally_costs.contrib_cost)
+	var rally_cd: int = int(rally_costs.cooldown_seasons)
+	var rc_cfg: Dictionary = Dictionary(_player_diplo_cfg(gd).get("rally", {}))
+	var rally_contrib_gain: int = int(rc_cfg.get("contrib_gain", _RALLY_CONTRIB_GAIN))
+	var rally_standing_gain: float = float(rc_cfg.get("standing_gain", _RALLY_STANDING_GAIN))
+	if rally_contrib_cost > 0 and sm.contribution(sid, player.id) < rally_contrib_cost:
+		return {
+			"ok": false,
+			"reason": "insufficient_contribution",
+			"lines": ["Need %d contribution (have %d)." % [rally_contrib_cost, sm.contribution(sid, player.id)]],
+		}
+	if player.linh_thach < rally_stone_cost:
 		return {
 			"ok": false,
 			"reason": "insufficient_stones",
-			"lines": ["Need %d Spirit Stones (have %d)." % [_RALLY_STONE_COST, player.linh_thach]],
+			"lines": ["Need %d Spirit Stones (have %d)." % [rally_stone_cost, player.linh_thach]],
 		}
-	MoneyLedger.player_pay(db, player, "sect:%s" % sid, float(_RALLY_STONE_COST), "war_banner_rally")
-	var shift: int = _rally_warscore_shift(player.sect_rank)
-	var wrec: Dictionary = db.get_record("world", WARS)
-	var war_row: Dictionary = _find_active_war_record(db, sid, opp_id)
-	var thr: int = maxi(1, int(war_info.get("threshold", 30)))
-	var new_rel_ws: int = clampi(int(war_info.warscore) + shift, -thr, thr)
-	if not war_row.is_empty():
-		var is_att: bool = str(war_row.get("a", "")) == sid
-		var raw_thr: int = maxi(1, int(Dictionary(war_row.get("goal", {})).get("threshold", thr)))
-		war_row["ws"] = clampi(int(war_row.get("ws", 0)) + (shift if is_att else -shift), -raw_thr, raw_thr)
-		new_rel_ws = int(war_row["ws"]) if is_att else -int(war_row["ws"])
-		db.put("world", wrec)
+	MoneyLedger.player_pay(db, player, "sect:%s" % sid, float(rally_stone_cost), "war_banner_rally")
+	var shift: int = _rally_warscore_shift(player.sect_rank, gd)
+	var ws_res: Dictionary = apply_war_quest_warscore(db, sid, shift, {"opponent_id": opp_id})
+	var new_rel_ws: int = (
+		int(ws_res.get("new_ws", clampi(int(war_info.warscore) + shift, -maxi(1, int(war_info.get("threshold", 30))), maxi(1, int(war_info.get("threshold", 30))))))
+		if bool(ws_res.get("ok", false))
+		else clampi(int(war_info.warscore) + shift, -maxi(1, int(war_info.get("threshold", 30))), maxi(1, int(war_info.get("threshold", 30))))
+	)
 	var mrec: Dictionary = sm.record(sid, player.id)
-	mrec["contribution"] = int(mrec.contribution) + _RALLY_CONTRIB_GAIN
-	var st_delta: float = sm.change_standing(sid, player.id, _RALLY_STANDING_GAIN)
-	_set_diplo_cooldown(srec, DIPLOMACY_ACTION_RALLY, now_abs + _DIPLO_COOLDOWN_RALLY)
+	mrec["contribution"] = maxi(0, int(mrec.contribution) - rally_contrib_cost) + rally_contrib_gain
+	var st_delta: float = sm.change_standing(sid, player.id, rally_standing_gain)
+	_set_diplo_cooldown(srec, DIPLOMACY_ACTION_RALLY, now_abs + rally_cd)
 	db.put("sects", srec)
 	var s1_name: String = str(srec.get("name", sid))
 	var s2_name: String = str(opp.get("name", opp_id))
@@ -3701,14 +3868,16 @@ static func rally_war_banner(
 		"target_sect_id": opp_id,
 		"warscore_shift": shift,
 		"warscore": new_rel_ws,
-		"contribution_gain": _RALLY_CONTRIB_GAIN,
+		"contribution_gain": rally_contrib_gain,
 		"standing_gain": st_delta,
+		"stone_cost": rally_stone_cost,
+		"cooldown_seasons": rally_cd,
 		"event_id": ev_id,
 		"lines":
 		[
 			(
 				"You rallied %s's war banner against %s (warscore %+d, +%d contribution, -%d Spirit Stones)."
-				% [s1_name, s2_name, shift, _RALLY_CONTRIB_GAIN, _RALLY_STONE_COST]
+				% [s1_name, s2_name, shift, rally_contrib_gain, rally_stone_cost]
 			)
 		],
 	}
@@ -3734,7 +3903,7 @@ static func send_pact_envoy(
 		return {"ok": false, "reason": "sect_unavailable", "lines": ["Your sect is not active."]}
 	if sm.hostile(sid, player.id):
 		return {"ok": false, "reason": "hostile_standing", "lines": ["Your sect treats you as hostile."]}
-	if not (player.sect_rank in _ELDER_RANKS):
+	if not (SectMembers.canonical_ladder_rank(player.sect_rank) in _ELDER_RANKS):
 		return {
 			"ok": false,
 			"reason": "rank_required",
@@ -3768,35 +3937,41 @@ static func send_pact_envoy(
 		return {"ok": false, "reason": "already_pact", "lines": ["Your sect already holds a formal Pact with them."]}
 	if cur_rel == "war" or (is_sect_at_war(db, tid) and (srec.wars as Array).has(tid)):
 		return {"ok": false, "reason": "at_war", "lines": ["Cannot send a pact envoy to an active war opponent."]}
+	var envoy_costs: Dictionary = diplomacy_costs(gd, DIPLOMACY_ACTION_ENVOY, player)
+	var envoy_contrib_cost: int = int(envoy_costs.contrib_cost)
+	var envoy_stone_cost: int = int(envoy_costs.stone_cost)
+	var envoy_cd: int = int(envoy_costs.cooldown_seasons)
+	var ec_cfg: Dictionary = Dictionary(_player_diplo_cfg(gd).get("envoy", {}))
+	var envoy_grudge_rel: float = float(ec_cfg.get("grudge_relief", 5.0))
 	var contrib: int = sm.contribution(sid, player.id)
-	if contrib < _ENVOY_CONTRIB_COST:
+	if contrib < envoy_contrib_cost:
 		return {
 			"ok": false,
 			"reason": "insufficient_contribution",
-			"lines": ["Need %d contribution (have %d)." % [_ENVOY_CONTRIB_COST, contrib]],
+			"lines": ["Need %d contribution (have %d)." % [envoy_contrib_cost, contrib]],
 		}
-	if player.linh_thach < _ENVOY_STONE_COST:
+	if player.linh_thach < envoy_stone_cost:
 		return {
 			"ok": false,
 			"reason": "insufficient_stones",
-			"lines": ["Need %d Spirit Stones (have %d)." % [_ENVOY_STONE_COST, player.linh_thach]],
+			"lines": ["Need %d Spirit Stones (have %d)." % [envoy_stone_cost, player.linh_thach]],
 		}
 	var mrec: Dictionary = sm.record(sid, player.id)
-	mrec["contribution"] = maxi(0, int(mrec.contribution) - _ENVOY_CONTRIB_COST)
-	MoneyLedger.player_pay(db, player, "sect:%s" % tid, float(_ENVOY_STONE_COST), "pact_envoy")
-	var gain: float = _envoy_attitude_gain(player.sect_rank)
+	mrec["contribution"] = maxi(0, int(mrec.contribution) - envoy_contrib_cost)
+	MoneyLedger.player_pay(db, player, "sect:%s" % tid, float(envoy_stone_cost), "pact_envoy")
+	var gain: float = _envoy_attitude_gain(player.sect_rank, gd)
 	var new_ab: float = clampf(float((srec.attitude as Dictionary).get(tid, 0.0)) + gain, -100.0, 100.0)
 	var new_ba: float = clampf(float((trec.attitude as Dictionary).get(sid, 0.0)) + gain, -100.0, 100.0)
 	srec.attitude[tid] = new_ab
 	trec.attitude[sid] = new_ba
-	srec.grudge[tid] = clampf(float((srec.grudge as Dictionary).get(tid, 0.0)) + 5.0, -100.0, 0.0)
-	trec.grudge[sid] = clampf(float((trec.grudge as Dictionary).get(sid, 0.0)) + 5.0, -100.0, 0.0)
+	srec.grudge[tid] = clampf(float((srec.grudge as Dictionary).get(tid, 0.0)) + envoy_grudge_rel, -100.0, 0.0)
+	trec.grudge[sid] = clampf(float((trec.grudge as Dictionary).get(sid, 0.0)) + envoy_grudge_rel, -100.0, 0.0)
 	var pact_line_v: float = float(_cfg(gd).get("pact_line", 40.0))
 	var pact_sealed: bool = false
 	if cur_rel == "peace" and new_ab >= pact_line_v and new_ba >= pact_line_v:
 		_set_relation(srec, trec, "pact")
 		pact_sealed = true
-	_set_diplo_cooldown(srec, DIPLOMACY_ACTION_ENVOY, now_abs + _DIPLO_COOLDOWN_ENVOY)
+	_set_diplo_cooldown(srec, DIPLOMACY_ACTION_ENVOY, now_abs + envoy_cd)
 	db.put("sects", srec)
 	db.put("sects", trec)
 	var s1_name: String = str(srec.get("name", sid))
@@ -3845,19 +4020,591 @@ static func send_pact_envoy(
 		"attitude_ab": new_ab,
 		"attitude_ba": new_ba,
 		"pact_sealed": pact_sealed,
+		"contribution_cost": envoy_contrib_cost,
+		"stone_cost": envoy_stone_cost,
+		"cooldown_seasons": envoy_cd,
 		"event_id": ev_id,
 		"lines":
 		[
 			(
 				(
 					"Your envoy sealed a formal Pact between %s and %s (-%d contribution, -%d Spirit Stones)."
-					% [s1_name, s2_name, _ENVOY_CONTRIB_COST, _ENVOY_STONE_COST]
+					% [s1_name, s2_name, envoy_contrib_cost, envoy_stone_cost]
 				)
 				if pact_sealed
 				else (
 					"Your envoy improved relations between %s and %s (+%d attitude, -%d contribution, -%d Spirit Stones)."
-					% [s1_name, s2_name, gain_i, _ENVOY_CONTRIB_COST, _ENVOY_STONE_COST]
+					% [s1_name, s2_name, gain_i, envoy_contrib_cost, envoy_stone_cost]
 				)
+			)
+		],
+	}
+
+
+# --- War-Quest Warscore Helper & 3 Strategic Elder/Head Levers ------------------------------------
+
+
+## Applies a war-quest or session-hook warscore shift [param delta] (from [param sect_key]'s perspective)
+## to an active war involving [param sect_key] (accepting either sect `id` or sect `key`), clamped cleanly
+## within `[-threshold, threshold]`. Optional [param rng_or_meta] may be a Dictionary specifying
+## `war_id`, `opponent_id`, or `target_sect_id` to disambiguate multiple active wars.
+## Returns `{ok, reason, war_id, sect_id, opponent_id, old_ws, delta_applied, new_ws, threshold}`.
+static func apply_war_quest_warscore(
+	world_db: WorldDB, sect_key: String, delta: int, rng_or_meta: Variant = null
+) -> Dictionary:
+	if world_db == null or sect_key == "":
+		return {"ok": false, "reason": "invalid_args", "war_id": "", "delta_applied": 0, "new_ws": 0}
+	var srec: Dictionary = _resolve_sect(world_db, sect_key)
+	var sid: String = str(srec.get("id", "")) if not srec.is_empty() else sect_key
+	var wrec: Dictionary = world_db.get_record("world", WARS)
+	if wrec.is_empty():
+		return {"ok": false, "reason": "not_at_war", "war_id": "", "delta_applied": 0, "new_ws": 0}
+	var want_war_id: String = ""
+	var want_opp_id: String = ""
+	if rng_or_meta is Dictionary:
+		var md: Dictionary = rng_or_meta as Dictionary
+		want_war_id = str(md.get("war_id", "")).strip_edges()
+		var raw_opp: String = str(md.get("opponent_id", md.get("target_sect_id", ""))).strip_edges()
+		if raw_opp != "":
+			var orec: Dictionary = _resolve_sect(world_db, raw_opp)
+			want_opp_id = str(orec.get("id", raw_opp)) if not orec.is_empty() else raw_opp
+	var chosen: Dictionary = {}
+	for raw_w in Array(wrec.get("wars", [])):
+		if not (raw_w is Dictionary):
+			continue
+		var wd: Dictionary = raw_w as Dictionary
+		if bool(wd.get("ended", false)):
+			continue
+		if wd.has("status") and str(wd.get("status", "active")) != "active":
+			continue
+		var wa: String = str(wd.get("a", ""))
+		var wdef: String = str(wd.get("d", ""))
+		if wa != sid and wdef != sid:
+			continue
+		var opp: String = wdef if wa == sid else wa
+		if want_war_id != "" and str(wd.get("id", "")) != want_war_id:
+			continue
+		if want_opp_id != "" and opp != want_opp_id:
+			continue
+		chosen = wd
+		break
+	if chosen.is_empty():
+		return {"ok": false, "reason": "not_at_war", "war_id": "", "delta_applied": 0, "new_ws": 0}
+	var is_att: bool = str(chosen.get("a", "")) == sid
+	var opp_id: String = str(chosen.get("d", "")) if is_att else str(chosen.get("a", ""))
+	var thr: int = maxi(1, int(Dictionary(chosen.get("goal", {})).get("threshold", 30)))
+	var old_raw: int = int(chosen.get("ws", 0))
+	var old_rel: int = old_raw if is_att else -old_raw
+	var new_rel: int = clampi(old_rel + delta, -thr, thr)
+	var applied: int = new_rel - old_rel
+	var new_raw: int = new_rel if is_att else -new_rel
+	chosen["ws"] = new_raw
+	world_db.put("world", wrec)
+	return {
+		"ok": true,
+		"reason": "",
+		"war_id": str(chosen.get("id", "")),
+		"sect_id": sid,
+		"opponent_id": opp_id,
+		"old_ws": old_rel,
+		"delta_applied": applied,
+		"new_ws": new_rel,
+		"raw_ws": new_raw,
+		"threshold": thr,
+	}
+
+
+static func _lever_loyalty_state(pol: Dictionary, loy: float, has_lord: bool = true) -> String:
+	if not has_lord:
+		return "independent"
+	if loy >= float(pol.get("loyal_line", 60)):
+		return "loyal"
+	if loy >= float(pol.get("break_line", 30)):
+		return "restless"
+	return "defiant"
+
+
+static func _lever_member_rec(db: WorldDB, sid: String, pid: String) -> Dictionary:
+	var id: String = "%s:%s" % [sid, pid]
+	var rec: Dictionary = db.get_record(SectMembers.TABLE, id)
+	if rec.is_empty():
+		rec = {"id": id, "sect": sid, "person": pid, "standing": 0.0, "contribution": 0}
+		db.put(SectMembers.TABLE, rec)
+	return rec
+
+
+static func _check_lever_common(
+	db: WorldDB, player: Character, lever_id: String, gd: GameData, year: int, season_i: int
+) -> Dictionary:
+	if db == null or player == null or player.sect_id == "":
+		return {"ok": false, "reason": "not_in_sect", "lines": ["You must belong to a sect to issue this decree."]}
+	var sid: String = player.sect_id
+	var srec: Dictionary = db.get_record("sects", sid)
+	if srec.is_empty() or str(srec.get("status", "active")) != "active":
+		return {"ok": false, "reason": "sect_unavailable", "lines": ["Your sect is not active."]}
+	var canon_rank: String = SectMembers.canonical_ladder_rank(player.sect_rank)
+	if not (canon_rank in _ELDER_RANKS):
+		return {
+			"ok": false,
+			"reason": "rank_required",
+			"lines": ["Strategic sect levers require Elder or Sect Head rank."],
+		}
+	var mrec: Dictionary = _lever_member_rec(db, sid, player.id)
+	var hostile_thr: float = float(SectMembers._cfg_or_disk(gd).get("hostile_threshold", -30.0))
+	if bool(mrec.get("expelled_from_sect", false)) or float(mrec.get("standing", 0.0)) <= hostile_thr:
+		return {"ok": false, "reason": "hostile_standing", "lines": ["Your sect treats you as hostile."]}
+	var now_abs: int = _now_abs_season(year, season_i, gd)
+	var cd_left: int = _diplo_cooldown_left(srec, lever_id, now_abs)
+	if cd_left > 0:
+		return {
+			"ok": false,
+			"reason": "cooldown",
+			"cooldown_left": cd_left,
+			"lines": ["This strategic decree is on cooldown (%d seasons left)." % cd_left],
+		}
+	return {"ok": true, "srec": srec, "mrec": mrec, "now_abs": now_abs}
+
+
+## Strategic Elder/Head Lever 1: Issues a vassal decree to [param vassal_sect_key] (`"soothe"` spends
+## Contribution + Spirit Stones to raise loyalty; `"press"` extracts emergency tribute into the lord's
+## treasury via [MoneyLedger] at the cost of vassal loyalty). Enforces cooldown and zero conservation leak.
+static func lever_vassal_decree(
+	db: WorldDB,
+	player: Character,
+	vassal_sect_key: String,
+	mode: String,
+	gd: GameData = null,
+	year: int = 0,
+	season_i: int = 0
+) -> Dictionary:
+	var chk: Dictionary = _check_lever_common(db, player, LEVER_VASSAL_DECREE, gd, year, season_i)
+	if not bool(chk.get("ok", false)):
+		return chk
+	var clean_mode: String = mode.strip_edges().to_lower()
+	if clean_mode != "soothe" and clean_mode != "press":
+		return {"ok": false, "reason": "invalid_mode", "lines": ["Vassal decree mode must be 'soothe' or 'press'."]}
+	var srec: Dictionary = chk.srec as Dictionary
+	var mrec: Dictionary = chk.mrec as Dictionary
+	var now_abs: int = int(chk.now_abs)
+	var sid: String = str(srec.get("id", ""))
+	var vrec: Dictionary = _resolve_sect(db, vassal_sect_key)
+	if vrec.is_empty() or str(vrec.get("status", "active")) != "active":
+		return {"ok": false, "reason": "no_target", "lines": ["Target vassal sect is not active."]}
+	if str(vrec.get("lord_id", "")) != sid:
+		return {"ok": false, "reason": "not_vassal", "lines": ["That sect is not a vassal of your sect."]}
+	var vid: String = str(vrec.get("id", ""))
+	var pol: Dictionary = _pol_cfg_or_disk(gd)
+	var pd: Dictionary = Dictionary(pol.get("player_diplomacy", {}))
+	var vc: Dictionary = Dictionary(Dictionary(pd.get("levers", {})).get("vassal_decree", {}))
+	var costs: Dictionary = diplomacy_costs(gd, LEVER_VASSAL_DECREE, player)
+	var cd: int = int(costs.cooldown_seasons)
+	var loy_before: float = float(vrec.get("loyalty", 50.0))
+	var vname: String = str(vrec.get("name", vid))
+	var sname: String = str(srec.get("name", sid))
+	if clean_mode == "soothe":
+		var contrib_cost: int = int(costs.contrib_cost)
+		var stone_cost: int = int(costs.stone_cost)
+		var have_cp: int = int(mrec.get("contribution", 0))
+		if have_cp < contrib_cost:
+			return {
+				"ok": false,
+				"reason": "insufficient_contribution",
+				"lines": ["Need %d contribution (have %d)." % [contrib_cost, have_cp]],
+			}
+		if player.linh_thach < stone_cost:
+			return {
+				"ok": false,
+				"reason": "insufficient_stones",
+				"lines": ["Need %d Spirit Stones (have %d)." % [stone_cost, player.linh_thach]],
+			}
+		mrec["contribution"] = maxi(0, have_cp - contrib_cost)
+		db.put(SectMembers.TABLE, mrec)
+		MoneyLedger.player_pay(db, player, "sect:%s" % vid, float(stone_cost), "vassal_decree_soothe")
+		var gain: float = float(vc.get("soothe_loyalty_gain", 15.0))
+		var loy_after: float = clampf(loy_before + gain, 0.0, 100.0)
+		vrec["loyalty"] = loy_after
+		vrec["loyalty_state"] = _lever_loyalty_state(pol, loy_after, true)
+		_set_diplo_cooldown(srec, LEVER_VASSAL_DECREE, now_abs + cd)
+		db.put("sects", srec)
+		db.put("sects", vrec)
+		var ev_id: String = db.log_event(
+			year,
+			season_i,
+			"sect_lever_vassal_soothe",
+			"%s ban ân chiếu phủ dụ phụ thuộc %s (+%.0f trung thành)." % [player.name, vname, loy_after - loy_before],
+			[player.id, sid, vid],
+			[],
+			[],
+			{
+				"newsworthy": true,
+				"category": "sects",
+				"sect_id": sid,
+				"text_key": "history.sect_lever_vassal_soothe",
+				"text_params": {
+					"actor": player.name,
+					"vassal": vname,
+					"delta": int(roundf(loy_after - loy_before)),
+				},
+			}
+		)
+		return {
+			"ok": true,
+			"lever": LEVER_VASSAL_DECREE,
+			"mode": "soothe",
+			"vassal_id": vid,
+			"loyalty_before": loy_before,
+			"loyalty_after": loy_after,
+			"loyalty_state": str(vrec["loyalty_state"]),
+			"contrib_cost": contrib_cost,
+			"stone_cost": stone_cost,
+			"cooldown_seasons": cd,
+			"event_id": ev_id,
+			"lines":
+			[
+				(
+					"Soothe decree sent to %s (loyalty %.0f -> %.0f, -%d contribution, -%d Spirit Stones)."
+					% [vname, loy_before, loy_after, contrib_cost, stone_cost]
+				)
+			],
+		}
+	# mode == "press"
+	var frac: float = clampf(float(vc.get("press_tribute_frac", 0.15)), 0.01, 0.5)
+	var max_trib: float = maxf(0.0, float(vc.get("press_tribute_max", 2500.0)))
+	var v_tr: float = maxf(0.0, float(vrec.get("treasury", 0.0)))
+	var want_amt: float = floorf(minf(max_trib, v_tr * frac))
+	var moved: float = 0.0
+	if want_amt > 0.0:
+		moved = MoneyLedger.new(db, player).transfer("sect:%s" % vid, "sect:%s" % sid, want_amt, "vassal_decree_press")
+	var loss: float = float(vc.get("press_loyalty_loss", 15.0))
+	var loy_after: float = clampf(loy_before - loss, 0.0, 100.0)
+	vrec["loyalty"] = loy_after
+	vrec["loyalty_state"] = _lever_loyalty_state(pol, loy_after, true)
+	_set_diplo_cooldown(srec, LEVER_VASSAL_DECREE, now_abs + cd)
+	db.put("sects", srec)
+	db.put("sects", vrec)
+	var ev_id: String = db.log_event(
+		year,
+		season_i,
+		"sect_lever_vassal_press",
+		"%s thúc ép phụ thuộc %s nộp gấp %.0f linh thạch vào khố %s." % [player.name, vname, moved, sname],
+		[player.id, sid, vid],
+		[],
+		[],
+		{
+			"newsworthy": true,
+			"category": "sects",
+			"sect_id": sid,
+			"text_key": "history.sect_lever_vassal_press",
+			"text_params": {
+				"actor": player.name,
+				"vassal": vname,
+				"amount": int(roundf(moved)),
+				"sect": sname,
+			},
+		}
+	)
+	return {
+		"ok": true,
+		"lever": LEVER_VASSAL_DECREE,
+		"mode": "press",
+		"vassal_id": vid,
+		"tribute_collected": moved,
+		"loyalty_before": loy_before,
+		"loyalty_after": loy_after,
+		"loyalty_state": str(vrec["loyalty_state"]),
+		"cooldown_seasons": cd,
+		"event_id": ev_id,
+		"lines":
+		[
+			(
+				"Pressed %s for emergency tribute (+%.0f LT to %s treasury; loyalty %.0f -> %.0f)."
+				% [vname, moved, sname, loy_before, loy_after]
+			)
+		],
+	}
+
+
+## Strategic Elder/Head Lever 2: Nudges one of the sect's 5 stance dials (`tax`, `expansion`, `openness`,
+## `war_readiness`, `recruitment`) by +1 or -1 within existing bounds (including Compact Keeper's
+## `expansion_max` cap), on seasonal cooldown.
+static func lever_nudge_dial(
+	db: WorldDB,
+	player: Character,
+	dial_key: String,
+	direction: int,
+	gd: GameData = null,
+	year: int = 0,
+	season_i: int = 0
+) -> Dictionary:
+	var chk: Dictionary = _check_lever_common(db, player, LEVER_NUDGE_DIAL, gd, year, season_i)
+	if not bool(chk.get("ok", false)):
+		return chk
+	var step: int = 1 if direction > 0 else (-1 if direction < 0 else 0)
+	if step == 0:
+		return {"ok": false, "reason": "invalid_direction", "lines": ["Direction must be +1 or -1."]}
+	var pol: Dictionary = _pol_cfg_or_disk(gd)
+	var pd: Dictionary = Dictionary(pol.get("player_diplomacy", {}))
+	var nc: Dictionary = Dictionary(Dictionary(pd.get("levers", {})).get("nudge_dial", {}))
+	var allowed: Array = Array(nc.get("allowed_dials", ["tax", "expansion", "openness", "war_readiness", "recruitment"]))
+	if not allowed.has(dial_key):
+		return {"ok": false, "reason": "invalid_dial", "lines": ["Unknown sect dial '%s'." % dial_key]}
+	var srec: Dictionary = chk.srec as Dictionary
+	var mrec: Dictionary = chk.mrec as Dictionary
+	var now_abs: int = int(chk.now_abs)
+	var sid: String = str(srec.get("id", ""))
+	if not (srec.get("dials") is Dictionary) or (srec["dials"] as Dictionary).is_empty():
+		srec["dials"] = SectMembers.starting_dials_for_sect(gd, srec)
+	var dials: Dictionary = srec["dials"] as Dictionary
+	var ck_exp_max: int = clampi(int(Dictionary(pol.get("compact_keeper", {})).get("expansion_max", 1)), 0, 4)
+	var cap_hi: int = ck_exp_max if (_is_compact_keeper(srec) and dial_key == "expansion") else 4
+	var cur: int = int(dials.get(dial_key, 2))
+	var nv: int = clampi(cur + step, 0, cap_hi)
+	if nv == cur:
+		return {
+			"ok": false,
+			"reason": "dial_at_bound",
+			"dial": dial_key,
+			"value": cur,
+			"bound": cap_hi if step > 0 else 0,
+			"lines": ["Dial '%s' is already at its limit (%d)." % [dial_key, cur]],
+		}
+	var costs: Dictionary = diplomacy_costs(gd, LEVER_NUDGE_DIAL, player)
+	var contrib_cost: int = int(costs.contrib_cost)
+	var stone_cost: int = int(costs.stone_cost)
+	var cd: int = int(costs.cooldown_seasons)
+	var have_cp: int = int(mrec.get("contribution", 0))
+	if have_cp < contrib_cost:
+		return {
+			"ok": false,
+			"reason": "insufficient_contribution",
+			"lines": ["Need %d contribution (have %d)." % [contrib_cost, have_cp]],
+		}
+	if player.linh_thach < stone_cost:
+		return {
+			"ok": false,
+			"reason": "insufficient_stones",
+			"lines": ["Need %d Spirit Stones (have %d)." % [stone_cost, player.linh_thach]],
+		}
+	mrec["contribution"] = maxi(0, have_cp - contrib_cost)
+	db.put(SectMembers.TABLE, mrec)
+	if stone_cost > 0:
+		MoneyLedger.player_pay(db, player, "sect:%s" % sid, float(stone_cost), "sect_dial_nudge")
+	dials[dial_key] = nv
+	srec["dials"] = dials
+	var bias_map: Dictionary = (
+		(srec["dial_bias"] as Dictionary).duplicate(true)
+		if srec.get("dial_bias") is Dictionary
+		else {}
+	)
+	var bias_dur: int = maxi(1, int(nc.get("bias_duration_seasons", 8)))
+	bias_map[dial_key] = {"dir": step, "expires_season": now_abs + bias_dur}
+	srec["dial_bias"] = bias_map
+	_set_diplo_cooldown(srec, LEVER_NUDGE_DIAL, now_abs + cd)
+	db.put("sects", srec)
+	var sname: String = str(srec.get("name", sid))
+	var ev_id: String = db.log_event(
+		year,
+		season_i,
+		"sect_lever_nudge_dial",
+		"%s nghị sự trong %s, điều chỉnh %s từ %d sang %d." % [player.name, sname, dial_key, cur, nv],
+		[player.id, sid],
+		[],
+		[],
+		{
+			"newsworthy": true,
+			"category": "sects",
+			"sect_id": sid,
+			"text_key": "history.sect_lever_nudge_dial",
+			"text_params": {
+				"actor": player.name,
+				"sect": sname,
+				"dial": dial_key,
+				"old": cur,
+				"new": nv,
+			},
+		}
+	)
+	return {
+		"ok": true,
+		"lever": LEVER_NUDGE_DIAL,
+		"dial": dial_key,
+		"old_value": cur,
+		"new_value": nv,
+		"bias_expires_season": now_abs + bias_dur,
+		"contrib_cost": contrib_cost,
+		"stone_cost": stone_cost,
+		"cooldown_seasons": cd,
+		"event_id": ev_id,
+		"lines":
+		[
+			(
+				"Adjusted %s's %s stance from %d to %d (-%d contribution, -%d Spirit Stones)."
+				% [sname, dial_key, cur, nv, contrib_cost, stone_cost]
+			)
+		],
+	}
+
+
+static func _find_compact_keeper_sect(db: WorldDB) -> Dictionary:
+	for raw_s in db.all("sects"):
+		if not (raw_s is Dictionary):
+			continue
+		var s: Dictionary = raw_s as Dictionary
+		if str(s.get("status", "active")) != "active":
+			continue
+		if _is_compact_keeper(s) or str(s.get("key", "")) == "thien_xu":
+			return s
+	return {}
+
+
+## Strategic Elder/Head Lever 3: Petitions Thiên Xu Tông (the Compact Keeper) against an aggressor sect
+## [param target_sect_key] whose `compact_breach >= 1.5`, boosting its breach past intervention threshold
+## and souring Keeper attitude to accelerate compact enforcement. Enforces cooldown & zero conservation leak.
+static func lever_petition_thien_xu(
+	db: WorldDB,
+	player: Character,
+	target_sect_key: String,
+	gd: GameData = null,
+	year: int = 0,
+	season_i: int = 0
+) -> Dictionary:
+	var chk: Dictionary = _check_lever_common(db, player, LEVER_PETITION_THIEN_XU, gd, year, season_i)
+	if not bool(chk.get("ok", false)):
+		return chk
+	var srec: Dictionary = chk.srec as Dictionary
+	var mrec: Dictionary = chk.mrec as Dictionary
+	var now_abs: int = int(chk.now_abs)
+	var sid: String = str(srec.get("id", ""))
+	var trec: Dictionary = _resolve_sect(db, target_sect_key)
+	if trec.is_empty() or str(trec.get("status", "active")) != "active":
+		return {"ok": false, "reason": "no_target", "lines": ["Target sect is not active."]}
+	var tid: String = str(trec.get("id", ""))
+	if tid == sid:
+		return {"ok": false, "reason": "cannot_target_self", "lines": ["You cannot petition against your own sect."]}
+	if str(trec.get("kind", "")) != "great":
+		return {
+			"ok": false,
+			"reason": "not_great_sect",
+			"lines": ["Thiên Xu Tông only enforces the Great Compact against Great Sects."],
+		}
+	if _is_compact_keeper(trec):
+		return {"ok": false, "reason": "cannot_target_keeper", "lines": ["You cannot petition Thiên Xu Tông against itself."]}
+	var keeper: Dictionary = _find_compact_keeper_sect(db)
+	if keeper.is_empty():
+		return {"ok": false, "reason": "no_compact_keeper", "lines": ["Thiên Xu Tông is not active to hear your petition."]}
+	var kid: String = str(keeper.get("id", ""))
+	var k_rel: String = str(Dictionary(keeper.get("relation", {})).get(tid, "peace"))
+	var t_rel: String = str(Dictionary(trec.get("relation", {})).get(kid, "peace"))
+	var k_wars: Array = Array(keeper.get("wars", []))
+	var t_wars: Array = Array(trec.get("wars", []))
+	if k_rel == "war" or t_rel == "war" or k_wars.has(tid) or t_wars.has(kid):
+		return {
+			"ok": false,
+			"reason": "already_at_war",
+			"lines": ["Thiên Xu Tông is already at war with %s." % str(trec.get("name", tid))],
+		}
+	if (
+		k_rel == "truce"
+		or t_rel == "truce"
+		or int(Dictionary(keeper.get("truce", {})).get(tid, 0)) > 0
+		or int(Dictionary(trec.get("truce", {})).get(kid, 0)) > 0
+	):
+		return {
+			"ok": false,
+			"reason": "under_truce",
+			"lines": ["Thiên Xu Tông currently holds a truce with %s." % str(trec.get("name", tid))],
+		}
+	var pol: Dictionary = _pol_cfg_or_disk(gd)
+	var pd: Dictionary = Dictionary(pol.get("player_diplomacy", {}))
+	var pc: Dictionary = Dictionary(Dictionary(pd.get("levers", {})).get("petition_thien_xu", {}))
+	var min_breach: float = float(pc.get("min_target_breach", 1.5))
+	var br: float = float(trec.get("compact_breach", 0.0))
+	if br + 1e-9 < min_breach:
+		return {
+			"ok": false,
+			"reason": "insufficient_breach",
+			"compact_breach": br,
+			"required_breach": min_breach,
+			"lines": ["Target's compact breach (%.2f) is below the petition threshold (%.2f)." % [br, min_breach]],
+		}
+	var costs: Dictionary = diplomacy_costs(gd, LEVER_PETITION_THIEN_XU, player)
+	var contrib_cost: int = int(costs.contrib_cost)
+	var stone_cost: int = int(costs.stone_cost)
+	var cd: int = int(costs.cooldown_seasons)
+	var have_cp: int = int(mrec.get("contribution", 0))
+	if have_cp < contrib_cost:
+		return {
+			"ok": false,
+			"reason": "insufficient_contribution",
+			"lines": ["Need %d contribution (have %d)." % [contrib_cost, have_cp]],
+		}
+	if player.linh_thach < stone_cost:
+		return {
+			"ok": false,
+			"reason": "insufficient_stones",
+			"lines": ["Need %d Spirit Stones (have %d)." % [stone_cost, player.linh_thach]],
+		}
+	mrec["contribution"] = maxi(0, have_cp - contrib_cost)
+	db.put(SectMembers.TABLE, mrec)
+	if stone_cost > 0:
+		MoneyLedger.player_pay(db, player, "sect:%s" % kid, float(stone_cost), "petition_thien_xu")
+	_ensure_sect_politics_fields(keeper)
+	_ensure_sect_politics_fields(trec)
+	var boost: float = float(pc.get("breach_boost", 0.75))
+	var att_pen: float = float(pc.get("attitude_penalty", -10.0))
+	var new_br: float = br + boost
+	trec["compact_breach"] = new_br
+	trec["compact_petitioned_by"] = sid
+	trec["compact_petition_season"] = now_abs
+	keeper.attitude[tid] = clampf(float((keeper.attitude as Dictionary).get(tid, 0.0)) + att_pen, -100.0, 100.0)
+	trec.attitude[sid] = clampf(float((trec.attitude as Dictionary).get(sid, 0.0)) + att_pen, -100.0, 100.0)
+	_set_diplo_cooldown(srec, LEVER_PETITION_THIEN_XU, now_abs + cd)
+	db.put("sects", srec)
+	db.put("sects", trec)
+	db.put("sects", keeper)
+	var intervene_thr: float = float(Dictionary(pol.get("compact_keeper", {})).get("compact_intervene_breach", 2.0))
+	var kname: String = str(keeper.get("name", kid))
+	var tname: String = str(trec.get("name", tid))
+	var ev_id: String = db.log_event(
+		year,
+		season_i,
+		"sect_lever_petition_thien_xu",
+		"%s dâng sớ lên %s tố cáo %s vi phạm minh ước (mức vi phạm %.2f -> %.2f)." % [player.name, kname, tname, br, new_br],
+		[player.id, sid, kid, tid],
+		[],
+		[],
+		{
+			"newsworthy": true,
+			"category": "sects",
+			"sect_id": sid,
+			"text_key": "history.sect_lever_petition_thien_xu",
+			"text_params": {
+				"actor": player.name,
+				"keeper": kname,
+				"target": tname,
+				"before": "%.2f" % br,
+				"after": "%.2f" % new_br,
+			},
+		}
+	)
+	return {
+		"ok": true,
+		"lever": LEVER_PETITION_THIEN_XU,
+		"target_sect_id": tid,
+		"keeper_sect_id": kid,
+		"breach_before": br,
+		"breach_after": new_br,
+		"intervene_threshold": intervene_thr,
+		"enforcement_primed": new_br >= intervene_thr,
+		"contrib_cost": contrib_cost,
+		"stone_cost": stone_cost,
+		"cooldown_seasons": cd,
+		"event_id": ev_id,
+		"lines":
+		[
+			(
+				"Petitioned %s against %s (compact breach %.2f -> %.2f; -%d contribution, -%d Spirit Stones)."
+				% [kname, tname, br, new_br, contrib_cost, stone_cost]
 			)
 		],
 	}

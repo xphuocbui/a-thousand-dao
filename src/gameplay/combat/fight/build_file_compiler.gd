@@ -45,7 +45,9 @@ const KEYS := [
 	"free_slots",
 	"prep_choices",
 	"alt_arts",
-	"chosen_tag"
+	"chosen_tag",
+	"art_guards",
+	"plain_order"
 ]
 ## Base elements among slotted arts (the art_elements count: Utmost Yang, Utmost Yin).
 const BASE_ELEMENTS := ["fire", "water", "earth", "metal", "wood"]
@@ -99,6 +101,7 @@ const ART_KEYS := [
 	"free_slot_kind",
 	"extra_elements",
 	"is_common_rolled",
+	"has_user_guard",
 	"adapted_copy"
 ]
 ## Maximum context tags per art (mirrors C++ fc::MAX_CTX_TAGS).
@@ -148,6 +151,8 @@ const _KEYS_SET := {
 	"prep_choices": true,
 	"alt_arts": true,
 	"chosen_tag": true,
+	"art_guards": true,
+	"plain_order": true,
 }
 const _WARD_KEYS_SET := {
 	"model": true,
@@ -204,6 +209,7 @@ const _ART_KEYS_SET := {
 	"free_slot_kind": true,
 	"extra_elements": true,
 	"is_common_rolled": true,
+	"has_user_guard": true,
 	"adapted_copy": true,
 }
 
@@ -217,6 +223,7 @@ var errors: PackedStringArray = []
 ## What the last build file has that the fight does not run, in fight.py's wording.
 var unmodelled: PackedStringArray = []
 
+var _gd: GameData
 var _arts: Dictionary
 var _items: Dictionary
 var _c: Dictionary
@@ -301,6 +308,7 @@ static func _lookups_for(gd: GameData, lib: Dictionary, eng: Dictionary) -> Dict
 
 ## Reads the library and constants from [param gd].
 func _init(gd: GameData) -> void:
+	_gd = gd
 	var lib: Dictionary = gd.file(LIBRARY_FILE)
 	_arts = lib.get("arts", {})
 	_items = lib.get("items", {})
@@ -650,6 +658,20 @@ func _expand(src: Dictionary) -> Dictionary:
 	d["unmodelled"] = unmod
 	d.erase("_pool_pct")
 	d.erase("_disable_full_set")
+	var raw_ag: Variant = d.get("art_guards", null)
+	var raw_po: Variant = d.get("plain_order", null)
+	if d.has("art_guards"):
+		if raw_ag != null and not (raw_ag is Dictionary):
+			errors.append("%s.art_guards must be a Dictionary" % _who(d))
+		d.erase("art_guards")
+	if d.has("plain_order"):
+		if raw_po != null and not (raw_po is Array):
+			errors.append("%s.plain_order must be an Array" % _who(d))
+		d.erase("plain_order")
+	var ag_d: Dictionary = raw_ag as Dictionary if raw_ag is Dictionary else {}
+	var po_a: Array = raw_po as Array if raw_po is Array else []
+	if not ag_d.is_empty() or not po_a.is_empty():
+		FighterCompiler.apply_art_guards_and_plain_order_to_build(d, ag_d, po_a, _gd, _arts)
 	return d
 
 
@@ -741,6 +763,7 @@ func _apply_prep_choices(d: Dictionary, effects: Array, lib_done: Dictionary) ->
 				continue
 			life["prep." + src_id] = 1.0
 			life["prep." + src_id + "." + sv] = 1.0
+			life["prep." + src_id + ".first." + sv] = 1.0
 			if has_spec:
 				var opt_vals: Variant = sd.get("option_life_vals", null)
 				if opt_vals is Dictionary and (opt_vals as Dictionary).has(sv):
@@ -752,19 +775,21 @@ func _apply_prep_choices(d: Dictionary, effects: Array, lib_done: Dictionary) ->
 					if not md.is_empty():
 						add_passive.call("prep:" + src_id + ":" + sv, md.duplicate())
 		elif val is Array:
-			var cnt: int = 0
 			var seen_opts: Dictionary = {}
 			var unique_opts: Array = []
 			for elem in val as Array:
 				if elem is String or elem is StringName:
 					var es: String = str(elem)
-					if es != "":
+					if es != "" and not seen_opts.has(es):
+						seen_opts[es] = true
+						unique_opts.append(es)
 						life["prep." + src_id + "." + es] = 1.0
-						cnt += 1
-						if not seen_opts.has(es):
-							seen_opts[es] = true
-							unique_opts.append(es)
+			var cnt: int = unique_opts.size()
 			life["prep." + src_id + ".count"] = float(cnt)
+			if unique_opts.size() >= 1:
+				life["prep." + src_id + ".first." + str(unique_opts[0])] = 1.0
+			if unique_opts.size() >= 2:
+				life["prep." + src_id + ".second." + str(unique_opts[1])] = 1.0
 			if has_spec:
 				var sets_val: String = str(sd.get("sets_life_value", ""))
 				if sets_val == "flag_nonzero" and cnt > 0:
@@ -986,7 +1011,8 @@ func _add_library_effect(
 		return false
 	var lib: Dictionary = _effects_lib[name]
 	if lib.get("not_run"):
-		unmod.append("%s Effect %s: not run (%s)" % [who, name, str(lib.not_run)])
+		var nr_str: String = "True" if (lib.not_run is bool and bool(lib.not_run)) else str(lib.not_run)
+		unmod.append("%s Effect %s: not run (%s)" % [who, name, nr_str])
 		return true
 	if lib.get("pending"):
 		unmod.append("%s Effect %s: part not run yet (%s)" % [who, name, str(lib.pending)])
@@ -1678,6 +1704,8 @@ func _compile_art_entries(art_files: Array, base_x: Array, base_m: float, who: S
 			art["is_common_rolled"] = true
 			if el != "" and not (el in (art["tags"] as Array)):
 				(art["tags"] as Array).append(el)
+		if bool(a.get("has_user_guard", false)):
+			art["has_user_guard"] = true
 		var extra_els_raw: Array = Array(a.get("extra_elements", []))
 		if not extra_els_raw.is_empty():
 			var extra_els_out: Array = []

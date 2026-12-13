@@ -236,6 +236,170 @@ static func gate_factor(c: Character, gd: GameData) -> float:
 	return 1.0 if req == null else float(req.get("gate_factor", 1.0))
 
 
+## Default diminishing-returns knee (percentage points of overflow above q_extras_ceiling_pp) when absent from data.
+const OVERFLOW_MITIGATION_K := 10.0
+## Default fraction of q_extras_ceiling_pp where the smooth C^1 soft-knee log curve begins when absent from data.
+const EXTRAS_SOFT_KNEE_FRAC := 0.6
+
+
+## Smooth, uncapped C^1 soft-knee log diminishing curve for breakthrough [code]q_extras[/code] (in pp),
+## anchored on [param ceiling_pp] ([code]knee = knee_frac * ceiling_pp[/code], default [code]0.6 * ceiling_pp[/code]):
+## exact 1:1 for [code]raw_pp <= knee[/code], and
+## [code]knee + knee * ln(1 + (raw_pp - knee) / knee)[/code] above [code]knee[/code] (never hits a flat wall).
+## Guards [code]is_nan(raw_pp)[/code], [code]is_nan(ceiling_pp)[/code], and [code]ceiling_pp <= 0.0[/code] (returns [code]0.0[/code]).
+static func soft_knee_extras_pp(
+	raw_pp: float, ceiling_pp: float, knee_frac: float = EXTRAS_SOFT_KNEE_FRAC
+) -> float:
+	if is_nan(raw_pp) or is_nan(ceiling_pp) or is_nan(knee_frac) or ceiling_pp <= 0.0:
+		return 0.0
+	var eff_frac: float = knee_frac if knee_frac > 0.0 else EXTRAS_SOFT_KNEE_FRAC
+	var knee: float = eff_frac * ceiling_pp
+	if knee <= 0.0:
+		return 0.0
+	if raw_pp <= knee:
+		return raw_pp
+	return knee + knee * log(1.0 + (raw_pp - knee) / knee)
+
+
+## Smooth uncapped diminishing-returns backlash mitigation from [param overflow_pp] above
+## [code]q_extras_ceiling_pp[/code]: [code]overflow / (overflow + k)[/code] (asymptotic to 1.0, no hard cap).
+static func overflow_backlash_mitigation(overflow_pp: float, k: float = OVERFLOW_MITIGATION_K) -> float:
+	if is_nan(overflow_pp) or is_nan(k):
+		return 0.0
+	var ov: float = maxf(0.0, overflow_pp)
+	if ov <= 0.0:
+		return 0.0
+	var eff_k: float = k if k > 0.0 else OVERFLOW_MITIGATION_K
+	return ov / (ov + eff_k)
+
+
+## Structured breakdown of breakthrough [code]q_extras[/code] components (in percentage points),
+## smooth C^1 soft-knee [code]effective_extras_pp[/code], and overflow backlash mitigation telemetry.
+## Pure read-only; returns zeros for bare attempts ([param pill_rank] < 0) or when no next realm bottleneck exists.
+static func breakthrough_extras_breakdown(
+	c: Character,
+	gd: GameData,
+	sheet: StatSheet,
+	pill_rank: int,
+	db: WorldDB = null,
+	place_id: String = ""
+) -> Dictionary:
+	var rules: Dictionary = gd.breakthrough_rules()
+	var ceiling_pp: float = float(rules.get("q_extras_ceiling_pp", 10.0))
+	var knee_frac: float = float(rules.get("q_extras_soft_knee_frac", EXTRAS_SOFT_KNEE_FRAC))
+	var mitigation_k: float = float(rules.get("overflow_mitigation_k", OVERFLOW_MITIGATION_K))
+	var knee_pp: float = knee_frac * ceiling_pp if ceiling_pp > 0.0 else 0.0
+	var empty := {
+		"is_pill": false,
+		"ceiling_pp": ceiling_pp,
+		"soft_knee_pp": knee_pp,
+		"pill_pp": 0.0,
+		"ngo_tinh_pp": 0.0,
+		"dao_tam_pp": 0.0,
+		"tree_pp": 0.0,
+		"tinh_that_pp": 0.0,
+		"tinh_that_label": "",
+		"other_pp": 0.0,
+		"raw_extras_pp": 0.0,
+		"effective_extras_pp": 0.0,
+		"capped_extras_pp": 0.0,
+		"overflow_pp": 0.0,
+		"backlash_mitigation_frac": 0.0,
+		"backlash_mult": 1.0,
+		"summary_line": "Extras: 0.0 raw -> +0.0pp (soft knee %.0fpp)" % knee_pp,
+	}
+	if c == null or c.realm_index >= gd.realms().size() - 1 or pill_rank < 0:
+		return empty
+	var next: Dictionary = gd.realm(c.realm_index + 1)
+	var req: Variant = next.get("entry_requirement")
+	if req == null:
+		return empty
+	var ngo: float = sheet.effective("ngo_tinh", c) if sheet != null else float(c.thien_phu.get("ngo_tinh", 0.0))
+	var dao: float = sheet.effective("dao_tam", c) if sheet != null else float(c.thien_phu.get("dao_tam", 0.0))
+	var pill_pp: float = float(pill_rank) * float(rules.pill_quality_bonus_per_grade) * 100.0
+	var ngo_tinh_pp: float = ngo * float(rules.ngo_tinh_bonus_per_point) * 100.0
+	var dao_tam_pp: float = dao * float(rules.dao_tam_bonus_per_point) * 100.0
+	var tree_pp: float = sheet.tree_breakthrough() if sheet != null else 0.0
+	var other_pp: float = sheet.other_breakthrough() if sheet != null else 0.0
+	var tinh_that_pp: float = 0.0
+	var tinh_that_label: String = ""
+	if db != null and db.count(GreatProjects.TABLE) > 0:
+		var gp_pid: String = place_id if place_id != "" else (c.location_id if c != null else "")
+		var gp_bt: Dictionary = GreatProjects.breakthrough_pavilion_bonus(gd, db, c, gp_pid)
+		if bool(gp_bt.active) and float(gp_bt.q_extras_pp) > 0.0:
+			tinh_that_pp = float(gp_bt.q_extras_pp)
+			tinh_that_label = str(gp_bt.label)
+	var raw_extras_pp: float = pill_pp + ngo_tinh_pp + dao_tam_pp + tree_pp + other_pp + tinh_that_pp
+	var effective_extras_pp: float = soft_knee_extras_pp(raw_extras_pp, ceiling_pp, knee_frac)
+	var overflow_pp: float = maxf(0.0, raw_extras_pp - ceiling_pp)
+	var mitigation_frac: float = overflow_backlash_mitigation(overflow_pp, mitigation_k)
+	var summary_line: String = (
+		"Extras: %.1f raw -> +%.1fpp (soft knee %.0fpp; +%.1f overflow -> -%.1f%% backlash)"
+		% [raw_extras_pp, effective_extras_pp, knee_pp, overflow_pp, mitigation_frac * 100.0]
+		if overflow_pp > 0.0
+		else "Extras: %.1f raw -> +%.1fpp (soft knee %.0fpp)" % [raw_extras_pp, effective_extras_pp, knee_pp]
+	)
+	return {
+		"is_pill": true,
+		"ceiling_pp": ceiling_pp,
+		"soft_knee_pp": knee_pp,
+		"pill_pp": pill_pp,
+		"ngo_tinh_pp": ngo_tinh_pp,
+		"dao_tam_pp": dao_tam_pp,
+		"tree_pp": tree_pp,
+		"tinh_that_pp": tinh_that_pp,
+		"tinh_that_label": tinh_that_label,
+		"other_pp": other_pp,
+		"raw_extras_pp": raw_extras_pp,
+		"effective_extras_pp": effective_extras_pp,
+		"capped_extras_pp": effective_extras_pp,
+		"overflow_pp": overflow_pp,
+		"backlash_mitigation_frac": mitigation_frac,
+		"backlash_mult": 1.0 - mitigation_frac,
+		"summary_line": summary_line,
+	}
+
+
+## Combined breakthrough preview dictionary exposing success chance, serialized [Breakdown], and explicit
+## [code]q_extras[/code] soft-knee & overflow backlash mitigation telemetry for Advisor, GameQuery, and UI screens.
+static func breakthrough_preview(
+	c: Character,
+	gd: GameData,
+	sheet: StatSheet,
+	pill_rank: int,
+	talisman: bool = false,
+	db: WorldDB = null,
+	place_id: String = ""
+) -> Dictionary:
+	var rules: Dictionary = gd.breakthrough_rules()
+	var bd: Breakdown = breakthrough_chance(c, gd, sheet, pill_rank, talisman, db, place_id)
+	var eb: Dictionary = breakthrough_extras_breakdown(c, gd, sheet, pill_rank, db, place_id)
+	var ov_mult: float = float(eb.backlash_mult)
+	return {
+		"chance": bd.total,
+		"breakdown": bd.to_dict(),
+		"extras": eb,
+		"is_pill": bool(eb.is_pill),
+		"ceiling_pp": float(eb.ceiling_pp),
+		"soft_knee_pp": float(eb.soft_knee_pp),
+		"pill_pp": float(eb.pill_pp),
+		"ngo_tinh_pp": float(eb.ngo_tinh_pp),
+		"dao_tam_pp": float(eb.dao_tam_pp),
+		"tree_pp": float(eb.tree_pp),
+		"tinh_that_pp": float(eb.tinh_that_pp),
+		"other_pp": float(eb.other_pp),
+		"raw_extras_pp": float(eb.raw_extras_pp),
+		"effective_extras_pp": float(eb.effective_extras_pp),
+		"capped_extras_pp": float(eb.effective_extras_pp),
+		"overflow_pp": float(eb.overflow_pp),
+		"backlash_mitigation_frac": float(eb.backlash_mitigation_frac),
+		"backlash_mult": ov_mult,
+		"summary_line": str(eb.summary_line),
+		"effective_failure_tu_vi_loss_pct": float(rules.failure_tu_vi_loss_pct) * ov_mult,
+		"effective_failure_tam_ma_gain": float(rules.failure_tam_ma_gain) * ov_mult,
+	}
+
+
 ## Formulas C: the attempt chance as a breakdown. [param pill_rank] is the pill's quality, or
 static func breakthrough_chance(
 	c: Character,
@@ -264,29 +428,48 @@ static func breakthrough_chance(
 	b.base("Pill attempt, %s" % req.item_tag, float(req.pill_chance))
 	var ngo: float = sheet.effective("ngo_tinh", c)
 	var dao: float = sheet.effective("dao_tam", c)
+	var eb: Dictionary = breakthrough_extras_breakdown(c, gd, sheet, pill_rank, db, place_id)
 	var extras: Array = [
-		["Pill quality %d" % pill_rank, float(pill_rank) * float(rules.pill_quality_bonus_per_grade)],
-		["Ngộ tính %d" % int(ngo), ngo * float(rules.ngo_tinh_bonus_per_point)],
-		["Đạo tâm %d" % int(dao), dao * float(rules.dao_tam_bonus_per_point)],
+		["Pill quality %d" % pill_rank, float(eb.pill_pp) / 100.0],
+		["Ngộ tính %d" % int(ngo), float(eb.ngo_tinh_pp) / 100.0],
+		["Đạo tâm %d" % int(dao), float(eb.dao_tam_pp) / 100.0],
 	]
-	var q_tree: float = sheet.tree_breakthrough() / 100.0
+	var q_tree: float = float(eb.tree_pp) / 100.0
 	if q_tree != 0.0:
 		extras.append(["Đạo Đồ breakthrough chance", q_tree])
-	var q_event: float = sheet.other_breakthrough() / 100.0
+	var q_event: float = float(eb.other_pp) / 100.0
 	if q_event != 0.0:
 		extras.append(["Item and event bonuses", q_event])
-	if db != null and db.count(GreatProjects.TABLE) > 0:
-		var gp_pid: String = place_id if place_id != "" else (c.location_id if c != null else "")
-		var gp_bt: Dictionary = GreatProjects.breakthrough_pavilion_bonus(gd, db, c, gp_pid)
-		if bool(gp_bt.active) and float(gp_bt.q_extras_pp) > 0.0:
-			extras.append(["%s (Tĩnh Thất)" % str(gp_bt.label), float(gp_bt.q_extras_pp) / 100.0])
+	if float(eb.tinh_that_pp) > 0.0:
+		extras.append(["%s (Tĩnh Thất)" % str(eb.tinh_that_label), float(eb.tinh_that_pp) / 100.0])
 	var sum: float = 0.0
 	for e in extras:
 		b.add(e[0], e[1])
 		sum += float(e[1])
-	var ceiling: float = float(rules.q_extras_ceiling_pp) / 100.0
-	if sum > ceiling:
-		b.add("q extras %.4f, ceiling %.2f" % [sum, ceiling], ceiling - sum)
+	var eff_sum: float = float(eb.effective_extras_pp) / 100.0
+	var knee_frac: float = float(eb.soft_knee_pp) / 100.0
+	if sum > knee_frac + 1e-12:
+		var curve_lbl: String = (
+			"q extras soft-knee %.1f -> +%.1fpp (knee %.0fpp; +%.1fpp overflow -> -%.1f%% backlash)"
+			% [
+				float(eb.raw_extras_pp),
+				float(eb.effective_extras_pp),
+				float(eb.soft_knee_pp),
+				float(eb.overflow_pp),
+				float(eb.backlash_mitigation_frac) * 100.0,
+			]
+			if float(eb.overflow_pp) > 0.0
+			else "q extras soft-knee %.1f -> +%.1fpp (knee %.0fpp)"
+			% [float(eb.raw_extras_pp), float(eb.effective_extras_pp), float(eb.soft_knee_pp)]
+		)
+		b.add(curve_lbl, eff_sum - sum)
+		var curve_step: Dictionary = b.steps[b.steps.size() - 1]
+		curve_step["raw_extras_pp"] = float(eb.raw_extras_pp)
+		curve_step["soft_knee_pp"] = float(eb.soft_knee_pp)
+		curve_step["effective_extras_pp"] = float(eb.effective_extras_pp)
+		curve_step["capped_extras_pp"] = float(eb.effective_extras_pp)
+		curve_step["overflow_pp"] = float(eb.overflow_pp)
+		curve_step["backlash_mitigation_frac"] = float(eb.backlash_mitigation_frac)
 	for m in sheet.sources("breakthrough_chance"):
 		if str(m.get("kind", "")) == StatSheet.KIND_PERK:
 			var v: float = float(m.get("value", 0.0)) / 100.0
@@ -396,6 +579,11 @@ static func bare_attempt_left(c: Character, gd: GameData) -> bool:
 
 
 ## Rolls an attempt at [param chance]. Success enters the next realm's early stage unless
+## [param defer_advance] is true. On a failed pill attempt ([param is_pill] == true), any
+## [code]q_extras[/code] overflow above [code]q_extras_ceiling_pp[/code] smoothly mitigates
+## [code]failure_tu_vi_loss_pct[/code] and [code]failure_tam_ma_gain[/code] by
+## [code]1 - overflow / (overflow + 10.0)[/code]. Callers may pass [param pill_rank] (or an
+## explicit [param overflow_pp] >= 0) to include pill-grade overflow; defaults remain 100% compatible.
 static func resolve_attempt(
 	c: Character,
 	gd: GameData,
@@ -405,7 +593,9 @@ static func resolve_attempt(
 	is_pill: bool,
 	defer_advance: bool = false,
 	db: WorldDB = null,
-	place_id: String = ""
+	place_id: String = "",
+	pill_rank: int = -1,
+	overflow_pp: float = -1.0
 ) -> Dictionary:
 	var rules: Dictionary = gd.breakthrough_rules()
 	var roll: float = rng.randf()
@@ -418,7 +608,9 @@ static func resolve_attempt(
 		"died": false,
 		"tu_vi_lost": 0.0,
 		"tam_ma_gained": 0.0,
-		"points": 0
+		"points": 0,
+		"overflow_pp": 0.0,
+		"backlash_mitigation_frac": 0.0,
 	}
 	if is_pill:
 		c.attempt_log.append(chance)
@@ -433,8 +625,22 @@ static func resolve_attempt(
 		return out
 	if is_pill:
 		c.failed_pills += 1
+	var eff_overflow_pp: float = 0.0
+	var mitigation_frac: float = 0.0
+	var mitigation_k: float = float(rules.get("overflow_mitigation_k", OVERFLOW_MITIGATION_K))
+	if is_pill:
+		if overflow_pp >= 0.0:
+			eff_overflow_pp = overflow_pp
+			mitigation_frac = overflow_backlash_mitigation(eff_overflow_pp, mitigation_k)
+		else:
+			var eb: Dictionary = breakthrough_extras_breakdown(c, gd, sheet, maxi(0, pill_rank), db, place_id)
+			eff_overflow_pp = float(eb.overflow_pp)
+			mitigation_frac = float(eb.backlash_mitigation_frac)
+	var ov_mult: float = 1.0 - mitigation_frac
+	out.overflow_pp = eff_overflow_pp
+	out.backlash_mitigation_frac = mitigation_frac
 	var safe: bool = sheet.has_flag("safe_failure")
-	var lost: float = 0.0 if safe else c.tu_vi * float(rules.failure_tu_vi_loss_pct)
+	var lost: float = 0.0 if safe else c.tu_vi * float(rules.failure_tu_vi_loss_pct) * ov_mult
 	c.tu_vi -= lost
 	out.tu_vi_lost = lost
 	var safe_mult: float = 1.0
@@ -447,7 +653,7 @@ static func resolve_attempt(
 		if bool(gp_bt.active):
 			gp_bl_mult = float(gp_bt.backlash_mult)
 	out.tam_ma_gained = CharacterRules.add_tam_ma(
-		c, gd, sheet, float(rules.failure_tam_ma_gain) * safe_mult * gp_bl_mult
+		c, gd, sheet, float(rules.failure_tam_ma_gain) * safe_mult * gp_bl_mult * ov_mult
 	)
 	var floor_v: float = float(rules.vitality_floor)
 	c.vitality = maxf(c.vitality - float(rules.failure_khi_huyet_loss_frac), floor_v)

@@ -6,6 +6,9 @@ extends RefCounted
 
 const _MarketAuctions := preload("res://src/gameplay/economy/market_auctions.gd")
 const _PlantPlan := preload("res://src/gameplay/session/advisor_plant_plan.gd")
+const _QuestRules := preload("res://src/gameplay/quests/quest_rules.gd")
+const _InsectColonyKeeper := preload("res://src/gameplay/character/insect_colony_keeper.gd")
+const _MultiRunner := preload("res://src/gameplay/session/session_multi_runner.gd")
 
 const RISK_BANDS := ["none", "low", "medium", "high", "can_kill"]
 
@@ -285,11 +288,20 @@ static func focus_preview_impl(
 			var sect: Dictionary = db.get_record("sects", c.sect_id)
 			var is_sect_hq: bool = not sect.is_empty() and str(sect.get("hq_place_id", "")) == c.location_id
 			var base_inc: float = float(mc.sect_base_income) if is_sect_hq else float(mc.bounty_base_income)
-			var pay_est: int = int(roundf(base_inc * maxf(0.0, 1.0 + sh.total("mission_income_pct") / 100.0) * fshare))
+			var realm_id: String = str(gd.realm(c.realm_index).get("id", ""))
+			var realm_scale: float = float(Dictionary(mc.get("income_realm_scale", {})).get(realm_id, 1.0))
+			var income_mult: float = maxf(0.0, CharacterRules.mission_income(c, gd, sh).total)
+			var pay_est: int = int(roundf(base_inc * realm_scale * income_mult * fshare))
+			var pay_info: Dictionary = _mission_payment_confidence(db, c, sect, is_sect_hq, pay_est)
 			exp_gain = {
 				"kind": "outcomes",
-				"linh_thach_min": pay_est,
+				"linh_thach_min": int(pay_info.min_pay),
 				"linh_thach_max": pay_est,
+				"quoted_pay": pay_est,
+				"realm_scale": realm_scale,
+				"mission_income_mult": income_mult,
+				"payment_confidence": str(pay_info.confidence),
+				"client_balance": float(pay_info.client_balance),
 				"sect_mission": is_sect_hq,
 				"possible_outcomes": ["spirit_stones", "contribution" if is_sect_hq else "renown"]
 			}
@@ -307,61 +319,130 @@ static func focus_preview_impl(
 				can_ok = false
 				reason_key = "focus.reason.destination_unavailable"
 			else:
-				var route_s: float = _known_route_seasons(s, here, dest_p, sh, how, deps)
-				if route_s < 0.0 or is_inf(route_s):
+				var tr_opts: Dictionary = {"current_abs_season": s.season_index()}
+				for tk in ["safe_roads", "use_suc_dia", "use_an_than", "what_if", "steps"]:
+					if params.has(tk):
+						tr_opts[tk] = params[tk]
+				var est: Dictionary = Travel.estimate_journey_risk(
+					db, c, c.location_id, dest_id, how, tr_opts, gd, sh, s.knowledge, s.season_time_used
+				)
+				if not bool(est.get("ok", false)):
 					can_ok = false
 					reason_key = "focus.reason.unreachable"
 				else:
-					# hud.md:601-603: first season covers focus_yield_share of a season's distance; never refused.
-					seasons_n = (
-						maxi(1, ceili(route_s - 1e-9))
-						if fshare >= 1.0 - 1e-9
-						else (1 + maxi(0, ceili(maxf(0.0, route_s - fshare) - 1e-9)))
-					)
+					var route_s: float = float(est.get("seasons", 0.0))
+					var is_tp: bool = bool(est.get("is_teleport", false))
+					seasons_n = int(est.get("arrival_seasons", 0)) if is_tp else maxi(1, int(est.get("arrival_seasons", 1)))
 					life_years = float(seasons_n) * season_len
-					danger_eff = maxi(here_danger, maxi(0, int(dest_p.get("danger", 0))))
-					var tr_rules: Dictionary = gd.file(Travel.RULES_FILE)
-					var hz_arr: Array = Array(tr_rules.get("hazard_by_danger", [0.05, 0.12, 0.25, 0.45]))
-					var mode_f: float = float(tr_rules.get("mode_factor", {}).get(how, 1.0))
-					enc_eff = (
-						0.0
-						if danger_eff <= 0
-						else clampf(
-							1.0 - exp(-float(hz_arr[clampi(danger_eff - 1, 0, maxi(0, hz_arr.size() - 1))]) * mode_f),
-							0.0,
-							1.0
-						)
-					)
+					var known_end_danger: int = maxi(here_danger, maxi(0, int(dest_p.get("danger", 0))))
+					danger_eff = 0 if is_tp else maxi(known_end_danger, maxi(0, int(est.get("max_known_danger", 0))))
+					enc_eff = float(est.get("encounter_chance", 0.0))
+					cost["linh_thach"] = int(est.get("fee", 0))
 					exp_gain = {
 						"kind": "outcomes",
 						"dest_id": dest_id,
 						"dest_name": str(dest_p.get("name", dest_id)),
 						"base_seasons": route_s,
 						"first_season_distance_share": fshare,
-						"possible_outcomes": ["arrive", "road_encounter"]
+						"journey_risk": enc_eff,
+						"stretches": Array(est.get("stretches", [])),
+						"has_unknown_tiles": bool(est.get("has_unknown_tiles", false)),
+						"risk_is_estimate": bool(est.get("risk_is_estimate", false)),
+						"is_teleport": is_tp,
+						"possible_outcomes": ["arrive"] if is_tp else ["arrive", "road_encounter"]
 					}
 		"ClosedDoor":
+			var max_y: int = maxi(1, int(gd.session().closed_door.max_years))
 			var years_req: int = clampi(
 				int(params.get("years", gd.file("session_advisor").menu.get("closed_door_years", 5))),
 				1,
-				int(gd.session().closed_door.max_years)
+				max_y
 			)
-			seasons_n = years_req * spy
-			life_years = float(years_req)
-			var cd_rate: float = (
-				CultivationRules
-				. rate_per_season(c, gd, db, sh, float(here.get("density", 1.0)), true, here.get("qi", {}))
-				. total
+			seasons_n = clampi(int(params.get("seasons", years_req * spy)), 1, max_y * spy)
+			life_years = float(seasons_n) * season_len
+			if can_ok:
+				if not s._multi_run.is_empty() or c.sealing_job != null:
+					can_ok = false
+					reason_key = "focus.reason.multi_already_active"
+				elif s.has_method("is_safe_seclusion_location") and not bool(s.is_safe_seclusion_location()):
+					can_ok = false
+					reason_key = "focus.reason.unsafe_location"
+				elif fshare < 0.50 - 1e-9:
+					can_ok = false
+					reason_key = "focus.reason.insufficient_focus_time"
+			var here_density: float = float(here.get("density", 1.0))
+			var here_qi: Dictionary = Dictionary(here.get("qi", {}))
+			var warmup_rate: float = (
+				CultivationRules.rate_per_season(c, gd, db, sh, here_density, false, here_qi).total
 			)
-			var total_gain: float = 0.0 if at_bn else (cd_rate * (fshare + float(maxi(0, seasons_n - 1))))
-			exp_gain = {"kind": "range", "stat": "tu_vi", "min": total_gain, "max": total_gain, "years": years_req}
-			bn_after = (
-				at_bn
-				or (
-					c.tu_vi + total_gain >= req_tv - 1e-9
-					and Ladder.stage_of_level(gd, c.level) == Ladder.GREAT_PERFECTION
-				)
+			var steady_rate: float = (
+				CultivationRules.rate_per_season(c, gd, db, sh, here_density, true, here_qi).total
 			)
+			var is_pinnacle_capped: bool = CultivationRules.is_capped(c, gd)
+			var gross_gain: float = (
+				0.0
+				if (at_bn or is_pinnacle_capped)
+				else (warmup_rate * fshare + steady_rate * float(maxi(0, seasons_n - 1)))
+			)
+			var tu_vi_to_bn: float = 0.0
+			if not at_bn and not is_pinnacle_capped:
+				var hi_lv: int = int(Ladder.band(gd, c.realm_index)[1])
+				var rem_need: float = 0.0
+				for lv_i in range(c.level, hi_lv):
+					rem_need += Ladder.level_cost(gd, lv_i)
+				if c.realm_index < gd.realms().size() - 1:
+					rem_need += Ladder.bar_cost(gd, c.realm_index)
+				tu_vi_to_bn = maxf(0.0, rem_need - c.tu_vi)
+			var expected_stop_seasons: int = seasons_n
+			var gross_until_stop: float = gross_gain
+			var retained_gain: float = gross_gain
+			var discarded_gain: float = 0.0
+			var stops_at_bn: bool = false
+			if at_bn or is_pinnacle_capped:
+				expected_stop_seasons = 0
+				gross_until_stop = 0.0
+				retained_gain = 0.0
+				discarded_gain = 0.0
+			elif gross_gain >= tu_vi_to_bn - 1e-6:
+				stops_at_bn = true
+				var acc_g: float = 0.0
+				expected_stop_seasons = seasons_n
+				for si in seasons_n:
+					var s_rate: float = (warmup_rate * fshare) if si == 0 else steady_rate
+					acc_g += s_rate
+					if acc_g >= tu_vi_to_bn - 1e-6:
+						expected_stop_seasons = si + 1
+						break
+				gross_until_stop = acc_g
+				retained_gain = minf(gross_until_stop, tu_vi_to_bn)
+				discarded_gain = maxf(0.0, gross_until_stop - retained_gain)
+			var upkeep_info: Dictionary = _projected_seclusion_upkeep(s, c, gd, db, seasons_n, spy, deps)
+			var total_upkeep: int = int(upkeep_info.total)
+			cost["linh_thach"] = total_upkeep
+			cost["upkeep_breakdown"] = upkeep_info
+			var threatened_q: Array = _seclusion_threatened_quests(s, c, gd, db, sh, seasons_n, deps)
+			exp_gain = {
+				"kind": "range",
+				"stat": "tu_vi",
+				"min": retained_gain,
+				"max": retained_gain,
+				"gross_tu_vi": gross_gain,
+				"gross_tu_vi_until_stop": gross_until_stop,
+				"retained_tu_vi": retained_gain,
+				"discarded_tu_vi": discarded_gain,
+				"expected_stop_seasons": expected_stop_seasons,
+				"planned_seasons": seasons_n,
+				"stops_at_bottleneck": stops_at_bn,
+				"projection_basis": "retained_through_expected_stop",
+				"years": years_req,
+				"seasons": seasons_n,
+				"first_season_rate": warmup_rate * fshare,
+				"steady_season_rate": steady_rate,
+				"warm_up_first_season": true,
+				"upkeep_shortfall": maxi(0, total_upkeep - c.linh_thach),
+				"threatened_quests": threatened_q,
+			}
+			bn_after = at_bn or stops_at_bn
 			if c.location_id == c.home_id:
 				danger_eff = 0
 				enc_eff = 0.0
@@ -419,18 +500,12 @@ static func focus_preview_impl(
 			danger_eff = 0
 			enc_eff = 0.0
 		"Talisman":
-			if s.talismans == null or c.known_talisman_patterns.is_empty():
+			var tal_prev: Dictionary = _talisman_focus_preview(s, c, gd, sh, params)
+			cost["fuel"] = int(tal_prev.get("ink", 0))
+			if can_ok and not bool(tal_prev.get("ok", false)):
 				can_ok = false
-				reason_key = "focus.reason.no_talisman_pattern"
-			else:
-				var t_tier: int = clampi(int(params.get("tier", c.realm_index)), 0, maxi(0, s.gd.realms().size() - 1))
-				var ink_arr: Array = Array(s.talismans.config().get("base_ink_by_tier", [10, 30, 100, 300, 1000]))
-				var ink_need: int = int(ink_arr[clampi(t_tier, 0, ink_arr.size() - 1)])
-				cost["fuel"] = ink_need
-				if c.linh_thach < ink_need:
-					can_ok = false
-					reason_key = "focus.reason.insufficient_ink"
-				exp_gain = {"kind": "range", "tier": t_tier, "patterns": c.known_talisman_patterns.size()}
+				reason_key = str(tal_prev.get("reason_key", "focus.reason.cannot_draw"))
+			exp_gain = Dictionary(tal_prev.get("exp_gain", {}))
 			danger_eff = 0
 			enc_eff = 0.0
 		"Breakthrough":
@@ -758,7 +833,7 @@ static func _has_announced_or_open_auction(s: Object) -> bool:
 	if s == null or s.db == null or s.gd == null or s.db.count(_MarketAuctions.TABLE) == 0:
 		return false
 	var now_s: int = s.season_index()
-	var ann_w: int = int(_MarketAuctions.config(s.gd).get("announce_seasons", 4))
+	var ann_w: int = int(_MarketAuctions.config(s.gd).get("auction_announce_seasons", 4))
 	for raw_a in s.db.all(_MarketAuctions.TABLE):
 		if not (raw_a is Dictionary):
 			continue
@@ -769,3 +844,238 @@ static func _has_announced_or_open_auction(s: Object) -> bool:
 		):
 			return true
 	return false
+
+
+static func _mission_payment_confidence(
+	db: WorldDB, c: Character, sect: Dictionary, is_sect_hq: bool, pay_est: int
+) -> Dictionary:
+	if db == null or db.count(WorldEconomy.TABLE) == 0:
+		return {"confidence": "full", "client_balance": -1.0, "min_pay": pay_est}
+	var bal: float = 0.0
+	var has_client: bool = false
+	if is_sect_hq and not sect.is_empty():
+		has_client = true
+		bal = float(db.peek_record("sects", str(sect.id)).get("treasury", 0.0))
+	else:
+		var mkt_sect: String = MoneyLedger.market_sect_of(db, c.location_id)
+		if mkt_sect != "":
+			has_client = true
+			var pool_id: String = "pool:%s" % mkt_sect
+			if db.has_record(MoneyLedger.TABLE, pool_id):
+				bal = float(db.peek_record(MoneyLedger.TABLE, pool_id).get("balance", 0.0))
+	if not has_client:
+		return {"confidence": "depleted" if pay_est > 0 else "full", "client_balance": 0.0, "min_pay": 0}
+	var avail_lt: int = int(floorf(maxf(0.0, bal)))
+	if pay_est <= 0 or avail_lt >= pay_est:
+		return {"confidence": "full", "client_balance": bal, "min_pay": pay_est}
+	if avail_lt > 0:
+		return {"confidence": "partial", "client_balance": bal, "min_pay": avail_lt}
+	return {"confidence": "depleted", "client_balance": bal, "min_pay": 0}
+
+
+static func _projected_seclusion_upkeep(
+	s: Object, c: Character, gd: GameData, db: WorldDB, seasons_n: int, _spy: int, _deps: Dictionary = {}
+) -> Dictionary:
+	if seasons_n <= 0 or c == null or gd == null or db == null:
+		return {
+			"residence": 0,
+			"abode": 0,
+			"works": 0,
+			"gp": 0,
+			"formations": 0,
+			"beasts": 0,
+			"colonies": 0,
+			"total": 0,
+			"next_season_upkeep": {},
+		}
+	var est_all: Dictionary = _MultiRunner.estimate_next_season_upkeep(s, seasons_n)
+	var est_1: Dictionary = est_all if seasons_n == 1 else _MultiRunner.estimate_next_season_upkeep(s, 1)
+	var residence_lt: int = maxi(0, int(roundf(float(est_all.get("residence_lt", 0.0)))))
+	var abode_lt: int = maxi(0, int(roundf(float(est_all.get("abode_lt", 0.0)))))
+	var works_only_lt: int = maxi(0, int(roundf(float(est_all.get("works_lt", 0.0)))))
+	var gp_lt: int = maxi(0, int(roundf(float(est_all.get("gp_lt", 0.0)))))
+	var formations_lt: int = maxi(0, int(roundf(float(est_all.get("formations_lt", 0.0)))))
+	var beasts_only_lt: int = maxi(0, int(roundf(float(est_all.get("beasts_lt", 0.0)))))
+	var colonies_lt: int = maxi(0, int(roundf(float(est_all.get("colonies_lt", 0.0)))))
+	var works_lt: int = works_only_lt + gp_lt
+	var beasts_lt: int = beasts_only_lt + colonies_lt
+	var total_lt: int = residence_lt + abode_lt + works_lt + formations_lt + beasts_lt
+	return {
+		"residence": residence_lt,
+		"abode": abode_lt,
+		"works": works_lt,
+		"gp": gp_lt,
+		"formations": formations_lt,
+		"beasts": beasts_lt,
+		"colonies": colonies_lt,
+		"total": total_lt,
+		"next_season_upkeep": est_1.duplicate(true),
+	}
+
+
+static func _seclusion_threatened_quests(
+	s: Object, c: Character, gd: GameData, db: WorldDB, sh: StatSheet, seasons_n: int, deps: Dictionary = {}
+) -> Array:
+	var out: Array = []
+	if s == null or s.quests == null or db == null or c == null:
+		return out
+	var now_s: int = s.season_index()
+	var travel_fn := func(from_pid: String, to_pid: String) -> Dictionary:
+		if from_pid == to_pid:
+			return {"ok": true, "seasons": 0.0}
+		var to_p: Dictionary = db.peek_record("places", to_pid)
+		if to_p.is_empty():
+			return {"ok": false, "code": "missing_place"}
+		if deps.has("place_known_and_open") and not bool((deps["place_known_and_open"] as Callable).call(s, to_p)):
+			return {"ok": false, "code": "destination_unavailable"}
+		var leg_used: float = float(s.season_time_used) if from_pid == c.location_id else 0.0
+		var qr_res: Dictionary = _QuestRules.estimate_travel_seasons_to(
+			from_pid, to_pid, gd, db, s.knowledge, leg_used, now_s, c, sh
+		)
+		if bool(qr_res.get("reachable", false)):
+			return {"ok": true, "seasons": float(qr_res.get("total_time", float(qr_res.get("seasons", 0))))}
+		return {"ok": false, "code": str(qr_res.get("reason", "unreachable"))}
+	for q in s.quests.active_quests(c.id):
+		if not (q is Dictionary) or not (q as Dictionary).has("deadline_season"):
+			continue
+		var qd: Dictionary = q as Dictionary
+		var dl_s: int = int(qd.get("deadline_season", now_s))
+		var seasons_left: int = dl_s - now_s
+		var est_q: Dictionary = _QuestRules.estimate_remaining_seasons(db, c, qd, travel_fn, gd, {}, now_s)
+		var rem_s: int = int(est_q.get("total_seasons", 0))
+		var expires_during: bool = dl_s <= now_s + seasons_n
+		var loses_slack: bool = (seasons_left - seasons_n) < rem_s
+		if expires_during or loses_slack:
+			out.append(
+				{
+					"id": str(qd.get("id", "")),
+					"name": str(qd.get("name", qd.get("id", ""))),
+					"deadline_season": dl_s,
+					"seasons_left": maxi(0, seasons_left),
+					"remaining_seasons": rem_s,
+					"expires_during_run": expires_during,
+					"loses_required_slack": loses_slack,
+				}
+			)
+	return out
+
+
+static func _talisman_focus_preview(
+	s: Object, c: Character, gd: GameData, sh: StatSheet, params: Dictionary
+) -> Dictionary:
+	if s.talismans == null:
+		return {"ok": false, "reason_key": "focus.reason.no_talisman_system", "ink": 0, "exp_gain": {}}
+	var cfg: Dictionary = s.talismans.config()
+	var catalog: Array = Array(cfg.get("talismans", []))
+	var max_r: int = maxi(0, gd.realms().size() - 1)
+	var has_req_tier: bool = params.has("tier")
+	var req_tier: int = clampi(int(params.get("tier", c.realm_index)), 0, max_r)
+	var req_tpl: String = str(params.get("template_id", params.get("talisman_id", "")))
+	var draw_opts: Dictionary = {"season_time_used": s.season_time_used}
+	var skill_lv: int = c.skill_level(s.talismans.skill())
+	var min_lv_by_tier: Array = Array(cfg.get("min_level_by_tier", [0, 2, 4, 6, 8]))
+
+	if req_tpl != "":
+		var d_req: Dictionary = s.talismans.def(req_tpl)
+		var pv_req: Dictionary = s.talismans.preview_draw(c, sh, req_tpl, req_tier, draw_opts)
+		var ink_req: int = int(pv_req.get("ink", s.talismans.ink(req_tpl, req_tier, c, sh) if not d_req.is_empty() else 0))
+		var eff_t: int = int(pv_req.get("tier", req_tier))
+		return {
+			"ok": bool(pv_req.get("ok", false)),
+			"reason_key": "" if bool(pv_req.get("ok", false)) else "focus.reason." + str(pv_req.get("code", "cannot_draw")),
+			"ink": ink_req,
+			"exp_gain": {
+				"kind": "range",
+				"template_id": req_tpl,
+				"template_name": str(d_req.get("name", req_tpl)),
+				"tier": eff_t,
+				"ink_lt": ink_req,
+				"success_pct": float(pv_req.get("success_pct", 0.0)),
+				"expected_yield": float(pv_req.get("expected_yield", 0.0)),
+				"patterns": c.known_talisman_patterns.size(),
+			},
+		}
+
+	var unlocked_count: int = 0
+	var best_ok_def: Dictionary = {}
+	var best_ok_pv: Dictionary = {}
+	var fallback_def: Dictionary = {}
+	var fallback_pv: Dictionary = {}
+	for raw_t in catalog:
+		if not (raw_t is Dictionary):
+			continue
+		var d: Dictionary = raw_t as Dictionary
+		var tid: String = str(d.get("id", ""))
+		if tid == "":
+			continue
+		var req_pat: bool = bool(d.get("requires_pattern", false))
+		if req_pat and not c.has_talisman_pattern(tid):
+			continue
+		unlocked_count += 1
+		if not best_ok_pv.is_empty():
+			continue
+		var is_fixed: bool = str(d.get("tier_mode", "scaled")) == "fixed"
+		var cand_tier: int = Talismans.resolve_tier(d, req_tier, max_r)
+		if not is_fixed and not has_req_tier:
+			cand_tier = mini(c.realm_index, max_r)
+			while cand_tier > 0:
+				var t_lv: int = (
+					int(min_lv_by_tier[clampi(cand_tier, 0, min_lv_by_tier.size() - 1)])
+					if not min_lv_by_tier.is_empty()
+					else 0
+				)
+				if skill_lv >= maxi(t_lv, int(d.get("min_level", 0))):
+					break
+				cand_tier -= 1
+		var pv: Dictionary = s.talismans.preview_draw(c, sh, tid, cand_tier, draw_opts)
+		if bool(pv.get("ok", false)):
+			best_ok_def = d
+			best_ok_pv = pv
+			continue
+		if fallback_pv.is_empty():
+			var code: String = str(pv.get("code", ""))
+			if code != "skill_too_low" and code != "realm_too_low":
+				fallback_def = d
+				fallback_pv = pv
+
+	if unlocked_count == 0:
+		return {
+			"ok": false,
+			"reason_key": "focus.reason.no_talisman_pattern",
+			"ink": 0,
+			"exp_gain": {"kind": "range", "tier": req_tier, "unlocked_templates": 0, "patterns": c.known_talisman_patterns.size()},
+		}
+
+	var chosen_def: Dictionary = best_ok_def if not best_ok_pv.is_empty() else fallback_def
+	var chosen_pv: Dictionary = best_ok_pv if not best_ok_pv.is_empty() else fallback_pv
+	if chosen_pv.is_empty() and not catalog.is_empty():
+		# All unlocked templates failed skill/realm: quote the first unlocked template's real refusal & ink.
+		for raw_t2 in catalog:
+			if raw_t2 is Dictionary:
+				var d2: Dictionary = raw_t2 as Dictionary
+				var tid2: String = str(d2.get("id", ""))
+				if tid2 != "" and (not bool(d2.get("requires_pattern", false)) or c.has_talisman_pattern(tid2)):
+					chosen_def = d2
+					chosen_pv = s.talismans.preview_draw(c, sh, tid2, Talismans.resolve_tier(d2, req_tier, max_r), draw_opts)
+					break
+
+	var chosen_id: String = str(chosen_def.get("id", ""))
+	var chosen_tier: int = int(chosen_pv.get("tier", req_tier))
+	var ink_need: int = int(chosen_pv.get("ink", 0))
+	var ok_res: bool = bool(chosen_pv.get("ok", false))
+	return {
+		"ok": ok_res,
+		"reason_key": "" if ok_res else "focus.reason." + str(chosen_pv.get("code", "cannot_draw")),
+		"ink": ink_need,
+		"exp_gain": {
+			"kind": "range",
+			"template_id": chosen_id,
+			"template_name": str(chosen_def.get("name", chosen_id)),
+			"tier": chosen_tier,
+			"ink_lt": ink_need,
+			"success_pct": float(chosen_pv.get("success_pct", 0.0)),
+			"expected_yield": float(chosen_pv.get("expected_yield", 0.0)),
+			"unlocked_templates": unlocked_count,
+			"patterns": c.known_talisman_patterns.size(),
+		},
+	}

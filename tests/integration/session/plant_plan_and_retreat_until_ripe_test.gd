@@ -869,13 +869,15 @@ func test_ac3_mid_retreat_debuff_formula_i_rating_budget_and_boundary_stops_and_
 				s.choose(0)
 			if s.has_pending_mercy():
 				s.choose_mercy(false)
-			s.multi_continue()
+			st = s.multi_continue()
+			if bool(st.get("done", false)):
+				break
 			continue
-		if not bool(st.done) and s._rating_batch != null:
+		if not bool(st.get("done", false)) and s._rating_batch != null:
 			total_internal_budget += maxi(0, int(s._rating_batch.budget))
-		if bool(st.done):
+		if bool(st.get("done", false)):
 			break
-	assert_true(bool(st.done) and str(st.done_reason) == "recipe_ripe", "mid-retreat debuff still finishes on recipe_ripe")
+	assert_true(bool(st.get("done", false)) and str(st.get("done_reason", "")) == "recipe_ripe", "mid-retreat debuff still finishes on recipe_ripe: got %s" % str(st))
 	assert_true(int(st.elapsed_seasons) > 4, "mid-retreat debuff extended ripening beyond initial 4 seasons (%d)" % int(st.elapsed_seasons))
 	assert_true(total_internal_budget <= budget_cap, "Formula I internal budgets %d <= season_fight_budget %d" % [total_internal_budget, budget_cap])
 	# After completion, idle _rating_batch was replanned at full budget (-1 / budget_cap)

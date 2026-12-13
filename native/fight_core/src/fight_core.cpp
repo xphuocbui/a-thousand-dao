@@ -10,6 +10,7 @@
 #include <godot_cpp/variant/packed_string_array.hpp>
 #include <godot_cpp/variant/rid.hpp>
 
+#include <algorithm>
 #include <cmath>
 #include <string>
 #include <string_view>
@@ -227,7 +228,7 @@ void init_godot_key_cache() {
 		"soul_part", "bypass", "pool", "convert", "hp_cost", "charges", "group", "steps", "empower", "escape",
 		"movements", "movement_counter", "is_talisman", "talisman_tier", "talisman_stock", "talisman_ward_s",
 		"talisman_ward_dur", "talisman_cleanse_share", "talisman_cleanse_curses", "talisman_template",
-		"talisman_free_slot", "talisman_cost_cd_mult", "on", "filter", "if", "conds", "scale", "has_scale",
+		"talisman_free_slot", "talisman_cost_cd_mult", "has_user_guard", "on", "filter", "if", "conds", "scale", "has_scale",
 		"limit", "chance", "held", "held_until", "held_cap", "do", "actions", "fixed", "verb", "arg", "then",
 		"otherwise", "side", "param", "window_ms", "what", "is_any", "any", "read", "op", "per", "do_floor",
 		"floor", "has_cap", "cap", "per_fight", "per_pulse", "per_firing", "scale_per_pulse", "until", "for",
@@ -361,13 +362,15 @@ Array row_to_array(const fc::LogRow &r) {
 	static const char *kinds[] = {
 		"pulse", "art", "hit", "tick", "qi_tick", "stacks", "status", "soul", "cleanse", "effect", "bank", "cull",
 		"down", "reflect", "return", "escape", "step", "empower", "feed", "movement", "meter", "tal_ward", "pb_start",
-		"pb_interrupt"
+		"pb_interrupt", "fatigue", "evade", "rhythm", "miss"
 	};
 	out.push_back(String(kinds[r.kind]));
 	out.push_back(static_cast<int64_t>(r.t));
 	out.push_back(String::chr(r.side));
 	switch (r.kind) {
 		case fc::LK_HIT:
+		case fc::LK_EVADE:
+		case fc::LK_MISS:
 			out.push_back(to_godot_utf8(r.hit_kind));
 			out.push_back(to_godot_utf8(r.name));
 			break;
@@ -392,6 +395,7 @@ Array row_to_array(const fc::LogRow &r) {
 		case fc::LK_TAL_WARD:
 		case fc::LK_PB_START:
 		case fc::LK_PB_INTERRUPT:
+		case fc::LK_RHYTHM:
 			out.push_back(to_godot_utf8(r.name));
 			break;
 		default:
@@ -415,6 +419,7 @@ Dictionary side_end_to_dict(fc::Fight &f, fc::Side &s) {
 	d["fat"] = s.fat;
 	d["healed"] = s.healed;
 	d["ward_paid"] = s.ward_paid;
+	d["dry_at_ms"] = static_cast<int64_t>(s.dry_at_ms);
 	PackedInt32Array fired;
 	fired.resize(static_cast<int64_t>(s.fired.size()));
 	for (size_t i = 0; i < s.fired.size(); i++) {
@@ -457,6 +462,38 @@ static Array side_talisman_reasons(const fc::Side &s) {
 		arr.push_back(to_godot_utf8(rsn));
 	}
 	return arr;
+}
+
+static Dictionary side_art_miss_summary(const fc::Side &s) {
+	Dictionary out;
+	if (s.art_misses.empty()) {
+		return out;
+	}
+	std::vector<std::string> art_keys;
+	art_keys.reserve(s.art_misses.size());
+	for (const auto &kv : s.art_misses) {
+		art_keys.push_back(kv.first);
+	}
+	std::sort(art_keys.begin(), art_keys.end());
+	for (const std::string &ak : art_keys) {
+		const fc::Side::ArtMissEntry &ent = s.art_misses.at(ak);
+		Dictionary item;
+		item["first_t_ms"] = static_cast<int64_t>(ent.first_t_ms);
+		item["first_reason"] = to_godot_utf8(ent.first_reason);
+		Dictionary by_r;
+		std::vector<std::string> r_keys;
+		r_keys.reserve(ent.by_reason.size());
+		for (const auto &rkv : ent.by_reason) {
+			r_keys.push_back(rkv.first);
+		}
+		std::sort(r_keys.begin(), r_keys.end());
+		for (const std::string &rk : r_keys) {
+			by_r[to_godot_utf8(rk)] = ent.by_reason.at(rk);
+		}
+		item["by_reason"] = by_r;
+		out[to_godot_utf8(ak)] = item;
+	}
+	return out;
 }
 
 Dictionary result_to_dict(fc::Fight &f, const fc::Result &res, bool log_enabled) {
@@ -502,6 +539,12 @@ Dictionary result_to_dict(fc::Fight &f, const fc::Result &res, bool log_enabled)
 	lsf["A"] = to_godot_utf8(f.a.last_seen_foe_art_id);
 	lsf["B"] = to_godot_utf8(f.b.last_seen_foe_art_id);
 	out["last_seen_foe_art_id"] = lsf;
+	if (log_enabled) {
+		Dictionary ams;
+		ams["A"] = side_art_miss_summary(f.a);
+		ams["B"] = side_art_miss_summary(f.b);
+		out["art_miss_summary"] = ams;
+	}
 	return out;
 }
 

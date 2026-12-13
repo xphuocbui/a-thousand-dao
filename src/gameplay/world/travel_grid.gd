@@ -49,6 +49,8 @@ var _hazard: PackedFloat32Array
 var _elev: PackedInt32Array
 var _ground: AStarGrid2D
 var _air: AStarGrid2D
+var _safe_ground: AStarGrid2D = null
+var _safe_ground_hz_w: float = -1.0
 var _unit: float = 1.0
 var _regions: Dictionary = {}
 var _ground_dist_cache: Dictionary = {}
@@ -300,6 +302,8 @@ func build(gd: GameData) -> void:
 				else:
 					_ground.set_point_weight_scale(Vector2i(x, y), c / sp_lut[mode] / _unit)
 	_air = _new_astar()
+	_safe_ground = null
+	_safe_ground_hz_w = -1.0
 
 
 func _eval_tile_slow(x: int, y: int, hz: Array, bcost: Dictionary, names: Dictionary, has_qi: bool) -> Array:
@@ -417,6 +421,70 @@ func trip(a: Vector2i, b: Vector2i, how: String = "ground", f: float = 1.0, fly_
 		by_mode[name] = float(by_mode.get(name, 0.0)) + dt
 		steps.append({"tile": t, "mode": name, "dt": dt, "danger": int(_danger[i]), "hazard": float(_hazard[i])})
 	return {"tiles": path, "steps": steps, "seasons": total, "by_mode": by_mode}
+
+
+func _safe_ground_astar(safe_hz_w: float) -> AStarGrid2D:
+	if _safe_ground != null and is_equal_approx(_safe_ground_hz_w, safe_hz_w):
+		return _safe_ground
+	var a: AStarGrid2D = _new_astar()
+	var sp: Dictionary = _rules.speed
+	var sp_lut := PackedFloat64Array([1.0, float(sp.wilderness), float(sp.road), float(sp.river_up), float(sp.sea)])
+	var mf: Dictionary = _rules.get("mode_factor", {})
+	var mf_lut := PackedFloat64Array(
+		[
+			1.0,
+			float(mf.get("wilderness", 1.0)),
+			float(mf.get("road", 0.4)),
+			float(mf.get("river", 0.3)),
+			float(mf.get("sea", 0.5)),
+		]
+	)
+	var unit: float = maxf(1e-9, _unit)
+	var idx: int = 0
+	for y in height:
+		for x in width:
+			var m: int = int(_mode[idx])
+			if m == MODE_NONE:
+				a.set_point_solid(Vector2i(x, y), true)
+			else:
+				var base_w: float = float(_cost[idx]) / sp_lut[m] / unit
+				var hz_penalty: float = 1.0 + safe_hz_w * float(_hazard[idx]) * mf_lut[m]
+				a.set_point_weight_scale(Vector2i(x, y), base_w * hz_penalty)
+			idx += 1
+	_safe_ground = a
+	_safe_ground_hz_w = safe_hz_w
+	return a
+
+
+## Ground trip from tile [param a] to tile [param b] weighting each tile by hazard-avoidance posture
+## (`1 + safe_hz_w * hazard * mode_factor`), at speed factor [param f]. Returns `{}` when impassable or unreachable.
+func trip_safe_roads(a: Vector2i, b: Vector2i, f: float = 1.0, safe_hz_w: float = -1.0) -> Dictionary:
+	if not passable(a) or not passable(b) or a == b:
+		return {}
+	var eff_w: float = (
+		maxf(0.0, safe_hz_w)
+		if safe_hz_w >= 0.0
+		else maxf(0.0, float(_rules.get("safe_roads_hazard_weight", 6.0)))
+	)
+	var safe_a: AStarGrid2D = _safe_ground_astar(eff_w)
+	var path: Array[Vector2i] = safe_a.get_id_path(a, b)
+	if path.size() < 2:
+		return {}
+	var steps: Array = []
+	var by_mode := {}
+	var total: float = 0.0
+	for k in range(1, path.size()):
+		var p: Vector2i = path[k - 1]
+		var t: Vector2i = path[k]
+		var i: int = t.y * width + t.x
+		var step: float = 1.0 if (p.x == t.x or p.y == t.y) else sqrt(2.0)
+		var m: int = int(_mode[i])
+		var dt: float = step * float(_cost[i]) / (_speed(m, _elev[i] < _elev[p.y * width + p.x]) * f)
+		var m_name: String = MODE_NAMES[m]
+		total += dt
+		by_mode[m_name] = float(by_mode.get(m_name, 0.0)) + dt
+		steps.append({"tile": t, "mode": m_name, "dt": dt, "danger": int(_danger[i]), "hazard": float(_hazard[i])})
+	return {"tiles": path, "steps": steps, "seasons": total, "by_mode": by_mode, "safe_roads": true}
 
 
 ## Formula E for a trip: the stretches (one per season, by cumulative time) and each one's encounter chance

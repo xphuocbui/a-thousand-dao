@@ -2623,6 +2623,7 @@ inline bool unpack_art_base(const Constants &k, const typename Adapter::Val &ad,
 	a.talisman_cost_cd_mult = r.num_or(ad, "talisman_cost_cd_mult", 1.0);
 	a.free_slot_kind = r.str_or(ad, "free_slot_kind");
 	a.is_common_rolled = r.flag(ad, "is_common_rolled");
+	a.has_user_guard = r.flag(ad, "has_user_guard");
 	if (!r.ok()) {
 		err = r.err;
 		return false;

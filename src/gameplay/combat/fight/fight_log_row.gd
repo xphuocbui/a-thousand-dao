@@ -26,7 +26,11 @@ enum Kind {
 	METER,
 	TAL_WARD,
 	PB_START,
-	PB_INTERRUPT
+	PB_INTERRUPT,
+	FATIGUE,
+	EVADE,
+	RHYTHM,
+	MISS
 }
 
 var kind: Kind
@@ -39,8 +43,14 @@ var hit_kind: StringName = &""
 var other: String = ""
 ## The art's id; for a basic attack, the hit kind; for a companion hit, comp_id when present else "companion";
 var art_id: StringName = &""
-## PULSE: hp, qi. ART: cost, hp, qi. HIT: amount before defence, dealt, defender hp, defender qi, attacker hp,
+## PULSE: hp, qi. ART: cost, hp, qi. HIT: d_in, dealt, dfn hp, dfn qi, att hp, att qi, [is_crit, ward_sh, body_sh, ward_drain].
+## FATIGUE: damage, hp_after, total_fatigue. RHYTHM: state_code, prev_code. MISS: first_count.
 var values: PackedFloat64Array = []
+## Structured HIT autopsy fields populated from values[6..9] when present (Council P0-1).
+var is_crit: bool = false
+var ward_sh: float = 0.0
+var body_sh: float = 0.0
+var ward_drain: float = 0.0
 
 
 ## The row in the sim's plog layout: ["pulse", t, side, hp, qi], ["art", t, side, art, cost, hp, qi],
@@ -95,6 +105,14 @@ func to_array() -> Array:
 			out = ["pb_start", t_ms, side, str(art_id)]
 		Kind.PB_INTERRUPT:
 			out = ["pb_interrupt", t_ms, side, str(art_id)]
+		Kind.FATIGUE:
+			out = ["fatigue", t_ms, side]
+		Kind.EVADE:
+			out = ["evade", t_ms, side, str(hit_kind), str(art_id)]
+		Kind.RHYTHM:
+			out = ["rhythm", t_ms, side, str(art_id)]
+		Kind.MISS:
+			out = ["miss", t_ms, side, str(hit_kind), str(art_id)]
 	for v in values:
 		out.append(v)
 	return out

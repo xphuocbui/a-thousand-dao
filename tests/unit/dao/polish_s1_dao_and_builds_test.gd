@@ -332,32 +332,37 @@ func test_review_p1_side_tree_layer1_shared_points_preserved_and_respec_pill_fai
 	assert_eq(SideTree.shared_points_spent_in(c, gd, tid), 2, "Layer-1 shared investment remains 2 (never burned)")
 	assert_eq(int(SideTree.shared_point_budget(c, tree, gd).points_total), 10, "shared_point_budget total stays 10")
 
-	# P1 #5: use_pill=true fails closed (no_respec_pill) when only reserved pill or no pill is held; never touches linh_thach
-	var res_pill_id: String = db.add("items", {
-		"kind": "pill", "template": "tay_tuy_dan", "name": "Tẩy Tủy Đan", "quality": 1, "qty": 1, "reserved": true, "owner_id": c.id
-	})
-	var fail_st: Dictionary = SideTree.unallocate_node(c, gd, db, tid, "edge_1", true)
-	assert_false(bool(fail_st.get("ok", true)), "use_pill=true fails closed when only reserved tay_tuy_dan exists")
-	assert_eq(str(fail_st.get("reason_code", "")), "no_respec_pill")
-	assert_eq(c.linh_thach, 500, "Failed pill respec never charges linh_thach")
-	assert_true(db.has_record("items", res_pill_id), "Reserved tay_tuy_dan not consumed")
-
-	# Unreserved tay_tuy_dan succeeds, consumes 1 pill, charges 0 LT, and refunds Layer-1 shared point!
-	var good_pill_id: String = db.add("items", {
+	# P1 #5 + Opus GP-06 (Q5A): use_pill=true accepts ONLY unreserved tay_mach_dan; tay_tuy_dan (+6 purity) is rejected!
+	var purity_pill_id: String = db.add("items", {
 		"kind": "pill", "template": "tay_tuy_dan", "name": "Tẩy Tủy Đan", "quality": 1, "qty": 1, "owner_id": c.id
 	})
+	var res_pill_id: String = db.add("items", {
+		"kind": "pill", "template": "tay_mach_dan", "name": "Tẩy Mạch Đan", "quality": 1, "qty": 1, "reserved": true, "owner_id": c.id
+	})
+	var fail_st: Dictionary = SideTree.unallocate_node(c, gd, db, tid, "edge_1", true)
+	assert_false(bool(fail_st.get("ok", true)), "use_pill=true fails closed when only tay_tuy_dan or reserved tay_mach_dan exists")
+	assert_eq(str(fail_st.get("reason_code", "")), "no_respec_pill")
+	assert_eq(c.linh_thach, 500, "Failed pill respec never charges linh_thach")
+	assert_true(db.has_record("items", purity_pill_id), "Precious tay_tuy_dan (+6 purity) is NEVER consumed for respec")
+	assert_true(db.has_record("items", res_pill_id), "Reserved tay_mach_dan not consumed")
+
+	# Unreserved tay_mach_dan succeeds, consumes 1 pill, charges 0 LT, and refunds Layer-1 shared point!
+	var good_pill_id: String = db.add("items", {
+		"kind": "pill", "template": "tay_mach_dan", "name": "Tẩy Mạch Đan", "quality": 1, "qty": 1, "owner_id": c.id
+	})
 	var ok_st: Dictionary = SideTree.unallocate_node(c, gd, db, tid, "edge_1", true)
-	assert_true(bool(ok_st.get("ok", false)), "Unreserved tay_tuy_dan unallocates SideTree leaf: %s" % str(ok_st))
+	assert_true(bool(ok_st.get("ok", false)), "Unreserved tay_mach_dan unallocates SideTree leaf: %s" % str(ok_st))
 	assert_true(bool(ok_st.get("paid_with_pill", false)), "Marked paid_with_pill == true")
 	assert_eq(c.linh_thach, 500, "Pill respec charges 0 linh_thach")
 	assert_eq(c.tree_points, 9, "Layer-1 shared point refunded (8 -> 9)")
-	assert_false(db.has_record("items", good_pill_id), "Unreserved tay_tuy_dan consumed")
+	assert_false(db.has_record("items", good_pill_id), "Unreserved tay_mach_dan consumed")
+	assert_true(db.has_record("items", purity_pill_id), "tay_tuy_dan remains untouched after tay_mach_dan respec")
 
 	# Same fail-closed guard on DaoDoTree.unallocate_node(..., use_pill = true)
 	var nb1: int = int(tree.neighbors(start_id)[0])
 	c.tree_nodes.append(nb1)
 	c.tree_points -= 1
 	var fail_tree: Dictionary = tree.unallocate_node(c, nb1, gd, db, true)
-	assert_false(bool(fail_tree.get("ok", true)), "DaoDoTree use_pill=true fails closed without unreserved pill")
+	assert_false(bool(fail_tree.get("ok", true)), "DaoDoTree use_pill=true fails closed without unreserved tay_mach_dan")
 	assert_eq(str(fail_tree.get("reason_code", "")), "no_respec_pill")
 	assert_eq(c.linh_thach, 500, "DaoDoTree failed pill respec never charges linh_thach")

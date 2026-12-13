@@ -174,12 +174,27 @@ func test_dialogue_work_offer_no_work_voice_and_greet_visit_ac_qs_154_ac_ni_12()
 	assert_eq(str(qview.get("id", "")), offered_id, "quest_offer_view finds offered quest")
 	assert_true(qview.has("tier") and qview.has("stage_1") and qview.has("later_stages") and qview.has("outcomes"), "AC-QS-79/89 fields present")
 
-	# Second ask in the same season hits offers_per_season (or cooldown): clear cooldown to verify no_work path cleanly.
-	var meta: Dictionary = Dictionary(npc.get("interact_meta", {}))
-	meta["cooldowns"] = {}
-	npc["interact_meta"] = meta
+	# Exhaust remaining offers_per_season (3) in the same season to verify no_work path cleanly.
+	var offers_limit: int = int(_QuestRules.config(s.gd).get("offers_per_season", 3))
+	for extra_i in range(1, offers_limit):
+		s.db.log_event(
+			s.year,
+			s.season,
+			"sect_clash",
+			"%s lại gặp rắc rối #%d cần người tương trợ." % [str(npc.name), extra_i + 1],
+			[npc_id],
+			[s.player.location_id],
+			[],
+			{"person_id": npc_id}
+		)
+		npc["interact_meta"] = {"season": s.season_index(), "year": s.year, "season_count": 0, "cooldowns": {}}
+		var w_extra: Dictionary = s.quest_ask_work(npc_id)
+		assert_true(bool(w_extra.ok), "work call %d succeeds" % (extra_i + 1))
+		assert_true(bool(w_extra.get("accepted", false)), "work call %d accepted within offers_per_season" % (extra_i + 1))
+
+	npc["interact_meta"] = {"season": s.season_index(), "year": s.year, "season_count": 0, "cooldowns": {}}
 	var w2: Dictionary = s.quest_ask_work(npc_id)
-	assert_true(bool(w2.ok), "second work call returns ok")
+	assert_true(bool(w2.ok), "work call past offers_per_season returns ok")
 	assert_true(bool(w2.get("no_work", false)), "AC-QS-154: returns no_work when offers_per_season limit hit")
 	assert_eq(str(w2.get("result_key", "")), "no_work", "AC-QS-154: uses Dialogue #30 no_work voice key")
 	assert_true(str(w2.get("reply", "")).strip_edges() != "", "AC-QS-154: voiced no_work reply returned")

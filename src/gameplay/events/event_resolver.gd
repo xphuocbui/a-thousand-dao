@@ -34,6 +34,10 @@ var rating_clock: Callable
 var last_diagram_lines: Array = []
 ## Optional callback [code]Callable(npc_id: String, cause: String) -> void[/code] set by GameSession
 var kill_npc_fn: Callable
+## Optional [GameSession] reference or [code]Callable[/code] used by [code]ascend_upper_realm[/code]
+## so Lv 110 Ascension hooks always route through [method GameSession.attempt_ascension] (Codex #05).
+var session_ref: Variant = null
+var ascension_fn: Callable = Callable()
 var _cached_cfg: Dictionary = {}
 var _player_only_set: Dictionary = {}
 var _tmp_npc_rng: RandomNumberGenerator = null
@@ -699,6 +703,10 @@ func resolve(
 		"had_zero_grant": false,
 		"co_duyen_granted": false,
 		"ascended": false,
+		"ascension_routed": false,
+		"ascension_requires_tribulation": false,
+		"ascension_failed": false,
+		"ascension_result": {},
 		"scheduled_followups": [],
 		"story_actions": [],
 		"uncovered_chronicles": [],
@@ -709,6 +717,9 @@ func resolve(
 		"story_start_fn": opts.get("story_start_fn", Callable()),
 		"story_stage_fn": opts.get("story_stage_fn", Callable()),
 		"story_end_fn": opts.get("story_end_fn", Callable()),
+		"session": opts.get("session", session_ref),
+		"ascension_fn": opts.get("ascension_fn", ascension_fn),
+		"tribulation_enabled": opts.get("tribulation_enabled", null),
 		"dao_lu_precommitted": {},
 	}
 	# P0-1 / P1-1: Revalidate any Dao Companion oath choice BEFORE running `choice.always` or checks,
@@ -787,7 +798,8 @@ func resolve(
 			var no_heal: bool = bool(chk.get("no_heal", event.get("no_heal", false)))
 			var fprep: Dictionary = Dictionary(opts.get("fight_prep", {}))
 			var pov: Dictionary = Dictionary(opts.get("preset_override", {}))
-			var fought: Dictionary = fight_check(c, sheet, enemy, rng, sit, gtags, no_heal, fprep, pov)
+			var ev_place_id: String = str(event.get("place_id", ""))
+			var fought: Dictionary = fight_check(c, sheet, enemy, rng, sit, gtags, no_heal, fprep, pov, ev_place_id)
 			if fought.ran:
 				success = fought.win
 				check_line = fought.line
@@ -847,10 +859,18 @@ func resolve(
 	if not bool(dl_commit.get("ok", false)):
 		warnings.append("blocked dao_lu outcome choice %d: %s" % [index, str(dl_commit.get("reason", ""))])
 		return _blocked_dao_lu_result(event, choice, index, dl_commit, warnings)
+	var has_build_piece_fx: bool = false
 	for fx in outcome_fxs:
+		if fx is Dictionary and str((fx as Dictionary).get("type", "")) == "build_piece":
+			has_build_piece_fx = true
 		var out_line: String = _apply(c, sheet, rng, event, fx, items, rctx)
 		_mark_co_duyen_if_granted(fx, out_line, rctx)
 		lines.append(out_line)
+	if not has_build_piece_fx and outcome.get("build_piece", null) is Dictionary:
+		var bp_fx: Dictionary = _normalize_build_piece_fx(outcome["build_piece"] as Dictionary)
+		var bp_line: String = _apply(c, sheet, rng, event, bp_fx, items, rctx)
+		if bp_line != "":
+			lines.append(bp_line)
 	var raw_otext: String = str(outcome.get("text", ""))
 	var used_empty_text: bool = bool(rctx.had_zero_grant) and str(outcome.get("empty_text", "")).strip_edges() != ""
 	if used_empty_text:
@@ -910,6 +930,9 @@ func resolve(
 		"items": items,
 		"died": died,
 		"ascended": ascended,
+		"ascension_routed": bool(rctx.get("ascension_routed", false)),
+		"ascension_requires_tribulation": bool(rctx.get("ascension_requires_tribulation", false)),
+		"ascension_result": Dictionary(rctx.get("ascension_result", {})),
 		"check_line": check_line,
 		"outcome_text": outcome_text,
 		"mercy_npc_id": mercy_npc_id,
@@ -1232,6 +1255,9 @@ func _resolve_prep_entry(c: Character, raw_id: String, raw_tier: int, explicit_d
 func _compile_fight_prep_for(c: Character, sit_int: int, opts: Dictionary) -> Dictionary:
 	var fp: Dictionary = Dictionary(opts.get("fight_prep", {})).duplicate(true)
 	fp["situation"] = situation_name(sit_int)
+	if sit_int != FightRequest.Situation.FORESEEN:
+		fp.erase("beast_active")
+		fp.erase("deploy_overrides")
 	if opts.has("phu_bao_armed"):
 		fp["phu_bao_armed"] = bool(opts["phu_bao_armed"])
 	var off_entry: Dictionary = _resolve_prep_entry(
@@ -1284,22 +1310,41 @@ func last_fight_snapshot() -> Dictionary:
 	return last_fight_meta if last_fight != null else {}
 
 
-## Pure read-only inspection of whether choice [param index] on [param event] triggers a live combat check,
-## including Alarm Array situation stepping and whether Fight Preparation should be skipped (`Blind`) (MP-01).
-func inspect_combat_choice(c: Character, event: Dictionary, index: int) -> Dictionary:
+## Pure static inspection of whether choice [param index] on [param event] triggers a live combat check,
+## computing the effective player-side situation (including Alarm Array stepping at the player's abode:
+## Blind -> Ambush, Ambush -> Foreseen; `Codex #10`).
+static func effective_choice_situation(c: Character, db: WorldDB, event: Dictionary, index: int) -> Dictionary:
 	var choices: Array = Array(event.get("choices", []))
 	if index < 0 or index >= choices.size() or not (choices[index] is Dictionary):
-		return {"is_combat": false, "enemy_id": "", "situation": "foreseen", "situation_raw": "foreseen", "ground_tags": [], "no_heal": false, "skip_prep": true, "alarm_stepped": false}
+		return {
+			"is_combat": false,
+			"enemy_id": "",
+			"situation": "foreseen",
+			"situation_raw": "foreseen",
+			"ground_tags": [],
+			"no_heal": false,
+			"skip_prep": true,
+			"alarm_stepped": false,
+		}
 	var ch: Dictionary = choices[index] as Dictionary
 	var chk: Dictionary = Dictionary(ch.get("check", {}))
-	if str(chk.get("type", "")) != "combat":
-		return {"is_combat": false, "enemy_id": "", "situation": "foreseen", "situation_raw": "foreseen", "ground_tags": [], "no_heal": false, "skip_prep": true, "alarm_stepped": false}
+	if not (str(chk.get("type", "")) in ["combat", "fight"]):
+		return {
+			"is_combat": false,
+			"enemy_id": "",
+			"situation": "foreseen",
+			"situation_raw": "foreseen",
+			"ground_tags": [],
+			"no_heal": false,
+			"skip_prep": true,
+			"alarm_stepped": false,
+		}
 	var raw_sit_s: String = str(chk.get("situation", event.get("situation", "foreseen")))
 	var raw_sit: int = _parse_situation(raw_sit_s)
 	var gtags: Array = Array(chk.get("ground_tags", event.get("ground_tags", [])))
 	var no_heal: bool = bool(chk.get("no_heal", event.get("no_heal", false)))
 	var place_id: String = str(event.get("place_id", c.location_id if c != null else ""))
-	var sits: Dictionary = effective_situations(c, _db, raw_sit, gtags, place_id)
+	var sits: Dictionary = effective_situations(c, db, raw_sit, gtags, place_id)
 	var eff_sit_s: String = situation_name(int(sits.a))
 	return {
 		"is_combat": true,
@@ -1311,6 +1356,12 @@ func inspect_combat_choice(c: Character, event: Dictionary, index: int) -> Dicti
 		"skip_prep": int(sits.a) == FightRequest.Situation.BLIND,
 		"alarm_stepped": bool(sits.get("alarm_stepped", false)),
 	}
+
+
+## Pure read-only inspection of whether choice [param index] on [param event] triggers a live combat check,
+## including Alarm Array situation stepping and whether Fight Preparation should be skipped (`Blind`) (MP-01).
+func inspect_combat_choice(c: Character, event: Dictionary, index: int) -> Dictionary:
+	return effective_choice_situation(c, _db, event, index)
 
 
 ## Consumes armed Combat Belt Pill(s) and applies post-fight `dan_doc` ONLY for triggers that actually fired (MP-30 / FP-14).
@@ -1439,9 +1490,11 @@ func fight_check(
 	ground_tags: Array = [],
 	no_heal: bool = false,
 	fight_prep: Dictionary = {},
-	preset_override: Dictionary = {}
+	preset_override: Dictionary = {},
+	place_id: String = ""
 ) -> Dictionary:
-	var sits: Dictionary = effective_situations(c, _db, situation, ground_tags, c.location_id)
+	var eff_place: String = place_id if place_id != "" else (c.location_id if c != null else "")
+	var sits: Dictionary = effective_situations(c, _db, situation, ground_tags, eff_place)
 	last_fight_request = {
 		"situation_raw": situation,
 		"situation_a": int(sits.a),
@@ -1467,6 +1520,13 @@ func fight_check(
 	req.b = FighterCompiler.compile(enemy, _gd, _db, enemy_sheet, [], errors, fp_b)  # with its Đạo Đồ
 	if req.a == null or req.b == null:
 		return {"ran": false, "win": false, "line": "fight engine could not compile: %s" % "; ".join(errors)}
+	# Codex R02: snapshot compiled deployed beasts & colony n_eff while fight_prep overrides are still live.
+	var comp_a: Dictionary = {}
+	if c != null and (not c.beasts.is_empty() or not c.insect_colonies.is_empty()):
+		comp_a = FighterCompiler.compile_companions(c, _gd, _db, sheet, fp_a)
+	var comp_b: Dictionary = {}
+	if enemy != null and (not enemy.beasts.is_empty() or not enemy.insect_colonies.is_empty()):
+		comp_b = FighterCompiler.compile_companions(enemy, _gd, _db, enemy_sheet, fp_b)
 	# Formations rules 1-12: each side's combat diagram compiles under that side's effective situation (AC-EV-31, AC-GL-15c)
 	var fuel_due: Array = []  # Formations rule 9: the lay fuel is paid only once the fight has run
 	var diag_a: Dictionary = Diagrams.compile_for_info(
@@ -1524,6 +1584,91 @@ func fight_check(
 		if not erec_lc.is_empty():
 			erec_lc["age"] = enemy.age
 	var belt_pill_used: Dictionary = _settle_combat_belt_pill(c, sheet, r, fp_a)
+	# Codex R01: real event & quest fights settle fired normal talismans, prep talismans, and Phù Bảo charges
+	# ONCE per eligible side via CombatService.settle_talismans (trial/preview/practice/spar/rating exempt).
+	var is_exempt_fight: bool = (
+		bool(fp_a.get("for_ranking", false))
+		or bool(fp_a.get("exclude_consumables", false))
+		or bool(fp_a.get("is_rating", false))
+		or bool(fp_a.get("is_practice", false))
+		or bool(fp_a.get("is_spar", false))
+	)
+	var settle_opts := {
+		"is_rating": bool(fp_a.get("is_rating", fp_a.get("for_ranking", false))),
+		"is_practice": bool(fp_a.get("is_practice", false)),
+		"is_spar": bool(fp_a.get("is_spar", false)),
+	}
+	var tal_settle_a: Dictionary = {}
+	var tal_settle_b: Dictionary = {}
+	if not is_exempt_fight and _db != null and _gd != null:
+		var tal_rng_a: RandomNumberGenerator = RngUtils.keyed_rng(
+			"talisman_settle:%d:A:%s" % [req.fight_seed, c.id]
+		)
+		tal_settle_a = CombatService.settle_talismans(_db, c, _gd, sheet, r, "A", fp_a, tal_rng_a, settle_opts)
+		if c.id != "":
+			var prec_tal: Dictionary = _db.get_record("people", c.id)
+			if not prec_tal.is_empty():
+				prec_tal["slotted_talismans"] = c.slotted_talismans.duplicate(true)
+				prec_tal["slotted_phu_bao"] = c.slotted_phu_bao.duplicate(true)
+		if enemy != null and enemy.id != "":
+			var tal_rng_b: RandomNumberGenerator = RngUtils.keyed_rng(
+				"talisman_settle:%d:B:%s" % [req.fight_seed, enemy.id]
+			)
+			tal_settle_b = CombatService.settle_talismans(
+				_db, enemy, _gd, enemy_sheet, r, "B", fp_b, tal_rng_b, settle_opts
+			)
+			var erec_tal: Dictionary = _db.get_record("people", enemy.id)
+			if not erec_tal.is_empty():
+				erec_tal["slotted_talismans"] = enemy.slotted_talismans.duplicate(true)
+				erec_tal["slotted_phu_bao"] = enemy.slotted_phu_bao.duplicate(true)
+	# Codex R02: real event & quest fights apply F6 post-fight Spirit Beast injury & Spirit Insect swarm attrition
+	# ONCE using compiled deployed beast/colony counts (spirit-beasts.md F6; spars/practice/ratings/previews exempt).
+	var comp_outcomes_a: Dictionary = {}
+	var comp_outcomes_b: Dictionary = {}
+	if not is_exempt_fight and _db != null and _gd != null:
+		var need_comp_a: bool = c != null and (not c.beasts.is_empty() or not c.insect_colonies.is_empty())
+		var need_comp_b: bool = enemy != null and (not enemy.beasts.is_empty() or not enemy.insect_colonies.is_empty())
+		if need_comp_a or need_comp_b:
+			var bk := BeastKeeper.new(_gd, _db)
+			var gseed_i: int = int(_game_seed())
+			if need_comp_a:
+				var ctx_a := {
+					"owner_side": "a",
+					"active_beast_ids": Array(comp_a.get("active_beast_ids", [])),
+					"n_eff_by_id": Dictionary(comp_a.get("n_eff_by_id", {})),
+					"fight_prep": fp_a,
+					"game_seed": gseed_i,
+					"fight_seed": req.fight_seed,
+					"is_rating": bool(settle_opts.is_rating),
+					"is_practice": bool(settle_opts.is_practice),
+					"is_spar": bool(settle_opts.is_spar),
+					"skip_f6": bool(fp_a.get("skip_f6", false)),
+					"is_boss": bool(fp_a.get("is_boss", false)),
+				}
+				comp_outcomes_a = bk.apply_post_fight_outcomes(c, sheet, r, ctx_a)
+				if c.id != "":
+					var prec_c: Dictionary = _db.get_record("people", c.id)
+					if not prec_c.is_empty():
+						prec_c["insect_colonies"] = c.insect_colonies.duplicate(true)
+			if need_comp_b:
+				var ctx_b := {
+					"owner_side": "b",
+					"active_beast_ids": Array(comp_b.get("active_beast_ids", [])),
+					"n_eff_by_id": Dictionary(comp_b.get("n_eff_by_id", {})),
+					"fight_prep": fp_b,
+					"game_seed": gseed_i,
+					"fight_seed": req.fight_seed,
+					"is_rating": bool(settle_opts.is_rating),
+					"is_practice": bool(settle_opts.is_practice),
+					"is_spar": bool(settle_opts.is_spar),
+					"skip_f6": bool(fp_b.get("skip_f6", false)),
+					"is_boss": bool(fp_b.get("is_boss", false)),
+				}
+				comp_outcomes_b = bk.apply_post_fight_outcomes(enemy, enemy_sheet, r, ctx_b)
+				if enemy.id != "":
+					var erec_c: Dictionary = _db.get_record("people", enemy.id)
+					if not erec_c.is_empty():
+						erec_c["insect_colonies"] = enemy.insect_colonies.duplicate(true)
 	last_fight = r
 	last_fight_names = [c.name, enemy.name]
 	last_fight_seq += 1
@@ -1544,6 +1689,10 @@ func fight_check(
 		"blind": int(sits.a) == FightRequest.Situation.BLIND,
 		"names": [c.name, enemy.name],
 		"belt_pill_used": belt_pill_used.duplicate(true),
+		"talisman_settlement_a": tal_settle_a.duplicate(true),
+		"talisman_settlement_b": tal_settle_b.duplicate(true),
+		"companion_outcomes_a": comp_outcomes_a.duplicate(true),
+		"companion_outcomes_b": comp_outcomes_b.duplicate(true),
 	}
 	var code: String = r.win_code()
 	if rated:
@@ -1575,6 +1724,10 @@ func fight_check(
 		"life_cost_a": burned_a,
 		"life_cost_b": burned_b,
 		"belt_pill_used": belt_pill_used,
+		"talisman_settlement_a": tal_settle_a,
+		"talisman_settlement_b": tal_settle_b,
+		"companion_outcomes_a": comp_outcomes_a,
+		"companion_outcomes_b": comp_outcomes_b,
 		"fight_seq": last_fight_seq,
 		"line": "Combat: fight against %s, %.1f s -> %s%s%s" % [enemy.name, r.seconds, word, burn_note, belt_note],
 	}
@@ -1626,11 +1779,23 @@ func fight_odds(
 	var typed_tags: Array[StringName] = []
 	for tg in ground_tags:
 		typed_tags.append(StringName(str(tg)))
+	var no_heal: bool = bool(opts.get("no_heal", false))
+	var choice_opt_v: Variant = opts.get("choice", null)
+	if not no_heal and choice_opt_v is Dictionary:
+		var ch_opt: Dictionary = choice_opt_v as Dictionary
+		var chk_opt: Dictionary = (
+			Dictionary(ch_opt.get("check", {})) if ch_opt.get("check", null) is Dictionary else {}
+		)
+		no_heal = bool(chk_opt.get("no_heal", ch_opt.get("no_heal", false)))
+	var event_opt_v: Variant = opts.get("event", null)
+	if not no_heal and event_opt_v is Dictionary:
+		no_heal = bool((event_opt_v as Dictionary).get("no_heal", false))
 	var wins := 0
 	for i in n:
 		var req := FightRequest.new()
 		req.situation = sit_a as FightRequest.Situation
 		req.ground_tags = typed_tags
+		req.no_heal = no_heal
 		req.a = a
 		req.b = b
 		req.fight_seed = keyed.randi()
@@ -1673,6 +1838,7 @@ func fight_odds(
 		},
 		"seed_odds": seed_odds,
 		"preset_key": preset_key,
+		"no_heal": no_heal,
 	}
 
 
@@ -2475,15 +2641,33 @@ func _apply(
 				)
 			return ""
 		"quest_boon":
+			var boon_qid: String = str(fx.get("quest_id", event.get("story_id", ""))).strip_edges()
 			var boon := {
-				"quest_id": str(fx.get("quest_id", event.get("story_id", ""))),
+				"quest_id": boon_qid,
 				"title": str(fx.get("title", event.get("title", "Ủy thác"))),
 				"mods": Array(fx.get("mods", [])).duplicate(true),
 			}
+			var already_held: bool = false
 			if "quest_boons" in c:
-				c.get("quest_boons").append(boon)
+				var qboons: Array = c.get("quest_boons")
+				if boon_qid != "":
+					for existing_b in qboons:
+						if (
+							existing_b is Dictionary
+							and str((existing_b as Dictionary).get("quest_id", "")).strip_edges() == boon_qid
+						):
+							already_held = true
+							break
+				if not already_held:
+					qboons.append(boon)
 			else:
-				_EventStore.set_flag(_db, c.id, "quest_boon:%s" % str(boon.quest_id), -1, boon)
+				var boon_flag: String = "quest_boon:%s" % boon_qid
+				if boon_qid != "" and _EventStore.has_flag(_db, c.id, boon_flag, now_season):
+					already_held = true
+				else:
+					_EventStore.set_flag(_db, c.id, boon_flag, -1, boon)
+			if already_held:
+				return "quest boon already held: %s" % str(boon.title)
 			var tp_add: int = int(fx.get("tree_points", 0))
 			if tp_add > 0:
 				c.tree_points += tp_add
@@ -2536,7 +2720,7 @@ func _apply(
 			)
 			var pref_cat: String = str(fx.get("preferred_category", "")).strip_edges()
 			var offer_ids: Array = DaoWay.roll_glimpse_offer(
-				c, _gd, seed_str, offer_bonus, pref_ways, pref_cat, slot_key
+				c, _gd, seed_str, offer_bonus, pref_ways, pref_cat, slot_key, _db
 			)
 			if offer_ids.is_empty():
 				# AC-DAO-17: |E| == 0 skips cleanly without consuming the realm's allowance.
@@ -2587,56 +2771,592 @@ func _apply(
 			var w_name: String = str(w_dict.get("name", awakened_id))
 			var npc_name: String = str(npc_rec_da.get("name", target_pid))
 			return "%s awakens The Way: %s." % [npc_name, w_name]
+		"build_piece":
+			return _apply_build_piece(c, sheet, rng, event, fx, items, rctx)
 		"ascend_upper_realm":
-			c.player_milestones["ascended_upper_realm"] = true
-			if _db != null and c.id != "":
-				var p_asc: Dictionary = _db.get_record("people", c.id)
-				if not p_asc.is_empty():
-					var pm_asc: Dictionary = Dictionary(p_asc.get("player_milestones", {})).duplicate(true)
-					pm_asc["ascended_upper_realm"] = true
-					p_asc["player_milestones"] = pm_asc
-					_db.put("people", p_asc)
-			var asc_place_id: String = str(event.get("place_id", c.location_id))
-			var asc_place_rec: Dictionary = _db.get_record("places", asc_place_id) if (_db != null and asc_place_id != "") else {}
-			var asc_place_name: String = str(asc_place_rec.get("name", asc_place_id)) if not asc_place_rec.is_empty() else asc_place_id
-			if asc_place_name == "":
-				asc_place_name = "Cửu Châu"
-			var asc_params := {
-				"actor": c.name,
-				"actor_id": c.id,
-				"place": asc_place_name,
-				"place_id": asc_place_id,
-				"year": year,
-				"season": season,
+			return _apply_ascend_upper_realm(c, event, rctx)
+	return ""
+
+
+func _apply_ascend_upper_realm(c: Character, event: Dictionary, rctx: Dictionary) -> String:
+	var year: int = int(rctx.get("year", 0))
+	var season: int = int(rctx.get("season", 0))
+	var src_ev: String = str(event.get("template_id", event.get("id", event.get("source", ""))))
+	var sess: Variant = rctx.get("session", session_ref)
+	var asc_fn_v: Variant = rctx.get("ascension_fn", ascension_fn)
+	# Codex #05 / WB-P0-01: route Ascension through session.attempt_ascension() (or explicit ascension_fn)
+	# only when no pending event would deadlock _guard(true). Otherwise return ascension_requires_tribulation = true
+	# when tribulation is enabled so GameSession.choose() clears pending_event first and launches attempt_ascension().
+	var sess_has_pending: bool = (
+		sess != null
+		and is_instance_valid(sess)
+		and sess.has_method("has_pending_event")
+		and bool(sess.call("has_pending_event"))
+	)
+	if sess != null and is_instance_valid(sess) and sess.has_method("attempt_ascension") and not sess_has_pending:
+		var ares_v: Variant = sess.call("attempt_ascension")
+		return _finalize_routed_ascension(c, event, rctx, ares_v, year, season)
+	if asc_fn_v is Callable and (asc_fn_v as Callable).is_valid():
+		var ares_fn: Variant = (asc_fn_v as Callable).call()
+		return _finalize_routed_ascension(c, event, rctx, ares_fn, year, season)
+	# Determine whether Heavenly Tribulation is enabled for this Ascension attempt.
+	var explicit_trib: Variant = rctx.get("tribulation_enabled", null)
+	var trib_on: bool
+	if explicit_trib != null:
+		trib_on = bool(explicit_trib)
+	elif sess != null and is_instance_valid(sess) and "tribulation_enabled" in sess:
+		trib_on = bool(sess.get("tribulation_enabled"))
+	else:
+		trib_on = TribulationRules.is_enabled(_gd)
+	var is_pinnacle_hook: bool = (
+		src_ev == "ev_hook_pinnacle_hoa_than_110" or src_ev == "ev_hook_pinnacle_ascend_revisit"
+	)
+	var requires_trib_gate: bool = (
+		trib_on
+		and (
+			is_pinnacle_hook
+			or TribulationRules.can_attempt_ascension(c, _gd)
+		)
+	)
+	if requires_trib_gate:
+		rctx["ascended"] = false
+		rctx["ascension_requires_tribulation"] = true
+		rctx.events.append(
+			{
+				"kind": "ascension_tribulation_required",
+				"step_id": TribulationRules.ASCENSION_STEP_ID,
+				"source_event": src_ev,
 			}
-			var asc_text: String = (
-				"Năm %d, %s phá toái hư không phía trên %s, phi thăng Thượng Giới trong ánh hào quang vạn trượng."
-				% [year, c.name, asc_place_name]
-			)
-			if _db != null:
-				var asc_eid: String = _db.log_event(
-					year,
-					season,
-					"player_ascended",
-					asc_text,
-					[c.id] if c.id != "" else [],
-					[asc_place_id] if asc_place_id != "" else [],
-					[],
-					{
-						"news": true,
-						"newsworthy": true,
-						"ascended": true,
-						"text_key": "history.player_ascended",
-						"text_params": asc_params,
-					}
-				)
-				_attach_chronicle_meta(asc_eid, "history.player_ascended", asc_params)
+		)
+		return pick_reason(
+			"Cửu Thiên Phi Thăng Kiếp chưa vượt qua — hãy khởi động Nghi Thức Phi Thăng để ứng kiếp 4 tầng!",
+			"The 4-wave Ascension Tribulation has not been passed — initiate the Ascension Ritual to face it!"
+		)
+	return _complete_direct_ascension_ritual(c, event, rctx, year, season)
+
+
+func _finalize_routed_ascension(
+	c: Character, event: Dictionary, rctx: Dictionary, raw_res: Variant, year: int, season: int
+) -> String:
+	rctx["ascension_routed"] = true
+	var res: Dictionary = raw_res as Dictionary if raw_res is Dictionary else {}
+	rctx["ascension_result"] = res.duplicate(true)
+	var did_ascend: bool = bool(res.get("ascended", false))
+	if did_ascend:
+		# Ensure milestone & chronicle record exist without duplicating if attempt_ascension() already logged them.
+		var already_logged: bool = false
+		if _db != null and c.id != "":
+			for ev_rec in _db.events_of(c.id):
+				if str((ev_rec as Dictionary).get("type", "")) == "player_ascended":
+					already_logged = true
+					break
+		if already_logged:
+			c.player_milestones["ascended_upper_realm"] = true
 			rctx["ascended"] = true
 			return pick_reason(
-				"%s phá toái hư không, phi thăng Thượng Giới!" % c.name,
-				"%s shattered the mortal firmament and ascended to the Upper Realm!" % c.name
+				"%s vượt qua Cửu Thiên Phi Thăng Kiếp, phi thăng Thượng Giới!" % c.name,
+				"%s survived the Ascension Tribulation and ascended to the Upper Realm!" % c.name
 			)
-	return ""
+		return _complete_direct_ascension_ritual(c, event, rctx, year, season)
+	rctx["ascended"] = false
+	if bool(res.get("died", false)) or (res.has("survived") and not bool(res.get("survived", true))):
+		rctx["ascension_failed"] = true
+	var res_lines: Array = Array(res.get("lines", []))
+	if not res_lines.is_empty():
+		return str(res_lines[res_lines.size() - 1])
+	var fail_reason: String = str(res.get("reason", res.get("fail_reason", "")))
+	if fail_reason != "":
+		return fail_reason
+	return pick_reason(
+		"Nghi thức Phi Thăng chưa hoàn tất trước Cửu Thiên Phi Thăng Kiếp.",
+		"The Ascension Ritual did not complete the Ascension Tribulation."
+	)
+
+
+func _complete_direct_ascension_ritual(
+	c: Character, event: Dictionary, rctx: Dictionary, year: int, season: int
+) -> String:
+	c.player_milestones["ascended_upper_realm"] = true
+	if _db != null and c.id != "":
+		var p_asc: Dictionary = _db.get_record("people", c.id)
+		if not p_asc.is_empty():
+			var pm_asc: Dictionary = Dictionary(p_asc.get("player_milestones", {})).duplicate(true)
+			pm_asc["ascended_upper_realm"] = true
+			p_asc["player_milestones"] = pm_asc
+			_db.put("people", p_asc)
+	var asc_place_id: String = str(event.get("place_id", c.location_id))
+	var asc_place_rec: Dictionary = (
+		_db.get_record("places", asc_place_id) if (_db != null and asc_place_id != "") else {}
+	)
+	var asc_place_name: String = (
+		str(asc_place_rec.get("name", asc_place_id)) if not asc_place_rec.is_empty() else asc_place_id
+	)
+	if asc_place_name == "":
+		asc_place_name = "Cửu Châu"
+	var asc_params := {
+		"actor": c.name,
+		"actor_id": c.id,
+		"place": asc_place_name,
+		"place_id": asc_place_id,
+		"year": year,
+		"season": season,
+	}
+	var asc_text: String = (
+		"Năm %d, %s phá toái hư không phía trên %s, phi thăng Thượng Giới trong ánh hào quang vạn trượng."
+		% [year, c.name, asc_place_name]
+	)
+	if _db != null:
+		var asc_eid: String = _db.log_event(
+			year,
+			season,
+			"player_ascended",
+			asc_text,
+			[c.id] if c.id != "" else [],
+			[asc_place_id] if asc_place_id != "" else [],
+			[],
+			{
+				"news": true,
+				"newsworthy": true,
+				"ascended": true,
+				"text_key": "history.player_ascended",
+				"text_params": asc_params,
+			}
+		)
+		_attach_chronicle_meta(asc_eid, "history.player_ascended", asc_params)
+	rctx["ascended"] = true
+	return pick_reason(
+		"%s phá toái hư không, phi thăng Thượng Giới!" % c.name,
+		"%s shattered the mortal firmament and ascended to the Upper Realm!" % c.name
+	)
+
+
+static func _normalize_build_piece_fx(spec: Dictionary) -> Dictionary:
+	return {
+		"type": "build_piece",
+		"pool": str(spec.get("pool", "named")).strip_edges().to_lower(),
+		"tag_bias": bool(spec.get("tag_bias", true)),
+		"rarity_offset": int(spec.get("rarity_offset", 0)),
+	}
+
+
+const _BP_ELEMENT_ALIASES := {
+	"kim": "metal",
+	"metal": "kim",
+	"moc": "wood",
+	"wood": "moc",
+	"thuy": "water",
+	"water": "thuy",
+	"hoa": "fire",
+	"fire": "hoa",
+	"tho": "earth",
+	"earth": "tho",
+	"loi": "thunder",
+	"thunder": "loi",
+	"lightning": "loi",
+	"bang": "ice",
+	"ice": "bang",
+	"phong": "wind",
+	"wind": "phong",
+	"am": "dark",
+	"dark": "am",
+	"quang": "light",
+	"light": "quang",
+	"huyet": "blood",
+	"blood": "huyet",
+	"hu_khong": "void",
+	"void": "hu_khong",
+	"hon_don": "chaos",
+	"chaos": "hon_don",
+}
+const _BP_VI_ELEMENTS := {
+	"kim": true,
+	"moc": true,
+	"thuy": true,
+	"hoa": true,
+	"tho": true,
+	"loi": true,
+	"bang": true,
+	"phong": true,
+	"am": true,
+	"quang": true,
+	"huyet": true,
+	"hu_khong": true,
+	"hon_don": true,
+}
+
+
+## Opus GP-07 / Q5C: deterministic, duplicate-safe combat build-piece reward handler.
+## Reads the player's top scoped build tags via [method StatSheet.scoped_lines] and element roots to weight
+## eligible catalogue items ([code]named[/code], [code]set_piece[/code], [code]cong_phap[/code],
+## [code]diagram_manual[/code]) bounded by realm tier & template weight, skipping owned uniques/manuals.
+func _apply_build_piece(
+	c: Character,
+	sheet: StatSheet,
+	_rng: RandomNumberGenerator,
+	event: Dictionary,
+	fx: Dictionary,
+	items: Array,
+	rctx: Dictionary
+) -> String:
+	if c == null or _gd == null or _db == null or _items == null:
+		return ""
+	var pool: String = str(fx.get("pool", "named")).strip_edges().to_lower()
+	if not (pool in ["named", "set_piece", "cong_phap", "diagram_manual"]):
+		pool = "named"
+	var tag_bias: bool = bool(fx.get("tag_bias", true))
+	var rarity_offset: int = int(fx.get("rarity_offset", 0))
+	var year: int = int(rctx.get("year", 0))
+	var season: int = int(rctx.get("season", 0))
+	var ev_key: String = str(event.get("template_id", event.get("id", "bp")))
+	var keyed: RandomNumberGenerator = RngUtils.keyed_rng(
+		"build_piece:%s:%s:%s:%s:%d:%d:%d:%d"
+		% [str(rctx.get("game_seed", _game_seed())), c.id, ev_key, pool, year, season, rarity_offset, _db.count("items")]
+	)
+	var signals: Dictionary = _extract_build_piece_signals(c, sheet)
+	var granted: Dictionary = {}
+	match pool:
+		"named", "set_piece":
+			granted = _pick_build_piece_named(c, signals, pool, tag_bias, rarity_offset, keyed, year)
+			if granted.is_empty() and pool == "set_piece":
+				granted = _pick_build_piece_named(c, signals, "named", tag_bias, rarity_offset, keyed, year)
+			if granted.is_empty():
+				granted = _pick_build_piece_cong_phap(c, signals, tag_bias, rarity_offset, keyed)
+		"cong_phap":
+			granted = _pick_build_piece_cong_phap(c, signals, tag_bias, rarity_offset, keyed)
+		"diagram_manual":
+			granted = _pick_build_piece_diagram_manual(c, signals, tag_bias, rarity_offset, keyed)
+			if granted.is_empty():
+				granted = _pick_build_piece_named(c, signals, "set_piece", tag_bias, rarity_offset, keyed, year)
+			if granted.is_empty():
+				granted = _pick_build_piece_cong_phap(c, signals, tag_bias, rarity_offset, keyed)
+	if granted.is_empty():
+		return ""
+	return _give(c, granted, items)
+
+
+func _extract_build_piece_signals(c: Character, sheet: StatSheet) -> Dictionary:
+	var tags: Dictionary = {}
+	var elems: Dictionary = {}
+	if sheet != null:
+		for raw_line in sheet.scoped_lines():
+			if not (raw_line is Dictionary):
+				continue
+			var ld: Dictionary = raw_line as Dictionary
+			var mag: float = maxf(1.0, absf(float(ld.get("value", 0.0))))
+			for raw_sc in Array(ld.get("scope", [])):
+				var sc: String = str(raw_sc).strip_edges().to_lower()
+				if sc == "":
+					continue
+				tags[sc] = float(tags.get(sc, 0.0)) + mag
+				if _BP_ELEMENT_ALIASES.has(sc):
+					var alias_el: String = str(_BP_ELEMENT_ALIASES[sc])
+					tags[alias_el] = float(tags.get(alias_el, 0.0)) + mag * 0.9
+					var vi_el: String = sc if _BP_VI_ELEMENTS.has(sc) else alias_el
+					elems[vi_el] = float(elems.get(vi_el, 0.0)) + mag
+	if c != null and c.linh_can != null:
+		for root_dict in [c.linh_can.elements, c.linh_can.variants]:
+			if not (root_dict is Dictionary):
+				continue
+			for raw_el in (root_dict as Dictionary):
+				var el_s: String = str(raw_el).strip_edges().to_lower()
+				var purity: float = float((root_dict as Dictionary)[raw_el])
+				if el_s == "" or purity <= 0.0:
+					continue
+				var root_w: float = maxf(1.0, purity / 20.0)
+				tags[el_s] = float(tags.get(el_s, 0.0)) + root_w
+				if _BP_ELEMENT_ALIASES.has(el_s):
+					var al_r: String = str(_BP_ELEMENT_ALIASES[el_s])
+					tags[al_r] = float(tags.get(al_r, 0.0)) + root_w * 0.9
+					var vi_r: String = el_s if _BP_VI_ELEMENTS.has(el_s) else al_r
+					elems[vi_r] = float(elems.get(vi_r, 0.0)) + root_w
+				elif _BP_VI_ELEMENTS.has(el_s):
+					elems[el_s] = float(elems.get(el_s, 0.0)) + root_w
+	var top_tags: Array[String] = _sorted_weight_keys(tags)
+	var top_elems: Array[String] = _sorted_weight_keys(elems)
+	return {"tags": tags, "elements": elems, "top_tags": top_tags, "top_elements": top_elems}
+
+
+static func _sorted_weight_keys(wmap: Dictionary) -> Array[String]:
+	var keys: Array = wmap.keys()
+	keys.sort_custom(
+		func(a, b):
+			var wa: float = float(wmap[a])
+			var wb: float = float(wmap[b])
+			if not is_equal_approx(wa, wb):
+				return wa > wb
+			return str(a) < str(b)
+	)
+	var out: Array[String] = []
+	for k in keys:
+		out.append(str(k))
+	return out
+
+
+func _owned_named_ids(c: Character) -> Dictionary:
+	var owned: Dictionary = {}
+	if _db == null or c == null or c.id == "":
+		return owned
+	for it in _db.items_of(c.id):
+		if not (it is Dictionary):
+			continue
+		var itd: Dictionary = it as Dictionary
+		var nid: String = str(itd.get("named", itd.get("named_id", ""))).strip_edges()
+		if nid != "":
+			owned[nid] = true
+	return owned
+
+
+func _pick_build_piece_named(
+	c: Character,
+	signals: Dictionary,
+	pool: String,
+	tag_bias: bool,
+	rarity_offset: int,
+	keyed: RandomNumberGenerator,
+	year: int
+) -> Dictionary:
+	if _gd == null or _gd.registry == null or not _gd.registry.has_file("items_named"):
+		return {}
+	var named_list: Array = Array(_gd.file("items_named").get("named", []))
+	if named_list.is_empty():
+		return {}
+	var owned: Dictionary = _owned_named_ids(c)
+	var piece_to_set: Dictionary = {}
+	var set_scopes: Dictionary = {}
+	var owned_sets: Dictionary = {}
+	if _gd.registry.has_file("items_sets"):
+		for raw_s in Array(_gd.file("items_sets").get("sets", [])):
+			if not (raw_s is Dictionary):
+				continue
+			var sd: Dictionary = raw_s as Dictionary
+			var sid: String = str(sd.get("id", ""))
+			var scopes_s: Dictionary = {}
+			for raw_b in Array(sd.get("bonuses", [])):
+				if raw_b is Dictionary:
+					for raw_m in Array((raw_b as Dictionary).get("modifiers", [])):
+						if raw_m is Dictionary:
+							for sc in Array((raw_m as Dictionary).get("scope", [])):
+								var scs: String = str(sc).strip_edges().to_lower()
+								if scs != "":
+									scopes_s[scs] = true
+			set_scopes[sid] = scopes_s
+			for raw_p in Array(sd.get("pieces", [])):
+				var pid: String = str(raw_p).strip_edges()
+				if pid == "":
+					continue
+				piece_to_set[pid] = sid
+				if owned.has(pid):
+					owned_sets[sid] = true
+	var b: Dictionary = _gd.realm_budget(c.realm_index)
+	var grade_cap: int = clampi(int(b.get("artifact_grade_max", c.realm_index + 2)) + rarity_offset, 1, 4)
+	var grade_floor: int = clampi(maxi(1, grade_cap - 1), 1, grade_cap)
+	var sig_tags: Dictionary = Dictionary(signals.get("tags", {}))
+	var sig_elems: Dictionary = Dictionary(signals.get("elements", {}))
+	var primary_cands: Array = []
+	var fallback_cands: Array = []
+	for raw_it in named_list:
+		if not (raw_it is Dictionary):
+			continue
+		var itd: Dictionary = raw_it as Dictionary
+		var nid: String = str(itd.get("id", "")).strip_edges()
+		if nid == "" or owned.has(nid):
+			continue
+		if pool == "set_piece" and not piece_to_set.has(nid):
+			continue
+		var gr: int = int(itd.get("grade", 1))
+		if gr > grade_cap:
+			continue
+		if not _items.named_available(_db, nid, year):
+			continue
+		var w: float = 1.0 + 0.25 * float(maxi(0, gr - 1))
+		var sid_p: String = str(piece_to_set.get(nid, ""))
+		if sid_p != "" and owned_sets.has(sid_p):
+			w *= 3.0
+		if tag_bias and (not sig_tags.is_empty() or not sig_elems.is_empty()):
+			var overlap: float = 0.0
+			var seen_it_tags: Dictionary = {}
+			var it_el: String = str(itd.get("element", "")).strip_edges().to_lower()
+			if it_el != "":
+				seen_it_tags[it_el] = true
+			var it_fam: String = str(itd.get("family", "")).strip_edges().to_lower()
+			if it_fam != "":
+				seen_it_tags[it_fam] = true
+			var it_base: String = str(itd.get("base", "")).strip_edges().to_lower()
+			if it_base != "":
+				seen_it_tags[it_base] = true
+			for raw_m in Array(itd.get("modifiers", [])):
+				if raw_m is Dictionary:
+					for sc in Array((raw_m as Dictionary).get("scope", [])):
+						var scs: String = str(sc).strip_edges().to_lower()
+						if scs != "":
+							seen_it_tags[scs] = true
+			if sid_p != "" and set_scopes.has(sid_p):
+				for scs in Dictionary(set_scopes[sid_p]):
+					seen_it_tags[str(scs)] = true
+			for tk in seen_it_tags:
+				if sig_tags.has(tk):
+					overlap += 1.0 + minf(2.0, float(sig_tags[tk]) / 20.0)
+				elif sig_elems.has(tk):
+					overlap += 1.5
+			if overlap > 0.0:
+				w *= (1.0 + 2.5 * overlap)
+		var entry := {"id": nid, "weight": w}
+		if gr >= grade_floor:
+			primary_cands.append(entry)
+		else:
+			fallback_cands.append(entry)
+	var chosen_pool: Array = primary_cands if not primary_cands.is_empty() else fallback_cands
+	if chosen_pool.is_empty():
+		return {}
+	chosen_pool.sort_custom(func(a, b): return str(a.id) < str(b.id))
+	var picked: Dictionary = RngUtils.weighted_pick(keyed, chosen_pool)
+	if picked.is_empty():
+		return {}
+	return _items.named_artifact(str(picked.id), c.realm_index, _db, year)
+
+
+func _known_or_held_cong_phap_ids(c: Character) -> Dictionary:
+	var owned: Dictionary = {}
+	if c == null:
+		return owned
+	for raw_tk in c.techniques:
+		var tks: String = str(raw_tk).strip_edges()
+		if tks != "":
+			owned[tks] = true
+		var ent_v: Variant = c.techniques[raw_tk]
+		if ent_v is Dictionary:
+			var def_v: Variant = (ent_v as Dictionary).get("def", null)
+			if def_v is Dictionary:
+				var dtid: String = str((def_v as Dictionary).get("tech_id", "")).strip_edges()
+				if dtid != "":
+					owned[dtid] = true
+	if _db != null and c.id != "":
+		for it in _db.items_of(c.id):
+			if not (it is Dictionary):
+				continue
+			var itd: Dictionary = it as Dictionary
+			if str(itd.get("kind", "")) != "cong_phap":
+				continue
+			var tid: String = str(itd.get("tech_id", "")).strip_edges()
+			if tid != "":
+				owned[tid] = true
+	return owned
+
+
+func _pick_build_piece_cong_phap(
+	c: Character, signals: Dictionary, tag_bias: bool, rarity_offset: int, keyed: RandomNumberGenerator
+) -> Dictionary:
+	if _gd == null or _items == null:
+		return {}
+	var cp_file: Dictionary = _gd.cong_phap_file()
+	var templates: Array = Array(cp_file.get("templates", []))
+	var b: Dictionary = _gd.realm_budget(c.realm_index)
+	var max_tier_idx: int = maxi(0, Array(cp_file.get("tiers", [])).size() - 1)
+	var tier_cap: int = clampi(
+		int(b.get("cong_phap_tier_max", mini(c.realm_index + 1, max_tier_idx))) + rarity_offset,
+		0,
+		max_tier_idx
+	)
+	var known_or_held: Dictionary = _known_or_held_cong_phap_ids(c)
+	var sig_tags: Dictionary = Dictionary(signals.get("tags", {}))
+	var sig_elems: Dictionary = Dictionary(signals.get("elements", {}))
+	# Walk downward from tier_cap to 0 so exhausted top tiers cleanly fall back to lower tiers,
+	# skipping any manual the player already knows or holds in inventory/equipment.
+	for t_rank in range(tier_cap, -1, -1):
+		var usable_cands: Array = []
+		var other_cands: Array = []
+		for raw_tpl in templates:
+			if not (raw_tpl is Dictionary):
+				continue
+			var tpl: Dictionary = raw_tpl as Dictionary
+			if int(tpl.get("tier", -1)) != t_rank:
+				continue
+			var tid: String = str(tpl.get("id", "")).strip_edges()
+			if tid == "" or known_or_held.has(tid):
+				continue
+			var names: Array = Array(tpl.get("names", []))
+			var is_usable: bool = names.is_empty()
+			if not is_usable and c.linh_can != null:
+				for raw_n in names:
+					if c.linh_can.has(str(raw_n)):
+						is_usable = true
+						break
+			var w: float = 1.25 if str(tpl.get("tech_kind", "")) == "main" else 1.0
+			if tag_bias and (not sig_elems.is_empty() or not sig_tags.is_empty()):
+				var overlap: float = 0.0
+				for raw_n in names:
+					var ns: String = str(raw_n).strip_edges().to_lower()
+					if sig_elems.has(ns):
+						overlap += 1.5 + minf(2.0, float(sig_elems[ns]) / 20.0)
+					elif sig_tags.has(ns):
+						overlap += 1.0 + minf(2.0, float(sig_tags[ns]) / 20.0)
+				if overlap > 0.0:
+					w *= (1.0 + 2.5 * overlap)
+			var entry := {"id": tid, "tpl": tpl, "weight": w}
+			if is_usable:
+				usable_cands.append(entry)
+			else:
+				other_cands.append(entry)
+		var pool: Array = usable_cands if not usable_cands.is_empty() else other_cands
+		if not pool.is_empty():
+			pool.sort_custom(func(a, b_it): return str(a.id) < str(b_it.id))
+			var picked: Dictionary = RngUtils.weighted_pick(keyed, pool)
+			if not picked.is_empty() and picked.get("tpl", null) is Dictionary:
+				return _items.manual_from_template(picked["tpl"] as Dictionary)
+	return {}
+
+
+func _pick_build_piece_diagram_manual(
+	c: Character, signals: Dictionary, tag_bias: bool, rarity_offset: int, keyed: RandomNumberGenerator
+) -> Dictionary:
+	if _gd == null or _gd.registry == null or not _gd.registry.has_file("crafting_diagrams"):
+		return {}
+	var known: Dictionary = {}
+	for kd in c.known_diagrams:
+		if kd is Dictionary:
+			var did_k: String = str((kd as Dictionary).get("id", "")).strip_edges()
+			if did_k != "":
+				known[did_k] = true
+	for it in _db.items_of(c.id):
+		if it is Dictionary and str((it as Dictionary).get("kind", "")) == "diagram_manual":
+			var did_m: String = str((it as Dictionary).get("diagram_id", "")).strip_edges()
+			if did_m != "":
+				known[did_m] = true
+	var max_realm: int = c.realm_index + maxi(0, rarity_offset)
+	var max_grade: int = clampi(c.realm_index + 1 + rarity_offset, 0, 4)
+	var sig_tags: Dictionary = Dictionary(signals.get("tags", {}))
+	var cands: Array = []
+	for raw_d in Array(_gd.file("crafting_diagrams").get("diagrams", [])):
+		if not (raw_d is Dictionary):
+			continue
+		var dd: Dictionary = raw_d as Dictionary
+		var did: String = str(dd.get("id", "")).strip_edges()
+		if did == "" or known.has(did):
+			continue
+		var rmin: int = int(dd.get("realm_min", 0))
+		var gr: int = int(dd.get("grade", 0))
+		if rmin > max_realm or gr > max_grade:
+			continue
+		var w: float = 1.0 + 0.4 * float(gr)
+		if tag_bias and not sig_tags.is_empty():
+			var blob: String = (
+				"%s %s %s" % [str(dd.get("name", "")), str(dd.get("idea", "")), str(dd.get("origin", ""))]
+			).to_lower()
+			var hits: int = 0
+			for tk in sig_tags:
+				var tks: String = str(tk)
+				if tks.length() >= 3 and blob.contains(tks):
+					hits += 1
+			if hits > 0:
+				w *= (1.0 + 1.5 * float(hits))
+		cands.append({"id": did, "weight": w})
+	if cands.is_empty():
+		return {}
+	cands.sort_custom(func(a, b): return str(a.id) < str(b.id))
+	var picked: Dictionary = RngUtils.weighted_pick(keyed, cands)
+	if picked.is_empty():
+		return {}
+	return _items.diagram_manual(str(picked.id))
 
 
 ## Static idempotent hidden-chronicle uncovering helper shared by [EventResolver] and [EventEngine]
@@ -2676,7 +3396,7 @@ func _apply_npc_effect(
 ) -> void:
 	var ftype: String = str(fx.get("type", ""))
 	var po_key: String = ftype if ftype != "talisman" else ("talisman:" + str(fx.get("talisman", "")))
-	if ftype == "dao_glimpse" or ftype == "ascend_upper_realm":
+	if ftype == "dao_glimpse" or ftype == "ascend_upper_realm" or ftype == "build_piece":
 		warnings.append("npc_mode skipped player-only effect '%s'" % po_key)
 		return
 	if player_only is Dictionary:

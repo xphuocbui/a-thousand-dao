@@ -2,7 +2,7 @@ class_name PillEffects
 extends RefCounted
 ## Consuming đan dược. Effects scale with quality and shrink with accumulated đan độc
 ## (the brake on eating your way up); pills made for a lower realm barely work.
-## Breakthrough pills are not eaten here — the breakthrough action consumes them.
+## Breakthrough and respec pills are not eaten here — breakthrough and Đạo Đồ / Way respec actions consume them.
 ## Design: game-concept.md § Character Stats (đan độc). Data: items_recipes.json, session_actions.json (pill).
 ##
 ## Usage:
@@ -38,6 +38,8 @@ static func consume(c: Character, gd: GameData, db: WorldDB, sheet: StatSheet, i
 		return {"ok": false, "message": "Unknown pill effect for %s." % str(item.get("name", item_id))}
 	if fx.type == "breakthrough":
 		return {"ok": false, "message": "%s is used by the 'breakthrough' command at a bình cảnh." % item.name}
+	if str(fx.type) == "respec":
+		return {"ok": false, "message": "%s is used when respeccing Đạo Đồ or Way nodes." % item.name}
 	var max_uses: int = int(fx.get("max_uses", 0))
 	if max_uses > 0 and int(c.pill_uses.get(item.template, 0)) >= max_uses:
 		return {"ok": false, "message": "Your body no longer responds to %s (limit %d per life)." % [item.name, max_uses]}

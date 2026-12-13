@@ -88,6 +88,101 @@ const _AFFINITY_TAG_WAYS := {
 	"companion": ["thu", "bach_ho", "bao_ho", "phan_than"],
 	"song": ["cam", "ba_hi", "tam"],
 }
+## Default dynamic affinity score boost applied when a caller supplies an optional
+## `focus_category` / Sect-Stele attunement hook (`Council P1-5`, `Codex GP10`).
+const DEFAULT_FOCUS_CATEGORY_WEIGHT: float = 4.0
+## Top-band size cap for Slot-1 dynamic 301-Way affinity keyed selection.
+const _DYNAMIC_AFFINITY_TOP_BAND: int = 12
+## Weapon/gear base ID -> [scope_tag, category] signals for dynamic 301-Way affinity.
+## Every scope_tag MUST exist as a real modifier scope in `assets/data/dao.json`.
+const _ITEM_BASE_SIGNALS := {
+	"phi_kiem": ["sword", "arms"],
+	"thuong": ["pierce", "arms"],
+	"mao": ["pierce", "arms"],
+	"con": ["weapon", "arms"],
+	"phu": ["weapon", "arms"],
+	"cung": ["bow", "arms"],
+	"bua_ren": ["weapon", "craft"],
+	"cham": ["pierce", "arts"],
+	"tien_tieu": ["pierce", "arms"],
+	"keo_cat": ["bleed", "arms"],
+	"sao_do": ["force", "arts"],
+	"cam": ["force", "arts"],
+	"phien": ["fan", "arts"],
+	"quat_so": ["fan", "arts"],
+	"an": ["seal", "rules"],
+	"ban_tinh": ["formation", "craft"],
+	"but_long": ["seal", "craft"],
+	"chuong_rong": ["soul", "soul"],
+	"loi_truong": ["lightning", "element"],
+	"lac_thiet": ["weapon", "arms"],
+	"giap": ["physical", "defense"],
+	"dao_bao": ["force", "defense"],
+	"thuan": ["physical", "defense"],
+	"chuong": ["force", "defense"],
+	"ho_lo": ["buff", "craft"],
+	"ky": ["formation", "craft"],
+	"co": ["formation", "craft"],
+	"kinh": ["soul", "soul"],
+	"huong_lo": ["soul", "soul"],
+	"dang": ["fire", "soul"],
+	"nhan": ["buff", "life"],
+	"ngoc_boi": ["buff", "defense"],
+}
+## Cluster Mastery group ID -> {cat, stats, scopes} signals for dynamic 301-Way affinity.
+## Every scope MUST exist in `assets/data/dao.json`, and every stat MUST appear in `dao.json` `theme_stats`.
+const _MASTERY_GROUP_SIGNALS := {
+	"fire_offense": {"cat": "element", "stats": ["attack_pct", "resist_pen_pct"], "scopes": ["fire", "hoa"]},
+	"water_ice": {"cat": "element", "stats": ["attack_pct", "status_duration_pct"], "scopes": ["cold", "thuy", "bang"]},
+	"wood_wind": {"cat": "element", "stats": ["attack_pct", "art_speed_pct"], "scopes": ["moc", "phong"]},
+	"earth_weight": {"cat": "defense", "stats": ["defense_pct", "block_rating"], "scopes": ["tho", "physical"]},
+	"metal_blade": {"cat": "arms", "stats": ["artifact_attack_pct", "pierce_pct"], "scopes": ["sword", "kim", "physical"]},
+	"variant_chaos": {"cat": "heaven", "stats": ["resist_pen_pct", "element_affinity_pct"], "scopes": ["lightning", "light", "chaos", "loi"]},
+	"crit_precision": {"cat": "arms", "stats": ["crit_chance_pct", "crit_damage_pct", "accuracy_pct"], "scopes": []},
+	"art_tempo": {"cat": "arts", "stats": ["art_speed_pct", "art_cost_pct", "basic_speed_pct"], "scopes": ["art", "basic"]},
+	"penetration": {"cat": "arms", "stats": ["pierce_pct", "resist_pen_pct"], "scopes": ["pierce"]},
+	"ailment_curse": {"cat": "rules", "stats": ["stack_effect_pct", "stack_duration_pct", "status_duration_pct"], "scopes": ["over_time", "poison", "curse"]},
+	"vitality_regen": {"cat": "life", "stats": ["khi_huyet_pct", "health_regen_pct", "healing_pct"], "scopes": ["buff"]},
+	"linh_luc_flow": {"cat": "arts", "stats": ["linh_luc_pct", "linh_luc_regen_pct", "linh_luc_regen_inc_pct"], "scopes": []},
+	"guard_ward": {"cat": "defense", "stats": ["defense_pct", "block_rating", "body_shield_pct", "ward_efficiency_pct"], "scopes": ["force", "physical"]},
+	"evasion_shadow": {"cat": "life", "stats": ["evade_pct", "stealth", "escape_pct", "travel_speed_pct"], "scopes": ["am", "phong"]},
+	"soul_mind": {"cat": "soul", "stats": ["x_soul", "soul_res_pct", "than_thuc_pct", "tam_ma_resist_pct"], "scopes": ["soul"]},
+	"companion": {"cat": "companion", "stats": ["companion_power_pct", "companion_health_pct", "taming_chance"], "scopes": ["beast", "creature"]},
+	"formation_alchemy": {"cat": "craft", "stats": ["formation_power_pct", "alchemy_success", "talisman_power_pct", "pill_effect_pct"], "scopes": ["formation", "seal"]},
+	"cult_breakthrough": {"cat": "heaven", "stats": ["cultivation_speed_pct", "breakthrough_chance", "lifespan_pct"], "scopes": []},
+	"cult_talents": {"cat": "life", "stats": ["ngo_tinh", "can_cot", "dao_tam", "khi_van", "mi_luc"], "scopes": []},
+}
+## Combat art tag -> inferred Way category for live build signal scoring.
+const _ART_TAG_CATEGORIES := {
+	"sword": "arms",
+	"spear": "arms",
+	"staff": "arms",
+	"axe": "arms",
+	"bow": "arms",
+	"fist": "arms",
+	"palm": "arms",
+	"blade": "arms",
+	"ward": "defense",
+	"shield": "defense",
+	"guard": "defense",
+	"soul": "soul",
+	"mind": "soul",
+	"companion": "companion",
+	"beast": "companion",
+	"swarm": "companion",
+	"talisman": "craft",
+	"formation": "craft",
+	"alchemy": "craft",
+	"heal": "life",
+	"song": "arts",
+	"curse": "rules",
+	"poison": "element",
+	"fire": "element",
+	"cold": "element",
+	"lightning": "element",
+	"light": "element",
+	"chaos": "heaven",
+}
 ## Canonical Way category IDs across `assets/data/dao.json` (10 categories).
 const VALID_CATEGORIES := {
 	"arms": true,
@@ -1157,11 +1252,11 @@ static func validate_catalog(gd: GameData, raw_override: Variant = null) -> Pack
 
 
 ## Flat skill-point cost per Way node (`dao_node_cost`, default 2; Locked Ruling A1).
-## Canonical L10n key for the ADR-0016 permanent-node notice (Way nodes cannot be unallocated once awakened).
+## Canonical L10n key for the Way slot permanence notice (chosen Way slots remain permanent; within-Way leaf nodes may be respeced via `unallocate_way_node`).
 const NODE_PERMANENT_NOTE_KEY := "ui.dao_do.way_nodes_permanent_note"
 
 
-## Returns the L10n key explaining that awakened Way nodes are permanent (ADR-0016, no respec).
+## Returns the L10n key noting that chosen Way slots are permanent (within-Way leaf nodes may be respeced via `unallocate_way_node`).
 static func permanent_node_note_key() -> String:
 	return NODE_PERMANENT_NOTE_KEY
 
@@ -1560,9 +1655,472 @@ static func audit_dead_nodes(gd: GameData) -> Array:
 	return dead
 
 
-## Returns eligible Ways from [param pool] whose element, req, or build tags match [param c]'s
-## active Công Pháp elements/arts and strongest Linh Căn roots (`MP-16` build-affinity slots).
-static func affinity_ways(c: Character, gd: GameData, pool: Array) -> Array:
+## Returns cached affinity metadata `{category, theme_stats, theme_count, req_elems, scopes}` for [param wid].
+static func _way_affinity_profile(cat: Dictionary, wid: String) -> Dictionary:
+	var profiles: Dictionary = cat.get("affinity_profiles", {}) as Dictionary
+	if profiles.has(wid):
+		return profiles[wid] as Dictionary
+	var by_id: Dictionary = cat.get("way_by_id", {}) as Dictionary
+	var w_v: Variant = by_id.get(wid, null)
+	if not (w_v is Dictionary):
+		return {}
+	var w: Dictionary = w_v as Dictionary
+	var tstats: Dictionary = {}
+	for raw_st in Array(w.get("theme_stats", [])):
+		var sts: String = str(raw_st)
+		if sts != "":
+			tstats[sts] = true
+	var req_elems: Dictionary = {}
+	var req_v: Variant = w.get("req", null)
+	if req_v is Dictionary:
+		var req_d: Dictionary = req_v as Dictionary
+		for grp in ["elements", "elements_any", "variants", "variant"]:
+			var gv: Variant = req_d.get(grp, null)
+			if gv is Dictionary:
+				for rk in (gv as Dictionary).keys():
+					req_elems[str(rk)] = true
+			elif gv is Array:
+				for rk in gv as Array:
+					req_elems[str(rk)] = true
+	var scopes: Dictionary = {}
+	var mp_str: String = str(w.get("mods_pack", ""))
+	if mp_str != "":
+		for line in mp_str.split("\n"):
+			if line == "":
+				continue
+			for entry in line.split(";"):
+				var parts: PackedStringArray = entry.split(":")
+				if parts.size() >= 4 and parts[3] != "":
+					for sc in parts[3].split(","):
+						var sc_s: String = sc.strip_edges()
+						if sc_s != "":
+							scopes[sc_s] = true
+	elif w.get("nodes", null) is Array:
+		for raw_n in w["nodes"] as Array:
+			if not (raw_n is Dictionary):
+				continue
+			for raw_m in Array((raw_n as Dictionary).get("mods", [])):
+				if raw_m is Dictionary:
+					for sc in Array((raw_m as Dictionary).get("scope", [])):
+						var sc_s: String = str(sc).strip_edges()
+						if sc_s != "":
+							scopes[sc_s] = true
+	var prof := {
+		"category": str(w.get("category", "")),
+		"theme_stats": tstats,
+		"theme_count": maxi(1, tstats.size()),
+		"req_elems": req_elems,
+		"scopes": scopes,
+	}
+	_cache_mutex.lock()
+	var pdict: Dictionary = cat.get("affinity_profiles", {}) as Dictionary
+	pdict[wid] = prof
+	cat["affinity_profiles"] = pdict
+	_cache_mutex.unlock()
+	return prof
+
+
+static func _add_w(dict: Dictionary, key: String, amount: float) -> void:
+	if key == "" or amount == 0.0:
+		return
+	dict[key] = float(dict.get(key, 0.0)) + amount
+
+
+## Extracts live enabled build signals from [param c] across slotted techniques/arts, equipped gear,
+## allocated Cluster Masteries, allocated Đạo Đồ keystones/notables, companions/swarms, formations, and skills.
+static func _extract_build_signals(c: Character, gd: GameData, db: WorldDB = null) -> Dictionary:
+	var stat_w: Dictionary = {}
+	var scope_w: Dictionary = {}
+	var cat_w: Dictionary = {}
+	var elem_w: Dictionary = {}
+	var tag_w: Dictionary = {}
+	if c == null or gd == null:
+		return {"stats": stat_w, "scopes": scope_w, "categories": cat_w, "elems": elem_w, "tags": tag_w}
+	var arts_lib: Dictionary = {}
+	if gd.registry != null and gd.registry.has_file("combat_library"):
+		arts_lib = Dictionary(gd.file("combat_library").get("arts", {}))
+	# 1. Slotted Công Pháp active art tags, elements & passive bonuses
+	for tech_key in CongPhap.slotted(c):
+		var tk: String = str(tech_key)
+		if not c.techniques.has(tk):
+			continue
+		var entry_v: Variant = c.techniques[tk]
+		if not (entry_v is Dictionary):
+			continue
+		var entry: Dictionary = entry_v as Dictionary
+		var layer: int = maxi(1, int(entry.get("layer", 1)))
+		var def: Dictionary = Dictionary(entry.get("def", {}))
+		var tkind: String = str(def.get("tech_kind", "main"))
+		if tkind == "body":
+			_add_w(cat_w, "defense", 1.5)
+			_add_w(cat_w, "life", 1.0)
+			_add_w(stat_w, "khi_huyet_pct", 1.5)
+			_add_w(stat_w, "can_cot", 1.0)
+		for raw_el in Array(def.get("names", [])):
+			var el_s: String = str(raw_el)
+			_add_w(elem_w, el_s, 1.8)
+			_add_w(scope_w, el_s, 1.2)
+			_add_w(tag_w, el_s, 1.5)
+		for raw_b in Array(def.get("bonuses", [])):
+			if raw_b is Dictionary:
+				_add_w(stat_w, str((raw_b as Dictionary).get("stat", "")), 1.4)
+		for raw_ab in Array(def.get("abilities", [])):
+			if not (raw_ab is Dictionary):
+				continue
+			var ab: Dictionary = raw_ab as Dictionary
+			if int(ab.get("unlock_layer", 1)) > layer:
+				continue
+			var aid: String = str(ab.get("ability_id", ""))
+			if aid != "" and arts_lib.has(aid) and arts_lib[aid] is Dictionary:
+				var adef: Dictionary = arts_lib[aid] as Dictionary
+				var ael: String = str(adef.get("element", ""))
+				if ael != "":
+					_add_w(elem_w, ael, 1.2)
+					_add_w(scope_w, ael, 1.5)
+					_add_w(tag_w, ael, 1.2)
+				for raw_t in Array(adef.get("tags", [])):
+					var ts: String = str(raw_t)
+					_add_w(scope_w, ts, 2.0)
+					_add_w(tag_w, ts, 1.8)
+					if _ART_TAG_CATEGORIES.has(ts):
+						_add_w(cat_w, str(_ART_TAG_CATEGORIES[ts]), 1.2)
+	# 2. Controlled weapon & gear tags, affixes, and item arts (excludes overflow gear beyond control capacity)
+	if db != null and not c.equipped.is_empty():
+		var eval_tree: DaoDoTree = null
+		if (
+			(not c.tree_nodes.is_empty() or not c.dao_do_masteries.is_empty())
+			and gd.registry != null
+			and gd.registry.has_file(DaoDoTree.MAP_FILE)
+		):
+			eval_tree = DaoDoTree.load_map(gd)
+		var eval_sheet: StatSheet = StatSheet.build_numeric(c, gd, db, eval_tree)
+		var ctrl: Dictionary = (
+			eval_sheet.cached_control() as Dictionary
+			if eval_sheet.has_valid_cached_control(c)
+			else CombatPower.controlled(c, gd, db, eval_sheet)
+		)
+		for raw_iid in Array(ctrl.get("used", [])):
+			var item: Dictionary = db.get_record("items", str(raw_iid))
+			if item.is_empty() or item.get("destroyed_year", null) != null:
+				continue
+			var base_id: String = str(item.get("base", ""))
+			if base_id != "" and _ITEM_BASE_SIGNALS.has(base_id):
+				var sig: Array = _ITEM_BASE_SIGNALS[base_id] as Array
+				_add_w(scope_w, str(sig[0]), 2.0)
+				_add_w(tag_w, str(sig[0]), 1.6)
+				_add_w(cat_w, str(sig[1]), 1.6)
+			var iel: String = str(item.get("element", ""))
+			if iel != "":
+				_add_w(elem_w, iel, 1.0)
+				_add_w(scope_w, iel, 0.8)
+			var fam: String = str(item.get("family", ""))
+			if fam != "":
+				_add_w(tag_w, fam, 1.2)
+				if _ART_TAG_CATEGORIES.has(fam):
+					_add_w(cat_w, str(_ART_TAG_CATEGORIES[fam]), 1.0)
+			for raw_a in Array(item.get("affixes", [])):
+				if raw_a is Dictionary:
+					_add_w(stat_w, str((raw_a as Dictionary).get("stat", "")), 1.0)
+			for raw_m in Array(item.get("modifiers", [])):
+				if raw_m is Dictionary:
+					_add_w(stat_w, str((raw_m as Dictionary).get("key", "")), 1.0)
+			for raw_aid in Array(item.get("arts", [])):
+				var aid_s: String = str(raw_aid)
+				if aid_s != "" and arts_lib.has(aid_s) and arts_lib[aid_s] is Dictionary:
+					for raw_t in Array((arts_lib[aid_s] as Dictionary).get("tags", [])):
+						var ts: String = str(raw_t)
+						_add_w(scope_w, ts, 1.5)
+						_add_w(tag_w, ts, 1.2)
+						if _ART_TAG_CATEGORIES.has(ts):
+							_add_w(cat_w, str(_ART_TAG_CATEGORIES[ts]), 0.9)
+	# 3. Allocated Cluster Masteries
+	if not c.dao_do_masteries.is_empty() and gd.registry != null and gd.registry.has_file(DaoDoMastery.DATA_FILE):
+		for raw_ck in c.dao_do_masteries.keys():
+			var mid: String = str(c.dao_do_masteries[raw_ck])
+			var opt: Dictionary = DaoDoMastery.option(gd, mid)
+			if opt.is_empty():
+				continue
+			var gid: String = str(opt.get("group_id", ""))
+			if gid != "" and _MASTERY_GROUP_SIGNALS.has(gid):
+				var msig: Dictionary = _MASTERY_GROUP_SIGNALS[gid] as Dictionary
+				_add_w(cat_w, str(msig.get("cat", "")), 2.5)
+				for mst in Array(msig.get("stats", [])):
+					_add_w(stat_w, str(mst), 1.8)
+				for msc in Array(msig.get("scopes", [])):
+					_add_w(scope_w, str(msc), 1.8)
+					_add_w(tag_w, str(msc), 1.4)
+			for raw_m in Array(opt.get("mods", [])):
+				if raw_m is Dictionary:
+					var md: Dictionary = raw_m as Dictionary
+					_add_w(stat_w, str(md.get("stat", "")), 2.2)
+					for msc in Array(md.get("scope", [])):
+						_add_w(scope_w, str(msc), 2.0)
+	# 4. Allocated Đạo Đồ keystones, notables & enabled effects
+	if not c.tree_nodes.is_empty() and gd.registry != null and gd.registry.has_file(DaoDoTree.MAP_FILE):
+		var tree: DaoDoTree = DaoDoTree.load_map(gd)
+		for raw_nid in c.tree_nodes:
+			var nd: Dictionary = tree.node(int(raw_nid))
+			if nd.is_empty():
+				continue
+			var kind: String = str(nd.get("kind", ""))
+			var w_mult: float = 2.8 if kind == "keystone" else (0.9 if kind == "notable" else 0.0)
+			if w_mult <= 0.0:
+				continue
+			for raw_m in Array(nd.get("mods", [])):
+				if raw_m is Dictionary:
+					var md: Dictionary = raw_m as Dictionary
+					_add_w(stat_w, str(md.get("stat", "")), w_mult)
+					for sc in Array(md.get("scope", [])):
+						_add_w(scope_w, str(sc), w_mult * 1.1)
+						if _ART_TAG_CATEGORIES.has(str(sc)):
+							_add_w(cat_w, str(_ART_TAG_CATEGORIES[str(sc)]), w_mult * 0.5)
+			var eff_s: String = str(nd.get("effect", ""))
+			if eff_s != "":
+				var eff_base: String = eff_s.split(" (")[0]
+				if eff_base == DaoDoTree.EFFECT_ALCHEMISTS_HEART or eff_base == DaoDoTree.EFFECT_SPIRIT_GARDEN:
+					_add_w(cat_w, "craft", 2.0)
+					_add_w(cat_w, "life", 1.5)
+				elif eff_base == DaoDoTree.EFFECT_BURNING_LIFESPAN:
+					_add_w(cat_w, "life", 2.0)
+				elif eff_base == DaoDoTree.EFFECT_EARTH_VEIN_TAP:
+					_add_w(cat_w, "craft", 1.5)
+					_add_w(elem_w, "tho", 1.5)
+	# 5. Effective deployed companions (active loyal living Spirit Beasts & deployed non-dormant Insect Swarms)
+	var effective_beasts_count: int = 0
+	if db != null and not c.beasts.is_empty():
+		var seen_bids: Dictionary = {}
+		for raw_bid in c.beasts:
+			var bid: String = str(raw_bid)
+			if bid == "" or seen_bids.has(bid):
+				continue
+			seen_bids[bid] = true
+			var brec: Dictionary = db.peek_record("people", bid)
+			if brec.is_empty() or not bool(brec.get("alive", false)) or str(brec.get("owner_id", "")) != c.id:
+				continue
+			if not bool(brec.get("active_in_combat", true)):
+				continue
+			var min_loy: int = CompanionRules.loyalty_min_for(gd, c.realm_index, brec)
+			if int(brec.get("loyalty", 0)) < min_loy:
+				continue
+			effective_beasts_count += 1
+	if effective_beasts_count > 0:
+		_add_w(cat_w, "companion", 4.5)
+		_add_w(scope_w, "beast", 4.0)
+		_add_w(scope_w, "creature", 2.5)
+		_add_w(tag_w, "companion", 3.0)
+		_add_w(stat_w, "companion_power_pct", 3.0)
+		_add_w(stat_w, "companion_health_pct", 2.0)
+		_add_w(stat_w, "taming_chance", 1.5)
+	var deployed_swarms_count: int = 0
+	if not c.insect_colonies.is_empty():
+		for raw_col in c.insect_colonies:
+			if not (raw_col is Dictionary):
+				continue
+			var col: Dictionary = raw_col as Dictionary
+			if (
+				str(col.get("mode", "maintain")) != "dormant"
+				and int(col.get("deploy_count", 0)) > 0
+				and int(col.get("count", 0)) > 0
+			):
+				deployed_swarms_count += 1
+	if deployed_swarms_count > 0:
+		_add_w(cat_w, "companion", 4.5)
+		_add_w(scope_w, "creature", 3.5)
+		_add_w(scope_w, "poison", 2.0)
+		_add_w(tag_w, "companion", 3.0)
+		_add_w(tag_w, "poison", 2.0)
+		_add_w(stat_w, "companion_speed_pct", 2.5)
+		_add_w(stat_w, "companion_power_pct", 2.5)
+	# 6. Active Formations & Craft Skills
+	if not c.formations.is_empty():
+		_add_w(cat_w, "craft", 2.8)
+		_add_w(stat_w, "formation_power_pct", 2.8)
+		_add_w(scope_w, "formation", 2.2)
+	if c.skill_level("dan_dao") >= 2:
+		_add_w(cat_w, "craft", 1.8)
+		_add_w(stat_w, "alchemy_success", 2.2)
+		_add_w(stat_w, "pill_effect_pct", 1.6)
+	if c.skill_level("luyen_khi") >= 2:
+		_add_w(cat_w, "craft", 1.8)
+		_add_w(stat_w, "refining_success", 2.2)
+		_add_w(stat_w, "refine_grade_chance", 2.0)
+		_add_w(stat_w, "artifact_power_pct", 1.5)
+	if c.skill_level("phu_luc") >= 2:
+		_add_w(cat_w, "craft", 1.8)
+		_add_w(stat_w, "talisman_power_pct", 2.5)
+		_add_w(stat_w, "talisman_success", 1.5)
+		_add_w(scope_w, "seal", 2.2)
+	if c.skill_level("tran_phap") >= 2:
+		_add_w(cat_w, "craft", 1.8)
+		_add_w(stat_w, "formation_power_pct", 2.2)
+		_add_w(scope_w, "formation", 2.0)
+	return {"stats": stat_w, "scopes": scope_w, "categories": cat_w, "elems": elem_w, "tags": tag_w}
+
+
+static func _score_way_with_signals(
+	cat: Dictionary,
+	wid: String,
+	signals: Dictionary,
+	preferred_tag_ways: Dictionary,
+	focus_category: String = "",
+	focus_weight: float = DEFAULT_FOCUS_CATEGORY_WEIGHT
+) -> float:
+	var prof: Dictionary = _way_affinity_profile(cat, wid)
+	if prof.is_empty():
+		return 0.0
+	var score: float = 0.0
+	var stat_w: Dictionary = signals["stats"] as Dictionary
+	var scope_w: Dictionary = signals["scopes"] as Dictionary
+	var cat_w: Dictionary = signals["categories"] as Dictionary
+	var elem_w: Dictionary = signals["elems"] as Dictionary
+	var w_cat: String = str(prof["category"])
+	# Theme stat overlap (normalized by sqrt(theme_count) so specialized Ways compete fairly with generalists)
+	var stat_sum: float = 0.0
+	var tstats: Dictionary = prof["theme_stats"] as Dictionary
+	for st in stat_w.keys():
+		if tstats.has(st):
+			stat_sum += float(stat_w[st])
+	if stat_sum > 0.0:
+		score += stat_sum * 1.4 / sqrt(float(int(prof["theme_count"])))
+	# Scoped combat/mechanic tag overlap (sharpest build-identity match across all 301 Ways)
+	var wscopes: Dictionary = prof["scopes"] as Dictionary
+	for sc in scope_w.keys():
+		if wscopes.has(sc):
+			score += float(scope_w[sc]) * 2.4
+	# Category match
+	if w_cat != "" and cat_w.has(w_cat):
+		score += float(cat_w[w_cat]) * 1.9
+	# Element / Way-ID match against active slotted manuals & equipped gear
+	var req_elems: Dictionary = prof["req_elems"] as Dictionary
+	for ek in elem_w.keys():
+		if req_elems.has(ek) or wid == str(ek):
+			score += float(elem_w[ek]) * 1.6
+	# Curated tag boost (gentle boost, never an exclusive allowlist)
+	if preferred_tag_ways.has(wid):
+		score += float(preferred_tag_ways[wid])
+	# Optional Sect-Stele / focus_category attunement hook (`Council P1-5`, `Codex GP10`)
+	var fcat: String = focus_category.strip_edges()
+	if fcat != "" and w_cat == fcat and focus_weight > 0.0:
+		score += focus_weight
+	return score
+
+
+## Dynamically scores one Way [param way_id] against [param c]'s live enabled build signals across all 301 Ways
+## (`Council P1-5`, `Codex GP10`), optionally adding [param focus_weight] when matching [param focus_category].
+static func score_way_affinity(
+	c: Character,
+	gd: GameData,
+	way_id: String,
+	db: WorldDB = null,
+	focus_category: String = "",
+	focus_weight: float = DEFAULT_FOCUS_CATEGORY_WEIGHT
+) -> float:
+	if c == null or gd == null or way_id == "":
+		return 0.0
+	var cat: Dictionary = catalog(gd)
+	var signals: Dictionary = _extract_build_signals(c, gd, db)
+	var pref_tag_ways: Dictionary = {}
+	var tag_w: Dictionary = signals["tags"] as Dictionary
+	for tk in tag_w.keys():
+		if _AFFINITY_TAG_WAYS.has(tk):
+			for raw_wid in _AFFINITY_TAG_WAYS[tk] as Array:
+				var ws: String = str(raw_wid)
+				pref_tag_ways[ws] = maxf(float(pref_tag_ways.get(ws, 0.0)), 1.8)
+	return _score_way_with_signals(cat, way_id, signals, pref_tag_ways, focus_category, focus_weight)
+
+
+## Scores every eligible Way in [param pool] dynamically against [param c]'s live build signals across all 301 Ways
+## (`Council P1-5`, `Codex GP10`), returning positively-scored Way IDs sorted descending by score (canonical ID tie-break).
+static func ranked_dynamic_affinity_ways(
+	c: Character,
+	gd: GameData,
+	pool: Array,
+	db: WorldDB = null,
+	focus_category: String = "",
+	focus_weight: float = DEFAULT_FOCUS_CATEGORY_WEIGHT
+) -> Array:
+	if c == null or gd == null or pool.is_empty():
+		return []
+	var cat: Dictionary = catalog(gd)
+	var signals: Dictionary = _extract_build_signals(c, gd, db)
+	var pref_tag_ways: Dictionary = {}
+	var tag_w: Dictionary = signals["tags"] as Dictionary
+	for tk in tag_w.keys():
+		if _AFFINITY_TAG_WAYS.has(tk):
+			for raw_wid in _AFFINITY_TAG_WAYS[tk] as Array:
+				var ws: String = str(raw_wid)
+				pref_tag_ways[ws] = maxf(float(pref_tag_ways.get(ws, 0.0)), 1.8)
+	var scored: Array = []
+	for raw_wid in pool:
+		var wid: String = str(raw_wid)
+		var sc: float = _score_way_with_signals(cat, wid, signals, pref_tag_ways, focus_category, focus_weight)
+		if sc > 1e-6:
+			scored.append([int(round(sc * 10000.0)), sc, wid])
+	scored.sort_custom(
+		func(a: Array, b: Array) -> bool:
+			var qa: int = int(a[0])
+			var qb: int = int(b[0])
+			if qa != qb:
+				return qa > qb
+			return str(a[2]) < str(b[2])
+	)
+	var out: Array = []
+	for item in scored:
+		out.append(str((item as Array)[2]))
+	return out
+
+
+## Returns the top-band dynamic affinity candidates for Slot 1 (up to `_DYNAMIC_AFFINITY_TOP_BAND`,
+## keeping Ways near the top score so draws stay tightly build-aligned while preserving seed variety).
+static func _dynamic_slot1_candidates(
+	c: Character,
+	gd: GameData,
+	pool: Array,
+	db: WorldDB = null,
+	focus_category: String = "",
+	focus_weight: float = DEFAULT_FOCUS_CATEGORY_WEIGHT
+) -> Array:
+	if c == null or gd == null or pool.is_empty():
+		return []
+	var cat: Dictionary = catalog(gd)
+	var signals: Dictionary = _extract_build_signals(c, gd, db)
+	var pref_tag_ways: Dictionary = {}
+	var tag_w: Dictionary = signals["tags"] as Dictionary
+	for tk in tag_w.keys():
+		if _AFFINITY_TAG_WAYS.has(tk):
+			for raw_wid in _AFFINITY_TAG_WAYS[tk] as Array:
+				var ws: String = str(raw_wid)
+				pref_tag_ways[ws] = maxf(float(pref_tag_ways.get(ws, 0.0)), 1.8)
+	var scored: Array = []
+	for raw_wid in pool:
+		var wid: String = str(raw_wid)
+		var sc: float = _score_way_with_signals(cat, wid, signals, pref_tag_ways, focus_category, focus_weight)
+		if sc > 1e-6:
+			scored.append([int(round(sc * 10000.0)), sc, wid])
+	if scored.is_empty():
+		return []
+	scored.sort_custom(
+		func(a: Array, b: Array) -> bool:
+			var qa: int = int(a[0])
+			var qb: int = int(b[0])
+			if qa != qb:
+				return qa > qb
+			return str(a[2]) < str(b[2])
+	)
+	var top_score: float = float((scored[0] as Array)[1])
+	var floor_score: float = top_score * 0.60
+	var out: Array = []
+	for i in mini(scored.size(), _DYNAMIC_AFFINITY_TOP_BAND):
+		var pair: Array = scored[i] as Array
+		if out.size() >= 4 and float(pair[1]) < floor_score:
+			break
+		out.append(str(pair[2]))
+	return out
+
+
+## Slot 2 affinity pool: eligible Ways matching [param c]'s Spiritual Roots (`linh_can`) and
+## slotted manual elements/art tags (`Council P1-5` Slot 2: root & slotted-manual potential).
+static func root_manual_affinity_ways(c: Character, gd: GameData, pool: Array) -> Array:
 	if c == null or gd == null or pool.is_empty():
 		return []
 	var tags: Dictionary = {}
@@ -1637,6 +2195,29 @@ static func affinity_ways(c: Character, gd: GameData, pool: Array) -> Array:
 	return out
 
 
+## Returns combined eligible build-affinity Ways from [param pool] for [param c] (union of
+## Slot-1 dynamic 301-Way live-build top band and Slot-2 spiritual-root/slotted-manual affinity Ways;
+## `MP-16`, `Council P1-5`, `Codex GP10`).
+static func affinity_ways(
+	c: Character, gd: GameData, pool: Array, db: WorldDB = null, focus_category: String = ""
+) -> Array:
+	if c == null or gd == null or pool.is_empty():
+		return []
+	var seen: Dictionary = {}
+	var out: Array = []
+	for raw_wid in _dynamic_slot1_candidates(c, gd, pool, db, focus_category):
+		var ws: String = str(raw_wid)
+		if not seen.has(ws):
+			seen[ws] = true
+			out.append(ws)
+	for raw_wid in root_manual_affinity_ways(c, gd, pool):
+		var ws: String = str(raw_wid)
+		if not seen.has(ws):
+			seen[ws] = true
+			out.append(ws)
+	return out
+
+
 ## Returns eligible Sect Signature Ways from [param pool] for [param c]'s sect (`MP-16`).
 static func sect_signature_ways(c: Character, gd: GameData, pool: Array, db: WorldDB = null) -> Array:
 	if c == null or gd == null or pool.is_empty():
@@ -1685,9 +2266,94 @@ static func _keyed_shuffle(arr: Array, hash_key: String) -> Array:
 	return out
 
 
+static func _draw_affinity_slotted_offer(
+	c: Character,
+	gd: GameData,
+	work_pool: Array,
+	k: int,
+	game_seed_str: String,
+	slot_k: String,
+	db: WorldDB = null,
+	focus_category: String = ""
+) -> Array:
+	# Affinity-slotted glimpse offer (`MP-16`, `Council P1-5`, `Codex GP10`):
+	#   Slot 1: Dynamic 301-Way live-build match (with optional `focus_category` attunement bias)
+	#   Slot 2: Spiritual roots & slotted-manual potential
+	#   Slot 3: Sect signature Way
+	#   Slots 4..k: Deterministic wild-card discovery
+	var offer_aff: Array = []
+	var picked: Dictionary = {}
+	var fcat: String = focus_category.strip_edges()
+	var dyn_pool: Array = _dynamic_slot1_candidates(c, gd, work_pool, db, fcat)
+	var root_pool: Array = root_manual_affinity_ways(c, gd, work_pool)
+	# Slot 1: Dynamic 301-Way live-build match (falls back to root/manual pool if build signals are empty)
+	if offer_aff.size() < k:
+		var slot1_src: Array = dyn_pool if not dyn_pool.is_empty() else root_pool
+		var slot1_key: String = (
+			"dao_offer_dyn:%s:%s:%s:%s" % [game_seed_str, c.id, slot_k, fcat]
+			if fcat != ""
+			else "dao_offer_dyn:%s:%s:%s" % [game_seed_str, c.id, slot_k]
+		)
+		for raw_wid in _keyed_shuffle(slot1_src, slot1_key):
+			var ws: String = str(raw_wid)
+			if not picked.has(ws):
+				picked[ws] = true
+				offer_aff.append(ws)
+				break
+	# Slot 2: Spiritual roots & slotted-manual potential (falls back to dynamic pool if root pool exhausted)
+	if offer_aff.size() < k:
+		var slot2_src: Array = root_pool if not root_pool.is_empty() else dyn_pool
+		for raw_wid in _keyed_shuffle(slot2_src, "dao_offer_aff:%s:%s:%s" % [game_seed_str, c.id, slot_k]):
+			var ws: String = str(raw_wid)
+			if not picked.has(ws):
+				picked[ws] = true
+				offer_aff.append(ws)
+				break
+	# Fallback to dynamic pool if Slot 2 was skipped because root_pool only held Slot 1's pick
+	if offer_aff.size() < mini(2, k) and not dyn_pool.is_empty():
+		for raw_wid in _keyed_shuffle(dyn_pool, "dao_offer_dyn2:%s:%s:%s" % [game_seed_str, c.id, slot_k]):
+			var ws: String = str(raw_wid)
+			if not picked.has(ws):
+				picked[ws] = true
+				offer_aff.append(ws)
+				break
+	# Slot 3: Sect signature Way
+	if offer_aff.size() < k:
+		var sect_cands: Array = _keyed_shuffle(
+			sect_signature_ways(c, gd, work_pool, db),
+			"dao_offer_sect:%s:%s:%s" % [game_seed_str, c.id, slot_k]
+		)
+		for raw_wid in sect_cands:
+			var ws: String = str(raw_wid)
+			if not picked.has(ws):
+				picked[ws] = true
+				offer_aff.append(ws)
+				break
+	# Slots 4..k: Deterministic wild-card discovery over remaining pool
+	var need_wild: int = k - offer_aff.size()
+	if need_wild > 0:
+		var wild_pool: Array = []
+		for raw_wid in work_pool:
+			var ws: String = str(raw_wid)
+			if not picked.has(ws):
+				wild_pool.append(ws)
+		var wild_rng := RandomNumberGenerator.new()
+		wild_rng.seed = RngUtils.stable_hash("dao_offer:%s:%s:%s" % [game_seed_str, c.id, slot_k])
+		var draw_n: int = mini(need_wild, wild_pool.size())
+		for i in draw_n:
+			var j: int = i + wild_rng.randi_range(0, wild_pool.size() - 1 - i)
+			var tmp: Variant = wild_pool[i]
+			wild_pool[i] = wild_pool[j]
+			wild_pool[j] = tmp
+			offer_aff.append(wild_pool[i])
+	return offer_aff
+
+
 ## Performs exact `k = min(dao_offer_size + offer_bonus, |E|)` deterministic keyed draws over [method eligible_ways]
 ## (`0` draws on `session.rng`). Standard cultivation glimpses (`preferred_ways` empty & `preferred_category == ""`)
-## use affinity-slotted offers (`MP-16`: 2 build-affinity, 1 sect-signature, remainder wild-card discovery).
+## use affinity-slotted offers (`MP-16`, `Council P1-5`: Slot 1 dynamic 301-Way live build, Slot 2 roots/manual,
+## Slot 3 sect signature, remainder wild-card discovery; optional [param focus_category] applies a gentle
+## Sect-Stele attunement weight bias without hard-locking slots).
 static func roll_glimpse_offer(
 	c: Character,
 	gd: GameData,
@@ -1696,7 +2362,8 @@ static func roll_glimpse_offer(
 	preferred_ways: Variant = [],
 	preferred_category: String = "",
 	slot_key_override: String = "",
-	db: WorldDB = null
+	db: WorldDB = null,
+	focus_category: String = ""
 ) -> Array:
 	if c == null or gd == null:
 		return []
@@ -1732,49 +2399,7 @@ static func roll_glimpse_offer(
 	if slot_k == "":
 		slot_k = str(c.realm_index)
 	if clean_pref_ways.is_empty() and pref_cat == "":
-		# Affinity-slotted glimpse offer (MP-16): 2 build-matched, 1 sect-signature, rest wild-card.
-		var offer_aff: Array = []
-		var picked: Dictionary = {}
-		var aff_quota: int = mini(2, k)
-		var aff_cands: Array = _keyed_shuffle(
-			affinity_ways(c, gd, pool),
-			"dao_offer_aff:%s:%s:%s" % [game_seed_str, c.id, slot_k]
-		)
-		for raw_wid in aff_cands:
-			if offer_aff.size() >= aff_quota:
-				break
-			var ws: String = str(raw_wid)
-			if not picked.has(ws):
-				picked[ws] = true
-				offer_aff.append(ws)
-		if offer_aff.size() < k:
-			var sect_cands: Array = _keyed_shuffle(
-				sect_signature_ways(c, gd, pool, db),
-				"dao_offer_sect:%s:%s:%s" % [game_seed_str, c.id, slot_k]
-			)
-			for raw_wid in sect_cands:
-				var ws: String = str(raw_wid)
-				if not picked.has(ws):
-					picked[ws] = true
-					offer_aff.append(ws)
-					break
-		var need_wild: int = k - offer_aff.size()
-		if need_wild > 0:
-			var wild_pool: Array = []
-			for raw_wid in pool:
-				var ws: String = str(raw_wid)
-				if not picked.has(ws):
-					wild_pool.append(ws)
-			var wild_rng := RandomNumberGenerator.new()
-			wild_rng.seed = RngUtils.stable_hash("dao_offer:%s:%s:%s" % [game_seed_str, c.id, slot_k])
-			var draw_n: int = mini(need_wild, wild_pool.size())
-			for i in draw_n:
-				var j: int = i + wild_rng.randi_range(0, wild_pool.size() - 1 - i)
-				var tmp: Variant = wild_pool[i]
-				wild_pool[i] = wild_pool[j]
-				wild_pool[j] = tmp
-				offer_aff.append(wild_pool[i])
-		return offer_aff
+		return _draw_affinity_slotted_offer(c, gd, pool, k, game_seed_str, slot_k, db, focus_category)
 	# Themed path: pin eligible preferred Ways (authored order) + keyed-shuffled category Ways to front.
 	var elig_set: Dictionary = {}
 	for raw_wid in pool:
@@ -1831,7 +2456,7 @@ static func roll_glimpse_offer(
 	return offer
 
 
-## Rolls a fresh affinity-slotted glimpse offer for the `1×` glimpse reroll (`MP-16`), excluding
+## Rolls a fresh affinity-slotted glimpse offer for the `1×` glimpse reroll (`MP-16`, `Council P1-5`), excluding
 ## previously offered Ways in [param exclude_ways] whenever enough other eligible Ways exist (`0` session.rng draws).
 static func reroll_glimpse_offer(
 	c: Character,
@@ -1841,7 +2466,8 @@ static func reroll_glimpse_offer(
 	exclude_ways: Array = [],
 	offer_bonus: int = 0,
 	reroll_index: int = 1,
-	db: WorldDB = null
+	db: WorldDB = null,
+	focus_category: String = ""
 ) -> Array:
 	if c == null or gd == null:
 		return []
@@ -1861,34 +2487,7 @@ static func reroll_glimpse_offer(
 			fresh_pool.append(ws)
 	var work_pool: Array = fresh_pool if fresh_pool.size() >= k else full_pool
 	var reroll_slot: String = "%s:reroll:%d" % [slot_key if slot_key != "" else str(c.realm_index), maxi(1, reroll_index)]
-	var offer_out: Array = []
-	var picked: Dictionary = {}
-	var aff_quota: int = mini(2, k)
-	for raw_w in _keyed_shuffle(affinity_ways(c, gd, work_pool), "dao_offer_aff:%s:%s:%s" % [game_seed_str, c.id, reroll_slot]):
-		if offer_out.size() >= aff_quota:
-			break
-		var ws: String = str(raw_w)
-		if not picked.has(ws):
-			picked[ws] = true
-			offer_out.append(ws)
-	if offer_out.size() < k:
-		for raw_w in _keyed_shuffle(sect_signature_ways(c, gd, work_pool, db), "dao_offer_sect:%s:%s:%s" % [game_seed_str, c.id, reroll_slot]):
-			var ws: String = str(raw_w)
-			if not picked.has(ws):
-				picked[ws] = true
-				offer_out.append(ws)
-				break
-	var need_wild: int = k - offer_out.size()
-	if need_wild > 0:
-		var wild_pool: Array = []
-		for raw_w in work_pool:
-			var ws: String = str(raw_w)
-			if not picked.has(ws):
-				wild_pool.append(ws)
-		var shuffled_wild: Array = _keyed_shuffle(wild_pool, "dao_offer:%s:%s:%s" % [game_seed_str, c.id, reroll_slot])
-		for i in mini(need_wild, shuffled_wild.size()):
-			offer_out.append(shuffled_wild[i])
-	return offer_out
+	return _draw_affinity_slotted_offer(c, gd, work_pool, k, game_seed_str, reroll_slot, db, focus_category)
 
 
 ## Returns all capstones currently held by [param c] across all unlocked Ways: `{by_ref: {"way:id" -> info}, by_effect: {"Effect Name" -> info}}`.
@@ -2286,7 +2885,7 @@ static func apply_allocations(
 		lines.append("The Way %s: %s (#%d, -%d pts)." % [wname, nname, nid, cost_per])
 		if str(sd["kind"]) == "capstone":
 			capstones_bought.append(nid)
-			if db != null:
+			if db != null and not _has_logged_capstone_event(db, c, way_id, nid):
 				var eid: String = db.log_event(
 					year,
 					season,
@@ -2327,6 +2926,220 @@ static func apply_allocations(
 		"steps": steps,
 		"lines": lines,
 		"permanent_note_key": NODE_PERMANENT_NOTE_KEY,
+	}
+
+
+static func _has_logged_capstone_event(db: WorldDB, c: Character, way_id: String, node_id: int) -> bool:
+	if db == null or c == null:
+		return false
+	var evs: Array = db.events_of(c.id) if c.id != "" else db.all("events")
+	for raw_ev in evs:
+		if not (raw_ev is Dictionary):
+			continue
+		var ev: Dictionary = raw_ev as Dictionary
+		if str(ev.get("type", "")) != "dao_capstone":
+			continue
+		var ed_v: Variant = ev.get("data", null)
+		if not (ed_v is Dictionary):
+			continue
+		var ed: Dictionary = ed_v as Dictionary
+		if str(ed.get("way_id", "")) == way_id and int(ed.get("node_id", -1)) == node_id:
+			if c.id != "":
+				return true
+			var people_v: Variant = ev.get("people", null)
+			if people_v is Array and (people_v as Array).has(c.id):
+				return true
+	return false
+
+
+## Default multiplier applied to `DaoDoTree.respec_cost_lt` for within-Way leaf node respec (`way_respec_mult`).
+const DEFAULT_WAY_RESPEC_MULT := 2
+
+
+## Returns the configured multiplier for within-Way node respec (`way_respec_mult` in `dao_do_side_trees.json`, default 2).
+static func respec_cost_mult(gd: GameData = null) -> int:
+	var mult: int = DEFAULT_WAY_RESPEC_MULT
+	if gd != null and gd.registry != null and gd.registry.has_file(SideTree.DATA_FILE):
+		var raw_m: Variant = gd.file(SideTree.DATA_FILE).get("way_respec_mult", null)
+		if raw_m != null and int(raw_m) > 0:
+			mult = int(raw_m)
+	return mult
+
+
+## Returns the Linh Thạch cost to unallocate one within-Way leaf node (`way_respec_mult` × Đạo Đồ node cost; `Council P1-3`).
+static func respec_cost_lt(c: Character, gd: GameData = null) -> int:
+	return DaoDoTree.respec_cost_lt(c, gd) * respec_cost_mult(gd)
+
+
+## Validates whether [param node_id] inside unlocked Way [param way_id] can be safely unallocated on
+## [param c] without disconnecting the remaining open nodes from the Way start node (`Council P1-3`).
+## Keeps the 4-5 chosen Way slots themselves permanent, and refuses unallocating *The Avatar Walks*
+## once a 5th Dao slot has already been bound.
+static func can_unallocate_way_node(
+	c: Character, way_id: String, node_id: int, gd: GameData = null
+) -> Dictionary:
+	if c == null or gd == null:
+		return {"ok": false, "reason": "No character or data available.", "reason_code": "invalid_args", "cost_lt": 0}
+	if not c.ways_unlocked.has(way_id):
+		return {
+			"ok": false,
+			"reason": "Way '%s' has not been glimpsed." % way_id,
+			"reason_code": "not_glimpsed",
+			"cost_lt": 0
+		}
+	var w: Dictionary = way(gd, way_id)
+	if w.is_empty():
+		return {"ok": false, "reason": "Unknown Way '%s'." % way_id, "reason_code": "unknown_way", "cost_lt": 0}
+	var nd: Dictionary = node(gd, way_id, node_id)
+	if nd.is_empty():
+		return {
+			"ok": false,
+			"reason": "Unknown node #%d in %s." % [node_id, str(w.get("name", way_id))],
+			"reason_code": "unknown_node",
+			"cost_lt": 0
+		}
+	var start_id: int = int(w.get("start_id", 0))
+	if node_id == start_id:
+		return {
+			"ok": false,
+			"reason": "The Way's starting node cannot be unallocated; chosen Way slots remain permanent.",
+			"reason_code": "root_node",
+			"cost_lt": 0
+		}
+	var open_set: Dictionary = _open_set_for(c, way_id, start_id)
+	if not open_set.has(node_id):
+		return {
+			"ok": false,
+			"reason": "Node #%d is not allocated in %s." % [node_id, str(w.get("name", way_id))],
+			"reason_code": "not_allocated",
+			"cost_lt": 0
+		}
+	if (
+		way_id == AVATAR_WAY_ID
+		and str(nd.get("effect", "")) == AVATAR_CAPSTONE_EFFECT
+		and (c.avatar_way_id != "" or c.ways_unlocked.size() > BASE_MAX_WAYS)
+	):
+		return {
+			"ok": false,
+			"reason": "Cannot unallocate The Avatar Walks after binding a 5th Dao slot.",
+			"reason_code": "avatar_fifth_way_bound",
+			"cost_lt": 0
+		}
+	# BFS connectivity check from start_id over (open_set \ {node_id})
+	var remain_set: Dictionary = {}
+	for raw_oid in open_set.keys():
+		var oid: int = int(raw_oid)
+		if oid != node_id:
+			remain_set[oid] = true
+	if remain_set.has(start_id):
+		var visited: Dictionary = {start_id: true}
+		var queue: Array[int] = [start_id]
+		var qh: int = 0
+		while qh < queue.size():
+			var cur: int = queue[qh]
+			qh += 1
+			for nb in neighbors(gd, way_id, cur):
+				var nbi: int = int(nb)
+				if remain_set.has(nbi) and not visited.has(nbi):
+					visited[nbi] = true
+					queue.append(nbi)
+		var disconnected: int = remain_set.size() - visited.size()
+		if disconnected > 0:
+			return {
+				"ok": false,
+				"reason": "Unallocating #%d would disconnect %d downstream Way node(s)." % [node_id, disconnected],
+				"reason_code": "would_disconnect",
+				"disconnected": disconnected,
+				"cost_lt": 0
+			}
+	return {
+		"ok": true,
+		"reason": "",
+		"reason_code": "",
+		"way_id": way_id,
+		"node_id": node_id,
+		"refunded_points": node_cost(gd),
+		"cost_lt": respec_cost_lt(c, gd),
+	}
+
+
+## Unallocates one connectivity-safe leaf node [param node_id] inside [param way_id] (`Council P1-3`),
+## refunding `dao_node_cost` (`+2`) points to `c.tree_points` while keeping the 4-5 chosen Way slots
+## themselves permanent (`c.ways_unlocked` untouched). Charges either one unreserved *Tẩy Mạch Đan*
+## (`use_pill = true`; fails closed with `no_respec_pill`) or `2x` Đạo Đồ node cost via `burn_respec`.
+static func unallocate_way_node(
+	c: Character,
+	way_id: String,
+	node_id: int,
+	gd: GameData = null,
+	db: WorldDB = null,
+	use_pill: bool = false
+) -> Dictionary:
+	var chk: Dictionary = can_unallocate_way_node(c, way_id, node_id, gd)
+	if not bool(chk.get("ok", false)):
+		return chk
+	var fee_lt: int = int(chk.get("cost_lt", 0))
+	var paid_with_pill: bool = false
+	if use_pill:
+		if not DaoDoTree._consume_respec_pill(c, db):
+			return {
+				"ok": false,
+				"reason": "No unreserved Tẩy Mạch Đan available for respec.",
+				"reason_code": "no_respec_pill",
+				"cost_lt": fee_lt
+			}
+		paid_with_pill = true
+		fee_lt = 0
+	elif fee_lt > 0:
+		if c.linh_thach < fee_lt:
+			return {
+				"ok": false,
+				"reason": "Unallocating this Way node costs %d linh thạch; you have %d." % [fee_lt, c.linh_thach],
+				"reason_code": "insufficient_linh_thach",
+				"cost_lt": fee_lt
+			}
+		if db != null:
+			MoneyLedger.player_pay(db, c, "", float(fee_lt), "burn_respec")
+		else:
+			c.linh_thach -= fee_lt
+	var w: Dictionary = way(gd, way_id)
+	var wname: String = str(w.get("name", way_id))
+	var start_id: int = int(w.get("start_id", 0))
+	var nd: Dictionary = node(gd, way_id, node_id)
+	var nname: String = str(nd.get("name", "#%d" % node_id))
+	var next_open: Array = []
+	if c.way_nodes_open.has(way_id) and c.way_nodes_open[way_id] is Array:
+		for raw_oid in c.way_nodes_open[way_id] as Array:
+			var oid: int = int(raw_oid)
+			if oid != node_id and not next_open.has(oid):
+				next_open.append(oid)
+	if not next_open.has(start_id):
+		next_open.push_front(start_id)
+	c.way_nodes_open[way_id] = next_open
+	var refund_pts: int = int(chk.get("refunded_points", node_cost(gd)))
+	c.tree_points += refund_pts
+	var new_state: String = way_state(c, gd, way_id)
+	var line: String = (
+		"The Way %s: unallocated %s (#%d, +%d pts, used Tẩy Mạch Đan)." % [wname, nname, node_id, refund_pts]
+		if paid_with_pill
+		else (
+			"The Way %s: unallocated %s (#%d, +%d pts, -%d linh thạch)." % [wname, nname, node_id, refund_pts, fee_lt]
+			if fee_lt > 0
+			else "The Way %s: unallocated %s (#%d, +%d pts)." % [wname, nname, node_id, refund_pts]
+		)
+	)
+	return {
+		"ok": true,
+		"reason": "",
+		"reason_code": "",
+		"way_id": way_id,
+		"node_id": node_id,
+		"refunded_points": refund_pts,
+		"cost_lt": fee_lt,
+		"paid_with_pill": paid_with_pill,
+		"points_left": c.tree_points,
+		"state": new_state,
+		"lines": [line],
 	}
 
 
@@ -3162,6 +3975,7 @@ static func _empty_catalog() -> Dictionary:
 		"way_by_id": {},
 		"categories": {},
 		"graphs": {},
+		"affinity_profiles": {},
 		"ladder_ready": false,
 		"pts_by_lv": PackedInt32Array(),
 		"stage_first_by_realm": [],
@@ -3219,6 +4033,7 @@ static func _build_catalog_index(src: Dictionary, realms_src: Dictionary, is_frz
 		"way_by_id": way_by_id,
 		"categories": cat_set,
 		"graphs": {},
+		"affinity_profiles": {},
 		"ladder_ready": false,
 		"pts_by_lv": PackedInt32Array(),
 		"stage_first_by_realm": [],

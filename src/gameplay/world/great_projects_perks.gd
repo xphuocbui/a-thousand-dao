@@ -1560,11 +1560,16 @@ static func perk_breakdown_for(
 				a_cap(use_active, r_eff, float(pk.get("alchemy_rho_m", 0.05)), float(pk.get("alchemy_rho_c", 0.5)))
 			)
 		"tinh_that":
+			var bt_r: Dictionary = gd.breakthrough_rules()
+			var ceil_pp: float = float(bt_r.get("q_extras_ceiling_pp", 10.0))
+			var knee_pp: float = ceil_pp * float(bt_r.get("q_extras_soft_knee_frac", 0.6))
 			bd.base(
-				"Breakthrough q_extras (+pp inside 10 pp cap)",
+				(
+					"Breakthrough q_extras (+pp; C1 soft-knee from %.1f pp, >%.0f pp mitigates backlash)"
+					% [knee_pp, ceil_pp]
+				),
 				a_cap(use_active, r_eff, float(pk.get("q_extras_pp_m", 3.0)), float(pk.get("q_extras_c", 0.5)))
 			)
-			bd.clamp_to(0.0, 10.0, "q_extras ceiling (10 pp)", "ceil")
 			bd.mul("Backlash multiplier", h_red(r1, float(pk.get("backlash_c", 0.25))) if use_active else 1.0)
 	return bd.to_dict()
 

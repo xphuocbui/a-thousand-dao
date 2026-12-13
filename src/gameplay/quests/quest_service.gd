@@ -340,6 +340,23 @@ func board_offers(
 	return _board.list_board(place_id)
 
 
+## Reads (or refreshes) regional `major` rumor leads posted on [param place_id]'s board (Council P1-9).
+func board_rumor_leads(
+	place_id: String,
+	player: Character = null,
+	sheet: StatSheet = null,
+	seed_v: int = 0,
+	season_idx: int = 0,
+	refresh: bool = false,
+	opts: Dictionary = {}
+) -> Array:
+	if _board == null:
+		return []
+	if refresh and player != null:
+		_board.refresh_place(place_id, player, sheet, seed_v, season_idx, opts)
+	return _board.list_rumor_leads(place_id)
+
+
 static func _init_quest_progress(quest: Dictionary, player_id: String, state: String) -> void:
 	quest["player_id"] = player_id
 	quest["state"] = state
@@ -436,6 +453,15 @@ func accept(player: Character, quest_id: String, season_idx: int, opts: Dictiona
 	quest["deadline_season"] = season_idx + int(quest.get("deadline", 0))
 	quest["adversary_killed_at_knockout"] = false
 	_start_quest_story(player, quest, int(opts.get("year", 0)), season_idx)
+	var mk_v: Variant = opts.get("knowledge", null)
+	if mk_v is MapKnowledge:
+		var mk: MapKnowledge = mk_v as MapKnowledge
+		var qplan: Dictionary = Dictionary(quest.get("plan", {}))
+		for raw_st in Array(qplan.get("stages", [])):
+			if raw_st is Dictionary and bool((raw_st as Dictionary).get("reveal_on_accept", false)):
+				var r_pid: String = str((raw_st as Dictionary).get("place_id", ""))
+				if r_pid != "" and _db.has_record("places", r_pid):
+					mk.places[r_pid] = true
 	put_quest(quest)
 	return {"ok": true, "reason": "", "quest": quest.duplicate(true)}
 
@@ -643,6 +669,24 @@ func run_mission_stage(
 	var st: Dictionary = _current_stage_of(quest)
 	if str(st.get("kind", "")) != "mission":
 		return {"ok": false, "reason": "stage_not_mission", "mission_income": 0}
+	# Codex GP14 / Q5B: enforce location check ONLY for explicit "field" mission stages
+	# (grandfathering existing active contracts without "presence" set, and allowing "remote" anywhere).
+	var presence: String = str(st.get("presence", "")).strip_edges().to_lower()
+	var req_place: String = str(st.get("place_id", ""))
+	if (
+		presence == "field"
+		and req_place != ""
+		and player.location_id != ""
+		and player.location_id != req_place
+		and not bool(opts.get("ignore_place", false))
+	):
+		return {
+			"ok": false,
+			"reason": "wrong_place",
+			"required_place_id": req_place,
+			"presence": "field",
+			"mission_income": 0,
+		}
 	var rules_override: Dictionary = Dictionary(opts.get("rules_override", {}))
 	var need: int = maxi(1, _QuestRules.stage_seasons(_gd, st, rules_override))
 	var done: int = int(st.get("seasons_done", 0)) + 1
@@ -1187,7 +1231,73 @@ func apply_outcomes(
 					applied.append(
 						{"role": role, "effect": "rank", "target_id": pid, "from": moved_rank.from, "to": moved_rank.to}
 					)
+	# Council P0-8: completing any qt_p3_war_* quest shifts the relevant active w_wars warscore.
+	if match_on == "completed" and str(quest.get("template_id", "")).begins_with("qt_p3_war_"):
+		var ws_entry: Dictionary = _apply_war_quest_warscore(player, quest)
+		if not ws_entry.is_empty():
+			applied.append(ws_entry)
 	return applied
+
+
+func _apply_war_quest_warscore(player: Character, quest: Dictionary) -> Dictionary:
+	if _db == null or quest.is_empty():
+		return {}
+	var sid: String = str(quest.get("offerer_sect_id", ""))
+	if sid == "" and player != null:
+		sid = player.sect_id
+	if sid == "":
+		return {}
+	var plan: Dictionary = Dictionary(quest.get("plan", {}))
+	var tier: String = str(quest.get("tier", plan.get("tier", "ordinary"))).strip_edges().to_lower()
+	var shift: int = int(quest.get("warscore_shift", plan.get("warscore_shift", 0)))
+	if shift <= 0:
+		var cfg: Dictionary = _QuestRules.config(_gd)
+		var shift_map: Dictionary = Dictionary(
+			cfg.get("war_quest_warscore_shift", {"errand": 3, "ordinary": 5, "major": 8, "legendary": 8})
+		)
+		shift = int(shift_map.get(tier, shift_map.get("errand", 3)))
+	# Bind strictly to source_fact.data.war_id (or war) and/or enemy opponent sect — NEVER fall back to an unrelated war.
+	var sf: Dictionary = Dictionary(quest.get("source_fact", {}))
+	var sf_data: Dictionary = Dictionary(sf.get("data", {}))
+	var war_id: String = str(
+		sf_data.get("war_id", sf_data.get("war", quest.get("war_id", "")))
+	).strip_edges()
+	var opp_id: String = ""
+	var adv_id: String = str(quest.get("adversary_id", ""))
+	if adv_id != "" and _db.table_of(adv_id) == "sects" and adv_id != sid:
+		opp_id = adv_id
+	elif adv_id != "" and _db.table_of(adv_id) == "people":
+		var adv_sid: String = str(_db.peek_record("people", adv_id).get("sect_id", ""))
+		if adv_sid != "" and adv_sid != sid:
+			opp_id = adv_sid
+	if opp_id == "":
+		for raw_s in Array(sf.get("sects", [])):
+			var s_str: String = str(raw_s)
+			if s_str != "" and s_str != sid:
+				opp_id = s_str
+				break
+	if opp_id == "":
+		var data_opp: String = str(sf_data.get("opponent_id", sf_data.get("target_sect_id", ""))).strip_edges()
+		if data_opp != "" and data_opp != sid:
+			opp_id = data_opp
+	var meta: Dictionary = {}
+	if war_id != "":
+		meta["war_id"] = war_id
+	if opp_id != "":
+		meta["opponent_id"] = opp_id
+	var ws_res: Dictionary = SectPolitics.apply_war_quest_warscore(_db, sid, shift, meta)
+	if not bool(ws_res.get("ok", false)):
+		return {}
+	return {
+		"role": "offerer_sect",
+		"effect": "warscore",
+		"war_id": str(ws_res.get("war_id", "")),
+		"target_id": str(ws_res.get("sect_id", sid)),
+		"opponent_sect_id": str(ws_res.get("opponent_id", opp_id)),
+		"shift": int(ws_res.get("delta_applied", shift)),
+		"warscore": int(ws_res.get("new_ws", 0)),
+		"raw_ws": int(ws_res.get("raw_ws", ws_res.get("new_ws", 0))),
+	}
 
 
 ## Computes and writes Formula E attitude changes onto every reacting living NPC in [WorldDB]
@@ -2414,7 +2524,7 @@ func _kill_adversary_at_knockout(
 	)
 	if not is_beast_rec:
 		_db.items_on_death(pid, place_id, player.id, "")
-		Inheritance.settle_sect_leader(_gd, _db, adv_rec)
+		Inheritance.settle_sect_leader(_gd, _db, adv_rec, null, null, MapChange.abs_season(year, season, _gd))
 
 
 func _item_satisfies_craft_stage(player: Character, quest: Dictionary, st: Dictionary, item: Dictionary) -> bool:

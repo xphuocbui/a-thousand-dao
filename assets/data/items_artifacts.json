@@ -546,7 +546,11 @@
       "min": 10.0,
       "max": 25.0,
       "weight": 15,
-      "element_bound": true
+      "element_bound": true,
+      "exclude_roles": [
+        "ring",
+        "necklace"
+      ]
     },
     {
       "id": "thiet_bich",

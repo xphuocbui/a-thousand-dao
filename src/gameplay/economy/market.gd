@@ -2051,6 +2051,7 @@ func sell_bulk(
 	else:
 		_db.remove("items", item_id)
 		clear_natal_on_voluntary_outbound(c, item_id)
+		SideTree.refund_item_tree(c, item_id)
 	var sync_events: Array = (
 		Array(Talismans.sync_slotted_loadout(_db, c, [item_id]).get("events", []))
 		if str(item.get("kind", "")) == "talisman"
@@ -2264,6 +2265,7 @@ func sell_phu_bao_collector(c: Character, place_id: String, item_id: String, opt
 	var iname: String = str(item.get("name", item_id))
 	_db.remove("items", item_id)
 	clear_natal_on_voluntary_outbound(c, item_id)
+	SideTree.refund_item_tree(c, item_id)
 	return {
 		"ok": true,
 		"reason": "",

@@ -1,3 +1,4 @@
+class_name SessionSuccession
 extends RefCounted
 ## Death settlement, Continue-mode heir/rebirth succession, and estate/companion inheritance
 ## (Codex & Karmic Carryover #12, ADR-0006, ADR-0011).
@@ -5,8 +6,140 @@ extends RefCounted
 ## Extracted collaborator behind [GameSession]. Zero back-references to [GameSession].
 
 const _MarketAuctions := preload("res://src/gameplay/economy/market_auctions.gd")
+const _EventStore := preload("res://src/gameplay/events/event_store.gd")
 ## Celebratory Ascension Karma bonus awarded in uncheated Fated Continue-mode lives on `Phi Thăng`.
 const ASCENSION_KARMA_BONUS := 25
+## WorldDB `"world"` table record id holding Continue-mode succession escrow & lineage state
+## (abode_escrow, ascension_heirlooms, pre_death_map, fresh_karma_credited, start_stage_this_life).
+## Absent on older saves (safe empty defaults).
+const ESCROW_RECORD_ID := "w_succession_escrow"
+## Default maximum lineage NPC ties carried forward into an heir's `past_ties` (Council P1-6).
+const DEFAULT_HEIR_LINEAGE_TIES_MAX := 2
+
+
+static func _escrow_rec(db: WorldDB, create: bool = false) -> Dictionary:
+	if db == null:
+		return {}
+	var rec: Dictionary = db.get_record("world", ESCROW_RECORD_ID)
+	if rec.is_empty():
+		if not create:
+			return {}
+		rec = {
+			"id": ESCROW_RECORD_ID,
+			"abode_escrow": {},
+			"ascension_heirlooms": [],
+			"pre_death_map": {},
+			"fresh_karma_credited": {},
+			"start_stage_this_life": 0,
+		}
+		db.put("world", rec)
+	return rec
+
+
+## Conservatively baselines `start_stage_this_life` once on first load of an active legacy Gen 2+ heir
+## whose save predates `w_succession_escrow.start_stage_this_life` (Codex #18).
+static func baseline_legacy_heir_start_stage(db: WorldDB, current_stage: int) -> void:
+	if db == null:
+		return
+	var existing: Dictionary = db.peek_record("world", ESCROW_RECORD_ID)
+	if not existing.is_empty() and existing.has("start_stage_this_life"):
+		return
+	var rec: Dictionary = _escrow_rec(db, true)
+	rec["start_stage_this_life"] = maxi(0, current_stage)
+	db.put("world", rec)
+
+
+## Read-only. Returns a deep copy of the escrowed Cave Abode snapshot during `STATUS_SUCCESSION`,
+## or `{}` when absent (including old saves without escrow records).
+static func get_abode_escrow(s: Object) -> Dictionary:
+	if s == null or s.db == null:
+		return {}
+	var rec: Dictionary = _escrow_rec(s.db, false)
+	var raw: Variant = rec.get("abode_escrow", {})
+	return (raw as Dictionary).duplicate(true) if raw is Dictionary else {}
+
+
+## Read-only. Returns a copy of escrowed Ascension heirloom item IDs waiting in the Continue-mode
+## lineage heirloom pool (`WA-P2-08`), or `[]` when absent.
+static func get_ascension_heirlooms(s: Object) -> Array:
+	if s == null or s.db == null:
+		return []
+	var rec: Dictionary = _escrow_rec(s.db, false)
+	var raw: Variant = rec.get("ascension_heirlooms", [])
+	return (raw as Array).duplicate(true) if raw is Array else []
+
+
+## Pure helper computing the 1-season array re-attunement fee (linh thạch) for an heir to preserve
+## an escrowed Cave Abode's full grade instead of stepping down to `max(1, prev_grade - 1)` (Council P1-6).
+static func abode_reattune_fee(
+	gd: GameData, prev_grade: int, heir_realm: int, heir_tho: float = 0.0, formations: Dictionary = {}
+) -> int:
+	if gd == null:
+		return 1
+	var seasons_n: int = maxi(1, int(KarmicRules.config(gd).get("abode_reattune_seasons", 1)))
+	var g_clamped: int = clampi(prev_grade, 1, 5)
+	var abode_upkeep: int = CaveAbode.grade_upkeep(gd, g_clamped, heir_realm, heir_tho)
+	var arr_upkeep: float = 0.0
+	if not formations.is_empty():
+		var fcfg: Dictionary = gd.file("crafting_formations")
+		var cut: float = clampf(heir_tho * float(fcfg.get("tho_upkeep_cut_per_purity", 0.004)), 0.0, 0.9)
+		var by_id: Dictionary = {}
+		for raw_f in Array(fcfg.get("formations", [])):
+			if raw_f is Dictionary:
+				by_id[str((raw_f as Dictionary).get("id", ""))] = raw_f
+		for raw_fid in formations.keys():
+			var fid: String = str(raw_fid)
+			var lv: int = maxi(0, int(formations[raw_fid]))
+			if lv <= 0 or not by_id.has(fid):
+				continue
+			var per_lv: float = float((by_id[fid] as Dictionary).get("upkeep_lt_per_level", 0.0))
+			arr_upkeep += per_lv * float(lv) * (1.0 - cut)
+	return maxi(1, (abode_upkeep + int(ceil(arr_upkeep))) * seasons_n)
+
+
+## Routes Ascension victory treasure item IDs cleanly into the Continue-mode lineage heirloom pool
+## (`WA-P2-08`). Refused in One-Life mode; enforces bound and breakthrough exclusions.
+## Returns `{ok, reason, escrowed_ids, rejected}`.
+static func escrow_ascension_heirlooms(s: Object, reward_item_ids: Array) -> Dictionary:
+	if s == null or s.db == null:
+		return {"ok": false, "reason": "no_session", "escrowed_ids": [], "rejected": []}
+	if s.playthrough_mode != KarmicRules.MODE_CONTINUE:
+		return {"ok": false, "reason": "not_continue_mode", "escrowed_ids": [], "rejected": []}
+	var rec: Dictionary = _escrow_rec(s.db, true)
+	var pool: Array = Array(rec.get("ascension_heirlooms", [])).duplicate(true)
+	var seen: Dictionary = {}
+	for existing in pool:
+		seen[str(existing)] = true
+	var escrowed: Array = []
+	var rejected: Array = []
+	var bt_herbs: Array = Market.breakthrough_main_herbs(s.gd) if s.gd != null else []
+	for raw_id in reward_item_ids:
+		var iid: String = str(raw_id).strip_edges()
+		if iid == "":
+			continue
+		var it: Dictionary = s.db.get_record("items", iid)
+		if it.is_empty():
+			rejected.append({"id": iid, "reason": "missing_item"})
+			continue
+		if bool(it.get("bound", false)):
+			rejected.append({"id": iid, "reason": "bound"})
+			continue
+		if (
+			_is_breakthrough_pill(s, it)
+			or _is_breakthrough_talisman(s, it)
+			or (str(it.get("kind", "")) == "herb" and bt_herbs.has(str(it.get("template", ""))))
+		):
+			rejected.append({"id": iid, "reason": "breakthrough_item"})
+			continue
+		s.db.mark_lost(it, false)
+		it["ascension_heirloom"] = true
+		if not seen.has(iid):
+			seen[iid] = true
+			pool.append(iid)
+		escrowed.append(iid)
+	rec["ascension_heirlooms"] = pool
+	s.db.put("world", rec)
+	return {"ok": true, "reason": "", "escrowed_ids": escrowed, "rejected": rejected}
 
 
 static func _format_ascended_epitaph(name_s: String, realm_s: String, age_n: int, clock_s: String) -> String:
@@ -83,8 +216,22 @@ static func end_life(s: Object, cause: String, killer_id: String = "", cause_key
 	p_rec["death_year"] = s.year
 	s.db.mark_dead(s.player.id)
 	var home_d: Dictionary = s.db.get_record("places", s.player.home_id)
-	if str(home_d.get("qi", {}).get("abode", {}).get("owner", "")) == s.player.id:
-		CaveAbode.ruin(home_d)
+	if is_continue:
+		_snapshot_pre_death_map(s)
+		if str(home_d.get("qi", {}).get("abode", {}).get("owner", "")) == s.player.id:
+			var living_heirs: Array = KarmicRules.heir_candidates(
+				s.gd, s.db, s.player.id, killer_id, 0, s._last_death_disciples
+			)
+			if living_heirs.is_empty():
+				CaveAbode.ruin(home_d)
+				_clear_abode_escrow(s.db)
+			else:
+				_snapshot_abode_escrow(s, home_d)
+		else:
+			_clear_abode_escrow(s.db)
+	else:
+		if str(home_d.get("qi", {}).get("abode", {}).get("owner", "")) == s.player.id:
+			CaveAbode.ruin(home_d)
 	GreatProjects.on_player_death(s.gd, s.db, s.player.id, s.player.home_id)
 	if s.ticker != null and not is_ascended:
 		s.ticker.bereave_close_ties(p_rec, s.year, s.season)
@@ -193,6 +340,8 @@ static func end_life(s: Object, cause: String, killer_id: String = "", cause_key
 		s.codex.record_life(s, cause, s.playthrough_mode, s.playthrough_id)
 
 	var asc_karma_bonus: int = 0
+	var fresh_karma_bonus: int = 0
+	var fresh_karma_breakdown: Dictionary = {}
 	if is_continue:
 		var base_karma: int = KarmicRules.karma_earned(
 			s.gd,
@@ -206,7 +355,48 @@ static func end_life(s: Object, cause: String, killer_id: String = "", cause_key
 		)
 		if is_ascended and s.player.birth_mode == "thien_dinh" and not s.cheated:
 			asc_karma_bonus = ASCENSION_KARMA_BONUS
-		s._last_death_karma_earned = base_karma + asc_karma_bonus
+		var fa_cfg: Dictionary = KarmicRules.fresh_achievement_config(s.gd)
+		var min_gen: int = maxi(2, int(fa_cfg.get("min_generation", 2)))
+		var cap_per_life: int = int(fa_cfg.get("cap_per_life", 6))
+		var esc_rec: Dictionary = _escrow_rec(s.db, false)
+		var credited_v: Variant = esc_rec.get("fresh_karma_credited", {})
+		var credited_map: Dictionary = credited_v as Dictionary if credited_v is Dictionary else {}
+		var newly_cred: Array = []
+		if s.continue_generation >= min_gen or s.is_heir_life:
+			var fresh_ms: Dictionary = _collect_fresh_life_milestones(s, is_ascended, esc_rec)
+			var fresh_res: Dictionary = KarmicRules.fresh_achievement_karma(
+				s.gd,
+				s.playthrough_mode,
+				s.player.birth_mode,
+				s.cheated,
+				s.continue_generation,
+				s.is_heir_life,
+				fresh_ms,
+				credited_map
+			)
+			fresh_karma_bonus = int(fresh_res.get("karma", 0))
+			fresh_karma_breakdown = Dictionary(fresh_res.get("breakdown", {})).duplicate(true)
+			newly_cred = Array(fresh_res.get("newly_credited", [])).duplicate()
+		# WB-P1-15 / Codex #22: award +1 capped Karma once per life when `dao_stele_karma_boons >= 1`.
+		if s.player.birth_mode == "thien_dinh" and not s.cheated:
+			var stele_boons: int = maxi(
+				int(_EventStore.get_var(s.db, s.player.id, "dao_stele_karma_boons", 0)),
+				int(s.player.player_milestones.get("dao_stele_karma_boons", 0))
+			)
+			var stele_key: String = "dao_stele_karma:%s" % s.player.id
+			if stele_boons >= 1 and not bool(credited_map.get(stele_key, false)):
+				if cap_per_life <= 0 or fresh_karma_bonus < cap_per_life:
+					fresh_karma_bonus += 1
+					fresh_karma_breakdown["dao_stele_karma_boon"] = 1
+					newly_cred.append(stele_key)
+		if not newly_cred.is_empty():
+			var esc_w: Dictionary = _escrow_rec(s.db, true)
+			var cred_w: Dictionary = Dictionary(esc_w.get("fresh_karma_credited", {})).duplicate(true)
+			for ck in newly_cred:
+				cred_w[str(ck)] = true
+			esc_w["fresh_karma_credited"] = cred_w
+			s.db.put("world", esc_w)
+		s._last_death_karma_earned = base_karma + asc_karma_bonus + fresh_karma_bonus
 		s.karma += s._last_death_karma_earned
 		s.playthrough_status = KarmicRules.STATUS_SUCCESSION
 	else:
@@ -250,6 +440,8 @@ static func end_life(s: Object, cause: String, killer_id: String = "", cause_key
 		"cause": cause,
 		"ascended": is_ascended,
 		"ascension_karma_bonus": asc_karma_bonus,
+		"fresh_karma_bonus": fresh_karma_bonus,
+		"fresh_karma_breakdown": fresh_karma_breakdown,
 		"mode": s.playthrough_mode,
 		"status": s.playthrough_status,
 		"karma": s.karma,
@@ -352,6 +544,33 @@ static func succession_options(s: Object) -> Dictionary:
 	)
 	var p_inputs_raw: Variant = memorial.get("deceased_portrait_inputs", {})
 	var p_inputs_copy: Dictionary = (p_inputs_raw as Dictionary).duplicate(true) if p_inputs_raw is Dictionary else {}
+	var heirs_list: Array = (
+		KarmicRules.heir_candidates(s.gd, s.db, dead_id, s._last_death_killer, s.karma, s._last_death_disciples)
+		if s.db != null
+		else []
+	)
+	var abode_esc_opt: Dictionary = get_abode_escrow(s)
+	var abode_reattune_fee_opt: int = 0
+	if not abode_esc_opt.is_empty():
+		var ref_realm: int = int(s.player.realm_index) if s.player != null else 0
+		var ref_tho: float = (
+			s.player.linh_can.purity("tho") if (s.player != null and s.player.linh_can != null) else 0.0
+		)
+		if not heirs_list.is_empty() and s.db != null:
+			var h0_id: String = str((heirs_list[0] as Dictionary).get("id", ""))
+			var h0_rec: Dictionary = s.db.peek_record("people", h0_id) if h0_id != "" else {}
+			if not h0_rec.is_empty():
+				var h0_char := Character.from_dict(h0_rec.duplicate(true))
+				ref_realm = int(h0_rec.get("realm_index", ref_realm))
+				ref_tho = h0_char.linh_can.purity("tho") if h0_char.linh_can != null else 0.0
+		var esc_grade_o: int = clampi(int(abode_esc_opt.get("grade", 1)), 1, 5)
+		var esc_forms_o: Dictionary = (
+			Dictionary(abode_esc_opt.get("formations", {}))
+			if abode_esc_opt.get("formations", null) is Dictionary
+			else {}
+		)
+		abode_reattune_fee_opt = abode_reattune_fee(s.gd, esc_grade_o, ref_realm, ref_tho, esc_forms_o)
+		abode_esc_opt["reattune_fee_lt"] = abode_reattune_fee_opt
 	return {
 		"status": s.playthrough_status,
 		"mode": s.playthrough_mode,
@@ -368,12 +587,7 @@ static func succession_options(s: Object) -> Dictionary:
 		"karma": s.karma,
 		"karma_earned": s._last_death_karma_earned,
 		"birth_mode": s.player.birth_mode if s.player != null else "thien_dinh",
-		"heirs":
-		(
-			KarmicRules.heir_candidates(s.gd, s.db, dead_id, s._last_death_killer, s.karma, s._last_death_disciples)
-			if s.db != null
-			else []
-		),
+		"heirs": heirs_list,
 		"lineage":
 		{
 			"sect_id": s._last_death_sect_id,
@@ -392,6 +606,9 @@ static func succession_options(s: Object) -> Dictionary:
 		"total_perks": total_perks,
 		"unheld_perks": total_perks,
 		"pending_perk_offer": s.pending_perk_offer.duplicate(true),
+		"abode_escrow": abode_esc_opt,
+		"abode_reattune_fee_lt": abode_reattune_fee_opt,
+		"ascension_heirlooms": get_ascension_heirlooms(s),
 	}
 
 
@@ -501,6 +718,7 @@ static func succeed_heir(s: Object, heir_id: String, opts: Dictionary = {}) -> D
 		}
 	s.karma = int(spend.karma_left)
 
+	var pre_death_ties_snap: Array = s.past_ties.duplicate(true)
 	var held_natal_beast_id: String = s._last_death_natal_beast_id
 	var held_beast_ids: Array = _collect_owned_beast_ids(s, dead_id, true)
 	var old_rec: Dictionary = s.db.get_record("people", dead_id)
@@ -509,8 +727,18 @@ static func succeed_heir(s: Object, heir_id: String, opts: Dictionary = {}) -> D
 		if s.player.id == dead_id
 		else Array(old_rec.get("insect_colonies", [])).duplicate(true)
 	)
-	if s._last_death_estate_held:
-		settle_continue_heir_estate(s, dead_id, heir_id)
+	var priority_item_ids: Array = Array(opts.get("priority_item_ids", []))
+	var inherit_abode_opt: bool = bool(opts.get("inherit_abode_escrow", true))
+	var reattune_abode_opt: bool = bool(opts.get("reattune_abode_escrow", false))
+	var abode_escrow_snap: Dictionary = get_abode_escrow(s)
+	var estate_plan: Dictionary = _plan_continue_heir_estate(
+		s, dead_id, heir_id, priority_item_ids, {"inherit_abode_escrow": inherit_abode_opt}
+	)
+	var protected_herb_ids: Dictionary = _apply_planned_escrowed_herbs(
+		s, heir_id, Array(estate_plan.get("protected_planted_herbs", []))
+	)
+	if s._last_death_estate_held or not get_ascension_heirlooms(s).is_empty():
+		settle_continue_heir_estate(s, dead_id, heir_id, priority_item_ids, protected_herb_ids, estate_plan)
 		s._last_death_estate_held = false
 
 	if s.player.id == dead_id:
@@ -556,6 +784,9 @@ static func succeed_heir(s: Object, heir_id: String, opts: Dictionary = {}) -> D
 		s.db.put("people", heir_rec)
 	if new_p.home_id == "":
 		new_p.home_id = new_p.location_id
+	var abode_transfer: Dictionary = _apply_abode_escrow_to_heir(
+		s, new_p, dead_id, abode_escrow_snap, inherit_abode_opt, reattune_abode_opt, protected_herb_ids.size()
+	)
 	var pk: Dictionary = _apply_successor_perk(s, new_p, opts, perk_extra, birth_mode, "heir")
 
 	s.player = new_p
@@ -567,9 +798,16 @@ static func succeed_heir(s: Object, heir_id: String, opts: Dictionary = {}) -> D
 		s._teach_starter_diagram()
 	if s.player.tree_nodes.is_empty():
 		s._choose_start("")
-	s.past_ties = []
+	s.past_ties = _build_heir_lineage_ties(s, pre_death_ties_snap, dead_id, heir_id)
+	var lineage_patron_projects: Array = _inherit_lineage_great_project_patronage(s, dead_id, heir_id)
+	if s.ticker != null:
+		s.ticker.past_ties = s.past_ties
 	_reset_successor_session(s, true, s.player.realm_index, pk.next_offer, pk.next_ctx)
+	_set_start_stage_this_life(s.db, int(s.player.stage))
 	s.knowledge = MapKnowledge.start(s.gd, s.db, s.player) if s.db.has_record("world", "w_meta") else null
+	if s.knowledge != null:
+		_seed_heir_lineage_map_knowledge(s, s.knowledge, dead_id, old_rec)
+	_clear_pre_death_map(s.db)
 	s.start_residence()
 	_inherit_held_companions_to_heir(s, held_beast_ids, dead_colonies, held_natal_beast_id)
 	_clear_last_death_hold(s)
@@ -581,18 +819,32 @@ static func succeed_heir(s: Object, heir_id: String, opts: Dictionary = {}) -> D
 	s._start_ratings()
 	s.heir_baselines = s._capture_heir_baselines()
 	s._bump_state_revision()
+	var succ_lines: Array = [
+		(
+			"You continue as %s (%s), carrying on the legacy."
+			% [s.player.name, s.gd.realm_label(s.player.realm_index, s.player.stage)]
+		)
+	]
+	if bool(abode_transfer.get("inherited", false)):
+		if bool(abode_transfer.get("reattuned", false)):
+			succ_lines.append(
+				"Re-attuned the lineage cave abode (%d linh thạch) at full grade %d."
+				% [int(abode_transfer.get("fee_paid", 0)), int(abode_transfer.get("grade", 1))]
+			)
+		else:
+			succ_lines.append(
+				"Inherited the lineage cave abode at grade %d (was grade %d)."
+				% [int(abode_transfer.get("grade", 1)), int(abode_transfer.get("prev_grade", 1))]
+			)
 	return {
 		"ok": true,
-		"lines":
-		[
-			(
-				"You continue as %s (%s), carrying on the legacy."
-				% [s.player.name, s.gd.realm_label(s.player.realm_index, s.player.stage)]
-			)
-		],
+		"lines": succ_lines,
 		"karma_spent": int(spend.total_cost),
 		"karma_left": s.karma,
 		"offered_perks": (pk.offered as Array).duplicate(true),
+		"abode_escrow_transfer": abode_transfer,
+		"lineage_ties": s.past_ties.duplicate(true),
+		"lineage_patron_projects": lineage_patron_projects,
 		"newly_earned_achievements": s._check_achievements(),
 	}
 
@@ -633,6 +885,10 @@ static func succeed_rebirth(s: Object, opts: Dictionary = {}) -> Dictionary:
 	s.karma = int(spend.karma_left)
 
 	var dead_id: String = s._last_death_player_id if s._last_death_player_id != "" else s.player.id
+	_ruin_escrowed_abode(s, dead_id)
+	_clear_ascension_heirlooms(s.db)
+	_clear_pre_death_map(s.db)
+	_set_start_stage_this_life(s.db, 0)
 	_settle_held_estate_standard(s, dead_id)
 	_release_dead_player_companions(s, dead_id)
 	_clear_last_death_hold(s)
@@ -746,6 +1002,9 @@ static func end_playthrough(s: Object) -> Dictionary:
 		s._last_death_player_id if s._last_death_player_id != "" else (s.player.id if s.player != null else "")
 	)
 	if s.db != null and dead_id != "":
+		_ruin_escrowed_abode(s, dead_id)
+		_clear_ascension_heirlooms(s.db)
+		_clear_pre_death_map(s.db)
 		_settle_held_estate_standard(s, dead_id)
 		_release_dead_player_companions(s, dead_id)
 		s.sync_player()
@@ -958,15 +1217,119 @@ static func _settle_held_estate_standard(s: Object, dead_id: String) -> void:
 	s._last_death_estate_held = false
 
 
-## Settles a dead Continue-mode predecessor's purse and heirlooms onto [param heir_id] under Formula D.
-static func settle_continue_heir_estate(s: Object, dead_id: String, heir_id: String) -> void:
-	if s.db == null or dead_id == "" or heir_id == "":
-		return
-	var dead_rec: Dictionary = s.db.get_record("people", dead_id)
-	var heir_rec: Dictionary = s.db.get_record("people", heir_id)
+## Read-only preview of heir estate transfer under Formula D, comparing default 3-heirloom
+## Pure read-only preview of a Continue-mode heir estate plan (Codex GP19, #19, WA-P2-08).
+## Validates [param heir_id] against eligible living heir candidates, computes protected escrowed
+## planted herbs FIRST (honoring `opts.inherit_abode_escrow`), reports them separately, and shares
+## ONE pure [_plan_continue_heir_estate] with [method succeed_heir] with ZERO mutations.
+static func preview_heir_estate(
+	s: Object, heir_id: String, priority_item_ids: Array = [], opts: Dictionary = {}
+) -> Dictionary:
+	if s == null or s.db == null or heir_id == "":
+		return {"ok": false, "reason": "invalid_args"}
+	var dead_id: String = (
+		s._last_death_player_id
+		if s._last_death_player_id != ""
+		else (s.player.id if s.player != null else "")
+	)
+	if dead_id == "":
+		return {"ok": false, "reason": "no_predecessor"}
+	var heir_rec: Dictionary = s.db.peek_record("people", heir_id)
 	if heir_rec.is_empty() or not bool(heir_rec.get("alive", false)):
-		_settle_held_estate_standard(s, dead_id)
-		return
+		return {"ok": false, "reason": "ineligible_heir"}
+	var found_cand: bool = false
+	for cand in KarmicRules.heir_candidates(
+		s.gd, s.db, dead_id, s._last_death_killer, s.karma, s._last_death_disciples
+	):
+		if str(cand.get("id", "")) == heir_id:
+			found_cand = true
+			break
+	if not found_cand:
+		return {"ok": false, "reason": "ineligible_heir"}
+	var plan: Dictionary = _plan_continue_heir_estate(s, dead_id, heir_id, priority_item_ids, opts)
+	var abode_esc: Dictionary = get_abode_escrow(s)
+	var heir_own_lt: int = maxi(
+		0,
+		int(floor(s.db.peek_purse(heir_id)))
+		if s.db.count(WorldEconomy.TABLE) > 0
+		else int(heir_rec.get("linh_thach", 0))
+	)
+	var inherited_lt: int = int(plan.heir_purse) if bool(s._last_death_estate_held) else 0
+	var heir_total_lt: int = heir_own_lt + inherited_lt
+	var reattune_fee_lt: int = 0
+	var reattune_affordable: bool = false
+	if not abode_esc.is_empty():
+		var heir_char := Character.from_dict(heir_rec.duplicate(true))
+		var heir_tho: float = heir_char.linh_can.purity("tho") if heir_char.linh_can != null else 0.0
+		var heir_realm: int = int(heir_rec.get("realm_index", 0))
+		var prev_grade: int = clampi(int(abode_esc.get("grade", 1)), 1, 5)
+		var forms_snap: Dictionary = (
+			Dictionary(abode_esc.get("formations", {}))
+			if abode_esc.get("formations", null) is Dictionary
+			else {}
+		)
+		reattune_fee_lt = abode_reattune_fee(s.gd, prev_grade, heir_realm, heir_tho, forms_snap)
+		reattune_affordable = heir_total_lt >= reattune_fee_lt
+		abode_esc["reattune_fee_lt"] = reattune_fee_lt
+		abode_esc["reattune_affordable"] = reattune_affordable
+		abode_esc["heir_total_lt"] = heir_total_lt
+	return {
+		"ok": true,
+		"dead_id": dead_id,
+		"heir_id": heir_id,
+		"heirloom_cap": int(plan.heirloom_max),
+		"misc_cap": int(plan.misc_cap),
+		"purse_inherited": int(plan.heir_purse),
+		"heir_own_lt": heir_own_lt,
+		"heir_total_lt": heir_total_lt,
+		"reattune_fee_lt": reattune_fee_lt,
+		"reattune_affordable": reattune_affordable,
+		"default_heirlooms": (plan.default_heirlooms as Array).duplicate(true),
+		"default_heirloom_ids": (plan.default_heirloom_ids as Array).duplicate(true),
+		"selected_heirlooms": (plan.selected_heirlooms as Array).duplicate(true),
+		"selected_heirloom_ids": (plan.selected_heirloom_ids as Array).duplicate(true),
+		"displaced_heirlooms": (plan.displaced_heirlooms as Array).duplicate(true),
+		"displaced_heirloom_ids": (plan.displaced_heirloom_ids as Array).duplicate(true),
+		"promoted_heirloom_ids": (plan.promoted_heirloom_ids as Array).duplicate(true),
+		"eligible_heirloom_pool": (plan.eligible_pool as Array).duplicate(true),
+		"misc_items": (plan.selected_misc as Array).duplicate(true),
+		"misc_item_ids": (plan.selected_misc_ids as Array).duplicate(true),
+		"rejected_priorities": (plan.rejected_priorities as Array).duplicate(true),
+		"ascension_heirloom_ids": (plan.ascension_ids as Array).duplicate(true),
+		"protected_planted_herbs": (plan.protected_planted_herbs as Array).duplicate(true),
+		"protected_planted_herb_ids": (plan.protected_planted_herb_ids as Array).duplicate(true),
+		"inherit_abode_escrow": bool(plan.inherit_abode_escrow),
+		"abode_escrow": abode_esc,
+	}
+
+
+static func _plan_continue_heir_estate(
+	s: Object, dead_id: String, heir_id: String, priority_item_ids: Array = [], opts_or_skip: Dictionary = {}
+) -> Dictionary:
+	var inherit_abode_opt: bool = true
+	var skip_item_ids: Dictionary = {}
+	if opts_or_skip.has("inherit_abode_escrow") or opts_or_skip.has("skip_item_ids"):
+		inherit_abode_opt = bool(opts_or_skip.get("inherit_abode_escrow", true))
+		var raw_skip: Variant = opts_or_skip.get("skip_item_ids", {})
+		if raw_skip is Dictionary:
+			skip_item_ids = (raw_skip as Dictionary).duplicate()
+	else:
+		skip_item_ids = opts_or_skip.duplicate()
+	var abode_escrow_snap: Dictionary = get_abode_escrow(s)
+	var planned_planted: Array = _plan_escrowed_planted_herbs(
+		s, dead_id, heir_id, abode_escrow_snap, inherit_abode_opt
+	)
+	var protected_planted_ids: Array = []
+	var protected_planted_set: Dictionary = {}
+	for pe in planned_planted:
+		var peid: String = str((pe as Dictionary).get("id", ""))
+		if peid != "":
+			protected_planted_ids.append(peid)
+			protected_planted_set[peid] = true
+			skip_item_ids[peid] = true
+
+	var dead_rec: Dictionary = s.db.peek_record("people", dead_id)
+	var heir_rec: Dictionary = s.db.peek_record("people", heir_id)
 	var meta_cfg: Dictionary = KarmicRules.config(s.gd)
 	var tax_rate: float = clampf(float(meta_cfg.get("estate_tax_rate", 0.50)), 0.0, 1.0)
 	var cap_arr: Array = Array(meta_cfg.get("heir_purse_cap_by_realm", [200, 1200, 10000, 80000, 300000]))
@@ -980,8 +1343,234 @@ static func settle_continue_heir_estate(s: Object, dead_id: String, heir_id: Str
 		if (s.player != null and s.player.id == dead_id)
 		else maxi(0, int(dead_rec.get("linh_thach", 0)))
 	)
+	var heir_purse: int = (
+		clampi(mini(int(floor(float(purse_dead) * (1.0 - tax_rate))), heir_cap), 0, purse_dead)
+		if purse_dead > 0
+		else 0
+	)
+
+	var dead_equipped: Array = (
+		s.player.equipped.duplicate()
+		if (s.player != null and s.player.id == dead_id)
+		else Array(dead_rec.get("equipped", [])).duplicate()
+	)
+	var bt_herbs: Array = Market.breakthrough_main_herbs(s.gd) if s.gd != null else []
+
+	var asc_ids_arr: Array = get_ascension_heirlooms(s)
+	var asc_set: Dictionary = {}
+	for raw_aid in asc_ids_arr:
+		var aids: String = str(raw_aid).strip_edges()
+		if aids != "":
+			asc_set[aids] = true
+
+	var raw_pool: Array = []
+	var seen_pool: Dictionary = {}
+	for it in s.db.items_of(dead_id):
+		var iid: String = str(it.get("id", ""))
+		if iid == "" or skip_item_ids.has(iid) or seen_pool.has(iid):
+			continue
+		seen_pool[iid] = true
+		raw_pool.append(it)
+	for raw_aid in asc_ids_arr:
+		var aid: String = str(raw_aid).strip_edges()
+		if aid == "" or skip_item_ids.has(aid) or seen_pool.has(aid):
+			continue
+		var ait: Dictionary = s.db.peek_record("items", aid)
+		if not ait.is_empty():
+			seen_pool[aid] = true
+			raw_pool.append(ait)
+
+	var heirloom_cands: Array = []
+	var misc_cands: Array = []
+	var eligible_by_id: Dictionary = {}
+	var excluded_reasons: Dictionary = {}
+	for it in raw_pool:
+		var iid: String = str(it.get("id", ""))
+		var kind: String = str(it.get("kind", ""))
+		if bool(it.get("bound", false)):
+			excluded_reasons[iid] = "bound"
+			continue
+		if _is_breakthrough_pill(s, it) or _is_breakthrough_talisman(s, it):
+			excluded_reasons[iid] = "breakthrough_item"
+			continue
+		if kind == "herb" and bt_herbs.has(str(it.get("template", ""))):
+			excluded_reasons[iid] = "breakthrough_item"
+			continue
+		if kind == "herb" and int(it.get("plot", -1)) >= 0:
+			excluded_reasons[iid] = "planted_herb_overflow"
+			continue
+		if kind in ["cong_phap", "manual"] and int(it.get("tier", 0)) > r_heir + 1:
+			excluded_reasons[iid] = "tier_above_heir"
+			continue
+		var is_eq: bool = dead_equipped.has(iid)
+		var is_named: bool = (
+			kind == "artifact" and (str(it.get("named", it.get("named_id", ""))) != "" or bool(it.get("unique", false)))
+		)
+		var is_pb: bool = (
+			kind == "phu_bao" or bool(it.get("is_phu_bao", false)) or Array(it.get("tags", [])).has("phu_bao")
+		)
+		var is_asc: bool = asc_set.has(iid) or bool(it.get("ascension_heirloom", false))
+		var entry := {
+			"id": iid,
+			"name": str(it.get("name", iid)),
+			"kind": kind,
+			"is_named": is_named,
+			"is_pb": is_pb,
+			"is_eq": is_eq,
+			"is_ascension": is_asc,
+			"tier": int(it.get("tier", 0)),
+			"rarity": ItemRarity.of(s.gd, it),
+			"value": s.items.value_of(it) if s.items != null else int(it.get("value", 0)),
+		}
+		eligible_by_id[iid] = entry
+		(heirloom_cands if (is_eq or is_named or is_pb or is_asc) else misc_cands).append(entry)
+
+	heirloom_cands.sort_custom(
+		func(a: Dictionary, b: Dictionary) -> bool:
+			if bool(a.is_ascension) != bool(b.is_ascension):
+				return bool(a.is_ascension)
+			if bool(a.is_named) != bool(b.is_named):
+				return bool(a.is_named)
+			if bool(a.is_pb) != bool(b.is_pb):
+				return bool(a.is_pb)
+			if bool(a.is_eq) != bool(b.is_eq):
+				return bool(a.is_eq)
+			if int(a.tier) != int(b.tier):
+				return int(a.tier) > int(b.tier)
+			if int(a.rarity) != int(b.rarity):
+				return int(a.rarity) > int(b.rarity)
+			return str(a.id) < str(b.id)
+	)
+	var default_heirlooms: Array = heirloom_cands.slice(0, mini(heirloom_max, heirloom_cands.size()))
+	var default_ids: Array = []
+	var default_id_set: Dictionary = {}
+	for de in default_heirlooms:
+		var did: String = str(de.id)
+		default_ids.append(did)
+		default_id_set[did] = true
+
+	var selected_heirlooms: Array = []
+	var selected_id_set: Dictionary = {}
+	var rejected_priorities: Array = []
+	var seen_req: Dictionary = {}
+	for raw_pid in priority_item_ids:
+		var pid: String = str(raw_pid).strip_edges()
+		if pid == "" or seen_req.has(pid):
+			continue
+		seen_req[pid] = true
+		if protected_planted_set.has(pid):
+			rejected_priorities.append({"id": pid, "reason": "escrowed_planted_herb"})
+			continue
+		if excluded_reasons.has(pid):
+			rejected_priorities.append({"id": pid, "reason": str(excluded_reasons[pid])})
+			continue
+		if not eligible_by_id.has(pid):
+			var raw_it: Dictionary = s.db.peek_record("items", pid)
+			var rsn: String = "bound" if (not raw_it.is_empty() and bool(raw_it.get("bound", false))) else "not_owned"
+			rejected_priorities.append({"id": pid, "reason": rsn})
+			continue
+		if selected_heirlooms.size() >= heirloom_max:
+			rejected_priorities.append({"id": pid, "reason": "cap_reached"})
+			continue
+		selected_heirlooms.append(eligible_by_id[pid])
+		selected_id_set[pid] = true
+
+	for cand in heirloom_cands:
+		if selected_heirlooms.size() >= heirloom_max:
+			break
+		var cid: String = str(cand.id)
+		if not selected_id_set.has(cid):
+			selected_heirlooms.append(cand)
+			selected_id_set[cid] = true
+
+	var selected_ids: Array = []
+	var promoted_ids: Array = []
+	for se in selected_heirlooms:
+		var sid: String = str(se.id)
+		selected_ids.append(sid)
+		if not default_id_set.has(sid):
+			promoted_ids.append(sid)
+
+	var displaced_heirlooms: Array = []
+	var displaced_ids: Array = []
+	for de in default_heirlooms:
+		var did: String = str(de.id)
+		if not selected_id_set.has(did):
+			displaced_heirlooms.append(de)
+			displaced_ids.append(did)
+
+	var filtered_misc: Array = []
+	for me in misc_cands:
+		if not selected_id_set.has(str(me.id)):
+			filtered_misc.append(me)
+	filtered_misc.sort_custom(
+		func(a: Dictionary, b: Dictionary) -> bool:
+			if int(a.rarity) != int(b.rarity):
+				return int(a.rarity) > int(b.rarity)
+			if int(a.value) != int(b.value):
+				return int(a.value) > int(b.value)
+			return str(a.id) < str(b.id)
+	)
+	var selected_misc: Array = filtered_misc.slice(0, mini(misc_cap, filtered_misc.size()))
+	var selected_misc_ids: Array = []
+	for sm in selected_misc:
+		selected_misc_ids.append(str(sm.id))
+
+	var eligible_pool: Array = []
+	for hc in heirloom_cands:
+		eligible_pool.append(hc)
+	for mc in filtered_misc:
+		eligible_pool.append(mc)
+
+	return {
+		"heirloom_max": heirloom_max,
+		"misc_cap": misc_cap,
+		"purse_dead": purse_dead,
+		"heir_purse": heir_purse,
+		"default_heirlooms": default_heirlooms,
+		"default_heirloom_ids": default_ids,
+		"selected_heirlooms": selected_heirlooms,
+		"selected_heirloom_ids": selected_ids,
+		"displaced_heirlooms": displaced_heirlooms,
+		"displaced_heirloom_ids": displaced_ids,
+		"promoted_heirloom_ids": promoted_ids,
+		"selected_misc": selected_misc,
+		"selected_misc_ids": selected_misc_ids,
+		"rejected_priorities": rejected_priorities,
+		"eligible_pool": eligible_pool,
+		"ascension_ids": asc_ids_arr,
+		"protected_planted_herbs": planned_planted,
+		"protected_planted_herb_ids": protected_planted_ids,
+		"inherit_abode_escrow": inherit_abode_opt,
+	}
+
+
+## Settles a dead Continue-mode predecessor's purse and heirlooms onto [param heir_id] under Formula D.
+## Optional [param priority_item_ids] protects defining build enablers inside the existing 3-heirloom cap (Codex GP19).
+## Accepts optional pre-computed [param precomputed_plan] from [_plan_continue_heir_estate] so preview and commit match 1:1.
+static func settle_continue_heir_estate(
+	s: Object,
+	dead_id: String,
+	heir_id: String,
+	priority_item_ids: Array = [],
+	skip_item_ids: Dictionary = {},
+	precomputed_plan: Dictionary = {}
+) -> void:
+	if s.db == null or dead_id == "" or heir_id == "":
+		return
+	var dead_rec: Dictionary = s.db.get_record("people", dead_id)
+	var heir_rec: Dictionary = s.db.get_record("people", heir_id)
+	if heir_rec.is_empty() or not bool(heir_rec.get("alive", false)):
+		_settle_held_estate_standard(s, dead_id)
+		return
+	var plan: Dictionary = (
+		precomputed_plan
+		if not precomputed_plan.is_empty()
+		else _plan_continue_heir_estate(s, dead_id, heir_id, priority_item_ids, {"skip_item_ids": skip_item_ids})
+	)
+	var purse_dead: int = int(plan.purse_dead)
 	if purse_dead > 0:
-		var heir_purse: int = clampi(mini(int(floor(float(purse_dead) * (1.0 - tax_rate))), heir_cap), 0, purse_dead)
+		var heir_purse: int = int(plan.heir_purse)
 		if heir_purse > 0:
 			if s.db.count(WorldEconomy.TABLE) > 0:
 				MoneyLedger.player_pay(s.db, s.player, "npc:%s" % heir_id, heir_purse, "inheritance")
@@ -995,70 +1584,12 @@ static func settle_continue_heir_estate(s: Object, dead_id: String, heir_id: Str
 		if s.player != null and s.player.id == dead_id and s.player.linh_thach > 0:
 			_settle_player_purse(s, "")
 
-	var dead_equipped: Array = (
-		s.player.equipped.duplicate()
-		if (s.player != null and s.player.id == dead_id)
-		else Array(dead_rec.get("equipped", [])).duplicate()
-	)
-	var bt_herbs: Array = Market.breakthrough_main_herbs(s.gd)
-	var heirloom_cands: Array = []
-	var misc_cands: Array = []
-	for it in s.db.items_of(dead_id):
-		if bool(it.get("bound", false)) or _is_breakthrough_pill(s, it) or _is_breakthrough_talisman(s, it):
-			continue
-		var kind: String = str(it.get("kind", ""))
-		if (
-			(kind == "herb" and bt_herbs.has(str(it.get("template", ""))))
-			or (kind in ["cong_phap", "manual"] and int(it.get("tier", 0)) > r_heir + 1)
-		):
-			continue
-		var iid: String = str(it.get("id", ""))
-		var is_eq: bool = dead_equipped.has(iid)
-		var is_named: bool = (
-			kind == "artifact" and (str(it.get("named", it.get("named_id", ""))) != "" or bool(it.get("unique", false)))
-		)
-		var is_pb: bool = (
-			kind == "phu_bao" or bool(it.get("is_phu_bao", false)) or Array(it.get("tags", [])).has("phu_bao")
-		)
-		var entry := {
-			"id": iid,
-			"is_named": is_named,
-			"is_pb": is_pb,
-			"is_eq": is_eq,
-			"tier": int(it.get("tier", 0)),
-			"rarity": ItemRarity.of(s.gd, it),
-			"value": s.items.value_of(it) if s.items != null else int(it.get("value", 0))
-		}
-		(heirloom_cands if (is_eq or is_named or is_pb) else misc_cands).append(entry)
+	for iid in plan.selected_heirloom_ids as Array:
+		s.db.give_item(str(iid), heir_id)
+	for iid in plan.selected_misc_ids as Array:
+		s.db.give_item(str(iid), heir_id)
 
-	heirloom_cands.sort_custom(
-		func(a: Dictionary, b: Dictionary) -> bool:
-			if bool(a.is_named) != bool(b.is_named):
-				return bool(a.is_named)
-			if bool(a.is_pb) != bool(b.is_pb):
-				return bool(a.is_pb)
-			if bool(a.is_eq) != bool(b.is_eq):
-				return bool(a.is_eq)
-			if int(a.tier) != int(b.tier):
-				return int(a.tier) > int(b.tier)
-			if int(a.rarity) != int(b.rarity):
-				return int(a.rarity) > int(b.rarity)
-			return str(a.id) < str(b.id)
-	)
-	for i in mini(heirloom_max, heirloom_cands.size()):
-		s.db.give_item(str(heirloom_cands[i].id), heir_id)
-
-	misc_cands.sort_custom(
-		func(a: Dictionary, b: Dictionary) -> bool:
-			if int(a.rarity) != int(b.rarity):
-				return int(a.rarity) > int(b.rarity)
-			if int(a.value) != int(b.value):
-				return int(a.value) > int(b.value)
-			return str(a.id) < str(b.id)
-	)
-	for i in mini(misc_cap, misc_cands.size()):
-		s.db.give_item(str(misc_cands[i].id), heir_id)
-
+	_clear_ascension_heirlooms(s.db)
 	s.db.items_on_death(
 		dead_id, str(dead_rec.get("location_id", s.player.location_id if s.player != null else "")), "", ""
 	)
@@ -1324,3 +1855,607 @@ static func _grant_starting_kit(s: Object, home: Dictionary) -> void:
 			herb["plot"] = plot
 			plot += 1
 			s.db.add("items", herb)
+
+
+# --- Wave B4: Cave Abode Escrow, Partial Lineage Map/Ties & Gen 2+ Fresh Karma Floor ---
+
+
+static func _clear_abode_escrow(db: WorldDB) -> void:
+	if db == null:
+		return
+	var rec: Dictionary = _escrow_rec(db, false)
+	if not rec.is_empty():
+		rec["abode_escrow"] = {}
+		db.put("world", rec)
+
+
+static func _clear_ascension_heirlooms(db: WorldDB) -> void:
+	if db == null:
+		return
+	var rec: Dictionary = _escrow_rec(db, false)
+	if not rec.is_empty():
+		rec["ascension_heirlooms"] = []
+		db.put("world", rec)
+
+
+static func _clear_pre_death_map(db: WorldDB) -> void:
+	if db == null:
+		return
+	var rec: Dictionary = _escrow_rec(db, false)
+	if not rec.is_empty():
+		rec["pre_death_map"] = {}
+		db.put("world", rec)
+
+
+static func _set_start_stage_this_life(db: WorldDB, stg: int) -> void:
+	if db == null:
+		return
+	var rec: Dictionary = _escrow_rec(db, true)
+	rec["start_stage_this_life"] = maxi(0, stg)
+	db.put("world", rec)
+
+
+static func _snapshot_abode_escrow(s: Object, home_d: Dictionary) -> void:
+	if s == null or s.db == null or s.player == null or home_d.is_empty():
+		return
+	var qi: Dictionary = Dictionary(home_d.get("qi", {}))
+	var ab: Dictionary = Dictionary(qi.get("abode", {}))
+	if ab.is_empty():
+		return
+	var planted_ids: Array = []
+	for it in s.db.items_of(s.player.id):
+		if str(it.get("kind", "")) == "herb" and int(it.get("plot", -1)) >= 0 and not bool(it.get("bound", false)):
+			planted_ids.append(str(it.get("id", "")))
+	var layer1_snap: Dictionary = Dictionary(qi.get("layer1", {}).get(s.player.id, {})).duplicate(true)
+	var formations_snap: Dictionary = s.player.formations.duplicate(true)
+	var esc: Dictionary = _escrow_rec(s.db, true)
+	esc["abode_escrow"] = {
+		"place_id": str(home_d.get("id", s.player.home_id)),
+		"place_name": str(home_d.get("name", "")),
+		"region_id": str(home_d.get("region_id", "")),
+		"owner_id": s.player.id,
+		"grade": CaveAbode.grade_of(ab),
+		"state": str(ab.get("state", "open")),
+		"order": Array(ab.get("order", [])).duplicate(true),
+		"dormant": Array(ab.get("dormant", [])).duplicate(true),
+		"layer1": layer1_snap,
+		"formations": formations_snap,
+		"planted_herb_ids": planted_ids,
+	}
+	s.db.put("world", esc)
+
+
+static func _ruin_escrowed_abode(s: Object, dead_id: String) -> void:
+	if s == null or s.db == null:
+		return
+	var esc_abode: Dictionary = get_abode_escrow(s)
+	var ruined_any: bool = false
+	if not esc_abode.is_empty():
+		var pid: String = str(esc_abode.get("place_id", ""))
+		var owner_id: String = str(esc_abode.get("owner_id", dead_id))
+		if pid != "":
+			var home_d: Dictionary = s.db.get_record("places", pid)
+			if not home_d.is_empty():
+				var ab_owner: String = str(home_d.get("qi", {}).get("abode", {}).get("owner", ""))
+				if ab_owner == owner_id or ab_owner == dead_id:
+					CaveAbode.ruin(home_d)
+					ruined_any = true
+	if not ruined_any and dead_id != "":
+		var dead_rec: Dictionary = s.db.peek_record("people", dead_id)
+		var hid: String = str(dead_rec.get("home_id", ""))
+		if hid != "":
+			var home_d2: Dictionary = s.db.get_record("places", hid)
+			if str(home_d2.get("qi", {}).get("abode", {}).get("owner", "")) == dead_id:
+				CaveAbode.ruin(home_d2)
+	_clear_abode_escrow(s.db)
+
+
+static func _heir_plot_cap(s: Object, heir_id: String) -> int:
+	if s == null or s.db == null or s.gd == null or heir_id == "":
+		return 0
+	var hrec: Dictionary = s.db.peek_record("people", heir_id)
+	if hrec.is_empty():
+		return 0
+	var hc := Character.from_dict(hrec.duplicate(true))
+	var hsh: StatSheet = StatSheet.build(hc, s.gd, s.db, null)
+	if s.field != null:
+		return maxi(0, s.field.plot_count(hc, hsh))
+	return maxi(0, int(CharacterRules.field_plots(hc, s.gd, hsh).total))
+
+
+## Pure read-only planner for surviving planted field herbs transferred with an escrowed Cave Abode
+## (WB-P1-13, Codex #19, Opus P2-8). Strictly excludes bound herbs AND `Market.breakthrough_main_herbs`
+## and clamps transferred plots to `HerbField.plot_count(heir, gd)` (`0 .. max_plots - 1`).
+static func _plan_escrowed_planted_herbs(
+	s: Object, dead_id: String, heir_id: String, abode_escrow: Dictionary, inherit_abode: bool = true
+) -> Array:
+	var planned: Array = []
+	if (
+		not inherit_abode
+		or s == null
+		or s.db == null
+		or dead_id == ""
+		or heir_id == ""
+		or abode_escrow.is_empty()
+		or str(abode_escrow.get("owner_id", "")) != dead_id
+	):
+		return planned
+	var max_plots: int = _heir_plot_cap(s, heir_id)
+	if max_plots <= 0:
+		return planned
+	var bt_herbs: Array = Market.breakthrough_main_herbs(s.gd) if s.gd != null else []
+	var heir_used_plots: Dictionary = {}
+	for hit in s.db.items_of(heir_id):
+		if str(hit.get("kind", "")) == "herb":
+			var hp: int = int(hit.get("plot", -1))
+			if hp >= 0 and hp < max_plots:
+				heir_used_plots[hp] = true
+	var cand_ids: Array = []
+	var seen: Dictionary = {}
+	for raw_id in Array(abode_escrow.get("planted_herb_ids", [])):
+		var iid: String = str(raw_id)
+		if iid != "" and not seen.has(iid):
+			seen[iid] = true
+			cand_ids.append(iid)
+	for it in s.db.items_of(dead_id):
+		if str(it.get("kind", "")) == "herb" and int(it.get("plot", -1)) >= 0 and not bool(it.get("bound", false)):
+			var iid: String = str(it.get("id", ""))
+			if iid != "" and not seen.has(iid):
+				seen[iid] = true
+				cand_ids.append(iid)
+	var valid_herbs: Array = []
+	for iid in cand_ids:
+		var it: Dictionary = s.db.peek_record("items", str(iid))
+		if (
+			it.is_empty()
+			or str(it.get("owner_id", "")) != dead_id
+			or str(it.get("kind", "")) != "herb"
+			or int(it.get("plot", -1)) < 0
+			or bool(it.get("bound", false))
+		):
+			continue
+		var tpl: String = str(it.get("template", ""))
+		if bt_herbs.has(tpl):
+			continue
+		valid_herbs.append(
+			{
+				"id": str(iid),
+				"name": str(it.get("name", tpl)),
+				"template": tpl,
+				"age": float(it.get("age", 0.0)),
+				"from_plot": int(it.get("plot", 0)),
+			}
+		)
+	# Deterministic order: preserve original in-range plot indices first (ascending by plot, then older age first).
+	valid_herbs.sort_custom(
+		func(a: Dictionary, b: Dictionary) -> bool:
+			var pa: int = int(a.from_plot)
+			var pb: int = int(b.from_plot)
+			var a_in: bool = pa >= 0 and pa < max_plots
+			var b_in: bool = pb >= 0 and pb < max_plots
+			if a_in != b_in:
+				return a_in
+			if pa != pb:
+				return pa < pb
+			if not is_equal_approx(float(a.age), float(b.age)):
+				return float(a.age) > float(b.age)
+			return str(a.id) < str(b.id)
+	)
+	for vh in valid_herbs:
+		var p_idx: int = int(vh.from_plot)
+		var target_plot: int = -1
+		if p_idx >= 0 and p_idx < max_plots and not heir_used_plots.has(p_idx):
+			target_plot = p_idx
+		else:
+			for slot_i in range(max_plots):
+				if not heir_used_plots.has(slot_i):
+					target_plot = slot_i
+					break
+		if target_plot < 0:
+			continue
+		heir_used_plots[target_plot] = true
+		planned.append(
+			{
+				"id": str(vh.id),
+				"name": str(vh.name),
+				"template": str(vh.template),
+				"age": float(vh.age),
+				"from_plot": p_idx,
+				"target_plot": target_plot,
+			}
+		)
+	return planned
+
+
+static func _apply_planned_escrowed_herbs(s: Object, heir_id: String, planned_herbs: Array) -> Dictionary:
+	var transferred: Dictionary = {}
+	if s == null or s.db == null or heir_id == "":
+		return transferred
+	for raw_e in planned_herbs:
+		if not (raw_e is Dictionary):
+			continue
+		var e: Dictionary = raw_e as Dictionary
+		var iid: String = str(e.get("id", ""))
+		if iid == "":
+			continue
+		var it: Dictionary = s.db.get_record("items", iid)
+		if it.is_empty():
+			continue
+		it["plot"] = int(e.get("target_plot", int(it.get("plot", 0))))
+		s.db.give_item(iid, heir_id)
+		transferred[iid] = true
+	return transferred
+
+
+static func _transfer_escrowed_planted_herbs(
+	s: Object, dead_id: String, heir_id: String, abode_escrow: Dictionary
+) -> Dictionary:
+	var planned: Array = _plan_escrowed_planted_herbs(s, dead_id, heir_id, abode_escrow, true)
+	return _apply_planned_escrowed_herbs(s, heir_id, planned)
+
+
+static func _apply_abode_escrow_to_heir(
+	s: Object,
+	new_p: Character,
+	dead_id: String,
+	abode_escrow: Dictionary,
+	inherit_abode: bool,
+	reattune: bool,
+	herbs_transferred: int
+) -> Dictionary:
+	if abode_escrow.is_empty():
+		return {"inherited": false, "reason": "none"}
+	if not inherit_abode:
+		_ruin_escrowed_abode(s, dead_id)
+		return {"inherited": false, "reason": "declined"}
+	var place_id: String = str(abode_escrow.get("place_id", ""))
+	if place_id == "" or s.db == null:
+		_clear_abode_escrow(s.db)
+		return {"inherited": false, "reason": "missing_place"}
+	var home_d: Dictionary = s.db.get_record("places", place_id)
+	if home_d.is_empty() or not (home_d.get("qi", null) is Dictionary):
+		_clear_abode_escrow(s.db)
+		return {"inherited": false, "reason": "missing_place"}
+	var qi: Dictionary = home_d["qi"] as Dictionary
+	var ab_v: Variant = qi.get("abode", null)
+	if not (ab_v is Dictionary) or (ab_v as Dictionary).is_empty():
+		_clear_abode_escrow(s.db)
+		return {"inherited": false, "reason": "missing_abode"}
+	var ab: Dictionary = ab_v as Dictionary
+	var prev_grade: int = clampi(int(abode_escrow.get("grade", CaveAbode.grade_of(ab))), 1, 5)
+	var formations_snap: Dictionary = (
+		Dictionary(abode_escrow.get("formations", {})).duplicate(true)
+		if abode_escrow.get("formations", null) is Dictionary
+		else {}
+	)
+	var fee_req: int = abode_reattune_fee(
+		s.gd, prev_grade, new_p.realm_index, new_p.linh_can.purity("tho"), formations_snap
+	)
+	var target_grade: int = maxi(1, prev_grade - 1)
+	var reattuned: bool = false
+	var fee_paid: int = 0
+	if reattune and new_p.linh_thach >= fee_req:
+		if s.db.count(WorldEconomy.TABLE) > 0:
+			MoneyLedger.player_pay(s.db, new_p, "", fee_req, "abode")
+		else:
+			new_p.linh_thach = maxi(0, new_p.linh_thach - fee_req)
+		target_grade = prev_grade
+		reattuned = true
+		fee_paid = fee_req
+
+	if not qi.has("layer1") or not (qi["layer1"] is Dictionary):
+		qi["layer1"] = {}
+	var layer1: Dictionary = qi["layer1"] as Dictionary
+	var old_works: Dictionary = {}
+	if layer1.has(dead_id) and layer1[dead_id] is Dictionary:
+		old_works = (layer1[dead_id] as Dictionary).duplicate(true)
+		layer1.erase(dead_id)
+	elif abode_escrow.get("layer1", null) is Dictionary:
+		old_works = (abode_escrow["layer1"] as Dictionary).duplicate(true)
+	if not old_works.is_empty():
+		var dst_works: Dictionary = Dictionary(layer1.get(new_p.id, {})).duplicate(true)
+		for wk in old_works.keys():
+			var wrec: Dictionary = Dictionary(old_works[wk]).duplicate(true)
+			wrec.erase("left")
+			dst_works[str(wk)] = wrec
+		layer1[new_p.id] = dst_works
+	if qi.has("arrays_left") and qi["arrays_left"] is Dictionary:
+		(qi["arrays_left"] as Dictionary).erase(dead_id)
+
+	for raw_fid in formations_snap.keys():
+		var fid: String = str(raw_fid)
+		var flv: int = maxi(0, int(formations_snap[raw_fid]))
+		if flv > 0:
+			new_p.formations[fid] = maxi(int(new_p.formations.get(fid, 0)), flv)
+
+	ab["owner"] = new_p.id
+	ab["grade"] = target_grade
+	ab["state"] = "claimed"
+	ab["unpaid"] = 0
+	ab["pending"] = 0
+	ab["claim_season"] = true
+	ab["order"] = Array(abode_escrow.get("order", [])).duplicate(true)
+	ab["dormant"] = Array(abode_escrow.get("dormant", [])).duplicate(true)
+	home_d["owner_id"] = new_p.id
+	new_p.home_id = place_id
+	CaveAbode.reconcile(s.gd, qi, new_p)
+	_clear_abode_escrow(s.db)
+	return {
+		"inherited": true,
+		"place_id": place_id,
+		"prev_grade": prev_grade,
+		"grade": target_grade,
+		"reattuned": reattuned,
+		"fee_paid": fee_paid,
+		"fee_required": fee_req,
+		"herbs_transferred": herbs_transferred,
+	}
+
+
+static func _snapshot_pre_death_map(s: Object) -> void:
+	if s == null or s.db == null or s.player == null:
+		return
+	var home_d: Dictionary = s.db.get_record("places", s.player.home_id)
+	var home_rid: String = str(home_d.get("region_id", s._last_death_region_id))
+	var major_kinds: Array = ["city", "great_seat", "minor_seat", "ruin", "peak", "sect", "market", "abode"]
+	var major_ids: Array = []
+	var seen: Dictionary = {}
+	if s.knowledge != null:
+		for raw_pid in s.knowledge.places.keys():
+			var pid: String = str(raw_pid)
+			if pid == "" or seen.has(pid):
+				continue
+			var pl: Dictionary = s.db.peek_record("places", pid)
+			if pl.is_empty() or bool(pl.get("hidden", false)):
+				continue
+			var is_major: bool = (
+				pid == s.player.home_id
+				or str(pl.get("region_id", "")) == home_rid
+				or bool(pl.get("famous", false))
+				or major_kinds.has(str(pl.get("kind", "")))
+				or not GreatProjects.place_record(s.db, pid).is_empty()
+			)
+			if is_major:
+				seen[pid] = true
+				major_ids.append(pid)
+	if s.player.home_id != "" and not seen.has(s.player.home_id):
+		var hp: Dictionary = s.db.peek_record("places", s.player.home_id)
+		if not hp.is_empty() and not bool(hp.get("hidden", false)):
+			seen[s.player.home_id] = true
+			major_ids.append(s.player.home_id)
+	var esc: Dictionary = _escrow_rec(s.db, true)
+	esc["pre_death_map"] = {
+		"home_id": s.player.home_id,
+		"home_region_id": home_rid,
+		"known_major_place_ids": major_ids,
+	}
+	s.db.put("world", esc)
+
+
+static func _seed_heir_lineage_map_knowledge(
+	s: Object, k: MapKnowledge, dead_id: String, old_rec: Dictionary
+) -> void:
+	if s == null or s.db == null or k == null:
+		return
+	var esc: Dictionary = _escrow_rec(s.db, false)
+	var snap_v: Variant = esc.get("pre_death_map", {})
+	var snap: Dictionary = snap_v as Dictionary if snap_v is Dictionary else {}
+	var pred_home_id: String = str(snap.get("home_id", old_rec.get("home_id", "")))
+	var pred_home_rid: String = str(snap.get("home_region_id", s._last_death_region_id))
+	if pred_home_rid == "" and pred_home_id != "":
+		pred_home_rid = str(s.db.peek_record("places", pred_home_id).get("region_id", ""))
+
+	# Reveal predecessor's home region tiles (if distinct from heir's home region).
+	var heir_home_rid: String = (
+		str(s.db.peek_record("places", s.player.home_id).get("region_id", ""))
+		if s.player != null and s.player.home_id != ""
+		else ""
+	)
+	if pred_home_rid != "" and pred_home_rid != heir_home_rid and k.width > 0 and k.height > 0:
+		var region_cid: int = int(s.db.peek_record("regions", pred_home_rid).get("continent_id", -1))
+		if region_cid > 0 and s.gd != null:
+			var grid := ContinentGrid.from_continent(s.gd)
+			if grid.errors.is_empty() and grid.width == k.width and grid.height == k.height:
+				for y in k.height:
+					for x in k.width:
+						if grid.region(x, y) == region_cid:
+							k._bit_set(k._known, x, y)
+
+	# Reveal all non-hidden places in predecessor's home region.
+	if pred_home_rid != "":
+		for p in s.db.all("places"):
+			if not bool(p.get("hidden", false)) and str(p.get("region_id", "")) == pred_home_rid:
+				k.places[str(p.id)] = true
+
+	# Reveal predecessor's home & known non-hidden major landmarks.
+	if pred_home_id != "":
+		var ph: Dictionary = s.db.peek_record("places", pred_home_id)
+		if not ph.is_empty() and not bool(ph.get("hidden", false)):
+			k.places[pred_home_id] = true
+			k.signposts(s.db, pred_home_id)
+	for raw_pid in Array(snap.get("known_major_place_ids", [])):
+		var pid: String = str(raw_pid)
+		if pid == "":
+			continue
+		var pl: Dictionary = s.db.peek_record("places", pid)
+		if not pl.is_empty() and not bool(pl.get("hidden", false)):
+			k.places[pid] = true
+
+	# Also ensure any Great Project landmark patronized by predecessor is known to the heir.
+	if dead_id != "":
+		for raw_gp in s.db.all(GreatProjects.TABLE):
+			if not (raw_gp is Dictionary):
+				continue
+			var gp: Dictionary = raw_gp as Dictionary
+			if bool(Dictionary(gp.get("patron_ids", {})).get(dead_id, false)):
+				var gp_pid: String = str(gp.get("place_id", ""))
+				if gp_pid != "":
+					var gp_pl: Dictionary = s.db.peek_record("places", gp_pid)
+					if not gp_pl.is_empty() and not bool(gp_pl.get("hidden", false)):
+						k.places[gp_pid] = true
+
+
+static func _build_heir_lineage_ties(
+	s: Object, pre_death_ties: Array, dead_id: String, heir_id: String
+) -> Array:
+	if s == null or s.db == null or pre_death_ties.is_empty():
+		return []
+	var max_ties: int = maxi(
+		0,
+		int(KarmicRules.config(s.gd).get("heir_lineage_ties_max", DEFAULT_HEIR_LINEAGE_TIES_MAX))
+		if s.gd != null
+		else DEFAULT_HEIR_LINEAGE_TIES_MAX
+	)
+	if max_ties <= 0:
+		return []
+	var cands: Array = []
+	var seen: Dictionary = {}
+	for raw_pt in pre_death_ties:
+		if not (raw_pt is Dictionary):
+			continue
+		var pt: Dictionary = raw_pt as Dictionary
+		var oid: String = str(pt.get("id", "")).strip_edges()
+		if oid == "" or oid == heir_id or oid == dead_id or seen.has(oid):
+			continue
+		var orec: Dictionary = s.db.peek_record("people", oid)
+		if orec.is_empty() or not bool(orec.get("alive", false)) or bool(orec.get("is_beast", false)):
+			continue
+		seen[oid] = true
+		var kinds: Array = Array(pt.get("kinds", [])).duplicate(true)
+		var prio: int = 3
+		if kinds.has("feud") or kinds.has("rival"):
+			prio = 0
+		elif kinds.has("disciple") or kinds.has("child") or kinds.has("dao_lu") or kinds.has("ket_nghia") or kinds.has("master"):
+			prio = 1
+		elif kinds.has("debt") or kinds.has("kin"):
+			prio = 2
+		cands.append({
+			"id": oid,
+			"name": str(pt.get("name", orec.get("name", oid))),
+			"kinds": kinds,
+			"lineage_source": dead_id,
+			"_prio": prio,
+			"_realm": int(orec.get("realm_index", 0)),
+		})
+	cands.sort_custom(
+		func(a: Dictionary, b: Dictionary) -> bool:
+			if int(a._prio) != int(b._prio):
+				return int(a._prio) < int(b._prio)
+			if int(a._realm) != int(b._realm):
+				return int(a._realm) > int(b._realm)
+			return str(a.id) < str(b.id)
+	)
+	var out: Array = []
+	for i in mini(max_ties, cands.size()):
+		var c: Dictionary = cands[i] as Dictionary
+		out.append({
+			"id": str(c.id),
+			"name": str(c.name),
+			"kinds": (c.kinds as Array).duplicate(true),
+			"lineage_source": dead_id,
+		})
+	return out
+
+
+static func _inherit_lineage_great_project_patronage(s: Object, dead_id: String, heir_id: String) -> Array:
+	var carried: Array = []
+	if s == null or s.db == null or dead_id == "" or heir_id == "":
+		return carried
+	for raw_gp in s.db.all(GreatProjects.TABLE):
+		if not (raw_gp is Dictionary):
+			continue
+		var gp: Dictionary = raw_gp as Dictionary
+		var patrons: Dictionary = Dictionary(gp.get("patron_ids", {}))
+		if not bool(patrons.get(dead_id, false)):
+			continue
+		if not bool(patrons.get(heir_id, false)):
+			patrons[heir_id] = true
+			gp["patron_ids"] = patrons
+			var lin_p: Dictionary = Dictionary(gp.get("lineage_patron_ids", {}))
+			lin_p[heir_id] = dead_id
+			gp["lineage_patron_ids"] = lin_p
+		carried.append(str(gp.get("id", gp.get("place_id", ""))))
+	return carried
+
+
+static func _collect_fresh_life_milestones(s: Object, is_ascended: bool, esc_rec: Dictionary) -> Dictionary:
+	var out: Dictionary = {}
+	if s == null or s.player == null:
+		return out
+	var pid: String = s.player.id
+
+	# 1. Completed Great Project patronage (freshly earned this life, excluding inherited lineage patronage).
+	var gp_keys: Array = []
+	if s.db != null:
+		for raw_gp in s.db.all(GreatProjects.TABLE):
+			if not (raw_gp is Dictionary):
+				continue
+			var gp: Dictionary = raw_gp as Dictionary
+			var patrons: Dictionary = Dictionary(gp.get("patron_ids", {}))
+			var lin_patrons: Dictionary = Dictionary(gp.get("lineage_patron_ids", {}))
+			if not bool(patrons.get(pid, false)) or lin_patrons.has(pid):
+				continue
+			var complete: bool = (
+				GreatProjects.is_complete_active(s.gd, gp)
+				if s.gd != null
+				else (str(gp.get("standing_state", "")) == GreatProjects.STANDING_INTACT and int(gp.get("stage", 0)) > 0)
+			)
+			if complete:
+				var gpid: String = str(gp.get("id", gp.get("place_id", "")))
+				if gpid != "":
+					gp_keys.append("gp:%s" % gpid)
+	if gp_keys.is_empty() and bool(s.player.player_milestones.get("great_project_completed", false)):
+		gp_keys.append("gp_milestone:%s" % pid)
+	if not gp_keys.is_empty():
+		out["great_project_patronage"] = gp_keys
+
+	# 2. Completed Major / Legendary quests by this life.
+	var major_keys: Array = []
+	var leg_keys: Array = []
+	if s.quests != null:
+		for raw_q in s.quests.all_quests(pid):
+			if not (raw_q is Dictionary):
+				continue
+			var q: Dictionary = raw_q as Dictionary
+			var st: String = str(q.get("state", ""))
+			if st != "completed" and st != "orphaned_completed":
+				continue
+			var qid: String = str(q.get("id", ""))
+			var tier: String = str(q.get("tier", ""))
+			if tier == "major" and qid != "":
+				major_keys.append("quest_major:%s" % qid)
+			elif tier == "legendary" and qid != "":
+				leg_keys.append("quest_legendary:%s" % qid)
+	if major_keys.is_empty() and bool(s.player.player_milestones.get("major_quest_completed", false)):
+		major_keys.append("quest_major_milestone:%s" % pid)
+	if leg_keys.is_empty() and bool(s.player.player_milestones.get("legendary_quest_completed", false)):
+		leg_keys.append("quest_legendary_milestone:%s" % pid)
+	if not major_keys.is_empty():
+		out["major_quest_clear"] = major_keys
+	if not leg_keys.is_empty():
+		out["legendary_quest_clear"] = leg_keys
+
+	# 3. Fresh NA (realm 3) / HT (realm 4) small-stage climbs without double-paying inherited realms/stages.
+	var r_now: int = int(s.player.realm_index)
+	if r_now >= 3:
+		var stg_now: int = maxi(0, int(s.player.stage))
+		var start_stg: int = maxi(0, int(esc_rec.get("start_stage_this_life", 0)))
+		var fresh_stages: int = 0
+		if s.is_heir_life:
+			if r_now == int(s.start_realm_this_life):
+				fresh_stages = maxi(0, stg_now - start_stg)
+			elif r_now > int(s.start_realm_this_life):
+				fresh_stages = stg_now
+		else:
+			fresh_stages = stg_now
+		if fresh_stages > 0:
+			var stg_keys: Array = []
+			for delta in range(1, fresh_stages + 1):
+				stg_keys.append("stage:%s:%d:%d" % [pid, r_now, stg_now - fresh_stages + delta])
+			out["na_ht_stage_climb"] = stg_keys
+
+	# 4. Fresh Ascension clear.
+	if is_ascended:
+		out["ascension_clear"] = "ascended:%s" % pid
+
+	return out

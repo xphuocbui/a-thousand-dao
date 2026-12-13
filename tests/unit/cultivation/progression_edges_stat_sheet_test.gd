@@ -251,7 +251,8 @@ func test_ac2_itemized_kind_perk_breakdown_formula_f2_and_bare_skip() -> void:
 	var sh0: StatSheet = StatSheet.build(c0, gd, null, null)
 
 	var b0: Breakdown = CultivationRules.breakthrough_chance(c0, gd, sh0, 0, true)
-	assert_near(b0.total, 0.4525, 1e-6, "Formula F2 Gate 0 total == 0.4525")
+	var eff0_pp: float = CultivationRules.soft_knee_extras_pp(6.25, 10.0)
+	assert_near(b0.total, 0.04 + eff0_pp / 100.0 + 0.12 + 0.18 + 0.05, 1e-6, "Formula F2 Gate 0 total with soft-knee extras")
 	var steps0: Array = b0.to_dict().steps
 	var st_perk0: Dictionary = _step_by_label(steps0, "Thiên mệnh: Đạo Cốt Thiên Sinh")
 	var st_protag0: Dictionary = _step_by_label(steps0, "Thiên mệnh: nhân vật chính")
@@ -262,12 +263,13 @@ func test_ac2_itemized_kind_perk_breakdown_formula_f2_and_bare_skip() -> void:
 	assert_near(float(st_protag0.value), 0.18, 1e-6, "protagonist Gate 0 step value == +0.18")
 	assert_true(st_collapsed0.is_empty(), "no collapsed generic 'Thiên mệnh' line")
 
-	# Verify both KIND_PERK lines sit outside q_extras_ceiling_pp (push extras past 0.10 ceiling).
+	# Verify both KIND_PERK lines sit outside q_extras soft-knee curve (push extras well past 10pp).
 	var sh0_cap: StatSheet = StatSheet.build(c0, gd, null, null)
 	sh0_cap.add_mod("test: event bonus", "breakthrough_chance", 25.0)   # pushes extras well above 0.10 ceiling
 	var b0_cap: Breakdown = CultivationRules.breakthrough_chance(c0, gd, sh0_cap, 0, true)
-	# 0.04 pill + 0.10 capped extras + 0.12 dao_cot + 0.18 protag + 0.05 talisman = 0.49
-	assert_near(b0_cap.total, 0.49, 1e-6, "both KIND_PERK lines remain outside q_extras_ceiling_pp")
+	var eff0_cap_pp: float = CultivationRules.soft_knee_extras_pp(31.25, 10.0)
+	# 0.04 pill + soft_knee(31.25pp) + 0.12 dao_cot + 0.18 protag + 0.05 talisman
+	assert_near(b0_cap.total, 0.04 + eff0_cap_pp / 100.0 + 0.12 + 0.18 + 0.05, 1e-6, "both KIND_PERK lines remain outside q_extras soft-knee curve")
 
 	# Gate 2 (CF -> NS): pill_chance=0.02, extras=0.0625 => base+extras=0.0825,
 	# dao_cot=+0.12, protag(2)=+0.18, talisman=+0.05, gate_factor=0.32 => 0.4325 * 0.32 = 0.1384.
@@ -280,7 +282,7 @@ func test_ac2_itemized_kind_perk_breakdown_formula_f2_and_bare_skip() -> void:
 	var sh2: StatSheet = StatSheet.build(c2, gd, null, null)
 
 	var b2: Breakdown = CultivationRules.breakthrough_chance(c2, gd, sh2, 0, true)
-	assert_near(b2.total, 0.1384, 1e-6, "Formula F2 Gate 2 total == 0.1384")
+	assert_near(b2.total, (0.02 + eff0_pp / 100.0 + 0.12 + 0.18 + 0.05) * 0.32, 1e-6, "Formula F2 Gate 2 total with soft-knee extras")
 	var steps2: Array = b2.to_dict().steps
 	assert_near(float(_step_by_label(steps2, "Thiên mệnh: Đạo Cốt Thiên Sinh").get("value", 0.0)), 0.12, 1e-6, "Gate 2 dao_cot == +0.12")
 	assert_near(float(_step_by_label(steps2, "Thiên mệnh: nhân vật chính").get("value", 0.0)), 0.18, 1e-6, "Gate 2 protagonist == +0.18")

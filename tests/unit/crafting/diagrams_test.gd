@@ -78,8 +78,38 @@ func test_the_reservation_is_never_scaled_and_the_cap_and_node_budget_hold_ac_fo
 	assert_near(Diagrams.reserved(d, 25.0), 0.09, 1e-9, "0.12 at 25 % efficiency: 90 of 1,000")
 	assert_near(Diagrams.reserved(d, 80.0), 0.06, 1e-9, "efficiency above 50 % counts as 50")
 	assert_true(bool(Diagrams.can_set(d, 5, 0.0, 0.0, 0.9).ok), "3 nodes in 5 slots")
-	assert_false(bool(Diagrams.can_set(_ring(6), 5, 0.0, 0.0, 0.9).ok), "6 nodes in 5 slots cannot be set")
+	assert_false(bool(Diagrams.can_set(_ring(6), 5, 0.0, 0.0, 0.9).ok), "default placed_arts_count=-1 checks open_count (6 > 5 rejected)")
+	assert_true(bool(Diagrams.can_set(_ring(6), 5, 0.0, 0.0, 0.9, 99, 5).ok), "partial-fill: 6 open nodes with 5 placed arts in 5 slots succeeds")
+	assert_false(bool(Diagrams.can_set(_ring(6), 5, 0.0, 0.0, 0.9, 99, 6).ok), "6 placed arts in 5 slots cannot be set")
 	assert_false(bool(Diagrams.can_set(d, 5, 0.80, 0.0, 0.9).ok), "wards at 0.80 plus 0.12 pass the 0.90 cap")
+
+
+func test_placed_count_guards_null_and_excludes_free_slot_phu_bao_and_zero_stock_talismans() -> void:
+	var d := _ring(6)
+	# Null entries in placement must never stringify to "<null>"
+	assert_eq(Diagrams.placed_count(d, [null, "", "phu_bao", "art_a", "art_a", null], 99), 1, "null, empty, phu_bao, and dupes excluded")
+
+	# With FighterProfile: exclude talisman_free_slot, free_slot_kind != "", profile.phu_bao.id, and zero-stock talismans
+	var p := FighterProfile.new()
+	var reg := ArtDef.new()
+	reg.id = &"art_reg"
+	var free_tal := ArtDef.new()
+	free_tal.id = &"art_free_tal"
+	free_tal.is_talisman = true
+	free_tal.talisman_stock = 3
+	free_tal.talisman_free_slot = true
+	var free_esc := ArtDef.new()
+	free_esc.id = &"art_free_esc"
+	free_esc.free_slot_kind = "escape"
+	var zero_tal := ArtDef.new()
+	zero_tal.id = &"art_zero_tal"
+	zero_tal.is_talisman = true
+	zero_tal.talisman_stock = 0
+	p.arts = [reg, free_tal, free_esc, zero_tal]
+	p.phu_bao = {"id": "pb_sword_talisman", "armed": true, "uses_per_fight": 1}
+
+	var placement := ["art_reg", "art_free_tal", "art_free_esc", "art_zero_tal", "pb_sword_talisman", null]
+	assert_eq(Diagrams.placed_count(d, placement, 99, p), 1, "only regular active art counts against slot budget when profile is provided")
 
 
 func test_an_npc_takes_the_best_fit_ties_to_fewer_nodes_ac_fo_12() -> void:

@@ -1,6 +1,6 @@
 extends DaoTestSuite
 ## Comprehensive Act X (Elixirs, Arrays & Heavenly Treasures) unit coverage:
-## - Live catalogue counts & invariants (28 herbs, 34 pills, 12 abode arrays, 14 treasures)
+## - Live catalogue counts & invariants (28 herbs, 35 pills, 12 abode arrays, 14 treasures)
 ## - PillEffects wave-3 handlers: `element_purity` & `dual_cleanse` + ItemCard summaries
 ## - TreasureEffects wave-3 handlers (all 7) + `max_uses` in `c.pill_uses` + anti-loop guard
 ## - Cave Abode Formations: all 9 live StatSheet levers, negative `qi_deviation_pct`,
@@ -23,7 +23,7 @@ func test_act10_catalogue_counts_and_invariants() -> void:
 	var treasures: Array = Array(gd.file("items_treasures").get("treasures", []))
 
 	assert_eq(herbs.size(), 28, "items_herbs.json has 28 herbs (11 base + 17 Act X)")
-	assert_eq(recipes.size(), 34, "items_recipes.json has 34 pill recipes (12 base + 22 Act X)")
+	assert_eq(recipes.size(), 35, "items_recipes.json has 35 pill recipes (12 base + 22 Act X + 1 tay_mach_dan)")
 	assert_eq(formations.size(), 12, "crafting_formations.json has 12 abode arrays (3 base + 9 Act X)")
 	assert_eq(treasures.size(), 14, "items_treasures.json has 14 heavenly treasures (3 base + 11 Act X)")
 

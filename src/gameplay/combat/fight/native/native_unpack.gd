@@ -28,6 +28,10 @@ const LOG_KIND_BY_NAME := {
 	"tal_ward": FightLogRow.Kind.TAL_WARD,
 	"pb_start": FightLogRow.Kind.PB_START,
 	"pb_interrupt": FightLogRow.Kind.PB_INTERRUPT,
+	"fatigue": FightLogRow.Kind.FATIGUE,
+	"evade": FightLogRow.Kind.EVADE,
+	"rhythm": FightLogRow.Kind.RHYTHM,
+	"miss": FightLogRow.Kind.MISS,
 }
 
 
@@ -65,6 +69,7 @@ static func to_fight_result(raw: Dictionary, a: FighterProfile, b: FighterProfil
 		r.last_seen_foe_art_id = {
 			"A": str((raw_lsf as Dictionary).get("A", "")), "B": str((raw_lsf as Dictionary).get("B", ""))
 		}
+	r.art_miss_summary = _unpack_art_miss_summary(raw.get("art_miss_summary"))
 	return r
 
 
@@ -129,7 +134,7 @@ static func to_log_row(raw_row: Array) -> FightLogRow:
 	row.side = str(raw_row[2])
 	var val_start: int = 3
 	match row.kind:
-		FightLogRow.Kind.HIT:
+		FightLogRow.Kind.HIT, FightLogRow.Kind.EVADE, FightLogRow.Kind.MISS:
 			if raw_row.size() >= 5:
 				row.hit_kind = StringName(str(raw_row[3]))
 				row.art_id = StringName(str(raw_row[4]))
@@ -139,7 +144,7 @@ static func to_log_row(raw_row: Array) -> FightLogRow:
 				row.other = str(raw_row[3])
 				row.art_id = StringName(str(raw_row[4]))
 			val_start = 5
-		FightLogRow.Kind.ART, FightLogRow.Kind.TICK, FightLogRow.Kind.QI_TICK, FightLogRow.Kind.SOUL, FightLogRow.Kind.EFFECT, FightLogRow.Kind.BANK, FightLogRow.Kind.DOWN, FightLogRow.Kind.STEP, FightLogRow.Kind.EMPOWER, FightLogRow.Kind.FEED, FightLogRow.Kind.ESCAPE, FightLogRow.Kind.MOVEMENT, FightLogRow.Kind.METER, FightLogRow.Kind.TAL_WARD, FightLogRow.Kind.PB_START, FightLogRow.Kind.PB_INTERRUPT:
+		FightLogRow.Kind.ART, FightLogRow.Kind.TICK, FightLogRow.Kind.QI_TICK, FightLogRow.Kind.SOUL, FightLogRow.Kind.EFFECT, FightLogRow.Kind.BANK, FightLogRow.Kind.DOWN, FightLogRow.Kind.STEP, FightLogRow.Kind.EMPOWER, FightLogRow.Kind.FEED, FightLogRow.Kind.ESCAPE, FightLogRow.Kind.MOVEMENT, FightLogRow.Kind.METER, FightLogRow.Kind.TAL_WARD, FightLogRow.Kind.PB_START, FightLogRow.Kind.PB_INTERRUPT, FightLogRow.Kind.RHYTHM:
 			if raw_row.size() >= 4:
 				row.art_id = StringName(str(raw_row[3]))
 			val_start = 4
@@ -147,11 +152,22 @@ static func to_log_row(raw_row: Array) -> FightLogRow:
 			val_start = 3
 	var n_vals: int = maxi(0, raw_row.size() - val_start)
 	if n_vals > 0:
-		var vals := PackedFloat64Array()
-		vals.resize(n_vals)
-		for i in n_vals:
-			vals[i] = float(raw_row[val_start + i])
-		row.values = vals
+		if row.kind == FightLogRow.Kind.HIT and n_vals >= 10:
+			var hit_vals := PackedFloat64Array()
+			hit_vals.resize(6)
+			for i in 6:
+				hit_vals[i] = float(raw_row[val_start + i])
+			row.values = hit_vals
+			row.is_crit = float(raw_row[val_start + 6]) > 0.5
+			row.ward_sh = float(raw_row[val_start + 7])
+			row.body_sh = float(raw_row[val_start + 8])
+			row.ward_drain = float(raw_row[val_start + 9])
+		else:
+			var vals := PackedFloat64Array()
+			vals.resize(n_vals)
+			for i in n_vals:
+				vals[i] = float(raw_row[val_start + i])
+			row.values = vals
 	return row
 
 
@@ -173,6 +189,8 @@ static func _unpack_end(
 			e.ward_paid = ev[8]
 			e.down = ev[9] > 0.5
 			e.crossed = ev[10] > 0.5
+			if ev.size() >= 12:
+				e.dry_at_ms = int(ev[11])
 	elif raw_end is Dictionary:
 		var d: Dictionary = raw_end
 		e.health = float(d.get("hp", d.get("health", 0.0)))
@@ -184,6 +202,7 @@ static func _unpack_end(
 		e.fatigue = float(d.get("fat", d.get("fatigue", 0.0)))
 		e.healed = float(d.get("healed", 0.0))
 		e.ward_paid = float(d.get("ward_paid", 0.0))
+		e.dry_at_ms = int(d.get("dry_at_ms", -1))
 		e.down = bool(d.get("down", false))
 		e.crossed = bool(d.get("crossed", false))
 		if raw_fired == null and d.has("fired"):
@@ -436,4 +455,32 @@ static func _unpack_side_reason_map(v: Variant) -> Dictionary:
 			for item in raw_list as PackedStringArray:
 				reasons.append(item)
 		out[side_key] = reasons
+	return out
+
+
+static func _unpack_art_miss_summary(v: Variant) -> Dictionary:
+	var out: Dictionary = {"A": {}, "B": {}}
+	if not (v is Dictionary):
+		return out
+	var d: Dictionary = v as Dictionary
+	for side_key in ["A", "B"]:
+		var side_out: Dictionary = {}
+		var raw_side: Variant = d.get(side_key)
+		if raw_side is Dictionary:
+			for raw_aid in raw_side as Dictionary:
+				var aid: String = str(raw_aid)
+				var raw_ent: Variant = (raw_side as Dictionary)[raw_aid]
+				if raw_ent is Dictionary:
+					var ent: Dictionary = raw_ent as Dictionary
+					var by_r: Dictionary = {}
+					var raw_br: Variant = ent.get("by_reason")
+					if raw_br is Dictionary:
+						for rk in raw_br as Dictionary:
+							by_r[str(rk)] = int((raw_br as Dictionary)[rk])
+					side_out[aid] = {
+						"first_t_ms": int(ent.get("first_t_ms", -1)),
+						"first_reason": str(ent.get("first_reason", "")),
+						"by_reason": by_r,
+					}
+		out[side_key] = side_out
 	return out

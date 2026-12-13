@@ -254,6 +254,86 @@ func fuel(recipe: Dictionary, c: Character = null) -> int:
 	return base_f
 
 
+## Quotes one craft attempt against [param available_lt] (defaults to `c.linh_thach`),
+## accounting for Great Project `dan_lo` Master Kiln per-use fees vs regular fuel fallback (Codex GP13).
+## Pure read-only (zero mutations).
+func quote_attempt(c: Character, recipe: Dictionary, available_lt: int = -1) -> Dictionary:
+	var purse: int = available_lt if available_lt >= 0 else (c.linh_thach if c != null else 0)
+	var gp_cb: Dictionary = (
+		GreatProjects.seat_craft_bonus(_gd, _db, c, c.location_id, false) if (_db != null and c != null) else {}
+	)
+	var gp_active: bool = bool(gp_cb.get("active", false))
+	var gp_fee: int = int(gp_cb.get("fee", 0)) if gp_active else 0
+	var fuel_lt: int = fuel(recipe, c)
+	var use_gp_kiln: bool = gp_active and (gp_fee <= 0 or purse >= fuel_lt + gp_fee)
+	if not use_gp_kiln and gp_fee > 0:
+		fuel_lt = fuel(recipe, null)
+	var eff_fee: int = gp_fee if use_gp_kiln else 0
+	var total_lt: int = fuel_lt + eff_fee
+	return {
+		"ok": purse >= total_lt,
+		"fuel": fuel_lt,
+		"gp_fee": eff_fee,
+		"total_lt": total_lt,
+		"use_gp_kiln": use_gp_kiln,
+		"gp_cb": gp_cb,
+		"remaining_lt": purse - total_lt,
+	}
+
+
+## Quotes a sequential batch of craft attempts (e.g. Cap #10 dual-furnace brew) against a
+## simulated remaining purse before consuming any ingredients or spirit stones (Codex GP13).
+## Pure read-only (zero mutations).
+func quote_batch(c: Character, recipes: Array, available_lt: int = -1) -> Dictionary:
+	var start_purse: int = available_lt if available_lt >= 0 else (c.linh_thach if c != null else 0)
+	var sim_purse: int = start_purse
+	var total_fuel: int = 0
+	var total_gp_fee: int = 0
+	var total_lt: int = 0
+	var attempts: Array = []
+	for raw_r in recipes:
+		var rec: Dictionary = raw_r as Dictionary if raw_r is Dictionary else _gd.recipe(str(raw_r))
+		if rec.is_empty():
+			return {
+				"ok": false,
+				"reason": "unknown_recipe",
+				"failed_index": attempts.size(),
+				"total_fuel": total_fuel,
+				"total_gp_fee": total_gp_fee,
+				"total_lt": total_lt,
+				"available_lt": start_purse,
+				"attempts": attempts,
+			}
+		var q: Dictionary = quote_attempt(c, rec, sim_purse)
+		attempts.append(q)
+		total_fuel += int(q.fuel)
+		total_gp_fee += int(q.gp_fee)
+		total_lt += int(q.total_lt)
+		if not bool(q.ok):
+			return {
+				"ok": false,
+				"reason": "insufficient_stones",
+				"failed_index": attempts.size() - 1,
+				"failed_recipe": str(rec.get("name", rec.get("id", ""))),
+				"total_fuel": total_fuel,
+				"total_gp_fee": total_gp_fee,
+				"total_lt": total_lt,
+				"available_lt": start_purse,
+				"attempts": attempts,
+			}
+		sim_purse = int(q.remaining_lt)
+	return {
+		"ok": true,
+		"reason": "",
+		"total_fuel": total_fuel,
+		"total_gp_fee": total_gp_fee,
+		"total_lt": total_lt,
+		"available_lt": start_purse,
+		"remaining_lt": sim_purse,
+		"attempts": attempts,
+	}
+
+
 ## Crafts a recipe. Ingredients are consumed whether or not it succeeds.
 ## Returns {ok, success, message, chance, roll, pill_id, quality, yield, levels}.
 func craft(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, recipe_id: String) -> Dictionary:
@@ -273,13 +353,12 @@ func craft(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, recipe_id
 	var plan: Dictionary = find_ingredients(c, recipe)
 	if not plan.ok:
 		return {"ok": false, "message": "Missing: %s" % ", ".join(plan.missing)}
-	var gp_cb: Dictionary = GreatProjects.seat_craft_bonus(_gd, _db, c, c.location_id, false) if _db != null else {}
-	var gp_fee: int = int(gp_cb.get("fee", 0)) if bool(gp_cb.get("active", false)) else 0
-	var fuel_lt: int = fuel(recipe, c)
-	var use_gp_kiln: bool = bool(gp_cb.get("active", false)) and (gp_fee <= 0 or c.linh_thach >= fuel_lt + gp_fee)
-	if not use_gp_kiln and gp_fee > 0:
-		fuel_lt = fuel(recipe, null)
-	if c.linh_thach < fuel_lt:
+	var aq: Dictionary = quote_attempt(c, recipe)
+	var gp_cb: Dictionary = Dictionary(aq.get("gp_cb", {}))
+	var gp_fee: int = int(aq.get("gp_fee", 0))
+	var fuel_lt: int = int(aq.get("fuel", 0))
+	var use_gp_kiln: bool = bool(aq.get("use_gp_kiln", false))
+	if not bool(aq.get("ok", false)):
 		return {
 			"ok": false,
 			"message":

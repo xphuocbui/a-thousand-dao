@@ -308,7 +308,7 @@ static func build(gd: GameData, item: Dictionary, ctx: Dictionary = {}, display_
 				and not (cmp_raw as Dictionary).is_empty()
 				and str((cmp_raw as Dictionary).get("kind", "")) == "artifact"
 			):
-				compare = _build_compare(gd, item, cmp_raw as Dictionary, str(ctx.get("compare_slot", "")))
+				compare = _build_compare(gd, item, cmp_raw as Dictionary, str(ctx.get("compare_slot", "")), ctx)
 			if named_id == "" and Array(item.get("affixes", [])).is_empty():
 				notes.append("No affixes (%s)" % (grade_name if grade_name != "" else rarity_word))
 
@@ -336,13 +336,27 @@ static func build(gd: GameData, item: Dictionary, ctx: Dictionary = {}, display_
 				"",
 				"in_hero"
 			)
-			for b in Array(item.get("bonuses", [])):
-				if b is Dictionary:
+			var raw_bonuses: Variant = item.get("bonuses", [])
+			if raw_bonuses is Array:
+				for b in raw_bonuses as Array:
+					if b is Dictionary:
+						_mod(
+							modifiers,
+							format_scoped_mod(
+								gd,
+								str((b as Dictionary).get("stat", "")),
+								float((b as Dictionary).get("value", 0.0)),
+								[]
+							),
+							"",
+							"",
+							"bonus"
+						)
+			elif raw_bonuses is Dictionary:
+				for bk in (raw_bonuses as Dictionary).keys():
 					_mod(
 						modifiers,
-						format_scoped_mod(
-							gd, str((b as Dictionary).get("stat", "")), float((b as Dictionary).get("value", 0.0)), []
-						),
+						format_scoped_mod(gd, str(bk), float((raw_bonuses as Dictionary)[bk]), []),
 						"",
 						"",
 						"bonus"
@@ -1064,23 +1078,295 @@ static func _build_set_info(gd: GameData, named_id: String, equipped_named: Vari
 	}
 
 
-static func _build_compare(gd: GameData, mine: Dictionary, other: Dictionary, against_slot: String) -> Dictionary:
+static func _build_compare(
+	gd: GameData, mine: Dictionary, other: Dictionary, against_slot: String, ctx: Dictionary = {}
+) -> Dictionary:
 	var my_atk: float = float(mine.get("attack", 0.0))
 	var eq_atk: float = float(other.get("attack", 0.0))
 	var my_def: float = float(mine.get("defense", 0.0))
 	var eq_def: float = float(other.get("defense", 0.0))
 	var my_mods: float = float(_modifier_count(gd, mine))
 	var eq_mods: float = float(_modifier_count(gd, other))
+	var sess_opt: GameSession = ctx.get("session", null) as GameSession
+	var has_build_ctx: bool = (
+		not ctx.is_empty()
+		and (
+			sess_opt != null
+			or ctx.get("player", null) is Character
+			or ctx.get("active_art_tags", null) is Array
+			or ctx.has("delta_power")
+			or ctx.get("build_delta", null) is Dictionary
+		)
+	)
+	if not has_build_ctx:
+		return {
+			"against_name": str(other.get("name", "")),
+			"against_slot": against_slot,
+			"against_rarity": ItemRarity.of(gd, other),
+			"rows":
+			[
+				{"label": "ATK", "mine": my_atk, "equipped": eq_atk, "delta": my_atk - eq_atk, "unit": "flat"},
+				{"label": "DEF", "mine": my_def, "equipped": eq_def, "delta": my_def - eq_def, "unit": "flat"},
+				{"label": "Modifiers", "mine": my_mods, "equipped": eq_mods, "delta": my_mods - eq_mods, "unit": "count"},
+			],
+		}
+	var player_c: Character = ctx.get("player", null) as Character
+	if player_c == null and sess_opt != null:
+		player_c = sess_opt.player
+	var db_opt: WorldDB = ctx.get("db", null) as WorldDB
+	if db_opt == null and sess_opt != null:
+		db_opt = sess_opt.db
+	var tree_opt: DaoDoTree = ctx.get("tree", null) as DaoDoTree
+	if tree_opt == null and sess_opt != null:
+		tree_opt = sess_opt.tree
+	var sheet_opt: StatSheet = ctx.get("sheet", null) as StatSheet
+	if sheet_opt == null and sess_opt != null:
+		sheet_opt = sess_opt.sheet()
+	var art_tag_sets: Array = _resolve_active_art_tag_sets(gd, player_c, db_opt, sheet_opt, ctx)
+	var my_match: Dictionary = _count_matching_mods(gd, mine, art_tag_sets)
+	var eq_match: Dictionary = _count_matching_mods(gd, other, art_tag_sets)
+	var my_matching: float = float(my_match.matching_mods)
+	var eq_matching: float = float(eq_match.matching_mods)
+	var pwr: Dictionary = _compare_power_delta(
+		gd, mine, other, against_slot, player_c, db_opt, tree_opt, sheet_opt, ctx
+	)
+	var before_pwr: float = float(pwr.before_power)
+	var after_pwr: float = float(pwr.after_power)
+	var delta_pwr: float = float(pwr.delta_power)
 	return {
 		"against_name": str(other.get("name", "")),
 		"against_slot": against_slot,
 		"against_rarity": ItemRarity.of(gd, other),
+		"has_build_context": true,
+		"matched_art_count": int(my_match.matched_art_count),
+		"equipped_matched_art_count": int(eq_match.matched_art_count),
+		"matching_mods_mine": int(my_match.matching_mods),
+		"matching_mods_equipped": int(eq_match.matching_mods),
+		"raw_modifiers_mine": int(my_mods),
+		"raw_modifiers_equipped": int(eq_mods),
+		"before_power": before_pwr,
+		"after_power": after_pwr,
+		"delta_power": delta_pwr,
 		"rows":
 		[
 			{"label": "ATK", "mine": my_atk, "equipped": eq_atk, "delta": my_atk - eq_atk, "unit": "flat"},
 			{"label": "DEF", "mine": my_def, "equipped": eq_def, "delta": my_def - eq_def, "unit": "flat"},
-			{"label": "Modifiers", "mine": my_mods, "equipped": eq_mods, "delta": my_mods - eq_mods, "unit": "count"},
+			{
+				"label": "Matching mods",
+				"mine": my_matching,
+				"equipped": eq_matching,
+				"delta": my_matching - eq_matching,
+				"unit": "count",
+				"matched_art_count": int(my_match.matched_art_count),
+			},
+			{
+				"label": "Δ Power",
+				"mine": after_pwr,
+				"equipped": before_pwr,
+				"delta": delta_pwr,
+				"unit": "flat",
+			},
 		],
+	}
+
+
+static func _item_mod_entries(gd: GameData, art: Dictionary) -> Array:
+	var out: Array = []
+	var mods: Array = Array(art.get("modifiers", []))
+	var nid: String = str(art.get("named", ""))
+	if mods.is_empty() and nid != "" and gd != null:
+		mods = Array(gd.named_item(nid).get("modifiers", []))
+	for raw_a in Array(art.get("affixes", [])):
+		if raw_a is Dictionary:
+			out.append(raw_a as Dictionary)
+	for raw_m in mods:
+		if raw_m is Dictionary:
+			out.append(raw_m as Dictionary)
+	return out
+
+
+static func _resolve_active_art_tag_sets(
+	gd: GameData, player_c: Character, db_opt: WorldDB, sheet_opt: StatSheet, ctx: Dictionary
+) -> Array:
+	var raw_sets: Variant = ctx.get("active_art_tags", null)
+	if raw_sets is Array:
+		var out_pre: Array = []
+		for entry in raw_sets as Array:
+			var tset: Dictionary = {}
+			if entry is Dictionary:
+				for k in (entry as Dictionary):
+					tset[BuildPreflightAnalyzer.canon_tag(str(k))] = true
+			elif entry is Array or entry is PackedStringArray:
+				for t in entry:
+					var ct: String = BuildPreflightAnalyzer.canon_tag(str(t))
+					if ct != "":
+						tset[ct] = true
+			out_pre.append(BuildPreflightAnalyzer.expand_aliased_tags(tset))
+		return out_pre
+	if player_c == null or gd == null:
+		return []
+	var pf: Dictionary = BuildPreflightAnalyzer.analyze(player_c, gd, db_opt, sheet_opt)
+	var arts_lib: Dictionary = (
+		Dictionary(gd.file("combat_library").get("arts", {}))
+		if (gd.registry != null and gd.registry.has_file("combat_library"))
+		else {}
+	)
+	var out: Array = []
+	for aid_v in Array(pf.get("active_art_ids", [])):
+		var aid: String = str(aid_v)
+		var rec: Dictionary = Dictionary(arts_lib.get(aid, {}))
+		var tset: Dictionary = {}
+		for raw_t in Array(rec.get("tags", [])):
+			var ct: String = BuildPreflightAnalyzer.canon_tag(str(raw_t))
+			if ct != "":
+				tset[ct] = true
+		var el_s: String = BuildPreflightAnalyzer.canon_tag(str(rec.get("element", "")))
+		if el_s != "":
+			tset[el_s] = true
+		var dt_s: String = BuildPreflightAnalyzer.canon_tag(str(rec.get("damage_type", rec.get("dtype", ""))))
+		if dt_s != "":
+			tset[dt_s] = true
+		out.append(BuildPreflightAnalyzer.expand_aliased_tags(tset, float(rec.get("cooldown", 0.0))))
+	return out
+
+
+static func _count_matching_mods(gd: GameData, art: Dictionary, art_tag_sets: Array) -> Dictionary:
+	var entries: Array = _item_mod_entries(gd, art)
+	var matching_mods: int = 0
+	var matched_art_indices: Dictionary = {}
+	var total_mod_art_hits: int = 0
+	for m in entries:
+		var md: Dictionary = m as Dictionary
+		var sc: Array = Array(md.get("scope", []))
+		if sc.is_empty():
+			matching_mods += 1
+			for ai in art_tag_sets.size():
+				matched_art_indices[ai] = true
+			total_mod_art_hits += art_tag_sets.size()
+			continue
+		var hits: int = 0
+		for ai in art_tag_sets.size():
+			var tset: Dictionary = art_tag_sets[ai] as Dictionary
+			var all_ok: bool = true
+			for raw_tok in sc:
+				var ct: String = BuildPreflightAnalyzer.canon_tag(str(raw_tok))
+				if ct == "" or not tset.has(ct):
+					all_ok = false
+					break
+			if all_ok:
+				hits += 1
+				matched_art_indices[ai] = true
+		if hits > 0:
+			matching_mods += 1
+			total_mod_art_hits += hits
+	return {
+		"matching_mods": matching_mods,
+		"matched_art_count": matched_art_indices.size(),
+		"total_mod_art_hits": total_mod_art_hits,
+		"total_mods": entries.size(),
+	}
+
+
+static func _compare_power_delta(
+	gd: GameData,
+	mine: Dictionary,
+	other: Dictionary,
+	against_slot: String,
+	player_c: Character,
+	db_opt: WorldDB,
+	tree_opt: DaoDoTree,
+	sheet_opt: StatSheet,
+	ctx: Dictionary
+) -> Dictionary:
+	var bd_v: Variant = ctx.get("build_delta", null)
+	if bd_v is Dictionary and not (bd_v as Dictionary).is_empty():
+		var bd: Dictionary = bd_v as Dictionary
+		return {
+			"before_power": float(bd.get("before_power", 0.0)),
+			"after_power": float(bd.get("after_power", 0.0)),
+			"delta_power": float(bd.get("delta_power", 0.0)),
+		}
+	if ctx.has("delta_power"):
+		var dp: float = float(ctx.get("delta_power", 0.0))
+		var bp: float = float(ctx.get("before_power", 0.0))
+		return {
+			"before_power": bp,
+			"after_power": float(ctx.get("after_power", bp + dp)),
+			"delta_power": dp,
+		}
+	var mine_id: String = str(mine.get("id", ""))
+	var other_id: String = str(other.get("id", ""))
+	var sess_v: Variant = ctx.get("session", null)
+	if (
+		sess_v is GameSession
+		and mine_id != ""
+		and (sess_v as GameSession).db != null
+		and (sess_v as GameSession).db.has_record("items", mine_id)
+	):
+		var bd_live: Dictionary = GameQuery.build_delta(
+			sess_v as GameSession,
+			{"equip": mine_id, "slot": against_slot, "replace_item_id": other_id}
+		)
+		if bool(bd_live.get("ok", false)):
+			return {
+				"before_power": float(bd_live.get("before_power", 0.0)),
+				"after_power": float(bd_live.get("after_power", 0.0)),
+				"delta_power": float(bd_live.get("delta_power", 0.0)),
+			}
+	if player_c == null or gd == null:
+		return {"before_power": 0.0, "after_power": 0.0, "delta_power": 0.0}
+	var before_sh: StatSheet = sheet_opt if sheet_opt != null else StatSheet.build(player_c, gd, db_opt, tree_opt)
+	var before_cp: Dictionary = CombatPower.compute(player_c, gd, db_opt, before_sh)
+	var before_total: float = float(before_cp.get("total", 0.0))
+	if db_opt != null and mine_id != "" and db_opt.has_record("items", mine_id):
+		var clone_c: Character = Character.from_dict(player_c.to_dict())
+		clone_c.is_player = player_c.is_player
+		var it_rec: Dictionary = db_opt.peek_record("items", mine_id)
+		var eff_slot: String = against_slot
+		if eff_slot == "" and str(it_rec.get("kind", "")) == "artifact":
+			for bslot in EquipSlots.base_slot_names(gd):
+				if EquipSlots.fits(gd, it_rec, str(bslot)):
+					eff_slot = str(bslot)
+					break
+		# Mirror GameQuery.build_delta() displacement: honor explicit replace target or EquipSlots.assign capacity.
+		if other_id != "" and clone_c.equipped.has(other_id):
+			clone_c.equipped.erase(other_id)
+			clone_c.equip_slots.erase(other_id)
+		elif eff_slot != "" and eff_slot != EquipSlots.EXTRA:
+			var placed: Dictionary = EquipSlots.assign(clone_c, gd, db_opt, before_sh)
+			var slot_of: Dictionary = Dictionary(placed.get("slot_of", {}))
+			var cap_sl: int = int(Dictionary(gd.artifacts_file().get("equip", {}).get("base_slots", {})).get(eff_slot, 1))
+			var holders: Array = []
+			for iid in slot_of:
+				if str(slot_of[iid]) == eff_slot and str(iid) != mine_id:
+					holders.append(str(iid))
+			if holders.size() >= cap_sl and not holders.is_empty():
+				var disp_id: String = str(holders[0])
+				clone_c.equipped.erase(disp_id)
+				clone_c.equip_slots.erase(disp_id)
+		if not clone_c.equipped.has(mine_id):
+			clone_c.equipped.append(mine_id)
+		if eff_slot != "":
+			clone_c.equip_slots[mine_id] = eff_slot
+		var after_sh: StatSheet = StatSheet.build(clone_c, gd, db_opt, tree_opt)
+		var after_cp: Dictionary = CombatPower.compute(clone_c, gd, db_opt, after_sh)
+		var after_total: float = float(after_cp.get("total", 0.0))
+		return {
+			"before_power": before_total,
+			"after_power": after_total,
+			"delta_power": after_total - before_total,
+		}
+	# Fallback estimate for unsaved / synthetic item dicts without mutating WorldDB.
+	var atk_mult: float = maxf(0.0, 1.0 + before_sh.total("attack_pct") / 100.0)
+	var def_mult: float = maxf(0.0, 1.0 + before_sh.total("defense_pct") / 100.0)
+	var est_delta: float = (
+		(float(mine.get("attack", 0.0)) - float(other.get("attack", 0.0))) * atk_mult
+		+ (float(mine.get("defense", 0.0)) - float(other.get("defense", 0.0))) * def_mult
+	)
+	return {
+		"before_power": before_total,
+		"after_power": before_total + est_delta,
+		"delta_power": est_delta,
 	}
 
 

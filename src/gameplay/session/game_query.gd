@@ -13,6 +13,8 @@ const _QueryRefining := preload("res://src/gameplay/session/query_refining.gd")
 const _QueryCompanions := preload("res://src/gameplay/session/query_companions.gd")
 const _QueryTalismans := preload("res://src/gameplay/session/query_talismans.gd")
 const _QueryGreatProjects := preload("res://src/gameplay/session/query_great_projects.gd")
+const _AdvisorFocus := preload("res://src/gameplay/session/advisor_focus.gd")
+const _SessionSuccession := preload("res://src/gameplay/session/session_succession.gd")
 ## The read-only queries a shipped frontend uses beside GameSession's read methods, StateSnapshot and Advisor
 ## (ADR-0006 decision 3). Static functions that take the session and return deep copies built for the purpose, never a
 ## World DB record or a live service object, and never change the world (tests/unit/session/session_reads_test.gd).
@@ -72,6 +74,17 @@ static func _build_item_card(
 	}
 	for k in extra:
 		ctx[k] = extra[k]
+	if ctx.get("compare_against", null) is Dictionary and not (ctx["compare_against"] as Dictionary).is_empty():
+		if not ctx.has("player"):
+			ctx["player"] = c
+		if not ctx.has("db"):
+			ctx["db"] = s.db
+		if not ctx.has("tree"):
+			ctx["tree"] = s.tree
+		if not ctx.has("sheet"):
+			ctx["sheet"] = s.sheet()
+		if not ctx.has("session"):
+			ctx["session"] = s
 	return ItemCard.build(s.gd, it, ctx)
 
 
@@ -604,6 +617,16 @@ static func market_view(s: GameSession, place_id: String = "") -> Dictionary:
 ## Leaves `WorldDB` and `rng` completely untouched; returns a complete deep copy.
 static func auction_view(s: GameSession, auction_id: String) -> Dictionary:
 	return _QueryMarket.auction_view(s, auction_id)
+
+
+## Pure-peek continent-wide calendar of ALL announced & open Periodic / Grand Auctions (`Council P0-6`, ADR-0006).
+static func continental_auctions_view(s: GameSession, loc: Variant = null) -> Dictionary:
+	return _QueryMarket.continental_auctions_view(s, loc)
+
+
+## Pure-peek Realized Net Arbitrage across regional markets (`Council P0-6`, `Opus P1-05`, ADR-0006).
+static func net_arbitrage_view(s: GameSession, max_routes: int = 25) -> Dictionary:
+	return _QueryMarket.net_arbitrage_view(s, max_routes)
 
 
 ## Pure-peek read-only view of the player's non-decaying Place Claim Box at [param place_id]
@@ -2657,6 +2680,7 @@ static func inventory(s: GameSession) -> Dictionary:
 			holders[sl].append(str(iid))
 	var icon_cache: Dictionary = _icon_cache(s)
 	var art_icon_fn := func(aid: String) -> String: return GameQuery.art_icon(aid, icon_cache)
+	var active_art_tags: Array = _QueryMarket._active_art_tag_sets(gd, c, s.db, sh)
 	var out := {
 		"stones": c.linh_thach,
 		"items": [],
@@ -2715,7 +2739,7 @@ static func inventory(s: GameSession) -> Dictionary:
 							and Array(holders[sl_s]).size() >= EquipSlots.base_slot_size(gd, sl_s)
 							and not Array(holders[sl_s]).is_empty()
 						):
-							row.displaces[sl_s] = str(s.db.get_record("items", str(holders[sl_s][0])).get("name", ""))
+							row.displaces[sl_s] = str(s.db.peek_record("items", str(holders[sl_s][0])).get("name", ""))
 					row.verbs = [
 						{
 							"id": "equip",
@@ -2726,7 +2750,7 @@ static func inventory(s: GameSession) -> Dictionary:
 					# comparison (Item tooltip pattern): the piece in the first fitting base slot that is taken
 					for slot in row.fits:
 						if holders.has(slot) and not Array(holders[slot]).is_empty():
-							compare_other = s.db.get_record("items", str(holders[slot][0]))
+							compare_other = s.db.peek_record("items", str(holders[slot][0]))
 							compare_slot = str(slot)
 							row.compare = [
 								{
@@ -2772,10 +2796,18 @@ static func inventory(s: GameSession) -> Dictionary:
 			"material":
 				row.fact = "x%d" % int(it.get("qty", 1))
 		var is_natal_row: bool = iid == c.natal_item_id
-		var extra_ctx: Dictionary = {"known": bool(row.known)}
+		var extra_ctx: Dictionary = {
+			"known": bool(row.known),
+			"active_art_tags": active_art_tags,
+		}
 		if not compare_other.is_empty():
 			extra_ctx["compare_against"] = compare_other
 			extra_ctx["compare_slot"] = compare_slot
+			extra_ctx["player"] = c
+			extra_ctx["db"] = s.db
+			extra_ctx["tree"] = s.tree
+			extra_ctx["sheet"] = sh
+			extra_ctx["session"] = s
 		row["card"] = _build_item_card(
 			s,
 			c,
@@ -3596,6 +3628,7 @@ static func sect(s: GameSession, sect_id: String = "", notables_limit: int = 4, 
 		"teaching_manuals": []
 	}
 	# what the sect teaches (Formations rule 8, sects_teaching.json; user 2026-11-24)
+	var sect_sh: StatSheet = s.sheet()
 	for t in Diagrams.taught_at(gd, str(srec.get("key", ""))):
 		var drec: Dictionary = Diagrams.record_of(gd, str(t.id))
 		if drec.is_empty():
@@ -3623,10 +3656,14 @@ static func sect(s: GameSession, sect_id: String = "", notables_limit: int = 4, 
 				"reason": str(chk.reason),
 				"known": c.known_diagrams.any(func(k): return str(k.id) == str(t.id)),
 				"idea": str(drec.get("idea", "")),
-				"view": diagram_view(gd, c, drec, max_lv, [], {}, max_lv)
+				"view": diagram_view(gd, c, drec, max_lv, [], {}, max_lv, sect_sh)
 			}
 		)
 	out.teaching_manuals = _sect_teaching_manuals(s, srec, mode, loc)
+	var stip: Dictionary = _projected_sect_stipend(s, c, mode == "member")
+	out["yearly_stipend_lt"] = int(stip.yearly_stipend_lt)
+	out["yearly_stipend_cp"] = int(stip.yearly_stipend_cp)
+	out["stipend_rank_mult"] = float(stip.stipend_rank_mult)
 	if mode == "member":
 		var st0: float = sm.standing(sid, c.id)
 		var contrib: int = sm.contribution(sid, c.id)
@@ -3635,7 +3672,10 @@ static func sect(s: GameSession, sect_id: String = "", notables_limit: int = 4, 
 			"rank_name": sm.rank_name(c.sect_rank),
 			"contribution": contrib,
 			"standing": st0,
-			"hostile": sm.hostile(sid, c.id)
+			"hostile": sm.hostile(sid, c.id),
+			"yearly_stipend_lt": int(stip.yearly_stipend_lt),
+			"yearly_stipend_cp": int(stip.yearly_stipend_cp),
+			"stipend_rank_mult": float(stip.stipend_rank_mult),
 		}
 		for r in Array(gd.world_gen().sects.rank_ladder):
 			out.ladder.append({"rank": str(r), "name": sm.rank_name(str(r)), "current": str(r) == c.sect_rank})
@@ -4319,7 +4359,7 @@ static func open_abode_preview(s: GameSession, x: int, y: int) -> Dictionary:
 	}
 
 
-## Pure read-only check whether the player holds at least one unfound clue in their current region (MP-18).
+## Pure read-only check whether the player holds at least one active (unfound, non-debunked) clue in their current region (MP-18, Council P1-8).
 static func has_clues_in_current_region(s: GameSession) -> bool:
 	if s == null or s.player == null or s.db == null or s.knowledge == null:
 		return false
@@ -4327,12 +4367,7 @@ static func has_clues_in_current_region(s: GameSession) -> bool:
 	var rid: String = str(here.get("region_id", ""))
 	if rid == "":
 		return false
-	for raw_c in s.knowledge.clues:
-		if raw_c is Dictionary:
-			var cd: Dictionary = raw_c as Dictionary
-			if str(cd.get("region", "")) == rid and not s.knowledge.found.has(str(cd.get("slot", ""))):
-				return true
-	return false
+	return Discovery.has_searchable_clues_in_region(s.db, s.knowledge, rid)
 
 
 ## The outliner's view (design/ux/outliner.md; hud.md element 6) for the pinned person ids [param pins]: each pinned
@@ -4753,34 +4788,39 @@ static func _respec_pill_count(s: GameSession) -> int:
 	return total
 
 
+static func _format_side_tree_descriptor(gd: GameData, raw_td: Dictionary) -> Dictionary:
+	var td: Dictionary = raw_td.duplicate(true)
+	var nodes_formatted: Array = []
+	for raw_nd in Array(td.get("nodes", [])):
+		var nd: Dictionary = (raw_nd as Dictionary).duplicate(true)
+		var rk: int = int(nd.get("rank", 0))
+		var per_rank_lines: Array = []
+		var active_lines: Array = []
+		for raw_m in Array(nd.get("mods", [])):
+			var m: Dictionary = raw_m as Dictionary
+			var st: String = str(m.get("stat", ""))
+			var val: float = float(m.get("value", 0.0))
+			var sc: Array = Array(m.get("scope", []))
+			per_rank_lines.append(_fmt_mod_line(gd, st, val, sc))
+			if rk > 0:
+				active_lines.append(_fmt_mod_line(gd, st, val * float(rk), sc))
+		nd["mod_lines_per_rank"] = per_rank_lines
+		nd["mod_lines_active"] = active_lines
+		nodes_formatted.append(nd)
+	td["nodes"] = nodes_formatted
+	return td
+
+
 static func side_trees(s: GameSession) -> Dictionary:
 	if s == null or s.player == null or s.gd == null:
 		return {}
 	var c: Character = s.player
 	var gd: GameData = s.gd
+	var sh: StatSheet = s.sheet()
 	var budget: Dictionary = SideTree.shared_point_budget(c, s.tree, gd)
 	var trees_out: Array = []
-	for raw_td in SideTree.trees_for(c, gd, s.db):
-		var td: Dictionary = (raw_td as Dictionary).duplicate(true)
-		var nodes_formatted: Array = []
-		for raw_nd in Array(td.get("nodes", [])):
-			var nd: Dictionary = (raw_nd as Dictionary).duplicate(true)
-			var rk: int = int(nd.get("rank", 0))
-			var per_rank_lines: Array = []
-			var active_lines: Array = []
-			for raw_m in Array(nd.get("mods", [])):
-				var m: Dictionary = raw_m as Dictionary
-				var st: String = str(m.get("stat", ""))
-				var val: float = float(m.get("value", 0.0))
-				var sc: Array = Array(m.get("scope", []))
-				per_rank_lines.append(_fmt_mod_line(gd, st, val, sc))
-				if rk > 0:
-					active_lines.append(_fmt_mod_line(gd, st, val * float(rk), sc))
-			nd["mod_lines_per_rank"] = per_rank_lines
-			nd["mod_lines_active"] = active_lines
-			nodes_formatted.append(nd)
-		td["nodes"] = nodes_formatted
-		trees_out.append(td)
+	for raw_td in SideTree.trees_for(c, gd, s.db, sh):
+		trees_out.append(_format_side_tree_descriptor(gd, raw_td as Dictionary))
 	return (
 		{
 			"points": int(budget.unspent),
@@ -4795,6 +4835,17 @@ static func side_trees(s: GameSession) -> Dictionary:
 		}
 		. duplicate(true)
 	)
+
+
+## Pure-peek lookup of a single Side-Tree [param tree_id] using the built player [StatSheet]
+## so extra-slot controlled treasures never report falsely dormant (`Opus P1-03`, ADR-0006).
+static func side_tree(s: GameSession, tree_id: String) -> Dictionary:
+	if s == null or s.player == null or s.gd == null or tree_id == "":
+		return {}
+	var raw_td: Dictionary = SideTree.tree_for(s.player, s.gd, s.db, tree_id, s.sheet())
+	if raw_td.is_empty():
+		return {}
+	return _format_side_tree_descriptor(s.gd, raw_td).duplicate(true)
 
 
 ## Pure-peek deep-copied snapshot of System #39 The Way (Đạo) for the player (`m3-way-002`, ADR-0006,
@@ -5258,6 +5309,324 @@ static func practice_fight(s: GameSession, person_id: String, fight_prep: Dictio
 	return serialize_fight_view(s, s.player, foe, a, b, player_sheet, foe_sheet, r, fight_prep)
 
 
+static func _serialize_fighter_end(fe: FighterEnd, r: FightResult, side_label: String) -> Dictionary:
+	if fe == null:
+		return {
+			"health": 0.0,
+			"health_max": 0.0,
+			"health_pct": 0.0,
+			"linh_luc": 0.0,
+			"linh_luc_base": 0.0,
+			"qi_pct": 0.0,
+			"wound": "none",
+			"down": false,
+			"crossed": false,
+			"spent": 0.0,
+			"dealt": 0.0,
+			"fatigue": 0.0,
+			"healed": 0.0,
+			"ward_paid": 0.0,
+			"dry_at_ms": -1,
+			"fired": [],
+			"meters": {},
+			"end_cause": "unknown",
+		}
+	var sl_low: String = side_label.to_lower()
+	var other_low: String = "b" if sl_low == "a" else "a"
+	var end_cause: String = "standing"
+	if r != null:
+		if r.timed_out:
+			end_cause = "timed_out"
+		elif r.ending == FightResult.Ending.FLIGHT:
+			if r.fled_side == sl_low or r.fled_side == "both":
+				end_cause = "fled"
+			elif r.fled_side == other_low:
+				end_cause = "foe_fled"
+			else:
+				end_cause = "flight"
+		elif fe.down:
+			end_cause = "knockout_down"
+		elif r.ending == FightResult.Ending.DRAW:
+			end_cause = "draw"
+		elif (sl_low == "a" and r.winner == FightResult.Winner.A) or (sl_low == "b" and r.winner == FightResult.Winner.B):
+			end_cause = "knockout_win"
+	var w_keys: PackedStringArray = FighterEnd.Wound.keys()
+	var w_idx: int = clampi(int(fe.wound), 0, maxi(0, w_keys.size() - 1))
+	return {
+		"health": fe.health,
+		"health_max": fe.health_max,
+		"health_pct": (fe.health / maxf(1.0, fe.health_max)) if fe.health_max > 0.0 else 0.0,
+		"linh_luc": fe.linh_luc,
+		"linh_luc_base": fe.linh_luc_base,
+		"qi_pct": (fe.linh_luc / maxf(1.0, fe.linh_luc_base)) if fe.linh_luc_base > 0.0 else 0.0,
+		"wound": str(w_keys[w_idx]).to_lower(),
+		"down": bool(fe.down),
+		"crossed": bool(fe.crossed),
+		"spent": fe.spent,
+		"dealt": fe.dealt,
+		"fatigue": fe.fatigue,
+		"healed": fe.healed,
+		"ward_paid": fe.ward_paid,
+		"dry_at_ms": int(fe.dry_at_ms),
+		"fired": Array(fe.fired),
+		"meters": Dictionary(fe.meters).duplicate(true),
+		"end_cause": end_cause,
+	}
+
+
+static func _first_missed_enabler(
+	side_misses: Dictionary, rows: Array, side_upper: String, lib: Dictionary
+) -> Dictionary:
+	var best_art: String = ""
+	var best_t: int = 2147483647
+	var best_reason: String = ""
+	var best_count: int = 0
+	for raw_aid in side_misses:
+		var aid: String = str(raw_aid)
+		var entry_v: Variant = side_misses[raw_aid]
+		if not (entry_v is Dictionary):
+			continue
+		var entry: Dictionary = entry_v as Dictionary
+		var ft: int = int(entry.get("first_t_ms", 2147483647))
+		if ft < best_t or (ft == best_t and (best_art == "" or aid < best_art)):
+			best_t = ft
+			best_art = aid
+			best_reason = str(entry.get("first_reason", ""))
+			var tot_c: int = 0
+			for rk in Dictionary(entry.get("by_reason", {})):
+				tot_c += int(Dictionary(entry.get("by_reason", {}))[rk])
+			best_count = maxi(1, tot_c)
+	if best_art == "":
+		for raw_row in rows:
+			if not (raw_row is Dictionary):
+				continue
+			var rd: Dictionary = raw_row as Dictionary
+			if str(rd.get("kind", "")) == "miss" and str(rd.get("side", "")).to_upper() == side_upper:
+				best_art = str(rd.get("art", ""))
+				best_t = int(rd.get("t_ms", 0))
+				best_reason = str(rd.get("hit_kind", ""))
+				var vals: Array = Array(rd.get("values", []))
+				best_count = maxi(1, int(vals[0])) if not vals.is_empty() else 1
+				break
+	if best_art == "":
+		return {}
+	var rec: Dictionary = Dictionary(lib.get(best_art, {}))
+	return {
+		"art_id": best_art,
+		"art_name": str(rec.get("name", best_art)),
+		"t_ms": best_t,
+		"reason": best_reason,
+		"count": best_count,
+	}
+
+
+static func _build_autopsy_summary(r: FightResult, rows: Array, lib: Dictionary) -> Dictionary:
+	var stats := {
+		"A":
+		{
+			"fatigue": 0.0,
+			"evades": 0,
+			"evade_rolled": 0,
+			"evade_decoy": 0,
+			"evade_untargetable": 0,
+			"ward_absorbed": 0.0,
+			"body_absorbed": 0.0,
+			"ward_drain": 0.0,
+			"crits": 0,
+			"hits": 0,
+		},
+		"B":
+		{
+			"fatigue": 0.0,
+			"evades": 0,
+			"evade_rolled": 0,
+			"evade_decoy": 0,
+			"evade_untargetable": 0,
+			"ward_absorbed": 0.0,
+			"body_absorbed": 0.0,
+			"ward_drain": 0.0,
+			"crits": 0,
+			"hits": 0,
+		},
+	}
+	for raw_r in rows:
+		if not (raw_r is Dictionary):
+			continue
+		var rd: Dictionary = raw_r as Dictionary
+		var kind_s: String = str(rd.get("kind", ""))
+		var side_u: String = str(rd.get("side", "")).to_upper()
+		if side_u != "A" and side_u != "B":
+			continue
+		var other_u: String = "B" if side_u == "A" else "A"
+		var vals: Array = Array(rd.get("values", []))
+		match kind_s:
+			"hit":
+				var att_d: Dictionary = stats[side_u] as Dictionary
+				var dfn_d: Dictionary = stats[other_u] as Dictionary
+				att_d["hits"] = int(att_d["hits"]) + 1
+				if bool(rd.get("is_crit", false)):
+					att_d["crits"] = int(att_d["crits"]) + 1
+				dfn_d["ward_absorbed"] = float(dfn_d["ward_absorbed"]) + float(rd.get("ward_sh", 0.0))
+				dfn_d["body_absorbed"] = float(dfn_d["body_absorbed"]) + float(rd.get("body_sh", 0.0))
+				dfn_d["ward_drain"] = float(dfn_d["ward_drain"]) + float(rd.get("ward_drain", 0.0))
+			"fatigue":
+				if not vals.is_empty():
+					var fd: Dictionary = stats[side_u] as Dictionary
+					fd["fatigue"] = float(fd["fatigue"]) + float(vals[0])
+			"evade":
+				# FightCore emits LK_EVADE with side = defender and other = "".
+				# Credit the defender (`side_u`) by default; only honor `other` when explicitly "A" or "B".
+				var ev_side: String = str(rd.get("other", "")).to_upper()
+				if ev_side != "A" and ev_side != "B":
+					ev_side = side_u
+				var ed: Dictionary = stats[ev_side] as Dictionary
+				ed["evades"] = int(ed["evades"]) + 1
+				var hk_ev: String = str(rd.get("hit_kind", "")).strip_edges().to_lower()
+				if hk_ev == "decoy":
+					ed["evade_decoy"] = int(ed["evade_decoy"]) + 1
+				elif hk_ev == "untargetable":
+					ed["evade_untargetable"] = int(ed["evade_untargetable"]) + 1
+				else:
+					ed["evade_rolled"] = int(ed["evade_rolled"]) + 1
+	var build_side := func(side_u: String, fe: FighterEnd) -> Dictionary:
+		var st: Dictionary = stats[side_u] as Dictionary
+		var fat: float = fe.fatigue if (fe != null and fe.fatigue > 0.0) else float(st["fatigue"])
+		var dry_ms: int = int(fe.dry_at_ms) if fe != null else -1
+		var w_paid: float = fe.ward_paid if fe != null else 0.0
+		var misses_v: Variant = r.art_miss_summary.get(side_u, null) if r != null else null
+		var misses: Dictionary = misses_v as Dictionary if misses_v is Dictionary else {}
+		var nf_v: Variant = r.talisman_non_fire_reasons.get(side_u, null) if r != null else null
+		var nf_out: Variant = (
+			(nf_v as Dictionary).duplicate(true)
+			if nf_v is Dictionary
+			else ((nf_v as Array).duplicate(true) if nf_v is Array else {})
+		)
+		return {
+			"dry_at_ms": dry_ms,
+			"went_dry": dry_ms >= 0,
+			"total_fatigue_damage": fat,
+			"evade_count": int(st["evades"]),
+			"evade_rolled_count": int(st["evade_rolled"]),
+			"evade_decoy_count": int(st["evade_decoy"]),
+			"evade_untargetable_count": int(st["evade_untargetable"]),
+			"first_missed_art": _first_missed_enabler(misses, rows, side_u, lib),
+			"ward_qi_absorbed": float(st["ward_absorbed"]),
+			"ward_drain": float(st["ward_drain"]),
+			"ward_paid": w_paid,
+			"body_shield_absorbed": float(st["body_absorbed"]),
+			"crit_count": int(st["crits"]),
+			"hit_count": int(st["hits"]),
+			"life_cost_years": float(r.life_costs.get(side_u, 0.0)) if r != null else 0.0,
+			"talisman_non_fire_reasons": nf_out,
+		}
+	var sum_a: Dictionary = build_side.call("A", r.a_end if r != null else null)
+	var sum_b: Dictionary = build_side.call("B", r.b_end if r != null else null)
+	return {
+		"dry_at_ms": int(sum_a["dry_at_ms"]),
+		"went_dry": bool(sum_a["went_dry"]),
+		"total_fatigue_damage": float(sum_a["total_fatigue_damage"]),
+		"evade_count": int(sum_a["evade_count"]),
+		"evade_rolled_count": int(sum_a["evade_rolled_count"]),
+		"evade_decoy_count": int(sum_a["evade_decoy_count"]),
+		"evade_untargetable_count": int(sum_a["evade_untargetable_count"]),
+		"foe_evade_count": int(sum_b["evade_count"]),
+		"foe_evade_rolled_count": int(sum_b["evade_rolled_count"]),
+		"foe_evade_decoy_count": int(sum_b["evade_decoy_count"]),
+		"foe_evade_untargetable_count": int(sum_b["evade_untargetable_count"]),
+		"first_missed_art": Dictionary(sum_a["first_missed_art"]).duplicate(true),
+		"ward_qi_absorbed": float(sum_a["ward_qi_absorbed"]),
+		"ward_paid": float(sum_a["ward_paid"]),
+		"body_shield_absorbed": float(sum_a["body_shield_absorbed"]),
+		"deciding_layer": int(r.deciding_layer) if r != null else -1,
+		"a": sum_a,
+		"b": sum_b,
+	}
+
+
+static func _parse_fight_situation_enum(sit_s: String) -> int:
+	match sit_s.strip_edges().to_lower():
+		"ambush":
+			return FightRequest.Situation.AMBUSH
+		"blind":
+			return FightRequest.Situation.BLIND
+		_:
+			return FightRequest.Situation.FORESEEN
+
+
+static func _clone_profile_for_diagram_read(prof: FighterProfile) -> FighterProfile:
+	var cp := FighterProfile.new()
+	cp.id = prof.id
+	cp.realm = prof.realm
+	cp.reserved = prof.reserved
+	cp.diagram_always = prof.diagram_always
+	cp.formation_standing = prof.formation_standing
+	cp.phu_bao = prof.phu_bao.duplicate(true)
+	cp.phu_bao_guards = prof.phu_bao_guards.duplicate()
+	cp.phu_bao_gate_conds = prof.phu_bao_gate_conds.duplicate()
+	cp.feeds = prof.feeds.duplicate(true)
+	var cloned_arts: Array[ArtDef] = []
+	for a in prof.arts:
+		if a == null:
+			continue
+		var ca := ArtDef.new()
+		for prop in a.get_property_list():
+			if (int(prop.usage) & PROPERTY_USAGE_SCRIPT_VARIABLE) != 0:
+				var nm: String = str(prop.name)
+				ca.set(nm, a.get(nm))
+		if a.has_meta(&"has_user_guard"):
+			ca.set_meta(&"has_user_guard", a.get_meta(&"has_user_guard"))
+		cloned_arts.append(ca)
+	cp.arts = cloned_arts
+	return cp
+
+
+static func _read_diagram_info_non_mutating(
+	gd: GameData,
+	db: WorldDB,
+	c: Character,
+	prof: FighterProfile,
+	sheet: StatSheet,
+	sit_enum: int,
+	supplied: Dictionary = {},
+	already_applied: bool = false
+) -> Dictionary:
+	if not supplied.is_empty():
+		return supplied.duplicate(true)
+	var clone_p: FighterProfile = _clone_profile_for_diagram_read(prof)
+	if already_applied:
+		# Already-compiled snapshot profiles already include their applied diagram's reservation.
+		var eff: float = sheet.total("reserve_eff_pct") if sheet != null else 0.0
+		for cand in Diagrams.resolve_preset_candidates(c, db, sit_enum, clone_p.diagram_always, {}):
+			var cset: Dictionary = cand[0] as Dictionary
+			if not Diagrams.is_preset_owned(db, c, cset):
+				continue
+			var rec_c: Dictionary = Dictionary(cset.get("record", {}))
+			if rec_c.is_empty() and str(cset.get("id", "")) != "":
+				rec_c = Diagrams.record_of(gd, str(cset.id))
+			if not rec_c.is_empty():
+				clone_p.reserved = maxf(0.0, clone_p.reserved - Diagrams.reserved(rec_c, eff))
+				break
+	return Diagrams.compile_for_info(gd, db, c, clone_p, sheet, sit_enum, -1, [])
+
+
+static func _resolve_display_diagram_preset(
+	db: WorldDB, c: Character, prof: FighterProfile, sit_enum: int, applied_id: String
+) -> Dictionary:
+	if c == null:
+		return {}
+	if not Diagrams.is_player_character(db, c):
+		return c.diagram
+	var cands: Array = Diagrams.resolve_preset_candidates(c, db, sit_enum, prof.diagram_always if prof != null else false, {})
+	if applied_id != "":
+		for cand in cands:
+			var cset: Dictionary = cand[0] as Dictionary
+			if str(cset.get("id", "")) == applied_id:
+				return cset
+	if not cands.is_empty():
+		return (cands[0] as Array)[0] as Dictionary
+	return Diagrams.player_foreseen_preset(c) if sit_enum == FightRequest.Situation.FORESEEN else Diagrams.player_ambush_preset(c)
+
+
 ## Pure read-only serializer building the canonical [FightScreen] DTO from any resolved [FightResult]
 ## (shared by [method practice_fight] and live Event/Quest combat via [method fight_view_from_snapshot]; MP-01).
 static func serialize_fight_view(
@@ -5274,9 +5643,17 @@ static func serialize_fight_view(
 ) -> Dictionary:
 	if s == null or s.gd == null or s.db == null or a_char == null or b_char == null or a == null or b == null or r == null:
 		return {"ok": false, "reason": "Fight snapshot incomplete."}
+	var sit_s: String = str(extra.get("situation", fight_prep.get("situation", "foreseen"))).strip_edges().to_lower()
+	if sit_s == "":
+		sit_s = "foreseen"
+	var sit_enum: int = _parse_fight_situation_enum(sit_s)
+	var is_snap: bool = bool(extra.get("is_live_fight", false)) or bool(extra.get("from_snapshot", false))
+	var sup_da: Dictionary = Dictionary(extra.get("diagram_a", {})) if extra.get("diagram_a") is Dictionary else {}
+	var sup_db: Dictionary = Dictionary(extra.get("diagram_b", {})) if extra.get("diagram_b") is Dictionary else {}
+	# Pure non-mutating diagram metadata read: NEVER mutates `a` or `b` (Council WB-P1-03).
 	var dinfo := {
-		"a": Diagrams.compile_read_info(s.gd, s.db, a_char, a, player_sheet),
-		"b": Diagrams.compile_read_info(s.gd, s.db, b_char, b, foe_sheet)
+		"a": _read_diagram_info_non_mutating(s.gd, s.db, a_char, a, player_sheet, sit_enum, sup_da, is_snap),
+		"b": _read_diagram_info_non_mutating(s.gd, s.db, b_char, b, foe_sheet, FightRequest.Situation.FORESEEN, sup_db, is_snap),
 	}
 	var cinfo := {
 		"a": FighterCompiler.compile_companions(a_char, s.gd, s.db, player_sheet, fight_prep),
@@ -5284,17 +5661,32 @@ static func serialize_fight_view(
 	}
 	var rows: Array = []
 	for row in r.log_rows:
-		rows.append(
-			{
-				"kind": FightLogRow.Kind.keys()[row.kind].to_lower(),
-				"t_ms": row.t_ms,
-				"side": row.side,
-				"other": row.other,
-				"art": str(row.art_id),
-				"hit_kind": str(row.hit_kind),
-				"values": Array(row.values)
-			}
-		)
+		var vals: Array = Array(row.values)
+		var rdict := {
+			"kind": FightLogRow.Kind.keys()[row.kind].to_lower(),
+			"t_ms": row.t_ms,
+			"side": row.side,
+			"other": row.other,
+			"art": str(row.art_id),
+			"hit_kind": str(row.hit_kind),
+			"values": vals
+		}
+		if row.kind == FightLogRow.Kind.HIT:
+			var hit_crit: bool = row.is_crit or (vals.size() > 6 and float(vals[6]) > 0.5)
+			var hit_ward_sh: float = (
+				row.ward_sh if not is_zero_approx(row.ward_sh) else (float(vals[7]) if vals.size() > 7 else 0.0)
+			)
+			var hit_body_sh: float = (
+				row.body_sh if not is_zero_approx(row.body_sh) else (float(vals[8]) if vals.size() > 8 else 0.0)
+			)
+			var hit_ward_dr: float = (
+				row.ward_drain if not is_zero_approx(row.ward_drain) else (float(vals[9]) if vals.size() > 9 else 0.0)
+			)
+			rdict["is_crit"] = hit_crit
+			rdict["ward_sh"] = hit_ward_sh
+			rdict["body_sh"] = hit_body_sh
+			rdict["ward_drain"] = hit_ward_dr
+		rows.append(rdict)
 	var ce_file: Dictionary = s.gd.file("combat_engine") if s.gd.registry.has_file("combat_engine") else {}
 	var scope_el: Dictionary = _as_dict(_as_dict(ce_file.get("CHARACTER_MODS", null)).get("scope_element", null))
 	var icon_cache: Dictionary = _icon_cache(s)
@@ -5302,6 +5694,7 @@ static func serialize_fight_view(
 	var side_info := func(c: Character, prof: FighterProfile) -> Dictionary:
 		var is_a: bool = c == a_char
 		var side_k: String = "a" if is_a else "b"
+		var side_sh: StatSheet = player_sheet if is_a else foe_sheet
 		var arts: Array = []
 		var effect_info := {}
 		for e in prof.effects:
@@ -5329,7 +5722,14 @@ static func serialize_fight_view(
 					"statuses": x.statuses.map(func(st): return st.id)
 				}
 			)
-			dnames[aid] = {"name": aname, "icon": aicon}
+			dnames[aid] = {
+				"name": aname,
+				"icon": aicon,
+				"tags": Array(x.tags_s).duplicate(),
+				"is_talisman": x.is_talisman,
+				"talisman_free_slot": x.talisman_free_slot,
+				"free_slot_kind": str(x.free_slot_kind),
+			}
 			for ef in Array(rec.get("effects", [])):
 				if ef is Dictionary and str((ef as Dictionary).get("id", "")) != "":
 					var eid: String = str((ef as Dictionary).get("id", ""))
@@ -5358,14 +5758,17 @@ static func serialize_fight_view(
 			func(sh): return {"size": sh.size, "body": sh.body, "standing": sh.standing, "pieces": sh.pieces}
 		)
 		var di: Dictionary = dinfo.get(side_k, {})
-		var drec: Dictionary = Diagrams.record_of(s.gd, str(di.get("id", ""))) if bool(di.get("applied", false)) else {}
-		var c_preset: Dictionary = Diagrams.player_foreseen_preset(c) if is_a else c.diagram
+		var applied_did: String = str(di.get("id", "")) if bool(di.get("applied", false)) else ""
+		var drec: Dictionary = Diagrams.record_of(s.gd, applied_did) if applied_did != "" else {}
+		var side_sit_enum: int = sit_enum if is_a else FightRequest.Situation.FORESEEN
+		var c_preset: Dictionary = _resolve_display_diagram_preset(s.db, c, prof, side_sit_enum, applied_did)
 		var dview: Dictionary = diagram_view(
-			s.gd, c, drec, int(c_preset.get("level", 1)), Array(c_preset.get("placement", [])), dnames
+			s.gd, c, drec, int(c_preset.get("level", 1)), Array(c_preset.get("placement", [])), dnames, 0, side_sh
 		)
 		if not dview.is_empty():
-			dview["share"] = float(di.share)
-			dview["laid"] = bool(di.laid)
+			dview["share"] = float(di.get("share", 1.0))
+			dview["laid"] = bool(di.get("laid", false))
+			dview["situation"] = sit_s if is_a else "foreseen"
 		var ci: Dictionary = cinfo.get(side_k, {})
 		var roots_grade: String = ""
 		var roots_list: Array = []
@@ -5417,7 +5820,7 @@ static func serialize_fight_view(
 		var skip_cons: bool = (
 			bool(side_prep.get("exclude_consumables", false)) or bool(side_prep.get("for_ranking", false))
 		)
-		var stock_cap: int = Talismans.fight_stock_cap(player_sheet if is_a else foe_sheet, s.gd)
+		var stock_cap: int = Talismans.fight_stock_cap(side_sh, s.gd)
 		var slotted_combat: Array = []
 		var slotted_phu_bao: Dictionary = {}
 		if not skip_cons:
@@ -5531,7 +5934,22 @@ static func serialize_fight_view(
 		"b": side_info.call(b_char, b),
 		"winner": r.win_code(),
 		"ending": FightResult.Ending.keys()[r.ending].to_lower(),
+		"t_ms": int(r.t_ms),
 		"seconds": r.seconds,
+		"fled_side": str(r.fled_side),
+		"timed_out": bool(r.timed_out),
+		"deciding_layer": int(r.deciding_layer),
+		"notes": Array(r.notes),
+		"talisman_usages": Dictionary(r.talisman_usages).duplicate(true),
+		"talisman_non_fire_reasons": Dictionary(r.talisman_non_fire_reasons).duplicate(true),
+		"phu_bao_charges_used": Dictionary(r.phu_bao_charges_used).duplicate(true),
+		"blood_essence_hp_paid": Dictionary(r.blood_essence_hp_paid).duplicate(true),
+		"life_costs": Dictionary(r.life_costs).duplicate(true),
+		"art_miss_summary": Dictionary(r.art_miss_summary).duplicate(true),
+		"last_seen_foe_art_id": Dictionary(r.last_seen_foe_art_id).duplicate(true),
+		"a_end": _serialize_fighter_end(r.a_end, r, "A"),
+		"b_end": _serialize_fighter_end(r.b_end, r, "B"),
+		"autopsy_summary": _build_autopsy_summary(r, rows, lib),
 		"engine_rules": _extract_combat_engine_rules(ce_file),
 		"place_continent_id": place_cid,
 		"region_id": place_reg,
@@ -5561,12 +5979,17 @@ static func fight_view_from_snapshot(s: GameSession, snap: Dictionary) -> Dictio
 		b_sheet = s.builds.sheet_of(b_char)
 	var extra := {
 		"is_live_fight": true,
+		"from_snapshot": true,
 		"auto_play": true,
 		"situation": str(snap.get("situation", "foreseen")),
 		"situation_raw": str(snap.get("situation_raw", snap.get("situation", "foreseen"))),
 		"blind": bool(snap.get("blind", false)),
 		"belt_pill_used": Dictionary(snap.get("belt_pill_used", {})).duplicate(true),
 	}
+	if snap.get("diagram_a") is Dictionary and not (snap["diagram_a"] as Dictionary).is_empty():
+		extra["diagram_a"] = (snap["diagram_a"] as Dictionary).duplicate(true)
+	if snap.get("diagram_b") is Dictionary and not (snap["diagram_b"] as Dictionary).is_empty():
+		extra["diagram_b"] = (snap["diagram_b"] as Dictionary).duplicate(true)
 	return serialize_fight_view(
 		s, a_char, b_char, a_prof, b_prof, a_sheet, b_sheet, r, Dictionary(snap.get("fight_prep_a", {})), extra
 	)
@@ -5600,24 +6023,664 @@ static func inspect_event_combat_choice(s: GameSession, index: int) -> Dictionar
 	}
 
 
+static func _is_secret_enemy(
+	s: GameSession, enemy_id: String, ci: Dictionary, check_pending_event: bool = true
+) -> bool:
+	if (
+		bool(ci.get("is_tribulation", false))
+		or bool(ci.get("hidden_enemy", false))
+		or (check_pending_event and s != null and bool(s.pending_event.get("is_tribulation", false)))
+		or (check_pending_event and s != null and bool(s.pending_event.get("hidden_enemy", false)))
+		or enemy_id.begins_with("tk_")
+		or enemy_id == "tribulation"
+	):
+		return true
+	if enemy_id != "" and s != null and s.db != null:
+		var prec: Dictionary = s.db.peek_record("people", enemy_id)
+		if (
+			not prec.is_empty()
+			and (
+				bool(prec.get("hidden_boss", false))
+				or bool(prec.get("boss_secret", false))
+				or bool(prec.get("is_tribulation_boss", false))
+			)
+		):
+			return true
+	return false
+
+
+static func _is_safe_pct_display(sv: String) -> bool:
+	var t: String = sv.strip_edges()
+	if t == "" or t.length() > 16:
+		return false
+	for idx in t.length():
+		var ch: String = t.substr(idx, 1)
+		if not ("0123456789%<>.+- ".contains(ch)):
+			return false
+	return true
+
+
+static func _is_safe_key_token(sv: String) -> bool:
+	var t: String = sv.strip_edges()
+	if t == "" or t.length() > 64:
+		return false
+	for idx in t.length():
+		var ch: String = t.substr(idx, 1)
+		if not ("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-".contains(ch)):
+			return false
+	return true
+
+
+static func _situation_prep_rank(sit: String) -> int:
+	match sit.strip_edges().to_lower():
+		"foreseen":
+			return 2
+		"ambush":
+			return 1
+		"blind":
+			return 0
+		_:
+			return -1
+
+
+static func _sanitize_odds_preview(odds_preview: Dictionary, is_secret: bool) -> Dictionary:
+	var src: Dictionary = Dictionary(odds_preview.get("fight_odds", odds_preview))
+	const SAFE_NUM_KEYS := [
+		"chance",
+		"p_hat",
+		"win_chance",
+		"win_pct",
+		"draw_chance",
+		"draw_pct",
+		"loss_chance",
+		"loss_pct",
+		"wins",
+		"draws",
+		"losses",
+		"samples",
+		"n_trials",
+		"ci_lo",
+		"ci_hi",
+		"ci_half",
+		"ci_half_width",
+		"ci_95",
+		"ci_pct",
+		"wilson_floor_pct",
+		"wilson_ceil_pct",
+		"wilson_lo",
+		"e_qual",
+		"estimated_win_hint",
+		"rating_gap",
+		"lethal_chance",
+		"flee_chance",
+		"median_s",
+		"band_rank",
+		"sit_a",
+		"sit_b",
+	]
+	const SAFE_BOOL_KEYS := ["estimated", "ok", "ran", "alarm_stepped"]
+	const SAFE_MODE_VALUES := ["trial_fights", "qualitative_band", "stat", "none", "locked", "unavailable"]
+	const SAFE_SIT_VALUES := ["foreseen", "ambush", "blind"]
+	const SAFE_BAND_VALUES := [
+		"none", "low", "medium", "high", "can_kill",
+		"overwhelming", "favored", "even", "risky", "deadly", "unknown", "veiled",
+	]
+	const SAFE_BAND_LABELS := ["Overwhelming", "Favored", "Even", "Risky", "Deadly", "Unknown", "Veiled"]
+	var clean: Dictionary = {}
+	for k in SAFE_NUM_KEYS:
+		if src.has(k):
+			var v: Variant = src[k]
+			if v is float or v is int:
+				clean[k] = v
+	for k in SAFE_BOOL_KEYS:
+		if src.has(k) and src[k] is bool:
+			clean[k] = bool(src[k])
+	if not is_secret and src.has("enemy_talisman_caution") and src["enemy_talisman_caution"] is bool:
+		clean["enemy_talisman_caution"] = bool(src["enemy_talisman_caution"])
+	if src.has("mode") and src["mode"] is String:
+		var mv: String = str(src["mode"]).strip_edges().to_lower()
+		if SAFE_MODE_VALUES.has(mv):
+			clean["mode"] = mv
+	if src.has("situation") and src["situation"] is String:
+		var sitv: String = str(src["situation"]).strip_edges().to_lower()
+		if SAFE_SIT_VALUES.has(sitv):
+			clean["situation"] = sitv
+	for bk in ["band", "band_key", "confidence", "tier"]:
+		if src.has(bk) and src[bk] is String:
+			var sv: String = str(src[bk]).strip_edges().to_lower()
+			if not is_secret or SAFE_BAND_VALUES.has(sv):
+				if SAFE_BAND_VALUES.has(sv) or sv in ["low", "medium", "high", "rough", "exact", "qualitative"]:
+					clean[bk] = sv
+	if not is_secret:
+		if src.has("band_label") and src["band_label"] is String:
+			var blv: String = str(src["band_label"]).strip_edges()
+			if SAFE_BAND_LABELS.has(blv):
+				clean["band_label"] = blv
+		if src.has("display_pct") and src["display_pct"] is String:
+			var dp: String = str(src["display_pct"]).strip_edges()
+			if _is_safe_pct_display(dp):
+				clean["display_pct"] = dp
+		for kk in ["display_key", "enemy_caution_key"]:
+			if src.has(kk) and src[kk] is String:
+				var kv: String = str(src[kk]).strip_edges()
+				if _is_safe_key_token(kv):
+					clean[kk] = kv
+	return clean
+
+
+static func _enemy_intel_summary(
+	s: GameSession, enemy_id: String, ci: Dictionary, sit: String = "foreseen", is_secret_override: Variant = null
+) -> Dictionary:
+	var sit_l: String = sit.strip_edges().to_lower()
+	if sit_l == "":
+		sit_l = "foreseen"
+	var hidden_ev: bool = (
+		bool(is_secret_override)
+		if is_secret_override is bool
+		else _is_secret_enemy(s, enemy_id, ci)
+	)
+	var secret_out := {
+		"available": false,
+		"boss_secrecy_preserved": true,
+		"hidden": true,
+		"veiled": true,
+		"intel_level": "secret",
+		"enemy_id": "",
+		"name": "",
+		"realm_index": -1,
+		"stage": -1,
+		"realm_label": "",
+		"offense_layers": {"body_pct": 0.0, "qi_pct": 0.0, "soul_pct": 0.0},
+		"dominant_elements": [],
+		"ward_intent": "veiled",
+		"ward_pts": 0.0,
+		"body_shield_pct": 0.0,
+		"ward_shield_count": 0,
+		"extra_ward_count": 0,
+		"curse_tags": [],
+	}
+	if hidden_ev:
+		return secret_out
+	if sit_l == "blind":
+		return {
+			"available": false,
+			"boss_secrecy_preserved": false,
+			"hidden": true,
+			"veiled": true,
+			"intel_level": "blind",
+			"enemy_id": "",
+			"name": "",
+			"realm_index": -1,
+			"stage": -1,
+			"realm_label": "",
+			"offense_layers": {"body_pct": 0.0, "qi_pct": 0.0, "soul_pct": 0.0},
+			"dominant_elements": [],
+			"ward_intent": "veiled",
+			"ward_pts": 0.0,
+			"body_shield_pct": 0.0,
+			"ward_shield_count": 0,
+			"extra_ward_count": 0,
+			"curse_tags": [],
+		}
+	if enemy_id == "" or s == null or s.db == null or s.gd == null:
+		return {
+			"available": false,
+			"boss_secrecy_preserved": false,
+			"hidden": false,
+			"veiled": false,
+			"intel_level": sit_l,
+			"enemy_id": enemy_id,
+			"name": "",
+			"realm_index": -1,
+			"stage": -1,
+			"realm_label": "",
+			"offense_layers": {"body_pct": 0.0, "qi_pct": 0.0, "soul_pct": 0.0},
+			"dominant_elements": [],
+			"ward_intent": "none",
+			"ward_pts": 0.0,
+			"body_shield_pct": 0.0,
+			"ward_shield_count": 0,
+			"extra_ward_count": 0,
+			"curse_tags": [],
+		}
+	var prec: Dictionary = s.db.peek_record("people", enemy_id)
+	if prec.is_empty():
+		return {
+			"available": false,
+			"boss_secrecy_preserved": false,
+			"hidden": false,
+			"veiled": false,
+			"intel_level": sit_l,
+			"enemy_id": enemy_id,
+			"name": "",
+			"realm_index": -1,
+			"stage": -1,
+			"realm_label": "",
+			"offense_layers": {"body_pct": 0.0, "qi_pct": 0.0, "soul_pct": 0.0},
+			"dominant_elements": [],
+			"ward_intent": "none",
+			"ward_pts": 0.0,
+			"body_shield_pct": 0.0,
+			"ward_shield_count": 0,
+			"extra_ward_count": 0,
+			"curse_tags": [],
+		}
+	if bool(prec.get("hidden_boss", false)) or bool(prec.get("boss_secret", false)) or bool(prec.get("is_tribulation_boss", false)):
+		return secret_out
+	if sit_l == "ambush":
+		var r_idx_a: int = int(prec.get("realm_index", 0))
+		var st_a: int = int(prec.get("stage", 0))
+		return {
+			"available": false,
+			"boss_secrecy_preserved": false,
+			"hidden": false,
+			"veiled": true,
+			"intel_level": "ambush",
+			"enemy_id": enemy_id,
+			"name": str(prec.get("name", "")),
+			"realm_index": r_idx_a,
+			"stage": st_a,
+			"realm_label": s.gd.realm_label(r_idx_a, st_a),
+			"offense_layers": {"body_pct": 0.0, "qi_pct": 0.0, "soul_pct": 0.0},
+			"dominant_elements": [],
+			"ward_intent": "veiled",
+			"ward_pts": 0.0,
+			"body_shield_pct": 0.0,
+			"ward_shield_count": 0,
+			"extra_ward_count": 0,
+			"curse_tags": [],
+		}
+	var foe_c: Character = Character.from_dict(prec)
+	var foe_sh: StatSheet = StatSheet.build(foe_c, s.gd, s.db, s.tree)
+	var foe_prof: FighterProfile = FighterCompiler.compile(foe_c, s.gd, s.db, foe_sh)
+	var w_body: float = 0.0
+	var w_qi: float = 0.0
+	var w_soul: float = 0.0
+	var el_weights: Dictionary = {}
+	var curse_set: Dictionary = {}
+	var ce_file: Dictionary = s.gd.file("combat_engine") if s.gd.registry.has_file("combat_engine") else {}
+	var status_cat: Dictionary = Dictionary(ce_file.get("STATUS", {}))
+	if foe_prof != null:
+		for a in foe_prof.arts:
+			var wt: float = maxf(0.25, a.c) / maxf(0.5, a.cd)
+			var dt: String = str(a.dtype).to_lower()
+			var sp: float = clampf(a.soul_part, 0.0, 1.0)
+			if dt == "soul" or a.soul_pct > 0.0:
+				w_soul += wt
+			elif sp > 0.0:
+				w_soul += wt * sp
+				if dt == "phys" or a.pool == &"hp" or a.tags_s.has("body"):
+					w_body += wt * (1.0 - sp)
+				else:
+					w_qi += wt * (1.0 - sp)
+			elif dt == "phys" or a.pool == &"hp" or a.tags_s.has("body"):
+				w_body += wt
+			else:
+				w_qi += wt
+			var el_s: String = str(a.element).to_lower()
+			if el_s != "":
+				el_weights[el_s] = float(el_weights.get(el_s, 0.0)) + wt
+			for st in a.statuses:
+				var sid: String = str(st.id)
+				if sid != "":
+					var sdef: Dictionary = Dictionary(status_cat.get(sid, {}))
+					if sdef.is_empty() or str(sdef.get("kind", "curse")) == "curse":
+						curse_set[sid] = true
+		for comp in foe_prof.companions:
+			var cwt: float = maxf(0.1, comp.c) / maxf(0.5, comp.cd)
+			if str(comp.dtype).to_lower() == "phys":
+				w_body += cwt
+			elif str(comp.dtype).to_lower() == "soul":
+				w_soul += cwt
+			else:
+				w_qi += cwt
+	var w_tot: float = w_body + w_qi + w_soul
+	var body_pct: float = snappedf(w_body / w_tot * 100.0, 0.1) if w_tot > 1e-6 else 50.0
+	var qi_pct: float = snappedf(w_qi / w_tot * 100.0, 0.1) if w_tot > 1e-6 else 50.0
+	var soul_pct: float = snappedf(maxf(0.0, 100.0 - body_pct - qi_pct), 0.1) if w_tot > 1e-6 else 0.0
+	if el_weights.is_empty() and foe_c.linh_can != null:
+		for ek in foe_c.linh_can.elements:
+			var pval: float = foe_c.linh_can.purity(str(ek))
+			if pval > 0.0:
+				el_weights[str(ek)] = pval
+	var el_pairs: Array = []
+	for ek in el_weights:
+		el_pairs.append([str(ek), float(el_weights[ek])])
+	el_pairs.sort_custom(
+		func(x: Array, y: Array) -> bool:
+			return float(x[1]) > float(y[1]) if not is_equal_approx(float(x[1]), float(y[1])) else str(x[0]) < str(y[0])
+	)
+	var dom_els: Array = []
+	for i in mini(3, el_pairs.size()):
+		var eid: String = str((el_pairs[i] as Array)[0])
+		dom_els.append({"id": eid, "label": s.gd.element_label(eid)})
+	var ward_intent: String = "none"
+	var w_pts: float = foe_prof.ward_pts if foe_prof != null else 0.0
+	var bs_pct: float = (foe_prof.body_shield * 100.0) if foe_prof != null else 0.0
+	if foe_prof != null:
+		if foe_prof.cleanse_pulse > 0:
+			ward_intent = "cleanse_ward"
+		elif not foe_prof.wards.is_empty():
+			ward_intent = "extra_wards"
+		elif foe_prof.body_shield >= 0.15:
+			ward_intent = "body_shield"
+		elif foe_prof.ward_pts >= 400.0 or not foe_prof.shields.is_empty():
+			ward_intent = "heavy_ward"
+		elif foe_prof.ward_pts > 0.0:
+			ward_intent = "light_ward"
+	var curse_tags: Array = curse_set.keys()
+	curse_tags.sort()
+	return {
+		"available": true,
+		"boss_secrecy_preserved": false,
+		"hidden": false,
+		"veiled": false,
+		"intel_level": "foreseen",
+		"enemy_id": enemy_id,
+		"name": foe_c.name,
+		"realm_index": foe_c.realm_index,
+		"stage": foe_c.stage,
+		"realm_label": s.gd.realm_label(foe_c.realm_index, foe_c.stage),
+		"offense_layers": {"body_pct": body_pct, "qi_pct": qi_pct, "soul_pct": soul_pct},
+		"dominant_elements": dom_els,
+		"ward_intent": ward_intent,
+		"ward_pts": snappedf(w_pts, 0.1),
+		"body_shield_pct": snappedf(bs_pct, 0.1),
+		"ward_shield_count": foe_prof.shields.size() if foe_prof != null else 0,
+		"extra_ward_count": foe_prof.wards.size() if foe_prof != null else 0,
+		"curse_tags": curse_tags,
+	}
+
+
+static func _fight_prep_companions(
+	s: GameSession, sh: StatSheet, fp_dict: Dictionary, sit: String, encounter_kind: String = "combat"
+) -> Dictionary:
+	var c: Character = s.player
+	var gd: GameData = s.gd
+	var db: WorldDB = s.db
+	var is_blind: bool = sit == "blind"
+	var is_foreseen: bool = sit == "" or sit == "foreseen"
+	var eff_kind: String = encounter_kind.strip_edges().to_lower()
+	if eff_kind == "":
+		eff_kind = "combat"
+	var is_spar: bool = eff_kind == "spar"
+	var beast_cfg: Dictionary = gd.file("creatures_linh_thu") if gd.registry.has_file("creatures_linh_thu") else {}
+	var insect_cfg: Dictionary = gd.file("creatures_linh_trung") if gd.registry.has_file("creatures_linh_trung") else {}
+	var comp_hp_pct: float = sh.total("companion_health_pct") if sh != null else 0.0
+	var f6_loss: Dictionary = CombatService.compute_f6_rates(
+		"none" if is_spar else "loss", comp_hp_pct, beast_cfg, insect_cfg
+	)
+	var f6_narrow: Dictionary = CombatService.compute_f6_rates(
+		"none" if is_spar else "narrow_win", comp_hp_pct, beast_cfg, insect_cfg
+	)
+	var f6_flee: Dictionary = CombatService.compute_f6_rates(
+		"none" if is_spar else "flee", comp_hp_pct, beast_cfg, insect_cfg
+	)
+
+	var beast_ov: Dictionary = Dictionary(fp_dict.get("beast_active", {})) if not is_blind else {}
+	var deploy_ov: Dictionary = Dictionary(fp_dict.get("deploy_overrides", {})) if not is_blind else {}
+	var comp_prep: Dictionary = fp_dict.duplicate(true)
+	comp_prep["situation"] = sit
+	var compiled: Dictionary = FighterCompiler.compile_companions(c, gd, db, sh, comp_prep)
+	var active_ids_set: Dictionary = {}
+	for raw_aid in Array(compiled.get("active_beast_ids", [])):
+		active_ids_set[str(raw_aid)] = true
+	var n_eff_by_id: Dictionary = Dictionary(compiled.get("n_eff_by_id", {}))
+	var sw_metrics: Dictionary = Dictionary(compiled.get("swarm_metrics", {}))
+	var trim: Dictionary = Dictionary(sw_metrics.get("trim", {}))
+
+	var beasts_out: Array = []
+	var beast_active_map: Dictionary = {}
+	var seen_b: Dictionary = {}
+	for raw_bid in c.beasts:
+		var bid: String = str(raw_bid)
+		if bid == "" or seen_b.has(bid):
+			continue
+		seen_b[bid] = true
+		var rec: Dictionary = db.peek_record("people", bid)
+		if rec.is_empty() or not bool(rec.get("alive", false)) or str(rec.get("owner_id", "")) != c.id:
+			continue
+		var min_loy: int = BeastKeeper.loyalty_min_for(gd, c.realm_index, rec)
+		var loy: int = int(rec.get("loyalty", 0))
+		var loyal: bool = loy >= min_loy
+		var is_act: bool = bool(beast_ov[bid]) if beast_ov.has(bid) else bool(rec.get("active_in_combat", true))
+		beast_active_map[bid] = is_act
+		var bname: String = str(rec.get("nickname", ""))
+		if bname == "":
+			bname = str(rec.get("name", bid))
+		beasts_out.append(
+			{
+				"id": bid,
+				"name": bname,
+				"realm_index": int(rec.get("realm_index", 0)),
+				"realm_label": gd.realm_label(int(rec.get("realm_index", 0)), int(rec.get("stage", 0))),
+				"is_natal": bool(rec.get("is_natal", false)),
+				"loyalty": loy,
+				"loyalty_min": min_loy,
+				"loyal": loyal,
+				"injured_seasons": int(rec.get("injured_seasons", 0)),
+				"active": is_act,
+				"effective_in_fight": active_ids_set.has(bid),
+				"can_toggle": is_foreseen and loyal,
+				"exempt_from_attrition": is_spar,
+				"f6_loss_risk_pct": 0.0 if is_spar else snappedf(float(f6_loss.p_injure) * 100.0, 0.1),
+				"f6_narrow_win_risk_pct": 0.0 if is_spar else snappedf(float(f6_narrow.p_injure) * 100.0, 0.1),
+				"expected_lost": 0,
+			}
+		)
+
+	var swarms_out: Array = []
+	var deploy_map: Dictionary = {}
+	var sp_map: Dictionary = Dictionary(insect_cfg.get("species", {}))
+	for raw_col in c.insect_colonies:
+		if not (raw_col is Dictionary):
+			continue
+		var col: Dictionary = raw_col as Dictionary
+		var cid: String = str(col.get("id", ""))
+		var sid: String = str(col.get("species_id", col.get("species", ""))).strip_edges()
+		if sid == "":
+			sid = cid
+		var sdef: Dictionary = Dictionary(sp_map.get(sid, {}))
+		var mode_s: String = str(col.get("mode", "maintain"))
+		var dormant: bool = mode_s == "dormant"
+		var cnt: int = int(col.get("count", 0))
+		var tier_i: int = int(col.get("tier", 0))
+		var heirloom_locked: bool = bool(col.get("heirloom_locked", false)) or tier_i > c.realm_index + 1
+		var deploy_locked_reason: String = ""
+		var deploy_locked_reason_key: String = ""
+		if not is_foreseen:
+			deploy_locked_reason = "not_foreseen_prep"
+			deploy_locked_reason_key = "ui.fight.prep.colony_locked_not_foreseen"
+		elif cnt <= 0:
+			deploy_locked_reason = "empty_colony"
+			deploy_locked_reason_key = "ui.fight.prep.colony_locked_empty"
+		elif heirloom_locked:
+			deploy_locked_reason = "heirloom_locked"
+			deploy_locked_reason_key = "ui.fight.prep.colony_locked_heirloom"
+		elif dormant:
+			deploy_locked_reason = "colony_dormant"
+			deploy_locked_reason_key = "ui.fight.prep.colony_locked_dormant"
+		var can_dep: bool = deploy_locked_reason == ""
+		var dep_cur: int = int(deploy_ov[cid]) if deploy_ov.has(cid) else int(col.get("deploy_count", 0))
+		if dormant or heirloom_locked or cnt <= 0:
+			dep_cur = 0
+		deploy_map[cid] = dep_cur
+		var n_eff: int = int(n_eff_by_id.get(cid, 0))
+		var sw_attr_pct: float = 0.0 if is_spar else snappedf(float(f6_loss.loss_rate) * 100.0, 0.1)
+		var sw_est_defeat: int = (
+			0 if is_spar else CombatService.swarm_attrition_loss(cnt, n_eff, float(f6_loss.loss_rate))
+		)
+		var sw_est_narrow: int = (
+			0 if is_spar else CombatService.swarm_attrition_loss(cnt, n_eff, float(f6_narrow.loss_rate))
+		)
+		swarms_out.append(
+			{
+				"id": cid,
+				"species_id": sid,
+				"name": str(sdef.get("name", sdef.get("name_vi", sid))),
+				"name_vi": str(sdef.get("name_vi", sdef.get("name", sid))),
+				"tier": tier_i,
+				"count": cnt,
+				"mode": mode_s,
+				"dormant": dormant,
+				"heirloom_locked": heirloom_locked,
+				"deploy_count": dep_cur,
+				"n_eff": n_eff,
+				"can_deploy": can_dep,
+				"deploy_locked_reason": deploy_locked_reason,
+				"deploy_locked_reason_key": deploy_locked_reason_key,
+				"exempt_from_attrition": is_spar,
+				"f6_loss_risk_pct": sw_attr_pct,
+				"attrition_risk_pct": sw_attr_pct,
+				"expected_lost": sw_est_defeat,
+				"est_loss_on_defeat": sw_est_defeat,
+				"est_loss_on_narrow_win": sw_est_narrow,
+			}
+		)
+	return {
+		"beasts": beasts_out,
+		"swarms": swarms_out,
+		"beast_active": beast_active_map,
+		"deploy_overrides": deploy_map,
+		"overload_notes": Array(compiled.get("overload_notes", [])).duplicate(),
+		"swarm_budget": int(trim.get("budget", 0)),
+		"swarm_raw_load": int(trim.get("raw_total_load", 0)),
+		"encounter_kind": eff_kind,
+		"exempt_from_attrition": is_spar,
+		"f6_rates": {"loss": f6_loss, "narrow_win": f6_narrow, "flee": f6_flee},
+	}
+
+
+static func _fight_prep_formation_presets(s: GameSession, sh: StatSheet, sit: String = "foreseen") -> Array:
+	var c: Character = s.player
+	var gd: GameData = s.gd
+	var sit_l: String = sit.strip_edges().to_lower()
+	var is_foreseen: bool = sit_l == "" or sit_l == "foreseen"
+	var can_switch: bool = is_foreseen
+	var foreseen_p: Dictionary = Diagrams.player_foreseen_preset(c)
+	var ambush_p: Dictionary = Diagrams.player_ambush_preset(c)
+	var active_p: Dictionary = foreseen_p if is_foreseen else ambush_p
+	var foreseen_id: String = str(foreseen_p.get("id", ""))
+	var ambush_id: String = str(ambush_p.get("id", ""))
+	var active_id: String = str(active_p.get("id", ""))
+	var fp_pct: float = sh.total("formation_power_pct") if sh != null else 0.0
+	var eff_pct: float = sh.total("reserve_eff_pct") if sh != null else 0.0
+	var presets: Array = [
+		{
+			"id": "",
+			"diagram_id": "",
+			"preset_id": "",
+			"name": "Plain Row",
+			"name_vi": "Nhất Tự Trận",
+			"grade": 0,
+			"level": 1,
+			"level_eff": 1,
+			"strength": 1.0,
+			"open_nodes": 0,
+			"fuel": 0,
+			"affordable": true,
+			"reserved": 0.0,
+			"lay": false,
+			"is_active": active_id == "",
+			"is_foreseen_preset": foreseen_id == "",
+			"is_ambush_preset": ambush_id == "",
+			"can_switch": can_switch,
+			"can_select": can_switch,
+			"reason": "" if can_switch else "formation_locked_in_%s" % sit_l,
+			"placement": [],
+		}
+	]
+	for raw_k in c.known_diagrams:
+		if not (raw_k is Dictionary):
+			continue
+		var k: Dictionary = raw_k as Dictionary
+		var did: String = str(k.get("id", ""))
+		var rec: Dictionary = Diagrams.record_of(gd, did)
+		if rec.is_empty():
+			continue
+		var lv: int = maxi(1, int(k.get("level", 1)))
+		var l_eff: int = Diagrams.level_eff(
+			gd, lv, c.skill_level("tran_phap"), c.has_capability(15), int(rec.get("max_level", 99))
+		)
+		var open_n: int = Diagrams.open_count(rec, l_eff)
+		var fuel_n: int = Diagrams.fuel(gd, open_n, int(rec.get("grade", 0)), l_eff, c.realm_index)
+		var chk: Dictionary = s.diagram_check(rec, lv)
+		var is_act: bool = active_id == did
+		var pl: Array = (
+			Array(active_p.get("placement", [])).duplicate()
+			if is_act
+			else (
+				Array(foreseen_p.get("placement", [])).duplicate()
+				if foreseen_id == did
+				else (Array(ambush_p.get("placement", [])).duplicate() if ambush_id == did else [])
+			)
+		)
+		var lay_flag: bool = (bool(active_p.get("lay", true)) if is_act else true) if is_foreseen else false
+		var sel_ok: bool = can_switch and bool(chk.get("ok", false))
+		var sel_reason: String = (
+			str(chk.get("reason", "")) if can_switch else "formation_locked_in_%s" % sit_l
+		)
+		presets.append(
+			{
+				"id": did,
+				"diagram_id": did,
+				"preset_id": did,
+				"name": str(rec.get("name", did)),
+				"name_vi": str(rec.get("name_vi", "")),
+				"grade": int(rec.get("grade", 0)),
+				"level": lv,
+				"level_eff": l_eff,
+				"strength": Diagrams.strength(gd, int(rec.get("grade", 0)), l_eff, fp_pct),
+				"open_nodes": open_n,
+				"fuel": fuel_n,
+				"affordable": c.linh_thach >= fuel_n,
+				"reserved": Diagrams.reserved(rec, eff_pct),
+				"lay": lay_flag,
+				"is_active": is_act,
+				"is_foreseen_preset": foreseen_id == did,
+				"is_ambush_preset": ambush_id == did,
+				"can_switch": can_switch,
+				"can_select": sel_ok,
+				"reason": sel_reason,
+				"placement": pl,
+			}
+		)
+	return presets
+
+
 ## Pure read-only Fight Preparation overlay payload for [method FightScreen.open_fight_prep]
-## including talismans, Phù Bảo Safety Latch, R8 Dao Prep choices, and Combat Belt Pills (MP-01 & MP-30, ADR-0006).
+## including talismans, Phù Bảo Safety Latch, R8 Dao Prep choices, Combat Belt Pills, enemy intel
+## (respecting boss secrecy and ambush/blind gating), companion toggles/swarms, and selectable
+## Foreseen formation presets (MP-01, MP-30, Council P0-2, ADR-0006).
 static func fight_prep_context(
-	s: GameSession, choice_index: int = -1, situation_override: String = "", odds_preview: Dictionary = {}
+	s: GameSession,
+	choice_index: int = -1,
+	situation_override: String = "",
+	odds_preview: Dictionary = {},
+	enemy_id_override: String = "",
+	encounter_kind: String = "combat"
 ) -> Dictionary:
 	if s == null or s.player == null or s.gd == null or s.db == null:
 		return {}
 	var ci: Dictionary = inspect_event_combat_choice(s, choice_index) if choice_index >= 0 else {}
-	var sit: String = (
-		situation_override.strip_edges().to_lower()
-		if situation_override.strip_edges() != ""
-		else str(ci.get("situation", "foreseen")).strip_edges().to_lower()
-	)
+	var ov_sit: String = situation_override.strip_edges().to_lower()
+	var sit: String = ov_sit
+	if choice_index >= 0 and bool(ci.get("is_combat", false)):
+		var ci_sit: String = str(ci.get("situation", "foreseen")).strip_edges().to_lower()
+		var ci_raw: String = str(ci.get("situation_raw", ci_sit)).strip_edges().to_lower()
+		var stepped: bool = bool(ci.get("alarm_stepped", false))
+		if ov_sit == "":
+			sit = ci_sit
+		elif stepped and (ov_sit == ci_raw or _situation_prep_rank(ci_sit) > _situation_prep_rank(ov_sit)):
+			sit = ci_sit
+	elif sit == "":
+		sit = str(ci.get("situation", "foreseen")).strip_edges().to_lower()
 	if sit == "":
 		sit = "foreseen"
+	var sh: StatSheet = s.sheet()
 	var pouch: Dictionary = talisman_pouch(s)
 	var held_belt: Array = FighterCompiler.held_combat_belt_pills(s.player, s.gd, s.db).duplicate(true)
-	var belt_cap: int = maxi(1, FighterCompiler.combat_belt_slot_cap(s.player, s.gd, s.db, null))
+	var belt_cap: int = maxi(1, FighterCompiler.combat_belt_slot_cap(s.player, s.gd, s.db, sh))
 	var fp_dict: Dictionary = Dictionary(pouch.get("fight_prep", {})).duplicate(true)
 	var armed_pills: Array = []
 	var raw_pills: Variant = fp_dict.get("combat_belt_pills", null)
@@ -5633,11 +6696,26 @@ static func fight_prep_context(
 		armed_pills = armed_pills.slice(0, belt_cap)
 	fp_dict["combat_belt_pills"] = armed_pills.duplicate(true)
 	fp_dict["combat_belt_pill"] = (armed_pills[0] as Dictionary).duplicate(true) if not armed_pills.is_empty() else {}
+	var has_explicit_enemy: bool = enemy_id_override.strip_edges() != ""
+	var raw_enemy_id: String = enemy_id_override.strip_edges()
+	if raw_enemy_id == "":
+		raw_enemy_id = str(ci.get("enemy_id", ""))
+	if raw_enemy_id == "" and s.has_pending_event():
+		raw_enemy_id = str(s.pending_event.get("npc_id", ""))
+	var is_secret: bool = _is_secret_enemy(s, raw_enemy_id, ci, choice_index >= 0 or not has_explicit_enemy)
+	var safe_enemy_id: String = "" if (is_secret or sit == "blind") else raw_enemy_id
+	var eff_enc_kind: String = encounter_kind.strip_edges().to_lower()
+	if eff_enc_kind == "":
+		eff_enc_kind = "combat"
 	var out := {
 		"situation": sit,
+		"situation_raw": str(ci.get("situation_raw", sit)),
+		"encounter_kind": eff_enc_kind,
+		"exempt_from_attrition": eff_enc_kind == "spar",
 		"realm_index": s.player.realm_index,
 		"choice_index": choice_index,
-		"enemy_id": str(ci.get("enemy_id", "")),
+		"enemy_id": safe_enemy_id,
+		"boss_secrecy_preserved": is_secret,
 		"alarm_stepped": bool(ci.get("alarm_stepped", false)),
 		"held_prep": Array(pouch.get("held_prep", [])).duplicate(true),
 		"held_belt_pills": held_belt,
@@ -5647,19 +6725,30 @@ static func fight_prep_context(
 		"has_slotted_shield_ward": bool(pouch.get("has_slotted_shield_ward", false)),
 		"fight_prep": fp_dict,
 		"dao_prep_choices": prep_choices(s, sit),
+		"enemy_intel": _enemy_intel_summary(s, raw_enemy_id, ci, sit, is_secret),
+		"companions": _fight_prep_companions(s, sh, fp_dict, sit, eff_enc_kind),
+		"formation_presets": _fight_prep_formation_presets(s, sh, sit),
 	}
 	if not odds_preview.is_empty():
-		out["odds_preview"] = Dictionary(odds_preview.get("fight_odds", odds_preview)).duplicate(true)
+		var clean_odds: Dictionary = _sanitize_odds_preview(odds_preview, is_secret or sit == "blind")
+		if not clean_odds.is_empty():
+			out["odds_preview"] = clean_odds
 	return out
 
 
 ## A combat diagram for drawing (the Combat tab editor, its thumbnails, the fight screen; Formations rules 1-7):
 ## [param rec] at stored level [param level] for [param c], [param placement] the art per node, [param names] art id ->
-## {name, icon}. Nodes: {n, polarity, words, pos, open, unlock, art, art_name, icon, slot (its index in the compiled
-## art order, -1 when empty or closed)}; links: {kind, a, b, seconds, bend, open, unlock}; plus figure, level_eff,
-## max_level, strength and the open node count. A copy.
+## {name, icon, tags?}. Uses real `sheet.total("formation_power_pct")` (`Council P1-1`) and emits art / Phù Bảo
+## node compatibility warnings (`node_warnings`). A copy.
 static func diagram_view(
-	gd: GameData, c: Character, rec: Dictionary, level: int, placement: Array, names: Dictionary, at_level: int = 0
+	gd: GameData,
+	c: Character,
+	rec: Dictionary,
+	level: int,
+	placement: Array,
+	names: Dictionary,
+	at_level: int = 0,
+	sheet: StatSheet = null
 ) -> Dictionary:
 	if rec.is_empty():
 		return {}
@@ -5670,33 +6759,219 @@ static func diagram_view(
 			gd, level, c.skill_level("tran_phap"), c.has_capability(15), int(rec.get("max_level", 99))
 		)
 	)
-	var s_now: float = Diagrams.strength(gd, int(rec.get("grade", 0)), l_eff, 0.0)
-	var nodes: Array = []
-	var slot: int = 0
-	for i in Array(rec.nodes).size():
-		var nd: Dictionary = rec.nodes[i]
+	var eff_sheet: StatSheet = (
+		sheet if sheet != null else (StatSheet.build(c, gd, null, null) if (c != null and gd != null) else null)
+	)
+	var fp_pct: float = eff_sheet.total("formation_power_pct") if eff_sheet != null else 0.0
+	var s_now: float = Diagrams.strength(gd, int(rec.get("grade", 0)), l_eff, fp_pct)
+	var arts_lib: Dictionary = (
+		Dictionary(gd.file("combat_library").get("arts", {}))
+		if (gd != null and gd.registry != null and gd.registry.has_file("combat_library"))
+		else {}
+	)
+	var pb_slot: Dictionary = c.slotted_phu_bao if (c != null and c.slotted_phu_bao is Dictionary) else {}
+	var pb_item_id: String = str(pb_slot.get("item_id", ""))
+	var raw_nodes: Array = Array(rec.get("nodes", []))
+	var raw_links: Array = Array(rec.get("links", []))
+	var adj_map: Dictionary = {}
+	var feed_nodes: Dictionary = {}
+	for raw_l in raw_links:
+		if not (raw_l is Dictionary):
+			continue
+		var l: Dictionary = raw_l as Dictionary
+		if not Diagrams.is_open(l, l_eff):
+			continue
+		var lkind: String = str(l.get("kind", ""))
+		if lkind == "adj":
+			var ia: int = int(l.get("a", l.get("from", 0))) - 1
+			var ib: int = int(l.get("b", l.get("to", 0))) - 1
+			if ia >= 0 and ib >= 0:
+				if not adj_map.has(ia):
+					adj_map[ia] = []
+				(adj_map[ia] as Array).append(ib)
+				if not adj_map.has(ib):
+					adj_map[ib] = []
+				(adj_map[ib] as Array).append(ia)
+		elif lkind == "feed":
+			var fi: int = int(l.get("from", l.get("a", 0))) - 1
+			var ti: int = int(l.get("to", l.get("b", 0))) - 1
+			if fi >= 0:
+				feed_nodes[fi] = true
+			if ti >= 0:
+				feed_nodes[ti] = true
+
+	var placed_arts: Array[String] = []
+	var placed_is_pb: Array[bool] = []
+	var placed_tags: Array = []
+	for i in raw_nodes.size():
+		var nd: Dictionary = raw_nodes[i] as Dictionary
 		var open: bool = Diagrams.is_open(nd, l_eff)
-		var art: String = str(placement[i]) if i < placement.size() and placement[i] != null and open else ""
-		if art != "" and not names.has(art):
+		var raw_a: String = str(placement[i]) if i < placement.size() and placement[i] != null and open else ""
+		var is_pb: bool = raw_a != "" and (raw_a == "phu_bao" or (pb_item_id != "" and raw_a == pb_item_id))
+		var art: String = raw_a
+		if art != "" and not is_pb and not names.has(art):
 			art = ""
+		placed_arts.append(art)
+		placed_is_pb.append(is_pb)
+		var tags_arr: Array = []
+		if art != "" and not is_pb:
+			var ninfo: Dictionary = Dictionary(names.get(art, {}))
+			if ninfo.get("tags", null) is Array and not (ninfo["tags"] as Array).is_empty():
+				tags_arr = Array(ninfo["tags"]).duplicate()
+			elif arts_lib.has(art):
+				tags_arr = Array(Dictionary(arts_lib[art]).get("tags", [])).duplicate()
+		placed_tags.append(tags_arr)
+
+	var nodes: Array = []
+	var node_warnings: Array = []
+	var slot: int = 0
+	for i in raw_nodes.size():
+		var nd: Dictionary = raw_nodes[i] as Dictionary
+		var open: bool = Diagrams.is_open(nd, l_eff)
+		var art: String = placed_arts[i]
+		var is_pb: bool = placed_is_pb[i]
+		var rule: Dictionary = Dictionary(nd.get("rule", {}))
+		var rtype: String = str(rule.get("type", ""))
+		var rkey: String = str(rule.get("key", ""))
+		var pol: String = str(nd.get("polarity", "+"))
+		var n_warns: Array = []
+		if open and art != "":
+			if is_pb:
+				if pb_item_id == "":
+					n_warns.append(
+						{
+							"node": i + 1,
+							"node_idx": i,
+							"art": art,
+							"art_id": art,
+							"art_name": "Phù Bảo",
+							"code": "phu_bao_unslotted",
+							"message": "Node %d: no Phù Bảo is currently slotted." % (i + 1),
+						}
+					)
+				if rtype == "mod" or rtype == "adj_mod":
+					var sv: float = Diagrams.scaled(float(rule.get("value", 0.0)), pol, s_now, 1.0)
+					var pb_applies: bool = (rkey == "art_cost_pct" and sv > 0.0) or (rkey == "damage_pct" and sv < 0.0)
+					if not pb_applies:
+						n_warns.append(
+							{
+								"node": i + 1,
+								"node_idx": i,
+								"art": art,
+								"art_id": art,
+								"art_name": "Phù Bảo",
+								"rule_key": rkey,
+								"code": "phu_bao_ignores_mod",
+								"message":
+								"Node %d: Phù Bảo ignores %s bonuses (only drawback penalties & gate conditions apply)."
+								% [i + 1, rkey],
+							}
+						)
+				if feed_nodes.has(i):
+					n_warns.append(
+						{
+							"node": i + 1,
+							"node_idx": i,
+							"art": art,
+							"art_id": art,
+							"art_name": "Phù Bảo",
+							"code": "phu_bao_feed_ignored",
+							"message": "Node %d: cooldown feed links do not trigger on a Phù Bảo." % (i + 1),
+						}
+					)
+			else:
+				var ninfo: Dictionary = Dictionary(names.get(art, {}))
+				var art_display_name: String = str(ninfo.get("name", art))
+				if bool(ninfo.get("talisman_free_slot", false)) or str(ninfo.get("free_slot_kind", "")) != "":
+					n_warns.append(
+						{
+							"node": i + 1,
+							"node_idx": i,
+							"art": art,
+							"art_id": art,
+							"art_name": art_display_name,
+							"code": "free_slot_art_ignored",
+							"message": "Node %d: free-slot talisman/art cannot occupy a formation node." % (i + 1),
+						}
+					)
+				var atags: Array = placed_tags[i] as Array
+				if rtype == "mod":
+					var req_scope: Array = Array(rule.get("scope", []))
+					if not req_scope.is_empty():
+						var missing_tags: PackedStringArray = []
+						for raw_req in req_scope:
+							var rt: String = str(raw_req)
+							if not atags.has(rt):
+								missing_tags.append(rt)
+						if not missing_tags.is_empty():
+							n_warns.append(
+								{
+									"node": i + 1,
+									"node_idx": i,
+									"art": art,
+									"art_id": art,
+									"art_name": art_display_name,
+									"code": "scope_mismatch",
+									"missing_tags": Array(missing_tags),
+									"message":
+									"Node %d: '%s' lacks required tag(s) [%s]; node modifier will not apply."
+									% [i + 1, art_display_name, ", ".join(missing_tags)],
+								}
+							)
+				elif rtype == "adj_mod":
+					var req_adj: String = str(rule.get("tag", ""))
+					if req_adj != "":
+						var adj_hit: bool = false
+						for nb_idx in Array(adj_map.get(i, [])):
+							if Array(placed_tags[int(nb_idx)]).has(req_adj):
+								adj_hit = true
+								break
+						if not adj_hit:
+							n_warns.append(
+								{
+									"node": i + 1,
+									"node_idx": i,
+									"art": art,
+									"art_id": art,
+									"art_name": art_display_name,
+									"code": "adj_tag_unmet",
+									"required_tag": req_adj,
+									"message":
+									"Node %d: no adjacent open node holds a '%s' art; adjacency bonus inactive."
+									% [i + 1, req_adj],
+								}
+							)
+		for nw in n_warns:
+			node_warnings.append(nw)
+		var art_meta: Dictionary = Dictionary(names.get(art, {})) if (art != "" and not is_pb) else {}
+		var art_is_tal: bool = bool(art_meta.get("is_talisman", false))
+		var art_is_free: bool = (
+			bool(art_meta.get("is_free_slot", false))
+			or bool(art_meta.get("talisman_free_slot", false))
+			or str(art_meta.get("free_slot_kind", "")) != ""
+		)
 		nodes.append(
 			{
 				"n": i + 1,
-				"polarity": str(nd.polarity),
-				"words": Diagrams.rule_words(nd.rule, str(nd.polarity), s_now),
+				"polarity": pol,
+				"words": Diagrams.rule_words(rule, pol, s_now),
 				"pos": Array(nd.get("pos", [0, 0])),
 				"open": open,
 				"unlock": int(nd.get("unlock", 1)),
 				"art": art,
-				"art_name": str(names.get(art, {}).get("name", "")),
-				"icon": str(names.get(art, {}).get("icon", "")),
-				"slot": slot if art != "" else -1
+				"art_name": "Phù Bảo" if is_pb else str(art_meta.get("name", "")),
+				"icon": str(art_meta.get("icon", "")),
+				"is_phu_bao": is_pb,
+				"is_talisman": art_is_tal,
+				"is_free_slot": art_is_free,
+				"slot": slot if (art != "" and not is_pb) else -1,
+				"warnings": n_warns,
 			}
 		)
-		if art != "":
+		if art != "" and not is_pb:
 			slot += 1
 	var links: Array = []
-	for l in Array(rec.get("links", [])):
+	for l in raw_links:
 		links.append(
 			{
 				"kind": str(l.kind),
@@ -5718,11 +6993,13 @@ static func diagram_view(
 		"level_eff": l_eff,
 		"max_level": int(rec.get("max_level", 5)),
 		"strength": s_now,
+		"formation_power_pct": fp_pct,
 		"nodes": nodes,
+		"node_warnings": node_warnings,
 		"links": links,
 		"figure": Array(rec.get("figure", [])).duplicate(true),
 		"open_nodes": Diagrams.open_count(rec, l_eff),
-		"total_nodes": Array(rec.nodes).size(),
+		"total_nodes": raw_nodes.size(),
 		"reserve_share": float(rec.get("reserve_share", 0.0)),
 		"idea": str(rec.get("idea", "")),
 		"origin": str(rec.get("origin", "")),
@@ -5732,10 +7009,11 @@ static func diagram_view(
 
 ## Every catalogue formation drawn at its highest level (the catalogue gallery screenshot; a wiki page later). Read-only.
 static func formation_catalogue(s: GameSession) -> Array:
+	var sh: StatSheet = s.sheet() if s != null and s.player != null else null
 	return Array(Diagrams.cfg(s.gd).get("diagrams", [])).map(
 		func(rec):
 			var ml: int = int(rec.get("max_level", 5))
-			return diagram_view(s.gd, s.player, rec, ml, [], {}, ml)
+			return diagram_view(s.gd, s.player, rec, ml, [], {}, ml, sh)
 	)
 
 
@@ -5756,9 +7034,28 @@ static func formations(s: GameSession) -> Dictionary:
 	if prof != null:
 		for a in prof.arts:
 			var aid: String = str(a.id)
-			names[aid] = {"name": str(lib.get(aid, {}).get("name", aid)), "icon": art_icon(aid)}
+			var is_free_slot: bool = a.talisman_free_slot or str(a.free_slot_kind) != ""
+			names[aid] = {
+				"name": str(lib.get(aid, {}).get("name", aid)),
+				"icon": art_icon(aid),
+				"tags": Array(a.tags_s).duplicate(),
+				"is_talisman": a.is_talisman,
+				"is_free_slot": is_free_slot,
+				"talisman_free_slot": a.talisman_free_slot,
+				"free_slot_kind": str(a.free_slot_kind),
+			}
 			pool.append(
-				{"id": aid, "name": names[aid].name, "icon": names[aid].icon, "tags": Array(a.tags_s), "node": 0}
+				{
+					"id": aid,
+					"name": names[aid].name,
+					"icon": names[aid].icon,
+					"tags": Array(a.tags_s),
+					"node": 0,
+					"is_talisman": a.is_talisman,
+					"is_free_slot": is_free_slot,
+					"talisman_free_slot": a.talisman_free_slot,
+					"free_slot_kind": str(a.free_slot_kind),
+				}
 			)
 	var foreseen_p: Dictionary = Diagrams.player_foreseen_preset(c)
 	var ambush_p: Dictionary = Diagrams.player_ambush_preset(c)
@@ -5810,7 +7107,7 @@ static func formations(s: GameSession) -> Dictionary:
 				"can": bool(chk.ok),
 				"reason": str(chk.reason),
 				"view":
-				diagram_view(gd, c, rec, int(k.get("level", 1)), placement if set_id == str(k.id) else [], names)
+				diagram_view(gd, c, rec, int(k.get("level", 1)), placement if set_id == str(k.id) else [], names, 0, sh)
 			}
 		)
 	var current: Dictionary = {}
@@ -5818,7 +7115,7 @@ static func formations(s: GameSession) -> Dictionary:
 	var reserved: float = 0.0
 	if set_id != "":
 		var rec2: Dictionary = Diagrams.record_of(gd, set_id)
-		current = diagram_view(gd, c, rec2, int(foreseen_p.get("level", 1)), placement, names)
+		current = diagram_view(gd, c, rec2, int(foreseen_p.get("level", 1)), placement, names, 0, sh)
 		if not current.is_empty():
 			fuel = Diagrams.fuel(
 				gd, int(current.open_nodes), int(rec2.get("grade", 0)), int(current.level_eff), c.realm_index
@@ -5828,7 +7125,7 @@ static func formations(s: GameSession) -> Dictionary:
 	var ambush_reserved: float = 0.0
 	if ambush_id != "":
 		var rec_a: Dictionary = Diagrams.record_of(gd, ambush_id)
-		ambush_current = diagram_view(gd, c, rec_a, int(ambush_p.get("level", 1)), ambush_placement, names)
+		ambush_current = diagram_view(gd, c, rec_a, int(ambush_p.get("level", 1)), ambush_placement, names, 0, sh)
 		if not ambush_current.is_empty():
 			ambush_reserved = Diagrams.reserved(rec_a, sh.total("reserve_eff_pct"))
 	var sh_cfg: Dictionary = Diagrams.cfg(gd).share
@@ -6390,6 +7687,55 @@ static func tribulation_preview(s: GameSession, loc: Variant = null) -> Dictiona
 			provider, "tribulation_bosses", bid, "reward_label", str(b.get("reward_label", ""))
 		)
 	return out
+
+
+static func _quote_ascension_sanctuary_pure(s: GameSession) -> Dictionary:
+	if s == null or s.player == null or s.gd == null:
+		return {"eligible": false, "mult": 1.0, "fee_lt": 0.0, "affordable": true, "source": ""}
+	return GameSession.quote_ascension_sanctuary(s).duplicate(true)
+
+
+static func _live_sanctuary_prep_mult(s: GameSession) -> float:
+	return float(_quote_ascension_sanctuary_pure(s).get("mult", 1.0))
+
+
+## Pure-peek Lv 110 Ascension Crucible preview (`Council P1-8`, `Opus P1-05`, `Codex #08`, ADR-0006):
+## uses the shared pure Sanctuary quote (`1.0 + reduction`, respecting affordability), preserves boss
+## secrecy (`boss_secrecy_preserved: true`), and includes full `no_heal` loadout warnings & omen
+## checklist. Zero mutation to WorldDB, Character, or RNG.
+static func ascension_preview(s: GameSession, loc: Variant = null) -> Dictionary:
+	if s == null or s.player == null or s.gd == null:
+		return {"eligible": false, "boss_secrecy_preserved": true}
+	var sanc_quote: Dictionary = _quote_ascension_sanctuary_pure(s)
+	var sanc_mult: float = float(sanc_quote.get("mult", 1.0))
+	var sh: StatSheet = s.sheet()
+	var prep: Dictionary = s.tribulation_prep.duplicate(true) if s.tribulation_prep is Dictionary else {}
+	var out: Dictionary = TribulationRules.ascension_preview(
+		s.player, s.db, s.gd, s.tribulation_enabled, sh, prep, sanc_mult
+	).duplicate(true)
+	out["sanctuary_quote"] = sanc_quote
+	out["sanctuary_fee_lt"] = float(sanc_quote.get("fee_lt", 0.0))
+	out["sanctuary_affordable"] = bool(sanc_quote.get("affordable", true))
+	var provider: Object = _active_l10n_provider(loc)
+	if provider != null:
+		var sid: String = str(out.get("step_id", ""))
+		if sid != "":
+			out["step_name"] = _trib_l10n_opt(provider, "tribulation_rules", sid, "name", str(out.get("step_name", "")))
+			out["step_lore"] = _trib_l10n_opt(provider, "tribulation_rules", sid, "lore", str(out.get("step_lore", "")))
+	return out
+
+
+## Pure-peek Heavenly Tribulation pre-flight loadout warnings & omen checklist (`Council P1-8`, ADR-0006).
+## Passes live Great Project Sanctuary `sanctuary_prep_mult` and preserves boss secrecy.
+static func tribulation_loadout_warnings(s: GameSession, step_key: String = "") -> Dictionary:
+	if s == null or s.player == null or s.gd == null:
+		return {"has_suppressed_heals": false, "suppressed_heal_sources": [], "boss_secrecy_preserved": true}
+	var sanc_mult: float = _live_sanctuary_prep_mult(s)
+	var sh: StatSheet = s.sheet()
+	var prep: Dictionary = s.tribulation_prep.duplicate(true) if s.tribulation_prep is Dictionary else {}
+	return TribulationRules.inspect_loadout_warnings(
+		s.player, s.db, s.gd, step_key, sh, prep, null, s.tribulation_enabled, sanc_mult
+	).duplicate(true)
 
 
 ## Read-only. Deep copy of the last tribulation result (per-wave summaries, FightLogRows, tempered buff,
@@ -7188,6 +8534,7 @@ static func _offer_text_arr(q: Dictionary) -> Array:
 static func quests_journal(s: GameSession) -> Dictionary:
 	if s == null or s.player == null or s.db == null or s.quests == null:
 		return {
+			"player_place_id": "",
 			"active_cap": 3,
 			"active": [],
 			"offers": [],
@@ -7205,6 +8552,7 @@ static func quests_journal(s: GameSession) -> Dictionary:
 	)
 	var map_q := func(arr: Array) -> Array: return arr.map(func(q): return _quest_entry_view(s, q))
 	return {
+		"player_place_id": c.location_id,
 		"active_cap": int(cfg.get("active_cap", 3)),
 		"active": map_q.call(s.quests.active_quests(c.id)),
 		"offers": map_q.call(s.quests.offered_quests(c.id)),
@@ -7214,12 +8562,99 @@ static func quests_journal(s: GameSession) -> Dictionary:
 			if (s.quest_board != null and s.quest_board.has_board(c.location_id))
 			else []
 		),
+		"board_rumor_leads": board_rumor_leads(s),
 		"completed": map_q.call(s.quests.ended_quests(c.id)),
 		"stories": event_stories(s),
 		"gain_total_w": float(c.quest_gain_total_w),
 		"gain_cap_w": float(cfg.get("quest_gain_cap_w", 48.0)),
 		"can_gain_boon": float(room.get("allowed_w", 0.0)) > 0.0,
 	}
+
+
+## Pure-peek regional Major rumor leads posted on Quest Boards (`Council WB-P2-07`, ADR-0006):
+## delegates strictly read-only (`refresh = false`) to [method QuestService.board_rumor_leads].
+## Pass `region_id == ""` to read leads at the player's current board (or sibling boards in the
+## current region when standing outside a board town), or pass a specific `region_id` / `place_id`.
+static func board_rumor_leads(s: GameSession, region_id: String = "") -> Array:
+	if s == null or s.player == null or s.db == null or s.quests == null:
+		return []
+	var place_ids: Array[String] = []
+	var clean_reg: String = region_id.strip_edges()
+	if clean_reg != "":
+		if s.db.has_record("places", clean_reg):
+			place_ids.append(clean_reg)
+		else:
+			var reg: Dictionary = s.db.peek_record("regions", clean_reg)
+			for raw_pid in Array(reg.get("places", [])):
+				var pid: String = str(raw_pid)
+				if pid != "":
+					place_ids.append(pid)
+	else:
+		var here_id: String = str(s.player.location_id)
+		if here_id != "":
+			if s.quest_board != null and s.quest_board.has_board(here_id):
+				place_ids.append(here_id)
+			else:
+				var here_p: Dictionary = s.db.peek_record("places", here_id)
+				var here_reg: String = str(here_p.get("region_id", ""))
+				if here_reg != "":
+					var reg_rec: Dictionary = s.db.peek_record("regions", here_reg)
+					for raw_pid in Array(reg_rec.get("places", [])):
+						var pid: String = str(raw_pid)
+						if pid != "":
+							place_ids.append(pid)
+	var out: Array = []
+	var seen: Dictionary = {}
+	for pid in place_ids:
+		var raw_leads: Array = s.quests.board_rumor_leads(pid, null, null, 0, 0, false)
+		var p_rec: Dictionary = s.db.peek_record("places", pid)
+		var p_name: String = str(p_rec.get("name", pid))
+		var p_reg: String = str(p_rec.get("region_id", ""))
+		for raw_l in raw_leads:
+			if not (raw_l is Dictionary):
+				continue
+			var lead: Dictionary = (raw_l as Dictionary).duplicate(true)
+			var lid: String = str(lead.get("id", "%s:%s" % [pid, str(lead.get("template_id", lead.get("quest_id", "")))]))
+			if seen.has(lid):
+				continue
+			seen[lid] = true
+			if not lead.has("board_place_id"):
+				lead["board_place_id"] = pid
+			if not lead.has("board_place_name"):
+				lead["board_place_name"] = p_name
+			if not lead.has("region_id") and p_reg != "":
+				lead["region_id"] = p_reg
+			out.append(lead)
+	return out
+
+
+static func _quest_travel_plan_fn(s: GameSession) -> Callable:
+	var c: Character = s.player
+	var gd: GameData = s.gd
+	var db: WorldDB = s.db
+	var sh_q: StatSheet = s.sheet()
+	var now_s: int = s.season_index()
+	return func(from_id: String, to_id: String) -> Dictionary:
+		if from_id == to_id:
+			return {"ok": true, "seasons": 0.0}
+		if db == null or from_id == "" or to_id == "":
+			return {"ok": false, "code": "no_origin"}
+		var tp: Dictionary = db.peek_record("places", to_id)
+		if tp.is_empty():
+			return {"ok": false, "code": "missing_place"}
+		if tp.has("cycle"):
+			var seed_str: String = str(db.peek_record("world", "w_meta").get("seed", ""))
+			if not bool(MapChange.realm_state(tp, now_s, seed_str).get("open", false)):
+				return {"ok": false, "code": "place_closed"}
+		if s.knowledge != null and not s.knowledge.places.is_empty() and to_id != c.location_id and not s.knowledge.knows_place(to_id):
+			return {"ok": false, "code": "destination_unknown"}
+		var leg_used: float = float(s.season_time_used) if (c != null and from_id == c.location_id) else 0.0
+		var qr_res: Dictionary = _QuestRules.estimate_travel_seasons_to(
+			from_id, to_id, gd, db, s.knowledge, leg_used, now_s, c, sh_q
+		)
+		if bool(qr_res.get("reachable", false)):
+			return {"ok": true, "seasons": float(qr_res.get("total_time", float(qr_res.get("seasons", 0))))}
+		return {"ok": false, "code": str(qr_res.get("reason", "unreachable"))}
 
 
 ## Read-only. Full Wave 4 Quest Offer sheet view for [param quest_id] (AC-QS-79..81, 89, 119, 128).
@@ -7239,11 +8674,24 @@ static func quest_offer_view(s: GameSession, quest_id: String) -> Dictionary:
 	var stage_1: Dictionary = Dictionary(stages[0]).duplicate(true) if not stages.is_empty() else {}
 	if not stage_1.is_empty():
 		var p1: String = str(stage_1.get("place_id", ""))
-		stage_1["place_name"] = str(s.db.get_record("places", p1).get("name", "")) if p1 != "" else ""
+		stage_1["place_name"] = str(s.db.peek_record("places", p1).get("name", "")) if p1 != "" else ""
 	var off_id: String = str(q.get("offerer_id", ""))
 	var off_name: String = str(s.db.lookup(off_id).get("name", off_id)) if off_id != "" else ""
 	var adv_id: String = str(q.get("adversary_id", ""))
 	var pl_id: String = str(q.get("place_id", ""))
+	var now_s: int = s.season_index()
+	var est: Dictionary = _QuestRules.estimate_remaining_seasons(
+		s.db, s.player, q, _quest_travel_plan_fn(s), s.gd, {}, now_s
+	)
+	var dl_val: int = int(q.get("deadline", 0))
+	var state_s: String = str(q.get("state", "offered"))
+	var has_dl_s: bool = (state_s in ["active", "orphaned"]) and q.has("deadline_season")
+	var slack_s: int = int(est.slack_seasons) if has_dl_s else (dl_val - int(est.total_seasons))
+	var can_meet: bool = (
+		bool(est.can_meet_deadline)
+		if has_dl_s
+		else ((not bool(est.has_inaccessible)) and dl_val >= int(est.total_seasons))
+	)
 	var out: Dictionary = s.quests.offer_summary(s.player, q).duplicate(true)
 	(
 		out
@@ -7254,20 +8702,27 @@ static func quest_offer_view(s: GameSession, quest_id: String) -> Dictionary:
 				"name": str(q.get("name", quest_id)),
 				"tier": str(q.get("tier", "minor")),
 				"offer_kind": str(q.get("offer_kind", "person")),
-				"state": str(q.get("state", "offered")),
+				"state": state_s,
 				"offerer_id": off_id,
 				"offerer_name": off_name,
 				"offerer_sect_name": _quest_offerer_sect_name(s, q, off_id, off_name),
 				"adversary_id": adv_id,
 				"adversary_name": str(s.db.lookup(adv_id).get("name", adv_id)) if adv_id != "" else "",
 				"place_id": pl_id,
-				"place_name": str(s.db.get_record("places", pl_id).get("name", pl_id)) if pl_id != "" else "",
+				"place_name": str(s.db.peek_record("places", pl_id).get("name", pl_id)) if pl_id != "" else "",
 				"source_fact": Dictionary(q.get("source_fact", {})).duplicate(true),
 				"stake_text": str(q.get("stake_text", "")),
 				"offer_text": _offer_text_arr(q),
 				"outcomes": Array(q.get("outcomes", [])).duplicate(true),
 				"budget": Dictionary(q.get("budget", {})).duplicate(true),
-				"deadline": int(q.get("deadline", 0)),
+				"deadline": dl_val,
+				"travel_seasons": float(est.travel_seasons),
+				"travel_seasons_ceil": int(est.travel_seasons_ceil),
+				"total_seasons": int(est.total_seasons),
+				"slack_seasons": slack_s,
+				"can_meet_deadline": can_meet,
+				"has_inaccessible": bool(est.has_inaccessible),
+				"inaccessible_stops": Array(est.inaccessible_stops).duplicate(true),
 				"stage_1": stage_1,
 				"later_stages": _later_stages(s, stages, 1),
 			},
@@ -7296,19 +8751,25 @@ static func _quest_entry_view(s: GameSession, q: Dictionary) -> Dictionary:
 	var cur_stage: Dictionary = Dictionary(stages[st_idx]).duplicate(true) if not stages.is_empty() else {}
 	if not cur_stage.is_empty():
 		var cp: String = str(cur_stage.get("place_id", ""))
-		cur_stage["place_name"] = str(s.db.get_record("places", cp).get("name", "")) if cp != "" else ""
-	var rem_s: int = 0
-	for i in range(st_idx, stages.size()):
-		var st_r: Dictionary = Dictionary(stages[i])
-		var si: int = _QuestRules.stage_seasons(s.gd, st_r)
-		if i == st_idx and str(st_r.get("kind", "")) == "mission":
-			si = maxi(0, si - int(st_r.get("seasons_done", 0)))
-		rem_s += si
+		cur_stage["place_name"] = str(s.db.peek_record("places", cp).get("name", "")) if cp != "" else ""
+		cur_stage["at_stage_place"] = cp == "" or cp == s.player.location_id
+	var est: Dictionary = _QuestRules.estimate_remaining_seasons(
+		s.db, s.player, q, _quest_travel_plan_fn(s), s.gd, {}, now_s
+	)
+	var rem_s: int = int(est.stage_seasons)
 	var state_s: String = str(q.get("state", ""))
+	var is_live: bool = state_s in ["active", "orphaned"]
 	var seasons_left: int = (
 		maxi(0, int(q.get("deadline_season", now_s)) - now_s)
-		if state_s in ["active", "orphaned"]
+		if is_live
 		else int(q.get("deadline", 0))
+	)
+	var has_dl_s: bool = is_live and q.has("deadline_season")
+	var slack_s: int = int(est.slack_seasons) if has_dl_s else (seasons_left - int(est.total_seasons))
+	var can_meet: bool = (
+		bool(est.can_meet_deadline)
+		if has_dl_s
+		else ((not bool(est.has_inaccessible)) and seasons_left >= int(est.total_seasons))
 	)
 	var off_id: String = str(q.get("offerer_id", ""))
 	var off_name: String = str(s.db.lookup(off_id).get("name", off_id)) if off_id != "" else ""
@@ -7329,10 +8790,17 @@ static func _quest_entry_view(s: GameSession, q: Dictionary) -> Dictionary:
 		"adversary_id": adv_id,
 		"adversary_name": str(s.db.lookup(adv_id).get("name", adv_id)) if adv_id != "" else "",
 		"place_id": pl_id,
-		"place_name": str(s.db.get_record("places", pl_id).get("name", pl_id)) if pl_id != "" else "",
+		"place_name": str(s.db.peek_record("places", pl_id).get("name", pl_id)) if pl_id != "" else "",
 		"seasons_left": seasons_left,
 		"remaining_s_i": rem_s,
-		"tight_deadline_warn": (state_s in ["active", "orphaned"]) and rem_s > seasons_left,
+		"travel_seasons": float(est.travel_seasons),
+		"travel_seasons_ceil": int(est.travel_seasons_ceil),
+		"total_seasons": int(est.total_seasons),
+		"slack_seasons": slack_s,
+		"can_meet_deadline": can_meet,
+		"has_inaccessible": bool(est.has_inaccessible),
+		"inaccessible_stops": Array(est.inaccessible_stops).duplicate(true),
+		"tight_deadline_warn": is_live and (not can_meet or int(est.total_seasons) > seasons_left),
 		"current_stage": cur_stage,
 		"later_stages": _later_stages(s, stages, st_idx + 1),
 		"outcomes": Array(q.get("outcomes", [])).duplicate(true),
@@ -7364,6 +8832,10 @@ static func _outliner_quests(s: GameSession) -> Array:
 					"current_kind": str(cur.get("kind", "")),
 					"target_place": str(cur.get("place_name", "")),
 					"seasons_left": int(v.seasons_left),
+					"travel_seasons": float(v.travel_seasons),
+					"slack_seasons": int(v.slack_seasons),
+					"can_meet_deadline": bool(v.can_meet_deadline),
+					"has_inaccessible": bool(v.has_inaccessible),
 					"tight_deadline_warn": bool(v.tight_deadline_warn),
 				}
 			)
@@ -7605,6 +9077,11 @@ static func map_great_projects(s: GameSession) -> Array[Dictionary]:
 	return _QueryGreatProjects.map_great_projects(s)
 
 
+## Pure-peek continent-wide Great Wonders Ledger (`Council P1-8`, ADR-0006, ADR-0014).
+static func great_wonders_ledger(s: GameSession, loc: Variant = null) -> Dictionary:
+	return _QueryGreatProjects.great_wonders_ledger(s, loc)
+
+
 ## Shared localized Wonder name & lore resolver keyed strictly by `(continent_id, kind)`. Pure read-only.
 static func resolve_wonder_identity(gd: GameData, rec: Dictionary, loc: Variant = null) -> Dictionary:
 	return _QueryGreatProjects.resolve_wonder_identity(gd, rec, loc)
@@ -7642,3 +9119,2253 @@ static func person_last_event(s: GameSession, person_id: String) -> Dictionary:
 	if evs.is_empty() or not (evs[-1] is Dictionary):
 		return {}
 	return (evs[-1] as Dictionary).duplicate(true)
+
+
+# --- Wave B2: Combat Sustain Telemetry, Pre-Commit Build Delta, 24-Fight Realm Benchmark,
+#              Sect Pavilion/Treasury/Politics Detail & Evergreen Cycles (ADR-0006 Pure-Peek) ---
+
+
+const _ALWAYS_FILTER_KEYS := [
+	"for",
+	"dtype",
+	"element",
+	"tags",
+	"kind",
+	"stack",
+	"status",
+	"art_id",
+	"not_tags",
+	"not_art_id",
+	"is_crit",
+	"source",
+	"group",
+]
+
+
+static func _eval_opening_read(prof: FighterProfile, rd: EffectDef.ReadDef) -> Dictionary:
+	if prof == null or rd == null:
+		return {"known": false, "value": 0.0}
+	if rd.side == 1:
+		return {"known": false, "value": 0.0}
+	if rd.side == 2:
+		return {"known": true, "value": 0.0} if rd.key == "time" else {"known": false, "value": 0.0}
+	match rd.key:
+		"hp_share", "qi_share", "composed":
+			return {"known": true, "value": 1.0}
+		"hp_missing_share", "qi_missing_share", "pressing", "curses", "distinct_statuses", "wounded", "broken", "fired", "cleansable", "ward_paid":
+			return {"known": true, "value": 0.0}
+		"weapon_count":
+			return {"known": true, "value": float(prof.weapon_count)}
+		"sword_count":
+			return {"known": true, "value": float(prof.sword_count)}
+		"active_art_count":
+			var ac: int = 0
+			for a in prof.arts:
+				if a != null and not a.is_talisman:
+					ac += 1
+			return {"known": true, "value": float(ac)}
+		"incomplete_sets":
+			return {"known": true, "value": float(prof.incomplete_sets)}
+		"qi_max_bonus_pct":
+			return {"known": true, "value": prof.qi_max_bonus_pct}
+		"untaught_variant":
+			return {"known": true, "value": 1.0 if prof.untaught_variant_elem != "" else 0.0}
+		"evade":
+			return {"known": true, "value": prof.evade}
+		"tam_ma":
+			return {"known": true, "value": prof.tam_ma}
+		"boss":
+			return {"known": true, "value": 1.0 if prof.boss else 0.0}
+		"field_up":
+			return {"known": true, "value": 1.0 if prof.formation_standing else 0.0}
+		"body_shield_share":
+			return {"known": true, "value": 1.0 if prof.body_shield > 0.0 else 0.0}
+		"life":
+			return {"known": true, "value": float(prof.life.get(rd.param, 0.0))}
+		"tech_layer":
+			return {"known": true, "value": float(prof.tech_layers.get(rd.param, 0.0))}
+		"has_tag":
+			return {"known": true, "value": 1.0 if prof.tags.has(rd.param) else 0.0}
+		"purity":
+			return {"known": true, "value": float(prof.purity.get(rd.param, 0.0))}
+		_:
+			return {"known": false, "value": 0.0}
+
+
+static func _eval_opening_cond(prof: FighterProfile, cd: EffectDef.CondDef) -> bool:
+	if cd == null:
+		return true
+	if cd.is_any:
+		for sub in cd.any:
+			if sub is EffectDef.CondDef and _eval_opening_cond(prof, sub as EffectDef.CondDef):
+				return true
+		return false
+	var rv: Dictionary = _eval_opening_read(prof, cd.read)
+	if not bool(rv.known):
+		return false
+	var lhs: float = float(rv.value)
+	var rhs: float = cd.value
+	match cd.op:
+		">=":
+			return lhs >= rhs - 1e-9
+		"<=":
+			return lhs <= rhs + 1e-9
+		">":
+			return lhs > rhs + 1e-9
+		"<":
+			return lhs < rhs - 1e-9
+		"==":
+			return absf(lhs - rhs) <= 1e-9
+		_:
+			return false
+
+
+static func _always_str_match(actual: String, expected: Variant) -> bool:
+	var a_l: String = actual.to_lower()
+	if expected is Array:
+		for item in expected as Array:
+			if str(item).to_lower() == a_l:
+				return true
+		return false
+	return str(expected).to_lower() == a_l
+
+
+static func _always_filter_matches(filt: Dictionary, art: ArtDef) -> bool:
+	if filt.is_empty():
+		return true
+	for fk in _ALWAYS_FILTER_KEYS:
+		if not filt.has(fk):
+			continue
+		var fv: Variant = filt[fk]
+		if fv == null:
+			continue
+		if fv is String and (fv as String) == "":
+			continue
+		if fv is Array and (fv as Array).is_empty():
+			continue
+		if art == null:
+			return false
+		match fk:
+			"kind":
+				var expected_art: bool = _always_str_match("talisman" if art.is_talisman else "art", fv)
+				if not expected_art:
+					return false
+			"element":
+				if not _always_str_match(str(art.element), fv):
+					return false
+			"dtype":
+				if not _always_str_match(str(art.dtype), fv):
+					return false
+			"art_id":
+				if not _always_str_match(str(art.id), fv):
+					return false
+			"not_art_id":
+				if _always_str_match(str(art.id), fv):
+					return false
+			"group":
+				if not _always_str_match(str(art.group), fv):
+					return false
+			"tags":
+				var req_tags: Array = fv as Array if fv is Array else [fv]
+				for rt in req_tags:
+					if not art.tags_s.has(str(rt)):
+						return false
+			"not_tags":
+				var ban_tags: Array = fv as Array if fv is Array else [fv]
+				for bt in ban_tags:
+					if art.tags_s.has(str(bt)):
+						return false
+			"for":
+				if not _always_str_match("talisman" if art.is_talisman else "art", fv):
+					return false
+			_:
+				return false
+	return true
+
+
+static func _profile_always_mod_sum(prof: FighterProfile, mod_key: String, art: ArtDef = null) -> float:
+	if prof == null or not prof.always_by_key.has(mod_key):
+		return 0.0
+	var total: float = 0.0
+	var entries: Variant = prof.always_by_key[mod_key]
+	if entries is Array:
+		for raw_e in entries as Array:
+			if raw_e is Array:
+				var arr: Array = raw_e as Array
+				if arr.size() < 2:
+					continue
+				var eff: EffectDef = arr[0] as EffectDef
+				var val: float = float(arr[1])
+				var arg: Dictionary = arr[2] as Dictionary if (arr.size() >= 3 and arr[2] is Dictionary) else {}
+				if eff != null:
+					if not _always_filter_matches(eff.filter, art):
+						continue
+					var conds_ok: bool = true
+					for cd in eff.conds:
+						if not _eval_opening_cond(prof, cd):
+							conds_ok = false
+							break
+					if not conds_ok:
+						continue
+					if eff.scale != null:
+						var sv: Dictionary = _eval_opening_read(prof, eff.scale.read)
+						if not bool(sv.known):
+							continue
+						var mult: float = float(sv.value) / maxf(1e-9, eff.scale.per)
+						if eff.scale.do_floor:
+							mult = floor(mult)
+						if eff.scale.has_cap:
+							mult = minf(mult, eff.scale.cap)
+						mult = maxf(0.0, mult)
+						val *= mult
+				if not _always_filter_matches(arg, art):
+					continue
+				total += val
+			elif raw_e is Dictionary:
+				var ed: Dictionary = raw_e as Dictionary
+				var flt: Variant = ed.get("filter", null)
+				if flt == null or (flt is Dictionary and _always_filter_matches(flt as Dictionary, art)):
+					total += float(ed.get("value", 0.0))
+			elif raw_e is Object:
+				var obj: Object = raw_e as Object
+				var v: Variant = obj.get("value")
+				if v is float or v is int:
+					total += float(v)
+	return total
+
+
+## Pure-peek combat sustain & cap telemetry for `CharacterWindow` and [method build_delta]
+## (`Opus GP-01`, `Council P1-7`, `WB-P1-04`, `Codex #05`, ADR-0006): evaluates compiled `always_by_key`
+## Array entries (opening conditions, scaling, per-art filters), preserves negative `cost_red` Closes,
+## includes effect-granted `art_speed`, `evade`, `crit`, and `L1..L5` caps, and reports Qi regen vs
+## burn/s and estimated OOM time matching `FightCore`. Zero mutations.
+static func combat_sustain_telemetry(
+	s: GameSession,
+	char_override: Character = null,
+	sheet_override: StatSheet = null,
+	prof_override: FighterProfile = null
+) -> Dictionary:
+	var c: Character = char_override if char_override != null else (s.player if s != null else null)
+	if s == null or s.gd == null or c == null:
+		return {"ok": false}
+	var gd: GameData = s.gd
+	var sh: StatSheet = (
+		sheet_override
+		if sheet_override != null
+		else (s.sheet() if char_override == null else StatSheet.build(c, gd, s.db, s.tree))
+	)
+	var prof: FighterProfile = prof_override
+	if prof == null:
+		prof = FighterCompiler.compile(c, gd, s.db, sh)
+		if prof != null and s.db != null:
+			Diagrams.compile_read(gd, s.db, c, prof, sh)
+	var k: CombatConstants = CombatConstants.from_game_data(gd)
+	if prof == null or not k.errors.is_empty():
+		return {"ok": false}
+	var ce_file: Dictionary = gd.file("combat_engine") if gd.registry.has_file("combat_engine") else {}
+	var u_table: Array = Array(ce_file.get("U", [6.31, 15.85, 39.81, 100.0, 1758.33]))
+	var r_idx: int = clampi(prof.realm, 0, maxi(0, u_table.size() - 1))
+	var u_r: float = float(u_table[r_idx]) if not u_table.is_empty() else 1.0
+	var d_r: float = (
+		float(k.realm_def[clampi(prof.realm, 0, k.realm_def.size() - 1)]) if not k.realm_def.is_empty() else 1.0
+	)
+	var hp_max: float = k.health_units * u_r * prof.n_body * k.health_mult * d_r
+	var qi_base: float = k.qi_units * u_r * prof.n_qi
+	var qi_max: float = qi_base * maxf(0.1, 1.0 + prof.qi_max_bonus_pct / 100.0)
+	var res_share: float = clampf(prof.reserved, 0.0, k.reserve_cap)
+	var qi_usable: float = qi_max * maxf(0.0, 1.0 - res_share)
+	var no_regen: bool = _profile_always_mod_sum(prof, "no_regen") > 0.0
+	var pulse_s: float = maxf(0.1, k.pulse)
+	var regen_bonus_eff: float = maxf(0.0, prof.regen_bonus + _profile_always_mod_sum(prof, "regen"))
+	var regen_per_pulse: float = (
+		0.0
+		if no_regen
+		else qi_max * (k.regen_base + k.regen_k * log(1.0 + regen_bonus_eff / maxf(1e-9, k.regen_k)))
+	)
+	var passive_qi_regen_s: float = regen_per_pulse / pulse_s
+	var art_qi_restore_s: float = 0.0
+	var art_qi_burn_s: float = 0.0
+	var speed_locked: bool = _profile_always_mod_sum(prof, "speed_locked") > 0.0
+	var global_cost_red_eff: float = minf(prof.cost_red + _profile_always_mod_sum(prof, "cost_red"), k.cost_red_cap)
+	var active_arts: Array[ArtDef] = []
+	var cost_red_sum: float = 0.0
+	var art_speed_mod_sum: float = 0.0
+	for a in prof.arts:
+		if a == null or a.is_talisman:
+			continue
+		active_arts.append(a)
+		var art_spd_m: float = _profile_always_mod_sum(prof, "art_speed", a)
+		art_speed_mod_sum += art_spd_m
+		var speed_mult: float = (
+			1.0
+			if speed_locked
+			else maxf(0.1, 1.0 + (prof.art_speed_pct + art_spd_m + a.node_speed_pct) / 100.0)
+		)
+		var eff_cd: float = maxf(k.cooldown_min, a.cd / speed_mult)
+		var art_cr_eff: float = minf(prof.cost_red + _profile_always_mod_sum(prof, "cost_red", a), k.cost_red_cap)
+		cost_red_sum += art_cr_eff
+		var pool_s: String = str(a.pool).to_lower()
+		if pool_s == "" or pool_s == "qi":
+			var a_cost: float = (
+				a.cost
+				* k.cost_scale
+				* maxf(0.0, 1.0 - art_cr_eff)
+				* qi_base
+				* maxf(0.0, 1.0 + a.node_cost_pct / 100.0)
+			)
+			art_qi_burn_s += maxf(0.0, a_cost) / eff_cd
+		if a.qi_restore > 0.0:
+			art_qi_restore_s += (a.qi_restore * qi_base) / eff_cd
+	var cost_red_eff: float = (
+		cost_red_sum / float(active_arts.size()) if not active_arts.is_empty() else global_cost_red_eff
+	)
+	var avg_art_speed_mod_pct: float = (
+		art_speed_mod_sum / float(active_arts.size())
+		if not active_arts.is_empty()
+		else _profile_always_mod_sum(prof, "art_speed")
+	)
+	var ward_qi_burn_s: float = 0.0
+	for w in prof.wards:
+		if w == null:
+			continue
+		if w.cost > 0.0 and w.cooldown > 0.0:
+			ward_qi_burn_s += (w.cost * qi_base) / maxf(pulse_s, w.cooldown)
+	var qi_regen_per_s: float = passive_qi_regen_s + art_qi_restore_s
+	var qi_burn_per_s: float = art_qi_burn_s + ward_qi_burn_s
+	var net_qi_per_s: float = qi_regen_per_s - qi_burn_per_s
+	var est_oom_s: float = (qi_usable / (-net_qi_per_s)) if (net_qi_per_s < -1e-6 and qi_usable > 0.0) else -1.0
+
+	var layers_out: Array = []
+	var l1_soft_pt: float = float(k.l1_soft[0]) if k.l1_soft.size() >= 1 else 200.0
+	for li in 5:
+		var lkey: String = "L%d" % (li + 1)
+		var l_mod: float = 0.0
+		if not active_arts.is_empty():
+			for aa in active_arts:
+				l_mod += _profile_always_mod_sum(prof, lkey, aa)
+			l_mod /= float(active_arts.size())
+		else:
+			l_mod = _profile_always_mod_sum(prof, lkey)
+		var lval: float = (float(prof.layers[li]) if li < prof.layers.size() else 0.0) + l_mod
+		var lcap: float = float(k.layer_caps[li]) if li < k.layer_caps.size() else 100.0
+		var entry := {
+			"layer": lkey,
+			"value": snappedf(lval, 0.1),
+			"cap": lcap,
+			"pct_of_cap": snappedf(clampf(lval / maxf(1.0, lcap), -2.0, 2.0) * 100.0, 0.1),
+			"capped": lval >= lcap - 1e-6,
+		}
+		if li == 0:
+			entry["soft_cap"] = l1_soft_pt
+			entry["past_soft_cap"] = lval > l1_soft_pt + 1e-6
+		layers_out.append(entry)
+
+	var pierce_val: float = maxf(
+		0.0,
+		(sh.total("pierce_pct") / 100.0 if sh != null else 0.0) + _profile_always_mod_sum(prof, "pierce") / 100.0
+	)
+	var no_evade: bool = _profile_always_mod_sum(prof, "no_evade") > 0.0
+	var evade_val: float = (
+		0.0
+		if no_evade
+		else maxf(0.0, prof.evade + _profile_always_mod_sum(prof, "evade") / 100.0)
+	)
+	var crit_mod_avg: float = 0.0
+	if not active_arts.is_empty():
+		for aa in active_arts:
+			crit_mod_avg += _profile_always_mod_sum(prof, "crit", aa)
+		crit_mod_avg /= float(active_arts.size())
+	else:
+		crit_mod_avg = _profile_always_mod_sum(prof, "crit")
+	var crit_val: float = maxf(0.0, prof.crit + crit_mod_avg / 100.0)
+	var crit_cap_to: float = _profile_always_mod_sum(prof, "crit_cap_to")
+	var crit_cap_eff: float = minf(k.crit_cap, crit_cap_to) if crit_cap_to > 0.0 else k.crit_cap
+	var cap_entry := func(val: float, cap_v: float) -> Dictionary:
+		return {
+			"value": snappedf(val, 0.0001),
+			"value_pct": snappedf(val * 100.0, 0.1),
+			"cap": cap_v,
+			"cap_pct": snappedf(cap_v * 100.0, 0.1),
+			"pct_of_cap": snappedf(clampf(val / maxf(1e-6, cap_v), -2.0, 2.0) * 100.0, 0.1),
+			"capped": val >= cap_v - 1e-6,
+		}
+	return (
+		{
+			"ok": true,
+			"realm_index": prof.realm,
+			"hp_max": snappedf(hp_max, 0.1),
+			"qi_base": snappedf(qi_base, 0.1),
+			"qi_max": snappedf(qi_max, 0.1),
+			"qi_usable": snappedf(qi_usable, 0.1),
+			"no_regen": no_regen,
+			"art_speed_eff_pct": snappedf(prof.art_speed_pct + avg_art_speed_mod_pct, 0.1),
+			"passive_qi_regen_per_s": snappedf(passive_qi_regen_s, 0.01),
+			"art_qi_restore_per_s": snappedf(art_qi_restore_s, 0.01),
+			"qi_regen_per_s": snappedf(qi_regen_per_s, 0.01),
+			"art_qi_burn_per_s": snappedf(art_qi_burn_s, 0.01),
+			"ward_qi_burn_per_s": snappedf(ward_qi_burn_s, 0.01),
+			"qi_burn_per_s": snappedf(qi_burn_per_s, 0.01),
+			"net_qi_per_s": snappedf(net_qi_per_s, 0.01),
+			"est_oom_s": snappedf(est_oom_s, 0.1) if est_oom_s >= 0.0 else -1.0,
+			"sustainable": est_oom_s < 0.0,
+			"layers": layers_out,
+			"caps":
+			{
+				"evade": cap_entry.call(evade_val, k.evade_cap),
+				"pierce": cap_entry.call(pierce_val, k.pierce_cap),
+				"crit": cap_entry.call(crit_val, crit_cap_eff),
+				"cost_red": cap_entry.call(cost_red_eff, k.cost_red_cap),
+				"reserved": cap_entry.call(prof.reserved, k.reserve_cap),
+			},
+		}
+		. duplicate(true)
+	)
+
+
+static func _build_delta_mod_matches(
+	gd: GameData,
+	tr0: DaoDoTree,
+	db: WorldDB,
+	pending_nodes: Array,
+	equip_item_id: String,
+	after_pf: Dictionary,
+	pending_masteries: Dictionary = {}
+) -> Dictionary:
+	var arts_lib: Dictionary = (
+		Dictionary(gd.file("combat_library").get("arts", {}))
+		if (gd != null and gd.registry != null and gd.registry.has_file("combat_library"))
+		else {}
+	)
+	var active_art_tags: Array = []
+	for aid_v in Array(after_pf.get("active_art_ids", [])):
+		var aid: String = str(aid_v)
+		var rec: Dictionary = Dictionary(arts_lib.get(aid, {}))
+		var tset: Dictionary = {}
+		for raw_t in Array(rec.get("tags", [])):
+			var ct: String = BuildPreflightAnalyzer.canon_tag(str(raw_t))
+			if ct != "":
+				tset[ct] = true
+		var el_s: String = BuildPreflightAnalyzer.canon_tag(str(rec.get("element", "")))
+		if el_s != "":
+			tset[el_s] = true
+		var dt_s: String = BuildPreflightAnalyzer.canon_tag(str(rec.get("damage_type", rec.get("dtype", ""))))
+		if dt_s != "":
+			tset[dt_s] = true
+		active_art_tags.append(BuildPreflightAnalyzer.expand_aliased_tags(tset, float(rec.get("cooldown", 0.0))))
+
+	var raw_mods: Array = []
+	if tr0 != null:
+		for raw_nid in pending_nodes:
+			var nid: int = int(raw_nid)
+			var nd: Dictionary = tr0.node(nid)
+			if nd.is_empty():
+				continue
+			var nname: String = str(nd.get("name", "Node %d" % nid))
+			for raw_m in Array(nd.get("mods", [])):
+				if raw_m is Dictionary:
+					var m: Dictionary = raw_m as Dictionary
+					raw_mods.append(
+						{
+							"source_kind": "node",
+							"source_id": "tree:%d" % nid,
+							"source_name": nname,
+							"stat": str(m.get("stat", m.get("key", ""))),
+							"value": float(m.get("value", 0.0)),
+							"scope": Array(m.get("scope", [])).duplicate(),
+						}
+					)
+	if gd != null and not pending_masteries.is_empty():
+		for mk in pending_masteries:
+			var mid_s: String = str(pending_masteries[mk])
+			if mid_s == "":
+				continue
+			var mopt: Dictionary = DaoDoMastery.option(gd, mid_s)
+			if mopt.is_empty():
+				continue
+			var mname: String = str(mopt.get("name", mid_s))
+			for raw_m in Array(mopt.get("mods", [])):
+				if raw_m is Dictionary:
+					var m: Dictionary = raw_m as Dictionary
+					raw_mods.append(
+						{
+							"source_kind": "mastery",
+							"source_id": "mastery:%s" % mid_s,
+							"source_name": mname,
+							"stat": str(m.get("stat", m.get("key", ""))),
+							"value": float(m.get("value", 0.0)),
+							"scope": Array(m.get("scope", [])).duplicate(),
+						}
+					)
+	if equip_item_id != "" and db != null:
+		var it: Dictionary = db.peek_record("items", equip_item_id)
+		if not it.is_empty():
+			var iname: String = str(it.get("name", equip_item_id))
+			var mods_arr: Array = Array(it.get("modifiers", []))
+			var nid_s: String = str(it.get("named", ""))
+			if mods_arr.is_empty() and nid_s != "" and gd != null:
+				mods_arr = Array(gd.named_item(nid_s).get("modifiers", []))
+			for raw_a in Array(it.get("affixes", [])) + mods_arr:
+				if raw_a is Dictionary:
+					var m: Dictionary = raw_a as Dictionary
+					raw_mods.append(
+						{
+							"source_kind": "item",
+							"source_id": equip_item_id,
+							"source_name": iname,
+							"stat": str(m.get("stat", m.get("key", ""))),
+							"value": float(m.get("value", 0.0)),
+							"scope": Array(m.get("scope", [])).duplicate(),
+						}
+					)
+
+	var matched_mods: Array = []
+	var active_mod_count: int = 0
+	var inactive_mod_count: int = 0
+	for rm in raw_mods:
+		var md: Dictionary = rm as Dictionary
+		var sc: Array = Array(md.get("scope", []))
+		var hits: int = 0
+		if sc.is_empty():
+			hits = active_art_tags.size()
+		else:
+			for raw_set in active_art_tags:
+				var tset: Dictionary = raw_set as Dictionary
+				var ok_all: bool = true
+				for raw_tok in sc:
+					var ct: String = BuildPreflightAnalyzer.canon_tag(str(raw_tok))
+					if ct == "" or not tset.has(ct):
+						ok_all = false
+						break
+				if ok_all:
+					hits += 1
+		var is_inactive: bool = (not sc.is_empty()) and hits == 0
+		if is_inactive:
+			inactive_mod_count += 1
+		else:
+			active_mod_count += 1
+		md["matched_art_count"] = hits
+		md["inactive"] = is_inactive
+		matched_mods.append(md)
+	return {
+		"matched_mods": matched_mods,
+		"matched_mod_count": active_mod_count,
+		"inactive_mod_count": inactive_mod_count,
+	}
+
+
+## Pure-peek pre-commit delta preview (`Opus GP-01`, `Council P1-7`, `WB-P2-02`, ADR-0006):
+## safely clones `s.player` via `Character.from_dict(p.to_dict())`, applies hypothetical
+## `{pending_nodes: Array, pending_masteries: Dictionary}` (Đạo Đồ plan) and/or
+## `{equip: item_id, slot: String, replace_item_id: String}` (item swap),
+## and computes before/after `CombatPower`, per-mod `matched_art_count` (reusing [BuildPreflightAnalyzer]),
+## and Qi sustain & cap telemetry. ZERO mutation to `session`, `player`, `WorldDB`, or `rng`.
+static func build_delta(s: GameSession, change: Dictionary) -> Dictionary:
+	if s == null or s.player == null or s.gd == null:
+		return {"ok": false, "reason": "no_session"}
+	var p: Character = s.player
+	var gd: GameData = s.gd
+	var db: WorldDB = s.db
+	var tr0: DaoDoTree = s.tree
+
+	var before_sh: StatSheet = s.sheet()
+	var before_prof: FighterProfile = FighterCompiler.compile(p, gd, db, before_sh)
+	if before_prof != null and db != null:
+		Diagrams.compile_read(gd, db, p, before_prof, before_sh)
+	var before_cp: Dictionary = CombatPower.compute(p, gd, db, before_sh)
+	var before_pf: Dictionary = BuildPreflightAnalyzer.analyze(p, gd, db, before_sh)
+	var before_sus: Dictionary = combat_sustain_telemetry(s, p, before_sh, before_prof)
+
+	var clone_c: Character = Character.from_dict(p.to_dict())
+	clone_c.is_player = p.is_player
+	var pending_nodes: Array = Array(change.get("pending_nodes", []))
+	var pending_masteries: Dictionary = Dictionary(change.get("pending_masteries", {}))
+	var equip_id: String = str(change.get("equip", change.get("item_id", ""))).strip_edges()
+	var replace_item_id: String = str(change.get("replace_item_id", "")).strip_edges()
+	var slot_s: String = str(change.get("slot", "")).strip_edges()
+	var has_nodes: bool = not pending_nodes.is_empty() or not pending_masteries.is_empty()
+	var has_equip: bool = equip_id != ""
+	var displaced_id: String = ""
+
+	if has_nodes and tr0 != null:
+		var rp: float = float(gd.tree_config().road_purity)
+		for raw_nid in pending_nodes:
+			var nid: int = int(raw_nid)
+			if clone_c.tree_nodes.has(nid):
+				continue
+			var nd: Dictionary = tr0.node(nid)
+			if nd.is_empty():
+				continue
+			clone_c.tree_nodes.append(nid)
+			if nd.has("grants") and clone_c.linh_can != null:
+				for gid in Dictionary(nd.grants):
+					clone_c.linh_can.add_road_purity(gd, str(gid), float(nd.grants[gid]) * rp)
+			var cap: int = int(nd.get("cap", 0))
+			if cap > 0:
+				clone_c.grant_capability(cap)
+		for mk in pending_masteries:
+			clone_c.dao_do_masteries[str(mk)] = str(pending_masteries[mk])
+
+	if has_equip and db != null:
+		var it_rec: Dictionary = db.peek_record("items", equip_id)
+		if not it_rec.is_empty():
+			var eff_slot: String = slot_s
+			if eff_slot == "" and str(it_rec.get("kind", "")) == "artifact":
+				for bslot in EquipSlots.base_slot_names(gd):
+					if EquipSlots.fits(gd, it_rec, str(bslot)):
+						eff_slot = str(bslot)
+						break
+			if replace_item_id != "" and replace_item_id != equip_id and clone_c.equipped.has(replace_item_id):
+				displaced_id = replace_item_id
+				clone_c.equipped.erase(displaced_id)
+				clone_c.equip_slots.erase(displaced_id)
+			elif eff_slot != "" and eff_slot != EquipSlots.EXTRA:
+				var placed: Dictionary = EquipSlots.assign(clone_c, gd, db, before_sh)
+				var slot_of: Dictionary = Dictionary(placed.get("slot_of", {}))
+				var cap_sl: int = int(Dictionary(gd.artifacts_file().get("equip", {}).get("base_slots", {})).get(eff_slot, 1))
+				var holders: Array = []
+				for iid in slot_of:
+					if str(slot_of[iid]) == eff_slot and str(iid) != equip_id:
+						holders.append(str(iid))
+				if holders.size() >= cap_sl and not holders.is_empty():
+					displaced_id = str(holders[0])
+					clone_c.equipped.erase(displaced_id)
+					clone_c.equip_slots.erase(displaced_id)
+			if not clone_c.equipped.has(equip_id):
+				clone_c.equipped.append(equip_id)
+			if eff_slot != "":
+				clone_c.equip_slots[equip_id] = eff_slot
+
+	var after_sh: StatSheet = StatSheet.build(clone_c, gd, db, tr0)
+	var after_prof: FighterProfile = FighterCompiler.compile(clone_c, gd, db, after_sh)
+	if after_prof != null and db != null:
+		Diagrams.compile_read(gd, db, clone_c, after_prof, after_sh)
+	var after_cp: Dictionary = CombatPower.compute(clone_c, gd, db, after_sh)
+	var after_pf: Dictionary = BuildPreflightAnalyzer.analyze(clone_c, gd, db, after_sh)
+	var after_sus: Dictionary = combat_sustain_telemetry(s, clone_c, after_sh, after_prof)
+	var mod_info: Dictionary = _build_delta_mod_matches(
+		gd, tr0, db, pending_nodes, equip_id, after_pf, pending_masteries
+	)
+
+	var change_kind: String = (
+		"combined" if (has_nodes and has_equip) else ("dao_do_plan" if has_nodes else ("equip_swap" if has_equip else "none"))
+	)
+	var b_pwr: float = float(before_cp.get("total", 0.0))
+	var a_pwr: float = float(after_cp.get("total", 0.0))
+	return (
+		{
+			"ok": true,
+			"change_kind": change_kind,
+			"before_power": b_pwr,
+			"after_power": a_pwr,
+			"delta_power": a_pwr - b_pwr,
+			"delta_offense": float(after_cp.get("offense", 0.0)) - float(before_cp.get("offense", 0.0)),
+			"delta_defense": float(after_cp.get("defense", 0.0)) - float(before_cp.get("defense", 0.0)),
+			"displaced_item_id": displaced_id,
+			"matched_mods": Array(mod_info.matched_mods),
+			"matched_mod_count": int(mod_info.matched_mod_count),
+			"inactive_mod_count": int(mod_info.inactive_mod_count),
+			"before_sustain": before_sus,
+			"after_sustain": after_sus,
+			"sustain_delta":
+			{
+				"qi_regen_per_s": snappedf(float(after_sus.get("qi_regen_per_s", 0.0)) - float(before_sus.get("qi_regen_per_s", 0.0)), 0.01),
+				"qi_burn_per_s": snappedf(float(after_sus.get("qi_burn_per_s", 0.0)) - float(before_sus.get("qi_burn_per_s", 0.0)), 0.01),
+				"net_qi_per_s": snappedf(float(after_sus.get("net_qi_per_s", 0.0)) - float(before_sus.get("net_qi_per_s", 0.0)), 0.01),
+				"est_oom_s_before": float(before_sus.get("est_oom_s", -1.0)),
+				"est_oom_s_after": float(after_sus.get("est_oom_s", -1.0)),
+				"hp_max_delta": snappedf(float(after_sus.get("hp_max", 0.0)) - float(before_sus.get("hp_max", 0.0)), 0.1),
+				"qi_usable_delta": snappedf(float(after_sus.get("qi_usable", 0.0)) - float(before_sus.get("qi_usable", 0.0)), 0.1),
+			},
+			"before_preflight_errors": int(before_pf.get("error_count", 0)),
+			"after_preflight_errors": int(after_pf.get("error_count", 0)),
+			"before_preflight_warnings": int(before_pf.get("warning_count", 0)),
+			"after_preflight_warnings": int(after_pf.get("warning_count", 0)),
+		}
+		. duplicate(true)
+	)
+
+
+static func _run_reference_benchmark_bucket(
+	svc: CombatService,
+	prof_a: FighterProfile,
+	prof_b: FighterProfile,
+	seed_prefix: String,
+	samples: int
+) -> Dictionary:
+	if svc == null or prof_a == null or prof_b == null or samples <= 0:
+		return {
+			"ok": false,
+			"samples": 0,
+			"win_pct": 0.0,
+			"draw_pct": 0.0,
+			"score_pct": 0.0,
+			"ci_half": 0.0,
+			"median_s": 0.0,
+			"oom_pct": 0.0,
+			"wins": 0,
+			"draws": 0,
+			"losses": 0,
+		}
+	var wins: int = 0
+	var draws: int = 0
+	var losses: int = 0
+	var oom_cnt: int = 0
+	var secs: Array[float] = []
+	for i in samples:
+		var req := FightRequest.new()
+		req.a = prof_a
+		req.b = prof_b
+		req.fight_seed = int(RngUtils.stable_hash("%s:%d" % [seed_prefix, i]))
+		req.log_enabled = false
+		var res: FightResult = svc.resolve(req)
+		if res == null:
+			continue
+		secs.append(res.seconds)
+		if res.a_end != null:
+			var went_dry: bool = (
+				res.a_end.dry_at_ms >= 0
+				or (res.a_end.linh_luc_base > 0.0 and (res.a_end.linh_luc / res.a_end.linh_luc_base) < 0.05)
+			)
+			if went_dry:
+				oom_cnt += 1
+		if res.ending == FightResult.Ending.KNOCKOUT and res.winner == FightResult.Winner.A:
+			wins += 1
+		elif res.ending == FightResult.Ending.KNOCKOUT and res.winner == FightResult.Winner.B:
+			losses += 1
+		elif res.ending == FightResult.Ending.FLIGHT:
+			if res.fled_side == "b":
+				wins += 1
+			elif res.fled_side == "a":
+				losses += 1
+			else:
+				draws += 1
+		else:
+			draws += 1
+	var n: int = secs.size()
+	if n == 0:
+		return {
+			"ok": false,
+			"samples": 0,
+			"win_pct": 0.0,
+			"draw_pct": 0.0,
+			"score_pct": 0.0,
+			"ci_half": 0.0,
+			"median_s": 0.0,
+			"oom_pct": 0.0,
+			"wins": 0,
+			"draws": 0,
+			"losses": 0,
+		}
+	secs.sort()
+	var mid: int = n / 2
+	var med_s: float = secs[mid] if (n % 2 == 1) else ((secs[mid - 1] + secs[mid]) * 0.5)
+	var win_p: float = float(wins) / float(n)
+	var draw_p: float = float(draws) / float(n)
+	var score_p: float = (float(wins) + 0.5 * float(draws)) / float(n)
+	# 95% Wilson score interval half-width (never falsely reports 0.0 at 24/24 or 0/24).
+	const Z := 1.96
+	var z2: float = Z * Z
+	var denom: float = 1.0 + z2 / float(n)
+	var ci_half_p: float = (Z * sqrt((score_p * (1.0 - score_p) + z2 / (4.0 * float(n))) / float(n))) / denom
+	return {
+		"ok": true,
+		"samples": n,
+		"win_pct": snappedf(win_p * 100.0, 0.1),
+		"draw_pct": snappedf(draw_p * 100.0, 0.1),
+		"score_pct": snappedf(score_p * 100.0, 0.1),
+		"ci_half": snappedf(ci_half_p * 100.0, 0.1),
+		"median_s": snappedf(med_s, 0.1),
+		"oom_pct": snappedf((float(oom_cnt) / float(n)) * 100.0, 0.1),
+		"wins": wins,
+		"draws": draws,
+		"losses": losses,
+	}
+
+
+## On-demand pure-peek 24-fight realm benchmark against `typical` and `top_end` reference fighters
+## from `combat_reference_fighters.json` (`Opus GP-01`, `Council P1-7`, `WB-P2-01`, `Opus P3-5`, ADR-0006):
+## compiles with `exclude_consumables: true` (matching Power Rankings), runs 24 keyed fights per
+## reference archetype on a deterministic keyed stream (zero session RNG mutation!), cached strictly
+## in non-serialized [member GameSession._read_cache] by `(build_hash, season)`.
+static func benchmark_vs_reference(s: GameSession, samples: int = 24) -> Dictionary:
+	if s == null or s.player == null or s.gd == null:
+		return {"ok": false, "cached": false, "exclude_consumables": true, "typical": {}, "top_end": {}}
+	var c: Character = s.player
+	var gd: GameData = s.gd
+	var sh: StatSheet = s.sheet()
+	var realm: int = clampi(c.realm_index, 0, maxi(0, gd.realms().size() - 1))
+	var season_i: int = s.season_index()
+	var bench_prep := {"exclude_consumables": true}
+	var bf: Dictionary = FighterCompiler.character_build_file(c, gd, s.db, sh, [], bench_prep)
+	var preset_f: Dictionary = Diagrams.player_foreseen_preset(c)
+	var art_guards: Dictionary = (
+		Dictionary(c.interaction_flags.get("art_guards", {}))
+		if c.interaction_flags is Dictionary and c.interaction_flags.get("art_guards", null) is Dictionary
+		else {}
+	)
+	var plain_order: Array = (
+		Array(c.interaction_flags.get("plain_order", []))
+		if c.interaction_flags is Dictionary and c.interaction_flags.get("plain_order", null) is Array
+		else []
+	)
+	var hash_input: String = "%d|%d|%d|%s|%s|%s|%s" % [
+		realm,
+		c.stage,
+		c.skill_level("tran_phap"),
+		JSON.stringify(bf, "", false, true),
+		JSON.stringify(preset_f, "", false, true),
+		JSON.stringify(art_guards, "", true),
+		JSON.stringify(plain_order, "", true),
+	]
+	var build_hash: String = "%08x" % int(RngUtils.stable_hash(hash_input) & 0xFFFFFFFF)
+	var eff_samples: int = maxi(1, samples)
+	var cache_key: String = "%s|%d|%d" % [build_hash, season_i, eff_samples]
+	var cached_v: Variant = s._read_cache.get("benchmark_vs_reference", null)
+	if cached_v is Dictionary and str((cached_v as Dictionary).get("key", "")) == cache_key:
+		var hit: Dictionary = Dictionary((cached_v as Dictionary).get("data", {})).duplicate(true)
+		hit["cached"] = true
+		return hit
+	var prof_a: FighterProfile = FighterCompiler.compile(c, gd, s.db, sh, [], [], bench_prep)
+	if prof_a == null:
+		return {
+			"ok": false,
+			"cached": false,
+			"exclude_consumables": true,
+			"reason": "compile_failed",
+			"typical": {},
+			"top_end": {},
+		}
+	if s.db != null:
+		Diagrams.compile_read(gd, s.db, c, prof_a, sh)
+	var k: CombatConstants = CombatConstants.from_game_data(gd)
+	var svc := CombatService.new(k)
+	var ref_typ: FighterProfile = FighterCompiler.from_data("typical", realm, gd)
+	var ref_top: FighterProfile = FighterCompiler.from_data("top_end", realm, gd)
+	var typ_res: Dictionary = _run_reference_benchmark_bucket(
+		svc, prof_a, ref_typ, "bench:%s:typical:%d:%d:%s" % [c.id, realm, season_i, build_hash], eff_samples
+	)
+	var top_res: Dictionary = _run_reference_benchmark_bucket(
+		svc, prof_a, ref_top, "bench:%s:top_end:%d:%d:%s" % [c.id, realm, season_i, build_hash], eff_samples
+	)
+	var out := {
+		"ok": bool(typ_res.get("ok", false)) and bool(top_res.get("ok", false)),
+		"realm_index": realm,
+		"realm_label": gd.realm_label(c.realm_index, c.stage),
+		"season": season_i,
+		"samples": eff_samples,
+		"exclude_consumables": true,
+		"build_hash": build_hash,
+		"typical": typ_res,
+		"top_end": top_res,
+		"cached": false,
+	}
+	s.cache_put("benchmark_vs_reference", {"key": cache_key, "data": out.duplicate(true)})
+	return out.duplicate(true)
+
+
+static func _projected_sect_stipend(s: GameSession, c: Character, is_member: bool) -> Dictionary:
+	if not is_member or s == null or s.gd == null or c == null or c.sect_id == "":
+		return {"yearly_stipend_lt": 0, "yearly_stipend_cp": 0, "base_stipend_lt": 0, "stipend_rank_mult": 0.0}
+	var sect_cfg: Dictionary = Dictionary(s.gd.session().get("sect", {}))
+	var realm_id: String = str(s.gd.realm(c.realm_index).get("id", ""))
+	var base_stipend: int = int(Dictionary(sect_cfg.get("stipend_per_year_by_realm", {})).get(realm_id, 0))
+	var canon_rank: String = SectMembers.canonical_ladder_rank(c.sect_rank)
+	var rank_mult_map: Dictionary = Dictionary(sect_cfg.get("stipend_rank_mult", {}))
+	var rank_mult: float = maxf(0.0, float(rank_mult_map.get(canon_rank, 1.0)))
+	var yearly_lt: int = int(roundi(float(base_stipend) * rank_mult))
+	var contrib_map: Dictionary = Dictionary(sect_cfg.get("stipend_contribution_per_year_by_rank", {}))
+	var yearly_cp: int = maxi(0, int(contrib_map.get(canon_rank, 0)))
+	return {
+		"yearly_stipend_lt": yearly_lt,
+		"yearly_stipend_cp": yearly_cp,
+		"base_stipend_lt": base_stipend,
+		"stipend_rank_mult": rank_mult,
+	}
+
+
+## Pure-peek Sect Scripture Pavilion & rotating Seasonal Treasury catalog (`Council P1-8`, `WB-P1-09`,
+## `Codex #17`, ADR-0006): delegates to [method SectMembers.pavilion_manuals_for] and
+## [method SectEconomy.treasury_stock_for], surfacing full per-slot eligibility (`rank_ok`,
+## `already_purchased`, `hostile_or_expelled`, `at_sect_location`, `can_purchase`, `reason`) and
+## projected yearly sect stipend (`yearly_stipend_lt`, `yearly_stipend_cp`).
+static func sect_pavilion_and_treasury(s: GameSession, sect_id: String = "") -> Dictionary:
+	if s == null or s.player == null or s.gd == null or s.db == null:
+		return {"ok": false, "pavilion_manuals": [], "treasury_stock": []}
+	var c: Character = s.player
+	var gd: GameData = s.gd
+	var db: WorldDB = s.db
+	var loc_rec: Dictionary = db.peek_record("places", c.location_id) if c.location_id != "" else {}
+	var here_sect: String = str(loc_rec.get("sect_id", ""))
+	var sid: String = sect_id if sect_id != "" else (c.sect_id if c.sect_id != "" else here_sect)
+	var srec: Dictionary = db.peek_record("sects", sid) if sid != "" else {}
+	if srec.is_empty():
+		return {"ok": false, "sect_id": sid, "pavilion_manuals": [], "treasury_stock": []}
+	var s_idx: int = s.season_index()
+	var is_member: bool = c.sect_id == sid
+	var mrec: Dictionary = db.peek_record(SectMembers.TABLE, "%s:%s" % [sid, c.id])
+	var have_st: float = float(mrec.get("standing", 0.0))
+	var have_cp: int = int(mrec.get("contribution", 0))
+	var sm_cfg: Dictionary = (
+		s.sect_members.config()
+		if s.sect_members != null
+		else (Dictionary(gd.file("sects_members")) if gd.registry.has_file("sects_members") else {})
+	)
+	var hostile_thr: float = float(sm_cfg.get("hostile_threshold", -30.0))
+	var hostile_or_expelled: bool = bool(mrec.get("expelled_from_sect", false)) or have_st <= hostile_thr
+	var at_sect_location: bool = (
+		c.location_id != ""
+		and (
+			here_sect == sid
+			or str(loc_rec.get("holder", "")) == sid
+			or c.location_id == str(srec.get("hq_place_id", ""))
+		)
+	)
+	var canon_rank: String = SectMembers.canonical_ladder_rank(c.sect_rank) if is_member else ""
+	var bought_slots: Array = (
+		Array(mrec.get("treasury_bought_slots", []))
+		if (is_member and int(mrec.get("treasury_bought_season", -1)) == s_idx)
+		else []
+	)
+	var manuals: Array = SectMembers.pavilion_manuals_for(c, srec, gd, db)
+	var stock_raw: Array = SectEconomy.treasury_stock_for(srec, s_idx, gd)
+	var treasury_out: Array = []
+	for idx in stock_raw.size():
+		var raw_e: Variant = stock_raw[idx]
+		if not (raw_e is Dictionary):
+			continue
+		var entry: Dictionary = (raw_e as Dictionary).duplicate(true)
+		var slot_id: String = str(entry.get("slot_id", "%s:%d:%d" % [sid, s_idx, idx]))
+		var min_rank: String = str(entry.get("min_rank", "ngoai_mon"))
+		var rank_ok: bool = is_member and Diagrams.rank_reaches(canon_rank, min_rank)
+		var already_purchased: bool = is_member and bought_slots.has(slot_id)
+		var cp_cost: int = maxi(0, int(entry.get("contrib_cost", entry.get("contribution_cost", 0))))
+		var st_cost: int = maxi(0, int(entry.get("stone_cost", entry.get("lt_cost", 0))))
+		var affordable: bool = is_member and have_cp >= cp_cost and c.linh_thach >= st_cost
+		var reason: String = ""
+		if not is_member:
+			reason = "not_in_sect"
+		elif not at_sect_location:
+			reason = "not_at_sect_location"
+		elif hostile_or_expelled:
+			reason = "hostile_or_expelled"
+		elif not rank_ok:
+			reason = "rank_too_low"
+		elif already_purchased:
+			reason = "already_purchased"
+		elif have_cp < cp_cost:
+			reason = "insufficient_contribution"
+		elif c.linh_thach < st_cost:
+			reason = "insufficient_stones"
+		entry["slot_idx"] = idx
+		entry["slot_id"] = slot_id
+		entry["rank_ok"] = rank_ok
+		entry["already_purchased"] = already_purchased
+		entry["hostile_or_expelled"] = hostile_or_expelled
+		entry["at_sect_location"] = at_sect_location
+		entry["affordable"] = affordable
+		entry["can_purchase"] = reason == ""
+		entry["reason"] = reason
+		treasury_out.append(entry)
+	var stip: Dictionary = _projected_sect_stipend(s, c, is_member)
+	return (
+		{
+			"ok": true,
+			"sect_id": sid,
+			"sect_name": str(srec.get("name", sid)),
+			"season": s_idx,
+			"is_member": is_member,
+			"at_sect_location": at_sect_location,
+			"hostile_or_expelled": hostile_or_expelled,
+			"rank": c.sect_rank if is_member else "",
+			"standing": have_st,
+			"contribution": have_cp,
+			"player_stones": c.linh_thach,
+			"yearly_stipend_lt": int(stip.yearly_stipend_lt),
+			"yearly_stipend_cp": int(stip.yearly_stipend_cp),
+			"stipend_rank_mult": float(stip.stipend_rank_mult),
+			"pavilion_manuals": manuals,
+			"treasury_stock": treasury_out,
+		}
+		. duplicate(true)
+	)
+
+
+## Pure-peek Sect Politics Detail (`Council P1-8`, `WB-P1-09`, `Codex #17`, ADR-0006): dials, vassals,
+## war weariness, `compact_breach`, Top 5 [method SectWorks.candidates], `pending_head_succession`,
+## filtered Thiên Xu petition targets (excluding active war/truce), and independent per-mode
+## availability/cost/reason for `lever_vassal_decree` (`press` free at `0 LT / 0 CP`, `soothe` priced).
+static func sect_politics_detail(s: GameSession, sect_id: String = "") -> Dictionary:
+	if s == null or s.player == null or s.gd == null or s.db == null:
+		return {"ok": false}
+	var c: Character = s.player
+	var gd: GameData = s.gd
+	var db: WorldDB = s.db
+	var here_sect: String = str(db.peek_record("places", c.location_id).get("sect_id", ""))
+	var sid: String = sect_id if sect_id != "" else (c.sect_id if c.sect_id != "" else here_sect)
+	var srec: Dictionary = db.peek_record("sects", sid) if sid != "" else {}
+	if srec.is_empty():
+		return {"ok": false, "sect_id": sid}
+
+	var dials_raw: Variant = srec.get("dials", null)
+	var dials: Dictionary = (
+		(dials_raw as Dictionary).duplicate(true)
+		if (dials_raw is Dictionary and not (dials_raw as Dictionary).is_empty())
+		else SectMembers.starting_dials_for_sect(gd, srec)
+	)
+	var pol_cfg: Dictionary = (
+		Dictionary(gd.file("sects_members").get("politics", {}))
+		if gd.registry.has_file("sects_members")
+		else {}
+	)
+	var loyal_line: float = float(pol_cfg.get("loyal_line", 60.0))
+	var break_line: float = float(pol_cfg.get("break_line", 30.0))
+	var intervene_thr: float = float(Dictionary(pol_cfg.get("compact_keeper", {})).get("compact_intervene_breach", 2.0))
+	var pd_cfg: Dictionary = Dictionary(pol_cfg.get("player_diplomacy", {}))
+	var levers_cfg: Dictionary = Dictionary(pd_cfg.get("levers", {}))
+	var min_pet_breach: float = float(Dictionary(levers_cfg.get("petition_thien_xu", {})).get("min_target_breach", 1.5))
+
+	var vassals_out: Array = []
+	for raw_v in SectEconomy.vassals(db, srec):
+		if not (raw_v is Dictionary):
+			continue
+		var v: Dictionary = raw_v as Dictionary
+		var loy: float = float(v.get("loyalty", 50.0))
+		var lstate: String = "loyal" if loy >= loyal_line else ("restless" if loy >= break_line else "defiant")
+		var vreg: Dictionary = db.peek_record("regions", str(v.get("region_id", "")))
+		vassals_out.append(
+			{
+				"id": str(v.get("id", "")),
+				"key": str(v.get("key", "")),
+				"name": str(v.get("name", "")),
+				"loyalty": snappedf(loy, 0.1),
+				"loyalty_state": lstate,
+				"treasury": int(v.get("treasury", 0)),
+				"members": Array(v.get("members", [])).size(),
+				"region_name": str(vreg.get("name", "")),
+			}
+		)
+	vassals_out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return str(a.name) < str(b.name))
+
+	var lord_id: String = str(srec.get("lord_id", ""))
+	var lord_rec: Dictionary = db.peek_record("sects", lord_id) if lord_id != "" else {}
+	var lord_info: Dictionary = (
+		{"id": lord_id, "name": str(lord_rec.get("name", lord_id)), "loyalty": float(srec.get("loyalty", 50.0))}
+		if not lord_rec.is_empty()
+		else {}
+	)
+
+	var raw_cands: Array = SectWorks.candidates(gd, db, srec)
+	var top_works: Array = []
+	for i in mini(5, raw_cands.size()):
+		if raw_cands[i] is Dictionary:
+			var cand: Dictionary = (raw_cands[i] as Dictionary).duplicate(true)
+			var pvid: String = str(cand.get("province", ""))
+			if pvid != "":
+				var pv: Dictionary = db.peek_record(Provinces.TABLE, pvid)
+				cand["province_name"] = str(pv.get("name", pvid))
+			top_works.append(cand)
+
+	var pend_succ_v: Variant = srec.get("pending_head_succession", null)
+	var pend_succ: Dictionary = (
+		(pend_succ_v as Dictionary).duplicate(true) if pend_succ_v is Dictionary else {}
+	)
+
+	var is_member: bool = c.sect_id == sid
+	var canon_rank: String = SectMembers.canonical_ladder_rank(c.sect_rank) if is_member else ""
+	var is_elder: bool = is_member and (canon_rank == "truong_lao" or canon_rank == "tong_chu")
+	var mrec: Dictionary = db.peek_record(SectMembers.TABLE, "%s:%s" % [sid, c.id])
+	var have_st: float = float(mrec.get("standing", 0.0))
+	var have_cp: int = int(mrec.get("contribution", 0))
+	var hostile_thr: float = float(Dictionary(gd.file("sects_members")).get("hostile_threshold", -30.0)) if gd.registry.has_file("sects_members") else -30.0
+	var is_hostile: bool = bool(mrec.get("expelled_from_sect", false)) or have_st <= hostile_thr
+	var now_abs: int = s.season_index()
+	var cd_map: Dictionary = Dictionary(srec.get("player_diplo_cd", {}))
+
+	# Locate active Compact Keeper (Thiên Xu Tông) first so war/truce relations are filtered cleanly.
+	var keeper_rec: Dictionary = {}
+	var all_sects: Array = db.all("sects")
+	for raw_os in all_sects:
+		if not (raw_os is Dictionary):
+			continue
+		var os: Dictionary = raw_os as Dictionary
+		if str(os.get("status", "active")) != "active":
+			continue
+		if str(os.get("key", "")) == "thien_xu" or bool(os.get("compact_keeper", false)):
+			keeper_rec = os
+			break
+	var keeper_active: bool = not keeper_rec.is_empty()
+	var kid: String = str(keeper_rec.get("id", ""))
+	var k_rel_map: Dictionary = Dictionary(keeper_rec.get("relation", {})) if keeper_active else {}
+	var k_wars: Array = Array(keeper_rec.get("wars", [])) if keeper_active else []
+	var k_truce_map: Dictionary = Dictionary(keeper_rec.get("truce", {})) if keeper_active else {}
+
+	# Eligible petition targets: active non-self Great Sects (not Compact Keeper) with compact_breach >= min_pet_breach
+	# and NOT already at "war" or under "truce" with Thiên Xu Tông (matching SectPolitics.lever_petition_thien_xu).
+	var petition_targets: Array = []
+	for raw_os in all_sects:
+		if not (raw_os is Dictionary):
+			continue
+		var os: Dictionary = raw_os as Dictionary
+		if str(os.get("status", "active")) != "active":
+			continue
+		if str(os.get("key", "")) == "thien_xu" or bool(os.get("compact_keeper", false)):
+			continue
+		var oid: String = str(os.get("id", ""))
+		if oid == sid or str(os.get("kind", "")) != "great":
+			continue
+		if keeper_active:
+			var k_rel: String = str(k_rel_map.get(oid, "peace"))
+			var t_rel: String = str(Dictionary(os.get("relation", {})).get(kid, "peace"))
+			var t_wars: Array = Array(os.get("wars", []))
+			if k_rel == "war" or t_rel == "war" or k_wars.has(oid) or t_wars.has(kid):
+				continue
+			if (
+				k_rel == "truce"
+				or t_rel == "truce"
+				or int(k_truce_map.get(oid, 0)) > 0
+				or int(Dictionary(os.get("truce", {})).get(kid, 0)) > 0
+			):
+				continue
+		var obr: float = float(os.get("compact_breach", 0.0))
+		if obr + 1e-9 >= min_pet_breach:
+			petition_targets.append(
+				{
+					"id": oid,
+					"key": str(os.get("key", "")),
+					"name": str(os.get("name", oid)),
+					"compact_breach": snappedf(obr, 0.01),
+				}
+			)
+
+	var build_lever := func(lid: String, extra_ok: bool, extra_reason: String, extra_fields: Dictionary) -> Dictionary:
+		var costs: Dictionary = SectPolitics.diplomacy_costs(gd, lid, c)
+		var cp_c: int = int(costs.get("contrib_cost", 0))
+		var st_c: int = int(costs.get("stone_cost", 0))
+		var cd_left: int = maxi(0, int(cd_map.get(lid, -999999)) - now_abs)
+		var can_aff: bool = have_cp >= cp_c and c.linh_thach >= st_c
+		var avail: bool = false
+		var reason: String = ""
+		if not is_member:
+			reason = "not_in_sect"
+		elif not is_elder:
+			reason = "rank_required"
+		elif is_hostile:
+			reason = "hostile_standing"
+		elif cd_left > 0:
+			reason = "cooldown"
+		elif not extra_ok:
+			reason = extra_reason
+		elif not can_aff:
+			reason = "insufficient_contribution" if have_cp < cp_c else "insufficient_stones"
+		else:
+			avail = true
+		var out_l := {
+			"id": lid,
+			"available": avail,
+			"rank_ok": is_elder,
+			"cooldown_left": cd_left,
+			"contrib_cost": cp_c,
+			"stone_cost": st_c,
+			"can_afford": can_aff,
+			"reason": reason,
+		}
+		out_l.merge(extra_fields, true)
+		return out_l
+
+	# Independent per-mode evaluation for LEVER_VASSAL_DECREE: "press" is free (0 LT / 0 CP), "soothe" is priced.
+	var vd_costs: Dictionary = SectPolitics.diplomacy_costs(gd, SectPolitics.LEVER_VASSAL_DECREE, c)
+	var vd_soothe_cp: int = int(vd_costs.get("contrib_cost", 0))
+	var vd_soothe_st: int = int(vd_costs.get("stone_cost", 0))
+	var vd_cd_left: int = maxi(0, int(cd_map.get(SectPolitics.LEVER_VASSAL_DECREE, -999999)) - now_abs)
+	var vd_common_reason: String = ""
+	if not is_member:
+		vd_common_reason = "not_in_sect"
+	elif not is_elder:
+		vd_common_reason = "rank_required"
+	elif is_hostile:
+		vd_common_reason = "hostile_standing"
+	elif vd_cd_left > 0:
+		vd_common_reason = "cooldown"
+	elif vassals_out.is_empty():
+		vd_common_reason = "no_vassals"
+	var soothe_can_aff: bool = have_cp >= vd_soothe_cp and c.linh_thach >= vd_soothe_st
+	var soothe_reason: String = vd_common_reason
+	if soothe_reason == "" and not soothe_can_aff:
+		soothe_reason = "insufficient_contribution" if have_cp < vd_soothe_cp else "insufficient_stones"
+	var soothe_avail: bool = soothe_reason == ""
+	var press_reason: String = vd_common_reason
+	var press_avail: bool = press_reason == ""
+	var vd_mode_details := {
+		"soothe":
+		{
+			"mode": "soothe",
+			"available": soothe_avail,
+			"can_afford": soothe_can_aff,
+			"contrib_cost": vd_soothe_cp,
+			"stone_cost": vd_soothe_st,
+			"reason": soothe_reason,
+		},
+		"press":
+		{
+			"mode": "press",
+			"available": press_avail,
+			"can_afford": true,
+			"contrib_cost": 0,
+			"stone_cost": 0,
+			"reason": press_reason,
+		},
+	}
+	var vd_any_avail: bool = press_avail or soothe_avail
+	var vd_lever := {
+		"id": SectPolitics.LEVER_VASSAL_DECREE,
+		"available": vd_any_avail,
+		"rank_ok": is_elder,
+		"cooldown_left": vd_cd_left,
+		"contrib_cost": vd_soothe_cp,
+		"stone_cost": vd_soothe_st,
+		"can_afford": soothe_can_aff,
+		"reason": "" if vd_any_avail else vd_common_reason,
+		"vassal_count": vassals_out.size(),
+		"modes": ["soothe", "press"],
+		"mode_details": vd_mode_details,
+	}
+
+	var levers: Dictionary = {
+		SectPolitics.LEVER_VASSAL_DECREE: vd_lever,
+		SectPolitics.LEVER_NUDGE_DIAL: build_lever.call(
+			SectPolitics.LEVER_NUDGE_DIAL,
+			true,
+			"",
+			{"allowed_dials": ["tax", "expansion", "openness", "war_readiness", "recruitment"]},
+		),
+		SectPolitics.LEVER_PETITION_THIEN_XU: build_lever.call(
+			SectPolitics.LEVER_PETITION_THIEN_XU,
+			keeper_active and not petition_targets.is_empty(),
+			"no_compact_keeper" if not keeper_active else "no_eligible_target",
+			{"min_target_breach": min_pet_breach, "eligible_targets": petition_targets},
+		),
+	}
+
+	# Pure Rule 28 Head Succession eligibility (challenge incumbent/contender vs uncontested vacancy claim)
+	var head_chal_chk: Dictionary = SectMembers.can_challenge_for_head(
+		c, srec, gd, db, now_abs, {"allow_challenge_incumbent": true}
+	)
+	var can_challenge_head: bool = bool(head_chal_chk.get("ok", false))
+	var head_challenge_reasons: Array = Array(head_chal_chk.get("reasons", [])).duplicate()
+
+	var head_claim_chk: Dictionary = SectMembers.can_challenge_for_head(c, srec, gd, db, now_abs, {})
+	var head_claim_reasons: Array = Array(head_claim_chk.get("reasons", [])).duplicate()
+	var lid_s: String = str(srec.get("leader_id", "")).strip_edges()
+	var living_leader_id: String = ""
+	if lid_s != "" and lid_s != c.id:
+		var lrec: Dictionary = db.peek_record("people", lid_s)
+		if not lrec.is_empty() and bool(lrec.get("alive", false)):
+			living_leader_id = lid_s
+	var pend_cid: String = str(pend_succ.get("contender_id", "")).strip_edges()
+	var living_contender_id: String = ""
+	if pend_cid != "" and pend_cid != c.id:
+		var crec: Dictionary = db.peek_record("people", pend_cid)
+		if not crec.is_empty() and bool(crec.get("alive", false)):
+			living_contender_id = pend_cid
+	var seat_contested: bool = living_leader_id != "" or living_contender_id != ""
+	if seat_contested:
+		var contested_msg: String = "the Sect Head seat is contested by a living contender"
+		if not head_claim_reasons.has(contested_msg):
+			head_claim_reasons.push_front(contested_msg)
+	var can_claim_head: bool = (not seat_contested) and bool(head_claim_chk.get("ok", false))
+	if not pend_succ.is_empty():
+		pend_succ["can_claim"] = can_claim_head
+		pend_succ["can_claim_head"] = can_claim_head
+		pend_succ["head_claim_reasons"] = head_claim_reasons.duplicate()
+		pend_succ["can_challenge"] = can_challenge_head
+		pend_succ["can_challenge_head"] = can_challenge_head
+		pend_succ["head_challenge_reasons"] = head_challenge_reasons.duplicate()
+		pend_succ["reasons"] = head_challenge_reasons.duplicate() if seat_contested else head_claim_reasons.duplicate()
+
+	return (
+		{
+			"ok": true,
+			"sect_id": sid,
+			"sect_key": str(srec.get("key", "")),
+			"sect_name": str(srec.get("name", sid)),
+			"kind": str(srec.get("kind", "")),
+			"is_member": is_member,
+			"is_elder_or_head": is_elder,
+			"dials": dials,
+			"vassals": vassals_out,
+			"lord": lord_info,
+			"weariness": snappedf(float(srec.get("weariness", 0.0)), 0.01),
+			"compact_breach": snappedf(float(srec.get("compact_breach", 0.0)), 0.01),
+			"compact_intervene_threshold": intervene_thr,
+			"is_compact_keeper": str(srec.get("key", "")) == "thien_xu" or bool(srec.get("compact_keeper", false)),
+			"works_candidates": top_works,
+			"pending_head_succession": pend_succ,
+			"has_pending_head_succession": not pend_succ.is_empty(),
+			"can_claim_head": can_claim_head,
+			"head_claim_reasons": head_claim_reasons,
+			"can_challenge_head": can_challenge_head,
+			"head_challenge_reasons": head_challenge_reasons,
+			"levers": levers,
+		}
+		. duplicate(true)
+	)
+
+
+## Pure-peek list of currently active Evergreen World Cycles (`Council P0-7`, `Council P1-8`, ADR-0006):
+## delegates to [method EvergreenWorldCycles.get_active_cycles] and enriches with `seasons_left`,
+## `region_name`, `place_name`, and `travel_seasons`. Zero mutation to WorldDB, Character, or RNG.
+static func active_evergreen_cycles(s: GameSession, cycle_filter: String = "") -> Array:
+	if s == null or s.db == null:
+		return []
+	var now_s: int = s.season_index()
+	var raw: Array = EvergreenWorldCycles.get_active_cycles(s.db, now_s, cycle_filter)
+	var out: Array = []
+	for raw_e in raw:
+		if not (raw_e is Dictionary):
+			continue
+		var entry: Dictionary = (raw_e as Dictionary).duplicate(true)
+		var exp_s: int = int(entry.get("expires_season", -1))
+		entry["seasons_left"] = maxi(0, exp_s - now_s) if exp_s >= 0 else -1
+		var rid: String = str(entry.get("region_id", ""))
+		if rid != "":
+			entry["region_name"] = str(s.db.peek_record("regions", rid).get("name", rid))
+		var pid: String = str(entry.get("place_id", ""))
+		if pid != "":
+			entry["place_name"] = str(s.db.peek_record("places", pid).get("name", pid))
+			entry["travel_seasons"] = (
+				0.0
+				if (s.player != null and pid == s.player.location_id)
+				else (route_seasons(s, pid) if s.player != null else -1.0)
+			)
+		else:
+			entry["travel_seasons"] = -1.0
+		out.append(entry)
+	return out
+
+
+## Pure-peek wrapper delegating to [method SessionSuccession.preview_heir_estate] (`Council WB-P2-07`, ADR-0006):
+## previews Continue-mode heir estate transfer (Formula D) with optional [param priority_item_ids]
+## and [param opts] (`inherit_abode_escrow`, `reattune_abode_escrow`). Zero mutations.
+static func preview_heir_estate(
+	s: GameSession, heir_id: String, priority_item_ids: Array = [], opts: Dictionary = {}
+) -> Dictionary:
+	if s == null or s.db == null or heir_id == "":
+		return {"ok": false, "reason": "invalid_args"}
+	return _SessionSuccession.preview_heir_estate(s, heir_id, priority_item_ids, opts).duplicate(true)
+
+
+## Pure-peek pre-flight duration, conflict, and upkeep guard for Wave C modal `⏳ N Seasons` badges
+## (`Council WB-P2-07`, `WC-P1-04`, `WC-P2-03`, `Codex #15/#18/#19`, ADR-0006): returns
+## `{ok, action_id, seasons, has_errors, warnings, threatened_quests, watched_auctions, upkeep_shortfall,
+## projected_upkeep_lt, shortfall_lt, upkeep_breakdown}`. Every warning carries structured
+## `{code, severity ("error"|"warning"), text_key, params, text}` deduplicated by `code`. Zero mutations.
+static func modal_action_preflight(s: GameSession, action_id: String, opts: Dictionary = {}) -> Dictionary:
+	var aid: String = action_id.strip_edges()
+	var aid_l: String = aid.to_lower()
+	if s == null or s.player == null or s.gd == null or s.db == null:
+		return {
+			"ok": false,
+			"action_id": aid,
+			"seasons": 0,
+			"has_errors": false,
+			"warnings": [],
+			"threatened_quests": [],
+			"watched_auctions": [],
+			"upkeep_shortfall": false,
+			"projected_upkeep_lt": 0,
+			"shortfall_lt": 0,
+		}
+	var c: Character = s.player
+	var gd: GameData = s.gd
+	var db: WorldDB = s.db
+	var sh: StatSheet = s.sheet()
+	var spy: int = maxi(1, int(gd.cultivation_rules().seasons_per_year))
+	var now_s: int = s.season_index()
+	var warnings: Array = []
+	var warn_idx_by_code: Dictionary = {}
+	var add_warning := func(
+		code: String,
+		severity: String,
+		text_key: String,
+		params: Dictionary,
+		fallback_text: String,
+		extra: Dictionary = {}
+	) -> void:
+		var eff_sev: String = "error" if severity.strip_edges().to_lower() == "error" else "warning"
+		var entry: Dictionary = {
+			"code": code,
+			"severity": eff_sev,
+			"text_key": text_key,
+			"params": params.duplicate(true),
+			"text": fallback_text,
+		}
+		for ek in extra:
+			entry[ek] = extra[ek]
+		if warn_idx_by_code.has(code):
+			var prev_i: int = int(warn_idx_by_code[code])
+			var prev: Dictionary = warnings[prev_i] as Dictionary
+			if eff_sev == "error" and str(prev.get("severity", "warning")) != "error":
+				warnings[prev_i] = entry
+			return
+		warn_idx_by_code[code] = warnings.size()
+		warnings.append(entry)
+
+	var seasons_n: int = 1
+	if opts.has("seasons") and int(opts.get("seasons", -1)) >= 0:
+		seasons_n = int(opts.get("seasons", 0))
+	else:
+		match aid_l:
+			"quest_deliver", "market_buy", "market_sell", "equip", "unequip", "watch_auction", "retire_peacefully", "buy_sect_treasury_item", "learn_sect_cong_phap":
+				seasons_n = 0
+			"closed_door", "closeddoor":
+				var max_y: int = maxi(1, int(gd.session().closed_door.max_years))
+				var req_y: int = clampi(
+					int(opts.get("years", gd.file("session_advisor").get("menu", {}).get("closed_door_years", 5))),
+					1,
+					max_y
+				)
+				seasons_n = clampi(req_y * spy, 1, max_y * spy)
+			"retreat_until_ripe", "retreatuntilripe":
+				var r_id: String = str(opts.get("recipe_id", ""))
+				var rpv: Dictionary = retreat_until_ripe_preview(s, r_id)
+				if bool(rpv.get("ok", false)):
+					var proj_s: int = int(rpv.get("projected_seasons_total", rpv.get("seasons", 1)))
+					var cap_s: int = int(
+						rpv.get("cap_seasons", maxi(1, int(gd.session().closed_door.max_years)) * spy)
+					)
+					seasons_n = maxi(1, mini(proj_s, cap_s))
+				else:
+					seasons_n = 0
+					var r_code: String = str(rpv.get("code", "retreat_unavailable"))
+					if r_code == "":
+						r_code = "retreat_unavailable"
+					var r_lines: Array = Array(rpv.get("lines", []))
+					var r_msg: String = str(r_lines[0]) if not r_lines.is_empty() else "Cannot retreat until ripe."
+					add_warning.call(
+						r_code,
+						"error",
+						"ui.preflight.warn." + r_code,
+						{"recipe_id": r_id},
+						r_msg
+					)
+			"travel":
+				var dest_id: String = str(opts.get("dest_id", opts.get("place_id", "")))
+				var how: String = str(opts.get("how", "ground"))
+				if dest_id != "" and dest_id != c.location_id:
+					var t_toggles: Dictionary = s._travel_talisman_toggles if s._travel_talisman_toggles is Dictionary else {}
+					var want_sd: bool = bool(opts.get("use_suc_dia", t_toggles.get("use_suc_dia", false)))
+					var want_at: bool = bool(opts.get("use_an_than", t_toggles.get("use_an_than", false)))
+					var use_sd: bool = (
+						want_sd
+						and how != "teleport"
+						and (opts.has("use_suc_dia") or Talismans.owned_talisman_qty(db, c.id, "suc_dia") > 0)
+					)
+					var use_at: bool = (
+						want_at
+						and how != "teleport"
+						and (opts.has("use_an_than") or Talismans.owned_talisman_qty(db, c.id, "an_than") > 0)
+					)
+					var tr_opts: Dictionary = {
+						"safe_roads": bool(opts.get("safe_roads", false)),
+						"use_suc_dia": use_sd,
+						"use_an_than": use_at,
+						"current_abs_season": now_s,
+					}
+					var est_tr: Dictionary = Travel.estimate_journey_risk(
+						db, c, c.location_id, dest_id, how, tr_opts, gd, sh, s.knowledge, s.season_time_used
+					)
+					if bool(est_tr.get("ok", false)):
+						seasons_n = maxi(1, int(est_tr.get("arrival_seasons", 1)))
+					else:
+						seasons_n = 0
+						add_warning.call(
+							"travel_unreachable",
+							"error",
+							"ui.preflight.warn.travel_unreachable",
+							{"dest_id": dest_id},
+							"Destination is currently unreachable."
+						)
+				else:
+					seasons_n = 0
+			_:
+				if opts.has("years") and int(opts.get("years", 0)) > 0:
+					seasons_n = int(opts.get("years", 1)) * spy
+				else:
+					seasons_n = 1
+
+	var threatened_quests: Array = []
+	if seasons_n > 0 and s.quests != null:
+		var plan_fn: Callable = _quest_travel_plan_fn(s)
+		for raw_q in s.quests.active_quests(c.id):
+			if not (raw_q is Dictionary) or not (raw_q as Dictionary).has("deadline_season"):
+				continue
+			var qd: Dictionary = raw_q as Dictionary
+			var dl_s: int = int(qd.get("deadline_season", now_s))
+			var s_left: int = dl_s - now_s
+			var est_q: Dictionary = _QuestRules.estimate_remaining_seasons(db, c, qd, plan_fn, gd, {}, now_s)
+			var rem_s: int = int(est_q.get("total_seasons", 0))
+			var expires_during: bool = dl_s <= now_s + seasons_n
+			var loses_slack: bool = (s_left - seasons_n) < rem_s
+			if expires_during or loses_slack:
+				threatened_quests.append(
+					{
+						"id": str(qd.get("id", "")),
+						"name": str(qd.get("name", qd.get("id", ""))),
+						"deadline_season": dl_s,
+						"seasons_left": maxi(0, s_left),
+						"remaining_seasons": rem_s,
+						"expires_during_action": expires_during,
+						"loses_required_slack": loses_slack,
+					}
+				)
+		if not threatened_quests.is_empty():
+			add_warning.call(
+				"quest_deadline_threatened",
+				"warning",
+				"ui.preflight.warn.quest_deadline_threatened",
+				{"count": threatened_quests.size(), "seasons": seasons_n},
+				"%d active quest deadline(s) threatened by this %d-season action." % [threatened_quests.size(), seasons_n],
+				{"count": threatened_quests.size()}
+			)
+
+	var watched_auctions: Array = []
+	if seasons_n > 0 and db.count(_MarketAuctions.TABLE) > 0:
+		var cal: Dictionary = _QueryMarket.continental_auctions_view(s)
+		for raw_a in Array(cal.get("auctions", [])):
+			if not (raw_a is Dictionary):
+				continue
+			var auc: Dictionary = raw_a as Dictionary
+			if not bool(auc.get("watched", false)):
+				continue
+			var until_open: int = int(auc.get("seasons_until_open", 0))
+			var arr_s: int = maxi(0, int(auc.get("arrival_seasons", 0)))
+			if str(auc.get("status", "")) == "open" or until_open <= seasons_n + arr_s:
+				watched_auctions.append(
+					{
+						"id": str(auc.get("id", "")),
+						"place_id": str(auc.get("place_id", "")),
+						"venue": str(auc.get("venue", auc.get("place_name", ""))),
+						"status": str(auc.get("status", "")),
+						"seasons_until_open": until_open,
+						"arrival_seasons": arr_s,
+					}
+				)
+		if not watched_auctions.is_empty():
+			add_warning.call(
+				"watched_auction_conflict",
+				"warning",
+				"ui.preflight.warn.watched_auction_conflict",
+				{"count": watched_auctions.size(), "seasons": seasons_n},
+				"%d watched auction(s) occur during or before arrival after this %d-season action."
+				% [watched_auctions.size(), seasons_n],
+				{"count": watched_auctions.size()}
+			)
+
+	var upkeep_info: Dictionary = (
+		_AdvisorFocus._projected_seclusion_upkeep(s, c, gd, db, seasons_n, spy, {})
+		if seasons_n > 0
+		else {"total": 0}
+	)
+	var proj_upkeep: int = int(upkeep_info.get("total", 0))
+	var shortfall_lt: int = maxi(0, proj_upkeep - c.linh_thach)
+	var upkeep_shortfall: bool = shortfall_lt > 0
+	if upkeep_shortfall:
+		add_warning.call(
+			"upkeep_shortfall",
+			"warning",
+			"ui.preflight.warn.upkeep_shortfall",
+			{"projected": proj_upkeep, "stones": c.linh_thach, "shortfall": shortfall_lt},
+			"Projected upkeep (%d LT) exceeds current Spirit Stones (%d LT)." % [proj_upkeep, c.linh_thach],
+			{"projected_upkeep_lt": proj_upkeep, "shortfall_lt": shortfall_lt}
+		)
+
+	var is_partial_aware_action: bool = aid_l in [
+		"cultivate",
+		"explore",
+		"mission",
+		"travel",
+		"closed_door",
+		"closeddoor",
+		"retreat_until_ripe",
+		"retreatuntilripe"
+	]
+	if seasons_n > 0 and not is_partial_aware_action and float(s.season_time_used) > 1e-6:
+		var used_pct: int = roundi(clampf(float(s.season_time_used), 0.0, 1.0) * 100.0)
+		var rem_pct: int = maxi(0, 100 - used_pct)
+		add_warning.call(
+			"partial_season_lost",
+			"warning",
+			"ui.preflight.warn.partial_season_lost",
+			{"time_used_pct": used_pct, "remaining_pct": rem_pct},
+			"%d%% of the current season is already used and will be forfeited by this full-season action." % used_pct,
+			{"time_used_pct": used_pct}
+		)
+
+	if aid_l == "closed_door" or aid_l == "closeddoor":
+		if s.has_method(&"is_safe_seclusion_location") and not bool(s.call(&"is_safe_seclusion_location")):
+			add_warning.call(
+				"unsafe_seclusion_location",
+				"error",
+				"ui.preflight.warn.unsafe_seclusion_location",
+				{},
+				"Closed-door seclusion requires a safe location."
+			)
+		var fshare: float = maxf(0.0, 1.0 - float(s.season_time_used))
+		if fshare < 0.50 - 1e-9:
+			add_warning.call(
+				"insufficient_focus_time",
+				"error",
+				"ui.preflight.warn.insufficient_focus_time",
+				{"remaining_pct": roundi(fshare * 100.0)},
+				"Less than half the season remains for seclusion."
+			)
+		if CultivationRules.at_bottleneck(c, gd):
+			add_warning.call(
+				"at_bottleneck",
+				"warning",
+				"ui.preflight.warn.at_bottleneck",
+				{},
+				"Already at a realm bottleneck; cultivation progress will not advance until breakthrough."
+			)
+
+	var has_errors: bool = false
+	for w_entry in warnings:
+		if str((w_entry as Dictionary).get("severity", "")) == "error":
+			has_errors = true
+			break
+
+	return (
+		{
+			"ok": true,
+			"action_id": aid,
+			"seasons": seasons_n,
+			"has_errors": has_errors,
+			"warnings": warnings,
+			"threatened_quests": threatened_quests,
+			"watched_auctions": watched_auctions,
+			"upkeep_shortfall": upkeep_shortfall,
+			"projected_upkeep_lt": proj_upkeep,
+			"shortfall_lt": shortfall_lt,
+			"upkeep_breakdown": upkeep_info,
+		}
+		. duplicate(true)
+	)
+
+
+## Pure-peek Diplomatic / War map lens projection (`Codex #05`, `WC-P1-09`, `Codex #16`, ADR-0006):
+## reads `world:w_wars` via `peek_record`, skips ended/non-active wars, projects signed live `ws`
+## (`+ws` attacker, `-ws` defender), belligerent HQ markers, and visibility-filtered sect territory
+## ownership per place and province. Zero DB writes and zero RNG draws.
+static func diplo_war_lens(s: GameSession) -> Dictionary:
+	if s == null or s.db == null:
+		return {
+			"active_wars": [],
+			"war_sects": {},
+			"belligerent_hqs": [],
+			"sect_names": {},
+			"regions": [],
+			"regions_by_grid": {},
+			"place_ownership": {},
+			"province_ownership": {},
+		}
+	var db: WorldDB = s.db
+	var sect_names: Dictionary = {}
+	var sect_by_id: Dictionary = {}
+	for raw_s in db.all("sects"):
+		if raw_s is Dictionary:
+			var sd_rec: Dictionary = raw_s as Dictionary
+			var sid: String = str(sd_rec.get("id", ""))
+			if sid != "":
+				sect_names[sid] = str(sd_rec.get("name", sid))
+				sect_by_id[sid] = sd_rec
+	var wars_rec: Dictionary = db.peek_record("world", SectPolitics.WARS) if db.has_record("world", SectPolitics.WARS) else {}
+	var active_wars: Array = []
+	var war_sects: Dictionary = {}  # sect_id -> Array[{war_id, foe_id, foe_name, ws, score, role, goal}]
+	for raw_w in Array(wars_rec.get("wars", [])):
+		if not (raw_w is Dictionary):
+			continue
+		var wd: Dictionary = raw_w as Dictionary
+		if bool(wd.get("ended", false)) or str(wd.get("status", "active")).strip_edges().to_lower() != "active":
+			continue
+		var sa: String = str(wd.get("a", ""))
+		var sd: String = str(wd.get("d", ""))
+		if sa == "" and sd == "":
+			continue
+		var ws_val: int = int(wd["ws"]) if wd.has("ws") else int(wd.get("score", 0))
+		var na: String = str(sect_names.get(sa, sa))
+		var nd: String = str(sect_names.get(sd, sd))
+		var wid: String = str(wd.get("id", ""))
+		var goal_d: Dictionary = Dictionary(wd.get("goal", {})).duplicate(true) if wd.get("goal", null) is Dictionary else {}
+		active_wars.append(
+			{
+				"id": wid,
+				"a": sa,
+				"d": sd,
+				"a_name": na,
+				"d_name": nd,
+				"ws": ws_val,
+				"attacker_score": ws_val,
+				"defender_score": -ws_val,
+				"seasons": int(wd.get("seasons", 0)),
+				"goal": goal_d,
+			}
+		)
+		if sa != "":
+			var arr_a: Array = Array(war_sects.get(sa, []))
+			arr_a.append(
+				{
+					"war_id": wid,
+					"foe_id": sd,
+					"foe_name": nd,
+					"ws": ws_val,
+					"score": ws_val,
+					"role": "attacker",
+					"goal": goal_d,
+				}
+			)
+			war_sects[sa] = arr_a
+		if sd != "":
+			var arr_d: Array = Array(war_sects.get(sd, []))
+			arr_d.append(
+				{
+					"war_id": wid,
+					"foe_id": sa,
+					"foe_name": na,
+					"ws": -ws_val,
+					"score": -ws_val,
+					"role": "defender",
+					"goal": goal_d,
+				}
+			)
+			war_sects[sd] = arr_d
+
+	var regs_list: Array = regions(s)
+	var reg_by_grid: Dictionary = {}
+	var reg_by_id: Dictionary = {}
+	for raw_rg in regs_list:
+		if not (raw_rg is Dictionary):
+			continue
+		var rgd: Dictionary = (raw_rg as Dictionary).duplicate(true)
+		var hid: String = str(rgd.get("holder_id", ""))
+		rgd["at_war"] = hid != "" and war_sects.has(hid)
+		rgd["wars"] = Array(war_sects.get(hid, [])).duplicate(true) if hid != "" else []
+		reg_by_grid[int(rgd.get("grid_id", 0))] = rgd
+		var rid: String = str(rgd.get("id", ""))
+		if rid != "":
+			reg_by_id[rid] = rgd
+
+	var place_ownership: Dictionary = {}
+	for raw_p in known_places(s):
+		if not (raw_p is Dictionary):
+			continue
+		var pd: Dictionary = raw_p as Dictionary
+		var pid: String = str(pd.get("id", ""))
+		if pid == "":
+			continue
+		var p_rec: Dictionary = db.peek_record("places", pid)
+		var rid_p: String = str(p_rec.get("region_id", pd.get("region_id", "")))
+		var rg_p: Dictionary = Dictionary(reg_by_id.get(rid_p, {}))
+		var holder_id: String = str(p_rec.get("sect_id", p_rec.get("holder", "")))
+		if holder_id == "":
+			holder_id = str(rg_p.get("holder_id", ""))
+		var holder_name: String = str(sect_names.get(holder_id, rg_p.get("holder_name", "")))
+		var at_war_p: bool = holder_id != "" and war_sects.has(holder_id)
+		place_ownership[pid] = {
+			"place_id": pid,
+			"name": str(pd.get("name", pid)),
+			"region_id": rid_p,
+			"sect_id": holder_id,
+			"sect_name": holder_name,
+			"holder_id": holder_id,
+			"holder_name": holder_name,
+			"at_war": at_war_p,
+			"wars": Array(war_sects.get(holder_id, [])).duplicate(true) if at_war_p else [],
+		}
+
+	var province_ownership: Dictionary = {}
+	for raw_pr in provinces(s):
+		if not (raw_pr is Dictionary):
+			continue
+		var pr: Dictionary = raw_pr as Dictionary
+		var prid: int = int(pr.get("id", 0))
+		var grid_id: int = int(pr.get("region", 0))
+		var rg_pr: Dictionary = Dictionary(reg_by_grid.get(grid_id, {}))
+		var hid_pr: String = str(rg_pr.get("holder_id", ""))
+		var hname_pr: String = str(rg_pr.get("holder_name", ""))
+		var at_war_pr: bool = hid_pr != "" and war_sects.has(hid_pr)
+		province_ownership[prid] = {
+			"province_id": prid,
+			"name": str(pr.get("name", "")),
+			"grid_id": grid_id,
+			"region_id": str(rg_pr.get("id", "")),
+			"holder_id": hid_pr,
+			"holder_name": hname_pr,
+			"at_war": at_war_pr,
+			"wars": Array(war_sects.get(hid_pr, [])).duplicate(true) if at_war_pr else [],
+		}
+
+	var belligerent_hqs: Array = []
+	for sid_w in war_sects:
+		var srec: Dictionary = Dictionary(sect_by_id.get(str(sid_w), {}))
+		var hq_id: String = str(srec.get("hq_place_id", ""))
+		if hq_id == "":
+			continue
+		var hq_p: Dictionary = db.peek_record("places", hq_id)
+		var t_arr: Array = Array(hq_p.get("tile", []))
+		if t_arr.size() >= 2:
+			belligerent_hqs.append(
+				{
+					"sect_id": str(sid_w),
+					"sect_name": str(srec.get("name", sid_w)),
+					"hq_place_id": hq_id,
+					"tile": [int(t_arr[0]), int(t_arr[1])],
+					"known": s.knowledge == null or s.knowledge.places.has(hq_id),
+				}
+			)
+
+	return (
+		{
+			"active_wars": active_wars,
+			"war_sects": war_sects,
+			"belligerent_hqs": belligerent_hqs,
+			"sect_names": sect_names,
+			"regions": regs_list,
+			"regions_by_grid": reg_by_grid,
+			"place_ownership": place_ownership,
+			"province_ownership": province_ownership,
+		}
+		. duplicate(true)
+	)
+
+
+## Pure-peek Qi Density / Danger map lens projection (`Codex #05`, ADR-0006): returns ambient Qi,
+## danger tiers, and active Beast Tide modifiers per visible place and region cleanly without UI
+## touching `session.db` or `session.knowledge`. Zero DB writes and zero RNG draws.
+static func qi_danger_lens(s: GameSession) -> Dictionary:
+	if s == null or s.db == null:
+		return {
+			"season": 0,
+			"regions": [],
+			"regions_by_grid": {},
+			"beast_tides_by_grid": {},
+			"beast_tides_by_region": {},
+			"places": [],
+			"qi_by_continent_place": {},
+			"danger_by_continent_place": {},
+		}
+	var db: WorldDB = s.db
+	var now_s: int = s.season_index()
+	var reg_rows: Array = []
+	var reg_by_grid: Dictionary = {}
+	var bt_by_grid: Dictionary = {}
+	var bt_by_region: Dictionary = {}
+	for raw_rg in regions(s):
+		if not (raw_rg is Dictionary):
+			continue
+		var rgd: Dictionary = (raw_rg as Dictionary).duplicate(true)
+		var gid: int = int(rgd.get("grid_id", 0))
+		var rid: String = str(rgd.get("id", ""))
+		var bt: Dictionary = (
+			EvergreenWorldCycles.beast_tide_modifiers_for_region(db, rid, now_s).duplicate(true)
+			if rid != ""
+			else {"active": false}
+		)
+		var bt_on: bool = bool(bt.get("active", false))
+		rgd["beast_tide_active"] = bt_on
+		rgd["beast_tide"] = bt
+		reg_rows.append(rgd)
+		reg_by_grid[gid] = rgd
+		if bt_on:
+			var bt_entry: Dictionary = bt.duplicate(true)
+			bt_entry["region_id"] = rid
+			bt_entry["region_name"] = str(rgd.get("name", rid))
+			bt_entry["grid_id"] = gid
+			bt_entry["centre"] = Array(rgd.get("centre", [])).duplicate()
+			bt_by_grid[gid] = bt_entry
+			bt_by_region[rid] = bt_entry
+
+	var places_out: Array = []
+	var qi_by_cid: Dictionary = {}
+	var danger_by_cid: Dictionary = {}
+	for raw_p in known_places(s):
+		if not (raw_p is Dictionary):
+			continue
+		var pd: Dictionary = raw_p as Dictionary
+		var pid: String = str(pd.get("id", ""))
+		var cid: int = int(pd.get("continent_id", -1))
+		var qi_v: float = float(pd.get("density", pd.get("land_match", 1.0)))
+		var base_d: int = int(pd.get("danger", 1))
+		var p_rec: Dictionary = db.peek_record("places", pid) if pid != "" else {}
+		var rid_p: String = str(p_rec.get("region_id", pd.get("region_id", "")))
+		var bt_p: Dictionary = Dictionary(bt_by_region.get(rid_p, {}))
+		var has_bt: bool = bool(bt_p.get("active", false))
+		var eff_d: int = base_d + (int(bt_p.get("danger_bonus", 1)) if has_bt else 0)
+		if cid >= 0:
+			qi_by_cid[cid] = qi_v
+			danger_by_cid[cid] = base_d
+		places_out.append(
+			{
+				"id": pid,
+				"name": str(pd.get("name", pid)),
+				"continent_id": cid,
+				"region_id": rid_p,
+				"tile": pd.get("tile", []),
+				"qi_density": qi_v,
+				"density": qi_v,
+				"danger": base_d,
+				"effective_danger": eff_d,
+				"beast_tide_active": has_bt,
+				"beast_tide_hazard_mult": float(bt_p.get("hazard_mult", 1.0)) if has_bt else 1.0,
+			}
+		)
+
+	return (
+		{
+			"season": now_s,
+			"regions": reg_rows,
+			"regions_by_grid": reg_by_grid,
+			"beast_tides_by_grid": bt_by_grid,
+			"beast_tides_by_region": bt_by_region,
+			"places": places_out,
+			"qi_by_continent_place": qi_by_cid,
+			"danger_by_continent_place": danger_by_cid,
+		}
+		. duplicate(true)
+	)
+
+
+## Pure-peek regional Discovery Clues view for `PlacesPanel` (`Codex #05`, ADR-0006): returns active
+## and debunked regional clues, local contacts, corroborate/discard eligibility, and
+## `has_searchable_clues_in_region` without UI touching `session.db`, `session.knowledge`, or `session.player`.
+static func discovery_clues_view(s: GameSession) -> Dictionary:
+	if s == null or s.db == null or s.player == null:
+		return {
+			"here_id": "",
+			"here_region_id": "",
+			"clues": [],
+			"active_clues": [],
+			"debunked_clues": [],
+			"contacts": [],
+			"has_searchable_clues_in_region": false,
+		}
+	var db: WorldDB = s.db
+	var c: Character = s.player
+	var here_id: String = c.location_id
+	var here_rec: Dictionary = db.peek_record("places", here_id) if here_id != "" else {}
+	var here_reg: String = str(here_rec.get("region_id", ""))
+
+	var contacts: Array = []
+	var seen_contacts: Dictionary = {}
+	if here_id != "":
+		for raw_p in people_at(s, here_id):
+			if not (raw_p is Dictionary):
+				continue
+			var pd: Dictionary = raw_p as Dictionary
+			var pid: String = str(pd.get("id", ""))
+			if pid == "" or seen_contacts.has(pid):
+				continue
+			seen_contacts[pid] = true
+			var att_i: int = int(pd.get("attitude", 0))
+			var favor_free: bool = att_i >= Discovery.CORROBORATE_FRIENDLY_THRESHOLD
+			var can_ask_contact: bool = (
+				att_i > Discovery.CORROBORATE_HOSTILE_THRESHOLD
+				and (favor_free or c.linh_thach >= Discovery.CORROBORATE_LT_COST)
+			)
+			contacts.append(
+				{
+					"id": pid,
+					"name": str(pd.get("name", pid)),
+					"attitude": att_i,
+					"region_id": here_reg,
+					"at_here": true,
+					"corroborate_cost_lt": 0 if favor_free else Discovery.CORROBORATE_LT_COST,
+					"can_corroborate": can_ask_contact,
+				}
+			)
+
+	var entries: Array = []
+	var active_clues: Array = []
+	var debunked_clues: Array = []
+	if s.knowledge != null and not s.knowledge.clues.is_empty():
+		var meta_rec: Dictionary = db.peek_record("world", "w_meta")
+		var led: Dictionary = Dictionary(meta_rec.get("ledger", {})) if meta_rec.get("ledger", null) is Dictionary else {}
+		for raw_c in s.knowledge.clues:
+			if not (raw_c is Dictionary):
+				continue
+			var cl: Dictionary = raw_c as Dictionary
+			var slot_s: String = str(cl.get("slot", ""))
+			var reg_id: String = str(cl.get("region", ""))
+			var cid: String = str(cl.get("id", ""))
+			if cid == "":
+				cid = "%s|%s" % [slot_s, reg_id]
+			var roll: Dictionary = Dictionary(led.get(slot_s, {})) if led.get(slot_s, null) is Dictionary else {}
+			var reg_rec: Dictionary = db.peek_record("regions", reg_id) if reg_id != "" else {}
+			var is_debunked: bool = bool(cl.get("debunked", false))
+			var is_found: bool = s.knowledge.found.has(slot_s)
+			var corrob_state: String = str(cl.get("corroborated", ""))
+			var by_ids: Array = []
+			for raw_bid in Array(cl.get("corroborated_by_ids", [])):
+				var bs: String = str(raw_bid)
+				if bs != "" and not by_ids.has(bs):
+					by_ids.append(bs)
+			var legacy_by: String = str(cl.get("corroborated_by", ""))
+			if legacy_by != "" and not by_ids.has(legacy_by):
+				by_ids.append(legacy_by)
+			var elig_contacts: Array = []
+			if not is_debunked and not is_found and corrob_state != "verified":
+				for raw_ct in contacts:
+					var ct: Dictionary = raw_ct as Dictionary
+					var ctid: String = str(ct.get("id", ""))
+					if bool(ct.get("can_corroborate", false)) and not by_ids.has(ctid):
+						elig_contacts.append(ctid)
+			var row := {
+				"id": cid,
+				"slot": slot_s,
+				"kind": str(cl.get("kind", "rumour")),
+				"region_id": reg_id,
+				"region_name": str(reg_rec.get("name", reg_id)),
+				"target_words": Discovery._kind_words(str(roll.get("kind", ""))),
+				"quality": float(cl.get("quality", 0.0)),
+				"searches_done": int(cl.get("searches_done", 0)),
+				"cumulative_coverage": float(cl.get("cumulative_coverage", 0.0)),
+				"debunked": is_debunked,
+				"corroborated": corrob_state,
+				"corroborated_by_ids": by_ids,
+				"found": is_found,
+				"active": not is_debunked and not is_found,
+				"in_current_region": here_reg != "" and reg_id == here_reg,
+				"can_corroborate": not elig_contacts.is_empty(),
+				"eligible_contact_ids": elig_contacts,
+				"can_discard": true,
+			}
+			entries.append(row)
+			if is_debunked:
+				debunked_clues.append(row.duplicate(true))
+			elif not is_found:
+				active_clues.append(row.duplicate(true))
+
+	return (
+		{
+			"here_id": here_id,
+			"here_region_id": here_reg,
+			"clues": entries,
+			"active_clues": active_clues,
+			"debunked_clues": debunked_clues,
+			"contacts": contacts,
+			"has_searchable_clues_in_region": has_clues_in_current_region(s),
+		}
+		. duplicate(true)
+	)
+
+
+## Pure-peek Fastest vs Safest Roads travel comparison for `PlacesPanel` (`Codex #05`, ADR-0006):
+## compares `Travel.estimate_journey_risk(...)` with `safe_roads = false` vs `true`, forwarding active
+## session travel utility talismans (`suc_dia` / `an_than`) cleanly. Zero DB writes and zero RNG draws.
+static func places_travel_comparison(s: GameSession, dest_id: String) -> Dictionary:
+	if s == null or s.db == null or s.player == null or s.gd == null or dest_id == "":
+		return {
+			"ok": false,
+			"from_id": "",
+			"dest_id": dest_id,
+			"fastest": {},
+			"safest": {},
+			"seasons_delta": 0.0,
+			"risk_delta": 0.0,
+			"active_talismans": {"use_suc_dia": false, "use_an_than": false},
+			"held_talismans": {"suc_dia": 0, "an_than": 0},
+			"talisman_effects": {},
+		}
+	var c: Character = s.player
+	var from_id: String = c.location_id
+	var held_sd: int = Talismans.owned_talisman_qty(s.db, c.id, "suc_dia")
+	var held_at: int = Talismans.owned_talisman_qty(s.db, c.id, "an_than")
+	var t_toggles: Dictionary = s._travel_talisman_toggles if s._travel_talisman_toggles is Dictionary else {}
+	var use_sd: bool = bool(t_toggles.get("use_suc_dia", false)) and held_sd > 0
+	var use_at: bool = bool(t_toggles.get("use_an_than", false)) and held_at > 0
+	if from_id == "" or from_id == dest_id:
+		return {
+			"ok": false,
+			"from_id": from_id,
+			"dest_id": dest_id,
+			"fastest": {},
+			"safest": {},
+			"seasons_delta": 0.0,
+			"risk_delta": 0.0,
+			"active_talismans": {"use_suc_dia": use_sd, "use_an_than": use_at},
+			"held_talismans": {"suc_dia": held_sd, "an_than": held_at},
+			"talisman_effects": {},
+		}
+	var sh: StatSheet = s.sheet()
+	var now_s: int = s.season_index()
+	var fast_opts := {
+		"safe_roads": false,
+		"use_suc_dia": use_sd,
+		"use_an_than": use_at,
+		"current_abs_season": now_s,
+	}
+	var safe_opts := {
+		"safe_roads": true,
+		"use_suc_dia": use_sd,
+		"use_an_than": use_at,
+		"current_abs_season": now_s,
+	}
+	var est_fast: Dictionary = Travel.estimate_journey_risk(
+		s.db, c, from_id, dest_id, "ground", fast_opts, s.gd, sh, s.knowledge, s.season_time_used
+	)
+	var est_safe: Dictionary = Travel.estimate_journey_risk(
+		s.db, c, from_id, dest_id, "ground", safe_opts, s.gd, sh, s.knowledge, s.season_time_used
+	)
+	var tal_effects := {
+		"use_suc_dia": use_sd,
+		"use_an_than": use_at,
+		"fastest_seasons_saved": float(est_fast.get("seasons_saved", 0.0)),
+		"safest_seasons_saved": float(est_safe.get("seasons_saved", 0.0)),
+		"fastest_risk_reduction": 0.0,
+		"safest_risk_reduction": 0.0,
+	}
+	if use_sd or use_at:
+		var base_fast: Dictionary = Travel.estimate_journey_risk(
+			s.db, c, from_id, dest_id, "ground", {"safe_roads": false, "current_abs_season": now_s}, s.gd, sh, s.knowledge, s.season_time_used
+		)
+		var base_safe: Dictionary = Travel.estimate_journey_risk(
+			s.db, c, from_id, dest_id, "ground", {"safe_roads": true, "current_abs_season": now_s}, s.gd, sh, s.knowledge, s.season_time_used
+		)
+		if bool(base_fast.get("ok", false)) and bool(est_fast.get("ok", false)):
+			tal_effects["fastest_risk_reduction"] = maxf(
+				0.0, float(base_fast.get("encounter_chance", 0.0)) - float(est_fast.get("encounter_chance", 0.0))
+			)
+		if bool(base_safe.get("ok", false)) and bool(est_safe.get("ok", false)):
+			tal_effects["safest_risk_reduction"] = maxf(
+				0.0, float(base_safe.get("encounter_chance", 0.0)) - float(est_safe.get("encounter_chance", 0.0))
+			)
+	var fast_ok: bool = bool(est_fast.get("ok", false))
+	var safe_ok: bool = bool(est_safe.get("ok", false))
+	return (
+		{
+			"ok": fast_ok or safe_ok,
+			"from_id": from_id,
+			"dest_id": dest_id,
+			"fastest": est_fast,
+			"safest": est_safe,
+			"seasons_delta": (float(est_safe.get("seasons", 0.0)) - float(est_fast.get("seasons", 0.0))) if (fast_ok and safe_ok) else 0.0,
+			"risk_delta": (float(est_safe.get("encounter_chance", 0.0)) - float(est_fast.get("encounter_chance", 0.0))) if (fast_ok and safe_ok) else 0.0,
+			"active_talismans": {"use_suc_dia": use_sd, "use_an_than": use_at},
+			"held_talismans": {"suc_dia": held_sd, "an_than": held_at},
+			"talisman_effects": tal_effects,
+		}
+		. duplicate(true)
+	)
+
+
+## Pure-peek copy of the effective stepped-retreat wake preferences (`Codex #05`, ADR-0006).
+static func retreat_wake_prefs(s: GameSession) -> Dictionary:
+	if s == null:
+		return {}
+	var out: Dictionary = GameSession.DEFAULT_RETREAT_WAKE_PREFS.duplicate(true)
+	if s.retreat_wake_prefs is Dictionary:
+		for k in s.retreat_wake_prefs:
+			out[str(k)] = bool(s.retreat_wake_prefs[k])
+	return out
+
+
+## Pure-peek Sect Enforcement Hall warning / expulsion / atonement projection (`Codex #05`, ADR-0006),
+## replacing direct `session.sect_members` & `session.db` reads in `MapWindowRouter`.
+static func sect_enforcement_view(s: GameSession, sect_id: String = "") -> Dictionary:
+	if s == null or s.player == null or s.db == null:
+		return {}
+	var sid: String = sect_id.strip_edges()
+	if sid == "":
+		sid = s.player.sect_id
+	if sid == "":
+		return {}
+	var mrec: Dictionary = s.db.peek_record(SectMembers.TABLE, "%s:%s" % [sid, s.player.id])
+	var has_warn: bool = bool(mrec.get("enforcement_warning", false))
+	var is_exp_rec: bool = bool(mrec.get("expelled_from_sect", false))
+	if not is_exp_rec and not has_warn:
+		return {}
+	var enf: Dictionary = (
+		s.sect_members.atonement_info(s.player, sid, s.season_index())
+		if (s.sect_members != null and is_exp_rec)
+		else {"expelled": false, "can_atone": false, "cooldown_left": 0, "stone_cost": 0}
+	)
+	var is_exp: bool = bool(enf.get("expelled", false)) or is_exp_rec
+	var out: Dictionary = enf.duplicate(true)
+	out["sect_id"] = sid
+	out["expelled"] = is_exp
+	out["warning"] = has_warn and not is_exp
+	out["enforcement_warning"] = has_warn
+	out["status"] = "expelled" if is_exp else "warning"
+	return out
+
+
+## Pure-peek Way effect `not_run` / `out_of_fight_live` lookup (`Codex #13`, `Opus P3-1`, ADR-0006):
+## scans `combat_effects.json` via `s.gd` and returns `effect_name -> {not_run, out_of_fight_live}`,
+## marking implemented out-of-combat Way effects from `DaoWay.GDSCRIPT_HANDLED_EFFECTS`
+## (`Innate Understanding`, `The Avatar Walks`, `Every Move Was Planned`) as `out_of_fight_live = true`
+## and `not_run = false` so UI never mislabels live out-of-fight Way effects as "not yet active".
+static func way_effect_not_run_map(s: GameSession) -> Dictionary:
+	if s == null or s.gd == null or s.gd.registry == null:
+		return {}
+	var cached: Variant = s._read_cache.get("way_effect_not_run_map", null)
+	if cached is Dictionary:
+		return (cached as Dictionary).duplicate(true)
+	var out: Dictionary = {}
+	if s.gd.registry.has_file("combat_effects"):
+		var ef_map: Variant = s.gd.file("combat_effects").get("effects", {})
+		if ef_map is Dictionary:
+			for ek in ef_map as Dictionary:
+				var eff_name: String = str(ek)
+				var is_live_gd: bool = DaoWay.GDSCRIPT_HANDLED_EFFECTS.has(eff_name)
+				var ev: Variant = (ef_map as Dictionary)[ek]
+				var raw_nr: bool = false
+				if ev is Dictionary:
+					var nr_v: Variant = (ev as Dictionary).get("not_run", false)
+					if nr_v is bool:
+						raw_nr = nr_v as bool
+					elif nr_v is String:
+						var nrs: String = (nr_v as String).strip_edges().to_lower()
+						raw_nr = nrs != "" and nrs != "false" and nrs != "0"
+					elif nr_v is int:
+						raw_nr = int(nr_v) != 0
+				if is_live_gd:
+					out[eff_name] = {"not_run": false, "out_of_fight_live": true}
+				elif raw_nr:
+					out[eff_name] = {"not_run": true, "out_of_fight_live": false}
+	for live_k in DaoWay.GDSCRIPT_HANDLED_EFFECTS:
+		var live_name: String = str(live_k)
+		if not out.has(live_name):
+			out[live_name] = {"not_run": false, "out_of_fight_live": true}
+	s.cache_put("way_effect_not_run_map", out.duplicate(true))
+	return out
+
+
+## Pure-peek wrapper around `DaoDoTree.preview_respec_subtree` (`Codex #05`, ADR-0006) so UI never
+## accesses `session.tree` directly. Zero DB writes and zero RNG draws.
+static func preview_respec_subtree(s: GameSession, node_id: int) -> Dictionary:
+	if s == null or s.tree == null or s.player == null or s.gd == null:
+		return {"ok": false, "reason": "No session available.", "reason_code": "no_session", "cost_lt": 0}
+	return s.tree.preview_respec_subtree(s.player, node_id, s.gd).duplicate(true)
+
+
+## Pure-peek data-driven Pinnacle Ascension readiness check (`Opus P3-3`, `Codex #05`, ADR-0006):
+## reads `TribulationRules.ascension_step(s.gd).required_level` (never hardcodes Lv 110) and returns
+## `{ready, level, required_level, can_open}` without UI touching `session.player`.
+static func is_pinnacle_ascension_ready(s: GameSession) -> Dictionary:
+	if s == null or s.player == null or s.gd == null:
+		return {"ready": false, "level": 0, "required_level": 0, "can_open": false}
+	var step: Dictionary = TribulationRules.ascension_step(s.gd)
+	var req_lvl: int = int(step.get("required_level", s.gd.ladder().level_cap))
+	var cur_lvl: int = int(s.player.level)
+	var ready: bool = TribulationRules.can_attempt_ascension(s.player, s.gd)
+	var ended: bool = (
+		s.life_over
+		or s.playthrough_status == KarmicRules.STATUS_ENDED
+		or s.playthrough_status == KarmicRules.STATUS_SUCCESSION
+	)
+	var can_open: bool = ready and not ended and not s.has_pending_event() and not s.has_pending_mercy()
+	return {
+		"ready": ready,
+		"level": cur_lvl,
+		"required_level": req_lvl,
+		"can_open": can_open,
+	}

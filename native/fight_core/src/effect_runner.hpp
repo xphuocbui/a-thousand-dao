@@ -166,7 +166,11 @@ enum LogKind {
 	LK_METER,
 	LK_TAL_WARD,
 	LK_PB_START,
-	LK_PB_INTERRUPT
+	LK_PB_INTERRUPT,
+	LK_FATIGUE,
+	LK_EVADE,
+	LK_RHYTHM,
+	LK_MISS
 };
 
 struct StatusSpec {

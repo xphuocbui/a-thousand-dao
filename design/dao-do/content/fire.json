@@ -5133,15 +5133,15 @@
 "",
 3,
 3.0
-]
 ],
-"pending": [
 [
-"pill_quality_chance",
+"dan_doc_resist_pct",
 "",
-3
+3,
+1.9
 ]
 ],
+"pending": [],
 "cap": null,
 "effect": null,
 "twin_copy": false
@@ -5877,15 +5877,15 @@
 "",
 3,
 3.0
-]
 ],
-"pending": [
 [
-"pill_quality_chance",
+"dan_doc_resist_pct",
 "",
-3
+3,
+1.9
 ]
 ],
+"pending": [],
 "cap": null,
 "effect": null,
 "twin_copy": true

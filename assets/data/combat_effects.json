@@ -68166,7 +68166,7 @@
           },
           "if": [
             {
-              "read": "own.life.prep.thien_dao_rule.no_mending",
+              "read": "own.life.prep.thien_dao_rule.first.no_mending",
               "op": ">=",
               "value": 1
             }
@@ -68198,7 +68198,7 @@
           },
           "if": [
             {
-              "read": "own.life.prep.thien_dao_rule.measured_stacks",
+              "read": "own.life.prep.thien_dao_rule.first.measured_stacks",
               "op": ">=",
               "value": 1
             }
@@ -68230,7 +68230,7 @@
           },
           "if": [
             {
-              "read": "own.life.prep.thien_dao_rule.measured_haste",
+              "read": "own.life.prep.thien_dao_rule.first.measured_haste",
               "op": ">=",
               "value": 1
             }
@@ -68259,7 +68259,7 @@
           "on": "always",
           "if": [
             {
-              "read": "own.life.prep.thien_dao_rule.no_refusal",
+              "read": "own.life.prep.thien_dao_rule.first.no_refusal",
               "op": ">=",
               "value": 1
             }
@@ -95833,7 +95833,7 @@
               "value": 2
             },
             {
-              "read": "own.life.prep.thien_dao_rule.no_mending",
+              "read": "own.life.prep.thien_dao_rule.second.no_mending",
               "op": ">=",
               "value": 1
             }
@@ -95862,7 +95862,7 @@
               "value": 2
             },
             {
-              "read": "own.life.prep.thien_dao_rule.measured_stacks",
+              "read": "own.life.prep.thien_dao_rule.second.measured_stacks",
               "op": ">=",
               "value": 1
             }
@@ -95891,7 +95891,7 @@
               "value": 2
             },
             {
-              "read": "own.life.prep.thien_dao_rule.measured_haste",
+              "read": "own.life.prep.thien_dao_rule.second.measured_haste",
               "op": ">=",
               "value": 1
             }
@@ -95917,7 +95917,7 @@
               "value": 2
             },
             {
-              "read": "own.life.prep.thien_dao_rule.no_refusal",
+              "read": "own.life.prep.thien_dao_rule.second.no_refusal",
               "op": ">=",
               "value": 1
             }

@@ -12,6 +12,11 @@
       "name": "Hóa Thần Đại Thiên Kiếp",
       "lore": "Đoạt nguyên khí thiên địa hợp thành Nguyên Thần là vượt ngưỡng phàm trần. Ba đợt thiên kiếp nối tiếp không ngừng nghỉ, kẻ sơ hở tất hóa tro bụi.",
       "tempered_buff_label": "Thiên Kiếp Tôi Luyện"
+    },
+    "hoa_than_to_ascension": {
+      "name": "Cửu Thiên Phi Thăng Kiếp",
+      "lore": "Đạt tới đỉnh phong Hóa Thần, Cửu Thiên mở màn khảo nghiệm nhục thân, linh lực, đạo tâm cùng ý chí phàm trần qua bốn đợt thiên kiếp liên hoàn. Vượt qua Giới Bích Phán Kiếp tất đoạn tuyệt phàm duyên, mở lối phi thăng; bại giữa chừng tất thân tử đạo tiêu.",
+      "tempered_buff_label": "Phi Thăng Kiếp Tôi Luyện"
     }
   }
 }

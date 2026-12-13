@@ -20,10 +20,61 @@ extends RefCounted
 ## [/codeblock]
 
 const RULES_FILE := "travel_rules"
+## Cumulative searched coverage threshold at which a false rumour auto-debunks (Council P1-8, Codex GP07).
+const DEBUNK_COVERAGE_THRESHOLD := 0.85
+## Minimum independent sweep coverage credit per failed season so false leads debunk in 3-4 seasons.
+const MIN_COVERAGE_PER_SEARCH := 0.40
+## Maximum independent sweep coverage credit per failed season.
+const MAX_COVERAGE_PER_SEARCH := 0.54
+## Default Spirit Stone fee for corroborating a rumour with a non-friendly local contact.
+const CORROBORATE_LT_COST := 5
+const CORROBORATE_FRIENDLY_THRESHOLD := 30
+const CORROBORATE_HOSTILE_THRESHOLD := -30
 
 
 static func _cfg(gd: GameData) -> Dictionary:
 	return gd.file(RULES_FILE).get("search", {})
+
+
+static func _session_disc_cfg(gd: GameData) -> Dictionary:
+	if gd == null:
+		return {}
+	var sess: Dictionary = gd.session()
+	var d: Variant = sess.get("discovery", null)
+	return d as Dictionary if d is Dictionary else {}
+
+
+static func _clue_human_params(db: WorldDB, clue: Dictionary) -> Dictionary:
+	var reg_id: String = str(clue.get("region", ""))
+	var reg_name: String = (
+		str(db.peek_record("regions", reg_id).get("name", ""))
+		if (db != null and reg_id != "")
+		else ""
+	)
+	var slot_id: String = str(clue.get("slot", ""))
+	var roll: Dictionary = ledger(db).get(slot_id, {}) if (db != null and slot_id != "") else {}
+	var place_kind: String = str(roll.get("kind", ""))
+	var kind_label: String = _kind_words(place_kind)
+	var clue_label: String = "%s (%s)" % [kind_label, reg_name] if reg_name != "" else kind_label
+	return {
+		"region": reg_name,
+		"place_kind": place_kind,
+		"kind_label": kind_label,
+		"clue_label": clue_label,
+	}
+
+
+static func _err_res(reason: String, line: String, params: Dictionary = {}, extra: Dictionary = {}) -> Dictionary:
+	var out: Dictionary = {
+		"ok": false,
+		"reason": reason,
+		"text_key": "ui.discovery.err_%s" % reason,
+		"params": params.duplicate(true),
+		"line": line,
+	}
+	for k in extra.keys():
+		out[k] = extra[k]
+	return out
 
 
 ## Returns the world discovery ledger dictionary stored on `w_meta`.
@@ -63,13 +114,21 @@ static func rumour(gd: GameData, db: WorldDB, k: MapKnowledge, rng: RandomNumber
 		return ""
 	var slot: String = str(pool[rng.randi_range(0, pool.size() - 1)])
 	var qr: Array = cfg.get("rumour_quality", [0.5, 1.0])
+	var clue_id: String = "%s|%s" % [slot, region_id]
 	k.clues.append(
 		{
+			"id": clue_id,
 			"slot": slot,
 			"kind": "rumour",
 			"region": region_id,
 			"quality": snappedf(rng.randf_range(float(qr[0]), float(qr[1])), 0.01),
-			"false": not here.has(slot)
+			"false": not here.has(slot),
+			"searches_done": 0,
+			"cumulative_coverage": 0.0,
+			"shown_conditional": true,
+			"debunked": false,
+			"corroborated": "",
+			"corroborated_by_ids": [],
 		}
 	)
 	return (
@@ -147,7 +206,42 @@ static func search_chance(
 	)
 
 
-## A season of searching in [param region_id] with every clue held for it. Returns {lines, found: [slot]}.
+static func _clue_coverage_floor(clue: Dictionary, region_id: String, gd: GameData = null) -> float:
+	var key: String = "%s|%s|%s" % [str(clue.get("id", "")), str(clue.get("slot", "")), region_id]
+	var h: int = int(RngUtils.stable_hash("disc_cov:%s" % key) & 0xFFFF)
+	var u: float = float(h) / 65535.0
+	var scfg: Dictionary = _session_disc_cfg(gd)
+	var min_cov: float = float(scfg.get("min_coverage_per_search", MIN_COVERAGE_PER_SEARCH))
+	var max_cov: float = float(scfg.get("max_coverage_per_search", MAX_COVERAGE_PER_SEARCH))
+	return lerpf(min_cov, max_cov, u)
+
+
+## Returns true if [param k] holds at least one active (unfound, non-debunked) clue for [param region_id].
+static func has_searchable_clues_in_region(db: WorldDB, k: MapKnowledge, region_id: String) -> bool:
+	if k == null or region_id == "":
+		return false
+	var led: Dictionary = ledger(db) if db != null else {}
+	for raw_c in k.clues:
+		if not (raw_c is Dictionary):
+			continue
+		var c: Dictionary = raw_c as Dictionary
+		if str(c.get("region", "")) != region_id:
+			continue
+		if bool(c.get("debunked", false)):
+			continue
+		var slot: String = str(c.get("slot", ""))
+		if slot == "" or k.found.has(slot):
+			continue
+		if not led.is_empty() and not led.has(slot):
+			continue
+		return true
+	return false
+
+
+## A season of searching in [param region_id] with every active (non-debunked) clue held for it.
+## Retains `searches_done` and `cumulative_coverage` on each clue, labels displayed `%` as conditional
+## on a true lead (`shown_conditional: true`), and auto-debunks false rumours once `cumulative_coverage >= 0.85`.
+## Returns `{lines, found: [slot], debunked: [clue_id], shown_conditional: true}`.
 static func search(
 	gd: GameData,
 	db: WorldDB,
@@ -164,7 +258,15 @@ static func search(
 	var led: Dictionary = ledger(db)
 	var lines: Array = []
 	var found: Array = []
-	var clues: Array = k.clues.filter(func(x): return str(x.region) == region_id and not k.found.has(str(x.slot)))
+	var debunked: Array = []
+	var clues: Array = k.clues.filter(
+		func(x):
+			return (
+				str(x.get("region", "")) == region_id
+				and not k.found.has(str(x.get("slot", "")))
+				and not bool(x.get("debunked", false))
+			)
+	)
 	var region: Dictionary = db.get_record("regions", region_id)
 	if clues.is_empty():
 		return {
@@ -175,27 +277,303 @@ static func search(
 					% region.get("name", "")
 				)
 			],
-			"found": []
+			"found": [],
+			"debunked": [],
+			"shown_conditional": true,
 		}
 	var stats: Dictionary = TravelGrid.of(gd).region_stats(int(region.get("continent_id", 0)))
-	for clue in clues:
+	for clue_v in clues:
+		var clue: Dictionary = clue_v as Dictionary
+		if not clue.has("id") or str(clue.get("id", "")) == "":
+			clue["id"] = "%s|%s" % [str(clue.get("slot", "")), region_id]
 		var roll: Dictionary = led.get(str(clue.slot), {})
 		var h: float = float(db.get_record("places", str(roll.get("place_id", ""))).get("hidden_h", 1000.0))
 		var p: float = search_chance(gd, clue, ds, h, f, int(stats.tiles), float(stats.mean_cost), co_duyen_pct)
 		var shown: float = search_chance(
 			gd, clue.merged({"false": false}, true), ds, h, f, int(stats.tiles), float(stats.mean_cost), co_duyen_pct
 		)
+		clue["shown_conditional"] = true
 		if RngUtils.chance(rng, p):
 			lines.append_array(discover(gd, db, k, c, str(clue.slot), year, season, "search"))
 			found.append(str(clue.slot))
 		else:
-			lines.append(
-				(
-					"  You search for %s in %s, without luck (%.1f%% a season)."
-					% [_kind_words(str(roll.get("kind", ""))), region.get("name", ""), shown * 100.0]
-				)
+			var done_n: int = int(clue.get("searches_done", 0)) + 1
+			var prev_cov: float = clampf(float(clue.get("cumulative_coverage", 0.0)), 0.0, 1.0)
+			var step_floor: float = _clue_coverage_floor(clue, region_id, gd)
+			var step_cov: float = clampf(maxf(shown, step_floor), 0.0, 1.0)
+			var new_cov: float = 1.0 - (1.0 - prev_cov) * (1.0 - step_cov)
+			clue["searches_done"] = done_n
+			clue["cumulative_coverage"] = snappedf(new_cov, 0.0001)
+			var debunk_thresh: float = float(
+				_session_disc_cfg(gd).get("debunk_coverage_threshold", DEBUNK_COVERAGE_THRESHOLD)
 			)
-	return {"lines": lines, "found": found}
+			if bool(clue.get("false", false)) and new_cov >= debunk_thresh - 1e-9:
+				clue["debunked"] = true
+				clue["debunked_reason"] = "exhausted_search"
+				debunked.append(str(clue.id))
+				lines.append(
+					(
+						"  After %d seasons combing %s (%.0f%% covered), you conclude this rumour of %s is false and strike it from your leads."
+						% [done_n, region.get("name", ""), new_cov * 100.0, _kind_words(str(roll.get("kind", "")))]
+					)
+				)
+			else:
+				lines.append(
+					(
+						"  You search for %s in %s, without luck (%.1f%% a season if true; %.0f%% searched)."
+						% [_kind_words(str(roll.get("kind", ""))), region.get("name", ""), shown * 100.0, new_cov * 100.0]
+					)
+				)
+	return {"lines": lines, "found": found, "debunked": debunked, "shown_conditional": true}
+
+
+static func _resolve_knowledge_and_player(target: Variant, explicit_k: MapKnowledge = null) -> Dictionary:
+	var k: MapKnowledge = explicit_k
+	var c: Character = null
+	if target is MapKnowledge:
+		if k == null:
+			k = target as MapKnowledge
+	elif target is Character:
+		c = target as Character
+		if k == null and c.has_meta(&"_map_knowledge"):
+			var mk: Variant = c.get_meta(&"_map_knowledge")
+			if mk is MapKnowledge:
+				k = mk as MapKnowledge
+	elif target is Object:
+		var obj: Object = target as Object
+		var kv: Variant = obj.get("knowledge")
+		if k == null and kv is MapKnowledge:
+			k = kv as MapKnowledge
+		var pv: Variant = obj.get("player")
+		if pv is Character:
+			c = pv as Character
+	return {"k": k, "player": c}
+
+
+static func _find_clue_index(k: MapKnowledge, clue_id: String) -> int:
+	if k == null or clue_id == "":
+		return -1
+	for i in k.clues.size():
+		var raw_c: Variant = k.clues[i]
+		if not (raw_c is Dictionary):
+			continue
+		var c: Dictionary = raw_c as Dictionary
+		var cid: String = str(c.get("id", ""))
+		var pair_id: String = "%s|%s" % [str(c.get("slot", "")), str(c.get("region", ""))]
+		if cid == clue_id or pair_id == clue_id or str(c.get("slot", "")) == clue_id:
+			return i
+	return -1
+
+
+## Corroborates a held rumour/clue with a local contact NPC (Council P1-8, Codex GP07).
+## Friendly contacts (`attitude >= 30`) corroborate as a favor (`0` Spirit Stones); neutral contacts
+## charge a small conserved fee (`CORROBORATE_LT_COST`, transferred via `MoneyLedger`).
+## Verified true clues gain a quality bonus; false clues are immediately marked `debunked = true`.
+static func corroborate_clue(
+	db: WorldDB,
+	player_or_session: Variant,
+	clue_id: String,
+	contact_npc_id: String,
+	knowledge: MapKnowledge = null,
+	opts: Dictionary = {}
+) -> Dictionary:
+	if db == null or clue_id == "" or contact_npc_id == "":
+		return _err_res("missing_context", "Missing rumour or contact details.")
+	var gd: GameData = opts.get("gd", null) as GameData
+	if gd == null and player_or_session is Object:
+		var gdv: Variant = (player_or_session as Object).get("gd")
+		if gdv is GameData:
+			gd = gdv as GameData
+	var scfg: Dictionary = _session_disc_cfg(gd)
+	var hostile_thresh: int = int(scfg.get("corroborate_hostile_threshold", CORROBORATE_HOSTILE_THRESHOLD))
+	var friendly_thresh: int = int(scfg.get("corroborate_friendly_threshold", CORROBORATE_FRIENDLY_THRESHOLD))
+	var default_lt_cost: int = int(scfg.get("corroborate_lt_cost", CORROBORATE_LT_COST))
+	var ctx: Dictionary = _resolve_knowledge_and_player(player_or_session, knowledge)
+	var k: MapKnowledge = ctx.k as MapKnowledge
+	if k == null and opts.get("knowledge") is MapKnowledge:
+		k = opts["knowledge"] as MapKnowledge
+	var player: Character = ctx.player as Character
+	if player == null and opts.get("player") is Character:
+		player = opts["player"] as Character
+	if k == null:
+		return _err_res("no_knowledge", "No discovery records are active in this world.")
+	var idx: int = _find_clue_index(k, clue_id)
+	if idx < 0:
+		return _err_res("clue_not_found", "That rumour could not be found in your leads.")
+	var clue: Dictionary = k.clues[idx] as Dictionary
+	var hparams: Dictionary = _clue_human_params(db, clue)
+	var clue_label: String = str(hparams.get("clue_label", "a hidden place"))
+	if bool(clue.get("debunked", false)):
+		return _err_res(
+			"already_debunked",
+			"That rumour about %s has already been debunked." % clue_label,
+			hparams,
+			{"clue": clue.duplicate(true)}
+		)
+	if k.found.has(str(clue.get("slot", ""))):
+		return _err_res(
+			"already_found",
+			"You have already discovered %s." % clue_label,
+			hparams,
+			{"clue": clue.duplicate(true)}
+		)
+	var by_ids: Array = []
+	if clue.get("corroborated_by_ids") is Array:
+		for raw_id in clue["corroborated_by_ids"] as Array:
+			var s_id: String = str(raw_id)
+			if s_id != "" and not by_ids.has(s_id):
+				by_ids.append(s_id)
+	var legacy_by: String = str(clue.get("corroborated_by", ""))
+	if legacy_by != "" and not by_ids.has(legacy_by):
+		by_ids.append(legacy_by)
+	if not by_ids.is_empty():
+		clue["corroborated_by_ids"] = by_ids
+	if str(clue.get("corroborated", "")) == "verified":
+		return _err_res(
+			"already_verified",
+			"That rumour about %s has already been verified." % clue_label,
+			hparams,
+			{"clue": clue.duplicate(true)}
+		)
+	var npc: Dictionary = db.get_record("people", contact_npc_id)
+	var npc_name: String = str(npc.get("name", contact_npc_id)) if not npc.is_empty() else contact_npc_id
+	var npc_params: Dictionary = hparams.duplicate(true)
+	npc_params["npc"] = npc_name
+	if by_ids.has(contact_npc_id):
+		return _err_res(
+			"repeat_witness",
+			"%s has already weighed in on this rumour." % npc_name,
+			npc_params,
+			{"clue": clue.duplicate(true)}
+		)
+
+	if npc.is_empty() or not bool(npc.get("alive", false)) or bool(npc.get("is_beast", false)) or bool(npc.get("is_player", false)):
+		return _err_res("contact_unavailable", "That contact is unavailable to corroborate rumours.", hparams)
+	var att: int = int(npc.get("attitude", 0))
+	if att <= hostile_thresh:
+		return _err_res(
+			"contact_hostile",
+			"%s is too hostile to share local records with you." % npc_name,
+			npc_params
+		)
+
+	var npc_loc: String = str(npc.get("location_id", ""))
+	var npc_reg: String = str(db.peek_record("places", npc_loc).get("region_id", "")) if npc_loc != "" else ""
+	var clue_reg: String = str(clue.get("region", ""))
+	var ignore_loc: bool = bool(opts.get("ignore_location", false))
+	if not ignore_loc:
+		var same_place: bool = player != null and player.location_id != "" and npc_loc == player.location_id
+		var in_clue_reg: bool = clue_reg != "" and npc_reg == clue_reg
+		if not same_place and not in_clue_reg:
+			var reg_disp: String = str(hparams.get("region", ""))
+			var loc_line: String = (
+				"%s is neither here nor familiar with %s." % [npc_name, reg_disp]
+				if reg_disp != ""
+				else "%s is not a local contact for this rumour." % npc_name
+			)
+			return _err_res("contact_not_local", loc_line, npc_params)
+
+	var favor_used: bool = att >= friendly_thresh
+	var lt_cost: int = 0 if favor_used else maxi(0, int(opts.get("lt_cost", default_lt_cost)))
+	var lt_spent: int = 0
+	if lt_cost > 0:
+		if player == null:
+			return _err_res(
+				"missing_player_for_fee",
+				"Cannot settle the corroboration fee without an active cultivator.",
+				npc_params
+			)
+		if player.linh_thach < lt_cost:
+			var fee_params: Dictionary = npc_params.duplicate(true)
+			fee_params["required_lt"] = lt_cost
+			return _err_res(
+				"insufficient_linh_thach",
+				"Not enough Spirit Stones (%d required) to ask %s." % [lt_cost, npc_name],
+				fee_params,
+				{"required_lt": lt_cost}
+			)
+		lt_spent = int(MoneyLedger.player_pay(db, player, "npc:%s" % contact_npc_id, float(lt_cost), "corroborate_clue"))
+
+	var led: Dictionary = ledger(db)
+	var slot_id: String = str(clue.get("slot", ""))
+	var is_false: bool = bool(clue.get("false", false))
+	if not is_false and led.has(slot_id) and clue_reg != "":
+		var true_reg: String = _slot_region(db, slot_id, led[slot_id] as Dictionary)
+		if true_reg != "" and true_reg != clue_reg:
+			is_false = true
+			clue["false"] = true
+
+	clue["shown_conditional"] = true
+	if not by_ids.has(contact_npc_id):
+		by_ids.append(contact_npc_id)
+	clue["corroborated_by_ids"] = by_ids
+	clue["corroborated_by"] = contact_npc_id
+	var ok_params: Dictionary = npc_params.duplicate(true)
+	ok_params["lt_spent"] = lt_spent
+	ok_params["favor_used"] = favor_used
+	if is_false:
+		clue["debunked"] = true
+		clue["corroborated"] = "contradicted"
+		clue["debunked_reason"] = "corroborated_false"
+		return {
+			"ok": true,
+			"verdict": "contradicted",
+			"is_true": false,
+			"debunked": true,
+			"lt_spent": lt_spent,
+			"favor_used": favor_used,
+			"clue": clue.duplicate(true),
+			"text_key": "ui.discovery.corroborated_false",
+			"params": ok_params,
+			"line": "%s shakes their head—that rumour of %s does not match local records; you mark it false." % [npc_name, clue_label],
+		}
+
+	clue["corroborated"] = "verified"
+	clue["quality"] = snappedf(clampf(float(clue.get("quality", 0.7)) + 0.15, 0.0, 1.0), 0.01)
+	return {
+		"ok": true,
+		"verdict": "verified",
+		"is_true": true,
+		"debunked": false,
+		"lt_spent": lt_spent,
+		"favor_used": favor_used,
+		"clue": clue.duplicate(true),
+		"text_key": "ui.discovery.corroborated_true",
+		"params": ok_params,
+		"line": "%s confirms the rumour of %s and narrows your search area." % [npc_name, clue_label],
+	}
+
+
+## Discards a held clue by [param clue_id] (matching `id`, `"slot|region"`, or `slot`) from
+## [param player_or_knowledge]'s [MapKnowledge] (Council P1-8, Codex GP07).
+static func discard_clue(
+	player_or_knowledge: Variant, clue_id: String, knowledge: MapKnowledge = null, db: WorldDB = null
+) -> Dictionary:
+	var ctx: Dictionary = _resolve_knowledge_and_player(player_or_knowledge, knowledge)
+	var k: MapKnowledge = ctx.k as MapKnowledge
+	if k == null:
+		return _err_res("no_knowledge", "No discovery records are active in this world.", {}, {"removed": false})
+	var idx: int = _find_clue_index(k, clue_id)
+	if idx < 0:
+		return _err_res("clue_not_found", "That rumour could not be found in your leads.", {}, {"removed": false})
+	var resolved_db: WorldDB = db
+	if resolved_db == null and player_or_knowledge is Object:
+		var dbv: Variant = (player_or_knowledge as Object).get("db")
+		if dbv is WorldDB:
+			resolved_db = dbv as WorldDB
+	var removed_rec: Dictionary = (k.clues[idx] as Dictionary).duplicate(true)
+	k.clues.remove_at(idx)
+	var dparams: Dictionary = _clue_human_params(resolved_db, removed_rec)
+	var dlabel: String = str(dparams.get("clue_label", "a hidden place"))
+	return {
+		"ok": true,
+		"removed": true,
+		"clue_id": clue_id,
+		"clue": removed_rec,
+		"text_key": "ui.discovery.discarded_ok",
+		"params": dparams,
+		"line": "Discarded rumour of %s." % dlabel,
+	}
 
 
 ## Rolls p_detect for every hidden place and tile secret whose tile is on [param tiles] (rule 30; flying over a tile

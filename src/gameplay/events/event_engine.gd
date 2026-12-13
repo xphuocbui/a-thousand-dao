@@ -14,6 +14,15 @@ const PRIO_HOOK := 1
 const PRIO_PULSE := 2
 const _META_REALM_MILESTONES_ID := "realm_milestones"
 const _NPC_NORM_OPTS_NO_ENV := {"npc_mode": true}
+## Council P1-9: realm-matched pulse templates (Trúc Cơ / Kết Đan / Nguyên Anh / Hóa Thần) are weighted 3×
+## over generic realm-0 templates during seasonal pulse draws.
+const REALM_MATCHED_PULSE_WEIGHT_MULT := 3.0
+## Council P1-9: minimum seclusion duration (12 seasons = 3 years) and default cooldown before firing a
+## curated post-seclusion emergence beat.
+const POST_SECLUSION_MIN_SEASONS := 12
+const POST_SECLUSION_COOLDOWN_SEASONS := 12
+const _FLAG_SECT_LEAVE_HOSTILE := "sect_leave_hostile"
+const _VAR_POST_SECLUSION_LAST := "post_seclusion_emergence_last_season"
 ## Hooks whose legacy [code]events_templates.json[/code] records are dispatched by dedicated generators (on_talk by
 ## [method EventTemplateSource.generate_on_talk] with cast-key/once/NPC-flag gating; interaction by forced
 ## template ids such as provoke_duel), so [method raise_hook] draws only [code]events_hooks.json[/code] for them (FP-01).
@@ -172,6 +181,8 @@ func _dispatch_hook_now(
 	payload: Dictionary,
 	queue_only: bool = false
 ) -> Dictionary:
+	if hook_id == "on_leave_sect" and root != null and _db != null:
+		_sync_leave_sect_hostility_flag(root, payload, now_season)
 	var ctx: Dictionary = _build_ctx(root, sheet, year, season, payload)
 	var bound_other_id: String = str(payload.get("other_id", payload.get("npc_id", "")))
 	var bound_other: Dictionary = _db.peek_record("people", bound_other_id) if bound_other_id != "" else {}
@@ -253,6 +264,212 @@ func _dispatch_hook_now(
 		return {"ok": true, "queued": true, "event": {}, "warnings": last_warnings}
 	# 4. Fire at most one eligible event for this hook (Rule 6, AC-EV-09)
 	return _fire_hook_now(hook_id, root, sheet, rng, year, season, now_season, payload)
+
+
+## Council P1-9: Fires 1 curated world/story emergence beat when [param player] exits a long seclusion
+## ([param seasons_secluded] >= 12 seasons / 3 years), respecting cooldowns and pending-event guards so it
+## never spams. Priority: eligible non-travel story ([code]on_year_start[/code]/[code]on_breakthrough[/code])
+## -> [code]on_year_start[/code] hook -> realm-matched seasonal pulse.
+func trigger_post_seclusion_emergence(
+	player: Character,
+	seasons_secluded: int,
+	opts: Dictionary = {}
+) -> Dictionary:
+	last_warnings = []
+	if player == null or _db == null or _gd == null:
+		return {"ok": false, "fired": false, "skipped": "missing_context", "event": {}, "warnings": []}
+	var min_seasons: int = maxi(1, int(opts.get("min_seasons", POST_SECLUSION_MIN_SEASONS)))
+	if seasons_secluded < min_seasons:
+		return {
+			"ok": false,
+			"fired": false,
+			"skipped": "too_short",
+			"seasons_secluded": seasons_secluded,
+			"event": {},
+			"warnings": [],
+		}
+	if busy or bool(opts.get("has_pending", false)):
+		return {"ok": false, "fired": false, "skipped": "busy", "event": {}, "warnings": []}
+	var year: int = int(opts.get("year", 0))
+	var season: int = int(opts.get("season", 0))
+	var now_season: int = _abs_season(year, season, opts)
+	var cd_seasons: int = maxi(0, int(opts.get("cooldown_seasons", POST_SECLUSION_COOLDOWN_SEASONS)))
+	var last_emerge: int = _EventStore.get_var(_db, player.id, _VAR_POST_SECLUSION_LAST, -999999)
+	if cd_seasons > 0 and last_emerge > -999999 and (now_season - last_emerge) < cd_seasons:
+		return {
+			"ok": false,
+			"fired": false,
+			"skipped": "cooldown",
+			"seasons_secluded": seasons_secluded,
+			"event": {},
+			"warnings": [],
+		}
+	var cap: int = int(_gd.budgets().get("pacing", {}).get("player_events_per_season_max", 2))
+	if _EventStore.season_events_count(_db, now_season) >= cap:
+		return {"ok": false, "fired": false, "skipped": "season_cap", "event": {}, "warnings": []}
+	var sheet: StatSheet = opts.get("sheet", null) as StatSheet
+	if sheet == null:
+		sheet = StatSheet.build(player, _gd, _db, null)
+	var rng: RandomNumberGenerator = opts.get("rng", null) as RandomNumberGenerator
+	if rng == null:
+		rng = RngUtils.keyed_rng("post_seclusion:%s:%d:%d" % [player.id, now_season, seasons_secluded])
+	var payload: Dictionary = _safe_extras(opts)
+	payload.erase("queue_only")
+	payload.erase("has_pending")
+	payload["year"] = year
+	payload["season"] = season
+	payload["now_season"] = now_season
+	payload["seasons_secluded"] = seasons_secluded
+	payload["post_seclusion_emergence"] = true
+	payload["chance_override"] = 1.0
+	var ctx: Dictionary = _build_ctx(player, sheet, year, season, payload)
+	var env: Dictionary = _templates.env_from_ctx(ctx)
+	# 1. Try 1 eligible story reachable via non-travel triggers (on_breakthrough if just broke through, else on_year_start).
+	var story_hooks: Array[String] = ["on_breakthrough", "on_year_start"]
+	if not bool(opts.get("broke_through", false)):
+		story_hooks = ["on_year_start", "on_breakthrough"]
+	for shk in story_hooks:
+		for st_def_v in _ordered_hook_story_candidates(shk, player, rng, now_season, payload, env):
+			var st_def: Dictionary = st_def_v as Dictionary
+			var sres: Dictionary = start_story(str(st_def.id), player.id, {}, year, season, false, -1, player, sheet)
+			if bool(sres.get("ok", false)):
+				var srec: Dictionary = sres.story
+				var stage0: Dictionary = _stage_def(st_def, str(srec.stage))
+				if not stage0.is_empty():
+					var ev_st: Dictionary = _materialize_story_stage(
+						srec, str(stage0.get("event_id", "")), player, sheet, rng, year, season, now_season, payload
+					)
+					if not ev_st.is_empty():
+						srec["stage_fired"] = str(srec.get("stage", ""))
+						_EventStore.put_story(_db, srec)
+						ev_st["post_seclusion_emergence"] = true
+						ev_st["seasons_secluded"] = seasons_secluded
+						_EventStore.set_var(_db, player.id, _VAR_POST_SECLUSION_LAST, now_season, -999999, 999999999)
+						return {
+							"ok": true,
+							"fired": true,
+							"kind": "story",
+							"story_started": str(st_def.id),
+							"seasons_secluded": seasons_secluded,
+							"event": ev_st,
+							"warnings": last_warnings,
+						}
+	# 2. Try 1 curated on_year_start hook event.
+	var hres: Dictionary = _fire_hook_now("on_year_start", player, sheet, rng, year, season, now_season, payload)
+	var hev: Dictionary = Dictionary(hres.get("event", {}))
+	if bool(hres.get("ok", false)) and not hev.is_empty():
+		hev["post_seclusion_emergence"] = true
+		hev["seasons_secluded"] = seasons_secluded
+		_EventStore.set_var(_db, player.id, _VAR_POST_SECLUSION_LAST, now_season, -999999, 999999999)
+		return {
+			"ok": true,
+			"fired": true,
+			"kind": "hook",
+			"seasons_secluded": seasons_secluded,
+			"event": hev,
+			"warnings": Array(hres.get("warnings", [])),
+		}
+	# 3. Fall back to 1 realm-matched seasonal world pulse beat.
+	var pres: Dictionary = _draw_pulse_now(player, sheet, rng, year, season, now_season, payload)
+	var pev: Dictionary = Dictionary(pres.get("event", {}))
+	if bool(pres.get("ok", false)) and not pev.is_empty():
+		pev["post_seclusion_emergence"] = true
+		pev["seasons_secluded"] = seasons_secluded
+		_EventStore.set_var(_db, player.id, _VAR_POST_SECLUSION_LAST, now_season, -999999, 999999999)
+		return {
+			"ok": true,
+			"fired": true,
+			"kind": "pulse",
+			"seasons_secluded": seasons_secluded,
+			"event": pev,
+			"warnings": Array(pres.get("warnings", [])),
+		}
+	return {
+		"ok": false,
+		"fired": false,
+		"skipped": "empty_pool",
+		"seasons_secluded": seasons_secluded,
+		"event": {},
+		"warnings": last_warnings,
+	}
+
+
+## Council P1-9: Returns the seasonal pulse weight multiplier for [param tpl] given [param player_realm].
+## Realm-matched templates (requiring realm >= 1, up to [param player_realm]) are weighted 3× over generic
+## realm-0 templates for Trúc Cơ / Kết Đan / Nguyên Anh / Hóa Thần cultivators.
+func pulse_realm_weight_multiplier(tpl: Dictionary, player_realm: int) -> float:
+	if player_realm <= 0 or tpl.is_empty():
+		return 1.0
+	var tpl_rmin: int = _template_realm_min(tpl)
+	if tpl_rmin >= 1 and tpl_rmin <= player_realm:
+		var mult: float = REALM_MATCHED_PULSE_WEIGHT_MULT
+		if _gd != null:
+			var ecfg: Variant = _gd.session().get("events", null)
+			if ecfg is Dictionary and (ecfg as Dictionary).has("realm_matched_pulse_weight_mult"):
+				mult = float((ecfg as Dictionary).get("realm_matched_pulse_weight_mult", REALM_MATCHED_PULSE_WEIGHT_MULT))
+		return mult
+	return 1.0
+
+
+func _template_realm_min(tpl: Dictionary) -> int:
+	var rmin: int = int(tpl.get("requires_realm_min", 0))
+	var cond_v: Variant = tpl.get("conditions", null)
+	if cond_v is Dictionary and not (cond_v as Dictionary).is_empty():
+		var cond_rmin: int = _scan_cond_realm_min(cond_v as Dictionary, false)
+		if cond_rmin > rmin:
+			rmin = cond_rmin
+	return rmin
+
+
+func _scan_cond_realm_min(cond: Dictionary, in_any: bool) -> int:
+	var ctype: String = str(cond.get("type", ""))
+	match ctype:
+		"all":
+			var best: int = 0
+			for sub in Array(cond.get("items", [])):
+				if sub is Dictionary:
+					var v: int = _scan_cond_realm_min(sub as Dictionary, in_any)
+					if v > best:
+						best = v
+			return best
+		"any":
+			var items: Array = Array(cond.get("items", []))
+			if items.is_empty():
+				return 0
+			var lo: int = 999
+			for sub in items:
+				if sub is Dictionary:
+					var v: int = _scan_cond_realm_min(sub as Dictionary, true)
+					if v < lo:
+						lo = v
+			return 0 if lo == 999 else lo
+		"not":
+			return 0
+		"realm_min":
+			var sc: String = str(cond.get("scope", "root"))
+			if sc == "root" or sc == "player":
+				return _EventConditions._realm_idx(_gd, cond.get("value", 0))
+	return 0
+
+
+func _is_hostile_sect_leave(root: Character, payload: Dictionary) -> bool:
+	if bool(payload.get("desert", payload.get("deserted", false))):
+		return true
+	if payload.has("sect_standing"):
+		return float(payload.get("sect_standing", 0.0)) < 0.0
+	var sid: String = str(payload.get("sect_id", ""))
+	if sid != "" and _db != null and root != null and root.id != "":
+		return SectMembers.new(_gd, _db).standing(sid, root.id) < 0.0
+	return false
+
+
+func _sync_leave_sect_hostility_flag(root: Character, payload: Dictionary, now_season: int) -> void:
+	if _db == null or root == null or root.id == "":
+		return
+	if _is_hostile_sect_leave(root, payload):
+		_EventStore.set_flag(_db, root.id, _FLAG_SECT_LEAVE_HOSTILE, now_season + 1, true)
+	else:
+		_EventStore.clear_flag(_db, root.id, _FLAG_SECT_LEAVE_HOSTILE)
 
 
 ## Records a realm-transition milestone ([code]on_tribulation_end[/code], [code]on_breakthrough[/code],
@@ -1454,7 +1671,15 @@ func _draw_pulse_now(
 	if pool.is_empty():
 		last_warnings.append("pulse pool empty at %s" % str(ctx.place.id))
 		return {"ok": false, "rolled": true, "hit": true, "empty_pool": true, "event": {}, "warnings": last_warnings}
-	var raw_ev: Dictionary = _pick_and_fill_from_pool(pool, ctx, env, rng, str(extras.get("bound_npc_id", "")))
+	var preweighted: Array = []
+	for t in pool:
+		var td: Dictionary = t as Dictionary
+		var w: float = _EventConditions.effective_weight(td, env, _gd, _db) * pulse_realm_weight_multiplier(td, c.realm_index)
+		if w > 0.0:
+			preweighted.append({"rec": td, "weight": w})
+	var raw_ev: Dictionary = _pick_and_fill_from_pool(
+		pool, ctx, env, rng, str(extras.get("bound_npc_id", "")), preweighted, false
+	)
 	if raw_ev.is_empty():
 		last_warnings.append("pulse pool exhausted after scope/show_conditions binding")
 		return {"ok": false, "rolled": true, "hit": true, "empty_pool": true, "event": {}, "warnings": last_warnings}
@@ -1466,6 +1691,7 @@ func _draw_pulse_now(
 		return {"ok": false, "rolled": true, "hit": true, "event": {}, "warnings": last_warnings}
 	var ev: Dictionary = norm.event
 	_copy_event_l10n_meta(ev, raw_ev)
+	_attach_build_piece_effects(ev, raw_ev)
 	if not is_event_dao_lu_eligible(ev, c):
 		return {"ok": false, "rolled": true, "hit": true, "event": {}, "warnings": last_warnings}
 	# Capability #20: hostile event may pass the player by without consuming pacing cap or cooldown (Edge Cases).
@@ -1505,9 +1731,12 @@ func _fire_hook_now(
 	var sr_phase: String = str(payload.get("secret_realm_phase", ""))
 	var sr_name: String = str(payload.get("secret_realm_name", ""))
 	var sr_slot: String = str(payload.get("secret_realm_slot", ""))
+	var hostile_leave: bool = _is_hostile_sect_leave(root, payload) if hook_id == "on_leave_sect" else false
 	var pool: Array = _templates.hook_templates(hook_id, not LEGACY_DEDICATED_HOOKS.has(hook_id)).filter(
 		func(t):
 			if forced_tid != "" and str(t.get("id", "")) != forced_tid:
+				return false
+			if hook_id == "on_leave_sect" and bool(t.get("requires_deserted_or_hostile", false)) and not hostile_leave:
 				return false
 			if sr_phase != "" and str(t.get("secret_realm_phase", "")) != sr_phase:
 				return false
@@ -1546,6 +1775,7 @@ func _fire_hook_now(
 		last_warnings.append("hook event rejected: %s" % str(norm.error))
 		return {"ok": false, "event": {}, "warnings": last_warnings}
 	_copy_event_l10n_meta(norm.event, raw_ev)
+	_attach_build_piece_effects(norm.event, raw_ev)
 	if not is_event_dao_lu_eligible(norm.event, root):
 		return {"ok": false, "event": {}, "warnings": last_warnings}
 	_mark_player_event_fired(norm.event, root.id, now_season)
@@ -1562,7 +1792,12 @@ func _collect_eligible_hook_stories(hook_id: String, env: Dictionary) -> Diction
 			continue
 		var st_def: Dictionary = st_def_v as Dictionary
 		var st_start: Dictionary = Dictionary(st_def.get("start", {}))
-		if str(st_start.get("mode", "")) != "hook" or str(st_start.get("hook", "")) != hook_id:
+		if str(st_start.get("mode", "")) != "hook":
+			continue
+		var primary_hk: String = str(st_start.get("hook", ""))
+		var sec_hks_v: Variant = st_start.get("secondary_hooks", null)
+		var matched_secondary: bool = sec_hks_v is Array and (sec_hks_v as Array).has(hook_id)
+		if primary_hk != hook_id and not matched_secondary:
 			continue
 		if bool(st_def.get("once_per_world", false)) and _EventStore.has_world_story_started(_db, str(st_def.id)):
 			continue
@@ -1574,6 +1809,14 @@ func _collect_eligible_hook_stories(hook_id: String, env: Dictionary) -> Diction
 				var need_ck: String = str((sc_other_v as Dictionary).get("key", ""))
 				if need_ck != "" and str(Dictionary(env.get("other", {})).get("cast_key", "")) != need_ck:
 					continue
+		elif matched_secondary and _db != null:
+			var sc_other_sec: Variant = Dictionary(st_def.get("scopes", {})).get("other", null)
+			if sc_other_sec is Dictionary and str((sc_other_sec as Dictionary).get("mode", "")) == "cast_key":
+				var need_ck2: String = str((sc_other_sec as Dictionary).get("key", ""))
+				if need_ck2 != "":
+					var cp2: Dictionary = _EventConditions._person_by_cast_key(_db, need_ck2)
+					if cp2.is_empty() or not bool(cp2.get("alive", false)):
+						continue
 		var scond: Dictionary = Dictionary(st_start.get("conditions", {}))
 		if not scond.is_empty() and not _EventConditions.evaluate(scond, env, _gd, _db):
 			continue
@@ -1768,6 +2011,7 @@ func _materialize_followup(
 	if not bool(norm.ok):
 		return {}
 	_copy_event_l10n_meta(norm.event, raw_ev)
+	_attach_build_piece_effects(norm.event, raw_ev)
 	if not is_event_dao_lu_eligible(norm.event, player):
 		return {}
 	_mark_player_event_fired(norm.event, player.id, now_season)
@@ -1818,6 +2062,7 @@ func _materialize_story_stage(
 	if not bool(norm.ok):
 		return {}
 	_copy_event_l10n_meta(norm.event, raw_ev)
+	_attach_build_piece_effects(norm.event, raw_ev)
 	if not is_event_dao_lu_eligible(norm.event, player):
 		return {}
 	_mark_player_event_fired(norm.event, player.id, now_season)
@@ -1827,6 +2072,61 @@ func _materialize_story_stage(
 static func _copy_event_l10n_meta(ev: Dictionary, raw_ev: Dictionary) -> void:
 	if raw_ev.has("log_variant_idx") and int(raw_ev.get("log_variant_idx", -1)) >= 0:
 		ev["log_variant_idx"] = int(raw_ev.get("log_variant_idx", -1))
+
+
+## Opus GP-07 / Q5C & Codex #21: attaches player-only [code]build_piece[/code] reward effects from authored templates
+## onto normalized player events without tripping [EventDataValidator], leaking into NPC mode, or exceeding
+## [code]events_budgets.json[/code] [code]max_effects_per_outcome[/code].
+func _attach_build_piece_effects(ev: Dictionary, raw_ev: Dictionary) -> void:
+	if ev.is_empty() or _templates == null:
+		return
+	var tid: String = str(ev.get("template_id", raw_ev.get("template_id", "")))
+	if tid == "":
+		return
+	var tpl: Dictionary = _templates.get_template(tid)
+	if tpl.is_empty():
+		return
+	var tpl_choices: Array = Array(tpl.get("choices", []))
+	if tpl_choices.is_empty():
+		return
+	var max_fx: int = int(_gd.budgets().get("max_effects_per_outcome", 3)) if _gd != null else 3
+	if max_fx <= 0:
+		return
+	var ev_choices: Array = Array(ev.get("choices", []))
+	for ci in ev_choices.size():
+		if not (ev_choices[ci] is Dictionary):
+			continue
+		var ev_ch: Dictionary = ev_choices[ci] as Dictionary
+		var orig_idx: int = int(ev_ch.get("orig_idx", ci))
+		if orig_idx < 0 or orig_idx >= tpl_choices.size() or not (tpl_choices[orig_idx] is Dictionary):
+			continue
+		var tpl_ch: Dictionary = tpl_choices[orig_idx] as Dictionary
+		for out_key in ["success", "failure"]:
+			var tpl_out_v: Variant = tpl_ch.get(out_key, null)
+			if not (tpl_out_v is Dictionary):
+				continue
+			var bp_v: Variant = (tpl_out_v as Dictionary).get("build_piece", null)
+			if not (bp_v is Dictionary):
+				continue
+			var ev_out_v: Variant = ev_ch.get(out_key, null)
+			if not (ev_out_v is Dictionary):
+				continue
+			var ev_out: Dictionary = ev_out_v as Dictionary
+			var fxs: Array = Array(ev_out.get("effects", [])).duplicate()
+			var already: bool = false
+			for ex_fx in fxs:
+				if ex_fx is Dictionary and str((ex_fx as Dictionary).get("type", "")) == "build_piece":
+					already = true
+					break
+			if not already:
+				if fxs.size() >= max_fx:
+					last_warnings.append(
+						"%s choice %d.%s: trimmed effects to fit build_piece within max_effects_per_outcome=%d"
+						% [tid, orig_idx, out_key, max_fx]
+					)
+					fxs = fxs.slice(0, max_fx - 1)
+				fxs.append(_EventResolver._normalize_build_piece_fx(bp_v as Dictionary))
+				ev_out["effects"] = fxs
 
 
 ## Returns [param env] with [code]other[/code] rebound to the NPC the filled event resolved

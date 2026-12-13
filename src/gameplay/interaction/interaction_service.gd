@@ -590,7 +590,7 @@ func execute(session: GameSession, npc_id: String, verb_id: String, params: Dict
 		"trade":
 			exec_res = _exec_trade(session, npc, verb, sh, season_now, year_now, params, effect_lines)
 		"spar", "challenge":
-			exec_res = _exec_spar(session, npc, verb, sh, pr, season_now, year_now, effect_lines)
+			exec_res = _exec_spar(session, npc, verb, sh, pr, season_now, year_now, params, effect_lines)
 		"threaten":
 			exec_res = _exec_threaten(session, npc, verb, sh, season_now, year_now, effect_lines)
 		"provoke":
@@ -1352,6 +1352,7 @@ func _exec_spar(
 	pr: float,
 	season_now: int,
 	year_now: int,
+	params: Dictionary,
 	effect_lines: Array
 ) -> Dictionary:
 	var player: Character = session.player
@@ -1359,6 +1360,8 @@ func _exec_spar(
 	var vid: String = str(verb.id)
 	var meta: Dictionary = _ensure_meta(npc, season_now, year_now)
 	if not bool(_accept_score(verb, player, sh, npc, season_now).accept):
+		if session != null and session.has_method(&"clear_fight_prep"):
+			session.clear_fight_prep()
 		_bump_season_count(meta)
 		_apply_refuse_effects(npc, verb, effect_lines)
 		return {"ok": true, "accepted": false, "result_key": "refuse"}
@@ -1374,17 +1377,33 @@ func _exec_spar(
 	var player_won: bool = false
 	var rated: bool = false
 	var fight_res: FightResult = null
+	var spar_fight_view: Dictionary = {}
+	var belt_pill_used: Dictionary = {}
+
+	var fp_a: Dictionary = (
+		session._effective_fight_prep("foreseen")
+		if (session != null and session.has_method(&"_effective_fight_prep"))
+		else {}
+	)
+	if params.get("fight_prep", null) is Dictionary:
+		for fk in (params["fight_prep"] as Dictionary).keys():
+			fp_a[fk] = (params["fight_prep"] as Dictionary)[fk]
+	fp_a["situation"] = "foreseen"
+	if session != null and session.resolver != null and session.resolver.has_method(&"_compile_fight_prep_for"):
+		fp_a = Dictionary(
+			session.resolver.call(&"_compile_fight_prep_for", player, FightRequest.Situation.FORESEEN, {"fight_prep": fp_a})
+		)
 
 	if bool(_gd.combat().get("fight_engine", {}).get("enabled", false)):
 		var errors: Array = []
 		var req := FightRequest.new()
 		req.situation = FightRequest.Situation.FORESEEN
-		req.a = FighterCompiler.compile(player, _gd, _db, sh, [], errors)
-		req.b = FighterCompiler.compile(enemy, _gd, _db, enemy_sheet, [], errors)
+		req.a = FighterCompiler.compile(player, _gd, _db, sh, [], errors, fp_a)
+		req.b = FighterCompiler.compile(enemy, _gd, _db, enemy_sheet, [], errors, {"situation": "foreseen"})
 		if req.a != null and req.b != null:
 			var fuel_due: Array = []
-			Diagrams.compile_for(_gd, _db, player, req.a, sh, req.situation, -1, fuel_due)
-			Diagrams.compile_for(_gd, _db, enemy, req.b, enemy_sheet, req.situation, -1, fuel_due)
+			var diag_a: Dictionary = Diagrams.compile_for_info(_gd, _db, player, req.a, sh, req.situation, -1, fuel_due)
+			var diag_b: Dictionary = Diagrams.compile_for_info(_gd, _db, enemy, req.b, enemy_sheet, req.situation, -1, fuel_due)
 			req.fight_seed = (
 				_ratings.event_fight_seed(player.id, npc_id, session.seed_value, season_now)
 				if _ratings != null and _ratings.enabled()
@@ -1398,6 +1417,28 @@ func _exec_spar(
 				# Non-real spar/challenge: intentionally do NOT write back Character.fight_meters (Playing Past the Break).
 				for due in fuel_due:
 					Diagrams.pay_fuel(_db, due[0], int(due[1]))
+				if session != null and session.resolver != null and session.resolver.has_method(&"_settle_combat_belt_pill"):
+					belt_pill_used = Dictionary(
+						session.resolver.call(&"_settle_combat_belt_pill", player, sh, fight_res, fp_a)
+					)
+				var spar_snap := {
+					"result": fight_res,
+					"a_char": player,
+					"b_char": enemy,
+					"a_profile": req.a,
+					"b_profile": req.b,
+					"a_sheet": sh,
+					"b_sheet": enemy_sheet,
+					"fight_prep_a": fp_a.duplicate(true),
+					"diagram_a": diag_a.duplicate(true),
+					"diagram_b": diag_b.duplicate(true),
+					"situation": "foreseen",
+					"situation_raw": "foreseen",
+					"blind": false,
+					"names": [player.name, enemy.name],
+					"belt_pill_used": belt_pill_used.duplicate(true),
+				}
+				spar_fight_view = GameQuery.fight_view_from_snapshot(session, spar_snap)
 				var code: String = fight_res.win_code()
 				player_won = (code == "A")
 				if _ratings != null and _ratings.enabled():
@@ -1405,6 +1446,8 @@ func _exec_spar(
 						_ratings.ensure(player), _ratings.refresh_person(npc), {"A": 1.0, "B": 0.0}.get(code, 0.5)
 					)
 					rated = true
+	if session != null and session.has_method(&"clear_fight_prep"):
+		session.clear_fight_prep()
 
 	if fight_res == null:
 		var duel: Dictionary = CombatPower.duel(
@@ -1491,7 +1534,7 @@ func _exec_spar(
 			]
 		)
 	effect_lines.append(spar_line)
-	return {
+	var spar_out := {
 		"ok": true,
 		"accepted": true,
 		"result_key": "win" if player_won else "lose",
@@ -1504,6 +1547,11 @@ func _exec_spar(
 			"rated": rated
 		}
 	}
+	if bool(spar_fight_view.get("ok", false)):
+		spar_out["fight_view"] = spar_fight_view
+	if not belt_pill_used.is_empty():
+		spar_out["belt_pill_used"] = belt_pill_used
+	return spar_out
 
 
 func _exec_threaten(

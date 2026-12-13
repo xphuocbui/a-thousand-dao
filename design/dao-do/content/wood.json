@@ -16701,15 +16701,15 @@
 "",
 4,
 13.3
-]
 ],
-"pending": [
 [
 "taming_chance",
 "",
-3
+3,
+3.0
 ]
 ],
+"pending": [],
 "cap": null,
 "effect": null,
 "twin_copy": false
@@ -17059,15 +17059,15 @@
 "",
 4,
 13.3
-]
 ],
-"pending": [
 [
 "taming_chance",
 "",
-3
+3,
+3.0
 ]
 ],
+"pending": [],
 "cap": null,
 "effect": null,
 "twin_copy": true

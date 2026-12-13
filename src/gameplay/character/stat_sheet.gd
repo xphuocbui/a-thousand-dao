@@ -517,7 +517,7 @@ static func _run_phases(
 		if not held_fx.is_empty():
 			sheet._apply_effect_static_lines(fx_lib, held_fx, "Đạo Đồ: %s", KIND_TREE, mode)
 	if not c.side_tree_ranks.is_empty():
-		SideTree.add_mods_to_sheet(c, gd, db, sheet)
+		SideTree.add_mods_to_sheet(c, gd, db, sheet, SideTree.KIND_TECHNIQUE)
 	var mastery_fx: Array = []
 	if not c.dao_do_masteries.is_empty() and tree != null:
 		if mode == _MODE_FULL:
@@ -644,6 +644,8 @@ static func _run_phases(
 										sheet._track_numeric_sign(lst, q)
 				if not worn.is_empty():
 					sheet._add_set_lines_numeric(gd, worn, non_fight)
+				if not c.side_tree_ranks.is_empty():
+					SideTree.add_mods_to_sheet(c, gd, db, sheet, SideTree.KIND_ITEM)
 		else:
 			var labels: Dictionary = gd.file("character_stat_labels").get("labels", {})
 			var ctrl: Dictionary = CombatPower.controlled(c, gd, db, sheet)
@@ -660,6 +662,8 @@ static func _run_phases(
 							and not labels[line.stat].get("fight_only", false)
 						):
 							sheet.add_mod("Pháp bảo: %s" % art.get("name", "?"), line.stat, line.value, KIND_ITEM)
+				if not c.side_tree_ranks.is_empty():
+					SideTree.add_mods_to_sheet(c, gd, db, sheet, SideTree.KIND_ITEM)
 	# Phase 8: Mount, Sealing Exhaustion, and post-item sheet_from Effects
 	if db != null and not c.beasts.is_empty():
 		sheet._add_mount_mod(c, db)
@@ -675,7 +679,7 @@ static func _run_phases(
 
 
 ## Fast numeric-only StatSheet for CombatPower / BuildGenerator.power_of (exact integer-grid totals,
-static func build_numeric(c: Character, gd: GameData, db: WorldDB, tree: DaoDoTree) -> StatSheet:
+static func build_numeric(c: Character, gd: GameData, db: WorldDB, tree: DaoDoTree = null) -> StatSheet:
 	var sheet := StatSheet.new()
 	_run_phases(sheet, c, gd, db, tree, null, _MODE_NUMERIC)
 	return sheet
@@ -750,6 +754,8 @@ func _apply_items_and_post_combat(c: Character, gd: GameData, db: WorldDB) -> vo
 						and not labels[lst].get("fight_only", false)
 					):
 						_add_item_mod_num(lst, float(line.value))
+			if not c.side_tree_ranks.is_empty():
+				SideTree.add_mods_to_sheet(c, gd, db, self, SideTree.KIND_ITEM)
 	if not _held_effects.is_empty():
 		var lib: Dictionary = gd.file("combat_effects").get("effects", {})
 		_apply_effect_sheet_from(lib, _held_effects, "", "", _MODE_COMBAT_PRE_ITEM)

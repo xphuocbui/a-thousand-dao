@@ -27,9 +27,19 @@ const SUN_DAO_TAM_PER_REALM_CAP := 10
 const CAP_CONCEALED_BREATH := 20
 ## Default Linh Thạch cost per refunded Đạo Đồ leaf node by realm index (`R0..R4`; `MP-16`).
 const RESPEC_COST_LT_BY_REALM := [20, 120, 800, 5000, 30000]
-## Meridian / Marrow Cleansing Pill template IDs accepted for leaf-node respec (`tay_tuy_dan` is craftable in `items_recipes.json`).
-const RESPEC_PILL_ID := "tay_tuy_dan"
-const RESPEC_PILL_IDS := ["tay_tuy_dan", "tay_mach_dan"]
+## Linear-to-concave knee node multiplier for subtree respec (`Council P1-3`, `Opus P2-4`).
+## Below this knee, subtree respec scales 1:1 per node; past the knee, cost grows smoothly along a
+## strictly increasing concave curve (no hard ceiling per `scale-without-caps.md`).
+const RESPEC_SUBTREE_MAX_NODES_BILLED := 10
+const RESPEC_SUBTREE_LOG_SCALE := 3.6
+const RESPEC_SUBTREE_LOG_DIV := 4.0
+const RESPEC_SUBTREE_LINEAR_TAIL := 0.05
+const RESPEC_SUBTREE_PILL_KNEE := 12
+const RESPEC_SUBTREE_PILL_LOG_DIV := 6.0
+## Dedicated Meridian-Cleansing Pill template ID accepted for respec (`Opus GP-06`, `Q5A`).
+## `tay_tuy_dan` (+6 root purity) is intentionally excluded so players never burn a purity pill on respec.
+const RESPEC_PILL_ID := "tay_mach_dan"
+const RESPEC_PILL_IDS := ["tay_mach_dan"]
 ## Domain stat-family classification table used by [method start_preview_9pt] when no caller override is supplied.
 const DEFAULT_STAT_FAMILIES := {
 	"offence":
@@ -764,6 +774,13 @@ func can_unallocate_node(c: Character, node_id: int, gd: GameData = null) -> Dic
 		}
 	# Check Cluster Mastery dependency: do not orphan a cluster mastery if this is its last open notable
 	var nd: Dictionary = nodes[node_id] as Dictionary
+	if nd.has("grants") and not Dictionary(nd.get("grants", {})).is_empty() and gd == null:
+		return {
+			"ok": false,
+			"reason": "GameData is required to unallocate a road node carrying purity grants.",
+			"reason_code": "missing_game_data",
+			"cost_lt": 0
+		}
 	if nd.has("cluster") and nd["cluster"] != null and str(nd.get("kind", "")) == "notable":
 		var cid: int = int(nd["cluster"])
 		var ckey: String = str(cid)
@@ -814,32 +831,58 @@ func can_unallocate_node(c: Character, node_id: int, gd: GameData = null) -> Dic
 	return {"ok": true, "reason": "", "reason_code": "", "cost_lt": respec_cost_lt(c, gd)}
 
 
-## Consumes one unreserved respec pill (`tay_tuy_dan` / `tay_mach_dan`) owned by [param c] in [param db] if available.
-static func _consume_respec_pill(c: Character, db: WorldDB) -> bool:
+## Atomically consumes [param count] unreserved respec pills (`tay_mach_dan`) owned by [param c] in [param db].
+## Never partially consumes stacks if total unreserved quantity is below [param count] (no quality gate).
+static func _consume_respec_pills(c: Character, db: WorldDB, count: int) -> bool:
+	if count <= 0:
+		return true
 	if c == null or db == null or c.id == "":
 		return false
+	var stacks: Array = []
+	var avail: int = 0
 	for raw_it in db.items_of(c.id):
 		if not (raw_it is Dictionary):
 			continue
 		var it: Dictionary = raw_it as Dictionary
-		if bool(it.get("reserved", false)):
+		if bool(it.get("reserved", false)) or bool(it.get("consigned", false)) or it.get("destroyed_year", null) != null:
 			continue
 		var tpl: String = str(it.get("template", ""))
-		if str(it.get("kind", "")) == "pill" and RESPEC_PILL_IDS.has(tpl) and int(it.get("qty", 0)) >= 1:
-			var iid: String = str(it.get("id", ""))
-			var q: int = int(it.get("qty", 1))
-			if q > 1:
-				it["qty"] = q - 1
-				db.put("items", it)
-			elif iid != "":
-				db.remove("items", iid)
-			return true
-	return false
+		var q: int = int(it.get("qty", 0))
+		if str(it.get("kind", "")) == "pill" and RESPEC_PILL_IDS.has(tpl) and q >= 1:
+			stacks.append(it)
+			avail += q
+	if avail < count:
+		return false
+	stacks.sort_custom(
+		func(a: Dictionary, b: Dictionary) -> bool: return str(a.get("id", "")) < str(b.get("id", ""))
+	)
+	var rem: int = count
+	for raw_st in stacks:
+		if rem <= 0:
+			break
+		var it: Dictionary = raw_st as Dictionary
+		var iid: String = str(it.get("id", ""))
+		var q: int = int(it.get("qty", 0))
+		var take: int = mini(q, rem)
+		if take <= 0:
+			continue
+		rem -= take
+		if q > take:
+			it["qty"] = q - take
+			db.put("items", it)
+		elif iid != "":
+			db.remove("items", iid)
+	return rem == 0
+
+
+## Consumes one unreserved respec pill (`tay_mach_dan`) owned by [param c] in [param db] if available.
+static func _consume_respec_pill(c: Character, db: WorldDB) -> bool:
+	return _consume_respec_pills(c, db, 1)
 
 
 ## Unallocates one connectivity-safe Đạo Đồ leaf node [param node_id] for [param c], refunding `+1`
 ## point to `c.tree_points` and reversing road purity/unique capabilities. Charges either one
-## unreserved *Tẩy Tủy Đan* (`use_pill = true`; fails closed with `no_respec_pill` if none held)
+## unreserved *Tẩy Mạch Đan* (`use_pill = true`; fails closed with `no_respec_pill` if none held)
 ## or `respec_cost_lt(c, gd)` through `MoneyLedger.player_pay(..., "burn_respec")`.
 func unallocate_node(
 	c: Character, node_id: int, gd: GameData = null, db: WorldDB = null, use_pill: bool = false
@@ -853,7 +896,7 @@ func unallocate_node(
 		if not _consume_respec_pill(c, db):
 			return {
 				"ok": false,
-				"reason": "No unreserved Tẩy Tủy Đan available for respec.",
+				"reason": "No unreserved Tẩy Mạch Đan available for respec.",
 				"reason_code": "no_respec_pill",
 				"cost_lt": fee_lt
 			}
@@ -912,6 +955,346 @@ func unallocate_node(
 		"paid_with_pill": paid_with_pill,
 		"points_left": c.tree_points,
 		"lines": [line]
+	}
+
+
+static func _side_tree_cfg(gd: GameData) -> Dictionary:
+	if gd != null and gd.registry != null and gd.registry.has_file(SideTree.DATA_FILE):
+		return gd.file(SideTree.DATA_FILE)
+	return {}
+
+
+## Returns the configured subtree respec linear-to-concave knee multiplier (`respec_subtree_cap_mult` in
+## `dao_do_side_trees.json`, default `RESPEC_SUBTREE_MAX_NODES_BILLED` = 10).
+static func subtree_respec_cap_mult(gd: GameData = null) -> int:
+	var cap_mult: int = RESPEC_SUBTREE_MAX_NODES_BILLED
+	var raw_cap: Variant = _side_tree_cfg(gd).get("respec_subtree_cap_mult", null)
+	if raw_cap != null and int(raw_cap) > 0:
+		cap_mult = int(raw_cap)
+	return cap_mult
+
+
+## Returns the smooth concave Linh Thạch fee for respecing a subtree of [param node_count] nodes
+## (`Council P1-3`, `Opus P2-4`, standing ruling `scale-without-caps.md`).
+## Scales linearly at `respec_cost_lt(c, gd)` per node up to `knee = subtree_respec_cap_mult(gd)` (default 10),
+## then continues growing smoothly and strictly monotonically with bulk savings:
+## `roundi((knee + log_scale * log(1.0 + extra / log_div) + linear_tail * extra) * unit)` where `extra = node_count - knee`.
+static func subtree_respec_cost_lt(c: Character, node_count: int, gd: GameData = null) -> int:
+	if c == null or node_count <= 0:
+		return 0
+	var unit: int = respec_cost_lt(c, gd)
+	if unit <= 0:
+		return 0
+	var knee: int = subtree_respec_cap_mult(gd)
+	if node_count <= knee:
+		return node_count * unit
+	var cfg: Dictionary = _side_tree_cfg(gd)
+	var log_scale: float = float(cfg.get("respec_subtree_log_scale", RESPEC_SUBTREE_LOG_SCALE))
+	var log_div: float = maxf(1e-6, float(cfg.get("respec_subtree_log_div", RESPEC_SUBTREE_LOG_DIV)))
+	var linear_tail: float = float(cfg.get("respec_subtree_linear_tail", RESPEC_SUBTREE_LINEAR_TAIL))
+	var extra: float = float(node_count - knee)
+	var eff_nodes: float = float(knee) + log_scale * log(1.0 + extra / log_div) + linear_tail * extra
+	return maxi(knee * unit + 1, roundi(eff_nodes * float(unit)))
+
+
+## Returns the uncapped concave Tẩy Mạch Đan pill count to respec a subtree of [param pruned_nodes] marks
+## (`Opus P2-4`, `scale-without-caps.md`): `1` for 1–4, `2` for 5–8, `3` for 9–12, then grows smoothly
+## via `ceil(knee/4) + floori(log(1.0 + float(pruned_nodes - knee) / pill_log_div))` with no hard ceiling.
+static func subtree_respec_pill_cost(pruned_nodes: int, gd: GameData = null) -> int:
+	if pruned_nodes <= 0:
+		return 0
+	var cfg: Dictionary = _side_tree_cfg(gd)
+	var pill_knee: int = maxi(4, int(cfg.get("respec_subtree_pill_knee", RESPEC_SUBTREE_PILL_KNEE)))
+	if pruned_nodes <= pill_knee:
+		return ceili(float(pruned_nodes) / 4.0)
+	var pill_log_div: float = maxf(1e-6, float(cfg.get("respec_subtree_pill_log_div", RESPEC_SUBTREE_PILL_LOG_DIV)))
+	var base_pills: int = ceili(float(pill_knee) / 4.0)
+	return base_pills + floori(log(1.0 + float(pruned_nodes - pill_knee) / pill_log_div))
+
+
+## Previews pruning the connected Đạo Đồ branch rooted at [param root_node_id] (`Council P1-3`).
+## Computes the exact minimal set `P` (including [param root_node_id] and every node disconnected from
+## [method start_of_character] upon removing [param root_node_id]), any Cluster Masteries orphaned by `P`,
+## and the realm-capped Linh Thạch fee. Never mutates [param c].
+func preview_respec_subtree(
+	c: Character, root_node_id: int, gd: GameData = null, unallocate_orphaned_masteries: bool = true
+) -> Dictionary:
+	if c == null:
+		return {"ok": false, "reason": "No character available.", "reason_code": "no_character", "cost_lt": 0}
+	if not nodes.has(root_node_id):
+		return {"ok": false, "reason": "No such đạo văn #%d." % root_node_id, "reason_code": "unknown_node", "cost_lt": 0}
+	if not c.tree_nodes.has(root_node_id):
+		return {"ok": false, "reason": "Dao mark #%d is not allocated." % root_node_id, "reason_code": "not_allocated", "cost_lt": 0}
+	var start_id: int = start_of_character(c)
+	if start_id < 0 and not c.tree_nodes.is_empty():
+		start_id = int(c.tree_nodes[0])
+	if root_node_id == start_id:
+		return {
+			"ok": false,
+			"reason": "The starting Dao Source cannot be unallocated.",
+			"reason_code": "root_node",
+			"cost_lt": 0
+		}
+	# Build open set without root_node_id and run BFS from start_id to find surviving connected component.
+	var open_set: Dictionary = {}
+	var remain_set: Dictionary = {}
+	for raw_id in c.tree_nodes:
+		var aid: int = int(raw_id)
+		open_set[aid] = true
+		if aid != root_node_id:
+			remain_set[aid] = true
+	var visited: Dictionary = {}
+	if start_id >= 0 and remain_set.has(start_id):
+		visited[start_id] = true
+		var queue: Array[int] = [start_id]
+		var qh: int = 0
+		while qh < queue.size():
+			var cur: int = queue[qh]
+			qh += 1
+			for raw_nb in neighbors(cur):
+				var nb: int = int(raw_nb)
+				if remain_set.has(nb) and not visited.has(nb):
+					visited[nb] = true
+					queue.append(nb)
+	var to_remove: Array[int] = []
+	for raw_oid in open_set.keys():
+		var oid: int = int(raw_oid)
+		if not visited.has(oid):
+			to_remove.append(oid)
+	to_remove.sort()
+	# Require GameData before pruning any grant-bearing road node so road purity cannot be duplicated.
+	if gd == null:
+		for raw_rid in to_remove:
+			var rid: int = int(raw_rid)
+			if nodes.has(rid):
+				var rnd: Dictionary = nodes[rid] as Dictionary
+				if rnd.has("grants") and not Dictionary(rnd.get("grants", {})).is_empty():
+					return {
+						"ok": false,
+						"reason": "GameData is required to respec a subtree containing road purity grants.",
+						"reason_code": "missing_game_data",
+						"nodes_to_remove": to_remove,
+						"cost_lt": 0
+					}
+	# Identify Cluster Masteries that would have 0 remaining notables in `visited`.
+	var orphaned_clusters: Array[int] = []
+	if not c.dao_do_masteries.is_empty():
+		var surviving_notable_clusters: Dictionary = {}
+		for raw_vid in visited.keys():
+			var vid: int = int(raw_vid)
+			if not nodes.has(vid):
+				continue
+			var vnd: Dictionary = nodes[vid] as Dictionary
+			if vnd.has("cluster") and vnd["cluster"] != null and str(vnd.get("kind", "")) == "notable":
+				surviving_notable_clusters[int(vnd["cluster"])] = true
+		for raw_ck in c.dao_do_masteries.keys():
+			var ck_s: String = str(raw_ck).strip_edges()
+			if not ck_s.is_valid_int():
+				continue
+			var cid: int = ck_s.to_int()
+			if not surviving_notable_clusters.has(cid):
+				orphaned_clusters.append(cid)
+		orphaned_clusters.sort()
+		if not orphaned_clusters.is_empty():
+			if not unallocate_orphaned_masteries:
+				return {
+					"ok": false,
+					"reason":
+					(
+						"Pruning #%d would orphan %d active Cluster Mastery allocation(s)."
+						% [root_node_id, orphaned_clusters.size()]
+					),
+					"reason_code": "would_orphan_mastery",
+					"orphaned_mastery_clusters": orphaned_clusters,
+					"nodes_to_remove": to_remove,
+					"cost_lt": 0
+				}
+			if gd == null:
+				return {
+					"ok": false,
+					"reason": "GameData is required to unallocate orphaned Cluster Mastery allocation(s).",
+					"reason_code": "missing_game_data",
+					"orphaned_mastery_clusters": orphaned_clusters,
+					"nodes_to_remove": to_remove,
+					"cost_lt": 0
+				}
+			if not DaoDoMastery.data(gd).is_empty() and not DaoDoMastery.allow_reallocate(gd):
+				return {
+					"ok": false,
+					"reason":
+					(
+						"Cluster Mastery reallocation is disabled; cannot unallocate %d orphaned Cluster Mastery allocation(s)."
+						% orphaned_clusters.size()
+					),
+					"reason_code": "reallocate_disabled",
+					"orphaned_mastery_clusters": orphaned_clusters,
+					"nodes_to_remove": to_remove,
+					"cost_lt": 0
+				}
+			for raw_ocid in orphaned_clusters:
+				var mchk: Dictionary = DaoDoMastery.can_unallocate_mastery(c, int(raw_ocid), gd, self)
+				if not bool(mchk.get("ok", false)):
+					return mchk
+	var unit_lt: int = respec_cost_lt(c, gd)
+	var knee_lt: int = subtree_respec_cap_mult(gd) * unit_lt
+	var node_cost_lt: int = subtree_respec_cost_lt(c, to_remove.size(), gd)
+	var mastery_cost_lt: int = (
+		DaoDoMastery.reallocate_cost_lt(c, gd) * orphaned_clusters.size()
+		if (gd != null and not orphaned_clusters.is_empty())
+		else 0
+	)
+	var cost_lt: int = node_cost_lt + mastery_cost_lt
+	var pill_cost: int = subtree_respec_pill_cost(to_remove.size(), gd)
+	return {
+		"ok": true,
+		"reason": "",
+		"reason_code": "",
+		"root_node_id": root_node_id,
+		"nodes_to_remove": to_remove,
+		"refunded_points": to_remove.size(),
+		"orphaned_mastery_clusters": orphaned_clusters,
+		"node_cost_lt": node_cost_lt,
+		"mastery_cost_lt": mastery_cost_lt,
+		"cost_lt": cost_lt,
+		"unit_cost_lt": unit_lt,
+		"cap_cost_lt": knee_lt,
+		"knee_cost_lt": knee_lt,
+		"pill_cost": pill_cost,
+	}
+
+
+## Unallocates the entire connected branch/prunable subtree rooted at [param root_node_id] (`Council P1-3`),
+## guaranteeing the remaining graph stays connected to [method start_of_character]. Charges either
+## `subtree_respec_pill_cost(pruned_nodes)` unreserved *Tẩy Mạch Đan* (`1` for 1–4 marks, `2` for 5–8,
+## `3` for 9+, no quality gate; fails closed atomically with `no_respec_pill`) or the realm-capped
+## Linh Thạch fee (`subtree_respec_cost_lt` + orphaned Cluster Mastery reallocation fees).
+func respec_subtree(
+	c: Character,
+	root_node_id: int,
+	gd: GameData = null,
+	db: WorldDB = null,
+	use_pill: bool = false,
+	unallocate_orphaned_masteries: bool = true
+) -> Dictionary:
+	var prev: Dictionary = preview_respec_subtree(c, root_node_id, gd, unallocate_orphaned_masteries)
+	if not bool(prev.get("ok", false)):
+		return prev
+	var to_remove: Array = Array(prev.get("nodes_to_remove", []))
+	var orphaned_clusters: Array = Array(prev.get("orphaned_mastery_clusters", []))
+	var fee_lt: int = int(prev.get("cost_lt", 0))
+	var pills_needed: int = int(prev.get("pill_cost", subtree_respec_pill_cost(to_remove.size(), gd)))
+	var paid_with_pill: bool = false
+	var pills_used: int = 0
+	if use_pill:
+		if not _consume_respec_pills(c, db, pills_needed):
+			return {
+				"ok": false,
+				"reason":
+				(
+					"Respecing this %d-mark branch requires %d unreserved Tẩy Mạch Đan."
+					% [to_remove.size(), pills_needed]
+				),
+				"reason_code": "no_respec_pill",
+				"cost_lt": fee_lt,
+				"pill_cost": pills_needed
+			}
+		paid_with_pill = true
+		pills_used = pills_needed
+		fee_lt = 0
+	elif fee_lt > 0:
+		if c.linh_thach < fee_lt:
+			return {
+				"ok": false,
+				"reason":
+				(
+					"Respecing this %d-mark branch costs %d linh thạch; you have %d."
+					% [to_remove.size(), fee_lt, c.linh_thach]
+				),
+				"reason_code": "insufficient_linh_thach",
+				"cost_lt": fee_lt
+			}
+		if db != null:
+			MoneyLedger.player_pay(db, c, "", float(fee_lt), "burn_respec")
+		else:
+			c.linh_thach -= fee_lt
+	var remove_set: Dictionary = {}
+	for raw_rid in to_remove:
+		remove_set[int(raw_rid)] = true
+	var kept_nodes: Array = []
+	for raw_aid in c.tree_nodes:
+		var aid: int = int(raw_aid)
+		if not remove_set.has(aid):
+			kept_nodes.append(aid)
+	c.tree_nodes = kept_nodes
+	c.tree_points += to_remove.size()
+	# Reverse road purity grants and unique capabilities across all pruned nodes.
+	var road_dirty: bool = false
+	var removed_caps: Array[int] = []
+	for raw_rid in to_remove:
+		var rid: int = int(raw_rid)
+		if not nodes.has(rid):
+			continue
+		var nd: Dictionary = nodes[rid] as Dictionary
+		if nd.has("grants") and gd != null and c.linh_can != null:
+			var rp: float = float(gd.tree_config().road_purity)
+			for gid in nd.grants:
+				var eid: String = str(gid)
+				var amount: float = float(nd.grants[gid]) * rp
+				c.linh_can.add_road_purity(gd, eid, -amount)
+				if float(c.linh_can.road.get(eid, 0.0)) < 1e-6:
+					c.linh_can.road.erase(eid)
+					road_dirty = true
+		var cap: int = int(nd.get("cap", 0))
+		if cap > 0 and not removed_caps.has(cap):
+			removed_caps.append(cap)
+	if road_dirty and gd != null and c.linh_can != null:
+		c.linh_can.recompute_derived(gd)
+	for cap in removed_caps:
+		if not c.capabilities.has(cap):
+			continue
+		var kept_elsewhere: bool = false
+		for raw_oid in c.tree_nodes:
+			var oid: int = int(raw_oid)
+			if nodes.has(oid) and int((nodes[oid] as Dictionary).get("cap", 0)) == cap:
+				kept_elsewhere = true
+				break
+		if not kept_elsewhere:
+			c.capabilities.erase(cap)
+	var unalloc_masteries: Array = []
+	if unallocate_orphaned_masteries and not orphaned_clusters.is_empty():
+		for raw_cid in orphaned_clusters:
+			var cid: int = int(raw_cid)
+			var ckey: String = str(cid)
+			if c.dao_do_masteries.has(ckey):
+				var mid: String = str(c.dao_do_masteries[ckey])
+				c.dao_do_masteries.erase(ckey)
+				unalloc_masteries.append({"cluster_id": cid, "mastery_id": mid})
+	var root_nd: Dictionary = nodes[root_node_id] as Dictionary
+	var root_name: String = str(root_nd.get("name", "#%d" % root_node_id))
+	var cost_lbl: String = (
+		"used %d× Tẩy Mạch Đan" % pills_used
+		if paid_with_pill
+		else ("-%d linh thạch" % fee_lt if fee_lt > 0 else "0 linh thạch")
+	)
+	var lines: Array = [
+		"Respeced Đạo Đồ branch from %s: %d mark(s) refunded (+%d pts, %s)."
+		% [root_name, to_remove.size(), to_remove.size(), cost_lbl]
+	]
+	if not unalloc_masteries.is_empty():
+		lines.append("Auto-unallocated %d orphaned Cluster Mastery slot(s)." % unalloc_masteries.size())
+	return {
+		"ok": true,
+		"reason": "",
+		"reason_code": "",
+		"root_node_id": root_node_id,
+		"removed_nodes": to_remove,
+		"refunded_points": to_remove.size(),
+		"unallocated_masteries": unalloc_masteries,
+		"cost_lt": fee_lt,
+		"paid_with_pill": paid_with_pill,
+		"pills_used": pills_used,
+		"points_left": c.tree_points,
+		"lines": lines,
 	}
 
 

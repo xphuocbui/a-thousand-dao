@@ -12,6 +12,11 @@
       "name": "Grand Deity-Transformation Tribulation",
       "lore": "Seizing Heaven and Earth's primal qi to forge the Deity Soul crosses mortal bounds. Three consecutive waves descend without respite, reducing every flawed cultivator to ash.",
       "tempered_buff_label": "Tribulation-Tempered"
+    },
+    "hoa_than_to_ascension": {
+      "name": "Nine-Heavens Ascension Tribulation",
+      "lore": "At the pinnacle of Deity Transformation, the Nine Heavens part to measure flesh, Spiritual Power, Dao Heart, and mortal resolve across four relentless tribulation waves. Clearing the Realm-Seam Apex Crucible severs earthly fetters and opens the path of Ascension; failure turns body and spirit to ash.",
+      "tempered_buff_label": "Ascension-Tempered"
     }
   }
 }

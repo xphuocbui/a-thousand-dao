@@ -172,6 +172,11 @@
       "name": "Heaven-Origin Longevity Pill",
       "desc": "Extends natural Lifespan by 35 years scaled by pill quality (once per life).",
       "lore": "Thirty years may pass before a great-seat auction unseals a single jade jar holding this olive-amber pill. Before the steward strikes the bronze mallet, Nascent Soul elders in the back rows quietly lift their jade tallies."
+    },
+    "tay_mach_dan": {
+      "name": "Meridian-Cleansing Pill",
+      "desc": "Cleanses and re-aligns spiritual meridians to respec a Đạo Đồ mark, subtree, Side-Tree rank, Cluster Mastery, or Way node without spending spirit stones.",
+      "lore": "Frost-heart decoction tempers azure-gale leaf sap until the pill gleams pale celadon without a trace of furnace dross. Cultivators dissolve it in quiet meditation before unravelling old meridian knots along their Đạo Đồ."
     }
   }
 }

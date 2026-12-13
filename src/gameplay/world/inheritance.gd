@@ -228,11 +228,122 @@ static func _hereditary_clan_kin_realm_bonus(gd: GameData) -> int:
 	return 1
 
 
-## Promotes the living sect successor ([method sect_successor], or bloodline-weighted kin for
-## [code]hereditary_clan[/code] sects) when [param dead] was the sect's leader,
-## updating the sect record and new leader's rank in [param db]. Returns the new leader's id, or "".
+## Returns the data-driven Rule 28 head succession config from `sects_members.json["succession"]`.
+static func succession_config(gd: GameData) -> Dictionary:
+	var fallback := {
+		"min_rank": "truong_lao",
+		"min_realm_great": 3,
+		"min_realm_minor": 2,
+		"min_standing": 60.0,
+		"min_contribution": 1500,
+		"trial_contribution_cost": 1500,
+		"opportunity_seasons": 4,
+	}
+	if gd != null and gd.registry != null and gd.registry.has_file("sects_members"):
+		var raw: Variant = gd.file("sects_members").get("succession", null)
+		if raw is Dictionary:
+			var out: Dictionary = fallback.duplicate()
+			for k in (raw as Dictionary).keys():
+				out[k] = (raw as Dictionary)[k]
+			return out
+	return fallback
+
+
+## Finds the living player Elder inside [param sect] who satisfies Rule 28 head-succession eligibility
+## (rank, realm floor, and standing threshold), or `{}` if none qualifies.
+static func find_eligible_player_successor(
+	db: WorldDB, gd: GameData, sect: Dictionary, exclude_id: String = "", living_list: Variant = null
+) -> Dictionary:
+	if db == null or sect.is_empty():
+		return {}
+	var sid: String = str(sect.get("id", ""))
+	if sid == "" or str(sect.get("status", "active")) != "active":
+		return {}
+	var scfg: Dictionary = succession_config(gd)
+	var req_rank: String = str(scfg.get("min_rank", "truong_lao"))
+	var min_realm: int = (
+		int(scfg.get("min_realm_great", 3))
+		if str(sect.get("kind", "")) == "great"
+		else int(scfg.get("min_realm_minor", 2))
+	)
+	var min_standing: float = float(scfg.get("min_standing", 60.0))
+	var people: Array = living_list as Array if living_list is Array else db.living()
+	for raw_p in people:
+		if not (raw_p is Dictionary):
+			continue
+		var p: Dictionary = raw_p as Dictionary
+		if not bool(p.get("is_player", false)) or not bool(p.get("alive", false)):
+			continue
+		if str(p.get("sect_id", "")) != sid:
+			continue
+		var pid: String = str(p.get("id", ""))
+		if pid == "" or pid == exclude_id:
+			continue
+		if SectMembers.canonical_ladder_rank(str(p.get("sect_rank", ""))) != req_rank:
+			continue
+		if int(p.get("realm_index", 0)) < min_realm:
+			continue
+		if gd != null and p.has("linh_can"):
+			var raw_lc: Variant = p.get("linh_can", null)
+			var lc: LinhCan = null
+			if raw_lc is LinhCan:
+				lc = raw_lc as LinhCan
+			elif raw_lc is Dictionary:
+				lc = LinhCan.from_dict(raw_lc as Dictionary)
+			if not SectAdmission.admits_head(gd, sect, lc):
+				continue
+		var st_rec: Dictionary = db.peek_record("standing", "%s:%s" % [sid, pid])
+		if bool(st_rec.get("expelled_from_sect", false)):
+			continue
+		if float(st_rec.get("standing", 0.0)) < min_standing:
+			continue
+		return p
+	return {}
+
+
+## Records a pending opt-in Rule 28 Head Succession Opportunity on [param sect] when an eligible player
+## Elder belongs to the sect whose head died or retired. Returns the recorded opportunity dict, or `{}`.
+static func record_head_succession_opportunity(
+	gd: GameData,
+	db: WorldDB,
+	sect: Dictionary,
+	prev_leader_id: String,
+	contender_id: String = "",
+	reason: String = "head_died",
+	season_idx: int = -1,
+	living_list: Variant = null
+) -> Dictionary:
+	var elig_player: Dictionary = find_eligible_player_successor(db, gd, sect, prev_leader_id, living_list)
+	if elig_player.is_empty():
+		return {}
+	var scfg: Dictionary = succession_config(gd)
+	var opp_seasons: int = maxi(1, int(scfg.get("opportunity_seasons", 4)))
+	var opp := {
+		"sect_id": str(sect.get("id", "")),
+		"player_id": str(elig_player.get("id", "")),
+		"previous_leader_id": prev_leader_id,
+		"contender_id": contender_id,
+		"reason": reason,
+		"opened_season": season_idx,
+		"expires_season": (season_idx + opp_seasons) if season_idx >= 0 else -1,
+		"status": "open",
+	}
+	sect["pending_head_succession"] = opp
+	return opp
+
+
+## Promotes the living NPC sect successor ([method sect_successor], or bloodline-weighted kin for
+## [code]hereditary_clan[/code] sects) when [param dead] was the sect's leader, updating the sect record
+## and new leader's rank in [param db]. Also records a pending opt-in Rule 28 Head Succession Opportunity
+## on the sect record when an eligible player Elder is present instead of silently skipping `is_player`.
+## Returns the new NPC leader's id, or "".
 static func settle_sect_leader(
-	gd: GameData, db: WorldDB, dead: Dictionary, living_list: Variant = null, inh_idx: Variant = null
+	gd: GameData,
+	db: WorldDB,
+	dead: Dictionary,
+	living_list: Variant = null,
+	inh_idx: Variant = null,
+	season_idx: int = -1
 ) -> String:
 	if gd == null or db == null or dead.is_empty():
 		return ""
@@ -245,7 +356,13 @@ static func settle_sect_leader(
 		if is_hereditary
 		else sect_successor(db, gd, dead, living_list, inh_idx)
 	)
+	var opp: Dictionary = record_head_succession_opportunity(
+		gd, db, sect, str(dead.get("id", "")), heir, "head_died", season_idx, living_list
+	)
 	if heir == "":
+		sect["leader_id"] = ""
+		db.mark_s2_dirty(str(dead.get("id", "")))
+		db.put("sects", sect)
 		return ""
 	var ladder: Array = gd.world_gen().sects.rank_ladder
 	sect["leader_id"] = heir

@@ -6,11 +6,13 @@
 #include "../src/fight_engine.hpp"
 #include "../src/pack_common.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
 #include <string>
 #include <unordered_map>
+#include <vector>
 
 struct FcConstants {
 	fc::Constants k;
@@ -113,7 +115,7 @@ inline void write_log_row(fc::json::JsonWriter &w, const fc::LogRow &r) {
 	static const char *kKinds[] = {
 		"pulse", "art", "hit", "tick", "qi_tick", "stacks", "status", "soul", "cleanse", "effect", "bank", "cull",
 		"down", "reflect", "return", "escape", "step", "empower", "feed", "movement", "meter", "tal_ward", "pb_start",
-		"pb_interrupt"
+		"pb_interrupt", "fatigue", "evade", "rhythm", "miss"
 	};
 	w.begin_arr();
 	int kind_idx = (r.kind >= 0 && r.kind < static_cast<int>(sizeof(kKinds) / sizeof(kKinds[0]))) ? r.kind : 0;
@@ -122,6 +124,8 @@ inline void write_log_row(fc::json::JsonWriter &w, const fc::LogRow &r) {
 	w.val_char(r.side);
 	switch (r.kind) {
 		case fc::LK_HIT:
+		case fc::LK_EVADE:
+		case fc::LK_MISS:
 			w.val_str(r.hit_kind);
 			w.val_str(r.name);
 			break;
@@ -146,6 +150,7 @@ inline void write_log_row(fc::json::JsonWriter &w, const fc::LogRow &r) {
 		case fc::LK_TAL_WARD:
 		case fc::LK_PB_START:
 		case fc::LK_PB_INTERRUPT:
+		case fc::LK_RHYTHM:
 			w.val_str(r.name);
 			break;
 		default:
@@ -155,6 +160,39 @@ inline void write_log_row(fc::json::JsonWriter &w, const fc::LogRow &r) {
 		w.val_double(r.v[i]);
 	}
 	w.end_arr();
+}
+
+inline void write_side_art_miss_summary(fc::json::JsonWriter &w, const fc::Side &s) {
+	w.begin_obj();
+	if (!s.art_misses.empty()) {
+		std::vector<std::string> art_keys;
+		art_keys.reserve(s.art_misses.size());
+		for (const auto &kv : s.art_misses) {
+			art_keys.push_back(kv.first);
+		}
+		std::sort(art_keys.begin(), art_keys.end());
+		for (const std::string &ak : art_keys) {
+			const fc::Side::ArtMissEntry &ent = s.art_misses.at(ak);
+			w.key(ak);
+			w.begin_obj();
+			w.kv_int("first_t_ms", ent.first_t_ms);
+			w.kv_str("first_reason", ent.first_reason);
+			w.key("by_reason");
+			w.begin_obj();
+			std::vector<std::string> r_keys;
+			r_keys.reserve(ent.by_reason.size());
+			for (const auto &rkv : ent.by_reason) {
+				r_keys.push_back(rkv.first);
+			}
+			std::sort(r_keys.begin(), r_keys.end());
+			for (const std::string &rk : r_keys) {
+				w.kv_int(rk.c_str(), ent.by_reason.at(rk));
+			}
+			w.end_obj();
+			w.end_obj();
+		}
+	}
+	w.end_obj();
 }
 
 inline void write_int_map(fc::json::JsonWriter &w, const std::unordered_map<std::string, int> &m) {
@@ -483,6 +521,14 @@ inline void write_result_json(fc::json::JsonWriter &w, fc::Fight &f, const fc::R
 			write_log_row(w, r);
 		}
 		w.end_arr();
+
+		w.key("art_miss_summary");
+		w.begin_obj();
+		w.key("A");
+		write_side_art_miss_summary(w, f.a);
+		w.key("B");
+		write_side_art_miss_summary(w, f.b);
+		w.end_obj();
 	}
 
 	if ((flags & FC_FLAG_TELEMETRY) != 0) {

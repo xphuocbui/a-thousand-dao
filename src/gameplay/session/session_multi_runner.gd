@@ -5,11 +5,129 @@ extends RefCounted
 ## Extracted collaborator behind [GameSession]. Zero back-references to [GameSession] or [Advisor].
 
 const _PlantPlan := preload("res://src/gameplay/session/advisor_plant_plan.gd")
+const _MarketAuctions := preload("res://src/gameplay/economy/market_auctions.gd")
+const _InsectColonyKeeper := preload("res://src/gameplay/character/insect_colony_keeper.gd")
+const _POST_SECLUSION_EMERGENCE_MIN_SEASONS := 12
+const _HEART_DEMON_WAKE_THRESHOLD := 40.0
+
+## Single source of truth for opt-in / default-ON retreat wake preferences (Opus P3-1, Council P0-6).
+const DEFAULT_RETREAT_WAKE_PREFS := {
+	"quest_deadline": true,
+	"watched_auction": true,
+	"upkeep_shortfall": true,
+	"heart_demon": true,
+	"open_secret_realm": false,
+	"ripe_herb": false,
+}
+
+
+## Reads `closed_door.post_seclusion_emergence_min_seasons` from `session_actions.json` (default 12).
+static func post_seclusion_emergence_min_seasons(gd: GameData) -> int:
+	if gd != null:
+		var cd: Dictionary = Dictionary(gd.session().get("closed_door", {}))
+		if cd.has("post_seclusion_emergence_min_seasons"):
+			return maxi(1, int(cd["post_seclusion_emergence_min_seasons"]))
+	return _POST_SECLUSION_EMERGENCE_MIN_SEASONS
+
+
+## Reads `closed_door.heart_demon_wake_threshold` from `session_actions.json` (default 40.0).
+static func heart_demon_wake_threshold(gd: GameData) -> float:
+	if gd != null:
+		var cd: Dictionary = Dictionary(gd.session().get("closed_door", {}))
+		if cd.has("heart_demon_wake_threshold"):
+			return maxf(1.0, float(cd["heart_demon_wake_threshold"]))
+	return _HEART_DEMON_WAKE_THRESHOLD
+
+
+## Shared retreat entry validator for BOTH synchronous `closed_door(years)` and stepped
+## `multi_begin("closed_door" | "retreat_until_ripe")` (Codex #06).
+## Enforces active session, guard, no active multi-season job, safe seclusion location,
+## >= 50% season focus, and non-bottleneck (unless `opts.allow_at_bottleneck == true` for herb retreats).
+static func validate_retreat_entry(s: Object, opts: Dictionary = {}) -> Dictionary:
+	if s == null or s.db == null or s.player == null or s.gd == null:
+		return _multi_fail("no_game", "no_game", ["No game in progress."])
+	var is_preview: bool = bool(opts.get("is_preview", false))
+	if not is_preview:
+		var g: Dictionary = s._guard(true)
+		if not bool(g.ok):
+			var gr: String = s._guard_reason(g)
+			return _multi_fail(gr, gr, Array(g.get("lines", ["Cannot enter closed-door seclusion now."])))
+		if not s._multi_run.is_empty() or s.player.sealing_job != null:
+			return _multi_fail(
+				"multi_already_active",
+				"a multi-season job is already active",
+				["A multi-season job is already in progress."]
+			)
+	if not s.is_safe_seclusion_location():
+		return _multi_fail(
+			"unsafe_location",
+			"unsafe_location",
+			["You cannot enter closed-door seclusion here; return to your home, a settled town/city, or your sect seat."]
+		)
+	var f_yield: float = InteractionRules.focus_yield_share(s.season_time_used)
+	if f_yield < 0.50 - 1e-9:
+		return _multi_fail(
+			"insufficient_focus_time",
+			"insufficient_focus_time",
+			["Insufficient focus time left this season (%.0f%%; requires at least 50%%)." % (f_yield * 100.0)]
+		)
+	var allow_bn: bool = bool(opts.get("allow_at_bottleneck", false))
+	if not allow_bn and CultivationRules.at_bottleneck(s.player, s.gd):
+		return _multi_fail(
+			"bottleneck",
+			"bottleneck",
+			["Already at a bình cảnh (bottleneck); break through before entering closed-door seclusion."],
+			{
+				"bottleneck": true,
+				"stop_reason": "bottleneck",
+				"seasons_done": 0,
+				"auto_stopped": true,
+				"auto_stops": [],
+				"tu_vi": 0.0,
+				"retained_tu_vi": 0.0,
+				"discarded_tu_vi": 0.0,
+			}
+		)
+	return {"ok": true, "code": "", "reason": "", "lines": []}
 
 
 static func _multi_fail(code: String, reason: String, lines: Array, extra: Dictionary = {}) -> Dictionary:
-	var out := {"ok": false, "code": code, "reason": reason, "seasons_spent": 0, "events": [], "lines": lines}
+	var out := {"ok": false, "code": code, "reason": reason, "lines": lines}
 	out.merge(extra, true)
+	return out
+
+
+static func _snapshot_open_secret_realms(s: Object) -> Dictionary:
+	var out: Dictionary = {}
+	if s.db == null:
+		return out
+	for p in s.db.all("places"):
+		if p is Dictionary and (p as Dictionary).has("cycle") and bool((p as Dictionary).get("open", false)):
+			var pid: String = str((p as Dictionary).get("id", ""))
+			if pid != "":
+				out[pid] = true
+	for cyc in EvergreenWorldCycles.get_active_cycles(s.db, s.season_index(), EvergreenWorldCycles.CYCLE_SECRET_REALM):
+		if cyc is Dictionary:
+			var cid: String = str((cyc as Dictionary).get("place_id", (cyc as Dictionary).get("site_id", "")))
+			if cid != "":
+				out[cid] = true
+	return out
+
+
+static func _snapshot_mature_planted_herbs(s: Object) -> Dictionary:
+	var out: Dictionary = {}
+	if s.db == null or s.player == null or s.gd == null:
+		return out
+	for it in s.db.items_of(s.player.id):
+		if not (it is Dictionary):
+			continue
+		var itd: Dictionary = it as Dictionary
+		if str(itd.get("kind", "")) != "herb" or int(itd.get("plot", -1)) < 0:
+			continue
+		var hdef: Dictionary = s.gd.herb(str(itd.get("template", "")))
+		var mat_y: float = maxf(0.0, float(hdef.get("mature_years", 1.0)))
+		if float(itd.get("age", 0.0)) >= mat_y - 1e-9:
+			out[str(itd.get("id", ""))] = true
 	return out
 
 
@@ -31,6 +149,17 @@ static func _init_multi_run(
 		"lifespan_warn_armed": (not ls_warn_now) or (not ack_ls),
 		"started_at_bottleneck": at_bn,
 		"was_at_bottleneck": at_bn,
+		"wake_quest_fired": {},
+		"wake_auction_fired": {},
+		"wake_heart_demon_armed": s.player.tam_ma < heart_demon_wake_threshold(s.gd),
+		"wake_upkeep_armed": true,
+		"wake_secret_realm_fired": _snapshot_open_secret_realms(s),
+		"wake_ripe_herb_fired": _snapshot_mature_planted_herbs(s),
+		"emergence_fired": false,
+		"total_tu_vi": 0.0,
+		"retained_tu_vi": 0.0,
+		"discarded_tu_vi": 0.0,
+		"total_stages": 0,
 		"digest_event_ids": [],
 	}
 	run.merge(extra, true)
@@ -81,6 +210,8 @@ static func _sealing_step_result(
 	if not bchk.is_empty():
 		out["lifespan_warn_triggered"] = bool(bchk.get("lifespan_warn_triggered", false))
 		out["lifespan_warn_reset"] = bool(bchk.get("lifespan_warn_reset", false))
+		if bchk.get("wake_detail") is Dictionary and not (bchk["wake_detail"] as Dictionary).is_empty():
+			out["wake_detail"] = (bchk["wake_detail"] as Dictionary).duplicate(true)
 	out.merge(extra, true)
 	return out
 
@@ -103,6 +234,9 @@ static func _retreat_step_result(
 	bchk: Dictionary = {},
 	include_ls: bool = true
 ) -> Dictionary:
+	var total_tv: float = float(s._multi_run.get("total_tu_vi", 0.0)) if not s._multi_run.is_empty() else float(bchk.get("total_tu_vi", 0.0))
+	var retained_tv: float = float(s._multi_run.get("retained_tu_vi", 0.0)) if not s._multi_run.is_empty() else float(bchk.get("retained_tu_vi", 0.0))
+	var discarded_tv: float = float(s._multi_run.get("discarded_tu_vi", 0.0)) if not s._multi_run.is_empty() else float(bchk.get("discarded_tu_vi", 0.0))
 	var out := {
 		"ok": true,
 		"code": "",
@@ -116,6 +250,9 @@ static func _retreat_step_result(
 		"years_elapsed": s.player.age - start_age,
 		"planned_seasons": planned,
 		"seasons_spent": seasons_spent,
+		"total_tu_vi": total_tv,
+		"retained_tu_vi": retained_tv,
+		"discarded_tu_vi": discarded_tv,
 		"ripe_recipe_id": rid,
 		"ripe_herbs": ripe_herbs,
 		"digest": digest,
@@ -125,6 +262,8 @@ static func _retreat_step_result(
 	if include_ls:
 		out["lifespan_warn_triggered"] = bool(bchk.get("lifespan_warn_triggered", false))
 		out["lifespan_warn_reset"] = bool(bchk.get("lifespan_warn_reset", false))
+	if bchk.get("wake_detail") is Dictionary and not (bchk["wake_detail"] as Dictionary).is_empty():
+		out["wake_detail"] = (bchk["wake_detail"] as Dictionary).duplicate(true)
 	return out
 
 
@@ -236,7 +375,7 @@ static func multi_step(s: Object, opts: Dictionary = {}) -> Dictionary:
 	var g: Dictionary = s._guard(false)
 	if not bool(g.ok):
 		var gr: String = s._guard_reason(g)
-		return _multi_fail(gr, gr, Array(g.get("lines", [])), {"done": true})
+		return _multi_fail(gr, gr, Array(g.get("lines", [])), {"done": true, "stop_reason": gr, "done_reason": ""})
 	if not s._multi_run.is_empty() and str(s._multi_run.get("kind", "")) == "closed_door":
 		return _multi_step_closed_door(s, opts)
 	if not s._multi_run.is_empty() and str(s._multi_run.get("kind", "")) == "retreat_until_ripe":
@@ -250,14 +389,19 @@ static func multi_step(s: Object, opts: Dictionary = {}) -> Dictionary:
 			"no_multi_run",
 			"no active stepped multi-season run",
 			["No active stepped multi-season run."],
-			{"done": true}
+			{"done": true, "stop_reason": "no_multi_run", "done_reason": ""}
 		)
 	if bool(s._multi_run.get("paused", false)):
 		return _multi_fail(
 			"multi_paused",
 			"stepped run is paused; call multi_continue() or multi_end()",
 			["Stepped sealing run is paused; continue or cancel first."],
-			{"done": false, "paused": true, "stop_reason": str(s._multi_run.get("stop_reason", ""))}
+			{
+				"done": false,
+				"paused": true,
+				"stop_reason": str(s._multi_run.get("stop_reason", "")),
+				"done_reason": str(s._multi_run.get("done_reason", "")),
+			}
 		)
 	var blk: Dictionary = s.pending_blocker()
 	if str(blk.get("kind", "none")) != "none":
@@ -265,7 +409,7 @@ static func multi_step(s: Object, opts: Dictionary = {}) -> Dictionary:
 			"look_only_lock",
 			str(blk.get("kind", "event")),
 			[str(blk.get("reason", "Locked while a blocking decision is waiting."))],
-			{"done": false, "paused": true, "stop_reason": "blocking_event"}
+			{"done": false, "paused": true, "stop_reason": "blocking_event", "done_reason": ""}
 		)
 	if bool(opts.get("player_stop", false)):
 		s._multi_stop_latched = true
@@ -336,14 +480,14 @@ static func multi_continue(s: Object) -> Dictionary:
 	var g: Dictionary = s._guard(false)
 	if not bool(g.ok):
 		var gr: String = s._guard_reason(g)
-		return _multi_fail(gr, gr, Array(g.get("lines", [])), {"done": true})
+		return _multi_fail(gr, gr, Array(g.get("lines", [])), {"done": true, "stop_reason": gr, "done_reason": ""})
 	var blk: Dictionary = s.pending_blocker()
 	if str(blk.get("kind", "none")) != "none":
 		return _multi_fail(
 			"look_only_lock",
 			str(blk.get("kind", "event")),
 			[str(blk.get("reason", "Resolve the pending decision before continuing."))],
-			{"done": false, "paused": true}
+			{"done": false, "paused": true, "stop_reason": "blocking_event", "done_reason": ""}
 		)
 	if not s._multi_run.is_empty() and str(s._multi_run.get("kind", "")) == "closed_door":
 		return _multi_continue_closed_door(s)
@@ -354,7 +498,7 @@ static func multi_continue(s: Object) -> Dictionary:
 			"no_multi_run",
 			"no paused multi-season job to continue",
 			["No paused multi-season job to continue."],
-			{"done": true}
+			{"done": true, "stop_reason": "no_multi_run", "done_reason": ""}
 		)
 	var job: Dictionary = s.player.sealing_job as Dictionary
 	var ev_start: int = s._events.size()
@@ -463,8 +607,477 @@ static func _drain_seclusion_wakeups(s: Object, opts: Dictionary) -> Array:
 	return lines
 
 
+static func _effective_wake_prefs(s: Object, opts: Dictionary) -> Dictionary:
+	var out: Dictionary = DEFAULT_RETREAT_WAKE_PREFS.duplicate()
+	if s != null and "retreat_wake_prefs" in s:
+		var sp_v: Variant = s.get("retreat_wake_prefs")
+		if sp_v is Dictionary:
+			for k in out.keys():
+				if (sp_v as Dictionary).has(k):
+					out[k] = bool((sp_v as Dictionary)[k])
+	if opts.get("retreat_wake_prefs") is Dictionary:
+		var op: Dictionary = opts["retreat_wake_prefs"] as Dictionary
+		for k in out.keys():
+			if op.has(k):
+				out[k] = bool(op[k])
+	return out
+
+
+## Pure shared 6-stream upkeep projector for [SessionMultiRunner] wake stops and [AdvisorFocus]
+## (WB-P1-05, Codex #11). Projects Residence rent, Cave Abode, MapWorks, Own-Ground Great Project,
+## Formations, Spirit Beasts, and Spirit Insect Colonies across the next [param seasons_n] season(s)
+## without gating Abode/MapWorks on `s.knowledge != null`, honoring `rent_paid_season`, `claim_season`,
+## `hatched_this_season`, `evolved_this_season`, and `prepaid_feed_lt` exceptions.
+## Returns `{total_lt, streams, residence_lt, abode_lt, works_lt, formations_lt, beasts_lt, colonies_lt, gp_lt}`.
+static func estimate_next_season_upkeep(s: Object, seasons_n: int = 1) -> Dictionary:
+	var residence_lt: int = 0
+	var abode_lt: int = 0
+	var works_lt: int = 0
+	var formations_lt: int = 0
+	var beasts_lt: int = 0
+	var colonies_lt: int = 0
+	var gp_lt: int = 0
+	var n_s: int = maxi(0, seasons_n)
+	if n_s <= 0 or s == null or s.db == null or s.player == null or s.gd == null:
+		return {
+			"total_lt": 0,
+			"streams": {
+				"residence": 0,
+				"abode": 0,
+				"works": 0,
+				"formations": 0,
+				"beasts": 0,
+				"colonies": 0,
+				"gp": 0,
+			},
+			"residence_lt": 0,
+			"abode_lt": 0,
+			"works_lt": 0,
+			"formations_lt": 0,
+			"beasts_lt": 0,
+			"colonies_lt": 0,
+			"gp_lt": 0,
+		}
+	var c: Character = s.player
+	var gd: GameData = s.gd
+	var db: WorldDB = s.db
+	var now_s: int = s.season_index()
+	var spy: int = maxi(1, int(gd.cultivation_rules().get("seasons_per_year", 4)))
+	var tho_purity: float = c.linh_can.purity("tho") if c.linh_can != null else 0.0
+	var mw_cfg: Dictionary = MapWorks.cfg(gd)
+	var work_cut: float = clampf(tho_purity * float(mw_cfg.get("tho_upkeep_cut_per_purity", 0.004)), 0.0, 0.9)
+
+	# Stream 1 & 3: Residence rent + MapWorks (Layer 1 & Layer 2) across all places (NOT gated on s.knowledge!).
+	var found_rented_res: bool = false
+	var works_per_s: int = 0
+	for p in db.all("places"):
+		if not (p is Dictionary):
+			continue
+		var pd: Dictionary = p as Dictionary
+		var qi_v: Variant = pd.get("qi", null)
+		if not (qi_v is Dictionary) or (qi_v as Dictionary).is_empty():
+			continue
+		var p_qi: Dictionary = qi_v as Dictionary
+		if not found_rented_res:
+			var res_map_v: Variant = p_qi.get("residences", null)
+			if res_map_v is Dictionary and (res_map_v as Dictionary).has(c.id):
+				var res: Dictionary = Dictionary((res_map_v as Dictionary)[c.id])
+				if not res.is_empty() and not bool(res.get("own", false)):
+					found_rented_res = true
+					var rent_s: int = maxi(0, int(res.get("rent", 0)))
+					var rent_count: int = (
+						maxi(0, n_s - 1) if int(res.get("rent_paid_season", -1)) == now_s else n_s
+					)
+					residence_lt = rent_s * rent_count
+		var sets: Array = []
+		if p_qi.has("layer1") and p_qi["layer1"] is Dictionary and (p_qi["layer1"] as Dictionary).has(c.id):
+			sets.append([1, p_qi["layer1"][c.id]])
+		if p_qi.has("layer2") and p_qi["layer2"] is Dictionary and MapWorks.holds(db, c, pd):
+			sets.append([2, p_qi["layer2"]])
+		for pair in sets:
+			var layer: int = int(pair[0])
+			var works: Dictionary = pair[1] as Dictionary
+			for wid in works.keys():
+				var w_entry: Dictionary = Dictionary(works[wid])
+				var w_def: Dictionary = MapWorks.work(gd, str(wid))
+				if (
+					str(w_def.get("kind", "")) != "upkept"
+					or str(w_entry.get("by", "")) == ProvinceBuildings.BY
+					or (layer == 1 and bool(w_entry.get("left", false)))
+				):
+					continue
+				var lv_b: int = int(w_entry.get("level", 0))
+				if layer == 1:
+					lv_b = CaveAbode.eff_level(gd, p_qi, c.id, "w:%s" % str(wid), lv_b, 0)
+				if lv_b <= 0:
+					continue
+				var per: float = (
+					float(w_def.upkeep_site_frac) * float(pd.site.base_output)
+					if (w_def.has("upkeep_site_frac") and pd.has("site"))
+					else float(w_def.get("upkeep", 0))
+				)
+				var raw_bill: float = snappedf(per * float(lv_b) * ((1.0 - work_cut) if layer == 1 else 1.0), 0.000001)
+				if raw_bill > 0.0:
+					works_per_s += maxi(1, int(ceil(raw_bill)))
+	works_lt = works_per_s * n_s
+
+	# Stream 2 & 6: Cave Abode + Own-Ground Great Project at home_id.
+	if c.home_id != "":
+		var home_p: Dictionary = db.peek_record("places", c.home_id)
+		var home_qi_v: Variant = home_p.get("qi", null)
+		if home_qi_v is Dictionary and not (home_qi_v as Dictionary).is_empty():
+			var hrec: Dictionary = CaveAbode.home_rec(home_qi_v as Dictionary, c.id)
+			if not hrec.is_empty() and CaveAbode.is_abode(hrec):
+				var ab_s: int = maxi(0, CaveAbode.grade_upkeep(gd, CaveAbode.grade_of(hrec), c.realm_index, tho_purity))
+				var ab_count: int = maxi(0, n_s - 1) if bool(hrec.get("claim_season", false)) else n_s
+				abode_lt = ab_s * ab_count
+		if gd.registry != null and gd.registry.has_file(GreatProjects.DATA_FILE) and db.count(GreatProjects.TABLE) > 0:
+			var gp_rec: Dictionary = GreatProjects.place_record(db, c.home_id)
+			if not gp_rec.is_empty() and str(gp_rec.get("owner_player_id", "")) == c.id and int(gp_rec.get("stage", 0)) > 0:
+				var gp_bd: Dictionary = GreatProjects.upkeep_breakdown(
+					gd,
+					str(gp_rec.get("kind", "")),
+					int(gp_rec.get("stage", 0)),
+					int(gp_rec.get("refinement", 0)),
+					true,
+					tho_purity
+				)
+				gp_lt = maxi(0, int(roundf(float(gp_bd.get("total", 0.0))))) * n_s
+
+	# Stream 4: Yearly Formations upkeep.
+	if s.formations != null:
+		var yearly_ticks: int = int((int(s.season) + n_s) / spy)
+		formations_lt = maxi(0, int(s.formations.upkeep(c))) * yearly_ticks
+
+	# Stream 5: Spirit Beasts & Spirit Insect Colonies (honoring hatched/evolved/prepaid exceptions).
+	var bk: BeastKeeper = s.beasts if s.beasts != null else BeastKeeper.new(gd, db)
+	for raw_b in bk.owned_peek(c):
+		var b: Dictionary = raw_b as Dictionary
+		var b_per_s: int = maxi(0, int(bk.beast_feed_season(c, b)))
+		var b_count: int = maxi(0, n_s - 1) if bool(b.get("hatched_this_season", false)) else n_s
+		beasts_lt += b_per_s * b_count
+
+	var ck: _InsectColonyKeeper = s.colonies if s.colonies != null else _InsectColonyKeeper.new(gd, db)
+	for raw_col in c.insect_colonies:
+		if not (raw_col is Dictionary):
+			continue
+		var col: Dictionary = raw_col as Dictionary
+		var mode: String = str(col.get("mode", "maintain"))
+		if mode == "dormant":
+			continue
+		var c_count: int = (
+			maxi(0, n_s - 1)
+			if (bool(col.get("hatched_this_season", false)) or bool(col.get("evolved_this_season", false)))
+			else n_s
+		)
+		if c_count <= 0:
+			continue
+		if mode == "maintain":
+			var m_total: int = maxi(0, int(ck.maintain_feed(c, col))) * c_count
+			colonies_lt += maxi(0, m_total - maxi(0, int(col.get("prepaid_feed_lt", 0))))
+		else:
+			var plan: Dictionary = ck.plan_auto_feed(c, col)
+			colonies_lt += maxi(0, int(plan.get("stone_due", 0))) * c_count
+
+	var total_lt: int = residence_lt + abode_lt + works_lt + formations_lt + beasts_lt + colonies_lt + gp_lt
+	return {
+		"total_lt": total_lt,
+		"streams": {
+			"residence": residence_lt,
+			"abode": abode_lt,
+			"works": works_lt,
+			"formations": formations_lt,
+			"beasts": beasts_lt,
+			"colonies": colonies_lt,
+			"gp": gp_lt,
+		},
+		"residence_lt": residence_lt,
+		"abode_lt": abode_lt,
+		"works_lt": works_lt,
+		"formations_lt": formations_lt,
+		"beasts_lt": beasts_lt,
+		"colonies_lt": colonies_lt,
+		"gp_lt": gp_lt,
+	}
+
+
+static func _estimate_upcoming_upkeep_lt(s: Object) -> int:
+	return int(estimate_next_season_upkeep(s, 1).get("total_lt", 0))
+
+
+static func _check_pre_bill_upkeep_shortfall(s: Object, opts: Dictionary) -> Dictionary:
+	var prefs: Dictionary = _effective_wake_prefs(s, opts)
+	if not bool(prefs.get("upkeep_shortfall", true)):
+		return {"stop_reason": "", "wake_detail": {}}
+	var upk: Dictionary = estimate_next_season_upkeep(s, 1)
+	var next_due: int = int(upk.get("total_lt", 0))
+	if next_due <= 0 or s.player.linh_thach >= next_due:
+		s._multi_run["wake_upkeep_armed"] = true
+		return {"stop_reason": "", "wake_detail": {}}
+	if bool(s._multi_run.get("wake_upkeep_armed", true)):
+		s._multi_run["wake_upkeep_armed"] = false
+		return {
+			"stop_reason": "upkeep_shortfall",
+			"wake_detail": {
+				"due_lt": next_due,
+				"have_lt": s.player.linh_thach,
+				"streams": Dictionary(upk.get("streams", {})).duplicate(true),
+			},
+		}
+	return {"stop_reason": "", "wake_detail": {}}
+
+
+static func _check_opt_in_wake_stops(s: Object, opts: Dictionary) -> Dictionary:
+	var prefs: Dictionary = _effective_wake_prefs(s, opts)
+	var cur_s: int = s.season_index()
+	var sh: StatSheet = s.sheet()
+	var hd_thr: float = heart_demon_wake_threshold(s.gd)
+
+	# Always maintain heart_demon arming state so re-entry below threshold re-arms cleanly.
+	if s.player.tam_ma < hd_thr:
+		s._multi_run["wake_heart_demon_armed"] = true
+
+	# 1. Heart Demon threshold (>= heart_demon_wake_threshold, edge-triggered)
+	if bool(prefs.get("heart_demon", true)):
+		if bool(s._multi_run.get("wake_heart_demon_armed", false)) and s.player.tam_ma >= hd_thr:
+			s._multi_run["wake_heart_demon_armed"] = false
+			return {"stop_reason": "heart_demon", "wake_detail": {"tam_ma": s.player.tam_ma, "threshold": hd_thr}}
+
+	# 2. Quest deadline (edge-triggered when seasons_until_deadline <= remaining_seasons_with_travel)
+	if bool(prefs.get("quest_deadline", true)) and s.quests != null:
+		var q_fired: Dictionary = Dictionary(s._multi_run.get("wake_quest_fired", {}))
+		var act_qs: Array = s.quests.active_quests(s.player.id)
+		act_qs.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return str(a.get("id", "")) < str(b.get("id", "")))
+		var plan_fn := func(from_id: String, to_id: String) -> Dictionary:
+			var leg: Dictionary = QuestRules.estimate_travel_seasons_to(
+				from_id,
+				to_id,
+				s.gd,
+				s.db,
+				s.knowledge,
+				s.season_time_used if from_id == s.player.location_id else 0.0,
+				cur_s,
+				s.player,
+				sh
+			)
+			if not bool(leg.get("reachable", false)):
+				return {"ok": false, "inaccessible": true, "reason": str(leg.get("reason", "unreachable"))}
+			return {"ok": true, "seasons": float(leg.get("exact_seasons", leg.get("seasons", 0.0)))}
+		for raw_q in act_qs:
+			if not (raw_q is Dictionary):
+				continue
+			var q: Dictionary = raw_q as Dictionary
+			var qid: String = str(q.get("id", ""))
+			if qid == "" or q_fired.has(qid) or not q.has("deadline_season"):
+				continue
+			var dl_s: int = int(q.get("deadline_season", -1))
+			if dl_s < 0:
+				continue
+			var est: Dictionary = QuestRules.estimate_remaining_seasons(s.db, s.player, q, plan_fn, s.gd, {}, cur_s)
+			var until_dl: int = int(est.get("seasons_until_deadline", dl_s - cur_s))
+			var rem_with_travel: int = maxi(1, int(est.get("total_seasons", 1)))
+			if until_dl <= rem_with_travel:
+				q_fired[qid] = true
+				s._multi_run["wake_quest_fired"] = q_fired
+				return {
+					"stop_reason": "quest_deadline",
+					"wake_detail": {
+						"quest_id": qid,
+						"seasons_until_deadline": until_dl,
+						"remaining_seasons": rem_with_travel,
+					},
+				}
+
+	# 3. Watched auction opening within max(1, arrival_seasons) using Travel.estimate_journey_risk (WB-P1-07)
+	if bool(prefs.get("watched_auction", true)) and s.db != null and s.db.count(_MarketAuctions.TABLE) > 0:
+		var a_fired: Dictionary = Dictionary(s._multi_run.get("wake_auction_fired", {}))
+		var aucs: Array = s.db.all(_MarketAuctions.TABLE).duplicate()
+		aucs.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return str(a.get("id", "")) < str(b.get("id", "")))
+		for raw_a in aucs:
+			if not (raw_a is Dictionary):
+				continue
+			var auc: Dictionary = raw_a as Dictionary
+			if not bool(auc.get("watched", false)):
+				continue
+			var ast: String = str(auc.get("status", ""))
+			if ast != "announced" and ast != "open":
+				continue
+			var aid: String = str(auc.get("id", ""))
+			if aid == "" or a_fired.has(aid):
+				continue
+			var fire_s: int = int(auc.get("fire_season", -1))
+			if fire_s < 0:
+				continue
+			var until_open: int = fire_s - cur_s
+			var venue_id: String = str(auc.get("place_id", ""))
+			var lead: int = 1
+			if venue_id != "" and venue_id != s.player.location_id:
+				var est_j: Dictionary = Travel.estimate_journey_risk(
+					s.db,
+					s.player,
+					s.player.location_id,
+					venue_id,
+					"ground",
+					{"current_abs_season": cur_s},
+					s.gd,
+					sh,
+					s.knowledge,
+					s.season_time_used
+				)
+				if bool(est_j.get("ok", false)):
+					var arr_s: int = int(
+						est_j.get(
+							"arrival_seasons",
+							maxi(1, int(ceil(float(est_j.get("seasons", 1.0)) + s.season_time_used - 1e-9)))
+						)
+					)
+					lead = maxi(1, arr_s)
+			if until_open <= lead and (until_open >= 0 or ast == "open"):
+				a_fired[aid] = true
+				s._multi_run["wake_auction_fired"] = a_fired
+				return {
+					"stop_reason": "watched_auction",
+					"wake_detail": {
+						"auction_id": aid,
+						"place_id": venue_id,
+						"seasons_until_open": until_open,
+						"lead_seasons": lead,
+					},
+				}
+
+	# 4. Upkeep shortfall across all 6 streams before next upkeep tick would degrade/evict
+	if bool(prefs.get("upkeep_shortfall", true)):
+		var upk: Dictionary = estimate_next_season_upkeep(s, 1)
+		var next_due: int = int(upk.get("total_lt", 0))
+		if next_due <= 0 or s.player.linh_thach >= next_due:
+			s._multi_run["wake_upkeep_armed"] = true
+		elif bool(s._multi_run.get("wake_upkeep_armed", true)):
+			s._multi_run["wake_upkeep_armed"] = false
+			return {
+				"stop_reason": "upkeep_shortfall",
+				"wake_detail": {
+					"due_lt": next_due,
+					"have_lt": s.player.linh_thach,
+					"streams": Dictionary(upk.get("streams", {})).duplicate(true),
+				},
+			}
+
+	# 5. Open secret realm (opt-in, edge-triggered)
+	if bool(prefs.get("open_secret_realm", false)) and s.db != null:
+		var sr_fired: Dictionary = Dictionary(s._multi_run.get("wake_secret_realm_fired", {}))
+		var places: Array = s.db.all("places").duplicate()
+		places.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return str(a.get("id", "")) < str(b.get("id", "")))
+		for raw_p in places:
+			if not (raw_p is Dictionary):
+				continue
+			var p: Dictionary = raw_p as Dictionary
+			if not p.has("cycle") or not bool(p.get("open", false)):
+				continue
+			var pid: String = str(p.get("id", ""))
+			if pid == "" or sr_fired.has(pid):
+				continue
+			if bool(p.get("hidden", false)) and s.knowledge != null and not s.knowledge.knows_place(pid):
+				continue
+			sr_fired[pid] = true
+			s._multi_run["wake_secret_realm_fired"] = sr_fired
+			return {"stop_reason": "open_secret_realm", "wake_detail": {"place_id": pid, "place_name": str(p.get("name", pid))}}
+		for cyc in EvergreenWorldCycles.get_active_cycles(s.db, cur_s, EvergreenWorldCycles.CYCLE_SECRET_REALM):
+			if not (cyc is Dictionary):
+				continue
+			var cd: Dictionary = cyc as Dictionary
+			var pid2: String = str(cd.get("place_id", cd.get("site_id", "")))
+			if pid2 == "" or sr_fired.has(pid2):
+				continue
+			sr_fired[pid2] = true
+			s._multi_run["wake_secret_realm_fired"] = sr_fired
+			return {
+				"stop_reason": "open_secret_realm",
+				"wake_detail": {"place_id": pid2, "place_name": str(cd.get("place_name", pid2))},
+			}
+
+	# 6. Ripe herb (opt-in, edge-triggered; skipped for retreat_until_ripe which has native recipe-ripe completion)
+	if bool(prefs.get("ripe_herb", false)) and str(s._multi_run.get("kind", "")) != "retreat_until_ripe":
+		var rh_fired: Dictionary = Dictionary(s._multi_run.get("wake_ripe_herb_fired", {}))
+		var owned_items: Array = s.db.items_of(s.player.id).duplicate()
+		owned_items.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return str(a.get("id", "")) < str(b.get("id", "")))
+		for raw_it in owned_items:
+			if not (raw_it is Dictionary):
+				continue
+			var it: Dictionary = raw_it as Dictionary
+			if str(it.get("kind", "")) != "herb" or int(it.get("plot", -1)) < 0:
+				continue
+			var iid: String = str(it.get("id", ""))
+			if iid == "" or rh_fired.has(iid):
+				continue
+			var hdef: Dictionary = s.gd.herb(str(it.get("template", "")))
+			var mat_y: float = maxf(0.0, float(hdef.get("mature_years", 1.0)))
+			if float(it.get("age", 0.0)) >= mat_y - 1e-9:
+				rh_fired[iid] = true
+				s._multi_run["wake_ripe_herb_fired"] = rh_fired
+				return {
+					"stop_reason": "ripe_herb",
+					"wake_detail": {"item_id": iid, "template": str(it.get("template", "")), "age": float(it.get("age", 0.0))},
+				}
+
+	return {"stop_reason": "", "wake_detail": {}}
+
+
+## Triggers the decoupled Post-Seclusion Emergence hook on `event_engine` (if available) when exiting
+## `>= post_seclusion_emergence_min_seasons` seasons (`>= 3` years) of closed-door / retreat seclusion.
+## Checks blockers BEFORE calling `trigger_post_seclusion_emergence` (Codex #02, #07, Opus P1-1)
+## and marks `emergence_fired` ONLY after an event is actually delivered or queued.
+static func maybe_trigger_post_seclusion_emergence(s: Object, elapsed_seasons: int, lines: Array) -> Dictionary:
+	if s == null or s.gd == null:
+		return {}
+	var min_s: int = post_seclusion_emergence_min_seasons(s.gd)
+	if elapsed_seasons < min_s:
+		return {}
+	if (
+		s.life_over
+		or s.player == null
+		or not s.player.alive
+		or s.playthrough_status != KarmicRules.STATUS_ACTIVE
+		or s.event_engine == null
+	):
+		return {}
+	if (
+		s.has_pending_event()
+		or s.has_pending_mercy()
+		or not s.pending_perk_offer.is_empty()
+		or s.has_pending_way_glimpse()
+	):
+		return {}
+	if not s._multi_run.is_empty() and bool(s._multi_run.get("emergence_fired", false)):
+		return {}
+	var em_opts: Dictionary = s._event_extras({"seclusion_seasons": elapsed_seasons}).merged(
+		{
+			"year": s.year,
+			"season": s.season,
+			"sheet": s.sheet(),
+			"rng": s.rng,
+			"has_pending": s.has_pending_event() or s.has_pending_mercy(),
+			"min_seasons": min_s,
+		},
+		true
+	)
+	var em_res: Dictionary = s.event_engine.trigger_post_seclusion_emergence(s.player, elapsed_seasons, em_opts)
+	var ev_v: Variant = em_res.get("event", em_res if em_res.has("choices") else {})
+	var delivered: bool = false
+	if ev_v is Dictionary and not (ev_v as Dictionary).is_empty():
+		lines.append_array(
+			s._activate_engine_event((ev_v as Dictionary).duplicate(true), {"source": "post_seclusion_emergence"})
+		)
+		delivered = true
+	elif bool(em_res.get("queued", false)):
+		delivered = true
+	if delivered and not s._multi_run.is_empty():
+		s._multi_run["emergence_fired"] = true
+	return em_res
+
+
 static func _evaluate_multi_boundary_stops(s: Object, realm_before: int, opts: Dictionary) -> Dictionary:
 	var stop_reason: String = ""
+	var wake_detail: Dictionary = {}
 	var ls_triggered: bool = false
 	var ls_reset: bool = false
 	var ls_total: float = maxf(0.0, CultivationRules.lifespan(s.player, s.gd, s.sheet()).total)
@@ -506,7 +1119,16 @@ static func _evaluate_multi_boundary_stops(s: Object, realm_before: int, opts: D
 	elif s._multi_stop_latched:
 		stop_reason = "player_stop"
 		s._multi_stop_latched = false
-	return {"stop_reason": stop_reason, "lifespan_warn_triggered": ls_triggered, "lifespan_warn_reset": ls_reset}
+	else:
+		var wchk: Dictionary = _check_opt_in_wake_stops(s, opts)
+		stop_reason = str(wchk.get("stop_reason", ""))
+		wake_detail = Dictionary(wchk.get("wake_detail", {}))
+	return {
+		"stop_reason": stop_reason,
+		"wake_detail": wake_detail,
+		"lifespan_warn_triggered": ls_triggered,
+		"lifespan_warn_reset": ls_reset,
+	}
 
 
 # --- Stepped Closed-Door Cultivation (`closed_door`, time-and-turn.md Rule 7, MP-03) --
@@ -528,8 +1150,24 @@ static func _closed_door_step_result(
 	digest: Dictionary,
 	lines: Array,
 	bchk: Dictionary = {},
-	include_ls: bool = true
+	include_ls: bool = true,
+	retained_tu_vi: float = -1.0,
+	discarded_tu_vi: float = -1.0
 ) -> Dictionary:
+	var eff_retained: float = (
+		retained_tu_vi
+		if retained_tu_vi >= 0.0
+		else (float(s._multi_run.get("retained_tu_vi", total_tu_vi)) if not s._multi_run.is_empty() else total_tu_vi)
+	)
+	var eff_discarded: float = (
+		discarded_tu_vi
+		if discarded_tu_vi >= 0.0
+		else (
+			float(s._multi_run.get("discarded_tu_vi", maxf(0.0, total_tu_vi - eff_retained)))
+			if not s._multi_run.is_empty()
+			else maxf(0.0, total_tu_vi - eff_retained)
+		)
+	)
 	var out := {
 		"ok": true,
 		"code": "",
@@ -545,6 +1183,8 @@ static func _closed_door_step_result(
 		"planned_seasons": planned,
 		"seasons_spent": seasons_spent,
 		"total_tu_vi": total_tu_vi,
+		"retained_tu_vi": eff_retained,
+		"discarded_tu_vi": eff_discarded,
 		"total_stages": total_stages,
 		"digest": digest,
 		"events": s._events.slice(ev_start).duplicate(true) if ev_start >= 0 else [],
@@ -553,16 +1193,18 @@ static func _closed_door_step_result(
 	if include_ls:
 		out["lifespan_warn_triggered"] = bool(bchk.get("lifespan_warn_triggered", false))
 		out["lifespan_warn_reset"] = bool(bchk.get("lifespan_warn_reset", false))
+	if bchk.get("wake_detail") is Dictionary and not (bchk["wake_detail"] as Dictionary).is_empty():
+		out["wake_detail"] = (bchk["wake_detail"] as Dictionary).duplicate(true)
 	return out
 
 
-static func _closed_door_summary_line(s: Object, elapsed: int, total_tu_vi: float, total_stages: int) -> String:
+static func _closed_door_summary_line(s: Object, elapsed: int, retained_tu_vi: float, total_stages: int) -> String:
 	var spy: float = float(maxi(1, int(s.gd.cultivation_rules().seasons_per_year)))
 	return (
 		"Bế quan %.1f năm: +%.0f tu vi (x%s efficiency)%s. Now %s, age %d."
 		% [
 			float(elapsed) / spy,
-			total_tu_vi,
+			retained_tu_vi,
 			str(s.gd.cultivation_rules().closed_door_efficiency),
 			(", +%d stage(s)" % total_stages) if total_stages > 0 else "",
 			s.gd.realm_label(s.player.realm_index, s.player.stage),
@@ -572,31 +1214,9 @@ static func _closed_door_summary_line(s: Object, elapsed: int, total_tu_vi: floa
 
 
 static func _multi_begin_closed_door(s: Object, params: Dictionary) -> Dictionary:
-	if s.db == null or s.player == null or s.gd == null:
-		return _multi_fail("no_game", "no_game", ["No game in progress."])
-	var g: Dictionary = s._guard(true)
-	if not bool(g.ok):
-		var gr: String = s._guard_reason(g)
-		return _multi_fail(gr, gr, Array(g.get("lines", ["Cannot enter closed-door seclusion now."])))
-	if not s._multi_run.is_empty() or s.player.sealing_job != null:
-		return _multi_fail(
-			"multi_already_active",
-			"a multi-season job is already active",
-			["A multi-season job is already in progress."]
-		)
-	if not s.is_safe_seclusion_location():
-		return _multi_fail(
-			"unsafe_location",
-			"unsafe_location",
-			["You cannot enter closed-door seclusion here; return to your home, a settled town/city, or your sect seat."]
-		)
-	var f_yield: float = InteractionRules.focus_yield_share(s.season_time_used)
-	if f_yield < 0.50 - 1e-9:
-		return _multi_fail(
-			"insufficient_focus_time",
-			"insufficient_focus_time",
-			["Insufficient focus time left this season (%.0f%%; requires at least 50%%)." % (f_yield * 100.0)]
-		)
+	var v: Dictionary = validate_retreat_entry(s, {"allow_at_bottleneck": false})
+	if not bool(v.ok):
+		return v
 	var spy: int = maxi(1, int(s.gd.cultivation_rules().seasons_per_year))
 	var max_y: int = maxi(1, int(s.gd.session().closed_door.max_years))
 	var req_years: int = clampi(int(params.get("years", 5)), 1, max_y)
@@ -612,6 +1232,8 @@ static func _multi_begin_closed_door(s: Object, params: Dictionary) -> Dictionar
 			"years": req_years,
 			"start_age": s.player.age,
 			"total_tu_vi": 0.0,
+			"retained_tu_vi": 0.0,
+			"discarded_tu_vi": 0.0,
 			"total_stages": 0,
 			"suppress_bottleneck_stop": false,
 		}
@@ -627,6 +1249,9 @@ static func _multi_begin_closed_door(s: Object, params: Dictionary) -> Dictionar
 		"planned_seasons": planned,
 		"elapsed_seasons": 0,
 		"seasons_spent": 0,
+		"total_tu_vi": 0.0,
+		"retained_tu_vi": 0.0,
+		"discarded_tu_vi": 0.0,
 		"done": false,
 		"paused": false,
 		"stop_reason": "",
@@ -664,29 +1289,51 @@ static func _multi_step_closed_door(s: Object, opts: Dictionary) -> Dictionary:
 	var realm_before: int = s.player.realm_index
 	var elapsed_before: int = int(s._multi_run.get("elapsed_seasons", 0))
 	var planned_now: int = maxi(1, int(s._multi_run.get("planned_seasons", elapsed_before + 1)))
+	var start_age: float = float(s._multi_run.get("start_age", s.player.age))
+
+	# Codex #11: check upkeep_shortfall BEFORE the first bill (e.g. rent) would evict/degrade.
+	if elapsed_before == 0:
+		var pre_upk: Dictionary = _check_pre_bill_upkeep_shortfall(s, opts)
+		if str(pre_upk.get("stop_reason", "")) != "":
+			s._multi_run["paused"] = true
+			s._multi_run["stop_reason"] = str(pre_upk.stop_reason)
+			s.sync_player()
+			s._bump_state_revision()
+			return _closed_door_step_result(
+				s, ev_start, false, true, str(pre_upk.stop_reason), "", 0, planned_now, start_age,
+				0.0, 0, 0, {}, ["Seclusion paused (%s) before first upkeep bill." % str(pre_upk.stop_reason)],
+				pre_upk, true, 0.0, 0.0
+			)
+
 	var p: Dictionary = s._pass_season("closed_door", -1.0, elapsed_before == 0)
 	var elapsed_now: int = elapsed_before + 1
-	var total_tu_vi: float = float(s._multi_run.get("total_tu_vi", 0.0)) + float(p.get("tu_vi", 0.0))
+	var raw_tv: float = float(p.get("tu_vi", 0.0))
+	var ret_tv: float = float(p.get("retained_tu_vi", raw_tv))
+	var disc_tv: float = float(p.get("discarded_tu_vi", maxf(0.0, raw_tv - ret_tv)))
+	var total_tu_vi: float = float(s._multi_run.get("total_tu_vi", 0.0)) + raw_tv
+	var retained_tu_vi: float = float(s._multi_run.get("retained_tu_vi", 0.0)) + ret_tv
+	var discarded_tu_vi: float = float(s._multi_run.get("discarded_tu_vi", 0.0)) + disc_tv
 	var total_stages: int = int(s._multi_run.get("total_stages", 0)) + int(p.get("stages", 0))
 	s._multi_run["elapsed_seasons"] = elapsed_now
 	s._multi_run["total_tu_vi"] = total_tu_vi
+	s._multi_run["retained_tu_vi"] = retained_tu_vi
+	s._multi_run["discarded_tu_vi"] = discarded_tu_vi
 	s._multi_run["total_stages"] = total_stages
 	var digest_ids: Array = Array(s._multi_run.get("digest_event_ids", []))
 	digest_ids.append_array(Array(p.get("news", [])))
 	s._multi_run["digest_event_ids"] = digest_ids
 	var lines: Array = s._news_lines(Array(p.get("news", [])))
-	var start_age: float = float(s._multi_run.get("start_age", s.player.age))
 
 	if bool(p.get("died", false)) or s.life_over or not s.player.alive:
 		var digest_d: Dictionary = _compile_seclusion_digest(s, digest_ids) if elapsed_now >= 2 else {}
 		s._multi_run = {}
 		s._multi_stop_latched = false
 		s._bulk_end()
-		lines.push_front(_closed_door_summary_line(s, elapsed_now, total_tu_vi, total_stages))
+		lines.push_front(_closed_door_summary_line(s, elapsed_now, retained_tu_vi, total_stages))
 		lines.append_array(s.death_lines())
 		return _closed_door_step_result(
 			s, ev_start, true, false, "death", "death", elapsed_now, planned_now, start_age,
-			total_tu_vi, total_stages, 1, digest_d, lines
+			total_tu_vi, total_stages, 1, digest_d, lines, {}, true, retained_tu_vi, discarded_tu_vi
 		)
 
 	lines.append_array(_drain_seclusion_wakeups(s, opts))
@@ -706,29 +1353,33 @@ static func _multi_step_closed_door(s: Object, opts: Dictionary) -> Dictionary:
 		s._bump_state_revision()
 		return _closed_door_step_result(
 			s, ev_start, false, true, stop_reason, "", elapsed_now, planned_now, start_age,
-			total_tu_vi, total_stages, 1, digest_p, lines, bchk
+			total_tu_vi, total_stages, 1, digest_p, lines, bchk, true, retained_tu_vi, discarded_tu_vi
 		)
 
 	if elapsed_now >= planned_now:
 		var digest_done: Dictionary = _compile_seclusion_digest(s, digest_ids) if elapsed_now >= 2 else {}
+		maybe_trigger_post_seclusion_emergence(s, elapsed_now, lines)
 		s._multi_run = {}
 		s._multi_stop_latched = false
 		_end_bulk_replan(s, true)
-		lines.push_front(_closed_door_summary_line(s, elapsed_now, total_tu_vi, total_stages))
+		lines.push_front(_closed_door_summary_line(s, elapsed_now, retained_tu_vi, total_stages))
 		if CultivationRules.at_bottleneck(s.player, s.gd):
-			lines.append("  You reached a bình cảnh during seclusion; excess tu vi was lost.")
+			lines.append(
+				"  Seclusion stopped at bình cảnh (%.0f retained, %.0f discarded tu vi)."
+				% [retained_tu_vi, discarded_tu_vi]
+			)
 		if not digest_done.is_empty():
 			lines.append_array(Array(digest_done.get("lines", [])))
 		s._bump_state_revision()
 		return _closed_door_step_result(
 			s, ev_start, true, false, "done", "completed", elapsed_now, planned_now, start_age,
-			total_tu_vi, total_stages, 1, digest_done, lines, bchk
+			total_tu_vi, total_stages, 1, digest_done, lines, bchk, true, retained_tu_vi, discarded_tu_vi
 		)
 
 	s._bump_state_revision()
 	return _closed_door_step_result(
 		s, ev_start, false, false, "", "", elapsed_now, planned_now, start_age,
-		total_tu_vi, total_stages, 1, {}, lines, bchk
+		total_tu_vi, total_stages, 1, {}, lines, bchk, true, retained_tu_vi, discarded_tu_vi
 	)
 
 
@@ -737,21 +1388,24 @@ static func _multi_continue_closed_door(s: Object) -> Dictionary:
 	var planned_now: int = maxi(1, int(s._multi_run.get("planned_seasons", elapsed_now)))
 	var start_age: float = float(s._multi_run.get("start_age", s.player.age))
 	var total_tu_vi: float = float(s._multi_run.get("total_tu_vi", 0.0))
+	var retained_tu_vi: float = float(s._multi_run.get("retained_tu_vi", total_tu_vi))
+	var discarded_tu_vi: float = float(s._multi_run.get("discarded_tu_vi", 0.0))
 	var total_stages: int = int(s._multi_run.get("total_stages", 0))
 	if elapsed_now >= planned_now:
 		var digest_done: Dictionary = (
 			_compile_seclusion_digest(s, Array(s._multi_run.get("digest_event_ids", []))) if elapsed_now >= 2 else {}
 		)
+		var done_lines: Array = [_closed_door_summary_line(s, elapsed_now, retained_tu_vi, total_stages)]
+		maybe_trigger_post_seclusion_emergence(s, elapsed_now, done_lines)
 		s._multi_run = {}
 		s._multi_stop_latched = false
 		_end_bulk_replan(s, true)
 		s._bump_state_revision()
-		var done_lines: Array = [_closed_door_summary_line(s, elapsed_now, total_tu_vi, total_stages)]
 		if not digest_done.is_empty():
 			done_lines.append_array(Array(digest_done.get("lines", [])))
 		return _closed_door_step_result(
 			s, -1, true, false, "done", "completed", elapsed_now, planned_now, start_age,
-			total_tu_vi, total_stages, 0, digest_done, done_lines, {}, false
+			total_tu_vi, total_stages, 0, digest_done, done_lines, {}, false, retained_tu_vi, discarded_tu_vi
 		)
 	s._multi_run["paused"] = false
 	s._multi_run["stop_reason"] = ""
@@ -771,6 +1425,9 @@ static func _multi_continue_closed_door(s: Object) -> Dictionary:
 		"seasons_elapsed": elapsed_now,
 		"planned_seasons": planned_now,
 		"seasons_spent": 0,
+		"total_tu_vi": total_tu_vi,
+		"retained_tu_vi": retained_tu_vi,
+		"discarded_tu_vi": discarded_tu_vi,
 		"events": [],
 		"lines": ["Resumed closed-door seclusion (%d/%d seasons)." % [elapsed_now, planned_now]],
 	}
@@ -927,17 +1584,9 @@ static func analyze_retreat_until_ripe(s: Object, recipe_id: String, is_preview:
 		recipe = s.gd.recipe(recipe_id)
 		if recipe.is_empty():
 			return fail.call("unknown_recipe", "Unknown recipe '%s'." % recipe_id)
-	if not s.is_safe_seclusion_location():
-		return fail.call(
-			"unsafe_location",
-			"You cannot enter closed-door seclusion here; return to your home, a settled town/city, or your sect seat."
-		)
-	var f_yield: float = InteractionRules.focus_yield_share(s.season_time_used)
-	if f_yield < 0.50 - 1e-9:
-		return fail.call(
-			"insufficient_focus_time",
-			"Insufficient focus time left this season (%.0f%%; requires at least 50%%)." % (f_yield * 100.0)
-		)
+	var v_loc: Dictionary = validate_retreat_entry(s, {"allow_at_bottleneck": true, "is_preview": true})
+	if not bool(v_loc.ok):
+		return fail.call(str(v_loc.code), str(Array(v_loc.get("lines", ["Cannot retreat now."]))[0]))
 
 	var missing_prereqs: Array = []
 	if s.player.skill_level(Alchemy.SKILL) + 1 < int(recipe.get("min_level", 1)):
@@ -1289,21 +1938,61 @@ static func _multi_step_retreat_until_ripe(s: Object, opts: Dictionary) -> Dicti
 	var elapsed_before: int = int(s._multi_run.get("elapsed_seasons", 0))
 	var chunk_elapsed_before: int = int(s._multi_run.get("chunk_elapsed", 0))
 	var cap_seasons: int = int(s._multi_run.get("cap_seasons", 200))
+	var start_age: float = float(s._multi_run.get("start_age", s.player.age))
+	var planned_now: int = int(s._multi_run.get("planned_seasons", elapsed_before + 1))
+	var rid_now: String = str(s._multi_run.get("recipe_id", ""))
+
+	# Codex #11: check upkeep_shortfall BEFORE the first bill (e.g. rent) would evict/degrade.
+	if elapsed_before == 0:
+		var pre_upk: Dictionary = _check_pre_bill_upkeep_shortfall(s, opts)
+		if str(pre_upk.get("stop_reason", "")) != "":
+			s._multi_run["paused"] = true
+			s._multi_run["stop_reason"] = str(pre_upk.stop_reason)
+			s.sync_player()
+			s._bump_state_revision()
+			return _retreat_step_result(
+				s,
+				ev_start,
+				false,
+				true,
+				str(pre_upk.stop_reason),
+				"",
+				0,
+				planned_now,
+				start_age,
+				rid_now,
+				0,
+				[],
+				{},
+				["Retreat paused (%s) before first upkeep bill." % str(pre_upk.stop_reason)],
+				pre_upk
+			)
+
 	if s.ratings_on() and s._bulk_left <= 1 and chunk_elapsed_before < cap_seasons:
 		s._bulk_overshoot = true
 
 	var p: Dictionary = s._pass_season("closed_door", -1.0, elapsed_before == 0)
 	var elapsed_now: int = elapsed_before + 1
 	var chunk_elapsed_now: int = chunk_elapsed_before + 1
+	var raw_tv: float = float(p.get("tu_vi", 0.0))
+	var ret_tv: float = float(p.get("retained_tu_vi", raw_tv))
+	var disc_tv: float = float(p.get("discarded_tu_vi", maxf(0.0, raw_tv - ret_tv)))
+	var total_tu_vi: float = float(s._multi_run.get("total_tu_vi", 0.0)) + raw_tv
+	var retained_tu_vi: float = float(s._multi_run.get("retained_tu_vi", 0.0)) + ret_tv
+	var discarded_tu_vi: float = float(s._multi_run.get("discarded_tu_vi", 0.0)) + disc_tv
+	var total_stages: int = int(s._multi_run.get("total_stages", 0)) + int(p.get("stages", 0))
 	s._multi_run["elapsed_seasons"] = elapsed_now
 	s._multi_run["chunk_elapsed"] = chunk_elapsed_now
+	s._multi_run["total_tu_vi"] = total_tu_vi
+	s._multi_run["retained_tu_vi"] = retained_tu_vi
+	s._multi_run["discarded_tu_vi"] = discarded_tu_vi
+	s._multi_run["total_stages"] = total_stages
 	var digest_ids: Array = Array(s._multi_run.get("digest_event_ids", []))
 	digest_ids.append_array(Array(p.get("news", [])))
 	s._multi_run["digest_event_ids"] = digest_ids
 	var lines: Array = s._news_lines(Array(p.get("news", [])))
-	var start_age: float = float(s._multi_run.get("start_age", s.player.age))
-	var planned_now: int = int(s._multi_run.get("planned_seasons", elapsed_now))
-	var rid_now: String = str(s._multi_run.get("recipe_id", ""))
+	planned_now = int(s._multi_run.get("planned_seasons", elapsed_now))
+	var tv_snap := {"total_tu_vi": total_tu_vi, "retained_tu_vi": retained_tu_vi, "discarded_tu_vi": discarded_tu_vi}
 
 	if bool(p.get("died", false)) or s.life_over or not s.player.alive:
 		var digest_d: Dictionary = _compile_seclusion_digest(s, digest_ids) if elapsed_now >= 2 else {}
@@ -1325,12 +2014,17 @@ static func _multi_step_retreat_until_ripe(s: Object, opts: Dictionary) -> Dicti
 			1,
 			[],
 			digest_d,
-			lines
+			lines,
+			tv_snap
 		)
 
 	lines.append_array(_drain_seclusion_wakeups(s, opts))
 	var bchk: Dictionary = _evaluate_multi_boundary_stops(s, realm_before, opts)
+	bchk.merge(tv_snap, false)
 	var stop_reason: String = str(bchk.stop_reason)
+	var c_stops: Array = Array(p.get("closed_door_stops", []))
+	if stop_reason == "" and not c_stops.is_empty():
+		stop_reason = "companion_alert"
 	if stop_reason != "":
 		s._multi_run["paused"] = true
 		s._multi_run["stop_reason"] = stop_reason
@@ -1362,6 +2056,7 @@ static func _multi_step_retreat_until_ripe(s: Object, opts: Dictionary) -> Dicti
 	var done_reason: String = str(ripe_chk.done_reason)
 	if done_reason != "":
 		var digest_done: Dictionary = _compile_seclusion_digest(s, digest_ids) if elapsed_now >= 2 else {}
+		maybe_trigger_post_seclusion_emergence(s, elapsed_now, lines)
 		s._multi_run = {}
 		s._multi_stop_latched = false
 		_end_bulk_replan(s, true)
@@ -1431,11 +2126,17 @@ static func _multi_continue_retreat_until_ripe(s: Object) -> Dictionary:
 	var elapsed_now: int = int(s._multi_run.get("elapsed_seasons", 0))
 	var start_age: float = float(s._multi_run.get("start_age", s.player.age))
 	var planned_now: int = int(s._multi_run.get("planned_seasons", elapsed_now))
+	var total_tu_vi: float = float(s._multi_run.get("total_tu_vi", 0.0))
+	var retained_tu_vi: float = float(s._multi_run.get("retained_tu_vi", total_tu_vi))
+	var discarded_tu_vi: float = float(s._multi_run.get("discarded_tu_vi", 0.0))
+	var tv_snap := {"total_tu_vi": total_tu_vi, "retained_tu_vi": retained_tu_vi, "discarded_tu_vi": discarded_tu_vi}
 	var ripe_chk: Dictionary = _check_retreat_ripe_status(s)
 	if str(ripe_chk.done_reason) != "":
 		var digest_done: Dictionary = (
 			_compile_seclusion_digest(s, Array(s._multi_run.get("digest_event_ids", []))) if elapsed_now >= 2 else {}
 		)
+		var done_lines_r: Array = ["Herbs are already ripe (%s)." % str(ripe_chk.done_reason)]
+		maybe_trigger_post_seclusion_emergence(s, elapsed_now, done_lines_r)
 		s._multi_run = {}
 		s._multi_stop_latched = false
 		_end_bulk_replan(s, true)
@@ -1454,8 +2155,8 @@ static func _multi_continue_retreat_until_ripe(s: Object) -> Dictionary:
 			0,
 			Array(ripe_chk.ripe_herbs).duplicate(true),
 			digest_done,
-			["Herbs are already ripe (%s)." % str(ripe_chk.done_reason)],
-			{},
+			done_lines_r,
+			tv_snap,
 			false
 		)
 
@@ -1519,6 +2220,9 @@ static func _multi_continue_retreat_until_ripe(s: Object) -> Dictionary:
 		"seasons_elapsed": elapsed_now,
 		"planned_seasons": int(s._multi_run.get("planned_seasons", elapsed_now)),
 		"seasons_spent": 0,
+		"total_tu_vi": total_tu_vi,
+		"retained_tu_vi": retained_tu_vi,
+		"discarded_tu_vi": discarded_tu_vi,
 		"ripe_recipe_id": rid,
 		"events": [],
 		"lines": ["Resumed retreat until %s is ripe." % str(s._multi_run.get("recipe_name", rid))],
@@ -1775,18 +2479,53 @@ static func cancel_sealing_job_on_death(s: Object, p_rec: Dictionary) -> void:
 	)
 
 
-## Ends transient `_multi_run` without cancelling persisted Phù Bảo `sealing_job` by default.
+## Passive transient handle release for persistence (`to_dict` / `load_dict`) and `shutdown()` (Codex #07).
+## NEVER triggers gameplay emergence, NEVER draws from `s.rng`, and NEVER cancels persisted `sealing_job`.
+static func release_transient_multi_run(s: Object, replan: bool = false) -> void:
+	if s == null:
+		return
+	s._multi_run = {}
+	s._multi_stop_latched = false
+	_end_bulk_replan(s, replan)
+
+
+## Deliberately ends transient `_multi_run` without cancelling persisted Phù Bảo `sealing_job` by default.
+## Fires Post-Seclusion Emergence only on deliberate retreat exit (`not opts.get("passive", false)`).
 static func multi_end(s: Object, opts: Dictionary = {}) -> Dictionary:
+	var passive: bool = bool(opts.get("passive", false))
 	var cancel_sealing: bool = bool(opts.get("cancel_sealing", false))
 	var replan: bool = bool(opts.get("replan_ratings", false)) or cancel_sealing
+	if passive:
+		release_transient_multi_run(s, replan)
+		return {"ok": true, "code": "", "reason": "", "seasons_spent": 0, "events": [], "lines": [], "digest": {}}
+	var run_kind: String = str(s._multi_run.get("kind", "")) if not s._multi_run.is_empty() else ""
+	var run_elapsed: int = int(s._multi_run.get("elapsed_seasons", 0)) if not s._multi_run.is_empty() else 0
+	var run_total_tv: float = float(s._multi_run.get("total_tu_vi", 0.0)) if not s._multi_run.is_empty() else 0.0
+	var run_ret_tv: float = float(s._multi_run.get("retained_tu_vi", run_total_tv)) if not s._multi_run.is_empty() else 0.0
+	var run_disc_tv: float = float(s._multi_run.get("discarded_tu_vi", 0.0)) if not s._multi_run.is_empty() else 0.0
 	var digest: Dictionary = (
 		_compile_seclusion_digest(s, Array(s._multi_run.get("digest_event_ids", [])))
-		if (not s._multi_run.is_empty() and int(s._multi_run.get("elapsed_seasons", 0)) >= 2)
+		if (not s._multi_run.is_empty() and run_elapsed >= 2)
 		else {}
 	)
 	var out: Dictionary = {
-		"ok": true, "code": "", "reason": "", "seasons_spent": 0, "events": [], "lines": [], "digest": digest
+		"ok": true,
+		"code": "",
+		"reason": "",
+		"seasons_spent": 0,
+		"total_tu_vi": run_total_tv,
+		"retained_tu_vi": run_ret_tv,
+		"discarded_tu_vi": run_disc_tv,
+		"events": [],
+		"lines": [],
+		"digest": digest,
 	}
+	var min_s: int = post_seclusion_emergence_min_seasons(s.gd)
+	if (run_kind == "closed_door" or run_kind == "retreat_until_ripe") and run_elapsed >= min_s:
+		var em_lines: Array = []
+		maybe_trigger_post_seclusion_emergence(s, run_elapsed, em_lines)
+		if not em_lines.is_empty():
+			out["lines"] = em_lines
 	if cancel_sealing and s.player != null and s.player.sealing_job is Dictionary:
 		out = _cancel_sealing_job_internal(s, "player_cancel")
 		if not digest.is_empty():

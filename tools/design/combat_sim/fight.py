@@ -169,6 +169,7 @@ TOP_KEYS = {"name", "realm", "layers", "crit", "n_body", "n_qi", "art_speed_pct"
             "stack_eff", "stack_dur", "wards", "pierce_pct", "stage_mult", "tree_effects", "tree_lines_on_sheet",
             "counts", "stack_alias", "no_ward", "diagram_always", "phu_bao", "life",
             "free_slots", "prep_choices", "alt_arts", "chosen_tag", "combat_belt", "side_trees",
+            "art_guards", "plain_order",
             "_free_slots", "_free_slots_cd_rules", "_body_l3_floor", "_unscoped_to_scope", "_body_as_L3", "_carried_ground", "_sky_array", "_incomplete_sets",
             "_disable_full_set", "_weapon_count", "_sword_count", "_qi_max_bonus_pct", "_art_tag_grant"}
 FREE_SLOT_KINDS = {"talisman", "artifact_active", "escape", "pill", "feint", "palm"}
@@ -181,7 +182,7 @@ ART_KEYS = {"id", "c_art", "cost_share", "cooldown", "element", "kind", "buff", 
             "is_talisman", "talisman_tier", "talisman_stock", "talisman_ward_s", "talisman_ward_dur",
             "talisman_cleanse_share", "talisman_cleanse_curses", "talisman_template", "talisman_free_slot",
             "talisman_cost_cd_mult", "free_slot_kind",
-            "extra_elements", "is_common_rolled", "adapted_copy"}
+            "extra_elements", "is_common_rolled", "has_user_guard", "adapted_copy"}
 MAX_CTX_TAGS = 24
 CLEANSE_KEYS = {"per_pulse", "fee_share", "share"}
 KEYSTONES = {f for f in sim.Build.__dataclass_fields__ if f.startswith("k_")}
@@ -214,7 +215,7 @@ def check_keys(d, allowed, where):
 #                                         Effects are listed as unmodelled (write an Effect into "effects" to run it).
 #                                         Item arts and the common arts of design/items/common-arts.json are also
 #                                         library arts.
-LIB_ART_KEYS = ART_KEYS - {"x", "_comment", "extra_elements", "is_common_rolled", "adapted_copy"}
+LIB_ART_KEYS = ART_KEYS - {"x", "_comment", "extra_elements", "is_common_rolled", "has_user_guard", "adapted_copy"}
 # How a Character's modifier keys reach a fight: one copy in assets/data/combat_engine.json CHARACTER_MODS, shared
 # with the Godot FighterCompiler (user decision 2026-11-14). Same tables as before, now read from the data:
 #   PASSIVE_MOD: GDD passive key -> (engine mod key, factor to the engine's unit)
@@ -817,11 +818,25 @@ def _apply_prep_choices(d, effects, lib_done):
     def add_passive(eid, mod_d):
         effects.append({"id": eid, "on": "always", "do": [{"mod": mod_d}]})
 
+    def effective_max_picks(spec, fallback):
+        if not isinstance(spec, dict):
+            return fallback
+        et_eff = spec.get("easy_trial_effect") or ""
+        et_max = int(spec.get("easy_trial_max_picks", 0) or 0)
+        if et_eff and et_max > 0 and et_eff in lib_done:
+            return et_max
+        mbp = int(spec.get("max_bonus_picks", 0) or 0)
+        return mbp if mbp > 0 else fallback
+
+    def scale_mods(base, factor):
+        return {mk: float(mv) * factor for mk, mv in base.items()}
+
     for src_id, val in pc.items():
         if src_id == "_situation" or val is None:
             continue
         spec = meta.get(src_id)
-        if isinstance(spec, dict):
+        has_spec = isinstance(spec, dict)
+        if has_spec:
             sits = spec.get("allowed_situations") or spec.get("situations") or []
             if sits and situation not in sits:
                 continue
@@ -830,39 +845,67 @@ def _apply_prep_choices(d, effects, lib_done):
                 continue
             life["prep." + src_id] = 1.0
             life["prep." + src_id + "." + val] = 1.0
-            if src_id == "hoang_tuyen_depth":
-                if val == "shallow":
-                    life["prep.hoang_tuyen_depth.val"] = 1.0
-                elif val == "deep":
-                    life["prep.hoang_tuyen_depth.val"] = 2.0
-                    add_passive("prep:hoang_tuyen_depth:deep", {"L2": 10.0, "heal_taken": -15.0})
-                elif val == "abyss":
-                    life["prep.hoang_tuyen_depth.val"] = 3.0
-                    add_passive("prep:hoang_tuyen_depth:abyss", {"L2": 20.0, "heal_taken": -30.0})
-            elif src_id == "thien_dao_rule":
-                if val == "no_refusal":
-                    add_passive("prep:thien_dao_rule:no_refusal", {"foe_no_refusal": 1.0})
+            life["prep." + src_id + ".first." + val] = 1.0
+            if has_spec:
+                opt_vals = spec.get("option_life_vals")
+                if isinstance(opt_vals, dict) and val in opt_vals:
+                    val_key = str(spec.get("life_val_key") or "val")
+                    life["prep." + src_id + "." + val_key] = float(opt_vals[val])
+                opt_mods = spec.get("option_mods")
+                if isinstance(opt_mods, dict) and isinstance(opt_mods.get(val), dict) and opt_mods[val]:
+                    add_passive("prep:" + src_id + ":" + val, dict(opt_mods[val]))
         elif isinstance(val, (list, tuple)):
-            cnt = 0
+            seen_opts = set()
+            unique_opts = []
             for elem in val:
-                if isinstance(elem, str) and elem:
+                if isinstance(elem, str) and elem and elem not in seen_opts:
+                    seen_opts.add(elem)
+                    unique_opts.append(elem)
                     life["prep." + src_id + "." + elem] = 1.0
-                    cnt += 1
+            cnt = len(unique_opts)
             life["prep." + src_id + ".count"] = float(cnt)
-            if src_id == "thien_vows" and cnt > 0:
-                add_passive("prep:thien_vows", {"L2": 6.0 * float(min(cnt, 3))})
+            if cnt >= 1:
+                life["prep." + src_id + ".first." + unique_opts[0]] = 1.0
+            if cnt >= 2:
+                life["prep." + src_id + ".second." + unique_opts[1]] = 1.0
+            if has_spec:
+                sets_val = str(spec.get("sets_life_value") or "")
+                if sets_val == "flag_nonzero" and cnt > 0:
+                    life["prep." + src_id] = 1.0
+                elif sets_val == "clamped_count":
+                    max_c = effective_max_picks(spec, cnt)
+                    life["prep." + src_id] = float(max(0, min(cnt, max_c)))
+                opt_mods = spec.get("option_mods")
+                if isinstance(opt_mods, dict):
+                    for es in unique_opts:
+                        if isinstance(opt_mods.get(es), dict) and opt_mods[es]:
+                            add_passive("prep:" + src_id + ":" + es, dict(opt_mods[es]))
+                per_pick = spec.get("per_pick_mods")
+                if isinstance(per_pick, dict) and per_pick and cnt > 0:
+                    max_b = effective_max_picks(spec, cnt)
+                    capped = max(0, min(cnt, max_b))
+                    if capped > 0:
+                        add_passive("prep:" + src_id, scale_mods(per_pick, float(capped)))
         elif isinstance(val, bool):
             life["prep." + src_id] = 1.0 if val else 0.0
         elif isinstance(val, (int, float)):
             nv = float(val)
-            if src_id == "kiep_trials":
-                max_t = 2 if "Easy Trial" in lib_done else 3
-                trials = max(0, min(int(nv), max_t))
-                nv = float(trials)
-                if trials > 0:
-                    add_passive("prep:kiep_trials", {"L2": 8.0 * nv})
-            elif src_id == "ky_go_sacrifice":
-                nv = float(max(0, min(int(nv), 3)))
+            if has_spec:
+                per_pick_n = spec.get("per_pick_mods")
+                sets_val_n = str(spec.get("sets_life_value") or "")
+                if (isinstance(per_pick_n, dict) and per_pick_n) or sets_val_n == "clamped_count":
+                    max_t = effective_max_picks(spec, int(nv))
+                    trials = max(0, min(int(nv), max_t))
+                    nv = float(trials)
+                    if trials > 0 and isinstance(per_pick_n, dict) and per_pick_n:
+                        add_passive("prep:" + src_id, scale_mods(per_pick_n, nv))
+                elif bool(spec.get("clamp_int_range", False)):
+                    iv = int(nv)
+                    if "min" in spec:
+                        iv = max(iv, int(spec["min"]))
+                    if "max" in spec:
+                        iv = min(iv, int(spec["max"]))
+                    nv = float(iv)
             life["prep." + src_id] = nv
     if life:
         d["life"] = life
@@ -900,11 +943,133 @@ def _apply_unscoped_to_scope(effects, chosen_tag, factor):
             ef["do"] = acts
 
 
+_ALLOWED_GUARD_OPS = {">=", ">", "<=", "<", "=="}
+_MAX_USER_ART_GUARDS = 2
+
+
+def _is_regular_plain_art_entry(ad):
+    return (
+        isinstance(ad, dict)
+        and not bool(ad.get("is_talisman", False))
+        and not bool(ad.get("talisman_free_slot", False))
+        and not str(ad.get("free_slot_kind", "") or "")
+    )
+
+
+def _apply_art_guards_and_plain_order(d, who="character"):
+    """Lower top-level art_guards & plain_order identically to FighterCompiler.apply_art_guards_and_plain_order_to_build."""
+    raw_ag = d.pop("art_guards", None)
+    raw_po = d.pop("plain_order", None)
+    if raw_ag is not None and not isinstance(raw_ag, dict):
+        raise BadInput("%s.art_guards must be a Dictionary" % who)
+    if raw_po is not None and not isinstance(raw_po, list):
+        raise BadInput("%s.plain_order must be an Array" % who)
+    arts_arr = d.get("arts")
+    if not isinstance(arts_arr, list) or not arts_arr:
+        return
+    if not raw_ag and not raw_po:
+        return
+    arts_arr = list(arts_arr)
+    changed = False
+    if raw_ag:
+        counter_ids = {
+            str(c.get("id", "")) for c in (d.get("counters") or [])
+            if isinstance(c, dict) and str(c.get("id", ""))
+        }
+        dummy_b = type("_B", (), {"name": who})()
+        for i, ad in enumerate(arts_arr):
+            if not _is_regular_plain_art_entry(ad):
+                continue
+            aid = str(ad.get("id", "") or "").strip()
+            if not aid or aid not in raw_ag:
+                continue
+            raw_spec = raw_ag[aid]
+            if not isinstance(raw_spec, list) or not raw_spec or len(raw_spec) > _MAX_USER_ART_GUARDS:
+                continue
+            compiled_spec = []
+            spec_ok = True
+            for cond in raw_spec:
+                if not isinstance(cond, dict):
+                    spec_ok = False
+                    break
+                rk_raw = str(cond.get("read", "") or "").strip()
+                op_s = str(cond.get("op", "") or "").strip()
+                val_v = cond.get("value", None)
+                if (
+                    not rk_raw
+                    or op_s not in _ALLOWED_GUARD_OPS
+                    or not isinstance(val_v, (int, float))
+                    or isinstance(val_v, bool)
+                ):
+                    spec_ok = False
+                    break
+                rk_norm = "time" if rk_raw == "fight.time" else rk_raw
+                if rk_norm.startswith("own.counter.") and rk_norm[len("own.counter."):] not in counter_ids:
+                    spec_ok = False
+                    break
+                if rk_norm.startswith("own.counter_hours.") and rk_norm[len("own.counter_hours."):] not in counter_ids:
+                    spec_ok = False
+                    break
+                if rk_norm.startswith("own.counter_this_hour.") and rk_norm[len("own.counter_this_hour."):] not in counter_ids:
+                    spec_ok = False
+                    break
+                if rk_norm != "time" and "." not in rk_norm:
+                    spec_ok = False
+                    break
+                try:
+                    engine._check_read(dummy_b, {"id": "art_guard"}, rk_norm)
+                except engine.EngineError:
+                    spec_ok = False
+                    break
+                compiled_spec.append({"read": rk_norm, "op": op_s, "value": float(val_v)})
+            if not spec_ok or not compiled_spec:
+                continue
+            ad_copy = copy.deepcopy(ad)
+            merged_guards = list(ad_copy.get("guards") or [])
+            merged_guards.extend(compiled_spec)
+            ad_copy["guards"] = merged_guards
+            ad_copy["has_user_guard"] = True
+            arts_arr[i] = ad_copy
+            changed = True
+    if raw_po:
+        order_rank = {}
+        next_rank = 0
+        for raw_oid in raw_po:
+            if raw_oid is None:
+                continue
+            oid = str(raw_oid).strip()
+            if oid and oid not in order_rank:
+                order_rank[oid] = next_rank
+                next_rank += 1
+        if order_rank:
+            unlisted = 1000000000
+            reg_slots = []
+            reg_items = []
+            matched_any = False
+            for i, ad in enumerate(arts_arr):
+                if not _is_regular_plain_art_entry(ad):
+                    continue
+                aid = str(ad.get("id", "") or "").strip()
+                rk = order_rank.get(aid, unlisted)
+                if rk < unlisted:
+                    matched_any = True
+                reg_slots.append(i)
+                reg_items.append((rk, i, ad))
+            if matched_any and len(reg_items) > 1:
+                reg_items.sort(key=lambda x: (x[0], x[1]))
+                for idx_r, slot_i in enumerate(reg_slots):
+                    arts_arr[slot_i] = reg_items[idx_r][2]
+                changed = True
+    if changed:
+        d["arts"] = arts_arr
+
+
 def expand_library(d):
     """Resolve {"lib": id} arts and "techniques" ids into plain build fields. Unknown ids are BadInput."""
     has_track_c = bool(
         d.get("free_slots") or d.get("prep_choices") or d.get("alt_arts") or d.get("chosen_tag")
         or d.get("combat_belt") or d.get("side_trees")
+        or ("art_guards" in d) or ("plain_order" in d)
     )
     if not any(isinstance(a, dict) and "lib" in a for a in d.get("arts", [])) and not d.get("techniques") \
             and not d.get("tech_effects") and not d.get("items") and not d.get("tree_effects") and not has_track_c:
@@ -1108,6 +1273,7 @@ def expand_library(d):
         d["life"] = life_m
     d["effects"], d["counters"], d["states"], d["unmodelled"] = effects, counters, states, unmod
     d.pop("_pool_pct", None)
+    _apply_art_guards_and_plain_order(d, str(d.get("name", "character")))
     return d
 
 
@@ -1252,6 +1418,9 @@ def extra_wards(d, r, notes, who, ws_mult, we, ws_shield_mult=None):
 def to_build(d, r, notes, who):
     """A build-file object to sim.Build. Raises BadInput on anything it does not know."""
     check_keys(d, TOP_KEYS, who)
+    if "art_guards" in d or "plain_order" in d:
+        d = copy.deepcopy(d)
+        _apply_art_guards_and_plain_order(d, who)
     for req in ("layers", "arts"):
         if req not in d:
             raise BadInput("%s: \"%s\" is required" % (who, req))
@@ -1467,6 +1636,7 @@ def to_build(d, r, notes, who):
         ea.talisman_cost_cd_mult = float(a.get("talisman_cost_cd_mult", 1.0))
         ea.free_slot_kind = str(a.get("free_slot_kind", "") or "")
         ea.is_common_rolled = bool(a.get("is_common_rolled", False))
+        ea.has_user_guard = bool(a.get("has_user_guard", False))
         ea.adapted_copy = bool(a.get("adapted_copy", False))
         ea.extra_elements = tuple(str(e) for e in (a.get("extra_elements") or ()) if str(e))
         if ea.soul_pct:

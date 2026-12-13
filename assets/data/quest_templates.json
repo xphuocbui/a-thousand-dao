@@ -229,7 +229,8 @@
           "title": "Trực canh vùng ngoại vi",
           "text": [
             "Bỏ mùa tu hành đứng gác và giữ trật tự cho tuyến đường."
-          ]
+          ],
+          "presence": "field"
         },
         {
           "kind": "event",
@@ -616,7 +617,8 @@
           "title": "Kiểm kê kho bãi",
           "text": [
             "Dành trọn mùa đối chiếu sổ sách và kho linh liệu."
-          ]
+          ],
+          "presence": "remote"
         },
         {
           "kind": "event",
@@ -842,7 +844,8 @@
           "title": "Áp tải dọc đường",
           "text": [
             "Theo sát đoàn xe, cảnh giới sơn tặc và yêu thú dọc đường."
-          ]
+          ],
+          "presence": "field"
         },
         {
           "kind": "visit",
@@ -923,7 +926,8 @@
           "title": "Chép lại điển tịch",
           "text": [
             "Chăm chú chép tay và niêm phong ngọc giản giao lại."
-          ]
+          ],
+          "presence": "remote"
         }
       ],
       "rare_reward": null,
@@ -1178,7 +1182,8 @@
           "title": "Tuần tiễu dài ngày",
           "text": [
             "Đóng chốt nhiều mùa xua đuổi yêu thú và đạo tặc."
-          ]
+          ],
+          "presence": "field"
         },
         {
           "kind": "event",
@@ -1603,7 +1608,8 @@
           "title": "Bố trí trận nhãn",
           "text": [
             "Gắn phù lên các vị trí linh mạch quanh {place}."
-          ]
+          ],
+          "presence": "field"
         },
         {
           "kind": "event",
@@ -1709,7 +1715,8 @@
           "title": "Lập văn khế hòa giải",
           "text": [
             "Giám sát việc ký kết và đóng ấn xác nhận tại {place}."
-          ]
+          ],
+          "presence": "field"
         }
       ],
       "rare_reward": null,
@@ -1790,7 +1797,8 @@
           "title": "Đo vẽ bản đồ địa cung",
           "text": [
             "Ghi chép cấm chế và vị trí các gian thạch thất."
-          ]
+          ],
+          "presence": "field"
         },
         {
           "kind": "event",
@@ -1886,7 +1894,8 @@
           "title": "Đánh đuổi đàn yêu thú",
           "text": [
             "Dành trọn mùa tiêu trừ và xua đuổi bầy thú dữ."
-          ]
+          ],
+          "presence": "field"
         },
         {
           "kind": "deliver",
@@ -2072,7 +2081,8 @@
           "title": "Kiểm toán sổ cống",
           "text": [
             "Đối chiếu từng khoản thu chi của phân đường."
-          ]
+          ],
+          "presence": "field"
         },
         {
           "kind": "deliver",
@@ -2177,7 +2187,8 @@
           "title": "Khai thông linh mạch",
           "text": [
             "Dùng phù và công lực dẫn lại dòng linh khí ổn định."
-          ]
+          ],
+          "presence": "field"
         },
         {
           "kind": "event",
@@ -2266,7 +2277,8 @@
           "title": "Cắt đứt nguồn lợi đối địch",
           "text": [
             "Gây rối kho bãi và nguồn thu của phe {adversary}."
-          ]
+          ],
+          "presence": "field"
         },
         {
           "kind": "defeat",
@@ -2531,7 +2543,8 @@
           "title": "Hiệp trợ tông vụ trọng yếu",
           "text": [
             "Dành nhiều mùa giúp {offerer} xử lý công vụ trọng tâm."
-          ]
+          ],
+          "presence": "remote"
         },
         {
           "kind": "event",
@@ -2635,7 +2648,8 @@
           "title": "Tĩnh tọa tham ngộ",
           "text": [
             "Dành nhiều mùa cảm nhận đạo vận lưu lại trên vách đá."
-          ]
+          ],
+          "presence": "field"
         },
         {
           "kind": "craft",
@@ -2752,7 +2766,8 @@
           "title": "Phá giải cấm chế",
           "text": [
             "Đồng lực hóa giải lớp cấm chế ngoài mật thất."
-          ]
+          ],
+          "presence": "field"
         },
         {
           "kind": "event",
@@ -2855,7 +2870,8 @@
           "title": "Trông lò giữ hỏa",
           "text": [
             "Không rời lò nửa bước suốt kỳ tôi luyện bảo khí."
-          ]
+          ],
+          "presence": "remote"
         },
         {
           "kind": "event",
@@ -2976,7 +2992,8 @@
           "title": "Cố thủ trận địa",
           "text": [
             "Đánh bật nhiều đợt quấy nhiễu giữ nguyên vẹn linh mạch."
-          ]
+          ],
+          "presence": "field"
         },
         {
           "kind": "event",
@@ -3087,7 +3104,8 @@
           "title": "Thu thập dược dẫn",
           "text": [
             "Kiên nhẫn canh thời điểm dị thảo nở hoa để thu hái."
-          ]
+          ],
+          "presence": "field"
         },
         {
           "kind": "craft",
@@ -3228,7 +3246,8 @@
           "title": "Đoạt lại mật sổ",
           "text": [
             "Âm thầm đột nhập lấy mật sổ mà không để lộ dấu vết."
-          ]
+          ],
+          "presence": "field"
         },
         {
           "kind": "event",
@@ -3347,7 +3366,8 @@
           "title": "Cửa ải kiên tâm",
           "text": [
             "Tĩnh tọa vượt qua khảo nghiệm tâm ma suốt một mùa."
-          ]
+          ],
+          "presence": "remote"
         },
         {
           "kind": "event",
@@ -3477,7 +3497,8 @@
           "title": "Trấn thủ đáy hàn trì",
           "text": [
             "Chống chọi hàn sát suốt nhiều mùa cho tới khi cổ ấn khép kín."
-          ]
+          ],
+          "presence": "field"
         },
         {
           "kind": "event",
@@ -3603,7 +3624,8 @@
           "title": "Thám hiểm ngoại vi Phù Tang",
           "text": [
             "Đi sâu vào vết nứt không gian tìm lấy di bảo."
-          ]
+          ],
+          "presence": "field"
         },
         {
           "kind": "event",
@@ -3712,7 +3734,8 @@
           "title": "Phá hủy tuyến hậu cần",
           "text": [
             "Lần lượt chặt đứt nguồn tiếp tế của {adversary}."
-          ]
+          ],
+          "presence": "field"
         },
         {
           "kind": "craft",
@@ -3874,7 +3897,8 @@
           "title": "Thanh toán đại hội",
           "text": [
             "Chủ trì phiên đối soát khép lại món nợ trăm năm."
-          ]
+          ],
+          "presence": "remote"
         },
         {
           "kind": "event",
@@ -4003,7 +4027,8 @@
           "title": "Hợp tấu thử âm",
           "text": [
             "Tĩnh tâm điều hòa thần hồn theo từng cung bậc đạo âm."
-          ]
+          ],
+          "presence": "remote"
         },
         {
           "kind": "event",
@@ -4140,7 +4165,8 @@
           "title": "Mở niêm phong cổ điện",
           "text": [
             "Xuyên qua đại trận phòng hộ thu hồi bảo hộp."
-          ]
+          ],
+          "presence": "field"
         },
         {
           "kind": "event",
@@ -4416,7 +4442,8 @@
           "title": "Thương thảo điều khoản bồi hoàn",
           "text": [
             "Đứng giữa đối chiếu tổn thất và lập ước khoản bồi thường công bằng."
-          ]
+          ],
+          "presence": "field"
         },
         {
           "kind": "event",
@@ -4597,7 +4624,8 @@
           "title": "Sao chép văn bia và đo mắt trận",
           "text": [
             "Ghi chép trọn vẹn cổ văn đồng thời kiểm tra các điểm rò rỉ linh khí."
-          ]
+          ],
+          "presence": "field"
         },
         {
           "kind": "craft",
@@ -4713,7 +4741,8 @@
           "title": "Trấn giữ trận pháp suốt kỳ bế quan",
           "text": [
             "Giữ nhịp tụ linh ổn định và ngăn mọi kẻ dòm ngó tiếp cận động phủ."
-          ]
+          ],
+          "presence": "field"
         },
         {
           "kind": "event",
@@ -4835,7 +4864,8 @@
           "title": "Áp tải đoàn xe qua tuyến đường hiểm",
           "text": [
             "Giữ vững trật tự đoàn buôn và ngăn đầu cơ ép giá dọc đường."
-          ]
+          ],
+          "presence": "field"
         },
         {
           "kind": "deliver",
@@ -5017,7 +5047,8 @@
           "title": "Đo đạc độ đậm đặc linh khí",
           "text": [
             "Cắm mốc địa mạch qua các tầng đá để xác định hướng chảy chính."
-          ]
+          ],
+          "presence": "field"
         },
         {
           "kind": "craft",
@@ -5142,7 +5173,8 @@
           "title": "Dẫn đoàn qua vùng giao tranh",
           "text": [
             "Điều đình tại các chốt kiểm soát và né tránh ổ phục kích."
-          ]
+          ],
+          "presence": "field"
         },
         {
           "kind": "deliver",
@@ -5273,7 +5305,8 @@
           "title": "Dò tung tích hang ổ tại {target_place}",
           "text": [
             "Điều tra nơi {adversary} cất giấu quyển bí tịch."
-          ]
+          ],
+          "presence": "field"
         },
         {
           "kind": "defeat",
@@ -5422,7 +5455,8 @@
           "title": "Chủ trì nghị sự liên tông",
           "text": [
             "Dung hòa lợi ích linh mạch và ranh giới giữa các phái đối lập."
-          ]
+          ],
+          "presence": "field"
         },
         {
           "kind": "deliver",
@@ -5698,7 +5732,8 @@
           "title": "Áp tải rương sính lễ qua biên cảnh",
           "text": [
             "Canh giữ đoàn xe hoa lễ suốt đường núi rừng tránh kẻ quấy nhiễu."
-          ]
+          ],
+          "presence": "field"
         },
         {
           "kind": "deliver",
@@ -5790,7 +5825,8 @@
           "title": "Khảo đo và khai tách lõi sao sa",
           "text": [
             "Lập la bàn dò mạch kim khí và tách lõi quặng sạch khỏi lớp đá tro."
-          ]
+          ],
+          "presence": "field"
         },
         {
           "kind": "event",
@@ -5906,7 +5942,8 @@
           "title": "Thuyết phục hai bên ký lại khoán ước",
           "text": [
             "Đi lại điều đình giữa trạm thuế đại tông và các trưởng lão địa phương."
-          ]
+          ],
+          "presence": "field"
         },
         {
           "kind": "event",
@@ -6218,7 +6255,8 @@
           "title": "Tuần canh hành lang di cư",
           "text": [
             "Đuổi thợ săn trộm và điều hướng đầu đàn suốt nhiều mùa."
-          ]
+          ],
+          "presence": "field"
         },
         {
           "kind": "event",
@@ -6344,7 +6382,8 @@
           "title": "Cắm trận kỳ điều hòa thủy hỏa",
           "text": [
             "Trực chiến giữ nhịp trận kỳ cho đến khi mạch khí chảy êm trở lại."
-          ]
+          ],
+          "presence": "field"
         },
         {
           "kind": "event",
@@ -6473,7 +6512,8 @@
           "title": "Giám sát trao trả hai chiều",
           "text": [
             "Giữ vững trật tự để cả hai nhóm tù binh cùng rút về an toàn."
-          ]
+          ],
+          "presence": "field"
         },
         {
           "kind": "event",
@@ -6728,7 +6768,8 @@
           "title": "Giải khóa cổ trận lấy viên đá chủ",
           "text": [
             "Cân bằng luồng linh khí ngàn năm để gỡ nguyên vẹn đá khóa trận mà không làm sập hầm."
-          ]
+          ],
+          "presence": "field"
         },
         {
           "kind": "deliver",
@@ -7311,7 +7352,8 @@
           "title": "Theo dõi đường dây chuyển sổ",
           "text": [
             "Kiên nhẫn mật phục suốt mùa để thu lại quyển sổ nguyên vẹn mà không đánh động phường thị."
-          ]
+          ],
+          "presence": "field"
         },
         {
           "kind": "event",
@@ -7963,7 +8005,8 @@
           "title": "Tĩnh tọa dưỡng kiếm ý trước trận",
           "text": [
             "Dành trọn một mùa điều tức, chỉnh đốn pháp bảo cho trận thử kiếm."
-          ]
+          ],
+          "presence": "remote"
         },
         {
           "kind": "defeat",
@@ -8334,7 +8377,8 @@
           "title": "Cắt đứt mạng lưới phù báo động",
           "text": [
             "Âm thầm gỡ bỏ các chốt phù cảnh giới để cô lập {target_person}."
-          ]
+          ],
+          "presence": "field"
         },
         {
           "kind": "defeat",
@@ -8607,7 +8651,8 @@
           "title": "Trấn mạch khóa kín vết nứt",
           "text": [
             "Dùng nguyên lực duy trì trận bàn suốt nhiều mùa cho tới khi mạch lôi êm dịu trở lại."
-          ]
+          ],
+          "presence": "field"
         }
       ],
       "rare_reward": {
@@ -8731,7 +8776,8 @@
           "title": "Trực canh giữa tầng kiếp vân",
           "text": [
             "Giữ vững khí trường hộ pháp không rời nửa bước suốt kỳ độ kiếp."
-          ]
+          ],
+          "presence": "field"
         },
         {
           "kind": "event",
@@ -9001,7 +9047,8 @@
           "title": "Phá giải kết giới Huyết Mặc",
           "text": [
             "Lần lượt bóc tách bảy tầng ấn huyết trước khi đối mặt chủ nhân trận pháp."
-          ]
+          ],
+          "presence": "field"
         },
         {
           "kind": "defeat",
@@ -9134,7 +9181,8 @@
           "title": "Tẩy luyện đạo ý trước giờ quyết đấu",
           "text": [
             "Thu liễm nguyên thần, hợp nhất công pháp và pháp bảo lên cảnh giới viên mãn."
-          ]
+          ],
+          "presence": "remote"
         },
         {
           "kind": "visit",
@@ -9586,7 +9634,8 @@
           "title": "Dẫn khí Hóa Thần hợp nhất trụ trận",
           "text": [
             "Giữ nhịp nguyên thần suốt nhiều mùa để trụ định mạch bắt rễ sâu vào địa tâm."
-          ]
+          ],
+          "presence": "field"
         },
         {
           "kind": "deliver",
@@ -10061,7 +10110,8 @@
           "title": "Luyện nhịp trận hình tại {place}",
           "text": [
             "Hợp luyện hiệu lệnh còi trống và thế tiến thoái cùng đồng môn suốt một mùa."
-          ]
+          ],
+          "presence": "field"
         },
         {
           "kind": "defeat",
@@ -10264,7 +10314,8 @@
           "title": "Ngộ thế xuất chiêu trước trận",
           "text": [
             "Luyện liền mạch suốt một mùa để giữ tâm ý bất động khi chạm binh khí."
-          ]
+          ],
+          "presence": "remote"
         },
         {
           "kind": "defeat",
@@ -10522,7 +10573,8 @@
           "title": "Gắn ấn hàn gắn khe rò hỏa mạch",
           "text": [
             "Duy trì dòng linh lực ổn định suốt nhiều mùa cho tới khi cổ ấn khớp hoàn toàn với thân lò."
-          ]
+          ],
+          "presence": "field"
         },
         {
           "kind": "event",
@@ -10877,7 +10929,8 @@
           "title": "Củng cố trận thế thủ lũy",
           "text": [
             "Trực canh suốt mùa để gia cố từng phiến đá trận chống đợt công phá."
-          ]
+          ],
+          "presence": "field"
         },
         {
           "kind": "defeat",
@@ -11391,7 +11444,8 @@
           "title": "Tĩnh tọa hợp nhất nguyên thần",
           "text": [
             "Bế quan điều hòa thiên địa linh khí để bước lên đỉnh phong với trạng thái hoàn mỹ."
-          ]
+          ],
+          "presence": "remote"
         },
         {
           "kind": "visit",
@@ -11695,7 +11749,8 @@
           "title": "Truyền nguyên thần thắp sáng đăng thế kỷ",
           "text": [
             "Duy trì đạo hỏa Hóa Thần suốt nhiều mùa cho tới khi ánh đèn nối liền bốn phương trời."
-          ]
+          ],
+          "presence": "field"
         },
         {
           "kind": "deliver",
@@ -11817,7 +11872,8 @@
           "title": "Điều tức theo nhịp gió núi",
           "text": [
             "Luyện thân pháp và điều hòa lôi khí suốt một mùa để sẵn sàng xuất chiêu."
-          ]
+          ],
+          "presence": "remote"
         },
         {
           "kind": "defeat",
@@ -12061,7 +12117,8 @@
           "title": "Giữ tâm tỉnh táo phá màn mộng cảnh",
           "text": [
             "Kiên trì điều tức vượt qua ba lớp huyễn âm trước khi áp sát người gảy đàn."
-          ]
+          ],
+          "presence": "field"
         },
         {
           "kind": "defeat",
@@ -12542,7 +12599,8 @@
           "title": "Ổn định dư âm cổ trận quanh di tích",
           "text": [
             "Kiên trì điều hòa linh khí quanh các trụ đá vỡ để chặn sóng âm khuấy động sơn dã."
-          ]
+          ],
+          "presence": "field"
         },
         {
           "kind": "defeat",
@@ -12691,7 +12749,8 @@
           "title": "Đóng lại cổ ấn lôi – hỏa tại {target_place}",
           "text": [
             "Đặt trận bàn vào mắt ấn và giữ thế ổn định suốt một mùa cho tàn khí lắng xuống."
-          ]
+          ],
+          "presence": "field"
         },
         {
           "kind": "event",
@@ -12813,7 +12872,8 @@
           "title": "Hong khô và đối chiếu thẻ đèn cổ tại {place}",
           "text": [
             "Giúp {offerer} hong khô hải đồ ẩm muối và khớp đủ thẻ đèn sông không thiếu tấm nào."
-          ]
+          ],
+          "presence": "remote"
         },
         {
           "kind": "event",
@@ -13071,7 +13131,8 @@
           "title": "Lọc sạch sát khí và kiểm kê ống thẻ Hồ Thiên",
           "text": [
             "Tĩnh tọa một mùa hóa giải sát khí còn bám trên cán cờ và niêm phong đủ các ống đồng cổ."
-          ]
+          ],
+          "presence": "field"
         },
         {
           "kind": "event",
@@ -13272,7 +13333,8 @@
           "title": "Mài giũa kiếm thế trước ngày lên đài",
           "text": [
             "Điều hòa chân nguyên và rèn thân pháp một mùa ngay tại thao trường {place}."
-          ]
+          ],
+          "presence": "field"
         },
         {
           "kind": "defeat",
@@ -13501,7 +13563,8 @@
           "title": "Điều tức thích nghi gió tuyết trên đài băng",
           "text": [
             "Rèn chân khí chịu hàn suốt một mùa để giữ bộ pháp vững vàng trên mặt băng trơn."
-          ]
+          ],
+          "presence": "remote"
         },
         {
           "kind": "defeat",
@@ -13637,7 +13700,8 @@
           "title": "Tĩnh tọa dẫn lôi dưỡng thần trước giờ khai đài",
           "text": [
             "Ổn định thần thức và pháp lực suốt một mùa để chạm trạng thái viên mãn nhất."
-          ]
+          ],
+          "presence": "remote"
         },
         {
           "kind": "defeat",
@@ -13978,7 +14042,8 @@
           "title": "Ghi chép dược tính hoàn sổ tại {place}",
           "text": [
             "Quay lại {place} báo cáo hiệu quả lô thuốc với {offerer} và nhận thù lao."
-          ]
+          ],
+          "presence": "field"
         }
       ],
       "rare_reward": null,
@@ -14197,7 +14262,8 @@
           "title": "Nhổ cọc hút khí và dưỡng lại nhánh mạch",
           "text": [
             "Gỡ sạch cọc đồng và tĩnh tọa một mùa dẫn mạch khí trở lại thông suốt."
-          ]
+          ],
+          "presence": "field"
         },
         {
           "kind": "event",
@@ -14337,7 +14403,8 @@
           "title": "Trấn giữ nghi lễ hạ đá móng tại {place}",
           "text": [
             "Đặt trận bàn vào mắt chính và túc trực trọn một mùa cho tới khi nền móng khóa chặt."
-          ]
+          ],
+          "presence": "field"
         },
         {
           "kind": "event",
@@ -14443,7 +14510,8 @@
           "title": "Luyện bộ pháp Thủy Đạo bên bờ ghềnh",
           "text": [
             "Tập chuyển thế mềm mại suốt một mùa trên những phiến đá trơn nước."
-          ]
+          ],
+          "presence": "remote"
         },
         {
           "kind": "defeat",
@@ -14579,7 +14647,8 @@
           "title": "Dưỡng lại rễ linh mộc bằng Mộc khí",
           "text": [
             "Rót Mộc linh khí hàn gắn vết cắt suốt một mùa cho cây cổ hồi sinh."
-          ]
+          ],
+          "presence": "field"
         },
         {
           "kind": "event",
@@ -14834,7 +14903,8 @@
           "title": "Đầm chặt địa mạch bằng Thổ khí",
           "text": [
             "Kiên trì điều hòa Thổ khí suốt một mùa để nền núi vững chắc trở lại."
-          ]
+          ],
+          "presence": "field"
         },
         {
           "kind": "event",
@@ -15071,7 +15141,8 @@
           "title": "Tĩnh tọa luyện Thái Âm dưới sương đêm",
           "text": [
             "Kiên trì điều tức một mùa cho thần thức trong vắt như mặt nước phản trăng."
-          ]
+          ],
+          "presence": "remote"
         },
         {
           "kind": "defeat",
@@ -15313,7 +15384,8 @@
           "title": "Kiểm nghiệm vận hành và hồi báo tại {place}",
           "text": [
             "Ghi sổ nghiệm thu cùng {offerer} tại {place} và nhận tiền công."
-          ]
+          ],
+          "presence": "field"
         }
       ],
       "rare_reward": null,
@@ -15399,7 +15471,8 @@
           "title": "Phân định Hư – Thực khóa chặt bản thể địch",
           "text": [
             "Giữ thần thức không dao động suốt một mùa để ép {target_person} lộ nguyên hình."
-          ]
+          ],
+          "presence": "field"
         },
         {
           "kind": "defeat",
@@ -15657,7 +15730,8 @@
           "title": "Hộ pháp bình ổn tâm ma cho đối phương",
           "text": [
             "Ngồi tĩnh tọa một mùa truyền đạo ý Bồ Đề giúp tâm thần {target_person} trở lại thanh minh."
-          ]
+          ],
+          "presence": "field"
         },
         {
           "kind": "event",
@@ -15867,7 +15941,8 @@
           "title": "Mang hồi âm bình an về {place}",
           "text": [
             "Trở lại {place} báo tin ân sư mạnh khỏe cho {offerer} và nhận trọng tạ."
-          ]
+          ],
+          "presence": "field"
         }
       ],
       "rare_reward": null,
@@ -15964,7 +16039,8 @@
           "title": "Sao chép giữ bản gốc di vật tại {place}",
           "text": [
             "Cùng {offerer} kiểm đủ từng trang kiếm phổ không thiếu một chiêu nào."
-          ]
+          ],
+          "presence": "remote"
         },
         {
           "kind": "event",
@@ -16095,7 +16171,8 @@
           "title": "Hộ tống người bị thương rút khỏi khe hiểm",
           "text": [
             "Che chắn dọc đường rút lui suốt một mùa cho tới khi bằng hữu thoát hiểm an toàn."
-          ]
+          ],
+          "presence": "field"
         },
         {
           "kind": "event",
@@ -16312,7 +16389,8 @@
           "title": "Công khai đối chiếu sổ thuế tại {place}",
           "text": [
             "Cùng chấp pháp đường công bố rõ khoản bớt xén suốt một mùa để an lòng đệ tử."
-          ]
+          ],
+          "presence": "remote"
         },
         {
           "kind": "event",
@@ -16447,7 +16525,8 @@
           "title": "Rà soát mạng lưới mật tín tại {place}",
           "text": [
             "Phối hợp trưởng lão chấp pháp nhổ tận gốc đường dây tuồn tin suốt một mùa."
-          ]
+          ],
+          "presence": "remote"
         },
         {
           "kind": "event",
@@ -16558,7 +16637,8 @@
           "title": "Giăng mồi nhử ép sát thủ lộ diện",
           "text": [
             "Kiên nhẫn bày kế dụ mồi suốt một mùa khiến {target_person} phải tự chui đầu ra sáng."
-          ]
+          ],
+          "presence": "field"
         },
         {
           "kind": "defeat",
@@ -16955,7 +17035,8 @@
           "title": "Lọc sạch giếng nước và dẫn thương đoàn qua ải",
           "text": [
             "Dọn sạch thuốc độc quanh miệng giếng và bảo vệ tuyến đường một mùa cho ổn định."
-          ]
+          ],
+          "presence": "field"
         },
         {
           "kind": "event",
@@ -17214,7 +17295,8 @@
           "title": "Kiểm kê tang vật đóng sổ tại {place}",
           "text": [
             "Phối hợp cùng {offerer} đối chiếu nguồn rèn số vũ khí thu giữ."
-          ]
+          ],
+          "presence": "remote"
         },
         {
           "kind": "event",
@@ -17460,7 +17542,8 @@
           "title": "Đốt sạch tro độc và rải bột thanh lọc dòng suối",
           "text": [
             "Tiêu hủy trọn vẹn bã độc và giữ sạch đầu nguồn suốt một mùa mưa."
-          ]
+          ],
+          "presence": "field"
         },
         {
           "kind": "event",
@@ -17706,7 +17789,8 @@
           "title": "Tuần tra lập lại kỷ luật dọc vịnh",
           "text": [
             "Túc trực suốt một mùa hộ tống thương thuyền qua lại vùng biển an toàn."
-          ]
+          ],
+          "presence": "field"
         },
         {
           "kind": "event",
@@ -17830,7 +17914,8 @@
           "title": "Điều khí dưỡng mạch suốt một mùa trọn vẹn",
           "text": [
             "Tĩnh tọa dẫn đạo khí ôn hòa giúp linh mạch cổ hồi sinh đều đặn."
-          ]
+          ],
+          "presence": "field"
         },
         {
           "kind": "event",
@@ -17943,7 +18028,8 @@
           "title": "Điều tức dưỡng nhuệ khí trước trận lớn",
           "text": [
             "Tĩnh tâm điều khí một mùa để đạt phong độ đỉnh cao nhất."
-          ]
+          ],
+          "presence": "remote"
         },
         {
           "kind": "defeat",
@@ -18092,7 +18178,8 @@
           "title": "Kiểm kê và niêm phong cổ khí bên trong",
           "text": [
             "Gỡ hết bẫy cổ và đóng rương toàn bộ di vật an toàn suốt một mùa."
-          ]
+          ],
+          "presence": "field"
         },
         {
           "kind": "event",
@@ -18228,7 +18315,8 @@
           "title": "Chứng giám bàn giao mốc giới tại {place}",
           "text": [
             "Đứng ra giám sát một mùa cho tới khi bia ranh giới mới được đóng chặt."
-          ]
+          ],
+          "presence": "remote"
         },
         {
           "kind": "event",
@@ -18358,7 +18446,8 @@
           "title": "Tĩnh tọa hợp nhất nguyên thần trước giờ khai chiến",
           "text": [
             "Điều hòa thần thức và thiên địa linh khí suốt một mùa lên mức viên mãn."
-          ]
+          ],
+          "presence": "remote"
         },
         {
           "kind": "defeat",
@@ -18498,7 +18587,8 @@
           "title": "Chứng giám đóng ấn Minh Ước tại {place}",
           "text": [
             "Trực tiếp bảo chứng trọn một mùa cho tới khi thất đại phái hoàn tất ký kết."
-          ]
+          ],
+          "presence": "remote"
         },
         {
           "kind": "event",
@@ -18632,7 +18722,8 @@
           "title": "Hàn kín khe kiếp lôi tại {target_place}",
           "text": [
             "Rót pháp lực Hóa Thần khóa chặt cổ trận suốt một mùa cho bầu trời trở lại quang đãng."
-          ]
+          ],
+          "presence": "field"
         },
         {
           "kind": "event",
@@ -18764,7 +18855,8 @@
           "title": "Truyền pháp lực Hóa Thần định trụ bách niên",
           "text": [
             "Tĩnh tọa trọn một mùa hợp nhất chín nhánh linh mạch sáng rực chân trời."
-          ]
+          ],
+          "presence": "field"
         },
         {
           "kind": "event",
@@ -18874,7 +18966,8 @@
           "title": "Dẫn tinh quang điều tức suốt một mùa",
           "text": [
             "Tĩnh tọa đón ánh sao đêm để chiêu thức chuyển biến chuẩn như quỹ đạo."
-          ]
+          ],
+          "presence": "remote"
         },
         {
           "kind": "defeat",
@@ -19010,7 +19103,8 @@
           "title": "An ủi thương hộ và điều tĩnh sát khí tại {place}",
           "text": [
             "Lắng dịu dư âm sát khí suốt một mùa để đạo tâm không bị oán niệm xâm lấn."
-          ]
+          ],
+          "presence": "remote"
         },
         {
           "kind": "event",
@@ -19257,7 +19351,8 @@
           "title": "Đối chiếu sổ nghiệm thu tại {place}",
           "text": [
             "Trở về {place} xác nhận nghiệm thu cùng {offerer} và nhận tiền công."
-          ]
+          ],
+          "presence": "field"
         }
       ],
       "rare_reward": null,
@@ -19343,7 +19438,8 @@
           "title": "Đọc hướng ẩm gió khóa lối trốn của địch",
           "text": [
             "Kiên nhẫn rà luồng sương suốt một mùa để {target_person} hết đường ẩn bóng."
-          ]
+          ],
+          "presence": "field"
         },
         {
           "kind": "defeat",
@@ -19678,7 +19774,8 @@
           "title": "Tụ nhất niệm chuẩn bị đón đường kiếm cực đoan",
           "text": [
             "Rèn tâm tĩnh chuyên nhất một mùa để không bị khí thế cuồng si đè bẹp."
-          ]
+          ],
+          "presence": "field"
         },
         {
           "kind": "defeat",
@@ -19919,7 +20016,8 @@
           "title": "Quan sát điểm yếu căn cơ tại {place}",
           "text": [
             "Dành một mùa theo dõi buổi luyện tập để nắm rõ từng lỗi sai của {target_person}."
-          ]
+          ],
+          "presence": "remote"
         },
         {
           "kind": "defeat",
@@ -20374,7 +20472,8 @@
           "title": "Củng cố phòng tuyến và truyền kinh nghiệm tại {place}",
           "text": [
             "Túc trực một mùa chấn chỉnh sĩ khí đệ tử giữ thành quanh {place}."
-          ]
+          ],
+          "presence": "field"
         },
         {
           "kind": "event",
@@ -20627,7 +20726,8 @@
           "title": "Giải mã sổ gián điệp tại {place}",
           "text": [
             "Phối hợp cùng {offerer} khóa sạch các lỗ hổng tin tức suốt một mùa."
-          ]
+          ],
+          "presence": "remote"
         },
         {
           "kind": "event",
@@ -20754,7 +20854,8 @@
           "title": "Mang biên nhận y quán về {place}",
           "text": [
             "Báo tin trạm thương binh đủ thuốc cho {offerer} tại {place} và nhận tiền công."
-          ]
+          ],
+          "presence": "field"
         }
       ],
       "rare_reward": null,
@@ -20852,7 +20953,8 @@
           "title": "Hộ tống sứ đoàn rút về an toàn tại {place}",
           "text": [
             "Che chở sứ đoàn suốt một mùa cho tới khi hiệp ước đình chiến chính thức có hiệu lực."
-          ]
+          ],
+          "presence": "field"
         },
         {
           "kind": "event",
@@ -21097,7 +21199,8 @@
           "title": "Gia cố chống sập và chuyển lô quặng đầu tiên",
           "text": [
             "Canh chừng hầm mỏ một mùa cho tới khi lô tinh thiết đầu tiên lên xe an toàn."
-          ]
+          ],
+          "presence": "field"
         },
         {
           "kind": "event",
@@ -21219,7 +21322,8 @@
           "title": "Điều khí ổn định móng công trình suốt một mùa",
           "text": [
             "Túc trực dẫn khí đều đặn cho tới khi áp suất túi khí hoàn toàn hạ nhiệt."
-          ]
+          ],
+          "presence": "field"
         },
         {
           "kind": "event",
@@ -21346,7 +21450,8 @@
           "title": "Chuyển toàn bộ cổ kinh vào kho mới tại {place}",
           "text": [
             "Phối hợp thủ thư sắp xếp, hong khô và niêm phong đầy đủ kinh tịch suốt một mùa."
-          ]
+          ],
+          "presence": "field"
         },
         {
           "kind": "event",
@@ -21597,7 +21702,8 @@
           "title": "Lắp kính và cân chỉnh vòng sao suốt một mùa",
           "text": [
             "Phối hợp quan tinh sư cân chỉnh chính xác góc chiếu trong nhiều đêm trời quang."
-          ]
+          ],
+          "presence": "field"
         },
         {
           "kind": "event",
@@ -21722,7 +21828,8 @@
           "title": "Thiêu hủy tro đan độc và thu hồi linh thảo",
           "text": [
             "Đốt sạch bã tà đan để không còn độc khí thấm xuống đất."
-          ]
+          ],
+          "presence": "field"
         },
         {
           "kind": "event",
@@ -21853,7 +21960,8 @@
           "title": "Đặt lại chuông cổ và gia cố cửa mộ tại {place}",
           "text": [
             "Hộ pháp một mùa để lễ an vị hoàn tất không chút quấy nhiễu."
-          ]
+          ],
+          "presence": "field"
         },
         {
           "kind": "event",
@@ -22096,7 +22204,8 @@
           "title": "Hoàn trả khế ước cho các tiểu phái quanh {place}",
           "text": [
             "Đích thân giao lại giấy tờ cho chủ mỏ và chấn chỉnh trật tự phường hội."
-          ]
+          ],
+          "presence": "remote"
         },
         {
           "kind": "event",
@@ -22234,7 +22343,8 @@
           "title": "Dịu lại sát khí thanh cổ kiếm tại {place}",
           "text": [
             "Tĩnh tọa một mùa tẩy sạch ma khí còn bám trên lưỡi cổ kiếm."
-          ]
+          ],
+          "presence": "remote"
         },
         {
           "kind": "event",
@@ -22369,7 +22479,8 @@
           "title": "Đóng lại phong ấn bảo khố tại {place}",
           "text": [
             "Trấn giữ suốt một mùa cho chiếc ấn thượng cổ trở về trạng thái yên bình."
-          ]
+          ],
+          "presence": "field"
         },
         {
           "kind": "event",
@@ -22490,7 +22601,8 @@
           "title": "Quan sát hải lưu và tích tụ uy thế",
           "text": [
             "Dưỡng tinh súc nhuệ suốt một mùa trước ngày đại chiến bên bờ sóng."
-          ]
+          ],
+          "presence": "remote"
         },
         {
           "kind": "defeat",
@@ -22639,7 +22751,8 @@
           "title": "Giải tán đám tín đồ và niêm phong phế tích",
           "text": [
             "Ổn định trật tự quanh phế tích suốt một mùa để kẻ xấu không thể mượn danh nữa."
-          ]
+          ],
+          "presence": "field"
         },
         {
           "kind": "event",
@@ -22773,7 +22886,8 @@
           "title": "Thanh tẩy dư âm ảo giác quanh đỉnh núi",
           "text": [
             "Tĩnh tọa truyền thanh khí suốt một mùa cho vùng núi hoàn toàn yên bình."
-          ]
+          ],
+          "presence": "field"
         },
         {
           "kind": "event",
@@ -22903,7 +23017,8 @@
           "title": "Hòa nhập thiên địa dưỡng đạo ý viên mãn",
           "text": [
             "Tĩnh tọa suốt một mùa để vạn đạo quy nhất trước khi bước lên đỉnh mây."
-          ]
+          ],
+          "presence": "remote"
         },
         {
           "kind": "defeat",
@@ -23016,7 +23131,8 @@
             "Khoanh lại mốc ranh mới giữa sườn núi để ngăn kẻ khác cướp trọn đường mạch."
           ],
           "seasons": 1,
-          "use_mission_param": true
+          "use_mission_param": true,
+          "presence": "field"
         },
         {
           "kind": "event",
@@ -23120,7 +23236,8 @@
             "Ngồi cân lại từng lạng thảo dược dưới đèn dầu để khóa sổ không thiếu hụt."
           ],
           "seasons": 1,
-          "use_mission_param": true
+          "use_mission_param": true,
+          "presence": "field"
         },
         {
           "kind": "event",
@@ -23338,7 +23455,8 @@
             "Đối chiếu dấu gia tộc và ép chủ tiệm trả trâm mà không loan tin cho họ khác."
           ],
           "seasons": 1,
-          "use_mission_param": true
+          "use_mission_param": true,
+          "presence": "field"
         },
         {
           "kind": "event",
@@ -23442,7 +23560,8 @@
             "Dán phù khóa bờ đập và đóng dấu lịch mở nước luân phiên cho hai cánh đồng."
           ],
           "seasons": 1,
-          "use_mission_param": true
+          "use_mission_param": true,
+          "presence": "field"
         },
         {
           "kind": "event",
@@ -23673,7 +23792,8 @@
             "Dựng thẳng lại ba tấm bia đá rồi vạch rõ giới hạn cho dân làng chân núi."
           ],
           "seasons": 1,
-          "use_mission_param": true
+          "use_mission_param": true,
+          "presence": "field"
         },
         {
           "kind": "event",
@@ -24005,7 +24125,8 @@
           "title": "Ổn định áp mạch phụ quanh {target_place}",
           "text": [
             "Điều tiết cửa xả đá và đóng bớt các khe rỉ khí quanh {target_place}."
-          ]
+          ],
+          "presence": "field"
         },
         {
           "kind": "deliver",
@@ -24146,7 +24267,8 @@
           "title": "Ghi chép dư luật thiên kiếp",
           "text": [
             "Chỉnh lại ống đồng dẫn lôi và chép chu kỳ tụ lôi dưới nền đá {target_place}."
-          ]
+          ],
+          "presence": "field"
         },
         {
           "kind": "defeat",
@@ -24281,7 +24403,8 @@
           "title": "Ép ty thuế đóng dấu xóa nợ ảo",
           "text": [
             "Giám sát việc niêm lại sổ cái và cấp biên bản gạch nợ tại {target_place}."
-          ]
+          ],
+          "presence": "field"
         },
         {
           "kind": "event",
@@ -24389,7 +24512,8 @@
           "title": "Khai tách khối quặng hỏa tâm",
           "text": [
             "Tách từng phiến khoáng không làm vỡ lõi giữ lửa giữa gió buốt."
-          ]
+          ],
+          "presence": "field"
         },
         {
           "kind": "deliver",
@@ -24489,7 +24613,8 @@
           "title": "Tháo dây xích gỉ giữ chuông triều",
           "text": [
             "Gỡ các mắt xích ăn mòn để dứt tiếng ngân gọi thú; mặt biển lặng xuống và bầy thủy thú dần lặn trả về nước sâu."
-          ]
+          ],
+          "presence": "field"
         },
         {
           "kind": "defeat",
@@ -24615,7 +24740,8 @@
           "title": "Soi góc sao đêm bằng gương đồng",
           "text": [
             "Đo lại đúng độ lệch nửa tấc của ngôi sao ẩn trên mặt nước tĩnh."
-          ]
+          ],
+          "presence": "field"
         },
         {
           "kind": "defeat",
@@ -24760,7 +24886,8 @@
           "title": "Thu hồi hòm ấn mực đỏ không gây kinh động",
           "text": [
             "Rút chiếc hòm bọc vải lanh khỏi kho sau trước khi chuông chợ đêm điểm."
-          ]
+          ],
+          "presence": "field"
         },
         {
           "kind": "event",
@@ -24868,7 +24995,8 @@
           "title": "Hạ trận ngoài bằng thẻ bài cũ",
           "text": [
             "Khớp thẻ đồng vào hốc đá và xả từ từ luồng khí loạn lên trời cao."
-          ]
+          ],
+          "presence": "field"
         },
         {
           "kind": "event",
@@ -25054,7 +25182,8 @@
           "title": "Tập kích và thiêu hủy quân nhu",
           "text": [
             "Ẩn mình chờ đoàn linh xa đi qua, ra tay đoạt lấy đan dược và phá hủy các rương tiếp tế."
-          ]
+          ],
+          "presence": "field"
         },
         {
           "kind": "event",
@@ -25156,7 +25285,8 @@
           "title": "Đánh sập trụ trận biên cương",
           "text": [
             "Cắm phá trận châm làm nghẽn linh mạch rồi rút lui trước khi quân tuần tiễu địch kịp khép vòng vây."
-          ]
+          ],
+          "presence": "field"
         },
         {
           "kind": "event",
@@ -25262,7 +25392,8 @@
           "title": "Ghi chép hiệu kỳ và bố phòng",
           "text": [
             "Bỏ trọn một mùa theo dõi cờ hiệu, giờ đổi gác và lộ trình phi chu của địch mà không để lộ dấu vết."
-          ]
+          ],
+          "presence": "field"
         },
         {
           "kind": "event",
@@ -25357,7 +25488,8 @@
           "title": "Hộ tống thương binh vượt vòng vây",
           "text": [
             "Băng bó linh thương, bố trí nghi binh đánh lạc hướng truy binh và mở đường rút về hậu phương."
-          ]
+          ],
+          "presence": "field"
         },
         {
           "kind": "event",
@@ -25642,7 +25774,8 @@
           "title": "Khắc lại phù văn và ổn định hộ trận",
           "text": [
             "Bỏ mùa tu hành thay thế trận kỳ hư hại, khắc bổ phù văn và dẫn linh lực gia cố toàn bộ phòng tuyến."
-          ]
+          ],
+          "presence": "field"
         },
         {
           "kind": "event",

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "_doc": "Đạo Đồ Side-Trees (m2-gd-007): templated cultivation-technique and tree-bearing item mini-trees sharing the single Đạo Đồ point pool (ADR-0004). Nodes carry ranked modifiers (linear per rank) and parent adjacency; points spent here are permanent (no refunds/respec). All stat keys match assets/data/character_stat_labels.json.",
+  "_doc": "Đạo Đồ Side-Trees (m2-gd-007): templated cultivation-technique and tree-bearing item mini-trees sharing the single Đạo Đồ point pool (ADR-0004). Nodes carry ranked modifiers (linear per rank) and parent adjacency; connectivity-safe ranks may be respeced using Linh Thạch or Tẩy Mạch Đan. All stat keys match assets/data/character_stat_labels.json.",
   "tech_bindings": {
     "dia_kim": "tech_kim",
     "thien_kim": "tech_kim",
@@ -94,6 +94,13 @@
     5000,
     30000
   ],
+  "respec_subtree_cap_mult": 10,
+  "respec_subtree_log_scale": 3.6,
+  "respec_subtree_log_div": 4.0,
+  "respec_subtree_linear_tail": 0.05,
+  "respec_subtree_pill_knee": 12,
+  "respec_subtree_pill_log_div": 6.0,
+  "way_respec_mult": 2,
   "templates": {
     "tech_kim": {
       "id": "tech_kim",

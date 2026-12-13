@@ -300,7 +300,54 @@ static func auto_resolve_open_auctions(
 ) -> Dictionary:
 	var res: Dictionary = _Clearing.auto_resolve_open_auctions(gd, db, money, player, s_abs, _game_seed, builds)
 	_sync_cache_ids()
+	if player != null:
+		for raw_ar in Array(res.get("results", [])):
+			if raw_ar is Dictionary:
+				_refund_sold_player_lot_trees(player, Array((raw_ar as Dictionary).get("settled_lots", [])))
 	return res
+
+
+## Sets or clears the persistent `"watched"` flag on auction [param auction_id] (Council P0-6, Codex GP15).
+static func set_watched(db: WorldDB, auction_id: String, watched: bool = true) -> Dictionary:
+	if db == null or auction_id == "":
+		return {"ok": false, "reason": "invalid_args", "message": "Invalid auction."}
+	var auc: Dictionary = db.get_record(TABLE, auction_id)
+	if auc.is_empty():
+		return {"ok": false, "reason": "unknown_auction", "message": "Auction '%s' not found." % auction_id}
+	var st: String = str(auc.get("status", ""))
+	if st == "settled" or st == "cancelled":
+		return {"ok": false, "reason": "auction_closed", "message": "Auction '%s' is already closed." % auction_id}
+	auc["watched"] = watched
+	db.put(TABLE, auc)
+	var msg: String = (
+		"Watching auction at %s." % str(auc.get("place_name", auc.get("place_id", "")))
+		if watched
+		else "Stopped watching auction at %s." % str(auc.get("place_name", auc.get("place_id", "")))
+	)
+	return {
+		"ok": true,
+		"reason": "",
+		"auction_id": auction_id,
+		"watched": watched,
+		"place_id": str(auc.get("place_id", "")),
+		"place_name": str(auc.get("place_name", auc.get("place_id", ""))),
+		"fire_season": int(auc.get("fire_season", -1)),
+		"message": msg,
+		"lines": [msg],
+	}
+
+
+static func _refund_sold_player_lot_trees(player: Character, settled_lots: Array) -> void:
+	if player == null:
+		return
+	for raw_st in settled_lots:
+		if not (raw_st is Dictionary):
+			continue
+		var sd: Dictionary = raw_st as Dictionary
+		if str(sd.get("status", "")) == "sold" and str(sd.get("winner_id", "")) != player.id:
+			var iid: String = str(sd.get("item_id", ""))
+			if iid != "":
+				SideTree.refund_item_tree(player, iid)
 
 
 ## Drains any deferred fallen-sect auction refund queued on the player's DB record onto live `player.linh_thach`.
@@ -363,6 +410,8 @@ static func auction_bid(
 ) -> Dictionary:
 	var res: Dictionary = _Clearing.auction_bid(gd, db, money, player, auction_id, bid_amount, s_abs, builds)
 	_sync_cache_ids()
+	if player != null and bool(res.get("lot_settled", false)) and res.get("settlement") is Dictionary:
+		_refund_sold_player_lot_trees(player, [res["settlement"]])
 	return res
 
 
@@ -378,6 +427,8 @@ static func auction_pass(
 ) -> Dictionary:
 	var res: Dictionary = _Clearing.auction_pass(gd, db, money, player, auction_id, s_abs, builds)
 	_sync_cache_ids()
+	if player != null and bool(res.get("lot_settled", false)) and res.get("settlement") is Dictionary:
+		_refund_sold_player_lot_trees(player, [res["settlement"]])
 	return res
 
 
@@ -393,6 +444,8 @@ static func auction_leave(
 ) -> Dictionary:
 	var res: Dictionary = _Clearing.auction_leave(gd, db, money, player, auction_id, s_abs, builds)
 	_sync_cache_ids()
+	if player != null:
+		_refund_sold_player_lot_trees(player, Array(res.get("settled_lots", [])))
 	return res
 
 
@@ -412,6 +465,8 @@ static func resolve_auction_npc_only(
 		gd, db, money, player, auc, s_abs, player_present, builds, pool_ctx
 	)
 	_sync_cache_ids()
+	if player != null:
+		_refund_sold_player_lot_trees(player, Array(res.get("settled_lots", [])))
 	return res
 
 
@@ -465,9 +520,12 @@ static func settle_lot_direct(
 	sect_budgets_rem: Dictionary,
 	player_present: bool = false
 ) -> Dictionary:
-	return _Clearing.settle_lot_direct(
+	var res: Dictionary = _Clearing.settle_lot_direct(
 		gd, db, money, player, auc, lot, winner_info, hammer, s_abs, sect_budgets_rem, player_present
 	)
+	if player != null:
+		_refund_sold_player_lot_trees(player, [res])
+	return res
 
 
 static func _ensure_place_cache(db: WorldDB) -> void:

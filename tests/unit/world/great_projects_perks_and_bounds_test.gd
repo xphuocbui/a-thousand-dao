@@ -667,15 +667,16 @@ func test_tinh_that_scar_max_grade_and_breakthrough_pavilion() -> void:
 	sh.add_mod("event_bt", "breakthrough_chance", 9.5, StatSheet.KIND_QUEST_BOON) # 9.5 pp existing q_extras
 	var bd_no_gp: Breakdown = CultivationRules.breakthrough_chance(c, gd, sh, 0, false, null, "l181")
 	var bd_gp: Breakdown = CultivationRules.breakthrough_chance(c, gd, sh, 0, false, db, "l181")
-	# Without GP: q_extras = 9.5 pp + min talent (1*0.0005 + 1*0.00025 = 0.075 pp) = 9.575 pp;
-	# With GP (+1.0 pp): 10.575 pp -> clamped to 10.0 pp (+0.425 pp net, strictly < +1.0 pp)!
+	# Without GP: raw q_extras = 9.575 pp -> C^1 soft-knee curve above 6.0 pp;
+	# With GP (+1.0 pp): raw q_extras = 10.575 pp -> soft-knee gain strictly < +1.0 pp + overflow backlash mitigation!
 	var br_rules: Dictionary = gd.breakthrough_rules()
-	var base_q_ex: float = 0.095 + sh.effective("ngo_tinh", c) * float(br_rules.ngo_tinh_bonus_per_point) + sh.effective("dao_tam", c) * float(br_rules.dao_tam_bonus_per_point)
-	var exp_net: float = float(br_rules.q_extras_ceiling_pp) / 100.0 - base_q_ex
+	var ceil_pp: float = float(br_rules.q_extras_ceiling_pp)
+	var base_q_pp: float = 9.5 + (sh.effective("ngo_tinh", c) * float(br_rules.ngo_tinh_bonus_per_point) + sh.effective("dao_tam", c) * float(br_rules.dao_tam_bonus_per_point)) * 100.0
+	var exp_net: float = (CultivationRules.soft_knee_extras_pp(base_q_pp + 1.0, ceil_pp) - CultivationRules.soft_knee_extras_pp(base_q_pp, ceil_pp)) / 100.0
 	assert_float(bd_gp.total - bd_no_gp.total).is_equal_approx(exp_net, 1e-6)
-	assert_true(str(bd_gp.lines()).contains("ceiling 0.10"), "10 pp ceiling clamp printed in breakdown")
+	assert_true(str(bd_gp.lines()).contains("q extras soft-knee"), "soft-knee curve printed in breakdown")
 
-	# Backlash chance & failure_tam_ma_gain multiplied by x0.80
+	# Backlash chance & failure_tam_ma_gain multiplied by x0.80 (and overflow backlash mitigation on failed pill attempt)
 	var bl_base: float = CultivationRules.backlash_chance(c, gd, sh, null, "l181").total
 	var bl_gp: float = CultivationRules.backlash_chance(c, gd, sh, db, "l181").total
 	assert_float(bl_gp / bl_base).is_equal_approx(0.80, 1e-6)
@@ -684,7 +685,8 @@ func test_tinh_that_scar_max_grade_and_breakthrough_pavilion() -> void:
 	rng_fail.seed = 42
 	c.tam_ma = 0.0
 	var res_fail: Dictionary = CultivationRules.resolve_attempt(c, gd, sh, rng_fail, 0.0, true, false, db, "l181")
-	var exp_tm: float = float(gd.breakthrough_rules().failure_tam_ma_gain) * 0.80
+	var ov_mult: float = 1.0 - CultivationRules.overflow_backlash_mitigation(maxf(0.0, (base_q_pp + 1.0) - ceil_pp))
+	var exp_tm: float = float(gd.breakthrough_rules().failure_tam_ma_gain) * 0.80 * ov_mult
 	assert_float(float(res_fail.tam_ma_gained)).is_equal_approx(exp_tm, 1e-6)
 
 	# Sect-held tinh_that charges outsider per-use fee -> sect treasury

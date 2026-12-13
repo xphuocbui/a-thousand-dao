@@ -231,19 +231,71 @@ static func reserved(diagram: Dictionary, efficiency_pct: float) -> float:
 	return float(diagram.get("reserve_share", 0.0)) * (1.0 - minf(efficiency_pct, 50.0) / 100.0)
 
 
-## Rules 3 and 9a: whether [param diagram] can be set with [param slot_count] art slots, beside [param other_reserved]
-## (wards' effective reservations) under reserve_cap. {ok, reason}.
+## Counts unique regular arts placed in open nodes of [param diagram] at [param level].
+## When [param profile] is provided, excludes free-slot arts, the profile's Phù Bảo id, and zero-stock talismans
+## (mirroring [method apply]).
+static func placed_count(
+	diagram: Dictionary, placement: Array, level: int = 99, profile: FighterProfile = null
+) -> int:
+	var nodes_v: Variant = diagram.get("nodes", null)
+	if not (nodes_v is Array):
+		return 0
+	var nodes: Array = nodes_v as Array
+	var by_id := {}
+	var pb_id: String = ""
+	if profile != null:
+		for a in profile.arts:
+			if a != null:
+				by_id[str(a.id)] = a
+		if not profile.phu_bao.is_empty():
+			pb_id = str(profile.phu_bao.get("id", ""))
+	var seen := {}
+	var cnt: int = 0
+	for ni in mini(nodes.size(), placement.size()):
+		if not is_open(nodes[ni] as Dictionary, level):
+			continue
+		var raw_aid: Variant = placement[ni]
+		if raw_aid == null:
+			continue
+		var aid: String = str(raw_aid)
+		if aid == "" or aid == "phu_bao" or (pb_id != "" and aid == pb_id) or seen.has(aid):
+			continue
+		if profile != null:
+			if not by_id.has(aid):
+				continue
+			var cand: ArtDef = by_id[aid] as ArtDef
+			if (
+				cand == null
+				or cand.talisman_free_slot
+				or cand.free_slot_kind != ""
+				or (cand.is_talisman and cand.talisman_stock == 0)
+			):
+				continue
+		seen[aid] = true
+		cnt += 1
+	return cnt
+
+
+## Rules 3 and 9a (partial-fill occupancy): whether [param diagram] can be set with [param slot_count] art slots
+## and [param placed_arts_count] placed arts (or [method open_count] when omitted / negative), beside
+## [param other_reserved] (wards' effective reservations) under reserve_cap. Empty open nodes stay inert so
+## upgrading a diagram past slot_count never self-bricks. {ok, reason}.
 static func can_set(
 	diagram: Dictionary,
 	slot_count: int,
 	other_reserved: float,
 	efficiency_pct: float,
 	reserve_cap: float,
-	level: int = 99
+	level: int = 99,
+	placed_arts_count: int = -1
 ) -> Dictionary:
-	var n: int = open_count(diagram, level)
-	if n > slot_count:
-		return {"ok": false, "reason": "%d nodes but %d art slots: it cannot be set" % [n, slot_count]}
+	var occ: int = open_count(diagram, level) if placed_arts_count < 0 else placed_arts_count
+	if occ > slot_count:
+		var lbl: String = "open nodes" if placed_arts_count < 0 else "placed arts"
+		return {
+			"ok": false,
+			"reason": "%d %s exceed %d art slots: it cannot be set" % [occ, lbl, slot_count]
+		}
 	if other_reserved + reserved(diagram, efficiency_pct) > reserve_cap + 1e-9:
 		return {
 			"ok": false, "reason": "its reservation would pass the cap of %.0f %%: drop a ward" % (reserve_cap * 100.0)
@@ -576,7 +628,8 @@ static func apply(
 	var pb_armed: bool = bool(p.phu_bao.get("armed", false)) if not p.phu_bao.is_empty() else false
 	var pb_node: int = -1
 	for ni in nodes.size():
-		var aid: String = (str(placement[ni]) if ni < placement.size() else "") if is_open(nodes[ni], level) else ""
+		var raw_aid: Variant = placement[ni] if ni < placement.size() else null
+		var aid: String = (str(raw_aid) if raw_aid != null else "") if is_open(nodes[ni], level) else ""
 		if aid != "" and pb_id != "" and (aid == pb_id or aid == "phu_bao"):
 			if pb_armed and int(p.phu_bao.get("uses_per_fight", 1)) > 0:
 				pb_node = ni
@@ -585,7 +638,7 @@ static func apply(
 			continue
 		if aid != "" and by_id.has(aid) and not placed.has(aid):
 			var cand: ArtDef = by_id[aid]
-			if cand.talisman_free_slot or (cand.is_talisman and cand.talisman_stock == 0):
+			if cand.talisman_free_slot or cand.free_slot_kind != "" or (cand.is_talisman and cand.talisman_stock == 0):
 				node_art.append(null)
 				continue
 			placed[aid] = true
@@ -741,6 +794,8 @@ static func _copy(a: ArtDef) -> ArtDef:
 		if (int(prop.usage) & PROPERTY_USAGE_SCRIPT_VARIABLE) != 0:
 			var nm: String = str(prop.name)
 			b.set(nm, a.get(nm))
+	if a.has_meta(&"has_user_guard"):
+		b.set_meta(&"has_user_guard", a.get_meta(&"has_user_guard"))
 	return b
 
 
@@ -901,13 +956,17 @@ static func compile_for_info(
 			fail_lines.append("diagram %s unknown: the default line" % str(cand_set.get("id", "")))
 			continue
 		var lv_c: int = maxi(1, int(cand_set.get("level", 1)))
+		var l_eff_c: int = level_eff(gd, lv_c, skill, c.has_capability(15), int(rec_c.get("max_level", 99)))
+		var cand_pl: Array = Array(cand_set.get("placement", []))
+		var occ_c: int = -1 if cand_pl.is_empty() else placed_count(rec_c, cand_pl, l_eff_c, p)
 		var ok_c: Dictionary = can_set(
 			rec_c,
 			slot_count,
 			p.reserved,
 			eff,
 			k.reserve_cap,
-			level_eff(gd, lv_c, skill, c.has_capability(15), int(rec_c.get("max_level", 99)))
+			l_eff_c,
+			occ_c
 		)
 		if not bool(ok_c.ok):
 			fail_lines.append("diagram %s not set (%s): the default line" % [rec_c.get("id", ""), ok_c.reason])
@@ -1108,6 +1167,9 @@ static func panel_payload(gd: GameData, c: Character, sheet: StatSheet) -> Dicti
 static func apply_payload(gd: GameData, p: FighterProfile, pay: Dictionary) -> void:
 	if pay.is_empty() or p == null:
 		return
+	var pay_lv: int = int(pay.level)
+	var pay_pl: Array = Array(pay.placement)
+	var occ_p: int = -1 if pay_pl.is_empty() else placed_count(pay.record, pay_pl, pay_lv, p)
 	if bool(
 		(
 			can_set(
@@ -1116,7 +1178,8 @@ static func apply_payload(gd: GameData, p: FighterProfile, pay: Dictionary) -> v
 				p.reserved,
 				float(pay.eff),
 				CombatConstants.from_game_data(gd).reserve_cap,
-				int(pay.level)
+				pay_lv,
+				occ_p
 			)
 			. ok
 		)

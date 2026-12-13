@@ -11,12 +11,51 @@ const _MarketPavilion := preload("res://src/gameplay/economy/market_pavilion.gd"
 const _MarketEval := preload("res://src/gameplay/economy/market_eval.gd")
 const _MarketBarter := preload("res://src/gameplay/economy/market_barter.gd")
 const _MarketAuctions := preload("res://src/gameplay/economy/market_auctions.gd")
+const _EventStore := preload("res://src/gameplay/events/event_store.gd")
 const _RARITY_WORDS := {"1": "Phàm", "2": "Hạ", "3": "Trung", "4": "Thượng", "5": "Cực", "6": "Thánh"}
+
+
+static func _active_art_tag_sets(gd: GameData, c: Character, db: WorldDB, sh: StatSheet) -> Array:
+	if c == null or gd == null:
+		return []
+	var pf: Dictionary = BuildPreflightAnalyzer.analyze(c, gd, db, sh)
+	var arts_lib: Dictionary = (
+		Dictionary(gd.file("combat_library").get("arts", {}))
+		if (gd.registry != null and gd.registry.has_file("combat_library"))
+		else {}
+	)
+	var out: Array = []
+	for aid_v in Array(pf.get("active_art_ids", [])):
+		var aid: String = str(aid_v)
+		var rec: Dictionary = Dictionary(arts_lib.get(aid, {}))
+		var tset: Dictionary = {}
+		for raw_t in Array(rec.get("tags", [])):
+			var ct: String = BuildPreflightAnalyzer.canon_tag(str(raw_t))
+			if ct != "":
+				tset[ct] = true
+		var el_s: String = BuildPreflightAnalyzer.canon_tag(str(rec.get("element", "")))
+		if el_s != "":
+			tset[el_s] = true
+		var dt_s: String = BuildPreflightAnalyzer.canon_tag(str(rec.get("damage_type", rec.get("dtype", ""))))
+		if dt_s != "":
+			tset[dt_s] = true
+		out.append(BuildPreflightAnalyzer.expand_aliased_tags(tset, float(rec.get("cooldown", 0.0))))
+	return out
+
+
+static func _session_sheet(s: Object) -> StatSheet:
+	if s == null:
+		return null
+	if s.has_method("sheet"):
+		return s.call("sheet") as StatSheet
+	if s.player != null and s.gd != null:
+		return StatSheet.build(s.player, s.gd, s.db, s.get("tree"))
+	return null
 
 
 static func _equip_ctx(s: Object) -> Dictionary:
 	var gd: GameData = s.gd
-	var sh: StatSheet = s.sheet()
+	var sh: StatSheet = _session_sheet(s)
 	var placed: Dictionary = EquipSlots.assign(s.player, gd, s.db, sh)
 	var holders: Dictionary = {}
 	for slot in EquipSlots.base_slot_names(gd):
@@ -28,6 +67,12 @@ static func _equip_ctx(s: Object) -> Dictionary:
 	var icon_cache: Dictionary = _QCommon.icon_cache(s)
 	return {
 		"sh": sh,
+		"sheet": sh,
+		"player": s.player,
+		"db": s.db,
+		"tree": s.get("tree"),
+		"session": s,
+		"active_art_tags": _active_art_tag_sets(gd, s.player, s.db, sh),
 		"equipped_named_ids": _QCommon.equipped_named_ids(s.db, placed),
 		"holders": holders,
 		"icon_cache": icon_cache,
@@ -256,7 +301,7 @@ static func _base_item_row(s: Object, it: Dictionary, ectx: Dictionary, include_
 	var owned_qty: int = _owned_qty_for(ectx.get("owned_counts", {}) as Dictionary, it)
 	var already_learned: bool = _is_item_already_learned(s.player, it)
 	var card_ctx: Dictionary = _market_card_ctx(
-		gd, s.db, s.items, s.player, it, ectx.equipped_named_ids, ectx.holders, icon_path, ectx.art_icon_fn
+		gd, s.db, s.items, s.player, it, ectx.equipped_named_ids, ectx.holders, icon_path, ectx.art_icon_fn, ectx
 	)
 	card_ctx["known"] = already_learned
 	var row := {
@@ -764,17 +809,21 @@ static func auction_view(s: Object, auction_id: String) -> Dictionary:
 	var gd: GameData = s.gd
 	var db: WorldDB = s.db
 	var c: Character = s.player
-	var auc: Dictionary = db.get_record(_MarketAuctions.TABLE, auction_id)
+	var auc: Dictionary = db.peek_record(_MarketAuctions.TABLE, auction_id)
 	if auc.is_empty():
 		return {}
 	var pid: String = str(auc.get("place_id", ""))
 	var st: String = str(auc.get("status", ""))
 	var fire_s: int = int(auc.get("fire_season", 0))
 	var s_now: int = s.season_index()
+	var watched_set: Dictionary = _watched_auction_set(s, db, c, s_now)
+	var is_watched: bool = bool(auc.get("watched", false)) or watched_set.has(auction_id)
 	var acc: Dictionary = s.market.market_access_check(pid, c.sect_id) if s.market != null else {"ok": true}
 	var max_consign: int = maxi(1, int(_MarketAuctions.config(gd).get("consign_max_lots", 2)))
-	var icon_cache: Dictionary = _QCommon.icon_cache(s)
-	var owned_counts: Dictionary = _owned_counts(db, c)
+	var ectx: Dictionary = _equip_ctx(s)
+	var icon_cache: Dictionary = ectx.icon_cache
+	var owned_counts: Dictionary = ectx.owned_counts
+	var items_fac: ItemFactory = s.items if s.items != null else ItemFactory.new(gd)
 	var lot_rows: Array = []
 	var player_consigned: int = 0
 	for raw_l in Array(auc.get("lots", [])):
@@ -782,11 +831,20 @@ static func auction_view(s: Object, auction_id: String) -> Dictionary:
 			continue
 		var lot: Dictionary = raw_l as Dictionary
 		var iid: String = str(lot.get("item_id", ""))
-		var it: Dictionary = db.get_record("items", iid)
+		var it: Dictionary = db.peek_record("items", iid)
 		var cid: String = str(lot.get("consignor_id", ""))
 		var lst: String = str(lot.get("status", "pending"))
 		if cid == c.id and lst == "pending":
 			player_consigned += 1
+		var lot_icon: String = _QCommon.item_icon(it, icon_cache) if not it.is_empty() else ""
+		var lot_learned: bool = _is_item_already_learned(c, it) if not it.is_empty() else false
+		var lot_card: Dictionary = {}
+		if not it.is_empty():
+			var lctx: Dictionary = _market_card_ctx(
+				gd, db, items_fac, c, it, ectx.equipped_named_ids, ectx.holders, lot_icon, ectx.art_icon_fn, ectx
+			)
+			lctx["known"] = lot_learned
+			lot_card = ItemCard.build(gd, it, lctx)
 		(
 			lot_rows
 			. append(
@@ -801,9 +859,10 @@ static func auction_view(s: Object, auction_id: String) -> Dictionary:
 					"rarity": ItemRarity.of(gd, it) if not it.is_empty() else 1,
 					"tier": _market_item_tier(gd, it) if not it.is_empty() else 0,
 					"owned_qty": _owned_qty_for(owned_counts, it) if not it.is_empty() else 0,
-					"already_learned": _is_item_already_learned(c, it) if not it.is_empty() else false,
+					"already_learned": lot_learned,
 					"text": s.items.describe(it) if (s.items != null and not it.is_empty()) else "",
-					"icon": _QCommon.item_icon(it, icon_cache) if not it.is_empty() else "",
+					"icon": lot_icon,
+					"card": lot_card,
 					"consignor_id": cid,
 					"is_player_consignor": cid == c.id,
 					"source": str(lot.get("source", "")),
@@ -855,6 +914,7 @@ static func auction_view(s: Object, auction_id: String) -> Dictionary:
 			"fire_season": fire_s,
 			"seasons_until_fire": maxi(0, fire_s - s_now),
 			"is_here": pid == c.location_id,
+			"watched": is_watched,
 			"look_only": s.has_pending_event() or s.has_pending_mercy(),
 			"access": acc,
 			"player_stones": c.linh_thach,
@@ -944,9 +1004,10 @@ static func barter_view(s: Object, npc_id: String) -> Dictionary:
 	var held_traits: Array = NpcTraits.held(npc)
 	var auc_lock_s: int = int(_MarketAppraisal.config(gd).get("auction_resale_lock_seasons", 4))
 	var s_abs: int = s.season_index()
-	var mkt: Market = (
-		s.market if s.market != null else Market.new(gd, db, s.items if s.items != null else ItemFactory.new(gd))
-	)
+	var items_fac: ItemFactory = s.items if s.items != null else ItemFactory.new(gd)
+	var mkt: Market = s.market if s.market != null else Market.new(gd, db, items_fac)
+	var ectx: Dictionary = _equip_ctx(s)
+	var icon_cache: Dictionary = ectx.icon_cache
 
 	var player_rows: Array = []
 	for it in db.items_of(c.id):
@@ -965,6 +1026,15 @@ static func barter_view(s: Object, npc_id: String) -> Dictionary:
 		var lock_rem: int = (
 			maxi(0, auc_lock_s - (s_abs - int(it.get("auction_bought_s", 0)))) if it.has("auction_bought_s") else 0
 		)
+		var p_icon: String = _QCommon.item_icon(it, icon_cache)
+		var p_card_ctx: Dictionary = _market_card_ctx(
+			gd, db, items_fac, c, it, ectx.equipped_named_ids, ectx.holders, p_icon, ectx.art_icon_fn, ectx
+		)
+		p_card_ctx["known"] = _is_item_already_learned(c, it)
+		if c.equipped.has(iid):
+			p_card_ctx["equipped"] = true
+			p_card_ctx.erase("compare_against")
+			p_card_ctx.erase("compare_slot")
 		(
 			player_rows
 			. append(
@@ -989,10 +1059,37 @@ static func barter_view(s: Object, npc_id: String) -> Dictionary:
 					"market_bought": bool(it.get("market_bought", false)),
 					"auction_lock_remaining": lock_rem,
 					"weight_unit": Market.item_weight_unit(gd, it),
+					"icon": p_icon,
+					"card": ItemCard.build(gd, it, p_card_ctx),
 					"item": it.duplicate(true),
 				}
 			)
 		)
+
+	var attach_npc_cards := func(raw_list: Array) -> Array:
+		var out_list: Array = []
+		for raw_entry in raw_list:
+			if not (raw_entry is Dictionary):
+				continue
+			var entry: Dictionary = (raw_entry as Dictionary).duplicate(true)
+			var raw_it: Variant = entry.get("item", null)
+			var it_dict: Dictionary = raw_it as Dictionary if (raw_it is Dictionary and not (raw_it as Dictionary).is_empty()) else {}
+			if it_dict.is_empty():
+				var eid: String = str(entry.get("id", ""))
+				if eid != "":
+					it_dict = db.peek_record("items", eid)
+			if not it_dict.is_empty():
+				var e_icon: String = str(entry.get("icon", ""))
+				if e_icon == "":
+					e_icon = _QCommon.item_icon(it_dict, icon_cache)
+					entry["icon"] = e_icon
+				var n_ctx: Dictionary = _market_card_ctx(
+					gd, db, items_fac, c, it_dict, ectx.equipped_named_ids, ectx.holders, e_icon, ectx.art_icon_fn, ectx
+				)
+				n_ctx["known"] = _is_item_already_learned(c, it_dict)
+				entry["card"] = ItemCard.build(gd, it_dict, n_ctx)
+			out_list.append(entry)
+		return out_list
 
 	var nsid: String = str(npc.get("sect_id", ""))
 	var nsect: Dictionary = db.peek_record("sects", nsid) if nsid != "" else {}
@@ -1017,8 +1114,8 @@ static func barter_view(s: Object, npc_id: String) -> Dictionary:
 			"cargo_weight": Market.cargo_weight(gd, db, c.id),
 			"cargo_capacity": Market.cargo_capacity(gd, db, c.id),
 			"rule9_equipped_excluded": true,
-			"npc_items": Array(offer.get("offered", [])),
-			"npc_locked": Array(offer.get("locked", [])),
+			"npc_items": attach_npc_cards.call(Array(offer.get("offered", []))),
+			"npc_locked": attach_npc_cards.call(Array(offer.get("locked", []))),
 			"player_items": player_rows,
 		}
 		. duplicate(true)
@@ -1126,7 +1223,8 @@ static func _market_card_ctx(
 	equipped_named_ids: Array,
 	holders: Dictionary,
 	icon_path: String,
-	art_icon_fn: Variant = null
+	art_icon_fn: Variant = null,
+	ectx: Dictionary = {}
 ) -> Dictionary:
 	var card_ctx: Dictionary = {
 		"linh_can": c.linh_can,
@@ -1135,12 +1233,25 @@ static func _market_card_ctx(
 		"icon": icon_path,
 		"art_icon_fn": art_icon_fn if art_icon_fn is Callable else Callable(_QCommon, "art_icon"),
 	}
+	if ectx.get("active_art_tags", null) is Array:
+		card_ctx["active_art_tags"] = ectx["active_art_tags"]
 	if str(it.get("kind", "")) == "artifact":
 		for slot in EquipSlots.base_slot_names(gd):
 			var sl_s: String = str(slot)
 			if EquipSlots.fits(gd, it, sl_s) and holders.has(sl_s) and not Array(holders[sl_s]).is_empty():
-				card_ctx["compare_against"] = db.get_record("items", str(holders[sl_s][0]))
-				card_ctx["compare_slot"] = sl_s
+				var cmp_rec: Dictionary = db.peek_record("items", str(holders[sl_s][0]))
+				if not cmp_rec.is_empty():
+					card_ctx["compare_against"] = cmp_rec
+					card_ctx["compare_slot"] = sl_s
+					card_ctx["player"] = c
+					card_ctx["db"] = db
+					if ectx.has("tree") and ectx["tree"] != null:
+						card_ctx["tree"] = ectx["tree"]
+					var sh_v: Variant = ectx.get("sheet", ectx.get("sh", null))
+					if sh_v != null:
+						card_ctx["sheet"] = sh_v
+					if ectx.has("session") and ectx["session"] != null:
+						card_ctx["session"] = ectx["session"]
 				break
 	return card_ctx
 
@@ -1224,3 +1335,783 @@ static func _market_item_grade_detail(
 			var elem: String = str(it.get("element", ""))
 			return {"grade": gd.element_name(elem) if elem != "" else rword, "detail": "x%d" % int(it.get("qty", 1))}
 	return {"grade": rword, "detail": text}
+
+
+static func _watched_auction_set(s: Object, db: WorldDB, c: Character, now_s: int = 0) -> Dictionary:
+	var out: Dictionary = {}
+	var ingest := func(raw: Variant) -> void:
+		if raw is Array:
+			for v in raw as Array:
+				var sid: String = str(v).strip_edges()
+				if sid != "":
+					out[sid] = true
+		elif raw is Dictionary:
+			for k in (raw as Dictionary):
+				if bool((raw as Dictionary)[k]):
+					out[str(k)] = true
+	if s != null:
+		if s.has_meta(&"watched_auctions"):
+			ingest.call(s.get_meta(&"watched_auctions"))
+		var sw: Variant = s.get("watched_auctions")
+		if sw != null:
+			ingest.call(sw)
+	if c != null:
+		var cw: Variant = c.get("watched_auctions")
+		if cw != null:
+			ingest.call(cw)
+	if db != null:
+		ingest.call(_EventStore.get_flag(db, "world", "watched_auctions", now_s, {}))
+	return out
+
+
+static func _pure_travel_seasons(
+	gd: GameData, db: WorldDB, c: Character, sh: StatSheet, from_id: String, to_id: String, cache: Dictionary
+) -> float:
+	if from_id == "" or to_id == "":
+		return -1.0
+	if from_id == to_id:
+		return 0.0
+	var key: String = "%s>%s" % [from_id, to_id]
+	if cache.has(key):
+		return float(cache[key])
+	var eta: float = -1.0
+	if from_id == c.location_id:
+		var plan: Dictionary = Travel.plan(gd, db, c, sh, to_id, "ground")
+		if bool(plan.get("ok", false)):
+			eta = float(plan.get("seasons", 0.0))
+	if eta < 0.0:
+		var f: float = Travel.speed_factor(gd, sh.total("travel_speed_pct") if sh != null else 0.0)
+		var tg: TravelGrid = TravelGrid.of(gd)
+		var fp: Dictionary = db.peek_record("places", from_id)
+		var tp: Dictionary = db.peek_record("places", to_id)
+		if tg.errors.is_empty() and fp.has("tile") and tp.has("tile"):
+			var trip: Dictionary = tg.trip(
+				Vector2i(int(fp.tile[0]), int(fp.tile[1])),
+				Vector2i(int(tp.tile[0]), int(tp.tile[1])),
+				"ground",
+				f
+			)
+			if not trip.is_empty():
+				eta = float(trip.seasons)
+		if eta < 0.0:
+			var route: Dictionary = Travel.quickest(db, from_id, to_id, f)
+			if not route.is_empty():
+				eta = float(route.seasons)
+	cache[key] = eta
+	return eta
+
+
+## Pure-peek continent-wide calendar of ALL announced & open Periodic / Grand Auctions
+## (`Council P0-6`, ADR-0006): venue, region, seasons until open, travel ETA via [method Travel.plan],
+## `watched` state, and featured lot names. Zero mutation to WorldDB, Character, or RNG.
+static func continental_auctions_view(s: Object, loc: Variant = null) -> Dictionary:
+	if s == null or s.player == null or s.gd == null or s.db == null:
+		return {"ok": false, "season": 0, "total": 0, "open_count": 0, "announced_count": 0, "auctions": []}
+	var gd: GameData = s.gd
+	var db: WorldDB = s.db
+	var c: Character = s.player
+	var sh: StatSheet = _session_sheet(s)
+	var s_now: int = s.season_index()
+	var watched_set: Dictionary = _watched_auction_set(s, db, c, s_now)
+	var provider: Object = active_l10n_provider(loc)
+	var econ_cfg: Dictionary = gd.file(WorldEconomy.FILE)
+	var ga_venues_by_cid: Dictionary = {}
+	var ga_cfg: Variant = econ_cfg.get("grand_auctions", null)
+	if ga_cfg is Dictionary:
+		for raw_v in Array((ga_cfg as Dictionary).get("venues", [])):
+			if raw_v is Dictionary:
+				var vcid: int = int((raw_v as Dictionary).get("place_id", -1))
+				if vcid >= 0:
+					ga_venues_by_cid[vcid] = raw_v as Dictionary
+	var eta_cache: Dictionary = {}
+	var rows: Array = []
+	var open_n: int = 0
+	var ann_n: int = 0
+	for raw_a in db.all(_MarketAuctions.TABLE):
+		if not (raw_a is Dictionary):
+			continue
+		var a: Dictionary = raw_a as Dictionary
+		var ast: String = str(a.get("status", ""))
+		if ast != "announced" and ast != "open":
+			continue
+		if ast == "open":
+			open_n += 1
+		else:
+			ann_n += 1
+		var aid: String = str(a.get("id", ""))
+		var pid: String = str(a.get("place_id", ""))
+		var place: Dictionary = db.peek_record("places", pid) if pid != "" else {}
+		var rid: String = str(place.get("region_id", ""))
+		var reg: Dictionary = db.peek_record("regions", rid) if rid != "" else {}
+		var pcid: int = int(place.get("continent_id", -1))
+		var place_name: String = str(a.get("place_name", place.get("name", pid)))
+		var venue_name: String = place_name
+		var venue_theme: String = ""
+		if ga_venues_by_cid.has(pcid):
+			var vi: Dictionary = grand_auction_venue_info(ga_venues_by_cid[pcid] as Dictionary, provider)
+			if str(vi.get("name", "")) != "":
+				venue_name = str(vi.name)
+			venue_theme = str(vi.get("theme", ""))
+		var fire_s: int = int(a.get("fire_season", 0))
+		var until_open: int = 0 if ast == "open" else maxi(0, fire_s - s_now)
+		var travel_s: float = _pure_travel_seasons(gd, db, c, sh, c.location_id, pid, eta_cache)
+		var reachable: bool = travel_s >= 0.0
+		var is_here: bool = pid == c.location_id
+		var used_t: float = clampf(float(s.season_time_used), 0.0, 1.0)
+		var arrival_seasons: int = (
+			0
+			if is_here
+			else (
+				(0 if travel_s <= 1e-9 else maxi(1, int(ceil(used_t + travel_s - 1e-9))))
+				if reachable
+				else -1
+			)
+		)
+		var can_arrive: bool = is_here or (reachable and ast == "announced" and arrival_seasons <= until_open)
+		var acc: Dictionary = (
+			s.market.market_access_check(pid, c.sect_id) if (s.market != null and pid != "") else {"ok": true}
+		)
+		var raw_lots: Array = Array(a.get("lots", []))
+		var lot_entries: Array = []
+		for raw_l in raw_lots:
+			if not (raw_l is Dictionary):
+				continue
+			var ld: Dictionary = raw_l as Dictionary
+			var iid: String = str(ld.get("item_id", ""))
+			var it: Dictionary = db.peek_record("items", iid) if iid != "" else {}
+			var lname: String = str(it.get("name", ld.get("name", iid)))
+			var v_app: int = int(ld.get("v_appraised", _MarketAppraisal.v_appraised(gd, it) if not it.is_empty() else 0))
+			lot_entries.append(
+				{
+					"lot_id": str(ld.get("lot_id", "")),
+					"item_id": iid,
+					"name": lname,
+					"kind": str(it.get("kind", "")),
+					"rarity": ItemRarity.of(gd, it) if not it.is_empty() else 1,
+					"v_appraised": v_app,
+					"reserve": int(ld.get("reserve", 0)),
+				}
+			)
+		lot_entries.sort_custom(
+			func(x: Dictionary, y: Dictionary) -> bool:
+				if int(x.v_appraised) != int(y.v_appraised):
+					return int(x.v_appraised) > int(y.v_appraised)
+				return str(x.lot_id) < str(y.lot_id)
+		)
+		var featured_lots: Array = lot_entries.slice(0, mini(4, lot_entries.size()))
+		var featured_names: Array[String] = []
+		for fl in featured_lots:
+			featured_names.append(str((fl as Dictionary).get("name", "")))
+		var is_watched: bool = bool(a.get("watched", false)) or watched_set.has(aid)
+		rows.append(
+			{
+				"id": aid,
+				"place_id": pid,
+				"place_name": place_name,
+				"venue": venue_name,
+				"venue_theme": venue_theme,
+				"place_kind": str(a.get("place_kind", place.get("kind", ""))),
+				"continent_id": pcid,
+				"region_id": rid,
+				"region_name": str(reg.get("name", rid)),
+				"is_great_seat": bool(a.get("is_great_seat", false)),
+				"is_grand_auction": bool(a.get("evergreen_grand_auction", false)) or ga_venues_by_cid.has(pcid),
+				"status": ast,
+				"announce_season": int(a.get("announce_season", 0)),
+				"fire_season": fire_s,
+				"seasons_until_open": until_open,
+				"seasons_until_fire": until_open,
+				"travel_seasons": snappedf(travel_s, 0.01) if reachable else -1.0,
+				"arrival_seasons": arrival_seasons,
+				"travel_reachable": reachable,
+				"can_arrive_in_time": can_arrive,
+				"is_here": is_here,
+				"access": acc,
+				"watched": is_watched,
+				"lot_count": raw_lots.size(),
+				"featured_lot_names": featured_names,
+				"featured_lots": featured_lots,
+				"can_consign": ast == "announced" and s_now < fire_s and is_here and bool(acc.get("ok", false)),
+				"can_attend": ast == "open" and is_here and bool(acc.get("ok", false)),
+			}
+		)
+	rows.sort_custom(
+		func(x: Dictionary, y: Dictionary) -> bool:
+			var xo: bool = str(x.status) == "open"
+			var yo: bool = str(y.status) == "open"
+			if xo != yo:
+				return xo
+			if int(x.seasons_until_open) != int(y.seasons_until_open):
+				return int(x.seasons_until_open) < int(y.seasons_until_open)
+			var xr: bool = bool(x.travel_reachable)
+			var yr: bool = bool(y.travel_reachable)
+			if xr != yr:
+				return xr
+			if xr and not is_equal_approx(float(x.travel_seasons), float(y.travel_seasons)):
+				return float(x.travel_seasons) < float(y.travel_seasons)
+			return str(x.id) < str(y.id)
+	)
+	return (
+		{
+			"ok": true,
+			"season": s_now,
+			"total": rows.size(),
+			"open_count": open_n,
+			"announced_count": ann_n,
+			"auctions": rows,
+		}
+		. duplicate(true)
+	)
+
+
+static func _arb_place_demand(
+	econ_cfg: Dictionary, db: WorldDB, m: Dictionary, region_id: String, place_kind: String, cls_k: String
+) -> float:
+	var w_map: Dictionary = Dictionary(Dictionary(econ_cfg.get("shop", {})).get("w_place", {}))
+	var w_p: float = float(w_map.get(place_kind, 1.0))
+	var base_d: float = float(
+		Dictionary(Dictionary(Dictionary(m.get("regions", {})).get(region_id, {})).get("d_r", {})).get(cls_k, 0.0)
+	)
+	if base_d <= 0.0:
+		base_d = float(Dictionary(Dictionary(m.get("classes", {})).get(cls_k, {})).get("d_tot", 100.0))
+	var tot: float = 0.0
+	var reg: Dictionary = db.peek_record("regions", region_id)
+	for raw_pid in Array(reg.get("places", [])):
+		var pr: Dictionary = db.peek_record("places", str(raw_pid))
+		if pr.is_empty():
+			continue
+		var pk: String = str(pr.get("kind", ""))
+		if bool(pr.get("market", false)) or w_map.has(pk):
+			tot += float(w_map.get(pk, 1.0))
+	return maxf(1.0, base_d * w_p / maxf(1.0, tot if tot > 0.0 else w_p))
+
+
+static func _arb_market_hub_place(
+	db: WorldDB, m: Dictionary, mkt: Market, player_sect_id: String, econ_cfg: Dictionary = {}
+) -> Dictionary:
+	var best: Dictionary = {}
+	var best_w: float = -1.0
+	var best_mg_buy: float = 999.0
+	var shop_cfg: Dictionary = Dictionary(econ_cfg.get("shop", {}))
+	var w_map: Dictionary = Dictionary(shop_cfg.get("w_place", {}))
+	var mg_buy_map: Dictionary = Dictionary(shop_cfg.get("mg_buy", {}))
+	var reg_ids: Array = Dictionary(m.get("regions", {})).keys()
+	reg_ids.sort()
+	for raw_rid in reg_ids:
+		var rid: String = str(raw_rid)
+		var reg: Dictionary = db.peek_record("regions", rid)
+		for raw_pid in Array(reg.get("places", [])):
+			var pid: String = str(raw_pid)
+			var pl: Dictionary = db.peek_record("places", pid)
+			if pl.is_empty() or not bool(pl.get("market", false)):
+				continue
+			if mkt != null and not bool(mkt.market_access_check(pid, player_sect_id).get("ok", true)):
+				continue
+			var pk: String = str(pl.get("kind", "town"))
+			var wp: float = (
+				float(w_map.get(pk, 1.0))
+				if not w_map.is_empty()
+				else (8.0 if (pk == "city" or pk == "great_seat") else (4.0 if (pk == "town" or pk == "sect_hall" or pk == "minor_seat") else (3.0 if pk == "market" else 1.0)))
+			)
+			var mg_b: float = (
+				float(mg_buy_map.get(pk, 1.05))
+				if not mg_buy_map.is_empty()
+				else (1.0 if (pk == "city" or pk == "great_seat") else (1.05 if pk != "village" else 1.15))
+			)
+			var better: bool = false
+			if best.is_empty():
+				better = true
+			elif wp > best_w + 1e-9:
+				better = true
+			elif absf(wp - best_w) <= 1e-9:
+				if mg_b < best_mg_buy - 1e-9:
+					better = true
+				elif absf(mg_b - best_mg_buy) <= 1e-9 and pid < str(best.get("id", "")):
+					better = true
+			if better:
+				best = pl
+				best_w = wp
+				best_mg_buy = mg_b
+	return best
+
+
+static func _arb_market_tot_w(db: WorldDB, m: Dictionary, mid: String, w_map: Dictionary) -> float:
+	var tot_w: float = 0.0
+	var used_reg_places: bool = false
+	for raw_rid in Dictionary(m.get("regions", {})):
+		var rp_v: Variant = db.peek_record("regions", str(raw_rid)).get("places", null)
+		if rp_v is Array and not (rp_v as Array).is_empty():
+			used_reg_places = true
+			for pid_v in rp_v as Array:
+				var p: Dictionary = db.peek_record("places", str(pid_v))
+				if not p.is_empty() and bool(p.get("market", false)):
+					tot_w += float(w_map.get(str(p.get("kind", "")), 1.0))
+	if not used_reg_places:
+		for raw_p in db.all("places"):
+			if not (raw_p is Dictionary):
+				continue
+			var p: Dictionary = raw_p as Dictionary
+			if (
+				bool(p.get("market", false))
+				and WorldEconomy.market_of_region(db, db.peek_record("regions", str(p.get("region_id", "")))) == mid
+			):
+				tot_w += float(w_map.get(str(p.get("kind", "")), 1.0))
+	return tot_w
+
+
+static func _arb_primary_place_id(db: WorldDB, m: Dictionary, mid: String, w_map: Dictionary) -> String:
+	var hub_id: String = str(m.get("hub_place_id", ""))
+	var cached: String = str(m.get("primary_market_place_id", ""))
+	if cached != "":
+		var cp: Dictionary = db.peek_record("places", cached)
+		if not cp.is_empty() and bool(cp.get("market", false)):
+			if (
+				cached == hub_id
+				or WorldEconomy.market_of_region(db, db.peek_record("regions", str(cp.get("region_id", "")))) == mid
+			):
+				return cached
+	if hub_id != "":
+		var hub: Dictionary = db.peek_record("places", hub_id)
+		if not hub.is_empty() and bool(hub.get("market", false)):
+			return hub_id
+	var hub_tile: Array = Array(m.get("hub_tile", [0, 0]))
+	var hx: float = float(hub_tile[0]) if hub_tile.size() >= 2 else 0.0
+	var hy: float = float(hub_tile[1]) if hub_tile.size() >= 2 else 0.0
+	var best_id: String = ""
+	var best_w: float = -1.0
+	var best_d2: float = 1e30
+	var reg_ids: Array = Dictionary(m.get("regions", {})).keys()
+	reg_ids.sort()
+	for raw_rid in reg_ids:
+		var reg: Dictionary = db.peek_record("regions", str(raw_rid))
+		for raw_pid in Array(reg.get("places", [])):
+			var pid: String = str(raw_pid)
+			var pl: Dictionary = db.peek_record("places", pid)
+			if pl.is_empty() or not bool(pl.get("market", false)):
+				continue
+			var wp: float = float(w_map.get(str(pl.get("kind", "")), 1.0))
+			var pt: Array = Array(pl.get("tile", [0, 0]))
+			var px: float = float(pt[0]) if pt.size() >= 2 else 0.0
+			var py: float = float(pt[1]) if pt.size() >= 2 else 0.0
+			var d2: float = (px - hx) * (px - hx) + (py - hy) * (py - hy)
+			if (
+				best_id == ""
+				or wp > best_w + 1e-9
+				or (absf(wp - best_w) <= 1e-9 and (d2 < best_d2 - 1e-9 or (absf(d2 - best_d2) <= 1e-9 and pid < best_id)))
+			):
+				best_id = pid
+				best_w = wp
+				best_d2 = d2
+	return best_id
+
+
+static func _arb_standing_for(db: WorldDB, c: Character, place: Dictionary, market_sect_id: String) -> float:
+	if db == null or c == null:
+		return 0.0
+	var cands: Array[String] = [
+		str(place.get("holder", "")),
+		str(place.get("sect_id", "")),
+		market_sect_id,
+	]
+	for cand in cands:
+		if cand == "":
+			continue
+		var srec: Dictionary = db.peek_record("sects", cand)
+		if not srec.is_empty() and str(srec.get("status", "active")) == "active":
+			var mrec: Dictionary = db.peek_record(SectMembers.TABLE, "%s:%s" % [cand, c.id])
+			return clampf(float(mrec.get("standing", 0.0)), -100.0, 100.0)
+	return 0.0
+
+
+## Pure-peek Realized Net Arbitrage across regional markets (`Council P0-6`, `Opus P1-05`, ADR-0006):
+## factors `bm_raw = 1.10`, `sr_raw = 0.90`, `5-20%` import tariffs, progressive slippage, settlement
+## shelf caps (`herb_max`/`material_max`) and pool share, live player pricing/VIP terms, cargo
+## capacity, destination market pool cash, and travel ETA via [method Travel.plan]. Strictly clamps
+## executable batches to `0` when wallet or cargo is exhausted (excluded from `profitable_count` and
+## surfaced separately in `hypothetical_routes` with `wallet_blocked` / `cargo_blocked` flags).
+static func net_arbitrage_view(s: Object, max_routes: int = 25) -> Dictionary:
+	if s == null or s.player == null or s.gd == null or s.db == null:
+		return {
+			"ok": false,
+			"profitable_count": 0,
+			"hypothetical_count": 0,
+			"routes": [],
+			"hypothetical_routes": [],
+		}
+	var gd: GameData = s.gd
+	var db: WorldDB = s.db
+	var c: Character = s.player
+	var sh: StatSheet = _session_sheet(s)
+	var econ_cfg: Dictionary = gd.file(WorldEconomy.FILE)
+	var shop_cfg: Dictionary = Dictionary(econ_cfg.get("shop", {}))
+	var shelf_cfg: Dictionary = Dictionary(econ_cfg.get("shelf", {}))
+	var w_map: Dictionary = Dictionary(shop_cfg.get("w_place", {}))
+	var bm_raw: float = float(shop_cfg.get("bm_raw", 1.10))
+	var sr_raw: float = float(shop_cfg.get("sr_raw", 0.90))
+	var herb_max: int = maxi(1, int(shelf_cfg.get("herb_max", 6)))
+	var mat_max: int = maxi(1, int(shelf_cfg.get("material_max", 20)))
+	var mi_luc: float = sh.effective("mi_luc", c) if sh != null else float(c.base_stat("mi_luc"))
+	var b_pct: float = sh.total("buy_price_pct") if sh != null else 0.0
+	var s_pct: float = sh.total("sell_price_pct") if sh != null else 0.0
+	var has_gp_table: bool = (
+		gd.registry != null and gd.registry.has_file(GreatProjects.DATA_FILE) and db.count(GreatProjects.TABLE) > 0
+	)
+	var cargo_w: int = Market.cargo_weight(gd, db, c.id)
+	var cargo_cap: int = Market.cargo_capacity(gd, db, c.id)
+	var free_cargo: int = maxi(0, cargo_cap - cargo_w)
+	var mkt: Market = s.market
+	var uval_map: Dictionary = TradeGoods.unit_value_map(gd)
+	var wsh_rec: Dictionary = db.peek_record(WorldEconomy.TABLE, "mk_world_shares")
+
+	var barred_bt: Dictionary = {}
+	for bh in Market.breakthrough_main_herbs(gd):
+		barred_bt[str(bh)] = true
+
+	# Collect live markets with open hub places, tariffs, pool cash, shelf share, VIP terms, and scarcity.
+	var markets: Array = []
+	for raw_m in db.all(WorldEconomy.TABLE):
+		if not (raw_m is Dictionary):
+			continue
+		var m: Dictionary = raw_m as Dictionary
+		var mid: String = str(m.get("id", ""))
+		if mid == "" or mid == "mk_world_shares" or not (m.get("classes", null) is Dictionary):
+			continue
+		var hub: Dictionary = _arb_market_hub_place(db, m, mkt, c.sect_id, econ_cfg)
+		if hub.is_empty():
+			continue
+		var hub_pid: String = str(hub.get("id", ""))
+		var hub_kind: String = str(hub.get("kind", "town"))
+		var hub_rid: String = str(hub.get("region_id", ""))
+		var hub_reg: Dictionary = db.peek_record("regions", hub_rid)
+		var sid: String = str(m.get("sect_id", ""))
+		var srec: Dictionary = db.peek_record("sects", sid) if sid != "" else {}
+		var openness: int = int(Dictionary(srec.get("dials", {})).get("openness", 2))
+		var tariff_arr: Array = Array(Dictionary(econ_cfg.get("links", {})).get("tariff", []))
+		var tar_raw: Variant = (
+			tariff_arr[clampi(openness, 0, tariff_arr.size() - 1)] if not tariff_arr.is_empty() else 0.12
+		)
+		var border_closed: bool = tar_raw == null
+		var tar_in: float = 0.0 if border_closed else float(tar_raw)
+		var pool_id: String = ("pool:%s" % sid) if sid != "" else ("pool:%s" % mid)
+		var pool_rec: Dictionary = db.peek_record(MoneyLedger.TABLE, pool_id)
+		var pool_cash: float = (
+			maxf(0.0, _MarketPavilion.peek_pool_balance(db, pool_id))
+			if not pool_rec.is_empty()
+			else maxf(0.0, float(m.get("pool", m.get("pool_start_of_season", 0.0))))
+		)
+		var tot_w: float = _arb_market_tot_w(db, m, mid, w_map)
+		var hub_share: float = float(w_map.get(hub_kind, 1.0)) / maxf(tot_w, 1.0)
+		var primary_pid: String = _arb_primary_place_id(db, m, mid, w_map)
+		var is_primary: bool = hub_pid == primary_pid
+		var st_here: float = _arb_standing_for(db, c, hub, sid)
+		var vip: Dictionary = (
+			GreatProjects.market_vip_terms(gd, db, c, hub) if has_gp_table else {"active": false}
+		)
+		var vip_active: bool = bool(vip.get("active", false))
+		var bm_ov: float = float(vip.get("bm_eff", -1.0)) if vip_active else -1.0
+		var dp_mult: float = float(vip.get("dp_mult", 1.0)) if vip_active else 1.0
+		var m_cls: Dictionary = m["classes"] as Dictionary
+		var reg_pi: Dictionary = Dictionary(hub_reg.get("price_index", {}))
+		var scarcity_by_cls: Dictionary = {}
+		for cid_k in m_cls:
+			var cid_s: String = str(cid_k)
+			var c_pool: Dictionary = Dictionary(Dictionary(m_cls[cid_k]).get("pool", {}))
+			var wsh_c: Dictionary = Dictionary(wsh_rec.get(cid_s, {}))
+			scarcity_by_cls[cid_s] = (
+				TradeGoods.scarcity(econ_cfg, c_pool, wsh_c, uval_map)
+				if (not wsh_c.is_empty() and econ_cfg.has("goods"))
+				else {}
+			)
+		markets.append(
+			{
+				"market_id": mid,
+				"rec": m,
+				"place_id": hub_pid,
+				"place_name": str(hub.get("name", hub_pid)),
+				"place_kind": hub_kind,
+				"region_id": hub_rid,
+				"region_name": str(hub_reg.get("name", hub_rid)),
+				"hub_share": hub_share,
+				"is_primary": is_primary,
+				"standing": st_here,
+				"bm_ov": bm_ov,
+				"dp_mult": dp_mult,
+				"openness": openness,
+				"border_closed": border_closed,
+				"tariff": tar_in,
+				"pool_cash": pool_cash,
+				"classes": m_cls,
+				"reg_pi": reg_pi,
+				"scarcity": scarcity_by_cls,
+			}
+		)
+
+	var good_ids: Array = uval_map.keys()
+	good_ids.sort()
+	var eta_cache: Dictionary = {}
+	var routes: Array = []
+	var hypothetical_routes: Array = []
+
+	for raw_gid in good_ids:
+		var gid: String = str(raw_gid)
+		if gid == "" or gid == "linh_thach_khoang" or barred_bt.has(gid):
+			continue
+		var uval: float = float(uval_map.get(gid, 0.0))
+		if uval <= 0.0:
+			continue
+		var cls_k: String = WorldEconomy.class_of(gd, gid)
+		if cls_k == "":
+			continue
+		var is_herb: bool = not gd.herb(gid).is_empty()
+		var good_def: Dictionary = gd.herb(gid) if is_herb else gd.material(gid)
+		var good_name: String = str(good_def.get("name", gid))
+		var syn_it: Dictionary = {"kind": "herb" if is_herb else "material", "template": gid}
+		var w_unit: int = maxi(1, Market.item_weight_unit(gd, syn_it))
+		var max_free_units: int = int(floor(float(free_cargo) / float(w_unit)))
+		var max_cap_units: int = maxi(1, int(floor(float(cargo_cap) / float(w_unit))))
+		var shelf_cap: int = herb_max if is_herb else mat_max
+
+		for bi in markets.size():
+			var mb: Dictionary = markets[bi] as Dictionary
+			var b_crec: Dictionary = Dictionary((mb.classes as Dictionary).get(cls_k, {}))
+			var b_pool: Dictionary = Dictionary(b_crec.get("pool", {}))
+			var stk_val: float = float(b_pool.get(gid, 0.0))
+			if stk_val < uval - 1e-6:
+				continue
+			# Mirror Market.restock_raw(): settlement pool share + primary-place 1-unit floor + shelf cap.
+			var raw_shelf_units: int = int(floor(float(mb.hub_share) * stk_val / maxf(1.0, uval)))
+			if bool(mb.is_primary) and raw_shelf_units < 1:
+				raw_shelf_units = 1
+			var avail_units: int = mini(raw_shelf_units, shelf_cap)
+			if avail_units <= 0:
+				continue
+			var p_buy: float = float((mb.reg_pi as Dictionary).get(cls_k, float(b_crec.get("p", 1.0))))
+			var sf_buy: float = float(Dictionary((mb.scarcity as Dictionary).get(cls_k, {})).get(gid, 1.0))
+			var unit_buy: int = EconomyRules.buy_price(
+				econ_cfg,
+				uval,
+				p_buy,
+				true,
+				str(mb.place_kind),
+				mi_luc,
+				float(mb.standing),
+				sf_buy,
+				b_pct,
+				float(mb.bm_ov)
+			)
+			if unit_buy <= 0:
+				continue
+
+			for si in markets.size():
+				if si == bi:
+					continue
+				var ms: Dictionary = markets[si] as Dictionary
+				if bool(ms.border_closed):
+					continue
+				var dest_pool: float = float(ms.pool_cash)
+				if dest_pool < float(unit_buy + 1):
+					continue
+				var s_crec: Dictionary = Dictionary((ms.classes as Dictionary).get(cls_k, {}))
+				var p_sell: float = float((ms.reg_pi as Dictionary).get(cls_k, float(s_crec.get("p", 1.0))))
+				var sf_sell: float = float(Dictionary((ms.scarcity as Dictionary).get(cls_k, {})).get(gid, 1.0))
+				var tar_in: float = float(ms.tariff)
+				var dp: float = (
+					_arb_place_demand(
+						econ_cfg, db, ms.rec as Dictionary, str(ms.region_id), str(ms.place_kind), cls_k
+					)
+					* float(ms.dp_mult)
+				)
+				var q_sold_0: float = float(
+					Dictionary(
+						Dictionary(Dictionary((ms.rec as Dictionary).get("player", {})).get("sold_at", {})).get(
+							str(ms.place_id), {}
+						)
+					)
+					. get(cls_k, 0.0)
+				)
+				var slip_kind: String = WorldEconomy.kind_of_class(cls_k)
+				var has_eps: bool = Dictionary(Dictionary(econ_cfg.get("classes", {})).get("eps", {})).has(slip_kind)
+				var slip_1: float = EconomyRules.slip(econ_cfg, slip_kind, q_sold_0, uval, dp) if has_eps else 1.0
+				var unit_sell_1: int = EconomyRules.sell_price(
+					econ_cfg,
+					uval,
+					p_sell,
+					true,
+					str(ms.place_kind),
+					mi_luc,
+					float(ms.standing),
+					sf_sell,
+					tar_in,
+					slip_1,
+					s_pct
+				)
+				if unit_sell_1 <= unit_buy:
+					continue
+				# Strictly clamp executable batch to actual minimum including 0 when wallet or cargo is exhausted.
+				var wallet_units: int = int(floor(float(maxi(0, c.linh_thach)) / float(unit_buy)))
+				var cargo_blocked: bool = max_free_units <= 0
+				var wallet_blocked: bool = wallet_units <= 0
+				var exec_cap_units: int = mini(avail_units, mini(max_free_units, wallet_units))
+				var hyp_cap_units: int = mini(avail_units, max_cap_units)
+				var sim_limit: int = maxi(exec_cap_units, hyp_cap_units)
+				var wallet_limited: bool = wallet_units < mini(avail_units, maxi(0, max_free_units))
+
+				var exec_qty: int = 0
+				var exec_rev: int = 0
+				var exec_last_slip: float = slip_1
+				var hyp_qty: int = 0
+				var hyp_rev: int = 0
+				var hyp_last_slip: float = slip_1
+				for u_idx in sim_limit:
+					var q_prev: float = q_sold_0 + float(u_idx) * uval
+					var sl_u: float = EconomyRules.slip(econ_cfg, slip_kind, q_prev, uval, dp) if has_eps else 1.0
+					var sell_u: int = EconomyRules.sell_price(
+						econ_cfg,
+						uval,
+						p_sell,
+						true,
+						str(ms.place_kind),
+						mi_luc,
+						float(ms.standing),
+						sf_sell,
+						tar_in,
+						sl_u,
+						s_pct
+					)
+					if sell_u <= unit_buy:
+						break
+					if float(hyp_rev + sell_u) > dest_pool + 1e-6:
+						break
+					hyp_rev += sell_u
+					hyp_qty += 1
+					hyp_last_slip = sl_u
+					if u_idx < exec_cap_units:
+						exec_rev += sell_u
+						exec_qty += 1
+						exec_last_slip = sl_u
+				var hyp_cost: int = hyp_qty * unit_buy
+				var hyp_net_profit: int = hyp_rev - hyp_cost
+				if hyp_qty <= 0 or hyp_net_profit <= 0:
+					continue
+				var exec_cost: int = exec_qty * unit_buy
+				var exec_net_profit: int = (exec_rev - exec_cost) if exec_qty > 0 else 0
+				var is_executable: bool = exec_qty > 0 and exec_net_profit > 0
+				var leg_to_origin: float = _pure_travel_seasons(
+					gd, db, c, sh, c.location_id, str(mb.place_id), eta_cache
+				)
+				var leg_trade: float = _pure_travel_seasons(
+					gd, db, c, sh, str(mb.place_id), str(ms.place_id), eta_cache
+				)
+				if leg_to_origin < 0.0 or leg_trade < 0.0:
+					continue
+				var total_travel: float = leg_to_origin + leg_trade
+				var exec_pps: float = (
+					float(exec_net_profit) / maxf(0.25, total_travel) if is_executable else 0.0
+				)
+				var hyp_pps: float = float(hyp_net_profit) / maxf(0.25, total_travel)
+				var gross_buy_raw: float = uval * p_buy * sf_buy
+				var gross_sell_raw: float = uval * p_sell * sf_sell
+				var gross_spread_pct: float = (
+					((gross_sell_raw - gross_buy_raw) / maxf(1e-6, gross_buy_raw)) * 100.0
+				)
+				var exec_margin_pct: float = (
+					(float(exec_net_profit) / float(maxi(1, exec_cost))) * 100.0 if is_executable else 0.0
+				)
+				var hyp_margin_pct: float = (float(hyp_net_profit) / float(maxi(1, hyp_cost))) * 100.0
+				var route_row := {
+					"good_id": gid,
+					"good_name": good_name,
+					"good_class": cls_k,
+					"unit_value": uval,
+					"weight_unit": w_unit,
+					"origin_market_id": str(mb.market_id),
+					"origin_place_id": str(mb.place_id),
+					"origin_place_name": str(mb.place_name),
+					"origin_place_kind": str(mb.place_kind),
+					"origin_region_name": str(mb.region_name),
+					"dest_market_id": str(ms.market_id),
+					"dest_place_id": str(ms.place_id),
+					"dest_place_name": str(ms.place_name),
+					"dest_place_kind": str(ms.place_kind),
+					"dest_region_name": str(ms.region_name),
+					"bm_raw": bm_raw,
+					"sr_raw": sr_raw,
+					"tariff_rate": tar_in,
+					"tariff_pct": snappedf(tar_in * 100.0, 0.1),
+					"slip_first": snappedf(slip_1, 0.0001),
+					"slip_last": snappedf(exec_last_slip if is_executable else hyp_last_slip, 0.0001),
+					"unit_buy": unit_buy,
+					"unit_sell_first": unit_sell_1,
+					"unit_sell_avg": snappedf(float(exec_rev) / float(exec_qty), 0.1) if is_executable else float(unit_sell_1),
+					"unit_net_first": unit_sell_1 - unit_buy,
+					"shelf_avail_units": avail_units,
+					"executable": is_executable,
+					"executable_units": exec_qty,
+					"batch_qty": exec_qty,
+					"batch_cost": exec_cost,
+					"batch_revenue": exec_rev,
+					"realized_net_profit": exec_net_profit,
+					"gross_spread_pct": snappedf(gross_spread_pct, 0.1),
+					"realized_net_margin_pct": snappedf(exec_margin_pct, 0.1),
+					"hypothetical_units": hyp_qty,
+					"hypothetical_cost": hyp_cost,
+					"hypothetical_revenue": hyp_rev,
+					"hypothetical_net_profit": hyp_net_profit,
+					"hypothetical_net_margin_pct": snappedf(hyp_margin_pct, 0.1),
+					"hypothetical_profit_per_season": snappedf(hyp_pps, 0.1),
+					"cargo_weight_used": exec_qty * w_unit,
+					"cargo_blocked": cargo_blocked,
+					"wallet_blocked": wallet_blocked,
+					"wallet_limited": wallet_limited,
+					"dest_pool_cash": snappedf(dest_pool, 0.1),
+					"travel_to_origin_seasons": snappedf(leg_to_origin, 0.01),
+					"leg_seasons": snappedf(leg_trade, 0.01),
+					"travel_seasons": snappedf(total_travel, 0.01),
+					"net_profit_per_season": snappedf(exec_pps, 0.1),
+				}
+				if is_executable:
+					routes.append(route_row)
+				else:
+					hypothetical_routes.append(route_row)
+	routes.sort_custom(
+		func(a: Dictionary, b: Dictionary) -> bool:
+			if not is_equal_approx(float(a.net_profit_per_season), float(b.net_profit_per_season)):
+				return float(a.net_profit_per_season) > float(b.net_profit_per_season)
+			if int(a.realized_net_profit) != int(b.realized_net_profit):
+				return int(a.realized_net_profit) > int(b.realized_net_profit)
+			return str(a.good_id) < str(b.good_id)
+	)
+	hypothetical_routes.sort_custom(
+		func(a: Dictionary, b: Dictionary) -> bool:
+			if not is_equal_approx(float(a.hypothetical_profit_per_season), float(b.hypothetical_profit_per_season)):
+				return float(a.hypothetical_profit_per_season) > float(b.hypothetical_profit_per_season)
+			if int(a.hypothetical_net_profit) != int(b.hypothetical_net_profit):
+				return int(a.hypothetical_net_profit) > int(b.hypothetical_net_profit)
+			return str(a.good_id) < str(b.good_id)
+	)
+	var total_prof: int = routes.size()
+	var total_hyp: int = hypothetical_routes.size()
+	if max_routes > 0 and routes.size() > max_routes:
+		routes = routes.slice(0, max_routes)
+	if max_routes > 0 and hypothetical_routes.size() > max_routes:
+		hypothetical_routes = hypothetical_routes.slice(0, max_routes)
+	return (
+		{
+			"ok": true,
+			"bm_raw": bm_raw,
+			"sr_raw": sr_raw,
+			"herb_shelf_cap": herb_max,
+			"material_shelf_cap": mat_max,
+			"cargo_weight": cargo_w,
+			"cargo_capacity": cargo_cap,
+			"free_cargo": free_cargo,
+			"player_stones": c.linh_thach,
+			"player_mi_luc": snappedf(mi_luc, 0.1),
+			"player_sell_price_pct": snappedf(s_pct, 0.1),
+			"profitable_count": total_prof,
+			"hypothetical_count": total_hyp,
+			"routes": routes,
+			"hypothetical_routes": hypothetical_routes,
+		}
+		. duplicate(true)
+	)

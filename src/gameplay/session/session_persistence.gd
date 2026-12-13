@@ -7,6 +7,7 @@ const SAVE_VERSION := 3
 const SAVE_VERSIONS_READ := [3]
 const WORLD_SCHEMA_MIGRATION := 2
 const _QCommon := preload("res://src/gameplay/session/query_common.gd")
+const _Succession := preload("res://src/gameplay/session/session_succession.gd")
 
 
 static func _err(msg: String) -> Dictionary:
@@ -31,7 +32,7 @@ static func _drain_batch(s: Object, batch: SeasonBatch) -> Dictionary:
 ## Job. One at a time, off the main thread (ADR-0006).
 static func to_dict(s: Object, copy_tables: bool = true) -> Dictionary:
 	s.sync_player(false)
-	s.multi_end()
+	s._release_transient_multi_run(false)
 	return {
 		"version": SAVE_VERSION,
 		"seed": str(s.seed_value),
@@ -71,6 +72,7 @@ static func to_dict(s: Object, copy_tables: bool = true) -> Dictionary:
 		"recognition_used": s.recognition_used,
 		"tribulation_enabled": s.tribulation_enabled,
 		"pending_tribulation_reward": s.pending_tribulation_reward.duplicate(true),
+		"retreat_wake_prefs": s.retreat_wake_prefs.duplicate(true),
 		"last_death":
 		{
 			"player_id": s._last_death_player_id,
@@ -258,7 +260,8 @@ static func load_dict(s: Object, d: Variant, owns_dict: bool = false) -> Diction
 		"rating_pending",
 		"rating_current",
 		"co_duyen_used",
-		"heir_baselines"
+		"heir_baselines",
+		"retreat_wake_prefs"
 	]:
 		if data.has(dk) and not (data[dk] is Dictionary):
 			return _err("Save field '%s' must be a Dictionary." % dk)
@@ -404,7 +407,7 @@ static func load_dict(s: Object, d: Variant, owns_dict: bool = false) -> Diction
 		return _err("Save references missing player '%s'." % pid)
 
 	# --- COMMIT POINT: all pre-mutation checks passed; apply state atomically ---
-	s.multi_end()
+	s._release_transient_multi_run(false)
 	s._finish_ratings(false)
 	s._player_migrated = false
 	s._player_migration_refund_pts = 0
@@ -516,6 +519,13 @@ static func load_dict(s: Object, d: Variant, owns_dict: bool = false) -> Diction
 	s.recognition_used = clampi(int(data.get("recognition_used", 0)), 0, maxi(0, KarmicRules.recognition_max(s.gd)))
 	s.tribulation_enabled = bool(data.get("tribulation_enabled", TribulationRules.is_enabled(s.gd)))
 	s.pending_tribulation_reward = Dictionary(data.get("pending_tribulation_reward", {})).duplicate(true)
+	var loaded_wake: Dictionary = s.DEFAULT_RETREAT_WAKE_PREFS.duplicate()
+	if data.has("retreat_wake_prefs") and data["retreat_wake_prefs"] is Dictionary:
+		var raw_wp: Dictionary = data["retreat_wake_prefs"] as Dictionary
+		for wk in loaded_wake.keys():
+			if raw_wp.has(wk):
+				loaded_wake[wk] = bool(raw_wp[wk])
+	s.retreat_wake_prefs = loaded_wake
 	s._last_death_player_id = str(raw_ld.get("player_id", ""))
 	s._last_death_killer = str(raw_ld.get("killer", ""))
 	s._last_death_disciples = Array(raw_ld.get("disciples", [])).duplicate(true)
@@ -555,6 +565,14 @@ static func load_dict(s: Object, d: Variant, owns_dict: bool = false) -> Diction
 			load_warnings.append(
 				"The Way reconciled removed data: refunded %d point(s)." % int(way_rec.refunded_points)
 			)
+		var side_rec: Dictionary = SideTree.reconcile_orphaned_item_trees(s.player, s.db)
+		if int(side_rec.get("refunded_points", 0)) > 0:
+			load_warnings.append(
+				"Side-Tree reconciled orphaned item(s): refunded %d point(s)." % int(side_rec.refunded_points)
+			)
+		# Codex #18: conservatively baseline `start_stage_this_life` once on first load of an active legacy Gen 2+ heir.
+		if s.is_heir_life or s.continue_generation >= 2:
+			_Succession.baseline_legacy_heir_start_stage(s.db, int(s.player.stage))
 		s.sync_player()
 
 	if s.event_engine != null:

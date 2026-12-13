@@ -241,18 +241,76 @@ static func shared_point_budget(c: Character, tree: DaoDoTree = null, gd: GameDa
 	}
 
 
+## Returns the set `{item_id: true}` of artifacts actively controlled by [param c] via
+## `CombatPower.controlled` (identical player & NPC control parity; `Council P0-3`, `Q5E`).
+static func _controlled_item_set(
+	c: Character, gd: GameData, db: WorldDB, sheet: StatSheet = null
+) -> Dictionary:
+	var out: Dictionary = {}
+	if c == null or gd == null or db == null or c.equipped.is_empty():
+		return out
+	var ctrl: Dictionary = {}
+	if sheet != null:
+		if sheet.has_valid_cached_control(c):
+			ctrl = sheet.cached_control() as Dictionary
+		else:
+			ctrl = CombatPower.controlled(c, gd, db, sheet)
+	else:
+		var eval_tree: DaoDoTree = null
+		if (
+			(not c.tree_nodes.is_empty() or not c.dao_do_masteries.is_empty())
+			and gd.registry != null
+			and gd.registry.has_file(DaoDoTree.MAP_FILE)
+		):
+			eval_tree = DaoDoTree.load_map(gd)
+		var eval_sheet: StatSheet = StatSheet.build_numeric(c, gd, db, eval_tree)
+		if eval_sheet.has_valid_cached_control(c):
+			ctrl = eval_sheet.cached_control() as Dictionary
+		else:
+			ctrl = CombatPower.controlled(c, gd, db, eval_sheet)
+	for raw_id in Array(ctrl.get("used", [])):
+		out[str(raw_id)] = true
+	return out
+
+
+## True iff side tree [param tree_id] is currently active on [param c]'s live loadout (`Council P0-3`, `Q5E`):
+## technique side trees require `CongPhap.slotted(c)`, item side trees require ownership + active control.
+static func is_tree_active(
+	c: Character, gd: GameData, db: WorldDB, tree_id: String, sheet: StatSheet = null
+) -> bool:
+	if c == null or gd == null or tree_id == "":
+		return false
+	if tree_id.begins_with(TREE_PREFIX_TECH):
+		var tech_key: String = tree_id.substr(TREE_PREFIX_TECH.length())
+		return c.techniques.has(tech_key) and CongPhap.slotted(c).has(tech_key)
+	if tree_id.begins_with(TREE_PREFIX_ITEM):
+		if db == null:
+			return false
+		var item_id: String = tree_id.substr(TREE_PREFIX_ITEM.length())
+		var item: Dictionary = db.get_record("items", item_id)
+		if item.is_empty() or item.get("destroyed_year", null) != null or str(item.get("owner_id", "")) != c.id:
+			return false
+		if not c.equipped.has(item_id):
+			return false
+		return _controlled_item_set(c, gd, db, sheet).has(item_id)
+	return false
+
+
 ## Deterministic list of every side tree currently held by [param c] (cultivated techniques first,
-static func trees_for(c: Character, gd: GameData, db: WorldDB = null) -> Array:
+## then tree-bearing items). Active status reflects live slotted techniques & controlled items (`Council P0-3`).
+static func trees_for(c: Character, gd: GameData, db: WorldDB = null, sheet: StatSheet = null) -> Array:
 	var out: Array = []
 	if c == null or gd == null or data(gd).is_empty():
 		return out
 	# 1. Cultivated techniques (main -> second -> aux -> remaining sorted keys)
 	var ordered_techs: Array[String] = []
+	var slotted_set: Dictionary = {}
 	var seen_techs: Dictionary = {}
 	for sk in CongPhap.slotted(c):
 		var s: String = str(sk)
 		if s != "" and c.techniques.has(s) and not seen_techs.has(s):
 			seen_techs[s] = true
+			slotted_set[s] = true
 			ordered_techs.append(s)
 	var rest_techs: Array = c.techniques.keys()
 	rest_techs.sort()
@@ -281,7 +339,11 @@ static func trees_for(c: Character, gd: GameData, db: WorldDB = null) -> Array:
 			)
 		)
 		var tech_name: String = str(def.get("name", tech_key))
-		var td_tech: Dictionary = _build_tree_descriptor(c, tree_id, KIND_TECHNIQUE, tech_key, tech_name, slot_label, true, "", tmpl)
+		var tech_active: bool = slotted_set.has(tech_key)
+		var tech_inactive_reason: String = "" if tech_active else "Slot this technique to activate its Side-Tree bonuses."
+		var td_tech: Dictionary = _build_tree_descriptor(
+			c, tree_id, KIND_TECHNIQUE, tech_key, tech_name, slot_label, tech_active, tech_inactive_reason, tmpl
+		)
 		var free_tot: int = free_allowance_for_tree(c, gd, tree_id)
 		var free_rem: int = free_remaining_in(c, gd, tree_id)
 		td_tech["free_allowance"] = free_tot
@@ -293,6 +355,7 @@ static func trees_for(c: Character, gd: GameData, db: WorldDB = null) -> Array:
 		var equipped_set: Dictionary = {}
 		for eid in c.equipped:
 			equipped_set[str(eid)] = true
+		var controlled_set: Dictionary = _controlled_item_set(c, gd, db, sheet)
 		owned.sort_custom(
 			func(a: Dictionary, b: Dictionary) -> bool:
 				var ea: bool = equipped_set.has(str(a.get("id", "")))
@@ -317,14 +380,34 @@ static func trees_for(c: Character, gd: GameData, db: WorldDB = null) -> Array:
 			var tree_id: String = TREE_PREFIX_ITEM + iid
 			var item_name: String = str(item.get("name", iid))
 			var is_eq: bool = equipped_set.has(iid)
-			var slot_label: String = "Equipped Treasure" if is_eq else "Held Treasure"
-			out.append(_build_tree_descriptor(c, tree_id, KIND_ITEM, iid, item_name, slot_label, true, "", tmpl))
+			var is_ctrl: bool = controlled_set.has(iid)
+			var slot_label: String = (
+				"Equipped Treasure"
+				if is_ctrl
+				else ("Overflow Treasure" if is_eq else "Held Treasure")
+			)
+			var item_inactive_reason: String = (
+				""
+				if is_ctrl
+				else (
+					"Equipped beyond control capacity (overflow); Side-Tree dormant until controlled."
+					if is_eq
+					else "Equip and control this treasure to activate its Side-Tree bonuses."
+				)
+			)
+			out.append(
+				_build_tree_descriptor(
+					c, tree_id, KIND_ITEM, iid, item_name, slot_label, is_ctrl, item_inactive_reason, tmpl
+				)
+			)
 	return out
 
 
 ## Resolves one held side tree descriptor by [param tree_id], or `{}` if unavailable.
-static func tree_for(c: Character, gd: GameData, db: WorldDB, tree_id: String) -> Dictionary:
-	for td in trees_for(c, gd, db):
+static func tree_for(
+	c: Character, gd: GameData, db: WorldDB, tree_id: String, sheet: StatSheet = null
+) -> Dictionary:
+	for td in trees_for(c, gd, db, sheet):
 		if str((td as Dictionary).get("tree_id", "")) == tree_id:
 			return td as Dictionary
 	return {}
@@ -638,7 +721,7 @@ static func unallocate_node(
 			if not DaoDoTree._consume_respec_pill(c, db):
 				return {
 					"ok": false,
-					"reason": "No unreserved Tẩy Tủy Đan available for respec.",
+					"reason": "No unreserved Tẩy Mạch Đan available for respec.",
 					"reason_code": "no_respec_pill",
 					"cost_lt": fee_lt
 				}
@@ -704,16 +787,81 @@ static func unallocate_node(
 	}
 
 
+## Permanently refunds an item side tree on permanent ownership loss (sale, transfer, gift, destruction;
+## `Council P0-3`, `Q5E`). Erases `c.side_tree_ranks["item:<item_id>"]` and returns its exact shared Đạo Đồ
+## points to `c.tree_points` once, idempotently. Never called on temporary unequip!
+static func refund_item_tree(c: Character, item_id: String) -> Dictionary:
+	var clean_id: String = item_id.strip_edges()
+	if clean_id.begins_with(TREE_PREFIX_ITEM):
+		clean_id = clean_id.substr(TREE_PREFIX_ITEM.length())
+	var tid: String = TREE_PREFIX_ITEM + clean_id if clean_id != "" else ""
+	if c == null or tid == "" or not c.side_tree_ranks.has(tid):
+		return {"refunded_points": 0, "tree_id": tid, "removed": false}
+	var refunded: int = shared_points_spent_in(c, null, tid)
+	c.side_tree_ranks.erase(tid)
+	if refunded > 0:
+		c.tree_points += refunded
+	return {"refunded_points": refunded, "tree_id": tid, "removed": true}
+
+
+## Idempotent reconciliation helper (`Council P0-3`, `Q5E`): scans `c.side_tree_ranks` for any `"item:<id>"`
+## whose item no longer exists in [param db], was destroyed (`destroyed_year != null`), or has
+## `owner_id != c.id`. Erases every orphaned key and returns the exact shared points to `c.tree_points` once.
+static func reconcile_orphaned_item_trees(c: Character, db: WorldDB) -> Dictionary:
+	var out := {"refunded_trees": 0, "refunded_points": 0, "removed_tree_ids": []}
+	if c == null or db == null or c.side_tree_ranks.is_empty():
+		return out
+	var tids: Array = c.side_tree_ranks.keys()
+	tids.sort()
+	var removed_ids: Array[String] = []
+	var total_pts: int = 0
+	for raw_tid in tids:
+		var tid: String = str(raw_tid)
+		if not tid.begins_with(TREE_PREFIX_ITEM):
+			continue
+		var iid: String = tid.substr(TREE_PREFIX_ITEM.length())
+		var item: Dictionary = db.get_record("items", iid) if iid != "" else {}
+		var owner_s: String = str(item.get("owner_id", ""))
+		var in_player_escrow: bool = (
+			(bool(item.get("consigned", false)) and str(item.get("consignor_id", "")) == c.id)
+			or (owner_s.begins_with("claim:") and owner_s.ends_with(":" + c.id))
+		)
+		var orphaned: bool = (
+			item.is_empty()
+			or item.get("destroyed_year", null) != null
+			or (owner_s != c.id and not in_player_escrow)
+		)
+		if orphaned:
+			var r: Dictionary = refund_item_tree(c, iid)
+			if bool(r.get("removed", false)):
+				removed_ids.append(tid)
+				total_pts += int(r.get("refunded_points", 0))
+	out["refunded_trees"] = removed_ids.size()
+	out["refunded_points"] = total_pts
+	out["removed_tree_ids"] = removed_ids
+	return out
+
+
 ## Formats the canonical StatSheet modifier source string for a side-tree node rank:
 static func source_name(tree_name: String, node_name: String, rank: int) -> String:
 	return "Side-Tree: %s — %s R%d" % [tree_name, node_name, rank]
 
 
 ## Collects all active side-tree modifiers for [param c] in deterministic order: Array of `{source, stat, value, scope, kind, tree_kind}`.
-static func collect_mods(c: Character, gd: GameData, db: WorldDB = null, kind_filter: String = "") -> Array:
+## Active-Loadout Gate (`Council P0-3`, `Q5E`):
+## - Technique side trees apply ONLY when actively slotted (`CongPhap.slotted(c)`).
+## - Item side trees apply ONLY when owned, intact, and actively controlled (`CombatPower.controlled`).
+## Temporary unequip/unslot preserves `c.side_tree_ranks` allocations cleanly without refunding.
+static func collect_mods(
+	c: Character, gd: GameData, db: WorldDB = null, kind_filter: String = "", sheet: StatSheet = null
+) -> Array:
 	var out: Array = []
 	if c == null or gd == null or c.side_tree_ranks.is_empty() or data(gd).is_empty():
 		return out
+	var slotted_set: Dictionary = {}
+	var slotted_built: bool = false
+	var controlled_set: Dictionary = {}
+	var controlled_built: bool = false
 	var tree_ids: Array = c.side_tree_ranks.keys()
 	tree_ids.sort()
 	for raw_tid in tree_ids:
@@ -732,6 +880,14 @@ static func collect_mods(c: Character, gd: GameData, db: WorldDB = null, kind_fi
 			var tech_key: String = tid.substr(TREE_PREFIX_TECH.length())
 			if not c.techniques.has(tech_key):
 				continue
+			if not slotted_built:
+				for sk in CongPhap.slotted(c):
+					var s_k: String = str(sk)
+					if s_k != "":
+						slotted_set[s_k] = true
+				slotted_built = true
+			if not slotted_set.has(tech_key):
+				continue
 			var entry: Variant = c.techniques.get(tech_key, null)
 			if not (entry is Dictionary):
 				continue
@@ -743,10 +899,15 @@ static func collect_mods(c: Character, gd: GameData, db: WorldDB = null, kind_fi
 			if kind_filter != "" and kind_filter != tkind:
 				continue
 			var item_id: String = tid.substr(TREE_PREFIX_ITEM.length())
-			if db == null:
+			if db == null or c.equipped.is_empty() or not c.equipped.has(item_id):
 				continue
 			var item: Dictionary = db.get_record("items", item_id)
-			if item.is_empty() or item.has("destroyed_year") or str(item.get("owner_id", "")) != c.id:
+			if item.is_empty() or item.get("destroyed_year", null) != null or str(item.get("owner_id", "")) != c.id:
+				continue
+			if not controlled_built:
+				controlled_set = _controlled_item_set(c, gd, db, sheet)
+				controlled_built = true
+			if not controlled_set.has(item_id):
 				continue
 			tname = str(item.get("name", item_id))
 			tmpl_id = resolve_item_template_id(gd, item)
@@ -782,7 +943,7 @@ static func collect_mods(c: Character, gd: GameData, db: WorldDB = null, kind_fi
 						"stat": stat,
 						"value": val,
 						"scope": Array(m.get("scope", [])),
-						"kind": StatSheet.KIND_TREE,
+						"kind": StatSheet.KIND_ITEM if tkind == KIND_ITEM else StatSheet.KIND_TREE,
 						"tree_kind": tkind
 					}
 				)
@@ -795,5 +956,5 @@ static func add_mods_to_sheet(
 ) -> void:
 	if c == null or sheet == null or c.side_tree_ranks.is_empty():
 		return
-	for m in collect_mods(c, gd, db, kind_filter):
+	for m in collect_mods(c, gd, db, kind_filter, sheet):
 		sheet.add_mod(str(m.source), str(m.stat), float(m.value), str(m.kind), Array(m.scope))

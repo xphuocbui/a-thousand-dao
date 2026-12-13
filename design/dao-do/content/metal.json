@@ -9995,15 +9995,15 @@
 "",
 3,
 2.3
-]
 ],
-"pending": [
 [
 "refine_grade_chance",
 "",
-2
+2,
+1.3
 ]
 ],
+"pending": [],
 "cap": null,
 "effect": null,
 "twin_copy": true
@@ -10584,15 +10584,15 @@
 "",
 2,
 1.0
-]
 ],
-"pending": [
 [
 "refine_grade_chance",
 "",
-2
+2,
+1.3
 ]
 ],
+"pending": [],
 "cap": "#3",
 "effect": null,
 "twin_copy": false

@@ -99,8 +99,9 @@
   "offer_seasons": 4,
   "reoffer_cooldown_default": 8,
   "reoffer_cooldown_failed": 16,
-  "offers_per_season": 1,
+  "offers_per_season": 3,
   "board_size": 3,
+  "board_major_rumor_leads_max": 1,
   "offer_tries": 6,
   "non_final_effects_max": 3,
   "quest_final_effects_max": 6,
@@ -275,5 +276,11 @@
     "seasons_per_stage": 4.0,
     "seasons_per_realm": 12.0,
     "seasons_per_stat_point": 1.0
+  },
+  "war_quest_warscore_shift": {
+    "errand": 3,
+    "ordinary": 5,
+    "major": 8,
+    "legendary": 8
   }
 }

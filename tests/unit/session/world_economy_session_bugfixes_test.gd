@@ -112,6 +112,18 @@ func test_bug0005_game_session_search_road_encounter_handles_array_tile() -> voi
 		s.choose(0)
 	if s.has_pending_mercy():
 		s.choose_mercy(false)
+	if s.knowledge != null:
+		var led: Dictionary = Discovery.ledger(s.db)
+		var slot_id: String = str(led.keys()[0]) if not led.is_empty() else "bug0005_slot"
+		s.knowledge.clues.append(
+			{
+				"id": "bug0005_clue",
+				"slot": slot_id,
+				"kind": "ruin",
+				"region": str(place.get("region_id", "")),
+				"quality": 0.7,
+			}
+		)
 	var sr: Dictionary = s.search()
 	assert_true(bool(sr.get("ok", false)), "GameSession.search() succeeds with Array tile on place: %s" % str(sr))
 	s.shutdown()

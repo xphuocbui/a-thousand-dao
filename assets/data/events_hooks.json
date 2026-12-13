@@ -5703,7 +5703,12 @@
                   0.18
                 ]
               }
-            ]
+            ],
+            "build_piece": {
+              "pool": "cong_phap",
+              "tag_bias": true,
+              "rarity_offset": 0
+            }
           },
           "failure": {
             "text": "Khí huyết còn xao động, ngươi chỉ kịp ghi nhớ sơ qua vài chiêu.",
@@ -5724,7 +5729,8 @@
             "effects": []
           }
         }
-      ]
+      ],
+      "cooldown_seasons": 8
     },
     {
       "id": "ev_hook_tribulation_end_aftermath",
@@ -102315,7 +102321,15 @@
         }
       ],
       "hook": "on_leave_sect",
-      "cooldown_seasons": 8
+      "cooldown_seasons": 8,
+      "conditions": {
+        "type": "not",
+        "item": {
+          "type": "has_flag",
+          "scope": "root",
+          "flag": "sect_leave_hostile"
+        }
+      }
     },
     {
       "id": "ev_a7h_12",
@@ -102436,7 +102450,13 @@
         }
       ],
       "hook": "on_leave_sect",
-      "cooldown_seasons": 8
+      "cooldown_seasons": 8,
+      "requires_deserted_or_hostile": true,
+      "conditions": {
+        "type": "has_flag",
+        "scope": "root",
+        "flag": "sect_leave_hostile"
+      }
     },
     {
       "id": "ev_a7h_13",
@@ -102513,7 +102533,13 @@
         }
       ],
       "hook": "on_leave_sect",
-      "cooldown_seasons": 8
+      "cooldown_seasons": 8,
+      "requires_deserted_or_hostile": true,
+      "conditions": {
+        "type": "has_flag",
+        "scope": "root",
+        "flag": "sect_leave_hostile"
+      }
     },
     {
       "id": "ev_a7h_14",
@@ -108562,7 +108588,12 @@
                 "type": "tam_ma",
                 "amount": -3
               }
-            ]
+            ],
+            "build_piece": {
+              "pool": "named",
+              "tag_bias": true,
+              "rarity_offset": 0
+            }
           },
           "failure": {
             "text": "Đánh liên tiếp hai trận khiến khí huyết suy hao; {npc} chém sượt vai ngươi rồi cười lạnh bỏ đi.",
@@ -108858,13 +108889,6 @@
             "text": "Liên chiến hai hồi vẫn giữ vững phong độ tuyệt đỉnh; {npc} phục sát đất thu kiếm, kính tặng một lá bảo phù quý giá.",
             "effects": [
               {
-                "type": "tu_vi",
-                "budget_frac": [
-                  0.16,
-                  0.24
-                ]
-              },
-              {
                 "type": "talisman",
                 "talisman": "canh_kim_phu"
               },
@@ -108873,7 +108897,12 @@
                 "npc": "event_npc",
                 "amount": 20
               }
-            ]
+            ],
+            "build_piece": {
+              "pool": "set_piece",
+              "tag_bias": true,
+              "rarity_offset": 0
+            }
           },
           "failure": {
             "text": "Khí lực chưa kịp hồi đủ khiến ngươi chịu thiệt dưới kiếm thế sung mãn của {npc}, phải lùi bước dưỡng thương.",
@@ -110195,7 +110224,12 @@
                   0.14
                 ]
               }
-            ]
+            ],
+            "build_piece": {
+              "pool": "named",
+              "tag_bias": true,
+              "rarity_offset": 0
+            }
           },
           "failure": {
             "text": "Âm sóng chuông đồng phối hợp đòn đánh của {npc} làm tai ngươi ù đặc, phải rút khỏi nơi ấy.",
@@ -110580,7 +110614,12 @@
                 "type": "talisman",
                 "talisman": "an_than"
               }
-            ]
+            ],
+            "build_piece": {
+              "pool": "set_piece",
+              "tag_bias": true,
+              "rarity_offset": 0
+            }
           },
           "failure": {
             "text": "Lưỡi dao tẩm hương độc sượt qua cánh tay khiến ngươi phải phá vòng rút gấp.",
@@ -113843,7 +113882,12 @@
                 "type": "material",
                 "rarity_max": 4
               }
-            ]
+            ],
+            "build_piece": {
+              "pool": "named",
+              "tag_bias": true,
+              "rarity_offset": 0
+            }
           },
           "failure": {
             "text": "Khí lực chưa kịp hồi đủ khiến ngươi trúng một chưởng hàn khí lạnh buốt, {npc} chắp tay hẹn ngày tái đấu.",
@@ -116358,7 +116402,12 @@
                 "type": "talisman",
                 "talisman": "than_hanh"
               }
-            ]
+            ],
+            "build_piece": {
+              "pool": "named",
+              "tag_bias": true,
+              "rarity_offset": 0
+            }
           },
           "failure": {
             "text": "Thể lực suy hao sau trận trước khiến ngươi trúng một đòn đau trước khi đẩy lui được {npc}.",
@@ -126100,7 +126149,12 @@
                 ],
                 "offer_bonus": 1
               }
-            ]
+            ],
+            "build_piece": {
+              "pool": "cong_phap",
+              "tag_bias": true,
+              "rarity_offset": 0
+            }
           },
           "failure": {
             "text": "Đao thế nặng của {npc} chấn tê cổ tay trước khi cả hai cười lớn thu binh khí.",
@@ -126227,7 +126281,12 @@
                 ],
                 "source": "victim"
               }
-            ]
+            ],
+            "build_piece": {
+              "pool": "named",
+              "tag_bias": true,
+              "rarity_offset": 0
+            }
           },
           "failure": {
             "text": "Lưới thép bất ngờ của {npc} làm ngươi trầy xước khắp vai trước khi chém đứt thoát thân.",
@@ -126350,7 +126409,12 @@
                 ],
                 "source": "victim"
               }
-            ]
+            ],
+            "build_piece": {
+              "pool": "set_piece",
+              "tag_bias": true,
+              "rarity_offset": 0
+            }
           },
           "failure": {
             "text": "Ngọn giáo của {npc} sượt qua tay áo làm rách da trước khi hắn vơ vội mảnh sắt chạy mất.",
@@ -126704,7 +126768,12 @@
                   0.14
                 ]
               }
-            ]
+            ],
+            "build_piece": {
+              "pool": "set_piece",
+              "tag_bias": true,
+              "rarity_offset": 0
+            }
           },
           "failure": {
             "text": "Kình lực tươi mới của {npc} đánh tức ngực làm ngươi thổ huyết nhẹ trước khi hắn cười nhạt bỏ đi.",
@@ -126825,7 +126894,12 @@
                 "type": "sect_standing",
                 "amount": 9
               }
-            ]
+            ],
+            "build_piece": {
+              "pool": "named",
+              "tag_bias": true,
+              "rarity_offset": 0
+            }
           },
           "failure": {
             "text": "Cú húc rung đất của {npc} đánh văng ngươi vào vách đá trước khi nó gầm vang lùi về hang tối.",
@@ -132755,7 +132829,7 @@
           }
         },
         {
-          "label": "Phi Thăng Thượng Giới — Phá toái hư không, bước lên Tiên Lộ [Kết thúc kiếp này]",
+          "label": "Khởi Nghi Thức Phi Thăng — Ứng Cửu Thiên Phi Thăng Kiếp [4 Tầng Thiên Kiếp]",
           "tags": [
             "bold",
             "ambitious"
@@ -132765,7 +132839,7 @@
           },
           "always": [],
           "success": {
-            "text": "Ngươi ngẩng mặt nhìn vòm trời {place}, thu trọn trăm năm đạo vận vào một bước chân. Lôi quang chín tầng rẽ lối, vết nứt hư không mở ra trước mắt, hào quang vạn trượng đón ngươi rời cõi phàm trần bước vào Thượng Giới.",
+            "text": "Ngươi ngẩng mặt nhìn vòm trời {place}, thu trọn trăm năm đạo vận vào một bước chân. Cửu Thiên Phi Thăng Kiếp bốn tầng lập tức tụ mây giáng xuống — chỉ khi vượt qua bốn ải thiên kiếp mới có thể phá toái giới bích bước lên Thượng Giới.",
             "effects": [
               {
                 "type": "set_flag",
@@ -132832,14 +132906,29 @@
           },
           "always": [],
           "success": {
-            "text": "Ngươi khẽ thu lại đạo vận, để khe sáng trên tầng mây lặng lẽ khép lại. Nhân gian vẫn còn cố nhân và chuyện chưa trọn, đạo tâm ngươi càng thêm an định.",
+            "text": "Ngươi khẽ thu lại đạo vận, khắc một đạo tâm ấn vào Đạo Bi nhân gian rồi để khe sáng trên tầng mây lặng lẽ khép lại. Nhân quả trần thế hóa thành phúc duyên nối tiếp cho kiếp sau và hậu thế.",
             "effects": [
               {
-                "type": "tu_vi",
-                "budget_frac": [
-                  0.04,
-                  0.08
-                ]
+                "type": "quest_boon",
+                "quest_id": "dao_stele_pinnacle_110",
+                "title": "Đạo Bi Lưu Danh — Ấn Ký Nhân Gian",
+                "mods": [
+                  {
+                    "stat": "dao_tam",
+                    "value": 2
+                  },
+                  {
+                    "stat": "khi_van",
+                    "value": 2
+                  }
+                ],
+                "tree_points": 1
+              },
+              {
+                "type": "var_add",
+                "scope": "root",
+                "var": "dao_stele_karma_boons",
+                "amount": 1
               },
               {
                 "type": "tam_ma",
@@ -132849,7 +132938,7 @@
           }
         },
         {
-          "label": "Phi Thăng Thượng Giới [Kết thúc kiếp này]",
+          "label": "Khởi Nghi Thức Phi Thăng — Ứng Cửu Thiên Phi Thăng Kiếp [4 Tầng Thiên Kiếp]",
           "tags": [
             "bold",
             "ambitious"
@@ -132859,7 +132948,7 @@
           },
           "always": [],
           "success": {
-            "text": "Ngươi chẳng còn vướng bận bụi trần, cất bước đạp gió mà lên. Lôi quang cửu thiên mở lối, hào quang vạn trượng đón ngươi vượt qua giới bích nhân gian bước vào Thượng Giới.",
+            "text": "Ngươi chẳng còn vướng bận bụi trần, cất bước gọi thiên lôi ứng Cửu Thiên Phi Thăng Kiếp bốn tầng để phá giới phi thăng Thượng Giới.",
             "effects": [
               {
                 "type": "ascend_upper_realm"
@@ -136684,14 +136773,15 @@
                 "amount": 12
               },
               {
-                "type": "tam_ma",
-                "amount": -4
-              },
-              {
                 "type": "clue",
                 "kind": "rumour"
               }
-            ]
+            ],
+            "build_piece": {
+              "pool": "diagram_manual",
+              "tag_bias": true,
+              "rarity_offset": 0
+            }
           }
         },
         {
@@ -136883,7 +136973,12 @@
                 "type": "material",
                 "rarity_max": 4
               }
-            ]
+            ],
+            "build_piece": {
+              "pool": "diagram_manual",
+              "tag_bias": true,
+              "rarity_offset": 0
+            }
           }
         }
       ],
@@ -139204,8 +139299,21 @@
         "any"
       ],
       "conditions": {
-        "type": "realm_min",
-        "value": 3
+        "type": "all",
+        "items": [
+          {
+            "type": "realm_min",
+            "value": 3
+          },
+          {
+            "type": "not",
+            "item": {
+              "type": "has_flag",
+              "scope": "root",
+              "flag": "sect_leave_hostile"
+            }
+          }
+        ]
       },
       "npc": {
         "mode": "none"

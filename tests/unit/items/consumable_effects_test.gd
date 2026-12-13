@@ -34,6 +34,12 @@ func test_pill_effects_rejections_unknown_recipe_and_unknown_realm_scale() -> vo
 	assert_false(bool(r_unk.get("ok", true)), "unknown recipe returns ok=false")
 	assert_true(str(r_unk.get("message", "")).contains("Unknown pill recipe"), "unknown recipe explains reason")
 
+	# Respec pill (tay_mach_dan) cannot be raw-consumed from inventory (consumed via Đạo Đồ / Way respec)
+	var respec_id: String = db.add("items", {"kind": "pill", "template": "tay_mach_dan", "name": "Tẩy Mạch Đan", "owner_id": c.id, "quality": 0, "qty": 2})
+	var r_respec: Dictionary = PillEffects.consume(c, gd, db, sheet, respec_id)
+	assert_false(bool(r_respec.get("ok", true)), "PillEffects rejects raw consumption of respec pill (tay_mach_dan)")
+	assert_eq(int(db.get_record("items", respec_id).qty), 2, "rejected respec pill is not consumed")
+
 	# realm_index = 1 with known lower realm_scale "luyen_khi" (0) applies realm_scale_penalty
 	var lower_id: String = db.add("items", {"kind": "pill", "template": "tu_khi_dan", "name": "Tụ Khí Đan", "owner_id": c.id, "quality": 0, "qty": 2})
 	var r_lower: Dictionary = PillEffects.consume(c, gd, db, sheet, lower_id)

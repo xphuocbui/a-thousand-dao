@@ -523,6 +523,8 @@ struct ArtBase {
 	std::string free_slot_kind;
 	// 0.1 / 0.2: rolled common base-weapon art flag (counter-safe & charge-safe)
 	bool is_common_rolled = false;
+	// Council P1-2 (Q1): explicit user-configured art guard bypasses hardcoded 0.4 AI Guard
+	bool has_user_guard = false;
 	// Piece movements counter metadata (Nine Shao)
 	std::string movement_counter;
 	uint64_t movement_counter_hash = 0;
@@ -1016,6 +1018,15 @@ struct Side {
 	int64_t t_act = -1;
 	int64_t t_move = -1;
 	int64_t last_hit_t = 0;
+	// Log-only rhythm transition tracker & art miss/refusal summary (populated strictly when log_enabled == true)
+	int8_t last_rhythm_state = -1;
+	struct ArtMissEntry {
+		std::string art_id;
+		std::string first_reason;
+		int64_t first_t_ms = -1;
+		std::unordered_map<std::string, int> by_reason;
+	};
+	std::unordered_map<std::string, ArtMissEntry> art_misses;
 	// Slice 5 world-depth runtime state
 	bool pill_used = false;
 	int pills_left = 0;
@@ -1322,6 +1333,12 @@ inline std::vector<Side::TalismanUsageRecord> collect_side_talisman_usages(const
 	return out;
 }
 
+struct HitDefendTelemetry {
+	double ward_sh = 0.0;
+	double body_sh = 0.0;
+	double ward_drain = 0.0;
+};
+
 struct LogRow {
 	int kind = LK_PULSE;
 	int64_t t = 0;
@@ -1329,7 +1346,7 @@ struct LogRow {
 	char other = 0; // 0: none
 	std::string hit_kind;
 	std::string name;
-	double v[6] = { 0.0, 0.0, 0.0, 0.0, 0.0, 0.0 };
+	double v[10] = { 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0 };
 	int nv = 0;
 };
 

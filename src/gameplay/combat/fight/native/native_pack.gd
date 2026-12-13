@@ -1442,6 +1442,12 @@ static func _pack_status_spec(k: CombatConstants, spec: StatusSpec) -> Dictionar
 	return {"id": spec.id, "stacks": spec.stacks, "chance": spec.chance, "extra": extra}
 
 
+static func _has_user_guard(a: ArtDef) -> bool:
+	if a.has_user_guard:
+		return true
+	return a.has_meta(&"has_user_guard") and bool(a.get_meta(&"has_user_guard"))
+
+
 static func _pack_art_base(k: CombatConstants, a: ArtDef) -> Dictionary:
 	if a == null:
 		return {"refused": "null ArtDef"}
@@ -1496,6 +1502,7 @@ static func _pack_art_base(k: CombatConstants, a: ArtDef) -> Dictionary:
 		"talisman_cost_cd_mult": float(a.talisman_cost_cd_mult),
 		"free_slot_kind": a.free_slot_kind,
 		"is_common_rolled": a.is_common_rolled,
+		"has_user_guard": _has_user_guard(a),
 	}
 	for key in A_SCALARS:
 		ad[key] = float(a.get(key))

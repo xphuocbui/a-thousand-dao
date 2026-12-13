@@ -26,6 +26,8 @@ static func normalize_mode(mode: String) -> String:
 
 
 ## Formula A: karma earned when a life ends.
+## Optional [param fresh_milestones] / [param generation] / [param already_credited] evaluate the
+## Gen 2+ fresh-achievement Karma floor (Q4b) without altering Formula A's fresh-vs-inherited realm check.
 static func karma_earned(
 	gd: GameData,
 	mode: String,
@@ -34,7 +36,10 @@ static func karma_earned(
 	r_max: int,
 	is_heir_life: bool,
 	start_realm: int,
-	k_new: int
+	k_new: int,
+	fresh_milestones: Dictionary = {},
+	generation: int = 1,
+	already_credited: Dictionary = {}
 ) -> int:
 	if mode != MODE_CONTINUE or birth_mode != "thien_dinh" or cheated:
 		return 0
@@ -46,7 +51,126 @@ static func karma_earned(
 		realm_part = int(realm_table[r_idx])
 	var per_karma: int = maxi(1, int(cfg.get("known_per_karma", 10)))
 	var discovery_part: int = int(floor(float(maxi(0, k_new)) / float(per_karma)))
-	return realm_part + discovery_part
+	var fresh_part: int = 0
+	if not fresh_milestones.is_empty():
+		var fres: Dictionary = fresh_achievement_karma(
+			gd, mode, birth_mode, cheated, generation, is_heir_life, fresh_milestones, already_credited
+		)
+		fresh_part = int(fres.get("karma", 0))
+	return realm_part + discovery_part + fresh_part
+
+
+## Data-driven Gen 2+ fresh-achievement Karma floor configuration from `meta_codex.json` (Q4b).
+static func fresh_achievement_config(gd: GameData) -> Dictionary:
+	if gd == null:
+		return {}
+	var raw: Variant = config(gd).get("fresh_achievement_karma", {})
+	return raw as Dictionary if raw is Dictionary else {}
+
+
+## Data-driven Gen 2+ fresh-achievement Karma floor (Q4b): awards +1..2 Karma per fresh lifetime
+## milestone not already credited (completed Great Project patronage, Major/Legendary quest clear,
+## fresh NA/HT small-stage climbs, Ascension clear). Preserves Formula A's fresh-vs-inherited gate
+## and leaves `heir_cost` untouched. Returns {karma: int, breakdown: Dictionary, newly_credited: Array}.
+static func fresh_achievement_karma(
+	gd: GameData,
+	mode: String,
+	birth_mode: String,
+	cheated: bool,
+	generation: int,
+	is_heir_life: bool,
+	fresh_milestones: Dictionary,
+	already_credited: Dictionary = {}
+) -> Dictionary:
+	if mode != MODE_CONTINUE or birth_mode != "thien_dinh" or cheated or fresh_milestones.is_empty():
+		return {"karma": 0, "breakdown": {}, "newly_credited": []}
+	var fa_cfg: Dictionary = fresh_achievement_config(gd)
+	var min_gen: int = maxi(2, int(fa_cfg.get("min_generation", 2)))
+	if generation < min_gen and not is_heir_life:
+		return {"karma": 0, "breakdown": {}, "newly_credited": []}
+	var ms_cfg_v: Variant = fa_cfg.get("milestones", {})
+	var ms_cfg: Dictionary = ms_cfg_v as Dictionary if ms_cfg_v is Dictionary else {}
+	var cap_per_life: int = int(fa_cfg.get("cap_per_life", 6))
+	var climb_max: int = maxi(1, int(fa_cfg.get("na_ht_stage_climb_max", 2)))
+
+	var breakdown: Dictionary = {}
+	var newly_credited: Array = []
+	var seen_credit: Dictionary = {}
+	var total: int = 0
+
+	var _mark_credit := func(ck: String) -> void:
+		if ck != "" and not seen_credit.has(ck):
+			seen_credit[ck] = true
+			newly_credited.append(ck)
+
+	var _award_bucket := func(bucket_key: String, default_pts: int, default_credit: String) -> int:
+		if not fresh_milestones.has(bucket_key):
+			return 0
+		var pts: int = maxi(0, int(ms_cfg.get(bucket_key, default_pts)))
+		if pts <= 0:
+			return 0
+		var raw_v: Variant = fresh_milestones[bucket_key]
+		var fresh_keys: Array = []
+		if raw_v is Array:
+			for raw_k in raw_v as Array:
+				var ks: String = str(raw_k).strip_edges()
+				if ks != "" and not bool(already_credited.get(ks, false)):
+					fresh_keys.append(ks)
+		elif raw_v is String:
+			var ks: String = (raw_v as String).strip_edges()
+			if ks != "" and not bool(already_credited.get(ks, false)):
+				fresh_keys.append(ks)
+		elif raw_v is bool and bool(raw_v):
+			if not bool(already_credited.get(default_credit, false)):
+				fresh_keys.append(default_credit)
+		if fresh_keys.is_empty():
+			return 0
+		breakdown[bucket_key] = pts
+		for fk in fresh_keys:
+			_mark_credit.call(str(fk))
+		return pts
+
+	total += int(_award_bucket.call("great_project_patronage", 2, "fresh:great_project_patronage"))
+	total += int(_award_bucket.call("major_quest_clear", 1, "fresh:major_quest_clear"))
+	total += int(_award_bucket.call("legendary_quest_clear", 2, "fresh:legendary_quest_clear"))
+
+	# Fresh NA/HT small-stage climbs (+1 per fresh climb up to na_ht_stage_climb_max, default 2 -> +1..2).
+	if fresh_milestones.has("na_ht_stage_climb"):
+		var per_stage: int = maxi(0, int(ms_cfg.get("na_ht_stage_climb", 1)))
+		if per_stage > 0:
+			var raw_climb: Variant = fresh_milestones["na_ht_stage_climb"]
+			var climb_keys: Array = []
+			var climb_count: int = 0
+			if raw_climb is Array:
+				for raw_k in raw_climb as Array:
+					var ks: String = str(raw_k).strip_edges()
+					if ks != "" and not bool(already_credited.get(ks, false)):
+						climb_keys.append(ks)
+				climb_count = climb_keys.size()
+			elif raw_climb is bool:
+				if bool(raw_climb) and not bool(already_credited.get("fresh:na_ht_stage_climb", false)):
+					climb_count = 1
+					climb_keys.append("fresh:na_ht_stage_climb")
+			else:
+				var n_climbs: int = maxi(0, int(raw_climb))
+				for idx in n_climbs:
+					var ck: String = "fresh:na_ht_stage_climb:%d" % (idx + 1)
+					if not bool(already_credited.get(ck, false)):
+						climb_keys.append(ck)
+				climb_count = climb_keys.size()
+			var eff_climbs: int = mini(climb_max, climb_count)
+			if eff_climbs > 0:
+				var climb_pts: int = eff_climbs * per_stage
+				breakdown["na_ht_stage_climb"] = climb_pts
+				total += climb_pts
+				for i in eff_climbs:
+					_mark_credit.call(str(climb_keys[i]))
+
+	total += int(_award_bucket.call("ascension_clear", 2, "fresh:ascension_clear"))
+
+	if cap_per_life > 0 and total > cap_per_life:
+		total = cap_per_life
+	return {"karma": total, "breakdown": breakdown, "newly_credited": newly_credited}
 
 
 ## Formula B: karma cost to succeed as an heir at [param realm_index] (0/1/3/6/10; mortal/negative = 0).

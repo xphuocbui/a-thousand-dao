@@ -51,16 +51,30 @@ function diffLog(got, want, label, tol = 1e-11) {
   for (let i = 0; i < got.length; i++) {
     const g = got[i];
     const w = want[i];
-    if (g.length !== w.length) {
+    // Council P0-1: native/WASM "hit" rows carry 4 trailing autopsy floats [is_crit, ward_sh, body_sh, ward_drain]
+    // while Python _normalize_plog_row keeps the 11 canonical parity columns.
+    const isExtendedHit = g[0] === "hit" && w[0] === "hit" && g.length === 15 && w.length === 11;
+    if (!isExtendedHit && g.length !== w.length) {
       return `${label}[${i}]: row length ${g.length} vs ${w.length}`;
     }
-    for (let j = 0; j < g.length; j++) {
+    const cmpLen = isExtendedHit ? 11 : g.length;
+    for (let j = 0; j < cmpLen; j++) {
       if (typeof g[j] === "number" && typeof w[j] === "number") {
         if (!approxEq(g[j], w[j], tol)) {
           return `${label}[${i}][${j}]: ${g[j]} vs ${w[j]} (diff=${Math.abs(g[j] - w[j])})`;
         }
       } else if (g[j] !== w[j]) {
         return `${label}[${i}][${j}]: ${JSON.stringify(g[j])} vs ${JSON.stringify(w[j])}`;
+      }
+    }
+    if (isExtendedHit) {
+      if (g[11] !== 0 && g[11] !== 1) {
+        return `${label}[${i}][11]: invalid is_crit=${g[11]}`;
+      }
+      for (let j = 12; j < 15; j++) {
+        if (typeof g[j] !== "number" || !Number.isFinite(g[j]) || g[j] < -1e-9) {
+          return `${label}[${i}][${j}]: invalid autopsy value=${g[j]}`;
+        }
       }
     }
   }
@@ -137,18 +151,36 @@ async function main() {
   const refFighters = readJson(path.join(DATA_DIR, "combat_reference_fighters.json")).fighters;
   const typicals = refFighters.typical;
 
-  const sampleIndices = [0, 1, 2, 10, 25];
+  const sampleIndices = [0, 1, 2, 10, 25, 158];
   const pyScript = `
 import sys, json
 sys.path.insert(0, r'${path.join(REPO_ROOT, "tools", "design", "combat_sim")}')
 import engine as E
 cases = json.load(open(r'${path.join(PARITY_DIR, "compile", "compile_cases.json")}', encoding='utf-8'))['cases']
 typ = json.load(open(r'${path.join(DATA_DIR, "combat_reference_fighters.json")}', encoding='utf-8'))['fighters']['typical']
+EXTRA_BUILD_ATTRS = (
+    'diagram_always', 'formation_standing', 'base_lifespan', 'max_art_slots',
+    'weapon_count', 'sword_count', 'incomplete_sets', 'qi_max_bonus_pct', 'untaught_variant_elem',
+)
+EXTRA_ART_ATTRS = ('is_common_rolled', 'has_user_guard', 'adapted_copy', 'extra_elements')
+def dict_to_art(a):
+    ea = E.Art(**{k: v for k, v in a.items() if k in E.Art.__dataclass_fields__})
+    for k in EXTRA_ART_ATTRS:
+        if k in a:
+            setattr(ea, k, tuple(a[k]) if k == 'extra_elements' else a[k])
+    return ea
 def dict_to_build(d):
-    arts = [E.Art(**{k: v for k, v in a.items() if k in E.Art.__dataclass_fields__}) for a in d.get('arts', [])]
+    arts = [dict_to_art(a) for a in d.get('arts', [])]
+    alt_arts = [dict_to_art(a) for a in d.get('alt_arts', [])]
     d2 = {k: v for k, v in d.items() if k in E.Build.__dataclass_fields__}
     d2['arts'] = arts
-    return E.Build(**d2)
+    if 'alt_arts' in d:
+        d2['alt_arts'] = alt_arts
+    b = E.Build(**d2)
+    for k in EXTRA_BUILD_ATTRS:
+        if k in d:
+            setattr(b, k, d[k])
+    return b
 out = {}
 for idx in ${JSON.stringify(sampleIndices)}:
     c = cases[idx]

@@ -1018,3 +1018,144 @@ static func _gp_holder_name(db: WorldDB, holder_id: String, hkind: String) -> St
 		var pid: String = holder_id.substr(7) if holder_id.begins_with("player:") else holder_id
 		return str(db.peek_record("people", pid).get("name", pid))
 	return str(db.peek_record("sects", holder_id).get("name", holder_id))
+
+
+## Pure-peek continent-wide Great Wonders Ledger (`Council P1-8`, ADR-0006, ADR-0014):
+## sparsely iterates `db.table("great_projects")` via [method GreatProjects.sorted_records],
+## surfacing built and in-progress Wonders with identity, stage/refinement/work telemetry,
+## patron status, live F5 perk access, and travel ETA. Zero mutation to WorldDB, Character, or RNG.
+static func great_wonders_ledger(s: Object, loc: Variant = null) -> Dictionary:
+	if s == null or s.gd == null or s.db == null:
+		return {"ok": false, "total": 0, "completed_count": 0, "active_work_count": 0, "patron_count": 0, "wonders": []}
+	var gd: GameData = s.gd
+	var db: WorldDB = s.db
+	var c: Character = s.player
+	var know: MapKnowledge = s.knowledge
+	var sh: StatSheet = s.sheet() if c != null else null
+	var f_spd: float = Travel.speed_factor(gd, sh.total("travel_speed_pct") if sh != null else 0.0)
+	var tg: TravelGrid = TravelGrid.of(gd)
+	var here_p: Dictionary = (
+		db.peek_record("places", c.location_id) if (c != null and c.location_id != "") else {}
+	)
+	var wonders: Array[Dictionary] = []
+	var comp_n: int = 0
+	var work_n: int = 0
+	var pat_n: int = 0
+
+	for rec_v in GreatProjects.sorted_records(db):
+		if not (rec_v is Dictionary):
+			continue
+		var rec: Dictionary = rec_v as Dictionary
+		var pid: String = str(rec.get("place_id", rec.get("id", "")))
+		var kind: String = str(rec.get("kind", ""))
+		if pid == "" or kind == "":
+			continue
+		var place: Dictionary = db.peek_record("places", pid)
+		if place.is_empty():
+			continue
+		var known: bool = know == null or know.knows_place(pid)
+		if bool(place.get("hidden", false)) and not known:
+			continue
+		var prov_id: String = str(rec.get("province_id", place.get("province_id", "")))
+		var prov: Dictionary = db.peek_record(Provinces.TABLE, prov_id) if prov_id != "" else {}
+		var reg_id: String = str(place.get("region_id", prov.get("region_id", "")))
+		var reg: Dictionary = db.peek_record("regions", reg_id) if reg_id != "" else {}
+		var holder_id: String = GreatProjects.gp_holder(db, place, prov, rec)
+		var hkind: String = GreatProjects.holder_kind(holder_id)
+		var wid: Dictionary = resolve_wonder_identity(gd, rec, loc)
+		var stage: int = int(rec.get("stage", 0))
+		var max_st: int = GreatProjects.stage_count(gd, kind)
+		var refinement: int = int(rec.get("refinement", 0))
+		var wp: String = str(rec.get("work_phase", GreatProjects.PHASE_IDLE))
+		var is_comp: bool = GreatProjects.is_complete_active(gd, rec)
+		var is_work: bool = wp != GreatProjects.PHASE_IDLE
+		var is_pat: bool = (
+			c != null and hkind != "player" and bool(Dictionary(rec.get("patron_ids", {})).get(c.id, false))
+		)
+		if is_comp:
+			comp_n += 1
+		if is_work:
+			work_n += 1
+		if is_pat:
+			pat_n += 1
+		var target_cost: int = int(rec.get("target_cost", 0))
+		var pool_lt: int = int(rec.get("pool_lt", 0))
+		var progress_pct: float = (
+			100.0
+			if (not is_work and max_st > 0 and stage >= max_st)
+			else (
+				clampf(float(pool_lt) / float(maxi(1, target_cost)) * 100.0, 0.0, 100.0)
+				if (wp == GreatProjects.PHASE_FUNDING and target_cost > 0)
+				else (float(stage) / float(maxi(1, max_st)) * 100.0 if max_st > 0 else 0.0)
+			)
+		)
+		var acc: Dictionary = great_project_access(s, pid)
+		var travel_s: float = -1.0
+		if c != null and pid == c.location_id:
+			travel_s = 0.0
+		elif c != null and not here_p.is_empty():
+			if tg.errors.is_empty() and here_p.has("tile") and place.has("tile"):
+				var trip: Dictionary = tg.trip(
+					Vector2i(int(here_p.tile[0]), int(here_p.tile[1])),
+					Vector2i(int(place.tile[0]), int(place.tile[1])),
+					"ground",
+					f_spd
+				)
+				if not trip.is_empty():
+					travel_s = float(trip.seasons)
+			if travel_s < 0.0:
+				var route: Dictionary = Travel.quickest(db, c.location_id, pid, f_spd)
+				if not route.is_empty():
+					travel_s = float(route.seasons)
+		wonders.append(
+			{
+				"place_id": pid,
+				"continent_id": int(rec.get("continent_id", place.get("continent_id", -1))),
+				"place_name": str(place.get("name", pid)),
+				"province_id": prov_id,
+				"region_id": reg_id,
+				"region_name": str(reg.get("name", reg_id)),
+				"kind": kind,
+				"name": str(wid.get("name", kind)),
+				"name_en": str(wid.get("name_en", kind)),
+				"name_vi": str(wid.get("name_vi", "")),
+				"has_custom_name": bool(wid.get("has_custom_name", false)),
+				"lore": str(wid.get("lore", "")),
+				"stage": stage,
+				"max_stages": max_st,
+				"refinement": refinement,
+				"effective_stage": GreatProjects.effective_stage(rec),
+				"standing_state": str(rec.get("standing_state", GreatProjects.STANDING_UNBUILT)),
+				"work_phase": wp,
+				"work_mode": str(rec.get("work_mode", GreatProjects.MODE_NONE)),
+				"seasons_left": int(rec.get("seasons_left", 0)),
+				"pool_lt": pool_lt,
+				"target_cost": target_cost,
+				"progress_pct": snappedf(progress_pct, 0.1),
+				"holder_id": holder_id,
+				"holder_kind": hkind,
+				"holder_name": _gp_holder_name(db, holder_id, hkind),
+				"is_patron": is_pat,
+				"player_pledged_total": int(Dictionary(rec.get("pledges_total", {})).get(c.id, 0)) if c != null else 0,
+				"perk_active": bool(acc.get("perk_active", false)),
+				"perk_name": str(acc.get("perk_name", "")),
+				"perk_desc": str(acc.get("perk_desc", "")),
+				"access_status": str(acc.get("access_status", "")),
+				"access_tier": str(acc.get("access_tier", "none")),
+				"access_fee": int(acc.get("access_fee", 0)),
+				"known_place": known,
+				"is_here": c != null and pid == c.location_id,
+				"travel_seasons": snappedf(travel_s, 0.01) if travel_s >= 0.0 else -1.0,
+			}
+		)
+	return (
+		{
+			"ok": true,
+			"total": wonders.size(),
+			"completed_count": comp_n,
+			"active_work_count": work_n,
+			"patron_count": pat_n,
+			"wonders": wonders,
+		}
+		. duplicate(true)
+	)

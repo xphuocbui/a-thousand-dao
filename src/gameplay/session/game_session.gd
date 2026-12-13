@@ -169,6 +169,10 @@ var last_tribulation: Dictionary = {}
 var tribulation_fight_fn: Callable = Callable()
 ## Transient Fight Preparation toggles for the next Heavenly Tribulation attempt (offense_prep, defense_prep, phu_bao_armed).
 var tribulation_prep: Dictionary = {}
+## Default opt-in / default-ON retreat wake preferences for stepped multi-season commands (Council P0-6; single source on _MultiRunner).
+const DEFAULT_RETREAT_WAKE_PREFS := _MultiRunner.DEFAULT_RETREAT_WAKE_PREFS
+## Active player preferences for retreat wake stops (persisted additively under SAVE_VERSION = 3).
+var retreat_wake_prefs: Dictionary = DEFAULT_RETREAT_WAKE_PREFS.duplicate()
 
 # --- Utility Talisman Toggles (m1-tl-006; transient UI/session state, not serialized) ---
 ## Explicit Breakthrough Preview `pha_canh` toggle override (`null` = default ON on first pill attempt).
@@ -177,10 +181,21 @@ var _breakthrough_pha_canh_override: Variant = null
 var _event_talisman_toggles: Dictionary = {}
 ## Transient Travel Focus Comparison departure toggles (`use_suc_dia`, `use_an_than`; OFF by default, cleared per trip).
 var _travel_talisman_toggles: Dictionary = {"use_suc_dia": false, "use_an_than": false}
-## Transient Fight Preparation talisman & belt-pill toggles (`offense_prep`, `defense_prep`, `phu_bao_armed`, `combat_belt_pill`, `combat_belt_pills`; OFF/SAFE by default).
+## Transient Fight Preparation talisman, belt-pill, & companion overrides (`offense_prep`, `defense_prep`,
+## `phu_bao_armed`, `combat_belt_pill`, `combat_belt_pills`, `beast_active`, `deploy_overrides`; OFF/SAFE by default).
 var _fight_prep_talismans: Dictionary = {
-	"offense_prep": {}, "defense_prep": {}, "phu_bao_armed": false, "combat_belt_pill": {}, "combat_belt_pills": []
+	"offense_prep": {},
+	"defense_prep": {},
+	"phu_bao_armed": false,
+	"combat_belt_pill": {},
+	"combat_belt_pills": [],
+	"beast_active": {},
+	"deploy_overrides": {},
 }
+## Ephemeral active choice index while `choose()` resolves (never serialized).
+var _active_choose_index: int = -1
+## Ephemeral re-entrancy guard preventing duplicate enforcement between `choose_mercy()` and `_kill_npc_from_event()`.
+var _suppress_kill_cb_enforcement: bool = false
 ## Transient R8 Pre-Fight Preparation Choice overrides (`source_id -> choice value`); defaults to `player.prep_choice_presets`.
 var _fight_prep_choices: Dictionary = {}
 ## Transient Alchemy brew celebration telemetry read by `GameQuery.abode()` (MP-02 / SJ-06; never serialized).
@@ -342,6 +357,7 @@ func new_game(seed_v: int, spec: Dictionary) -> Dictionary:
 	pending_tribulation_reward = {}
 	last_tribulation = {}
 	tribulation_prep = {}
+	retreat_wake_prefs = DEFAULT_RETREAT_WAKE_PREFS.duplicate()
 	var name: String = str(spec.get("name", "Vô Danh"))
 	var gender: String = str(spec.get("gender", "male"))
 	var origin: String = str(spec.get("origin", "tan_tu"))
@@ -1297,10 +1313,23 @@ func toggle_great_project_access(place_id: String, enabled: bool) -> Dictionary:
 ## when negative (default), falls back to [code]focus_yield_share[/code] for full-season travel.
 ## [param cd_warmup]: when true during `"closed_door"` (Season 1 warm-up per time-and-turn.md Rule 7 / OQ-TT-2),
 ## applies `1.0x` cultivation rate and `1.0x` aging instead of `closed_door_efficiency` / Cap #7.
-## Returns {tu_vi, stages, points, news: [event ids], died}.
+## Returns {tu_vi, retained_tu_vi, discarded_tu_vi, stages, points, news: [event ids], died}.
 func _pass_season(mode: String, travel_share: float = -1.0, cd_warmup: bool = false) -> Dictionary:
 	var sh: StatSheet = sheet()
-	var out := {"tu_vi": 0.0, "stages": 0, "points": 0, "news": [], "died": false}
+	var out := {
+		"tu_vi": 0.0,
+		"retained_tu_vi": 0.0,
+		"discarded_tu_vi": 0.0,
+		"stages": 0,
+		"points": 0,
+		"news": [],
+		"died": false,
+	}
+	var standing_before: float = (
+		sect_members.standing(player.sect_id, player.id)
+		if (sect_members != null and player != null and player.sect_id != "")
+		else 0.0
+	)
 	var hit_pinnacle: bool = false
 	var yield_share: float = InteractionRules.focus_yield_share(season_time_used)
 	var cultivating: bool = mode == "cultivate" or mode == "closed_door"
@@ -1338,7 +1367,11 @@ func _pass_season(mode: String, travel_share: float = -1.0, cd_warmup: bool = fa
 		var res: Dictionary = CultivationRules.add_tu_vi(player, gd, gain)
 		if bool(res.get("reached_pinnacle", false)):
 			hit_pinnacle = true
+		var wasted_tv: float = maxf(0.0, float(res.get("wasted", 0.0)))
+		var retained_tv: float = maxf(0.0, gain - wasted_tv)
 		out.tu_vi = gain
+		out.retained_tu_vi = retained_tv
+		out.discarded_tu_vi = wasted_tv
 		out.stages = res.stages
 		out.points = res.tree_points
 		if (
@@ -1368,10 +1401,14 @@ func _pass_season(mode: String, travel_share: float = -1.0, cd_warmup: bool = fa
 			)
 		)
 		var mult_t: float = clampf(float(gd.capability(8).params.rate_mult), 0.0, 1.0)
-		var r8: Dictionary = CultivationRules.add_tu_vi(player, gd, mult_t * share_t * rate_t)
+		var raw_t: float = mult_t * share_t * rate_t
+		var r8: Dictionary = CultivationRules.add_tu_vi(player, gd, raw_t)
 		if bool(r8.get("reached_pinnacle", false)):
 			hit_pinnacle = true
+		var wasted_t: float = maxf(0.0, float(r8.get("wasted", 0.0)))
 		out.tu_vi = r8.gained
+		out.retained_tu_vi = maxf(0.0, float(r8.gained) - wasted_t)
+		out.discarded_tu_vi = wasted_t
 		out.stages = r8.stages
 		out.points = r8.tree_points
 		if r8.stages > 0:
@@ -1570,6 +1607,12 @@ func _pass_season(mode: String, travel_share: float = -1.0, cd_warmup: bool = fa
 		_bulk_left -= 1
 	_start_ratings()
 	# Step 17 (ADR-0013 / time-and-turn.md AC-TT-22): rebuild StatSheet fresh before old-age death check.
+	if not life_over and sect_members != null and player != null and player.sect_id != "":
+		var standing_after: float = sect_members.standing(player.sect_id, player.id)
+		if standing_after < standing_before:
+			var enf_lines: Array = _evaluate_sect_enforcement()
+			if not enf_lines.is_empty():
+				_notices.append_array(enf_lines)
 	sh = sheet()
 	if not life_over and player.age >= maxf(CultivationRules.lifespan(player, gd, sh).total, 0.0):
 		_end_life("Thọ nguyên cạn kiệt ở tuổi %d" % int(player.age))
@@ -1581,7 +1624,14 @@ func _pass_season(mode: String, travel_share: float = -1.0, cd_warmup: bool = fa
 
 func _yearly() -> void:
 	if player.sect_id != "":
-		var stipend: int = int(gd.session().sect.stipend_per_year_by_realm.get(gd.realm(player.realm_index).id, 0))
+		var sect_cfg: Dictionary = Dictionary(gd.session().get("sect", {}))
+		var base_stipend: int = int(
+			Dictionary(sect_cfg.get("stipend_per_year_by_realm", {})).get(gd.realm(player.realm_index).id, 0)
+		)
+		var canon_rank: String = SectMembers.canonical_ladder_rank(player.sect_rank)
+		var rank_mult_map: Dictionary = Dictionary(sect_cfg.get("stipend_rank_mult", {}))
+		var rank_mult: float = maxf(0.0, float(rank_mult_map.get(canon_rank, 1.0)))
+		var stipend: int = int(roundi(float(base_stipend) * rank_mult))
 		var got: int = MoneyLedger.player_take(db, player, "sect:%s" % player.sect_id, stipend, "stipend")  # paid by the treasury (Formula H)
 		if got < stipend:
 			var l_prov: Object = _active_l10n_provider()
@@ -1589,6 +1639,13 @@ func _yearly() -> void:
 				_notices.append(str(l_prov.call(&"t", "ui.summary.sect_stipend_shortfall", {"p0": got, "p1": stipend})))
 			else:
 				_notices.append("  Your sect's treasury could pay only %d of your %d linh thạch stipend." % [got, stipend])
+		if sect_members != null:
+			var contrib_map: Dictionary = Dictionary(sect_cfg.get("stipend_contribution_per_year_by_rank", {}))
+			var yearly_cp: int = maxi(0, int(contrib_map.get(canon_rank, 0)))
+			if yearly_cp > 0:
+				var mrec: Dictionary = sect_members.record(player.sect_id, player.id)
+				mrec["contribution"] = int(mrec.get("contribution", 0)) + yearly_cp
+				db.put(SectMembers.TABLE, mrec)
 	for l in formations.pay_upkeep(player):
 		_notices.append("  " + l)
 		_log("player_formation_decay", {"a": player.id})
@@ -1756,6 +1813,8 @@ func cultivate(seasons: int) -> Dictionary:
 		return g
 	var n: int = clampi(seasons, 1, int(gd.session().cultivate.max_seasons_per_command))
 	var total: float = 0.0
+	var retained_total: float = 0.0
+	var discarded_total: float = 0.0
 	var stages: int = 0
 	var points: int = 0
 	var news: Array = []
@@ -1765,7 +1824,9 @@ func cultivate(seasons: int) -> Dictionary:
 	for i in n:
 		var r: Dictionary = _pass_season("cultivate")
 		done += 1
-		total += r.tu_vi
+		total += float(r.tu_vi)
+		retained_total += float(r.get("retained_tu_vi", r.tu_vi))
+		discarded_total += float(r.get("discarded_tu_vi", 0.0))
 		stages += r.stages
 		points += r.points
 		news.append_array(r.news)
@@ -1809,42 +1870,94 @@ func cultivate(seasons: int) -> Dictionary:
 		lines.append_array(dlines)
 		for dl in dlines:
 			line_meta.append({"kind": "failure", "text": str(dl)})
-	return {"ok": true, "bottleneck": at_bn, "lines": lines, "line_meta": line_meta}
+	return {
+		"ok": true,
+		"bottleneck": at_bn,
+		"tu_vi": total,
+		"retained_tu_vi": retained_total,
+		"discarded_tu_vi": discarded_total,
+		"lines": lines,
+		"line_meta": line_meta,
+	}
 
 
-## Bế quan for whole years: more efficient, no events, the world moves on.
+## Bế quan for whole years: more efficient (after Season-1 warm-up), shares unified entry validation
+## & opt-in wake stops with stepped `multi_begin("closed_door")`, stops cleanly on bottleneck or alerts,
+## and reports retained vs discarded tu vi separately (Council P0-6, Codex #06, GP03, WB-P2-06).
 ## Action. Returns {ok, lines, ...}; a frontend calls it through run() (ADR-0006).
 func closed_door(years: int) -> Dictionary:
-	var g: Dictionary = _guard(true)
-	if not g.ok:
-		return g
+	var v: Dictionary = _MultiRunner.validate_retreat_entry(self, {"allow_at_bottleneck": false})
+	if not bool(v.ok):
+		return v
 	var y: int = clampi(years, 1, int(gd.session().closed_door.max_years))
+	var spy: int = maxi(1, int(gd.cultivation_rules().seasons_per_year))
 	var total: float = 0.0
+	var retained_total: float = 0.0
+	var discarded_total: float = 0.0
 	var stages: int = 0
 	var news: Array = []
-	var seasons: int = y * int(gd.cultivation_rules().seasons_per_year)
+	var seasons: int = y * spy
 	var done: int = 0
 	var auto_stops: Array = []
+	var stop_reason: String = ""
+	var wake_detail: Dictionary = {}
 	_bulk_begin(seasons)
+	_MultiRunner._init_multi_run(
+		self,
+		"closed_door",
+		seasons,
+		0,
+		false,
+		{
+			"years": y,
+			"start_age": player.age,
+			"suppress_bottleneck_stop": false,
+		}
+	)
 	for i in seasons:
-		var r: Dictionary = _pass_season("closed_door")
+		var r: Dictionary = _pass_season("closed_door", -1.0, i == 0)
 		done += 1
-		total += r.tu_vi
+		total += float(r.tu_vi)
+		retained_total += float(r.get("retained_tu_vi", r.tu_vi))
+		discarded_total += float(r.get("discarded_tu_vi", 0.0))
 		stages += r.stages
 		news.append_array(r.news)
-		if r.died:
+		_multi_run["elapsed_seasons"] = done
+		_multi_run["total_tu_vi"] = total
+		_multi_run["retained_tu_vi"] = retained_total
+		_multi_run["discarded_tu_vi"] = discarded_total
+		if r.died or life_over or not player.alive:
+			stop_reason = "death"
 			break
 		var c_stops: Array = Array(r.get("closed_door_stops", []))
 		if not c_stops.is_empty():
 			auto_stops = c_stops
+			stop_reason = "companion_alert"
 			break
-	_bulk_end()
+		if CultivationRules.at_bottleneck(player, gd):
+			stop_reason = "bottleneck"
+			break
+		if (
+			has_pending_event()
+			or has_pending_mercy()
+			or not pending_perk_offer.is_empty()
+			or has_pending_way_glimpse()
+		):
+			stop_reason = "blocking_event"
+			break
+		if done < seasons:
+			var wchk: Dictionary = _MultiRunner._check_opt_in_wake_stops(self, {})
+			var w_rsn: String = str(wchk.get("stop_reason", ""))
+			if w_rsn != "":
+				stop_reason = w_rsn
+				wake_detail = Dictionary(wchk.get("wake_detail", {})).duplicate(true)
+				break
 	var lines: Array = [
 		(
 			"Bế quan %.1f năm: +%.0f tu vi (x%s efficiency)%s. Now %s, age %d."
 			% [
-				float(done) / float(gd.cultivation_rules().seasons_per_year),
-				total,
+				float(done) / float(spy),
+				retained_total,
 				str(gd.cultivation_rules().closed_door_efficiency),
 				(", +%d stage(s)" % stages) if stages > 0 else "",
 				gd.realm_label(player.realm_index, player.stage),
@@ -1854,19 +1967,38 @@ func closed_door(years: int) -> Dictionary:
 	]
 	if not auto_stops.is_empty():
 		lines.append("  Seclusion paused early (%d companion alert(s))." % auto_stops.size())
-	if CultivationRules.at_bottleneck(player, gd):
-		lines.append("  You reached a bình cảnh during seclusion; excess tu vi was lost.")
+	var hit_bn: bool = CultivationRules.at_bottleneck(player, gd)
+	if hit_bn:
+		lines.append(
+			"  Seclusion stopped at bình cảnh (%.0f retained, %.0f discarded tu vi)." % [retained_total, discarded_total]
+		)
+	elif stop_reason != "" and stop_reason != "death" and stop_reason != "companion_alert":
+		lines.append("  Seclusion paused early (%s) after %d season(s)." % [stop_reason, done])
 	lines.append("  %d things happened in the world while you were secluded; 'news' shows them." % news.size())
 	lines.append_array(_news_lines(news))
+	var em_fired: bool = false
+	if not life_over and done >= _MultiRunner.post_seclusion_emergence_min_seasons(gd):
+		var em_res: Dictionary = _MultiRunner.maybe_trigger_post_seclusion_emergence(self, done, lines)
+		em_fired = bool(em_res.get("fired", false)) or not Dictionary(em_res.get("event", {})).is_empty()
+	_release_transient_multi_run(false)
 	if life_over:
 		lines.append_array(death_lines())
-	return {
+	var out_cd := {
 		"ok": true,
 		"lines": lines,
 		"seasons_done": done,
-		"auto_stopped": not auto_stops.is_empty(),
-		"auto_stops": auto_stops
+		"bottleneck": hit_bn,
+		"stop_reason": stop_reason,
+		"auto_stopped": not auto_stops.is_empty() or stop_reason != "",
+		"auto_stops": auto_stops,
+		"tu_vi": total,
+		"retained_tu_vi": retained_total,
+		"discarded_tu_vi": discarded_total,
+		"emergence_fired": em_fired,
 	}
+	if not wake_detail.is_empty():
+		out_cd["wake_detail"] = wake_detail
+	return out_cd
 
 
 ## Sect mission (at your sect's headquarters) or bounty work (in a town). One season.
@@ -2055,7 +2187,9 @@ func _finish_arrival(dest_id: String, dest: Dictionary, last_share: float, show_
 ## `{use_suc_dia: bool, use_an_than: bool}`. When [param talisman_opts] is null, reads current
 ## transient travel toggles (default both OFF). Never mutates WorldDB or rng (`ADR-0002`, `ADR-0006`).
 ## Read-only. Never changes the world (ADR-0006 decision 1).
-func preview_travel(dest_id: String, how: String = "ground", talisman_opts: Variant = null) -> Dictionary:
+func preview_travel(
+	dest_id: String, how: String = "ground", talisman_opts: Variant = null, safe_roads: bool = false
+) -> Dictionary:
 	if db == null or player == null:
 		return {"ok": false, "code": "no_game", "reason": "No game in progress."}
 	var target_id: String = _resolve_place_id(dest_id)
@@ -2066,6 +2200,10 @@ func preview_travel(dest_id: String, how: String = "ground", talisman_opts: Vari
 		if talisman_opts is Dictionary
 		else _travel_talisman_toggles.duplicate(true)
 	)
+	if not eff_opts.has("current_abs_season"):
+		eff_opts["current_abs_season"] = season_index()
+	if safe_roads:
+		eff_opts["safe_roads"] = true
 	return Travel.preview(gd, db, player, sheet(), target_id, how, eff_opts)
 
 
@@ -2075,10 +2213,13 @@ func preview_travel(dest_id: String, how: String = "ground", talisman_opts: Vari
 ## roads, rivers by boat, sea lanes and the wilderness, or flight when [param how] is "flight" (Foundation Establishment
 ## and up); in an old generated world it follows the links. Optional [param talisman_opts] (`{use_suc_dia, use_an_than}`,
 ## default both false) applies `suc_dia` piecewise FIRST then `an_than` hazard scaling SECOND and rolls departure `p_keep`
-## in fixed order `(1) suc_dia -> (2) an_than`. A trip of T seasons spends ceil(T) seasons and the rest of the last season
+## in fixed order `(1) suc_dia -> (2) an_than`. Pass [param safe_roads] == true (or `talisman_opts.safe_roads`) to prefer
+## lower-hazard routes. A trip of T seasons spends ceil(T) seasons and the rest of the last season
 ## cultivates at the destination; each season of the trip may draw one encounter (Formula E).
 ## Action. Returns {ok, lines, ...}; a frontend calls it through run() (ADR-0006).
-func travel(dest_id: String, how: String = "ground", talisman_opts: Variant = null) -> Dictionary:
+func travel(
+	dest_id: String, how: String = "ground", talisman_opts: Variant = null, safe_roads: bool = false
+) -> Dictionary:
 	var g: Dictionary = _guard(true)
 	if not g.ok:
 		return g
@@ -2104,6 +2245,10 @@ func travel(dest_id: String, how: String = "ground", talisman_opts: Variant = nu
 		if talisman_opts is Dictionary
 		else _travel_talisman_toggles.duplicate(true)
 	)
+	if not eff_opts.has("current_abs_season"):
+		eff_opts["current_abs_season"] = season_index()
+	if safe_roads:
+		eff_opts["safe_roads"] = true
 	var plan: Dictionary = Travel.plan(gd, db, player, sh, dest_id, how, eff_opts)
 	if not bool(plan.ok):
 		return _fail(
@@ -2296,9 +2441,15 @@ func search() -> Dictionary:
 	if not g.ok:
 		return g
 	if knowledge == null:
-		return {"ok": false, "lines": ["There is nothing hidden to search for in this world."]}
+		return {"ok": false, "code": "no_knowledge", "reason": "no_knowledge", "lines": ["There is nothing hidden to search for in this world."]}
 	var place: Dictionary = db.get_record("places", player.location_id)
 	var region_id: String = str(place.get("region_id", ""))
+	if not Discovery.has_searchable_clues_in_region(db, knowledge, region_id):
+		return _fail(
+			"You hold no active searchable clues in this region; gather or corroborate rumours first.",
+			"no_searchable_clues",
+			{"code": "no_searchable_clues", "region_id": region_id}
+		)
 	var sh_search: StatSheet = sheet()
 	var ds: float = CharacterRules.than_thuc(player, gd, sh_search).total
 	var f: float = Travel.speed_factor(gd, sh_search.total("travel_speed_pct"))
@@ -2327,6 +2478,59 @@ func search() -> Dictionary:
 		var enc_tile: Vector2i = _vec2i_from_tile(place.get("tile", [0, 0]))
 		lines.append_array(_road_encounter({"tile": enc_tile, "mode": "search", "danger": danger}))
 	return {"ok": true, "lines": lines}
+
+
+## Corroborates a held discovery clue [param clue_id] with a local living contact [param contact_npc_id]
+## (0 seasons, Look-only locked; Council P1-8, Codex GP07).
+## Action. Returns {ok, verdict, is_true, debunked, lt_spent, favor_used, clue, lines}; a frontend calls it through run() (ADR-0006).
+func corroborate_discovery_clue(clue_id: String, contact_npc_id: String) -> Dictionary:
+	var g: Dictionary = _guard_mutating()
+	if not g.ok:
+		return g
+	if knowledge == null:
+		var fk: Dictionary = _fail("No discovery knowledge is active in this world.", "no_knowledge")
+		fk["text_key"] = "ui.discovery.err_no_knowledge"
+		fk["params"] = {}
+		return fk
+	var res: Dictionary = Discovery.corroborate_clue(db, self, clue_id, contact_npc_id, knowledge, {"gd": gd})
+	if not bool(res.get("ok", false)):
+		var rsn: String = str(res.get("reason", "cannot_corroborate"))
+		if not res.has("text_key") or str(res.get("text_key", "")) == "":
+			res["text_key"] = "ui.discovery.err_%s" % rsn
+		if not res.has("params") or not (res.get("params") is Dictionary):
+			res["params"] = {}
+		res["lines"] = [str(res.get("line", "Cannot corroborate this rumour right now."))]
+		return res
+	sync_player()
+	_bump_state_revision()
+	res["lines"] = [str(res.get("line", "Corroborated discovery clue."))]
+	return res
+
+
+## Discards a held discovery clue [param clue_id] from [member knowledge] (0 seasons, Look-only locked; Council P1-8).
+## Action. Returns {ok, removed, clue_id, clue, text_key, params, lines}; a frontend calls it through run() (ADR-0006).
+func discard_discovery_clue(clue_id: String) -> Dictionary:
+	var g: Dictionary = _guard_mutating()
+	if not g.ok:
+		return g
+	if knowledge == null:
+		var fk: Dictionary = _fail("No discovery knowledge is active in this world.", "no_knowledge")
+		fk["text_key"] = "ui.discovery.err_no_knowledge"
+		fk["params"] = {}
+		return fk
+	var res: Dictionary = Discovery.discard_clue(self, clue_id, knowledge, db)
+	if not bool(res.get("ok", false)):
+		var rsn: String = str(res.get("reason", "clue_not_found"))
+		if not res.has("text_key") or str(res.get("text_key", "")) == "":
+			res["text_key"] = "ui.discovery.err_%s" % rsn
+		if not res.has("params") or not (res.get("params") is Dictionary):
+			res["params"] = {}
+		res["lines"] = [str(res.get("line", "Cannot discard this rumour right now."))]
+		return res
+	sync_player()
+	_bump_state_revision()
+	res["lines"] = [str(res.get("line", "Discarded rumour."))]
+	return res
 
 
 ## The clues the player holds, as lines (never the truth: a false clue looks like a true one).
@@ -3105,12 +3309,21 @@ func craft(recipe_id: String, extra_recipe_id: String = "") -> Dictionary:
 		var plan2: Dictionary = alchemy.find_ingredients(player, rec2, reserved)
 		if not plan2.ok:
 			return {"ok": false, "lines": ["Missing for second furnace %s: %s" % [rec2.name, ", ".join(plan2.missing)]]}
-		var total_fuel: int = alchemy.fuel(rec1) + alchemy.fuel(rec2)
-		if player.linh_thach < total_fuel:
+		var batch_q: Dictionary = alchemy.quote_batch(player, [rec1, rec2])
+		if not bool(batch_q.get("ok", false)):
+			var total_need: int = int(batch_q.get("total_lt", alchemy.fuel(rec1) + alchemy.fuel(rec2)))
 			return {
 				"ok": false,
-				"lines":
-				["Lighting both cauldrons costs %d linh thạch of fuel; you have %d." % [total_fuel, player.linh_thach]]
+				"reason": str(batch_q.get("reason", "insufficient_linh_thach")),
+				"quote": batch_q,
+				"lines": [
+					str(
+						batch_q.get(
+							"message",
+							"Lighting both cauldrons costs %d linh thạch; you have %d." % [total_need, player.linh_thach]
+						)
+					)
+				],
 			}
 	var r: Dictionary = alchemy.craft(player, sheet(), rng, recipe_id)
 	if not r.ok:
@@ -3664,6 +3877,7 @@ func discard_bound_artifact(item_id: String) -> Dictionary:
 		db.put("items", item)
 	else:
 		db.remove("items", item_id)
+	SideTree.refund_item_tree(player, item_id)
 	if was_equipped:
 		_sync_and_rate()
 	else:
@@ -3851,7 +4065,13 @@ func _reset_utility_talisman_toggles() -> void:
 	_event_talisman_toggles = {}
 	_travel_talisman_toggles = {"use_suc_dia": false, "use_an_than": false}
 	_fight_prep_talismans = {
-		"offense_prep": {}, "defense_prep": {}, "phu_bao_armed": false, "combat_belt_pill": {}, "combat_belt_pills": []
+		"offense_prep": {},
+		"defense_prep": {},
+		"phu_bao_armed": false,
+		"combat_belt_pill": {},
+		"combat_belt_pills": [],
+		"beast_active": {},
+		"deploy_overrides": {},
 	}
 	_fight_prep_choices = {}
 	alchemy_brew_count = 0
@@ -4429,14 +4649,186 @@ func set_phu_bao_safety_latch(armed_or_params: Variant) -> Dictionary:
 	}
 
 
+func _pending_event_allows_foreseen_prep() -> bool:
+	if not has_pending_event():
+		return true
+	var choices: Array = Array(pending_event.get("choices", []))
+	for i in choices.size():
+		var info: Dictionary = EventResolver.effective_choice_situation(player, db, pending_event, i)
+		if bool(info.get("is_combat", false)) and str(info.get("situation", "")) == "foreseen":
+			return true
+	return false
+
+
+## Clears all transient one-fight Fight Preparation overrides (`offense_prep`, `defense_prep`,
+## `phu_bao_armed`, `combat_belt_pill(s)`, `beast_active`, `deploy_overrides`, and transient
+## `_fight_prep_choices`) on fight settlement or explicit Fight Prep cancellation (0 seasons).
+## Action. Returns {ok, prep, events, lines}; a frontend calls it through run() (ADR-0006).
+func clear_fight_prep() -> Dictionary:
+	var ev_start: int = _events.size()
+	_fight_prep_talismans = {
+		"offense_prep": {},
+		"defense_prep": {},
+		"phu_bao_armed": false,
+		"combat_belt_pill": {},
+		"combat_belt_pills": [],
+		"beast_active": {},
+		"deploy_overrides": {},
+	}
+	_fight_prep_choices = {}
+	tribulation_prep.erase("offense_prep")
+	tribulation_prep.erase("defense_prep")
+	tribulation_prep.erase("phu_bao_armed")
+	_bump_state_revision()
+	_emit_event("fight_prep_updated", {"cleared": true})
+	return {
+		"ok": true,
+		"prep": _fight_prep_talismans.duplicate(true),
+		"events": _events_since(ev_start),
+		"lines": ["Cleared temporary Fight Preparation overrides."],
+	}
+
+
+## Per-fight Foreseen War Room override toggling an owned Spirit Beast active/benched (0 seasons;
+## WB-P1-02). Allowed during `"foreseen"` pending events (refused on `"ambush"` / `"blind"` or
+## invalid/unowned beast). Stored on `_fight_prep_talismans["beast_active"]` and cleared on settlement.
+## Action. Returns {ok, code, reason, beast_id, active, beast_active, prep, events, lines}; call through run().
+func set_fight_prep_beast_active(beast_id: String, active: bool) -> Dictionary:
+	var g: Dictionary = _guard_prep_context()
+	if not bool(g.ok):
+		return g
+	if not _pending_event_allows_foreseen_prep():
+		return _tal_fail(
+			"not_foreseen_prep",
+			"not_foreseen_prep",
+			"Companion fight-prep overrides are only available during Foreseen preparation."
+		)
+	var rec: Dictionary = db.peek_record("people", beast_id)
+	if (
+		rec.is_empty()
+		or not bool(rec.get("is_beast", false))
+		or not bool(rec.get("alive", false))
+		or str(rec.get("owner_id", "")) != player.id
+		or not player.beasts.has(beast_id)
+	):
+		return _tal_fail("not_owned", "not_owned", "Beast %s is not an active owned Spirit Beast." % beast_id)
+	var ev_start: int = _events.size()
+	var beast_ov: Dictionary = Dictionary(_fight_prep_talismans.get("beast_active", {})).duplicate(true)
+	var deploy_ov: Dictionary = Dictionary(_fight_prep_talismans.get("deploy_overrides", {})).duplicate(true)
+	if active:
+		if player.has_capability(17):
+			for raw_other in player.beasts:
+				var obid: String = str(raw_other)
+				if obid != beast_id:
+					beast_ov[obid] = false
+			for raw_col in player.insect_colonies:
+				if raw_col is Dictionary:
+					var ocid: String = str((raw_col as Dictionary).get("id", ""))
+					if ocid != "":
+						deploy_ov[ocid] = 0
+		elif int(rec.get("realm_index", 0)) > player.realm_index:
+			for raw_other in player.beasts:
+				var obid: String = str(raw_other)
+				if obid == beast_id:
+					continue
+				var orec: Dictionary = db.peek_record("people", obid)
+				if orec.is_empty() or not bool(orec.get("alive", false)) or str(orec.get("owner_id", "")) != player.id:
+					continue
+				var eff_act: bool = bool(beast_ov[obid]) if beast_ov.has(obid) else bool(orec.get("active_in_combat", true))
+				if eff_act and int(orec.get("realm_index", 0)) > player.realm_index:
+					return _tal_fail(
+						"cross_realm_beast_cap_reached",
+						"cross_realm_beast_cap_reached",
+						"Only one cross-realm (+1) Spirit Beast may be active in combat at once."
+					)
+	beast_ov[beast_id] = active
+	_fight_prep_talismans["beast_active"] = beast_ov
+	_fight_prep_talismans["deploy_overrides"] = deploy_ov
+	_bump_state_revision()
+	_emit_event("fight_prep_updated", {"field": "beast_active", "beast_id": beast_id, "active": active})
+	var bname: String = str(rec.get("nickname", ""))
+	if bname == "":
+		bname = str(rec.get("name", beast_id))
+	return {
+		"ok": true,
+		"code": "",
+		"reason": "",
+		"beast_id": beast_id,
+		"active": active,
+		"beast_active": beast_ov.duplicate(true),
+		"prep": _fight_prep_talismans.duplicate(true),
+		"events": _events_since(ev_start),
+		"lines": ["Fight prep: %s set to %s." % [bname, "active" if active else "benched"]],
+	}
+
+
+## Per-fight Foreseen War Room override setting a Spirit Insect colony's combat deploy count (0 seasons;
+## WB-P1-02). Allowed during `"foreseen"` pending events (refused on `"ambush"` / `"blind"`, dormant,
+## heirloom-locked, or missing colony). Stored on `_fight_prep_talismans["deploy_overrides"]` and cleared on settlement.
+## Action. Returns {ok, code, reason, colony_id, deploy_count, deploy_overrides, prep, events, lines}; call through run().
+func set_fight_prep_colony_deploy(colony_id: String, count: int) -> Dictionary:
+	var g: Dictionary = _guard_prep_context()
+	if not bool(g.ok):
+		return g
+	if not _pending_event_allows_foreseen_prep():
+		return _tal_fail(
+			"not_foreseen_prep",
+			"not_foreseen_prep",
+			"Companion fight-prep overrides are only available during Foreseen preparation."
+		)
+	var col: Dictionary = colonies.find_colony(player, colony_id) if colonies != null else {}
+	if col.is_empty():
+		return _tal_fail("not_found", "not_found", "Colony %s not found." % colony_id)
+	var max_cnt: int = maxi(0, int(col.get("count", 0)))
+	var clamped: int = clampi(count, 0, max_cnt)
+	if clamped > 0:
+		if bool(col.get("heirloom_locked", false)) or int(col.get("tier", 0)) > player.realm_index + 1:
+			return _tal_fail("heirloom_locked", "heirloom_locked", "Heirloom colony exceeds your realm and cannot deploy yet.")
+		if str(col.get("mode", "maintain")) == "dormant":
+			return _tal_fail("colony_dormant", "colony_dormant", "Cannot deploy a dormant colony in Fight Preparation.")
+	var ev_start: int = _events.size()
+	var beast_ov: Dictionary = Dictionary(_fight_prep_talismans.get("beast_active", {})).duplicate(true)
+	var deploy_ov: Dictionary = Dictionary(_fight_prep_talismans.get("deploy_overrides", {})).duplicate(true)
+	if clamped > 0 and player.has_capability(17):
+		for raw_other in player.beasts:
+			var obid: String = str(raw_other)
+			if obid != "":
+				beast_ov[obid] = false
+		for raw_col in player.insect_colonies:
+			if raw_col is Dictionary:
+				var ocid: String = str((raw_col as Dictionary).get("id", ""))
+				if ocid != "" and ocid != colony_id:
+					deploy_ov[ocid] = 0
+	deploy_ov[colony_id] = clamped
+	_fight_prep_talismans["beast_active"] = beast_ov
+	_fight_prep_talismans["deploy_overrides"] = deploy_ov
+	_bump_state_revision()
+	_emit_event("fight_prep_updated", {"field": "deploy_overrides", "colony_id": colony_id, "deploy_count": clamped})
+	return {
+		"ok": true,
+		"code": "",
+		"reason": "",
+		"colony_id": colony_id,
+		"deploy_count": clamped,
+		"deploy_overrides": deploy_ov.duplicate(true),
+		"prep": _fight_prep_talismans.duplicate(true),
+		"events": _events_since(ev_start),
+		"lines": ["Fight prep: colony %s deploy count set to %d." % [colony_id, clamped]],
+	}
+
+
 ## Builds the effective `fight_prep` Dictionary passed to `FighterCompiler.compile()` for [param situation]
-## (`"foreseen"`, `"ambush"`, or `"blind"`), merging armed talismans, validated R8 preparation choices
-## (`player.prep_choice_presets` overridden by `_fight_prep_choices`), `stored_jade_art`, and `si_chosen_tag`.
+## (`"foreseen"`, `"ambush"`, or `"blind"`), merging armed talismans, per-fight Foreseen companion overrides,
+## validated R8 preparation choices (`player.prep_choice_presets` overridden by `_fight_prep_choices`),
+## `stored_jade_art`, and `si_chosen_tag`.
 func _effective_fight_prep(situation: String = "foreseen") -> Dictionary:
 	var out: Dictionary = _fight_prep_talismans.duplicate(true)
 	if player == null or gd == null:
 		return out
 	var sit: String = situation.strip_edges().to_lower()
+	if sit != "" and sit != "foreseen":
+		out.erase("beast_active")
+		out.erase("deploy_overrides")
 	var active_choices: Dictionary = effective_prep_choices("foreseen" if sit == "" else sit)
 	if not active_choices.is_empty():
 		out["prep_choices"] = active_choices
@@ -6265,13 +6657,27 @@ func set_diagram_preset(slot: String, id: String, lay_opt: Variant = null) -> Di
 	if known.is_empty() or rec.is_empty():
 		return {"ok": false, "lines": ["You do not know that formation."]}
 	var level: int = int(known[0].get("level", 1))
-	var check: Dictionary = diagram_check(rec, level)
-	if not bool(check.ok):
-		return {"ok": false, "lines": [str(check.reason)]}
 	var l_eff: int = Diagrams.level_eff(
 		gd, level, player.skill_level("tran_phap"), player.has_capability(15), int(rec.get("max_level", 99))
 	)
-	var pl: Array = Diagrams.place(rec, _diagram_pool(), l_eff).placement
+	var existing_preset: Dictionary = (
+		Diagrams.player_foreseen_preset(player)
+		if norm_slot == "foreseen"
+		else Diagrams.player_ambush_preset(player)
+	)
+	var preserve_custom: bool = (
+		str(existing_preset.get("id", "")) == id
+		and existing_preset.get("placement", null) is Array
+	)
+	var pl: Array = (
+		(existing_preset["placement"] as Array).duplicate(true)
+		if preserve_custom
+		else Diagrams.place(rec, _diagram_pool(), l_eff).placement
+	)
+	var placed_override: int = Diagrams.placed_count(rec, pl, l_eff) if preserve_custom else -1
+	var check: Dictionary = diagram_check(rec, level, placed_override)
+	if not bool(check.ok):
+		return {"ok": false, "lines": [str(check.reason)]}
 	if norm_slot == "foreseen":
 		var lay: bool = (
 			bool(lay_opt)
@@ -6281,6 +6687,7 @@ func set_diagram_preset(slot: String, id: String, lay_opt: Variant = null) -> Di
 		player.diagram_preset_foreseen = {"id": id, "level": level, "placement": pl, "lay": lay}
 		player.diagram = player.diagram_preset_foreseen.duplicate(true)
 		_sync_and_rate()
+		_bump_state_revision()
 	else:
 		player.diagram_preset_ambush = {"id": id, "level": level, "placement": pl, "lay": false}
 		sync_player()
@@ -6416,7 +6823,7 @@ func learn_sect_diagram(id: String) -> Dictionary:
 
 ## Rules 3 and 9a for the player: whether [param rec] at [param level] can be set now. {ok, reason}.
 ## Read-only. Never changes the world (ADR-0006 decision 1).
-func diagram_check(rec: Dictionary, level: int) -> Dictionary:
+func diagram_check(rec: Dictionary, level: int, placed_arts_count: int = -1) -> Dictionary:
 	var sh: StatSheet = sheet()
 	var l_eff: int = Diagrams.level_eff(
 		gd, level, player.skill_level("tran_phap"), player.has_capability(15), int(rec.get("max_level", 99))
@@ -6426,7 +6833,7 @@ func diagram_check(rec: Dictionary, level: int) -> Dictionary:
 	var slots: int = int(sl[clampi(player.realm_index, 0, sl.size() - 1)]) + int(sh.total("bonus_slots"))
 	var k: CombatConstants = CombatConstants.from_game_data(gd)
 	return Diagrams.can_set(
-		rec, slots, 0.0 if prof == null else prof.reserved, sh.total("reserve_eff_pct"), k.reserve_cap, l_eff
+		rec, slots, 0.0 if prof == null else prof.reserved, sh.total("reserve_eff_pct"), k.reserve_cap, l_eff, placed_arts_count
 	)
 
 
@@ -6523,6 +6930,152 @@ func set_diagram_preset_lay(slot: String, on: bool) -> Dictionary:
 	if norm_slot != "foreseen":
 		return {"ok": false, "lines": ["Preset slot must be 'foreseen' or 'ambush'."]}
 	return set_diagram_lay(on)
+
+
+## Read-only. Returns a deep copy of the player's persisted regular-art guard predicates (`art_id -> Array[Dictionary]`).
+func player_art_guards() -> Dictionary:
+	if player == null:
+		return {}
+	var raw: Variant = player.interaction_flags.get("art_guards", {})
+	return (raw as Dictionary).duplicate(true) if raw is Dictionary else {}
+
+
+## Read-only. Returns a copy of the player's persisted Plain-Row regular-art priority order (`Array[String]`).
+func player_plain_art_order() -> Array[String]:
+	var out: Array[String] = []
+	if player == null:
+		return out
+	var raw: Variant = player.interaction_flags.get("plain_order", [])
+	if raw is Array:
+		for raw_id in raw as Array:
+			var aid: String = str(raw_id).strip_edges()
+			if aid != "" and not out.has(aid):
+				out.append(aid)
+	return out
+
+
+## Updates the persisted firing guard predicate for regular combat art [param art_id] (0 seasons; empty [param guard_spec]
+## resets the art to Always). Stored on `player.interaction_flags["art_guards"]` and synced to WorldDB.
+## Action. Returns {ok, art_id, guard_spec, art_guards, lines}; a frontend calls it through run() (ADR-0006).
+func set_art_guard(art_id: String, guard_spec: Array = []) -> Dictionary:
+	var g: Dictionary = _guard(false)
+	if not g.ok:
+		return g
+	var aid: String = art_id.strip_edges()
+	if aid == "":
+		return _fail("Art ID is required.", "invalid_art")
+	if aid == "phu_bao" or aid.begins_with("tal:"):
+		return _fail("Talismans and Phù Bảo do not support regular art guards.", "art_not_regular")
+	var prof_ag: FighterProfile = FighterCompiler.compile(player, gd, db, sheet())
+	var found_art: ArtDef = null
+	if prof_ag != null:
+		for a_def in prof_ag.arts:
+			if a_def != null and str(a_def.id).strip_edges() == aid:
+				found_art = a_def
+				break
+	if found_art == null:
+		return _fail("You have no such art in your slots.", "art_not_in_pool")
+	if found_art.is_talisman or found_art.talisman_free_slot or found_art.free_slot_kind != "":
+		return _fail("Talismans and free-slot arts do not support regular art guards.", "art_not_regular")
+	var val_chk: Dictionary = FighterCompiler.validate_art_guard_spec(gd, guard_spec)
+	if not bool(val_chk.get("ok", false)):
+		return _fail(
+			str(val_chk.get("reason", "Invalid guard specification.")),
+			str(val_chk.get("code", "invalid_guard_spec"))
+		)
+	var clean_spec: Array = Array(val_chk.get("stored_spec", [])).duplicate(true)
+	var guards: Dictionary = player_art_guards()
+	if clean_spec.is_empty():
+		guards.erase(aid)
+	else:
+		guards[aid] = clean_spec.duplicate(true)
+	player.interaction_flags["art_guards"] = guards
+	_sync_and_rate()
+	_bump_state_revision()
+	var cleared: bool = clean_spec.is_empty()
+	var tkey: String = "ui.formation.guard_cleared" if cleared else "ui.formation.guard_updated"
+	var tparams: Dictionary = {"art_id": aid} if cleared else {"art_id": aid, "count": clean_spec.size()}
+	return {
+		"ok": true,
+		"art_id": aid,
+		"guard_spec": clean_spec.duplicate(true),
+		"art_guards": guards.duplicate(true),
+		"text_key": tkey,
+		"params": tparams,
+		"lines": [
+			(
+				"Cleared guard condition for %s (Always)." % aid
+				if cleared
+				else "Updated guard condition for %s." % aid
+			)
+		],
+	}
+
+
+## Moves regular combat art [param art_id] by [param delta] (-1 up / +1 down) in the player's persisted Plain-Row
+## firing priority order (0 seasons). Stored on `player.interaction_flags["plain_order"]` and synced to WorldDB.
+## Action. Returns {ok, art_id, delta, plain_order, text_key, params, lines}; a frontend calls it through run() (ADR-0006).
+func reorder_plain_art(art_id: String, delta: int) -> Dictionary:
+	var g: Dictionary = _guard(false)
+	if not g.ok:
+		return g
+	var aid: String = art_id.strip_edges()
+	if aid == "":
+		return _fail("Art ID is required.", "invalid_art")
+	if aid == "phu_bao" or aid.begins_with("tal:"):
+		return _fail("Talismans and Phù Bảo cannot be reordered in Plain-Row priority.", "art_not_regular")
+	var pool_ids: Array[String] = []
+	var matched_non_regular := false
+	var prof_po: FighterProfile = FighterCompiler.compile(player, gd, db, sheet())
+	if prof_po != null:
+		for a_def in prof_po.arts:
+			if a_def == null:
+				continue
+			var pid: String = str(a_def.id).strip_edges()
+			if pid == "":
+				continue
+			var is_reg: bool = (
+				pid != "phu_bao"
+				and not pid.begins_with("tal:")
+				and not a_def.is_talisman
+				and not a_def.talisman_free_slot
+				and a_def.free_slot_kind == ""
+			)
+			if not is_reg:
+				if pid == aid:
+					matched_non_regular = true
+				continue
+			if not pool_ids.has(pid):
+				pool_ids.append(pid)
+	if matched_non_regular:
+		return _fail("Talismans and free-slot arts cannot be reordered in Plain-Row priority.", "art_not_regular")
+	if not pool_ids.has(aid):
+		return _fail("You have no such art in your slots.", "art_not_in_pool")
+	var order: Array[String] = []
+	for prev_id in player_plain_art_order():
+		if pool_ids.has(prev_id) and not order.has(prev_id):
+			order.append(prev_id)
+	for pid in pool_ids:
+		if not order.has(pid):
+			order.append(pid)
+	var cur_i: int = order.find(aid)
+	var next_i: int = clampi(cur_i + delta, 0, order.size() - 1)
+	if cur_i >= 0 and next_i != cur_i:
+		var tmp: String = order[cur_i]
+		order[cur_i] = order[next_i]
+		order[next_i] = tmp
+	player.interaction_flags["plain_order"] = order.duplicate()
+	_sync_and_rate()
+	_bump_state_revision()
+	return {
+		"ok": true,
+		"art_id": aid,
+		"delta": delta,
+		"plain_order": order.duplicate(),
+		"text_key": "ui.formation.plain_order_updated",
+		"params": {"art_id": aid, "delta": delta, "index": next_i},
+		"lines": ["Updated Plain-Row priority order for %s." % aid],
+	}
 
 
 ## Local spiritual qi: the place's density plus density_bonus, the same sum the rate uses.
@@ -6758,7 +7311,7 @@ func breakthrough(
 	var tk_on: bool = TribulationRules.should_trigger(gd, player.realm_index, tribulation_enabled)
 	_latch_player_aged_old()
 	var res: Dictionary = CultivationRules.resolve_attempt(
-		player, gd, sh, rng, odds, is_pill, tk_on, bt_db, player.location_id
+		player, gd, sh, rng, odds, is_pill, tk_on, bt_db, player.location_id, rank
 	)
 	lines.append("Roll %.0f vs %.0f%%." % [res.roll * 100.0, res.chance * 100.0])
 	if not res.success and not res.died and is_pill and burn_life and player.has_capability(23) and not step_used:
@@ -6779,7 +7332,7 @@ func breakthrough(
 			)
 			lines.append("Thiêu Thọ Phá Cảnh: %.0f years burn; an extra roll at %.1f%%." % [burn, retry * 100.0])
 			res = CultivationRules.resolve_attempt(
-				player, gd, sheet(), rng, retry, true, tk_on, bt_db, player.location_id
+				player, gd, sheet(), rng, retry, true, tk_on, bt_db, player.location_id, rank
 			)
 			lines.append("Roll %.0f vs %.0f%%." % [res.roll * 100.0, res.chance * 100.0])
 	var line_meta: Array = lines.map(func(bl): return {"kind": "plain", "text": str(bl)})
@@ -6848,6 +7401,11 @@ func breakthrough(
 		"success": bool(res.success),
 		"chance": float(res.chance),
 		"backlash": bool(res.backlash),
+		"tu_vi_lost": float(res.get("tu_vi_lost", 0.0)),
+		"tam_ma_gained": float(res.get("tam_ma_gained", 0.0)),
+		"overflow_pp": float(res.get("overflow_pp", 0.0)),
+		"backlash_mitigation_frac": float(res.get("backlash_mitigation_frac", 0.0)),
+		"pill_rank": rank,
 		"talisman_applied": talisman,
 		"talisman_kept": bool(tal_res.get("kept", false)),
 		"talisman_deducted": int(tal_res.get("deducted", 0)),
@@ -6997,6 +7555,10 @@ func _run_tribulation(tk_step: Dictionary, next_realm: Dictionary, sh: StatSheet
 		fight_prep["stored_jade_art"] = player.stored_jade_art
 	if player.si_chosen_tag != "":
 		fight_prep["si_chosen_tag"] = player.si_chosen_tag
+	if not Dictionary(_fight_prep_talismans.get("beast_active", {})).is_empty():
+		fight_prep["beast_active"] = Dictionary(_fight_prep_talismans.get("beast_active", {})).duplicate(true)
+	if not Dictionary(_fight_prep_talismans.get("deploy_overrides", {})).is_empty():
+		fight_prep["deploy_overrides"] = Dictionary(_fight_prep_talismans.get("deploy_overrides", {})).duplicate(true)
 	for pk in ["offense_prep", "defense_prep"]:
 		if merged_prep.get(pk) is Dictionary and not (merged_prep[pk] as Dictionary).is_empty():
 			fight_prep[pk] = (merged_prep[pk] as Dictionary).duplicate(true)
@@ -7018,6 +7580,7 @@ func _run_tribulation(tk_step: Dictionary, next_realm: Dictionary, sh: StatSheet
 		fight_prep.erase("offense_prep")
 		fight_prep.erase("defense_prep")
 	var prof: FighterProfile = FighterCompiler.compile(player, gd, db, sh, [], [], fight_prep)
+	clear_fight_prep()
 	var fuel_due: Array = []
 	var diagram_apply_fn: Callable = func(wp: FighterProfile, wave_k: int) -> void:
 		Diagrams.compile_for(
@@ -7250,6 +7813,366 @@ func _run_tribulation(tk_step: Dictionary, next_realm: Dictionary, sh: StatSheet
 		lines.append("Heavenly Tribulation failed on wave %d against %s." % [fw, fb_name])
 		lines.append_array(death_lines())
 	return lines
+
+
+## Pure read-only Sanctuary (`tinh_that`) quote for Ascension Tribulation (Codex #08, Opus P3-6).
+## Derives `{eligible, mult, fee_lt, affordable, source}` strictly from live Great Project entitlement,
+## location, and purse — never trusting arbitrary caller `sanctuary_prep_mult` overrides.
+## Optional test-only seam: `opts._test_sanctuary_mult` (float clamped 1.0..1.5) for isolated unit tests.
+static func quote_ascension_sanctuary(s: Object, opts: Dictionary = {}) -> Dictionary:
+	if opts.has("_test_sanctuary_mult"):
+		var tm: float = clampf(float(opts["_test_sanctuary_mult"]), 1.0, 1.5)
+		return {
+			"eligible": tm > 1.0,
+			"mult": tm,
+			"fee_lt": 0.0,
+			"affordable": true,
+			"source": "test_override" if tm > 1.0 else "none",
+		}
+	if s == null or s.gd == null or s.db == null or s.player == null or s.player.location_id == "":
+		return {"eligible": false, "mult": 1.0, "fee_lt": 0.0, "affordable": false, "source": "none"}
+	if s.gd.registry == null or not s.gd.registry.has_file(GreatProjects.DATA_FILE):
+		return {"eligible": false, "mult": 1.0, "fee_lt": 0.0, "affordable": false, "source": "none"}
+	var gp_bt: Dictionary = GreatProjects.breakthrough_pavilion_bonus(s.gd, s.db, s.player, s.player.location_id)
+	if not bool(gp_bt.get("active", false)):
+		return {"eligible": false, "mult": 1.0, "fee_lt": 0.0, "affordable": false, "source": "none"}
+	var fee_lt: float = float(maxi(0, int(gp_bt.get("fee", 0))))
+	var affordable: bool = fee_lt <= 0.0 or float(s.player.linh_thach) >= fee_lt
+	var b_mult: float = clampf(float(gp_bt.get("backlash_mult", 1.0)), 0.5, 1.0)
+	var raw_mult: float = clampf(1.0 + (1.0 - b_mult), 1.0, 1.5)
+	return {
+		"eligible": true,
+		"mult": raw_mult if affordable else 1.0,
+		"potential_mult": raw_mult,
+		"fee_lt": fee_lt,
+		"affordable": affordable,
+		"source": "tinh_that" if affordable else "tinh_that_unaffordable",
+	}
+
+
+func _escrow_ascension_victory_rewards(tk: Dictionary, tk_prep: Dictionary = {}) -> Array:
+	if playthrough_mode != KarmicRules.MODE_CONTINUE:
+		return []
+	var raw_choices: Array = Array(tk.get("reward_choices", []))
+	if raw_choices.is_empty():
+		return []
+	var selected_choices: Array = []
+	if tk_prep.has("reward_choice_index"):
+		var ridx: int = int(tk_prep["reward_choice_index"])
+		if ridx >= 0 and ridx < raw_choices.size() and raw_choices[ridx] is Dictionary:
+			selected_choices.append(Dictionary(raw_choices[ridx]).duplicate(true))
+	if selected_choices.is_empty():
+		# Prefer highest-wave pinnacle rewards first, up to 2 distinct earned Ascension rewards.
+		var seen_keys: Dictionary = {}
+		for i in range(raw_choices.size() - 1, -1, -1):
+			if selected_choices.size() >= 2:
+				break
+			if not (raw_choices[i] is Dictionary):
+				continue
+			var ch: Dictionary = Dictionary(raw_choices[i]).duplicate(true)
+			var ck: String = "%s:%s" % [str(ch.get("kind", "")), str(ch.get("template", ""))]
+			if ck == ":" or seen_keys.has(ck):
+				continue
+			seen_keys[ck] = true
+			selected_choices.append(ch)
+	var created_ids: Array = []
+	for ch in selected_choices:
+		var item: Dictionary = _create_tribulation_reward_item(ch)
+		if item.is_empty():
+			continue
+		item["owner_id"] = ""
+		var iid: String = db.add("items", item)
+		if iid != "":
+			created_ids.append(iid)
+			_codex_note_item(item)
+	if created_ids.is_empty():
+		return []
+	var esc_res: Dictionary = _Succession.escrow_ascension_heirlooms(self, created_ids)
+	var esc_ids: Array = Array(esc_res.get("escrowed_ids", [])).duplicate()
+	var esc_set: Dictionary = {}
+	for eid in esc_ids:
+		esc_set[str(eid)] = true
+	for cid in created_ids:
+		if not esc_set.has(str(cid)):
+			db.remove("items", str(cid))
+	return esc_ids
+
+
+## Player-initiated Lv 110 Ascension Ritual (`Cửu Thiên Phi Thăng Kiếp`; Council P0-10, Codex #04, #08, #09).
+## Honors [member tribulation_enabled] and immutable Great Project Sanctuary (`tinh_that`) quote.
+## Atomic per ADR-0006: stages run before committing prep clear, sanctuary fee transfer, or `last_tribulation`.
+## Commits `"ascended"` ending ONLY on 4-wave survival or disabled ritual; materializes & escrows
+## Continue-mode Ascension victory rewards BEFORE `_end_life("ascended", ...)`.
+## Action. Returns {ok, ascended, final_ending, tribulation_enabled, ritual_bypassed, sanctuary_prep_mult, ...};
+## a frontend calls it through run() (ADR-0006).
+func attempt_ascension(tk_prep: Dictionary = {}) -> Dictionary:
+	var g: Dictionary = _guard(true)
+	if not g.ok:
+		return g
+	if not TribulationRules.can_attempt_ascension(player, gd):
+		var req_lv: int = int(TribulationRules.ascension_step(gd).get("required_level", gd.ladder().level_cap))
+		return _fail(
+			"You must reach Lv %d pinnacle before attempting Ascension." % req_lv,
+			"not_at_pinnacle",
+			{"code": "not_at_pinnacle", "required_level": req_lv, "current_level": player.level}
+		)
+	var sh: StatSheet = sheet()
+	var lines: Array = []
+	# Stage on immutable sanctuary quote & merged prep (ADR-0006: zero mutations before runner accepts).
+	var merged_prep: Dictionary = tribulation_prep.duplicate(true).merged(tk_prep, true)
+	var sanc_quote: Dictionary = quote_ascension_sanctuary(self, tk_prep)
+	var sanctuary_mult: float = float(sanc_quote.get("mult", 1.0))
+	var fight_prep: Dictionary = {
+		"situation": "foreseen", "phu_bao_armed": bool(merged_prep.get("phu_bao_armed", false))
+	}
+	if not Dictionary(_fight_prep_talismans.get("beast_active", {})).is_empty():
+		fight_prep["beast_active"] = Dictionary(_fight_prep_talismans.get("beast_active", {})).duplicate(true)
+	if not Dictionary(_fight_prep_talismans.get("deploy_overrides", {})).is_empty():
+		fight_prep["deploy_overrides"] = Dictionary(_fight_prep_talismans.get("deploy_overrides", {})).duplicate(true)
+	var eff_prep_choices: Dictionary = effective_prep_choices("foreseen")
+	if not eff_prep_choices.is_empty():
+		fight_prep["prep_choices"] = eff_prep_choices
+	if player.stored_jade_art != "":
+		fight_prep["stored_jade_art"] = player.stored_jade_art
+	if player.si_chosen_tag != "":
+		fight_prep["si_chosen_tag"] = player.si_chosen_tag
+	for pk in ["offense_prep", "defense_prep"]:
+		if merged_prep.get(pk) is Dictionary and not (merged_prep[pk] as Dictionary).is_empty():
+			fight_prep[pk] = (merged_prep[pk] as Dictionary).duplicate(true)
+	if merged_prep.has("sealed_art_def"):
+		fight_prep["sealed_art_def"] = merged_prep["sealed_art_def"]
+	var prep_chk: Dictionary = Talismans.validate_fight_prep(
+		db, player, gd, fight_prep, FighterCompiler.has_slotted_shield_ward(player, gd, db, fight_prep)
+	)
+	var valid_off_prep: Dictionary = {}
+	var valid_def_prep: Dictionary = {}
+	if bool(prep_chk.get("ok", false)):
+		var raw_off: Dictionary = prep_chk.get("offense", {})
+		if not raw_off.is_empty():
+			valid_off_prep = {"template": str(raw_off.template), "tier": int(raw_off.tier)}
+		var raw_def: Dictionary = prep_chk.get("defense", {})
+		if not raw_def.is_empty():
+			valid_def_prep = {"template": str(raw_def.template), "tier": int(raw_def.tier)}
+	else:
+		fight_prep.erase("offense_prep")
+		fight_prep.erase("defense_prep")
+	var prof: FighterProfile = FighterCompiler.compile(player, gd, db, sh, [], [], fight_prep)
+	var fuel_due: Array = []
+	var diagram_apply_fn: Callable = func(wp: FighterProfile, wave_k: int) -> void:
+		Diagrams.compile_for(
+			gd, db, player, wp, sh, FightRequest.Situation.FORESEEN, -1, fuel_due if wave_k == 1 else []
+		)
+	var stock_norm: Dictionary = {}
+	var stock: Dictionary = _tribulation_talisman_stock()
+	for sk in stock.keys():
+		stock_norm[str(sk)] = int(stock[sk])
+	var prep := {
+		"ward": str(player.diagram.get("id", "")),
+		"diagram_level": int(player.diagram.get("level", 0)),
+		"diagram_placement": Array(player.diagram.get("placement", [])).map(func(dp): return str(dp)),
+		"diagram_lay": bool(player.diagram.get("lay", true)),
+		"place_id": str(player.location_id),
+		"consumable_stock": stock_norm,
+		"run_remaining": _tribulation_run_remaining(),
+		"run_pb_charges": _tribulation_pb_charges(),
+		"fight_stock_cap": Talismans.fight_stock_cap(sh, gd),
+		"phu_bao_armed": bool(fight_prep.get("phu_bao_armed", false)),
+		"offense_prep": valid_off_prep,
+		"defense_prep": valid_def_prep,
+		"sanctuary_prep_mult": sanctuary_mult,
+	}
+	var asc_step: Dictionary = TribulationRules.ascension_step(gd)
+	var run_params := {
+		"world_seed": seed_value,
+		"char_id": player.id,
+		"step": asc_step,
+		"step_id": str(asc_step.get("id", TribulationRules.ASCENSION_STEP_ID)),
+		"player_profile": prof,
+		"prep": prep,
+		"place_tags": _tribulation_place_tags(),
+		"start_vitality": player.vitality,
+		"abs_season": season_index(),
+		"log_enabled": true,
+		"diagram_apply_fn": diagram_apply_fn,
+		"tribulation_enabled": tribulation_enabled,
+		"sanctuary_prep_mult": sanctuary_mult,
+	}
+	if tk_prep.has("_test_pool") and tk_prep["_test_pool"] is Array:
+		run_params["pool"] = tk_prep["_test_pool"]
+	var tk: Dictionary = TribulationRunner.run_ascension(run_params, gd, tribulation_fight_fn)
+	if not bool(tk.get("ok", false)):
+		return _fail(
+			"Ascension Tribulation error: %s" % str(tk.get("error", "unknown")),
+			str(tk.get("error", "ascension_error"))
+		)
+	# --- COMMIT POINT: runner accepted; now clear prep, charge sanctuary fee, store result ---
+	tribulation_prep = {}
+	clear_fight_prep()
+	last_tribulation = tk
+	var bypassed: bool = bool(tk.get("ritual_bypassed", false))
+	if not bypassed:
+		if (
+			bool(sanc_quote.get("eligible", false))
+			and bool(sanc_quote.get("affordable", false))
+			and float(sanc_quote.get("fee_lt", 0.0)) > 0.0
+			and str(sanc_quote.get("source", "")) == "tinh_that"
+		):
+			GreatProjects.charge_per_use_perk_fee(gd, db, player, player.location_id, "tinh_that", false)
+		var end_m: Dictionary = Dictionary(tk.get("end_meters", {}))
+		if not end_m.is_empty():
+			player.save_fight_meters(end_m)
+		for due in fuel_due:
+			Diagrams.pay_fuel(db, due[0], int(due[1]))
+		tk["talisman_settlement"] = TribulationRunner.settle_talismans(db, player, gd, sh, tk, seed_value)
+		for w in Array(tk.get("waves", [])):
+			lines.append(str(w.get("header", "")))
+			lines.append(
+				"  -> %s (%s, %.1f s | HP %.0f/%.0f, Qi %.0f/%.0f)"
+				% [
+					"CLEARED" if bool(w.get("cleared", false)) else "FAILED",
+					str(w.get("ending", "")),
+					float(w.get("seconds", 0.0)),
+					float(w.get("health_end", 0.0)),
+					float(w.get("health_max", 0.0)),
+					float(w.get("qi_end", 0.0)),
+					float(w.get("qi_max", 0.0)),
+				]
+			)
+	var ascended: bool = bool(tk.get("ascended", false))
+	var final_ending: String = str(tk.get("final_ending", "ascended" if ascended else "failed"))
+	var escrowed_reward_ids: Array = []
+	if ascended:
+		_record_milestone("player_ascended")
+		if not bypassed and playthrough_mode == KarmicRules.MODE_CONTINUE:
+			escrowed_reward_ids = _escrow_ascension_victory_rewards(tk, tk_prep)
+		if bypassed:
+			lines.append("*** ASCENSION RITUAL COMPLETE! You step through the Heavenly Gate into the Upper Realm. ***")
+		else:
+			lines.append(
+				"*** NINE HEAVENS ASCENSION CLEARED (%d/%d)! You shatter the vault of heaven and ascend! ***"
+				% [int(tk.get("waves_cleared", 0)), int(tk.get("wave_count", 4))]
+			)
+			if not escrowed_reward_ids.is_empty():
+				lines.append(
+					"  Escrowed %d Ascension treasure(s) into your lineage heirloom pool for Continue succession."
+					% escrowed_reward_ids.size()
+				)
+		_end_life("ascended", "", "ascended")
+		lines.append_array(death_lines())
+		_events.append(
+			{
+				"kind": "ascension",
+				"ascended": true,
+				"final_ending": final_ending,
+				"ritual_bypassed": bypassed,
+				"waves_cleared": int(tk.get("waves_cleared", 0)),
+				"ascension_heirlooms_escrowed": escrowed_reward_ids.duplicate(),
+			}
+		)
+	else:
+		var fb: Dictionary = Dictionary(tk.get("fatal_boss", {}))
+		var fw: int = int(tk.get("fatal_wave", int(tk.get("waves_cleared", 0)) + 1))
+		var fb_name: String = str(fb.get("name", str(fb.get("id", "?"))))
+		db.log_event(
+			year,
+			season,
+			"player_tribulation_failed",
+			"%s vẫn lạc dưới Cửu Thiên Phi Thăng Kiếp tại đợt %d trước %s." % [player.name, fw, fb_name],
+			[player.id],
+			[player.location_id],
+			[],
+			{
+				"step_id": str(tk.get("step_id", TribulationRules.ASCENSION_STEP_ID)),
+				"cause": "tribulation",
+				"ascension": true,
+				"waves_cleared": int(tk.get("waves_cleared", 0)),
+				"fatal_wave": fw,
+				"fatal_boss": str(fb.get("id", "")),
+				"fail_reason": str(tk.get("fail_reason", "")),
+				"text_key": "history.player_tribulation_failed",
+				"text_params": {"a": player.name, "wave": fw, "boss": fb_name},
+			}
+		)
+		_end_life("Cửu Thiên Phi Thăng Kiếp (%s, đợt %d)" % [fb_name, fw], "", "tribulation")
+		lines.append("Ascension Tribulation failed on wave %d against %s." % [fw, fb_name])
+		lines.append_array(death_lines())
+		_events.append(
+			{
+				"kind": "ascension",
+				"ascended": false,
+				"final_ending": "failed",
+				"ritual_bypassed": false,
+				"waves_cleared": int(tk.get("waves_cleared", 0)),
+				"fatal_wave": fw,
+				"fatal_boss": fb_name,
+			}
+		)
+	sync_player()
+	_bump_state_revision()
+	return {
+		"ok": true,
+		"ascended": ascended,
+		"final_ending": final_ending,
+		"status": playthrough_status,
+		"tribulation_enabled": tribulation_enabled,
+		"ritual_bypassed": bypassed,
+		"sanctuary_prep_mult": sanctuary_mult,
+		"sanctuary_quote": sanc_quote,
+		"waves_cleared": int(tk.get("waves_cleared", 0)),
+		"wave_count": int(tk.get("wave_count", 0)),
+		"ascension_heirlooms_escrowed": escrowed_reward_ids,
+		"tribulation": tk,
+		"lines": lines,
+	}
+
+
+## Concludes a Lv 110 pinnacle life peacefully without ascending (*An nhiên tọa hóa*; Council P0-10).
+## Distinct non-ascension ending: does not set `ascended_upper_realm` or grant ascension karma bonus.
+## Action. Returns {ok, ascended, final_ending, cause, lines}; a frontend calls it through run() (ADR-0006).
+func retire_peacefully() -> Dictionary:
+	var g: Dictionary = _guard(false)
+	if not g.ok:
+		return g
+	if not TribulationRules.can_attempt_ascension(player, gd):
+		var req_lv: int = int(TribulationRules.ascension_step(gd).get("required_level", gd.ladder().level_cap))
+		return _fail(
+			"Peaceful pinnacle retirement (*An nhiên tọa hóa*) opens at Lv %d pinnacle." % req_lv,
+			"not_at_pinnacle",
+			{"code": "not_at_pinnacle", "required_level": req_lv, "current_level": player.level}
+		)
+	var cause_s: String = "An nhiên tọa hóa ở tuổi %d" % int(player.age)
+	_record_milestone("player_peaceful_retirement")
+	db.log_event(
+		year,
+		season,
+		"player_peaceful_retirement",
+		"%s viên mãn công đức, an nhiên tọa hóa ở tuổi %d." % [player.name, int(player.age)],
+		[player.id],
+		[player.location_id],
+		[],
+		{
+			"newsworthy": true,
+			"cause": "peaceful_retirement",
+			"text_key": "history.player_peaceful_retirement",
+			"text_params": {"a": player.name, "age": int(player.age)},
+		}
+	)
+	_end_life(cause_s, "", "peaceful_retirement")
+	_events.append({"kind": "peaceful_retirement", "ascended": false, "final_ending": "peaceful_retirement"})
+	sync_player()
+	_bump_state_revision()
+	var lines: Array = [
+		"You release worldly attachments and pass peacefully in serene meditation (*An nhiên tọa hóa*, age %d)."
+		% int(player.age)
+	]
+	lines.append_array(death_lines())
+	return {
+		"ok": true,
+		"ascended": false,
+		"final_ending": "peaceful_retirement",
+		"cause": cause_s,
+		"lines": lines,
+	}
 
 
 ## Latches [member Character.aged_old] once the player crosses >= 92% of their current realm's lifespan.
@@ -7528,6 +8451,53 @@ func side_tree_unallocate(tree_id: String, node_id: String, use_pill: bool = fal
 	return res
 
 
+## Unallocates a single Cluster Mastery via Linh Thạch or Tẩy Mạch Đan (Council P1-3).
+## Action. Returns {ok, reason, reason_code, points_left, lines, ...}; a frontend calls it through run() (ADR-0006).
+func unallocate_mastery(target_id: Variant, use_pill: bool = false) -> Dictionary:
+	var g: Dictionary = _guard_mutating()
+	if not g.ok:
+		return g
+	var res: Dictionary = DaoDoMastery.unallocate_mastery(player, target_id, gd, db, use_pill, tree)
+	if not bool(res.get("ok", false)):
+		return res
+	_sync_and_rate()
+	_bump_state_revision()
+	res["points_left"] = DaoDoMastery.points_unspent(player, gd)
+	return res
+
+
+## Atomically unallocates a connected main Đạo Đồ subtree rooted at [param root_node_id] (Council P1-3).
+## Action. Returns {ok, reason, reason_code, points_left, lines, ...}; a frontend calls it through run() (ADR-0006).
+func respec_subtree(root_node_id: int, use_pill: bool = false) -> Dictionary:
+	var g: Dictionary = _guard_mutating()
+	if not g.ok:
+		return g
+	if tree == null:
+		return _fail("Đạo Đồ respec is unavailable.", "respec_unavailable")
+	var res: Dictionary = tree.respec_subtree(player, root_node_id, gd, db, use_pill)
+	if not bool(res.get("ok", false)):
+		return res
+	_sync_and_rate()
+	_bump_state_revision()
+	res["points_left"] = player.tree_points
+	return res
+
+
+## Unallocates a single connectivity-safe Dao Way leaf node via Linh Thạch or Tẩy Mạch Đan (Council P1-3).
+## Action. Returns {ok, reason, reason_code, points_left, lines, ...}; a frontend calls it through run() (ADR-0006).
+func unallocate_way_node(way_id: String, node_id: int, use_pill: bool = false) -> Dictionary:
+	var g: Dictionary = _guard_mutating()
+	if not g.ok:
+		return g
+	var res: Dictionary = DaoWay.unallocate_way_node(player, way_id, node_id, gd, db, use_pill)
+	if not bool(res.get("ok", false)):
+		return res
+	_sync_and_rate()
+	_bump_state_revision()
+	res["points_left"] = player.tree_points
+	return res
+
+
 ## Rerolls the pending Dao Way Glimpse offer once (`rerolls_used < 1`, 0 session.rng draws; MP-16c).
 ## Action. Returns {ok, offer, rerolls_used, lines}; a frontend calls it through run() (ADR-0006).
 func way_reroll_glimpse() -> Dictionary:
@@ -7787,6 +8757,7 @@ func pawn_item(item_id: String, confirmed_flags: Dictionary = {}) -> Dictionary:
 		gd, db, player, player.location_id, item_id, year, confirmed_flags, season
 	)
 	if bool(r.get("ok", false)):
+		SideTree.refund_item_tree(player, item_id)
 		_check_natal_removed_if_gone(item_id)
 	return _finish_market_result(r)
 
@@ -7824,6 +8795,9 @@ func commit_barter(
 		gd, db, player, npc_id, player_ids, npc_ids, boot_dir, boot_amt, year, season, seed_value, confirmed, builds
 	)
 	if bool(r.get("ok", false)):
+		for gid in Array(r.get("given_ids", [])):
+			if str(gid) != "":
+				SideTree.refund_item_tree(player, str(gid))
 		for rid in Array(r.get("received_ids", [])):
 			if str(rid) != "":
 				_codex_note_item(db.get_record("items", str(rid)))
@@ -7855,6 +8829,39 @@ func consign_auction_item(
 			builds
 		)
 	)
+
+
+## Sets or clears the persistent `watched` flag on Periodic Auction [param auction_id] so seclusion/retreat
+## wake stops fire before bidding opens (0 seasons; Council P0-6, Codex GP15).
+## Action. Returns {ok, auction_id, watched, reason, lines}; a frontend calls it through run() (ADR-0006).
+func watch_auction(auction_id: String, watched: bool = true) -> Dictionary:
+	if db == null or player == null:
+		return _fail("No game in progress. Use 'new'.", "no_game")
+	if life_over or playthrough_status != KarmicRules.STATUS_ACTIVE or not player.alive:
+		return _fail("This life has ended. Use 'new' to begin another.", "life_ended")
+	var r: Dictionary = _MarketAuctions.set_watched(db, auction_id, watched)
+	if not r.has("lines"):
+		var msg_w: String = str(r.get("message", ""))
+		r["lines"] = [msg_w] if msg_w != "" else []
+	if bool(r.get("ok", false)):
+		_bump_state_revision()
+	return r
+
+
+## Updates opt-in / default-ON retreat wake preferences for stepped multi-season runs (0 seasons; Council P0-6).
+## Action. Returns {ok, retreat_wake_prefs, lines}; a frontend calls it through run() (ADR-0006).
+func set_retreat_wake_prefs(prefs: Dictionary) -> Dictionary:
+	if db == null or player == null:
+		return _fail("No game in progress. Use 'new'.", "no_game")
+	for k in DEFAULT_RETREAT_WAKE_PREFS.keys():
+		if prefs.has(k):
+			retreat_wake_prefs[k] = bool(prefs[k])
+	_bump_state_revision()
+	return {
+		"ok": true,
+		"retreat_wake_prefs": retreat_wake_prefs.duplicate(),
+		"lines": ["Updated retreat wake preferences."],
+	}
 
 
 ## Cancels a pending player consignment before the Auction opens (`0` penalty, refunds deposit; 0 seasons).
@@ -7994,6 +9001,11 @@ func interact(person_id: String, verb_id: String, opts: Dictionary = {}) -> Dict
 	var bonds_before: Dictionary = _player_pinned_bond_snapshot()
 	var prev_sect_id: String = player.sect_id
 	var prev_sect_rank: String = player.sect_rank
+	var st_before: float = (
+		sect_members.standing(player.sect_id, player.id)
+		if (sect_members != null and player.sect_id != "")
+		else 0.0
+	)
 	var res: Dictionary = interactions.execute(self, person_id, verb_id, opts)
 	if bool(res.get("ok", false)):
 		if player.sect_id != "" and prev_sect_id != player.sect_id:
@@ -8009,7 +9021,13 @@ func interact(person_id: String, verb_id: String, opts: Dictionary = {}) -> Dict
 				for rid in Array(res.get("received_ids", [])):
 					if str(rid) != "":
 						_codex_note_item(db.get_record("items", str(rid)))
+		SideTree.reconcile_orphaned_item_trees(player, db)
 		_check_natal_removed_if_gone()
+		if sect_members != null and player.sect_id != "" and prev_sect_id == player.sect_id:
+			if sect_members.standing(player.sect_id, player.id) < st_before:
+				var enf_i: Array = _evaluate_sect_enforcement()
+				if not enf_i.is_empty():
+					res["lines"] = Array(res.get("lines", [])) + enf_i
 	sync_player()
 	_bump_state_revision()
 	return res
@@ -8118,32 +9136,41 @@ func choose(index: int) -> Dictionary:
 	var sh: StatSheet = sheet()
 	var beasts_before: int = player.beasts.size()
 	var player_realm_before: int = player.realm_index
+	var saved_pending_meta: Dictionary = pending_meta.duplicate(true)
 	var prev_sect_id: String = player.sect_id
 	var prev_sect_rank: String = player.sect_rank
+	var st_before: float = (
+		sect_members.standing(player.sect_id, player.id)
+		if (sect_members != null and player.sect_id != "")
+		else 0.0
+	)
 	var bonds_before: Dictionary = _player_pinned_bond_snapshot()
 	var combat_enemy_realm: int = -1
 	var combat_sit: String = "foreseen"
-	if index >= 0 and index < event.choices.size() and event.choices[index] is Dictionary:
-		var ch_chk: Dictionary = Dictionary((event.choices[index] as Dictionary).get("check", {}))
-		if str(ch_chk.get("type", "")) == "combat":
-			combat_sit = str(ch_chk.get("situation", "foreseen")).strip_edges().to_lower()
-			var enemy_id_chk: String = str(ch_chk.get("enemy", ""))
-			if enemy_id_chk != "" and db.has_record("people", enemy_id_chk):
-				combat_enemy_realm = int(db.get_record("people", enemy_id_chk).get("realm_index", -1))
+	var choice_combat_info: Dictionary = EventResolver.effective_choice_situation(player, db, event, index)
+	var is_combat_choice: bool = bool(choice_combat_info.get("is_combat", false))
+	if is_combat_choice:
+		combat_sit = str(choice_combat_info.get("situation", "foreseen")).strip_edges().to_lower()
+		var enemy_id_chk: String = str(choice_combat_info.get("enemy_id", ""))
+		if enemy_id_chk != "" and db.has_record("people", enemy_id_chk):
+			combat_enemy_realm = int(db.get_record("people", enemy_id_chk).get("realm_index", -1))
 	var fight_seq_before: int = int(resolver.get("last_fight_seq")) if (resolver != null and "last_fight_seq" in resolver) else 0
 	var result: Dictionary
 	var story: Dictionary
 	var resolve_opts := {
 		"event_talisman_toggles": ev_toggles,
 		"fight_prep": _effective_fight_prep(combat_sit),
-		"game_seed": str(seed_value)
+		"game_seed": str(seed_value),
+		"tribulation_enabled": tribulation_enabled,
 	}
+	_active_choose_index = index
 	if event_engine != null:
 		resolve_opts["map_knowledge"] = knowledge
 		resolve_opts["emit_fight_end_hook"] = (
 			ev_src_pre != "template:provoke_duel" and not ev_src_pre.begins_with("interaction:")
 		)
 		result = event_engine.resolve_event(player, sh, rng, event, index, year, season, resolve_opts)
+		_active_choose_index = -1
 		if bool(result.get("blocked", false)):
 			pending_event = {}
 			pending_meta = {}
@@ -8172,6 +9199,7 @@ func choose(index: int) -> Dictionary:
 				ev_log["data"] = ev_data
 	else:
 		result = resolver.resolve(player, sh, rng, event, index, resolve_opts)
+		_active_choose_index = -1
 		story = narrator.narrate(event, index, result)
 		var people: Array = [player.id] + ([event.npc_id] if str(event.get("npc_id", "")) != "" else [])
 		var ev_title_s: String = str(event.title)
@@ -8277,18 +9305,39 @@ func choose(index: int) -> Dictionary:
 		pending_event = {}
 		pending_meta = {}
 	_event_talisman_toggles = {}
+	var asc_merged: Dictionary = {}
+	if bool(result.get("ascension_requires_tribulation", false)) and not bool(result.died):
+		var asc_res: Dictionary = attempt_ascension()
+		if not bool(asc_res.get("ok", false)):
+			if not life_over:
+				pending_event = event
+				pending_meta = saved_pending_meta
+			lines.append_array(Array(asc_res.get("lines", [])))
+			_sync_and_rate()
+			return {
+				"ok": false,
+				"code": str(asc_res.get("code", asc_res.get("reason", "ascension_refused"))),
+				"reason": str(asc_res.get("reason", asc_res.get("code", "ascension_refused"))),
+				"ascended": false,
+				"status": playthrough_status,
+				"ascension": asc_res,
+				"lines": lines,
+			}
+		asc_merged = asc_res
+		lines.append_array(Array(asc_res.get("lines", [])))
 	var glimpse_res: Dictionary = Dictionary(result.get("dao_glimpse", {}))
-	if not glimpse_res.is_empty() and not bool(result.died):
+	if not glimpse_res.is_empty() and not bool(result.died) and not life_over:
 		pending_way_glimpse = glimpse_res.duplicate(true)
 		for rev_ev in Array(result.get("events", [])):
 			if rev_ev is Dictionary:
 				_events.append((rev_ev as Dictionary).duplicate(true))
-	if result.died:
+	if result.died and not life_over:
 		var killer_id: String = str(event.get("npc_id", "")) if str(event.choices[index].check.type) == "combat" else ""
 		_end_life(player.death_cause, killer_id, "duel" if killer_id != "" else "event")
 		lines.append_array(death_lines())
 	elif (
-		not has_pending_event()
+		not life_over
+		and not has_pending_event()
 		and not has_pending_mercy()
 		and not has_pending_way_glimpse()
 		and event_engine != null
@@ -8298,18 +9347,57 @@ func choose(index: int) -> Dictionary:
 		if not next_ev.is_empty():
 			lines.append_array(_activate_engine_event(next_ev, {"queued": true}))
 	var live_fight_view: Dictionary = {}
-	if resolver != null and resolver.has_method(&"has_last_fight_since") and bool(resolver.call(&"has_last_fight_since", fight_seq_before)):
+	var fight_ran_in_choose: bool = (
+		resolver != null
+		and resolver.has_method(&"has_last_fight_since")
+		and bool(resolver.call(&"has_last_fight_since", fight_seq_before))
+	)
+	if fight_ran_in_choose:
 		live_fight_view = GameQuery.fight_view_from_snapshot(self, Dictionary(resolver.call(&"last_fight_snapshot")))
-		_fight_prep_talismans["combat_belt_pill"] = {}
-		_fight_prep_talismans["combat_belt_pills"] = []
+	if fight_ran_in_choose or is_combat_choice:
+		clear_fight_prep()
+	SideTree.reconcile_orphaned_item_trees(player, db)
+	if (
+		not life_over
+		and sect_members != null
+		and player != null
+		and player.sect_id != ""
+		and prev_sect_id == player.sect_id
+		and sect_members.standing(player.sect_id, player.id) < st_before
+	):
+		var enf_c: Array = _evaluate_sect_enforcement()
+		if not enf_c.is_empty():
+			lines.append_array(enf_c)
 	_sync_and_rate()
 	var out_choose := {
 		"ok": true,
 		"lines": lines,
+		"status": playthrough_status,
 		"dao_glimpse": pending_way_glimpse.duplicate(true),
 		"talisman_used": Array(result.get("talisman_used", [])),
 		"talisman_unslotted": Array(result.get("talisman_unslotted", []))
 	}
+	if not asc_merged.is_empty():
+		for ak in [
+			"ascended",
+			"final_ending",
+			"tribulation",
+			"tribulation_enabled",
+			"ritual_bypassed",
+			"waves_cleared",
+			"wave_count",
+			"sanctuary_prep_mult",
+			"sanctuary_quote",
+			"ascension_heirlooms_escrowed",
+		]:
+			if asc_merged.has(ak):
+				out_choose[ak] = asc_merged[ak]
+		out_choose["ascension_result"] = asc_merged
+	elif bool(result.get("ascended", false)):
+		out_choose["ascended"] = true
+		out_choose["final_ending"] = "ascended"
+		out_choose["tribulation_enabled"] = tribulation_enabled
+		out_choose["ritual_bypassed"] = not tribulation_enabled
 	if bool(live_fight_view.get("ok", false)):
 		out_choose["fight_view"] = live_fight_view
 	return out_choose
@@ -8326,12 +9414,37 @@ func choose_mercy(kill: bool) -> Dictionary:
 		if has_pending_event() and str(pending_event.get("source", "")) == "interaction:mercy_choice":
 			return choose(1 if kill else 0)
 		return _fail("No mercy decision is waiting.")
+	var mercy_ev: Dictionary = Dictionary(pending_mercy.get("event", {})).duplicate(true)
+	var mercy_cidx: int = int(pending_mercy.get("choice_index", -1))
 	var target_id: String = str(pending_mercy.get("target_id", ""))
+	var victim_pre: Dictionary = db.peek_record("people", target_id) if target_id != "" else {}
+	var victim_sect: String = str(victim_pre.get("sect_id", ""))
+	_suppress_kill_cb_enforcement = true
 	var mres: Dictionary = resolver.resolve_mercy(player, target_id, kill, year, season)
+	_suppress_kill_cb_enforcement = false
 	pending_mercy = {}
 	if event_engine != null and not has_pending_event():
 		event_engine.busy = false
 	var lines: Array = Array(mres.get("lines", [])).duplicate()
+	if not life_over and sect_members != null and player != null and player.sect_id != "":
+		var same_sect_kill: bool = (
+			bool(mres.get("killed", false))
+			and victim_sect != ""
+			and victim_sect == player.sect_id
+			and _is_sect_murder_witnessed(target_id, victim_sect)
+		)
+		if same_sect_kill:
+			if _is_victim_initiated_duel(mercy_ev, target_id, mercy_cidx):
+				sect_members.change_standing(player.sect_id, player.id, -15.0)
+				var enf_sd: Array = _evaluate_sect_enforcement()
+				if not enf_sd.is_empty():
+					lines.append_array(enf_sd)
+			else:
+				var enf_m: Array = _evaluate_sect_enforcement(
+					{"witnessed_sect_murder": true, "victim_id": target_id}
+				)
+				if not enf_m.is_empty():
+					lines.append_array(enf_m)
 	if not has_pending_event() and event_engine != null and not life_over:
 		var next_ev: Dictionary = event_engine.drain_queue(player, sheet(), rng, year, season, _event_extras())
 		if not next_ev.is_empty():
@@ -8399,12 +9512,23 @@ func quest_abandon(quest_id: String) -> Dictionary:
 	var g: Dictionary = _quest_guard(false)
 	if not g.ok:
 		return g
-	return _finish_quest_instant(
+	var st_before: float = (
+		sect_members.standing(player.sect_id, player.id)
+		if (sect_members != null and player != null and player.sect_id != "")
+		else 0.0
+	)
+	var out: Dictionary = _finish_quest_instant(
 		quests.abandon(player, quest_id, year, season, {"season_idx": season_index()}),
 		"Abandoned quest '%s'." % quest_id,
 		"abandon",
 		quest_id
 	)
+	if bool(out.get("ok", false)) and sect_members != null and player != null and player.sect_id != "":
+		if sect_members.standing(player.sect_id, player.id) < st_before:
+			var enf_q: Array = _evaluate_sect_enforcement()
+			if not enf_q.is_empty():
+				out["lines"] = Array(out.get("lines", [])) + enf_q
+	return out
 
 
 ## Drops an orphaned quest [param quest_id] cleanly with no penalty (Quests Rule 10, AC-QS-53).
@@ -8421,21 +9545,27 @@ func quest_drop(quest_id: String) -> Dictionary:
 	)
 
 
-## Submits [param item_id] (or linh thạch when empty) for a [code]deliver[/code] quest stage (1 season; AC-QS-61).
-## Action. Returns {ok, lines, ...}; a frontend calls it through run() (ADR-0006).
+## Submits [param item_id] (or linh thạch when empty) for a [code]deliver[/code] quest stage (0 seasons; Council P0-5).
+## Action. Returns {ok, lines, seasons_spent, ...}; a frontend calls it through run() (ADR-0006).
 func quest_deliver(quest_id: String, item_id: String = "") -> Dictionary:
-	var g: Dictionary = _quest_guard(true)
+	var g: Dictionary = _quest_guard(false)
 	if not g.ok:
 		return g
 	var res: Dictionary = quests.submit_deliver(player, quest_id, item_id, year, season, {"season_idx": season_index()})
 	if not bool(res.get("ok", false)):
 		res["lines"] = ["Cannot deliver for quest '%s': %s." % [quest_id, str(res.get("reason", "unknown"))]]
 		return res
-	var lines: Array = ["Delivered item for quest '%s'." % quest_id]
-	if bool(res.get("action_spent", true)) and not life_over:
-		_append_season_lines(lines, _pass_season(""))
+	if item_id != "":
+		var delivered_rec: Dictionary = db.peek_record("items", item_id)
+		if delivered_rec.is_empty() or str(delivered_rec.get("owner_id", "")) != player.id:
+			SideTree.refund_item_tree(player, item_id)
+	else:
+		SideTree.reconcile_orphaned_item_trees(player, db)
 	_sync_and_rate()
-	res["lines"] = lines
+	_bump_state_revision()
+	res["seasons_spent"] = 0
+	res["action_spent"] = false
+	res["lines"] = ["Delivered item for quest '%s'." % quest_id]
 	return res
 
 
@@ -8554,15 +9684,27 @@ func quest_start_stage(quest_id: String) -> Dictionary:
 				if trec.is_empty() or not bool(trec.get("alive", true)):
 					return ""
 				var sit_raw: Variant = stage_d.get("situation", FightRequest.Situation.FORESEEN)
-				var sit: int = int(sit_raw) if (sit_raw is int or sit_raw is float) else FightRequest.Situation.FORESEEN
+				var sit: int = (
+					int(sit_raw)
+					if (sit_raw is int or sit_raw is float)
+					else EventResolver._parse_situation(str(sit_raw))
+				)
+				var quest_gtags: Array = Array(stage_d.get("ground_tags", []))
+				var quest_sits: Dictionary = EventResolver.effective_situations(
+					pl, db, sit, quest_gtags, str(stage_d.get("place_id", pl.location_id))
+				)
+				var quest_fp: Dictionary = _effective_fight_prep(EventResolver.situation_name(int(quest_sits.a)))
 				var fought: Dictionary = resolver.fight_check(
 					pl,
 					sheet(),
 					Character.from_dict(trec),
 					rng,
 					sit,
-					Array(stage_d.get("ground_tags", [])),
-					bool(stage_d.get("no_heal", false))
+					quest_gtags,
+					bool(stage_d.get("no_heal", false)),
+					quest_fp,
+					{},
+					str(stage_d.get("place_id", pl.location_id))
 				)
 				if not bool(fought.get("ran", false)):
 					return ""
@@ -8577,13 +9719,13 @@ func quest_start_stage(quest_id: String) -> Dictionary:
 			{"year": year, "season": season, "season_idx": season_index()}
 		)
 		if not bool(dres.get("ok", false)):
+			clear_fight_prep()
 			dres["lines"] = ["Cannot start defeat stage for '%s': %s." % [quest_id, str(dres.get("reason", "unknown"))]]
 			return dres
 		var live_quest_fv: Dictionary = {}
 		if resolver != null and resolver.has_method(&"has_last_fight_since") and bool(resolver.call(&"has_last_fight_since", fight_seq_before_q)):
 			live_quest_fv = GameQuery.fight_view_from_snapshot(self, Dictionary(resolver.call(&"last_fight_snapshot")))
-			_fight_prep_talismans["combat_belt_pill"] = {}
-			_fight_prep_talismans["combat_belt_pills"] = []
+		clear_fight_prep()
 		if str(dres.get("result", "")) == "knockout" and target_realm_before >= player_realm_before + 1:
 			_record_milestone("cross_realm_win")
 		var lines_d: Array = ["Quest combat resolved: %s." % str(dres.get("result", "done"))]
@@ -8883,7 +10025,7 @@ func leave_sect(desert: bool) -> Dictionary:
 	if not g.ok:
 		return g
 	var old_sect: String = player.sect_id
-	var r: Dictionary = sect_members.leave(player, desert)
+	var r: Dictionary = sect_members.leave(player, desert, season_index())
 	if r.ok:
 		_sync_and_rate()
 		var ev_l: Array = _raise_event_hook("on_leave_sect", {"sect_id": old_sect, "desert": desert})
@@ -9029,6 +10171,713 @@ func sect_diplomacy_action(params: Dictionary) -> Dictionary:
 	return res
 
 
+func _is_at_player_sect(sect: Dictionary) -> bool:
+	if player == null or sect.is_empty() or player.location_id == "":
+		return false
+	var hq_id: String = str(sect.get("hq_place_id", ""))
+	if hq_id != "" and player.location_id == hq_id:
+		return true
+	var pl: Dictionary = db.peek_record("places", player.location_id)
+	var sid: String = str(sect.get("id", ""))
+	if sid != "" and not pl.is_empty():
+		if str(pl.get("sect_id", "")) == sid or str(pl.get("holder", "")) == sid:
+			var pkind: String = str(pl.get("kind", ""))
+			if pkind in ["great_seat", "minor_seat", "sect_hall"]:
+				return true
+	return false
+
+
+## Acquires and learns an eligible Công Pháp manual from the player's Sect Scripture Pavilion (`Tàng Kinh Các`;
+## 0 seasons, Look-only locked; Council P0-9, Opus P1-05, WB-P2-09).
+## Action. Returns {ok, tech_id, name, contribution_spent, manual, lines}; a frontend calls it through run() (ADR-0006).
+func learn_sect_cong_phap(manual_id: String) -> Dictionary:
+	var g: Dictionary = _guard_mutating()
+	if not g.ok:
+		return g
+	if sect_members == null:
+		return _fail("Sect system is unavailable.", "sect_unavailable")
+	if player.sect_id == "":
+		return _fail("You do not belong to a sect.", "not_in_sect")
+	var clean_id: String = manual_id.strip_edges()
+	if clean_id == "":
+		return _fail("No Scripture Pavilion manual specified.", "invalid_manual")
+	var sect: Dictionary = db.get_record("sects", player.sect_id)
+	if sect.is_empty():
+		return _fail("Your sect record is unavailable.", "sect_missing")
+	if not _is_at_player_sect(sect):
+		return _fail(
+			"You must be at %s's headquarters or sect hall to study in the Scripture Pavilion." % str(sect.get("name", player.sect_id)),
+			"not_at_sect"
+		)
+	var catalog: Array = SectMembers.pavilion_manuals_for(player, sect, gd, db)
+	var chosen: Dictionary = {}
+	for raw_e in catalog:
+		if not (raw_e is Dictionary):
+			continue
+		var ed: Dictionary = raw_e as Dictionary
+		if str(ed.get("tech_id", "")) == clean_id:
+			chosen = ed
+			break
+	if chosen.is_empty():
+		for raw_e in catalog:
+			if raw_e is Dictionary and str((raw_e as Dictionary).get("name", "")).to_lower() == clean_id.to_lower():
+				chosen = raw_e as Dictionary
+				break
+	if chosen.is_empty():
+		return _fail("Manual '%s' is not in your sect's Scripture Pavilion." % clean_id, "manual_not_found")
+	if not bool(chosen.get("can_acquire", false)):
+		var rlist: Array = Array(chosen.get("reasons", []))
+		return _fail(
+			"Cannot learn %s: %s." % [str(chosen.get("name", clean_id)), "; ".join(rlist)],
+			"ineligible",
+			{"reasons": rlist, "tech_id": str(chosen.get("tech_id", ""))}
+		)
+	var cost_cp: int = maxi(0, int(chosen.get("contribution_cost", 0)))
+	var mrec: Dictionary = sect_members.record(player.sect_id, player.id)
+	var have_cp: int = int(mrec.get("contribution", 0))
+	if have_cp < cost_cp:
+		return _fail("Need %d contribution (have %d)." % [cost_cp, have_cp], "insufficient_contribution")
+	var manual_dict: Dictionary = Dictionary(chosen.get("manual", {})).duplicate(true)
+	if not CongPhap.learn(player, manual_dict):
+		return _fail(
+			"You already know %s or could not study it." % str(chosen.get("name", clean_id)),
+			"already_known"
+		)
+	mrec["contribution"] = maxi(0, have_cp - cost_cp)
+	db.put(SectMembers.TABLE, mrec)
+	var tech_id: String = str(chosen.get("tech_id", ""))
+	var mname: String = str(chosen.get("name", tech_id))
+	_sync_and_rate()
+	_bump_state_revision()
+	_events.append(
+		{
+			"kind": "sect_pavilion_learned",
+			"sect_id": player.sect_id,
+			"tech_id": tech_id,
+			"contribution_spent": cost_cp,
+		}
+	)
+	return {
+		"ok": true,
+		"tech_id": tech_id,
+		"name": mname,
+		"contribution_spent": cost_cp,
+		"contribution_left": int(mrec["contribution"]),
+		"manual": manual_dict,
+		"lines": ["Studied %s from the Scripture Pavilion (-%d contribution)." % [mname, cost_cp]],
+	}
+
+
+## Purchases a rotating seasonal slot [param slot_idx] from the player's Sect Treasury using Contribution
+## plus conserved [MoneyLedger] Spirit Stone payment into the sect treasury (0 seasons; Council P0-9, Opus P1-05).
+## Action. Returns {ok, slot_idx, slot_id, item_id, name, contribution_spent, stone_spent, item, lines};
+## a frontend calls it through run() (ADR-0006).
+func buy_sect_treasury_item(slot_idx: int) -> Dictionary:
+	var g: Dictionary = _guard_mutating()
+	if not g.ok:
+		return g
+	if sect_members == null:
+		return _fail("Sect system is unavailable.", "sect_unavailable")
+	if player.sect_id == "":
+		return _fail("You do not belong to a sect.", "not_in_sect")
+	var sect: Dictionary = db.get_record("sects", player.sect_id)
+	if sect.is_empty():
+		return _fail("Your sect record is unavailable.", "sect_missing")
+	if not _is_at_player_sect(sect):
+		return _fail(
+			"You must be at %s's headquarters or sect hall to access the Sect Treasury." % str(sect.get("name", player.sect_id)),
+			"not_at_sect"
+		)
+	var s_idx: int = season_index()
+	var stock: Array = SectEconomy.treasury_stock_for(sect, s_idx, gd)
+	if slot_idx < 0 or slot_idx >= stock.size():
+		return _fail("Invalid Sect Treasury slot %d (available: %d)." % [slot_idx, stock.size()], "invalid_slot")
+	var slot: Dictionary = stock[slot_idx] as Dictionary
+	var slot_id: String = str(slot.get("slot_id", "%s:%d:%d" % [player.sect_id, s_idx, slot_idx]))
+	var mrec: Dictionary = sect_members.record(player.sect_id, player.id)
+	var hostile_thr: float = float(sect_members.config().get("hostile_threshold", -30.0))
+	if bool(mrec.get("expelled_from_sect", false)) or float(mrec.get("standing", 0.0)) <= hostile_thr:
+		return _fail("Your sect bars hostile or expelled members from the Treasury.", "hostile_or_expelled")
+	var min_rank: String = str(slot.get("min_rank", "ngoai_mon"))
+	var canon_rank: String = SectMembers.canonical_ladder_rank(player.sect_rank)
+	if not Diagrams.rank_reaches(canon_rank, min_rank):
+		return _fail(
+			"This Treasury item requires %s rank." % SectMembers.rank_title(gd, min_rank, str(sect.get("name", ""))),
+			"rank_too_low"
+		)
+	var bought_slots: Array = (
+		Array(mrec.get("treasury_bought_slots", [])).duplicate()
+		if int(mrec.get("treasury_bought_season", -1)) == s_idx
+		else []
+	)
+	if bought_slots.has(slot_id):
+		return _fail("You already claimed that seasonal Treasury stock slot.", "already_purchased")
+	var contrib_cost: int = maxi(0, int(slot.get("contribution_cost", 0)))
+	var stone_cost: int = maxi(0, int(slot.get("stone_cost", 0)))
+	var have_cp: int = int(mrec.get("contribution", 0))
+	if have_cp < contrib_cost:
+		return _fail("Need %d contribution (have %d)." % [contrib_cost, have_cp], "insufficient_contribution")
+	if player.linh_thach < stone_cost:
+		return _fail("Need %d Spirit Stones (have %d)." % [stone_cost, player.linh_thach], "insufficient_stones")
+	var item_rec: Dictionary = Dictionary(slot.get("item", {})).duplicate(true)
+	var item_wt: int = Market.item_weight(gd, item_rec)
+	var cur_wt: int = Market.cargo_weight(gd, db, player.id)
+	var cap_wt: int = Market.cargo_capacity(gd, db, player.id)
+	if item_wt > 0 and cur_wt + item_wt > cap_wt:
+		return _fail(
+			"Not enough cargo capacity (%d/%d; item weighs %d)." % [cur_wt, cap_wt, item_wt],
+			"over_cargo_capacity",
+			{"cargo_weight": cur_wt, "cargo_capacity": cap_wt, "item_weight": item_wt}
+		)
+	var paid_lt: int = 0
+	if stone_cost > 0:
+		paid_lt = MoneyLedger.player_pay(db, player, "sect:%s" % player.sect_id, float(stone_cost), "sect_treasury")
+		if paid_lt < stone_cost:
+			return _fail("Spirit Stone payment to sect treasury failed.", "payment_failed")
+	mrec["contribution"] = maxi(0, have_cp - contrib_cost)
+	bought_slots.append(slot_id)
+	mrec["treasury_bought_season"] = s_idx
+	mrec["treasury_bought_slots"] = bought_slots
+	db.put(SectMembers.TABLE, mrec)
+	item_rec["owner_id"] = player.id
+	var new_item_id: String = market.add_or_merge(player, item_rec) if market != null else db.add("items", item_rec)
+	var delivered_rec: Dictionary = db.peek_record("items", new_item_id)
+	if not delivered_rec.is_empty():
+		item_rec = delivered_rec.duplicate(true)
+	else:
+		item_rec["id"] = new_item_id
+	_codex_note_item(item_rec)
+	_sync_and_rate()
+	_bump_state_revision()
+	_events.append(
+		{
+			"kind": "sect_treasury_purchase",
+			"sect_id": player.sect_id,
+			"slot_idx": slot_idx,
+			"slot_id": slot_id,
+			"item_id": new_item_id,
+			"contribution_spent": contrib_cost,
+			"stone_spent": paid_lt,
+		}
+	)
+	var iname: String = str(slot.get("name", item_rec.get("name", new_item_id)))
+	return {
+		"ok": true,
+		"slot_idx": slot_idx,
+		"slot_id": slot_id,
+		"item_id": new_item_id,
+		"name": iname,
+		"contribution_spent": contrib_cost,
+		"stone_spent": paid_lt,
+		"contribution_left": int(mrec["contribution"]),
+		"item": item_rec,
+		"lines": ["Claimed %s from the Sect Treasury (-%d contribution, -%d linh thạch)." % [iname, contrib_cost, paid_lt]],
+	}
+
+
+## Claims a genuinely vacant/uncontested Rule 28 Sect Head seat (`leader_id == ""` and no living `contender_id`;
+## WB-P1-12). When a living caretaker/incumbent or contender holds the seat, refuses and directs to
+## [method challenge_for_sect_head].
+## Action. Returns {ok, new_rank, title, contribution_spent, lines, ...}; a frontend calls it through run() (ADR-0006).
+func claim_sect_head_succession() -> Dictionary:
+	var g: Dictionary = _guard_mutating()
+	if not g.ok:
+		return g
+	if sect_members == null:
+		return _fail("Sect system is unavailable.", "sect_unavailable")
+	if player.sect_id == "":
+		return _fail("You do not belong to a sect.", "not_in_sect")
+	var sect: Dictionary = db.get_record("sects", player.sect_id)
+	if sect.is_empty():
+		return _fail("Your sect record is unavailable.", "sect_missing")
+	var lid: String = str(sect.get("leader_id", "")).strip_edges()
+	var living_leader_id: String = ""
+	if lid != "" and lid != player.id:
+		var lrec: Dictionary = db.peek_record("people", lid)
+		if not lrec.is_empty() and bool(lrec.get("alive", false)):
+			living_leader_id = lid
+	var pend: Dictionary = Dictionary(sect.get("pending_head_succession", {}))
+	var cid: String = str(pend.get("contender_id", "")).strip_edges()
+	var living_contender_id: String = ""
+	if cid != "" and cid != player.id:
+		var crec: Dictionary = db.peek_record("people", cid)
+		if not crec.is_empty() and bool(crec.get("alive", false)):
+			living_contender_id = cid
+	if living_leader_id != "" or living_contender_id != "":
+		var opp_id: String = living_contender_id if living_contender_id != "" else living_leader_id
+		return _fail(
+			"The Sect Head seat is contested by a living contender; use challenge_for_sect_head() to prove yourself in a trial duel.",
+			"contested_seat",
+			{"code": "contested_seat", "contender_id": opp_id, "use_action": "challenge_for_sect_head"}
+		)
+	var opts := {"year": year, "season": season, "season_idx": season_index(), "method": "head_succession"}
+	var res: Dictionary = SectMembers.promote_to_head(player, sect, db, gd, opts)
+	if bool(res.get("ok", false)):
+		_record_milestone("sect_leader_or_founded")
+		_sync_and_rate()
+		_bump_state_revision()
+		var ev_l: Array = _raise_event_hook("on_rank_change", {"sect_id": player.sect_id, "rank": player.sect_rank})
+		if not ev_l.is_empty():
+			res["lines"] = Array(res.get("lines", [])) + ev_l
+	return res
+
+
+## Challenges the top NPC contender (or living incumbent) in a real nonlethal FightCore duel for Sect Headship
+## and settles via [method SectMembers.resolve_head_trial] (Council P0-8, Opus P1-05).
+## Action. Returns {ok, won, promoted, contender_id, fight_summary, lines, ...}; a frontend calls it through run() (ADR-0006).
+func challenge_for_sect_head() -> Dictionary:
+	var g: Dictionary = _guard_mutating()
+	if not g.ok:
+		return g
+	if sect_members == null:
+		return _fail("Sect system is unavailable.", "sect_unavailable")
+	if player.sect_id == "":
+		return _fail("You do not belong to a sect.", "not_in_sect")
+	var sect: Dictionary = db.get_record("sects", player.sect_id)
+	if sect.is_empty():
+		return _fail("Your sect record is unavailable.", "sect_missing")
+	var s_idx: int = season_index()
+	var trial_opts := {
+		"allow_challenge_incumbent": true,
+		"year": year,
+		"season": season,
+		"season_idx": s_idx,
+		"method": "head_trial",
+	}
+	var chk: Dictionary = SectMembers.can_challenge_for_head(player, sect, gd, db, s_idx, trial_opts)
+	if not bool(chk.get("ok", false)):
+		var rlist: Array = Array(chk.get("reasons", []))
+		return _fail(
+			"Cannot challenge for Sect Head: %s." % "; ".join(rlist),
+			"ineligible",
+			{"reasons": rlist}
+		)
+	var opp_id: String = str(chk.get("contender_id", ""))
+	if opp_id == "":
+		var lid: String = str(sect.get("leader_id", ""))
+		if lid != "" and lid != player.id:
+			var lrec: Dictionary = db.peek_record("people", lid)
+			if not lrec.is_empty() and bool(lrec.get("alive", false)):
+				opp_id = lid
+	var won: bool = true
+	var fight_summary: Dictionary = {}
+	var duel_fight_view: Dictionary = {}
+	if opp_id != "":
+		var opp_rec: Dictionary = db.get_record("people", opp_id)
+		if not opp_rec.is_empty() and bool(opp_rec.get("alive", false)):
+			var fight_seed: int = RngUtils.stable_hash(
+				"sect_head_trial:%d:%d:%s:%s:%s" % [seed_value, s_idx, player.sect_id, player.id, opp_id]
+			)
+			var duel: Dictionary = _run_nonlethal_fight_core_duel(opp_rec, fight_seed)
+			if not bool(duel.get("ok", false)):
+				return _fail(str(duel.get("reason", "head_trial_duel_failed")), "duel_failed")
+			won = bool(duel.get("player_won", false))
+			fight_summary = Dictionary(duel.get("summary", {}))
+			duel_fight_view = Dictionary(duel.get("fight_view", {}))
+	var res: Dictionary = SectMembers.resolve_head_trial(player, sect, db, gd, won, trial_opts)
+	res["contender_id"] = opp_id
+	res["fight_summary"] = fight_summary
+	if not duel_fight_view.is_empty():
+		res["fight_view"] = duel_fight_view
+	if bool(res.get("promoted", false)):
+		_record_milestone("sect_leader_or_founded")
+		var ev_l: Array = _raise_event_hook("on_rank_change", {"sect_id": player.sect_id, "rank": player.sect_rank})
+		if not ev_l.is_empty():
+			res["lines"] = Array(res.get("lines", [])) + ev_l
+	else:
+		var enf_l: Array = _evaluate_sect_enforcement()
+		if not enf_l.is_empty():
+			res["lines"] = Array(res.get("lines", [])) + enf_l
+	_sync_and_rate()
+	_bump_state_revision()
+	return res
+
+
+## Strategic Elder/Head Lever 1: issues a vassal decree (`"soothe"` or `"press"`) passing live year & season
+## (Council P0-8, Opus P1-05).
+## Action. Returns {ok, lever, vassal_id, mode, lines, ...}; a frontend calls it through run() (ADR-0006).
+func use_sect_lever_vassal(vassal_key: String, mode: String) -> Dictionary:
+	var g: Dictionary = _guard_mutating()
+	if not g.ok:
+		return g
+	var res: Dictionary = SectPolitics.lever_vassal_decree(db, player, vassal_key, mode, gd, year, season)
+	if bool(res.get("ok", false)):
+		_sync_and_rate()
+		_bump_state_revision()
+		_events.append({"kind": "sect_lever", "lever": SectPolitics.LEVER_VASSAL_DECREE, "mode": mode})
+	return res
+
+
+## Strategic Elder/Head Lever 2: nudges one of the sect's 5 stance dials by +1 or -1 passing live year & season
+## (Council P0-8, Opus P1-05).
+## Action. Returns {ok, lever, dial, old_value, new_value, lines, ...}; a frontend calls it through run() (ADR-0006).
+func use_sect_lever_dial(dial_key: String, direction: int) -> Dictionary:
+	var g: Dictionary = _guard_mutating()
+	if not g.ok:
+		return g
+	var res: Dictionary = SectPolitics.lever_nudge_dial(db, player, dial_key, direction, gd, year, season)
+	if bool(res.get("ok", false)):
+		_sync_and_rate()
+		_bump_state_revision()
+		_events.append({"kind": "sect_lever", "lever": SectPolitics.LEVER_NUDGE_DIAL, "dial": dial_key})
+	return res
+
+
+## Strategic Elder/Head Lever 3: petitions Thiên Xu Tông against an aggressor Great Sect passing live year & season
+## (Council P0-8, Opus P1-05).
+## Action. Returns {ok, lever, target_sect_id, lines, ...}; a frontend calls it through run() (ADR-0006).
+func use_sect_lever_petition_thien_xu(target_key: String) -> Dictionary:
+	var g: Dictionary = _guard_mutating()
+	if not g.ok:
+		return g
+	var res: Dictionary = SectPolitics.lever_petition_thien_xu(db, player, target_key, gd, year, season)
+	if bool(res.get("ok", false)):
+		_sync_and_rate()
+		_bump_state_revision()
+		_events.append({"kind": "sect_lever", "lever": SectPolitics.LEVER_PETITION_THIEN_XU, "target": target_key})
+	return res
+
+
+## Executes Enforcement Hall atonement for an expelled cultivator with [param sect_id] (Council P0-8, Opus P1-05).
+## Action. Returns {ok, sect_id, stone_cost, new_standing, lines, ...}; a frontend calls it through run() (ADR-0006).
+func atone_sect_expulsion(sect_id: String) -> Dictionary:
+	var g: Dictionary = _guard_mutating()
+	if not g.ok:
+		return g
+	if sect_members == null:
+		return _fail("Sect system is unavailable.", "sect_unavailable")
+	var res: Dictionary = sect_members.atone_expulsion(player, sect_id, season_index(), year, season)
+	if bool(res.get("ok", false)):
+		_sync_and_rate()
+		_bump_state_revision()
+		_events.append({"kind": "sect_atonement", "sect_id": sect_id, "stone_cost": int(res.get("stone_cost", 0))})
+	return res
+
+
+## Enters the active Evergreen Great Sect Tournament 1v1 nonlethal challenge at its venue using a real FightCore
+## duel on a dedicated seed (0 seasons; Council P0-7, Codex #08/#20).
+## Action. Returns {ok, nonlethal, player_won, result, tournament, fight_seed, fight_summary, lines, ...};
+## a frontend calls it through run() (ADR-0006).
+func enter_evergreen_tournament() -> Dictionary:
+	var g: Dictionary = _guard_mutating()
+	if not g.ok:
+		return g
+	var s_idx: int = season_index()
+	var chk: Dictionary = EvergreenWorldCycles.can_enter_tournament(db, player, s_idx)
+	if not bool(chk.get("ok", false)):
+		var rsn: String = str(chk.get("reason", "cannot_enter_tournament"))
+		return _fail(
+			"Cannot enter Great Sect Tournament: %s." % rsn,
+			rsn,
+			{"tournament": Dictionary(chk.get("tournament", {})), "at_venue": bool(chk.get("at_venue", false))}
+		)
+	var inc_id: String = str(chk.get("incumbent_id", ""))
+	var inc_rec: Dictionary = db.get_record("people", inc_id)
+	if inc_rec.is_empty() or not bool(inc_rec.get("alive", false)):
+		return _fail("Tournament incumbent champion is unavailable.", "no_incumbent")
+	var fight_seed: int = RngUtils.stable_hash(
+		"evergreen_tournament:%d:%d:%s:%s" % [seed_value, s_idx, player.id, inc_id]
+	)
+	var duel: Dictionary = _run_nonlethal_fight_core_duel(inc_rec, fight_seed)
+	if not bool(duel.get("ok", false)):
+		return _fail(str(duel.get("reason", "tournament_duel_failed")), "duel_failed")
+	var res: Dictionary = EvergreenWorldCycles.resolve_player_tournament_challenge(
+		db, gd, player, year, season, duel.get("fight_result", null)
+	)
+	if not bool(res.get("ok", false)):
+		return _fail(str(res.get("reason", "tournament_resolve_failed")), str(res.get("reason", "resolve_failed")))
+	res["fight_seed"] = fight_seed
+	res["fight_summary"] = Dictionary(duel.get("summary", {}))
+	if duel.get("fight_view") is Dictionary and not (duel["fight_view"] as Dictionary).is_empty():
+		res["fight_view"] = (duel["fight_view"] as Dictionary).duplicate(true)
+	if not res.has("lines"):
+		res["lines"] = [
+			(
+				"You defeated %s in the Great Sect Tournament (+%d renown)!"
+				% [str(chk.get("incumbent_name", inc_id)), int(res.get("renown_gained", 0))]
+			) if bool(res.get("player_won", false)) else (
+				"You sparred valiantly against %s in the Great Sect Tournament, but the incumbent held the arena."
+				% str(chk.get("incumbent_name", inc_id))
+			)
+		]
+	_sync_and_rate()
+	_bump_state_revision()
+	_events.append(
+		{
+			"kind": "evergreen_tournament",
+			"player_won": bool(res.get("player_won", false)),
+			"incumbent_id": inc_id,
+			"fight_seed": fight_seed,
+		}
+	)
+	return res
+
+
+func _is_sect_murder_witnessed(victim_id: String, victim_sect_id: String) -> bool:
+	if db == null or player == null or player.location_id == "" or victim_sect_id == "":
+		return false
+	var place: Dictionary = db.peek_record("places", player.location_id)
+	if str(place.get("sect_id", "")) == victim_sect_id or str(place.get("holder", "")) == victim_sect_id:
+		return true
+	for p in db.living():
+		if not (p is Dictionary):
+			continue
+		var pd: Dictionary = p as Dictionary
+		if str(pd.get("location_id", "")) != player.location_id:
+			continue
+		var pid: String = str(pd.get("id", ""))
+		if (
+			pid != ""
+			and pid != player.id
+			and pid != victim_id
+			and bool(pd.get("alive", false))
+			and not bool(pd.get("is_beast", false))
+			and str(pd.get("sect_id", "")) == victim_sect_id
+		):
+			return true
+	return false
+
+
+func _is_victim_initiated_duel(ev: Dictionary, victim_id: String, choice_idx: int = -1) -> bool:
+	if ev.is_empty():
+		return false
+	if bool(ev.get("victim_initiated", false)) or bool(ev.get("self_defense", false)):
+		return true
+	var init_id: String = str(ev.get("duel_initiator", ev.get("initiator_id", "")))
+	if init_id != "" and init_id == victim_id:
+		return true
+	var ev_tags: Array = Array(ev.get("tags", []))
+	if ev_tags.has("self_defense") or ev_tags.has("victim_initiated") or ev_tags.has("ambush"):
+		return true
+	var choices: Array = Array(ev.get("choices", []))
+	if choice_idx >= 0 and choice_idx < choices.size() and choices[choice_idx] is Dictionary:
+		var chk: Dictionary = Dictionary((choices[choice_idx] as Dictionary).get("check", {}))
+		var sit: String = str(chk.get("situation", "")).strip_edges().to_lower()
+		if sit == "ambush" or sit == "blind":
+			return true
+	return false
+
+
+func _evaluate_sect_enforcement(extra_opts: Dictionary = {}) -> Array:
+	if sect_members == null or player == null or player.sect_id == "":
+		return []
+	var opts := {"season_idx": season_index(), "year": year, "season": season}
+	opts.merge(extra_opts, true)
+	var enf: Dictionary = sect_members.evaluate_enforcement(player, opts)
+	var lines: Array = Array(enf.get("lines", [])).duplicate()
+	var st_tag: String = str(enf.get("status", "clear"))
+	if st_tag == "warning" or st_tag == "expelled":
+		_events.append(
+			{
+				"kind": "sect_enforcement",
+				"status": st_tag,
+				"sect_id": str(enf.get("sect_id", player.sect_id)),
+				"standing": float(enf.get("standing", 0.0)),
+			}
+		)
+	return lines
+
+
+## Runs a real, strictly nonlethal pure-arena 1v1 FightCore duel between [member player] and
+## [param opponent_rec] on a dedicated [param fight_seed] without modifying [member rng] (WB-P1-10, Codex #10).
+## Pure-arena rules: `exclude_consumables: true` (no free pills/talismans/Phù Bảo), carried diagrams only (`lay: false`),
+## real `StatSheet.build(enemy, ...)` fallback when `builds == null`, and attached `fight_view` DTO.
+func _run_nonlethal_fight_core_duel(
+	opponent_rec: Dictionary, fight_seed: int, ground_tags: Array = []
+) -> Dictionary:
+	if db == null or gd == null or player == null or opponent_rec.is_empty():
+		return {"ok": false, "reason": "missing_duel_context"}
+	var enemy: Character = Character.from_dict(opponent_rec)
+	if not enemy.alive:
+		return {"ok": false, "reason": "opponent_dead"}
+	var sh_a: StatSheet = sheet()
+	var sh_b: StatSheet = builds.sheet_of(enemy) if builds != null else StatSheet.build(enemy, gd, db, null)
+	var errors: Array = []
+	var fp_a: Dictionary = _effective_fight_prep("foreseen")
+	fp_a["situation"] = "foreseen"
+	fp_a["exclude_consumables"] = true
+	var fp_b: Dictionary = {"situation": "foreseen", "exclude_consumables": true}
+	var prof_a: FighterProfile = FighterCompiler.compile(player, gd, db, sh_a, [], errors, fp_a)
+	var prof_b: FighterProfile = FighterCompiler.compile(enemy, gd, db, sh_b, [], errors, fp_b)
+	if prof_a == null or prof_b == null:
+		return {"ok": false, "reason": "compile_failed: %s" % "; ".join(errors)}
+	var pf_a: Dictionary = Diagrams.player_foreseen_preset(player).duplicate(true)
+	if not pf_a.is_empty():
+		pf_a["lay"] = false
+		Diagrams.compile_for(gd, db, player, prof_a, sh_a, FightRequest.Situation.FORESEEN, -1, [], pf_a)
+	var pf_b: Dictionary = enemy.diagram.duplicate(true)
+	if not pf_b.is_empty():
+		pf_b["lay"] = false
+		Diagrams.compile_for(gd, db, enemy, prof_b, sh_b, FightRequest.Situation.FORESEEN, -1, [], pf_b)
+	var req := FightRequest.new()
+	req.situation = FightRequest.Situation.FORESEEN
+	var typed_tags: Array[StringName] = []
+	for tg in ground_tags:
+		typed_tags.append(StringName(str(tg)))
+	req.ground_tags = typed_tags
+	req.a = prof_a
+	req.b = prof_b
+	req.fight_seed = fight_seed
+	req.log_enabled = true
+	var svc := CombatService.new(CombatConstants.from_game_data(gd))
+	var fres: FightResult = svc.resolve(req)
+	clear_fight_prep()
+	if fres == null:
+		return {"ok": false, "reason": "combat_refused: %s" % "; ".join(svc.errors)}
+	var win_code: String = fres.win_code()
+	var player_won: bool = win_code == "A"
+	var fight_view: Dictionary = GameQuery.serialize_fight_view(
+		self,
+		player,
+		enemy,
+		prof_a,
+		prof_b,
+		sh_a,
+		sh_b,
+		fres,
+		fp_a,
+		{
+			"situation": "foreseen",
+			"nonlethal": true,
+			"pure_arena": true,
+			"exclude_consumables": true,
+			"fight_seed": fight_seed,
+		}
+	)
+	return {
+		"ok": true,
+		"player_won": player_won,
+		"win_code": win_code,
+		"fight_result": fres,
+		"fight_view": fight_view,
+		"summary": {
+			"win_code": win_code,
+			"player_won": player_won,
+			"fight_seed": fight_seed,
+			"opponent_id": enemy.id,
+			"opponent_name": enemy.name,
+			"seconds": float(fres.seconds),
+			"nonlethal": true,
+			"pure_arena": true,
+			"exclude_consumables": true,
+		},
+	}
+
+
+## Read-only. Lists eligible living NPCs whom the player may formally adopt as a child (`"adopted"`),
+## applying the exact same lineage, age, realm, and living-parent safeguards as [method Families.register_player_child]
+## (Codex #20, Opus P2-7, WB-P2-07). Pure peek; never mutates WorldDB or RNG.
+func adoptable_child_candidates() -> Array:
+	var out: Array = []
+	if db == null or gd == null or player == null or not player.alive or life_over:
+		return out
+	var seen: Dictionary = {}
+	var cand_ids: Array = []
+	# Direct living disciples first (even if currently travelling elsewhere).
+	var inh_by_master: Dictionary = db.inheritance_index().get("by_master", {}) as Dictionary
+	for raw_p in Array(inh_by_master.get(player.id, [])):
+		if raw_p is Dictionary:
+			var pid: String = str((raw_p as Dictionary).get("id", ""))
+			if pid != "" and not seen.has(pid):
+				seen[pid] = true
+				cand_ids.append(pid)
+	for t in db.ties_of(player.id):
+		if str(Dictionary(t.get("pin", {})).get("su_do", "")) == player.id:
+			var other: String = str(t.get("b", "")) if str(t.get("a", "")) == player.id else str(t.get("a", ""))
+			if other != "" and not seen.has(other):
+				seen[other] = true
+				cand_ids.append(other)
+	# Living locals at player's current place and met contacts.
+	if player.location_id != "":
+		for raw_loc in db.living():
+			if raw_loc is Dictionary and str((raw_loc as Dictionary).get("location_id", "")) == player.location_id:
+				var lid: String = str((raw_loc as Dictionary).get("id", ""))
+				if lid != "" and not seen.has(lid):
+					seen[lid] = true
+					cand_ids.append(lid)
+	for raw_m in player.met_list:
+		var mid: String = str(raw_m)
+		if mid != "" and not seen.has(mid):
+			seen[mid] = true
+			cand_ids.append(mid)
+	for cid in cand_ids:
+		var chk: Dictionary = Families.can_register_player_child(db, player, str(cid), "adopted", gd)
+		if not bool(chk.get("ok", false)):
+			continue
+		var rec: Dictionary = db.peek_record("people", str(cid))
+		if rec.is_empty():
+			continue
+		var r_idx: int = int(rec.get("realm_index", 0))
+		var stg: int = int(rec.get("stage", 0))
+		out.append(
+			{
+				"id": str(cid),
+				"name": str(rec.get("name", cid)),
+				"age": float(rec.get("age", 0.0)),
+				"realm_index": r_idx,
+				"stage": stg,
+				"realm_label": gd.realm_label(r_idx, stg),
+				"is_disciple": bool(chk.get("is_disciple", false)),
+				"is_orphan": bool(chk.get("is_orphan", false)),
+				"location_id": str(rec.get("location_id", "")),
+				"attitude": int(rec.get("attitude", 0)),
+			}
+		)
+	out.sort_custom(
+		func(a: Dictionary, b: Dictionary) -> bool:
+			if bool(a.is_disciple) != bool(b.is_disciple):
+				return bool(a.is_disciple)
+			if int(a.attitude) != int(b.attitude):
+				return int(a.attitude) > int(b.attitude)
+			return str(a.id) < str(b.id)
+	)
+	return out
+
+
+## Formally adopts an eligible living disciple or unparented orphan [param npc_id] as the player's child
+## (0 seasons; Codex #20, Opus P2-7, WB-P2-07). Enforces all lineage, age-gap, realm-cap, and living-parent
+## guards atomically via [method Families.register_player_child].
+## Action. Returns {ok, reason, child_id, parent_id, kind, lines}; a frontend calls it through run() (ADR-0006).
+func adopt_disciple_as_child(npc_id: String, keep_name: bool = true) -> Dictionary:
+	var g: Dictionary = _guard_mutating()
+	if not g.ok:
+		return g
+	var cid: String = npc_id.strip_edges()
+	var res: Dictionary = Families.register_player_child(db, player, cid, "adopted", gd, season_index(), keep_name)
+	if not bool(res.get("ok", false)):
+		var rsn: String = str(res.get("reason", "ineligible"))
+		return _fail("Cannot adopt '%s': %s." % [cid, rsn], rsn, {"child_id": cid})
+	var child_rec: Dictionary = db.peek_record("people", cid)
+	var cname: String = str(child_rec.get("name", cid))
+	db.log_event(
+		year,
+		season,
+		"player_adopted_child",
+		"%s chính thức nhận %s làm nghĩa tử." % [player.name, cname],
+		[player.id, cid],
+		[player.location_id] if player.location_id != "" else [],
+		[],
+		{
+			"child_id": cid,
+			"kind": "adopted",
+			"text_key": "history.player_adopted_child",
+			"text_params": {"parent": player.name, "child": cname},
+		}
+	)
+	_sync_and_rate()
+	_bump_state_revision()
+	_events.append({"kind": "child_adopted", "child_id": cid, "parent_id": player.id, "adopt_kind": "adopted"})
+	return {
+		"ok": true,
+		"reason": "",
+		"child_id": cid,
+		"parent_id": player.id,
+		"co_parent_id": str(res.get("co_parent_id", "")),
+		"kind": "adopted",
+		"lines": ["You formally adopted %s as your child." % cname],
+	}
+
+
 # --- Power Rankings ---------------------------------------------------------------
 
 
@@ -9100,7 +10949,7 @@ func cancel_ratings() -> void:
 ## season batch still running on its background thread (a process quitting under a running batch hangs) and drops it unapplied.
 ## Job. One at a time, off the main thread (ADR-0006, ADR-0011).
 func shutdown() -> void:
-	multi_end()
+	_release_transient_multi_run(false)
 	_finish_ratings(false)
 	_read_cache.clear()
 	_notices.clear()
@@ -9111,10 +10960,14 @@ func shutdown() -> void:
 	if resolver != null:
 		resolver.last_fight = null
 		resolver.last_fight_names = []
+		resolver.last_fight_meta = {}
+		resolver.last_resolve_meta = {}
 		resolver.last_fight_request = {}
 		resolver.last_diagram_lines = []
 		resolver.rating_clock = Callable()
 		resolver.kill_npc_fn = Callable()
+		resolver.session_ref = null
+		resolver.ascension_fn = Callable()
 	if ratings != null:
 		ratings._compiled.clear()
 		ratings._plan_sigs.clear()
@@ -9150,6 +11003,12 @@ func _notification(what: int) -> void:
 		db = null
 		if dying_db != null:
 			evict_db_caches(dying_db.get_instance_id())
+
+
+## Passive transient handle release used by persistence (`to_dict` / `load_dict`) and `shutdown()` (Codex #07).
+## NEVER triggers gameplay emergence or draws from [member rng].
+func _release_transient_multi_run(replan: bool = false) -> void:
+	_MultiRunner.release_transient_multi_run(self, replan)
 
 
 ## Action. Releases any active transient stepped multi-season bulk counters and `_multi_run` handle
@@ -9396,6 +11255,7 @@ func _kill_npc_from_event(npc_id: String, cause: String) -> void:
 	var rec: Dictionary = db.get_record("people", npc_id)
 	if rec.is_empty() or not bool(rec.get("alive", false)):
 		return
+	var victim_sect: String = str(rec.get("sect_id", ""))
 	ticker.npc_death(
 		rec,
 		year,
@@ -9408,6 +11268,26 @@ func _kill_npc_from_event(npc_id: String, cause: String) -> void:
 	)
 	if quests != null and player != null:
 		quests.on_person_death(npc_id, player.id, year, season, {"player": player, "season_idx": season_index()})
+	if (
+		not _suppress_kill_cb_enforcement
+		and not life_over
+		and sect_members != null
+		and player != null
+		and player.sect_id != ""
+		and victim_sect == player.sect_id
+		and _is_sect_murder_witnessed(npc_id, victim_sect)
+	):
+		if _is_victim_initiated_duel(pending_event, npc_id, _active_choose_index):
+			sect_members.change_standing(player.sect_id, player.id, -15.0)
+			var enf_sd: Array = _evaluate_sect_enforcement()
+			if not enf_sd.is_empty():
+				_notices.append_array(enf_sd)
+		else:
+			var enf_k: Array = _evaluate_sect_enforcement(
+				{"witnessed_sect_murder": true, "victim_id": npc_id, "reason": "witnessed_sect_murder"}
+			)
+			if not enf_k.is_empty():
+				_notices.append_array(enf_k)
 
 
 func _herb_id(what: String) -> String:

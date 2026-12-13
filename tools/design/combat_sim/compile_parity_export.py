@@ -153,6 +153,8 @@ def _sync_library_from_shipped():
                 cit["arts"] = [{"tags": list(t)} for t in lit.get("art_tags", [])]
             if "wards" in lit:
                 cit["wards"] = copy.deepcopy(lit.get("wards", []))
+            if "reserve_arts" in lit:
+                cit["reserve_arts"] = copy.deepcopy(lit.get("reserve_arts", []))
             if role and not (bases.get(cit.get("base"), {}).get("roles") or []):
                 cit["base"] = role_base
         else:

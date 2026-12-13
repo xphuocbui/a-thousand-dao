@@ -25078,6 +25078,54 @@
       "gain_db": 0.5,
       "music_duck_db": -4.5,
       "music_duck_ms": 1200
+    },
+    "tk_asc_kim_cuong_thien_hinh": {
+      "stem": "combat/tribulation/boss_tk_kim_loi_ton",
+      "gain_db": 0.5,
+      "music_duck_db": -4.5,
+      "music_duck_ms": 1200
+    },
+    "tk_asc_thai_son_ap_dinh": {
+      "stem": "combat/tribulation/boss_tk_huyen_nhac_loi",
+      "gain_db": 0.5,
+      "music_duck_db": -4.5,
+      "music_duck_ms": 1200
+    },
+    "tk_asc_cuu_tieu_loi_bao": {
+      "stem": "combat/tribulation/boss_tk_na_thanh_loi_kiet",
+      "gain_db": 0.5,
+      "music_duck_db": -4.5,
+      "music_duck_ms": 1200
+    },
+    "tk_asc_thai_duong_chan_hoa": {
+      "stem": "combat/tribulation/boss_tk_thien_hoa_kiem",
+      "gain_db": 0.5,
+      "music_duck_db": -4.5,
+      "music_duck_ms": 1200
+    },
+    "tk_asc_van_dao_tam_ma": {
+      "stem": "combat/tribulation/boss_tk_tam_ma_loi_anh",
+      "gain_db": 0.5,
+      "music_duck_db": -4.5,
+      "music_duck_ms": 1200
+    },
+    "tk_asc_thai_hu_hon_kiep": {
+      "stem": "combat/tribulation/boss_tk_u_minh_than_kiep",
+      "gain_db": 0.5,
+      "music_duck_db": -4.5,
+      "music_duck_ms": 1200
+    },
+    "tk_asc_khong_gian_liet_kiep": {
+      "stem": "combat/tribulation/boss_tk_ngu_hanh_loi",
+      "gain_db": 0.5,
+      "music_duck_db": -4.5,
+      "music_duck_ms": 1200
+    },
+    "tk_asc_cuu_thien_pha_gioi": {
+      "stem": "combat/tribulation/boss_tk_cuu_tieu_hinh",
+      "gain_db": 0.5,
+      "music_duck_db": -4.5,
+      "music_duck_ms": 1200
     }
   }
 }

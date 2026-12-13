@@ -763,8 +763,29 @@
     "id": "long-burn-light",
     "name": "Lantern of the Long Burn (Trường Diễm Đăng Quang)",
     "reserve": 0.2,
-    "rule": "While reserved, the first Burn batch you lay in a fight never expires.",
-    "notes": "Grants a rule, no modifiers, so nothing to price under Formulas I"
+    "rule": "While reserved, your Burn batches last 45 % longer, your health regenerates 25 % faster, and you resist 100 points more Fire damage.",
+    "grants": [
+     {
+      "key": "stack_duration_pct",
+      "value": 45,
+      "scope": [
+       "hoa",
+       "debuff"
+      ]
+     },
+     {
+      "key": "health_regen_inc_pct",
+      "value": 25,
+      "scope": []
+     },
+     {
+      "key": "resist_pct",
+      "value": 100,
+      "scope": [
+       "fire"
+      ]
+     }
+    ]
    }
   ],
   "sources": [

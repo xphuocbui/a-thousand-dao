@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "_doc": "Act XI Heavenly Tribulation (Thiên Kiếp) hand-crafted boss pool (6 Core Formation -> Nascent Soul + 9 Nascent Soul -> Deity Transformation). Design: design/gdd/thien-kiep.md. No record carries equiv_realm.",
+  "_doc": "Act XI + Lv 110 Ascension Heavenly Tribulation (Thiên Kiếp) hand-crafted boss pool (6 Core Formation -> Nascent Soul + 9 Nascent Soul -> Deity Transformation + 8 Lv 110 Ascension = 23 bosses). Design: design/gdd/thien-kiep.md. No record carries equiv_realm.",
   "bosses": [
     {
       "id": "tk_na_canh_loi_chuy",
@@ -2005,6 +2005,1114 @@
           },
           {
             "lib": "blood-ink-writ"
+          }
+        ]
+      },
+      "reward": {
+        "kind": "pill",
+        "template": "thanh_hu_tinh_tran_dan",
+        "qty": 1,
+        "rarity": 6,
+        "quality": 1,
+        "label": "Clear-Void Dust-Washing Pill"
+      }
+    },
+    {
+      "id": "tk_asc_kim_cuong_thien_hinh",
+      "name": "Kim Cương Thiên Hình",
+      "lore": "When a Deity-Transformation sovereign shakes the firmament at Level 110, golden-vajra lightning descends first to hammer flesh and meridian to their absolute limit. Every blow carries the crushing weight of nine thousand miles of heavenly thunder.",
+      "tactical_note": "Wave 1 Body Crucible: relentless Physical and Lightning blows retort when struck and sunder guard; answer with block, body shield, and Lightning resistance.",
+      "provisional": false,
+      "steps": [
+        "hoa_than_to_ascension"
+      ],
+      "wave_slot": 1,
+      "wave_domain": "body",
+      "weight": 1.0,
+      "main_kind": "body",
+      "boss_pool_mult": 1.15,
+      "off_estimate": 11800.0,
+      "ehp_estimate": 465000.0,
+      "off_shares": {
+        "body": 0.66,
+        "qi": 0.24,
+        "soul": 0.1
+      },
+      "resist": {
+        "phys": 35.0,
+        "lightning": 40.0
+      },
+      "build": {
+        "layers": [
+          130,
+          85,
+          60,
+          32,
+          16
+        ],
+        "n_body": 0.88,
+        "n_qi": 0.95,
+        "ward": {
+          "ws_base": 140.0,
+          "block": 14.0
+        },
+        "body": {
+          "block": 10.0,
+          "resistance": 40.0,
+          "shield": 0.35,
+          "layers": [
+            25,
+            18,
+            0,
+            0
+          ]
+        },
+        "purity": {
+          "metal": 90.0,
+          "thunder": 90.0
+        },
+        "divine_sense": 2.8,
+        "stage_mult": 1.0,
+        "counters": [
+          {
+            "id": "vajra_temper",
+            "cap": 4
+          }
+        ],
+        "effects": [
+          {
+            "id": "tk:asc_kim_cuong_passive",
+            "on": "always",
+            "do": [
+              {
+                "mod": {
+                  "pierce": 18.0,
+                  "crit": 15.0
+                }
+              }
+            ]
+          },
+          {
+            "id": "tk:asc_kim_cuong_build",
+            "on": "was_hit",
+            "limit": {
+              "per_pulse": 1
+            },
+            "do": [
+              {
+                "counter": {
+                  "id": "vajra_temper",
+                  "add": 1
+                }
+              }
+            ]
+          },
+          {
+            "id": "tk:asc_kim_cuong_strike",
+            "on": "art_fired",
+            "if": [
+              {
+                "read": "own.counter.vajra_temper",
+                "op": ">=",
+                "value": 4
+              }
+            ],
+            "do": [
+              {
+                "counter": {
+                  "id": "vajra_temper",
+                  "set": 0
+                }
+              },
+              {
+                "free_hit": {
+                  "c": 1.35,
+                  "dtype": "lightning"
+                }
+              },
+              {
+                "status": {
+                  "id": "sundered",
+                  "stacks": 1,
+                  "chance": 1.0
+                }
+              }
+            ]
+          }
+        ],
+        "arts": [
+          {
+            "lib": "strata-hammer"
+          },
+          {
+            "lib": "metal-splitting-chop"
+          },
+          {
+            "lib": "shatter-edge-cleave"
+          },
+          {
+            "lib": "anchor-drop"
+          }
+        ]
+      },
+      "reward": {
+        "kind": "treasure",
+        "template": "thien_loi_dao_tuy",
+        "qty": 1,
+        "rarity": 5,
+        "label": "Heaven-Thunder Dao Marrow"
+      }
+    },
+    {
+      "id": "tk_asc_thai_son_ap_dinh",
+      "name": "Thái Sơn Áp Đỉnh",
+      "lore": "Heavenly Earth-Qi condenses into an immovable peak suspended above the cultivator's crown, testing whether mortal bone and stance can hold when the sky itself bears down.",
+      "tactical_note": "Wave 1 Body Crucible: towering body shield and escalating Earth pressure weigh down slow fights; bring penetration, cleanse, and steady offense.",
+      "provisional": false,
+      "steps": [
+        "hoa_than_to_ascension"
+      ],
+      "wave_slot": 1,
+      "wave_domain": "body",
+      "weight": 1.0,
+      "main_kind": "body",
+      "boss_pool_mult": 1.2,
+      "off_estimate": 10600.0,
+      "ehp_estimate": 515000.0,
+      "off_shares": {
+        "body": 0.68,
+        "qi": 0.22,
+        "soul": 0.1
+      },
+      "resist": {
+        "phys": 40.0,
+        "fire": 25.0
+      },
+      "build": {
+        "layers": [
+          126,
+          82,
+          58,
+          30,
+          15
+        ],
+        "n_body": 0.94,
+        "n_qi": 0.96,
+        "ward": {
+          "ws_base": 125.0,
+          "block": 12.0
+        },
+        "body": {
+          "block": 12.0,
+          "resistance": 48.0,
+          "shield": 0.45,
+          "layers": [
+            30,
+            22,
+            0,
+            0
+          ]
+        },
+        "purity": {
+          "earth": 95.0,
+          "metal": 80.0
+        },
+        "divine_sense": 2.7,
+        "stage_mult": 1.0,
+        "counters": [
+          {
+            "id": "peak_weight",
+            "cap": 5
+          }
+        ],
+        "effects": [
+          {
+            "id": "tk:asc_thai_son_settle",
+            "on": "pulse",
+            "if": [
+              {
+                "read": "cycle.4",
+                "op": "==",
+                "value": 0
+              }
+            ],
+            "do": [
+              {
+                "counter": {
+                  "id": "peak_weight",
+                  "add": 1
+                }
+              },
+              {
+                "stacks": {
+                  "el": "earth",
+                  "kind": "buff",
+                  "n": 2,
+                  "for": 8
+                }
+              }
+            ]
+          },
+          {
+            "id": "tk:asc_thai_son_crush",
+            "on": "always",
+            "scale": {
+              "read": "own.counter.peak_weight",
+              "per": 1,
+              "cap": 5
+            },
+            "do": [
+              {
+                "mod": {
+                  "L4": 7.0,
+                  "pen": 5.0
+                }
+              }
+            ]
+          },
+          {
+            "id": "tk:asc_thai_son_press",
+            "on": "hit_landed",
+            "filter": {
+              "dtype": "phys"
+            },
+            "limit": {
+              "cooldown": 4.0
+            },
+            "do": [
+              {
+                "status": {
+                  "id": "weighed",
+                  "stacks": 1,
+                  "chance": 0.85
+                }
+              }
+            ]
+          }
+        ],
+        "arts": [
+          {
+            "lib": "earth-mountain-presses-sky"
+          },
+          {
+            "lib": "strata-hammer"
+          },
+          {
+            "lib": "sinking-weight"
+          },
+          {
+            "lib": "bastion-reprisal"
+          }
+        ]
+      },
+      "reward": {
+        "kind": "treasure",
+        "template": "bat_tu_thanh_moc_tam",
+        "qty": 1,
+        "rarity": 6,
+        "label": "Undying Verdant-Wood Heart"
+      }
+    },
+    {
+      "id": "tk_asc_cuu_tieu_loi_bao",
+      "name": "Cửu Tiêu Lôi Bạo",
+      "lore": "Nine layers of azure and purple lightning fold into a roaring tempest that strips wards and drains Spiritual Power dry before the third wave can gather.",
+      "tactical_note": "Wave 2 Qi Tempest: heavy Lightning volleys drain Spiritual Power on crit; prioritize Qi recovery, Lightning resistance, and steady ward management.",
+      "provisional": false,
+      "steps": [
+        "hoa_than_to_ascension"
+      ],
+      "wave_slot": 2,
+      "wave_domain": "qi",
+      "weight": 1.0,
+      "main_kind": "qi",
+      "boss_pool_mult": 1.15,
+      "off_estimate": 12200.0,
+      "ehp_estimate": 460000.0,
+      "off_shares": {
+        "body": 0.18,
+        "qi": 0.72,
+        "soul": 0.1
+      },
+      "resist": {
+        "lightning": 45.0,
+        "cold": 25.0
+      },
+      "build": {
+        "layers": [
+          135,
+          90,
+          62,
+          34,
+          18
+        ],
+        "n_body": 0.82,
+        "n_qi": 1.08,
+        "ward": {
+          "ws_base": 155.0,
+          "block": 14.0
+        },
+        "purity": {
+          "thunder": 95.0,
+          "metal": 75.0
+        },
+        "divine_sense": 3.0,
+        "stage_mult": 1.0,
+        "effects": [
+          {
+            "id": "tk:asc_loi_bao_passive",
+            "on": "always",
+            "do": [
+              {
+                "mod": {
+                  "crit": 16.0,
+                  "pen": 15.0
+                }
+              }
+            ]
+          },
+          {
+            "id": "tk:asc_loi_bao_drain",
+            "on": "crit",
+            "limit": {
+              "cooldown": 3.0
+            },
+            "do": [
+              {
+                "stacks": {
+                  "el": "thunder",
+                  "kind": "debuff",
+                  "n": 2,
+                  "for": 8
+                }
+              },
+              {
+                "burn_qi": {
+                  "share": 0.08
+                }
+              }
+            ]
+          }
+        ],
+        "arts": [
+          {
+            "lib": "cloud-splitting-bolt"
+          },
+          {
+            "lib": "rolling-peal"
+          },
+          {
+            "lib": "tribulation-seal"
+          },
+          {
+            "lib": "thunder-ninth-verdict"
+          }
+        ]
+      },
+      "reward": {
+        "kind": "treasure",
+        "template": "thai_at_tinh_can_lien",
+        "qty": 1,
+        "rarity": 6,
+        "label": "Grand-Unity Root-Purifying Lotus"
+      }
+    },
+    {
+      "id": "tk_asc_thai_duong_chan_hoa",
+      "name": "Thái Dương Chân Hỏa",
+      "lore": "White-gold solar flame pours through the clouds, turning Spiritual Power brittle and baking protective barriers until every meridian smolders.",
+      "tactical_note": "Wave 2 Qi Tempest: compounding Fire debuffs trigger penetrating scorches and Withering; bring Fire resistance, cleanse, and Cold or Physical burst.",
+      "provisional": false,
+      "steps": [
+        "hoa_than_to_ascension"
+      ],
+      "wave_slot": 2,
+      "wave_domain": "qi",
+      "weight": 1.0,
+      "main_kind": "qi",
+      "boss_pool_mult": 1.12,
+      "off_estimate": 11900.0,
+      "ehp_estimate": 470000.0,
+      "off_shares": {
+        "body": 0.16,
+        "qi": 0.72,
+        "soul": 0.12
+      },
+      "resist": {
+        "fire": 45.0,
+        "lightning": 30.0
+      },
+      "build": {
+        "layers": [
+          134,
+          88,
+          60,
+          34,
+          17
+        ],
+        "n_body": 0.85,
+        "n_qi": 1.12,
+        "ward": {
+          "ws_base": 152.0,
+          "block": 13.5
+        },
+        "purity": {
+          "fire": 95.0,
+          "dark": 75.0,
+          "thunder": 75.0
+        },
+        "divine_sense": 3.0,
+        "stage_mult": 1.0,
+        "effects": [
+          {
+            "id": "tk:asc_chan_hoa_passive",
+            "on": "always",
+            "do": [
+              {
+                "mod": {
+                  "pen": 15.0,
+                  "status_chance": 14.0
+                }
+              }
+            ]
+          },
+          {
+            "id": "tk:asc_chan_hoa_kindle",
+            "on": "hit_landed",
+            "filter": {
+              "element": "fire"
+            },
+            "limit": {
+              "cooldown": 2.0
+            },
+            "do": [
+              {
+                "stacks": {
+                  "el": "fire",
+                  "kind": "debuff",
+                  "n": 2,
+                  "for": 8
+                }
+              }
+            ]
+          },
+          {
+            "id": "tk:asc_chan_hoa_flare",
+            "on": "art_fired",
+            "if": [
+              {
+                "read": "foe.debuff.fire",
+                "op": ">=",
+                "value": 4
+              }
+            ],
+            "limit": {
+              "cooldown": 4.0
+            },
+            "do": [
+              {
+                "free_hit": {
+                  "c": 1.15,
+                  "dtype": "fire"
+                }
+              },
+              {
+                "status": {
+                  "id": "withering",
+                  "stacks": 1,
+                  "chance": 0.85
+                }
+              }
+            ]
+          }
+        ],
+        "arts": [
+          {
+            "lib": "blazing-heaven-cut"
+          },
+          {
+            "lib": "furnace-heart"
+          },
+          {
+            "lib": "heat-haze"
+          },
+          {
+            "lib": "eclipse-heaven-light-slash"
+          }
+        ]
+      },
+      "reward": {
+        "kind": "treasure",
+        "template": "han_bang_linh_phach",
+        "qty": 1,
+        "rarity": 5,
+        "label": "Glacial-Ice Spirit Amber"
+      }
+    },
+    {
+      "id": "tk_asc_van_dao_tam_ma",
+      "name": "Vạn Đạo Tâm Ma",
+      "lore": "Every abandoned path, broken oath, and unfulfilled obsession across centuries of cultivation coalesces into a sovereign phantom inside Divine Sense. Only an unshakable Dao Heart and clear mind survive its gaze.",
+      "tactical_note": "Wave 3 Soul / Heart-Demon Trial: reads your live Dao Heart and Heart Demon directly; Dao Heart >= 85 sharply weakens it while Heart Demon >= 20 empowers its Soul strikes.",
+      "provisional": false,
+      "steps": [
+        "hoa_than_to_ascension"
+      ],
+      "wave_slot": 3,
+      "wave_domain": "soul",
+      "weight": 1.0,
+      "main_kind": "soul",
+      "boss_pool_mult": 1.05,
+      "off_estimate": 15200.0,
+      "ehp_estimate": 360000.0,
+      "off_shares": {
+        "body": 0.18,
+        "qi": 0.34,
+        "soul": 0.48
+      },
+      "resist": {
+        "soul": 40.0,
+        "lightning": 35.0
+      },
+      "build": {
+        "layers": [
+          30,
+          15,
+          10,
+          5,
+          0
+        ],
+        "n_body": 0.46,
+        "n_qi": 0.68,
+        "ward": {
+          "ws_base": 120.0,
+          "block": 8.0
+        },
+        "purity": {
+          "dark": 90.0,
+          "thunder": 85.0
+        },
+        "divine_sense": 3.85,
+        "stage_mult": 1.0,
+        "tags": [
+          "demonic"
+        ],
+        "effects": [
+          {
+            "id": "tk:asc_van_dao_passive",
+            "on": "always",
+            "do": [
+              {
+                "mod": {
+                  "soul_res": 25.0,
+                  "x_soul": 16.0,
+                  "opening_haste": 35.0,
+                  "max_hit_hp_share": 0.055
+                }
+              }
+            ]
+          },
+          {
+            "id": "tk:asc_van_dao_refract",
+            "on": "always",
+            "if": [
+              {
+                "read": "foe.life.dao_tam",
+                "op": ">=",
+                "value": 85
+              }
+            ],
+            "do": [
+              {
+                "mod": {
+                  "x_soul": -35.0,
+                  "L5": -20.0
+                }
+              }
+            ]
+          },
+          {
+            "id": "tk:asc_van_dao_crack",
+            "on": "always",
+            "if": [
+              {
+                "read": "foe.life.dao_tam",
+                "op": ">",
+                "value": 0
+              },
+              {
+                "read": "foe.life.dao_tam",
+                "op": "<",
+                "value": 55
+              }
+            ],
+            "do": [
+              {
+                "mod": {
+                  "x_soul": 22.0,
+                  "L5": 18.0
+                }
+              }
+            ]
+          },
+          {
+            "id": "tk:asc_van_dao_tam_ma",
+            "on": "always",
+            "if": [
+              {
+                "read": "foe.tam_ma",
+                "op": ">=",
+                "value": 20
+              }
+            ],
+            "do": [
+              {
+                "mod": {
+                  "x_soul": 24.0
+                }
+              }
+            ]
+          },
+          {
+            "id": "tk:asc_van_dao_dread",
+            "on": "soul_hit",
+            "limit": {
+              "cooldown": 4.5
+            },
+            "do": [
+              {
+                "status": {
+                  "id": "afraid",
+                  "stacks": 1,
+                  "chance": 0.8
+                }
+              }
+            ]
+          }
+        ],
+        "arts": [
+          {
+            "lib": "heart-lamp-lance"
+          },
+          {
+            "lib": "mountain-splitting-thought"
+          },
+          {
+            "lib": "soul-ledger-chime"
+          },
+          {
+            "lib": "deaf-verdict"
+          }
+        ]
+      },
+      "reward": {
+        "kind": "treasure",
+        "template": "cuu_chuyen_dinh_hon_chau",
+        "qty": 1,
+        "rarity": 5,
+        "label": "Nine-Turn Soul-Anchoring Pearl"
+      }
+    },
+    {
+      "id": "tk_asc_thai_hu_hon_kiep",
+      "name": "Thái Hư Đoạn Hồn Kiếp",
+      "lore": "A hushed silver astral breath sweeps out of the Grand Void, seeding ash-white ghost fire across the Deity Soul while silencing hurried incantations.",
+      "tactical_note": "Wave 3 Soul / Heart-Demon Trial: reads live Dao Heart and Heart Demon, layering ghost fire and silence; calm your Heart Demon below 20 and fortify Soul resistance.",
+      "provisional": false,
+      "steps": [
+        "hoa_than_to_ascension"
+      ],
+      "wave_slot": 3,
+      "wave_domain": "soul",
+      "weight": 1.0,
+      "main_kind": "soul",
+      "boss_pool_mult": 1.08,
+      "off_estimate": 14800.0,
+      "ehp_estimate": 370000.0,
+      "off_shares": {
+        "body": 0.16,
+        "qi": 0.36,
+        "soul": 0.48
+      },
+      "resist": {
+        "soul": 40.0,
+        "chaos": 30.0
+      },
+      "build": {
+        "layers": [
+          28,
+          14,
+          10,
+          4,
+          0
+        ],
+        "n_body": 0.48,
+        "n_qi": 0.7,
+        "ward": {
+          "ws_base": 122.0,
+          "block": 8.0
+        },
+        "purity": {
+          "dark": 90.0,
+          "ice": 80.0
+        },
+        "divine_sense": 3.75,
+        "stage_mult": 1.0,
+        "tags": [
+          "ghost"
+        ],
+        "effects": [
+          {
+            "id": "tk:asc_thai_hu_passive",
+            "on": "always",
+            "do": [
+              {
+                "mod": {
+                  "soul_res": 25.0,
+                  "timer_resist": 22.0,
+                  "opening_haste": 30.0,
+                  "max_hit_hp_share": 0.055
+                }
+              }
+            ]
+          },
+          {
+            "id": "tk:asc_thai_hu_dao_heart",
+            "on": "always",
+            "if": [
+              {
+                "read": "foe.life.dao_tam",
+                "op": ">=",
+                "value": 85
+              }
+            ],
+            "do": [
+              {
+                "mod": {
+                  "x_soul": -32.0,
+                  "status_chance": -20.0
+                }
+              }
+            ]
+          },
+          {
+            "id": "tk:asc_thai_hu_crack",
+            "on": "always",
+            "if": [
+              {
+                "read": "foe.life.dao_tam",
+                "op": ">",
+                "value": 0
+              },
+              {
+                "read": "foe.life.dao_tam",
+                "op": "<",
+                "value": 55
+              }
+            ],
+            "do": [
+              {
+                "mod": {
+                  "x_soul": 20.0,
+                  "status_chance": 15.0
+                }
+              }
+            ]
+          },
+          {
+            "id": "tk:asc_thai_hu_tam_ma",
+            "on": "always",
+            "if": [
+              {
+                "read": "foe.tam_ma",
+                "op": ">=",
+                "value": 20
+              }
+            ],
+            "do": [
+              {
+                "mod": {
+                  "x_soul": 22.0
+                }
+              }
+            ]
+          },
+          {
+            "id": "tk:asc_thai_hu_ghost_fire",
+            "on": "soul_hit",
+            "limit": {
+              "cooldown": 4.0
+            },
+            "do": [
+              {
+                "status": {
+                  "id": "ghost_fire",
+                  "stacks": 2,
+                  "chance": 0.85
+                }
+              }
+            ]
+          }
+        ],
+        "arts": [
+          {
+            "lib": "mountain-splitting-thought"
+          },
+          {
+            "lib": "lamp-threading-needle"
+          },
+          {
+            "lib": "silencing-seal"
+          },
+          {
+            "lib": "blood-ink-writ"
+          }
+        ]
+      },
+      "reward": {
+        "kind": "treasure",
+        "template": "tay_tran_linh_tuyen",
+        "qty": 1,
+        "rarity": 5,
+        "label": "Dust-Cleansing Spirit Spring"
+      }
+    },
+    {
+      "id": "tk_asc_khong_gian_liet_kiep",
+      "name": "Giới Bích Liệt Kiếp",
+      "lore": "The barrier between mortal and upper realms shears open in a blinding seam of violet chaos. Only a cultivator whose defense, Spiritual Power, and Dao comprehension still stand unbroken after three waves can cross the realm seam.",
+      "tactical_note": "Wave 4 Realm-Seam Apex Crucible: escalates Chaos and Force shocks while eroding resistances; sustained wards, Chaos/Lightning resistance, and cleanse secure Ascension.",
+      "provisional": false,
+      "steps": [
+        "hoa_than_to_ascension"
+      ],
+      "wave_slot": 4,
+      "wave_domain": "realm_barrier",
+      "weight": 1.0,
+      "main_kind": "qi",
+      "boss_pool_mult": 1.15,
+      "off_estimate": 12400.0,
+      "ehp_estimate": 450000.0,
+      "off_shares": {
+        "body": 0.24,
+        "qi": 0.56,
+        "soul": 0.2
+      },
+      "resist": {
+        "chaos": 40.0,
+        "lightning": 35.0,
+        "phys": 25.0
+      },
+      "build": {
+        "layers": [
+          142,
+          92,
+          64,
+          35,
+          18
+        ],
+        "n_body": 0.86,
+        "n_qi": 1.02,
+        "ward": {
+          "ws_base": 158.0,
+          "block": 14.5
+        },
+        "purity": {
+          "thunder": 95.0,
+          "dark": 90.0,
+          "metal": 80.0
+        },
+        "divine_sense": 3.4,
+        "stage_mult": 1.0,
+        "counters": [
+          {
+            "id": "seam_charge",
+            "cap": 4
+          }
+        ],
+        "effects": [
+          {
+            "id": "tk:asc_seam_passive",
+            "on": "always",
+            "do": [
+              {
+                "mod": {
+                  "pen": 16.0,
+                  "art_speed": 10.0
+                }
+              }
+            ]
+          },
+          {
+            "id": "tk:asc_seam_build",
+            "on": "art_fired",
+            "do": [
+              {
+                "counter": {
+                  "id": "seam_charge",
+                  "add": 1
+                }
+              }
+            ]
+          },
+          {
+            "id": "tk:asc_seam_shear",
+            "on": "art_fired",
+            "if": [
+              {
+                "read": "own.counter.seam_charge",
+                "op": ">=",
+                "value": 4
+              }
+            ],
+            "do": [
+              {
+                "counter": {
+                  "id": "seam_charge",
+                  "set": 0
+                }
+              },
+              {
+                "free_hit": {
+                  "c": 1.4,
+                  "dtype": "chaos"
+                }
+              },
+              {
+                "status": {
+                  "id": "eroded",
+                  "stacks": 2,
+                  "chance": 0.9
+                }
+              }
+            ]
+          }
+        ],
+        "arts": [
+          {
+            "lib": "chaos-bolt"
+          },
+          {
+            "lib": "eclipse-heaven-light-slash"
+          },
+          {
+            "lib": "force-chaos-resonant-shockwave"
+          },
+          {
+            "lib": "force-chaos-foreclose"
+          }
+        ]
+      },
+      "reward": {
+        "kind": "treasure",
+        "template": "thai_hu_khong_tinh",
+        "qty": 1,
+        "rarity": 6,
+        "label": "Grand-Void Astral Crystal"
+      }
+    },
+    {
+      "id": "tk_asc_cuu_thien_pha_gioi",
+      "name": "Cửu Thiên Phá Giới Kiếp",
+      "lore": "The final heavenly verdict descends as a star-forged halberd splitting the sky-seam, measuring whether a mortal cultivator has truly outgrown the lower realm.",
+      "tactical_note": "Wave 4 Realm-Seam Apex Crucible: piercing Physical and Force-Lightning verdicts surge sharply once your HP share falls to 30% or below; keep high HP share and deep reserves into the finale.",
+      "provisional": false,
+      "steps": [
+        "hoa_than_to_ascension"
+      ],
+      "wave_slot": 4,
+      "wave_domain": "realm_barrier",
+      "weight": 1.0,
+      "main_kind": "body",
+      "boss_pool_mult": 1.15,
+      "off_estimate": 12600.0,
+      "ehp_estimate": 455000.0,
+      "off_shares": {
+        "body": 0.56,
+        "qi": 0.28,
+        "soul": 0.16
+      },
+      "resist": {
+        "phys": 35.0,
+        "lightning": 35.0,
+        "chaos": 25.0
+      },
+      "build": {
+        "layers": [
+          144,
+          94,
+          65,
+          36,
+          19
+        ],
+        "n_body": 0.9,
+        "n_qi": 0.98,
+        "ward": {
+          "ws_base": 155.0,
+          "block": 15.0
+        },
+        "body": {
+          "block": 11.0,
+          "resistance": 42.0,
+          "shield": 0.35,
+          "layers": [
+            25,
+            20,
+            0,
+            0
+          ]
+        },
+        "purity": {
+          "metal": 95.0,
+          "thunder": 90.0
+        },
+        "divine_sense": 3.3,
+        "stage_mult": 1.0,
+        "effects": [
+          {
+            "id": "tk:asc_pha_gioi_passive",
+            "on": "always",
+            "do": [
+              {
+                "mod": {
+                  "pierce": 18.0,
+                  "art_speed": 12.0
+                }
+              }
+            ]
+          },
+          {
+            "id": "tk:asc_pha_gioi_verdict",
+            "on": "always",
+            "if": [
+              {
+                "read": "foe.hp_share",
+                "op": "<=",
+                "value": 0.3
+              }
+            ],
+            "do": [
+              {
+                "mod": {
+                  "L5": 28.0,
+                  "pen": 18.0
+                }
+              }
+            ]
+          }
+        ],
+        "arts": [
+          {
+            "lib": "staff-sky-breaker"
+          },
+          {
+            "lib": "the-seventh-star-falls"
+          },
+          {
+            "lib": "force-chaos-resonant-shockwave"
+          },
+          {
+            "lib": "thunder-ninth-verdict"
           }
         ]
       },

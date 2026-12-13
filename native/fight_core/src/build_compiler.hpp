@@ -302,7 +302,8 @@ inline bool is_allowed_build_key(std::string_view k) {
 		"counters", "states", "unmodelled", "wards", "reserved", "stack_eff", "stack_dur", "body", "divine_sense",
 		"stage_mult", "tree_effects", "tree_lines_on_sheet", "counts", "stack_alias", "no_ward", "diagram_always",
 		"pill", "tech_layers", "tech_effects", "meters", "companions", "bonus_slots", "max_companions", "phu_bao",
-		"diagram", "tags", "life", "free_slots", "prep_choices", "alt_arts", "chosen_tag"
+		"diagram", "tags", "life", "free_slots", "prep_choices", "alt_arts", "chosen_tag",
+		"art_guards", "plain_order"
 	};
 	return kSet.find(k) != kSet.end();
 }
@@ -343,7 +344,7 @@ inline bool is_allowed_art_key(std::string_view k) {
 		"movement_counter", "is_talisman", "talisman_tier", "talisman_stock", "talisman_ward_s",
 		"talisman_ward_dur", "talisman_cleanse_share", "talisman_cleanse_curses", "talisman_template",
 		"talisman_free_slot", "talisman_cost_cd_mult", "free_slot_kind", "extra_elements", "is_common_rolled",
-		"adapted_copy"
+		"has_user_guard", "adapted_copy"
 	};
 	return kSet.find(k) != kSet.end();
 }
@@ -2328,6 +2329,7 @@ inline bool compile_raw_art(const Constants &k, const LibraryData &lib, const ty
 	a.talisman_cost_cd_mult = r.num_or(ad, "talisman_cost_cd_mult", 1.0);
 	a.free_slot_kind = r.str_or(ad, "free_slot_kind");
 	a.is_common_rolled = r.flag(ad, "is_common_rolled");
+	a.has_user_guard = r.flag(ad, "has_user_guard");
 
 	Val extra_els_v;
 	if (fc::pack::detail::try_get_non_nil<Adapter>(ad, "extra_elements", extra_els_v)) {
@@ -4128,6 +4130,9 @@ inline bool apply_lib_art_overrides(const Constants &k, const LibraryData &lib, 
 		} else if (ks == "is_common_rolled") {
 			a.is_common_rolled = Adapter::as_bool(val);
 			base_changed = true;
+		} else if (ks == "has_user_guard") {
+			a.has_user_guard = Adapter::as_bool(val);
+			base_changed = true;
 		} else if (ks == "adapted_copy") {
 			// Compile-time root-gate bypass flag (handled in expand_arts_arr)
 			return true;
@@ -4184,6 +4189,7 @@ inline bool apply_lib_art_overrides(const Constants &k, const LibraryData &lib, 
 				updated->element = a.element;
 				updated->extra_elements_mask = a.extra_elements_mask;
 				updated->is_common_rolled = a.is_common_rolled;
+				updated->has_user_guard = a.has_user_guard;
 				updated->group = a.group;
 				updated->group_hash = a.group_hash;
 				updated->id = a.id;
@@ -5499,6 +5505,7 @@ inline bool compile_build_file(const Constants &k, const LibraryData &lib, const
 				}
 				set_prep_life("prep." + src_id, 1.0);
 				set_prep_life("prep." + src_id + "." + sv, 1.0);
+				set_prep_life("prep." + src_id + ".first." + sv, 1.0);
 				if (spec != nullptr) {
 					auto olit = spec->option_life_vals.find(sv);
 					if (olit != spec->option_life_vals.end()) {
@@ -5510,23 +5517,26 @@ inline bool compile_build_file(const Constants &k, const LibraryData &lib, const
 					}
 				}
 			} else if (Adapter::is_array(val)) {
-				int cnt = 0;
 				std::vector<std::string> unique_opts;
 				std::unordered_set<std::string> seen_opts;
 				Adapter::for_each_elem(val, [&](const Val &elem) -> bool {
 					if (fc::pack::detail::adapter_is_string<Adapter>(elem)) {
 						std::string es = Adapter::as_string(elem);
-						if (!es.empty()) {
+						if (!es.empty() && seen_opts.insert(es).second) {
 							set_prep_life("prep." + src_id + "." + es, 1.0);
-							cnt++;
-							if (seen_opts.insert(es).second) {
-								unique_opts.push_back(std::move(es));
-							}
+							unique_opts.push_back(std::move(es));
 						}
 					}
 					return true;
 				});
+				int cnt = static_cast<int>(unique_opts.size());
 				set_prep_life("prep." + src_id + ".count", static_cast<double>(cnt));
+				if (!unique_opts.empty()) {
+					set_prep_life("prep." + src_id + ".first." + unique_opts[0], 1.0);
+				}
+				if (unique_opts.size() >= 2) {
+					set_prep_life("prep." + src_id + ".second." + unique_opts[1], 1.0);
+				}
 				if (spec != nullptr) {
 					if (spec->sets_life_value == "flag_nonzero" && cnt > 0) {
 						set_prep_life("prep." + src_id, 1.0);
@@ -5633,6 +5643,149 @@ inline bool compile_build_file(const Constants &k, const LibraryData &lib, const
 		if (st.base_x[2] < body_l3_floor) {
 			st.base_x[2] = body_l3_floor;
 			st.base_m = detail::offence_m(lib, st.base_x);
+		}
+	}
+
+	// 10e. Raw build-file art_guards & plain_order parity (FighterCompiler.apply_art_guards_and_plain_order_to_build)
+	{
+		auto trim_ws = [](const std::string &s) -> std::string {
+			size_t b = 0;
+			while (b < s.size() && (s[b] == ' ' || s[b] == '\t' || s[b] == '\r' || s[b] == '\n')) {
+				b++;
+			}
+			size_t e = s.size();
+			while (e > b && (s[e - 1] == ' ' || s[e - 1] == '\t' || s[e - 1] == '\r' || s[e - 1] == '\n')) {
+				e--;
+			}
+			return s.substr(b, e - b);
+		};
+		auto is_regular_plain_art = [](const ArtDef &a) -> bool {
+			return !a.is_talisman && !a.talisman_free_slot && a.free_slot_kind.empty();
+		};
+		Val ag_v;
+		if (fc::pack::detail::try_get_non_nil<Adapter>(d, "art_guards", ag_v)) {
+			if (!Adapter::is_dict(ag_v)) {
+				err = who + ".art_guards must be a Dictionary";
+				return false;
+			}
+			Adapter::for_each_key(ag_v, [&](const std::string &raw_aid, const Val &spec_v) -> bool {
+				std::string aid = trim_ws(raw_aid);
+				if (aid.empty() || !Adapter::is_array(spec_v)) {
+					return true;
+				}
+				std::vector<CondDef> compiled_spec;
+				bool spec_ok = true;
+				size_t spec_count = 0;
+				Adapter::for_each_elem(spec_v, [&](const Val &cv) -> bool {
+					spec_count++;
+					if (spec_count > 2 || !Adapter::is_dict(cv)) {
+						spec_ok = false;
+						return false;
+					}
+					Val rk_v, op_v, val_v;
+					if (!fc::pack::detail::try_get_non_nil<Adapter>(cv, "read", rk_v)
+							|| !fc::pack::detail::try_get_non_nil<Adapter>(cv, "op", op_v)
+							|| !fc::pack::detail::try_get_non_nil<Adapter>(cv, "value", val_v)) {
+						spec_ok = false;
+						return false;
+					}
+					if (!fc::pack::detail::adapter_is_number<Adapter>(val_v)
+							|| fc::pack::detail::adapter_is_bool<Adapter>(val_v)) {
+						spec_ok = false;
+						return false;
+					}
+					std::string rk_raw = trim_ws(Adapter::as_string(rk_v));
+					std::string op_s = trim_ws(Adapter::as_string(op_v));
+					if (rk_raw.empty() || op_s.empty()) {
+						spec_ok = false;
+						return false;
+					}
+					std::string rk_norm = (rk_raw == "fight.time") ? std::string("time") : rk_raw;
+					CondDef cd;
+					std::string tmp_err;
+					if (!detail::compile_raw_read(k, rk_norm, cd.read, tmp_err)
+							|| !detail::is_allowed_raw_op(op_s, cd.op)) {
+						spec_ok = false;
+						return false;
+					}
+					if (cd.read.side == 0
+							&& (cd.read.key == RK_COUNTER || cd.read.key == RK_COUNTER_HOURS
+									|| cd.read.key == RK_COUNTER_THIS_HOUR)
+							&& st.counter_idx.find(cd.read.str_hash) == st.counter_idx.end()) {
+						spec_ok = false;
+						return false;
+					}
+					cd.value = Adapter::as_double(val_v);
+					compiled_spec.push_back(std::move(cd));
+					return true;
+				});
+				if (!spec_ok || compiled_spec.empty()) {
+					return true;
+				}
+				for (ArtDef &a : st.arts) {
+					if (!is_regular_plain_art(a) || a.id != aid) {
+						continue;
+					}
+					for (const CondDef &cd : compiled_spec) {
+						a.guards.push_back(cd);
+					}
+					a.has_user_guard = true;
+				}
+				return true;
+			});
+		}
+		Val po_v;
+		if (fc::pack::detail::try_get_non_nil<Adapter>(d, "plain_order", po_v)) {
+			if (!Adapter::is_array(po_v)) {
+				err = who + ".plain_order must be an Array";
+				return false;
+			}
+			std::unordered_map<std::string, int> order_rank;
+			int next_rank = 0;
+			Adapter::for_each_elem(po_v, [&](const Val &ov) -> bool {
+				if (Adapter::is_nil(ov)) {
+					return true;
+				}
+				std::string oid = trim_ws(Adapter::as_string(ov));
+				if (!oid.empty() && order_rank.find(oid) == order_rank.end()) {
+					order_rank.emplace(std::move(oid), next_rank++);
+				}
+				return true;
+			});
+			if (!order_rank.empty()) {
+				static constexpr int kUnlistedRank = 1000000000;
+				struct PlainItem {
+					int rank;
+					size_t orig_idx;
+					ArtDef art;
+				};
+				std::vector<size_t> reg_slots;
+				std::vector<PlainItem> reg_items;
+				bool matched_any = false;
+				for (size_t i = 0; i < st.arts.size(); i++) {
+					if (!is_regular_plain_art(st.arts[i])) {
+						continue;
+					}
+					auto it = order_rank.find(st.arts[i].id);
+					int rk = (it != order_rank.end()) ? it->second : kUnlistedRank;
+					if (rk < kUnlistedRank) {
+						matched_any = true;
+					}
+					reg_slots.push_back(i);
+					reg_items.push_back(PlainItem{ rk, i, st.arts[i] });
+				}
+				if (matched_any && reg_items.size() > 1) {
+					std::sort(reg_items.begin(), reg_items.end(), [](const PlainItem &lhs, const PlainItem &rhs) {
+						if (lhs.rank != rhs.rank) {
+							return lhs.rank < rhs.rank;
+						}
+						return lhs.orig_idx < rhs.orig_idx;
+					});
+					for (size_t idx_r = 0; idx_r < reg_slots.size(); idx_r++) {
+						st.arts[reg_slots[idx_r]] = std::move(reg_items[idx_r].art);
+					}
+				}
+			}
 		}
 	}
 

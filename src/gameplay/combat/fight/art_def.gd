@@ -91,6 +91,8 @@ var talisman_cost_cd_mult: float = 1.0
 var free_slot_kind: String = ""
 ## 0.1 / 0.2: rolled common base-weapon art flag (counter-safe & charge-safe).
 var is_common_rolled: bool = false
+## Whether this art carries a user-configured guard (Wave B/C combat guard metadata).
+var has_user_guard: bool = false
 
 
 ## A shallow copy (the sim's copy.copy): lists are shared, since compiled records are read-only.

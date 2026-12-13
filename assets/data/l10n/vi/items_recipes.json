@@ -172,6 +172,11 @@
       "name": "Thiên Nguyên Thọ Đan",
       "desc": "Kéo dài thêm 35 năm thọ nguyên theo phẩm chất đan (chỉ dùng 1 lần mỗi đời).",
       "lore": "Hội đấu giá đại tông có khi ba mươi năm mới thấy một hũ ngọc đựng viên đan nâu xanh này. Chủ trì chưa kịp gõ chùy đồng, hàng ghế sau của các lão tổ Nguyên Anh đã lặng lẽ giơ bài ngọc."
+    },
+    "tay_mach_dan": {
+      "name": "Tẩy Mạch Đan",
+      "desc": "Tẩy rửa và chỉnh lại kinh mạch để hoàn điểm một ấn Đạo Đồ, nhánh Đạo Đồ, bậc nhánh phụ, tinh thông cụm hay nút Đại Đạo mà không tốn linh thạch.",
+      "lore": "Hàn dịch Băng Tâm Thảo kìm nhựa Thanh Phong Diệp cho tới khi hạt đan ánh sắc ngọc bích không vương chút đan độc. Tu sĩ tĩnh tọa hòa tan dược lực trong kinh mạch trước khi tháo nút ấn cũ trên Đạo Đồ."
     }
   }
 }

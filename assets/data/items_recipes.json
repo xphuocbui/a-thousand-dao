@@ -1038,6 +1038,33 @@
         "max_uses": 1
       },
       "desc": "Extends natural Lifespan by 35 years scaled by pill quality (once per life)."
+    },
+    {
+      "id": "tay_mach_dan",
+      "name": "Tẩy Mạch Đan",
+      "ingredients": [
+        {
+          "element": "thuy",
+          "value": 60,
+          "usual": "bang_tam_thao"
+        },
+        {
+          "element": "moc",
+          "value": 48,
+          "usual": "thanh_phong_diep"
+        }
+      ],
+      "difficulty": 60,
+      "min_level": 4,
+      "yield": 1,
+      "xp": 120,
+      "toxicity": 0,
+      "price": 450,
+      "effect": {
+        "type": "respec",
+        "value": 1
+      },
+      "desc": "Cleanses and re-aligns spiritual meridians to respec a Đạo Đồ mark, subtree, Side-Tree rank, Cluster Mastery, or Way node without spending linh thạch."
     }
   ]
 }

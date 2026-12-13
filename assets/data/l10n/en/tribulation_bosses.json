@@ -92,6 +92,54 @@
       "lore": "Crimson-black thunder carries a century's karmic ledger, tallying every art cast before driving retribution back into the soul. Where the writs of Thiên Xu Tông's North Star Compact (Bắc Thần Ước) settle borders among sects, this bolt collects older debts—every broken oath, burned lineage, and fallen rival whose name Heaven never struck from its scroll.",
       "tactical_note": "Tallies casts for Soul retribution and caps each hit; steady hits, firm Dao Heart, and Soul and Lightning resistance.",
       "reward_label": "Clear-Void Dust-Washing Pill"
+    },
+    "tk_asc_kim_cuong_thien_hinh": {
+      "name": "Golden-Vajra Heavenly Verdict",
+      "lore": "When a Deity-Transformation sovereign shakes the firmament at Level 110, golden-vajra lightning descends first to hammer flesh and meridian to their absolute limit. Every blow carries the crushing weight of nine thousand miles of heavenly thunder.",
+      "tactical_note": "Wave 1 Body Crucible: relentless Physical and Lightning blows retort when struck and sunder guard; answer with block, body shield, and Lightning resistance.",
+      "reward_label": "Heaven-Thunder Dao Marrow"
+    },
+    "tk_asc_thai_son_ap_dinh": {
+      "name": "Mount-Tai Crushing Summit",
+      "lore": "Heavenly Earth-Qi condenses into an immovable peak suspended above the cultivator's crown, testing whether mortal bone and stance can hold when the sky itself bears down.",
+      "tactical_note": "Wave 1 Body Crucible: towering body shield and escalating Earth pressure weigh down slow fights; bring penetration, cleanse, and steady offense.",
+      "reward_label": "Undying Verdant-Wood Heart"
+    },
+    "tk_asc_cuu_tieu_loi_bao": {
+      "name": "Nine-Heavens Thunder Tempest",
+      "lore": "Nine layers of azure and purple lightning fold into a roaring tempest that strips wards and drains Spiritual Power dry before the third wave can gather.",
+      "tactical_note": "Wave 2 Qi Tempest: heavy Lightning volleys drain Spiritual Power on crit; prioritize Qi recovery, Lightning resistance, and steady ward management.",
+      "reward_label": "Grand-Unity Root-Purifying Lotus"
+    },
+    "tk_asc_thai_duong_chan_hoa": {
+      "name": "Solar True-Fire Tribulation",
+      "lore": "White-gold solar flame pours through the clouds, turning Spiritual Power brittle and baking protective barriers until every meridian smolders.",
+      "tactical_note": "Wave 2 Qi Tempest: compounding Fire debuffs trigger penetrating scorches and Withering; bring Fire resistance, cleanse, and Cold or Physical burst.",
+      "reward_label": "Glacial-Ice Spirit Amber"
+    },
+    "tk_asc_van_dao_tam_ma": {
+      "name": "Ten-Thousand-Paths Heart Demon",
+      "lore": "Every abandoned path, broken oath, and unfulfilled obsession across centuries of cultivation coalesces into a sovereign phantom inside Divine Sense. Only an unshakable Dao Heart and clear mind survive its gaze.",
+      "tactical_note": "Wave 3 Soul / Heart-Demon Trial: reads your live Dao Heart and Heart Demon directly; Dao Heart >= 85 sharply weakens it while Heart Demon >= 20 empowers its Soul strikes.",
+      "reward_label": "Nine-Turn Soul-Anchoring Pearl"
+    },
+    "tk_asc_thai_hu_hon_kiep": {
+      "name": "Grand-Void Soul-Severing Tribulation",
+      "lore": "A hushed silver astral breath sweeps out of the Grand Void, seeding ash-white ghost fire across the Deity Soul while silencing hurried incantations.",
+      "tactical_note": "Wave 3 Soul / Heart-Demon Trial: reads live Dao Heart and Heart Demon, layering ghost fire and silence; calm your Heart Demon below 20 and fortify Soul resistance.",
+      "reward_label": "Dust-Washing Spirit Spring"
+    },
+    "tk_asc_khong_gian_liet_kiep": {
+      "name": "Realm-Barrier Shearing Tribulation",
+      "lore": "The barrier between mortal and upper realms shears open in a blinding seam of violet chaos. Only a cultivator whose defense, Spiritual Power, and Dao comprehension still stand unbroken after three waves can cross the realm seam.",
+      "tactical_note": "Wave 4 Realm-Seam Apex Crucible: escalates Chaos and Force shocks while eroding resistances; sustained wards, Chaos/Lightning resistance, and cleanse secure Ascension.",
+      "reward_label": "Grand-Void Astral Crystal"
+    },
+    "tk_asc_cuu_thien_pha_gioi": {
+      "name": "Nine-Heavens Realm-Breaking Verdict",
+      "lore": "The final heavenly verdict descends as a star-forged halberd splitting the sky-seam, measuring whether a mortal cultivator has truly outgrown the lower realm.",
+      "tactical_note": "Wave 4 Realm-Seam Apex Crucible: piercing Physical and Force-Lightning verdicts surge sharply once your HP share falls to 30% or below; keep high HP share and deep reserves into the finale.",
+      "reward_label": "Clear-Void Dust-Washing Pill"
     }
   }
 }

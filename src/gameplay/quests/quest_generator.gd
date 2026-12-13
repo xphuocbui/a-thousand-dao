@@ -702,6 +702,8 @@ func build_region_places_cache(from_place: String) -> Dictionary:
 		var pid: String = str(pl.get("id", ""))
 		if pid == "" or pid == from_place:
 			continue
+		if bool(pl.get("hidden", false)):
+			continue
 		if reg != "" and str(pl.get("region_id", "")) != reg:
 			continue
 		var kind: String = str(pl.get("kind", pl.get("type", "")))
@@ -966,7 +968,8 @@ func _find_fact_place(fact: Dictionary, fallback_place: String) -> String:
 	for raw in Array(fact.get("places", [])):
 		var pid: String = str(raw)
 		if pid != "" and _db.has_record("places", pid):
-			return pid
+			if not bool(_db.peek_record("places", pid).get("hidden", false)):
+				return pid
 	return fallback_place
 
 
@@ -1126,7 +1129,30 @@ func _build_plan(
 		if st_place == "":
 			st_place = place_id
 		st["place_id"] = st_place
-		if st_place != prev_place and _db.has_record("places", st_place) and _db.has_record("places", prev_place):
+		var is_remote_mission: bool = (
+			kind == "mission" and str(st.get("presence", "")).strip_edges().to_lower() == "remote"
+		)
+		var is_field_mission: bool = (
+			kind == "mission" and str(st.get("presence", "")).strip_edges().to_lower() == "field"
+		)
+		if st_place != "" and _db.has_record("places", st_place):
+			var st_pl_rec: Dictionary = _db.peek_record("places", st_place)
+			var is_hidden_pl: bool = bool(st_pl_rec.get("hidden", false))
+			var mk_opt: Variant = opts.get("knowledge", null)
+			var is_unknown_pl: bool = (
+				is_hidden_pl
+				or (mk_opt is MapKnowledge and not (mk_opt as MapKnowledge).knows_place(st_place))
+			)
+			if is_field_mission and is_unknown_pl:
+				st["reveal_on_accept"] = true
+			elif is_hidden_pl:
+				st["reveal_on_accept"] = true
+		if (
+			not is_remote_mission
+			and st_place != prev_place
+			and _db.has_record("places", st_place)
+			and _db.has_record("places", prev_place)
+		):
 			if prev_place == place_id and not bind_ctx.is_empty():
 				var origin_dists: Dictionary = _dists_for(bind_ctx)
 				if origin_dists.has(st_place):
