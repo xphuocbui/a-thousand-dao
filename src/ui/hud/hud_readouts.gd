@@ -285,6 +285,23 @@ static func years_left_text(age: float, lifespan: float, loc_override: Loc = nul
 	return _fmt_for(loc_override).years_left_text(age, lifespan)
 
 
+## Strips a trailing localized "left" suffix (e.g. "182y left" -> "182y") when a multi-character numeric delta
+## (e.g. "▲ +80 y") sits beside it, keeping wide top-bar chips concise without clipping or locale branching.
+static func compact_value_for_delta(number: String, change: String, loc_override: Loc = null) -> String:
+	if number.is_empty() or change.strip_edges().length() <= 1:
+		return number
+	var l: Loc = _resolve_loc(loc_override)
+	if l == null or not l.has_key("ui.abode.left"):
+		return number
+	var left_word: String = l.t("ui.abode.left").strip_edges()
+	if left_word.is_empty():
+		return number
+	var suffix: String = " " + left_word
+	if number.ends_with(suffix) and number.length() > suffix.length():
+		return number.substr(0, number.length() - suffix.length()).strip_edges()
+	return number
+
+
 ## A resource box's number via data-driven [code]short_tiers[/code] ("123k"/"1.2M" EN, "123N"/"1,2Tr" VI).
 static func short_number(n: float, loc_override: Loc = null) -> String:
 	return _fmt_for(loc_override).format_short_number(n)

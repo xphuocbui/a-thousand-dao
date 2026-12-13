@@ -16,7 +16,23 @@ func test_the_index_counts_match_the_data_files() -> void:
 	var cats: Dictionary = {}
 	for c in WikiData.categories(gd):
 		cats[str(c.id)] = Array(c.entries).size()
-	assert_eq(int(cats.terms), (gd.file("ui_terms").terms as Dictionary).size())
+	var expected_terms: Dictionary = {}
+	for tid in (gd.file("ui_terms").terms as Dictionary).keys():
+		expected_terms[str(tid)] = true
+	for sup in WikiData.SUPPLEMENTAL_TERMS:
+		if sup is Dictionary and str((sup as Dictionary).get("id", "")) != "":
+			expected_terms[str((sup as Dictionary).get("id", ""))] = true
+	if gd.registry != null and gd.registry.has_file("glossary"):
+		for raw_g in Array(gd.file("glossary").get("terms", [])):
+			if not (raw_g is Dictionary):
+				continue
+			var g_rec: Dictionary = raw_g as Dictionary
+			if not bool(g_rec.get("wiki_enabled", false)):
+				continue
+			var gid: String = str(g_rec.get("id", "")).strip_edges()
+			if gid != "":
+				expected_terms[gid] = true
+	assert_eq(int(cats.terms), expected_terms.size())
 	for g in ["personality", "callings", "fate", "gained"]:
 		assert_eq(int(cats[g]), Array(gd.file("traits")[g]).size(), g)
 	assert_eq(int(cats.realms), gd.realms().size())

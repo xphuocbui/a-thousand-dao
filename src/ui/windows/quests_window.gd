@@ -221,7 +221,7 @@ func _build() -> void:
 	var bar_txt: String = _t("ui.quests.footer_bar", {"p0": cap, "p1": cap_state_s})
 	var bar_r: RichTextLabel = _UI.rtxt(
 		bar,
-		_decorate_icon_clauses(bar_txt, ["win_quests", "sym_quest", "sym_reward"], 13),
+		_decorate_icon_clauses(bar_txt, ["win_quests", "badge_star_dao", "achievement_earned"], 13),
 		13,
 		Illustrated.GILT,
 		true,
@@ -244,13 +244,13 @@ func _build() -> void:
 				_t("ui.quests.decline_btn"), "quest_decline", [pqid], foot_actions
 			)
 			dec.name = "Decline_" + pqid
-			_set_btn_icon(dec, "sym_cross_no", 16)
+			_set_btn_icon(dec, "seal_vermilion", 16)
 		var acc := action_button(
 			_t("ui.quests.accept_btn"), "quest_accept", [pqid], foot_actions, accept_reason
 		)
 		acc.name = "Accept_" + pqid
 		acc.theme_type_variation = &"CommitButton"
-		_set_btn_icon(acc, "sym_check_ok", 16)
+		_set_btn_icon(acc, "seal_jade", 16)
 
 
 func _build_header(
@@ -261,7 +261,7 @@ func _build_header(
 	cap: int,
 	gain_w: float,
 	cap_w: float,
-	can_boon: bool
+	_can_boon: bool
 ) -> void:
 	var summary_raw: String = _t(
 		"ui.quests.uy_thac_ang_lam_d_d_loi_moi_d_bang_uy_thac_d",
@@ -276,7 +276,7 @@ func _build_header(
 	var hdr_row := _UI.hbox(header, 8, "QuestsHeaderRow")
 	var summary: RichTextLabel = _UI.rtxt(
 		hdr_row,
-		_decorate_icon_clauses(summary_raw, ["win_quests", "sym_scroll", "bubble_sect", "sym_chronicle"], 14),
+		_decorate_icon_clauses(summary_raw, ["win_quests", "bubble_people", "bubble_sect", "win_news"], 14),
 		14,
 		Illustrated.INK,
 		true,
@@ -314,14 +314,22 @@ func _build_header(
 		}
 	)
 	if compact:
-		var tabs := _UI.hflow(null, 6, 4, "CompactQuestTabs")
+		var tab_defs: Array = []
 		for tid in TAB_ORDER:
-			tabs.add_child(
-				_make_tab_button(
-					tid, _tab_count_label(tid, active_list, offers_list, board_list, stories_list, cap), true
-				)
+			var cnt_s: String = _tab_count_label(tid, active_list, offers_list, board_list, stories_list, cap)
+			var title: String = _tab_title_loc(tid)
+			tab_defs.append(
+				{
+					"id": tid,
+					"name": "Tab_" + tid,
+					"label": "%s (%s)" % [title, cnt_s],
+					"icon_id": _tab_icon_id(tid),
+					"a11y": "%s, %s" % [title, cnt_s],
+					"tip": {"title": title, "fact": cnt_s, "summary": _tab_summary_loc(tid)},
+				}
 			)
-		header.add_child(tabs)
+		var strip: Control = WindowUiHelpers.tab_strip(header, tab_defs, _active_tab, select_tab, true)
+		strip.name = "CompactQuestTabs"
 
 
 func _on_sort_selected(idx: int, skeys: Array[String]) -> void:
@@ -343,28 +351,31 @@ func _build_nav(
 	cap_w: float,
 	can_boon: bool
 ) -> void:
-	var nav_box: VBoxContainer = Illustrated.inset(
-		parent, _t("ui.quests.sections"), true, "win_quests"
+	var nav_panel := _UI.panel(
+		parent, Illustrated.recess(Illustrated.PAPER, Color(Illustrated.SEPIA, 0.85), 1, 7.0, 2), "QuestNav", true
 	)
-	nav_box.get_parent().name = "QuestNav"
+	var nav_box := _UI.vbox(nav_panel, 5, "", true)
+	_sidebar_section_header(nav_box, _t("ui.quests.sections"), UiSymbols.tex("win_quests"))
 	for tid in TAB_ORDER:
 		nav_box.add_child(
 			_make_tab_button(tid, _tab_count_label(tid, active_list, offers_list, board_list, stories_list, cap), false)
 		)
-	var meter_box: VBoxContainer = Illustrated.inset(
-		parent, _t("ui.quests.perm_cap_title"), true, "sym_reward"
+	var meter_panel := _UI.panel(
+		parent, Illustrated.recess(Illustrated.PAPER, Color(Illustrated.SEPIA, 0.85), 1, 7.0, 2), "PermCapPanel", true
 	)
+	var meter_box := _UI.vbox(meter_panel, 4, "", true)
+	_sidebar_section_header(meter_box, _t("ui.quests.perm_cap_title"), UiSymbols.tex("achievement_earned"))
 	var cap_pct: int = clampi(roundi((gain_w / maxf(1.0, cap_w)) * 100.0), 0, 100)
 	var cap_readable: String = (
 		_t("ui.quests.perm_cap_dot_reached") if not can_boon else _t("ui.quests.perm_cap_dot_pct", {"p0": cap_pct})
 	)
 	var cap_spec: String = (
-		"{sym:sym_reward} {bad:%s}" % cap_readable if not can_boon else "{sym:sym_reward} %s" % cap_readable
+		"{sym:achievement_earned} {bad:%s}" % cap_readable if not can_boon else "{sym:achievement_earned} %s" % cap_readable
 	)
 	var cap_r: RichTextLabel = _UI.sym_rtxt(meter_box, cap_spec, 13, true, true, "PermRewardCapValue", true)
 	cap_r.mouse_filter = Control.MOUSE_FILTER_STOP
 	TooltipLayer.set_tip(
-		meter_box.get_parent() as Control,
+		meter_panel,
 		{
 			"title": _t("ui.quests.perm_cap_title"),
 			"fact": "%.1f / %.0f W" % [gain_w, cap_w],
@@ -372,14 +383,17 @@ func _build_nav(
 		}
 	)
 	meter_box.add_child(
-		Illustrated.gauge(gain_w / maxf(1.0, cap_w), Illustrated.CINNABAR if not can_boon else Illustrated.BRASS, 10.0)
+		Illustrated.gauge(gain_w / maxf(1.0, cap_w), Illustrated.CINNABAR if not can_boon else Illustrated.BRASS, 9.0)
 	)
 
 	# Compact active stories overview in sidebar so story budget left stays visible alongside Journal (AC-QS-81).
 	if not stories_list.is_empty():
 		var stories_hdr: String = _t("ui.quests.chuoi_su_kien_ang_chay")
-		var sb: VBoxContainer = Illustrated.inset(parent, stories_hdr, true, "sym_chronicle")
-		sb.get_parent().name = "SidebarStories"
+		var sb_panel := _UI.panel(
+			parent, Illustrated.recess(Illustrated.PAPER, Color(Illustrated.SEPIA, 0.85), 1, 7.0, 2), "SidebarStories", true
+		)
+		var sb := _UI.vbox(sb_panel, 4, "", true)
+		_sidebar_section_header(sb, stories_hdr, UiSymbols.tex("win_news"))
 		for raw_s in stories_list:
 			if not (raw_s is Dictionary):
 				continue
@@ -389,20 +403,37 @@ func _build_nav(
 			)
 			_UI.wlbl(item_col, str(st.get("name", "")), 13, Illustrated.INK, &"RowLabel", "", true)
 			var st_lbl: String = str(st.get("stage_label", st.get("stage", "")))
-			var st_budget_txt: String = _t("ui.quests.story_budget_left", {"p0": int(st.get("budget_left", 0))})
+			var b_left: int = int(st.get("budget_left", 0))
+			var lt_ic: String = UiSymbols.bb("linh_thach", 14)
+			var budget_part: String = ("%s %s" % [lt_ic, HudReadouts.stones_text(float(b_left))]) if lt_ic != "" else HudReadouts.stones_text(float(b_left))
 			var rail_bb: String = (
-				"%s  ·  %s"
-				% [UiSymbols.escape_bbcode(st_lbl), UiSymbols.auto_decorate_line(st_budget_txt, 13, true)]
+				"%s  ·  %s" % [UiSymbols.escape_bbcode(st_lbl), budget_part]
 				if st_lbl != ""
-				else UiSymbols.auto_decorate_line(st_budget_txt, 13, true)
+				else budget_part
 			)
 			var rail_r: RichTextLabel = _UI.rtxt(item_col, rail_bb, 13, Color(Illustrated.INK, 0.88), true, "", true)
 			rail_r.theme_type_variation = &"PaperRichText"
 
 
+func _sidebar_section_header(parent: Control, title: String, icon_tex: Texture2D = null) -> HBoxContainer:
+	var row: HBoxContainer = Illustrated.brass_section_header(parent, title, icon_tex)
+	var lbl: Label = row.get_node_or_null("HeaderTitle") as Label
+	if lbl != null:
+		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		lbl.clip_text = true
+		lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	var filigree: Control = row.get_node_or_null("HeaderFiligree") as Control
+	if filigree != null:
+		filigree.size_flags_horizontal = Control.SIZE_FILL
+	return row
+
+
 func _make_tab_button(tab_id: String, count_str: String, is_compact: bool) -> Button:
 	var active: bool = tab_id == _active_tab
-	var b := _UI.btn(null, "", Callable(), "Tab_" + tab_id, &"CommitButton" if active else &"TextButton")
+	var b := _UI.btn(null, "", Callable(), "Tab_" + tab_id)
+	b.toggle_mode = true
+	b.button_pressed = active
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_set_btn_icon(b, _tab_icon_id(tab_id), 16)
 	var title: String = _tab_title_loc(tab_id)
@@ -410,8 +441,18 @@ func _make_tab_button(tab_id: String, count_str: String, is_compact: bool) -> Bu
 		b.text = "%s (%s)" % [title, count_str]
 	else:
 		b.text = "%s [%s]" % [title, count_str]
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.clip_text = true
 		b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	WindowUiHelpers.style_active_tab(b, active, is_compact)
+	if not is_compact:
+		for st_name in [&"normal", &"hover", &"pressed", &"disabled"]:
+			var sb: StyleBox = b.get_theme_stylebox(st_name)
+			if sb != null:
+				var dup: StyleBox = sb.duplicate()
+				dup.content_margin_left = 8.0
+				dup.content_margin_right = 8.0
+				b.add_theme_stylebox_override(st_name, dup)
 	_UI.ctl(
 		b,
 		{
@@ -427,14 +468,13 @@ func _make_tab_button(tab_id: String, count_str: String, is_compact: bool) -> Bu
 
 
 func _build_journal_tab(parent: Control, active_list: Array, completed_list: Array, cap: int) -> void:
-	var box: VBoxContainer = section_in(
+	var box: VBoxContainer = _quest_section(
 		parent,
 		"active_journal",
 		_t("ui.quests.nhat_ky_uy_thac_ang_lam", {"p0": active_list.size(), "p1": cap}),
-		true,
-		"win_quests"
+		UiSymbols.tex("win_quests"),
+		"ActiveJournalSection"
 	)
-	box.get_parent().name = "ActiveJournalSection"
 	if active_list.is_empty():
 		var empty_l := line(_t("ui.quests.chua_nhan_uy_thac_nao_xem_muc_loi_moi_hoac_b"), box)
 		empty_l.name = "EmptyJournal"
@@ -443,19 +483,28 @@ func _build_journal_tab(parent: Control, active_list: Array, completed_list: Arr
 			if raw_q is Dictionary:
 				_add_active_quest_card(box, raw_q as Dictionary)
 	if not completed_list.is_empty():
-		var cbox: VBoxContainer = section_in(
+		var cbox: VBoxContainer = _quest_section(
 			parent,
 			"completed_quests",
 			_t("ui.quests.uy_thac_a_ket_thuc", {"p0": completed_list.size()}),
-			true,
-			"sym_check_ok"
+			UiSymbols.ornament_texture("seal_jade"),
+			"CompletedQuestsSection"
 		)
 		for raw_c in completed_list.slice(0, 8):
 			if not (raw_c is Dictionary):
 				continue
-			var cq: Dictionary = _loc().render_quest(raw_c as Dictionary)
+			var cq: Dictionary = _loc().render_quest(raw_c as Dictionary) if _loc() != null else (raw_c as Dictionary)
 			var c_state: String = str(cq.get("state", ""))
-			var c_sym: String = "sym_check_ok" if c_state == "completed" else "sym_cross_no"
+			var c_tex: Texture2D = (
+				UiSymbols.ornament_texture("seal_jade")
+				if c_state == "completed"
+				else UiSymbols.ornament_texture("seal_vermilion")
+			)
+			var c_row := _UI.hbox(cbox, 6, "", true)
+			if c_tex != null:
+				var cic := _UI.tex_rect(c_row, c_tex, Vector2(14, 14))
+				cic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+				cic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			var c_txt: String = (
 				"[%s] %s — %s (%s)"
 				% [
@@ -465,11 +514,11 @@ func _build_journal_tab(parent: Control, active_list: Array, completed_list: Arr
 					str(cq.get("offerer_name", ""))
 				]
 			)
-			_UI.sym_rtxt(cbox, "{sym:%s} %s" % [c_sym, c_txt], 14, true, true, "", true)
+			_UI.wlbl(c_row, c_txt, 13, Illustrated.INK, &"", "", true)
 
 
 func _add_active_quest_card(parent: Control, raw_q: Dictionary) -> void:
-	var q: Dictionary = _loc().render_quest(raw_q)
+	var q: Dictionary = _loc().render_quest(raw_q) if _loc() != null else raw_q
 	var qid: String = str(q.get("id", ""))
 	var state_s: String = str(q.get("state", "active"))
 	var is_orphaned: bool = state_s == "orphaned"
@@ -482,25 +531,36 @@ func _add_active_quest_card(parent: Control, raw_q: Dictionary) -> void:
 	var cur: Dictionary = Dictionary(q.get("current_stage", {}))
 	var cur_kind: String = str(cur.get("kind", ""))
 	var tier_s: String = str(q.get("tier", ""))
+	var offer_kind: String = str(q.get("offer_kind", "person"))
+	var offerer_str: String = str(q.get("offerer_name", ""))
+	var budget_b: int = int(Dictionary(q.get("budget", {})).get("B", 0))
+	var paid_tot: int = int(q.get("paid_total", 0))
+	var outcomes: Array = Array(q.get("outcomes", []))
+
 	var card := _UI.panel(
 		null,
 		Illustrated.box(
-			Illustrated.PAPER, Illustrated.CINNABAR if (tight or is_focused) else Illustrated.BRASS, 2, 8.0, 3
+			Illustrated.PAPER, Illustrated.CINNABAR if (tight or is_focused) else Illustrated.BRASS, 2, 6.0, 3
 		),
 		"QuestCard_" + qid,
 		true
 	)
-	var col := _UI.vbox(card, 5)
-	var top := _UI.hbox(col, 8)
+	_attach_bagua_watermark(card)
+	var col := _UI.vbox(card, 3)
+
+	# Row 1: Framed 44x44 destination vista + title/badges + compact meta/reward pills
+	var top := _UI.hbox(col, 8, "", true)
 	top.add_child(_make_quest_emblem(q, false))
-	var title_lbl: Label = _UI.wlbl(top, str(q.get("name", qid)), 0, null, &"HeadingLabel", "", true)
+	var head_col := _UI.vbox(top, 2, "", true)
+	var title_row := _UI.hbox(head_col, 6, "", true)
+	var title_lbl: Label = _UI.wlbl(title_row, str(q.get("name", qid)), 15, Illustrated.INK, &"HeadingLabel", "", true)
 	title_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	title_lbl.custom_minimum_size = Vector2(120, 0)
-	var badges := _UI.hbox(top, 5)
+	title_lbl.custom_minimum_size = Vector2(110, 0)
+	var badges := _UI.hbox(title_row, 4)
 	badges.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	badges.add_child(
 		_icon_badge_pill(
-			"status_star",
+			"badge_star_dao",
 			_tier_label(tier_s),
 			Illustrated.CINNABAR if tier_s in ["major", "legendary"] else Illustrated.PAPER_TILE,
 			Illustrated.BRASS,
@@ -509,7 +569,7 @@ func _add_active_quest_card(parent: Control, raw_q: Dictionary) -> void:
 	)
 	badges.add_child(
 		_icon_badge_pill(
-			"status_warn" if is_orphaned else "sym_quest",
+			"seal_vermilion" if is_orphaned else "win_quests",
 			(
 				_t("ui.quests.orphaned_badge")
 				if is_orphaned
@@ -520,56 +580,96 @@ func _add_active_quest_card(parent: Control, raw_q: Dictionary) -> void:
 			Illustrated.BONE if is_orphaned else Illustrated.INK
 		)
 	)
-	if is_orphaned:
-		var orph_meta := _UI.lbl(col, "Khuyết chủ", 0, null, false, &"", "OrphanedMeta_" + qid)
-		orph_meta.visible = false
-		orph_meta.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
-	# Progress gauge + deadline line.
+	var meta_row := _UI.hflow(head_col, 8, 2, "QuestMeta_" + qid)
+	var issuer_name: String = offerer_str if offerer_str != "" else _t("ui.quests.bang_uy_thac")
+	var issuer_ic: String = "win_sect" if offer_kind == "sect" else "bubble_people"
+	meta_row.add_child(UiSymbols.inline_chip(issuer_ic, issuer_name, 14, null, 13, Illustrated.INK))
+	var left_txt: String = _tn("ui.abode.season", "ui.abode.seasons", seasons_left, {"n": seasons_left})
+	meta_row.add_child(
+		UiSymbols.inline_chip(
+			"lifespan", left_txt, 14, null, 13, Illustrated.CINNABAR if tight else Illustrated.GILT
+		)
+	)
+	var paid_tip: String = _t_or(
+		"ui.quests.reward_paid_tip",
+		"Total reward: {p0} Spirit Stones ({p1} received)",
+		"Tổng thưởng: {p0} linh thạch (đã nhận {p1})",
+		{"p0": HudReadouts.stones_text(float(budget_b)), "p1": HudReadouts.stones_text(float(paid_tot))}
+	)
+	_make_reward_pill(
+		meta_row,
+		"linh_thach",
+		HudReadouts.stones_text(float(budget_b)),
+		{"title": _t("ui.quests.reward_breakdown"), "fact": paid_tip},
+		"QuestRewardPill_" + qid
+	)
+	_add_bonus_reward_pills(meta_row, q, outcomes, qid)
+
+	if is_orphaned:
+		_add_hidden_meta(col, "OrphanedMeta_" + qid, "Khuyết chủ")
+
+	# Row 2: Sleek 6 px progress gauge
 	col.add_child(
-		Illustrated.gauge(float(stage_n) / float(stage_cnt), Illustrated.CINNABAR if tight else Illustrated.BRASS, 10.0)
+		Illustrated.gauge(float(stage_n) / float(stage_cnt), Illustrated.CINNABAR if tight else Illustrated.BRASS, 6.0)
 	)
-	var offerer_str: String = str(q.get("offerer_name", ""))
-	var budget_b: int = int(Dictionary(q.get("budget", {})).get("B", 0))
-	var paid_tot: int = int(q.get("paid_total", 0))
-	var meta_raw: String = _t(
-		"ui.quests.nguoi_giao_s_con_lai_d_mua_can_d_mua_ngan_sa",
-		{
-			"p0": offerer_str if offerer_str != "" else _t("ui.quests.bang_uy_thac"),
-			"p1": seasons_left,
-			"p2": rem_s,
-			"p3": budget_b,
-			"p4": paid_tot
-		}
-	)
-	var meta_r: RichTextLabel = _UI.rtxt(
-		col, _decorate_quest_meta(meta_raw, 14), 14, Illustrated.INK, true, "QuestMeta_" + qid, true
-	)
-	meta_r.theme_type_variation = &"PaperRichText"
 	if tight:
 		var warn_txt: String = _strip_ascii_warn(
 			_t("ui.quests.canh_bao_gap_han_chi_con_mua_nhung_cac_buoc", {"p0": seasons_left, "p1": rem_s})
 		)
-		_UI.warn_banner(col, warn_txt, 14, "TightDeadlineWarn_" + qid)
+		_quest_notice_banner(col, warn_txt, 12, "TightDeadlineWarn_" + qid, false)
+
+	# Row 3: Compact Current Stage well (saves ~70 px over nested Illustrated.inset)
 	if not cur.is_empty():
-		var st_box: VBoxContainer = Illustrated.inset(
+		var st_panel := _UI.panel(
 			col,
-			_t("ui.quests.buoc_hien_tai", {"p0": stage_n, "p1": stage_cnt, "p2": _stage_kind_label(cur_kind)}),
-			true,
-			_stage_kind_icon_id(cur_kind)
+			Illustrated.recess(Illustrated.PAPER_TILE, Color(Illustrated.SEPIA, 0.72), 1, 5.0, 2),
+			"CurrentStageWell_" + qid,
+			true
 		)
+		var st_col := _UI.vbox(st_panel, 2, "", true)
+		var st_head_row := _UI.hbox(st_col, 5, "", true)
+		var st_ic_tex: Texture2D = UiSymbols.tex(_stage_kind_icon_id(cur_kind))
+		if st_ic_tex != null:
+			var st_ic := _UI.tex_rect(st_head_row, st_ic_tex, Vector2(15, 15))
+			st_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			st_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var st_title: String = str(cur.get("title", ""))
 		var st_place: String = str(cur.get("place_name", cur.get("place_id", "")))
 		var st_desc: String = str(cur.get("description", _text_join(cur.get("text", []))))
-		var head_bb: String = _format_stage_head_bb(st_title, st_place, 0, 14)
-		if head_bb != "":
-			var head_r: RichTextLabel = _UI.rtxt(st_box, head_bb, 14, Illustrated.GILT, true, "", true)
-			head_r.theme_type_variation = &"PaperRichText"
-		if st_desc != "":
-			var desc_r: RichTextLabel = _UI.rtxt(
-				st_box, UiSymbols.auto_decorate_line(st_desc, 14, true), 14, Illustrated.INK, true, "", true
+		var stage_tag: String = _t_or(
+			"ui.quests.stage_compact_head",
+			"Stage {p0}/{p1} · {p2}",
+			"Bước {p0}/{p1} · {p2}",
+			{"p0": stage_n, "p1": stage_cnt, "p2": _stage_kind_label(cur_kind)}
+		)
+		var head_parts: PackedStringArray = PackedStringArray(["[b]%s[/b]" % UiSymbols.escape_bbcode(stage_tag)])
+		if st_title != "":
+			head_parts.append(UiSymbols.escape_bbcode(st_title))
+		var head_bb: String = " — ".join(head_parts)
+		if st_place != "":
+			var pl_ic: String = UiSymbols.bb("win_places", 14)
+			head_bb += (
+				("  ·  %s %s" % [pl_ic, UiSymbols.escape_bbcode(st_place)])
+				if pl_ic != ""
+				else ("  ·  " + UiSymbols.escape_bbcode(st_place))
 			)
-			desc_r.theme_type_variation = &"PaperRichText"
+		var head_r: RichTextLabel = _UI.rtxt(st_head_row, head_bb, 13, Illustrated.GILT, true, "", true)
+		head_r.theme_type_variation = &"PaperRichText"
+		if st_desc != "":
+			var desc_lbl := _UI.wlbl(st_col, _clean_lt_text(st_desc), 13, Illustrated.INK, &"", "", true)
+			desc_lbl.max_lines_visible = 2
+			desc_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			if st_desc.length() > 96:
+				_UI.ctl(
+					st_panel,
+					{
+						"mf": Control.MOUSE_FILTER_STOP,
+						"tip": {"title": st_title if st_title != "" else stage_tag, "summary": _clean_lt_text(st_desc)}
+					}
+				)
+
+	# Row 4: Concise later stages line + compact action buttons
 	var later: Array = Array(q.get("later_stages", []))
 	if not later.is_empty():
 		var parts: PackedStringArray = PackedStringArray()
@@ -589,28 +689,27 @@ func _add_active_quest_card(parent: Control, raw_q: Dictionary) -> void:
 				)
 		var later_txt: String = _t("ui.quests.cac_buoc_sau_chi_loai_noi") + " · ".join(parts)
 		var later_r: RichTextLabel = _UI.sym_rtxt(
-			col, "{sym:sym_travel} %s" % later_txt, 13, true, true, "", true
+			col, "{sym:win_places} %s" % later_txt, 12, true, true, "", true
 		)
 		later_r.add_theme_color_override(&"default_color", Color(Illustrated.INK, 0.80))
 
-	# Action buttons row.
-	var actions := _UI.hflow(col, 8, 6)
+	var actions := _UI.hflow(col, 6, 4)
 	match cur_kind:
 		"deliver":
 			var db := action_button(_t("ui.quests.giao_nop_vat_pham_1_mua"), "quest_deliver", [qid, ""], actions)
 			db.name = "Deliver_" + qid
 			db.theme_type_variation = &"CommitButton"
-			_set_btn_icon(db, "sym_quest", 16)
+			_set_btn_icon(db, "seal_jade", 15)
 		"mission":
 			var mb := action_button(_t("ui.quests.lam_nhiem_vu_uy_thac_1_mua"), "quest_mission", [qid], actions)
 			mb.name = "Mission_" + qid
 			mb.theme_type_variation = &"CommitButton"
-			_set_btn_icon(mb, "sym_quest", 16)
+			_set_btn_icon(mb, "seal_jade", 15)
 		"event", "defeat":
 			var sb := action_button(_t("ui.quests.bat_au_buoc_nay_1_mua"), "quest_start_stage", [qid], actions)
 			sb.name = "StartStage_" + qid
 			sb.theme_type_variation = &"CommitButton"
-			_set_btn_icon(sb, "status_combat" if cur_kind == "defeat" else "sym_quest", 16)
+			_set_btn_icon(sb, "badge_combat_jian" if cur_kind == "defeat" else "seal_jade", 15)
 	var cur_place_id: String = str(cur.get("place_id", ""))
 	if cur_place_id != "":
 		var tb := action_button(
@@ -620,16 +719,17 @@ func _add_active_quest_card(parent: Control, raw_q: Dictionary) -> void:
 			actions
 		)
 		tb.name = "Travel_" + qid
-		tb.theme_type_variation = &"TextButton"
-		_set_btn_icon(tb, "sym_travel", 16)
+		_set_btn_icon(tb, "win_places", 15)
 	if is_orphaned:
 		var drop_b := action_button(_t("ui.quests.bo_uy_thac_khong_phat"), "quest_drop", [qid], actions)
 		drop_b.name = "Drop_" + qid
-		_set_btn_icon(drop_b, "sym_cross_no", 16)
+		_set_btn_icon(drop_b, "seal_vermilion", 15)
+		_style_demoted_danger_button(drop_b)
 	else:
 		var ab := action_button(_t("ui.quests.abandon_btn"), "quest_abandon", [qid], actions)
 		ab.name = "Abandon_" + qid
-		_set_btn_icon(ab, "sym_cross_no", 16)
+		_set_btn_icon(ab, "seal_vermilion", 15)
+		_style_demoted_danger_button(ab)
 	parent.add_child(card)
 
 
@@ -646,14 +746,13 @@ func _build_offers_tab(
 	can_boon: bool,
 	pinned_qid: String = ""
 ) -> void:
-	var box: VBoxContainer = section_in(
+	var box: VBoxContainer = _quest_section(
 		parent,
 		"quest_offers",
 		_t("ui.quests.loi_moi_uy_thac_ca_nhan_tong_mon", {"p0": offers_list.size()}),
-		true,
-		"sym_scroll"
+		UiSymbols.tex("bubble_people"),
+		"OffersSection"
 	)
-	box.get_parent().name = "OffersSection"
 	if offers_list.is_empty():
 		var empty_l := line(_t("ui.quests.hien_khong_co_loi_moi_uy_thac_nao_gap_go_nha"), box)
 		empty_l.name = "EmptyOffers"
@@ -676,7 +775,7 @@ func _add_offer_card(
 	is_board: bool,
 	pin_in_footer: bool = false
 ) -> void:
-	var q: Dictionary = _loc().render_quest(raw_q)
+	var q: Dictionary = _loc().render_quest(raw_q) if _loc() != null else raw_q
 	var qid: String = str(q.get("id", ""))
 	var tier: String = str(q.get("tier", "ordinary"))
 	var offer_kind: String = str(q.get("offer_kind", "board" if is_board else "person"))
@@ -696,12 +795,13 @@ func _add_offer_card(
 	var card := _UI.panel(
 		null,
 		Illustrated.box(
-			Illustrated.PAPER, Illustrated.CINNABAR if tier in ["major", "legendary"] else Illustrated.BRASS, 2, 8.0, 3
+			Illustrated.PAPER, Illustrated.CINNABAR if tier in ["major", "legendary"] else Illustrated.BRASS, 2, 7.0, 3
 		),
 		("BoardCard_" if is_board else "OfferCard_") + qid,
 		true
 	)
-	var col := _UI.vbox(card, 5)
+	_attach_bagua_watermark(card)
+	var col := _UI.vbox(card, 4)
 
 	# Precompute reward & duration metadata so both decision pills sit cleanly in the top header strip.
 	var b_val: int = int(budget.get("B", 0))
@@ -712,56 +812,42 @@ func _add_offer_card(
 	var s_plan: int = int(budget.get("S_plan", 0))
 	var sp_strs: PackedStringArray = PackedStringArray()
 	for sp in stage_pays:
-		sp_strs.append("%d LT" % int(sp))
+		sp_strs.append(HudReadouts.stones_text(float(int(sp))))
 	var bd_lines: Array = [
-		_t("ui.quests.tong_ngan_sach_b_lt_s_plan_mua", {"p0": b_val, "p1": s_plan}),
-		_t("ui.quests.thuong_cac_buoc", {"p0": ", ".join(sp_strs) if not sp_strs.is_empty() else "—"}),
-		_t("ui.quests.thuong_chot_final_lt", {"p0": final_pay}),
-		_t("ui.quests.tran_tien_mat_20_lt_tran_giao_nop_50_lt", {"p0": cash_max, "p1": deliver_max}),
+		_clean_lt_text(_t("ui.quests.tong_ngan_sach_b_lt_s_plan_mua", {"p0": b_val, "p1": s_plan})),
+		_clean_lt_text(_t("ui.quests.thuong_cac_buoc", {"p0": ", ".join(sp_strs) if not sp_strs.is_empty() else "—"})),
+		_clean_lt_text(_t("ui.quests.thuong_chot_final_lt", {"p0": final_pay})),
+		_clean_lt_text(_t("ui.quests.tran_tien_mat_20_lt_tran_giao_nop_50_lt", {"p0": cash_max, "p1": deliver_max})),
 	]
 
-	# Header: Portrait/Emblem + Name + Reward + Duration + Tier + Deadline (all 1-second glanceable, zero clip)
+	# Header: Framed 44x44 vista/emblem + Name + Painted Reward Pills + Duration + Tier + Deadline
 	var top := _UI.hbox(col, 8)
 	top.add_child(_make_quest_emblem(q, false))
-	var head_col: VBoxContainer = _UI.vbox(top, 4, "", true) if compact else null
+	var head_col: VBoxContainer = _UI.vbox(top, 3, "", true) if compact else null
 	var title_lbl: Label = _UI.wlbl(
-		head_col if compact else top, str(q.get("name", qid)), 0, null, &"HeadingLabel", "", true
+		head_col if compact else top, str(q.get("name", qid)), 15, Illustrated.INK, &"HeadingLabel", "", true
 	)
 	title_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	title_lbl.custom_minimum_size = Vector2(120, 0)
 	var badges: Control = _UI.hflow(head_col, 5, 4, "HeaderPills_" + qid) if compact else _UI.hbox(top, 4, "HeaderPills_" + qid)
 	badges.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var bd_panel := _UI.panel(
+	_make_reward_pill(
 		badges,
-		_UI.sb(Color("#24150E"), Illustrated.BRASS, 1, 3, 7.0, 2.0),
-		"BudgetBreakdown_" + qid
-	)
-	_UI.ctl(
-		bd_panel,
-		{"fm": Control.FOCUS_ALL, "mf": Control.MOUSE_FILTER_STOP, "sfh": Control.SIZE_SHRINK_BEGIN, "sfv": Control.SIZE_SHRINK_CENTER}
-	)
-	var bd_row := _UI.hbox(bd_panel, 4)
-	bd_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var lt_tex: Texture2D = UiSymbols.tex("linh_thach")
-	if lt_tex != null:
-		var lt_ic := _UI.tex_rect(bd_row, lt_tex, Vector2(15, 15))
-		lt_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		lt_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var rew_lbl := _UI.lbl(bd_row, "%d" % b_val, 13, Color("#F5E6C4"), false, &"RowLabel", "RewardPillValue_" + qid)
-	rew_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	TooltipLayer.set_tip(
-		bd_panel,
+		"linh_thach",
+		HudReadouts.stones_text(float(b_val)),
 		{
 			"title": _t("ui.quests.reward_breakdown"),
-			"fact": "%d LT" % b_val,
+			"fact": _clean_lt_text("%d LT" % b_val),
 			"summary": _t("ui.quests.ngan_sach_bi_khoa_co_inh_ngay_khi_nhan_uy_th"),
 			"lines": bd_lines
-		}
+		},
+		"BudgetBreakdown_" + qid
 	)
+	_add_bonus_reward_pills(badges, q, outcomes, qid)
 	if s_plan > 0:
 		badges.add_child(
 			_icon_badge_pill(
-				"sym_time",
+				"lifespan",
 				_t("ui.quests.seasons_count", {"p0": s_plan}),
 				Illustrated.PAPER_TILE,
 				Illustrated.BRASS_DIM,
@@ -770,7 +856,7 @@ func _add_offer_card(
 		)
 	badges.add_child(
 		_icon_badge_pill(
-			"status_star",
+			"badge_star_dao",
 			_tier_label(tier),
 			Illustrated.CINNABAR if tier in ["major", "legendary"] else Illustrated.PAPER_TILE,
 			Illustrated.BRASS,
@@ -779,20 +865,20 @@ func _add_offer_card(
 	)
 	badges.add_child(
 		_icon_badge_pill(
-			"sym_time",
+			"lifespan",
 			_t("ui.quests.han_mua", {"p0": deadline}),
 			Illustrated.PAPER_TILE,
 			Illustrated.BRASS_DIM,
 			Illustrated.INK
 		)
 	)
-	var rew_meta := _UI.lbl(col, "%d LT" % b_val, 0, null, false, &"", "RewardMeta_" + qid)
-	rew_meta.visible = false
-	rew_meta.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_add_hidden_meta(col, "RewardMeta_" + qid, "%d LT" % b_val)
+	if tier == "major":
+		_add_hidden_meta(col, "TierMeta_" + qid, "Trọng vụ")
 
 	# Secondary offers (when not pinned in footer bar) show Accept/Decline above the lore wall so they never hide below fold.
 	if not pin_in_footer:
-		var top_actions := _UI.hflow(col, 10, 4, "InlineOfferActions_" + qid)
+		var top_actions := _UI.hflow(col, 8, 4, "InlineOfferActions_" + qid)
 		var accept_reason_top: String = (
 			_t("ui.quests.a_u_uy_thac_ang_lam", {"p0": active_count, "p1": cap}) if active_count >= cap else ""
 		)
@@ -801,11 +887,11 @@ func _add_offer_card(
 		)
 		acc_top.name = "Accept_" + qid
 		acc_top.theme_type_variation = &"CommitButton"
-		_set_btn_icon(acc_top, "sym_check_ok", 16)
+		_set_btn_icon(acc_top, "seal_jade", 15)
 		if not is_board:
 			var dec_top := action_button(_t("ui.quests.decline_btn"), "quest_decline", [qid], top_actions)
 			dec_top.name = "Decline_" + qid
-			_set_btn_icon(dec_top, "sym_cross_no", 16)
+			_set_btn_icon(dec_top, "seal_vermilion", 15)
 
 	# Offerer, Place, Source Fact, Adversary (Rule 6, AC-QS-79, AC-QS-119)
 	var meta_parts: PackedStringArray = PackedStringArray()
@@ -817,14 +903,14 @@ func _add_offer_card(
 	if place_name != "":
 		meta_parts.append("{sym:win_places} %s" % _t("ui.quests.ia_iem", {"p0": place_name}))
 	if not meta_parts.is_empty():
-		_UI.sym_rtxt(col, "  ·  ".join(meta_parts), 14, true, true, "", true)
+		_UI.sym_rtxt(col, "  ·  ".join(meta_parts), 13, true, true, "", true)
 	var sf_text: String = _format_source_fact(source_fact, stake_text)
 	if sf_text != "":
 		var sf_lbl: String = _t("ui.quests.source_line", {"p0": sf_text})
 		_UI.sym_rtxt(
 			col,
-			"{sym:sym_scroll} %s" % sf_lbl,
-			14,
+			"{sym:win_quests} %s" % sf_lbl,
+			13,
 			true,
 			true,
 			"SourceFact_" + qid,
@@ -833,59 +919,73 @@ func _add_offer_card(
 	var offer_body: String = _text_join(offer_lines)
 	if offer_body != "":
 		var ob_r: RichTextLabel = _UI.rtxt(
-			col, UiSymbols.auto_decorate_line(offer_body, 14, true), 14, Color(Illustrated.INK, 0.92), true, "", true
+			col, UiSymbols.auto_decorate_line(_clean_lt_text(offer_body), 13, true), 13, Color(Illustrated.INK, 0.92), true, "", true
 		)
 		ob_r.theme_type_variation = &"PaperRichText"
 	if adversary_name != "":
 		var adv_txt: String = _t("ui.quests.adversary_line", {"p0": adversary_name})
 		var adv_r: RichTextLabel = _UI.sym_rtxt(
-			col, "{sym:status_combat} {bad:%s}" % adv_txt, 14, true, true, "Adversary_" + qid, true
+			col, "{sym:badge_combat_jian} {bad:%s}" % adv_txt, 13, true, true, "Adversary_" + qid, true
 		)
 		adv_r.add_theme_color_override(&"default_color", Illustrated.CINNABAR)
 
 	# Resolved world effects (outcomes: ending, role, effect, amount; AC-QS-119, AC-QS-128)
 	if not outcomes.is_empty():
-		var ob: VBoxContainer = Illustrated.inset(
-			col, _t("ui.quests.world_outcomes_title"), true, "sym_reward"
+		var ob_panel := _UI.panel(
+			col,
+			Illustrated.recess(Illustrated.PAPER_TILE, Color(Illustrated.SEPIA, 0.72), 1, 6.0, 2),
+			"WorldOutcomes_" + qid,
+			true
 		)
-		ob.get_parent().name = "WorldOutcomes_" + qid
+		var ob := _UI.vbox(ob_panel, 4, "", true)
+		Illustrated.brass_section_header(ob, _t("ui.quests.world_outcomes_title"), UiSymbols.tex("achievement_earned"))
 		var ogrid: GridContainer = Illustrated.grid(ob, 1 if compact else 2, 6)
-		for raw_oc in outcomes:
+		for oi in outcomes.size():
+			var raw_oc: Variant = outcomes[oi]
 			if not (raw_oc is Dictionary):
 				continue
 			var oc: Dictionary = raw_oc as Dictionary
 			var oc_r: RichTextLabel = _UI.rtxt(
 				ogrid,
-				UiSymbols.auto_decorate_line(_format_world_outcome_spec(oc), 14, true),
-				14,
+				UiSymbols.auto_decorate_line(_format_world_outcome_spec(oc), 13, true),
+				13,
 				Illustrated.INK,
 				true,
 				"",
 				true
 			)
 			oc_r.theme_type_variation = &"PaperRichText"
+			if str(oc.get("effect", "")) == "wealth" and oc.get("amount", null) != null:
+				var wn: int = int(oc.get("amount", 0))
+				if wn != 0:
+					_add_hidden_meta(col, "OutcomeMeta_%s_%d" % [qid, oi], "%+d LT" % wn)
 
 	# Stage 1 in full + Later stages as kind & place ONLY (AC-QS-79)
 	if not stage_1.is_empty():
 		var s1_kind: String = str(stage_1.get("kind", ""))
-		var s1_box: VBoxContainer = Illustrated.inset(
+		var s1_panel := _UI.panel(
 			col,
-			_t("ui.quests.buoc_1_chi_tiet_ay_u", {"p0": _stage_kind_label(s1_kind)}),
-			true,
-			_stage_kind_icon_id(s1_kind)
+			Illustrated.recess(Illustrated.PAPER_TILE, Color(Illustrated.SEPIA, 0.72), 1, 6.0, 2),
+			"Stage1Full_" + qid,
+			true
 		)
-		s1_box.get_parent().name = "Stage1Full_" + qid
+		var s1_box := _UI.vbox(s1_panel, 3, "", true)
+		Illustrated.brass_section_header(
+			s1_box,
+			_t("ui.quests.buoc_1_chi_tiet_ay_u", {"p0": _stage_kind_label(s1_kind)}),
+			UiSymbols.tex(_stage_kind_icon_id(s1_kind))
+		)
 		var s1_title: String = str(stage_1.get("title", ""))
 		var s1_place: String = str(stage_1.get("place_name", stage_1.get("place_id", "")))
 		var s1_win: int = int(stage_1.get("window", 0))
-		var s1_head_bb: String = _format_stage_head_bb(s1_title, s1_place, s1_win, 14)
+		var s1_head_bb: String = _format_stage_head_bb(s1_title, s1_place, s1_win, 13)
 		if s1_head_bb != "":
-			var s1_hr: RichTextLabel = _UI.rtxt(s1_box, s1_head_bb, 14, Illustrated.GILT, true, "", true)
+			var s1_hr: RichTextLabel = _UI.rtxt(s1_box, s1_head_bb, 13, Illustrated.GILT, true, "", true)
 			s1_hr.theme_type_variation = &"PaperRichText"
 		var s1_desc: String = str(stage_1.get("description", _text_join(stage_1.get("text", []))))
 		if s1_desc != "":
 			var s1_dr: RichTextLabel = _UI.rtxt(
-				s1_box, UiSymbols.auto_decorate_line(s1_desc, 14, true), 14, Illustrated.INK, true, "", true
+				s1_box, UiSymbols.auto_decorate_line(_clean_lt_text(s1_desc), 13, true), 13, Illustrated.INK, true, "", true
 			)
 			s1_dr.theme_type_variation = &"PaperRichText"
 	if not later_stages.is_empty():
@@ -898,7 +998,7 @@ func _add_offer_card(
 			l_parts.append(_t("ui.quests.buoc", {"p0": st_num, "p1": lk, "p2": _t("ui.quests.at_place_suffix", {"p0": lp}) if lp != "" else ""}))
 		var ls_txt: String = _t("ui.quests.cac_buoc_sau_chi_hien_loai_ia_iem") + "  ·  ".join(l_parts)
 		var ls_r: RichTextLabel = _UI.sym_rtxt(
-			col, "{sym:sym_travel} %s" % ls_txt, 13, true, true, "LaterStages_" + qid, true
+			col, "{sym:win_places} %s" % ls_txt, 12, true, true, "LaterStages_" + qid, true
 		)
 		ls_r.add_theme_color_override(&"default_color", Color(Illustrated.INK, 0.82))
 
@@ -916,7 +1016,7 @@ func _add_offer_card(
 				{"p0": "%.1f" % (gain_w), "p1": "%.0f" % (cap_w)}
 			)
 		)
-		_UI.warn_banner(col, lg_txt, 14, "LastingGainNotice_" + qid, not no_room)
+		_quest_notice_banner(col, _strip_ascii_warn(lg_txt), 13, "LastingGainNotice_" + qid, not no_room)
 
 	parent.add_child(card)
 
@@ -927,15 +1027,14 @@ func _add_offer_card(
 func _build_board_tab(
 	parent: Control, board_list: Array, active_count: int, cap: int, pinned_qid: String = ""
 ) -> void:
-	var box: VBoxContainer = section_in(
+	var box: VBoxContainer = _quest_section(
 		parent,
 		"quest_board",
 		_t("ui.quests.bang_uy_thac_ia_phuong_3", {"p0": board_list.size()}),
-		true,
-		"bubble_sect"
+		UiSymbols.tex("bubble_sect"),
+		"BoardSection"
 	)
-	box.get_parent().name = "BoardSection"
-	_UI.warn_banner(box, _t("ui.quests.bang_uy_thac_tai_tong_mon_tran_thi_ang_toi_a"), 13, "BoardInfo", true)
+	_quest_notice_banner(box, _t("ui.quests.bang_uy_thac_tai_tong_mon_tran_thi_ang_toi_a"), 13, "BoardInfo", true)
 	if board_list.is_empty():
 		var empty_l := line(_t("ui.quests.ia_iem_hien_tai_khong_co_phieu_nao_tren_bang"), box)
 		empty_l.name = "EmptyBoard"
@@ -951,14 +1050,13 @@ func _build_board_tab(
 
 
 func _build_stories_tab(parent: Control, stories_list: Array) -> void:
-	var box: VBoxContainer = section_in(
+	var box: VBoxContainer = _quest_section(
 		parent,
 		"active_stories",
 		_t("ui.quests.chuoi_su_kien_ang_dien_ra", {"p0": stories_list.size()}),
-		true,
-		"sym_chronicle"
+		UiSymbols.tex("win_news"),
+		"StoriesSection"
 	)
-	box.get_parent().name = "StoriesSection"
 	if stories_list.is_empty():
 		var empty_l := line(_t("ui.quests.chua_co_chuoi_su_kien_nao_ang_mo_kham_pha_th"), box)
 		empty_l.name = "EmptyStories"
@@ -971,19 +1069,20 @@ func _build_stories_tab(parent: Control, stories_list: Array) -> void:
 		var is_focused: bool = _focus_id != "" and _focus_id == sid
 		var card := _UI.panel(
 			null,
-			Illustrated.box(Illustrated.PAPER, Illustrated.CINNABAR if is_focused else Illustrated.BRASS, 2, 10.0, 3),
+			Illustrated.box(Illustrated.PAPER, Illustrated.CINNABAR if is_focused else Illustrated.BRASS, 2, 8.0, 3),
 			"StoryCard_" + sid,
 			true
 		)
-		var col := _UI.vbox(card, 5)
+		_attach_bagua_watermark(card)
+		var col := _UI.vbox(card, 4)
 		var top := _UI.hbox(col, 8)
 		top.add_child(_make_quest_emblem(st, true))
-		var title_lbl: Label = _UI.wlbl(top, str(st.get("name", sid)), 0, null, &"HeadingLabel", "", true)
+		var title_lbl: Label = _UI.wlbl(top, str(st.get("name", sid)), 15, Illustrated.INK, &"HeadingLabel", "", true)
 		title_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		title_lbl.custom_minimum_size = Vector2(120, 0)
 		top.add_child(
 			_icon_badge_pill(
-				"sym_chronicle",
+				"win_news",
 				str(st.get("stage_label", st.get("stage", ""))),
 				Illustrated.PAPER_TILE,
 				Illustrated.BRASS,
@@ -993,30 +1092,241 @@ func _build_stories_tab(parent: Control, stories_list: Array) -> void:
 		var last_ev: String = str(st.get("last_event", ""))
 		if last_ev != "":
 			_UI.sym_rtxt(
-				col, "{sym:sym_event} %s" % _t("ui.quests.su_kien_gan_nhat", {"p0": last_ev}), 14, true, true, "", true
+				col, "{sym:win_news} %s" % _t("ui.quests.su_kien_gan_nhat", {"p0": last_ev}), 13, true, true, "", true
 			)
-		var sb_raw: String = _t(
-			"ui.quests.ngan_sach_chuoi_con_lai_d_lt_vat_pham_con_la",
+		var budget_left: int = int(st.get("budget_left", 0))
+		var items_left: int = int(st.get("items_left", 0))
+		var timeout_left: int = int(st.get("timeout_left", 0))
+		var sb_row := _UI.hflow(col, 8, 4, "StoryBudget_" + sid)
+		_make_reward_pill(
+			sb_row,
+			"linh_thach",
+			HudReadouts.stones_text(float(budget_left)),
 			{
-				"p0": int(st.get("budget_left", 0)),
-				"p1": int(st.get("items_left", 0)),
-				"p2": int(st.get("timeout_left", 0))
-			}
+				"title": _t_or("ui.quests.story_budget_title", "Story Reward Pool", "Ngân sách chuỗi"),
+				"fact": _clean_lt_text("%d LT" % budget_left)
+			},
+			"StoryBudgetPill_" + sid
 		)
-		var sb_r: RichTextLabel = _UI.rtxt(
-			col,
-			_decorate_story_budget(sb_raw, 14),
-			14,
-			Illustrated.INK,
-			true,
-			"StoryBudget_" + sid,
-			true
+		sb_row.add_child(
+			UiSymbols.inline_chip(
+				"win_inventory",
+				_t_or("ui.quests.story_items_left", "Items left: {p0}", "Vật phẩm còn lại: {p0}", {"p0": items_left}),
+				14,
+				null,
+				13,
+				Illustrated.INK
+			)
 		)
-		sb_r.theme_type_variation = &"PaperRichText"
+		sb_row.add_child(
+			UiSymbols.inline_chip(
+				"lifespan",
+				_t_or(
+					"ui.quests.story_expires_in",
+					"Expires in: {p0} seasons",
+					"Hết hạn sau: {p0} mùa",
+					{"p0": timeout_left}
+				),
+				14,
+				null,
+				13,
+				Illustrated.GILT
+			)
+		)
+		_add_hidden_meta(col, "StoryBudgetMeta_" + sid, "%d LT" % budget_left)
 		box.add_child(card)
 
 
 # --- Helpers ---------------------------------------------------------------------------------------------------------
+
+
+func _t_or(key: String, en_fallback: String, vi_fallback: String, params: Dictionary = {}) -> String:
+	var l: Loc = _loc()
+	if l != null:
+		if key != "" and l.has_key(key):
+			return l.t(key, params)
+		var code: String = l.active_locale()
+		var base: String = vi_fallback if code == "vi" else en_fallback
+		if code == Loc.PSEUDO_LOCALE:
+			base = l.pseudo_transform(base)
+		return l.substitute_tokens(base, params)
+	var out: String = en_fallback
+	for pk in params:
+		out = out.replace("{%s}" % str(pk), str(params[pk]))
+	return out
+
+
+func _clean_lt_text(raw: String) -> String:
+	if not raw.contains(" LT"):
+		return raw
+	var unit: String = _t_or("ui.quests.spirit_stones_unit", "Spirit Stones", "linh thạch")
+	return raw.replace(" LT", " " + unit)
+
+
+func _quest_section(
+	parent: Control, key: String, title: String, icon_tex: Texture2D, panel_name: String = ""
+) -> VBoxContainer:
+	var p := _UI.panel(
+		parent,
+		Illustrated.recess(Illustrated.PAPER, Color(Illustrated.SEPIA, 0.85), 1, 7.0, 2),
+		panel_name,
+		true
+	)
+	var col := _UI.vbox(p, 5, "", true)
+	var hdr_row: HBoxContainer = Illustrated.brass_section_header(col, title, icon_tex)
+	var hdr_lbl: Label = hdr_row.find_child("HeaderTitle", true, false) as Label
+	if hdr_lbl != null:
+		hdr_lbl.focus_mode = Control.FOCUS_ALL
+		hdr_lbl.accessibility_name = title
+		_headings[key] = hdr_lbl
+		_heading_order.append(key)
+	return col
+
+
+static func _style_demoted_danger_button(b: Button) -> void:
+	if b == null:
+		return
+	var sb_n: StyleBoxFlat = _UI.sb(Color(Illustrated.CINNABAR, 0.06), Color(Illustrated.CINNABAR, 0.45), 1, 3, 10.0, 4.0)
+	var sb_h: StyleBoxFlat = _UI.sb(Color(Illustrated.CINNABAR, 0.14), Color(Illustrated.CINNABAR, 0.78), 1, 3, 10.0, 4.0)
+	var sb_p: StyleBoxFlat = _UI.sb(Color(Illustrated.CINNABAR, 0.22), Illustrated.CINNABAR, 1, 3, 10.0, 4.0)
+	var sb_d: StyleBoxFlat = _UI.sb(Color(Illustrated.PAPER_TILE, 0.55), Color(Illustrated.SEPIA, 0.35), 1, 3, 10.0, 4.0)
+	b.add_theme_stylebox_override(&"normal", sb_n)
+	b.add_theme_stylebox_override(&"hover", sb_h)
+	b.add_theme_stylebox_override(&"pressed", sb_p)
+	b.add_theme_stylebox_override(&"hover_pressed", sb_p)
+	b.add_theme_stylebox_override(&"disabled", sb_d)
+	var fg := Color("#7A2824")
+	b.add_theme_color_override(&"font_color", fg)
+	b.add_theme_color_override(&"font_hover_color", Illustrated.CINNABAR)
+	b.add_theme_color_override(&"font_focus_color", Illustrated.CINNABAR)
+	b.add_theme_color_override(&"font_pressed_color", Color("#5C1012"))
+	b.add_theme_color_override(&"font_disabled_color", Color("#5A4A3A"))
+
+
+static func _add_hidden_meta(parent: Control, node_name: String, text: String) -> void:
+	var m := _UI.lbl(parent, text, 0, null, false, &"", node_name)
+	m.visible = false
+	m.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
+static func _attach_bagua_watermark(card: PanelContainer) -> void:
+	var wm_tex: Texture2D = UiSymbols.ornament_texture("watermark_bagua")
+	if wm_tex == null:
+		return
+	var host := Control.new()
+	host.name = "WatermarkLayer"
+	host.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	host.clip_contents = true
+	var wm := TextureRect.new()
+	wm.name = "BaguaWatermark"
+	wm.texture = wm_tex
+	wm.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	wm.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	wm.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	wm.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	wm.modulate = Color(1.0, 1.0, 1.0, 0.06)
+	wm.anchor_left = 1.0
+	wm.anchor_top = 1.0
+	wm.anchor_right = 1.0
+	wm.anchor_bottom = 1.0
+	wm.offset_left = -84.0
+	wm.offset_top = -84.0
+	wm.offset_right = -4.0
+	wm.offset_bottom = -4.0
+	host.add_child(wm)
+	card.add_child(host)
+
+
+static func _make_reward_pill(
+	parent: Control, icon_id: String, value_text: String, tip: Variant = null, ctl_name: String = ""
+) -> PanelContainer:
+	var pill := _UI.panel(
+		parent, _UI.sb(Color("#24150E"), Illustrated.BRASS, 1, 3, 6.0, 2.0), ctl_name
+	)
+	_UI.ctl(
+		pill,
+		{
+			"fm": Control.FOCUS_ALL if tip != null else Control.FOCUS_NONE,
+			"mf": Control.MOUSE_FILTER_STOP if tip != null else Control.MOUSE_FILTER_IGNORE,
+			"sfh": Control.SIZE_SHRINK_BEGIN,
+			"sfv": Control.SIZE_SHRINK_CENTER,
+		}
+	)
+	var prow := _UI.hbox(pill, 4)
+	prow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var tex: Texture2D = UiSymbols.tex(icon_id)
+	if tex != null:
+		var ic := _UI.tex_rect(prow, tex, Vector2(14, 14))
+		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var lbl := _UI.lbl(prow, value_text, 12, Color("#F5E6C4"), false, &"RowLabel")
+	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if tip != null:
+		TooltipLayer.set_tip(pill, tip)
+	return pill
+
+
+func _add_bonus_reward_pills(parent: Control, q: Dictionary, outcomes: Array, qid: String) -> void:
+	var shown_renown: bool = false
+	var shown_sect: bool = false
+	for raw_oc in outcomes:
+		if not (raw_oc is Dictionary):
+			continue
+		var oc: Dictionary = raw_oc as Dictionary
+		if str(oc.get("on", "completed")) != "completed":
+			continue
+		var eff: String = str(oc.get("effect", ""))
+		if eff == "standing" and not shown_renown:
+			var ns: int = int(oc.get("amount", 0))
+			if ns > 0:
+				shown_renown = true
+				_make_reward_pill(
+					parent,
+					"renown",
+					"+%d" % ns,
+					{"title": _t_or("ui.quests.renown_reward", "Renown Reward", "Danh vọng"), "fact": "+%d" % ns},
+					"RenownPill_" + qid
+				)
+		elif eff == "rank" and not shown_sect:
+			shown_sect = true
+			_make_reward_pill(
+				parent,
+				"sect",
+				_t_or("ui.quests.sect_pill", "Sect", "Tông môn"),
+				{"title": _t_or("ui.quests.sect_reward", "Sect Standing & Rank", "Chức vị tông môn")},
+				"SectPill_" + qid
+			)
+	if not shown_sect and str(q.get("offer_kind", "")) == "sect":
+		_make_reward_pill(
+			parent,
+			"sect",
+			_t_or("ui.quests.sect_pill", "Sect", "Tông môn"),
+			{"title": _t_or("ui.quests.sect_commission", "Sect Commission", "Ủy thác tông môn")},
+			"SectPill_" + qid
+		)
+
+
+static func _quest_notice_banner(
+	parent: Control, text: String, fs: int = 13, ctl_name: String = "NoticeBanner", is_info: bool = false
+) -> PanelContainer:
+	var bg: Color = Color("#DDD1B5") if is_info else Color("#E8D2AA")
+	var accent: Color = Illustrated.GILT if is_info else Illustrated.CINNABAR
+	var text_col: Color = Illustrated.INK if is_info else accent
+	var p := _UI.panel(parent, _UI.sb(bg, accent, 1, 3, 7.0, 4.0), ctl_name, true)
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var row := _UI.hbox(p, 6, "", true)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var icon_tex: Texture2D = (
+		UiSymbols.tex("badge_star_dao") if is_info else UiSymbols.ornament_texture("seal_vermilion")
+	)
+	if icon_tex != null:
+		var ic := _UI.tex_rect(row, icon_tex, Vector2(15, 15))
+		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var clean_t: String = text.replace("✦ ", "").replace("✦", "").strip_edges()
+	var r: RichTextLabel = _UI.sym_rtxt(row, clean_t, fs, true, true, "", true)
+	r.add_theme_color_override(&"default_color", text_col)
+	return p
 
 
 func _infer_tab_for_id(v: Dictionary, target_id: String) -> String:
@@ -1035,24 +1345,37 @@ func _infer_tab_for_id(v: Dictionary, target_id: String) -> String:
 	return ""
 
 
-static func _badge_pill(text: String, bg: Color, fg: Color) -> PanelContainer:
-	var p := _UI.panel(null, Illustrated.box(bg, Illustrated.BRASS, 1, 4.0, 3))
-	_UI.lbl(p, text, 0, fg, false, &"RowLabel")
-	return p
-
-
 static func _icon_badge_pill(sym_id: String, text: String, bg: Color, border: Color, fg: Color) -> PanelContainer:
-	return _UI.icon_pill(null, sym_id, text, bg, border, fg, 13, 14)
+	var p := _UI.panel(null, _UI.sb(bg, border, 1, 3, 6.0, 2.0))
+	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var row := _UI.hbox(p, 4)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if sym_id != "":
+		var t: Texture2D = UiSymbols.tex(sym_id)
+		if t == null:
+			t = UiSymbols.ornament_texture(sym_id)
+		if t != null:
+			var ic := _UI.tex_rect(row, t, Vector2(14, 14))
+			ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var l := _UI.lbl(row, text, 12, fg)
+	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.accessibility_name = text
+	return p
 
 
 static func _set_btn_icon(b: Button, sym_id: String, px: int = 16) -> void:
 	if sym_id == "":
 		return
 	var t: Texture2D = UiSymbols.tex(sym_id)
+	if t == null:
+		t = UiSymbols.ornament_texture(sym_id)
 	if t != null:
 		b.icon = t
 		b.add_theme_constant_override(&"icon_max_width", px)
-		b.add_theme_constant_override(&"h_separation", 6)
+		b.add_theme_constant_override(&"h_separation", 5)
 
 
 static func _tab_icon_id(tab_id: String) -> String:
@@ -1060,55 +1383,101 @@ static func _tab_icon_id(tab_id: String) -> String:
 		TAB_JOURNAL:
 			return "win_quests"
 		TAB_OFFERS:
-			return "sym_scroll"
+			return "bubble_people"
 		TAB_BOARD:
 			return "bubble_sect"
 		TAB_STORIES:
-			return "sym_chronicle"
+			return "win_news"
 	return "win_quests"
 
 
 static func _stage_kind_icon_id(k: String) -> String:
 	match k:
 		"defeat":
-			return "status_combat"
+			return "badge_combat_jian"
 		"deliver", "mission":
 			return "bubble_market"
 		"visit", "event":
 			return "bubble_explore"
 		"craft":
-			return "sym_forge"
+			return "bubble_work"
 		"reach":
-			return "sym_breakthrough"
-	return "sym_quest"
+			return "cult"
+	return "win_quests"
 
 
 static func _quest_emblem_icon_id(q: Dictionary, is_story: bool) -> String:
 	if is_story:
-		return "sym_chronicle"
+		return "win_news"
 	var off_kind: String = str(q.get("offer_kind", ""))
 	if off_kind == "sect":
 		return "win_sect"
 	var st_raw: Variant = q.get("current_stage", q.get("stage_1", {}))
-	var st_kind: String = str((st_raw as Dictionary).get("kind", "")) if st_raw is Dictionary else ""
+	var st_dict: Dictionary = st_raw as Dictionary if st_raw is Dictionary else {}
+	var st_kind: String = str(st_dict.get("kind", ""))
 	match st_kind:
 		"defeat":
-			return "status_combat"
+			return "badge_combat_jian"
 		"deliver", "mission":
 			return "bubble_market"
 		"visit", "event":
 			return "bubble_explore"
 		"craft":
-			return "sym_forge"
+			return "bubble_work"
 		"reach":
-			return "sym_breakthrough"
+			return "cult"
+	if str(st_dict.get("place_id", q.get("place_id", ""))) != "":
+		return "win_places"
 	if off_kind == "board":
 		return "bubble_sect"
 	return "win_quests"
 
 
-## Renders a 40×40 circular offerer portrait medallion when portrait metadata is present, else a brass-rimmed 36×36 emblem.
+static func _resolve_place_vista(q: Dictionary) -> Texture2D:
+	var st_raw: Variant = q.get("current_stage", q.get("stage_1", {}))
+	var st_d: Dictionary = st_raw as Dictionary if st_raw is Dictionary else {}
+	var place_candidates: Array[String] = []
+	for raw_pid in [
+		st_d.get("place_id", ""),
+		q.get("dest_place_id", ""),
+		q.get("place_id", ""),
+	]:
+		var pid: String = str(raw_pid).strip_edges()
+		if pid != "" and not place_candidates.has(pid):
+			place_candidates.append(pid)
+	for pid in place_candidates:
+		var p_path: String = "res://assets/art/places/%s.webp" % pid
+		if ResourceLoader.exists(p_path):
+			return Illustrated.tex(p_path)
+	for raw_cid in [
+		st_d.get("continent_id", -1),
+		st_d.get("place_continent_id", -1),
+		q.get("continent_id", -1),
+		q.get("place_continent_id", -1),
+	]:
+		var cid: int = int(raw_cid)
+		if cid > 0:
+			var c_path: String = "res://assets/art/places/%d.webp" % cid
+			if ResourceLoader.exists(c_path):
+				return Illustrated.tex(c_path)
+	return null
+
+
+## Renders a 44×44 framed destination vista (assets/art/places/<dest_place_id>.webp), else an offerer portrait
+## medallion when portrait metadata is present, else a brass-rimmed 44×44 dark-wood emblem socket (win_quests/win_places).
 static func _make_quest_emblem(q: Dictionary, is_story: bool = false) -> Control:
+	var vista_tex: Texture2D = _resolve_place_vista(q)
+	if vista_tex != null:
+		var v_frame := _UI.panel(null, _UI.sb(Color("#22150E"), Illustrated.BRASS, 2, 3, 2.0, 2.0), "QuestVista")
+		v_frame.custom_minimum_size = Vector2(44, 44)
+		v_frame.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		v_frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		v_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		v_frame.clip_contents = true
+		var vr := _UI.tex_rect(v_frame, vista_tex, Vector2(36, 36), TextureRect.STRETCH_KEEP_ASPECT_COVERED, "VistaArt")
+		vr.clip_contents = true
+		vr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		return v_frame
 	var raw_p: Variant = q.get("offerer_portrait", q.get("portrait", null))
 	var ptex: Texture2D = null
 	if raw_p is Dictionary and not (raw_p as Dictionary).is_empty():
@@ -1120,14 +1489,16 @@ static func _make_quest_emblem(q: Dictionary, is_story: bool = false) -> Control
 		med.name = "QuestPortrait"
 		med.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		return med
-	var emblem := _UI.panel(null, _UI.sb(Color("#24150E"), Illustrated.BRASS, 2, 18, 4.0, 4.0), "QuestEmblem")
-	emblem.custom_minimum_size = Vector2(36, 36)
+	var emblem := _UI.panel(null, _UI.sb(Color("#22150E"), Illustrated.BRASS, 2, 4, 4.0, 4.0), "QuestEmblem")
+	emblem.custom_minimum_size = Vector2(44, 44)
 	emblem.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	emblem.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	emblem.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var ic_tex: Texture2D = UiSymbols.tex(_quest_emblem_icon_id(q, is_story))
+	if ic_tex == null:
+		ic_tex = UiSymbols.tex("win_quests")
 	if ic_tex != null:
-		var ic := _UI.tex_rect(emblem, ic_tex, Vector2(22, 22), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "EmblemIcon")
+		var ic := _UI.tex_rect(emblem, ic_tex, Vector2(26, 26), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "EmblemIcon")
 		ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1158,52 +1529,6 @@ static func _decorate_icon_clauses(raw: String, icon_ids: Array, font_size: int)
 	return "  ·  ".join(out)
 
 
-static func _decorate_clauses(raw: String, font_size: int) -> String:
-	var parts: PackedStringArray = raw.split("·")
-	if parts.size() <= 1:
-		return UiSymbols.auto_decorate_line(raw, font_size, true)
-	var out: PackedStringArray = PackedStringArray()
-	for part in parts:
-		var seg: String = part.strip_edges()
-		if seg != "":
-			out.append(UiSymbols.auto_decorate_line(seg, font_size, true))
-	return "  ·  ".join(out)
-
-
-static func _decorate_quest_meta(raw: String, font_size: int) -> String:
-	var parts: PackedStringArray = raw.split("·")
-	var out: PackedStringArray = PackedStringArray()
-	var px: int = UiSymbols.icon_px(font_size)
-	for i in parts.size():
-		var seg: String = parts[i].strip_edges()
-		if seg == "":
-			continue
-		var dec: String = UiSymbols.auto_decorate_line(seg, font_size, true)
-		if i == 0 and not dec.begins_with("[img "):
-			var bb_ic: String = UiSymbols.bb("bubble_people", px)
-			if bb_ic != "":
-				dec = "%s %s" % [bb_ic, dec]
-		out.append(dec)
-	return "  ·  ".join(out)
-
-
-static func _decorate_story_budget(raw: String, font_size: int) -> String:
-	var parts: PackedStringArray = raw.split("·")
-	var out: PackedStringArray = PackedStringArray()
-	var px: int = UiSymbols.icon_px(font_size)
-	for i in parts.size():
-		var seg: String = parts[i].strip_edges()
-		if seg == "":
-			continue
-		var dec: String = UiSymbols.auto_decorate_line(seg, font_size, true)
-		if i == 1 and not dec.begins_with("[img "):
-			var bb_ic: String = UiSymbols.bb("win_inventory", px)
-			if bb_ic != "":
-				dec = "%s %s" % [bb_ic, dec]
-		out.append(dec)
-	return "  ·  ".join(out)
-
-
 func _format_stage_head_bb(title: String, place: String, window_seasons: int, font_size: int) -> String:
 	var chunks: PackedStringArray = PackedStringArray()
 	if title != "":
@@ -1215,7 +1540,7 @@ func _format_stage_head_bb(title: String, place: String, window_seasons: int, fo
 	var head: String = " — ".join(chunks)
 	if window_seasons > 0:
 		var win_txt: String = _t("ui.quests.cua_so_mua", {"p0": window_seasons}).strip_edges()
-		var win_ic: String = UiSymbols.bb("sym_time", UiSymbols.icon_px(font_size))
+		var win_ic: String = UiSymbols.bb("lifespan", UiSymbols.icon_px(font_size))
 		head += ("  %s %s" % [win_ic, UiSymbols.escape_bbcode(win_txt)]) if win_ic != "" else (" " + UiSymbols.escape_bbcode(win_txt))
 	return head
 
@@ -1256,32 +1581,6 @@ func _tab_summary_loc(tab_id: String) -> String:
 			return _t("ui.quests.tab_summary.board")
 		TAB_STORIES:
 			return _t("ui.quests.tab_summary.stories")
-	return _tab_summary(tab_id)
-
-
-static func _tab_title(tab_id: String) -> String:
-	match tab_id:
-		TAB_JOURNAL:
-			return "Nhật ký (Journal)"
-		TAB_OFFERS:
-			return "Lời mời (Offers)"
-		TAB_BOARD:
-			return "Bảng ủy thác (Board)"
-		TAB_STORIES:
-			return "Chuỗi sự kiện (Stories)"
-	return tab_id
-
-
-static func _tab_summary(tab_id: String) -> String:
-	match tab_id:
-		TAB_JOURNAL:
-			return "Các ủy thác đang thực hiện và ủy thác khuyết chủ, kèm tiến độ bước và cảnh báo hạn."
-		TAB_OFFERS:
-			return "Lời mời ủy thác từ nhân vật và tông môn, hiển thị đầy đủ ngân sách, tác động thế giới và bước 1."
-		TAB_BOARD:
-			return "Bảng ủy thác địa phương (3 phiếu, không hồi chiêu khi xem hoặc bỏ qua)."
-		TAB_STORIES:
-			return "Các mạch truyện Event Engine đang diễn ra, tách biệt khỏi hạn mức ủy thác."
 	return ""
 
 
@@ -1300,68 +1599,70 @@ static func _tab_count_label(
 	return "0"
 
 
-static func _tier_label(tier: String) -> String:
+func _tier_label(tier: String) -> String:
 	match tier:
 		"errand", "minor":
-			return "Tạp vụ"
+			return _t_or("ui.quests.tier.errand", "Errand", "Tạp vụ")
 		"ordinary":
-			return "Thường vụ"
+			return _t_or("ui.quests.tier.ordinary", "Ordinary", "Thường vụ")
 		"major":
-			return "Trọng vụ"
+			return _t_or("ui.quests.tier.major", "Major", "Trọng vụ")
 		"legendary":
-			return "Truyền kỳ"
+			return _t_or("ui.quests.tier.legendary", "Legendary", "Truyền kỳ")
 	return tier.capitalize()
 
 
-static func _state_label(st: String) -> String:
+func _state_label(st: String) -> String:
 	match st:
 		"active":
-			return "Đang làm"
+			return _t_or("ui.quests.state.active", "Active", "Đang làm")
 		"orphaned":
-			return "Khuyết chủ"
+			return _t("ui.quests.orphaned_badge")
+		"offered", "unclaimed":
+			return _t_or("ui.quests.state.unclaimed", "Unclaimed", "Chưa nhận")
 		"completed":
-			return "Hoàn thành"
+			return _t_or("ui.quests.state.completed", "Completed", "Hoàn thành")
 		"failed":
-			return "Thất bại"
+			return _t_or("ui.quests.state.failed", "Failed", "Thất bại")
 		"lapsed":
-			return "Quá hạn"
+			return _t_or("ui.quests.state.lapsed", "Expired", "Quá hạn")
 		"dropped":
-			return "Đã bỏ"
+			return _t_or("ui.quests.state.dropped", "Dropped", "Đã bỏ")
 		"declined":
-			return "Từ chối"
+			return _t_or("ui.quests.state.declined", "Declined", "Từ chối")
 		"withdrawn":
-			return "Đã rút"
+			return _t_or("ui.quests.state.withdrawn", "Withdrawn", "Đã rút")
 	return st
 
 
-static func _offer_kind_label(k: String) -> String:
+func _offer_kind_label(k: String) -> String:
 	match k:
 		"person":
-			return "Nhân vật"
+			return _t_or("ui.quests.kind.person", "Cultivator", "Nhân vật")
 		"sect":
-			return "Tông môn"
+			return _t_or("ui.quests.kind.sect", "Sect", "Tông môn")
 		"board":
-			return "Bảng ủy thác"
+			return _t("ui.quests.bang_uy_thac")
 	return k
 
 
-static func _stage_kind_label(k: String) -> String:
+func _stage_kind_label(k: String) -> String:
 	match k:
 		"event":
-			return "Sự kiện (event)"
+			return _t_or("ui.quests.stage.event", "Event", "Sự kiện")
 		"visit":
-			return "Thăm gặp (visit)"
+			return _t_or("ui.quests.stage.visit", "Visit", "Thăm gặp")
 		"deliver":
-			return "Giao nộp (deliver)"
+			return _t_or("ui.quests.stage.deliver", "Turn In", "Giao nộp")
 		"craft":
-			return "Luyện chế (craft)"
+			return _t_or("ui.quests.stage.craft", "Craft", "Luyện chế")
 		"mission":
-			return "Nhiệm vụ (mission)"
+			return _t_or("ui.quests.stage.mission", "Mission", "Nhiệm vụ")
 		"reach":
-			return "Đột phá / Đạt mốc (reach)"
+			return _t_or("ui.quests.stage.reach", "Breakthrough", "Đột phá")
 		"defeat":
-			return "Đánh bại (defeat)"
-	return k
+			return _t_or("ui.quests.stage.defeat", "Defeat", "Đánh bại")
+	return k.capitalize()
 
 
 static func _format_source_fact(sf: Dictionary, stake_text: String) -> String:
@@ -1370,104 +1671,78 @@ static func _format_source_fact(sf: Dictionary, stake_text: String) -> String:
 	if sf_txt != "" and stake_text != "" and sf_txt != stake_text:
 		return "%s — %s" % [sf_txt, stake_text]
 	if sf_txt != "":
-		return ("[%s] %s" % [sf_kind, sf_txt]) if sf_kind != "" else sf_txt
+		return sf_txt
 	if stake_text != "":
-		return ("[%s] %s" % [sf_kind, stake_text]) if sf_kind != "" else stake_text
+		return stake_text
 	if sf_kind != "":
-		return sf_kind
+		return sf_kind.capitalize()
 	return ""
 
 
-static func _format_world_outcome_spec(oc: Dictionary) -> String:
+func _format_world_outcome_spec(oc: Dictionary) -> String:
 	var on_key: String = str(oc.get("on", "completed"))
 	var on_lbl: String = (
-		"Khi hoàn thành" if on_key == "completed" else ("Khi thất bại" if on_key == "failed" else on_key)
+		_t_or("ui.quests.outcome.on_completed", "On Completion", "Khi hoàn thành")
+		if on_key == "completed"
+		else (_t_or("ui.quests.outcome.on_failed", "On Failure", "Khi thất bại") if on_key == "failed" else on_key)
 	)
 	var role_key: String = str(oc.get("role", ""))
 	var role_lbl: String = _outcome_role_label(role_key)
 	var eff: String = str(oc.get("effect", ""))
 	var amt: Variant = oc.get("amount", null)
-	var sym_id: String = "sym_reward"
+	var sym_id: String = "achievement_earned"
 	var eff_spec: String = ""
 	match eff:
 		"wealth":
 			sym_id = "linh_thach"
 			var n: int = int(amt) if amt != null else 0
+			var w_lbl: String = _t_or("ui.quests.outcome.wealth", "Wealth", "Tài sản")
 			if n > 0:
-				eff_spec = "Tài sản {good:%+d LT}" % n
+				eff_spec = "%s {good:+%s}" % [w_lbl, HudReadouts.stones_text(float(n))]
 			elif n < 0:
-				eff_spec = "Tài sản {bad:%+d LT}" % n
+				eff_spec = "%s {bad:-%s}" % [w_lbl, HudReadouts.stones_text(float(absi(n)))]
 			else:
-				eff_spec = "Biến động tài sản"
+				eff_spec = _t_or("ui.quests.outcome.wealth_shift", "Wealth shift", "Biến động tài sản")
 		"standing":
 			sym_id = "renown"
 			var ns: int = int(amt) if amt != null else 0
+			var r_lbl: String = _t_or("ui.quests.outcome.renown", "Renown", "Danh vọng")
 			if ns > 0:
-				eff_spec = "{good:Danh vọng %+d}" % ns
+				eff_spec = "{good:%s %+d}" % [r_lbl, ns]
 			elif ns < 0:
-				eff_spec = "{bad:Danh vọng %+d}" % ns
+				eff_spec = "{bad:%s %+d}" % [r_lbl, ns]
 			else:
-				eff_spec = "Biến động danh vọng"
+				eff_spec = _t_or("ui.quests.outcome.renown_shift", "Renown shift", "Biến động danh vọng")
 		"injury":
-			sym_id = "sym_hp"
+			sym_id = "tp_can_cot"
 			var inj: float = float(amt) if amt != null else 0.0
 			var pct: int = roundi(inj * 100.0) if inj <= 1.0 and inj > 0.0 else roundi(inj)
-			eff_spec = "{bad:Thương tích %d%%}" % pct
+			eff_spec = "{bad:%s}" % _t_or("ui.quests.outcome.injury", "Injury {p0}%", "Thương tích {p0}%", {"p0": pct})
 		"rank":
-			sym_id = "sym_sect_rank"
-			eff_spec = "{gold:Biến động chức vị (rank)}"
+			sym_id = "sect"
+			eff_spec = "{gold:%s}" % _t_or("ui.quests.outcome.rank", "Sect rank shift", "Biến động chức vị")
 		"death":
-			sym_id = "status_warn"
-			eff_spec = "{bad:Tử vong (death)}"
+			sym_id = "badge_combat_jian"
+			eff_spec = "{bad:%s}" % _t_or("ui.quests.outcome.death", "Death", "Tử vong")
 		_:
 			eff_spec = eff
 	return "{sym:%s} %s · %s · %s" % [sym_id, on_lbl, role_lbl, eff_spec]
 
 
-static func _format_world_outcome(oc: Dictionary) -> String:
-	var on_key: String = str(oc.get("on", "completed"))
-	var on_lbl: String = (
-		"Khi hoàn thành" if on_key == "completed" else ("Khi thất bại" if on_key == "failed" else on_key)
-	)
-	var role_key: String = str(oc.get("role", ""))
-	var role_lbl: String = _outcome_role_label(role_key)
-	var eff: String = str(oc.get("effect", ""))
-	var amt: Variant = oc.get("amount", null)
-	var eff_lbl: String = ""
-	match eff:
-		"wealth":
-			var n: int = int(amt) if amt != null else 0
-			eff_lbl = "Tài sản %+d LT" % n if n != 0 else "Biến động tài sản"
-		"standing":
-			var ns: int = int(amt) if amt != null else 0
-			eff_lbl = "Danh vọng %+d" % ns if ns != 0 else "Biến động danh vọng"
-		"injury":
-			var inj: float = float(amt) if amt != null else 0.0
-			var pct: int = roundi(inj * 100.0) if inj <= 1.0 and inj > 0.0 else roundi(inj)
-			eff_lbl = "Thương tích %d%%" % pct
-		"rank":
-			eff_lbl = "Biến động chức vị (rank)"
-		"death":
-			eff_lbl = "Tử vong (death)"
-		_:
-			eff_lbl = eff
-	return "%s · %s · %s" % [on_lbl, role_lbl, eff_lbl]
-
-
-static func _outcome_role_label(role: String) -> String:
+func _outcome_role_label(role: String) -> String:
 	match role:
 		"offerer":
-			return "Người giao"
+			return _t_or("ui.quests.role.offerer", "Issuer", "Người giao")
 		"adversary":
-			return "Đối thủ"
+			return _t_or("ui.quests.role.adversary", "Adversary", "Đối thủ")
 		"offerer_ties":
-			return "Thân hữu người giao"
+			return _t_or("ui.quests.role.offerer_ties", "Issuer's Ties", "Thân hữu người giao")
 		"adversary_ties":
-			return "Thân hữu đối thủ"
+			return _t_or("ui.quests.role.adversary_ties", "Adversary's Ties", "Thân hữu đối thủ")
 		"offerer_sect":
-			return "Tông môn người giao"
+			return _t_or("ui.quests.role.offerer_sect", "Issuer's Sect", "Tông môn người giao")
 		"adversary_sect":
-			return "Tông môn đối thủ"
+			return _t_or("ui.quests.role.adversary_sect", "Adversary's Sect", "Tông môn đối thủ")
 	return role
 
 

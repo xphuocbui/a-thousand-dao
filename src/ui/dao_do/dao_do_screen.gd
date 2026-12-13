@@ -137,6 +137,42 @@ const LAND_LABELS := {
 	"chaos": "Chaos",
 	"hub": "Central Hub",
 }
+const _SCOPE_FALLBACKS := {
+	"kim": "Metal",
+	"moc": "Wood",
+	"thuy": "Water",
+	"hoa": "Fire",
+	"tho": "Earth",
+	"bang": "Ice",
+	"loi": "Thunder",
+	"phong": "Wind",
+	"quang": "Light",
+	"am": "Darkness",
+	"hon_don": "Chaos",
+	"chaos": "Chaos",
+	"fire": "Fire",
+	"cold": "Ice",
+	"lightning": "Thunder",
+	"light": "Light",
+	"physical": "Physical",
+	"over_time": "Over Time",
+	"sword": "Sword",
+	"bow": "Bow",
+	"palm": "Palm",
+	"burn": "Burn",
+	"poison": "Poison",
+	"pill": "Pill",
+	"talisman": "Talisman",
+	"formation": "Formation",
+	"companion": "Companion",
+	"buff": "Buff",
+	"debuff": "Debuff",
+	"curse": "Curse",
+	"force": "Force",
+	"quick": "Quick",
+	"slow": "Slow",
+}
+static var _re_scope_bracket: RegEx = null
 const _KEY_DIRS := {KEY_LEFT: Vector2.LEFT, KEY_RIGHT: Vector2.RIGHT, KEY_UP: Vector2.UP, KEY_DOWN: Vector2.DOWN}
 const _DPAD_DIRS := {
 	JOY_BUTTON_DPAD_LEFT: Vector2.LEFT,
@@ -599,6 +635,8 @@ func _set_up_layout() -> void:
 		holder.add_child(tv)
 	_side_tree_view.action_requested.connect(func(action: String, args: Array): action_requested.emit(action, args))
 	_way_graph_view.effect_rules = way_effect_rules
+	if _way_graph_view.graph_canvas() != null:
+		_way_graph_view.graph_canvas().item_rect_changed.connect(_position_view_overlay)
 	_card.add_theme_stylebox_override("panel", _W.sb(CARD_BG, Color("#C9A25A"), 2, 3, 10.0, 10.0))
 	_card.clip_contents = true
 	_W.ctl(_card, {"mf": Control.MOUSE_FILTER_IGNORE, "vis": false})
@@ -642,7 +680,7 @@ func _set_up_layout() -> void:
 		_search,
 		{
 			"a11y": _t("ui.dao_do.search_the_ao_o"),
-			"min": Vector2(128 if _is_compact_vp() else 188, TOOLBAR_CONTROL_H),
+			"min": Vector2(148 if _is_compact_vp() else 188, TOOLBAR_CONTROL_H),
 			"sfv": Control.SIZE_SHRINK_CENTER,
 			"tip": _t("ui.dao_do.search_marks_by_name_stat_or_capability_ctrl")
 		}
@@ -801,22 +839,51 @@ func _position_view_overlay() -> void:
 	var show_ov: bool = is_visible_in_tree() and (_active_tab == TAB_DAO_DO or _active_tab == TAB_THE_WAY)
 	_view_overlay.visible = show_ov
 	if not show_ov or _holder == null or not is_instance_valid(_holder):
+		_way_graph_view.set_avoid_rects([])
 		return
-	var hr: Rect2 = _holder.get_global_rect()
+	var hr: Rect2 = (
+		_way_graph_view.canvas_holder_global_rect()
+		if _active_tab == TAB_THE_WAY
+		else _holder.get_global_rect()
+	)
+	if hr.size.x < 40.0 or hr.size.y < 40.0:
+		hr = _holder.get_global_rect()
 	if hr.size.x < 40.0 or hr.size.y < 40.0:
 		return
 	var min_sz: Vector2 = _view_overlay.get_combined_minimum_size()
 	_view_overlay.size = min_sz
-	_view_overlay.global_position = Vector2(hr.position.x + 14.0, hr.end.y - min_sz.y - 14.0)
+	var ov_pos := Vector2(hr.position.x + 14.0, hr.end.y - min_sz.y - 14.0)
+	_view_overlay.global_position = ov_pos
+	if _active_tab == TAB_THE_WAY:
+		_way_graph_view.set_avoid_rects([Rect2(ov_pos - hr.position, min_sz)])
+	else:
+		_way_graph_view.set_avoid_rects([])
 
 
-func _set_btn_icon(b: Button, sym_id: String, px: int = 16) -> void:
-	var t: Texture2D = UiSymbols.tex(sym_id, colourblind)
+func _set_btn_tex(b: Button, t: Texture2D, px: int = 16) -> void:
 	b.icon = t
 	if t != null:
 		b.expand_icon = false
 		b.add_theme_constant_override(&"icon_max_width", px)
 		b.add_theme_constant_override(&"h_separation", 4)
+
+
+func _set_btn_icon(b: Button, sym_id: String, px: int = 16) -> void:
+	_set_btn_tex(b, UiSymbols.tex(sym_id, colourblind), px)
+
+
+func _way_tab_icon_texture() -> Texture2D:
+	var active_w: Dictionary = _way_graph_view.active_way()
+	if not active_w.is_empty():
+		var t_active: Texture2D = DaoWayIcons.icon_texture(active_w)
+		if t_active != null:
+			return t_active
+	var ways_arr: Array = Array(_ways_view_data.get("ways", []))
+	if not ways_arr.is_empty() and ways_arr[0] is Dictionary:
+		var t_first: Texture2D = DaoWayIcons.icon_texture(ways_arr[0] as Dictionary)
+		if t_first != null:
+			return t_first
+	return UiSymbols.tex("badge_star_dao", colourblind)
 
 
 static func _start_elem_symbol(key: String) -> String:
@@ -926,7 +993,7 @@ func points_tooltip_content(_at: Vector2 = Vector2.INF) -> Dictionary:
 			lines.append("  " + _t("ui.dao_do.travel_effect_marks_queued"))
 		else:
 			for pl in psum.slice(0, 6):
-				lines.append("  " + str(pl))
+				lines.append("  " + format_stat_line(str(pl), _loc()))
 	elif _active_tab == TAB_SIDE_TREES and _side_tree_view.has_uncommitted():
 		lines.append(_t("ui.dao_do.pending_side_tree_plan_pts", {"p0": _side_tree_view.plan().size()}))
 		for sl in _side_tree_view.pending_plan_stat_lines().slice(0, 6):
@@ -1029,21 +1096,21 @@ func _build_bar() -> void:
 	var way_count: int = Array(_ways_view_data.get("ways", [])).size()
 	var is_compact: bool = _is_compact_vp()
 	var icon_px: int = 14 if is_compact else 16
-	var btn_pad_x: float = 6.0 if is_compact else 10.0
+	var btn_pad_x: float = 3.0 if is_compact else 10.0
 	var strip_col := _W.panel_vbox(
 		header,
-		_W.sb(Color("#1E120C"), Color(Illustrated.BRASS_DIM, 0.75), 1, 3, 6.0 if is_compact else 10.0, 4.0),
+		_W.sb(Color("#1E120C"), Color(Illustrated.BRASS_DIM, 0.75), 1, 3, 2.0 if is_compact else 10.0, 4.0),
 		4,
 		"ToolbarStrip"
 	)
 	var vw: float = get_viewport_rect().size.x
 	var use_flow: bool = vw > 0.0 and vw < 1260.0
-	var row_sep: int = 4 if is_compact else 6
+	var row_sep: int = 2 if is_compact else 6
 	var row: Container = _W.hflow(strip_col, row_sep, 4, "ToolbarRow") if use_flow else _W.hbox(strip_col, row_sep, "ToolbarRow")
 	var group := func(gname: String) -> HBoxContainer:
 		var gsb := Illustrated.recess(Color("#2A1A12"), Color(Illustrated.BRASS_DIM, 0.65), 1, 0.0, 3)
-		gsb.content_margin_left = 5.0 if is_compact else 8.0
-		gsb.content_margin_right = 5.0 if is_compact else 8.0
+		gsb.content_margin_left = 2.0 if is_compact else 8.0
+		gsb.content_margin_right = 2.0 if is_compact else 8.0
 		gsb.content_margin_top = 4.0
 		gsb.content_margin_bottom = 4.0
 		var plate := _W.panel(row, gsb, "Group_" + gname)
@@ -1076,9 +1143,9 @@ func _build_bar() -> void:
 			TAB_SIDE_TREES,
 			_t("ui.dao_do.side_trees", {"p0": side_count}) if side_count > 0 else _t("ui.dao_do.side_trees_2"),
 			_t("ui.dao_do.cultivation_technique_and_tree_bearing_item"),
-			"sym_scroll"
+			"win_codex"
 		],
-		[TAB_THE_WAY, way_tab_lbl, way_tab_tip, "sym_dao_mark"]
+		[TAB_THE_WAY, way_tab_lbl, way_tab_tip, "way_icon"]
 	]:
 		var tid: String = str(tab_spec[0])
 		var is_cur_tab: bool = _active_tab == tid
@@ -1092,7 +1159,10 @@ func _build_bar() -> void:
 			{"title": str(tab_spec[1]), "summary": str(tab_spec[2])},
 			is_cur_tab
 		)
-		_set_btn_icon(tb, str(tab_spec[3]), icon_px)
+		if str(tab_spec[3]) == "way_icon":
+			_set_btn_tex(tb, _way_tab_icon_texture(), icon_px)
+		else:
+			_set_btn_icon(tb, str(tab_spec[3]), icon_px)
 		tb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		if is_cur_tab:
 			tb.set_meta(&"active_start", true)
@@ -1137,18 +1207,24 @@ func _build_bar() -> void:
 		_mastery_badge.name = "MasteryBadge"
 		_mastery_badge.toggle_mode = true
 		_mastery_badge.set_pressed_no_signal(_mastery_mode)
-		_mastery_badge.text = _t(
-			(
-				("ui.dao_do.mastery.mode_badge_staged" if mastery_cost > 0 else "ui.dao_do.mastery.mode_badge")
-				if _mastery_mode
-				else ("ui.dao_do.mastery.badge_staged" if mastery_cost > 0 else "ui.dao_do.mastery.badge")
-			),
-			{
-				"remaining": mastery_rem_after if mastery_cost > 0 else mastery_rem,
-				"budget": mastery_budget,
-				"staged": mastery_cost
-			}
+		_mastery_badge.text = (
+			_t(
+				(
+					("ui.dao_do.mastery.mode_badge_staged" if mastery_cost > 0 else "ui.dao_do.mastery.mode_badge")
+					if _mastery_mode
+					else ("ui.dao_do.mastery.badge_staged" if mastery_cost > 0 else "ui.dao_do.mastery.badge")
+				),
+				{
+					"remaining": mastery_rem_after if mastery_cost > 0 else mastery_rem,
+					"budget": mastery_budget,
+					"staged": mastery_cost
+				}
+			)
+			. replace("◆", "")
+			. replace("◈", "")
+			. strip_edges()
 		)
+		_set_btn_icon(_mastery_badge, "badge_star_dao", icon_px)
 		_W.ctl(
 			_mastery_badge,
 			{
@@ -1207,7 +1283,7 @@ func _build_bar() -> void:
 	add_spacer.call()
 	if is_main or is_way:
 		var g_find: HBoxContainer = group.call("search")
-		_search.custom_minimum_size = Vector2(128.0 if is_compact else 188.0, TOOLBAR_CONTROL_H)
+		_search.custom_minimum_size = Vector2(148.0 if is_compact else 188.0, TOOLBAR_CONTROL_H)
 		g_find.add_child(_search)
 		g_find.add_child(_search_prev)
 		g_find.add_child(_search_next)
@@ -1246,7 +1322,7 @@ func _build_bar() -> void:
 		why = _t("ui.dao_do.the_plan_costs_you_have_rule_3_nothing_is_sp", {"p0": points_text(cost, _loc()), "p1": pts})
 	_apply.disabled = why != ""
 	_apply.theme_type_variation = &"CommitButton"
-	_set_btn_icon(_apply, "sym_check_ok", icon_px)
+	_set_btn_icon(_apply, "seal_way_mastered", icon_px)
 	_W.ctl(
 		_apply,
 		{
@@ -2025,7 +2101,8 @@ func mastery_badge_tooltip_content(_at: Vector2 = Vector2.INF) -> Dictionary:
 		if raw_mc is Dictionary and str((raw_mc as Dictionary).get("mastery_id", "")) != "":
 			var mc: Dictionary = raw_mc as Dictionary
 			active_entries.append(
-				"  ◆ %s: %s" % [str(mc.get("group_name", "")), str(mc.get("mastery_name", mc.get("mastery_id", "")))]
+				"  {sym:badge_star_dao} %s: %s"
+				% [str(mc.get("group_name", "")), str(mc.get("mastery_name", mc.get("mastery_id", "")))]
 			)
 	if active_entries.is_empty() and staged == 0:
 		lines.append(_t("ui.dao_do.mastery.tip_none"))
@@ -2043,9 +2120,10 @@ func mastery_badge_tooltip_content(_at: Vector2 = Vector2.INF) -> Dictionary:
 					var od: Dictionary = _find_mastery_option(pdto, pmid)
 					if not od.is_empty():
 						p_label = "%s: %s" % [str(pdto.get("group_name", "")), str(od.get("name", pmid))]
-				lines.append("  ◈ " + p_label)
+				lines.append("  {sym:badge_star_dao} " + p_label)
 	return {
 		"id": "dao_do_mastery_summary",
+		"icon": "badge_star_dao",
 		"title": _t("ui.dao_do.mastery.tip_title"),
 		"fact": fact_s,
 		"summary": _t("ui.dao_do.mastery.tip_summary"),
@@ -2073,7 +2151,7 @@ func _show_mastery_card(cluster_id: int, at: Vector2) -> void:
 	var chosen: String = str(dto.get("chosen_mastery_id", ""))
 	var planned: String = str(dto.get("planned_mastery_id", ""))
 	var rem_after: int = int(dto.get("remaining_after_plan", 0))
-	_card_label("◆ " + gname, CLASS_COLOURS["notable"], 19)
+	_card_icon_label("badge_star_dao", gname, CLASS_COLOURS["notable"], 19, 18.0)
 	_card_label(_t("ui.dao_do.mastery.card_subtitle"), AFFINITY_COLOUR, 15)
 	_card_box.add_child(HSeparator.new())
 	var spoken: Array[String] = [gname]
@@ -2082,11 +2160,13 @@ func _show_mastery_card(cluster_id: int, at: Vector2) -> void:
 		var od: Dictionary = _find_mastery_option(dto, show_opt_id)
 		if not od.is_empty():
 			var oname: String = str(od.get("name", show_opt_id))
-			_card_label(("◆ " if chosen != "" else "◈ ") + oname, STAT_COLOUR, 16)
+			_card_icon_label(
+				"seal_way_mastered" if chosen != "" else "badge_star_dao", oname, STAT_COLOUR, 16, 16.0
+			)
 			spoken.append(oname)
 			var osum: String = str(od.get("summary", ""))
 			for line in [osum] if osum != "" else Array(od.get("mod_lines", [])):
-				_card_label(str(line), STAT_COLOUR, 15)
+				_card_label(format_stat_line(str(line), _loc()), STAT_COLOUR, 15)
 		_card_box.add_child(HSeparator.new())
 		var hint_s: String = _t(
 			"ui.dao_do.mastery.card_active_hint" if chosen != "" else "ui.dao_do.mastery.card_staged_hint"
@@ -2135,8 +2215,15 @@ func _build_mastery_popover(dto: Dictionary, at: Vector2) -> void:
 	bar.color = _canvas.mastery_accent_colour(gid, str(dto.get("accent", "#E9C46A")))
 	_W.ctl(bar, {"min": Vector2(4, 34), "sfv": Control.SIZE_SHRINK_CENTER})
 	hdr.add_child(bar)
+	var hdr_star_tex: Texture2D = UiSymbols.tex("badge_star_dao", colourblind)
+	if hdr_star_tex != null:
+		var hdr_star := _W.tex_rect(
+			hdr, hdr_star_tex, Vector2(20.0, 20.0), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "MasteryGroupIcon"
+		)
+		hdr_star.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		hdr_star.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var title_col := _W.vbox(hdr, 2, "", true)
-	_W.wlbl(title_col, "◆ " + gname, 18, CLASS_COLOURS["notable"], &"", "MasteryGroupTitle")
+	_W.wlbl(title_col, gname, 18, CLASS_COLOURS["notable"], &"", "MasteryGroupTitle")
 	_W.lbl(
 		title_col,
 		_t("ui.dao_do.mastery.popover_points", {"remaining": rem_after, "budget": budget}),
@@ -2153,9 +2240,9 @@ func _build_mastery_popover(dto: Dictionary, at: Vector2) -> void:
 		{"sfv": Control.SIZE_SHRINK_CENTER, "a11y": _t("ui.dao_do.mastery.close_tip")}
 	)
 	if not bool(dto.get("unlocked_committed", false)) and chosen_id == "":
-		_W.wlbl(_mastery_box, "▸ " + _t("ui.dao_do.mastery.popover_pending_unlock"), 13, HINT_COLOUR)
+		_W.wlbl(_mastery_box, _t("ui.dao_do.mastery.popover_pending_unlock"), 13, HINT_COLOUR)
 	elif chosen_id != "" and not bool(dto.get("allow_reallocate", false)):
-		_W.wlbl(_mastery_box, "◆ " + _t("ui.dao_do.mastery.popover_committed_note"), 13, STAT_COLOUR)
+		_W.wlbl(_mastery_box, _t("ui.dao_do.mastery.popover_committed_note"), 13, STAT_COLOUR)
 	_mastery_box.add_child(HSeparator.new())
 	var first_action_btn: Button = null
 	for raw_opt in Array(dto.get("options", [])):
@@ -2193,12 +2280,21 @@ func _build_mastery_popover(dto: Dictionary, at: Vector2) -> void:
 		row_panel.custom_minimum_size = Vector2(390, 42)
 		var row_col := _W.vbox(row_panel, 2, "", true)
 		var top_h := _W.hbox(row_col, 8, "", true)
+		var opt_ic_id: String = (
+			"seal_way_mastered"
+			if is_committed
+			else ("badge_star_dao" if is_planned else ("badge_lock_brass" if is_dim else "seal_way_glimpsed"))
+		)
+		var opt_ic_tex: Texture2D = UiSymbols.tex(opt_ic_id, colourblind)
+		if opt_ic_tex != null:
+			var opt_ic := _W.tex_rect(
+				top_h, opt_ic_tex, Vector2(15.0, 15.0), TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			)
+			opt_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			opt_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_W.wlbl(
 			top_h,
-			(
-				("◆ " if is_committed else ("◈ " if is_planned else ("✗ " if is_dim else "◇ ")))
-				+ str(od.get("name", opt_id))
-			),
+			str(od.get("name", opt_id)),
 			15,
 			(
 				CLASS_COLOURS["notable"]
@@ -2310,7 +2406,7 @@ func _build_mastery_popover(dto: Dictionary, at: Vector2) -> void:
 func _style_wood_buttons(root_ctl: Control) -> void:
 	var is_header_bar: bool = root_ctl == header
 	var is_compact_bar: bool = is_header_bar and _is_compact_vp()
-	var pad_x: float = 6.0 if is_compact_bar else 10.0
+	var pad_x: float = 3.0 if is_compact_bar else 10.0
 	for b in root_ctl.find_children("*", "Button", true, false):
 		var btn := b as Button
 		if bool(btn.get_meta(&"keep_custom_style", false)):
@@ -2409,6 +2505,12 @@ func _lock_card_wrapped_labels(inner_w: float) -> void:
 				if sub is Label and (sub as Label).autowrap_mode != TextServer.AUTOWRAP_OFF:
 					(sub as Label).custom_minimum_size.x = hdr_w
 					(sub as Label).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		elif child is Control and child.name == "CardIconRow":
+			var row_w: float = maxf(120.0, inner_w - 24.0)
+			for sub in child.get_children():
+				if sub is Label and (sub as Label).autowrap_mode != TextServer.AUTOWRAP_OFF:
+					(sub as Label).custom_minimum_size.x = row_w
+					(sub as Label).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		elif child is Control and child.name == "RefundActionBox":
 			for sub in child.get_children():
 				if sub is Label and (sub as Label).autowrap_mode != TextServer.AUTOWRAP_OFF:
@@ -2456,6 +2558,29 @@ func _reposition_card(at: Vector2) -> void:
 	_fit_and_place_card(at)
 
 
+func _floating_avoid_rects(area: Vector2) -> Array:
+	var avoid: Array = []
+	if _minimap.visible and _minimap.size.x > 0.0 and _minimap.size.y > 0.0:
+		avoid.append(_minimap.get_rect())
+	if _view_overlay != null and is_instance_valid(_view_overlay) and _view_overlay.visible:
+		var v_sz: Vector2 = _view_overlay.size
+		if v_sz.x <= 1.0 or v_sz.y <= 1.0:
+			v_sz = _view_overlay.get_combined_minimum_size()
+		if v_sz.x > 0.0 and v_sz.y > 0.0:
+			var v_local_pos: Vector2
+			if (
+				_holder != null
+				and is_instance_valid(_holder)
+				and _holder.is_inside_tree()
+				and _view_overlay.global_position != Vector2.ZERO
+			):
+				v_local_pos = _view_overlay.global_position - _holder.global_position
+			else:
+				v_local_pos = Vector2(14.0, maxf(14.0, area.y - v_sz.y - 14.0))
+			avoid.append(Rect2(v_local_pos, v_sz))
+	return avoid
+
+
 func _position_floating_panel(
 	panel: Control, at: Vector2, offset: Vector2, size_override: Vector2 = Vector2.ZERO
 ) -> void:
@@ -2468,21 +2593,8 @@ func _position_floating_panel(
 		pos.x = at.x - cs.x - absf(offset.x)
 	if pos.y + cs.y > area.y - CARD_MARGIN:
 		pos.y = area.y - cs.y - CARD_MARGIN
-	pos = Vector2(
-		clampf(pos.x, CARD_MARGIN, maxf(CARD_MARGIN, area.x - cs.x - CARD_MARGIN)),
-		clampf(pos.y, CARD_MARGIN, maxf(CARD_MARGIN, area.y - cs.y - CARD_MARGIN))
-	)
-	if _minimap.visible:
-		var mrect: Rect2 = _minimap.get_rect().grow(8.0)
-		if Rect2(pos, cs).intersects(mrect):
-			if mrect.position.y - cs.y - 10.0 >= CARD_MARGIN:
-				pos.y = mrect.position.y - cs.y - 10.0
-			elif mrect.position.x - cs.x - 10.0 >= CARD_MARGIN:
-				pos.x = mrect.position.x - cs.x - 10.0
-	panel.position = Vector2(
-		clampf(pos.x, CARD_MARGIN, maxf(CARD_MARGIN, area.x - cs.x - CARD_MARGIN)),
-		clampf(pos.y, CARD_MARGIN, maxf(CARD_MARGIN, area.y - cs.y - CARD_MARGIN))
-	)
+	var avoid: Array = _floating_avoid_rects(area)
+	panel.position = TooltipLayer.clamp_rect_avoiding(cs, pos, area, avoid, CARD_MARGIN)
 
 
 func _hide_card() -> void:
@@ -2559,8 +2671,9 @@ func _show_card(id: int, at: Vector2) -> void:
 		var spoken: PackedStringArray = [title, area_s]
 		var stats_arr: Array = Array(nd.get("stats", []))
 		for st in stats_arr:
-			_card_label(str(st), STAT_COLOUR, 16)
-			spoken.append(str(st))
+			var st_clean: String = format_stat_line(str(st), _loc())
+			_card_label(st_clean, STAT_COLOUR, 16)
+			spoken.append(st_clean)
 		if stats_arr.is_empty() and int(nd.get("cap", 0)) == 0 and str(nd.get("effect", "")) == "":
 			_card_label(_t("ui.dao_do.no_stats"), NOTE_COLOUR, 16)
 		if not is_equal_approx(float(nd.get("scale", 1.0)), 1.0):
@@ -2601,7 +2714,7 @@ func _show_card(id: int, at: Vector2) -> void:
 				_t("ui.dao_do.route_gain", {"p0": points_text(int(nd.get("cost", 0)), _loc())}), HINT_COLOUR, 16
 			)
 			for rn in route_net.slice(0, 5):
-				_card_label("  " + str(rn), STAT_COLOUR, 15)
+				_card_label("  " + format_stat_line(str(rn), _loc()), STAT_COLOUR, 15)
 		_card_box.add_child(HSeparator.new())
 		var status_s: String = ""
 		if bool(nd.get("open", false)):
@@ -2733,26 +2846,36 @@ func _show_card(id: int, at: Vector2) -> void:
 							var mls: Array = Array(od.get("mod_lines", []))
 							if not mls.is_empty():
 								m_sum = str(mls[0])
-						var m_hdr: String = _t(
-							(
-								"ui.dao_do.mastery.node_card_active"
-								if m_chosen != ""
-								else "ui.dao_do.mastery.node_card_staged"
-							),
-							{"name": m_name}
+						var m_hdr: String = (
+							_t(
+								(
+									"ui.dao_do.mastery.node_card_active"
+									if m_chosen != ""
+									else "ui.dao_do.mastery.node_card_staged"
+								),
+								{"name": m_name}
+							)
+							. replace("◆", "")
+							. replace("◈", "")
+							. strip_edges()
 						)
 						var m_col: Color = STAT_COLOUR if m_chosen != "" else Color("#9FD3FF")
-						_card_label(m_hdr, m_col, 15)
+						_card_icon_label("badge_star_dao", m_hdr, m_col, 15, 16.0)
 						spoken.append(m_hdr)
 						if m_sum != "":
-							_card_label(m_sum, m_col if m_chosen != "" else Color("#BFE3FF"), 14)
+							_card_label(format_stat_line(m_sum, _loc()), m_col if m_chosen != "" else Color("#BFE3FF"), 14)
 							spoken.append(m_sum)
 					elif bool(mdto.get("unlocked", false)) and int(mdto.get("remaining_after_plan", 0)) > 0:
-						var avail_s: String = _t(
-							"ui.dao_do.mastery.node_card_available",
-							{"remaining": int(mdto.get("remaining_after_plan", 0))}
+						var avail_s: String = (
+							_t(
+								"ui.dao_do.mastery.node_card_available",
+								{"remaining": int(mdto.get("remaining_after_plan", 0))}
+							)
+							. replace("◆", "")
+							. replace("◈", "")
+							. strip_edges()
 						)
-						_card_label(avail_s, HINT_COLOUR, 14)
+						_card_icon_label("badge_star_dao", avail_s, HINT_COLOUR, 14, 15.0)
 						spoken.append(avail_s)
 		if _card_pinned:
 			_style_wood_buttons(_card)
@@ -2767,6 +2890,87 @@ func _card_label(text: String, col: Color, px: int) -> void:
 	var l := _W.wlbl(_card_box, text, px, col, &"", "", true)
 	l.custom_minimum_size.x = _card_inner_width()
 	_W.ctl(l, {"sfh": Control.SIZE_EXPAND_FILL, "mf": Control.MOUSE_FILTER_IGNORE})
+
+
+func _card_icon_label(sym_id: String, text: String, col: Color, px: int, icon_px: float = 16.0) -> void:
+	var tex: Texture2D = UiSymbols.tex(sym_id, colourblind)
+	if tex == null:
+		_card_label(text, col, px)
+		return
+	var row := _W.hbox(_card_box, 6, "CardIconRow", true)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var ic := _W.tex_rect(row, tex, Vector2(icon_px, icon_px), TextureRect.STRETCH_KEEP_ASPECT_CENTERED)
+	ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var l := _W.wlbl(row, text, px, col, &"", "", true)
+	l.custom_minimum_size.x = maxf(120.0, _card_inner_width() - icon_px - 8.0)
+	_W.ctl(l, {"sfh": Control.SIZE_EXPAND_FILL, "mf": Control.MOUSE_FILTER_IGNORE})
+
+
+## Resolves raw internal scope bracket tokens (such as `[hoa]`, `[kim,thuy]`, `[physical>fire]`) in stat lines
+## into localized player-facing element/tag names via [Loc] (`R-12`).
+static func format_stat_line(raw_line: String, loc_override: Loc = null) -> String:
+	if raw_line.is_empty() or not raw_line.contains("["):
+		return raw_line
+	if _re_scope_bracket == null:
+		_re_scope_bracket = RegEx.new()
+		_re_scope_bracket.compile("\\[([a-z0-9_,>\\-]+)\\]")
+	var matches: Array[RegExMatch] = _re_scope_bracket.search_all(raw_line)
+	if matches.is_empty():
+		return raw_line
+	var l: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
+	var out: String = ""
+	var cursor: int = 0
+	for m in matches:
+		var start_i: int = m.get_start()
+		var end_i: int = m.get_end()
+		if start_i > cursor:
+			out += raw_line.substr(cursor, start_i - cursor)
+		var inner: String = m.get_string(1)
+		var resolved_parts := PackedStringArray()
+		for raw_tok in inner.split(","):
+			var tok: String = raw_tok.strip_edges().to_lower()
+			if tok == "":
+				continue
+			if tok.contains(">"):
+				var conv_parts := PackedStringArray()
+				for ct in tok.split(">"):
+					conv_parts.append(_resolve_scope_token(ct.strip_edges(), l))
+				resolved_parts.append(" → ".join(conv_parts))
+			else:
+				resolved_parts.append(_resolve_scope_token(tok, l))
+		if resolved_parts.is_empty():
+			out += raw_line.substr(start_i, end_i - start_i)
+		else:
+			out += "(%s)" % ", ".join(resolved_parts)
+		cursor = end_i
+	if cursor < raw_line.length():
+		out += raw_line.substr(cursor)
+	return out
+
+
+static func _resolve_scope_token(tok: String, l: Loc) -> String:
+	var k: String = tok.strip_edges().to_lower()
+	if k == "":
+		return ""
+	var elem_alias: String = {"fire": "hoa", "cold": "bang", "lightning": "loi", "chaos": "hon_don", "light": "quang"}.get(k, k)
+	if l != null:
+		var ov_el: String = l.resolve_optional_data("elements", elem_alias, "name")
+		if ov_el != "":
+			return ov_el
+		if l.fmt != null:
+			var disp: String = l.fmt.element_display(elem_alias, "tight_hud")
+			if disp != "" and disp != elem_alias:
+				return disp
+		var ov_gl: String = l.resolve_optional_data("glossary", k, "name")
+		if ov_gl != "":
+			return ov_gl
+		var dyn_s: String = HudReadouts.t_dyn(k, l)
+		if dyn_s != "" and dyn_s != k:
+			return dyn_s
+	if _SCOPE_FALLBACKS.has(k):
+		return str(_SCOPE_FALLBACKS[k])
+	return k.replace("_", " ").capitalize()
 
 
 ## Formats a point count with proper singular/plural wording via [method Loc.tn].
@@ -3245,7 +3449,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_RESIZED and _set_up:
 		_update_minimap_size()
-		_search.custom_minimum_size = Vector2(128.0 if _is_compact_vp() else 188.0, TOOLBAR_CONTROL_H)
+		_search.custom_minimum_size = Vector2(148.0 if _is_compact_vp() else 188.0, TOOLBAR_CONTROL_H)
 		_position_view_overlay.call_deferred()
 		if _card.visible:
 			_reposition_card.call_deferred(_card_anchor_at)

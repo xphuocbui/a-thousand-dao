@@ -9,15 +9,50 @@ extends PanelContainer
 const _UI := preload("res://src/ui/windows/window_ui_helpers.gd")
 
 var loc: Loc = null
+## Optional [GameData] reference for full Dao Way catalog lookup when resolving choice Way medallions.
+var gd: GameData = null
+
+const _EN_LEAK_FALLBACKS := {
+	"ui.centre.chi_tiet_kiem_tra": {"needle": "Chi tiết kiểm tra", "en": "Check breakdown: "},
+	"ui.centre.chi_so": {"needle": "chỉ số", "en": "Stat"},
+	"ui.centre.kiem_tra": {"needle": "Kiểm tra ", "en": "{p0} Check"},
+	"ui.centre.chien_luc_vs": {"needle": "Chiến lực:", "en": "Combat Rating: {p0} vs {p1}"},
+	"ui.centre.tinh_huong": {"needle": "Tình huống:", "en": "Situation: {p0}"},
+	"ui.centre.tiep_noi": {"needle": "Tiếp nối:", "en": "Follow-up: {p0}"},
+	"ui.centre.co_duyen": {"needle": "Cơ duyên", "en": "Opportunity · {p0}"},
+}
 
 
 func _loc() -> Loc:
 	return loc if loc != null else HudReadouts.default_loc()
 
 
+static func _is_english_locale(l: Loc) -> bool:
+	if l == null:
+		return true
+	var code: String = l.active_locale().strip_edges()
+	if code == Loc.PSEUDO_LOCALE:
+		return false
+	var norm: String = code.to_lower().replace("-", "_")
+	return norm == "" or norm == "en" or norm.begins_with("en_")
+
+
+static func _format_fallback(tmpl: String, params: Dictionary) -> String:
+	var out: String = tmpl
+	for k in params:
+		out = out.replace("{%s}" % str(k), str(params[k]))
+	return out
+
+
 func _t(key: String, params: Dictionary = {}, ctx: String = "") -> String:
 	var l: Loc = _loc()
-	return l.t(key, params, ctx) if l != null else key
+	var out: String = l.t(key, params, ctx) if l != null else key
+	if _is_english_locale(l) and _EN_LEAK_FALLBACKS.has(key):
+		var spec: Dictionary = _EN_LEAK_FALLBACKS[key] as Dictionary
+		var needle: String = str(spec.get("needle", ""))
+		if out == key or (needle != "" and out.contains(needle)):
+			return _format_fallback(str(spec.get("en", out)), params)
+	return out
 
 
 func _t_dyn(raw: String) -> String:
@@ -43,7 +78,9 @@ const COMPACT_LAYOUT_H := 780.0
 const CHROME_RESERVE_H := 250.0
 const CHOICE_ROW_H := 42.0
 const SCENE_BANNER_HEIGHT := 120.0
-const SCENE_BANNER_HEIGHT_COMPACT := 96.0
+const SCENE_BANNER_HEIGHT_COMPACT := 76.0
+const HEADER_PORTRAIT_PX := 56.0
+const HEADER_PORTRAIT_PX_COMPACT := 46.0
 ## The choice stack scrolls inside its own container once it is taller than this share of the viewport.
 const BUTTONS_MAX_VIEWPORT_FRACTION := 0.45
 const BUTTONS_MAX_VIEWPORT_FRACTION_WIDE := 0.52
@@ -58,6 +95,7 @@ var reduced_motion: bool = false
 ## Optional gate checked before handling modal hotkeys (returns true when an overlaying modal owns input).
 var modal_open_check: Callable = Callable()
 
+var _root_box: VBoxContainer = null
 var _header_banner := PanelContainer.new()
 var _header_emblem_frame := PanelContainer.new()
 var _header_emblem := TextureRect.new()
@@ -66,6 +104,7 @@ var _badges := HFlowContainer.new()
 var _title := Label.new()
 var _scene_banner := PanelContainer.new()
 var _scene_box := VBoxContainer.new()
+var _body_well: PanelContainer = null
 var _scroll := ScrollContainer.new()
 var _content := VBoxContainer.new()
 var _check_banner := PanelContainer.new()
@@ -73,12 +112,14 @@ var _check_icon := TextureRect.new()
 var _check_label := Label.new()
 var _body: RichTextLabel = null
 var _effects_box := VBoxContainer.new()
+var _footer_divider: Control = null
 var _buttons := VBoxContainer.new()
 var _buttons_scroll := ScrollContainer.new()
 var _choice_count: int = 1
 var _last_mode: String = ""
 var _last_summary_title: String = ""
 var _last_summary_lines: Array = []
+var _last_summary_outcome_meta: Dictionary = {}
 var _last_event: Dictionary = {}
 var _last_odds: Array = []
 var _last_mercy: Dictionary = {}
@@ -117,7 +158,12 @@ func refresh_locale() -> void:
 				_buttons_scroll.scroll_vertical = saved_btn_scroll
 				_restore_scroll_deferred.bind(_open_serial, saved_scroll, saved_btn_scroll).call_deferred()
 		"summary":
-			show_summary(_last_summary_title, _last_summary_lines)
+			var sum_title: String = (
+				_t("ui.map.outcome")
+				if bool(_last_summary_outcome_meta.get("use_outcome_title", false))
+				else _last_summary_title
+			)
+			show_summary(sum_title, _last_summary_lines, _last_summary_outcome_meta)
 			_preserve_scroll_serial = _open_serial
 			_scroll.scroll_vertical = saved_scroll
 			_buttons_scroll.scroll_vertical = saved_btn_scroll
@@ -129,6 +175,7 @@ func _init() -> void:
 	custom_minimum_size = Vector2(MODAL_WIDTH, 0)
 	size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var box := _UI.vbox(null, 8)
+	_root_box = box
 	add_child(box)
 
 	# Carved dark-rosewood & antique-brass Event Header Banner with subtle 4-corner framing.
@@ -204,6 +251,7 @@ func _init() -> void:
 	var well := _UI.panel(
 		box, Illustrated.recess(Illustrated.PAPER, Color(Illustrated.BRASS_DIM, 0.85), 1, 10.0, 3), "BodyWell", true
 	)
+	_body_well = well
 	_scroll.name = "BodyScroll"
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
@@ -243,7 +291,7 @@ func _init() -> void:
 	_effects_box.visible = false
 	_effects_box.add_theme_constant_override(&"separation", 4)
 	_content.add_child(_effects_box)
-	_UI.filigree_rule(box, 10.0, "FooterDivider")
+	_footer_divider = _UI.filigree_rule(box, 10.0, "FooterDivider")
 	_buttons.name = "ButtonsBox"
 	_buttons.add_theme_constant_override(&"separation", 6)
 	_buttons.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -256,6 +304,7 @@ func _init() -> void:
 	_UI.style_scrollbar(_buttons_scroll.get_v_scroll_bar())
 	_buttons_scroll.add_child(_buttons)
 	box.add_child(_buttons_scroll)
+	_UI.add_scroll_fade(_buttons_scroll, Illustrated.PAPER)
 
 
 func _ready() -> void:
@@ -332,12 +381,13 @@ func _input(event: InputEvent) -> void:
 
 
 ## Shows the season summary [param lines] under [param title], with a primary CommitButton Continue control.
-func show_summary(title: String, lines: Array) -> void:
+func show_summary(title: String, lines: Array, outcome_meta: Dictionary = {}) -> void:
 	_open_serial += 1
 	_preserve_scroll_serial = -1
 	_last_mode = "summary"
 	_last_summary_title = title
 	_last_summary_lines = lines.duplicate(true)
+	_last_summary_outcome_meta = outcome_meta.duplicate(true)
 	showing_event = false
 	showing_mercy = false
 	_choice_count = 1
@@ -350,8 +400,13 @@ func show_summary(title: String, lines: Array) -> void:
 	_set_scene_banner({}, "sym_chronicle", false)
 	_title.text = title
 	var l: Loc = _loc()
+	var display_lines: Array = (
+		localize_outcome_summary_lines(lines, outcome_meta, l)
+		if not outcome_meta.is_empty()
+		else lines
+	)
 	var formatted_lines: PackedStringArray = PackedStringArray()
-	for line in lines:
+	for line in display_lines:
 		formatted_lines.append(UiSymbols.escape_bbcode(format_summary_line(str(line), l)))
 	_body.text = "\n".join(formatted_lines)
 	_scroll.scroll_vertical = 0
@@ -408,25 +463,27 @@ func show_event(ev: Dictionary, odds: Array) -> void:
 	_last_mode = "event"
 	_last_event = ev.duplicate(true)
 	_last_odds = odds.duplicate(true)
+	var disp_ev: Dictionary = resolve_localized_event_view(ev, _loc())
+	var disp_choices: Array = Array(disp_ev.get("choices", []))
 	showing_event = true
 	showing_mercy = false
-	_choice_count = maxi(1, choices.size())
+	_choice_count = maxi(1, disp_choices.size())
 	_clear_badges()
 	_clear_effects()
 	_check_banner.visible = false
-	var emblem_id: String = _event_emblem_id(ev, odds)
+	var emblem_id: String = _event_emblem_id(disp_ev, odds)
 	_set_header_emblem(emblem_id)
-	_set_header_portrait(ev)
-	_set_scene_banner(ev, emblem_id, true)
-	_populate_event_badges(ev)
-	_title.text = str(ev.get("title", ""))
-	_body.text = UiSymbols.escape_bbcode(str(ev.get("text", "")))
+	_set_header_portrait(disp_ev)
+	_set_scene_banner(disp_ev, emblem_id, true)
+	_populate_event_badges(disp_ev)
+	_title.text = str(disp_ev.get("title", ""))
+	_body.text = UiSymbols.escape_bbcode(str(disp_ev.get("text", "")))
 	_scroll.scroll_vertical = 0
 	_buttons_scroll.scroll_vertical = 0
 	_clear_buttons()
 	var first: Button = null
-	for i in choices.size():
-		var ch: Dictionary = choices[i] if choices[i] is Dictionary else {}
+	for i in disp_choices.size():
+		var ch: Dictionary = disp_choices[i] if disp_choices[i] is Dictionary else {}
 		var o: Dictionary = odds[i] if i < odds.size() and odds[i] is Dictionary else {}
 		var btn: Button = _build_choice_card(i, ch, o)
 		if first == null and btn != null and not btn.disabled:
@@ -465,13 +522,13 @@ func show_mercy_result(
 			_t("ui.centre.oi_thu", {"p0": target_name}),
 			Color("#362315"),
 			Color("#F0D99E"),
-			"status_combat"
+			"badge_combat_jian"
 		)
 	_badges.visible = _badges.get_child_count() > 0
 	_title.text = title if title != "" else _t("ui.map.inh_oat_sinh_tu")
 	var clean_check: String = _strip_marker_prefix(check_line.strip_edges())
 	if clean_check != "":
-		var chk_tex: Texture2D = UiSymbols.tex("status_combat")
+		var chk_tex: Texture2D = UiSymbols.tex("badge_combat_jian")
 		_check_icon.texture = chk_tex
 		_check_icon.visible = chk_tex != null
 		_check_label.text = clean_check
@@ -580,7 +637,7 @@ func show_mercy_result(
 	kill_chip.name = "MercyKillChip"
 	kill_chip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	kill_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var kill_ic: Texture2D = UiSymbols.tex("status_combat")
+	var kill_ic: Texture2D = UiSymbols.tex("badge_combat_jian")
 	if kill_ic != null:
 		kill_btn.icon = kill_ic
 		kill_btn.add_theme_constant_override(&"icon_max_width", 18)
@@ -598,23 +655,28 @@ func fit_height(layout_h: float = 0.0) -> void:
 	if vh <= 0.0:
 		vh = 1080.0
 	var safe_vh: float = maxf(320.0, vh - 24.0)
+	var compact: bool = vh <= COMPACT_LAYOUT_H
+	_apply_compact_chrome(compact)
 	var scene_frame: Control = _scene_box.get_node_or_null("EventSceneFrame") as Control
 	if scene_frame != null:
-		var want_bh: float = SCENE_BANNER_HEIGHT_COMPACT if vh <= COMPACT_LAYOUT_H else SCENE_BANNER_HEIGHT
+		var want_bh: float = SCENE_BANNER_HEIGHT_COMPACT if compact else SCENE_BANNER_HEIGHT
 		scene_frame.custom_minimum_size = Vector2(0.0, want_bh)
 		var art_rect: Control = scene_frame.get_node_or_null("Art") as Control
 		if art_rect != null:
 			art_rect.custom_minimum_size = Vector2(0.0, maxf(0.0, want_bh - 4.0))
 	# Bars attached by the map screen (talisman toggles, prep override) sit outside the scroll:
-	# measure them first (with the outer VBoxContainer separation of 8px) so ButtonsScroll respects the remaining budget.
+	# measure them first (with the outer VBoxContainer separation) so ButtonsScroll respects the remaining budget.
+	var sep_px: float = 5.0 if compact else 8.0
 	var bars_h: float = 0.0
 	for bar_name in _EXTERNAL_BAR_NAMES:
 		var bar: Control = find_child(bar_name, true, false) as Control
 		if bar != null and bar.visible:
-			bars_h += bar.get_combined_minimum_size().y + 8.0
-	var scene_h: float = (_scene_banner.get_combined_minimum_size().y + 8.0) if _scene_banner.visible else 0.0
-	var header_h: float = maxf(54.0, _header_banner.get_combined_minimum_size().y) + 8.0
-	var chrome_budget: float = maxf(190.0, header_h + scene_h + 76.0)
+			bars_h += bar.get_combined_minimum_size().y + sep_px
+	var scene_h: float = (_scene_banner.get_combined_minimum_size().y + sep_px) if _scene_banner.visible else 0.0
+	var header_h: float = maxf(50.0 if compact else 54.0, _header_banner.get_combined_minimum_size().y) + sep_px
+	var chrome_budget: float = maxf(
+		160.0 if compact else 190.0, header_h + scene_h + (54.0 if compact else 76.0)
+	)
 	var body_laid_out: bool = _body.size.x >= BODY_WIDTH * 0.7
 	var body_content_h: float = float(_body.get_content_height()) if body_laid_out else 0.0
 	var parsed: String = _body.get_parsed_text()
@@ -694,7 +756,49 @@ func fit_height(layout_h: float = 0.0) -> void:
 	if parent_c != null:
 		parent_c.queue_sort()
 	_UI.sync_scroll_fade(_scroll)
-	_UI.sync_scroll_fade.call_deferred(_scroll)
+	if _scroll != null:
+		_UI.sync_scroll_fade.call_deferred(_scroll.get_instance_id())
+	_UI.sync_scroll_fade(_buttons_scroll)
+	if _buttons_scroll != null:
+		_UI.sync_scroll_fade.call_deferred(_buttons_scroll.get_instance_id())
+
+
+func _is_compact_viewport() -> bool:
+	var vh_now: float = get_viewport_rect().size.y if is_inside_tree() else 1080.0
+	return vh_now > 0.0 and vh_now <= COMPACT_LAYOUT_H
+
+
+func _apply_compact_chrome(compact: bool) -> void:
+	if _root_box != null:
+		_root_box.add_theme_constant_override(&"separation", 5 if compact else 8)
+	var hdr_sb: StyleBoxFlat = _header_banner.get_theme_stylebox(&"panel") as StyleBoxFlat
+	if hdr_sb != null:
+		hdr_sb.content_margin_top = 5.0 if compact else 8.0
+		hdr_sb.content_margin_bottom = 5.0 if compact else 8.0
+	if _body_well != null:
+		var well_sb: StyleBoxFlat = _body_well.get_theme_stylebox(&"panel") as StyleBoxFlat
+		if well_sb != null:
+			well_sb.content_margin_top = 6.0 if compact else 10.0
+			well_sb.content_margin_bottom = 6.0 if compact else 10.0
+	if _footer_divider != null:
+		_footer_divider.custom_minimum_size.y = 6.0 if compact else 10.0
+	var med: Control = _header_portrait_host.get_node_or_null("HeaderPortraitMedallion") as Control
+	if med != null:
+		var p_sz: float = HEADER_PORTRAIT_PX_COMPACT if compact else HEADER_PORTRAIT_PX
+		med.custom_minimum_size = Vector2(p_sz, p_sz)
+	_buttons.add_theme_constant_override(&"separation", 4 if compact else 6)
+	var card_pad_y: float = 3.0 if compact else 6.0
+	var card_col_sep: int = 2 if compact else 4
+	for ch_node in _buttons.get_children():
+		if ch_node is PanelContainer and str(ch_node.name).begins_with("ChoiceCard_"):
+			var c_panel := ch_node as PanelContainer
+			var csb: StyleBoxFlat = c_panel.get_theme_stylebox(&"panel") as StyleBoxFlat
+			if csb != null:
+				csb.content_margin_top = card_pad_y
+				csb.content_margin_bottom = card_pad_y
+			for sub in c_panel.get_children():
+				if sub is VBoxContainer:
+					(sub as VBoxContainer).add_theme_constant_override(&"separation", card_col_sep)
 
 
 func _body_line_height() -> float:
@@ -830,13 +934,14 @@ func _build_choice_card(index: int, ch: Dictionary, o: Dictionary) -> Button:
 		card_bw = 2
 	elif is_special:
 		card_border = Illustrated.GILT
-	var card_sb: StyleBoxFlat = _UI.sb(card_bg, card_border, card_bw, 3, 7.0, 6.0)
+	var is_compact: bool = _is_compact_viewport()
+	var card_sb: StyleBoxFlat = _UI.sb(card_bg, card_border, card_bw, 3, 7.0, 3.0 if is_compact else 6.0)
 	if affordable and card_bw == 1:
 		card_sb.border_width_bottom = 2
 	var card := _UI.panel(null, card_sb, "ChoiceCard_%d" % index)
 	if not affordable:
 		card.modulate = Color(1.0, 1.0, 1.0, 0.86 if is_locked else 0.84)
-	var col := _UI.vbox(card, 4)
+	var col := _UI.vbox(card, 2 if is_compact else 4)
 	var top := _UI.hbox(col, 5)
 	var trait_badge: String = str(ch.get("trait_badge", ""))
 	var trait_display: String = str(ch.get("trait_label", trait_badge)).strip_edges()
@@ -853,29 +958,38 @@ func _build_choice_card(index: int, ch: Dictionary, o: Dictionary) -> Button:
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var choice_way: Dictionary = _resolve_choice_way_dict(
+		ch, o, trait_badge, trait_display, unlock_reason, lock_reason
+	)
+	var way_medallion_shown: bool = false
 	if trait_display != "":
-		var trait_pill: PanelContainer = _UI.icon_pill(
-			top,
-			"status_star",
-			trait_display,
-			Color("#3A2614"),
-			Illustrated.BRASS,
-			Color("#F2D89B"),
-			11,
-			13,
-			"TraitBadge_%d" % index
+		var clean_trait: String = _strip_unicode_chrome(trait_display)
+		var is_way_trait: bool = not choice_way.is_empty() and _is_way_tag(trait_badge, trait_display)
+		var trait_pill: PanelContainer = _build_trait_or_way_pill(
+			index, clean_trait, trait_badge, choice_way if is_way_trait else {}, label_txt
 		)
-		trait_pill.focus_mode = Control.FOCUS_NONE
-		trait_pill.mouse_filter = Control.MOUSE_FILTER_STOP
-		TooltipLayer.set_tip(trait_pill, {"title": trait_display, "summary": label_txt})
+		top.add_child(trait_pill)
+		if is_way_trait:
+			way_medallion_shown = true
 		var trait_meta := _UI.lbl(col, "[%s]" % trait_display, 0, null, false, &"", "TraitMeta_%d" % index)
 		trait_meta.visible = false
 		trait_meta.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
+	if not choice_way.is_empty() and not way_medallion_shown:
+		var way_tip_summary: String = (
+			_unlocked_by_text(unlock_reason)
+			if (unlock_reason != "" and not is_locked)
+			else (_requires_text(lock_reason) if (lock_reason != "" and is_locked) else label_txt)
+		)
+		var way_med: PanelContainer = _make_way_medallion_socket(
+			choice_way, 20.0, "DaoWayBadge_%d" % index, way_tip_summary
+		)
+		top.add_child(way_med)
+
 	if is_special and not is_locked:
 		var badge_txt: String = _t("ui.centre.special_branch_badge")
 		var badge_tip: String = (
-			_unlocked_by_text(unlock_reason) if unlock_reason != "" else badge_txt
+			_unlocked_by_text(unlock_reason) if unlock_reason != "" else _strip_unicode_chrome(badge_txt)
 		)
 		top.add_child(_special_branch_pill(index, badge_txt, true, label_txt, badge_tip))
 
@@ -918,7 +1032,7 @@ func _build_choice_card(index: int, ch: Dictionary, o: Dictionary) -> Button:
 			pill_txt,
 			f_cols.fg as Color,
 			tip_payload,
-			"status_combat",
+			"badge_combat_jian",
 			f_cols.bg as Color,
 			f_cols.border as Color
 		)
@@ -954,7 +1068,7 @@ func _build_choice_card(index: int, ch: Dictionary, o: Dictionary) -> Button:
 			_UI.rtxt(col, bd_bb, 12, Color(Illustrated.INK, 0.80), true, "CheckBreakdown_%d" % index)
 
 	if is_special and not is_locked and affordable and unlock_reason != "":
-		var unlock_bb: String = _prefixed_bb("status_star", _unlocked_by_text(unlock_reason), 13)
+		var unlock_bb: String = _prefixed_bb("badge_star_dao", _unlocked_by_text(unlock_reason), 13)
 		_UI.rtxt(col, unlock_bb, 13, Illustrated.GILT, true, "SpecialBranchUnlock_%d" % index)
 
 	# Always costs line (AC-EV-42) with Paradox inline symbols & WCAG polarity.
@@ -971,11 +1085,41 @@ func _build_choice_card(index: int, ch: Dictionary, o: Dictionary) -> Button:
 			"AlwaysCost_%d" % index
 		)
 
-	# Outcome summary / Hidden / Deadly hidden warning (AC-EV-42).
+	# Outcome summary / Hidden / Deadly hidden warning (AC-EV-42) + Lethal Vitality Warning (Phase D P1-4).
 	# Hidden/Deadly pills right-align in `top` beside the choice button (same scanning column as Choices #1/#2).
 	var is_hidden: bool = bool(ch.get("hidden", false))
-	var is_deadly: bool = bool(ch.get("deadly", false))
-	var out_summary: String = str(ch.get("outcome_summary", "")).strip_edges()
+	var is_vit_lethal: bool = bool(ch.get("vitality_lethal_risk", false))
+	var is_deadly: bool = bool(ch.get("deadly", false)) or is_vit_lethal
+	var out_summary: String = ""
+	if not is_locked and not is_hidden:
+		if _choice_has_structured_effects(ch):
+			out_summary = GameQuery.summarize_choice_outcomes(ch, _loc()).strip_edges()
+		if out_summary == "":
+			out_summary = str(ch.get("outcome_summary", "")).strip_edges()
+	if not is_locked and is_vit_lethal and not is_hidden:
+		var vit_warn_chip: PanelContainer = _UI.icon_pill(
+			top,
+			"status_warn",
+			_t("ui.centre.lethal_vitality_warn"),
+			Color("#F2D9D2"),
+			Illustrated.CINNABAR,
+			Illustrated.CINNABAR,
+			12,
+			14,
+			"LethalVitalityWarn_%d" % index
+		)
+		vit_warn_chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		vit_warn_chip.focus_mode = Control.FOCUS_NONE
+		vit_warn_chip.mouse_filter = Control.MOUSE_FILTER_STOP
+		var v_loss_i: int = int(roundf(float(ch.get("vitality_loss_pct", 0.0))))
+		var v_cur_i: int = int(roundf(float(ch.get("player_vitality_pct", 0.0))))
+		TooltipLayer.set_tip(
+			vit_warn_chip,
+			{
+				"title": _t("ui.centre.lethal_vitality_warn"),
+				"summary": _t("ui.centre.lethal_vitality_tip", {"p0": v_loss_i, "p1": v_cur_i}),
+			}
+		)
 	if is_locked:
 		pass
 	elif is_hidden:
@@ -1034,7 +1178,7 @@ func _build_choice_card(index: int, ch: Dictionary, o: Dictionary) -> Button:
 		)
 		_UI.rtxt(
 			col,
-			_prefixed_bb("status_lock", formatted_why, 13),
+			_prefixed_bb("badge_lock_brass", formatted_why, 13),
 			13,
 			Illustrated.CINNABAR,
 			true,
@@ -1049,7 +1193,7 @@ func _build_choice_card(index: int, ch: Dictionary, o: Dictionary) -> Button:
 		var unavail_line: String = _cannot_choose_line(why)
 		_UI.rtxt(
 			col,
-			_prefixed_bb("status_lock", unavail_line, 13),
+			_prefixed_bb("badge_lock_brass", unavail_line, 13),
 			13,
 			Illustrated.CINNABAR,
 			true,
@@ -1120,6 +1264,227 @@ func _unlocked_by_text(raw: String) -> String:
 	return _t("ui.centre.special_branch_unlocked_reason", {"p0": t})
 
 
+func _build_trait_or_way_pill(
+	index: int, display_text: String, trait_slug: String, way_dict: Dictionary, choice_label: String
+) -> PanelContainer:
+	var has_way: bool = not way_dict.is_empty()
+	var border_col: Color = Illustrated.BRASS
+	if has_way:
+		border_col = Illustrated.BRASS.lerp(DaoWayIcons.accent_color(way_dict), 0.55)
+	var pill_sb: StyleBoxFlat = _UI.sb(Color("#3A2614"), border_col, 1, 3, 6.0, 2.0)
+	var pill := _UI.panel(null, pill_sb, "TraitBadge_%d" % index)
+	pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	pill.focus_mode = Control.FOCUS_NONE
+	pill.mouse_filter = Control.MOUSE_FILTER_STOP
+	var row := _UI.hbox(pill, 5)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if has_way:
+		var med: PanelContainer = _make_way_medallion_socket(way_dict, 20.0, "TraitWayMedallion_%d" % index)
+		row.add_child(med)
+	else:
+		var ic_tex: Texture2D = null
+		if trait_slug != "":
+			ic_tex = UiSymbols.tex("trait:" + trait_slug)
+		if ic_tex == null:
+			ic_tex = UiSymbols.tex("badge_star_dao")
+		if ic_tex != null:
+			var ic := _UI.tex_rect(row, ic_tex, Vector2(16, 16))
+			ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var lbl := _UI.lbl(row, display_text, 12, Color("#F2D89B"), false, &"RowLabel", "TraitBadgeLabel_%d" % index)
+	lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pill.accessibility_name = display_text
+	TooltipLayer.set_tip(pill, {"title": display_text, "summary": choice_label})
+	return pill
+
+
+func _make_way_medallion_socket(
+	way_dict: Dictionary, px: float = 20.0, node_name: String = "DaoWayMedallion", tip_summary: String = ""
+) -> PanelContainer:
+	var sz: float = clampf(px, 18.0, 24.0)
+	var rad: int = int(sz * 0.5)
+	var rim_col: Color = Illustrated.BRASS.lerp(DaoWayIcons.accent_color(way_dict), 0.55)
+	var sock_sb: StyleBoxFlat = _UI.sb(Color("#18110C"), rim_col, 1, rad, 1.0, 1.0)
+	var sock := _UI.panel(null, sock_sb, node_name)
+	sock.custom_minimum_size = Vector2(sz, sz)
+	sock.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	sock.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	sock.focus_mode = Control.FOCUS_NONE
+	var inner_px: float = maxf(14.0, sz - 4.0)
+	var wtex: Texture2D = DaoWayIcons.icon_texture(way_dict, gd)
+	if wtex != null:
+		var tr := _UI.tex_rect(sock, wtex, Vector2(inner_px, inner_px))
+		tr.name = "DaoWayMedallionIcon"
+		tr.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		tr.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var way_nm: String = str(way_dict.get("name", way_dict.get("id", ""))).strip_edges()
+	sock.accessibility_name = way_nm
+	if tip_summary != "":
+		sock.mouse_filter = Control.MOUSE_FILTER_STOP
+		var fallback_title: String = _strip_unicode_chrome(_t("ui.centre.special_branch_badge"))
+		TooltipLayer.set_tip(sock, {"title": way_nm if way_nm != "" else fallback_title, "summary": tip_summary})
+	else:
+		sock.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return sock
+
+
+static func _strip_unicode_chrome(raw: String) -> String:
+	var out: String = raw
+	for ch in ["✦", "◆", "◈", String.chr(0x2605), "●", "◇", "▸"]:
+		out = out.replace(ch, "")
+	return out.strip_edges()
+
+
+static func _is_way_tag(trait_slug: String, trait_display: String) -> bool:
+	var slug: String = trait_slug.strip_edges().to_lower()
+	if slug != "" and (DaoWayIcons.HERO_ICONS.has(slug) or DaoWayIcons.ELEMENT_START_KEYS.has(slug)):
+		return true
+	if slug.ends_with("_way") or slug.ends_with("_dao") or slug.begins_with("way_"):
+		return true
+	var low: String = trait_display.strip_edges().to_lower()
+	return low.contains("way") or low.contains("dao") or low.contains("đạo")
+
+
+static func _find_way_in_conditions(cond: Variant) -> Dictionary:
+	if not (cond is Dictionary):
+		return {}
+	var cd: Dictionary = cond as Dictionary
+	if str(cd.get("type", "")) == "player_has_way":
+		var out: Dictionary = {}
+		var wid: String = str(cd.get("way_id", "")).strip_edges()
+		var cat: String = str(cd.get("category", "")).strip_edges()
+		if wid != "":
+			out["id"] = wid
+		if cat != "":
+			out["category"] = cat
+		if not out.is_empty():
+			return out
+	for sub_k in ["items", "conditions", "any", "all"]:
+		var sub_v: Variant = cd.get(sub_k, null)
+		if sub_v is Array:
+			for it in sub_v as Array:
+				var found: Dictionary = _find_way_in_conditions(it)
+				if not found.is_empty():
+					return found
+		elif sub_v is Dictionary:
+			var found_d: Dictionary = _find_way_in_conditions(sub_v)
+			if not found_d.is_empty():
+				return found_d
+	return {}
+
+
+static func _find_glimpse_way_in_effects(effects: Array) -> Dictionary:
+	for raw_fx in effects:
+		if not (raw_fx is Dictionary):
+			continue
+		var fx: Dictionary = raw_fx as Dictionary
+		if str(fx.get("type", "")) != "dao_glimpse":
+			continue
+		var pref_ways: Array = Array(fx.get("preferred_ways", []))
+		var pref_cat: String = str(fx.get("preferred_category", "")).strip_edges()
+		var out: Dictionary = {}
+		if not pref_ways.is_empty():
+			out["id"] = str(pref_ways[0]).strip_edges()
+		if pref_cat != "":
+			out["category"] = pref_cat
+		if out.is_empty():
+			out = {"id": "thien_dao", "category": "heaven"}
+		return out
+	return {}
+
+
+static func _infer_way_from_text(raw_text: String) -> Dictionary:
+	var txt: String = raw_text.strip_edges()
+	if txt == "":
+		return {}
+	var folded: String = TextNorm.fold(txt)
+	const WAY_KEYWORDS := [
+		["kiem", "arms", ["sword way", "sword dao", "kiem dao", "way of the sword"]],
+		["dao_blade", "arms", ["sabre way", "sabre dao", "blade way", "blade dao", "dao dao"]],
+		["thuong", "arms", ["spear way", "spear dao", "thuong dao"]],
+		["hoa", "element", ["fire dao", "fire way", "flame dao", "flame way", "hoa dao"]],
+		["thuy", "element", ["water dao", "water way", "thuy dao"]],
+		["moc", "element", ["wood dao", "wood way", "moc dao"]],
+		["kim", "element", ["metal dao", "metal way", "kim dao"]],
+		["tho", "element", ["earth dao", "earth way", "tho dao"]],
+		["loi", "element", ["thunder dao", "thunder way", "lightning dao", "loi dao"]],
+		["bang", "element", ["ice dao", "ice way", "frost dao", "frost way", "bang dao"]],
+		["phong", "element", ["wind dao", "wind way", "phong dao"]],
+		["quang", "element", ["light dao", "light way", "quang dao"]],
+		["am", "element", ["shadow dao", "dark dao", "yin dao", "am dao"]],
+		["hon_don", "element", ["chaos dao", "chaos way", "hon don"]],
+		["dan", "craft", ["alchemy dao", "alchemy way", "pill dao", "dan dao"]],
+		["tran_array", "craft", ["formation dao", "formation way", "array dao", "tran dao"]],
+		["ren", "craft", ["forge dao", "forging dao", "refining dao", "ren dao"]],
+		["thu", "companion", ["beast dao", "beast way", "thu dao"]],
+		["cam", "arts", ["zither dao", "music dao", "cam dao"]],
+		["doc", "life", ["poison dao", "poison way", "doc dao"]],
+		["huyet", "life", ["blood dao", "blood way", "huyet dao"]],
+		["nhan_qua", "rules", ["karma dao", "karma way", "nhan qua"]],
+		["thien_dao", "heaven", ["heaven dao", "heavenly way", "thien dao"]],
+		["tam", "soul", ["heart dao", "soul dao", "tam dao"]],
+	]
+	for spec in WAY_KEYWORDS:
+		for kw in Array(spec[2]):
+			if folded.contains(str(kw)):
+				return {"id": str(spec[0]), "category": str(spec[1]), "name": txt}
+	if folded.contains("way:") or folded.contains("can dao") or folded.contains("requires way"):
+		return {"id": folded.replace(" ", "_"), "category": "heaven", "name": txt}
+	return {}
+
+
+static func _resolve_choice_way_dict(
+	ch: Dictionary, o: Dictionary, trait_badge: String, trait_display: String, unlock_reason: String, lock_reason: String
+) -> Dictionary:
+	for src in [ch, o]:
+		for dict_key in ["way", "dao_way"]:
+			var dv: Variant = src.get(dict_key, null)
+			if dv is Dictionary and not (dv as Dictionary).is_empty():
+				return (dv as Dictionary).duplicate()
+		for id_key in ["way_id", "dao_way_id", "dao_way"]:
+			var id_v: Variant = src.get(id_key, "")
+			if id_v is String and str(id_v).strip_edges() != "":
+				var out: Dictionary = {"id": str(id_v).strip_edges()}
+				var cat_s: String = str(src.get("way_category", src.get("category", ""))).strip_edges()
+				if cat_s != "":
+					out["category"] = cat_s
+				return out
+	var glimpse_v: Variant = ch.get("dao_glimpse", o.get("dao_glimpse", null))
+	if glimpse_v is Dictionary and not (glimpse_v as Dictionary).is_empty():
+		var gd_d: Dictionary = glimpse_v as Dictionary
+		var pw: Array = Array(gd_d.get("preferred_ways", []))
+		var out_g: Dictionary = {}
+		if str(gd_d.get("way_id", "")).strip_edges() != "":
+			out_g["id"] = str(gd_d.get("way_id", "")).strip_edges()
+		elif not pw.is_empty():
+			out_g["id"] = str(pw[0]).strip_edges()
+		var pcat: String = str(gd_d.get("preferred_category", "")).strip_edges()
+		if pcat != "":
+			out_g["category"] = pcat
+		return out_g if not out_g.is_empty() else {"id": "thien_dao", "category": "heaven"}
+	for eff_arr in [
+		Array(ch.get("always", [])),
+		Array(Dictionary(ch.get("success", {})).get("effects", [])),
+	]:
+		var fx_way: Dictionary = _find_glimpse_way_in_effects(eff_arr)
+		if not fx_way.is_empty():
+			return fx_way
+	for cond_key in ["show_conditions", "conditions"]:
+		var cond_way: Dictionary = _find_way_in_conditions(ch.get(cond_key, null))
+		if not cond_way.is_empty():
+			return cond_way
+	var slug: String = trait_badge.strip_edges().to_lower()
+	if slug != "" and (DaoWayIcons.HERO_ICONS.has(slug) or DaoWayIcons.ELEMENT_START_KEYS.has(slug)):
+		return {"id": slug, "name": trait_display if trait_display != "" else slug}
+	for probe in [trait_display, unlock_reason, lock_reason]:
+		var inferred: Dictionary = _infer_way_from_text(str(probe))
+		if not inferred.is_empty():
+			return inferred
+	return {}
+
+
 func _special_branch_pill(
 	index: int, text: String, unlocked: bool, choice_label: String, tip_summary: String
 ) -> PanelContainer:
@@ -1129,20 +1494,25 @@ func _special_branch_pill(
 	var sb := StyleBoxFlat.new()
 	sb.set_border_width_all(1)
 	sb.set_corner_radius_all(3)
-	sb.content_margin_left = 8.0
-	sb.content_margin_right = 8.0
-	sb.content_margin_top = 4.0
-	sb.content_margin_bottom = 4.0
+	sb.content_margin_left = 7.0
+	sb.content_margin_right = 7.0
+	sb.content_margin_top = 3.0
+	sb.content_margin_bottom = 3.0
 	var row := _UI.hbox(pill, 4)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var sym_tex: Texture2D = UiSymbols.tex("status_star" if unlocked else "status_lock")
+	var sym_tex: Texture2D = UiSymbols.tex("badge_star_dao" if unlocked else "badge_lock_brass")
 	if sym_tex != null:
-		var ic := _UI.tex_rect(row, sym_tex, Vector2(14, 14))
+		var ic := _UI.tex_rect(row, sym_tex, Vector2(16, 16))
 		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var lbl := _UI.lbl(row, text, 13, null, false, &"RowLabel", "SpecialBranchLabel")
+	var visible_txt: String = _strip_unicode_chrome(text)
+	var lbl := _UI.lbl(row, visible_txt, 13, null, false, &"RowLabel", "SpecialBranchLabel")
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if visible_txt != text:
+		var meta_lbl := _UI.lbl(row, text, 0, null, false, &"", "SpecialBranchMeta_%d" % index)
+		meta_lbl.visible = false
+		meta_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if unlocked:
 		sb.bg_color = Color("#3A2814")
 		sb.border_color = Illustrated.BRASS
@@ -1162,7 +1532,7 @@ static func _odds_colors(chance: float, force_danger: bool = false) -> Dictionar
 	if force_danger or pct < 40:
 		return {"bg": Color("#F2D9D2"), "border": Illustrated.CINNABAR, "fg": Illustrated.CINNABAR}
 	if pct >= 70:
-		return {"bg": Color("#DCEAD8"), "border": Color("#2E6F4E"), "fg": Color("#1B4D33")}
+		return {"bg": Color("#E4EBDD"), "border": Color("#1B4D38"), "fg": Color("#1B4D38")}
 	return {"bg": Color("#F1E4C5"), "border": Color("#A97B2E"), "fg": Color("#6B4510")}
 
 
@@ -1180,7 +1550,7 @@ func _odds_pill(
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var sym_tex: Texture2D = UiSymbols.tex(sym_id) if sym_id != "" else null
 	if sym_tex != null:
-		var ic := _UI.tex_rect(row, sym_tex, Vector2(14, 14))
+		var ic := _UI.tex_rect(row, sym_tex, Vector2(16, 16))
 		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var lbl := _UI.lbl(row, text, 12, fg, false, &"RowLabel", "OddsLabel")
@@ -1234,45 +1604,212 @@ static func _format_always_costs(always_costs: Array, loc_override: Loc = null) 
 	for raw in always_costs:
 		if not (raw is Dictionary):
 			continue
-		var d: Dictionary = raw as Dictionary
-		var t: String = str(d.get("type", ""))
-		match t:
-			"story_stage", "story_end", "set_flag", "clear_flag", "var_add", "var_set", \
-			"start_story", "followup", "set_world_flag", "clear_world_flag", "world_flag", \
-			"world_var", "queue_event", "chronicle", "add_tag", "remove_tag":
-				continue
-			"linh_thach":
-				var amt_lt: int = int(d.get("amount", 0))
-				var s_lt: String = "%+d" % amt_lt
-				parts.append(l.t("ui.centre.cost.linh_thach", {"p0": s_lt}) if l != null else "%s Spirit Stones" % s_lt)
-			"khi_huyet_loss_pct":
-				var pct: int = int(roundf(absf(float(d.get("amount", 0.0)))))
-				parts.append(l.t("ui.centre.cost.khi_huyet_loss_pct", {"p0": pct}) if l != null else "-%d%% Vitality" % pct)
-			"tam_ma":
-				var amt_tm: int = int(d.get("amount", 0))
-				var s_tm: String = "%+d" % amt_tm
-				parts.append(l.t("ui.centre.cost.tam_ma", {"p0": s_tm}) if l != null else "%s Heart Demon" % s_tm)
-			"dan_doc":
-				var amt_dd: int = int(d.get("amount", 0))
-				var s_dd: String = "%+d" % amt_dd
-				parts.append(l.t("ui.centre.cost.dan_doc", {"p0": s_dd}) if l != null else "%s Pill Toxicity" % s_dd)
-			"relationship":
-				var amt_rel: int = int(d.get("amount", 0))
-				var s_rel: String = "%+d" % amt_rel
-				parts.append(l.t("ui.centre.cost.relationship", {"p0": s_rel}) if l != null else "Attitude %s" % s_rel)
-			"tu_vi":
-				var amt_tv: float = float(d.get("amount", 0.0))
-				var s_tv: String = "%+.0f" % amt_tv
-				parts.append(l.t("ui.centre.cost.tu_vi", {"p0": s_tv}) if l != null else "%s Cultivation" % s_tv)
-			"sect_standing":
-				var amt_ss: int = int(d.get("amount", 0))
-				var s_ss: String = "%+d" % amt_ss
-				parts.append(l.t("ui.centre.cost.sect_standing", {"p0": s_ss}) if l != null else "Sect Standing %s" % s_ss)
-			_:
-				if t != "":
-					var amt: Variant = d.get("amount", "")
-					parts.append("%s %s" % [t, str(amt)] if str(amt) != "" else t)
+		var tag: String = GameQuery.format_effect_tag(raw as Dictionary, l)
+		if tag != "":
+			parts.append(tag)
 	return ", ".join(parts)
+
+
+static func _choice_has_structured_effects(ch: Dictionary) -> bool:
+	for arr in [
+		Array(ch.get("always", [])),
+		Array(Dictionary(ch.get("success", {})).get("effects", [])),
+		Array(Dictionary(ch.get("failure", {})).get("effects", [])),
+	]:
+		if not arr.is_empty():
+			return true
+	return false
+
+
+static func _lookup_event_overlay_record(l: Loc, template_id: String, source_domain: String = "") -> Dictionary:
+	var tid: String = template_id.strip_edges()
+	if l == null or tid == "":
+		return {}
+	var domains: Array[String] = []
+	var sd: String = source_domain.strip_edges()
+	if sd != "":
+		domains.append(sd)
+	for d in ["events_templates", "events_hooks", "events_stories"]:
+		if not domains.has(d):
+			domains.append(d)
+	for dom in domains:
+		var doc: Dictionary = l.load_overlay_document(dom)
+		var recs_v: Variant = doc.get("records", null)
+		if recs_v is Dictionary and (recs_v as Dictionary).has(tid):
+			var rec_v: Variant = (recs_v as Dictionary)[tid]
+			if rec_v is Dictionary and not (rec_v as Dictionary).is_empty():
+				return rec_v as Dictionary
+	return {}
+
+
+static func _render_overlay_event_str(raw: Variant, subs: Dictionary, variant_idx: int, l: Loc) -> String:
+	if raw == null:
+		return ""
+	var chosen: String = ""
+	if raw is Array:
+		var arr: Array = raw as Array
+		if arr.is_empty():
+			return ""
+		var idx: int = clampi(variant_idx, 0, arr.size() - 1) if variant_idx >= 0 else 0
+		chosen = str(arr[idx])
+	else:
+		chosen = str(raw)
+	if chosen == "":
+		return ""
+	var out: String = chosen
+	if out.contains("{") and not subs.is_empty():
+		for k in subs:
+			var ks: String = str(k)
+			var tok: String = ks if (ks.begins_with("{") and ks.ends_with("}")) else ("{%s}" % ks)
+			out = out.replace(tok, str(subs[k]))
+	if l != null and l.active_locale() == Loc.PSEUDO_LOCALE:
+		out = l.pseudo_transform(out)
+	return out
+
+
+## Resolves Tier-2 L10n overlay prose (`title`, `text`, choice `label` via `orig_idx`, and outcome text)
+## onto a deep copy of pending event view [param ev] in [param loc_override]'s active locale without mutating [param ev].
+static func resolve_localized_event_view(ev: Dictionary, loc_override: Loc = null) -> Dictionary:
+	var out: Dictionary = ev.duplicate(true)
+	var l: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
+	if l == null:
+		return out
+	var tid: String = str(out.get("template_id", "")).strip_edges()
+	var dom: String = str(out.get("source_domain", "")).strip_edges()
+	var subs: Dictionary = Dictionary(out.get("subs", {})) if out.get("subs") is Dictionary else {}
+	var ov: Dictionary = _lookup_event_overlay_record(l, tid, dom)
+	if not ov.is_empty():
+		if ov.has("title"):
+			var lt: String = _render_overlay_event_str(
+				ov.get("title"), subs, int(out.get("title_variant_idx", -1)), l
+			)
+			if lt != "":
+				out["title"] = lt
+		if ov.has("text"):
+			var lb: String = _render_overlay_event_str(
+				ov.get("text"), subs, int(out.get("text_variant_idx", -1)), l
+			)
+			if lb != "":
+				out["text"] = lb
+		var ov_choices: Array = Array(ov.get("choices", [])) if ov.get("choices") is Array else []
+		var out_choices: Array = Array(out.get("choices", []))
+		for i in out_choices.size():
+			if not (out_choices[i] is Dictionary):
+				continue
+			var ch: Dictionary = out_choices[i] as Dictionary
+			var orig_i: int = int(ch.get("orig_idx", i))
+			if orig_i < 0 or orig_i >= ov_choices.size() or not (ov_choices[orig_i] is Dictionary):
+				continue
+			var ov_c: Dictionary = ov_choices[orig_i] as Dictionary
+			if ov_c.has("label"):
+				var clbl: String = _render_overlay_event_str(ov_c.get("label"), subs, -1, l)
+				if clbl != "":
+					ch["label"] = clbl
+			for ok_key in ["success", "failure"]:
+				if ov_c.get(ok_key) is Dictionary and ch.get(ok_key) is Dictionary:
+					var ov_o: Dictionary = ov_c[ok_key] as Dictionary
+					var ch_o: Dictionary = ch[ok_key] as Dictionary
+					if ov_o.has("text"):
+						var ot: String = _render_overlay_event_str(ov_o.get("text"), subs, -1, l)
+						if ot != "":
+							ch_o["text"] = ot
+					if ov_o.has("empty_text"):
+						var et: String = _render_overlay_event_str(ov_o.get("empty_text"), subs, -1, l)
+						if et != "":
+							ch_o["empty_text"] = et
+	var sid: String = str(out.get("story_id", "")).strip_edges()
+	if sid != "":
+		var st_ov: Dictionary = _lookup_event_overlay_record(l, sid, "events_stories")
+		if st_ov.has("name"):
+			var snm: String = _render_overlay_event_str(st_ov.get("name"), subs, -1, l)
+			if snm != "":
+				out["story_name"] = snm
+	return out
+
+
+## Resolves the localized choice label for a resolved event using [param meta] (`template_id`, `source_domain`,
+## `orig_choice_index`, `subs`). Returns [param fallback_label] when no matching overlay exists.
+static func resolve_localized_choice_label(
+	meta: Dictionary, fallback_label: String = "", loc_override: Loc = null
+) -> String:
+	var l: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
+	if l == null:
+		return fallback_label
+	var ov: Dictionary = _lookup_event_overlay_record(
+		l, str(meta.get("template_id", "")), str(meta.get("source_domain", ""))
+	)
+	if ov.is_empty():
+		return fallback_label
+	var ov_choices: Variant = ov.get("choices", null)
+	var orig_i: int = int(meta.get("orig_choice_index", meta.get("choice_index", -1)))
+	if not (ov_choices is Array) or orig_i < 0 or orig_i >= (ov_choices as Array).size():
+		return fallback_label
+	var ov_c_v: Variant = (ov_choices as Array)[orig_i]
+	if not (ov_c_v is Dictionary):
+		return fallback_label
+	var subs: Dictionary = Dictionary(meta.get("subs", {})) if meta.get("subs") is Dictionary else {}
+	var rendered: String = _render_overlay_event_str((ov_c_v as Dictionary).get("label", ""), subs, -1, l)
+	return rendered if rendered != "" else fallback_label
+
+
+## Resolves the localized outcome prose (`success` / `failure` / `empty_text` + `{paid}` & `subs`) for a resolved
+## event choice from Tier-2 L10n overlays. Returns [param fallback_text] when absent.
+static func resolve_localized_outcome_text(
+	meta: Dictionary, fallback_text: String = "", loc_override: Loc = null
+) -> String:
+	var l: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
+	if l == null:
+		return fallback_text
+	var ov: Dictionary = _lookup_event_overlay_record(
+		l, str(meta.get("template_id", "")), str(meta.get("source_domain", ""))
+	)
+	if ov.is_empty():
+		return fallback_text
+	var ov_choices: Variant = ov.get("choices", null)
+	var orig_i: int = int(meta.get("orig_choice_index", meta.get("choice_index", -1)))
+	if not (ov_choices is Array) or orig_i < 0 or orig_i >= (ov_choices as Array).size():
+		return fallback_text
+	var ov_c_v: Variant = (ov_choices as Array)[orig_i]
+	if not (ov_c_v is Dictionary):
+		return fallback_text
+	var ov_c: Dictionary = ov_c_v as Dictionary
+	var ok_key: String = "success" if bool(meta.get("success", true)) else "failure"
+	var ov_o_v: Variant = ov_c.get(ok_key, ov_c.get("success", null))
+	if not (ov_o_v is Dictionary):
+		return fallback_text
+	var ov_o: Dictionary = ov_o_v as Dictionary
+	var use_empty: bool = bool(meta.get("used_empty_text", false))
+	var raw_txt: Variant = ov_o.get("empty_text", "") if use_empty else ov_o.get("text", "")
+	if use_empty and str(raw_txt).strip_edges() == "":
+		raw_txt = ov_o.get("text", "")
+	var subs: Dictionary = (
+		(meta.get("subs") as Dictionary).duplicate() if meta.get("subs") is Dictionary else {}
+	)
+	subs["paid"] = str(int(meta.get("paid", 0)))
+	var rendered: String = _render_overlay_event_str(raw_txt, subs, -1, l)
+	return rendered if rendered != "" else fallback_text
+
+
+## Applies localized choice label and outcome prose onto `session.choose()` summary [param lines] using [param meta].
+static func localize_outcome_summary_lines(
+	lines: Array, meta: Dictionary, loc_override: Loc = null
+) -> Array:
+	var out: Array = lines.duplicate()
+	if out.is_empty() or meta.is_empty():
+		return out
+	var base_lbl: String = str(meta.get("choice_label", ""))
+	var loc_lbl: String = resolve_localized_choice_label(meta, base_lbl, loc_override)
+	if loc_lbl != "" and str(out[0]).begins_with("> "):
+		if base_lbl == "" or str(out[0]) == "> " + base_lbl:
+			out[0] = "> " + loc_lbl
+	var base_otxt: String = str(meta.get("outcome_text", ""))
+	var loc_otxt: String = resolve_localized_outcome_text(meta, base_otxt, loc_override)
+	if loc_otxt != "" and out.size() > 2:
+		if base_otxt != "" and str(out[2]) == base_otxt:
+			out[2] = loc_otxt
+		elif str(out[2]).strip_edges() == "" and base_otxt == "":
+			out[2] = loc_otxt
+	return out
 
 
 func _close() -> void:
@@ -1313,12 +1850,14 @@ func _trap_focus() -> void:
 	_UI.trap_focus(self)
 
 
-func _focus_now(c: Control, expected_serial: int = -1) -> void:
+func _focus_now(c_v: Variant, expected_serial: int = -1) -> void:
 	if expected_serial >= 0 and expected_serial != _open_serial:
+		return
+	if c_v == null or not is_instance_valid(c_v) or not (c_v is Control):
 		return
 	var prev_follow: bool = _buttons_scroll.follow_focus
 	_buttons_scroll.follow_focus = false
-	_UI.focus_now(c)
+	_UI.focus_now(c_v as Control)
 	if _preserve_scroll_serial != _open_serial:
 		_scroll.scroll_vertical = 0
 		_buttons_scroll.scroll_vertical = 0
@@ -1367,7 +1906,8 @@ func _set_header_portrait(info: Dictionary) -> void:
 	if ptex == null:
 		_header_portrait_host.visible = false
 		return
-	var med: Control = Illustrated.medallion(ptex, 56.0, false, _loc())
+	var p_sz: float = HEADER_PORTRAIT_PX_COMPACT if _is_compact_viewport() else HEADER_PORTRAIT_PX
+	var med: Control = Illustrated.medallion(ptex, p_sz, false, _loc())
 	med.name = "HeaderPortraitMedallion"
 	med.focus_mode = Control.FOCUS_NONE
 	med.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1466,13 +2006,13 @@ static func _event_emblem_id(ev: Dictionary, odds: Array) -> String:
 		if choices[i] is Dictionary:
 			var ch: Dictionary = choices[i] as Dictionary
 			if not Dictionary(ch.get("fight_odds", {})).is_empty():
-				return "status_combat"
+				return "badge_combat_jian"
 			if str(Dictionary(ch.get("check", {})).get("type", "")) == "combat":
-				return "status_combat"
+				return "badge_combat_jian"
 		if i < odds.size() and odds[i] is Dictionary:
 			var od: Dictionary = odds[i] as Dictionary
 			if bool(od.get("has_fight", false)) or not Dictionary(od.get("fight_odds", {})).is_empty():
-				return "status_combat"
+				return "badge_combat_jian"
 	if (
 		str(ev.get("story_name", "")) != ""
 		or str(ev.get("chain", "")) != ""
@@ -1587,9 +2127,7 @@ func _polish_guidance_pills() -> void:
 		if lbl == null:
 			continue
 		var raw_txt: String = lbl.text.strip_edges()
-		var clean_txt: String = raw_txt
-		if clean_txt.begins_with("◆ "):
-			clean_txt = clean_txt.substr(2).strip_edges()
+		var clean_txt: String = _strip_unicode_chrome(raw_txt)
 		var has_qa_stats: bool = (
 			clean_txt.contains("trials")
 			or clean_txt.contains("floor")
@@ -1720,7 +2258,7 @@ static func _stat_symbol_id(stat_id: String) -> String:
 
 static func _strip_marker_prefix(raw: String) -> String:
 	var s: String = raw
-	for prefix in ["◆ ", String.chr(0x2694) + " ", "[!] "]:
+	for prefix in ["◆ ", "✦ ", "◈ ", String.chr(0x2605) + " ", String.chr(0x2694) + " ", "[!] "]:
 		if s.begins_with(prefix):
 			s = s.substr(prefix.length()).strip_edges()
 	return s
@@ -1748,7 +2286,7 @@ static func _infer_clause_symbol(clause: String, fallback_sym: String = "") -> S
 	if low.contains("định đoạt sinh tử") or low.contains("mercy"):
 		return "sym_karma"
 	if low.contains("giao đấu") or low.contains("phục kích") or low.contains("combat") or low.contains("ambush"):
-		return "status_combat"
+		return "badge_combat_jian"
 	if low.contains("manh mối") or low.contains("giai đoạn") or low.contains("chronicle") or low.contains("clue"):
 		return "sym_chronicle"
 	if low.contains("hảo cảm") or low.contains("attitude") or low.contains("uy vọng") or low.contains("standing"):
@@ -1830,9 +2368,9 @@ static func _make_odds_badge(
 	sb.content_margin_bottom = 4.0
 	var row := _UI.hbox(pill, 4)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var ic_tex: Texture2D = UiSymbols.tex("sym_odds" if ok else "status_lock")
+	var ic_tex: Texture2D = UiSymbols.tex("sym_odds" if ok else "badge_lock_brass")
 	if ic_tex != null:
-		var ic := _UI.tex_rect(row, ic_tex, Vector2(15, 15))
+		var ic := _UI.tex_rect(row, ic_tex, Vector2(16, 16))
 		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var lbl := _UI.lbl(row, "", 13, null, false, &"RowLabel", "OddsLabel")

@@ -71,6 +71,8 @@ const PORTRAIT_SIZE_1080 := Vector2(200, 250)
 const PORTRAIT_SIZE_720 := Vector2(145, 180)
 const DUEL_MARGIN_H_1080: int = 40
 const DUEL_MARGIN_H_720: int = 24
+const DUEL_MARGIN_TOP_1080: int = 42
+const DUEL_MARGIN_TOP_720: int = 18
 const WARD_FRAME_GROW_1080: float = 14.0
 const WARD_FRAME_GROW_720: float = 10.0
 const FIGHTER_BAY_SEP_1080: int = 16
@@ -363,7 +365,7 @@ func _init() -> void:
 	var head: HBoxContainer = _strip_row(_root_vbox, "HeaderStrip")
 	_header_strip = head.get_parent() as Control
 	head.add_theme_constant_override("separation", 10)
-	var sit_tex: Texture2D = UiSymbols.tex("status_combat")
+	var sit_tex: Texture2D = UiSymbols.tex("badge_combat_jian")
 	if sit_tex != null:
 		var sit_ic := _W.tex_rect(head, sit_tex, Vector2(16, 16), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "SituationIcon")
 		sit_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -387,7 +389,7 @@ func _init() -> void:
 			"title": _tr("ui.fight.blind_encounter_prep_off"),
 			"summary": _tr("ui.fight.fight_preparation_talismans_are_skipped_in_b")
 		},
-		"sym_talisman"
+		"status_warn"
 	)
 	_setup_hdr_badge(
 		head,
@@ -403,7 +405,7 @@ func _init() -> void:
 		false,
 		"",
 		null,
-		"sym_tribulation"
+		"trait:tribulation_survivor"
 	)
 	_setup_hdr_badge(
 		head,
@@ -419,13 +421,8 @@ func _init() -> void:
 		false,
 		_tr("ui.fight.inspect_r3"),
 		null,
-		"status_star"
+		"badge_star_dao"
 	)
-	var time_tex: Texture2D = UiSymbols.tex("sym_time")
-	if time_tex != null:
-		var time_ic := _W.tex_rect(head, time_tex, Vector2(14, 14), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "ClockIcon")
-		time_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		time_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for pair in [
 		[_clock, "ui.fight.the_fight_clock_seconds_since_the_fight_bega"],
 		[_pulse, "ui.fight.pulses_so_far_once_a_second_each_side_regene"]
@@ -596,8 +593,8 @@ func _init() -> void:
 	_duel_margins.z_index = 2
 	_duel_margins.add_theme_constant_override("margin_left", DUEL_MARGIN_H_1080)
 	_duel_margins.add_theme_constant_override("margin_right", DUEL_MARGIN_H_1080)
-	_duel_margins.add_theme_constant_override("margin_top", 10)
-	_duel_margins.add_theme_constant_override("margin_bottom", 10)
+	_duel_margins.add_theme_constant_override("margin_top", DUEL_MARGIN_TOP_1080)
+	_duel_margins.add_theme_constant_override("margin_bottom", 12)
 	_duel_scroll.add_child(_duel_margins)
 
 	_duel_content.name = "DuelScrollContent"
@@ -639,8 +636,8 @@ func _init() -> void:
 	_portrait_stage_a.item_rect_changed.connect(_float_overlay.queue_redraw)
 	_portrait_col_a.name = "PortraitColA"
 	_portrait_col_a.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_portrait_col_a.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_portrait_col_a.alignment = BoxContainer.ALIGNMENT_CENTER
+	_portrait_col_a.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	_portrait_col_a.alignment = BoxContainer.ALIGNMENT_BEGIN
 	_portrait_col_a.add_theme_constant_override("separation", FIGHTER_BAY_SEP_1080)
 	_portrait_col_a.mouse_filter = Control.MOUSE_FILTER_PASS
 	_portrait_col_a.item_rect_changed.connect(_layout_ward_barriers)
@@ -654,8 +651,8 @@ func _init() -> void:
 	_portrait_stage_b.item_rect_changed.connect(_float_overlay.queue_redraw)
 	_portrait_col_b.name = "PortraitColB"
 	_portrait_col_b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_portrait_col_b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_portrait_col_b.alignment = BoxContainer.ALIGNMENT_CENTER
+	_portrait_col_b.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	_portrait_col_b.alignment = BoxContainer.ALIGNMENT_BEGIN
 	_portrait_col_b.add_theme_constant_override("separation", FIGHTER_BAY_SEP_1080)
 	_portrait_col_b.mouse_filter = Control.MOUSE_FILTER_PASS
 	_portrait_col_b.item_rect_changed.connect(_layout_ward_barriers)
@@ -737,16 +734,17 @@ func _init() -> void:
 	# --- 4. Playback Strip ---
 	var bar: HBoxContainer = _strip_row(_root_vbox, "PlaybackStrip")
 	_playback_strip = bar.get_parent() as Control
-	bar.add_theme_constant_override("separation", 8)
+	bar.add_theme_constant_override("separation", 6)
 	_prev_btn = _button(bar, "◀◀", _tr("ui.fight.previous_event"), func(): _step(-1))
+	_style_playback_btn(_prev_btn, false, 6.0)
 	_play.text = _tr("ui.fight.play")
 	TooltipLayer.set_tip(_play, _tr("ui.fight.play_pause_space"))
 	_play.pressed.connect(_toggle)
+	_style_playback_btn(_play, true, 10.0)
 	bar.add_child(_play)
 	_next_btn = _button(bar, "▶▶", _tr("ui.fight.next_event"), func(): _step(1))
+	_style_playback_btn(_next_btn, false, 6.0)
 	var speed_group := ButtonGroup.new()
-	var spd_on := _W.sb(Color("#6E4B18"), Color("#F2DC9B"), 2, 3, 10, 4)
-	var spd_on_hover := _W.sb_dup(spd_on, spd_on.bg_color.lightened(0.08), Color("#F2DC9B"))
 	for i in SPEEDS.size():
 		var sp: float = SPEEDS[i]
 		var sp_label: String = ("%.1f×" % sp) if sp < 1.0 else ("%d×" % int(sp))
@@ -757,18 +755,17 @@ func _init() -> void:
 			func(): _set_speed(sp),
 			sp_name,
 			&"",
-			Vector2.ZERO,
+			Vector2(0, 32),
 			_tr("ui.fight.speed", {"p0": i + 1})
 		)
 		sp_btn.toggle_mode = true
 		sp_btn.button_group = speed_group
+		sp_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		sp_btn.button_pressed = is_equal_approx(_speed, sp)
-		sp_btn.add_theme_stylebox_override(&"pressed", spd_on)
-		sp_btn.add_theme_stylebox_override(&"hover_pressed", spd_on_hover)
-		sp_btn.add_theme_color_override(&"font_pressed_color", Color("#FFF6E0"))
-		sp_btn.add_theme_color_override(&"font_hover_pressed_color", Color("#FFF6E0"))
+		_W.style_active_tab(sp_btn, sp_btn.button_pressed, true)
 		_speed_buttons.append(sp_btn)
 	_skip_btn = _button(bar, _tr("ui.fight.skip_to_result"), _tr("ui.fight.skip_to_the_end_s"), _skip)
+	_style_playback_btn(_skip_btn, false, 8.0)
 	_W.ctl(
 		_scrub,
 		{
@@ -805,6 +802,7 @@ func _init() -> void:
 	bar.add_child(_log_drawer_btn)
 	_back.text = _back_button_label()
 	_back.visible = true
+	_style_playback_btn(_back, false, 10.0)
 	_back.pressed.connect(close_screen)
 	bar.add_child(_back)
 
@@ -869,7 +867,7 @@ func _setup_portrait_stage(
 ) -> void:
 	stage.name = "PortraitStage" + side
 	stage.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	stage.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	stage.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	stage.custom_minimum_size = PORTRAIT_SIZE_1080
 	stage.clip_contents = false
 	stage.z_index = -1  # portrait_anchor at z=2 lands globally at z=3 (between UnitInfoScrim z=2 and WardBarrier z=4)
@@ -923,7 +921,7 @@ func _layout_ward_barriers() -> void:
 	if layer_sz.x <= 1.0 or layer_sz.y <= 1.0:
 		layer_sz = Vector2(1256.0, 294.0) if short else Vector2(1892.0, 472.0)
 
-	var fallback_y: float = roundf((layer_sz.y - psz.y) * 0.5)
+	var fallback_y: float = float(DUEL_MARGIN_TOP_720 if short else DUEL_MARGIN_TOP_1080)
 	var fallback_rects: Dictionary = {
 		"A": Rect2(Vector2(margin_x, fallback_y), psz).grow(grow_px),
 		"B": Rect2(Vector2(layer_sz.x - margin_x - psz.x, fallback_y), psz).grow(grow_px),
@@ -1014,6 +1012,7 @@ func _build_log_drawer() -> void:
 		{"all": Color("#E8D9B5")},
 		13
 	)
+	_W.filigree_rule(centre, 8.0, "LogHeaderFiligree")
 
 	_art_filter_banner.name = "LogArtFilterBanner"
 	_art_filter_banner.visible = false
@@ -1630,8 +1629,16 @@ func _rebuild_fight_prep_overlay() -> void:
 	var body_w: float = minf(560.0, maxf(340.0, vp.x - 80.0))
 	var outer := _W.vbox(_prep_overlay, 8, "FightPrepBody")
 	outer.custom_minimum_size = Vector2(body_w, 0)
+	var prep_title_row := _W.hbox(outer, 8, "FightPrepTitleRow")
+	var prep_ic_tex: Texture2D = UiSymbols.tex("badge_combat_jian")
+	if prep_ic_tex != null:
+		var prep_ic := _W.tex_rect(
+			prep_title_row, prep_ic_tex, Vector2(20, 20), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "FightPrepTitleIcon"
+		)
+		prep_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		prep_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_W.wlbl(
-		outer,
+		prep_title_row,
 		_tr("ui.fight.fight_preparation", {"p0": str(_prep_ctx.get("situation", "Foreseen")).capitalize()}),
 		0,
 		Color("#F4E5C0"),
@@ -1640,6 +1647,7 @@ func _rebuild_fight_prep_overlay() -> void:
 		true
 	)
 	_W.wlbl(outer, _tr("ui.fight.all_preparation_talismans_default_off_phu_ba"), 12, Color("#D8CFC0"), &"", "", true)
+	_W.filigree_rule(outer, 8.0, "FightPrepHeaderDivider")
 	var scroll := ScrollContainer.new()
 	scroll.name = "FightPrepScroll"
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -1685,13 +1693,9 @@ func _rebuild_fight_prep_overlay() -> void:
 		if pb_ok
 		else _tr("ui.fight.safe_no_phu_bao")
 	)
-	var latch_icon_p: String = (
-		"res://assets/icons/ui/status_combat.png"
-		if (pb_ok and latch.button_pressed)
-		else "res://assets/icons/ui/status_shield.png"
-	)
-	if ResourceLoader.exists(latch_icon_p):
-		latch.icon = load(latch_icon_p) as Texture2D
+	var latch_tex: Texture2D = UiSymbols.tex("badge_combat_jian" if (pb_ok and latch.button_pressed) else "status_shield")
+	if latch_tex != null:
+		latch.icon = latch_tex
 		latch.expand_icon = true
 	var lsb := _W.sb(
 		Color("#5C1E1A") if latch.button_pressed else Color("#1D2227"),
@@ -1764,15 +1768,17 @@ func _rebuild_fight_prep_overlay() -> void:
 	var max_scroll_h: float = maxf(180.0, vp.y - 190.0)
 	var inner_h: float = col.get_combined_minimum_size().y
 	scroll.custom_minimum_size = Vector2(body_w, minf(inner_h, max_scroll_h))
+	_W.filigree_rule(outer, 8.0, "FightPrepFooterDivider")
 	var footer := _W.hbox(outer, 8)
 	footer.alignment = BoxContainer.ALIGNMENT_END
-	_W.btn(
+	var cancel_prep_btn: Button = _W.btn(
 		footer,
 		_tr("ui.common.cancel"),
 		func():
 			close_screen(),
 		"CancelFightPrepBtn"
 	)
+	_style_playback_btn(cancel_prep_btn, false, 12.0)
 	var begin_btn: Button = _W.btn(
 		footer,
 		_tr("ui.fight.begin_fight"),
@@ -1784,6 +1790,11 @@ func _rebuild_fight_prep_overlay() -> void:
 		"BeginFightBtn",
 		&"CommitButton"
 	)
+	var begin_ic: Texture2D = UiSymbols.tex("badge_combat_jian")
+	if begin_ic != null:
+		begin_btn.icon = begin_ic
+		begin_btn.expand_icon = true
+		begin_btn.add_theme_constant_override(&"icon_max_width", 16)
 	begin_btn.disabled = _prep_odds_busy
 	_prep_overlay.reset_size()
 	_center_fight_prep_overlay()
@@ -1818,6 +1829,7 @@ func _add_prep_group(
 			else (_tr("ui.fight.on") if btn.button_pressed else _tr("ui.fight.off"))
 		)
 		btn.text = "%s (T%d · ×%d): %s" % [nm, tier, qty, st_txt]
+		_W.style_active_tab(btn, btn.button_pressed, true)
 		TooltipLayer.set_tip(
 			btn,
 			{
@@ -1952,6 +1964,7 @@ func _build_combat_belt_pill_section(parent: Control) -> void:
 		if is_on:
 			st_txt = _tr("ui.fight.on") if armed_count <= 1 else ("%s ×%d" % [_tr("ui.fight.on"), armed_count])
 		btn.text = "%s (Q%d · ×%d): %s" % [nm, qual, qty, st_txt]
+		_W.style_active_tab(btn, btn.button_pressed, true)
 		var trig_desc: String = ""
 		match trig:
 			"hp_below":
@@ -2204,6 +2217,7 @@ func _make_prep_opt_btn(parent: Control, sid: String, opt_id: String, is_on: boo
 	)
 	b.toggle_mode = true
 	b.button_pressed = is_on
+	_W.style_active_tab(b, is_on, true)
 	return b
 
 
@@ -2218,10 +2232,21 @@ func _add_prep_badge(
 	fs: int,
 	pad_x: int,
 	tip: Dictionary,
-	a11y: String = ""
+	a11y: String = "",
+	icon_id: String = ""
 ) -> void:
+	var clean_txt: String = text.strip_edges().trim_prefix("◆ ").trim_prefix("◆")
 	var p := _W.panel(row, _W.sb(bg, border, 1, 3, pad_x, 3), bname)
-	_W.lbl(p, text, fs, fg, false, &"", lname)
+	var ic_tex: Texture2D = UiSymbols.tex(icon_id) if icon_id != "" else null
+	if ic_tex != null:
+		var hb := _W.hbox(p, 5, bname + "Row")
+		hb.alignment = BoxContainer.ALIGNMENT_CENTER
+		var tr := _W.tex_rect(hb, ic_tex, Vector2(14, 14), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, bname + "Icon")
+		tr.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_W.lbl(hb, clean_txt, fs, fg, false, &"", lname)
+	else:
+		_W.lbl(p, clean_txt, fs, fg, false, &"", lname)
 	if a11y != "":
 		p.accessibility_name = a11y
 	TooltipLayer.set_tip(p, tip)
@@ -2246,13 +2271,15 @@ func _build_fight_prep_odds_panel(parent: Control) -> void:
 			row,
 			"FightPrepOddsBadge",
 			"FightPrepOddsLabel",
-			"◆ " + busy_txt,
+			busy_txt,
 			Color("#241912"),
 			Color("#9E7F45"),
 			Color("#F4EEDB"),
 			13,
 			8,
-			{"title": busy_txt, "summary": _tr("ui.fight.simulated_trial_fights_using_your_current_pr")}
+			{"title": busy_txt, "summary": _tr("ui.fight.simulated_trial_fights_using_your_current_pr")},
+			"",
+			"badge_star_dao"
 		)
 	elif (mode == "trial_fights") or (mode == "" and not qualitative_only and odds.has("p_hat")):
 		var fmt: Dictionary = HudReadouts.format_foreseen_odds(odds)
@@ -2264,7 +2291,7 @@ func _build_fight_prep_odds_panel(parent: Control) -> void:
 			(
 				"%s%s"
 				% [
-					str(fmt.get("pill_text", "◆ " + pct_txt)),
+					str(fmt.get("pill_text", pct_txt)),
 					(" · " + _tr("ui.fight.recalculating")) if _prep_odds_busy else ""
 				]
 			),
@@ -2278,27 +2305,32 @@ func _build_fight_prep_odds_panel(parent: Control) -> void:
 				"fact": str(fmt.get("fact_text", "")),
 				"summary": _tr("ui.fight.simulated_trial_fights_using_your_current_pr"),
 				"lines": Array(fmt.get("tooltip_lines", []))
-			}
+			},
+			"",
+			"badge_star_dao"
 		)
 	else:
 		# Ambush / Blind: qualitative rating band ONLY — strictly zero '%' characters.
 		var qfmt: Dictionary = HudReadouts.format_qualitative_band(odds)
+		var band_disp: String = str(qfmt.get("band_display", "Even")).strip_edges().trim_prefix("◆ ").trim_prefix("◆")
 		_add_prep_badge(
 			row,
 			"FightPrepOddsBadge",
 			"FightPrepOddsLabel",
-			str(qfmt.get("pill_text", "◆ Even · Ambush")),
+			str(qfmt.get("pill_text", "Even · Ambush")),
 			Color("#241912"),
 			Color("#D8A657"),
 			Color("#F4EEDB"),
 			13,
 			8,
 			{
-				"title": _tr("ui.fight.encounter_estimate", {"p0": str(qfmt.get("band_display", "◆ Even"))}),
+				"title": _tr("ui.fight.encounter_estimate", {"p0": band_disp}),
 				"fact": _tr("ui.fight.qualitative_estimate_only", {"p0": str(qfmt.get("sit_word", "Ambush"))}),
 				"summary": _tr("ui.fight.surprised_or_blind_encounters_show_a_qualita"),
 				"lines": Array(qfmt.get("tooltip_lines", []))
-			}
+			},
+			"",
+			"badge_star_dao"
 		)
 	if bool(odds.get("alarm_stepped", false)):
 		_add_prep_badge(
@@ -2315,7 +2347,9 @@ func _build_fight_prep_odds_panel(parent: Control) -> void:
 				"title": _tr("ui.fight.alarm_array_step_up"),
 				"fact": _tr("ui.fight.encounter_readiness_upgraded"),
 				"summary": _tr("ui.fight.your_alarm_array_warned_you_in_time_stepping")
-			}
+			},
+			"",
+			"status_shield"
 		)
 	if bool(odds.get("enemy_talisman_caution", false)):
 		_add_prep_badge(
@@ -2333,7 +2367,8 @@ func _build_fight_prep_odds_panel(parent: Control) -> void:
 				"fact": _tr("ui.fight.non_spoiler_warning"),
 				"summary": _tr("ui.fight.this_opponent_is_seasoned_enough_to_carry_co")
 			},
-			_tr("ui.fight.talisman_caution_opponent_may_carry_hidden_c")
+			_tr("ui.fight.talisman_caution_opponent_may_carry_hidden_c"),
+			"status_warn"
 		)
 
 
@@ -2775,7 +2810,9 @@ func _set_speed(sp: float, persist: bool = true) -> void:
 	_vfx_layer.set_speed(_speed)
 	_sfx_mixer.set_speed(_speed)
 	for i in mini(_speed_buttons.size(), SPEEDS.size()):
-		_speed_buttons[i].set_pressed_no_signal(is_equal_approx(_speed, SPEEDS[i]))
+		var is_on: bool = is_equal_approx(_speed, SPEEDS[i])
+		_speed_buttons[i].set_pressed_no_signal(is_on)
+		_W.style_active_tab(_speed_buttons[i], is_on, true)
 	if persist:
 		if _settings != null:
 			var cur_v: Variant = _settings.value("fight_speed")
@@ -5085,14 +5122,24 @@ func _render_telegraph_strip(
 		var l1 := _W.lbl(shbox, first_nm, font_sz, FightHudTelegraphs.COL_BONE_TEXT, false, &"RowLabel", "StancePrimaryLbl")
 		l1.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		if coex:
+			var coex_row := _W.hbox(shbox, 3, "StanceCoexistsBadge")
+			coex_row.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			coex_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var coex_ic_tex: Texture2D = UiSymbols.tex("badge_star_dao", _colourblind)
+			if coex_ic_tex != null:
+				var coex_ic := _W.tex_rect(
+					coex_row, coex_ic_tex, Vector2(12, 12), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "StanceCoexistsIcon"
+				)
+				coex_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+				coex_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			var dot_lbl := _W.lbl(
-				shbox,
-				"● " + FightHudTelegraphs.tr_hud(_loc(), "ui.fight_hud.coexists", "Coexists"),
+				coex_row,
+				FightHudTelegraphs.tr_hud(_loc(), "ui.fight_hud.coexists", "Coexists"),
 				9 if short else 10,
 				jade_c,
 				false,
 				&"RowLabel",
-				"StanceCoexistsBadge"
+				"StanceCoexistsLbl"
 			)
 			dot_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			var second_nm: String = _short_stance_name(str((stances[1] as Dictionary).get("name", "")), short)
@@ -5804,8 +5851,20 @@ func _set_chips(flow: Control, items: Array) -> void:
 		var chip: FightChip = kids[i]
 		var x: Dictionary = items[i]
 		chip.icon = x.icon
+		var chip_k: String = str(x.get("key", "")).to_lower()
+		var pol_s: String = str(x.polarity)
+		if chip_k.contains("ward") or chip_k.contains("shield"):
+			chip.fallback_icon_id = "status_shield"
+		elif chip_k.contains("pb_") or chip_k.contains("windup"):
+			chip.fallback_icon_id = "badge_combat_jian"
+		elif pol_s == "debuff":
+			chip.fallback_icon_id = "status_warn"
+		elif pol_s == "buff":
+			chip.fallback_icon_id = "status_shield"
+		else:
+			chip.fallback_icon_id = "badge_star_dao"
 		chip.count = str(x.count)
-		chip.polarity = str(x.polarity)
+		chip.polarity = pol_s
 		chip.short = str(x.short)
 		chip.colourblind = _colourblind
 		var default_tint: Color = x.get("tint", Color("#C9A25A"))
@@ -6198,14 +6257,14 @@ func _render_result_overlay() -> void:
 		var title_row := _W.hbox(col, 8, "ResultOverlayTitleRow")
 		title_row.alignment = BoxContainer.ALIGNMENT_CENTER
 		var seal_path: String = SEAL_JADE_PATH if winner_s == "A" else (SEAL_VERMILION_PATH if winner_s == "B" else "")
-		var seal_tex: Texture2D = _load_texture(seal_path) if seal_path != "" else null
+		var seal_tex: Texture2D = _load_texture(seal_path) if seal_path != "" else UiSymbols.tex("badge_combat_jian")
 		if seal_tex != null:
 			var sl := _W.tex_rect(title_row, seal_tex, Vector2(32, 32), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "ResultSealLeft")
 			sl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			sl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var title := _W.lbl(
 			title_row,
-			"✦  %s  ✦" % str(parts.head),
+			str(parts.head),
 			16 if short else 19,
 			Color("#F4E5C0"),
 			false,
@@ -6217,6 +6276,7 @@ func _render_result_overlay() -> void:
 			var sr := _W.tex_rect(title_row, seal_tex, Vector2(32, 32), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "ResultSealRight")
 			sr.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			sr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_W.filigree_rule(col, 10.0, "ResultOverlayDivider")
 		var reasons: PackedStringArray = parts.reasons as PackedStringArray
 		if not reasons.is_empty():
 			var rbox := _W.vbox(col, 3, "ResultOverlayReasons")
@@ -6332,7 +6392,7 @@ func _line_bbcode(r: Dictionary) -> String:
 			)
 		"qi_tick":
 			var qn: String = _amount(float(v[0]) if v.size() > 0 else 0.0)
-			var qi_ic: String = UiSymbols.bb("sym_qi", 14, _colourblind)
+			var qi_ic: String = UiSymbols.bb("cult", 14, _colourblind)
 			var qi_pfx: String = (qi_ic + " ") if qi_ic != "" else ""
 			return (
 				"%s: %s %s %s[b][color=#1F5498]%s[/color][/b] %s %s"
@@ -6348,8 +6408,8 @@ func _line_bbcode(r: Dictionary) -> String:
 			)
 		"soul":
 			var qi_raw: String = _amount(float(v[1]) if v.size() > 1 else 0.0)
-			var hp_ic_s: String = UiSymbols.bb("sym_hp", 14, _colourblind)
-			var qi_ic_s: String = UiSymbols.bb("sym_qi", 14, _colourblind)
+			var hp_ic_s: String = UiSymbols.bb("tp_can_cot", 14, _colourblind)
+			var qi_ic_s: String = UiSymbols.bb("cult", 14, _colourblind)
 			return (
 				"%s %s: %s%s %s, %s[b][color=#1F5498]−%s[/color][/b] %s"
 				% [
@@ -6458,7 +6518,7 @@ func _line_bbcode(r: Dictionary) -> String:
 			return "%s %s %s" % [who_bb, _bb_muted(_tr("ui.fight.triggers_2")), _bb_name(art_raw)]
 		"heal", "heal_restored":
 			var hamt_bb: float = float(r.get("amount", float(v[0]) if v.size() > 0 else 0.0))
-			var hp_ic: String = UiSymbols.bb("sym_hp", 14, _colourblind)
+			var hp_ic: String = UiSymbols.bb("tp_can_cot", 14, _colourblind)
 			return (
 				"%s %s %s%s %s"
 				% [
@@ -6542,8 +6602,8 @@ func _pulse_bbcode(e: Dictionary, mark_bb: String) -> String:
 			by_type.append((t_ic + " " + _bb_muted(t_txt)) if t_ic != "" else _bb_muted(t_txt))
 		var hp_s: String = _amount(maxf(0.0, float(s.hp))) if bool(s.seen) else "?"
 		var qi_s: String = _amount(maxf(0.0, float(s.qi))) if bool(s.seen) else "?"
-		var hp_ic_p: String = UiSymbols.bb("sym_hp", 14, _colourblind)
-		var qi_ic_p: String = UiSymbols.bb("sym_qi", 14, _colourblind)
+		var hp_ic_p: String = UiSymbols.bb("tp_can_cot", 14, _colourblind)
+		var qi_ic_p: String = UiSymbols.bb("cult", 14, _colourblind)
 		var after_bb: String = (
 			"%s %s%s %s, %s%s"
 			% [
@@ -6615,36 +6675,36 @@ func _log_icon_id_for_row(r: Dictionary) -> String:
 		"art", "hit", "return", "cull":
 			var t_lbl: String = str(_type_of().call(r))
 			var es: String = _elem_symbol_for_type(t_lbl)
-			return es if es != "" else "sym_atk"
+			return es if es != "" else "badge_combat_jian"
 		"talisman":
-			return "sym_talisman"
+			return "trait:talisman_maker"
 		"reflect":
-			return "sym_ward"
+			return "status_shield"
 		"heal", "heal_restored":
-			return "sym_hp"
+			return "tp_can_cot"
 		"qi_tick":
-			return "sym_qi"
+			return "cult"
 		"soul":
-			return "sym_than_thuc"
+			return "tp_than_hon"
 		"stacks":
 			var is_buff: bool = v.size() > 2 and float(v[2]) > 0.5
-			return "sym_positive_up" if is_buff else "sym_negative_down"
+			return "badge_star_dao" if is_buff else "status_warn"
 		"status":
 			return "status_warn"
 		"cleanse":
-			return "sym_check_ok"
+			return "seal_way_glimpsed"
 		"empower", "step", "feed":
-			return "sym_dao_mark"
+			return "badge_star_dao"
 		"effect", "bank":
-			return "sym_scroll"
+			return "win_codex"
 		"down":
-			return "status_combat"
+			return "badge_combat_jian"
 		"overload":
-			return "sym_warning"
+			return "status_warn"
 		"tick":
 			var es_t: String = _elem_symbol_for_type(str(r.get("art", "")))
-			return es_t if es_t != "" else "sym_atk"
-	return "sym_atk"
+			return es_t if es_t != "" else "badge_combat_jian"
+	return "badge_combat_jian"
 
 
 func _log_icon_id_for_entry(e: Dictionary, rows: Array) -> String:
@@ -6693,7 +6753,7 @@ func _render_log() -> void:
 				"bbcode": _result_bbcode(res_plain),
 				"side_accent": Color("#84191B"),
 				"is_result": true,
-				"icon_id": "status_star" if win_side == "A" else "status_combat",
+				"icon_id": "badge_star_dao" if win_side == "A" else "badge_combat_jian",
 				"colourblind": _colourblind
 			}
 		)
@@ -6732,7 +6792,7 @@ func _render_log() -> void:
 						"color": overload_colour,
 						"time": "%.1f" % (float(ov.t_ms) / 1000.0),
 						"side_accent": overload_colour,
-						"icon_id": "sym_warning",
+						"icon_id": "status_warn",
 						"colourblind": _colourblind,
 						"bbcode": _line_bbcode(ov)
 					}
@@ -6759,7 +6819,7 @@ func _render_log() -> void:
 				"color": full_colour if is_full else _side_paper(str(e.side)),
 				"time": "%.1f" % ((float(e.t_ms) if is_full else float(e.t_last)) / 1000.0),
 				"side_accent": Color(LOG_EMPTY_INK, 0.45) if is_full else _log_side_accent(str(e.side)),
-				"icon_id": "sym_time" if is_full else _log_icon_id_for_entry(e, rows),
+				"icon_id": "badge_star_dao" if is_full else _log_icon_id_for_entry(e, rows),
 				"colourblind": _colourblind,
 				"bbcode": _pulse_bbcode(e, mark_bb) if is_full else _entry_bbcode(e, mark_bb)
 			}
@@ -7032,6 +7092,13 @@ func _rebuild_hit_breakdown() -> void:
 	hsb.border_width_bottom = 2
 	hsb.content_margin_right = 10
 	var hrow := _W.panel_hbox(outer_col, hsb, 10, "HitBreakdownHeader")
+	var bd_ic_tex: Texture2D = UiSymbols.tex("badge_combat_jian")
+	if bd_ic_tex != null:
+		var bd_ic := _W.tex_rect(
+			hrow, bd_ic_tex, Vector2(20, 20), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "HitBreakdownIcon"
+		)
+		bd_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		bd_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var htitles := _W.vbox(hrow, 2, "", true)
 	_W.wlbl(htitles, "%s → %s" % [art_label, def_name], 19, BREAKDOWN_TITLE, &"HeadingLabel", "HitBreakdownTitle")
 	_W.lbl(
@@ -8239,8 +8306,8 @@ func _apply_unit_frame_responsive() -> void:
 	_vitals_divider_lbl.add_theme_font_size_override("font_size", 12 if short else 14)
 	_duel_margins.add_theme_constant_override("margin_left", DUEL_MARGIN_H_720 if short else DUEL_MARGIN_H_1080)
 	_duel_margins.add_theme_constant_override("margin_right", DUEL_MARGIN_H_720 if short else DUEL_MARGIN_H_1080)
-	_duel_margins.add_theme_constant_override("margin_top", 6 if short else 10)
-	_duel_margins.add_theme_constant_override("margin_bottom", 6 if short else 10)
+	_duel_margins.add_theme_constant_override("margin_top", DUEL_MARGIN_TOP_720 if short else DUEL_MARGIN_TOP_1080)
+	_duel_margins.add_theme_constant_override("margin_bottom", 8 if short else 12)
 	_duel_content.add_theme_constant_override("separation", 4 if short else 6)
 	_portrait_col_a.add_theme_constant_override("separation", FIGHTER_BAY_SEP_720 if short else FIGHTER_BAY_SEP_1080)
 	_portrait_col_b.add_theme_constant_override("separation", FIGHTER_BAY_SEP_720 if short else FIGHTER_BAY_SEP_1080)
@@ -8342,6 +8409,15 @@ func _apply_unit_frame_responsive() -> void:
 					t_lbl.add_theme_font_size_override("font_size", 11)
 				elif t_lbl.has_theme_font_size_override("font_size"):
 					t_lbl.remove_theme_font_size_override("font_size")
+		var ft_lbl: Label = col.get("form_title") as Label
+		if ft_lbl != null:
+			var ft_txt: String = str(col.get("form_title_compact" if short else "form_title_full", ft_lbl.text))
+			if ft_txt != "":
+				ft_lbl.text = ft_txt
+			if short:
+				ft_lbl.add_theme_font_size_override("font_size", 11)
+			elif ft_lbl.has_theme_font_size_override("font_size"):
+				ft_lbl.remove_theme_font_size_override("font_size")
 		if _pb != null and not _state.is_empty() and _fight.has("a") and _fight.has("b"):
 			var f_side: String = FightPlayback.foe_of(side)
 			var info_s: Dictionary = _fight.a if side == "A" else _fight.b
@@ -8416,7 +8492,9 @@ func _build_column(side: String, info: Dictionary) -> void:
 			"a11y": "%s — %s" % [str(info.name), _tr("ui.fight.fighter_dossier")]
 		}
 	)
-	var portrait: PanelContainer = _make_portrait_frame(side, ptex, psz, str(info.name))
+	var portrait: PanelContainer = _make_portrait_frame(
+		side, ptex, psz, str(info.name), _resolve_fighter_realm_index(info)
+	)
 	portrait_wrap.add_child(portrait)
 
 	var ring_overlay := Control.new()
@@ -8523,17 +8601,14 @@ func _build_column(side: String, info: Dictionary) -> void:
 		realm_tex = UiSymbols.realm_tex(int(info.get("realm_index", 0)))
 	if realm_tex == null and realm_s != "":
 		realm_tex = UiSymbols.tex("realm:" + realm_s, _colourblind)
-	var realm_crest: TextureRect = null
-	if realm_tex != null:
-		realm_crest = TextureRect.new()
-		realm_crest.name = "FighterRealmCrest"
-		realm_crest.texture = realm_tex
-		realm_crest.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		realm_crest.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		realm_crest.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-		realm_crest.custom_minimum_size = Vector2(18 if short else 20, 18 if short else 20)
-		realm_crest.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		realm_crest.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var realm_crest: Control = _make_hud_realm_medallion(realm_tex, 20.0 if short else 24.0) if realm_tex != null else null
+	var primary_way: Dictionary = _resolve_side_primary_way(info)
+	var way_badge: PanelContainer = null
+	if not primary_way.is_empty():
+		way_badge = Illustrated.dao_way_badge(primary_way, 22.0 if short else 24.0, _gd)
+		way_badge.name = "FighterDaoWayBadge"
+		way_badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		way_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	var subtitle_strip := HBoxContainer.new()
 	subtitle_strip.name = "FighterSubtitleStrip"
@@ -8612,11 +8687,15 @@ func _build_column(side: String, info: Dictionary) -> void:
 	var row_children: Array = []
 	if mirror:
 		row_children = [callout_lane, subtitle_strip, names]
+		if way_badge != null:
+			row_children.append(way_badge)
 		if realm_crest != null:
 			row_children.append(realm_crest)
 	else:
 		if realm_crest != null:
 			row_children.append(realm_crest)
+		if way_badge != null:
+			row_children.append(way_badge)
 		row_children.append_array([names, subtitle_strip, callout_lane])
 	for child in row_children:
 		name_row.add_child(child)
@@ -8675,7 +8754,7 @@ func _build_column(side: String, info: Dictionary) -> void:
 
 	col.qi = _bar(
 		sub_bars_row,
-		_tr("ui.fight.linh_luc_2"),
+		_tr("ui.char.vital_short.linh_luc"),
 		str(bc.get("qi", "#1F5498")),
 		mirror,
 		_tr("ui.fight.linh_luc_pays_for_arts_and_wards_the_hatched")
@@ -8783,11 +8862,19 @@ func _build_column(side: String, info: Dictionary) -> void:
 		if not dg.is_empty()
 		else _tr("ui.fight.formation_plain_row")
 	)
+	var ftitle_compact: String = (
+		"%s · %s · %.0f%%" % [_tr("ui.fight_card.formation"), str(dg.name), share * 100.0]
+		if not dg.is_empty()
+		else _tr("ui.fight.formation_plain_row")
+	)
+	var ftitle_shown: String = ftitle_compact if short else ftitle
 	var ftitle_tip: String = (
 		_tr("ui.fight.label_6", {"p0": str(dg.name), "p1": str(dg.get("name_vi", "")), "p2": str(dg.get("idea", ""))})
 		if not dg.is_empty()
 		else _tr("ui.fight.plain_slots_no_formation_set_no_rules_no_res")
 	)
+	col.form_title_full = ftitle
+	col.form_title_compact = ftitle_compact
 	col.slots = []
 	col.board = null
 	col.board_cb_overlay = null
@@ -8805,9 +8892,12 @@ func _build_column(side: String, info: Dictionary) -> void:
 		form_pane.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		form_pane.size_flags_stretch_ratio = 0.44 if short else 0.46
 		form_pane.custom_minimum_size = Vector2(210.0 if short else 270.0, 0.0)
-		var fh := _row_title(form_pane, ftitle, mirror, &"WoodRowLabel", ftitle_tip)
+		var fh := _row_title(form_pane, ftitle_shown, mirror, &"WoodRowLabel", ftitle_tip)
 		fh.name = "FormationTitle"
 		_clip_formation_title(fh, ftitle, ftitle_tip)
+		if short:
+			fh.add_theme_font_size_override("font_size", 11)
+		col.form_title = fh
 		var board: FormationBoard = null
 		var node_of_slot: Dictionary = {}
 		if dg.is_empty() and not Array(info.arts).is_empty():
@@ -8898,12 +8988,13 @@ func _build_column(side: String, info: Dictionary) -> void:
 			split.add_child(pane)
 	else:
 		box.add_theme_constant_override("separation", 2 if short else 4)
-		var fh := _row_title(box, ftitle, mirror, &"WoodRowLabel", ftitle_tip)
+		var fh := _row_title(box, ftitle_shown, mirror, &"WoodRowLabel", ftitle_tip)
 		fh.name = "FormationTitle"
 		_clip_formation_title(fh, ftitle, ftitle_tip)
 		if short:
 			fh.add_theme_font_size_override("font_size", 11)
-		var arts_flow: HFlowContainer = _slot_row(box, _tr("ui.fight.arts_2"), mirror, ftitle_tip, false, false, short, false, "sym_atk")
+		col.form_title = fh
+		var arts_flow: HFlowContainer = _slot_row(box, _tr("ui.fight.arts_2"), mirror, ftitle_tip, false, false, short, false, "badge_combat_jian")
 		var section: PanelContainer = arts_flow.get_meta(&"rim") as PanelContainer
 		section.name = "CombatArtsSection"
 		section.size_flags_vertical = Control.SIZE_FILL
@@ -8948,7 +9039,7 @@ func _build_column(side: String, info: Dictionary) -> void:
 	col.pair1 = pair1
 	var compact_top_lbl: bool = short
 	var wflow := _slot_row(
-		pair1, _tr("ui.fight.wards"), mirror, _tr("ui.fight.ward_slots_up_down_and_broken_states_are_not"), false, compact_top_lbl, compact_top_lbl, false, "sym_ward"
+		pair1, _tr("ui.fight.wards"), mirror, _tr("ui.fight.ward_slots_up_down_and_broken_states_are_not"), false, compact_top_lbl, compact_top_lbl, false, "status_shield"
 	)
 	var ward_title_row: Variant = wflow.get_meta(&"title_row", null)
 	var ward_title_lbl: Variant = wflow.get_meta(&"title_lbl", null)
@@ -9069,7 +9160,7 @@ func _build_column(side: String, info: Dictionary) -> void:
 		wflow.add_child(ts)
 		col.talisman_slots[str(wt.get("template", wt.get("id", "")))] = ts
 	var iflow := _slot_row(
-		pair1, _tr("ui.fight.items"), mirror, _tr("ui.fight.combat_talismans_and_phu_bao_carried_into_th"), false, compact_top_lbl, compact_top_lbl, false, "sym_artifact"
+		pair1, _tr("ui.fight.items"), mirror, _tr("ui.fight.combat_talismans_and_phu_bao_carried_into_th"), false, compact_top_lbl, compact_top_lbl, false, "win_inventory"
 	)
 	if item_tals.is_empty() and side_pb.is_empty():
 		for _i in int(_cfg.get("item_slots", 2)):
@@ -9091,12 +9182,12 @@ func _build_column(side: String, info: Dictionary) -> void:
 	pair2.size_flags_vertical = Control.SIZE_FILL
 	col.pair2 = pair2
 	col.buffs = _slot_row(
-		pair2, _tr("ui.fight.buffs"), mirror, _tr("ui.fight.element_stacks_that_help_this_side_icon_and"), true, false, compact_top_lbl, false, "sym_positive_up"
+		pair2, _tr("ui.fight.buffs"), mirror, _tr("ui.fight.element_stacks_that_help_this_side_icon_and"), true, false, compact_top_lbl, false, "badge_star_dao"
 	)
 	col.buffs_rim = col.buffs.get_meta(&"rim")
 	col.buffs_title = col.buffs.get_meta(&"title_lbl")
 	col.debuffs = _slot_row(
-		pair2, _tr("ui.fight.debuffs"), mirror, _tr("ui.fight.element_stacks_that_hurt_this_side_icon_and"), true, false, compact_top_lbl, false, "sym_negative_down"
+		pair2, _tr("ui.fight.debuffs"), mirror, _tr("ui.fight.element_stacks_that_hurt_this_side_icon_and"), true, false, compact_top_lbl, false, "status_warn"
 	)
 	col.debuffs_rim = col.debuffs.get_meta(&"rim")
 	col.debuffs_title = col.debuffs.get_meta(&"title_lbl")
@@ -9124,12 +9215,12 @@ func _build_column(side: String, info: Dictionary) -> void:
 		pair3.move_child(nums, 0)
 	var sh: Dictionary = info.get("sheet", {})
 	var tsb := _W.sb(TRAY_PLATE_BG, TRAY_PLATE_BORDER, 1, 3, 3 if short else 6, 3 if short else 4)
-	var evade_sym: String = "sym_evade" if UiSymbols.path("sym_evade") != "" else "sym_dodge"
+	var block_sym: String = "status_shield"
 	for kv in [
-		[_tr("ui.fight.ward"), _amount(float(sh.get("ward_pts", 0.0))), "sym_ward"],
-		[_tr("ui.fight.block_2"), "%.2f" % float(info.get("block", 0.0)), "sym_def"],
-		[_tr("ui.fight.evade"), "%.0f%%" % (float(info.get("evade", 0.0)) * 100.0), evade_sym],
-		[_tr("ui.fight.crit"), "%.0f%%" % (float(info.get("crit", 0.0)) * 100.0), "sym_crit"]
+		[_tr("ui.fight.ward"), _amount(float(sh.get("ward_pts", 0.0))), "status_shield"],
+		[_tr("ui.fight.block_2"), "%.2f" % float(info.get("block", 0.0)), block_sym],
+		[_tr("ui.fight.evade"), "%.0f%%" % (float(info.get("evade", 0.0)) * 100.0), "tp_khi_van"],
+		[_tr("ui.fight.crit"), "%.0f%%" % (float(info.get("crit", 0.0)) * 100.0), "badge_combat_jian"]
 	]:
 		var tp := _W.panel(nums, tsb)
 		_W.ctl(tp, {"sfh": Control.SIZE_EXPAND_FILL, "sfv": Control.SIZE_FILL, "min": Vector2.ZERO if short else Vector2(68, 0)})
@@ -9181,36 +9272,42 @@ func _build_sidekick_emblems(
 		var cid: String = str(cd.get("id", cd.get("comp_id", "")))
 		var cname: String = str(cd.get("name", cid if cid != "" else _tr("ui.fight.companion")))
 		var cnt: int = int(cd.get("count", 0))
-		var emb := _W.panel(row, _W.sb(Color("#0B0D10"), DUEL_SCROLL_RIM, 1, 2, 1, 1), "SidekickEmblem_%s_%d" % [side, i])
+		var emb := _W.panel(row, _W.sb(Color("#1C130E"), DUEL_SCROLL_RIM, 1, 3, 1, 1), "SidekickEmblem_%s_%d" % [side, i])
 		emb.custom_minimum_size = Vector2(epx, epx)
+		emb.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		emb.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		emb.clip_contents = true
 		emb.focus_mode = Control.FOCUS_ALL
 		emb.mouse_filter = Control.MOUSE_FILTER_STOP
 		emb.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		emb.accessibility_name = "%s: %s" % [_tr("ui.fight.sidekick_emblems"), cname]
-		var icon_path: String = str(cd.get("icon", cd.get("portrait", "")))
-		var tex: Texture2D = _icon(icon_path) if icon_path != "" else null
+		var tex: Texture2D = _companion_icon(cd)
 		if tex != null:
 			var tr_ic := TextureRect.new()
-			tr_ic.texture = tex
+			tr_ic.name = "SidekickArt"
+			tr_ic.texture = Illustrated.top_crop_square(tex)
 			tr_ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			tr_ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+			tr_ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			tr_ic.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 			tr_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			emb.add_child(tr_ic)
 		else:
-			var ph := PlaceholderArt.make(Vector2(epx - 2, epx - 2), cname.left(2), _loc())
-			ph.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			emb.add_child(ph)
+			var init_lbl := _W.lbl(emb, cname.left(2), 11, Color("#E8D9B5"))
+			init_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			init_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			init_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		if cnt > 1:
 			var badge_holder := Control.new()
 			badge_holder.set_anchors_preset(Control.PRESET_FULL_RECT)
+			badge_holder.custom_minimum_size = Vector2.ZERO
 			badge_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			emb.add_child(badge_holder)
-			var cnt_plate := _W.panel(badge_holder, _W.sb(Color("#0B0D10", 0.92), Color("#8A6D3B"), 1, 2, 2, 0))
+			var cnt_plate := _W.panel(badge_holder, _W.sb(Color("#140C08", 0.94), Color("#C9A25A"), 1, 2, 2, 0))
 			cnt_plate.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 			cnt_plate.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 			cnt_plate.grow_vertical = Control.GROW_DIRECTION_BEGIN
 			cnt_plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			_W.lbl(cnt_plate, "×%d" % cnt, 10, Color("#F4F1E8"))
+			_W.lbl(cnt_plate, "×%d" % cnt, 9 if short else 10, Color("#FFF2D0"))
 		var tip_lines: Array = [
 			"%s · %s" % [_t_dyn(str(cd.get("kind", "companion")).capitalize()), _type_name(str(cd.get("dtype", "phys")))],
 			_tr("ui.fight.interval_s", {"p0": "%.1f" % float(cd.get("interval", cd.get("cd", 2.0)))}),
@@ -9328,7 +9425,10 @@ static func _extract_root_emblems(info: Dictionary, roots_s: String) -> Array[Di
 
 func _build_companion_strip(side: String, col: Dictionary, box: Control, info: Dictionary, mirror: bool) -> void:
 	var comps: Array = Array(info.get("companions", []))
-	var strip := _W.panel(box, _W.sb(Color("#16191D"), Color("#6E5432"), 1, 3, 6, 4), "CompanionsStrip_" + side)
+	var short: bool = _is_short_screen()
+	var strip := _W.panel(
+		box, _W.sb(TRAY_PLATE_BG, TRAY_PLATE_BORDER, 1, 3, 5 if short else 6, 3 if short else 4), "CompanionsStrip_" + side
+	)
 	strip.visible = not comps.is_empty()
 	col.comp_strip = strip
 	col.comp_tiles = []
@@ -9337,12 +9437,12 @@ func _build_companion_strip(side: String, col: Dictionary, box: Control, info: D
 		return
 	var row := _W.hflow(strip, 4, 4)
 	row.alignment = FlowContainer.ALIGNMENT_END if mirror else FlowContainer.ALIGNMENT_BEGIN
-	var hdr := _W.lbl(row, _tr("ui.fight.companions_2"), 11, Color("#C9A25A"))
+	var hdr := _W.lbl(row, _tr("ui.fight.companions_2"), 11, TRAY_HEADER_GILT)
 	hdr.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	for i in mini(4, comps.size()):
 		var cd: Dictionary = comps[i] as Dictionary
 		var cid: String = str(cd.get("id", cd.get("comp_id", "")))
-		var tsb := _W.sb(Color("#1E2227"), Color("#6E5432"), 1, 3, 4, 2, 1, Color(0.0, 0.0, 0.0, 0.45))
+		var tsb := _W.sb(Color("#1C130E"), Color("#6E5432"), 1, 3, 3 if short else 4, 2, 1, Color(0.0, 0.0, 0.0, 0.45))
 		tsb.shadow_offset = Vector2(0, 1)
 		tsb.content_margin_right = 5
 		var tile := _W.panel(row, tsb, "CompanionTile_%s_%d" % [side, i])
@@ -9350,12 +9450,27 @@ func _build_companion_strip(side: String, col: Dictionary, box: Control, info: D
 		tile.mouse_filter = Control.MOUSE_FILTER_STOP
 		tile.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		var trw := _W.hbox(tile, 4)
-		var icon_path: String = str(cd.get("icon", cd.get("portrait", "")))
-		var tex: Texture2D = _icon(icon_path) if icon_path != "" else null
+		var sock := _W.panel(trw, _W.sb(Color("#140C08"), DUEL_SCROLL_RIM, 1, 2, 1, 1), "CompanionArtSocket")
+		sock.custom_minimum_size = Vector2(28, 28)
+		sock.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		sock.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		sock.clip_contents = true
+		sock.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var tex: Texture2D = _companion_icon(cd)
 		if tex != null:
-			_W.tex_rect(trw, tex, Vector2(22, 22))
+			var tr_ic := TextureRect.new()
+			tr_ic.name = "CompanionArt"
+			tr_ic.texture = Illustrated.top_crop_square(tex)
+			tr_ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			tr_ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			tr_ic.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			tr_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			sock.add_child(tr_ic)
 		else:
-			trw.add_child(PlaceholderArt.make(Vector2(22, 22), str(cd.get("name", "C")).left(2)))
+			var init_l := _W.lbl(sock, str(cd.get("name", "C")).left(2), 10, Color("#E8D9B5"))
+			init_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			init_l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			init_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var tcol := _W.vbox(trw, 0)
 		var cname: String = str(cd.get("name", cd.get("id", "Companion")))
 		var cnt: int = int(cd.get("count", 0))
@@ -9409,8 +9524,32 @@ func _build_companion_strip(side: String, col: Dictionary, box: Control, info: D
 		col.comp_overflow = ov
 
 
-## Builds a styled Duel Scroll vertical bust portrait frame for [param side].
-func _make_portrait_frame(side: String, tex: Texture2D, psz: Vector2, fallback_name: String) -> PanelContainer:
+func _resolve_fighter_realm_index(info: Dictionary) -> int:
+	if info.has("realm_index"):
+		var ri: int = int(info.get("realm_index", -1))
+		if ri >= 0:
+			return clampi(ri, 0, 4)
+	var pd: Variant = info.get("portrait", null)
+	if pd is Dictionary and (pd as Dictionary).has("realm"):
+		var pri: int = int((pd as Dictionary).get("realm", -1))
+		if pri >= 0:
+			return clampi(pri, 0, 4)
+	var rid: String = UiSymbols.realm_id_from_text(str(info.get("realm", "")))
+	if rid != "":
+		var idx: int = UiSymbols.REALM_IDS.find(rid)
+		if idx >= 0:
+			return idx
+	if _fight.has("realm_index"):
+		var fri: int = int(_fight.get("realm_index", -1))
+		if fri >= 0:
+			return clampi(fri, 0, 4)
+	return 0
+
+
+## Builds a styled Duel Scroll vertical bust portrait frame for [param side], accented with a realm portrait frame.
+func _make_portrait_frame(
+	side: String, tex: Texture2D, psz: Vector2, fallback_name: String, realm_index: int = -1
+) -> PanelContainer:
 	var portrait: PanelContainer = Illustrated.portrait_frame(tex, psz, fallback_name, _loc())
 	portrait.set_anchors_preset(Control.PRESET_FULL_RECT)
 	portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -9422,7 +9561,55 @@ func _make_portrait_frame(side: String, tex: Texture2D, psz: Vector2, fallback_n
 	if p_sb != null:
 		p_sb.border_color = DUEL_SCROLL_RIM.lerp(_side_colour(side), 0.25)
 		portrait.add_theme_stylebox_override(&"panel", p_sb)
+	Illustrated.attach_realm_portrait_frame(portrait, realm_index)
 	return portrait
+
+
+static func _make_hud_realm_medallion(realm_tex: Texture2D, px: float = 24.0) -> Control:
+	var sz: float = maxf(px, 18.0)
+	var root := Control.new()
+	root.name = "FighterRealmSocket"
+	root.custom_minimum_size = Vector2(sz, sz)
+	root.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	root.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var inset_px: float = 0.0
+	var sock_tex: Texture2D = UiSymbols.ornament_tex("crest_socket_realm", true)
+	if sock_tex != null:
+		var sock := _W.tex_rect(
+			root, sock_tex, Vector2.ZERO, TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "FighterRealmSocketRim"
+		)
+		sock.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		sock.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		inset_px = roundf(sz * 0.16)
+	var crest := _W.tex_rect(
+		root, realm_tex, Vector2.ZERO, TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "FighterRealmCrest"
+	)
+	crest.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	crest.offset_left = inset_px
+	crest.offset_top = inset_px
+	crest.offset_right = -inset_px
+	crest.offset_bottom = -inset_px
+	crest.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return root
+
+
+static func _resolve_side_primary_way(info: Dictionary) -> Dictionary:
+	for k in ["primary_way", "dao_way", "way", "school_way"]:
+		var raw: Variant = info.get(k, null)
+		if raw is Dictionary and not (raw as Dictionary).is_empty():
+			return raw as Dictionary
+		if raw is String and str(raw).strip_edges() != "":
+			return {"id": str(raw).strip_edges()}
+	for arr_k in ["dao_ways", "ways"]:
+		var raw_arr: Variant = info.get(arr_k, null)
+		if raw_arr is Array:
+			for entry in raw_arr as Array:
+				if entry is Dictionary and not (entry as Dictionary).is_empty():
+					return entry as Dictionary
+				if entry is String and str(entry).strip_edges() != "":
+					return {"id": str(entry).strip_edges()}
+	return {}
 
 
 ## Swaps a Heavenly Tribulation boss portrait between Phase 1 (stormy-sky vortex, HP > 50%) and Phase 2
@@ -9461,7 +9648,9 @@ func _sync_tribulation_portrait_phase(side: String, hp_cur: float, hp_max: float
 			if (wrap.custom_minimum_size.x > 0.0 and wrap.custom_minimum_size.y > 0.0)
 			else _portrait_size()
 		)
-		var new_frame: PanelContainer = _make_portrait_frame(side, new_tex, psz, boss_name)
+		var new_frame: PanelContainer = _make_portrait_frame(
+			side, new_tex, psz, boss_name, _resolve_fighter_realm_index(info_side)
+		)
 		var old_frame: Variant = col.get("portrait", null)
 		if old_frame is Control and is_instance_valid(old_frame as Control):
 			if (old_frame as Control).get_parent() == wrap:
@@ -9636,57 +9825,62 @@ func _sheet_tip(side: String, info: Dictionary) -> Dictionary:
 	var soul_t: Dictionary = tele_st.get("soul_track", {}) as Dictionary
 	var ref_t: Dictionary = tele_st.get("death_refusal", {}) as Dictionary
 	var modes_t: Dictionary = tele_st.get("modes", {}) as Dictionary
+	var fc_payload: Dictionary = {
+		"hp_cur": hp_cur,
+		"hp_max": hp_max,
+		"qi_cur": qi_cur,
+		"qi_max": qi_max,
+		"reserved_pct": reserved_pct,
+		"side": side,
+		"is_player": side == "A",
+		"name": str(info.get("name", "")),
+		"realm": str(info.get("realm", "")),
+		"sect_name": sect_name,
+		"power": str(sh.get("power", "")),
+		"portrait": tip_portrait,
+		"roots": str(info.get("roots", "")),
+		"roots_grade": str(info.get("roots_grade", "")),
+		"roots_list": Array(info.get("roots_list", [])).duplicate(true),
+		"ward_pts": float(sh.get("ward_pts", 0.0)),
+		"ward_layer": float(sh.get("ward_layer", 1.0)),
+		"drain": float(sh.get("drain", 0.0)),
+		"body_shield_val": body_shield_val,
+		"block": float(info.get("block", 0.0)),
+		"evade": float(info.get("evade", 0.0)),
+		"crit": float(info.get("crit", 0.0)),
+		"crit_mult": float(sh.get("crit_mult", 1.7)),
+		"divine_sense": float(sh.get("divine_sense", 1.0)),
+		"resist": res.duplicate(),
+		"soul_res": float(sh.get("soul_res", 0.0)),
+		"techniques": Array(info.get("techniques", [])).duplicate(),
+		"formation_label": form_label,
+		"colourblind": _colourblind,
+		"has_soul_bar": bool(soul_t.get("visible", false)),
+		"soul_share": float(soul_t.get("soul_share", 1.0)),
+		"soul_cur": float(soul_t.get("soul_cur", hp_max)),
+		"soul_max": float(soul_t.get("soul_max", hp_max)),
+		"parity_share": float(soul_t.get("parity_share", 1.0)),
+		"death_refusal_state": int(ref_t.get("state", 0)),
+		"death_refusal_source": str(ref_t.get("source", "")),
+		"composed": bool(modes_t.get("composed", false)),
+		"active_stances": Array(modes_t.get("stances", [])).duplicate(true),
+		"bind_flame_mode": str(modes_t.get("bind_flame_mode", "")),
+		"held_rest": bool(modes_t.get("held_rest", false)),
+		"held_rest_dr_pct": int(modes_t.get("held_rest_dr_pct", 35)),
+		"ward_intents": Array(tele_st.get("ward_intents", [])).duplicate(true),
+	}
+	if info.has("realm_index"):
+		fc_payload["realm_index"] = int(info.get("realm_index", 0))
+	var tip_way: Dictionary = _resolve_side_primary_way(info)
+	if not tip_way.is_empty():
+		fc_payload["primary_way"] = tip_way.duplicate(true)
 	return {
 		"id": "fighter:" + side,
 		"title": str(info.name),
 		"fact": fact,
 		"summary": sect_name if sect_name != "" else _tr("ui.fight.rogue_cultivator"),
 		"lines": lines,
-		"fighter_card":
-		{
-			"hp_cur": hp_cur,
-			"hp_max": hp_max,
-			"qi_cur": qi_cur,
-			"qi_max": qi_max,
-			"reserved_pct": reserved_pct,
-			"side": side,
-			"is_player": side == "A",
-			"name": str(info.get("name", "")),
-			"realm": str(info.get("realm", "")),
-			"sect_name": sect_name,
-			"power": str(sh.get("power", "")),
-			"portrait": tip_portrait,
-			"roots": str(info.get("roots", "")),
-			"roots_grade": str(info.get("roots_grade", "")),
-			"roots_list": Array(info.get("roots_list", [])).duplicate(true),
-			"ward_pts": float(sh.get("ward_pts", 0.0)),
-			"ward_layer": float(sh.get("ward_layer", 1.0)),
-			"drain": float(sh.get("drain", 0.0)),
-			"body_shield_val": body_shield_val,
-			"block": float(info.get("block", 0.0)),
-			"evade": float(info.get("evade", 0.0)),
-			"crit": float(info.get("crit", 0.0)),
-			"crit_mult": float(sh.get("crit_mult", 1.7)),
-			"divine_sense": float(sh.get("divine_sense", 1.0)),
-			"resist": res.duplicate(),
-			"soul_res": float(sh.get("soul_res", 0.0)),
-			"techniques": Array(info.get("techniques", [])).duplicate(),
-			"formation_label": form_label,
-			"colourblind": _colourblind,
-			"has_soul_bar": bool(soul_t.get("visible", false)),
-			"soul_share": float(soul_t.get("soul_share", 1.0)),
-			"soul_cur": float(soul_t.get("soul_cur", hp_max)),
-			"soul_max": float(soul_t.get("soul_max", hp_max)),
-			"parity_share": float(soul_t.get("parity_share", 1.0)),
-			"death_refusal_state": int(ref_t.get("state", 0)),
-			"death_refusal_source": str(ref_t.get("source", "")),
-			"composed": bool(modes_t.get("composed", false)),
-			"active_stances": Array(modes_t.get("stances", [])).duplicate(true),
-			"bind_flame_mode": str(modes_t.get("bind_flame_mode", "")),
-			"held_rest": bool(modes_t.get("held_rest", false)),
-			"held_rest_dr_pct": int(modes_t.get("held_rest_dr_pct", 35)),
-			"ward_intents": Array(tele_st.get("ward_intents", [])).duplicate(true),
-		},
+		"fighter_card": fc_payload,
 	}
 
 
@@ -9949,6 +10143,92 @@ func _ward_icon(w: Dictionary) -> Texture2D:
 	return _first_icon(candidates)
 
 
+## Resolves a painted portrait or species icon texture for a Spirit Beast or Spirit Insect Swarm companion dict
+## without ever falling back to neon-magenta [PlaceholderArt].
+func _companion_icon(cd: Dictionary) -> Texture2D:
+	for pk in ["portrait_path", "icon_path", "icon", "portrait", "family_portrait_path"]:
+		var raw_p: String = str(cd.get(pk, "")).strip_edges()
+		if raw_p != "":
+			var explicit_tex: Texture2D = _icon(raw_p)
+			if explicit_tex != null:
+				return explicit_tex
+	var cid: String = str(cd.get("id", cd.get("comp_id", ""))).strip_edges()
+	var kind_s: String = str(cd.get("kind", "")).strip_edges().to_lower()
+	var fam_s: String = str(cd.get("family_id", cd.get("family", ""))).strip_edges().to_lower()
+	var sp_s: String = str(cd.get("species_id", cd.get("species", ""))).strip_edges().to_lower()
+	var tags: Array = Array(cd.get("tags", []))
+	var is_swarm: bool = (
+		kind_s.contains("swarm")
+		or kind_s.contains("insect")
+		or kind_s.contains("colony")
+		or fam_s.contains("insect")
+		or fam_s.contains("swarm")
+		or cid.to_lower().begins_with("colony:")
+		or cid.to_lower().contains("insect")
+		or cid.to_lower().contains("swarm")
+		or tags.has("insect")
+		or tags.has("swarm")
+	)
+	if is_swarm:
+		var insect_candidates: Array[String] = []
+		for raw_sid in [sp_s, cid.trim_prefix("colony:"), str(cd.get("key", ""))]:
+			var s_clean: String = _file_id(raw_sid.strip_edges())
+			if s_clean != "" and not insect_candidates.has(s_clean):
+				insect_candidates.append(s_clean)
+		for t in tags:
+			var ts: String = _file_id(str(t).strip_edges())
+			if ts != "" and not (ts in ["companion", "insect", "swarm"]) and not insect_candidates.has(ts):
+				insect_candidates.append(ts)
+		for sid in insect_candidates:
+			var itex: Texture2D = _load_texture("res://assets/icons/insects/%s.png" % sid)
+			if itex != null:
+				return itex
+		var swarm_fb: Texture2D = _load_texture("res://assets/icons/insects/thiet_khai.png")
+		if swarm_fb != null:
+			return swarm_fb
+		return UiSymbols.tex("win_beasts", _colourblind)
+	var beast_slugs: Array[String] = []
+	for raw_bk in [
+		str(cd.get("cast_key", "")),
+		str(cd.get("key", "")),
+		str(cd.get("codex_key", "")),
+		sp_s,
+		cid.trim_prefix("beast:"),
+	]:
+		var bk: String = _file_id(raw_bk.strip_edges())
+		if bk != "" and not beast_slugs.has(bk):
+			beast_slugs.append(bk)
+	for bk in beast_slugs:
+		var btex: Texture2D = _load_texture("res://assets/portraits/beasts/%s.webp" % bk)
+		if btex != null:
+			return btex
+	var fam_slug: String = _file_id(fam_s)
+	if fam_slug != "":
+		var ftex: Texture2D = _load_texture("res://assets/portraits/beasts/family_%s.webp" % fam_slug)
+		if ftex != null:
+			return ftex
+	var name_low: String = str(cd.get("name", "")).to_lower()
+	for pair in [
+		[["báo", "hổ", "lynx", "tiger"], "family_lynx_tiger"],
+		[["hạc", "ưng", "crane", "raptor"], "family_crane_raptor"],
+		[["điểu", "chim", "bird", "loan"], "family_spirit_bird"],
+		[["lang", "khuyển", "wolf", "hound"], "family_wolf_hound"],
+		[["mã", "ngựa", "steed", "horse"], "family_spirit_steed"],
+		[["điêu", "thử", "sable", "marten"], "family_sable_marten"],
+		[["ngưu", "quy", "cattle", "turtle", "ox"], "family_cattle_turtle"],
+		[["thủy", "giao", "seal", "aquatic"], "family_seal_aquatic"],
+	]:
+		for kw in Array(pair[0]):
+			if name_low.contains(str(kw)):
+				var hinted_tex: Texture2D = _load_texture("res://assets/portraits/beasts/%s.webp" % str(pair[1]))
+				if hinted_tex != null:
+					return hinted_tex
+	var beast_fb: Texture2D = _load_texture("res://assets/portraits/beasts/family_lynx_tiger.webp")
+	if beast_fb != null:
+		return beast_fb
+	return UiSymbols.tex("win_beasts", _colourblind)
+
+
 ## Draws Okabe-Ito sky-blue (#2B7BBA) vs vermilion (#D55E00) border on un-iconed fallback buff/debuff pills
 ## in colourblind mode when FightChip.colourblind is not already active (iconed chips remain borderless & arrow-free).
 func _draw_chip_cb_overlay(chip: FightChip) -> void:
@@ -10166,6 +10446,36 @@ func _button(parent: Control, text: String, tip: String, fn: Callable) -> Button
 	b.pressed.connect(fn)
 	parent.add_child(b)
 	return b
+
+
+## Styles a PlaybackStrip / FightPrep action button in unified carved rosewood & antique-brass chrome without
+## overriding `&"focus"` so [RosewoodTheme]'s double focus ring is inherited cleanly.
+func _style_playback_btn(b: Button, emphasis: bool = false, pad_x: float = 8.0) -> void:
+	b.custom_minimum_size = Vector2(b.custom_minimum_size.x, 32.0)
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var bg: Color = Color("#3A2416") if emphasis else Color("#24160F")
+	var rim: Color = Illustrated.BRASS if emphasis else Color("#8A6D3B")
+	var norm := _W.sb(bg, rim, 1, 3, pad_x, 4.0)
+	var hov := _W.sb_dup(norm, bg.lightened(0.10), Color("#E6C882"))
+	var prs := _W.sb_dup(norm, Color("#1C110B"), Illustrated.BRASS)
+	var dis := _W.sb_dup(norm, Color("#1D130D"), Color("#5A452A"))
+	_W.apply_btn_styles(
+		b,
+		norm,
+		hov,
+		prs,
+		dis,
+		false,
+		{
+			"c": Color("#FFF4D8") if emphasis else Color("#E8D9B5"),
+			"h": Color("#FFF9E8"),
+			"f": Color("#FFF4D8") if emphasis else Color("#E8D9B5"),
+			"p": Color("#F2DC9B"),
+			"hp": Color("#FFF9E8"),
+			"d": Color("#8E7E64"),
+		},
+		13
+	)
 
 
 # --- Talisman & Phù Bảo Combat Helpers --------------------------------------------------------------------------------

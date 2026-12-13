@@ -427,6 +427,8 @@ var _event_preview_token: int = 0
 var _event_preview_active_token: int = 0
 var _current_event_view: Dictionary = {}
 var _current_event_odds: Array = []
+var _last_chosen_event: Dictionary = {}
+var _last_chosen_index: int = -1
 var _beasts_win: GameWindow = null  # design/ux/beasts-window.md (m1-sb-009, hotkey B)
 var _mat_picker: Control = _CompanionMaterialPicker.new()  # Z7 multi-item material picker (advance_beast / evolve_swarm)
 var _perk_picker: PerkPickerOverlay = _PerkPickerOverlay.new()  # Z7 Birth / Succession Destiny Perk picker (m2-pe-006)
@@ -1387,9 +1389,9 @@ func _build_layout() -> void:
 	note.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	note.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	note.offset_left = 16
-	note.offset_right = 112
-	note.offset_top = -145
-	note.offset_bottom = -128
+	note.offset_right = 114
+	note.offset_top = -151
+	note.offset_bottom = -134
 	add_child(note)
 
 	# Z2 window buttons + Outliner signals
@@ -1433,16 +1435,16 @@ func _build_layout() -> void:
 	# Z3 portrait cluster
 	_z3.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	_z3.offset_left = 16
-	_z3.offset_bottom = -16
-	_z3.offset_top = -126
-	_z3.offset_right = 112
+	_z3.offset_bottom = -6
+	_z3.offset_top = -132
+	_z3.offset_right = 114
 	_z3.add_theme_stylebox_override(
 		&"panel", _W.sb(Color("#2A1A12"), Color("#C9A25A"), 2, 4, 4.0, 4.0, 6, Color(0.05, 0.03, 0.02, 0.55))
 	)
 	add_child(_z3)
 	_zones.append(_z3)
 	var z3_col := _W.vbox(_z3, 2, "Z3PortraitCol")
-	_portrait.custom_minimum_size = Vector2(80, 80)
+	_portrait.custom_minimum_size = Vector2(90, 96)
 	_portrait.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	TooltipLayer.set_tip(_portrait, _t("ui.map.your_character_click_to_open_the_sheet_c"))
 	var face := _W.sb(Color("#1A100B"), Color("#8C6A36"), 1, 2, 2.0)
@@ -1480,7 +1482,7 @@ func _build_layout() -> void:
 		"PortraitNameRibbon",
 		true
 	)
-	_portrait_name_ribbon.custom_minimum_size = Vector2(80, 18)
+	_portrait_name_ribbon.custom_minimum_size = Vector2(90, 18)
 	_portrait_name_ribbon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_portrait_name_ribbon.visible = false
 	_portrait_name_lbl = _W.lbl(
@@ -2488,10 +2490,12 @@ func _refresh_boxes(snap: Dictionary) -> void:
 		)
 	)
 	_box_cult.bar.value = HudReadouts.cultivation_share(float(snap.tu_vi), req) * 100.0
+	var hud_ridx: int = int(snap.get("realm_index", 0))
 	if _hud_realm_crest != null and _hud_realm_crest_badge != null:
-		var rtex: Texture2D = UiSymbols.realm_tex(int(snap.get("realm_index", 0)))
+		var rtex: Texture2D = UiSymbols.realm_tex(hud_ridx)
 		_hud_realm_crest.texture = rtex
 		_hud_realm_crest_badge.visible = rtex != null
+	_update_hud_portrait_realm_frame(hud_ridx)
 	if int(res.power) < 0:
 		_box_power.show_value("—", "", _t("ui.map.rating_not_rated_yet"))
 		if compact and not icon_only:
@@ -3126,25 +3130,114 @@ func _sect_member_fixture() -> Dictionary:
 	return chosen
 
 
-func _set_hud_portrait(f: Dictionary) -> void:
+func _ensure_hud_portrait_aperture(ap: Vector4) -> TextureRect:
+	if _portrait == null:
+		return null
+	var orphan_bg: Node = _portrait.get_node_or_null("HudPortraitApertureBg")
+	if orphan_bg != null:
+		_portrait.remove_child(orphan_bg)
+		orphan_bg.queue_free()
+	var ap_clip: Control = _portrait.get_node_or_null("HudPortraitApertureClip") as Control
+	if ap_clip == null:
+		ap_clip = Control.new()
+		ap_clip.name = "HudPortraitApertureClip"
+		ap_clip.clip_contents = true
+		ap_clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ap_clip.custom_minimum_size = Vector2.ZERO
+		_portrait.add_child(ap_clip)
+	ap_clip.anchor_left = ap.x
+	ap_clip.anchor_top = ap.y
+	ap_clip.anchor_right = ap.z
+	ap_clip.anchor_bottom = ap.w
+	ap_clip.offset_left = 0.0
+	ap_clip.offset_top = 0.0
+	ap_clip.offset_right = 0.0
+	ap_clip.offset_bottom = 0.0
+	var ap_bg: ColorRect = ap_clip.get_node_or_null("HudPortraitApertureBg") as ColorRect
+	if ap_bg == null:
+		ap_bg = ColorRect.new()
+		ap_bg.name = "HudPortraitApertureBg"
+		ap_bg.color = Color("#1A110B")
+		ap_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ap_bg.custom_minimum_size = Vector2.ZERO
+		ap_clip.add_child(ap_bg)
+		ap_bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		ap_bg.offset_left = 0.0
+		ap_bg.offset_top = 0.0
+		ap_bg.offset_right = 0.0
+		ap_bg.offset_bottom = 0.0
+	ap_clip.move_child(ap_bg, 0)
+	var art: TextureRect = ap_clip.get_node_or_null("HudPortraitArt") as TextureRect
+	if art == null:
+		art = TextureRect.new()
+		art.name = "HudPortraitArt"
+		art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		art.custom_minimum_size = Vector2.ZERO
+		ap_clip.add_child(art)
+		art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		art.offset_left = 0.0
+		art.offset_top = 0.0
+		art.offset_right = 0.0
+		art.offset_bottom = 0.0
+	ap_clip.move_child(art, ap_clip.get_child_count() - 1)
+	_portrait.move_child(ap_clip, 0)
+	var ov: Control = _portrait.get_node_or_null("PortraitHeroFrameOverlay") as Control
+	if ov != null:
+		_portrait.move_child(ov, _portrait.get_child_count() - 1)
+	if _hud_realm_crest_badge != null and _hud_realm_crest_badge.get_parent() == _portrait:
+		_portrait.move_child(_hud_realm_crest_badge, _portrait.get_child_count() - 1)
+	return art
+
+
+func _update_hud_portrait_realm_frame(realm_index: int) -> void:
+	if _portrait == null:
+		return
+	Illustrated.attach_realm_portrait_frame(_portrait, realm_index)
+	var ap: Vector4 = Illustrated.realm_frame_aperture(realm_index)
+	var face := _W.sb(Color(0.0, 0.0, 0.0, 0.0), Color.TRANSPARENT, 0, 2, 0.0)
+	var face_hover := _W.sb_dup(face, Color(0.20, 0.13, 0.09, 0.35), Color("#F6DC8A", 0.85), 2)
+	var face_pressed := _W.sb_dup(face, Color(0.14, 0.08, 0.05, 0.45), Color("#C9A25A", 0.85), 1)
+	_portrait.add_theme_stylebox_override(&"normal", face)
+	_portrait.add_theme_stylebox_override(&"hover", face_hover)
+	_portrait.add_theme_stylebox_override(&"focus", face_hover)
+	_portrait.add_theme_stylebox_override(&"pressed", face_pressed)
+	_portrait.icon = null
+	_ensure_hud_portrait_aperture(ap)
+
+
+func _set_hud_portrait(f: Dictionary, realm_index: int = -1) -> void:
 	var t: Texture2D = PortraitPicker.texture_for(f)
+	var is_placeholder: bool = false
 	if t == null:
 		t = PlaceholderArt.texture()
+		is_placeholder = true
 		TooltipLayer.set_tip(_portrait, _t("ui.map.placeholder") + " · " + _t("ui.map.no_portrait_yet"))
-	if t == _hud_portrait_src and _portrait.icon != null:
-		return
-	_hud_portrait_src = t
-	_portrait.icon = Illustrated.top_crop_square(t) if t.get_height() > t.get_width() else t
-	_portrait.expand_icon = true
-	_portrait.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_portrait.add_theme_constant_override("icon_max_width", 76)
+	else:
+		is_placeholder = PlaceholderArt.is_placeholder(t)
+	var ridx: int = realm_index if realm_index >= 0 else int(f.get("realm", f.get("realm_index", -1)))
+	var ap: Vector4 = Illustrated.realm_frame_aperture(ridx)
+	var art: TextureRect = _ensure_hud_portrait_aperture(ap)
+	_portrait.icon = null
+	if art != null and (t != _hud_portrait_src or art.texture == null):
+		_hud_portrait_src = t
+		if is_placeholder:
+			art.texture = t
+			art.stretch_mode = TextureRect.STRETCH_TILE
+		else:
+			art.texture = Illustrated.top_crop_square(t) if t.get_height() > t.get_width() else t
+			art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	if ridx >= 0:
+		_update_hud_portrait_realm_frame(ridx)
 
 
 func _bubbles(places: Array, here_id: String, here_tile: Vector2i) -> Array:
 	var out: Array = []
 	var c: Dictionary = GameQuery.player(session)
 	var ptex: Texture2D = PortraitPicker.texture_for(c.get("portrait", {}))
-	_set_hud_portrait(c.get("portrait", {}))
+	_set_hud_portrait(c.get("portrait", {}), int(c.get("realm_index", 0)))
 	if here_tile.x >= 0:
 		out.append(
 			{
@@ -3277,6 +3370,7 @@ func _toggle_places(opener: Control) -> void:
 		var p_stats: Dictionary = p.get("stats", {}) as Dictionary if p.get("stats") is Dictionary else {}
 		var row_d := {
 			"id": str(p.id),
+			"continent_id": int(p.get("continent_id", -1)),
 			"name": str(p.name),
 			"region": str(p.region_name),
 			"kind": str(p.get("kind", "")),
@@ -3292,6 +3386,25 @@ func _toggle_places(opener: Control) -> void:
 			"fee": int(fee.get("fee", -1)) if not fee.is_empty() else -1,
 			"can_blink": bool(blink_st.get("can_blink", false)),
 		}
+		var bm_v: Variant = p.get("black_market", null)
+		if bm_v is Dictionary and not (bm_v as Dictionary).is_empty():
+			var bm_d: Dictionary = (bm_v as Dictionary).duplicate(true)
+			row_d["black_market"] = bm_d
+			row_d["black_market_name"] = str(p.get("black_market_name", bm_d.get("name", "")))
+			row_d["black_market_lore"] = str(p.get("black_market_lore", bm_d.get("lore", "")))
+			row_d["black_market_opening"] = str(p.get("black_market_opening", bm_d.get("opening_condition", "")))
+		var feats_v: Variant = p.get("features", null)
+		if feats_v is Array and not (feats_v as Array).is_empty():
+			row_d["features"] = (feats_v as Array).duplicate(true)
+		var dr_v: Variant = p.get("direct_route", null)
+		if dr_v is Dictionary and not (dr_v as Dictionary).is_empty():
+			row_d["direct_route"] = (dr_v as Dictionary).duplicate(true)
+		var nr_v: Variant = p.get("named_routes", null)
+		if nr_v is Array and not (nr_v as Array).is_empty():
+			row_d["named_routes"] = (nr_v as Array).duplicate(true)
+		var all_nr_v: Variant = p.get("all_named_routes", null)
+		if all_nr_v is Array and not (all_nr_v as Array).is_empty():
+			row_d["all_named_routes"] = (all_nr_v as Array).duplicate(true)
 		if gp_by_pid.has(str(p.id)):
 			row_d["great_project"] = gp_by_pid[str(p.id)]
 		rows.append(row_d)
@@ -4359,11 +4472,67 @@ func _on_verb(person_id: String, verb_id: String, params: Dictionary = {}) -> vo
 	_dispatch_verb(person_id, verb_id, params)
 
 
+## Snapshots the active locale's merged [code]npc_dialogue_lines[/code] overlay and pure-data
+## [code]locale_opts[/code] on the UI thread before dispatching [method GameSession.interact] onto a
+## worker thread (Codex P1-1): pre-resolves realm and NPC history strings into plain Dictionaries so
+## zero UI-bound closures or [Loc] references are invoked off the main thread.
+static func snapshot_interact_dialogue_opts(
+	loc_svc: Loc, sess: GameSession, person_id: String, base_params: Dictionary = {}
+) -> Dictionary:
+	var out: Dictionary = base_params.duplicate(true)
+	out.erase("_prep_confirmed")
+	if loc_svc == null:
+		return out
+	if not out.has("raw_lines"):
+		var dlg_doc: Dictionary = loc_svc.load_overlay_document("npc_dialogue_lines")
+		if not dlg_doc.is_empty():
+			out["raw_lines"] = dlg_doc.duplicate(true)
+	var raw_opts: Dictionary = loc_svc.dialogue_locale_opts()
+	var realm_map: Dictionary = {}
+	var raw_realm_fn: Variant = raw_opts.get("realm_resolver", Callable())
+	var realm_count: int = GameQuery.realm_count(sess)
+	if raw_realm_fn is Callable and (raw_realm_fn as Callable).is_valid():
+		for ri in realm_count:
+			var r_str: String = str((raw_realm_fn as Callable).call(ri, 0)).strip_edges()
+			if r_str != "":
+				realm_map[ri] = r_str
+	var hist_map: Dictionary = {}
+	var hist_fallback: String = ""
+	var raw_hist_fn: Variant = raw_opts.get("history_resolver", Callable())
+	if raw_hist_fn is Callable and (raw_hist_fn as Callable).is_valid() and sess != null and person_id != "":
+		var last_ev: Dictionary = GameQuery.person_last_event(sess, person_id)
+		if not last_ev.is_empty():
+			var resolved_h: String = str((raw_hist_fn as Callable).call(last_ev)).strip_edges()
+			if resolved_h != "":
+				hist_fallback = resolved_h
+				var ev_id: String = str(last_ev.get("id", "")).strip_edges()
+				if ev_id != "":
+					hist_map[ev_id] = resolved_h
+	var pure_opts: Dictionary = {
+		"locale": str(raw_opts.get("locale", loc_svc.active_locale())),
+		"address_mode": str(raw_opts.get("address_mode", "")),
+		"default_tokens": Dictionary(raw_opts.get("default_tokens", {})).duplicate(true),
+		"fallback_empty": str(raw_opts.get("fallback_empty", "")),
+	}
+	if not realm_map.is_empty():
+		pure_opts["realm_resolver"] = func(r_idx: int, _stage: int) -> String: return str(realm_map.get(r_idx, ""))
+	if not hist_map.is_empty() or hist_fallback != "":
+		pure_opts["history_resolver"] = func(ev: Dictionary) -> String:
+			var eid: String = str(ev.get("id", "")).strip_edges()
+			if eid != "" and hist_map.has(eid):
+				return str(hist_map[eid])
+			return hist_fallback if hist_fallback != "" else str(ev.get("text", ""))
+	if out.get("locale_opts") is Dictionary:
+		for k in (out["locale_opts"] as Dictionary):
+			pure_opts[k] = (out["locale_opts"] as Dictionary)[k]
+	out["locale_opts"] = pure_opts
+	return out
+
+
 func _dispatch_verb(person_id: String, verb_id: String, params: Dictionary = {}) -> void:
 	if _busy() or person_id == "" or verb_id == "":
 		return
-	var clean_params: Dictionary = params.duplicate(true)
-	clean_params.erase("_prep_confirmed")
+	var clean_params: Dictionary = snapshot_interact_dialogue_opts(_loc(), session, person_id, params)
 	_job_kind = "interact"
 	_talk_target = person_id
 	_talk_verb = verb_id
@@ -4743,12 +4912,12 @@ func _on_turn_done(result: Dictionary) -> void:
 		_maybe_periodic_autosave()
 
 
-func _centre_summary(title: String, lines: Array) -> void:
+func _centre_summary(title: String, lines: Array, outcome_meta: Dictionary = {}) -> void:
 	_close_context_menu()
 	_tips.close_all()
 	turn.window_open = true
 	_summary_pending_event = session.has_pending_event() or session.has_pending_mercy()
-	_centre.show_summary(title, lines)
+	_centre.show_summary(title, lines, outcome_meta)
 	_attach_summary_gp_links(_season_gp_events)
 	_update_hint_banner_visibility()
 	_refresh_turn_button()
@@ -4991,6 +5160,8 @@ func _inspect_quest_defeat_stage(quest_id: String) -> Dictionary:
 func _dispatch_event_choice(index: int) -> void:
 	if _job.is_running():
 		return
+	_last_chosen_event = _current_event_view.duplicate(true)
+	_last_chosen_index = index
 	_centre.clear_external_bars()
 	_centre.hide_window()
 	_job_kind = "choose"
@@ -5035,12 +5206,18 @@ func _finish_choice_after_fight(result: Dictionary) -> void:
 		_open_full("succession")
 		return
 	var lines: Array = Array(result.get("lines", [])).duplicate()
+	var outcome_meta: Dictionary = _build_outcome_locale_meta()
 	if session.has_pending_mercy():
 		var mview: Dictionary = GameQuery.pending_event(session)
+		var loc_lines: Array = (
+			CentreWindow.localize_outcome_summary_lines(lines, outcome_meta, _loc())
+			if not outcome_meta.is_empty()
+			else lines
+		)
 		var check_line: String = ""
 		var eff_lines: Array = []
 		var body_parts := PackedStringArray()
-		for raw_l in lines:
+		for raw_l in loc_lines:
 			var s: String = str(raw_l)
 			if s.begins_with("> "):
 				check_line = s.substr(2)
@@ -5049,8 +5226,13 @@ func _finish_choice_after_fight(result: Dictionary) -> void:
 			elif s.strip_edges() != "":
 				body_parts.append(s)
 		turn.window_open = true
+		var mercy_title: String = str(mview.get("title", _t("ui.map.inh_oat_sinh_tu")))
+		if not outcome_meta.is_empty():
+			var loc_ev: Dictionary = CentreWindow.resolve_localized_event_view(_last_chosen_event, _loc())
+			if str(loc_ev.get("title", "")) != "":
+				mercy_title = str(loc_ev["title"])
 		_centre.show_mercy_result(
-			str(mview.get("title", _t("ui.map.inh_oat_sinh_tu"))),
+			mercy_title,
 			check_line,
 			eff_lines,
 			"\n".join(body_parts) if not body_parts.is_empty() else str(mview.get("text", "")),
@@ -5062,11 +5244,35 @@ func _finish_choice_after_fight(result: Dictionary) -> void:
 	if str(session.pending_blocker().get("kind", "none")) == "way_glimpse" and _open_way_glimpse_if_pending(false):
 		return
 	var summary_title: String = _t("ui.map.outcome")
+	var use_default_outcome_title: bool = true
 	if _is_ended_playthrough() and _is_ascended_playthrough():
 		summary_title = _t("ui.succession.ascended_title")
+		use_default_outcome_title = false
 		_prefer_music_track(TRIB_CALM_TRACK_ID)
 		_sync_music_context()
-	_centre_summary(summary_title, lines)
+	if not outcome_meta.is_empty() and use_default_outcome_title:
+		outcome_meta["use_outcome_title"] = true
+	_centre_summary(summary_title, lines, outcome_meta)
+
+
+func _build_outcome_locale_meta() -> Dictionary:
+	var meta: Dictionary = GameQuery.last_event_resolve_meta(session)
+	if meta.is_empty() and not _last_chosen_event.is_empty():
+		var chs: Array = Array(_last_chosen_event.get("choices", []))
+		var ch_d: Dictionary = (
+			chs[_last_chosen_index] as Dictionary
+			if (_last_chosen_index >= 0 and _last_chosen_index < chs.size() and chs[_last_chosen_index] is Dictionary)
+			else {}
+		)
+		meta = {
+			"template_id": str(_last_chosen_event.get("template_id", "")),
+			"source_domain": str(_last_chosen_event.get("source_domain", "")),
+			"choice_index": _last_chosen_index,
+			"orig_choice_index": int(ch_d.get("orig_idx", _last_chosen_index)),
+			"choice_label": str(ch_d.get("label", "")),
+			"subs": Dictionary(_last_chosen_event.get("subs", {})).duplicate(true),
+		}
+	return meta
 
 
 func _on_mercy_chosen(kill: bool) -> void:
@@ -5361,6 +5567,7 @@ func _open_window(kind: String, subject: String = "", section: String = "", open
 	_sync_compact_windows(false)
 	var w: CharacterWindow = _win.window("character") as CharacterWindow
 	if w != null:
+		w.gd = gd
 		w.lifespan_warn_share = float(_cfg.get("lifespan_warn_share", 0.1))
 	_screen_open_id += 1
 	if kind != "wiki" and _wiki_suspended_full:
@@ -10098,7 +10305,7 @@ func _codex_fixture(active_book_id: String = "secrets") -> Dictionary:
 		{
 			"id": "techniques",
 			"name": "Công Pháp (Techniques)",
-			"effect": "Requirements and description; never the manual itself.",
+			"effect": "Cultivation manuals, secret arts, and their requirements recorded across your journeys.",
 			"seen": 3,
 			"known": 2,
 			"total": 5
@@ -10106,7 +10313,7 @@ func _codex_fixture(active_book_id: String = "secrets") -> Dictionary:
 		{
 			"id": "items",
 			"name": "Danh Bảo (Named Items)",
-			"effect": "Requirements and description; never the item itself.",
+			"effect": "Relics, artifacts, and storied gear recorded across your journeys.",
 			"seen": 2,
 			"known": 1,
 			"total": 3

@@ -167,7 +167,7 @@ func _build() -> void:
 		hsb.content_margin_bottom = 5.0
 		hint_strip.add_theme_stylebox_override("panel", hsb)
 		var hint_row := _UI.hbox(hint_strip, 8)
-		var star_t: Texture2D = UiSymbols.tex("status_star")
+		var star_t: Texture2D = UiSymbols.tex("badge_star_dao")
 		if star_t != null:
 			var sic: TextureRect = _UI.tex_rect(
 				hint_row, star_t, Vector2(16, 16), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "SettingsHintIcon"
@@ -181,7 +181,7 @@ func _build() -> void:
 		hint_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		_set_btn_icon(bar_open(_t("ui.map.character"), "character"), "win_character", 15)
 		return
-	header.add_theme_constant_override("separation", 4 if compact else 6)
+	header.add_theme_constant_override("separation", 2 if compact else 6)
 	var you := Label.new()
 	var rank: int = int(v.get("player_rank", 0))
 	var rows_all: Array = Array(v.get("rows", []))
@@ -233,13 +233,17 @@ func _build() -> void:
 	else:
 		you.text = _t("ui.rank.you_are_not_in_this_list_you_are_in", {"p0": _realm_name(int(v.get("player_realm", 0)))})
 	you.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	if compact:
+		you.add_theme_font_size_override(&"font_size", 13)
 	you.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	you.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	TooltipLayer.set_tip(
 		you,
 		{"title": _t("ui.rank.your_power_number"), "summary": _t("ui.rank.your_rating_as_a_power_number_each_realm_is")}
 	)
-	var you_row := _UI.hbox(header, 6, "HeaderStandingRow")
+	var you_row: HBoxContainer = _UI.header_meta_bar(header, &"paper")
+	you_row.name = "HeaderStandingRow"
+	you_row.add_theme_constant_override(&"separation", 6)
 	var which_s: String = str(v.get("which", ""))
 	var hdr_tex: Texture2D = (
 		UiSymbols.realm_tex(int(which_s))
@@ -253,11 +257,25 @@ func _build() -> void:
 		hic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		hic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if rank > 0:
-		var rtex_h: Texture2D = UiSymbols.tex("rating")
-		if rtex_h != null:
-			var ric: TextureRect = _UI.tex_rect(you_row, rtex_h, Vector2(16, 16))
-			ric.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			ric.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var rank_pill := _UI.panel(
+			you_row, _UI.sb(Color("#2A1A12"), Illustrated.BRASS, 1, 3, 7.0, 2.0), "YourRankPill"
+		)
+		rank_pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		TooltipLayer.set_tip(
+			rank_pill,
+			{"title": _t("ui.rank.your_power_number"), "summary": _t("ui.rank.your_rating_as_a_power_number_each_realm_is")}
+		)
+		var rp_row := _UI.hbox(rank_pill, 4)
+		rp_row.alignment = BoxContainer.ALIGNMENT_CENTER
+		var rp_tex: Texture2D = _rank_medal_tex(rank) if rank <= 3 else UiSymbols.tex("rating")
+		if rp_tex != null:
+			var rpic: TextureRect = _UI.tex_rect(rp_row, rp_tex, Vector2(15, 15))
+			rpic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			rpic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var rp_lbl := _UI.lbl(rp_row, "#%d" % rank, 13, Color("#FFF4D8"), false, &"WoodLabel", "YourRankPillLabel")
+		rp_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		rp_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		rank_pill.accessibility_name = "%s #%d" % [_t("ui.rank.you"), rank]
 	you_row.add_child(you)
 	var lb: Dictionary = Dictionary(v.get("last_batch", {}))
 	if not lb.is_empty():
@@ -271,56 +289,73 @@ func _build() -> void:
 					"p2": int(lb.get("panel_fights", 0)) + int(lb.get("pair_fights", 0))
 				}
 			),
-			0,
+			12 if compact else 0,
 			Color("#4E3A22"),
 			&"RowLabel"
 		)
-	var tabs := _UI.hflow(header, 6, 4, "Tabs")
-	var ctrl_h: float = 30.0 if compact else 32.0
+	var ctrl_h: float = 28.0 if compact else 32.0
+	if not compact:
+		var tab_specs: Array = []
+		for i in realm_names.size() + 1:
+			var key: String = str(i) if i < realm_names.size() else "top"
+			var t_lbl: String = _realm_name(i) if i < realm_names.size() else _t("ui.rank.van_inh_bang")
+			var is_sel: bool = which_s == key
+			var t_ic: Texture2D = UiSymbols.realm_tex(i) if i < realm_names.size() else UiSymbols.tex("win_rankings")
+			tab_specs.append(
+				{
+					"id": key,
+					"name": "Tab_" + key,
+					"label": t_lbl,
+					"icon": t_ic,
+					"a11y": t_lbl + (", " + _t("ui.dao_do.selected") if is_sel else ""),
+				}
+			)
+		var tabs: Control = _UI.tab_strip(
+			header, tab_specs, which_s, func(k: String): open_requested.emit("rankings", k, ""), false
+		)
+		tabs.name = "Tabs"
+		var btn_map: Dictionary = Dictionary(tabs.get_meta(&"tab_buttons", {}))
+		for bk in btn_map:
+			var tb := btn_map[bk] as Button
+			if tb != null:
+				tb.custom_minimum_size = Vector2(0, ctrl_h)
+				tb.add_theme_constant_override(&"icon_max_width", 20)
+				_style_tab_button(tb, str(bk) == which_s)
+	var tools := _UI.hbox(header, 6 if compact else 8, "ControlsRow")
 	if compact:
-		# the compact layout folds the realm tabs into one dropdown, leaving the body room for rows
+		# Merge the realm picker inline beside Search + Jump to me, reclaiming ~40 px of vertical height (R-7).
 		var pick := OptionButton.new()
 		pick.name = "RealmPick"
 		pick.get_popup().max_size = Vector2i(360, 320)
-		pick.add_theme_constant_override(&"icon_max_width", 20)
-		_UI.ctl(pick, {"min": Vector2(0, ctrl_h), "a11y": _t("ui.rank.which_ranking")})
+		pick.add_theme_constant_override(&"icon_max_width", 18)
+		pick.clip_text = true
+		pick.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		_UI.ctl(
+			pick,
+			{
+				"min": Vector2(126.0, ctrl_h),
+				"sfv": Control.SIZE_SHRINK_CENTER,
+				"a11y": _t("ui.rank.which_ranking")
+			}
+		)
 		for i in realm_names.size() + 1:
 			var key0: String = str(i) if i < realm_names.size() else "top"
 			pick.add_item(_realm_name(i) if i < realm_names.size() else _t("ui.rank.van_inh_bang"), i)
 			var ptex: Texture2D = UiSymbols.realm_tex(i) if i < realm_names.size() else UiSymbols.tex("win_rankings")
 			if ptex != null:
 				pick.set_item_icon(i, ptex)
-				pick.get_popup().set_item_icon_max_width(i, 20)
+				pick.get_popup().set_item_icon_max_width(i, 18)
 			pick.set_item_metadata(i, key0)
-			if str(v.get("which", "")) == key0:
+			if which_s == key0:
 				pick.select(i)
 		pick.item_selected.connect(func(i: int): open_requested.emit("rankings", str(pick.get_item_metadata(i)), ""))
-		tabs.add_child(pick)
-	for i in 0 if compact else realm_names.size() + 1:
-		var key: String = str(i) if i < realm_names.size() else "top"
-		var t := _UI.btn(
-			tabs,
-			_realm_name(i) if i < realm_names.size() else _t("ui.rank.van_inh_bang"),
-			func(): open_requested.emit("rankings", key, ""),
-			"Tab_" + key,
-			&"",
-			Vector2(0, ctrl_h)
-		)
-		_UI.ctl(t, {"toggle": true, "pressed": str(v.get("which", "")) == key})
-		var t_ic: Texture2D = UiSymbols.realm_tex(i) if i < realm_names.size() else UiSymbols.tex("win_rankings")
-		if t_ic != null:
-			t.icon = t_ic
-			t.add_theme_constant_override(&"icon_max_width", 20)
-			t.add_theme_constant_override(&"h_separation", 5)
-		_style_tab_button(t, t.button_pressed)
-		t.accessibility_name = t.text + (", " + _t("ui.dao_do.selected") if t.button_pressed else "")
-	var tools := _UI.hbox(header, 6 if compact else 8)
+		tools.add_child(pick)
 	_search.placeholder_text = _t("ui.rank.search_names_ctrl_f")
 	_UI.ctl(
 		_search,
 		{
 			"a11y": _t("ui.rank.search_the_ranking"),
-			"min": Vector2(0, ctrl_h),
+			"min": Vector2(148.0, ctrl_h),
 			"sfh": Control.SIZE_EXPAND_FILL,
 			"sfv": Control.SIZE_SHRINK_CENTER
 		}
@@ -335,11 +370,19 @@ func _build() -> void:
 	header.add_child(_count)
 	var rows: Array = Array(v.get("rows", []))
 	var q: String = TextNorm.fold(_search.text.strip_edges())
-	var g: VBoxContainer = Illustrated.ground(body, 6 if compact else 8)
-	if q == "" and rows.size() >= 3 and not compact:  # 1280x720: the table first; the top three still head it
-		_podium(g, rows.slice(0, 3))
+	var g: VBoxContainer = Illustrated.ground(body, 4 if compact else 8)
+	if q == "" and rows.size() >= 3:
+		_podium(g, rows.slice(0, 3), compact)
 	_into = Illustrated.inset(g, "")
-	_into.add_theme_constant_override("separation", 3 if compact else 5)
+	_into.add_theme_constant_override("separation", 2 if compact else 5)
+	if compact and _into.get_parent() is PanelContainer:
+		var inset_p := _into.get_parent() as PanelContainer
+		var base_sb: StyleBox = inset_p.get_theme_stylebox(&"panel")
+		if base_sb != null:
+			var dup_sb: StyleBox = base_sb.duplicate()
+			dup_sb.content_margin_top = 4.0
+			dup_sb.content_margin_bottom = 4.0
+			inset_p.add_theme_stylebox_override(&"panel", dup_sb)
 	_column_head()
 	if q != "":
 		var hits: Array = rows.filter(
@@ -385,7 +428,18 @@ static func _set_btn_icon(b: Button, sym_id: String, px: int = 15, sep: int = 5)
 	b.add_theme_constant_override(&"h_separation", sep)
 
 
-static func _make_rank_seal(rank_val: int, text: String, min_w: int = 0, icon_px: int = 12, fs: int = 13) -> PanelContainer:
+static func _rank_medal_tex(rank_val: int) -> Texture2D:
+	match rank_val:
+		1:
+			return UiSymbols.tex("medal_rank_1_gold")
+		2:
+			return UiSymbols.tex("medal_rank_2_silver")
+		3:
+			return UiSymbols.tex("medal_rank_3_bronze")
+	return UiSymbols.tex("badge_star_dao")
+
+
+static func _make_rank_seal(rank_val: int, text: String, min_w: int = 0, icon_px: int = 16, fs: int = 13) -> PanelContainer:
 	var bg := Color("#6E4B12")
 	var bd: Color = Illustrated.BRASS
 	var fg := Color("#FFF4D2")
@@ -405,15 +459,56 @@ static func _make_rank_seal(rank_val: int, text: String, min_w: int = 0, icon_px
 	p.add_theme_stylebox_override(&"panel", _UI.sb(bg, bd, 1, 3, 4.0, 1.0))
 	var row := _UI.hbox(p, 3)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	var star_t: Texture2D = UiSymbols.tex("sym_rarity_star")
-	if star_t != null:
-		var sic: TextureRect = _UI.tex_rect(row, star_t, Vector2(icon_px, icon_px))
-		sic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		sic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var medal_t: Texture2D = _rank_medal_tex(rank_val)
+	if medal_t != null:
+		var mic: TextureRect = _UI.tex_rect(row, medal_t, Vector2(icon_px, icon_px))
+		mic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		mic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var lbl := _UI.lbl(row, text, fs, fg, false, &"RowLabel")
 	lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return p
+
+
+static func _row_realm_index(r: Dictionary, fallback_which: Variant = "") -> int:
+	if r.has("realm_index"):
+		var raw_ri: Variant = r.get("realm_index", -1)
+		if raw_ri is int or raw_ri is float or (raw_ri is String and (raw_ri as String).is_valid_int()):
+			var ri: int = int(raw_ri)
+			if ri >= 0:
+				return clampi(ri, 0, 4)
+	var pd: Variant = r.get("portrait", null)
+	if pd is Dictionary and (pd as Dictionary).has("realm"):
+		var raw_pri: Variant = (pd as Dictionary).get("realm", -1)
+		if raw_pri is int or raw_pri is float or (raw_pri is String and (raw_pri as String).is_valid_int()):
+			var pri: int = int(raw_pri)
+			if pri >= 0:
+				return clampi(pri, 0, 4)
+	var rid: String = UiSymbols.realm_id_from_text(str(r.get("realm", "")))
+	if rid == "":
+		rid = UiSymbols.realm_id_from_text(str(r.get("stage", "")))
+	if rid != "":
+		var idx: int = UiSymbols.REALM_IDS.find(rid)
+		if idx >= 0:
+			return idx
+	var ws: String = str(fallback_which).strip_edges()
+	if ws.is_valid_int():
+		var wi: int = int(ws)
+		if wi >= 0:
+			return clampi(wi, 0, 4)
+	return 0
+
+
+static func _framed_podium_portrait(portrait_data: Variant, px: float = 48.0, realm_index: int = -1) -> Control:
+	var pd: Dictionary = portrait_data as Dictionary if portrait_data is Dictionary else {}
+	var sz := Vector2(px, roundf(px * 1.22))
+	var pf: PanelContainer = Illustrated.portrait_frame(PortraitPicker.texture_for(pd), sz)
+	pf.name = "PodiumPortraitFrame"
+	pf.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	pf.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	pf.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	Illustrated.attach_realm_portrait_frame(pf, clampi(realm_index, 0, 4) if realm_index >= 0 else 0)
+	return pf
 
 
 static func _attach_label_lead_icon(l: Label, tex: Texture2D, icon_px: float = 15.0, pad_gap: float = 4.0) -> void:
@@ -439,6 +534,48 @@ static func _attach_label_lead_icon(l: Label, tex: Texture2D, icon_px: float = 1
 	l.add_child(ic)
 
 
+static func _attach_right_aligned_lead_icon(
+	l: Label, tex: Texture2D, icon_px: float = 14.0, pad_gap: float = 4.0
+) -> void:
+	if l == null or tex == null:
+		return
+	var ic := TextureRect.new()
+	ic.texture = tex
+	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	ic.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ic.anchor_left = 1.0
+	ic.anchor_right = 1.0
+	ic.anchor_top = 0.5
+	ic.anchor_bottom = 0.5
+	ic.offset_top = -icon_px * 0.5
+	ic.offset_bottom = icon_px * 0.5
+	l.add_child(ic)
+	var sync_pos := func() -> void:
+		if not is_instance_valid(l) or not is_instance_valid(ic):
+			return
+		var f: Font = l.get_theme_font(&"font")
+		var fs: int = l.get_theme_font_size(&"font_size")
+		var tw: float = (
+			f.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+			if f != null
+			else float(l.text.length()) * 7.5
+		)
+		var right_x: float = -tw - pad_gap
+		var left_x: float = right_x - icon_px
+		var col_w: float = maxf(l.size.x, l.custom_minimum_size.x)
+		if col_w > 0.0 and left_x < -col_w:
+			left_x = -col_w
+			right_x = left_x + icon_px
+		ic.offset_left = left_x
+		ic.offset_right = right_x
+	sync_pos.call()
+	l.ready.connect(sync_pos)
+	l.theme_changed.connect(sync_pos)
+	l.resized.connect(sync_pos)
+
+
 func _realm_name(i: int) -> String:
 	return str(realm_names[i]) if i >= 0 and i < realm_names.size() else "?"
 
@@ -447,90 +584,129 @@ func _ordinal(n: int) -> String:
 	return _loc().fmt.format_ordinal(n)
 
 
-# The top three as cards: second, first, third (the first raised), each with its portrait, rank plaque and power.
-func _podium(parent: Control, top: Array) -> void:
-	var pad := _UI.margin(parent, 4, 4, 6, 8)
-	var row := _UI.hbox(pad, 14, "Podium")
+# Top-3 Podium Strip (62–64 px compact / 78–84 px 1080p, 3 horizontal cards for #1, #2, #3) showcasing painted rank
+# medals, realm-framed vertical portraits, Cultivator Name, Realm/Stage, and Power rating (clickable to inspect).
+func _podium(parent: Control, top: Array, is_compact: bool = false) -> void:
+	var pad := _UI.margin(parent, 2 if is_compact else 4, 2 if is_compact else 4, 0 if is_compact else 2, 2 if is_compact else 4)
+	var strip_name: String = "TopThreeStrip" if is_compact else "Podium"
+	var row := _UI.hbox(pad, 6 if is_compact else 12, strip_name)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	for i in [1, 0, 2]:
+	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for i in [0, 1, 2]:
 		var r: Dictionary = top[i]
-		var card := _UI.panel(row, null, "Podium_%d" % int(r.rank))
-		var card_sb: StyleBoxFlat = (
-			Illustrated.box(Illustrated.PAPER, Illustrated.BRASS, 2, 12.0, 3)
-			if i == 0
-			else Illustrated.recess(Illustrated.PAPER, Illustrated.BRASS_DIM, 1, 10.0, 3)
-		)
+		var rk_val: int = int(r.get("rank", i + 1))
+		var is_first: bool = rk_val == 1
+		var card_prefix: String = "TopThreeCard_" if is_compact else "Podium_"
+		var card := _UI.panel(row, null, "%s%d" % [card_prefix, rk_val])
+		var edge_col: Color = Illustrated.BRASS if is_first else (Color("#A8B4C0") if rk_val == 2 else Color("#B47A4C"))
+		var bg_col: Color = Color("#EFE2BE") if is_first else Illustrated.PAPER
+		var card_sb: StyleBoxFlat = Illustrated.box(bg_col, edge_col, 2 if is_first else 1, 5.0 if is_compact else 8.0, 3)
+		card_sb.content_margin_top = 3.0 if is_compact else 6.0
+		card_sb.content_margin_bottom = 3.0 if is_compact else 6.0
+		var card_h: float = (64.0 if is_first else 62.0) if is_compact else (84.0 if is_first else 78.0)
 		_UI.ctl(
 			card,
 			{
 				"sb": card_sb,
-				"min": Vector2(0, 232 if i == 0 else 204),
+				"min": Vector2(0.0, card_h),
 				"sfh": Control.SIZE_EXPAND_FILL,
 				"sfv": Control.SIZE_SHRINK_END,
 				"fm": Control.FOCUS_NONE
 			}
 		)
-		var col := _UI.vbox(card, 6)
-		col.alignment = BoxContainer.ALIGNMENT_CENTER
-		var d: float = (96.0 if i == 0 else 76.0) * (0.75 if compact else 1.0)
-		var m: Control = Illustrated.medallion(PortraitPicker.texture_for(r.get("portrait", {})), d)
-		m.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		col.add_child(m)
-		var plq: PanelContainer = _make_rank_seal(int(r.rank), _ordinal(int(r.rank)), 0, 15, 16)
-		plq.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		col.add_child(plq)
-		var name := _UI.link(null, str(r.name) + (" (" + _t("ui.rank.you") + ")" if bool(r.get("you", false)) else ""))
-		LinkStyle.apply(name, "person", "neutral", "paper")
-		name.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		var pid: String = str(r.id)
-		if not bool(r.get("you", false)):
-			name.pressed.connect(func(): open_requested.emit("person", pid, ""))
-		col.add_child(name)
-		var who_row := _UI.hflow(col, 4, 2)
-		who_row.alignment = FlowContainer.ALIGNMENT_CENTER
+		var hrow := _UI.hbox(card, 5 if is_compact else 8)
+		hrow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		hrow.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var medal_tex: Texture2D = _rank_medal_tex(rk_val)
+		if medal_tex != null:
+			var m_px: float = 22.0 if is_compact else 28.0
+			var m_ic: TextureRect = _UI.tex_rect(
+				hrow, medal_tex, Vector2(m_px, m_px), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "PodiumMedal_%d" % rk_val
+			)
+			m_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			m_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hrow.add_child(
+			_framed_podium_portrait(
+				r.get("portrait", {}), 44.0 if is_compact else 52.0, _row_realm_index(r, view.get("which", ""))
+			)
+		)
+		var info := _UI.vbox(hrow, 0 if is_compact else 1, "", true)
+		info.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var is_you: bool = bool(r.get("you", false))
+		var rname: String = str(r.get("name", ""))
+		var name_btn := _UI.link(null, rname + (" (" + _t("ui.rank.you") + ")" if is_you else ""))
+		LinkStyle.apply(name_btn, "person", "neutral", "paper")
+		name_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		name_btn.add_theme_font_size_override(&"font_size", 12 if is_compact else 14)
+		var pid: String = str(r.get("id", ""))
+		if not is_you:
+			name_btn.pressed.connect(func(): open_requested.emit("person", pid, ""))
+			card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+			card.gui_input.connect(
+				func(ev: InputEvent):
+					if ev is InputEventMouseButton:
+						var mb := ev as InputEventMouseButton
+						if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+							open_requested.emit("person", pid, "")
+			)
+		info.add_child(name_btn)
+		var sub_parts: Array = []
+		var r_realm: String = str(r.get("realm", ""))
+		var r_stage: String = str(r.get("stage", ""))
+		if str(view.get("which", "")) == "top" and r_realm != "":
+			sub_parts.append(r_realm)
+		if r_stage != "":
+			sub_parts.append(r_stage)
+		elif r_realm != "" and not sub_parts.has(r_realm):
+			sub_parts.append(r_realm)
 		var r_sect_s: String = str(r.get("sect", ""))
 		if r_sect_s != "":
-			var s_grp := _UI.hbox(who_row, 3)
-			var s_tex: Texture2D = UiSymbols.tex("sect")
-			if s_tex != null:
-				var sic: TextureRect = _UI.tex_rect(s_grp, s_tex, Vector2(15, 15))
-				sic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-				sic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			_UI.lbl(s_grp, r_sect_s, 0, null, false, &"RowLabel")
-		else:
-			_UI.lbl(who_row, _t("ui.rank.loose_cultivator"), 0, null, false, &"RowLabel")
-		var tail_parts: Array = [str(r.stage)] + ([str(r.get("realm", ""))] if str(view.get("which", "")) == "top" else [])
-		var tail_txt: String = " · ".join(tail_parts.filter(func(x): return str(x) != ""))
-		if tail_txt != "":
-			_UI.lbl(who_row, "· " + tail_txt, 0, null, false, &"RowLabel")
-		var pw_row := _UI.hbox(col, 4)
-		pw_row.alignment = BoxContainer.ALIGNMENT_CENTER
+			sub_parts.append(r_sect_s)
+		var sub_txt: String = " · ".join(sub_parts)
+		if sub_txt != "":
+			var sub_lbl := _UI.lbl(info, sub_txt, 11 if is_compact else 12, Illustrated.GILT, false, &"RowLabel", "", true)
+			sub_lbl.clip_text = true
+			sub_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			sub_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var pw_row := _UI.hbox(info, 4)
+		pw_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var pw_ic: Texture2D = UiSymbols.tex("rating")
 		if pw_ic != null:
-			var pic: TextureRect = _UI.tex_rect(pw_row, pw_ic, Vector2(16, 16))
+			var pic: TextureRect = _UI.tex_rect(pw_row, pw_ic, Vector2(12 if is_compact else 13, 12 if is_compact else 13))
 			pic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var pw := _UI.lbl(
-			pw_row,
-			(
-				_t("ui.rank.power")
-				+ " "
-				+ ("~" if str(r.state) == "provisional" else "")
-				+ HudReadouts.stones_text(float(r.power))
-				+ ((" (" + _t("ui.rank.stale") + ")") if str(r.state) == "stale" else "")
-			),
-			0,
-			null,
-			false,
-			&"HeadingLabel"
+		var rstate: String = str(r.get("state", ""))
+		var rpower: float = float(r.get("power", 0.0))
+		var pw_val: String = (
+			("~" if rstate == "provisional" else "")
+			+ HudReadouts.stones_text(rpower)
+			+ ((" (" + _t("ui.rank.stale") + ")") if rstate == "stale" else "")
 		)
-		pw.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		card.accessibility_name = "%s, %s, %s" % [_ordinal(int(r.rank)), str(r.name), pw.text]
+		var pw := _UI.lbl(pw_row, pw_val, 12 if is_compact else 13, Illustrated.INK, false, &"HeadingLabel")
+		pw.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var pw_full: String = "%s %s" % [_t("ui.rank.power"), pw_val]
+		card.accessibility_name = "%s, %s, %s" % [_ordinal(rk_val), rname, pw_full]
+		TooltipLayer.set_tip(
+			card,
+			{
+				"id": pid,
+				"title": "%s · %s" % [_ordinal(rk_val), rname],
+				"fact": pw_full,
+				"summary": sub_txt if sub_txt != "" else _t("ui.rank.loose_cultivator")
+			}
+		)
 
 
-## Styles a realm tab with a crisp 2 px antique-brass (#C9A25A) active border when selected.
+## Styles a realm tab via the R-3 Single Tab-Bar SSOT (`WindowUiHelpers.style_active_tab`) with a crisp 2 px
+## antique-brass (#C9A25A) active border when selected.
 static func _style_tab_button(b: Button, active: bool) -> void:
-	_UI.style_tab_active(b, active)
+	_UI.style_active_tab(b, active, false)
+	if active:
+		for st in [&"normal", &"pressed"]:
+			var sb := b.get_theme_stylebox(st) as StyleBoxFlat
+			if sb != null:
+				sb.border_color = Illustrated.BRASS
+				sb.set_border_width_all(2)
 
 
 func _col_widths() -> Dictionary:
@@ -539,8 +715,8 @@ func _col_widths() -> Dictionary:
 			"rank": 46,
 			"medal": 30,
 			"sect": 0,
-			"realm": 74,
-			"stage": 212,
+			"realm": 96,
+			"stage": 190,
 			"power": 82,
 			"change": 54,
 			"fights": 44,
@@ -580,7 +756,9 @@ func _column_head() -> void:
 		var l := _UI.lbl(null, str(spec[0]), 0, null, false, &"RowLabel")
 		if bool(spec[2]):
 			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		if str(spec[0]) == _t("ui.char.change"):
+		if str(spec[0]) == _t("ui.fight_card.power"):
+			_attach_right_aligned_lead_icon(l, UiSymbols.tex("rating"), 14.0, 4.0)
+		elif str(spec[0]) == _t("ui.char.change"):
 			_UI.ctl(
 				l,
 				{
@@ -598,7 +776,7 @@ func _column_head() -> void:
 			l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		h.add_child(l)
 	_into.add_child(h)
-	_UI.filigree_rule(_into, 8.0)
+	_UI.filigree_rule(_into, 4.0 if compact else 8.0)
 
 
 var _tint_prov: bool = false  # some rows are rated: tint the provisional ones
@@ -618,14 +796,23 @@ func _row(r: Dictionary) -> void:
 	h.add_theme_constant_override("separation", int(cw.sep))
 	var you: bool = bool(r.get("you", false))
 	if rk_val >= 1 and rk_val <= 3:
-		var seal_txt: String = _ordinal(rk_val) + (" ▶" if you else "")
-		h.add_child(_make_rank_seal(rk_val, seal_txt, int(cw.rank), 11 if compact else 12, 12 if compact else 13))
+		h.add_child(_make_rank_seal(rk_val, _ordinal(rk_val), int(cw.rank), 14 if compact else 16, 12 if compact else 13))
 	else:
 		_UI.ctl(
-			_UI.lbl(h, "%d%s" % [rk_val, " ▶" if you else ""]),
+			_UI.lbl(h, "%d" % rk_val),
 			{"min": Vector2(int(cw.rank), 0), "sfv": Control.SIZE_SHRINK_CENTER}
 		)
-	h.add_child(Illustrated.medallion(PortraitPicker.texture_for(r.get("portrait", {})), float(cw.medal)))
+	var row_pw: float = float(cw.medal)
+	var row_ph: float = roundf(row_pw * 1.26)
+	var raw_pd: Variant = r.get("portrait", {})
+	var pd: Dictionary = raw_pd as Dictionary if raw_pd is Dictionary else {}
+	var pf: PanelContainer = Illustrated.portrait_frame(PortraitPicker.texture_for(pd), Vector2(row_pw, row_ph))
+	pf.name = "RowPortraitFrame"
+	pf.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	pf.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	pf.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	Illustrated.attach_realm_portrait_frame(pf, _row_realm_index(r, view.get("which", "")))
+	h.add_child(pf)
 	var name := _UI.link(null, rname + (" (" + _t("ui.rank.you") + ")" if you else ""))
 	_UI.ctl(name, {"sfh": Control.SIZE_EXPAND_FILL, "sfv": Control.SIZE_SHRINK_CENTER})
 	LinkStyle.apply(name, "person", "neutral", "paper")
@@ -657,28 +844,17 @@ func _row(r: Dictionary) -> void:
 		var cmin: int = int(cell[2])
 		var cright: bool = bool(cell[3])
 		if ckind == "power":
-			var pbox := _UI.hbox(h, 3, "PowerCell")
-			pbox.alignment = BoxContainer.ALIGNMENT_END
-			pbox.custom_minimum_size = Vector2(cmin, 0)
-			pbox.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			var rtex: Texture2D = UiSymbols.tex("rating")
-			if rtex != null:
-				var ic_px: float = 14.0 if compact else 16.0
-				var pic: TextureRect = _UI.tex_rect(pbox, rtex, Vector2(ic_px, ic_px))
-				pic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-				pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			var pl := _UI.lbl(pbox, ctxt)
+			var pl := _UI.lbl(null, ctxt)
+			_UI.ctl(pl, {"min": Vector2(cmin, 0), "sfv": Control.SIZE_SHRINK_CENTER})
 			pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-			pl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			h.add_child(pl)
 			continue
 		var l := _UI.lbl(null, ctxt)
 		_UI.ctl(l, {"min": Vector2(cmin, 0), "sfv": Control.SIZE_SHRINK_CENTER})
 		if cright:
 			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		if ckind == "sect" and rsect != "":
-			_attach_label_lead_icon(l, UiSymbols.tex("sect"), 15.0, 4.0)
-		elif ckind == "realm" and ctxt != "":
+		if ckind == "realm" and ctxt != "":
 			var rid_r: String = UiSymbols.realm_id_from_text(ctxt)
 			if rid_r != "":
 				_attach_label_lead_icon(l, UiSymbols.tex(rid_r), 16.0, 4.0)

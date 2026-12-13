@@ -62,39 +62,11 @@ const SCROLL_THUMB_HI := Color("#C9A25A")
 const SCROLL_THUMB_HI_BORDER := Color("#E6C882")
 const SCROLL_THUMB_DOWN := Color("#7D602E")
 
+const SUMMARY_INSET_BG := Color("#D8C7A0")
+const FACET_CHIP_BG := Color("#D4C298")
+
 static var _bagua_tex_checked: bool = false
 static var _bagua_tex: Texture2D = null
-
-const CATEGORY_SYMBOLS := {
-	"arms": "sym_atk",
-	"weapon": "sym_atk",
-	"blade": "sym_atk",
-	"sword": "sym_atk",
-	"body": "sym_hp",
-	"vitality": "sym_hp",
-	"guard": "sym_ward",
-	"ward": "sym_ward",
-	"defense": "sym_def",
-	"soul": "sym_than_thuc",
-	"mind": "sym_than_thuc",
-	"spirit": "sym_qi",
-	"qi": "sym_qi",
-	"alchemy": "sym_alchemy",
-	"pill": "sym_pill",
-	"craft": "sym_forge",
-	"refining": "sym_forge",
-	"formation": "sym_formation",
-	"array": "sym_formation",
-	"talisman": "sym_talisman",
-	"beast": "sym_beast",
-	"companion": "sym_beast",
-	"insect": "sym_insect",
-	"time": "sym_time",
-	"fate": "sym_karma",
-	"karma": "sym_karma",
-	"destiny": "sym_karma",
-	"cultivation": "tu_vi",
-}
 
 const ELEMENT_LABELS := {
 	"kim": "Metal (Kim)",
@@ -297,6 +269,7 @@ static func sample_view(gd: GameData = null, offer_ids: Array = ["kiem", "hoa", 
 						"name": str(w.get("name", wid)),
 						"title": str(w.get("title", "")),
 						"gloss": str(w.get("gloss", "")),
+						"dao_quote": str(w.get("dao_quote", "")),
 						"summary": str(w.get("summary", "")),
 						"category": str(w.get("category", "")),
 						"accent": str(w.get("accent", "#C8D6E5")),
@@ -509,6 +482,16 @@ func card_control(way_id: String) -> Control:
 	return _cards.get(way_id, null) as Control
 
 
+## Resolves localized 1-line poetic Đạo Ngôn (`dao_quote`) for [param way_id] via Tier-2 [code]dao[/code] overlay.
+func _resolve_way_quote(way_id: String, cd: Dictionary = {}) -> String:
+	var l: Loc = _loc()
+	if l != null and way_id != "":
+		var ov: String = l.resolve_optional_data("dao", way_id, "dao_quote")
+		if ov != "":
+			return ov
+	return str(cd.get("dao_quote", "")).strip_edges()
+
+
 ## Builds the `TooltipLayer` content dictionary for an offered Way card [param way_id].
 func card_tooltip_content(way_id: String) -> Dictionary:
 	var cd: Dictionary = _card_data.get(way_id, {}) as Dictionary
@@ -517,6 +500,7 @@ func card_tooltip_content(way_id: String) -> Dictionary:
 	var wname: String = str(cd.get("name", way_id))
 	var wtitle: String = str(cd.get("title", ""))
 	var wgloss: String = str(cd.get("gloss", ""))
+	var wquote: String = _resolve_way_quote(way_id, cd)
 	var wsum: String = str(cd.get("summary", ""))
 	var req_s: String = _format_requirement_met(Dictionary(cd.get("req", {})))
 	var lines: Array = []
@@ -537,13 +521,34 @@ func card_tooltip_content(way_id: String) -> Dictionary:
 		var first_rule: String = str((caps[0] as Dictionary).get("rule", "")) if caps[0] is Dictionary else ""
 		if first_rule != "":
 			lines.append("• %s: %s" % [str((caps[0] as Dictionary).get("name", "")), first_rule])
-	return {
+	var tip: Dictionary = {
 		"id": "way_glimpse_card:" + way_id,
 		"title": "%s  ·  %s" % [wname, wtitle] if wtitle != "" else wname,
 		"fact": "%s · %s" % [wgloss, req_s],
 		"summary": wsum,
 		"lines": lines,
 	}
+	if wquote != "":
+		tip["epigraph"] = wquote
+	return tip
+
+
+## True when the given or active viewport dimensions use the compact 720p layout budget.
+func _is_compact_viewport(w: float = 0.0, h: float = 0.0) -> bool:
+	var vw: float = w
+	var vh: float = h
+	if vw <= 0.0 or vh <= 0.0:
+		if is_inside_tree():
+			var vr: Vector2 = get_viewport_rect().size
+			if vw <= 0.0:
+				vw = vr.x
+			if vh <= 0.0:
+				vh = vr.y
+	if vw <= 0.0:
+		vw = 1280.0
+	if vh <= 0.0:
+		vh = 720.0
+	return vh <= COMPACT_H or vw < COMPACT_W
 
 
 ## Refits modal width & scroll height strictly inside the Z1..Z4 safe corridor at 720p and 1080p.
@@ -571,10 +576,10 @@ func fit_viewport(w: float = 0.0, h: float = 0.0) -> void:
 	_grid.add_theme_constant_override("h_separation", 8 if is_compact else 12)
 	_grid.add_theme_constant_override("v_separation", 6 if is_compact else 10)
 
-	var max_modal_h: float = maxf(420.0, vh - (156.0 if is_compact else 260.0))
-	var chrome_est: float = (218.0 if is_compact else 244.0) + (44.0 if _resume_banner.visible else 0.0)
-	var max_scroll_h: float = maxf(280.0, max_modal_h - chrome_est)
-	var target_scroll_h: float = minf(max_scroll_h, 315.0 if is_compact else 350.0)
+	var max_modal_h: float = maxf(420.0, vh - (140.0 if is_compact else 220.0))
+	var chrome_est: float = (196.0 if is_compact else 238.0) + (44.0 if _resume_banner.visible else 0.0)
+	var max_scroll_h: float = maxf(290.0, max_modal_h - chrome_est)
+	var target_scroll_h: float = minf(max_scroll_h, 378.0 if is_compact else 430.0)
 	_scroll.custom_minimum_size = Vector2(target_w - 28.0, target_scroll_h)
 
 
@@ -710,7 +715,7 @@ static func _add_card_ornaments(card: PanelContainer) -> void:
 	card.add_child(deco)
 
 
-static func _way_emblem_symbol(cd: Dictionary) -> String:
+static func _way_affinity_elem_sym(cd: Dictionary) -> String:
 	var req: Variant = cd.get("req", null)
 	if req is Dictionary:
 		for grp in ["elements", "variants"]:
@@ -722,26 +727,38 @@ static func _way_emblem_symbol(cd: Dictionary) -> String:
 	var wid: String = str(cd.get("id", "")).strip_edges().to_lower()
 	if wid != "" and UiSymbols.path("elem_" + wid) != "":
 		return "elem_" + wid
-	var cat: String = str(cd.get("category", "")).strip_edges().to_lower()
-	if CATEGORY_SYMBOLS.has(cat):
-		return str(CATEGORY_SYMBOLS[cat])
-	return "sym_dao_mark"
+	return ""
+
+
+func _category_label(cat: String) -> String:
+	var c: String = cat.strip_edges().to_lower()
+	if c == "":
+		return ""
+	var l: Loc = _loc()
+	if l != null:
+		var ck: String = "ui.way.category." + c
+		if l.has_key(ck):
+			return l.t(ck)
+		var ov: String = l.resolve_optional_data("dao_categories", c, "name")
+		if ov != "":
+			return ov
+	return _t_dyn(c.capitalize())
 
 
 func _sync_chrome_icons() -> void:
 	var hdr_t: Texture2D = UiSymbols.tex("win_dao_do", colourblind)
 	_header_icon.texture = hdr_t
 	_header_icon.visible = hdr_t != null
-	var badge_t: Texture2D = UiSymbols.tex("sym_dao_mark", colourblind)
+	var badge_t: Texture2D = UiSymbols.tex("badge_star_dao", colourblind)
 	_badge_icon.texture = badge_t
 	_badge_icon.visible = badge_t != null
-	var rr_t: Texture2D = UiSymbols.tex("sym_odds", colourblind)
+	var rr_t: Texture2D = UiSymbols.tex("seal_way_glimpsed", colourblind)
 	_reroll_btn.icon = rr_t
 	if rr_t != null:
 		_reroll_btn.expand_icon = false
 		_reroll_btn.add_theme_constant_override(&"icon_max_width", 16)
 		_reroll_btn.add_theme_constant_override(&"h_separation", 6)
-	var ok_t: Texture2D = UiSymbols.tex("sym_check_ok", colourblind)
+	var ok_t: Texture2D = UiSymbols.tex("seal_way_mastered", colourblind)
 	_choose_btn.icon = ok_t
 	if ok_t != null:
 		_choose_btn.expand_icon = false
@@ -763,9 +780,12 @@ func _build_shell() -> void:
 	_root_box.add_theme_constant_override("separation", 7)
 	add_child(_root_box)
 
+	var head_sb := Illustrated.box(HEADER_PLAQUE_BG, Illustrated.BRASS, 2, 8.0, 4)
+	head_sb.content_margin_top = 6.0
+	head_sb.content_margin_bottom = 6.0
 	var head_plaque := _W.panel(
 		_root_box,
-		Illustrated.box(HEADER_PLAQUE_BG, Illustrated.BRASS, 2, 8.0, 4),
+		head_sb,
 		"HeaderPlaque",
 		true
 	)
@@ -807,9 +827,10 @@ func _build_shell() -> void:
 	head_row.add_child(_badge_plate)
 
 	_context_plate.name = "GlimpseContext"
-	_context_plate.add_theme_stylebox_override(
-		&"panel", Illustrated.box(CONTEXT_BG, Color(Illustrated.BRASS, 0.85), 1, 7.0, 3)
-	)
+	var ctx_sb := Illustrated.box(CONTEXT_BG, Color(Illustrated.BRASS, 0.85), 1, 7.0, 3)
+	ctx_sb.content_margin_top = 5.0
+	ctx_sb.content_margin_bottom = 5.0
+	_context_plate.add_theme_stylebox_override(&"panel", ctx_sb)
 	_context_lbl.name = "GlimpseContextLabel"
 	_context_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_W.ctl(_context_lbl, {"fc": Color("#F3E1BA"), "fs": 14})
@@ -825,14 +846,14 @@ func _build_shell() -> void:
 	_resume_banner.add_child(_resume_lbl)
 	_root_box.add_child(_resume_banner)
 
-	_add_filigree_rule(_root_box, 10.0, "GlimpseTopFiligree")
+	_add_filigree_rule(_root_box, 7.0, "GlimpseTopFiligree")
 	_scroll.name = "GlimpseCardScroll"
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	_W.ctl(_scroll, {"sfh": Control.SIZE_EXPAND_FILL, "sfv": Control.SIZE_EXPAND_FILL})
 	_style_scrollbar(_scroll.get_v_scroll_bar())
 	_root_box.add_child(_scroll)
 
-	var pad := _W.margin(_scroll, 2, 6, 4, 4)
+	var pad := _W.margin(_scroll, 2, 2, 4, 2)
 	pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_grid.name = "WayOfferGrid"
 	_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -840,7 +861,7 @@ func _build_shell() -> void:
 	_grid.add_theme_constant_override("v_separation", 10)
 	pad.add_child(_grid)
 
-	_add_filigree_rule(_root_box, 10.0, "GlimpseBottomFiligree")
+	_add_filigree_rule(_root_box, 7.0, "GlimpseBottomFiligree")
 	_status_lbl.name = "GlimpseStatus"
 	_status_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_status_lbl.add_theme_font_size_override("font_size", 14)
@@ -944,13 +965,15 @@ func _rebuild() -> void:
 	_resume_banner.visible = resumed
 	_resume_lbl.text = _t("ui.way.glimpse.resumed_banner") if resumed else ""
 	_grid.columns = clampi(cards.size(), 1, 3)
+	var unique_icons: Dictionary = DaoWayIcons.icon_textures_unique(cards)
 	for raw_c in cards:
 		if raw_c is Dictionary:
 			var cd: Dictionary = raw_c as Dictionary
 			var wid: String = str(cd.get("id", ""))
 			if wid != "":
 				_card_data[wid] = cd
-				var card: PanelContainer = _make_way_card(cd)
+				var card_tex: Texture2D = unique_icons.get(wid, null) as Texture2D
+				var card: PanelContainer = _make_way_card(cd, card_tex)
 				_grid.add_child(card)
 				_cards[wid] = card
 				_card_order.append(wid)
@@ -974,7 +997,7 @@ static func _ign_wlbl(
 	return l
 
 
-func _make_way_card(cd: Dictionary) -> PanelContainer:
+func _make_way_card(cd: Dictionary, unique_tex: Texture2D = null) -> PanelContainer:
 	var wid: String = str(cd.get("id", ""))
 	var wname: String = str(cd.get("name", wid))
 	var wtitle: String = str(cd.get("title", ""))
@@ -982,6 +1005,7 @@ func _make_way_card(cd: Dictionary) -> PanelContainer:
 	var wsum: String = str(cd.get("summary", ""))
 	var req_s: String = _format_requirement_met(Dictionary(cd.get("req", {})))
 	var capstones: Array = Array(cd.get("capstones", []))
+	var cat_lbl: String = _category_label(str(cd.get("category", "")))
 
 	var card := PanelContainer.new()
 	card.name = "WayOfferCard_" + wid
@@ -1002,91 +1026,170 @@ func _make_way_card(cd: Dictionary) -> PanelContainer:
 
 	_add_card_ornaments(card)
 
-	var accent_col: Color = Color.from_string(str(cd.get("accent", "#C8D6E5")), Color("#C8D6E5"))
-	var emblem_sym: String = _way_emblem_symbol(cd)
-	var emblem_tex: Texture2D = UiSymbols.tex(emblem_sym, colourblind)
-
-	var col := _W.vbox(card, 4, "CardCol", true, true)
+	var is_compact: bool = _is_compact_viewport(layout_w, layout_h)
+	var accent_col: Color = DaoWayIcons.accent_color(cd)
+	var col := _W.vbox(card, 3 if is_compact else 5, "CardCol", true, true)
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_W.rule(col, accent_col, 4.0).mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_W.rule(col, accent_col, 3.0 if is_compact else 4.0).mouse_filter = Control.MOUSE_FILTER_IGNORE
 
-	var top_row := _W.hbox(col, 8, "CardHeaderRow")
-	top_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if emblem_tex != null:
-		var sock := _W.panel(
-			top_row,
-			Illustrated.box(EMBLEM_SOCKET_BG, accent_col.lerp(Illustrated.BRASS, 0.45), 1, 3.0, 4),
-			"CardEmblemSocket"
-		)
-		sock.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		sock.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		sock.add_child(_make_icon_rect(emblem_tex, 26.0, "CardEmblemIcon"))
-	var name_col := _W.vbox(top_row, 1, "CardNameCol", true)
-	name_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_ign_wlbl(name_col, wname, 18, Illustrated.INK, "CardName", true, &"HeadingLabel")
-	if wtitle != "":
-		_ign_wlbl(name_col, wtitle, 14, Color("#5A3418"), "CardHieu", true)
-	var sel_mark := _W.lbl(top_row, "✓", 18, Illustrated.CINNABAR, false, &"", "SelectedMark")
-	_W.ctl(sel_mark, {"mf": Control.MOUSE_FILTER_IGNORE, "sfv": Control.SIZE_SHRINK_CENTER, "vis": false})
+	# Tier 1 — 56x56 (compact 720p) / 64x64 bespoke painted Way Crest medallion via DaoWayIcons
+	var crest_row := _W.hbox(col, 4, "CardCrestRow", true)
+	crest_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	crest_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var left_bal := Control.new()
+	left_bal.custom_minimum_size = Vector2(22.0, 1.0)
+	left_bal.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left_bal.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	crest_row.add_child(left_bal)
+
+	var badge: PanelContainer = Illustrated.dao_way_badge(cd, 56.0 if is_compact else 64.0, null, unique_tex)
+	badge.name = "CardEmblemSocket"
+	var badge_icon_node: TextureRect = badge.find_child("DaoWayIcon", true, false) as TextureRect
+	if badge_icon_node != null:
+		badge_icon_node.name = "CardEmblemIcon"
+	crest_row.add_child(badge)
+
+	var right_bal := HBoxContainer.new()
+	right_bal.alignment = BoxContainer.ALIGNMENT_END
+	right_bal.custom_minimum_size = Vector2(22.0, 1.0)
+	right_bal.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	right_bal.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	right_bal.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	crest_row.add_child(right_bal)
+	var sel_mark := _make_icon_rect(UiSymbols.ornament_texture("seal_jade"), 18.0, "SelectedMark")
+	sel_mark.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	sel_mark.visible = false
+	right_bal.add_child(sel_mark)
+
+	# Tier 2 — Name + Title / Category pill + Gloss
+	var id_col := _W.vbox(col, 1 if is_compact else 2, "CardIdentityCol", true)
+	id_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var name_lbl := _ign_wlbl(id_col, wname, 18, Illustrated.INK, "CardName", true, &"HeadingLabel")
+	name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+	if wtitle != "" or cat_lbl != "":
+		var sub_row := _W.hbox(id_col, 6, "CardTitleCategoryRow", true)
+		sub_row.alignment = BoxContainer.ALIGNMENT_CENTER
+		sub_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if wtitle != "":
+			var hieu_lbl := _W.lbl(sub_row, wtitle, 13, Color("#5A3418"), false, &"", "CardHieu")
+			hieu_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if cat_lbl != "":
+			var cat_sb := Illustrated.recess(BADGE_BG, accent_col.lerp(Illustrated.BRASS, 0.45), 1, 0.0, 3)
+			cat_sb.content_margin_left = 7.0
+			cat_sb.content_margin_right = 7.0
+			cat_sb.content_margin_top = 1.0
+			cat_sb.content_margin_bottom = 1.0
+			var cat_pill := _W.panel(sub_row, cat_sb, "CardCategoryPill")
+			cat_pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			cat_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var cl := _W.lbl(cat_pill, cat_lbl, 11, Color("#F0DCB2"), false, &"", "CardCategoryLabel")
+			cl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	if wgloss != "":
-		_ign_wlbl(col, wgloss, 14, Color(Illustrated.INK, 0.85), "CardGloss")
+		var gloss_lbl := _ign_wlbl(id_col, wgloss, 13, Color(Illustrated.INK, 0.84), "CardGloss", true)
+		gloss_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
-	var req_pill := _W.panel(col, Illustrated.box(REQ_PILL_BG, Illustrated.BRASS_DIM, 1, 4.0, 3), "CardReqBadge")
-	req_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var req_row := _W.hbox(req_pill, 6, "CardReqRow")
-	req_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var req_sym: String = emblem_sym if emblem_sym.begins_with("elem_") else "sym_check_ok"
-	var req_tex: Texture2D = UiSymbols.tex(req_sym, colourblind)
-	if req_tex != null:
-		req_row.add_child(_make_icon_rect(req_tex, 15.0, "CardReqIcon"))
-	_ign_wlbl(req_row, req_s, 13, Color("#E8D3A4"), "CardRequirement", true)
+	# Tier 3 — Italic Đạo Ngôn + Framed Summary + Facet Chips + Affinity Indicator
+	var wquote: String = _resolve_way_quote(wid, cd)
+	if wquote != "":
+		var q_bb: String = "[center][i][color=#5A3418]%s[/color][/i][/center]" % wquote.replace("[", "[lb]")
+		var q_rtl := _W.rtl(col, q_bb, Color("#5A3418"), 13, "CardDaoQuote", true)
+		q_rtl.selection_enabled = false
+		q_rtl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		q_rtl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		q_rtl.add_theme_font_size_override(&"italics_font_size", 13)
+		var qvsb: VScrollBar = q_rtl.get_v_scroll_bar()
+		if qvsb != null:
+			qvsb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
-	_ign_wlbl(col, wsum, 14, Illustrated.INK, "CardSummary", true)
-	_add_filigree_rule(col, 8.0, "CardFiligreeRule")
+	if wsum != "":
+		var sum_sb := Illustrated.recess(SUMMARY_INSET_BG, Color(Illustrated.SEPIA, 0.72), 1, 6.0, 3)
+		if is_compact:
+			sum_sb.content_margin_top = 3.0
+			sum_sb.content_margin_bottom = 3.0
+		var sum_box := _W.panel(col, sum_sb, "CardSummaryInset", true)
+		sum_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_ign_wlbl(sum_box, wsum, 13, Illustrated.INK, "CardSummary", true)
+
+	_add_filigree_rule(col, 6.0 if is_compact else 8.0, "CardFiligreeRule")
 
 	var facet_hdr_row := _W.hbox(col, 5, "CardFacetsHeaderRow")
 	facet_hdr_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var f_tex: Texture2D = UiSymbols.tex("sym_dao_mark", colourblind)
+	var f_tex: Texture2D = UiSymbols.tex("badge_star_dao", colourblind)
 	if f_tex != null:
 		facet_hdr_row.add_child(_make_icon_rect(f_tex, 14.0, "CardFacetsIcon"))
-	_W.lbl(facet_hdr_row, _t("ui.way.glimpse.five_facets"), 13, Color("#5A3418")).mouse_filter = (
+	_W.lbl(facet_hdr_row, _t("ui.way.glimpse.five_facets"), 12, Color("#5A3418")).mouse_filter = (
 		Control.MOUSE_FILTER_IGNORE
 	)
 
-	var facet_parts := PackedStringArray()
+	var facet_flow := _W.hflow(col, 4, 3 if is_compact else 4, "CardFacetChips")
+	facet_flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	facet_flow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for raw_f in Array(cd.get("facets", [])):
 		if raw_f is Dictionary:
 			var fd: Dictionary = raw_f as Dictionary
 			var fn: String = str(fd.get("name", ""))
 			var fg: String = str(fd.get("gloss", ""))
-			facet_parts.append("%s (%s)" % [fn, fg] if fg != "" else fn)
-	_ign_wlbl(col, " · ".join(facet_parts), 13, Color(Illustrated.INK, 0.92), "CardFacets", true)
+			var chip_txt: String = "%s · %s" % [fn, fg] if fg != "" else fn
+			var chip_sb := Illustrated.recess(FACET_CHIP_BG, Color(Illustrated.SEPIA, 0.65), 1, 0.0, 3)
+			chip_sb.content_margin_left = 6.0
+			chip_sb.content_margin_right = 6.0
+			chip_sb.content_margin_top = 2.0
+			chip_sb.content_margin_bottom = 2.0
+			var chip := _W.panel(facet_flow, chip_sb)
+			chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var fl := _W.lbl(chip, chip_txt, 11, Illustrated.INK)
+			fl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	var footer_spacer := Control.new()
+	footer_spacer.name = "CardCapstonesSpacer"
+	footer_spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	footer_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(footer_spacer)
+
+	var req_pill := _W.panel(col, Illustrated.box(REQ_PILL_BG, Illustrated.BRASS_DIM, 1, 4.0, 3), "CardReqBadge", true)
+	req_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var req_row := _W.hbox(req_pill, 6, "CardReqRow", true)
+	req_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var elem_sym: String = _way_affinity_elem_sym(cd)
+	var req_tex: Texture2D = UiSymbols.tex(elem_sym if elem_sym != "" else "seal_way_glimpsed", colourblind)
+	if req_tex != null:
+		req_row.add_child(_make_icon_rect(req_tex, 15.0, "CardReqIcon"))
+	_ign_wlbl(req_row, req_s, 12, Color("#E8D3A4"), "CardRequirement", true)
 
 	if not capstones.is_empty():
 		var cap_preview := PackedStringArray()
 		for raw_c in capstones.slice(0, 3):
 			cap_preview.append(str(raw_c))
-		var cap_row := _W.hbox(col, 5, "CardCapstonesRow")
+		var cap_wrap := _W.margin(col, 4, 2, 4, 2)
+		cap_wrap.name = "CardCapstonesWrap"
+		cap_wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		cap_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var cap_row := _W.hbox(cap_wrap, 6, "CardCapstonesRow", true)
 		cap_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		cap_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		var cap_tex: Texture2D = UiSymbols.tex("sym_rarity_star", colourblind)
+		var cap_tex: Texture2D = UiSymbols.tex("seal_way_keystoned", colourblind)
+		if cap_tex == null:
+			cap_tex = UiSymbols.tex("badge_star_dao", colourblind)
 		if cap_tex != null:
+			var icon_pad := _W.margin(cap_row, 0, 1, 0, 0)
+			icon_pad.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+			icon_pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			var ci := _make_icon_rect(cap_tex, 14.0, "CardCapstonesIcon")
-			ci.size_flags_vertical = Control.SIZE_SHRINK_END
-			cap_row.add_child(ci)
+			ci.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+			icon_pad.add_child(ci)
 		var cap_lbl := _ign_wlbl(
 			cap_row,
 			_t(
 				"ui.way.glimpse.capstones_preview",
 				{"count": capstones.size(), "names": ", ".join(cap_preview) + ("…" if capstones.size() > 3 else "")}
 			),
-			13,
+			12,
 			Color("#6B3B1A"),
 			"CardCapstones",
 			true
 		)
-		_W.ctl(cap_lbl, {"sfv": Control.SIZE_EXPAND_FILL, "valign": VERTICAL_ALIGNMENT_BOTTOM})
+		cap_lbl.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 
 	TooltipLayer.set_clickable(card, true)
 	card.gui_input.connect(_on_card_gui_input.bind(wid))
@@ -1186,6 +1289,7 @@ func _wire_card_focus() -> void:
 
 
 func _sync_card_styles() -> void:
+	var is_compact: bool = _is_compact_viewport(layout_w, layout_h)
 	for wid in _card_order:
 		var card: PanelContainer = _cards.get(wid) as PanelContainer
 		if card == null:
@@ -1199,8 +1303,11 @@ func _sync_card_styles() -> void:
 		)
 		var bw: int = 3 if is_sel else (2 if (is_hov or is_foc) else 1)
 		var sb := Illustrated.box(bg, bd, bw, 10.0, 4)
+		if is_compact:
+			sb.content_margin_top = 7.0
+			sb.content_margin_bottom = 7.0
 		card.add_theme_stylebox_override(&"panel", sb)
-		var sm: Label = card.find_child("SelectedMark", true, false) as Label
+		var sm: Control = card.find_child("SelectedMark", true, false) as Control
 		if sm != null:
 			sm.visible = is_sel
 

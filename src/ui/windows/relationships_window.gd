@@ -1,23 +1,25 @@
 class_name RelationshipsWindow
 extends GameWindow
-## The relationships page (design/ux/relationships-page.md) in the window host: the cap line and the next eviction,
-## search, sort and group chips in a sticky header; the player's ties grouped Pinned, Feuds, Soft and debts, then the
-## people met with no tie. Illustrated (user 2026-11-24, "the character list, show the character and some info"): each
-## person is a card with their painted portrait medallion (PortraitPicker), name, realm, sect and place, attitude, and
-## a badge per tie kind (glyph, Vietnamese and English, band strokes and direction in words), two cards a row.
-## Read-only: partners' names open their person window ([signal GameWindow.open_requested] "person").
+## The relationships page (design/ux/relationships-page.md) in the window host: a surface-locked parchment capacity
+## bar, search, sort, and unified Rosewood filter tab strip in a sticky header; the player's ties grouped Pinned,
+## Feuds, Soft ties and debts, then people met with no tie under brass-filigree section headers.
+## Illustrated (Wave 5B Rosewood Campaign Table): each contact card pairs a dark-wood brass-rimmed portrait socket
+## (head-cropped via Illustrated.top_crop_square + hero frame accent) with a realm crest, sect badge, painted tie
+## badges (tie_*.png + jade/vermilion wax seals + carved strength strokes), center-0 attitude micro-gauge, and
+## carved secondary quick-action buttons (Inspect / Pin). Read-only view (ADR-0006): requests person windows via
+## [signal GameWindow.open_requested] ("person") and outliner pinning via [signal GameWindow.action_requested].
 
 ## ui_windows.json (tie_kinds).
-
 var cfg: Dictionary = {}
 ## Reduced motion flag propagated from PlayerSettings.
 var reduced_motion: bool = false
 
 const BOND_TIE_KINDS := ["dao_lu", "companion", "ket_nghia"]
+const HERO_FRAME_TIE_KINDS := ["dao_lu", "companion", "ket_nghia", "master", "disciple", "kin", "feud"]
 
 const GROUPS := [["pinned", "Pinned"], ["feud", "Feuds"], ["soft", "Soft ties and debts"], ["met", "Met, no tie"]]
 const GROUP_CHIP_ICONS := {
-	"pinned": "status_star",
+	"pinned": "tie_dao_lu",
 	"feud": "tie_feud",
 	"soft": "tie_debt",
 	"met": "bubble_people",
@@ -32,6 +34,20 @@ const SORTS := ["kind", "strength", "name", "realm"]
 const DIRECTIONS := {
 	"toward_you": "toward you", "toward_them": "toward them", "you_owe": "you owe", "they_owe": "they owe"
 }
+
+# Tie kinds by family, for the badge colour: pinned brass, feud cinnabar, enmity dark red, soft ties teal, debt amber.
+const BADGE := {
+	"feud": "#84191B",
+	"enmity": "#6E2A22",
+	"debt": "#8A6420",
+	"master": "#6D5426",
+	"disciple": "#6D5426",
+	"kin": "#6D5426",
+	"ket_nghia": "#6D5426",
+	"dao_lu": "#6D5426",
+	"companion": "#6D5426"
+}
+const BADGE_SOFT := "#2F5D58"
 
 var _search := LineEdit.new()
 var _count := Label.new()
@@ -169,45 +185,103 @@ func _rebuild() -> void:
 	scroll.set_deferred("scroll_vertical", y)
 
 
-## The label of tie kind [param k]: "Vietnamese (English)" (the painted icon beside it replaced the glyph; weak-point
-## review 2026-11-24: no emoji).
+## The label of tie kind [param k]: "Vietnamese (English)" paired with its painted tie_*.png icon.
 func kind_label(k: String) -> String:
-	var t: Array = Array(cfg.get("tie_kinds", {}).get(k, ["·", k, k]))
+	var t: Array = Array(cfg.get("tie_kinds", {}).get(k, ["-", k, k]))
 	return "%s (%s)" % [str(t[1]), _t_dyn(str(t[2]))]
 
 
 ## The painted dark-tile icon of tie kind [param k] (reads ui_windows.json tie_kinds[k][0] when res://, else
-## assets/icons/ties/<kind>.png or assets/icons/ui/tie_<kind>.png), or "".
+## UiSymbols tie_<kind>, assets/icons/ui/tie_<kind>.png, or assets/icons/ties/<kind>.png), or "".
 static func kind_icon(k: String, tie_cfg: Dictionary = {}) -> String:
 	var row: Variant = tie_cfg.get(k, [])
 	if row is Array and not (row as Array).is_empty():
 		var cfg_p: String = str((row as Array)[0])
 		if cfg_p.begins_with("res://") and ResourceLoader.exists(cfg_p):
 			return cfg_p
+	var sym_p: String = UiSymbols.path("tie_" + k)
+	if sym_p != "":
+		return sym_p
+	var p_ui: String = "res://assets/icons/ui/tie_%s.png" % k
+	if ResourceLoader.exists(p_ui):
+		return p_ui
 	var p_ties: String = "res://assets/icons/ties/%s.png" % k
-	if ResourceLoader.exists(p_ties):
-		return p_ties
-	var p: String = "res://assets/icons/ui/tie_%s.png" % k
-	return p if ResourceLoader.exists(p) else ""
+	return p_ties if ResourceLoader.exists(p_ties) else ""
 
 
-## A strength band as pips: faint ●○○, firm ●●○, deep ●●● (the GDD's 1-3 strokes).
+## Numeric strength stroke count (1..3) for a tie strength band (`faint` -> 1, `firm` -> 2, `deep` -> 3).
+static func band_strokes(band: String) -> int:
+	return int({"faint": 1, "firm": 2, "deep": 3}.get(band, 0))
+
+
+## Compact text representation of a strength band (`faint` -> "1/3", `firm` -> "2/3", `deep` -> "3/3").
 static func band_pips(band: String) -> String:
-	return {"faint": "●○○", "firm": "●●○", "deep": "●●●"}.get(band, "")
+	return str({"faint": "1/3", "firm": "2/3", "deep": "3/3"}.get(band, ""))
 
 
 func _build() -> void:
 	var v: Dictionary = view
 	_rows.clear()
 	if bool(v.get("gone", false)):
-		line(_t("ui.char.this_window_s_subject_is_gone"))
+		var gone_lbl: Label = line(_t("ui.char.this_window_s_subject_is_gone"))
+		_UI.apply_surface_ink(gone_lbl, &"paper", true)
 		return
 	if bool(v.get("off", false)):
-		line(_t("ui.rel.relationships_are_switched_off_in_this_build"))
+		var off_lbl: Label = line(_t("ui.rel.relationships_are_switched_off_in_this_build"))
+		_UI.apply_surface_ink(off_lbl, &"paper", true)
 		return
-	header.add_theme_constant_override("separation", 3)
-	var summary_row := _UI.hbox(header, 10)
+
+	var ties: Array = Array(v.get("ties", []))
+	var met_list: Array = Array(v.get("met", []))
+	var group_rows: Dictionary = {}
+	for g in GROUPS:
+		var gk0: String = str(g[0])
+		if gk0 == "met":
+			group_rows[gk0] = met_list.duplicate()
+		else:
+			group_rows[gk0] = ties.filter(func(t): return str(t.group) == gk0)
+
+	_build_header(v, ties.size() + met_list.size(), group_rows)
+
+	if ties.is_empty():
+		var empty_lbl: Label = line(_t("ui.rel.you_hold_no_ties_yet"))
+		_UI.apply_surface_ink(empty_lbl, &"paper", true)
+
+	var ground: VBoxContainer = Illustrated.ground(body, 5 if compact else 7)
+	for g in GROUPS:
+		var gk: String = str(g[0])
+		var sec_ic: String = str(GROUP_SECTION_ICONS.get(gk, "win_relationships"))
+		var rows: Array = Array(group_rows.get(gk, []))
+		var is_hidden: bool = _groups_off.has(gk)
+		var box: VBoxContainer = _section_inset(ground, gk, _t_dyn(str(g[1])), rows.size(), sec_ic, is_hidden)
+		if is_hidden:
+			var hid_lbl: Label = line("  " + _t("ui.rel.hidden_by_the_filter"), box)
+			_UI.apply_surface_ink(hid_lbl, &"paper", true)
+			continue
+		rows.sort_custom(_sorter(gk))
+		if rows.is_empty():
+			var none_lbl: Label = line("  " + _t("ui.fight.none"), box)
+			_UI.apply_surface_ink(none_lbl, &"paper", true)
+			continue
+		var grid: GridContainer = Illustrated.grid(box, 1 if compact else 2, 6)
+		for r in rows:
+			if gk == "met":
+				_met_row(r, grid)
+			else:
+				_tie_row(r, grid)
+
+	_set_btn_icon(bar_open(_t("ui.map.character"), "character"), "win_character", 15)
+	_on_search(_search.text)
+
+
+func _build_header(v: Dictionary, total_count: int, group_rows: Dictionary) -> void:
+	header.add_theme_constant_override(&"separation", 3 if compact else 4)
+
+	# Row 1: Surface-locked parchment metadata bar (R-1: dark ink >= 4.5:1 on paper).
+	var summary_row: HBoxContainer = _UI.header_meta_bar(header, &"paper")
+	summary_row.add_theme_constant_override(&"separation", 8)
 	var cap_group := _UI.hbox(summary_row, 6, "CapSummaryGroup")
+	cap_group.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var rel_ic_tex: Texture2D = UiSymbols.tex("win_relationships")
 	if rel_ic_tex != null:
 		var rel_ic: TextureRect = _UI.tex_rect(
@@ -225,78 +299,189 @@ func _build() -> void:
 		+ "  ·  "
 		+ _t("ui.rel.soft_slots", {"p0": int(v.get("soft_used", 0)), "p1": int(v.get("soft_limit", 0))})
 	)
-	var cap_line := _UI.lbl(cap_group, cap_txt, 0, Illustrated.INK, false, &"RowLabel")
+	var cap_line: Label = _UI.lbl(cap_group, cap_txt, 13 if compact else 14, null, false, &"", "CapSummaryLabel")
+	_UI.apply_surface_ink(cap_line, &"paper", false)
 	cap_line.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	TooltipLayer.set_tip(
 		cap_line, {"title": _t("ui.rel.the_cap"), "summary": _t("ui.rel.pinned_ties_kin_master_and_disciple_sworn_si")}
 	)
+
 	var ev: Dictionary = v.get("next_evict", {})
-	var evl := _UI.wlbl(null, "", 0, Color(Illustrated.INK, 0.8), &"RowLabel", "", true)
+	var ev_group := _UI.hbox(summary_row, 5, "EvictSummaryGroup", true)
+	ev_group.alignment = BoxContainer.ALIGNMENT_END if not compact else BoxContainer.ALIGNMENT_BEGIN
+	ev_group.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var ev_seal_tex: Texture2D = UiSymbols.ornament_texture("seal_vermilion" if not ev.is_empty() else "seal_jade")
+	if ev_seal_tex != null:
+		var ev_seal: TextureRect = _UI.tex_rect(
+			ev_group, ev_seal_tex, Vector2(16, 16), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "HeaderStatusSeal"
+		)
+		ev_seal.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		ev_seal.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var evl: Label = _UI.wlbl(ev_group, "", 12 if compact else 13, null, &"RowLabel", "EvictSummaryLabel", true)
 	evl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if not compact else HORIZONTAL_ALIGNMENT_LEFT
+	evl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	if not ev.is_empty():
 		evl.text = _t(
 			"ui.rel.next_to_go_if_a_new_tie_forms",
 			{"p0": str(ev.partner), "p1": kind_label(str(ev.kind)), "p2": _t_dyn(str(ev.band))}
 		)
+		_UI.apply_surface_ink(evl, &"paper", false, &"bad")
 	else:
 		evl.text = _t("ui.rel.room_for_more_soft_ties_or_debts", {"p0": int(v.get("room", 0))})
+		_UI.apply_surface_ink(evl, &"paper", true)
 	TooltipLayer.set_tip(
 		evl,
 		{"title": _t("ui.rel.who_goes_first"), "summary": _t("ui.rel.the_weakest_soft_tie_or_debt_then_the_oldest")}
 	)
-	summary_row.add_child(evl)
-	var search_row := _UI.hbox(header, 6)
+
+	# Row 2: Search (min_w >= 148 px, R-6) + match counter + Rosewood Sort OptionButton.
+	var search_row := _UI.hbox(header, 6, "SearchSortRow")
 	_search.placeholder_text = _t("ui.rel.search_people_ctrl_f")
+	_search.clear_button_enabled = true
+	_search.custom_minimum_size = Vector2(148.0 if compact else 184.0, 26.0 if compact else 30.0)
 	_UI.ctl(_search, {"a11y": _t("ui.rel.search_people"), "sfh": Control.SIZE_EXPAND_FILL})
 	if not _search.text_changed.is_connected(_on_search):
 		_search.text_changed.connect(_on_search)
 	search_row.add_child(_search)
 	_count.accessibility_live = AccessibilityServer.LIVE_POLITE
-	_count.theme_type_variation = &"RowLabel"
+	_UI.apply_surface_ink(_count, &"paper", true)
+	_count.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	search_row.add_child(_count)
 	var sort := OptionButton.new()
 	sort.name = "Sort"
+	sort.custom_minimum_size = Vector2(126.0 if compact else 144.0, 26.0 if compact else 30.0)
+	sort.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	sort.get_popup().max_size = Vector2i(360, 320)
 	for i in SORTS.size():
 		sort.add_item(_t("ui.rel.sort", {"p0": _t_dyn(SORTS[i])}), i)
 		if SORTS[i] == _sort:
 			sort.select(i)
 	sort.accessibility_name = _t("ui.rel.sort_by")
+	_UI.style_sort_option(sort, compact)
 	sort.item_selected.connect(_on_sort)
 	search_row.add_child(sort)
-	var tools := _UI.hflow(header, 4, 4)
+
+	# Row 3: Unified Rosewood Tab Strip (R-3 Single Tab-Bar SSOT — zero cinnabar, zero frameless parchment tabs).
+	var active_tab_id: String = _active_filter_tab_id()
+	var tab_defs: Array = [
+		{
+			"id": "all",
+			"name": "Chip_all",
+			"label": "%s (%d)" % [_t("ui.inv.all"), total_count],
+			"icon_id": "win_relationships",
+			"a11y": "%s (%d)" % [_t("ui.inv.all"), total_count],
+		}
+	]
 	for g in GROUPS:
-		var gk_chip: String = str(g[0])
-		var chip := _UI.btn(tools, _t_dyn(str(g[1])), Callable(), "Chip_" + gk_chip)
-		_UI.ctl(chip, {"toggle": true, "pressed": not _groups_off.has(gk_chip)})
-		_set_btn_icon(chip, str(GROUP_CHIP_ICONS.get(gk_chip, "")), 15)
-		chip.modulate.a = 1.0 if chip.button_pressed else 0.6
-		chip.toggled.connect(_on_chip.bind(gk_chip))
-	var ties: Array = Array(v.get("ties", []))
-	if ties.is_empty():
-		line(_t("ui.rel.you_hold_no_ties_yet"))
-	var ground: VBoxContainer = Illustrated.ground(body, 6)
+		var gk_tab: String = str(g[0])
+		var g_cnt: int = Array(group_rows.get(gk_tab, [])).size()
+		var g_lbl: String = _t_dyn(str(g[1]))
+		tab_defs.append(
+			{
+				"id": gk_tab,
+				"name": "Chip_" + gk_tab,
+				"label": "%s (%d)" % [g_lbl, g_cnt],
+				"icon_id": str(GROUP_CHIP_ICONS.get(gk_tab, "win_relationships")),
+				"a11y": "%s (%d)" % [g_lbl, g_cnt],
+			}
+		)
+	var tab_strip_ctl: Control = _UI.tab_strip(header, tab_defs, active_tab_id, _on_filter_tab, compact)
+	tab_strip_ctl.name = "FilterTabStrip"
+	if active_tab_id == "":
+		var btn_map: Dictionary = Dictionary(tab_strip_ctl.get_meta(&"tab_buttons", {}))
+		for tid in btn_map:
+			var b: Variant = btn_map[tid]
+			if not (b is Button):
+				continue
+			var tb := b as Button
+			var is_on: bool = str(tid) != "all" and not _groups_off.has(str(tid))
+			tb.button_pressed = is_on
+			_UI.style_active_tab(tb, is_on, compact)
+			tb.modulate.a = 1.0 if (str(tid) == "all" or is_on) else 0.65
+
+
+func _active_filter_tab_id() -> String:
+	if _groups_off.is_empty():
+		return "all"
+	var enabled: Array[String] = []
 	for g in GROUPS:
 		var gk: String = str(g[0])
-		var sec_ic: String = str(GROUP_SECTION_ICONS.get(gk, "win_relationships"))
-		if _groups_off.has(gk):
-			var off: VBoxContainer = section_in(ground, gk, _t_dyn(str(g[1])), true, sec_ic)  # sections never vanish (pattern library)
-			line("  " + _t("ui.rel.hidden_by_the_filter"), off)
-			continue
-		var rows: Array = Array(v.get("met", [])) if gk == "met" else ties.filter(func(t): return str(t.group) == gk)
-		rows.sort_custom(_sorter(gk))
-		var box: VBoxContainer = section_in(ground, gk, "%s (%d)" % [_t_dyn(str(g[1])), rows.size()], true, sec_ic)
-		if rows.is_empty():
-			line("  " + _t("ui.fight.none"), box)
-			continue
-		var grid: GridContainer = Illustrated.grid(box, 1 if compact else 2, 6)
-		for r in rows:
-			if gk == "met":
-				_met_row(r, grid)
-			else:
-				_tie_row(r, grid)
-	_set_btn_icon(bar_open(_t("ui.map.character"), "character"), "win_character", 15)
-	_on_search(_search.text)
+		if not _groups_off.has(gk):
+			enabled.append(gk)
+	return enabled[0] if enabled.size() == 1 else ""
+
+
+func _on_filter_tab(tab_id: String) -> void:
+	if tab_id == "all":
+		_groups_off.clear()
+	else:
+		var cur_single: String = _active_filter_tab_id()
+		if cur_single == tab_id:
+			_groups_off.clear()
+		else:
+			_groups_off.clear()
+			for g in GROUPS:
+				var gk: String = str(g[0])
+				if gk != tab_id:
+					_groups_off[gk] = true
+	_rebuild()
+
+
+func _section_inset(
+	parent: Control, key: String, title: String, count: int, icon_id: String, is_hidden: bool
+) -> VBoxContainer:
+	var col: VBoxContainer = Illustrated.inset(parent, "", true)
+	col.add_theme_constant_override(&"separation", 4 if compact else 6)
+	var count_pill: PanelContainer = _make_section_count_pill(key, count, is_hidden)
+	var hdr: HBoxContainer = Illustrated.brass_section_header(col, title, UiSymbols.tex(icon_id), count_pill)
+	hdr.name = "SectionHeader_" + key
+	hdr.focus_mode = Control.FOCUS_ALL
+	hdr.accessibility_name = "%s (%d)" % [title, count]
+	_headings[key] = hdr
+	_heading_order.append(key)
+	return col
+
+
+static func _make_section_count_pill(group_key: String, count: int, is_hidden: bool) -> PanelContainer:
+	var bg: Color = Color("#24160F")
+	var rim: Color = Illustrated.BRASS_DIM
+	var seal_tex: Texture2D = null
+	if not is_hidden:
+		match group_key:
+			"pinned":
+				bg = Color("#2E1D12")
+				rim = Illustrated.BRASS
+				seal_tex = UiSymbols.ornament_texture("seal_jade")
+			"feud":
+				bg = Color("#4A1415")
+				rim = Color("#D68C6E")
+				seal_tex = UiSymbols.ornament_texture("seal_vermilion")
+			"soft":
+				bg = Color("#1F3835")
+				rim = Illustrated.BRASS_DIM
+				seal_tex = UiSymbols.tex("tie_debt")
+			_:
+				bg = Color("#2A1B12")
+				rim = Illustrated.BRASS_DIM
+				seal_tex = UiSymbols.tex("bubble_people")
+	var sb: StyleBoxFlat = _UI.sb(bg, rim, 1, 3, 6.0, 2.0)
+	var pill: PanelContainer = _UI.panel(null, sb, "SectionCountPill_" + group_key)
+	pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var row := _UI.hbox(pill, 4)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if seal_tex != null:
+		var ic: TextureRect = _UI.tex_rect(
+			row, seal_tex, Vector2(14, 14), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "SectionSeal"
+		)
+		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var lbl: Label = _UI.lbl(
+		row, str(count), 12, Color("#FFF4D8") if not is_hidden else Color("#B5A58A"), false, &"", "SectionCountLabel"
+	)
+	lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return pill
 
 
 static func _set_btn_icon(b: Button, sym_id: String, px: int = 15, sep: int = 5) -> void:
@@ -310,24 +495,61 @@ static func _set_btn_icon(b: Button, sym_id: String, px: int = 15, sep: int = 5)
 	b.add_theme_constant_override(&"h_separation", sep)
 
 
+static func _set_btn_tex(b: Button, t: Texture2D, px: int = 14, sep: int = 4) -> void:
+	if b == null or t == null:
+		return
+	b.icon = t
+	b.add_theme_constant_override(&"icon_max_width", px)
+	b.add_theme_constant_override(&"h_separation", sep)
+
+
+static func _style_card_action_btn(b: Button, is_compact: bool) -> void:
+	var pad_x: float = 7.0 if is_compact else 9.0
+	var pad_y: float = 2.0 if is_compact else 3.0
+	var norm: StyleBoxFlat = _UI.sb(Color("#2A1A12"), Illustrated.BRASS_DIM, 1, 3, pad_x, pad_y)
+	var hov: StyleBoxFlat = _UI.sb_dup(norm, Color("#3B251A"), Illustrated.BRASS)
+	var prs: StyleBoxFlat = _UI.sb_dup(norm, Color("#1D110B"), Color("#E8C166"))
+	var dis: StyleBoxFlat = _UI.sb_dup(norm, Color("#241913"), Illustrated.SEPIA)
+	_UI.apply_btn_styles(
+		b,
+		norm,
+		hov,
+		prs,
+		dis,
+		true,
+		{
+			"c": Illustrated.BONE,
+			"h": Color("#FFF4D8"),
+			"f": Illustrated.BONE,
+			"p": Illustrated.BRASS,
+			"d": Color("#9E8E72"),
+		},
+		12 if is_compact else 13
+	)
+	b.custom_minimum_size = Vector2(0.0, 24.0 if is_compact else 26.0)
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+
+
 static func _attitude_color(att: int) -> Color:
 	if att > 0:
-		return RosewoodTheme.SEMANTIC_GOOD_PAPER
+		return RosewoodTheme.semantic_good_paper()
 	if att < 0:
-		return RosewoodTheme.SEMANTIC_BAD_PAPER
+		return RosewoodTheme.semantic_bad_paper()
 	return Illustrated.GILT
 
 
-static func _make_attitude_bar(att: int) -> PanelContainer:
+static func _make_attitude_bar(att: int, is_compact: bool = false) -> PanelContainer:
+	var bar_w: float = 58.0 if is_compact else 68.0
+	var bar_h: float = 7.0
 	var frame := PanelContainer.new()
 	frame.name = "AttitudeMiniBar"
-	frame.custom_minimum_size = Vector2(56, 6)
+	frame.custom_minimum_size = Vector2(bar_w, bar_h)
 	frame.size_flags_horizontal = Control.SIZE_SHRINK_END
 	frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	frame.add_theme_stylebox_override(&"panel", Illustrated.recess(Color("#3A2A1C"), Illustrated.BRASS_DIM, 1, 0.0, 2))
+	frame.add_theme_stylebox_override(&"panel", Illustrated.recess(Color("#24160F"), Illustrated.BRASS_DIM, 1, 0.0, 2))
 	var fill := Control.new()
-	fill.custom_minimum_size = Vector2(54, 4)
+	fill.custom_minimum_size = Vector2(bar_w - 2.0, bar_h - 2.0)
 	fill.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	fill.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -337,13 +559,15 @@ static func _make_attitude_bar(att: int) -> PanelContainer:
 			var w: float = fill.size.x
 			var h: float = fill.size.y
 			var mid: float = w * 0.5
+			fill.draw_rect(Rect2(w * 0.25, 0.0, 1.0, h), Color(Illustrated.BRASS_DIM, 0.35))
+			fill.draw_rect(Rect2(w * 0.75, 0.0, 1.0, h), Color(Illustrated.BRASS_DIM, 0.35))
 			if clamped_att > 0:
-				var fw: float = (float(clamped_att) / 100.0) * mid
-				fill.draw_rect(Rect2(mid, 0.0, fw, h), RosewoodTheme.semantic_good_bar())
+				var fw: float = maxf(2.0, (float(clamped_att) / 100.0) * mid)
+				fill.draw_rect(Rect2(mid, 0.0, minf(fw, w - mid), h), RosewoodTheme.semantic_good_bar())
 			elif clamped_att < 0:
-				var fw: float = (float(-clamped_att) / 100.0) * mid
-				fill.draw_rect(Rect2(mid - fw, 0.0, fw, h), RosewoodTheme.semantic_bad_bar())
-			fill.draw_rect(Rect2(mid - 0.5, 0.0, 1.0, h), Illustrated.BRASS)
+				var fw: float = maxf(2.0, (float(-clamped_att) / 100.0) * mid)
+				fill.draw_rect(Rect2(maxf(0.0, mid - fw), 0.0, minf(fw, mid), h), RosewoodTheme.semantic_bad_bar())
+			fill.draw_rect(Rect2(mid - 0.75, 0.0, 1.5, h), Illustrated.BRASS)
 	)
 	frame.add_child(fill)
 	return frame
@@ -351,7 +575,14 @@ static func _make_attitude_bar(att: int) -> PanelContainer:
 
 static func _realm_index_from_row(d: Dictionary) -> int:
 	if d.has("realm_index"):
-		return clampi(int(d.get("realm_index", 0)), 0, 4)
+		var raw_ri: int = int(d.get("realm_index", -1))
+		if raw_ri >= 0:
+			return clampi(raw_ri, 0, 4)
+	var pd: Variant = d.get("portrait", null)
+	if pd is Dictionary and (pd as Dictionary).has("realm"):
+		var pri: int = int((pd as Dictionary).get("realm", -1))
+		if pri >= 0:
+			return clampi(pri, 0, 4)
 	var rid: String = UiSymbols.realm_id_from_text(str(d.get("realm", "")))
 	if rid != "":
 		return UiSymbols.REALM_IDS.find(rid)
@@ -384,23 +615,83 @@ func _sorter(group: String) -> Callable:
 		return na < nb if na != nb else str(a.get("partner", "")) < str(b.get("partner", ""))
 
 
-# Tie kinds by family, for the badge colour: pinned brass, feud cinnabar, enmity dark red, soft ties teal, debt amber.
-const BADGE := {
-	"feud": "#84191B",
-	"enmity": "#6E2A22",
-	"debt": "#8A6420",
-	"master": "#6D5426",
-	"disciple": "#6D5426",
-	"kin": "#6D5426",
-	"ket_nghia": "#6D5426",
-	"dao_lu": "#6D5426",
-	"companion": "#6D5426"
-}
-const BADGE_SOFT := "#2F5D58"
+func _make_portrait_socket(d: Dictionary, px: float, group_key: String, is_dead: bool) -> PanelContainer:
+	var use_hero: bool = group_key in ["pinned", "feud"]
+	if not use_hero:
+		for raw_k in Array(d.get("kinds", [])):
+			if raw_k is Dictionary and str((raw_k as Dictionary).get("kind", "")) in HERO_FRAME_TIE_KINDS:
+				use_hero = true
+				break
+	var rim_col: Color = Illustrated.BRASS_DIM
+	var bw: int = 1
+	if group_key == "pinned":
+		rim_col = Illustrated.BRASS
+		bw = 2
+	elif group_key == "feud":
+		rim_col = Illustrated.CINNABAR.lerp(Illustrated.BRASS, 0.35)
+		bw = 2
+	elif use_hero:
+		rim_col = Illustrated.BRASS
+		bw = 2
+
+	var sock := PanelContainer.new()
+	sock.name = "PortraitSocket"
+	sock.add_theme_stylebox_override(&"panel", Illustrated.box(Color("#22150E"), rim_col, bw, 2.0, 3))
+	sock.custom_minimum_size = Vector2(px + 4.0, px + 4.0)
+	sock.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	sock.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	sock.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	var raw_tex: Texture2D = PortraitPicker.texture_for(d.get("portrait", {}))
+	var art: TextureRect
+	if raw_tex != null:
+		var cropped: Texture2D = Illustrated.top_crop_square(raw_tex)
+		art = _UI.tex_rect(sock, cropped, Vector2(px, px), TextureRect.STRETCH_KEEP_ASPECT_COVERED, "PortraitArt")
+		art.clip_contents = true
+		if is_dead:
+			art.modulate = Color(0.68, 0.65, 0.62, 0.85)
+	else:
+		art = _UI.tex_rect(sock, PlaceholderArt.texture(), Vector2(px, px), TextureRect.STRETCH_TILE, "PortraitArt")
+		art.set_meta("placeholder", true)
+	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	if use_hero:
+		var ridx: int = _realm_index_from_row(d)
+		var frame_ridx: int = ridx if ridx >= 0 else int(d.get("realm_index", 0))
+		var f_ov: TextureRect = Illustrated.attach_realm_portrait_frame(sock, frame_ridx, "PortraitHeroFrame")
+		if f_ov != null and group_key == "feud":
+			f_ov.modulate = Color(1.0, 0.72, 0.68, 0.92)
+	return sock
 
 
-# A person card: the portrait medallion, the name link + mood row, who they are, and compact 1-line tie pills with
-# clean secondary ink detail lines below.
+static func _card_stylebox(group_key: String) -> StyleBoxFlat:
+	var accent: Color = Illustrated.SEPIA
+	var edge: Color = Color(Illustrated.SEPIA, 0.82)
+	match group_key:
+		"pinned":
+			accent = Illustrated.BRASS
+			edge = Color(Illustrated.BRASS_DIM, 0.92)
+		"feud":
+			accent = Illustrated.CINNABAR
+			edge = Illustrated.CINNABAR.lerp(Illustrated.SEPIA, 0.45)
+		"soft":
+			accent = Color("#2F5D58")
+			edge = Color(Illustrated.SEPIA, 0.85)
+	var sb: StyleBoxFlat = Illustrated.recess(Illustrated.PAPER_TILE, edge, 1, 6.0, 3)
+	sb.content_margin_left = 8.0
+	sb.content_margin_right = 8.0
+	sb.content_margin_top = 6.0
+	sb.content_margin_bottom = 6.0
+	sb.border_width_left = 3
+	sb.border_width_bottom = 2
+	if group_key in ["pinned", "feud"]:
+		sb.border_color = accent
+	return sb
+
+
+# A person card: carved dark-wood portrait socket, name link + wax seal & attitude micro-gauge, realm crest + sect
+# badge + place tag, compact 1-line painted tie pills with carved strength strokes and secondary ink detail lines,
+# and crisp carved secondary quick-action buttons.
 func _card(
 	parent: Control,
 	node_name: String,
@@ -409,37 +700,53 @@ func _card(
 	d: Dictionary,
 	badges: Array,
 	att: int,
-	medal: float
+	portrait_px: float,
+	group_key: String
 ) -> PanelContainer:
-	var card := _UI.panel(
-		parent,
-		Illustrated.recess(Illustrated.PAPER_TILE, Color(Illustrated.BRASS_DIM, 0.72), 1, 6.0, 2),
-		node_name,
-		true
-	)
+	var alive: bool = bool(d.get("alive", true))
+	var card := _UI.panel(parent, _card_stylebox(group_key), node_name, true)
 	card.focus_mode = Control.FOCUS_ALL
-	var row := _UI.hbox(card, 8)
-	row.add_child(
-		Illustrated.medallion(PortraitPicker.texture_for(d.get("portrait", {})), medal, not bool(d.get("alive", true)))
-	)
-	var col := _UI.vbox(row, 2, "", true)
-	var top_row := _UI.hbox(col, 8)
-	var name := _UI.link(null, name_text + ("" if bool(d.get("alive", true)) else " †"))
-	name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	LinkStyle.apply(name, "person", "friend" if att >= 30 else ("hostile" if att <= -30 else "neutral"), "paper")
-	name.pressed.connect(func(): open_requested.emit("person", id, ""))
-	name.accessibility_name = _t("ui.rel.open", {"p0": name_text})
-	top_row.add_child(name)
+	var row := _UI.hbox(card, 10)
+	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(_make_portrait_socket(d, portrait_px, group_key, not alive))
+
+	var col := _UI.vbox(row, 3, "ContactBodyCol", true)
+	var top_row := _UI.hbox(col, 6, "IdentityRow")
+	var name_link := _UI.link(null, name_text)
+	name_link.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	name_link.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	LinkStyle.apply(name_link, "person", "friend" if att >= 30 else ("hostile" if att <= -30 else "neutral"), "paper")
+	name_link.pressed.connect(func(): open_requested.emit("person", id, ""))
+	name_link.accessibility_name = _t("ui.rel.open", {"p0": name_text})
+	top_row.add_child(name_link)
+
 	var mood_box := _UI.vbox(top_row, 2, "MoodBox")
 	mood_box.size_flags_horizontal = Control.SIZE_SHRINK_END
 	mood_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	mood_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var mood_hdr := _UI.hbox(mood_box, 4, "MoodHeader")
+	mood_hdr.alignment = BoxContainer.ALIGNMENT_END
+	mood_hdr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var seal_id: String = ""
+	if group_key == "feud" or att <= -30:
+		seal_id = "seal_vermilion"
+	elif group_key == "pinned" or att >= 30:
+		seal_id = "seal_jade"
+	if seal_id != "":
+		var seal_tex: Texture2D = UiSymbols.ornament_texture(seal_id)
+		if seal_tex != null:
+			var seal_ic: TextureRect = _UI.tex_rect(
+				mood_hdr, seal_tex, Vector2(15, 15), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "BondSealIcon"
+			)
+			seal_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			seal_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var mood := _UI.lbl(
-		mood_box,
+		mood_hdr,
 		(
 			"%s %+d" % [_t_dyn(str(d.get("band_word", ""))), att]
-			+ ("" if bool(d.get("alive", true)) else " · " + _t("ui.outliner.died"))
+			+ ("" if alive else " · " + _t("ui.outliner.died"))
 		),
-		0,
+		12 if compact else 13,
 		_attitude_color(att),
 		false,
 		&"RowLabel",
@@ -447,46 +754,54 @@ func _card(
 	)
 	mood.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	mood.size_flags_horizontal = Control.SIZE_SHRINK_END
-	mood_box.add_child(_make_attitude_bar(att))
-	var who_flow := _UI.hflow(col, 4, 2, "WhoMeta")
+	mood.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mood_box.add_child(_make_attitude_bar(att, compact))
+
+	# Realm crest + Sect badge + Place tag
+	var who_flow := _UI.hflow(col, 5, 3, "WhoMeta")
+	who_flow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var realm_s: String = str(d.get("realm", ""))
 	var sect_s: String = str(d.get("sect", ""))
 	var place_s: String = str(d.get("place", ""))
-	var has_prev_chip: bool = false
 	if realm_s != "":
-		var rchip := _UI.hbox(who_flow, 3)
+		var rchip := _UI.hbox(who_flow, 3, "RealmChip")
+		rchip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var ridx: int = _realm_index_from_row(d)
 		if ridx >= 0:
 			var rtex: Texture2D = UiSymbols.realm_tex(ridx)
 			if rtex != null:
 				var ric: TextureRect = _UI.tex_rect(
-					rchip, rtex, Vector2(20, 20), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "NpcRealmCrest"
+					rchip, rtex, Vector2(19, 19), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "NpcRealmCrest"
 				)
 				ric.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 				ric.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var rlbl := _UI.lbl(rchip, realm_s, 0, null, false, &"RowLabel")
+		var rlbl := _UI.lbl(rchip, realm_s, 12 if compact else 13, null, false, &"RowLabel")
+		_UI.apply_surface_ink(rlbl, &"paper", false)
 		rlbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		has_prev_chip = true
+		rlbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var sect_display: String = sect_s if sect_s != "" else _t("ui.rank.loose_cultivator")
 	if sect_display != "":
-		var schip := _UI.hbox(who_flow, 3)
-		if has_prev_chip:
-			var dot1 := _UI.lbl(schip, "·", 0, Color(Illustrated.INK, 0.65), false, &"RowLabel")
-			dot1.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var sect_sb: StyleBoxFlat = _UI.sb(Color("#CFC09A"), Color(Illustrated.SEPIA, 0.58), 1, 3, 5.0, 1.0)
+		var sect_badge := _UI.panel(who_flow, sect_sb, "SectBadge")
+		sect_badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		sect_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var schip := _UI.hbox(sect_badge, 3)
+		schip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		if sect_s != "":
-			var stex: Texture2D = UiSymbols.tex("sect")
+			var stex: Texture2D = UiSymbols.tex("win_sect")
+			if stex == null:
+				stex = UiSymbols.tex("sect")
 			if stex != null:
 				var sic: TextureRect = _UI.tex_rect(schip, stex, Vector2(14, 14))
 				sic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 				sic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var slbl := _UI.lbl(schip, sect_display, 0, null, false, &"RowLabel")
+		var slbl := _UI.lbl(schip, sect_display, 12, null, false, &"RowLabel")
+		_UI.apply_surface_ink(slbl, &"paper", sect_s == "")
 		slbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		has_prev_chip = true
+		slbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if place_s != "":
-		var pchip := _UI.hbox(who_flow, 3)
-		if has_prev_chip:
-			var dot2 := _UI.lbl(pchip, "·", 0, Color(Illustrated.INK, 0.65), false, &"RowLabel")
-			dot2.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var pchip := _UI.hbox(who_flow, 3, "PlaceChip")
+		pchip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var ptex: Texture2D = UiSymbols.tex("win_places")
 		if ptex != null:
 			var pic: TextureRect = _UI.tex_rect(
@@ -494,40 +809,131 @@ func _card(
 			)
 			pic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var plbl := _UI.lbl(pchip, _t("ui.rel.at", {"p0": place_s}), 0, null, false, &"RowLabel")
+		var plbl := _UI.lbl(pchip, _t("ui.rel.at", {"p0": place_s}), 12, null, false, &"RowLabel")
+		_UI.apply_surface_ink(plbl, &"paper", true)
 		plbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		plbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	# Relationship tie badges
 	if not badges.is_empty():
 		var simple_flow: HFlowContainer = null
 		for b in badges:
 			var detail: String = str(b[3]) if b.size() > 3 else ""
-			var pill: PanelContainer = _badge_pill(str(b[0]), Color(str(b[1])), str(b[2]) if b.size() > 2 else "")
+			var strokes: int = int(b[4]) if b.size() > 4 else 0
+			var pill: PanelContainer = _badge_pill(
+				str(b[0]), Color(str(b[1])), str(b[2]) if b.size() > 2 else "", strokes
+			)
 			if detail == "":
 				if simple_flow == null:
 					simple_flow = _UI.hflow(col, 4, 3)
+					simple_flow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 				simple_flow.add_child(pill)
 			else:
 				simple_flow = null
 				var block := _UI.vbox(col, 2)
+				block.mouse_filter = Control.MOUSE_FILTER_IGNORE
 				pill.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 				block.add_child(pill)
-				_UI.wlbl(block, detail, 0, Color(Illustrated.INK, 0.85), &"RowLabel", "BadgeDetail", true)
+				var det_lbl: Label = _UI.wlbl(
+					block, detail, 12 if compact else 13, Color(Illustrated.INK, 0.85), &"RowLabel", "BadgeDetail", true
+				)
+				det_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	# Carved secondary quick-action row (Inspect / Pin / optional Visit)
+	var actions := _UI.hbox(col, 6, "CardActions")
+	actions.alignment = BoxContainer.ALIGNMENT_END
+	var inspect_btn := _UI.btn(
+		actions,
+		_t("ui.char.inspect"),
+		func(): open_requested.emit("person", id, ""),
+		"Inspect_" + id
+	)
+	_style_card_action_btn(inspect_btn, compact)
+	_set_btn_icon(inspect_btn, "win_character", 14, 4)
+	inspect_btn.accessibility_name = _t("ui.rel.open", {"p0": name_text})
+
+	if alive:
+		var pin_btn := _UI.btn(
+			actions,
+			_t("ui.char.pin"),
+			func(): action_requested.emit("person_pin", [id, true]),
+			"Pin_" + id,
+			&"",
+			Vector2.ZERO,
+			null,
+			locked
+		)
+		_style_card_action_btn(pin_btn, compact)
+		var pin_tex: Texture2D = UiSymbols.ornament_texture("tooltip_pin_brass", true)
+		if pin_tex == null:
+			pin_tex = UiSymbols.tex("badge_star_dao")
+		_set_btn_tex(pin_btn, pin_tex, 14, 4)
+		pin_btn.accessibility_name = "%s %s" % [_t("ui.char.pin"), name_text]
+
+		var place_id: String = str(d.get("place_id", ""))
+		if place_id != "":
+			var visit_btn := _UI.btn(
+				actions,
+				_t("ui.quests.stage.visit"),
+				func(): action_requested.emit("person_travel", [place_id]),
+				"Visit_" + id,
+				&"",
+				Vector2.ZERO,
+				null,
+				locked
+			)
+			_style_card_action_btn(visit_btn, compact)
+			_set_btn_icon(visit_btn, "win_places", 14, 4)
+			visit_btn.accessibility_name = "%s %s" % [_t("ui.quests.stage.visit"), place_s]
+
 	return card
 
 
-# A sleek 1-line status badge pill (never a tall multi-line brick).
-func _badge_pill(text: String, bg: Color, icon_path: String) -> PanelContainer:
+static func _make_band_strokes(strokes: int) -> HBoxContainer:
+	var row := _UI.hbox(null, 2, "BandStrokes")
+	row.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for i in range(1, 4):
+		var lit: bool = i <= strokes
+		var pip := PanelContainer.new()
+		pip.custom_minimum_size = Vector2(5.0, 5.0)
+		pip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		pip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		pip.add_theme_stylebox_override(
+			&"panel",
+			_UI.sb(
+				Color("#F0CF78") if lit else Color("#1A100A"),
+				Color("#FFF3C8") if lit else Color(Illustrated.BRASS_DIM, 0.7),
+				1,
+				2,
+				0.0
+			)
+		)
+		row.add_child(pip)
+	return row
+
+
+# A sleek 1-line status badge pill with painted tie icon and optional carved 1..3 strength strokes (never a multi-line brick).
+func _badge_pill(text: String, bg: Color, icon_path: String, strokes: int = 0) -> PanelContainer:
 	var pill := _UI.panel(null, null, "BadgePill")
-	var sb: StyleBoxFlat = Illustrated.recess(bg, Illustrated.BRASS_DIM, 1, 2.0, 3)
+	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sb: StyleBoxFlat = Illustrated.recess(bg, Illustrated.BRASS, 1, 2.0, 3)
 	sb.content_margin_left = 7.0
 	sb.content_margin_right = 7.0
 	sb.content_margin_top = 2.0
 	sb.content_margin_bottom = 2.0
-	pill.add_theme_stylebox_override("panel", sb)
-	var pr := _UI.hbox(pill, 4)
+	pill.add_theme_stylebox_override(&"panel", sb)
+	var pr := _UI.hbox(pill, 5)
+	pr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if icon_path != "":
 		var ti := _UI.tex_rect(pr, Illustrated.tex(icon_path), Vector2(18, 18))
 		ti.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_UI.lbl(pr, text, 16, Illustrated.BONE)
+		ti.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var bl := _UI.lbl(pr, text, 13 if compact else 14, Color("#FFF4D8"))
+	bl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	bl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if strokes > 0:
+		pr.add_child(_make_band_strokes(strokes))
 	return pill
 
 
@@ -539,11 +945,14 @@ func _tie_row(t: Dictionary, parent: Control) -> void:
 		var kind_key: String = str(k.kind)
 		var pill_words: Array = [kind_label(kind_key)]
 		var detail_words: Array = []
+		var strokes: int = 0
 		if kind_key == "feud":
 			# Keep the crimson feud pill to a compact 1-line badge; put permanence, direction and inheritance in ink below.
 			detail_words.append(_t("ui.rel.does_not_fade"))
 		elif str(k.get("band", "")) != "":
-			pill_words.append(_t_dyn(str(k.band)) + " " + band_pips(str(k.band)))  # GDD: 1-3 strokes, drawn as pips
+			var band_key: String = str(k.band)
+			pill_words.append(_t_dyn(band_key))
+			strokes = band_strokes(band_key)
 		if str(k.get("direction", "")) != "":
 			detail_words.append(_t_dyn(str(DIRECTIONS.get(str(k.direction), k.direction))))
 		if bool(k.get("inherited", false)):
@@ -556,7 +965,8 @@ func _tie_row(t: Dictionary, parent: Control) -> void:
 				" · ".join(pill_words),
 				BADGE.get(kind_key, BADGE_SOFT),
 				kind_icon(kind_key, Dictionary(cfg.get("tie_kinds", {}))),
-				" · ".join(detail_words)
+				" · ".join(detail_words),
+				strokes,
 			]
 		)
 		spoken.append(", ".join(all_words))
@@ -572,13 +982,21 @@ func _tie_row(t: Dictionary, parent: Control) -> void:
 			)
 		)
 	if str(t.get("favour", "")) != "":
-		var fav_icon: String = UiSymbols.path("status_star")
+		var fav_icon: String = UiSymbols.ornament_path("seal_jade")
 		if fav_icon == "":
 			fav_icon = UiSymbols.path("tie_debt")
-		badges.append([_t("ui.rel.favour_owed", {"p0": str(t.favour)}), BADGE.debt, fav_icon, ""])
+		badges.append([_t("ui.rel.favour_owed", {"p0": str(t.favour)}), BADGE.debt, fav_icon, "", 0])
 	var pid: String = str(t.partner_id)
 	var card: PanelContainer = _card(
-		parent, "Tie_" + pid, pid, str(t.partner), t, badges, int(t.get("attitude", 0)), 50.0 if compact else 56.0
+		parent,
+		"Tie_" + pid,
+		pid,
+		str(t.partner),
+		t,
+		badges,
+		int(t.get("attitude", 0)),
+		48.0 if compact else 52.0,
+		str(t.get("group", "soft"))
 	)
 	var fav: Dictionary = t.get("favour_info", {})
 	if not fav.is_empty():
@@ -611,7 +1029,15 @@ func _tie_row(t: Dictionary, parent: Control) -> void:
 func _met_row(m: Dictionary, parent: Control) -> void:
 	var pid: String = str(m.id)
 	var card: PanelContainer = _card(
-		parent, "Met_" + pid, pid, str(m.name), m, [], int(m.get("attitude", 0)), 42.0 if compact else 48.0
+		parent,
+		"Met_" + pid,
+		pid,
+		str(m.name),
+		m,
+		[],
+		int(m.get("attitude", 0)),
+		48.0,
+		"met"
 	)
 	card.accessibility_name = "%s, %s" % [str(m.name), str(m.get("realm", ""))]
 	_rows.append([card, TextNorm.fold(str(m.name))])

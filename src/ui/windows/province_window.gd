@@ -23,7 +23,7 @@ const SECTION_TAB_ICONS := {
 	"places": "win_places",
 	"economy": "win_economy",
 	"works": "bubble_work",
-	"modifiers": "status_star",
+	"modifiers": "badge_star_dao",
 }
 
 ## Signals emitted for Great Projects cross-screen navigation, live-map focus, & EU4 slide-out wing resizing.
@@ -35,6 +35,7 @@ signal works_wing_toggled(is_open: bool)
 
 const _ELEMENT_LABELS := {"kim": "Kim", "moc": "Mộc", "thuy": "Thủy", "hoa": "Hỏa", "tho": "Thổ"}
 const _NARROW_STACK_WIDTH := 900.0
+const _STAT_TILE_MIN_W := 145.0
 const _UNDISCOVERED_INK := Color("#624D36")
 const _UNDISCOVERED_DESC_INK := Color("#5E4B35")
 const _UNDISCOVERED_CARD_BG := Color("#DDD0B1")
@@ -61,6 +62,8 @@ var _gp_active_index: int = 0
 var _selected_building_key: String = ""
 var _build_picker_open: bool = false
 var _picture: Control = null
+var _stat_strip_grid: GridContainer = null
+var _active_tab_key: String = "overview"
 var _texts: Dictionary = {}  # section key -> its RichTextLabel (when built as BBCode)
 var _section_boxes: Dictionary = {}  # section key -> its inset VBoxContainer
 var _tab_buttons: Dictionary = {}  # section key -> its sticky jump Button
@@ -150,6 +153,8 @@ func _notification(what: int) -> void:
 				_position_wing_toggle.call_deferred()
 		NOTIFICATION_RESIZED, NOTIFICATION_TRANSFORM_CHANGED:
 			_position_wing_toggle()
+			if _stat_strip_grid != null and is_instance_valid(_stat_strip_grid):
+				_sync_stat_strip_columns(_stat_strip_grid.get_instance_id())
 
 
 func _exterior_frame_control() -> Control:
@@ -254,8 +259,13 @@ static func building_icon_path(kind: String) -> String:
 	return ("res://assets/icons/buildings/%s.png" % kind) if kind != "" else ""
 
 
-## Loads the painted 128x128 building icon for [param kind] via ResourceLoader (with unimported-PNG headless fallback).
+## Loads the painted 128x128 building icon for [param kind] via [UiSymbols] / ResourceLoader (with unimported-PNG fallback).
 static func building_icon_texture(kind: String) -> Texture2D:
+	if kind == "":
+		return null
+	var sym_tex: Texture2D = UiSymbols.tex("building:" + kind)
+	if sym_tex != null:
+		return sym_tex
 	return _load_art_texture(building_icon_path(kind))
 
 
@@ -269,14 +279,20 @@ static func trade_good_icon_path(good_id: String, fallback_class: String = "") -
 	return ""
 
 
-## Loads the backgroundless 128x128 trade-good icon via ResourceLoader (with unimported-PNG headless fallback),
+## Loads the backgroundless 128x128 trade-good icon via [UiSymbols] / ResourceLoader (with unimported-PNG fallback),
 ## trying [param good_id] first and falling back to [code]class_<fallback_class>.png[/code].
 static func trade_good_icon_texture(good_id: String, fallback_class: String = "") -> Texture2D:
 	if good_id != "":
+		var sym_tex: Texture2D = UiSymbols.tex("good:" + good_id)
+		if sym_tex != null:
+			return sym_tex
 		var tex: Texture2D = _load_art_texture("res://assets/icons/trade_goods/%s.png" % good_id)
 		if tex != null:
 			return tex
 	if fallback_class != "":
+		var cls_sym: Texture2D = UiSymbols.tex("good:" + fallback_class)
+		if cls_sym != null:
+			return cls_sym
 		return _load_art_texture("res://assets/icons/trade_goods/class_%s.png" % fallback_class)
 	return null
 
@@ -372,7 +388,7 @@ func _sync_wing_chrome() -> void:
 	_wing_panel.custom_minimum_size = Vector2(332 if compact else 348, 0) if _wing_panel.visible else Vector2.ZERO
 	_style_hinge_button(_wing_toggle, compact)
 	_wing_toggle.button_pressed = _works_wing_open
-	_wing_toggle.text = "◀" if _works_wing_open else "▶"
+	_wing_toggle.text = "<" if _works_wing_open else ">"
 	var works_lbl: String = _t("ui.province.works")
 	_wing_toggle.accessibility_name = "%s %s" % [works_lbl, _wing_toggle.text]
 	TooltipLayer.set_tip(
@@ -385,7 +401,7 @@ func _sync_wing_chrome() -> void:
 	if _tab_buttons.has("works"):
 		var wb: Button = _tab_buttons["works"] as Button
 		if is_instance_valid(wb):
-			wb.text = works_lbl + (" ◀" if _works_wing_open else " ▶")
+			wb.text = works_lbl
 	_position_wing_toggle()
 	if is_inside_tree():
 		_position_wing_toggle.call_deferred()
@@ -524,6 +540,8 @@ func reset_session() -> void:
 	_selected_building_key = ""
 	_build_picker_open = false
 	_picture = null
+	_stat_strip_grid = null
+	_active_tab_key = "overview"
 	_texts.clear()
 	_section_boxes.clear()
 	_tab_buttons.clear()
@@ -543,6 +561,7 @@ func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 	var pid_num: int = int(v.get("id", -1))
 	if pid_num != _last_province_id:
 		_last_province_id = pid_num
+		_active_tab_key = "overview"
 		_gp_active_index = 0
 		_pledge_open_for = ""
 		_commission_open_for = ""
@@ -749,6 +768,7 @@ static func _collect_text(node: Node, out: Array, skip_first_heading: bool = fal
 
 ## Opens the Works wing if needed on non-stacked layouts and scrolls to section [param key].
 func jump_to(key: String) -> void:
+	_active_tab_key = key
 	if key == "works" and not _is_stacked_wing():
 		set_works_wing_open(true)
 	for k in _tab_buttons:
@@ -756,6 +776,7 @@ func jump_to(key: String) -> void:
 		if is_instance_valid(b):
 			var is_sel: bool = str(k) == key
 			b.button_pressed = is_sel
+			_style_tab_button(b, compact, is_sel)
 			b.accessibility_name = (
 				(_t("ui.province.jump_to", {"p0": b.text})) + ((", " + _t("ui.dao_do.selected")) if is_sel else "")
 			)
@@ -774,6 +795,7 @@ func _build() -> void:
 	_tab_buttons.clear()
 	_gp_card_headings.clear()
 	_gp_trigger_btns.clear()
+	_stat_strip_grid = null
 	_UI.clear(_wing_box)
 	var v: Dictionary = view
 	add_theme_constant_override("separation", 3 if compact else 6)
@@ -782,7 +804,8 @@ func _build() -> void:
 	if v.is_empty() or bool(v.get("gone", false)):
 		_wing_panel.visible = false
 		_wing_toggle.visible = false
-		_UI.wlbl(body, _t("ui.province.record_unavailable"), 0, null, &"", "ProvinceUnavailable")
+		var unavail_lbl: Label = _UI.wlbl(body, _t("ui.province.record_unavailable"), 0, null, &"", "ProvinceUnavailable")
+		_UI.apply_surface_ink(unavail_lbl, &"paper")
 		return
 	_build_banner(v)
 	header.add_child(_stat_strip(v))
@@ -998,47 +1021,128 @@ static func _decorate_bbcode_lines(raw_lines: Array, key: String, fs: int) -> St
 	return "\n".join(out)
 
 
+static func _art_socket(
+	parent: Control,
+	tex: Texture2D,
+	icon_px: Vector2,
+	icon_name: String = "",
+	cover: bool = false,
+	border_col: Color = Illustrated.BRASS_DIM,
+	tint: Color = Color.WHITE
+) -> PanelContainer:
+	var sock := PanelContainer.new()
+	sock.name = (icon_name + "Socket") if icon_name != "" else "ArtSocket"
+	sock.add_theme_stylebox_override(&"panel", Illustrated.recess(Color("#22150E"), border_col, 1, 2.0, 3))
+	sock.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	sock.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	sock.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var tr: TextureRect = _UI.tex_rect(
+		sock,
+		tex,
+		icon_px,
+		TextureRect.STRETCH_KEEP_ASPECT_COVERED if cover else TextureRect.STRETCH_KEEP_ASPECT_CENTERED,
+		icon_name
+	)
+	tr.clip_contents = cover
+	tr.modulate = tint
+	tr.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if parent != null:
+		parent.add_child(sock)
+	return sock
+
+
 func _build_section_tabs() -> HBoxContainer:
-	var row := _UI.hbox(null, 2 if compact else 3, "SectionTabs")
-	for i in SECTIONS.size():
-		var key: String = str(SECTIONS[i])
-		var b := _UI.btn(
-			null,
-			_section_label(key, _loc()),
-			Callable(),
-			"Tab_" + key,
-			&"",
-			Vector2.ZERO,
-			null,
-			false,
-			11 if compact else 13
+	var active_k: String = _active_tab_key if _active_tab_key in SECTIONS else "overview"
+	var tab_specs: Array = []
+	for key in SECTIONS:
+		var lbl_s: String = _section_label(key, _loc())
+		var is_act: bool = key == active_k
+		tab_specs.append(
+			{
+				"id": key,
+				"label": lbl_s,
+				"name": "Tab_" + key,
+				"icon_id": str(SECTION_TAB_ICONS.get(key, "")),
+				"a11y": _t("ui.province.jump_to", {"p0": lbl_s}) + ((", " + _t("ui.dao_do.selected")) if is_act else ""),
+			}
 		)
-		_UI.ctl(b, {"toggle": true, "pressed": i == 0, "sfh": Control.SIZE_EXPAND_FILL})
-		if compact:
-			b.custom_minimum_size = Vector2(0, 24)
+	var tmp_strip: Control = _UI.tab_strip(null, tab_specs, active_k, jump_to, compact)
+	var btn_map: Dictionary = Dictionary(tmp_strip.get_meta(&"tab_buttons", {}))
+	var row := _UI.hbox(null, 2 if compact else 3, "SectionTabs", true)
+	for key in SECTIONS:
+		var b: Button = btn_map.get(key, null) as Button
+		if b == null:
+			continue
+		tmp_strip.remove_child(b)
+		var is_act: bool = key == active_k
+		_UI.ctl(
+			b,
+			{
+				"toggle": true,
+				"pressed": is_act,
+				"sfh": Control.SIZE_EXPAND_FILL,
+				"fs": 11 if compact else 13,
+				"min": Vector2(0.0, 26.0 if compact else 30.0),
+			}
+		)
 		b.clip_text = false
-		b.accessibility_name = (
-			(_t("ui.province.jump_to", {"p0": b.text}))
-			+ ((", " + _t("ui.dao_do.selected")) if b.button_pressed else "")
-		)
-		_style_tab_button(b, compact)
-		_set_btn_icon(b, str(SECTION_TAB_ICONS.get(key, "")), 12 if compact else 13, 2 if compact else 3)
-		b.pressed.connect(jump_to.bind(key))
+		b.add_theme_constant_override(&"icon_max_width", 12 if compact else 14)
+		b.add_theme_constant_override(&"h_separation", 2 if compact else 4)
+		_style_tab_button(b, compact, is_act)
 		row.add_child(b)
 		_tab_buttons[key] = b
+	tmp_strip.free()
 	return row
 
 
-## Styles a section jump tab so the active section shows a crisp 2 px antique-brass (#C9A25A) border and lit wood fill.
-static func _style_tab_button(b: Button, is_compact: bool = false) -> void:
-	_UI.style_tab_toggle(b, is_compact)
+## Styles a section jump tab through [method WindowUiHelpers.style_active_tab] (R-3 SSOT) while keeping compact
+## horizontal density and the 2 px antique-brass pressed-state contract for active tabs.
+static func _style_tab_button(b: Button, is_compact: bool = false, is_active: bool = false) -> void:
+	_UI.style_active_tab(b, is_active, is_compact)
 	var pad_x: float = 3.0 if is_compact else 6.0
-	for sb_name in [&"normal", &"hover", &"pressed", &"hover_pressed"]:
+	var pad_y: float = 2.0 if is_compact else 4.0
+	for sb_name in [&"normal", &"hover", &"pressed", &"hover_pressed", &"disabled"]:
 		var sb: StyleBox = b.get_theme_stylebox(sb_name)
 		if sb is StyleBoxFlat:
 			var flat: StyleBoxFlat = sb as StyleBoxFlat
 			flat.content_margin_left = pad_x
 			flat.content_margin_right = pad_x
+			flat.content_margin_top = pad_y
+			flat.content_margin_bottom = pad_y
+	for rail_name in ["ActiveTabTopGilt", "ActiveTabUnderline"]:
+		var old_rail: Node = b.find_child(rail_name, false, false)
+		if old_rail != null:
+			b.remove_child(old_rail)
+			old_rail.free()
+	if is_active:
+		var act_prs := _UI.sb(
+			Color("#422819"),
+			Illustrated.BRASS,
+			2,
+			3,
+			pad_x,
+			pad_y,
+			1,
+			Color(0.06, 0.03, 0.01, 0.35)
+		)
+		b.add_theme_stylebox_override(&"pressed", act_prs)
+		b.add_theme_color_override(&"font_pressed_color", Color("#FFF4D8"))
+		b.add_theme_color_override(&"font_hover_pressed_color", Color("#FFF9E8"))
+		for rail_spec in [
+			["ActiveTabTopGilt", Control.PRESET_TOP_WIDE, 0.0, 2.0],
+			["ActiveTabUnderline", Control.PRESET_BOTTOM_WIDE, -2.0, 0.0],
+		]:
+			var rail := ColorRect.new()
+			rail.name = str(rail_spec[0])
+			rail.color = Color("#E8C166")
+			rail.set_anchors_preset(rail_spec[1] as Control.LayoutPreset)
+			rail.offset_top = float(rail_spec[2])
+			rail.offset_bottom = float(rail_spec[3])
+			rail.offset_left = 2.0
+			rail.offset_right = -2.0
+			rail.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			b.add_child(rail)
 
 
 func _build_bbcode_section(v: Dictionary, key: String, box: VBoxContainer) -> void:
@@ -1082,7 +1186,24 @@ func _build_places(v: Dictionary, box: VBoxContainer) -> void:
 			csb.content_margin_bottom = 4.0
 		_UI.ctl(card, {"sb": csb, "sfh": Control.SIZE_EXPAND_FILL})
 		box.add_child(card)
-		var col := _UI.vbox(card, 2 if compact else 3)
+		var card_row := _UI.hbox(card, 6 if compact else 8, "", true)
+		var place_tex: Texture2D = PortraitPicker.place_painting(int(p.id)) if p.has("id") else null
+		var has_vista: bool = place_tex != null
+		if place_tex == null:
+			place_tex = UiSymbols.tex("place_kind:" + str(p.get("kind", "")))
+		if place_tex != null:
+			var thumb_sz: Vector2 = (
+				(Vector2(42, 32) if compact else Vector2(48, 36))
+				if has_vista
+				else (Vector2(26, 26) if compact else Vector2(30, 30))
+			)
+			var thumb_tint: Color = Color.WHITE if is_known else Color(0.78, 0.72, 0.64, 0.85)
+			var thumb_border: Color = Illustrated.BRASS if is_known else Illustrated.SEPIA
+			var thumb_sock := _art_socket(
+				card_row, place_tex, thumb_sz, "PlaceThumb_" + pkey, has_vista, thumb_border, thumb_tint
+			)
+			thumb_sock.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		var col := _UI.vbox(card_row, 2 if compact else 3, "", true)
 		var head := _UI.hbox(col, 4 if compact else 6)
 		var title_flow := _UI.hflow(head, 4 if compact else 6, 2)
 		title_flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1200,7 +1321,8 @@ func _build_economy(v: Dictionary, box: VBoxContainer) -> void:
 			sep.color = Color(Illustrated.BRASS_DIM, 0.45)
 			sep.custom_minimum_size = Vector2(0, 1)
 			box.add_child(sep)
-			_UI.lbl(box, _t("ui.province.passed_on_to"), body_fs, null, false, &"RowLabel")
+			var passed_lbl := _UI.lbl(box, _t("ui.province.passed_on_to"), body_fs, null, false, &"RowLabel")
+			_UI.apply_surface_ink(passed_lbl, &"paper", true)
 			for t in to:
 				var pcol := _UI.panel_vbox(
 					box,
@@ -1241,9 +1363,11 @@ func _build_economy(v: Dictionary, box: VBoxContainer) -> void:
 	sep.color = Color(Illustrated.BRASS_DIM, 0.45)
 	sep.custom_minimum_size = Vector2(0, 1)
 	box.add_child(sep)
-	var acc_hdr := _UI.hbox(box, 5)
+	var acc_hdr := _UI.header_meta_bar(box, &"paper")
+	acc_hdr.add_theme_constant_override(&"separation", 5)
 	_add_sym_icon(acc_hdr, "prov_access", 16)
-	_UI.lbl(acc_hdr, _t("ui.province.market_access"), body_fs, null, false, &"RowLabel")
+	var acc_lbl := _UI.lbl(acc_hdr, _t("ui.province.market_access"), body_fs, null, false, &"RowLabel")
+	_UI.apply_surface_ink(acc_lbl, &"paper", true)
 	var mcol := _UI.panel_vbox(
 		box,
 		Illustrated.recess(Illustrated.PAPER_TILE, Color(Illustrated.BRASS_DIM, 0.6), 1, card_pad, 2),
@@ -1277,8 +1401,11 @@ func _build_economy(v: Dictionary, box: VBoxContainer) -> void:
 
 
 func _build_economy_header(title_text: String, market_id: String, main_item_id: String, body_fs: int) -> HBoxContainer:
-	var row := _UI.hbox(null, 6, "EconomyHeaderRow", true)
+	var row := _UI.header_meta_bar(null, &"paper")
+	row.name = "EconomyHeaderRow"
+	row.add_theme_constant_override(&"separation", 6)
 	var hdr := _UI.wlbl(row, title_text, body_fs, null, &"RowLabel", "EconomyHeading", true)
+	_UI.apply_surface_ink(hdr, &"paper", true)
 	hdr.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var econ_btn := _UI.btn(
 		row,
@@ -1351,12 +1478,7 @@ func _build_class_production_card(
 	var cls_tex: Texture2D = trade_good_icon_texture("", class_id)
 	if cls_tex != null:
 		var cls_px: float = 24.0 if compact else 28.0
-		_UI.ctl(
-			_UI.tex_rect(
-				row, cls_tex, Vector2(cls_px, cls_px), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "ClassIcon_" + class_id
-			),
-			{"sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE}
-		)
+		_art_socket(row, cls_tex, Vector2(cls_px, cls_px), "ClassIcon_" + class_id, false, Illustrated.BRASS_DIM)
 	var gl := _UI.wlbl(row, good_name(class_id), body_fs, Illustrated.INK, &"", "", true)
 	gl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var cls_val_s: String = "%s LT" % _fmt_int(int(round(class_val)))
@@ -1421,10 +1543,8 @@ func _build_trade_good_row(g: Dictionary, sub_fs: int) -> PanelContainer:
 	var row := _UI.hbox(pad, 5 if compact else 6, "", true)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if gtex != null:
-		_UI.ctl(
-			_UI.tex_rect(row, gtex, Vector2(22, 22), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "GoodIcon"),
-			{"sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE}
-		)
+		var g_px: float = 24.0 if compact else 28.0
+		_art_socket(row, gtex, Vector2(g_px, g_px), "GoodIcon", false, Illustrated.BRASS_DIM)
 	_UI.ctl(
 		_UI.lbl(row, gname, sub_fs, Illustrated.INK, false, &"", "GoodName", true),
 		{
@@ -1485,9 +1605,11 @@ func _build_secondary_goods_strip(sec_items: Array, sec_classes: Array, box: VBo
 					crow, stex, Vector2(18, 18), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "ChipIcon"
 				)
 				_UI.ctl(cic, {"sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE})
+			if is_spec:
+				_add_sym_icon(crow, "badge_star_dao", 12 if compact else 13, "ChipSpecialtyIcon")
 			var cl := _UI.lbl(
 				crow,
-				("✦ " + sname) if is_spec else sname,
+				sname,
 				11 if compact else 12,
 				Illustrated.CINNABAR if is_spec else Illustrated.INK
 			)
@@ -1573,7 +1695,7 @@ func _trade_good_tooltip(g: Dictionary) -> Dictionary:
 		else _t("ui.province.good_output_season", {"p0": gval_fmt})
 	)
 	return {
-		"title": gname + (" ✦" if is_spec else ""),
+		"title": gname,
 		"fact": fact_s if gval > 0.0 else good_name(gclass),
 		"summary": good_name(gclass) if gclass != "" else gname,
 		"lines": lines
@@ -1610,7 +1732,9 @@ static func group_buildings(buildings: Array) -> Array:
 ## and 2x3 Province Values) inside [param box]. Registers the "works" heading for [method section_keys].
 func _build_works_wing(v: Dictionary, box: VBoxContainer) -> void:
 	# Wing heading bar (registers "works" in section_keys() and gives a crisp EU4 brass title + close button)
-	var wh_row := _UI.hbox(box, 6, "WorksWingHeader")
+	var wh_row := _UI.header_meta_bar(box, &"wood")
+	wh_row.name = "WorksWingHeader"
+	wh_row.add_theme_constant_override(&"separation", 6)
 	_add_sym_icon(wh_row, "bubble_work", 16)
 	var wh := _UI.lbl(
 		wh_row,
@@ -1622,6 +1746,7 @@ func _build_works_wing(v: Dictionary, box: VBoxContainer) -> void:
 		"WorksWingTitle",
 		true
 	)
+	_UI.apply_surface_ink(wh, &"wood", true)
 	_UI.ctl(wh, {"fm": Control.FOCUS_ALL, "a11y": _t("ui.province.works")})
 	if not _headings.has("works"):
 		_headings["works"] = wh
@@ -1629,7 +1754,7 @@ func _build_works_wing(v: Dictionary, box: VBoxContainer) -> void:
 	if not _is_stacked_wing():
 		var close_w := _UI.btn(
 			wh_row,
-			"◀",
+			"×",
 			func(): set_works_wing_open(false),
 			"WorksWingCloseBtn",
 			&"",
@@ -1688,7 +1813,9 @@ func _build_buildings_section(v: Dictionary, box: VBoxContainer) -> void:
 	var col := _UI.vbox(sec_panel, 4 if compact else 5)
 
 	# Header: BUILDINGS + used / slots + optional OverCap badge
-	var hdr_row := _UI.hbox(col, 6, "BuildingsHeader")
+	var hdr_row := _UI.header_meta_bar(col, &"paper")
+	hdr_row.name = "BuildingsHeader"
+	hdr_row.add_theme_constant_override(&"separation", 6)
 	var hdr := _UI.lbl(
 		hdr_row,
 		"%s  %d / %d" % [_t("ui.province.buildings").to_upper(), b.size(), slots],
@@ -1699,6 +1826,7 @@ func _build_buildings_section(v: Dictionary, box: VBoxContainer) -> void:
 		"BuildingsCount",
 		true
 	)
+	_UI.apply_surface_ink(hdr, &"paper", true)
 	hdr.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	if over_cap:
 		var severe: bool = slots <= 0 or b.size() >= slots * 2
@@ -1961,9 +2089,12 @@ func _make_locked_slot_tile(li: int, req_dev: int, tile_px: int) -> PanelContain
 	tile.add_theme_stylebox_override(&"panel", tsb)
 	var col := _UI.vbox(tile, 2)
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	var lock_tex: Texture2D = UiSymbols.tex("badge_lock_brass")
+	if lock_tex == null:
+		lock_tex = UiSymbols.tex("status_lock")
 	var lock_ic := _UI.tex_rect(
 		col,
-		Illustrated.tex("res://assets/icons/ui/status_lock.png"),
+		lock_tex,
 		Vector2(18 if compact else 22, 18 if compact else 22),
 		TextureRect.STRETCH_KEEP_ASPECT_CENTERED,
 		"LockedSlotIcon"
@@ -2005,16 +2136,11 @@ func _build_selected_building_strip(
 		parent, Illustrated.recess(Color("#EDE1BE"), Illustrated.BRASS, 1, 6.0, 3), 4, "BuildingActionStrip", true
 	)
 	var top := _UI.hbox(scol, 6)
-	var ic := TextureRect.new()
-	ic.texture = (
-		building_icon_texture(bkind)
-		if building_icon_texture(bkind) != null
-		else Illustrated.tex("res://assets/icons/ui/win_provinces.png")
-	)
-	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_UI.ctl(ic, {"min": Vector2(28, 28), "sfv": Control.SIZE_SHRINK_CENTER})
-	top.add_child(ic)
+	var sel_btex: Texture2D = building_icon_texture(bkind)
+	if sel_btex == null:
+		sel_btex = UiSymbols.tex("win_provinces")
+	if sel_btex != null:
+		_art_socket(top, sel_btex, Vector2(28, 28), "SelectedBuildingIcon", false, Illustrated.BRASS)
 	var info := _UI.vbox(top, 1, "", true)
 	var nm_row := _UI.hbox(info, 5)
 	var nm := _UI.lbl(
@@ -2063,8 +2189,10 @@ func _build_visual_build_picker(v: Dictionary, orders: Array, parent: Control) -
 	var pcol := _UI.panel_vbox(
 		parent, Illustrated.recess(Color("#EDE1BE"), Illustrated.BRASS, 1, 6.0, 3), 5, "VisualBuildPicker", true
 	)
-	var phdr := _UI.hbox(pcol, 6)
-	_UI.lbl(phdr, _t("ui.province.fund_for_your_sect"), 12 if compact else 13, null, false, &"RowLabel", "", true)
+	var phdr := _UI.header_meta_bar(pcol, &"paper")
+	phdr.add_theme_constant_override(&"separation", 6)
+	var plbl := _UI.lbl(phdr, _t("ui.province.fund_for_your_sect"), 12 if compact else 13, null, false, &"RowLabel", "", true)
+	_UI.apply_surface_ink(plbl, &"paper", true)
 	var pclose := _UI.btn(phdr, "×", Callable(), "CloseBuildPickerBtn", &"", Vector2(24, 24))
 	pclose.accessibility_name = _t("ui.common.dismiss")
 	_style_compact_brass_button(pclose)
@@ -2092,7 +2220,7 @@ func _build_fund_orders_strip(v: Dictionary, orders: Array, parent: Control, ski
 	sep.color = Color(Illustrated.BRASS_DIM, 0.45)
 	sep.custom_minimum_size = Vector2(0, 1)
 	parent.add_child(sep)
-	_UI.lbl(
+	var fh_lbl := _UI.lbl(
 		parent,
 		_t("ui.province.fund_for_your_sect"),
 		12 if compact else 13,
@@ -2101,6 +2229,7 @@ func _build_fund_orders_strip(v: Dictionary, orders: Array, parent: Control, ski
 		&"RowLabel",
 		"FundOrdersHeading"
 	)
+	_UI.apply_surface_ink(fh_lbl, &"paper", true)
 	for o in visible_orders:
 		_build_fund_order_row(v, o as Dictionary, parent, "Fund_")
 
@@ -2116,23 +2245,18 @@ func _build_fund_order_row(v: Dictionary, o: Dictionary, parent: Control, btn_pr
 	_UI.ctl(ocard, {"sb": osb, "sfh": Control.SIZE_EXPAND_FILL})
 	parent.add_child(ocard)
 	var orow := _UI.hbox(ocard, 6)
-	var oic := TextureRect.new()
-	oic.texture = (
-		building_icon_texture(okind)
-		if building_icon_texture(okind) != null
-		else Illustrated.tex("res://assets/icons/ui/win_provinces.png")
-	)
-	oic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	oic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_UI.ctl(oic, {"min": Vector2(28, 28), "sfv": Control.SIZE_SHRINK_CENTER})
-	orow.add_child(oic)
+	var ob_tex: Texture2D = building_icon_texture(okind)
+	if ob_tex == null:
+		ob_tex = UiSymbols.tex("win_provinces")
+	if ob_tex != null:
+		_art_socket(orow, ob_tex, Vector2(28, 28), "OrderBuildingIcon_" + okind, false, Illustrated.BRASS_DIM)
 	var info := _UI.vbox(orow, 1, "", true)
 	var what: String = _t(
 		"ui.province.repair_level_d" if bool(o.get("repair", false)) else "ui.province.level_d",
 		{"p0": int(o.get("level", 1))}
 	)
 	var price: String = _t("ui.province.linh_thach", {"p0": int(o.get("cost", 0))})
-	var title := _UI.wlbl(info, "%s, %s" % [_t_dyn(str(o.get("name", okind))), what], body_fs, Illustrated.INK)
+	_UI.wlbl(info, "%s, %s" % [_t_dyn(str(o.get("name", okind))), what], body_fs, Illustrated.INK)
 	_UI.rtxt(info, _decorate_gp_line(price, sub_fs, "lt"), sub_fs, Illustrated.GILT, true, "", false, price)
 	var affordable: bool = bool(o.get("affordable", false))
 	var fund_key: String = "fund:" + okind
@@ -2236,7 +2360,7 @@ func _build_province_values_section(v: Dictionary, box: VBoxContainer) -> void:
 		"ProvinceValuesSection",
 		true
 	)
-	_UI.lbl(
+	var pv_hdr := _UI.lbl(
 		col,
 		_t("ui.province.values_heading").to_upper(),
 		12 if compact else 13,
@@ -2245,6 +2369,7 @@ func _build_province_values_section(v: Dictionary, box: VBoxContainer) -> void:
 		&"RowLabel",
 		"ProvinceValuesHeading"
 	)
+	_UI.apply_surface_ink(pv_hdr, &"paper", true)
 	var grid := _UI.grid(col, 3, 4 if compact else 5, 4 if compact else 5, "ProvinceValuesGrid", true)
 	var items: Array = [
 		[
@@ -2338,6 +2463,7 @@ func _make_province_value_tile(
 		var ic := _UI.tex_rect(hrow, icon_tex, Vector2(14, 14), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "TileIcon")
 		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var ll := _UI.lbl(hrow, label_s, 12, null, false, &"RowLabel", "TileLabel", true)
+	_UI.apply_surface_ink(ll, &"paper", true)
 	ll.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	var vl := _UI.lbl(
 		col,
@@ -2432,7 +2558,6 @@ func _on_link(meta: Variant) -> void:
 
 
 func _stat_strip(v: Dictionary) -> GridContainer:
-	var strip := _UI.grid(null, 4 if compact else 2, 3 if compact else 6, 0 if compact else 6, "StatStrip", true)
 	var st: Dictionary = v.get("stats", {})
 	var wild: bool = str(v.get("kind", "")) == "wilderness"
 	var acc: Variant = st.get("access", null)
@@ -2448,65 +2573,136 @@ func _stat_strip(v: Dictionary) -> GridContainer:
 	if main_tex == null:
 		main_tex = trade_good_icon_texture(main_item_id, good)
 	var main_tip: Dictionary = _main_good_tooltip(st, good, main_item_id, main_display)
-	var items: Array = [
-		[
-			"population",
-			_t("ui.province.population"),
-			(
-				"—"
-				if wild
-				else (
-					"%s / %s"
-					% [
-						people(float(st.get("population", 0)), mortals_per_unit, _loc()),
-						people(float(st.get("capacity", 0)), mortals_per_unit, _loc())
-					]
+	var pop_lbl: String = _t("ui.province.population")
+	var pop_val: String = (
+		"—"
+		if wild
+		else (
+			"%s / %s"
+			% [
+				people(float(st.get("population", 0)), mortals_per_unit, _loc()),
+				people(float(st.get("capacity", 0)), mortals_per_unit, _loc())
+			]
+		)
+	)
+	var dev_lbl: String = _t("ui.province.development")
+	var dev_val: String = str(int(st.get("development", 0)))
+	var acc_lbl: String = _t("ui.province.access")
+	var acc_val: String = "—" if acc == null else "%d %%" % int(round(float(acc) * 100.0))
+	var good_lbl: String = _t("ui.province.main_good")
+	var stat_items: Array = [
+		{
+			"name": "Stat_population",
+			"icon": Illustrated.tex(str(STAT_ICONS["population"])),
+			"label": pop_lbl,
+			"value": pop_val,
+			"a11y": "%s %s" % [pop_lbl, pop_val],
+			"tip":
+			{
+				"title": pop_lbl,
+				"fact": pop_val,
+				"summary":
+				_t(
+					"ui.province.mortals_now_capacity_provinces_f3_one_settle",
+					{"p0": people(1.0, mortals_per_unit, _loc())}
 				)
-			),
-			_t(
-				"ui.province.mortals_now_capacity_provinces_f3_one_settle",
-				{"p0": people(1.0, mortals_per_unit, _loc())}
-			),
-			_t("ui.province.population")
-		],
-		[
-			"development",
-			_t("ui.province.development"),
-			str(int(st.get("development", 0))),
-			_t("ui.province.built_levels_plus_population_units_a_display"),
-			_t("ui.province.dev")
-		],
-		[
-			"access",
-			_t("ui.province.access"),
-			"—" if acc == null else "%d %%" % int(round(float(acc) * 100.0)),
-			_t("ui.province.market_access_infrastructure_usage_at_most_1"),
-			_t("ui.province.access")
-		],
-		[
-			"main_good",
-			_t("ui.province.main_good"),
-			main_display,
-			_t("ui.province.the_class_with_the_largest_potential_provinc"),
-			_t("ui.province.main_good")
-		],
+			}
+		},
+		{
+			"name": "Stat_development",
+			"icon": Illustrated.tex(str(STAT_ICONS["development"])),
+			"label": dev_lbl,
+			"value": dev_val,
+			"a11y": "%s %s" % [dev_lbl, dev_val],
+			"tip":
+			{
+				"title": dev_lbl,
+				"fact": dev_val,
+				"summary": _t("ui.province.built_levels_plus_population_units_a_display")
+			}
+		},
+		{
+			"name": "Stat_access",
+			"icon": Illustrated.tex(str(STAT_ICONS["access"])),
+			"label": acc_lbl,
+			"value": acc_val,
+			"a11y": "%s %s" % [acc_lbl, acc_val],
+			"tip":
+			{
+				"title": acc_lbl,
+				"fact": acc_val,
+				"summary": _t("ui.province.market_access_infrastructure_usage_at_most_1")
+			}
+		},
+		{
+			"name": "Stat_main_good",
+			"icon": main_tex,
+			"label": good_lbl,
+			"value": main_display,
+			"a11y": "%s %s" % [good_lbl, main_display],
+			"tip": main_tip
+		},
 	]
-	for it in items:
-		var key_s: String = str(it[0])
-		var icon_tex: Texture2D = main_tex if key_s == "main_good" else Illustrated.tex(str(STAT_ICONS.get(key_s, "")))
-		var tile: PanelContainer
-		tile = (
-			_compact_stat_cell(icon_tex, str(it[4]), str(it[2]), str(it[1]))
-			if compact
-			else Illustrated.tile(icon_tex, str(it[1]), str(it[2]), "", 0.0)
-		)
-		tile.name = "Stat_" + key_s
-		var tip_d: Dictionary = (
-			main_tip if key_s == "main_good" else {"title": str(it[1]), "fact": str(it[2]), "summary": str(it[3])}
-		)
-		TooltipLayer.set_tip(tile, tip_d)
-		strip.add_child(tile)
+	var avail_w: float = (
+		header.size.x
+		if header.size.x > 120.0
+		else ((size.x - 16.0) if size.x > 140.0 else (380.0 if compact else 400.0))
+	)
+	var strip: GridContainer = Illustrated.responsive_stat_grid(null, stat_items, avail_w, _STAT_TILE_MIN_W, 4)
+	strip.name = "StatStrip"
+	strip.add_theme_constant_override(&"h_separation", 4 if compact else 6)
+	strip.add_theme_constant_override(&"v_separation", 4 if compact else 6)
+	var ic_px: float = 24.0 if compact else 28.0
+	for ch in strip.get_children():
+		if not (ch is PanelContainer):
+			continue
+		var tile := ch as PanelContainer
+		tile.custom_minimum_size = Vector2(_STAT_TILE_MIN_W, 40.0 if compact else 46.0)
+		if compact:
+			var tsb: StyleBox = tile.get_theme_stylebox(&"panel")
+			if tsb is StyleBoxFlat:
+				var fsb_t := (tsb as StyleBoxFlat).duplicate() as StyleBoxFlat
+				fsb_t.content_margin_left = 6.0
+				fsb_t.content_margin_right = 6.0
+				fsb_t.content_margin_top = 3.0
+				fsb_t.content_margin_bottom = 3.0
+				tile.add_theme_stylebox_override(&"panel", fsb_t)
+		var ic: TextureRect = tile.find_child("StatIcon", true, false) as TextureRect
+		if ic != null:
+			ic.name = "TileIcon"
+			ic.custom_minimum_size = Vector2(ic_px, ic_px)
+		var ll: Label = tile.find_child("StatLabel", true, false) as Label
+		if ll != null:
+			ll.name = "TileLabel"
+			ll.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
+			ll.add_theme_font_size_override(&"font_size", 11 if compact else 12)
+			_UI.apply_surface_ink(ll, &"paper", true)
+		var vl: Label = tile.find_child("StatValue", true, false) as Label
+		if vl != null:
+			vl.name = "TileValue"
+			vl.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
+			var v_fs: int = (
+				(12 if vl.text.length() >= 12 else 13) if compact else (14 if vl.text.length() >= 12 else 15)
+			)
+			vl.add_theme_font_size_override(&"font_size", v_fs)
+			_UI.apply_surface_ink(vl, &"paper", false)
+	_stat_strip_grid = strip
+	var strip_id: int = strip.get_instance_id()
+	strip.resized.connect(ProvinceWindow._sync_stat_strip_columns.bind(strip_id))
 	return strip
+
+
+static func _sync_stat_strip_columns(strip_id: int) -> void:
+	var obj: Object = instance_from_id(strip_id)
+	if not (obj is GridContainer):
+		return
+	var g := obj as GridContainer
+	var w: float = g.size.x
+	if w <= 10.0:
+		return
+	var target_cols: int = 4 if w >= _STAT_TILE_MIN_W * 4.0 else 2
+	if g.columns != target_cols:
+		g.columns = target_cols
 
 
 func _main_good_tooltip(st: Dictionary, good_class: String, main_item_id: String, display_name: String) -> Dictionary:
@@ -2554,35 +2750,6 @@ func _main_good_tooltip(st: Dictionary, good_class: String, main_item_id: String
 	if not lines.is_empty():
 		tip["lines"] = lines
 	return tip
-
-
-func _compact_stat_cell(icon: Texture2D, label_s: String, value_s: String, full_label_s: String = "") -> PanelContainer:
-	var tile := PanelContainer.new()
-	var sb := Illustrated.recess(Illustrated.PAPER_TILE, Color(Illustrated.BRASS_DIM, 0.72), 1, 4.0, 2)
-	sb.content_margin_top = 3.0
-	sb.content_margin_bottom = 3.0
-	_UI.ctl(tile, {"sb": sb, "sfh": Control.SIZE_EXPAND_FILL, "fm": Control.FOCUS_ALL})
-	var col := _UI.vbox(tile, 1)
-	var head := _UI.hbox(col, 3)
-	if icon != null:
-		var ic := _UI.tex_rect(head, icon, Vector2(14, 14), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "TileIcon")
-		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var ll := _UI.lbl(head, label_s, 12, null, false, &"RowLabel", "TileLabel", true)
-	ll.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	var vl := _UI.lbl(
-		col,
-		value_s,
-		12 if value_s.length() >= 9 else 14,
-		null,
-		false,
-		&"HeadingLabel",
-		"TileValue",
-		true
-	)
-	vl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	var a11y_label: String = full_label_s if full_label_s != "" else label_s
-	tile.accessibility_name = "%s %s" % [a11y_label, value_s]
-	return tile
 
 
 ## A building's level as pips, five to a row's worth and a count past that (levels have no highest, 2026-11-24).
@@ -2938,7 +3105,7 @@ func _build_confirm_in_place(parent: Control) -> void:
 	var cancel := _UI.btn(
 		row_btns, "", cancel_inline, "Cancel", &"", Vector2(80, 32), null, false, 13 if compact else 14
 	)
-	cancel.text = "● " + _t("ui.dao_do.cancel")
+	cancel.text = _t("ui.dao_do.cancel")
 	_UI.btn(
 		row_btns,
 		str(_armed.get("confirm_label", _t("ui.dao_do.confirm"))),
@@ -2965,9 +3132,10 @@ func _build_great_projects(v: Dictionary, box: VBoxContainer) -> void:
 		"GreatProjectsSection",
 		true
 	)
-	var hdr_row := _UI.hbox(scol, 6)
-	_add_sym_icon(hdr_row, "status_star", 15)
-	_UI.lbl(
+	var hdr_row := _UI.header_meta_bar(scol, &"paper")
+	hdr_row.add_theme_constant_override(&"separation", 6)
+	_add_sym_icon(hdr_row, "badge_star_dao", 15)
+	var gp_hdr := _UI.lbl(
 		hdr_row,
 		_t("ui.province.gp.section_title"),
 		11 if compact else 12,
@@ -2977,6 +3145,7 @@ func _build_great_projects(v: Dictionary, box: VBoxContainer) -> void:
 		"GreatProjectsHeading",
 		true
 	)
+	_UI.apply_surface_ink(gp_hdr, &"paper", true)
 	var slot_note := _UI.wlbl(
 		scol, "", 10 if compact else 11, Color(Illustrated.INK, 0.78), &"", "GreatProjectsSlotNote", true
 	)
@@ -3022,7 +3191,6 @@ func _build_gp_card(v: Dictionary, gp: Dictionary, parent: Control, gp_idx: int,
 	var wm: String = str(gp.get("work_mode", ""))
 	var seas_left: int = int(gp.get("seasons_left", 0))
 	var look_locked: bool = locked or bool(gp.get("look_only_locked", false))
-	var body_fs: int = 12 if compact else 13
 	var sub_fs: int = 11 if compact else 12
 	var title_s: String = _gp_display_title(gp)
 	var place_nm: String = str(gp.get("place_name", pid))
@@ -3097,26 +3265,53 @@ func _build_gp_card(v: Dictionary, gp: Dictionary, parent: Control, gp_idx: int,
 	)
 	meta_flow.add_child(place_link)
 	if maint == "upkept":
-		var mp := _badge("❖ " + _t("gp.maintenance.upkept"), Color("#5E4316"), Illustrated.BONE, true)
-		mp.name = "GpMaintPill_" + pid
+		var mp := _UI.icon_pill(
+			meta_flow,
+			"lt",
+			_t("gp.maintenance.upkept"),
+			Color("#5E4316"),
+			Illustrated.BRASS_DIM,
+			Illustrated.BONE,
+			11,
+			13,
+			"GpMaintPill_" + pid
+		)
+		mp.mouse_filter = Control.MOUSE_FILTER_STOP
 		TooltipLayer.set_tip(
 			mp, {"title": _t("gp.maintenance.upkept"), "summary": _t("ui.province.gp.upkeep_priority_note")}
 		)
-		meta_flow.add_child(mp)
 	elif maint == "permanent":
-		var mp := _badge("◆ " + _t("gp.maintenance.permanent"), RosewoodTheme.semantic_good_paper(), Illustrated.BONE, true)
-		mp.name = "GpMaintPill_" + pid
+		var mp := _UI.icon_pill(
+			meta_flow,
+			"badge_star_dao",
+			_t("gp.maintenance.permanent"),
+			RosewoodTheme.semantic_good_paper(),
+			Illustrated.BRASS_DIM,
+			Illustrated.BONE,
+			11,
+			13,
+			"GpMaintPill_" + pid
+		)
+		mp.mouse_filter = Control.MOUSE_FILTER_STOP
 		TooltipLayer.set_tip(
 			mp, {"title": _t("gp.maintenance.permanent"), "summary": _t("ui.province.gp.upkeep_permanent")}
 		)
-		meta_flow.add_child(mp)
 	if is_patron:
-		var pat := _badge("✦ " + _t("ui.province.gp.patron.badge"), Illustrated.CINNABAR, Illustrated.BONE, true)
-		pat.name = "GpPatronSeal_" + pid
+		var pat := _UI.icon_pill(
+			meta_flow,
+			"badge_star_dao",
+			_t("ui.province.gp.patron.badge"),
+			Illustrated.CINNABAR,
+			Illustrated.BRASS_DIM,
+			Illustrated.BONE,
+			11,
+			13,
+			"GpPatronSeal_" + pid
+		)
+		pat.mouse_filter = Control.MOUSE_FILTER_STOP
 		TooltipLayer.set_tip(
 			pat, {"title": _t("ui.province.gp.patron.badge"), "summary": _t("ui.province.gp.patron.tooltip")}
 		)
-		meta_flow.add_child(pat)
 	var acc_map: Dictionary = Dictionary(v.get("great_project_access", {}))
 	var acc_d: Dictionary = Dictionary(acc_map.get(pid, {}))
 	if not acc_d.is_empty() and str(acc_d.get("access_status", "")) != "":
@@ -3194,13 +3389,14 @@ func _build_gp_card(v: Dictionary, gp: Dictionary, parent: Control, gp_idx: int,
 	)
 	var jump_btn := _UI.btn(
 		action_stack,
-		"◈",
+		"",
 		func(): great_project_camera_jump.emit(pid),
 		"GpCameraJump_" + pid,
 		&"",
 		Vector2(26 if compact else 28, 28 if compact else 30),
 		{"title": place_nm, "summary": title_s}
 	)
+	_set_btn_icon(jump_btn, "zoom_fit", 15 if compact else 16, 0)
 	_UI.ctl(jump_btn, {"sfv": Control.SIZE_SHRINK_CENTER, "a11y": "%s: %s" % [place_nm, title_s]})
 	_style_compact_brass_button(jump_btn)
 
@@ -3254,32 +3450,33 @@ func _build_gp_card(v: Dictionary, gp: Dictionary, parent: Control, gp_idx: int,
 		var f_text: String = _t("gp.work.funding")
 		var f_bg: Color = Color("#1F4580")
 		if wm == "stage":
-			f_text = "◆ %s %s %d" % [_t("gp.work.funding"), _t("gp.work.stage"), stage + 1]
+			f_text = "%s %s %d" % [_t("gp.work.funding"), _t("gp.work.stage"), stage + 1]
 		elif wm == "refinement":
-			f_text = "◆ %s %s +%d" % [_t("gp.work.funding"), _t("gp.work.refinement"), refinement + 1]
+			f_text = "%s %s +%d" % [_t("gp.work.funding"), _t("gp.work.refinement"), refinement + 1]
 		elif wm == "repair":
-			f_text = "◆ %s %s" % [_t("gp.work.funding"), _t("gp.work.repair")]
+			f_text = "%s %s" % [_t("gp.work.funding"), _t("gp.work.repair")]
 			f_bg = Color("#5E4316")
-		var fp := _badge(f_text, f_bg, Illustrated.BONE, true)
-		fp.name = "GpWorkPill_" + pid
-		pills.add_child(fp)
+		_UI.icon_pill(
+			pills, "lt", f_text, f_bg, Illustrated.BRASS_DIM, Illustrated.BONE, 11, 13, "GpWorkPill_" + pid
+		)
 	elif wp == "building":
 		var paused_u: bool = bool(gp.get("work_paused_unpaid", false)) or ss == "unpaid"
 		var b_text: String = (
 			("%s (%s, %d)" % [_t("gp.work.building"), _t("gp.state.unpaid"), seas_left])
 			if paused_u
-			else ("▸ %s (%d)" % [_t("gp.work.building"), seas_left])
+			else ("%s (%d)" % [_t("gp.work.building"), seas_left])
 		)
-		var bp: PanelContainer = (
-			_UI.icon_pill(
-				pills, "status_warn", b_text, Color("#5E4316"), Illustrated.BRASS_DIM, Illustrated.BONE, 11, 13, "GpWorkPill_" + pid
-			)
-			if paused_u
-			else _badge(b_text, RosewoodTheme.semantic_good_paper(), Illustrated.BONE, true)
+		_UI.icon_pill(
+			pills,
+			"status_warn" if paused_u else "bubble_work",
+			b_text,
+			Color("#5E4316") if paused_u else RosewoodTheme.semantic_good_paper(),
+			Illustrated.BRASS_DIM,
+			Illustrated.BONE,
+			11,
+			13,
+			"GpWorkPill_" + pid
 		)
-		if not paused_u:
-			bp.name = "GpWorkPill_" + pid
-			pills.add_child(bp)
 	if max_stages > 0:
 		var stage_row := _UI.hbox(null, 4, "GpStageStrip_" + pid)
 		_UI.ctl(stage_row, {"fm": Control.FOCUS_ALL, "sfv": Control.SIZE_SHRINK_CENTER})
@@ -3361,8 +3558,8 @@ func _build_gp_card(v: Dictionary, gp: Dictionary, parent: Control, gp_idx: int,
 				var ptr_bb: String = ""
 				var ptr_col: Color = Illustrated.GILT
 				if is_patron:
-					ptr_txt = _t("ui.province.gp.patron.earned") + " ✓"
-					ptr_bb = "%s %s" % [UiSymbols.bb("status_star", UiSymbols.icon_px(meta_fs)), UiSymbols.escape_bbcode(ptr_txt)]
+					ptr_txt = _t("ui.province.gp.patron.earned")
+					ptr_bb = "%s %s" % [UiSymbols.bb("badge_star_dao", UiSymbols.icon_px(meta_fs)), UiSymbols.escape_bbcode(ptr_txt)]
 					ptr_col = Illustrated.CINNABAR
 				else:
 					ptr_txt = _t(
@@ -3410,11 +3607,11 @@ func _build_gp_card(v: Dictionary, gp: Dictionary, parent: Control, gp_idx: int,
 		var perk_px: int = UiSymbols.icon_px(sub_fs)
 		if perk_unlocked:
 			perk_plain = "%s — %s" % [perk_nm, perk_desc]
-			perk_bb = "%s %s" % [UiSymbols.bb("status_star", perk_px), UiSymbols.escape_bbcode(perk_plain)]
+			perk_bb = "%s %s" % [UiSymbols.bb("badge_star_dao", perk_px), UiSymbols.escape_bbcode(perk_plain)]
 			perk_col = RosewoodTheme.semantic_good_paper()
 		else:
 			perk_plain = _t("ui.province.gp.perk_locked", {"max_stages": max_stages, "perk_name": perk_nm})
-			perk_bb = "%s %s" % [UiSymbols.bb("status_lock", perk_px), UiSymbols.escape_bbcode(perk_plain)]
+			perk_bb = "%s %s" % [UiSymbols.bb("badge_lock_brass", perk_px), UiSymbols.escape_bbcode(perk_plain)]
 		var perk_rt: RichTextLabel = _UI.rtxt(
 			col, perk_bb, sub_fs, perk_col, true, "GpPerkLine_" + pid, false, perk_plain
 		)
@@ -3520,7 +3717,7 @@ func _build_gp_pledge_stepper(gp: Dictionary, action_stack: Control, drawer_pare
 	var is_open: bool = _pledge_open_for == pid and can_pledge
 	var pbtn := _UI.btn(
 		null,
-		_t("ui.province.gp.pledge.btn") + (" ▲" if is_open else " ▾"),
+		_t("ui.province.gp.pledge.btn"),
 		Callable(),
 		"GpPledgeToggle_" + pid,
 		&"",
@@ -3774,7 +3971,7 @@ func _build_gp_pledge_stepper(gp: Dictionary, action_stack: Control, drawer_pare
 			grants_patron = (pledged_total + amt >= patron_abs) or (pledged_stage + amt >= thr_stage)
 		pat_callout.visible = grants_patron
 		if grants_patron:
-			pat_callout.text = "✦ " + _t("ui.province.gp.patron.grants") + " ✓"
+			pat_callout.text = _t("ui.province.gp.patron.grants")
 		fill_lbl.visible = amt >= rem_lt
 		if fill_lbl.visible:
 			fill_lbl.text = _t("ui.province.gp.pledge.fills_pool", {"seasons": build_seas})
@@ -3818,7 +4015,7 @@ func _build_gp_work_controls(gp: Dictionary, action_stack: Control, drawer_paren
 		var is_open: bool = _commission_open_for == pid and can_start
 		var cbtn := _UI.btn(
 			null,
-			_t("ui.province.gp.work_start.commission") + (" ▲" if is_open else " ▾"),
+			_t("ui.province.gp.work_start.commission"),
 			Callable(),
 			"GpCommissionToggle_" + pid,
 			&"",
@@ -3857,7 +4054,7 @@ func _build_gp_work_controls(gp: Dictionary, action_stack: Control, drawer_paren
 			action_stack.add_child(lb)
 			cbtn.set_meta(&"lock_badge", lb)
 		if not can_start and refusal_key != "":
-			var rl := _UI.wlbl(
+			_UI.wlbl(
 				drawer_parent,
 				_gp_resolve(refusal_key, refusal_key),
 				11,
@@ -3881,8 +4078,22 @@ func _build_gp_work_controls(gp: Dictionary, action_stack: Control, drawer_paren
 					3,
 					"GpCandidate_" + ck
 				)
+				var crow := _UI.hbox(ccol, 6)
+				var ctex: Texture2D = great_project_banner_texture(ck, 1, "intact")
+				var has_cbanner: bool = ctex != null
+				if ctex == null:
+					ctex = UiSymbols.tex("gp:" + ck)
+				if ctex != null:
+					_art_socket(
+						crow,
+						ctex,
+						Vector2(44, 30) if has_cbanner else Vector2(28, 28),
+						"GpCandidateThumb_" + ck,
+						has_cbanner,
+						Illustrated.BRASS_DIM
+					)
 				var clbl := _UI.wlbl(
-					ccol,
+					crow,
 					(
 						"%s · %s · %s LT (%d)"
 						% [
@@ -3893,7 +4104,10 @@ func _build_gp_work_controls(gp: Dictionary, action_stack: Control, drawer_paren
 						]
 					),
 					sub_fs,
-					Illustrated.INK
+					Illustrated.INK,
+					&"",
+					"",
+					true
 				)
 				_UI.ctl(
 					clbl,
@@ -4072,8 +4286,10 @@ func _build_place_perk_banner(v: Dictionary, pid: String, parent: Control) -> vo
 		var ppill := _badge("✓ " + _t("ui.province.gp.perk_passive_free"), RosewoodTheme.semantic_good_paper(), Illustrated.BONE, compact)
 		ppill.name = "GpPassivePerkPill_" + pid
 		bcol.add_child(ppill)
+		var pprow := _UI.hbox(bcol, 5)
+		_add_sym_icon(pprow, "badge_star_dao", 14)
 		_UI.ctl(
-			_UI.wlbl(bcol, "✦ %s — %s" % [perk_nm, perk_desc], sub_fs, Illustrated.INK),
+			_UI.wlbl(pprow, "%s — %s" % [perk_nm, perk_desc], sub_fs, Illustrated.INK, &"", "", true),
 			{
 				"fm": Control.FOCUS_ALL,
 				"tip": structured_breakdown_tip(perk_nm, acc.get("perk_breakdown", {}), perk_desc, _loc())
@@ -4082,8 +4298,10 @@ func _build_place_perk_banner(v: Dictionary, pid: String, parent: Control) -> vo
 		return
 
 	# Active Signature Landmark Perk Banner
+	var arow := _UI.hbox(bcol, 5)
+	_add_sym_icon(arow, "badge_star_dao", 15)
 	_UI.ctl(
-		_UI.wlbl(bcol, "✦ %s" % perk_nm, 13 if compact else 14, Illustrated.INK),
+		_UI.wlbl(arow, perk_nm, 13 if compact else 14, Illustrated.INK, &"", "", true),
 		{
 			"fm": Control.FOCUS_ALL,
 			"tip": structured_breakdown_tip(perk_nm, acc.get("perk_breakdown", {}), perk_desc, _loc())
@@ -4092,6 +4310,7 @@ func _build_place_perk_banner(v: Dictionary, pid: String, parent: Control) -> vo
 	var fee: int = int(acc.get("access_fee", 0))
 	var status: String = str(acc.get("access_status", ""))
 	var pill_text: String = ""
+	var pill_sym: String = ""
 	var pill_bg: Color = RosewoodTheme.semantic_good_paper()
 	var pill_tip: Variant = structured_breakdown_tip(perk_nm, acc.get("fee_breakdown", {}), perk_desc, _loc())
 	match status:
@@ -4099,7 +4318,8 @@ func _build_place_perk_banner(v: Dictionary, pid: String, parent: Control) -> vo
 			pill_text = "✓ " + _t("gp.access.free_member")
 			pill_bg = RosewoodTheme.semantic_good_paper()
 		"free_patron":
-			pill_text = "✦ " + _t("gp.access.free_patron")
+			pill_text = _t("gp.access.free_patron")
+			pill_sym = "badge_star_dao"
 			pill_bg = Illustrated.CINNABAR
 			pill_tip = {"title": _t("gp.access.free_patron"), "summary": _t("ui.province.gp.patron.tooltip")}
 		"free_unheld":
@@ -4109,7 +4329,8 @@ func _build_place_perk_banner(v: Dictionary, pid: String, parent: Control) -> vo
 			pill_text = "✓ " + _t("gp.access.free_honored")
 			pill_bg = RosewoodTheme.semantic_good_paper()
 		"outsider_fee":
-			pill_text = "◈ " + _t("gp.access.outsider_fee", {"fee": _fmt_int(fee)})
+			pill_text = _t("gp.access.outsider_fee", {"fee": _fmt_int(fee)})
+			pill_sym = "lt"
 			pill_bg = Color("#5E4316")
 		"refused_closed":
 			pill_text = "✗ " + _t("gp.access.refused_closed")
@@ -4121,10 +4342,25 @@ func _build_place_perk_banner(v: Dictionary, pid: String, parent: Control) -> vo
 			pill_tip = {"title": _t("gp.access.refused_hostile"), "summary": _t("gp.refusal.hostile_or_war")}
 	if pill_text != "":
 		var pill_flow := _UI.hflow(bcol, 5, 3)
-		var apill := _badge(pill_text, pill_bg, Illustrated.BONE, compact)
-		apill.name = "GpAccessPill_" + pid
+		var apill: PanelContainer
+		if pill_sym != "":
+			apill = _UI.icon_pill(
+				pill_flow,
+				pill_sym,
+				pill_text,
+				pill_bg,
+				Illustrated.BRASS_DIM,
+				Illustrated.BONE,
+				12,
+				13,
+				"GpAccessPill_" + pid
+			)
+			apill.mouse_filter = Control.MOUSE_FILTER_STOP
+		else:
+			apill = _badge(pill_text, pill_bg, Illustrated.BONE, compact)
+			apill.name = "GpAccessPill_" + pid
+			pill_flow.add_child(apill)
 		_UI.ctl(apill, {"fm": Control.FOCUS_ALL, "tip": pill_tip})
-		pill_flow.add_child(apill)
 	_UI.wlbl(bcol, perk_desc, 12 if compact else 13, Color(Illustrated.INK, 0.88))
 	var cadence: String = str(acc.get("perk_cadence", ""))
 	if cadence == "per_use":

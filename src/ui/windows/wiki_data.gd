@@ -222,23 +222,47 @@ static func _han_viet_annotation(l: Loc, resolved_title: String, raw_vi: String)
 	return vi
 
 
+static func _glossary_field(g: Dictionary, prefix: String, eff_locale: String, l: Loc) -> String:
+	if g.is_empty():
+		return ""
+	var low: String = eff_locale.strip_edges().to_lower()
+	var val: String = str(g.get(prefix + low, "")).strip_edges()
+	if val.is_empty():
+		var base_lang: String = low.get_slice("_", 0).get_slice("-", 0)
+		if base_lang != "" and base_lang != low:
+			val = str(g.get(prefix + base_lang, "")).strip_edges()
+	if val.is_empty():
+		val = str(g.get(prefix + "en", g.get(prefix + "vi", ""))).strip_edges()
+	if not val.is_empty() and l != null and l.active_locale() == Loc.PSEUDO_LOCALE:
+		val = l.pseudo_transform(val)
+	return val
+
+
 static func _localized_term_title(gd: GameData, term_id: String, raw_title: String, l: Loc) -> String:
 	var term_key: String = "term." + term_id
 	if l != null and l.has_key(term_key, "rich_header"):
 		return l.t(term_key, {}, "rich_header")
 	var g: Dictionary = _glossary_entry(gd, term_id)
 	if not g.is_empty():
+		var is_pseudo: bool = l != null and l.active_locale() == Loc.PSEUDO_LOCALE
 		var eff: String = l.active_locale() if l != null else "en"
-		if eff == Loc.PSEUDO_LOCALE:
+		if is_pseudo:
 			eff = "en"
 		var p: Dictionary = l.fmt.current_profile() if l != null else {}
 		if bool(p.get("has_parenthetical_gloss", false)):
-			var rf: String = str(g.get("en_rich_format", ""))
+			var rf: String = str(g.get("en_rich_format", "")).strip_edges()
 			if not rf.is_empty():
-				return rf
-		var loc_v: String = str(g.get(eff.to_lower(), ""))
+				return l.pseudo_transform(rf) if is_pseudo else rf
+		var low: String = eff.strip_edges().to_lower()
+		var loc_v: String = str(g.get(low, "")).strip_edges()
+		if loc_v.is_empty():
+			var base_lang: String = low.get_slice("_", 0).get_slice("-", 0)
+			if base_lang != "" and base_lang != low:
+				loc_v = str(g.get(base_lang, "")).strip_edges()
+		if loc_v.is_empty():
+			loc_v = str(g.get("en", g.get("vi", ""))).strip_edges()
 		if not loc_v.is_empty():
-			return loc_v
+			return l.pseudo_transform(loc_v) if is_pseudo else loc_v
 	if l != null:
 		var ov_title: String = _resolve_ui_term_field(l, term_id, "title", {}, "")
 		if not ov_title.is_empty():
@@ -357,16 +381,12 @@ static func _build_view(gd: GameData, key: String, l: Loc) -> Dictionary:
 					if l != null
 					else "en"
 				)
-				var sum_s: String = str(g.get("wiki_summary_" + eff.to_lower(), "")) if not g.is_empty() else ""
+				var sum_s: String = _glossary_field(g, "wiki_summary_", eff, l)
 				if sum_s.is_empty():
 					sum_s = _resolve_ui_term_field(l, id, "summary", t, str(t.get("summary", "")))
-				elif l != null and l.active_locale() == Loc.PSEUDO_LOCALE:
-					sum_s = l.pseudo_transform(sum_s)
-				var body_raw: String = str(g.get("wiki_body_" + eff.to_lower(), "")) if not g.is_empty() else ""
+				var body_raw: String = _glossary_field(g, "wiki_body_", eff, l)
 				if body_raw.is_empty():
 					body_raw = _resolve_ui_term_field(l, id, "body", t, str(t.get("body", "")))
-				elif l != null and l.active_locale() == Loc.PSEUDO_LOCALE:
-					body_raw = l.pseudo_transform(body_raw)
 				return {
 					"key": k,
 					"category": HudReadouts.t_dyn("Terms", l),
@@ -541,19 +561,21 @@ static func categories(gd: GameData, loc_override: Loc = null) -> Array:
 		return _categories_cache.duplicate(true)
 	var out: Array = []
 	var terms: Array = []
+	var seen_terms: Dictionary = {}
 	var td: Dictionary = gd.file("ui_terms").get("terms", {})
 	var eff_cat: String = (
 		("en" if l.active_locale() == Loc.PSEUDO_LOCALE else l.active_locale()) if l != null else "en"
 	)
 	for id in td:
-		var sid: String = str(id)
+		var sid: String = str(id).strip_edges()
+		if sid == "" or seen_terms.has(sid):
+			continue
+		seen_terms[sid] = true
 		var trec: Dictionary = td[id] as Dictionary
 		var g_cat: Dictionary = _glossary_entry(gd, sid)
-		var t_sum: String = str(g_cat.get("wiki_summary_" + eff_cat.to_lower(), "")) if not g_cat.is_empty() else ""
+		var t_sum: String = _glossary_field(g_cat, "wiki_summary_", eff_cat, l)
 		if t_sum.is_empty():
 			t_sum = _resolve_ui_term_field(l, sid, "summary", trec, str(trec.get("summary", "")))
-		elif l != null and l.active_locale() == Loc.PSEUDO_LOCALE:
-			t_sum = l.pseudo_transform(t_sum)
 		terms.append(
 			{
 				"key": "term:" + sid,
@@ -564,17 +586,41 @@ static func categories(gd: GameData, loc_override: Loc = null) -> Array:
 		)
 	for sup_t in SUPPLEMENTAL_TERMS:
 		var st_dict: Dictionary = sup_t as Dictionary
-		var st_id: String = str(st_dict.get("id", ""))
-		if st_id == "" or td.has(st_id):
+		var st_id: String = str(st_dict.get("id", "")).strip_edges()
+		if st_id == "" or seen_terms.has(st_id):
 			continue
+		seen_terms[st_id] = true
+		var g_sup: Dictionary = _glossary_entry(gd, st_id)
+		var sup_sum: String = _glossary_field(g_sup, "wiki_summary_", eff_cat, l)
+		if sup_sum.is_empty():
+			sup_sum = _resolve_ui_term_field(l, st_id, "summary", st_dict, str(st_dict.get("summary", "")))
 		terms.append(
 			{
 				"key": "term:" + st_id,
 				"title": _localized_term_title(gd, st_id, str(st_dict.get("title", st_id)), l),
 				"name_vi": "",
-				"summary": _resolve_ui_term_field(l, st_id, "summary", st_dict, str(st_dict.get("summary", ""))),
+				"summary": sup_sum,
 			}
 		)
+	if gd != null and gd.registry != null and gd.registry.has_file("glossary"):
+		for raw_g in Array(gd.file("glossary").get("terms", [])):
+			if not (raw_g is Dictionary):
+				continue
+			var g_rec: Dictionary = raw_g as Dictionary
+			if not bool(g_rec.get("wiki_enabled", false)):
+				continue
+			var gid: String = str(g_rec.get("id", "")).strip_edges()
+			if gid == "" or seen_terms.has(gid):
+				continue
+			seen_terms[gid] = true
+			terms.append(
+				{
+					"key": "term:" + gid,
+					"title": _localized_term_title(gd, gid, str(g_rec.get("en", gid)), l),
+					"name_vi": "",
+					"summary": _glossary_field(g_rec, "wiki_summary_", eff_cat, l),
+				}
+			)
 	out.append({"id": "terms", "title": HudReadouts.t_dyn("Terms", l), "entries": terms})
 	for g in TRAIT_GROUPS:
 		var rows: Array = []

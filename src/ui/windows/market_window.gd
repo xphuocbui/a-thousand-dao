@@ -44,6 +44,25 @@ const CATEGORY_ORDER := [
 ]
 
 const SUB_KIND_LABELS := {"artifact_blueprint": "Đồ phổ", "storage": "Túi trữ vật", "talisman_pattern": "Phù mẫu"}
+const _CAT_L10N_KEYS := {
+	"artifact": "ui.inv.tab_artifact",
+	"cong_phap": "ui.inv.tab_cong_phap",
+	"diagram_manual": "ui.inv.tab_diagram_manual",
+	"artifact_blueprint": "ui.inv.tab_artifact_blueprint",
+	"pill": "ui.inv.tab_pill",
+	"treasure": "ui.inv.tab_treasure",
+	"talisman": "ui.inv.tab_talisman",
+	"talisman_pattern": "ui.inv.tab_talisman_pattern",
+	"beast_egg": "ui.inv.tab_beast_egg",
+	"insect_brood": "ui.inv.tab_insect_brood",
+	"herb": "ui.inv.tab_herb",
+	"material": "ui.inv.tab_material",
+}
+const _SUB_KIND_L10N_KEYS := {
+	"artifact_blueprint": "ui.inv.tab_artifact_blueprint",
+	"storage": "ui.inv.tab_treasure",
+	"talisman_pattern": "ui.inv.tab_talisman_pattern",
+}
 
 const PLACE_KIND_LABELS := {
 	"great_seat": "Great Seat",
@@ -58,12 +77,10 @@ const PLACE_KIND_LABELS := {
 const AMBER_PAPER := Color("#6E4600")
 const ACTIVE_TAB_GOLD := Color("#E8C166")
 const ROSEWOOD_BG := Color("#2A1A12")
-const ROSEWOOD_HOVER := Color("#3B251A")
 const ROSEWOOD_ACTIVE := Color("#3D2516")
 const ROSEWOOD_DARK := Color("#1B120C")
 const ROW_PAPER := Color("#E5D7B4")
 const ROW_PAPER_SEL := Color("#EFE2BE")
-const ROW_PAPER_DIS := Color("#D8C9A6")
 const FIRST_USE_HINT := "Middle-click or rest to pin; hover highlighted terms"
 const MANUAL_RESALE_WARN := "Market-bought manual (max 0.55× resale)"
 const ELIXIR_CAP_NOTE := "0.79× private-elixir NPC cap"
@@ -108,6 +125,7 @@ var _refusal_label: Label = null
 var _refusal_inv_btn: Button = null
 var _surplus_sell_queue: Array = []  # Array of {place_id, id, qty} for safe T1 bulk-sell batch
 var _surplus_prev_sell_count: int = -1
+var _scroll_reset_token: int = 0
 
 
 func _init() -> void:
@@ -115,12 +133,13 @@ func _init() -> void:
 	_search.name = "MarketSearch"
 	_search.placeholder_text = _t("ui.market.search_items_ctrl_f")
 	_UI.ctl(
-		_search, {"a11y": _t("ui.inv.search_items"), "min": Vector2(120, 32), "sfh": Control.SIZE_EXPAND_FILL, "fs": 16}
+		_search, {"a11y": _t("ui.inv.search_items"), "min": Vector2(148, 32), "sfh": Control.SIZE_EXPAND_FILL, "fs": 16}
 	)
 	_search.text_changed.connect(_on_search_changed)
 	_count.name = "MarketMatchCount"
 	_count.accessibility_live = AccessibilityServer.LIVE_POLITE
-	_UI.ctl(_count, {"fs": 16, "fc": Illustrated.INK, "sfv": Control.SIZE_SHRINK_CENTER})
+	_UI.ctl(_count, {"fs": 16, "sfv": Control.SIZE_SHRINK_CENTER})
+	_UI.apply_surface_ink(_count, &"paper", false)
 	_cat_option.name = "CategoryOption"
 	_UI.ctl(_cat_option, {"min": Vector2(108, 32), "fs": 15})
 	_cat_option.clip_text = true
@@ -160,7 +179,7 @@ func refresh_chrome_locale() -> void:
 		else:
 			for pair in CATEGORY_ORDER:
 				if str(pair[0]) == ck:
-					_cat_option.set_item_text(i, _t_dyn(str(pair[1])))
+					_cat_option.set_item_text(i, _cat_label(ck, str(pair[1])))
 					break
 	_UI.ctl(
 		_sort_option,
@@ -176,6 +195,7 @@ func refresh_chrome_locale() -> void:
 func refresh_locale() -> void:
 	refresh_chrome_locale()
 	if not view.is_empty():
+		_refresh_view_black_market_locale(view)
 		var y: int = scroll.scroll_vertical
 		var keep_q: String = _search.text
 		_detach_keepers()
@@ -184,6 +204,52 @@ func refresh_locale() -> void:
 		scroll.scroll_vertical = y
 	else:
 		super.refresh_locale()
+
+
+func _resolve_black_market_fields(v: Dictionary) -> Dictionary:
+	var bm_dict: Dictionary = Dictionary(v.get("black_market", {})) if v.get("black_market") is Dictionary else {}
+	var bm_id: String = str(v.get("black_market_id", bm_dict.get("id", ""))).strip_edges()
+	var bm_name: String = str(v.get("black_market_name", bm_dict.get("name", ""))).strip_edges()
+	var bm_open: String = str(v.get("black_market_opening", bm_dict.get("opening_condition", ""))).strip_edges()
+	var bm_lore: String = str(v.get("black_market_lore", bm_dict.get("lore", ""))).strip_edges()
+	var l: Loc = _loc()
+	if l != null and bm_id != "":
+		var rec_key: String = "black_market." + bm_id
+		var ov_nm: String = l.resolve_optional_data("economy", rec_key, "name")
+		if ov_nm != "":
+			bm_name = ov_nm
+		var ov_op: String = l.resolve_optional_data("economy", rec_key, "opening")
+		if ov_op != "":
+			bm_open = ov_op
+		var ov_lr: String = l.resolve_optional_data("economy", rec_key, "lore")
+		if ov_lr != "":
+			bm_lore = ov_lr
+	return {"id": bm_id, "name": bm_name, "opening": bm_open, "lore": bm_lore}
+
+
+func _refresh_view_black_market_locale(v: Dictionary) -> void:
+	var resolved: Dictionary = _resolve_black_market_fields(v)
+	var bm_id: String = str(resolved.get("id", ""))
+	if bm_id == "":
+		return
+	var bm_name: String = str(resolved.get("name", ""))
+	var bm_open: String = str(resolved.get("opening", ""))
+	var bm_lore: String = str(resolved.get("lore", ""))
+	v["black_market_id"] = bm_id
+	if bm_name != "":
+		v["black_market_name"] = bm_name
+	if bm_open != "":
+		v["black_market_opening"] = bm_open
+	if bm_lore != "":
+		v["black_market_lore"] = bm_lore
+	if v.get("black_market") is Dictionary:
+		var bm_d: Dictionary = v["black_market"] as Dictionary
+		if bm_name != "":
+			bm_d["name"] = bm_name
+		if bm_open != "":
+			bm_d["opening_condition"] = bm_open
+		if bm_lore != "":
+			bm_d["lore"] = bm_lore
 
 
 func _exit_tree() -> void:
@@ -298,14 +364,14 @@ func set_tab(tab_id: String) -> void:
 		if first_id != "":
 			_selected_id = first_id
 			_selected_bucket = "buy"
-	_rebuild()
+	_rebuild(false)
 	tab_selected.emit(_tab)
 
 
 ## Sets the active category filter and rebuilds.
 func set_category(cat_id: String) -> void:
 	_category = cat_id if cat_id != "" else "all"
-	_rebuild()
+	_rebuild(false)
 
 
 ## Returns the active market sort mode (`"default"`, `"bargain"`, `"price_asc"`, `"price_desc"`, `"tier"`).
@@ -359,7 +425,20 @@ func _ensure_row_visible(row_key: String) -> void:
 		return
 	var ctl: Control = _rows[row_key] as Control
 	if ctl != null and is_instance_valid(ctl) and ctl.is_inside_tree() and scroll.is_ancestor_of(ctl):
-		scroll.ensure_control_visible(ctl)
+		if ctl == _first_row_btn:
+			scroll.scroll_vertical = 0
+		else:
+			scroll.ensure_control_visible(ctl)
+
+
+func _reset_scroll_to_top(tok: int) -> void:
+	if tok != _scroll_reset_token or not is_inside_tree():
+		return
+	scroll.scroll_vertical = 0
+	await get_tree().process_frame
+	if tok != _scroll_reset_token or not is_inside_tree():
+		return
+	scroll.scroll_vertical = 0
 
 
 ## Updates the display format ("plain" | "graded") from PlayerSettings without emitting setting_changed.
@@ -446,7 +525,11 @@ func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 					_selected_id = first_id
 					_selected_bucket = "buy"
 	_detach_keepers()
+	_scroll_reset_token += 1
+	var tok: int = _scroll_reset_token
 	super.show_view(v, "", is_locked)
+	scroll.scroll_vertical = 0
+	_reset_scroll_to_top.call_deferred(tok)
 	_advance_surplus_sell_after_view(v)
 
 
@@ -545,13 +628,19 @@ func _detach_keepers() -> void:
 			c.get_parent().remove_child(c)
 
 
-func _rebuild() -> void:
+func _rebuild(preserve_scroll: bool = true) -> void:
 	var y: int = scroll.scroll_vertical
 	var keep_q: String = _search.text
+	_scroll_reset_token += 1
+	var tok: int = _scroll_reset_token
 	_detach_keepers()
 	super.show_view(view, "", locked)
 	_search.text = keep_q
-	scroll.set_deferred("scroll_vertical", y)
+	if preserve_scroll:
+		scroll.set_deferred("scroll_vertical", y)
+	else:
+		scroll.scroll_vertical = 0
+		_reset_scroll_to_top.call_deferred(tok)
 
 
 func _build() -> void:
@@ -568,9 +657,9 @@ func _build() -> void:
 	_side_first_btn = null
 	_refusal_label = null
 	_refusal_inv_btn = null
-	add_theme_constant_override(&"separation", 3 if compact else 5)
-	header.add_theme_constant_override(&"separation", 3 if compact else 5)
-	body.add_theme_constant_override(&"separation", 4 if compact else 6)
+	add_theme_constant_override(&"separation", 2 if compact else 4)
+	header.add_theme_constant_override(&"separation", 2 if compact else 4)
+	body.add_theme_constant_override(&"separation", 3 if compact else 5)
 	var gone: bool = bool(v.get("gone", false))
 	var has_mkt: bool = bool(v.get("has_market", false))
 	var is_here: bool = bool(v.get("is_here", true)) and not gone
@@ -596,6 +685,11 @@ func _build() -> void:
 
 	# --- Body Ground -------------------------------------------------------------
 	var ground_col: VBoxContainer = Illustrated.ground(body, 6 if compact else 8)
+	if ground_col.get_parent() is PanelContainer:
+		var g_sb: StyleBoxFlat = Illustrated.recess(Illustrated.GROUND, Illustrated.SEPIA, 1, 6.0, 2)
+		g_sb.content_margin_top = 4.0 if compact else 6.0
+		g_sb.content_margin_bottom = 4.0 if compact else 6.0
+		(ground_col.get_parent() as PanelContainer).add_theme_stylebox_override(&"panel", g_sb)
 	if gone:
 		_add_notice_banner(
 			ground_col, "StaleReadOnlyBanner", _t("ui.market.this_settlement_is_no_longer_available_read"), AMBER_PAPER
@@ -608,6 +702,36 @@ func _build() -> void:
 			_t("ui.market.not_at_read_only_prices_and_breakdowns_stay", {"p0": str(v.get("place_name", ""))}),
 			AMBER_PAPER
 		)
+	var bm_res: Dictionary = _resolve_black_market_fields(v)
+	var bm_name: String = str(bm_res.get("name", "")).strip_edges()
+	if bm_name != "":
+		var bm_open: String = str(bm_res.get("opening", "")).strip_edges()
+		var bm_lore: String = str(bm_res.get("lore", "")).strip_edges()
+		var bm_line: String = (
+			_t("ui.market.black_market_badge", {"p0": bm_name, "p1": bm_open})
+			if bm_open != ""
+			else _t("ui.places.black_market_tip", {"p0": bm_name})
+		)
+		var bm_panel := _UI.panel(
+			ground_col, Illustrated.box(Color("#EFE2BE"), AMBER_PAPER, 1, 6.0, 3), "BlackMarketBanner"
+		)
+		_UI.ctl(
+			bm_panel,
+			{
+				"fm": Control.FOCUS_ALL,
+				"mf": Control.MOUSE_FILTER_STOP,
+				"a11y": bm_line,
+				"tip":
+				{
+					"id": "market_black_market",
+					"title": _t("ui.market.black_market_tip_title", {"p0": bm_name}),
+					"summary": bm_lore if bm_lore != "" else bm_open,
+				},
+			}
+		)
+		bm_panel.add_theme_stylebox_override(&"focus", RosewoodTheme.focus_ring(Illustrated.BONE, RosewoodTheme.FOCUS_INNER))
+		var bm_lbl := _UI.wlbl(bm_panel, bm_line, 16, AMBER_PAPER, &"", "BlackMarketLabel")
+		bm_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if not has_mkt:
 		var empty_in: VBoxContainer = Illustrated.inset(ground_col, _t("ui.market.no_local_market"))
 		_UI.wlbl(
@@ -637,7 +761,12 @@ func _build() -> void:
 	# Pinned M6 Selected / Consign Pane (GameWindow.use_side(290) compact / 350 desktop)
 	var side_w: int = 290 if compact else 350
 	use_side(side_w)
-	var side_ground: VBoxContainer = Illustrated.ground(side, 6 if compact else 8)
+	var side_ground: VBoxContainer = Illustrated.ground(side, 3 if compact else 6)
+	if compact and side_ground.get_parent() is PanelContainer:
+		var sg_sb: StyleBoxFlat = Illustrated.recess(Illustrated.GROUND, Illustrated.SEPIA, 1, 4.0, 2)
+		sg_sb.content_margin_top = 3.0
+		sg_sb.content_margin_bottom = 3.0
+		(side_ground.get_parent() as PanelContainer).add_theme_stylebox_override(&"panel", sg_sb)
 	match _tab:
 		"buy":
 			_build_buy_tab(v, ground_col, side_ground, stale_ro, access_ok)
@@ -653,7 +782,9 @@ func _build() -> void:
 
 
 func _build_status_row(v: Dictionary, stale_ro: bool) -> void:
-	var row := _UI.hbox(header, 6 if compact else 10, "StatusRow")
+	var row: HBoxContainer = _UI.header_meta_bar(header, &"paper")
+	row.name = "StatusRow"
+	row.add_theme_constant_override(&"separation", 5 if compact else 8)
 	row.custom_minimum_size = Vector2(0, 32)
 	var on_cont: bool = bool(v.get("on_continent", true))
 	var pool_bal: float = float(v.get("pool_balance", 0.0))
@@ -799,20 +930,27 @@ func _build_status_row(v: Dictionary, stale_ro: bool) -> void:
 	_style_wood_button(econ_btn, false)
 	econ_btn.accessibility_name = _t("ui.economy.title_world")
 
-	# Plain / Graded quick-toggle
+	# Spirit Stone display format quick-toggle (self-evident localized 1,000 vs 10 Mid / 1.000 vs 10 Trung example, R-12)
+	var plain_ex: String = HudReadouts.format_stones(1000.0, "plain", false, false, "", false, _loc())
+	var graded_ex: String = HudReadouts.format_stones(1000.0, "graded", false, false, "", false, _loc())
+	var fmt_btn_txt: String = graded_ex if _stone_fmt == "graded" else plain_ex
+	var fmt_mode_desc: String = (
+		_t("ui.barter.graded_100_tiers") if _stone_fmt == "graded" else _t("ui.barter.plain_grouped_integers")
+	)
 	var fmt_btn := _UI.btn(
 		row,
-		_t("ui.barter.graded") if _stone_fmt == "graded" else _t("ui.barter.plain"),
+		fmt_btn_txt,
 		_on_toggle_stone_format,
 		"StoneFormatToggle",
 		&"",
-		Vector2(76, 32),
+		Vector2(78, 32),
 		null,
 		false,
-		16
+		15 if compact else 16
 	)
+	_set_btn_icon(fmt_btn, "lt", 15)
 	_style_wood_button(fmt_btn, _stone_fmt == "graded")
-	fmt_btn.accessibility_name = _t("ui.market.spirit_stone_display_press_to_switch", {"p0": fmt_btn.text})
+	fmt_btn.accessibility_name = _t("ui.market.spirit_stone_display_press_to_switch", {"p0": fmt_mode_desc})
 	(
 		TooltipLayer
 		. set_tip(
@@ -820,9 +958,12 @@ func _build_status_row(v: Dictionary, stale_ro: bool) -> void:
 			{
 				"id": "market_stone_format",
 				"title": _t("ui.barter.spirit_stone_display_format"),
-				"fact":
-				_t("ui.barter.graded_100_tiers") if _stone_fmt == "graded" else _t("ui.barter.plain_grouped_integers"),
+				"fact": fmt_mode_desc,
 				"summary": _t("ui.market.lossless_display_switch_synced_with_game_men"),
+				"lines": [
+					"%s: %s" % [_t("ui.barter.plain_grouped_integers"), plain_ex],
+					"%s: %s" % [_t("ui.barter.graded_100_tiers"), graded_ex],
+				],
 			}
 		)
 	)
@@ -833,7 +974,7 @@ func _build_status_row(v: Dictionary, stale_ro: bool) -> void:
 	if cb_n > 0:
 		var cp := _UI.btn(
 			row,
-			_t("ui.market.claim", {"p0": cb_n, "p1": "▾" if _claim_open else "▸"}),
+			_t("ui.market.claim", {"p0": cb_n, "p1": "−" if _claim_open else "+"}),
 			func(): set_claim_box_open(not _claim_open),
 			"ClaimPillBtn",
 			&"",
@@ -842,7 +983,7 @@ func _build_status_row(v: Dictionary, stale_ro: bool) -> void:
 			false,
 			16
 		)
-		_set_btn_icon(cp, "sym_reward", 16)
+		_set_btn_icon(cp, "badge_star_dao", 16)
 		_style_wood_button(cp, _claim_open)
 		cp.accessibility_name = _t(
 			"ui.market.place_claim_box_unclaimed_lots_waiting",
@@ -887,8 +1028,6 @@ func _on_toggle_stone_format() -> void:
 
 
 func _build_tab_bar(v: Dictionary) -> void:
-	var row := _UI.hbox(header, 4, "TabBar")
-	row.custom_minimum_size = Vector2(0, 32)
 	var buy_n: int = Array(v.get("buy", [])).size()
 	var sell_n: int = Array(v.get("sell", [])).size()
 	var pav: Dictionary = Dictionary(v.get("pavilion", {}))
@@ -915,7 +1054,7 @@ func _build_tab_bar(v: Dictionary) -> void:
 			"sell",
 			_t("ui.barter.sell") if compact else _t("ui.market.sell", {"p0": sell_n}),
 			_t("ui.market.sell_items", {"p0": sell_n}),
-			"sym_cost"
+			"lt"
 		],
 		[
 			"pavilion",
@@ -927,39 +1066,56 @@ func _build_tab_bar(v: Dictionary) -> void:
 			"auctions",
 			(_t("ui.market.auctions", {"p0": auc_tag})) if auc_tag != "" else _t("ui.market.auctions_2"),
 			_t("ui.market.periodic_auctions"),
-			"sym_reward"
+			"badge_star_dao"
 		],
 	]
+	if compact:
+		# Single-row HBox keeps compact sticky_chrome_height() <= 110 px even before layout width settles.
+		var row := _UI.hbox(header, 4, "TabBar")
+		row.custom_minimum_size = Vector2(0, 32)
+		for spec in specs:
+			var tid: String = str(spec[0])
+			var active: bool = _tab == tid
+			var b := _UI.btn(
+				row,
+				str(spec[1]),
+				set_tab.bind(tid),
+				"Tab_" + tid,
+				&"",
+				Vector2(68, 32),
+				{"id": "tab_" + tid, "title": str(spec[2]), "summary": _t("ui.barter.switch_tab_ctrl_tab_or_lt_rt")},
+				false,
+				14
+			)
+			_UI.ctl(b, {"toggle": true, "pressed": active, "sfh": Control.SIZE_EXPAND_FILL})
+			_set_btn_icon(b, str(spec[3]), 16)
+			_UI.style_active_tab(b, active, true)
+			b.accessibility_name = "%s%s" % [str(spec[2]), (", " + _t("ui.dao_do.selected")) if active else ""]
+			_tab_buttons[tid] = b
+		return
+	var tab_defs: Array = []
 	for spec in specs:
 		var tid: String = str(spec[0])
 		var active: bool = _tab == tid
-		var b := _UI.btn(
-			row,
-			str(spec[1]),
-			set_tab.bind(tid),
-			"Tab_" + tid,
-			&"",
-			Vector2(68, 32),
-			{"id": "tab_" + tid, "title": str(spec[2]), "summary": _t("ui.barter.switch_tab_ctrl_tab_or_lt_rt")},
-			false,
-			16
+		tab_defs.append(
+			{
+				"id": tid,
+				"name": "Tab_" + tid,
+				"label": str(spec[1]),
+				"icon_id": str(spec[3]),
+				"tip": {"id": "tab_" + tid, "title": str(spec[2]), "summary": _t("ui.barter.switch_tab_ctrl_tab_or_lt_rt")},
+				"a11y": "%s%s" % [str(spec[2]), (", " + _t("ui.dao_do.selected")) if active else ""],
+			}
 		)
-		_UI.ctl(b, {"toggle": true, "pressed": active, "sfh": Control.SIZE_EXPAND_FILL})
-		_set_btn_icon(b, str(spec[3]), 16)
-		_style_wood_button(b, active)
-		if active:
-			var accent := ColorRect.new()
-			accent.name = "ActiveTabAccent"
-			accent.color = ACTIVE_TAB_GOLD
-			accent.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			accent.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-			accent.offset_left = 2.0
-			accent.offset_right = -2.0
-			accent.offset_top = -2.0
-			accent.offset_bottom = 0.0
-			b.add_child(accent)
-		b.accessibility_name = "%s%s" % [str(spec[2]), (", " + _t("ui.dao_do.selected")) if active else ""]
-		_tab_buttons[tid] = b
+	var strip: Control = _UI.tab_strip(header, tab_defs, _tab, set_tab, false)
+	strip.name = "TabBar"
+	var btn_map: Dictionary = Dictionary(strip.get_meta(&"tab_buttons", {}))
+	for tid_k in btn_map:
+		var b: Button = btn_map[tid_k] as Button
+		if b != null:
+			b.custom_minimum_size = Vector2(88.0, 32.0)
+			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			_tab_buttons[str(tid_k)] = b
 
 
 # --- M4 Search & Category Filter -------------------------------------------------
@@ -974,22 +1130,22 @@ func _build_search_and_filter(v: Dictionary) -> void:
 	if _category != "all" and not present.has(_category):
 		_category = "all"
 	if compact:
-		# Single-row inline [Search...] [Category v] [Sort v] <= 34 px (keeps sticky chrome <= 110 px at 720p)
-		var srow := _UI.hbox(header, 6, "CompactSearchRow")
+		# Single-row inline [Search...] [Category v] [Sort v] <= 32 px (keeps sticky chrome <= 110 px at 720p)
+		var srow := _UI.hbox(header, 5, "CompactSearchRow")
 		srow.custom_minimum_size = Vector2(0, 32)
-		_search.custom_minimum_size = Vector2(96, 32)
+		_search.custom_minimum_size = Vector2(148, 32)
 		srow.add_child(_search)
 		srow.add_child(_count)
 		_populate_cat_option(present)
-		_cat_option.custom_minimum_size = Vector2(104, 32)
+		_cat_option.custom_minimum_size = Vector2(96, 32)
 		srow.add_child(_cat_option)
 		_populate_sort_option()
 		_UI.style_sort_option(_sort_option, true, 13)
-		_sort_option.custom_minimum_size = Vector2(104, 32)
+		_sort_option.custom_minimum_size = Vector2(96, 32)
 		srow.add_child(_sort_option)
 	else:
 		var srow := _UI.hbox(header, 8, "SearchRow")
-		_search.custom_minimum_size = Vector2(120, 32)
+		_search.custom_minimum_size = Vector2(148, 32)
 		srow.add_child(_search)
 		srow.add_child(_count)
 		var sort_lbl := _UI.lbl(srow, _t("ui.sort.label"), 16, Illustrated.INK, false, &"", "SortLabel")
@@ -1011,7 +1167,7 @@ func _build_search_and_filter(v: Dictionary) -> void:
 			var ck: String = str(pair[0])
 			if not present.has(ck):
 				continue  # Hide absent category chips at >= 1500 px!
-			var clbl: String = _t_dyn(str(pair[1]))
+			var clbl: String = _cat_label(ck, str(pair[1]))
 			var active: bool = _category == ck
 			var cb_btn := _UI.btn(
 				chips, clbl, set_category.bind(ck), "CatChip_" + ck, &"", Vector2(44, 32), null, false, 16
@@ -1032,7 +1188,7 @@ func _populate_cat_option(present: Dictionary) -> void:
 			continue
 		var idx: int = keys.size()
 		keys.append(ck)
-		_cat_option.add_item(_t_dyn(str(pair[1])), idx)
+		_cat_option.add_item(_cat_label(ck, str(pair[1])), idx)
 		if _category == ck:
 			sel_idx = idx
 	_cat_option.set_meta(&"cat_keys", keys)
@@ -1130,7 +1286,7 @@ func _on_search_changed(text: String) -> void:
 
 func _build_claim_box_panel(parent: Control, cb: Dictionary, stale_ro: bool, max_scroll_h: int) -> void:
 	var inset_col: VBoxContainer = Illustrated.inset(
-		parent, _t("ui.market.place_claim_box_safe_never_decays"), true, "sym_reward"
+		parent, _t("ui.market.place_claim_box_safe_never_decays"), true, "badge_star_dao"
 	)
 	inset_col.get_parent().name = "ClaimBoxInset"
 	var place_id: String = str(cb.get("place_id", view.get("place_id", "")))
@@ -1281,7 +1437,7 @@ func _build_buy_tab(
 		_sort_market_group(group, true)
 		any_shown = true
 		var sec: VBoxContainer = section_in(
-			body_col, "buy_" + ck, "%s (%d)" % [_t_dyn(str(pair[1])), group.size()], true, _category_icon_id(ck)
+			body_col, "buy_" + ck, "%s (%d)" % [_cat_label(ck, str(pair[1])), group.size()], true, _category_icon_id(ck)
 		)
 		for raw_it in group:
 			var it: Dictionary = raw_it as Dictionary
@@ -1296,9 +1452,9 @@ func _build_buy_tab(
 				badges.append(_t("ui.refining.rarity.r3"))
 			if bool(it.get("is_raw", false)):
 				badges.append(_t("ui.market.raw_pool"))
-			var sub_k: String = str(SUB_KIND_LABELS.get(str(it.get("kind", "")), ""))
+			var sub_k: String = _sub_kind_label(str(it.get("kind", "")))
 			if sub_k != "":
-				badges.append(_t_dyn(sub_k))
+				badges.append(sub_k)
 			var orig_m: String = str(it.get("origin_market", ""))
 			if orig_m != "":
 				badges.append(_t("ui.market.origin", {"p0": orig_m}))
@@ -1335,9 +1491,9 @@ func _build_buy_tab(
 func _build_buy_selected_pane(
 	v: Dictionary, side_col: VBoxContainer, it: Dictionary, stale_ro: bool, access_ok: bool
 ) -> void:
-	var box: VBoxContainer = Illustrated.inset(side_col, _t("ui.focus.selected"), true, "sym_artifact")
+	var box: VBoxContainer = Illustrated.inset(side_col, _t("ui.focus.selected"), true, "badge_combat_jian")
 	box.name = "SelectedPane"
-	box.add_theme_constant_override(&"separation", 3 if compact else 4)
+	_tighten_selected_inset(box)
 	if it.is_empty():
 		box.add_child(_paper_label(_t("ui.market.select_an_item_to_inspect_price_breakdown_an"), 16, Illustrated.INK))
 		return
@@ -1518,7 +1674,7 @@ func _build_sell_tab(
 	# Dedicated Phù Bảo Private Collector Offer card
 	if not phu_baos.is_empty():
 		var pb_sec: VBoxContainer = section_in(
-			body_col, "sell_phu_bao_collector", _t("ui.market.phu_bao_private_collector_0_60"), true, "sym_talisman"
+			body_col, "sell_phu_bao_collector", _t("ui.market.phu_bao_private_collector_0_60"), true, "item:talisman_phu_bao"
 		)
 		pb_sec.get_parent().name = "PhuBaoCollectorCard"
 		for raw_pb in phu_baos:
@@ -1554,7 +1710,7 @@ func _build_sell_tab(
 		_sort_market_group(group, false)
 		any_shown = true
 		var sec: VBoxContainer = section_in(
-			body_col, "sell_" + ck, "%s (%d)" % [_t_dyn(str(pair[1])), group.size()], true, _category_icon_id(ck)
+			body_col, "sell_" + ck, "%s (%d)" % [_cat_label(ck, str(pair[1])), group.size()], true, _category_icon_id(ck)
 		)
 		for raw_it in group:
 			var it: Dictionary = raw_it as Dictionary
@@ -1609,9 +1765,10 @@ func _build_sell_selected_pane(
 		side_col,
 		_t("ui.market.collector_offer") if is_collector else _t("ui.focus.selected"),
 		true,
-		"sym_reward" if is_collector else "sym_artifact"
+		"badge_star_dao" if is_collector else "badge_combat_jian"
 	)
 	box.name = "SelectedPane"
+	_tighten_selected_inset(box)
 	if it.is_empty():
 		box.add_child(_paper_label(_t("ui.market.select_an_item_to_inspect_its_sell_price_and"), 16, Illustrated.INK))
 		return
@@ -1635,7 +1792,6 @@ func _build_sell_selected_pane(
 				total_offer = int((qres as Dictionary).get("offer_raw", total_offer))
 	var on_cont: bool = bool(v.get("on_continent", true))
 	var pool_floor: int = int(floor(float(v.get("pool_balance", 0.0))))
-	var inner: Dictionary = Dictionary(it.get("item", {}))
 	var is_raw: bool = bool(it.get("is_raw", str(it.get("kind", "")) in ["herb", "material"]))
 	var is_t2: bool = bool(it.get("is_non_fungible", false))
 	var place_id: String = str(v.get("place_id", ""))
@@ -1791,7 +1947,7 @@ func _build_pavilion_tab(
 
 	# Showcase Section
 	var sc_sec: VBoxContainer = section_in(
-		body_col, "pavilion_showcase", _t("ui.market.van_bao_lau_appraised_showcase_1_80_appraisa"), true, "sym_reward"
+		body_col, "pavilion_showcase", _t("ui.market.van_bao_lau_appraised_showcase_1_80_appraisa"), true, "badge_star_dao"
 	)
 	sc_sec.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if sc_max <= 0:
@@ -1837,7 +1993,7 @@ func _build_pavilion_tab(
 
 	# Instant Pawn Desk Section
 	var pw_sec: VBoxContainer = section_in(
-		body_col, "pavilion_pawn", _t("ui.market.instant_pawn_desk_your_tier_2_items_0_55_qty"), true, "sym_cost"
+		body_col, "pavilion_pawn", _t("ui.market.instant_pawn_desk_your_tier_2_items_0_55_qty"), true, "lt"
 	)
 	pw_sec.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if pawn_items.is_empty():
@@ -1885,10 +2041,10 @@ func _build_pavilion_selected_pane(
 		else (_t("ui.market.selected_pawn_offer") if mode == "pawn" else _t("ui.focus.selected"))
 	)
 	var box: VBoxContainer = Illustrated.inset(
-		side_col, title, true, "sym_reward" if mode == "showcase" else "sym_artifact"
+		side_col, title, true, "badge_star_dao" if mode == "showcase" else "badge_combat_jian"
 	)
 	box.name = "SelectedPane"
-	box.add_theme_constant_override(&"separation", 3)
+	_tighten_selected_inset(box)
 	if it.is_empty():
 		box.add_child(_paper_label(_t("ui.market.select_a_showcase_curiosity_or_tier_2_treasu"), 16, Illustrated.INK))
 		return
@@ -2239,7 +2395,7 @@ func _add_item_card_details(box: Control, it: Dictionary) -> void:
 		ItemCardView.populate_body(body_col, cd, 0.0, compact, false, colourblind, _loc())
 		if body_col.get_child_count() > 0:
 			has_content = true
-		var footer: Control = ItemCardView.build_footer(cd, 0.0, compact)
+		var footer: Control = ItemCardView.build_footer(cd, 0.0, compact, colourblind, _loc())
 		if footer != null:
 			body_col.add_child(footer)
 			has_content = true
@@ -2271,7 +2427,7 @@ func _add_item_card_details(box: Control, it: Dictionary) -> void:
 	sc.follow_focus = true
 	sc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	sc.custom_minimum_size = Vector2(0.0, 120.0 if compact else 180.0)
+	sc.custom_minimum_size = Vector2(0.0, 96.0 if compact else 180.0)
 	sc.add_child(body_col)
 	box.add_child(sc)
 	_UI.add_scroll_fade(sc)
@@ -2292,7 +2448,7 @@ func _build_auctions_tab(
 
 	# Local Auction Card
 	var lsec: VBoxContainer = section_in(
-		body_col, "auction_local", _t("ui.market.periodic_auction_au_gia_hoi"), true, "sym_reward"
+		body_col, "auction_local", _t("ui.market.periodic_auction_au_gia_hoi"), true, "badge_star_dao"
 	)
 	if local_auc.is_empty():
 		lsec.add_child(_paper_label(_t("ui.market.no_local_auction_scheduled_within_4_seasons"), 16, Illustrated.INK))
@@ -2350,7 +2506,7 @@ func _build_auctions_tab(
 		var lots: Array = Array(auc_detail.get("lots", []))
 		if not lots.is_empty():
 			var csec: VBoxContainer = section_in(
-				body_col, "auction_catalog", _t("ui.market.catalog_preview_lots", {"p0": lots.size()}), true, "sym_scroll"
+				body_col, "auction_catalog", _t("ui.market.catalog_preview_lots", {"p0": lots.size()}), true, "item:cong_phap_kim"
 			)
 			for i in lots.size():
 				var lot: Dictionary = lots[i] as Dictionary
@@ -2435,7 +2591,7 @@ func _build_auctions_tab(
 	# Regional Calendar
 	var cal: Array = Array(v.get("regional_auctions", []))
 	var rsec: VBoxContainer = section_in(
-		body_col, "auction_calendar", _t("ui.market.regional_auction_calendar_next_4_seasons"), true, "sym_time"
+		body_col, "auction_calendar", _t("ui.market.regional_auction_calendar_next_4_seasons"), true, "season_summer"
 	)
 	if cal.is_empty():
 		rsec.add_child(_paper_label(_t("ui.market.no_other_regional_auctions_announced_within"), 16, Illustrated.GILT))
@@ -2471,9 +2627,10 @@ func _build_consign_pane(
 	var c_used: int = int(auc_detail.get("consign_count", 0))
 	var c_max: int = maxi(1, int(auc_detail.get("consign_max_lots", 2)))
 	var box: VBoxContainer = Illustrated.inset(
-		side_col, _t("ui.market.consign_lot_used", {"p0": c_used, "p1": c_max}), true, "sym_reward"
+		side_col, _t("ui.market.consign_lot_used", {"p0": c_used, "p1": c_max}), true, "badge_star_dao"
 	)
 	box.name = "ConsignPane"
+	_tighten_selected_inset(box)
 	if local_auc.is_empty():
 		box.add_child(_paper_label(_t("ui.market.no_local_auction_accepting_consignments_here"), 16, Illustrated.INK))
 		return
@@ -2702,7 +2859,7 @@ func _build_item_list_row(
 		if bg_txt == learned_badge_txt:
 			pill_ctl = _make_learned_pill(bg_txt)
 		elif bool(it.get("shelf_protected", false)) and bg_txt == rare_badge_txt:
-			pill_ctl = _make_status_pill(bg_txt, "sym_artifact", colourblind)
+			pill_ctl = _make_status_pill(bg_txt, "badge_lock_brass", colourblind)
 		else:
 			pill_ctl = _make_status_pill(bg_txt)
 		pill_ctl.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -2738,12 +2895,14 @@ func _build_item_list_row(
 		delta_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		delta_wrap.add_child(_make_price_delta_pill(delta_pct, is_buy_channel))
 	var badge_a11y: String = (", " + ", ".join(badges)) if not badges.is_empty() else ""
+	var disp_cat: String = _cat_label(display_kind(it))
 	b.accessibility_name = (
 		"%s, %s, %s, %s%s"
-		% [title_s, _category_title(display_kind(it)), rword, HudReadouts.format_stones_tooltip(price), badge_a11y]
+		% [title_s, disp_cat, rword, HudReadouts.format_stones_tooltip(price), badge_a11y]
 	)
 	b.set_meta(
-		&"search", TextNorm.fold("%s %s %s %s" % [name_s, _category_title(display_kind(it)), rword, " ".join(badges)])
+		&"search",
+		TextNorm.fold("%s %s %s %s %s" % [name_s, disp_cat, _category_title(display_kind(it)), rword, " ".join(badges)])
 	)
 	b.set_meta(&"copy_text", _build_copy_text(it, price, is_buy_channel))
 	TooltipLayer.set_tip(b, _build_item_tooltip(it, price, is_buy_channel))
@@ -2760,48 +2919,65 @@ static func _clean_item_display_name(raw_name: String, it: Dictionary, badges: A
 	var is_bp: bool = str(it.get("kind", "")) == "artifact_blueprint"
 	if not is_bp:
 		for bg in badges:
-			if bg.contains("Đồ phổ"):
+			if bg.to_lower().contains("đồ phổ"):
 				is_bp = true
 				break
 	if not is_bp or s == "":
 		return s
+	var s_low: String = s.to_lower()
 	for suffix in [
-		" — Blueprint (Đồ phổ)",
-		" - Blueprint (Đồ phổ)",
-		" Blueprint (Đồ phổ)",
-		" — (Đồ phổ)",
-		" - (Đồ phổ)",
-		" (Đồ phổ)",
-		" — Đồ phổ",
-		" - Đồ phổ",
-		" Đồ phổ",
-		" — Blueprint",
-		" - Blueprint",
-		" Blueprint",
+		" — blueprint (đồ phổ)",
+		" - blueprint (đồ phổ)",
+		" blueprint (đồ phổ)",
+		" — (đồ phổ)",
+		" - (đồ phổ)",
+		" (đồ phổ)",
+		" — đồ phổ",
+		" - đồ phổ",
+		" đồ phổ",
+		" — blueprint",
+		" - blueprint",
+		" blueprint",
 	]:
-		if s.ends_with(suffix):
+		if s_low.ends_with(suffix):
 			var trimmed: String = s.substr(0, s.length() - suffix.length()).strip_edges()
 			if trimmed != "":
 				return trimmed
 	return s
 
 
+func _tighten_selected_inset(box: VBoxContainer) -> void:
+	box.add_theme_constant_override(&"separation", 2 if compact else 4)
+	if compact and box.get_parent() is PanelContainer:
+		var sb: StyleBoxFlat = Illustrated.recess(Illustrated.PAPER, Color(Illustrated.SEPIA, 0.85), 1, 6.0, 2)
+		sb.content_margin_top = 4.0
+		sb.content_margin_bottom = 4.0
+		(box.get_parent() as PanelContainer).add_theme_stylebox_override(&"panel", sb)
+	var frule: Control = box.get_node_or_null("FiligreeRule") as Control
+	if frule != null:
+		frule.custom_minimum_size.y = 5.0 if compact else 8.0
+
+
 func _add_selected_item_header(box: Control, it: Dictionary, qty: int, wt_unit: int) -> void:
 	var h := _UI.hbox(box, 6 if compact else 8)
-	h.add_child(_make_item_icon(str(it.get("icon", "")), int(it.get("rarity", 1)), 44 if compact else 60, it))
-	var col := _UI.vbox(h, 1 if compact else 2, "", true)
+	h.add_child(_make_item_icon(str(it.get("icon", "")), int(it.get("rarity", 1)), 40 if compact else 58, it))
+	var col := _UI.vbox(h, 0 if compact else 2, "", true)
 	var hdr_name: String = _clean_item_display_name(str(it.get("name", "")), it, [])
-	_UI.wlbl(
+	var name_lbl := _UI.wlbl(
 		col,
 		hdr_name,
-		17 if compact else 18,
+		16 if compact else 18,
 		_rarity_colour(int(it.get("rarity", 1)), "paper"),
 		&"RowLabel"
 	)
+	if compact:
+		name_lbl.add_theme_constant_override(&"line_spacing", -2)
 	var rword: String = _rarity_word(int(it.get("rarity", 1)))
+	var sub_k: String = _sub_kind_label(str(it.get("kind", "")))
+	var cat_disp: String = sub_k if sub_k != "" else _cat_label(display_kind(it))
 	col.add_child(
 		_paper_label(
-			"%s · %s · T%d" % [rword, _category_title(display_kind(it)), int(it.get("tier", 0))], 16, Illustrated.GILT
+			"%s · %s · T%d" % [rword, cat_disp, int(it.get("tier", 0))], 16, Illustrated.GILT
 		)
 	)
 	var origin: String = str(it.get("origin_market", ""))
@@ -2909,7 +3085,7 @@ func _render_confirm_in_place(box: Control) -> void:
 
 
 func _make_action_btn(text: String, node_name: String, parent: Control, reason: String, is_primary: bool) -> Button:
-	var b := _UI.btn(null, text, Callable(), node_name, &"", Vector2(84, 36), null, false, 16)
+	var b := _UI.btn(null, text, Callable(), node_name, &"", Vector2(84, 32 if compact else 36), null, false, 16)
 	if is_primary:
 		b.theme_type_variation = &"CommitButton"
 	else:
@@ -2933,8 +3109,10 @@ func _make_action_btn(text: String, node_name: String, parent: Control, reason: 
 func _add_inline_refusal_note(box: Control, why: String, show_inv_link: bool) -> void:
 	if why == "":
 		return
-	var row := _UI.vbox(box, 4, "RefusalRow", true)
+	var row := _UI.vbox(box, 2 if compact else 4, "RefusalRow", true)
 	var rl := _UI.wlbl(row, why, 16, AMBER_PAPER, &"", "RefusalNote", true)
+	if compact:
+		rl.add_theme_constant_override(&"line_spacing", -2)
 	rl.accessibility_live = AccessibilityServer.LIVE_ASSERTIVE
 	_refusal_label = rl
 	if show_inv_link:
@@ -3101,6 +3279,10 @@ func _add_notice_banner(parent: Control, node_name: String, text: String, ink: C
 
 static func _paper_label(text: String, px: int, color: Color) -> Label:
 	var l := _UI.wlbl(null, text, px, color)
+	if color.is_equal_approx(Illustrated.INK):
+		_UI.apply_surface_ink(l, &"paper", false)
+	elif color.is_equal_approx(Illustrated.GILT):
+		_UI.apply_surface_ink(l, &"paper", true)
 	return l
 
 
@@ -3136,23 +3318,23 @@ func _add_lt_line(parent: Control, text: String, px: int, color: Color, node_nam
 static func _category_icon_id(ck: String) -> String:
 	match ck:
 		"artifact":
-			return "sym_artifact"
+			return "item:artifact_phi_kiem"
 		"cong_phap":
-			return "sym_scroll"
+			return "item:cong_phap_kim"
 		"diagram_manual":
-			return "sym_formation"
+			return "item:diagram_manual"
 		"pill":
-			return "sym_pill"
+			return "item:pill_hoi_xuan_dan"
 		"treasure":
-			return "sym_reward"
+			return "item:treasure_cuu_chuyen_dinh_hon_chau"
 		"talisman":
-			return "sym_talisman"
+			return "item:talisman_pha_canh"
 		"beast_egg":
-			return "sym_beast"
+			return "good:class_beast1"
 		"insect_brood":
-			return "sym_insect"
+			return "insect:bich_doc"
 		"herb":
-			return "sym_herb"
+			return "good:class_herb1"
 		"material":
 			return "good:class_ore1"
 		_:
@@ -3306,8 +3488,11 @@ func _make_item_icon(icon_path: String, rarity: int, px: int, item: Dictionary =
 	frame.add_theme_stylebox_override(
 		&"panel", Illustrated.box(ROSEWOOD_DARK, _rarity_colour(rarity, "wood"), 2, 2.0, 3)
 	)
-	var tex: Texture2D = Illustrated.tex(icon_path)
-	if tex == null and icon_path != "":
+	var is_flat_sticker: bool = (
+		icon_path.contains("/icons/symbols/sym_") or icon_path.contains("/icons/ui/status_")
+	)
+	var tex: Texture2D = null if is_flat_sticker else Illustrated.tex(icon_path)
+	if tex == null and icon_path != "" and not is_flat_sticker:
 		tex = _load_trade_texture(icon_path)
 	if tex == null or PlaceholderArt.is_placeholder(tex):
 		tex = _fallback_item_icon_tex(item)
@@ -3322,37 +3507,57 @@ func _make_item_icon(icon_path: String, rarity: int, px: int, item: Dictionary =
 	return frame
 
 
+static func _insect_icon_id(item: Dictionary) -> String:
+	var inner: Dictionary = item["item"] as Dictionary if item.get("item", null) is Dictionary else {}
+	for cand in [
+		str(item.get("species_id", "")),
+		str(inner.get("species_id", "")),
+		str(item.get("species", "")),
+		str(inner.get("species", "")),
+		str(item.get("template_id", "")),
+		str(inner.get("template", "")),
+	]:
+		var slug: String = cand.strip_edges().to_lower().replace("-", "_")
+		if slug != "" and UiSymbols.path("insect:" + slug) != "":
+			return "insect:" + slug
+	var folded: String = TextNorm.fold(str(item.get("name", "")))
+	for sp in ["bich_doc", "han_tam", "huyet_sat", "loi_cham", "thiet_khai", "thon_linh", "u_anh", "xich_diem"]:
+		if folded.contains(sp.replace("_", " ")):
+			return "insect:" + sp
+	return "insect:bich_doc"
+
+
 func _fallback_item_icon_tex(item: Dictionary) -> Texture2D:
 	var raw_k: String = str(item.get("kind", ""))
 	if raw_k == "" and item.get("item", null) is Dictionary:
 		raw_k = str((item["item"] as Dictionary).get("kind", ""))
 	var sym_id: String = ""
 	match raw_k:
-		"artifact_blueprint", "do_pho", "cong_phap", "talisman_pattern":
-			sym_id = "sym_scroll"
+		"artifact_blueprint", "do_pho", "cong_phap":
+			sym_id = "item:cong_phap_kim"
+		"talisman_pattern", "talisman":
+			sym_id = "item:talisman_pha_canh"
 		"diagram_manual", "tran_do":
-			sym_id = "sym_formation"
+			sym_id = "item:diagram_manual"
 		"pill":
-			sym_id = "sym_pill"
-		"talisman":
-			sym_id = "sym_talisman"
+			sym_id = "item:pill_hoi_xuan_dan"
 		"artifact":
-			sym_id = "sym_artifact"
+			sym_id = "item:artifact_phi_kiem"
 		"treasure", "storage":
-			sym_id = "sym_reward"
+			sym_id = "item:treasure_cuu_chuyen_dinh_hon_chau"
 		"beast_egg":
-			sym_id = "sym_beast"
+			sym_id = "good:class_beast1"
 		"insect_brood":
-			sym_id = "sym_insect"
+			sym_id = _insect_icon_id(item)
 		"herb":
-			sym_id = "sym_herb"
+			sym_id = "good:class_herb1"
 		"material":
 			sym_id = "good:class_ore1"
 		_:
 			sym_id = _category_icon_id(display_kind(item))
 	var t: Texture2D = UiSymbols.tex(sym_id, colourblind)
 	if t == null:
-		t = UiSymbols.tex("sym_artifact", colourblind)
+		t = UiSymbols.tex("badge_combat_jian", colourblind)
 	return t
 
 
@@ -3362,11 +3567,32 @@ func _rarity_colour(r: int, surface: String = "paper") -> Color:
 
 
 func _rarity_word(r: int) -> String:
+	var key: String = "ui.refining.rarity.r%d" % clampi(r, 1, 6)
+	var l: Loc = _loc()
+	if l != null and l.has_key(key):
+		return l.t(key)
 	return str(
 		cfg.get("rarity_words", {"1": "Phàm", "2": "Hạ", "3": "Trung", "4": "Thượng", "5": "Cực", "6": "Thánh"}).get(
 			str(r), "r%d" % r
 		)
 	)
+
+
+func _cat_label(ck: String, fallback: String = "") -> String:
+	var key: String = str(_CAT_L10N_KEYS.get(ck, ""))
+	var l: Loc = _loc()
+	if key != "" and l != null and l.has_key(key):
+		return l.t(key)
+	return _t_dyn(fallback if fallback != "" else _category_title(ck))
+
+
+func _sub_kind_label(raw_kind: String) -> String:
+	var key: String = str(_SUB_KIND_L10N_KEYS.get(raw_kind, ""))
+	var l: Loc = _loc()
+	if key != "" and l != null and l.has_key(key):
+		return l.t(key)
+	var fallback: String = str(SUB_KIND_LABELS.get(raw_kind, ""))
+	return _t_dyn(fallback) if fallback != "" else ""
 
 
 static func _category_title(ck: String) -> String:

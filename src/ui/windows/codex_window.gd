@@ -11,9 +11,13 @@ extends GameWindow
 signal book_selected(book_id: String)
 
 const SEEN_INK_ALPHA := 0.65
+const SEEN_INK := Color("#120B06")
 const KNOWN_INK_ALPHA := 1.0
 const DEFAULT_NAV_WIDTH := 270
 const EARNED_ICON_PATH := "res://assets/icons/ui/achievement_earned.png"
+const KNOWN_PILL_BG := Color("#1B4332")
+const SEEN_PILL_BG := Color("#5C2A1A")
+const DEFAULT_ENTRY_ICON_PX := 44.0
 const FALLBACK_BOOK_ORDER := [
 	"recipes",
 	"variants",
@@ -35,6 +39,9 @@ var _selected_book: String = ""
 var _search := LineEdit.new()
 var _count := Label.new()
 var _entry_rows: Array = []  # [[Control, folded_search_text]]
+
+static var _named_beast_portraits: Dictionary = {}
+static var _named_beast_portraits_loaded: bool = false
 
 
 ## Window kind identifier for WindowHost routing (`"codex"`).
@@ -161,8 +168,17 @@ func _build() -> void:
 		return
 	var books: Array = Array(v.get("books", []))
 	_selected_book = _resolve_book(v)
+	add_theme_constant_override(&"separation", 4 if compact else 6)
 	_build_header(v, books)
-	var ground: VBoxContainer = Illustrated.ground(body)
+	var ground: VBoxContainer = Illustrated.ground(body, 4 if compact else 8)
+	if compact and ground.get_parent() is PanelContainer:
+		var ground_panel: PanelContainer = ground.get_parent() as PanelContainer
+		var ground_sb: StyleBoxFlat = ground_panel.get_theme_stylebox(&"panel") as StyleBoxFlat
+		if ground_sb != null:
+			var compact_ground_sb: StyleBoxFlat = ground_sb.duplicate() as StyleBoxFlat
+			compact_ground_sb.content_margin_top = 4.0
+			compact_ground_sb.content_margin_bottom = 4.0
+			ground_panel.add_theme_stylebox_override(&"panel", compact_ground_sb)
 	if not compact and not books.is_empty():
 		var nav_w: int = int(Dictionary(cfg.get("codex", {})).get("nav_width", DEFAULT_NAV_WIDTH))
 		use_side(nav_w, true)
@@ -180,15 +196,50 @@ func _build() -> void:
 			_build_knowledge_entries(ground, book_data)
 	var footer_txt: String = _t("ui.codex.thien_thu_profile_memory_shared_across_playt")
 	footer_txt = footer_txt.replace("Thiên Thư · ", "%s · " % _codex_root_title())
-	_UI.wlbl(bar, footer_txt, 0, null, &"RowLabel", "", true)
+	var footer_bar: HBoxContainer = _UI.header_meta_bar(bar, &"paper")
+	footer_bar.name = "CodexFooterBar"
+	var footer_lbl: Label = _UI.wlbl(footer_bar, footer_txt, 12, null, &"RowLabel", "CodexFooter", true)
+	_UI.apply_surface_ink(footer_lbl, &"paper", true)
 	_on_search(_search.text)
 
 
 func _build_header(v: Dictionary, books: Array) -> void:
-	var summary := _UI.lbl(null, "", 0, null, false, &"", "CodexSummary")
+	header.add_theme_constant_override(&"separation", 2 if compact else 5)
+	var meta_bar: HBoxContainer = _UI.header_meta_bar(header, &"paper")
+	var total_entries: int = int(v.get("total_entries", 0))
+	var lives_count: int = int(v.get("lives_count", 0))
+	var by_book_hdr: Dictionary = Dictionary(v.get("by_book", {}))
+	var book_entries_sum: int = 0
+	var book_lives_sum: int = 0
+	for raw_b in books:
+		if not (raw_b is Dictionary):
+			continue
+		var bd: Dictionary = raw_b as Dictionary
+		var bid_h: String = str(bd.get("id", ""))
+		if bid_h == "achievements":
+			continue
+		var bpayload: Dictionary = (
+			Dictionary(by_book_hdr[bid_h])
+			if by_book_hdr.has(bid_h) and by_book_hdr[bid_h] is Dictionary
+			else bd
+		)
+		if bid_h == "lives":
+			var l_tot: int = int(bd.get("total", bpayload.get("total", Array(bpayload.get("entries", [])).size())))
+			book_lives_sum += maxi(0, l_tot)
+		else:
+			var k_n: int = int(bd.get("known", bpayload.get("known", 0)))
+			var s_n: int = int(bd.get("seen", bpayload.get("seen", 0)))
+			var disc_n: int = maxi(0, k_n) + maxi(0, s_n)
+			if disc_n == 0:
+				disc_n = Array(bpayload.get("entries", [])).size()
+			book_entries_sum += disc_n
+	if total_entries <= 0 and book_entries_sum > 0:
+		total_entries = book_entries_sum
+	if lives_count <= 0 and book_lives_sum > 0:
+		lives_count = book_lives_sum
 	var summary_text: String = _t(
 		"ui.codex.codex_thien_thu_d_knowledge_entries_d_lives",
-		{"p0": int(v.get("total_entries", 0)), "p1": int(v.get("lives_count", 0))}
+		{"p0": total_entries, "p1": lives_count}
 	).replace("Codex (Thiên Thư)", _codex_root_title())
 	if v.has("achievements") and v["achievements"] is Dictionary:
 		var av_hdr: Dictionary = v["achievements"]
@@ -199,9 +250,8 @@ func _build_header(v: Dictionary, books: Array) -> void:
 				{"earned": int(av_hdr.get("earned_count", 0)), "total": int(av_hdr.get("total", 0))}
 			)
 		)
-	summary.text = summary_text
-	summary.theme_type_variation = &"RowLabel"
-	summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var summary: Label = _UI.wlbl(meta_bar, summary_text, 13 if compact else 14, null, &"", "CodexSummary", true)
+	_UI.apply_surface_ink(summary, &"paper", false)
 	TooltipLayer.set_tip(
 		summary,
 		{
@@ -209,24 +259,22 @@ func _build_header(v: Dictionary, books: Array) -> void:
 			"summary": _t("ui.codex.entries_are_written_the_moment_they_are_disc")
 		}
 	)
-	header.add_child(summary)
 	if str(v.get("playthrough_mode", "")) == KarmicRules.MODE_CONTINUE:
 		var acc_k: int = int(v.get("accrued_karma_this_life", 0))
 		var bank_k: int = int(v.get("karma", 0))
 		var k_new: int = int(v.get("k_new_this_life", 0))
 		var k_per: int = maxi(1, int(v.get("known_per_karma", 6)))
-		var k_row := _UI.hbox(header, 6, "CodexKarmaRow")
 		var k_pill := _UI.icon_pill(
-			k_row,
-			"sym_karma",
+			meta_bar,
+			"badge_star_dao",
 			_t("ui.codex.accrued_karma_pill", {"p0": acc_k}),
 			Color("#352714"),
 			Illustrated.BRASS,
 			Color("#F7E0A3"),
 			12,
-			14
+			14,
+			"CodexKarmaPill"
 		)
-		k_pill.name = "CodexKarmaPill"
 		TooltipLayer.set_tip(
 			k_pill,
 			{
@@ -250,22 +298,44 @@ func _build_header(v: Dictionary, books: Array) -> void:
 		)
 		_UI.wlbl(notice_panel, "\n".join(notice_parts), 0, Illustrated.CINNABAR)
 	if compact and not books.is_empty():
-		header.add_theme_constant_override(&"separation", 3)
-		var tabs := _UI.hflow(null, 4, 2, "CompactBookTabs")
+		var tab_defs: Array = []
 		for b in books:
 			if not (b is Dictionary):
 				continue
-			tabs.add_child(_make_book_button(b, true))
-		header.add_child(tabs)
+			tab_defs.append(_make_book_tab_def(b as Dictionary))
+		var tabs: Control = _UI.tab_strip(header, tab_defs, _selected_book, select_book, true)
+		tabs.name = "CompactBookTabs"
+		if tabs is HFlowContainer:
+			tabs.add_theme_constant_override(&"h_separation", 4)
+			tabs.add_theme_constant_override(&"v_separation", 2)
+		for ch in tabs.get_children():
+			if ch is Button:
+				(ch as Button).custom_minimum_size = Vector2(0.0, 24.0)
+				(ch as Button).add_theme_font_size_override(&"font_size", 12)
+				(ch as Button).add_theme_constant_override(&"icon_max_width", 14)
+	var search_row: HBoxContainer = _UI.hbox(header, 8, "CodexSearchRow", true)
 	_search.placeholder_text = _t("ui.codex.search_this_book_ctrl_f")
 	_search.accessibility_name = _t("ui.codex.search_this_codex_book")
-	if compact:
-		_search.custom_minimum_size = Vector2(0, 28)
+	_search.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_search.custom_minimum_size = Vector2(148.0, 24.0 if compact else 28.0)
+	_search.add_theme_font_size_override(&"font_size", 13 if compact else 14)
+	var search_pad_y: float = 2.0 if compact else 3.0
+	var search_sb: StyleBoxFlat = _UI.sb(
+		Illustrated.PAPER_TILE, Color(Illustrated.SEPIA, 0.80), 1, 2, 8.0, search_pad_y
+	)
+	var search_focus_sb: StyleBoxFlat = _UI.sb(
+		Illustrated.PAPER, Color("#24150E"), 2, 2, 8.0, search_pad_y
+	)
+	_search.add_theme_stylebox_override(&"normal", search_sb)
+	_search.add_theme_stylebox_override(&"read_only", search_sb)
+	_search.add_theme_stylebox_override(&"focus", search_focus_sb)
 	if not _search.text_changed.is_connected(_on_search):
 		_search.text_changed.connect(_on_search)
-	header.add_child(_search)
+	search_row.add_child(_search)
+	_UI.apply_surface_ink(_count, &"paper", true)
+	_count.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_count.accessibility_live = AccessibilityServer.LIVE_POLITE
-	header.add_child(_count)
+	search_row.add_child(_count)
 
 
 func _build_book_nav(parent: Control, books: Array) -> void:
@@ -278,10 +348,32 @@ func _build_book_nav(parent: Control, books: Array) -> void:
 	for b in books:
 		if not (b is Dictionary):
 			continue
-		box.add_child(_make_book_button(b, false))
+		box.add_child(_make_book_button(b as Dictionary))
 
 
-func _make_book_button(b: Dictionary, is_compact: bool) -> Button:
+func _make_book_tab_def(b: Dictionary) -> Dictionary:
+	var bid: String = str(b.get("id", ""))
+	var bname: String = _book_display_name(bid, str(b.get("name", bid)))
+	var seen_n: int = int(b.get("seen", 0))
+	var known_n: int = int(b.get("known", 0))
+	var earned_n: int = int(b.get("earned", 0))
+	var total_n: int = int(b.get("total", seen_n + known_n))
+	var count_str: String = _book_count_short(bid, known_n, total_n, earned_n)
+	var count_summary: String = _book_count_summary(bid, seen_n, known_n, total_n, earned_n)
+	var tip_summary: String = _resolve_book_effect(bid, str(b.get("effect", "")))
+	if bid == "achievements" and tip_summary == "":
+		tip_summary = _ui_text("ui.codex.book.achievements.summary")
+	return {
+		"id": bid,
+		"name": "Book_" + bid,
+		"label": "%s (%s)" % [bname, count_str],
+		"icon": _book_icon_tex(bid),
+		"a11y": "%s, %s" % [bname, count_summary],
+		"tip": {"title": bname, "fact": count_summary, "summary": tip_summary},
+	}
+
+
+func _make_book_button(b: Dictionary) -> Button:
 	var bid: String = str(b.get("id", ""))
 	var bname: String = _book_display_name(bid, str(b.get("name", bid)))
 	var seen_n: int = int(b.get("seen", 0))
@@ -289,25 +381,17 @@ func _make_book_button(b: Dictionary, is_compact: bool) -> Button:
 	var earned_n: int = int(b.get("earned", 0))
 	var total_n: int = int(b.get("total", seen_n + known_n))
 	var active: bool = bid == _selected_book
-	var btn := _UI.btn(null, "", Callable(), "Book_" + bid, &"CommitButton" if active else &"TextButton")
+	var count_str: String = _book_count_short(bid, known_n, total_n, earned_n)
+	var btn := _UI.btn(null, "%s  [%s]" % [bname, count_str], Callable(), "Book_" + bid)
 	btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	_set_btn_icon(btn, _book_icon_id(bid), 14 if is_compact else 16)
-	var count_str: String = ""
-	if bid == "achievements":
-		count_str = "%d/%d" % [earned_n, total_n]
-	elif bid == "lives":
-		count_str = "%d" % total_n
-	else:
-		count_str = "%d/%d" % [known_n, total_n]
-	if is_compact:
-		btn.text = "%s (%s)" % [bname, count_str]
-		_UI.ctl(btn, {"fs": 13, "min": Vector2(0, 26)})
-	else:
-		btn.text = ("%s%s  [%s]" % ["▸ " if active else "", bname, count_str])
-		btn.clip_text = true
-		btn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		btn.custom_minimum_size.x = 0.0
+	btn.toggle_mode = true
+	btn.button_pressed = active
+	btn.clip_text = true
+	btn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	btn.custom_minimum_size = Vector2(0.0, 30.0)
+	_set_btn_icon_tex(btn, _book_icon_tex(bid), 16)
+	_UI.style_active_tab(btn, active, false)
 	var count_summary: String = _book_count_summary(bid, seen_n, known_n, total_n, earned_n)
 	btn.accessibility_name = "%s, %s" % [bname, count_summary]
 	var tip_summary: String = _resolve_book_effect(bid, str(b.get("effect", "")))
@@ -316,6 +400,14 @@ func _make_book_button(b: Dictionary, is_compact: bool) -> Button:
 	TooltipLayer.set_tip(btn, {"title": bname, "fact": count_summary, "summary": tip_summary})
 	btn.pressed.connect(func(): select_book(bid))
 	return btn
+
+
+static func _book_count_short(bid: String, known_n: int, total_n: int, earned_n: int) -> String:
+	if bid == "achievements":
+		return "%d/%d" % [earned_n, total_n]
+	if bid == "lives":
+		return "%d" % total_n
+	return "%d/%d" % [known_n, total_n]
 
 
 func _resolve_book_effect(bid: String, fallback: String) -> String:
@@ -330,28 +422,88 @@ func _resolve_book_effect(bid: String, fallback: String) -> String:
 func _build_book_header(parent: Control, book_data: Dictionary) -> void:
 	var bid: String = str(book_data.get("id", _selected_book))
 	var bname: String = _book_display_name(bid, str(book_data.get("name", bid)))
-	var box: VBoxContainer = section_in(parent, "book_header", bname, true, _book_icon_id(bid))
-	box.get_parent().name = "BookHeader"
 	var effect_txt: String = _resolve_book_effect(bid, str(book_data.get("effect", "")))
-	if effect_txt != "":
-		_UI.wlbl(box, _t("ui.codex.effect", {"p0": effect_txt}), 0, Illustrated.INK, &"", "BookEffect")
 	var seen_n: int = int(book_data.get("seen", 0))
 	var known_n: int = int(book_data.get("known", 0))
 	var total_n: int = int(book_data.get("total", seen_n + known_n))
-	_UI.lbl(box, _book_count_summary(bid, seen_n, known_n, total_n), 0, null, false, &"RowLabel", "BookCounts")
+	var summary_str: String = _book_count_summary(bid, seen_n, known_n, total_n)
+
+	var hdr_col: VBoxContainer = _UI.vbox(parent, 1 if compact else 2, "BookHeader", true)
+	var counts_bar: HBoxContainer = _build_book_counts_strip(bid, summary_str)
+	var hdr_row: HBoxContainer = Illustrated.brass_section_header(hdr_col, bname, _book_icon_tex(bid), counts_bar)
+	hdr_row.focus_mode = Control.FOCUS_ALL
+	hdr_row.accessibility_name = "%s · %s" % [bname, summary_str]
+	TooltipLayer.set_tip(hdr_row, {"title": bname, "fact": summary_str, "summary": effect_txt})
+	_headings["book_header"] = hdr_row
+	_heading_order.append("book_header")
+	if effect_txt != "":
+		var eff_lbl: Label = _UI.wlbl(
+			hdr_col, _t("ui.codex.effect", {"p0": effect_txt}), 12 if compact else 13, null, &"RowLabel", "BookEffect", true
+		)
+		_UI.apply_surface_ink(eff_lbl, &"paper", true)
+
+
+func _build_book_counts_strip(bid: String, summary_str: String) -> HBoxContainer:
+	var row := _UI.hbox(null, 4, "BookCountsBar")
+	row.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var parts: PackedStringArray = summary_str.split(" · ", false)
+	if bid != "lives" and parts.size() >= 3:
+		_add_sealed_pill(
+			row,
+			parts[0],
+			KNOWN_PILL_BG,
+			Illustrated.BRASS,
+			Color("#FFF4D8"),
+			UiSymbols.ornament_texture("seal_jade"),
+			"KnownCountPill"
+		)
+		_add_sealed_pill(
+			row,
+			parts[1],
+			SEEN_PILL_BG,
+			Illustrated.BRASS_DIM,
+			Color("#FFF4D8"),
+			UiSymbols.ornament_texture("seal_vermilion"),
+			"SeenCountPill"
+		)
+		var tot_pill := _add_sealed_pill(
+			row,
+			parts[2],
+			Illustrated.PAPER_TILE,
+			Illustrated.SEPIA,
+			Illustrated.INK,
+			null,
+			"TotalCountPill",
+			"BookCounts"
+		)
+		tot_pill.accessibility_name = summary_str
+	else:
+		var single := _add_sealed_pill(
+			row,
+			summary_str,
+			Illustrated.PAPER_TILE,
+			Illustrated.SEPIA,
+			Illustrated.INK,
+			UiSymbols.ornament_texture("seal_jade") if bid == "lives" else null,
+			"BookCountsPill",
+			"BookCounts"
+		)
+		single.accessibility_name = summary_str
+	row.accessibility_name = summary_str
+	return row
 
 
 func _build_knowledge_entries(parent: Control, book_data: Dictionary) -> void:
 	var bid: String = str(book_data.get("id", _selected_book))
 	var entries: Array = Array(book_data.get("entries", []))
-	var box: VBoxContainer = section_in(
-		parent, "entries", _t("ui.codex.entries", {"p0": entries.size()}), true, _book_icon_id(bid)
-	)
-	box.get_parent().name = "Entries"
+	var box: VBoxContainer = _UI.vbox(parent, 4 if compact else 6, "Entries", true)
 	if entries.is_empty():
 		var empty_l := line(_t("ui.codex.no_entries_recorded_in_this_book_yet"), box)
 		empty_l.name = "EmptyNotice"
+		_UI.apply_surface_ink(empty_l, &"paper", true)
 		return
+	var book_effect_raw: String = str(book_data.get("effect", "")).strip_edges()
+	var book_effect_resolved: String = _resolve_book_effect(bid, book_effect_raw).strip_edges()
 	var seen_alpha: float = float(Dictionary(cfg.get("codex", {})).get("seen_alpha", SEEN_INK_ALPHA))
 	var known_alpha: float = float(Dictionary(cfg.get("codex", {})).get("known_alpha", KNOWN_INK_ALPHA))
 	for raw in entries:
@@ -364,41 +516,65 @@ func _build_knowledge_entries(parent: Control, book_data: Dictionary) -> void:
 		var resolved: Dictionary = _localize_knowledge_entry(bid, e)
 		var title: String = str(resolved.get("title", str(e.get("title", eid))))
 		var desc: String = str(resolved.get("desc", str(e.get("desc", ""))))
-		var effect_txt: String = _resolve_book_effect(bid, str(e.get("effect", book_data.get("effect", ""))))
-		var card := _UI.panel(null, null, "Entry_" + eid, true)
+		var entry_effect_txt: String = str(e.get("effect", "")).strip_edges()
+		if entry_effect_txt == book_effect_raw or entry_effect_txt == book_effect_resolved:
+			entry_effect_txt = ""
+		var badge_txt: String = _t("ui.codex.badge_known") if is_known else _t("ui.codex.badge_seen")
+		var art_tex: Texture2D = _resolve_entry_art(bid, e)
+		var card_parts: Dictionary = Illustrated.icon_entry_card(
+			box,
+			art_tex,
+			title,
+			badge_txt,
+			KNOWN_PILL_BG if is_known else SEEN_PILL_BG,
+			desc,
+			"",
+			40.0 if compact else DEFAULT_ENTRY_ICON_PX
+		)
+		var card: PanelContainer = card_parts["card"] as PanelContainer
+		var col: VBoxContainer = card_parts["body_col"] as VBoxContainer
+		var title_lbl: Label = card_parts["title_label"] as Label
+		var badge_panel: PanelContainer = card_parts["badge"] as PanelContainer
+		var icon_rect: TextureRect = card_parts["icon_rect"] as TextureRect
+		var icon_sock: PanelContainer = icon_rect.get_parent() as PanelContainer if icon_rect != null else null
+		if icon_sock != null:
+			icon_sock.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		card.name = "Entry_" + eid
 		card.focus_mode = Control.FOCUS_ALL
 		card.set_meta(&"entry_id", eid)
 		card.set_meta(&"entry_level", lv)
+		title_lbl.name = "EntryTitle"
+		col.add_theme_constant_override(&"separation", 2 if compact else 3)
 		# Visual ink-wash distinction: faint ink for seen, full ink for known (GDD Visual/Audio, AC-CK-19).
-		card.add_theme_stylebox_override(
-			"panel",
-			Illustrated.box(
-				Illustrated.PAPER if is_known else Illustrated.PAPER_TILE,
-				Illustrated.BRASS if is_known else Illustrated.BRASS_DIM,
-				2 if is_known else 1,
-				8.0,
-				2
-			)
+		# Seen cards keep 0.65 alpha on card chrome while deepening text ink to SEEN_INK so title & body stay >= 4.5:1 AA.
+		var card_sb := Illustrated.recess(
+			Illustrated.PAPER if is_known else Illustrated.PAPER_TILE,
+			Illustrated.BRASS if is_known else Illustrated.BRASS_DIM,
+			2 if is_known else 1,
+			0.0,
+			3
 		)
+		card_sb.content_margin_left = 8.0
+		card_sb.content_margin_right = 8.0
+		card_sb.content_margin_top = 4.0 if compact else 6.0
+		card_sb.content_margin_bottom = 4.0 if compact else 6.0
+		card_sb.border_width_bottom = 2
+		card.add_theme_stylebox_override(&"panel", card_sb)
 		card.modulate = Color(1.0, 1.0, 1.0, known_alpha if is_known else seen_alpha)
-		var col := _UI.vbox(card, 4)
-		var top := _UI.hbox(col, 8)
-		_UI.wlbl(top, title, 0, null, &"HeadingLabel", "EntryTitle", true)
-		var badge_txt: String = _t("ui.codex.badge_known") if is_known else _t("ui.codex.badge_seen")
-		var badge := _UI.lbl(
-			top,
-			badge_txt,
-			0,
-			RosewoodTheme.semantic_good_paper() if is_known else Color("#5E4F3D"),
-			false,
-			&"RowLabel",
+		var entry_text_ink: Color = Illustrated.INK if is_known else SEEN_INK
+		if not is_known:
+			title_lbl.add_theme_color_override(&"font_color", SEEN_INK)
+			var desc_lbl: Label = col.get_node_or_null("BodyLabel") as Label
+			if desc_lbl != null:
+				desc_lbl.add_theme_color_override(&"font_color", SEEN_INK)
+		var badge: Label = _decorate_state_pill_with_seal(
+			badge_panel,
+			UiSymbols.ornament_texture("seal_jade" if is_known else "seal_vermilion"),
 			"LevelBadge"
 		)
-		if desc != "":
-			_UI.wlbl(col, desc)
 		var search_extra: String = ""
 		if bid == Codex.BOOK_VARIANTS:
-			var vline := _UI.wlbl(null, "", 0, null, &"", "VariantFormation_" + eid)
+			var vline := _UI.wlbl(null, "", 12 if compact else 13, entry_text_ink, &"", "VariantFormation_" + eid)
 			if bool(e.get("formation_known", false)):
 				var reqs: PackedStringArray = PackedStringArray()
 				for rq in Array(e.get("requires", [])):
@@ -416,48 +592,59 @@ func _build_knowledge_entries(parent: Control, book_data: Dictionary) -> void:
 		elif bid == Codex.BOOK_SECRETS:
 			search_extra += _append_secret_candidates(col, eid, is_known, e)
 		elif bid == Codex.BOOK_CAST:
-			search_extra += _append_cast_fates(col, eid, Array(e.get("fates", [])))
-		if effect_txt != "":
+			search_extra += _append_cast_fates(col, eid, Array(e.get("fates", [])), entry_text_ink)
+		if entry_effect_txt != "":
 			_UI.wlbl(
 				col,
-				_t("ui.codex.effect", {"p0": effect_txt}),
-				0,
-				Color(Illustrated.INK, 0.85),
+				_t("ui.codex.effect", {"p0": entry_effect_txt}),
+				12 if compact else 13,
+				Color(Illustrated.INK, 0.88) if is_known else SEEN_INK,
 				&"RowLabel",
 				"EntryEffect"
 			)
+		var prov_txt: String = _resolve_entry_provenance(bid, eid)
+		if is_known and prov_txt != "":
+			var prov_lbl := _UI.wlbl(col, prov_txt, 12, Illustrated.GILT, &"RowLabel", "EntryProvenance")
+			_UI.apply_surface_ink(prov_lbl, &"paper", true)
+			search_extra += " " + prov_txt
 		var lore_txt: String = _resolve_entry_lore(bid, eid)
 		if is_known and lore_txt != "":
-			var lore_lbl := _UI.wlbl(col, lore_txt, 13, Color("#5B432A"), &"", "EntryLore")
-			lore_lbl.modulate = Color(1.0, 1.0, 1.0, 0.92)
+			_UI.wlbl(col, lore_txt, 12 if compact else 13, Color("#4A3520"), &"", "EntryLore")
 			search_extra += " " + lore_txt
 		var first_year: int = int(e.get("first_year", 0))
 		var first_life: String = str(e.get("first_life", ""))
 		if first_year > 0 or first_life != "":
-			_UI.lbl(
+			var rec_lbl := _UI.lbl(
 				col,
 				_t(
 					"ui.codex.first_recorded_year",
 					{"p0": first_year, "p1": (" · " + first_life) if first_life != "" else ""}
 				),
-				0,
-				Color(Illustrated.INK, 0.65),
+				11 if compact else 12,
+				Illustrated.GILT if is_known else SEEN_INK,
 				false,
-				&"RowLabel"
+				&"RowLabel",
+				"FirstRecorded"
 			)
+			if is_known:
+				_UI.apply_surface_ink(rec_lbl, &"paper", true)
+			else:
+				rec_lbl.add_theme_color_override(&"font_color", SEEN_INK)
+		var badge_lbl_txt: String = badge.text if badge != null else badge_txt
 		var card_tip: Dictionary = {
-			"title": title, "fact": badge.text, "summary": effect_txt if effect_txt != "" else desc
+			"title": title,
+			"fact": ("%s · %s" % [badge_lbl_txt, prov_txt]) if (is_known and prov_txt != "") else badge_lbl_txt,
+			"summary": desc if desc != "" else entry_effect_txt
 		}
 		if is_known and lore_txt != "":
 			card_tip["lore"] = lore_txt
 		_UI.ctl(
 			card,
 			{
-				"a11y": "%s, %s. %s" % [title, badge.text, desc],
+				"a11y": "%s, %s. %s" % [title, badge_lbl_txt, desc],
 				"tip": card_tip
 			}
 		)
-		box.add_child(card)
 		_entry_rows.append([card, TextNorm.fold(title + " " + desc + " " + lv + " " + search_extra)])
 
 
@@ -503,6 +690,7 @@ func _localize_knowledge_entry(bid: String, e: Dictionary) -> Dictionary:
 				desc = v_ds
 		Codex.BOOK_SECRETS:
 			var skind: String = str(e.get("secret_kind", "")).strip_edges().to_lower()
+			var s_known: bool = str(e.get("level", "")) == CodexStore.LEVEL_KNOWN
 			if skind != "":
 				var kslug: String = skind.replace(" ", "_")
 				var kind_key: String = "ui.codex.secret_kind." + kslug
@@ -524,6 +712,30 @@ func _localize_knowledge_entry(bid: String, e: Dictionary) -> Dictionary:
 						desc = l.t(desc_key, {"where": where_str})
 					else:
 						desc = _t("ui.codex.secret_desc.default", {"where": where_str})
+			if s_known:
+				var sfam: String = str(e.get("secret_family", "")).strip_edges()
+				var key_order: Array = (
+					["tile_secret." + eid, "hidden_slot." + eid]
+					if sfam == "tile_secret"
+					else ["hidden_slot." + eid, "tile_secret." + eid]
+				)
+				var ov_snm: String = ""
+				var ov_slr: String = ""
+				for skey in key_order:
+					if ov_snm == "":
+						ov_snm = l.resolve_optional_data("world_history", str(skey), "name")
+					if ov_slr == "":
+						ov_slr = l.resolve_optional_data("world_history", str(skey), "lore")
+					if ov_snm != "" and ov_slr != "":
+						break
+				if ov_snm == "":
+					ov_snm = str(e.get("authored_name", "")).strip_edges()
+				if ov_slr == "":
+					ov_slr = str(e.get("authored_lore", "")).strip_edges()
+				if ov_snm != "":
+					title = ov_snm
+				if ov_slr != "":
+					desc = ov_slr
 		Codex.BOOK_CAST:
 			var pkey: String = "person." + eid
 			var p_nm: String = l.resolve_optional_data("world_history", pkey, "name")
@@ -623,6 +835,18 @@ func _localize_knowledge_entry(bid: String, e: Dictionary) -> Dictionary:
 	return {"title": title, "desc": desc}
 
 
+func _resolve_entry_provenance(book_id: String, entry_id: String) -> String:
+	var l: Loc = _loc()
+	if l == null or entry_id == "":
+		return ""
+	match book_id:
+		Codex.BOOK_ITEMS:
+			return l.resolve_optional_data("items_named", entry_id, "provenance")
+		Codex.BOOK_TECHNIQUES:
+			return l.resolve_optional_data("items_cong_phap", entry_id, "provenance")
+	return ""
+
+
 func _resolve_entry_lore(book_id: String, entry_id: String) -> String:
 	var l: Loc = _loc()
 	if l == null or entry_id == "":
@@ -636,16 +860,27 @@ func _resolve_entry_lore(book_id: String, entry_id: String) -> String:
 			var tr_lore: String = l.resolve_optional_data("items_treasures", entry_id, "lore")
 			if tr_lore != "":
 				return tr_lore
-			return l.resolve_optional_data("items_named", entry_id, "lore")
+			var nm_lore: String = l.resolve_optional_data("items_named", entry_id, "lore")
+			if nm_lore != "":
+				return nm_lore
+			var set_id: String = l.resolve_optional_data("items_named", entry_id, "set_id")
+			if set_id != "":
+				return l.resolve_optional_data("items_sets", set_id, "story")
+			return ""
 		Codex.BOOK_TECHNIQUES:
 			return l.resolve_optional_data("items_cong_phap", entry_id, "lore")
+		Codex.BOOK_BEASTS:
+			if entry_id.begins_with("family:"):
+				return l.resolve_optional_data("creatures_linh_thu", entry_id.substr(7), "lore")
+			if entry_id.begins_with("insect:"):
+				return l.resolve_optional_data("creatures_linh_trung", entry_id.substr(7), "lore")
 	return ""
 
 
 func _append_secret_candidates(col: VBoxContainer, eid: String, is_known: bool, e: Dictionary) -> String:
 	var cbox := _UI.vbox(col, 2, "Candidates_" + eid)
 	if not is_known:
-		var rum := _UI.wlbl(cbox, _t("ui.codex.heard_in_rumour_enter_this_hidden_place_to_r"))
+		var rum := _UI.wlbl(cbox, _t("ui.codex.heard_in_rumour_enter_this_hidden_place_to_r"), 0, SEEN_INK)
 		return rum.text
 
 	# AC-CK-14: display ONLY authored candidate regions and candidate sites as rumours, never the rolled site.
@@ -683,7 +918,9 @@ func _append_secret_candidates(col: VBoxContainer, eid: String, is_known: bool, 
 	return head_l.text + " " + sites_text
 
 
-func _append_cast_fates(col: VBoxContainer, eid: String, fates: Array) -> String:
+func _append_cast_fates(
+	col: VBoxContainer, eid: String, fates: Array, text_col: Color = Illustrated.INK
+) -> String:
 	if fates.is_empty():
 		return ""
 	var fbox := _UI.vbox(col, 2, "CastFates_" + eid)
@@ -695,17 +932,17 @@ func _append_cast_fates(col: VBoxContainer, eid: String, fates: Array) -> String
 			"ui.codex.year_d_s_s",
 			{"p0": int(f.get("year", 0)), "p1": str(f.get("life", "")), "p2": str(f.get("fate", f.get("text", "")))}
 		)
-		_UI.wlbl(fbox, "• " + txt)
+		_UI.wlbl(fbox, "• " + txt, 0, text_col)
 		parts.append(txt)
 	return " ".join(parts)
 
 
 func _build_lives_entries(parent: Control, lives: Array) -> void:
-	var box: VBoxContainer = section_in(parent, "lives", _t("ui.codex.lives_lived", {"p0": lives.size()}), true, "sym_karma")
-	box.get_parent().name = "Entries"
+	var box: VBoxContainer = _UI.vbox(parent, 5 if compact else 6, "Entries", true)
 	if lives.is_empty():
 		var empty_l := line(_t("ui.codex.no_past_lives_recorded_yet"), box)
 		empty_l.name = "EmptyNotice"
+		_UI.apply_surface_ink(empty_l, &"paper", true)
 		return
 	for i in lives.size():
 		var raw: Variant = lives[i]
@@ -713,7 +950,7 @@ func _build_lives_entries(parent: Control, lives: Array) -> void:
 			continue
 		var l: Dictionary = raw
 		var card := _UI.panel(
-			null, Illustrated.box(Illustrated.PAPER, Illustrated.BRASS, 2, 10.0, 2), "Life_%d" % i, true
+			null, Illustrated.box(Illustrated.PAPER, Illustrated.BRASS, 2, 8.0, 3), "Life_%d" % i, true
 		)
 		card.focus_mode = Control.FOCUS_ALL
 		card.set_meta(&"entry_level", CodexStore.LEVEL_KNOWN)
@@ -731,12 +968,12 @@ func _build_lives_entries(parent: Control, lives: Array) -> void:
 		var epitaph_str: String = str(l.get("epitaph", "")).strip_edges()
 		var chron_str: String = str(l.get("chronicle_summary", "")).strip_edges()
 		var outer := _UI.hbox(card, 10, "", true)
-		var crest: Control = Illustrated.realm_crest(realm_idx, 36.0, true)
+		var crest: Control = Illustrated.realm_crest(realm_idx, 42.0, true)
 		crest.name = "LifeRealmCrest_%d" % i
 		outer.add_child(crest)
-		var col := _UI.vbox(outer, 4, "", true)
+		var col := _UI.vbox(outer, 3, "", true)
 		var top := _UI.hbox(col, 8, "", true)
-		_UI.wlbl(top, "#%d  %s" % [i + 1, name_str], 0, null, &"HeadingLabel", "", true)
+		_UI.wlbl(top, "#%d  %s" % [i + 1, name_str], 15, Illustrated.INK, &"HeadingLabel", "", true)
 		var mode_pill := _UI.panel(
 			top,
 			_UI.sb(
@@ -753,7 +990,7 @@ func _build_lives_entries(parent: Control, lives: Array) -> void:
 		mode_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var mode_row := _UI.hbox(mode_pill, 4)
 		mode_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var mode_ic_tex: Texture2D = UiSymbols.tex("achievement_earned" if mode_id == "one_life" else "sym_karma")
+		var mode_ic_tex: Texture2D = UiSymbols.tex("achievement_earned" if mode_id == "one_life" else "badge_star_dao")
 		if mode_ic_tex != null:
 			var mic: TextureRect = _UI.tex_rect(
 				mode_row, mode_ic_tex, Vector2(14, 14), TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -780,7 +1017,7 @@ func _build_lives_entries(parent: Control, lives: Array) -> void:
 		if karma_n > 0 or mode_id == "continue":
 			_UI.icon_pill(
 				badges,
-				"sym_karma",
+				"badge_star_dao",
 				"+%d" % karma_n if karma_n > 0 else str(year_n),
 				Color("#D5C49D"),
 				Illustrated.BRASS_DIM,
@@ -805,15 +1042,15 @@ func _build_lives_entries(parent: Control, lives: Array) -> void:
 		_UI.wlbl(
 			col,
 			_t("ui.codex.age_year_cause", {"p0": realm_str, "p1": age_n, "p2": year_n, "p3": cause_str}),
-			0,
-			null,
+			13,
+			Illustrated.INK,
 			&"",
 			"LifeFacts_%d" % i
 		)
 		if epitaph_str != "":
-			_UI.wlbl(col, "“%s”" % epitaph_str, 0, Color(Illustrated.INK, 0.9), &"", "LifeEpitaph_%d" % i)
+			_UI.wlbl(col, "“%s”" % epitaph_str, 13, Color(Illustrated.INK, 0.9), &"", "LifeEpitaph_%d" % i)
 		if chron_str != "":
-			_UI.wlbl(col, chron_str, 0, null, &"RowLabel", "LifeChronicle_%d" % i)
+			_UI.wlbl(col, chron_str, 12, Illustrated.GILT, &"RowLabel", "LifeChronicle_%d" % i)
 		_UI.ctl(
 			card,
 			{
@@ -858,15 +1095,22 @@ func _build_achievements_view(parent: Control, av: Dictionary) -> void:
 	var total_n: int = int(av.get("total", 0))
 	var pct_f: float = float(av.get("pct", 0.0 if total_n == 0 else (100.0 * float(earned_n) / float(total_n))))
 	var pct_str: String = ("%.0f" % pct_f) if absf(pct_f - roundf(pct_f)) < 0.05 else ("%.1f" % pct_f)
+	var comp_text: String = _ui_text("ui.achievements.completion", {"earned": earned_n, "total": total_n, "pct": pct_str})
 
-	# (a) Profile completion header
-	var hdr_box: VBoxContainer = section_in(
-		parent, "achievements_header", _ui_text("ui.achievements.title"), true, "achievement_earned"
+	# (a) Compact profile completion header (R-7 brass_section_header)
+	var hdr_panel: PanelContainer = _UI.panel(
+		parent,
+		Illustrated.recess(Illustrated.PAPER, Color(Illustrated.SEPIA, 0.85), 1, 6.0 if compact else 8.0, 2),
+		"AchievementsHeader",
+		true
 	)
-	if compact:
-		hdr_box.add_theme_constant_override(&"separation", 3)
-	var hdr_panel: Control = hdr_box.get_parent() as Control
-	hdr_panel.name = "AchievementsHeader"
+	var hdr_box: VBoxContainer = _UI.vbox(hdr_panel, 3 if compact else 4, "", true)
+	var hdr_row: HBoxContainer = Illustrated.brass_section_header(
+		hdr_box, _ui_text("ui.achievements.title"), Illustrated.tex(EARNED_ICON_PATH)
+	)
+	hdr_row.focus_mode = Control.FOCUS_ALL
+	_headings["achievements_header"] = hdr_row
+	_heading_order.append("achievements_header")
 	_UI.ctl(
 		hdr_panel,
 		{
@@ -874,7 +1118,7 @@ func _build_achievements_view(parent: Control, av: Dictionary) -> void:
 			"tip":
 			{
 				"title": _ui_text("ui.achievements.title"),
-				"fact": _ui_text("ui.achievements.completion", {"earned": earned_n, "total": total_n, "pct": pct_str}),
+				"fact": comp_text,
 				"summary": _ui_text("ui.achievements.header.tip")
 			}
 		}
@@ -882,8 +1126,8 @@ func _build_achievements_view(parent: Control, av: Dictionary) -> void:
 	var comp_row := _UI.hbox(hdr_box, 10)
 	_UI.lbl(
 		comp_row,
-		_ui_text("ui.achievements.completion", {"earned": earned_n, "total": total_n, "pct": pct_str}),
-		17 if compact else 20,
+		comp_text,
+		16 if compact else 19,
 		Illustrated.INK,
 		false,
 		&"HeadingLabel",
@@ -894,14 +1138,10 @@ func _build_achievements_view(parent: Control, av: Dictionary) -> void:
 	)
 	gauge.name = "AchievementsGauge"
 	comp_row.add_child(gauge)
-	var note_lbl := _UI.lbl(
-		null, _ui_text("ui.achievements.badge_only"), 0, null, false, &"RowLabel", "AchievementsBadgeOnlyNote"
+	var note_lbl := _UI.wlbl(
+		hdr_box, _ui_text("ui.achievements.badge_only"), 12 if compact else 13, null, &"RowLabel", "AchievementsBadgeOnlyNote"
 	)
-	if compact:
-		note_lbl.add_theme_font_size_override(&"font_size", 13)
-	note_lbl.add_theme_color_override(&"font_color", Color(Illustrated.INK, 0.80))
-	note_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	hdr_box.add_child(note_lbl)
+	_UI.apply_surface_ink(note_lbl, &"paper", true)
 
 	# (b) Active-life eligibility banner
 	var elig: Dictionary = Dictionary(av.get("eligibility", {}))
@@ -912,6 +1152,7 @@ func _build_achievements_view(parent: Control, av: Dictionary) -> void:
 	if categories.is_empty():
 		var empty_l := line(_ui_text("ui.achievements.empty"), parent)
 		empty_l.name = "EmptyAchievementsNotice"
+		_UI.apply_surface_ink(empty_l, &"paper", true)
 		return
 	var seen_alpha: float = float(Dictionary(cfg.get("codex", {})).get("seen_alpha", SEEN_INK_ALPHA))
 	var known_alpha: float = float(Dictionary(cfg.get("codex", {})).get("known_alpha", KNOWN_INK_ALPHA))
@@ -927,10 +1168,22 @@ func _build_achievements_view(parent: Control, av: Dictionary) -> void:
 		var cname: String = _resolve_ach_field("cat." + cid, "name", cat, "en", str(cat.get("name", cid)))
 		var cearned: int = int(cat.get("earned_count", 0))
 		var ctotal: int = int(cat.get("total", 0))
-		var cat_box: VBoxContainer = section_in(
-			parent, "ach_cat_" + cid, "%s  (%d / %d)" % [cname, cearned, ctotal], true, _ach_cat_icon_id(cid)
+		var cat_box: VBoxContainer = _UI.vbox(parent, 4 if compact else 5, "AchCategory_" + cid, true)
+		var cat_pill := _add_sealed_pill(
+			null,
+			"%d / %d" % [cearned, ctotal],
+			KNOWN_PILL_BG if cearned > 0 else Illustrated.PAPER_TILE,
+			Illustrated.BRASS if cearned > 0 else Illustrated.SEPIA,
+			Color("#FFF4D8") if cearned > 0 else Illustrated.INK,
+			UiSymbols.ornament_texture("seal_jade") if cearned > 0 else null,
+			"AchCatCount_" + cid
 		)
-		cat_box.get_parent().name = "AchCategory_" + cid
+		var cat_hdr: HBoxContainer = Illustrated.brass_section_header(
+			cat_box, cname, _ach_cat_icon_tex(cid), cat_pill
+		)
+		cat_hdr.focus_mode = Control.FOCUS_ALL
+		_headings["ach_cat_" + cid] = cat_hdr
+		_heading_order.append("ach_cat_" + cid)
 		for raw_e in Array(cat.get("entries", [])):
 			if not (raw_e is Dictionary):
 				continue
@@ -985,116 +1238,109 @@ func _build_eligibility_banner(parent: Control, elig: Dictionary) -> void:
 		"EligibilityHeading"
 	)
 	var pills := _UI.hflow(col, 6, 4, "EligibilityPills")
+	var jade_seal: Texture2D = UiSymbols.ornament_texture("seal_jade")
+	var verm_seal: Texture2D = UiSymbols.ornament_texture("seal_vermilion")
+	var lock_tex: Texture2D = UiSymbols.tex("badge_lock_brass")
 	if birth_mode == "thien_dinh":
-		pills.add_child(
-			_make_pill(
-				"PillBirth",
-				_ui_text("ui.achievements.eligibility.fated"),
-				RosewoodTheme.SEMANTIC_GOOD_BG,
-				RosewoodTheme.SEMANTIC_GOOD_PAPER,
-				RosewoodTheme.SEMANTIC_GOOD_PAPER,
-				"sym_check_ok"
-			)
+		_add_sealed_pill(
+			pills,
+			_ui_text("ui.achievements.eligibility.fated"),
+			RosewoodTheme.SEMANTIC_GOOD_BG,
+			RosewoodTheme.SEMANTIC_GOOD_PAPER,
+			RosewoodTheme.SEMANTIC_GOOD_PAPER,
+			jade_seal,
+			"PillBirth"
 		)
 	elif birth_mode != "":
-		pills.add_child(
-			_make_pill(
-				"PillBirth",
-				_ui_text("ui.achievements.eligibility.self_made"),
-				Color("#F2D4D0"),
-				Illustrated.CINNABAR,
-				Illustrated.CINNABAR,
-				"status_lock"
-			)
+		_add_sealed_pill(
+			pills,
+			_ui_text("ui.achievements.eligibility.self_made"),
+			Color("#F2D4D0"),
+			Illustrated.CINNABAR,
+			Illustrated.CINNABAR,
+			lock_tex,
+			"PillBirth"
 		)
 	else:
-		pills.add_child(
-			_make_pill(
-				"PillBirth",
-				_ui_text("ui.achievements.eligibility.no_active_life"),
-				Illustrated.PAPER_TILE,
-				Illustrated.SEPIA,
-				Illustrated.INK,
-				"status_warn"
-			)
+		_add_sealed_pill(
+			pills,
+			_ui_text("ui.achievements.eligibility.no_active_life"),
+			Illustrated.PAPER_TILE,
+			Illustrated.SEPIA,
+			Illustrated.INK,
+			verm_seal,
+			"PillBirth"
 		)
 	if cheated:
-		pills.add_child(
-			_make_pill(
-				"PillCheated",
-				_ui_text("ui.achievements.eligibility.cheated"),
-				Color("#F2D4D0"),
-				Illustrated.CINNABAR,
-				Illustrated.CINNABAR,
-				"status_lock"
-			)
+		_add_sealed_pill(
+			pills,
+			_ui_text("ui.achievements.eligibility.cheated"),
+			Color("#F2D4D0"),
+			Illustrated.CINNABAR,
+			Illustrated.CINNABAR,
+			lock_tex,
+			"PillCheated"
 		)
 	if mode == "one_life":
 		if death_reloaded:
-			pills.add_child(
-				_make_pill(
-					"PillMode",
-					_ui_text("ui.achievements.eligibility.death_reloaded"),
-					Color("#F2D4D0"),
-					Illustrated.CINNABAR,
-					Illustrated.CINNABAR,
-					"status_lock"
-				)
-			)
-		elif can_one_life:
-			pills.add_child(
-				_make_pill(
-					"PillMode",
-					_ui_text("ui.achievements.eligibility.one_life_intact"),
-					RosewoodTheme.SEMANTIC_GOOD_BG,
-					RosewoodTheme.SEMANTIC_GOOD_PAPER,
-					RosewoodTheme.SEMANTIC_GOOD_PAPER,
-					"sym_check_ok"
-				)
-			)
-		else:
-			pills.add_child(
-				_make_pill(
-					"PillMode",
-					_ui_text("ui.achievements.eligibility.one_life_blocked"),
-					Color("#F2D4D0"),
-					Illustrated.CINNABAR,
-					Illustrated.CINNABAR,
-					"status_lock"
-				)
-			)
-	elif mode == "continue":
-		pills.add_child(
-			_make_pill(
-				"PillMode",
-				_ui_text("ui.achievements.eligibility.continue_mode"),
-				Illustrated.PAPER_TILE,
-				Illustrated.GILT,
-				Illustrated.GILT,
-				"status_warn"
-			)
-		)
-	if not trib_on:
-		pills.add_child(
-			_make_pill(
-				"PillTribulation",
-				_ui_text("ui.achievements.eligibility.tribulation_off"),
+			_add_sealed_pill(
+				pills,
+				_ui_text("ui.achievements.eligibility.death_reloaded"),
 				Color("#F2D4D0"),
 				Illustrated.CINNABAR,
 				Illustrated.CINNABAR,
-				"status_lock"
+				lock_tex,
+				"PillMode"
 			)
-		)
-	elif birth_mode != "":
-		pills.add_child(
-			_make_pill(
-				"PillTribulation",
-				_ui_text("ui.achievements.eligibility.tribulation_on"),
+		elif can_one_life:
+			_add_sealed_pill(
+				pills,
+				_ui_text("ui.achievements.eligibility.one_life_intact"),
 				RosewoodTheme.SEMANTIC_GOOD_BG,
 				RosewoodTheme.SEMANTIC_GOOD_PAPER,
 				RosewoodTheme.SEMANTIC_GOOD_PAPER,
-				"sym_check_ok"
+				jade_seal,
+				"PillMode"
 			)
+		else:
+			_add_sealed_pill(
+				pills,
+				_ui_text("ui.achievements.eligibility.one_life_blocked"),
+				Color("#F2D4D0"),
+				Illustrated.CINNABAR,
+				Illustrated.CINNABAR,
+				lock_tex,
+				"PillMode"
+			)
+	elif mode == "continue":
+		_add_sealed_pill(
+			pills,
+			_ui_text("ui.achievements.eligibility.continue_mode"),
+			Illustrated.PAPER_TILE,
+			Illustrated.GILT,
+			Illustrated.GILT,
+			verm_seal,
+			"PillMode"
+		)
+	if not trib_on:
+		_add_sealed_pill(
+			pills,
+			_ui_text("ui.achievements.eligibility.tribulation_off"),
+			Color("#F2D4D0"),
+			Illustrated.CINNABAR,
+			Illustrated.CINNABAR,
+			lock_tex,
+			"PillTribulation"
+		)
+	elif birth_mode != "":
+		_add_sealed_pill(
+			pills,
+			_ui_text("ui.achievements.eligibility.tribulation_on"),
+			RosewoodTheme.SEMANTIC_GOOD_BG,
+			RosewoodTheme.SEMANTIC_GOOD_PAPER,
+			RosewoodTheme.SEMANTIC_GOOD_PAPER,
+			jade_seal,
+			"PillTribulation"
 		)
 	var reason_lines: Array[String] = _collect_eligibility_reasons(elig, _loc())
 	if reason_lines.is_empty():
@@ -1183,77 +1429,107 @@ func _build_achievement_card(
 	var year_n: int = int(e.get("year", 0))
 	var age_n: int = int(e.get("age", 0))
 	var prog_text: String = str(e.get("progress_text", ""))
-	var card := _UI.panel(null, null, "Achievement_" + aid, true)
+	var badge_tex: Texture2D = (
+		Illustrated.tex(EARNED_ICON_PATH) if is_earned else UiSymbols.tex("badge_lock_brass")
+	)
+	var status_txt: String = (
+		_ui_text("ui.achievements.status.earned") if is_earned else _ui_text("ui.achievements.status.locked")
+	)
+	var card_parts: Dictionary = Illustrated.icon_entry_card(
+		parent,
+		badge_tex,
+		ename,
+		status_txt,
+		KNOWN_PILL_BG if is_earned else SEEN_PILL_BG,
+		edesc,
+		"",
+		40.0 if compact else DEFAULT_ENTRY_ICON_PX
+	)
+	var card: PanelContainer = card_parts["card"] as PanelContainer
+	var col: VBoxContainer = card_parts["body_col"] as VBoxContainer
+	var title_lbl: Label = card_parts["title_label"] as Label
+	var badge_panel: PanelContainer = card_parts["badge"] as PanelContainer
+	var icon_rect: TextureRect = card_parts["icon_rect"] as TextureRect
+	card.name = "Achievement_" + aid
 	card.focus_mode = Control.FOCUS_ALL
 	card.set_meta(&"entry_id", aid)
 	card.set_meta(&"entry_level", CodexStore.LEVEL_KNOWN if is_earned else CodexStore.LEVEL_SEEN)
-	card.add_theme_stylebox_override(
-		&"panel",
-		Illustrated.box(
-			Illustrated.PAPER if is_earned else Illustrated.PAPER_TILE,
-			Illustrated.BRASS if is_earned else Illustrated.BRASS_DIM,
-			2 if is_earned else 1,
-			8.0,
-			2
-		)
+	title_lbl.name = "AchievementName"
+	var body_lbl_node: Node = col.get_node_or_null("BodyLabel")
+	if body_lbl_node != null:
+		body_lbl_node.name = "AchievementDesc"
+	var sock: PanelContainer = icon_rect.get_parent() as PanelContainer
+	if sock != null:
+		sock.name = "EarnedBadgeIcon" if is_earned else "LockedMarker"
+		if is_earned and badge_tex == null:
+			sock.set_meta(&"placeholder", true)
+		elif not is_earned:
+			sock.add_theme_stylebox_override(&"panel", _UI.sb(Color("#2B1C12"), Illustrated.BRASS_DIM, 1, 3, 2.0))
+	var card_sb := Illustrated.recess(
+		Illustrated.PAPER if is_earned else Illustrated.PAPER_TILE,
+		Illustrated.BRASS if is_earned else Illustrated.BRASS_DIM,
+		2 if is_earned else 1,
+		0.0,
+		3
 	)
+	card_sb.content_margin_left = 8.0
+	card_sb.content_margin_right = 8.0
+	card_sb.content_margin_top = 5.0 if compact else 6.0
+	card_sb.content_margin_bottom = 5.0 if compact else 6.0
+	card_sb.border_width_bottom = 2
+	card.add_theme_stylebox_override(&"panel", card_sb)
 	card.modulate = Color(1.0, 1.0, 1.0, known_alpha if is_earned else seen_alpha)
-	var col := _UI.vbox(card, 4)
-	var top := _UI.hbox(col, 8)
-	if is_earned:
-		top.add_child(_make_earned_badge_icon(22.0))
-	else:
-		top.add_child(_make_locked_badge_icon(22.0))
-	_UI.wlbl(top, ename, 18, null, &"HeadingLabel", "AchievementName", true)
-	var ribbons := _UI.hbox(top, 4, "AchievementRibbons")
+	if not is_earned:
+		title_lbl.add_theme_color_override(&"font_color", SEEN_INK)
+		if body_lbl_node is Label:
+			(body_lbl_node as Label).add_theme_color_override(&"font_color", SEEN_INK)
+	var status_l: Label = _decorate_state_pill_with_seal(
+		badge_panel,
+		UiSymbols.ornament_texture("seal_jade" if is_earned else "seal_vermilion"),
+		"EarnedStatus"
+	)
+	var title_row: HBoxContainer = title_lbl.get_parent() as HBoxContainer
+	var ribbons := _UI.hbox(null, 4, "AchievementRibbons")
 	ribbons.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	if is_one_life:
 		var ol_blocked: bool = not is_earned and not can_one_life
-		ribbons.add_child(
-			_make_pill(
-				"RibbonOneLife",
-				_ui_text("ui.achievements.ribbon.one_life"),
-				Color("#4A191B") if ol_blocked else Color("#2A1A12"),
-				Illustrated.CINNABAR if ol_blocked else Illustrated.BRASS,
-				Illustrated.BONE,
-				"status_lock" if ol_blocked else "achievement_earned"
-			)
+		_add_sealed_pill(
+			ribbons,
+			_ui_text("ui.achievements.ribbon.one_life"),
+			Color("#4A191B") if ol_blocked else Color("#2A1A12"),
+			Illustrated.CINNABAR if ol_blocked else Illustrated.BRASS,
+			Illustrated.BONE,
+			UiSymbols.tex("badge_lock_brass" if ol_blocked else "achievement_earned"),
+			"RibbonOneLife"
 		)
 	if req_trib:
 		var tr_blocked: bool = not is_earned and not can_trib
-		ribbons.add_child(
-			_make_pill(
-				"RibbonTribulation",
-				_ui_text("ui.achievements.ribbon.tribulation"),
-				Color("#4A191B") if tr_blocked else Color("#24202C"),
-				Illustrated.CINNABAR if tr_blocked else Illustrated.BRASS,
-				Illustrated.BONE,
-				"status_lock" if tr_blocked else "sym_tribulation"
-			)
+		_add_sealed_pill(
+			ribbons,
+			_ui_text("ui.achievements.ribbon.tribulation"),
+			Color("#4A191B") if tr_blocked else Color("#24202C"),
+			Illustrated.CINNABAR if tr_blocked else Illustrated.BRASS,
+			Illustrated.BONE,
+			UiSymbols.tex("badge_lock_brass") if tr_blocked else DaoWayIcons.atlas_texture("start_loi_start"),
+			"RibbonTribulation"
 		)
-	var status_l := _UI.lbl(
-		ribbons,
-		_ui_text("ui.achievements.status.earned") if is_earned else _ui_text("ui.achievements.status.locked"),
-		0,
-		RosewoodTheme.SEMANTIC_GOOD_PAPER if is_earned else Color("#5E4F3D"),
-		false,
-		&"RowLabel",
-		"EarnedStatus"
-	)
-	if edesc != "":
-		_UI.wlbl(col, edesc, 0, null, &"", "AchievementDesc")
+	if title_row != null:
+		title_row.add_child(ribbons)
+		if badge_panel != null and badge_panel.get_parent() == title_row:
+			title_row.move_child(ribbons, badge_panel.get_index())
 	if is_earned:
-		_UI.wlbl(
+		var earned_meta := _UI.wlbl(
 			col,
 			_ui_text(
 				"ui.achievements.earned_meta",
-				{"life": life_str if life_str != "" else "Unknown", "year": year_n, "age": age_n}
+				{"life": life_str if life_str != "" else _t("ui.common.unknown"), "year": year_n, "age": age_n}
 			),
-			0,
+			12,
 			Illustrated.GILT,
 			&"RowLabel",
 			"AchievementEarnedMeta"
 		)
+		_UI.apply_surface_ink(earned_meta, &"paper", true)
 	if aid == "ngu_can_hoa_than" or str(e.get("progress_key", "")) == "ui.achievements.progress.root_tier_mastery":
 		var pparams: Dictionary = Dictionary(e.get("progress_params", {}))
 		var req_tiers: Array = Array(pparams.get("required_tiers", [1, 2, 3, 4, 5]))
@@ -1323,7 +1599,8 @@ func _build_achievement_card(
 	if prog_text != "":
 		tip_lines.append(prog_text)
 	tip_lines.append(_ui_text("ui.achievements.badge_only"))
-	var fact_parts: PackedStringArray = PackedStringArray([status_l.text])
+	var status_fact: String = status_l.text if status_l != null else status_txt
+	var fact_parts: PackedStringArray = PackedStringArray([status_fact])
 	if is_one_life:
 		fact_parts.append(_ui_text("ui.achievements.ribbon.one_life"))
 	if req_trib:
@@ -1335,7 +1612,6 @@ func _build_achievement_card(
 			"tip": {"title": ename, "fact": " · ".join(fact_parts), "summary": edesc, "lines": tip_lines}
 		}
 	)
-	parent.add_child(card)
 	var search_blob: String = (
 		"%s %s %s %s %s %s %s"
 		% [
@@ -1351,106 +1627,303 @@ func _build_achievement_card(
 	_entry_rows.append([card, TextNorm.fold(search_blob)])
 
 
-static func _make_earned_badge_icon(size_px: float = 20.0) -> PanelContainer:
-	var frame := _UI.panel(null, null, "EarnedBadgeIcon")
-	_UI.ctl(frame, {"sfv": Control.SIZE_SHRINK_CENTER, "min": Vector2(size_px + 4.0, size_px + 4.0)})
-	var sb := _UI.sb(RosewoodTheme.ELEMENT_CHIP_BG, Illustrated.BRASS, 1, 3, 2.0)
-	frame.add_theme_stylebox_override(&"panel", sb)
-	var icon_rect := TextureRect.new()
-	_UI.ctl(icon_rect, {"mf": Control.MOUSE_FILTER_IGNORE, "min": Vector2(size_px, size_px)})
-	icon_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	var tex: Texture2D = Illustrated.tex(EARNED_ICON_PATH)
-	if tex != null:
-		icon_rect.name = "BadgeTexture"
-		icon_rect.texture = tex
-		icon_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		icon_rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	else:
-		icon_rect.name = "BadgePlaceholder"
-		icon_rect.texture = PlaceholderArt.texture()
-		icon_rect.stretch_mode = TextureRect.STRETCH_TILE
-		frame.set_meta(&"placeholder", true)
-	frame.add_child(icon_rect)
-	return frame
-
-
-static func _make_locked_badge_icon(size_px: float = 22.0) -> PanelContainer:
-	var frame := _UI.panel(null, null, "LockedMarker")
-	_UI.ctl(frame, {"sfv": Control.SIZE_SHRINK_CENTER, "min": Vector2(size_px + 4.0, size_px + 4.0)})
-	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	frame.add_theme_stylebox_override(&"panel", _UI.sb(Color("#C9B78E"), Color(Illustrated.SEPIA, 0.85), 1, 3, 2.0))
-	var lock_tex: Texture2D = UiSymbols.tex("status_lock")
-	if lock_tex != null:
-		var icon_rect: TextureRect = _UI.tex_rect(
-			frame, lock_tex, Vector2(size_px, size_px), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "LockedTexture"
-		)
-		icon_rect.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		icon_rect.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		icon_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		icon_rect.modulate = Color(0.95, 0.90, 0.82, 0.90)
-	return frame
-
-
-static func _make_pill(
-	node_name: String, text: String, bg: Color, edge: Color, fg: Color, icon_id: String = ""
+static func _add_sealed_pill(
+	parent: Control,
+	text: String,
+	bg: Color,
+	edge: Color,
+	fg: Color,
+	icon_tex: Texture2D = null,
+	node_name: String = "",
+	label_name: String = ""
 ) -> PanelContainer:
-	if icon_id != "":
-		return _UI.icon_pill(null, icon_id, text, bg, edge, fg, 12, 14, node_name)
-	return _UI.pill(text, bg, edge, fg, 12, 6.0, 2.0, &"", node_name)
+	var p := _UI.panel(parent, _UI.sb(bg, edge, 1, 3, 6.0, 2.0), node_name)
+	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var row := _UI.hbox(p, 4)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if icon_tex != null:
+		var ic: TextureRect = _UI.tex_rect(row, icon_tex, Vector2(13, 13), TextureRect.STRETCH_KEEP_ASPECT_CENTERED)
+		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var l := _UI.lbl(row, text, 12, fg, false, &"", label_name)
+	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.accessibility_name = text
+	return p
 
 
-static func _set_btn_icon(b: Button, sym_id: String, px: int = 16) -> void:
-	if sym_id == "":
-		return
-	var t: Texture2D = UiSymbols.tex(sym_id)
+static func _decorate_state_pill_with_seal(
+	badge_panel: PanelContainer, seal_tex: Texture2D, label_name: String
+) -> Label:
+	if badge_panel == null:
+		return null
+	var existing_lbl: Label = badge_panel.get_node_or_null("StatePillLabel") as Label
+	if existing_lbl == null:
+		return null
+	existing_lbl.name = label_name
+	if seal_tex == null:
+		return existing_lbl
+	badge_panel.remove_child(existing_lbl)
+	var row := _UI.hbox(badge_panel, 4, "StatePillRow")
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var ic: TextureRect = _UI.tex_rect(
+		row, seal_tex, Vector2(13, 13), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "StateSealIcon"
+	)
+	ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	existing_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(existing_lbl)
+	return existing_lbl
+
+
+static func _set_btn_icon_tex(b: Button, t: Texture2D, px: int = 16) -> void:
 	if t != null:
 		b.icon = t
 		b.add_theme_constant_override(&"icon_max_width", px)
 		b.add_theme_constant_override(&"h_separation", 6)
 
 
-static func _book_icon_id(bid: String) -> String:
+static func _first_tex(paths: Array[String]) -> Texture2D:
+	for p in paths:
+		if p != "" and ResourceLoader.exists(p):
+			var loaded: Texture2D = Illustrated.tex(p)
+			if loaded != null:
+				return loaded
+	return null
+
+
+static func _square_if_portrait(t: Texture2D) -> Texture2D:
+	if t != null and t.get_height() > t.get_width():
+		return Illustrated.top_crop_square(t)
+	return t
+
+
+static func _book_icon_tex(bid: String) -> Texture2D:
 	match bid:
 		"recipes":
-			return "sym_pill"
+			return _first_tex(["res://assets/icons/items/pill_tu_khi_dan.png", "res://assets/icons/ui/win_inventory.png"])
 		"variants":
-			return "elem_hon_don"
+			var dt: Texture2D = DaoWayIcons.atlas_texture("start_hon_don_start")
+			return dt if dt != null else UiSymbols.tex("win_dao_do")
 		"secrets":
-			return "bubble_explore"
+			return UiSymbols.tex("bubble_explore")
 		"cast":
-			return "win_character"
+			return UiSymbols.tex("win_character")
 		"history":
-			return "sym_chronicle"
+			return UiSymbols.tex("win_news")
 		"techniques":
-			return "sym_scroll"
+			return _first_tex(["res://assets/icons/items/cong_phap_kim.png", "res://assets/icons/ui/win_wiki.png"])
 		"items":
-			return "sym_artifact"
+			return _first_tex(["res://assets/icons/items/artifact_phi_kiem.png", "res://assets/icons/ui/win_inventory.png"])
 		"beasts":
-			return "win_beasts"
+			return UiSymbols.tex("win_beasts")
 		"herbs":
-			return "sym_herb"
+			return _first_tex(["res://assets/icons/items/herb_ngung_khi_thao.png", "res://assets/icons/trade_goods/class_herb1.png"])
 		"lives":
-			return "sym_karma"
+			return UiSymbols.tex("badge_star_dao")
 		"achievements":
-			return "achievement_earned"
-	return "win_codex"
+			return Illustrated.tex(EARNED_ICON_PATH)
+	return UiSymbols.tex("win_codex")
 
 
-static func _ach_cat_icon_id(cid: String) -> String:
+static func _ach_cat_icon_tex(cid: String) -> Texture2D:
 	match cid:
 		"realms_roots":
-			return "realm_truc_co"
+			return UiSymbols.tex("realm_truc_co")
 		"crafts_abode":
-			return "sym_forge"
+			return _first_tex(["res://assets/icons/buildings/artifact_forge.png", "res://assets/icons/ui/win_abode.png"])
 		"combat_rankings":
-			return "status_combat"
+			return UiSymbols.tex("badge_combat_jian")
 		"world_ties":
-			return "win_relationships"
+			return UiSymbols.tex("win_relationships")
 		"dao_do_builds":
-			return "win_dao_do"
+			return UiSymbols.tex("win_dao_do")
 		"one_life_prestige":
-			return "achievement_earned"
-	return "achievement_earned"
+			return Illustrated.tex(EARNED_ICON_PATH)
+	return Illustrated.tex(EARNED_ICON_PATH)
+
+
+static func _ensure_named_beast_portraits() -> void:
+	if _named_beast_portraits_loaded:
+		return
+	_named_beast_portraits_loaded = true
+	var lt_cfg: Dictionary = {}
+	var fb: FileAccess = FileAccess.open("res://assets/data/creatures_linh_thu.json", FileAccess.READ)
+	if fb != null:
+		var parsed_lt: Variant = JSON.parse_string(fb.get_as_text())
+		if parsed_lt is Dictionary:
+			lt_cfg = parsed_lt as Dictionary
+	var fams: Dictionary = lt_cfg.get("beast_families", {}) if lt_cfg.get("beast_families", {}) is Dictionary else {}
+	var fw: FileAccess = FileAccess.open("res://assets/data/world_history.json", FileAccess.READ)
+	if fw == null:
+		return
+	var parsed_wh: Variant = JSON.parse_string(fw.get_as_text())
+	if not (parsed_wh is Dictionary):
+		return
+	var beasts_v: Variant = (parsed_wh as Dictionary).get("beasts", [])
+	if not (beasts_v is Array):
+		return
+	for b in beasts_v as Array:
+		if not (b is Dictionary):
+			continue
+		var bd: Dictionary = b as Dictionary
+		var bk: String = str(bd.get("key", "")).strip_edges().to_lower().replace("-", "_")
+		if bk == "":
+			continue
+		var resolved_p: String = str(bd.get("portrait_path", "")).strip_edges()
+		if resolved_p == "":
+			var tags: Array = Array(bd.get("tags", [])) if bd.get("tags", []) is Array else []
+			var fid: String = CompanionRules.infer_family(lt_cfg, tags)
+			if fid != "":
+				var fdef_v: Variant = fams.get(fid, {})
+				if fdef_v is Dictionary:
+					resolved_p = str((fdef_v as Dictionary).get("portrait_path", "")).strip_edges()
+				if resolved_p == "":
+					resolved_p = "res://assets/portraits/beasts/family_%s.webp" % fid
+		if resolved_p != "":
+			_named_beast_portraits[bk] = resolved_p
+
+
+static func _resolve_entry_art(book_id: String, e: Dictionary) -> Texture2D:
+	var eid: String = str(e.get("id", "")).strip_edges()
+	var slug: String = eid.to_lower().replace("-", "_")
+	var src_dom: String = str(e.get("source_domain", "")).strip_edges()
+	match book_id:
+		Codex.BOOK_BEASTS:
+			if eid.begins_with("family:"):
+				var fid: String = eid.substr(7).strip_edges().to_lower().replace("-", "_")
+				var ft: Texture2D = _first_tex(["res://assets/portraits/beasts/family_%s.webp" % fid])
+				if ft != null:
+					return _square_if_portrait(ft)
+			elif eid.begins_with("insect:"):
+				var sid: String = eid.substr(7).strip_edges().to_lower().replace("-", "_")
+				var it: Texture2D = _first_tex(["res://assets/icons/insects/%s.png" % sid])
+				if it != null:
+					return it
+			else:
+				var probe_paths: Array[String] = [
+					"res://assets/portraits/beasts/%s.webp" % slug,
+					"res://assets/portraits/beasts/family_%s.webp" % slug,
+				]
+				var explicit_p: String = str(e.get("portrait_path", "")).strip_edges()
+				if explicit_p != "":
+					probe_paths.append(explicit_p)
+				var entry_fid: String = str(e.get("family_id", "")).strip_edges().to_lower().replace("-", "_")
+				if entry_fid != "":
+					probe_paths.append("res://assets/portraits/beasts/family_%s.webp" % entry_fid)
+				_ensure_named_beast_portraits()
+				var mapped_p: String = str(_named_beast_portraits.get(slug, ""))
+				if mapped_p != "":
+					probe_paths.append(mapped_p)
+				var bt: Texture2D = _first_tex(probe_paths)
+				if bt != null:
+					return _square_if_portrait(bt)
+			return UiSymbols.tex("win_beasts")
+		Codex.BOOK_CAST:
+			var ct: Texture2D = _first_tex(["res://assets/portraits/cast/%s.webp" % slug])
+			if ct != null:
+				return _square_if_portrait(ct)
+			return UiSymbols.tex("win_character")
+		Codex.BOOK_RECIPES:
+			if eid.begins_with("phu_bao_t") or e.has("pb_tier"):
+				var pbt: Texture2D = _first_tex(["res://assets/icons/items/talisman_phu_bao.png"])
+				if pbt != null:
+					return pbt
+			var rt: Texture2D = _first_tex([
+				"res://assets/icons/items/pill_%s.png" % eid,
+				"res://assets/icons/items/talisman_%s.png" % eid,
+				"res://assets/icons/items/artifact_%s.png" % eid,
+				"res://assets/icons/items/%s.png" % eid,
+				"res://assets/icons/wards/ward_%s.png" % slug,
+			])
+			if rt != null:
+				return rt
+			if src_dom == "crafting_formations":
+				return _first_tex([
+					"res://assets/icons/items/diagram_manual.png",
+					"res://assets/icons/buildings/formation_hall.png",
+				])
+			return _book_icon_tex(book_id)
+		Codex.BOOK_ITEMS:
+			var item_t: Texture2D = _first_tex([
+				"res://assets/icons/items/named_%s.png" % eid,
+				"res://assets/icons/items/treasure_%s.png" % eid,
+				"res://assets/icons/items/artifact_%s.png" % eid,
+				"res://assets/icons/items/%s.png" % eid,
+				"res://assets/icons/trade_goods/%s.png" % slug,
+			])
+			if item_t != null:
+				return item_t
+			return _book_icon_tex(book_id)
+		Codex.BOOK_HERBS:
+			var ht: Texture2D = _first_tex([
+				"res://assets/icons/items/herb_%s.png" % eid,
+				"res://assets/icons/items/herb_%s.png" % slug,
+				"res://assets/icons/trade_goods/%s.png" % slug,
+				"res://assets/icons/trade_goods/class_herb1.png",
+			])
+			if ht != null:
+				return ht
+			return _book_icon_tex(book_id)
+		Codex.BOOK_TECHNIQUES:
+			var tt: Texture2D = _first_tex([
+				"res://assets/icons/techniques/tech_%s.png" % slug,
+				"res://assets/icons/techniques/%s.png" % slug,
+				"res://assets/icons/arts/art_%s.png" % slug,
+			])
+			if tt != null:
+				return tt
+			for el in ["kim", "moc", "thuy", "hoa", "tho"]:
+				if slug.contains(el):
+					var et: Texture2D = _first_tex(["res://assets/icons/items/cong_phap_%s.png" % el])
+					if et != null:
+						return et
+			var dwt: Texture2D = DaoWayIcons.icon_texture({"id": slug, "category": "arts"})
+			return dwt if dwt != null else _book_icon_tex(book_id)
+		Codex.BOOK_VARIANTS:
+			var vt: Texture2D = DaoWayIcons.icon_texture({"id": slug, "element": slug, "category": "element"})
+			return vt if vt != null else _book_icon_tex(book_id)
+		Codex.BOOK_SECRETS:
+			var skind: String = str(e.get("secret_kind", "")).strip_edges().to_lower()
+			match skind:
+				"abode":
+					return _first_tex([
+						"res://assets/icons/ui/bubble_abode.png",
+						"res://assets/icons/buildings/meditation_chamber.png",
+					])
+				"rare herb patch":
+					return _first_tex([
+						"res://assets/icons/trade_goods/class_herb2.png",
+						"res://assets/icons/items/herb_ngung_khi_thao.png",
+					])
+				"pocket vein", "hidden spring":
+					return _first_tex([
+						"res://assets/icons/buildings/qi_channel.png",
+						"res://assets/icons/items/treasure_tay_tran_linh_tuyen.png",
+					])
+				"buried cache":
+					return _first_tex([
+						"res://assets/icons/items/treasure_dao_an.png",
+						"res://assets/icons/trade_goods/class_special1.png",
+					])
+				"blessed_large", "blessed_small":
+					return _first_tex([
+						"res://assets/icons/buildings/gathering_array.png",
+						"res://assets/icons/ui/win_places.png",
+					])
+				"ruin", "secret_realm":
+					return _first_tex([
+						"res://assets/illustrations/great_projects/ho_thanh_dai_tran.png",
+						"res://assets/icons/ui/bubble_explore.png",
+					])
+			return UiSymbols.tex("bubble_explore")
+		Codex.BOOK_HISTORY:
+			return _first_tex([
+				"res://assets/icons/ui/win_news.png",
+				"res://assets/ui/ornaments/seal_vermilion.png",
+			])
+	return _book_icon_tex(book_id)
 
 
 static func _resolve_life_realm_index(life: Dictionary, realm_str: String) -> int:

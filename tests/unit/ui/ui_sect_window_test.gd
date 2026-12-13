@@ -48,8 +48,8 @@ static func _texts(n: Node) -> String:
 func test_the_gate_lists_each_need_with_met_or_not_in_words() -> void:
 	var w := _window(_member())
 	var t: String = _texts(w.body)
-	assert_true(t.contains("✗ contribution 85 of 400 — not met") and t.contains("✓ standing 12 of 0 — met"), t)
-	assert_true(t.contains("▶ outer disciple"), "the ladder marks the current rank")
+	assert_true(t.contains("contribution 85 of 400 — not met") and t.contains("standing 12 of 0 — met"), t)
+	assert_true(t.contains("outer disciple"), "the ladder marks the current rank")
 
 
 func test_promote_is_greyed_until_the_gate_is_met() -> void:
@@ -160,7 +160,7 @@ func test_your_place_colors_met_jade_unmet_cinnabar_and_accents_current_rank() -
 	var pill: PanelContainer = _find(w, "CurrentRankPill") as PanelContainer
 	var cur: Label = _find(w, "CurrentRankLabel") as Label
 	assert_true(pill != null and cur != null, "current rank gets an accented ladder pill")
-	assert_eq(cur.text, "▶ outer disciple")
+	assert_eq(cur.text, "outer disciple")
 	assert_eq(cur.theme_type_variation, &"RowLabel", "current rank uses bold strong font variation")
 	var psb: StyleBoxFlat = pill.get_theme_stylebox(&"panel") as StyleBoxFlat
 	assert_true(psb != null and psb.border_color == Illustrated.BRASS, "current rank pill has antique-brass accent border")

@@ -42,6 +42,27 @@ Rules that hold for **every** pattern:
 
 **Lineage** (`design/research/ui-patterns-paradox-poe-2026-11-22.md`): tooltips and concepts from CK3 and Victoria 3; number breakdowns, lists, outliner and notification settings from Victoria 3; alert muting, automation and map-mode breadth from EU5; item tooltips, comparison, tree search and path preview from Path of Exile and Path of Building — genre conventions only, never any game's art, icons, or frames.
 
+### Visual Craft, Proportion & Density Standards (Ratified 2026-12-13)
+
+Added after the 18-screen baseline audit (`production/qa/uiux-council-2026-12-13/UIUX-NEW-RULESET.md`) to lock grand-strategy visual polish across every Z6 window and full-screen canvas:
+
+- **The `35%` Top-Chrome Ceiling (`1280×720`)**: Non-scrolling top chrome (title bar + sticky status strip + KPI strip + tab bar + search) MUST occupy `<= 35%` of panel height at `1280×720`, guaranteeing `>= 4–6` list rows or `1` full primary decision block plus a preview of the next above the fold. Never stack a tall `2×2` KPI block when a single `48–52 px` horizontal brass strip fits without dropping below `115 px`/tile.
+- **Strict Surface-Matched Contrast & Active-Tab Clarity**: Parchment (`#E3D4AE`–`#D8C7A0`) exclusively uses dark ink (`#2B2118` / `#4A3424`, `>= 4.5:1`); bone (`#E8D9B5`) is restricted to dark rosewood or cinnabar fills (`luminance < 0.20`). All tab bars share one SSOT (`WindowUiHelpers.tab_strip()`): **Active tab** = burnished rosewood `#4D301C` + `2 px` illuminated `#E8C166` brass bar + bold `#FFF4D8` text; **Inactive tab** = recessed rosewood `#24160F` + `#7A5E36` rim + `#C9B896` text. Cinnabar (`#84191B`) stays exclusive to `<= 1` commit CTA per window/modal.
+- **Zero Unanchored Data Surfaces**: Every entity card, Codex entry, Quest, Way card, Companion row, or Ranking row MUST lead with a `24–48 px` painted domain anchor (portrait, beast/item/herb/art/building icon, realm crest, or Way medallion) paired with formatted values and semantic `State pills` — never bare text rows, raw ASCII brackets (`[Glimpsed]`), raw element tokens (`[hoa]`), or shorthand (`200 LT`).
+- **Proportional Split-Row Height Lock**: Whenever a portrait or hero thumbnail sits beside a metadata column (`SectWindow`, `CharacterWindow`, `BeastsWindow`), both columns MUST terminate within `<= 24 layout px` of each other (`Illustrated.portrait_banner_row()`), docking a `28 px` dark-wood nameplate beneath the portrait and moving variable-length lore, holdings, and trait strips **full-width underneath**.
+- **Intrinsic Overlay Sizing & Safe-Zone Clamping**: Hover tooltips (`Inventory`, `Places`) and canvas node cards (`Đạo Đồ`, `The Way`) MUST shrink-wrap to content height (`<= 24 px` empty bottom tail), structure rich place tooltips into scannable bands (**Vista Banner → Stat Pill Strip → Facilities/Wonders → Lore**) instead of flat prose walls, and clamp strictly outside fixed corner canvas controls (zoom bar & minimap).
+- **Single-Source State Signaling (Anti-Redundancy Lock Rule)**: Global modal/location locks (*"Away from Abode"*, *"Read-only Market"*, *"Look-only event waiting"*) are announced **once** in the sticky status strip (`S2`); individual rows show one compact disabled action button with a brass lock glyph and hover reason — never repeating full-sentence lock warnings beside a second `[Locked]` chip on every row.
+- **Utility Form Restraint**: Settings and configuration pages (`GameMenu` Settings) omit decorative 14 px left-column row icons, using clean two-column typography and `divider_brass_filigree.png` section rules instead.
+
+#### New / Standardized Composite Patterns
+
+| Pattern | Category | Status | Used in | Contract Summary |
+|---|---|---|---|---|
+| **Portrait banner row** | Layout | Stable | `SectWindow`, `CharacterWindow` (self & NPC), `BeastsWindow` | `116–130 px` framed portrait + docked `28 px` dark-wood nameplate locked within `<= 24 px` of right-side identity + `Responsive stat strip`; multi-line lore/holdings/traits span full-width beneath. |
+| **Icon entry card** | Data display | Stable | `CodexWindow`, `QuestsWindow`, `WayGraphView` switcher, `BeastsWindow`, `AbodeScreen` plots | Framed `36–44 px` dark-wood brass icon socket + title + right-aligned semantic `State pill` + concise body + brass meta footer; `<= 40%` empty horizontal dead space. |
+| **Responsive stat strip** | Data display | Stable | `ProvinceWindow`, `SectWindow`, `CharacterWindow` Combat, `AbodeScreen`, `EconomyWindow`, `BeastsWindow` | Compact brass-rimmed metric tiles (`44–52 px` tall, `min_tile_w >= 115 px` compact / `140 px` wide); auto-folds `4×1` → `2×2` below `480 px` to eliminate `...` truncation. |
+| **Dao Way badge & card** | Data display | Stable | `WayGlimpseModal`, `WayGraphView` switcher & header, `DaoDoScreen`, Event Card Way tags | Unique circular painted medallion (`DaoWayIcons`) inside a bronze ring rim-tinted with `way.accent`, paired in 3-tier hierarchy: **Identity + Category/State Seal → Italic `Đạo Ngôn` → Mechanical Pillar (`dao.summary` + `theme_stats`) + Capstone Progress**. |
+
 ---
 
 ## Pattern Catalog
@@ -124,6 +145,10 @@ Ordered identically to `## Patterns` below. `Status`: **Stable** (implemented or
 | [Save row](#save-row) | Data display / Input | Stable | `GameMenu` Save & Load pages (`ADR-0011`) | Standard UI |
 | [Setting row](#setting-row) | Settings | Stable | `GameMenu` Settings page | Standard UI |
 | [Illustrated index and entry header](#illustrated-index-and-entry-header) | Layout | Stable | `WikiWindow` (`W2` + `W3a` Contents) | CK3 encyclopedia |
+| [Portrait banner row](#portrait-banner-row) | Layout | Stable | `SectWindow`, `CharacterWindow` (self & NPC), `BeastsWindow` | Grand-strategy character headers |
+| [Icon entry card](#icon-entry-card) | Data display | Stable | `CodexWindow`, `QuestsWindow`, `WayGraphView` switcher, `BeastsWindow`, `AbodeScreen` plots | Victoria 3, CK3 |
+| [Responsive stat strip](#responsive-stat-strip) | Data display | Stable | `ProvinceWindow`, `SectWindow`, `CharacterWindow` Combat, `AbodeScreen`, `EconomyWindow`, `BeastsWindow` | Victoria 3 KPI bars |
+| [Dao Way badge & card](#dao-way-badge--card) | Data display | Stable | `WayGlimpseModal`, `WayGraphView` switcher & header, `DaoDoScreen`, Event Card Way tags | Path of Exile keystone medallions |
 
 ---
 
@@ -1956,6 +1981,95 @@ Ordered identically to `## Patterns` below. `Status`: **Stable** (implemented or
 **Implementation notes**: `WikiWindow` (`src/ui/windows/wiki_window.gd`); reads strictly from frozen `GameData` (`ADR-0012`) and `Loc` (`ADR-0010`).
 
 **When to use**: in-game encyclopedia, glossary, and tutorial persistence pages. **When NOT to use**: live entity inspection (use [Side panel with history](#side-panel-with-history)).
+
+---
+
+### Composite Visual Craft Patterns (Ratified 2026-12-13)
+
+#### Portrait banner row
+**Category**: Layout · **Status**: Stable · **Used in**: `SectWindow`, `CharacterWindow` (self & NPC), `BeastsWindow`
+
+**Description**: Proportion-locked two-column hero header pairing a framed portrait + docked dark-wood nameplate on the left with an identity column and [Responsive stat strip](#responsive-stat-strip) on the right, keeping both columns balanced without floating parchment void (`R-5`).
+
+**Specification**:
+- Left column: `116–130 px` brass-framed portrait inside a dark rosewood socket (`#22150E`, `1–2 px` `#C9A25A` rim, optional `frame_portrait_hero.png`) + docked `28 px` dark-wood nameplate footer (`~168 px` total height).
+- Right column: localized name/title/rank metadata + compact [Responsive stat strip](#responsive-stat-strip). Both columns MUST terminate within `<= 24 layout px` at `1280×720` and `1920×1080`.
+- Multi-line lore, holdings, and trait rows MUST flow full-width beneath the split row rather than stretching the right column.
+
+**States**:
+- **Default**: balanced portrait + identity + stat strip at `<= 24 px` height delta.
+- **Dead / Missing Art**: desaturated portrait with `"†"` / `"died"` text (`Portrait frame and round medallion`), or `PlaceholderArt` if expected art is broken on disk.
+
+**Accessibility**: Portrait decorative (`focus_mode = NONE`); nameplate and right-side metadata expose full localized summary via `loc.t()`.
+
+**Implementation notes**: `Illustrated.portrait_banner_row()` (`src/ui/windows/illustrated.gd`).
+
+**When to use**: any window header pairing a character, sect head, or beast portrait with structured metadata. **When NOT to use**: pure prose banners without a right-hand metadata strip (use [Hero painting](#hero-painting)).
+
+---
+
+#### Icon entry card
+**Category**: Data display · **Status**: Stable · **Used in**: `CodexWindow`, `QuestsWindow`, `WayGraphView` switcher, `BeastsWindow`, `AbodeScreen` plots
+
+**Description**: Painted-asset-anchored entity card combining a framed domain icon socket with structured title, semantic status pill, concise body, and brass meta footer (`R-4`).
+
+**Specification**:
+- Leading anchor: `36–44 px` dark-wood brass icon socket resolved from existing disk assets (`portraits/`, `art/places/`, `icons/items/`, `icons/trade_goods/`, `icons/arts/`, `icons/techniques/`, `icons/wards/`, `icons/buildings/`, `icons/dao_do/game/`, `icons/traits/`, `ui/ornaments/`) — never a bare text row when matching disk art exists, and never `sym_*` stickers or `status_*` squares.
+- Header row: localized title (`loc.t()` / `loc.resolve_data()`) + right-aligned semantic [State pill](#state-pill).
+- Body & footer: concise wrapped description (`AUTOWRAP_WORD_SMART`, `+40%` `en_PSEUDO` safe) + brass meta footer; wide cards MUST NOT leave `> 40%` empty horizontal dead space.
+
+**States**:
+- **Default / Interactive**: parchment inset (`#E3D4AE`–`#D8C7A0`) with dark-ink text (`>= 4.5:1`), or focusable card with double focus ring and brass rim highlight on hover.
+- **Locked / Missing Art**: single compact disabled CTA with brass lock glyph + tooltip reason (`R-10`); broken expected file paths render `PlaceholderArt`.
+
+**Accessibility**: Interactive cards expose full localized summary in `accessibility_name`; status meaning is carried by pill text, never colour alone.
+
+**Implementation notes**: `Illustrated.icon_entry_card()` (`src/ui/windows/illustrated.gd`).
+
+**When to use**: repeating entity cards across Codex, Quests, Places, Companions, Rankings, Abode plots, and Sect halls. **When NOT to use**: dense settings rows (`Setting row`) or bare stat tiles (`Responsive stat strip`).
+
+---
+
+#### Responsive stat strip
+**Category**: Data display · **Status**: Stable · **Used in**: `ProvinceWindow`, `SectWindow`, `CharacterWindow` Combat, `AbodeScreen`, `EconomyWindow`, `BeastsWindow`
+
+**Description**: Brass-rimmed KPI / stat grid with a hard minimum tile floor (`>= 115 px` compact / `140 px` wide) that auto-folds cleanly before labels or numbers can clip mid-token (`R-6`).
+
+**Specification**:
+- Tiles are `44–52 px` tall on compact headers with dark-ink text on parchment (`>= 4.5:1`) or bone text on explicit dark rosewood (`luminance < 0.20`).
+- `min_tile_w >= 115 px` compact / `140 px` wide; 4-across strips auto-fold `4×1` → `2×2` when column width drops below `480 px` so labels and values never truncate mid-word (`Populati...`, `Main go...`).
+- Never stack a tall `2×2` KPI block if a single `48–52 px` horizontal brass strip fits within the `35%` top-chrome ceiling at `1280×720` (`R-7`).
+
+**States**:
+- **Wide (`> 480 px` column)**: single horizontal `4×1` strip.
+- **Compact (`<= 480 px` column)**: `2×2` fold preserving `>= 115 px` tile width and `<= 24 px` portrait delta when paired inside `Portrait banner row`.
+
+**Accessibility**: Each tile exposes `"<label> <value>"` via `accessibility_name`; optional detail routes through `TooltipLayer` [Breakdown](#breakdown).
+
+**Implementation notes**: `Illustrated.responsive_stat_grid()` (`src/ui/windows/illustrated.gd`).
+
+**When to use**: compact 2–4 metric summary strips in window headers and sub-panes. **When NOT to use**: large narrative cards (`Icon entry card`).
+
+---
+
+#### Dao Way badge & card
+**Category**: Data display · **Status**: Stable · **Used in**: `WayGlimpseModal`, `WayGraphView` switcher & header, `DaoDoScreen`, Event Card Way tags
+
+**Description**: Iconic circular Dao Way medallion (`DaoWayIcons` 4-tier cascade) paired with a structured 3-tier Way card replacing `sym_*` stickers and raw `[Glimpsed]` brackets (`R-8`, `R-12`).
+
+**Specification**:
+- **Medallion (`DaoWayIcons` / `Illustrated.dao_way_badge()`)**: circular painted icon inside an aged-bronze ring (`frame_keystone` / `crest_socket_realm`) rim-tinted with `way.accent` from `assets/data/dao.json`, resolved deterministically: (1) curated hero override (`way_id -> asset`) → (2) `start_<elem>_start` → (3) deterministic Đạo Đồ / Combat Art / Technique / Trait pool (`zero` duplicate icons among simultaneously offered Ways in `WayGlimpseModal`) → (4) 10 category medallions (`dd_keystone` / `dd_idea`).
+- **3-tier card hierarchy**: **Identity + localized Category/State Seal** (`Glimpsed` / `Keystoned` / `Mastered` via `loc.t()`) → **Italic `Đạo Ngôn`** → **Mechanical Pillar (`dao.summary` + `theme_stats`) + Capstone Progress**.
+
+**States**:
+- **Glimpsed / Active / Keystoned / Mastered**: communicated via localized `State pill` / seal + `way.accent` rim tint (`never` raw `[Glimpsed]` ASCII brackets).
+- **Compact Badge (Event Card / Switcher)**: medallion + localized Way name (`>= 14 px` / `16 px` surface-matched ink).
+
+**Accessibility**: Full localized `"<Way name>, <category>, <state>"` summary in `accessibility_name`; zero `sym_*` fallbacks or untranslated tokens.
+
+**Implementation notes**: `DaoWayIcons` and `Illustrated.dao_way_badge()` (`src/ui/windows/illustrated.gd`); reads `assets/data/dao.json` and `assets/icons/dao_do/game/icons.json` strictly through `GameData` / read-only view dicts (`ADR-0006`).
+
+**When to use**: every Dao Way surface across modals, Way graph, Đạo Đồ, and Event Cards. **When NOT to use**: generic combat buffs (`Status chip`) or items (`Rarity-framed item tile`).
 
 ---
 

@@ -114,6 +114,11 @@ const MENU_BANNER_HEIGHT := 150.0
 const MENU_BANNER_HEIGHT_COMPACT := 60.0
 const COMPACT_HEIGHT := 760.0
 const COMPACT_SUBPAGE_RESERVE := 350.0
+const COMPACT_SETTINGS_RESERVE := 322.0
+const COMPACT_SETTINGS_ROW_SEP := 5
+const WIDE_SETTINGS_ROW_SEP := 3
+const COMPACT_SETTINGS_SECTION_TOP := 12
+const WIDE_SETTINGS_SECTION_TOP := 8
 const SEASON_SYMS := ["season_spring", "season_summer", "season_autumn", "season_winter"]
 
 const SETTING_ICONS := {
@@ -360,6 +365,7 @@ func _init() -> void:
 	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_body.add_theme_constant_override("separation", 6)
 	_scroll.add_child(_body)
+	_UI.add_scroll_fade(_scroll, Illustrated.PAPER)
 	_UI.filigree_rule(box, 6.0, "FooterFiligree")
 	var foot := _UI.hbox(box, 8, "FooterRow")
 	_back.name = "BackButton"
@@ -472,7 +478,16 @@ func fit_height(layout_h: float = 0.0) -> void:
 		var content_h: float = _body.get_combined_minimum_size().y + (6.0 if compact else 12.0)
 		_scroll.custom_minimum_size.y = clampf(content_h, 280.0, minf(max_h, 620.0 if _page == "title" else 580.0))
 	elif _page == "settings":
-		var reserve: float = COMPACT_SUBPAGE_RESERVE if compact else 324.0
+		var row_sep: int = COMPACT_SETTINGS_ROW_SEP if compact else WIDE_SETTINGS_ROW_SEP
+		var sec_top: int = COMPACT_SETTINGS_SECTION_TOP if compact else WIDE_SETTINGS_SECTION_TOP
+		for col_name in ["SettingsColLeft", "SettingsColRight"]:
+			var col_node: VBoxContainer = _body.find_child(col_name, true, false) as VBoxContainer
+			if col_node != null:
+				col_node.add_theme_constant_override(&"separation", row_sep)
+				for ch in col_node.get_children():
+					if ch is MarginContainer and bool(ch.get_meta(&"has_top_gap", false)):
+						(ch as MarginContainer).add_theme_constant_override(&"margin_top", sec_top)
+		var reserve: float = COMPACT_SETTINGS_RESERVE if compact else 324.0
 		var max_h: float = clampf(_layout_h - reserve, 220.0, 756.0)
 		var content_h: float = _body.get_combined_minimum_size().y + (12.0 if compact else 4.0)
 		_scroll.custom_minimum_size.y = clampf(content_h, 200.0, max_h)
@@ -486,6 +501,8 @@ func fit_height(layout_h: float = 0.0) -> void:
 		var max_h: float = clampf(_layout_h - reserve, 200.0, 540.0)
 		var content_h: float = _body.get_combined_minimum_size().y + 12.0
 		_scroll.custom_minimum_size.y = clampf(content_h, 120.0, max_h)
+	_UI.sync_scroll_fade(_scroll)
+	_UI.sync_scroll_fade.call_deferred(_scroll)
 
 
 ## Formatted application version tag from `project.godot` (`application/config/version`, e.g. `"v1.0.0"`).
@@ -602,6 +619,12 @@ func back_or_close() -> void:
 ## Refreshes menu chrome and rebuilds the active page live on [signal Loc.locale_changed]
 ## (including W8 save rows and native-script Language options).
 func refresh_locale() -> void:
+	_refresh_chrome_labels()
+	if visible:
+		_build()
+
+
+func _refresh_chrome_labels() -> void:
 	_UI.ctl(_close, {"a11y": _t("ui.menu.close_the_game_menu"), "tip": _t("ui.menu.resume_esc")})
 	_back.text = _t("ui.menu.back")
 	_copy.text = _t("ui.menu.copy_seed")
@@ -609,8 +632,6 @@ func refresh_locale() -> void:
 	_credits_btn.text = _t("ui.menu.credits")
 	_credits_btn.accessibility_name = _t("ui.menu.credits")
 	TooltipLayer.set_tip(_credits_btn, {"title": _t("ui.menu.credits"), "summary": _t("ui.menu.credits_tip")})
-	if visible:
-		_build()
 
 
 ## Hides the game menu unless a save/load job is busy, restores opener focus, and emits [signal closed].
@@ -794,6 +815,7 @@ func _build() -> void:
 		_footer.text = ("%s · %s" % [footer_text, ver_tag]) if footer_text != "" else ver_tag
 	else:
 		_footer.text = footer_text
+	_refresh_chrome_labels()
 	_back.visible = (_page != root_page) and (not _settings_only)
 	_back.disabled = _busy
 	_close.visible = not _title_mode
@@ -832,7 +854,7 @@ func _build() -> void:
 				)
 		"new_game":
 			_title.text = _t("ui.menu.new_game")
-			hdr_sym = "status_star"
+			hdr_sym = "badge_star_dao"
 			_build_new_game()
 		"save":
 			_title.text = _t("ui.menu.save_game")
@@ -844,7 +866,7 @@ func _build() -> void:
 			_build_load()
 		"settings":
 			_title.text = _t("ui.menu.settings")
-			hdr_sym = "status_star"
+			hdr_sym = "badge_star_dao"
 			_build_settings()
 		"credits":
 			_title.text = _t("ui.menu.credits")
@@ -872,6 +894,7 @@ func _refit_current() -> void:
 		if _reset_scroll_pending:
 			_reset_scroll_pending = false
 			_scroll.scroll_vertical = 0
+		_UI.sync_scroll_fade(_scroll)
 
 
 func _on_viewport_resized() -> void:
@@ -1009,7 +1032,7 @@ func _build_title() -> void:
 	lang_row.add_child(lang_opt)
 	var set_btn := _button(_t("ui.menu.settings"), _box, show_page.bind("settings"))
 	set_btn.name = "TitleSettings"
-	_set_btn_icon(set_btn, "status_star", 16, 6)
+	_set_btn_icon(set_btn, "badge_star_dao", 16, 6)
 	var quit_btn := _button(_t("ui.menu.quit_to_desktop_2"), _box, func(): quit_requested.emit(false))
 	quit_btn.name = "TitleQuit"
 	_set_btn_icon(quit_btn, "sym_cross_no", 16, 6)
@@ -1035,7 +1058,7 @@ func _build_menu() -> void:
 	_set_btn_icon(load_btn, "win_codex", 16, 6)
 	var set_btn := _button(_t("ui.menu.settings"), _box, show_page.bind("settings"))
 	set_btn.name = "Settings"
-	_set_btn_icon(set_btn, "status_star", 16, 6)
+	_set_btn_icon(set_btn, "badge_star_dao", 16, 6)
 	var wiki_btn := _button(_t("ui.map.wiki"), _box, func(): wiki_requested.emit(), "F1")
 	wiki_btn.name = "Wiki"
 	WindowUiHelpers.set_ui_audio_silent(wiki_btn)
@@ -1832,16 +1855,19 @@ func _add_settings_section_header(group_id: String, add_top_gap: bool, parent: C
 	var wrap := MarginContainer.new()
 	wrap.name = "SettingsSection_" + group_id
 	wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	wrap.add_theme_constant_override(&"margin_top", 4 if add_top_gap else 0)
-	wrap.add_theme_constant_override(&"margin_bottom", 0)
+	wrap.set_meta(&"has_top_gap", add_top_gap)
+	var top_gap: int = COMPACT_SETTINGS_SECTION_TOP if _layout_h <= COMPACT_HEIGHT else WIDE_SETTINGS_SECTION_TOP
+	wrap.add_theme_constant_override(&"margin_top", top_gap if add_top_gap else 0)
+	wrap.add_theme_constant_override(&"margin_bottom", 3)
 	target.add_child(wrap)
-	var hdr := _UI.hbox(wrap, 6, "SettingsHeader_" + group_id, true)
+	var hdr := _UI.hbox(wrap, 8, "SettingsHeader_" + group_id, true)
 	hdr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var title_lbl := _UI.lbl(
-		hdr, _t_dyn(title_raw).to_upper(), 11, Illustrated.GILT, false, &"RowLabel", "SettingsHeaderLabel_" + group_id
+		hdr, _t_dyn(title_raw).to_upper(), 12, Illustrated.GILT, false, &"RowLabel", "SettingsHeaderLabel_" + group_id
 	)
 	_UI.ctl(title_lbl, {"sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE})
-	var rule := _UI.filigree_rule(hdr, 6.0, "SettingsDivider_" + group_id)
+	var rule := _UI.filigree_rule(hdr, 10.0, "SettingsDivider_" + group_id)
+	rule.custom_minimum_size.x = 12.0
 	rule.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 
 
@@ -1854,18 +1880,13 @@ func _add_setting_row(
 		v = _effective_ui_scale_pct(int(float(v)))
 	elif key == "locale" and not settings.is_stored("locale") and loc != null:
 		v = loc.active_locale()
-	var r := _UI.hbox(parent, 6 if two_col else 8, "Setting_" + key)
-	var cat_sym: String = str(SETTING_ICONS.get(key, ""))
-	if cat_sym != "":
-		var cat_tex: Texture2D = UiSymbols.tex(cat_sym)
-		if cat_tex != null:
-			var cat_ic: TextureRect = _UI.tex_rect(
-				r, cat_tex, Vector2(16, 16), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "SettingIcon_" + key
-			)
-			cat_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			cat_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var l := _UI.wlbl(r, str(labels.get(key, key)), 13, null, &"", "", true)
-	var lbl_min_x: float = (96.0 if key == "new_player_hints" else 130.0) if two_col else (120.0 if key == "new_player_hints" else 220.0)
+	var r := _UI.hbox(parent, 8 if two_col else 10, "Setting_" + key)
+	var l := _UI.wlbl(r, str(labels.get(key, key)), 13, Illustrated.INK, &"", "", true)
+	var lbl_min_x: float = (
+		(104.0 if key == "new_player_hints" else 148.0)
+		if two_col
+		else (120.0 if key == "new_player_hints" else 220.0)
+	)
 	_UI.ctl(l, {"min": Vector2(lbl_min_x, 0), "sfv": Control.SIZE_SHRINK_CENTER})
 	if v is bool:
 		var t := CheckButton.new()
@@ -1885,7 +1906,6 @@ func _add_setting_row(
 				t, {"id": "setting_letter_hotkeys", "title": l.text, "summary": _t("ui.menu.letter_hotkeys_tip")}
 			)
 		if key == "new_player_hints":
-			r.add_theme_constant_override(&"separation", 4 if two_col else 6)
 			TooltipLayer.set_tip(
 				t,
 				{
@@ -1894,8 +1914,10 @@ func _add_setting_row(
 					"summary": _t("ui.menu.shows_one_line_contextual_hints_on_first_use")
 				}
 			)
+			var ctrl_grp := _UI.hbox(r, 12, "ResetHintsControlGroup")
+			ctrl_grp.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			var reset_b := _UI.btn(
-				r,
+				ctrl_grp,
 				_t("ui.menu.reset_seen_hints"),
 				Callable(),
 				"ResetSeenHintsBtn",
@@ -1916,7 +1938,9 @@ func _add_setting_row(
 					hints_reset_requested.emit()
 					show_status(_t("ui.menu.seen_onboarding_hints_reset"))
 			)
-		r.add_child(t)
+			ctrl_grp.add_child(t)
+		else:
+			r.add_child(t)
 	elif d.has("options") or key == "locale":
 		var o := OptionButton.new()
 		o.name = "Option_" + key
@@ -1999,12 +2023,12 @@ func _build_settings() -> void:
 		ground_sb.content_margin_bottom = 4.0
 		(_ground.get_parent() as PanelContainer).add_theme_stylebox_override("panel", ground_sb)
 	if _box != null and _box.get_parent() is PanelContainer:
-		var box_sb: StyleBoxFlat = Illustrated.recess(Illustrated.PAPER, Color(Illustrated.SEPIA, 0.85), 1, 6.0, 2)
-		box_sb.content_margin_top = 4.0
-		box_sb.content_margin_bottom = 4.0
+		var box_sb: StyleBoxFlat = Illustrated.recess(Illustrated.PAPER, Color(Illustrated.SEPIA, 0.85), 1, 10.0, 2)
+		box_sb.content_margin_top = 6.0
+		box_sb.content_margin_bottom = 14.0
 		(_box.get_parent() as PanelContainer).add_theme_stylebox_override("panel", box_sb)
 	if _box is VBoxContainer:
-		(_box as VBoxContainer).add_theme_constant_override("separation", 2)
+		(_box as VBoxContainer).add_theme_constant_override("separation", 3)
 	var labels := {
 		"ui_scale": _t("ui.menu.ui_scale"),
 		"window_mode": _t("ui.menu.window_mode"),
@@ -2051,9 +2075,11 @@ func _build_settings() -> void:
 	var lang_header_added: bool = false
 	if use_two_col:
 		# Balanced 2-column grouping keeps all 25 Settings rows + section headers + Notification toggle
-		# comfortably inside the 756 px 1080p scroll viewport without clipping (MP-20).
-		var cols := _UI.hbox(_box, 14, "SettingsColumns", true)
-		var left_col := _UI.vbox(cols, 2, "SettingsColLeft", true)
+		# comfortably inside the 756 px 1080p scroll viewport without clipping (MP-20), while compact 720p
+		# spacing lands the scroll fold cleanly between sections without slicing a dropdown top edge.
+		var col_sep: int = COMPACT_SETTINGS_ROW_SEP if _layout_h <= COMPACT_HEIGHT else WIDE_SETTINGS_ROW_SEP
+		var cols := _UI.hbox(_box, 18, "SettingsColumns", true)
+		var left_col := _UI.vbox(cols, col_sep, "SettingsColLeft", true)
 		var vdiv := ColorRect.new()
 		vdiv.name = "SettingsColumnsDivider"
 		vdiv.custom_minimum_size = Vector2(1.0, 0.0)
@@ -2061,7 +2087,7 @@ func _build_settings() -> void:
 		vdiv.color = Color(Illustrated.BRASS_DIM, 0.40)
 		vdiv.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		cols.add_child(vdiv)
-		var right_col := _UI.vbox(cols, 2, "SettingsColRight", true)
+		var right_col := _UI.vbox(cols, col_sep, "SettingsColRight", true)
 		var left_primary: Array = []
 		var left_lang: Array = []
 		var right_map: Array = []
@@ -2124,12 +2150,12 @@ func _build_settings() -> void:
 	var notif_btn := _UI.btn(
 		notif_parent,
 		(
-			"%s (%d %s) %s"
+			"%s (%d %s) · %s"
 			% [
 				_t("ui.menu.notification_settings_mute_alerts"),
 				muted_cnt,
 				_t("ui.menu.muted"),
-				"▾" if _notif_open else "▸"
+				"−" if _notif_open else "+"
 			]
 		),
 		Callable(),
@@ -2144,7 +2170,6 @@ func _build_settings() -> void:
 		false,
 		13
 	)
-	_set_btn_icon(notif_btn, "status_warn", 16, 6)
 	notif_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	notif_btn.accessibility_name = notif_btn.text
 	notif_btn.pressed.connect(
@@ -2188,7 +2213,13 @@ func _build_settings() -> void:
 
 ## FP-76: the `Reset to Defaults` row under the Settings columns, confirmed in place like Quit.
 func _add_reset_defaults_row() -> void:
-	var rrow := _UI.hbox(_box, 8, "SettingsResetRow")
+	var rwrap := MarginContainer.new()
+	rwrap.name = "SettingsResetWrap"
+	rwrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rwrap.add_theme_constant_override(&"margin_top", 6)
+	rwrap.add_theme_constant_override(&"margin_bottom", 4)
+	_box.add_child(rwrap)
+	var rrow := _UI.hbox(rwrap, 8, "SettingsResetRow")
 	if _armed == "reset_settings":
 		var ask_l := _UI.lbl(rrow, _t("ui.menu.reset_settings_confirm"), 13, null, false, &"", "ResetDefaultsAsk", true)
 		ask_l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -2218,7 +2249,6 @@ func _add_reset_defaults_row() -> void:
 		_busy,
 		13
 	)
-	_set_btn_icon(rb, "sym_time", 16, 6)
 	rb.accessibility_name = _t("ui.menu.reset_settings_defaults")
 
 

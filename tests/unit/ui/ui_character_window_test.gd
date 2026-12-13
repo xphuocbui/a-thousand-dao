@@ -966,5 +966,37 @@ func test_combat_tab_five_phases_feed_pills_have_zero_overlap_at_1080p_and_720p(
 	assert_eq(cboard.active_feed_node(), 0, "leaving placed Art_a1 clears board hover")
 
 
+func test_suffix_leader_title_displays_in_character_window_subtitle() -> void:
+	var v: Dictionary = _other()
+	v["name"] = "Thái Lê Tuyết"
+	v["sect"] = "Lê Hoa Am"
+	v["rank"] = "sect head (tông chủ)"
+	var w := _window(v)
+	var labels_en: PackedStringArray = []
+	for lbl in w.body.find_children("*", "Label", true, false):
+		labels_en.append((lbl as Label).text)
+	var joined_en: String = "\n".join(labels_en)
+	assert_true(
+		joined_en.contains("Lê Hoa Am, Abbess (Am Chủ)"),
+		"EN/bilingual subtitle resolves suffix title 'Abbess (Am Chủ)': %s" % joined_en
+	)
+	assert_false(joined_en.contains("sect head (tông chủ)"), "generic 'sect head (tông chủ)' replaced")
+
+	var gd: GameData = game_data()
+	var loc_vi := Loc.new(gd.file("l10n_config"), TranslationDomain.new(), Loc.DEFAULT_CATALOG_DIR, Loc.DEFAULT_OVERLAY_ROOT, gd)
+	loc_vi.set_locale("vi")
+	w.loc = loc_vi
+	w.show_view(v, "", false)
+	var labels_vi: PackedStringArray = []
+	for lbl in w.body.find_children("*", "Label", true, false):
+		labels_vi.append((lbl as Label).text)
+	var joined_vi: String = "\n".join(labels_vi)
+	assert_true(
+		joined_vi.contains("Lê Hoa Am, Am Chủ"),
+		"VI subtitle resolves suffix title 'Am Chủ': %s" % joined_vi
+	)
+
+
+
 
 

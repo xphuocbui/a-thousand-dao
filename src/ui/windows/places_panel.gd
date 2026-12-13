@@ -9,6 +9,8 @@ extends PanelContainer
 ## The player selected [param place_id] (the screen centres the map on it).
 ## Dependency-injected localization runtime (set by MapScreen; falls back to HudReadouts.default_loc()).
 const _UI := preload("res://src/ui/windows/window_ui_helpers.gd")
+const _UiThemeAssets := preload("res://src/ui/theme/ui_theme_assets.gd")
+const _QueryGreatProjects := preload("res://src/gameplay/session/query_great_projects.gd")
 
 var loc: Loc = null
 
@@ -124,11 +126,24 @@ const ACTION_ICONS := {
 	"people": "bubble_people",
 	"sect": "bubble_sect",
 	"work": "bubble_work",
-	"travel": "sym_travel",
+	"travel": "building:road",
 	"province": "win_provinces",
 	"provinces": "win_provinces",
-	"refining": "sym_forge",
+	"refining": "building:artifact_forge",
 }
+const GP_BUILDING_ICON := {
+	"ho_thanh_dai_tran": "building:warding_wall",
+	"tu_linh_dai_tran": "building:gathering_array",
+	"dan_lo": "building:alchemy_hall",
+	"tang_kinh_cac": "building:scripture_pavilion",
+	"thuong_hoi_quan": "building:market_hall",
+	"tinh_that": "building:meditation_chamber",
+	"linh_dien": "building:spirit_fields",
+	"linh_mach_cu": "building:vein_dressing",
+	"hai_de": "building:landing",
+	"thien_the": "building:formation_hall",
+}
+const ROMAN_STAGES := ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"]
 
 static var _map_symbol_cache: Dictionary = {}
 
@@ -150,7 +165,10 @@ var compact: bool:
 				_fill()
 
 var _outer := VBoxContainer.new()
+var _header_banner := PanelContainer.new()
+var _header_icon: TextureRect = null
 var _title := Label.new()
+var _count_pill := PanelContainer.new()
 var _count := Label.new()
 var _close := Button.new()
 var _here_card := PanelContainer.new()
@@ -162,13 +180,14 @@ var _clues := Label.new()
 var _search := LineEdit.new()
 var _sort_lbl := Label.new()
 var _sort_option := OptionButton.new()
-var _filter_row := HFlowContainer.new()
+var _filter_strip: Control = null
 var _chip_buttons: Dictionary = {}  # filter_key -> Button
 var _list_well := PanelContainer.new()
 var _scroll := ScrollContainer.new()
 var _list_box := VBoxContainer.new()
 var _route_box := PanelContainer.new()
 var _route := Label.new()
+var _footer_actions := HFlowContainer.new()
 var _travel := Button.new()
 var _teleport := Button.new()
 var _blink := Button.new()
@@ -190,6 +209,8 @@ var _here_locked: bool = false
 var _clue_lines: Array = []
 var _scroll_reset_token: int = 0
 var _distance_resort_queued: bool = false
+var _bound_tips: TooltipLayer = null
+var _applied_avoid_rect: Rect2 = Rect2()
 
 
 func _init() -> void:
@@ -197,34 +218,53 @@ func _init() -> void:
 	_outer.name = "PlacesRoot"
 	_outer.add_theme_constant_override("separation", 6)
 	add_child(_outer)
-	var head := _UI.hbox(_outer, 6, "HeaderRow")
+	_header_banner.name = "HeaderBanner"
+	_header_banner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	refresh_theme_chrome()
+	_outer.add_child(_header_banner)
+	var head := _UI.hbox(_header_banner, 6, "HeaderRow", true)
 	var head_icon_tex: Texture2D = UiSymbols.tex("win_places")
 	if head_icon_tex != null:
-		var head_ic: TextureRect = _UI.tex_rect(
-			head, head_icon_tex, Vector2(18, 18), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "HeaderIcon"
+		var icon_frame := _UI.panel(
+			head, _UI.sb(Color("#1A0F0A"), Illustrated.BRASS, 1, 3, 2.0, 2.0), "WindowIconFrame"
 		)
-		head_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		head_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		icon_frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		icon_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_header_icon = _UI.tex_rect(
+			icon_frame, head_icon_tex, Vector2(24, 24), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "HeaderIcon"
+		)
+		_header_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		_header_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_title.name = "TitleLabel"
 	_title.text = _t("ui.outliner.places")
-	_title.theme_type_variation = &"HeadingLabel"
+	_title.theme_type_variation = &"WoodHeading"
+	_title.add_theme_color_override(&"font_color", Illustrated.BONE)
 	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_title.clip_text = true
+	_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	head.add_child(_title)
+	_count_pill.name = "CountPill"
+	_count_pill.add_theme_stylebox_override(
+		&"panel", _UI.sb(Color("#1A0F0A"), Color(Illustrated.BRASS, 0.72), 1, 3, 6.0, 2.0)
+	)
+	_count_pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_count_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_count_pill.visible = false
+	head.add_child(_count_pill)
 	_count.name = "CountLabel"
-	_count.theme_type_variation = &"RowLabel"
-	_UI.ctl(_count, {"fc": Color(Illustrated.INK, 0.78), "sfv": Control.SIZE_SHRINK_CENTER})
+	_UI.apply_surface_ink(_count, &"wood", true)
+	_count.add_theme_font_size_override(&"font_size", 12)
+	_count.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_count.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_count.accessibility_live = AccessibilityServer.LIVE_POLITE
-	head.add_child(_count)
+	_count_pill.add_child(_count)
 	_close.name = "CloseButton"
 	_close.text = "×"
 	_UI.ctl(_close, {"a11y": _t("ui.focus.close"), "tip": _t("ui.focus.close_esc")})
 	_style_chrome_button(_close)
 	_close.pressed.connect(close_panel)
 	head.add_child(_close)
-	var head_rule := ColorRect.new()
-	head_rule.color = Color(Illustrated.BRASS_DIM, 0.55)
-	head_rule.custom_minimum_size = Vector2(0, 1)
-	_outer.add_child(head_rule)
 	_here_card.name = "HereCard"
 	_here_card.add_theme_stylebox_override(
 		"panel", Illustrated.recess(Illustrated.PAPER_TILE, Color(Illustrated.BRASS_DIM, 0.78), 1, 6.0, 3)
@@ -243,12 +283,13 @@ func _init() -> void:
 		here_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_here.name = "HereLabel"
 	_here.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_UI.apply_surface_ink(_here, &"paper", false)
 	_here.theme_type_variation = &"RowLabel"
-	_here.add_theme_color_override("font_color", Illustrated.INK)
+	_here.add_theme_color_override(&"font_color", Illustrated.INK)
 	_here.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	here_row.add_child(_here)
 	_actions.name = "HereActions"
-	_actions.add_theme_constant_override("h_separation", 6)
+	_actions.add_theme_constant_override("h_separation", 5)
 	_actions.add_theme_constant_override("v_separation", 4)
 	_here_col.add_child(_actions)
 	_clues_box.name = "CluesCard"
@@ -258,8 +299,9 @@ func _init() -> void:
 	)
 	var clues_col := _UI.vbox(_clues_box, 4, "CluesCardCol")
 	_clues.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_UI.apply_surface_ink(_clues, &"paper", false)
 	_clues.theme_type_variation = &"RowLabel"
-	_clues.add_theme_color_override("font_color", Illustrated.INK)
+	_clues.add_theme_color_override(&"font_color", Illustrated.INK)
 	clues_col.add_child(_clues)
 	_search_wilds.name = "SearchWildsButton"
 	_search_wilds.text = _t("ui.places.search_wilds_btn")
@@ -278,13 +320,13 @@ func _init() -> void:
 	_search.accessibility_name = _t("ui.places.search_places")
 	_search.clear_button_enabled = true
 	_search.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_search.custom_minimum_size = Vector2(110, 28)
+	_search.custom_minimum_size = Vector2(148, 28)
 	_search.text_changed.connect(func(_t: String): _fill(true))
 	search_row.add_child(_search)
 	_sort_lbl.name = "SortLabel"
 	_sort_lbl.text = _t("ui.sort.label")
+	_UI.apply_surface_ink(_sort_lbl, &"paper", false)
 	_sort_lbl.add_theme_font_size_override(&"font_size", 13)
-	_sort_lbl.add_theme_color_override(&"font_color", Illustrated.INK)
 	_sort_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	search_row.add_child(_sort_lbl)
 	_sort_option.name = "PlacesSortOption"
@@ -302,22 +344,21 @@ func _init() -> void:
 	_sort_option.item_selected.connect(_on_sort_selected)
 	_sync_sort_option()
 	search_row.add_child(_sort_option)
-	_filter_row.name = "FilterChips"
-	_filter_row.add_theme_constant_override("h_separation", 4)
-	_filter_row.add_theme_constant_override("v_separation", 4)
-	_outer.add_child(_filter_row)
+	var tab_specs: Array = []
 	for spec in FILTER_CHIPS:
 		var key: String = str(spec[0])
-		var chip := _UI.btn(_filter_row, _t_dyn(str(spec[1])), _on_filter_chip.bind(key), "Filter_" + key)
-		_UI.ctl(
-			chip,
+		var lbl: String = _t_dyn(str(spec[1]))
+		tab_specs.append(
 			{
-				"toggle": true,
-				"pressed": key == _active_filter,
-				"a11y": _t("ui.places.filter", {"p0": _t_dyn(str(spec[1]))})
+				"id": key,
+				"label": lbl,
+				"name": "Filter_" + key,
+				"a11y": _t("ui.places.filter", {"p0": lbl}),
 			}
 		)
-		_chip_buttons[key] = chip
+	_filter_strip = _UI.tab_strip(_outer, tab_specs, _active_filter, _on_filter_chip, false)
+	_filter_strip.name = "FilterChips"
+	_chip_buttons = Dictionary(_filter_strip.get_meta(&"tab_buttons", {}))
 	_style_filter_chips()
 	_list_well.name = "ListWell"
 	_UI.ctl(
@@ -335,11 +376,13 @@ func _init() -> void:
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	_scroll.follow_focus = false
+	_UI.style_scrollbar(_scroll.get_v_scroll_bar())
 	_list_well.add_child(_scroll)
 	_list_box.name = "PlaceList"
 	_list_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_list_box.add_theme_constant_override("separation", 4)
 	_scroll.add_child(_list_box)
+	_UI.add_scroll_fade(_scroll, WELL_BG)
 	_route_box.name = "RouteCard"
 	_UI.ctl(
 		_route_box,
@@ -347,7 +390,9 @@ func _init() -> void:
 	)
 	var route_row := _UI.hbox(_route_box, 6, "RouteRow", true)
 	route_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var route_ic_tex: Texture2D = UiSymbols.tex("sym_travel")
+	var route_ic_tex: Texture2D = UiSymbols.tex("building:road")
+	if route_ic_tex == null:
+		route_ic_tex = UiSymbols.tex("win_places")
 	if route_ic_tex != null:
 		var route_ic: TextureRect = _UI.tex_rect(
 			route_row, route_ic_tex, Vector2(16, 16), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "RouteIcon"
@@ -356,77 +401,166 @@ func _init() -> void:
 		route_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_route.name = "RouteLabel"
 	_route.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_UI.apply_surface_ink(_route, &"paper", false)
 	_route.theme_type_variation = &"RowLabel"
-	_route.add_theme_color_override("font_color", Illustrated.INK)
+	_route.add_theme_color_override(&"font_color", Illustrated.INK)
 	_route.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	route_row.add_child(_route)
 	_outer.add_child(_route_box)
-	var buttons := _UI.hbox(_outer, 8, "FooterActions")
+	_UI.filigree_rule(_outer, 6.0, "FooterDivider")
+	_footer_actions.name = "FooterActions"
+	_footer_actions.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_footer_actions.add_theme_constant_override(&"h_separation", 6)
+	_footer_actions.add_theme_constant_override(&"v_separation", 4)
+	_outer.add_child(_footer_actions)
 	_travel.name = "TravelButton"
 	_travel.text = _t("ui.map.travel_here")
 	_travel.theme_type_variation = &"CommitButton"
-	_travel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_travel.disabled = true
-	_set_btn_icon(_travel, "sym_travel", 16, 5)
+	_set_btn_icon(_travel, "building:road", 15, 4)
 	_travel.pressed.connect(
 		func():
 			if _selected_id != "" and not _travel.disabled:
 				travel_requested.emit(_selected_id)
 	)
-	buttons.add_child(_travel)
+	_footer_actions.add_child(_travel)
 	_teleport.name = "TeleportButton"
 	_teleport.text = _t("ui.places.teleport_btn")
 	_teleport.visible = false
 	_teleport.disabled = true
-	_set_btn_icon(_teleport, "sym_travel", 15, 4)
+	_set_btn_icon(_teleport, "building:formation_hall", 15, 4)
 	_teleport.pressed.connect(
 		func():
 			if _selected_id != "" and not _teleport.disabled:
 				teleport_requested.emit(_selected_id)
 	)
-	buttons.add_child(_teleport)
+	_footer_actions.add_child(_teleport)
 	_blink.name = "BlinkButton"
 	_blink.text = _t("ui.places.blink_btn")
 	_blink.visible = false
 	_blink.disabled = true
-	_set_btn_icon(_blink, "sym_travel", 15, 4)
+	_set_btn_icon(_blink, "building:gathering_array", 15, 4)
 	_blink.pressed.connect(
 		func():
 			if _selected_id != "" and not _blink.disabled:
 				blink_requested.emit(_selected_id)
 	)
-	buttons.add_child(_blink)
+	_footer_actions.add_child(_blink)
 	_details.name = "DetailsButton"
 	_details.text = _t("ui.places.details_enter")
-	_details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_details.disabled = true
-	_set_btn_icon(_details, "win_places", 16, 5)
+	_set_btn_icon(_details, "win_places", 15, 4)
 	_details.pressed.connect(
 		func():
 			if _selected_id != "" and not _details.disabled:
 				details_requested.emit(_selected_id)
 	)
-	buttons.add_child(_details)
+	_footer_actions.add_child(_details)
 	_open_market.name = "OpenMarketButton"
 	_open_market.text = _t("ui.places.open_market")
-	_open_market.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_open_market.disabled = true
-	_set_btn_icon(_open_market, "bubble_market", 16, 5)
+	_set_btn_icon(_open_market, "bubble_market", 15, 4)
 	_open_market.pressed.connect(
 		func():
 			if not _open_market.disabled:
 				action_requested.emit("market")
 	)
-	buttons.add_child(_open_market)
+	_footer_actions.add_child(_open_market)
+	_style_footer_buttons()
+
+
+## Rebuilds HiDPI-sensitive carved rosewood header banner chrome to match [WindowHost] across scale changes.
+func refresh_theme_chrome() -> void:
+	var banner_sb: StyleBox = RosewoodTheme.header_ribbon_stylebox()
+	if banner_sb is StyleBoxTexture or banner_sb is _UiThemeAssets.HiDpiNineSliceStyleBox:
+		banner_sb.content_margin_left = 12.0
+		banner_sb.content_margin_right = 12.0
+		banner_sb.content_margin_top = 5.0
+		banner_sb.content_margin_bottom = 5.0
+	elif banner_sb is StyleBoxFlat:
+		var flat_sb := banner_sb as StyleBoxFlat
+		flat_sb.bg_color = Color("#24150E")
+		flat_sb.border_color = Illustrated.BRASS
+		flat_sb.set_border_width_all(1)
+		flat_sb.border_width_bottom = 2
+		flat_sb.set_corner_radius_all(3)
+		flat_sb.content_margin_left = 8.0
+		flat_sb.content_margin_right = 8.0
+		flat_sb.content_margin_top = 5.0
+		flat_sb.content_margin_bottom = 5.0
+	_header_banner.add_theme_stylebox_override(&"panel", banner_sb)
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_RESIZED and not _compact_explicit:
-		var eff: bool = _effective_compact()
-		if eff != _last_effective_compact:
-			_apply_compact()
-			if visible and not _rows.is_empty():
-				_fill()
+	match what:
+		NOTIFICATION_RESIZED:
+			if not _compact_explicit:
+				var eff: bool = _effective_compact()
+				if eff != _last_effective_compact:
+					_apply_compact()
+					if visible and not _rows.is_empty():
+						_fill()
+			if visible:
+				_sync_tooltip_avoid_rect(true)
+		NOTIFICATION_VISIBILITY_CHANGED:
+			_sync_tooltip_avoid_rect(visible)
+		NOTIFICATION_EXIT_TREE:
+			_sync_tooltip_avoid_rect(false)
+
+
+func _find_host_tooltip_layer() -> TooltipLayer:
+	var parent_n: Node = get_parent()
+	if parent_n == null:
+		return null
+	var canvas: Node = parent_n.find_child("TooltipCanvasLayer", false, false)
+	if canvas != null:
+		for ch in canvas.get_children():
+			if ch is TooltipLayer:
+				return ch as TooltipLayer
+	for sib in parent_n.get_children():
+		if sib is TooltipLayer:
+			return sib as TooltipLayer
+	return null
+
+
+func _bottom_map_bar_rect() -> Rect2:
+	if not is_inside_tree():
+		return Rect2()
+	var vp_sz: Vector2 = get_viewport_rect().size
+	if vp_sz.x <= 0.0 or vp_sz.y <= 120.0:
+		return Rect2()
+	var parent_n: Node = get_parent()
+	if parent_n != null:
+		for sib in parent_n.get_children():
+			if sib is Control and sib != self and (sib as Control).visible:
+				if sib.find_child("Z4ModeZoomDivider", false, false) != null:
+					var br: Rect2 = (sib as Control).get_global_rect()
+					if br.size.y > 0.0 and br.position.y > vp_sz.y * 0.5:
+						var top_y: float = maxf(0.0, br.position.y - 6.0)
+						return Rect2(0.0, top_y, vp_sz.x, vp_sz.y - top_y)
+	return Rect2(0.0, vp_sz.y - 60.0, vp_sz.x, 60.0)
+
+
+func _sync_tooltip_avoid_rect(active: bool) -> void:
+	if _bound_tips != null and is_instance_valid(_bound_tips) and _applied_avoid_rect.has_area():
+		var cleaned: Array = []
+		for r in _bound_tips.avoid_rects:
+			if r is Rect2 and (r as Rect2) == _applied_avoid_rect:
+				continue
+			cleaned.append(r)
+		_bound_tips.avoid_rects = cleaned
+	_applied_avoid_rect = Rect2()
+	if active and is_inside_tree() and visible:
+		_bound_tips = _find_host_tooltip_layer()
+		if _bound_tips != null:
+			var bar_rect: Rect2 = _bottom_map_bar_rect()
+			if bar_rect.has_area():
+				var next_avoid: Array = _bound_tips.avoid_rects.duplicate()
+				next_avoid.append(bar_rect)
+				_bound_tips.avoid_rects = next_avoid
+				_applied_avoid_rect = bar_rect
+	else:
+		_bound_tips = null
 
 
 ## Opens the panel. [param here_name] is the current place; [param here_actions] the free action kinds there (with
@@ -457,11 +591,14 @@ func open_panel(
 	_sync_sort_option()
 	_fill(true)
 	visible = true
+	_sync_tooltip_avoid_rect(true)
+	_sync_tooltip_avoid_rect.call_deferred(true)
 	_reset_scroll_top()
 	_focus_initial_deferred.call_deferred(_scroll_reset_token)
 
 
 func _sync_here_and_clues() -> void:
+	var c: bool = _effective_compact()
 	_here.text = _t("ui.places.you_are_here") + " " + _here_name
 	_clear_children(_actions)
 	for k in _here_actions:
@@ -475,7 +612,8 @@ func _sync_here_and_clues() -> void:
 			Vector2.ZERO,
 			_t("ui.map.locked_while_an_event_waits_look_only") if _here_locked else ""
 		)
-		_set_btn_icon(abtn, _action_icon_id(kind_s), 18, 6)
+		_style_compact_wood_btn(abtn, c)
+		_set_btn_icon(abtn, _action_icon_id(kind_s), 15 if c else 17, 4 if c else 5)
 	_actions.visible = not _here_actions.is_empty()
 	_clues.text = (
 		(_t("ui.places.clue_search_areas") + "\n" + "\n".join(_clue_lines)) if not _clue_lines.is_empty() else ""
@@ -510,6 +648,10 @@ func refresh_locale() -> void:
 	_teleport.text = _t("ui.places.teleport_btn")
 	_blink.text = _t("ui.places.blink_btn")
 	_search_wilds.text = _t("ui.places.search_wilds_btn")
+	TooltipLayer.set_tip(
+		_search_wilds,
+		{"title": _t("ui.places.search_wilds_btn"), "summary": _t("ui.places.search_wilds_tip")}
+	)
 	_details.text = _t("ui.places.details_enter")
 	_open_market.text = _t("ui.places.open_market")
 	if _here_name != "" or not _here_actions.is_empty() or not _clue_lines.is_empty():
@@ -535,6 +677,9 @@ func set_seasons(place_id: String, seasons: float) -> void:
 			var sub_bb: String = _row_sub_bbcode(r)
 			sub_rich.text = sub_bb
 			sub_rich.visible = sub_bb != ""
+			var line2_ctl: Control = entry.get("line2") as Control
+			if line2_ctl != null:
+				line2_ctl.visible = bool(entry.get("has_line2_badges", false)) or sub_bb != ""
 		var card: Control = entry.card
 		_UI.ctl(card, {"tip": _row_tooltip(r), "a11y": _row_accessibility_name(r)})
 	if _selected_id == place_id:
@@ -631,6 +776,7 @@ func gp_jump_button(place_id: String) -> Button:
 ## Closes the panel and returns focus to its opener.
 func close_panel() -> void:
 	_distance_resort_queued = false
+	_sync_tooltip_avoid_rect(false)
 	if not visible:
 		return
 	visible = false
@@ -665,11 +811,20 @@ func _apply_compact() -> void:
 	_route_box.add_theme_stylebox_override(
 		"panel", Illustrated.recess(Illustrated.PAPER_TILE, Color(Illustrated.BRASS_DIM, 0.72), 1, 4.0 if c else 5.0, 3)
 	)
+	if _header_icon != null:
+		_header_icon.custom_minimum_size = Vector2(22, 22) if c else Vector2(26, 26)
 	_close.custom_minimum_size = Vector2(26, 26) if c else Vector2(30, 30)
 	_sort_lbl.visible = not c
 	_sort_option.custom_minimum_size = Vector2(104, 26) if c else Vector2(124, 28)
 	_UI.style_sort_option(_sort_option, c, 12 if c else 13)
 	_style_filter_chips()
+	_style_footer_buttons()
+	for ch in _actions.get_children():
+		if ch is Button:
+			var b := ch as Button
+			_style_compact_wood_btn(b, c)
+			b.add_theme_constant_override(&"icon_max_width", 15 if c else 17)
+			b.add_theme_constant_override(&"h_separation", 4 if c else 5)
 
 
 func _sync_sort_option() -> void:
@@ -706,30 +861,94 @@ func _on_filter_chip(key: String) -> void:
 
 
 func _sync_filter_chips() -> void:
-	for k in _chip_buttons:
-		var b: Button = _chip_buttons[k]
-		b.set_pressed_no_signal(str(k) == _active_filter)
+	if _filter_strip != null:
+		_UI.set_tab_strip_active(_filter_strip, _active_filter)
 
 
 func _style_filter_chips() -> void:
 	var c: bool = _effective_compact()
-	var hpad: float = 6.0 if c else 8.0
-	var vpad: float = 2.0 if c else 3.0
-	var fs: int = 13 if c else 14
-	var normal := _UI.sb(Illustrated.PAPER_TILE, Color(Illustrated.BRASS_DIM, 0.78), 1, 3, hpad, vpad)
-	var hover := _UI.sb_dup(normal, ROW_HOVER_BG, Illustrated.BRASS)
-	var pressed := _UI.sb_dup(normal, Color("#2A1A12"), Illustrated.BRASS)
-	var ring := RosewoodTheme.focus_ring(Illustrated.BONE, RosewoodTheme.FOCUS_INNER)
+	if _filter_strip != null:
+		_filter_strip.set_meta(&"tab_compact", c)
+		_filter_strip.add_theme_constant_override(&"h_separation", 4 if c else 6)
+		_filter_strip.add_theme_constant_override(&"v_separation", 4)
+	var fs: int = 12 if c else 13
+	var min_h: float = 26.0 if c else 30.0
 	for k in _chip_buttons:
-		var b: Button = _chip_buttons[k]
-		_UI.apply_btn_styles(b, normal, hover, pressed, null, false)
-		b.add_theme_stylebox_override(&"focus", ring)
-		b.add_theme_color_override(&"font_color", Illustrated.INK)
-		b.add_theme_color_override(&"font_hover_color", Illustrated.INK)
-		b.add_theme_color_override(&"font_focus_color", Illustrated.INK)
-		b.add_theme_color_override(&"font_pressed_color", Color("#F2E0B6"))
-		b.add_theme_color_override(&"font_hover_pressed_color", Color("#F2E0B6"))
+		var b: Button = _chip_buttons[k] as Button
+		if b == null:
+			continue
+		b.custom_minimum_size = Vector2(0.0, min_h)
 		b.add_theme_font_size_override(&"font_size", fs)
+		_UI.style_active_tab(b, str(k) == _active_filter, c)
+
+
+func _style_footer_buttons() -> void:
+	var c: bool = _effective_compact()
+	_footer_actions.add_theme_constant_override(&"h_separation", 5 if c else 8)
+	_footer_actions.add_theme_constant_override(&"v_separation", 4)
+	var icon_px: int = 14 if c else 16
+	var sep_px: int = 4 if c else 5
+	_style_compact_commit_btn(_travel, c)
+	_travel.add_theme_constant_override(&"icon_max_width", icon_px)
+	_travel.add_theme_constant_override(&"h_separation", sep_px)
+	for b in [_teleport, _blink, _details, _open_market]:
+		_style_compact_wood_btn(b, c)
+		b.add_theme_constant_override(&"icon_max_width", icon_px)
+		b.add_theme_constant_override(&"h_separation", sep_px)
+
+
+static func _style_compact_wood_btn(b: Button, is_compact: bool) -> void:
+	var pad_x: float = 7.0 if is_compact else 9.0
+	var pad_y: float = 4.0 if is_compact else 5.0
+	var fs: int = 12 if is_compact else 13
+	var norm := _UI.sb(_UI.ROSEWOOD_BG, Illustrated.BRASS_DIM, 1, 3, pad_x, pad_y)
+	var hov := _UI.sb_dup(norm, Color("#3B251A"), Illustrated.BRASS)
+	var prs := _UI.sb_dup(norm, Color("#1E120C"), Illustrated.BRASS)
+	var dis := _UI.sb(RosewoodTheme.DISABLED_PAPER_BG, Color(RosewoodTheme.SEPIA_LINE, 0.55), 1, 3, pad_x, pad_y)
+	_UI.apply_btn_styles(
+		b,
+		norm,
+		hov,
+		prs,
+		dis,
+		true,
+		{
+			"c": Illustrated.BONE,
+			"h": Color("#FFF3D4"),
+			"f": Illustrated.BONE,
+			"p": Illustrated.BRASS,
+			"hp": Illustrated.BRASS,
+			"d": RosewoodTheme.DISABLED_PAPER_INK,
+		},
+		fs
+	)
+
+
+static func _style_compact_commit_btn(b: Button, is_compact: bool) -> void:
+	var pad_x: float = 7.0 if is_compact else 10.0
+	var pad_y: float = 4.0 if is_compact else 5.0
+	var fs: int = 12 if is_compact else 13
+	var norm := _UI.sb(Illustrated.CINNABAR, Illustrated.BRASS, 1, 3, pad_x, pad_y)
+	var hov := _UI.sb_dup(norm, Illustrated.CINNABAR.lightened(0.10), Color("#E8C166"))
+	var prs := _UI.sb_dup(norm, Illustrated.CINNABAR.darkened(0.16), Illustrated.BRASS)
+	var dis := _UI.sb(RosewoodTheme.DISABLED_PAPER_BG, Color(RosewoodTheme.SEPIA_LINE, 0.55), 1, 3, pad_x, pad_y)
+	_UI.apply_btn_styles(
+		b,
+		norm,
+		hov,
+		prs,
+		dis,
+		true,
+		{
+			"c": Color("#FFF4D8"),
+			"h": Color("#FFF9E8"),
+			"f": Color("#FFF4D8"),
+			"p": Illustrated.BRASS,
+			"hp": Illustrated.BRASS,
+			"d": RosewoodTheme.DISABLED_PAPER_INK,
+		},
+		fs
+	)
 
 
 func _fill(reset_scroll: bool = false) -> void:
@@ -835,18 +1054,20 @@ func _fill(reset_scroll: bool = false) -> void:
 		_count.text = _t("ui.places.places", {"p0": matched.size()})
 	else:
 		_count.text = _t("ui.places.label", {"p0": matched.size(), "p1": _rows.size()})
+	_count_pill.visible = _count.text != ""
 	if matched.is_empty():
-		_UI.ctl(
-			_UI.wlbl(
-				_list_box,
-				_t("ui.places.no_places_match_this_filter"),
-				0,
-				Color(Illustrated.INK, 0.78),
-				&"RowLabel",
-				"EmptyLabel"
-			),
-			{"halign": HORIZONTAL_ALIGNMENT_CENTER, "min": Vector2(0, 48), "valign": VERTICAL_ALIGNMENT_CENTER}
+		var empty_lbl: Label = _UI.wlbl(
+			_list_box,
+			_t("ui.places.no_places_match_this_filter"),
+			0,
+			Color(Illustrated.INK, 0.78),
+			&"RowLabel",
+			"EmptyLabel"
 		)
+		_UI.apply_surface_ink(empty_lbl, &"paper", false)
+		empty_lbl.theme_type_variation = &"RowLabel"
+		empty_lbl.add_theme_color_override(&"font_color", Color(Illustrated.INK, 0.78))
+		_UI.ctl(empty_lbl, {"halign": HORIZONTAL_ALIGNMENT_CENTER, "min": Vector2(0, 48), "valign": VERTICAL_ALIGNMENT_CENTER})
 		_selected_id = ""
 		_travel.disabled = true
 		_details.disabled = true
@@ -855,6 +1076,7 @@ func _fill(reset_scroll: bool = false) -> void:
 		_route_box.visible = false
 		if reset_scroll:
 			_reset_scroll_top()
+		_UI.sync_scroll_fade(_scroll)
 		return
 	var group_by_region: bool = _sort_mode == "default"
 	var region_counts: Dictionary = {}
@@ -892,6 +1114,7 @@ func _fill(reset_scroll: bool = false) -> void:
 		_apply_selection(next_id, false)
 	if reset_scroll:
 		_reset_scroll_top()
+	_UI.sync_scroll_fade(_scroll)
 
 
 func _build_region_header(region: String, count: int, idx: int) -> PanelContainer:
@@ -912,7 +1135,7 @@ func _build_region_header(region: String, count: int, idx: int) -> PanelContaine
 		)
 		reg_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		reg_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_UI.lbl(
+	var reg_lbl: Label = _UI.lbl(
 		row,
 		region if region != "" else _t("ui.places.uncharted"),
 		13 if c else 14,
@@ -922,6 +1145,9 @@ func _build_region_header(region: String, count: int, idx: int) -> PanelContaine
 		"RegionTitle",
 		true
 	)
+	_UI.apply_surface_ink(reg_lbl, &"paper", false)
+	reg_lbl.theme_type_variation = &"RowLabel"
+	reg_lbl.add_theme_color_override(&"font_color", Illustrated.INK)
 	var cnt_pill: PanelContainer = _UI.icon_pill(
 		row,
 		"win_places",
@@ -951,48 +1177,71 @@ func _build_place_row(r: Dictionary) -> Dictionary:
 	var col := _UI.vbox(row_shell, 2 if c else 3, "", true)
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
-	# Line 1: Place title (bold ink) + compact kind pill (+ Here highlight pill) | right-aligned Qi & Danger tags.
+	# Line 1: Place title (bold ink, expanding) + right-aligned Qi & Danger tags (Here pill sits on Line 2 so Row 1 never clips).
 	var line1 := _UI.hbox(col, 4 if c else 6, "Line1", true)
 	line1.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var left_flow := _UI.hflow(line1, 4 if c else 5, 2)
-	_UI.ctl(left_flow, {"sfh": Control.SIZE_EXPAND_FILL, "mf": Control.MOUSE_FILTER_IGNORE})
 	var title := _UI.lbl(
-		left_flow, str(r.get("name", pid)), 14 if c else 15, Illustrated.INK, false, &"RowLabel", "PlaceName"
+		line1, str(r.get("name", pid)), 14 if c else 15, Illustrated.INK, false, &"RowLabel", "PlaceName", true
 	)
-	_UI.ctl(title, {"sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE})
-	var kind_label: String = _human_kind(str(r.get("kind", "")))
-	if kind_label != "":
-		left_flow.add_child(
-			_make_pill(
-				"KindPill",
-				kind_label,
-				Illustrated.PAPER_TILE,
-				Color(Illustrated.SEPIA, 0.72),
-				Color(Illustrated.INK, 0.88),
-				c
-			)
-		)
-	if is_here:
-		left_flow.add_child(
-			_make_pill("HerePill", _t("ui.places.here"), Illustrated.CINNABAR, Illustrated.BRASS, Illustrated.BONE, c)
-		)
+	_UI.apply_surface_ink(title, &"paper", false)
+	title.theme_type_variation = &"RowLabel"
+	title.add_theme_color_override(&"font_color", Illustrated.INK)
+	title.clip_text = true
+	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_UI.ctl(title, {"sfh": Control.SIZE_EXPAND_FILL, "sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE})
 	var tags := _UI.hbox(line1, 4, "StatTags")
-	_UI.ctl(tags, {"sfh": Control.SIZE_SHRINK_END, "sfv": Control.SIZE_SHRINK_BEGIN, "mf": Control.MOUSE_FILTER_IGNORE})
+	_UI.ctl(tags, {"sfh": Control.SIZE_SHRINK_END, "sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE})
 	var qi_text: String = _t("ui.places.qi", {"p0": "%.2f" % (float(r.get("match", 0.0)))})
 	tags.add_child(_make_rtxt_pill("QiTag", "cult", qi_text, QI_PILL_BG, Color(QI_PILL_INK, 0.45), QI_PILL_INK, c))
 	var danger: int = int(r.get("danger", 0))
 	var d_bg: Color = DANGER_HIGH_BG if danger >= 4 else (DANGER_MID_BG if danger >= 2 else DANGER_LOW_BG)
 	var d_ink: Color = DANGER_HIGH_INK if danger >= 4 else (DANGER_MID_INK if danger >= 2 else Illustrated.INK)
-	var d_sym: String = "status_combat" if danger >= 4 else ("status_warn" if danger >= 2 else "status_shield")
+	var d_sym: String = "badge_combat_jian" if danger >= 4 else ("rating" if danger >= 2 else "building:warding_wall")
 	tags.add_child(
 		_make_rtxt_pill("DangerTag", d_sym, _t("ui.places.danger", {"p0": danger}), d_bg, Color(d_ink, 0.45), d_ink, c)
 	)
 
-	# Line 2: Unified inline icon subtitle (faction, travel time once, fee, people, market/actions).
+	# Line 2: Compact Kind, Here & Black Market pills + unified inline icon subtitle (faction, travel time, fee, people, actions).
+	var kind_label: String = _human_kind(str(r.get("kind", "")))
+	var bm_resolved: Dictionary = _resolve_row_black_market(r)
+	var has_bm: bool = str(bm_resolved.get("name", "")) != ""
+	var has_line2_badges: bool = is_here or kind_label != "" or has_bm
 	var sub_bb: String = _row_sub_bbcode(r)
+	var line2 := _UI.hbox(col, 4 if c else 5, "Line2", true)
+	line2.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	line2.visible = has_line2_badges or sub_bb != ""
+	if kind_label != "":
+		var kind_pill: PanelContainer = _make_pill(
+			"KindPill",
+			kind_label,
+			Illustrated.PAPER_TILE,
+			Color(Illustrated.SEPIA, 0.72),
+			Color(Illustrated.INK, 0.88),
+			c
+		)
+		kind_pill.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		line2.add_child(kind_pill)
+	if is_here:
+		var here_pill: PanelContainer = _make_pill(
+			"HerePill", _t("ui.places.here"), Illustrated.CINNABAR, Illustrated.BRASS, Illustrated.BONE, c
+		)
+		here_pill.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		line2.add_child(here_pill)
+	if has_bm:
+		var bm_pill: PanelContainer = _make_pill(
+			"BlackMarketPill",
+			_t("ui.places.black_market_badge"),
+			Color("#2A1A12"),
+			Illustrated.BRASS,
+			Illustrated.BONE,
+			c
+		)
+		bm_pill.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		line2.add_child(bm_pill)
 	var sub_rich: RichTextLabel = _UI.rtxt(
-		col, sub_bb, 12 if c else 13, Color(Illustrated.INK, 0.82), true, "PlaceSubRich", true
+		line2, sub_bb, 12 if c else 13, Color(Illustrated.INK, 0.82), true, "PlaceSubRich", true
 	)
+	sub_rich.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	sub_rich.visible = sub_bb != ""
 	# Hidden plain-text mirror keeps the PlaceSub Label contract for unit tests without duplicating display text.
 	var sub := _UI.lbl(col, _row_sub_text(r), 0, null, false, &"", "PlaceSub")
@@ -1004,14 +1253,25 @@ func _build_place_row(r: Dictionary) -> Dictionary:
 	var gp_v: Variant = r.get("great_project", null)
 	if gp_v is Dictionary and str((gp_v as Dictionary).get("kind", "")) != "":
 		var gp: Dictionary = (gp_v as Dictionary).duplicate(true)
-		var gp_row := _UI.hbox(col, 6, "GpSummaryRow", true)
+		var gp_row := _UI.hbox(col, 5, "GpSummaryRow", true)
+		var gp_ic_tex: Texture2D = UiSymbols.tex(_gp_icon_id(str(gp.get("kind", ""))))
+		if gp_ic_tex != null:
+			var gp_ic: TextureRect = _UI.tex_rect(
+				gp_row, gp_ic_tex, Vector2(16, 16), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "GpSummaryIcon"
+			)
+			gp_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			gp_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var gp_lbl := _UI.wlbl(
 			gp_row, _gp_summary_text(gp), 12 if c else 13, Illustrated.INK, &"", "GpSummaryLabel", true
 		)
+		_UI.apply_surface_ink(gp_lbl, &"paper", false)
+		gp_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		gp_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var jump_txt: String = (
 			_t("ui.hud.gp.jump_abode") if str(gp.get("holder_kind", "")) == "player" else _t("ui.hud.gp.jump_works")
 		)
+		var gp_lore: String = _gp_display_lore(gp)
+		var gp_tip_summary: String = ("%s\n%s" % [gp_lore, jump_txt]) if gp_lore != "" else jump_txt
 		gp_btn = _UI.btn(
 			gp_row,
 			jump_txt,
@@ -1019,10 +1279,11 @@ func _build_place_row(r: Dictionary) -> Dictionary:
 			"GpJumpButton_" + pid,
 			&"",
 			Vector2.ZERO,
-			{"id": "places_gp_jump:" + pid, "title": _gp_summary_text(gp), "summary": jump_txt},
+			{"id": "places_gp_jump:" + pid, "title": _gp_summary_text(gp), "summary": gp_tip_summary},
 			false,
-			12 if c else 13
+			11 if c else 12
 		)
+		_style_compact_wood_btn(gp_btn, true)
 		_UI.ctl(
 			gp_btn,
 			{
@@ -1038,6 +1299,8 @@ func _build_place_row(r: Dictionary) -> Dictionary:
 	card.mouse_exited.connect(_on_row_hover.bind(pid, false))
 	var entry := {
 		"card": card,
+		"line2": line2,
+		"has_line2_badges": has_line2_badges,
 		"sub": sub,
 		"sub_rich": sub_rich,
 		"gp_btn": gp_btn,
@@ -1072,7 +1335,7 @@ static func _build_place_thumb(r: Dictionary, is_here: bool) -> PanelContainer:
 		_UI.sb(Color("#1E130D"), Illustrated.BRASS if is_here else Illustrated.BRASS_DIM, 1, 2, 1.0),
 		"PlaceThumb"
 	)
-	frame.custom_minimum_size = Vector2(44, 28)
+	frame.custom_minimum_size = Vector2(44, 32)
 	frame.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1084,7 +1347,7 @@ static func _build_place_thumb(r: Dictionary, is_here: bool) -> PanelContainer:
 		var tr := _UI.tex_rect(
 			frame,
 			thumb_tex,
-			Vector2(42, 26) if is_painting else Vector2(24, 24),
+			Vector2(42, 30) if is_painting else Vector2(24, 24),
 			TextureRect.STRETCH_KEEP_ASPECT_COVERED if is_painting else TextureRect.STRETCH_KEEP_ASPECT_CENTERED,
 			"PlaceThumbArt" if is_painting else "PlaceThumbSymbol"
 		)
@@ -1109,6 +1372,13 @@ static func _resolve_place_thumb(r: Dictionary) -> Dictionary:
 			var cp_tex: Texture2D = PortraitPicker.place_painting(cid)
 			if cp_tex != null:
 				return {"tex": cp_tex, "is_painting": true}
+	var pid: String = str(r.get("id", "")).strip_edges()
+	if pid != "":
+		var pid_path: String = "res://assets/art/places/%s.webp" % pid
+		if ResourceLoader.exists(pid_path):
+			var pid_tex: Texture2D = Illustrated.tex(pid_path)
+			if pid_tex != null:
+				return {"tex": pid_tex, "is_painting": true}
 	var kind_s: String = str(r.get("kind", "")).strip_edges().to_lower()
 	if kind_s != "":
 		var sym_path: String = "res://assets/map/symbols/%s.png" % kind_s
@@ -1123,6 +1393,57 @@ static func _resolve_place_thumb(r: Dictionary) -> Dictionary:
 		if kind_ui != null:
 			return {"tex": kind_ui, "is_painting": false}
 	return {"tex": UiSymbols.tex("win_places"), "is_painting": false}
+
+
+static func _resolve_place_vista_path(r: Dictionary) -> String:
+	var paint_v: Variant = r.get("painting", null)
+	if paint_v is String:
+		var ps: String = str(paint_v).strip_edges()
+		if ps != "" and ResourceLoader.exists(ps):
+			return ps
+	elif paint_v is Texture2D:
+		var rp: String = (paint_v as Texture2D).resource_path.strip_edges()
+		if rp != "" and ResourceLoader.exists(rp):
+			return rp
+	if r.has("continent_id"):
+		var cid: int = int(r.get("continent_id", -1))
+		if cid >= 0:
+			var cid_path: String = "res://assets/art/places/%d.webp" % cid
+			if ResourceLoader.exists(cid_path):
+				return cid_path
+	var pid: String = str(r.get("id", "")).strip_edges()
+	if pid != "":
+		var pid_path: String = "res://assets/art/places/%s.webp" % pid
+		if ResourceLoader.exists(pid_path):
+			return pid_path
+	var kind_s: String = str(r.get("kind", "")).strip_edges().to_lower()
+	if kind_s != "":
+		var sym_path: String = "res://assets/map/symbols/%s.png" % kind_s
+		if ResourceLoader.exists(sym_path):
+			return sym_path
+		var pk_path: String = UiSymbols.path("place_kind:" + kind_s)
+		if pk_path != "":
+			return pk_path
+	return UiSymbols.path("win_places")
+
+
+static func _gp_icon_id(gp_kind: String) -> String:
+	var k: String = gp_kind.strip_edges().to_lower()
+	if k != "" and GP_BUILDING_ICON.has(k):
+		var mapped: String = str(GP_BUILDING_ICON[k])
+		if UiSymbols.path(mapped) != "":
+			return mapped
+	if k != "" and UiSymbols.path("gp:" + k) != "":
+		return "gp:" + k
+	return "prov_dev"
+
+
+static func _roman_stage(stage: int) -> String:
+	if stage <= 0:
+		return ""
+	if stage < ROMAN_STAGES.size():
+		return str(ROMAN_STAGES[stage])
+	return str(stage)
 
 
 static func _action_icon_id(kind: String) -> String:
@@ -1293,9 +1614,14 @@ func _route_summary_text(r: Dictionary) -> String:
 	var s: float = float(r.get("seasons", -1.0))
 	if s < 0.0:
 		return _t("ui.places.no_route_you_know_of")
+	var dr: Dictionary = _resolve_row_direct_route(r)
+	var dr_nm: String = str(dr.get("name", "")).strip_edges()
+	var dur_s: String = _format_route_duration(r)
 	var text: String = (
-		_t("ui.places.route")
-		+ " %s, %s %d" % [_format_route_duration(r), _t("ui.places.danger_2"), int(r.get("danger", 0))]
+		"%s, %s %d"
+		% [_t("ui.places.route_via", {"p0": dur_s, "p1": dr_nm}), _t("ui.places.danger_2"), int(r.get("danger", 0))]
+		if dr_nm != ""
+		else _t("ui.places.route") + " %s, %s %d" % [dur_s, _t("ui.places.danger_2"), int(r.get("danger", 0))]
 	)
 	if int(r.get("fee", -1)) >= 0:
 		text += ", " + _t("ui.places.teleport_fee") + " %d %s" % [int(r.fee), _t("ui.places.linh_thach")]
@@ -1342,7 +1668,7 @@ func _row_sub_bbcode(r: Dictionary) -> String:
 		if s < 0.0:
 			parts.append(UiSymbols.escape_bbcode(_t("ui.places.no_route")))
 		else:
-			parts.append(_inline_sym_segment("sym_time", _format_route_duration(r)))
+			parts.append(_inline_sym_segment("building:road", _format_route_duration(r)))
 	var fee_val: int = int(r.get("fee", -1))
 	if fee_val >= 0:
 		parts.append(_inline_sym_segment("lt", str(fee_val)))
@@ -1395,7 +1721,7 @@ func _row_marker_entries(r: Dictionary, has_people_count: bool) -> Array:
 		var e_lbl: String = str(event_v) if (event_v is String and str(event_v) != "") else _t("ui.places.event")
 		if not seen.has(e_lbl):
 			seen[e_lbl] = true
-			out.append({"label": e_lbl, "sym": "sym_event"})
+			out.append({"label": e_lbl, "sym": "badge_star_dao"})
 	return out
 
 
@@ -1408,33 +1734,440 @@ func _row_markers(r: Dictionary, has_people_count: bool) -> PackedStringArray:
 
 func _row_tooltip(r: Dictionary) -> Dictionary:
 	var lines: Array = []
-	if str(r.get("region", "")) != "":
-		lines.append(_t("ui.places.region", {"p0": str(r.region)}))
+	var region_s: String = str(r.get("region", "")).strip_edges()
+	if region_s != "":
+		lines.append(_t("ui.places.region", {"p0": region_s}))
 	var kind_s: String = _human_kind(str(r.get("kind", "")))
 	if kind_s != "":
 		lines.append(_t("ui.places.kind", {"p0": kind_s}))
-	lines.append(
-		_t("ui.places.danger_qi", {"p0": int(r.get("danger", 0)), "p1": "%.2f" % (float(r.get("match", 0.0)))})
-	)
-	if str(r.get("holder", "")) != "":
-		lines.append(_t("ui.places.held_by_2", {"p0": str(r.holder)}))
-	if bool(r.get("here", false)):
-		lines.append(_t("ui.abode.you_are_here"))
+	var danger_i: int = int(r.get("danger", 0))
+	var match_v: float = float(r.get("match", 0.0))
+	lines.append(_t("ui.places.danger_qi", {"p0": danger_i, "p1": "%.2f" % match_v}))
+	var holder_s: String = str(r.get("holder", "")).strip_edges()
+	if holder_s != "":
+		lines.append(_t("ui.places.held_by_2", {"p0": holder_s}))
+	var is_here: bool = bool(r.get("here", false))
+	var route_footer_s: String = ""
+	if is_here:
+		route_footer_s = _t("ui.abode.you_are_here")
+		lines.append(route_footer_s)
 	elif bool(r.get("seasons_known", false)):
 		var s: float = float(r.get("seasons", -1.0))
-		lines.append(
-			_t("ui.places.route_2", {"p0": _t("ui.places.no_route") if s < 0.0 else _format_route_duration(r)})
-		)
+		var dr_tip: Dictionary = _resolve_row_direct_route(r)
+		var dr_tip_nm: String = str(dr_tip.get("name", "")).strip_edges()
+		if s >= 0.0 and dr_tip_nm != "":
+			route_footer_s = _t("ui.places.route_via", {"p0": _format_route_duration(r), "p1": dr_tip_nm})
+		else:
+			route_footer_s = _t("ui.places.route_2", {"p0": _t("ui.places.no_route") if s < 0.0 else _format_route_duration(r)})
+		lines.append(route_footer_s)
 	var people: int = int(r.get("people", -1))
 	if people >= 0:
 		lines.append(_t("ui.places.known_people", {"p0": people}))
-	var markers: PackedStringArray = _row_markers(r, false)
+	var marker_entries: Array = _row_marker_entries(r, false)
+	var markers: PackedStringArray = PackedStringArray()
+	for m in marker_entries:
+		markers.append(str((m as Dictionary).get("label", "")))
 	if not markers.is_empty():
 		lines.append(_t("ui.places.available", {"p0": ", ".join(markers)}))
+	var gp_dict: Dictionary = {}
+	var has_extra_lore: bool = false
+	var lore_prov: String = ""
+	var lore_short: String = ""
 	var gp_v: Variant = r.get("great_project", null)
 	if gp_v is Dictionary and str((gp_v as Dictionary).get("kind", "")) != "":
-		lines.append(_gp_summary_text(gp_v as Dictionary))
-	return {"id": str(r.id), "title": str(r.get("name", r.id)), "lines": lines}
+		gp_dict = gp_v as Dictionary
+		lines.append(_gp_summary_text(gp_dict))
+		var gp_lore: String = _gp_display_lore(gp_dict)
+		if gp_lore != "":
+			lines.append(gp_lore)
+			has_extra_lore = true
+			lore_prov = _gp_display_name(gp_dict)
+			lore_short = _first_sentence(gp_lore)
+	var bm_tip: Dictionary = _resolve_row_black_market(r)
+	var bm_tip_nm: String = str(bm_tip.get("name", "")).strip_edges()
+	if bm_tip_nm != "":
+		lines.append(_t("ui.places.black_market_tip", {"p0": bm_tip_nm}))
+		var bm_tip_lr: String = str(bm_tip.get("lore", "")).strip_edges()
+		if bm_tip_lr != "":
+			lines.append(bm_tip_lr)
+			has_extra_lore = true
+			if lore_short == "":
+				lore_prov = bm_tip_nm
+				lore_short = _first_sentence(bm_tip_lr)
+	var compact_feats: PackedStringArray = PackedStringArray()
+	var feat_list: Variant = r.get("features", null)
+	if feat_list is Array:
+		var row_cid: int = int(r.get("continent_id", -1))
+		var row_pid: String = str(r.get("id", ""))
+		for raw_ft in feat_list as Array:
+			if not (raw_ft is Dictionary):
+				continue
+			var ft: Dictionary = _resolve_row_feature(raw_ft as Dictionary)
+			var fnm: String = str(ft.get("name", "")).strip_edges()
+			var fgl: String = str(ft.get("gloss", "")).strip_edges()
+			var flr: String = str(ft.get("lore", "")).strip_edges()
+			var is_place_specific: bool = _is_place_specific_feature(ft, row_cid, row_pid)
+			if fnm != "":
+				var feat_title: String = "%s (%s)" % [fnm, fgl] if (fgl != "" and fgl != fnm) else fnm
+				lines.append(feat_title)
+				if is_place_specific and flr != "":
+					lines.append(flr)
+					has_extra_lore = true
+					# Place-specific spirit vein / landmark lore takes precedence in Band 4 lore inset.
+					if lore_prov == "" or lore_prov == bm_tip_nm:
+						lore_prov = feat_title
+						lore_short = _first_sentence(flr)
+				elif compact_feats.size() < 2:
+					compact_feats.append(feat_title)
+	var resolved_routes: Array = _resolve_row_named_routes(r)
+	var route_chips: PackedStringArray = PackedStringArray()
+	if not resolved_routes.is_empty():
+		var direct_rt_id: String = str(_resolve_row_direct_route(r).get("id", "")).strip_edges()
+		lines.append(_t("ui.places.named_routes_heading"))
+		for rt_idx in resolved_routes.size():
+			var rt_d: Dictionary = resolved_routes[rt_idx] as Dictionary
+			var rnm: String = str(rt_d.get("name", "")).strip_edges()
+			var rgl: String = str(rt_d.get("gloss", "")).strip_edges()
+			var rlr: String = str(rt_d.get("lore", "")).strip_edges()
+			if rnm != "":
+				var rt_title: String = "%s (%s)" % [rnm, rgl] if (rgl != "" and rgl != rnm) else rnm
+				lines.append(rt_title)
+				route_chips.append(rt_title)
+				if rlr != "":
+					var is_direct_rt: bool = (
+						direct_rt_id != "" and str(rt_d.get("id", "")).strip_edges() == direct_rt_id
+					)
+					if is_direct_rt or (direct_rt_id == "" and not has_extra_lore and rt_idx == 0):
+						var rt_sent: String = _first_sentence(rlr)
+						lines.append(rt_sent)
+						if lore_short == "":
+							lore_prov = rt_title
+							lore_short = rt_sent
+	var vista_path: String = _resolve_place_vista_path(r)
+	var place_card: Dictionary = _build_place_tooltip_card(
+		r,
+		vista_path,
+		region_s,
+		kind_s,
+		holder_s,
+		danger_i,
+		match_v,
+		is_here,
+		people,
+		marker_entries,
+		gp_dict,
+		bm_tip_nm,
+		route_chips,
+		compact_feats,
+		lore_prov,
+		lore_short,
+		route_footer_s
+	)
+	var tip: Dictionary = {
+		"id": str(r.id),
+		"title": str(r.get("name", r.id)),
+		"lines": lines,
+		"item_card": place_card,
+	}
+	if vista_path != "":
+		tip["icon"] = vista_path
+	return tip
+
+
+func _build_place_tooltip_card(
+	r: Dictionary,
+	vista_path: String,
+	region_s: String,
+	kind_s: String,
+	holder_s: String,
+	danger_i: int,
+	match_v: float,
+	is_here: bool,
+	people: int,
+	marker_entries: Array,
+	gp_dict: Dictionary,
+	bm_tip_nm: String,
+	route_chips: PackedStringArray,
+	compact_feats: PackedStringArray,
+	lore_prov: String,
+	lore_short: String,
+	route_footer_s: String
+) -> Dictionary:
+	# Band 1: 72 px painted place vista + bone title + region/holder subtitle in carved brass header.
+	var sub_parts: PackedStringArray = PackedStringArray()
+	if region_s != "":
+		sub_parts.append(region_s)
+	if holder_s != "":
+		sub_parts.append(_t("ui.places.held_by", {"p0": holder_s}))
+	var hdr: Dictionary = {
+		"name": str(r.get("name", r.id)),
+		"subtitle": " · ".join(sub_parts),
+		"rarity": 0,
+		"unique": false,
+	}
+	if vista_path != "":
+		hdr["icon"] = vista_path
+
+	# Band 2: Compact stat pill strip (Kind, Here, Black Market, Danger, Qi, Known People).
+	var flags: Array = []
+	if kind_s != "":
+		flags.append({"label": kind_s, "tone": "role"})
+	if is_here:
+		flags.append({"label": _t("ui.places.here"), "tone": "equipped"})
+	if bm_tip_nm != "":
+		flags.append({"label": _t("ui.places.black_market_badge"), "tone": "unique"})
+	var d_tone: String = "warn" if danger_i >= 4 else ("reserved" if danger_i >= 2 else "bound")
+	flags.append({"label": _t("ui.places.danger", {"p0": danger_i}), "tone": d_tone})
+	flags.append(
+		{
+			"label": _t("ui.places.qi", {"p0": "%.2f" % match_v}),
+			"tone": "info" if match_v >= 1.0 else "bound",
+		}
+	)
+	if people >= 0:
+		flags.append(
+			{
+				"label": _t("ui.places.d_person" if people == 1 else "ui.places.d_people", {"p0": people}),
+				"tone": "known",
+			}
+		)
+
+	# Band 3: Facilities, Great Project / Wonders, Black Market, Named Routes & Regional Features with painted icons.
+	var notes: Array = []
+	if not marker_entries.is_empty():
+		var fac_parts: PackedStringArray = PackedStringArray()
+		for m in marker_entries:
+			var md: Dictionary = m as Dictionary
+			var sym_s: String = str(md.get("sym", ""))
+			var lbl_s: String = str(md.get("label", ""))
+			if lbl_s != "":
+				fac_parts.append(("{sym:%s} %s" % [sym_s, lbl_s]) if sym_s != "" else lbl_s)
+		if not fac_parts.is_empty():
+			notes.append("  ·  ".join(fac_parts))
+	if not gp_dict.is_empty():
+		var gp_sym: String = _gp_icon_id(str(gp_dict.get("kind", "")))
+		notes.append("{sym:%s} {b:%s}" % [gp_sym, _gp_card_summary_text(gp_dict)])
+	if bm_tip_nm != "":
+		notes.append("{sym:bubble_market} {gold:%s}" % bm_tip_nm)
+	if not route_chips.is_empty():
+		notes.append("{sym:building:road} {b:%s} %s" % [_t("ui.places.named_routes_heading"), " · ".join(route_chips)])
+	if not compact_feats.is_empty():
+		notes.append("{sym:badge_star_dao} %s" % " · ".join(compact_feats))
+
+	# Band 4: Pinned route / teleport fee footer + trimmed 1-sentence provenance/lore inset.
+	var fee_i: int = int(r.get("fee", -1))
+	var footer_right: String = (
+		"{sym:linh_thach} %d %s" % [fee_i, _t("ui.places.linh_thach")]
+		if fee_i >= 0
+		else ("{sym:cult} %s" % _t("ui.places.qi", {"p0": "%.2f" % match_v}))
+	)
+	var card: Dictionary = {
+		"kind": "place",
+		"header": hdr,
+		"flags": flags,
+		"notes": notes,
+		"footer": {"left": route_footer_s, "right": footer_right},
+	}
+	if lore_prov != "":
+		card["provenance"] = lore_prov
+	if lore_short != "":
+		card["lore"] = lore_short
+	return card
+
+
+func _gp_display_name(gp: Dictionary) -> String:
+	var wid: Dictionary = _QueryGreatProjects.resolve_wonder_identity(null, gp, _loc())
+	if bool(wid.get("has_custom_name", false)):
+		var cname: String = str(wid.get("name", "")).strip_edges()
+		if cname != "":
+			return cname
+	var kind: String = str(gp.get("kind", ""))
+	var nkey: String = str(gp.get("name_key", ("gp.kind.%s.name" % kind) if kind != "" else ""))
+	return _t(nkey) if nkey != "" else str(gp.get("name", kind))
+
+
+func _gp_display_lore(gp: Dictionary) -> String:
+	var wid: Dictionary = _QueryGreatProjects.resolve_wonder_identity(null, gp, _loc())
+	if bool(wid.get("has_custom_lore", false)):
+		return str(wid.get("lore", "")).strip_edges()
+	return ""
+
+
+func _gp_card_summary_text(gp: Dictionary) -> String:
+	var proj_name: String = _gp_display_name(gp)
+	var stg: int = int(gp.get("stage", 0))
+	var max_s: int = maxi(1, int(gp.get("max_stages", 1)))
+	var ref_i: int = int(gp.get("refinement", 0))
+	var roman: String = _roman_stage(stg)
+	var stage_s: String = ("%s (%d/%d)" % [roman, stg, max_s]) if roman != "" else ("%d/%d" % [stg, max_s])
+	if ref_i > 0:
+		stage_s += " +%d" % ref_i
+	var parts: PackedStringArray = PackedStringArray([proj_name, stage_s])
+	var ss: String = str(gp.get("standing_state", ""))
+	if ss != "":
+		parts.append(_t("gp.state." + ss))
+	var wp: String = str(gp.get("work_phase", "idle"))
+	if wp == "building":
+		parts.append(
+			_t("gp.work.building") + " " + _t("ui.hud.gp.building_short", {"seasons": maxi(1, int(gp.get("seasons_left", 1)))})
+		)
+	elif wp == "funding":
+		parts.append(_t("gp.work.funding"))
+	if bool(gp.get("is_patron", false)):
+		parts.append(_t("ui.province.gp.patron.badge"))
+	return " · ".join(parts)
+
+
+func _resolve_row_black_market(r: Dictionary) -> Dictionary:
+	var bm_d: Dictionary = Dictionary(r.get("black_market", {})) if r.get("black_market") is Dictionary else {}
+	var bm_id: String = str(r.get("black_market_id", bm_d.get("id", ""))).strip_edges()
+	var nm: String = str(r.get("black_market_name", bm_d.get("name", ""))).strip_edges()
+	var lr: String = str(r.get("black_market_lore", bm_d.get("lore", ""))).strip_edges()
+	var op: String = str(r.get("black_market_opening", bm_d.get("opening_condition", ""))).strip_edges()
+	var l: Loc = _loc()
+	if l != null and bm_id != "":
+		var rec_key: String = "black_market." + bm_id
+		var ov_nm: String = l.resolve_optional_data("economy", rec_key, "name")
+		if ov_nm != "":
+			nm = ov_nm
+		var ov_lr: String = l.resolve_optional_data("economy", rec_key, "lore")
+		if ov_lr != "":
+			lr = ov_lr
+		var ov_op: String = l.resolve_optional_data("economy", rec_key, "opening")
+		if ov_op != "":
+			op = ov_op
+	return {"id": bm_id, "name": nm, "lore": lr, "opening": op}
+
+
+func _resolve_row_feature(ft: Dictionary) -> Dictionary:
+	var out: Dictionary = ft.duplicate(false)
+	var fid: String = str(ft.get("id", "")).strip_edges()
+	var l: Loc = _loc()
+	if l != null and fid != "":
+		var rec_key: String = "feature." + fid
+		var ov_nm: String = l.resolve_optional_data("world_continent", rec_key, "name")
+		if ov_nm != "":
+			out["name"] = ov_nm
+		var ov_gl: String = l.resolve_optional_data("world_continent", rec_key, "gloss")
+		if ov_gl != "":
+			out["gloss"] = ov_gl
+		var ov_lr: String = l.resolve_optional_data("world_continent", rec_key, "lore")
+		if ov_lr != "":
+			out["lore"] = ov_lr
+	return out
+
+
+func _resolve_row_route(rt: Dictionary) -> Dictionary:
+	var out: Dictionary = rt.duplicate(false)
+	var rid: String = str(rt.get("id", "")).strip_edges()
+	var l: Loc = _loc()
+	if l != null and rid != "":
+		var rec_key: String = "route." + rid
+		var ov_nm: String = l.resolve_optional_data("world_continent", rec_key, "name")
+		if ov_nm != "":
+			out["name"] = ov_nm
+		var ov_gl: String = l.resolve_optional_data("world_continent", rec_key, "gloss")
+		if ov_gl != "":
+			out["gloss"] = ov_gl
+		var ov_lr: String = l.resolve_optional_data("world_continent", rec_key, "lore")
+		if ov_lr != "":
+			out["lore"] = ov_lr
+	return out
+
+
+func _resolve_row_direct_route(r: Dictionary) -> Dictionary:
+	var dr_v: Variant = r.get("direct_route", null)
+	if not (dr_v is Dictionary) or (dr_v as Dictionary).is_empty():
+		return {}
+	return _resolve_row_route(dr_v as Dictionary)
+
+
+func _resolve_row_named_routes(r: Dictionary) -> Array:
+	var out: Array = []
+	var seen := {}
+	var dr: Dictionary = _resolve_row_direct_route(r)
+	var dr_id: String = str(dr.get("id", "")).strip_edges()
+	var dr_nm: String = str(dr.get("name", "")).strip_edges()
+	if dr_nm != "":
+		if dr_id != "":
+			seen[dr_id] = true
+		out.append(dr)
+	var nr_v: Variant = r.get("named_routes", null)
+	if nr_v is Array:
+		for raw_rt in nr_v as Array:
+			if out.size() >= 2:
+				break
+			if not (raw_rt is Dictionary):
+				continue
+			var rt: Dictionary = _resolve_row_route(raw_rt as Dictionary)
+			var rid: String = str(rt.get("id", "")).strip_edges()
+			var rnm: String = str(rt.get("name", "")).strip_edges()
+			if rnm == "" or (rid != "" and seen.has(rid)):
+				continue
+			if rid != "":
+				seen[rid] = true
+			out.append(rt)
+	return out
+
+
+func _resolve_row_all_named_routes(r: Dictionary) -> Array:
+	var out: Array = []
+	var seen := {}
+	var dr: Dictionary = _resolve_row_direct_route(r)
+	var dr_id: String = str(dr.get("id", "")).strip_edges()
+	var dr_nm: String = str(dr.get("name", "")).strip_edges()
+	if dr_nm != "":
+		if dr_id != "":
+			seen[dr_id] = true
+		out.append(dr)
+	var src_v: Variant = r.get("all_named_routes", null)
+	if not (src_v is Array) or (src_v as Array).is_empty():
+		src_v = r.get("named_routes", null)
+	if src_v is Array:
+		for raw_rt in src_v as Array:
+			if not (raw_rt is Dictionary):
+				continue
+			var rt: Dictionary = _resolve_row_route(raw_rt as Dictionary)
+			var rid: String = str(rt.get("id", "")).strip_edges()
+			var rnm: String = str(rt.get("name", "")).strip_edges()
+			if rnm == "" or (rid != "" and seen.has(rid)):
+				continue
+			if rid != "":
+				seen[rid] = true
+			out.append(rt)
+	return out
+
+
+static func _first_sentence(text: String) -> String:
+	var s: String = text.strip_edges()
+	if s == "":
+		return ""
+	var best: int = -1
+	for sep in [". ", "! ", "? ", ".\n", "!\n", "?\n"]:
+		var pos: int = s.find(sep)
+		if pos >= 0 and (best < 0 or pos < best):
+			best = pos
+	return s.substr(0, best + 1).strip_edges() if best >= 0 else s
+
+
+static func _is_place_specific_feature(ft: Dictionary, row_cid: int, row_pid: String) -> bool:
+	var f_scope: String = str(ft.get("scope", "")).strip_edges().to_lower()
+	if f_scope == "place":
+		return true
+	if f_scope == "region":
+		return false
+	var f_pid_v: Variant = ft.get("place_id", null)
+	if f_pid_v == null:
+		return false
+	if f_pid_v is int or f_pid_v is float:
+		var f_pid_i: int = int(f_pid_v)
+		if f_pid_i <= 0:
+			return false
+		return row_cid <= 0 or f_pid_i == row_cid
+	if f_pid_v is String:
+		var f_pid_s: String = str(f_pid_v).strip_edges()
+		return f_pid_s != "" and f_pid_s != "0" and (row_pid == "" or f_pid_s == row_pid)
+	return false
 
 
 func _row_accessibility_name(r: Dictionary) -> String:
@@ -1456,9 +2189,7 @@ func _row_accessibility_name(r: Dictionary) -> String:
 
 
 func _gp_summary_text(gp: Dictionary) -> String:
-	var kind: String = str(gp.get("kind", ""))
-	var nkey: String = str(gp.get("name_key", ("gp.kind.%s.name" % kind) if kind != "" else ""))
-	var proj_name: String = _t(nkey) if nkey != "" else str(gp.get("name", kind))
+	var proj_name: String = _gp_display_name(gp)
 	var stg: int = int(gp.get("stage", 0))
 	var max_s: int = maxi(1, int(gp.get("max_stages", 1)))
 	var ref_i: int = int(gp.get("refinement", 0))
@@ -1515,6 +2246,13 @@ func _matches_search(r: Dictionary, q_folded: String) -> bool:
 		if (
 			_fold_text(_gp_summary_text(gp)).contains(q_folded)
 			or _fold_text(str(gp.get("name_han", ""))).contains(q_folded)
+		):
+			return true
+	for raw_rt in _resolve_row_all_named_routes(r):
+		var rt_d: Dictionary = raw_rt as Dictionary
+		if (
+			_fold_text(str(rt_d.get("name", ""))).contains(q_folded)
+			or _fold_text(str(rt_d.get("gloss", ""))).contains(q_folded)
 		):
 			return true
 	return false

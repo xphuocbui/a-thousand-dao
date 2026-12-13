@@ -363,8 +363,8 @@ func test_province_compact_720p_header_stays_trim_with_sticky_tabs() -> void:
 	var tabs: HBoxContainer = w.header.find_child("SectionTabs", true, false) as HBoxContainer
 	assert_true(banner != null and banner.custom_minimum_size.y >= 153.0 and banner.custom_minimum_size.y <= 157.0,
 		"compact banner uses true 16:9 height (~155 px) so province paintings show uncut at 720p")
-	assert_true(strip != null and strip.columns == 4 and strip.get_child_count() == 4,
-		"compact 720p collapses StatStrip into a 1-row 4-cell horizontal strip")
+	assert_true(strip != null and strip.columns == 2 and strip.get_child_count() == 4,
+		"compact 720p folds StatStrip into a 2x2 grid")
 	for k in ["population", "development", "access", "main_good"]:
 		var cell: PanelContainer = strip.find_child("Stat_" + k, true, false) as PanelContainer
 		assert_true(cell != null, "compact stat cell exists: %s" % k)
@@ -402,7 +402,7 @@ func test_compact_720p_stat_labels_never_truncate_and_tabs_1_to_4_are_crisp() ->
 
 	# Every compact StatStrip label must fit inside its rendered label width at 720p compact width (0 truncation).
 	var strip: GridContainer = w.header.find_child("StatStrip", true, false) as GridContainer
-	assert_true(strip != null and strip.columns == 4)
+	assert_true(strip != null and strip.columns == 2)
 	for k in ["population", "development", "access", "main_good"]:
 		var cell: PanelContainer = strip.find_child("Stat_" + k, true, false) as PanelContainer
 		var ll: Label = cell.find_child("TileLabel", true, false) as Label

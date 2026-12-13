@@ -41,7 +41,19 @@ signal unpin_requested(id: String)
 signal toggled(open: bool)
 
 const _W := preload("res://src/ui/windows/window_ui_helpers.gd")
+const _VI_QUEST_TPL_PATH := "res://assets/data/l10n/vi/quest_templates.json"
+const _EVENT_L10N_DOMAINS := ["events_stories", "events_templates", "events_hooks", "events_cultivation"]
+
+static var _vi_quest_tpl_cache: Dictionary = {}
+static var _vi_quest_tpl_loaded: bool = false
+static var _vi_event_by_id: Dictionary = {}
+static var _vi_event_exact: Dictionary = {}
+static var _vi_event_param: Array[Dictionary] = []
+static var _vi_event_loaded: bool = false
+static var _qid_tpl_re: RegEx = null
+
 var _head := Button.new()
+var _head_mark := Label.new()
 var _rows := VBoxContainer.new()
 var _open: bool = true
 var _narrow: bool = false
@@ -60,9 +72,21 @@ func _init() -> void:
 	_head.expand_icon = false
 	_head.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_apply_head_density()
-	var head_ic: Texture2D = UiSymbols.tex("sym_scroll")
+	var head_ic: Texture2D = UiSymbols.tex("win_news")
 	if head_ic != null:
 		_head.icon = head_ic
+	_head_mark.name = "CollapseMark"
+	_head_mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_head_mark.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_head_mark.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_head_mark.add_theme_font_size_override(&"font_size", 13)
+	_head_mark.add_theme_color_override(&"font_color", Color("#D8B66E"))
+	_head_mark.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
+	_head_mark.offset_left = -20.0
+	_head_mark.offset_right = -6.0
+	_head_mark.offset_top = -9.0
+	_head_mark.offset_bottom = 9.0
+	_head.add_child(_head_mark)
 	_head.pressed.connect(_on_head)
 	add_child(_head)
 	_rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -84,8 +108,8 @@ func _notification(what: int) -> void:
 
 
 func _apply_head_density() -> void:
-	_head.add_theme_constant_override(&"icon_max_width", 12 if _narrow else 14)
-	_head.add_theme_constant_override(&"h_separation", 3 if _narrow else 5)
+	_head.add_theme_constant_override(&"icon_max_width", 12 if _narrow else 16)
+	_head.add_theme_constant_override(&"h_separation", 4 if _narrow else 6)
 
 
 func _on_head() -> void:
@@ -97,7 +121,8 @@ func _on_head() -> void:
 func set_open(on: bool) -> void:
 	_open = on
 	_rows.visible = on
-	_head.text = _t("ui.outliner.outliner") + (" ▾" if on else " ▸")
+	_head.text = _t("ui.outliner.outliner")
+	_head_mark.text = "−" if on else "+"
 	_head.accessibility_name = _t("ui.outliner.outliner_expanded") if on else _t("ui.outliner.outliner_collapsed")
 
 
@@ -125,18 +150,19 @@ func show_view(v: Dictionary) -> void:
 	var ev: Dictionary = v.get("event", {})
 	var mercy: Dictionary = Dictionary(v.get("mercy", {}))
 	if not ev.is_empty() or not mercy.is_empty():
-		start_sec.call(_t("ui.outliner.ongoing"), "sym_event")
+		start_sec.call(_t("ui.outliner.ongoing"), "ornament:seal_vermilion")
 		if not ev.is_empty():
+			var ev_title: String = _resolve_event_title(ev)
 			var ev_btn := _small_button(
-				_t("ui.outliner.event_waiting", {"p0": str(ev.title)}),
+				_t("ui.outliner.event_waiting", {"p0": ev_title}),
 				"EventWaiting",
 				{
 					"title": _t("ui.outliner.event_waiting_2"),
-					"summary": str(ev.title),
-					"icon": UiSymbols.path("sym_event"),
+					"summary": ev_title,
+					"icon": _sym_path("ornament:seal_vermilion"),
 				},
 				func(): event_requested.emit(),
-				"status_warn",
+				"ornament:seal_vermilion",
 				14
 			)
 			_rows.add_child(ev_btn)
@@ -147,17 +173,17 @@ func show_view(v: Dictionary) -> void:
 				{
 					"title": _t("ui.outliner.inh_oat_sinh_tu_mercy"),
 					"summary": _t("ui.outliner.click_to_choose_spare_or_kill"),
-					"icon": UiSymbols.path("status_combat"),
+					"icon": _sym_path("badge_combat_jian"),
 				},
 				func(): event_requested.emit(),
-				"status_warn",
+				"badge_combat_jian",
 				14
 			)
 			_rows.add_child(mercy_btn)
 		any = true
 	for sec in [
 		[Array(v.get("quests", [])), _t("ui.outliner.quests"), "win_quests", _quest_row],
-		[Array(v.get("stories", [])), _t("ui.outliner.stories"), "sym_chronicle", _story_row],
+		[Array(v.get("stories", [])), _t("ui.outliner.stories"), "win_news", _story_row],
 		[Array(v.get("people", [])), _t("ui.outliner.people"), "win_relationships", _person_row],
 		[Array(v.get("companions", [])), _t("ui.fight.companions"), "win_beasts", _companion_row],
 	]:
@@ -226,15 +252,22 @@ func _divider() -> void:
 
 
 func _heading(text: String, sym_id: String = "") -> void:
-	var row := _W.hbox(_rows, 4, "SectionHeading", true)
+	var strip := _W.panel(
+		_rows,
+		_W.sb(Color("#1A100A", 0.72), Color("#C9A25A", 0.36), 1, 3, 5.0, 2.0),
+		"SectionHeading"
+	)
+	strip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var row := _W.hbox(strip, 5, "SectionHeadingRow", true)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if sym_id != "":
-		var t: Texture2D = UiSymbols.tex(sym_id)
+		var t: Texture2D = _sym_tex(sym_id)
 		if t != null:
-			var ic := _W.tex_rect(row, t, Vector2(14, 14), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "SectionIcon")
+			var ic := _W.tex_rect(row, t, Vector2(16, 16), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "SectionIcon")
 			ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var lbl := _W.lbl(row, text.to_upper(), 11, Color("#C9A25A"), false, &"WoodRowLabel", "", true)
+	var lbl := _W.lbl(row, text.to_upper(), 11, Color("#DFB968"), false, &"WoodRowLabel", "", true)
 	_W.ctl(
 		lbl,
 		{
@@ -247,19 +280,23 @@ func _heading(text: String, sym_id: String = "") -> void:
 	)
 
 
-func _pill(text: String, accent: bool = false, tint: Color = Color("#D8C6A0")) -> PanelContainer:
-	var st := _W.sb(
-		Color("#342414") if accent else Color("#1C120B"),
-		Color("#C9A25A") if accent else Color("#6E5432"),
-		1,
-		3,
-		4.0,
-		0.0
-	)
+func _pill(text: String, accent: bool = false, tint: Color = Color("#E4D2AD"), is_here_pill: bool = false) -> PanelContainer:
+	var bg: Color = Color("#1B110B")
+	var bd: Color = Color("#8A6C3C")
+	var fg: Color = tint
+	if is_here_pill:
+		bg = Color("#193828")
+		bd = Color("#DFB864")
+		fg = Color("#F8E5A6")
+	elif accent:
+		bg = Color("#3F2713")
+		bd = Color("#E0A84F")
+		fg = Color("#FFF0C2")
+	var st := _W.sb(bg, bd, 1, 4, 6.0 if is_here_pill else 5.0, 1.0)
 	st.content_margin_bottom = 1.0
 	var p := _W.panel(null, st)
 	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var l := _W.lbl(p, text, 12, Color("#F6DC8A") if accent else tint)
+	var l := _W.lbl(p, text, 11, fg)
 	l.autowrap_mode = TextServer.AUTOWRAP_OFF
 	return p
 
@@ -372,7 +409,7 @@ func _make_person_avatar(p: Dictionary, alive: bool) -> Control:
 	elif raw_port is Dictionary and not (raw_port as Dictionary).is_empty():
 		ptex = PortraitPicker.texture_for(raw_port as Dictionary)
 	if ptex != null:
-		var med: Control = Illustrated.medallion(ptex, 20.0, not alive, _loc())
+		var med: Control = Illustrated.medallion(ptex, 22.0, not alive, _loc())
 		med.name = "PersonAvatar"
 		med.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		return med
@@ -381,10 +418,10 @@ func _make_person_avatar(p: Dictionary, alive: bool) -> Control:
 		return null
 	var sock := _W.panel(
 		null,
-		_W.sb(Color("#1A100A", 0.92), Illustrated.BRASS_DIM if alive else Illustrated.SEPIA, 1, 10, 1.0, 1.0),
+		_W.sb(Color("#1A100A", 0.94), Illustrated.BRASS if alive else Illustrated.SEPIA, 1, 11, 2.0, 2.0),
 		"PersonAvatar"
 	)
-	sock.custom_minimum_size = Vector2(20, 20)
+	sock.custom_minimum_size = Vector2(22, 22)
 	sock.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	sock.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if not alive:
@@ -406,8 +443,8 @@ func _companion_row(c: Dictionary) -> void:
 	if badge_s != "":
 		pill = _pill(badge_s, warn, Color("#F6DC8A") if warn else RosewoodTheme.semantic_good_wood())
 		pill.name = "CompanionBadge"
-	var lead_sym: String = "status_warn" if warn else ("sym_insect" if ckind == "colony" else "sym_beast")
-	var lead_tex: Texture2D = UiSymbols.tex(lead_sym)
+	var lead_sym: String = "ornament:seal_vermilion" if warn else "win_beasts"
+	var lead_tex: Texture2D = _sym_tex(lead_sym)
 	var leading: Control = null
 	if lead_tex != null:
 		var lead_px: float = 14.0
@@ -425,7 +462,7 @@ func _companion_row(c: Dictionary) -> void:
 			"title": cname,
 			"fact": badge_s,
 			"summary": sub_s if sub_s != "" else _t("ui.outliner.click_to_open_in_companions_b"),
-			"icon": UiSymbols.path("sym_insect" if ckind == "colony" else "win_beasts"),
+			"icon": _sym_path("win_beasts"),
 		},
 		cname,
 		pin_id,
@@ -502,73 +539,93 @@ func _place_row(text: String, r: Dictionary, is_home: bool) -> void:
 	)
 	_W.ctl(b, {"sfh": Control.SIZE_EXPAND_FILL, "min": Vector2(0, 20), "a11y": "%s, %s" % [text, when]})
 	row.add_child(b)
-	row.add_child(_pill(when, is_here))
+	row.add_child(_pill(when, is_here, Color("#E4D2AD"), is_here))
 
 
 func _quest_row(q: Dictionary) -> void:
 	var qid: String = str(q.get("id", ""))
-	var qname: String = str(q.get("name", qid))
+	var qname: String = _resolve_quest_title(q)
 	var warn: bool = bool(q.get("tight_deadline_warn", q.get("warn", false)))
 	var left: int = int(q.get("seasons_left", 0))
+	var seasons_str: String = _seasons_text(left)
 	var place_nm: String = str(q.get("target_place", ""))
 	var st_cur: int = maxi(1, int(q.get("stage", 1)))
 	var st_tot: int = maxi(1, int(q.get("stage_count", 1)))
 	var stage_txt: String = str(q.get("stage_text", ""))
 	if stage_txt == "":
-		stage_txt = (
-			"%d/%d %s%s"
-			% [
-				st_cur,
-				st_tot,
-				str(q.get("current_kind", "")),
-				(" · " + place_nm) if place_nm != "" else ""
-			]
-		)
+		var kind_lbl: String = _stage_kind_label(str(q.get("current_kind", "")))
+		var stage_head: String = ("%d/%d %s" % [st_cur, st_tot, kind_lbl]).strip_edges()
+		stage_txt = "%s%s" % [stage_head, (" · " + place_nm) if place_nm != "" else ""]
 	var col := _W.vbox(_rows, 2, "Quest_" + qid, true)
 	var top := _W.hbox(col, 4, "QuestTopRow", true)
 	if warn:
-		var wtex: Texture2D = UiSymbols.tex("status_warn")
+		var wtex: Texture2D = _sym_tex("ornament:seal_vermilion")
 		if wtex != null:
 			var wic := _W.tex_rect(
 				top, wtex, Vector2(14, 14), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "UrgentIcon"
 			)
 			wic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			wic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var urgent_summary: String = _t("ui.outliner.gap_han_nhan_e_mo_so_uy_thac")
 	var b := _small_button(
 		qname,
 		"",
 		{
 			"title": qname,
-			"fact": "%s · %d mùa còn lại" % [stage_txt, left],
-			"summary": _t("ui.outliner.gap_han_nhan_e_mo_so_uy_thac" if warn else "ui.outliner.nhan_e_mo_so_uy_thac"),
-			"icon": UiSymbols.path("status_warn" if warn else "win_quests"),
+			"fact": "%s · %s" % [stage_txt, seasons_str],
+			"summary": urgent_summary if warn else _t("ui.outliner.nhan_e_mo_so_uy_thac"),
+			"icon": _sym_path("ornament:seal_vermilion" if warn else "win_quests"),
 		},
 		func(): quest_requested.emit(qid)
 	)
 	_W.ctl(b, {"sfh": Control.SIZE_EXPAND_FILL, "min": Vector2(0, 20)})
-	b.accessibility_name = "%s, %s, %d mùa%s" % [qname, stage_txt, left, ", gấp hạn" if warn else ""]
+	b.accessibility_name = "%s, %s, %s%s" % [qname, stage_txt, seasons_str, (", " + urgent_summary) if warn else ""]
 	top.add_child(b)
-	var sub := _small_label("  %s · %d mùa" % [stage_txt, left])
-	if warn:
-		sub.add_theme_color_override("font_color", RosewoodTheme.semantic_bad_wood())
+	var sub := _small_label("  %s · %s" % [stage_txt, seasons_str])
+	sub.add_theme_color_override(
+		"font_color", RosewoodTheme.semantic_bad_wood() if warn else Color("#C4B395")
+	)
 	col.add_child(sub)
 	if st_tot > 1:
-		var bar_wrap := _W.margin(col, 4, 2, 1, 2, false, "QuestProgressWrap")
+		var bar_wrap := _W.margin(col, 4, 2, 1, 3, false, "QuestProgressWrap")
 		bar_wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var pb := ProgressBar.new()
-		pb.name = "QuestProgress"
-		pb.show_percentage = false
-		pb.min_value = 0.0
-		pb.max_value = float(st_tot)
-		pb.value = float(clampi(st_cur, 0, st_tot))
-		pb.custom_minimum_size = Vector2(0.0, 3.0)
-		pb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		pb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		pb.add_theme_stylebox_override(&"background", _W.sb(Color("#1A100A", 0.92), Color.TRANSPARENT, 0, 1))
-		pb.add_theme_stylebox_override(
-			&"fill", _W.sb(RosewoodTheme.semantic_bad_bar() if warn else Color("#D4A84E"), Color.TRANSPARENT, 0, 1)
-		)
-		bar_wrap.add_child(pb)
+		if st_tot <= 6:
+			var pips := _W.hbox(bar_wrap, 3, "QuestStagePips", true)
+			pips.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var lit_col: Color = RosewoodTheme.semantic_bad_bar() if warn else Color("#DFB454")
+			var done_col: Color = RosewoodTheme.semantic_bad_bar().darkened(0.18) if warn else Color("#A98137")
+			var cur_idx: int = clampi(st_cur - 1, 0, st_tot - 1)
+			for pi in st_tot:
+				var seg := PanelContainer.new()
+				seg.name = "StagePip_%d" % pi
+				seg.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				seg.custom_minimum_size = Vector2(0.0, 4.0)
+				seg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				var fill_c: Color = Color("#180F0A", 0.94)
+				var rim_c: Color = Color("#5C4628", 0.72)
+				if pi < cur_idx:
+					fill_c = done_col
+					rim_c = Color("#C9A25A", 0.75)
+				elif pi == cur_idx:
+					fill_c = lit_col
+					rim_c = Color("#F7DF94", 0.92) if not warn else Color("#F59A92", 0.92)
+				seg.add_theme_stylebox_override(&"panel", _W.sb(fill_c, rim_c, 1, 2, 0.0, 0.0))
+				pips.add_child(seg)
+		else:
+			var pb := ProgressBar.new()
+			pb.name = "QuestProgress"
+			pb.show_percentage = false
+			pb.min_value = 0.0
+			pb.max_value = float(st_tot)
+			pb.value = float(clampi(st_cur, 0, st_tot))
+			pb.custom_minimum_size = Vector2(0.0, 4.0)
+			pb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			pb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			pb.add_theme_stylebox_override(&"background", _W.sb(Color("#1A100A", 0.94), Color("#6A512E", 0.75), 1, 2))
+			pb.add_theme_stylebox_override(
+				&"fill", _W.sb(RosewoodTheme.semantic_bad_bar() if warn else Color("#DFB454"), Color.TRANSPARENT, 0, 2)
+			)
+			bar_wrap.add_child(pb)
 
 
 func _story_row(st: Dictionary) -> void:
@@ -584,10 +641,10 @@ func _story_row(st: Dictionary) -> void:
 			"fact": stage_lbl,
 			"summary":
 			_t("ui.outliner.ngan_sach_chuoi_con_lt_nhan_e_xem_trong_muc", {"p0": int(st.get("budget_left", 0))}),
-			"icon": UiSymbols.path("sym_chronicle"),
+			"icon": _sym_path("win_news"),
 		},
 		func(): story_requested.emit(sid),
-		"sym_chronicle",
+		"win_news",
 		14
 	)
 	b.accessibility_name = "%s, %s" % [sname, stage_lbl]
@@ -618,7 +675,7 @@ func _small_button(
 	b.add_theme_color_override("font_color", Color("#E8D9B5"))
 	b.add_theme_color_override("font_hover_color", Color("#FFF4D4"))
 	if sym_id != "":
-		var t: Texture2D = UiSymbols.tex(sym_id)
+		var t: Texture2D = _sym_tex(sym_id)
 		if t != null:
 			b.icon = t
 			b.expand_icon = false
@@ -641,3 +698,278 @@ func _small_label(text: String) -> Label:
 		}
 	)
 	return l
+
+
+static func _sym_tex(sym_id: String) -> Texture2D:
+	if sym_id.begins_with("ornament:"):
+		return UiSymbols.ornament_tex(sym_id.substr(9))
+	return UiSymbols.tex(sym_id)
+
+
+static func _sym_path(sym_id: String) -> String:
+	if sym_id.begins_with("ornament:"):
+		return UiSymbols.ornament_path(sym_id.substr(9))
+	return UiSymbols.path(sym_id)
+
+
+func _seasons_text(count: int) -> String:
+	var l: Loc = _loc()
+	if l != null:
+		return l.tn("ui.abode.season", "ui.abode.seasons", count, {"n": count})
+	return ("%d season" if count == 1 else "%d seasons") % count
+
+
+func _t_if_has(key: String, fallback: String) -> String:
+	var l: Loc = _loc()
+	if l != null and l.has_key(key):
+		return l.t(key)
+	return fallback
+
+
+func _stage_kind_label(kind: String) -> String:
+	var k: String = kind.strip_edges().to_lower()
+	if k.is_empty():
+		return ""
+	var l: Loc = _loc()
+	var stage_key: String = "ui.quests.stage." + k
+	if l != null and l.has_key(stage_key):
+		return l.t(stage_key)
+	match k:
+		"event":
+			return _t_if_has("ui.places.event", "Event")
+		"craft":
+			return _t_if_has("ui.sect.craft", "Craft")
+		"mission":
+			return _t_if_has("ui.dyn.mission", "Mission")
+		"reach":
+			return _t_if_has("ui.abode.breakthrough_tag", "Breakthrough")
+		"deliver":
+			return "Turn In"
+		"visit":
+			return "Visit"
+		"defeat":
+			return "Defeat"
+	return k.capitalize()
+
+
+static func _load_vi_l10n_records(path: String) -> Dictionary:
+	if not FileAccess.file_exists(path):
+		return {}
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if not (parsed is Dictionary):
+		return {}
+	return Dictionary((parsed as Dictionary).get("records", parsed))
+
+
+static func _ensure_vi_quest_tpl_cache() -> void:
+	if _vi_quest_tpl_loaded:
+		return
+	_vi_quest_tpl_loaded = true
+	if _qid_tpl_re == null:
+		_qid_tpl_re = RegEx.new()
+		_qid_tpl_re.compile("^q_(qt_[A-Za-z0-9_]+)_\\d+_\\d+$")
+	var recs: Dictionary = _load_vi_l10n_records(_VI_QUEST_TPL_PATH)
+	for k in recs:
+		var rec: Variant = recs[k]
+		if rec is Dictionary:
+			var nm: String = str((rec as Dictionary).get("name", "")).strip_edges()
+			if not nm.is_empty():
+				_vi_quest_tpl_cache[str(k)] = nm
+
+
+static func _ensure_vi_event_title_cache() -> void:
+	if _vi_event_loaded:
+		return
+	_vi_event_loaded = true
+	for dom in _EVENT_L10N_DOMAINS:
+		var recs: Dictionary = _load_vi_l10n_records("res://assets/data/l10n/vi/%s.json" % dom)
+		for k in recs:
+			var rec: Variant = recs[k]
+			if not (rec is Dictionary):
+				continue
+			var ttl: String = str((rec as Dictionary).get("title", "")).strip_edges()
+			if ttl.is_empty():
+				continue
+			var rec_id: String = str(k)
+			var entry := {"domain": dom, "id": rec_id, "title": ttl}
+			if not _vi_event_by_id.has(rec_id):
+				_vi_event_by_id[rec_id] = entry
+			if ttl.contains("{"):
+				_vi_event_param.append(entry)
+			elif not _vi_event_exact.has(ttl):
+				_vi_event_exact[ttl] = entry
+
+
+static func _extract_template_tokens(tpl: String, concrete: String) -> Dictionary:
+	if tpl.is_empty() or concrete.is_empty():
+		return {"ok": false, "subs": {}}
+	if not tpl.contains("{"):
+		return {"ok": tpl == concrete, "subs": {}}
+	var literals: Array[String] = []
+	var tokens: Array[String] = []
+	var cursor: int = 0
+	while cursor < tpl.length():
+		var lb: int = tpl.find("{", cursor)
+		if lb < 0:
+			literals.append(tpl.substr(cursor))
+			break
+		var rb: int = tpl.find("}", lb + 1)
+		if rb < 0:
+			literals.append(tpl.substr(cursor))
+			break
+		literals.append(tpl.substr(cursor, lb - cursor))
+		tokens.append(tpl.substr(lb + 1, rb - lb - 1))
+		cursor = rb + 1
+	if literals.size() == tokens.size():
+		literals.append("")
+	if tokens.is_empty():
+		return {"ok": tpl == concrete, "subs": {}}
+	var pos: int = 0
+	var lead: String = literals[0]
+	if not lead.is_empty():
+		if not concrete.begins_with(lead):
+			return {"ok": false, "subs": {}}
+		pos = lead.length()
+	var subs: Dictionary = {}
+	for i in tokens.size():
+		var tok: String = tokens[i]
+		var next_lit: String = literals[i + 1]
+		if i == tokens.size() - 1:
+			if next_lit.is_empty():
+				var val: String = concrete.substr(pos).strip_edges()
+				if val.is_empty():
+					return {"ok": false, "subs": {}}
+				subs[tok] = val
+				pos = concrete.length()
+			else:
+				if not concrete.ends_with(next_lit) or concrete.length() - next_lit.length() <= pos:
+					return {"ok": false, "subs": {}}
+				subs[tok] = concrete.substr(pos, concrete.length() - next_lit.length() - pos).strip_edges()
+				pos = concrete.length()
+		else:
+			var hit: int = concrete.find(next_lit, pos) if not next_lit.is_empty() else -1
+			if hit <= pos:
+				return {"ok": false, "subs": {}}
+			subs[tok] = concrete.substr(pos, hit - pos).strip_edges()
+			pos = hit + next_lit.length()
+	return {"ok": pos == concrete.length(), "subs": subs}
+
+
+func _resolve_quest_title(q: Dictionary) -> String:
+	var qid: String = str(q.get("id", ""))
+	var raw_name: String = str(q.get("name", qid))
+	var l: Loc = _loc()
+	if l == null or raw_name.is_empty():
+		return raw_name
+	_ensure_vi_quest_tpl_cache()
+	var tid: String = str(q.get("template_id", "")).strip_edges()
+	var extracted_subs: Dictionary = {}
+	if tid.is_empty() and _qid_tpl_re != null:
+		var m: RegExMatch = _qid_tpl_re.search(qid)
+		if m != null:
+			tid = m.get_string(1)
+	if not tid.is_empty() and _vi_quest_tpl_cache.has(tid):
+		var ex: Dictionary = _extract_template_tokens(str(_vi_quest_tpl_cache[tid]), raw_name)
+		if bool(ex.get("ok", false)):
+			extracted_subs = Dictionary(ex.get("subs", {}))
+	elif tid.is_empty():
+		for cand_tid in _vi_quest_tpl_cache:
+			var ex_c: Dictionary = _extract_template_tokens(str(_vi_quest_tpl_cache[cand_tid]), raw_name)
+			if bool(ex_c.get("ok", false)):
+				tid = str(cand_tid)
+				extracted_subs = Dictionary(ex_c.get("subs", {}))
+				break
+	if tid.is_empty():
+		return raw_name
+	var tpl_loc: String = l.resolve_data("quest_templates", tid, "name", {"name": raw_name}, "vi")
+	if tpl_loc.is_empty() or tpl_loc.begins_with("[MISSING:"):
+		return raw_name
+	if not tpl_loc.contains("{"):
+		return tpl_loc
+	var subs: Dictionary = {}
+	var t_place: String = str(q.get("target_place", "")).strip_edges()
+	var p_name: String = str(q.get("place_name", "")).strip_edges()
+	var off_name: String = str(q.get("offerer_name", "")).strip_edges()
+	var adv_name: String = str(q.get("adversary_name", "")).strip_edges()
+	var sect_name: String = str(q.get("sect_name", "")).strip_edges()
+	if not t_place.is_empty():
+		subs["place"] = t_place
+		subs["target_place"] = t_place
+	if not p_name.is_empty():
+		subs["place"] = p_name
+	if not off_name.is_empty():
+		subs["offerer"] = off_name
+	if not adv_name.is_empty():
+		subs["adversary"] = adv_name
+	if not sect_name.is_empty():
+		subs["sect"] = sect_name
+	for k in extracted_subs:
+		var ev_str: String = str(extracted_subs[k]).strip_edges()
+		if not ev_str.is_empty():
+			subs[str(k)] = ev_str
+	var rendered: String = l.substitute_tokens(tpl_loc, subs)
+	if rendered.is_empty() or rendered.contains("{"):
+		return raw_name
+	return rendered
+
+
+func _resolve_event_title(ev: Dictionary) -> String:
+	var raw_title: String = str(ev.get("title", ""))
+	var l: Loc = _loc()
+	var ev_id: String = str(ev.get("template_id", ev.get("id", ""))).strip_edges()
+	if l == null or (raw_title.is_empty() and ev_id.is_empty()):
+		return raw_title
+	_ensure_vi_event_title_cache()
+	var dom: String = ""
+	var rec_id: String = ev_id
+	var extracted_subs: Dictionary = {}
+	if not ev_id.is_empty() and _vi_event_by_id.has(ev_id):
+		var by_id: Dictionary = _vi_event_by_id[ev_id]
+		dom = str(by_id.get("domain", ""))
+		var ex_id: Dictionary = _extract_template_tokens(str(by_id.get("title", "")), raw_title)
+		if bool(ex_id.get("ok", false)):
+			extracted_subs = Dictionary(ex_id.get("subs", {}))
+	elif ev_id.is_empty() and not raw_title.is_empty():
+		if _vi_event_exact.has(raw_title):
+			var ex_hit: Dictionary = _vi_event_exact[raw_title]
+			dom = str(ex_hit.get("domain", ""))
+			rec_id = str(ex_hit.get("id", ""))
+		else:
+			for cand in _vi_event_param:
+				var ex_p: Dictionary = _extract_template_tokens(str(cand.get("title", "")), raw_title)
+				if bool(ex_p.get("ok", false)):
+					dom = str(cand.get("domain", ""))
+					rec_id = str(cand.get("id", ""))
+					extracted_subs = Dictionary(ex_p.get("subs", {}))
+					break
+	if rec_id.is_empty():
+		return raw_title
+	var tpl_loc: String = ""
+	var domains_to_try: Array = [dom] if not dom.is_empty() else []
+	if domains_to_try.is_empty():
+		for d in _EVENT_L10N_DOMAINS:
+			domains_to_try.append(str(d))
+	for d in domains_to_try:
+		var cand_loc: String = l.resolve_data(d, rec_id, "title", {"title": raw_title}, "vi")
+		if not cand_loc.is_empty() and not cand_loc.begins_with("[MISSING:"):
+			tpl_loc = cand_loc
+			break
+	if tpl_loc.is_empty():
+		return raw_title
+	if not tpl_loc.contains("{"):
+		return tpl_loc
+	var subs: Dictionary = {}
+	var raw_params: Variant = ev.get("params", null)
+	if raw_params is Dictionary:
+		for pk in (raw_params as Dictionary):
+			var pv: String = str((raw_params as Dictionary)[pk]).strip_edges()
+			if not pv.is_empty():
+				subs[str(pk)] = pv
+	for k in extracted_subs:
+		var val: String = str(extracted_subs[k]).strip_edges()
+		if not val.is_empty():
+			subs[str(k)] = val
+	var rendered: String = l.substitute_tokens(tpl_loc, subs)
+	if rendered.is_empty() or rendered.contains("{"):
+		return raw_title
+	return rendered

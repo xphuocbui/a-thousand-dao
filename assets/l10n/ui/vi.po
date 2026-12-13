@@ -880,7 +880,7 @@ msgid "ui.abode.leave_this_home_not_in_the_game_yet"
 msgstr "Rời động phủ này (tự động chuyển khi mở, chiếm hoặc thuê nơi mới)"
 
 msgid "ui.abode.left"
-msgstr "đã rời đi"
+msgstr "còn lại"
 
 msgid "ui.abode.level"
 msgstr "cấp {p0}"
@@ -6367,6 +6367,48 @@ msgstr "vs"
 
 msgid "ui.inv.you_carry_nothing_yet"
 msgstr "Bạn chưa mang theo gì cả."
+
+msgid "ui.inv.natal_paused"
+msgstr "Tạm dừng"
+
+msgid "ui.inv.natal_treasure"
+msgstr "Bản Mệnh"
+
+msgid "ui.inv.tab_artifact"
+msgstr "Pháp bảo"
+
+msgid "ui.inv.tab_artifact_blueprint"
+msgstr "Đồ phổ"
+
+msgid "ui.inv.tab_beast_egg"
+msgstr "Trứng Linh Thú"
+
+msgid "ui.inv.tab_cong_phap"
+msgstr "Công pháp"
+
+msgid "ui.inv.tab_diagram_manual"
+msgstr "Trận đồ"
+
+msgid "ui.inv.tab_herb"
+msgstr "Linh thảo"
+
+msgid "ui.inv.tab_insect_brood"
+msgstr "Trùng Noãn"
+
+msgid "ui.inv.tab_material"
+msgstr "Tài liệu"
+
+msgid "ui.inv.tab_pill"
+msgstr "Đan dược"
+
+msgid "ui.inv.tab_talisman"
+msgstr "Phù lục"
+
+msgid "ui.inv.tab_talisman_pattern"
+msgstr "Phù lục"
+
+msgid "ui.inv.tab_treasure"
+msgstr "Bảo vật"
 
 msgid "ui.map.a_mission_or_bounty_here"
 msgstr "có nhiệm vụ hoặc treo thưởng tại đây"
@@ -15391,6 +15433,75 @@ msgstr "{p0} tu vi"
 msgid "ui.centre.cost.sect_standing"
 msgstr "Uy vọng tông {p0}"
 
+msgid "ui.centre.cost.sect_loyalty"
+msgstr "Trung thành tông {p0}"
+
+msgid "ui.centre.cost.sect_attitude"
+msgstr "Quan hệ tông {p0}"
+
+msgid "ui.centre.cost.dao_points"
+msgstr "{p0} điểm Đạo Đồ"
+
+msgid "ui.centre.cost.lifespan"
+msgstr "{p0} năm thọ nguyên"
+
+msgid "ui.centre.summary.cost"
+msgstr "Chi phí: {p0}"
+
+msgid "ui.centre.summary.success"
+msgstr "Thành công: {p0}"
+
+msgid "ui.centre.summary.failure"
+msgstr "Thất bại: {p0}"
+
+msgid "ui.centre.summary.outcome"
+msgstr "Kết quả: {p0}"
+
+msgid "ui.centre.lethal_vitality_warn"
+msgstr "Nguy cơ tử vong (Khí huyết)"
+
+msgid "ui.centre.lethal_vitality_tip"
+msgstr "Có thể hao -{p0}% khí huyết so với {p1}% khí huyết hiện còn và khiến đạo hữu bỏ mạng."
+
+msgid "ui.centre.fx.herb"
+msgstr "Linh thảo"
+
+msgid "ui.centre.fx.material"
+msgstr "Tài liệu luyện khí"
+
+msgid "ui.centre.fx.artifact"
+msgstr "Pháp bảo"
+
+msgid "ui.centre.fx.cong_phap"
+msgstr "Công pháp"
+
+msgid "ui.centre.fx.pill"
+msgstr "Đan dược"
+
+msgid "ui.centre.fx.talisman"
+msgstr "Phù lục"
+
+msgid "ui.centre.fx.treasure"
+msgstr "Dị bảo"
+
+msgid "ui.centre.fx.clue"
+msgstr "Manh mối"
+
+msgid "ui.centre.fx.market_shock"
+msgstr "Biến động thương trường"
+
+msgid "ui.centre.fx.beast_egg"
+msgstr "Trứng linh thú"
+
+msgid "ui.centre.fx.dao_glimpse"
+msgstr "Lĩnh ngộ Đạo ý"
+
+msgid "ui.centre.fx.grant_trait"
+msgstr "Nhận đặc tính"
+
+msgid "ui.centre.fx.remove_trait"
+msgstr "Gỡ đặc tính"
+
 msgid "ui.centre.locked_reason"
 msgstr "Đã khóa: {p0}"
 
@@ -15480,6 +15591,27 @@ msgstr "Tác động thế giới"
 
 msgid "ui.quests.at_place_suffix"
 msgstr " tại {p0}"
+
+msgid "ui.quests.stage.event"
+msgstr "Sự kiện"
+
+msgid "ui.quests.stage.visit"
+msgstr "Đến thăm"
+
+msgid "ui.quests.stage.deliver"
+msgstr "Giao nộp"
+
+msgid "ui.quests.stage.craft"
+msgstr "Luyện chế"
+
+msgid "ui.quests.stage.mission"
+msgstr "Nhiệm vụ"
+
+msgid "ui.quests.stage.reach"
+msgstr "Đột phá"
+
+msgid "ui.quests.stage.defeat"
+msgstr "Đánh bại"
 
 msgid "ui.succession.root_title"
 msgstr "Luân Hồi Kế Thừa"
@@ -16599,3 +16731,255 @@ msgstr "Phi Thăng Thượng Giới"
 
 msgid "ui.succession.ascended_epitaph"
 msgstr "{p0}, bậc {p1}, ở tuổi {p2} vào {p3} đã phá toái hư không phi thăng Thượng Giới, để lại truyền thuyết bất hủ khắp đại lục."
+
+msgid "history.evergreen_secret_realm"
+msgstr "Năm {year}, Bí Cảnh {site} thuộc {region} ứng kỳ bách niên nhất khai dưới sự chủ trì của {ruling_sect}; {winner} dẫn đầu đội tiên phong tiến vào thám hiểm."
+
+msgid "history.evergreen_secret_realm_ruin"
+msgstr "Năm {year}, di chỉ cổ tông {fallen_sect} tại {site} ({region}) bỗng mở cấm chế trăm năm, do {ruling_sect} trấn giữ lối vào khi {winner} dẫn đầu đội thám hiểm."
+
+msgid "history.evergreen_beast_tide"
+msgstr "Năm {year}, Thú Triều bạo phát tại {region} quanh {place}, buộc {ruling_sect} khẩn cấp điều binh hộ cảnh."
+
+msgid "history.evergreen_demonic_incursion"
+msgstr "Năm {year}, Ma Kiếp xâm nhiễu tại {region} quanh {place}, buộc {ruling_sect} khẩn cấp phát lệnh hộ cảnh."
+
+msgid "history.evergreen_grand_auction"
+msgstr "Năm {year}, {auction_venue_display} khai mạc tại {place} ({region}) dưới sự bảo chứng của {host_sect} cùng {co_host_sect}."
+
+msgid "history.evergreen_grand_auction_solo"
+msgstr "Năm {year}, {auction_venue_display} khai mạc tại {place} ({region}) dưới sự bảo chứng của {host_sect}."
+
+msgid "history.evergreen_sect_tournament"
+msgstr "Năm {year}, {host_sect} đăng đàn mở Đại Hội Tông Môn tại {place}; {winner} đoạt khôi thủ."
+
+msgid "history.evergreen_prodigy_wave"
+msgstr "Năm {year}, thế hệ thiên kiêu mới quật khởi khắp Thiên Nguyên: {prodigy_names} đồng loạt tinh tiến tu vi, danh chấn đương thời."
+
+msgid "history.evergreen_relic_rumour"
+msgstr "Lời đồn cổ bảo thất truyền [{relic}] đang hiển lộ khí tức."
+
+msgid "history.evergreen_previous_winner"
+msgstr "Khắp châu vẫn nhắc chiến tích kỳ trước của {previous_winner}."
+
+msgid "history.evergreen_previous_region"
+msgstr "Dư âm kiếp nạn năm xưa tại {previous_region} nay lại tái hiện nơi biên cảnh mới."
+
+msgid "history.evergreen_previous_prodigy"
+msgstr "Tu sĩ thiên hạ đem lứa hậu bối này sánh cùng kỳ tài khóa trước là {previous_prodigy}."
+
+msgid "history.secret_found_named"
+msgstr "{actor} tìm thấy {secret}."
+
+msgid "history.tick_npc_marriage"
+msgstr "{a} và {b} kết thành đạo lữ tại {place}."
+
+msgid "history.sect_minor_collapsed"
+msgstr "Năm {year}, {s1} suy kiệt hương hỏa, chính thức diệt vong để lại di chỉ hoang phế."
+
+msgid "history.vassal_splinter_switch"
+msgstr "Năm {year}, {s1} bất mãn ách thống trị của {s2}, nhân biến loạn tách ra quy phục {s3}."
+
+msgid "history.vassal_splinter_independent"
+msgstr "Năm {year}, {s1} nhân thời biến cố thoát ly khỏi {s2}, tuyên bố tự lập môn hộ."
+
+msgid "ui.market.black_market_badge"
+msgstr "{p0} — {p1}"
+
+msgid "ui.market.black_market_tip_title"
+msgstr "{p0}"
+
+msgid "ui.places.black_market_badge"
+msgstr "Hắc Thị"
+
+msgid "ui.places.black_market_tip"
+msgstr "{p0}"
+
+msgid "ui.places.route_via"
+msgstr "Tuyến đường: {p0} · {p1}"
+
+msgid "ui.places.named_routes_heading"
+msgstr "Tuyến chính:"
+
+msgid "ui.char.locked_tag"
+msgstr "[Khóa]"
+
+msgid "ui.interact.scandal_standing_loss"
+msgstr "Tai tiếng chính đạo ({sect}): danh vọng tông môn {delta}."
+
+msgid "ui.interact.band.hostile"
+msgstr "thù địch"
+
+msgid "ui.interact.band.cold"
+msgstr "lạnh nhạt"
+
+msgid "ui.interact.band.neutral"
+msgstr "bình thường"
+
+msgid "ui.interact.band.warm"
+msgstr "thân thiện"
+
+msgid "ui.interact.band.friendly"
+msgstr "gần gũi"
+
+msgid "ui.interact.band.close"
+msgstr "thân thiết"
+
+msgid "ui.interact.reason.elderly"
+msgstr "Dung mạo đã cao tuổi."
+
+msgid "ui.interact.reason.underage"
+msgstr "Cả hai bên đều phải đủ 18 tuổi."
+
+msgid "ui.interact.reason.kin"
+msgstr "Người thân không thể kết duyên đạo lữ."
+
+msgid "ui.interact.reason.su_do"
+msgstr "Sư đồ không thể kết duyên đạo lữ."
+
+msgid "ui.interact.reason.married"
+msgstr "Đã kết duyên đạo lữ với người khác."
+
+msgid "ui.interact.reason.vowed"
+msgstr "Đang giữ lời thề thanh tu."
+
+msgid "ui.interact.reason.vowed_widow"
+msgstr "Đang giữ lời thề thủ tiết."
+
+msgid "ui.interact.reason.solitary"
+msgstr "Đang theo con đường độc hành."
+
+msgid "ui.interact.reason.celibate_strict"
+msgstr "Bị ràng buộc bởi môn quy thanh tu nghiêm ngặt."
+
+msgid "ui.interact.reason.celibate_elders"
+msgstr "Trưởng lão tông môn này phải giữ giới thanh tu."
+
+msgid "ui.interact.reason.actor_celibate_strict"
+msgstr "Môn quy thanh tu của tông môn ngươi cấm kết duyên."
+
+msgid "ui.interact.reason.actor_celibate_elders"
+msgstr "Cấp bậc trưởng lão hiện tại của ngươi phải giữ giới thanh tu."
+
+msgid "ui.interact.reason.high_rank_closed"
+msgstr "Bậc cao tầng tông môn không mở lòng kết duyên."
+
+msgid "ui.interact.reason.dual_cultivation_requires_dao_lu"
+msgstr "Cần quan hệ đạo lữ, trừ tông môn song tu hoặc cả hai đều tu pháp song tu."
+
+msgid "ui.interact.reason.invalid_pair"
+msgstr "Không thể kết làm đạo lữ với đối tượng này."
+
+msgid "ui.interact.reason.missing_or_dead"
+msgstr "Đối phương không còn tại thế."
+
+msgid "ui.interact.reason.realm_parity"
+msgstr "Cần cảnh giới tương xứng hơn (chênh không quá 1 đại cảnh giới, hoặc cùng đạt Kết Đan trở lên)."
+
+msgid "ui.interact.reason.band_min"
+msgstr "Cần hảo cảm mức {band}."
+
+msgid "ui.interact.reason.band_max"
+msgstr "Cần hảo cảm tối đa ở mức {band}."
+
+msgid "ui.interact.reason.sect_restricted_attitude"
+msgstr "Cần hảo cảm từ {att} trở lên (môn quy nghiêm ngặt cần trưởng bối chuẩn thuận)."
+
+msgid "ui.interact.reason.met"
+msgstr "Hãy gặp gỡ {name} trước."
+
+msgid "ui.interact.reason.realm_above_player"
+msgstr "Cần đối phương có cảnh giới cao hơn ngươi."
+
+msgid "ui.interact.reason.realm_below_player"
+msgstr "Cần đối phương có cảnh giới thấp hơn ngươi."
+
+msgid "ui.interact.reason.realm_at_most_player"
+msgstr "Cảnh giới đối phương cao hơn ngươi."
+
+msgid "ui.interact.reason.can_teach"
+msgstr "Không thể chỉ điểm cho ngươi ở cảnh giới hiện tại."
+
+msgid "ui.interact.reason.has_spare_items"
+msgstr "Không có vật phẩm dư để trao đổi."
+
+msgid "ui.interact.reason.not_hostile"
+msgstr "Đối phương đang thù địch."
+
+msgid "ui.interact.reason.same_sect"
+msgstr "Phải thuộc cùng một tông môn."
+
+msgid "ui.interact.reason.npc_in_sect"
+msgstr "Đối phương không thuộc tông môn nào."
+
+msgid "ui.interact.reason.player_loose"
+msgstr "Chỉ dành cho tán tu."
+
+msgid "ui.interact.reason.ties_enabled"
+msgstr "Hệ thống nhân duyên đang tắt."
+
+msgid "ui.interact.reason.notable_either"
+msgstr "Cần ít nhất một bên là nhân vật hữu danh."
+
+msgid "ui.interact.reason.not_notable"
+msgstr "Cần ít nhất một bên là nhân vật hữu danh."
+
+msgid "ui.interact.reason.target_no_living_master"
+msgstr "Đối phương đã có sư phụ tại thế."
+
+msgid "ui.interact.reason.neither_has_dao_lu"
+msgstr "Đã có đạo lữ tại thế."
+
+msgid "ui.interact.reason.has_open_obligation"
+msgstr "Không có khoản nợ hay ân tình cần trả."
+
+msgid "ui.interact.reason.settled_place"
+msgstr "Cần ở nơi có người cư trú."
+
+msgid "ui.interact.reason.has_known_other"
+msgstr "Chưa quen biết người nào khác để dò hỏi."
+
+msgid "ui.interact.reason.player_has_giftable"
+msgstr "Cần một vật phẩm chưa trang bị (phẩm cấp {rarity} trở lên)."
+
+msgid "ui.interact.reason.season_limit"
+msgstr "Đã đạt giới hạn tương tác mùa này ({used}/{max})."
+
+msgid "ui.interact.reason.cooldown"
+msgstr "Đang hồi chiêu: còn {seasons} mùa."
+
+msgid "ui.interact.reason.teach_yearly_limit"
+msgstr "Đã chỉ điểm cho ngươi trong năm nay."
+
+msgid "ui.interact.reason.mercy_waiting"
+msgstr "Đang có quyết định sinh sát chờ xử lý."
+
+msgid "ui.interact.reason.event_waiting"
+msgstr "Đang có sự kiện chờ xử lý."
+
+msgid "ui.interact.reason.not_enough_focus"
+msgstr "Không đủ thời gian tâm lực còn lại trong mùa này."
+
+msgid "ui.sect.teaching_manuals_heading"
+msgstr "Tàng Kinh Các · Công Pháp Tông Môn"
+
+msgid "ui.sect.teaching_manuals_note"
+msgstr "Công pháp truyền thừa lưu giữ tại Tàng Kinh Các theo phẩm cấp đệ tử."
+
+msgid "ui.sect.manual_signature"
+msgstr "Trấn phái"
+
+msgid "ui.sect.scripture_pavilion"
+msgstr "Tàng Kinh Các"
+
+msgid "ui.sect.manual_eligible_source"
+msgstr "Đủ tư cách · {p0}"
+
+msgid "ui.sect.manual_rank_required"
+msgstr "Cần {p0} · {p1}"
+
+msgid "ui.sect.founded_wonders_former"
+msgstr "Do tông môn dựng nên (hiện thuộc về {p0})"
+
+msgid "ui.sect.founded_wonders_unheld"
+msgstr "Do tông môn dựng nên (hiện vô chủ)"

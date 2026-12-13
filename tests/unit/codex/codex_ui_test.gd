@@ -305,6 +305,38 @@ func test_codex_window_supports_synthetic_11th_achievements_scroll() -> void:
 	_assert_no_builtin_tooltips(self, w, "CodexWindow(achievements)")
 
 
+func test_codex_window_omits_book_effect_on_entry_cards_syncs_header_count_and_uses_wood_contrast() -> void:
+	var v: Dictionary = _sample_codex_view()
+	v["total_entries"] = 0
+	v["lives_count"] = 0
+	var w: CodexWindow = auto_free(CodexWindow.new())
+	w.compact = true
+	add_child(w)
+	w.show_view(v, "items", false)
+
+	var summary: Label = _find(w, "CodexSummary") as Label
+	assert_true(summary != null and summary.text.contains("11"), "header total_entries syncs from books when 0: %s" % (summary.text if summary != null else ""))
+	assert_true(summary.text.contains("2"), "header lives_count syncs from lives book when 0: %s" % summary.text)
+	assert_eq(summary.theme_type_variation, &"", "header summary sits on parchment without WoodLabel")
+	assert_eq(summary.get_theme_color(&"font_color"), Illustrated.INK, "header summary uses dark paper ink (R-1)")
+
+	var footer: Label = _find(w, "CodexFooter") as Label
+	assert_true(footer != null, "footer label rendered")
+	assert_eq(footer.theme_type_variation, &"RowLabel", "footer uses RowLabel on parchment")
+	assert_eq(footer.get_theme_color(&"font_color"), Illustrated.GILT, "footer uses muted gilt paper ink (R-1)")
+
+	var inactive_tab: Button = _find(w, "Book_techniques") as Button
+	assert_true(inactive_tab != null, "compact inactive tab rendered")
+	assert_eq(inactive_tab.get_theme_color(&"font_color"), Color.html("#C9B896"), "compact inactive tab uses warm bone ink on dark rosewood (R-3)")
+	var inactive_sb: StyleBoxFlat = inactive_tab.get_theme_stylebox(&"normal") as StyleBoxFlat
+	assert_true(inactive_sb != null and inactive_sb.bg_color == Color.html("#24160F"), "compact inactive tab uses dark rosewood StyleBoxFlat background (R-3)")
+
+	var item_card: PanelContainer = _find(w, "Entry_i1") as PanelContainer
+	assert_true(item_card != null, "item card rendered")
+	assert_true(_find(item_card, "EntryEffect") == null, "book-level effect is NOT stamped onto individual entry cards")
+	assert_true(_find(w, "BookEffect") != null, "book-level description stays in the book header")
+
+
 # --- SuccessionScreen tests (AC-CK-18, AC-CK-20) -----------------------------------
 
 func test_succession_screen_displays_epitaph_karma_breakdown_and_unaffordable_heir_greying() -> void:

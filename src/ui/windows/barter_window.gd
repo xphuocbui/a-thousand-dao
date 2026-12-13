@@ -28,9 +28,9 @@ const TABS := ["tier1", "tier2"]
 
 const AMBER_PAPER := Color("#6E4600")
 const ROSEWOOD_BG := Color("#2A1A12")
-const ROSEWOOD_HOVER := Color("#3B251A")
-const ROSEWOOD_ACTIVE := Color("#3D2516")
 const ROSEWOOD_DARK := Color("#1B120C")
+const ICON_SOCKET_BG := Color("#362519")
+const ICON_SOCKET_BG_HI := Color("#4A3525")
 const ROW_PAPER := Color("#E5D7B4")
 const ROW_PAPER_SEL := Color("#EFE2BE")
 const ROW_PAPER_DIS := Color("#D8C9A6")
@@ -569,8 +569,8 @@ func _build() -> void:
 	_fairness_detail_icon = null
 	_appraisal_status_lbl = null
 	_spin_icon_lbl = null
-	add_theme_constant_override(&"separation", 3 if compact else 5)
-	header.add_theme_constant_override(&"separation", 3 if compact else 5)
+	add_theme_constant_override(&"separation", 2 if compact else 4)
+	header.add_theme_constant_override(&"separation", 2 if compact else 4)
 	body.add_theme_constant_override(&"separation", 4 if compact else 6)
 	var gone: bool = bool(v.get("gone", false)) or not bool(v.get("ok", true))
 	var alive: bool = bool(v.get("npc_alive", true)) and not gone
@@ -613,7 +613,7 @@ func _build() -> void:
 # --- B2 NPC Header & Liquidity / Cargo -------------------------------------------
 
 
-func _build_npc_header(v: Dictionary, stale_ro: bool) -> void:
+func _build_npc_header(v: Dictionary, _stale_ro: bool) -> void:
 	var npc_name: String = str(v.get("npc_name", _t("ui.barter.cultivator")))
 	var att: int = int(v.get("attitude", 0))
 	var band: String = str(v.get("band", "neutral"))
@@ -627,13 +627,14 @@ func _build_npc_header(v: Dictionary, stale_ro: bool) -> void:
 	var top := _UI.hbox(header, 8, "NpcHeaderRow")
 
 	# Round Portrait Medallion (PlaceholderArt if missing)
-	var med_px: float = 44.0 if compact else 52.0
+	var med_px: float = 40.0 if compact else 50.0
 	var ptex: Texture2D = PortraitPicker.texture_for(v.get("portrait", {}))
 	var med: Control = Illustrated.medallion(ptex, med_px)
 	med.name = "NpcMedallion"
 	med.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	top.add_child(med)
 	var info := _UI.vbox(top, 2, "", true)
+	info.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var line1 := _UI.hflow(info, 8, 2)
 
 	# Bold relation-colored NPC link (opens CharacterWindow via WindowHost history)
@@ -666,23 +667,25 @@ func _build_npc_header(v: Dictionary, stale_ro: bool) -> void:
 		line1.add_child(crest)
 	var att_bg: Color = Color("#EFE2BE")
 	var att_fg: Color = Illustrated.INK
+	var att_tex: Texture2D = UiSymbols.tex("badge_star_dao", colourblind)
 	if att >= 10:
 		att_bg = Color("#D0E2F0") if colourblind else Color("#D3E6D8")
 		att_fg = RosewoodTheme.SEMANTIC_GOOD_PAPER_CB if colourblind else Color("#14523B")
+		att_tex = UiSymbols.ornament_texture("seal_jade")
 	elif att < 0:
 		att_bg = Color("#F0DEC9") if colourblind else Color("#EDD5D1")
 		att_fg = RosewoodTheme.SEMANTIC_BAD_PAPER_CB if colourblind else Illustrated.CINNABAR
-	var att_pill: PanelContainer = _UI.icon_pill(
+		att_tex = UiSymbols.ornament_texture("seal_vermilion")
+	var att_pill: PanelContainer = _make_medallion_pill(
 		line1,
-		"sym_reputation",
+		att_tex,
 		"%s (%+d)" % [band.capitalize(), att],
 		att_bg,
 		att_fg,
 		att_fg,
 		16,
 		16,
-		"AttitudePill",
-		colourblind
+		"AttitudePill"
 	)
 	att_pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 
@@ -693,7 +696,9 @@ func _build_npc_header(v: Dictionary, stale_ro: bool) -> void:
 	will_badge.add_theme_stylebox_override(&"panel", wsb)
 	var wb_row := _UI.hbox(will_badge, 5)
 	wb_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var wb_ic_tex: Texture2D = UiSymbols.tex("sym_check_ok" if (can_t2 or can_t1) else "sym_warning", colourblind)
+	var wb_ic_tex: Texture2D = UiSymbols.ornament_texture("seal_jade" if (can_t2 or can_t1) else "seal_vermilion")
+	if wb_ic_tex == null:
+		wb_ic_tex = UiSymbols.tex("badge_star_dao" if (can_t2 or can_t1) else "status_warn", colourblind)
 	if wb_ic_tex != null:
 		var wb_ic := _UI.tex_rect(
 			wb_row, wb_ic_tex, Vector2(16, 16), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "WillWontIcon"
@@ -735,28 +740,37 @@ func _build_npc_header(v: Dictionary, stale_ro: bool) -> void:
 	)
 	line1.add_child(will_badge)
 
-	# B2b Liquidity & Cargo Row
-	var line2 := _UI.hflow(info, 6 if compact else 8, 2, "LiquidityRow")
+	# B2b Surface-Locked Liquidity & Cargo Header Meta Bar (R-1, R-7)
+	var line2: HBoxContainer = _UI.header_meta_bar(header, &"paper")
+	line2.name = "LiquidityRow"
+	line2.add_theme_constant_override(&"separation", 6 if compact else 10)
+	line2.custom_minimum_size = Vector2(0, 32)
 	var npc_cash_box := _UI.hbox(line2, 4)
 	npc_cash_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	if cash_max <= 0:
+		npc_cash_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var npc_cash_tex: Texture2D = UiSymbols.tex("status_warn" if cash_max <= 0 else "lt", colourblind)
 	if npc_cash_tex != null:
 		var nc_ic := _UI.tex_rect(
 			npc_cash_box, npc_cash_tex, Vector2(16, 16), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "NpcCashIcon"
 		)
 		_UI.ctl(nc_ic, {"sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE})
-	var npc_cash_lbl := _inline_label(
-		(
-			_t_dyn(ZERO_CASH_NOTE)
-			if cash_max <= 0
-			else _t("ui.barter.npc_purse_boot_30", {"p0": HudReadouts.format_stones(cash_max, _stone_fmt)}).replace(
+	var npc_cash_lbl: Label = (
+		_paper_label(_t_dyn(ZERO_CASH_NOTE), 16, AMBER_PAPER)
+		if cash_max <= 0
+		else _inline_label(
+			_t("ui.barter.npc_purse_boot_30", {"p0": HudReadouts.format_stones(cash_max, _stone_fmt)}).replace(
 				"<=", "≤"
-			)
-		),
-		16,
-		AMBER_PAPER if cash_max <= 0 else Illustrated.INK
+			),
+			16,
+			Illustrated.INK
+		)
 	)
 	npc_cash_lbl.name = "ZeroCashNotice" if cash_max <= 0 else "NpcCashLabel"
+	if cash_max <= 0:
+		npc_cash_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	else:
+		_UI.apply_surface_ink(npc_cash_lbl, &"paper", false)
 	npc_cash_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	npc_cash_box.add_child(npc_cash_lbl)
 	if cash_max > 0:
@@ -789,8 +803,14 @@ func _build_npc_header(v: Dictionary, stale_ro: bool) -> void:
 		_t("ui.barter.your_purse", {"p0": HudReadouts.format_stones(p_stones, _stone_fmt)}), 16, Illustrated.INK
 	)
 	your_purse.name = "PlayerPurseLabel"
+	_UI.apply_surface_ink(your_purse, &"paper", false)
 	your_purse.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	your_purse_box.add_child(your_purse)
+	if cash_max > 0:
+		var meta_spacer := Control.new()
+		meta_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		meta_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		line2.add_child(meta_spacer)
 	var cargo_btn := _UI.btn(
 		line2,
 		_t("ui.market.d_d_wt" if compact else "ui.barter.cargo_wt", {"p0": cw, "p1": ccap}),
@@ -824,12 +844,14 @@ func _build_npc_header(v: Dictionary, stale_ro: bool) -> void:
 		_on_toggle_stone_format,
 		"StoneFormatToggle",
 		&"",
-		Vector2(64 if compact else 68, 32),
+		Vector2(70 if compact else 76, 32),
 		null,
 		false,
 		16
 	)
-	_style_wood_button(fmt_btn, _stone_fmt == "graded")
+	_set_btn_icon(fmt_btn, "lt", 15)
+	_UI.style_active_tab(fmt_btn, _stone_fmt == "graded", compact)
+	fmt_btn.add_theme_font_size_override(&"font_size", 16)
 	(
 		TooltipLayer
 		. set_tip(
@@ -843,8 +865,6 @@ func _build_npc_header(v: Dictionary, stale_ro: bool) -> void:
 			}
 		)
 	)
-	if stale_ro:
-		pass
 
 
 func _on_toggle_stone_format() -> void:
@@ -866,8 +886,6 @@ func _on_toggle_stone_format() -> void:
 
 
 func _build_tab_bar(v: Dictionary) -> void:
-	var row := _UI.hbox(header, 6, "BarterTabBar")
-	row.custom_minimum_size = Vector2(0, 32)
 	var can_t2: bool = bool(v.get("can_barter_non_unique", int(v.get("attitude", 0)) >= 10))
 	var t2_label: String = _t("ui.barter.tier_2_barter_tray") if can_t2 else _t("ui.barter.tier_2_barter_tray_warm_10")
 	var specs: Array = [
@@ -884,28 +902,33 @@ func _build_tab_bar(v: Dictionary) -> void:
 				)
 			),
 			_t("ui.barter.tier_2_barter_tray"),
-			"win_economy"
+			"win_economy" if can_t2 else "badge_lock_brass"
 		],
 	]
+	var tab_defs: Array = []
 	for sp in specs:
 		var tid: String = str(sp[0])
 		var active: bool = _tab == tid
-		var b := _UI.btn(
-			row,
-			str(sp[1]),
-			set_tab.bind(tid),
-			"Tab_" + tid,
-			&"",
-			Vector2(100, 32),
-			{"id": "barter_tab_" + tid, "title": str(sp[2]), "summary": _t("ui.barter.switch_tab_ctrl_tab_or_lt_rt")},
-			false,
-			16
+		tab_defs.append(
+			{
+				"id": tid,
+				"name": "Tab_" + tid,
+				"label": str(sp[1]),
+				"icon_id": str(sp[3]),
+				"tip": {"id": "barter_tab_" + tid, "title": str(sp[2]), "summary": _t("ui.barter.switch_tab_ctrl_tab_or_lt_rt")},
+				"a11y": "%s%s" % [str(sp[2]), (", " + _t("ui.dao_do.selected")) if active else ""],
+			}
 		)
-		_UI.ctl(b, {"toggle": true, "pressed": active, "sfh": Control.SIZE_EXPAND_FILL})
-		_set_btn_icon(b, str(sp[3]), 16)
-		_style_wood_button(b, active)
-		b.accessibility_name = "%s%s" % [str(sp[2]), (", " + _t("ui.dao_do.selected")) if active else ""]
-		_tab_buttons[tid] = b
+	var strip: Control = _UI.tab_strip(header, tab_defs, _tab, set_tab, false)
+	strip.name = "BarterTabBar"
+	var btn_map: Dictionary = Dictionary(strip.get_meta(&"tab_buttons", {}))
+	for tid_k in btn_map:
+		var b: Button = btn_map[tid_k] as Button
+		if b != null:
+			b.custom_minimum_size = Vector2(100.0, 32.0)
+			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			b.add_theme_font_size_override(&"font_size", 16)
+			_tab_buttons[str(tid_k)] = b
 
 
 # --- Tab 1: Tier-1 Spare Goods (#30 _exec_trade) ---------------------------------
@@ -933,9 +956,10 @@ func _build_tier1_tab(v: Dictionary, ground_col: VBoxContainer, stale_ro: bool) 
 	var cols := _UI.hbox(ground_col, 6 if compact else 10, "Tier1Columns")
 
 	# B4t1: NPC Spare Goods (Buy from NPC)
-	var buy_in: VBoxContainer = Illustrated.inset(cols, _t("ui.barter.npc_spare_goods_buy"), true, "bubble_market")
+	var buy_in: VBoxContainer = Illustrated.inset(cols, "")
 	buy_in.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	buy_in.add_theme_constant_override(&"separation", 4)
+	_pane_section_header(buy_in, _t("ui.barter.npc_spare_goods_buy"), UiSymbols.tex("bubble_market", colourblind))
 	if t1_buy.is_empty():
 		_UI.wlbl(
 			buy_in,
@@ -956,9 +980,10 @@ func _build_tier1_tab(v: Dictionary, ground_col: VBoxContainer, stale_ro: bool) 
 						_first_focus_ctl = btn
 
 	# B5t1: Your Tier-1 Goods (Sell to NPC)
-	var sell_in: VBoxContainer = Illustrated.inset(cols, _t("ui.barter.your_tier_1_goods_sell"), true, "sym_cost")
+	var sell_in: VBoxContainer = Illustrated.inset(cols, "")
 	sell_in.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sell_in.add_theme_constant_override(&"separation", 4)
+	_pane_section_header(sell_in, _t("ui.barter.your_tier_1_goods_sell"), UiSymbols.tex("lt", colourblind))
 	if t1_sell.is_empty():
 		_UI.wlbl(
 			sell_in,
@@ -980,9 +1005,10 @@ func _build_tier1_tab(v: Dictionary, ground_col: VBoxContainer, stale_ro: bool) 
 	_apply_barter_search_filter()
 
 	# B6t1: Selected Tier-1 Trade Footer
-	var foot_in: VBoxContainer = Illustrated.inset(ground_col, _t("ui.barter.selected_tier_1_trade"), true, "sym_artifact")
+	var foot_in: VBoxContainer = Illustrated.inset(ground_col, "")
 	foot_in.get_parent().name = "Tier1Footer"
 	foot_in.add_theme_constant_override(&"separation", 4)
+	_section_header(foot_in, _t("ui.barter.selected_tier_1_trade"), UiSymbols.tex("badge_combat_jian", colourblind))
 	_UI.wlbl(
 		foot_in,
 		_t("ui.barter.clamped_30_haggle_0_84_buy_floor_0_792_sell"),
@@ -1136,7 +1162,7 @@ func _build_tier1_row(parent: Control, it: Dictionary, side: String, haggled: bo
 	hbox.offset_top = 4
 	hbox.offset_bottom = -4
 	hbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hbox.add_child(_make_item_icon(str(it.get("icon", "")), rarity, 40 if compact else 48))
+	hbox.add_child(_make_item_icon(str(it.get("icon", "")), rarity, 40 if compact else 48, it))
 	var col := _UI.vbox(hbox, 2, "", true)
 	_UI.ctl(col, {"sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE})
 	var nm_text: String = str(it.get("name", iid)) + ((" ×%d" % qty) if qty > 1 else "")
@@ -1308,12 +1334,15 @@ func _build_tier2_tab(v: Dictionary, ground_col: VBoxContainer, stale_ro: bool) 
 	var tray_cols := _UI.hbox(ground_col, 6 if compact else 10, "BarterTrayColumns")
 
 	# B4: YOUR OFFER
-	var your_in: VBoxContainer = Illustrated.inset(
-		tray_cols, _t("ui.barter.your_offer_selected", {"p0": _selected_player_ids.size()}), true, "win_inventory"
-	)
+	var your_in: VBoxContainer = Illustrated.inset(tray_cols, "")
 	your_in.get_parent().name = "YourOfferPane"
 	your_in.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	your_in.add_theme_constant_override(&"separation", 4)
+	_pane_section_header(
+		your_in,
+		_t("ui.barter.your_offer_selected", {"p0": _selected_player_ids.size()}),
+		UiSymbols.tex("win_inventory", colourblind)
+	)
 	_UI.wlbl(your_in, _t("ui.barter.tier_2_trades_split_qty_1_per_slot"), 16, Illustrated.GILT, &"", "QtySplitNote")
 	if p_items.is_empty():
 		_UI.wlbl(
@@ -1335,12 +1364,15 @@ func _build_tier2_tab(v: Dictionary, ground_col: VBoxContainer, stale_ro: bool) 
 						_first_focus_ctl = card
 
 	# B5: THEIR UNEQUIPPED SURPLUS
-	var their_in: VBoxContainer = Illustrated.inset(
-		tray_cols, _t("ui.barter.their_unequipped_surplus_selected", {"p0": _selected_npc_ids.size()}), true, "sym_reward"
-	)
+	var their_in: VBoxContainer = Illustrated.inset(tray_cols, "")
 	their_in.get_parent().name = "TheirSurplusPane"
 	their_in.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	their_in.add_theme_constant_override(&"separation", 4)
+	_pane_section_header(
+		their_in,
+		_t("ui.barter.their_unequipped_surplus_selected", {"p0": _selected_npc_ids.size()}),
+		UiSymbols.tex("badge_star_dao", colourblind)
+	)
 	_UI.wlbl(their_in, _clean_player_label(_t_dyn(RULE9_NOTE)), 16, Illustrated.GILT, &"", "Rule9Note")
 	if n_items.is_empty() and n_locked.is_empty():
 		_UI.wlbl(
@@ -1412,7 +1444,7 @@ func _build_tier2_card(
 	hbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if is_att_locked or (is_player_side and not out_ok):
 		var lock_ic := TextureRect.new()
-		lock_ic.texture = Illustrated.tex("res://assets/icons/ui/status_lock.png")
+		lock_ic.texture = UiSymbols.tex("badge_lock_brass", colourblind)
 		lock_ic.custom_minimum_size = Vector2(18, 18)
 		lock_ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		lock_ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -1426,7 +1458,7 @@ func _build_tier2_card(
 		)
 		_UI.ctl(chk_box, {"min": Vector2(20, 20), "sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE})
 		if is_sel:
-			var chk_tex: Texture2D = UiSymbols.tex("sym_check_ok", colourblind)
+			var chk_tex: Texture2D = UiSymbols.ornament_texture("seal_jade")
 			if chk_tex != null:
 				var chk_ic := _UI.tex_rect(
 					chk_box, chk_tex, Vector2(14, 14), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "CheckIcon"
@@ -1439,7 +1471,7 @@ func _build_tier2_card(
 						"mf": Control.MOUSE_FILTER_IGNORE
 					}
 				)
-	hbox.add_child(_make_item_icon(str(it.get("icon", "")), rarity, 40 if compact else 48))
+	hbox.add_child(_make_item_icon(str(it.get("icon", "")), rarity, 40 if compact else 48, it))
 
 	# 2-line stacked card body (zero horizontal overflow at 1280x720 & 1920x1080)
 	var col := _UI.vbox(hbox, 2, "", true)
@@ -1583,11 +1615,12 @@ func _tier2_badges(it: Dictionary, is_player_side: bool, is_att_locked: bool) ->
 
 
 func _build_tier2_footer(v: Dictionary, ground_col: VBoxContainer, stale_ro: bool, can_t2: bool) -> void:
-	var foot_in: VBoxContainer = Illustrated.inset(
-		ground_col, _t("ui.barter.fairness_meter_spirit_stone_boot"), true, "win_economy"
-	)
+	var foot_in: VBoxContainer = Illustrated.inset(ground_col, "")
 	foot_in.get_parent().name = "BarterFooter"
 	foot_in.add_theme_constant_override(&"separation", 5)
+	_section_header(
+		foot_in, _t("ui.barter.fairness_meter_spirit_stone_boot"), UiSymbols.tex("win_economy", colourblind)
+	)
 	var cash_max: int = int(v.get("cash_max", 0))
 	var npc_b_max: int = _npc_boot_max()
 	var can_npc_boot: bool = cash_max > 0 and (npc_b_max > 0 or _appraisal.is_empty())
@@ -1615,7 +1648,8 @@ func _build_tier2_footer(v: Dictionary, ground_col: VBoxContainer, stale_ro: boo
 		16
 	)
 	_UI.ctl(b_you, {"toggle": true, "pressed": _boot_dir == "player_to_npc"})
-	_style_wood_button(b_you, _boot_dir == "player_to_npc")
+	_UI.style_active_tab(b_you, _boot_dir == "player_to_npc", compact)
+	b_you.add_theme_font_size_override(&"font_size", 16)
 	_boot_dir_player_btn = b_you
 	var b_they := _UI.btn(
 		null,
@@ -1629,7 +1663,8 @@ func _build_tier2_footer(v: Dictionary, ground_col: VBoxContainer, stale_ro: boo
 		16
 	)
 	_UI.ctl(b_they, {"toggle": true, "pressed": _boot_dir == "npc_to_player"})
-	_style_wood_button(b_they, _boot_dir == "npc_to_player")
+	_UI.style_active_tab(b_they, _boot_dir == "npc_to_player", compact)
+	b_they.add_theme_font_size_override(&"font_size", 16)
 	if not can_npc_boot:
 		TooltipLayer.set_tip(
 			b_they,
@@ -1738,9 +1773,16 @@ func _build_tier2_footer(v: Dictionary, ground_col: VBoxContainer, stale_ro: boo
 	# Appraisal status line ("Appraising…", Fresh, or #6E4600 Stale badge)
 	var status_row := _UI.hbox(foot_in, 6, "AppraisalStatusRow")
 	if _appraising:
-		var sp_ic := _inline_label("✦", 16, AMBER_PAPER)
+		var sp_ic := _inline_label("", 16, AMBER_PAPER)
 		sp_ic.name = "AppraisingIcon"
-		_UI.ctl(sp_ic, {"min": Vector2(20, 20), "halign": HORIZONTAL_ALIGNMENT_CENTER})
+		_UI.ctl(sp_ic, {"min": Vector2(20, 20), "sfv": Control.SIZE_SHRINK_CENTER})
+		var sp_tex: Texture2D = UiSymbols.tex("badge_star_dao", colourblind)
+		if sp_tex != null:
+			var sp_tr := _UI.tex_rect(
+				sp_ic, sp_tex, Vector2(18, 18), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "AppraisingBadge"
+			)
+			sp_tr.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			sp_tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		status_row.add_child(sp_ic)
 		_spin_icon_lbl = sp_ic
 		var ap_lbl := _UI.wlbl(
@@ -1755,6 +1797,12 @@ func _build_tier2_footer(v: Dictionary, ground_col: VBoxContainer, stale_ro: boo
 		ap_lbl.accessibility_live = AccessibilityServer.LIVE_POLITE
 		_appraisal_status_lbl = ap_lbl
 	elif _appraisal_stale:
+		var warn_tex: Texture2D = UiSymbols.tex("status_warn", colourblind)
+		if warn_tex != null:
+			var w_ic := _UI.tex_rect(
+				status_row, warn_tex, Vector2(16, 16), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "StaleAppraisalIcon"
+			)
+			_UI.ctl(w_ic, {"sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE})
 		var st_lbl := _UI.wlbl(
 			status_row,
 			_t("ui.barter.appraisal_out_of_date_re_appraise"),
@@ -1780,6 +1828,12 @@ func _build_tier2_footer(v: Dictionary, ground_col: VBoxContainer, stale_ro: boo
 				)
 			}
 		)
+		var fr_tex: Texture2D = UiSymbols.ornament_texture("seal_jade")
+		if fr_tex != null:
+			var fr_ic := _UI.tex_rect(
+				status_row, fr_tex, Vector2(16, 16), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "FreshAppraisalIcon"
+			)
+			_UI.ctl(fr_ic, {"sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE})
 		var fr_lbl := _UI.wlbl(status_row, ok_msg, 16, Illustrated.INK, &"", "FreshAppraisalLabel", true)
 		_appraisal_status_lbl = fr_lbl
 	else:
@@ -1858,10 +1912,12 @@ func _sync_live_boot_and_fairness() -> void:
 	_boot_amt = clampi(_boot_amt, 0, cap)
 	if _boot_dir_player_btn != null and is_instance_valid(_boot_dir_player_btn):
 		_boot_dir_player_btn.set_pressed_no_signal(_boot_dir == "player_to_npc")
-		_style_wood_button(_boot_dir_player_btn, _boot_dir == "player_to_npc")
+		_UI.style_active_tab(_boot_dir_player_btn, _boot_dir == "player_to_npc", compact)
+		_boot_dir_player_btn.add_theme_font_size_override(&"font_size", 16)
 	if _boot_dir_npc_btn != null and is_instance_valid(_boot_dir_npc_btn):
 		_boot_dir_npc_btn.set_pressed_no_signal(_boot_dir == "npc_to_player")
-		_style_wood_button(_boot_dir_npc_btn, _boot_dir == "npc_to_player")
+		_UI.style_active_tab(_boot_dir_npc_btn, _boot_dir == "npc_to_player", compact)
+		_boot_dir_npc_btn.add_theme_font_size_override(&"font_size", 16)
 	if _boot_spin != null and is_instance_valid(_boot_spin):
 		_boot_spin.max_value = maxi(0, cap)
 		if int(roundf(_boot_spin.value)) != _boot_amt:
@@ -1893,7 +1949,7 @@ func _sync_live_boot_and_fairness() -> void:
 			_fairness_verdict_lbl.text = _t("ui.barter.will_accept")
 			_fairness_verdict_lbl.add_theme_color_override(&"font_color", Color("#1F5E2E"))
 			if _fairness_verdict_icon != null and is_instance_valid(_fairness_verdict_icon):
-				var ok_tex: Texture2D = UiSymbols.tex("sym_check_ok", colourblind)
+				var ok_tex: Texture2D = UiSymbols.ornament_texture("seal_jade")
 				_fairness_verdict_icon.texture = ok_tex
 				_fairness_verdict_icon.visible = ok_tex != null
 		else:
@@ -1902,7 +1958,7 @@ func _sync_live_boot_and_fairness() -> void:
 			)
 			_fairness_verdict_lbl.add_theme_color_override(&"font_color", Illustrated.CINNABAR)
 			if _fairness_verdict_icon != null and is_instance_valid(_fairness_verdict_icon):
-				var no_tex: Texture2D = UiSymbols.tex("sym_cross_no", colourblind)
+				var no_tex: Texture2D = UiSymbols.ornament_texture("seal_vermilion")
 				_fairness_verdict_icon.texture = no_tex
 				_fairness_verdict_icon.visible = no_tex != null
 	if _fairness_detail_lbl != null and is_instance_valid(_fairness_detail_lbl):
@@ -2227,7 +2283,8 @@ func _add_barter_search_bar(parent: Control) -> void:
 	s_ed.text = _search_text
 	s_ed.clear_button_enabled = true
 	s_ed.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	s_ed.custom_minimum_size = Vector2(140, 28)
+	s_ed.custom_minimum_size = Vector2(148, 32)
+	s_ed.add_theme_font_size_override(&"font_size", 16)
 	s_ed.text_changed.connect(
 		func(txt: String):
 			_search_text = txt
@@ -2295,8 +2352,65 @@ func _add_notice_banner(parent: Control, node_name: String, text: String, ink: C
 	p.add_child(_paper_label(text, 16, ink))
 
 
+func _section_header(
+	parent: Control, title: String, icon_tex: Texture2D = null, trailing_ctrl: Control = null
+) -> HBoxContainer:
+	var row: HBoxContainer = Illustrated.brass_section_header(parent, title, icon_tex, trailing_ctrl)
+	var title_lbl: Label = row.find_child("HeaderTitle", false, false) as Label
+	if title_lbl != null:
+		title_lbl.add_theme_font_size_override(&"font_size", 16)
+		_UI.apply_surface_ink(title_lbl, &"paper", true)
+	return row
+
+
+func _pane_section_header(
+	parent: Control, title: String, icon_tex: Texture2D = null, trailing_ctrl: Control = null
+) -> HBoxContainer:
+	var row: HBoxContainer = _section_header(parent, title, icon_tex, trailing_ctrl)
+	var title_lbl: Label = row.find_child("HeaderTitle", false, false) as Label
+	if title_lbl != null:
+		title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		title_lbl.clip_text = true
+		title_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		title_lbl.custom_minimum_size.x = 0.0
+	var filigree: Control = row.find_child("HeaderFiligree", false, false) as Control
+	if filigree != null:
+		filigree.visible = false
+	return row
+
+
+func _make_medallion_pill(
+	parent: Control,
+	icon_tex: Texture2D,
+	text: String,
+	bg: Color,
+	border: Color,
+	text_col: Color,
+	fs: int = 16,
+	icon_px: int = 16,
+	ctl_name: String = ""
+) -> PanelContainer:
+	var p := _UI.panel(parent, _UI.sb(bg, border, 1, 3, 6.0, 2.0), ctl_name)
+	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var row := _UI.hbox(p, 4)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if icon_tex != null:
+		var ic := _UI.tex_rect(row, icon_tex, Vector2(icon_px, icon_px), TextureRect.STRETCH_KEEP_ASPECT_CENTERED)
+		_UI.ctl(ic, {"sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE})
+	var l := _UI.lbl(row, text, fs, text_col)
+	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.accessibility_name = text
+	return p
+
+
 static func _paper_label(text: String, px: int, color: Color) -> Label:
 	var l := _UI.wlbl(null, text, px, color)
+	if color == Illustrated.INK:
+		_UI.apply_surface_ink(l, &"paper", false)
+	elif color == Illustrated.GILT:
+		_UI.apply_surface_ink(l, &"paper", true)
 	return l
 
 
@@ -2359,8 +2473,62 @@ static func _resolve_realm_index(v: Dictionary) -> int:
 	return UiSymbols.REALM_IDS.find(rid) if rid != "" else -1
 
 
-func _make_item_icon(icon_path: String, rarity: int, px: int) -> PanelContainer:
-	return _UI.item_icon(icon_path, rarity, px, colourblind)
+func _make_item_icon(icon_path: String, rarity: int, px: int, item: Dictionary = {}) -> PanelContainer:
+	var socket_bg: Color = ICON_SOCKET_BG_HI if rarity >= 4 else ICON_SOCKET_BG
+	var rim_col: Color = Illustrated.BRASS.lerp(RosewoodTheme.rarity_bar_color(rarity, colourblind), 0.45)
+	var frame := _UI.panel(null, Illustrated.box(socket_bg, rim_col, 2, 2.0, 3))
+	_UI.ctl(
+		frame,
+		{"min": Vector2(px + 6, px + 6), "sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE}
+	)
+	var is_flat_sticker: bool = (
+		icon_path.contains("/icons/symbols/sym_") or icon_path.contains("/icons/ui/status_")
+	)
+	var tex: Texture2D = null if is_flat_sticker else Illustrated.tex(icon_path)
+	if tex == null or PlaceholderArt.is_placeholder(tex):
+		tex = _fallback_item_icon_tex(item)
+	var tr := _UI.tex_rect(
+		frame,
+		tex if tex != null else PlaceholderArt.texture(),
+		Vector2(px, px),
+		TextureRect.STRETCH_KEEP_ASPECT_CENTERED if tex != null else TextureRect.STRETCH_TILE
+	)
+	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return frame
+
+
+func _fallback_item_icon_tex(item: Dictionary) -> Texture2D:
+	var raw_k: String = str(item.get("kind", ""))
+	if raw_k == "" and item.get("item", null) is Dictionary:
+		raw_k = str((item["item"] as Dictionary).get("kind", ""))
+	var sym_id: String = ""
+	match raw_k:
+		"artifact_blueprint", "do_pho", "cong_phap":
+			sym_id = "item:cong_phap_kim"
+		"talisman_pattern", "talisman":
+			sym_id = "item:talisman_pha_canh"
+		"diagram_manual", "tran_do":
+			sym_id = "item:diagram_manual"
+		"pill":
+			sym_id = "item:pill_hoi_xuan_dan"
+		"storage":
+			sym_id = "item:artifact_nhan"
+		"artifact":
+			sym_id = "item:artifact_phi_kiem"
+		"treasure":
+			sym_id = "item:treasure_cuu_chuyen_dinh_hon_chau"
+		"beast_egg":
+			sym_id = "good:class_beast1"
+		"insect_brood":
+			sym_id = "insect:bich_doc"
+		"herb":
+			sym_id = "good:class_herb1"
+		"material":
+			sym_id = "good:class_ore1"
+		_:
+			sym_id = "badge_combat_jian"
+	var t: Texture2D = UiSymbols.tex(sym_id, colourblind)
+	return t if t != null else UiSymbols.tex("badge_combat_jian", colourblind)
 
 
 func _rarity_colour(r: int, surface: String = "paper") -> Color:

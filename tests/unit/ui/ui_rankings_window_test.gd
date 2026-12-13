@@ -355,6 +355,87 @@ func test_live_rankings_rows_and_window_medallions_have_zero_placeholders() -> v
 				ph_hits.append(tr.name + ":" + str(tip))
 		assert_true(medal_cnt >= 3, "RankingsWindow rendered portrait medallions (compact=%s, count=%d)" % [str(is_cmp), medal_cnt])
 		assert_eq(ph_hits, [], "RankingsWindow has 0 PLACEHOLDER portrait medallions (compact=%s)" % str(is_cmp))
+		var live_podium_frames: Array[Node] = w.body.find_children("PodiumPortraitFrame", "PanelContainer", true, false)
+		var live_row_frames: Array[Node] = w.body.find_children("RowPortraitFrame", "PanelContainer", true, false)
+		assert_true(live_row_frames.size() >= 1, "live RankingsWindow renders RowPortraitFrame controls (compact=%s)" % str(is_cmp))
+		for pf_node in live_podium_frames:
+			assert_eq(int(pf_node.get_meta("realm_frame_index", -1)), s.player.realm_index,
+				"live PodiumPortraitFrame realm_frame_index matches player's realm board (compact=%s)" % str(is_cmp))
+		for rf_node in live_row_frames:
+			assert_eq(int(rf_node.get_meta("realm_frame_index", -1)), s.player.realm_index,
+				"live RowPortraitFrame realm_frame_index matches player's realm board (compact=%s)" % str(is_cmp))
 	s.shutdown()
+
+
+func test_podium_and_row_portrait_frames_match_cultivator_realm() -> void:
+	var top_rows: Array = [
+		{"rank": 1, "id": "t1", "name": "Thái Thanh", "sect": "Côn Lôn", "stage": "Hóa Thần Hậu kỳ",
+			"realm": "Hóa Thần", "realm_index": 4, "rating": 5200.0, "base": 5200.0, "offset": 0.0,
+			"power": 9800, "state": "rated", "n": 9, "age": 480.0, "you": false},
+		{"rank": 2, "id": "t2", "name": "Hàn Lập", "sect": "Lạc Vân Tông", "stage": "Nguyên Anh Đỉnh phong",
+			"realm": "Nguyên Anh", "realm_index": 3, "rating": 4850.0, "base": 4850.0, "offset": 0.0,
+			"power": 8400, "state": "rated", "n": 7, "age": 260.0, "you": false},
+		{"rank": 3, "id": "t3", "name": "Nam Cung", "sect": "Yểm Nguyệt Tông", "stage": "Hóa Thần Sơ kỳ",
+			"realm": "Hóa Thần", "realm_index": 4, "rating": 4700.0, "base": 4700.0, "offset": 0.0,
+			"power": 8100, "state": "rated", "n": 6, "age": 410.0, "you": false},
+		{"rank": 4, "id": "t4", "name": "Lâm Phong", "sect": "", "stage": "Nguyên Anh Sơ kỳ",
+			"realm": "Nguyên Anh", "realm_index": 3, "rating": 4100.0, "base": 4100.0, "offset": 0.0,
+			"power": 7200, "state": "rated", "n": 5, "age": 180.0, "you": true},
+	]
+	var top_v: Dictionary = {
+		"on": true, "which": "top", "title": "Vấn Đỉnh Bảng", "total": 4, "player_rank": 4, "player_realm": 3,
+		"rows": top_rows, "last_batch": {"panels": 2, "queued": 2, "panel_fights": 12, "pair_fights": 4}
+	}
+	var expected_realms: Array[int] = [4, 3, 4, 3]
+	for is_cmp in [false, true]:
+		var w: RankingsWindow = auto_free(RankingsWindow.new())
+		w.cfg = CFG
+		w.realm_names = REALMS
+		w.compact = is_cmp
+		add_child(w)
+		w.show_view(top_v, "", false)
+		var card_prefix: String = "TopThreeCard_" if is_cmp else "Podium_"
+		var exp_pod_px: float = 44.0 if is_cmp else 52.0
+		var exp_pod_sz := Vector2(exp_pod_px, roundf(exp_pod_px * 1.22))
+		var exp_row_px: float = 30.0 if is_cmp else 36.0
+		var exp_row_sz := Vector2(exp_row_px, roundf(exp_row_px * 1.26))
+		for i in 3:
+			var card: Control = _find(w, "%s%d" % [card_prefix, i + 1]) as Control
+			assert_true(card != null, "podium card %d exists (compact=%s)" % [i + 1, str(is_cmp)])
+			var pf: PanelContainer = card.find_child("PodiumPortraitFrame", true, false) as PanelContainer
+			assert_true(pf != null, "podium card %d has PodiumPortraitFrame (compact=%s)" % [i + 1, str(is_cmp)])
+			assert_eq(pf.custom_minimum_size, exp_pod_sz, "PodiumPortraitFrame matches 3:4 size (compact=%s)" % str(is_cmp))
+			assert_eq(int(pf.get_meta("realm_frame_index", -1)), expected_realms[i],
+				"PodiumPortraitFrame #%d realm_frame_index matches cultivator realm (compact=%s)" % [i + 1, str(is_cmp)])
+			var ov: TextureRect = pf.get_node_or_null("PortraitHeroFrameOverlay") as TextureRect
+			assert_true(ov != null and ov.visible, "PodiumPortraitFrame #%d attaches visible realm overlay" % (i + 1))
+		for i in 4:
+			var row_ctl: Control = w.row_of_rank(i + 1)
+			assert_true(row_ctl != null, "row %d shown (compact=%s)" % [i + 1, str(is_cmp)])
+			var rf: PanelContainer = row_ctl.get_child(1) as PanelContainer
+			assert_true(rf != null and rf.name == "RowPortraitFrame",
+				"row %d child 1 is RowPortraitFrame (compact=%s)" % [i + 1, str(is_cmp)])
+			assert_eq(rf.custom_minimum_size, exp_row_sz, "RowPortraitFrame matches medal column 3:4 size (compact=%s)" % str(is_cmp))
+			assert_eq(int(rf.get_meta("realm_frame_index", -1)), expected_realms[i],
+				"RowPortraitFrame #%d realm_frame_index matches cultivator realm (compact=%s)" % [i + 1, str(is_cmp)])
+			var rov: TextureRect = rf.get_node_or_null("PortraitHeroFrameOverlay") as TextureRect
+			assert_true(rov != null and rov.visible, "RowPortraitFrame #%d attaches visible realm overlay" % (i + 1))
+
+	var fallback_rows: Array = []
+	for i in 3:
+		fallback_rows.append({
+			"rank": i + 1, "id": "f%d" % i, "name": "Tán Tu %d" % i, "sect": "", "stage": "Sơ kỳ",
+			"realm": "", "rating": 3000.0 - i, "base": 3000.0 - i, "offset": 0.0,
+			"power": 6000 - i * 10, "state": "rated", "n": 3, "age": 90.0, "you": i == 0
+		})
+	var fallback_w := _window({
+		"on": true, "which": "2", "title": "Kết Đan", "total": 3, "player_rank": 1, "player_realm": 2,
+		"rows": fallback_rows, "last_batch": {"panels": 1, "queued": 1, "panel_fights": 6, "pair_fights": 2}
+	})
+	var fb_pf: PanelContainer = (_find(fallback_w, "Podium_1") as Control).find_child("PodiumPortraitFrame", true, false) as PanelContainer
+	var fb_rf: PanelContainer = fallback_w.row_of_rank(1).get_child(1) as PanelContainer
+	assert_eq(int(fb_pf.get_meta("realm_frame_index", -1)), 2, "PodiumPortraitFrame falls back to view.which realm index")
+	assert_eq(int(fb_rf.get_meta("realm_frame_index", -1)), 2, "RowPortraitFrame falls back to view.which realm index")
+
 
 

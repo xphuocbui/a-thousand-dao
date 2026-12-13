@@ -2592,7 +2592,7 @@ msgid "ui.beasts.next_evolve"
 msgstr "Next Evolve: {p0} / {p1}"
 
 msgid "ui.beasts.ngu_thu_lv"
-msgstr "Ngự Thú Lv {p0} ({p1} / {p2})"
+msgstr "Beast Taming Lv {p0} ({p1} / {p2})"
 
 msgid "ui.beasts.no_illustration_yet"
 msgstr "No illustration yet"
@@ -6299,7 +6299,7 @@ msgid "ui.inv.hidden"
 msgstr "hidden"
 
 msgid "ui.inv.linh_thach"
-msgstr "Linh thạch {p0}"
+msgstr "Spirit Stones {p0}"
 
 msgid "ui.inv.locked_reserved_sealing"
 msgstr "[Locked] Reserved (Sealing)"
@@ -6363,6 +6363,48 @@ msgstr "vs"
 
 msgid "ui.inv.you_carry_nothing_yet"
 msgstr "You carry nothing yet."
+
+msgid "ui.inv.natal_paused"
+msgstr "Paused"
+
+msgid "ui.inv.natal_treasure"
+msgstr "Natal Treasure"
+
+msgid "ui.inv.tab_artifact"
+msgstr "Gear"
+
+msgid "ui.inv.tab_artifact_blueprint"
+msgstr "Blueprints"
+
+msgid "ui.inv.tab_beast_egg"
+msgstr "Beast Eggs"
+
+msgid "ui.inv.tab_cong_phap"
+msgstr "Arts"
+
+msgid "ui.inv.tab_diagram_manual"
+msgstr "Arrays"
+
+msgid "ui.inv.tab_herb"
+msgstr "Herbs"
+
+msgid "ui.inv.tab_insect_brood"
+msgstr "Broods"
+
+msgid "ui.inv.tab_material"
+msgstr "Materials"
+
+msgid "ui.inv.tab_pill"
+msgstr "Pills"
+
+msgid "ui.inv.tab_talisman"
+msgstr "Talismans"
+
+msgid "ui.inv.tab_talisman_pattern"
+msgstr "Talismans"
+
+msgid "ui.inv.tab_treasure"
+msgstr "Relics"
 
 msgid "ui.map.a_mission_or_bounty_here"
 msgstr "a mission or bounty here"
@@ -15162,7 +15204,7 @@ msgid "ui.menu.origin.tan_tu.perks"
 msgstr "30 Spirit Stones · 2 Qi-Gathering Herbs · +5 Fortune · No sect ties"
 
 msgid "ui.menu.origin.tong_mon.perks"
-msgstr "65 Spirit Stones · 18 LT/yr Stipend · Xuan-tier Technique · Sect Missions"
+msgstr "65 Spirit Stones · 18 LT/yr Stipend · Huyền-tier Technique · Sect Missions"
 
 msgid "ui.menu.origin.gia_toc.perks"
 msgstr "120 Spirit Stones · Growing Spirit Field · 8-year Ginseng"
@@ -15391,6 +15433,75 @@ msgstr "{p0} Cultivation"
 msgid "ui.centre.cost.sect_standing"
 msgstr "Sect Standing {p0}"
 
+msgid "ui.centre.cost.sect_loyalty"
+msgstr "Sect Loyalty {p0}"
+
+msgid "ui.centre.cost.sect_attitude"
+msgstr "Sect Relations {p0}"
+
+msgid "ui.centre.cost.dao_points"
+msgstr "{p0} Đạo Đồ"
+
+msgid "ui.centre.cost.lifespan"
+msgstr "{p0} yrs Lifespan"
+
+msgid "ui.centre.summary.cost"
+msgstr "Cost: {p0}"
+
+msgid "ui.centre.summary.success"
+msgstr "Success: {p0}"
+
+msgid "ui.centre.summary.failure"
+msgstr "Failure: {p0}"
+
+msgid "ui.centre.summary.outcome"
+msgstr "Outcome: {p0}"
+
+msgid "ui.centre.lethal_vitality_warn"
+msgstr "Lethal risk (Vitality)"
+
+msgid "ui.centre.lethal_vitality_tip"
+msgstr "Could drain -{p0}% Vitality against your {p1}% remaining Vitality and kill you."
+
+msgid "ui.centre.fx.herb"
+msgstr "Spirit Herb"
+
+msgid "ui.centre.fx.material"
+msgstr "Refining Material"
+
+msgid "ui.centre.fx.artifact"
+msgstr "Spirit Artifact"
+
+msgid "ui.centre.fx.cong_phap"
+msgstr "Cultivation Manual"
+
+msgid "ui.centre.fx.pill"
+msgstr "Spirit Pill"
+
+msgid "ui.centre.fx.talisman"
+msgstr "Talisman"
+
+msgid "ui.centre.fx.treasure"
+msgstr "Treasure"
+
+msgid "ui.centre.fx.clue"
+msgstr "Clue"
+
+msgid "ui.centre.fx.market_shock"
+msgstr "Market Shift"
+
+msgid "ui.centre.fx.beast_egg"
+msgstr "Spirit Beast Egg"
+
+msgid "ui.centre.fx.dao_glimpse"
+msgstr "Dao Insight"
+
+msgid "ui.centre.fx.grant_trait"
+msgstr "Trait Gained"
+
+msgid "ui.centre.fx.remove_trait"
+msgstr "Trait Removed"
+
 msgid "ui.centre.locked_reason"
 msgstr "Locked: {p0}"
 
@@ -15480,6 +15591,27 @@ msgstr "World Outcomes"
 
 msgid "ui.quests.at_place_suffix"
 msgstr " at {p0}"
+
+msgid "ui.quests.stage.event"
+msgstr "Event"
+
+msgid "ui.quests.stage.visit"
+msgstr "Visit"
+
+msgid "ui.quests.stage.deliver"
+msgstr "Turn In"
+
+msgid "ui.quests.stage.craft"
+msgstr "Craft"
+
+msgid "ui.quests.stage.mission"
+msgstr "Mission"
+
+msgid "ui.quests.stage.reach"
+msgstr "Breakthrough"
+
+msgid "ui.quests.stage.defeat"
+msgstr "Defeat"
 
 msgid "ui.succession.root_title"
 msgstr "Succession"
@@ -16599,3 +16731,255 @@ msgstr "Ascended to the Upper Realm"
 
 msgid "ui.succession.ascended_epitaph"
 msgstr "{p0}, {p1}, shattered the mortal firmament at age {p2} in {p3} and ascended to the Upper Realm, leaving an undying legend across the continent."
+
+msgid "history.evergreen_secret_realm"
+msgstr "In Year {year}, the Secret Domain (Bí Cảnh) {site} in {region} unsealed on its centennial cycle under {ruling_sect}; {winner} led the vanguard into the domain."
+
+msgid "history.evergreen_secret_realm_ruin"
+msgstr "In Year {year}, the ancient wards of fallen sect {fallen_sect}'s ruins at {site} ({region}) unsealed after a century; {ruling_sect} guarded the threshold as {winner} led the expedition."
+
+msgid "history.evergreen_beast_tide"
+msgstr "In Year {year}, a Beast Tide (Thú Triều) surged across {region} near {place}, forcing {ruling_sect} to rally its border wards."
+
+msgid "history.evergreen_demonic_incursion"
+msgstr "In Year {year}, a Demonic Incursion (Ma Kiếp) struck {region} near {place}, forcing {ruling_sect} to mobilize its frontier arrays."
+
+msgid "history.evergreen_grand_auction"
+msgstr "In Year {year}, the {auction_venue_display} convened at {place} ({region}), hosted by {host_sect} alongside {co_host_sect}."
+
+msgid "history.evergreen_grand_auction_solo"
+msgstr "In Year {year}, the {auction_venue_display} convened at {place} ({region}), hosted by {host_sect}."
+
+msgid "history.evergreen_sect_tournament"
+msgstr "In Year {year}, {host_sect} convened the Great Sect Tournament (Đại Hội Tông Môn) at {place}; {winner} claimed top honors."
+
+msgid "history.evergreen_prodigy_wave"
+msgstr "In Year {year}, a new generation of prodigies (thiên kiêu) rose across Thiên Nguyên: {prodigy_names} surged forward in cultivation and won continent-wide renown."
+
+msgid "history.evergreen_relic_rumour"
+msgstr "Rumours spread that the lost relic {relic} has stirred within."
+
+msgid "history.evergreen_previous_winner"
+msgstr "Cultivators still recall the past triumph of {previous_winner}."
+
+msgid "history.evergreen_previous_region"
+msgstr "Echoes of the earlier frontier calamity in {previous_region} still linger."
+
+msgid "history.evergreen_previous_prodigy"
+msgstr "Elders measure this new cohort against the previous generation's standout, {previous_prodigy}."
+
+msgid "history.secret_found_named"
+msgstr "{actor} uncovered {secret}."
+
+msgid "history.tick_npc_marriage"
+msgstr "{a} and {b} bound themselves as Dao Companions (đạo lữ) at {place}."
+
+msgid "history.sect_minor_collapsed"
+msgstr "In Year {year}, {s1} collapsed after losing its last pillars, leaving behind an abandoned sect (tông môn) ruin."
+
+msgid "history.vassal_splinter_switch"
+msgstr "In Year {year}, dissatisfied with {s2}'s rule, {s1} broke away amid turmoil and swore fealty to {s3}."
+
+msgid "history.vassal_splinter_independent"
+msgstr "In Year {year}, seizing upon the upheaval, {s1} severed ties with {s2} and declared itself an independent sect (tông môn)."
+
+msgid "ui.market.black_market_badge"
+msgstr "{p0} — {p1}"
+
+msgid "ui.market.black_market_tip_title"
+msgstr "{p0}"
+
+msgid "ui.places.black_market_badge"
+msgstr "Black Market"
+
+msgid "ui.places.black_market_tip"
+msgstr "{p0}"
+
+msgid "ui.places.route_via"
+msgstr "Route: {p0} · {p1}"
+
+msgid "ui.places.named_routes_heading"
+msgstr "Major Routes:"
+
+msgid "ui.char.locked_tag"
+msgstr "[Locked]"
+
+msgid "ui.interact.scandal_standing_loss"
+msgstr "Righteous sect scandal ({sect}): sect standing {delta}."
+
+msgid "ui.interact.band.hostile"
+msgstr "hostile"
+
+msgid "ui.interact.band.cold"
+msgstr "cold"
+
+msgid "ui.interact.band.neutral"
+msgstr "neutral"
+
+msgid "ui.interact.band.warm"
+msgstr "warm"
+
+msgid "ui.interact.band.friendly"
+msgstr "friendly"
+
+msgid "ui.interact.band.close"
+msgstr "close"
+
+msgid "ui.interact.reason.elderly"
+msgstr "Elderly visage."
+
+msgid "ui.interact.reason.underage"
+msgstr "Requires both parties to be at least 18 years old."
+
+msgid "ui.interact.reason.kin"
+msgstr "Kin cannot enter romantic ties."
+
+msgid "ui.interact.reason.su_do"
+msgstr "Master and disciple cannot enter romantic ties."
+
+msgid "ui.interact.reason.married"
+msgstr "Already bound to another Dao Companion."
+
+msgid "ui.interact.reason.vowed"
+msgstr "Bound by a vow of celibacy."
+
+msgid "ui.interact.reason.vowed_widow"
+msgstr "Bound by a vow of fidelity."
+
+msgid "ui.interact.reason.solitary"
+msgstr "Walks a solitary path."
+
+msgid "ui.interact.reason.celibate_strict"
+msgstr "Bound by a strict celibate sect vow."
+
+msgid "ui.interact.reason.celibate_elders"
+msgstr "Senior elders of this sect are bound by a celibate vow."
+
+msgid "ui.interact.reason.actor_celibate_strict"
+msgstr "Your sect's strict celibate vow forbids romantic ties."
+
+msgid "ui.interact.reason.actor_celibate_elders"
+msgstr "Your senior rank in this sect is bound by a celibate vow."
+
+msgid "ui.interact.reason.high_rank_closed"
+msgstr "High-rank elder is not open to romance."
+
+msgid "ui.interact.reason.dual_cultivation_requires_dao_lu"
+msgstr "Requires Dao Companion bond outside dual-cultivation sects or mutual dual-cultivator peers."
+
+msgid "ui.interact.reason.invalid_pair"
+msgstr "Cannot form a Dao Companion bond with this target."
+
+msgid "ui.interact.reason.missing_or_dead"
+msgstr "Target is no longer alive."
+
+msgid "ui.interact.reason.realm_parity"
+msgstr "Requires closer realm parity (within 1 realm, or Golden Core+ standing)."
+
+msgid "ui.interact.reason.band_min"
+msgstr "Requires attitude {band}."
+
+msgid "ui.interact.reason.band_max"
+msgstr "Requires attitude at most {band}."
+
+msgid "ui.interact.reason.sect_restricted_attitude"
+msgstr "Requires attitude {att}+ (sect-restricted elder approval)."
+
+msgid "ui.interact.reason.met"
+msgstr "Meet {name} first."
+
+msgid "ui.interact.reason.realm_above_player"
+msgstr "Requires higher realm than yours."
+
+msgid "ui.interact.reason.realm_below_player"
+msgstr "Requires target below your realm."
+
+msgid "ui.interact.reason.realm_at_most_player"
+msgstr "Target realm is above yours."
+
+msgid "ui.interact.reason.can_teach"
+msgstr "Cannot teach you at your realm."
+
+msgid "ui.interact.reason.has_spare_items"
+msgstr "Has no spare items."
+
+msgid "ui.interact.reason.not_hostile"
+msgstr "Hostile attitude."
+
+msgid "ui.interact.reason.same_sect"
+msgstr "Must belong to the same sect."
+
+msgid "ui.interact.reason.npc_in_sect"
+msgstr "Target belongs to no sect."
+
+msgid "ui.interact.reason.player_loose"
+msgstr "Requires loose cultivator."
+
+msgid "ui.interact.reason.ties_enabled"
+msgstr "Relationships system disabled."
+
+msgid "ui.interact.reason.notable_either"
+msgstr "Requires a notable cultivator."
+
+msgid "ui.interact.reason.not_notable"
+msgstr "Requires at least one notable cultivator."
+
+msgid "ui.interact.reason.target_no_living_master"
+msgstr "Already has a living master."
+
+msgid "ui.interact.reason.neither_has_dao_lu"
+msgstr "Already has a living Dao companion."
+
+msgid "ui.interact.reason.has_open_obligation"
+msgstr "No open obligation."
+
+msgid "ui.interact.reason.settled_place"
+msgstr "Requires a settled place."
+
+msgid "ui.interact.reason.has_known_other"
+msgstr "No other known person to ask about."
+
+msgid "ui.interact.reason.player_has_giftable"
+msgstr "Requires an unequipped item (rarity {rarity}+)."
+
+msgid "ui.interact.reason.season_limit"
+msgstr "Season limit reached ({used}/{max})."
+
+msgid "ui.interact.reason.cooldown"
+msgstr "Cooldown: {seasons} season(s)."
+
+msgid "ui.interact.reason.teach_yearly_limit"
+msgstr "Already taught you this year."
+
+msgid "ui.interact.reason.mercy_waiting"
+msgstr "A mercy decision is waiting."
+
+msgid "ui.interact.reason.event_waiting"
+msgstr "An event is waiting."
+
+msgid "ui.interact.reason.not_enough_focus"
+msgstr "Not enough focus time left this season."
+
+msgid "ui.sect.teaching_manuals_heading"
+msgstr "Sect Manuals (Tàng Kinh Các)"
+
+msgid "ui.sect.teaching_manuals_note"
+msgstr "Authored cultivation manuals preserved in the sect's Scripture Pavilion by rank."
+
+msgid "ui.sect.manual_signature"
+msgstr "Signature"
+
+msgid "ui.sect.scripture_pavilion"
+msgstr "Scripture Pavilion"
+
+msgid "ui.sect.manual_eligible_source"
+msgstr "Eligible · {p0}"
+
+msgid "ui.sect.manual_rank_required"
+msgstr "Requires {p0} · {p1}"
+
+msgid "ui.sect.founded_wonders_former"
+msgstr "Founded by this sect (currently held by {p0})"
+
+msgid "ui.sect.founded_wonders_unheld"
+msgstr "Founded by this sect (currently unclaimed)"

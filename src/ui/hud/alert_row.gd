@@ -31,89 +31,90 @@ const DEFAULT_GAP: float = 6.0
 const DEFAULT_MAX_WIDE: int = 8
 const DEFAULT_MAX_COMPACT: int = 4
 
-## Rosewood & antique-brass hanging pennant palettes (paired with distinct painted icons + corner pips — never colour alone).
+## Rosewood & antique-brass hanging pennant palettes (crimson-rimmed blocking left, golden/jade advisory right,
+## paired with distinct painted domain icons & seal pips — never colour alone or raw sym_*/status_* stickers).
 const GROUP_STYLE := {
 	"blocking":
 	{
-		"bg": Color("#5C1418"),
-		"hover_bg": Color("#7A1D22"),
-		"border": Color("#E8C46A"),
-		"rod": Color("#F6DF9A"),
+		"bg": Color("#5E1419"),
+		"hover_bg": Color("#7D1C22"),
+		"border": Color("#E25D5D"),
+		"rod": Color("#F6D78A"),
 		"fg": Color("#FFF6E6"),
-		"pip": "status_warn",
+		"pip": "ornament:seal_vermilion",
 		"pip_bg": Color("#2E080A", 0.94),
 	},
 	"warning":
 	{
-		"bg": Color("#523514"),
-		"hover_bg": Color("#6B471C"),
-		"border": Color("#D9A74E"),
-		"rod": Color("#F0C86E"),
+		"bg": Color("#4F3313"),
+		"hover_bg": Color("#6B461B"),
+		"border": Color("#E0B052"),
+		"rod": Color("#F4D282"),
 		"fg": Color("#FFF1D0"),
-		"pip": "status_warn",
+		"pip": "badge_star_dao",
 		"pip_bg": Color("#2A1908", 0.94),
 	},
 	"opportunity":
 	{
-		"bg": Color("#174031"),
-		"hover_bg": Color("#215843"),
-		"border": Color("#C9A25A"),
+		"bg": Color("#163F30"),
+		"hover_bg": Color("#205843"),
+		"border": Color("#6CC496"),
 		"rod": Color("#E6C87E"),
 		"fg": Color("#ECF9F0"),
-		"pip": "sym_positive_up",
+		"pip": "ornament:seal_jade",
 		"pip_bg": Color("#0D241B", 0.94),
 	},
 }
 
-## Maps alert icon_key / kind slugs to canonical UiSymbols IDs (zero raw CJK or ASCII glyph fallbacks).
+## Maps alert icon_key / kind slugs to painted UiSymbols / ornament IDs (zero raw sym_* stickers or Unicode chrome).
 const ALERT_SYMBOL_MAP := {
-	"event": "sym_event",
-	"alert_event": "sym_event",
-	"modal": "sym_event",
-	"mercy": "status_combat",
-	"combat": "status_combat",
-	"combat_shield": "status_shield",
-	"perk": "status_star",
-	"succession": "sym_karma",
+	"event": "win_news",
+	"alert_event": "win_news",
+	"modal": "win_news",
+	"mercy": "badge_combat_jian",
+	"combat": "badge_combat_jian",
+	"combat_shield": "ward:golden_light_shield",
+	"perk": "badge_star_dao",
+	"succession": "seal_way_mastered",
 	"lifespan": "lifespan",
 	"hourglass": "lifespan",
-	"bottleneck": "sym_bottleneck",
-	"breakthrough": "sym_breakthrough",
+	"bottleneck": "cultivation",
+	"breakthrough": "seal_way_mastered",
 	"harvest": "building:spirit_fields",
 	"herbs": "building:spirit_fields",
 	"herb_plot": "building:spirit_fields",
 	"field": "building:spirit_fields",
-	"alchemy": "sym_alchemy",
-	"cauldron": "sym_alchemy",
+	"alchemy": "building:alchemy_hall",
+	"cauldron": "building:alchemy_hall",
 	"dao_do": "win_dao_do",
-	"dao": "sym_dao_mark",
+	"dao": "win_dao_do",
 	"auction": "bubble_market",
 	"market": "bubble_market",
 	"market_auction": "bubble_market",
 	"auction_gavel": "bubble_market",
-	"claim_box": "sym_reward",
-	"tribulation": "sym_tribulation",
+	"claim_box": "achievement_earned",
+	"tribulation": "seal_way_keystoned",
 	"sect": "win_sect",
 	"quest": "win_quests",
 	"mission": "win_quests",
-	"injury": "sym_hp",
-	"hp": "sym_hp",
-	"health": "sym_hp",
-	"heart": "sym_hp",
-	"dan_doc": "sym_dan_doc",
-	"toxicity": "sym_dan_doc",
-	"pill_tox": "sym_dan_doc",
-	"heart_demon": "sym_heart_demon",
+	"injury": "tp_can_cot",
+	"hp": "tp_can_cot",
+	"health": "tp_can_cot",
+	"heart": "tp_can_cot",
+	"dan_doc": "building:alchemy_hall",
+	"toxicity": "building:alchemy_hall",
+	"pill_tox": "building:alchemy_hall",
+	"heart_demon": "tp_dao_tam",
 	"beast": "win_beasts",
 	"companion": "win_beasts",
 	"beast_paw": "win_beasts",
-	"formation": "sym_formation",
+	"formation": "building:formation_hall",
 	"abode": "win_abode",
-	"gear": "sym_artifact",
-	"artifact": "sym_artifact",
+	"gear": "building:artifact_forge",
+	"artifact": "building:artifact_forge",
 	"money": "linh_thach",
 	"spirit_stone": "linh_thach",
-	"technique": "sym_scroll",
+	"technique": "building:scripture_pavilion",
 	"great_project": "prov_dev",
 }
 
@@ -284,6 +285,23 @@ func show_alerts(
 				var ob_id: String = str((raw_ob as Dictionary).get("id", ""))
 				new_blocking_ids[ob_id] = true
 
+	var n_chip_txt: String = str(fold.get("non_blocking_chip", ""))
+	var has_blocking_group: bool = (not shown_b.is_empty()) or (b_chip_txt != "")
+	var has_advisory_group: bool = (not shown_n.is_empty()) or (n_chip_txt != "")
+	if has_blocking_group and has_advisory_group:
+		var div_wrap := MarginContainer.new()
+		div_wrap.name = "BlockingDivider"
+		div_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		div_wrap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		div_wrap.add_theme_constant_override(&"margin_left", 2)
+		div_wrap.add_theme_constant_override(&"margin_right", 2)
+		var vline := ColorRect.new()
+		vline.color = Color("#C9A25A", 0.58)
+		vline.custom_minimum_size = Vector2(1.0, 24.0 if not _last_compact else 20.0)
+		vline.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		div_wrap.add_child(vline)
+		_hbox.add_child(div_wrap)
+
 	for raw_a in shown_n:
 		var a: Dictionary = raw_a as Dictionary
 		var aid: String = str(a.get("id", ""))
@@ -292,7 +310,6 @@ func show_alerts(
 		_buttons_by_id[aid] = btn
 		_visible_ids.append(aid)
 
-	var n_chip_txt: String = str(fold.get("non_blocking_chip", ""))
 	if n_chip_txt != "":
 		var n_chip: Button = _make_overflow_chip(n_chip_txt, false, ov_n)
 		_hbox.add_child(n_chip)
@@ -425,9 +442,12 @@ func _make_alert_button(a: Dictionary) -> Button:
 
 	# Centered painted icon (22x22 desktop, 20x20 compact)
 	var icon_px: float = 20.0 if _last_compact else 22.0
-	var icon_tex: Texture2D = UiSymbols.tex(sym_id, colourblind)
+	var icon_tex: Texture2D = _resolve_tex(sym_id, colourblind)
 	if icon_tex == null:
-		icon_tex = UiSymbols.tex("status_warn" if (grp != "opportunity" or sev in ["urgent", "warn"]) else "status_star", colourblind)
+		icon_tex = _resolve_tex(
+			"ornament:seal_vermilion" if (grp != "opportunity" or sev in ["urgent", "warn"]) else "badge_star_dao",
+			colourblind
+		)
 	if icon_tex != null:
 		var center := CenterContainer.new()
 		center.name = "AlertIconCenter"
@@ -439,9 +459,9 @@ func _make_alert_button(a: Dictionary) -> Button:
 		var icon_rect := _W.tex_rect(center, icon_tex, Vector2(icon_px, icon_px), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "AlertIcon")
 		icon_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
-	# Bottom-right 10x10 severity corner pip (WCAG + colourblind shape cue)
-	var pip_id: String = str(sty.get("pip", "status_warn"))
-	var pip_tex: Texture2D = UiSymbols.tex(pip_id, colourblind)
+	# Bottom-right 10x10 painted severity seal pip (WCAG + colourblind shape cue)
+	var pip_id: String = str(sty.get("pip", "badge_star_dao"))
+	var pip_tex: Texture2D = _resolve_tex(pip_id, colourblind)
 	if pip_tex != null:
 		var pip_holder := _W.panel(
 			btn,
@@ -473,13 +493,9 @@ func _make_alert_button(a: Dictionary) -> Button:
 		"fact": " · ".join(fact_parts),
 		"summary": body_txt,
 	}
-	var icon_path: String = UiSymbols.path(sym_id, colourblind)
+	var icon_path: String = _resolve_path(sym_id, colourblind)
 	if icon_path != "":
 		tip["icon"] = icon_path
-	if sym_id == "lifespan":
-		var time_path: String = UiSymbols.path("sym_time", colourblind)
-		if time_path != "":
-			tip["secondary_icon"] = time_path
 	TooltipLayer.set_tip(btn, tip)
 	btn.accessibility_name = "%s (%s): %s" % [title_txt, grp, body_txt]
 
@@ -513,17 +529,28 @@ func _make_overflow_chip(chip_text: String, is_blocking: bool, hidden_alerts: Ar
 	var btn := Button.new()
 	btn.name = "AlertOverflowBlocking" if is_blocking else "AlertOverflowNonBlocking"
 	var btn_h: float = COMPACT_ROW_H if _last_compact else DEFAULT_ROW_H
-	btn.custom_minimum_size = Vector2(maxf(alert_icon_w, 46.0), btn_h)
+	btn.custom_minimum_size = Vector2(maxf(alert_icon_w, 48.0), btn_h)
 	btn.text = chip_text
 	btn.add_theme_font_size_override(&"font_size", 13)
 	btn.focus_mode = Control.FOCUS_ALL
 	_apply_pennant_style(btn, sty, is_blocking)
 
+	var rod := ColorRect.new()
+	rod.name = "OverflowRod"
+	rod.color = Color(sty.get("rod", Illustrated.BRASS))
+	rod.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	rod.offset_left = 1.0
+	rod.offset_right = -1.0
+	rod.offset_top = 1.0
+	rod.offset_bottom = 3.0
+	rod.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	btn.add_child(rod)
+
 	var lines: Array = []
 	for raw_a in hidden_alerts:
 		if raw_a is Dictionary:
 			var a: Dictionary = raw_a as Dictionary
-			lines.append("• [%s] %s" % [str(a.get("severity", "")).to_upper(), str(a.get("text", _alert_title(a)))])
+			lines.append("- [%s] %s" % [str(a.get("severity", "")).to_upper(), str(a.get("text", _alert_title(a)))])
 	var title_txt: String = (
 		_t("ui.alert_row.more_blocking_alerts", {"p0": hidden_alerts.size()})
 		if is_blocking
@@ -541,7 +568,7 @@ func _make_overflow_chip(chip_text: String, is_blocking: bool, hidden_alerts: Ar
 		),
 		"lines": lines,
 	}
-	var ov_icon: String = UiSymbols.path("status_warn" if is_blocking else "status_star", colourblind)
+	var ov_icon: String = _resolve_path("ornament:seal_vermilion" if is_blocking else "badge_star_dao", colourblind)
 	if ov_icon != "":
 		ov_tip["icon"] = ov_icon
 	TooltipLayer.set_tip(btn, ov_tip)
@@ -552,24 +579,36 @@ func _make_overflow_chip(chip_text: String, is_blocking: bool, hidden_alerts: Ar
 	return btn
 
 
+static func _resolve_tex(sym_id: String, cb: bool) -> Texture2D:
+	if sym_id.begins_with("ornament:"):
+		return UiSymbols.ornament_tex(sym_id.substr(9))
+	return UiSymbols.tex(sym_id, cb)
+
+
+static func _resolve_path(sym_id: String, cb: bool) -> String:
+	if sym_id.begins_with("ornament:"):
+		return UiSymbols.ornament_path(sym_id.substr(9))
+	return UiSymbols.path(sym_id, cb)
+
+
 static func _resolve_symbol_id(icon_key: String, kind: String, aid: String, grp: String, sev: String) -> String:
 	var ik: String = icon_key.strip_edges().to_lower()
 	if ik != "" and ALERT_SYMBOL_MAP.has(ik):
 		var mapped: String = str(ALERT_SYMBOL_MAP[ik])
-		if mapped == "sym_event" and sev == "urgent" and ik == "modal":
-			return "status_warn"
+		if mapped == "win_news" and sev == "urgent" and ik == "modal":
+			return "ornament:seal_vermilion"
 		return mapped
 	var kk: String = kind.strip_edges().to_lower()
 	if kk != "" and ALERT_SYMBOL_MAP.has(kk):
 		var mapped_k: String = str(ALERT_SYMBOL_MAP[kk])
-		if mapped_k == "sym_event" and sev == "urgent" and kk == "modal":
-			return "status_warn"
+		if mapped_k == "win_news" and sev == "urgent" and kk == "modal":
+			return "ornament:seal_vermilion"
 		return mapped_k
 	var low_id: String = aid.strip_edges().to_lower()
 	if low_id.contains("bottleneck"):
-		return "sym_bottleneck"
+		return "cultivation"
 	if low_id.contains("breakthrough"):
-		return "sym_breakthrough"
+		return "seal_way_mastered"
 	if low_id.contains("lifespan"):
 		return "lifespan"
 	if low_id.contains("harvest") or low_id.contains("herb") or low_id.contains("field"):
@@ -579,28 +618,28 @@ static func _resolve_symbol_id(icon_key: String, kind: String, aid: String, grp:
 	if low_id.contains("auction") or low_id.contains("market"):
 		return "bubble_market"
 	if low_id.contains("tribulation"):
-		return "sym_tribulation"
+		return "seal_way_keystoned"
 	if low_id.contains("sect"):
 		return "win_sect"
 	if low_id.contains("quest") or low_id.contains("mission"):
 		return "win_quests"
 	if low_id.contains("injury") or low_id.contains("health") or low_id.contains("hp"):
-		return "sym_hp"
+		return "tp_can_cot"
 	if low_id.contains("dan_doc") or low_id.contains("toxic"):
-		return "sym_dan_doc"
+		return "building:alchemy_hall"
 	if low_id.contains("heart_demon") or low_id.contains("tam_ma"):
-		return "sym_heart_demon"
+		return "tp_dao_tam"
 	if low_id.contains("beast") or low_id.contains("companion") or low_id.contains("colony"):
 		return "win_beasts"
 	if low_id.contains("formation"):
-		return "sym_formation"
+		return "building:formation_hall"
 	if low_id.contains("abode"):
 		return "win_abode"
 	if low_id.contains("gp_") or low_id.contains("great_project"):
 		return "prov_dev"
 	if grp in ["blocking", "warning"] or sev in ["urgent", "warn"]:
-		return "status_warn"
-	return "status_star"
+		return "ornament:seal_vermilion"
+	return "badge_star_dao"
 
 
 static func _apply_pennant_style(btn: Button, sty: Dictionary, is_blocking: bool) -> void:

@@ -14,7 +14,10 @@ extends GameWindow
 ## ui_windows.json (rarity_words, inventory.kind_order).
 
 const _RefiningWindow = preload("res://src/ui/windows/refining_window.gd")
-const _RARITY_GEM_PATH := "res://assets/icons/symbols/sym_rarity_gem.png"
+## Warm Art Bible jade border for uncommon (rank 2) items on dark rosewood tiles/sockets (replaces neon green).
+const TILE_UNCOMMON_JADE := Color("#2D8A64")
+## +10% brighter warm bone ink for dark-rosewood inventory tile names so labels pop cleanly.
+const TILE_NAME_BONE := Color("#F5E9CE")
 const SORT_MODES := [
 	["default", "ui.sort.default"],
 	["rarity", "ui.sort.rarity"],
@@ -22,8 +25,20 @@ const SORT_MODES := [
 	["value", "ui.sort.value"],
 	["weight", "ui.sort.weight"],
 ]
-static var _rarity_gem_loaded: bool = false
-static var _rarity_gem_cache: Texture2D = null
+const _KIND_L10N_KEYS := {
+	"artifact": "ui.inv.tab_artifact",
+	"cong_phap": "ui.inv.tab_cong_phap",
+	"diagram_manual": "ui.inv.tab_diagram_manual",
+	"artifact_blueprint": "ui.inv.tab_artifact_blueprint",
+	"pill": "ui.inv.tab_pill",
+	"treasure": "ui.inv.tab_treasure",
+	"talisman": "ui.inv.tab_talisman",
+	"talisman_pattern": "ui.inv.tab_talisman_pattern",
+	"beast_egg": "ui.inv.tab_beast_egg",
+	"insect_brood": "ui.inv.tab_insect_brood",
+	"herb": "ui.inv.tab_herb",
+	"material": "ui.inv.tab_material",
+}
 var cfg: Dictionary = {}
 
 var _search := LineEdit.new()
@@ -50,13 +65,13 @@ func window_title(_v: Dictionary) -> String:
 	return _t("ui.beasts.inventory")
 
 
-## Spacious layout pixel width reported to [WindowHost] so the left item grid always keeps >= 360 px beside Selected.
+## Spacious layout pixel width reported to [WindowHost] so the left item grid and right Selected pane sit cleanly side-by-side.
 func desired_width_px(viewport_w: float) -> float:
 	if viewport_w >= 480.0 and viewport_w < 840.0:
 		return clampf(viewport_w - 32.0, 340.0, 740.0)
 	if compact or (viewport_w >= 480.0 and viewport_w < 1500.0):
-		return clampf(viewport_w * 0.62, 700.0, 820.0)
-	return clampf(viewport_w * 0.56, 760.0, 960.0)
+		return clampf(viewport_w * 0.64, 720.0, 840.0)
+	return clampf(viewport_w * 0.60, 780.0, 980.0)
 
 
 ## The expanded item id ("" when none), for tests.
@@ -229,19 +244,32 @@ func _rebuild() -> void:
 	scroll.set_deferred("scroll_vertical", y)
 
 
+func _kind_label(k: String, raw_title: String = "") -> String:
+	var tab_key: String = str(_KIND_L10N_KEYS.get(k, ""))
+	if tab_key != "" and _loc() != null:
+		return _t(tab_key)
+	return _t_dyn(raw_title if raw_title != "" else _kind_title(k))
+
+
+func _stones_label(formatted_amount: String) -> String:
+	return _t("ui.inv.linh_thach", {"p0": formatted_amount})
+
+
 func _build() -> void:
 	var v: Dictionary = view
 	_rows.clear()
 	if bool(v.get("gone", false)):
 		line(_t("ui.char.this_window_s_subject_is_gone"))
 		return
-	add_theme_constant_override("separation", 3 if compact else 6)
-	header.add_theme_constant_override("separation", 3 if compact else 6)
+	add_theme_constant_override("separation", 2 if compact else 5)
+	header.add_theme_constant_override("separation", 2 if compact else 5)
+	_split_row.add_theme_constant_override("separation", 6 if compact else 10)
 	var gear: Dictionary = v.get("gear", {})
-	var top_row := _UI.hbox(header, 8)
+	var top_row: HBoxContainer = _UI.header_meta_bar(header, &"paper")
+	top_row.add_theme_constant_override(&"separation", 8)
 	var sfmt: String = str(v.get("spirit_stone_format", "plain"))
 	var consigned_n: int = int(v.get("consigned_count", 0))
-	var stones_txt: String = _t("ui.inv.linh_thach", {"p0": HudReadouts.format_stones(float(v.get("stones", 0)), sfmt)})
+	var stones_txt: String = _stones_label(HudReadouts.format_stones(float(v.get("stones", 0)), sfmt))
 	var gear_txt: String = _t(
 		"ui.inv.gear_of_base_of_extra",
 		{
@@ -256,7 +284,7 @@ func _build() -> void:
 	)
 	var top_spec: String = "{sym:linh_thach} %s  ·  {sym:win_inventory} %s%s" % [stones_txt, gear_txt, consigned_txt]
 	var top: RichTextLabel = _UI.sym_rtxt(
-		top_row, top_spec, 14 if compact else 15, true, true, "InventorySummary", true
+		top_row, top_spec, 13 if compact else 15, true, true, "InventorySummary", true
 	)
 	_UI.ctl(
 		top,
@@ -271,13 +299,13 @@ func _build() -> void:
 	if int(gear.get("unslotted", 0)) > 0:
 		var uw := _UI.icon_pill(
 			null,
-			"sym_artifact",
+			"badge_combat_jian",
 			_t("ui.inv.unslotted", {"p0": int(gear.unslotted)}),
 			Illustrated.CINNABAR,
 			Illustrated.BRASS,
 			Illustrated.BONE,
-			13,
-			16,
+			12 if compact else 13,
+			15 if compact else 16,
 			"UnslottedBadge"
 		)
 		uw.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -286,12 +314,12 @@ func _build() -> void:
 			{"title": _t("ui.inv.unslotted_gear"), "summary": _t("ui.inv.equipped_pieces_beyond_your_extra_slot_limit")}
 		)
 		top_row.add_child(uw)
-	# search + count + Sort selector (single compact row, zero 720p overflow)
+	# search + count + Sort selector (single compact row, zero 720p overflow, >= 148 px search floor per R-6)
 	var search_row := _UI.hbox(header, 6, "SearchSortRow")
 	_search.placeholder_text = _t("ui.inv.search_items_ctrl_f")
 	_search.accessibility_name = _t("ui.inv.search_items")
 	_search.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_search.custom_minimum_size = Vector2(120, 28 if compact else 32)
+	_search.custom_minimum_size = Vector2(156 if compact else 180, 26 if compact else 30)
 	if not _search.text_changed.is_connected(_on_search):
 		_search.text_changed.connect(_on_search)
 	search_row.add_child(_search)
@@ -303,7 +331,7 @@ func _build() -> void:
 	)
 	sort_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_sort_option.name = "InventorySortOption"
-	_sort_option.custom_minimum_size = Vector2(108 if compact else 128, 28 if compact else 32)
+	_sort_option.custom_minimum_size = Vector2(104 if compact else 124, 26 if compact else 30)
 	_sort_option.size_flags_horizontal = Control.SIZE_SHRINK_END
 	_sort_option.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_UI.style_sort_option(_sort_option, compact, 12 if compact else 13)
@@ -319,7 +347,9 @@ func _build() -> void:
 	_sync_sort_option()
 	search_row.add_child(_sort_option)
 	var items: Array = Array(v.get("items", []))
-	var chips := _UI.hflow(header, 5 if compact else 6, 4, "CategoryChips")
+	var chips := _UI.hflow(header, 4 if compact else 5, 3 if compact else 4, "CategoryChips")
+	var chip_icon_px: int = 13 if compact else 14
+	var chip_icon_sep: int = 3 if compact else 4
 	var present: Dictionary = {}
 	for it in items:
 		present[_display_kind(it)] = true
@@ -328,7 +358,7 @@ func _build() -> void:
 		var all := _UI.btn(chips, "", _show_all, "Chip_all")
 		all.text = _t("ui.inv.all")
 		all.accessibility_name = _t("ui.inv.show_all_kinds") + (", " + _t("ui.dao_do.selected") if all_active else "")
-		_set_btn_icon(all, "win_inventory", 15)
+		_set_btn_icon(all, "win_inventory", chip_icon_px, chip_icon_sep)
 		_style_chip_button(all, all_active, compact)
 	for pair in _kind_order():
 		if not present.has(str(pair[0])):
@@ -337,31 +367,31 @@ func _build() -> void:
 		var k: String = str(pair[0])
 		chip.name = "Chip_" + k
 		chip.toggle_mode = true
-		chip.text = _t_dyn(str(pair[1]))
+		chip.text = _kind_label(k, str(pair[1]))
 		var shown: bool = not _chips_off.has(k)
 		chip.button_pressed = shown
 		var chip_active: bool = shown and (not all_active or present.size() <= 1)
-		_set_btn_icon(chip, _kind_icon_id(k), 15)
+		_set_btn_icon(chip, _kind_icon_id(k), chip_icon_px, chip_icon_sep)
 		_style_chip_button(chip, chip_active, compact)
 		chip.modulate.a = 1.0 if shown else 0.6
 		chip.accessibility_name = "%s, %s" % [chip.text, _t("ui.menu.shown") if shown else _t("ui.inv.hidden")]
 		chip.toggled.connect(_on_chip.bind(k))
 		chips.add_child(chip)
-	_g = Illustrated.ground(body, 4 if compact else 10)
+	_g = Illustrated.ground(body, 3 if compact else 8)
 	if compact and _g.get_parent() is PanelContainer:
 		(_g.get_parent() as PanelContainer).add_theme_stylebox_override(
-			"panel", Illustrated.box(Illustrated.GROUND, Illustrated.BRASS_DIM, 1, 4.0, 3)
+			"panel", Illustrated.box(Illustrated.GROUND, Illustrated.BRASS_DIM, 1, 3.0, 3)
 		)
 	var left: VBoxContainer = _g
 	# Keep a clean side-by-side split at BOTH 1600x900/1080p and 1280x720 (compact), locking _side_scroll so Selected
-	# never expands past its share and squeezes the left item grid.
-	use_side(300 if compact else 360)
+	# never expands past its share or crushes its actions against the right edge.
+	use_side(330 if compact else 370)
 	_side_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	_side_scroll.size_flags_horizontal = Control.SIZE_FILL
-	var right: VBoxContainer = Illustrated.ground(side, 4 if compact else 10)
+	var right: VBoxContainer = Illustrated.ground(side, 3 if compact else 8)
 	if compact and right.get_parent() is PanelContainer:
 		(right.get_parent() as PanelContainer).add_theme_stylebox_override(
-			"panel", Illustrated.box(Illustrated.GROUND, Illustrated.BRASS_DIM, 1, 4.0, 3)
+			"panel", Illustrated.box(Illustrated.GROUND, Illustrated.BRASS_DIM, 1, 3.0, 3)
 		)
 	_into = left
 	if items.is_empty():
@@ -381,14 +411,18 @@ func _build() -> void:
 			first_visible_item = of_kind[0]
 		visible_sections.append({"key": k, "title": str(pair[1]), "items": of_kind})
 	# Selected first (compact at 720p so Equipped also fits visibly right below it), Equipped under it
-	_detail_box = Illustrated.inset(right, _t("ui.focus.selected"), true, "sym_artifact")
+	_detail_box = Illustrated.inset(right, _t("ui.focus.selected"), true, "badge_star_dao")
 	_detail_box.name = "Selected"
 	if compact:
 		_detail_box.add_theme_constant_override("separation", 3)
 		if _detail_box.get_parent() is PanelContainer:
-			(_detail_box.get_parent() as PanelContainer).add_theme_stylebox_override(
-				"panel", Illustrated.box(Illustrated.PAPER, Illustrated.BRASS_DIM, 1, 5.0, 2)
-			)
+			var sel_sb := Illustrated.box(Illustrated.PAPER, Illustrated.BRASS_DIM, 1, 5.0, 2)
+			sel_sb.content_margin_top = 4.0
+			sel_sb.content_margin_bottom = 4.0
+			(_detail_box.get_parent() as PanelContainer).add_theme_stylebox_override("panel", sel_sb)
+		var sel_rule: Control = _detail_box.find_child("FiligreeRule", true, false) as Control
+		if sel_rule != null:
+			sel_rule.custom_minimum_size.y = 4.0
 	var picked: Dictionary = {}
 	if _expanded != "":
 		for it in items:
@@ -406,13 +440,13 @@ func _build() -> void:
 		var k: String = str(sec_info.key)
 		var of_kind: Array = sec_info.items as Array
 		var sec: VBoxContainer = section_in(
-			left, k, "%s (%d)" % [_t_dyn(str(sec_info.title)), of_kind.size()], true, _kind_icon_id(k)
+			left, k, "%s (%d)" % [_kind_label(k, str(sec_info.title)), of_kind.size()], true, _kind_icon_id(k)
 		)
 		if compact:
 			sec.add_theme_constant_override("separation", 2)
 			if sec.get_parent() is PanelContainer:
-				var sec_sb := Illustrated.recess(Illustrated.PAPER, Color(Illustrated.SEPIA, 0.85), 1, 5.0, 2)
-				sec_sb.content_margin_top = 3.0
+				var sec_sb := Illustrated.recess(Illustrated.PAPER, Color(Illustrated.SEPIA, 0.85), 1, 4.0, 2)
+				sec_sb.content_margin_top = 2.0
 				sec_sb.content_margin_bottom = 3.0
 				(sec.get_parent() as PanelContainer).add_theme_stylebox_override("panel", sec_sb)
 			var srule: Control = sec.find_child("FiligreeRule", true, false) as Control
@@ -446,17 +480,79 @@ func _build() -> void:
 			)
 			ws_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			_set_btn_icon(ws_btn, str(ws_cfg["icon"]), 13 if compact else 14)
-		_into = _UI.hflow(sec, 5 if compact else 8, 5 if compact else 8, "Grid_" + k)
+		_into = _UI.hflow(sec, 5 if compact else 8, 4 if compact else 8, "Grid_" + k)
 		for it in of_kind:
 			_item_row(it)
 	_build_equipped(right)
-	bar_open(_t("ui.map.character"), "character")
+	bar.add_theme_constant_override(&"separation", 6)
+	var char_btn: Button = bar_open(_t("ui.map.character"), "character")
+	_style_carved_footer_btn(char_btn, compact)
+	_set_btn_icon(char_btn, "win_character", 14 if compact else 15)
 	_on_search(_search.text)
 
 
-## Styles a category filter chip with a crisp 2 px antique-brass (#C9A25A) active border when selected.
+## Carved rosewood plaque style for bottom footer navigation button (`Character ›`) matching SectWindow (>= 4.5:1 contrast).
+static func _style_carved_footer_btn(b: Button, is_compact: bool = false) -> void:
+	if b == null:
+		return
+	b.theme_type_variation = &""
+	var norm := _UI.sb(
+		Color("#2A1A12"),
+		Color("#A88647"),
+		1,
+		3,
+		9.0 if is_compact else 11.0,
+		3.0 if is_compact else 4.0,
+		1,
+		Color(0.06, 0.03, 0.02, 0.32)
+	)
+	var hov := _UI.sb_dup(norm, Color("#3D2619"), Color("#E8C166"))
+	var prs := _UI.sb_dup(norm, Color("#1D120C"), Illustrated.BRASS)
+	var dis := _UI.sb_dup(norm, Color("#241710"), Illustrated.SEPIA)
+	dis.shadow_size = 0
+	_UI.apply_btn_styles(
+		b,
+		norm,
+		hov,
+		prs,
+		dis,
+		true,
+		{
+			"c": Color("#F2E5C6"),
+			"h": Color("#FFF6DF"),
+			"f": Color("#F2E5C6"),
+			"p": Color("#E8C166"),
+			"hp": Color("#E8C166"),
+			"d": Color("#B8A586"),
+		},
+		12 if is_compact else 13
+	)
+
+
+## Styles a category filter chip via [method WindowUiHelpers.style_active_tab] with compact padding
+## and a crisp 2 px antique-brass (#C9A25A) active border when selected.
 static func _style_chip_button(b: Button, active: bool, is_compact: bool = false) -> void:
-	_UI.style_tab_active(b, active, 7.0 if is_compact else 9.0, 3.0 if is_compact else 4.0)
+	_UI.style_active_tab(b, active, true)
+	var pad_x: float = 6.0 if is_compact else 8.0
+	var pad_y: float = 2.0 if is_compact else 3.0
+	b.add_theme_font_size_override(&"font_size", 12 if is_compact else 13)
+	b.custom_minimum_size = Vector2(0.0, 24.0 if is_compact else 28.0)
+	for st_name in [&"normal", &"hover", &"pressed", &"hover_pressed", &"disabled"]:
+		var sb_existing: StyleBox = b.get_theme_stylebox(st_name)
+		if sb_existing is StyleBoxFlat:
+			var sb_copy: StyleBoxFlat = sb_existing.duplicate() as StyleBoxFlat
+			sb_copy.content_margin_left = pad_x
+			sb_copy.content_margin_right = pad_x
+			sb_copy.content_margin_top = pad_y
+			sb_copy.content_margin_bottom = pad_y
+			if st_name in [&"normal", &"pressed", &"hover_pressed"]:
+				if active:
+					sb_copy.border_color = Illustrated.BRASS
+					sb_copy.set_border_width_all(2)
+				else:
+					sb_copy.border_color = Color("#7A5E36")
+					sb_copy.set_border_width_all(1)
+			b.add_theme_stylebox_override(st_name, sb_copy)
 
 
 static func _section_workshop_button(section_key: String) -> Dictionary:
@@ -467,7 +563,7 @@ static func _section_workshop_button(section_key: String) -> Dictionary:
 				"label_key": "ui.inv.open_workshop",
 				"tip_title_key": "ui.abode.talisman_workshop",
 				"tip_summary_key": "ui.inv.open_the_talisman_workshop_to_draw_talismans",
-				"icon": "sym_talisman",
+				"icon": "building:talisman_hall",
 				"kind": "talismans",
 				"subject": "return:inventory",
 				"section": "",
@@ -478,7 +574,7 @@ static func _section_workshop_button(section_key: String) -> Dictionary:
 				"label_key": "ui.inv.open_refining",
 				"tip_title_key": "ui.inv.open_refining",
 				"tip_summary_key": "ui.inv.open_refining_tip",
-				"icon": "sym_forge",
+				"icon": "building:artifact_forge",
 				"kind": "refining",
 				"subject": "tab:0|return:inventory",
 				"section": "",
@@ -489,7 +585,7 @@ static func _section_workshop_button(section_key: String) -> Dictionary:
 				"label_key": "ui.inv.open_refining",
 				"tip_title_key": "ui.inv.open_refining",
 				"tip_summary_key": "ui.inv.open_refining_tip",
-				"icon": "sym_forge",
+				"icon": "building:artifact_forge",
 				"kind": "refining",
 				"subject": "tab:0|return:inventory",
 				"section": "",
@@ -500,7 +596,7 @@ static func _section_workshop_button(section_key: String) -> Dictionary:
 				"label_key": "ui.inv.open_abode",
 				"tip_title_key": "ui.inv.open_abode",
 				"tip_summary_key": "ui.inv.open_abode_tip",
-				"icon": "sym_alchemy",
+				"icon": "building:alchemy_hall",
 				"kind": "abode",
 				"subject": "",
 				"section": "alchemy",
@@ -511,7 +607,7 @@ static func _section_workshop_button(section_key: String) -> Dictionary:
 				"label_key": "ui.inv.open_beasts",
 				"tip_title_key": "ui.inv.open_beasts",
 				"tip_summary_key": "ui.inv.open_beasts_tip",
-				"icon": "sym_beast",
+				"icon": "win_beasts",
 				"kind": "beasts",
 				"subject": "",
 				"section": "",
@@ -522,7 +618,7 @@ static func _section_workshop_button(section_key: String) -> Dictionary:
 				"label_key": "ui.inv.open_beasts",
 				"tip_title_key": "ui.inv.open_beasts",
 				"tip_summary_key": "ui.inv.open_beasts_tip",
-				"icon": "sym_insect",
+				"icon": "insect:thiet_khai",
 				"kind": "beasts",
 				"subject": "",
 				"section": "",
@@ -626,85 +722,85 @@ func _sort_items(arr: Array) -> void:
 
 
 ## Attaches a crisp square painted symbol icon to [param b] via [UiSymbols] without distorting aspect ratio.
-static func _set_btn_icon(b: Button, sym_id: String, px: int = 15) -> void:
+static func _set_btn_icon(b: Button, sym_id: String, px: int = 15, sep: int = 5) -> void:
 	if sym_id == "":
 		return
 	var t: Texture2D = UiSymbols.tex(sym_id)
 	if t != null:
 		b.icon = t
 		b.add_theme_constant_override(&"icon_max_width", px)
-		b.add_theme_constant_override(&"h_separation", 5)
+		b.add_theme_constant_override(&"h_separation", sep)
 
 
-## Maps an inventory display kind slug to its canonical [UiSymbols] icon ID.
+## Maps an inventory display kind slug to its canonical painted [UiSymbols] domain art ID (R-2: zero `sym_*` stickers).
 static func _kind_icon_id(k: String) -> String:
 	match k:
 		"artifact":
-			return "sym_artifact"
+			return "item:artifact_phi_kiem"
 		"cong_phap":
-			return "sym_scroll"
+			return "item:cong_phap_kim"
 		"diagram_manual":
-			return "sym_formation"
+			return "item:diagram_manual"
 		"artifact_blueprint":
-			return "sym_forge"
+			return "building:artifact_forge"
 		"pill":
-			return "sym_pill"
+			return "item:pill_tu_khi_dan"
 		"treasure":
-			return "sym_reward"
+			return "item:treasure_dao_an"
 		"talisman", "talisman_pattern":
-			return "sym_talisman"
+			return "item:talisman_pha_canh"
 		"beast_egg":
-			return "sym_beast"
+			return "win_beasts"
 		"insect_brood":
-			return "sym_insect"
+			return "insect:thiet_khai"
 		"herb":
-			return "sym_herb"
+			return "item:herb_hoa_linh_chi"
 		"material":
 			return "good:class_ore1"
 	return "win_inventory"
 
 
-## Maps an equipment slot slug to its etched empty-socket [UiSymbols] icon ID.
+## Maps an equipment slot slug to its painted empty-socket [UiSymbols] icon ID (R-2).
 static func _slot_icon_id(slot_key: String) -> String:
 	match slot_key:
 		"weapon":
-			return "sym_artifact"
+			return "badge_combat_jian"
 		"armour":
-			return "sym_def"
+			return "item:artifact_giap"
 		"ward", "guard", "extra":
-			return "sym_ward"
-		"ring", "necklace":
-			return "sym_rarity_star"
+			return "ward:golden_bell"
+		"ring":
+			return "item:artifact_nhan"
+		"necklace":
+			return "item:artifact_ngoc_boi"
 		"talisman":
-			return "sym_talisman"
-	return "sym_artifact"
+			return "item:talisman_pha_canh"
+	return "badge_combat_jian"
 
 
-## Maps an inventory item verb ID to its crisp button [UiSymbols] icon ID.
+## Maps an inventory item verb ID to its painted button [UiSymbols] icon ID (R-2: zero `sym_*` / `status_*` stickers).
 static func _verb_icon_id(verb_id: String) -> String:
 	match verb_id:
 		"equip":
-			return "sym_artifact"
+			return "badge_combat_jian"
 		"unequip":
-			return "status_lock"
+			return "badge_lock_brass"
 		"attune_natal", "nurture":
-			return "status_star"
-		"upgrade_temper":
-			return "sym_forge"
-		"learn_blueprint":
-			return "sym_forge"
+			return "badge_star_dao"
+		"upgrade_temper", "learn_blueprint":
+			return "building:artifact_forge"
 		"learn_talisman_pattern":
-			return "sym_talisman"
+			return "item:talisman_pha_canh"
 		"learn":
-			return "sym_scroll"
+			return "item:cong_phap_kim"
 		"use_item":
-			return "sym_pill"
+			return "item:pill_tu_khi_dan"
 		"hatch_beast":
-			return "sym_beast"
+			return "win_beasts"
 		"hatch_insect":
-			return "sym_insect"
+			return "insect:thiet_khai"
 		"discard_bound":
-			return "sym_warning"
+			return "badge_lock_brass"
 	return ""
 
 
@@ -721,16 +817,18 @@ static func _decorate_stat_line(raw: String, font_size: int) -> String:
 	return "  ·  ".join(out)
 
 
-## Themed brass-and-cinnabar warning pill with a crisp 16×16 `status_warn` icon (zero raw ASCII `[!]`).
+## Themed brass-and-cinnabar warning pill with a painted vermilion seal medallion (zero `status_*` stickers or raw `[!]`).
 static func _warning_badge(text: String = "") -> PanelContainer:
 	if text != "":
 		return _UI.icon_pill(
-			null, "status_warn", text, Illustrated.CINNABAR, Illustrated.BRASS, Illustrated.BONE, 13, 16
+			null, "badge_lock_brass", text, Illustrated.CINNABAR, Illustrated.BRASS, Illustrated.BONE, 13, 16
 		)
 	var pill := PanelContainer.new()
 	var sb := _UI.sb(Illustrated.CINNABAR, Illustrated.BRASS, 1, 3, 4.0, 2.0)
 	_UI.ctl(pill, {"sb": sb, "sfv": Control.SIZE_SHRINK_CENTER, "a11y": "Warning"})
-	var warn_tex: Texture2D = UiSymbols.tex("status_warn")
+	var warn_tex: Texture2D = UiSymbols.ornament_tex("seal_vermilion")
+	if warn_tex == null:
+		warn_tex = UiSymbols.tex("badge_lock_brass")
 	if warn_tex != null:
 		var ic := _UI.tex_rect(pill, warn_tex, Vector2(16, 16))
 		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -782,7 +880,7 @@ func _build_equipped(parent: Control) -> void:
 				b.expand_icon = true
 				b.add_theme_stylebox_override(
 					"normal",
-					Illustrated.box(Color("#1B120C"), _rarity_colour(int(h.get("rarity", 1)), "wood"), 2, 2.0, 3)
+					Illustrated.box(Color("#3D2B1D"), _rarity_colour(int(h.get("rarity", 1)), "wood"), 2, 2.0, 3)
 				)
 				b.accessibility_name = "%s: %s" % [l.text, str(h.name)]
 				var h_card: Variant = h.get("card")
@@ -832,7 +930,7 @@ func _build_detail(it: Dictionary) -> void:
 	if card is Dictionary and not (card as Dictionary).is_empty():
 		var cd: Dictionary = card as Dictionary
 		_detail_box.add_child(
-			ItemCardView.build_header(cd, 0.0, compact, _icon_tex(str(it.get("icon", ""))), null, true)
+			ItemCardView.build_header(cd, 0.0, compact, _icon_tex(str(it.get("icon", ""))), null, true, false, _loc())
 		)
 		var cmp: Dictionary = cd.get("compare", {}) if cd.get("compare") is Dictionary else {}
 		if not cmp.is_empty():
@@ -847,13 +945,13 @@ func _build_detail(it: Dictionary) -> void:
 			_detail_box.add_child(body_col)
 		else:
 			body_col.free()
-		var footer: Control = ItemCardView.build_footer(cd, 0.0, compact)
+		var footer: Control = ItemCardView.build_footer(cd, 0.0, compact, false, _loc())
 		if footer != null:
 			_detail_box.add_child(footer)
 		return
 	var top := _UI.hbox(_detail_box, 6 if compact else 10)
-	var frame := _UI.panel(top, Illustrated.box(Color("#1B120C"), _rarity_colour(int(it.rarity), "wood"), 3, 2.0, 3))
-	var fpx: int = 44 if compact else 80
+	var frame := _UI.panel(top, Illustrated.box(Color("#3D2B1D"), _rarity_colour(int(it.rarity), "wood"), 3, 2.0, 3))
+	var fpx: int = 52 if compact else 80
 	_UI.ctl(frame, {"min": Vector2(fpx, fpx), "sfv": Control.SIZE_SHRINK_BEGIN})
 	var ic := TextureRect.new()
 	ic.texture = _icon_tex(str(it.get("icon", "")))
@@ -870,7 +968,7 @@ func _build_detail(it: Dictionary) -> void:
 	n.add_theme_color_override("font_color", _rarity_colour(int(it.rarity), "paper"))
 	col.add_child(n)
 	var k_txt: String = (
-		"%s · %s" % [_t_dyn(_kind_title(str(it.kind))), rarity_word(int(it.rarity))]
+		"%s · %s" % [_kind_label(_display_kind(it), _kind_title(str(it.kind))), rarity_word(int(it.rarity))]
 		+ (
 			(
 				" · "
@@ -897,9 +995,9 @@ func _build_detail(it: Dictionary) -> void:
 	var item_val: float = float(it.get("value", it.get("base_value", 0)))
 	if item_val > 0.0 and not fact_raw.to_lower().contains("lt") and not fact_raw.to_lower().contains("linh thạch"):
 		var sfmt_d: String = str(view.get("spirit_stone_format", "plain"))
-		var val_txt: String = "%s LT" % HudReadouts.format_stones(item_val, sfmt_d)
+		var val_txt: String = "{sym:linh_thach} %s" % _stones_label(HudReadouts.format_stones(item_val, sfmt_d))
 		var vl: RichTextLabel = _UI.rtxt(
-			col, UiSymbols.auto_decorate_line(val_txt, 12 if compact else 13, true), 12 if compact else 13, Illustrated.GILT, true, "ItemValue", true
+			col, UiSymbols.expand(val_txt, 12 if compact else 13, true), 12 if compact else 13, Illustrated.GILT, true, "ItemValue", true
 		)
 		vl.theme_type_variation = &"PaperRichText"
 	if bool(it.get("is_natal", false)):
@@ -907,12 +1005,12 @@ func _build_detail(it: Dictionary) -> void:
 		var nat_pct: float = float(it.get("natal_bonus_pct", 0.0))
 		var nat_paused: bool = bool(it.get("natal_paused", false))
 		var nat_spec: String = (
-			"{sym:status_star} {gold:%s} · %s · {good:+%.1f%% ATK/DEF}%s"
+			"{sym:badge_star_dao} {gold:%s} · %s · {good:+%.1f%% ATK/DEF}%s"
 			% [
-				"Bản Mệnh",
+				_t("ui.inv.natal_treasure"),
 				_RefiningWindow.format_natal_tenure(nat_s),
 				nat_pct,
-				" ({bad:Paused})" if nat_paused else ""
+				(" ({bad:%s})" % _t("ui.inv.natal_paused")) if nat_paused else ""
 			]
 		)
 		_UI.sym_rtxt(_detail_box, nat_spec, 12 if compact else 13, true, true, "ItemNatalBond", true)
@@ -965,23 +1063,14 @@ func _build_detail(it: Dictionary) -> void:
 
 
 func _rarity_colour(r: int, surface: String = "paper") -> Color:
+	if surface == "wood" and r == 2:
+		return TILE_UNCOMMON_JADE
 	var st: Dictionary = LinkStyle.style_of("item", str(r), surface)
 	return st.colour if st.colour is Color else Illustrated.BRASS
 
 
 static func _rarity_gem_tex() -> Texture2D:
-	if _rarity_gem_loaded:
-		return _rarity_gem_cache
-	_rarity_gem_loaded = true
-	var t: Texture2D = Illustrated.tex(_RARITY_GEM_PATH)
-	if t == null and FileAccess.file_exists(_RARITY_GEM_PATH):
-		var img := Image.load_from_file(ProjectSettings.globalize_path(_RARITY_GEM_PATH))
-		if img != null and not img.is_empty():
-			t = ImageTexture.create_from_image(img)
-	if t == null:
-		t = UiSymbols.tex("sym_rarity_star")
-	_rarity_gem_cache = t
-	return _rarity_gem_cache
+	return UiSymbols.tex("badge_star_dao")
 
 
 func _icon_tex(path: String) -> Texture2D:
@@ -1394,7 +1483,7 @@ static func _make_tile_seal_badge(
 	)
 	var tex: Texture2D = UiSymbols.tex(sym_id)
 	if tex == null:
-		tex = UiSymbols.tex("status_star")
+		tex = UiSymbols.tex("badge_star_dao")
 	if tex != null:
 		var ic := _UI.tex_rect(
 			plate, tex, Vector2(icon_px, icon_px), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, node_name + "Icon"
@@ -1435,38 +1524,44 @@ func _item_row(it: Dictionary) -> void:
 	var tile_sz: Vector2 = (
 		(Vector2(110, 96) if compact else Vector2(116, 132))
 		if is_tal_card
-		else (Vector2(132, 78) if compact else Vector2(142, 120))
+		else (Vector2(128, 82) if compact else Vector2(142, 120))
 	)
 	var b := _UI.btn(null, "", Callable(), "Item_" + iid, &"", tile_sz)
 	var rc: Color = _rarity_colour(r_rank, "wood")
 	var is_shown_sel: bool = _displayed_id != "" and _displayed_id == iid
 	var edge: Color = Color("#E3B860") if is_equipped else rc
 	var w: int = 3 if is_equipped or is_shown_sel else 2
-	var card_bg: Color = Color("#1B120C") if is_tal_card else Color("#2A1C12")
+	var card_bg: Color = Color("#261911") if is_tal_card else Color("#362519")
+	var hover_bg: Color = Color("#38261A") if is_tal_card else Color("#473121")
 	for st in ["normal", "hover", "pressed", "focus"]:
 		var sb: StyleBoxFlat = Illustrated.box(
-			card_bg if st != "hover" else Color("#3A2718"), edge if not is_shown_sel else Color("#F4D28A"), w, 4.0, 3
+			card_bg if st != "hover" else hover_bg, edge if not is_shown_sel else Color("#F4D28A"), w, 4.0, 3
 		)
 		if r_rank >= 2 and not is_equipped and not is_shown_sel:
 			sb.border_width_top = 3
 		b.add_theme_stylebox_override(st, sb)
-	var col := _UI.vbox(b, 1 if compact else 3)
+	var col := _UI.vbox(b, 1 if compact else 2)
 	col.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	col.offset_left = 5
-	col.offset_right = -5
-	col.offset_top = 3 if compact else 6
-	col.offset_bottom = -3 if compact else -4
+	col.offset_left = 4 if compact else 5
+	col.offset_right = -4 if compact else -5
+	col.offset_top = 2 if compact else 5
+	col.offset_bottom = -2 if compact else -4
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var ipx: int = (44 if compact else 64) if is_tal_card else (36 if compact else 48)
+	var ipx: int = (44 if compact else 64) if is_tal_card else (44 if compact else 52)
+	var socket_pad: float = 1.0 if compact else 2.0
+	var socket_sb: StyleBoxFlat = Illustrated.recess(Color("#4A3525"), Color(rc, 0.65), 1, socket_pad, 3)
+	var socket := _UI.panel(col, socket_sb, "ItemIconSocket")
+	_UI.ctl(socket, {"sfh": Control.SIZE_SHRINK_CENTER, "sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE})
 	var pic := _UI.tex_rect(
-		col, _icon_tex(str(it.get("icon", ""))), Vector2(ipx, ipx), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "ItemIcon"
+		socket, _icon_tex(str(it.get("icon", ""))), Vector2(ipx, ipx), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "ItemIcon"
 	)
+	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	pic.stretch_mode = (
 		TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		if not PlaceholderArt.is_placeholder(pic.texture)
 		else TextureRect.STRETCH_TILE
 	)
-	_UI.ctl(pic, {"sfh": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE})
+	_UI.ctl(pic, {"sfh": Control.SIZE_SHRINK_CENTER, "sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE})
 	var nm := _UI.wlbl(col, name_s, 0, null, &"", "ItemName", true)
 	_UI.ctl(
 		nm,
@@ -1476,9 +1571,10 @@ func _item_row(it: Dictionary) -> void:
 		12 if (compact or is_tal_card) else (12 if name_s.length() > 44 else (13 if name_s.length() > 28 else 14))
 	)
 	nm.max_lines_visible = 2
-	_UI.ctl(nm, {"clip": true, "overrun": TextServer.OVERRUN_TRIM_ELLIPSIS, "fc": Illustrated.BONE, "fs": tile_fs})
+	_UI.ctl(nm, {"clip": true, "overrun": TextServer.OVERRUN_TRIM_ELLIPSIS, "fc": TILE_NAME_BONE, "fs": tile_fs})
 	nm.add_theme_constant_override("line_spacing", -2)
 	nm.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var disp_kind_lbl: String = _kind_label(_display_kind(it), _kind_title(str(it.kind)))
 	_UI.ctl(
 		b,
 		{
@@ -1487,7 +1583,7 @@ func _item_row(it: Dictionary) -> void:
 				"%s, %s, %s, %s%s"
 				% [
 					str(it.name),
-					_t_dyn(_kind_title(str(it.kind))),
+					disp_kind_lbl,
 					rarity_word(r_rank),
 					str(it.get("fact", "")),
 					(", " + ", ".join(marks)) if not marks.is_empty() else ""
@@ -1498,7 +1594,8 @@ func _item_row(it: Dictionary) -> void:
 	)
 	b.pressed.connect(_toggle_row.bind(iid))
 	b.set_meta(
-		&"search", TextNorm.fold(str(it.name) + " " + _kind_title(str(it.kind)) + " " + rarity_word(r_rank))
+		&"search",
+		TextNorm.fold(str(it.name) + " " + _kind_title(str(it.kind)) + " " + disp_kind_lbl + " " + rarity_word(r_rank))
 	)
 	b.set_meta(&"text", str(it.get("text", "")))
 	b.gui_input.connect(_row_input.bind(b))
@@ -1551,7 +1648,7 @@ func _item_row(it: Dictionary) -> void:
 		# Painted 16x16 Natal Seal icon badge (preserves NatalBadgePlate node name without raw "BM" text stamp)
 		var nplate: PanelContainer = _make_tile_seal_badge(
 			"NatalBadgePlate",
-			"status_warn" if natal_paused else "status_star",
+			"badge_lock_brass" if natal_paused else "badge_star_dao",
 			Color("#DB686A") if natal_paused else Illustrated.BRASS,
 			_t("ui.item_card.natal_a11y_paused") if natal_paused else _t("ui.item_card.natal_a11y_active"),
 			16.0
@@ -1577,7 +1674,7 @@ func _item_row(it: Dictionary) -> void:
 	elif is_equipped and not top_right_used and tile_signals < 2:
 		var eplate: PanelContainer = _make_tile_seal_badge(
 			"EquippedSealBadge",
-			"sym_sect_rank",
+			"medal_rank_1_gold",
 			Illustrated.BRASS,
 			_t("ui.inv.equipped", {"p0": _t_dyn(str(it.get("slot", "")))}),
 			16.0
@@ -1853,11 +1950,11 @@ func _verbs(it: Dictionary) -> void:
 				b.name = "Verb_" + vid
 				b.pressed.connect(func(): action_requested.emit(vid, [iid]))
 		if b != null:
-			_set_btn_icon(b, _verb_icon_id(vid), 14)
+			_set_btn_icon(b, _verb_icon_id(vid), 13 if compact else 14, 4 if compact else 5)
 	if is_tal_item:
 		var ow := _verb_button(_t("ui.inv.open_workshop"), row, "", false)
 		ow.name = "Verb_open_workshop"
-		_set_btn_icon(ow, "sym_talisman", 14)
+		_set_btn_icon(ow, "building:talisman_hall", 13 if compact else 14, 4 if compact else 5)
 		ow.pressed.connect(func(): open_requested.emit("talismans", "return:inventory", ""))
 	if _chooser == "slot":
 		_slot_chooser(it, box)
@@ -1869,13 +1966,12 @@ func _verbs(it: Dictionary) -> void:
 		var ok := _UI.btn(
 			cr, str(_armed.get("confirm_label", _t("ui.dao_do.confirm"))), Callable(), "Confirm", &"CommitButton"
 		)
-		_set_btn_icon(ok, "sym_check_ok", 14)
+		_set_btn_icon(ok, "badge_star_dao", 13 if compact else 14, 4 if compact else 5)
 		var verb: String = str(_armed.verb)
 		var args: Array = Array(_armed.args)
 		ok.pressed.connect(_confirm.bind(verb, args))
 		var cancel := _UI.btn(cr, "", cancel_inline, "Cancel")
 		cancel.text = _t("ui.dao_do.cancel")
-		_set_btn_icon(cancel, "sym_cross_no", 14)
 		focus_later(cancel)
 
 
@@ -1887,7 +1983,7 @@ func _verb_button(text: String, parent: Control, reason: String, lock_on_event: 
 	b.text = text + ((" — " + why) if why != "" and not locked else "")
 	b.disabled = why != ""
 	if compact:
-		b.add_theme_font_size_override("font_size", 13)
+		b.add_theme_font_size_override("font_size", 12)
 	b.accessibility_name = text + ((": " + why) if why != "" else "")
 	var tip: Variant = {"title": text, "summary": why} if why != "" else null
 	if tip != null:

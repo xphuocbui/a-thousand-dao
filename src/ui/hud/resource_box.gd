@@ -20,8 +20,12 @@ var _socket := TextureRect.new()  # the brass socket (art bible 7.13), holding t
 var _art := TextureRect.new()
 var _number := Label.new()
 var _change := Label.new()
+var _change_wrap := MarginContainer.new()
+var _text_col: VBoxContainer = null
 var _row := HBoxContainer.new()
 var _compact: bool = false
+var _icon_only: bool = false
+var _base_width: float = 144.0
 var _icon_px: float = 32.0
 var _collapse_when_empty: bool = false
 var _leading_divider: Control = null
@@ -31,12 +35,13 @@ var _leading_divider: Control = null
 ## [param with_bar] adds a thin progress strip under the text (the cultivation box).
 func _init(title: String = "", icon: String = "", width: float = 144.0, with_bar: bool = false) -> void:
 	resource_name = title
+	_base_width = width
 	clip_contents = true
 	_W.ctl(self, {"fm": Control.FOCUS_ALL, "min": Vector2(width, 0)})
 	_row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_row.offset_left = 6
 	_row.offset_right = -6
-	_row.add_theme_constant_override("separation", 5)
+	_row.add_theme_constant_override("separation", 6)
 	_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_row)
 	_icon.text = icon
@@ -54,29 +59,39 @@ func _init(title: String = "", icon: String = "", width: float = 144.0, with_bar
 	_row.add_child(_socket)
 	_W.ctl(_icon, {"valign": VERTICAL_ALIGNMENT_CENTER, "mf": Control.MOUSE_FILTER_IGNORE})
 	_row.add_child(_icon)
-	var text_col := _W.vbox(_row, 1, "", true)
-	text_col.alignment = BoxContainer.ALIGNMENT_CENTER
-	text_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_text_col = _W.vbox(_row, 1, "", true)
+	_text_col.alignment = BoxContainer.ALIGNMENT_CENTER
+	_text_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_number.autowrap_mode = TextServer.AUTOWRAP_OFF
 	_W.ctl(
 		_number,
 		{
-			"sfh": Control.SIZE_EXPAND_FILL,
-			"clip": true,
+			"sfh": Control.SIZE_SHRINK_BEGIN,
+			"clip": false,
+			"overrun": TextServer.OVERRUN_NO_TRIMMING,
 			"valign": VERTICAL_ALIGNMENT_CENTER,
 			"mf": Control.MOUSE_FILTER_IGNORE
 		}
 	)
-	text_col.add_child(_number)
+	_text_col.add_child(_number)
 	if with_bar:
 		bar = ProgressBar.new()
 		bar.show_percentage = false
-		_W.ctl(bar, {"min": Vector2(0, 5), "mf": Control.MOUSE_FILTER_IGNORE, "fm": Control.FOCUS_NONE})
+		_W.ctl(
+			bar,
+			{
+				"sfh": Control.SIZE_EXPAND_FILL,
+				"min": Vector2(0, 5),
+				"mf": Control.MOUSE_FILTER_IGNORE,
+				"fm": Control.FOCUS_NONE
+			}
+		)
 		var trough := _W.sb(Color(0.08, 0.05, 0.03, 0.9), Color(0.62, 0.48, 0.25, 0.85), 1)
 		trough.content_margin_top = 0
 		trough.content_margin_bottom = 0
 		bar.add_theme_stylebox_override(&"background", trough)
 		bar.add_theme_stylebox_override(&"fill", _W.sb(Color(0.85, 0.68, 0.35)))
-		text_col.add_child(bar)
+		_text_col.add_child(bar)
 	_change.autowrap_mode = TextServer.AUTOWRAP_OFF
 	_W.ctl(
 		_change,
@@ -84,10 +99,27 @@ func _init(title: String = "", icon: String = "", width: float = 144.0, with_bar
 			"halign": HORIZONTAL_ALIGNMENT_RIGHT,
 			"valign": VERTICAL_ALIGNMENT_CENTER,
 			"sfh": Control.SIZE_SHRINK_END,
+			"clip": false,
+			"overrun": TextServer.OVERRUN_NO_TRIMMING,
 			"mf": Control.MOUSE_FILTER_IGNORE
 		}
 	)
-	_row.add_child(_change)
+	_change_wrap.name = "ChangeWrap"
+	_change_wrap.visible = false
+	_change_wrap.size_flags_horizontal = Control.SIZE_SHRINK_END
+	_change_wrap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_change_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_change_wrap.add_theme_constant_override(&"margin_left", 2)
+	_change_wrap.add_theme_constant_override(&"margin_right", 0)
+	_change_wrap.add_theme_constant_override(&"margin_top", 0)
+	_change_wrap.add_theme_constant_override(&"margin_bottom", 0)
+	_change_wrap.add_child(_change)
+	_row.add_child(_change_wrap)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_ENTER_TREE or what == NOTIFICATION_THEME_CHANGED:
+		_sync_dynamic_width()
 
 
 ## The painted medallion [param icon] (shown at [param icon_px]) in the brass [param socket]; the glyph stand-in hides.
@@ -104,7 +136,7 @@ func set_art(icon: Texture2D, socket: Texture2D, icon_px: float) -> void:
 
 
 ## Applies compact chrome tightening (market.md F5 / AC-MK-10a): horizontal padding 6 -> 4 px (8 px total),
-## row separation 5 -> 4 px (8 px across 2 gaps), and direct 32x32 brass socket override (vs 40x40 at 1.25x)
+## row separation 6 -> 4 px (8 px across 2 gaps), and direct 32x32 brass socket override (vs 40x40 at 1.25x)
 ## so a 112 px compact box reserves 60 px chrome (incl. ~12 px change mark) and 52 px text budget.
 func set_compact(on: bool) -> void:
 	_compact = on
@@ -113,10 +145,11 @@ func set_compact(on: bool) -> void:
 
 func _apply_chrome_layout() -> void:
 	var hpad: float = 4.0 if _compact else 6.0
-	var sep: int = 4 if _compact else 5
+	var sep: int = 4 if _compact else 6
 	_row.offset_left = hpad
 	_row.offset_right = -hpad
 	_row.add_theme_constant_override("separation", sep)
+	_change_wrap.add_theme_constant_override(&"margin_left", 2)
 	var sock_px: float = _icon_px if _compact else _icon_px * 1.25
 	var inset: float = (_icon_px * 0.0625) if _compact else (_icon_px * 0.125)
 	_socket.custom_minimum_size = Vector2(sock_px, sock_px)
@@ -124,12 +157,13 @@ func _apply_chrome_layout() -> void:
 	_art.offset_top = inset
 	_art.offset_right = -inset
 	_art.offset_bottom = -inset
+	_sync_dynamic_width()
 
 
 ## Remaining horizontal text budget in layout px (accounting for padding, socket, 2 gaps, and ~12 px change mark).
 func text_budget_px(change_mark_px: float = 12.0) -> float:
 	var hpad: float = 4.0 if _compact else 6.0
-	var sep: float = 4.0 if _compact else 5.0
+	var sep: float = 4.0 if _compact else 6.0
 	var sock_px: float = _icon_px if _compact else _icon_px * 1.25
 	var chrome: float = hpad * 2.0 + sock_px + sep * 2.0 + change_mark_px
 	return maxf(0.0, custom_minimum_size.x - chrome)
@@ -140,16 +174,27 @@ func set_faces(strong: Font, small_px: int) -> void:
 	if strong != null:
 		_number.add_theme_font_override("font", strong)
 	_change.add_theme_font_size_override("font_size", small_px)
+	_sync_dynamic_width()
 
 
 ## Shows [param number] and [param change] (HudReadouts.change_text, or the mark alone in the compact layout; "" for
 ## none), and sets the accessible name to [param spoken].
 func show_value(number: String, change: String, spoken: String) -> void:
-	_number.text = number
+	var disp_num: String = HudReadouts.compact_value_for_delta(number, change)
+	_number.text = disp_num
 	_change.text = change
-	_change.visible = change != ""
+	var has_change: bool = change != ""
+	_change.visible = has_change
+	_change_wrap.visible = has_change
+	if change.begins_with("▲"):
+		_change.add_theme_color_override("font_color", RosewoodTheme.semantic_good_wood())
+	elif change.begins_with("▼"):
+		_change.add_theme_color_override("font_color", RosewoodTheme.semantic_bad_wood())
+	else:
+		_change.remove_theme_color_override("font_color")
 	accessibility_name = spoken
 	_sync_empty_visibility()
+	_sync_dynamic_width()
 
 
 ## Enables or disables auto-collapsing this chip (and its leading divider) when its value is empty or untracked (`—`).
@@ -215,9 +260,44 @@ func set_warning(on: bool, warn_color: Color) -> void:
 
 ## Icon and change mark only, the number in the tooltip and the accessible name (Visual Budget drop order step 5).
 func set_icon_only(on: bool) -> void:
+	_icon_only = on
 	_number.visible = not on
+	if _text_col != null:
+		_text_col.visible = (not on) or (bar != null)
+	_sync_dynamic_width()
 
 
-## Sets the box's width (base or compact, Visual Budget drop order step 4).
+## Sets the box's width floor (base or compact, Visual Budget drop order step 4); the box grows dynamically when
+## unclipped value + delta content exceeds this floor.
 func set_width(width: float) -> void:
-	custom_minimum_size.x = width
+	_base_width = width
+	_sync_dynamic_width()
+
+
+func _sync_dynamic_width() -> void:
+	if _icon_only:
+		custom_minimum_size.x = _base_width
+		return
+	if _number.text.is_empty() and _change.text.is_empty():
+		custom_minimum_size.x = _base_width
+		return
+	var hpad: float = 4.0 if _compact else 6.0
+	var sep: float = 4.0 if _compact else 6.0
+	var lead_w: float = 0.0
+	if _socket.visible:
+		lead_w = _socket.custom_minimum_size.x
+	elif _icon.visible:
+		lead_w = _icon.get_combined_minimum_size().x
+	var num_w: float = _number.get_combined_minimum_size().x if _number.visible else 0.0
+	var chg_w: float = (_change.get_combined_minimum_size().x + 2.0) if _change_wrap.visible else 0.0
+	var vis_cols: int = 0
+	if lead_w > 0.0:
+		vis_cols += 1
+	if _text_col != null and _text_col.visible:
+		vis_cols += 1
+	if _change_wrap.visible:
+		vis_cols += 1
+	var manual_row: float = lead_w + num_w + chg_w + float(maxi(0, vis_cols - 1)) * sep
+	var row_w: float = maxf(_row.get_combined_minimum_size().x, manual_row)
+	var needed: float = ceilf(row_w + hpad * 2.0 + 4.0)
+	custom_minimum_size.x = maxf(_base_width, needed)

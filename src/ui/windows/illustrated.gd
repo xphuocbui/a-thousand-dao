@@ -7,6 +7,7 @@ extends RefCounted
 ## has them; every piece is a plain Control, so windows keep their own tooltips, focus and accessibility names.
 
 const _UiThemeAssets := preload("res://src/ui/theme/ui_theme_assets.gd")
+const _DAO_WAY_ICONS_PATH := "res://src/ui/dao_do/dao_way_icons.gd"
 
 const BRASS := Color("#C9A25A")
 const BRASS_DIM := Color("#8A6D3B")
@@ -19,9 +20,26 @@ const BONE := Color("#E8D9B5")
 const CINNABAR := Color("#84191B")
 const GROUND := Color("#D9C9A3")
 
+const REALM_RING_COLORS: Array[Color] = [
+	Color("#A68B64"),  # 0: Luyện Khí — Antique Bronze & Mist-Slate
+	Color("#43AD8B"),  # 1: Trúc Cơ — Burnished Brass & Emerald-Jade
+	Color("#E8A838"),  # 2: Kết Đan — Imperial Gold & Cinnabar-Amber
+	Color("#5588F5"),  # 3: Nguyên Anh — Celestial Gold & Royal Lapis-Sapphire
+	Color("#E8C96A"),  # 4: Hóa Thần — Sovereign Astral Gold & Amethyst Crown
+]
+
+const REALM_FRAME_APERTURES: Array[Vector4] = [
+	Vector4(0.05, 0.04, 0.95, 0.96),  # 0: Luyện Khí
+	Vector4(0.07, 0.05, 0.93, 0.94),  # 1: Trúc Cơ
+	Vector4(0.09, 0.09, 0.91, 0.93),  # 2: Kết Đan
+	Vector4(0.09, 0.11, 0.91, 0.91),  # 3: Nguyên Anh
+	Vector4(0.08, 0.15, 0.92, 0.92),  # 4: Hóa Thần
+]
+
 static var _round: Shader = null
 static var _squares: Dictionary = {}  # texture resource path (or id) -> its square crop
 static var _scrim_tex: GradientTexture2D = null
+static var _dao_way_icons_script: GDScript = null
 
 
 static func _flat(bg: Color, edge: Color, w: int, pad: float, radius: int, shadow: int) -> StyleBoxFlat:
@@ -332,8 +350,134 @@ static func _top_crop_texture(tex: Texture2D, target: Vector2) -> Texture2D:
 	return at
 
 
-## A round portrait medallion of [param tex] [param d] px across with a brass ring; a faded one for the dead.
-static func medallion(tex: Texture2D, d: float, faded: bool = false, loc_override: Loc = null) -> Control:
+## Returns the Dota-2-medal-inspired rim colour for [param realm_index] (`0..4`), or default antique brass when `< 0`.
+static func realm_ring_color(realm_index: int) -> Color:
+	if realm_index >= 0:
+		return REALM_RING_COLORS[clampi(realm_index, 0, REALM_RING_COLORS.size() - 1)]
+	return Color(0.79, 0.64, 0.35, 1.0)
+
+
+## Returns the normalized inner transparent aperture `(left, top, right, bottom)` for the realm portrait frame
+## matching [param realm_index] (`0..4`), tucked slightly under the inner metallic bezel so portraits never bleed
+## outside ornate crowns, wings, or tassels.
+static func realm_frame_aperture(realm_index: int) -> Vector4:
+	if realm_index >= 0:
+		return REALM_FRAME_APERTURES[clampi(realm_index, 0, REALM_FRAME_APERTURES.size() - 1)]
+	return REALM_FRAME_APERTURES[0]
+
+
+static func _is_portrait_overlay_child(node: Node, overlay_name: String) -> bool:
+	var n: String = node.name
+	if n == overlay_name or n == "PortraitApertureHost" or n == "CornerFlourishes" or n == "BottomScrimOverlay":
+		return true
+	var low: String = n.to_lower()
+	return low.contains("badge") or low.contains("crest")
+
+
+## Attaches or updates a realm-tiered portrait frame overlay (`frame_portrait_realm_0..4`, falling back to
+## `frame_portrait_hero`) on [param host] with [constant Control.MOUSE_FILTER_IGNORE] and full-rect anchors.
+## For non-[Button] hosts when [param realm_index] >= 0, clips portrait content strictly inside the frame's
+## measured inner transparent aperture ([method realm_frame_aperture]) and clears the outer rectangular panel
+## background so irregular crowns, wings, and tassels float cleanly without square bleed.
+## Records `realm_frame_index` metadata on [param host] when [param realm_index] >= 0.
+static func attach_realm_portrait_frame(
+	host: Control, realm_index: int = -1, overlay_name: String = "PortraitHeroFrameOverlay"
+) -> TextureRect:
+	if host == null:
+		return null
+	var tex: Texture2D = UiSymbols.portrait_frame_for_realm(realm_index)
+	var ov: TextureRect = host.get_node_or_null(overlay_name) as TextureRect
+	if ov == null:
+		ov = TextureRect.new()
+		ov.name = overlay_name
+		ov.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ov.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ov.stretch_mode = TextureRect.STRETCH_SCALE
+		ov.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		ov.custom_minimum_size = Vector2.ZERO
+		ov.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		host.add_child(ov)
+	ov.texture = tex
+	ov.visible = (tex != null)
+	if tex != null and realm_index >= 0 and not (host is Button):
+		var ap: Vector4 = realm_frame_aperture(realm_index)
+		if host is PanelContainer:
+			if host.custom_minimum_size == Vector2.ZERO:
+				host.custom_minimum_size = host.get_combined_minimum_size()
+			host.add_theme_stylebox_override(&"panel", StyleBoxEmpty.new())
+		var ap_host: Control = host.get_node_or_null("PortraitApertureHost") as Control
+		if ap_host == null:
+			ap_host = Control.new()
+			ap_host.name = "PortraitApertureHost"
+			ap_host.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			ap_host.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			ap_host.size_flags_vertical = Control.SIZE_EXPAND_FILL
+			ap_host.custom_minimum_size = Vector2.ZERO
+			ap_host.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			ap_host.offset_left = 0.0
+			ap_host.offset_top = 0.0
+			ap_host.offset_right = 0.0
+			ap_host.offset_bottom = 0.0
+			host.add_child(ap_host)
+			host.move_child(ap_host, 0)
+		var ap_clip: Control = ap_host.get_node_or_null("PortraitApertureClip") as Control
+		if ap_clip == null:
+			ap_clip = Control.new()
+			ap_clip.name = "PortraitApertureClip"
+			ap_clip.clip_contents = true
+			ap_clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			ap_clip.custom_minimum_size = Vector2.ZERO
+			ap_host.add_child(ap_clip)
+		ap_clip.anchor_left = ap.x
+		ap_clip.anchor_top = ap.y
+		ap_clip.anchor_right = ap.z
+		ap_clip.anchor_bottom = ap.w
+		ap_clip.offset_left = 0.0
+		ap_clip.offset_top = 0.0
+		ap_clip.offset_right = 0.0
+		ap_clip.offset_bottom = 0.0
+		var bg: ColorRect = ap_clip.get_node_or_null("PortraitApertureBg") as ColorRect
+		if bg == null:
+			bg = ColorRect.new()
+			bg.name = "PortraitApertureBg"
+			bg.color = Color("#1A110B")
+			bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			bg.custom_minimum_size = Vector2.ZERO
+			ap_clip.add_child(bg)
+			bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			bg.offset_left = 0.0
+			bg.offset_top = 0.0
+			bg.offset_right = 0.0
+			bg.offset_bottom = 0.0
+		ap_clip.move_child(bg, 0)
+		var to_move: Array[Control] = []
+		for ch in host.get_children():
+			if ch is Control and not _is_portrait_overlay_child(ch, overlay_name):
+				if host is PanelContainer or ch is TextureRect:
+					to_move.append(ch as Control)
+		for ch in to_move:
+			host.remove_child(ch)
+			ch.custom_minimum_size = Vector2.ZERO
+			ap_clip.add_child(ch)
+			ch.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			ch.offset_left = 0.0
+			ch.offset_top = 0.0
+			ch.offset_right = 0.0
+			ch.offset_bottom = 0.0
+	host.move_child(ov, host.get_child_count() - 1)
+	if tex != null:
+		var old_corners: Node = host.find_child("CornerFlourishes", false, false)
+		if old_corners is Control:
+			(old_corners as Control).visible = false
+	if realm_index >= 0:
+		host.set_meta("realm_frame_index", clampi(realm_index, 0, 4))
+	return ov
+
+
+## A round portrait medallion of [param tex] [param d] px across with a brass or realm-coded ring; faded for the dead.
+static func medallion(
+	tex: Texture2D, d: float, faded: bool = false, loc_override: Loc = null, realm_index: int = -1
+) -> Control:
 	var loc: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
 	var r := _icon_rect(_square(tex), TextureRect.STRETCH_SCALE, Vector2(d, d))
 	if tex == null:
@@ -365,6 +509,9 @@ void fragment() {
 	var m := ShaderMaterial.new()
 	m.shader = _round
 	m.set_shader_parameter("fade", 0.6 if faded else 0.0)
+	if realm_index >= 0:
+		m.set_shader_parameter("ring", realm_ring_color(realm_index))
+		r.set_meta("realm_ring_index", clampi(realm_index, 0, 4))
 	r.material = m
 	return r
 
@@ -565,6 +712,536 @@ static func trait_chip(t: Dictionary, d: float = 40.0) -> PanelContainer:
 		}
 	)
 	return c
+
+
+## Builds an R-5 proportion-locked portrait banner block: a left socketed portrait column (`#22150E` dark rosewood
+## socket + 2 px `#C9A25A` antique-brass rim + brass corner flourishes + optional docked 28 px dark-wood nameplate),
+## a right expanding [VBoxContainer] (`info_col`) for identity and compact stats, and a full-width `footer_col` beneath
+## for multi-line lore, holdings, or trait medallions so portraits never float above dead vertical parchment void.
+## Returns `{"root", "row", "portrait_col", "portrait_frame", "info_col", "footer_col"}`.
+static func portrait_banner_row(
+	parent: Control,
+	tex: Texture2D,
+	portrait_sz: Vector2,
+	nameplate_text: String = "",
+	nameplate_sub: String = "",
+	nameplate_icon: Texture2D = null
+) -> Dictionary:
+	var root := VBoxContainer.new()
+	root.name = "PortraitBannerRow"
+	root.add_theme_constant_override(&"separation", 6)
+	root.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if parent != null:
+		parent.add_child(root)
+
+	var row := HBoxContainer.new()
+	row.name = "PortraitBannerTop"
+	row.add_theme_constant_override(&"separation", 10)
+	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	root.add_child(row)
+
+	var portrait_col := VBoxContainer.new()
+	portrait_col.name = "PortraitColumn"
+	portrait_col.add_theme_constant_override(&"separation", 0)
+	portrait_col.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	portrait_col.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	row.add_child(portrait_col)
+
+	var safe_sz := Vector2(maxf(portrait_sz.x, 48.0), maxf(portrait_sz.y, 48.0))
+	var frame: PanelContainer = framed(tex, safe_sz, "", true, null, true, false)
+	frame.name = "PortraitFrame"
+	var frame_sb := box(Color("#22150E"), BRASS, 2, 2.0, 2)
+	if nameplate_text != "":
+		frame_sb.corner_radius_bottom_left = 0
+		frame_sb.corner_radius_bottom_right = 0
+	frame.add_theme_stylebox_override(&"panel", frame_sb)
+	frame.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	frame.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	portrait_col.add_child(frame)
+
+	if nameplate_text != "":
+		var plate := PanelContainer.new()
+		plate.name = "PortraitNameplate"
+		var plate_sb := box(Color("#22150E"), BRASS, 1, 4.0, 2)
+		plate_sb.border_width_top = 0
+		plate_sb.corner_radius_top_left = 0
+		plate_sb.corner_radius_top_right = 0
+		plate_sb.content_margin_left = 5.0
+		plate_sb.content_margin_right = 5.0
+		plate_sb.content_margin_top = 3.0
+		plate_sb.content_margin_bottom = 3.0
+		plate.add_theme_stylebox_override(&"panel", plate_sb)
+		plate.custom_minimum_size = Vector2(safe_sz.x, 28.0)
+		plate.size_flags_horizontal = Control.SIZE_FILL
+		plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+		var prow := HBoxContainer.new()
+		prow.name = "NameplateRow"
+		prow.alignment = BoxContainer.ALIGNMENT_CENTER
+		prow.add_theme_constant_override(&"separation", 4)
+		prow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		plate.add_child(prow)
+
+		if nameplate_icon != null:
+			var pic := _icon_rect(nameplate_icon, TextureRect.STRETCH_KEEP_ASPECT_CENTERED, Vector2(18.0, 18.0))
+			pic.name = "NameplateIcon"
+			pic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			prow.add_child(pic)
+
+		var pcol := VBoxContainer.new()
+		pcol.name = "NameplateTextCol"
+		pcol.add_theme_constant_override(&"separation", 0)
+		pcol.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		pcol.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		pcol.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		prow.add_child(pcol)
+
+		var align_h: HorizontalAlignment = (
+			HORIZONTAL_ALIGNMENT_CENTER if nameplate_icon == null else HORIZONTAL_ALIGNMENT_LEFT
+		)
+		var name_lbl := Label.new()
+		name_lbl.name = "NameplateTitle"
+		name_lbl.text = nameplate_text
+		name_lbl.add_theme_font_size_override(&"font_size", 12)
+		name_lbl.add_theme_color_override(&"font_color", BONE)
+		name_lbl.horizontal_alignment = align_h
+		name_lbl.clip_text = true
+		name_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		name_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		pcol.add_child(name_lbl)
+
+		if nameplate_sub != "":
+			var sub_lbl := Label.new()
+			sub_lbl.name = "NameplateSub"
+			sub_lbl.text = nameplate_sub
+			sub_lbl.add_theme_font_size_override(&"font_size", 11)
+			sub_lbl.add_theme_color_override(&"font_color", BRASS)
+			sub_lbl.horizontal_alignment = align_h
+			sub_lbl.clip_text = true
+			sub_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			sub_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			sub_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			pcol.add_child(sub_lbl)
+
+		plate.accessibility_name = nameplate_text + ((" · " + nameplate_sub) if nameplate_sub != "" else "")
+		portrait_col.add_child(plate)
+
+	var info_col := VBoxContainer.new()
+	info_col.name = "InfoColumn"
+	info_col.add_theme_constant_override(&"separation", 4)
+	info_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	info_col.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	row.add_child(info_col)
+
+	var footer_col := VBoxContainer.new()
+	footer_col.name = "FooterColumn"
+	footer_col.add_theme_constant_override(&"separation", 4)
+	footer_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	root.add_child(footer_col)
+
+	return {
+		"root": root,
+		"row": row,
+		"portrait_col": portrait_col,
+		"portrait_frame": frame,
+		"info_col": info_col,
+		"footer_col": footer_col,
+	}
+
+
+## Builds an R-4 illustrated entity card with a left dark-wood brass icon socket (`#22150E` + `#C9A25A` rim,
+## `icon_px × icon_px`), right title + optional right-aligned semantic `StatePill`, wrapping dark-ink body, and
+## gilt-ink metadata/provenance line. Returns `{"card", "icon_rect", "body_col", "title_label", "badge"}`.
+static func icon_entry_card(
+	parent: Control,
+	icon_tex: Texture2D,
+	title: String,
+	badge_text: String = "",
+	badge_color: Color = Color(0, 0, 0, 0),
+	body_text: String = "",
+	meta_text: String = "",
+	icon_px: float = 40.0
+) -> Dictionary:
+	var card := PanelContainer.new()
+	card.name = "IconEntryCard"
+	var card_sb := recess(PAPER_TILE, Color(SEPIA, 0.82), 1, 6.0, 3)
+	card_sb.content_margin_left = 8.0
+	card_sb.content_margin_right = 8.0
+	card_sb.content_margin_top = 6.0
+	card_sb.content_margin_bottom = 6.0
+	card_sb.border_width_bottom = 2
+	card.add_theme_stylebox_override(&"panel", card_sb)
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if parent != null:
+		parent.add_child(card)
+
+	var row := HBoxContainer.new()
+	row.name = "EntryRow"
+	row.add_theme_constant_override(&"separation", 10)
+	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	card.add_child(row)
+
+	var px: float = maxf(icon_px, 24.0)
+	var sock := PanelContainer.new()
+	sock.name = "IconSocket"
+	sock.add_theme_stylebox_override(&"panel", box(Color("#22150E"), BRASS, 1, 2.0, 3))
+	sock.custom_minimum_size = Vector2(px + 4.0, px + 4.0)
+	sock.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	sock.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	sock.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var icon_rect: TextureRect = _icon_rect(
+		icon_tex if icon_tex != null else PlaceholderArt.texture(),
+		TextureRect.STRETCH_KEEP_ASPECT_CENTERED if icon_tex != null else TextureRect.STRETCH_TILE,
+		Vector2(px, px)
+	)
+	icon_rect.name = "EntryIcon"
+	icon_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sock.add_child(icon_rect)
+	row.add_child(sock)
+
+	var body_col := VBoxContainer.new()
+	body_col.name = "BodyColumn"
+	body_col.add_theme_constant_override(&"separation", 3)
+	body_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body_col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(body_col)
+
+	var title_row := HBoxContainer.new()
+	title_row.name = "TitleRow"
+	title_row.add_theme_constant_override(&"separation", 6)
+	title_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body_col.add_child(title_row)
+
+	var title_lbl := Label.new()
+	title_lbl.name = "TitleLabel"
+	title_lbl.text = title
+	title_lbl.theme_type_variation = &"HeadingLabel"
+	title_lbl.add_theme_font_size_override(&"font_size", 15)
+	title_lbl.add_theme_color_override(&"font_color", INK)
+	title_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	title_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	title_row.add_child(title_lbl)
+
+	var badge_ctrl: PanelContainer = null
+	if badge_text != "":
+		var pill_bg: Color
+		var pill_border: Color
+		var pill_fg: Color
+		if badge_color.a <= 0.01:
+			pill_bg = Color("#2A1A12")
+			pill_border = BRASS
+			pill_fg = BONE
+		elif badge_color.get_luminance() < 0.28:
+			pill_bg = badge_color
+			pill_border = badge_color.lightened(0.32).lerp(BRASS, 0.35)
+			pill_fg = Color("#FFF4D8")
+		else:
+			pill_bg = badge_color
+			pill_border = badge_color.darkened(0.45)
+			pill_fg = INK
+		var pill_sb := recess(pill_bg, pill_border, 1, 0.0, 3)
+		pill_sb.content_margin_left = 7.0
+		pill_sb.content_margin_right = 7.0
+		pill_sb.content_margin_top = 2.0
+		pill_sb.content_margin_bottom = 2.0
+		badge_ctrl = PanelContainer.new()
+		badge_ctrl.name = "StatePill"
+		badge_ctrl.add_theme_stylebox_override(&"panel", pill_sb)
+		badge_ctrl.size_flags_horizontal = Control.SIZE_SHRINK_END
+		badge_ctrl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		badge_ctrl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var bl := Label.new()
+		bl.name = "StatePillLabel"
+		bl.text = badge_text
+		bl.add_theme_font_size_override(&"font_size", 12)
+		bl.add_theme_color_override(&"font_color", pill_fg)
+		bl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		badge_ctrl.add_child(bl)
+		badge_ctrl.accessibility_name = badge_text
+		title_row.add_child(badge_ctrl)
+
+	if body_text != "":
+		var body_lbl := Label.new()
+		body_lbl.name = "BodyLabel"
+		body_lbl.text = body_text
+		body_lbl.add_theme_font_size_override(&"font_size", 13)
+		body_lbl.add_theme_color_override(&"font_color", INK)
+		body_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		body_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		body_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		body_col.add_child(body_lbl)
+
+	if meta_text != "":
+		var meta_lbl := Label.new()
+		meta_lbl.name = "MetaLabel"
+		meta_lbl.text = meta_text
+		meta_lbl.theme_type_variation = &"RowLabel"
+		meta_lbl.add_theme_font_size_override(&"font_size", 12)
+		meta_lbl.add_theme_color_override(&"font_color", GILT)
+		meta_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		meta_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		meta_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		body_col.add_child(meta_lbl)
+
+	card.accessibility_name = title + ((" · " + badge_text) if badge_text != "" else "")
+	return {
+		"card": card,
+		"icon_rect": icon_rect,
+		"body_col": body_col,
+		"title_label": title_lbl,
+		"badge": badge_ctrl,
+	}
+
+
+## Builds a compact 34 px brass-filigree section header (`32–36 px` budget) with an optional painted icon, gilt-ink
+## uppercase title, expanding brass filigree divider bridge, and optional right-aligned count/status pill.
+static func brass_section_header(
+	parent: Control, title: String, icon_tex: Texture2D = null, trailing_ctrl: Control = null
+) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.name = "BrassSectionHeader"
+	row.custom_minimum_size = Vector2(0.0, 34.0)
+	row.add_theme_constant_override(&"separation", 8)
+	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+
+	if icon_tex != null:
+		var ic := _icon_rect(icon_tex, TextureRect.STRETCH_KEEP_ASPECT_CENTERED, Vector2(20.0, 20.0))
+		ic.name = "HeaderIcon"
+		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(ic)
+
+	var lbl := Label.new()
+	lbl.name = "HeaderTitle"
+	lbl.text = title.to_upper()
+	lbl.theme_type_variation = &"RowLabel"
+	lbl.add_theme_font_size_override(&"font_size", 14)
+	lbl.add_theme_color_override(&"font_color", GILT)
+	lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(lbl)
+
+	var rule_ctl: Control = _filigree_rule(row, 10.0, "HeaderFiligree")
+	rule_ctl.custom_minimum_size.x = 12.0
+
+	if trailing_ctrl != null:
+		if trailing_ctrl.get_parent() != null:
+			trailing_ctrl.get_parent().remove_child(trailing_ctrl)
+		trailing_ctrl.size_flags_horizontal = Control.SIZE_SHRINK_END
+		trailing_ctrl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(trailing_ctrl)
+
+	row.accessibility_name = title
+	if parent != null:
+		parent.add_child(row)
+	return row
+
+
+## Builds an R-6 responsive stat/KPI [GridContainer] whose column count obeys `min_tile_w` (`>= 96 px` floor, default
+## `115 px`) and auto-folds 4-item strips cleanly to `2×2` when [param available_w] falls below `4 × min_tile_w`.
+## Each entry in [param items] is a [Dictionary] with `label`, `value`, optional `icon` (Texture2D or res:// / UiSymbols
+## id), `sym_id`/`icon_id`, `note`, `value_color`, `tip`, `name`, and `a11y`. Tiles stay compact (`46 px`) with zero
+## mid-word ellipsis clipping.
+static func responsive_stat_grid(
+	parent: Control, items: Array, available_w: float = 460.0, min_tile_w: float = 115.0, max_cols: int = 4
+) -> GridContainer:
+	var safe_min_w: float = maxf(min_tile_w, 96.0)
+	var cols: int = clampi(int(floor(available_w / safe_min_w)), 1, maxi(1, max_cols))
+	if not items.is_empty():
+		cols = mini(cols, items.size())
+		if items.size() == 4 and cols == 3:
+			cols = 2
+	var g := GridContainer.new()
+	g.name = "ResponsiveStatGrid"
+	g.columns = cols
+	g.add_theme_constant_override(&"h_separation", 6)
+	g.add_theme_constant_override(&"v_separation", 6)
+	g.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if parent != null:
+		parent.add_child(g)
+
+	for idx in items.size():
+		var raw_it: Variant = items[idx]
+		if not (raw_it is Dictionary):
+			continue
+		var it: Dictionary = raw_it as Dictionary
+		var label_str: String = str(it.get("label", it.get("title", "")))
+		var value_str: String = str(it.get("value", ""))
+		var note_str: String = str(it.get("note", it.get("sub", "")))
+		var val_col: Color = (
+			(it["value_color"] as Color)
+			if it.get("value_color") is Color
+			else ((it["color"] as Color) if it.get("color") is Color else INK)
+		)
+		var ic_tex: Texture2D = null
+		var raw_ic: Variant = it.get("icon", null)
+		if raw_ic is Texture2D:
+			ic_tex = raw_ic as Texture2D
+		elif raw_ic is String and str(raw_ic) != "":
+			var s_ic: String = str(raw_ic)
+			ic_tex = tex(s_ic) if s_ic.begins_with("res://") else UiSymbols.tex(s_ic)
+		else:
+			var sid: String = str(it.get("sym_id", it.get("icon_id", "")))
+			if sid != "":
+				ic_tex = UiSymbols.tex(sid)
+
+		var t := PanelContainer.new()
+		t.name = str(it.get("name", "StatTile_%d" % idx))
+		var tile_sb := recess(PAPER_TILE, Color(SEPIA, 0.82), 1, 5.0, 3)
+		tile_sb.content_margin_left = 7.0
+		tile_sb.content_margin_right = 7.0
+		tile_sb.content_margin_top = 4.0
+		tile_sb.content_margin_bottom = 4.0
+		tile_sb.border_width_bottom = 2
+		t.add_theme_stylebox_override(&"panel", tile_sb)
+		t.custom_minimum_size = Vector2(safe_min_w, 46.0)
+		t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		t.focus_mode = Control.FOCUS_ALL
+
+		var hrow := HBoxContainer.new()
+		hrow.add_theme_constant_override(&"separation", 6)
+		hrow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		hrow.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		t.add_child(hrow)
+
+		if ic_tex != null:
+			var ic_frame := PanelContainer.new()
+			ic_frame.name = "StatIconSocket"
+			ic_frame.add_theme_stylebox_override(&"panel", recess(Color("#22150E"), BRASS_DIM, 1, 2.0, 3))
+			ic_frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			ic_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var ic := _icon_rect(ic_tex, TextureRect.STRETCH_KEEP_ASPECT_CENTERED, Vector2(22.0, 22.0))
+			ic.name = "StatIcon"
+			ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			ic_frame.add_child(ic)
+			hrow.add_child(ic_frame)
+
+		var tcol := VBoxContainer.new()
+		tcol.add_theme_constant_override(&"separation", 1)
+		tcol.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tcol.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		tcol.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hrow.add_child(tcol)
+
+		var l := Label.new()
+		l.name = "StatLabel"
+		l.text = label_str
+		l.theme_type_variation = &"RowLabel"
+		l.add_theme_font_size_override(&"font_size", 12)
+		l.add_theme_color_override(&"font_color", GILT)
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tcol.add_child(l)
+
+		var v := Label.new()
+		v.name = "StatValue"
+		v.text = value_str
+		v.theme_type_variation = &"HeadingLabel"
+		v.add_theme_font_size_override(&"font_size", 15 if value_str.length() <= 10 else 13)
+		v.add_theme_color_override(&"font_color", val_col)
+		v.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tcol.add_child(v)
+
+		if note_str != "":
+			var n := Label.new()
+			n.name = "StatNote"
+			n.text = note_str
+			n.theme_type_variation = &"RowLabel"
+			n.add_theme_font_size_override(&"font_size", 11)
+			n.add_theme_color_override(&"font_color", Color(INK, 0.78))
+			n.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			n.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			tcol.add_child(n)
+
+		if it.has("tip") and it["tip"] != null:
+			TooltipLayer.set_tip(t, it["tip"])
+		t.accessibility_name = str(
+			it.get("a11y", "%s %s%s" % [label_str, value_str, (" " + note_str) if note_str != "" else ""])
+		)
+		g.add_child(t)
+
+	return g
+
+
+static func _dao_way_icons() -> GDScript:
+	if _dao_way_icons_script == null and ResourceLoader.exists(_DAO_WAY_ICONS_PATH):
+		_dao_way_icons_script = load(_DAO_WAY_ICONS_PATH) as GDScript
+	return _dao_way_icons_script
+
+
+static func _script_has_func(scr: GDScript, fn_name: String) -> bool:
+	if scr == null:
+		return false
+	for m in scr.get_script_method_list():
+		if str(Dictionary(m).get("name", "")) == fn_name:
+			return true
+	return false
+
+
+## Builds an R-8 Dao Way iconic medallion [PanelContainer] (`px × px`): resolves the Way's painted art from
+## [param icon_tex_override] or `DaoWayIcons.icon_texture(way_dict, gd)` and mounts it inside a circular dark-wood
+## socket (`#18110C`) with a 2 px border blending `way.accent` with antique brass (`#C9A25A`).
+static func dao_way_badge(
+	way_dict: Dictionary, px: float = 40.0, gd: GameData = null, icon_tex_override: Texture2D = null
+) -> PanelContainer:
+	var dwi: GDScript = _dao_way_icons()
+	var resolved_tex: Texture2D = icon_tex_override
+	if resolved_tex == null and _script_has_func(dwi, "icon_texture"):
+		var raw_tex: Variant = dwi.call(&"icon_texture", way_dict, gd)
+		if raw_tex is Texture2D:
+			resolved_tex = raw_tex as Texture2D
+
+	var accent_col: Color = BRASS
+	if _script_has_func(dwi, "accent_color"):
+		var raw_col: Variant = dwi.call(&"accent_color", way_dict)
+		if raw_col is Color:
+			accent_col = raw_col as Color
+	elif str(way_dict.get("accent", "")) != "":
+		accent_col = Color.from_string(str(way_dict.get("accent", "")), BRASS)
+
+	var sz: float = maxf(px, 20.0)
+	var rad: int = int(sz * 0.5)
+	var inset_pad: float = maxf(2.0, roundf(sz * 0.10))
+	var rim_col: Color = BRASS.lerp(accent_col, 0.55)
+	var badge_sb := _flat(Color("#18110C"), rim_col, 2, inset_pad, rad, 1)
+	badge_sb.shadow_color = Color(0.05, 0.03, 0.02, 0.36)
+
+	var badge := PanelContainer.new()
+	badge.name = "DaoWayBadge"
+	badge.add_theme_stylebox_override(&"panel", badge_sb)
+	badge.custom_minimum_size = Vector2(sz, sz)
+	badge.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	var inner_px: float = maxf(12.0, sz - (inset_pad + 2.0) * 2.0)
+	var ic: TextureRect = _icon_rect(
+		resolved_tex if resolved_tex != null else PlaceholderArt.texture(),
+		TextureRect.STRETCH_KEEP_ASPECT_CENTERED if resolved_tex != null else TextureRect.STRETCH_TILE,
+		Vector2(inner_px, inner_px)
+	)
+	ic.name = "DaoWayIcon"
+	ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	badge.add_child(ic)
+
+	var way_label: String = str(way_dict.get("name", way_dict.get("title", way_dict.get("id", ""))))
+	if way_label != "":
+		badge.accessibility_name = way_label
+	badge.set_meta(&"way_id", str(way_dict.get("id", "")))
+	badge.set_meta(&"way_accent", rim_col)
+	return badge
 
 
 ## A texture from res:// [param path], or null when it is not there.

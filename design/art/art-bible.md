@@ -635,6 +635,44 @@ The furniture is heavy: nothing bounces, springs or slides across the map.
   Vietnamese coverage and tabular figures of both faces (7.11); no clipping at 1280×720 and 150 % with the frame
   budget.
 
+### 7.17 Icon craft & anti-cheap-pixel-symbol standard (ratified 2026-12-13)
+
+The Rosewood Campaign Table visual identity (*semi-realistic xianxia brushwork set into carved rosewood and antique brass*) breaks whenever flat, thick-black-outlined vector stickers or glossy 1-bit mobile badges appear beside painted art.
+
+- **Banned in chrome, headers, tabs, KPI tiles, and entity cards:**
+  - Flat black-outlined sticker symbols (`assets/icons/symbols/sym_*.png`) — visually read as discordant 16-bit sprites at `12–16 px` on parchment.
+  - Rounded-black-square clip-art badges (`assets/icons/ui/status_*.png`, `zoom_fit.png`) — collapse into muddy 1-bit blobs below `20 px`.
+  - Raw Unicode geometric/dingbat glyphs (`◆`, `◈`, `✦`, `●`, `◇`, `★`, `▸`) in UI chrome.
+- **Permitted scope for `assets/icons/symbols/`:** Element (`elem_*`) and damage-type (`dmg_*`) pips ONLY as `<= 16 px` colourblind-safe inline marks beside prose numbers and tooltips (Section 4), plus realm crests (`realm_*`) in stage/rank columns.
+- **Required replacement craft:** All UI chrome icons (`badge_*`, `seal_*`, `medal_*`) MUST be painted at `128×128` RGBA (no thick black sticker outline, transparent edge pixels, crisp silhouette at `24–32 px`) in **carved antique brass, aged bronze, lacquered dark wood, imperial jade, or vermilion wax** matching `assets/icons/hud/` medallions and `assets/ui/ornaments/`.
+- **Utility restraint (*Print over paint*, §1):** Settings and dense configuration forms (`GameMenu` Settings) omit decorative left-column row icons entirely, relying on Literata typography and `divider_brass_filigree.png` section rules.
+
+### 7.18 Painted asset reuse hierarchy (ratified 2026-12-13)
+
+Before rendering a text-only entity row or requesting new art, bind existing painted assets on disk in strict priority order:
+
+1. **Direct entity painting**: `assets/portraits/beasts/` (8 wild beast families), `assets/portraits/cast/` & `assets/portraits/` (named NPCs & cultivators), `assets/art/places/` (settlement & sect vistas), `assets/illustrations/great_projects/` (wonders & seat works), `assets/icons/items/`, `assets/icons/trade_goods/` (herbs, ores, specialties), `assets/icons/arts/`, `assets/icons/techniques/`, `assets/icons/wards/`, `assets/icons/buildings/`, `assets/icons/insects/`.
+2. **Painted atlas & trait medallions**: `assets/icons/dao_do/game/di-sheet-0..3.webp` (`1,693` packed medallions: starts, keystones, ideas, capabilities, effects, bronze `stat_*` medallions) and `assets/icons/traits/`.
+3. **Carved UI ornaments & seals (`assets/ui/ornaments/`)**: `divider_brass_filigree.png`, `corner_flourish_brass.png`, `crest_socket_realm.png`, `header_ribbon_wood.png`, `seal_jade.png`, `seal_vermilion.png`, `tooltip_pin_brass.png`, and `watermark_bagua.png` (strictly `<= 6%` alpha behind prestige headers/active cards).
+
+Text-only entity cards (Codex entries, Quest headers, Place tooltips, Abode herb plots, Sect facilities, Companion cards) where Tier 1–2 painted art already exists on disk are a visual craft defect.
+
+### 7.19 Dao Way iconic medallion sourcing (ratified 2026-12-13)
+
+Every Dao Way surface (`WayGlimpseModal`, `WayGraphView` switcher/header/canvas, `DaoDoScreen`, Event Card Way tags) renders a unique painted circular medallion inside an aged-bronze ring (`frame_keystone` / `crest_socket_realm`) rim-tinted with the Way's `accent` hex from `assets/data/dao.json` — never a flat `sym_*` symbol. Resolution uses a deterministic 4-tier cascade (`DaoWayIcons`):
+
+1. **Tier 1 — Curated hero override (`way_id -> asset`)**: Flagship Ways map explicitly to signature painted art (e.g., `kiem` → `keystone_ten_thousand_swords_return_keystone` / signature sword art; `hoa` → `start_hoa_start`; `dan` → `keystone_alchemists_heart_keystone`).
+2. **Tier 2 — Element start medallion**: Ways bound to one of the 11 elemental roots pull `start_<elem>_start` from `assets/icons/dao_do/game/icons.json`.
+3. **Tier 3 — Signature Đạo Đồ / Combat Art / Technique medallion**: Deterministically map `way.id`, `theme_stats[0]`, and `facets[0]` into the Way's domain pool across `dao_do/game/` (`keystone_*`, `idea_*`, `cap_*`, `effect_*`, `stat_*`), `assets/icons/arts/`, `assets/icons/techniques/`, and `assets/icons/traits/`, guaranteeing zero duplicate icons among simultaneously offered Ways in `WayGlimpseModal`.
+4. **Tier 4 — Category medallion fallback**: The 10 `dao.json` categories (`arms`, `arts`, `companion`, `craft`, `defense`, `element`, `heaven`, `life`, `rules`, `soul`) map to 10 distinct painted `dd_keystone`/`dd_idea` medallions.
+
+On `WayGraphView`, the Start node, major Notables, and outer Capstones render packed painted medallions from `di-sheet-0..3.webp` inside `frame_start`, `frame_notable`, and `frame_keystone` rings, achieving full visual parity with `Đạo Đồ` (§7.9) at near-zero extra VRAM.
+
+### 7.20 Socketed portrait & vista framing (ratified 2026-12-13)
+
+- **Portraits** (`SectWindow`, `CharacterWindow`, `BeastsWindow`, `RankingsWindow`, `Event Card`): Every portrait sits inside a dark rosewood socket (`#22150E`) with a `1–2 px` antique-brass rim (`#C9A25A`) and optional `corner_flourish_brass.png` / `frame_portrait_hero.png` bezel, preserving aspect ratio without cropping crowns or faces. Hero portraits (`SectWindow`, `CharacterWindow`) dock a `28 px` dark-wood nameplate footer directly beneath the frame so the portrait column balances flush (`delta <= 24 px`) with its adjacent metadata column — never floating above an empty parchment void.
+- **Place vistas** (`SectWindow`, `ProvinceWindow`, `AbodeScreen`, `PlacesPanel` tooltips): Every named place vista uses a brass-framed landscape crop from `assets/art/places/<id>.webp` with bottom-left dark rosewood title cartouche and (for Sects) a bottom-right heraldry seal + tier ribbon (`seal_vermilion.png` / `seal_jade.png`), keeping roofs and focal silhouettes unclipped.
+
 ## 8. Asset Standards
 
 > Scope of this pass (2026-11-12): **icons** (arts, wards, buff and debuff chips). Drafted by art-director and
@@ -731,13 +769,15 @@ never baked (7.7, 7.12).
 | Bar trough (recessed brass) | Image model, nine-slice | 128 × 32 |
 | Slots, focus ring, hover, pressed and disabled states | Drawn in the engine | — |
 | Resource icons (top bar, 7.13) | The status-icon pipeline (8.1) | 48 × 48, shown at 24 px |
+| Carved-brass UI medallions & hero portrait bezel (`badge_*`, `seal_*`, `medal_*`, `frame_portrait_hero`) | Painted RGBA (carved antique brass, aged bronze, lacquered dark wood, jade, or vermilion wax; no thick black sticker outline, §7.17, §7.20) | 128 × 128 (shown at 24–32 px; `frame_portrait_hero` sized to portrait bezel) |
 | Fonts: Cormorant Garamond SemiBold; Literata regular, semibold, italic | OFL font files, licence text beside them | — |
 
 - **Masters:** the image-model output is the master, kept with its prompt, model and seed in
   `tools/asset-pipeline/ui/`; a script cuts and exports the pieces, so the kit can be regenerated.
 - **Naming:** `assets/ui/frames/frame_window_corner.png`, `assets/ui/textures/tex_parchment.png`,
   `assets/ui/plaques/plaque_wood.png`, `plaque_cinnabar.png`, `assets/ui/brass/brass_corner.png`,
-  `assets/ui/bars/bar_trough.png`, `assets/fonts/<family>/`.
+  `assets/ui/bars/bar_trough.png`, `assets/icons/ui/badge_*.png`, `seal_*.png`, `medal_*.png`,
+  `assets/ui/ornaments/frame_portrait_hero.png`, `assets/fonts/<family>/`.
 - **No baked text or state glow.** Map textures and place art get their standards with the map test (Section 1,
   Principle 2; Sections 5 and 6 owed).
 

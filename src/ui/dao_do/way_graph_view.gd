@@ -98,13 +98,25 @@ var _search_index_dirty: bool = false
 var _prev_open_by_way: Dictionary = {}  # way_id -> Dictionary{node_id: true} for auto-awakening diffs
 
 var _switcher_panel := PanelContainer.new()
+var _switcher_icon := TextureRect.new()
 var _switcher_title := Label.new()
-var _switcher_sub := Label.new()
 var _switcher_list := VBoxContainer.new()
 var _switcher_count := Label.new()
+var _header_panel := PanelContainer.new()
+var _header_right: HBoxContainer = null
+var _header_watermark := TextureRect.new()
+var _header_badge_slot := CenterContainer.new()
 var _header_title := Label.new()
+var _header_cat_pill := PanelContainer.new()
+var _header_cat_label := Label.new()
+var _header_gloss := Label.new()
+var _header_quote := RichTextLabel.new()
 var _header_sub := Label.new()
+var _header_stats_row := HBoxContainer.new()
+var _header_progress_pill := PanelContainer.new()
+var _header_state_icon := TextureRect.new()
 var _header_state := Label.new()
+var _header_cap_bar := ProgressBar.new()
 var _btn_capstones := Button.new()
 var _advisor_strip := PanelContainer.new()
 var _advisor_label := Label.new()
@@ -115,6 +127,8 @@ var _node_card_box := VBoxContainer.new()
 var _empty_panel := PanelContainer.new()
 var _empty_title := Label.new()
 var _empty_body := Label.new()
+var _avoid_rects: Array = []
+var _switcher_cards: Dictionary = {}  # way_id -> PanelContainer
 
 
 func _init() -> void:
@@ -130,26 +144,33 @@ func _build_layout() -> void:
 	_W.ctl(
 		_switcher_panel,
 		{
-			"min": Vector2(256, 0),
+			"min": Vector2(264, 0),
 			"sfv": Control.SIZE_EXPAND_FILL,
-			"sb": _W.sb(Color("#1A100B"), Illustrated.BRASS_DIM, 1, 3, 10.0, 10.0)
+			"sb": _W.sb(Color("#1A100B"), Illustrated.BRASS_DIM, 1, 3, 8.0, 8.0)
 		}
 	)
 	add_child(_switcher_panel)
 	var sw_col := _W.vbox(_switcher_panel, 6, "", false, true)
-	var sw_top := _W.hbox(sw_col)
+	var sw_top := _W.hbox(sw_col, 6, "WaySwitcherHeader")
+	sw_top.alignment = BoxContainer.ALIGNMENT_CENTER
+	_switcher_icon.name = "WaySwitcherIcon"
+	_switcher_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_switcher_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_switcher_icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_switcher_icon.custom_minimum_size = Vector2(16.0, 16.0)
+	_switcher_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_switcher_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sw_ic_tex: Texture2D = UiSymbols.tex("badge_star_dao", colourblind)
+	_switcher_icon.texture = sw_ic_tex
+	_switcher_icon.visible = sw_ic_tex != null
+	sw_top.add_child(_switcher_icon)
 	_switcher_title.name = "WaySwitcherTitle"
 	_switcher_title.text = _t("ui.way.switcher_title")
 	_switcher_title.theme_type_variation = &"WoodHeading"
-	_W.ctl(_switcher_title, {"fs": 16, "fc": Illustrated.BONE, "sfh": Control.SIZE_EXPAND_FILL})
+	_W.ctl(_switcher_title, {"fs": 15, "fc": Illustrated.BONE, "sfh": Control.SIZE_EXPAND_FILL})
 	sw_top.add_child(_switcher_title)
-	_W.ctl(_switcher_count, {"fs": 15, "fc": STAT_COLOUR})
+	_W.ctl(_switcher_count, {"fs": 14, "fc": STAT_COLOUR})
 	sw_top.add_child(_switcher_count)
-	_switcher_sub.name = "WaySwitcherSub"
-	_switcher_sub.text = _t("ui.way.switcher_sub")
-	_switcher_sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_W.ctl(_switcher_sub, {"fs": 13, "fc": NOTE_COLOUR})
-	sw_col.add_child(_switcher_sub)
 	_W.rule(sw_col, Color(Illustrated.BRASS_DIM, 0.55), 1.0)
 	var sw_scroll := _W.scroll(sw_col, "", ScrollContainer.SCROLL_MODE_DISABLED)
 	_switcher_list.name = "WaySwitcherList"
@@ -158,29 +179,155 @@ func _build_layout() -> void:
 	sw_scroll.add_child(_switcher_list)
 
 	var right := _W.vbox(self, 6, "WayBoard", true, true)
-	var hdr_row := _W.panel_hbox(
-		right, _W.sb(Color("#1E120C"), Color(Illustrated.BRASS_DIM, 0.85), 1, 3, 12.0, 6.0), 12, "WayHeader"
+	_header_panel.name = "WayHeader"
+	_header_panel.clip_contents = true
+	_W.ctl(
+		_header_panel,
+		{
+			"sb": _W.sb(Color("#1E120C"), Color(Illustrated.BRASS_DIM, 0.85), 1, 3, 10.0, 5.0),
+			"sfh": Control.SIZE_EXPAND_FILL
+		}
 	)
-	var hdr_left := _W.vbox(hdr_row, 2, "", true)
+	right.add_child(_header_panel)
+
+	var wm_host := Control.new()
+	wm_host.name = "WayHeaderWatermarkHost"
+	wm_host.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	wm_host.clip_contents = true
+	wm_host.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_header_watermark.name = "WayHeaderWatermark"
+	_header_watermark.texture = UiSymbols.ornament_texture("watermark_bagua", true)
+	_header_watermark.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_header_watermark.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_header_watermark.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_header_watermark.modulate = Color(1.0, 0.94, 0.78, 0.05)
+	_header_watermark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_header_watermark.anchor_left = 0.62
+	_header_watermark.anchor_right = 1.0
+	_header_watermark.anchor_top = 0.0
+	_header_watermark.anchor_bottom = 1.0
+	_header_watermark.offset_left = 0.0
+	_header_watermark.offset_right = 16.0
+	_header_watermark.offset_top = -24.0
+	_header_watermark.offset_bottom = 24.0
+	wm_host.add_child(_header_watermark)
+	_header_panel.add_child(wm_host)
+
+	var hdr_row := _W.hbox(_header_panel, 10, "WayHeaderRow", true)
+	hdr_row.alignment = BoxContainer.ALIGNMENT_CENTER
+
+	_header_badge_slot.name = "WayHeaderBadgeSlot"
+	_header_badge_slot.custom_minimum_size = Vector2(56.0, 56.0)
+	_header_badge_slot.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_header_badge_slot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_header_badge_slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hdr_row.add_child(_header_badge_slot)
+
+	var hdr_center := _W.vbox(hdr_row, 2, "WayHeaderCenter", true)
+	hdr_center.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+
+	var line1 := _W.hbox(hdr_center, 8, "WayHeaderLine1", true)
+	line1.alignment = BoxContainer.ALIGNMENT_BEGIN
 	_header_title.name = "WayHeaderTitle"
-	_W.ctl(_header_title, {"fs": 18, "fc": Illustrated.BONE})
-	hdr_left.add_child(_header_title)
+	_W.ctl(_header_title, {"fs": 17, "fc": Illustrated.BONE, "sfv": Control.SIZE_SHRINK_CENTER})
+	line1.add_child(_header_title)
+
+	_header_cat_pill.name = "WayHeaderCategoryPill"
+	_header_cat_pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_header_cat_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_header_cat_pill.visible = false
+	var cat_sb := Illustrated.recess(Color("#2A1B12"), Illustrated.BRASS_DIM, 1, 0.0, 3)
+	cat_sb.content_margin_left = 7.0
+	cat_sb.content_margin_right = 7.0
+	cat_sb.content_margin_top = 1.0
+	cat_sb.content_margin_bottom = 1.0
+	_header_cat_pill.add_theme_stylebox_override(&"panel", cat_sb)
+	_header_cat_label.name = "WayHeaderCategoryLabel"
+	_W.ctl(_header_cat_label, {"fs": 11, "fc": Color("#F0DCB2"), "mf": Control.MOUSE_FILTER_IGNORE})
+	_header_cat_pill.add_child(_header_cat_label)
+	line1.add_child(_header_cat_pill)
+
+	_header_gloss.name = "WayHeaderGloss"
+	_header_gloss.clip_text = true
+	_header_gloss.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_W.ctl(
+		_header_gloss,
+		{"fs": 12, "fc": NOTE_COLOUR, "sfh": Control.SIZE_EXPAND_FILL, "sfv": Control.SIZE_SHRINK_CENTER}
+	)
+	line1.add_child(_header_gloss)
+
+	_header_quote.name = "WayHeaderQuote"
+	_header_quote.bbcode_enabled = true
+	_header_quote.fit_content = true
+	_header_quote.scroll_active = false
+	_header_quote.selection_enabled = false
+	_header_quote.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_header_quote.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_header_quote.visible = false
+	_header_quote.add_theme_color_override(&"default_color", Color("#E2CCA2"))
+	_header_quote.add_theme_font_size_override(&"normal_font_size", 12)
+	_header_quote.add_theme_font_size_override(&"italics_font_size", 12)
+	hdr_center.add_child(_header_quote)
+
 	_header_sub.name = "WayHeaderSub"
 	_header_sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_W.ctl(_header_sub, {"fs": 14, "fc": NOTE_COLOUR})
-	hdr_left.add_child(_header_sub)
+	_W.ctl(
+		_header_sub,
+		{"fs": 12, "fc": NOTE_COLOUR, "sfh": Control.SIZE_EXPAND_FILL, "sfv": Control.SIZE_SHRINK_CENTER}
+	)
+	hdr_center.add_child(_header_sub)
+	_header_stats_row.name = "WayHeaderThemeStats"
+	_header_stats_row.add_theme_constant_override(&"separation", 4)
+	_header_stats_row.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_header_stats_row.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	hdr_center.add_child(_header_stats_row)
 
-	var hdr_right := _W.hbox(hdr_row, 10)
-	hdr_right.alignment = BoxContainer.ALIGNMENT_END
+	_header_right = _W.hbox(hdr_row, 8, "WayHeaderRight")
+	_header_right.alignment = BoxContainer.ALIGNMENT_END
+	_header_right.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_header_right.visible = false
+
+	_header_progress_pill.name = "WayHeaderProgressPill"
+	_header_progress_pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var prog_sb := Illustrated.recess(Color("#251710"), Color(Illustrated.BRASS_DIM, 0.85), 1, 0.0, 3)
+	prog_sb.content_margin_left = 8.0
+	prog_sb.content_margin_right = 8.0
+	prog_sb.content_margin_top = 4.0
+	prog_sb.content_margin_bottom = 4.0
+	_header_progress_pill.add_theme_stylebox_override(&"panel", prog_sb)
+	var prog_col := _W.vbox(_header_progress_pill, 3, "WayHeaderProgressCol")
+	var prog_row := _W.hbox(prog_col, 6, "WayHeaderProgressRow")
+	prog_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	_header_state_icon.name = "WayHeaderStateIcon"
+	_header_state_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_header_state_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_header_state_icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_header_state_icon.custom_minimum_size = Vector2(18.0, 18.0)
+	_header_state_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_header_state_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	prog_row.add_child(_header_state_icon)
 	_header_state.name = "WayHeaderState"
-	_W.ctl(_header_state, {"fs": 15, "fc": STAT_COLOUR, "valign": VERTICAL_ALIGNMENT_CENTER})
-	hdr_right.add_child(_header_state)
+	_W.ctl(_header_state, {"fs": 13, "fc": STAT_COLOUR, "valign": VERTICAL_ALIGNMENT_CENTER})
+	prog_row.add_child(_header_state)
+	_header_cap_bar.name = "WayHeaderCapBar"
+	_header_cap_bar.min_value = 0.0
+	_header_cap_bar.max_value = 20.0
+	_header_cap_bar.value = 0.0
+	_header_cap_bar.show_percentage = false
+	_header_cap_bar.custom_minimum_size = Vector2(132.0, 3.0)
+	_header_cap_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_header_cap_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_header_cap_bar.add_theme_stylebox_override(&"background", _W.sb(Color("#120B07"), Color(Illustrated.BRASS_DIM, 0.4), 0, 1))
+	_header_cap_bar.add_theme_stylebox_override(&"fill", _W.sb(Illustrated.BRASS, Color.TRANSPARENT, 0, 1))
+	prog_col.add_child(_header_cap_bar)
+	_header_right.add_child(_header_progress_pill)
 
 	_btn_capstones.name = "WayCapstonesTipBtn"
-	_btn_capstones.text = _t("ui.way.capstones_info")
+	_btn_capstones.text = _clean_capstones_btn_text()
+	_sync_capstones_btn_icon()
 	_W.ctl(
 		_btn_capstones,
-		{"min": Vector2(0, 32), "sfv": Control.SIZE_SHRINK_CENTER, "fs": 14, "tip": capstone_tooltip_content}
+		{"min": Vector2(0, 32), "sfv": Control.SIZE_SHRINK_CENTER, "fs": 13, "tip": capstone_tooltip_content}
 	)
 	var cb_sb := Illustrated.box(Color("#2A1B12"), Illustrated.BRASS, 1, 0.0, 3)
 	cb_sb.content_margin_left = 10.0
@@ -196,7 +343,7 @@ func _build_layout() -> void:
 		false,
 		{"c": Illustrated.BONE, "h": Illustrated.BONE}
 	)
-	hdr_right.add_child(_btn_capstones)
+	_header_right.add_child(_btn_capstones)
 
 	_advisor_strip.name = "WayAdvisorStrip"
 	_W.ctl(_advisor_strip, {"sb": _W.sb(Color("#241910"), Color("#C9A25A", 0.85), 1, 3, 10.0, 4.0), "vis": false})
@@ -252,11 +399,43 @@ func _build_layout() -> void:
 	_canvas_holder.add_child(_empty_panel)
 
 
+func _clean_capstones_btn_text() -> String:
+	return _t("ui.way.capstones_info").replace("◈", "").replace("◆", "").strip_edges()
+
+
+func _sync_capstones_btn_icon() -> void:
+	var cap_tex: Texture2D = UiSymbols.tex("seal_way_keystoned", colourblind)
+	if cap_tex == null:
+		cap_tex = UiSymbols.tex("badge_star_dao", colourblind)
+	_btn_capstones.icon = cap_tex
+	if cap_tex != null:
+		_btn_capstones.expand_icon = false
+		_btn_capstones.add_theme_constant_override(&"icon_max_width", 16)
+		_btn_capstones.add_theme_constant_override(&"h_separation", 6)
+
+
 ## Refreshes static Way view chrome labels in place for the active [Loc].
 func refresh_chrome_locale() -> void:
 	_switcher_title.text = _t("ui.way.switcher_title")
-	_switcher_sub.text = _t("ui.way.switcher_sub")
-	_btn_capstones.text = _t("ui.way.capstones_info")
+	_btn_capstones.text = _clean_capstones_btn_text()
+	_sync_capstones_btn_icon()
+	var sw_ic_tex: Texture2D = UiSymbols.tex("badge_star_dao", colourblind)
+	_switcher_icon.texture = sw_ic_tex
+	_switcher_icon.visible = sw_ic_tex != null
+
+
+## Returns the global [Rect2] of the graph canvas viewport so external overlays (zoom bar) dock strictly inside it.
+func canvas_holder_global_rect() -> Rect2:
+	if _canvas_holder != null and is_instance_valid(_canvas_holder):
+		return _canvas_holder.get_global_rect()
+	return get_global_rect()
+
+
+## Updates canvas-local [Rect2] regions (e.g. bottom-left zoom bar) avoided by the floating D3 Node card (`R-9`).
+func set_avoid_rects(rects: Array) -> void:
+	_avoid_rects = rects.duplicate()
+	if _node_card.visible and _card_node_id >= 0 and _canvas != null:
+		_place_node_card(_canvas.screen_pos_of(_card_node_id))
 
 
 ## Refreshes static chrome, switcher, header, and graph canvas in place on [signal Loc.locale_changed].
@@ -279,7 +458,7 @@ func set_view(ways_data: Dictionary, is_locked: bool) -> void:
 	locked = is_locked or bool(_data.get("event_waiting", false))
 	_node_cost = maxi(1, int(_data.get("node_cost", 2)))
 	_ways = Array(_data.get("ways", []))
-	_switcher_panel.custom_minimum_size.x = 216.0 if compact else 264.0
+	_switcher_panel.custom_minimum_size.x = 240.0 if compact else 268.0
 
 	var prev_active: String = _active_way_id
 	var active_found: bool = false
@@ -358,6 +537,7 @@ func set_accessibility(reduced_on: bool, colourblind_on: bool) -> void:
 	if _canvas != null:
 		_canvas.set_accessibility(reduced_motion, colourblind)
 	if cb_changed and not _data.is_empty():
+		_sync_capstones_btn_icon()
 		_rebuild_switcher()
 		_sync_header_and_empty()
 		if _node_card.visible and _card_node_id >= 0:
@@ -831,7 +1011,8 @@ func node_tooltip_content(node_id: int) -> Dictionary:
 	var nd: Dictionary = _node_map_cache.get(node_id, {}) as Dictionary
 	if nd.is_empty():
 		return {}
-	var lines: Array = Array(nd.get("mod_lines", [])).map(func(ml): return str(ml))
+	var l_ref: Loc = _loc()
+	var lines: Array = Array(nd.get("mod_lines", [])).map(func(ml): return DaoDoScreen.format_stat_line(str(ml), l_ref))
 	for mg in Array(nd.get("marginal_gains", [])):
 		if mg is Dictionary:
 			var mline: String = _format_marginal_line(mg as Dictionary)
@@ -1028,14 +1209,120 @@ func _summarize_nodes_with_map(node_ids: Array, nmap: Dictionary) -> Array:
 	return lines
 
 
+static func _state_seal_id(state: String) -> String:
+	match state.strip_edges().to_lower():
+		"mastered":
+			return "seal_way_mastered"
+		"keystoned":
+			return "seal_way_keystoned"
+	return "seal_way_glimpsed"
+
+
+func _category_label(cat: String) -> String:
+	var c: String = cat.strip_edges().to_lower()
+	if c == "":
+		return ""
+	var l: Loc = _loc()
+	if l != null:
+		var ck: String = "ui.way.category." + c
+		if l.has_key(ck):
+			return l.t(ck)
+		var ov: String = l.resolve_optional_data("dao_categories", c, "name")
+		if ov != "":
+			return ov
+	return _t_dyn(c.capitalize())
+
+
+func _stat_pill_label(stat_id: String) -> String:
+	var s: String = stat_id.strip_edges()
+	if s == "":
+		return ""
+	var l: Loc = _loc()
+	if l != null:
+		if l.fmt != null:
+			var disp: String = l.fmt.stat_name(s)
+			if disp != "" and disp != s:
+				return disp
+		var ov: String = l.resolve_optional_data("character_stat_labels", s, "name")
+		if ov != "":
+			return ov
+	return s.trim_suffix("_pct").replace("_", " ").capitalize()
+
+
+func _accent_for_display(w: Dictionary) -> Color:
+	var acc: Color = DaoWayIcons.accent_color(w)
+	if colourblind and acc.g > acc.r + 0.12 and acc.g > acc.b + 0.12:
+		return CB_AFFINITY_COLOUR
+	return acc
+
+
+func _on_switcher_card_input(event: InputEvent, wid: String) -> void:
+	if event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+			select_way(wid)
+			var card: Control = _switcher_cards.get(wid) as Control
+			if card != null and is_instance_valid(card):
+				card.grab_focus()
+			accept_event()
+	elif event is InputEventKey:
+		var ke := event as InputEventKey
+		if (
+			ke.pressed
+			and not ke.echo
+			and (
+				ke.physical_keycode == KEY_ENTER
+				or ke.physical_keycode == KEY_KP_ENTER
+				or ke.physical_keycode == KEY_SPACE
+			)
+		):
+			select_way(wid)
+			accept_event()
+	elif event is InputEventJoypadButton:
+		var jb := event as InputEventJoypadButton
+		if jb.pressed and jb.button_index == JOY_BUTTON_A:
+			select_way(wid)
+			accept_event()
+
+
+func _style_switcher_card(card: PanelContainer, is_sel: bool, is_hov: bool, is_foc: bool, accent: Color) -> void:
+	var bg: Color = Color("#342116") if is_sel else (Color("#2D1C13") if is_hov else Color("#22150E"))
+	var bd: Color = (
+		Illustrated.BRASS.lerp(accent, 0.35)
+		if is_sel
+		else (Illustrated.BRASS if (is_hov or is_foc) else Color(Illustrated.BRASS_DIM, 0.72))
+	)
+	var sb := Illustrated.box(bg, bd, 2 if is_sel else 1, 0.0, 3)
+	sb.content_margin_left = 0.0
+	sb.content_margin_right = 8.0
+	sb.content_margin_top = 0.0
+	sb.content_margin_bottom = 0.0
+	card.add_theme_stylebox_override(&"panel", sb)
+
+
+func _on_switcher_card_state(wid: String, meta_key: StringName, on: bool) -> void:
+	var card: PanelContainer = _switcher_cards.get(wid) as PanelContainer
+	if card == null or not is_instance_valid(card):
+		return
+	card.set_meta(meta_key, on)
+	var is_sel: bool = wid == _active_way_id
+	var is_hov: bool = bool(card.get_meta(&"hovered", false))
+	var is_foc: bool = bool(card.get_meta(&"focused", false))
+	var acc: Color = card.get_meta(&"way_accent", DaoWayIcons.DEFAULT_ACCENT) as Color
+	_style_switcher_card(card, is_sel, is_hov, is_foc, acc)
+
+
 func _rebuild_switcher() -> void:
 	_W.clear(_switcher_list)
+	_switcher_cards.clear()
 	_switcher_count.text = (
 		"(%d/%d)" % [_ways.size(), maxi(DaoWay.BASE_MAX_WAYS, int(_data.get("max_ways", DaoWay.BASE_MAX_WAYS)))]
 	)
 	if _ways.is_empty():
 		_W.wlbl(_switcher_list, _t("ui.way.no_ways_glimpsed_short"), 14, NOTE_COLOUR)
 		return
+	var unique_icons: Dictionary = DaoWayIcons.icon_textures_unique(_ways)
+	var cap_threshold: float = maxf(1.0, float(10 * _node_cost))
 	for raw_w in _ways:
 		var w: Dictionary = raw_w as Dictionary
 		var wid: String = str(w.get("id", ""))
@@ -1046,11 +1333,10 @@ func _rebuild_switcher() -> void:
 		var state_lbl: String = _state_label(state)
 		var open_n: int = Array(w.get("open_nodes", [])).size()
 		var total_n: int = Array(w.get("nodes", [])).size()
+		var pts_spent: int = int(w.get("points_spent", 0))
 		var planned_pts: int = plan_cost() if _plan_way_id == wid else 0
 		var is_sel: bool = wid == _active_way_id
-		var pts_s: String = (
-			"%d pts" % int(w.get("points_spent", 0)) + ((" (+%d)" % planned_pts) if planned_pts > 0 else "")
-		)
+		var pts_s: String = "%d pts" % pts_spent + ((" (+%d)" % planned_pts) if planned_pts > 0 else "")
 		var av_tag: String = (" · " + _t("ui.way.avatar_badge")) if is_avatar else ""
 		var facet_list := PackedStringArray()
 		for raw_f in Array(w.get("facets", [])):
@@ -1064,29 +1350,28 @@ func _rebuild_switcher() -> void:
 		var tip_lines: Array = [_t("ui.way.facets_prefix", {"facets": ", ".join(facet_list)})]
 		if is_avatar:
 			tip_lines.append(_t("ui.way.avatar_stat_notice"))
-		var btn := _W.btn(
-			_switcher_list,
-			"%s  [%s]%s\n%s · %d/%d · %s" % [wname, state_lbl, av_tag, wtitle, open_n, total_n, pts_s],
-			select_way.bind(wid),
-			"WayBtn_" + wid,
-			&"",
-			Vector2(0, 62),
-			{
-				"id": "way_switch:" + wid,
-				"title": "%s — %s" % [wname, wtitle],
-				"fact": "%s%s · %d/%d nodes · %s" % [state_lbl, av_tag, open_n, total_n, pts_s],
-				"summary": "%s — %s" % [str(w.get("gloss", "")), str(w.get("summary", ""))],
-				"lines": tip_lines
-			},
-			false,
-			14
-		)
-		btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		var wquote_sw: String = _resolve_way_quote(wid, w)
+		var sw_tip: Dictionary = {
+			"id": "way_switch:" + wid,
+			"title": "%s — %s" % [wname, wtitle],
+			"fact": "%s%s · %d/%d nodes · %s" % [state_lbl, av_tag, open_n, total_n, pts_s],
+			"summary": "%s — %s" % [str(w.get("gloss", "")), str(w.get("summary", ""))],
+			"lines": tip_lines
+		}
+		if wquote_sw != "":
+			sw_tip["epigraph"] = wquote_sw
+
+		var acc_col: Color = _accent_for_display(w)
+		var card := PanelContainer.new()
+		card.name = "WayBtn_" + wid
 		_W.ctl(
-			btn,
+			card,
 			{
-				"align": HORIZONTAL_ALIGNMENT_LEFT,
+				"min": Vector2(0.0, 72.0),
 				"sfh": Control.SIZE_EXPAND_FILL,
+				"fm": Control.FOCUS_ALL,
+				"mf": Control.MOUSE_FILTER_STOP,
+				"tip": sw_tip,
 				"a11y":
 				(
 					"%s, %s%s, %d of %d nodes, %s"
@@ -1101,26 +1386,127 @@ func _rebuild_switcher() -> void:
 				)
 			}
 		)
-		var sb := Illustrated.box(
-			Color("#342116") if is_sel else Color("#22150E"),
-			Illustrated.BRASS if is_sel else Illustrated.BRASS_DIM,
-			2 if is_sel else 1,
-			0.0,
-			3
-		)
-		sb.content_margin_left = 10.0
-		sb.content_margin_right = 10.0
-		sb.content_margin_top = 6.0
-		sb.content_margin_bottom = 6.0
-		_W.apply_btn_styles(
-			btn,
-			sb,
-			Illustrated.box(Color("#3D271A"), Illustrated.BRASS, 2 if is_sel else 1, 8.0, 3),
-			sb,
-			null,
+		card.set_meta(&"way_id", wid)
+		card.set_meta(&"way_accent", acc_col)
+		card.set_meta(&"hovered", false)
+		card.set_meta(&"focused", false)
+		_style_switcher_card(card, is_sel, false, false, acc_col)
+
+		var outer_row := _W.hbox(card, 0, "WayCardRow", true)
+		outer_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		outer_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
+
+		var stripe := ColorRect.new()
+		stripe.name = "WayAccentStripe"
+		stripe.color = acc_col if is_sel else Color(acc_col, 0.78)
+		stripe.custom_minimum_size = Vector2(3.0, 0.0)
+		stripe.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		stripe.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		outer_row.add_child(stripe)
+
+		var pad_m := _W.margin(outer_row, 8, 5, 2, 5, true)
+		pad_m.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		pad_m.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		var content_row := _W.hbox(pad_m, 8, "WayCardContent", true)
+		content_row.alignment = BoxContainer.ALIGNMENT_CENTER
+		content_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+		var badge_tex: Texture2D = unique_icons.get(wid, null) as Texture2D
+		var badge: PanelContainer = Illustrated.dao_way_badge(w, 36.0, null, badge_tex)
+		badge.name = "WayCardBadge"
+		content_row.add_child(badge)
+
+		var info_col := _W.vbox(content_row, 2, "WayCardInfo", true)
+		info_col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		info_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+		var title_row := _W.hbox(info_col, 4, "WayCardTitleRow", true)
+		title_row.alignment = BoxContainer.ALIGNMENT_CENTER
+		title_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var name_lbl := _W.lbl(
+			title_row,
+			wname,
+			14,
+			_state_colour(state) if is_sel else Illustrated.BONE,
 			false,
-			{"c": _state_colour(state) if is_sel else Illustrated.BONE, "h": Illustrated.BONE}
+			&"",
+			"WayCardName"
 		)
+		name_lbl.clip_text = true
+		name_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		name_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+		var seal_tex: Texture2D = UiSymbols.tex(_state_seal_id(state), colourblind)
+		if seal_tex != null:
+			var seal_ic := _W.tex_rect(
+				title_row, seal_tex, Vector2(16.0, 16.0), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "WayStateSeal"
+			)
+			seal_ic.size_flags_horizontal = Control.SIZE_SHRINK_END
+			seal_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			seal_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+		if wtitle != "":
+			var sub_lbl := _W.lbl(
+				info_col,
+				wtitle,
+				11,
+				NOTE_COLOUR,
+				false,
+				&"",
+				"WayCardSubtitle"
+			)
+			sub_lbl.clip_text = true
+			sub_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			sub_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			sub_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+		var meta_lbl := _W.lbl(
+			info_col,
+			"%d/%d · %s%s" % [open_n, total_n, pts_s, av_tag],
+			11,
+			STAT_COLOUR if is_sel else Color("#DEC48D"),
+			false,
+			&"",
+			"WayCardMeta"
+		)
+		meta_lbl.clip_text = true
+		meta_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		meta_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		meta_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+		var bar := ProgressBar.new()
+		bar.name = "WayCardProgress"
+		bar.min_value = 0.0
+		bar.max_value = cap_threshold
+		bar.value = clampf(float(pts_spent + planned_pts), 0.0, cap_threshold)
+		bar.show_percentage = false
+		bar.custom_minimum_size = Vector2(0.0, 3.0)
+		bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var reached_cap: bool = state in ["keystoned", "mastered"] or float(pts_spent) >= cap_threshold
+		var fill_col: Color = _affinity_colour() if reached_cap else Illustrated.BRASS
+		bar.add_theme_stylebox_override(&"background", _W.sb(Color("#120B07"), Color.TRANSPARENT, 0, 1))
+		bar.add_theme_stylebox_override(&"fill", _W.sb(fill_col, Color.TRANSPARENT, 0, 1))
+		info_col.add_child(bar)
+
+		TooltipLayer.set_clickable(card, true)
+		card.gui_input.connect(_on_switcher_card_input.bind(wid))
+		card.mouse_entered.connect(_on_switcher_card_state.bind(wid, &"hovered", true))
+		card.mouse_exited.connect(_on_switcher_card_state.bind(wid, &"hovered", false))
+		card.focus_entered.connect(_on_switcher_card_state.bind(wid, &"focused", true))
+		card.focus_exited.connect(_on_switcher_card_state.bind(wid, &"focused", false))
+		_switcher_list.add_child(card)
+		_switcher_cards[wid] = card
+
+
+func _resolve_way_quote(way_id: String, w: Dictionary = {}) -> String:
+	var l: Loc = _loc()
+	if l != null and way_id != "":
+		var ov: String = l.resolve_optional_data("dao", way_id, "dao_quote")
+		if ov != "":
+			return ov
+	return str(w.get("dao_quote", "")).strip_edges()
 
 
 func _sync_header_and_empty() -> void:
@@ -1142,9 +1528,19 @@ func _sync_header_and_empty() -> void:
 	)
 	_advisor_label.text = adv_text
 	_advisor_strip.visible = adv_text != "" and not _ways.is_empty()
+	_W.clear(_header_badge_slot)
+	_W.clear(_header_stats_row)
 	var w: Dictionary = active_way()
 	if w.is_empty():
+		_header_badge_slot.visible = false
+		_header_cat_pill.visible = false
+		_header_gloss.visible = false
+		_header_stats_row.visible = false
+		_header_progress_pill.visible = false
+		_header_right.visible = false
 		_header_title.text = _t("ui.way.no_way_glimpsed_title")
+		_header_quote.text = ""
+		_header_quote.visible = false
 		_header_sub.text = _t("ui.way.no_way_glimpsed_sub")
 		_header_state.text = ""
 		_btn_capstones.visible = false
@@ -1161,26 +1557,104 @@ func _sync_header_and_empty() -> void:
 		)
 		return
 	_empty_panel.visible = false
+	_header_badge_slot.visible = true
+	_header_right.visible = true
+	_header_progress_pill.visible = true
 	_btn_capstones.visible = true
+
+	var unique_icons: Dictionary = DaoWayIcons.icon_textures_unique(_ways)
+	var active_tex: Texture2D = unique_icons.get(_active_way_id, null) as Texture2D
+	var hdr_badge: PanelContainer = Illustrated.dao_way_badge(w, 56.0, null, active_tex)
+	hdr_badge.name = "WayHeaderBadge"
+	_header_badge_slot.add_child(hdr_badge)
+
+	var acc_col: Color = _accent_for_display(w)
 	var state: String = str(w.get("state", "glimpsed"))
 	var is_avatar: bool = bool(w.get("is_avatar_dao", false))
+	var pts_spent: int = int(w.get("points_spent", 0))
 	var pl_pts: int = plan_cost() if _plan_way_id == _active_way_id else 0
-	_header_title.text = "%s  ·  %s" % [str(w.get("name", _active_way_id)), str(w.get("title", ""))]
-	var wgloss: String = str(w.get("gloss", ""))
-	var sub_base: String = wgloss if compact else ("%s  —  %s" % [wgloss, str(w.get("summary", ""))])
-	_header_sub.text = ("%s  ·  %s" % [_t("ui.way.avatar_stat_notice"), sub_base]) if is_avatar else sub_base
+	var cap_threshold: float = maxf(1.0, float(10 * _node_cost))
+
+	var wname: String = str(w.get("name", _active_way_id))
+	var wtitle: String = str(w.get("title", ""))
+	_header_title.text = "%s · %s" % [wname, wtitle] if wtitle != "" else wname
+
+	var cat_lbl: String = _category_label(str(w.get("category", "")))
+	if cat_lbl != "":
+		_header_cat_label.text = cat_lbl
+		var cat_sb := Illustrated.recess(Color("#2A1B12"), acc_col.lerp(Illustrated.BRASS, 0.45), 1, 0.0, 3)
+		cat_sb.content_margin_left = 7.0
+		cat_sb.content_margin_right = 7.0
+		cat_sb.content_margin_top = 1.0
+		cat_sb.content_margin_bottom = 1.0
+		_header_cat_pill.add_theme_stylebox_override(&"panel", cat_sb)
+		_header_cat_pill.visible = true
+	else:
+		_header_cat_pill.visible = false
+
+	var wgloss: String = str(w.get("gloss", "")).strip_edges()
+	_header_gloss.text = wgloss
+	_header_gloss.visible = wgloss != ""
+
+	var wquote_hdr: String = _resolve_way_quote(_active_way_id, w)
+	if wquote_hdr != "":
+		_header_quote.text = "[i]%s[/i]" % wquote_hdr.replace("[", "[lb]")
+		_header_quote.visible = true
+	else:
+		_header_quote.text = ""
+		_header_quote.visible = false
+
+	var wsum: String = str(w.get("summary", "")).strip_edges()
+	var pillar_txt: String = wsum if wsum != "" else wgloss
+	_header_sub.text = ("%s · %s" % [_t("ui.way.avatar_stat_notice"), pillar_txt]) if is_avatar else pillar_txt
+
+	var theme_stats: Array = Array(w.get("theme_stats", []))
+	var pill_count: int = 0
+	for raw_st in theme_stats:
+		if pill_count >= 3:
+			break
+		var st_lbl: String = _stat_pill_label(str(raw_st))
+		if st_lbl == "":
+			continue
+		var st_pill := PanelContainer.new()
+		st_pill.name = "WayThemeStat_%d" % pill_count
+		var st_sb := Illustrated.recess(Color("#251811"), Color(Illustrated.BRASS_DIM, 0.72), 1, 0.0, 3)
+		st_sb.content_margin_left = 6.0
+		st_sb.content_margin_right = 6.0
+		st_sb.content_margin_top = 0.0
+		st_sb.content_margin_bottom = 0.0
+		st_pill.add_theme_stylebox_override(&"panel", st_sb)
+		st_pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		st_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var sl := _W.lbl(st_pill, st_lbl, 11, STAT_COLOUR)
+		sl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_header_stats_row.add_child(st_pill)
+		pill_count += 1
+	_header_stats_row.visible = pill_count > 0
+
+	var seal_tex: Texture2D = UiSymbols.tex(_state_seal_id(state), colourblind)
+	_header_state_icon.texture = seal_tex
+	_header_state_icon.visible = seal_tex != null
 	_header_state.text = (
-		"%s%s  ·  %d/%d  ·  %d pts%s"
+		"%s%s · %d/%d · %d pts%s"
 		% [
 			_state_label(state),
-			("  ·  " + _t("ui.way.avatar_badge")) if is_avatar else "",
+			(" · " + _t("ui.way.avatar_badge")) if is_avatar else "",
 			Array(w.get("open_nodes", [])).size(),
 			Array(w.get("nodes", [])).size(),
-			int(w.get("points_spent", 0)),
+			pts_spent,
 			(" (+%d)" % pl_pts) if pl_pts > 0 else ""
 		]
 	)
 	_header_state.add_theme_color_override("font_color", _state_colour(state))
+	_header_cap_bar.max_value = cap_threshold
+	_header_cap_bar.value = clampf(float(pts_spent + pl_pts), 0.0, cap_threshold)
+	var cap_reached: bool = state in ["keystoned", "mastered"] or float(pts_spent) >= cap_threshold
+	_header_cap_bar.add_theme_stylebox_override(
+		&"fill", _W.sb(_affinity_colour() if cap_reached else Illustrated.BRASS, Color.TRANSPARENT, 0, 1)
+	)
+	_btn_capstones.text = _clean_capstones_btn_text()
+	_sync_capstones_btn_icon()
 
 
 func _on_canvas_hover(node_id: int, at: Vector2) -> void:
@@ -1234,7 +1708,7 @@ func _show_card(node_id: int, at: Vector2) -> void:
 		_node_card_box.add_child(HSeparator.new())
 		var mod_lines: Array = Array(nd.get("mod_lines", []))
 		for ml in mod_lines:
-			add_line.call(str(ml), STAT_COLOUR, 15)
+			add_line.call(DaoDoScreen.format_stat_line(str(ml), _loc()), STAT_COLOUR, 15)
 		for raw_mg in Array(nd.get("marginal_gains", [])):
 			if raw_mg is Dictionary:
 				var mg_s: String = _format_marginal_line(raw_mg as Dictionary)
@@ -1284,7 +1758,7 @@ func _show_card(node_id: int, at: Vector2) -> void:
 					14
 				)
 				for rs in rstats.slice(0, 4):
-					_add_card_label("  " + str(rs), STAT_COLOUR, 14)
+					_add_card_label("  " + DaoDoScreen.format_stat_line(str(rs), _loc()), STAT_COLOUR, 14)
 		_node_card_box.add_child(HSeparator.new())
 		if is_open:
 			add_line.call(_t("ui.way.start_node_free" if k == "start" else "ui.dao_do.allocated"), STAT_COLOUR, 15)
@@ -1304,14 +1778,20 @@ func _show_card(node_id: int, at: Vector2) -> void:
 		_node_card.accessibility_name = ". ".join(spoken)
 		_node_card.reset_size()
 	_node_card.visible = true
+	_place_node_card(at)
+
+
+func _place_node_card(at: Vector2) -> void:
 	var area: Vector2 = _canvas_holder.size
+	if area.x <= 40.0 or area.y <= 40.0:
+		area = Vector2(980.0, 560.0)
 	var cs: Vector2 = _node_card.get_combined_minimum_size()
 	var pos: Vector2 = at + Vector2(20.0, 16.0)
 	if pos.x + cs.x > area.x - 8.0:
 		pos.x = at.x - cs.x - 20.0
 	if pos.y + cs.y > area.y - 8.0:
 		pos.y = maxf(8.0, area.y - cs.y - 8.0)
-	_node_card.position = pos.max(Vector2(8.0, 8.0))
+	_node_card.position = TooltipLayer.clamp_rect_avoiding(cs, pos, area, _avoid_rects, 8.0)
 
 
 func _add_card_label(text: String, col: Color, px: int) -> void:
@@ -1415,6 +1895,7 @@ class _WayCanvas:
 	var _pos := PackedVector2Array()
 	var _kind: Array = []
 	var _tier: Array = []
+	var _node_textures: Array = []
 	var _index: Dictionary = {}
 	var _edges := PackedVector2Array()
 	var _edge_ids := PackedInt32Array()
@@ -1448,6 +1929,7 @@ class _WayCanvas:
 		clip_contents = true
 		focus_mode = Control.FOCUS_ALL
 		mouse_filter = Control.MOUSE_FILTER_STOP
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		accessibility_name = _owner_view._t("ui.way.canvas_a11y") if _owner_view != null else ""
 		_mount_vfx_layers()
 
@@ -1601,7 +2083,7 @@ class _WayCanvas:
 			_burst_layer.queue_redraw()
 
 	func setup_way(w: Dictionary) -> void:
-		for a in [_ids, _pos, _kind, _tier, _index, _edges, _edge_ids, _facet_anchors, _route]:
+		for a in [_ids, _pos, _kind, _tier, _node_textures, _index, _edges, _edge_ids, _facet_anchors, _route]:
 			a.clear()
 		_hover = -1
 		if w.is_empty():
@@ -1609,7 +2091,7 @@ class _WayCanvas:
 			_accent = Color("#C8D6E5")
 			queue_redraw()
 			return
-		_accent = Color.from_string(str(w.get("accent", "#C8D6E5")), Color("#C8D6E5"))
+		_accent = DaoWayIcons.accent_color(w)
 		var min_x: float = INF
 		var max_x: float = -INF
 		var min_y: float = INF
@@ -1623,11 +2105,15 @@ class _WayCanvas:
 			var x: float = float(nd.get("x", 0.0))
 			var y: float = float(nd.get("y", 0.0))
 			var p := Vector2(x, y)
+			var nkind: String = str(nd.get("kind", "small"))
 			_index[nid] = _ids.size()
 			_ids.append(nid)
 			_pos.append(p)
-			_kind.append(str(nd.get("kind", "small")))
+			_kind.append(nkind)
 			_tier.append(str(nd.get("effect_tier", "")))
+			_node_textures.append(
+				DaoWayIcons.node_texture(nd, w) if nkind in ["start", "notable", "capstone"] else null
+			)
 			min_x = minf(min_x, x)
 			max_x = maxf(max_x, x)
 			min_y = minf(min_y, y)
@@ -1774,7 +2260,9 @@ class _WayCanvas:
 
 	func _node_radius_px(kind: String) -> float:
 		return clampf(
-			float({"start": 0.85, "capstone": 0.82, "notable": 0.62, "road": 0.36}.get(kind, 0.44)) * _scale, 4.5, 24.0
+			float({"start": 1.05, "capstone": 1.00, "notable": 0.76, "road": 0.36}.get(kind, 0.45)) * _scale,
+			4.5,
+			28.0
 		)
 
 	func _process(delta: float) -> void:
@@ -2132,7 +2620,21 @@ class _WayCanvas:
 				rim_c = WayGraphView.FRONTIER_RING
 			elif is_shortfall:
 				rim_c = shortfall_c
-			_draw_node_shape(sp, r, k, fill_c, rim_c)
+			var ntex: Texture2D = (_node_textures[i] as Texture2D) if i < _node_textures.size() else null
+			var icon_tint: Color = Color(0.78, 0.75, 0.70, 0.90)
+			if is_open:
+				icon_tint = Color(1.0, 1.0, 1.0, 1.0)
+			elif is_planned:
+				icon_tint = Color(0.92, 0.96, 1.0, 0.96)
+			elif is_rival_locked:
+				icon_tint = Color(0.55, 0.38, 0.38, 0.76)
+			elif is_dead_end:
+				icon_tint = Color(0.62, 0.52, 0.68, 0.80)
+			elif is_buyable:
+				icon_tint = Color(0.94, 0.91, 0.85, 0.94)
+			elif _route.has(nid):
+				icon_tint = Color(0.88, 0.94, 1.0, 0.94)
+			_draw_node_shape(sp, r, k, fill_c, rim_c, ntex, icon_tint)
 			if is_buyable:
 				draw_arc(sp, r + 3.2, 0.0, TAU, 24, Color(WayGraphView.FRONTIER_RING, 0.85), 2.0)
 			elif is_shortfall:
@@ -2200,22 +2702,50 @@ class _WayCanvas:
 				)
 		last_draw_ms = float(Time.get_ticks_usec() - t0_usec) / 1000.0
 
-	func _draw_node_shape(sp: Vector2, r: float, kind: String, fill_c: Color, rim_c: Color) -> void:
+	func _draw_node_shape(
+		sp: Vector2,
+		r: float,
+		kind: String,
+		fill_c: Color,
+		rim_c: Color,
+		tex: Texture2D = null,
+		icon_tint: Color = Color.WHITE
+	) -> void:
 		if kind in ["start", "capstone", "notable"]:
-			var pts := PackedVector2Array()
-			var n: int = 4 if kind == "start" else (16 if kind == "capstone" else 8)
-			var rot: float = -PI * 0.5 if kind != "notable" else PI / 8.0
-			for i in n:
-				var ang: float = float(i) * TAU / float(n) + rot
-				pts.append(
-					sp + Vector2(cos(ang), sin(ang)) * ((r if (i % 2 == 0) else r * 0.76) if kind == "capstone" else r)
+			# Recessed dark-lacquer medallion socket + painted packed-atlas medallion + subtle bronze/gilt/jade ring
+			draw_circle(sp, r, Color("#110B08", 0.96))
+			if tex != null:
+				var half_ic: float = r * 0.95
+				draw_texture_rect(
+					tex, Rect2(sp.x - half_ic, sp.y - half_ic, half_ic * 2.0, half_ic * 2.0), false, icon_tint
 				)
-			draw_colored_polygon(pts, fill_c)
-			pts.append(pts[0])
-			draw_polyline(pts, rim_c, 2.2 if kind == "notable" else 2.6)
+			else:
+				draw_circle(sp, r * 0.88, fill_c)
+			var frame_w: float = 2.6 if kind in ["start", "capstone"] else 2.2
+			draw_arc(sp, r, 0.0, TAU, 28, rim_c, frame_w, true)
+			draw_arc(sp, r * 0.86, 0.0, TAU, 24, Color(rim_c, 0.42), 1.0, true)
+			if kind == "capstone":
+				var pts := PackedVector2Array()
+				var outer_r: float = r + 2.2
+				var inner_r: float = r - 0.5
+				for idx in 16:
+					var ang: float = float(idx) * TAU / 16.0 - PI * 0.5
+					pts.append(sp + Vector2(cos(ang), sin(ang)) * (outer_r if (idx % 2 == 0) else inner_r))
+				pts.append(pts[0])
+				draw_polyline(pts, Color(rim_c, 0.85), 1.4, true)
+			elif kind == "start":
+				var dpts := PackedVector2Array()
+				var dr: float = r + 2.5
+				for idx in 4:
+					var ang: float = float(idx) * TAU / 4.0 - PI * 0.5
+					dpts.append(sp + Vector2(cos(ang), sin(ang)) * dr)
+				dpts.append(dpts[0])
+				draw_polyline(dpts, Color(rim_c, 0.78), 1.5, true)
 		else:
 			draw_circle(sp, r, fill_c)
-			draw_arc(sp, r, 0.0, TAU, 20, rim_c, 2.0)
+			if r >= 5.0:
+				draw_circle(sp, r * 0.34, Color(rim_c, 0.35))
+			draw_arc(sp, r, 0.0, TAU, 20, rim_c, 2.0, true)
 
 	func _gui_input(event: InputEvent) -> void:
 		if _owner_view == null:

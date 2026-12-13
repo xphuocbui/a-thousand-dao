@@ -299,15 +299,32 @@ static func tex(id: String, cb: Variant = null) -> Texture2D:
 	return loaded
 
 
+## Resolves the verified `res://` path for ornament [param id] (supports both 1x/2x kit dicts and single-scale
+## seals/watermarks such as `seal_jade`, `seal_vermilion`, and `watermark_bagua`), or `""` when missing.
+static func ornament_path(id: String, one_x: bool = true) -> String:
+	_ensure_loaded()
+	var key: String = id.strip_edges().to_lower()
+	if key == "" or not _ornaments.has(key):
+		return ""
+	var raw: Variant = _ornaments[key]
+	var p: String = ""
+	if raw is String:
+		p = str(raw)
+	elif raw is Dictionary:
+		var entry: Dictionary = raw as Dictionary
+		p = str(entry.get("1x" if one_x else "2x", entry.get("2x" if one_x else "1x", "")))
+	return p if (p != "" and ResourceLoader.exists(p)) else ""
+
+
+## Returns true when ornament [param id] is registered in `ui_symbols.json` and its texture exists on disk.
+static func has_ornament(id: String) -> bool:
+	return ornament_path(id, true) != ""
+
+
 ## Returns the cached [Texture2D] for ornament [param name] at 1x ([param one_x] true) or 2x scale.
 static func ornament_tex(name: String, one_x: bool = true) -> Texture2D:
-	_ensure_loaded()
-	var key: String = name.strip_edges().to_lower()
-	if not _ornaments.has(key):
-		return null
-	var entry: Dictionary = Dictionary(_ornaments[key])
-	var p: String = str(entry.get("1x" if one_x else "2x", entry.get("2x" if one_x else "1x", "")))
-	if p == "" or not ResourceLoader.exists(p):
+	var p: String = ornament_path(name, one_x)
+	if p == "":
 		return null
 	if _tex_cache.has(p):
 		return _tex_cache[p] as Texture2D
@@ -315,6 +332,22 @@ static func ornament_tex(name: String, one_x: bool = true) -> Texture2D:
 	if loaded != null:
 		_tex_cache[p] = loaded
 	return loaded
+
+
+## Alias of [method ornament_tex] returning the cached [Texture2D] for registered ornament [param id].
+static func ornament_texture(id: String, one_x: bool = true) -> Texture2D:
+	return ornament_tex(id, one_x)
+
+
+## Returns the 5-tier Dota-2-medal-inspired portrait frame ornament (`frame_portrait_realm_0`..`4`) matching
+## [param realm_index], falling back cleanly to `frame_portrait_hero` when [param realm_index] is negative or missing.
+static func portrait_frame_for_realm(realm_index: int) -> Texture2D:
+	if realm_index >= 0:
+		var idx: int = clampi(realm_index, 0, 4)
+		var tier_tex: Texture2D = ornament_texture("frame_portrait_realm_%d" % idx)
+		if tier_tex != null:
+			return tier_tex
+	return ornament_texture("frame_portrait_hero")
 
 
 ## Maps canonical realm index `0..4` to its crest symbol ID (`realm_luyen_khi`..`realm_hoa_than`).
@@ -581,7 +614,26 @@ static func all_cb_paths() -> Dictionary:
 	return _cb_variants.duplicate()
 
 
-## Returns a deep copy of the `ornaments` map (`name -> {1x, 2x}`) for test validation.
+## Returns a deep copy of the scaled 1x/2x `ornaments` map (`name -> {1x, 2x}`) for test validation.
 static func all_ornaments() -> Dictionary:
 	_ensure_loaded()
-	return _ornaments.duplicate(true)
+	var out: Dictionary = {}
+	for k in _ornaments:
+		if _ornaments[k] is Dictionary:
+			out[k] = (_ornaments[k] as Dictionary).duplicate(true)
+	return out
+
+
+## Returns a shallow copy of every registered ornament (`id -> res:// path`), including single-scale seals and watermarks.
+static func all_ornament_paths(one_x: bool = true) -> Dictionary:
+	_ensure_loaded()
+	var out: Dictionary = {}
+	for k in _ornaments:
+		var ks: String = str(k)
+		var raw: Variant = _ornaments[k]
+		if raw is String:
+			out[ks] = str(raw)
+		elif raw is Dictionary:
+			var entry: Dictionary = raw as Dictionary
+			out[ks] = str(entry.get("1x" if one_x else "2x", entry.get("2x" if one_x else "1x", "")))
+	return out

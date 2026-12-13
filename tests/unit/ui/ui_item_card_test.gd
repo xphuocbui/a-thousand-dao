@@ -110,7 +110,7 @@ func test_item_card_view_rolled_grade0_common_art_ward_and_no_affix_note() -> vo
 		assert_false(ptxt.contains("Fits:"), "Fits not duplicated in secondary PropertiesSection")
 		assert_false(ptxt.contains("Value:"), "Value not duplicated in secondary PropertiesSection")
 	var ftr_txt: String = _all_text(footer)
-	assert_true(ftr_txt.contains("Weapon") and ftr_txt.contains("1,240 Linh thạch"), "BG3 footer displays slot fit and comma-formatted stones: %s" % ftr_txt)
+	assert_true(ftr_txt.contains("Weapon") and ftr_txt.contains("1,240 Spirit Stones"), "BG3 footer displays slot fit and comma-formatted stones: %s" % ftr_txt)
 	var txt: String = _all_text(root)
 	assert_true(txt.contains("GRANTS"), "grants heading shown")
 	assert_true(txt.contains("COMMON ART"), "common art pill shown for rolled grade 0 sword")

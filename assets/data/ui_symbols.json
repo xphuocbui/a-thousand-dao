@@ -78,12 +78,21 @@
     "win_wiki": "res://assets/icons/ui/win_wiki.png",
     "achievement_earned": "res://assets/icons/ui/achievement_earned.png",
 
-    "status_combat": "res://assets/icons/ui/status_combat.png",
-    "status_lock": "res://assets/icons/ui/status_lock.png",
+    "status_combat": "res://assets/icons/ui/badge_combat_jian.png",
+    "status_lock": "res://assets/icons/ui/badge_lock_brass.png",
     "status_shield": "res://assets/icons/ui/status_shield.png",
-    "status_star": "res://assets/icons/ui/status_star.png",
+    "status_star": "res://assets/icons/ui/badge_star_dao.png",
     "status_warn": "res://assets/icons/ui/status_warn.png",
     "zoom_fit": "res://assets/icons/ui/zoom_fit.png",
+    "badge_lock_brass": "res://assets/icons/ui/badge_lock_brass.png",
+    "badge_star_dao": "res://assets/icons/ui/badge_star_dao.png",
+    "badge_combat_jian": "res://assets/icons/ui/badge_combat_jian.png",
+    "medal_rank_1_gold": "res://assets/icons/ui/medal_rank_1_gold.png",
+    "medal_rank_2_silver": "res://assets/icons/ui/medal_rank_2_silver.png",
+    "medal_rank_3_bronze": "res://assets/icons/ui/medal_rank_3_bronze.png",
+    "seal_way_glimpsed": "res://assets/icons/ui/seal_way_glimpsed.png",
+    "seal_way_keystoned": "res://assets/icons/ui/seal_way_keystoned.png",
+    "seal_way_mastered": "res://assets/icons/ui/seal_way_mastered.png",
 
     "elem_kim": "res://assets/icons/symbols/elem_kim.png",
     "elem_moc": "res://assets/icons/symbols/elem_moc.png",
@@ -301,6 +310,15 @@
     "tooltip_pin_brass": {
       "1x": "res://assets/ui/ornaments/tooltip_pin_brass_1x.png",
       "2x": "res://assets/ui/ornaments/tooltip_pin_brass.png"
-    }
+    },
+    "seal_jade": "res://assets/ui/ornaments/seal_jade.png",
+    "seal_vermilion": "res://assets/ui/ornaments/seal_vermilion.png",
+    "watermark_bagua": "res://assets/ui/ornaments/watermark_bagua.png",
+    "frame_portrait_hero": "res://assets/ui/ornaments/frame_portrait_hero.png",
+    "frame_portrait_realm_0": "res://assets/ui/ornaments/frame_portrait_realm_0.png",
+    "frame_portrait_realm_1": "res://assets/ui/ornaments/frame_portrait_realm_1.png",
+    "frame_portrait_realm_2": "res://assets/ui/ornaments/frame_portrait_realm_2.png",
+    "frame_portrait_realm_3": "res://assets/ui/ornaments/frame_portrait_realm_3.png",
+    "frame_portrait_realm_4": "res://assets/ui/ornaments/frame_portrait_realm_4.png"
   }
 }

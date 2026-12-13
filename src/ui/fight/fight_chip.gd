@@ -9,7 +9,7 @@ extends Control
 
 const COUNT_BAND_H := 16
 const PLATE_BG := Color(0.043, 0.051, 0.063, 0.90)   # #0B0D10 at 90% (art bible 7.6)
-const PLATE_EDGE := Color("#1E2227")
+const PLATE_EDGE := Color("#6E5432")
 const PLATE_TEXT := Color("#F4F1E8")
 const BUFF_COL := Color("#5BD66B")
 const DEBUFF_COL := Color("#E5384F")
@@ -18,6 +18,7 @@ const CB_DEBUFF_COL := Color("#D55E00")
 const FOCUS_RING_OUTER := Color("#E8D9B5")
 const FOCUS_RING_INNER := Color("#1C120C")
 const ICON_SHADOW_COL := Color(0.06, 0.04, 0.02, 0.42)
+const FALLBACK_ICON_PX := 14.0
 const ICON_SHADOW_OFFSETS: Array[Vector2] = [
 	Vector2(-1.0, 0.0),
 	Vector2(1.0, 0.0),
@@ -27,6 +28,8 @@ const ICON_SHADOW_OFFSETS: Array[Vector2] = [
 
 ## The painted icon, or null.
 var icon: Texture2D = null
+## Optional [UiSymbols] ID rendered inside the fallback pill when [member icon] is null (e.g. `"status_shield"`, `"status_warn"`, `"badge_combat_jian"`, `"ward:default"`).
+var fallback_icon_id: String = ""
 ## The number shown (stacks, pulses left, firings).
 var count: String = ""
 ## "buff", "debuff" or "neutral".
@@ -68,12 +71,46 @@ func fit_size(base_px: int = 32) -> void:
 		return
 	var label_txt: String = _pill_label()
 	var label_w: float = font.get_string_size(label_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x if font != null else float(label_txt.length() * 7)
+	var icon_lead: float = (FALLBACK_ICON_PX + 5.0) if _fallback_badge_tex() != null else 0.0
 	var count_w: float = 0.0
 	if count != "":
 		var ctxt: String = _display_count()
 		count_w = (font.get_string_size(ctxt, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x if font != null else float(ctxt.length() * 7)) + 14.0
-	var total_w: float = clampf(14.0 + label_w + count_w, float(base_px) * 2.0, 152.0)
+	var total_w: float = clampf(14.0 + icon_lead + label_w + count_w, float(base_px) * 2.0, 152.0)
 	custom_minimum_size = Vector2(total_w, maxf(32.0, float(base_px)))
+
+
+func _fallback_badge_tex() -> Texture2D:
+	if fallback_icon_id != "":
+		var explicit_tex: Texture2D = UiSymbols.tex(fallback_icon_id, colourblind)
+		if explicit_tex != null:
+			return explicit_tex
+	var low: String = short.strip_edges().to_lower()
+	if (
+		low.contains("ward")
+		or low.contains("shield")
+		or low.contains("guard")
+		or low.contains("barrier")
+		or low.contains("shell")
+		or low.contains("veil")
+		or low.contains("wall")
+	):
+		var sh_tex: Texture2D = UiSymbols.tex("status_shield", colourblind)
+		return sh_tex if sh_tex != null else UiSymbols.tex("ward:default", colourblind)
+	if (
+		low.contains("windup")
+		or low.contains("sword")
+		or low.contains("blade")
+		or low.contains("strike")
+		or low.contains("cut")
+		or low.contains("empower")
+	):
+		return UiSymbols.tex("badge_combat_jian", colourblind)
+	if polarity == "debuff":
+		return UiSymbols.tex("status_warn", colourblind)
+	if polarity == "buff":
+		return UiSymbols.tex("status_shield", colourblind)
+	return UiSymbols.tex("badge_star_dao", colourblind)
 
 
 func _display_count() -> String:
@@ -148,7 +185,7 @@ func _draw_fallback_pill(font: Font, r: Rect2) -> void:
 	var buff_c: Color = CB_BUFF_COL if colourblind else BUFF_COL
 	var debuff_c: Color = CB_DEBUFF_COL if colourblind else DEBUFF_COL
 	var edge: Color = buff_c if polarity == "buff" else (debuff_c if polarity == "debuff" else tint)
-	var bg: Color = Color("#1B130E").lerp(edge, 0.16)
+	var bg: Color = Color("#1B120C").lerp(edge, 0.14)
 	bg.a = 0.96
 	var pill := StyleBoxFlat.new()
 	pill.bg_color = bg
@@ -156,9 +193,17 @@ func _draw_fallback_pill(font: Font, r: Rect2) -> void:
 	pill.set_border_width_all(2 if colourblind and polarity in ["buff", "debuff"] else 1)
 	pill.set_corner_radius_all(4)
 	draw_style_box(pill, r)
+	if r.size.x > 6.0 and r.size.y > 4.0:
+		draw_line(Vector2(r.position.x + 2.0, r.position.y + 1.5), Vector2(r.end.x - 2.0, r.position.y + 1.5), Color(1.0, 0.94, 0.80, 0.14), 1.0)
+	var x: float = 6.0
+	var badge_tex: Texture2D = _fallback_badge_tex()
+	if badge_tex != null and size.x >= FALLBACK_ICON_PX + 12.0:
+		var by: float = (size.y - FALLBACK_ICON_PX) * 0.5
+		var br := Rect2(Vector2(5.0, by), Vector2(FALLBACK_ICON_PX, FALLBACK_ICON_PX))
+		draw_texture_rect(badge_tex, br, false)
+		x = br.end.x + 4.0
 	if font == null:
 		return
-	var x: float = 6.0
 	var cy: float = (size.y + font.get_ascent(12) - font.get_descent(12)) * 0.5
 	var right_reserve: float = 6.0
 	if count != "":

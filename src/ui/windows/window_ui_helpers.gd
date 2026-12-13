@@ -206,43 +206,218 @@ static func style_tab_active(
 	)
 
 
-## Styles a window tab [Button] with a crisp 2 px bright antique-gold (`#E8C166`) bottom border and warm gold-bone
-## text (`#F7E7BE`) when [param active], or muted dark rosewood when inactive so active tabs pop across all windows.
-static func style_active_tab(btn: Button, active: bool) -> void:
+## Locks [param lbl] typography to its host [param surface] (`&"paper"` or `&"wood"`, R-1) so parchment labels always
+## render in dark ink (`Illustrated.INK` / `Illustrated.GILT` / `RosewoodTheme.semantic_*_paper()`) and rosewood labels
+## render in warm bone/brass (`Illustrated.BONE` / `Illustrated.BRASS` / `RosewoodTheme.semantic_*_wood()`).
+## Optional [param tone] accepts `&"good"`, `&"bad"`, or `&"warn"`.
+static func apply_surface_ink(
+	lbl: Label, surface: StringName = &"paper", muted: bool = false, tone: StringName = &""
+) -> void:
+	if lbl == null:
+		return
+	var is_wood: bool = surface == &"wood"
+	lbl.theme_type_variation = (
+		(&"WoodRowLabel" if muted else &"WoodLabel") if is_wood else (&"RowLabel" if muted else &"")
+	)
+	var col: Color
+	match tone:
+		&"good":
+			col = RosewoodTheme.semantic_good_wood() if is_wood else RosewoodTheme.semantic_good_paper()
+		&"bad":
+			col = RosewoodTheme.semantic_bad_wood() if is_wood else RosewoodTheme.semantic_bad_paper()
+		&"warn":
+			col = RosewoodTheme.semantic_warn_wood() if is_wood else RosewoodTheme.semantic_warn_paper()
+		_:
+			if is_wood:
+				col = Illustrated.BRASS if muted else Illustrated.BONE
+			else:
+				col = Illustrated.GILT if muted else Illustrated.INK
+	lbl.add_theme_color_override(&"font_color", col)
+	lbl.set_meta(&"ui_surface", &"wood" if is_wood else &"paper")
+
+
+## Creates a surface-locked header metadata [HBoxContainer] (`R-1`: zero ghost bone-on-parchment text).
+## Plain [Label] and [RichTextLabel] children entering the bar automatically inherit `&"paper"` dark-ink or `&"wood"`
+## bone-ink tokens, while explicit semantic colors (such as `RosewoodTheme.semantic_bad_paper()`) are preserved.
+static func header_meta_bar(parent: Control, surface: StringName = &"paper") -> HBoxContainer:
+	var surf: StringName = &"wood" if surface == &"wood" else &"paper"
+	var bar := HBoxContainer.new()
+	bar.name = "HeaderMetaBar"
+	bar.add_theme_constant_override(&"separation", 10)
+	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	bar.set_meta(&"ui_surface", surf)
+	bar.child_entered_tree.connect(WindowUiHelpers._on_header_meta_child.bind(surf))
+	if parent != null:
+		parent.add_child(bar)
+	return bar
+
+
+static func _on_header_meta_child(node: Node, surf: StringName) -> void:
+	var is_wood: bool = surf == &"wood"
+	if node is Label:
+		var l := node as Label
+		var has_col: bool = l.has_theme_color_override(&"font_color")
+		var cur_col: Color = l.get_theme_color(&"font_color") if has_col else Color.TRANSPARENT
+		var is_ghost_on_paper: bool = (
+			not is_wood
+			and (
+				l.theme_type_variation in [&"WoodLabel", &"WoodRowLabel", &"WoodHeading"]
+				or (has_col and cur_col.get_luminance() > 0.55)
+			)
+		)
+		var is_dark_on_wood: bool = is_wood and has_col and cur_col.get_luminance() < 0.12
+		if not has_col or is_ghost_on_paper or is_dark_on_wood:
+			var is_muted: bool = l.theme_type_variation in [&"RowLabel", &"WoodRowLabel"]
+			apply_surface_ink(l, surf, is_muted)
+	elif node is RichTextLabel:
+		var rt := node as RichTextLabel
+		var has_rcol: bool = rt.has_theme_color_override(&"default_color")
+		var rcol: Color = rt.get_theme_color(&"default_color") if has_rcol else Color.TRANSPARENT
+		var ghost_rt: bool = not is_wood and (
+			rt.theme_type_variation == &"WoodRichText" or (has_rcol and rcol.get_luminance() > 0.55)
+		)
+		if not has_rcol or ghost_rt:
+			rt.theme_type_variation = &"WoodRichText" if is_wood else &"PaperRichText"
+			rt.add_theme_color_override(&"default_color", Illustrated.BONE if is_wood else Illustrated.INK)
+
+
+## Styles a window tab [Button] per the R-3 Single Tab-Bar SSOT: visibly lifted burnished rosewood (`#4D301C`) with
+## 2 px bright gilt-brass (`#E8C166`) top and bottom accent borders and crisp ivory text (`#FFF4D8`) when [param active],
+## or deep recessed rosewood (`#24160F`) with `#7A5E36` 1 px rim and `#C9B896` bone text when inactive.
+## Zero cinnabar (`#84191B`) and zero frameless parchment `TextButton` tabs.
+static func style_active_tab(btn: Button, active: bool, compact: bool = false) -> void:
 	if btn == null:
 		return
 	if not btn.has_meta(&"ui_audio_cue"):
 		btn.set_meta(&"ui_audio_cue", "tab_switch")
+	btn.theme_type_variation = &""
+	var pad_x: float = 8.0 if compact else 11.0
+	var pad_y: float = 3.0 if compact else 5.0
 	var norm: StyleBoxFlat
 	var hov: StyleBoxFlat
 	var prs: StyleBoxFlat
+	var dis := sb(Color("#1D130D"), Color("#5A452A"), 1, 3, pad_x, pad_y)
 	var cols: Dictionary
 	if active:
-		norm = sb(Color("#3D2617"), Color("#E8C166"), 1, 3, 10.0, 4.0)
+		norm = sb(Color("#4D301C"), Color("#E8C166"), 1, 3, pad_x, pad_y, 1, Color(0.06, 0.03, 0.01, 0.35))
+		norm.border_width_top = 2
 		norm.border_width_bottom = 2
-		hov = sb_dup(norm, Color("#4B2F1D"), Color("#F5D684"))
+		hov = sb_dup(norm, Color("#5C3A22"), Color("#F5D684"))
+		hov.border_width_top = 2
 		hov.border_width_bottom = 2
-		prs = sb_dup(norm, Color("#362114"), Color("#E8C166"))
+		prs = sb_dup(norm, Color("#422817"), Color("#E8C166"))
+		prs.border_width_top = 2
 		prs.border_width_bottom = 2
 		cols = {
-			"c": Color("#F7E7BE"),
-			"h": Color("#FFF4D4"),
-			"f": Color("#F7E7BE"),
-			"p": Color("#FFF4D4"),
-			"hp": Color("#FFF4D4"),
+			"c": Color("#FFF4D8"),
+			"h": Color("#FFF9E8"),
+			"f": Color("#FFF4D8"),
+			"p": Color("#FFF9E8"),
+			"hp": Color("#FFF9E8"),
+			"d": Color("#9E8E72"),
 		}
+		btn.add_theme_color_override(&"font_outline_color", ROSEWOOD_DARK)
+		btn.add_theme_constant_override(&"outline_size", 1)
 	else:
-		norm = sb(Color("#21140D"), Color(Illustrated.BRASS_DIM, 0.55), 1, 3, 10.0, 4.0)
-		hov = sb_dup(norm, Color("#311E14"), Color("#C9A25A"))
-		prs = sb_dup(norm, ROSEWOOD_BG, Color("#C9A25A"))
+		norm = sb(Color("#24160F"), Color("#7A5E36"), 1, 3, pad_x, pad_y)
+		hov = sb_dup(norm, Color("#352116"), Illustrated.BRASS)
+		prs = sb_dup(norm, ROSEWOOD_BG, Illustrated.BRASS)
 		cols = {
-			"c": Color("#C4B494"),
-			"h": Color("#EFE0BE"),
+			"c": Color("#C9B896"),
+			"h": Color("#F0E2C4"),
 			"f": Color("#DFCFAF"),
-			"p": Color("#F7E7BE"),
-			"hp": Color("#FFF4D4"),
+			"p": Color("#FFF4D8"),
+			"hp": Color("#FFF4D8"),
+			"d": Color("#8E7E64"),
 		}
-	apply_btn_styles(btn, norm, hov, prs, null, true, cols, 0, hov)
+		btn.add_theme_constant_override(&"outline_size", 0)
+	btn.set_meta(&"tab_active", active)
+	apply_btn_styles(btn, norm, hov, prs, dis, true, cols, 0, hov)
+
+
+## Builds the canonical R-3 Single Tab-Bar SSOT strip inside [param parent]. Each entry in [param tabs] is a
+## [Dictionary] supporting `id` (String), `label` (String), optional `icon` (Texture2D or res:// / UiSymbols id),
+## `icon_id` (UiSymbols id), `tip` (TooltipLayer spec), `name` (node name), `disabled` (bool), and `a11y` (String).
+## Stores `tab_buttons` (`id -> Button`) and `active_tab` in metadata; invokes [param on_select] with the chosen tab id.
+static func tab_strip(
+	parent: Control, tabs: Array, active_id: String, on_select: Callable, compact: bool = false
+) -> Control:
+	var strip := HFlowContainer.new()
+	strip.name = "TabStrip"
+	strip.add_theme_constant_override(&"h_separation", 4 if compact else 6)
+	strip.add_theme_constant_override(&"v_separation", 4)
+	strip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var btn_map: Dictionary = {}
+	strip.set_meta(&"tab_buttons", btn_map)
+	strip.set_meta(&"active_tab", active_id)
+	strip.set_meta(&"tab_compact", compact)
+	var strip_id: int = strip.get_instance_id()
+	var font_sz: int = 13 if compact else 14
+	var icon_px: int = 16 if compact else 18
+	for idx in tabs.size():
+		var raw_tab: Variant = tabs[idx]
+		if not (raw_tab is Dictionary):
+			continue
+		var td: Dictionary = raw_tab as Dictionary
+		var tid: String = str(td.get("id", td.get("key", str(idx))))
+		var tlabel: String = str(td.get("label", td.get("text", td.get("title", tid))))
+		var b := Button.new()
+		b.name = str(td.get("name", "Tab_" + tid))
+		b.text = tlabel
+		b.toggle_mode = true
+		b.button_pressed = (tid == active_id)
+		b.disabled = bool(td.get("disabled", false))
+		b.focus_mode = Control.FOCUS_ALL
+		b.custom_minimum_size = Vector2(0.0, 28.0 if compact else 32.0)
+		b.add_theme_font_size_override(&"font_size", font_sz)
+		var ic_tex: Texture2D = null
+		var raw_ic: Variant = td.get("icon", null)
+		if raw_ic is Texture2D:
+			ic_tex = raw_ic as Texture2D
+		elif raw_ic is String and str(raw_ic) != "":
+			var s_ic: String = str(raw_ic)
+			ic_tex = Illustrated.tex(s_ic) if s_ic.begins_with("res://") else UiSymbols.tex(s_ic)
+		elif str(td.get("icon_id", "")) != "":
+			ic_tex = UiSymbols.tex(str(td.get("icon_id", "")))
+		if ic_tex != null:
+			b.icon = ic_tex
+			b.add_theme_constant_override(&"icon_max_width", icon_px)
+			b.add_theme_constant_override(&"h_separation", 5)
+		if td.has("tip") and td["tip"] != null:
+			TooltipLayer.set_tip(b, td["tip"])
+		b.accessibility_name = str(td.get("a11y", tlabel))
+		style_active_tab(b, tid == active_id, compact)
+		b.pressed.connect(WindowUiHelpers._on_tab_strip_pressed.bind(strip_id, tid, on_select))
+		strip.add_child(b)
+		btn_map[tid] = b
+	if parent != null:
+		parent.add_child(strip)
+	return strip
+
+
+## Updates the active tab styling across all buttons in a strip created by [method tab_strip].
+static func set_tab_strip_active(strip: Control, active_id: String) -> void:
+	if strip == null or not is_instance_valid(strip) or not strip.has_meta(&"tab_buttons"):
+		return
+	var compact: bool = bool(strip.get_meta(&"tab_compact", false))
+	var btn_map: Dictionary = Dictionary(strip.get_meta(&"tab_buttons", {}))
+	strip.set_meta(&"active_tab", active_id)
+	for k in btn_map:
+		var v: Variant = btn_map[k]
+		if v is Button and is_instance_valid(v):
+			var b := v as Button
+			var is_act: bool = str(k) == active_id
+			b.button_pressed = is_act
+			style_active_tab(b, is_act, compact)
+
+
+static func _on_tab_strip_pressed(strip_id: int, tab_id: String, on_select: Callable) -> void:
+	var obj: Object = instance_from_id(strip_id)
+	if obj is Control:
+		set_tab_strip_active(obj as Control, tab_id)
+	if on_select.is_valid():
+		on_select.call(tab_id)
 
 
 ## Attaches a lightweight 18 px `MOUSE_FILTER_IGNORE` bottom parchment gradient fade to [param sc] that hides
@@ -328,8 +503,14 @@ static func _sync_scroll_fade_by_id(sc_id: int, fade_id: int) -> void:
 
 
 ## Refreshes the visibility and geometry of the bottom scroll-fade overlay attached by [method add_scroll_fade].
-static func sync_scroll_fade(sc: ScrollContainer) -> void:
-	if sc == null or not is_instance_valid(sc) or not sc.has_meta(&"_scroll_fade_sync"):
+## Accepts [Variant] (a [ScrollContainer] or [int] instance ID) so deferred calls whose target was freed
+## before flush never fail typed parameter conversion.
+static func sync_scroll_fade(sc_v: Variant) -> void:
+	var obj: Variant = instance_from_id(sc_v as int) if sc_v is int else sc_v
+	if obj == null or not is_instance_valid(obj) or not (obj is ScrollContainer):
+		return
+	var sc := obj as ScrollContainer
+	if not sc.has_meta(&"_scroll_fade_sync"):
 		return
 	var cb: Variant = sc.get_meta(&"_scroll_fade_sync")
 	if cb is Callable and (cb as Callable).is_valid():

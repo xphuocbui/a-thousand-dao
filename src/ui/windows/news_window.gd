@@ -23,6 +23,11 @@ const FILTER_ORDER := [
 ]
 const CATEGORY_FILTERS := [FILTER_WORLD, FILTER_SECTS, FILTER_CAST, FILTER_PERSONAL]
 const DEFAULT_PAGE_SIZE := 20
+const CARD_ICON_PX := 36.0
+const SEARCH_MIN_W := 148.0
+const _BANNED_CHROME_CODES: Array[int] = [0x25C6, 0x25C8, 0x2726, 0x25CF, 0x25C7, 0x2605, 0x25B8]
+
+static var _re_delta: RegEx = null
 
 ## Optional `ui_windows.json` config.
 var cfg: Dictionary = {}
@@ -35,6 +40,7 @@ var _total_pages: int = 1
 var _search := LineEdit.new()
 var _count := Label.new()
 var _rows: Array = []  # [[Control, folded_text]]
+var _group_headers: Array = []  # [[Control, Array[Control]]]
 var _unread_ids: Dictionary = {}  # event_id -> true (highlighted with NEW badge during current view)
 
 
@@ -107,6 +113,7 @@ func reset_session() -> void:
 	_total_pages = 1
 	_unread_ids.clear()
 	_rows.clear()
+	_group_headers.clear()
 	_detach_keepers()
 	if is_instance_valid(_search):
 		_search.text = ""
@@ -175,9 +182,11 @@ func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 func _build() -> void:
 	var v: Dictionary = view
 	_rows.clear()
+	_group_headers.clear()
 	if bool(v.get("gone", false)):
 		line(_t("ui.char.this_window_s_subject_is_gone"))
 		return
+	add_theme_constant_override(&"separation", 4 if compact else 6)
 	var all_news: Array = _filter_visible(Array(v.get("news", [])))
 	var annals_list: Array = _filter_visible(Array(v.get("annals_uncovered", [])))
 	var cat_counts: Dictionary = _count_categories(all_news)
@@ -194,7 +203,15 @@ func _build() -> void:
 	var page_news: Array = search_news.slice(start_i, end_i)
 
 	_build_header(all_news.size(), annals_list.size(), cat_counts)
-	var ground: VBoxContainer = Illustrated.ground(body)
+	var ground: VBoxContainer = Illustrated.ground(body, 5 if compact else 8)
+	if compact and ground.get_parent() is PanelContainer:
+		var gpanel: PanelContainer = ground.get_parent() as PanelContainer
+		var gsb: StyleBoxFlat = gpanel.get_theme_stylebox(&"panel") as StyleBoxFlat
+		if gsb != null:
+			var cgsb: StyleBoxFlat = gsb.duplicate() as StyleBoxFlat
+			cgsb.content_margin_top = 4.0
+			cgsb.content_margin_bottom = 4.0
+			gpanel.add_theme_stylebox_override(&"panel", cgsb)
 	if _filter in [FILTER_ALL, FILTER_CHRONICLES]:
 		_build_chronicles_section(ground, search_annals)
 	if _filter != FILTER_CHRONICLES:
@@ -206,18 +223,27 @@ func _build() -> void:
 
 
 func _build_header(news_n: int, annals_n: int, cat_counts: Dictionary) -> void:
-	var sum_row := _UI.hbox(header, 6, "NewsSummaryRow", true)
+	header.add_theme_constant_override(&"separation", 3 if compact else 5)
+	var sum_row: HBoxContainer = _UI.header_meta_bar(header, &"paper")
+	sum_row.name = "NewsSummaryRow"
+	sum_row.add_theme_constant_override(&"separation", 6)
 	var sum_tex: Texture2D = UiSymbols.tex("win_news")
 	if sum_tex != null:
 		var sum_ic: TextureRect = _UI.tex_rect(
-			sum_row, sum_tex, Vector2(16, 16), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "NewsSummaryIcon"
+			sum_row,
+			sum_tex,
+			Vector2(16, 16) if compact else Vector2(18, 18),
+			TextureRect.STRETCH_KEEP_ASPECT_CENTERED,
+			"NewsSummaryIcon"
 		)
 		sum_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		sum_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var sum_txt: String = _t(
 		"ui.news.tin_giang_ho_bi_su_a_khai_mo_kiep_nay", {"p0": news_n, "p1": annals_n}
 	)
-	var summary := _UI.wlbl(sum_row, sum_txt, 0, null, &"RowLabel", "NewsSummary", true)
+	var summary: Label = _UI.wlbl(sum_row, sum_txt, 13 if compact else 14, null, &"", "NewsSummary", true)
+	_UI.apply_surface_ink(summary, &"paper", false)
+	summary.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	TooltipLayer.set_tip(
 		summary,
 		{
@@ -225,90 +251,184 @@ func _build_header(news_n: int, annals_n: int, cat_counts: Dictionary) -> void:
 			"summary": _t("ui.news.ghi_nhan_bien_co_cua_nhan_vat_a_quen_biet_su")
 		}
 	)
-	var tabs := _UI.hflow(null, 6, 4, "NewsFilterTabs")
+
+	var active_tab_id: String = FILTER_ALL if _filter == FILTER_NEWS else _filter
+	var tab_defs: Array = []
 	for fid in FILTER_ORDER:
-		var b := _UI.btn(null, "", Callable(), "Filter_" + fid)
-		var active: bool = fid == _filter or (_filter == FILTER_NEWS and fid == FILTER_ALL)
-		b.theme_type_variation = &"CommitButton" if active else &"TextButton"
-		match fid:
-			FILTER_ALL:
-				b.text = _t("ui.news.tat_ca", {"p0": news_n + annals_n})
-			FILTER_WORLD:
-				b.text = _t("ui.news.cat_world", {"p0": int(cat_counts.get(FILTER_WORLD, 0))})
-			FILTER_SECTS:
-				b.text = _t("ui.news.cat_sects", {"p0": int(cat_counts.get(FILTER_SECTS, 0))})
-			FILTER_CAST:
-				b.text = _t("ui.news.cat_cast", {"p0": int(cat_counts.get(FILTER_CAST, 0))})
-			FILTER_PERSONAL:
-				b.text = _t("ui.news.cat_personal", {"p0": int(cat_counts.get(FILTER_PERSONAL, 0))})
-			FILTER_CHRONICLES:
-				b.text = _t("ui.news.bi_su_a_khai_mo", {"p0": annals_n})
-		_set_btn_icon(b, _filter_icon_id(fid), 15)
-		TooltipLayer.set_tip(b, b.text)
-		b.pressed.connect(func(): select_filter(fid))
-		tabs.add_child(b)
-	header.add_child(tabs)
+		var t_lbl: String = _filter_tab_label(fid, news_n, annals_n, cat_counts)
+		tab_defs.append(
+			{
+				"id": fid,
+				"name": "Filter_" + fid,
+				"label": t_lbl,
+				"icon": _filter_icon_tex(fid),
+				"a11y": t_lbl,
+				"tip": t_lbl,
+			}
+		)
+	var tabs: Control = _UI.tab_strip(header, tab_defs, active_tab_id, select_filter, compact)
+	tabs.name = "NewsFilterTabs"
+	if compact:
+		if tabs is HFlowContainer:
+			tabs.add_theme_constant_override(&"h_separation", 4)
+			tabs.add_theme_constant_override(&"v_separation", 2)
+		for ch in tabs.get_children():
+			if ch is Button:
+				var tb := ch as Button
+				tb.custom_minimum_size = Vector2(0.0, 24.0)
+				tb.add_theme_font_size_override(&"font_size", 12)
+				tb.add_theme_constant_override(&"icon_max_width", 14)
+
+	var search_row: HBoxContainer = _UI.header_meta_bar(header, &"paper")
+	search_row.name = "NewsSearchRow"
+	search_row.add_theme_constant_override(&"separation", 8)
 	_search.placeholder_text = _t("ui.news.tim_kiem_tin_tuc_hoac_bi_su_ctrl_f")
 	_search.accessibility_name = _t("ui.news.search_news_and_uncovered_chronicles")
+	_search.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_search.custom_minimum_size = Vector2(SEARCH_MIN_W, 24.0 if compact else 28.0)
+	_search.add_theme_font_size_override(&"font_size", 13 if compact else 14)
+	_search.add_theme_color_override(&"font_color", Illustrated.INK)
+	_search.add_theme_color_override(&"font_placeholder_color", Color(Illustrated.GILT, 0.85))
+	_search.add_theme_color_override(&"caret_color", Illustrated.INK)
+	var pad_y: float = 2.0 if compact else 3.0
+	var search_sb: StyleBoxFlat = _UI.sb(Illustrated.PAPER_TILE, Color(Illustrated.SEPIA, 0.80), 1, 2, 8.0, pad_y)
+	var search_focus_sb: StyleBoxFlat = _UI.sb(Illustrated.PAPER, Color("#24150E"), 2, 2, 8.0, pad_y)
+	_search.add_theme_stylebox_override(&"normal", search_sb)
+	_search.add_theme_stylebox_override(&"read_only", search_sb)
+	_search.add_theme_stylebox_override(&"focus", search_focus_sb)
 	if not _search.text_changed.is_connected(_on_search):
 		_search.text_changed.connect(_on_search)
-	header.add_child(_search)
+	search_row.add_child(_search)
+	_UI.apply_surface_ink(_count, &"paper", true)
+	_count.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_count.accessibility_live = AccessibilityServer.LIVE_POLITE
-	header.add_child(_count)
+	search_row.add_child(_count)
 
 
 func _build_footer(total_news_in_tab: int) -> void:
 	if _filter != FILTER_CHRONICLES and _total_pages > 1:
 		var pager := _UI.hbox(bar, 6, "NewsPaginationBar", false)
 		pager.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var btn_sz := Vector2(72.0, 26.0 if compact else 28.0)
 		var prev_btn := _UI.btn(
 			pager,
 			_t("ui.news.page_prev"),
 			func(): select_page(_page - 1),
 			"NewsPrevPageBtn",
-			&"TextButton",
-			Vector2(74, 28)
+			&"",
+			btn_sz,
+			null,
+			_page <= 0,
+			12 if compact else 13
 		)
-		prev_btn.disabled = _page <= 0
+		_UI.style_wood_btn(prev_btn, false)
 		TooltipLayer.set_tip(prev_btn, prev_btn.text)
 		var page_lbl := _UI.lbl(
 			pager,
 			_t("ui.news.page_indicator", {"p0": _page + 1, "p1": _total_pages, "p2": total_news_in_tab}),
 			12,
-			Illustrated.GILT,
+			null,
 			false,
 			&"RowLabel",
 			"NewsPageLabel"
 		)
+		_UI.apply_surface_ink(page_lbl, &"paper", true)
 		page_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		var next_btn := _UI.btn(
 			pager,
 			_t("ui.news.page_next"),
 			func(): select_page(_page + 1),
 			"NewsNextPageBtn",
-			&"TextButton",
-			Vector2(74, 28)
+			&"",
+			btn_sz,
+			null,
+			_page >= _total_pages - 1,
+			12 if compact else 13
 		)
-		next_btn.disabled = _page >= _total_pages - 1
+		_UI.style_wood_btn(next_btn, false)
 		TooltipLayer.set_tip(next_btn, next_btn.text)
+	var foot_bar: HBoxContainer = _UI.header_meta_bar(bar, &"paper")
+	foot_bar.name = "NewsFooterBar"
 	var foot_txt: String = _t("ui.news.tin_giang_ho_n_chi_hien_thi_tin_nguoi_quen_s")
-	_UI.wlbl(bar, foot_txt, 0, null, &"RowLabel", "", true)
+	var foot_lbl: Label = _UI.wlbl(foot_bar, foot_txt, 12 if compact else 13, null, &"RowLabel", "NewsFooter", true)
+	_UI.apply_surface_ink(foot_lbl, &"paper", true)
+	foot_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+
+
+func _make_chronicle_section(
+	parent: Control, key: String, title: String, icon_tex: Texture2D, count_n: int, panel_name: String
+) -> VBoxContainer:
+	var col: VBoxContainer = Illustrated.inset(parent, "", true)
+	col.add_theme_constant_override(&"separation", 5 if compact else 6)
+	var panel_host: PanelContainer = col.get_parent() as PanelContainer
+	if panel_host != null:
+		panel_host.name = panel_name
+		if compact:
+			var psb: StyleBoxFlat = panel_host.get_theme_stylebox(&"panel") as StyleBoxFlat
+			if psb != null:
+				var cpsb: StyleBoxFlat = psb.duplicate() as StyleBoxFlat
+				cpsb.content_margin_top = 5.0
+				cpsb.content_margin_bottom = 5.0
+				panel_host.add_theme_stylebox_override(&"panel", cpsb)
+	var count_pill: PanelContainer = _UI.pill(
+		str(count_n), Color("#24150E"), Illustrated.BRASS_DIM, Illustrated.BONE, 11, 7.0, 1.0, &"", "SectionCountPill"
+	)
+	var hdr_row: HBoxContainer = Illustrated.brass_section_header(col, title, icon_tex, count_pill)
+	hdr_row.name = "SectionHeader_" + key
+	hdr_row.custom_minimum_size = Vector2(0.0, 28.0 if compact else 32.0)
+	hdr_row.focus_mode = Control.FOCUS_ALL
+	hdr_row.accessibility_name = title
+	_headings[key] = hdr_row
+	_heading_order.append(key)
+	return col
+
+
+func _make_season_divider(
+	parent: Control, year_n: int, season_n: int, season_txt: String, group_count: int, node_name: String
+) -> HBoxContainer:
+	var date_txt: String = _t("ui.news.nam", {"p0": year_n, "p1": season_txt})
+	var s_tex: Texture2D = UiSymbols.tex(_season_icon_id(season_n, season_txt))
+	var trailing: Control = null
+	if group_count > 1:
+		trailing = _UI.pill(
+			str(group_count),
+			Color("#2A1A12"),
+			Illustrated.BRASS_DIM,
+			Illustrated.BONE,
+			11,
+			6.0,
+			1.0,
+			&"",
+			"SeasonGroupCount"
+		)
+	var div: HBoxContainer = Illustrated.brass_section_header(parent, date_txt, s_tex, trailing)
+	div.name = node_name
+	div.custom_minimum_size = Vector2(0.0, 24.0 if compact else 28.0)
+	var title_lbl: Label = div.get_node_or_null("HeaderTitle") as Label
+	if title_lbl != null:
+		title_lbl.add_theme_font_size_override(&"font_size", 12 if compact else 13)
+	return div
 
 
 func _build_chronicles_section(parent: Control, annals_list: Array) -> void:
 	var chron_hdr: String = _t("ui.news.bi_su_a_khai_mo", {"p0": annals_list.size()})
-	var box: VBoxContainer = section_in(
+	var box: VBoxContainer = _make_chronicle_section(
 		parent,
 		"uncovered_chronicles",
 		chron_hdr,
-		true,
-		"sym_chronicle"
+		_resolve_painted_tex("seal_jade"),
+		annals_list.size(),
+		"ChroniclesSection"
 	)
-	box.get_parent().name = "ChroniclesSection"
 	if annals_list.is_empty():
-		var empty_l := line(_t("ui.news.chua_giai_mat_thien_bi_su_nao_trong_kiep_nay"), box)
-		empty_l.name = "EmptyChronicles"
+		if _filter == FILTER_CHRONICLES:
+			var empty_l: Label = line(_t("ui.news.chua_giai_mat_thien_bi_su_nao_trong_kiep_nay"), box)
+			_UI.apply_surface_ink(empty_l, &"paper", true)
+			empty_l.name = "EmptyChronicles"
 		return
+
+	var last_group_key: String = ""
+	var cur_group_cards: Array = []
 	for i in annals_list.size():
 		var ev: Dictionary = annals_list[i] as Dictionary
 		var data: Dictionary = Dictionary(ev.get("data", {}))
@@ -325,41 +445,82 @@ func _build_chronicles_section(parent: Control, annals_list: Array) -> void:
 		var year_n: int = int(ev.get("year", 0))
 		var season_n: int = int(ev.get("season", 0))
 		var season_txt: String = _season_name(season_n)
-		var card := _UI.panel(
-			null, Illustrated.box(Illustrated.PAPER, Illustrated.BRASS, 2, 10.0, 3), "Chronicle_" + cid, true
+		var gkey: String = "%d_%d" % [year_n, season_n]
+		if gkey != last_group_key:
+			var run_len: int = _count_consecutive_season(annals_list, i, year_n, season_n)
+			var div: HBoxContainer = _make_season_divider(
+				box, year_n, season_n, season_txt, run_len, "SeasonGroup_chron_" + gkey
+			)
+			cur_group_cards = []
+			_group_headers.append([div, cur_group_cards])
+			last_group_key = gkey
+
+		var art_info: Dictionary = _resolve_chronicle_art(ev, tier_raw)
+		var card_parts: Dictionary = Illustrated.icon_entry_card(
+			box,
+			art_info["tex"] as Texture2D,
+			display_title,
+			"",
+			Color(0, 0, 0, 0),
+			"",
+			"",
+			CARD_ICON_PX
 		)
+		var card: PanelContainer = card_parts["card"] as PanelContainer
+		card.name = "Chronicle_" + cid
 		card.focus_mode = Control.FOCUS_ALL
-		var outer := _UI.hbox(card, 10, "", true)
-		outer.add_child(_make_seal_emblem("sym_chronicle", true))
-		var col := _UI.vbox(outer, 4, "CardBodyCol", true)
-		var top := _UI.hbox(col, 8, "", true)
-		_UI.icon_pill(
-			top, "sym_chronicle", tier_tag, Color("#24150E"), Illustrated.BRASS, Illustrated.BONE, 12, 14, "ChronicleIdTag"
+		_apply_card_frame(card, true, true)
+		_apply_socket_frame(card, card_parts["icon_rect"] as TextureRect, art_info, true)
+
+		var col: VBoxContainer = card_parts["body_col"] as VBoxContainer
+		col.name = "CardBodyCol"
+		col.add_theme_constant_override(&"separation", 4)
+		var title_lbl: Label = card_parts["title_label"] as Label
+		var top: HBoxContainer = title_lbl.get_parent() as HBoxContainer
+		_UI.apply_surface_ink(title_lbl, &"paper", false)
+		title_lbl.theme_type_variation = &"HeadingLabel"
+		title_lbl.add_theme_font_size_override(&"font_size", 14 if compact else 15)
+
+		var tier_pill: PanelContainer = _make_badge_pill(
+			null,
+			_resolve_painted_tex("win_codex"),
+			tier_tag,
+			Color("#24150E"),
+			Illustrated.BRASS,
+			Illustrated.BONE,
+			11,
+			14,
+			"ChronicleIdTag"
 		)
-		_UI.wlbl(top, display_title, 0, null, &"HeadingLabel", "", true)
-		var status_txt: String = _t("ui.news.bi_su_a_giai_mat")
-		_UI.icon_pill(
+		top.add_child(tier_pill)
+		top.move_child(tier_pill, 0)
+
+		var status_txt: String = _strip_chrome_glyphs(_t("ui.news.bi_su_a_giai_mat"))
+		_make_badge_pill(
 			top,
-			"status_star",
+			UiSymbols.tex("achievement_earned"),
 			status_txt,
 			Color("#2E1D13"),
 			Illustrated.BRASS_DIM,
 			Illustrated.BONE,
-			12,
-			13,
+			11,
+			14,
 			"ChronicleStatusTag"
 		)
+
 		var meta_row := _UI.hbox(col, 6, "", true)
 		var s_tex: Texture2D = UiSymbols.tex(_season_icon_id(season_n, season_txt))
 		if s_tex != null:
 			var s_ic: TextureRect = _UI.tex_rect(
-				meta_row, s_tex, Vector2(22, 22), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "SeasonIcon"
+				meta_row, s_tex, Vector2(18, 18), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "SeasonIcon"
 			)
 			s_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			s_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var meta_txt: String = _t("ui.news.nam", {"p0": year_n, "p1": season_txt})
-		var meta_lbl := _UI.wlbl(meta_row, meta_txt, 0, Illustrated.GILT, &"RowLabel", "", true)
+		var meta_lbl: Label = _UI.wlbl(meta_row, meta_txt, 12, null, &"RowLabel", "", true)
+		_UI.apply_surface_ink(meta_lbl, &"paper", true)
 		meta_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+
 		var body_r: RichTextLabel = _UI.rtxt(
 			col, _decorate_news_line(text, 14), 14, Illustrated.INK, true, "ChronicleBody", true
 		)
@@ -372,6 +533,7 @@ func _build_chronicles_section(parent: Control, annals_list: Array) -> void:
 		var id_meta := _UI.lbl(col, id_meta_txt, 0, null, false, &"", "ChronicleIdMeta")
 		id_meta.visible = false
 		id_meta.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_attach_entity_chips(col, ev)
 		TooltipLayer.set_tip(
 			card,
 			{
@@ -380,23 +542,33 @@ func _build_chronicles_section(parent: Control, annals_list: Array) -> void:
 				"summary": text
 			}
 		)
-		box.add_child(card)
+		cur_group_cards.append(card)
 		_rows.append([card, TextNorm.fold(cid + " " + display_title + " " + text)])
 
 
 func _build_news_section(parent: Control, page_news: Array, total_in_tab: int) -> void:
 	var news_hdr: String = _news_section_header(total_in_tab)
-	var box: VBoxContainer = section_in(parent, "world_news", news_hdr, true, "win_news")
-	box.get_parent().name = "WorldNewsSection"
+	var box: VBoxContainer = _make_chronicle_section(
+		parent,
+		"world_news",
+		news_hdr,
+		_filter_icon_tex(_filter),
+		total_in_tab,
+		"WorldNewsSection"
+	)
 	if page_news.is_empty():
 		var empty_key: String = (
 			"ui.news.chua_co_tin_tuc_moi_tu_nguoi_quen_hoac_su_ki"
 			if _filter in [FILTER_ALL, FILTER_NEWS]
 			else "ui.news.empty_category"
 		)
-		var empty_l := line(_t(empty_key), box)
+		var empty_l: Label = line(_t(empty_key), box)
+		_UI.apply_surface_ink(empty_l, &"paper", true)
 		empty_l.name = "EmptyNews"
 		return
+
+	var last_group_key: String = ""
+	var cur_group_cards: Array = []
 	for i in page_news.size():
 		var ev: Dictionary = page_news[i] as Dictionary
 		var data: Dictionary = Dictionary(ev.get("data", {}))
@@ -406,44 +578,63 @@ func _build_news_section(parent: Control, page_news: Array, total_in_tab: int) -
 		var season_n: int = int(ev.get("season", 0))
 		var season_txt: String = _season_name(season_n)
 		var is_major: bool = bool(data.get("newsworthy", false))
-		var narration: String = str(data.get("narration", "")).strip_edges()
+		var narration: String = _loc().render_chronicle_narration(ev).strip_edges()
 		var cat_id: String = _event_category(ev)
-		var cat_icon: String = _news_category_icon_id(ev, is_major, text, narration)
 		var is_unread: bool = eid != "" and _unread_ids.has(eid)
-		var card := _UI.panel(null, null, "News_" + eid, true)
-		_UI.ctl(
-			card,
-			{
-				"fm": Control.FOCUS_ALL,
-				"sb":
-				Illustrated.box(
-					Illustrated.PAPER if is_major else Illustrated.PAPER_TILE,
-					Illustrated.BRASS if is_major else Illustrated.BRASS_DIM,
-					2 if is_major else 1,
-					8.0,
-					3
-				)
-			}
+
+		var gkey: String = "%d_%d" % [year_n, season_n]
+		if gkey != last_group_key:
+			var run_len: int = _count_consecutive_season(page_news, i, year_n, season_n)
+			var div: HBoxContainer = _make_season_divider(
+				box, year_n, season_n, season_txt, run_len, "SeasonGroup_" + gkey
+			)
+			cur_group_cards = []
+			_group_headers.append([div, cur_group_cards])
+			last_group_key = gkey
+
+		var date_txt: String = _t("ui.news.nam", {"p0": year_n, "p1": season_txt})
+		var art_info: Dictionary = _resolve_news_art(ev, cat_id, is_major, text, narration)
+		var card_parts: Dictionary = Illustrated.icon_entry_card(
+			box,
+			art_info["tex"] as Texture2D,
+			date_txt,
+			"",
+			Color(0, 0, 0, 0),
+			"",
+			"",
+			CARD_ICON_PX
 		)
-		var outer := _UI.hbox(card, 10, "", true)
-		outer.add_child(_make_seal_emblem(cat_icon, is_major))
-		var col := _UI.vbox(outer, 3, "CardBodyCol", true)
-		var top := _UI.hbox(col, 6, "", true)
+		var card: PanelContainer = card_parts["card"] as PanelContainer
+		card.name = "News_" + eid
+		card.focus_mode = Control.FOCUS_ALL
+		_apply_card_frame(card, is_major, false)
+		_apply_socket_frame(card, card_parts["icon_rect"] as TextureRect, art_info, is_major)
+
+		var col: VBoxContainer = card_parts["body_col"] as VBoxContainer
+		col.name = "CardBodyCol"
+		col.add_theme_constant_override(&"separation", 3)
+
+		var date_lbl: Label = card_parts["title_label"] as Label
+		var top: HBoxContainer = date_lbl.get_parent() as HBoxContainer
+		_UI.apply_surface_ink(date_lbl, &"paper", true)
+		date_lbl.add_theme_font_size_override(&"font_size", 12 if compact else 13)
+		date_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+
 		var s_tex: Texture2D = UiSymbols.tex(_season_icon_id(season_n, season_txt))
 		if s_tex != null:
 			var s_ic: TextureRect = _UI.tex_rect(
-				top, s_tex, Vector2(22, 22), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "SeasonIcon"
+				null, s_tex, Vector2(18, 18), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "SeasonIcon"
 			)
 			s_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			s_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var date_txt: String = _t("ui.news.nam", {"p0": year_n, "p1": season_txt})
-		var date_lbl := _UI.wlbl(top, date_txt, 0, Illustrated.GILT, &"RowLabel", "", true)
-		date_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			top.add_child(s_ic)
+			top.move_child(s_ic, 0)
+
 		if is_unread:
-			_UI.icon_pill(
+			_make_badge_pill(
 				top,
-				"status_star",
-				_t("ui.news.unread_pill"),
+				UiSymbols.tex("badge_star_dao"),
+				_strip_chrome_glyphs(_t("ui.news.unread_pill")),
 				Color("#6E1E16"),
 				Illustrated.BRASS,
 				Illustrated.BONE,
@@ -451,22 +642,24 @@ func _build_news_section(parent: Control, page_news: Array, total_in_tab: int) -
 				12,
 				"NewsUnreadPill"
 			)
-		var tag_txt: String = _t("ui.news.tag_newsworthy" if is_major else "ui.news.tin_nguoi_quen")
-		_UI.icon_pill(
+		var tag_txt: String = _strip_chrome_glyphs(
+			_t("ui.news.tag_newsworthy" if is_major else "ui.news.tin_nguoi_quen")
+		)
+		_make_badge_pill(
 			top,
-			"status_star" if is_major else "bubble_people",
+			UiSymbols.tex("badge_star_dao") if is_major else UiSymbols.tex("win_character"),
 			tag_txt,
 			Color("#3A1D16") if is_major else Color("#D4C39C"),
 			Illustrated.BRASS if is_major else Illustrated.SEPIA,
 			Illustrated.BONE if is_major else Illustrated.INK,
-			12,
+			11,
 			13,
 			"NewsTagPill"
 		)
 		var cat_label: String = _category_tag_label(cat_id)
-		_UI.icon_pill(
+		_make_badge_pill(
 			top,
-			_filter_icon_id(cat_id),
+			_filter_icon_tex(cat_id),
 			cat_label,
 			Color("#24150E"),
 			Illustrated.BRASS_DIM,
@@ -475,6 +668,7 @@ func _build_news_section(parent: Control, page_news: Array, total_in_tab: int) -
 			12,
 			"NewsCategoryPill"
 		)
+
 		var body_r: RichTextLabel = _UI.rtxt(
 			col, _decorate_news_line(text, 14), 14, Illustrated.INK, true, "NewsBody", true
 		)
@@ -484,41 +678,169 @@ func _build_news_section(parent: Control, page_news: Array, total_in_tab: int) -
 		body_plain.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		if narration != "" and narration != text:
 			var nar_r: RichTextLabel = _UI.rtxt(
-				col, _decorate_news_line(narration, 13), 13, Color(Illustrated.INK, 0.80), true, "NewsConsequence", true
+				col, _decorate_news_line(narration, 13), 13, Color(Illustrated.INK, 0.82), true, "NewsConsequence", true
 			)
 			nar_r.theme_type_variation = &"PaperRichText"
 		_attach_entity_chips(col, ev)
 		TooltipLayer.set_tip(card, {"title": date_txt, "fact": tag_txt, "summary": text})
-		box.add_child(card)
+		cur_group_cards.append(card)
 		_rows.append([card, TextNorm.fold(text + " " + narration + " " + tag_txt + " " + cat_label)])
 
 
 func _attach_entity_chips(col: VBoxContainer, ev: Dictionary) -> void:
 	var p_chips: Array = _resolve_chips(ev, "person_chips", "person_ids")
 	var pl_chips: Array = _resolve_chips(ev, "place_chips", "place_ids")
-	if p_chips.is_empty() and pl_chips.is_empty():
+	var s_chips: Array = _resolve_sect_chips(ev)
+	if p_chips.is_empty() and pl_chips.is_empty() and s_chips.is_empty():
 		return
 	var row := _UI.hflow(col, 6, 4, "NewsEntityChips")
+	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	for raw_p in p_chips:
 		var pd: Dictionary = raw_p as Dictionary
 		var pid: String = str(pd.get("id", "")).strip_edges()
 		var pname: String = str(pd.get("name", pid)).strip_edges()
 		if pid == "":
 			continue
-		var pb := _UI.btn(row, pname, Callable(), "PersonChip_" + pid, &"TextButton", Vector2(0, 24))
-		_set_btn_icon(pb, "bubble_people", 13)
-		TooltipLayer.set_tip(pb, _t("ui.news.open_person_tip", {"p0": pname}))
-		pb.pressed.connect(func(): open_requested.emit("person", pid, ""))
+		var pb: Button = _make_jump_chip(
+			row,
+			pname,
+			"win_character",
+			"PersonChip_" + pid,
+			_t("ui.news.open_person_tip", {"p0": pname}),
+			func(): open_requested.emit("person", pid, "")
+		)
+		pb.accessibility_name = _t("ui.news.open_person_tip", {"p0": pname})
 	for raw_pl in pl_chips:
 		var pld: Dictionary = raw_pl as Dictionary
 		var plid: String = str(pld.get("id", "")).strip_edges()
 		var plname: String = str(pld.get("name", plid)).strip_edges()
 		if plid == "":
 			continue
-		var plb := _UI.btn(row, plname, Callable(), "PlaceChip_" + plid, &"TextButton", Vector2(0, 24))
-		_set_btn_icon(plb, "win_places", 13)
-		TooltipLayer.set_tip(plb, _t("ui.news.open_place_tip", {"p0": plname}))
-		plb.pressed.connect(func(): open_requested.emit("place", plid, ""))
+		var plb: Button = _make_jump_chip(
+			row,
+			plname,
+			"win_places",
+			"PlaceChip_" + plid,
+			_t("ui.news.open_place_tip", {"p0": plname}),
+			func(): open_requested.emit("place", plid, "")
+		)
+		plb.accessibility_name = _t("ui.news.open_place_tip", {"p0": plname})
+	for raw_s in s_chips:
+		var sd: Dictionary = raw_s as Dictionary
+		var sid: String = str(sd.get("id", "")).strip_edges()
+		var sname: String = str(sd.get("name", "")).strip_edges()
+		if sid == "" or sname == "":
+			continue
+		var stip: String = _t("ui.window.open_target", {"target": sname})
+		var sb: Button = _make_jump_chip(
+			row,
+			sname,
+			"win_sect",
+			"SectChip_" + sid,
+			stip,
+			func(): open_requested.emit("sect", sid, "")
+		)
+		sb.accessibility_name = stip
+
+
+static func _make_jump_chip(
+	parent: Control, label: String, icon_id: String, node_name: String, tip: Variant, on_pressed: Callable
+) -> Button:
+	var b := _UI.btn(parent, "%s  ›" % label, on_pressed, node_name, &"", Vector2(0.0, 24.0), tip, false, 12)
+	b.focus_mode = Control.FOCUS_ALL
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	var norm: StyleBoxFlat = _UI.sb(Color("#2B1B12"), Illustrated.BRASS_DIM, 1, 10, 9.0, 2.0)
+	var hov: StyleBoxFlat = _UI.sb_dup(norm, Color("#3F2719"), Illustrated.BRASS)
+	var prs: StyleBoxFlat = _UI.sb_dup(norm, Color("#1E120C"), Color("#E8C166"))
+	_UI.apply_btn_styles(
+		b,
+		norm,
+		hov,
+		prs,
+		null,
+		true,
+		{"c": Illustrated.BONE, "h": Color("#FFF4D8"), "f": Color("#FFF4D8"), "p": Color("#E8C166")},
+		12,
+		hov
+	)
+	_set_btn_icon(b, icon_id, 14)
+	return b
+
+
+static func _apply_card_frame(card: PanelContainer, is_highlight: bool, is_chronicle: bool) -> void:
+	var bg: Color = Illustrated.PAPER if (is_highlight or is_chronicle) else Illustrated.PAPER_TILE
+	var edge: Color = Illustrated.BRASS if (is_highlight or is_chronicle) else Color(Illustrated.SEPIA, 0.82)
+	var bw: int = 2 if (is_highlight or is_chronicle) else 1
+	var sb: StyleBoxFlat = Illustrated.recess(bg, edge, bw, 6.0, 3)
+	sb.content_margin_left = 8.0
+	sb.content_margin_right = 8.0
+	sb.content_margin_top = 6.0
+	sb.content_margin_bottom = 6.0
+	sb.border_width_bottom = 2
+	if is_highlight or is_chronicle:
+		sb.border_width_left = 3
+	card.add_theme_stylebox_override(&"panel", sb)
+
+
+static func _apply_socket_frame(
+	card: PanelContainer, icon_rect: TextureRect, art_info: Dictionary, is_highlight: bool
+) -> void:
+	var sock: PanelContainer = card.find_child("IconSocket", true, false) as PanelContainer
+	if sock != null:
+		var sbg: Color = Color("#341714") if is_highlight else Color("#22150E")
+		var sedge: Color = Illustrated.BRASS if is_highlight else Illustrated.BRASS_DIM
+		sock.add_theme_stylebox_override(&"panel", Illustrated.box(sbg, sedge, 2 if is_highlight else 1, 2.0, 3))
+	if icon_rect != null:
+		var use_cover: bool = bool(art_info.get("cover", false))
+		var use_top: bool = bool(art_info.get("top_crop", false))
+		var raw_tex: Texture2D = art_info.get("tex", null) as Texture2D
+		if raw_tex != null and use_top:
+			icon_rect.texture = Illustrated.top_crop_square(raw_tex)
+		if use_cover:
+			icon_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+			icon_rect.clip_contents = true
+		else:
+			icon_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+
+
+static func _make_badge_pill(
+	parent: Control,
+	icon_tex: Texture2D,
+	text: String,
+	bg: Color,
+	border: Color,
+	text_col: Color,
+	fs: int = 11,
+	icon_px: int = 13,
+	ctl_name: String = ""
+) -> PanelContainer:
+	var p: PanelContainer = _UI.panel(parent, _UI.sb(bg, border, 1, 3, 6.0, 2.0), ctl_name)
+	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var row := _UI.hbox(p, 4)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if icon_tex != null:
+		var ic := _UI.tex_rect(row, icon_tex, Vector2(icon_px, icon_px))
+		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var l := _UI.lbl(row, text, fs, text_col)
+	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.accessibility_name = text
+	return p
+
+
+static func _count_consecutive_season(items: Array, start_idx: int, year_n: int, season_n: int) -> int:
+	var n: int = 0
+	for idx in range(start_idx, items.size()):
+		if not (items[idx] is Dictionary):
+			break
+		var d: Dictionary = items[idx] as Dictionary
+		if int(d.get("year", 0)) != year_n or int(d.get("season", 0)) != season_n:
+			break
+		n += 1
+	return n
 
 
 static func _resolve_chips(ev: Dictionary, chips_key: String, ids_key: String) -> Array:
@@ -538,6 +860,44 @@ static func _resolve_chips(ev: Dictionary, chips_key: String, ids_key: String) -
 			if sid != "":
 				fallback.append({"id": sid, "name": sid})
 	return fallback
+
+
+static func _resolve_sect_chips(ev: Dictionary) -> Array:
+	var raw_chips: Variant = ev.get("sect_chips", [])
+	if raw_chips is Array and not (raw_chips as Array).is_empty():
+		var out: Array = []
+		for item in raw_chips as Array:
+			if item is Dictionary:
+				var sd: Dictionary = item as Dictionary
+				var sid: String = str(sd.get("id", "")).strip_edges()
+				var sname: String = str(sd.get("name", "")).strip_edges()
+				if sid != "" and sname != "":
+					out.append({"id": sid, "name": sname})
+		if not out.is_empty():
+			return out
+	var data: Dictionary = Dictionary(ev.get("data", {}))
+	var d_sid: String = str(data.get("sect_id", "")).strip_edges()
+	var d_sname: String = str(data.get("sect_name", "")).strip_edges()
+	if d_sid != "" and d_sname != "":
+		return [{"id": d_sid, "name": d_sname}]
+	return []
+
+
+func _filter_tab_label(fid: String, news_n: int, annals_n: int, cat_counts: Dictionary) -> String:
+	match fid:
+		FILTER_ALL:
+			return _t("ui.news.tat_ca", {"p0": news_n + annals_n})
+		FILTER_WORLD:
+			return _t("ui.news.cat_world", {"p0": int(cat_counts.get(FILTER_WORLD, 0))})
+		FILTER_SECTS:
+			return _t("ui.news.cat_sects", {"p0": int(cat_counts.get(FILTER_SECTS, 0))})
+		FILTER_CAST:
+			return _t("ui.news.cat_cast", {"p0": int(cat_counts.get(FILTER_CAST, 0))})
+		FILTER_PERSONAL:
+			return _t("ui.news.cat_personal", {"p0": int(cat_counts.get(FILTER_PERSONAL, 0))})
+		FILTER_CHRONICLES:
+			return _t("ui.news.bi_su_a_khai_mo", {"p0": annals_n})
+	return _t("ui.news.tat_ca", {"p0": news_n + annals_n})
 
 
 func _news_section_header(total_in_tab: int) -> String:
@@ -636,11 +996,12 @@ func _filter_items_by_query(items: Array, q_fold: String) -> Array:
 		var ev: Dictionary = raw as Dictionary
 		var data: Dictionary = Dictionary(ev.get("data", {}))
 		var blob: String = TextNorm.fold(
-			"%s %s %s %s %s" % [
+			"%s %s %s %s %s %s" % [
 				str(data.get("id", ev.get("id", ""))),
 				str(data.get("title", data.get("name", ""))),
 				_loc().render_chronicle(ev),
 				str(ev.get("text", "")),
+				_loc().render_chronicle_narration(ev),
 				str(data.get("narration", "")),
 			]
 		)
@@ -658,10 +1019,26 @@ static func _looks_like_raw_chronicle_id(s: String) -> bool:
 	return re.search(t) != null
 
 
-static func _set_btn_icon(b: Button, sym_id: String, px: int = 15) -> void:
-	if sym_id == "":
-		return
-	var t: Texture2D = UiSymbols.tex(sym_id)
+static func _strip_chrome_glyphs(raw: String) -> String:
+	var out: String = raw
+	for code in _BANNED_CHROME_CODES:
+		var ch: String = String.chr(code)
+		if out.contains(ch):
+			out = out.replace(ch, "")
+	return out.strip_edges()
+
+
+static func _resolve_painted_tex(id: String) -> Texture2D:
+	if id == "":
+		return null
+	var t: Texture2D = UiSymbols.tex(id)
+	if t != null:
+		return t
+	return UiSymbols.ornament_tex(id, true)
+
+
+static func _set_btn_icon(b: Button, icon_id: String, px: int = 15) -> void:
+	var t: Texture2D = _resolve_painted_tex(icon_id)
 	if t != null:
 		b.icon = t
 		b.add_theme_constant_override(&"icon_max_width", px)
@@ -675,12 +1052,16 @@ static func _filter_icon_id(fid: String) -> String:
 		FILTER_SECTS:
 			return "win_sect"
 		FILTER_CAST:
-			return "status_star"
+			return "badge_star_dao"
 		FILTER_PERSONAL:
-			return "bubble_people"
+			return "win_character"
 		FILTER_CHRONICLES:
-			return "sym_chronicle"
+			return "win_codex"
 	return "win_news"
+
+
+static func _filter_icon_tex(fid: String) -> Texture2D:
+	return _resolve_painted_tex(_filter_icon_id(fid))
 
 
 static func _season_icon_id(season_idx: int, season_text: String = "") -> String:
@@ -697,7 +1078,88 @@ static func _season_icon_id(season_idx: int, season_text: String = "") -> String
 	return SEASON_IDS[posmod(season_idx, 4)]
 
 
-static func _news_category_icon_id(ev: Dictionary, is_major: bool, text: String, narration: String) -> String:
+static func _try_entity_art(ev: Dictionary, data: Dictionary) -> Dictionary:
+	var p_raw: Variant = ev.get("portrait", data.get("portrait", null))
+	if p_raw is Dictionary and not (p_raw as Dictionary).is_empty():
+		var ptex: Texture2D = PortraitPicker.texture_for(p_raw as Dictionary)
+		if ptex != null:
+			return {"tex": ptex, "cover": true, "top_crop": true}
+	var pchips: Variant = ev.get("person_chips", [])
+	if pchips is Array and not (pchips as Array).is_empty() and (pchips as Array)[0] is Dictionary:
+		var p0: Dictionary = (pchips as Array)[0] as Dictionary
+		var cp_raw: Variant = p0.get("portrait", null)
+		if cp_raw is Dictionary and not (cp_raw as Dictionary).is_empty():
+			var cptex: Texture2D = PortraitPicker.texture_for(cp_raw as Dictionary)
+			if cptex != null:
+				return {"tex": cptex, "cover": true, "top_crop": true}
+		var ckey0: String = str(p0.get("cast_key", "")).strip_edges()
+		if ckey0 != "":
+			var cktex0: Texture2D = PortraitPicker.texture_for({"cast": ckey0})
+			if cktex0 != null:
+				return {"tex": cktex0, "cover": true, "top_crop": true}
+	var cast_k: String = str(data.get("cast_key", ev.get("cast_key", ""))).strip_edges()
+	if cast_k != "":
+		var cktex: Texture2D = PortraitPicker.texture_for({"cast": cast_k})
+		if cktex != null:
+			return {"tex": cktex, "cover": true, "top_crop": true}
+	var cont_v: Variant = ev.get("continent_id", data.get("continent_id", -1))
+	if cont_v is int or cont_v is float:
+		var cid_i: int = int(cont_v)
+		if cid_i >= 0:
+			var vtex: Texture2D = PortraitPicker.place_painting(cid_i)
+			if vtex != null:
+				return {"tex": vtex, "cover": true, "top_crop": false}
+	var plchips: Variant = ev.get("place_chips", [])
+	if plchips is Array and not (plchips as Array).is_empty() and (plchips as Array)[0] is Dictionary:
+		var pl0: Dictionary = (plchips as Array)[0] as Dictionary
+		var pl_cid_v: Variant = pl0.get("continent_id", -1)
+		if pl_cid_v is int or pl_cid_v is float:
+			var pl_cid: int = int(pl_cid_v)
+			if pl_cid >= 0:
+				var pvtex: Texture2D = PortraitPicker.place_painting(pl_cid)
+				if pvtex != null:
+					return {"tex": pvtex, "cover": true, "top_crop": false}
+	return {}
+
+
+static func _resolve_chronicle_art(ev: Dictionary, tier_raw: String) -> Dictionary:
+	var data: Dictionary = Dictionary(ev.get("data", {}))
+	var entity_art: Dictionary = _try_entity_art(ev, data)
+	if not entity_art.is_empty():
+		return entity_art
+	var tier_l: String = tier_raw.strip_edges().to_lower()
+	var orn_id: String = "seal_vermilion" if tier_l in ["legend", "myth"] else "seal_jade"
+	var t: Texture2D = _resolve_painted_tex(orn_id)
+	if t == null:
+		t = _resolve_painted_tex("win_codex")
+	return {"tex": t, "cover": false, "top_crop": false}
+
+
+static func _resolve_news_art(
+	ev: Dictionary, cat_id: String, is_major: bool, text: String, narration: String
+) -> Dictionary:
+	var data: Dictionary = Dictionary(ev.get("data", {}))
+	var entity_art: Dictionary = _try_entity_art(ev, data)
+	if not entity_art.is_empty():
+		return entity_art
+	var ev_type: String = str(ev.get("type", "")).to_lower()
+	var gp_id: String = str(ev.get("gp_id", data.get("gp_id", ""))).strip_edges()
+	if gp_id != "" or ev_type.contains("great_project") or ev_type.contains("monument"):
+		var gp_kind: String = str(data.get("kind", "")).strip_edges()
+		var gp_tex: Texture2D = _resolve_painted_tex("building:" + gp_kind) if gp_kind != "" else null
+		if gp_tex == null:
+			gp_tex = _resolve_painted_tex("building:warding_wall")
+		return {"tex": gp_tex, "cover": false, "top_crop": false}
+	var icon_id: String = _news_category_icon_id(ev, cat_id, is_major, text, narration)
+	var tex: Texture2D = _resolve_painted_tex(icon_id)
+	if tex == null:
+		tex = _resolve_painted_tex("win_news")
+	return {"tex": tex, "cover": false, "top_crop": false}
+
+
+static func _news_category_icon_id(
+	ev: Dictionary, cat_id: String, is_major: bool, text: String, narration: String
+) -> String:
 	var data: Dictionary = Dictionary(ev.get("data", {}))
 	var ev_type: String = str(ev.get("type", "")).to_lower()
 	var cat_s: String = str(ev.get("category", data.get("category", data.get("kind", "")))).to_lower()
@@ -711,7 +1173,14 @@ static func _news_category_icon_id(ev: Dictionary, is_major: bool, text: String,
 		or raw_zh.contains("开战") or raw_zh.contains("大战") or raw_zh.contains("伏击") or raw_zh.contains("阵亡")
 		or raw_zh.contains("身陨") or raw_zh.contains("陨落") or raw_zh.contains("斩杀") or raw_zh.contains("饶命")
 	):
-		return "status_combat"
+		return "badge_combat_jian"
+	if (
+		blob.contains("breakthrough") or blob.contains("dot pha") or blob.contains("tribulation")
+		or blob.contains("thien kiep") or blob.contains("dao ") or blob.contains("dao do")
+		or raw_zh.contains("突破") or raw_zh.contains("天劫") or raw_zh.contains("渡劫") or raw_zh.contains("悟道")
+	):
+		var realm_ic: String = UiSymbols.realm_id_from_text(text)
+		return realm_ic if realm_ic != "" else "win_dao_do"
 	if (
 		blob.contains("market") or blob.contains("trade") or blob.contains("price") or blob.contains("auction")
 		or blob.contains("gia ") or blob.contains("thuong") or blob.contains("duoc lieu")
@@ -720,59 +1189,89 @@ static func _news_category_icon_id(ev: Dictionary, is_major: bool, text: String,
 		or raw_zh.contains("拍卖") or raw_zh.contains("灵草") or raw_zh.contains("灵药") or raw_zh.contains("丹药")
 		or raw_zh.contains("买卖") or raw_zh.contains("物价") or raw_zh.contains("奇宝")
 	):
-		return "bubble_market"
+		if blob.contains("duoc lieu") or blob.contains("linh thao") or blob.contains("herb") or raw_zh.contains("灵草"):
+			return "good:herb1"
+		return "win_economy"
 	if (
-		cat_s == FILTER_SECTS
+		blob.contains("achievement") or blob.contains("thanh tuu") or blob.contains("crowned")
+		or blob.contains("triumph") or blob.contains("renown") or blob.contains("danh vong")
+		or raw_zh.contains("成就") or raw_zh.contains("威名")
+	):
+		return "achievement_earned"
+	if (
+		cat_s == FILTER_SECTS or cat_id == FILTER_SECTS
 		or blob.contains("sect") or blob.contains("tong mon") or blob.contains("phai")
 		or blob.contains("truong lao") or blob.contains("mon chu") or blob.contains("de tu")
 		or raw_zh.contains("宗门") or raw_zh.contains("门派") or raw_zh.contains("长老") or raw_zh.contains("掌门")
 		or raw_zh.contains("宗主") or raw_zh.contains("弟子") or raw_zh.contains("大宗") or raw_zh.contains("世家")
 	):
 		return "win_sect"
+	if (
+		ev_type.contains("territory") or blob.contains("conquest") or blob.contains("province")
+		or blob.contains("region") or blob.contains("chiem") or raw_zh.contains("攻占") or raw_zh.contains("领地")
+	):
+		return "win_places"
+	if cat_id == FILTER_CAST:
+		return "badge_star_dao"
 	if is_major:
-		return "status_star"
-	return "bubble_people"
-
-
-static func _make_seal_emblem(sym_id: String, is_highlight: bool = false) -> PanelContainer:
-	var bg: Color = Color("#341714") if is_highlight else Color("#24150E")
-	var border: Color = Illustrated.BRASS if is_highlight else Illustrated.BRASS_DIM
-	var seal := _UI.panel(null, _UI.sb(bg, border, 2, 14, 4.0, 4.0), "CategorySeal")
-	seal.custom_minimum_size = Vector2(28, 28)
-	seal.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	seal.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	seal.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var t: Texture2D = UiSymbols.tex(sym_id)
-	if t != null:
-		var ic: TextureRect = _UI.tex_rect(
-			seal, t, Vector2(18, 18), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "SealIcon"
-		)
-		ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return seal
+		return "seal_vermilion"
+	if cat_id == FILTER_PERSONAL:
+		return "win_character"
+	return "win_news"
 
 
 static func _decorate_news_line(raw: String, font_size: int) -> String:
-	var dec: String = UiSymbols.auto_decorate_line(raw, font_size, true)
-	if dec.begins_with("[img "):
-		return dec
+	if raw == "":
+		return ""
+	if raw.contains("{good:") or raw.contains("{bad:") or raw.contains("{gold:") or raw.contains("{b:"):
+		return UiSymbols.expand(raw, font_size, true)
+	if _re_delta == null:
+		_re_delta = RegEx.new()
+		_re_delta.compile(
+			"(?<![A-Za-z0-9])(\\+\\d+(?:[.,]\\d+)?%?|[-−]\\d+(?:[.,]\\d+)?%?|▲\\s*\\d*(?:[.,]\\d+)?%?|▼\\s*\\d*(?:[.,]\\d+)?%?|×\\d+(?:[.,]\\d+)?)"
+		)
+	var escaped: String = UiSymbols.escape_bbcode(raw)
+	var g_hex: String = UiSymbols.good_hex(true)
+	var b_hex: String = UiSymbols.bad_hex(true)
+	var out: String = ""
+	var cursor: int = 0
+	for m in _re_delta.search_all(escaped):
+		var start_i: int = m.get_start()
+		var end_i: int = m.get_end()
+		out += escaped.substr(cursor, start_i - cursor)
+		var tok: String = m.get_string(1)
+		var col_hex: String = ""
+		if tok.begins_with("+") or tok.begins_with("▲"):
+			col_hex = g_hex
+		elif tok.begins_with("-") or tok.begins_with("−") or tok.begins_with("▼"):
+			col_hex = b_hex
+		elif tok.begins_with("×"):
+			var num_str: String = tok.substr(1).replace(",", ".")
+			if num_str.is_valid_float():
+				var fv: float = float(num_str)
+				if fv > 1.0:
+					col_hex = g_hex
+				elif fv < 1.0:
+					col_hex = b_hex
+		out += ("[color=%s]%s[/color]" % [col_hex, tok]) if col_hex != "" else tok
+		cursor = end_i
+	out += escaped.substr(cursor)
 	var folded: String = TextNorm.fold(raw)
-	var extra_sym: String = ""
+	var domain_ic: String = ""
 	var r_id: String = UiSymbols.realm_id_from_text(raw)
 	if r_id != "":
-		extra_sym = r_id
+		domain_ic = r_id
 	elif folded.contains("linh thao") or folded.contains("duoc lieu") or folded.contains("herb"):
-		extra_sym = "sym_herb"
+		domain_ic = "good:herb1"
 	elif folded.contains("gia ") or folded.contains("price") or folded.contains("thi truong") or folded.contains("market"):
-		extra_sym = "bubble_market"
+		domain_ic = "win_economy"
 	elif folded.contains("tong mon") or folded.contains("sect") or folded.contains("truong lao"):
-		extra_sym = "win_sect"
-	if extra_sym != "":
-		var bb_ic: String = UiSymbols.bb(extra_sym, UiSymbols.icon_px(font_size))
+		domain_ic = "win_sect"
+	if domain_ic != "":
+		var bb_ic: String = UiSymbols.bb(domain_ic, UiSymbols.icon_px(font_size))
 		if bb_ic != "":
-			return "%s %s" % [bb_ic, dec]
-	return dec
+			return "%s %s" % [bb_ic, out]
+	return out
 
 
 ## Defensive filter: never show hidden/secret chronicle records even if passed in a malformed view.
@@ -814,6 +1313,16 @@ func _apply_search_filter(text: String) -> void:
 		var m: bool = q == "" or str(r[1]).contains(q)
 		ctrl.visible = m
 		hit += 1 if m else 0
+	for grp in _group_headers:
+		var hdr: Control = grp[0] as Control
+		var cards: Array = grp[1] as Array
+		var any_vis: bool = false
+		for c in cards:
+			if c is Control and (c as Control).visible:
+				any_vis = true
+				break
+		if is_instance_valid(hdr):
+			hdr.visible = any_vis
 	_count.text = "" if q == "" else _t("ui.news.ket_qua_khop", {"p0": hit})
 	_count.visible = _count.text != ""
 

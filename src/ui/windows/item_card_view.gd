@@ -27,6 +27,76 @@ const EFFECT_BG := Color("#DFCCA4")
 const EFFECT_BORDER := Color("#8B4326")
 const GRANT_BG := Color("#D6C59E")
 
+const _GRADE_OVERLAY_KEYS := {
+	"Phàm phẩm": "grade.pham",
+	"Hạ phẩm": "grade.ha",
+	"Trung phẩm": "grade.trung",
+	"Thượng phẩm": "grade.thuong",
+	"Cực phẩm": "grade.cuc",
+}
+const _TIER_OVERLAY_KEYS := {
+	"Pháp khí": "tier.luyen_khi",
+	"Pháp bảo": "tier.truc_co",
+	"Linh bảo": "tier.ket_dan",
+	"Thông thiên linh bảo": "tier.nguyen_anh",
+	"Tiên khí phỏng chế": "tier.hoa_than",
+}
+const _TECH_TIER_OVERLAY_KEYS := {
+	"Hoàng giai": "tier.hoang",
+	"Huyền giai": "tier.huyen",
+	"Địa giai": "tier.dia",
+	"Thiên giai": "tier.thien",
+}
+const _RARITY_WORD_KEYS := {
+	"Phàm": "ui.refining.rarity.r1",
+	"Hạ": "ui.refining.rarity.r2",
+	"Linh": "ui.refining.rarity.r2",
+	"Trung": "ui.refining.rarity.r3",
+	"Huyền": "ui.refining.rarity.r3",
+	"Thượng": "ui.refining.rarity.r4",
+	"Địa": "ui.refining.rarity.r4",
+	"Cực": "ui.refining.rarity.r5",
+	"Thiên": "ui.refining.rarity.r5",
+	"Thánh": "ui.refining.rarity.r6",
+	"Thần": "ui.refining.rarity.r6",
+}
+const _KIND_TAB_KEYS := {
+	"artifact": "ui.inv.tab_artifact",
+	"cong_phap": "ui.inv.tab_cong_phap",
+	"diagram_manual": "ui.inv.tab_diagram_manual",
+	"artifact_blueprint": "ui.inv.tab_artifact_blueprint",
+	"pill": "ui.inv.tab_pill",
+	"treasure": "ui.inv.tab_treasure",
+	"talisman": "ui.inv.tab_talisman",
+	"talisman_pattern": "ui.inv.tab_talisman_pattern",
+	"beast_egg": "ui.inv.tab_beast_egg",
+	"insect_brood": "ui.inv.tab_insect_brood",
+	"herb": "ui.inv.tab_herb",
+	"material": "ui.inv.tab_material",
+}
+const _KIND_VI_TO_KEY := {
+	"Pháp bảo": "ui.inv.tab_artifact",
+	"Công pháp": "ui.inv.tab_cong_phap",
+	"Trận đồ": "ui.inv.tab_diagram_manual",
+	"Đồ phổ": "ui.inv.tab_artifact_blueprint",
+	"Đan dược": "ui.inv.tab_pill",
+	"Bảo vật": "ui.inv.tab_treasure",
+	"Phù lục": "ui.inv.tab_talisman",
+	"Phù văn": "ui.inv.tab_talisman_pattern",
+	"Trứng Linh Thú": "ui.inv.tab_beast_egg",
+	"Trùng Noãn": "ui.inv.tab_insect_brood",
+	"Linh thảo": "ui.inv.tab_herb",
+	"Tài liệu": "ui.inv.tab_material",
+}
+const _SLOT_EN_TO_KEY := {
+	"Weapon": "weapon",
+	"Armour": "armour",
+	"Ring": "ring",
+	"Necklace": "necklace",
+	"Extra": "extra",
+	"Unslotted": "unslotted",
+}
+
 
 static func _t(key: String, params: Dictionary = {}, loc_override: Loc = null) -> String:
 	var l: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
@@ -145,6 +215,151 @@ static func _slot_label(slot_raw: String, loc_override: Loc = null) -> String:
 	return slot_raw.capitalize()
 
 
+static func _localize_grade(raw: String, loc_override: Loc = null) -> String:
+	var s: String = raw.strip_edges()
+	var gk: String = str(_GRADE_OVERLAY_KEYS.get(s, ""))
+	var l: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
+	if gk != "" and l != null:
+		var resolved: String = l.resolve_optional_data("items_artifacts", gk, "name")
+		if resolved != "":
+			return resolved
+	return raw
+
+
+static func _localize_tier(raw: String, loc_override: Loc = null) -> String:
+	var s: String = raw.strip_edges()
+	var l: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
+	if l != null:
+		var tk: String = str(_TIER_OVERLAY_KEYS.get(s, ""))
+		if tk != "":
+			var res_art: String = l.resolve_optional_data("items_artifacts", tk, "name")
+			if res_art != "":
+				return res_art
+		var ttk: String = str(_TECH_TIER_OVERLAY_KEYS.get(s, ""))
+		if ttk != "":
+			var res_cp: String = l.resolve_optional_data("items_cong_phap", ttk, "name")
+			if res_cp != "":
+				return res_cp
+	return raw
+
+
+static func _localize_rarity_word(raw: String, loc_override: Loc = null) -> String:
+	var s: String = raw.strip_edges()
+	var rk: String = str(_RARITY_WORD_KEYS.get(s, ""))
+	if rk != "":
+		var l: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
+		if l != null and l.has_key(rk):
+			return l.t(rk)
+	return raw
+
+
+static func _localize_kind_label(kind_slug: String, raw_label: String, loc_override: Loc = null) -> String:
+	var key: String = str(_KIND_TAB_KEYS.get(kind_slug, _KIND_VI_TO_KEY.get(raw_label.strip_edges(), "")))
+	var l: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
+	if key != "" and l != null and l.has_key(key):
+		return l.t(key)
+	return raw_label
+
+
+static func _localize_token(raw: String, card: Dictionary, loc_override: Loc = null) -> String:
+	var s: String = raw.strip_edges()
+	if s == "":
+		return raw
+	if _GRADE_OVERLAY_KEYS.has(s):
+		return _localize_grade(s, loc_override)
+	if _TIER_OVERLAY_KEYS.has(s) or _TECH_TIER_OVERLAY_KEYS.has(s):
+		return _localize_tier(s, loc_override)
+	if _RARITY_WORD_KEYS.has(s):
+		return _localize_rarity_word(s, loc_override)
+	if _KIND_VI_TO_KEY.has(s):
+		return _localize_kind_label(str(card.get("kind", "")), s, loc_override)
+	return raw
+
+
+static func _localize_subtitle(card: Dictionary, loc_override: Loc = null) -> String:
+	var hdr: Dictionary = card.get("header", {}) if card.get("header") is Dictionary else {}
+	var raw_sub: String = str(hdr.get("subtitle", "")).strip_edges()
+	if raw_sub == "":
+		return ""
+	var kind: String = str(card.get("kind", ""))
+	if kind == "artifact":
+		var raw_grade: String = str(hdr.get("grade_name", "")).strip_edges()
+		var raw_tier: String = str(hdr.get("tier_name", "")).strip_edges()
+		var raw_base: String = str(hdr.get("base_name", "")).strip_edges()
+		if raw_grade != "" or raw_tier != "":
+			var loc_grade: String = _localize_grade(raw_grade, loc_override)
+			var loc_tier: String = _localize_tier(raw_tier, loc_override)
+			var parts := PackedStringArray()
+			if loc_grade != "" and loc_tier != "":
+				parts.append("%s %s" % [loc_grade, loc_tier])
+			elif loc_grade != "" or loc_tier != "":
+				parts.append(loc_grade if loc_grade != "" else loc_tier)
+			if raw_base != "":
+				parts.append(raw_base)
+			if not parts.is_empty():
+				return " · ".join(parts)
+	var kind_raw: String = str(hdr.get("kind_label", "")).strip_edges()
+	var elem_id: String = str(hdr.get("element", "")).strip_edges()
+	var elem_name: String = str(hdr.get("element_name", "")).strip_edges()
+	var l: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
+	var out := PackedStringArray()
+	for seg in raw_sub.split(" · "):
+		var st: String = seg.strip_edges()
+		if st == "":
+			continue
+		if st == kind_raw and kind != "" and _KIND_TAB_KEYS.has(kind):
+			out.append(_localize_kind_label(kind, st, loc_override))
+		elif elem_id != "" and st == elem_name and l != null and l.fmt != null:
+			var el_disp: String = l.fmt.element_display(elem_id, "tight_hud")
+			out.append(el_disp if el_disp != "" else st)
+		else:
+			out.append(_localize_token(st, card, loc_override))
+	return " · ".join(out)
+
+
+static func _localize_note(raw_note: String, card: Dictionary, loc_override: Loc = null) -> String:
+	var s: String = raw_note.strip_edges()
+	if s.begins_with("No affixes (") and s.ends_with(")"):
+		var inner: String = s.substr(12, s.length() - 13).strip_edges()
+		var loc_inner: String = _localize_token(inner, card, loc_override)
+		return "No affixes (%s)" % loc_inner
+	return raw_note
+
+
+static func _localize_footer_left(raw_left: String, card: Dictionary, loc_override: Loc = null) -> String:
+	if raw_left == "":
+		return ""
+	var out := PackedStringArray()
+	for seg in raw_left.split(" · "):
+		var st: String = seg.strip_edges()
+		if st == "":
+			continue
+		var slot_key: String = str(_SLOT_EN_TO_KEY.get(st, ""))
+		if slot_key != "":
+			out.append(_slot_label(slot_key, loc_override))
+		elif _KIND_VI_TO_KEY.has(st):
+			out.append(_localize_kind_label(str(card.get("kind", "")), st, loc_override))
+		else:
+			out.append(st)
+	return " · ".join(out)
+
+
+static func _localize_footer_right(raw_right: String, loc_override: Loc = null) -> String:
+	if raw_right == "":
+		return ""
+	var low: String = raw_right.to_lower()
+	var idx: int = low.rfind(" linh thạch")
+	if idx > 0:
+		var amt: String = raw_right.substr(0, idx).strip_edges()
+		var l: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
+		if l != null:
+			if l.has_key("ui.map.spirit_stones_linh_thach"):
+				return "%s %s" % [amt, l.t("ui.map.spirit_stones_linh_thach")]
+			if l.has_key("ui.inv.linh_thach"):
+				return l.t("ui.inv.linh_thach", {"p0": amt})
+	return raw_right
+
+
 ## Builds the dark rosewood rarity-washed BG3 hero header banner: left column holds the
 ## rarity-coloured title ([code]TooltipTitle[/code]), subtitle, status flag pills, and large
 ## hero stat callouts; right column holds an optional [param lock_pill] above the framed
@@ -156,7 +371,8 @@ static func build_header(
 	icon_tex: Texture2D = null,
 	lock_pill: Control = null,
 	show_placeholder_if_missing: bool = false,
-	colourblind: bool = false
+	colourblind: bool = false,
+	loc_override: Loc = null
 ) -> PanelContainer:
 	var hdr: Dictionary = card.get("header", {}) if card.get("header") is Dictionary else {}
 	var rarity: int = int(hdr.get("rarity", 1))
@@ -168,10 +384,11 @@ static func build_header(
 	var double_trim: bool = is_mythic or rarity >= 4
 	var washed_bg: Color = HEADER_BG.lerp(rarity_col, 0.13)
 	var outer := _UI.panel(null, null, "ItemCardHeader", true)
+	outer.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	outer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if width > 0.0:
 		outer.custom_minimum_size = Vector2(width, 0.0)
-		outer.size.x = width
+		outer.size = Vector2(width, 0.0)
 	var pad_x: float = 7.0 if compact else 10.0
 	var pad_y: float = 6.0 if compact else 8.0
 	var content_parent: PanelContainer = outer
@@ -207,10 +424,12 @@ static func build_header(
 	)
 	var text_w: float = maxf(100.0, width - chrome_x) if width > 0.0 else 0.0
 	var hrow := _UI.hbox(content_parent, gap, "", true)
+	hrow.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	hrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	# Left column: Item Name (+ Rarity Star for Thượng/Cực/Thánh) -> Subtitle -> Status Flag Pills -> BG3 Hero Stat Callout
 	var col := _UI.vbox(hrow, 2 if compact else 3, "", true)
+	col.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var star_tex: Texture2D = UiSymbols.tex("sym_rarity_star", colourblind) if double_trim else null
 	var title := _UI.wlbl(
@@ -241,7 +460,7 @@ static func build_header(
 			title.custom_minimum_size = Vector2(text_w, 0.0)
 			title.size.x = text_w
 		col.add_child(title)
-	var subtitle_text: String = str(hdr.get("subtitle", ""))
+	var subtitle_text: String = _localize_subtitle(card, loc_override)
 	if subtitle_text != "":
 		var sub := _UI.wlbl(null, subtitle_text, 11 if compact else 12, SUBTITLE_BONE, &"", "ItemCardSubtitle", true)
 		sub.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -263,7 +482,12 @@ static func build_header(
 	if hdr_is_natal and not has_natal_flag:
 		flags.push_front(
 			{
-				"label": _t("ui.item_card.natal_paused") if hdr_natal_paused else _t("ui.item_card.natal_active"),
+				"label":
+				(
+					_t("ui.item_card.natal_paused", {}, loc_override)
+					if hdr_natal_paused
+					else _t("ui.item_card.natal_active", {}, loc_override)
+				),
 				"tone": "natal_paused" if hdr_natal_paused else "natal_active"
 			}
 		)
@@ -288,13 +512,18 @@ static func build_header(
 	if not hero_stats.is_empty() or is_jewellery_focus:
 		_UI.rule(col, Color(rarity_col, 0.38), 2.0, "HeroStatsRule")
 		var hbox := _UI.vbox(null, 1 if compact else 2, "ItemCardHeroStats", true)
+		hbox.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		hbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		if text_w > 0.0:
 			hbox.custom_minimum_size = Vector2(text_w, 0.0)
 			hbox.size.x = text_w
 		if is_jewellery_focus:
 			var jf := _make_label(
-				_t("ui.item_card.jewellery_modifier_focus"), HERO_DETAIL_BONE, 11 if compact else 12, text_w, false
+				_t("ui.item_card.jewellery_modifier_focus", {}, loc_override),
+				HERO_DETAIL_BONE,
+				11 if compact else 12,
+				text_w,
+				false
 			)
 			jf.name = "HeroFocusNote"
 			hbox.add_child(jf)
@@ -374,18 +603,23 @@ static func build_header(
 ## stack quantity on the left and formatted spirit-stone value in gilt on the right.
 ## Returns null when [code]card.footer[/code] has neither left nor right text.
 static func build_footer(
-	card: Dictionary, width: float, compact: bool = false, colourblind: bool = false
+	card: Dictionary,
+	width: float,
+	compact: bool = false,
+	colourblind: bool = false,
+	loc_override: Loc = null
 ) -> Control:
 	var ftr: Dictionary = card.get("footer", {}) if card.get("footer") is Dictionary else {}
-	var left_txt: String = str(ftr.get("left", "")).strip_edges()
-	var right_txt: String = str(ftr.get("right", "")).strip_edges()
+	var left_txt: String = _localize_footer_left(str(ftr.get("left", "")).strip_edges(), card, loc_override)
+	var right_txt: String = _localize_footer_right(str(ftr.get("right", "")).strip_edges(), loc_override)
 	if left_txt == "" and right_txt == "":
 		return null
 	var outer := _UI.panel(null, null, "ItemCardFooter", true)
+	outer.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	outer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if width > 0.0:
 		outer.custom_minimum_size = Vector2(width, 0.0)
-		outer.size.x = width
+		outer.size = Vector2(width, 0.0)
 	var sb := _UI.sb(FOOTER_BG, Illustrated.BRASS_DIM, 0, 0, 7.0 if compact else 9.0, 4.0 if compact else 5.0)
 	sb.border_width_top = 1
 	sb.border_width_left = 0
@@ -420,6 +654,7 @@ static func build_compare(
 	compare: Dictionary, width: float, compact: bool = false, colourblind: bool = false, loc_override: Loc = null
 ) -> VBoxContainer:
 	var sec := _UI.vbox(null, 2 if compact else 3, "CompareSection", true)
+	sec.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	sec.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if width > 0.0:
 		sec.custom_minimum_size = Vector2(width, 0.0)
@@ -479,24 +714,85 @@ static func build_compare(
 	return sec
 
 
+## Resolves localized set story provenance for [param card] from [code]items_sets[/code]
+## (using either [code]card.set.id[/code] or the named item's [code]set_id[/code] overlay).
+static func resolve_card_set_story(card: Dictionary, loc_override: Loc = null) -> String:
+	var l: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
+	var set_info: Dictionary = card.get("set", {}) if card.get("set") is Dictionary else {}
+	var set_id: String = str(set_info.get("id", "")).strip_edges()
+	var hdr: Dictionary = card.get("header", {}) if card.get("header") is Dictionary else {}
+	if set_id == "" and l != null:
+		var nid: String = str(hdr.get("named", hdr.get("blueprint_id", ""))).strip_edges()
+		if nid != "":
+			set_id = l.resolve_optional_data("items_named", nid, "set_id")
+	if set_id != "" and l != null:
+		var loc_story: String = l.resolve_optional_data("items_sets", set_id, "story")
+		if loc_story != "":
+			return loc_story
+	return str(set_info.get("story", "")).strip_edges()
+
+
+## Resolves compact localized provenance stamp (`Origin · Holder / Set`) for [param card]
+## when [code]legendary_key[/code], [code]set_id[/code], or named/manual provenance is present.
+static func resolve_card_provenance(card: Dictionary, loc_override: Loc = null) -> String:
+	var explicit_prov: String = str(card.get("provenance", "")).strip_edges()
+	if explicit_prov != "":
+		return explicit_prov
+	var l: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
+	var hdr: Dictionary = card.get("header", {}) if card.get("header") is Dictionary else {}
+	if l != null:
+		var named_id: String = str(hdr.get("named", "")).strip_edges()
+		if named_id != "":
+			var np: String = l.resolve_optional_data("items_named", named_id, "provenance")
+			if np != "":
+				return np
+		var bp_id: String = str(hdr.get("blueprint_id", "")).strip_edges()
+		if bp_id != "":
+			var bp: String = l.resolve_optional_data("items_named", bp_id, "provenance")
+			if bp != "":
+				return bp
+		var tech_id: String = str(hdr.get("tech_id", "")).strip_edges()
+		if tech_id != "":
+			var tp: String = l.resolve_optional_data("items_cong_phap", tech_id, "provenance")
+			if tp != "":
+				return tp
+	var set_info: Dictionary = card.get("set", {}) if card.get("set") is Dictionary else {}
+	if not set_info.is_empty():
+		var sid: String = str(set_info.get("id", "")).strip_edges()
+		if sid != "" and l != null:
+			var sn: String = l.resolve_optional_data("items_sets", sid, "name")
+			if sn != "":
+				return sn
+		return str(set_info.get("name", "")).strip_edges()
+	return ""
+
+
 ## Resolves localized provenance lore for [param card] from the lazy Tier-2 L10n overlays
-## ([code]items_named[/code], [code]items_cong_phap[/code], [code]items_herbs[/code],
-## [code]items_recipes[/code], or [code]items_treasures[/code]). Returns [code]""[/code] cleanly
-## for procedural items or records without provenance lore.
+## ([code]items_named[/code], [code]items_sets[/code], [code]items_cong_phap[/code],
+## [code]items_herbs[/code], [code]items_materials[/code], [code]items_recipes[/code], or
+## [code]items_treasures[/code]). Automatically inherits [code]items_sets.story[/code] onto
+## set pieces when no item-specific lore is present. Returns [code]""[/code] cleanly for
+## procedural items or records without provenance lore.
 static func resolve_card_lore(card: Dictionary, loc_override: Loc = null) -> String:
 	var explicit_lore: String = str(card.get("lore", "")).strip_edges()
 	if explicit_lore != "":
 		return explicit_lore
 	var l: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
 	if l == null:
-		return ""
+		return resolve_card_set_story(card, null)
 	var hdr: Dictionary = card.get("header", {}) if card.get("header") is Dictionary else {}
 	var named_id: String = str(hdr.get("named", "")).strip_edges()
 	if named_id != "":
-		return l.resolve_optional_data("items_named", named_id, "lore")
+		var nl: String = l.resolve_optional_data("items_named", named_id, "lore")
+		if nl != "":
+			return nl
+		return resolve_card_set_story(card, l)
 	var bp_id: String = str(hdr.get("blueprint_id", "")).strip_edges()
 	if bp_id != "":
-		return l.resolve_optional_data("items_named", bp_id, "lore")
+		var bl: String = l.resolve_optional_data("items_named", bp_id, "lore")
+		if bl != "":
+			return bl
+		return resolve_card_set_story(card, l)
 	var tech_id: String = str(hdr.get("tech_id", "")).strip_edges()
 	if tech_id != "":
 		return l.resolve_optional_data("items_cong_phap", tech_id, "lore")
@@ -505,11 +801,13 @@ static func resolve_card_lore(card: Dictionary, loc_override: Loc = null) -> Str
 		match str(card.get("kind", "")):
 			"herb":
 				return l.resolve_optional_data("items_herbs", tpl_id, "lore")
+			"material":
+				return l.resolve_optional_data("items_materials", tpl_id, "lore")
 			"pill":
 				return l.resolve_optional_data("items_recipes", tpl_id, "lore")
 			"treasure":
 				return l.resolve_optional_data("items_treasures", tpl_id, "lore")
-	return ""
+	return resolve_card_set_story(card, l)
 
 
 ## Resolves localized provenance lore for a raw item/offer view Dictionary (e.g., Market, Auction,
@@ -526,7 +824,13 @@ static func resolve_item_lore(it: Dictionary, loc_override: Loc = null) -> Strin
 	var inner: Dictionary = it.get("item", {}) if it.get("item") is Dictionary else {}
 	var named_id: String = str(it.get("named", inner.get("named", ""))).strip_edges()
 	if named_id != "":
-		return l.resolve_optional_data("items_named", named_id, "lore")
+		var nl: String = l.resolve_optional_data("items_named", named_id, "lore")
+		if nl != "":
+			return nl
+		var sid: String = l.resolve_optional_data("items_named", named_id, "set_id")
+		if sid != "":
+			return l.resolve_optional_data("items_sets", sid, "story")
+		return ""
 	var kind: String = str(it.get("kind", inner.get("kind", "")))
 	if kind == "cong_phap":
 		var tid: String = str(it.get("tech_id", inner.get("tech_id", ""))).strip_edges()
@@ -535,14 +839,23 @@ static func resolve_item_lore(it: Dictionary, loc_override: Loc = null) -> Strin
 	elif kind == "artifact_blueprint":
 		var bp_id: String = str(it.get("template", inner.get("template", ""))).strip_edges()
 		if bp_id != "":
-			return l.resolve_optional_data("items_named", bp_id, "lore")
-	elif kind in ["herb", "pill", "treasure"]:
+			var bl: String = l.resolve_optional_data("items_named", bp_id, "lore")
+			if bl != "":
+				return bl
+			var bsid: String = l.resolve_optional_data("items_named", bp_id, "set_id")
+			if bsid != "":
+				return l.resolve_optional_data("items_sets", bsid, "story")
+	elif kind in ["herb", "material", "pill", "treasure"]:
 		var tpl_id: String = str(it.get("template", inner.get("template", ""))).strip_edges()
 		if tpl_id != "":
 			var dom: String = (
 				"items_herbs"
 				if kind == "herb"
-				else ("items_recipes" if kind == "pill" else "items_treasures")
+				else (
+					"items_materials"
+					if kind == "material"
+					else ("items_recipes" if kind == "pill" else "items_treasures")
+				)
 			)
 			return l.resolve_optional_data(dom, tpl_id, "lore")
 	return ""
@@ -580,6 +893,7 @@ static func populate_body(
 		if sections > 0:
 			body_box.add_child(_make_divider())
 		var psec := _UI.vbox(null, 2, "PropertiesSection", true)
+		psec.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		psec.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		if width > 0.0:
 			psec.custom_minimum_size = Vector2(width, 0.0)
@@ -587,7 +901,7 @@ static func populate_body(
 		var pfs: int = 12 if compact else 13
 		for pd in visible_props:
 			var plbl: String = str((pd as Dictionary).get("label", ""))
-			var pval: String = str((pd as Dictionary).get("value", ""))
+			var pval: String = _localize_token(str((pd as Dictionary).get("value", "")), card, loc_override)
 			var pdet: String = str((pd as Dictionary).get("detail", ""))
 			var ptone: String = str((pd as Dictionary).get("tone", ""))
 			var det_hex: String = (
@@ -619,6 +933,7 @@ static func populate_body(
 		if sections > 0:
 			body_box.add_child(_make_divider())
 		var msec := _UI.vbox(null, 2, "ModifiersSection", true)
+		msec.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		msec.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		if width > 0.0:
 			msec.custom_minimum_size = Vector2(width, 0.0)
@@ -658,6 +973,7 @@ static func populate_body(
 		if sections > 0:
 			body_box.add_child(_make_divider())
 		var gsec := _UI.vbox(null, 4 if compact else 5, "GrantedSection", true)
+		gsec.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		gsec.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		if width > 0.0:
 			gsec.custom_minimum_size = Vector2(width, 0.0)
@@ -678,6 +994,7 @@ static func populate_body(
 		if sections > 0:
 			body_box.add_child(_make_divider())
 		var esec := _UI.vbox(null, 4 if compact else 5, "EffectsSection", true)
+		esec.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		esec.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		if width > 0.0:
 			esec.custom_minimum_size = Vector2(width, 0.0)
@@ -704,35 +1021,47 @@ static func populate_body(
 		if sections > 0:
 			body_box.add_child(_make_divider())
 		var nsec := _UI.vbox(null, 2, "NotesSection", true)
+		nsec.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		nsec.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		if width > 0.0:
 			nsec.custom_minimum_size = Vector2(width, 0.0)
 			nsec.size.x = width
 		var nfs: int = 11 if compact else 12
 		for n in notes:
-			var ns: String = str(n)
+			var ns: String = _localize_note(str(n), card, loc_override)
 			if ns != "":
 				nsec.add_child(_make_rich_line(_decorate_line(ns, nfs, true, colourblind), nfs, width, SEPIA_MUTED))
 		if nsec.get_child_count() > 0:
 			body_box.add_child(nsec)
 			sections += 1
 
-	# 8. Provenance Lore block (italic sepia-ink flavor from Tier-2 L10n overlays)
+	# 8. Provenance Stamp & Lore block (compact provenance line + italic sepia-ink flavor)
+	var prov_txt: String = resolve_card_provenance(card, loc_override)
 	var lore_txt: String = resolve_card_lore(card, loc_override)
-	if lore_txt != "":
+	var set_story_rendered: String = ""
+	if not set_info.is_empty():
+		set_story_rendered = resolve_card_set_story(card, loc_override)
+	var show_lore: bool = lore_txt != "" and lore_txt != set_story_rendered
+	if prov_txt != "" or show_lore:
 		if sections > 0:
 			body_box.add_child(_make_divider())
 		var lsec := _UI.vbox(null, 2, "LoreSection", true)
+		lsec.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		lsec.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		if width > 0.0:
 			lsec.custom_minimum_size = Vector2(width, 0.0)
 			lsec.size.x = width
-		var lfs: int = 12 if compact else 13
-		var lore_rtl: RichTextLabel = _make_rich_line(
-			"[i][color=%s]%s[/color][/i]" % [_hex(SEPIA_MUTED), _esc(lore_txt)], lfs, width, SEPIA_MUTED
-		)
-		lore_rtl.name = "ItemCardLore"
-		lsec.add_child(lore_rtl)
+		if prov_txt != "":
+			var prov_lbl := _make_label(prov_txt, Illustrated.GILT, 11 if compact else 12, width, true)
+			prov_lbl.name = "ItemCardProvenance"
+			lsec.add_child(prov_lbl)
+		if show_lore:
+			var lfs: int = 12 if compact else 13
+			var lore_rtl: RichTextLabel = _make_rich_line(
+				"[i][color=%s]%s[/color][/i]" % [_hex(SEPIA_MUTED), _esc(lore_txt)], lfs, width, SEPIA_MUTED
+			)
+			lore_rtl.name = "ItemCardLore"
+			lsec.add_child(lore_rtl)
 		body_box.add_child(lsec)
 		sections += 1
 
@@ -757,10 +1086,12 @@ static func _make_label(text: String, col: Color, font_size: int, width: float, 
 		l.theme_type_variation = &"RowLabel"
 	_UI.ctl(l, {"fs": font_size, "fc": col})
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_UI.ctl(l, {"sfh": Control.SIZE_EXPAND_FILL, "mf": Control.MOUSE_FILTER_IGNORE})
+	_UI.ctl(
+		l, {"sfh": Control.SIZE_EXPAND_FILL, "sfv": Control.SIZE_SHRINK_BEGIN, "mf": Control.MOUSE_FILTER_IGNORE}
+	)
 	if width > 0.0:
 		l.custom_minimum_size = Vector2(width, 0.0)
-		l.size.x = width
+		l.size = Vector2(width, 0.0)
 	return l
 
 
@@ -768,12 +1099,13 @@ static func _make_rich_line(
 	bbcode: String, font_size: int, width: float, default_col: Color = Illustrated.INK
 ) -> RichTextLabel:
 	var rtl: RichTextLabel = _UI.rtxt(null, bbcode, font_size, default_col, true, "", true)
+	rtl.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	var vsb: VScrollBar = rtl.get_v_scroll_bar()
 	if vsb != null:
 		vsb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if width > 0.0:
 		rtl.custom_minimum_size = Vector2(width, 0.0)
-		rtl.size.x = width
+		rtl.size = Vector2(width, 0.0)
 	return rtl
 
 
@@ -946,15 +1278,24 @@ static func _make_granted_card(
 		"ItemCardGrant_%s" % (gid if gid != "" else gkind),
 		true
 	)
+	card.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if inner_w > 0.0:
+		var card_w: float = inner_w + (12.0 if compact else 14.0)
+		card.custom_minimum_size = Vector2(card_w, 0.0)
+		card.size = Vector2(card_w, 0.0)
 	var g_icon_path: String = str(g.get("icon", ""))
 	var g_tex: Texture2D = Illustrated.tex(g_icon_path) if g_icon_path != "" else null
 	var text_w: float = inner_w
 	var col := _UI.vbox(null, 2 if compact else 3, "", true)
+	col.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if g_tex != null:
 		var hrow := _UI.hbox(card, 6, "", true)
+		hrow.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		hrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if inner_w > 0.0:
+			hrow.size = Vector2(inner_w, 0.0)
 		var ifr := _UI.panel(hrow, Illustrated.box(ICON_BG, Illustrated.BRASS_DIM, 1, 1.0, 2), "GrantIconFrame")
 		_UI.ctl(
 			ifr,
@@ -978,6 +1319,9 @@ static func _make_granted_card(
 			text_w = maxf(80.0, inner_w - 34.0)
 	else:
 		card.add_child(col)
+	if text_w > 0.0:
+		col.custom_minimum_size = Vector2(text_w, 0.0)
+		col.size = Vector2(text_w, 0.0)
 	var top := _UI.hflow(null, 6, 2)
 	_UI.ctl(top, {"sfh": Control.SIZE_EXPAND_FILL, "mf": Control.MOUSE_FILTER_IGNORE})
 	if text_w > 0.0:
@@ -1040,9 +1384,17 @@ static func _make_effect_card(
 		"EffectCard",
 		true
 	)
+	card.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var col := _UI.vbox(card, 2 if compact else 3, "", true)
+	col.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if inner_w > 0.0:
+		var card_w: float = inner_w + (12.0 if compact else 14.0)
+		card.custom_minimum_size = Vector2(card_w, 0.0)
+		card.size = Vector2(card_w, 0.0)
+		col.custom_minimum_size = Vector2(inner_w, 0.0)
+		col.size = Vector2(inner_w, 0.0)
 	var ename: String = str(ef.get("name", ""))
 	if ename != "":
 		col.add_child(_make_label(ename, EFFECT_TITLE, 13 if compact else 14, inner_w, true))
@@ -1063,6 +1415,7 @@ static func _make_set_section(
 	set_info: Dictionary, width: float, compact: bool, loc_override: Loc = null, colourblind: bool = false
 ) -> VBoxContainer:
 	var sec := _UI.vbox(null, 3, "SetSection", true)
+	sec.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	sec.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if width > 0.0:
 		sec.custom_minimum_size = Vector2(width, 0.0)
@@ -1137,7 +1490,15 @@ static func _make_set_section(
 					)
 					bbox.add_child(_make_label(ef_txt, text_col, bfs, width, false))
 		sec.add_child(bbox)
-	var story: String = str(set_info.get("story", ""))
+	var set_id_s: String = str(set_info.get("id", "")).strip_edges()
+	var l_set: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
+	var story: String = (
+		l_set.resolve_optional_data("items_sets", set_id_s, "story")
+		if (l_set != null and set_id_s != "")
+		else ""
+	)
+	if story == "":
+		story = str(set_info.get("story", ""))
 	if story != "":
 		var sl := _make_label(story, Color(Illustrated.INK, 0.68), 11 if compact else 12, width, false)
 		sl.name = "SetStory"

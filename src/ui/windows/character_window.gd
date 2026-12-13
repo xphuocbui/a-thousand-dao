@@ -44,13 +44,13 @@ const TABS := [
 ]
 ## Hán marks per element (fallback when painted emblems are absent).
 const ELEMENT_MARKS := {"kim": "金", "moc": "木", "thuy": "水", "hoa": "火", "tho": "土"}
-## Painted UiSymbols icon IDs per CharacterWindow tab.
+## Painted UiSymbols icon IDs per CharacterWindow tab (R-2: zero sym_* / status_* stickers on tabs).
 const TAB_ICONS := {
 	"interact": "bubble_people",
 	"overview": "win_character",
-	"combat": "status_combat",
+	"combat": "badge_combat_jian",
 	"equipment": "win_inventory",
-	"fate": "sym_karma"
+	"fate": "badge_star_dao"
 }
 ## Painted UiSymbols icon IDs for all 6 Vitals tiles (zero iconless vital tiles).
 const VITAL_SYM_IDS := {
@@ -61,46 +61,61 @@ const VITAL_SYM_IDS := {
 	"dan_doc": "sym_dan_doc",
 	"backlash": "sym_heart_demon"
 }
-## Painted UiSymbols icon IDs for Combat Numbers groups and tiles.
+## Painted asset specifiers for Combat Numbers groups (R-2 / R-4: real ward/Jian/DaoWayIcons medallions).
 const COMBAT_GROUP_ICONS := {
-	"Defence": "sym_def",
-	"Offence": "sym_atk",
-	"Sustain": "sym_regen",
-	"Resistances": "status_shield"
+	"Defence": "ward:golden_light_shield",
+	"Offence": "badge_combat_jian",
+	"Sustain": "atlas:statc_health_regen_pct_small",
+	"Resistances": "ward:resist"
 }
-const COMBAT_STAT_SYM_IDS := {
-	"ward_pts": "sym_ward",
-	"ward_layer": "status_shield",
-	"block": "sym_def",
-	"body_shield": "sym_ward",
-	"evade": "sym_dodge",
-	"soul_res": "dmg_soul",
-	"crit": "sym_crit",
-	"crit_mult": "sym_atk",
-	"hregen": "sym_regen",
-	"atk": "sym_atk",
-	"def": "sym_def",
-	"speed": "sym_speed",
-	"penetration": "sym_penetration",
-	"hp": "sym_hp",
-	"qi": "sym_qi",
+## Painted ward and DaoWayIcons atlas medallions per Combat Numbers stat key (verified in icons.json & assets/icons/wards/).
+const COMBAT_STAT_ART := {
+	"ward_pts": "ward:common_ward",
+	"ward_layer": "ward:thousand_layer_cloud",
+	"block": "atlas:statc_block_rating_small",
+	"body_shield": "ward:black_tortoise_shell",
+	"evade": "atlas:statc_evade_pct_small",
+	"soul_res": "ward:soul_guarding_lamp",
+	"crit": "atlas:statc_crit_chance_pct_small",
+	"crit_mult": "atlas:statc_crit_damage_pct_small",
+	"hregen": "atlas:statc_health_regen_pct_small",
+	"atk": "atlas:statc_attack_pct_small",
+	"def": "atlas:statc_defense_pct_small",
+	"speed": "atlas:statc_art_speed_pct_small",
+	"penetration": "atlas:statc_resist_pen_pct_small",
+	"hp": "atlas:statc_khi_huyet_pct_small",
+	"qi": "atlas:statc_linh_luc_pct_small",
+	"than_thuc": "atlas:statc_than_thuc_pct_small",
 	"rating": "rating"
 }
-const RESIST_ELEM_SYM_IDS := {
-	"metal": "elem_kim", "kim": "elem_kim",
-	"wood": "elem_moc", "moc": "elem_moc",
-	"water": "elem_thuy", "thuy": "elem_thuy",
-	"fire": "elem_hoa", "hoa": "elem_hoa",
-	"earth": "elem_tho", "tho": "elem_tho",
-	"ice": "elem_bang", "cold": "elem_bang", "bang": "elem_bang",
-	"thunder": "elem_loi", "lightning": "elem_loi", "loi": "elem_loi",
-	"wind": "elem_phong", "phong": "elem_phong",
-	"light": "elem_quang", "quang": "elem_quang",
-	"dark": "elem_am", "shadow": "elem_am", "am": "elem_am",
-	"chaos": "elem_hon_don", "hon_don": "elem_hon_don",
-	"blood": "elem_huyet", "huyet": "elem_huyet",
-	"void": "elem_hu_khong", "hu_khong": "elem_hu_khong",
-	"physical": "dmg_physical", "force": "dmg_force", "soul": "dmg_soul"
+## Verified `icons.json` resistance medallion keys for typed combat resistances.
+const RESIST_ATLAS_KEYS := {
+	"fire": "statc_resist_pct__fire_small",
+	"hoa": "statc_resist_pct__fire_small",
+	"ice": "statc_resist_pct__cold_small",
+	"cold": "statc_resist_pct__cold_small",
+	"bang": "statc_resist_pct__cold_small",
+	"thunder": "statc_resist_pct__lightning_small",
+	"lightning": "statc_resist_pct__lightning_small",
+	"loi": "statc_resist_pct__lightning_small",
+	"light": "statc_resist_pct__light_small",
+	"quang": "statc_resist_pct__light_small",
+	"physical": "statc_resist_pct__physical_small",
+	"force": "statc_resist_pct__force_small",
+	"soul": "statc_soul_res_pct_small"
+}
+const RESIST_ELEM_SLUGS := {
+	"metal": "kim", "kim": "kim",
+	"wood": "moc", "moc": "moc",
+	"water": "thuy", "thuy": "thuy",
+	"fire": "hoa", "hoa": "hoa",
+	"earth": "tho", "tho": "tho",
+	"ice": "bang", "cold": "bang", "bang": "bang",
+	"thunder": "loi", "lightning": "loi", "loi": "loi",
+	"wind": "phong", "phong": "phong",
+	"light": "quang", "quang": "quang",
+	"dark": "am", "shadow": "am", "am": "am",
+	"chaos": "hon_don", "hon_don": "hon_don"
 }
 const VERB_GROUP_ICONS := {
 	"social": "bubble_people",
@@ -135,13 +150,18 @@ const MID_LAYOUT_H := 920.0
 const _RefiningWindow = preload("res://src/ui/windows/refining_window.gd")
 const _Preflight = preload("res://src/ui/windows/build_preflight_strip.gd")
 const _PreflightAnalyzer = preload("res://src/gameplay/combat/fight/build_preflight_analyzer.gd")
+const _QCommon = preload("res://src/gameplay/session/query_common.gd")
 const PORTRAIT_H_FULL := 266.0
 const PORTRAIT_H_MID := 228.0
 const PORTRAIT_H_COMPACT := 96.0
 
 static var _talent_tier_cache: Dictionary = {}  # trait id -> {tier_name_lower -> tier int} (injected via GameQuery/GameData)
 static var _icon_fallback_cache: Dictionary = {}  # path -> Texture2D (or null) for disk-loaded icons
+static var _history_vi_to_id: Dictionary = {}  # authored world_history VI text -> authored event id (for EN/localized Recent History)
+static var _history_vi_indexed: bool = false
 
+## Optional live [GameData] reference (injected by MapScreen; falls back to [Loc]'s bound GameData when unset).
+var gd: GameData = null
 ## The lifespan share left under which the age line warns (hud.md lifespan_warn_share).
 var lifespan_warn_share: float = 0.1
 ## Optional layout height override (<= 0 reads the viewport height); used by tests and layout callers.
@@ -289,15 +309,44 @@ static func _add_sym_icon(
 	return tr
 
 
-static func _combat_stat_sym_id(k: String) -> String:
-	if COMBAT_STAT_SYM_IDS.has(k):
-		return str(COMBAT_STAT_SYM_IDS[k])
+static func _resolve_painted_ref(ref: String, cb: bool = false) -> Texture2D:
+	if ref == "":
+		return null
+	if ref.begins_with("atlas:"):
+		return DaoWayIcons.atlas_texture(ref.trim_prefix("atlas:"))
+	if ref.begins_with("res://"):
+		return Illustrated.tex(ref)
+	return UiSymbols.tex(ref, cb)
+
+
+static func _combat_group_texture(grp_id: String, cb: bool = false) -> Texture2D:
+	var ref: String = str(COMBAT_GROUP_ICONS.get(grp_id, "badge_combat_jian"))
+	var t: Texture2D = _resolve_painted_ref(ref, cb)
+	return t if t != null else UiSymbols.tex("badge_combat_jian", cb)
+
+
+static func _combat_stat_texture(k: String, cb: bool = false) -> Texture2D:
+	if COMBAT_STAT_ART.has(k):
+		var t: Texture2D = _resolve_painted_ref(str(COMBAT_STAT_ART[k]), cb)
+		if t != null:
+			return t
 	if k.begins_with("resist:"):
 		var sub: String = k.substr(7).strip_edges().to_lower()
-		if RESIST_ELEM_SYM_IDS.has(sub):
-			return str(RESIST_ELEM_SYM_IDS[sub])
-		return "status_shield"
-	return "rating"
+		if RESIST_ATLAS_KEYS.has(sub):
+			var at: Texture2D = DaoWayIcons.atlas_texture(str(RESIST_ATLAS_KEYS[sub]))
+			if at != null:
+				return at
+		if RESIST_ELEM_SLUGS.has(sub):
+			var eslug: String = str(RESIST_ELEM_SLUGS[sub])
+			var et: Texture2D = RosewoodTheme.element_icon_texture(eslug, cb)
+			if et != null:
+				return et
+		var rt: Texture2D = DaoWayIcons.atlas_texture("statc_resist_pct_small")
+		if rt != null:
+			return rt
+		return UiSymbols.tex("ward:resist", cb)
+	var fb: Texture2D = UiSymbols.tex("ward:shield", cb)
+	return fb if fb != null else UiSymbols.tex("badge_combat_jian", cb)
 
 
 static func _verb_icon_id(vd: Dictionary) -> String:
@@ -950,12 +999,16 @@ func _build() -> void:
 	# left: the portrait (top-cropped so heads never clip), the name plaque, the Thiên phú tiles
 	var pw: float = 180.0 if compact else 270.0
 	var ph: float = _portrait_height()
+	var portrait_h: float = ph
+	var portrait_w: float = minf(pw, 136.0) if compact else minf(pw, roundf(portrait_h * 0.92))
 	var left := _UI.vbox(top, 2 if compact else (4 if mid_h else 6), "LeftColumn")
 	left.custom_minimum_size = Vector2(pw, 0)
 	var portrait: Control = Illustrated.portrait_frame(
-		PortraitPicker.texture_for(v.get("portrait", {})), Vector2(pw, ph), "?"
+		PortraitPicker.texture_for(v.get("portrait", {})), Vector2(portrait_w, portrait_h), "?"
 	)
 	portrait.name = "Portrait"
+	portrait.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	Illustrated.attach_realm_portrait_frame(portrait, _resolve_realm_index(v))
 	left.add_child(portrait)
 	var plq: PanelContainer = Illustrated.plaque(str(v.get("name", "")))
 	plq.name = "NamePlaque"
@@ -1036,16 +1089,21 @@ func _person_bar() -> void:
 # history, and the verbs (only Greet runs; the rest say why not).
 func _build_interact(v: Dictionary, g: Control) -> void:
 	var p: Dictionary = v.get("person", {})
-	var top := _UI.hbox(g, 10 if compact else 12)
-	var pw: float = 140.0 if compact else 190.0
-	var pf: Control = Illustrated.portrait_frame(
-		PortraitPicker.texture_for(v.get("portrait", {})), Vector2(pw, pw * 1.2), ""
+	var who: VBoxContainer = section_in(g, "interact", _t("ui.char.who_they_are"), true, "win_character")
+	var portrait_sz: Vector2 = Vector2(136.0, 152.0) if compact else Vector2(164.0, 184.0)
+	var banner: Dictionary = Illustrated.portrait_banner_row(
+		who,
+		PortraitPicker.texture_for(v.get("portrait", {})),
+		portrait_sz,
+		str(v.get("name", ""))
 	)
-	pf.name = "Portrait"
-	pf.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	top.add_child(pf)
-	var who: VBoxContainer = section_in(top, "interact", _t("ui.char.who_they_are"), true, "win_character")
-	var npc_hero := _UI.hbox(who, 8 if compact else 10, "NpcRealmHeroRow")
+	var pf: Control = banner.get("portrait_frame", null) as Control
+	if pf != null:
+		pf.name = "Portrait"
+		Illustrated.attach_realm_portrait_frame(pf, _resolve_realm_index(v))
+	var info_col: VBoxContainer = banner.get("info_col", who) as VBoxContainer
+	var footer_col: VBoxContainer = banner.get("footer_col", who) as VBoxContainer
+	var npc_hero := _UI.hbox(info_col, 8 if compact else 10, "NpcRealmHeroRow")
 	npc_hero.add_child(Illustrated.realm_crest(_resolve_realm_index(v), 38.0 if compact else 46.0, true))
 	var npc_hero_col := _UI.vbox(npc_hero, 2, "NpcRealmHeroText", true)
 	npc_hero_col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -1073,7 +1131,7 @@ func _build_interact(v: Dictionary, g: Control) -> void:
 		)
 		var att_esc: String = UiSymbols.escape_bbcode(att_raw)
 		att_bb = ("[color=%s][b]%s[/b][/color]" % [att_hex, att_esc]) if att_hex != "" else att_esc
-	rich_row(_t("ui.char.attitude"), att_bb, null, who, "sym_reputation", true, colourblind)
+	rich_row(_t("ui.char.attitude"), att_bb, null, info_col, "win_relationships", true, colourblind)
 	var where_place: String = UiSymbols.escape_bbcode(str(p.get("place", "")))
 	var where_bb: String = (
 		"%s  [color=%s](%s)[/color]"
@@ -1081,14 +1139,18 @@ func _build_interact(v: Dictionary, g: Control) -> void:
 		if bool(p.get("here", false))
 		else where_place
 	)
-	rich_row(_t("ui.char.where"), where_bb, null, who, "win_places", true, colourblind)
+	rich_row(_t("ui.char.where"), where_bb, null, info_col, "win_places", true, colourblind)
 	var home_s: String = str(p.get("home", "")) if str(p.get("home", "")) != "" else _t("ui.fight.none")
-	rich_row(_t("ui.outliner.home"), UiSymbols.escape_bbcode(home_s), null, who, "win_abode", true, colourblind)
+	rich_row(_t("ui.outliner.home"), UiSymbols.escape_bbcode(home_s), null, info_col, "win_abode", true, colourblind)
 	var ts: Array = Array(v.get("traits", []))
 	if not ts.is_empty():
-		var flow := _UI.hflow(who, 6, 6)
+		_UI.rule(footer_col, Color(Illustrated.BRASS_DIM, 0.42), 1.0, "NpcTraitsDivider")
+		var flow := _UI.hflow(footer_col, 6, 6, "NpcTraitsStrip")
+		flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		for t in ts:
-			flow.add_child(_trait_chip(t, 36.0 if compact else 44.0))
+			flow.add_child(_trait_chip(t, 36.0 if compact else 42.0))
+	else:
+		footer_col.visible = false
 	var cols: GridContainer = Illustrated.grid(g, 1 if compact else 2, 8)
 	var ties_box: VBoxContainer = Illustrated.inset(cols, _t("ui.char.ties"), true, "win_relationships")
 	ties_box.name = "TiesBox"
@@ -1097,7 +1159,9 @@ func _build_interact(v: Dictionary, g: Control) -> void:
 		line(_t("ui.fight.none"), ties_box)
 	for t in ties:
 		var r := _UI.hbox(ties_box, 8)
-		r.add_child(Illustrated.medallion(PortraitPicker.texture_for(t.get("portrait", {})), 34.0))
+		var tp: Dictionary = t.get("portrait", {}) if t.get("portrait") is Dictionary else {}
+		var tie_ridx: int = int(t.get("realm_index", tp.get("realm", -1)))
+		r.add_child(Illustrated.medallion(PortraitPicker.texture_for(tp), 34.0, false, null, tie_ridx))
 		var kinds: Array = Array(t.kinds)
 		if not kinds.is_empty():
 			_add_sym_icon(r, "tie:" + str(kinds[0]).to_lower(), 16, colourblind, "TieKindIcon")
@@ -1110,7 +1174,8 @@ func _build_interact(v: Dictionary, g: Control) -> void:
 		b.pressed.connect(func(): open_requested.emit("person", tid, ""))
 		r.add_child(b)
 	var hist_box: VBoxContainer = Illustrated.inset(cols, _t("ui.char.recent_history"), true, "sym_chronicle")
-	var hist: Array = Array(p.get("history", []))
+	var hist_events: Array = Array(p.get("history_events", []))
+	var hist: Array = hist_events if not hist_events.is_empty() else Array(p.get("history", []))
 	if hist.is_empty():
 		line(_t("ui.fight.none"), hist_box)
 	for i in hist.size():
@@ -1119,7 +1184,7 @@ func _build_interact(v: Dictionary, g: Control) -> void:
 			div.color = Color(Illustrated.BRASS_DIM, 0.32)
 			div.custom_minimum_size = Vector2(0, 1)
 			hist_box.add_child(div)
-		var hl: Label = line("• " + str(hist[i]), hist_box)
+		var hl: Label = line("• " + _format_recent_history_line(hist[i]), hist_box)
 		hl.add_theme_font_size_override("font_size", 14)
 	# Live NPC Interaction & Dialogue (#30) + 19 Trait verb: hooks grouped panel (person.md P3, AC-NI-27).
 	var verbs_heading: String = (
@@ -1296,6 +1361,8 @@ func _build_interact(v: Dictionary, g: Control) -> void:
 			if not (raw_vd is Dictionary):
 				continue
 			var vd: Dictionary = raw_vd as Dictionary
+			if bool(vd.get("structural_block", false)) or not bool(vd.get("shown", true)):
+				continue
 			var b: Button = _build_verb_row(pid, vd, v_block, gbox)
 			if first_btn == null and b != null and not b.disabled:
 				first_btn = b
@@ -1312,7 +1379,7 @@ func _build_verb_row(pid: String, vd: Dictionary, v_block: Dictionary, parent: C
 	var v_time: float = float(vd.get("time", 0.0))
 	var is_greyed: bool = bool(vd.get("greyed", false))
 	var is_disabled: bool = is_greyed or bool(vd.get("disabled", false))
-	var dis_reason: String = str(vd.get("grey_reason", "")) if is_greyed else str(vd.get("disabled_reason", ""))
+	var dis_reason: String = _localized_verb_lock_reason(vd, is_greyed)
 	if not is_disabled and _event_locked and v_time > 0.0:
 		is_disabled = true
 		dis_reason = _t("ui.char.an_event_is_waiting")
@@ -1414,12 +1481,32 @@ func _build_verb_row(pid: String, vd: Dictionary, v_block: Dictionary, parent: C
 	return b
 
 
+func _locked_tag() -> String:
+	var l: Loc = _loc()
+	if l != null and l.has_key("ui.char.locked_tag"):
+		return l.t("ui.char.locked_tag")
+	return "[Locked]"
+
+
+func _localized_verb_lock_reason(vd: Dictionary, is_greyed: bool) -> String:
+	var raw_items: Variant = (
+		vd.get("grey_reason_items", vd.get("reason_items", []))
+		if is_greyed
+		else vd.get("disabled_reason_items", vd.get("reason_items", []))
+	)
+	if raw_items is Array and not (raw_items as Array).is_empty():
+		var resolved: String = InteractionRules.localized_reasons(raw_items as Array, _loc())
+		if resolved != "":
+			return resolved
+	return str(vd.get("grey_reason", "")) if is_greyed else str(vd.get("disabled_reason", ""))
+
+
 func _verb_status_text(vd: Dictionary, is_greyed: bool, is_disabled: bool, dis_reason: String) -> String:
 	var vid: String = str(vd.get("id", ""))
 	if is_greyed:
-		return "[Locked] " + (dis_reason if dis_reason != "" else _t("ui.char.requirements_not_met"))
+		return _locked_tag() + " " + (dis_reason if dis_reason != "" else _t("ui.char.requirements_not_met"))
 	if is_disabled:
-		return "[Locked] " + (dis_reason if dis_reason != "" else _t("ui.centre.unavailable"))
+		return _locked_tag() + " " + (dis_reason if dis_reason != "" else _t("ui.centre.unavailable"))
 	if vid == "threaten" and float(vd.get("threat_chance", -1.0)) >= 0.0:
 		return "◆ %d%% %s" % [int(roundf(float(vd.threat_chance) * 100.0)), _t("ui.char.odds")]
 	if bool(vd.get("always_accept", false)):
@@ -1806,11 +1893,12 @@ func _build_verb_panel(pid: String, vd: Dictionary, v_block: Dictionary, parent:
 					_UI.lbl(
 						buy_col,
 						(
-							"[Locked] %s (%s %s)"
+							"%s %s (%s %s)"
 							% [
+								_locked_tag(),
 								str(bd_it.get("name", biid)),
 								_t("ui.char.needs"),
-								str(bd_it.get("band_needed", "friendly"))
+								InteractionRules.localized_band(str(bd_it.get("band_needed", "friendly")), _loc())
 							]
 						),
 						0,
@@ -2106,47 +2194,78 @@ func _build_verb_panel(pid: String, vd: Dictionary, v_block: Dictionary, parent:
 	focus_later(confirm_b if can_confirm else cancel_b)
 
 
-# The tab row in the sticky header: one toggle per tab, the open one pressed (Ctrl+Tab / Ctrl+Shift+Tab step them).
+# The tab row in the sticky header: R-3 Single Tab-Bar SSOT via WindowUiHelpers.tab_strip() / style_active_tab()
+# (Ctrl+Tab / Ctrl+Shift+Tab step them; Tab_<id> names and toggle signals preserved).
 func _build_tabs() -> void:
-	var row := _UI.hbox(header, 3 if compact else 4, "Tabs")
+	var tab_specs: Array = []
 	for t in TABS:
 		var tkey: String = str(t[0])
 		if tkey == "interact" and not shows_other():
 			continue
-		var is_active: bool = tkey == _tab
-		var b := _UI.btn(row, _t_dyn(str(t[1])), open_tab.bind(tkey), "Tab_" + tkey)
-		_UI.ctl(b, {"toggle": true, "pressed": is_active})
-		b.accessibility_name = b.text + ((", " + _t("ui.dao_do.selected")) if b.button_pressed else "")
+		var lbl_s: String = _t_dyn(str(t[1]))
+		var is_act: bool = tkey == _tab
+		tab_specs.append(
+			{
+				"id": tkey,
+				"label": lbl_s,
+				"name": "Tab_" + tkey,
+				"icon_id": str(TAB_ICONS.get(tkey, "")),
+				"a11y": lbl_s + ((", " + _t("ui.dao_do.selected")) if is_act else ""),
+			}
+		)
+	var strip: Control = _UI.tab_strip(header, tab_specs, _tab, open_tab, compact)
+	strip.name = "Tabs"
+	var btn_map: Dictionary = Dictionary(strip.get_meta(&"tab_buttons", {}))
+	for tkey in btn_map:
+		var b: Button = btn_map[tkey] as Button
+		if b == null:
+			continue
+		var is_active: bool = str(tkey) == _tab
 		_style_tab_button(b, compact, is_active)
-		if compact:
-			b.add_theme_font_size_override(&"font_size", 13)
-		_set_btn_icon(b, str(TAB_ICONS.get(tkey, "")), 14 if compact else 16, colourblind, 4 if compact else 5)
 		if is_active:
-			var ul := ColorRect.new()
-			ul.name = "ActiveTabUnderline"
-			ul.color = Color("#E8C166")
-			ul.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-			ul.offset_top = -2.0
-			ul.offset_bottom = 0.0
-			ul.offset_left = 2.0
-			ul.offset_right = -2.0
-			ul.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			b.add_child(ul)
+			for rail_spec in [
+				["ActiveTabTopGilt", Control.PRESET_TOP_WIDE, 0.0, 2.0],
+				["ActiveTabUnderline", Control.PRESET_BOTTOM_WIDE, -2.0, 0.0],
+			]:
+				var rail := ColorRect.new()
+				rail.name = str(rail_spec[0])
+				rail.color = Color("#E8C166")
+				rail.set_anchors_preset(rail_spec[1] as Control.LayoutPreset)
+				rail.offset_top = float(rail_spec[2])
+				rail.offset_bottom = float(rail_spec[3])
+				rail.offset_left = 2.0
+				rail.offset_right = -2.0
+				rail.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				b.add_child(rail)
 
 
-## Styles a section tab toggle so the active tab shows a crisp 2 px antique-brass (#C9A25A) border, lit wood fill,
-## warm gold-bone text, and vivid #E8C166 bottom underline.
+## Styles a section tab button through [method WindowUiHelpers.style_active_tab] while preserving compact density
+## and the antique-brass 2 px pressed-state contract for active tabs.
 static func _style_tab_button(b: Button, is_compact: bool = false, is_active: bool = false) -> void:
-	_UI.style_tab_toggle(b, is_compact)
+	_UI.style_active_tab(b, is_active, is_compact)
 	if is_compact:
+		b.custom_minimum_size = Vector2(0.0, 26.0)
+		b.add_theme_constant_override(&"icon_max_width", 14)
+		b.add_theme_constant_override(&"h_separation", 4)
 		for st in [&"normal", &"hover", &"pressed", &"hover_pressed"]:
 			var sb: StyleBoxFlat = b.get_theme_stylebox(st) as StyleBoxFlat
 			if sb != null:
 				sb.content_margin_top = 2.0
 				sb.content_margin_bottom = 2.0
-	b.add_theme_color_override(&"font_pressed_color", Color("#F9E4A6"))
-	b.add_theme_color_override(&"font_hover_pressed_color", Color("#FFF2C2"))
 	if is_active:
+		var act_prs := _UI.sb(
+			Color("#422819"),
+			Illustrated.BRASS,
+			2,
+			3,
+			8.0 if is_compact else 11.0,
+			2.0 if is_compact else 5.0,
+			1,
+			Color(0.06, 0.03, 0.01, 0.35)
+		)
+		b.add_theme_stylebox_override(&"pressed", act_prs)
+		b.add_theme_color_override(&"font_pressed_color", Color("#FFF4D8"))
+		b.add_theme_color_override(&"font_hover_pressed_color", Color("#FFF9E8"))
 		# Suppress the stark focus outline on the already-highlighted active tab when focused on initial open.
 		b.add_theme_stylebox_override(&"focus", StyleBoxEmpty.new())
 
@@ -2212,9 +2331,11 @@ func step_tab(dir: int) -> void:
 
 func _build_header(v: Dictionary) -> void:
 	var who_name: String = str(v.get("name", ""))
-	var nums := _UI.hbox(null, -1, "HeaderMeta")
+	var nums: HBoxContainer = _UI.header_meta_bar(header, &"paper")
+	nums.name = "HeaderMeta"
+	nums.add_theme_constant_override(&"separation", 8)
 	var ic_px: int = 14 if compact else 16
-	var age_group := _UI.hbox(null, 5 if compact else 6, "", true)
+	var age_group := _UI.hbox(nums, 5 if compact else 6, "", true)
 	_add_sym_icon(age_group, "lifespan", ic_px, colourblind, "HeaderLifespanIcon")
 	var age := Label.new()
 	var age_v: float = float(v.get("age", 0.0))
@@ -2224,6 +2345,9 @@ func _build_header(v: Dictionary) -> void:
 		_t("ui.char.age", {"p0": int(age_v), "p1": int(life)}) + " (" + HudReadouts.years_left_text(age_v, life) + ")"
 	)
 	age.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_UI.apply_surface_ink(age, &"paper", false, &"bad" if warn else &"")
+	if warn:
+		age.add_theme_color_override(&"font_color", RosewoodTheme.semantic_bad_paper(colourblind))
 	if compact:
 		age.add_theme_font_size_override("font_size", 13)
 	var life_tip: Dictionary = breakdown_tip(
@@ -2232,18 +2356,13 @@ func _build_header(v: Dictionary) -> void:
 		_t("ui.map.when_age_reaches_lifespan_this_life_ends"),
 		_loc()
 	)
-	if warn:
-		age.add_theme_color_override(
-			"font_color", RosewoodTheme.SEMANTIC_BAD_PAPER_CB if colourblind else Illustrated.CINNABAR
-		)
 	TooltipLayer.set_tip(age, life_tip)
 	age_group.add_child(age)
 	if warn:
 		var badge: PanelContainer = _lifespan_warning_badge(compact, _loc())
 		TooltipLayer.set_tip(badge, life_tip)
 		age_group.add_child(badge)
-	nums.add_child(age_group)
-	var power_group := _UI.hbox(null, 5, "HeaderRatingGroup")
+	var power_group := _UI.hbox(nums, 5, "HeaderRatingGroup")
 	power_group.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_add_sym_icon(power_group, "rating", ic_px, colourblind, "HeaderRatingIcon")
 	var power := Label.new()
@@ -2258,6 +2377,7 @@ func _build_header(v: Dictionary) -> void:
 		)
 	)
 	power.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_UI.apply_surface_ink(power, &"paper", false)
 	if compact:
 		power.add_theme_font_size_override("font_size", 13)
 	var power_tip := {
@@ -2267,9 +2387,55 @@ func _build_header(v: Dictionary) -> void:
 	TooltipLayer.set_tip(power, power_tip)
 	TooltipLayer.set_tip(power_group, power_tip)
 	power_group.add_child(power)
-	nums.add_child(power_group)
-	header.add_child(nums)
+	var ss: Dictionary = _resolve_social_status(v)
+	var ss_label: String = str(ss.get("label", "")).strip_edges()
+	if ss_label != "":
+		var ss_badge: PanelContainer = _social_status_badge(ss, compact, colourblind)
+		nums.add_child(ss_badge)
 	header.accessibility_name = _t("ui.char.character_sheet") + ((", " + who_name) if who_name != "" else "")
+
+
+func _resolve_social_status(v: Dictionary) -> Dictionary:
+	var raw_ss: Variant = v.get("social_status", null)
+	if not (raw_ss is Dictionary) or (raw_ss as Dictionary).is_empty():
+		var p_d: Variant = v.get("person", null)
+		if p_d is Dictionary and (p_d as Dictionary).get("social_status", null) is Dictionary:
+			raw_ss = (p_d as Dictionary).get("social_status")
+	if not (raw_ss is Dictionary) or (raw_ss as Dictionary).is_empty():
+		var port_d: Variant = v.get("portrait", null)
+		if port_d is Dictionary and (port_d as Dictionary).get("social_status", null) is Dictionary:
+			raw_ss = (port_d as Dictionary).get("social_status")
+	if not (raw_ss is Dictionary) or (raw_ss as Dictionary).is_empty():
+		return {}
+	return _QCommon.format_social_status(raw_ss as Dictionary, _loc())
+
+
+## Concise 1-line themed social-status pill for CharacterWindow HeaderMeta (Dao Companion of X,
+## Vowed Widow, Vowed Celibate, Solitary Dao-Seeker, Widowed).
+static func _social_status_badge(ss: Dictionary, is_compact: bool = false, cb: bool = false) -> PanelContainer:
+	var pill := _UI.panel(null, null, "SocialStatusBadge")
+	var status_k: String = str(ss.get("status", ""))
+	var bg_col: Color = Color("#3A2718") if status_k == "married" else Color("#2B221B")
+	var bd_col: Color = Illustrated.BRASS if status_k == "married" else Illustrated.BRASS_DIM
+	var sb := _UI.sb(bg_col, bd_col, 1, 3, 6, 1)
+	_UI.ctl(pill, {"sb": sb, "sfv": Control.SIZE_SHRINK_CENTER})
+	var row_box := _UI.hbox(pill, 4)
+	var sym_id: String = "tie_dao_lu" if status_k == "married" else "win_relationships"
+	_add_sym_icon(row_box, sym_id, 12 if is_compact else 14, cb, "SocialStatusIcon")
+	var lbl := _UI.lbl(row_box, str(ss.get("label", "")), 0, null, false, &"", "SocialStatusLabel")
+	lbl.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
+	_UI.ctl(lbl, {"fc": Illustrated.BONE, "fs": 11 if is_compact else 13})
+	var summary_s: String = str(ss.get("summary", ""))
+	var late_s: String = str(ss.get("late_spouse_name", "")).strip_edges()
+	var tip_dict := {
+		"title": str(ss.get("label", "")),
+		"summary": summary_s,
+	}
+	if late_s != "" and status_k in ["vowed_widow", "widowed_open"]:
+		tip_dict["fact"] = late_s
+	TooltipLayer.set_tip(pill, tip_dict)
+	TooltipLayer.set_tip(lbl, tip_dict)
+	return pill
 
 
 ## Themed brass-and-cinnabar warning pill replacing raw OS hourglass emoji on low remaining lifespan.
@@ -2286,6 +2452,68 @@ static func _lifespan_warning_badge(is_compact: bool = false, loc_override: Loc 
 	return pill
 
 
+func _ensure_history_vi_index(l: Loc) -> void:
+	if _history_vi_indexed:
+		return
+	if l != null:
+		var vi_doc: Dictionary = l.load_overlay_document("world_history", "vi")
+		var recs: Variant = vi_doc.get("records", null)
+		if recs is Dictionary:
+			for raw_id in (recs as Dictionary).keys():
+				var rv: Variant = (recs as Dictionary)[raw_id]
+				if rv is Dictionary:
+					var txt: String = str((rv as Dictionary).get("text", "")).strip_edges()
+					if txt != "" and not _history_vi_to_id.has(txt):
+						_history_vi_to_id[txt] = str(raw_id)
+	var live_gd: GameData = gd if gd != null else (l._gd if l != null else null)
+	if live_gd != null and live_gd.registry != null and live_gd.registry.has_file("world_history"):
+		for raw_ev in Array(live_gd.file("world_history").get("events", [])):
+			if raw_ev is Dictionary:
+				var ev_d: Dictionary = raw_ev as Dictionary
+				var txt_vi: String = str(ev_d.get("text_vi", "")).strip_edges()
+				var eid: String = str(ev_d.get("id", "")).strip_edges()
+				if txt_vi != "" and eid != "" and not _history_vi_to_id.has(txt_vi):
+					_history_vi_to_id[txt_vi] = eid
+	if not _history_vi_to_id.is_empty():
+		_history_vi_indexed = true
+
+
+func _format_recent_history_line(entry: Variant) -> String:
+	var l: Loc = _loc()
+	if entry is Dictionary:
+		var ed: Dictionary = entry as Dictionary
+		if l != null:
+			var rendered: String = l.render_chronicle(ed)
+			if rendered != "":
+				return rendered
+		return str(ed.get("text", ""))
+	var raw_txt: String = str(entry).strip_edges()
+	if raw_txt == "" or l == null:
+		return raw_txt
+	_ensure_history_vi_index(l)
+	var authored_id: String = str(_history_vi_to_id.get(raw_txt, ""))
+	if authored_id != "":
+		var rendered: String = l.render_chronicle({"data": {"id": authored_id}, "text": raw_txt})
+		if rendered != "":
+			return rendered
+	return raw_txt
+
+
+func _sect_rank_label(v: Dictionary) -> String:
+	var raw_rank: String = str(v.get("rank", "")).strip_edges()
+	var sname: String = str(v.get("sect", "")).strip_edges()
+	var low: String = raw_rank.to_lower()
+	if sname != "" and (low == "tong_chu" or low == "sect head" or low == "tông chủ" or low == "sect head (tông chủ)"):
+		var l: Loc = _loc()
+		var loc_code: String = l.active_locale() if l != null else ""
+		var live_gd: GameData = gd if gd != null else (l._gd if l != null else null)
+		var sex_s: String = str(v.get("gender", v.get("sex", ""))).strip_edges()
+		if sex_s == "" and v.get("portrait") is Dictionary:
+			sex_s = str((v["portrait"] as Dictionary).get("sex", "")).strip_edges()
+		return SectMembers.leader_title_for_sect(live_gd, sname, "vi" if loc_code == "vi" else "", sex_s)
+	return raw_rank
+
+
 func _standing(v: Dictionary) -> String:
 	var parts: Array = [
 		(
@@ -2295,7 +2523,8 @@ func _standing(v: Dictionary) -> String:
 		)
 	]
 	if str(v.get("sect", "")) != "":
-		parts.append(str(v.sect) + ((", " + str(v.rank)) if str(v.get("rank", "")) != "" else ""))
+		var rank_s: String = _sect_rank_label(v)
+		parts.append(str(v.sect) + ((", " + rank_s) if rank_s != "" else ""))
 	else:
 		parts.append(_t("ui.char.loose_cultivator_tan_tu"))
 	return " · ".join(parts)
@@ -2522,7 +2751,7 @@ func _build_cultivation(v: Dictionary, parent: Control) -> void:
 		bt_toggle.add_theme_color_override("font_pressed_color", Color("#F4E5C0"))
 		bt_toggle.add_theme_color_override("font_hover_color", Color("#F4E5C0"))
 		bt_toggle.add_theme_color_override("font_hover_pressed_color", Color("#F4E5C0"))
-		bt_toggle.add_theme_color_override("font_disabled_color", Color(Illustrated.BONE, 0.52))
+		bt_toggle.add_theme_color_override("font_disabled_color", RosewoodTheme.DISABLED_PAPER_INK)
 		var bt_tip: Dictionary = {
 			"title": _t("ui.char.breakthrough_talisman_pha_canh_phu"),
 			"fact": _t("ui.char.pill_attempts_only_default_on_first_pill_att"),
@@ -3034,7 +3263,8 @@ static func _trait_chip(t: Dictionary, d: float = 40.0) -> PanelContainer:
 func _standing_rest(v: Dictionary) -> String:
 	var parts: Array = []
 	if str(v.get("sect", "")) != "":
-		parts.append(str(v.sect) + ((", " + str(v.rank)) if str(v.get("rank", "")) != "" else ""))
+		var rank_s: String = _sect_rank_label(v)
+		parts.append(str(v.sect) + ((", " + rank_s) if rank_s != "" else ""))
 	else:
 		parts.append(_t("ui.char.loose_cultivator_tan_tu"))
 	parts.append(_t("ui.char.age_2", {"p0": int(float(v.get("age", 0.0))), "p1": int(float(v.get("lifespan", 0.0)))}))
@@ -3960,6 +4190,10 @@ func _build_formations(f: Dictionary, parent: Control) -> void:
 			var idea := _UI.wlbl(centre, "", 13, Color("#D4C5A6"), &"", "FormationIdea", true)
 			idea.text = str(cur.idea)
 			idea.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		var cur_origin: String = _resolve_diagram_origin(str(cur.get("id", "")), str(cur.get("origin", "")))
+		if cur_origin != "":
+			var origin_lbl := _UI.wlbl(centre, cur_origin, 12, Color("#C9B896"), &"", "FormationOrigin", true)
+			origin_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var pouch: Dictionary = view.get("talisman_pouch", {}) if view.get("talisman_pouch") is Dictionary else {}
 	if not pouch.is_empty():
 		_build_talisman_pouch_subrow(pouch, centre, look_only)
@@ -5104,22 +5338,23 @@ func _formation_card(k: Dictionary, look_only: bool, active_id: String = "") -> 
 	var sub_col: Color = Color("#E3D2AE") if is_set else (Color("#C8B89A") if can_use else Color("#8E816C"))
 	_UI.ctl(sub, {"fc": sub_col, "fs": 11 if compact else 12, "mf": Control.MOUSE_FILTER_IGNORE})
 	col.add_child(sub)
-	TooltipLayer.set_tip(
-		b,
-		{
-			"title": "%s · %s" % [str(k.name), str(k.get("name_vi", ""))],
-			"fact": str(k.reason) if not can_use else "",
-			"summary":
-			(
-				str(vv.get("idea", ""))
-				+ (
-					("  " + _t("ui.char.taught_by", {"p0": str(vv.taught_by)}))
-					if str(vv.get("taught_by", "")) != ""
-					else ""
-				)
+	var card_origin: String = _resolve_diagram_origin(str(k.id), str(vv.get("origin", "")))
+	var card_tip: Dictionary = {
+		"title": "%s · %s" % [str(k.name), str(k.get("name_vi", ""))],
+		"fact": str(k.reason) if not can_use else "",
+		"summary":
+		(
+			str(vv.get("idea", ""))
+			+ (
+				("  " + _t("ui.char.taught_by", {"p0": str(vv.taught_by)}))
+				if str(vv.get("taught_by", "")) != ""
+				else ""
 			)
-		}
-	)
+		)
+	}
+	if card_origin != "":
+		card_tip["lore"] = card_origin
+	TooltipLayer.set_tip(b, card_tip)
 	b.accessibility_name = (
 		"%s, %s%s"
 		% [
@@ -5139,6 +5374,19 @@ func _formation_card(k: Dictionary, look_only: bool, active_id: String = "") -> 
 				action_requested.emit("set_diagram", [id])
 	)
 	return b
+
+
+## Resolves localized school-lineage origin stamp for a combat formation diagram via Tier-2 L10n overlay.
+func _resolve_diagram_origin(diag_id: String, fallback: String = "") -> String:
+	var id_clean: String = diag_id.strip_edges()
+	if id_clean == "":
+		return ""
+	var l: Loc = _loc()
+	if l != null:
+		var hit: String = l.resolve_optional_data("crafting_diagrams", id_clean, "origin").strip_edges()
+		if hit != "":
+			return hit
+	return fallback.strip_edges()
 
 
 # An art card: its painted icon, name, and where it sits; with a node selected, a click places it there.
@@ -5366,8 +5614,8 @@ static func _resolve_art_icon_path(art: Dictionary, cb: bool = false) -> String:
 	if elem == "":
 		for raw_tag in Array(art.get("tags", [])):
 			var ts: String = str(raw_tag).strip_edges().to_lower()
-			if RESIST_ELEM_SYM_IDS.has(ts):
-				elem = ts
+			if RESIST_ELEM_SLUGS.has(ts):
+				elem = str(RESIST_ELEM_SLUGS[ts])
 				break
 	if elem != "":
 		var p_elem: String = UiSymbols.path("elem:" + elem, cb)
@@ -5444,7 +5692,17 @@ func _combat_hint_text(k: String) -> String:
 
 
 func _build_combat_numbers(v: Dictionary, parent: Control) -> void:
-	var box: VBoxContainer = section_in(parent, "combat", _t("ui.char.combat_numbers"), true, "status_combat")
+	var box: VBoxContainer = section_in(parent, "combat", _t("ui.char.combat_numbers"), true, "badge_combat_jian")
+	if compact:
+		box.add_theme_constant_override(&"separation", 4)
+		if box.get_parent() is PanelContainer:
+			var csb := Illustrated.recess(Illustrated.PAPER, Color(Illustrated.SEPIA, 0.85), 1, 6.0, 2)
+			csb.content_margin_top = 4.0
+			csb.content_margin_bottom = 5.0
+			(box.get_parent() as PanelContainer).add_theme_stylebox_override(&"panel", csb)
+		var crule: Control = box.find_child("FiligreeRule", true, false) as Control
+		if crule != null:
+			crule.custom_minimum_size.y = 5.0
 	var rows: Array = Array(v.get("combat", []))
 	if rows.is_empty():
 		line("—", box)
@@ -5458,48 +5716,99 @@ func _build_combat_numbers(v: Dictionary, parent: Control) -> void:
 	)
 	if not res_keys.is_empty():
 		groups.append(["Resistances", res_keys])
-	var stat_ic_px: float = 20.0 if compact else 24.0
+	var stat_ic_px: float = 22.0 if compact else 24.0
+	var tile_h: float = 44.0 if compact else 46.0
+	var tile_pad: float = 5.0 if compact else 6.0
+	var pf_c: Dictionary = v.get("preflight", {}) if v.get("preflight") is Dictionary else {}
 	for g in groups:
 		var keys: Array = Array(g[1]).filter(func(k): return by_key.has(k))
 		if keys.is_empty():
 			continue
 		var grp_id: String = str(g[0])
-		var gh := _UI.hbox(box, 5)
-		_add_sym_icon(gh, str(COMBAT_GROUP_ICONS.get(grp_id, "status_combat")), 16, colourblind)
-		_UI.lbl(gh, _combat_group_label(grp_id), 0, null, false, &"RowLabel")
-		var grid: GridContainer = Illustrated.grid(box, 2 if compact else 4, 8)
-		grid.name = "CombatGroup_" + grp_id.replace(" ", "_")
+		var gh: HBoxContainer = Illustrated.brass_section_header(
+			box, _combat_group_label(grp_id), _combat_group_texture(grp_id, colourblind)
+		)
+		gh.custom_minimum_size = Vector2(0.0, 24.0 if compact else 28.0)
+		var gh_title: Label = gh.find_child("HeaderTitle", true, false) as Label
+		if gh_title != null and compact:
+			gh_title.add_theme_font_size_override(&"font_size", 12)
+		var tile_items: Array = []
+		var meta_by_name: Dictionary = {}
 		for k in keys:
+			var ks: String = str(k)
 			var st: Dictionary = by_key[k]
 			var val: float = float(st.value)
-			var shown: String = ("%.0f%%" % (val * 100.0)) if k in COMBAT_SHARES else num(val)
-			if k == "crit_mult":
+			var shown: String = ("%.0f%%" % (val * 100.0)) if ks in COMBAT_SHARES else num(val)
+			if ks == "crit_mult":
 				shown = "x%.2f" % val
 			var label: String = _t_dyn(str(st.label)).trim_prefix(_t("ui.char.resistance"))
-			var st_tex: Texture2D = UiSymbols.tex(_combat_stat_sym_id(str(k)), colourblind)
-			var tl: PanelContainer = Illustrated.tile(st_tex, label, shown, "", 0.0)
-			if k in COMBAT_SHARES:
-				tl.accessibility_name = "%s %.0f %%" % [label, val * 100.0]
-			_polish_xuan_tile(tl, 0.0, 7.0)
-			var st_ic: Control = tl.find_child("TileIcon", true, false) as Control
-			if st_ic != null:
-				st_ic.custom_minimum_size = Vector2(stat_ic_px, stat_ic_px)
-			tl.name = "Stat_" + str(k).replace(":", "_")
-			TooltipLayer.set_tip(
-				tl,
+			var st_tex: Texture2D = _combat_stat_texture(ks, colourblind)
+			var node_nm: String = "Stat_" + ks.replace(":", "_")
+			var a11y_s: String = (
+				("%s %.0f %%" % [label, val * 100.0]) if ks in COMBAT_SHARES else ("%s %s" % [label, shown])
+			)
+			tile_items.append(
 				{
-					"title": _t_dyn(str(st.label)),
-					"fact": shown,
-					"summary":
-					_combat_hint_text(str(k)) + " " + _t("ui.char.from_the_fighter_the_game_compiles_for_your")
+					"name": node_nm,
+					"label": label,
+					"value": shown,
+					"icon": st_tex,
+					"a11y": a11y_s,
+					"tip":
+					{
+						"title": _t_dyn(str(st.label)),
+						"fact": shown,
+						"summary":
+						_combat_hint_text(ks) + " " + _t("ui.char.from_the_fighter_the_game_compiles_for_your")
+					},
 				}
 			)
-			var pf_c: Dictionary = v.get("preflight", {}) if v.get("preflight") is Dictionary else {}
-			if not pf_c.is_empty():
-				var ov_c: Dictionary = _Preflight.override_for_combat_key(pf_c, str(k))
+			meta_by_name[node_nm] = {"key": ks, "val": val, "shown": shown, "full_label": _t_dyn(str(st.label))}
+		var target_cols: int = 3 if compact else 4
+		var grid: GridContainer = Illustrated.responsive_stat_grid(
+			box, tile_items, 540.0 if compact else 720.0, 140.0, target_cols
+		)
+		grid.columns = target_cols
+		grid.name = "CombatGroup_" + grp_id.replace(" ", "_")
+		for child in grid.get_children():
+			if not (child is PanelContainer):
+				continue
+			var tl: PanelContainer = child as PanelContainer
+			var info: Dictionary = Dictionary(meta_by_name.get(tl.name, {}))
+			var ks: String = str(info.get("key", ""))
+			var val_f: float = float(info.get("val", 0.0))
+			var shown_s: String = str(info.get("shown", ""))
+			var full_lbl: String = str(info.get("full_label", ""))
+			var st_lbl: Label = tl.find_child("StatLabel", true, false) as Label
+			if st_lbl != null:
+				st_lbl.name = "TileLabel"
+			var st_val: Label = tl.find_child("StatValue", true, false) as Label
+			if st_val != null:
+				st_val.name = "TileValue"
+				st_val.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			var st_ic: TextureRect = tl.find_child("StatIcon", true, false) as TextureRect
+			if st_ic != null:
+				st_ic.name = "TileIcon"
+				st_ic.custom_minimum_size = Vector2(stat_ic_px, stat_ic_px)
+			_polish_xuan_tile(tl, tile_h, tile_pad)
+			tl.custom_minimum_size = Vector2(115.0, tile_h)
+			if st_val != null and st_val.get_parent() is VBoxContainer and (
+				ks in COMBAT_SHARES or ks == "soul_res" or ks.begins_with("resist:")
+			):
+				var share_v: float = clampf(val_f if ks in COMBAT_SHARES else (val_f / 100.0), 0.0, 1.0)
+				var gauge_col: Color = (
+					RosewoodTheme.semantic_good_paper(colourblind)
+					if share_v > 0.0
+					else Illustrated.BRASS_DIM
+				)
+				var micro_pb: ProgressBar = Illustrated.gauge(share_v, gauge_col, 3.0)
+				micro_pb.name = "CombatStatGauge"
+				micro_pb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				st_val.get_parent().add_child(micro_pb)
+			if not pf_c.is_empty() and ks != "":
+				var ov_c: Dictionary = _Preflight.override_for_combat_key(pf_c, ks)
 				if not ov_c.is_empty():
-					_Preflight.apply_stat_tile_override(tl, ov_c, shown, _t_dyn(str(st.label)), _loc())
-			grid.add_child(tl)
+					_Preflight.apply_stat_tile_override(tl, ov_c, shown_s, full_lbl, _loc())
 
 
 func _build_cong_phap(v: Dictionary, parent: Control) -> void:

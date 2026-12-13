@@ -68,6 +68,7 @@ var _pseudo_re: RegEx = null
 var _extract_tpl_re_cache: Dictionary = {}  # template_str -> {re: RegEx, names: Array[String]}
 var _gd: GameData = null
 static var _fallback_realm_ids: PackedStringArray = PackedStringArray()
+static var _fallback_gp_doc: Dictionary = {}
 
 
 ## Constructs a dependency-injected [Loc] runtime.
@@ -612,7 +613,50 @@ func render_chronicle(event_rec: Dictionary, resolver: Callable = Callable()) ->
 			if tpl.is_empty() and backing != _default_fallback:
 				tpl = _lookup_world_gen_text(_default_fallback, text_key)
 		if not tpl.is_empty():
-			return _render_tpl(tpl, params, is_pseudo)
+			var rendered_main: String = _render_tpl(tpl, params, is_pseudo)
+			var raw_suffixes: Variant = event_rec.get(
+				"text_suffixes",
+				data_d.get(
+					"text_suffixes",
+					event_rec.get("text_suffix_keys", data_d.get("text_suffix_keys", []))
+				)
+			)
+			if raw_suffixes is Array and not (raw_suffixes as Array).is_empty():
+				var parts := PackedStringArray([rendered_main])
+				for raw_s in raw_suffixes as Array:
+					var skey: String = ""
+					var sparams: Dictionary = params
+					if raw_s is String:
+						skey = str(raw_s).strip_edges()
+					elif raw_s is Dictionary:
+						var sd: Dictionary = raw_s as Dictionary
+						skey = str(sd.get("key", "")).strip_edges()
+						var sp_v: Variant = sd.get("params", null)
+						if sp_v is Dictionary:
+							sparams = _enrich_chronicle_params(sp_v as Dictionary, resolver)
+					if skey.is_empty():
+						continue
+					var stpl: String = _try_ui_template(skey, "")
+					if stpl.is_empty():
+						stpl = _lookup_world_gen_text(backing, skey)
+						if stpl.is_empty() and backing != _default_fallback:
+							stpl = _lookup_world_gen_text(_default_fallback, skey)
+					if not stpl.is_empty():
+						var s_out: String = _render_tpl(stpl, sparams, is_pseudo)
+						if not s_out.is_empty():
+							parts.append(s_out)
+				return " ".join(parts)
+			return rendered_main
+	# 1b. Event Engine authored hook / template / story chronicle logs (P2-2)
+	var l10n_domain: String = str(event_rec.get("l10n_domain", data_d.get("l10n_domain", ""))).strip_edges()
+	var l10n_id: String = str(event_rec.get("l10n_id", data_d.get("l10n_id", ""))).strip_edges()
+	var l10n_field: String = str(event_rec.get("l10n_field", data_d.get("l10n_field", ""))).strip_edges()
+	if not l10n_domain.is_empty() and not l10n_id.is_empty() and not l10n_field.is_empty():
+		var ev_l10n_rendered: String = _render_event_l10n_chronicle(
+			event_rec, data_d, l10n_domain, l10n_id, l10n_field, backing, is_pseudo, resolver
+		)
+		if not ev_l10n_rendered.is_empty():
+			return ev_l10n_rendered
 	# 2. Scripted World Events overlay (world_scripted_events)
 	var swe_ev_id: String = str(data_d.get("scripted_event_id", "")).strip_edges()
 	if not swe_ev_id.is_empty():
@@ -640,6 +684,119 @@ func render_chronicle(event_rec: Dictionary, resolver: Callable = Callable()) ->
 	return str(event_rec.get("text", ""))
 
 
+## Re-renders an Event Engine chronicle entry's consequence narration ([code]data.narration[/code])
+## in the active locale when [code]l10n_domain[/code], [code]l10n_id[/code], [code]l10n_choice_idx[/code],
+## and [code]l10n_outcome[/code] are persisted on the entry, falling back to stored [code]data.narration[/code] (P2-2).
+func render_chronicle_narration(event_rec: Dictionary, resolver: Callable = Callable()) -> String:
+	var data_v: Variant = event_rec.get("data", {})
+	var data_d: Dictionary = data_v as Dictionary if data_v is Dictionary else {}
+	var stored: String = str(data_d.get("narration", ""))
+	var l10n_domain: String = str(event_rec.get("l10n_domain", data_d.get("l10n_domain", ""))).strip_edges()
+	var l10n_id: String = str(event_rec.get("l10n_id", data_d.get("l10n_id", ""))).strip_edges()
+	var raw_ci: Variant = event_rec.get("l10n_choice_idx", data_d.get("l10n_choice_idx", -1))
+	var ch_idx: int = int(raw_ci) if (raw_ci is int or raw_ci is float) else -1
+	var outcome: String = str(event_rec.get("l10n_outcome", data_d.get("l10n_outcome", ""))).strip_edges()
+	if l10n_domain.is_empty() or l10n_id.is_empty() or ch_idx < 0 or outcome.is_empty():
+		return stored
+	var is_pseudo: bool = _active_locale == PSEUDO_LOCALE
+	var backing: String = _backing_locale()
+	var tpl: String = _lookup_event_choice_outcome_text(backing, l10n_domain, l10n_id, ch_idx, outcome)
+	if tpl.is_empty() and backing != _default_fallback:
+		tpl = _lookup_event_choice_outcome_text(_default_fallback, l10n_domain, l10n_id, ch_idx, outcome)
+	if tpl.is_empty():
+		return stored
+	var subs: Dictionary = _prepare_event_l10n_subs(event_rec, data_d, l10n_domain, l10n_id, backing, resolver)
+	var rendered: String = _render_tpl(tpl, subs, is_pseudo)
+	return rendered if not rendered.is_empty() else stored
+
+
+func _render_event_l10n_chronicle(
+	event_rec: Dictionary,
+	data_d: Dictionary,
+	l10n_domain: String,
+	l10n_id: String,
+	l10n_field: String,
+	backing: String,
+	is_pseudo: bool,
+	resolver: Callable
+) -> String:
+	var raw_var: Variant = event_rec.get("l10n_variant", data_d.get("l10n_variant", 0))
+	var var_idx: int = int(raw_var) if (raw_var is int or raw_var is float) else 0
+	var tpl: String = _lookup_event_l10n_field(backing, l10n_domain, l10n_id, l10n_field, var_idx)
+	if tpl.is_empty() and backing != _default_fallback:
+		tpl = _lookup_event_l10n_field(_default_fallback, l10n_domain, l10n_id, l10n_field, var_idx)
+	if tpl.is_empty():
+		return ""
+	var subs: Dictionary = _prepare_event_l10n_subs(event_rec, data_d, l10n_domain, l10n_id, backing, resolver)
+	return _render_tpl(tpl, subs, is_pseudo)
+
+
+func _lookup_event_l10n_field(
+	locale_code: String, domain: String, rec_id: String, field: String, variant_idx: int
+) -> String:
+	var rec: Dictionary = _lookup_overlay_record(locale_code, domain, rec_id)
+	if rec.is_empty() or not rec.has(field):
+		return ""
+	return _extract_l10n_text_variant(rec.get(field), variant_idx)
+
+
+func _lookup_event_choice_outcome_text(
+	locale_code: String, domain: String, rec_id: String, choice_idx: int, outcome: String
+) -> String:
+	var rec: Dictionary = _lookup_overlay_record(locale_code, domain, rec_id)
+	if rec.is_empty():
+		return ""
+	var ch_v: Variant = rec.get("choices", null)
+	if not (ch_v is Array):
+		return ""
+	var ch_arr: Array = ch_v as Array
+	if choice_idx < 0 or choice_idx >= ch_arr.size() or not (ch_arr[choice_idx] is Dictionary):
+		return ""
+	var ch_d: Dictionary = ch_arr[choice_idx] as Dictionary
+	var out_v: Variant = ch_d.get(outcome, null)
+	if not (out_v is Dictionary) and outcome != "success":
+		out_v = ch_d.get("success", null)
+	if not (out_v is Dictionary):
+		return ""
+	return _extract_l10n_text_variant((out_v as Dictionary).get("text", ""), 0)
+
+
+static func _extract_l10n_text_variant(raw_v: Variant, variant_idx: int) -> String:
+	if raw_v is String:
+		return raw_v as String
+	if raw_v is Array:
+		var arr: Array = raw_v as Array
+		if arr.is_empty():
+			return ""
+		return _non_empty_str(arr[clampi(variant_idx, 0, arr.size() - 1)])
+	return ""
+
+
+func _prepare_event_l10n_subs(
+	event_rec: Dictionary,
+	data_d: Dictionary,
+	l10n_domain: String,
+	l10n_id: String,
+	backing: String,
+	resolver: Callable
+) -> Dictionary:
+	var raw_subs_v: Variant = event_rec.get("l10n_subs", data_d.get("l10n_subs", {}))
+	var subs: Dictionary = (raw_subs_v as Dictionary).duplicate(true) if raw_subs_v is Dictionary else {}
+	if l10n_domain == "events_stories":
+		var sid: String = str(data_d.get("story_id", l10n_id)).strip_edges()
+		if not sid.is_empty():
+			var st_nm: String = _lookup_overlay_field(backing, "events_stories", sid, "name")
+			if st_nm.is_empty() and backing != _default_fallback:
+				st_nm = _lookup_overlay_field(_default_fallback, "events_stories", sid, "name")
+			if not st_nm.is_empty():
+				subs["story_name"] = st_nm
+	if resolver.is_valid():
+		var resolved: Variant = resolver.call(subs)
+		if resolved is Dictionary:
+			subs.merge(resolved as Dictionary, true)
+	return subs
+
+
 func _render_swe_chronicle(
 	event_rec: Dictionary, data_d: Dictionary, swe_ev_id: String, backing: String, is_pseudo: bool
 ) -> String:
@@ -652,13 +809,29 @@ func _render_swe_chronicle(
 		var synth: String = "SWE-%s-%s" % [swe_ev_id, branch_id]
 		if not candidates.has(synth):
 			candidates.append(synth)
+	var legacy_subs: Dictionary = {}
+	var fb_name: String = str(data_d.get("fallback_actor_name", data_d.get("fallback_actor", ""))).strip_edges()
+	if not fb_name.is_empty():
+		legacy_subs["fallback_actor"] = fb_name
+	var orig_name: String = str(
+		data_d.get("original_actor_name", data_d.get("original_actor", data_d.get("original_actor_key", "")))
+	).strip_edges()
+	if not orig_name.is_empty():
+		legacy_subs["original_actor"] = orig_name
 	for cid in candidates:
 		var txt: String = _lookup_overlay_field(backing, "world_scripted_events", cid, "text")
 		if txt.is_empty() and backing != _default_fallback:
 			txt = _lookup_overlay_field(_default_fallback, "world_scripted_events", cid, "text")
 		if not txt.is_empty():
+			if txt.contains("{") and not legacy_subs.is_empty():
+				return _render_tpl(txt, legacy_subs, is_pseudo)
 			return pseudo_transform(txt) if is_pseudo else txt
-	return _chronicle_inline_fallback(event_rec, data_d, backing, is_pseudo)
+	var fallback_txt: String = _chronicle_inline_fallback(event_rec, data_d, backing, false)
+	if fallback_txt.is_empty():
+		return ""
+	if fallback_txt.contains("{") and not legacy_subs.is_empty():
+		return _render_tpl(fallback_txt, legacy_subs, is_pseudo)
+	return pseudo_transform(fallback_txt) if is_pseudo else fallback_txt
 
 
 func _render_cast_life_chronicle(
@@ -1090,13 +1263,14 @@ func _enrich_chronicle_params(raw_params: Dictionary, resolver: Callable) -> Dic
 	]:
 		if params.has(int_k) and (params[int_k] is int or params[int_k] is float):
 			params[int_k] = int(params[int_k])
+	var backing: String = _backing_locale()
 	if not str(params.get("kind", "")).is_empty():
-		var gp_tpl: String = _try_ui_template("gp.kind.%s.name" % str(params["kind"]), "")
-		if not gp_tpl.is_empty():
-			params["project_name"] = gp_tpl
+		var gp_kind: String = str(params["kind"])
+		var resolved_gp_name: String = _resolve_gp_chronicle_name(params, gp_kind, backing)
+		if not resolved_gp_name.is_empty():
+			params["project_name"] = resolved_gp_name
 	if params.has("realm_index"):
 		params["realm"] = _realm_display_name(int(params["realm_index"]))
-	var backing: String = _backing_locale()
 	if not str(params.get("story_id", "")).is_empty():
 		var st_nm: String = _lookup_overlay_field(backing, "events_stories", str(params["story_id"]), "name")
 		if not st_nm.is_empty():
@@ -1108,6 +1282,34 @@ func _enrich_chronicle_params(raw_params: Dictionary, resolver: Callable) -> Dic
 			if not ev_t.is_empty():
 				params["title"] = ev_t
 				break
+	var ga_pid_v: Variant = params.get("auction_venue_place_id", null)
+	if ga_pid_v != null and (ga_pid_v is int or ga_pid_v is float) and int(ga_pid_v) > 0:
+		var ga_key: String = "grand_auction.%d" % int(ga_pid_v)
+		var ga_en_nm: String = _lookup_overlay_field("en", "economy", ga_key, "name")
+		if not ga_en_nm.is_empty():
+			params["auction_venue_en"] = ga_en_nm
+		var ga_vi_nm: String = _lookup_overlay_field("vi", "economy", ga_key, "name")
+		if not ga_vi_nm.is_empty():
+			params["auction_venue"] = ga_vi_nm
+		var ga_loc_nm: String = _lookup_overlay_field(backing, "economy", ga_key, "name")
+		if not ga_loc_nm.is_empty():
+			if backing == "en":
+				params["auction_venue_en"] = ga_loc_nm
+			else:
+				params["auction_venue"] = ga_loc_nm
+	if params.has("auction_venue") or params.has("auction_venue_en"):
+		var av_vi: String = str(params.get("auction_venue", "")).strip_edges()
+		var av_en: String = str(params.get("auction_venue_en", "")).strip_edges()
+		if av_en.is_empty() and not av_vi.is_empty():
+			av_en = av_vi
+			params["auction_venue_en"] = av_en
+		if backing == "en":
+			var av_disp: String = av_en if not av_en.is_empty() else av_vi
+			if not av_en.is_empty() and not av_vi.is_empty() and av_en != av_vi and not av_en.contains(av_vi):
+				av_disp = "%s (%s)" % [av_en, av_vi]
+			params["auction_venue_display"] = av_disp
+		else:
+			params["auction_venue_display"] = av_vi if not av_vi.is_empty() else av_en
 	if resolver.is_valid():
 		var resolved: Variant = resolver.call(params)
 		if resolved is Dictionary:
@@ -1128,6 +1330,79 @@ static func _looks_like_entity_id(s: String) -> bool:
 	if not (pref in ["p", "s", "l", "r", "i", "e"]):
 		return false
 	return s.substr(1).is_valid_int()
+
+
+func _great_projects_doc() -> Dictionary:
+	if _gd != null:
+		var doc: Dictionary = _gd.file("great_projects")
+		if not doc.is_empty():
+			return doc
+	if _fallback_gp_doc.is_empty():
+		var raw_doc: Variant = DataRegistry.new().load_json_file("res://assets/data/great_projects.json")
+		if raw_doc is Dictionary:
+			_fallback_gp_doc = raw_doc as Dictionary
+	return _fallback_gp_doc
+
+
+## Resolves the localized Great Project / Wonder display name for chronicle parameters without
+## overwriting custom Wonder names (e.g. Ngọc Hồ Đại Trận / Jade Vessel Grand Array) with generic
+## kind labels (P2-3).
+func _resolve_gp_chronicle_name(params: Dictionary, kind: String, backing: String) -> String:
+	var lang: String = backing.strip_edges().to_lower().get_slice("_", 0).get_slice("-", 0)
+	# 1. Explicit localized custom names carried on params
+	var p_cen: String = str(params.get("custom_name_en", "")).strip_edges()
+	var p_cvi: String = str(params.get("custom_name_vi", "")).strip_edges()
+	if not p_cen.is_empty() or not p_cvi.is_empty():
+		if lang == "en":
+			return p_cen if not p_cen.is_empty() else p_cvi
+		return p_cvi if not p_cvi.is_empty() else p_cen
+	# 2. Authored starting Wonder override keyed by (continent_id, kind) in great_projects.json
+	var gp_doc: Dictionary = _great_projects_doc()
+	var cid: int = int(params.get("continent_id", -1))
+	if cid >= 0 and not gp_doc.is_empty():
+		var raw_sp: Variant = gp_doc.get("starting_projects", null)
+		if raw_sp is Array:
+			var fallback_no_kind: Dictionary = {}
+			var matched_sp: Dictionary = {}
+			for raw_e in raw_sp as Array:
+				if not (raw_e is Dictionary):
+					continue
+				var ed: Dictionary = raw_e as Dictionary
+				if int(ed.get("continent_id", -1)) != cid:
+					continue
+				var ekind: String = str(ed.get("kind", "")).strip_edges()
+				if ekind == kind:
+					matched_sp = ed
+					break
+				if ekind == "" and fallback_no_kind.is_empty():
+					fallback_no_kind = ed
+			if matched_sp.is_empty():
+				matched_sp = fallback_no_kind
+			if not matched_sp.is_empty():
+				var sp_en: String = str(matched_sp.get("custom_name_en", "")).strip_edges()
+				var sp_vi: String = str(matched_sp.get("custom_name_vi", "")).strip_edges()
+				if not sp_en.is_empty() or not sp_vi.is_empty():
+					if lang == "en":
+						return sp_en if not sp_en.is_empty() else sp_vi
+					return sp_vi if not sp_vi.is_empty() else sp_en
+	# 3. Explicit non-generic custom project_name_key
+	var generic_key: String = "gp.kind.%s.name" % kind
+	var pkey: String = str(params.get("project_name_key", "")).strip_edges()
+	if not pkey.is_empty() and pkey != generic_key:
+		var custom_tpl: String = _try_ui_template(pkey, "")
+		if not custom_tpl.is_empty():
+			return custom_tpl
+	# 4. Preserve non-generic custom project_name already prepared by caller; translate generic kind names
+	var gp_tpl: String = _try_ui_template(generic_key, "")
+	var cur_name: String = str(params.get("project_name", "")).strip_edges()
+	if not cur_name.is_empty() and cur_name != kind and cur_name != gp_tpl:
+		var kd: Dictionary = Dictionary(Dictionary(gp_doc.get("kinds", {})).get(kind, {}))
+		var k_en: String = str(kd.get("name_en", kd.get("name", ""))).strip_edges()
+		var k_vi: String = str(kd.get("name_vi", "")).strip_edges()
+		var is_generic: bool = (cur_name == k_en) or (cur_name == k_vi)
+		if not is_generic:
+			return cur_name
+	return gp_tpl
 
 
 func _warn_missing_once(sentinel: String) -> void:

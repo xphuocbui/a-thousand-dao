@@ -630,7 +630,7 @@ func test_province_works_wing_toggle_sits_outside_window_host_without_pushing_co
 
 	# 2) Exterior placement when CLOSED: protrudes outside WindowHost's right border
 	assert_true(toggle.visible and toggle.is_visible_in_tree(), "WorksWingToggle is visible when ProvinceWindow is open")
-	assert_eq(toggle.text, "▶", "Closed exterior pull-tab shows right-pointing arrow")
+	assert_eq(toggle.text, ">", "Closed exterior pull-tab shows right-pointing arrow")
 	var host_right_closed: float = host.global_position.x + host.size.x
 	assert_true(toggle.global_position.x >= host_right_closed - 4.0,
 		"Closed WorksWingToggle protrudes outside right border of WindowHost (tab_x=%.1f, host_right=%.1f)" % [toggle.global_position.x, host_right_closed])
@@ -652,7 +652,7 @@ func test_province_works_wing_toggle_sits_outside_window_host_without_pushing_co
 	assert_false(pw.is_works_wing_open(), "Works Wing starts closed")
 	await _send_click(svp, click_closed)
 	assert_true(pw.is_works_wing_open(), "Real mouse click on exterior WorksWingToggle opens Works Wing")
-	assert_eq(toggle.text, "◀", "Open exterior pull-tab switches to left-pointing arrow")
+	assert_eq(toggle.text, "<", "Open exterior pull-tab switches to left-pointing arrow")
 
 	# 4) Exterior placement when OPEN: moves outside the expanded WindowHost right border
 	var host_right_open: float = host.global_position.x + host.size.x
@@ -664,7 +664,7 @@ func test_province_works_wing_toggle_sits_outside_window_host_without_pushing_co
 	var click_open: Vector2 = toggle.get_global_rect().get_center()
 	await _send_click(svp, click_open)
 	assert_false(pw.is_works_wing_open(), "Second real mouse click on exterior WorksWingToggle closes Works Wing")
-	assert_eq(toggle.text, "▶", "Closed exterior pull-tab restores right-pointing arrow")
+	assert_eq(toggle.text, ">", "Closed exterior pull-tab restores right-pointing arrow")
 
 	# 6) Switching WindowHost to another window hides WorksWingToggle immediately
 	host.open_view("other", {"ok": true})

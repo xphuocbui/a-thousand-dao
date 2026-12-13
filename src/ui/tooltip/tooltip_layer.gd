@@ -52,6 +52,8 @@ var fallback_focus: Callable = func() -> Control: return null
 ## Returns true while the game state must not be read (the session's background job runs). While it does, the layer
 ## calls no tip Callable: hovering and Q open nothing new (ADR-0005).
 var busy: Callable = func() -> bool: return false
+## Optional viewport-space [Rect2] list (e.g. bottom-left zoom bars, minimaps) that placed tooltip cards avoid overlapping (`R-9`).
+var avoid_rects: Array = []
 
 ## The input action that opens the focused element's tooltip (Q and F2 by default; rebindable through the InputMap).
 const ACTION := &"tooltip_open"
@@ -91,6 +93,8 @@ var _last_hit_result: Dictionary = {"level": -1}
 var _last_place_chain_ver: int = -1
 var _last_place_vp_size: Vector2 = Vector2.ZERO
 var _last_place_anchor_rect: Rect2 = Rect2()
+var _last_place_view_mins: Array = []  # Array[Vector2] settled combined min size per view
+var _last_place_avoid_rects: Array = []
 var _hit_evals: int = 0
 var _place_evals: int = 0
 
@@ -489,6 +493,7 @@ func _sync() -> void:
 	_views.resize(keep)
 	_view_keys.resize(keep)
 	_view_links.resize(keep)
+	var rebuilt: bool = keep < n
 	for i in range(keep, n):
 		var built: Control = _build_view(i)
 		_views.append(built)
@@ -514,7 +519,7 @@ func _sync() -> void:
 			focus_back.grab_focus()
 	for i in n:
 		var is_lv_locked: bool = bool(chain.levels[i].locked)
-		var mark: Control = _views[i].get_meta(&"lock_mark") as Control
+		var mark: Control = (_views[i].get_meta(&"lock_mark") as Control) if _views[i].has_meta(&"lock_mark") else null
 		if mark != null:
 			mark.visible = is_lv_locked
 		if _views[i] is PanelContainer:
@@ -533,6 +538,8 @@ func _sync() -> void:
 	_was_open = now_open
 	_was_locked = now_locked
 	_place_all()
+	if rebuilt and not _views.is_empty() and is_inside_tree():
+		call_deferred(&"_place_all_if_dirty")
 
 
 func _in_views_from(c: Control, from: int) -> bool:
@@ -574,10 +581,11 @@ func _make_card_shell(
 	_W.ctl(
 		panel, {"mf": Control.MOUSE_FILTER_STOP, "fm": Control.FOCUS_ALL, "min": Vector2(card_w, 0), "a11y": a11y_name}
 	)
-	panel.size.x = card_w
+	panel.size = Vector2(card_w, 0.0)
 	panel.accessibility_description = a11y_desc
 	var box := _W.vbox(panel, sep)
-	box.size.x = content_w
+	box.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	box.size = Vector2(content_w, 0.0)
 	return [panel, box]
 
 
@@ -588,13 +596,15 @@ func _make_body_scroll(
 		box, "BodyScroll", ScrollContainer.SCROLL_MODE_DISABLED, ScrollContainer.SCROLL_MODE_DISABLED, true, false
 	)
 	body_scroll.follow_focus = true
-	body_scroll.custom_minimum_size = Vector2(content_w, 0)
-	body_scroll.size.x = content_w
+	body_scroll.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	body_scroll.custom_minimum_size = Vector2(content_w, 0.0)
+	body_scroll.size = Vector2(content_w, 0.0)
 	body_scroll.mouse_filter = Control.MOUSE_FILTER_PASS
 	var body_box := _W.vbox(body_scroll, sep, "BodyContent", true)
+	body_box.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	if set_inner_min:
-		body_box.custom_minimum_size = Vector2(inner_w, 0)
-	body_box.size.x = inner_w
+		body_box.custom_minimum_size = Vector2(inner_w, 0.0)
+	body_box.size = Vector2(inner_w, 0.0)
 	panel.set_meta(&"body_scroll", body_scroll)
 	panel.set_meta(&"body_box", body_box)
 	return body_box
@@ -607,9 +617,10 @@ func _is_colourblind(c: Dictionary = {}) -> bool:
 			return cv as bool
 	if colourblind:
 		return true
-	var mv: Variant = get_meta(&"colourblind", null)
-	if mv is bool and (mv as bool):
-		return true
+	if has_meta(&"colourblind"):
+		var mv: Variant = get_meta(&"colourblind", false)
+		if mv is bool and (mv as bool):
+			return true
 	return UiSymbols.is_colourblind()
 
 
@@ -757,8 +768,9 @@ static func _make_rtxt_line(
 			bb = "%s %s" % [warn_bb, bb]
 	var r: RichTextLabel = _W.rtxt(parent, bb, font_size, col, true, ctl_name, true, clean_text)
 	r.theme_type_variation = &"PaperRichText"
+	r.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	r.custom_minimum_size = Vector2(width, 0.0)
-	r.size.x = width
+	r.size = Vector2(width, 0.0)
 	var vsb: VScrollBar = r.get_v_scroll_bar()
 	if vsb != null:
 		vsb.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -837,14 +849,30 @@ func _build_view(i: int) -> Control:
 		_make_rtxt_line(box, fact_text, 14, Illustrated.GILT, content_w, "TooltipFact", cb)
 
 	var wiki_key: String = str(c.get("wiki", ""))
+	var epigraph_text: String = str(c.get("epigraph", "")).strip_edges()
 	var lore_text: String = str(c.get("lore", "")).strip_edges()
-	var has_scroll_body: bool = summary_text != "" or not body.is_empty() or not lines.is_empty() or lore_text != ""
+	var has_scroll_body: bool = (
+		epigraph_text != "" or summary_text != "" or not body.is_empty() or not lines.is_empty() or lore_text != ""
+	)
 	if has_scroll_body or wiki_key != "":
 		_W.filigree_rule(box, 8.0, "HeaderDivider")
 	var focusables: Array = []
 	var link_buttons: Array = []
 	if has_scroll_body:
 		var body_box := _make_body_scroll(panel, box, content_w, inner_w, 5)
+		if epigraph_text != "":
+			var epi_bb: String = "[i][color=#5B432A]%s[/color][/i]" % epigraph_text.replace("[", "[lb]")
+			var epi_rtl := _W.rtl(body_box, epi_bb, Color("#5B432A"), 13, "TooltipEpigraph", true)
+			epi_rtl.selection_enabled = false
+			epi_rtl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			epi_rtl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			epi_rtl.add_theme_font_size_override(&"italics_font_size", 13)
+			epi_rtl.add_theme_font_size_override(&"bold_italics_font_size", 13)
+			var evsb: VScrollBar = epi_rtl.get_v_scroll_bar()
+			if evsb != null:
+				evsb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			epi_rtl.custom_minimum_size = Vector2(inner_w, 0)
+			epi_rtl.size.x = inner_w
 		if summary_text != "":
 			_make_rtxt_line(body_box, summary_text, 15, Illustrated.INK, inner_w, "TooltipSummary", cb)
 		if not body.is_empty():
@@ -1009,6 +1037,8 @@ func _build_item_card_view(
 	)
 	var body_box := _make_body_scroll(panel, box, content_w, inner_w, 5, true)
 	ItemCardView.populate_body(body_box, item_card, inner_w, false, true, cb, _loc())
+	if body_box.get_child_count() == 0 and panel.has_meta(&"body_scroll"):
+		(panel.get_meta(&"body_scroll") as Control).visible = false
 	var footer: Control = ItemCardView.build_footer(item_card, content_w, false, cb)
 	if footer != null:
 		box.add_child(footer)
@@ -1098,13 +1128,16 @@ func _focus_into(i: int) -> void:
 
 
 ## Caps a tooltip card's scrollable body height so tall breakdowns fit inside [param max_total_h] (keeping header and
-## "Open in wiki" visible on screen at 720p); compact tooltips that already fit stay unscrollable with exact height.
+## "Open in wiki" visible on screen at 720p); compact tooltips that already fit stay unscrollable and shrink-wrap tightly (`R-9`).
 func _fit_view_height(panel: Control, max_total_h: float) -> void:
 	if not panel.has_meta(&"body_scroll") or not panel.has_meta(&"body_box"):
 		return
 	var scroll: ScrollContainer = panel.get_meta(&"body_scroll") as ScrollContainer
 	var body_box: Control = panel.get_meta(&"body_box") as Control
 	if scroll == null or body_box == null:
+		return
+	if not scroll.visible:
+		panel.set_meta(&"_last_body_min_y", 0.0)
 		return
 	if max_total_h <= 0.0:
 		if (
@@ -1113,8 +1146,10 @@ func _fit_view_height(panel: Control, max_total_h: float) -> void:
 		):
 			scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 			scroll.custom_minimum_size.y = 0.0
+			scroll.size.y = 0.0
 			scroll.update_minimum_size()
 			panel.update_minimum_size()
+		panel.set_meta(&"_last_body_min_y", body_box.get_combined_minimum_size().y)
 		return
 	# Compute chrome height directly without toggling scroll.visible (hiding BodyScroll destroys keyboard focus on child LinkButtons).
 	var chrome_h: float = 0.0
@@ -1135,21 +1170,57 @@ func _fit_view_height(panel: Control, max_total_h: float) -> void:
 		body_box.update_minimum_size()
 		panel.set_meta(&"body_measured", true)
 	var content_h: float = body_box.get_combined_minimum_size().y
+	panel.set_meta(&"_last_body_min_y", content_h)
 	var max_body_h: float = maxf(48.0, max_total_h - chrome_h)
 	var target_mode: ScrollContainer.ScrollMode = (
 		ScrollContainer.SCROLL_MODE_AUTO if content_h > max_body_h + 0.5 else ScrollContainer.SCROLL_MODE_DISABLED
 	)
 	var target_min_y: float = max_body_h if target_mode == ScrollContainer.SCROLL_MODE_AUTO else 0.0
-	if scroll.vertical_scroll_mode != target_mode or not is_equal_approx(scroll.custom_minimum_size.y, target_min_y):
+	var oversized_scroll: bool = (
+		target_mode == ScrollContainer.SCROLL_MODE_DISABLED and scroll.size.y > content_h + 1.0
+	)
+	if (
+		scroll.vertical_scroll_mode != target_mode
+		or not is_equal_approx(scroll.custom_minimum_size.y, target_min_y)
+		or oversized_scroll
+	):
 		scroll.vertical_scroll_mode = target_mode
 		scroll.custom_minimum_size.y = target_min_y
+		if target_mode == ScrollContainer.SCROLL_MODE_DISABLED:
+			scroll.size.y = 0.0
 		scroll.update_minimum_size()
+		if box != null:
+			box.size.y = 0.0
+			box.update_minimum_size()
 		panel.update_minimum_size()
+
+
+func _views_need_shrink_or_refit() -> bool:
+	if _last_place_view_mins.size() != _views.size():
+		return true
+	for i in _views.size():
+		var v: Control = _views[i]
+		if v == null or not is_instance_valid(v):
+			continue
+		var cur_min: Vector2 = v.get_combined_minimum_size()
+		var prev_min: Vector2 = _last_place_view_mins[i] as Vector2
+		if absf(cur_min.x - prev_min.x) > 0.5 or absf(cur_min.y - prev_min.y) > 0.5:
+			return true
+		if absf(v.size.y - cur_min.y) > 1.0 or absf(v.size.x - cur_min.x) > 1.0:
+			return true
+		if v.has_meta(&"body_box") and v.has_meta(&"_last_body_min_y"):
+			var bbox: Control = v.get_meta(&"body_box") as Control
+			if bbox != null and is_instance_valid(bbox):
+				var last_bh: float = float(v.get_meta(&"_last_body_min_y", -1.0))
+				if absf(bbox.get_combined_minimum_size().y - last_bh) > 0.5:
+					return true
+	return false
 
 
 func _place_all_if_dirty() -> void:
 	if _views.is_empty():
 		_last_place_chain_ver = chain.version
+		_last_place_view_mins.clear()
 		return
 	var vp_sz: Vector2 = size
 	if (vp_sz.x <= 0.0 or vp_sz.y <= 0.0) and is_inside_tree():
@@ -1161,6 +1232,8 @@ func _place_all_if_dirty() -> void:
 		chain.version == _last_place_chain_ver
 		and vp_sz == _last_place_vp_size
 		and anchor_rect == _last_place_anchor_rect
+		and avoid_rects == _last_place_avoid_rects
+		and not _views_need_shrink_or_refit()
 	):
 		return
 	_place_all()
@@ -1168,6 +1241,7 @@ func _place_all_if_dirty() -> void:
 
 ## Places every level beside what it describes, inside the edge margin and below the Z1 top bar, never over it:
 ## the root beside its source, each child beside its parent (right first, then left, cascading on narrow viewports).
+## Strictly shrink-wraps each panel to its intrinsic minimum height (`R-9`) and avoids [member avoid_rects] when set.
 func _place_all() -> void:
 	_place_evals += 1
 	var top_y: float = maxf(_margin, TOP_BAR_SAFE_Y)
@@ -1179,6 +1253,8 @@ func _place_all() -> void:
 	_last_place_anchor_rect = (
 		_root_source.get_global_rect() if (_root_source != null and is_instance_valid(_root_source)) else Rect2()
 	)
+	_last_place_avoid_rects = avoid_rects.duplicate()
+	_last_place_view_mins.clear()
 	var area := Rect2(
 		Vector2(_margin, top_y), Vector2(maxf(0.0, vp_sz.x - _margin * 2.0), maxf(0.0, vp_sz.y - top_y - _margin))
 	)
@@ -1186,7 +1262,10 @@ func _place_all() -> void:
 	for i in _views.size():
 		var v: Control = _views[i]
 		_fit_view_height(v, area.size.y)
-		v.size = v.get_combined_minimum_size()
+		v.update_minimum_size()
+		var settled_min: Vector2 = v.get_combined_minimum_size()
+		v.size = settled_min
+		_last_place_view_mins.append(settled_min)
 		var anchor: Rect2
 		if i == 0:
 			anchor = (
@@ -1203,8 +1282,96 @@ func _place_all() -> void:
 						Vector2(anchor.position.x, (w as Control).get_global_rect().position.y),
 						Vector2(anchor.size.x, (w as Control).size.y)
 					)
-		v.global_position = _beside(anchor, v.size, area, i == 0, placed)
+		var target_pos: Vector2 = _beside(anchor, v.size, area, i == 0, placed)
+		if not avoid_rects.is_empty():
+			var all_avoid: Array = avoid_rects.duplicate()
+			if top_y > _margin:
+				all_avoid.append(Rect2(0.0, 0.0, vp_sz.x, top_y))
+			target_pos = clamp_rect_avoiding(v.size, target_pos, vp_sz, all_avoid, _margin)
+			target_pos.y = maxf(target_pos.y, top_y)
+		v.global_position = target_pos
 		placed.append(Rect2(v.global_position, v.size))
+
+
+## Clamps a floating card of size [param card_size] anchored near [param anchor_pos] inside viewport
+## [param vp_size] (keeping [param margin] px clearance from every viewport edge) while shifting
+## cleanly outside every [Rect2] in [param avoid_rects] (such as bottom-left zoom bars or bottom-right
+## minimaps on `DaoDoScreen` and `WayGraphView`, `R-9`).
+static func clamp_rect_avoiding(
+	card_size: Vector2,
+	anchor_pos: Vector2,
+	vp_size: Vector2,
+	avoid_rects: Array = [],
+	margin: float = 12.0
+) -> Vector2:
+	var min_x: float = margin
+	var min_y: float = margin
+	var max_x: float = maxf(margin, vp_size.x - card_size.x - margin)
+	var max_y: float = maxf(margin, vp_size.y - card_size.y - margin)
+	var base := Vector2(clampf(anchor_pos.x, min_x, max_x), clampf(anchor_pos.y, min_y, max_y))
+	var obstacles: Array[Rect2] = []
+	for raw_r in avoid_rects:
+		if raw_r is Rect2:
+			var r: Rect2 = raw_r as Rect2
+			if r.size.x > 0.0 and r.size.y > 0.0:
+				obstacles.append(r)
+	if obstacles.is_empty() or not _overlaps_any(Rect2(base, card_size), obstacles):
+		return base
+
+	var cands: Array[Vector2] = [base]
+	for gap in [8.0, 2.0]:
+		for obs in obstacles:
+			# Above, right, left, below the obstacle
+			cands.append(Vector2(clampf(base.x, min_x, max_x), clampf(obs.position.y - gap - card_size.y, min_y, max_y)))
+			cands.append(Vector2(clampf(obs.end.x + gap, min_x, max_x), clampf(base.y, min_y, max_y)))
+			cands.append(Vector2(clampf(obs.position.x - gap - card_size.x, min_x, max_x), clampf(base.y, min_y, max_y)))
+			cands.append(Vector2(clampf(base.x, min_x, max_x), clampf(obs.end.y + gap, min_y, max_y)))
+			# Corner combos for multi-obstacle layouts (e.g. bottom-left zoom bar + bottom-right minimap)
+			for obs2 in obstacles:
+				if obs2 == obs:
+					continue
+				cands.append(
+					Vector2(
+						clampf(obs2.end.x + gap, min_x, max_x),
+						clampf(obs.position.y - gap - card_size.y, min_y, max_y)
+					)
+				)
+				cands.append(
+					Vector2(
+						clampf(obs2.position.x - gap - card_size.x, min_x, max_x),
+						clampf(obs.position.y - gap - card_size.y, min_y, max_y)
+					)
+				)
+
+	var best_clear: Vector2 = base
+	var best_clear_score: float = INF
+	var found_clear: bool = false
+	var best_fallback: Vector2 = base
+	var best_fallback_area: float = INF
+	var best_fallback_dist: float = INF
+	for cand in cands:
+		var r := Rect2(cand, card_size)
+		var area_hit: float = 0.0
+		var pad_hit: bool = false
+		for obs in obstacles:
+			var inter: Rect2 = r.intersection(obs)
+			if inter.has_area():
+				area_hit += inter.size.x * inter.size.y
+			if r.intersects(obs.grow(6.0)):
+				pad_hit = true
+		var dist2: float = cand.distance_squared_to(base)
+		if area_hit <= 0.0:
+			var score: float = dist2 + (10000.0 if pad_hit else 0.0)
+			if not found_clear or score < best_clear_score:
+				found_clear = true
+				best_clear_score = score
+				best_clear = cand
+		elif not found_clear:
+			if area_hit < best_fallback_area - 1.0 or (absf(area_hit - best_fallback_area) <= 1.0 and dist2 < best_fallback_dist):
+				best_fallback_area = area_hit
+				best_fallback_dist = dist2
+				best_fallback = cand
+	return best_clear if found_clear else best_fallback
 
 
 static func _overlaps_any(r: Rect2, rects: Array) -> bool:
