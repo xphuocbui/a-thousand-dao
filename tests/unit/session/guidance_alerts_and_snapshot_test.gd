@@ -14,17 +14,8 @@ const CANONICAL_ALERT_KEYS := [
 const COMPAT_ALERT_KEYS := ["text", "command", "action"]
 const CANONICAL_DIFF_KEYS := ["key", "from", "to", "delta", "label_key", "params", "tone", "text"]
 
-static var _gd_light: GameData
-
-
 static func _light_gd() -> GameData:
-	if _gd_light == null:
-		_gd_light = GameData.load_from("res://assets/data")
-		_gd_light.world_gen().people.world_cultivators = 80
-		_gd_light.world_gen().people.world_cultivators_min = 0
-		var rk: Dictionary = _gd_light.file("combat_rankings")
-		rk["enabled"] = false
-	return _gd_light
+	return TestFixtures.small_game_data(false)
 
 
 func _session(seed_v: int = 4401, origin: String = "gia_toc") -> GameSession:
@@ -72,11 +63,11 @@ func test_ac1_canonical_13_key_alert_schema_and_f1_deterministic_sort() -> void:
 		"choices": [{"label": "A", "check": {"type": "none"}, "always": [], "success": {"text": "", "effects": []}, "failure": {"text": "", "effects": []}}],
 	}
 
-	var before: String = JSON.stringify(s.to_dict(), "", false, true)
+	var before: String = TestFixtures.state_digest(s)
 	var rng_before: int = s.rng.state
 	var list: Array = Advisor.alerts(s)
 	var goals_list: Array = Advisor.goals(s)
-	assert_eq(JSON.stringify(s.to_dict(), "", false, true), before, "alerts() is strictly read-only")
+	assert_eq(TestFixtures.state_digest(s), before, "alerts() is strictly read-only")
 	assert_eq(s.rng.state, rng_before, "alerts() consumes 0 session.rng draws")
 	assert_eq(list.size(), goals_list.size(), "goals() matches alerts()")
 	assert_true(list.size() >= 4, "emitted blocking + warning + opportunity alerts")

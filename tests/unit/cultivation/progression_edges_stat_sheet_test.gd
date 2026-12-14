@@ -17,33 +17,7 @@ extends DaoTestSuite
 ## Spec: design/gdd/progression-edges.md (#11 Rules 3, 5, 8; F1-F2; PE-B06; AC-PE-09, AC-PE-11, AC-PE-17).
 
 
-static var _cached_snap_on: Dictionary = {}
-static var _cached_snap_off: Dictionary = {}
-
-
-func _session(edge: bool = true, perk: String = "", mode: String = "one_life", fresh: bool = false) -> GameSession:
-	var gd := game_data()
-	var llm := LlmService.new(gd)
-	llm.enabled = false
-	var s := GameSession.new(gd, llm, TestFixtures.tree())
-	s.ratings_background = false
-	s.tribulation_enabled = false
-	var cache_on: bool = edge and (perk == "" or perk == "dao_cot")
-	var cache_off: bool = not edge and perk == ""
-	if not fresh and cache_on and not _cached_snap_on.is_empty():
-		s.load_dict(_cached_snap_on)
-		s.playthrough_mode = mode
-		s.tribulation_enabled = false
-		s.pending_event = {}
-		s.pending_meta = {}
-		return s
-	if not fresh and cache_off and not _cached_snap_off.is_empty():
-		s.load_dict(_cached_snap_off)
-		s.playthrough_mode = mode
-		s.tribulation_enabled = false
-		s.pending_event = {}
-		s.pending_meta = {}
-		return s
+func _session(edge: bool = true, perk: String = "", mode: String = "one_life", _fresh: bool = false) -> GameSession:
 	var spec := {
 		"mode": "custom",
 		"name": "Lâm Đạo Hữu",
@@ -53,23 +27,18 @@ func _session(edge: bool = true, perk: String = "", mode: String = "one_life", f
 		"purities": {"hoa": 60, "moc": 50, "tho": 40},
 		"variants": [],
 		"edge": edge,
-		"playthrough_mode": KarmicRules.MODE_ONE_LIFE if (cache_on or cache_off) else mode,
+		"playthrough_mode": KarmicRules.MODE_ONE_LIFE,
 		"tribulation_enabled": false,
 	}
-	if cache_on:
+	if edge and (perk == "" or perk == "dao_cot"):
 		spec["perk"] = "dao_cot"
 	elif perk != "":
 		spec["perk"] = perk
-	s.new_game(4242, spec)
+	var s := track_session(TestFixtures.cached_small_session(4242, spec))
+	s.playthrough_mode = mode
 	s.tribulation_enabled = false
 	s.pending_event = {}
 	s.pending_meta = {}
-	if cache_on:
-		_cached_snap_on = s.to_dict()
-		s.playthrough_mode = mode
-	elif cache_off:
-		_cached_snap_off = s.to_dict()
-		s.playthrough_mode = mode
 	return s
 
 
@@ -92,14 +61,10 @@ func _talisman_qty(s: GameSession, tpl: String) -> int:
 
 
 func _gd_with_safe_failure_mult(mult: float) -> GameData:
-	var base := game_data()
-	var files_copy: Dictionary = base.registry.files().duplicate()
-	var edges: Dictionary = base.file("character_edges").duplicate(true)
-	edges["player"]["safe_failure_tam_ma_mult"] = mult
-	files_copy["character_edges"] = edges
-	var gd := GameData.new()
-	gd.setup(DataRegistry.from_files(files_copy))
-	return gd
+	return TestFixtures.mutable_game_data(
+		{"character_edges": {"player": {"safe_failure_tam_ma_mult": mult}}},
+		TestFixtures.small_game_data()
+	)
 
 
 func _step_by_label(steps: Array, label: String) -> Dictionary:
@@ -162,7 +127,7 @@ func test_ac1_has_edge_unified_stat_sheet_guards_and_save_fallback() -> void:
 
 	# Save/load round-trip preserves has_edge, AND pre-Phase-B1 saves lacking player.has_edge fall back to session.edge.
 	var snap: Dictionary = s.to_dict()
-	var loaded := GameSession.new(s.gd, LlmService.new(s.gd), TestFixtures.tree())
+	var loaded := track_session(GameSession.new(s.gd, LlmService.new(s.gd), TestFixtures.tree()))
 	loaded.ratings_background = false
 	var lr: Dictionary = loaded.load_dict(snap)
 	assert_true(bool(lr.ok), "round-trip load succeeds")
@@ -172,7 +137,7 @@ func test_ac1_has_edge_unified_stat_sheet_guards_and_save_fallback() -> void:
 	var legacy_on: Dictionary = snap
 	var pid: String = str(legacy_on["player_id"])
 	(legacy_on["db"]["tables"]["people"][pid] as Dictionary).erase("has_edge")
-	var loaded_legacy_on := GameSession.new(s.gd, LlmService.new(s.gd), TestFixtures.tree())
+	var loaded_legacy_on := track_session(GameSession.new(s.gd, LlmService.new(s.gd), TestFixtures.tree()))
 	loaded_legacy_on.ratings_background = false
 	assert_true(bool(loaded_legacy_on.load_dict(legacy_on).ok), "pre-Phase-B1 edge=true save loads")
 	assert_true(loaded_legacy_on.player.has_edge, "pre-Phase-B1 save fallback sets player.has_edge = session.edge (true)")
@@ -181,7 +146,7 @@ func test_ac1_has_edge_unified_stat_sheet_guards_and_save_fallback() -> void:
 	var legacy_off: Dictionary = plain.to_dict()
 	var pid_off: String = str(legacy_off["player_id"])
 	(legacy_off["db"]["tables"]["people"][pid_off] as Dictionary).erase("has_edge")
-	var loaded_legacy_off := GameSession.new(plain.gd, LlmService.new(plain.gd), TestFixtures.tree())
+	var loaded_legacy_off := track_session(GameSession.new(plain.gd, LlmService.new(plain.gd), TestFixtures.tree()))
 	loaded_legacy_off.ratings_background = false
 	assert_true(bool(loaded_legacy_off.load_dict(legacy_off).ok), "pre-Phase-B1 edge=false save loads")
 	assert_false(loaded_legacy_off.player.has_edge, "pre-Phase-B1 edge=false fallback keeps player.has_edge = false")

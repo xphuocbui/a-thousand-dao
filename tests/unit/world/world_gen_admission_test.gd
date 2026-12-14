@@ -9,6 +9,7 @@ var _spy_log: Array = []
 
 
 func before() -> void:
+	super()
 	_spy_log = []
 	var r := RandomNumberGenerator.new()
 	r.seed = 9001

@@ -898,10 +898,13 @@ func _build_hero(v: Dictionary, ab: bool, has_gp_section: bool = false, has_fp: 
 			)
 		if not (_active_jump_key in valid_keys) and not valid_keys.is_empty():
 			_active_jump_key = valid_keys[0]
-		var jbar: Control = _UI.tab_strip(_g, tab_specs, _active_jump_key, jump_to, compact_h)
+		var jbar: Control = _UI.tab_strip(header, tab_specs, _active_jump_key, jump_to, compact_h)
 		jbar.name = "SectionJumpBar"
 		_jump_strip = jbar
 		_jump_buttons = Dictionary(jbar.get_meta(&"tab_buttons", {}))
+		header.visible = true
+		if get_child_count() > 1 and get_child(1) is HSeparator:
+			(get_child(1) as HSeparator).visible = true
 
 
 static func _formation_array_tint(primary_id: String) -> Color:

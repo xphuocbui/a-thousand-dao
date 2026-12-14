@@ -7,6 +7,7 @@ static var _s: GameSession
 
 
 func before() -> void:
+	super()
 	_s = TestFixtures.cached_session(4242, {"mode": "roll", "gender": "male", "origin": "tan_tu"})
 	_s.pending_event = {}
 
@@ -15,6 +16,7 @@ func after() -> void:
 	if _s != null:
 		_s.shutdown()
 		_s = null
+	super()
 
 
 static func _cast(key: String) -> Dictionary:

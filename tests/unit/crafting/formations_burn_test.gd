@@ -116,3 +116,58 @@ func test_diagram_always_lays_and_burns_fuel_in_ambush_and_blind_rule9() -> void
 	Diagrams.pay_fuel(db, due[0][0], int(due[0][1]))
 	assert_eq(c.linh_thach, 794, "deferred blind lay fuel paid once fight runs")
 	assert_near(float(MoneyLedger.new(db, c)._books().burned.get("formation", 0.0)), 618.0, 1e-9, "queued blind burn booked as burn_formation")
+
+
+func test_formations_add_mods_uncapped_l6_to_l10_and_dormant_guard() -> void:
+	var gd := game_data()
+	var db := WorldDB.new()
+	db.put("places", {
+		"id": "home_1",
+		"name": "Cave",
+		"region_id": "r1",
+		"qi": {"abode": {"owner": "c_f", "grade": 5, "state": "open", "order": ["f:tu_linh"], "dormant": []}},
+	})
+	var c := TestFixtures.character({"tho": 50}, 50, 2, 0)
+	c.id = "c_f"
+	c.home_id = "home_1"
+	c.location_id = "home_1"
+	c.skills["tran_phap"] = {"level": 9, "xp": 0.0}
+	c.formations = {"tu_linh": 8}
+
+	var f := Formations.new(gd, db)
+	assert_eq(f._billed_level(c, "tu_linh"), 8, "billed level is uncapped L8")
+
+	var sheet := StatSheet.build(c, gd, db, null)
+	var tu_linh_def: Dictionary = f.def("tu_linh")
+	var power: float = 1.0 + sheet.total("formation_power_pct") / 100.0
+	var expected_density: float = float(tu_linh_def.per_level) * 8.0 * power
+	assert_near(sheet.total("home_array_density"), expected_density, 1e-6, "L8 standing array grants full 8x density matching _billed_level")
+	var srcs: Array = sheet.sources("home_array_density").map(func(m): return str(m.source))
+	assert_true(srcs.any(func(x): return x.contains("level 8")), "StatSheet source reports level 8: %s" % str(srcs))
+
+	# Dormant array counts for 0 in both _billed_level and add_mods
+	db.get_record("places", "home_1").qi.abode["dormant"] = ["f:tu_linh"]
+	assert_eq(f._billed_level(c, "tu_linh"), 0, "dormant L8 bills 0")
+	var sheet_dormant := StatSheet.build(c, gd, db, null)
+	assert_near(sheet_dormant.total("home_array_density"), 0.0, 1e-6, "dormant L8 grants 0 density")
+
+
+func test_formations_unknown_formation_id_guards() -> void:
+	var gd := game_data()
+	var db := WorldDB.new()
+	var f := Formations.new(gd, db)
+
+	var cost: Dictionary = f.build_cost("nonexistent_array", 1)
+	assert_eq(int(cost.get("lt", -1)), 0, "unknown build_cost lt == 0")
+	assert_eq(int(cost.get("materials", -1)), 0, "unknown build_cost materials == 0")
+	assert_eq(int(cost.get("rarity", -1)), 0, "unknown build_cost rarity == 0")
+
+	var c := TestFixtures.character({"tho": 20}, 50, 1, 0)
+	c.id = "c_unk"
+	c.linh_thach = 0
+	c.formations = {"nonexistent_array": 2, "thanh_moc": 2}
+	var lines: Array = f.pay_upkeep(c)
+	assert_eq(f.level(c, "thanh_moc"), 1, "known formation dropped 1 level cleanly")
+	assert_eq(f.level(c, "nonexistent_array"), 2, "unknown formation skipped safely without crashing")
+	assert_false(lines.is_empty(), "upkeep reported")
+

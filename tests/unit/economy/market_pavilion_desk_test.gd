@@ -14,28 +14,8 @@ const _MarketPavilion := preload("res://src/gameplay/economy/market_pavilion.gd"
 ## Spec: design/gdd/market.md (Rules 3, 7, 10 Ch. 2A, Formula F6, AC-MK-08c, AC-MK-12b, AC-MK-14).
 
 
-static var _small_gd_cache: GameData = null
-
-
 func _make_small_gd() -> GameData:
-	if _small_gd_cache != null:
-		return _small_gd_cache
-	var base := game_data()
-	var files_copy: Dictionary = base.registry.files().duplicate()
-	var wg: Dictionary = base.file("world_generation").duplicate(true)
-	var cast: int = 0
-	for n in Dictionary(base.file("world_history").get("living_cast_by_realm", {})).values():
-		cast += int(n)
-	wg["people"]["world_cultivators"] = cast + 20
-	wg["people"]["world_cultivators_min"] = 0
-	files_copy["world_generation"] = wg
-	var cr: Dictionary = base.file("combat_rankings").duplicate(true)
-	cr["enabled"] = false
-	files_copy["combat_rankings"] = cr
-	var gd := GameData.new()
-	gd.setup(DataRegistry.from_files(files_copy))
-	_small_gd_cache = gd
-	return _small_gd_cache
+	return TestFixtures.small_game_data(false)
 
 
 func _pavilion_fixture(pool_balance: float = 40000.0, pool_start: float = 40000.0, openness: int = 2) -> Dictionary:
@@ -464,6 +444,7 @@ func test_ac2_showcase_buy_50_keyed_seeds_exclusions_vault_fifo_and_2yr_expiry()
 	var bad_t2_junk: int = 0
 	var bad_non_tier2: int = 0
 	var city_total: int = 0
+	var city_populated_seeds: int = 0
 	var seat_total: int = 0
 	var cat_seen: Dictionary = {}
 	var probe_rng := rng(999)
@@ -471,7 +452,9 @@ func test_ac2_showcase_buy_50_keyed_seeds_exclusions_vault_fifo_and_2yr_expiry()
 
 	for seed_i in range(1, 51):
 		var sc_city: Array = _MarketPavilion.refresh_showcase(gd, db, "pl_city", 1200 + seed_i, seed_i, true)
-		assert_true(sc_city.size() >= 0 and sc_city.size() <= 2, "city seed %d slot count %d in [0..2]" % [seed_i, sc_city.size()])
+		assert_true(sc_city.size() <= 2, "city seed %d slot count %d <= 2" % [seed_i, sc_city.size()])
+		if sc_city.size() >= 1:
+			city_populated_seeds += 1
 		city_total += sc_city.size()
 		var sc_seat: Array = _MarketPavilion.refresh_showcase(gd, db, "pl_seat", 1200 + seed_i, seed_i, true)
 		assert_true(sc_seat.size() >= 1 and sc_seat.size() <= 4, "great_seat seed %d slot count %d in [1..4]" % [seed_i, sc_seat.size()])
@@ -495,6 +478,7 @@ func test_ac2_showcase_buy_50_keyed_seeds_exclusions_vault_fifo_and_2yr_expiry()
 	assert_eq(bad_max_uses, 0, "0 / 50 seeds spawn max_uses pills on auto-Showcase")
 	assert_eq(bad_t2_junk, 0, "0 / 50 seeds spawn T2 g <= 1 junk on auto-Showcase")
 	assert_eq(bad_non_tier2, 0, "100% of auto-Showcase spawns are Tier-2 non-fungible")
+	assert_true(city_populated_seeds >= 1, "at least one seed populates >= 1 city showcase slot (got %d / 50)" % city_populated_seeds)
 	assert_true(city_total > 0 and seat_total > city_total, "great_seat spawns more Showcase curiosities than city across 50 seeds")
 	assert_true(cat_seen.size() >= 5, "auto-Showcase draws across multiple weighted categories (%s)" % str(cat_seen.keys()))
 
@@ -600,14 +584,14 @@ func test_ac3_village_vs_great_seat_contrast_game_session_and_perf_budget() -> v
 	sess._ensure_market_and_pavilion(great_seat_id)
 
 	# Pure-peek bit-identity check for GameQuery.market_view on BOTH settlements
-	var snap_before: String = JSON.stringify(sess.to_dict(), "", false, true)
+	var snap_before: String = TestFixtures.state_digest(sess)
 	var rng_state_before: int = sess.rng.state
 
 	var v_view: Dictionary = GameQuery.market_view(sess, village_id)
 	var gs_view: Dictionary = GameQuery.market_view(sess, great_seat_id)
 
 	assert_eq(sess.rng.state, rng_state_before, "GameQuery.market_view consumes 0 draws from session.rng")
-	assert_eq(JSON.stringify(sess.to_dict(), "", false, true), snap_before, "GameQuery.market_view leaves session.to_dict() bit-identical")
+	assert_eq(TestFixtures.state_digest(sess), snap_before, "GameQuery.market_view leaves session.to_dict() bit-identical")
 
 	# Deep-copy check: mutating returned view must not alter WorldDB
 	if not Array(gs_view.pavilion.showcase).is_empty():

@@ -18,25 +18,8 @@ const ALL_7_KINDS: Array[String] = [
 ]
 
 
-static var _small_gd_cache: GameData = null
-
-
 func _make_small_gd() -> GameData:
-	if _small_gd_cache != null:
-		return _small_gd_cache
-	var base := game_data()
-	var files_copy: Dictionary = base.registry.files().duplicate()
-	var wg: Dictionary = base.file("world_generation").duplicate(true)
-	wg["people"]["world_cultivators"] = 20
-	wg["people"]["world_cultivators_min"] = 0
-	files_copy["world_generation"] = wg
-	var cr: Dictionary = base.file("combat_rankings").duplicate(true)
-	cr["enabled"] = false
-	files_copy["combat_rankings"] = cr
-	var gd := GameData.new()
-	gd.setup(DataRegistry.from_files(files_copy))
-	_small_gd_cache = gd
-	return _small_gd_cache
+	return TestFixtures.small_game_data(false)
 
 
 ## Builds a minimal, deterministic single-market continent fixture with exact controlled parameters

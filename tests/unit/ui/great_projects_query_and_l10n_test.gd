@@ -3,40 +3,19 @@ extends DaoTestSuite
 ## canonical en.po / vi.po Loc catalogs (AC-GP-25), Chronicle hot-switch, and audio_config.json cues.
 ## Covers TR-session-001, TR-l10n-001, TR-ui-001, TR-modifiers-001, TR-config-001, UX B3/R3/R6/A3.
 
-static var _cached_gd: GameData = null
-
-
 static func _small_gd() -> GameData:
-	if _cached_gd != null:
-		return _cached_gd
-	var base: GameData = GameData.load_from("res://assets/data")
-	var files_copy: Dictionary = base.registry.files().duplicate()
-	var wg: Dictionary = base.file("world_generation").duplicate(true)
-	var cast: int = 0
-	for n in Dictionary(base.file("world_history").get("living_cast_by_realm", {})).values():
-		cast += int(n)
-	wg["people"]["world_cultivators"] = cast + 20
-	wg["people"]["world_cultivators_min"] = 0
-	files_copy["world_generation"] = wg
-	var rk: Dictionary = base.file("combat_rankings").duplicate(true)
-	rk["enabled"] = false
-	files_copy["combat_rankings"] = rk
-	var gd := GameData.new()
-	gd.setup(DataRegistry.from_files(files_copy))
-	_cached_gd = gd
-	return _cached_gd
+	return TestFixtures.small_game_data()
 
 
 func _session(seed_val: int = 4904) -> GameSession:
-	return TestFixtures.cached_session(
+	return track_session(TestFixtures.cached_small_session(
 		seed_val,
-		{"mode": "roll", "name": "Hàn Lập Thử", "gender": "male", "origin": "tan_tu"},
-		_small_gd()
-	)
+		{"mode": "roll", "name": "Hàn Lập Thử", "gender": "male", "origin": "tan_tu"}
+	))
 
 
 static func _state_json(s: GameSession) -> String:
-	return JSON.stringify(s.to_dict(), "", false, true)
+	return TestFixtures.state_digest(s)
 
 
 static func _place_by_cid(db: WorldDB, cid: int) -> Dictionary:

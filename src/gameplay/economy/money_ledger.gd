@@ -54,7 +54,7 @@ func balance(holder: String) -> float:
 ## the player is a side). Pre-validates that [param to] is an existing holder before debiting [param from] so an
 ## invalid target never destroys stones or breaks Formula H conservation. Returns what moved.
 func transfer(from: String, to: String, amount: float, cause: String = "") -> float:
-	if from == to:
+	if from == to or not is_finite(amount) or amount <= 0.0:
 		return 0.0
 	var to_is_player: bool = to == PLAYER
 	var to_slot: Array = [] if to_is_player else _slot(to)
@@ -102,8 +102,11 @@ func pay_out(from: String, pays: Array, cause: String) -> float:
 	var moved: float = 0.0
 	for e in pays:
 		var target: String = str(e[0])
-		var n: float = minf(maxf(0.0, float(e[1])), left)
-		if target == from or n <= 0.0:
+		var raw_amt: float = float(e[1])
+		if target == from or not is_finite(raw_amt) or raw_amt <= 0.0:
+			continue
+		var n: float = minf(raw_amt, left)
+		if n <= 0.0:
 			continue
 		var to: Array = _slot(target)
 		if to.is_empty() or (is_same(to[0], at[0]) and to[1] == at[1]):
@@ -124,11 +127,15 @@ func collect_in(takes: Array, to: String, cause: String) -> float:
 		return 0.0
 	var moved: float = 0.0
 	for e in takes:
-		var fr: Array = _slot(str(e[0]))
-		if fr.is_empty():
+		var source: String = str(e[0])
+		var raw_amt: float = float(e[1])
+		if source == to or not is_finite(raw_amt) or raw_amt <= 0.0:
+			continue
+		var fr: Array = _slot(source)
+		if fr.is_empty() or (is_same(fr[0], at[0]) and str(fr[1]) == str(at[1])):
 			continue
 		var have: float = float(fr[0].get(fr[1], 0.0))
-		var n: float = minf(maxf(0.0, float(e[1])), have)
+		var n: float = minf(raw_amt, maxf(0.0, have))
 		if n > 0.0:
 			fr[0][fr[1]] = have - n
 			moved += n
@@ -145,16 +152,20 @@ func _npc_purse_cur(rec: Dictionary, sync_dirty: bool) -> float:
 	return float(rec.get("linh_thach", 0.0))
 
 
-func _debit_npc_batch(recs: Array, amounts: PackedFloat64Array) -> float:
+func _debit_npc_batch(recs: Array, amounts: PackedFloat64Array, skip_slot: Array = []) -> float:
 	var sync_dirty: bool = db != null and db.has_dirty_purses()
+	var skip_rec: Variant = skip_slot[0] if (not skip_slot.is_empty() and str(skip_slot[1]) == "linh_thach") else null
+	var count: int = mini(recs.size(), amounts.size())
 	var total: float = 0.0
-	for i in recs.size():
+	for i in count:
 		var amt: float = amounts[i]
-		if amt <= 0.0:
+		if not is_finite(amt) or amt <= 0.0:
 			continue
 		var rec: Dictionary = recs[i]
+		if skip_rec != null and is_same(rec, skip_rec):
+			continue
 		var have: float = _npc_purse_cur(rec, sync_dirty)
-		var n: float = minf(amt, have)
+		var n: float = minf(amt, maxf(0.0, have))
 		if n > 0.0:
 			rec["linh_thach"] = have - n
 			total += n
@@ -170,12 +181,17 @@ func pay_out_npcs(from: String, recs: Array, amounts: PackedFloat64Array, cause:
 	var sync_dirty: bool = db != null and db.has_dirty_purses()
 	var left: float = float(at[0].get(at[1], 0.0))
 	var moved: float = 0.0
-	for i in recs.size():
-		var n: float = minf(maxf(0.0, amounts[i]), left)
+	var self_is_npc: bool = str(at[1]) == "linh_thach"
+	var count: int = mini(recs.size(), amounts.size())
+	for i in count:
+		var raw_amt: float = amounts[i]
+		if not is_finite(raw_amt) or raw_amt <= 0.0:
+			continue
+		var n: float = minf(raw_amt, left)
 		if n <= 0.0:
 			continue
 		var rec: Dictionary = recs[i]
-		if is_same(rec, at[0]) and at[1] == "linh_thach":
+		if self_is_npc and is_same(rec, at[0]):
 			continue
 		rec["linh_thach"] = _npc_purse_cur(rec, sync_dirty) + n
 		left -= n
@@ -191,7 +207,7 @@ func collect_in_npcs(recs: Array, amounts: PackedFloat64Array, to: String, cause
 	var at: Array = _slot(to)
 	if at.is_empty():
 		return 0.0
-	var moved: float = _debit_npc_batch(recs, amounts)
+	var moved: float = _debit_npc_batch(recs, amounts, at)
 	at[0][at[1]] = float(at[0].get(at[1], 0.0)) + moved
 	_note(cause, moved)
 	return moved
@@ -206,7 +222,7 @@ func burn_many_npcs(recs: Array, amounts: PackedFloat64Array, cause: String) -> 
 
 ## Direct single-pass booking when caller already debited NPC purses for baskets and stones (identical conservation).
 func book_npc_baskets_and_stones(pool: String, basket_moved: float, stones_burned: float) -> void:
-	if basket_moved > 0.0:
+	if is_finite(basket_moved) and basket_moved > 0.0:
 		var at: Array = _slot(pool)
 		if not at.is_empty():
 			at[0][at[1]] = float(at[0].get(at[1], 0.0)) + basket_moved
@@ -226,14 +242,14 @@ func book_moved(cause: String, amount: float) -> void:
 
 ## Records [param amount] linh thạch burned under [param cause] in the season's ledger books.
 func book_burned(cause: String, amount: float) -> void:
-	if cause == "" or amount <= 0.0:
+	if cause == "" or not is_finite(amount) or amount <= 0.0:
 		return
 	var b: Dictionary = _books()
 	b.burned[cause] = float(b.burned.get(cause, 0.0)) + amount
 
 
 func _note(cause: String, n: float) -> void:
-	if cause == "" or n <= 0.0:
+	if cause == "" or not is_finite(n) or n <= 0.0:
 		return
 	var b: Dictionary = _books()
 	var moved: Dictionary = b.get("moved", {})
@@ -243,6 +259,8 @@ func _note(cause: String, n: float) -> void:
 
 ## Creates [param amount] at [param to] (the mine faucet, Travel & Map Formula L; the only source of new money).
 func mint(to: String, amount: float, cause: String = "mine") -> float:
+	if not is_finite(amount) or amount <= 0.0:
+		return 0.0
 	var to_is_player: bool = to == PLAYER
 	var n: float = floorf(maxf(0.0, amount)) if to_is_player else maxf(0.0, amount)
 	if n <= 0.0:
@@ -265,6 +283,8 @@ func mint(to: String, amount: float, cause: String = "mine") -> float:
 
 ## Destroys up to [param amount] of [param from]'s balance (a sink: works, stones, fees, fuel). Returns what burned.
 func burn(from: String, amount: float, cause: String) -> float:
+	if not is_finite(amount) or amount <= 0.0:
+		return 0.0
 	var from_is_player: bool = from == PLAYER
 	var from_slot: Array = [] if from_is_player else _slot(from)
 	var have: float = (
@@ -295,11 +315,14 @@ func burn_many(takes: Array, cause: String) -> float:
 	var total: float = 0.0
 	for e in takes:
 		assert(str(e[0]) != PLAYER, "burn_many: the player burns one by one (whole stones, player_net)")
+		var raw_amt: float = float(e[1])
+		if not is_finite(raw_amt) or raw_amt <= 0.0:
+			continue
 		var fr: Array = _slot(str(e[0]))
 		if fr.is_empty():
 			continue
 		var have: float = float(fr[0].get(fr[1], 0.0))
-		var n: float = minf(maxf(0.0, float(e[1])), have)
+		var n: float = minf(raw_amt, maxf(0.0, have))
 		if n > 0.0:
 			fr[0][fr[1]] = have - n
 			total += n
@@ -310,6 +333,8 @@ func burn_many(takes: Array, cause: String) -> float:
 ## The player is paid up to [param amount] by [param from] (whole stones; Formula H's payers: a treasury, a commons
 ## pool, a lost stash). Off the continent (a world with no markets) the money is made, as built. Returns what was paid.
 static func player_take(db: WorldDB, c: Character, from: String, amount: float, cause: String) -> int:
+	if amount <= 0.0 or not is_finite(amount):
+		return 0
 	if db.count(WorldEconomy.TABLE) == 0:
 		var n: int = int(round(amount))
 		c.linh_thach += n
@@ -320,10 +345,15 @@ static func player_take(db: WorldDB, c: Character, from: String, amount: float, 
 ## The player pays [param amount] to [param to], or burns it when [param to] is "" (a sink: fees, works, fuel). The
 ## caller checks the purse first. Off the continent the money simply leaves. Returns what was paid.
 static func player_pay(db: WorldDB, c: Character, to: String, amount: float, cause: String) -> int:
+	if amount <= 0.0 or not is_finite(amount):
+		return 0
 	if to.ends_with(":"):
 		to = ""
 	if db.count(WorldEconomy.TABLE) == 0 or to == "":
-		var n: int = mini(int(amount), c.linh_thach)
+		var purse: int = maxi(0, c.linh_thach)
+		var n: int = mini(int(minf(amount, float(purse))), purse)
+		if n <= 0:
+			return 0
 		if db.count(WorldEconomy.TABLE) == 0:
 			c.linh_thach -= n
 			return n

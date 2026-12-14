@@ -7,7 +7,7 @@ func _session(edge: bool = true, perk: String = "") -> GameSession:
 	var spec := {"mode": "roll", "name": "Mệnh", "gender": "male", "origin": "tan_tu", "edge": edge}
 	if perk != "":
 		spec["perk"] = perk
-	var s := TestFixtures.cached_session(4242, spec)
+	var s := track_session(TestFixtures.cached_small_session(4242, spec))
 	s.pending_event = {}
 	return s
 
@@ -166,5 +166,7 @@ func test_fated_npcs_break_through_and_unfated_ones_do_not() -> void:
 	s.db.get_record("people", doomed)["bt_fate"] = {"realm": 0, "ok": false}
 	for i in 200:
 		s.ticker.tick(s.rng, s.year, 0)
+		if i >= 20 and int(s.db.get_record("people", fated).realm_index) >= 1:
+			break
 	assert_true(int(s.db.get_record("people", fated).realm_index) >= 1, "fated NPC reached Trúc Cơ")
 	assert_eq(int(s.db.get_record("people", doomed).realm_index), 0, "unfated NPC stayed")

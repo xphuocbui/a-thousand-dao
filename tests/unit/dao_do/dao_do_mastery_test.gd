@@ -44,10 +44,6 @@ static func _scoped_totals(sheet: StatSheet) -> Dictionary:
 	return acc
 
 
-static func _state_json(s: GameSession) -> String:
-	return JSON.stringify(s.to_dict(), "", false, true)
-
-
 # --- 1. Cluster Classification & Catalog Schema (863 non-keystone + 43 keystones) -------------------------
 
 func test_all_863_clusters_classify_to_19_valid_groups_and_43_keystones_empty() -> void:
@@ -216,14 +212,10 @@ func test_unlock_gate_global_uniqueness_and_transactional_rollback() -> void:
 
 	# Second pick on already-allocated cluster rejected when allow_reallocate == false (inline override),
 	# and permitted on live gd (allow_reallocate == true; MP-16).
-	var locked_files: Dictionary = {}
-	for fk in gd.registry.files().keys():
-		locked_files[str(fk)] = gd.registry.files()[fk]
-	var locked_m: Dictionary = (locked_files[DaoDoMastery.DATA_FILE] as Dictionary).duplicate(true)
-	locked_m["allow_reallocate"] = false
-	locked_files[DaoDoMastery.DATA_FILE] = locked_m
-	var gd_locked := GameData.new()
-	gd_locked.setup(DataRegistry.from_files(locked_files))
+	var gd_locked: GameData = TestFixtures.mutable_game_data(
+		{DaoDoMastery.DATA_FILE: {"allow_reallocate": false}},
+		gd
+	)
 	var chk_dup_cluster: Dictionary = DaoDoMastery.can_allocate(c, gd_locked, t, cid_a, "vitality_steady_regen")
 	assert_false(bool(chk_dup_cluster.ok), "cannot overwrite allocated cluster when allow_reallocate == false")
 	assert_eq(str(chk_dup_cluster.reason_code), "cluster_already_allocated", "reason_code == cluster_already_allocated")
@@ -539,10 +531,10 @@ func test_save_compatibility_omitted_when_empty_roundtrip_and_validate_dict() ->
 	assert_eq(JSON.stringify(c_pop_back.to_dict()), json_pop, "re-serialized populated dict is byte-identical")
 
 	# GameSession.to_dict() -> load_dict() round-trip under SAVE_VERSION = 3.
-	var s := cached_session(5510, {
+	var s := track_session(cached_small_session(5510, {
 		"mode": "custom", "name": "Lưu Trữ Thử", "gender": "male", "origin": "tan_tu",
 		"thien_phu": {}, "purities": {"hoa": 75}, "variants": [], "edge": false,
-	})
+	}))
 	s.pending_event = {}
 	s.player.realm_index = 3
 	s.player.level = Ladder.stage_first_level(gd, 3, 0)
@@ -551,9 +543,9 @@ func test_save_compatibility_omitted_when_empty_roundtrip_and_validate_dict() ->
 	assert_true(bool(s.tree_mastery_apply([{"cluster_id": fire_cids[0], "mastery_id": "fire_cluster_amp"}]).ok))
 	var snap: Dictionary = s.to_dict()
 	assert_eq(int(snap.get("version", 0)), 3, "session snapshot uses SAVE_VERSION = 3")
-	var llm2 := LlmService.new(gd)
+	var llm2 := LlmService.new(s.gd)
 	llm2.enabled = false
-	var s2 := GameSession.new(gd, llm2, t)
+	var s2 := track_session(GameSession.new(s.gd, llm2, t))
 	s2.ratings_background = false
 	var load_res: Dictionary = s2.load_dict(JSON.parse_string(JSON.stringify(snap)))
 	assert_true(bool(load_res.get("ok", false)), "SAVE_VERSION = 3 session loads cleanly: %s" % str(load_res))
@@ -591,10 +583,10 @@ func test_session_apply_ended_guard_query_l10n_pure_peek_and_ratings() -> void:
 	var cid_fire_2: int = fire_cids[1]
 	var cid_vit: int = vit_cids[0]
 
-	var s := cached_session(5511, {
+	var s := track_session(cached_small_session(5510, {
 		"mode": "custom", "name": "Tinh Thông Thử", "gender": "male", "origin": "tan_tu",
 		"thien_phu": {}, "purities": {"hoa": 80}, "variants": [], "edge": false,
-	})
+	}))
 	s.pending_event = {}
 	s.player.realm_index = 3
 	s.player.stage = 0
@@ -605,7 +597,7 @@ func test_session_apply_ended_guard_query_l10n_pure_peek_and_ratings() -> void:
 	s.sync_player()
 
 	# Pure-peek bit-identity on GameQuery.dao_do & GameQuery.dao_do_cluster_mastery (including deep-copy mutation).
-	var before_state: String = _state_json(s)
+	var before_state: String = TestFixtures.state_digest(s)
 	var before_rng: int = s.rng.state
 	var q_tree: Dictionary = GameQuery.dao_do(s)
 	assert_eq(int(q_tree.mastery_budget), 4, "R3 mastery_budget == 4")
@@ -638,15 +630,12 @@ func test_session_apply_ended_guard_query_l10n_pure_peek_and_ratings() -> void:
 	(q_tree["masteries"] as Dictionary)["999"] = "hacked"
 	(q_tree["unlocked_mastery_clusters"] as Array).clear()
 	(q_cm["options"] as Array)[0]["name"] = "MUTATED"
-	assert_eq(_state_json(s), before_state, "GameQuery.dao_do & dao_do_cluster_mastery leave session state bit-identical")
+	assert_eq(TestFixtures.state_digest(s), before_state, "GameQuery.dao_do & dao_do_cluster_mastery leave session state bit-identical")
 	assert_eq(s.rng.state, before_rng, "GameQuery pure-peek leaves session.rng bit-identical")
 
 	# VI & EN Tier-2 L10n overlay localization via injected Loc; loc == null resolves strictly from base GameData.
-	var loc := Loc.new(gd.file("l10n_config"), TranslationDomain.new(), Loc.DEFAULT_CATALOG_DIR, Loc.DEFAULT_OVERLAY_ROOT, gd)
-	loc.set_locale("en")
-	var dto_en: Dictionary = GameQuery.dao_do_cluster_mastery(s, cid_fire, [], {}, loc)
-	loc.set_locale("vi")
-	var dto_vi: Dictionary = GameQuery.dao_do_cluster_mastery(s, cid_fire, [], {}, loc)
+	var dto_en: Dictionary = GameQuery.dao_do_cluster_mastery(s, cid_fire, [], {}, TestFixtures.shared_loc("en"))
+	var dto_vi: Dictionary = GameQuery.dao_do_cluster_mastery(s, cid_fire, [], {}, TestFixtures.shared_loc("vi"))
 	assert_eq(str(dto_en.group_name), "Fire Mastery (Hỏa Đạo Tinh Thông)", "EN group_name from en/dao_do_masteries.json")
 	assert_eq(str(dto_vi.group_name), "Hỏa Đạo Tinh Thông", "VI group_name from vi/dao_do_masteries.json")
 	assert_eq(Array(dto_en.options).size(), 5, "EN popover lists 5 options")
@@ -721,25 +710,25 @@ func test_session_apply_ended_guard_query_l10n_pure_peek_and_ratings() -> void:
 	var sig_m2: String = rs.build_sig(p_rec)
 	assert_true(sig_m2 != sig_m1, "build_sig changes when mastery_id changes")
 
-	# cast_ratings.json 1,837/1,837 digest validity under shipped npc_use: true.
-	var shipped := GameData.load_from("res://assets/data")
+	# cast_ratings.json 1,895/1,895 digest validity under shipped npc_use: true.
+	# TestFixtures.game_data() preserves every file and selective world_generation field hashed by cast_asset_digest().
+	var shipped: GameData = gd
 	assert_true(DaoDoMastery.npc_use(shipped), "shipped dao_do_masteries.json has npc_use: true")
 	assert_true(RatingService.cast_asset_files(shipped).has(DaoDoMastery.DATA_FILE), "cast_asset_files includes dao_do_masteries while npc_use == true")
 	var pre: Dictionary = shipped.file(RatingService.CAST_RATINGS_FILE)
-	assert_eq(str(pre.get("asset_digest", "")), RatingService.cast_asset_digest(shipped), "cast_ratings.json asset_digest matches shipped data under npc_use: true")
+	var shipped_digest: String = RatingService.cast_asset_digest(shipped)
+	assert_eq(str(pre.get("asset_digest", "")), shipped_digest, "cast_ratings.json asset_digest matches shipped data under npc_use: true")
 	assert_eq(int(pre.get("count", 0)), 1895, "cast_ratings.json count == 1,895")
 	assert_eq((pre.get("entries", {}) as Dictionary).size(), 1895, "cast_ratings.json has 1,895/1,895 entries")
 
 	# Verify toggling npc_use -> false in a cloned GameData excludes dao_do_masteries and changes cast_asset_digest.
-	var files_off: Dictionary = shipped.registry.files().duplicate()
-	var m_off: Dictionary = (shipped.dao_do_masteries()).duplicate(true)
-	m_off["npc_use"] = false
-	files_off[DaoDoMastery.DATA_FILE] = m_off
-	var gd_off := GameData.new()
-	gd_off.setup(DataRegistry.from_files(files_off))
+	var gd_off: GameData = TestFixtures.mutable_game_data(
+		{DaoDoMastery.DATA_FILE: {"npc_use": false}},
+		shipped
+	)
 	assert_false(DaoDoMastery.npc_use(gd_off), "cloned GameData has npc_use == false")
 	assert_false(RatingService.cast_asset_files(gd_off).has(DaoDoMastery.DATA_FILE), "cast_asset_files excludes dao_do_masteries when npc_use == false")
-	assert_true(RatingService.cast_asset_digest(gd_off) != RatingService.cast_asset_digest(shipped), "cast_asset_digest changes when npc_use toggles to false")
+	assert_true(RatingService.cast_asset_digest(gd_off) != shipped_digest, "cast_asset_digest changes when npc_use toggles to false")
 
 	# Verify deterministic NPC Cluster Mastery allocation under shipped npc_use: true:
 	# - Trúc Cơ (realm 1) NPC stays at 0 Masteries (generation + stage-up fast path).
@@ -818,3 +807,85 @@ func test_session_apply_ended_guard_query_l10n_pure_peek_and_ratings() -> void:
 		seen_r3_ids[m_id3] = true
 		assert_true(DaoDoMastery.is_cluster_unlocked(c_r3, t, m_cid3), "R3 NPC Mastery cluster #%d has >= 1 allocated notable" % m_cid3)
 		assert_eq(DaoDoMastery.option_group(shipped, m_id3), DaoDoMastery.cluster_group(t, m_cid3), "R3 NPC Mastery '%s' matches cluster #%d group" % [m_id3, m_cid3])
+
+
+# --- 7. Unallocate / Respec Guard & Point Conservation ---------------------------------------------------
+
+func test_unallocate_mastery_guards_target_resolution_and_point_conservation() -> void:
+	var gd: GameData = game_data()
+	var t: DaoDoTree = _t()
+	var fire_cids: Array[int] = _find_clusters_for_group(t, "fire_offense", 1)
+	var vit_cids: Array[int] = _find_clusters_for_group(t, "vitality_regen", 1)
+	var cid_fire: int = fire_cids[0]
+	var cid_vit: int = vit_cids[0]
+
+	var c := _char_at_realm({"hoa": 75.0}, 3) # R3 -> 4 Mastery Points
+	c.linh_thach = 50000
+	c.tree_nodes.append(DaoDoMastery.cluster_notables(t, cid_fire)[0])
+	c.tree_nodes.append(DaoDoMastery.cluster_notables(t, cid_vit)[0])
+
+	# 1. Missing context, unallocated, negative, empty, and unknown target IDs are rejected cleanly.
+	var chk_null: Dictionary = DaoDoMastery.can_unallocate_mastery(null, cid_fire, gd, t)
+	assert_false(bool(chk_null.ok), "null character rejected")
+	assert_eq(str(chk_null.reason_code), "missing_context")
+	for bad_target in [cid_fire, -1, 999999, "", "unknown_mastery_xyz"]:
+		var chk_bad: Dictionary = DaoDoMastery.can_unallocate_mastery(c, bad_target, gd, t)
+		assert_false(bool(chk_bad.ok), "unallocated/invalid target '%s' rejected" % str(bad_target))
+		assert_eq(str(chk_bad.reason_code), "not_allocated", "reason_code == not_allocated for '%s'" % str(bad_target))
+
+	# 2. Allocate 2 masteries and verify point conservation across cluster_id, mastery_id, and group_id unallocation.
+	var total_pts: int = DaoDoMastery.points_total(c, gd)
+	assert_eq(total_pts, 4, "R3 total Mastery Points == 4")
+	var app: Dictionary = DaoDoMastery.apply_masteries(c, gd, t, [
+		{"cluster_id": cid_fire, "mastery_id": "fire_cluster_amp"},
+		{"cluster_id": cid_vit, "mastery_id": "vitality_blood_sea"},
+	])
+	assert_true(bool(app.ok), "2 masteries allocated")
+	assert_eq(DaoDoMastery.points_spent(c) + DaoDoMastery.points_unspent(c, gd), total_pts, "points conserved after allocation")
+
+	# Disabled reallocation blocks can_unallocate_mastery.
+	var gd_locked: GameData = TestFixtures.mutable_game_data(
+		{DaoDoMastery.DATA_FILE: {"allow_reallocate": false}},
+		gd
+	)
+	var chk_dis: Dictionary = DaoDoMastery.can_unallocate_mastery(c, cid_fire, gd_locked, t)
+	assert_false(bool(chk_dis.ok), "allow_reallocate=false blocks unallocation")
+	assert_eq(str(chk_dis.reason_code), "reallocate_disabled")
+
+	# Insufficient LT fails without mutating allocated masteries.
+	var fee: int = DaoDoMastery.reallocate_cost_lt(c, gd)
+	if fee > 0:
+		c.linh_thach = fee - 1
+		var u_poor: Dictionary = DaoDoMastery.unallocate_mastery(c, cid_fire, gd, null, false, t)
+		assert_false(bool(u_poor.ok), "insufficient LT blocks unallocation")
+		assert_eq(str(u_poor.reason_code), "insufficient_linh_thach")
+		assert_eq(DaoDoMastery.points_spent(c), 2, "failed unallocation preserves allocated masteries")
+
+	# Missing respec pill fails closed when use_pill == true.
+	var u_nopill: Dictionary = DaoDoMastery.unallocate_mastery(c, cid_fire, gd, WorldDB.new(), true, t)
+	assert_false(bool(u_nopill.ok), "use_pill=true without pill fails closed")
+	assert_eq(str(u_nopill.reason_code), "no_respec_pill")
+	assert_eq(DaoDoMastery.points_spent(c), 2, "failed pill unallocation preserves allocated masteries")
+
+	# Unallocate first by cluster_id (int), then second by mastery_id (string), verifying strict point conservation.
+	c.linh_thach = 50000
+	var u1: Dictionary = DaoDoMastery.unallocate_mastery(c, cid_fire, gd, null, false, t)
+	assert_true(bool(u1.ok), "unallocate by cluster_id succeeds")
+	assert_eq(DaoDoMastery.points_spent(c), 1, "spent drops 2 -> 1")
+	assert_eq(DaoDoMastery.points_unspent(c, gd), 3, "unspent rises 2 -> 3")
+	assert_eq(DaoDoMastery.points_spent(c) + DaoDoMastery.points_unspent(c, gd), total_pts, "points conserved after unallocate #1")
+	assert_eq(c.linh_thach, 50000 - fee, "reallocate fee deducted once")
+
+	var u2: Dictionary = DaoDoMastery.unallocate_mastery(c, "vitality_blood_sea", gd, null, false, t)
+	assert_true(bool(u2.ok), "unallocate by mastery_id succeeds")
+	assert_eq(DaoDoMastery.points_spent(c), 0, "spent drops 1 -> 0")
+	assert_eq(DaoDoMastery.points_unspent(c, gd), total_pts, "all Mastery Points restored")
+
+	# Re-allocate and resolve via group_id ("fire_offense").
+	assert_true(bool(DaoDoMastery.apply_masteries(c, gd, t, [{"cluster_id": cid_fire, "mastery_id": "fire_cluster_amp"}]).ok))
+	var chk_grp: Dictionary = DaoDoMastery.can_unallocate_mastery(c, "fire_offense", gd, t)
+	assert_true(bool(chk_grp.ok), "group_id resolves allocated cluster cleanly")
+	assert_eq(int(chk_grp.cluster_id), cid_fire, "group_id matched cid_fire")
+	var u3: Dictionary = DaoDoMastery.unallocate_mastery(c, "fire_offense", gd, null, false, t)
+	assert_true(bool(u3.ok), "unallocate by group_id succeeds")
+	assert_eq(DaoDoMastery.points_spent(c), 0, "group_id unallocation restores point cleanly")

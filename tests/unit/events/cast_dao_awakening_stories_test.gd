@@ -20,7 +20,7 @@ func _load_cast_dao() -> Dictionary:
 
 
 func _mini_world(cast_key: String, npc_name: String, sect_key: String, scripted_dao: Dictionary, seed_v: int = 9001) -> Dictionary:
-	var gd := GameData.load_from("res://assets/data")
+	var gd: GameData = game_data()
 	var db := WorldDB.new()
 	var reg_id: String = db.add("regions", {"name": "Thanh Châu", "continent_id": 1, "places": []})
 	var p1_id: String = db.add("places", {

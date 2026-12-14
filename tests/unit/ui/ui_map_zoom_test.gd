@@ -5,20 +5,93 @@ extends DaoTestSuite
 
 const DT := 1.0 / 60.0
 
+static var _proto_snap: Dictionary = {}
 
-func _view(reduced: bool = false) -> MapView:
-	var gd := game_data()
+
+static func _ensure_proto_snap() -> Dictionary:
+	if not _proto_snap.is_empty():
+		return _proto_snap
+	var gd: GameData = TestFixtures.game_data()
 	var cfg: Dictionary = gd.file("ui_hud").get("greybox", {}).duplicate(true)
 	cfg["far_layer"] = ""   # the zoom and political rules do not need the painted layers
 	cfg["near_layer"] = ""
 	cfg["place_sprites"] = ""
 	cfg["near_hi"] = ""
 	cfg["terrain_shader"] = {}   # the zoom and political rules do not need the terrain shader either
+	cfg["alive"] = {}
+	var grid: ContinentGrid = ContinentGrid.from_continent(gd)
+	var proto := MapView.new()
+	proto.size = Vector2(1920, 1080)
+	proto.setup(grid, cfg, 4.0)
+	_proto_snap = {
+		"grid": grid,
+		"place_radius": proto._place_radius,
+		"region_factor": proto._region_factor,
+		"zcfg": proto._zcfg,
+		"rank_scale": proto._rank_scale,
+		"rank_alpha": proto._rank_alpha,
+		"grid_size": proto._grid_size,
+		"regn": proto._regn,
+		"texture": proto._texture,
+		"place_art_on_map": proto._place_art_on_map,
+		"symbols": proto._symbols,
+		"symbol_px": proto._symbol_px,
+		"symbol_grow": proto._symbol_grow,
+		"places_dir": proto._places_dir,
+		"prov_lines": proto._prov_lines,
+		"prov_region": proto._prov_region,
+		"prov_names": proto._prov_names,
+		"prov_name_by_id": proto._prov_name_by_id,
+		"prov_kind_by_id": proto._prov_kind_by_id,
+		"prov_at": proto._prov_at,
+		"prov_ids": proto._prov_ids,
+		"prov_bounds": proto._prov_bounds,
+		"backdrop_far": proto._backdrop_far,
+		"backdrop_near": proto._backdrop_near,
+	}
+	proto.free()
+	return _proto_snap
+
+
+func _view(reduced: bool = false, vp_size: Vector2 = Vector2(1920, 1080), register_auto_free: bool = true) -> MapView:
+	var snap: Dictionary = _ensure_proto_snap()
 	var v := MapView.new()
-	v.size = Vector2(1920, 1080)
-	v.setup(ContinentGrid.from_continent(gd), cfg, 4.0)
+	v.size = vp_size
+	v._place_radius = float(snap["place_radius"])
+	v._region_factor = float(snap["region_factor"])
+	v._zcfg = snap["zcfg"] as Dictionary
+	v._rank_scale = snap["rank_scale"] as Array
+	v._rank_alpha = snap["rank_alpha"] as Array
+	v._grid = snap["grid"] as ContinentGrid
+	v._grid_size = snap["grid_size"] as Vector2i
+	v._center = Vector2(v._grid_size) * 0.5
+	v._regn = snap["regn"] as PackedInt32Array
+	v._texture = snap["texture"] as ImageTexture
+	v._place_art_on_map = bool(snap["place_art_on_map"])
+	v._symbols = (snap["symbols"] as Dictionary).duplicate()
+	v._symbol_px = (snap["symbol_px"] as Dictionary).duplicate()
+	v._symbol_grow = float(snap["symbol_grow"])
+	v._places_dir = str(snap["places_dir"])
+	v._prov_lines = snap["prov_lines"] as Array
+	v._prov_region = snap["prov_region"] as Dictionary
+	v._prov_names = snap["prov_names"] as Array
+	v._prov_name_by_id = snap["prov_name_by_id"] as Dictionary
+	v._prov_kind_by_id = snap["prov_kind_by_id"] as Dictionary
+	v._prov_at = snap["prov_at"] as Dictionary
+	v._provinces_data_ver = 1
+	v._prov_ids = snap["prov_ids"] as PackedByteArray
+	v._prov_bounds = snap["prov_bounds"] as Dictionary
+	v._backdrop_far = snap["backdrop_far"] as Color
+	v._backdrop_near = snap["backdrop_near"] as Color
+	v.mouse_filter = Control.MOUSE_FILTER_STOP
+	v._px = 0.0
+	v._places_ver = 1
+	v._bubbles_ver = 1
+	v._gp_ver = 1
+	v._relayout()
 	v.set_accessibility(reduced, false)
-	auto_free(v)
+	if register_auto_free:
+		auto_free(v)
 	return v
 
 
@@ -766,17 +839,7 @@ func test_map_view_with_tooltip_layer_opens_two_provinces_on_first_click_each() 
 	add_child(svp)
 	svp.notification(Viewport.NOTIFICATION_VP_MOUSE_ENTER)
 
-	var gd := game_data()
-	var cfg: Dictionary = gd.file("ui_hud").get("greybox", {}).duplicate(true)
-	cfg["far_layer"] = ""
-	cfg["near_layer"] = ""
-	cfg["place_sprites"] = ""
-	cfg["near_hi"] = ""
-	cfg["terrain_shader"] = {}
-	var v := MapView.new()
-	v.size = Vector2(1280, 720)
-	v.setup(ContinentGrid.from_continent(gd), cfg, 4.0)
-	v.set_accessibility(true, false)
+	var v := _view(true, Vector2(1280, 720), false)
 	svp.add_child(v)
 
 	var layer := TooltipLayer.new()
@@ -1106,18 +1169,7 @@ func test_hover_does_not_shift_neighbor_place_or_province_labels() -> void:
 	svp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(svp)
 
-	var cfg: Dictionary = gd.file("ui_hud").get("greybox", {}).duplicate(true)
-	cfg["far_layer"] = ""
-	cfg["near_layer"] = ""
-	cfg["place_sprites"] = ""
-	cfg["near_hi"] = ""
-	cfg["terrain_shader"] = {}
-	cfg["alive"] = {}
-
-	var v := MapView.new()
-	v.size = Vector2(1280, 720)
-	v.set_accessibility(true, false)
-	v.setup(ContinentGrid.from_continent(gd), cfg, 4.0)
+	var v := _view(true, Vector2(1280, 720), false)
 	svp.add_child(v)
 
 	var heading_path: String = str(gd.file("ui_hud").get("theme", {}).get("fonts", {}).get("heading", ""))
@@ -1221,18 +1273,7 @@ func test_travel_route_active_when_destination_differs_from_player() -> void:
 	svp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(svp)
 
-	var cfg: Dictionary = gd.file("ui_hud").get("greybox", {}).duplicate(true)
-	cfg["far_layer"] = ""
-	cfg["near_layer"] = ""
-	cfg["place_sprites"] = ""
-	cfg["near_hi"] = ""
-	cfg["terrain_shader"] = {}
-	cfg["alive"] = {}
-
-	var v := MapView.new()
-	v.size = Vector2(1280, 720)
-	v.set_accessibility(true, false)
-	v.setup(ContinentGrid.from_continent(gd), cfg, 4.0)
+	var v := _view(true, Vector2(1280, 720), false)
 	svp.add_child(v)
 
 	var places: Array = [
@@ -1651,3 +1692,160 @@ func test_great_seat_nameplate_not_blocked_by_nearby_unlabeled_village_or_landma
 		for j in range(i + 1, labels.size()):
 			assert_false((labels[i].box as Rect2).intersects(labels[j].box as Rect2),
 				"nameplates %s and %s do not overlap" % [str(labels[i].id), str(labels[j].id)])
+
+
+func _all_continent_regions() -> Dictionary:
+	var gd := game_data()
+	var cont: Dictionary = gd.file("world_continent")
+	var sect_names: Dictionary = {
+		"lac_ha": "Lạc Hà Tông",
+		"thien_xu": "Thiên Xu Tông",
+		"tung_dao": "Tùng Đào Cung",
+		"bang_tam": "Băng Tâm Các",
+		"thuy_vi": "Thúy Vi Tông",
+		"thinh_vu": "Thính Vũ Lâu",
+		"phuong_minh": "Phượng Minh Cung",
+	}
+	var regions: Array = []
+	var region_holder: Dictionary = {}
+	for r in Array(cont.get("regions", [])):
+		var hk: String = str(r.get("holder", ""))
+		var gid: int = int(r.get("id", 0))
+		region_holder[gid] = hk
+		regions.append({
+			"name": str(r.get("name", "")),
+			"centre": r.get("centre_tile", [0, 0]),
+			"grid_id": gid,
+			"holder_key": hk,
+			"holder_name": str(sect_names.get(hk, hk)),
+		})
+	var seats: Array = []
+	for p in Array(cont.get("places", [])):
+		if str(p.get("kind", "")) == "great_seat":
+			var tl: Array = Array(p.get("tile", [0, 0]))
+			seats.append({
+				"id": "seat_%d" % int(p.get("id", 0)),
+				"name": str(p.get("name", "")),
+				"tile": Vector2i(int(tl[0]), int(tl[1])),
+				"kind": "great_seat",
+				"rec": {"continent_id": int(p.get("id", 0))},
+			})
+	return {"regions": regions, "region_holder": region_holder, "seats": seats}
+
+
+func test_far_zoom_sect_titles_clear_great_seat_citadels_including_thien_xu_tong() -> void:
+	var gd := game_data()
+	var world: Dictionary = _all_continent_regions()
+	var regions: Array = world.regions
+	var region_holder: Dictionary = world.region_holder
+	var seats: Array = world.seats
+	assert_eq(seats.size(), 7, "world_continent defines all 7 Great Sect seats")
+
+	var places: Array = seats.duplicate()
+	places.append({
+		"id": "p_here",
+		"name": "Tùng Hạ Thị",
+		"tile": Vector2i(230, 118),
+		"kind": "market",
+		"rec": {"continent_id": 46},
+	})
+	var heading_path: String = str(gd.file("ui_hud").get("theme", {}).get("fonts", {}).get("heading", ""))
+	var heading_font: Font = load(heading_path) as Font if heading_path != "" and ResourceLoader.exists(heading_path) else null
+
+	for case_cfg in [
+		[Vector2(1920, 1080), 16.0, 90.0, 244.0, 64.0],
+		[Vector2(1280, 720), 16.0, 90.0, 80.0, 64.0],
+	]:
+		var sz: Vector2 = case_cfg[0]
+		var v := _view(true)
+		v.size = sz
+		v.set_safe_margins(float(case_cfg[1]), float(case_cfg[2]), float(case_cfg[3]), float(case_cfg[4]))
+		v.set_regions(regions, heading_font)
+		v.set_state(places, Vector2i(230, 118), "p_here", "")
+		v.set_bubbles([
+			{"kind": "player", "place_id": "p_here", "tile": Vector2i(230, 118), "tooltip": "Player"},
+			{"kind": "abode", "place_id": "p_here", "tile": Vector2i(230, 118), "tooltip": "Abode"},
+		])
+		v.zoom_fit()
+
+		var planned: Array = v.realm_name_layout(heading_font)
+		assert_eq(planned.size(), 7, "all 7/7 Great Sect realm titles planned with citadels at %s" % str(sz))
+		var seat_rects: Array[Rect2] = v.great_seat_screen_rects()
+		assert_eq(seat_rects.size(), 7, "great_seat_screen_rects returns all 7 citadel footprints at %s" % str(sz))
+
+		var by_key: Dictionary = {}
+		for item in planned:
+			by_key[str(item.key)] = item
+			var rbox: Rect2 = item.box as Rect2
+			for sr in seat_rects:
+				assert_false(
+					rbox.intersects(sr),
+					"realm title %s (%s) clears Great Sect citadel rect (%s) at %s" % [str(item.key), str(rbox), str(sr), str(sz)]
+				)
+
+		# Verify THIÊN XU TÔNG specifically stays inside its own landmass and avoids pairwise title overlaps.
+		assert_true(by_key.has("thien_xu"), "THIÊN XU TÔNG planned at %s" % str(sz))
+		var tx_item: Dictionary = by_key["thien_xu"]
+		var tx_tile: Vector2 = v.local_to_tile(tx_item.centre as Vector2)
+		var tx_gid: int = v.tile_region_at(int(floor(tx_tile.x)), int(floor(tx_tile.y)))
+		assert_eq(
+			str(region_holder.get(tx_gid, "")),
+			"thien_xu",
+			"nudged THIÊN XU TÔNG centre stays inside thien_xu landmass at %s" % str(sz)
+		)
+		for i in planned.size():
+			for j in range(i + 1, planned.size()):
+				assert_false(
+					(planned[i].box as Rect2).intersects(planned[j].box as Rect2),
+					"realms %s and %s do not overlap at %s" % [str(planned[i].key), str(planned[j].key), str(sz)]
+				)
+
+
+func test_far_zoom_citadel_avoidance_is_pan_invariant_with_zero_rebuilds() -> void:
+	var gd := game_data()
+	var world: Dictionary = _all_continent_regions()
+	var heading_path: String = str(gd.file("ui_hud").get("theme", {}).get("fonts", {}).get("heading", ""))
+	var heading_font: Font = load(heading_path) as Font if heading_path != "" and ResourceLoader.exists(heading_path) else null
+
+	var v := _view(true)
+	v.size = Vector2(1280, 720)
+	v.set_safe_margins(16.0, 90.0, 80.0, 64.0)
+	v.set_regions(world.regions, heading_font)
+	v.set_state(world.seats, Vector2i(281, 182), "", "")
+	v.zoom_fit()
+	v.zoom_by(5.0 / v.tile_scale(), v.size * 0.5)
+
+	var base_realms: Array = v.realm_name_layout(heading_font)
+	var rb0: int = v.name_layout_rebuild_count()
+	assert_eq(base_realms.size(), 7, "all 7 realms planned at sc=5.0 with citadels")
+	var base_tiles: Dictionary = {}
+	for item in base_realms:
+		base_tiles[str(item.key)] = v.local_to_tile(item.centre as Vector2)
+
+	for delta in [Vector2(40.0, 18.0), Vector2(-55.0, 22.0), Vector2(25.0, -30.0)]:
+		v._center += delta
+		v._clamp_center()
+		v._relayout()
+		var cur_realms: Array = v.realm_name_layout(heading_font)
+		assert_eq(v.name_layout_rebuild_count(), rb0, "pan %s triggers 0 realm layout rebuilds" % str(delta))
+		for item in cur_realms:
+			var k: String = str(item.key)
+			var tile_now: Vector2 = v.local_to_tile(item.centre as Vector2)
+			assert_true(
+				tile_now.distance_to(base_tiles[k] as Vector2) < 0.01,
+				"realm %s stays world-locked on pan (drift=%.4f tiles)" % [k, tile_now.distance_to(base_tiles[k] as Vector2)]
+			)
+
+
+func test_tundra_and_terrain_realm_label_styles_boost_contrast() -> void:
+	var v := _view(true)
+	var base_st: Dictionary = v._realm_name_style(1.0, 20)
+	var tundra_st: Dictionary = v._realm_name_style(1.0, 20, "bang_tam")
+	assert_true((base_st.halo as Color).a >= 0.90, "default terrain halo alpha >= 0.90 for forest/terracotta contrast")
+	assert_true(int(tundra_st.outline_px) >= 5, "BĂNG TÂM CÁC tundra outline >= 5 px (got %d)" % int(tundra_st.outline_px))
+	assert_true((tundra_st.halo as Color).a >= 0.95, "BĂNG TÂM CÁC tundra halo alpha >= 0.95")
+	assert_true((tundra_st.fill as Color).get_luminance() < 0.08, "BĂNG TÂM CÁC uses deep high-contrast espresso ink")
+
+	v.set_province_colours({1: Color(0.96, 0.9, 0.72)}, MapView.MODE_DEV)
+	var dev_st: Dictionary = v._realm_name_style(1.0, 20)
+	assert_true(int(dev_st.outline_px) > int(base_st.outline_px), "MODE_DEV keeps thicker outline than default terrain")

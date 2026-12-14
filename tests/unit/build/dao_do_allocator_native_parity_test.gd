@@ -320,3 +320,147 @@ func test_parity_cap_16_17_data_and_fallback_npc_false_and_noncontiguous_ids() -
 	var c_after := _clone_character(c)
 	var r_after := _assert_parity(gd_mut, mini, c_after, ["moc"], 6003, "set_file_after")
 	assert_true(r_after.nat.tree_nodes.has(90001), "after set_file: config cache invalidated and node allowed")
+
+
+func test_native_dao_do_allocator_adversarial_graphs_buffers_and_configs_safe() -> void:
+	assert_true(_NativeDaoDoAllocator.is_available(), "Native DaoDoAllocator GDExtension must be loaded")
+	var core: RefCounted = _NativeDaoDoAllocator.get_allocator()
+	assert_object(core).is_not_null()
+
+	var gd := game_data()
+	var valid_cfg: RefCounted = _NativeDaoDoAllocator.pack_config_cached(gd)
+	assert_object(valid_cfg).is_not_null()
+	var r_alloc := rng(7001)
+
+	# 1. Adapter null guards return null/false cleanly.
+	assert_true(_NativeDaoDoAllocator.pack_graph_cached(null) == null, "pack_graph_cached(null) returns null")
+	assert_true(_NativeDaoDoAllocator.pack_config_cached(null) == null, "pack_config_cached(null) returns null")
+	assert_false(_NativeDaoDoAllocator.allocate(null, null, null, null, []), "allocate(null...) returns false")
+
+	# 2. Malformed & truncated graph_desc buffers report get_error() and fail allocate() cleanly.
+	var bad_descs: Array = [
+		["empty_dict", {}],
+		["wrong_node_ids_type", {"node_ids": "not_an_array"}],
+		["truncated_adj_offsets", {
+			"node_ids": PackedInt32Array([1, 2]),
+			"adj_offsets": PackedInt32Array([0]),
+		}],
+		["truncated_attr_buffers", {
+			"node_ids": PackedInt32Array([1, 2]),
+			"adj_offsets": PackedInt32Array([0, 0, 0]),
+			"adj_raw_dsts": PackedInt32Array(),
+			"kind_idx": PackedByteArray([0]),
+			"area_kinds": PackedByteArray([0, 0]),
+			"area_id_offsets": PackedInt32Array([0, 0, 0]),
+			"gated": PackedByteArray([0, 0]),
+			"caps": PackedInt32Array([0, 0]),
+			"grant_offsets": PackedInt32Array([0, 0, 0]),
+		}],
+	]
+	for entry in bad_descs:
+		var lbl: String = str(entry[0])
+		var bad_g: RefCounted = core.call(&"pack_graph", entry[1]) as RefCounted
+		assert_object(bad_g).is_not_null()
+		assert_false(str(bad_g.call(&"get_error")).is_empty(), "%s sets non-empty get_error()" % lbl)
+		var res_bad: Dictionary = core.call(
+			&"allocate", bad_g, valid_cfg, PackedInt32Array([1]), 5, 1,
+			PackedInt32Array(), {}, {}, {}, PackedStringArray(), r_alloc, 0.0
+		) as Dictionary
+		assert_true(res_bad.is_empty(), "%s allocate() rejects errored graph cleanly" % lbl)
+
+	# 3. Empty 0-node graph packs cleanly and allocate() handles out-of-bounds initial_open safely.
+	var empty_g: RefCounted = core.call(&"pack_graph", {
+		"node_ids": PackedInt32Array(),
+		"adj_offsets": PackedInt32Array([0]),
+		"adj_raw_dsts": PackedInt32Array(),
+		"kind_idx": PackedByteArray(),
+		"custom_kinds": {},
+		"area_kinds": PackedByteArray(),
+		"area_id_offsets": PackedInt32Array([0]),
+		"area_id_strs": PackedStringArray(),
+		"gated": PackedByteArray(),
+		"caps": PackedInt32Array(),
+		"effect_nodes": PackedInt32Array(),
+		"effect_strs": PackedStringArray(),
+		"grant_offsets": PackedInt32Array([0]),
+		"grant_keys": PackedStringArray(),
+		"grant_weights": PackedFloat64Array(),
+	}) as RefCounted
+	assert_object(empty_g).is_not_null()
+	assert_eq(str(empty_g.call(&"get_error")), "", "empty 0-node graph packs with no error")
+	assert_eq(int(empty_g.call(&"get_node_count")), 0, "empty graph node_count == 0")
+	var res_empty: Dictionary = core.call(
+		&"allocate", empty_g, valid_cfg, PackedInt32Array([1, 999999]), 10, 2,
+		PackedInt32Array(), {"hoa": 60.0}, {}, {}, PackedStringArray(["hoa"]), r_alloc, 0.0
+	) as Dictionary
+	assert_true(res_empty.has("opened"), "empty graph allocate returns valid dictionary")
+	assert_eq((res_empty["opened"] as PackedInt32Array).size(), 0, "empty graph opens 0 nodes")
+
+	# 4. Out-of-bounds CSR offsets, dangling edge targets, and out-of-bounds effect_nodes clamp safely.
+	var oob_g: RefCounted = core.call(&"pack_graph", {
+		"node_ids": PackedInt32Array([10]),
+		"adj_offsets": PackedInt32Array([-5, 999]),
+		"adj_raw_dsts": PackedInt32Array([99999, -99999]),
+		"kind_idx": PackedByteArray([0]),
+		"custom_kinds": {},
+		"area_kinds": PackedByteArray([0]),
+		"area_id_offsets": PackedInt32Array([-1, 50]),
+		"area_id_strs": PackedStringArray(),
+		"gated": PackedByteArray([0]),
+		"caps": PackedInt32Array([0]),
+		"effect_nodes": PackedInt32Array([-1, 99]),
+		"effect_strs": PackedStringArray(["bad_a", "bad_b"]),
+		"grant_offsets": PackedInt32Array([-1, 50]),
+		"grant_keys": PackedStringArray(),
+		"grant_weights": PackedFloat64Array(),
+		"smod_offsets": PackedInt32Array([-1, 50]),
+		"smod_req_masks": PackedInt32Array([1]),
+		"smod_is_atk": PackedByteArray([1]),
+	}) as RefCounted
+	assert_object(oob_g).is_not_null()
+	assert_eq(str(oob_g.call(&"get_error")), "", "OOB CSR offsets & dangling edges clamp safely on pack_graph")
+	assert_eq(int(oob_g.call(&"get_edge_count")), 0, "dangling edge targets dropped cleanly")
+	var res_oob: Dictionary = core.call(
+		&"allocate", oob_g, valid_cfg, PackedInt32Array([10, 888888, -777777]), 5, -3,
+		PackedInt32Array([-1, 999]), {"hoa": 50.0}, {}, {}, PackedStringArray(["hoa"]), r_alloc, -1.0
+	) as Dictionary
+	assert_true(res_oob.has("opened"), "OOB initial_open / negative realm / negative budget returns safely")
+	assert_eq((res_oob["opened"] as PackedInt32Array).size(), 0, "isolated node opens 0 neighbors")
+
+	# 5. Empty & malformed pack_config descriptors + null handle guards in allocate().
+	var empty_cfg: RefCounted = core.call(&"pack_config", {}) as RefCounted
+	assert_object(empty_cfg).is_not_null()
+	assert_eq(str(empty_cfg.call(&"get_error")), "", "empty pack_config uses safe defaults")
+
+	var weird_cfg: RefCounted = core.call(&"pack_config", {
+		"alloc_max_pops": -10,
+		"alloc_budget_ms": -5.0,
+		"score_jitter": 0.0,
+		"cap_realm_min": -2,
+		"variants": ["not_a_dict", {}],
+		"capabilities": ["not_a_dict", {"id": "not_int"}],
+		"combat_effects": {"NullEffect": null},
+	}) as RefCounted
+	assert_object(weird_cfg).is_not_null()
+	assert_eq(str(weird_cfg.call(&"get_error")), "", "malformed config entries ignored safely")
+
+	var res_neg_pts: Dictionary = core.call(
+		&"allocate", oob_g, weird_cfg, PackedInt32Array([10]), -5, 99,
+		PackedInt32Array(), {"hoa": 50.0}, {}, {}, PackedStringArray(), r_alloc, 0.0
+	) as Dictionary
+	assert_true(res_neg_pts.has("opened"), "negative tree_points and extreme config run safely")
+	assert_eq((res_neg_pts["opened"] as PackedInt32Array).size(), 0, "negative tree_points opens 0 nodes")
+
+	# Null handle guards directly on native allocate().
+	assert_true(
+		(core.call(&"allocate", null, valid_cfg, PackedInt32Array(), 5, 0, PackedInt32Array(), {}, {}, {}, PackedStringArray(), r_alloc, 0.0) as Dictionary).is_empty(),
+		"allocate rejects null graph"
+	)
+	assert_true(
+		(core.call(&"allocate", oob_g, null, PackedInt32Array(), 5, 0, PackedInt32Array(), {}, {}, {}, PackedStringArray(), r_alloc, 0.0) as Dictionary).is_empty(),
+		"allocate rejects null config"
+	)
+	assert_true(
+		(core.call(&"allocate", oob_g, valid_cfg, PackedInt32Array(), 5, 0, PackedInt32Array(), {}, {}, {}, PackedStringArray(), null, 0.0) as Dictionary).is_empty(),
+		"allocate rejects null rng"
+	)

@@ -239,9 +239,25 @@ static func next_autosave_slot(saves_dir_path: String, ring_size: int, last_inde
 	return {"index": oldest_idx, "slot": "autosave_%d" % oldest_idx}
 
 
+static func _trim_utf8_bytes(s: String, max_bytes: int) -> String:
+	if max_bytes <= 0 or s.is_empty():
+		return ""
+	if s.to_utf8_buffer().size() <= max_bytes:
+		return s
+	var out_len: int = 0
+	var used_bytes: int = 0
+	for i in s.length():
+		var ch_bytes: int = s.substr(i, 1).to_utf8_buffer().size()
+		if used_bytes + ch_bytes > max_bytes:
+			break
+		used_bytes += ch_bytes
+		out_len = i + 1
+	return s.substr(0, out_len)
+
+
 ## Auto-disambiguates [param raw_name] against [param existing_slots] case-insensitively using
-## `_2`, `_3`, ... while trimming the base stem so the final slot stays <= `max_bytes` UTF-8 bytes
-## and satisfies `TextNorm.safe_slot_stem()` (ADR-0011 §6.4 Quit & Save contract).
+## `_2`, `_3`, ... while trimming the base stem by UTF-8 byte length so the final slot stays <= `max_bytes`
+## UTF-8 bytes and satisfies `TextNorm.safe_slot_stem()` (ADR-0011 §6.4 Quit & Save contract).
 static func disambiguate_slot(
 	raw_name: String, existing_slots: PackedStringArray, max_bytes: int = TextNorm.DEFAULT_SLOT_MAX_BYTES
 ) -> String:
@@ -255,11 +271,12 @@ static func disambiguate_slot(
 	var n: int = 2
 	while true:
 		var suffix: String = "_%d" % n
-		var trimmed: String = base.substr(0, mini(base.length(), maxi(1, cap - suffix.to_utf8_buffer().size()))).rstrip(
-			"_"
-		)
+		var max_base_bytes: int = maxi(1, cap - suffix.to_utf8_buffer().size())
+		var trimmed: String = _trim_utf8_bytes(base, max_base_bytes).rstrip("_")
 		if trimmed.is_empty():
-			trimmed = TextNorm.DEFAULT_SLOT_STEM
+			trimmed = _trim_utf8_bytes(TextNorm.DEFAULT_SLOT_STEM, max_base_bytes).rstrip("_")
+			if trimmed.is_empty():
+				trimmed = "s"
 		var candidate: String = TextNorm.safe_slot_stem(trimmed + suffix, cap)
 		if not taken.has(candidate.to_lower()):
 			return candidate

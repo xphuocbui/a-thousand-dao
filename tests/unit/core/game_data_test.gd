@@ -24,9 +24,11 @@ func _make_tmp_dir(tag: String) -> String:
 	return p
 
 
-static func _write_text(path: String, text: String) -> void:
+func _write_text(path: String, text: String) -> void:
 	var f := FileAccess.open(path, FileAccess.WRITE)
-	assert(f != null, "failed to open temp file: " + path)
+	assert_true(f != null, "failed to open temp file: " + path)
+	if f == null:
+		return
 	f.store_string(text)
 	f.close()
 

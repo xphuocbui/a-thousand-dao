@@ -4,14 +4,16 @@ extends DaoTestSuite
 
 
 func _session(seed_v: int = 4242) -> GameSession:
-	return TestFixtures.cached_session(seed_v, {"mode": "roll", "name": "Thử Nghiệm", "gender": "male", "origin": "gia_toc"})
+	return track_session(
+		TestFixtures.cached_small_session(seed_v, {"mode": "roll", "name": "Thử Nghiệm", "gender": "male", "origin": "gia_toc"})
+	)
 
 
 func _fresh_session(seed_v: int) -> GameSession:
-	var gd := game_data()
+	var gd := TestFixtures.small_game_data()
 	var llm := LlmService.new(gd)
 	llm.enabled = false
-	var s := GameSession.new(gd, llm, TestFixtures.tree())
+	var s := track_session(GameSession.new(gd, llm, TestFixtures.tree()))
 	s.ratings_background = false
 	s.new_game(seed_v, {"mode": "roll", "name": "Thử Nghiệm", "gender": "male", "origin": "gia_toc"})
 	return s
@@ -75,10 +77,11 @@ func test_save_load_round_trip() -> void:
 	var d: Dictionary = s.to_dict()
 	var json: String = JSON.stringify(d)
 	var parsed: Dictionary = JSON.parse_string(json)
-	var gd := game_data()
+	var gd := s.gd
 	var llm := LlmService.new(gd)
 	llm.enabled = false
-	var t := GameSession.new(gd, llm, TestFixtures.tree())
+	var t := track_session(GameSession.new(gd, llm, TestFixtures.tree()))
+	t.ratings_background = false
 	var r: Dictionary = t.load_dict(parsed)
 	assert_true(r.ok, "loaded")
 	assert_eq(t.player.name, s.player.name, "player")

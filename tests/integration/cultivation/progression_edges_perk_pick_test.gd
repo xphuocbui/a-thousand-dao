@@ -22,6 +22,7 @@ var _sessions: Array[GameSession] = []
 
 
 func before_test() -> void:
+	super.before_test()
 	_sessions = []
 
 
@@ -30,38 +31,11 @@ func after_test() -> void:
 		if s != null:
 			s.shutdown()
 	_sessions = []
+	super.after_test()
 
 
 static func _small_gd(ratings_enabled: bool = false) -> GameData:
-	if ratings_enabled:
-		if _gd_small_on == null:
-			var base := game_data()
-			var files_copy: Dictionary = base.registry.files().duplicate()
-			var wg: Dictionary = base.world_gen().duplicate(true)
-			wg["people"]["world_cultivators"] = 80
-			wg["people"]["world_cultivators_min"] = 0
-			files_copy["world_generation"] = wg
-			var rk: Dictionary = base.file("combat_rankings").duplicate(true)
-			rk["enabled"] = true
-			rk["season_fight_budget"] = 120
-			rk["worldgen_fight_budget"] = 60
-			files_copy["combat_rankings"] = rk
-			_gd_small_on = GameData.new()
-			_gd_small_on.setup(DataRegistry.from_files(files_copy))
-		return _gd_small_on
-	if _gd_small_off == null:
-		var base := game_data()
-		var files_copy: Dictionary = base.registry.files().duplicate()
-		var wg: Dictionary = base.world_gen().duplicate(true)
-		wg["people"]["world_cultivators"] = 80
-		wg["people"]["world_cultivators_min"] = 0
-		files_copy["world_generation"] = wg
-		var rk: Dictionary = base.file("combat_rankings").duplicate(true)
-		rk["enabled"] = false
-		files_copy["combat_rankings"] = rk
-		_gd_small_off = GameData.new()
-		_gd_small_off.setup(DataRegistry.from_files(files_copy))
-	return _gd_small_off
+	return TestFixtures.small_game_data(ratings_enabled, 120, 60, 30)
 
 
 func _track(s: GameSession) -> GameSession:
@@ -101,7 +75,7 @@ static func _tamper_player_dead(saved_dict: Dictionary) -> Dictionary:
 
 
 static func _state_json(s: GameSession) -> String:
-	return JSON.stringify(s.to_dict(), "", false, true)
+	return TestFixtures.state_digest(s)
 
 
 static func _distinct_count(arr: Array) -> int:
@@ -153,7 +127,7 @@ func test_ac1_roll_perk_choices_modes_defer_guard_turn_controller_and_default() 
 
 	# (a) Fated birth with defer_perk_pick: true.
 	var s_fated := _make_session(false)
-	var res_f: Dictionary = s_fated.new_game(4242, {
+	var res_f: Dictionary = s_fated.new_game_with_world(4242, {
 		"mode": "roll",
 		"name": "Lâm Thiên",
 		"gender": "male",
@@ -161,7 +135,7 @@ func test_ac1_roll_perk_choices_modes_defer_guard_turn_controller_and_default() 
 		"edge": true,
 		"birth_mode": "thien_dinh",
 		"defer_perk_pick": true,
-	})
+	}, cached_world(4242, _small_gd(false)))
 	assert_true(bool(res_f.ok), "deferred fated new_game succeeds")
 	assert_eq(s_fated.pending_perk_offer.size(), 3, "fated defer populates 3 offers")
 	assert_eq(_distinct_count(s_fated.pending_perk_offer), 3, "fated offers are distinct")
@@ -170,7 +144,7 @@ func test_ac1_roll_perk_choices_modes_defer_guard_turn_controller_and_default() 
 
 	# (b) Self-made birth with defer_perk_pick: true.
 	var s_self := _make_session(false)
-	var res_s: Dictionary = s_self.new_game(4242, {
+	var res_s: Dictionary = s_self.new_game_with_world(4242, {
 		"mode": "custom",
 		"name": "Lâm Tự",
 		"gender": "female",
@@ -181,7 +155,7 @@ func test_ac1_roll_perk_choices_modes_defer_guard_turn_controller_and_default() 
 		"edge": true,
 		"birth_mode": "tu_dinh",
 		"defer_perk_pick": true,
-	})
+	}, cached_world(4242, _small_gd(false)))
 	assert_true(bool(res_s.ok), "deferred self-made new_game succeeds")
 	assert_eq(s_self.pending_perk_offer, all_ids, "tu_dinh defer populates all 8 perks")
 	assert_eq(s_self.pending_perk_context, "birth", "self-made context is birth")
@@ -350,7 +324,7 @@ func test_ac2_commit_perk_ratings_achievements_reload_safety_and_tampered_refusa
 	assert_eq(_state_json(loaded), before_dup, "second commit_perk causes 0 state mutation")
 
 	# (4) Tampered saves with non-empty pending_perk_offer + life_over/ended refused pre-mutation.
-	var target := _cached(9001, {"mode": "roll", "name": "Bảo Toàn", "gender": "male", "origin": "tan_tu"})
+	var target := _cached(4242, {"mode": "roll", "name": "Bảo Toàn", "gender": "male", "origin": "tan_tu"})
 	var target_before: String = _state_json(target)
 
 	var t_life_over: Dictionary = saved_dict.duplicate()
@@ -381,7 +355,7 @@ func test_ac2_commit_perk_ratings_achievements_reload_safety_and_tampered_refusa
 # ==============================================================================
 
 func test_ac3_continue_heir_and_rebirth_two_step_perk_extra_and_unheld_zero() -> void:
-	var s := _cached(6161, {
+	var s := _cached(4242, {
 		"mode": "roll", "name": "Tổ Sư", "gender": "male", "origin": "tan_tu",
 		"edge": true, "playthrough_mode": KarmicRules.MODE_CONTINUE,
 	})
@@ -468,7 +442,7 @@ func test_ac3_continue_heir_and_rebirth_two_step_perk_extra_and_unheld_zero() ->
 # ==============================================================================
 
 func test_ac4_succession_views_and_game_query_character_fate_pure_peek() -> void:
-	var s := _cached(7171, {
+	var s := _cached(4242, {
 		"mode": "roll", "name": "Thiên Vận", "gender": "male", "origin": "tan_tu",
 		"edge": true, "playthrough_mode": KarmicRules.MODE_CONTINUE, "defer_perk_pick": true,
 	})
@@ -529,7 +503,7 @@ func test_ac4_succession_views_and_game_query_character_fate_pure_peek() -> void
 	assert_eq(int(dt_fate.get("co_duyen_limit", -1)), 0, "DT protagonist co_duyen_limit == 0")
 
 	# Check edge == false protagonist emits edge_on == false and all zeros.
-	var s_off := _cached(7171, {"mode": "roll", "name": "Vô Mệnh", "gender": "male", "origin": "tan_tu", "edge": false})
+	var s_off := _cached(4242, {"mode": "roll", "name": "Vô Mệnh", "gender": "male", "origin": "tan_tu", "edge": false})
 	var off_before: String = _state_json(s_off)
 	var off_fate: Dictionary = Dictionary(GameQuery.character(s_off).get("fate", {}))
 	assert_eq(_state_json(s_off), off_before, "edge=false GameQuery.character is pure-peek")

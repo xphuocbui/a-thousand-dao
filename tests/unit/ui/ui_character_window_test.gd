@@ -273,7 +273,7 @@ func _mini_session(c: Character) -> GameSession:
 	var gd := game_data()
 	var llm := LlmService.new(gd)
 	llm.enabled = false
-	var s := GameSession.new(gd, llm, TestFixtures.tree())
+	var s: GameSession = track_session(GameSession.new(gd, llm, TestFixtures.tree()))
 	s.ratings_background = false
 	s.db = WorldDB.new()
 	s.db.add("places", {"id": "loc_1", "name": "Test Vale", "kind": "village", "region_id": "", "qi": {"density": 1.0}})

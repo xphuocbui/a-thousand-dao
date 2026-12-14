@@ -4,10 +4,10 @@ extends DaoTestSuite
 
 
 func _session(purities: Dictionary = {"hoa": 86, "kim": 40}, perkless: bool = true) -> GameSession:
-	var s := TestFixtures.cached_session(4242, {
+	var s := track_session(TestFixtures.cached_small_session(4242, {
 		"mode": "custom", "name": "Thử", "gender": "male", "origin": "tan_tu",
 		"thien_phu": {}, "purities": purities, "variants": [], "edge": not perkless,
-	})
+	}))
 	s.pending_event = {}
 	return s
 
@@ -72,16 +72,30 @@ func test_only_one_talisman_counts_per_realm_step_ac22() -> void:
 	var t: Dictionary = s.items.talisman("pha_canh", 3)
 	t["owner_id"] = s.player.id
 	var tid: String = s.db.add("items", t)
-	s.breakthrough()
-	if s.player.realm_index != 0:
-		return
+	# Pick a deterministic RNG seed whose first two randf() draws exceed chance_max (>= 0.96)
+	# so both talisman keep-roll (if any) and breakthrough roll deterministically fail.
+	var fail_seed: int = 1
+	while fail_seed < 50000:
+		var probe := RandomNumberGenerator.new()
+		probe.seed = fail_seed
+		if probe.randf() >= 0.96 and probe.randf() >= 0.96:
+			break
+		fail_seed += 1
+	s.player.tam_ma = 0.0
+	s.rng.seed = fail_seed
+	var r1: Dictionary = s.breakthrough()
+	assert_true(bool(r1.ok), "first breakthrough attempt executed")
+	assert_eq(s.player.realm_index, 0, "precondition: first attempt failed")
 	assert_eq(int(s.db.get_record("items", tid).qty), 2, "one burned")
 	assert_true(s.player.talisman_used, "flag set")
 	s.player.tu_vi = Ladder.bar_cost(s.gd, 0)
 	s.player.tam_ma = 0.0
-	s.breakthrough()
-	if s.player.realm_index == 0:
-		assert_eq(int(s.db.get_record("items", tid).qty), 2, "no second talisman this step")
+	s.pending_event = {}
+	s.rng.seed = fail_seed
+	var r2: Dictionary = s.breakthrough()
+	assert_true(bool(r2.ok), "second breakthrough attempt executed")
+	assert_eq(s.player.realm_index, 0, "precondition: second attempt failed")
+	assert_eq(int(s.db.get_record("items", tid).qty), 2, "no second talisman this step")
 
 
 func test_awakening_rolls_on_success_with_the_capability_ac30() -> void:

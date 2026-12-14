@@ -10,7 +10,9 @@ const _EventEngine = preload("res://src/gameplay/events/event_engine.gd")
 
 
 func _session(seed_v: int = 5101) -> GameSession:
-	var s := cached_session(seed_v, {"mode": "roll", "name": "Lâm Phong", "gender": "male", "origin": "tan_tu"})
+	var s := track_session(cached_small_session(5101, {"mode": "roll", "name": "Lâm Phong", "gender": "male", "origin": "tan_tu"}))
+	s.seed_value = seed_v
+	s.rng.seed = seed_v
 	s.pending_event = {}
 	_EventStore.set_queue(s.db, [])
 	return s

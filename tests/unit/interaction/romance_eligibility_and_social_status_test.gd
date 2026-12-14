@@ -7,16 +7,11 @@ const _QCommon := preload("res://src/gameplay/session/query_common.gd")
 
 
 func _make_session() -> GameSession:
-	var gd := game_data()
-	var llm := LlmService.new(gd)
-	llm.enabled = false
-	var s := GameSession.new(gd, llm, TestFixtures.tree())
-	s.ratings_background = false
-	s.new_game(4141, {"mode": "roll", "name": "Hàn Minh", "gender": "male", "origin": "tan_tu"})
+	var s := track_session(TestFixtures.cached_small_session(4141, {"mode": "roll", "name": "Hàn Minh", "gender": "male", "origin": "tan_tu"}))
 	s.pending_event = {}
 	s.player.age = 24.0
 	s.player.realm_index = 1
-	s.player.level = Ladder.stage_first_level(gd, 1, 0)
+	s.player.level = Ladder.stage_first_level(s.gd, 1, 0)
 	s.player.linh_thach = 2000
 	s.sync_player()
 	return s

@@ -12,49 +12,53 @@ extends DaoTestSuite
 
 const _MapScreenScript := preload("res://src/ui/greybox/map_screen.gd")
 
-static var _gd_light: GameData = null
+static var _suite_loc: Loc = null
 
 var _tmp_dirs: Array[String] = []
 var _sessions: Array[GameSession] = []
+var _mounted_screens: Array = []
 var _seq: int = 0
 var _orig_ts_locale: String = ""
 
 
 static func _light_gd() -> GameData:
-	if _gd_light == null:
-		var base: GameData = TestFixtures.game_data()
-		var files_copy: Dictionary = base.registry.files().duplicate()
-		var wg: Dictionary = base.file("world_generation").duplicate(true)
-		wg["people"]["world_cultivators"] = 12
-		wg["people"]["world_cultivators_min"] = 0
-		files_copy["world_generation"] = wg
-		var rk: Dictionary = base.file("combat_rankings").duplicate(true)
-		rk["enabled"] = false
-		files_copy["combat_rankings"] = rk
-		var gd := GameData.new()
-		gd.setup(DataRegistry.from_files(files_copy))
-		_gd_light = gd
-	return _gd_light
+	return TestFixtures.small_game_data(false, 120, 60, 12)
+
+
+static func _get_suite_loc() -> Loc:
+	if _suite_loc == null:
+		_suite_loc = TestFixtures.test_loc("en", _light_gd())
+	return _suite_loc
 
 
 func before_test() -> void:
+	super.before_test()
 	_orig_ts_locale = TranslationServer.get_locale()
 	InputGuards.clear_test_ime_preedit()
 
 
 func after_test() -> void:
+	if _suite_loc != null:
+		for ms_v in _mounted_screens:
+			if ms_v != null and is_instance_valid(ms_v) and _suite_loc.locale_changed.is_connected(ms_v._on_locale_changed):
+				_suite_loc.locale_changed.disconnect(ms_v._on_locale_changed)
+	_mounted_screens.clear()
 	for s in _sessions:
 		if s != null:
 			s.shutdown()
 	_sessions.clear()
 	InputGuards.clear_test_ime_preedit()
-	HudReadouts.set_active_loc(null)
-	WikiData.clear_cache()
 	if _orig_ts_locale != "":
 		TranslationServer.set_locale(_orig_ts_locale)
 	for d in _tmp_dirs:
 		_rm_tree(d)
 	_tmp_dirs.clear()
+	super.after_test()
+
+
+func after() -> void:
+	WikiData.clear_cache()
+	super.after()
 
 
 func _make_tmp_dir(tag: String) -> String:
@@ -76,10 +80,10 @@ static func _rm_tree(dir_path: String) -> void:
 	DirAccess.remove_absolute(dir_path)
 
 
-static func _write_text(abs_path: String, text: String) -> void:
+func _write_text(abs_path: String, text: String) -> void:
 	DirAccess.make_dir_recursive_absolute(abs_path.get_base_dir())
 	var f := FileAccess.open(abs_path, FileAccess.WRITE)
-	assert(f != null, "failed to open %s" % abs_path)
+	assert_true(f != null, "failed to open %s" % abs_path)
 	f.store_string(text)
 	f.flush()
 	f.close()
@@ -118,14 +122,18 @@ func _mount_map_screen(codex_store: CodexStore = null, ach_store: AchievementSto
 	)
 	_sessions.append(sess)
 	var ms: Control = auto_free(_MapScreenScript.new())
+	var l: Loc = _get_suite_loc()
+	l.set_locale("en")
 	ms._args = PackedStringArray(["--demo"])
 	ms.gd = gd
+	ms.loc = l
 	ms.session = sess
 	ms._llm = llm
 	if codex_store != null:
 		ms._codex_store = codex_store
 	if ach_store != null:
 		ms._achievement_store = ach_store
+	_mounted_screens.append(ms)
 	add_child(ms)
 	return ms
 

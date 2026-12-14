@@ -6,6 +6,7 @@ var _db: WorldDB
 
 
 func before() -> void:
+	super()
 	_db = cached_world(4242)
 
 

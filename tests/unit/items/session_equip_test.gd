@@ -5,7 +5,7 @@ extends DaoTestSuite
 
 
 func _session() -> GameSession:
-	var s := cached_session(4242, {"mode": "roll", "gender": "male", "origin": "tan_tu"})
+	var s := track_session(cached_session(4242, {"mode": "roll", "gender": "male", "origin": "tan_tu"}))
 	s.player.name = "Khí"
 	s.pending_event = {}
 	s.player.equipped.clear()
@@ -47,7 +47,7 @@ func test_unowned_and_already_equipped_pieces_are_refused() -> void:
 	var mine: String = _give(s, "phi_kiem")
 	assert_true(s.equip(mine).ok, "first equip")
 	assert_false(s.equip(mine).ok, "already equipped")
-	var r := RandomNumberGenerator.new()
+	var r := DaoTestSuite.rng(50)
 	var other: String = s.db.add("items", s.items.artifact(r, 0, 0, "none", "phi_kiem"))
 	assert_false(s.equip(other).ok, "not owned")
 

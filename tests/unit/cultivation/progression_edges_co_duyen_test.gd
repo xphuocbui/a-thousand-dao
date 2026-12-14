@@ -6,32 +6,12 @@ extends DaoTestSuite
 const _EventStore = preload("res://src/gameplay/events/event_store.gd")
 const _EventConditions = preload("res://src/gameplay/events/event_conditions.gd")
 
-static var _cached_snaps: Dictionary = {}
-
-
 func _session(edge: bool = true, perk: String = "tho_nguyen", seed_v: int = 4242, gd_override: GameData = null) -> GameSession:
-	var gd: GameData = gd_override if gd_override != null else game_data()
-	var llm := LlmService.new(gd)
-	llm.enabled = false
-	var s := GameSession.new(gd, llm, TestFixtures.tree())
-	s.ratings_background = false
-	s.tribulation_enabled = false
-	if not _cached_snaps.has(seed_v):
-		var base_gd := game_data()
-		var llm0 := LlmService.new(base_gd)
-		llm0.enabled = false
-		var s0 := GameSession.new(base_gd, llm0, TestFixtures.tree())
-		s0.ratings_background = false
-		s0.tribulation_enabled = false
-		s0.new_game(seed_v, {
-			"mode": "roll", "name": "Duyên", "gender": "male", "origin": "tan_tu",
-			"edge": true, "perk": "tho_nguyen", "tribulation_enabled": false,
-		})
-		s0.pending_event = {}
-		s0.pending_meta = {}
-		_cached_snaps[seed_v] = s0.to_dict()
-		s0.shutdown()
-	s.load_dict(_cached_snaps[seed_v] as Dictionary)
+	var gd: GameData = gd_override if gd_override != null else TestFixtures.small_game_data()
+	var s := track_session(TestFixtures.cached_session(seed_v, {
+		"mode": "roll", "name": "Duyên", "gender": "male", "origin": "tan_tu",
+		"edge": true, "perk": "tho_nguyen", "tribulation_enabled": false,
+	}, gd))
 	s.tribulation_enabled = false
 	s.pending_event = {}
 	s.pending_meta = {}
@@ -70,13 +50,8 @@ func _count_player_co_duyen_logs(s: GameSession) -> int:
 
 
 func _mutable_game_data_with_edges_override(patch_fn: Callable) -> GameData:
-	var base := game_data()
-	var files_copy: Dictionary = base.registry.files().duplicate()
-	var edges_doc: Dictionary = base.file("character_edges").duplicate(true)
-	patch_fn.call(edges_doc)
-	files_copy["character_edges"] = edges_doc
-	var gd := GameData.new()
-	gd.setup(DataRegistry.from_files(files_copy))
+	var gd: GameData = TestFixtures.clone_game_data(["character_edges"], TestFixtures.small_game_data())
+	patch_fn.call(gd.file("character_edges"))
 	return gd
 
 

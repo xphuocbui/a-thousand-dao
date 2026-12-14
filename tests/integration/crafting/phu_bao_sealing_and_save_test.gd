@@ -4,30 +4,12 @@ extends DaoTestSuite
 ## Round-Trip / Orphan Sanitizer / Legacy Migration.
 ## Spec: design/gdd/talismans.md (Rule 5d, F5, States Table 1, AC-TL-12a, AC-TL-12b, AC-TL-18) + EPIC.md W1.
 
-static var _small_gd: GameData
 static var _cached_succ_seed: int = -1
 static var _cached_fail_seed: int = -1
 
 
 static func _gd_fast() -> GameData:
-	if _small_gd != null:
-		return _small_gd
-	var base := game_data()
-	var files_copy: Dictionary = base.registry.files().duplicate()
-	var wg: Dictionary = base.file("world_generation").duplicate(true)
-	var cast: int = 0
-	for n in Dictionary(base.file("world_history").get("living_cast_by_realm", {})).values():
-		cast += int(n)
-	wg["people"]["world_cultivators"] = cast + 20
-	wg["people"]["world_cultivators_min"] = 0
-	files_copy["world_generation"] = wg
-	var rk: Dictionary = base.file("combat_rankings").duplicate(true)
-	rk["enabled"] = false
-	files_copy["combat_rankings"] = rk
-	var gd := GameData.new()
-	gd.setup(DataRegistry.from_files(files_copy))
-	_small_gd = gd
-	return gd
+	return TestFixtures.small_game_data()
 
 
 func _empty_session() -> GameSession:
@@ -36,7 +18,7 @@ func _empty_session() -> GameSession:
 	llm.enabled = false
 	var s := GameSession.new(gd, llm, TestFixtures.tree())
 	s.ratings_background = false
-	return s
+	return track_session(s)
 
 
 func _session(seed_val: int = 18003, mode: String = "one_life") -> GameSession:
@@ -50,7 +32,7 @@ func _session(seed_val: int = 18003, mode: String = "one_life") -> GameSession:
 	s.pending_event = {}
 	s.pending_mercy = {}
 	s.pending_perk_offer = []
-	return s
+	return track_session(s)
 
 
 func _fire_sword_art() -> Dictionary:
@@ -274,7 +256,7 @@ func test_ac1_multi_season_sealing_escrow_live_drawn_stats_purse_math_and_exhaus
 	var fx: Dictionary = _setup_t2_sealer(s, 10000, 20.0, false)
 
 	# Pure-peek preview leaves to_dict() and rng.state identical.
-	var snap_before: String = JSON.stringify(s.to_dict(), "", false, true)
+	var snap_before: String = TestFixtures.state_digest(s)
 	var rng_before: int = s.rng.state
 	var pv: Dictionary = s.preview_seal_phu_bao({
 		"tier": 2,
@@ -286,7 +268,7 @@ func test_ac1_multi_season_sealing_escrow_live_drawn_stats_purse_math_and_exhaus
 	assert_eq(int(pv.ink), 7875, "preview ink == 7,875")
 	assert_eq(int(pv.sealed_l4_pts), 15, "start preview sealed_l4_pts at tp=+20 is 15")
 	assert_eq(s.rng.state, rng_before, "pure-peek preview draws 0 RNG")
-	assert_eq(JSON.stringify(s.to_dict(), "", false, true), snap_before, "pure-peek preview does not mutate session")
+	assert_eq(TestFixtures.state_digest(s), snap_before, "pure-peek preview does not mutate session")
 
 	var season_start: int = s.season_index()
 	var money_before := MoneyLedger.new(s.db, s.player)

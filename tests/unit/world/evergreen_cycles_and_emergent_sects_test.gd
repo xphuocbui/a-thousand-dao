@@ -181,7 +181,8 @@ func test_evergreen_cycles_schedule_bounds_fire_past_1350_and_save_load_idempote
 	assert_eq(dup_total, 0, "re-ticking fired years after save/load produces zero duplicates")
 
 	# Real WorldTicker S8 RNG check: continuous vs JSON-reloaded run through next future due year.
-	var base_w_json: String = JSON.stringify(TestFixtures.cached_world(4242).to_dict())
+	var sgd := TestFixtures.small_game_data(false)
+	var base_w_json: String = JSON.stringify(TestFixtures.cached_small_world(4242).to_dict())
 	var db_cont: WorldDB = WorldDB.from_dict(JSON.parse_string(base_w_json))
 	var db_ctrl: WorldDB = WorldDB.from_dict(JSON.parse_string(base_w_json))
 	var w_seed: String = str(db_cont.get_record("world", "w_meta").get("seed", ""))
@@ -206,8 +207,8 @@ func test_evergreen_cycles_schedule_bounds_fire_past_1350_and_save_load_idempote
 	ctrl_st["cycles"] = ctrl_cycles
 	db_ctrl.put("world", ctrl_st)
 
-	var t_cont := WorldTicker.new(gd, db_cont, BuildGenerator.new(gd, TestFixtures.tree(), db_cont))
-	var t_ctrl := WorldTicker.new(gd, db_ctrl, BuildGenerator.new(gd, TestFixtures.tree(), db_ctrl))
+	var t_cont := WorldTicker.new(sgd, db_cont, BuildGenerator.new(sgd, TestFixtures.tree(), db_cont))
+	var t_ctrl := WorldTicker.new(sgd, db_ctrl, BuildGenerator.new(sgd, TestFixtures.tree(), db_ctrl))
 	var rng_cont := RandomNumberGenerator.new()
 	rng_cont.seed = 98765
 	var rng_ctrl := RandomNumberGenerator.new()
@@ -225,7 +226,7 @@ func test_evergreen_cycles_schedule_bounds_fire_past_1350_and_save_load_idempote
 	var rng_state_mid: int = rng_cont.state
 	var mid_json: String = JSON.stringify(db_cont.to_dict())
 	var db_rel: WorldDB = WorldDB.from_dict(JSON.parse_string(mid_json))
-	var t_rel := WorldTicker.new(gd, db_rel, BuildGenerator.new(gd, TestFixtures.tree(), db_rel))
+	var t_rel := WorldTicker.new(sgd, db_rel, BuildGenerator.new(sgd, TestFixtures.tree(), db_rel))
 	var rng_rel := RandomNumberGenerator.new()
 	rng_rel.seed = 98765
 	rng_rel.state = rng_state_mid
@@ -711,14 +712,8 @@ func test_emergent_minor_sect_collapse_and_splinter_protect_great_sects_and_ques
 
 
 func test_game_session_collapse_player_release_and_widow_fields_survive_sync_and_reload() -> void:
-	var gd := game_data()
-	var base_s := TestFixtures.cached_session(4242, {"mode": "roll", "gender": "male", "origin": "tan_tu"})
-	var llm := LlmService.new(gd)
-	llm.enabled = false
-	var s := GameSession.new(gd, llm, TestFixtures.tree())
-	s.ratings_background = false
-	var lr0: Dictionary = s.load_dict(JSON.parse_string(JSON.stringify(base_s.to_dict())))
-	assert_true(bool(lr0.ok), "cloned session loaded for collapse/widow test")
+	var s := track_session(TestFixtures.cached_small_session(4242, {"mode": "roll", "gender": "male", "origin": "tan_tu"}))
+	var gd := s.gd
 
 	s.pending_event = {}
 	s.year = 1255
@@ -794,7 +789,7 @@ func test_game_session_collapse_player_release_and_widow_fields_survive_sync_and
 	var saved_s_json: String = JSON.stringify(s.to_dict())
 	var llm2 := LlmService.new(gd)
 	llm2.enabled = false
-	var s_rel := GameSession.new(gd, llm2, TestFixtures.tree())
+	var s_rel := track_session(GameSession.new(gd, llm2, TestFixtures.tree()))
 	s_rel.ratings_background = false
 	var lr1: Dictionary = s_rel.load_dict(JSON.parse_string(saved_s_json))
 	assert_true(bool(lr1.ok), "session reloaded cleanly after collapse & widow transition")
@@ -812,10 +807,8 @@ func test_game_session_collapse_player_release_and_widow_fields_survive_sync_and
 
 func test_all_ten_c1_chronicle_keys_render_clean_en_and_vi_without_raw_vi_fallback() -> void:
 	var gd := game_data()
-	var loc_en := Loc.new({}, TranslationDomain.new(), Loc.DEFAULT_CATALOG_DIR, Loc.DEFAULT_OVERLAY_ROOT, gd)
-	loc_en.set_locale("en")
-	var loc_vi := Loc.new({}, TranslationDomain.new(), Loc.DEFAULT_CATALOG_DIR, Loc.DEFAULT_OVERLAY_ROOT, gd)
-	loc_vi.set_locale("vi")
+	var loc_en := TestFixtures.shared_loc("en")
+	var loc_vi := TestFixtures.shared_loc("vi")
 
 	# 1. Verify live-emitted EvergreenWorldCycles events render cleanly in EN & VI (and carry grand_auctions venue metadata).
 	var db: WorldDB = _make_minimal_evergreen_world("l10n_c1_seed_99")
@@ -993,7 +986,7 @@ func test_courtship_arc_24_actors_protected_and_same_surname_guard_blocks_matchi
 
 
 func test_clan_id_passthrough_ripple_black_markets_and_continent_features_wired() -> void:
-	var s := TestFixtures.cached_session(4242, {"mode": "roll", "gender": "male", "origin": "tan_tu"})
+	var s := track_session(TestFixtures.cached_session(4242, {"mode": "roll", "gender": "male", "origin": "tan_tu"}))
 	s.pending_event = {}
 
 	# 1. WorldBuilder copies clan_id onto cast people (85 authored clan members).
@@ -1039,3 +1032,340 @@ func test_clan_id_passthrough_ripple_black_markets_and_continent_features_wired(
 			found_vein_1 = true
 			break
 	assert_true(found_vein_1, "direct place-matched feature #1 Thanh Lam Mạch verified")
+
+
+# --- Evergreen live wiring, false-rumour discovery, market profiles & tuning knobs ---------------
+
+
+func _make_a5_evergreen_world(seed_str: String) -> WorldDB:
+	var db := WorldDB.new()
+	db.put("world", {"id": "w_meta", "seed": seed_str})
+	db.put("world", {"id": SectPolitics.WARS, "wars": [], "next": 1})
+
+	var r1: String = db.add("regions", {"name": "Bắc Lãnh", "continent_id": 1, "holder": ""})
+	var r2: String = db.add("regions", {"name": "Nam Viêm", "continent_id": 2, "holder": ""})
+
+	var p_hq1: String = db.add("places", {"name": "Thiên Xu Phong", "region_id": r1, "kind": "great_seat", "density": 2.4, "hidden": false})
+	var p_hq2: String = db.add("places", {"name": "Thính Vũ Lâu", "region_id": r2, "kind": "great_seat", "density": 2.2, "hidden": false})
+	var p_sr_open: String = db.add("places", {"name": "Thiết Mã Cảnh", "region_id": r1, "kind": "secret_realm", "famous": true, "density": 2.0, "hidden": false})
+	var p_sr_other: String = db.add("places", {"name": "Phù Tang Cảnh", "region_id": r1, "kind": "secret_realm", "famous": true, "density": 2.1, "hidden": false})
+	var p_mk1: String = db.add("places", {"name": "Lam Yên Thị", "region_id": r1, "kind": "market", "density": 1.5, "hidden": false})
+
+	var s1: String = db.add("sects", {
+		"name": "Thiên Xu Tông", "key": "thien_xu", "kind": "great", "status": "active",
+		"alignment": "trung", "hq_place_id": p_hq1, "region_id": r1, "wars": [], "relation": {}, "attitude": {},
+	})
+	var s2: String = db.add("sects", {
+		"name": "Thính Vũ Lâu", "key": "thinh_vu", "kind": "great", "status": "active",
+		"alignment": "ma", "hq_place_id": p_hq2, "region_id": r2, "wars": [], "relation": {}, "attitude": {},
+	})
+	db.get_record("regions", r1)["holder"] = s1
+	db.get_record("regions", r2)["holder"] = s2
+	db.get_record("places", p_sr_open)["territory"] = s1
+	db.get_record("places", p_sr_other)["territory"] = s1
+	db.get_record("places", p_mk1)["territory"] = s1
+	db.get_record("places", p_mk1)["holder"] = s1
+
+	db.add("people", {
+		"name": "Người Chơi", "alive": true, "is_player": true, "is_beast": false,
+		"age": 22.0, "realm_index": 2, "stage": 1, "sect_id": s1, "location_id": p_hq1,
+		"power": 3000.0, "linh_thach": 500, "thien_phu": {"khi_van": 80, "can_cot": 80},
+	})
+	for i in 3:
+		db.add("people", {
+			"name": "Thủ Lôi %d" % i, "alive": true, "is_player": false, "is_beast": false,
+			"age": 26.0 + float(i), "realm_index": 2, "stage": 1,
+			"sect_id": s1 if (i % 2) == 0 else s2,
+			"location_id": p_hq1 if (i % 2) == 0 else p_hq2,
+			"power": 1800.0 + float(i) * 200.0,
+			"thien_phu": {"khi_van": 70, "can_cot": 70},
+		})
+	return db
+
+
+func test_false_rumour_auto_debunks_and_corroborate_and_discard() -> void:
+	var s := track_session(TestFixtures.cached_small_session(4242, {"mode": "roll", "name": "Thám", "gender": "male", "origin": "tan_tu"}))
+	s.pending_event = {}
+	var led: Dictionary = Discovery.ledger(s.db)
+	var region_id: String = ""
+	var true_slot: String = ""
+	var false_slot: String = ""
+	for k in led:
+		var roll: Dictionary = led[k] as Dictionary
+		if str(roll.get("family", "")) != "slot" or not roll.has("place_id"):
+			continue
+		var pl_reg: String = str(s.db.get_record("places", str(roll.get("place_id", ""))).get("region_id", ""))
+		if pl_reg == "":
+			continue
+		if region_id == "":
+			region_id = pl_reg
+			true_slot = str(k)
+		elif pl_reg != region_id and false_slot == "":
+			false_slot = str(k)
+			break
+	assert_true(false_slot != "" and true_slot != "", "found both a true and false slot for region")
+
+	# 1. False clue auto-debunks within 4 failed seasons (cumulative_coverage >= 0.85).
+	s.knowledge.clues = [{
+		"id": "clue_false_1", "slot": false_slot, "kind": "rumour",
+		"region": region_id, "quality": 0.75, "false": true,
+	}]
+	var r_search := rng(999)
+	var debunked_at: int = -1
+	for step in range(1, 6):
+		var res: Dictionary = Discovery.search(s.gd, s.db, s.knowledge, r_search, s.player, 50.0, 1.0, region_id, s.year, s.season)
+		assert_true(bool(res.get("shown_conditional", false)), "search result marks shown_conditional")
+		if not Array(res.get("debunked", [])).is_empty():
+			debunked_at = step
+			break
+	assert_true(debunked_at >= 3 and debunked_at <= 4, "false clue auto-debunks in 3-4 seasons (got %d)" % debunked_at)
+	assert_true(bool(s.knowledge.clues[0].get("debunked", false)), "clue record marked debunked")
+	assert_true(float(s.knowledge.clues[0].get("cumulative_coverage", 0.0)) >= 0.85, "cumulative coverage reached >= 0.85")
+	assert_eq(int(s.knowledge.clues[0].get("searches_done", 0)), debunked_at, "searches_done persisted accurately")
+	assert_false(Discovery.has_searchable_clues_in_region(s.db, s.knowledge, region_id), "has_searchable_clues_in_region skips debunked clues")
+
+	# 2. True clue never falsely auto-debunks even after 4 failed seasons.
+	s.knowledge.clues = [{
+		"id": "clue_true_1", "slot": true_slot, "kind": "rumour",
+		"region": region_id, "quality": 0.5, "false": false,
+	}]
+	for _step in 4:
+		var r_fail := rng(99)
+		Discovery.search(s.gd, s.db, s.knowledge, r_fail, s.player, 5.0, 1.0, region_id, s.year, s.season)
+	assert_false(bool(s.knowledge.clues[0].get("debunked", false)), "true clue is never falsely debunked")
+
+	# 3. Corroborate false clue via neutral local contact (conserved MoneyLedger transfer) & true clue via friendly contact.
+	var contact_id: String = ""
+	for raw_p in s.db.living():
+		var p: Dictionary = raw_p as Dictionary
+		if not bool(p.get("is_player", false)) and not bool(p.get("is_beast", false)):
+			var pl_reg: String = str(s.db.peek_record("places", str(p.get("location_id", ""))).get("region_id", ""))
+			if pl_reg == region_id:
+				contact_id = str(p.id)
+				break
+	assert_true(contact_id != "", "found local regional contact")
+	var npc_rec: Dictionary = s.db.get_record("people", contact_id)
+	npc_rec["attitude"] = 5
+	s.db.put("people", npc_rec)
+	s.player.linh_thach = 50
+	s.sync_player()
+	var ledger := MoneyLedger.new(s.db, s.player)
+	ledger.open_season()
+
+	s.knowledge.clues = [
+		{"id": "c_f", "slot": false_slot, "kind": "rumour", "region": region_id, "quality": 0.7, "false": true},
+		{"id": "c_t", "slot": true_slot, "kind": "rumour", "region": region_id, "quality": 0.7, "false": false},
+	]
+	var cor_f: Dictionary = Discovery.corroborate_clue(s.db, s, "c_f", contact_id)
+	assert_true(bool(cor_f.ok), "corroborate false clue ok: %s" % str(cor_f))
+	assert_eq(str(cor_f.verdict), "contradicted", "false clue contradicted")
+	assert_true(bool(cor_f.debunked), "false clue marked debunked")
+	assert_eq(int(cor_f.lt_spent), Discovery.CORROBORATE_LT_COST, "neutral contact charges small LT fee")
+	assert_near(float(ledger.reconcile().gap), 0.0, 0.01, "MoneyLedger conserved on corroboration")
+
+	# Friendly contact corroborates true clue as a favor (0 LT), boosts quality clamped to <= 1.0, and rejects repeat/verified.
+	npc_rec["attitude"] = 45
+	s.db.put("people", npc_rec)
+	assert_true(Discovery.has_searchable_clues_in_region(s.db, s.knowledge, region_id), "active unfound clue is searchable")
+	var cor_t: Dictionary = Discovery.corroborate_clue(s.db, s, "c_t", contact_id)
+	assert_true(bool(cor_t.ok), "corroborate true clue ok")
+	assert_eq(str(cor_t.verdict), "verified", "true clue verified")
+	assert_true(bool(cor_t.favor_used), "friendly contact uses favor")
+	assert_eq(int(cor_t.lt_spent), 0, "friendly contact costs 0 LT")
+	assert_true(float(s.knowledge.clues[1].quality) > 0.7 and float(s.knowledge.clues[1].quality) <= 1.0, "verified clue gains quality bonus clamped to 1.0")
+	assert_true(Array(s.knowledge.clues[1].get("corroborated_by_ids", [])).has(contact_id), "corroborated_by_ids records witness")
+	var cor_dup: Dictionary = Discovery.corroborate_clue(s.db, s, "c_t", contact_id)
+	assert_false(bool(cor_dup.ok), "already-verified clue rejects repeat corroboration")
+	assert_eq(str(cor_dup.reason), "already_verified")
+
+	# 4. Discard removes clue cleanly.
+	var disc: Dictionary = Discovery.discard_clue(s, "c_f")
+	assert_true(bool(disc.ok) and bool(disc.removed), "discard removes clue")
+	assert_eq(s.knowledge.clues.size(), 1, "one clue remains after discard")
+
+
+func test_evergreen_secret_realm_relic_site_validation_and_live_cycles() -> void:
+	var gd := game_data()
+	var seed_s := "lane_a5_sr_test"
+	var db: WorldDB = _make_a5_evergreen_world(seed_s)
+
+	# Place the ONLY lost relic at p_sr_other (NOT at p_sr_open), and make p_sr_other hidden!
+	var p_sr_open: Dictionary = db.find("places", func(p): return str(p.name) == "Thiết Mã Cảnh")[0]
+	var p_sr_other: Dictionary = db.find("places", func(p): return str(p.name) == "Phù Tang Cảnh")[0]
+	p_sr_other["hidden"] = true
+	db.put("places", p_sr_other)
+	var it_id: String = db.add("items", {
+		"name": "Phù Tang Chi", "named_id": "phu_tang_chi", "legendary": true,
+		"owner_id": str(p_sr_other.id), "lost": true, "tier": 4,
+	})
+	db.mark_lost(db.get_record("items", it_id), true)
+
+	var sr_year: int = _EvergreenWorldCycles.next_cycle_year(seed_s, _EvergreenWorldCycles.CYCLE_SECRET_REALM, 1250)
+	var logged: Array = _EvergreenWorldCycles.tick_season(db, gd, sr_year, 0, seed_s)
+	assert_false(logged.is_empty(), "secret realm cycle fired")
+	var sr_ev: Dictionary = {}
+	for eid in logged:
+		var ev: Dictionary = db.get_record("events", str(eid))
+		if str(ev.get("type", "")) == "evergreen_secret_realm":
+			sr_ev = ev
+			break
+	assert_false(sr_ev.is_empty(), "evergreen_secret_realm event logged")
+	var tp: Dictionary = Dictionary(Dictionary(sr_ev.get("data", {})).get("text_params", {}))
+	assert_eq(str(tp.get("site_id", "")), str(p_sr_open.id), "selected accessible open site (skipped hidden p_sr_other)")
+	assert_false(bool(tp.get("relic_local", true)), "did NOT falsely claim another site's relic is local")
+	assert_eq(str(tp.get("relic", "")), "", "local relic field empty when owner_id != site_id")
+	assert_eq(str(tp.get("relic_scope", "")), "regional_rumor", "framed as traceable regional_rumor")
+	assert_eq(str(tp.get("relic_rumor", "")), "Phù Tang Chi", "named regional rumor relic")
+
+	var abs_s: int = MapChange.abs_season(sr_year, 0, gd)
+	var active: Array = _EvergreenWorldCycles.get_active_cycles(db, abs_s, _EvergreenWorldCycles.CYCLE_SECRET_REALM)
+	assert_eq(active.size(), 1, "get_active_cycles exposes live secret realm entry")
+	assert_true(_EvergreenWorldCycles.get_active_cycles(db, abs_s + 20, _EvergreenWorldCycles.CYCLE_SECRET_REALM).is_empty(), "expired cycles filtered out")
+
+
+func test_evergreen_grand_auction_beast_tide_and_tournament_challenge() -> void:
+	var gd := game_data()
+	var seed_s := "lane_a5_live_wiring_42"
+	var db: WorldDB = _make_a5_evergreen_world(seed_s)
+	var player_rec: Dictionary = db.get_record("people", db.player_id())
+	var player := Character.from_dict(player_rec)
+	var ledger := MoneyLedger.new(db, player)
+	ledger.open_season()
+
+	# 1. Grand Auction injects a real announced auction & lots into MarketAuctions with 0 MoneyLedger leak.
+	var ga_year: int = _EvergreenWorldCycles.next_cycle_year(seed_s, _EvergreenWorldCycles.CYCLE_GRAND_GATHERING, 1250)
+	var ga_logged: Array = []
+	for s_i in 4:
+		ga_logged.append_array(_EvergreenWorldCycles.tick_season(db, gd, ga_year, s_i, seed_s))
+	assert_true(db.all(MarketAuctions.TABLE).size() >= 1, "Grand Auction created real announced MarketAuctions record")
+	var auc: Dictionary = db.all(MarketAuctions.TABLE)[0] as Dictionary
+	assert_true(bool(auc.get("evergreen_grand_auction", false)), "auction tagged evergreen_grand_auction")
+	assert_true(Array(auc.get("lots", [])).size() >= 1, "announced auction contains real lots")
+	assert_near(float(ledger.reconcile().gap), 0.0, 0.001, "Grand Auction injection leaks zero MoneyLedger")
+
+	# 2. Beast Tide applies timed hazard & defense-quest tag to region.
+	var bt_year: int = _EvergreenWorldCycles.next_cycle_year(seed_s, _EvergreenWorldCycles.CYCLE_BEAST_TIDE, 1250)
+	_EvergreenWorldCycles.tick_season(db, gd, bt_year, 0, seed_s)
+	var bt_abs: int = MapChange.abs_season(bt_year, 0, gd)
+	var bt_cycles: Array = _EvergreenWorldCycles.get_active_cycles(db, bt_abs, _EvergreenWorldCycles.CYCLE_BEAST_TIDE)
+	assert_eq(bt_cycles.size(), 1, "Beast Tide registered in active_cycles")
+	var bt_reg: String = str((bt_cycles[0] as Dictionary).get("region_id", ""))
+	var bt_mod: Dictionary = _EvergreenWorldCycles.beast_tide_modifiers_for_region(db, bt_reg, bt_abs)
+	assert_true(bool(bt_mod.active), "Beast Tide modifier active for targeted region")
+	assert_true(float(bt_mod.hazard_mult) > 1.0, "Beast Tide increases regional hazard_mult")
+	assert_true(str(bt_mod.defense_quest_tag) != "", "Beast Tide stamps defense_quest_tag")
+	assert_false(bool(_EvergreenWorldCycles.beast_tide_modifiers_for_region(db, bt_reg, -1).active), "current_abs_season < 0 never treats timed tide as permanent")
+	assert_false(bool(_EvergreenWorldCycles.beast_tide_modifiers_for_region(db, bt_reg, int(bt_mod.expires_season)).active), "expired Beast Tide is strictly inactive")
+
+	# 3. Second Grand Gathering is a Sect Tournament with open challenge window -> player opts in & wins nonlethally!
+	var trn_year: int = _EvergreenWorldCycles.next_cycle_year(seed_s, _EvergreenWorldCycles.CYCLE_GRAND_GATHERING, ga_year)
+	_EvergreenWorldCycles.tick_season(db, gd, trn_year, 0, seed_s)
+	var trn_abs: int = MapChange.abs_season(trn_year, 0, gd)
+	var check_far: Dictionary = _EvergreenWorldCycles.can_enter_tournament(db, player, trn_abs)
+	assert_true(str(check_far.incumbent_id) != "", "tournament announces incumbent champion")
+	player.location_id = str(check_far.place_id)
+	# Hostile standing in "standing" table blocks tournament entry
+	var host_sid: String = str(check_far.host_sect_id)
+	db.put(SectMembers.TABLE, {"id": "%s:%s" % [host_sid, player.id], "sect": host_sid, "person": player.id, "standing": -40.0, "contribution": 0})
+	var check_hostile: Dictionary = _EvergreenWorldCycles.can_enter_tournament(db, player, trn_abs)
+	assert_false(bool(check_hostile.ok), "hostile standing in standing table blocks tournament entry")
+	assert_eq(str(check_hostile.reason), "hostile_to_host_sect")
+	db.put(SectMembers.TABLE, {"id": "%s:%s" % [host_sid, player.id], "sect": host_sid, "person": player.id, "standing": 10.0, "contribution": 0})
+
+	var check_here: Dictionary = _EvergreenWorldCycles.can_enter_tournament(db, player, trn_abs)
+	assert_true(bool(check_here.ok), "eligible player at host venue can enter tournament: %s" % str(check_here))
+	# Missing/invalid fight_result is rejected WITHOUT closing the tournament window
+	var bad_res: Dictionary = _EvergreenWorldCycles.resolve_player_tournament_challenge(db, gd, player, trn_year, 1, null)
+	assert_false(bool(bad_res.ok), "null fight_result rejected (no power lottery fallback)")
+	assert_true(bool(_EvergreenWorldCycles.can_enter_tournament(db, player, trn_abs).ok), "window remains open after invalid input")
+	# Native FightCore result dict ({win: true}) settles cleanly and awards durable renown + host standing
+	var res_win: Dictionary = _EvergreenWorldCycles.resolve_player_tournament_challenge(
+		db, gd, player, trn_year, 1, {"win": true}
+	)
+	assert_true(bool(res_win.ok) and bool(res_win.player_won), "player wins optional tournament challenge via {win: true}")
+	assert_true(bool(res_win.nonlethal), "tournament challenge is strictly nonlethal")
+	assert_true(int(player.interaction_flags.get("tournament_renown", 0)) >= 35, "durable tournament renown recorded on player")
+	assert_true(bool(player.player_milestones.get("evergreen_tournament_champion", false)), "champion milestone recorded on player")
+	assert_true(bool(db.get_record("people", str(check_here.incumbent_id)).get("alive", false)), "incumbent survives nonlethal challenge")
+	assert_false(bool(_EvergreenWorldCycles.can_enter_tournament(db, player, trn_abs + 1).ok), "settled tournament cannot be re-entered")
+
+	# 4. Autonomous fallback settlement when player does NOT intervene.
+	var ga2_year: int = _EvergreenWorldCycles.next_cycle_year(seed_s, _EvergreenWorldCycles.CYCLE_GRAND_GATHERING, trn_year)
+	for s_i in 4:
+		_EvergreenWorldCycles.tick_season(db, gd, ga2_year, s_i, seed_s)
+	var trn2_year: int = _EvergreenWorldCycles.next_cycle_year(seed_s, _EvergreenWorldCycles.CYCLE_GRAND_GATHERING, ga2_year)
+	_EvergreenWorldCycles.tick_season(db, gd, trn2_year, 0, seed_s)
+	assert_true(str(_EvergreenWorldCycles.can_enter_tournament(db, player, MapChange.abs_season(trn2_year, 0, gd)).incumbent_id) != "", "second tournament opens challenge window")
+	var settled_ids: Array = _EvergreenWorldCycles.tick_season(db, gd, trn2_year + 1, 0, seed_s)
+	assert_true(settled_ids.any(func(eid): return str(db.get_record("events", str(eid)).get("type", "")) == "evergreen_sect_tournament_settled"), "autonomous settlement fires cleanly when window expires")
+
+
+func test_distinct_market_place_profiles_and_rank_scaled_stipend_config() -> void:
+	var gd := game_data()
+	var sess: Dictionary = gd.session()
+	var by_kind: Dictionary = Dictionary(Dictionary(sess.get("market", {})).get("by_place_kind", {}))
+	var kinds := ["village", "town", "sect_hall", "minor_seat", "market", "city", "great_seat"]
+	var serialized := {}
+	for k in kinds:
+		assert_true(by_kind.has(k), "market profile exists for %s" % k)
+		var sig: String = JSON.stringify(by_kind[k], "", true, true)
+		assert_false(serialized.has(sig), "place_kind '%s' has a distinct profile (duplicates '%s')" % [k, str(serialized.get(sig, ""))])
+		serialized[sig] = k
+	assert_true(float(by_kind["sect_hall"].diagram_manual_chance) > float(by_kind["town"].diagram_manual_chance), "sect_hall leans diagrams")
+	assert_true(int(by_kind["sect_hall"].talismans) > int(by_kind["town"].talismans) and int(by_kind["sect_hall"].cong_phap) > int(by_kind["town"].cong_phap), "sect_hall leans talismans & manuals")
+	assert_true(float(by_kind["minor_seat"].storage_chance) > float(by_kind["sect_hall"].storage_chance), "minor_seat leans storage")
+	assert_true(int(by_kind["minor_seat"].pills) > int(by_kind["sect_hall"].pills), "minor_seat leans pills")
+	assert_true(float(by_kind["city"].artifact_blueprint_chance) > float(by_kind["market"].artifact_blueprint_chance), "city leans blueprints")
+	assert_true(float(by_kind["city"].beast_egg_chance) > float(by_kind["market"].beast_egg_chance), "city leans beast eggs")
+	assert_true(int(by_kind["market"].pills) > int(by_kind["city"].pills), "market leans consumables")
+
+	var sect_cfg: Dictionary = Dictionary(sess.get("sect", {}))
+	var rank_mult: Dictionary = Dictionary(sect_cfg.get("stipend_rank_mult", {}))
+	var rank_contrib: Dictionary = Dictionary(sect_cfg.get("stipend_contribution_per_year_by_rank", {}))
+	assert_near(float(rank_mult.get("ngoai_mon", 0.0)), 1.0, 0.001, "ngoai_mon rank_mult preserves backwards-compatible 1.0x default")
+	assert_true(float(rank_mult.get("truong_lao", 0.0)) > float(rank_mult.get("noi_mon", 0.0)), "higher sect ranks scale stipend")
+	assert_true(int(rank_contrib.get("truong_lao", 0)) > int(rank_contrib.get("ngoai_mon", 0)), "rank-scaled annual contribution configured")
+
+
+func test_r2_data_driven_tuning_knobs_and_sects_treasury_sync() -> void:
+	var gd := game_data()
+	# 1. sects_members.json treasury_catalog matches sect_economy.gd (0.85 / 0.95)
+	var sm_cfg: Dictionary = gd.file("sects_members")
+	var tcat: Dictionary = Dictionary(Dictionary(sm_cfg.get("economy", {})).get("treasury_catalog", {}))
+	assert_near(float(tcat.get("stone_share", 0.0)), 0.85, 1e-6, "sects_members.json stone_share synced to 0.85")
+	assert_near(float(tcat.get("raw_stone_share", 0.0)), 0.95, 1e-6, "sects_members.json raw_stone_share synced to 0.95")
+
+	# 2. session_actions.json discovery, families, and events tuning knobs
+	var sess: Dictionary = gd.session()
+	var dcfg: Dictionary = Dictionary(sess.get("discovery", {}))
+	assert_eq(int(dcfg.get("corroborate_lt_cost", -1)), 5, "discovery.corroborate_lt_cost == 5")
+	assert_eq(int(dcfg.get("corroborate_friendly_threshold", -1)), 30, "discovery.corroborate_friendly_threshold == 30")
+	assert_eq(int(dcfg.get("corroborate_hostile_threshold", 0)), -30, "discovery.corroborate_hostile_threshold == -30")
+	assert_near(float(dcfg.get("debunk_coverage_threshold", 0.0)), 0.85, 1e-6, "discovery.debunk_coverage_threshold == 0.85")
+	assert_near(float(dcfg.get("min_coverage_per_search", 0.0)), 0.40, 1e-6, "discovery.min_coverage_per_search == 0.40")
+	assert_near(float(dcfg.get("max_coverage_per_search", 0.0)), 0.54, 1e-6, "discovery.max_coverage_per_search == 0.54")
+	var fcfg: Dictionary = Dictionary(sess.get("families", {}))
+	assert_near(float(fcfg.get("player_child_min_age_gap", 0.0)), 12.0, 1e-6, "families.player_child_min_age_gap == 12.0")
+	assert_near(Families.player_child_min_age_gap(gd), 12.0, 1e-6, "Families.player_child_min_age_gap reads 12.0")
+	var ecfg: Dictionary = Dictionary(sess.get("events", {}))
+	assert_near(float(ecfg.get("realm_matched_pulse_weight_mult", 0.0)), 3.0, 1e-6, "events.realm_matched_pulse_weight_mult == 3.0")
+
+	# 3. dao_do_side_trees.json subtree respec concave curve coefficients match DaoDoTree defaults
+	var st_cfg: Dictionary = gd.file(SideTree.DATA_FILE)
+	assert_near(float(st_cfg.get("respec_subtree_log_scale", 0.0)), 3.6, 1e-6, "respec_subtree_log_scale == 3.6")
+	assert_near(float(st_cfg.get("respec_subtree_log_div", 0.0)), 4.0, 1e-6, "respec_subtree_log_div == 4.0")
+	assert_near(float(st_cfg.get("respec_subtree_linear_tail", 0.0)), 0.05, 1e-6, "respec_subtree_linear_tail == 0.05")
+	assert_eq(int(st_cfg.get("respec_subtree_pill_knee", 0)), 12, "respec_subtree_pill_knee == 12")
+	assert_near(float(st_cfg.get("respec_subtree_pill_log_div", 0.0)), 6.0, 1e-6, "respec_subtree_pill_log_div == 6.0")
+	var dummy_c := Character.new()
+	dummy_c.realm_index = 1
+	assert_eq(
+		DaoDoTree.subtree_respec_cost_lt(dummy_c, 25, gd),
+		DaoDoTree.subtree_respec_cost_lt(dummy_c, 25, null),
+		"subtree_respec_cost_lt with gd matches default formula identically"
+	)
+	assert_eq(
+		DaoDoTree.subtree_respec_pill_cost(25, gd),
+		DaoDoTree.subtree_respec_pill_cost(25, null),
+		"subtree_respec_pill_cost with gd matches default formula identically"
+	)

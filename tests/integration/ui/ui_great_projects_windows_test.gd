@@ -3,46 +3,19 @@ extends DaoTestSuite
 ## Phase-2 Own-Ground / Tu Linh Tran upkeep cut), and GameWindow.lock_badge() UI integration suite.
 ## Covers AC-GP-24, AC-GP-25, AC-PP-GP-01..08, AC-AB-GP-01..07, UX B1/B2/B3/B6/R5/R6/R7.
 
-static var _cached_gd: GameData = null
-
-
 static func _small_gd() -> GameData:
-	if _cached_gd != null:
-		return _cached_gd
-	var base: GameData = GameData.load_from("res://assets/data")
-	var files_copy: Dictionary = base.registry.files().duplicate()
-	var wg: Dictionary = base.file("world_generation").duplicate(true)
-	var cast: int = 0
-	for n in Dictionary(base.file("world_history").get("living_cast_by_realm", {})).values():
-		cast += int(n)
-	wg["people"]["world_cultivators"] = cast + 20
-	wg["people"]["world_cultivators_min"] = 0
-	files_copy["world_generation"] = wg
-	var rk: Dictionary = base.file("combat_rankings").duplicate(true)
-	rk["enabled"] = false
-	files_copy["combat_rankings"] = rk
-	var gd := GameData.new()
-	gd.setup(DataRegistry.from_files(files_copy))
-	_cached_gd = gd
-	return _cached_gd
+	return TestFixtures.small_game_data()
 
 
 func _session(seed_val: int = 4906) -> GameSession:
-	return TestFixtures.cached_session(
+	return track_session(TestFixtures.cached_small_session(
 		seed_val,
-		{"mode": "roll", "name": "Hàn Lập Thử", "gender": "male", "origin": "tan_tu"},
-		_small_gd()
-	)
+		{"mode": "roll", "name": "Hàn Lập Thử", "gender": "male", "origin": "tan_tu"}
+	))
 
 
 static func _make_loc(locale: String = "en") -> Loc:
-	var cfg: Dictionary = {}
-	var raw: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://assets/data/l10n_config.json"))
-	if raw is Dictionary:
-		cfg = raw as Dictionary
-	var l := Loc.new(cfg, TranslationDomain.new())
-	l.set_locale(locale)
-	return l
+	return TestFixtures.test_loc(locale)
 
 
 static func _find(root: Node, node_name: String) -> Node:

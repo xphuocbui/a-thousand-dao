@@ -7,43 +7,16 @@ const Autoplay := preload("res://tools/balance/autoplay.gd")
 const _NativePack := preload("res://src/gameplay/combat/fight/native/native_pack.gd")
 const _SessionTeardown := preload("res://src/gameplay/session/session_teardown.gd")
 
-static var _small_frozen_gd: GameData = null
-static var _shared_tree: DaoDoTree = null
-
-
-func _small_gd() -> GameData:
-	if _small_frozen_gd == null:
-		var gd := GameData.load_from(GameData.DEFAULT_DIR)
-		assert_eq(gd.registry.errors.size(), 0, "GameData loads cleanly")
-		gd.file("combat_rankings")["enabled"] = false
-		gd.world_gen().people.world_cultivators = 20
-		gd.world_gen().people.world_cultivators_min = 20
-		if gd.registry.has_file(WorldBuilder.HISTORY_FILE):
-			var hist: Dictionary = gd.file(WorldBuilder.HISTORY_FILE)
-			hist["people"] = []
-			hist["beasts"] = []
-			hist["ties"] = []
-			hist["cast_builds"] = {}
-		gd.freeze()
-		_small_frozen_gd = gd
-	return _small_frozen_gd
-
-
-func _tree_for(gd: GameData) -> DaoDoTree:
-	if _shared_tree == null:
-		_shared_tree = TestFixtures._tree if TestFixtures._tree != null else DaoDoTree.load_map(gd)
-	return _shared_tree
-
 
 func _run_short_session_life(gd: GameData, tree: DaoDoTree, seed_v: int, seasons: int) -> Dictionary:
 	var llm := LlmService.new(gd)
 	llm.enabled = false
 	var s := GameSession.new(gd, llm, tree)
 	s.ratings_background = false
-	var init_res: Dictionary = s.new_game(seed_v, {
+	var init_res: Dictionary = s.new_game_with_world(seed_v, {
 		"mode": "roll", "name": "TeardownTest", "gender": "male",
 		"origin": "gia_toc", "edge": true, "tribulation_enabled": false,
-	})
+	}, TestFixtures.cached_small_world(4242))
 	var db_id: int = s.db.get_instance_id()
 	var db_wr: WeakRef = weakref(s.db)
 	var sess_wr: WeakRef = weakref(s)
@@ -85,8 +58,11 @@ func _run_short_session_life(gd: GameData, tree: DaoDoTree, seed_v: int, seasons
 
 
 func test_sequential_sessions_evict_caches_release_world_db_and_bound_memory() -> void:
-	var gd: GameData = _small_gd()
-	var tree: DaoDoTree = _tree_for(gd)
+	var gd: GameData = TestFixtures.small_game_data(false)
+	var tree: DaoDoTree = TestFixtures.tree()
+	# Warm the shared small world snapshot once before the loop so baseline memory/object deltas exclude it.
+	var _warm_db: WorldDB = TestFixtures.cached_small_world(4242)
+	_warm_db = null
 	_SessionTeardown.ensure_registered()
 	_NativePack.prune_caches()
 
@@ -162,13 +138,13 @@ func test_sequential_sessions_evict_caches_release_world_db_and_bound_memory() -
 
 
 func test_shutdown_clears_transient_caches_and_preserves_read_handles() -> void:
-	var gd: GameData = _small_gd()
-	var tree: DaoDoTree = _tree_for(gd)
+	var gd: GameData = TestFixtures.small_game_data(false)
+	var tree: DaoDoTree = TestFixtures.tree()
 	var llm := LlmService.new(gd)
 	llm.enabled = false
 	var s := GameSession.new(gd, llm, tree)
 	s.ratings_background = false
-	s.new_game(601, {"mode": "roll", "name": "ShutdownClean", "gender": "male", "origin": "gia_toc", "edge": true})
+	s.new_game_with_world(601, {"mode": "roll", "name": "ShutdownClean", "gender": "male", "origin": "gia_toc", "edge": true}, TestFixtures.cached_small_world(4242))
 	s.cache_put("k1", 123)
 	s.last_rating_batch = {"season": 1}
 	s.last_tribulation = {"step_id": "probe"}
@@ -190,8 +166,8 @@ func test_shutdown_clears_transient_caches_and_preserves_read_handles() -> void:
 
 
 func test_autoplay_runner_multi_life_completes_without_free_action_spin() -> void:
-	var gd: GameData = _small_gd()
-	var tree: DaoDoTree = _tree_for(gd)
+	var gd: GameData = TestFixtures.small_game_data(false)
+	var tree: DaoDoTree = TestFixtures.tree()
 	var cfg: Dictionary = Autoplay.parse_args(PackedStringArray([
 		"--seeds", "701,702,703",
 		"--origins", "gia_toc",

@@ -114,14 +114,17 @@ def build_all():
     items, bases = F._LIB["items"], F._LIB["bases"]
     sources = {}
     for f in sorted(glob.glob(os.path.join(ROOT, "design", "arts", "family-*.json"))):
-        for a in json.load(open(f, encoding="utf-8")):
-            sources.setdefault(a["id"], "family")
+        with open(f, encoding="utf-8") as fh:
+            for a in json.load(fh):
+                sources.setdefault(a["id"], "family")
     for f in sorted(glob.glob(os.path.join(ROOT, "design", "arts", "part-*.json"))):
-        for a in json.load(open(f, encoding="utf-8")):
-            sources.setdefault(a["id"], "part_" + str(a.get("tier", "")))
+        with open(f, encoding="utf-8") as fh:
+            for a in json.load(fh):
+                sources.setdefault(a["id"], "part_" + str(a.get("tier", "")))
     common = os.path.join(ROOT, "design", "items", "common-arts.json")
-    for a in json.load(open(common, encoding="utf-8")):
-        sources.setdefault(a["id"], "common_arts")
+    with open(common, encoding="utf-8") as fh:
+        for a in json.load(fh):
+            sources.setdefault(a["id"], "common_arts")
     for it in items.values():
         for a in it.get("arts", []):
             sources.setdefault(a["id"], "item")

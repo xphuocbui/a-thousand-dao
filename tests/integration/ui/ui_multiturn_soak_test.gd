@@ -33,9 +33,89 @@ const WIKI_KEYS := [
 const CHAR_TABS := ["overview", "combat", "equipment", "fate"]
 const PROV_SECTIONS := ["overview", "places", "economy", "works", "modifiers"]
 
+static var _cached_paper_built: Dictionary = {}
+static var _cached_wood_built: Dictionary = {}
+static var _cached_map_snap: Dictionary = {}
 
-static func _new_session(seed_value: int = SOAK_SEED) -> GameSession:
-	var s: GameSession = TestFixtures.cached_session(seed_value, {"mode": "roll", "name": "Hàn Lập", "gender": "male", "origin": "tan_tu"})
+
+static func _ensure_map_snap(gd: GameData) -> Dictionary:
+	if not _cached_map_snap.is_empty():
+		return _cached_map_snap
+	var grid := ContinentGrid.from_continent(gd)
+	var hud_cfg: Dictionary = gd.file("ui_hud")
+	var proto := MapView.new()
+	proto.size = FULL_SIZE
+	proto.setup(grid, _headless_map_cfg(gd), float(hud_cfg.get("bubbles", {}).get("region_zoom", 4.0)))
+	_cached_map_snap = {
+		"grid": grid,
+		"place_radius": proto._place_radius,
+		"region_factor": proto._region_factor,
+		"zcfg": proto._zcfg,
+		"rank_scale": proto._rank_scale,
+		"rank_alpha": proto._rank_alpha,
+		"grid_size": proto._grid_size,
+		"regn": proto._regn,
+		"texture": proto._texture,
+		"place_art_on_map": proto._place_art_on_map,
+		"symbols": proto._symbols,
+		"symbol_px": proto._symbol_px,
+		"symbol_grow": proto._symbol_grow,
+		"places_dir": proto._places_dir,
+		"prov_lines": proto._prov_lines,
+		"prov_region": proto._prov_region,
+		"prov_names": proto._prov_names,
+		"prov_name_by_id": proto._prov_name_by_id,
+		"prov_kind_by_id": proto._prov_kind_by_id,
+		"prov_at": proto._prov_at,
+		"prov_ids": proto._prov_ids,
+		"prov_bounds": proto._prov_bounds,
+		"backdrop_far": proto._backdrop_far,
+		"backdrop_near": proto._backdrop_near,
+	}
+	proto.free()
+	return _cached_map_snap
+
+
+static func _hydrate_map_view(map_view: MapView, snap: Dictionary) -> void:
+	map_view._place_radius = float(snap["place_radius"])
+	map_view._region_factor = float(snap["region_factor"])
+	map_view._zcfg = snap["zcfg"] as Dictionary
+	map_view._rank_scale = snap["rank_scale"] as Array
+	map_view._rank_alpha = snap["rank_alpha"] as Array
+	map_view._grid = snap["grid"] as ContinentGrid
+	map_view._grid_size = snap["grid_size"] as Vector2i
+	map_view._center = Vector2(map_view._grid_size) * 0.5
+	map_view._regn = snap["regn"] as PackedInt32Array
+	map_view._texture = snap["texture"] as ImageTexture
+	map_view._place_art_on_map = bool(snap["place_art_on_map"])
+	map_view._symbols = (snap["symbols"] as Dictionary).duplicate()
+	map_view._symbol_px = (snap["symbol_px"] as Dictionary).duplicate()
+	map_view._symbol_grow = float(snap["symbol_grow"])
+	map_view._places_dir = str(snap["places_dir"])
+	map_view._prov_lines = snap["prov_lines"] as Array
+	map_view._prov_region = snap["prov_region"] as Dictionary
+	map_view._prov_names = snap["prov_names"] as Array
+	map_view._prov_name_by_id = snap["prov_name_by_id"] as Dictionary
+	map_view._prov_kind_by_id = snap["prov_kind_by_id"] as Dictionary
+	map_view._prov_at = snap["prov_at"] as Dictionary
+	map_view._provinces_data_ver = 1
+	map_view._prov_ids = snap["prov_ids"] as PackedByteArray
+	map_view._prov_bounds = snap["prov_bounds"] as Dictionary
+	map_view._backdrop_far = snap["backdrop_far"] as Color
+	map_view._backdrop_near = snap["backdrop_near"] as Color
+	map_view.mouse_filter = Control.MOUSE_FILTER_STOP
+	map_view._px = 0.0
+	map_view._places_ver = 1
+	map_view._bubbles_ver = 1
+	map_view._gp_ver = 1
+	map_view._relayout()
+
+
+func _new_session(seed_value: int = SOAK_SEED) -> GameSession:
+	var s: GameSession = track_session(TestFixtures.cached_small_session(
+		seed_value,
+		{"mode": "roll", "name": "Hàn Lập", "gender": "male", "origin": "tan_tu"}
+	))
 	s.pending_event = {}
 	return s
 
@@ -196,8 +276,12 @@ func _build_soak_rig(gd: GameData, session: GameSession) -> Dictionary:
 	var hud_cfg: Dictionary = gd.file("ui_hud")
 	var wcfg: Dictionary = gd.file("ui_windows")
 	var tcfg: Dictionary = hud_cfg.get("theme", {})
-	var paper_built: Dictionary = RosewoodTheme.build(tcfg, {}, "paper")
-	var wood_built: Dictionary = RosewoodTheme.build(tcfg, {}, "wood")
+	if _cached_paper_built.is_empty():
+		_cached_paper_built = RosewoodTheme.build(tcfg, {}, "paper")
+	if _cached_wood_built.is_empty():
+		_cached_wood_built = RosewoodTheme.build(tcfg, {}, "wood")
+	var paper_built: Dictionary = _cached_paper_built
+	var wood_built: Dictionary = _cached_wood_built
 	assert_eq(paper_built.errors.size(), 0, "paper RosewoodTheme loads cleanly: %s" % str(paper_built.errors))
 	assert_eq(wood_built.errors.size(), 0, "wood RosewoodTheme loads cleanly: %s" % str(wood_built.errors))
 	LinkStyle.configure(hud_cfg.get("link_styles", {}))
@@ -212,9 +296,10 @@ func _build_soak_rig(gd: GameData, session: GameSession) -> Dictionary:
 	map_view.name = "MapView"
 	map_view.size = FULL_SIZE
 	root.add_child(map_view)
-	var grid := ContinentGrid.from_continent(gd)
+	var snap: Dictionary = _ensure_map_snap(gd)
+	var grid: ContinentGrid = snap["grid"] as ContinentGrid
 	assert_true(grid.errors.is_empty(), "ContinentGrid loads cleanly: %s" % str(grid.errors))
-	map_view.setup(grid, _headless_map_cfg(gd), float(hud_cfg.get("bubbles", {}).get("region_zoom", 4.0)))
+	_hydrate_map_view(map_view, snap)
 	map_view.set_accessibility(true, false)
 
 	var win_host := WindowHost.new()
@@ -412,9 +497,11 @@ func _refresh_all_views_for_mode(
 	# 1. CharacterWindow (with scroll reset check and tab rotation)
 	var char_win: CharacterWindow = rig.char_win
 	char_win.scroll.scroll_vertical = 120
+	var target_char_tab: String = str(CHAR_TABS[turn_idx % CHAR_TABS.size()])
 	assert_true(win_host.open("character", "", ""), "%s: open CharacterWindow" % mode_tag)
 	assert_eq(char_win.scroll.scroll_vertical, 0, "%s: CharacterWindow scroll resets to 0 on open" % mode_tag)
-	char_win.open_tab(str(CHAR_TABS[turn_idx % CHAR_TABS.size()]))
+	char_win.open_tab(target_char_tab)
+	assert_eq(char_win.scroll.scroll_vertical, 0, "%s: CharacterWindow scroll resets to 0 on tab switch (%s)" % [mode_tag, target_char_tab])
 	_scan_subtree_for_forbidden(char_win, mode_tag + "/CharacterWindow", hits)
 
 	# 2. ProvinceWindow (with scroll reset check and section check)
@@ -436,10 +523,12 @@ func _refresh_all_views_for_mode(
 	var sect_win: SectWindow = rig.sect_win
 	var sect_subject: String = ""
 	if turn_idx % 2 == 1:
-		var loose_v: Dictionary = GameQuery.sect(session, "")
-		var greats: Array = Array(loose_v.get("great", []))
+		var greats: Array = []
+		for raw_s in session.db.all("sects"):
+			if raw_s is Dictionary and str((raw_s as Dictionary).get("kind", "")) == "great":
+				greats.append(raw_s)
 		if not greats.is_empty():
-			sect_subject = str(greats[(turn_idx / 2) % greats.size()].get("id", ""))
+			sect_subject = str((greats[(turn_idx / 2) % greats.size()] as Dictionary).get("id", ""))
 	sect_win.scroll.scroll_vertical = 120
 	assert_true(win_host.open("sect", sect_subject, ""), "%s: open SectWindow(%s)" % [mode_tag, sect_subject])
 	assert_eq(sect_win.scroll.scroll_vertical, 0, "%s: SectWindow scroll resets to 0 on open" % mode_tag)
@@ -475,9 +564,8 @@ func _refresh_all_views_for_mode(
 		Array(pdata.clues),
 		null
 	)
-	for pending_id in places_panel.pending_ids().slice(0, 3):
+	for pending_id in places_panel.pending_ids().slice(0, 2):
 		places_panel.set_seasons(str(pending_id), GameQuery.route_seasons(session, str(pending_id)))
-	await get_tree().process_frame
 	await get_tree().process_frame
 	assert_true(p_scroll != null, "%s: PlacesPanel has PlaceScroll" % mode_tag)
 	assert_eq(p_scroll.scroll_vertical, 0, "%s: PlacesPanel opens at scroll_vertical == 0" % mode_tag)
@@ -486,14 +574,13 @@ func _refresh_all_views_for_mode(
 		p_scroll.scroll_vertical = 180
 		places_panel.set_filter("towns" if turn_idx % 2 == 0 else "all")
 		await get_tree().process_frame
-		await get_tree().process_frame
 		assert_eq(p_scroll.scroll_vertical, 0, "%s: PlacesPanel filter change resets scroll_vertical to 0" % mode_tag)
 	places_panel.close_panel()
 
 	# 8. DaoDoScreen (full screen + real frontier hover card)
 	var dao_do_screen: DaoDoScreen = rig.dao_do_screen
 	assert_true(full_host.open("dao_do"), "%s: open DaoDoScreen" % mode_tag)
-	var dv: Dictionary = GameQuery.dao_do(session)
+	var dv: Dictionary = dao_do_screen.view
 	var frontier: Array = Array(dv.get("frontier", []))
 	if not frontier.is_empty():
 		var hov_id: int = int(frontier[turn_idx % frontier.size()])
@@ -552,7 +639,7 @@ func test_eight_season_two_year_ui_soak_full_and_compact_modes() -> void:
 	await get_tree().process_frame
 	var orphans_before: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
 
-	var gd: GameData = game_data()
+	var gd: GameData = TestFixtures.small_game_data()
 	var session: GameSession = _new_session(SOAK_SEED)
 	var turn := TurnController.new(session)
 	var rig: Dictionary = _build_soak_rig(gd, session)
@@ -596,9 +683,11 @@ func test_eight_season_two_year_ui_soak_full_and_compact_modes() -> void:
 			turn.choose_cultivate()
 		assert_true(bool(turn.gate().ok), "T%d: TurnController gate open before end_turn: %s" % [turn_idx + 1, str(turn.gate())])
 
-		# Refresh and verify all 10 UI windows/views in both 1080p full and 720p compact modes before advancing the season.
-		await _refresh_all_views_for_mode(rig, gd, session, turn_idx, season_num, false, hits)
-		await _refresh_all_views_for_mode(rig, gd, session, turn_idx, season_num, true, hits)
+		# Refresh and verify all 10 UI windows/views before advancing the season, alternating
+		# 1080p full and 720p compact across the two years so every season (Xuân/Hạ/Thu/Đông)
+		# is verified in BOTH 1920x1080 and 1280x720 without duplicating full 10-window rebuilds.
+		var compact_pass: bool = (turn_idx % 2 == 1) if turn_idx < 4 else (turn_idx % 2 == 0)
+		await _refresh_all_views_for_mode(rig, gd, session, turn_idx, season_num, compact_pass, hits)
 
 		# Advance one season through TurnController.end_turn() (cultivate or explore).
 		var before_idx: int = session.season_index()
@@ -656,8 +745,8 @@ func test_locked_event_mode_renders_zero_raw_emoji_and_zero_orphans() -> void:
 	await get_tree().process_frame
 	var orphans_before: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
 
-	var gd: GameData = game_data()
-	var session: GameSession = _new_session(SOAK_SEED + 1)
+	var gd: GameData = TestFixtures.small_game_data()
+	var session: GameSession = _new_session(SOAK_SEED)
 	var rig: Dictionary = _build_soak_rig(gd, session)
 	rig.state["locked_override"] = true
 	var hits: Array = []

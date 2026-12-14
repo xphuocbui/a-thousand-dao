@@ -11,10 +11,10 @@ const _QuestValidator := preload("res://src/gameplay/quests/quest_validator.gd")
 
 
 func _session(seed_v: int = 7331) -> GameSession:
-	var s := TestFixtures.cached_session(seed_v, {
+	var s := track_session(TestFixtures.cached_small_session(seed_v, {
 		"mode": "custom", "name": "Lâm Thử", "gender": "male", "origin": "tan_tu",
 		"thien_phu": {}, "purities": {"hoa": 80, "kim": 40}, "variants": [], "edge": true,
-	})
+	}))
 	s.pending_event = {}
 	s.pending_meta = {}
 	s.pending_mercy = {}
@@ -304,10 +304,10 @@ func test_boon_and_stage2_plan_survive_save_reload_and_narration_swap_preserves_
 	var plan_before_json: String = JSON.stringify(before_q, "", false, true)
 
 	# Save and reload into a brand-new GameSession.
-	var save_json: String = JSON.stringify(s.to_dict(), "", false, true)
+	var save_json: String = TestFixtures.state_digest(s)
 	var llm2 := LlmService.new(s.gd)
 	llm2.enabled = false
-	var s2 := GameSession.new(s.gd, llm2, TestFixtures.tree())
+	var s2 := track_session(GameSession.new(s.gd, llm2, TestFixtures.tree()))
 	s2.ratings_background = false
 	var lr: Dictionary = s2.load_dict(JSON.parse_string(save_json))
 	assert_true(bool(lr.ok), "reload ok: %s" % str(lr.lines))
@@ -474,7 +474,7 @@ func test_pending_mercy_guard_hidden_chronicle_codex_sync_and_craft_provenance()
 	assert_true(bool(mq.get("mercy_pending", false)), "GameQuery.pending_event reports mercy_pending")
 	assert_eq(str(Advisor.goals(s)[0].id), "mercy", "Advisor prioritizes pending mercy")
 	# Save/load preserves pending_mercy.
-	var saved: Dictionary = JSON.parse_string(JSON.stringify(s.to_dict()))
+	var saved: Dictionary = JSON.parse_string(TestFixtures.state_digest(s))
 	assert_true(not Dictionary(saved.get("pending_mercy", {})).is_empty(), "pending_mercy saved in to_dict()")
 	# Resolve spare.
 	var m_res: Dictionary = s.choose_mercy(false)
@@ -547,28 +547,24 @@ func test_pending_mercy_guard_hidden_chronicle_codex_sync_and_craft_provenance()
 
 
 func test_quest_defeat_stage_runs_real_fight_and_writes_back_fight_meters() -> void:
-	var base := game_data()
-	var files_copy: Dictionary = base.registry.files().duplicate()
-	var patched_eff: Dictionary = base.file("combat_effects").duplicate(true)
-	patched_eff["effects"]["Playing Past the Break"] = {
-		"records": [{
-			"id": "eff:Playing Past the Break",
-			"on": "fight_start",
-			"do": [{"meter": {"id": "playing_past_the_break", "success": [{"gain_qi": {"share": 0.1}}], "failure": []}}],
-		}],
-	}
-	files_copy["combat_effects"] = patched_eff
-	var gd := GameData.new()
-	gd.setup(DataRegistry.from_files(files_copy))
-	var llm := LlmService.new(gd)
-	llm.enabled = false
-	var s := GameSession.new(gd, llm, TestFixtures.tree())
-	s.ratings_background = false
-	s.new_game(7307, {
+	var gd: GameData = TestFixtures.mutable_game_data({
+		"combat_effects": {
+			"effects": {
+				"Playing Past the Break": {
+					"records": [{
+						"id": "eff:Playing Past the Break",
+						"on": "fight_start",
+						"do": [{"meter": {"id": "playing_past_the_break", "success": [{"gain_qi": {"share": 0.1}}], "failure": []}}],
+					}],
+				},
+			},
+		},
+	}, TestFixtures.small_game_data())
+	var s := track_session(TestFixtures.cached_session(7307, {
 		"mode": "custom", "name": "Lâm Thử", "gender": "male", "origin": "tan_tu",
 		"thien_phu": {"than_hon": 80, "khi_van": 40, "can_cot": 70, "dao_tam": 70, "ngo_tinh": 70, "mi_luc": 50},
 		"purities": {"hoa": 80, "kim": 50}, "variants": [], "edge": true,
-	})
+	}, gd))
 	s.pending_event = {}
 	s.pending_meta = {}
 	s.pending_mercy = {}

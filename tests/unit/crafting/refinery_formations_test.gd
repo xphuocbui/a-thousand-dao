@@ -4,7 +4,7 @@ extends DaoTestSuite
 
 
 func _session() -> GameSession:
-	var s := cached_session(4242, {"mode": "roll", "gender": "male", "origin": "tan_tu"})
+	var s := track_session(cached_session(4242, {"mode": "roll", "gender": "male", "origin": "tan_tu"}))
 	s.player.name = "Thợ"
 	s.sync_player()
 	s.pending_event = {}
@@ -118,6 +118,6 @@ func test_formations_survive_save_and_load() -> void:
 	var gd := game_data()
 	var llm := LlmService.new(gd)
 	llm.enabled = false
-	var t := GameSession.new(gd, llm, TestFixtures.tree())
+	var t := track_session(GameSession.new(gd, llm, TestFixtures.tree()))
 	assert_true(t.load_dict(d).ok, "loaded")
 	assert_eq(t.formations.level(t.player, "ho_son"), 3, "level kept")

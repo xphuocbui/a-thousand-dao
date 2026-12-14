@@ -7,23 +7,8 @@ extends DaoTestSuite
 const _WikiData := preload("res://src/ui/windows/wiki_data.gd")
 const _PlayerSettings := preload("res://src/ui/settings/player_settings.gd")
 
-static var _gd_light: GameData
-
-
 static func _light_gd() -> GameData:
-	if _gd_light == null:
-		var base := game_data()
-		var files_copy: Dictionary = base.registry.files().duplicate()
-		var wg: Dictionary = base.world_gen().duplicate(true)
-		wg["people"]["world_cultivators"] = 80
-		wg["people"]["world_cultivators_min"] = 0
-		files_copy["world_generation"] = wg
-		var rk: Dictionary = base.file("combat_rankings").duplicate(true)
-		rk["enabled"] = false
-		files_copy["combat_rankings"] = rk
-		_gd_light = GameData.new()
-		_gd_light.setup(DataRegistry.from_files(files_copy))
-	return _gd_light
+	return TestFixtures.small_game_data(false)
 
 
 func _session(seed_v: int = 4501, origin: String = "tan_tu") -> GameSession:
@@ -58,7 +43,7 @@ func test_ac3_focus_previews_deterministic_scaled_fast_and_zero_secret_leak() ->
 	# Now spend 0.25 season on a timed free action -> focus_yield_share == 0.75
 	s.season_time_used = 0.25
 	s._bump_state_revision()
-	var before_dict: String = JSON.stringify(s.to_dict(), "", false, true)
+	var before_dict: String = TestFixtures.state_digest(s)
 	var before_rng: int = s.rng.state
 
 	var t0_us: int = Time.get_ticks_usec()
@@ -67,9 +52,10 @@ func test_ac3_focus_previews_deterministic_scaled_fast_and_zero_secret_leak() ->
 	var t1_us: int = Time.get_ticks_usec()
 	var fp2: Dictionary = GameQuery.focus_previews(s, {"travel_dest_id": dest_id})
 	var cached_us: int = Time.get_ticks_usec() - t1_us
-	print("[m2-gd-004] GameQuery.focus_previews() uncached=%.3f ms cached=%.3f ms" % [float(uncached_us) / 1000.0, float(cached_us) / 1000.0])
+	if OS.has_environment("DAO_TEST_VERBOSE"):
+		print("[m2-gd-004] GameQuery.focus_previews() uncached=%.3f ms cached=%.3f ms" % [float(uncached_us) / 1000.0, float(cached_us) / 1000.0])
 
-	assert_eq(JSON.stringify(s.to_dict(), "", false, true), before_dict, "focus_previews leaves to_dict() bitwise identical")
+	assert_eq(TestFixtures.state_digest(s), before_dict, "focus_previews leaves to_dict() bitwise identical")
 	assert_eq(s.rng.state, before_rng, "focus_previews draws 0 RNG")
 	assert_eq(JSON.stringify(fp1, "", false, true), JSON.stringify(fp2, "", false, true), "repeat focus_previews is byte-identical")
 	assert_true(cached_us < 1000, "cached focus_previews executes in < 1 ms (%d us)" % cached_us)
@@ -120,7 +106,7 @@ func test_ac3_focus_previews_deterministic_scaled_fast_and_zero_secret_leak() ->
 
 
 func test_ac3_five_tier_risk_bands_and_breakthrough_tam_ma_lethality() -> void:
-	var s := _session(4502, "tan_tu")
+	var s := _session(4501, "tan_tu")
 	var cfg: Dictionary = s.gd.file("session_advisor")
 
 	# Danger 0..3 & Encounter 0.05..0.60
@@ -168,7 +154,7 @@ func test_ac3_five_tier_risk_bands_and_breakthrough_tam_ma_lethality() -> void:
 
 
 func test_ac3_unified_frontend_block_validation_succession_and_z5_escalation() -> void:
-	var s := _session(4503, "tan_tu")
+	var s := _session(4501, "tan_tu")
 	# GameSession.to_dict() NEVER contains split-brain lifespan_warn_acknowledged or frontend block.
 	var saved: Dictionary = s.to_dict()
 	assert_false(saved.has("lifespan_warn_acknowledged"), "no split-brain lifespan_warn_acknowledged in to_dict()")
@@ -241,9 +227,9 @@ func test_ac3_unified_frontend_block_validation_succession_and_z5_escalation() -
 # --- AC-4: Q3b Contextual Onboarding Hints in PlayerSettings & 8 wiki:* targets ---
 
 func test_ac4_q3b_onboarding_hints_lifecycle_rate_limit_locale_immunity_and_wiki_targets() -> void:
-	var s := _session(4504, "tan_tu")
+	var s := _session(4501, "tan_tu")
 	var gd: GameData = s.gd
-	var before_dict: String = JSON.stringify(s.to_dict(), "", false, true)
+	var before_dict: String = TestFixtures.state_digest(s)
 	var before_rng: int = s.rng.state
 
 	var settings = _PlayerSettings.new(gd.file("ui_windows").settings, "")
@@ -326,13 +312,13 @@ func test_ac4_q3b_onboarding_hints_lifecycle_rate_limit_locale_immunity_and_wiki
 	assert_true(settings.should_show_hint("hint_first_abode", 1, true, max_shows))
 
 	# Restore c fields modified for trigger checks and verify PlayerSettings never touched session.rng or to_dict().
-	var s_fresh := _session(4505, "tan_tu")
-	var b_dict: String = JSON.stringify(s_fresh.to_dict(), "", false, true)
+	var s_fresh := _session(4501, "tan_tu")
+	var b_dict: String = TestFixtures.state_digest(s_fresh)
 	var b_rng: int = s_fresh.rng.state
 	var _act: Array = Advisor.active_onboarding_hints(s_fresh, {"tooltip_open": true, "on_map_screen": true})
 	settings.set_new_player_hints(false)
 	settings.reset_seen_hints()
-	assert_eq(JSON.stringify(s_fresh.to_dict(), "", false, true), b_dict, "onboarding leaves session.to_dict() bitwise identical")
+	assert_eq(TestFixtures.state_digest(s_fresh), b_dict, "onboarding leaves session.to_dict() bitwise identical")
 	assert_eq(s_fresh.rng.state, b_rng, "onboarding consumes 0 session.rng draws")
 	assert_true(s_fresh.pending_event.is_empty() and s_fresh.player.linh_can.elements.size() >= 1, "new_game rolls normal unrigged spiritual roots with zero forced tutorial")
 	s_fresh.shutdown()

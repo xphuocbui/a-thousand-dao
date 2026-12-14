@@ -7,8 +7,13 @@ globs: "**/tests/**, **/Assets/Tests/**/*.cs, **/Source/**/Tests/**/*.h, **/Sour
 
 - Test naming follows the engine's language — every name says the scenario and
   the expected result:
-  - **Godot (gdUnit4):** file `[system]_[feature]_test.gd`, function
-    `test_[scenario]_[expected]`
+  - **Godot (gdUnit4):** file `[system]_[feature]_test.gd` under its permanent domain
+    (`tests/unit/<domain>/`, `tests/integration/<domain>/`, or `tests/parity/`), function
+    `test_[scenario]_[expected]`, and suite class MUST `extends DaoTestSuite` (always
+    call `super()` in any `before()` / `before_test()` / `after_test()` / `after()` override).
+    NEVER create campaign/wave/phase/polish/lane/remediation/bugfix/sprint/track-named
+    test files — append regression tests to the owning domain suite instead. See
+    `tests/README.md` for full tier budgets, isolation contracts, and CLI commands.
   - **Unity (NUnit):** class `[System]Tests` in a file of the same name, method
     `[Scenario]_[Expected]` in PascalCase
   - **Unreal (Automation):** class `F[System][Scenario]Test` — one per test:
@@ -25,11 +30,11 @@ globs: "**/tests/**, **/Assets/Tests/**/*.cs, **/Source/**/Tests/**/*.h, **/Sour
     test `'[scenario] [expected]'` in plain words —
     `it('keeps the square inside the field')`
 - Every test must have a clear arrange/act/assert structure
-- Unit tests must not depend on external state (filesystem, network, database)
-- Integration tests must clean up after themselves
-- Performance tests must specify acceptable thresholds and fail if exceeded
-- Test data must be defined in the test or in dedicated fixtures, never shared mutable state
-- Mock external dependencies — tests should be fast and deterministic
+- Unit tests must not depend on external state (filesystem, network, database); use `make_tmp_dir(tag)` for worker-safe `user://` temp files
+- Integration tests must clean up after themselves (`track_session(s)`, `mount_control(ctrl)` / `auto_free()`, `with_locale(code, fn)`)
+- Performance tests must specify acceptable thresholds and fail if exceeded; gate opt-in wall-clock performance budgets inside GdUnit4 suites behind `OS.get_environment("DAO_PERF_GATES") == "1"` (and verbose logs behind `DAO_TEST_VERBOSE`)
+- Test data must be defined in the test or in dedicated fixtures, never shared mutable state: `TestFixtures.game_data()` and `TestFixtures.small_game_data()` return **frozen** (`is_frozen() == true`) instances — use `TestFixtures.small_game_data()`, `TestFixtures.minimal_world()`, or `TestFixtures.cached_small_session()` for fast tests, and `TestFixtures.mutable_game_data(...)` / `TestFixtures.clone_game_data(...)` when patching config
+- Mock external dependencies — tests should be fast and deterministic: zero bare GDScript `assert(...)` in `tests/unit/` and `tests/integration/`, zero unseeded `RandomNumberGenerator.new()` (use `DaoTestSuite.rng(...)`, `ScriptedRng`, or assign `.seed =` nearby), zero empty `test_*` stubs, and zero orphan `.uid` sidecars (all enforced in CI by `tests/unit/tools/test_suite_hygiene_static.py`)
 - Every bug fix must have a regression test that would have caught the original bug —
   and **you must watch it fail before you trust it.** Run the new test against the
   unfixed code, confirm it fails, then apply the fix and confirm it passes. A
@@ -48,7 +53,7 @@ globs: "**/tests/**, **/Assets/Tests/**/*.cs, **/Source/**/Tests/**/*.h, **/Sour
 **Correct** (proper naming + Arrange/Act/Assert) — Godot, gdUnit4:
 
 ```gdscript
-extends GdUnitTestSuite
+extends DaoTestSuite
 
 func test_take_damage_reduces_health() -> void:
     # Arrange — auto_free: a Node left alive is an orphan (gdUnit4 exit 101)

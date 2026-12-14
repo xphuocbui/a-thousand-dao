@@ -393,8 +393,9 @@ func test_world_totals_100k_fated_births_ac66() -> void:
 	for e in cycle:
 		var share: float = float(elem_held[str(e)]) / float(n)
 		parts.append("%s=%.2f%%" % [str(e), share * 100.0])
-	print("AC-LC-66 (n=%d): held=[%s], mean_purity=%.3f, ge85=%.3f%%, ice=%.3f%%" % [
-		n, ", ".join(parts), mean_p, ge85_share * 100.0, ice_share * 100.0])
+	if OS.has_environment("DAO_TEST_VERBOSE"):
+		print("AC-LC-66 (n=%d): held=[%s], mean_purity=%.3f, ge85=%.3f%%, ice=%.3f%%" % [
+			n, ", ".join(parts), mean_p, ge85_share * 100.0, ice_share * 100.0])
 
 	for e in cycle:
 		var share: float = float(elem_held[str(e)]) / float(n)

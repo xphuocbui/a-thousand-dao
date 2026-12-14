@@ -11,6 +11,7 @@ const _TalismanScreen := preload("res://src/ui/windows/talisman_screen.gd")
 
 func after_test() -> void:
 	GameQuery.register_l10n_provider(null)
+	super()
 
 
 func test_selected_template_button_disabled_and_reselect_or_open_in_draw_preserves_manual_picks() -> void:

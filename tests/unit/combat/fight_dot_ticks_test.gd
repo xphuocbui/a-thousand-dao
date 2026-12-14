@@ -26,9 +26,21 @@ static func _tick_rows(p: FightProbeAdapter) -> Array:
 	return out
 
 
+func _probe(a: Dictionary, b: Dictionary, log_on: bool = false, fight_seed: int = 3,
+		order: int = Fight.Order.FIXED) -> FightProbeAdapter:
+	var k := CombatConstants.from_game_data(TestFixtures.game_data())
+	var loader := FighterProfileLoader.new(k)
+	var pa: FighterProfile = loader.from_sim_build(a, "a")
+	var pb: FighterProfile = loader.from_sim_build(b, "b")
+	assert_true(loader.errors.is_empty(), "; ".join(loader.errors))
+	var p: FightProbeAdapter = FightProbeAdapter.create(pa, pb, k, fight_seed, order, {}, log_on)
+	assert_true(p != null, "FightProbeAdapter.create returned null (debug fight_core DLL missing?)")
+	return p
+
+
 ## One tick of 1 stack of [param el] from [param src] ("A" or "B") on B, for the per-stack reference amount.
-static func _one_tick(a_fx: Array, b_fx: Array, src: String, el: String) -> float:
-	var p: FightProbeAdapter = M._probe(M._dummy({"effects": a_fx, "counters": [{"id": "td"}]}), M._dummy({"effects": b_fx}), true)
+func _one_tick(a_fx: Array, b_fx: Array, src: String, el: String) -> float:
+	var p: FightProbeAdapter = _probe(M._dummy({"effects": a_fx, "counters": [{"id": "td"}]}), M._dummy({"effects": b_fx}), true)
 	p.add_stacks(SIDE_A if src == "A" else SIDE_B, SIDE_B, el, 1.0, 6.0, false)
 	p.set_t(1000)
 	p.pulse(SIDE_B)
@@ -37,7 +49,7 @@ static func _one_tick(a_fx: Array, b_fx: Array, src: String, el: String) -> floa
 
 func test_burn_ticks_once_per_applier_on_the_summed_stacks_ac_ef_88() -> void:
 	var td := _tick_dealt_counter()
-	var p: FightProbeAdapter = M._probe(M._dummy({"effects": [td], "counters": [{"id": "td"}]}), M._dummy(), true)
+	var p: FightProbeAdapter = _probe(M._dummy({"effects": [td], "counters": [{"id": "td"}]}), M._dummy(), true)
 	p.add_stacks(SIDE_A, SIDE_B, "fire", 2.0, 6.0, false)
 	p.add_stacks(SIDE_B, SIDE_B, "fire", 4.0, 6.0, false)
 	p.add_stacks(SIDE_A, SIDE_B, "fire", 3.0, 4.0, false)
@@ -58,7 +70,7 @@ func test_burn_ticks_once_per_applier_on_the_summed_stacks_ac_ef_88() -> void:
 func test_a_group_cleansed_by_an_earlier_tick_ticks_on_what_is_left() -> void:
 	for pair in [[100, 0.0], [1, 2.0]]:
 		var robe := _robe(int(pair[0]))
-		var p: FightProbeAdapter = M._probe(M._dummy(), M._dummy({"effects": [robe]}), true)
+		var p: FightProbeAdapter = _probe(M._dummy(), M._dummy({"effects": [robe]}), true)
 		p.add_stacks(SIDE_A, SIDE_B, "fire", 1.0, 6.0, false)
 		p.add_stacks(SIDE_A, SIDE_B, "wood", 3.0, 6.0, false)
 		p.set_t(1000)
@@ -76,7 +88,7 @@ func test_a_group_cleansed_by_an_earlier_tick_ticks_on_what_is_left() -> void:
 
 
 func test_identical_grants_are_stored_as_one_batch() -> void:
-	var p: FightProbeAdapter = M._probe(M._dummy(), M._dummy())
+	var p: FightProbeAdapter = _probe(M._dummy(), M._dummy())
 	p.add_stacks(SIDE_A, SIDE_B, "ice", 1.0, 6.0, false)
 	var one: float = p.dsum(SIDE_B, "cost_up")   # fills the cached sum
 	p.add_stacks(SIDE_A, SIDE_B, "ice", 2.0, 6.0, false)
@@ -99,19 +111,19 @@ func test_identical_grants_are_stored_as_one_batch() -> void:
 
 func test_identical_grants_stay_apart_where_a_batch_count_is_read() -> void:
 	var ended := {"id": "e", "on": "batch_ended", "do": []}
-	var p: FightProbeAdapter = M._probe(M._dummy({"effects": [ended]}), M._dummy())
+	var p: FightProbeAdapter = _probe(M._dummy({"effects": [ended]}), M._dummy())
 	p.add_stacks(SIDE_A, SIDE_B, "fire", 1.0, 6.0, false)
 	p.add_stacks(SIDE_A, SIDE_B, "fire", 1.0, 6.0, false)
 	assert_int(p.get_debuff_count(SIDE_B)).is_equal(2)   # a batch_ended listener hears each batch
-	var p2: FightProbeAdapter = M._probe(M._dummy(), M._dummy({"effects": [ended]}))
+	var p2: FightProbeAdapter = _probe(M._dummy(), M._dummy({"effects": [ended]}))
 	p2.add_stacks(SIDE_A, SIDE_B, "fire", 1.0, 6.0, false)
 	p2.add_stacks(SIDE_A, SIDE_B, "fire", 1.0, 6.0, false)
 	assert_int(p2.get_debuff_count(SIDE_B)).is_equal(2)   # so does the holder's: Move the Sickness makes the batches its own
-	var g: FightProbeAdapter = M._probe(M._dummy(), M._dummy({"cleanse_share": 0.5}))
+	var g: FightProbeAdapter = _probe(M._dummy(), M._dummy({"cleanse_share": 0.5}))
 	g.add_stacks(SIDE_A, SIDE_B, "fire", 1.0, 6.0, false)
 	g.add_stacks(SIDE_A, SIDE_B, "fire", 1.0, 6.0, false)
 	assert_int(g.get_debuff_count(SIDE_B)).is_equal(2)   # a cleanse share floors each batch
-	var h: FightProbeAdapter = M._probe(M._dummy(), M._dummy())
+	var h: FightProbeAdapter = _probe(M._dummy(), M._dummy())
 	h.set_protect_swap(SIDE_A, "fire", true)
 	h.add_stacks(SIDE_A, SIDE_B, "fire", 1.0, 6.0, false)
 	h.add_stacks(SIDE_A, SIDE_B, "fire", 1.0, 6.0, false)

@@ -15,17 +15,15 @@ static var _gd_workers: GameData
 
 
 static func _make_isolated_gd(rating_workers: int) -> GameData:
-	var gd := GameData.load_from("res://assets/data")
-	gd.world_gen().people.world_cultivators = 80
-	gd.world_gen().people.world_cultivators_min = 0
-	var rk: Dictionary = gd.file("combat_rankings")
-	rk["enabled"] = true
-	rk["season_fight_budget"] = BUDGET
-	rk["worldgen_fight_budget"] = WORLDGEN_BUDGET
-	var wk: Dictionary = gd.file(RatingService.WORKERS_FILE)
-	wk["rating_workers"] = rating_workers
-	wk["rating_worker_timeout"] = 30.0
-	return gd
+	return TestFixtures.mutable_game_data(
+		{
+			RatingService.WORKERS_FILE: {
+				"rating_workers": rating_workers,
+				"rating_worker_timeout": 30.0,
+			},
+		},
+		TestFixtures.small_game_data(true, BUDGET, WORLDGEN_BUDGET)
+	)
 
 
 static func _rated_native_gd() -> GameData:

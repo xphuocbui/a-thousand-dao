@@ -4,35 +4,12 @@ extends DaoTestSuite
 
 const _GpSim := preload("res://src/gameplay/world/great_projects_sim.gd")
 
-static var _cached_gd: GameData = null
-
-
-static func _small_gd() -> GameData:
-	if _cached_gd != null:
-		return _cached_gd
-	var base: GameData = GameData.load_from("res://assets/data")
-	var files_copy: Dictionary = base.registry.files().duplicate()
-	var wg: Dictionary = base.file("world_generation").duplicate(true)
-	var cast: int = 0
-	for n in Dictionary(base.file("world_history").get("living_cast_by_realm", {})).values():
-		cast += int(n)
-	wg["people"]["world_cultivators"] = cast + 20
-	wg["people"]["world_cultivators_min"] = 0
-	files_copy["world_generation"] = wg
-	var rk: Dictionary = base.file("combat_rankings").duplicate(true)
-	rk["enabled"] = false
-	files_copy["combat_rankings"] = rk
-	var gd := GameData.new()
-	gd.setup(DataRegistry.from_files(files_copy))
-	_cached_gd = gd
-	return _cached_gd
-
-
 func _session(seed_val: int = 7211) -> GameSession:
-	return TestFixtures.cached_session(
-		seed_val,
-		{"mode": "roll", "name": "Lý Thanh Thử", "gender": "male", "origin": "tan_tu"},
-		_small_gd()
+	return track_session(
+		TestFixtures.cached_small_session(
+			seed_val,
+			{"mode": "roll", "name": "Lý Thanh Thử", "gender": "male", "origin": "tan_tu"}
+		)
 	)
 
 
@@ -81,17 +58,14 @@ func test_great_project_completion_surfaces_in_event_news_and_localizes() -> voi
 	var news_ids: Array = Array(news_res.get("news", [])).map(func(x): return str((x as Dictionary).get("id", "")))
 	assert_true(news_ids.has(str(ev.get("id", ""))), "GameQuery.event_news surfaces non-patron Great Project completion")
 
-	var loc := Loc.new(
-		gd.file("l10n_config"), TranslationDomain.new(), Loc.DEFAULT_CATALOG_DIR, Loc.DEFAULT_OVERLAY_ROOT, gd
-	)
-	loc.set_locale("en")
-	var en_txt: String = loc.render_chronicle(ev)
+	var loc_en: Loc = TestFixtures.shared_loc("en")
+	var loc_vi: Loc = TestFixtures.shared_loc("vi")
+	var en_txt: String = loc_en.render_chronicle(ev)
 	assert_true(
 		en_txt.contains("Violet-Lightning Gathering Array"),
 		"EN chronicle renders custom starting Wonder name for Tử Điện Thành: %s" % en_txt
 	)
-	loc.set_locale("vi")
-	var vi_txt: String = loc.render_chronicle(ev)
+	var vi_txt: String = loc_vi.render_chronicle(ev)
 	assert_true(
 		vi_txt.contains("Tử Điện Tụ Linh Trận"),
 		"VI chronicle renders custom starting Wonder name for Tử Điện Thành: %s" % vi_txt
@@ -115,14 +89,12 @@ func test_great_project_completion_surfaces_in_event_news_and_localizes() -> voi
 	var gen_evs: Array = db.find("events", func(e): return str(e.get("type", "")) == "great_project_completed")
 	var gen_ev: Dictionary = gen_evs[gen_evs.size() - 1]
 	assert_true(str(gen_ev.get("id", "")) != str(ev.get("id", "")), "generic completion logged a distinct event")
-	loc.set_locale("en")
-	var gen_en_txt: String = loc.render_chronicle(gen_ev)
+	var gen_en_txt: String = loc_en.render_chronicle(gen_ev)
 	assert_true(
 		gen_en_txt.contains("Great Gathering Array"),
 		"EN chronicle renders generic localized project kind name: %s" % gen_en_txt
 	)
-	loc.set_locale("vi")
-	var gen_vi_txt: String = loc.render_chronicle(gen_ev)
+	var gen_vi_txt: String = loc_vi.render_chronicle(gen_ev)
 	assert_true(
 		gen_vi_txt.contains("Tụ Linh Đại Trận"),
 		"VI chronicle renders generic localized project kind name: %s" % gen_vi_txt
@@ -130,7 +102,7 @@ func test_great_project_completion_surfaces_in_event_news_and_localizes() -> voi
 
 
 func test_sect_wars_truces_and_map_changes_surface_in_event_news() -> void:
-	var s: GameSession = _session(7212)
+	var s: GameSession = _session(7211)
 	var gd: GameData = s.gd
 	var db: WorldDB = s.db
 
@@ -212,7 +184,7 @@ func test_sect_wars_truces_and_map_changes_surface_in_event_news() -> void:
 
 
 func test_game_query_sect_diplomacy_and_sect_window_inset() -> void:
-	var s: GameSession = _session(7213)
+	var s: GameSession = _session(7211)
 	var db: WorldDB = s.db
 
 	var s_main: String = db.add(
@@ -311,10 +283,9 @@ func test_wild_beast_replenishment_uses_real_wild_place_kinds_never_settled() ->
 		assert_true(_Demographics.WILD_PLACE_KINDS.has(wk), "WILD_PLACE_KINDS includes '%s'" % wk)
 		assert_true(_Demographics.WILD_PLACE_PREFERRED.has(wk), "WILD_PLACE_PREFERRED includes '%s'" % wk)
 
-	var s: GameSession = _session(7211)
-	var gd: GameData = s.gd
+	var gd: GameData = TestFixtures.small_game_data()
 	var db := WorldDB.new()
-	var builds := BuildGenerator.new(gd, s.tree, db)
+	var builds := BuildGenerator.new(gd, TestFixtures.tree(), db)
 	var demo = _Demographics.new(gd, db, builds)
 
 	for i in 12:

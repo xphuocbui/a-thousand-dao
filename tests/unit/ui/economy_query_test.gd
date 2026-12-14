@@ -3,40 +3,19 @@ extends DaoTestSuite
 ## Verifies backwards-compatible enrichment of GameQuery.provinces() / GameQuery.province()
 ## and pure read-only deep-copy snapshots of GameQuery.economy_view() (ADR-0006, ADR-0012).
 
-static var _cached_gd: GameData = null
-
-
 static func _small_gd() -> GameData:
-	if _cached_gd != null:
-		return _cached_gd
-	var base: GameData = GameData.load_from("res://assets/data")
-	var files_copy: Dictionary = base.registry.files().duplicate()
-	var wg: Dictionary = base.file("world_generation").duplicate(true)
-	var cast: int = 0
-	for n in Dictionary(base.file("world_history").get("living_cast_by_realm", {})).values():
-		cast += int(n)
-	wg["people"]["world_cultivators"] = cast + 20
-	wg["people"]["world_cultivators_min"] = 0
-	files_copy["world_generation"] = wg
-	var rk: Dictionary = base.file("combat_rankings").duplicate(true)
-	rk["enabled"] = false
-	files_copy["combat_rankings"] = rk
-	var gd := GameData.new()
-	gd.setup(DataRegistry.from_files(files_copy))
-	_cached_gd = gd
-	return _cached_gd
+	return TestFixtures.small_game_data()
 
 
 func _session(seed_val: int = 6103) -> GameSession:
-	return TestFixtures.cached_session(
+	return track_session(TestFixtures.cached_small_session(
 		seed_val,
-		{"mode": "roll", "name": "Kinh Tế Thử", "gender": "male", "origin": "tan_tu"},
-		_small_gd()
-	)
+		{"mode": "roll", "name": "Kinh Tế Thử", "gender": "male", "origin": "tan_tu"}
+	))
 
 
 static func _state_json(s: GameSession) -> String:
-	return JSON.stringify(s.to_dict(), "", false, true)
+	return TestFixtures.state_digest(s)
 
 
 func test_provinces_enriches_main_good_item_and_icon_preserving_legacy_keys() -> void:
@@ -413,7 +392,7 @@ func test_null_and_uninitialized_sessions_handled_safely() -> void:
 	var gd: GameData = _small_gd()
 	var llm := LlmService.new(gd)
 	llm.enabled = false
-	var empty_s := GameSession.new(gd, llm, TestFixtures.tree())
+	var empty_s: GameSession = track_session(GameSession.new(gd, llm, TestFixtures.tree()))
 	empty_s.ratings_background = false
 	empty_s.db = WorldDB.new()
 	empty_s.player = null
@@ -528,7 +507,7 @@ func test_b4_practice_fight_guards_element_normalization_phu_bao_and_exclude_con
 	var gd: GameData = _small_gd()
 	var llm := LlmService.new(gd)
 	llm.enabled = false
-	var s := GameSession.new(gd, llm, TestFixtures.tree())
+	var s: GameSession = track_session(GameSession.new(gd, llm, TestFixtures.tree()))
 	s.ratings_background = false
 	s.db = WorldDB.new()
 	var loc_id: String = s.db.add("places", {

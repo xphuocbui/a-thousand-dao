@@ -100,7 +100,9 @@ func test_formula_k_commons_pool_pays_available_balance_and_conserves_money_ac_e
 # --- AC-EV-29 & AC-EV-30: Combat situation/ground_tags pass-through & cultivator Mercy ------------
 
 func test_combat_situation_ground_tags_and_cultivator_mercy_ac_ev_29_ac_ev_30() -> void:
-	var s := _session_fresh()
+	var gd_fe: GameData = TestFixtures.mutable_game_data({"combat_rules": {"fight_engine": {"enabled": true}}}, _shared_gd())
+	var s := track_session(TestFixtures.cached_session(4401, {"mode": "roll", "name": "Trần Mặc", "gender": "male", "origin": "tan_tu"}, gd_fe))
+	s.pending_event = {}
 	# Make player strong enough to win decisively against a Qi Refining foe
 	s.player.realm_index = 2
 	s.player.level = Ladder.stage_first_level(s.gd, 2, 0)
@@ -116,8 +118,6 @@ func test_combat_situation_ground_tags_and_cultivator_mercy_ac_ev_29_ac_ev_30() 
 			"failure": {"text": "Ngươi bị đẩy lui.", "effects": []},
 		}],
 	}
-	var prev_fe: bool = bool(s.gd.combat()["fight_engine"]["enabled"])
-	s.gd.combat()["fight_engine"]["enabled"] = true
 	var res: Dictionary = s.resolver.resolve(s.player, s.sheet(), s.rng, ev, 0, {"year": s.year, "season": s.season})
 	assert_eq(int(s.resolver.last_fight_request.situation_raw), FightRequest.Situation.AMBUSH, "AC-EV-29: ambush passed to Combat")
 	assert_true(Array(s.resolver.last_fight_request.ground_tags).has("own_abode"), "AC-EV-29: own_abode passed to Combat")
@@ -145,7 +145,6 @@ func test_combat_situation_ground_tags_and_cultivator_mercy_ac_ev_29_ac_ev_30() 
 	ev_b.choices[0].check["enemy"] = beast_id
 	var rb: Dictionary = s.resolver.resolve(s.player, s.sheet(), s.rng, ev_b, 0, {"year": s.year, "season": s.season})
 	assert_false(bool(rb.mercy_pending), "AC-EV-30: beast fight never offers cultivator mercy")
-	s.gd.combat()["fight_engine"]["enabled"] = prev_fe
 	s.shutdown()
 
 

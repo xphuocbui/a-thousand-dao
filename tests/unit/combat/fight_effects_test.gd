@@ -30,14 +30,14 @@ static func _dummy(fields: Dictionary = {}, arts: Array = []) -> Dictionary:
 	return build
 
 
-static func _probe(a: Dictionary, b: Dictionary, fight_seed: int = 3) -> FightProbeAdapter:
+func _probe(a: Dictionary, b: Dictionary, fight_seed: int = 3) -> FightProbeAdapter:
 	var k := _k()
 	var loader := FighterProfileLoader.new(k)
 	var pa: FighterProfile = loader.from_sim_build(a, "a")
 	var pb: FighterProfile = loader.from_sim_build(b, "b")
-	assert(loader.errors.is_empty(), "; ".join(loader.errors))
+	assert_true(loader.errors.is_empty(), "; ".join(loader.errors))
 	var p: FightProbeAdapter = FightProbeAdapter.create(pa, pb, k, fight_seed, Fight.Order.FIXED)
-	assert(p != null, "FightProbeAdapter.create returned null (debug fight_core DLL missing?)")
+	assert_true(p != null, "FightProbeAdapter.create returned null (debug fight_core DLL missing?)")
 	return p
 
 

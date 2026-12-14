@@ -139,3 +139,23 @@ func test_a_newcomer_gets_a_master_at_joining_rule_20a() -> void:
 	for i in 200:
 		none = none and SectEconomy.pick_master(gd, db, sect, 0, r) == ""
 	assert_true(none, "everyone at the cap: no master")
+
+
+func test_sect_economy_negative_treasury_clamped_in_upkeep() -> void:
+	var gd := game_data()
+	var db := WorldDB.new()
+	var inv := {}
+	for tr in SectEconomy.TRACKS:
+		inv[tr] = SectEconomy.total_cost(gd, tr, 4.0)
+	var s_neg := {"id": "s_neg", "kind": "minor", "status": "active", "treasury": -500.0, "invested": inv.duplicate()}
+	var s_pos := {"id": "s_pos", "kind": "minor", "status": "active", "treasury": 10000.0, "invested": inv.duplicate()}
+	db.put("sects", s_neg)
+	db.put("sects", s_pos)
+	var money := MoneyLedger.new(db)
+
+	var out: Dictionary = SectEconomy.season(gd, db, money)
+	assert_near(float(s_neg.get("cash_costs", -1.0)), 0.0, 1e-9, "negative treasury sect cash_costs clamped to 0.0")
+	assert_near(float(s_neg.get("treasury", 0.0)), -500.0, 1e-9, "negative treasury not mutated")
+	assert_near(float(out.get("upkeep_cash", 0.0)), float(s_pos.get("cash_costs", -1.0)), 1e-9, "upkeep_total not under-reported by negative tr_bal")
+	assert_true(float(out.get("upkeep_cash", 0.0)) > 0.0, "positive sect upkeep still booked")
+

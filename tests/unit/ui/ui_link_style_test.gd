@@ -13,6 +13,7 @@ const TABLE := {
 
 
 func before_test() -> void:
+	super()
 	LinkStyle.configure(TABLE)
 
 

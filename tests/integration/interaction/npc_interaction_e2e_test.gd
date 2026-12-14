@@ -3,42 +3,19 @@ extends DaoTestSuite
 ## Verifies full player-NPC lifecycles through GameSession + GameQuery + WorldTicker + MoneyLedger + Ties +
 ## RatingService, plus full JSON save/load round-trip and backwards compatibility with pre-#30 saves.
 
-static var _gd_off: GameData
-static var _gd_on: GameData
-
-
-static func _cloned_60_gd(ratings_on: bool) -> GameData:
-	var base := TestFixtures.game_data()
-	var files: Dictionary = base.registry.files().duplicate()
-	var wg: Dictionary = base.file("world_generation").duplicate(true)
-	wg["people"]["world_cultivators"] = 60
-	wg["people"]["world_cultivators_min"] = 0
-	files["world_generation"] = wg
-	var rk: Dictionary = base.file("combat_rankings").duplicate(true)
-	rk["enabled"] = ratings_on
-	files["combat_rankings"] = rk
-	var gd := GameData.new()
-	gd.setup(DataRegistry.from_files(files))
-	return gd
-
-
 static func _shared_gd_off() -> GameData:
-	if _gd_off == null:
-		_gd_off = _cloned_60_gd(false)
-	return _gd_off
+	return TestFixtures.small_game_data(false)
 
 
 static func _shared_gd_on() -> GameData:
-	if _gd_on == null:
-		_gd_on = _cloned_60_gd(true)
-	return _gd_on
+	return TestFixtures.small_game_data(true)
 
 
 func _session(seed_v: int = 4040, ratings_on: bool = false) -> GameSession:
 	var gd := _shared_gd_on() if ratings_on else _shared_gd_off()
 	var s := TestFixtures.cached_session(seed_v, {"mode": "roll", "name": "Hàn Lập", "gender": "male", "origin": "tan_tu"}, gd)
 	s.pending_event = {}
-	return s
+	return track_session(s)
 
 
 func _empty_session(gd: GameData) -> GameSession:
@@ -46,7 +23,7 @@ func _empty_session(gd: GameData) -> GameSession:
 	llm.enabled = false
 	var s := GameSession.new(gd, llm, TestFixtures.tree())
 	s.ratings_background = false
-	return s
+	return track_session(s)
 
 
 func _spawn_here(s: GameSession, opts: Dictionary = {}) -> Dictionary:

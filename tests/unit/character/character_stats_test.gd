@@ -201,3 +201,125 @@ func test_lifespan_pct_sources_stay_inside_the_bound_ac56() -> void:
 				sources.append(str(n.name))
 	assert_eq(sources.size(), 2, "a perk and one keystone (Sun That Never Sets)")
 	assert_true(total <= 45.0, "bound +45")
+
+
+# --- LinhCan, Character serialization & aliasing, CharacterRules ---
+
+func test_linh_can_fmt_and_randf_one_oob_safety() -> void:
+	assert_eq(LinhCan.fmt(29.999999), "30", "LinhCan.fmt rounds 29.999999 to 30")
+	assert_eq(LinhCan.fmt(30.5), "30.5", "LinhCan.fmt keeps half-integer formatting")
+
+	var gd: GameData = game_data()
+	# Exact ScriptedRng flat sequence: 1 count draw, 5 swap draws with randf()==1.0, 5 normal draws, 7 variant draws
+	var seq: Array = ["U", 0.99, "U", 1.0, "U", 1.0, "U", 1.0, "U", 1.0, "U", 1.0]
+	for _i in 5:
+		seq.append("N")
+		seq.append(55.0)
+	for _i in 7:
+		seq.append("U")
+		seq.append(0.99)
+	var sr := ScriptedRng.new(seq)
+	var lc: LinhCan = LinhCan.roll(gd, sr)
+	assert_true(sr.done(), "LinhCan.roll draws consumed cleanly: %s" % sr.error)
+	assert_eq(lc.base_count(), 5, "LinhCan.roll survives randf() == 1.0 without OOB crash")
+
+
+func test_character_diagram_aliasing_coercion_and_rules_null_sheet() -> void:
+	# 1. diagram setter deep-copies and isolates diagram_preset_foreseen
+	var c := Character.new()
+	c.is_player = true
+	c.diagram = {"id": "bagua", "level": 2, "placement": ["a1"], "lay": true}
+	c.diagram["level"] = 9
+	c.diagram["placement"].append("a2")
+	assert_eq(int(c.diagram_preset_foreseen.get("level", 0)), 2, "mutating c.diagram does not mutate diagram_preset_foreseen")
+	assert_eq((c.diagram_preset_foreseen.get("placement", []) as Array).size(), 1, "deep-copied placement isolated")
+
+	# Edge case: diagram set before is_player = true
+	var c2 := Character.new()
+	c2.diagram = {"id": "bagua", "level": 3, "placement": ["x1"], "lay": true}
+	c2.is_player = true
+	c2.diagram["level"] = 7
+	assert_eq(int(c2.diagram_preset_foreseen.get("level", 0)), 3, "diagram set before is_player=true stays isolated")
+
+	# 2. _as_int NaN/Inf and _as_bool string parsing
+	var d_coercion := {"nan_i": NAN, "inf_i": INF, "b_false": "false", "b_zero": "0", "b_true": "true", "b_one": "1"}
+	assert_eq(Character._as_int(d_coercion, "nan_i", 7), 7, "_as_int returns fallback on NAN")
+	assert_eq(Character._as_int(d_coercion, "inf_i", 9), 9, "_as_int returns fallback on INF")
+	assert_false(Character._as_bool(d_coercion, "b_false", true), "_as_bool('false') == false")
+	assert_false(Character._as_bool(d_coercion, "b_zero", true), "_as_bool('0') == false")
+	assert_true(Character._as_bool(d_coercion, "b_true", false), "_as_bool('true') == true")
+	assert_true(Character._as_bool(d_coercion, "b_one", false), "_as_bool('1') == true")
+
+	# 3. from_dict casts techniques[k].seal_seasons, def.tier, def.layers, and bt_fate.realm to TYPE_INT
+	var rec := {
+		"id": "p_json",
+		"name": "JSON Test",
+		"techniques": {
+			"t1": {
+				"layer": 2.0,
+				"mastery": 10.0,
+				"seal_seasons": 3.0,
+				"def": {"tech_id": "t1", "name": "T1", "tier": 2.0, "layers": 12.0},
+			}
+		},
+		"bt_fate": {"realm": 3.0, "will": true},
+	}
+	var loaded: Character = Character.from_dict(rec)
+	assert_eq(typeof(loaded.techniques["t1"]["seal_seasons"]), TYPE_INT, "seal_seasons cast to int")
+	assert_eq(typeof(loaded.techniques["t1"]["def"]["tier"]), TYPE_INT, "def.tier cast to int")
+	assert_eq(typeof(loaded.techniques["t1"]["def"]["layers"]), TYPE_INT, "def.layers cast to int")
+	assert_eq(typeof(loaded.bt_fate["realm"]), TYPE_INT, "bt_fate.realm cast to int")
+
+	# 4. CharacterRules null sheet safety
+	var gd: GameData = game_data()
+	var dd: float = CharacterRules.add_dan_doc(loaded, gd, null, 5.0)
+	var tm: float = CharacterRules.add_tam_ma(loaded, gd, null, 5.0)
+	assert_near(dd, 5.0, 1e-6, "add_dan_doc handles null sheet")
+	assert_near(tm, 5.0, 1e-6, "add_tam_ma handles null sheet")
+
+
+# --- NpcTraits update_waning natal sync & concurrent roll safety ---
+
+func test_npc_traits_update_waning_syncs_natal_on_eviction_and_thread_safety() -> void:
+	var gd: GameData = game_data()
+	var db := WorldDB.new()
+	var npc := TestFixtures.character({"hoa": 70.0}, 55, 2, 0)
+	npc.is_player = false
+	npc.id = "npc_wane_natal"
+	npc.npc_traits = {"health": ["blind", "old_wound"]}
+	var art_id: String = db.add("items", {
+		"kind": "artifact", "name": "Extra Ring", "base": "nhan", "element": "hoa",
+		"grade": 2, "tier": 2, "attack": 10.0, "defense": 10.0, "owner_id": npc.id, "value": 100,
+	})
+	npc.equipped = [art_id]
+	npc.equip_slots = {art_id: EquipSlots.EXTRA}
+	npc.natal_item_id = art_id
+	npc.natal_paused = false
+	var p_rec: Dictionary = npc.to_dict()
+	db.put("people", p_rec)
+
+	# Evicting hs[0] ("blind", +6% than_thuc_pct) calls _maybe_sync_natal cleanly
+	var changed: bool = NpcTraits.update_waning(gd, p_rec, 95.0, 100.0, db, 10)
+	assert_true(changed, "update_waning adds waning_years and evicts hs[0]")
+	assert_false((p_rec["npc_traits"]["health"] as Array).has("blind"), "hs[0] evicted")
+	assert_true((p_rec["npc_traits"]["health"] as Array).has("waning_years"), "waning_years appended")
+
+	# Concurrent threads exercising _ensure_hash_constants + upbringing_cache
+	var threads: Array = []
+	for ti in 4:
+		var th := Thread.new()
+		var idx: int = ti
+		th.start(func() -> int:
+			var count_ok: int = 0
+			for si in 12:
+				var rolled: Dictionary = NpcTraits.roll(gd, "%d:t_%d_%d" % [idx * 100 + si, idx, si], "tan_tu", false, [], {}, {"birthplace_kind": "wild", "family_kind": "cultivating"})
+				if rolled.has("upbringing"):
+					count_ok += 1
+			return count_ok
+		)
+		threads.append(th)
+	for th in threads:
+		var res: int = (th as Thread).wait_to_finish()
+		assert_eq(res, 12, "concurrent NpcTraits.roll completed all iterations")
+
+

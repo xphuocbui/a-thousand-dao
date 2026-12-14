@@ -3,55 +3,9 @@ extends DaoTestSuite
 ## Full Realms #8 Advisor.plant_plan(), Used(k) isolation, manual downgrade scorers, W2 gates,
 ## Atomic GameSession.apply_plant_plan(), and Stepped GameSession.retreat_until_ripe() (AC-GL-13, AC-GL-14, AC-TT-28).
 
-static var _gd_light: GameData
-static var _gd_rated: GameData
-
-
-static func _light_gd() -> GameData:
-	if _gd_light == null:
-		var base := game_data()
-		var files_copy: Dictionary = base.registry.files().duplicate()
-		var wg: Dictionary = base.file("world_generation").duplicate(true)
-		wg["people"]["world_cultivators"] = 30
-		wg["people"]["world_cultivators_min"] = 0
-		if wg.has("world_builder") and wg["world_builder"].has("sect_capacity"):
-			wg["world_builder"]["sect_capacity"]["cap_base"] = {"great": 6, "minor": 2}
-		files_copy["world_generation"] = wg
-		var rk: Dictionary = base.file("combat_rankings").duplicate(true)
-		rk["enabled"] = false
-		files_copy["combat_rankings"] = rk
-		files_copy["session"] = base.file("session").duplicate(true)
-		_gd_light = GameData.new()
-		_gd_light.setup(DataRegistry.from_files(files_copy))
-	return _gd_light
-
-
-static func _rated_gd() -> GameData:
-	if _gd_rated == null:
-		var base := _light_gd()
-		var files_copy: Dictionary = base.registry.files().duplicate()
-		var wg: Dictionary = base.file("world_generation").duplicate(true)
-		wg["people"]["world_cultivators"] = 60
-		wg["people"]["world_cultivators_min"] = 0
-		if wg.has("world_builder") and wg["world_builder"].has("sect_capacity"):
-			wg["world_builder"]["sect_capacity"]["cap_base"] = {"great": 8, "minor": 3}
-		files_copy["world_generation"] = wg
-		var rk: Dictionary = base.file("combat_rankings").duplicate(true)
-		rk["enabled"] = true
-		rk["season_fight_budget"] = 120
-		rk["worldgen_fight_budget"] = 60
-		files_copy["combat_rankings"] = rk
-		_gd_rated = GameData.new()
-		_gd_rated.setup(DataRegistry.from_files(files_copy))
-	return _gd_rated
-
-
 func _session(seed_v: int = 7202, origin: String = "gia_toc", with_ratings: bool = false) -> GameSession:
-	var s := TestFixtures.cached_session(seed_v, {"mode": "roll", "name": "Dược Sư", "gender": "male", "origin": origin}, _light_gd())
-	if with_ratings:
-		s.gd = _rated_gd()
-		s._wire()
-		s._start_ratings()
+	var gd: GameData = TestFixtures.small_game_data(with_ratings, 120, 60)
+	var s := TestFixtures.cached_session(seed_v, {"mode": "roll", "name": "Dược Sư", "gender": "male", "origin": origin}, gd)
 	s.pending_event = {}
 	return s
 
@@ -777,11 +731,14 @@ func test_ac3_chunking_k_240_cap_reached_and_continue_no_warmup_retrigger() -> v
 
 	# Part B: Untouched end-to-end 2-chunk live loop (zero fast-forward) with cap_seasons = 4, K = 6.
 	var s2 := _session()
+	s2.gd = TestFixtures.mutable_game_data(
+		{"session_actions": {"closed_door": {"max_years": 1}}},
+		TestFixtures.small_game_data(false)
+	)
+	s2._wire()
 	_clear_herbs(s2)
 	_make_plain_home(s2)
 	_set_realm_fe_clean(s2)
-	var orig_max_y: int = int(s2.gd.session().closed_door.max_years)
-	s2.gd.session().closed_door["max_years"] = 1   # cap_seasons = 4
 	var c2: Character = s2.player
 	c2.realm_index = 2
 	c2.level = int(cf_band[1])
@@ -831,7 +788,6 @@ func test_ac3_chunking_k_240_cap_reached_and_continue_no_warmup_retrigger() -> v
 		rf = s2.multi_step()
 	assert_true(bool(rf.get("done", false)) and str(rf.get("done_reason", "")) == "recipe_ripe")
 	assert_eq(int(rf.get("elapsed_seasons", 0)), 6, "untouched 2-chunk retreat completes at exact K = 6")
-	s2.gd.session().closed_door["max_years"] = orig_max_y
 	s2.shutdown()
 
 

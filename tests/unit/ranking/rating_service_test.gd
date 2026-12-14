@@ -3,13 +3,22 @@ extends DaoTestSuite
 ## assets/data/combat_rankings.json.
 
 
+static var _shipped: GameData = null
+
+
+static func _shipped_gd() -> GameData:
+	if _shipped == null:
+		_shipped = GameData.load_from("res://assets/data")
+	return _shipped
+
+
 func _service(gd: GameData) -> RatingService:
 	return RatingService.new(gd, WorldDB.new())
 
 
 func test_the_flag_is_on_in_the_shipped_data_and_off_in_the_shared_test_fixture() -> void:
 	# Turned on 2026-11-15 (user decision); the shared fixture turns it off for the other suites (test_fixtures.gd)
-	var shipped := GameData.load_from("res://assets/data")
+	var shipped := _shipped_gd()
 	assert_true(RatingService.new(shipped, WorldDB.new()).enabled(), "combat_rankings.json enabled is true")
 	assert_true(bool(shipped.combat().fight_engine.enabled), "combat_rules.json fight_engine.enabled is true (2026-11-15)")
 	assert_false(_service(game_data()).enabled(), "the shared fixture keeps ratings off")
@@ -181,7 +190,7 @@ func _make_cast_person(id: String, cast_key: String, realm: int, alive: bool = t
 
 
 func test_shipped_cast_ratings_file_matches_headers_and_counts_ac_pr_58() -> void:
-	var shipped := GameData.load_from("res://assets/data")
+	var shipped := _shipped_gd()
 	assert_true(shipped.registry.has_file(RatingService.CAST_RATINGS_FILE), "cast_ratings.json is loaded by DataRegistry")
 	var pre: Dictionary = shipped.file(RatingService.CAST_RATINGS_FILE)
 	var hist: Dictionary = shipped.file(WorldBuilder.HISTORY_FILE)

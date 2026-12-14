@@ -6,9 +6,8 @@ var _db: WorldDB
 
 
 func before() -> void:
-	var r := RandomNumberGenerator.new()
-	r.seed = 4242
-	_db = WorldBuilder.new(game_data(), TestFixtures.tree()).generate(r, "4242")
+	super()
+	_db = cached_world(4242)
 
 
 func _gd_with(event: String, chance: float) -> GameData:

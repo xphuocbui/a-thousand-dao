@@ -10,21 +10,7 @@ extends DaoTestSuite
 func after_test() -> void:
 	GreatProjects.reset_stage_manifest_cache()
 	WorldSimBackend.force_gdscript = false
-
-
-func _make_small_gd() -> GameData:
-	var base := game_data()
-	var files_copy: Dictionary = base.registry.files().duplicate()
-	var wg: Dictionary = base.file("world_generation").duplicate(true)
-	wg["people"]["world_cultivators"] = 12
-	wg["people"]["world_cultivators_min"] = 0
-	files_copy["world_generation"] = wg
-	var rk: Dictionary = base.file("combat_rankings").duplicate(true)
-	rk["enabled"] = false
-	files_copy["combat_rankings"] = rk
-	var gd := GameData.new()
-	gd.setup(DataRegistry.from_files(files_copy))
-	return gd
+	super.after_test()
 
 
 # --- AC-1: DaoWay slot_key_override & TieTick._evict_to_limit -----------------------------------
@@ -112,10 +98,10 @@ func test_ac1_tie_tick_evict_to_limit_breaks_ties_deterministically_like_ties_ro
 # --- AC-2: WorldTicker S2 native failure propagation, _settled_cache hidden & S4b_beasts ----------
 
 func test_ac2_world_ticker_s2_segment_failure_settled_hidden_and_s4b_trace() -> void:
-	var gd := _make_small_gd()
-	var builder := WorldBuilder.new(gd, TestFixtures.tree())
+	var gd := TestFixtures.small_game_data()
 	var r := rng(4242)
-	var db: WorldDB = builder.generate(r, "4242")
+	var db: WorldDB = TestFixtures.cached_small_world(4242)
+	var start_year: int = int(gd.file(WorldBuilder.HISTORY_FILE).get("start_year", 1200))
 	var builds := BuildGenerator.new(gd, TestFixtures.tree(), db)
 	var ticker := WorldTicker.new(gd, db, builds)
 
@@ -186,7 +172,7 @@ func test_ac2_world_ticker_s2_segment_failure_settled_hidden_and_s4b_trace() -> 
 
 	var sc_arr := PackedFloat64Array([1.0 / 14.0])
 	var fail_res: Dictionary = ticker._run_s2_people_native(
-		r, builder.current_year, 0, builder.current_year * 4, 0.25, 1.0 / 14.0, sc_arr, 0.1, 0.05,
+		r, start_year, 0, start_year * 4, 0.25, 1.0 / 14.0, sc_arr, 0.1, 0.05,
 		tp_ctx, false, 0.5, 1.0, 1.0, 0.5, 2.0,
 		tp_ctx.curve_lut as PackedFloat64Array, tp_ctx.q_cache as Dictionary, false, false, false,
 		"4242", "", {}, [], null,
@@ -202,7 +188,7 @@ func test_ac2_world_ticker_s2_segment_failure_settled_hidden_and_s4b_trace() -> 
 
 	# Segment 1 (seg_count == 0) empty return still fails cleanly.
 	var seg0_fail: Dictionary = ticker._run_s2_people_native(
-		r, builder.current_year, 0, builder.current_year * 4, 0.25, 1.0 / 14.0, sc_arr, 0.1, 0.05,
+		r, start_year, 0, start_year * 4, 0.25, 1.0 / 14.0, sc_arr, 0.1, 0.05,
 		tp_ctx, false, 0.5, 1.0, 1.0, 0.5, 2.0,
 		tp_ctx.curve_lut as PackedFloat64Array, tp_ctx.q_cache as Dictionary, false, false, false,
 		"4242", "", {}, [], null,
@@ -238,7 +224,7 @@ func test_ac2_world_ticker_s2_segment_failure_settled_hidden_and_s4b_trace() -> 
 	# 3. S4b_beasts trace slot stays present between S4_admission and S5_duels per ADR-0014.
 	var trace: Array = []
 	ticker.trace_steps = trace
-	ticker.tick(r, builder.current_year, 0)
+	ticker.tick(r, start_year, 0)
 	ticker.trace_steps = null
 	var i_s4: int = trace.find("S4_admission")
 	var i_s4b: int = trace.find("S4b_beasts")
@@ -303,9 +289,8 @@ func test_ac3_world_db_auction_int_inheritance_alive_and_tie_remove() -> void:
 # --- AC-4: Cache invalidation, keying, lazy_pv breakdowns & LandQi linh_mach_cu parity -----------
 
 func test_ac4_talent_place_season_ctx_and_mutation_invalidations() -> void:
-	var gd := _make_small_gd()
-	var builder := WorldBuilder.new(gd, TestFixtures.tree())
-	var db: WorldDB = builder.generate(rng(5151), "5151")
+	var gd := TestFixtures.small_game_data()
+	var db: WorldDB = TestFixtures.cached_small_world(4242)
 	var db_id: int = db.get_instance_id()
 
 	# 1. TalentPlace.season_ctx honors caller q_cache when non-null, and uses world cache when null.
@@ -393,7 +378,7 @@ func test_ac4_talent_place_season_ctx_and_mutation_invalidations() -> void:
 		assert_false((TalentPlace._place_q_world[db_id] as Dictionary).has(target_l3_id), "Discovery.discover L3 activation invalidates place_q")
 
 	# 5. CaveAbode._npc_ruin invalidates place_q + geo_cache on reuse, and _grid_for keys by gd.
-	var gd2 := _make_small_gd()
+	var gd2 := TestFixtures.clone_game_data([], gd)
 	var g1: ContinentGrid = CaveAbode._grid_for(gd)
 	var g2: ContinentGrid = CaveAbode._grid_for(gd2)
 	assert_false(is_same(g1, g2), "CaveAbode._grid_for keys separately per GameData instance")
@@ -482,11 +467,9 @@ func test_ac4_great_projects_density_cache_manifest_di_lazy_pv_and_land_qi_parit
 	assert_true(m_ctx > m_ctx_no_db, "linh_mach_cu raises land_match_total_ctx when db & place_id provided")
 
 	# 4. MapProduction._season_native lazy_pv == true keeps local.last_herbs & herb_site.by_good synced.
-	var gd_mp := _make_small_gd()
-	var w_src: WorldDB = WorldBuilder.new(gd_mp, TestFixtures.tree()).generate(rng(7070), "7070")
-	var dump: Dictionary = w_src.to_dict()
-	var db_nat := WorldDB.from_dict(dump)
-	var db_gd := WorldDB.from_dict(dump)
+	var gd_mp := TestFixtures.small_game_data()
+	var db_nat: WorldDB = TestFixtures.cached_small_world(4242)
+	var db_gd: WorldDB = TestFixtures.cached_small_world(4242)
 	var prev_force: bool = WorldSimBackend.force_gdscript
 	WorldSimBackend.force_gdscript = false
 	MapProduction.season(gd_mp, db_nat, true, false, null, true)
@@ -505,9 +488,8 @@ func test_ac4_great_projects_density_cache_manifest_di_lazy_pv_and_land_qi_parit
 # --- Story 005 CaveAbode.npc_season PackedByteArray COW write-loss fix ---------------------------
 
 func test_story005_cave_abode_npc_season_clears_dirty_purse_flags_both_paths() -> void:
-	var gd := _make_small_gd()
-	var builder := WorldBuilder.new(gd, TestFixtures.tree())
-	var db_base: WorldDB = builder.generate(rng(8181), "8181")
+	var gd := TestFixtures.small_game_data()
+	var db_base: WorldDB = TestFixtures.cached_small_world(4242)
 	# Ensure at least one loose NPC with a dirty purse and enough linh_thach to pay upkeep.
 	var loose_id: String = ""
 	for p in db_base.living():
@@ -523,11 +505,11 @@ func test_story005_cave_abode_npc_season_clears_dirty_purse_flags_both_paths() -
 			"realm_index": 0, "stage": 0, "abode_grade": 2, "abode_unpaid": 0, "linh_thach": 5000.0,
 			"linh_can": {"elements": {"tho": 40.0}, "variants": {}, "road": {}},
 		})
-	var dump: Dictionary = db_base.to_dict()
+	var dump: Dictionary = db_base.to_dict(false)
 	var prev_force: bool = WorldSimBackend.force_gdscript
 	for use_gdscript in [false, true]:
 		WorldSimBackend.force_gdscript = use_gdscript
-		var db := WorldDB.from_dict(dump)
+		var db := WorldDB.from_dict(dump, true, true)
 		db.ensure_person_slots()
 		var sl: int = int(db._person_slot[loose_id])
 		# Simulate deferred dirty purse update prior to CaveAbode.npc_season().

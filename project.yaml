@@ -57,7 +57,7 @@ naming:
 
 commands:
   build: '"C:/Godot/Godot_v4.7.1-stable_win64_console.exe" --headless --export-release "Windows Desktop" build/windows/TenThousandDaos.exe'
-  test: 'python -I tools/run-tests-balanced.py --all --jobs 10'
+  test: 'python -I tools/run-tests-balanced.py --all --jobs 8'
   run: '"C:/Godot/Godot_v4.7.1-stable_win64.exe" --path . --windowed --resolution 1280x720'
   smoke: '"C:/Godot/Godot_v4.7.1-stable_win64_console.exe" --headless --quit-after 5'
 

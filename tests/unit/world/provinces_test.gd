@@ -3,10 +3,13 @@ extends DaoTestSuite
 ## AC-PV-01 counts as amended to 705 / 468 / 237, and 472 / 233 since the seat moves, Provinces rule 2a 2026-11-26). One world per suite; the season tests copy nothing and only add
 ## seasons of MapProduction and the province step.
 
+const _ProvincesGeo := preload("res://src/gameplay/world/provinces_geo.gd")
+
 var _db: WorldDB
 
 
 func before() -> void:
+	super()
 	_db = TestFixtures.cached_world(4242)
 
 
@@ -49,6 +52,20 @@ func test_province_production_adds_up_to_the_regions_every_season() -> void:
 		for r in _db.all("regions"):
 			for g in r.get("production_value", {}):
 				want[g] = float(want.get(g, 0.0)) + float(r.production_value[g])
+		var gp_herb_out: Dictionary = (
+			GreatProjects.province_flow_maps(gd, _db).herb_out if _db.count(GreatProjects.TABLE) > 0 else {}
+		)
+		for vid_k in gp_herb_out:
+			var h_add: float = float(gp_herb_out[vid_k])
+			if h_add <= 0.0 or not _db.has_record(Provinces.TABLE, str(vid_k)):
+				continue
+			var pv_gp: Dictionary = _db.get_record(Provinces.TABLE, str(vid_k))
+			var gp_g: String = _ProvincesGeo.gp_herb_good(gd, _db, pv_gp)
+			if str(pv_gp.kind) == "settlement":
+				var factor: float = _ProvincesGeo.mult_of(pv_gp, "production", WorldEconomy.kind_of(gd, gp_g))
+				want[gp_g] = float(want.get(gp_g, 0.0)) + h_add * factor
+			elif Array(pv_gp.pass_to).is_empty():
+				want[gp_g] = float(want.get(gp_g, 0.0)) + h_add
 		var got := {}
 		for v in _db.all(Provinces.TABLE):
 			var part: Dictionary = v.production_value if str(v.kind) == "settlement" else ({} if not Array(v.pass_to).is_empty() else v.own_value)

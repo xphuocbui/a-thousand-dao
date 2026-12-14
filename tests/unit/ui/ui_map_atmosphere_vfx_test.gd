@@ -45,8 +45,7 @@ func _make_map_view(reduced: bool = false, with_terrain: bool = false) -> MapVie
 
 
 func test_terrain_view_builds_qi_maps_binds_uniforms_and_toggles_cleanly() -> void:
-	if not FileAccess.file_exists("res://assets/map/terrain/meta.json"):
-		return
+	assert_true(FileAccess.file_exists("res://assets/map/terrain/meta.json"), "shipped terrain meta.json must exist")
 	var orphans_before: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
 	var gd := game_data()
 	var grid: ContinentGrid = ContinentGrid.from_continent(gd)
@@ -104,8 +103,7 @@ func test_terrain_view_builds_qi_maps_binds_uniforms_and_toggles_cleanly() -> vo
 
 
 func test_map_view_depth_order_places_terrain_and_motes_strictly_below_borders_and_labels() -> void:
-	if not FileAccess.file_exists("res://assets/map/terrain/meta.json"):
-		return
+	assert_true(FileAccess.file_exists("res://assets/map/terrain/meta.json"), "shipped terrain meta.json must exist")
 	var orphans_before: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
 	var mv := _make_map_view(false, true)
 	add_child(mv)

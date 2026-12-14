@@ -66,7 +66,6 @@ func test_map_screen_and_greybox_have_zero_dao_do_screen_private_accesses() -> v
 
 
 func test_dao_do_screen_predelete_frees_with_zero_orphans_before_and_after_tree_entry() -> void:
-	HudReadouts.set_active_loc(TestFixtures.test_loc("en"))
 	var orphans_before: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
 
 	# 1. Freed before ever entering the scene tree
@@ -98,7 +97,6 @@ func test_dao_do_screen_predelete_frees_with_zero_orphans_before_and_after_tree_
 
 	var orphans_after_tab: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
 	assert_eq(orphans_after_tab - orphans_before, 0, "DaoDoScreen freed after tab switch (detached keepers) leaves 0 orphans")
-	HudReadouts.set_active_loc(null)
 
 
 func test_map_screen_wm_close_followed_by_predelete_guards_double_shutdown_and_zero_orphans() -> void:

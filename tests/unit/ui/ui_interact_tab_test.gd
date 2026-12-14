@@ -9,16 +9,14 @@ static var _gd: GameData
 
 
 static func _data() -> GameData:
-	if _gd == null:
-		_gd = GameData.load_from("res://assets/data")
-	return _gd
+	return TestFixtures.game_data()
 
 
 func _mini_session() -> Dictionary:
 	var gd: GameData = _data()
 	var llm := LlmService.new(gd)
 	llm.enabled = false
-	var s := GameSession.new(gd, llm, TestFixtures.tree())
+	var s: GameSession = track_session(GameSession.new(gd, llm, TestFixtures.tree()))
 	s.ratings_background = false
 	s.db = WorldDB.new()
 	s.year = 1200

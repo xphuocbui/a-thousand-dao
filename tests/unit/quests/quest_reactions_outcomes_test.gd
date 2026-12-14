@@ -181,7 +181,7 @@ func test_ac_qs_105_115_116_117_128_hostility_outcomes_log_and_summary() -> void
 	q_cur["stage"] = 3
 	w.svc.put_quest(q_cur)
 	var off_cash0: float = float(w.db.get_record("people", w.offerer_id).linh_thach)
-	var comp: Dictionary = w.svc.trigger_stage_event(w.player, w.sheet, RandomNumberGenerator.new(), "q_105", {"season_idx": 2})
+	var comp: Dictionary = w.svc.trigger_stage_event(w.player, w.sheet, DaoTestSuite.rng(3202), "q_105", {"season_idx": 2})
 	assert_eq(str(comp.state), "completed", "completed")
 	assert_eq(int(w.db.get_record("people", w.offerer_id).linh_thach), int(off_cash0 - 47 + 30), "AC-QS-115/120 offerer wealth +30 applied (-47 reward paid)")
 	assert_near(float(w.money.season_check().gap), 0.0, 1e-6, "MoneyLedger gap == 0 after wealth outcome")
@@ -219,7 +219,7 @@ func test_ac_qs_105_115_116_117_128_hostility_outcomes_log_and_summary() -> void
 	w2.db.get_record("people", w2.offerer_id)["estate_at_death"] = 500.0
 	w2.svc.tick_season(w2.player, w2.sheet, 0, 1, {"season_idx": 1})
 	var dead_cash_before: float = float(w2.db.get_record("people", w2.offerer_id).linh_thach)
-	var fin_od: Dictionary = w2.svc.trigger_stage_event(w2.player, w2.sheet, RandomNumberGenerator.new(), "q_orph_dead", {"season_idx": 2})
+	var fin_od: Dictionary = w2.svc.trigger_stage_event(w2.player, w2.sheet, DaoTestSuite.rng(3203), "q_orph_dead", {"season_idx": 2})
 	assert_eq(str(fin_od.state), "completed", "orphaned completed")
 	# Dead offerer skipped for wealth gain; sect standing +5 still applied!
 	assert_eq(Array(fin_od.outcomes).filter(func(o): return str(o.effect) == "wealth").size(), 0, "AC-QS-115 dead NPC skipped for completed wealth outcome")
@@ -240,7 +240,7 @@ func test_ac_qs_120_to_123_134_140_141_outcomes_ties_board_and_sect_roots() -> v
 
 	_make_quest(w, "q_s2_ab")
 	w.svc.accept(w.player, "q_s2_ab", 0)
-	w.svc.trigger_stage_event(w.player, w.sheet, RandomNumberGenerator.new(), "q_s2_ab", {"season_idx": 1})
+	w.svc.trigger_stage_event(w.player, w.sheet, DaoTestSuite.rng(3204), "q_s2_ab", {"season_idx": 1})
 	var off_s2: float = float(w.db.get_record("people", w.offerer_id).linh_thach)
 	w.svc.abandon(w.player, "q_s2_ab", 0, 2, {"season_idx": 2})
 	assert_eq(int(w.db.get_record("people", w.offerer_id).linh_thach), int(off_s2 - 20), "AC-QS-121/122 stage-2 abandon applies failed wealth -20")
@@ -268,7 +268,7 @@ func test_ac_qs_120_to_123_134_140_141_outcomes_ties_board_and_sect_roots() -> v
 	var before_cash := {}
 	for tid in tie_ids:
 		before_cash[tid] = int(wt.db.get_record("people", tid).linh_thach)
-	wt.svc.trigger_stage_event(wt.player, wt.sheet, RandomNumberGenerator.new(), "q_ties_w", {"season_idx": 1})
+	wt.svc.trigger_stage_event(wt.player, wt.sheet, DaoTestSuite.rng(3205), "q_ties_w", {"season_idx": 1})
 	for tid in tie_ids:
 		assert_eq(int(wt.db.get_record("people", tid).linh_thach) - int(before_cash[tid]), 7, "AC-QS-123 tie %s gets floor(30/4)=7" % tid)
 	assert_near(float(wt.money.season_check().gap), 0.0, 1e-6, "AC-QS-123 MoneyLedger gap == 0")
@@ -301,7 +301,7 @@ func test_ac_qs_120_to_123_134_140_141_outcomes_ties_board_and_sect_roots() -> v
 	qb["stage"] = 3
 	wb.svc.put_quest(qb)
 	var h_cash0: int = int(wb.db.get_record("people", wb.head_id).linh_thach)
-	wb.svc.trigger_stage_event(wb.player, wb.sheet, RandomNumberGenerator.new(), "q_board_oc", {"season_idx": 1})
+	wb.svc.trigger_stage_event(wb.player, wb.sheet, DaoTestSuite.rng(3206), "q_board_oc", {"season_idx": 1})
 	assert_eq(int(wb.db.get_record("people", wb.head_id).linh_thach), h_cash0 + 25, "AC-QS-134 board completed gives sect head wealth +25")
 	assert_eq(int(wb.db.get_record("people", wb.head_id).attitude), 0, "AC-QS-134 board completed moves 0 attitudes")
 
@@ -343,12 +343,12 @@ func test_ac_qs_129_130_145_knockout_death_and_player_death_outcomes() -> void:
 		],
 	})
 	w.svc.accept(w.player, "q_kill_adv", 0)
-	w.svc.trigger_stage_event(w.player, w.sheet, RandomNumberGenerator.new(), "q_kill_adv", {"season_idx": 1})
-	w.svc.trigger_stage_event(w.player, w.sheet, RandomNumberGenerator.new(), "q_kill_adv", {"season_idx": 2})
+	w.svc.trigger_stage_event(w.player, w.sheet, DaoTestSuite.rng(3207), "q_kill_adv", {"season_idx": 1})
+	w.svc.trigger_stage_event(w.player, w.sheet, DaoTestSuite.rng(3208), "q_kill_adv", {"season_idx": 2})
 	assert_eq(int(w.svc.get_quest("q_kill_adv").stage), 3, "at stage 3 defeat")
 
 	var ko: Dictionary = w.svc.on_defeat(
-		w.player, w.sheet, RandomNumberGenerator.new(), "q_kill_adv",
+		w.player, w.sheet, DaoTestSuite.rng(3209), "q_kill_adv",
 		func(_q, _st, _pl): return "knockout",
 		{"fight_ratio": 0.30, "season_idx": 3}
 	)
@@ -391,7 +391,7 @@ func test_ac_qs_129_130_145_knockout_death_and_player_death_outcomes() -> void:
 	_make_quest(w145, "q_pd_s2", {"source_fact_id": f_s2, "outcomes": [{"on": "completed", "role": "offerer", "effect": "wealth", "amount": 20}, {"on": "failed", "role": "offerer", "effect": "wealth", "amount": -25}]})
 	w145.svc.accept(w145.player, "q_pd_s1", 0)
 	w145.svc.accept(w145.player, "q_pd_s2", 0)
-	w145.svc.trigger_stage_event(w145.player, w145.sheet, RandomNumberGenerator.new(), "q_pd_s2", {"season_idx": 1})
+	w145.svc.trigger_stage_event(w145.player, w145.sheet, DaoTestSuite.rng(3210), "q_pd_s2", {"season_idx": 1})
 	var cash_before_pd: int = int(w145.db.get_record("people", w145.offerer_id).linh_thach)
 
 	w145.svc.on_player_death(w145.player, 0, 2, {"season_idx": 2})

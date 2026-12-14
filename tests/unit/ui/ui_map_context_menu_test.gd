@@ -41,7 +41,7 @@ func _light_map_cfg(gd: GameData) -> Dictionary:
 func _make_minimal_session(gd: GameData, grid: ContinentGrid, tx: int, ty: int) -> GameSession:
 	var llm := LlmService.new(gd)
 	llm.enabled = false
-	var s := GameSession.new(gd, llm)
+	var s: GameSession = track_session(GameSession.new(gd, llm))
 	s.db = WorldDB.new()
 	var reg_cid: int = grid.region(tx, ty)
 	var sect_id: String = "sec_test_great"

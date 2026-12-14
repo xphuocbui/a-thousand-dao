@@ -30,8 +30,8 @@ static func _assert_no_builtin_tips(suite: DaoTestSuite, root: Node) -> void:
 		suite.assert_eq(ctrl.tooltip_text, "", "ADR-0005: Control %s must not use built-in tooltip_text" % ctrl.name)
 
 
-func _mini_fixture(seed_v: int = 8101) -> Dictionary:
-	var gd := GameData.load_from("res://assets/data")
+func _mini_fixture(seed_v: int = 8101, unfreeze_stems: Array = []) -> Dictionary:
+	var gd: GameData = TestFixtures.clone_game_data(unfreeze_stems) if not unfreeze_stems.is_empty() else game_data()
 	var db := WorldDB.new()
 	var reg_id: String = db.add("regions", {"name": "Thanh Châu", "continent_id": 1, "places": []})
 	var p1_id: String = db.add(
@@ -1190,29 +1190,41 @@ func test_non_special_conditional_choice_stays_hidden_with_and_without_env() -> 
 	var w: Dictionary = _mini_fixture(8307)
 	var raw: Dictionary = _vwl_raw({"type": "player_has_way", "way_id": "hoa"})
 	raw["choices"][1].erase("visible_when_locked")
+	# Ensure 2 unconditional choices + 1 conditional choice so normalize() always succeeds (ok == true)
+	# and filtering of "Tiến vào" is asserted unconditionally.
+	raw["choices"].append({
+		"label": "Quan sát",
+		"check": {"type": "none"},
+		"always": [],
+		"success": {"text": "Ngươi quan sát.", "effects": []},
+	})
 	raw["id"] = "ev_t8_hidden"
 	raw["kind"] = "pulse"
 	raw["place_kinds"] = ["any"]
 	raw["log"] = "{root} thử."
 	var with_env: Dictionary = w.val.normalize(raw.duplicate(true), w.ctx, w.rng, "test:hidden", {"env": w.env})
-	assert_true(not with_env.ok or with_env.event.choices.all(func(c): return str(c.label) != "Tiến vào"), "hidden with env")
+	assert_true(bool(with_env.ok), "normalize with env succeeds with 2 unconditional choices")
+	assert_true(with_env.event.choices.all(func(c): return str(c.label) != "Tiến vào"), "hidden with env")
 	# Raw unstamped non-special conditional choice without env MUST fail closed (dropped).
 	var raw_no_env: Dictionary = w.val.normalize(raw.duplicate(true), w.ctx, w.rng, "test:hidden_raw")
+	assert_true(bool(raw_no_env.ok), "normalize without env succeeds with 2 unconditional choices")
 	assert_true(
-		not raw_no_env.ok or raw_no_env.event.choices.all(func(c): return str(c.label) != "Tiến vào"),
+		raw_no_env.event.choices.all(func(c): return str(c.label) != "Tiến vào"),
 		"raw unstamped hidden conditional choice fails closed without env"
 	)
 	# LLM cannot forge _lock_stamped on a non-special conditional choice to bypass show_conditions.
 	var forged: Dictionary = raw.duplicate(true)
 	forged["choices"][1]["_lock_stamped"] = true
 	var llm_forged: Dictionary = w.val.normalize(forged, w.ctx, w.rng, "llm")
+	assert_true(bool(llm_forged.ok), "llm normalize succeeds with 2 unconditional choices")
 	assert_true(
-		not llm_forged.ok or llm_forged.event.choices.all(func(c): return str(c.label) != "Tiến vào"),
+		llm_forged.event.choices.all(func(c): return str(c.label) != "Tiến vào"),
 		"forged _lock_stamped ignored for llm source without env"
 	)
 	var filled: Dictionary = w.tpl.fill_template(raw.duplicate(true), w.ctx, str(w.npc_id), w.rng)
 	var no_env: Dictionary = w.val.normalize(filled, w.ctx, w.rng, "test:hidden2")
-	assert_true(not no_env.ok or no_env.event.choices.all(func(c): return str(c.label) != "Tiến vào"), "hidden without env (template source pre-filters)")
+	assert_true(bool(no_env.ok), "template-filled normalize succeeds with 2 unconditional choices")
+	assert_true(no_env.event.choices.all(func(c): return str(c.label) != "Tiến vào"), "hidden without env (template source pre-filters)")
 	# When show_conditions IS met, a pre-filtered template-source choice stays intact without env via its stamp.
 	var raw_met: Dictionary = raw.duplicate(true)
 	raw_met["choices"][1]["show_conditions"] = {"type": "sect_rank_min", "value": "ngoai_mon"}
@@ -1224,7 +1236,7 @@ func test_non_special_conditional_choice_stays_hidden_with_and_without_env() -> 
 		"stamped met non-special choice kept intact without env"
 	)
 	assert_false(norm_met.event.choices[1].has("_lock_stamped"), "stamp consumed and not leaked")
-	for c in (with_env.event.choices if with_env.ok else []):
+	for c in with_env.event.choices:
 		assert_false(bool(c.get("special_branch", false)))
 
 
@@ -1529,7 +1541,7 @@ func test_buttons_scroll_resets_on_new_event_and_preserves_across_refresh_locale
 
 
 func test_narrator_generate_event_binds_npc_for_other_scoped_compound_hints() -> void:
-	var w: Dictionary = _mini_fixture(8313)
+	var w: Dictionary = _mini_fixture(8313, ["events_templates"])
 	var t := {
 		"id": "ev_t8_narrator_other_hint",
 		"kind": "pulse",

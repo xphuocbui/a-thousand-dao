@@ -14,32 +14,20 @@ func _gd_tk(enabled: bool, extra_bosses: Array = [], force_breakthrough: bool = 
 	var cache_key: String = "%s:%s" % [str(enabled), str(force_breakthrough)]
 	if extra_bosses.is_empty() and _gd_cache.has(cache_key):
 		return _gd_cache[cache_key] as GameData
-	var base := game_data()
-	var files_copy: Dictionary = base.registry.files().duplicate()
-	var tk_rules: Dictionary = base.file("tribulation_rules").duplicate(true)
-	tk_rules["tribulation_enabled"] = enabled
-	files_copy["tribulation_rules"] = tk_rules
+	var base := TestFixtures.small_game_data()
+	var overrides: Dictionary = {
+		"tribulation_rules": {"tribulation_enabled": enabled},
+	}
+	if force_breakthrough:
+		overrides["cultivation_realms"] = {"breakthrough": {"chance_min": 1.0, "chance_max": 1.0}}
+	var gd: GameData = TestFixtures.mutable_game_data(overrides, base)
 	if not extra_bosses.is_empty():
 		var tb: Dictionary = base.file("tribulation_bosses").duplicate(true)
 		var arr: Array = Array(tb.get("bosses", [])).duplicate(true)
 		for b in extra_bosses:
 			arr.append(b)
 		tb["bosses"] = arr
-		files_copy["tribulation_bosses"] = tb
-	if force_breakthrough:
-		var cr: Dictionary = base.file("cultivation_realms").duplicate(true)
-		cr["breakthrough"]["chance_min"] = 1.0
-		cr["breakthrough"]["chance_max"] = 1.0
-		files_copy["cultivation_realms"] = cr
-	var wg: Dictionary = base.file("world_generation").duplicate(true)
-	wg["people"]["world_cultivators"] = 45
-	wg["people"]["world_cultivators_min"] = 0
-	files_copy["world_generation"] = wg
-	var rk: Dictionary = base.file("combat_rankings").duplicate(true)
-	rk["enabled"] = false
-	files_copy["combat_rankings"] = rk
-	var gd := GameData.new()
-	gd.setup(DataRegistry.from_files(files_copy))
+		gd.registry._files["tribulation_bosses"] = tb
 	if extra_bosses.is_empty():
 		_gd_cache[cache_key] = gd
 	return gd
@@ -50,7 +38,7 @@ func _empty_session(gd: GameData) -> GameSession:
 	llm.enabled = false
 	var s := GameSession.new(gd, llm, TestFixtures.tree())
 	s.ratings_background = false
-	return s
+	return track_session(s)
 
 
 func _session(gd: GameData, seed_v: int = 7101) -> GameSession:
@@ -60,7 +48,7 @@ func _session(gd: GameData, seed_v: int = 7101) -> GameSession:
 		"purities": {"hoa": 90, "kim": 80}, "variants": [], "edge": true,
 	}, gd)
 	s.pending_event = {}
-	return s
+	return track_session(s)
 
 
 func _prep_ns_gate(s: GameSession) -> void:
@@ -165,7 +153,7 @@ func test_abort_reload_equals_pre_attempt_and_reload_matches_uninterrupted_ac10_
 	assert_eq(s2.rng.state, pre_rng_state, "AC-TK-10: rng state restored")
 	assert_eq(s2.db.count("items"), pre_items, "AC-TK-10: items count restored")
 	assert_eq(s2.db.count("events"), pre_events, "AC-TK-10: events count restored")
-	assert_true(JSON.stringify(s2.to_dict(), "", false, true) == JSON.stringify(s_base.to_dict(), "", false, true), "AC-TK-10: reloaded save matches pre-attempt state deterministically")
+	assert_true(TestFixtures.state_digest(s2) == TestFixtures.state_digest(s_base), "AC-TK-10: reloaded save matches pre-attempt state deterministically")
 	s_base.shutdown()
 
 	var r2: Dictionary = s2.breakthrough()
@@ -341,9 +329,9 @@ func test_tribulation_preview_pure_and_shows_pool_without_draw_ac80_81() -> void
 	var gd := _gd_tk(true)
 	var s := _session(gd, 7101)
 	_prep_ns_gate(s)
-	var before: String = JSON.stringify(s.to_dict(), "", false, true)
+	var before: String = TestFixtures.state_digest(s)
 	var pv: Dictionary = GameQuery.tribulation_preview(s)
-	assert_eq(JSON.stringify(s.to_dict(), "", false, true), before, "AC-TK-80: preview is strictly read-only and never moves RNG")
+	assert_eq(TestFixtures.state_digest(s), before, "AC-TK-80: preview is strictly read-only and never moves RNG")
 	assert_true(bool(pv.enabled) and bool(pv.active), "active at Nascent Soul gate")
 	assert_eq(int(pv.wave_count), 3, "wave_count == 3")
 	assert_eq(Array(pv.pool).size(), 9, "all 9 Deity-Transformation pool bosses shown with weights")
@@ -353,7 +341,7 @@ func test_tribulation_preview_pure_and_shows_pool_without_draw_ac80_81() -> void
 
 func test_two_step_tribulation_stacking_save_reload_and_all_15_rewards() -> void:
 	var gd := _gd_tk(true, [], true)
-	var s := _session(gd, 7105)
+	var s := _session(gd, 7101)
 	# 1. Step 1: Core Formation -> Nascent Soul (2 waves, 40 W tribulation_tempered_na)
 	var c: Character = s.player
 	c.realm_index = 2
@@ -451,16 +439,13 @@ func test_new_game_tribulation_toggle_default_on_and_off_persists_across_save_re
 	s_on.shutdown()
 
 	# 2. Explicit tribulation_enabled=false disables tribulation, persists across save/reload, and skips gauntlet.
-	var llm := LlmService.new(gd)
-	llm.enabled = false
-	var s_off := GameSession.new(gd, llm, TestFixtures.tree())
-	s_off.ratings_background = false
-	s_off.new_game(7109, {
+	var s_off := _empty_session(gd)
+	s_off.new_game_with_world(7109, {
 		"mode": "custom", "name": "Bỏ Kiếp", "gender": "male", "origin": "tan_tu",
 		"thien_phu": {"ngo_tinh": 95, "dao_tam": 95, "can_cot": 90, "than_hon": 90, "khi_van": 80, "mi_luc": 60},
 		"purities": {"hoa": 90, "kim": 80}, "variants": [], "edge": true,
 		"tribulation_enabled": false,
-	})
+	}, TestFixtures.cached_world(7101, gd))
 	s_off.pending_event = {}
 	_prep_ns_gate(s_off)
 	assert_false(s_off.tribulation_enabled, "opt-out new_game sets tribulation_enabled == false")

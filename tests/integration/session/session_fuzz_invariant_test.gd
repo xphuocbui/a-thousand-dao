@@ -13,28 +13,26 @@ extends DaoTestSuite
 ## 2) BUG-0005 (FIXED): GameSession.search() -> _road_encounter() Array-vs-Vector2i tile
 ##    coercion is resolved.
 
-const TEST_SAVE_DIR := "user://test_fuzz_invariant_saves"
 const MONEY_GAP_TOL := 1e-3
 
 var _store: SaveStore
 
 
 func before_test() -> void:
-	_store = SaveStore.new(TEST_SAVE_DIR)
+	super.before_test()
+	_store = SaveStore.new(make_tmp_dir("fuzz_invariant_saves"))
 
 
 func after_test() -> void:
 	if _store != null:
 		for slot in _store.list_slots():
 			_store.delete(slot)
-		var abs_dir: String = ProjectSettings.globalize_path(TEST_SAVE_DIR)
-		if DirAccess.dir_exists_absolute(abs_dir):
-			DirAccess.remove_absolute(abs_dir)
 		_store = null
+	super.after_test()
 
 
 func _make_session(seed_v: int, origin: String, mode: String, defer_perk: bool) -> GameSession:
-	var gd: GameData = game_data()
+	var gd: GameData = TestFixtures.small_game_data(false)
 	var llm := LlmService.new(gd)
 	llm.enabled = false
 	var s := GameSession.new(gd, llm, TestFixtures.tree())
@@ -53,7 +51,7 @@ func _make_session(seed_v: int, origin: String, mode: String, defer_perk: bool) 
 
 
 func _assert_session_invariants(s: GameSession, ctx: String) -> void:
-	var gd: GameData = game_data()
+	var gd: GameData = s.gd
 	assert_true(s != null and s.player != null and s.db != null, "%s: core objects non-null" % ctx)
 	var p: Character = s.player
 
@@ -138,7 +136,7 @@ func _assert_session_state_parity(s: GameSession, s2: GameSession, tag: String) 
 
 
 func _assert_roundtrip_parity(s: GameSession, use_disk: bool, tag: String) -> GameSession:
-	var gd: GameData = game_data()
+	var gd: GameData = s.gd
 	var llm2 := LlmService.new(gd)
 	llm2.enabled = false
 	var s2 := GameSession.new(gd, llm2, TestFixtures.tree())
@@ -192,7 +190,7 @@ func _step_session(s: GameSession, frng: RandomNumberGenerator, turn: int) -> vo
 		s.claim_tribulation_reward(0)
 		return
 
-	if CultivationRules.at_bottleneck(s.player, game_data()) and frng.randf() < 0.5:
+	if CultivationRules.at_bottleneck(s.player, s.gd) and frng.randf() < 0.5:
 		s.breakthrough(false, null, false)
 		return
 
@@ -231,7 +229,7 @@ func _step_session(s: GameSession, frng: RandomNumberGenerator, turn: int) -> vo
 				for nid in s.player.tree_nodes:
 					var allocated: bool = false
 					for nb in TestFixtures.tree().neighbors(int(nid)):
-						if not open_set.has(int(nb)) and bool(TestFixtures.tree().can_allocate(s.player, int(nb), game_data()).get("ok", false)):
+						if not open_set.has(int(nb)) and bool(TestFixtures.tree().can_allocate(s.player, int(nb), s.gd).get("ok", false)):
 							s.tree_allocate(int(nb), false)
 							allocated = true
 							break
@@ -304,7 +302,7 @@ func test_continue_succession_roundtrip_and_invariants() -> void:
 		else:
 			break
 	if not s.life_over:
-		var life_cap: float = CultivationRules.lifespan(s.player, game_data(), s.sheet()).total
+		var life_cap: float = CultivationRules.lifespan(s.player, s.gd, s.sheet()).total
 		s.player.age = maxf(s.player.age, life_cap - 1.25)
 		s.sync_player()
 		for _step in 8:

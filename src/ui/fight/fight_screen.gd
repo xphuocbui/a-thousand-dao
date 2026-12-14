@@ -3210,6 +3210,8 @@ func side_portrait_texture(side: String) -> Texture2D:
 		tex = (p as TextureRect).texture
 	elif p is Control:
 		var art: Node = (p as Control).get_node_or_null("Art")
+		if art == null:
+			art = (p as Control).find_child("Art", true, false)
 		if art is TextureRect:
 			tex = (art as TextureRect).texture
 	if tex is AtlasTexture and (tex as AtlasTexture).atlas != null:

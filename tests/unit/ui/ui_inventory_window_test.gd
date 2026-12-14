@@ -289,3 +289,186 @@ func test_unslotted_warning_uses_singular_and_plural_grammar() -> void:
 	assert_eq(warn2.text, "2 equipped pieces unslotted: they add nothing until a slot is free.",
 		"plural unslotted grammar uses pieces / they add")
 	assert_false(warn2.text.contains("piece(s)"), "no piece(s) placeholder")
+
+
+func _grid_item_ids(win: InventoryWindow, section_key: String) -> Array[String]:
+	var grid: Control = win.find_child("Grid_" + section_key, true, false) as Control
+	var out: Array[String] = []
+	if grid == null:
+		return out
+	for child in grid.get_children():
+		var nm: String = str(child.name)
+		if nm.begins_with("Item_"):
+			out.append(nm.trim_prefix("Item_"))
+	return out
+
+
+func test_inventory_sort_modes_and_workshop_quick_jump_buttons() -> void:
+	var win: InventoryWindow = auto_free(InventoryWindow.new())
+	win.compact = true
+	add_child(win)
+
+	var make_it := func(
+		id: String, kind: String, name: String, rarity: int, tier: int, val: int, wt: float, eq: bool = false
+	) -> Dictionary:
+		return {
+			"id": id,
+			"kind": kind,
+			"name": name,
+			"rarity": rarity,
+			"tier": tier,
+			"value": val,
+			"weight": wt,
+			"qty": 1,
+			"equipped": eq,
+			"slot": "weapon" if eq else "",
+			"known": false,
+			"fact": "T%d" % tier,
+			"text": "",
+			"fits": [],
+			"displaces": {},
+			"compare": [],
+			"verbs": [],
+			"icon": "",
+		}
+
+	var inv_view := {
+		"stones": 500,
+		"gear": {"base_used": 1, "base_total": 5, "extra_used": 0, "extra_limit": 2, "unslotted": 0},
+		"items": [
+			make_it.call("a_eq", "artifact", "Alpha Sword", 2, 1, 100, 5.0, true),
+			make_it.call("a_rare", "artifact", "Beta Blade", 5, 2, 300, 8.0, false),
+			make_it.call("a_tier", "artifact", "Gamma Spear", 3, 5, 200, 2.0, false),
+			make_it.call("a_val", "artifact", "Delta Bell", 4, 3, 900, 12.0, false),
+			make_it.call("bp_1", "artifact_blueprint", "Sword Blueprint", 2, 2, 80, 1.0),
+			make_it.call("mat_1", "material", "Spirit Iron", 2, 1, 40, 2.0),
+			make_it.call("herb_1", "herb", "Spirit Grass", 2, 1, 30, 1.0),
+			make_it.call("tal_1", "talisman", "Flame Talisman", 2, 1, 25, 1.0),
+			make_it.call("egg_1", "beast_egg", "Azure Fox Egg", 3, 2, 400, 3.0),
+			make_it.call("brood_1", "insect_brood", "Jade Wasp Brood", 2, 1, 200, 2.0),
+		],
+	}
+	win.show_view(inv_view, "", false)
+
+	assert_object(win.find_child("InventorySortOption", true, false)).is_not_null()
+	assert_eq(win.sort_mode(), "default")
+	assert_eq(_grid_item_ids(win, "artifact"), ["a_eq", "a_rare", "a_val", "a_tier"])
+
+	win.set_sort_mode("rarity")
+	assert_eq(_grid_item_ids(win, "artifact"), ["a_rare", "a_val", "a_tier", "a_eq"])
+
+	win.set_sort_mode("tier")
+	assert_eq(_grid_item_ids(win, "artifact"), ["a_tier", "a_val", "a_rare", "a_eq"])
+
+	win.set_sort_mode("value")
+	assert_eq(_grid_item_ids(win, "artifact"), ["a_val", "a_rare", "a_tier", "a_eq"])
+
+	win.set_sort_mode("weight")
+	assert_eq(_grid_item_ids(win, "artifact"), ["a_tier", "a_eq", "a_rare", "a_val"])
+
+	# Verify matching workshop quick-jump buttons emit existing navigation actions cleanly
+	var opened: Array = []
+	win.open_requested.connect(func(k: String, s: String, sec: String): opened.append([k, s, sec]))
+	for spec in [
+		["OpenRefiningBtn", "refining"],
+		["OpenRefiningMatBtn", "refining"],
+		["OpenAbodeBtn", "abode"],
+		["OpenBeastsBtn", "beasts"],
+		["OpenBeastsBroodBtn", "beasts"],
+		["OpenWorkshopBtn", "talismans"],
+	]:
+		var btn: Button = win.find_child(str(spec[0]), true, false) as Button
+		assert_object(btn).is_not_null()
+		opened.clear()
+		btn.pressed.emit()
+		assert_eq(opened.size(), 1, "%s emits open_requested once" % str(spec[0]))
+		assert_eq(str(opened[0][0]), str(spec[1]), "%s targets %s" % [str(spec[0]), str(spec[1])])
+
+
+func _market_buy_order(win: MarketWindow) -> Array[String]:
+	var out: Array[String] = []
+	var sec: Control = win.find_child("SectionHeader_buy_pill", true, false) as Control
+	var host: Node = sec.get_parent() if sec != null else win.body
+	for ch in host.get_children():
+		var nm: String = str(ch.name)
+		if nm.begins_with("MarketRow_buy_"):
+			out.append(nm.trim_prefix("MarketRow_buy_"))
+	return out
+
+
+func test_market_sort_modes_and_compact_chrome_budget() -> void:
+	var win: MarketWindow = auto_free(MarketWindow.new())
+	win.compact = true
+	add_child(win)
+	var v: Dictionary = MarketWindow.sample_view("plain", false)
+	v["buy"] = [
+		{"id": "p_hi", "kind": "pill", "name": "Expensive Pill", "rarity": 3, "tier": 2, "qty": 1, "price": 500, "markup_pct": 20, "weight_unit": 1},
+		{"id": "p_deal", "kind": "pill", "name": "Bargain Pill", "rarity": 2, "tier": 1, "qty": 1, "price": 180, "markup_pct": -25, "weight_unit": 1},
+		{"id": "p_tier", "kind": "pill", "name": "Apex Pill", "rarity": 4, "tier": 4, "qty": 1, "price": 320, "markup_pct": 5, "weight_unit": 1},
+	]
+	win.show_view(v, "buy", false)
+
+	assert_object(win.find_child("MarketSortOption", true, false)).is_not_null()
+	assert_true(win.sticky_chrome_height() <= 110.0, "compact MarketWindow sticky chrome stays <= 110 px")
+
+	win.set_sort_mode("bargain")
+	assert_eq(_market_buy_order(win), ["p_deal", "p_tier", "p_hi"])
+
+	win.set_sort_mode("price_asc")
+	assert_eq(_market_buy_order(win), ["p_deal", "p_tier", "p_hi"])
+
+	win.set_sort_mode("price_desc")
+	assert_eq(_market_buy_order(win), ["p_hi", "p_tier", "p_deal"])
+
+	win.set_sort_mode("tier")
+	assert_eq(_market_buy_order(win), ["p_tier", "p_hi", "p_deal"])
+
+
+func test_character_window_compact_720p_thien_phu_tightening() -> void:
+	var win: CharacterWindow = auto_free(CharacterWindow.new())
+	win.compact = true
+	add_child(win)
+	var v := {
+		"id": "p1",
+		"name": "Lâm Phong",
+		"alive": true,
+		"is_player": true,
+		"age": 20,
+		"lifespan": 120,
+		"realm_index": 0,
+		"realm_label": "Luyện Khí Tầng 1",
+		"level": 1,
+		"layer": 1,
+		"sect": "",
+		"rank": "",
+		"power": 100,
+		"cultivation": {
+			"tu_vi": 50.0,
+			"requirement": 100.0,
+			"rate": 12.0,
+			"seasons_to_next": 5,
+			"held": false,
+			"top": false,
+			"bottleneck": {},
+		},
+		"talents": [
+			{"id": "khi_van", "name": "Khí vận", "value": 60, "grade": "Trung"},
+			{"id": "ngo_tinh", "name": "Ngộ tính", "value": 72, "grade": "Thượng"},
+			{"id": "can_cot", "name": "Căn cốt", "value": 55, "grade": "Trung"},
+			{"id": "than_hon", "name": "Thần hồn", "value": 64, "grade": "Trung"},
+			{"id": "dao_tam", "name": "Đạo tâm", "value": 70, "grade": "Thượng"},
+			{"id": "mi_luc", "name": "Mị lực", "value": 58, "grade": "Trung"},
+		],
+		"roots": {"tier": "Tam Linh Căn", "speed": 1.0, "elements": [], "variants": []},
+		"vitals": [],
+		"traits": [],
+		"slots": [],
+		"known": [],
+		"cong_phap": [],
+	}
+	win.show_view(v, "", false)
+	assert_true(CharacterWindow.PORTRAIT_H_COMPACT <= 120.0, "compact portrait tightened for 720p above-the-fold fit")
+	for tid in ["khi_van", "ngo_tinh", "can_cot", "than_hon", "dao_tam", "mi_luc"]:
+		var tile: Control = win.find_child("Talent_" + tid, true, false) as Control
+		assert_object(tile).is_not_null()
+		assert_true(tile.custom_minimum_size.y <= 40.0, "compact Thiên Phú tile %s fits <= 40 px min height" % tid)

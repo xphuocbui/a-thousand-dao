@@ -5,6 +5,15 @@ extends DaoTestSuite
 const _MapScreen := preload("res://src/ui/greybox/map_screen.gd")
 const _DebugConsole := preload("res://src/ui/debug/debug_console.gd")
 
+static var _cached_fight_theme: Theme = null
+
+
+static func _fight_theme(gd: GameData) -> Theme:
+	if _cached_fight_theme == null:
+		var hud: Dictionary = gd.file("ui_hud")
+		_cached_fight_theme = RosewoodTheme.build(hud.get("theme", {})).theme
+	return _cached_fight_theme
+
 
 class _StubHost:
 	extends Control
@@ -44,8 +53,8 @@ class _StubHost:
 
 
 func _make_harness() -> Dictionary:
-	var gd: GameData = game_data()
-	var s: GameSession = cached_session(4242, {}, gd)
+	var gd: GameData = TestFixtures.small_game_data()
+	var s: GameSession = track_session(cached_small_session(4242))
 	var host: _StubHost = auto_free(_StubHost.new())
 	host.size = Vector2(1280, 720)
 	add_child(host)
@@ -57,9 +66,8 @@ func _make_harness() -> Dictionary:
 
 	var fs: FightScreen = auto_free(FightScreen.new())
 	var hud: Dictionary = gd.file("ui_hud")
-	var built: Dictionary = RosewoodTheme.build(hud.get("theme", {}))
 	fs.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	fs.apply_theme(built.theme, "", "")
+	fs.apply_theme(_fight_theme(gd), "", "")
 	fs.set_audio_manager(audio)
 	fs.configure(hud.get("fight_screen", {}), gd)
 	fs.size = Vector2(1280, 720)
@@ -619,10 +627,10 @@ func test_autocomplete_history_backtick_toggle_and_fight_modal_gating() -> void:
 
 
 func test_map_screen_mounts_debug_console_and_gates_hotkeys() -> void:
-	var gd: GameData = game_data()
-	var s: GameSession = cached_session(4242, {}, gd)
+	var gd: GameData = TestFixtures.small_game_data()
+	var s: GameSession = track_session(cached_small_session(4242))
 	var ms: Control = auto_free(_MapScreen.new())
-	ms._args = PackedStringArray(["--windowed-run", "--debug-console"])
+	ms._args = PackedStringArray(["--windowed-run", "--debug-console", "--locale=en"])
 	ms.gd = gd
 	ms.session = s
 	add_child(ms)
@@ -1079,5 +1087,117 @@ func test_mastery_points_and_mp_alias() -> void:
 	var r_bad: Dictionary = console.execute("mp not_a_number")
 	assert_false(r_bad.ok, "invalid arg returns ok = false")
 	assert_true(str(r_bad.output).contains("Usage: mastery_points <delta>"), "invalid arg prints usage")
+
+
+func test_debug_console_ops_guards_clamping_cheat_latch_and_error_dicts() -> void:
+	var gd: GameData = TestFixtures.small_game_data()
+
+	# 1. Null-session guards return safe error dicts / empty values without throwing
+	assert_false(DebugConsoleOps.has_player(null), "has_player(null) is false")
+	assert_false(bool(DebugConsoleOps.player_status(null).get("has_player", true)), "player_status(null) reports has_player=false")
+	assert_eq(DebugConsoleOps.pick_npc_id(null, "random"), "", "pick_npc_id(null) returns empty string")
+	for pair in [
+		["state_lines", DebugConsoleOps.state_lines(null, gd)],
+		["trigger_event_or_story", DebugConsoleOps.trigger_event_or_story(null, "any_ev")],
+		["set_realm", DebugConsoleOps.set_realm(null, gd, 1, 0)],
+		["set_stones", DebugConsoleOps.set_stones(null, 50, false)],
+		["add_dao_points", DebugConsoleOps.add_dao_points(null, 5)],
+		["add_mastery_points", DebugConsoleOps.add_mastery_points(null, 5)],
+		["heal_player", DebugConsoleOps.heal_player(null, gd)],
+		["list_places", DebugConsoleOps.list_places(null, "", 10)],
+		["teleport_player", DebugConsoleOps.teleport_player(null, "l1")],
+		["flag_op", DebugConsoleOps.flag_op(null, "list", "", null, 10)],
+		["spawn_item", DebugConsoleOps.spawn_item(null, gd, "hoa_cau", 1)],
+		["list_tribulation_bosses(null,null)", DebugConsoleOps.list_tribulation_bosses(null, null)],
+		["build_tribulation_fight(null,null)", DebugConsoleOps.build_tribulation_fight(null, "random", null)],
+	]:
+		var res_null: Dictionary = pair[1] as Dictionary
+		assert_err(res_null, "DebugConsoleOps.%s guards null session" % str(pair[0]))
+		assert_true(str(res_null.get("error", "")) != "", "DebugConsoleOps.%s includes non-empty error message" % str(pair[0]))
+
+	# 2. Fast minimal_session (<1ms) for clamping, cheat latch, and unknown-target error dicts
+	var db: WorldDB = TestFixtures.minimal_world([
+		{"id": "l1", "name": "Origin Town", "kind": "town", "type": "thanh"},
+		{"id": "l2", "name": "Jade Valley", "kind": "market", "type": "thi"},
+	])
+	var s: GameSession = track_session(TestFixtures.minimal_session(909, db, gd))
+	assert_false(s.cheated, "fresh session starts with cheated == false")
+
+	# Read-only queries do not latch s.cheated
+	assert_ok(DebugConsoleOps.state_lines(s, gd), "state_lines succeeds on minimal_session")
+	assert_ok(DebugConsoleOps.list_places(s, "", 10), "list_places succeeds on minimal_session")
+	assert_true(bool(DebugConsoleOps.player_status(s).get("has_player", false)), "player_status reports has_player=true")
+	assert_false(s.cheated, "read-only DebugConsoleOps leave cheated == false")
+
+	# 3. Non-negative clamping for set_stones, add_dao_points, add_mastery_points + cheated latch
+	var r_neg_set: Dictionary = DebugConsoleOps.set_stones(s, -500, false)
+	assert_ok(r_neg_set, "set_stones negative absolute clamps cleanly")
+	assert_eq(int(r_neg_set.get("cur", -1)), 0, "set_stones clamps negative value to 0")
+	assert_eq(s.player.linh_thach, 0, "player.linh_thach clamped to 0")
+	assert_true(s.cheated, "set_stones latches s.cheated = true")
+
+	assert_ok(DebugConsoleOps.set_stones(s, 120, false), "set_stones 120 succeeds")
+	var r_neg_delta: Dictionary = DebugConsoleOps.set_stones(s, -999, true)
+	assert_ok(r_neg_delta, "set_stones negative delta clamps cleanly")
+	assert_eq(int(r_neg_delta.get("cur", -1)), 0, "set_stones delta clamps to 0")
+
+	s.cheated = false
+	var dp_before: int = s.player.tree_points
+	var r_dp_add: Dictionary = DebugConsoleOps.add_dao_points(s, 15)
+	assert_ok(r_dp_add, "add_dao_points(+15) succeeds")
+	assert_eq(int(r_dp_add.get("after", -1)), dp_before + 15, "add_dao_points increments tree_points")
+	assert_true(s.cheated, "add_dao_points latches s.cheated = true")
+	var r_dp_clamp: Dictionary = DebugConsoleOps.add_dao_points(s, -99999)
+	assert_ok(r_dp_clamp, "add_dao_points large negative clamps cleanly")
+	assert_eq(int(r_dp_clamp.get("after", -1)), 0, "add_dao_points clamps tree_points to 0")
+	assert_eq(s.player.tree_points, 0, "player.tree_points never negative")
+
+	s.cheated = false
+	var r_mp_clamp: Dictionary = DebugConsoleOps.add_mastery_points(s, -50)
+	assert_ok(r_mp_clamp, "add_mastery_points negative clamps cleanly")
+	assert_eq(int(r_mp_clamp.get("after", -1)), 0, "add_mastery_points clamps bonus_mastery_points to 0")
+	assert_true(s.cheated, "add_mastery_points latches s.cheated = true")
+
+	# 4. Mutating ops latch s.cheated = true
+	s.cheated = false
+	assert_ok(DebugConsoleOps.set_realm(s, gd, 1, 1), "set_realm succeeds")
+	assert_true(s.cheated, "set_realm latches s.cheated = true")
+
+	s.cheated = false
+	assert_ok(DebugConsoleOps.heal_player(s, gd), "heal_player succeeds")
+	assert_true(s.cheated, "heal_player latches s.cheated = true")
+
+	s.cheated = false
+	assert_ok(DebugConsoleOps.teleport_player(s, "l2"), "teleport_player to l2 succeeds")
+	assert_eq(s.player.location_id, "l2", "teleport_player updates player.location_id")
+	assert_true(s.cheated, "teleport_player latches s.cheated = true")
+
+	s.cheated = false
+	assert_ok(DebugConsoleOps.flag_op(s, "set", "ops_test_flag", 42, 10), "flag_op set succeeds")
+	assert_true(s.cheated, "flag_op set latches s.cheated = true")
+
+	s.cheated = false
+	assert_ok(DebugConsoleOps.spawn_item(s, gd, "hoa_cau", 2), "spawn_item hoa_cau succeeds")
+	assert_true(s.cheated, "spawn_item latches s.cheated = true")
+
+	# 5. Unknown item / place / boss / flag subcommand return graceful error dicts without latching cheated
+	s.cheated = false
+	var r_unk_item: Dictionary = DebugConsoleOps.spawn_item(s, gd, "__no_such_item_xyz__", 1)
+	assert_err(r_unk_item, "unknown item returns ok=false")
+	assert_true(str(r_unk_item.get("error", "")).contains("Unknown item"), "unknown item error explains failure")
+
+	var r_unk_place: Dictionary = DebugConsoleOps.teleport_player(s, "__no_such_place_xyz__")
+	assert_err(r_unk_place, "unknown place returns ok=false")
+	assert_true(str(r_unk_place.get("error", "")).contains("No place or province"), "unknown place error explains failure")
+
+	var r_unk_boss: Dictionary = DebugConsoleOps.build_tribulation_fight(s, "__no_such_boss_xyz__", gd)
+	assert_err(r_unk_boss, "unknown tribulation boss returns ok=false")
+	assert_true(str(r_unk_boss.get("error", "")).contains("No tribulation boss"), "unknown boss error explains failure")
+
+	var r_unk_flag: Dictionary = DebugConsoleOps.flag_op(s, "bogus_sub", "k", 1, 10)
+	assert_err(r_unk_flag, "unknown flag subcommand returns ok=false")
+	assert_true(str(r_unk_flag.get("error", "")).contains("Unknown flag subcommand"), "unknown flag subcommand error explains failure")
+
+	assert_false(s.cheated, "graceful lookup errors do not latch s.cheated")
 
 

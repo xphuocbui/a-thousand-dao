@@ -420,3 +420,39 @@ func test_current_region_and_here_pinned_first_with_folded_sort_and_zero_scroll_
 	await get_tree().process_frame
 	await get_tree().process_frame
 	assert_eq(scroll.scroll_vertical, 0, "filter change resets scroll_vertical cleanly to 0")
+
+
+func test_places_panel_sort_modes() -> void:
+	var panel: PlacesPanel = auto_free(PlacesPanel.new())
+	panel.compact = true
+	add_child(panel)
+	var rows: Array = [
+		{"id": "p_here", "name": "Home Village", "region": "South", "kind": "village", "danger": 1, "match": 1.0, "development": 10, "here": true, "seasons": 0.0, "seasons_known": true, "holder": "", "actions": []},
+		{"id": "p_far_qi", "name": "Azure Peak", "region": "North", "kind": "peak", "danger": 4, "match": 3.5, "development": 5, "here": false, "seasons": 4.0, "seasons_known": true, "holder": "", "actions": []},
+		{"id": "p_city", "name": "Golden Seat", "region": "East", "kind": "great_seat", "danger": 2, "match": 2.1, "development": 95, "here": false, "seasons": 2.0, "seasons_known": true, "holder": "", "actions": []},
+		{"id": "p_safe", "name": "Calm Hamlet", "region": "North", "kind": "town", "danger": 0, "match": 1.2, "development": 40, "here": false, "seasons": 1.0, "seasons_known": true, "holder": "", "actions": []},
+	]
+	panel.open_panel("Home Village", [], false, rows, [], null)
+	assert_object(panel.find_child("PlacesSortOption", true, false)).is_not_null()
+	assert_eq(panel.sort_mode(), "default")
+	assert_eq(panel.visible_place_ids()[0], "p_here", "default mode pins current region and here first")
+
+	panel.set_sort_mode("distance")
+	assert_eq(panel.visible_place_ids(), ["p_here", "p_safe", "p_city", "p_far_qi"])
+
+	panel.set_sort_mode("qi")
+	assert_eq(panel.visible_place_ids(), ["p_far_qi", "p_city", "p_safe", "p_here"])
+
+	panel.set_sort_mode("development")
+	assert_eq(panel.visible_place_ids(), ["p_city", "p_safe", "p_here", "p_far_qi"])
+
+	panel.set_sort_mode("danger")
+	assert_eq(panel.visible_place_ids(), ["p_safe", "p_here", "p_city", "p_far_qi"])
+
+	# Async route arrival in distance mode re-sorts deferred while preserving selection
+	panel.set_sort_mode("distance")
+	panel.select_place("p_far_qi")
+	panel.set_seasons("p_far_qi", 0.5)
+	await get_tree().process_frame
+	assert_eq(panel.visible_place_ids(), ["p_here", "p_far_qi", "p_safe", "p_city"], "set_seasons re-sorts Distance mode")
+	assert_eq(panel.selected_place_id(), "p_far_qi", "deferred distance re-sort preserves selection")

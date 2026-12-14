@@ -4,49 +4,25 @@ extends DaoTestSuite
 ## all 19 trait verb: hooks, MoneyLedger conservation, focus tax yield reduction, and save/load compatibility.
 
 
-static var _gd_off: GameData
 static var _gd_on: GameData
 static var _base_snap_off: Dictionary = {}
 
 
 static func _shared_gd_off() -> GameData:
-	if _gd_off == null:
-		var base := TestFixtures.game_data()
-		var files_copy: Dictionary = base.registry.files().duplicate()
-		var wg: Dictionary = base.file("world_generation").duplicate(true)
-		wg["people"]["world_cultivators"] = 60
-		wg["people"]["world_cultivators_min"] = 0
-		files_copy["world_generation"] = wg
-		var rk: Dictionary = base.file("combat_rankings").duplicate(true)
-		rk["enabled"] = false
-		files_copy["combat_rankings"] = rk
-		_gd_off = GameData.new()
-		_gd_off.setup(DataRegistry.from_files(files_copy))
-	return _gd_off
+	return TestFixtures.small_game_data(false)
 
 
 static func _shared_gd_on() -> GameData:
 	if _gd_on == null:
-		var base := _shared_gd_off()
-		var files_copy: Dictionary = base.registry.files().duplicate()
-		var rk: Dictionary = base.file("combat_rankings").duplicate(true)
-		rk["enabled"] = true
-		rk["worldgen_fight_budget"] = 0
-		rk["season_fight_budget"] = 0
-		files_copy["combat_rankings"] = rk
-		_gd_on = GameData.new()
-		_gd_on.setup(DataRegistry.from_files(files_copy))
+		_gd_on = TestFixtures.mutable_game_data({
+			"combat_rankings": {"enabled": true, "worldgen_fight_budget": 0, "season_fight_budget": 0},
+		}, TestFixtures.small_game_data(false))
 	return _gd_on
 
 
 static func _cached_snap_off() -> Dictionary:
 	if _base_snap_off.is_empty():
-		var gd := _shared_gd_off()
-		var llm := LlmService.new(gd)
-		llm.enabled = false
-		var s := GameSession.new(gd, llm, TestFixtures.tree())
-		s.ratings_background = false
-		s.new_game(3030, {"mode": "roll", "name": "Hàn Minh", "gender": "male", "origin": "tan_tu"})
+		var s := TestFixtures.cached_session(3030, {"mode": "roll", "name": "Hàn Minh", "gender": "male", "origin": "tan_tu"}, _shared_gd_off())
 		s.pending_event = {}
 		_base_snap_off = s.to_dict()
 		s.shutdown()
@@ -59,7 +35,7 @@ func _empty_session(gd_override: GameData = null) -> GameSession:
 	llm.enabled = false
 	var s := GameSession.new(gd, llm, TestFixtures.tree())
 	s.ratings_background = false
-	return s
+	return track_session(s)
 
 
 func _session(seed_v: int = 3030, ratings_on: bool = false, fresh_gd: bool = false) -> GameSession:
@@ -67,9 +43,7 @@ func _session(seed_v: int = 3030, ratings_on: bool = false, fresh_gd: bool = fal
 	if ratings_on:
 		gd = _shared_gd_on()
 	elif fresh_gd:
-		var files_copy: Dictionary = _shared_gd_off().registry.files().duplicate()
-		gd = GameData.new()
-		gd.setup(DataRegistry.from_files(files_copy))
+		gd = TestFixtures.clone_game_data([], _shared_gd_off())
 	else:
 		gd = _shared_gd_off()
 	var s := _empty_session(gd)
@@ -107,6 +81,10 @@ func _spawn_here(s: GameSession, opts: Dictionary = {}) -> Dictionary:
 		rec["cast_key"] = str(opts.cast_key)
 	if opts.has("flags"):
 		rec["flags"] = Dictionary(opts.flags).duplicate(true)
+	if opts.has("parent_id"):
+		rec["parent_id"] = str(opts.parent_id)
+	if opts.has("co_parent_id"):
+		rec["co_parent_id"] = str(opts.co_parent_id)
 	return rec
 
 

@@ -533,20 +533,24 @@ func test_a_masters_tie_row_speeds_an_npcs_stage_chance_too_rule_15a() -> void:
 
 
 func test_a_world_duel_can_kill_and_names_the_winner_as_a_known_killer() -> void:
-	var gd := game_data()
-	var s := _session("Kiếm")
-	var tick: Dictionary = gd.world_gen().tick
-	var saved: Dictionary = tick.duplicate()
-	tick["event_chance_per_season"] = 1.0
-	tick["duel_kill_p"] = 100.0
-	tick["duel_kill_p_max"] = 1.0
+	var gd := TestFixtures.mutable_game_data({
+		"world_generation": {
+			"tick": {
+				"event_chance_per_season": 1.0,
+				"duel_kill_p": 100.0,
+				"duel_kill_p_max": 1.0,
+			}
+		}
+	})
+	var s := track_session(_session("Kiếm"))
+	s.gd = gd
+	s._wire()
 	var alive0: int = s.db.living().filter(
 		func(p): return bool(p.get("alive", true)) and not bool(p.get("is_beast", false))
 	).size()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 3
 	var news: Array = s.ticker.tick(rng, 1200, 0)
-	tick.merge(saved, true)
 	var kill_events: Array = news.map(func(id): return s.db.get_record("events", str(id))).filter(func(e): return str(e.get("type", "")) == "tick_duel_kill")
 	assert_eq(kill_events.size(), 1, "the kill is logged with its killer")
 	var kev: Dictionary = kill_events[0]
@@ -567,13 +571,18 @@ func test_a_world_duel_can_kill_and_names_the_winner_as_a_known_killer() -> void
 
 
 func test_with_rankings_off_a_close_world_fight_by_power_makes_rivals_rule_8() -> void:
-	var gd := game_data()
-	var s := _session("Đấu")
+	var gd := TestFixtures.mutable_game_data({
+		"world_generation": {
+			"tick": {
+				"event_chance_per_season": 1.0,
+				"duel_kill_p": 0.0,
+			}
+		}
+	})
+	var s := track_session(_session("Đấu"))
+	s.gd = gd
+	s._wire()
 	s.ticker.ratings = null
-	var tick: Dictionary = gd.world_gen().tick
-	var saved: Dictionary = tick.duplicate()
-	tick["event_chance_per_season"] = 1.0
-	tick["duel_kill_p"] = 0.0
 	for p in s.db.living():
 		p["power"] = 100.0   # every pair is close
 	for r in s.db.all("ties"):   # rule 8 alone: the authored cast's ties (world-depth) would fill the duelists' caps
@@ -581,7 +590,6 @@ func test_with_rankings_off_a_close_world_fight_by_power_makes_rivals_rule_8() -
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5
 	var news: Array = s.ticker.tick(rng, 1200, 0)
-	tick.merge(saved, true)
 	var duel: Array = news.map(func(id): return s.db.get_record("events", str(id))).filter(func(e): return str(e.get("type", "")) == "tick_duel")
 	assert_eq(duel.size(), 1, "one world duel")
 	var pair: Array = duel[0].people

@@ -47,7 +47,7 @@ func test_a_trip_spends_whole_seasons_and_the_last_ones_share() -> void:
 
 
 func _session(origin: String, home: String = "") -> GameSession:
-	var s := TestFixtures.cached_session(4242, {"mode": "roll", "name": "Lữ", "gender": "male", "origin": origin, "home": home})
+	var s := track_session(TestFixtures.cached_small_session(4242, {"mode": "roll", "name": "Lữ", "gender": "male", "origin": origin, "home": home}))
 	s.pending_event = {}
 	return s
 
@@ -116,3 +116,77 @@ func test_a_teleport_jump_costs_formula_k_and_a_twentieth_of_a_season() -> void:
 	assert_eq(s.player.location_id, str(arrays[1].id), "arrived")
 	assert_eq(s.player.linh_thach, 5, "paid the fee")
 	assert_true(s.teleport_fee(str(s.db.find("places", func(p): return not bool(p.get("array", false)))[0].id)).is_empty(), "no array, no jump")
+
+
+func test_unified_travel_risk_compound_middle_stretch_time_used_and_safe_roads() -> void:
+	var gd := game_data()
+	var db := WorldDB.new()
+	# Graph:
+	#   A --(wilderness, danger 1, 0.5s)--> M_DANGER --(wilderness, danger 4, 1.0s)--> B  (fast: 1.5s, dangerous middle!)
+	#   A --(road, danger 1, 1.0s)--> M_SAFE --(road, danger 1, 1.0s)--> B               (safe: 2.0s, low hazard!)
+	db.add("places", {"id": "pA", "name": "Start", "danger": 1, "links": []})
+	db.add("places", {"id": "pM_bad", "name": "Deadly Gorge", "danger": 4, "links": []})
+	db.add("places", {"id": "pM_safe", "name": "King Road", "danger": 1, "links": []})
+	db.add("places", {"id": "pB", "name": "Goal", "danger": 1, "links": []})
+	db.get_record("places", "pA").links.append({"to": "pM_bad", "seasons": 0.5, "mode": "wilderness", "danger": 1})
+	db.get_record("places", "pM_bad").links.append({"to": "pB", "seasons": 1.0, "mode": "wilderness", "danger": 4})
+	db.get_record("places", "pA").links.append({"to": "pM_safe", "seasons": 1.0, "mode": "road", "danger": 1})
+	db.get_record("places", "pM_safe").links.append({"to": "pB", "seasons": 1.0, "mode": "road", "danger": 1})
+
+	var player := Character.new()
+	player.id = "c_travel"
+	player.location_id = "pA"
+	player.realm_index = 1
+
+	# 1. Fastest route goes through dangerous middle stretch (pM_bad) with exact 1 - Π(1 - p_i).
+	var fast: Dictionary = Travel.estimate_journey_risk(db, player, "pA", "pB", "ground", {}, gd, null, null, 0.0)
+	assert_true(bool(fast.ok), "fastest risk ok: %s" % str(fast))
+	assert_eq(int(fast.max_known_danger), 4, "catches dangerous middle stretch even though endpoints are danger 1")
+	var hz: Array = gd.file(Travel.RULES_FILE).hazard_per_season
+	# Stretch 1: 0.5s @ d1 (0.15) + 0.5s @ d4 (1.2) = 0.675 -> p1 = 1 - exp(-0.675)
+	# Stretch 2: 0.5s @ d4 (1.2) = 0.60 -> p2 = 1 - exp(-0.60)
+	var p1: float = 1.0 - exp(-(0.5 * float(hz[0]) + 0.5 * float(hz[3])))
+	var p2: float = 1.0 - exp(-(0.5 * float(hz[3])))
+	var expected_compound: float = 1.0 - (1.0 - p1) * (1.0 - p2)
+	assert_near(float(fast.journey_risk), expected_compound, 0.0001, "exact compound 1 - Π(1 - p_i) across real stretches")
+	assert_eq(int(fast.arrival_seasons), 2, "1.5s trip with 0.0 season_time_used takes 2 seasons")
+
+	# 2. season_time_used shifts arrival rounding when trip spills past whole season.
+	var late: Dictionary = Travel.estimate_journey_risk(db, player, "pA", "pB", "ground", {}, gd, null, null, 0.6)
+	assert_eq(int(late.arrival_seasons), 3, "1.5s trip with 0.6 season_time_used spills into 3rd season (2.1 total)")
+	assert_near(float(late.arrival_last_share), 0.1, 0.001, "arrival_last_share = 0.1")
+
+	# 3. Concealment talisman (what_if) lowers journey_risk via Formula F7 0.5x on stretches <= 3.
+	var concealed: Dictionary = Travel.estimate_journey_risk(
+		db, player, "pA", "pB", "ground", {"use_an_than": true, "what_if": true}, gd
+	)
+	assert_true(bool(concealed.ok), "concealed estimate ok")
+	assert_true(float(concealed.journey_risk) < float(fast.journey_risk), "an_than reduces compound risk")
+
+	# 4. Safe Roads posture chooses pA -> pM_safe -> pB (slower 2.0s, much lower risk!).
+	var safe: Dictionary = Travel.estimate_journey_risk(
+		db, player, "pA", "pB", "ground", {"safe_roads": true}, gd
+	)
+	assert_true(bool(safe.ok), "safe_roads estimate ok")
+	assert_true(bool(safe.safe_roads), "safe_roads flag echoed")
+	assert_near(float(safe.seasons), 2.0, 0.001, "safe_roads takes the 2.0s road detour")
+	assert_true(float(safe.journey_risk) < float(fast.journey_risk) * 0.35, "safe_roads drastically lowers encounter risk")
+
+	# 5. Live Travel.plan() keeps link-graph stretches empty (RNG parity) and refuses _skip_talisman_ownership_check bypass.
+	var live_link: Dictionary = Travel.plan(gd, db, player, null, "pB", "ground", {})
+	assert_true(bool(live_link.ok))
+	assert_eq(Array(live_link.get("stretches", [])), [], "live link-graph Travel.plan leaves stretches empty for RNG parity")
+	var bypass_try: Dictionary = Travel.plan(
+		gd, db, player, null, "pB", "ground", {"use_an_than": true, "_skip_talisman_ownership_check": true}
+	)
+	assert_false(bool(bypass_try.ok), "live Travel.plan refuses _skip_talisman_ownership_check bypass")
+	assert_eq(str(bypass_try.code), "none_held")
+
+	# 6. Hidden destination secrecy respected when MapKnowledge is provided.
+	db.add("places", {"id": "pHidden", "name": "Secret", "danger": 4, "hidden": true, "links": []})
+	db.get_record("places", "pA").links.append({"to": "pHidden", "seasons": 0.5, "mode": "wilderness", "danger": 4})
+	var k := MapKnowledge.new()
+	k.places["pA"] = true
+	var hidden_res: Dictionary = Travel.estimate_journey_risk(db, player, "pA", "pHidden", "ground", {}, gd, null, k)
+	assert_false(bool(hidden_res.ok), "unknown hidden destination refused")
+	assert_eq(str(hidden_res.code), "unknown_destination", "refusal code is unknown_destination")

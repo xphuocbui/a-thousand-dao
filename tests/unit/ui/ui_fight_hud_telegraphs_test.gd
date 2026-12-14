@@ -360,3 +360,105 @@ func test_zero_720p_horizontal_overflow_and_zero_orphan_nodes_on_rebuild() -> vo
 	await get_tree().process_frame
 	await get_tree().process_frame
 	assert_true(is_instance_valid(fs.soul_bar("A")) and is_instance_valid(fs.telegraph_strip("B")), "Telegraph nodes remain valid across full rebuilds")
+
+
+func test_fight_screen_clean_anchors_and_zero_720p_overflow() -> void:
+	var gd := game_data()
+	var fs: FightScreen = auto_free(FightScreen.new())
+	# Before entering the scene tree: pre-ready positioned children must use equal top-left opposite anchors.
+	assert_eq(fs._a11y_live_region.anchor_left, fs._a11y_live_region.anchor_right, "FightLiveRegion has equal H anchors")
+	assert_eq(fs._a11y_live_region.anchor_top, fs._a11y_live_region.anchor_bottom, "FightLiveRegion has equal V anchors")
+	for wr in [fs._ward_ring_a, fs._ward_ring_b]:
+		assert_eq(wr.anchor_left, wr.anchor_right, "%s has equal H anchors before _ready" % wr.name)
+		assert_eq(wr.anchor_top, wr.anchor_bottom, "%s has equal V anchors before _ready" % wr.name)
+
+	var host: Control = auto_free(Control.new())
+	host.size = Vector2(1280, 720)
+	add_child(host)
+	fs.configure(gd.file("ui_hud").get("fight", {}), gd)
+	fs.visible = true
+	host.add_child(fs)
+	fs.size = Vector2(1280, 720)
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+	assert_true(fs._root_vbox.is_node_ready(), "RootVBox enters ready cleanly")
+	var hud_r: Rect2 = fs._vitals_hud_bar.get_global_rect()
+	assert_true(hud_r.size.x > 100.0, "FightVitalsHudBar lays out with positive width at 720p")
+	assert_true(hud_r.end.x <= 1280.5, "FightVitalsHudBar stays inside 1280 px width at 720p (got %.1f)" % hud_r.end.x)
+
+
+func test_fight_stat_bar_wcag_contrast_and_reduced_motion_lag_snap() -> void:
+	var cases := [
+		["Health", Color("#C04040"), 9.0],
+		["Soul", FightHudTelegraphs.COL_INDIGO_SOUL, 9.0],
+		["SoulCB", FightHudTelegraphs.COL_INDIGO_SOUL_CB, 9.0],
+		["Qi", Color("#1F5498"), 4.5],
+		["Body", Color("#735022"), 9.0],
+		["Ward", Color("#7AB8D8"), 7.0],
+	]
+	for spec in cases:
+		var bar: FightStatBar = auto_free(FightStatBar.new())
+		bar.title = str(spec[0])
+		bar.fill = spec[1] as Color
+		bar.set_reading(650.0, 1000.0)
+		assert_true(bar.text_outline_size >= 3, "%s bar has crisp dark text outline >= 3 px" % str(spec[0]))
+		var cr: float = bar.text_contrast_ratio()
+		assert_true(
+			cr >= float(spec[2]),
+			"%s bar text contrast ratio %.2f:1 >= %.1f:1" % [str(spec[0]), cr, float(spec[2])]
+		)
+
+	# Reduced motion: trailing HP damage lag snaps immediately to value without animated drain.
+	var hp_rm: FightStatBar = auto_free(FightStatBar.new())
+	hp_rm.lag_enabled = true
+	hp_rm.set_reading(1000.0, 1000.0)
+	hp_rm.set_reading(420.0, 1000.0)
+	assert_near(hp_rm.lag_value, 1000.0, 0.01, "lag captures previous HP before stepping")
+	hp_rm.step_lag(0.016, true)
+	assert_near(hp_rm.lag_value, 420.0, 0.01, "reduced_motion snaps lag_value immediately to current HP")
+
+	# Normal motion: lag holds briefly before easing down.
+	var hp_anim: FightStatBar = auto_free(FightStatBar.new())
+	hp_anim.lag_enabled = true
+	hp_anim.lag_hold_sec = 0.15
+	hp_anim.set_reading(1000.0, 1000.0)
+	hp_anim.set_reading(420.0, 1000.0)
+	hp_anim.step_lag(0.05, false)
+	assert_true(hp_anim.lag_value > 999.0, "normal motion holds trailing lag during hold window")
+	hp_anim.step_lag(1.0, false)
+	assert_near(hp_anim.lag_value, 420.0, 0.05, "normal motion finishes draining lag_value to current HP")
+
+
+func test_fight_floating_numbers_and_hud_status_chips_readability() -> void:
+	var gd := game_data()
+	var host: Control = auto_free(Control.new())
+	host.size = Vector2(1920, 1080)
+	add_child(host)
+	var fs: FightScreen = auto_free(FightScreen.new())
+	var fcfg: Dictionary = gd.file("ui_hud").get("fight", {}).duplicate(true)
+	fcfg["dtype_colors"] = {"wood": "#3A4A28", "phys": "#4D463E", "soul": "#6E5CC8"}
+	fs.configure(fcfg, gd)
+	host.add_child(fs)
+	fs.size = Vector2(1920, 1080)
+	await get_tree().process_frame
+
+	# 1. Dim dtype colors are lifted to bright luminance >= 0.36 for dark painted duel arenas.
+	for dt in ["wood", "phys", "soul"]:
+		var fc: Color = fs._float_color(dt, false)
+		var lum: float = FightStatBar.relative_luminance(fc)
+		assert_true(lum >= 0.36, "floating %s color luminance %.3f >= 0.36 over painted arenas" % [dt, lum])
+
+	# 2. HUD status chips keep 14-15 char names ("Bind The Flame", "Assay None Crit") untruncated with crisp outline.
+	var chip_flow: HFlowContainer = auto_free(HFlowContainer.new())
+	host.add_child(chip_flow)
+	fs._set_hud_status_chips(chip_flow, [
+		{"key": "s1", "short": "Bind The Flame", "count": "1", "polarity": "debuff", "icon": null},
+		{"key": "s2", "short": "Assay None Crit", "count": "1", "polarity": "neutral", "icon": null},
+	])
+	assert_eq(chip_flow.get_child_count(), 2, "two HUD status chips created")
+	var lbl0: Label = chip_flow.get_child(0).get_meta(&"lbl", null) as Label
+	var lbl1: Label = chip_flow.get_child(1).get_meta(&"lbl", null) as Label
+	assert_eq(lbl0.text, "Bind The Flame 1", "Bind The Flame renders untruncated on desktop HUD chip")
+	assert_eq(lbl1.text, "Assay None Crit 1", "Assay None Crit renders untruncated on desktop HUD chip")
+	assert_true(lbl0.get_theme_constant(&"outline_size") >= 2, "HUD status chip label has crisp dark outline >= 2 px")

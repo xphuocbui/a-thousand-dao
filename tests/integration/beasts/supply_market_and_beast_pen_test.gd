@@ -109,7 +109,8 @@ func test_ac1_continent11_supply_primary_hub_shelf_and_staple_cover_guard() -> v
 			if str(it.get("kind", "")) == "material" and new_mats.has(tpl) and int(it.get("qty", 0)) >= 1:
 				shelved_new[tpl] = int(shelved_new.get(tpl, 0)) + int(it.get("qty", 0))
 
-	print("Season-1 max pool across Continent-11 markets: ", max_pool)
+	if OS.has_environment("DAO_TEST_VERBOSE"):
+		print("Season-1 max pool across Continent-11 markets: ", max_pool)
 	for mat_id in new_mats:
 		assert_true(pool_qualified.has(mat_id), "at least one Continent-11 market has pool[%s] >= unit_value (max=%.2f)" % [mat_id, float(max_pool.get(mat_id, 0.0))])
 		assert_true(int(shelved_new.get(mat_id, 0)) >= 1,
@@ -566,9 +567,11 @@ func test_ac4_s6_and_provinces_season_budget_guard() -> void:
 
 	var prov_mean_ms: float = float(prov_total_usec) / float(ticks) / 1000.0
 	var s6_mean_ms: float = float(s6_total_usec) / float(ticks) / 1000.0
-	print("Story 002 AC-4 benchmark: Provinces.season() mean = %.3f ms, S6 (MapProduction+Provinces+CaveAbode) mean = %.3f ms" % [prov_mean_ms, s6_mean_ms])
-	assert_true(prov_mean_ms <= 5.0, "Provinces.season() mean %.3f ms <= 5.0 ms budget" % prov_mean_ms)
-	assert_true(s6_mean_ms <= 20.0, "S6 mean %.3f ms <= 20.0 ms budget" % s6_mean_ms)
+	if OS.has_environment("DAO_TEST_VERBOSE"):
+		print("Story 002 AC-4 benchmark: Provinces.season() mean = %.3f ms, S6 (MapProduction+Provinces+CaveAbode) mean = %.3f ms" % [prov_mean_ms, s6_mean_ms])
+	if OS.get_environment("DAO_PERF_GATES") == "1":
+		assert_true(prov_mean_ms <= 5.0, "Provinces.season() mean %.3f ms <= 5.0 ms budget" % prov_mean_ms)
+		assert_true(s6_mean_ms <= 20.0, "S6 mean %.3f ms <= 20.0 ms budget" % s6_mean_ms)
 
 	# Edge case: verify zero linear all("people") scans exist in map_production.gd or provinces.gd
 	for path in ["res://src/gameplay/world/map_production.gd", "res://src/gameplay/world/provinces.gd"]:

@@ -217,3 +217,316 @@ func test_compact_viewport_height_shrinks_hero_banner_and_tightens_margins() -> 
 	var work2: Control = _find(compact_w, "Work_tu_linh") as Control
 	assert_true(work2 != null and work2.get_global_rect().position.y < scroll_bottom - 20.0,
 		"second work card sits cleanly above the fold at 720p (top=%.1f < scroll=%.1f)" % [work2.get_global_rect().position.y, scroll_bottom])
+
+
+static func _all_texts_rich(root: Node) -> String:
+	var out := PackedStringArray()
+	if root is Label and (root as Label).text != "":
+		out.append((root as Label).text)
+	elif root is RichTextLabel and (root as RichTextLabel).get_parsed_text() != "":
+		out.append((root as RichTextLabel).get_parsed_text())
+	for l in root.find_children("*", "Label", true, false):
+		var t: String = (l as Label).text
+		if t != "":
+			out.append(t)
+	for r in root.find_children("*", "RichTextLabel", true, false):
+		var rt: String = (r as RichTextLabel).get_parsed_text()
+		if rt != "":
+			out.append(rt)
+	return "\n".join(out)
+
+
+static func _assert_no_builtin_tooltips(suite: DaoTestSuite, root: Node, label: String) -> void:
+	var stack: Array = [root]
+	while not stack.is_empty():
+		var cur: Node = stack.pop_back()
+		if cur is Control:
+			suite.assert_eq(
+				(cur as Control).tooltip_text,
+				"",
+				"%s: %s must have empty tooltip_text (use TooltipLayer)" % [label, cur.name]
+			)
+		for ch in cur.get_children():
+			stack.append(ch)
+
+
+func _sample_abode_with_field(free_plots: int, stones: int, can_work: bool = true) -> Dictionary:
+	var v: Dictionary = AbodeScreen.sample_view()
+	var plots: Array = []
+	for i in 3:
+		var occ: bool = i < (3 - free_plots)
+		plots.append(
+			{
+				"index": i,
+				"occupied": occ,
+				"frozen": false,
+				"template": "ngung_khi_thao" if occ else "",
+				"name": "Ngưng Khí Thảo" if occ else "",
+				"age": 0.5 if occ else 0.0,
+				"mature_years": 2.0 if occ else 0.0,
+				"ripe": false,
+				"fit": 1.2 if occ else 0.0,
+				"fit_label": "good" if occ else "",
+				"growth_per_year": 1.2 if occ else 0.0,
+				"elements": ["moc"] if occ else [],
+			}
+		)
+	v["field_plots"] = {
+		"plot_count": 3,
+		"occupied_count": 3 - free_plots,
+		"free_plots": free_plots,
+		"ripe_count": 0,
+		"growth_mult": 1.25,
+		"can_work_here": can_work,
+		"linh_thach": stones,
+		"plots": plots,
+		"seed_catalog": [
+			{
+				"id": "ngung_khi_thao",
+				"name": "Ngưng Khí Thảo",
+				"rarity": 1,
+				"seed_price": 10,
+				"mature_years": 2.0,
+				"elements": ["moc"],
+				"fit": 1.2,
+				"fit_label": "good",
+				"plantable": true,
+				"affordable": stones >= 10,
+				"can_plant": can_work and free_plots > 0 and stones >= 10,
+				"reason": "",
+			},
+			{
+				"id": "hoa_linh_thao",
+				"name": "Hỏa Linh Thảo",
+				"rarity": 1,
+				"seed_price": 25,
+				"mature_years": 3.0,
+				"elements": ["hoa"],
+				"fit": 0.9,
+				"fit_label": "normal",
+				"plantable": true,
+				"affordable": stones >= 25,
+				"can_plant": can_work and free_plots > 0 and stones >= 25,
+				"reason": "",
+			},
+		],
+		"bag_herbs": [],
+	}
+	return v
+
+
+func test_abode_screen_plant_all_emits_clean_plant_actions_and_respects_affordability() -> void:
+	var l: Loc = TestFixtures.shared_loc("en")
+	HudReadouts.set_active_loc(l)
+	var w: AbodeScreen = auto_free(AbodeScreen.new())
+	w.loc = l
+	add_child(w)
+
+	# 1. With 3 empty plots and 100 LT (seed price 10), PlantAllBtn shows Plant All (3) next to HarvestAllRipeBtn
+	var state := {"free": 3, "stones": 100}
+	var got: Array = []
+	w.action_requested.connect(
+		func(action: String, args: Array):
+			got.append([action, args])
+			if action == "plant" and int(state["free"]) > 0:
+				state["free"] = int(state["free"]) - 1
+				state["stones"] = int(state["stones"]) - 10
+				w.show_view(_sample_abode_with_field(int(state["free"]), int(state["stones"])), "", false)
+	)
+	w.show_view(_sample_abode_with_field(3, 100), "", false)
+
+	var harv_btn: Button = _find(w, "HarvestAllRipeBtn") as Button
+	var plant_all_btn: Button = _find(w, "PlantAllBtn") as Button
+	assert_true(harv_btn != null and plant_all_btn != null, "PlantAllBtn renders alongside HarvestAllRipeBtn")
+	assert_eq(plant_all_btn.get_parent(), harv_btn.get_parent(), "PlantAllBtn sits in SpiritFieldHeaderRow next to HarvestAllRipeBtn")
+	assert_false(plant_all_btn.disabled, "PlantAllBtn enabled when empty plots and seed exist")
+	assert_eq(plant_all_btn.text, l.t("ui.abode.plant_all", {"p0": 3}), "PlantAllBtn uses ui.abode.plant_all with plot count 3")
+
+	# Pressing PlantAllBtn plants all 3 empty plots sequentially without season-skip side effects
+	plant_all_btn.pressed.emit()
+	for _f in 5:
+		await get_tree().process_frame
+	assert_eq(got.size(), 3, "PlantAllBtn emits 3 sequential plant actions")
+	for ev in got:
+		assert_eq(ev, ["plant", ["ngung_khi_thao"]], "each action plants selected/best seed via existing plant action")
+	assert_eq(w.pending_plant_all_count(), 0, "plant-all queue drains cleanly")
+	assert_true(_find(w, "PlantAllBtn") == null, "PlantAllBtn hides once no empty plots remain")
+
+	# 2. Affordability capping: 3 empty plots with 20 LT (seed price 10) -> Plant All (2)
+	var w2: AbodeScreen = auto_free(AbodeScreen.new())
+	w2.loc = l
+	add_child(w2)
+	w2.show_view(_sample_abode_with_field(3, 20), "", false)
+	var p2: Button = _find(w2, "PlantAllBtn") as Button
+	assert_true(p2 != null and not p2.disabled, "PlantAllBtn enabled for affordable subset")
+	assert_eq(p2.text, l.t("ui.abode.plant_all", {"p0": 2}), "PlantAllBtn caps count to affordable plots (2)")
+
+	# 3. Failure-safe abort: if free_plots does not decrease after an emission, queue aborts immediately
+	var fail_got: Array = []
+	w2.action_requested.connect(
+		func(action: String, args: Array):
+			fail_got.append([action, args])
+			w2.show_view(_sample_abode_with_field(3, 20), "", false)
+	)
+	p2.pressed.emit()
+	for _f in 3:
+		await get_tree().process_frame
+	assert_eq(fail_got.size(), 1, "plant-all aborts immediately if free_plots does not decrease")
+	assert_eq(w2.pending_plant_all_count(), 0, "aborted plant-all queue clears cleanly")
+	_assert_no_builtin_tooltips(self, w2, "AbodeScreen")
+
+
+func test_karmic_rules_heir_dto_and_succession_screen_build_identity() -> void:
+	var gd: GameData = game_data()
+	var l: Loc = TestFixtures.shared_loc("en", gd)
+	HudReadouts.set_active_loc(l)
+
+	var db := WorldDB.new()
+	var dead_id: String = db.add("people", {"name": "Lâm Sư Tổ", "alive": false, "realm_index": 3})
+	var heir_id: String = db.add(
+		"people",
+		{
+			"name": "Lâm Thanh Nhi",
+			"alive": true,
+			"realm_index": 1,
+			"stage": 2,
+			"parent_id": dead_id,
+			"age": 24.0,
+			"linh_can": {
+				"elements": {"kim": 82.0, "hoa": 64.0},
+				"variants": {"loi": 73.0},
+				"road": {},
+				"rolled": ["loi"],
+				"declined": [],
+			},
+			"thien_phu": {
+				"ngo_tinh": 88,
+				"can_cot": 74,
+				"than_hon": 69,
+				"khi_van": 52,
+				"dao_tam": 61,
+				"mi_luc": 45,
+			},
+			"traits": ["calm_mind"],
+			"npc_traits": {"personality": ["diligent"], "calling": "sword_seeker", "fate": []},
+			"perks": ["dao_cot"],
+		}
+	)
+
+	var cands: Array = KarmicRules.heir_candidates(gd, db, dead_id, "", 5)
+	assert_eq(cands.size(), 1, "KarmicRules returns the living heir")
+	var dto: Dictionary = cands[0] as Dictionary
+
+	# Verify structured linh_can DTO
+	assert_true(dto.has("linh_can") and dto["linh_can"] is Dictionary, "heir DTO exposes structured linh_can")
+	var lc_dto: Dictionary = dto["linh_can"] as Dictionary
+	var lc_elems: Dictionary = Dictionary(lc_dto.get("elements", {}))
+	var lc_vars: Dictionary = Dictionary(lc_dto.get("variants", {}))
+	assert_true(is_equal_approx(float(lc_elems.get("kim", 0.0)), 82.0), "heir DTO preserves kim purity 82")
+	assert_true(is_equal_approx(float(lc_elems.get("hoa", 0.0)), 64.0), "heir DTO preserves hoa purity 64")
+	assert_true(is_equal_approx(float(lc_vars.get("loi", 0.0)), 73.0), "heir DTO preserves loi variant purity 73")
+	assert_true(str(lc_dto.get("grade", "")) != "", "heir DTO includes spiritual root grade/tier")
+	assert_eq(int(lc_dto.get("base_count", 0)), 2, "heir DTO exposes base_count")
+	assert_eq(str(lc_dto.get("strongest", "")), "kim", "heir DTO exposes strongest element")
+
+	# Verify structured thien_phu & top_talents DTO
+	assert_true(dto.has("thien_phu") and dto["thien_phu"] is Dictionary, "heir DTO exposes thien_phu")
+	var tp_dto: Dictionary = dto["thien_phu"] as Dictionary
+	assert_eq(int(tp_dto.get("ngo_tinh", 0)), 88, "heir DTO preserves ngo_tinh")
+	assert_eq(int(tp_dto.get("can_cot", 0)), 74, "heir DTO preserves can_cot")
+	assert_eq(int(tp_dto.get("mi_luc", 0)), 45, "heir DTO preserves all 6 talents")
+	var top_t: Array = Array(dto.get("top_talents", []))
+	assert_eq(top_t.size(), 3, "heir DTO includes top 3 sorted talents")
+	assert_eq(str((top_t[0] as Dictionary).get("id", "")), "ngo_tinh", "top talent #1 is ngo_tinh (88)")
+
+	# Verify traits & perks preserved + npc_traits merged + perk_labels populated
+	var traits_arr: Array = Array(dto.get("traits", []))
+	assert_true(traits_arr.has("calm_mind"), "explicit trait preserved")
+	assert_true(traits_arr.has("diligent"), "npc_traits personality merged into heir DTO")
+	assert_true(Array(dto.get("perks", [])).has("dao_cot"), "perks array preserved")
+	assert_eq(str(Dictionary(dto.get("perk_labels", {})).get("dao_cot", "")), "Đạo Cốt Thiên Sinh")
+
+	# Render on SuccessionScreen and verify all 3 build-identity rows appear cleanly
+	var ss: SuccessionScreen = auto_free(SuccessionScreen.new())
+	ss.loc = l
+	ss.size = Vector2(1280, 720)
+	add_child(ss)
+	ss.show_view(
+		{
+			"status": KarmicRules.STATUS_SUCCESSION,
+			"epitaph": "Lâm Sư Tổ passed at age 220.",
+			"karma": 5,
+			"karma_earned": 3,
+			"karma_carried": 2,
+			"birth_mode": "thien_dinh",
+			"dead_name": "Lâm Sư Tổ",
+			"dead_realm": "Nguyên Anh",
+			"total_perks": 8,
+			"unheld_perks": 7,
+			"perk_extra_max": 3,
+			"lineage_cost": 3,
+			"heirs": [dto],
+			"rebirth": {"origins": [], "lineage_sect": {}, "lineage_clan": {}},
+		},
+		"",
+		false
+	)
+
+	var card: Control = _find(ss, "HeirCard_" + heir_id) as Control
+	assert_true(card != null, "HeirCard rendered")
+	var lc_row: Control = _find(ss, "HeirLinhCanRow_" + heir_id) as Control
+	assert_true(lc_row != null, "HeirLinhCanRow rendered on heir card")
+	assert_true(_find(ss, "HeirRootGrade_" + heir_id) != null, "HeirRootGrade badge rendered")
+	var lc_txt: String = _all_texts_rich(lc_row)
+	assert_true(lc_txt.contains("82") and lc_txt.contains("64") and lc_txt.contains("73"), "Linh Can purities rendered")
+
+	var tp_node: Control = _find(ss, "HeirTalents_" + heir_id) as Control
+	assert_true(tp_node != null, "HeirTalents rendered on heir card")
+	var tp_txt: String = _all_texts_rich(tp_node)
+	assert_true(tp_txt.contains("88") and tp_txt.contains("74") and tp_txt.contains("69"), "top 3 talents rendered")
+
+	var tr_row: Control = _find(ss, "HeirTraitsPerks_" + heir_id) as Control
+	assert_true(tr_row != null, "HeirTraitsPerks row rendered on heir card")
+	var tr_txt: String = _all_texts_rich(tr_row)
+	assert_true(tr_txt.contains("Đạo Cốt Thiên Sinh"), "heir perk name rendered on heir card")
+	assert_true(tr_txt.contains(l.t("ui.succession.traits_perks")), "Traits & Perks heading uses shared key")
+	_assert_no_builtin_tooltips(self, ss, "SuccessionScreen")
+
+
+func test_abode_plant_plan_header_is_non_focusable() -> void:
+	var abode: AbodeScreen = auto_free(AbodeScreen.new())
+	add_child(abode)
+	abode.show_view(AbodeScreen.sample_plant_plan_view(), "", false)
+	var pp_head: Control = abode._headings.get("plant_plan") as Control
+	assert_object(pp_head).is_not_null()
+	assert_eq(pp_head.focus_mode, Control.FOCUS_NONE, "Plant Plan section heading is FOCUS_NONE (no blue focus box)")
+	var ff: Control = abode.first_focus()
+	assert_true(ff != pp_head, "AbodeScreen.first_focus() never targets Plant Plan heading")
+
+
+func test_full_screen_host_right_context_badge_and_back_visibility() -> void:
+	var host: FullScreenHost = auto_free(FullScreenHost.new())
+	add_child(host)
+	var abode: AbodeScreen = AbodeScreen.new()
+	host.register(abode)
+	var v: Dictionary = AbodeScreen.sample_view()
+	host.open_view("abode", v)
+	var res_pill: Control = host.find_child("HeaderResourcesPill", true, false) as Control
+	var ctx_lbl: Label = host.find_child("ContextLabel", true, false) as Label
+	assert_object(res_pill).is_not_null()
+	assert_object(ctx_lbl).is_not_null()
+	assert_true(res_pill.visible, "FullScreenTopBar right context pill is populated and visible")
+	assert_true(ctx_lbl.text.strip_edges() != "", "Context label displays concise screen metric")
+
+	assert_true(host.is_back_visible(), "Back button visible by default")
+	host.set_back_visible(false)
+	assert_false(host.is_back_visible(), "set_back_visible(false) hides Back button for post-death Succession")
+	host.close_screen()
+	assert_true(host.is_back_visible(), "close_screen() restores Back button visibility")
+	host.open_view("abode", v)
+	host.set_back_visible(false)
+	host.open_view("abode", v)
+	assert_true(host.is_back_visible(), "open_view() resets Back button visibility before screen-specific hiding")
+	host.set_back_visible(false)
+	host.reset_session()
+	assert_true(host.is_back_visible(), "reset_session() restores Back button visibility")

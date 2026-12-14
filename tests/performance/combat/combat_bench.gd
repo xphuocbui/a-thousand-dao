@@ -21,15 +21,15 @@ const EXPECTED := "res://tests/parity/expected/"
 
 func _ready() -> void:
 	if OS.get_cmdline_user_args().has("--scale-probe"):
-		add_child(preload("res://tests/performance/combat/scale_probe.gd").new())
+		add_child(preload("res://tests/performance/probes/combat/scale_probe.gd").new())
 		return
 	if OS.get_cmdline_user_args().has("--process-probe") or OS.get_cmdline_user_args().has("--fight-worker"):
-		# experiment: rating fights over worker processes (tests/performance/combat/process_workers_probe.gd)
-		add_child(preload("res://tests/performance/combat/process_workers_probe.gd").new())
+		# experiment: rating fights over worker processes (tests/performance/probes/combat/process_workers_probe.gd)
+		add_child(preload("res://tests/performance/probes/combat/process_workers_probe.gd").new())
 		return
 	if OS.get_cmdline_user_args().has("--fight-rate"):
-		# single-threaded real NPC fight rate, for process-scaling runs (tests/performance/combat/fight_rate_probe.gd)
-		add_child(preload("res://tests/performance/combat/fight_rate_probe.gd").new())
+		# single-threaded real NPC fight rate, for process-scaling runs (tests/performance/probes/combat/fight_rate_probe.gd)
+		add_child(preload("res://tests/performance/probes/combat/fight_rate_probe.gd").new())
 		return
 	if OS.get_cmdline_user_args().has("--terminal"):
 		# the debug terminal in the release build (timing play with ratings on; same args as terminal_main.gd)

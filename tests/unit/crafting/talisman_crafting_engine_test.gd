@@ -6,7 +6,9 @@ extends DaoTestSuite
 
 
 func _session(seed_val: int = 18002) -> GameSession:
-	var s := cached_session(seed_val, {"mode": "roll", "gender": "male", "origin": "tan_tu"})
+	var s := track_session(cached_small_session(18002, {"mode": "roll", "gender": "male", "origin": "tan_tu"}))
+	s.seed_value = seed_val
+	s.rng.seed = seed_val
 	s.player.name = "Phù Sư"
 	s.sync_player()
 	s.pending_event = {}
@@ -373,13 +375,13 @@ func test_ac3_draw_execution_calligrapher_rng_order_and_pure_peek() -> void:
 	# 1. Pure-peek preview leaves to_dict() and rng.state byte-identical
 	s.player.linh_thach = 72
 	s.sync_player()
-	var before_json: String = JSON.stringify(s.to_dict(), "", true, true)
+	var before_json: String = TestFixtures.state_digest(s)
 	var rng_state_before: int = s.rng.state
 	var pv_short: Dictionary = s.talismans.preview_draw(s.player, s.sheet(), "hoa_cau", 1)
 	assert_false(bool(pv_short.ok), "72 LT vs 73 ink refused in preview")
 	assert_eq(str(pv_short.code), "insufficient_ink", "refusal code == insufficient_ink")
 	assert_eq(s.rng.state, rng_state_before, "preview consumes 0 RNG draws")
-	assert_eq(JSON.stringify(s.to_dict(), "", true, true), before_json, "preview leaves to_dict() byte-identical")
+	assert_eq(TestFixtures.state_digest(s), before_json, "preview leaves to_dict() byte-identical")
 
 	# 2. Pre-flight short purse refusal (72 LT vs 73 ink even with calligrapher) -> 0 spend, 0 XP, 0 seasons
 	var season0: int = s.season_index()

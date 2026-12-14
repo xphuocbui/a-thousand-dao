@@ -8,6 +8,7 @@ const _QuestRules := preload("res://src/gameplay/quests/quest_rules.gd")
 const _QuestBoard := preload("res://src/gameplay/quests/quest_board.gd")
 const _QuestService := preload("res://src/gameplay/quests/quest_service.gd")
 const _EventStore := preload("res://src/gameplay/events/event_store.gd")
+const _QuestValidator := preload("res://src/gameplay/quests/quest_validator.gd")
 
 
 # --- Fixture helpers ----------------------------------------------------------------------------------------------
@@ -173,7 +174,7 @@ func test_ac_qs_29_70_72_frozen_plan_promotion_reach_and_reload() -> void:
 	# AC-QS-29: FX-PLAN accepted at Qi Refining (pays 4, 9, 47); player promoted mid-quest to Foundation Establishment.
 	_make_fx_plan_quest(w, "q_promo")
 	assert_true(w.svc.accept(w.player, "q_promo", 0).ok, "accept FX-PLAN")
-	var r1: Dictionary = w.svc.trigger_stage_event(w.player, w.sheet, RandomNumberGenerator.new(), "q_promo", {"year": 1, "season": 0, "season_idx": 1})
+	var r1: Dictionary = w.svc.trigger_stage_event(w.player, w.sheet, DaoTestSuite.rng(3102), "q_promo", {"year": 1, "season": 0, "season_idx": 1})
 	assert_eq(int(r1.stage_paid), 4, "AC-QS-29 stage 1 pays 4")
 
 	# Promote player mid-quest to realm 1 (Foundation Establishment, I_r = 80 instead of 10).
@@ -210,7 +211,7 @@ func test_ac_qs_29_70_72_frozen_plan_promotion_reach_and_reload() -> void:
 	assert_eq(int(b70.S_plan), 4, "AC-QS-70 S_plan=4")
 	assert_eq(int(b70.B), 60, "AC-QS-70 B=60")
 	assert_eq(b70.stage_pays, [4, 9, 0, 47], "AC-QS-70 pays 4, 9, 0, 47")
-	w2.svc.trigger_stage_event(w2.player, w2.sheet, RandomNumberGenerator.new(), "q_reach_del", {"season_idx": 1})
+	w2.svc.trigger_stage_event(w2.player, w2.sheet, DaoTestSuite.rng(3103), "q_reach_del", {"season_idx": 1})
 	var p70: String = _add_pill(w2, w2.player.id)
 	w2.svc.on_item_crafted(w2.player, p70, 2)
 	w2.svc.on_craft(w2.player, "q_reach_del", p70, 0, 2, {"season_idx": 2})
@@ -239,7 +240,7 @@ func test_ac_qs_34_to_37_101_defeat_hold_and_outcomes() -> void:
 	assert_eq(orig_dl, 6, "initial deadline (2+2)*1.5 = 6")
 
 	# Two seasons at r = 0.40 (> 0.35): stage holds and deadline shifts by 2.
-	var blocked: Dictionary = w.svc.on_defeat(w.player, w.sheet, RandomNumberGenerator.new(), "q_def34", Callable(), {"fight_ratio": 0.40})
+	var blocked: Dictionary = w.svc.on_defeat(w.player, w.sheet, DaoTestSuite.rng(3104), "q_def34", Callable(), {"fight_ratio": 0.40})
 	assert_false(bool(blocked.ok), "fight blocked while held at r=0.40")
 	w.svc.tick_season(w.player, w.sheet, 0, 1, {"season_idx": 1, "fight_ratio": 0.40})
 	w.svc.tick_season(w.player, w.sheet, 0, 2, {"season_idx": 2, "fight_ratio": 0.40})
@@ -247,14 +248,14 @@ func test_ac_qs_34_to_37_101_defeat_hold_and_outcomes() -> void:
 
 	# Ratio drops to 0.30 -> fight opens.
 	# AC-QS-36: draw and flight leave stage open & deadline running.
-	var r_draw: Dictionary = w.svc.on_defeat(w.player, w.sheet, RandomNumberGenerator.new(), "q_def34", func(_q, _st, _pl): return "draw", {"fight_ratio": 0.30, "season_idx": 3})
+	var r_draw: Dictionary = w.svc.on_defeat(w.player, w.sheet, DaoTestSuite.rng(3105), "q_def34", func(_q, _st, _pl): return "draw", {"fight_ratio": 0.30, "season_idx": 3})
 	assert_true(bool(r_draw.ok) and not bool(r_draw.stage_completed), "AC-QS-36 draw leaves stage open")
-	var r_flee: Dictionary = w.svc.on_defeat(w.player, w.sheet, RandomNumberGenerator.new(), "q_def34", func(_q, _st, _pl): return "flight", {"fight_ratio": 0.30, "season_idx": 3})
+	var r_flee: Dictionary = w.svc.on_defeat(w.player, w.sheet, DaoTestSuite.rng(3106), "q_def34", func(_q, _st, _pl): return "flight", {"fight_ratio": 0.30, "season_idx": 3})
 	assert_true(bool(r_flee.ok) and not bool(r_flee.stage_completed), "AC-QS-36 flight leaves stage open")
 	assert_eq(int(w.svc.get_quest("q_def34").stage), 1, "AC-QS-36 still stage 1")
 
 	# AC-QS-37: knockout win completes the stage.
-	var r_win: Dictionary = w.svc.on_defeat(w.player, w.sheet, RandomNumberGenerator.new(), "q_def34", func(_q, _st, _pl): return "knockout", {"fight_ratio": 0.30, "season_idx": 4})
+	var r_win: Dictionary = w.svc.on_defeat(w.player, w.sheet, DaoTestSuite.rng(3107), "q_def34", func(_q, _st, _pl): return "knockout", {"fight_ratio": 0.30, "season_idx": 4})
 	assert_true(bool(r_win.stage_completed), "AC-QS-37 knockout completes defeat stage")
 	assert_eq(int(w.svc.get_quest("q_def34").stage), 2, "AC-QS-37 advanced to stage 2")
 
@@ -278,7 +279,7 @@ func test_ac_qs_34_to_37_101_defeat_hold_and_outcomes() -> void:
 	assert_eq(int(w2.svc.get_quest("q_def35").deadline_season), 16, "AC-QS-35 season 5 counts against deadline (no 5th shift)")
 
 	# AC-QS-37: player Down and alive -> Failed, -15 attitude on offerer.
-	var r_down: Dictionary = w2.svc.on_defeat(w2.player, w2.sheet, RandomNumberGenerator.new(), "q_def35", func(_q, _st, _pl): return "down", {"fight_ratio": 0.15, "season_idx": 5})
+	var r_down: Dictionary = w2.svc.on_defeat(w2.player, w2.sheet, DaoTestSuite.rng(3108), "q_def35", func(_q, _st, _pl): return "down", {"fight_ratio": 0.15, "season_idx": 5})
 	assert_eq(str(r_down.state), "failed", "AC-QS-37 player Down fails quest")
 	assert_eq(int(w2.db.get_record("people", w2.offerer_id).attitude), -15, "AC-QS-37 offerer attitude -15")
 
@@ -294,7 +295,7 @@ func test_ac_qs_41_to_45_47_48_98_time_slots_and_cooldowns() -> void:
 	assert_eq(str(w.svc.get_quest("q_dl_ok").state), "active", "AC-QS-42 past stage window 2 still active")
 
 	# Finish stages 1 and 2, then finish stage 3 at season 11 (exact deadline season).
-	w.svc.trigger_stage_event(w.player, w.sheet, RandomNumberGenerator.new(), "q_dl_ok", {"season_idx": 4})
+	w.svc.trigger_stage_event(w.player, w.sheet, DaoTestSuite.rng(3109), "q_dl_ok", {"season_idx": 4})
 	var p1: String = _add_pill(w, w.player.id)
 	w.svc.on_item_crafted(w.player, p1, 5)
 	w.svc.on_craft(w.player, "q_dl_ok", p1, 1, 1, {"season_idx": 5})
@@ -334,7 +335,7 @@ func test_ac_qs_41_to_45_47_48_98_time_slots_and_cooldowns() -> void:
 	var r_res: Array = w3.svc.on_reach(w3.player, w3.sheet, 0, 1, {"season_idx": 1})
 	assert_eq(r_res.size(), 1, "reach completed")
 	assert_false(bool(r_res[0].action_spent), "AC-QS-43 reach consumes no action")
-	var e_res: Dictionary = w3.svc.trigger_stage_event(w3.player, w3.sheet, RandomNumberGenerator.new(), "q_vr", {"season_idx": 1})
+	var e_res: Dictionary = w3.svc.trigger_stage_event(w3.player, w3.sheet, DaoTestSuite.rng(3110), "q_vr", {"season_idx": 1})
 	assert_true(bool(e_res.action_spent), "AC-QS-43 event stage spends season action")
 
 	# AC-QS-44: active_cap = 3; 4th refused; no person offer generated; board reads but refuses acceptance.
@@ -384,7 +385,7 @@ func test_ac_qs_49_to_63_69_endings_orphan_disambiguation_and_craft() -> void:
 	_make_fx_plan_quest(w, "q_ab1")
 	w.svc.accept(w.player, "q_ab1", 0)
 	var cash0: int = w.player.linh_thach
-	w.svc.trigger_stage_event(w.player, w.sheet, RandomNumberGenerator.new(), "q_ab1", {"season_idx": 1})
+	w.svc.trigger_stage_event(w.player, w.sheet, DaoTestSuite.rng(3111), "q_ab1", {"season_idx": 1})
 	assert_eq(w.player.linh_thach, cash0 + 4, "stage 1 paid 4")
 	var ab: Dictionary = w.svc.abandon(w.player, "q_ab1", 0, 2, {"season_idx": 2})
 	assert_eq(str(ab.state), "failed", "AC-QS-49 abandon -> Failed")
@@ -431,7 +432,7 @@ func test_ac_qs_49_to_63_69_endings_orphan_disambiguation_and_craft() -> void:
 	var wo: Dictionary = _world()
 	_make_fx_plan_quest(wo, "q_orph")
 	wo.svc.accept(wo.player, "q_orph", 0)
-	wo.svc.trigger_stage_event(wo.player, wo.sheet, RandomNumberGenerator.new(), "q_orph", {"season_idx": 1})
+	wo.svc.trigger_stage_event(wo.player, wo.sheet, DaoTestSuite.rng(3112), "q_orph", {"season_idx": 1})
 	var po: String = _add_pill(wo, wo.player.id)
 	wo.svc.on_item_crafted(wo.player, po, 2)
 	wo.svc.on_craft(wo.player, "q_orph", po, 0, 2, {"season_idx": 2})
@@ -482,7 +483,7 @@ func test_ac_qs_49_to_63_69_endings_orphan_disambiguation_and_craft() -> void:
 		]
 	})
 	w57a.svc.accept(w57a.player, "q_57a", 0)
-	w57a.svc.trigger_stage_event(w57a.player, w57a.sheet, RandomNumberGenerator.new(), "q_57a", {"season_idx": 1})
+	w57a.svc.trigger_stage_event(w57a.player, w57a.sheet, DaoTestSuite.rng(3113), "q_57a", {"season_idx": 1})
 	var p57_1: String = _add_pill(w57a, w57a.player.id)
 	w57a.svc.on_item_crafted(w57a.player, p57_1, 2)
 	w57a.svc.on_craft(w57a.player, "q_57a", p57_1, 0, 2, {"season_idx": 2})
@@ -607,13 +608,13 @@ func test_ac_qs_55_64_to_68_71_87_88_136_formula_d_boons_legendary_and_insight()
 	q2["stage"] = 4
 	w.svc.put_quest(q2)
 
-	var r1: Dictionary = w.svc.trigger_stage_event(w.player, w.sheet, RandomNumberGenerator.new(), "q_maj1", {"season_idx": 1})
+	var r1: Dictionary = w.svc.trigger_stage_event(w.player, w.sheet, DaoTestSuite.rng(3114), "q_maj1", {"season_idx": 1})
 	assert_near(float(r1.payment.boon.paid_w), 4.0, 0.001, "AC-QS-67 first Major shrinks from 8 W to remaining 4 W")
 	assert_near(w.player.quest_gain_total_w, 48.0, 0.001, "AC-QS-67 lifetime total now at 48 W cap")
 	assert_eq(w.player.quest_boons.size(), 1, "AC-QS-67 one boon added")
 	assert_near(float(w.player.quest_boons[0].mods[0].value), 4.0, 0.001, "AC-QS-67 attack_pct shrunk to +4.0")
 
-	var r2: Dictionary = w.svc.trigger_stage_event(w.player, w.sheet, RandomNumberGenerator.new(), "q_maj2", {"season_idx": 2})
+	var r2: Dictionary = w.svc.trigger_stage_event(w.player, w.sheet, DaoTestSuite.rng(3115), "q_maj2", {"season_idx": 2})
 	assert_near(float(r2.payment.boon.paid_w), 0.0, 0.001, "AC-QS-67 second Major pays 0 W at cap")
 	assert_eq(w.player.quest_boons.size(), 1, "AC-QS-67 no second boon added")
 
@@ -637,7 +638,7 @@ func test_ac_qs_55_64_to_68_71_87_88_136_formula_d_boons_legendary_and_insight()
 	var qt68: Dictionary = w68.svc.get_quest("q_tp68")
 	qt68["stage"] = 4
 	w68.svc.put_quest(qt68)
-	var r68: Dictionary = w68.svc.trigger_stage_event(w68.player, w68.sheet, RandomNumberGenerator.new(), "q_tp68", {"season_idx": 1})
+	var r68: Dictionary = w68.svc.trigger_stage_event(w68.player, w68.sheet, DaoTestSuite.rng(3116), "q_tp68", {"season_idx": 1})
 	assert_eq(int(r68.payment.tree_points), 0, "AC-QS-68 < tree_point_w room pays 0 tree points")
 	assert_eq(w68.player.tree_points, 0, "AC-QS-68 player tree_points unchanged")
 	assert_near(w68.player.quest_gain_total_w, 47.0, 0.001, "AC-QS-68 total W unchanged")
@@ -656,7 +657,7 @@ func test_ac_qs_55_64_to_68_71_87_88_136_formula_d_boons_legendary_and_insight()
 	w55.db.get_record("people", w55.offerer_id)["estate_at_death"] = 1000.0
 	w55.svc.tick_season(w55.player, w55.sheet, 0, 1, {"season_idx": 1})
 	assert_eq(str(w55.svc.get_quest("q_maj_orph").state), "orphaned", "AC-QS-55 orphaned")
-	w55.svc.trigger_stage_event(w55.player, w55.sheet, RandomNumberGenerator.new(), "q_maj_orph", {"season_idx": 2})
+	w55.svc.trigger_stage_event(w55.player, w55.sheet, DaoTestSuite.rng(3117), "q_maj_orph", {"season_idx": 2})
 	assert_eq(w55.player.quest_boons.size(), 0, "AC-QS-55 Orphaned Major pays no lasting gain")
 	assert_near(w55.player.quest_gain_total_w, 0.0, 0.001, "AC-QS-55 quest_gain_total_w remains 0")
 
@@ -680,7 +681,7 @@ func test_ac_qs_55_64_to_68_71_87_88_136_formula_d_boons_legendary_and_insight()
 		var ql: Dictionary = wl.svc.get_quest(qid)
 		ql["stage"] = 5
 		wl.svc.put_quest(ql)
-		var rl: Dictionary = wl.svc.trigger_stage_event(wl.player, wl.sheet, RandomNumberGenerator.new(), qid, {"season_idx": idx + 1})
+		var rl: Dictionary = wl.svc.trigger_stage_event(wl.player, wl.sheet, DaoTestSuite.rng(3118), qid, {"season_idx": idx + 1})
 		assert_eq(int(rl.payment.above_cap_item.rarity), 6, "AC-QS-87 Legendary #%d pays rarity-6 item unchanged" % (idx + 1))
 
 	_make_fx_plan_quest(wl, "q_leg_orph", {
@@ -694,7 +695,7 @@ func test_ac_qs_55_64_to_68_71_87_88_136_formula_d_boons_legendary_and_insight()
 	wl.db.get_record("people", wl.offerer_id)["alive"] = false
 	wl.db.get_record("people", wl.offerer_id)["estate_at_death"] = 50000.0
 	wl.svc.tick_season(wl.player, wl.sheet, 1, 0, {"season_idx": 4})
-	var rlo: Dictionary = wl.svc.trigger_stage_event(wl.player, wl.sheet, RandomNumberGenerator.new(), "q_leg_orph", {"season_idx": 5})
+	var rlo: Dictionary = wl.svc.trigger_stage_event(wl.player, wl.sheet, DaoTestSuite.rng(3119), "q_leg_orph", {"season_idx": 5})
 	assert_true((rlo.payment.above_cap_item as Dictionary).is_empty(), "AC-QS-88 Orphaned Legendary pays no above-cap item")
 
 	# AC-QS-136: Active quest planning insight, player gains insight elsewhere before payment -> pays nothing, rest of final pay stands.
@@ -711,7 +712,7 @@ func test_ac_qs_55_64_to_68_71_87_88_136_formula_d_boons_legendary_and_insight()
 	wi.svc.put_quest(qi)
 	wi.player.has_insight = true  # gained elsewhere before payment!
 	var cash_i0: int = wi.player.linh_thach
-	var ri: Dictionary = wi.svc.trigger_stage_event(wi.player, wi.sheet, RandomNumberGenerator.new(), "q_ins", {"season_idx": 1})
+	var ri: Dictionary = wi.svc.trigger_stage_event(wi.player, wi.sheet, DaoTestSuite.rng(3120), "q_ins", {"season_idx": 1})
 	assert_false(bool(ri.payment.insight), "AC-QS-136 insight pays nothing when already held")
 	assert_eq(wi.player.linh_thach - cash_i0, 20, "AC-QS-136 rest of final pay stands")
 
@@ -723,7 +724,7 @@ func test_ac_qs_93_to_97_99_100_target_and_place_loss() -> void:
 	var w1: Dictionary = _world()
 	_make_fx_plan_quest(w1, "q_93_orph", {"outcomes": [{"on": "completed", "role": "offerer", "effect": "wealth", "amount_share": 0.10}]})
 	w1.svc.accept(w1.player, "q_93_orph", 0)
-	w1.svc.trigger_stage_event(w1.player, w1.sheet, RandomNumberGenerator.new(), "q_93_orph", {"season_idx": 1})
+	w1.svc.trigger_stage_event(w1.player, w1.sheet, DaoTestSuite.rng(3121), "q_93_orph", {"season_idx": 1})
 	var rec93: Dictionary = w1.db.get_record("people", w1.recipient_id)
 	WorldMoney.settle_death(w1.gd, w1.db, w1.money, rec93, "")
 	rec93["alive"] = false
@@ -746,7 +747,7 @@ func test_ac_qs_93_to_97_99_100_target_and_place_loss() -> void:
 	w2.svc.put_quest(qd)
 	w2.svc.accept(w2.player, "q_93_drop", 0)
 	var cash_d0: int = w2.player.linh_thach
-	w2.svc.trigger_stage_event(w2.player, w2.sheet, RandomNumberGenerator.new(), "q_93_drop", {"season_idx": 1})
+	w2.svc.trigger_stage_event(w2.player, w2.sheet, DaoTestSuite.rng(3122), "q_93_drop", {"season_idx": 1})
 	w2.db.get_record("people", w2.recipient_id)["alive"] = false
 	w2.svc.tick_season(w2.player, w2.sheet, 0, 2, {"season_idx": 2})
 	assert_eq(str(w2.svc.get_quest("q_93_drop").state), "dropped", "AC-QS-93 later target lost (drop) -> Dropped")
@@ -781,7 +782,7 @@ func test_ac_qs_93_to_97_99_100_target_and_place_loss() -> void:
 	assert_eq(ws.svc.get_quest("q_skip").budget.stage_pays, [4, 4, 9, 58], "FX-SKIP pays 4, 4, 9, 58")
 	# Kill recipient BEFORE stage 2 begins.
 	ws.db.get_record("people", ws.recipient_id)["alive"] = false
-	var s1_res: Dictionary = ws.svc.trigger_stage_event(ws.player, ws.sheet, RandomNumberGenerator.new(), "q_skip", {"season_idx": 1})
+	var s1_res: Dictionary = ws.svc.trigger_stage_event(ws.player, ws.sheet, DaoTestSuite.rng(3123), "q_skip", {"season_idx": 1})
 	assert_eq(int(ws.svc.get_quest("q_skip").stage), 3, "AC-QS-95 stage 2 auto-skipped, stage 3 starts")
 	assert_eq(s1_res.skipped_stages, [2], "AC-QS-95 stage 2 recorded skipped")
 	assert_eq(int(ws.svc.get_quest("q_skip").paid_total), 4, "AC-QS-95 stage 2 paid 0")
@@ -847,6 +848,303 @@ func test_ac_qs_93_to_97_99_100_target_and_place_loss() -> void:
 	w100b.svc.tick_season(w100b.player, w100b.sheet, 0, 1, {"season_idx": 1})
 	assert_eq(str(w100b.svc.get_quest("q_p_lat").state), "orphaned", "AC-QS-100 later stage place lost -> Orphaned")
 	var tr0: float = float(w100b.db.get_record("sects", w100b.sect_id).treasury)
-	w100b.svc.trigger_stage_event(w100b.player, w100b.sheet, RandomNumberGenerator.new(), "q_p_lat", {"season_idx": 2})
+	w100b.svc.trigger_stage_event(w100b.player, w100b.sheet, DaoTestSuite.rng(3124), "q_p_lat", {"season_idx": 2})
 	assert_true(float(w100b.db.get_record("sects", w100b.sect_id).treasury) < tr0, "AC-QS-100 board sect treasury paid orphan reward")
 	assert_near(float(w100b.money.season_check().gap), 0.0, 1e-6, "AC-QS-100 MoneyLedger conservation gap == 0")
+
+
+# === War Quests, Patrol Presence, Travel Slack & Board Rumor Leads ===
+
+
+func _make_quest_world() -> Dictionary:
+	var gd := game_data()
+	var db := WorldDB.new()
+	db.put("world", {"id": "w_meta", "seed": "lane_a5_q"})
+	var r1: String = db.add("regions", {"name": "Trung Nguyên", "continent_id": 1})
+	var p1: String = db.add("places", {"name": "Thanh Thành", "region_id": r1, "kind": "city", "density": 1.5, "links": []})
+	var p2: String = db.add("places", {"name": "Biên Ải", "region_id": r1, "kind": "ruin", "density": 1.2, "links": []})
+	var p3: String = db.add("places", {"name": "Cô Đảo", "region_id": r1, "kind": "island", "density": 1.0, "links": []})
+	db.get_record("places", p1).links.append({"to": p2, "seasons": 1.5})
+	db.get_record("places", p2).links.append({"to": p1, "seasons": 1.5})
+	# p3 is intentionally disconnected (inaccessible).
+
+	var s1: String = db.add("sects", {
+		"name": "Thanh Vân Tông", "kind": "great", "status": "active",
+		"hq_place_id": p1, "region_id": r1, "treasury": 5000.0, "members": [],
+	})
+	var s2: String = db.add("sects", {
+		"name": "Hắc Sát Môn", "kind": "great", "status": "active",
+		"hq_place_id": p2, "region_id": r1, "treasury": 5000.0, "members": [],
+	})
+	var npc1: String = db.add("people", {
+		"name": "Trưởng Lão Giáp", "alive": true, "is_player": false, "is_beast": false,
+		"realm_index": 2, "stage": 1, "sect_id": s1, "location_id": p1, "attitude": 20, "linh_thach": 500.0,
+	})
+	var npc2: String = db.add("people", {
+		"name": "Địch Tướng Ất", "alive": true, "is_player": false, "is_beast": false,
+		"realm_index": 1, "stage": 1, "sect_id": s2, "location_id": p2, "attitude": -40, "linh_thach": 200.0,
+	})
+	db.get_record("sects", s1)["leader_id"] = npc1
+	db.get_record("sects", s1)["members"] = [npc1]
+	db.get_record("sects", s2)["leader_id"] = npc2
+	db.get_record("sects", s2)["members"] = [npc2]
+	db.get_record("places", p1)["holder"] = s1
+
+	db.put("world", {
+		"id": SectPolitics.WARS,
+		"wars": [{"id": 1, "a": s1, "d": s2, "ws": 0, "goal": {"threshold": 30}, "status": "active"}],
+		"next": 2,
+	})
+
+	var player := Character.new()
+	player.id = "c_player"
+	player.name = "Lý Tầm"
+	player.realm_index = 1
+	player.stage = 0
+	player.location_id = p1
+	player.sect_id = s1
+	player.alive = true
+	player.linh_thach = 100
+	var pdict: Dictionary = player.to_dict()
+	pdict["is_player"] = true
+	db.put("people", pdict)
+
+	var svc := _QuestService.new(gd, db)
+	return {
+		"gd": gd, "db": db, "svc": svc, "player": player,
+		"p1": p1, "p2": p2, "p3": p3, "s1": s1, "s2": s2, "npc1": npc1, "npc2": npc2,
+	}
+
+
+func test_war_quest_completion_shifts_w_wars_warscore_by_tier() -> void:
+	var w: Dictionary = _make_quest_world()
+	var svc: QuestService = w.svc
+	var db: WorldDB = w.db
+	var player: Character = w.player
+
+	var cases := [
+		["qt_p3_war_banner_scouting", "errand", 3],
+		["qt_p3_war_vanguard_skirmish", "ordinary", 5],
+		["qt_p3_war_formation_sabotage", "major", 8],
+	]
+	var expected_ws: int = 0
+	for c in cases:
+		var tid: String = str(c[0])
+		var tier: String = str(c[1])
+		var delta: int = int(c[2])
+		var qid: String = "q_%s" % tier
+		svc.put_quest({
+			"id": qid,
+			"template_id": tid,
+			"name": "War %s" % tier,
+			"tier": tier,
+			"offer_kind": "sect",
+			"offerer_id": w.s1,
+			"offerer_root_id": w.npc1,
+			"offerer_sect_id": w.s1,
+			"adversary_id": w.s2,
+			"place_id": w.p1,
+			"state": "active",
+			"stage": 1,
+			"stages_done": 0,
+			"seasons_spent": 0,
+			"paid_total": 0,
+			"paid_rewards": [],
+			"skipped_stages": [],
+			"defeat_holds": {},
+			"defeat_opened": {},
+			"player_id": player.id,
+			"budget": {"B": 100, "stage_pays": [100]},
+			"plan": {
+				"tier": tier,
+				"stages": [{"kind": "visit", "place_id": w.p1, "window": 2, "rewards": [{"type": "linh_thach", "amount": 10}]}],
+				"outcomes": [],
+			},
+			"outcomes": [],
+		})
+		var res: Array = svc.on_arrive_place(player, w.p1, 1250, 0)
+		assert_eq(res.size(), 1, "%s completed" % tid)
+		expected_ws += delta
+		var wrow: Dictionary = Array(db.get_record("world", SectPolitics.WARS).get("wars", []))[0] as Dictionary
+		assert_eq(int(wrow.ws), expected_ws, "%s (%s) shifted w_wars.ws by +%d to %d" % [tid, tier, delta, expected_ws])
+
+	# War-quest bound to a different war_id must NOT fall back to an unrelated active war
+	svc.put_quest({
+		"id": "q_war_mismatch",
+		"template_id": "qt_p3_war_banner_scouting",
+		"name": "Wrong War",
+		"tier": "errand",
+		"offer_kind": "sect",
+		"offerer_id": w.s1,
+		"offerer_root_id": w.npc1,
+		"offerer_sect_id": w.s1,
+		"adversary_id": w.s2,
+		"place_id": w.p1,
+		"source_fact": {"id": "e_old_war", "data": {"war_id": "999"}},
+		"state": "active",
+		"stage": 1,
+		"stages_done": 0,
+		"seasons_spent": 0,
+		"paid_total": 0,
+		"paid_rewards": [],
+		"skipped_stages": [],
+		"defeat_holds": {},
+		"defeat_opened": {},
+		"player_id": player.id,
+		"budget": {"B": 100, "stage_pays": [100]},
+		"plan": {
+			"tier": "errand",
+			"stages": [{"kind": "visit", "place_id": w.p1, "window": 2, "rewards": [{"type": "linh_thach", "amount": 10}]}],
+			"outcomes": [],
+		},
+		"outcomes": [],
+	})
+	svc.on_arrive_place(player, w.p1, 1250, 1)
+	var wrow_after: Dictionary = Array(db.get_record("world", SectPolitics.WARS).get("wars", []))[0] as Dictionary
+	assert_eq(int(wrow_after.ws), expected_ws, "mismatched war_id never falls back to unrelated active war")
+
+
+func test_patrol_presence_field_vs_remote_and_grandfathered_contracts() -> void:
+	var w: Dictionary = _make_quest_world()
+	var svc: QuestService = w.svc
+	var player: Character = w.player
+	player.location_id = w.p1
+
+	# 1. Field mission at p2 MUST reject when player is at p1, and succeed after travelling to p2.
+	svc.put_quest({
+		"id": "q_field", "template_id": "qt_errand_patrol_duty", "tier": "errand",
+		"offer_kind": "sect", "offerer_id": w.s1, "offerer_root_id": w.npc1, "offerer_sect_id": w.s1,
+		"place_id": w.p1, "state": "active", "stage": 1, "stages_done": 0, "seasons_spent": 0,
+		"paid_total": 0, "paid_rewards": [], "skipped_stages": [], "defeat_holds": {}, "defeat_opened": {},
+		"player_id": player.id, "budget": {"B": 50, "stage_pays": [50]},
+		"plan": {"tier": "errand", "stages": [{"kind": "mission", "seasons": 1, "window": 2, "place_id": w.p2, "presence": "field"}]},
+		"outcomes": [],
+	})
+	var bad_loc: Dictionary = svc.run_mission_stage(player, "q_field", 1250, 0)
+	assert_false(bool(bad_loc.ok), "field mission rejected at wrong place")
+	assert_eq(str(bad_loc.reason), "wrong_place", "wrong_place error returned")
+	assert_eq(str(bad_loc.required_place_id), w.p2, "required_place_id names target place")
+
+	player.location_id = w.p2
+	var ok_field: Dictionary = svc.run_mission_stage(player, "q_field", 1250, 1)
+	assert_true(bool(ok_field.ok) and bool(ok_field.stage_completed), "field mission succeeds at required target place")
+
+	# 2. Remote mission at p1 succeeds even while player is at p2.
+	svc.put_quest({
+		"id": "q_remote", "template_id": "qt_errand_archive_copy", "tier": "errand",
+		"offer_kind": "sect", "offerer_id": w.s1, "offerer_root_id": w.npc1, "offerer_sect_id": w.s1,
+		"place_id": w.p1, "state": "active", "stage": 1, "stages_done": 0, "seasons_spent": 0,
+		"paid_total": 0, "paid_rewards": [], "skipped_stages": [], "defeat_holds": {}, "defeat_opened": {},
+		"player_id": player.id, "budget": {"B": 50, "stage_pays": [50]},
+		"plan": {"tier": "errand", "stages": [{"kind": "mission", "seasons": 1, "window": 2, "place_id": w.p1, "presence": "remote"}]},
+		"outcomes": [],
+	})
+	var ok_remote: Dictionary = svc.run_mission_stage(player, "q_remote", 1250, 2)
+	assert_true(bool(ok_remote.ok) and bool(ok_remote.stage_completed), "remote mission succeeds from another place")
+
+	# 3. Legacy grandfathered contract without `presence` succeeds from anywhere.
+	svc.put_quest({
+		"id": "q_legacy", "template_id": "qt_legacy", "tier": "errand",
+		"offer_kind": "sect", "offerer_id": w.s1, "offerer_root_id": w.npc1, "offerer_sect_id": w.s1,
+		"place_id": w.p1, "state": "active", "stage": 1, "stages_done": 0, "seasons_spent": 0,
+		"paid_total": 0, "paid_rewards": [], "skipped_stages": [], "defeat_holds": {}, "defeat_opened": {},
+		"player_id": player.id, "budget": {"B": 50, "stage_pays": [50]},
+		"plan": {"tier": "errand", "stages": [{"kind": "mission", "seasons": 1, "window": 2, "place_id": w.p1}]},
+		"outcomes": [],
+	})
+	var ok_legacy: Dictionary = svc.run_mission_stage(player, "q_legacy", 1250, 3)
+	assert_true(bool(ok_legacy.ok) and bool(ok_legacy.stage_completed), "grandfathered mission without presence stays allowed")
+
+	# 4. All mission stages in quest_templates.json carry valid presence and validate cleanly.
+	var errs: Array = _QuestValidator.validate_templates(w.gd)
+	assert_eq(errs, [], "quest_templates.json passes full QuestValidator")
+	var tagged_count: int = 0
+	var by_tid := {}
+	for raw_t in _QuestRules.templates(w.gd):
+		var td: Dictionary = raw_t as Dictionary
+		by_tid[str(td.get("id", ""))] = td
+		for raw_s in Array(td.get("stages", [])):
+			if str((raw_s as Dictionary).get("kind", "")) == "mission":
+				var pr: String = str((raw_s as Dictionary).get("presence", ""))
+				assert_true(pr == "field" or pr == "remote", "mission stage has explicit field/remote presence")
+				tagged_count += 1
+	assert_eq(tagged_count, 133, "tagged all 133 authored mission stages")
+	assert_eq(str(Array((by_tid["qt_errand_steward_escort"] as Dictionary).stages)[0].presence), "field", "steward escort re-tagged to field")
+	assert_eq(str(Array((by_tid["qt_a7_64"] as Dictionary).stages)[3].presence), "field", "qt_a7_64 ceremony guard re-tagged to field")
+	assert_eq(str(Array((by_tid["qt_a7_118"] as Dictionary).stages)[2].presence), "field", "qt_a7_118 envoy escort re-tagged to field")
+	assert_eq(str(Array((by_tid["qt_a7_126"] as Dictionary).stages)[2].presence), "field", "qt_a7_126 tomb sealing re-tagged to field")
+	assert_eq(str(Array((by_tid["qt_a7_130"] as Dictionary).stages)[3].presence), "field", "qt_a7_130 vault sealing re-tagged to field")
+
+
+func test_quest_travel_aware_remaining_seasons_and_inaccessible_distinction() -> void:
+	var w: Dictionary = _make_quest_world()
+	var player: Character = w.player
+	player.location_id = w.p1
+
+	# Quest: Stage 1 is a 3-season field mission at p2 with 1 season already done (2 left),
+	# Stage 2 is a 1-season remote mission at p1 (0 travel!),
+	# Stage 3 is a deliver at p1 (requires travelling back from p2 -> p1 = 1.5s + 1s stage work).
+	var q := {
+		"id": "q_slack",
+		"place_id": w.p1,
+		"stage": 1,
+		"deadline_season": 20,
+		"plan": {
+			"stages": [
+				{"kind": "mission", "seasons": 3, "seasons_done": 1, "place_id": w.p2, "presence": "field"},
+				{"kind": "mission", "seasons": 1, "place_id": w.p1, "presence": "remote"},
+				{"kind": "deliver", "seasons": 1, "place_id": w.p1},
+			]
+		},
+	}
+	var est: Dictionary = _QuestRules.estimate_remaining_seasons(w.db, player, q, Callable(), w.gd, {}, 10)
+	assert_true(bool(est.reachable), "all stops reachable")
+	assert_false(bool(est.has_inaccessible), "no inaccessible stops")
+	assert_eq(int(est.stage_seasons), 4, "stage work: (3 - 1) + 1 + 1 = 4 seasons")
+	assert_near(float(est.travel_seasons), 3.0, 0.001, "travel: p1->p2 (1.5) + p2->p1 (1.5) = 3.0s (remote mission skipped)")
+	assert_eq(int(est.total_seasons), 7, "total = 4 work + 3 travel = 7 seasons")
+	assert_eq(int(est.slack_seasons), 3, "deadline_season 20 - now 10 - total 7 = +3 slack")
+	assert_true(bool(est.can_meet_deadline), "can meet deadline")
+
+	# Same-place 0-season leg vs inaccessible stop distinction.
+	var q_local := {
+		"id": "q_local", "place_id": w.p1, "stage": 1, "deadline_season": 15,
+		"plan": {"stages": [{"kind": "visit", "place_id": w.p1}]},
+	}
+	var est_local: Dictionary = _QuestRules.estimate_remaining_seasons(w.db, player, q_local, Callable(), w.gd, {}, 10)
+	assert_true(bool(est_local.reachable), "same-place visit is reachable")
+	assert_near(float(est_local.travel_seasons), 0.0, 0.001, "same-place leg is 0.0 travel seasons")
+
+	var q_blocked := {
+		"id": "q_blocked", "place_id": w.p1, "stage": 1, "deadline_season": 30,
+		"plan": {"stages": [{"kind": "visit", "place_id": w.p3}]},
+	}
+	var est_blocked: Dictionary = _QuestRules.estimate_remaining_seasons(w.db, player, q_blocked, Callable(), w.gd, {}, 10)
+	assert_false(bool(est_blocked.reachable), "disconnected stop p3 marked reachable=false (not 0-season leg)")
+	assert_true(bool(est_blocked.has_inaccessible), "has_inaccessible true")
+	assert_eq(Array(est_blocked.inaccessible_stops).size(), 1, "1 inaccessible stop reported")
+	assert_false(bool(est_blocked.can_meet_deadline), "inaccessible quest cannot meet deadline")
+
+
+func test_offers_per_season_raised_and_board_major_rumor_lead() -> void:
+	var w: Dictionary = _make_quest_world()
+	var cfg: Dictionary = _QuestRules.config(w.gd)
+	assert_eq(int(cfg.get("offers_per_season", 0)), 3, "offers_per_season raised from 1 to 3")
+	assert_eq(int(cfg.get("board_major_rumor_leads_max", 0)), 1, "board_major_rumor_leads_max configured to 1")
+
+	var svc: QuestService = w.svc
+	var leads: Array = svc.board_rumor_leads(w.p1, w.player, null, 777, 1, true)
+	assert_eq(leads.size(), 1, "board surfaces up to 1 regional major rumor lead")
+	var lead: Dictionary = leads[0] as Dictionary
+	assert_eq(str(lead.get("tier", "")), "major", "rumor lead points to major tier quest")
+	assert_true(str(lead.get("contact_npc_id", "")) != "", "rumor lead names a living regional contact")
+	assert_true(str(lead.get("contact_place_id", "")) != "", "rumor lead names contact location")
+	assert_eq(int(lead.get("expires_season", -1)), 5, "major rumor lead expires_season == posted_season + 4")
+	var tname: String = str(lead.get("template_name", ""))
+	assert_false(tname.contains("{") or tname.contains("}"), "major rumor lead binds all display placeholders: %s" % tname)
+	# Lead persists until expires_season and rotates once expired
+	var leads_s2: Array = svc.board_rumor_leads(w.p1, w.player, null, 777, 2, true)
+	assert_eq(str((leads_s2[0] as Dictionary).get("id", "")), str(lead.get("id", "")), "lead persists before expires_season")
+	var leads_s5: Array = svc.board_rumor_leads(w.p1, w.player, null, 777, 5, true)
+	assert_eq(leads_s5.size(), 1, "expired lead replaced on refresh")
+	assert_eq(int((leads_s5[0] as Dictionary).get("posted_season", -1)), 5, "replacement lead stamped with new season")

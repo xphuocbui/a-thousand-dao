@@ -60,40 +60,50 @@ const SAFE_SYNERGY_KEYSTONES := {
 }
 
 
+static var _cast_world_gd: GameData = null
+static var _cast_world_snap: Dictionary = {}
+static var _cast_world_by_key: Dictionary = {}
+
+
 func after_test() -> void:
 	BuildGenerator.force_gdscript_allocator = false
+	super.after_test()
 
 
 func _build_cast_world() -> Dictionary:
-	var shipped_gd: GameData = game_data()
-	var files_copy: Dictionary = shipped_gd.registry.files().duplicate()
-	var wg_copy: Dictionary = shipped_gd.world_gen().duplicate(true)
-	wg_copy["people"]["world_cultivators"] = 0
-	wg_copy["people"]["world_cultivators_min"] = 0
-	if wg_copy.has("npc_builds") and wg_copy["npc_builds"] is Dictionary:
-		wg_copy["npc_builds"]["tree_alloc_budget_ms"] = 0.0
-	files_copy["world_generation"] = wg_copy
-	var build_gd := GameData.new()
-	build_gd.setup(DataRegistry.from_files(files_copy))
-	build_gd.freeze()
-	var tree := DaoDoTree.load_map(build_gd)
-	var builder := WorldBuilder.new(build_gd, tree)
-	var r := RandomNumberGenerator.new()
-	r.seed = SEED_INT
-	var db: WorldDB = builder.generate(r, SEED_STR)
-	var by_key: Dictionary = {}
-	for p in db.living():
-		if not (p is Dictionary) or bool((p as Dictionary).get("is_beast", false)):
-			continue
-		var ck: String = str((p as Dictionary).get("cast_key", ""))
-		if ck != "":
-			by_key[ck] = str((p as Dictionary).get("id", ""))
+	var tree: DaoDoTree = TestFixtures.tree()
+	if _cast_world_gd == null or _cast_world_snap.is_empty():
+		var shipped_gd: GameData = game_data()
+		var files_copy: Dictionary = shipped_gd.registry.files().duplicate()
+		var wg_copy: Dictionary = shipped_gd.world_gen().duplicate(true)
+		wg_copy["people"]["world_cultivators"] = 0
+		wg_copy["people"]["world_cultivators_min"] = 0
+		if wg_copy.has("npc_builds") and wg_copy["npc_builds"] is Dictionary:
+			wg_copy["npc_builds"]["tree_alloc_budget_ms"] = 0.0
+		files_copy["world_generation"] = wg_copy
+		var build_gd := GameData.new()
+		build_gd.setup(DataRegistry.from_files(files_copy))
+		build_gd.freeze()
+		var builder := WorldBuilder.new(build_gd, tree)
+		var r := DaoTestSuite.rng(SEED_INT)
+		var db0: WorldDB = builder.generate(r, SEED_STR)
+		var by_key0: Dictionary = {}
+		for p in db0.living():
+			if not (p is Dictionary) or bool((p as Dictionary).get("is_beast", false)):
+				continue
+			var ck: String = str((p as Dictionary).get("cast_key", ""))
+			if ck != "":
+				by_key0[ck] = str((p as Dictionary).get("id", ""))
+		_cast_world_gd = build_gd
+		_cast_world_snap = db0.to_dict(false)
+		_cast_world_by_key = by_key0
+	var db: WorldDB = WorldDB.from_dict(_cast_world_snap, true, true)
 	return {
-		"gd": build_gd,
+		"gd": _cast_world_gd,
 		"tree": tree,
 		"db": db,
-		"bg": BuildGenerator.new(build_gd, tree, db),
-		"by_key": by_key,
+		"bg": BuildGenerator.new(_cast_world_gd, tree, db),
+		"by_key": _cast_world_by_key.duplicate(),
 	}
 
 

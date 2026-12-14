@@ -143,8 +143,10 @@ static func load_from_store(s: Object, store: SaveStore, slot: String) -> Dictio
 ## Returns {ok, lines}. On failure, no session fields are mutated and running rating batches are untouched.
 ## Defaults [param owns_dict] to false so caller mutations cannot alias live WorldDB records; disk-load paths
 ## handing over a freshly JSON-parsed dictionary owned exclusively by this load may pass true (ADR-0011 D4).
+## Defaults [param skip_validation] to false so production saves always validate; trusted in-process test
+## snapshots may pass true to skip redundant [method validate_db_dict] table traversal.
 ## Job. One at a time, off the main thread (ADR-0006).
-static func load_dict(s: Object, d: Variant, owns_dict: bool = false) -> Dictionary:
+static func load_dict(s: Object, d: Variant, owns_dict: bool = false, skip_validation: bool = false) -> Dictionary:
 	# 1(a). Root Dictionary and exact-integer version gate.
 	if not (d is Dictionary):
 		return _err("Save data must be a Dictionary.")
@@ -238,9 +240,10 @@ static func load_dict(s: Object, d: Variant, owns_dict: bool = false) -> Diction
 			)
 
 	# 1(d). Structural validation across all remaining deserializers and state-tuple invariants (pre-mutation).
-	var db_err: String = validate_db_dict(raw_db)
-	if db_err != "":
-		return _err(db_err)
+	if not skip_validation:
+		var db_err: String = validate_db_dict(raw_db)
+		if db_err != "":
+			return _err(db_err)
 	var raw_people_v: Variant = raw_tables.get("people", null)
 	if not (raw_people_v is Dictionary) or not (raw_people_v as Dictionary).has(pid):
 		return _err("Save references missing player '%s'." % pid)

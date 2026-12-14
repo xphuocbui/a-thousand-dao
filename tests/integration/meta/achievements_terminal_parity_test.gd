@@ -15,26 +15,13 @@ const _Achievements := preload("res://src/gameplay/meta/achievements.gd")
 const _AchievementStore := preload("res://src/gameplay/meta/achievement_store.gd")
 const _TerminalMain := preload("res://src/debug_terminal/terminal_main.gd")
 
-static var _small_gd_cache: GameData = null
-
 var _tmp_dir: String = ""
 var _seq: int = 0
 var _apps_to_shutdown: Array[TerminalApp] = []
 
 
 static func _small_gd() -> GameData:
-	if _small_gd_cache != null:
-		return _small_gd_cache
-	var base := game_data()
-	var files_copy: Dictionary = base.registry.files().duplicate()
-	var wg: Dictionary = base.file("world_generation").duplicate(true)
-	wg["people"]["world_cultivators"] = 20
-	wg["people"]["world_cultivators_min"] = 0
-	files_copy["world_generation"] = wg
-	var gd := GameData.new()
-	gd.setup(DataRegistry.from_files(files_copy))
-	_small_gd_cache = gd
-	return _small_gd_cache
+	return TestFixtures.small_game_data(false)
 
 
 class BufferIO extends TerminalIO:
@@ -63,6 +50,7 @@ class BufferIO extends TerminalIO:
 
 
 func before_test() -> void:
+	super.before_test()
 	_seq += 1
 	_tmp_dir = "user://m2_ach003_term_%d_%d" % [OS.get_process_id(), _seq]
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(_tmp_dir))
@@ -77,6 +65,7 @@ func after_test() -> void:
 	if _tmp_dir != "":
 		_remove_tree(ProjectSettings.globalize_path(_tmp_dir))
 	_tmp_dir = ""
+	super.after_test()
 
 
 static func _remove_tree(abs_dir: String) -> void:
@@ -93,7 +82,7 @@ func _tmp_file(name: String) -> String:
 	return _tmp_dir.path_join(name)
 
 
-func _make_app(io: BufferIO, ach_path: String = "", force_cheat: bool = false, use_small_gd: bool = false) -> TerminalApp:
+func _make_app(io: BufferIO, ach_path: String = "", force_cheat: bool = false, use_small_gd: bool = true) -> TerminalApp:
 	var gd: GameData = _small_gd() if use_small_gd else game_data()
 	var llm := LlmService.new(gd)
 	llm.enabled = false
@@ -215,7 +204,8 @@ func test_ac4_start_menu_achievements_and_terminal_views_categories_tags_warning
 	color_io.color = true
 	var llm := LlmService.new(gd)
 	llm.enabled = false
-	var s := GameSession.new(gd, llm, TestFixtures.tree(), null, book)
+	var s := track_session(GameSession.new(gd, llm, TestFixtures.tree(), null, book))
+	s.ratings_background = false
 	s.player = TestFixtures.character({"hoa": 60.0}, 50, 1, 0)
 	s.player.birth_mode = "tu_dinh"
 	s.cheated = true

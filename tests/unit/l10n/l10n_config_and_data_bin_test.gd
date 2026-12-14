@@ -41,10 +41,10 @@ static func _rm_tree(dir_path: String) -> void:
 	DirAccess.remove_absolute(dir_path)
 
 
-static func _write_text(abs_path: String, text: String) -> void:
+func _write_text(abs_path: String, text: String) -> void:
 	DirAccess.make_dir_recursive_absolute(abs_path.get_base_dir())
 	var f := FileAccess.open(abs_path, FileAccess.WRITE)
-	assert(f != null, "failed to open %s for writing" % abs_path)
+	assert_true(f != null, "failed to open %s for writing" % abs_path)
 	f.store_string(text)
 	f.flush()
 	f.close()

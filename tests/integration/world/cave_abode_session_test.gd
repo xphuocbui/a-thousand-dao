@@ -5,7 +5,7 @@ extends DaoTestSuite
 
 
 func _session(origin: String = "tan_tu") -> GameSession:
-	var s := cached_session(4242, {"mode": "roll", "gender": "male", "origin": origin})
+	var s := track_session(cached_small_session(4242, {"mode": "roll", "gender": "male", "origin": origin}))
 	s.player.name = "Thợ Đất"
 	s.sync_player()
 	s.pending_event = {}
@@ -62,7 +62,7 @@ func test_a_life_at_the_abode_from_the_starting_room_to_a_reclaim() -> void:
 	assert_true(bool(s.formation_build("thanh_moc").ok), "the third slot")
 	s.sync_player()
 	var d: Dictionary = JSON.parse_string(JSON.stringify(s.to_dict()))
-	var t := GameSession.new(s.gd, s.llm, TestFixtures.tree())
+	var t := track_session(GameSession.new(s.gd, s.llm, TestFixtures.tree()))
 	assert_true(bool(t.load_dict(d).ok), "loaded")
 	var th: Dictionary = t.db.get_record("places", t.player.home_id)
 	assert_eq([CaveAbode.grade_of(th.qi.abode), CaveAbode.used(th.qi, t.player)], [2, 3], "grade and works survive a save")
@@ -84,8 +84,7 @@ func test_a_life_at_the_abode_from_the_starting_room_to_a_reclaim() -> void:
 
 func test_a_sect_member_is_housed_by_the_sect_not_a_starting_room() -> void:
 	var s := _session("tong_mon")
-	if s.player.sect_id == "":
-		return
+	assert_true(s.player.sect_id != "", "tong_mon origin starts inside a sect")
 	var seat: Dictionary = s.db.get_record("places", s.player.home_id)
 	var rec: Dictionary = seat.get("qi", {}).get("residences", {}).get(s.player.id, {})
 	assert_true(bool(rec.get("sect", false)), "a sect residence: %s" % str(rec))
@@ -94,8 +93,7 @@ func test_a_sect_member_is_housed_by_the_sect_not_a_starting_room() -> void:
 
 func test_loose_npcs_abode_payments_are_one_burn_abode_aggregate_ac_ca_16() -> void:
 	var s := _session()
-	if s.db.count(WorldEconomy.TABLE) == 0:
-		return
+	assert_true(s.db.count(WorldEconomy.TABLE) > 0, "world economy markets exist")
 	var loose: Array = s.db.living().filter(func(p): return not bool(p.get("is_player", false)) and not bool(p.get("is_beast", false)) and str(p.get("sect_id", "")) == "")
 	assert_false(loose.is_empty(), "loose cultivators exist")
 	var money := MoneyLedger.new(s.db)
@@ -121,8 +119,7 @@ func test_a_lost_lease_leaves_a_plain_grade_1_room_so_the_limits_still_hold() ->
 
 func test_burn_abode_takes_the_raise_the_upkeep_and_the_claim_and_never_the_arrays_ac_ca_16() -> void:
 	var s := _session()
-	if s.db.count(WorldEconomy.TABLE) == 0:
-		return
+	assert_true(s.db.count(WorldEconomy.TABLE) > 0, "world economy markets exist")
 	s.player.linh_thach = 100000
 	assert_true(bool(_open_near(s, 0).ok), "an abode")
 	var p: Character = s.player
@@ -171,12 +168,9 @@ func test_a_dead_hermit_at_grade_3_leaves_a_capped_claimable_ruin_rule_12() -> v
 	var ruin: Dictionary = s.db.get_record("places", str(made[0]))
 	assert_eq([str(ruin.qi.abode.state), CaveAbode.grade_of(ruin.qi.abode)], ["ruin", 3], "a Ruin at its grade")
 	assert_true(CaveAbode.claimable(ruin, s.player), "anyone may claim it")
-	var cfg: Dictionary = s.gd.file(CaveAbode.FILE)
-	var cap0 = cfg.get("ruin_cap", 40)
-	cfg["ruin_cap"] = 1
+	var gd_cap1: GameData = TestFixtures.mutable_game_data({CaveAbode.FILE: {"ruin_cap": 1}}, s.gd)
 	loose[1]["alive"] = false
-	var made2: Array = CaveAbode.npc_ruins(s.gd, s.db, 12)
-	cfg["ruin_cap"] = cap0
+	var made2: Array = CaveAbode.npc_ruins(gd_cap1, s.db, 12)
 	assert_eq(made2, made, "at the cap the oldest Ruin is reused")
 	assert_eq(s.db.count("places"), places0 + 1, "the places table stays bounded")
 	assert_true(str(s.db.get_record("places", str(made[0])).name).contains(str(loose[1].name)), "now the newer hermit's")

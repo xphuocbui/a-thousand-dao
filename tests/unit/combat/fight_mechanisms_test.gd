@@ -31,15 +31,15 @@ static func _dummy(fields: Dictionary = {}, arts: Array = []) -> Dictionary:
 	return build
 
 
-static func _probe(a: Dictionary, b: Dictionary, log_on: bool = false, fight_seed: int = 3,
+func _probe(a: Dictionary, b: Dictionary, log_on: bool = false, fight_seed: int = 3,
 		order: int = Fight.Order.FIXED) -> FightProbeAdapter:
 	var k := CombatConstants.from_game_data(TestFixtures.game_data())
 	var loader := FighterProfileLoader.new(k)
 	var pa: FighterProfile = loader.from_sim_build(a, "a")
 	var pb: FighterProfile = loader.from_sim_build(b, "b")
-	assert(loader.errors.is_empty(), "; ".join(loader.errors))
+	assert_true(loader.errors.is_empty(), "; ".join(loader.errors))
 	var p: FightProbeAdapter = FightProbeAdapter.create(pa, pb, k, fight_seed, order, {}, log_on)
-	assert(p != null, "FightProbeAdapter.create returned null (debug fight_core DLL missing?)")
+	assert_true(p != null, "FightProbeAdapter.create returned null (debug fight_core DLL missing?)")
 	return p
 
 
@@ -457,3 +457,139 @@ func test_an_empowered_arts_hit_still_carries_its_technique() -> void:
 	p.set_basic_ready(SIDE_A, 1000000000)
 	p.act(SIDE_A)
 	assert_eq(int(p.get_counter(SIDE_A, "n")), 1, "the empowered hit matched its technique")
+
+
+func test_art_override_apply_all_fields_cycle_breaker_and_non_mutating_statuses() -> void:
+	assert_eq(ArtOverride.FIELDS.size(), 14, "ArtOverride.FIELDS covers all 14 override keys")
+	var base := ArtDef.new()
+	base.id = &"red-palm"
+	base.c = 1.0
+	base.element = &"fire"
+	base.extra_elements_s = ["metal"]
+	base.dtype = &"phys"
+	base.group = "red-sun"
+	base.tags = [&"palm"]
+	base.tags_s = ["palm"]
+	var base_st := _spec({"id": "burn", "stacks": 1})
+	base.statuses = [base_st]
+	base.steps = [ArtOverride.StepDef.new()]
+	base.empower = [ArtOverride.EmpowerDef.new()]
+
+	var ov_st := _spec({"id": "sundered", "stacks": 1})
+	var ov_statuses: Array[StatusSpec] = [ov_st]
+	var added_st := _spec({"id": "exposed", "stacks": 1})
+	var ov := ArtOverride.new()
+	ov.keys = [
+		"c_art",
+		"statuses",
+		"buff",
+		"debuff",
+		"split",
+		"convert",
+		"bypass",
+		"c_heal",
+		"qi_restore",
+		"cleanse",
+		"soul_part",
+		"dtype",
+		"tags",
+	]
+	ov.values = {
+		"c_art": 2.0,
+		"statuses": ov_statuses,
+		"buff": [3.0, 6.0],
+		"debuff": [2.0, null],
+		"split": [0.4, 0.6],
+		"convert": {"to": "fire", "share": 0.25},
+		"bypass": 0.3,
+		"c_heal": 1.25,
+		"qi_restore": 0.15,
+		"cleanse": 2,
+		"soul_part": 0.2,
+		"dtype": "fire",
+		"tags": ["sword", "burst"],
+	}
+	ov.has_c_mult = true
+	ov.c_mult = 1.5
+	ov.add_statuses = [added_st]
+
+	var applied: ArtDef = ov.apply(base)
+	assert_true(applied.steps.is_empty(), "ADR-0001 cycle breaker clears steps on applied copy")
+	assert_true(applied.empower.is_empty(), "ADR-0001 cycle breaker clears empower on applied copy")
+	assert_eq(base.steps.size(), 1, "base art keeps its original steps")
+	assert_eq(base.empower.size(), 1, "base art keeps its original empower")
+	assert_near(applied.c, 3.0, 1e-9, "c_art (2.0) then c_mult (1.5) == 3.0")
+	assert_near(applied.buff_n, 3.0, 1e-9, "buff count applied")
+	assert_near(applied.buff_dur, 6.0, 1e-9, "buff duration applied")
+	assert_near(applied.debuff_n, 2.0, 1e-9, "debuff count applied")
+	assert_near(applied.debuff_dur, -1.0, 1e-9, "null debuff duration defaults to -1.0")
+	assert_eq(applied.split.size(), 2, "split array copied")
+	assert_near(applied.split[0], 0.4, 1e-9, "split[0]")
+	assert_near(applied.split[1], 0.6, 1e-9, "split[1]")
+	assert_near(applied.convert_share, 0.25, 1e-9, "convert share applied")
+	assert_eq(applied.convert_to, &"fire", "convert target applied")
+	assert_near(applied.bypass, 0.3, 1e-9, "bypass applied")
+	assert_near(applied.heal, 1.25, 1e-9, "c_heal mapped to heal")
+	assert_near(applied.qi_restore, 0.15, 1e-9, "qi_restore applied")
+	assert_eq(applied.cleanse, 2, "cleanse applied")
+	assert_near(applied.soul_part, 0.2, 1e-9, "soul_part applied")
+	assert_eq(applied.dtype, &"fire", "dtype applied")
+	assert_eq(applied.tags, [&"sword", &"burst"], "tags StringNames applied")
+	assert_eq(applied.tags_s, ["sword", "burst"], "tags_s strings applied")
+	assert_eq(applied.statuses.size(), 2, "statuses + add_statuses combined")
+	assert_eq(ov_statuses.size(), 1, "add_statuses duplicates statuses without mutating override source array")
+	assert_eq(base.statuses.size(), 1, "base statuses untouched")
+	assert_eq(str(applied.ctx.get("dtype", "")), "fire", "ctx.dtype rebuilt")
+	assert_eq(str(applied.ctx.get("element", "")), "fire", "ctx.element preserved")
+	assert_eq(str(applied.ctx.get("art_id", "")), "red-palm", "ctx.art_id preserved")
+	assert_eq(str(applied.ctx.get("group", "")), "red-sun", "ctx.group preserved")
+	assert_eq(applied.ctx.get("tags", []), ["sword", "burst"], "ctx.tags rebuilt")
+	assert_eq(applied.ctx.get("extra_elements", []), ["metal"], "ctx.extra_elements preserved when non-empty")
+
+	# Legacy "kind" alias for dtype + zero-share convert clears convert_to + empty extra_elements omitted from ctx.
+	var base2 := ArtDef.new()
+	base2.id = &"plain-cut"
+	base2.dtype = &"phys"
+	base2.convert_to = &"fire"
+	base2.convert_share = 0.5
+	var ov_legacy := ArtOverride.new()
+	ov_legacy.keys = ["kind", "convert"]
+	ov_legacy.values = {"kind": "chaos", "convert": {"to": "water", "share": 0.0}}
+	var applied2: ArtDef = ov_legacy.apply(base2)
+	assert_eq(applied2.dtype, &"chaos", "legacy kind alias sets dtype")
+	assert_eq(str(applied2.ctx.get("dtype", "")), "chaos", "legacy kind alias updates ctx.dtype")
+	assert_near(applied2.convert_share, 0.0, 1e-9, "zero convert share clears share")
+	assert_eq(applied2.convert_to, &"", "zero convert share clears convert_to")
+	assert_false(applied2.ctx.has("extra_elements"), "ctx omits extra_elements when empty")
+
+
+func test_stack_math_four_wildcard_tiers_and_bidirectional_water_ice_share() -> void:
+	var table := {
+		"fire|debuff": 10.0,
+		"fire|*": 20.0,
+		"*|debuff": 30.0,
+		"*|*": 40.0,
+		"water|debuff": 99.0,
+		"fire|buff": 88.0,
+	}
+	assert_near(StackMath.stack_pct(table, "fire", "debuff"), 100.0, 1e-9, "all 4 wildcard tiers sum for fire|debuff")
+	assert_near(StackMath.stack_pct(table, "earth", "debuff"), 70.0, 1e-9, "*|debuff + *|* sum for unlisted element")
+	assert_near(StackMath.stack_pct(table, "earth", "buff"), 40.0, 1e-9, "*|* only for unlisted element and kind")
+	assert_near(StackMath.stack_pct({}, "fire", "debuff"), 0.0, 1e-9, "empty table returns 0")
+
+	var k := CombatConstants.from_game_data(game_data())
+	assert_true(k.water_ice_share > 0.0, "water_ice_share constant is positive")
+	var p := FighterProfile.new()
+	p.purity = {"water": 50.0, "ice": 40.0, "fire": 30.0}
+	p.stack_eff = {"water|buff": 25.0, "*|*": 15.0}
+
+	var exp_water_pur: float = 50.0 + k.water_ice_share * 40.0
+	var exp_ice_pur: float = 40.0 + k.water_ice_share * 50.0
+	var exp_water_pow: float = (1.0 + k.purity_stack_power * exp_water_pur) * 1.40
+	var exp_ice_pow: float = (1.0 + k.purity_stack_power * exp_ice_pur) * 1.15
+	assert_near(StackMath.stack_power(k, p, "water", "buff"), exp_water_pow, 1e-9, "water shares ice purity and sums water|buff + *|*")
+	assert_near(StackMath.stack_power(k, p, "ice", "debuff"), exp_ice_pow, 1e-9, "ice shares water purity bidirectionally")
+	assert_true(
+		StackMath.stack_power(k, p, "ice", "debuff") > (1.0 + k.purity_stack_power * 40.0) * 1.15,
+		"bidirectional water share strictly raises ice stack power"
+	)

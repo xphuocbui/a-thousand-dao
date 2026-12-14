@@ -3,19 +3,23 @@ extends DaoTestSuite
 ## (StateSnapshot, Advisor, GameQuery) leaves to_dict() (which holds the World DB and the session random stream's state)
 ## exactly as it was. A small world with Power Rankings on, so the power reads have rating records to touch.
 
-static var _on: GameData
+var _ro_session: GameSession = null
 
 
 static func _gd_on() -> GameData:
-	if _on == null:
-		_on = GameData.load_from("res://assets/data")
-		_on.world_gen().people.world_cultivators = 80
-		_on.world_gen().people.world_cultivators_min = 0
-		var k: Dictionary = _on.file("combat_rankings")
-		k["enabled"] = true
-		k["season_fight_budget"] = 240
-		k["worldgen_fight_budget"] = 120
-	return _on
+	return TestFixtures.small_game_data(true, 240, 120)
+
+
+func before() -> void:
+	super.before()
+	_ro_session = _session()
+
+
+func after() -> void:
+	if _ro_session != null and is_instance_valid(_ro_session):
+		_ro_session.shutdown()
+	_ro_session = null
+	super.after()
 
 
 func _session() -> GameSession:
@@ -27,7 +31,7 @@ func _session() -> GameSession:
 
 
 static func _state(s: GameSession) -> String:
-	return JSON.stringify(s.to_dict(), "", false, true)
+	return TestFixtures.state_digest(s)
 
 
 func test_reading_the_power_of_a_stale_player_changes_nothing() -> void:
@@ -160,7 +164,7 @@ func _build_reads(s: GameSession) -> Dictionary:
 
 
 func test_every_read_method_and_guidance_read_leaves_the_world_unchanged() -> void:
-	var s := _session()
+	var s := _ro_session
 	var reads := _build_reads(s)
 	var before: String = _state(s)
 	var rng_before: int = s.rng.state
@@ -185,7 +189,6 @@ func test_every_read_method_and_guidance_read_leaves_the_world_unchanged() -> vo
 		s_diag.shutdown()
 	else:
 		assert_eq(after, before, "all %d read methods left the world unchanged" % reads.size())
-	s.shutdown()
 
 
 func test_a_build_changing_action_refreshes_the_rating_and_opening_the_number_runs_no_panel_ac_pr_39() -> void:
@@ -259,7 +262,7 @@ func test_an_effect_record_id_resolves_to_its_effect_name_and_rule() -> void:
 
 
 func test_the_practice_fight_carries_each_side_s_sheet_for_the_portrait() -> void:
-	var s := _session()
+	var s := _ro_session
 	var npc: String = ""
 	for p in s.db.all("people"):
 		if not bool(p.get("is_player", false)) and bool(p.get("alive", true)) and not bool(p.get("is_beast", false)):
@@ -272,11 +275,10 @@ func test_the_practice_fight_carries_each_side_s_sheet_for_the_portrait() -> voi
 		for key in ["ward_pts", "ward_layer", "drain", "resist", "soul_res", "divine_sense", "crit_mult", "power"]:
 			assert_true(sh.has(key), "side %s's sheet has %s" % [side, key])
 		assert_true(f[side].has("effect_info"), "side %s names its Effects" % side)
-	s.shutdown()   # joins the season rating batch new_game started; without it the process exits under the thread
 
 
 func test_a_place_carries_its_catalogue_look_and_lore() -> void:
-	var s := _session()
+	var s := _ro_session
 	var here: String = str(s.player.location_id)
 	var lore: Dictionary = GameQuery.place_lore(s, here)
 	assert_true(str(lore.get("look", "")) != "" and str(lore.get("lore", "")) != "", "the player's place has a look and lore")
@@ -284,12 +286,11 @@ func test_a_place_carries_its_catalogue_look_and_lore() -> void:
 	var cat: Dictionary = s.gd.file("world_place_lore").places
 	assert_eq(str(lore.get("name", "")), str(cat[str(int(rec.continent_id))].name), "keyed by the continent place id")
 	assert_eq(GameQuery.place_lore(s, "no_such_place"), {}, "an unknown place has none")
-	s.shutdown()
 
 
 func test_the_character_read_carries_every_section_of_the_sheet() -> void:
 	# design/ux/character-sheet.md Acceptance Criteria: one read returns every field the window shows, Breakdowns included.
-	var s := _session()
+	var s := _ro_session
 	var v: Dictionary = GameQuery.character(s)
 	for key in ["name", "realm_label", "age", "lifespan", "power", "cultivation", "roots", "talents", "vitals", "combat", "slots",
 			"known", "gear", "crafts", "dao_do", "fate", "breakdowns"]:
@@ -301,7 +302,6 @@ func test_the_character_read_carries_every_section_of_the_sheet() -> void:
 	assert_eq(str(v.slots[0].slot), "main", "the main slot first")
 	assert_eq((v.cultivation.bottleneck as Dictionary).is_empty(), not CultivationRules.at_great_perfection(s.player, s.gd),
 		"the bottleneck block exactly at great perfection")
-	s.shutdown()
 
 
 func test_the_character_read_shows_the_bottleneck_block_at_great_perfection() -> void:
@@ -322,7 +322,7 @@ func test_the_character_read_shows_the_bottleneck_block_at_great_perfection() ->
 
 
 func test_the_inventory_read_lists_owned_items_with_their_verbs() -> void:
-	var s := _session()
+	var s := _ro_session
 	var v: Dictionary = GameQuery.inventory(s)
 	var owned: int = 0
 	for it in s.db.items_of(s.player.id):
@@ -334,11 +334,10 @@ func test_the_inventory_read_lists_owned_items_with_their_verbs() -> void:
 		if str(row.kind) == "artifact":
 			assert_true(Array(row.verbs).size() > 0, "a pháp bảo has a verb")
 	assert_true(int(v.gear.base_total) >= 5, "the base slots counted")
-	s.shutdown()
 
 
 func test_the_relationships_read_matches_the_tie_store() -> void:
-	var s := _session()
+	var s := _ro_session
 	var v: Dictionary = GameQuery.relationships(s)
 	var pid: String = s.player.id
 	assert_eq(int(v.cap), Ties.cap(s.gd, s.db, pid), "the cap")
@@ -346,11 +345,10 @@ func test_the_relationships_read_matches_the_tie_store() -> void:
 	assert_eq(Array(v.ties).size(), s.db.ties_of(pid).size(), "one row per tie record")
 	for t in v.ties:
 		assert_true(Array(t.kinds).size() > 0, "a tie row has a kind")
-	s.shutdown()
 
 
 func test_the_rankings_read_orders_by_rating_lists_the_player_and_agrees_with_the_box() -> void:
-	var s := _session()
+	var s := _ro_session
 	var v: Dictionary = GameQuery.rankings(s, s.player.realm_index)
 	assert_true(bool(v.on), "ratings are on in this suite")
 	assert_true(int(v.player_rank) > 0, "the player is listed")
@@ -365,7 +363,6 @@ func test_the_rankings_read_orders_by_rating_lists_the_player_and_agrees_with_th
 	var top: Dictionary = GameQuery.rankings(s, "top")
 	for r in top.rows:
 		assert_true(["Nguyên Anh", "Hóa Thần"].has(str(r.realm)), "the top list is Nguyên Anh and Hóa Thần only")
-	s.shutdown()
 
 
 func test_the_rankings_change_column_counts_places_since_the_snapshot() -> void:
@@ -392,17 +389,16 @@ func test_the_rankings_change_column_counts_places_since_the_snapshot() -> void:
 
 
 func test_the_abode_read_shows_the_starting_home() -> void:
-	var s := _session()
+	var s := _ro_session
 	var v: Dictionary = GameQuery.abode(s)
 	assert_true(bool(v.has_home), "a starting home (a free grade-1 room)")
 	assert_eq(int(v.grade), 1)
 	assert_true(int(v.slots) >= 1 and int(v.used) <= int(v.slots))
 	assert_true(Array(v.catalogue).size() > 0, "home works to build")
-	s.shutdown()
 
 
 func test_the_dao_do_node_route_is_the_tree_s_route() -> void:
-	var s := _session()
+	var s := _ro_session
 	var fr: Array = s.tree.frontier(s.player, s.gd)
 	assert_true(not fr.is_empty(), "a frontier")
 	var far: int = -1
@@ -416,14 +412,12 @@ func test_the_dao_do_node_route_is_the_tree_s_route() -> void:
 	var planned: Dictionary = GameQuery.dao_do_node(s, far, [int(fr[0])])
 	assert_true(Array(planned.route).size() <= Array(v.route).size(), "a plan shortens the route from its end")
 	assert_eq(int(GameQuery.dao_do(s).points), s.player.tree_points)
-	s.shutdown()
 
 
 func test_a_sheet_about_someone_no_longer_in_the_world_says_gone() -> void:
-	var s := _session()
+	var s := _ro_session
 	var v: Dictionary = GameQuery.character(s, "p_nobody")
 	assert_true(bool(v.get("gone", false)), "a stale history entry reads as gone, not as an error")
-	s.shutdown()   # joins the rating batch new_game started
 
 
 func test_a_new_character_knows_and_sets_the_starter_formation_and_can_change_it() -> void:
@@ -455,8 +449,13 @@ func test_the_practice_fight_record_carries_the_player_s_formation() -> void:
 	var s := _session()
 	var people: Array = GameQuery.people_at(s, s.player.location_id)
 	if people.is_empty():
-		s.shutdown()
-		return
+		for p in s.db.living():
+			if not bool(p.get("is_player", false)) and not bool(p.get("is_beast", false)):
+				p["location_id"] = s.player.location_id
+				s.db.put("people", p)
+				break
+		people = GameQuery.people_at(s, s.player.location_id)
+	assert_false(people.is_empty(), "precondition: at least one NPC at player's location for practice fight")
 	var f: Dictionary = GameQuery.practice_fight(s, str(people[0].id))
 	assert_true(bool(f.ok))
 	assert_eq(str(f.a.diagram.id), str(Diagrams.cfg(s.gd).starter), "the player's side draws its formation")
@@ -599,7 +598,7 @@ func test_stale_player_power_and_resources_show_question_mark_without_mutation()
 
 
 func test_provinces_and_dao_ways_are_pure_deep_copies() -> void:
-	var s := _session()
+	var s := _ro_session
 	var before: String = _state(s)
 	var rng_before: int = s.rng.state
 
@@ -619,7 +618,6 @@ func test_provinces_and_dao_ways_are_pure_deep_copies() -> void:
 
 	assert_eq(_state(s), before, "provinces() and dao_ways() leave WorldDB unchanged")
 	assert_eq(s.rng.state, rng_before, "provinces() and dao_ways() leave session.rng unchanged")
-	s.shutdown()
 
 
 func test_combat_engine_rules_and_default_combat_engine_rules_are_pure_deep_copies() -> void:

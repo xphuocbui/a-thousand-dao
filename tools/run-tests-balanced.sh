@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Thin wrapper for tools/run-tests-balanced.py (boot-aware LPT load-balanced GdUnit4 runner).
 # Examples:
-#   tools/run-tests-balanced.sh tests/unit/core tests/unit/random
+#   tools/run-tests-balanced.sh tests/unit/core tests/unit/combat
 #   tools/run-tests-balanced.sh --all --jobs 8
 #   tools/run-tests-balanced.sh --all --jobs 8 --plan
 set -euo pipefail

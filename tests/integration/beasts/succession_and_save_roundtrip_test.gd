@@ -8,35 +8,15 @@ extends DaoTestSuite
 ## + legacy v3 additive migration defaults.
 ## Spec: design/gdd/spirit-beasts.md (Rules 6, 8, 10; Edge Cases; AC-SB-14b, AC-SB-14c, AC-SB-22).
 
-static var _small_gd: GameData
-
-
 static func _gd_small() -> GameData:
-	if _small_gd != null:
-		return _small_gd
-	var base := game_data()
-	var files_copy: Dictionary = base.registry.files().duplicate()
-	var wg: Dictionary = base.file("world_generation").duplicate(true)
-	var cast: int = 0
-	for n in Dictionary(base.file("world_history").get("living_cast_by_realm", {})).values():
-		cast += int(n)
-	wg["people"]["world_cultivators"] = cast + 25
-	wg["people"]["world_cultivators_min"] = 0
-	files_copy["world_generation"] = wg
-	var rk: Dictionary = base.file("combat_rankings").duplicate(true)
-	rk["enabled"] = false
-	files_copy["combat_rankings"] = rk
-	var gd := GameData.new()
-	gd.setup(DataRegistry.from_files(files_copy))
-	_small_gd = gd
-	return gd
+	return TestFixtures.small_game_data(false)
 
 
 func _make_session(seed_v: int = 7001, mode: String = "continue", store: CodexStore = null) -> GameSession:
 	var gd: GameData = _gd_small()
 	var llm := LlmService.new(gd)
 	llm.enabled = false
-	var s := GameSession.new(gd, llm, TestFixtures.tree(), store)
+	var s := track_session(GameSession.new(gd, llm, TestFixtures.tree(), store))
 	s.ratings_background = false
 	s.db = TestFixtures.cached_world(7001, gd)
 	s.year = int(gd.file(WorldBuilder.HISTORY_FILE).start_year)
@@ -171,15 +151,14 @@ func _make_colony(cid: String, species_id: String, tier: int, count: int, mode: 
 
 
 func _json_roundtrip(s: GameSession) -> GameSession:
-	var raw: Dictionary = s.to_dict()
-	var payload: String = JSON.stringify(raw, "", false, true)
+	var payload: String = TestFixtures.state_digest(s)
 	var parsed: Dictionary = JSON.parse_string(payload)
 	var gd: GameData = _gd_small()
 	var llm := LlmService.new(gd)
 	llm.enabled = false
-	var s2 := GameSession.new(gd, llm, TestFixtures.tree(), s.codex_store)
+	var s2 := track_session(GameSession.new(gd, llm, TestFixtures.tree(), s.codex_store))
 	s2.ratings_background = false
-	var lr: Dictionary = s2.load_dict(parsed)
+	var lr: Dictionary = s2.load_dict(parsed, true)
 	assert_true(bool(lr.ok), "JSON round-trip load_dict succeeded: %s" % str(lr.lines))
 	return s2
 
@@ -789,16 +768,16 @@ func test_ac4_save_version_3_deep_equal_roundtrip_and_legacy_v3_defaults() -> vo
 	# Write & read through real SaveStore (full_precision JSON + crash-safe swap) into a temp test folder.
 	var test_dir: String = "user://test_sb007_roundtrip_%d" % Time.get_ticks_usec()
 	var store := SaveStore.new(test_dir)
-	var dump: Dictionary = s.to_dict()
+	var dump: Dictionary = s.to_dict(false)
 	assert_eq(int(dump.version), 3, "serialized save version == 3")
 	var w_err: int = store.write("sb007_slot", dump)
 	assert_eq(w_err, OK, "SaveStore.write succeeded")
 	var loaded_raw: Variant = store.read("sb007_slot")
 	assert_true(loaded_raw is Dictionary, "SaveStore.read returned Dictionary")
 
-	var s2 := GameSession.new(_gd_small(), LlmService.new(_gd_small()), TestFixtures.tree(), s.codex_store)
+	var s2 := track_session(GameSession.new(_gd_small(), LlmService.new(_gd_small()), TestFixtures.tree(), s.codex_store))
 	s2.ratings_background = false
-	var lr: Dictionary = s2.load_dict(loaded_raw)
+	var lr: Dictionary = s2.load_dict(loaded_raw, true)
 	assert_true(bool(lr.ok), "SaveStore round-trip load_dict succeeded: %s" % str(lr.lines))
 
 	# Verify all 21 authored beasts round-tripped deep-equal with exact int types.
@@ -836,7 +815,7 @@ func test_ac4_save_version_3_deep_equal_roundtrip_and_legacy_v3_defaults() -> vo
 	assert_eq(int(ac1["prepaid_feed_lt"]), 7, "prepaid_feed_lt round-tripped")
 
 	# Verify legacy pre-v2-beasts SAVE_VERSION = 3 fixture applies additive idempotent defaults!
-	var legacy_d: Dictionary = JSON.parse_string(JSON.stringify(dump, "", false, true))
+	var legacy_d: Dictionary = JSON.parse_string(TestFixtures.state_digest(s))
 	var leg_people: Dictionary = legacy_d["db"]["tables"]["people"]
 	var leg_player: Dictionary = leg_people[s.player.id]
 	leg_player.erase("insect_colonies")
@@ -845,9 +824,9 @@ func test_ac4_save_version_3_deep_equal_roundtrip_and_legacy_v3_defaults() -> vo
 		leg_beast.erase(drop_k)
 	leg_beast["beast_tags"] = ["crane", "bird"]
 
-	var s_leg := GameSession.new(_gd_small(), LlmService.new(_gd_small()), TestFixtures.tree(), s.codex_store)
+	var s_leg := track_session(GameSession.new(_gd_small(), LlmService.new(_gd_small()), TestFixtures.tree(), s.codex_store))
 	s_leg.ratings_background = false
-	var lr_leg: Dictionary = s_leg.load_dict(legacy_d)
+	var lr_leg: Dictionary = s_leg.load_dict(legacy_d, true)
 	assert_true(bool(lr_leg.ok), "legacy pre-v2-beasts v3 save loaded cleanly: %s" % str(lr_leg.lines))
 	assert_eq(s_leg.player.insect_colonies, [], "legacy v3 player defaults insect_colonies = []")
 	var mig_b: Dictionary = s_leg.db.get_record("people", b_ext2)

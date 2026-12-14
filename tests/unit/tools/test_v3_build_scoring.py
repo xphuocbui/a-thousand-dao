@@ -7,7 +7,7 @@ Verifies:
      - All P0/P1/BADGE rule classes & ratified Roundtable severability splits (B03, B04, B10, B11, B12, B24)
      - Static clock reachability math (``min_time_to_N_casts``) & optional sim-telemetry P0 escalation
   2. ``tools/design/world/assign_build_levels.py`` (Pass 3 / v3.1 Synergy-First):
-     - Decoupled ``build_depth (0..10)`` matches ``assets/data/world_history.json`` across all 2,015 entries
+     - Decoupled ``build_depth (0..10)`` matches ``assets/data/world_history.json`` across all entries (people + beasts)
      - Backward-compatible exports/fields required by ``export_characters.py`` & ``verify_site.py``
      - All 14 / 14 Grade S builds land at ``v3_mimic_tier == "apex"`` with 0 P0 traps
      - All 20 / 20 Roundtable stress-test builds produce exact expected ``v3_mimic_tier`` & badges
@@ -599,7 +599,10 @@ class TestV31BuildScoring(unittest.TestCase):
     def test_world_history_build_levels_match_and_backward_compat_exports(self) -> None:
         errors = abl.check_build_levels(REPO_ROOT, self.metrics)
         self.assertEqual(errors, [], f"world_history.json drift: {errors[:5]}")
-        self.assertEqual(len(self.metrics), 2038)
+        wh = json.loads((REPO_ROOT / "assets" / "data" / "world_history.json").read_text(encoding="utf-8"))
+        expected_total = len(wh.get("people", [])) + len(wh.get("beasts", []))
+        self.assertGreaterEqual(expected_total, 2058)
+        self.assertEqual(len(self.metrics), expected_total)
 
         # Verify required module exports & keys for export_characters.py / verify_site.py
         self.assertEqual(len(abl.BUILD_LEVEL_RUBRIC), 11)

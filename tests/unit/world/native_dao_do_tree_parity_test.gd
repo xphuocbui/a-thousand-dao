@@ -20,6 +20,7 @@ var _realm_by_id: Dictionary = {}
 
 
 func before() -> void:
+	super()
 	_WorldSimBackend.force_gdscript = false
 	_gd = game_data()
 	_tree = TestFixtures.tree()
@@ -31,10 +32,12 @@ func before() -> void:
 
 func after_test() -> void:
 	_WorldSimBackend.force_gdscript = false
+	super()
 
 
 func after() -> void:
 	_WorldSimBackend.force_gdscript = false
+	super()
 
 
 func _make_char(elements: Dictionary, variants: Dictionary = {}, realm: int = 2, road: Dictionary = {}) -> Character:
@@ -225,9 +228,10 @@ func test_path_to_parity_all_cast_targets_and_500_random_queries() -> void:
 
 	assert_eq(rand_mismatches, 0, "0 mismatches across 500 random v5 queries")
 	assert_true(rand_nonempty > 300, "most random queries produced non-empty paths (got %d)" % rand_nonempty)
-	print("[NativeDaoDoTree Parity] cast_targets=%d (nonempty=%d), random=500 (nonempty=%d): 0 mismatches" % [
-		cast_targets_checked, cast_nonempty, rand_nonempty
-	])
+	if OS.has_environment("DAO_TEST_VERBOSE"):
+		print("[NativeDaoDoTree Parity] cast_targets=%d (nonempty=%d), random=500 (nonempty=%d): 0 mismatches" % [
+			cast_targets_checked, cast_nonempty, rand_nonempty
+		])
 
 
 func test_synthetic_tie_breaks_and_edge_cases() -> void:
@@ -531,9 +535,10 @@ func test_add_mods_numeric_and_held_effects_parity_500_real_npcs() -> void:
 	assert_eq(fx_mismatches, 0, "0 held_effects mismatches across %d characters" % all_chars.size())
 	assert_true(stat_keys_checked > 3000, "checked thousands of stat keys (got %d)" % stat_keys_checked)
 	assert_true(effects_nonempty > 0, "verified non-empty held_effects (got %d chars)" % effects_nonempty)
-	print("[NativeDaoDoTree Mods Parity] chars=%d, stat_keys_checked=%d, chars_with_effects=%d: 0 diffs" % [
-		all_chars.size(), stat_keys_checked, effects_nonempty
-	])
+	if OS.has_environment("DAO_TEST_VERBOSE"):
+		print("[NativeDaoDoTree Mods Parity] chars=%d, stat_keys_checked=%d, chars_with_effects=%d: 0 diffs" % [
+			all_chars.size(), stat_keys_checked, effects_nonempty
+		])
 
 
 func test_microbench_path_to_and_add_mods_numeric() -> void:
@@ -649,9 +654,10 @@ func test_microbench_path_to_and_add_mods_numeric() -> void:
 	var mods_nat_mean: float = float(mods_nat_us) / 500.0
 	var mods_speedup: float = mods_gd_mean / maxf(mods_nat_mean, 0.001)
 
-	print("[NativeDaoDoTree Bench] path_to (600 queries): BEFORE=%.2f us/call (%d us), AFTER=%.2f us/call (%d us), speedup=%.2fx" % [
-		path_gd_mean, path_gd_us, path_nat_mean, path_nat_us, path_speedup
-	])
-	print("[NativeDaoDoTree Bench] add_mods_numeric (500 NPCs): BEFORE=%.2f us/NPC (%d us), AFTER=%.2f us/NPC (%d us), speedup=%.2fx" % [
-		mods_gd_mean, mods_gd_us, mods_nat_mean, mods_nat_us, mods_speedup
-	])
+	if OS.has_environment("DAO_TEST_VERBOSE"):
+		print("[NativeDaoDoTree Bench] path_to (600 queries): BEFORE=%.2f us/call (%d us), AFTER=%.2f us/call (%d us), speedup=%.2fx" % [
+			path_gd_mean, path_gd_us, path_nat_mean, path_nat_us, path_speedup
+		])
+		print("[NativeDaoDoTree Bench] add_mods_numeric (500 NPCs): BEFORE=%.2f us/NPC (%d us), AFTER=%.2f us/NPC (%d us), speedup=%.2fx" % [
+			mods_gd_mean, mods_gd_us, mods_nat_mean, mods_nat_us, mods_speedup
+		])

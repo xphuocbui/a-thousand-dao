@@ -5,6 +5,11 @@ extends DaoTestSuite
 const _UI := preload("res://src/ui/windows/window_ui_helpers.gd")
 
 
+func after_test() -> void:
+	UiSymbols.set_colourblind(false)
+	super()
+
+
 func test_all_registry_paths_exist_on_disk() -> void:
 	var syms: Dictionary = UiSymbols.all_symbol_paths()
 	assert_int(syms.size()).is_greater_equal(130)
@@ -220,7 +225,7 @@ func test_rosewood_theme_64px_elements_ornament_styleboxes_and_richtext_variatio
 	var rar_sb: StyleBox = RosewoodTheme.rarity_ribbon_stylebox(4, false)
 	assert_true(rar_sb is StyleBoxTexture, "rarity_ribbon_stylebox uses kit 9-slice texture")
 
-	var gd := GameData.load_from("res://assets/data")
+	var gd: GameData = game_data()
 	var built: Dictionary = RosewoodTheme.build(gd.file("ui_hud").get("theme", {}))
 	assert_eq(built.errors.size(), 0)
 	var t: Theme = built.theme
@@ -229,7 +234,7 @@ func test_rosewood_theme_64px_elements_ornament_styleboxes_and_richtext_variatio
 
 
 func test_ui_windows_json_asset_wiring_is_complete_and_valid() -> void:
-	var gd := GameData.load_from("res://assets/data")
+	var gd: GameData = game_data()
 	var uw: Dictionary = gd.file("ui_windows")
 
 	var btn_list: Array = Array(Dictionary(uw.get("window_buttons", {})).get("list", []))
@@ -256,3 +261,70 @@ func test_ui_windows_json_asset_wiring_is_complete_and_valid() -> void:
 	for ek in RosewoodTheme.ELEMENT_ORDER:
 		var full: String = "res://assets/icons/" + str(elems.get(ek, ""))
 		assert_true(ResourceLoader.exists(full), "element_icons[%s] exists: %s" % [ek, full])
+
+
+func test_ui_symbols_global_colourblind_and_explicit_override() -> void:
+	UiSymbols.set_colourblind(false)
+	assert_false(UiSymbols.is_colourblind())
+	assert_eq(UiSymbols.path("hoa"), "res://assets/icons/symbols/elem_hoa.png")
+	assert_eq(UiSymbols.good_hex(true), "#14523B")
+	assert_eq(UiSymbols.bad_hex(true), "#84191B")
+	assert_eq(UiSymbols.path("hoa", true), "res://assets/icons/symbols/elem_hoa_cb.png")
+
+	UiSymbols.set_colourblind(true)
+	assert_true(UiSymbols.is_colourblind())
+	assert_eq(UiSymbols.path("hoa"), "res://assets/icons/symbols/elem_hoa_cb.png")
+	assert_eq(UiSymbols.path("elem:moc"), "res://assets/icons/symbols/elem_moc_cb.png")
+	assert_eq(UiSymbols.good_hex(true), "#1B5A8C")
+	assert_eq(UiSymbols.bad_hex(true), "#8F3500")
+	assert_true(UiSymbols.expand("{sym:hoa} {good:+10}").contains("elem_hoa_cb.png"))
+	assert_true(UiSymbols.expand("{sym:hoa} {good:+10}").contains("#1B5A8C"))
+	assert_true(UiSymbols.auto_decorate_line("Health +25").contains("#1B5A8C"))
+
+	# Explicit cb=false still overrides global CB=true
+	assert_eq(UiSymbols.path("hoa", false), "res://assets/icons/symbols/elem_hoa.png")
+	assert_eq(UiSymbols.good_hex(true, false), "#14523B")
+	assert_eq(UiSymbols.bad_hex(true, false), "#84191B")
+
+	# TooltipLayer & BuildPreflightStrip honor global UiSymbols.is_colourblind()
+	var tips: TooltipLayer = auto_free(TooltipLayer.new())
+	add_child(tips)
+	assert_true(tips._is_colourblind({}), "TooltipLayer inherits global UiSymbols colourblind state")
+	assert_false(tips._is_colourblind({"colourblind": false}), "TooltipLayer respects explicit per-tip override")
+
+	var host: VBoxContainer = auto_free(VBoxContainer.new())
+	add_child(host)
+	var ok_cb_pill: PanelContainer = BuildPreflightStrip.make_pill(host, "Ready", "ok", "CbOkPill")
+	var ok_cb_sb: StyleBoxFlat = ok_cb_pill.get_theme_stylebox("panel") as StyleBoxFlat
+	assert_eq(ok_cb_sb.bg_color, BuildPreflightStrip.COL_OK_BG_CB, "BuildPreflightStrip uses CB cobalt ok palette")
+	UiSymbols.set_colourblind(false)
+	var ok_std_pill: PanelContainer = BuildPreflightStrip.make_pill(host, "Ready", "ok", "StdOkPill")
+	var ok_std_sb: StyleBoxFlat = ok_std_pill.get_theme_stylebox("panel") as StyleBoxFlat
+	assert_eq(ok_std_sb.bg_color, BuildPreflightStrip.COL_OK_BG, "BuildPreflightStrip uses standard jade ok palette")
+
+
+func test_window_ui_helpers_focus_now_skips_focus_accessibility_without_screen_reader() -> void:
+	var host: Control = auto_free(Control.new())
+	add_child(host)
+
+	var all_btn: Button = Button.new()
+	all_btn.focus_mode = Control.FOCUS_ALL
+	host.add_child(all_btn)
+
+	var a11y_lbl: Label = Label.new()
+	a11y_lbl.focus_mode = Control.FOCUS_ACCESSIBILITY
+	host.add_child(a11y_lbl)
+
+	var none_lbl: Label = Label.new()
+	none_lbl.focus_mode = Control.FOCUS_NONE
+	host.add_child(none_lbl)
+
+	_UI.focus_now(all_btn)
+	assert_true(all_btn.has_focus(), "FOCUS_ALL control grabs focus normally")
+
+	_UI.focus_now(a11y_lbl)
+	assert_false(a11y_lbl.has_focus(), "FOCUS_ACCESSIBILITY control does not grab focus when screen reader is inactive")
+	assert_true(all_btn.has_focus(), "focus stays on previous FOCUS_ALL control")
+
+	_UI.focus_now(none_lbl)
+	assert_false(none_lbl.has_focus(), "FOCUS_NONE control never grabs focus")

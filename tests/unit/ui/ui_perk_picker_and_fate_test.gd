@@ -14,37 +14,24 @@ extends DaoTestSuite
 ## Spec: design/gdd/progression-edges.md (#11 Rules 4, 8c-d, PE-B01..PE-B03, AC-PE-08, AC-PE-10a, AC-PE-10b)
 ## & design/ux/birth-creation.md.
 
-static var _gd_small: GameData
 var _sessions: Array[GameSession] = []
 
 
 func before_test() -> void:
-	HudReadouts.set_active_loc(TestFixtures.test_loc("en"))
+	super()
 	_sessions = []
 
 
 func after_test() -> void:
-	HudReadouts.set_active_loc(null)
 	for s in _sessions:
 		if s != null:
 			s.shutdown()
 	_sessions = []
+	super()
 
 
 static func _small_gd() -> GameData:
-	if _gd_small == null:
-		var base: GameData = TestFixtures.game_data()
-		var files_copy: Dictionary = base.registry.files().duplicate()
-		var wg: Dictionary = base.world_gen().duplicate(true)
-		wg["people"]["world_cultivators"] = 60
-		wg["people"]["world_cultivators_min"] = 0
-		files_copy["world_generation"] = wg
-		var rk: Dictionary = base.file("combat_rankings").duplicate(true)
-		rk["enabled"] = false
-		files_copy["combat_rankings"] = rk
-		_gd_small = GameData.new()
-		_gd_small.setup(DataRegistry.from_files(files_copy))
-	return _gd_small
+	return TestFixtures.small_game_data()
 
 
 func _make_session() -> GameSession:

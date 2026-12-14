@@ -309,9 +309,8 @@ func test_effect_chip_3_tier_resolver_override_autoprobe_and_parent_art_fallback
 	assert_true((garden_chip.icon as Texture2D).resource_path.ends_with("status/counter_seed.png"),
 		"Tier 1 effect_icons override takes precedence over art_icon")
 	# Tier 2: auto-probe effect_<slug>.png via FileAccess.file_exists fallback beats Tier 3 art_icon
-	var tmp_dir := "user://test_w7a_effect_probe"
+	var tmp_dir: String = make_tmp_dir("w7a_effect_probe")
 	var tmp_path := tmp_dir + "/effect_custom_bloom.png"
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(tmp_dir))
 	var img := Image.create(8, 8, false, Image.FORMAT_RGBA8)
 	img.fill(Color("#22B07A"))
 	assert_eq(img.save_png(ProjectSettings.globalize_path(tmp_path)), OK)
@@ -320,8 +319,6 @@ func test_effect_chip_3_tier_resolver_override_autoprobe_and_parent_art_fallback
 	var probed_chip: Dictionary = fs._effect_chip("B", "custom-bloom", 3, null)
 	assert_true(probed_chip.icon is ImageTexture, "Tier 2 auto-probe loads unimported effect_<slug>.png via FileAccess fallback")
 	assert_true(fs._effect_icon_cache.size() >= 1, "resolved effect icon is cached")
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(tmp_path))
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(tmp_dir))
 
 
 func test_modal_open_check_gates_fight_screen_hotkeys() -> void:
@@ -552,7 +549,9 @@ func test_fight_slot_full_brightness_no_dark_veils_and_linear_filter() -> void:
 			slot.affordable = bool(st_cfg[1])
 			slot.queue_redraw()
 			await get_tree().process_frame
-	assert_true(true, "FightSlot draws charging, ready, and unaffordable states cleanly in both node and box modes")
+	assert_true(is_instance_valid(slot) and not slot.is_queued_for_deletion(), "FightSlot stays valid after drawing all states")
+	assert_eq(slot.frame, "art", "FightSlot retains final frame mode")
+	assert_false(slot.affordable, "FightSlot retains final affordability state")
 
 
 func test_fight_screen_compact_lower_trays_and_empty_none_labels_outside_flow() -> void:
@@ -880,7 +879,9 @@ func test_p2_4_5_6_node_scale_crisp_pipe_dash_key_l_chip_focus_and_node_talisman
 	node_slot.grab_focus()
 	node_slot.queue_redraw()
 	await get_tree().process_frame
-	assert_true(true, "FightSlot._draw_node() draws all talisman_kind, corner_numeral, unarmed, and exhausted states cleanly")
+	assert_true(is_instance_valid(node_slot) and not node_slot.is_queued_for_deletion(), "FightSlot stays valid after drawing talisman states")
+	assert_eq(node_slot.talisman_kind, "phu_bao", "FightSlot preserves final talisman_kind")
+	assert_eq(node_slot.corner_numeral, "3/3", "FightSlot preserves final corner_numeral")
 
 
 func test_clean_single_row_header_hides_foe_realm_and_binds_live_fighter_dossier_tip() -> void:

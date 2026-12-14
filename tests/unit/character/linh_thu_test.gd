@@ -4,7 +4,7 @@ extends DaoTestSuite
 
 
 func _session() -> GameSession:
-	var s := cached_session(4242, {"mode": "roll", "gender": "male", "origin": "tan_tu"})
+	var s := track_session(cached_session(4242, {"mode": "roll", "gender": "male", "origin": "tan_tu"}))
 	s.player.name = "Ngự"
 	s.sync_player()
 	s.pending_event = {}
@@ -91,7 +91,7 @@ func test_owned_beasts_survive_save_and_load() -> void:
 	var gd := game_data()
 	var llm := LlmService.new(gd)
 	llm.enabled = false
-	var t := GameSession.new(gd, llm, TestFixtures.tree())
+	var t := track_session(GameSession.new(gd, llm, TestFixtures.tree()))
 	t.load_dict(d)
 	assert_true(t.player.beasts.has(bid), "owner keeps the beast")
 	assert_eq(str(t.db.get_record("people", bid).owner_id), t.player.id, "beast keeps its owner")

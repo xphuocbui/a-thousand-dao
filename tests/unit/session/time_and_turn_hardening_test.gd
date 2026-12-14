@@ -2,59 +2,13 @@ extends DaoTestSuite
 ## Phase C Milestone 0 Slice 2C Lane 1 — #4 Time & Turn P0 hardening tests.
 ## Covers AC-TT-21, AC-TT-22, AC-TT-23, AC-TT-24, AC-TT-25, AC-TT-26, AC-TT-29, AC-TT-32, and ADR-0002 _gather_herbs.
 
-static var _gd_cached: GameData
-static var _base_snap: Dictionary = {}
-
-
-static func _shared_gd() -> GameData:
-	if _gd_cached == null:
-		var base := TestFixtures.game_data()
-		var files_copy: Dictionary = base.registry.files().duplicate()
-		var wg: Dictionary = base.file("world_generation").duplicate(true)
-		wg["people"]["world_cultivators"] = 60
-		wg["people"]["world_cultivators_min"] = 0
-		files_copy["world_generation"] = wg
-		var rk: Dictionary = base.file("combat_rankings").duplicate(true)
-		rk["enabled"] = false
-		files_copy["combat_rankings"] = rk
-		_gd_cached = GameData.new()
-		_gd_cached.setup(DataRegistry.from_files(files_copy))
-	return _gd_cached
-
-
-static func _gd_copy_mutating(stems: Array) -> GameData:
-	var base := _shared_gd()
-	var files_copy: Dictionary = base.registry.files().duplicate()
-	for stem in stems:
-		var key: String = str(stem)
-		files_copy[key] = base.file(key).duplicate(true)
-	var gd := GameData.new()
-	gd.setup(DataRegistry.from_files(files_copy))
-	return gd
-
-
-static func _cached_snap() -> Dictionary:
-	if _base_snap.is_empty():
-		var gd := _shared_gd()
-		var llm := LlmService.new(gd)
-		llm.enabled = false
-		var s := GameSession.new(gd, llm, TestFixtures.tree())
-		s.ratings_background = false
-		s.new_game(4404, {"mode": "roll", "name": "Thời Gian", "gender": "male", "origin": "tan_tu"})
-		s.pending_event = {}
-		s.pending_mercy = {}
-		_base_snap = s.to_dict()
-		s.shutdown()
-	return _base_snap
-
+const _SessionMultiRunner := preload("res://src/gameplay/session/session_multi_runner.gd")
 
 func _session(gd_override: GameData = null) -> GameSession:
-	var gd: GameData = gd_override if gd_override != null else _shared_gd()
-	var llm := LlmService.new(gd)
-	llm.enabled = false
-	var s := GameSession.new(gd, llm, TestFixtures.tree())
-	s.ratings_background = false
-	s.load_dict(_cached_snap())
+	var s := TestFixtures.cached_small_session(4404, {"mode": "roll", "name": "Thời Gian", "gender": "male", "origin": "tan_tu"})
+	if gd_override != null:
+		s.gd = gd_override
+		s._wire()
 	s.pending_event = {}
 	s.pending_mercy = {}
 	return s
@@ -376,7 +330,7 @@ func test_cap10_atomic_craft_and_legacy_10_brew_cleanup_ac_tt_25() -> void:
 # --- 6. teleport focus-tax / negative-remainder / beast-relocation fixes (AC-TT-26) -----------------------------------
 
 func test_teleport_focus_tax_split_no_negative_remainder_and_beast_relocation_ac_tt_26() -> void:
-	var s := _session(_gd_copy_mutating([Travel.RULES_FILE]))   # own Travel rules copy so we can safely test jump_seasons = 1.50
+	var s := _session()
 	var arrays: Array = s.db.find("places", func(p): return bool(p.get("array", false)))
 	assert_true(arrays.size() >= 2, "at least 2 array cities")
 	var a0: Dictionary = arrays[0]
@@ -418,7 +372,11 @@ func test_teleport_focus_tax_split_no_negative_remainder_and_beast_relocation_ac
 
 	# (c) Oversized jump_seasons = 1.50, used_before = 0.0 -> Travel.split(1.50) = 2 seasons, remainder 0.50 (never negative!)
 	s.pending_event = {}
-	s.gd.file(Travel.RULES_FILE)["teleport"]["jump_seasons"] = 1.50
+	s.gd = TestFixtures.mutable_game_data(
+		{Travel.RULES_FILE: {"teleport": {"jump_seasons": 1.50}}},
+		TestFixtures.small_game_data(false)
+	)
+	s._wire()
 	s.season_time_used = 0.0
 	s.player.tu_vi = 0.0
 	var s2: int = s.season_index()
@@ -496,14 +454,21 @@ func test_four_previously_unguarded_actions_and_mercy_blocks_interactions_ac_tt_
 # --- 8. _gather_herbs uses RngUtils.keyed_rng & RngUtils.weighted_index (ADR-0002) ------------------------------------
 
 func test_gather_herbs_uses_keyed_rng_and_weighted_index_deterministic_adr_0002() -> void:
-	var gd_herbs: GameData = _gd_copy_mutating([MapProduction.DATA_FILE])
-	var hg1: Dictionary = gd_herbs.file(MapProduction.DATA_FILE).get("herb_ground", {})
-	hg1["gather_chance"] = 1.0
-	hg1["units_min"] = 3
-	hg1["units_max"] = 3
-	hg1["q_base"] = 0.8
-	hg1["q_max"] = 0.75
-	hg1["access_default"] = 0.0
+	var gd_herbs: GameData = TestFixtures.mutable_game_data(
+		{
+			MapProduction.DATA_FILE: {
+				"herb_ground": {
+					"gather_chance": 1.0,
+					"units_min": 3,
+					"units_max": 3,
+					"q_base": 0.8,
+					"q_max": 0.75,
+					"access_default": 0.0,
+				},
+			},
+		},
+		TestFixtures.small_game_data(false)
+	)
 	var s1 := _session(gd_herbs)
 	var s2 := _session(gd_herbs)
 
@@ -541,14 +506,21 @@ func test_gather_herbs_uses_keyed_rng_and_weighted_index_deterministic_adr_0002(
 	assert_eq(s1._gather_herbs(zero_place), [], "ADR-0002: all-zero fit weights return [] safely via weighted_index")
 
 	# Different game_seed diverges on keyed herb-age rolls (proving seed_value is embedded in RngUtils.keyed_rng).
-	var gd_herbs_loop: GameData = _gd_copy_mutating([MapProduction.DATA_FILE])
-	var hg_loop: Dictionary = gd_herbs_loop.file(MapProduction.DATA_FILE).get("herb_ground", {})
-	hg_loop["gather_chance"] = 1.0
-	hg_loop["units_min"] = 4
-	hg_loop["units_max"] = 4
-	hg_loop["q_base"] = 0.7
-	hg_loop["q_max"] = 0.7
-	hg_loop["access_default"] = 0.0
+	var gd_herbs_loop: GameData = TestFixtures.mutable_game_data(
+		{
+			MapProduction.DATA_FILE: {
+				"herb_ground": {
+					"gather_chance": 1.0,
+					"units_min": 4,
+					"units_max": 4,
+					"q_base": 0.7,
+					"q_max": 0.7,
+					"access_default": 0.0,
+				},
+			},
+		},
+		TestFixtures.small_game_data(false)
+	)
 	var ages_by_seed := {}
 	for sv in [101, 202, 303, 404, 505, 606]:
 		var sp := _session(gd_herbs_loop)
@@ -561,3 +533,107 @@ func test_gather_herbs_uses_keyed_rng_and_weighted_index_deterministic_adr_0002(
 
 	s1.shutdown()
 	s2.shutdown()
+
+
+# --- 9. SessionMultiRunner retreat entry guards, death sealing cancel & post-seclusion emergence ---
+
+func test_retreat_entry_guards_sealing_death_cancel_and_emergence_threshold() -> void:
+	var s := _session()
+	var home_id: String = s.player.home_id
+
+	# 1. Unsafe location (secret realm / wilderness) refused.
+	var secret_id: String = s.db.add("places", {
+		"name": "Bí Cảnh Thử", "type": "bi_canh", "kind": "secret_realm", "density": 2.0, "qi": {}, "links": []
+	})
+	s.player.location_id = secret_id
+	s.season_time_used = 0.0
+	var r_unsafe: Dictionary = _SessionMultiRunner.validate_retreat_entry(s)
+	assert_false(bool(r_unsafe.get("ok", true)), "unsafe secret realm refuses retreat entry")
+	assert_eq(str(r_unsafe.get("code", "")), "unsafe_location", "refusal code == unsafe_location")
+
+	# 2. Insufficient focus time (<50% remaining yield) refused even at safe home.
+	s.player.location_id = home_id
+	s.season_time_used = 0.60
+	var r_focus: Dictionary = _SessionMultiRunner.validate_retreat_entry(s)
+	assert_false(bool(r_focus.get("ok", true)), "<50% focus share refuses retreat entry")
+	assert_eq(str(r_focus.get("code", "")), "insufficient_focus_time", "refusal code == insufficient_focus_time")
+
+	# 3. Bottleneck refused by default, allowed when allow_at_bottleneck == true.
+	s.season_time_used = 0.0
+	s.player.stage = s.gd.stage_count(s.player.realm_index) - 1
+	s.player.level = int(Ladder.band(s.gd, s.player.realm_index)[1])
+	s.player.tu_vi = Ladder.bar_cost(s.gd, s.player.realm_index)
+	assert_true(CultivationRules.at_bottleneck(s.player, s.gd), "precondition: player at bottleneck")
+	var r_bn: Dictionary = _SessionMultiRunner.validate_retreat_entry(s)
+	assert_false(bool(r_bn.get("ok", true)), "bottleneck refuses closed-door retreat by default")
+	assert_eq(str(r_bn.get("code", "")), "bottleneck", "refusal code == bottleneck")
+	assert_true(bool(r_bn.get("bottleneck", false)), "bottleneck flag set on refusal")
+	var r_bn_ok: Dictionary = _SessionMultiRunner.validate_retreat_entry(s, {"allow_at_bottleneck": true})
+	assert_true(bool(r_bn_ok.get("ok", false)), "allow_at_bottleneck=true permits herb retreat at bottleneck")
+
+	# 4. heart_demon_wake_threshold reads default (40.0) and data-driven override cleanly.
+	assert_near(_SessionMultiRunner.heart_demon_wake_threshold(null), 40.0, 1e-6, "null gd uses 40.0 default")
+	var gd_hd: GameData = TestFixtures.mutable_game_data(
+		{"session_actions": {"closed_door": {"heart_demon_wake_threshold": 55.0}}},
+		TestFixtures.small_game_data(false)
+	)
+	assert_near(_SessionMultiRunner.heart_demon_wake_threshold(gd_hd), 55.0, 1e-6, "reads configured heart_demon_wake_threshold")
+
+	# 5. Post-seclusion emergence threshold guard (< min_seasons skips; blocked by pending_event; fires & latches >= min_seasons).
+	var min_s: int = _SessionMultiRunner.post_seclusion_emergence_min_seasons(s.gd)
+	var lines_short: Array = []
+	var em_short: Dictionary = _SessionMultiRunner.maybe_trigger_post_seclusion_emergence(s, min_s - 1, lines_short)
+	assert_true(em_short.is_empty(), "elapsed < min_seasons does not trigger emergence")
+	assert_true(lines_short.is_empty(), "no lines emitted below threshold")
+
+	s.pending_event = {"id": "ev_block", "choices": []}
+	var em_blocked: Dictionary = _SessionMultiRunner.maybe_trigger_post_seclusion_emergence(s, min_s, [])
+	assert_true(em_blocked.is_empty(), "pending_event blocks post-seclusion emergence")
+	s.pending_event = {}
+
+	s._multi_run = {"kind": "closed_door", "emergence_fired": false}
+	var lines_ok: Array = []
+	var em_ok: Dictionary = _SessionMultiRunner.maybe_trigger_post_seclusion_emergence(s, min_s, lines_ok)
+	assert_false(em_ok.is_empty(), "elapsed >= min_seasons invokes post-seclusion emergence")
+	if bool(em_ok.get("fired", false)) or bool(em_ok.get("queued", false)):
+		assert_true(bool(s._multi_run.get("emergence_fired", false)), "emergence_fired latched after delivery")
+		s.pending_event = {}
+		assert_true(
+			_SessionMultiRunner.maybe_trigger_post_seclusion_emergence(s, min_s, []).is_empty(),
+			"latched emergence_fired prevents duplicate emergence trigger"
+		)
+
+	# 6. cancel_sealing_job_on_death restores reserved ink & reserved items, clears sealing_job and _multi_run.
+	var res_item_id: String = s.db.add("items", {
+		"kind": "material", "template": "kim_sa", "name": "Kim Sa", "owner_id": s.player.id,
+		"qty": 1, "reserved": true,
+	})
+	var lt_before: int = s.player.linh_thach
+	s.player.sealing_job = {
+		"tier": 2,
+		"sealed_art_id": "iron-spark",
+		"seasons_remaining": 2,
+		"reserved_ink": 250,
+		"reserved_items": [res_item_id],
+	}
+	s._multi_run = {"kind": "seal_phu_bao", "planned_seasons": 2}
+	s.sync_player()
+	var p_rec: Dictionary = s.db.get_record("people", s.player.id)
+	var ev_before: int = s._events.size()
+	_SessionMultiRunner.cancel_sealing_job_on_death(s, p_rec)
+	assert_true(s.player.sealing_job == null, "player.sealing_job cleared on death")
+	assert_true(p_rec.get("sealing_job") == null, "WorldDB people record sealing_job cleared on death")
+	assert_true(s._multi_run.is_empty(), "transient _multi_run cleared on death")
+	assert_eq(s.player.linh_thach, lt_before + 250, "reserved ink (250 LT) restored on death")
+	assert_false(bool(s.db.peek_record("items", res_item_id).get("reserved", true)), "reserved sealing material unflagged on death")
+	var emitted_cancel: bool = false
+	for ev in s._events.slice(ev_before):
+		if (
+			str(ev.get("kind", "")) == "sealing_cancelled"
+			and str(ev.get("reason", "")) == "death"
+			and int(ev.get("restored_ink", 0)) == 250
+			and Array(ev.get("restored_items", [])).has(res_item_id)
+		):
+			emitted_cancel = true
+	assert_true(emitted_cancel, "sealing_cancelled event emitted with reason='death', restored_ink=250, and restored_items")
+	s.shutdown()

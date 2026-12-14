@@ -368,7 +368,7 @@ func test_ac1_personal_tier_raise_permanent_bound_death_safe_failure_and_refusal
 	var npc_id: String = db.add("people", {"name": "Merchant", "alive": true, "location_id": "home_ac1", "attitude": 40, "linh_thach": 500000.0})
 	var npc_rec: Dictionary = db.get_record("people", npc_id)
 	var isvc := InteractionService.new(gd, db, null, items, market, SectMembers.new(gd, db), null, null, null)
-	var dummy_session := GameSession.new(gd, null)
+	var dummy_session := track_session(GameSession.new(gd, null))
 	dummy_session.db = db
 	dummy_session.player = finder
 	var gift_res: Dictionary = isvc._exec_gift(dummy_session, npc_rec, {}, sh_finder, 1.0, 1, 1, {"item_id": sword_id}, [])

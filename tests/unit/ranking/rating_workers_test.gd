@@ -14,18 +14,10 @@ static var _on: GameData
 
 static func _gd_on() -> GameData:
 	if _on == null:
-		var base := TestFixtures.game_data()
-		var files_copy: Dictionary = base.registry.files().duplicate()
-		var k: Dictionary = base.file("combat_rankings").duplicate(true)
-		k["enabled"] = true
-		k["season_fight_budget"] = BUDGET
-		k["worldgen_fight_budget"] = 120
-		files_copy["combat_rankings"] = k
-		var wk: Dictionary = base.file(RatingService.WORKERS_FILE).duplicate(true)
-		wk["rating_workers"] = 0   # the session itself on threads; the test adds a pool
-		files_copy[RatingService.WORKERS_FILE] = wk
-		_on = GameData.new()
-		_on.setup(DataRegistry.from_files(files_copy))
+		_on = TestFixtures.mutable_game_data(
+			{RatingService.WORKERS_FILE: {"rating_workers": 0}},
+			TestFixtures.small_game_data(true, BUDGET, 120)
+		)
 	return _on
 
 

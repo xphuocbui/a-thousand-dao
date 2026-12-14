@@ -14,6 +14,7 @@ func after_test() -> void:
 	for d in _tmp_dirs:
 		_rm_tree(d)
 	_tmp_dirs.clear()
+	super()
 
 
 func _make_tmp_dir(tag: String) -> String:
@@ -35,13 +36,14 @@ static func _rm_tree(dir_path: String) -> void:
 	DirAccess.remove_absolute(dir_path)
 
 
-static func _write_json(abs_path: String, doc: Dictionary) -> void:
+func _write_json(abs_path: String, doc: Dictionary) -> void:
 	DirAccess.make_dir_recursive_absolute(abs_path.get_base_dir())
 	var f := FileAccess.open(abs_path, FileAccess.WRITE)
-	assert(f != null, "failed to open %s for writing" % abs_path)
-	f.store_string(JSON.stringify(doc, "  ") + "\n")
-	f.flush()
-	f.close()
+	assert_true(f != null, "failed to open %s for writing" % abs_path)
+	if f != null:
+		f.store_string(JSON.stringify(doc, "  ") + "\n")
+		f.flush()
+		f.close()
 
 
 func _make_isolated_loc(tag: String) -> Loc:

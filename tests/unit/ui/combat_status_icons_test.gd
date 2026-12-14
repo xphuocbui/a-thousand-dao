@@ -18,15 +18,15 @@ const REMOVED_CUTOUT_STATUS_IDS := [
 
 
 static func _data() -> GameData:
-	if _gd == null:
-		_gd = GameData.load_from("res://assets/data")
-	return _gd
+	return TestFixtures.game_data()
 
 
 func _make_fight_screen() -> FightScreen:
 	var fs: FightScreen = auto_free(FightScreen.new())
+	fs.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	var fcfg: Dictionary = _data().file("ui_hud").get("fight_screen", {})
 	fs.configure(fcfg)
+	fs.size = Vector2(1920, 1080)
 	add_child(fs)
 	return fs
 
@@ -199,7 +199,7 @@ func test_practice_fight_populates_slotted_combat_and_slotted_phu_bao() -> void:
 	var gd: GameData = _data()
 	var llm := LlmService.new(gd)
 	llm.enabled = false
-	var s := GameSession.new(gd, llm, TestFixtures.tree())
+	var s: GameSession = track_session(GameSession.new(gd, llm, TestFixtures.tree()))
 	s.ratings_background = false
 	s.db = WorldDB.new()
 	var loc_id: String = s.db.add("places", {
@@ -341,7 +341,8 @@ func test_fight_chip_wide_3_digit_width_centering_colourblind_and_null_font_guar
 	pill.size = pill.custom_minimum_size
 	add_child(pill)
 	pill._draw_fallback_pill(null, Rect2(Vector2.ZERO, pill.size))
-	assert_true(true, "_draw_fallback_pill guards font == null cleanly")
+	assert_true(is_instance_valid(pill) and not pill.is_queued_for_deletion(), "_draw_fallback_pill guards font == null cleanly")
+	assert_eq(pill.short, "GuardTest", "_draw_fallback_pill leaves chip label state intact")
 
 
 func test_fight_screen_mechanical_tooltips_accessibility_name_and_key_numbers_contrast() -> void:

@@ -180,7 +180,7 @@ func test_ac1_selective_cast_asset_digest_and_tamper_invalidation() -> void:
 	var c := TestFixtures.character({"kim": 70.0}, 60, 2, 0)
 	c.id = "p_cast_tamper"
 	c.alive = true
-	var sword := ItemFactory.new(gd_diag_off).artifact(RandomNumberGenerator.new(), 2, 2, "kim", "phi_kiem")
+	var sword := ItemFactory.new(gd_diag_off).artifact(DaoTestSuite.rng(183), 2, 2, "kim", "phi_kiem")
 	sword["owner_id"] = c.id
 	var sid: String = db.add("items", sword)
 	c.equipped = [sid]

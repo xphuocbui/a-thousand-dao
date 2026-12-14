@@ -30,7 +30,8 @@ func test_adr0006_purity_and_real_session_market_view_roundtrip() -> void:
 	var t_b0: int = Time.get_ticks_usec()
 	var w := _make_window(mv)
 	var real_build_ms: float = float(Time.get_ticks_usec() - t_b0) / 1000.0
-	print("PERF_M1_MK_009_REAL query_ms=%.2f build_ms=%.2f total_ms=%.2f" % [query_ms, real_build_ms, query_ms + real_build_ms])
+	if OS.has_environment("DAO_TEST_VERBOSE"):
+		print("PERF_M1_MK_009_REAL query_ms=%.2f build_ms=%.2f total_ms=%.2f" % [query_ms, real_build_ms, query_ms + real_build_ms])
 	for tab_id in ["buy", "sell", "pavilion", "auctions"]:
 		w.set_tab(tab_id)
 	w.set_tab("buy")
@@ -311,7 +312,8 @@ func test_ac4_performance_budget_200_items_build_and_tooltip() -> void:
 	var tip_ms: float = float(Time.get_ticks_usec() - t_tip0) / 1000.0
 	assert_false(tip.is_empty())
 	assert_true(tip_ms < 5.0, "tooltip build took %.3f ms (target <= 1 ms)" % tip_ms)
-	print("PERF_M1_MK_009 build_ms=%.2f tooltip_ms=%.3f" % [build_ms, tip_ms])
+	if OS.has_environment("DAO_TEST_VERBOSE"):
+		print("PERF_M1_MK_009 build_ms=%.2f tooltip_ms=%.3f" % [build_ms, tip_ms])
 
 
 func test_ac3_vietnamese_diacritics_40pct_and_ui_scale_matrix() -> void:

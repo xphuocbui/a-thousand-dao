@@ -396,10 +396,11 @@ func test_npc_compact_json_byte_reduction_and_5k_timing() -> void:
 	assert_true(compact_parsed is Dictionary and (compact_parsed as Dictionary).size() == 5000, "5k compact people table round-tripped")
 	var full_mib: float = float(full_payload.to_utf8_buffer().size()) / (1024.0 * 1024.0)
 	var compact_mib: float = float(compact_payload.to_utf8_buffer().size()) / (1024.0 * 1024.0)
-	print("[COMPACT 5K BENCH] per_npc=%dB->%dB (-%dB) | 5k_people=%.2f->%.2f MiB (-%.2f MiB) | stringify=%.1f->%.1fms | parse=%.1f->%.1fms" % [
-		player_bytes, npc_bytes, saved_per_npc, full_mib, compact_mib, full_mib - compact_mib,
-		full_stringify_ms, compact_stringify_ms, full_parse_ms, compact_parse_ms,
-	])
+	if OS.has_environment("DAO_TEST_VERBOSE"):
+		print("[COMPACT 5K BENCH] per_npc=%dB->%dB (-%dB) | 5k_people=%.2f->%.2f MiB (-%.2f MiB) | stringify=%.1f->%.1fms | parse=%.1f->%.1fms" % [
+			player_bytes, npc_bytes, saved_per_npc, full_mib, compact_mib, full_mib - compact_mib,
+			full_stringify_ms, compact_stringify_ms, full_parse_ms, compact_parse_ms,
+		])
 	assert_true(saved_per_npc >= 1000, "compact non-player to_dict saves >= 1000 bytes/NPC (saved %dB: %dB -> %dB)" % [
 		saved_per_npc, player_bytes, npc_bytes,
 	])

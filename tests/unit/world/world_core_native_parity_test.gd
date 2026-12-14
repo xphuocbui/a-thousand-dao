@@ -18,22 +18,22 @@ var _base_snap: Dictionary
 
 
 func before() -> void:
+	super()
 	WorldSimBackend.force_gdscript = false
 	WorldSimBackend.clear_caches()
 	_gd = game_data()
-	var r := RandomNumberGenerator.new()
-	r.seed = 101
-	_db = WorldBuilder.new(_gd, TestFixtures.tree()).generate(r, "101")
-	_base_snap = _db.to_dict()
+	_db = cached_world(101)
+	_base_snap = _db.to_dict(true)
 
 
 func _fresh_db() -> WorldDB:
-	return WorldDB.from_dict(_base_snap.duplicate(true))
+	return WorldDB.from_dict(_base_snap, true, true)
 
 
 func after() -> void:
 	WorldSimBackend.force_gdscript = false
 	WorldSimBackend.clear_caches()
+	super()
 
 
 func test_adapter_availability_and_force_gdscript_toggle() -> void:
@@ -60,7 +60,7 @@ func test_roll_province_events_bit_identical_24_seasons() -> void:
 	assert_eq(n_provs, 705, "real world has 705 provinces")
 
 	# Raise event chances slightly in a local GameData clone so we get plenty of hits & active-modifier overlap across 24 seasons.
-	var gd_ev := GameData.load_from("res://assets/data")
+	var gd_ev := TestFixtures.clone_game_data([Provinces.FILE])
 	gd_ev.file(Provinces.FILE).events["log"] = false
 	var ev_kinds: Dictionary = gd_ev.file(Provinces.FILE).events.kinds
 	var ev_names := PackedStringArray()
@@ -88,7 +88,7 @@ func test_roll_province_events_bit_identical_24_seasons() -> void:
 	var total_hits: int = 0
 	var total_cpp_us: int = 0
 	var seed_s: String = str(geo_bundle.seed_s)
-	var rng := RandomNumberGenerator.new()
+	var oracle_rng := DaoTestSuite.rng(101)
 
 	for step_i in 24:
 		var year: int = 1201 + int(step_i / 4)
@@ -122,8 +122,8 @@ func test_roll_province_events_bit_identical_24_seasons() -> void:
 					continue
 				if (am & (1 << ei)) != 0:
 					continue
-				rng.seed = RngUtils.stable_hash("%s|%s|%d|%s" % [seed_s, all_vid[pi], abs_s, ev_names[ei]])
-				if rng.randf() < ev_chances[ei]:
+				oracle_rng.seed = RngUtils.stable_hash("%s|%s|%d|%s" % [seed_s, all_vid[pi], abs_s, ev_names[ei]])
+				if oracle_rng.randf() < ev_chances[ei]:
 					oracle_hits.append(pi)
 					oracle_hits.append(ei)
 
@@ -166,9 +166,10 @@ func test_roll_province_events_bit_identical_24_seasons() -> void:
 		v["modifiers"] = saved_mods[str(v.id)]
 
 	assert_true(total_hits > 100, "exercised >100 real province event hits across 24 seasons (got %d)" % total_hits)
-	print("[BENCH] roll_province_events (705 provs, 24 seasons, %d hits): total=%d us, avg=%.1f us/season" % [
-		total_hits, total_cpp_us, float(total_cpp_us) / 24.0
-	])
+	if OS.has_environment("DAO_TEST_VERBOSE"):
+		print("[BENCH] roll_province_events (705 provs, 24 seasons, %d hits): total=%d us, avg=%.1f us/season" % [
+			total_hits, total_cpp_us, float(total_cpp_us) / 24.0
+		])
 
 
 func test_map_production_and_provinces_parity_real_world() -> void:
@@ -487,8 +488,9 @@ func test_map_production_and_provinces_parity_real_world() -> void:
 		max_econ_err = maxf(max_econ_err, absf(pv_res.reg_asum[ri] - econ_oracle.reg_asum[ri]))
 	assert_true(max_econ_err <= 1e-12, "region econ cache max err <= 1e-12 (got %s)" % str(max_econ_err))
 
-	print("[BENCH] step_map_production: C++=%d us vs GDScript=%d us (%.1fx)" % [t_cpp_mp, t_gd_mp, float(t_gd_mp) / maxf(1.0, float(t_cpp_mp))])
-	print("[BENCH] step_provinces:      C++=%d us vs GDScript=%d us (%.1fx)" % [t_cpp_pv, t_gd_pv, float(t_gd_pv) / maxf(1.0, float(t_cpp_pv))])
+	if OS.has_environment("DAO_TEST_VERBOSE"):
+		print("[BENCH] step_map_production: C++=%d us vs GDScript=%d us (%.1fx)" % [t_cpp_mp, t_gd_mp, float(t_gd_mp) / maxf(1.0, float(t_cpp_mp))])
+		print("[BENCH] step_provinces:      C++=%d us vs GDScript=%d us (%.1fx)" % [t_cpp_pv, t_gd_pv, float(t_gd_pv) / maxf(1.0, float(t_cpp_pv))])
 
 
 func test_money_npcs_and_mission_payouts_parity_5000_npcs() -> void:
@@ -830,9 +832,10 @@ func test_money_npcs_and_mission_payouts_parity_5000_npcs() -> void:
 	assert_near(float(fb_res.tot_basket), float(cpp_res.tot_basket), 1e-9, "fallback path agrees with fast path when abundant")
 	assert_near(float(fb_res.tot_burned), float(cpp_res.tot_burned), 1e-9, "fallback path stones burned agrees with fast path")
 
-	print("[BENCH] step_money_npcs (%d NPCs): C++=%d us vs GDScript=%d us (%.1fx); mission+sum=%d us" % [
-		n_npc, t_cpp, t_gd, float(t_gd) / maxf(1.0, float(t_cpp)), t_miss
-	])
+	if OS.has_environment("DAO_TEST_VERBOSE"):
+		print("[BENCH] step_money_npcs (%d NPCs): C++=%d us vs GDScript=%d us (%.1fx); mission+sum=%d us" % [
+			n_npc, t_cpp, t_gd, float(t_gd) / maxf(1.0, float(t_cpp)), t_miss
+		])
 
 
 func test_economy_markets_parity_real_world() -> void:
@@ -1349,9 +1352,10 @@ func test_economy_markets_parity_real_world() -> void:
 		max_wsh_err = maxf(max_wsh_err, absf(cpp_e.world_shares_new[gi] - want_w))
 	assert_true(max_wsh_err <= 1e-12, "_world_shares max err <= 1e-12 (got %s)" % str(max_wsh_err))
 
-	print("[BENCH] step_economy_markets (%d mkts x %d raw x %d goods + %d craft): C++=%d us vs GDScript=%d us (%.1fx)" % [
-		M, C, G, CC, t_cpp, t_gd, float(t_gd) / maxf(1.0, float(t_cpp))
-	])
+	if OS.has_environment("DAO_TEST_VERBOSE"):
+		print("[BENCH] step_economy_markets (%d mkts x %d raw x %d goods + %d craft): C++=%d us vs GDScript=%d us (%.1fx)" % [
+			M, C, G, CC, t_cpp, t_gd, float(t_gd) / maxf(1.0, float(t_cpp))
+		])
 
 
 func test_sect_attitudes_parity_real_world() -> void:
@@ -1518,9 +1522,10 @@ func test_sect_attitudes_parity_real_world() -> void:
 			assert_eq(int(sim_rel[i * n + j]), want_rel, "sect relation (%s, %s) exact match" % [ids[i], ids[j]])
 	assert_true(ti.size() >= 3, "exercised >= 3 relation transitions (got %d)" % ti.size())
 
-	print("[BENCH] step_sect_attitudes (%d sects, %d pairs): C++=%d us vs GDScript=%d us (%.1fx)" % [
-		n, n * (n - 1), t_cpp, t_gd, float(t_gd) / maxf(1.0, float(t_cpp))
-	])
+	if OS.has_environment("DAO_TEST_VERBOSE"):
+		print("[BENCH] step_sect_attitudes (%d sects, %d pairs): C++=%d us vs GDScript=%d us (%.1fx)" % [
+			n, n * (n - 1), t_cpp, t_gd, float(t_gd) / maxf(1.0, float(t_cpp))
+		])
 
 
 func test_cave_abode_parity_real_world() -> void:
@@ -1626,6 +1631,7 @@ func test_cave_abode_parity_real_world() -> void:
 		assert_eq(out_u[i], int(p.get("abode_unpaid", 0)), "loose[%d] abode_unpaid bit-identical" % i)
 	assert_true(max_p_err <= 1e-12, "cave_abode all %d purses <= 1e-12 (max=%s)" % [n, str(max_p_err)])
 
-	print("[BENCH] step_cave_abode (%d loose NPCs): C++=%d us vs GDScript=%d us (%.1fx)" % [
-		n, t_cpp, t_gd, float(t_gd) / maxf(1.0, float(t_cpp))
-	])
+	if OS.has_environment("DAO_TEST_VERBOSE"):
+		print("[BENCH] step_cave_abode (%d loose NPCs): C++=%d us vs GDScript=%d us (%.1fx)" % [
+			n, t_cpp, t_gd, float(t_gd) / maxf(1.0, float(t_cpp))
+		])

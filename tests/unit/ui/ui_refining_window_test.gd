@@ -11,7 +11,7 @@ func _make_session() -> Dictionary:
 	var gd := game_data()
 	var llm := LlmService.new(gd)
 	llm.enabled = false
-	var s := GameSession.new(gd, llm, TestFixtures.tree())
+	var s: GameSession = track_session(GameSession.new(gd, llm, TestFixtures.tree()))
 	s.ratings_background = false
 	s.db = WorldDB.new()
 
@@ -611,8 +611,9 @@ func test_ac3_open_and_preview_latency_budgets() -> void:
 	w.step_material(mat_id, 5)
 	var step_ms: float = float(Time.get_ticks_usec() - t1) / 1000.0
 
-	print("REFINING_LATENCY open_ms=%.2f step_preview_ms=%.2f (200 items, %d blueprints)" % [
-		open_ms, step_ms, Array(v.get("blueprints", [])).size()])
+	if OS.has_environment("DAO_TEST_VERBOSE"):
+		print("REFINING_LATENCY open_ms=%.2f step_preview_ms=%.2f (200 items, %d blueprints)" % [
+			open_ms, step_ms, Array(v.get("blueprints", [])).size()])
 	assert_true(open_ms <= 100.0, "RefiningWindow open latency <= 100 ms (got %.2f ms)" % open_ms)
 	assert_true(step_ms <= 16.0, "Live preview update on stepper click <= 16 ms (got %.2f ms)" % step_ms)
 

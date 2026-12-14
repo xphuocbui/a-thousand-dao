@@ -55,14 +55,22 @@ func test_a_roadless_peak_is_reached_through_the_wilderness() -> void:
 
 func test_wilderness_tiles_follow_formula_d() -> void:
 	var travel: Dictionary = game_data().file("travel_rules")
-	var trip: Dictionary = _tg().trip(_tile(_place("Thiên Xu Tông")), _tile(_place("Tống Khách Thị")))
+	var peak: Dictionary = {}
+	for p in game_data().file("world_continent").places:
+		if str(p.kind) == "peak":
+			peak = p
+			break
+	assert_false(peak.is_empty(), "continent has a roadless peak")
+	var trip: Dictionary = _tg().trip(_tile(_place("Thiên Xu Tông")), _tile(peak))
+	assert_false(trip.is_empty(), "trip to peak %s succeeds" % peak.name)
+	var checked: int = 0
 	for st in trip.steps:
 		if str(st.mode) == "wilderness":
 			# dt = step x c_t / v_wild, with c_t between 1.0 and 2.5
 			var per_tile: float = float(st.dt) * float(travel.speed.wilderness)
 			assert_true(per_tile >= 1.0 - 0.001 and per_tile <= 2.5 * sqrt(2.0) + 0.001, "c_t within the biome costs (%.3f)" % per_tile)
-			return
-	assert_true(true, "no wilderness tile on this road trip")
+			checked += 1
+	assert_true(checked > 0, "trip to roadless peak %s traversed wilderness tiles (checked=%d)" % [peak.name, checked])
 
 
 func test_flight_ignores_terrain_and_opens_at_foundation() -> void:

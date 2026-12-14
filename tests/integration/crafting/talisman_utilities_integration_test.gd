@@ -21,7 +21,7 @@ extends DaoTestSuite
 
 
 func _session(seed_v: int = 4242, purities: Dictionary = {"hoa": 60, "thuy": 40, "tho": 50}) -> GameSession:
-	var s := cached_session(6101, {
+	var s := track_session(cached_small_session(6101, {
 		"mode": "custom",
 		"name": "Phù Sư",
 		"gender": "male",
@@ -31,7 +31,7 @@ func _session(seed_v: int = 4242, purities: Dictionary = {"hoa": 60, "thuy": 40,
 		"variants": [],
 		"edge": false,
 		"tribulation_enabled": false,
-	})
+	}))
 	s.tribulation_enabled = false
 	s.seed_value = seed_v
 	s.rng.seed = seed_v
@@ -163,10 +163,10 @@ func test_ac1_pha_canh_unscaled_5pp_default_on_opt_off_bare_and_reset() -> void:
 	assert_near(b_with_pow.total, b_with_tal.total, 1e-6, "talisman_power_pct = +100% never scales pha_canh")
 
 	# 2. Pure-peek Breakthrough Preview defaults ON on first pill attempt
-	var snap_before: String = JSON.stringify(s.to_dict())
+	var snap_before: String = TestFixtures.state_digest(s)
 	var rng_state_before: int = s.rng.state
 	var pv_on: Dictionary = s.breakthrough_preview()
-	assert_eq(JSON.stringify(s.to_dict()), snap_before, "breakthrough_preview leaves to_dict() byte-identical")
+	assert_eq(TestFixtures.state_digest(s), snap_before, "breakthrough_preview leaves to_dict() byte-identical")
 	assert_eq(s.rng.state, rng_state_before, "breakthrough_preview draws 0 RNG")
 	assert_true(bool(pv_on.ok), "preview ok")
 	assert_true(bool(pv_on.is_pill), "pill attempt detected")
@@ -295,13 +295,13 @@ func test_ac1_pha_canh_universal_multi_stack_deduction_order_and_look_only_lock(
 	assert_eq(str(locked_bt.get("code", "")), "look_only_lock", "breakthrough reports look_only_lock")
 
 	# Read-only preview MUST remain allowed under Look-only lock and leave state byte-identical
-	var snap_locked: String = JSON.stringify(s.to_dict())
+	var snap_locked: String = TestFixtures.state_digest(s)
 	var rng_locked: int = s.rng.state
 	var pv_locked: Dictionary = s.breakthrough_preview()
 	assert_true(bool(pv_locked.ok), "read-only breakthrough preview allowed under Look-only lock")
 	assert_true(bool(pv_locked.look_only_locked), "preview flags look_only_locked == true")
 	assert_true(bool(pv_locked.use_pha_canh), "default ON still visible in read-only preview")
-	assert_eq(JSON.stringify(s.to_dict()), snap_locked, "locked preview mutates nothing")
+	assert_eq(TestFixtures.state_digest(s), snap_locked, "locked preview mutates nothing")
 	assert_eq(s.rng.state, rng_locked, "locked preview draws 0 RNG")
 
 	# 2. Clear event, run breakthrough -> bound stack drains FIRST (talisman_keep_pct == 0)
@@ -535,10 +535,10 @@ func test_ac3_teleport_refusal_max_one_guard_pure_peek_and_fixed_p_keep_rng_orde
 	# Clone s1 into s2 via save/load snapshot for fast identical seeded twin
 	var llm2 := LlmService.new(s1.gd)
 	llm2.enabled = false
-	var s2 := GameSession.new(s1.gd, llm2, TestFixtures.tree())
+	var s2 := track_session(GameSession.new(s1.gd, llm2, TestFixtures.tree()))
 	s2.ratings_background = false
 	s2.tribulation_enabled = false
-	assert_true(bool(s2.load_dict(s1.to_dict()).ok), "cloned identical seeded session s2")
+	assert_true(bool(s2.load_dict(s1.to_dict(false), false, true).ok), "cloned identical seeded session s2")
 
 	# 1. Teleport Array refuses suc_dia (via toggle, preview, Travel.depart, and GameSession.teleport)
 	var arrays: Array = s1.db.find("places", func(p): return bool(p.get("array", false)))
@@ -577,11 +577,11 @@ func test_ac3_teleport_refusal_max_one_guard_pure_peek_and_fixed_p_keep_rng_orde
 				dest_id = pid
 				break
 	assert_true(dest_id != "", "found known reachable destination")
-	var snap_pre: String = JSON.stringify(s1.to_dict())
+	var snap_pre: String = TestFixtures.state_digest(s1)
 	var rng_pre: int = s1.rng.state
 	var pv_tr: Dictionary = s1.preview_travel(dest_id, "ground", {"use_suc_dia": true, "use_an_than": true})
 	assert_true(bool(pv_tr.ok), "pure-peek travel preview succeeds")
-	assert_eq(JSON.stringify(s1.to_dict()), snap_pre, "travel preview leaves to_dict() byte-identical")
+	assert_eq(TestFixtures.state_digest(s1), snap_pre, "travel preview leaves to_dict() byte-identical")
 	assert_eq(s1.rng.state, rng_pre, "travel preview draws 0 RNG")
 
 	# 4. Combined departure p_keep RNG order: EXACTLY (1) suc_dia -> (2) an_than, identical across seeded sessions

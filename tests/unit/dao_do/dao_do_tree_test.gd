@@ -60,9 +60,12 @@ func test_every_node_is_reachable_from_every_start_with_the_gate_open() -> void:
 
 
 func test_no_capability_or_keystone_lies_on_a_road() -> void:
+	var roads_checked: int = 0
 	for n in _t().nodes.values():
 		if str(n.kind) == "road":
+			roads_checked += 1
 			assert_true(n.has("grants") and not n.has("mods") and not n.has("cap"), "road #%d grants purity only" % int(n.id))
+	assert_true(roads_checked > 0, "checked at least one road node")
 
 
 # --- Starts (rule 3; AC-KMD-96) -------------------------------------------------------------------------------------

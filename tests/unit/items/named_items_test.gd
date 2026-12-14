@@ -175,3 +175,39 @@ func test_a_variant_family_item_matches_its_variant_root() -> void:
 	var c := TestFixtures.character({"thuy": 50})
 	c.linh_can.variants["bang"] = 50
 	assert_true(c.linh_can.has(str(ice[0].element)), "a Băng holder matches it")
+
+
+func test_item_stats_lines_and_total_filter_scoped_and_sum_unscoped() -> void:
+	assert_eq(ItemStats.lines({}), [], "empty item dict yields empty lines")
+	assert_near(ItemStats.total({}, "attack_pct"), 0.0, 1e-9, "empty item dict totals 0.0")
+
+	var piece := {
+		"affixes": [
+			{"stat": "attack_pct", "value": 12.5},
+			{"stat": "attack_pct", "value": 7.5, "scope": []},
+			{"stat": "attack_pct", "value": 40.0, "scope": ["fire"]},
+			{"stat": "defense_pct", "value": 10.0, "scope": []},
+		],
+		"modifiers": [
+			{"key": "attack_pct", "value": 5.0, "scope": []},
+			{"key": "attack_pct", "value": 30.0, "scope": ["sword"]},
+			{"key": "khi_huyet_pct", "value": 15.0},
+		],
+	}
+	var got_lines: Array = ItemStats.lines(piece)
+	assert_eq(got_lines.size(), 5, "excludes 2 scoped entries and keeps 5 unscoped lines")
+	assert_eq(
+		got_lines,
+		[
+			{"stat": "attack_pct", "value": 12.5},
+			{"stat": "attack_pct", "value": 7.5},
+			{"stat": "defense_pct", "value": 10.0},
+			{"stat": "attack_pct", "value": 5.0},
+			{"stat": "khi_huyet_pct", "value": 15.0},
+		],
+		"lines preserves affixes-then-modifiers order and maps modifier key -> stat"
+	)
+	assert_near(ItemStats.total(piece, "attack_pct"), 25.0, 1e-9, "sums unscoped affixes (12.5 + 7.5) and modifier (5.0) while ignoring scoped")
+	assert_near(ItemStats.total(piece, "defense_pct"), 10.0, 1e-9, "totals unscoped defense_pct")
+	assert_near(ItemStats.total(piece, "khi_huyet_pct"), 15.0, 1e-9, "totals unscoped modifier khi_huyet_pct")
+	assert_near(ItemStats.total(piece, "missing_stat"), 0.0, 1e-9, "absent stat totals 0.0")

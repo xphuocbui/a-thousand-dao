@@ -86,3 +86,97 @@ func test_the_built_world_starts_with_purses_pools_and_open_books() -> void:
 		assert_eq(money.balance("pool:%s" % s.id), float(cfg.pool_start), "%s's commons pool" % s.id)
 	assert_near(money.season_check().gap, 0.0, 1e-6, "the books open at M_0")
 	assert_true(money.money_in_world() > 0.0, "M_0 > 0")
+
+
+func test_player_pay_negative_and_non_finite_never_mints_stones_on_or_off_continent() -> void:
+	# Off-continent (no markets in WorldEconomy.TABLE): negative/NaN/INF must return 0 and never credit player.
+	var f_off := _fixture()
+	var db_off: WorldDB = f_off.db
+	var pl_off: Character = f_off.player
+	pl_off.linh_thach = 100
+	for bad_amt in [-50.0, -0.5, 0.0, NAN, INF, -INF]:
+		assert_eq(MoneyLedger.player_pay(db_off, pl_off, "", bad_amt, "fee"), 0, "off-continent sink rejects %s" % str(bad_amt))
+		assert_eq(MoneyLedger.player_pay(db_off, pl_off, "sect:s1", bad_amt, "tax"), 0, "off-continent transfer rejects %s" % str(bad_amt))
+		assert_eq(pl_off.linh_thach, 100, "off-continent player purse unchanged for %s" % str(bad_amt))
+
+	# On-continent (markets present): negative/NaN/INF must return 0, never credit player, and keep gap == 0.
+	var f_on := _fixture()
+	var db_on: WorldDB = f_on.db
+	var pl_on: Character = f_on.player
+	var money_on: MoneyLedger = f_on.money
+	db_on.put(WorldEconomy.TABLE, {"id": WorldEconomy.market_id("s1"), "sect_id": "s1"})
+	pl_on.linh_thach = 100
+	money_on.open_season()
+	for bad_amt in [-50.0, -1.0, 0.0, NAN, INF, -INF]:
+		assert_eq(MoneyLedger.player_pay(db_on, pl_on, "sect:s1", bad_amt, "tax"), 0, "on-continent transfer rejects %s" % str(bad_amt))
+		assert_eq(MoneyLedger.player_pay(db_on, pl_on, "", bad_amt, "sink"), 0, "on-continent sink rejects %s" % str(bad_amt))
+		assert_eq(pl_on.linh_thach, 100, "on-continent player purse unchanged for %s" % str(bad_amt))
+		assert_near(money_on.balance("sect:s1"), 5000.0, 1e-6, "sect:s1 treasury unchanged for %s" % str(bad_amt))
+	var chk: Dictionary = money_on.season_check()
+	assert_false(is_nan(float(chk.gap)), "conservation gap is finite")
+	assert_near(float(chk.gap), 0.0, 1e-6, "on-continent gap stays 0 after adversarial player_pay")
+
+
+func test_adversarial_negative_nan_inf_inputs_preserve_conservation() -> void:
+	var f := _fixture()
+	var db: WorldDB = f.db
+	var pl: Character = f.player
+	var money: MoneyLedger = f.money
+	db.put(WorldEconomy.TABLE, {"id": WorldEconomy.market_id("s1"), "sect_id": "s1"})
+	money.open_season()
+	var m_before: float = money.money_in_world()
+	var p_before: int = pl.linh_thach
+
+	var f_off := _fixture()
+	var db_off: WorldDB = f_off.db
+	var pl_off: Character = f_off.player
+	var p_off_before: int = pl_off.linh_thach
+
+	for bad_amt in [-100.0, -0.01, 0.0, NAN, INF, -INF]:
+		assert_eq(MoneyLedger.player_take(db, pl, "sect:s1", bad_amt, "reward"), 0, "on-continent player_take rejects %s" % str(bad_amt))
+		assert_eq(MoneyLedger.player_take(db_off, pl_off, "", bad_amt, "loot"), 0, "off-continent player_take rejects %s" % str(bad_amt))
+		assert_eq(money.mint("sect:s1", bad_amt, "mine"), 0.0, "mint(sect) rejects %s" % str(bad_amt))
+		assert_eq(money.mint("player", bad_amt, "mine"), 0.0, "mint(player) rejects %s" % str(bad_amt))
+		assert_eq(money.burn("sect:s1", bad_amt, "sink"), 0.0, "burn(sect) rejects %s" % str(bad_amt))
+		assert_eq(money.burn("player", bad_amt, "sink"), 0.0, "burn(player) rejects %s" % str(bad_amt))
+		assert_eq(money.transfer("sect:s1", "sect:s2", bad_amt, "trade"), 0.0, "transfer(sect->sect) rejects %s" % str(bad_amt))
+		assert_eq(money.transfer("sect:s1", "player", bad_amt, "trade"), 0.0, "transfer(sect->player) rejects %s" % str(bad_amt))
+		assert_eq(money.pay_out("sect:s1", [["sect:s2", bad_amt]], "stipend"), 0.0, "pay_out rejects %s" % str(bad_amt))
+		assert_eq(money.collect_in([["sect:s2", bad_amt]], "sect:s1", "tax"), 0.0, "collect_in rejects %s" % str(bad_amt))
+		assert_eq(money.burn_many([["sect:s2", bad_amt]], "upkeep"), 0.0, "burn_many rejects %s" % str(bad_amt))
+
+	assert_true(is_finite(money.money_in_world()), "money_in_world stays finite")
+	assert_near(money.money_in_world(), m_before, 1e-6, "money_in_world unchanged after adversarial inputs")
+	assert_eq(pl.linh_thach, p_before, "on-continent player purse unchanged")
+	assert_eq(pl_off.linh_thach, p_off_before, "off-continent player purse unchanged")
+	var chk: Dictionary = money.season_check()
+	assert_true(is_finite(float(chk.gap)), "season_check.gap is finite")
+	assert_near(float(chk.gap), 0.0, 1e-6, "ΔM == minted - burned - player_net remains exact")
+
+
+func test_collect_in_ignores_self_slot_without_inflating_moved_or_balance() -> void:
+	var f := _fixture()
+	var money: MoneyLedger = f.money
+	money.open_season()
+
+	var moved: float = money.collect_in([["sect:s1", 500.0], ["npc:p1", 50.0]], "sect:s1", "tax")
+	assert_near(moved, 50.0, 1e-6, "self-slot ignored; moved counts only npc:p1")
+	assert_near(money.balance("sect:s1"), 5050.0, 1e-6, "sect:s1 receives only 50 without self-inflation")
+	assert_near(money.balance("npc:p1"), 70.0, 1e-6, "npc:p1 debited 50")
+	assert_near(float(money.books().get("moved", {}).get("tax", 0.0)), 50.0, 1e-6, "books.moved.tax records 50")
+	assert_near(float(money.season_check().gap), 0.0, 1e-6, "collect_in self-slot preserves conservation")
+
+
+func test_over_burn_clamps_to_available_balance_without_negative_balances() -> void:
+	var f := _fixture()
+	var pl: Character = f.player
+	var money: MoneyLedger = f.money
+	money.open_season()
+
+	assert_near(money.burn("sect:s2", 9999.0, "collapse"), 800.0, 1e-6, "sect over-burn clamps to 800")
+	assert_eq(money.balance("sect:s2"), 0.0, "sect:s2 clamped at 0.0")
+	assert_near(money.burn("player", 999.0, "fine"), 300.0, 1e-6, "player over-burn clamps to 300")
+	assert_eq(pl.linh_thach, 0, "player purse clamped at 0")
+	assert_near(money.burn_many([["npc:p1", 500.0], ["sect:s2", 100.0]], "decay"), 120.0, 1e-6, "burn_many clamps to available balances")
+	assert_eq(money.balance("npc:p1"), 0.0, "npc:p1 clamped at 0.0")
+	assert_near(float(money.season_check().gap), 0.0, 1e-6, "over-burn preserves Formula H conservation")

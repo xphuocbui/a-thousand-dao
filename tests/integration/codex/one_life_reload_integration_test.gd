@@ -2,25 +2,8 @@ extends DaoTestSuite
 ## Codex & Karmic Carryover (#12) One Life save/reload achievement block integration test (AC-CK-21).
 
 
-static var _gd_small: GameData
-
-
 func _small_gd() -> GameData:
-	if _gd_small != null:
-		return _gd_small
-	var base := game_data()
-	var files_copy: Dictionary = base.registry.files().duplicate()
-	var wg: Dictionary = base.file("world_generation").duplicate(true)
-	wg["people"]["world_cultivators"] = 40
-	wg["people"]["world_cultivators_min"] = 0
-	files_copy["world_generation"] = wg
-	var rk: Dictionary = base.file("combat_rankings").duplicate(true)
-	rk["enabled"] = false
-	files_copy["combat_rankings"] = rk
-	var gd := GameData.new()
-	gd.setup(DataRegistry.from_files(files_copy))
-	_gd_small = gd
-	return _gd_small
+	return TestFixtures.small_game_data(false)
 
 
 func _ids(list: Array) -> Array:
@@ -70,17 +53,18 @@ func test_one_life_reload_after_death_marks_death_reloaded_and_blocks_prestige_a
 	assert_false(earned.has("one_life_ket_dan"), "AC-CK-21: one_life_ket_dan blocked after reload")
 
 	# 5. Contrast: unbroken One Life earns one_life prestige achievements.
-	var s_clean := TestFixtures.cached_session(8302, {
+	var s_clean := TestFixtures.cached_session(8301, {
 		"mode": "roll", "name": "Nhất Sinh Thuần", "gender": "male", "origin": "tan_tu",
 		"playthrough_mode": "one_life",
 	}, gd, llm, codex_store)
+	s_clean.playthrough_id = s_clean._mint_playthrough_id()
 	var book_clean := Achievements.new(gd, AchievementStore.new())
 	s_clean.player.realm_index = 1
 	var earned_clean: Array = _ids(book_clean.check(s_clean))
 	assert_true(earned_clean.has("one_life_truc_co"), "unbroken One Life earns one_life_truc_co")
 
 	# 6. Contrast: Continue mode never earns one_life prestige achievements.
-	var s_cont := TestFixtures.cached_session(8303, {
+	var s_cont := TestFixtures.cached_session(8301, {
 		"mode": "roll", "name": "Luân Hồi Giả", "gender": "male", "origin": "tan_tu",
 		"playthrough_mode": "continue",
 	}, gd, llm, codex_store)

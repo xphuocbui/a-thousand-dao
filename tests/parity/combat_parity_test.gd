@@ -357,9 +357,10 @@ func test_every_chancy_fixture_matches_the_sim_statistically() -> void:
 		var want: Dictionary = doc.stats
 		var mean_t: float = total_t / n
 		var rel: float = absf(mean_t - float(want.mean_t)) / float(want.mean_t)
-		print("PARITY %s: %s %d seeds mean %.2f s, A %.3f B %.3f draw %.3f | sim %d seeds mean %.2f s, A %.3f B %.3f draw %.3f" % [
-			file, FightBackend.effective_name(), n, mean_t, float(wins.A) / n, float(wins.B) / n, float(wins.draw) / n,
-			int(doc.get("ref_seeds", n)), float(want.mean_t), float(want.share.A), float(want.share.B), float(want.share.draw)])
+		if OS.has_environment("DAO_TEST_VERBOSE"):
+			print("PARITY %s: %s %d seeds mean %.2f s, A %.3f B %.3f draw %.3f | sim %d seeds mean %.2f s, A %.3f B %.3f draw %.3f" % [
+				file, FightBackend.effective_name(), n, mean_t, float(wins.A) / n, float(wins.B) / n, float(wins.draw) / n,
+				int(doc.get("ref_seeds", n)), float(want.mean_t), float(want.share.A), float(want.share.B), float(want.share.draw)])
 		assert_true(rel <= TIME_TOL, "%s mean fight %.2f s, sim %.2f s (%.1f %%)" % [file, mean_t, float(want.mean_t), rel * 100.0])
 		for key in wins:
 			var share: float = float(wins[key]) / n

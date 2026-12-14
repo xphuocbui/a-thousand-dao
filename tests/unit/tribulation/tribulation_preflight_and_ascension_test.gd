@@ -326,3 +326,88 @@ func test_ascension_real_combat_deterministic_four_wave_run() -> void:
 	assert_eq(bool(r1.ascended), bool(r2.ascended), "deterministic Ascension outcome")
 	assert_eq(int(r1.waves_cleared), int(r2.waves_cleared), "deterministic waves_cleared")
 	assert_true(bool(r1.ascended), "apex Lv 110 top_end build clears 4-wave Cửu Thiên Phi Thăng Kiếp (cleared %d/4, fail=%s)" % [int(r1.waves_cleared), str(r1.fail_reason)])
+
+
+func test_step_rules_overrides_wave_domains_deterministic_draw_and_out_of_range_guards() -> void:
+	var gd := game_data()
+
+	# 1. step_dao_tam_thresholds: defaults on empty step vs explicit per-step overrides.
+	var dt_def: Dictionary = TribulationRules.step_dao_tam_thresholds({})
+	assert_near(float(dt_def.safe), 70.0, 1e-9, "default safe threshold == 70")
+	assert_near(float(dt_def.danger), 45.0, 1e-9, "default danger threshold == 45")
+	assert_near(float(dt_def.tam_ma_warn), 25.0, 1e-9, "default tam_ma_warn == 25")
+	var dt_custom: Dictionary = TribulationRules.step_dao_tam_thresholds({
+		"dao_tam_thresholds": {"safe": 85.0, "danger": 55.0, "tam_ma_warn": 18.0}
+	})
+	assert_near(float(dt_custom.safe), 85.0, 1e-9, "custom safe override honored")
+	assert_near(float(dt_custom.danger), 55.0, 1e-9, "custom danger override honored")
+	assert_near(float(dt_custom.tam_ma_warn), 18.0, 1e-9, "custom tam_ma_warn override honored")
+
+	# 2. step_wave_domains: empty/unknown step -> []; explicit Ascension domains; derived domains bounded to Threat kinds.
+	assert_eq(TribulationRules.step_wave_domains(gd, {}), [], "empty step returns empty wave_domains")
+	assert_eq(TribulationRules.step_wave_domains(gd, {"id": "nonexistent_step"}), [], "unknown step returns empty wave_domains")
+	var asc_step: Dictionary = TribulationRules.ascension_step(gd)
+	var asc_domains: Array = TribulationRules.step_wave_domains(gd, asc_step)
+	assert_eq(asc_domains.size(), 4, "Ascension step exposes 4 wave domains")
+	var kd_step: Dictionary = TribulationRules.step_for(gd, 2)
+	var kd_derived_step: Dictionary = kd_step.duplicate(true)
+	kd_derived_step.erase("wave_domains")
+	var derived_domains: Array = TribulationRules.step_wave_domains(gd, kd_derived_step)
+	assert_true(derived_domains.size() >= 1 and derived_domains.size() <= 3, "derived domain pool bounded to 1..3 threat kinds")
+	for row in derived_domains:
+		assert_true(TribulationRules.THREAT_KINDS.has(str((row as Dictionary).get("domain", ""))), "derived domain in THREAT_KINDS")
+
+	# 3. effective_step_rules override precedence (params > rules_override > step > rules) & disabled zeroing.
+	var eff_override: Dictionary = TribulationRules.effective_step_rules(
+		gd,
+		asc_step,
+		true,
+		1.25,
+		{"wave_count": 5, "rest_pulses": 11, "sanctuary_rest_pulse_scale": 8.0, "sanctuary_m_eff_floor": 0.6},
+		{"wave_count": 6, "rest_pulses": 14}
+	)
+	assert_eq(int(eff_override.wave_count), 6, "params.wave_count beats rules_override and step")
+	assert_eq(int(eff_override.base_rest_pulses), 14, "params.rest_pulses beats rules_override and step")
+	assert_eq(int(eff_override.bonus_rest_pulses), 2, "floor((1.25 - 1.0) * 8.0) == 2 bonus pulses")
+	assert_eq(int(eff_override.rest_pulses), 16, "total rest_pulses sums base + bonus")
+	assert_near(float(eff_override.sanctuary_m_eff_floor), 0.6, 1e-9, "rules_override sanctuary_m_eff_floor honored")
+	var eff_off: Dictionary = TribulationRules.effective_step_rules(gd, asc_step, false, 1.5, {"wave_count": 5})
+	assert_false(bool(eff_off.requires_combat), "disabled effective_step_rules clears requires_combat")
+	assert_eq(int(eff_off.wave_count), 0, "disabled effective_step_rules zeroes wave_count")
+	assert_eq(int(eff_off.rest_pulses), 0, "disabled effective_step_rules zeroes rest_pulses")
+	assert_eq(Array(eff_off.wave_domains), [], "disabled effective_step_rules clears wave_domains")
+
+	# 4. draw_waves_for_step: deterministic, distinct bosses across waves, slotted order, and out-of-range guards.
+	var asc_pool: Array = TribulationRules.bosses_for_step(gd, TribulationRules.ASCENSION_STEP_ID)
+	var draw_a: Array = TribulationRules.draw_waves_for_step(asc_step, asc_pool, 4, 77777)
+	var draw_b: Array = TribulationRules.draw_waves_for_step(asc_step, asc_pool, 4, 77777)
+	assert_eq(draw_a.size(), 4, "slotted Ascension draw returns 4 bosses")
+	var seen_ids := {}
+	for i in draw_a.size():
+		var ba: Dictionary = draw_a[i] as Dictionary
+		var bb: Dictionary = draw_b[i] as Dictionary
+		assert_eq(str(ba.id), str(bb.id), "wave %d draw deterministic across identical tk_id" % (i + 1))
+		assert_eq(int(ba.get("wave_slot", 0)), i + 1, "wave %d matches wave_slot %d" % [i + 1, i + 1])
+		assert_false(seen_ids.has(str(ba.id)), "boss %s drawn without duplicate" % str(ba.id))
+		seen_ids[str(ba.id)] = true
+
+	var kd_pool: Array = TribulationRules.bosses_for_step(gd, str(kd_step.id))
+	var unslotted_a: Array = TribulationRules.draw_waves_for_step(kd_step, kd_pool, 3, 88888)
+	var unslotted_b: Array = TribulationRules.draw_waves_for_step(kd_step, kd_pool, 3, 88888)
+	assert_eq(unslotted_a.size(), 3, "unslotted step draws 3 bosses")
+	var seen_unslotted := {}
+	for i in unslotted_a.size():
+		var bid: String = str((unslotted_a[i] as Dictionary).id)
+		assert_eq(bid, str((unslotted_b[i] as Dictionary).id), "unslotted wave %d deterministic" % (i + 1))
+		assert_false(seen_unslotted.has(bid), "unslotted draw has no duplicates")
+		seen_unslotted[bid] = true
+
+	# Out-of-range step & draw bounds guards.
+	assert_eq(TribulationRules.draw_waves_for_step(asc_step, asc_pool, 0, 123), [], "wave_count == 0 returns []")
+	assert_eq(TribulationRules.draw_waves_for_step(asc_step, asc_pool, -2, 123), [], "negative wave_count returns []")
+	assert_eq(TribulationRules.draw_waves_for_step(asc_step, [], 4, 123), [], "empty pool returns []")
+	var over_draw: Array = TribulationRules.draw_waves_for_step(asc_step, asc_pool, 99, 123)
+	assert_eq(over_draw.size(), asc_pool.size(), "wave_count > pool.size() caps cleanly at pool size")
+	assert_true(TribulationRules.step_for(gd, -1).is_empty(), "step_for(-1) returns {}")
+	assert_true(TribulationRules.step_for(gd, 99).is_empty(), "step_for(99) returns {}")
+	assert_true(TribulationRules.step_by_id(gd, "invalid_step_id").is_empty(), "step_by_id(unknown) returns {}")

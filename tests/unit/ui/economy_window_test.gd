@@ -3,36 +3,15 @@ extends DaoTestSuite
 ## Verifies ADR-0005 (zero built-in tooltip_text), ADR-0006 (pure presentation over GameQuery.economy_view),
 ## filters/search/sorting/dossier/markets tab, deep-link routing, province jump signal, and MapView goods decluttering.
 
-static var _cached_gd: GameData = null
-
-
 static func _small_gd() -> GameData:
-	if _cached_gd != null:
-		return _cached_gd
-	var base: GameData = GameData.load_from("res://assets/data")
-	var files_copy: Dictionary = base.registry.files().duplicate()
-	var wg: Dictionary = base.file("world_generation").duplicate(true)
-	var cast: int = 0
-	for n in Dictionary(base.file("world_history").get("living_cast_by_realm", {})).values():
-		cast += int(n)
-	wg["people"]["world_cultivators"] = cast + 20
-	wg["people"]["world_cultivators_min"] = 0
-	files_copy["world_generation"] = wg
-	var rk: Dictionary = base.file("combat_rankings").duplicate(true)
-	rk["enabled"] = false
-	files_copy["combat_rankings"] = rk
-	var gd := GameData.new()
-	gd.setup(DataRegistry.from_files(files_copy))
-	_cached_gd = gd
-	return _cached_gd
+	return TestFixtures.small_game_data()
 
 
 func _session(seed_val: int = 6204) -> GameSession:
-	return TestFixtures.cached_session(
+	return track_session(TestFixtures.cached_small_session(
 		seed_val,
-		{"mode": "roll", "name": "Thương Hội Thử", "gender": "male", "origin": "tan_tu"},
-		_small_gd()
-	)
+		{"mode": "roll", "name": "Thương Hội Thử", "gender": "male", "origin": "tan_tu"}
+	))
 
 
 static func _assert_no_builtin_tips(suite: DaoTestSuite, root: Node) -> void:

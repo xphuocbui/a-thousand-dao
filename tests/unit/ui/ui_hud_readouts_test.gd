@@ -1,13 +1,8 @@
 extends DaoTestSuite
-## HudReadouts (design/ux/hud.md, HUD Element Specifications 2, 9, 10): pure formatting of the always-on readouts.
+## HudReadouts (design/ux/hud.md, HUD Element Specifications 2, 9, 10): pure formatting of the always-on readouts,
+## DI Loc purity, and main-thread save row localization.
 
-
-func before_test() -> void:
-	HudReadouts.set_active_loc(TestFixtures.test_loc("en"))
-
-
-func after_test() -> void:
-	HudReadouts.set_active_loc(null)
+const _MapScreenScript := preload("res://src/ui/greybox/map_screen.gd")
 
 
 func test_cultivation_share_is_clamped_and_zero_requirement_is_full() -> void:
@@ -80,3 +75,60 @@ func test_numbers_follow_the_language() -> void:
 	assert_eq(millions, "1,2Tr")
 	assert_eq(rate, "▲ +4,3%")
 	assert_eq(HudReadouts.short_number(100000.0), "100k")
+
+
+func test_ac1_hud_readouts_has_no_direct_file_reads_or_fallback_singleton() -> void:
+	var src: String = FileAccess.get_file_as_string("res://src/ui/hud/hud_readouts.gd")
+	assert_false(src.contains("res://assets/data/l10n_config.json"), "HudReadouts never reads l10n_config.json from disk")
+	assert_false(src.contains("FileAccess"), "HudReadouts has zero FileAccess calls")
+	assert_false(src.contains("_fallback_loc"), "HudReadouts has no hidden _fallback_loc singleton")
+	var prev_loc: Loc = HudReadouts.active_loc()
+	HudReadouts.set_active_loc(null)
+	assert_that(HudReadouts.default_loc()).is_null()
+	HudReadouts.set_active_loc(prev_loc)
+
+	var loc_vi: Loc = TestFixtures.shared_loc("vi")
+	assert_eq(HudReadouts.decompose_lt(1234567.0, "graded", false, false, "", false, loc_vi),
+		"1 Cực 23 Thượng 45 Trung 67 Hạ", "HudReadouts routes formatting via injected Loc (VI)")
+	var loc_en: Loc = TestFixtures.shared_loc("en")
+	assert_eq(HudReadouts.decompose_lt(1234567.0, "graded", false, false, "", false, loc_en),
+		"1 Supreme 23 High 45 Mid 67 Lower", "HudReadouts routes formatting via injected Loc (EN)")
+
+
+func test_ac1_build_save_rows_has_zero_loc_calls_and_localizes_on_main_thread() -> void:
+	var src: String = FileAccess.get_file_as_string("res://src/ui/greybox/map_screen.gd")
+	var start_idx: int = src.find("static func build_save_rows(")
+	var end_idx: int = src.find("static func localize_save_rows(", start_idx)
+	assert_true(start_idx > 0 and end_idx > start_idx, "map_screen.gd defines build_save_rows + localize_save_rows")
+	var worker_slice: String = src.substr(start_idx, end_idx - start_idx)
+	assert_false(worker_slice.contains("Loc.t("), "build_save_rows emits zero Loc.t() calls")
+	assert_false(worker_slice.contains("_loc("), "build_save_rows emits zero _loc() calls")
+
+	var dir: String = ProjectSettings.globalize_path(make_tmp_dir("save_rows_l10n"))
+	var store := SaveStore.new(dir)
+	var meta := SaveStore.new(dir.path_join("meta"))
+	store.write("v2_old", {"version": 2})
+	meta.write("v2_old", {"name": "Old Save", "unix": 100, "version": 2})
+	store.write("no_meta", {"version": 3})
+
+	var versions := {"version": 3, "map_version": "m1", "provinces_version": 2, "world_data_version": 1}
+	var raw_rows: Array = _MapScreenScript.build_save_rows(dir, versions)
+	var raw_by_slot: Dictionary = {}
+	for r in raw_rows:
+		raw_by_slot[str(r.slot)] = r
+	assert_eq(str(raw_by_slot["v2_old"].get("reason", "")), "", "worker leaves reason blank")
+	assert_eq(str(raw_by_slot["v2_old"].get("reason_key", "")), "ui.map.this_save_uses_the_old_300_level_ladder_and", "worker sets structured reason_key")
+	assert_eq(str(raw_by_slot["no_meta"].get("reason_key", "")), "ui.map.no_details_for_this_file_an_older_save", "worker sets missing-sidecar key")
+
+	var en_rows: Array = _MapScreenScript.localize_save_rows(raw_rows, TestFixtures.shared_loc("en"))
+	var vi_rows: Array = _MapScreenScript.localize_save_rows(raw_rows, TestFixtures.shared_loc("vi"))
+	var en_map: Dictionary = {}
+	var vi_map: Dictionary = {}
+	for r in en_rows:
+		en_map[str(r.slot)] = r
+	for r in vi_rows:
+		vi_map[str(r.slot)] = r
+	assert_eq(str(en_map["v2_old"].reason), "This save uses the old 300-level ladder and cannot be loaded.")
+	assert_str(str(vi_map["v2_old"].reason)).is_not_equal(str(en_map["v2_old"].reason))
+	assert_true(str(en_map["no_meta"].reason).contains("No details"))
+	assert_str(str(vi_map["no_meta"].reason)).is_not_equal(str(en_map["no_meta"].reason))

@@ -1,4 +1,4 @@
-extends GdUnitTestSuite
+extends DaoTestSuite
 ## M2 Guidance Layer Story 005 integration, UI surface, and AC-GL-28 determinism parity tests.
 ## Covers: AlertRow (F1 sort, compact/wide caps, +N ! / +N overflow, snooze, blocking immutability),
 ## OnboardingHintBanner + PlayerSettings rate-limiting + GameMenu hints/mute controls,
@@ -9,14 +9,6 @@ extends GdUnitTestSuite
 const _MapScreen := preload("res://src/ui/greybox/map_screen.gd")
 const _AlertRow := preload("res://src/ui/hud/alert_row.gd")
 const _OnboardingHintBanner := preload("res://src/ui/hud/onboarding_hint_banner.gd")
-
-
-func before() -> void:
-	HudReadouts.set_active_loc(TestFixtures.test_loc("en"))
-
-
-func after() -> void:
-	HudReadouts.set_active_loc(null)
 
 
 static func _collect_label_texts(root: Node) -> Array[String]:
@@ -48,32 +40,17 @@ class _StubSession:
 		return false
 
 
-static var _gd_small: GameData = null
-
-
 static func _make_gd() -> GameData:
-	if _gd_small == null:
-		var base: GameData = TestFixtures.game_data()
-		var files_copy: Dictionary = base.registry.files().duplicate()
-		var wg: Dictionary = base.world_gen().duplicate(true)
-		wg["people"]["world_cultivators"] = 80
-		wg["people"]["world_cultivators_min"] = 0
-		files_copy["world_generation"] = wg
-		var rk: Dictionary = base.file("combat_rankings").duplicate(true)
-		rk["enabled"] = false
-		files_copy["combat_rankings"] = rk
-		_gd_small = GameData.new()
-		_gd_small.setup(DataRegistry.from_files(files_copy))
-	return _gd_small
+	return TestFixtures.small_game_data()
 
 
-static func _make_session(seed_val: int, gd: GameData = null) -> GameSession:
+func _make_session(seed_val: int, gd: GameData = null) -> GameSession:
 	var use_gd: GameData = gd if gd != null else _make_gd()
-	var s: GameSession = TestFixtures.cached_session(
+	var s: GameSession = track_session(TestFixtures.cached_session(
 		seed_val,
 		{"mode": "roll", "name": "Han Li", "gender": "male", "origin": "tan_tu"},
 		use_gd
-	)
+	))
 	if str(s.pending_blocker().get("kind", "none")) == "perk_pick":
 		var sv: Dictionary = GameQuery.succession_view(s)
 		var offers: Array = Array(sv.get("pending_perk_offer", []))
@@ -196,7 +173,7 @@ func test_onboarding_hint_banner_player_settings_and_game_menu_controls() -> voi
 
 	# GameMenu: New Player Hints + Reset Seen Hints + Notification Settings mute-by-kind
 	var menu: GameMenu = auto_free(GameMenu.new())
-	menu.loc = TestFixtures.test_loc("en", gd)
+	menu.loc = TestFixtures.shared_loc("en", gd)
 	add_child(menu)
 	menu.configure(gd.file("ui_windows"))
 	menu.settings = ps
@@ -221,7 +198,7 @@ func test_onboarding_hint_banner_player_settings_and_game_menu_controls() -> voi
 
 func test_focus_comparison_check_focus_risk_bands_and_frontend_block() -> void:
 	var fc: FocusComparison = auto_free(FocusComparison.new())
-	fc.loc = TestFixtures.test_loc("en")
+	fc.loc = TestFixtures.shared_loc("en")
 	add_child(fc)
 	var opts: Array = [
 		{"id": TurnController.FOCUS_CULTIVATE, "label": "Cultivate", "note": "safe here", "enabled": true, "risk_band": "none"},
@@ -396,18 +373,17 @@ func test_tooltip_layer_signals_and_action_diff_delta_guards() -> void:
 func test_ac_gl_28_ui_vs_headless_determinism_parity() -> void:
 	var gd: GameData = _make_gd()
 	var seed_sess: GameSession = _make_session(104729, gd)
-	var init_json: String = JSON.stringify(seed_sess.to_dict(), "", false, true)
-	seed_sess.shutdown()
+	var init_json: String = TestFixtures.state_digest(seed_sess)
 
 	var llm_ui := LlmService.new(gd)
 	llm_ui.enabled = false
-	var s_ui := GameSession.new(gd, llm_ui, TestFixtures.tree())
+	var s_ui: GameSession = track_session(GameSession.new(gd, llm_ui, TestFixtures.tree()))
 	s_ui.ratings_background = false
 	assert_bool(bool(s_ui.load_dict(JSON.parse_string(init_json)).get("ok", false))).is_true()
 
 	var llm_hd := LlmService.new(gd)
 	llm_hd.enabled = false
-	var s_hd := GameSession.new(gd, llm_hd, TestFixtures.tree())
+	var s_hd: GameSession = track_session(GameSession.new(gd, llm_hd, TestFixtures.tree()))
 	s_hd.ratings_background = false
 	assert_bool(bool(s_hd.load_dict(JSON.parse_string(init_json)).get("ok", false))).is_true()
 
@@ -417,8 +393,8 @@ func test_ac_gl_28_ui_vs_headless_determinism_parity() -> void:
 
 	for step_i in 4:
 		var r0: int = s_ui.rng.state
-		var d0_ui: String = JSON.stringify(s_ui.to_dict(), "", false, true).sha256_text()
-		var d0_hd: String = JSON.stringify(s_hd.to_dict(), "", false, true).sha256_text()
+		var d0_ui: String = TestFixtures.state_digest(s_ui).sha256_text()
+		var d0_hd: String = TestFixtures.state_digest(s_hd).sha256_text()
 		var snap_before: Dictionary = StateSnapshot.take(s_ui)
 		assert_int(s_ui.rng.state).is_equal(r0)
 		var _alerts: Array = Advisor.alerts(s_ui)
@@ -435,7 +411,7 @@ func test_ac_gl_28_ui_vs_headless_determinism_parity() -> void:
 		assert_int(s_ui.rng.state).is_equal(r0)
 		var _ev_q: Dictionary = GameQuery.pending_event(s_ui)
 		assert_int(s_ui.rng.state).is_equal(r0)
-		var d1_ui: String = JSON.stringify(s_ui.to_dict(), "", false, true).sha256_text()
+		var d1_ui: String = TestFixtures.state_digest(s_ui).sha256_text()
 		assert_str(d0_ui).is_equal(d0_hd)
 		assert_str(d1_ui).is_equal(d0_ui)
 
@@ -460,8 +436,8 @@ func test_ac_gl_28_ui_vs_headless_determinism_parity() -> void:
 		var _diff_action: Array = StateSnapshot.diff(snap_before, snap_after, s_ui.gd, "action")
 		assert_int(s_ui.rng.state).is_equal(s_hd.rng.state)
 
-	var d_ui: Dictionary = s_ui.to_dict()
-	var d_hd: Dictionary = s_hd.to_dict()
+	var d_ui: Dictionary = s_ui.to_dict(false)
+	var d_hd: Dictionary = s_hd.to_dict(false)
 	var diff_keys: Array[String] = []
 	for k in d_ui.keys():
 		var a_s: String = JSON.stringify(d_ui[k], "", false, true)
@@ -473,5 +449,3 @@ func test_ac_gl_28_ui_vs_headless_determinism_parity() -> void:
 	var h_hd: String = JSON.stringify(d_hd, "", false, true).sha256_text()
 	assert_str(h_ui).is_equal(h_hd)
 	assert_int(s_ui.rng.state).is_equal(s_hd.rng.state)
-	s_ui.shutdown()
-	s_hd.shutdown()

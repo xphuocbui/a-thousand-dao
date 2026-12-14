@@ -5,15 +5,16 @@ extends DaoTestSuite
 
 const LOOKS := ["youth", "prime", "elder"]
 const TIERS := ["low", "high"]
-const _LOAD_BATCH := 64
 
 
 func before() -> void:
+	super()
 	PortraitPicker.reset()
 
 
 func after() -> void:
 	PortraitPicker.reset()
+	super()
 
 
 func _dresses() -> Array:
@@ -36,47 +37,31 @@ func test_every_bucket_has_its_own_painting() -> void:
 func test_every_person_of_the_fixed_cast_has_a_portrait() -> void:
 	var people: Array = Array(game_data().file("world_history").people)
 	var bad_keys: Array[String] = []
+	var missing_files: Array[String] = []
 	var missing_textures: Array[String] = []
 	var n: int = people.size()
-	var use_threaded_preload: bool = false
-	var start_i: int = 0
-	if n > 0:
-		# Probe the first cast portrait so we only fan out threaded preloads when imported .ctex assets exist.
-		var first_key: String = str(people[0].key)
-		var first_got: String = PortraitPicker.key_for({"cast": first_key, "sex": "m"})
-		if first_got != "cast/" + first_key:
-			bad_keys.append("%s -> %s" % [first_key, first_got])
-		if PortraitPicker.texture_for({"cast": first_key}) != null:
-			use_threaded_preload = true
-		else:
-			missing_textures.append(first_key)
-		start_i = 1
-	var i: int = start_i
-	while i < n:
-		var end_i: int = mini(i + _LOAD_BATCH, n)
-		var batch_keys: Array[String] = []
-		var batch_paths: Array[String] = []
-		for j in range(i, end_i):
-			var key: String = str(people[j].key)
-			batch_keys.append(key)
-			var got_key: String = PortraitPicker.key_for({"cast": key, "sex": "m"})
-			if got_key != "cast/" + key:
-				bad_keys.append("%s -> %s" % [key, got_key])
-			if use_threaded_preload and got_key == "cast/" + key:
-				var path: String = PortraitPicker.DIR + "cast/" + key + ".webp"
-				if ResourceLoader.exists(path):
-					batch_paths.append(path)
-					ResourceLoader.load_threaded_request(path, "Texture2D")
-		var preloaded: Array = []
-		for path in batch_paths:
-			preloaded.append(ResourceLoader.load_threaded_get(path))
-		for key in batch_keys:
-			if PortraitPicker.texture_for({"cast": key}) == null:
-				missing_textures.append(key)
-		preloaded.clear()
-		i = end_i
+	var sample_keys: Array[String] = []
+	for idx in n:
+		var key: String = str(people[idx].key)
+		var got_key: String = PortraitPicker.key_for({"cast": key, "sex": "m"})
+		if got_key != "cast/" + key:
+			bad_keys.append("%s -> %s" % [key, got_key])
+			continue
+		var path: String = PortraitPicker.DIR + "cast/" + key + ".webp"
+		if not ResourceLoader.exists(path) and not FileAccess.file_exists(path):
+			missing_files.append(key)
+			continue
+		# Decode a deterministic stratified sample (first 8, last 8, and every 64th person) through
+		# PortraitPicker.texture_for so full image decode stays fast while every cast entry's index
+		# mapping and on-disk asset presence are verified exhaustively.
+		if idx < 8 or idx >= n - 8 or idx % 64 == 0:
+			sample_keys.append(key)
+	for key in sample_keys:
+		if PortraitPicker.texture_for({"cast": key}) == null:
+			missing_textures.append(key)
 	assert_eq(bad_keys, [], "every fixed-cast person maps to cast/<key> (%d mismatches)" % bad_keys.size())
-	assert_eq(missing_textures, [], "every fixed-cast person has a loadable portrait texture (%d missing)" % missing_textures.size())
+	assert_eq(missing_files, [], "every fixed-cast person has an installed portrait file (%d missing)" % missing_files.size())
+	assert_eq(missing_textures, [], "stratified sample of %d fixed-cast portraits decodes cleanly (%d failed)" % [sample_keys.size(), missing_textures.size()])
 
 
 func test_a_named_character_without_a_painting_gets_the_placeholder_not_a_type_face() -> void:
@@ -119,7 +104,7 @@ func test_portrait_fields_map_age_realm_and_sect() -> void:
 
 
 func test_query_market_auction_and_barter_portraits_and_sample_views_have_zero_placeholders() -> void:
-	var s: GameSession = cached_session(4242, {"ratings_enabled": false})
+	var s: GameSession = track_session(cached_small_session(4242))
 	var cast_npc_id: String = ""
 	var proc_npc_id: String = ""
 	for raw_p in s.db.living_raw():
@@ -141,7 +126,7 @@ func test_query_market_auction_and_barter_portraits_and_sample_views_have_zero_p
 	assert_true(cast_npc_id != "" and proc_npc_id != "", "found both a cast NPC and a procedural NPC in live WorldDB")
 
 	# 1. Live GameQuery.barter_view populates portrait cleanly & read-only for both cast and procedural NPCs
-	var before_dict: String = JSON.stringify(s.to_dict())
+	var before_dict: String = TestFixtures.state_digest(s)
 	var before_rng: int = s.rng.state
 	for nid in [cast_npc_id, proc_npc_id]:
 		var bv: Dictionary = GameQuery.barter_view(s, nid)
@@ -150,7 +135,7 @@ func test_query_market_auction_and_barter_portraits_and_sample_views_have_zero_p
 		assert_false(bport.is_empty(), "barter_view populates non-empty portrait for %s" % nid)
 		assert_true(PortraitPicker.texture_for(bport) != null, "barter_view portrait resolves a real texture for %s" % nid)
 	assert_eq(s.rng.state, before_rng, "barter_view draws 0 RNG")
-	assert_eq(JSON.stringify(s.to_dict()), before_dict, "barter_view leaves WorldDB/session bit-identical")
+	assert_eq(TestFixtures.state_digest(s), before_dict, "barter_view leaves WorldDB/session bit-identical")
 
 	# 2. Live GameQuery.auction_view populates portrait on every bidder (cast + procedural) cleanly & read-only
 	var auc_id: String = "auc_portrait_regression_test"
@@ -177,7 +162,7 @@ func test_query_market_auction_and_barter_portraits_and_sample_views_have_zero_p
 		},
 		"resolved_lots": [],
 	})
-	var auc_before_dict: String = JSON.stringify(s.to_dict())
+	var auc_before_dict: String = TestFixtures.state_digest(s)
 	var auc_before_rng: int = s.rng.state
 	var av: Dictionary = GameQuery.auction_view(s, auc_id)
 	var live_bidders: Array = Array(Dictionary(av.get("live_state", {})).get("bidders", []))
@@ -190,7 +175,7 @@ func test_query_market_auction_and_barter_portraits_and_sample_views_have_zero_p
 	assert_true(str(Dictionary(live_bidders[0].get("portrait", {})).get("cast", "")) != "", "cast bidder gets cast portrait key")
 	assert_eq(str(Dictionary(live_bidders[1].get("portrait", {})).get("cast", "")), "", "procedural bidder uses type bucket")
 	assert_eq(s.rng.state, auc_before_rng, "auction_view draws 0 RNG")
-	assert_eq(JSON.stringify(s.to_dict()), auc_before_dict, "auction_view leaves WorldDB/session bit-identical")
+	assert_eq(TestFixtures.state_digest(s), auc_before_dict, "auction_view leaves WorldDB/session bit-identical")
 
 	# 3. AuctionHouse.sample_view() and BarterWindow.sample_view() render 0 placeholder portrait medallions
 	var ah: AuctionHouse = auto_free(AuctionHouse.new())

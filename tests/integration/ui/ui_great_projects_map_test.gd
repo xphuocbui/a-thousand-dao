@@ -1,12 +1,15 @@
-extends GdUnitTestSuite
+extends DaoTestSuite
 ## Story 005 integration tests: Great Projects (#49) near/far map overlays (Elements 36–37),
 ## holder_kind-aware Chronicle / Season Summary / News Banner / Z1a Alert routing, AccessKit
 ## LIVE_POLITE, audio cue hooks, PlacesPanel text parity, and Story 006 cross-story contract.
 
 const _MapScreen := preload("res://src/ui/greybox/map_screen.gd")
 
-static var _gd_small: GameData = null
 static var _grid_cached: ContinentGrid = null
+static var _headless_gd_cached: GameData = null
+
+var _shared_ms: Control = null
+var _shared_session: GameSession = null
 
 
 static func _make_grid() -> ContinentGrid:
@@ -16,38 +19,33 @@ static func _make_grid() -> ContinentGrid:
 
 
 static func _make_gd() -> GameData:
-	if _gd_small == null:
-		var base: GameData = TestFixtures.game_data()
-		var files_copy: Dictionary = base.registry.files().duplicate()
-		var wg: Dictionary = base.world_gen().duplicate(true)
-		wg["people"]["world_cultivators"] = 80
-		wg["people"]["world_cultivators_min"] = 0
-		files_copy["world_generation"] = wg
-		var rk: Dictionary = base.file("combat_rankings").duplicate(true)
-		rk["enabled"] = false
-		files_copy["combat_rankings"] = rk
-		_gd_small = GameData.new()
-		_gd_small.setup(DataRegistry.from_files(files_copy))
-	return _gd_small
+	if _headless_gd_cached == null:
+		# Clone small_game_data() and strip heavy painted map textures, terrain/alive shaders,
+		# and province index scans while keeping place_symbols and map_zoom intact.
+		var gd: GameData = TestFixtures.clone_game_data(["ui_hud"], TestFixtures.small_game_data())
+		var hud_cfg: Dictionary = gd.file("ui_hud")
+		var gb: Dictionary = Dictionary(hud_cfg.get("greybox", {})).duplicate(true)
+		for k in ["far_layer", "near_layer", "place_sprites", "near_hi", "provinces_file", "province_ids_file"]:
+			gb[k] = ""
+		gb["terrain_shader"] = {}
+		gb["alive"] = {}
+		hud_cfg["greybox"] = gb
+		gd.freeze()
+		_headless_gd_cached = gd
+	return _headless_gd_cached
 
 
-static func _make_session(seed_val: int) -> GameSession:
-	var use_gd: GameData = _make_gd()
+func _build_session(seed_val: int) -> GameSession:
 	var s: GameSession = TestFixtures.cached_session(
 		seed_val,
 		{"mode": "roll", "name": "Han Li", "gender": "male", "origin": "tan_tu"},
-		use_gd
+		_make_gd()
 	)
 	if str(s.pending_blocker().get("kind", "none")) == "perk_pick":
 		var sv: Dictionary = GameQuery.succession_view(s)
 		var offers: Array = Array(sv.get("pending_perk_offer", []))
 		if not offers.is_empty():
 			s.commit_perk_pick(str(offers[0]))
-	return s
-
-
-func _mount_screen(seed_val: int = 7) -> Control:
-	var s: GameSession = _make_session(seed_val)
 	# Reveal all Year-0 Great Project sites in MapKnowledge so wild unheld Place 181
 	# (Phụ Tinh Phong, peak in region 6) is discoverable alongside the 7 common-knowledge sites.
 	if s.knowledge != null and s.db != null:
@@ -56,10 +54,84 @@ func _mount_screen(seed_val: int = 7) -> Control:
 				var pid: String = str((rec as Dictionary).get("place_id", (rec as Dictionary).get("id", "")))
 				if pid != "":
 					s.knowledge.places[pid] = true
+	return s
+
+
+func _make_session(seed_val: int) -> GameSession:
+	return track_session(_build_session(seed_val))
+
+
+func before() -> void:
+	super.before()
+	_shared_session = _build_session(7)
+	var ms: Control = _MapScreen.new()
+	ms._args = PackedStringArray(["--ratings-off", "--windowed-run"])
+	ms.gd = _make_gd()
+	ms.session = _shared_session
+	ms._llm = _shared_session.llm
+	ms.size = Vector2(1280, 720)
+	add_child(ms)
+	ms._map.size = Vector2(1280, 720)
+	var grid: ContinentGrid = _make_grid()
+	if grid != null and grid.errors.is_empty():
+		ms._update_map_safe_margins()
+		ms._map.setup(grid, ms._greybox(), float(ms._bubble_cfg().get("region_zoom", 4.0)))
+	ms._apply_accessibility(true, false)
+	ms._map.zoom_fit()
+	ms._refresh()
+	_shared_ms = ms
+
+
+func before_test() -> void:
+	super.before_test()
+	if _shared_ms != null and is_instance_valid(_shared_ms):
+		var loc_svc: Loc = _shared_ms.loc_service()
+		if loc_svc != null:
+			HudReadouts.set_active_loc(loc_svc)
+			if loc_svc.active_locale() != "en":
+				loc_svc.set_locale("en")
+		_shared_ms._win.reset_session()
+		_shared_ms._full.reset_session()
+		_shared_ms._places.close_panel()
+		_shared_ms._tips.close_all()
+		_shared_ms._gp_session_alerts.clear()
+		_shared_ms._gp_banner_queue.clear()
+		_shared_ms._gp_banner_active.clear()
+		_shared_ms._gp_banner.visible = false
+		_shared_ms._gp_banner_hovered = false
+		_shared_ms._gp_banner_elapsed = 0.0
+		_shared_ms._gp_seen_event_ids.clear()
+		_shared_ms.clear_last_gp_sfx_cues()
+		_shared_ms._win_action = ""
+		_shared_ms.size = Vector2(1280, 720)
+		_shared_ms._map.size = Vector2(1280, 720)
+		_shared_ms._apply_accessibility(true, false)
+		_shared_ms._map.zoom_fit()
+		_shared_ms._refresh()
+
+
+func after() -> void:
+	if _shared_ms != null and is_instance_valid(_shared_ms):
+		_shared_ms._reap_shutdown_jobs(true)
+		if _shared_ms.get_parent() != null:
+			_shared_ms.get_parent().remove_child(_shared_ms)
+		_shared_ms.free()
+		_shared_ms = null
+	if _shared_session != null:
+		_shared_session.shutdown()
+		_shared_session = null
+	super.after()
+
+
+func _mount_screen(seed_val: int = 7) -> Control:
+	if seed_val == 7 and _shared_ms != null and is_instance_valid(_shared_ms):
+		return _shared_ms
+	var s: GameSession = _make_session(seed_val)
 	var ms: Control = auto_free(_MapScreen.new())
-	ms._args = PackedStringArray(["--ratings-off"])
+	ms._args = PackedStringArray(["--ratings-off", "--windowed-run"])
 	ms.gd = _make_gd()
 	ms.session = s
+	ms._llm = s.llm
 	ms.size = Vector2(1280, 720)
 	add_child(ms)
 	ms._map.size = Vector2(1280, 720)
@@ -164,7 +236,8 @@ func test_far_map_emblem_visibility_quiet_default_zoom_band_and_tooltip() -> voi
 	map_view.zoom_fit()
 	emb39 = map_view.far_emblem_control(pid39)
 	var prov_clicks: Array = []
-	map_view.province_clicked.connect(func(pid_i: int): prov_clicks.append(pid_i))
+	var on_prov_click := func(pid_i: int): prov_clicks.append(pid_i)
+	map_view.province_clicked.connect(on_prov_click)
 	emb39.grab_focus()
 	ms._on_map_tooltip_requested(emb39)
 	assert_bool(ms._tips.is_open()).is_true()
@@ -179,7 +252,8 @@ func test_far_map_emblem_visibility_quiet_default_zoom_band_and_tooltip() -> voi
 
 	# Click / Enter on emblem opens ProvinceWindow for that province.
 	var clicked_emitted: Array = []
-	map_view.great_project_emblem_clicked.connect(func(p_id: String, _gp: Dictionary): clicked_emitted.append(p_id))
+	var on_gp_click := func(p_id: String, _gp: Dictionary): clicked_emitted.append(p_id)
+	map_view.great_project_emblem_clicked.connect(on_gp_click)
 	var enter_ev := InputEventKey.new()
 	enter_ev.pressed = true
 	enter_ev.keycode = KEY_ENTER
@@ -188,6 +262,8 @@ func test_far_map_emblem_visibility_quiet_default_zoom_band_and_tooltip() -> voi
 	assert_str(str(clicked_emitted[0])).is_equal(pid39)
 	assert_bool(ms._win.visible).is_true()
 	assert_str(ms._win.current_kind()).is_equal("provinces")
+	map_view.province_clicked.disconnect(on_prov_click)
+	map_view.great_project_emblem_clicked.disconnect(on_gp_click)
 
 	# Standing state unpaid or damaged immediately hides far-map emblem.
 	for bad_state in [GreatProjects.STANDING_UNPAID, GreatProjects.STANDING_DAMAGED]:

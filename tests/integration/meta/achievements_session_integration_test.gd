@@ -14,7 +14,6 @@ const _Achievements := preload("res://src/gameplay/meta/achievements.gd")
 const _AchievementStore := preload("res://src/gameplay/meta/achievement_store.gd")
 
 const _BASE_SPEC: Dictionary = {"mode": "roll", "name": "Lâm Sơ", "gender": "male", "origin": "tan_tu", "playthrough_mode": "continue"}
-static var _gd_rated_cache: GameData = null
 
 var _tmp_dir: String = ""
 var _seq: int = 0
@@ -22,6 +21,7 @@ var _sessions_to_shutdown: Array[GameSession] = []
 
 
 func before_test() -> void:
+	super.before_test()
 	_seq += 1
 	_tmp_dir = "user://m2_ach003_sess_%d_%d" % [OS.get_process_id(), _seq]
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(_tmp_dir))
@@ -36,6 +36,7 @@ func after_test() -> void:
 	if _tmp_dir != "":
 		_remove_tree(ProjectSettings.globalize_path(_tmp_dir))
 	_tmp_dir = ""
+	super.after_test()
 
 
 static func _remove_tree(abs_dir: String) -> void:
@@ -64,29 +65,12 @@ func _make_llm(gd: GameData) -> LlmService:
 
 
 static func _rated_gd() -> GameData:
-	if _gd_rated_cache == null:
-		var base := game_data()
-		var files_copy: Dictionary = base.registry.files().duplicate()
-		var rk: Dictionary = base.file("combat_rankings").duplicate(true)
-		rk["enabled"] = true
-		files_copy["combat_rankings"] = rk
-		var gd := GameData.new()
-		gd.setup(DataRegistry.from_files(files_copy))
-		_gd_rated_cache = gd
-	return _gd_rated_cache
+	return TestFixtures.small_game_data(true, 1, 1)
 
 
 func _load_fresh_session(ach_inst: Variant = null, codex_inst: Variant = null, gd_override: GameData = null) -> GameSession:
-	if gd_override == null:
-		return _track(TestFixtures.cached_session(4242, _BASE_SPEC, null, null, codex_inst, ach_inst))
-	var s_src := TestFixtures.cached_session(4242, _BASE_SPEC)
-	var snap: Dictionary = s_src.to_dict()
-	s_src.shutdown()
-	var s := _track(GameSession.new(gd_override, _make_llm(gd_override), TestFixtures.tree(), codex_inst, ach_inst))
-	s.ratings_background = false
-	var res: Dictionary = s.load_dict(snap)
-	assert_bool(bool(res.get("ok", false))).is_true()
-	return s
+	var use_gd: GameData = gd_override if gd_override != null else TestFixtures.small_game_data(false)
+	return _track(TestFixtures.cached_session(4242, _BASE_SPEC, use_gd, null, codex_inst, ach_inst))
 
 
 static func _normalize_json(v: Variant) -> Variant:
@@ -135,7 +119,7 @@ func test_ac1_injection_modes_and_zero_disk_write_default() -> void:
 
 
 func test_ac1_run_and_lifecycle_payloads_events_zero_rng_and_zero_ticker_overhead() -> void:
-	var gd: GameData = game_data()
+	var gd: GameData = TestFixtures.small_game_data(false)
 	var store_path: String = _tmp_file("session_wiring.json")
 	var store := _AchievementStore.new(store_path)
 	var s := _load_fresh_session(store)
@@ -200,19 +184,19 @@ func test_ac1_run_and_lifecycle_payloads_events_zero_rng_and_zero_ticker_overhea
 
 
 func test_ac1_os_entropy_playthrough_id_same_seed_independence_and_zero_rng_draws() -> void:
-	var gd: GameData = game_data()
+	var gd: GameData = TestFixtures.small_game_data(false)
 	var codex_store := CodexStore.new("")
 	var spec := {"mode": "roll", "name": "Song Sinh", "gender": "male", "origin": "tan_tu", "playthrough_mode": "one_life"}
 
 	var s1 := _track(GameSession.new(gd, _make_llm(gd), TestFixtures.tree(), codex_store, _AchievementStore.new("")))
 	s1.ratings_background = false
-	var ng1: Dictionary = s1.new_game(42, spec)
+	var ng1: Dictionary = s1.new_game(42, spec, TestFixtures.cached_small_world(42))
 	assert_bool(bool(ng1.get("ok", false))).is_true()
 	assert_bool(ng1.has("newly_earned_achievements")).is_true()
 
 	var s2 := _track(GameSession.new(gd, _make_llm(gd), TestFixtures.tree(), codex_store, _AchievementStore.new("")))
 	s2.ratings_background = false
-	var ng2: Dictionary = s2.new_game(42, spec)
+	var ng2: Dictionary = s2.new_game(42, spec, TestFixtures.cached_small_world(42))
 	assert_bool(bool(ng2.get("ok", false))).is_true()
 	assert_bool(ng2.has("newly_earned_achievements")).is_true()
 
@@ -316,9 +300,10 @@ func test_ac2_continue_heir_turn_zero_zero_pops_save_v3_round_trip_and_post_succ
 	hrec["location_id"] = abode_place_id
 	s.db.put("people", hrec)
 	# Put heir at Rank #1 (RATED) on Van Dinh Bang using RatingService.ensure() so all canonical fields exist.
+	# Base 999999.0 stays strictly above all precomputed Hoa Than cast_ratings.json entries (max ~113,940).
 	var rrec: Dictionary = s.ratings.ensure(Character.from_dict(hrec))
 	rrec["realm"] = 3
-	rrec["base"] = 99999.0
+	rrec["base"] = 999999.0
 	rrec["offset"] = 0.0
 	rrec["n"] = 12
 	rrec["state"] = RatingService.RATED
@@ -392,7 +377,7 @@ func test_ac2_continue_heir_turn_zero_zero_pops_save_v3_round_trip_and_post_succ
 	var pdict_rel: Dictionary = s_reloaded.player.to_dict()
 	var rrec2: Dictionary = s_reloaded.ratings.ensure(s_reloaded.player)
 	rrec2["realm"] = 4
-	rrec2["base"] = 99999.0
+	rrec2["base"] = 999999.0
 	rrec2["offset"] = 0.0
 	rrec2["n"] = 15
 	rrec2["state"] = RatingService.RATED
@@ -418,8 +403,8 @@ func test_ac2_continue_heir_turn_zero_zero_pops_save_v3_round_trip_and_post_succ
 
 
 func test_ac2_legacy_save_defaults_and_s11_pruning_immunity() -> void:
-	var gd: GameData = game_data()
-	var s_src := TestFixtures.cached_session(4242, _BASE_SPEC)
+	var gd: GameData = TestFixtures.small_game_data(false)
+	var s_src := TestFixtures.cached_small_session(4242, _BASE_SPEC)
 	var dump: Dictionary = s_src.to_dict()
 	s_src.shutdown()
 	# Strip all new Phase-B1/B2 keys to simulate a legacy SAVE_VERSION = 3 save.

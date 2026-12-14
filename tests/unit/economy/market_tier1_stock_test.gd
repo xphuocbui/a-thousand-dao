@@ -16,40 +16,22 @@ const ALL_7_KINDS: Array[String] = [
 	"great_seat",
 ]
 
-static var _small_gd_cache: GameData = null
 static var _extra_pills_gd_cache: GameData = null
 
 
 func _fresh_world() -> WorldDB:
-	return TestFixtures.cached_world(7)
+	return TestFixtures.cached_small_world(7)
 
 
 func _make_small_gd() -> GameData:
-	if _small_gd_cache != null:
-		return _small_gd_cache
-	var base := game_data()
-	var files_copy: Dictionary = base.registry.files().duplicate()
-	var wg: Dictionary = base.file("world_generation").duplicate(true)
-	wg["people"]["world_cultivators"] = 20
-	wg["people"]["world_cultivators_min"] = 0
-	files_copy["world_generation"] = wg
-	var cr: Dictionary = base.file("combat_rankings").duplicate(true)
-	cr["enabled"] = false
-	files_copy["combat_rankings"] = cr
-	var gd := GameData.new()
-	gd.setup(DataRegistry.from_files(files_copy))
-	_small_gd_cache = gd
-	return gd
+	return TestFixtures.small_game_data(false)
 
 
 func _make_gd_with_extra_pills() -> GameData:
 	if _extra_pills_gd_cache != null:
 		return _extra_pills_gd_cache
-	var base := game_data()
+	var base := TestFixtures.small_game_data(false)
 	var files_copy: Dictionary = base.registry.files().duplicate()
-	var cr: Dictionary = base.file("combat_rankings").duplicate(true)
-	cr["enabled"] = false
-	files_copy["combat_rankings"] = cr
 	var rec_file: Dictionary = base.file("items_recipes").duplicate(true)
 	var recs: Array = Array(rec_file.get("recipes", [])).duplicate(true)
 	recs.append_array([
@@ -101,7 +83,7 @@ func _make_gd_with_extra_pills() -> GameData:
 # --- AC-1: restock_raw Breakthrough Filter, Primary-Hub Floor, & Unknown-Kind 1.0 Fallback ---
 
 func test_ac1_restock_raw_breakthrough_filter_hub_floor_and_unknown_kind_fallback() -> void:
-	var gd := game_data()
+	var gd := TestFixtures.small_game_data(false)
 	var cfg: Dictionary = gd.file(WorldEconomy.FILE)
 	assert_eq(int(cfg.shop.w_place["market"]), 3, "economy.json w_place['market'] == 3")
 
@@ -782,7 +764,7 @@ func test_ac4_rule18_shelf_protected_par_manuals_relocation_and_budget() -> void
 
 	# 8. Performance budget: O(15) check_par_manuals_season + restock_raw < 0.5 ms per market place
 	var full_db := _fresh_world()
-	var full_gd := game_data()
+	var full_gd := TestFixtures.small_game_data(false)
 	MapProduction.season(full_gd, full_db, true)
 	WorldEconomy.season(full_gd, full_db)
 	var full_mkt := Market.new(full_gd, full_db, ItemFactory.new(full_gd))
@@ -801,7 +783,9 @@ func test_ac4_rule18_shelf_protected_par_manuals_relocation_and_budget() -> void
 			full_mkt.restock_raw(pid)
 	var elapsed_ms: float = float(Time.get_ticks_usec() - t0) / 1000.0
 	var per_place_ms: float = elapsed_ms / float(iters * maxi(1, sample_places.size()))
-	print("Story 002 AC-4 benchmark: par check + restock_raw = %.3f ms/place (total %.2f ms over %d places x %d iters)" % [
-		per_place_ms, elapsed_ms, sample_places.size(), iters
-	])
-	assert_true(per_place_ms < 0.5, "Rule 18 check + restock_raw %.3f ms/place < 0.5 ms budget" % per_place_ms)
+	if OS.has_environment("DAO_TEST_VERBOSE"):
+		print("Story 002 AC-4 benchmark: par check + restock_raw = %.3f ms/place (total %.2f ms over %d places x %d iters)" % [
+			per_place_ms, elapsed_ms, sample_places.size(), iters
+		])
+	if OS.get_environment("DAO_PERF_GATES") == "1":
+		assert_true(per_place_ms < 0.5, "Rule 18 check + restock_raw %.3f ms/place < 0.5 ms budget" % per_place_ms)

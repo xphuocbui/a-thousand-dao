@@ -309,8 +309,10 @@ func _init(
 ## Generates a new world and player. [param spec]: mode ("roll" | "custom"), name, gender,
 ## origin, start (an element or variant id the root holds; else the strongest, Đạo Đồ rule 3), and for custom:
 ## thien_phu {id: value}, purities {element: purity}, variants [ids].
+## Optional [param prebuilt_db] reuses an already-generated [WorldDB] instead of re-running world generation
+## while keeping player creation, RNG stream seeding, and session wiring identical.
 ## Job. One at a time, off the main thread (ADR-0006).
-func new_game(seed_v: int, spec: Dictionary) -> Dictionary:
+func new_game(seed_v: int, spec: Dictionary, prebuilt_db: WorldDB = null) -> Dictionary:
 	multi_end()
 	_finish_ratings(false)
 	_notices = []
@@ -324,7 +326,17 @@ func new_game(seed_v: int, spec: Dictionary) -> Dictionary:
 		evict_db_caches(old_db_id)
 	# World Generation & History: the authored continent and its history (WorldBuilder); the old random generator
 	# only when the authored data is missing
-	if gd.registry.has_file(WorldBuilder.HISTORY_FILE) and gd.registry.has_file(ContinentData.DATA_FILE):
+	if prebuilt_db != null:
+		db = prebuilt_db
+		if (
+			gd.registry != null
+			and gd.registry.has_file(WorldBuilder.HISTORY_FILE)
+			and gd.registry.has_file(ContinentData.DATA_FILE)
+		):
+			year = int(gd.file(WorldBuilder.HISTORY_FILE).get("start_year", 0))
+		else:
+			year = int(gd.world_gen().get("history", {}).get("years", 0))
+	elif gd.registry.has_file(WorldBuilder.HISTORY_FILE) and gd.registry.has_file(ContinentData.DATA_FILE):
 		var builder := WorldBuilder.new(gd, tree)
 		db = builder.generate(rng, str(seed_v))
 		year = builder.current_year
@@ -455,6 +467,12 @@ func new_game(seed_v: int, spec: Dictionary) -> Dictionary:
 		lines.append("Đạo Đồ origin: %s." % start_name)
 	var newly_earned: Array = _check_achievements()
 	return {"ok": true, "lines": lines, "newly_earned_achievements": newly_earned}
+
+
+## Starts a new game using a prebuilt [WorldDB] instead of re-running [WorldBuilder]/[WorldGenerator].
+## Runs the exact same player creation, RNG stream seeding (`player:<seed>`), and session wiring as [method new_game].
+func new_game_with_world(seed_v: int, spec: Dictionary, prebuilt_db: WorldDB) -> Dictionary:
+	return new_game(seed_v, spec, prebuilt_db)
 
 
 ## Gives the thiên mệnh perk: the one chosen in the frontend, else a random one of the offer.
@@ -11224,9 +11242,11 @@ func load_from_store(store: SaveStore, slot: String) -> Dictionary:
 ## Returns {ok, lines}. On failure, no session fields are mutated and running rating batches are untouched.
 ## Defaults [param owns_dict] to false so caller mutations cannot alias live WorldDB records; disk-load paths
 ## handing over a freshly JSON-parsed dictionary owned exclusively by this load may pass true (ADR-0011 D4).
+## Defaults [param skip_validation] to false so production saves always validate; trusted in-process test
+## snapshots may pass true to skip redundant table validation.
 ## Job. One at a time, off the main thread (ADR-0006).
-func load_dict(d: Variant, owns_dict: bool = false) -> Dictionary:
-	return _Persistence.load_dict(self, d, owns_dict)
+func load_dict(d: Variant, owns_dict: bool = false, skip_validation: bool = false) -> Dictionary:
+	return _Persistence.load_dict(self, d, owns_dict, skip_validation)
 
 
 ## Rule 19: a people record from the generated map (no `tree_baseline`) is migrated once: every open node but the old

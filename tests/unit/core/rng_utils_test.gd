@@ -246,3 +246,21 @@ func test_per_life_keyed_streams_embed_game_seed_and_avoid_leading_zero_bugs() -
 	var d1: String = Diagrams.manual_pick(gd, rng(55), 2)
 	var d2: String = Diagrams.manual_pick(gd, rng(55), 2)
 	assert_true(d1 != "" and d1 == d2, "Diagrams.manual_pick deterministic for fixed seed")
+
+
+func test_stable_hash_matches_the_fnv1a_test_vectors() -> void:
+	# boundary values: the exact numbers are the point (ADR-0002 decision 4)
+	assert_eq(RngUtils.stable_hash(""), 2166136261, "empty string is the offset basis")
+	assert_eq(RngUtils.stable_hash("a"), 3826002220, "'a' is 0xe40c292c")
+	assert_eq(RngUtils.stable_hash("foobar"), 3214735720, "'foobar' is 0xbf9cf968")
+
+
+func test_stable_hash_pins_game_keys_including_vietnamese_text() -> void:
+	assert_eq(RngUtils.stable_hash("variant:thien_kiep"), 1474574704, "a map variant key")
+	assert_eq(RngUtils.stable_hash("2:Kim"), 3311430612, "a market par key")
+	assert_eq(RngUtils.stable_hash("Tông môn"), 1665069007, "UTF-8 bytes, not code points")
+
+
+func test_stable_hash_stays_in_32_bits_for_long_keys() -> void:
+	var h: int = RngUtils.stable_hash("x".repeat(10000))
+	assert_true(h >= 0 and h <= 0xFFFFFFFF, "in range: %d" % h)

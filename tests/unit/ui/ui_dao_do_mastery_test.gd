@@ -609,12 +609,13 @@ func test_all_863_mastery_sigils_clear_edges_and_prefer_own_cluster() -> void:
 			sigil_grid[scell] = []
 		(sigil_grid[scell] as Array).append(p)
 
-	print(
-		"MASTERY_SIGIL_METRICS cold_ms=%.2f warm_ms=%.2f worst_node=%.4f worst_sigil=%.4f worst_edge=%.4f worst_foreign=%.4f edge_lt_035=%d edge_lt_045=%d closer_to_foreign=%d foreign_lt_090=%d" % [
-			cold_ms, warm_ms, worst_node_dist, worst_sigil_dist, worst_edge_dist, worst_foreign_dist,
-			edge_lt_035, edge_lt_045, closer_to_foreign, foreign_lt_090
-		]
-	)
+	if OS.has_environment("DAO_TEST_VERBOSE"):
+		print(
+			"MASTERY_SIGIL_METRICS cold_ms=%.2f warm_ms=%.2f worst_node=%.4f worst_sigil=%.4f worst_edge=%.4f worst_foreign=%.4f edge_lt_035=%d edge_lt_045=%d closer_to_foreign=%d foreign_lt_090=%d" % [
+				cold_ms, warm_ms, worst_node_dist, worst_sigil_dist, worst_edge_dist, worst_foreign_dist,
+				edge_lt_035, edge_lt_045, closer_to_foreign, foreign_lt_090
+			]
+		)
 	assert_eq(empty_members, 0, "all 863 clusters populate _sigil_members")
 	assert_eq(empty_notables, 0, "all 863 clusters populate _sigil_notables")
 	assert_true(worst_node_dist >= 0.72 and worst_node_dist < INF, "min sigil-to-node distance >= 0.72 (got %.4f)" % worst_node_dist)

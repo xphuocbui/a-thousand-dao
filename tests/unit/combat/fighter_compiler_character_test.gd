@@ -301,22 +301,19 @@ func test_capability_4_linh_luc_is_not_scaled_by_linh_luc_pct() -> void:
 func test_a_worn_set_shows_on_the_sheet_and_runs_in_the_fight() -> void:
 	# Item Database rule 22, Formulas J (world-depth Stage 5 slice 6, 2026-11-26): two of three pieces give the 2-piece
 	# Modifiers (on the sheet as "Bộ: <name> (2/3)", in the fight as set:<id>); all of a 2-piece set also its Effect.
-	var gd := game_data()
-	var old: Dictionary = gd.file("items_sets")
-	gd.registry.set_file("items_sets", {"constants": {"set_bonus_min_pieces": 2}, "sets": [
+	var gd := TestFixtures.mutable_game_data({"items_sets": {"constants": {"set_bonus_min_pieces": 2}, "sets": [
 		{"id": "trio", "name": "Blade Trio", "pieces": [WEAPON, ROBE, "blade-sword-nest-flag"],
 			"bonuses": [{"pieces": 2, "modifiers": [{"key": "linh_luc_pct", "value": 8, "scope": []},
 				{"key": "attack_pct", "value": 4, "scope": []}]}]},
 		{"id": "pair", "name": "Blade Pair", "pieces": [WEAPON, ROBE],
 			"bonuses": [{"pieces": 2, "modifiers": [{"key": "attack_pct", "value": 5, "scope": []}]},
-				{"pieces": 2, "effect": "Pair Whole", "record": {"id": "x", "on": "always", "do": [{"mod": {"block": 5}}]}}]}]})
+				{"pieces": 2, "effect": "Pair Whole", "record": {"id": "x", "on": "always", "do": [{"mod": {"block": 5}}]}}]}]}})
 	var db := WorldDB.new()
 	var c := TestFixtures.character({"kim": 50}, 50, 2)
 	c.equipped = [_named(db, gd, WEAPON, 2), _named(db, gd, ROBE, 2)]
 	var sheet := StatSheet.build(c, gd, db, null)
 	var errors: Array = []
 	var p: FighterProfile = FighterCompiler.compile(c, gd, db, sheet, [], errors)
-	gd.registry.set_file("items_sets", old)
 	assert_true(sheet.sources("linh_luc_pct").any(func(x): return str(x.source) == "Bộ: Blade Trio (2/3)"),
 			"the sheet shows the set and its count: %s" % str(sheet.sources("linh_luc_pct")))
 	assert_true(p != null and errors.is_empty(), "compiles: %s" % str(errors))

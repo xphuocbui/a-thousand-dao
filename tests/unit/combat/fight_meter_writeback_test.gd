@@ -9,50 +9,36 @@ extends DaoTestSuite
 static var _gd_cache: Dictionary = {}
 
 
-func _gd_meter_test(rankings_on: bool = false, force_breakthrough: bool = false) -> GameData:
-	var key: String = "%s|%s" % [str(rankings_on), str(force_breakthrough)]
+func _gd_meter_test(rankings_on: bool = false) -> GameData:
+	var key: String = str(rankings_on)
 	if _gd_cache.has(key):
 		return _gd_cache[key] as GameData
-	var base := game_data()
-	var files_copy: Dictionary = base.registry.files().duplicate()
-	var patched_eff: Dictionary = base.file("combat_effects").duplicate(true)
-	patched_eff["effects"]["Playing Past the Break"] = {
-		"records": [{
-			"id": "eff:Playing Past the Break",
-			"on": "fight_start",
-			"do": [{"meter": {"id": "playing_past_the_break", "success": [{"gain_qi": {"share": 0.1}}], "failure": []}}],
-		}],
-	}
-	files_copy["combat_effects"] = patched_eff
-	var tk_rules: Dictionary = base.file("tribulation_rules").duplicate(true)
-	tk_rules["tribulation_enabled"] = true
-	files_copy["tribulation_rules"] = tk_rules
-	if force_breakthrough:
-		var cr: Dictionary = base.file("cultivation_realms").duplicate(true)
-		cr["breakthrough"]["chance_min"] = 1.0
-		cr["breakthrough"]["chance_max"] = 1.0
-		files_copy["cultivation_realms"] = cr
-	var wg: Dictionary = base.file("world_generation").duplicate(true)
-	wg["people"]["world_cultivators"] = 45
-	wg["people"]["world_cultivators_min"] = 0
-	files_copy["world_generation"] = wg
-	var rk: Dictionary = base.file("combat_rankings").duplicate(true)
-	rk["enabled"] = rankings_on
-	rk["season_fight_budget"] = 120
-	rk["worldgen_fight_budget"] = 60
-	files_copy["combat_rankings"] = rk
-	var gd := GameData.new()
-	gd.setup(DataRegistry.from_files(files_copy))
+	var base: GameData = TestFixtures.small_game_data(rankings_on, 120, 60)
+	var gd: GameData = TestFixtures.mutable_game_data({
+		"combat_effects": {
+			"effects": {
+				"Playing Past the Break": {
+					"records": [{
+						"id": "eff:Playing Past the Break",
+						"on": "fight_start",
+						"do": [{"meter": {"id": "playing_past_the_break", "success": [{"gain_qi": {"share": 0.1}}], "failure": []}}],
+					}],
+				},
+			},
+		},
+		"tribulation_rules": {"tribulation_enabled": true},
+		"cultivation_realms": {"breakthrough": {"chance_min": 1.0, "chance_max": 1.0}},
+	}, base)
 	_gd_cache[key] = gd
 	return gd
 
 
 func _session(gd: GameData, seed_v: int = 8401) -> GameSession:
-	var s := cached_session(seed_v, {
+	var s := track_session(cached_session(seed_v, {
 		"mode": "custom", "name": "Huyền Cầm", "gender": "male", "origin": "tan_tu",
 		"thien_phu": {"than_hon": 80, "khi_van": 40, "can_cot": 70, "dao_tam": 70, "ngo_tinh": 70, "mi_luc": 50},
 		"purities": {"hoa": 80, "kim": 50}, "variants": [], "edge": false,
-	}, gd)
+	}, gd))
 	s.pending_event = {}
 	s.pending_meta = {}
 	s.pending_mercy = {}
@@ -115,7 +101,7 @@ func test_event_fight_check_writes_back_player_and_npc_meters_and_persists_acros
 	var saved_json: String = JSON.stringify(s.to_dict())
 	var llm2 := LlmService.new(gd)
 	llm2.enabled = false
-	var s2 := GameSession.new(gd, llm2, TestFixtures.tree())
+	var s2 := track_session(GameSession.new(gd, llm2, TestFixtures.tree()))
 	s2.ratings_background = false
 	assert_true(bool(s2.load_dict(JSON.parse_string(saved_json)).ok), "reload ok")
 	assert_near(float(s2.player.fight_meters.get("playing_past_the_break", -1.0)), 0.3, 1e-6, "player meter 0.3 survives save/reload")
@@ -128,13 +114,11 @@ func test_event_fight_check_writes_back_player_and_npc_meters_and_persists_acros
 	assert_near(float(s2.player.fight_meters.get("playing_past_the_break", -1.0)), 0.9, 1e-6, "fight 3 -> 0.9")
 	assert_true(bool(s2.resolver.fight_check(s2.player, s2.sheet(), foe2, s2.rng).ran))
 	assert_near(float(s2.player.fight_meters.get("playing_past_the_break", -1.0)), 0.2, 1e-6, "fight 4 crosses 1.0 and wraps to 0.2")
-	s.shutdown()
-	s2.shutdown()
 
 
 func test_tribulation_multi_wave_carries_meters_between_waves_and_persists_to_player() -> void:
-	var gd := _gd_meter_test(false, true)
-	var s := _session(gd, 8403)
+	var gd := _gd_meter_test(false)
+	var s := _session(gd, 8401)
 	_attach_break_meter(s.player, 0.5)   # start 0.5, p = 0.3
 	s.player.realm_index = 3
 	s.player.level = Ladder.band(gd, 3)[1]
@@ -155,7 +139,7 @@ func test_tribulation_multi_wave_carries_meters_between_waves_and_persists_to_pl
 		var m_in: Dictionary = req.a.meters.get("playing_past_the_break", {})
 		wave_starts.append(float(m_in.get("start", -1.0)))
 		var p: FightProbeAdapter = FightProbeAdapter.create(req.a, req.b, k_const, req.fight_seed, Fight.Order.FIXED)
-		assert(p != null, "FightProbeAdapter.create returned null (debug fight_core DLL missing?)")
+		assert_true(p != null, "FightProbeAdapter.create returned null (debug fight_core DLL missing?)")
 		p.fire_event(FightProbeAdapter.SIDE_A, "fight_start", {})
 		var res := FightResult.new()
 		res.winner = FightResult.Winner.A
@@ -185,12 +169,11 @@ func test_tribulation_multi_wave_carries_meters_between_waves_and_persists_to_pl
 	assert_near(float(Dictionary(waves[0].get("a_meters", {})).get("playing_past_the_break", -1.0)), 0.8, 1e-6, "wave 1 a_meters == 0.8")
 	assert_near(float(Dictionary(waves[1].get("a_meters", {})).get("playing_past_the_break", -1.0)), 0.1, 1e-6, "wave 2 a_meters == 0.1")
 	assert_near(float(Dictionary(waves[2].get("a_meters", {})).get("playing_past_the_break", -1.0)), 0.4, 1e-6, "wave 3 a_meters == 0.4")
-	s.shutdown()
 
 
 func test_quest_defeat_stub_a_meters_writes_back_to_player() -> void:
 	var gd := _gd_meter_test(false)
-	var s := _session(gd, 8404)
+	var s := _session(gd, 8401)
 	_attach_break_meter(s.player, 0.2)
 	var npc: Dictionary = _pick_npc(s)
 	var stages: Array = [{"kind": "defeat", "place_id": s.player.location_id, "target_id": str(npc.id), "description": "Đấu thử"}]
@@ -211,12 +194,11 @@ func test_quest_defeat_stub_a_meters_writes_back_to_player() -> void:
 	)
 	assert_true(bool(res.ok), "stub defeat stage succeeded")
 	assert_near(float(s.player.fight_meters.get("playing_past_the_break", -1.0)), 0.65, 1e-6, "stub a_meters wrote back 0.65 onto player")
-	s.shutdown()
 
 
 func test_non_real_fights_never_write_back_fight_meters() -> void:
 	var gd := _gd_meter_test(true)
-	var s := _session(gd, 8405)
+	var s := _session(gd, 8401)
 	_attach_break_meter(s.player, 0.45)
 	s.sync_player()
 	var npc: Dictionary = _pick_npc(s)
@@ -245,14 +227,13 @@ func test_non_real_fights_never_write_back_fight_meters() -> void:
 	assert_true(bool(panel_res.get("ok", false)), "RatingService panel ran")
 	assert_near(float(s.player.fight_meters.get("playing_past_the_break", -1.0)), 0.45, 1e-9, "RatingService panel leaves player fight_meters unchanged")
 	assert_near(float(Dictionary(prec.get("fight_meters", {})).get("playing_past_the_break", -1.0)), 0.45, 1e-9, "RatingService panel leaves WorldDB fight_meters unchanged")
-	s.shutdown()
 
 
 func test_carried_array_ambush_lays_diagram_burns_fuel_and_persists_fight_meters() -> void:
 	# Cross-lane Track 2 integration: mf-carried-array (diagram_always) + MoneyLedger formation fuel burn
 	# + kept fight_meters writeback on the same real EventResolver.fight_check(..., AMBUSH).
 	var gd := _gd_meter_test(false)
-	var s := _session(gd, 8406)
+	var s := _session(gd, 8401)
 	s.player.realm_index = 2
 	s.player.level = Ladder.stage_first_level(gd, 2, 0)
 	s.player.level_peak = s.player.level
@@ -301,4 +282,3 @@ func test_carried_array_ambush_lays_diagram_burns_fuel_and_persists_fight_meters
 	var burn_after: float = float(MoneyLedger.new(s.db, s.player)._books().burned.get("formation", 0.0))
 	assert_near(burn_after - burn_before, float(expected_fuel), 1e-6, "MoneyLedger recorded formation lay fuel burn")
 	assert_near(float(s.player.fight_meters.get("playing_past_the_break", -1.0)), 0.55, 1e-6, "real AMBUSH fight persisted fight_meters (0.25 -> 0.55)")
-	s.shutdown()

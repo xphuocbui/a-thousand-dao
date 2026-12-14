@@ -517,3 +517,256 @@ func test_ac3_concurrent_world_sim_backend_and_dao_do_tree_isolation() -> void:
 	_WorldSimBackend.force_gdscript = true
 	assert_false(_WorldSimBackend.is_native_available(), "force_gdscript disables native")
 	assert_false(_WorldSimBackend.is_native_dao_do_tree_available(), "force_gdscript disables NativeDaoDoTree")
+
+
+func test_recompute_talent_place_native_gdscript_parity() -> void:
+	if not _require_native():
+		return
+	var gd := game_data()
+	var db := WorldDB.new()
+	db.put("places", {"id": "pl_lo", "name": "Barren", "density": 0.02})
+	db.put("places", {"id": "pl_mid", "name": "Town", "density": 1.25})
+	db.put("places", {"id": "pl_hi", "name": "Peak", "density": 3.6})
+	db.put("sects", {"id": "s_seat", "name": "Peak Sect", "hq_place_id": "pl_hi"})
+	db.put("sects", {"id": "s_noseat", "name": "Nomad Sect", "hq_place_id": ""})
+
+	# 5 eligible living non-beast non-player NPCs + 3 excluded (beast, player, dead).
+	db.put("people", {
+		"id": "p1", "alive": true, "is_beast": false, "is_player": false,
+		"realm_index": 0, "stage": 0, "sect_id": "s_seat", "location_id": "pl_lo",
+		"linh_can": {"elements": {"hoa": 80.0}, "variants": {}},
+	})
+	db.put("people", {
+		"id": "p2", "alive": true, "is_beast": false, "is_player": false,
+		"realm_index": 1, "stage": 2, "sect_id": "s_noseat", "location_id": "pl_mid",
+		"linh_can": {"elements": {"kim": 50.0, "moc": 50.0, "thuy": 50.0}, "variants": {"phong": 60.0}},
+	})
+	db.put("people", {
+		"id": "p3", "alive": true, "is_beast": false, "is_player": false,
+		"realm_index": 2, "stage": 3, "sect_id": "", "location_id": "pl_lo",
+		"linh_can": {"elements": {"tho": 70.0, "hoa": 60.0}, "variants": {}},
+	})
+	db.put("people", {
+		"id": "p4", "alive": true, "is_beast": false, "is_player": false,
+		"realm_index": 3, "stage": 1, "sect_id": "", "location_id": "pl_mid",
+		"linh_can": {"elements": {"kim": 40.0, "moc": 40.0, "thuy": 40.0, "hoa": 40.0, "tho": 40.0}, "variants": {}},
+	})
+	db.put("people", {
+		"id": "p5", "alive": true, "is_beast": false, "is_player": false,
+		"realm_index": 0, "stage": 1, "sect_id": "", "location_id": "pl_missing",
+		"linh_can": {"elements": {"thuy": 75.0}, "variants": {}},
+	})
+	db.put("people", {
+		"id": "p_beast", "alive": true, "is_beast": true, "is_player": false,
+		"realm_index": 2, "stage": 0, "sect_id": "", "location_id": "pl_hi",
+		"linh_can": {"elements": {"hoa": 90.0}, "variants": {}},
+	})
+	db.put("people", {
+		"id": "p_player", "alive": true, "is_beast": false, "is_player": true,
+		"realm_index": 1, "stage": 1, "sect_id": "s_seat", "location_id": "pl_hi",
+		"linh_can": {"elements": {"kim": 90.0}, "variants": {}},
+	})
+	db.put("people", {
+		"id": "p_dead", "alive": false, "is_beast": false, "is_player": false,
+		"realm_index": 4, "stage": 3, "sect_id": "s_seat", "location_id": "pl_hi",
+		"linh_can": {"elements": {"hoa": 95.0}, "variants": {}},
+	})
+
+	_WorldSimBackend.force_gdscript = true
+	TalentPlace.evict_db_cache(db.get_instance_id())
+	var res_gd: Dictionary = TalentPlace.recompute(gd, db, {})
+
+	_WorldSimBackend.force_gdscript = false
+	TalentPlace.evict_db_cache(db.get_instance_id())
+	var res_nat: Dictionary = TalentPlace.recompute(gd, db, {})
+
+	assert_eq(int(res_nat.get("n", -1)), 5, "recompute counts exactly 5 eligible NPCs")
+	assert_eq(int(res_nat.get("n", -1)), int(res_gd.get("n", -2)), "native and GDScript n match")
+	assert_near(float(res_nat.get("mean_raw", 0.0)), float(res_gd.get("mean_raw", 0.0)), 1e-12, "native and GDScript mean_raw parity")
+	assert_near(float(res_nat.get("mean_s", 0.0)), float(res_gd.get("mean_s", 0.0)), 1e-12, "native and GDScript mean_s parity")
+
+	# Direct kernel parity check for non-sqrt gamma (0.75) and zero gamma (0.0).
+	var direct_params := {
+		"living_slots": PackedInt32Array([0, 1, 2]),
+		"flags": PackedByteArray([1, 1, 1 | 4]),
+		"n_eff": PackedInt32Array([0, 0, 0]),
+		"realm": PackedInt32Array([0, 0, 0]),
+		"stage": PackedInt32Array([0, 0, 0]),
+		"sect_idx": PackedInt32Array([0, -1, 0]),
+		"place_idx": PackedInt32Array([0, 1, 0]),
+		"curve_lut": PackedFloat64Array([1.0, 1.0, 1.0, 1.0]),
+		"sect_seat_q": PackedFloat64Array([4.0]),
+		"place_q": PackedFloat64Array([1.0, 0.05]),
+		"r_count": 1,
+		"gamma": 0.75,
+		"m_lo": 0.5,
+		"m_hi": 2.0,
+	}
+	var res_pow: Dictionary = _WorldSimBackend.recompute_talent_place(direct_params)
+	var exp_mr: float = (4.0 + 0.1) * 0.5
+	var exp_ms: float = (
+		clampf(pow(4.0 / exp_mr, 0.75), 0.5, 2.0) + clampf(pow(0.1 / exp_mr, 0.75), 0.5, 2.0)
+	) * 0.5
+	assert_eq(int(res_pow.get("n", -1)), 2, "beast slot excluded")
+	assert_near(float(res_pow.get("mean_raw", 0.0)), exp_mr, 1e-12, "non-sqrt gamma mean_raw exact")
+	assert_near(float(res_pow.get("mean_s", 0.0)), exp_ms, 1e-12, "non-sqrt gamma mean_s exact")
+
+	direct_params["gamma"] = 0.0
+	var res_g0: Dictionary = _WorldSimBackend.recompute_talent_place(direct_params)
+	assert_near(float(res_g0.get("mean_s", 0.0)), 1.0, 1e-12, "gamma=0 yields mean_s == 1.0")
+	TalentPlace.evict_db_cache(db.get_instance_id())
+
+
+func test_recompute_talent_place_step_trade_compose_and_step_cave_abode_bounds_safety() -> void:
+	if not _require_native():
+		return
+
+	# 1. recompute_talent_place: empty params, invalid r_count, mismatched lengths, out-of-bounds indices.
+	var tp_empty: Dictionary = _WorldSimBackend.recompute_talent_place({})
+	assert_eq(int(tp_empty.get("n", -1)), 0, "empty params returns n=0")
+	assert_near(float(tp_empty.get("mean_raw", 0.0)), 1.0, 1e-12, "empty params defaults mean_raw=1.0")
+	assert_near(float(tp_empty.get("mean_s", 0.0)), 1.0, 1e-12, "empty params defaults mean_s=1.0")
+
+	assert_true(_WorldSimBackend.recompute_talent_place({"r_count": 0}).is_empty(), "r_count=0 rejected cleanly")
+	assert_true(_WorldSimBackend.recompute_talent_place({"r_count": -3}).is_empty(), "r_count=-3 rejected cleanly")
+	assert_true(
+		_WorldSimBackend.recompute_talent_place({
+			"flags": PackedByteArray([1, 1]),
+			"realm": PackedInt32Array([0]),
+			"stage": PackedInt32Array([0, 0]),
+			"r_count": 1,
+		}).is_empty(),
+		"short realm array rejected cleanly"
+	)
+	assert_true(
+		_WorldSimBackend.recompute_talent_place({
+			"flags": PackedByteArray([1, 1]),
+			"realm": PackedInt32Array([0, 0]),
+			"stage": PackedInt32Array([0]),
+			"r_count": 1,
+		}).is_empty(),
+		"short stage array rejected cleanly"
+	)
+
+	var tp_oob: Dictionary = _WorldSimBackend.recompute_talent_place({
+		"living_slots": PackedInt32Array([-5, 999, 0]),
+		"flags": PackedByteArray([1]),
+		"n_eff": PackedInt32Array([-99]),
+		"realm": PackedInt32Array([999]),
+		"stage": PackedInt32Array([-7]),
+		"sect_idx": PackedInt32Array([999]),
+		"place_idx": PackedInt32Array([-4]),
+		"curve_lut": PackedFloat64Array(),
+		"sect_seat_q": PackedFloat64Array(),
+		"place_q": PackedFloat64Array(),
+		"r_count": 2,
+		"gamma": 0.5,
+		"m_lo": 0.5,
+		"m_hi": 2.0,
+	})
+	assert_eq(int(tp_oob.get("n", -1)), 1, "out-of-bounds living_slots skipped, valid slot clamped safely")
+	assert_true(is_finite(float(tp_oob.get("mean_raw", NAN))), "clamped OOB mean_raw is finite")
+	assert_true(is_finite(float(tp_oob.get("mean_s", NAN))), "clamped OOB mean_s is finite")
+
+	# 2. step_trade_compose: empty arrays and mismatched lengths degrade safely without crashes.
+	var empty_f := PackedFloat64Array()
+	var tc_empty: Dictionary = _WorldSimBackend.step_trade_compose(
+		empty_f, empty_f, empty_f, empty_f, empty_f, empty_f, 10.0, 5.0, 1e-6, true
+	)
+	assert_eq((tc_empty.get("pool", empty_f) as PackedFloat64Array).size(), 0, "empty trade_compose returns empty pool")
+	assert_eq((tc_empty.get("ex", empty_f) as PackedFloat64Array).size(), 0, "empty trade_compose returns empty ex")
+	assert_near(float(tc_empty.get("total", -1.0)), 0.0, 1e-12, "empty trade_compose total == 0")
+
+	var tc_mismatch: Dictionary = _WorldSimBackend.step_trade_compose(
+		PackedFloat64Array([10.0]),
+		PackedFloat64Array([5.0, 2.0]),
+		empty_f,
+		PackedFloat64Array([1.0]),
+		empty_f,
+		PackedFloat64Array([1.0, 2.0, 3.0]),
+		20.0,
+		5.0,
+		1e-6,
+		false
+	)
+	var tc_pool: PackedFloat64Array = tc_mismatch.get("pool", empty_f)
+	assert_eq(tc_pool.size(), 3, "mismatched lengths still return n=uval.size() pool entries safely")
+	assert_eq((tc_mismatch.get("ex", empty_f) as PackedFloat64Array).size(), 0, "need_ex=false returns empty ex")
+	for v in tc_pool:
+		assert_true(is_finite(v) and v >= 0.0, "trade_compose output finite and non-negative")
+
+	# 3. step_cave_abode: empty/mismatched params rejected cleanly; 0-NPC & OOB fields clamped safely.
+	assert_true(_WorldSimBackend.step_cave_abode({}).is_empty(), "empty cave_abode params rejected cleanly")
+	assert_true(
+		_WorldSimBackend.step_cave_abode({
+			"purses": PackedFloat64Array([100.0, 200.0]),
+			"pid_offsets": PackedInt32Array([0, 1]),
+			"grades": PackedInt32Array([1]),
+			"unpaid": PackedInt32Array([0, 0]),
+			"realms": PackedInt32Array([0, 0]),
+			"budgets": PackedFloat64Array([10.0]),
+			"top_g": PackedInt32Array([3]),
+			"up_f": PackedFloat64Array([1.0]),
+			"gc_f": PackedFloat64Array([0.0, 1.0, 2.0, 3.0, 4.0, 5.0]),
+		}).is_empty(),
+		"mismatched cave_abode grades/pid_offsets rejected cleanly"
+	)
+	assert_true(
+		_WorldSimBackend.step_cave_abode({
+			"purses": PackedFloat64Array([100.0]),
+			"pid_offsets": PackedInt32Array([0, 0]),
+			"grades": PackedInt32Array([1]),
+			"unpaid": PackedInt32Array([0]),
+			"realms": PackedInt32Array([0]),
+			"budgets": PackedFloat64Array([10.0]),
+			"top_g": PackedInt32Array([3]),
+			"up_f": PackedFloat64Array([1.0]),
+			"gc_f": PackedFloat64Array([0.0, 1.0]),
+		}).is_empty(),
+		"short gc_f (< 6) rejected cleanly"
+	)
+
+	var ca_zero: Dictionary = _WorldSimBackend.step_cave_abode({
+		"seed_s": "s0",
+		"pid_utf8": PackedByteArray(),
+		"pid_offsets": PackedInt32Array([0]),
+		"purses": PackedFloat64Array(),
+		"grades": PackedInt32Array(),
+		"unpaid": PackedInt32Array(),
+		"realms": PackedInt32Array(),
+		"tho_purities": PackedFloat64Array(),
+		"budgets": PackedFloat64Array([10.0]),
+		"top_g": PackedInt32Array([3]),
+		"up_f": PackedFloat64Array([1.0]),
+		"gc_f": PackedFloat64Array([0.0, 1.0, 2.0, 3.0, 4.0, 5.0]),
+	})
+	assert_false(ca_zero.is_empty(), "0-NPC cave_abode succeeds cleanly")
+	assert_eq((ca_zero.get("purses", empty_f) as PackedFloat64Array).size(), 0, "0-NPC cave_abode returns empty purses")
+	assert_near(float(ca_zero.get("total", -1.0)), 0.0, 1e-12, "0-NPC cave_abode total == 0")
+
+	var ca_oob: Dictionary = _WorldSimBackend.step_cave_abode({
+		"seed_s": "s_oob",
+		"pid_utf8": "p0".to_utf8_buffer(),
+		"pid_offsets": PackedInt32Array([-10, 9999, 1]),
+		"purses": PackedFloat64Array([500.0, 50.0]),
+		"grades": PackedInt32Array([-2, 99]),
+		"unpaid": PackedInt32Array([0, 10]),
+		"realms": PackedInt32Array([-5, 99]),
+		"tho_purities": PackedFloat64Array(),
+		"budgets": PackedFloat64Array([20.0, 50.0]),
+		"top_g": PackedInt32Array([3, 5]),
+		"up_f": PackedFloat64Array([0.5, 1.0]),
+		"gc_f": PackedFloat64Array([0.0, 1.0, 2.0, 3.0, 4.0, 5.0]),
+		"abs_season": 12,
+		"fade": 4,
+		"min_g": 3,
+		"res_mult": 2.0,
+		"raise_p": 1.0,
+		"tho_cut_k": 0.004,
+		"has_money": true,
+	})
+	assert_false(ca_oob.is_empty(), "OOB realms/grades/pid_offsets clamped safely without crash")
+	var ca_purses: PackedFloat64Array = ca_oob.get("purses", empty_f)
+	assert_eq(ca_purses.size(), 2, "clamped cave_abode returns 2 purses")
+	assert_true(is_finite(ca_purses[0]) and ca_purses[0] >= 0.0, "clamped purse 0 finite and non-negative")
+	assert_true(is_finite(ca_purses[1]) and ca_purses[1] >= 0.0, "clamped purse 1 finite and non-negative")

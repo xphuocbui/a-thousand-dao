@@ -6,45 +6,21 @@ extends DaoTestSuite
 ## AC-CK-14 (entered hidden place shows authored candidates only, never new game's rolled site).
 
 
-static var _gd_small: GameData = null
-static var _base_snaps: Dictionary = {}
-
-
 func _small_gd() -> GameData:
-	if _gd_small == null:
-		var base := game_data()
-		var files_copy: Dictionary = base.registry.files().duplicate()
-		var wg: Dictionary = base.file("world_generation").duplicate(true)
-		wg["people"]["world_cultivators"] = 40
-		wg["people"]["world_cultivators_min"] = 0
-		files_copy["world_generation"] = wg
-		var rk: Dictionary = base.file("combat_rankings").duplicate(true)
-		rk["enabled"] = false
-		files_copy["combat_rankings"] = rk
-		var gd := GameData.new()
-		gd.setup(DataRegistry.from_files(files_copy))
-		_gd_small = gd
-	return _gd_small
+	return TestFixtures.small_game_data(false)
 
 
 func _session(gd: GameData, store: CodexStore, mode: String, seed_v: int) -> GameSession:
-	if not _base_snaps.has(seed_v):
-		var llm0 := LlmService.new(gd)
-		llm0.enabled = false
-		var s0 := GameSession.new(gd, llm0, TestFixtures.tree(), CodexStore.new(""))
-		s0.ratings_background = false
-		s0.new_game(seed_v, {
+	var s := TestFixtures.cached_session(
+		seed_v,
+		{
 			"mode": "roll", "name": "Tiền Kiếp", "gender": "male", "origin": "tan_tu",
 			"playthrough_mode": KarmicRules.MODE_ONE_LIFE,
-		})
-		s0.pending_event = {}
-		_base_snaps[seed_v] = s0.to_dict()
-		s0.shutdown()
-	var llm := LlmService.new(gd)
-	llm.enabled = false
-	var s := GameSession.new(gd, llm, TestFixtures.tree(), store)
-	s.ratings_background = false
-	s.load_dict(_base_snaps[seed_v] as Dictionary)
+		},
+		gd,
+		null,
+		store
+	)
 	s.playthrough_mode = mode
 	s.playthrough_id = s._mint_playthrough_id()
 	s.pending_event = {}

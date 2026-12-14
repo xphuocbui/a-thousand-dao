@@ -11,33 +11,8 @@ extends DaoTestSuite
 
 const _WorldSimBackend := preload("res://src/gameplay/world/world_sim_backend.gd")
 
-static var _gd_off: GameData
-static var _gd_on: GameData
-
-
 static func _gd_small(ratings_enabled: bool) -> GameData:
-	if not ratings_enabled and _gd_off != null:
-		return _gd_off
-	if ratings_enabled and _gd_on != null:
-		return _gd_on
-	var base: GameData = TestFixtures.game_data()
-	var files_copy: Dictionary = base.registry.files().duplicate()
-	var wg: Dictionary = base.file("world_generation").duplicate(true)
-	wg["people"]["world_cultivators"] = 24
-	wg["people"]["world_cultivators_min"] = 0
-	files_copy["world_generation"] = wg
-	var rk: Dictionary = base.file("combat_rankings").duplicate(true)
-	rk["enabled"] = ratings_enabled
-	rk["season_fight_budget"] = 120
-	rk["worldgen_fight_budget"] = 60
-	files_copy["combat_rankings"] = rk
-	var gd := GameData.new()
-	gd.setup(DataRegistry.from_files(files_copy))
-	if ratings_enabled:
-		_gd_on = gd
-	else:
-		_gd_off = gd
-	return gd
+	return TestFixtures.small_game_data(ratings_enabled, 120, 60, 24)
 
 
 static func _wire_ticker(gd: GameData, db: WorldDB, ratings_on: bool) -> WorldTicker:
@@ -115,6 +90,7 @@ static func _mark_dirty_purse(db: WorldDB, pid: String, buffered_val: float) -> 
 
 func after_test() -> void:
 	_WorldSimBackend.force_gdscript = false
+	super()
 
 
 # --- 1. Static guard: zero external WorldDB._* private accesses across src/ ------------------------
@@ -151,10 +127,8 @@ func test_static_guard_zero_external_worlddb_private_accesses_ac_wd_encapsulatio
 # --- 2. Non-dirtying peek_record("people", pid) + pure peek_purse(pid) ----------------------------
 
 func test_read_only_lookups_and_peek_purse_never_dirty_soa_or_colony_caches() -> void:
-	var gd: GameData = _gd_small(true)
-	var s := GameSession.new(gd, null, TestFixtures.tree())
-	var built: Dictionary = s.new_game(7101, {"mode": "roll", "name": "Ngọc Đọc", "gender": "female", "origin": "tan_tu"})
-	assert_true(bool(built.get("ok", false)), "new_game succeeds")
+	var s := track_session(cached_small_session(7101, {"mode": "roll", "name": "Ngọc Đọc", "gender": "female", "origin": "tan_tu"}, true))
+	var gd: GameData = s.gd
 
 	var db: WorldDB = s.db
 	var c: Character = s.player
@@ -282,7 +256,6 @@ func test_read_only_lookups_and_peek_purse_never_dirty_soa_or_colony_caches() ->
 	db.get_record("people", npc_id)["linh_thach"] = stale_lt_raw
 	var after_json: String = JSON.stringify(db.to_dict(), "", false, true)
 	assert_true(after_json == before_json, "read-only lookups leave WorldDB state identical")
-	s.shutdown()
 
 
 # --- 3. Cold-index rec.pin clone regression (ties.gd & tie_tick.gd) -------------------------------

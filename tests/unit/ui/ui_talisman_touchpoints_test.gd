@@ -1,4 +1,4 @@
-extends GdUnitTestSuite
+extends DaoTestSuite
 ## Unit tests for M1 Talismans Story 008 (m1-tl-008): Cross-Screen Talisman Touchpoints UI.
 ## Verifies AC-1 (CombatTab C1-C5 pouch/inspector, FormationBoard, Fight Prep + Safety Latch),
 ## AC-2 (Fight Screen tile grammars, Blind badge, pb_windup, Blood-Essence, Tribulation carry-over,
@@ -14,13 +14,13 @@ var _loc: Loc = null
 
 
 func before_test() -> void:
-	_loc = TestFixtures.test_loc("en")
-	HudReadouts.set_active_loc(_loc)
+	super()
+	_loc = TestFixtures.shared_loc("en")
 
 
 func after_test() -> void:
-	HudReadouts.set_active_loc(null)
 	_loc = null
+	super()
 
 
 static func _load_json(path: String) -> Dictionary:
@@ -560,6 +560,7 @@ func test_formation_board_talisman_and_phu_bao_node_grammars() -> void:
 
 
 func test_format_guard_spec_null_safe_without_loc() -> void:
+	var prev_loc: Loc = HudReadouts.active_loc()
 	HudReadouts.set_active_loc(null)
 	assert_object(HudReadouts.default_loc()).is_null()
 
@@ -595,3 +596,4 @@ func test_format_guard_spec_null_safe_without_loc() -> void:
 	assert_str(or_s).contains("30%")
 	assert_str(or_s).contains("20%")
 	assert_str(or_s).contains("ui.char.guard.comb_or")
+	HudReadouts.set_active_loc(prev_loc)

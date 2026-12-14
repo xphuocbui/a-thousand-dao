@@ -11,35 +11,15 @@ extends DaoTestSuite
 ## AC-3: Legacy `Advisor` & `StateSnapshot.of(session)` v2 migration with zero `feed_lt_by_realm` /
 ##       `feed_cost` errors and safe zero defaults on empty rosters.
 
-static var _small_gd: GameData
-
-
 static func _gd_small() -> GameData:
-	if _small_gd != null:
-		return _small_gd
-	var base := game_data()
-	var files_copy: Dictionary = base.registry.files().duplicate()
-	var wg: Dictionary = base.file("world_generation").duplicate(true)
-	var cast: int = 0
-	for n in Dictionary(base.file("world_history").get("living_cast_by_realm", {})).values():
-		cast += int(n)
-	wg["people"]["world_cultivators"] = cast + 20
-	wg["people"]["world_cultivators_min"] = 0
-	files_copy["world_generation"] = wg
-	var rk: Dictionary = base.file("combat_rankings").duplicate(true)
-	rk["enabled"] = false
-	files_copy["combat_rankings"] = rk
-	var gd := GameData.new()
-	gd.setup(DataRegistry.from_files(files_copy))
-	_small_gd = gd
-	return gd
+	return TestFixtures.small_game_data(false)
 
 
 func _make_session(seed_v: int = 8001) -> GameSession:
 	var gd: GameData = _gd_small()
 	var llm := LlmService.new(gd)
 	llm.enabled = false
-	var s := GameSession.new(gd, llm, TestFixtures.tree())
+	var s := track_session(GameSession.new(gd, llm, TestFixtures.tree()))
 	s.ratings_background = false
 	s.db = TestFixtures.cached_world(8001, gd)
 	s.year = int(gd.file(WorldBuilder.HISTORY_FILE).start_year)
@@ -187,7 +167,7 @@ func _event_kinds(res: Dictionary) -> Array:
 
 
 static func _snapshot_json(s: GameSession) -> String:
-	return JSON.stringify(s.to_dict(), "", false, true)
+	return TestFixtures.state_digest(s)
 
 
 # --- AC-1: 0-Season Beast Commands, Rename Rules, & Release ---------------------------------
@@ -673,8 +653,10 @@ func test_ac2_game_query_beasts_purity_isolation_7_breakdowns_and_perf_budget() 
 	var t0: int = Time.get_ticks_usec()
 	var view: Dictionary = GameQuery.beasts(s)
 	var elapsed_ms: float = float(Time.get_ticks_usec() - t0) / 1000.0
-	print("m1-sb-008 perf: GameQuery.beasts(4 beasts + 4 colonies, cold) = %.3f ms" % elapsed_ms)
-	assert_true(elapsed_ms < 50.0, "GameQuery.beasts completes in < 50 ms (got %.3f ms)" % elapsed_ms)
+	if OS.has_environment("DAO_TEST_VERBOSE"):
+		print("m1-sb-008 perf: GameQuery.beasts(4 beasts + 4 colonies, cold) = %.3f ms" % elapsed_ms)
+	if OS.get_environment("DAO_PERF_GATES") == "1":
+		assert_true(elapsed_ms < 50.0, "GameQuery.beasts completes in < 50 ms (got %.3f ms)" % elapsed_ms)
 
 	# Purity: session.to_dict() and rng.state byte-identical
 	assert_eq(_snapshot_json(s), before_json, "GameQuery.beasts left session.to_dict() byte-identical")

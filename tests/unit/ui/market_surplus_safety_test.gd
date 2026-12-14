@@ -103,18 +103,9 @@ func test_collect_common_t1_surplus_preserves_t1_combat_pills_and_refining_mater
 
 
 func test_query_market_stamps_armed_combat_belt_pills_and_surplus_preserves_them() -> void:
-	var base: GameData = game_data()
-	var files_copy: Dictionary = base.registry.files().duplicate()
-	var wg: Dictionary = base.file("world_generation").duplicate(true)
-	wg["people"]["world_cultivators"] = 12
-	wg["people"]["world_cultivators_min"] = 0
-	files_copy["world_generation"] = wg
-	var rk: Dictionary = base.file("combat_rankings").duplicate(true)
-	rk["enabled"] = false
-	files_copy["combat_rankings"] = rk
-	var gd := GameData.new()
-	gd.setup(DataRegistry.from_files(files_copy))
-	var s := GameSession.new(gd, null)
+	var gd: GameData = TestFixtures.small_game_data()
+	var s: GameSession = track_session(GameSession.new(gd, null))
+	s.ratings_background = false
 	s.new_game(42, {"origin": "tan_tu", "name": "BeltMarketTester"})
 	var market_place_id: String = s.player.location_id
 	for pl in s.db.all("places"):

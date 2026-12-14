@@ -7,13 +7,13 @@ var _test_loc: Loc = null
 
 
 func before_test() -> void:
-	_test_loc = TestFixtures.test_loc("en")
-	HudReadouts.set_active_loc(_test_loc)
+	super()
+	_test_loc = TestFixtures.shared_loc("en")
 
 
 func after_test() -> void:
-	HudReadouts.set_active_loc(null)
 	_test_loc = null
+	super()
 
 
 func _panel(v: Dictionary) -> OutlinerPanel:

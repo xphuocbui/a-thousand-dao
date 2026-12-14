@@ -237,12 +237,17 @@ _EFFLIB = {}
 _SIDE_TREES = None
 
 
+def _load_json(path):
+    with open(path, encoding="utf-8") as fh:
+        return json.load(fh)
+
+
 def side_trees_data():
     """assets/data/dao_do_side_trees.json (Đạo Đồ Side-Trees, m2-gd-007)."""
     global _SIDE_TREES
     if _SIDE_TREES is None:
         path = os.path.join(HERE, "..", "..", "..", "assets", "data", "dao_do_side_trees.json")
-        _SIDE_TREES = json.load(open(path, encoding="utf-8")) if os.path.exists(path) else {}
+        _SIDE_TREES = _load_json(path) if os.path.exists(path) else {}
     return _SIDE_TREES
 
 
@@ -252,7 +257,7 @@ def effects_library():
     if not _EFFLIB:
         path = os.path.join(HERE, "..", "..", "..", "assets", "data", "combat_effects.json")
         if os.path.exists(path):
-            _EFFLIB.update(json.load(open(path, encoding="utf-8"))["effects"])
+            _EFFLIB.update(_load_json(path)["effects"])
     return _EFFLIB
 
 
@@ -398,31 +403,31 @@ def _library():
         import glob as _g
         arts, techs = {}, {}
         for f in stage_files("arts", "part-sect-*.json"):   # staged first: a staged art wins its id (setdefault below)
-            for a in json.load(open(f, encoding="utf-8")):
+            for a in _load_json(f):
                 arts[a["id"]] = a
         for f in sorted(_g.glob(os.path.join(ROOT, "design", "arts", "family-*.json"))):
-            for a in json.load(open(f, encoding="utf-8")):
+            for a in _load_json(f):
                 arts.setdefault(a["id"], a)
         for f in sorted(_g.glob(os.path.join(ROOT, "design", "arts", "part-*.json"))):
-            for a in json.load(open(f, encoding="utf-8")):
+            for a in _load_json(f):
                 # the common pool generated techniques roll (cong-phap rule 17) and, since 2026-11-14, the authored
                 # part arts too (user decision: every authored art is in the game's library; no id collides)
                 arts.setdefault(a["id"], a)
         for f in sorted(_g.glob(os.path.join(ROOT, "design", "techniques", "catalogue-*.json"))) +                 stage_files("techniques", "catalogue-sect-*.json"):   # staged last: a staged technique wins its id
-            for t in json.load(open(f, encoding="utf-8")):
+            for t in _load_json(f):
                 techs[t["id"]] = t
         items = {}
         common = os.path.join(ROOT, "design", "items", "common-arts.json")
         if os.path.exists(common):
-            for a in json.load(open(common, encoding="utf-8")):
+            for a in _load_json(common):
                 arts.setdefault(a["id"], a)
         for f in sorted(_g.glob(os.path.join(ROOT, "design", "items", "catalogue-*.json"))) +                 stage_files("items", "catalogue-sect-*.json"):
-            for it in json.load(open(f, encoding="utf-8")):
+            for it in _load_json(f):
                 items[it["id"]] = it
                 for a in it.get("arts", []):
                     arts.setdefault(a["id"], a)
         bpath = os.path.join(ROOT, "design", "items", "bases.json")
-        _LIB["bases"] = {b["id"]: b for b in json.load(open(bpath, encoding="utf-8"))} if os.path.exists(bpath) else {}
+        _LIB["bases"] = {b["id"]: b for b in _load_json(bpath)} if os.path.exists(bpath) else {}
         _LIB["arts"], _LIB["techs"], _LIB["items"] = arts, techs, items
     return _LIB["arts"], _LIB["techs"]
 
@@ -434,7 +439,7 @@ def item_sets():
     global SETS
     if SETS is None:
         p = os.path.join(ROOT, "assets", "data", "items_sets.json")
-        SETS = json.load(open(p, encoding="utf-8")) if os.path.exists(p) else {"sets": []}
+        SETS = _load_json(p) if os.path.exists(p) else {"sets": []}
     return SETS
 
 

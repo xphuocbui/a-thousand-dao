@@ -30,9 +30,6 @@ const _MarketEval := preload("res://src/gameplay/economy/market_eval.gd")
 const _MarketPavilion := preload("res://src/gameplay/economy/market_pavilion.gd")
 const _MarketAuctions := preload("res://src/gameplay/economy/market_auctions.gd")
 
-const _TMP_WORKER_DIR := "user://tmp_m1_mk_006_worker"
-const _TMP_SAVE_DIR := "user://tmp_m1_mk_006_saves"
-
 const _BASE_SPEC: Dictionary = {
 	"mode": "roll",
 	"name": "Lâm Đấu",
@@ -40,9 +37,6 @@ const _BASE_SPEC: Dictionary = {
 	"origin": "tan_tu",
 	"playthrough_mode": KarmicRules.MODE_ONE_LIFE,
 }
-
-static var _gd_rank_on: GameData
-static var _gd_rank_off: GameData
 
 
 func _assert_gt(a: float, b: float, msg: String) -> void:
@@ -66,31 +60,7 @@ func _assert_near(a: float, b: float, eps: float, msg: String) -> void:
 
 
 static func _make_gd(rankings_on: bool) -> GameData:
-	if rankings_on and _gd_rank_on != null:
-		return _gd_rank_on
-	if not rankings_on and _gd_rank_off != null:
-		return _gd_rank_off
-	var base := game_data()
-	var files_copy: Dictionary = base.registry.files().duplicate()
-	var wg: Dictionary = base.file("world_generation").duplicate(true)
-	var cast: int = 0
-	for n in Dictionary(base.file("world_history").get("living_cast_by_realm", {})).values():
-		cast += int(n)
-	wg["people"]["world_cultivators"] = cast + 25
-	wg["people"]["world_cultivators_min"] = 0
-	files_copy["world_generation"] = wg
-	var rk: Dictionary = base.file("combat_rankings").duplicate(true)
-	rk["enabled"] = rankings_on
-	rk["season_fight_budget"] = 40
-	rk["worldgen_fight_budget"] = 0
-	files_copy["combat_rankings"] = rk
-	var gd := GameData.new()
-	gd.setup(DataRegistry.from_files(files_copy))
-	if rankings_on:
-		_gd_rank_on = gd
-	else:
-		_gd_rank_off = gd
-	return gd
+	return TestFixtures.small_game_data(rankings_on, 40, 1)
 
 
 static func _make_session(gd: GameData, seed_v: int, mode: String = KarmicRules.MODE_ONE_LIFE) -> GameSession:
@@ -331,7 +301,7 @@ func test_ac1_t2_mirror_wave_budget_zero_pool_null_diagrams_cancel_and_worker_pa
 	assert_eq(wtp_g_eval, batch_g_eval, "WorkerThreadPool g_eval matches SeasonBatch bit-identically")
 
 	# 4) Verify rating_worker.gd "m" opcode executes identically via RatingWorker._profile() + rs.mirror_duel()
-	var wdir: String = ProjectSettings.globalize_path(_TMP_WORKER_DIR)
+	var wdir: String = ProjectSettings.globalize_path(make_tmp_dir("m1_mk_006_worker"))
 	DirAccess.make_dir_recursive_absolute(wdir)
 	var data_path: String = wdir.path_join("data.bin")
 	assert_true(RatingWorker._write(data_path, gd.registry.files()), "Wrote worker data.bin")
@@ -993,7 +963,7 @@ func test_ac4_open_window_auto_resolve_claim_box_death_hooks_save_load_and_tick_
 	assert_true(mv_q.has("auctions") and mv_q.has("claim_box"), "GameQuery.market_view exposes auctions & claim_box blocks")
 
 	# 2) Mid-notice Save/Load round-trip before entering T
-	var store := SaveStore.new(_TMP_SAVE_DIR)
+	var store := SaveStore.new(make_tmp_dir("m1_mk_006_saves"))
 	var snap1: Dictionary = sess.to_dict()
 	assert_eq(store.write("mk006_mid_notice", snap1), OK, "Saved mid-notice session")
 	var loaded_v: Variant = store.read("mk006_mid_notice")
@@ -1151,7 +1121,8 @@ func test_ac4_open_window_auto_resolve_claim_box_death_hooks_save_load_and_tick_
 		_MarketAuctions.tick_world_season(gd, db, MoneyLedger.new(db), sess.year, (sess.season + ti) % 4, sess.seed_value, sess.player.id, sess.builds)
 		max_auc_ms = maxf(max_auc_ms, float(Time.get_ticks_usec() - ta0) / 1000.0)
 	sess.ticker.profile_us = null
-	print("MK006 tick benchmark (4 warm debug ticks): max_S7_money=%.2f ms, max_MarketAuctions=%.2f ms, max_S10=%.2f ms" % [max_s7_money_ms, max_auc_ms, max_s10_ms])
+	if OS.has_environment("DAO_TEST_VERBOSE"):
+		print("MK006 tick benchmark (4 warm debug ticks): max_S7_money=%.2f ms, max_MarketAuctions=%.2f ms, max_S10=%.2f ms" % [max_s7_money_ms, max_auc_ms, max_s10_ms])
 	_assert_lt(max_s10_ms, 10.0, "S10 tick overhead %.2f ms <= 10 ms" % max_s10_ms)
 	_assert_lt(max_auc_ms, 8.0, "MarketAuctions.tick_world_season %.2f ms <= 8 ms" % max_auc_ms)
 	_assert_lt(max_s7_money_ms, 25.0, "S7_money (WorldMoney + MarketAuctions) %.2f ms <= 25 ms under -d debugger" % max_s7_money_ms)

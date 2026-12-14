@@ -532,7 +532,7 @@ func test_act11_live_l10n_refresh_tactical_note_lore_tip_and_step1_40w_buff() ->
 	assert_true(_find(sc, "BossTactical_tk_na_canh_loi_chuy") != null, "Step 1 boss tactical note rendered on card")
 	var card_en: Control = _find(sc, "BossCard_tk_na_canh_loi_chuy") as Control
 	assert_true(card_en != null and card_en.tooltip_text == "", "zero built-in tooltip_text on boss card")
-	var tip_en: Variant = card_en.get_meta(TooltipLayer.META, null)
+	var tip_en: Variant = card_en.get_meta(TooltipLayer.META) if card_en.has_meta(TooltipLayer.META) else null
 	assert_true(tip_en is Dictionary and str((tip_en as Dictionary).get("summary", "")).contains("White-gold killing qi"), "boss lore rendered inside TooltipLayer.set_tip")
 
 	# 2. Live switch to VI via refresh_locale()
@@ -542,7 +542,7 @@ func test_act11_live_l10n_refresh_tactical_note_lore_tip_and_step1_40w_buff() ->
 	assert_true(vi_txt.contains("Nguyên Anh Tiểu Thiên Kiếp"), "VI Step 1 title live-updated via refresh_locale()")
 	assert_true(vi_txt.contains("Canh Kim Lôi Chùy"), "VI boss name live-updated")
 	var card_vi: Control = _find(sc, "BossCard_tk_na_canh_loi_chuy") as Control
-	var tip_vi: Variant = card_vi.get_meta(TooltipLayer.META, null)
+	var tip_vi: Variant = card_vi.get_meta(TooltipLayer.META) if card_vi.has_meta(TooltipLayer.META) else null
 	assert_true(tip_vi is Dictionary and str((tip_vi as Dictionary).get("summary", "")).contains("Sát khí bạch kim"), "VI boss lore live-updated in TooltipLayer")
 
 	# 3. Live switch to en_PSEUDO via refresh_locale()
@@ -587,7 +587,10 @@ func test_act11_vi_zero_english_leaks_in_confirm_result_and_tooltips() -> void:
 	sc.show_view(cf, "", false)
 	var all_vi_parts: PackedStringArray = [_all_label_text(sc)]
 	for ctrl in sc.find_children("*", "Control", true, false):
-		var tv: Variant = (ctrl as Control).get_meta(TooltipLayer.META, null)
+		var c_ctrl: Control = ctrl as Control
+		if not c_ctrl.has_meta(TooltipLayer.META):
+			continue
+		var tv: Variant = c_ctrl.get_meta(TooltipLayer.META)
 		if tv is Dictionary:
 			var td: Dictionary = tv as Dictionary
 			for fk in ["title", "fact", "summary"]:
@@ -620,7 +623,10 @@ func test_act11_vi_zero_english_leaks_in_confirm_result_and_tooltips() -> void:
 	sc.show_view(rs, "", false)
 	var all_rs_parts: PackedStringArray = [_all_label_text(sc)]
 	for ctrl in sc.find_children("*", "Control", true, false):
-		var tv2: Variant = (ctrl as Control).get_meta(TooltipLayer.META, null)
+		var c_ctrl2: Control = ctrl as Control
+		if not c_ctrl2.has_meta(TooltipLayer.META):
+			continue
+		var tv2: Variant = c_ctrl2.get_meta(TooltipLayer.META)
 		if tv2 is Dictionary:
 			var td2: Dictionary = tv2 as Dictionary
 			for fk2 in ["title", "fact", "summary"]:

@@ -302,18 +302,12 @@ func test_wrapped_numeric_headers_bind_with_nbsp_and_option_popups_are_bounded()
 
 
 func test_live_rankings_rows_and_window_medallions_have_zero_placeholders() -> void:
-	var gd_on := GameData.load_from("res://assets/data")
-	gd_on.world_gen().people.world_cultivators = 80
-	gd_on.world_gen().people.world_cultivators_min = 0
-	var rk_cfg: Dictionary = gd_on.file("combat_rankings")
-	rk_cfg["enabled"] = true
-	rk_cfg["season_fight_budget"] = 240
-	rk_cfg["worldgen_fight_budget"] = 120
-	var s: GameSession = TestFixtures.cached_session(
+	var gd_on: GameData = TestFixtures.small_game_data(true, 240, 120)
+	var s: GameSession = track_session(TestFixtures.cached_session(
 		5151,
 		{"mode": "roll", "name": "Đọc Thử", "gender": "male", "origin": "tan_tu"},
 		gd_on
-	)
+	))
 	var which_list: Array = []
 	for i in s.gd.realms().size():
 		which_list.append(str(i))

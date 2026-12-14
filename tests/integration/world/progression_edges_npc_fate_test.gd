@@ -414,7 +414,7 @@ func test_ac3_consistent_db_passing_caps_meditation_chamber_and_callers() -> voi
 	_WorldCensus.note_fates(gd, s.db, seen, stats, true)
 	assert_near(float(stats.p[1]), with_db.total, 1e-9, "world_census.note_fates matches npc_step_chance(rec, gd, db)")
 
-	# Caller parity 3: Static audit confirming all 4 PE-B04 callers pass db as 3rd argument
+	# Caller parity 3: AST/token-safe check confirming all 4 PE-B04 callers pass non-null db as 3rd argument
 	for path in [
 		"res://src/debug_terminal/terminal_views.gd",
 		"res://tools/balance/npc_cohort.gd",
@@ -422,15 +422,84 @@ func test_ac3_consistent_db_passing_caps_meditation_chamber_and_callers() -> voi
 		"res://tests/performance/world/gate_odds_probe.gd",
 	]:
 		var src: String = FileAccess.get_file_as_string(path)
-		assert_true(src.contains("ProgressionEdges.npc_step_chance("), "%s calls npc_step_chance" % path)
-		var idx: int = src.find("ProgressionEdges.npc_step_chance(")
-		while idx >= 0:
-			var close: int = src.find(")", idx)
-			var call_expr: String = src.substr(idx, close - idx + 1)
-			assert_eq(call_expr.count(","), 2, "%s passes 3 args (rec, gd, db): %s" % [path, call_expr])
-			idx = src.find("ProgressionEdges.npc_step_chance(", close + 1)
+		var call_args_list: Array = _extract_call_args_list(src, "ProgressionEdges.npc_step_chance(")
+		assert_false(call_args_list.is_empty(), "%s calls ProgressionEdges.npc_step_chance" % path)
+		for args in call_args_list:
+			var argv: Array = args as Array
+			assert_true(argv.size() >= 3, "%s passes >=3 args (rec, gd, db): %s" % [path, str(argv)])
+			if argv.size() >= 3:
+				assert_true(str(argv[2]) != "null", "%s 3rd arg is a live db (not null): %s" % [path, str(argv)])
 
 	s.shutdown()
+
+
+static func _extract_call_args_list(src: String, marker: String) -> Array:
+	var calls: Array = []
+	var search_from: int = 0
+	var n: int = src.length()
+	while true:
+		var idx: int = src.find(marker, search_from)
+		if idx < 0:
+			break
+		# Skip matches inside line comments (`# ...`).
+		var line_start: int = src.rfind("\n", idx)
+		var prefix: String = src.substr(line_start + 1, idx - (line_start + 1))
+		if prefix.contains("#"):
+			search_from = idx + marker.length()
+			continue
+		var pos: int = idx + marker.length()
+		var depth: int = 1
+		var in_str: String = ""
+		var escaped: bool = false
+		var in_comment: bool = false
+		var cur: String = ""
+		var args: Array = []
+		while pos < n and depth > 0:
+			var ch: String = src[pos]
+			if in_comment:
+				if ch == "\n":
+					in_comment = false
+				pos += 1
+				continue
+			if in_str != "":
+				cur += ch
+				if escaped:
+					escaped = false
+				elif ch == "\\":
+					escaped = true
+				elif ch == in_str:
+					in_str = ""
+				pos += 1
+				continue
+			if ch == "#":
+				in_comment = true
+				pos += 1
+				continue
+			if ch == "\"" or ch == "'":
+				in_str = ch
+				cur += ch
+			elif ch == "(" or ch == "[" or ch == "{":
+				depth += 1
+				cur += ch
+			elif ch == ")" or ch == "]" or ch == "}":
+				depth -= 1
+				if depth == 0:
+					var tail: String = cur.strip_edges()
+					if tail != "":
+						args.append(tail)
+				else:
+					cur += ch
+			elif ch == "," and depth == 1:
+				var arg_s: String = cur.strip_edges()
+				if arg_s != "":
+					args.append(arg_s)
+				cur = ""
+			else:
+				cur += ch
+			pos += 1
+		calls.append(args)
+		search_from = pos
+	return calls
 
 
 func test_ac3_continent_worldgen_93_rich_family_and_innate_only_npc_edge_score() -> void:

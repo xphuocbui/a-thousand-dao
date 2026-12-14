@@ -13,10 +13,10 @@ extends DaoTestSuite
 
 var _tmp_dir: String = ""
 var _seq: int = 0
-var _rated_gd: GameData = null
 
 
 func before_test() -> void:
+	super.before_test()
 	_seq += 1
 	_tmp_dir = "user://m2_ach002_tmp_%d_%d" % [OS.get_process_id(), _seq]
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(_tmp_dir))
@@ -26,6 +26,7 @@ func after_test() -> void:
 	if _tmp_dir != "":
 		_remove_tree(ProjectSettings.globalize_path(_tmp_dir))
 	_tmp_dir = ""
+	super.after_test()
 
 
 static func _remove_tree(abs_dir: String) -> void:
@@ -43,11 +44,7 @@ func _tmp_file(name: String) -> String:
 
 
 func _rated_game_data() -> GameData:
-	if _rated_gd == null:
-		_rated_gd = GameData.load_from("res://assets/data")
-		_rated_gd.file("combat_rankings")["enabled"] = true
-		_rated_gd.freeze()
-	return _rated_gd
+	return TestFixtures.small_game_data(true)
 
 
 ## Sets an upcoming Story 003 field on [param obj] via real property when present, else metadata,
@@ -79,7 +76,8 @@ func _mock_session(opts: Dictionary = {}) -> GameSession:
 	var llm := LlmService.new(gd)
 	llm.enabled = false
 	var tree_inst: DaoDoTree = opts.get("tree", TestFixtures.tree())
-	var s := GameSession.new(gd, llm, tree_inst)
+	var s := track_session(GameSession.new(gd, llm, tree_inst))
+	s.ratings_background = false
 	s.db = WorldDB.new()
 	s.ratings = RatingService.new(gd, s.db)
 	s.rng.seed = int(opts.get("seed", 4242))

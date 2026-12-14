@@ -8,15 +8,15 @@ const SA := FightProbeAdapter.SIDE_A
 const SB := FightProbeAdapter.SIDE_B
 
 
-static func _probe(a: Dictionary, b: Dictionary, log_on: bool = false, fight_seed: int = 3,
+func _probe(a: Dictionary, b: Dictionary, log_on: bool = false, fight_seed: int = 3,
 		order: int = Fight.Order.FIXED) -> FightProbeAdapter:
 	var k := CombatConstants.from_game_data(TestFixtures.game_data())
 	var loader := FighterProfileLoader.new(k)
 	var pa: FighterProfile = loader.from_sim_build(a, "a")
 	var pb: FighterProfile = loader.from_sim_build(b, "b")
-	assert(loader.errors.is_empty(), "; ".join(loader.errors))
+	assert_true(loader.errors.is_empty(), "; ".join(loader.errors))
 	var p := FightProbeAdapter.create(pa, pb, k, fight_seed, order, {}, log_on)
-	assert(p != null, "FightProbeAdapter.create returned null")
+	assert_true(p != null, "FightProbeAdapter.create returned null")
 	return p
 
 
@@ -576,16 +576,13 @@ static func _set_ids(bfc: BuildFileCompiler, items: Array) -> Array:
 
 
 func test_a_set_pays_its_modifiers_at_two_pieces_and_its_effect_at_the_full_set() -> void:
-	var gd := game_data()
-	var old: Dictionary = gd.file("items_sets")
-	var names: Array = (gd.file("combat_library").items as Dictionary).keys()
+	var names: Array = (game_data().file("combat_library").items as Dictionary).keys()
 	names.sort()
 	var pieces: Array = names.slice(0, 3)
-	gd.registry.set_file("items_sets", {"constants": {"set_bonus_min_pieces": 2}, "sets": [{"id": "trio", "name": "Trio",
+	var gd := TestFixtures.mutable_game_data({"items_sets": {"constants": {"set_bonus_min_pieces": 2}, "sets": [{"id": "trio", "name": "Trio",
 			"pieces": pieces, "bonuses": [{"pieces": 2, "modifiers": [{"key": "attack_pct", "value": 10, "scope": []}]},
-			{"pieces": 3, "effect": "Trio Whole", "record": {"id": "x", "on": "always", "do": [{"mod": {"block": 5}}]}}]}]})
+			{"pieces": 3, "effect": "Trio Whole", "record": {"id": "x", "on": "always", "do": [{"mod": {"block": 5}}]}}]}]}})
 	var bfc := BuildFileCompiler.new(gd)
-	gd.registry.set_file("items_sets", old)
 	assert_eq(_set_ids(bfc, pieces.slice(0, 1)), [], "one piece: nothing")
 	assert_eq(_set_ids(bfc, pieces.slice(0, 2)), ["set:trio"], "two pieces: the modifiers only")
 	assert_eq(_set_ids(bfc, pieces), ["set:trio", "set:trio:full"], "the full set: both")
@@ -594,15 +591,12 @@ func test_a_set_pays_its_modifiers_at_two_pieces_and_its_effect_at_the_full_set(
 
 func test_a_full_set_naming_a_library_effect_runs_its_record() -> void:
 	# ADR-0009 (2026-11-26): the world-depth set Effects live in combat_effects.json under their names (test_engine.py)
-	var gd := game_data()
-	var old: Dictionary = gd.file("items_sets")
-	var names: Array = (gd.file("combat_library").items as Dictionary).keys()
+	var names: Array = (game_data().file("combat_library").items as Dictionary).keys()
 	names.sort()
 	var pieces: Array = names.slice(0, 2)
-	gd.registry.set_file("items_sets", {"constants": {"set_bonus_min_pieces": 2}, "sets": [{"id": "duo", "name": "Duo",
-			"pieces": pieces, "bonuses": [{"pieces": 2, "effect": "Rime Lock (Sương Tỏa)"}]}]})
+	var gd := TestFixtures.mutable_game_data({"items_sets": {"constants": {"set_bonus_min_pieces": 2}, "sets": [{"id": "duo", "name": "Duo",
+			"pieces": pieces, "bonuses": [{"pieces": 2, "effect": "Rime Lock (Sương Tỏa)"}]}]}})
 	var bfc := BuildFileCompiler.new(gd)
-	gd.registry.set_file("items_sets", old)
 	var d: Dictionary = bfc.compile({"name": "t", "realm": "luyen_khi", "layers": [0, 0, 0, 0, 0], "arts": [], "items": pieces})
 	var ids: Array = []
 	for e in d.get("effects", []):
@@ -915,14 +909,16 @@ func test_heal_overflow_fires_on_full_hp_and_partial_overshoot_without_waking_he
 
 func test_technique_effects_attach_by_unlock_layer_and_merge_counters() -> void:
 	# test_engine.py t_technique_effects
-	var gd := game_data()
-	var old_eff: Dictionary = gd.file("combat_effects")
-	var patched: Dictionary = old_eff.duplicate(true)
-	patched.effects["_T Passive Art"] = {
-		"counters": [{"id": "_t_p_cnt"}],
-		"records": [{"id": "eff:_T Passive Art", "on": "pulse", "do": [{"counter": {"id": "_t_p_cnt", "add": 1}}]}],
-	}
-	gd.registry.set_file("combat_effects", patched)
+	var gd := TestFixtures.mutable_game_data({
+		"combat_effects": {
+			"effects": {
+				"_T Passive Art": {
+					"counters": [{"id": "_t_p_cnt"}],
+					"records": [{"id": "eff:_T Passive Art", "on": "pulse", "do": [{"counter": {"id": "_t_p_cnt", "add": 1}}]}],
+				}
+			}
+		}
+	})
 	var db := WorldDB.new()
 	var c := TestFixtures.character({"tho": 60}, 50, 1)
 	var manual := {"tech_id": "_t_passive_canon", "name": "Test Canon", "tier": 2, "tech_kind": "main",
@@ -938,7 +934,6 @@ func test_technique_effects_attach_by_unlock_layer_and_merge_counters() -> void:
 	var d4: Dictionary = FighterCompiler.character_build_file(c, gd, db, StatSheet.build(c, gd, db, null))
 	assert_eq(d4.get("tech_layers", {}).get("_t_passive_canon", 0), 4, "tech_layers carries layer 4")
 	var p: FighterProfile = FighterCompiler.compile(c, gd, db, StatSheet.build(c, gd, db, null))
-	gd.registry.set_file("combat_effects", old_eff)
 	assert_true(p != null, "compiles")
 	assert_true(p.effects.any(func(e): return e.id == "eff:_T Passive Art"), "technique Effect attached at layer 4")
 	assert_true(p.counter_def.has("_t_p_cnt"), "technique Effect counter merged")
@@ -946,14 +941,16 @@ func test_technique_effects_attach_by_unlock_layer_and_merge_counters() -> void:
 
 func test_carried_meter_seeds_playing_past_the_break_and_persists_on_character() -> void:
 	# test_engine.py t_carried_meter
-	var gd := game_data()
-	var old_eff: Dictionary = gd.file("combat_effects")
-	var patched: Dictionary = old_eff.duplicate(true)
-	patched.effects["Playing Past the Break"] = {
-		"records": [{"id": "eff:Playing Past the Break", "on": "fight_start",
-			"do": [{"meter": {"id": "playing_past_the_break", "success": [{"gain_qi": {"share": 0.1}}], "failure": []}}]}],
-	}
-	gd.registry.set_file("combat_effects", patched)
+	var gd := TestFixtures.mutable_game_data({
+		"combat_effects": {
+			"effects": {
+				"Playing Past the Break": {
+					"records": [{"id": "eff:Playing Past the Break", "on": "fight_start",
+						"do": [{"meter": {"id": "playing_past_the_break", "success": [{"gain_qi": {"share": 0.1}}], "failure": []}}]}],
+				}
+			}
+		}
+	})
 	var db := WorldDB.new()
 	var c := TestFixtures.character({"hoa": 60}, 50, 1)
 	c.thien_phu["than_hon"] = 80
@@ -972,7 +969,6 @@ func test_carried_meter_seeds_playing_past_the_break_and_persists_on_character()
 	assert_near(float(m.get("start", -1.0)), 0.7, 1e-9, "saved start value seeded")
 	assert_near(float(m.get("p", -1.0)), 0.3, 1e-9, "p = (than_hon + khi_van) / 400")
 	var p: FighterProfile = FighterCompiler.compile(roundtrip, gd, db, StatSheet.build(roundtrip, gd, db, null))
-	gd.registry.set_file("combat_effects", old_eff)
 	var f := FightProbeAdapter.create(p, FighterCompiler.from_data("typical", 1, gd), CombatConstants.from_game_data(gd), 1, Fight.Order.FIXED)
 	assert_true(f != null, "FightProbeAdapter created")
 	f.fire_event(SA, "fight_start", {})
@@ -982,17 +978,14 @@ func test_carried_meter_seeds_playing_past_the_break_and_persists_on_character()
 
 func test_partial_set_bonus_runs_its_effect_at_its_piece_threshold() -> void:
 	# test_engine.py t_partial_set_effect (tung_dao td-cold-ford-charge 2pc Hold the Quay on a 3pc set)
-	var gd := game_data()
-	var old: Dictionary = gd.file("items_sets")
-	var names: Array = (gd.file("combat_library").items as Dictionary).keys()
+	var names: Array = (game_data().file("combat_library").items as Dictionary).keys()
 	names.sort()
 	var pieces: Array = names.slice(0, 3)
-	gd.registry.set_file("items_sets", {"constants": {"set_bonus_min_pieces": 2}, "sets": [{"id": "charge", "name": "Charge",
+	var gd := TestFixtures.mutable_game_data({"items_sets": {"constants": {"set_bonus_min_pieces": 2}, "sets": [{"id": "charge", "name": "Charge",
 			"pieces": pieces, "bonuses": [{"pieces": 2, "modifiers": [{"key": "attack_pct", "value": 8, "scope": []}],
 				"effect": "Rime Lock (Sương Tỏa)"},
-			{"pieces": 3, "effect": "Full Charge", "record": {"id": "x", "on": "always", "do": [{"mod": {"block": 5}}]}}]}]})
+			{"pieces": 3, "effect": "Full Charge", "record": {"id": "x", "on": "always", "do": [{"mod": {"block": 5}}]}}]}]}})
 	var bfc := BuildFileCompiler.new(gd)
-	gd.registry.set_file("items_sets", old)
 	var d2: Dictionary = bfc.compile({"name": "t", "realm": "luyen_khi", "layers": [0, 0, 0, 0, 0], "arts": [], "items": pieces.slice(0, 2)})
 	var ids2: Array = d2.get("effects", []).map(func(e): return str(e.get("id", "")))
 	assert_true(ids2.has("set:charge") and ids2.has("eff:Rime Lock") and not ids2.has("set:charge:full"),

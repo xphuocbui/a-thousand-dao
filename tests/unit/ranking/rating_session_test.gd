@@ -7,36 +7,41 @@ const BUDGET := 240
 const WORLDGEN_BUDGET := 120
 
 
-static var _on: GameData
+static var _full_on: GameData
 
 
-## A GameData of its own with ratings on (shared by this suite only; the fixture's copy stays off).
+## A small GameData with ratings on (shared across rating_session_test except the full-cast count check).
 static func _gd_on() -> GameData:
-	if _on == null:
-		var base := TestFixtures.game_data()
-		var files_copy: Dictionary = base.registry.files().duplicate()
-		var k: Dictionary = base.file("combat_rankings").duplicate(true)
-		k["enabled"] = true
-		k["season_fight_budget"] = BUDGET
-		k["worldgen_fight_budget"] = WORLDGEN_BUDGET
-		files_copy["combat_rankings"] = k
-		_on = GameData.new()
-		_on.setup(DataRegistry.from_files(files_copy))
-	return _on
+	return TestFixtures.small_game_data(true, BUDGET, WORLDGEN_BUDGET)
 
 
-func _session_fresh(seed: int, background: bool = false) -> GameSession:
-	var gd := _gd_on()
+static func _gd_full_cast_on() -> GameData:
+	if _full_on == null:
+		_full_on = TestFixtures.mutable_game_data(
+			{
+				"combat_rankings": {
+					"enabled": true,
+					"season_fight_budget": BUDGET,
+					"worldgen_fight_budget": WORLDGEN_BUDGET,
+				},
+			},
+			TestFixtures.game_data()
+		)
+	return _full_on
+
+
+func _session_fresh(seed: int, background: bool = false, gd_override: GameData = null) -> GameSession:
+	var gd: GameData = gd_override if gd_override != null else _gd_on()
 	var llm := LlmService.new(gd)
 	llm.enabled = false
-	var s := GameSession.new(gd, llm, TestFixtures.tree())
+	var s := track_session(GameSession.new(gd, llm, TestFixtures.tree()))
 	s.ratings_background = background
 	s.new_game(seed, {"mode": "roll", "name": "Thí Sinh", "gender": "male", "origin": "tan_tu"})
 	return s
 
 
 func _session(seed: int, background: bool = false) -> GameSession:
-	var s := TestFixtures.cached_session(seed, {"mode": "roll", "name": "Thí Sinh", "gender": "male", "origin": "tan_tu"}, _gd_on())
+	var s := track_session(TestFixtures.cached_session(seed, {"mode": "roll", "name": "Thí Sinh", "gender": "male", "origin": "tan_tu"}, _gd_on()))
 	s.ratings_background = background
 	return s
 
@@ -50,7 +55,7 @@ static func _ratings(s: GameSession) -> Dictionary:
 
 
 func test_world_generation_rates_the_player_and_the_load_set_ac_pr_26() -> void:
-	var s := _session_fresh(31)
+	var s := _session_fresh(31, false, _gd_full_cast_on())
 	var prec: Dictionary = s.db.get_record(RatingService.TABLE, s.player.id)
 	assert_eq(str(prec.state), RatingService.RATED, "the player is Rated from a full panel")
 	var cast_rated := 0

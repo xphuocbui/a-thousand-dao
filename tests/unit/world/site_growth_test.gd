@@ -7,6 +7,7 @@ var _db: WorldDB
 
 
 func before() -> void:
+	super()
 	_db = TestFixtures.cached_world(4242)
 
 
@@ -55,23 +56,25 @@ func test_a_minor_site_steps_up_with_its_building_and_keeps_its_reserve_fraction
 
 func test_an_old_site_never_changes_grade() -> void:
 	var gd := game_data()
-	for p in _db.all("places"):
-		if p.has("site") and str(p.get("site_grade", "")) == "" and str(p.get("kind", "")) == "mine":
-			var v: Dictionary = Provinces.of_place(gd, _db, p)
-			var before: String = str(p.site.grade)
-			var b: Dictionary = ProvinceBuildings.make(v, "mine_works", 6)
-			v.buildings.append(b)
-			ProvinceBuildings.grow_sites(gd, _db, v)
-			v.buildings.erase(b)
-			assert_eq(str(p.site.grade), before, "an authored site keeps its land grade")
-			return
+	var p: Dictionary = {}
+	for cand in _db.all("places"):
+		if cand.has("site") and str(cand.get("site_grade", "")) == "" and str(cand.get("kind", "")) == "mine":
+			p = cand
+			break
+	assert_false(p.is_empty(), "an authored mine site without minor site_grade exists")
+	var v: Dictionary = Provinces.of_place(gd, _db, p)
+	var before: String = str(p.site.grade)
+	var b: Dictionary = ProvinceBuildings.make(v, "mine_works", 6)
+	v.buildings.append(b)
+	ProvinceBuildings.grow_sites(gd, _db, v)
+	v.buildings.erase(b)
+	assert_eq(str(p.site.grade), before, "an authored site keeps its land grade")
 
 
 func test_a_stone_site_never_grows() -> void:
 	var gd := game_data()
 	var p: Dictionary = _minor_site(["mine", "spirit_vein", "beast_lair", "hot_spring"], true)
-	if p.is_empty():
-		return   # no minor stone site in this world
+	assert_false(p.is_empty(), "a minor spirit-stone site exists in this world")
 	var v: Dictionary = Provinces.of_place(gd, _db, p)
 	var b: Dictionary = ProvinceBuildings.make(v, _match(str(p.kind)), 6)
 	v.buildings.append(b)

@@ -369,3 +369,25 @@ func test_rule8_usable_if_at_least_one_named_element_owned_ac_cp_07() -> void:
 	dual_root.linh_can.recompute_derived(gd)
 	assert_true(CongPhap.usable(dual_root, dual_def), "[kim, loi] root can use [kim, loi]")
 	assert_near(CongPhap.avg_purity(dual_root, dual_def), 72.0, 1e-6, "[kim, loi] averages both owned purities: (64 + 80) / 2")
+
+
+func _unfrozen_clone() -> GameData:
+	var base: GameData = game_data()
+	var files: Dictionary = {}
+	for k in base.registry.files().keys():
+		files[str(k)] = base.registry.files()[k]
+	var gd := GameData.new()
+	gd.setup(DataRegistry.from_files(files))
+	return gd
+
+
+func test_cong_phap_multi_file_cache_invalidation() -> void:
+	var gd: GameData = _unfrozen_clone()
+	var _c0: Dictionary = CongPhap._cfg(gd)
+	var el_copy: Dictionary = (gd.elements_file() as Dictionary).duplicate(true)
+	el_copy["cycle"] = ["hoa", "tho", "kim", "thuy", "moc"]
+	gd.registry.set_file("character_elements", el_copy)
+	gd.setup(gd.registry)
+	var c1: Dictionary = CongPhap._cfg(gd)
+	var hidx: Dictionary = c1["harmony_idx"] as Dictionary
+	assert_eq(Array(hidx["hoa"]), [0], "CongPhap cache invalidates on secondary character_elements replacement")

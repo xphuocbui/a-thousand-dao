@@ -14,6 +14,7 @@ func after_test() -> void:
 	for dir_path in _tmp_dirs:
 		_rm_tree(dir_path)
 	_tmp_dirs.clear()
+	super.after_test()
 
 
 func _make_tmp_dir(tag: String) -> String:
@@ -34,25 +35,6 @@ static func _rm_tree(dir_path: String) -> void:
 	for name in DirAccess.get_files_at(dir_path):
 		DirAccess.remove_absolute(dir_path.path_join(name))
 	DirAccess.remove_absolute(dir_path)
-
-
-func _make_small_gd() -> GameData:
-	var base := game_data()
-	var files_copy: Dictionary = base.registry.files().duplicate()
-	var wg: Dictionary = base.file("world_generation").duplicate(true)
-	var cast: int = 0
-	for n in Dictionary(base.file("world_history").get("living_cast_by_realm", {})).values():
-		cast += int(n)
-	wg["people"]["world_cultivators"] = cast + 20
-	wg["people"]["world_cultivators_min"] = 0
-	files_copy["world_generation"] = wg
-	var rk: Dictionary = base.file("combat_rankings").duplicate(true)
-	rk["enabled"] = false
-	files_copy["combat_rankings"] = rk
-	var gd := GameData.new()
-	gd.setup(DataRegistry.from_files(files_copy))
-	gd.freeze()
-	return gd
 
 
 func _make_synth_world() -> Dictionary:
@@ -208,12 +190,13 @@ func test_ac_gp_04_05_17_formulas_and_float64_preclamp() -> void:
 # --- AC-2: gp_holder (Place 181), Shared Pool, _treasury_rule Split, Patron Latch & Standing Cap ---
 
 func test_ac_gp_14_place_181_wilderness_unheld_holder() -> void:
-	var gd := _make_small_gd()
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 7
-	var wb := WorldBuilder.new(gd, TestFixtures.tree())
-	var db: WorldDB = wb.generate(rng, "7")
-	var pid_181: String = str(wb.place_ids.get(181, ""))
+	var gd := TestFixtures.small_game_data()
+	var db: WorldDB = TestFixtures.cached_small_world(7)
+	var pid_181: String = ""
+	for p in db.all("places"):
+		if int(p.get("continent_id", -1)) == 181:
+			pid_181 = str(p.get("id", ""))
+			break
 	assert_true(pid_181 != "", "Place 181 exists")
 	var place_181: Dictionary = db.get_record("places", pid_181)
 	var prov_181: Dictionary = db.get_record("provinces", str(place_181.get("province_id", "")))
@@ -288,12 +271,10 @@ func test_ac_gp_06_treasury_rule_single_burn_split_and_cash_pinched() -> void:
 
 
 func test_ac_gp_07_08_player_pledge_cp_standing_cap_save_reload_and_patron_latch() -> void:
-	var gd := _make_small_gd()
-	var llm := LlmService.new(gd)
-	llm.enabled = false
-	var sess := GameSession.new(gd, llm, TestFixtures.tree())
-	sess.ratings_background = false
-	sess.new_game(7, {"mode": "roll", "name": "Hàn Thử", "gender": "male", "origin": "tan_tu"})
+	var sess: GameSession = track_session(
+		TestFixtures.cached_small_session(7, {"mode": "roll", "name": "Hàn Thử", "gender": "male", "origin": "tan_tu"})
+	)
+	var gd: GameData = sess.gd
 	sess.pending_event = {}
 
 	# Grab Year-0 tu_linh_dai_tran at cid 39 (held by lac_ha) and open Stage 5 funding (target_cost = 72,600 for test parity)
@@ -340,7 +321,7 @@ func test_ac_gp_07_08_player_pledge_cp_standing_cap_save_reload_and_patron_latch
 	assert_eq(store.write("cap_slot", sess.to_dict()), OK)
 	var llm2 := LlmService.new(gd)
 	llm2.enabled = false
-	var sess2 := GameSession.new(gd, llm2, TestFixtures.tree())
+	var sess2 := track_session(GameSession.new(gd, llm2, TestFixtures.tree()))
 	sess2.ratings_background = false
 	assert_true(bool(sess2.load_dict(store.read("cap_slot")).ok))
 	assert_eq(int(sess2.player.gp_st_raw_used.get(holder39, 0)), 10, "standing cap persists across reload")
@@ -706,12 +687,10 @@ func test_ac_gp_17_27_18_setbacks_double_setback_and_conquest_survival() -> void
 
 
 func test_ac_gp_19_phase2_own_ground_grade_drop_parity_and_session_locks() -> void:
-	var gd := _make_small_gd()
-	var llm := LlmService.new(gd)
-	llm.enabled = false
-	var sess := GameSession.new(gd, llm, TestFixtures.tree())
-	sess.ratings_background = false
-	sess.new_game(7, {"mode": "roll", "name": "Động Chủ", "gender": "male", "origin": "tan_tu"})
+	var sess: GameSession = track_session(
+		TestFixtures.cached_small_session(7, {"mode": "roll", "name": "Động Chủ", "gender": "male", "origin": "tan_tu"})
+	)
+	var gd: GameData = sess.gd
 	sess.pending_event = {}
 
 	# Create a synthetic sacred peak place owned by player as self-built Cave Abode

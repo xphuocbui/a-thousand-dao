@@ -18,6 +18,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import uuid
 from pathlib import Path
@@ -30,12 +31,25 @@ DEFAULT_BOOT_SECS = 3.5
 DEFAULT_UNKNOWN_BODY = 12.0
 DEFAULT_UNKNOWN_INTEGRATION_BODY = 45.0
 DEFAULT_MAX_UNKNOWN_PER_BUCKET = 1
-DEFAULT_MAX_PER_BUCKET = 12
+DEFAULT_MAX_UNKNOWN_UNIT_PER_BUCKET = 4
+DEFAULT_MAX_PER_BUCKET = 24
 DEFAULT_SCAN_DIRS = ("tests/unit", "tests/integration", "tests/parity")
+TIER_SCAN_DIRS: dict[str, tuple[str, ...]] = {
+    "all": DEFAULT_SCAN_DIRS,
+    "unit": ("tests/unit",),
+    "integration": ("tests/integration",),
+    "parity": ("tests/parity",),
+    "fast": ("tests/unit", "tests/parity"),
+}
+FAST_TIER_MAX_SECS = 10.0
 TIMES_REL_PATH = "reports/test-times.tsv"
+LAST_FAILURES_REL_PATH = "reports/.last-failures.txt"
 DEFAULT_WIN_GODOT = "C:/Godot/Godot_v4.7.1-stable_win64_console.exe"
-MIN_BODY_SECS = 0.5
+MIN_BODY_SECS = 0.15
 BOOT_PENALTY_FACTOR = 0.45
+
+_ACTIVE_PROCS_LOCK = threading.Lock()
+_ACTIVE_PROCS: set[subprocess.Popen] = set()
 
 SHARD_RE = re.compile(r"^##\s*test-shards:\s*(\d+)", re.MULTILINE)
 ANSI_RE = re.compile(r"\x1b\[[0-9;?]*[a-zA-Z]")
@@ -54,7 +68,8 @@ MSYS_DRIVE_RE = re.compile(r"^/([a-zA-Z])/(.*)$")
 NOISE_LINE_RE = re.compile(r"remote port number must be|Remote Debugger: Unable to connect")
 FAILURE_DETAIL_RE = re.compile(
     r"\bFAILED\b|SCRIPT ERROR|Parse Error|Abnormal exit|\bERROR:|USER ERROR:|"
-    r"Expecting:|expected|at '.*\.gd:|Script errors were detected"
+    r"Expecting:|expected|at '.*\.gd:|Script errors were detected|"
+    r"WARNING:|orphan|Detected \d+ orphan"
 )
 
 
@@ -221,7 +236,7 @@ def prune_stale_entries(
 
 def save_test_times_atomic(
     times_path: Path,
-    updates: dict[str, int],
+    updates: dict[str, float | int],
     prune_superseded: bool = True,
     root: Optional[Path] = None,
     prune_missing: bool = False,
@@ -243,7 +258,7 @@ def save_test_times_atomic(
                     seen[k] = len(ordered)
                     ordered.append((k, v))
     for k, secs in updates.items():
-        val_str = str(max(1, int(secs)))
+        val_str = f"{max(0.01, float(secs)):.2f}"
         if k in seen:
             ordered[seen[k]] = (k, val_str)
         else:
@@ -323,15 +338,282 @@ def discover_test_files(
     return discovered
 
 
+def is_integration_path(rel: str) -> bool:
+    norm = rel.replace("\\", "/")
+    return norm.startswith("tests/integration/") or "/tests/integration/" in norm
+
+
 def default_unknown_body_for(
     rel: str,
     unknown_body: float = DEFAULT_UNKNOWN_BODY,
     unknown_integration_body: float = DEFAULT_UNKNOWN_INTEGRATION_BODY,
 ) -> float:
-    norm = rel.replace("\\", "/")
-    if norm.startswith("tests/integration/") or "/tests/integration/" in norm:
+    if is_integration_path(rel):
         return unknown_integration_body
     return unknown_body
+
+
+def effective_recorded_secs(rel: str, times: dict[str, float]) -> Optional[float]:
+    if rel in times:
+        return times[rel]
+    prefix = f"{rel}@"
+    shard_vals = [v for k, v in times.items() if k.startswith(prefix)]
+    if shard_vals:
+        return sum(shard_vals)
+    return None
+
+
+def resolve_domain_targets(
+    root: Path,
+    domain_csv: str,
+    tier: Optional[str] = None,
+) -> list[str]:
+    targets: list[str] = []
+    seen: set[str] = set()
+    domains = [d.strip().strip("/\\") for d in domain_csv.split(",") if d.strip()]
+    if not domains:
+        raise FileNotFoundError(f"Empty --domain specification: {domain_csv!r}")
+    for d in domains:
+        matched: list[str] = []
+        if d == "parity":
+            if tier in (None, "all", "parity", "fast") and (root / "tests/parity").is_dir():
+                matched.append("tests/parity")
+        else:
+            if tier in (None, "all", "unit", "fast") and (root / "tests/unit" / d).is_dir():
+                matched.append(f"tests/unit/{d}")
+            if tier in (None, "all", "integration") and (root / "tests/integration" / d).is_dir():
+                matched.append(f"tests/integration/{d}")
+        if not matched:
+            raise FileNotFoundError(
+                f"Unknown test domain {d!r}: no matching directory under tests/unit/{d} or tests/integration/{d}"
+            )
+        for m in matched:
+            if m not in seen:
+                seen.add(m)
+                targets.append(m)
+    return targets
+
+
+def filter_fast_tier(
+    files: list[str],
+    times: dict[str, float],
+    max_secs: float = FAST_TIER_MAX_SECS,
+) -> list[str]:
+    out: list[str] = []
+    for rel in files:
+        norm = rel.replace("\\", "/")
+        rec = effective_recorded_secs(norm, times)
+        if rec is not None:
+            if rec <= max_secs:
+                out.append(rel)
+        elif norm.startswith("tests/unit/"):
+            out.append(rel)
+    return out
+
+
+def filter_by_max_secs(
+    files: list[str],
+    times: dict[str, float],
+    max_secs: float,
+    keep_unrecorded_unit: bool = True,
+) -> list[str]:
+    out: list[str] = []
+    for rel in files:
+        norm = rel.replace("\\", "/")
+        rec = effective_recorded_secs(norm, times)
+        if rec is not None:
+            if rec <= max_secs:
+                out.append(rel)
+        elif keep_unrecorded_unit and norm.startswith("tests/unit/"):
+            out.append(rel)
+    return out
+
+
+def get_git_changed_files(root: Path, ref: str = "") -> list[str]:
+    changed: list[str] = []
+    seen: set[str] = set()
+
+    def _add(raw: str) -> None:
+        p = raw.strip().strip('"').replace("\\", "/")
+        if p and p not in seen:
+            seen.add(p)
+            changed.append(p)
+
+    if ref:
+        res = subprocess.run(
+            ["git", "diff", "--name-only", ref],
+            cwd=str(root),
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+        )
+        if res.returncode != 0:
+            raise RuntimeError(f"git diff --name-only {ref} failed: {res.stderr.strip()}")
+        for line in res.stdout.splitlines():
+            _add(line)
+        return changed
+
+    for cmd in (["git", "diff", "--name-only"], ["git", "diff", "--cached", "--name-only"]):
+        res = subprocess.run(
+            cmd,
+            cwd=str(root),
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+        )
+        if res.returncode == 0:
+            for line in res.stdout.splitlines():
+                _add(line)
+
+    res_status = subprocess.run(
+        ["git", "status", "--porcelain"],
+        cwd=str(root),
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+    )
+    if res_status.returncode == 0:
+        for line in res_status.stdout.splitlines():
+            if len(line) < 4:
+                continue
+            path_part = line[3:].strip()
+            if " -> " in path_part:
+                path_part = path_part.split(" -> ", 1)[1].strip()
+            _add(path_part)
+    return changed
+
+
+def map_changed_files_to_tests(root: Path, changed_paths: Iterable[str]) -> list[str]:
+    matched: list[str] = []
+    seen: set[str] = set()
+
+    def _add_file(rel: str) -> None:
+        if rel not in seen:
+            seen.add(rel)
+            matched.append(rel)
+
+    def _add_dir(rel_dir: str) -> None:
+        full_dir = root / rel_dir
+        if full_dir.is_dir():
+            for f in sorted(full_dir.rglob("*_test.gd")):
+                if f.is_file():
+                    _add_file(f.relative_to(root).as_posix())
+
+    for raw in changed_paths:
+        rel = normalize_rel_path(raw, root)
+        if not rel:
+            continue
+        if rel.startswith("tests/") and rel.endswith("_test.gd"):
+            if (root / rel).is_file():
+                _add_file(rel)
+            continue
+        parts = rel.split("/")
+        if len(parts) >= 3 and parts[0] == "src" and parts[1] == "gameplay":
+            domain = parts[2]
+            _add_dir(f"tests/unit/{domain}")
+        elif len(parts) >= 2 and parts[0] == "src":
+            top = parts[1]
+            _add_dir(f"tests/unit/{top}")
+            if top == "ui" and len(parts) >= 3 and parts[2] == "l10n":
+                _add_dir("tests/unit/l10n")
+    return matched
+
+
+def extract_failing_suite_paths(results: list[BucketResult]) -> list[str]:
+    failing: list[str] = []
+    seen: set[str] = set()
+
+    def _add(p: str) -> None:
+        if p and p not in seen:
+            seen.add(p)
+            failing.append(p)
+
+    for res in results:
+        if res.passed:
+            continue
+        b = res.bucket
+        if len(b.units) == 1:
+            _add(b.units[0].path)
+            continue
+        suite_fails = [
+            p
+            for p, sr in res.suite_results.items()
+            if sr.errors > 0 or sr.failures > 0 or sr.orphans > 0 or not sr.status.startswith("PASSED")
+        ]
+        if suite_fails:
+            for p in suite_fails:
+                _add(p)
+        else:
+            for u in b.units:
+                _add(u.path)
+    return failing
+
+
+def load_last_failures(path: Path, root: Path) -> list[str]:
+    if not path.is_file():
+        return []
+    loaded: list[str] = []
+    seen: set[str] = set()
+    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+        rel = normalize_rel_path(line, root)
+        if not rel or rel in seen:
+            continue
+        if (root / rel).is_file():
+            seen.add(rel)
+            loaded.append(rel)
+    return loaded
+
+
+def save_last_failures(path: Path, failing_paths: list[str]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp_path = path.parent / f".{path.name}.{os.getpid()}.{uuid.uuid4().hex[:8]}.tmp"
+    content = "".join(f"{p}\n" for p in failing_paths)
+    tmp_path.write_text(content, encoding="utf-8", newline="\n")
+    try:
+        os.replace(tmp_path, path)
+    except Exception:
+        if tmp_path.exists():
+            try:
+                tmp_path.unlink()
+            except OSError:
+                pass
+        raise
+
+
+def update_last_failures(
+    path: Path,
+    root: Path,
+    results: list[BucketResult],
+    overall_ok: bool,
+    is_full_run: bool,
+) -> list[str]:
+    failing = extract_failing_suite_paths(results)
+    if failing:
+        save_last_failures(path, failing)
+        return failing
+    if overall_ok:
+        if is_full_run:
+            if path.exists():
+                try:
+                    path.unlink()
+                except OSError:
+                    pass
+            return []
+        if path.is_file():
+            passed_paths = {u.path for r in results if r.passed for u in r.bucket.units}
+            remaining = [p for p in load_last_failures(path, root) if p not in passed_paths]
+            if remaining:
+                save_last_failures(path, remaining)
+            else:
+                try:
+                    path.unlink()
+                except OSError:
+                    pass
+            return remaining
+    return []
 
 
 def build_units(
@@ -404,23 +686,48 @@ def simulate_makespan(buckets: list[Bucket], jobs: int) -> tuple[float, float]:
     return (max(workers), min(workers))
 
 
+def _can_place_unknown(
+    u: TestUnit,
+    unknown_int_count: int,
+    unknown_unit_count: int,
+    max_unknown_int: int,
+    max_unknown_unit: int,
+) -> bool:
+    if u.is_known:
+        return True
+    unknown_total = unknown_int_count + unknown_unit_count
+    if is_integration_path(u.path):
+        if max_unknown_int > 0 and (unknown_int_count >= max_unknown_int or unknown_total >= max_unknown_int):
+            return False
+        return True
+    if max_unknown_int > 0 and unknown_int_count > 0 and unknown_total >= max_unknown_int:
+        return False
+    if max_unknown_unit > 0 and unknown_unit_count >= max_unknown_unit:
+        return False
+    return True
+
+
 def _pack_into_m(
     items: list[TestUnit],
     m: int,
     max_per_bucket: int,
     boot_secs: float,
     max_unknown_per_bucket: int = DEFAULT_MAX_UNKNOWN_PER_BUCKET,
+    max_unknown_unit_per_bucket: Optional[int] = None,
 ) -> list[Bucket]:
+    max_unknown_int = max_unknown_per_bucket
+    max_unknown_unit = max_unknown_per_bucket if max_unknown_unit_per_bucket is None else max_unknown_unit_per_bucket
     slots: list[list[TestUnit]] = [[] for _ in range(m)]
     loads: list[float] = [boot_secs] * m
-    unknowns: list[int] = [0] * m
+    unknowns_int: list[int] = [0] * m
+    unknowns_unit: list[int] = [0] * m
     for u in items:
         best_idx = -1
         best_key: Optional[tuple[float, int, int]] = None
         for i in range(len(slots)):
             if len(slots[i]) >= max_per_bucket:
                 continue
-            if not u.is_known and max_unknown_per_bucket > 0 and unknowns[i] >= max_unknown_per_bucket:
+            if not _can_place_unknown(u, unknowns_int[i], unknowns_unit[i], max_unknown_int, max_unknown_unit):
                 continue
             cand_key = (loads[i], len(slots[i]), i)
             if best_key is None or cand_key < best_key:
@@ -431,11 +738,15 @@ def _pack_into_m(
             best_idx = len(slots)
             slots.append([])
             loads.append(boot_secs)
-            unknowns.append(0)
+            unknowns_int.append(0)
+            unknowns_unit.append(0)
         slots[best_idx].append(u)
         loads[best_idx] += u.body_secs
         if not u.is_known:
-            unknowns[best_idx] += 1
+            if is_integration_path(u.path):
+                unknowns_int[best_idx] += 1
+            else:
+                unknowns_unit[best_idx] += 1
     result: list[Bucket] = []
     for slot, load in zip(slots, loads):
         if slot:
@@ -449,20 +760,26 @@ def _pack_with_cap(
     max_per_bucket: int,
     boot_secs: float,
     max_unknown_per_bucket: int = DEFAULT_MAX_UNKNOWN_PER_BUCKET,
+    max_unknown_unit_per_bucket: Optional[int] = None,
 ) -> list[Bucket]:
+    max_unknown_int = max_unknown_per_bucket
+    max_unknown_unit = max_unknown_per_bucket if max_unknown_unit_per_bucket is None else max_unknown_unit_per_bucket
     buckets: list[Bucket] = []
-    unknowns: list[int] = []
+    unknowns_int: list[int] = []
+    unknowns_unit: list[int] = []
     for u in items:
+        is_int = is_integration_path(u.path)
         unit_total = boot_secs + u.body_secs
         if unit_total >= cap:
             buckets.append(Bucket(index=0, units=[u], est_secs=unit_total, pinned=False, shard=None))
-            unknowns.append(0 if u.is_known else 1)
+            unknowns_int.append(1 if (not u.is_known and is_int) else 0)
+            unknowns_unit.append(1 if (not u.is_known and not is_int) else 0)
             continue
         best_idx = -1
         for i, b in enumerate(buckets):
             if len(b.units) >= max_per_bucket:
                 continue
-            if not u.is_known and max_unknown_per_bucket > 0 and unknowns[i] >= max_unknown_per_bucket:
+            if not _can_place_unknown(u, unknowns_int[i], unknowns_unit[i], max_unknown_int, max_unknown_unit):
                 continue
             if b.est_secs + u.body_secs <= cap:
                 if best_idx < 0 or (b.est_secs, len(b.units)) < (buckets[best_idx].est_secs, len(buckets[best_idx].units)):
@@ -471,10 +788,14 @@ def _pack_with_cap(
             buckets[best_idx].units.append(u)
             buckets[best_idx].est_secs += u.body_secs
             if not u.is_known:
-                unknowns[best_idx] += 1
+                if is_int:
+                    unknowns_int[best_idx] += 1
+                else:
+                    unknowns_unit[best_idx] += 1
         else:
             buckets.append(Bucket(index=0, units=[u], est_secs=unit_total, pinned=False, shard=None))
-            unknowns.append(0 if u.is_known else 1)
+            unknowns_int.append(1 if (not u.is_known and is_int) else 0)
+            unknowns_unit.append(1 if (not u.is_known and not is_int) else 0)
     return buckets
 
 
@@ -497,7 +818,8 @@ def plan_buckets(
     max_per_bucket: int = DEFAULT_MAX_PER_BUCKET,
     isolate: bool = False,
     timeout_secs: int = DEFAULT_TIMEOUT,
-    max_unknown_per_bucket: int = DEFAULT_MAX_UNKNOWN_PER_BUCKET,
+    max_unknown_per_bucket: Optional[int] = None,
+    max_unknown_unit_per_bucket: Optional[int] = None,
 ) -> list[Bucket]:
     if not units:
         return []
@@ -510,6 +832,23 @@ def plan_buckets(
             for u in units
         ]
         return _finalize_buckets(iso)
+
+    known_count = sum(1 for u in units if u.is_known)
+    if max_unknown_per_bucket is not None:
+        int_unknown_cap = max_unknown_per_bucket
+        unit_unknown_cap = (
+            max_unknown_per_bucket if max_unknown_unit_per_bucket is None else max_unknown_unit_per_bucket
+        )
+    else:
+        int_unknown_cap = DEFAULT_MAX_UNKNOWN_PER_BUCKET
+        if max_unknown_unit_per_bucket is not None:
+            unit_unknown_cap = max_unknown_unit_per_bucket
+        elif known_count == 0:
+            # Cold cache (e.g. fresh CI with no test-times.tsv): pack unknown unit tests up to
+            # max_per_bucket into wave-aligned buckets instead of degenerating to single-file boots.
+            unit_unknown_cap = max_per_bucket
+        else:
+            unit_unknown_cap = DEFAULT_MAX_UNKNOWN_UNIT_PER_BUCKET
 
     sharded = [u for u in units if u.shard is not None]
     packable = [u for u in units if u.shard is None]
@@ -543,12 +882,19 @@ def plan_buckets(
         return _finalize_buckets(pinned)
 
     remaining.sort(key=lambda u: (-u.body_secs, u.key))
-    unknown_remaining = sum(1 for u in remaining if not u.is_known)
-    min_unknown_buckets = (
-        math.ceil(unknown_remaining / max_unknown_per_bucket)
-        if (max_unknown_per_bucket > 0 and unknown_remaining > 0)
+    unknown_int_rem = sum(1 for u in remaining if not u.is_known and is_integration_path(u.path))
+    unknown_unit_rem = sum(1 for u in remaining if not u.is_known and not is_integration_path(u.path))
+    min_int_unknown_buckets = (
+        math.ceil(unknown_int_rem / int_unknown_cap)
+        if (int_unknown_cap > 0 and unknown_int_rem > 0)
         else 0
     )
+    min_unit_unknown_buckets = (
+        math.ceil(unknown_unit_rem / unit_unknown_cap)
+        if (unit_unknown_cap > 0 and unknown_unit_rem > 0)
+        else 0
+    )
+    min_unknown_buckets = min_int_unknown_buckets + min_unit_unknown_buckets
     min_needed = max(math.ceil(len(remaining) / max_per_bucket), min_unknown_buckets)
     avail_slots = jobs - len(pinned)
     safe_multi_cap = max(30.0, timeout_secs * 0.75)
@@ -563,7 +909,12 @@ def plan_buckets(
         best_all: list[Bucket] = []
         for m in range(min_needed, max_m + 1):
             cand_pack = _pack_into_m(
-                remaining, m, max_per_bucket, boot_secs, max_unknown_per_bucket=max_unknown_per_bucket
+                remaining,
+                m,
+                max_per_bucket,
+                boot_secs,
+                max_unknown_per_bucket=int_unknown_cap,
+                max_unknown_unit_per_bucket=unit_unknown_cap,
             )
             # Reject single-wave plans that create a multi-file bucket near timeout.
             if any(len(b.units) > 1 and b.est_secs > safe_multi_cap for b in cand_pack):
@@ -606,9 +957,37 @@ def plan_buckets(
         seen_caps.add(r)
         candidate_plans.append(
             _pack_with_cap(
-                remaining, cap, max_per_bucket, boot_secs, max_unknown_per_bucket=max_unknown_per_bucket
+                remaining,
+                cap,
+                max_per_bucket,
+                boot_secs,
+                max_unknown_per_bucket=int_unknown_cap,
+                max_unknown_unit_per_bucket=unit_unknown_cap,
             )
         )
+
+    # Also evaluate wave-aligned _pack_into_m(k * jobs, ...) (and k * jobs - len(pinned))
+    # candidates so multi-wave schedules avoid harmonic tail stragglers and minimize Godot boots.
+    wave_multi_cap = min(safe_multi_cap, max(max_cap, timeout_secs * 0.5))
+    k_min_rem = max(1, math.ceil(min_needed / jobs))
+    k_max_waves = min(math.ceil(len(remaining) / jobs) + 1, k_min_rem + 12)
+    seen_ms: set[int] = set()
+    for k in range(1, k_max_waves + 1):
+        for m in (k * jobs, k * jobs - len(pinned)):
+            if m < min_needed or m > len(remaining) or m in seen_ms:
+                continue
+            seen_ms.add(m)
+            cand_pack = _pack_into_m(
+                remaining,
+                m,
+                max_per_bucket,
+                boot_secs,
+                max_unknown_per_bucket=int_unknown_cap,
+                max_unknown_unit_per_bucket=unit_unknown_cap,
+            )
+            if any(len(b.units) > 1 and b.est_secs > wave_multi_cap for b in cand_pack):
+                continue
+            candidate_plans.append(cand_pack)
 
     best_r2_key: Optional[tuple[float, float, int]] = None
     best_r2_all: list[Bucket] = []
@@ -713,7 +1092,7 @@ def parse_gdunit_output(
     elif no_tests_found and returncode == 0 and not has_summary:
         passed = True
     else:
-        passed = returncode == 0 and has_summary and errors == 0 and failures == 0
+        passed = returncode == 0 and has_summary and errors == 0 and failures == 0 and orphans == 0
 
     failure_lines: list[str] = []
     if not passed:
@@ -826,6 +1205,142 @@ def build_godot_command(
     return cmd
 
 
+def _register_proc(proc: subprocess.Popen) -> None:
+    with _ACTIVE_PROCS_LOCK:
+        _ACTIVE_PROCS.add(proc)
+
+
+def _unregister_proc(proc: subprocess.Popen) -> None:
+    with _ACTIVE_PROCS_LOCK:
+        _ACTIVE_PROCS.discard(proc)
+
+
+def kill_active_procs() -> int:
+    """Kill all tracked active child processes (e.g. on SIGINT / KeyboardInterrupt)."""
+    with _ACTIVE_PROCS_LOCK:
+        procs = list(_ACTIVE_PROCS)
+    killed = 0
+    for proc in procs:
+        if proc.poll() is None:
+            try:
+                proc.kill()
+                killed += 1
+            except OSError:
+                pass
+    for proc in procs:
+        try:
+            proc.wait(timeout=5)
+        except Exception:
+            pass
+    with _ACTIVE_PROCS_LOCK:
+        for proc in procs:
+            _ACTIVE_PROCS.discard(proc)
+    return killed
+
+
+def resolve_report_paths(
+    root: Path,
+    report_dir: Optional[str],
+    run_id: str,
+) -> tuple[Path, str, Optional[Path], bool]:
+    """Return (log_dir, report_base_arg, cleanup_report_dir, retain_outputs)."""
+    if report_dir:
+        raw_p = Path(report_dir)
+        target_dir = raw_p if raw_p.is_absolute() else (root / raw_p)
+        log_dir = target_dir / "logs"
+        target_dir.mkdir(parents=True, exist_ok=True)
+        log_dir.mkdir(parents=True, exist_ok=True)
+        try:
+            rel_posix = target_dir.resolve().relative_to(root.resolve()).as_posix()
+            report_base_arg = rel_posix
+        except ValueError:
+            posix = target_dir.resolve().as_posix()
+            if posix.startswith("/"):
+                report_base_arg = os.path.relpath(target_dir.resolve(), root.resolve()).replace("\\", "/")
+            else:
+                report_base_arg = posix
+        return log_dir, report_base_arg, None, True
+
+    tmp_dir = Path(tempfile.mkdtemp(prefix="gdunit_bal_"))
+    tmp_posix = tmp_dir.as_posix()
+    repo_report_dir: Optional[Path] = None
+    if tmp_posix.startswith("/"):
+        # GdUnitFileAccess.make_qualified_path rewrites leading '/' into 'res:/', so on
+        # POSIX pass a unique relative path under gitignored reports/ and remove on exit.
+        report_base_arg = f"reports/.bal_{run_id}"
+        repo_report_dir = root / report_base_arg
+    else:
+        report_base_arg = f"{tmp_posix}/rd"
+    return tmp_dir, report_base_arg, repo_report_dir, False
+
+
+def collect_timing_updates(results: list[BucketResult], boot_secs: float) -> dict[str, float]:
+    """Collect measured suite timings strictly from passing buckets/suites."""
+    updates: dict[str, float] = {}
+    for res in results:
+        if res.timed_out:
+            continue
+        b = res.bucket
+        if len(b.units) == 1:
+            if res.passed and res.has_summary:
+                updates[b.units[0].key] = round(max(0.01, res.wall_secs), 2)
+        else:
+            for u in b.units:
+                sr = res.suite_results.get(u.path)
+                if (
+                    sr is not None
+                    and sr.elapsed_secs is not None
+                    and sr.errors == 0
+                    and sr.failures == 0
+                    and sr.orphans == 0
+                    and sr.status.startswith("PASSED")
+                ):
+                    updates[u.key] = round(max(0.01, boot_secs + sr.elapsed_secs), 2)
+    return updates
+
+
+def format_final_summary(
+    units: list[TestUnit],
+    buckets: list[Bucket],
+    results: list[BucketResult],
+    eff_jobs: int,
+    wall_total: float,
+    overall_ok: bool,
+    all_skipped: bool,
+) -> str:
+    total_cases = sum(r.cases for r in results)
+    total_errors = sum(r.errors for r in results)
+    total_failures = sum(r.failures for r in results)
+    total_orphans = sum(r.orphans for r in results)
+    bucket_sum = sum(r.wall_secs for r in results)
+    speedup = (bucket_sum / wall_total) if wall_total > 0 else 1.0
+    slowest = max(results, key=lambda r: r.wall_secs) if results else None
+    failed_buckets = [r for r in results if not r.passed]
+
+    status_word = "PASS" if overall_ok else "FAIL"
+    slowest_desc = (
+        f"B{slowest.bucket.index:02d} {slowest.wall_secs:.1f}s ({format_bucket_files(slowest.bucket, max_names=1)})"
+        if slowest
+        else "n/a"
+    )
+    extra = ""
+    if all_skipped:
+        extra = " | ERROR: 0 test cases executed across all buckets"
+    elif failed_buckets:
+        orphan_part = f", {total_orphans} orphans" if total_orphans > 0 else ""
+        extra = (
+            f" | {len(failed_buckets)}/{len(buckets)} buckets failed "
+            f"({total_errors} err, {total_failures} fail{orphan_part})"
+        )
+    elif total_orphans > 0:
+        extra = f" | {total_orphans} orphans"
+    return (
+        f"== {status_word}: {total_cases} cases across {len(units)} units in {len(buckets)} buckets "
+        f"(jobs={eff_jobs}) | wall {wall_total:.1f}s | serial-sum {bucket_sum:.1f}s | "
+        f"speedup {speedup:.2f}x | slowest {slowest_desc}{extra} =="
+    )
+
+
 def run_bucket(
     bucket: Bucket,
     root: Path,
@@ -855,6 +1370,7 @@ def run_bucket(
             stdout=log_fh,
             stderr=subprocess.STDOUT,
         )
+        _register_proc(proc)
         try:
             returncode = proc.wait(timeout=timeout_secs)
         except subprocess.TimeoutExpired:
@@ -865,6 +1381,8 @@ def run_bucket(
                 proc.wait(timeout=10)
             except subprocess.TimeoutExpired:
                 pass
+        finally:
+            _unregister_proc(proc)
     wall_secs = time.monotonic() - t0
     raw_output = log_path.read_text(encoding="utf-8", errors="replace")
     return parse_gdunit_output(
@@ -880,15 +1398,26 @@ def run_bucket(
 def run_import_step(root: Path, godot_console: str, timeout_secs: int) -> int:
     print("== running godot --headless --path . --import ==", flush=True)
     t0 = time.monotonic()
-    res = subprocess.run(
+    proc = subprocess.Popen(
         [godot_console, "--headless", "--path", ".", "--import"],
         cwd=str(root),
         stdout=subprocess.DEVNULL,
         stderr=subprocess.STDOUT,
-        timeout=min(timeout_secs, 300),
     )
-    print(f"   import finished in {time.monotonic() - t0:.1f}s (exit {res.returncode})", flush=True)
-    return res.returncode
+    _register_proc(proc)
+    try:
+        rc = proc.wait(timeout=min(timeout_secs, 300))
+    except subprocess.TimeoutExpired:
+        proc.kill()
+        try:
+            proc.wait(timeout=10)
+        except subprocess.TimeoutExpired:
+            pass
+        rc = 124
+    finally:
+        _unregister_proc(proc)
+    print(f"   import finished in {time.monotonic() - t0:.1f}s (exit {rc})", flush=True)
+    return rc
 
 
 def run_selftest() -> int:
@@ -1166,6 +1695,127 @@ def run_selftest() -> int:
         f"expected plan_buckets(jobs=16) to clamp to <= {MAX_JOBS} buckets, got {len(clamped_buckets)}",
     )
 
+    # 14. Float timings, MIN_BODY_SECS=0.15, and failed-run timing protection
+    check(abs(MIN_BODY_SECS - 0.15) < 1e-9, f"expected MIN_BODY_SECS == 0.15, got {MIN_BODY_SECS}")
+    check(DEFAULT_MAX_PER_BUCKET == 24, f"expected DEFAULT_MAX_PER_BUCKET == 24, got {DEFAULT_MAX_PER_BUCKET}")
+    with tempfile.TemporaryDirectory(prefix="gdunit_bal_float_") as td3:
+        root3 = Path(td3)
+        tsv3 = root3 / "reports/test-times.tsv"
+        save_test_times_atomic(tsv3, {"tests/unit/a/fast_test.gd": 3.75, "tests/unit/a/tiny_test.gd": 0.25})
+        raw_tsv3 = tsv3.read_text(encoding="utf-8")
+        check("3.75\n" in raw_tsv3 and "0.25\n" in raw_tsv3, f"expected %.2f float timings, got:\n{raw_tsv3}")
+        loaded3 = load_test_times(tsv3)
+        check(
+            abs(loaded3["tests/unit/a/fast_test.gd"] - 3.75) < 1e-6
+            and abs(loaded3["tests/unit/a/tiny_test.gd"] - 0.25) < 1e-6,
+            f"float reload failed: {loaded3}",
+        )
+        u_a = TestUnit("tests/unit/a/a_test.gd", "tests/unit/a/a_test.gd", None, 10.0, 6.5, True)
+        u_b = TestUnit("tests/unit/a/b_test.gd", "tests/unit/a/b_test.gd", None, 10.0, 6.5, True)
+        b_fail_single = Bucket(1, [u_a], 10.0)
+        res_fail_single = parse_gdunit_output(sample_fail, b_fail_single, 100, False, 1.2, "f.log")
+        b_multi = Bucket(2, [u_a, u_b], 16.5)
+        multi_log = (
+            "Run Test Suite: res://tests/unit/a/a_test.gd\n"
+            "Statistics: 3 test cases | 0 errors | 0 failures | 0 flaky | 0 skipped | 0 orphans | PASSED 1s 500ms\n"
+            "Run Test Suite: res://tests/unit/a/b_test.gd\n"
+            "Statistics: 2 test cases | 0 errors | 1 failures | 0 flaky | 0 skipped | 0 orphans | FAILED 200ms\n"
+            "Overall Summary: 5 test cases | 0 errors | 1 failures | 0 flaky | 0 skipped | 0 orphans |\n"
+        )
+        res_multi = parse_gdunit_output(multi_log, b_multi, 100, False, 5.2, "m.log")
+        upd = collect_timing_updates([res_fail_single, res_multi], boot_secs=3.5)
+        check(
+            "tests/unit/a/a_test.gd" in upd
+            and abs(upd["tests/unit/a/a_test.gd"] - 5.0) < 1e-6
+            and "tests/unit/a/b_test.gd" not in upd,
+            f"failed-run timing protection failed: {upd}",
+        )
+
+    # 15. Orphan defensive gate (even when returncode == 0) + WARNING/orphan detail extraction + summary
+    orphan_only_log = (
+        "Run Test Suite: res://tests/unit/a/alpha_test.gd\n"
+        "WARNING:\n"
+        " Detected 2 orphan nodes during test setup! Check before_test() and after_test()!\n"
+        "    res://tests/unit/a/alpha_test.gd > test_leak_node\n"
+        "Statistics: 1 test cases | 0 errors | 0 failures | 0 flaky | 0 skipped | 2 orphans | PASSED 40ms\n"
+        "Overall Summary: 1 test cases | 0 errors | 0 failures | 0 flaky | 0 skipped | 2 orphans |\n"
+    )
+    res_orphan_rc0 = parse_gdunit_output(orphan_only_log, b_dummy, 0, False, 4.0, "o.log")
+    check(not res_orphan_rc0.passed and res_orphan_rc0.orphans == 2, f"orphan defensive gate failed: {res_orphan_rc0}")
+    check(
+        any("Detected 2 orphan" in ln for ln in res_orphan_rc0.failure_lines)
+        and any("WARNING:" in ln for ln in res_orphan_rc0.failure_lines),
+        f"orphan detail extraction failed: {res_orphan_rc0.failure_lines}",
+    )
+    summary_with_orphans = format_final_summary(
+        [b_dummy.units[0]], [b_dummy], [res_orphan_rc0], 1, 4.0, False, False
+    )
+    check("2 orphans" in summary_with_orphans, f"summary missing orphan count: {summary_with_orphans}")
+
+    # 16. Tier-split unknown cap (4 unit / 1 integration) + cold-cache packing fallback
+    cold_units = [
+        TestUnit(f"tests/unit/u/u{i:03d}_test.gd", f"tests/unit/u/u{i:03d}_test.gd", None, None, DEFAULT_UNKNOWN_BODY, False)
+        for i in range(80)
+    ]
+    cold_buckets = plan_buckets(cold_units, jobs=4, boot_secs=3.5)
+    check(len(cold_buckets) <= 12, f"cold-cache fallback degenerated to {len(cold_buckets)} buckets for 80 unit tests")
+    check(all(len(b.units) <= DEFAULT_MAX_PER_BUCKET for b in cold_buckets), "cold-cache exceeded max_per_bucket")
+
+    # 17. Dev-loop helpers: --tier fast, --domain, --max-secs, --changed, --failed-only, --report-dir
+    with tempfile.TemporaryDirectory(prefix="gdunit_bal_devloop_") as td4:
+        root4 = Path(td4)
+        for d in ("tests/unit/combat", "tests/unit/ui", "tests/integration/combat", "tests/parity"):
+            (root4 / d).mkdir(parents=True)
+        for rel_f in (
+            "tests/unit/combat/fast_test.gd",
+            "tests/unit/combat/slow_test.gd",
+            "tests/unit/combat/new_test.gd",
+            "tests/unit/ui/panel_test.gd",
+            "tests/integration/combat/soak_test.gd",
+            "tests/parity/fast_parity_test.gd",
+            "tests/parity/slow_parity_test.gd",
+        ):
+            (root4 / rel_f).write_text("extends GdUnitTestSuite\n", encoding="utf-8")
+        tmap4 = {
+            "tests/unit/combat/fast_test.gd": 4.5,
+            "tests/unit/combat/slow_test.gd": 25.0,
+            "tests/unit/ui/panel_test.gd": 6.0,
+            "tests/integration/combat/soak_test.gd": 90.0,
+            "tests/parity/fast_parity_test.gd": 8.0,
+            "tests/parity/slow_parity_test.gd": 40.0,
+        }
+        dom_targets = resolve_domain_targets(root4, "combat,ui")
+        check(
+            dom_targets == ["tests/unit/combat", "tests/integration/combat", "tests/unit/ui"],
+            f"domain resolution failed: {dom_targets}",
+        )
+        fast_candidates = discover_test_files(root4, [], run_all=True, scan_dirs=TIER_SCAN_DIRS["fast"])
+        fast_filtered = filter_fast_tier(fast_candidates, tmap4)
+        check(
+            "tests/unit/combat/fast_test.gd" in fast_filtered
+            and "tests/unit/combat/new_test.gd" in fast_filtered
+            and "tests/parity/fast_parity_test.gd" in fast_filtered
+            and "tests/unit/combat/slow_test.gd" not in fast_filtered
+            and "tests/parity/slow_parity_test.gd" not in fast_filtered,
+            f"--tier fast filtering failed: {fast_filtered}",
+        )
+        mapped = map_changed_files_to_tests(root4, ["src/gameplay/combat/engine.gd", "src/ui/hud.gd"])
+        check(
+            "tests/unit/combat/fast_test.gd" in mapped and "tests/unit/ui/panel_test.gd" in mapped,
+            f"--changed mapping failed: {mapped}",
+        )
+        lf_path = root4 / LAST_FAILURES_REL_PATH
+        save_last_failures(lf_path, ["tests/unit/combat/fast_test.gd"])
+        check(
+            load_last_failures(lf_path, root4) == ["tests/unit/combat/fast_test.gd"],
+            "last-failures roundtrip failed",
+        )
+        log_d, rep_arg, cleanup_d, retain = resolve_report_paths(root4, "reports/ci", "test1")
+        check(
+            log_d == root4 / "reports/ci/logs" and rep_arg == "reports/ci" and cleanup_d is None and retain,
+            f"resolve_report_paths failed: {(log_d, rep_arg, cleanup_d, retain)}",
+        )
+
     if failures:
         print(f"SELFTEST FAILED ({len(failures)} failures):")
         for f in failures:
@@ -1189,6 +1839,36 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
         "--all",
         action="store_true",
         help="Discover all *_test.gd under tests/unit, tests/integration, and tests/parity.",
+    )
+    parser.add_argument(
+        "--tier",
+        choices=("all", "unit", "integration", "parity", "fast"),
+        default=None,
+        help="Select test tier: all, unit, integration, parity, or fast (unit+parity <=10s or unrecorded unit).",
+    )
+    parser.add_argument(
+        "--domain",
+        default=None,
+        help="Comma-separated domain names (e.g. combat,ui) resolved under tests/unit/<d>, tests/integration/<d> (or tests/parity).",
+    )
+    parser.add_argument(
+        "--max-secs",
+        type=float,
+        default=None,
+        help="Filter discovered files to suites with recorded time <= N seconds.",
+    )
+    parser.add_argument(
+        "--changed",
+        nargs="?",
+        const="",
+        default=None,
+        metavar="REF",
+        help="Run tests matching changed files (git diff --name-only [REF], plus git status when no REF given).",
+    )
+    parser.add_argument(
+        "--failed-only",
+        action="store_true",
+        help="Re-run only suites recorded as failing in reports/.last-failures.txt by the previous run.",
     )
     parser.add_argument(
         "-j",
@@ -1234,7 +1914,7 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     parser.add_argument(
         "--record-times",
         action="store_true",
-        help="Atomically update reports/test-times.tsv with measured suite timings (auto-prunes superseded unsharded keys).",
+        help="Atomically update reports/test-times.tsv with measured passing suite timings (auto-prunes superseded unsharded keys).",
     )
     parser.add_argument(
         "--prune-stale",
@@ -1250,8 +1930,14 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     parser.add_argument(
         "--max-unknown-per-bucket",
         type=int,
-        default=DEFAULT_MAX_UNKNOWN_PER_BUCKET,
-        help="Maximum unrecorded test files allowed in a single bucket (<=0 disables cap).",
+        default=None,
+        help="Override maximum unrecorded test files per bucket across all tiers (<=0 disables cap; default: 1 integration, 4 unit).",
+    )
+    parser.add_argument(
+        "--max-unknown-unit-per-bucket",
+        type=int,
+        default=None,
+        help="Maximum unrecorded non-integration test files per bucket (default: 4; auto-relaxed on cold cache).",
     )
     parser.add_argument(
         "--boot-secs",
@@ -1272,6 +1958,11 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
         help="Conservative body time estimate (s) for tests/integration/ files missing from reports/test-times.tsv.",
     )
     parser.add_argument(
+        "--report-dir",
+        default=None,
+        help="Directory to write retained GdUnit4 reports (<dir>/bNN) and bucket logs (<dir>/logs/bucket_NN.log).",
+    )
+    parser.add_argument(
         "--keep-logs",
         action="store_true",
         help="Retain temporary bucket logs and GdUnit4 report directories after exit.",
@@ -1284,37 +1975,93 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     return parser.parse_args(argv)
 
 
-def main(argv: Optional[list[str]] = None) -> int:
+def main(argv: Optional[list[str]] = None, root: Optional[Path] = None) -> int:
     args = parse_args(sys.argv[1:] if argv is None else argv)
 
     if args.selftest:
         return run_selftest()
 
-    root = Path(__file__).resolve().parent.parent
+    root = Path(__file__).resolve().parent.parent if root is None else root
     times_path = root / TIMES_REL_PATH
+    last_failures_path = root / LAST_FAILURES_REL_PATH
 
-    if args.prune_stale and not args.all and not args.paths:
+    has_selector = bool(
+        args.all
+        or args.paths
+        or args.tier is not None
+        or args.domain is not None
+        or args.changed is not None
+        or args.failed_only
+    )
+
+    if args.prune_stale and not has_selector:
         pruned = save_test_times_atomic(times_path, {}, prune_superseded=True, root=root, prune_missing=True)
         print(f"Pruned {len(pruned)} stale timing entry(s) from {TIMES_REL_PATH}.")
         for k in pruned:
             print(f"  - {k}")
         return 0
 
-    if not args.all and not args.paths:
-        print("Error: specify one or more test paths, --all, --prune-stale, or --selftest.", file=sys.stderr)
-        return 2
-
-    try:
-        files = discover_test_files(root, args.paths, run_all=args.all)
-    except FileNotFoundError as exc:
-        print(f"Error: {exc}", file=sys.stderr)
-        return 2
-
-    if not files:
-        print("Error: no *_test.gd files matched the given targets.", file=sys.stderr)
+    if not has_selector:
+        print(
+            "Error: specify one or more test paths, --all, --tier, --domain, --changed, --failed-only, --prune-stale, or --selftest.",
+            file=sys.stderr,
+        )
         return 2
 
     times = load_test_times(times_path)
+
+    other_selectors = bool(
+        args.all or args.paths or args.tier is not None or args.domain is not None or args.changed is not None
+    )
+    files: list[str] = []
+    seen_files: set[str] = set()
+
+    def _extend_files(more: Iterable[str]) -> None:
+        for rel in more:
+            if rel not in seen_files:
+                seen_files.add(rel)
+                files.append(rel)
+
+    try:
+        if args.all:
+            _extend_files(discover_test_files(root, [], run_all=True))
+        if args.domain is not None:
+            domain_targets = resolve_domain_targets(root, args.domain, tier=args.tier)
+            _extend_files(discover_test_files(root, domain_targets, run_all=False))
+        elif args.tier is not None and not args.all:
+            _extend_files(discover_test_files(root, [], run_all=True, scan_dirs=TIER_SCAN_DIRS[args.tier]))
+        if args.paths:
+            _extend_files(discover_test_files(root, args.paths, run_all=False))
+        if args.changed is not None:
+            changed_paths = get_git_changed_files(root, args.changed)
+            _extend_files(map_changed_files_to_tests(root, changed_paths))
+    except (FileNotFoundError, RuntimeError) as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return 2
+
+    if args.failed_only:
+        prev_failed = load_last_failures(last_failures_path, root)
+        if not prev_failed:
+            print(f"No recorded failures in {LAST_FAILURES_REL_PATH}; nothing to run.")
+            return 0
+        if other_selectors:
+            prev_set = set(prev_failed)
+            files = [f for f in files if f in prev_set]
+        else:
+            files = prev_failed
+
+    if args.tier == "fast":
+        files = filter_fast_tier(files, times, max_secs=FAST_TIER_MAX_SECS)
+    if args.max_secs is not None:
+        files = filter_by_max_secs(files, times, max_secs=args.max_secs)
+
+    if not files:
+        if args.changed is not None or args.failed_only:
+            print("No matching *_test.gd files selected; nothing to run.")
+            return 0
+        print("Error: no *_test.gd files matched the given targets.", file=sys.stderr)
+        return 2
+
     units = build_units(
         root=root,
         files=files,
@@ -1336,6 +2083,7 @@ def main(argv: Optional[list[str]] = None) -> int:
         isolate=args.isolate,
         timeout_secs=args.timeout,
         max_unknown_per_bucket=args.max_unknown_per_bucket,
+        max_unknown_unit_per_bucket=args.max_unknown_unit_per_bucket,
     )
     eff_jobs = max(1, min(eff_jobs, len(buckets)))
 
@@ -1345,22 +2093,19 @@ def main(argv: Optional[list[str]] = None) -> int:
 
     godot_console = resolve_godot_console(args.godot)
     if args.run_import or not (root / ".godot").is_dir():
-        rc = run_import_step(root, godot_console, args.timeout)
+        try:
+            rc = run_import_step(root, godot_console, args.timeout)
+        except KeyboardInterrupt:
+            kill_active_procs()
+            return 130
         if rc != 0:
             print(f"Error: godot --import failed with exit code {rc}", file=sys.stderr)
             return rc
 
     run_id = f"{os.getpid()}_{uuid.uuid4().hex[:8]}"
-    tmp_dir = Path(tempfile.mkdtemp(prefix="gdunit_bal_"))
-    tmp_posix = tmp_dir.as_posix()
-    repo_report_dir: Optional[Path] = None
-    if tmp_posix.startswith("/"):
-        # GdUnitFileAccess.make_qualified_path rewrites leading '/' into 'res:/', so on
-        # POSIX pass a unique relative path under gitignored reports/ and remove on exit.
-        report_base_arg = f"reports/.bal_{run_id}"
-        repo_report_dir = root / report_base_arg
-    else:
-        report_base_arg = f"{tmp_posix}/rd"
+    log_dir, report_base_arg, repo_report_dir, retain_report_dir = resolve_report_paths(
+        root, args.report_dir, run_id
+    )
 
     est_ms, _ = simulate_makespan(buckets, eff_jobs)
     mode_lbl = "isolate" if args.isolate else f"balanced(max={args.max_per_bucket})"
@@ -1372,107 +2117,124 @@ def main(argv: Optional[list[str]] = None) -> int:
 
     t_start = time.monotonic()
     results: list[BucketResult] = []
+    interrupted = False
+    pool = concurrent.futures.ThreadPoolExecutor(max_workers=eff_jobs)
     try:
-        with concurrent.futures.ThreadPoolExecutor(max_workers=eff_jobs) as pool:
-            futures = [
-                pool.submit(
-                    run_bucket,
-                    bucket,
-                    root,
-                    godot_console,
-                    tmp_dir,
-                    report_base_arg,
-                    args.timeout,
+        futures = [
+            pool.submit(
+                run_bucket,
+                bucket,
+                root,
+                godot_console,
+                log_dir,
+                report_base_arg,
+                args.timeout,
+            )
+            for bucket in buckets
+        ]
+        for fut in concurrent.futures.as_completed(futures):
+            res = fut.result()
+            results.append(res)
+            b = res.bucket
+            n_files = len(b.units)
+            file_lbl = "1 file" if n_files == 1 else f"{n_files} files"
+            if res.no_tests_found and res.passed and not res.has_summary:
+                print(
+                    f"skip    B{b.index:02d}  ({file_lbl}, 0 cases, {res.wall_secs:5.1f}s est {b.est_secs:5.1f}s)  "
+                    f"[{format_bucket_files(b)}] (no gdUnit tests)",
+                    flush=True,
                 )
-                for bucket in buckets
-            ]
-            for fut in concurrent.futures.as_completed(futures):
-                res = fut.result()
-                results.append(res)
-                b = res.bucket
-                n_files = len(b.units)
-                file_lbl = "1 file" if n_files == 1 else f"{n_files} files"
-                if res.no_tests_found and res.passed and not res.has_summary:
-                    print(
-                        f"skip    B{b.index:02d}  ({file_lbl}, 0 cases, {res.wall_secs:5.1f}s est {b.est_secs:5.1f}s)  "
-                        f"[{format_bucket_files(b)}] (no gdUnit tests)",
-                        flush=True,
-                    )
-                elif res.passed:
-                    print(
-                        f"ok      B{b.index:02d}  ({file_lbl}, {res.cases} cases, {res.wall_secs:5.1f}s est {b.est_secs:5.1f}s)  "
-                        f"[{format_bucket_files(b)}]",
-                        flush=True,
-                    )
+            elif res.passed:
+                print(
+                    f"ok      B{b.index:02d}  ({file_lbl}, {res.cases} cases, {res.wall_secs:5.1f}s est {b.est_secs:5.1f}s)  "
+                    f"[{format_bucket_files(b)}]",
+                    flush=True,
+                )
+            else:
+                reason_parts: list[str] = []
+                if res.timed_out:
+                    reason_parts.append(f"TIMEOUT>{args.timeout}s")
                 else:
-                    reason_parts: list[str] = []
-                    if res.timed_out:
-                        reason_parts.append(f"TIMEOUT>{args.timeout}s")
-                    else:
-                        reason_parts.append(f"exit={res.returncode}")
-                    if res.has_summary:
-                        reason_parts.append(f"{res.errors} err | {res.failures} fail")
-                        if res.orphans > 0:
-                            reason_parts.append(f"{res.orphans} orphans")
-                    else:
-                        reason_parts.append("no summary")
-                    reason = ", ".join(reason_parts)
+                    reason_parts.append(f"exit={res.returncode}")
+                if res.has_summary:
+                    reason_parts.append(f"{res.errors} err | {res.failures} fail")
+                    if res.orphans > 0:
+                        reason_parts.append(f"{res.orphans} orphans")
+                else:
+                    reason_parts.append("no summary")
+                reason = ", ".join(reason_parts)
+                print(
+                    f"FAILED  B{b.index:02d}  ({file_lbl}, {res.cases} cases, {res.wall_secs:5.1f}s est {b.est_secs:5.1f}s, {reason})  "
+                    f"[{format_bucket_files(b)}]",
+                    flush=True,
+                )
+                for fl in res.failure_lines:
+                    print(f"        {fl}", flush=True)
+                if n_files > 1:
+                    failing_paths = [
+                        p
+                        for p, sr in res.suite_results.items()
+                        if sr.errors > 0 or sr.failures > 0 or sr.orphans > 0 or not sr.status.startswith("PASSED")
+                    ]
+                    repro_paths = failing_paths if failing_paths else [u.path for u in b.units]
                     print(
-                        f"FAILED  B{b.index:02d}  ({file_lbl}, {res.cases} cases, {res.wall_secs:5.1f}s est {b.est_secs:5.1f}s, {reason})  "
-                        f"[{format_bucket_files(b)}]",
+                        f"        hint: re-run isolated with: python -I tools/run-tests-balanced.py "
+                        f"--isolate {' '.join(repro_paths)}",
                         flush=True,
                     )
-                    for fl in res.failure_lines:
-                        print(f"        {fl}", flush=True)
-                    if n_files > 1:
-                        failing_paths = [
-                            p
-                            for p, sr in res.suite_results.items()
-                            if sr.errors > 0 or sr.failures > 0 or sr.orphans > 0
-                        ]
-                        repro_paths = failing_paths if failing_paths else [u.path for u in b.units]
-                        print(
-                            f"        hint: re-run isolated with: python -I tools/run-tests-balanced.py "
-                            f"--isolate {' '.join(repro_paths)}",
-                            flush=True,
-                        )
+    except KeyboardInterrupt:
+        interrupted = True
+        print("\nInterrupted (SIGINT) — terminating active Godot workers...", file=sys.stderr, flush=True)
+        pool.shutdown(wait=False, cancel_futures=True)
+        kill_active_procs()
     finally:
-        if args.keep_logs:
-            print(f"   logs kept at: {tmp_dir}", flush=True)
+        kill_active_procs()
+        pool.shutdown(wait=True, cancel_futures=True)
+        if retain_report_dir:
+            print(f"   reports kept at: {report_base_arg} (logs at: {log_dir})", flush=True)
+        elif args.keep_logs:
+            print(f"   logs kept at: {log_dir}", flush=True)
             if repo_report_dir is not None and repo_report_dir.exists():
                 print(f"   reports kept at: {repo_report_dir}", flush=True)
         else:
-            shutil.rmtree(tmp_dir, ignore_errors=True)
+            shutil.rmtree(log_dir, ignore_errors=True)
             if repo_report_dir is not None and repo_report_dir.exists():
                 shutil.rmtree(repo_report_dir, ignore_errors=True)
 
+    if interrupted:
+        return 130
+
     wall_total = time.monotonic() - t_start
     total_cases = sum(r.cases for r in results)
-    total_errors = sum(r.errors for r in results)
-    total_failures = sum(r.failures for r in results)
-    bucket_sum = sum(r.wall_secs for r in results)
-    speedup = (bucket_sum / wall_total) if wall_total > 0 else 1.0
-    slowest = max(results, key=lambda r: r.wall_secs) if results else None
     failed_buckets = [r for r in results if not r.passed]
 
     all_skipped = len(results) > 0 and total_cases == 0 and all(r.no_tests_found for r in results)
     overall_ok = (len(failed_buckets) == 0) and (len(results) == len(buckets)) and not all_skipped
 
+    is_full_run = bool(
+        (
+            args.all
+            or (args.tier == "all" and args.domain is None)
+            or (args.failed_only and not other_selectors)
+        )
+        and args.max_secs is None
+    )
+    recorded_failures = update_last_failures(
+        last_failures_path,
+        root,
+        results,
+        overall_ok=overall_ok,
+        is_full_run=is_full_run,
+    )
+    if recorded_failures and not overall_ok:
+        print(
+            f"   saved {len(recorded_failures)} failing suite(s) to {LAST_FAILURES_REL_PATH} "
+            f"(re-run with --failed-only)",
+            flush=True,
+        )
+
     if args.record_times or args.prune_stale:
-        updates: dict[str, int] = {}
-        if args.record_times:
-            for res in results:
-                if res.timed_out:
-                    continue
-                b = res.bucket
-                if len(b.units) == 1:
-                    if res.has_summary or res.passed:
-                        updates[b.units[0].key] = max(1, round(res.wall_secs))
-                else:
-                    for u in b.units:
-                        sr = res.suite_results.get(u.path)
-                        if sr is not None and sr.elapsed_secs is not None:
-                            updates[u.key] = max(1, round(args.boot_secs + sr.elapsed_secs))
+        updates = collect_timing_updates(results, args.boot_secs) if args.record_times else {}
         if updates or args.prune_stale:
             pruned = save_test_times_atomic(
                 times_path,
@@ -1486,21 +2248,8 @@ def main(argv: Optional[list[str]] = None) -> int:
             if pruned:
                 print(f"   pruned {len(pruned)} stale timing entry(s) from {TIMES_REL_PATH}", flush=True)
 
-    status_word = "PASS" if overall_ok else "FAIL"
-    slowest_desc = (
-        f"B{slowest.bucket.index:02d} {slowest.wall_secs:.1f}s ({format_bucket_files(slowest.bucket, max_names=1)})"
-        if slowest
-        else "n/a"
-    )
-    extra = ""
-    if all_skipped:
-        extra = " | ERROR: 0 test cases executed across all buckets"
-    elif failed_buckets:
-        extra = f" | {len(failed_buckets)}/{len(buckets)} buckets failed ({total_errors} err, {total_failures} fail)"
     print(
-        f"== {status_word}: {total_cases} cases across {len(units)} units in {len(buckets)} buckets "
-        f"(jobs={eff_jobs}) | wall {wall_total:.1f}s | serial-sum {bucket_sum:.1f}s | "
-        f"speedup {speedup:.2f}x | slowest {slowest_desc}{extra} ==",
+        format_final_summary(units, buckets, results, eff_jobs, wall_total, overall_ok, all_skipped),
         flush=True,
     )
     return 0 if overall_ok else 1

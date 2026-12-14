@@ -13,6 +13,7 @@ func after_test() -> void:
 	for dir_path in _tmp_dirs:
 		_rm_tree(dir_path)
 	_tmp_dirs.clear()
+	super()
 
 
 func _make_tmp_dir(tag: String) -> String:
@@ -64,22 +65,14 @@ static func _json_norm_eq(a: Variant, b: Variant) -> bool:
 
 
 func _make_small_gd(override_gp: Dictionary = {}) -> GameData:
-	var base := game_data()
-	var files_copy: Dictionary = base.registry.files().duplicate()
-	var wg: Dictionary = base.file("world_generation").duplicate(true)
-	var cast: int = 0
-	for n in Dictionary(base.file("world_history").get("living_cast_by_realm", {})).values():
-		cast += int(n)
-	wg["people"]["world_cultivators"] = cast + 20
-	wg["people"]["world_cultivators_min"] = 0
-	files_copy["world_generation"] = wg
-	var rk: Dictionary = base.file("combat_rankings").duplicate(true)
-	rk["enabled"] = false
-	files_copy["combat_rankings"] = rk
-	if not override_gp.is_empty():
-		files_copy[GreatProjects.DATA_FILE] = override_gp
+	var base: GameData = TestFixtures.small_game_data(false)
+	if override_gp.is_empty():
+		return base
+	var files_copy: Dictionary = base.registry.files().duplicate(false)
+	files_copy[GreatProjects.DATA_FILE] = override_gp.duplicate(true)
 	var gd := GameData.new()
 	gd.setup(DataRegistry.from_files(files_copy))
+	gd.freeze()
 	return gd
 
 
@@ -231,12 +224,11 @@ func test_ac_gp_01_schema_ten_kinds_freeze_data_bin_and_dynamic_stage() -> void:
 
 func test_ac_gp_02_eligibility_r2_notes_manifest_examples_and_dedicated_slots() -> void:
 	var gd := _make_small_gd()
-	gd.freeze()
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 7
-	var wb := WorldBuilder.new(gd, TestFixtures.tree())
-	var db: WorldDB = wb.generate(rng, "7")
-	assert_true(wb.errors.is_empty(), "seed-7 world builds cleanly: %s" % str(wb.errors))
+	var db: WorldDB = cached_small_world(7)
+	var place_ids: Dictionary = {}
+	for p_v in db.all("places"):
+		if p_v is Dictionary and (p_v as Dictionary).has("continent_id"):
+			place_ids[int((p_v as Dictionary)["continent_id"])] = str((p_v as Dictionary)["id"])
 
 	# 1) All 10 manifest.json example places pass their quantified Rule 3 predicate (without design/)
 	var example_expect := {
@@ -253,7 +245,7 @@ func test_ac_gp_02_eligibility_r2_notes_manifest_examples_and_dedicated_slots() 
 	}
 	for cid in example_expect.keys():
 		var want: String = str(example_expect[cid])
-		var pid: String = str(wb.place_ids.get(int(cid), ""))
+		var pid: String = str(place_ids.get(int(cid), ""))
 		assert_true(pid != "", "place_id exists for continent_id %d" % int(cid))
 		var place: Dictionary = db.get_record("places", pid)
 		var prov: Dictionary = db.get_record("provinces", str(place.get("province_id", "")))
@@ -272,7 +264,6 @@ func test_ac_gp_02_eligibility_r2_notes_manifest_examples_and_dedicated_slots() 
 	var ov_doc: Dictionary = game_data().file(GreatProjects.DATA_FILE).duplicate(true)
 	ov_doc["place_overrides"] = {"999999": ["dan_lo"]}
 	var ov_gd := _make_small_gd(ov_doc)
-	ov_gd.freeze()
 	var synth_db := WorldDB.new()
 	var s_prov_id: String = synth_db.add("provinces", {
 		"id": "v999", "kind": "settlement", "slots": 6, "river_tiles": 0, "coast": false,
@@ -355,12 +346,16 @@ func test_ac_gp_02_eligibility_r2_notes_manifest_examples_and_dedicated_slots() 
 
 func test_ac_gp_03_year0_landmarks_manifest_parity_and_zero_mine_change() -> void:
 	var gd_on := _make_small_gd()
-	gd_on.freeze()
-	var rng_a := RandomNumberGenerator.new()
-	rng_a.seed = 7
-	var wb_a := WorldBuilder.new(gd_on, TestFixtures.tree())
-	var db_a: WorldDB = wb_a.generate(rng_a, "7")
-	assert_true(wb_a.errors.is_empty(), "seed-7 world builds cleanly")
+	var db_a: WorldDB = cached_small_world(7)
+	var place_ids_a: Dictionary = {}
+	for p_v in db_a.all("places"):
+		if p_v is Dictionary and (p_v as Dictionary).has("continent_id"):
+			place_ids_a[int((p_v as Dictionary)["continent_id"])] = str((p_v as Dictionary)["id"])
+	var sect_ids_a: Dictionary = {}
+	for s_v in db_a.all("sects"):
+		if s_v is Dictionary and str((s_v as Dictionary).get("key", "")) != "":
+			sect_ids_a[str((s_v as Dictionary)["key"])] = str((s_v as Dictionary)["id"])
+	var start_year_a: int = int(gd_on.file(WorldBuilder.HISTORY_FILE).get("start_year", 1200))
 
 	# Load assets/map/places/stages/manifest.json (test-only verification of 8/8 sprite parity)
 	var mf := FileAccess.open("res://assets/map/places/stages/manifest.json", FileAccess.READ)
@@ -408,15 +403,15 @@ func test_ac_gp_03_year0_landmarks_manifest_parity_and_zero_mine_change() -> voi
 		assert_eq(str(rec["standing_state"]), GreatProjects.STANDING_INTACT, "cid=%d standing_state intact" % cid)
 		assert_eq(str(rec["work_phase"]), GreatProjects.PHASE_IDLE, "cid=%d work_phase idle" % cid)
 		assert_eq(str(rec["work_mode"]), GreatProjects.MODE_NONE, "cid=%d work_mode empty" % cid)
-		var expected_pid: String = str(wb_a.place_ids.get(cid, ""))
+		var expected_pid: String = str(place_ids_a.get(cid, ""))
 		assert_eq(str(rec["place_id"]), expected_pid, "cid=%d exact place_id mapping" % cid)
 		assert_eq(str(rec["id"]), expected_pid, "cid=%d table key == place_id" % cid)
 		var place: Dictionary = db_a.get_record("places", expected_pid)
 		assert_eq(str(rec["province_id"]), str(place.get("province_id", "")), "cid=%d exact province_id mapping" % cid)
-		var expected_sid: String = str(wb_a.sect_ids.get(fkey, "")) if fkey != "" else ""
+		var expected_sid: String = str(sect_ids_a.get(fkey, "")) if fkey != "" else ""
 		assert_eq(str(rec["founder_sect_id"]), expected_sid, "cid=%d founder_sect_id matches '%s'" % [cid, fkey])
 		if stage >= max_stg:
-			assert_eq(int(rec["completed_year"]), wb_a.current_year, "cid=%d completed landmark has completed_year == start_year" % cid)
+			assert_eq(int(rec["completed_year"]), start_year_a, "cid=%d completed landmark has completed_year == start_year" % cid)
 		else:
 			assert_eq(int(rec["completed_year"]), 0, "cid=%d incomplete landmark has completed_year == 0" % cid)
 		var mkey: String = "%d:%s:%d" % [cid, kind, stage]
@@ -431,16 +426,14 @@ func test_ac_gp_03_year0_landmarks_manifest_parity_and_zero_mine_change() -> voi
 
 	# All other eligible places (e.g., 2, 145, 4) start unbuilt (no record in great_projects)
 	for unbuilt_cid in [2, 145, 4]:
-		var upid: String = str(wb_a.place_ids.get(int(unbuilt_cid), ""))
+		var upid: String = str(place_ids_a.get(int(unbuilt_cid), ""))
 		assert_true(GreatProjects.place_record(db_a, upid).is_empty(), "cid=%d starts unbuilt (Stage 0)" % int(unbuilt_cid))
 
 	# Zero Season-0 spirit-stone mine output change vs empty starting_projects baseline
 	var gp_empty: Dictionary = game_data().file(GreatProjects.DATA_FILE).duplicate(true)
 	gp_empty["starting_projects"] = []
 	var gd_off := _make_small_gd(gp_empty)
-	gd_off.freeze()
-	var rng_off := RandomNumberGenerator.new()
-	rng_off.seed = 7
+	var rng_off := rng(7)
 	var wb_off := WorldBuilder.new(gd_off, TestFixtures.tree())
 	var db_off: WorldDB = wb_off.generate(rng_off, "7")
 	assert_eq(db_off.count(GreatProjects.TABLE), 0, "baseline with empty starting_projects has 0 landmarks")
@@ -462,12 +455,9 @@ func test_ac_gp_20_worlddb_22nd_table_save_v3_roundtrip_legacy_and_determinism()
 
 	# 2) Bit-identical determinism across 2 independent fresh seed-7 builds
 	var gd := _make_small_gd()
-	gd.freeze()
-	var r1 := RandomNumberGenerator.new()
-	r1.seed = 7
+	var r1 := rng(7)
 	var db1: WorldDB = WorldBuilder.new(gd, TestFixtures.tree()).generate(r1, "7")
-	var r2 := RandomNumberGenerator.new()
-	r2.seed = 7
+	var r2 := rng(7)
 	var db2: WorldDB = WorldBuilder.new(gd, TestFixtures.tree()).generate(r2, "7")
 	assert_eq(
 		JSON.stringify(db1.to_dict()["tables"][GreatProjects.TABLE], "", true, true),
@@ -476,11 +466,7 @@ func test_ac_gp_20_worlddb_22nd_table_save_v3_roundtrip_legacy_and_determinism()
 	)
 
 	# 3) Full GameSession + SaveStore round-trip with mutated great_projects record & player gp_st_* fields
-	var llm := LlmService.new(gd)
-	llm.enabled = false
-	var sess := GameSession.new(gd, llm, TestFixtures.tree())
-	sess.ratings_background = false
-	sess.new_game(7, {"mode": "roll", "name": "Hàn Thử", "gender": "male", "origin": "tan_tu"})
+	var sess := track_session(cached_small_session(7, {"mode": "roll", "name": "Hàn Thử", "gender": "male", "origin": "tan_tu"}))
 	sess.pending_event = {}
 
 	var y0_recs: Array = GreatProjects.sorted_records(sess.db)
@@ -511,7 +497,7 @@ func test_ac_gp_20_worlddb_22nd_table_save_v3_roundtrip_legacy_and_determinism()
 
 	var llm2 := LlmService.new(gd)
 	llm2.enabled = false
-	var sess2 := GameSession.new(gd, llm2, TestFixtures.tree())
+	var sess2 := track_session(GameSession.new(gd, llm2, TestFixtures.tree()))
 	sess2.ratings_background = false
 	var load_res: Dictionary = sess2.load_dict(raw_loaded)
 	assert_true(bool(load_res.get("ok", false)), "GameSession.load_dict succeeds: %s" % str(load_res))
@@ -560,7 +546,7 @@ func test_ac_gp_20_worlddb_22nd_table_save_v3_roundtrip_legacy_and_determinism()
 	# Full GameSession.load_dict() handles legacy 21-table save cleanly with zero errors
 	var llm3 := LlmService.new(gd)
 	llm3.enabled = false
-	var sess3 := GameSession.new(gd, llm3, TestFixtures.tree())
+	var sess3 := track_session(GameSession.new(gd, llm3, TestFixtures.tree()))
 	sess3.ratings_background = false
 	var leg_res: Dictionary = sess3.load_dict(legacy_doc)
 	assert_true(bool(leg_res.get("ok", false)), "legacy 21-table SAVE_VERSION = 3 loads cleanly: %s" % str(leg_res))

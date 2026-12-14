@@ -282,7 +282,8 @@ func jump_to(key: String) -> void:
 	if h == null:
 		return
 	scroll.scroll_vertical = int(_y_in_body(h))
-	h.grab_focus()
+	if h.focus_mode != Control.FOCUS_NONE and h.is_visible_in_tree():
+		h.grab_focus()
 	# headings inside insets get their place only once the containers are laid out: scroll again after two frames
 	if is_inside_tree():
 		await get_tree().process_frame

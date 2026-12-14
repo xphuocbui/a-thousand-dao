@@ -7706,7 +7706,7 @@ func _full_screen_tab_strip_bounds(screen: Control) -> Dictionary:
 
 
 ## Positions [_hint_banner] on an allowed full screen so it never overlaps clickable tabs or headers:
-## - Abode: top-center over the upper scenic banner (clear of KPI tiles and jump tabs).
+## - Abode: centered cleanly below the sticky header (clear of SectionJumpBar at every scroll position).
 ## - Refining / Talismans: right-aligned in the empty upper-right lane beside the tab strip (or above/below on narrow viewports).
 ## - Đạo Đồ: centered cleanly below the D1 toolbar over the upper sky canvas.
 func _layout_full_screen_hint_banner(vw: float, compact_h: bool, base_top_y: float) -> float:
@@ -7756,7 +7756,7 @@ func _layout_full_screen_hint_banner(vw: float, compact_h: bool, base_top_y: flo
 			if tabs_bot > 0.0 and base_top_y + hh > tabs_top - 4.0:
 				hy = tabs_bot + 6.0
 	else:
-		if fk == "dao_do" and cur_screen != null and cur_screen is GameWindow:
+		if fk in ["dao_do", "abode"] and cur_screen != null and cur_screen is GameWindow:
 			var hdr: Control = (cur_screen as GameWindow).header
 			if hdr != null and is_instance_valid(hdr) and hdr.visible:
 				var hdr_end_y: float = hdr.get_global_rect().end.y

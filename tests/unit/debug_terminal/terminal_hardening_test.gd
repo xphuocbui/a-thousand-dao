@@ -7,7 +7,6 @@ const _TerminalMain := preload("res://src/debug_terminal/terminal_main.gd")
 var _tmp_dirs: Array[String] = []
 var _sessions: Array[GameSession] = []
 var _seq: int = 0
-static var _cached_save_base: Dictionary = {}
 
 
 func after_test() -> void:
@@ -18,6 +17,7 @@ func after_test() -> void:
 	for dir_path in _tmp_dirs:
 		_rm_tree(dir_path)
 	_tmp_dirs.clear()
+	super.after_test()
 
 
 func _make_tmp_dir(tag: String) -> String:
@@ -40,7 +40,7 @@ static func _rm_tree(dir_path: String) -> void:
 
 
 func _make_app(gd: GameData = null) -> TerminalApp:
-	var data: GameData = gd if gd != null else TestFixtures.game_data()
+	var data: GameData = gd if gd != null else TestFixtures.small_game_data(false)
 	var io := TerminalIO.new()
 	io.capture = true
 	io.scripted_only = true
@@ -55,18 +55,15 @@ func _make_app(gd: GameData = null) -> TerminalApp:
 
 
 func _start_session(app: TerminalApp, seed_v: int = 77, mode: String = "one_life") -> GameSession:
-	var s := GameSession.new(app.gd, app.llm, TestFixtures.tree(), app.codex_store)
-	s.ratings_background = false
-	var use_default_gd: bool = app.gd == TestFixtures.game_data()
-	if use_default_gd and not _cached_save_base.is_empty():
-		var lr: Dictionary = s.load_dict(_cached_save_base)
-		assert_true(bool(lr.get("ok", false)), "cached session loads cleanly")
-		s.playthrough_mode = mode
-	else:
-		s.new_game(seed_v, {"mode": "roll", "name": "Tester", "gender": "male", "origin": "tan_tu", "playthrough_mode": KarmicRules.MODE_ONE_LIFE})
-		if use_default_gd:
-			_cached_save_base = s.to_dict()
-		s.playthrough_mode = mode
+	var use_seed: int = 77 if app.gd == TestFixtures.small_game_data(false) else seed_v
+	var s := TestFixtures.cached_session(
+		use_seed,
+		{"mode": "roll", "name": "Tester", "gender": "male", "origin": "tan_tu", "playthrough_mode": KarmicRules.MODE_ONE_LIFE},
+		app.gd,
+		app.llm,
+		app.codex_store
+	)
+	s.playthrough_mode = mode
 	app.session = s
 	_sessions.append(s)
 	return s
@@ -280,22 +277,7 @@ func test_session_shutdown_on_new_load_quit_and_eof() -> void:
 
 func test_readonly_purity_views_and_market() -> void:
 	# Dedicated GameData with Power Rankings ENABLED (so power_lines & rankings run their full read paths!).
-	var base := TestFixtures.game_data()
-	var files_copy: Dictionary = base.registry.files().duplicate()
-	var wg: Dictionary = base.file("world_generation").duplicate(true)
-	var cast: int = 0
-	for n in Dictionary(base.file("world_history").get("living_cast_by_realm", {})).values():
-		cast += int(n)
-	wg["people"]["world_cultivators"] = cast + 20
-	wg["people"]["world_cultivators_min"] = 0
-	files_copy["world_generation"] = wg
-	var rk: Dictionary = base.file("combat_rankings").duplicate(true)
-	rk["enabled"] = true
-	rk["worldgen_fight_budget"] = 0
-	rk["season_fight_budget"] = 0
-	files_copy["combat_rankings"] = rk
-	var gd_rank := GameData.new()
-	gd_rank.setup(DataRegistry.from_files(files_copy))
+	var gd_rank := TestFixtures.small_game_data(true, 1, 1)
 
 	var app := _make_app(gd_rank)
 	var s := _start_session(app, 303)
@@ -319,7 +301,7 @@ func test_readonly_purity_views_and_market() -> void:
 		s.db.remove(RatingService.TABLE, npc_id)
 	assert_true(s.db.get_record(RatingService.TABLE, s.player.id).is_empty(), "player starts without rating record")
 
-	var before_json: String = JSON.stringify(s.to_dict())
+	var before_json: String = TestFixtures.state_digest(s)
 	var before_rng_state: int = s.rng.state
 	var before_ratings_count: int = s.db.count(RatingService.TABLE)
 
@@ -343,7 +325,7 @@ func test_readonly_purity_views_and_market() -> void:
 	assert_true(s.db.get_record(RatingService.TABLE, s.player.id).is_empty(), "power_lines/rankings never inserted player rating record")
 	assert_eq(s.db.count(RatingService.TABLE), before_ratings_count, "WorldDB ratings table count unchanged")
 	assert_eq(s.rng.state, before_rng_state, "session.rng.state unchanged by views & market read/picker")
-	assert_eq(JSON.stringify(s.to_dict()), before_json, "session.to_dict() byte-identical before and after read-only calls")
+	assert_eq(TestFixtures.state_digest(s), before_json, "session.to_dict() byte-identical before and after read-only calls")
 
 
 # --- 4. work vs mission unshadowed & Option A db oracle (AC-DBG-20a, AC-DBG-22) ------------------

@@ -7,8 +7,8 @@ const _EventBudget = preload("res://src/gameplay/events/event_budget.gd")
 const _EventEngine = preload("res://src/gameplay/events/event_engine.gd")
 
 
-func _mini_world(seed_v: int = 1001) -> Dictionary:
-	var gd := GameData.load_from("res://assets/data")
+func _mini_world(seed_v: int = 1001, unfreeze_stems: Array = []) -> Dictionary:
+	var gd: GameData = TestFixtures.clone_game_data(unfreeze_stems) if not unfreeze_stems.is_empty() else game_data()
 	var db := WorldDB.new()
 	var reg_id: String = db.add("regions", {"name": "Thanh Châu", "continent_id": 1, "places": []})
 	var p1_id: String = db.add("places", {"name": "Thanh Sơn", "type": "son", "kind": "peak", "region_id": reg_id, "danger": 2, "density": 1.0, "links": [], "qi": {"density": 1.0, "shares": {}}})
@@ -41,7 +41,7 @@ func _mini_world(seed_v: int = 1001) -> Dictionary:
 # --- AC-EV-03: followup_only never fires from pulse ----------------------------------------------
 
 func test_followup_only_never_fires_from_1000_pulses_ac_ev_03() -> void:
-	var w: Dictionary = _mini_world(2303)
+	var w: Dictionary = _mini_world(2303, ["events_hooks"])
 	var gd: GameData = w.gd
 	var eng: _EventEngine = w.eng
 	var c: Character = w.c
@@ -62,10 +62,13 @@ func test_followup_only_never_fires_from_1000_pulses_ac_ev_03() -> void:
 		],
 	})
 	var r: RandomNumberGenerator = w.rng
+	var fired: int = 0
 	for i in 1000:
 		var res: Dictionary = eng.roll_pulse(c, sheet, r, "explore", 1.0, {"year": 1200 + i, "season": 0, "check_cap20": false})
 		if bool(res.get("ok", false)):
+			fired += 1
 			assert_true(str(res.event.template_id) != "ev_fu_only_heavy_test", "AC-EV-03: followup_only must never fire from pulse")
+	assert_true(fired > 0, "AC-EV-03: at least one pulse must fire across 1000 rolls")
 
 
 # --- AC-EV-06 & AC-EV-07: Formulas A pulse chance & closed_door skip -----------------------------
@@ -103,7 +106,7 @@ func test_pulse_chance_formulas_a_and_closed_door_skip_ac_ev_06_ac_ev_07() -> vo
 # --- AC-EV-09: Hook chance 1.0 fires exactly 1 event ---------------------------------------------
 
 func test_hook_chance_one_fires_exactly_one_event_ac_ev_09() -> void:
-	var w: Dictionary = _mini_world(2309)
+	var w: Dictionary = _mini_world(2309, ["events_hooks"])
 	var gd: GameData = w.gd
 	var eng: _EventEngine = w.eng
 	var hooks_doc: Dictionary = gd.file("events_hooks")
@@ -132,11 +135,14 @@ func test_determinism_player_replay_and_npc_order_invariance_ac_ev_11() -> void:
 			var r: Dictionary = w.eng.roll_pulse(w.c, w.sheet, w.rng, "explore", 0.55, {"year": 1200 + i, "season": 0, "check_cap20": false})
 			out.append(str(Dictionary(r.get("event", {})).get("template_id", "")))
 		return out
-	assert_eq(run_player.call(), run_player.call(), "AC-EV-11: same seed + same player actions produce identical events")
+	var run1: Array = run_player.call()
+	var run2: Array = run_player.call()
+	assert_true(run1.any(func(x): return str(x) != ""), "AC-EV-11: replay must fire at least one non-empty pulse event")
+	assert_eq(run1, run2, "AC-EV-11: same seed + same player actions produce identical events")
 
 	# NPC order invariance: insert NPCs in forward vs reverse order; keyed streams yield identical choices & outcomes.
 	var run_npc := func(reverse_insert: bool) -> Dictionary:
-		var w: Dictionary = _mini_world(2311)
+		var w: Dictionary = _mini_world(2311, ["events_budgets"])
 		var ids: Array = ["p_npc_a", "p_npc_b", "p_npc_c", "p_npc_d", "p_npc_e"]
 		if reverse_insert:
 			ids.reverse()
@@ -214,7 +220,7 @@ func test_cooldown_once_per_life_and_once_per_world_ac_ev_13() -> void:
 # --- AC-EV-16 & AC-EV-17: Follow-up delay/wait/drop & hook-keyed place trigger -------------------
 
 func test_followup_delay_waiting_expiry_and_hook_place_keying_ac_ev_16_ac_ev_17() -> void:
-	var w: Dictionary = _mini_world(2316)
+	var w: Dictionary = _mini_world(2316, ["events_hooks"])
 	var eng: _EventEngine = w.eng
 	# Add a gated follow-up template requiring flag "ready_fu"
 	w.gd.file("events_hooks").templates.append({
@@ -271,7 +277,7 @@ func test_followup_delay_waiting_expiry_and_hook_place_keying_ac_ev_16_ac_ev_17(
 # --- AC-EV-18 & AC-EV-19: Multi-stage story heartbeat, end record, cap 3 & priority displace -----
 
 func test_story_stage_heartbeat_end_record_cap_and_priority_displacement_ac_ev_18_ac_ev_19() -> void:
-	var w: Dictionary = _mini_world(2318)
+	var w: Dictionary = _mini_world(2318, ["events_stories"])
 	var eng: _EventEngine = w.eng
 	# Start story_chronicle_lang_dao_03, set clues=2 and advance to stage s3_uncover (end: "done")
 	var st_r: Dictionary = eng.start_story("story_chronicle_lang_dao_03", w.c.id, {}, 1200, 0, false, -1, w.c, w.sheet)
@@ -455,7 +461,7 @@ func test_effects_losses_stat_check_alarm_array_death_and_new_npc_ac_ev_20_27_28
 # --- AC-EV-34 & AC-EV-36: NPC volume Formulas D + cap 40 + news filtering ------------------------
 
 func test_npc_volume_formulas_d_cap_40_and_news_filtering_ac_ev_34_ac_ev_36() -> void:
-	var w: Dictionary = _mini_world(2334)
+	var w: Dictionary = _mini_world(2334, ["events_hooks"])
 	var db: WorldDB = w.db
 	var gd: GameData = w.gd
 	var eng: _EventEngine = w.eng
@@ -503,7 +509,7 @@ func test_npc_volume_formulas_d_cap_40_and_news_filtering_ac_ev_34_ac_ev_36() ->
 # --- AC-EV-43 & AC-EV-44: Non-nesting hook queue & root death cleanup ----------------------------
 
 func test_non_nesting_hook_and_root_death_cleanup_ac_ev_43_ac_ev_44() -> void:
-	var w: Dictionary = _mini_world(2343)
+	var w: Dictionary = _mini_world(2343, ["combat_rules"])
 	var eng: _EventEngine = w.eng
 
 	# AC-EV-43: hook raised while event resolves queues cleanly after, never nests
@@ -535,3 +541,72 @@ func test_non_nesting_hook_and_root_death_cleanup_ac_ev_43_ac_ev_44() -> void:
 	assert_false(_EventStore.get_followup(w.db, f_other).is_empty(), "AC-EV-44: other root's follow-up stays")
 	assert_eq(str(_EventStore.get_story(w.db, sinst).status), "failed", "AC-EV-44: active story ended as failed")
 	assert_eq(death_logs.size(), 1, "AC-EV-44: story failure wrote 1 WorldDB record")
+
+
+# --- Realm-milestone FIFO queue deduplication & empty-drain safety -------------------------------
+
+func test_realm_milestone_fifo_queue_dedup_and_empty_drain_safety() -> void:
+	var w: Dictionary = _mini_world(2399, ["events_hooks"])
+	var eng: _EventEngine = w.eng
+	var hooks_doc: Dictionary = w.gd.file("events_hooks")
+	for pair in [["ev_ms_bt_probe", "on_breakthrough"], ["ev_ms_enter_probe", "on_realm_enter"]]:
+		hooks_doc.templates.append({
+			"id": pair[0],
+			"kind": "hook",
+			"hook": pair[1],
+			"weight": 100.0,
+			"cooldown_seasons": 0,
+			"place_kinds": ["any"],
+			"title": "Mốc %s" % pair[1],
+			"text": "Nội dung %s." % pair[1],
+			"log": "{root} đạt %s." % pair[1],
+			"choices": [
+				{"label": "A", "check": {"type": "none"}, "always": [], "success": {"text": "A.", "effects": []}},
+				{"label": "B", "check": {"type": "none"}, "always": [], "success": {"text": "B.", "effects": []}},
+			],
+		})
+
+	# Empty-queue drain safety & empty hook_id guard.
+	assert_eq(eng.pending_realm_milestones(), [], "starts with empty realm milestone queue")
+	assert_true(eng.drain_next_realm_milestone(w.c, w.sheet, w.rng, 1200, 0).is_empty(), "empty drain returns {} safely")
+	eng.queue_realm_milestone("", 1, 1200, 0, {"tag": "ignored"})
+	assert_eq(eng.pending_realm_milestones(), [], "empty hook_id ignored cleanly")
+
+	# FIFO enqueue + duplicate suppression on (hook, realm_index, year, season).
+	eng.queue_realm_milestone("on_breakthrough", 1, 1200, 0, {"tag": "first"})
+	eng.queue_realm_milestone("on_breakthrough", 1, 1200, 0, {"tag": "duplicate"})
+	eng.queue_realm_milestone("on_realm_enter", 1, 1200, 0, {"tag": "second"})
+	var pending: Array = eng.pending_realm_milestones()
+	assert_eq(pending.size(), 2, "duplicate milestone deduplicated; 2 distinct milestones queued")
+	assert_eq(str((pending[0] as Dictionary).hook), "on_breakthrough", "FIFO head is on_breakthrough")
+	assert_eq(str(Dictionary((pending[0] as Dictionary).result).get("tag", "")), "first", "original payload preserved on dedup")
+	assert_eq(str((pending[1] as Dictionary).hook), "on_realm_enter", "FIFO second is on_realm_enter")
+
+	# Mutating pending_realm_milestones() snapshot does not corrupt stored queue.
+	pending.clear()
+	assert_eq(eng.pending_realm_milestones().size(), 2, "pending_realm_milestones returns defensive copy")
+
+	# Busy or has_pending blocks drain without consuming milestones.
+	eng.busy = true
+	assert_true(eng.drain_next_realm_milestone(w.c, w.sheet, w.rng, 1200, 0, {"chance_override": 1.0}).is_empty(), "busy engine defers milestone drain")
+	assert_eq(eng.pending_realm_milestones().size(), 2, "busy drain consumes 0 milestones")
+	eng.busy = false
+	assert_true(
+		eng.drain_next_realm_milestone(w.c, w.sheet, w.rng, 1200, 0, {"has_pending": true, "chance_override": 1.0}).is_empty(),
+		"has_pending defers milestone drain"
+	)
+	assert_eq(eng.pending_realm_milestones().size(), 2, "has_pending drain consumes 0 milestones")
+
+	# Drains strictly in FIFO order, then returns {} safely once empty.
+	var d1: Dictionary = eng.drain_next_realm_milestone(w.c, w.sheet, w.rng, 1200, 0, {"chance_override": 1.0})
+	assert_eq(str(d1.get("hook", "")), "on_breakthrough", "first drain pops on_breakthrough")
+	assert_false(Dictionary(d1.get("event", {})).is_empty(), "first drain delivers event")
+	assert_eq(eng.pending_realm_milestones().size(), 1, "1 milestone remains after first drain")
+
+	var d2: Dictionary = eng.drain_next_realm_milestone(w.c, w.sheet, w.rng, 1200, 0, {"chance_override": 1.0})
+	assert_eq(str(d2.get("hook", "")), "on_realm_enter", "second drain pops on_realm_enter")
+	assert_false(Dictionary(d2.get("event", {})).is_empty(), "second drain delivers event")
+	assert_eq(eng.pending_realm_milestones(), [], "queue empty after second drain")
+
+	var d3: Dictionary = eng.drain_next_realm_milestone(w.c, w.sheet, w.rng, 1200, 1, {"chance_override": 1.0})
+	assert_true(d3.is_empty(), "subsequent drain on empty queue returns {} safely")

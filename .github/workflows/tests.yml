@@ -61,14 +61,13 @@ jobs:
           FC_NO_AUTOBUILD=1 python3 -I tools/design/combat_sim/test_engine.py
           FC_NO_AUTOBUILD=1 python3 -I tools/design/combat_sim/parity_export.py --check --quick
           FC_NO_AUTOBUILD=1 python3 -I tools/design/combat_sim/export_combat_library.py --check
-          FC_NO_AUTOBUILD=1 python3 -I tests/unit/tools/test_combat_library_ssot.py -v
 
-      - name: Verify Export Preset Rules & Windows Release Packager (Static Gate)
+      - name: Run Python Tooling & Runner Unit Tests
         shell: bash
         run: |
           set -euo pipefail
-          python3 -I tests/unit/tools/test_export_presets_static.py -v
-          python3 -I tests/unit/tools/test_package_windows_release.py -v
+          python3 -I tools/run-tests-balanced.py --selftest
+          FC_NO_AUTOBUILD=1 python3 -I -m unittest discover -s tests/unit/tools -p "test_*.py" -v
 
       - name: Verify Event Hooks Static Parity
         shell: bash
@@ -118,12 +117,6 @@ jobs:
         run: |
           set -euo pipefail
           python3 -I tools/design/world/lint_compiled_builds.py --check --fail-on-p0
-
-      - name: Run V3 Build Scoring Unit Tests
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 -I tests/unit/tools/test_v3_build_scoring.py -v
 
       - name: Run WASM Combat Parity Gate
         shell: bash
@@ -357,24 +350,27 @@ jobs:
           set -euo pipefail
           "$GODOT_CONSOLE" --headless --path . -s res://tools/perf/native_slice_gate.gd -- --slice=5 --mode=parity
 
+      - name: Cache GdUnit4 Suite Timings
+        uses: actions/cache@v4
+        with:
+          path: reports/test-times.tsv
+          key: gdunit-test-times-${{ runner.os }}-${{ github.sha }}
+          restore-keys: |
+            gdunit-test-times-${{ runner.os }}-
+
       - name: Run Native WorldCore Parity Gate
         shell: bash
-        env:
-          ONLY: "tests/unit/world/world_core_native_parity_test.gd"
-          JOBS: "1"
         run: |
           set -euo pipefail
-          bash tools/run-tests-parallel.sh
+          python3 -I tools/run-tests-balanced.py tests/unit/world/world_core_native_parity_test.gd --jobs 1
 
       # Runs the committed addons/gdUnit4 copy in parallel across tests/unit,
       # tests/integration, and tests/parity (including ## test-shards: N files).
       - name: Run GdUnit4 Parallel Suite
         shell: bash
-        env:
-          JOBS: "4"
         run: |
           set -euo pipefail
-          bash tools/run-tests-parallel.sh
+          python3 -I tools/run-tests-balanced.py --all --jobs 4 --record-times --prune-stale --report-dir reports/ci
 
       - name: Run Headless UI Crawl Gate (crawl_ui.gd)
         shell: bash

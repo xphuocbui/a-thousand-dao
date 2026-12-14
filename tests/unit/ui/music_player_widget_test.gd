@@ -10,6 +10,7 @@ var _saved_bus_state: Dictionary = {}
 
 
 func before_test() -> void:
+	super()
 	_saved_bus_state.clear()
 	for bus_name in AudioBusController.BUS_NAMES:
 		var idx: int = AudioServer.get_bus_index(StringName(bus_name))
@@ -28,6 +29,7 @@ func after_test() -> void:
 			AudioServer.set_bus_volume_db(idx, float(st_d["volume_db"]))
 			AudioServer.set_bus_mute(idx, bool(st_d["mute"]))
 	_saved_bus_state.clear()
+	super()
 
 
 static func _make_synthetic_wav(duration_sec: float = 1.0, mix_rate: int = 8000) -> AudioStreamWAV:

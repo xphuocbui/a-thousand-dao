@@ -186,13 +186,10 @@ $RECYCLE.BIN/
 *.lnk
 
 # === Test Output ===
-# gdUnit4 writes reports/ and Unity's -testResults writes test-results/, both at
-# the project root. Anchored so a reports/ folder elsewhere stays tracked.
-/reports/
-/test-results/
-
-# === gdUnit4 run reports ===
+# gdUnit4 writes reports/ (and local cast-review/QA report folders also use reports/),
+# and Unity's -testResults writes /test-results/ at the project root.
 reports/
+/test-results/
 
 # Đạo Đồ editor: the one-step-back copy kept before each save over a version
 design/dao-do/versions/.prev/

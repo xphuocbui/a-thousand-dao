@@ -35,9 +35,9 @@ static func _rm_tree(dir_path: String) -> void:
 	DirAccess.remove_absolute(dir_path)
 
 
-static func _write_json(abs_path: String, payload: Variant) -> void:
+func _write_json(abs_path: String, payload: Variant) -> void:
 	var f := FileAccess.open(abs_path, FileAccess.WRITE)
-	assert(f != null, "failed to open %s" % abs_path)
+	assert_true(f != null, "failed to open %s" % abs_path)
 	f.store_string(JSON.stringify(payload, "  "))
 	f.flush()
 	f.close()

@@ -24,12 +24,12 @@ const _AchievementStore := preload("res://src/gameplay/meta/achievement_store.gd
 const _MarketAuctions := preload("res://src/gameplay/economy/market_auctions.gd")
 
 const _BASE_SPEC: Dictionary = {"mode": "roll", "name": "Cố Thanh", "gender": "male", "origin": "tan_tu", "playthrough_mode": "continue"}
-static var _gd_rated_cache: GameData = null
 
 var _sessions_to_shutdown: Array[GameSession] = []
 
 
 func before_test() -> void:
+	super.before_test()
 	_sessions_to_shutdown = []
 
 
@@ -38,6 +38,7 @@ func after_test() -> void:
 		if s != null:
 			s.shutdown()
 	_sessions_to_shutdown = []
+	super.after_test()
 
 
 func _track(s: GameSession) -> GameSession:
@@ -52,30 +53,12 @@ func _make_llm(gd: GameData) -> LlmService:
 
 
 static func _rated_gd() -> GameData:
-	if _gd_rated_cache == null:
-		var base := game_data()
-		var files_copy: Dictionary = base.registry.files().duplicate()
-		var rk: Dictionary = base.file("combat_rankings").duplicate(true)
-		rk["enabled"] = true
-		files_copy["combat_rankings"] = rk
-		var gd := GameData.new()
-		gd.setup(DataRegistry.from_files(files_copy))
-		_gd_rated_cache = gd
-	return _gd_rated_cache
+	return TestFixtures.small_game_data(true)
 
 
 func _fresh_session(gd_override: GameData = null) -> GameSession:
-	var s: GameSession
-	if gd_override == null:
-		s = _track(TestFixtures.cached_session(5151, _BASE_SPEC, null, null, null, _AchievementStore.new("")))
-	else:
-		var s_src := TestFixtures.cached_session(5151, _BASE_SPEC)
-		var snap: Dictionary = s_src.to_dict()
-		s_src.shutdown()
-		s = _track(GameSession.new(gd_override, _make_llm(gd_override), TestFixtures.tree(), null, _AchievementStore.new("")))
-		s.ratings_background = false
-		var res: Dictionary = s.load_dict(snap)
-		assert_bool(bool(res.get("ok", false))).is_true()
+	var use_gd: GameData = gd_override if gd_override != null else TestFixtures.small_game_data(false)
+	var s: GameSession = _track(TestFixtures.cached_session(5151, _BASE_SPEC, use_gd, null, null, _AchievementStore.new("")))
 	s.player.linh_thach = 500000
 	s.sync_player()
 	return s

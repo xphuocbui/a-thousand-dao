@@ -33,31 +33,8 @@ const _BackgroundCall := preload("res://src/ui/turn/background_call.gd")
 
 const _BASE_SPEC: Dictionary = {"mode": "roll", "name": "Lâm Thương", "gender": "male", "origin": "tan_tu"}
 
-static var _gd_on_cache: GameData = null
-static var _gd_off_cache: GameData = null
-
-
 func _make_gd(rankings_on: bool) -> GameData:
-	if rankings_on and _gd_on_cache != null:
-		return _gd_on_cache
-	if not rankings_on and _gd_off_cache != null:
-		return _gd_off_cache
-	var base := game_data()
-	var files_copy: Dictionary = base.registry.files().duplicate()
-	var wg: Dictionary = base.file("world_generation").duplicate(true)
-	wg["people"]["world_cultivators"] = 20
-	wg["people"]["world_cultivators_min"] = 0
-	files_copy["world_generation"] = wg
-	var cr: Dictionary = base.file("combat_rankings").duplicate(true)
-	cr["enabled"] = rankings_on
-	files_copy["combat_rankings"] = cr
-	var gd := GameData.new()
-	gd.setup(DataRegistry.from_files(files_copy))
-	if rankings_on:
-		_gd_on_cache = gd
-	else:
-		_gd_off_cache = gd
-	return gd
+	return TestFixtures.small_game_data(rankings_on)
 
 
 func _make_session(rankings_on: bool = true, seed_v: int = 5055) -> GameSession:
@@ -69,14 +46,14 @@ func _make_session(rankings_on: bool = true, seed_v: int = 5055) -> GameSession:
 		s_off.pending_mercy = {}
 		return s_off
 	var s_src := TestFixtures.cached_session(5055, _BASE_SPEC, gd_off)
-	var snap: Dictionary = s_src.to_dict()
+	var snap: Dictionary = s_src.to_dict(false)
 	s_src.shutdown()
 	var gd := _make_gd(true)
 	var llm := LlmService.new(gd)
 	llm.enabled = false
 	var s := GameSession.new(gd, llm, TestFixtures.tree())
 	s.ratings_background = false
-	s.load_dict(snap)
+	s.load_dict(snap, false, true)
 	s.seed_value = seed_v
 	s.pending_event = {}
 	s.pending_mercy = {}
@@ -839,7 +816,8 @@ func test_ac4_pure_appraise_barter_background_call_read_cache_and_perf() -> void
 	assert_eq(int(res3.get("mirror_fights_run", 0)), 6, "Post-invalidation call re-runs 6 mirror duels")
 	assert_eq(int(res3.v_npc_received), int(res1.v_npc_received), "Re-evaluated V_npc is deterministic")
 
-	print("[Story 005 Perf] Call #1 (6 mirror duels off-thread): %.2f ms (max single fight: %.2f ms); Call #2 (_read_cache hit): %.3f ms" % [
-		call1_ms, float(res1.get("max_fight_ms", 0.0)), float(hit_elapsed[0])
-	])
+	if OS.has_environment("DAO_TEST_VERBOSE"):
+		print("[Story 005 Perf] Call #1 (6 mirror duels off-thread): %.2f ms (max single fight: %.2f ms); Call #2 (_read_cache hit): %.3f ms" % [
+			call1_ms, float(res1.get("max_fight_ms", 0.0)), float(hit_elapsed[0])
+		])
 	s.shutdown()

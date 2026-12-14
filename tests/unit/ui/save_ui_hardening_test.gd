@@ -3,7 +3,18 @@ extends DaoTestSuite
 ## (ADR-0006, ADR-0007, ADR-0011, ADR-0012; AC-SL-17, AC-SL-22, AC-SL-25a, AC-SL-27, AC-SL-29, AC-DC-13, AC-DC-15).
 
 const _MapScreenScript := preload("res://src/ui/greybox/map_screen.gd")
+const _MapSaveCoordinator := preload("res://src/ui/greybox/map_save_coordinator.gd")
 const _TerminalAppScript := preload("res://src/debug_terminal/terminal_app.gd")
+
+
+class _MissingDbSession:
+	extends GameSession
+
+	func _init(game_data: GameData, llm_service: LlmService, dao_do_tree: DaoDoTree) -> void:
+		super(game_data, llm_service, dao_do_tree)
+
+	func to_dict(_copy_tables: bool = true) -> Dictionary:
+		return {"version": GameSession.SAVE_VERSION}
 
 var _tmp_dirs: Array[String] = []
 var _map_screens: Array[Control] = []
@@ -27,11 +38,10 @@ static func _collect_unparented_nodes(obj: Object, visited: Dictionary, out: Arr
 
 
 func before_test() -> void:
-	HudReadouts.set_active_loc(TestFixtures.test_loc("en"))
+	super()
 
 
 func after_test() -> void:
-	HudReadouts.set_active_loc(null)
 	for ms in _map_screens:
 		if is_instance_valid(ms):
 			var visited: Dictionary = {}
@@ -44,6 +54,7 @@ func after_test() -> void:
 	for dir_path in _tmp_dirs:
 		_rm_tree(dir_path)
 	_tmp_dirs.clear()
+	super()
 
 
 func _make_map_screen() -> Control:
@@ -75,13 +86,14 @@ static func _find(root: Node, node_name: String) -> Node:
 	return root.find_child(node_name, true, false)
 
 
-static func _write_raw(path: String, text: String) -> void:
+func _write_raw(path: String, text: String) -> void:
 	var abs_p: String = ProjectSettings.globalize_path(path)
 	DirAccess.make_dir_recursive_absolute(abs_p.get_base_dir())
 	var f := FileAccess.open(abs_p, FileAccess.WRITE)
-	assert(f != null, "failed to open temp file: " + abs_p)
-	f.store_string(text)
-	f.close()
+	assert_true(f != null, "failed to open temp file: " + abs_p)
+	if f != null:
+		f.store_string(text)
+		f.close()
 
 
 static func _file_stat(path: String) -> Dictionary:
@@ -538,3 +550,60 @@ func test_terminal_app_save_removes_stale_sidecar_and_load_shuts_down_old_sessio
 	assert_true(app.session != null and app.session != old_session, "TerminalApp._load swaps to loaded session")
 	if app.session != null:
 		app.session.shutdown()
+
+
+# --- 10. MapSaveCoordinator UTF-8 byte-cap disambiguation & missing-db execute_save_job guard --------
+
+func test_map_save_coordinator_disambiguate_utf8_byte_cap_and_missing_db_save_job() -> void:
+	# 1. _trim_utf8_bytes never cuts mid-codepoint on 3-byte CJK or multi-byte Vietnamese strings.
+	var cjk_trimmed: String = _MapSaveCoordinator._trim_utf8_bytes("太上忘情道君", 7)
+	assert_eq(cjk_trimmed, "太上", "7-byte cap trims 3-byte CJK cleanly to 2 chars (6 bytes)")
+	assert_true(cjk_trimmed.to_utf8_buffer().size() <= 7, "trimmed CJK stays within UTF-8 byte cap")
+	var vi_trimmed: String = _MapSaveCoordinator._trim_utf8_bytes("Đạo Hữu", 5)
+	assert_true(vi_trimmed.to_utf8_buffer().size() <= 5, "trimmed Vietnamese stays within 5 UTF-8 bytes")
+
+	# 2. Multi-byte Vietnamese stem right at the 64-byte UTF-8 cap disambiguates cleanly without stripping suffix.
+	var long_vi_raw: String = "Đạo Hữu Trường Sinh Bất Lão " + "Ất ".repeat(24)
+	var base_vi: String = TextNorm.safe_slot_stem(long_vi_raw, TextNorm.DEFAULT_SLOT_MAX_BYTES)
+	assert_true(base_vi.to_utf8_buffer().size() <= 64, "base Vietnamese stem <= 64 UTF-8 bytes")
+	var taken_vi := PackedStringArray([base_vi])
+	for expected_n in range(2, 12):
+		var picked: String = _MapSaveCoordinator.disambiguate_slot(long_vi_raw, taken_vi, 64)
+		assert_true(picked.to_utf8_buffer().size() <= 64, "disambiguated slot #%d <= 64 UTF-8 bytes" % expected_n)
+		assert_true(picked.ends_with("_%d" % expected_n), "disambiguated slot #%d keeps _%d suffix: %s" % [expected_n, expected_n, picked])
+		assert_false(taken_vi.has(picked), "disambiguated slot #%d never collides with existing slots" % expected_n)
+		taken_vi.append(picked)
+
+	# 3. Pure CJK stem under tight 16-byte cap crossing _9 -> _10 suffix width stays <= 16 bytes with zero collisions.
+	var cjk_raw: String = "太上忘情道君".repeat(8)
+	var base_cjk: String = TextNorm.safe_slot_stem(cjk_raw, 16)
+	var taken_cjk := PackedStringArray([base_cjk])
+	for expected_n in range(2, 12):
+		var picked_cjk: String = _MapSaveCoordinator.disambiguate_slot(cjk_raw, taken_cjk, 16)
+		assert_true(picked_cjk.to_utf8_buffer().size() <= 16, "CJK slot #%d <= 16 UTF-8 bytes" % expected_n)
+		assert_true(picked_cjk.ends_with("_%d" % expected_n), "CJK slot #%d retains _%d suffix: %s" % [expected_n, expected_n, picked_cjk])
+		assert_false(taken_cjk.has(picked_cjk), "CJK slot #%d never collides" % expected_n)
+		taken_cjk.append(picked_cjk)
+
+	# 4. execute_save_job fails cleanly with ERR_INVALID_DATA when serialized payload omits "db" and writes no files.
+	var gd: GameData = TestFixtures.game_data()
+	var llm := LlmService.new(gd)
+	llm.enabled = false
+	var stub_session := _MissingDbSession.new(gd, llm, TestFixtures.tree())
+	var dir: String = _make_tmp_dir("missing_db_job")
+	var job_res: Dictionary = _MapSaveCoordinator.execute_save_job(
+		stub_session,
+		{
+			"saves_dir": dir,
+			"slot": "missing_db_slot",
+			"name": "Missing DB",
+			"autosave": false,
+			"versions": {},
+		}
+	)
+	assert_false(bool(job_res.get("ok", true)), "execute_save_job fails cleanly when db is missing")
+	assert_eq(int(job_res.get("err", OK)), ERR_INVALID_DATA, "missing db returns ERR_INVALID_DATA")
+	assert_eq(str(job_res.get("slot", "")), "missing_db_slot", "result echoes normalized slot name")
+	assert_true(job_res.get("rows") is Array, "result returns save rows array")
+	assert_false(FileAccess.file_exists(SaveStore.new(dir).describe_path("missing_db_slot")), "no save json written on missing db")
+	assert_false(FileAccess.file_exists(SaveStore.new(dir.path_join("meta")).describe_path("missing_db_slot")), "no meta sidecar written on missing db")

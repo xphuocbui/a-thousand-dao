@@ -8,7 +8,7 @@ func _mini_session() -> Dictionary:
 	var gd := game_data()
 	var llm := LlmService.new(gd)
 	llm.enabled = false
-	var s := GameSession.new(gd, llm, TestFixtures.tree())
+	var s: GameSession = track_session(GameSession.new(gd, llm, TestFixtures.tree()))
 	s.ratings_background = false
 	s.db = WorldDB.new()
 	var loc_id: String = s.db.add("places", {

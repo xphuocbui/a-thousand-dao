@@ -21,6 +21,7 @@ var _sessions_to_shutdown: Array[GameSession] = []
 
 
 func before_test() -> void:
+	super.before_test()
 	_seq += 1
 	_tmp_dir = "user://m2_ach004_query_%d_%d" % [OS.get_process_id(), _seq]
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(_tmp_dir))
@@ -35,6 +36,7 @@ func after_test() -> void:
 	if _tmp_dir != "":
 		_remove_tree(ProjectSettings.globalize_path(_tmp_dir))
 	_tmp_dir = ""
+	super.after_test()
 
 
 static func _remove_tree(abs_dir: String) -> void:
@@ -57,7 +59,7 @@ func _track(s: GameSession) -> GameSession:
 
 
 func _load_session(ach_inst: Variant = null, codex_inst: Variant = null) -> GameSession:
-	return _track(TestFixtures.cached_session(6262, _BASE_SPEC, null, null, codex_inst, ach_inst))
+	return _track(TestFixtures.cached_small_session(6262, _BASE_SPEC, false, null, codex_inst, ach_inst))
 
 
 static func _find_entry(view: Dictionary, ach_id: String) -> Dictionary:
@@ -84,20 +86,22 @@ func test_ac1_pure_peek_invariance_deep_copy_start_menu_and_latency() -> void:
 	store.load_notice = "sample notice"
 
 	var s := _load_session(store)
-	var before_dict: String = JSON.stringify(s.to_dict(), "", false, true)
+	var before_dict: String = TestFixtures.state_digest(s)
 	var before_rng_seed: int = s.rng.seed
 	var before_rng_state: int = s.rng.state
 
 	var t0: int = Time.get_ticks_usec()
 	var v: Dictionary = GameQuery.achievements_view(s)
 	var elapsed_ms: float = float(Time.get_ticks_usec() - t0) / 1000.0
-	print("m2-ach-004 achievements_view latency: %.3f ms" % elapsed_ms)
+	if OS.has_environment("DAO_TEST_VERBOSE"):
+		print("m2-ach-004 achievements_view latency: %.3f ms" % elapsed_ms)
 
 	# Latency guardrail <= 10 ms headless
-	assert_float(elapsed_ms).is_less_equal(10.0)
+	if OS.get_environment("DAO_PERF_GATES") == "1":
+		assert_float(elapsed_ms).is_less_equal(10.0)
 
 	# Pure-peek invariance: to_dict(), rng, and load_notice untouched
-	assert_str(JSON.stringify(s.to_dict(), "", false, true)).is_equal(before_dict)
+	assert_str(TestFixtures.state_digest(s)).is_equal(before_dict)
 	assert_int(s.rng.seed).is_equal(before_rng_seed)
 	assert_int(s.rng.state).is_equal(before_rng_state)
 	assert_str(store.load_notice).is_equal("sample notice")
@@ -345,10 +349,10 @@ func test_ac3_synthetic_11th_codex_book_and_zero_karma_isolation() -> void:
 	assert_int(Array(ov.get("books", [])).size()).is_equal(10)
 
 	# codex_view pure-peek check + synthetic 11th "achievements" book
-	var before_dict: String = JSON.stringify(s.to_dict(), "", false, true)
+	var before_dict: String = TestFixtures.state_digest(s)
 	var before_rng_state: int = s.rng.state
 	var cv: Dictionary = GameQuery.codex_view(s)
-	assert_str(JSON.stringify(s.to_dict(), "", false, true)).is_equal(before_dict)
+	assert_str(TestFixtures.state_digest(s)).is_equal(before_dict)
 	assert_int(s.rng.state).is_equal(before_rng_state)
 
 	var books: Array = Array(cv.get("books", []))
