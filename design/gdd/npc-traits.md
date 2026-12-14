@@ -846,6 +846,8 @@ people one optional trait (F4b); the v2 combat rows on path traits (F1b).
 | Craft systems: Alchemy, Formations, Artifact Refining (#16), Spirit Herbs, Talismans (#18), Spirit Beasts (#19) *(new, 2026-11-25)* | Soft | 8 `craft:` hooks; what an edge gives is each craft's rule (`craft:refining` → `forge_scarred` in `artifact-refining.md`; `craft:talismans` → `calligrapher` in `talismans.md`; `craft:beasts` → `beast_tamer`, `beast_bonded`, `wild_raised` in `spirit-beasts.md`) | Yes (`#16`, `#18`, `#19` closed; body craft and `craft:poison` still owed) |
 | Realms & Bottlenecks (#8), Thiên Kiếp *(new, 2026-11-25)* | Soft | Grant path traits from their outcomes (Heart-demon victor, Deviation survivor, Tribulation survivor, Lightning-scarred, Cracked foundation) through rule 11a | Owed (canh-gioi.md, thien-kiep.md) |
 | Living World Tick (#28), births *(new, 2026-11-25)* | Hard | Calls F5b and F4b for each birth; the season steps for coping and Waning years | — |
+| Observer & God Mode (#50) | Soft | Allows God-Mode trait sculpting on living cultivators | Yes (`design/gdd/observer-god-mode.md`) |
+| All-Agent NPC Agency, Travel & Emergent Arcs (#51) | Soft | Reads traits (`Reckless`, `Cautious`, etc.) in Formula B intent scoring and Formula D escape mitigation (`escape_floor = -0.30`) | Yes (`design/gdd/npc-agency-and-arcs.md`) |
 
 **Links:** Modifier System, Character Stats, Realms & Bottlenecks, Quests and Sects & Missions all list NPC Traits back.
 Every other row marked "no GDD" is fixed when that system is designed. **2026-11-25:** the rows marked "owed" need a

@@ -777,6 +777,8 @@ fight budget (`worldgen_fight_budget`) belongs to Power Rankings.
 | Spiritual Roots (#6) (new, 2026-11-25) | Soft | The birthplace of each person created (rule 8a) | yes |
 | Spirit Beasts (#19) | Soft | 21 authored beasts in `world_history.json` placed via `_step_beasts()` fix (`design/gdd/spirit-beasts.md` Appendix A) | Approved (`spirit-beasts.md`) |
 | Market (#20) | Soft | Initial `stock_guaranteed` (`w_meta["par_manual_ids"]`) placement & `"market": true` across settlement kinds in `world_generation.json` (`design/gdd/market.md`) | Approved (`market.md`) |
+| Observer & God Mode (#50) | Soft | Supports Y1200 Observer New Game start from the generated world | Designed (`design/gdd/observer-god-mode.md`) |
+| All-Agent NPC Agency, Travel & Emergent Arcs (#51) | Soft | Bootstraps `60` initial arcs at Y1200 before the first tick and seeds `w_world_ledgers` (`WorldLedgers`) from `world_history.json` (`2,014` people, `50` active + `11` fallen sects, `34` legendary items) | Designed (`design/gdd/npc-agency-and-arcs.md`) |
 
 **Rows added in other GDDs (2026-11-15):** Power Rankings, Regional Economy & Trade and Trade Goods each now list #27
 in their Dependencies.

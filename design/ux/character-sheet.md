@@ -2,12 +2,12 @@
 
 > **Status**: **Approved 2026-11-30** (independent Round 2 /ux-review: 0 blockers; synced to M0/M1/M2 decisions)
 > **Author**: Claude (`ux-designer` role)
-> **Last Updated**: 2026-11-30
+> **Last Updated**: 2026-12-14 (synced with `design/ux/observer-and-chronicle.md` Surfaces 5.3 & 6: paginated `Biography` & Lineage tab, mortal `Friendly >= 30` / `knowledge.rumour_seen` Ambition visibility gate, contextual Observer/Sandbox `C5` actions, `< 1600 px` Drawer arbitration)
 > **Platform Target**: PC (Windows); keyboard and mouse primary, gamepad Partial (`design/ux/hud.md` Platform Adaptation), touch None
 > **Accessibility Tier**: Standard + Reduced Motion + AccessKit menu/panel screen-reader support (`design/accessibility-requirements.md`)
 > **Template**: UX Spec (Phase 3A; supersedes `design/ux/person.md`)
-> **Related ADRs**: `ADR-0005`, `ADR-0006`, `ADR-0010`, `ADR-0012`, `ADR-0013`
-> **GDDs read**: `design/gdd/canh-gioi.md` (UI Requirements: bottleneck panel), `character-stats.md`, `cong-phap.md` (slots, harmony, realm cap), `power-rankings.md` (power number), `dao-do.md` (Capability `#6`), `formations.md`, `talismans.md` (`CombatTab` `C1–C5`), `artifact-refining.md` (`Khí Đạo` & Natal Treasure), `spirit-beasts.md` (`[Companions]`), `market.md` & `npc-interaction-dialogue.md` (`Trade` → `BarterWindow`), `localization.md` (Rule C1)
+> **Related ADRs**: `ADR-0005`, `ADR-0006`, `ADR-0010`, `ADR-0012`, `ADR-0013`, `ADR-0017`
+> **GDDs read**: `design/gdd/canh-gioi.md` (UI Requirements: bottleneck panel), `character-stats.md`, `cong-phap.md` (slots, harmony, realm cap), `power-rankings.md` (power number), `dao-do.md` (Capability `#6`), `formations.md`, `talismans.md` (`CombatTab` `C1–C5`), `artifact-refining.md` (`Khí Đạo` & Natal Treasure), `spirit-beasts.md` (`[Companions]`), `market.md` & `npc-interaction-dialogue.md` (`Trade` → `BarterWindow`), `observer-god-mode.md` (`#50`), `npc-agency-and-arcs.md` (`#51`), `localization.md` (Rule C1)
 > **Built**: `src/ui/windows/character_window.gd` (`CharacterWindow`), `src/ui/windows/illustrated.gd`
 > **Patterns used** (`design/ux/interaction-patterns.md`): `Side panel with history` (`ui_windows.json` `widths.character = 0.62`), `Sticky header and pinned action bar`, `Tab bar`, `Section jumps` (per tab), `Wood ground and parchment inset`, `Portrait frame and round medallion`, `Icon tile`, `Slot card`, `Trait icon`, `Formation diagram`, `Breakdown`, `Link styles`, `Nested lockable tooltip`, `Confirm in place`, `Inline chooser`, `Look-only lock`, `Will / won't badge`, `Reply strip`, `Refusal note`. *(M1 `Text Status Pill` from `refining-window.md` is reused for the Natal Treasure micro-state badge in Gear.)*
 > **Illustrated layout (approved 2026-11-24, `prototypes/ui-mood/out/r3-character-l.png`)**: On a dark rosewood ground, a framed portrait (`PortraitPicker`: painted type set, or personal portrait for authored cast; missing art uses `PlaceholderArt`) with a name plaque and the Thiên phú tiles in the left column; the Cultivation inset (realm, gauge, bottleneck), Traits medallions inset, Linh căn element gauges, Vitals tiles, and Công pháp slot cards in the right column; the remaining tabs (`Combat`, `Equipment`, `Fate & life`, and `Interact` for NPCs) use parchment insets two-by-two (one column when compact `< 1500 px`). Section reading order: `talents`, `cultivation`, `traits`, `roots`, `vitals`, `cong_phap`, `formation`, `combat`, `dao_do`, `gear`, `crafts`, `fate`, `lifespan` (with `Interact` prepending `who`, `ties`, `history`, `verbs` for another person).
@@ -42,15 +42,16 @@ One window, two subjects.
 ```text
 Map Screen (HUD Z1–Z5 + Painted Continent Map)
   └── WindowHost (HUD Z6 Side Panel with History — width 0.62, history_max = 20)
-        ├── CharacterWindow (kind: "character" / "person", width: 0.62)
-        │     ├── [NPC only] Tab: Interact (Who, Ties, Recent history, Verbs)
+        ├── CharacterWindow (kind: "character" / "person", width: 0.62; clamps <= 540 px or tab-swaps `< 1600 px` when God Drawer opens)
+        │     ├── [NPC Mortal only] Tab: Interact (Who, Ties, Recent history preview + "Full Biography →", Verbs)
         │     │     └── [Trade] ──► BarterWindow (Z6, width 0.62, pushes 1 history step)
         │     ├── Tab: Overview (Thiên phú, Cultivation + Bottleneck, Traits, Linh căn, Vitals, Công pháp)
+        │     ├── Tab: Biography (Unrestricted paginated Biography & Lineage, Realm/Rank Chapters, Fallen Epitaph, 2-Gen Lineage Tree, Ambition/Route strip, "Why?" causal breadcrumbs — default first tab in detached Observer Mode; see `design/ux/observer-and-chronicle.md` Surface 6)
         │     ├── Tab: Combat (Formation Editor C1–C5 + Dedicated Talisman Slots + Grouped Combat Stats)
         │     ├── Tab: Equipment (Đạo Đồ summary, Gear + Natal Badge, Crafts + player-only Khí Đạo link)
         │     │     └── [Player Khí Đạo row] ──► FullScreenHost: RefiningWindow (tab 0, return_to: "map")
         │     ├── Tab: Fate & life (Fate, Lifespan Breakdown)
-        │     └── C5 Action Bar ──► Inventory / Đạo Đồ / Rankings / Companions (BeastsWindow)
+        │     └── C5 Action Bar ──► Inventory / Đạo Đồ / Rankings / Companions (plus contextual wood/brass [★ Watch] / [✦ Intervene] / [⚡ Possess] strictly in Observer/Sandbox mode)
         └── TooltipLayer (ADR-0005 — above Z6, Z7, and FullScreenHost; max depth 5; Wiki fallback)
 ```
 
@@ -70,8 +71,9 @@ A Z6 side panel hosted by `WindowHost` (`src/ui/windows/window_host.gd`) at `62%
 `talents` (Thiên phú), `cultivation` (Cultivation), `traits` (Traits), `roots` (Linh căn), `vitals` (Vitals), `cong_phap` (Công pháp), `formation` (Formation & Combat Pouch), `combat` (Combat Stats), `dao_do` (Đạo Đồ), `gear` (Gear), `crafts` (Crafts), `fate` (Fate), `lifespan` (Lifespan). For another person, the **Interact** tab precedes these with `who` (Who they are), `ties` (Ties), `history` (Recent history), `verbs` (Verbs).
 
 **Tabs, in order**:
-- **Interact** *(another person only; omitted for player)*: Who they are, Ties, Recent history, Verbs
+- **Interact** *(another person in Mortal Play / `POSSESSED_SANDBOX` only; omitted for player and omitted in detached Observer Mode where `player == null`)*: Who they are, Ties, Recent history preview (`"Full Biography →"` jump link), Verbs
 - **Overview**: Thiên phú, Cultivation (incl. Bottleneck), Traits, Linh căn, Vitals, Công pháp
+- **Biography** *(default first tab on NPC sheets in detached Observer Mode; `design/ux/observer-and-chronicle.md` Surface 6)*: Fallen Epitaph (when dead), Current Ambition & Route strip (**omniscient in Observer Mode; in Mortal Play revealed strictly when `Friendly >= 30` per `assets/data/ui_hud.json` OR fresh stored `knowledge.rumour_seen[pid]` — mortal Outliner pins stay presentation-only and never unlock hidden ambitions**), unrestricted Ties & expandable 2-Gen Lineage Tree, paginated Life Biography (`25/page` via `GameQuery.biography`) with Realm/Rank Chapters, category filter pills, inline `[Spectate]` replay links, `✦ caused by your hand` ripple badges, `[Why?]` causal breadcrumbs, and Pinned Reading Position during fast-forward
 - **Combat**: Formation & Combat Pouch (`formation`), Combat Stats (`combat`)
 - **Equipment**: Đạo Đồ, Gear, Crafts
 - **Fate & life**: Fate, Lifespan
@@ -87,11 +89,11 @@ A Z6 side panel hosted by `WindowHost` (`src/ui/windows/window_host.gd`) at `62%
 | Z1a Bottleneck alert (`hud.md` Group 4) | Player | Overview, `cultivation`, Bottleneck block focused |
 | `TalismanScreen` `"Manage Combat Pouch →"` | Player | Combat tab, `formation` / Dedicated Talisman Slots focused |
 | `RankingsWindow` C5 `[Character]` or `BeastsWindow` `[Character ›]` | Player | Overview (or remembered tab), top; pushes `WindowHost` history step |
-| Person link (any window, Outliner, Map, Rankings, Tie) | That person (`npc_id`) | Interact tab, top; first live verb focused |
+| Person link (any window, Outliner, Watchlist, Map, Rankings, Tie) | That person (`npc_id`) | Mortal Play / `POSSESSED_SANDBOX`: `Interact` tab, top; first live verb focused. **Detached Observer Mode (`player == null`)**: `Biography` tab (default first tab; `Interact` omitted), top focused |
 | `V`, `Shift+F10`, or Gamepad `X` while a person's sheet is open | That person | Interact tab, `verbs` scrolled into view; first live verb focused |
 | `BarterWindow` Back (`Alt+←` / `<`) or `WindowHost` History (`Alt+←/→`, Mouse 4/5) | Stored `(kind, subject, section)` | Restores recorded subject, tab, and section (shows gone notice if subject removed; dead people show as `(died)`) |
 
-Default tab is **Overview** for the player and **Interact** for another person. The active tab resets to the default only when `subject` changes; reopening the same subject preserves the last tab and scroll offset. On full screens (Z6 hidden), Z1 resource boxes degrade to tooltip-only (`hud.md`).
+Default tab is **Overview** for the player, **Interact** for another person in Mortal Play / `POSSESSED_SANDBOX`, and **Biography** for another person in detached Observer Mode (`player == null`, where `Interact` is omitted — matching `design/ux/person.md:470` and `design/ux/observer-and-chronicle.md` Surface 6.1). The active tab resets to the default only when `subject` changes; reopening the same subject preserves the last tab and scroll offset. On full screens (Z6 hidden), Z1 resource boxes degrade to tooltip-only (`hud.md`).
 
 ### Exit Table
 
@@ -118,7 +120,7 @@ Default tab is **Overview** for the player and **Interact** for another person. 
 | < >  Character                                                [x] |  C1 Frame
 | Lâm Phong                                                         |  C2 Sticky Header
 | Age 42 / 136 (94 y left)                          Rating 1,512    |
-| [Overview] [Combat] [Equipment] [Fate & life]                     |  C2 Tab Bar
+| [Overview] [Biography] [Combat] [Equipment] [Fate & life]           |  C2 Tab Bar
 |-------------------------------------------------------------------|
 | +----------+  CULTIVATION  Trúc Cơ · L3                           |  C3 Body (scrolls),
 | | portrait |   Thanh Vân Tông, Inner Disciple · age 42 / 136      |  dark rosewood ground
@@ -167,7 +169,7 @@ Default tab is **Overview** for the player and **Interact** for another person. 
 +-------------------------------------------------------------------+
 | < >  Hạ Thanh Vân                                             [x] |
 | Hạ Thanh Vân            Age 61 / 140                Rating ~1,420 |
-| [Interact] [Overview] [Combat] [Equipment] [Fate & life]          |
+| [Interact][Overview][Biography][Combat][Equipment][Fate & life]     |
 |-------------------------------------------------------------------|
 | +--------+  WHO THEY ARE   Kết Đan · L2                           |
 | |portrait|   sect, rank, archetype · age                          |
@@ -179,7 +181,8 @@ Default tab is **Overview** for the player and **Interact** for another person. 
 |   [Trade (Giao dịch)    ✓ will accept — opens BarterWindow]       |
 |   [Spar (Luận bàn)      — not in the game yet ...]                |
 |-------------------------------------------------------------------|
-| [Pin] [Relations] [Practice fight] [Travel there]                 |  C5 NPC Action Bar
+| [Pin] [Relations] [Practice fight] [Travel there]                   |  C5 NPC Action Bar
+| (Observer/Sandbox adds: [★ Watch] [✦ Intervene] [⚡ Possess])       |  (wood/brass only)
 +-------------------------------------------------------------------+
 ```
 
@@ -191,7 +194,7 @@ Default tab is **Overview** for the player and **Interact** for another person. 
 | **C2 Sticky Header** | Subject name, age / lifespan, rating, and the **Tab bar**. Standing (realm, sect, rank) sits inside the Cultivation inset and the name tooltip. In compact mode (`< 1500 px`, `1280×720`), the name joins the numbers on line 1 so C2 is strictly 2 lines (numbers + tab bar) | No |
 | **C3 Body** | The active tab's sections in `CharacterWindow.SECTIONS` order on a dark rosewood ground (`Illustrated.ground`). **Overview**: two columns (left: portrait, name plaque, Thiên phú tiles; right: Cultivation, Traits, Linh căn + Vitals side-by-side, Công pháp slot cards). **Combat**: Formation Editor + Dedicated Talisman Slots + Guard & *Phù Bảo* Inspector, followed by full-width grouped Combat Stat tiles. **Equipment** & **Fate & life** & **Interact**: parchment insets two-by-two (one column when compact `< 1500 px`) | Yes |
 | **C4 Reply Strip** | Result lines of the last action (slot change, breakthrough, formation/talisman edit, Greet), up to 3 wrapped lines + `[×]` dismiss (`Reply strip` pattern). Hidden when empty | No |
-| **C5 Action Bar** | **Player (`4` buttons, `<= 4` cap)**: `[Inventory]`, `[Đạo Đồ]`, `[Rankings]`, `[Companions]` (`BeastsWindow`). **Another person (`<= 4` buttons)**: `[Pin / Unpin]`, `[Relations]`, `[Practice fight]` (living non-beasts only), `[Travel there]` (elsewhere and alive only) | No |
+| **C5 Action Bar** | **Player (`4` buttons, `<= 4` cap)**: `[Inventory]`, `[Đạo Đồ]`, `[Rankings]`, `[Companions]` (`BeastsWindow`). **Another person (`<= 4` mortal buttons)**: `[Pin / Unpin]`, `[Relations]`, `[Practice fight]` (living non-beasts only), `[Travel there]` (elsewhere and alive only). **Contextual Observer / Sandbox Group (`design/ux/observer-and-chronicle.md` §5.3 — zero nodes in `MORTAL_PLAY`)**: adds wood-and-brass `[★ Watch / Unwatch]` (read-only safe), `[✦ Intervene]` (opens God Drawer Tab 1), and `[⚡ Possess]` (opens Drawer Tab 4 Host Comparison; disabled when dead/beast/archived/already embodied; cinnabar appears only on final irreversible confirmation) | No |
 
 ### Component Inventory
 
@@ -201,7 +204,7 @@ Default tab is **Overview** for the player and **Interact** for another person. 
 | **C2** | Name | Text (`HeadingLabel`) | Subject's name | Tooltip: standing (realm, level, sect & rank, or `"loose cultivator (tán tu)"`) |
 | **C2** | Age & lifespan | Text | `"Age 42 / 136 (94 y left)"`; amber with `⌛` under `lifespan_warn_share` (`#E0A040` on rosewood) | Tooltip: structured Lifespan `Breakdown.to_dict().steps` via `loc.fmt` |
 | **C2** | Rating | Number | Power number (Formulas E, 3-SF grouped via `loc.fmt`), `"~"` provisional, `"(stale)"` stale, `"—"` unrated | Tooltip: structured Rating/Power explanation (`base`, `offset`, one-season lag) |
-| **C2** | Tab bar | Toggle buttons (`Tab bar`) | `Interact` (NPC only), `Overview`, `Combat`, `Equipment`, `Fate & life`; pressed state + accessible name `"<Tab>, selected"` | Click, Enter, `Ctrl+Tab` / `Ctrl+Shift+Tab`, Gamepad `LT` / `RT` *(see OQ 1)* |
+| **C2** | Tab bar | Toggle buttons (`Tab bar`) | `Interact` (Mortal NPC only), `Overview`, `Biography` (default first in detached Observer Mode), `Combat`, `Equipment`, `Fate & life`; pressed state + accessible name `"<Tab>, selected"` | Click, Enter, `Ctrl+Tab` / `Ctrl+Shift+Tab`, Gamepad `LT` / `RT` *(see OQ 1)* |
 | **C3 Overview** | Portrait | Framed picture (`Illustrated.framed`) | `PortraitPicker`: painted type set or personal portrait for authored cast; missing art renders **`PlaceholderArt`** (magenta-and-ink stripes, `"PLACEHOLDER · No portrait yet"`), never a finished stand-in | Decorative (skipped by screen reader); tooltip only when placeholder |
 | **C3 Overview** | Name plaque | Text (`Illustrated.plaque`) | Subject's name on brass-bordered dark wood plaque | No |
 | **C3 Thiên phú** | Talent tiles | `Icon tile` (focus stop) | Icon, talent name, value, grade word, signed gear/tree bonus; 2 per row | Tooltip: structured talent `Breakdown.to_dict().steps` via `loc.fmt` |
@@ -220,11 +223,11 @@ Default tab is **Overview** for the player and **Interact** for another person. 
 | **C3 Fate & life (`lifespan`)** | Lifespan Breakdown | Structured lines | Full Lifespan `Breakdown.to_dict().steps` (base, curved bonus `raw → curved`, `lifespan_pct`, cap, age, years left) formatted via `loc.fmt` | Read-only (linked terms inside steps open tooltips) |
 | **C3 Interact (`who`)** | Who they are | Inset: portrait, realm, rows | Realm, sect, rank, archetype, age; Attitude (`"not met"` or band + signed number); Where (place + `"(here)"`); Home; trait chips | Rows & chips are focus stops with tooltips |
 | **C3 Interact (`ties`)** | Ties | Inset | Partner portrait medallion (`40 px`), tie kinds (`master`, `feud`, `debt`, …), partner link; `"none"` when empty; player's ties first, then up to 3 others | Partner link opens their sheet (`WindowHost` history step) |
-| **C3 Interact (`history`)** | Recent history | Inset | Last 5 chronicle events about them, or `"none"` | No |
+| **C3 Interact (`history`)** | Recent history | Inset | Compact 3–5 line chronicle preview (`"none"` when empty) + **`"Full Biography →"`** button jumping to the unrestricted paginated **`Biography`** tab (`design/ux/observer-and-chronicle.md` Surface 6) | Click / `Enter` on `"Full Biography →"` switches to `Biography` tab |
 | **C3 Interact (`verbs`)** | Verbs | Button rows in 4 groups: Social (5), Favours (3), Conflict (3), Bonds (4) | `Will / won't badge`: `"✓ will accept"` when live, or `"— <reason>"` (`"not here: [place]"`, `"locked while an event waits (look only)"`, `"cannot trade while dead"`, or `"not in the game yet"`). Reason is included in `accessibility_name`. **`Greet`** and **`Trade`** are live (`Trade` gated by `Will / won't badge` and attitude bands `neutral`/`warm`/`friendly`) | Click / Enter on `Greet` emits `person_verb`; Click / Enter on **`Trade`** emits `open_requested("barter", npc_id, "")` launching Z6 `BarterWindow` (defaulting to `Tier-2 Barter Tray` if `att >= 10` & either side holds Tier-2 items, else `Tier-1 Spare Goods`) |
 | **C4** | Reply strip | Text + `[×]` dismiss | Up to 3 wrapped result/error lines of last action | Dismiss button, next action, or panel close |
 | **C5** | Player Action Bar | 4 Buttons | `[Inventory]`, `[Đạo Đồ]`, `[Rankings]`, **`[Companions]`** (`BeastsWindow`) | Click, Enter (`open_requested`) |
-| **C5** | NPC Action Bar | Up to 4 Buttons | `[Pin / Unpin]`, `[Relations]`, `[Practice fight]` (living non-beasts only), `[Travel there]` (elsewhere & alive only) | Click, Enter (`person_*` actions) |
+| **C5** | NPC Action Bar | Up to 4 mortal buttons + contextual Observer/Sandbox group | Mortal: `[Pin / Unpin]`, `[Relations]`, `[Practice fight]` (living non-beasts only), `[Travel there]` (elsewhere & alive only). **Strictly when `observer_mode == true` or `sandbox_mode == true` (zero nodes in `MORTAL_PLAY`, matching C5 Action Bar (`L197`) & `design/ux/observer-and-chronicle.md` §5.3)**: appends contextual wood-and-brass `[★ Watch / Unwatch]`, `[✦ Intervene]`, and `[⚡ Possess]` (disabled on dead/beast/archived/already-embodied; cinnabar strictly on final irreversible confirmation inside Drawer/modal) | Click, Enter (`person_*` / Observer & Sandbox actions) |
 
 Sections never vanish: an empty section displays `"none"` (or `"none yet"`). The Combat stats section reads the compiled fighter (identical to a real/practice fight).
 
@@ -254,7 +257,7 @@ Sections never vanish: an empty section displays `"none"` (or `"none yet"`). The
 | **Another Person (Look-Only)** | `subject != ""` and `subject != player_id` | Interact tab first and open; Công pháp `[Change]`, Bottleneck, `CombatTab` edits disabled; `Khí Đạo` row rendered as plain read-only text (never opens `RefiningWindow`); C5 swaps to NPC action bar |
 | **Person Not Met / Elsewhere / Gone** | Unmet NPC, NPC at another place, or stale history entry (`{gone: true}`) | **Not met**: Attitude reads `"not met"`, nothing hidden. **Elsewhere**: Where omits `"(here)"`, all verbs including `Trade` greyed `"not here: [place]"`, `[Travel there]` shown. **Gone**: body shows `"This window's subject is gone."`, `<` / `>` history arrows stay working, zero error |
 | **Missing Art (`PlaceholderArt`)** | Missing portrait texture or missing trait icon file | Portrait frame and trait chip render `PlaceholderArt` (magenta-and-ink stripes, `"PLACEHOLDER"` tooltip), keeping exact layout geometry; never an empty box or finished-looking stand-in |
-| **Compact (`< 1500 px` / `1280×720`)** | Layout width `< 1500 px` (`compact_width`) | C2 collapses to 2 lines (name + numbers on line 1, Tab bar on line 2); non-Overview tabs stack parchment insets into 1 column; `CombatTab` keeps `C2` Board (`~52%`) uncrushed; zero horizontal scroll; `>= 16 px` body / `>= 14 px` secondary text floors preserved |
+| **Compact (`< 1500 px` / `1280×720`)** | Layout width `< 1500 px` (`compact_width`) | C2 collapses to 2 lines (name + numbers on line 1, Tab bar on line 2); non-Overview tabs stack parchment insets into 1 column; `CombatTab` keeps `C2` Board (`~52%`) uncrushed; zero horizontal scroll; Art Bible §7.11 type scale (`hud.md:826`) preserved |
 | **Timed Elements Summary** | Cross-screen timed feedback | `tooltip_delay` `300 ms` (adjustable), `tooltip_lock_delay` `1,000 ms` (adjustable), `tooltip_close_grace` `300 ms` (adjustable), `refusal_seconds` `2,000 ms`, `resolve_notice_delay` `300 ms`. Armed `Confirm in place` and `Inline chooser` **never time out** |
 
 ---
@@ -290,7 +293,7 @@ Sections never vanish: an empty section displays `"none"` (or `"none yet"`). The
 
 ## Data Requirements
 
-- **Pure-Peek Boundary (`ADR-0006`)**: One read, `GameQuery.character(s, person_id)` (`""` or player id for player), returns a deep copy (`duplicate(true)`) of all fields shown in the window without mutating `WorldDB`, `to_dict()`, or `session.rng`, and without creating a rating record or marking an unmet NPC met. `src/ui/` holds zero references to `WorldDB` or non-allowlisted `GameSession` internals.
+- **Pure-Peek Boundary (`ADR-0006` / `ADR-0017`)**: Core sheet fields read through `GameQuery.character(s, person_id)` (`""` or player id for player), and paginated Biography, Lineage, Ambition/Travel, and causal breadcrumbs read through **`GameQuery.biography(s, pid, opts)`** (`25/page`, `< 33 ms`, keyed by `(state_revision, mode, subject, filter, page, page_size, locale)`). Both return deep copies (`duplicate(true)`) without mutating `WorldDB`, `to_dict()`, or `session.rng`, and without creating a rating record or marking an unmet NPC met. `src/ui/` holds zero references to `WorldDB` or non-allowlisted `GameSession` internals.
 - **Frozen `DataRegistry` / `GameData` Single-Reader Rule (`ADR-0012`)**: All static content (`traits.json`, `cultivation_realms.json`, `ui_windows.json`, techniques, items, talismans, refining tables) is read exclusively from frozen `DataRegistry` / `GameData` inside `GameQuery.character` / `GameQuery.traits_view`. **Direct `FileAccess` reads of `res://assets/data/traits.json` or any `assets/data/*.json` inside `CharacterWindow` or `src/ui/` are forbidden.** Ephemeral `StatSheet` is built once per refresh inside `GameQuery`, never per hover frame (`ADR-0013`).
 - **Structured `Breakdown.to_dict().steps` (`ADR-0013` & `ADR-0005`)**: Every derived-number Breakdown returned by `GameQuery.character` (Lifespan, Cultivation Rate, Breakthrough Chance, 6 Talents, Vitals, Technique Speed) is passed as structured **`Breakdown.to_dict()`** (`{total, steps: [{label, step_label, op, value, pct, lo, hi, bound_kind, clamped_side, ...}]}`), rendered in `CharacterWindow` and `TooltipLayer` via dependency-injected `LocaleFormat` (`loc.fmt`). **Calling `Breakdown._fmt()`, `Breakdown.fmt()`, or coupling to plain-text `Breakdown.lines()` in `CharacterWindow` / `src/ui/` is forbidden.**
 - **Update Frequency**: Read on window open, after every completed `BackgroundCall` job (action or End turn), and on `WindowHost` Back/Forward steps. Never polls; never reads while `BackgroundCall` is active (`TooltipLayer.busy.call() == true`).
@@ -312,6 +315,7 @@ Sections never vanish: an empty section displays `"none"` (or `"none yet"`). The
 | Traits | NPC Traits (`GameQuery.traits_view` via frozen `GameData`) | `"none yet: deeds and fate give traits as your life goes on"` |
 | Interact: who, ties, history | NPC Relationships (`GameQuery.person`) | `"not met"`, `"none"` |
 | Interact: verbs (`Greet`, `Trade`) | NPC Interaction (`npc-interaction-dialogue.md`) + Market (`#20`, `market.md`) | Greyed with explicit reason (`not here`, `locked`, `dead`, `not built`) |
+| Biography / Ambition & Travel | Observer & God Mode (`#50`, `observer-god-mode.md`) + NPC Agency & Arcs (`#51`, `npc-agency-and-arcs.md`) via `GameQuery.biography(s, pid, opts)` | Veiled below `Friendly >= 30` unless fresh `knowledge.rumour_seen[pid]` in Mortal Play (omniscient in Observer Mode); `"Life record archived"` for compacted Tier-2 stubs; `"Origin lost to history"` when `cause_ref` absent |
 
 ---
 
@@ -326,6 +330,7 @@ Sections never vanish: an empty section displays `"none"` (or `"none yet"`). The
 | Player `C3 Crafts` **Khí Đạo** row | `open_requested("refining", "", "")` (`FullScreenHost`, `{tab: 0, return_to: "map"}`) | Player sheet only; never emitted on NPC sheets |
 | NPC `Interact` **`Trade`** verb | **`open_requested("barter", npc_id, "")`** | Launches Z6 `BarterWindow` (`width: 0.62`, 1 history step) |
 | NPC `Interact` `Greet` / C5 buttons | `person_verb [id, verb]`, `person_pin [id, pin_on]`, `person_relations [name]`, `person_fight [id]`, `person_travel [place_id]` | Handled by `MapScreen` |
+| Contextual Observer / Sandbox `C5` (`[★ Watch / ★★]`, `[✦ Intervene]`, `[⚡ Possess]`) | `observer_watch_toggled(pid, watched, star_level)` (`GameSession.observer_set_watch`), `observer_intervene_requested(pid)` (opens God Drawer Tab 1), `observer_possess_requested(pid)` (opens Drawer Tab 4 Host Comparison) | Strictly injected when `observer_mode == true` or `sandbox_mode == true` (zero nodes in `MORTAL_PLAY`); Watch/Star disabled while `TurnController.resolving == true` (`ADR-0006`); wood/brass launchers only (`design/ux/observer-and-chronicle.md` §5.3) |
 | Body entity links (tie → person, gear → inventory) | `open_requested("person", partner_id, "")`, `open_requested("inventory", item_id, "")` | Standard `WindowHost` history push |
 | Tab switches, section jumps, tooltip opens, Inspector collapse | `null` (UI-local state only) | Zero `GameSession` / `WorldDB` mutation |
 
@@ -353,7 +358,7 @@ Sections never vanish: an empty section displays `"none"` (or `"none yet"`). The
 
 Committed tier: **Standard + Reduced Motion + AccessKit menu/panel screen-reader support** (`design/accessibility-requirements.md`).
 
-- **Text & Hit-Target Floors**: Body and panel text `>= 16 px`, secondary/tooltip detail `>= 14 px` at `1080p` / `100%` `UiScale` (scaling cleanly at `75%–150%`); interactive hit targets `>= 24×24` screen px at `75%` scale (`32` layout px); lock badges (`🔒`) `>= 16 px`.
+- **Type Scale & Hit-Target Floors (Art Bible §7.11, `hud.md:826`)**: Follows the Art Bible §7.11 recommended type scale (`11–28 px` at `100%` scale — body typically `14–16 px`, secondary/tooltip detail `14 px`, micro-labels/badges `11–13 px`, retiring the old hard `14/16 px` minimum font-size floor per 2026-12-01 ruling), governed by `>= 4.5:1` contrast, visual legibility review at `1280×720` and `1920×1080`, and `75%–150%` `UiScale` + automatic scaling above `1080p`; interactive hit targets `>= 24×24` screen px at `75%` scale (`32` layout px); lock badges (`badge_lock_brass.png`) `>= 16 px`.
 - **Binding Contrast Targets**:
   - Text on parchment (`#E3D4AE` / `Illustrated.PAPER`) AND bone text on dark rosewood (`Illustrated.GROUND`, plaque, tab buttons): **`>= 4.5:1`** (WCAG AA).
   - Amber warnings on parchment (e.g., *Phù Bảo* missing/trivial guard, realm-cap warning): strictly **`#6E4600`** (`>= 4.5:1` on parchment; never wood-only `#E0A040` on parchment; `#E0A040` is reserved for dark rosewood headers like C2 lifespan warning `⌛`).
@@ -384,7 +389,7 @@ Committed tier: **Standard + Reduced Motion + AccessKit menu/panel screen-reader
 
 | Layout-Critical Element | EN Max Chars | VI Max Chars | `+40%` `en_PSEUDO` Budget | Overflow Behavior |
 |---|---:|---:|---:|---|
-| Tab bar labels (`Interact`, `Overview`, `Combat`, `Equipment`, `Fate & life`) | 12 | 16 | 17 | `HFlow` wrap / grow height if needed; never clip |
+| Tab bar labels (`Interact`, `Overview`, `Biography`, `Combat`, `Equipment`, `Fate & life`) | 12 | 16 | 17 | `HFlow` wrap / grow height if needed; never clip |
 | Name plaque (`C3 Overview`) | 24 | 30 | 34 | Wraps to 2 lines cleanly (`AUTOWRAP_WORD_SMART`) |
 | Thiên phú & Vitals tile labels | 14 | 18 | 20 | Wraps inside tile header; value line never truncates numbers |
 | Trait tooltip title (`name (Hán-Việt)`) | 32 | 38 | 45 | Wraps inside `TooltipLayer` panel |
@@ -402,7 +407,7 @@ Committed tier: **Standard + Reduced Motion + AccessKit menu/panel screen-reader
 - [ ] `[GdUnit]` **ADR-0012 & ADR-0013 compliance**: Static scan & unit test verify `character_window.gd` contains zero `FileAccess` reads of `assets/data/*.json` (all traits/static data flow from frozen `GameData` via `GameQuery`), zero calls to `Breakdown._fmt()`, `Breakdown.fmt()`, or `Breakdown.lines()`, and renders all tooltips & Lifespan Breakdown from structured `Breakdown.to_dict().steps` via `loc.fmt`.
 - [ ] `[GdUnit]` **ADR-0010 compliance**: Static scan & unit test verify `character_window.gd` uses dependency-injected `loc.t()` / `loc.tn()` / `loc.resolve_data()` / `loc.fmt.*` with zero bare `tr()`, `tr_n()`, or `TranslationServer.translate()`, and uses `Khí Đạo` / `Luyện Bảo` (never bare `"Luyện Khí"` for refining).
 - [ ] `[GdUnit]` **ADR-0005 compliance**: `CharacterWindow` never assigns a `bool` to `TooltipLayer.busy` (reads host-owned `Callable`); `C4 Reply strip` uses `AccessibilityServer.LIVE_POLITE`, and `Refusal note` / armed breakthrough / error use `AccessibilityServer.LIVE_ASSERTIVE` (zero references to deprecated `DisplayServer.AccessibilityLiveMode`); OS reduced-motion checks use strict `== 1`.
-- [ ] `[GdUnit]` **Player tabs & sections**: Player view builds 4 tabs (`Overview`, `Combat`, `Equipment`, `Fate & life`, no `Interact`), with `CharacterWindow.tab_of(section)` mapping `"formation"` and `"combat"` to `Combat` and all sections matching `SECTIONS` order; `Ctrl+Tab` / `Ctrl+Shift+Tab` step and wrap cleanly.
+- [ ] `[GdUnit]` **Player, Mortal NPC & Detached Observer tabs & sections**: Player view builds 5 tabs (`Overview`, `Biography`, `Combat`, `Equipment`, `Fate & life`, no `Interact`, default `Overview`); Mortal Play / `POSSESSED_SANDBOX` NPC view builds 6 tabs (`Interact`, `Overview`, `Biography`, `Combat`, `Equipment`, `Fate & life`, default `Interact`); detached Observer Mode (`player == null`) NPC view builds 5 tabs (`Overview`, `Biography`, `Combat`, `Equipment`, `Fate & life`, `Interact` omitted, **`Biography` default first tab**), with `CharacterWindow.tab_of(section)` mapping `"formation"` and `"combat"` to `Combat` and all sections matching `SECTIONS` order; `Ctrl+Tab` / `Ctrl+Shift+Tab` step and wrap cleanly.
 - [ ] `[GdUnit]` **M1 `BeastsWindow` `[Companions]`**: Player C5 action bar displays exactly 4 buttons (`Inventory`, `Đạo Đồ`, `Rankings`, `Companions`), and activating `[Companions]` emits `open_requested("beasts", "", "")`.
 - [ ] `[GdUnit]` **M1 `RefiningWindow` `Khí Đạo` & Natal Badge**: Player `C3 Crafts` `Khí Đạo` row shows `L/9`, XP, `refining_success`, `refine_grade_chance` and emits `open_requested("refining", "", "")`; on any NPC sheet the `Khí Đạo` row is non-interactive plain text and emits nothing. `C3 Gear` shows `Active +X.X%` vs `Paused — unslotted` for the attuned Natal Treasure.
 - [ ] `[GdUnit]` **M1 `TalismanScreen` `CombatTab` `C1–C5`**: Combat tab renders Formation Editor, Dedicated Talisman Slots (`"Outside Formation"`), click-to-assign combat talismans & max `1` *Phù Bảo*, collapsible Guard & *Phù Bảo* Inspector (`Owned / Cap`, 6 presets + custom guard, `● ● ○` + `2/3` pips, `gap >= 1` `pb_windup`/`qi_cost`/blood-essence cost, Blind-Fight Auto-Arm default `ON` with exact helper text, `#6E4600` amber `⚠` on missing/trivial *Phù Bảo* guard), and grouped Defence/Offence/Sustain/Resistances tiles with `%` vs points units.
@@ -410,8 +415,8 @@ Committed tier: **Standard + Reduced Motion + AccessKit menu/panel screen-reader
 - [ ] `[GdUnit]` **Bottleneck & Công pháp rules**: Bottleneck appears only at great perfection, shows `use_talisman` toggle (ON by default on first pill attempt, step-lock badge), attempts/failure insight, bare cap, main-method realm-cap warning, and emits `action_requested("breakthrough", [confirm_bare, use_talisman])` only on `[Confirm]` (initial focus `[Cancel]`). Công pháp renders `#6` slot when held, auxiliary harmony (`×1.15/×1.00/×0.60`), `[beyond its realm]`, and pre-slot speed/ramp preview.
 - [ ] `[GdUnit]` **Look-only, Refusal, Error, History & Missing Art**: Under any non-`"none"` `pending_blocker().kind`, all mutating controls lock with `🔒`; failed/non-`Dictionary` job writes recovery text to `Reply strip` with zero mutation; dead/gone history entries remain navigable via `<` / `>`; missing portrait or missing trait icon builds `PlaceholderArt` (never blank or generic stand-in).
 - [ ] `[GdUnit]` **Performance**: Opening (read + build) for player Overview and heaviest NPC Interact fixture takes `< 50 ms`; tab switching takes `< 50 ms`.
-- [ ] `[Screenshot]` `1280×720` (compact: 2-line C2 header, 1-column non-Overview insets, uncrushed `CombatTab` `C2` board) and `1920×1080` at `75%`, `100%`, and `150%` UI scale across `Overview`, `Combat`, `Equipment`, `Fate & life`, and `Interact`: `62%` width, zero clipping, `>= 16 / 14 px` text floors, `>= 4.5:1` text contrast (both parchment and dark wood) and `>= 3:1` non-text contrast, `#6E4600` amber warnings on parchment. Retained in `production/qa/evidence/`.
-- [ ] `[Screenshot]` **`en_PSEUDO` (`+40%`) & `vi` locale pass**: All 5 tabs at `1280×720` and `1920×1080` show zero clipping, zero horizontal scroll, and clean Vietnamese double-diacritic line-height (`1.35–1.55`). Retained in `production/qa/evidence/`.
+- [ ] `[Screenshot]` `1280×720` (compact: 2-line C2 header, 1-column non-Overview insets, uncrushed `CombatTab` `C2` board) and `1920×1080` at `75%`, `100%`, and `150%` UI scale across `Overview`, `Biography`, `Combat`, `Equipment`, `Fate & life`, and `Interact`: `62%` width, zero clipping, Art Bible §7.11 type scale (`hud.md:826`), `>= 4.5:1` text contrast (both parchment and dark wood) and `>= 3:1` non-text contrast, `#6E4600` amber warnings on parchment. Retained in `production/qa/evidence/`.
+- [ ] `[Screenshot]` **`en_PSEUDO` (`+40%`) & `vi` locale pass**: All 6 mortal / 5 detached Observer tabs at `1280×720` and `1920×1080` show zero clipping, zero horizontal scroll, and clean Vietnamese double-diacritic line-height (`1.35–1.55`). Retained in `production/qa/evidence/`.
 - [ ] `[Manual]` Keyboard-only, mouse-only, and Gamepad Partial traversal reaches every control; `Q`/`F2`/Gamepad `Y` opens locked tooltips on tiles, cards, and trait chips; Reduced Motion (`in-game` and OS `== 1`) opens panel instantaneously (`0 ms`); NVDA announces region name (`"Character sheet, <Name>"`), section headings, selected tab state, polite `C4 Reply strip` / tab switches (`AccessibilityServer.LIVE_POLITE`), and assertive `Refusal note` / armed breakthrough confirm (`AccessibilityServer.LIVE_ASSERTIVE`).
 
 ---

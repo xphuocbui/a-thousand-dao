@@ -840,6 +840,8 @@ avenger and gratitude events, at most `avenger_max` and `gratitude_max` a season
 | Quests (#31) | Soft | Disciples' errands as Errand-tier quests; offers that read ties; `tie_share` for quest reactions |
 | Sects & Missions (#26) | Soft | Sư đồ for succession |
 | LLM Game Master (#29, parked) | Soft, optional | Tie kinds for narration; never required |
+| Observer & God Mode (#50) | Soft | Allows God-Mode tie/master/`dao_lu` weaving (`design/gdd/observer-god-mode.md`) |
+| All-Agent NPC Agency, Travel & Emergent Arcs (#51) | Soft | Reads `Ties` (`SENIOR_AND_CORE_RANKS`, strong ties, vendettas, `attitude >= 30` mortal visibility) and writes bonds/feuds via `TieTick` (`S8b_ties`; `design/gdd/npc-agency-and-arcs.md`) |
 
 **Back-links written 2026-11-21** (after approval):
 - **NPC Interaction & Dialogue** rule 11: favour and `favour_cost` replace `help_cost`; the repay verb's entries and

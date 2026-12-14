@@ -5,10 +5,10 @@
 > deliberately compact and readable: flat buttons and labels directly on the Z2 Rosewood wood plate (`#2A1A12`–`#40291B`),
 > no portraits or large icons.
 > **Author**: Claude + ux-designer
-> **Last Updated**: 2026-11-30
+> **Last Updated**: 2026-12-14 (synced 8-key `"frontend"` save block per `ADR-0007` 2026-12-14 amendment; mortal `outliner_pins` cap stays `12`)
 > **Platform Target**: PC (Windows); keyboard and mouse primary, gamepad Partial (`design/ux/hud.md` Platform Adaptation)
 > **Template**: UX Spec (lean: the headings of `design/ux/person.md`)
-> **Sources**: `design/ux/hud.md` (Z2; element 6; States `"Nothing to show"`; Visual Budget auto-collapse; Tuning Knobs), `design/ux/character-sheet.md` (Pin / Unpin on NPC Interact tab), `design/ux/beasts-window.md` & `design/gdd/spirit-beasts.md:657` (`COMPANIONS` group, `"colony:"` namespacing), `design/ux/market-window.md:97–98, 772` (Z1a Auction/Claim boundary), `design/ux/interaction-patterns.md:443–452` (Outliner, Toast), `design/art/art-bible.md` §4 (`:196–209` wood-plate contrast), `design/accessibility-requirements.md`, `docs/architecture/ADR-0005`, `ADR-0006`, `ADR-0007` (2026-11-29 amendment), `ADR-0010`, `ADR-0011`.
+> **Sources**: `design/ux/hud.md` (Z2; element 6; States `"Nothing to show"`; Visual Budget auto-collapse; Tuning Knobs), `design/ux/character-sheet.md` (Pin / Unpin on NPC Interact tab), `design/ux/beasts-window.md` & `design/gdd/spirit-beasts.md:657` (`COMPANIONS` group, `"colony:"` namespacing), `design/ux/market-window.md:97–98, 772` (Z1a Auction/Claim boundary), `design/ux/interaction-patterns.md:443–452` (Outliner, Toast), `design/art/art-bible.md` §4 (`:196–209` wood-plate contrast), `design/accessibility-requirements.md`, `docs/architecture/ADR-0005`, `ADR-0006`, `ADR-0007` (2026-11-29 & 2026-12-14 amendments), `ADR-0010`, `ADR-0011`.
 > **Patterns used**: Outliner (**variant flagged for `interaction-patterns.md:443–452`**: single scrollable list grouped `Ongoing / Quests / Stories / People / Places / Companions` instead of tabs; pins preserve pin order with no sorting; names wrap in the `144 px` column; live value is the band word, stage/seasons, companion status, or travel time with exact numbers in tooltip), Link styles, Nested lockable tooltip (`ADR-0005`), **Toast** (`toast_seconds`).
 
 ---
@@ -176,7 +176,7 @@ One read, **`GameQuery.outliner(s, pins)`** (pure-peek deep copy via `ADR-0006`;
 | `stories` (`[{id, name, stage_label, budget_left}]`) | Story Chains (`#31`) | Open, post-action, End turn | Empty array hides `STORIES` heading; missing `stage_label` falls back to `stage` or `"—"` |
 | **`companions`** (`[{pin_id, id, kind, name, stage, loyalty, injured, alive, released, count, evolve_min_count, care_mode, active}]`) | Spirit Beasts (`#19`) via `GameQuery.outliner(s, pins)` | Open, post-action, pin change, End turn | Empty array hides `COMPANIONS` heading; dead/released/disbanded renders `"† died"` / `"released"` / `"disbanded"` until unpinned |
 
-### Pin Persistence & `ADR-0007` (2026-11-29 Amendment) / `ADR-0011` Contract
+### Pin Persistence & `ADR-0007` (2026-11-29 & 2026-12-14 Amendments) / `ADR-0011` Contract
 
 1. **Colony ID Namespacing (`spirit-beasts.md:657`):** Pinned Spirit Insect colonies are stored in `outliner_pins` with
    the explicit prefix **`"colony:" + colony_id`** (whereas people and beasts store raw `WorldDB` IDs), guaranteeing zero
@@ -185,8 +185,8 @@ One read, **`GameQuery.outliner(s, pins)`** (pure-peek deep copy via `ADR-0006`;
    seed + player id (`MapScreen._is_test_run()` keeps them strictly in memory on `--demo`, `--shot-and-quit`, and
    `--windowed-run` test runs).
 3. **Pre-Job `"frontend"` Save Snapshot (`ADR-0006` D6, `ADR-0007`, `ADR-0011` D6.4):** Before launching the off-thread
-   `BackgroundCall` save job, `MapScreen` snapshots a **deep copy on the main thread** of the 4-key `"frontend"` block
-   (`outliner_pins`, `focus_baselines`, `once_per_bottleneck`, `once_per_lifespan`). The worker attaches `out["frontend"]`
+   `BackgroundCall` save job, `MapScreen` / `MapSaveCoordinator` snapshots a **deep copy on the main thread** of the 8-key `"frontend"` block
+   (4 mortal + 4 observer keys; `ADR-0007` 2026-12-14 amendment; mortal `outliner_pins` cap stays `12` — mortal keys `outliner_pins`, `focus_baselines`, `once_per_bottleneck`, `once_per_lifespan` plus observer keys `observer_last_run_speed`, `observer_auto_pause`, `observer_drawer_open`, `map_traveler_filter`). The worker attaches `out["frontend"]`
    and runs `JSON.stringify(data, "", false, true)` + `SaveStore.write()` off-thread (`<= 16.7 ms` main-thread budget).
 4. **Per-Field Typed Load Guards (`ADR-0007`):** On load completion, `_on_load_done` validates `block is Dictionary` and
    `block.get("outliner_pins") is Array` independently (filtering to strings, deduplicating, and capping at
@@ -296,7 +296,7 @@ Tier: **Standard**, plus reduced motion and screen-reader support (`design/acces
 - [ ] `[GdUnit]` With no Ongoing items, Quests, Stories, pinned People, or pinned Companions, the empty line displays **`"Nothing pinned yet"`** (with how-to-pin tooltip) beneath automatic `Home`/`Seat` rows.
 - [ ] `[GdUnit]` **`Ongoing` (Event & Mercy), `Quests`, & `Stories`:** Waiting events and Mercy decisions render under `ONGOING` emitting `event_requested`; active quests render under `QUESTS` (`⚠` + `#E88A78` on tight deadline, emitting `quest_requested(id)`); active stories render under `STORIES` (`✦ <name>`, emitting `story_requested(id)`).
 - [ ] `[GdUnit]` **`COMPANIONS` & `"colony:"` Namespacing (`spirit-beasts.md:657`):** Pinning a Spirit/Natal Beast or Spirit Insect Colony populates `COMPANIONS`, stores colonies as `"colony:" + colony_id` in `outliner_pins` (zero ID collision with `WorldDB` records), emits `companion_requested(id)` on activate, displays `"† died"` / `"released"` / `"disbanded"` if lost, and shares `outliner_pins_max = 12` with `PEOPLE` (refusing the 13th pin with toast **`"Outliner full (12 pins max)"`**).
-- [ ] `[GdUnit]` **Persistence & `ADR-0007` (2026-11-29 Amendment):** Live pins persist per world + player in `user://outliner_pins.cfg` (in-memory during `MapScreen._is_test_run()`). Saving snapshots a deep copy of the 4-key `"frontend"` block on the main thread **before** launching `BackgroundCall` and writes off-thread. Loading restores saved pins; an older save without `"frontend"` or a malformed payload (`"frontend": "bad"` or `"outliner_pins": 123`) leaves live pins untouched with zero crash and zero `_menu.set_busy(false)` deadlock.
+- [ ] `[GdUnit]` **Persistence & `ADR-0007` (2026-11-29 & 2026-12-14 Amendments):** Live pins persist per world + player in `user://outliner_pins.cfg` (in-memory during `MapScreen._is_test_run()`). Saving snapshots a deep copy of the 8-key `"frontend"` block (4 mortal + 4 observer keys; `ADR-0007` 2026-12-14 amendment; mortal `outliner_pins` cap stays `12`) on the main thread **before** launching `BackgroundCall` and writes off-thread. Loading restores saved pins; an older save without `"frontend"` or a malformed payload (`"frontend": "bad"` or `"outliner_pins": 123`) leaves live pins untouched with zero crash and zero `_menu.set_busy(false)` deadlock.
 - [ ] `[GdUnit]` Collapsing hides rows at `0 ms`, emits `toggled(false)`, and stores `outliner_open`; compact `1280 × 720` collapses automatically only when `outliner_open` was never explicitly set.
 - [ ] `[GdUnit]` **Input & Focus Recovery:** `×`, `Delete` (on any focused control of a pinnable row), and Gamepad `X` unpin cleanly and move focus deterministically to the next sibling row, else previous row, else Header toggle; `Q`/`F2`/Gamepad `Y`/hover open `TooltipLayer` tooltips on every row (including Home/Seat Place rows; zero `Control.tooltip_text`; host-owned `TooltipLayer.busy: Callable` never overwritten with a `bool`).
 - [ ] `[GdUnit]` **Performance:** `GameQuery.outliner(s, pins)` + UI rebuild for `12` pins (People + Companions) + `Ongoing` + `Quests` + `Stories` + `Places` completes in **`<= 16.7 ms` (target `<= 5 ms`)** on the main thread with zero frame hitch and zero `GameSession` reads during `BackgroundCall` (`ADR-0006`).

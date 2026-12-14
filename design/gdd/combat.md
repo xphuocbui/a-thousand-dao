@@ -1428,6 +1428,8 @@ like the other time keys (rule 10).
 | Debug Terminal (#36), Game UI (#37) | Soft | Log, preparation data, fight screen, `display_power` / Elo rating | Implemented (`#36` GDD approved 2026-11-29, `design/gdd/debug-terminal.md`; `#37` UX specs approved in `design/ux/`, incl. `fight-screen.md`) |
 | World DB (#3) | Soft | Notable fight record | Implemented; GDD approved 2026-11-28 (`design/gdd/world-database.md`; OQs ratified 2026-11-29) |
 | NPC Relationships (#46) | Soft | A companion (the player's đồng hành) and at most `help_max` answering sworn sibling join a fight as companion sources (rule 19); a person needs a power share for Formula J (Open Questions 28) | Implemented (`Ties`, `TieTick`); GDD approved 2026-11-21 (`design/gdd/npc-relationships.md`) |
+| Observer & God Mode (#50) | Soft | Executes authoritative God-Mode forced duels and outcome-conditioned `"reenactment"` spectator replays via off-thread `CombatService.resolve()` (`## Job.`, zero world/RNG mutation) from pre-settlement `FighterCompiler` snapshots | Designed (`design/gdd/observer-god-mode.md`); lists Combat |
+| All-Agent NPC Agency & Emergent Arcs (#51) | Soft | Resolves S8.3 co-location encounters and emergent arc duels strictly in O(1) via `RatingService.world_fight()` / `CombatPower.duel` (never calling `CombatService.resolve()` inside `WorldTicker.tick()`) | Designed (`design/gdd/npc-agency-and-arcs.md`); lists Combat |
 
 **Bidirectional check.** Character Stats, Realms, Cultivation Techniques, the Đạo Đồ and the Way
 already list Combat, and so do the four sub-systems (Combat Defence & Healing, Combat Damage Types, the Modifier

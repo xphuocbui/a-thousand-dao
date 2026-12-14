@@ -1238,6 +1238,8 @@ earns contribution faster than a sect's stock refills). Each needs the 400-seaso
 | NPC Build Generation (#24) (new, 2026-11-25) | Soft | `npc-builds.md` Rules 2b & 5e: `scripture_pavilion` ordering before `_step_random_fill`/`_intake`, Rule 20b `lineage` & `tree_route` execution, and `khach_khanh` skip | Designed (`npc-builds.md`) |
 | Travel & Map (#25) (density, new 2026-11-25) | Soft | `seat_array_density` added to the seat place's density (rule 3a, F22) | Owed |
 | Great Projects (#49) | Soft | `free_level = ceil(I / 2)` (F2), `npc_alloc` bounded inside `_treasury_rule`'s clamped `burned` & `works_due` last-priority billing in `SectWorks.upkeep` (`ADR-0008` D7) (F3), `ho_thanh_dai_tran` `def` lift (F8), `tang_kinh_cac` Institutions equivalent & member-only pledge `cp_gain` (F12), `St`, `open_out[1..4]`, `great_project_fee` | Yes (`great-projects.md` lists `#26`) |
+| Observer & God Mode (#50) | Soft | Invokes `SectPolitics` sandbox decrees (`force_succession`, `set_relation`, `force_rebellion`, `set_vassal_loyalty`) and archives dynasties/wars in `WorldLedgers` (`w_world_ledgers`, keeping `w_wars` operational) | Yes (`design/gdd/observer-god-mode.md`) |
+| All-Agent NPC Agency, Travel & Emergent Arcs (#51) | Soft | Tracks senior ranks (`SENIOR_AND_CORE_RANKS`), sect admissions, and rivalries | Yes (`design/gdd/npc-agency-and-arcs.md`) |
 
 **Back-links:** Realms (`canh-gioi.md`), Combat (`combat.md`), Quests, Cultivation Techniques and Item Database already list Sects.
 *(Amended 2026-11-25.)* Character Stats now needs a line: Sects reads realm and, for no-lean sects, one talent

@@ -1,6 +1,6 @@
 # Godot UI — Quick Reference
 
-Last verified: 2026-10-17 (4.7 changes); 2026-02-12 (rest) | Engine: Godot 4.7
+Last verified: 2026-12-14 (`Control.focus_behavior_recursive` & `Control.mouse_behavior_recursive` verified via installed Godot 4.7.1 ClassDB); 2026-10-17 (4.7 changes); 2026-02-12 (rest) | Engine: Godot 4.7
 
 ## What Changed Since ~4.3 (LLM Cutoff)
 
@@ -24,8 +24,9 @@ Last verified: 2026-10-17 (4.7 changes); 2026-02-12 (rest) | Engine: Godot 4.7
 
 ### 4.5 Changes
 - **FoldableContainer**: New accordion-style UI node for collapsible sections
-- **Recursive Control behavior**: Disable mouse/focus for entire node hierarchies
-  with a single property
+- **Recursive Control behavior**: Disable mouse and/or keyboard focus for entire node hierarchies via two separate properties (verified on Godot 4.7.1 ClassDB):
+  - `Control.focus_behavior_recursive` (`Control.FocusBehaviorRecursive`: `FOCUS_BEHAVIOR_INHERITED = 0`, `FOCUS_BEHAVIOR_DISABLED = 1`, `FOCUS_BEHAVIOR_ENABLED = 2`) — disables **keyboard/gamepad focus ONLY** (does **NOT** block mouse clicks)
+  - `Control.mouse_behavior_recursive` (`Control.MouseBehaviorRecursive`: `MOUSE_BEHAVIOR_INHERITED = 0`, `MOUSE_BEHAVIOR_DISABLED = 1`, `MOUSE_BEHAVIOR_ENABLED = 2`) — disables mouse input recursively across the subtree (**caveat:** setting `MOUSE_BEHAVIOR_DISABLED` on a container root disables `get_viewport().gui_get_hovered_control()` for all descendants and suppresses child hover tooltips)
 - **Screen reader support**: Control nodes work with AccessKit
 - **Live translation preview**: Test different locales in-editor
 - **`RichTextLabel.push_meta`**: Added optional `tooltip` parameter (from 4.4)
@@ -67,12 +68,34 @@ func _ready() -> void:
 # Configure via editor properties or code
 ```
 
-### Recursive Disable (4.5 — NEW)
+### Recursive Disable (4.5 — NEW, verified on Godot 4.7.1 ClassDB)
 ```gdscript
-# Disable all mouse/focus interactions for a hierarchy
-# Useful for disabling entire menu sections
-%SettingsPanel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-# In 4.5+, this can propagate recursively to children
+# Two separate recursive properties on Control (introduced in Godot 4.5):
+#   Control.focus_behavior_recursive : Control.FocusBehaviorRecursive
+#     - Control.FOCUS_BEHAVIOR_INHERITED = 0
+#     - Control.FOCUS_BEHAVIOR_DISABLED  = 1
+#     - Control.FOCUS_BEHAVIOR_ENABLED   = 2
+#   Control.mouse_behavior_recursive : Control.MouseBehaviorRecursive
+#     - Control.MOUSE_BEHAVIOR_INHERITED = 0
+#     - Control.MOUSE_BEHAVIOR_DISABLED  = 1
+#     - Control.MOUSE_BEHAVIOR_ENABLED   = 2
+#
+# CRITICAL:
+# 1. focus_behavior_recursive = FOCUS_BEHAVIOR_DISABLED disables keyboard focus ONLY
+#    and does NOT block mouse clicks.
+# 2. Setting mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED on a container
+#    root disables get_viewport().gui_get_hovered_control() for the entire subtree and
+#    suppresses all child hover tooltips.
+#
+# For disabled buttons that must keep hover tooltips and keyboard focus live (Art Bible §7.12),
+# do NOT set mouse_behavior_recursive = MOUSE_BEHAVIOR_DISABLED on the container root; use
+# per-button BaseButton.disabled = true + handler busy guards + TooltipLayer.set_tip() instead:
+%CommitButton.disabled = true
+
+# Reserve mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED strictly for non-tooltip
+# subtrees where suppressing pointer hit-testing and hover tooltips is intentionally desired:
+%NonTooltipOverlay.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
+%NonTooltipOverlay.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
 ```
 
 ### Localization-Ready UI (best practice)
@@ -88,6 +111,7 @@ label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
 ## Common Mistakes
 - Assuming `grab_focus()` affects mouse focus (keyboard/gamepad only in 4.6)
+- Assuming `Control.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED` blocks mouse clicks (it blocks keyboard/gamepad focus ONLY), or setting `Control.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED` on a container root whose disabled children need hover tooltips (it disables `get_viewport().gui_get_hovered_control()` and suppresses child hover tooltips — use per-button `BaseButton.disabled = true` + handler busy guard + `TooltipLayer.set_tip()` per Art Bible §7.12 instead, reserving `mouse_behavior_recursive = MOUSE_BEHAVIOR_DISABLED` strictly for non-tooltip subtrees)
 - Not testing UI with both mouse and gamepad after upgrading to 4.6
 - Hardcoding strings instead of using `tr()` for localization
 - Not using `FoldableContainer` for collapsible UI (new in 4.5, cleaner than custom)

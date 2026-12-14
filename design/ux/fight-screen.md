@@ -1,13 +1,13 @@
 # UX Spec: Fight Screen (Duel Scroll + 2-Column Build Engine & Hidden Log Drawer)
 
 > **Status**: **Approved (D2, 2026-12-06) — Ready for Phase 1 Implementation** *(reworks the 2026-11-30 / 2026-12-04 B2 Campaign Table layout on isolated branch `feat/fight-vfx-sfx-rework` into the user-approved **Backpack Battles Hidden Log Drawer + 2-Column Side-by-Side Build Engine** architecture: Top Duel Scroll `~44–45%` @1080p / `~41%` @720p [expanding further in `Diagram: Off`], Bottom 2-column mirrored Build Engine, and hidden-until-opened Parchment Log Drawer `[Fight Log (L)]` while preserving 100% of existing signals, tooltips, `FightPreparation`, `FightLogView`, `FormationBoard`, `CombatArtsSection`, `FightChip`, M1 Talismans, Companions/Swarms, Blind mode, and Heavenly Tribulation contracts)*
-> **Author**: user + ux-designer (Phase 0 design pass, 2026-12-06)
-> **Last Updated**: 2026-12-06
+> **Author**: user + ux-designer (Phase 0 design pass, 2026-12-06; synced 2026-12-14 with `design/ux/observer-and-chronicle.md` & `ADR-0017` for Observer Spectator Replay header, `"Authoritative"` vs `"Reenactment"` badge, Zero-Mutation banner, *"Skip to Result"*, and Pin Replay)
+> **Last Updated**: 2026-12-14
 > **Journey Phase(s)**: Combat Resolution (aligned to HUD turn loop; no standalone `design/player-journey.md` yet)
 > **Platform Target**: PC (Steam / Epic); keyboard and mouse, gamepad Partial (basic pad support, user 2026-11-22)
 > **Visual Direction**: Rosewood Campaign Table (`design/art/art-bible.md` §§1–4, 7: dark rosewood board `#2A1A12`, lamp-warm parchment `#E3D4AE`–`#D8C7A0` log & trays, darkened/vignetted province place-art atmospheric backdrop inside the Duel Scroll, Palette v2 element & damage-type hues)
 > **Template**: UX Spec
-> **Sources**: `production/plans/fight-screen-vfx-sfx-rework.md`, `design/gdd/combat.md`, `combat-defence.md`, `combat-damage-types.md`, `effects.md`, `formations.md`, `no-spatial-fight.md`, `no-environment-conditions.md`, `talismans.md`, `spirit-beasts.md`, `thien-kiep.md`, `design/art/art-bible.md`, `design/accessibility-requirements.md`, `design/ux/interaction-patterns.md`, `design/ux/talisman-screen.md`, `design/ux/beasts-window.md`, `docs/architecture/ADR-0001`, `ADR-0005`, `ADR-0006`, `ADR-0010`, `ADR-0012`, `ADR-0013`.
+> **Sources**: `production/plans/fight-screen-vfx-sfx-rework.md`, `design/gdd/combat.md`, `combat-defence.md`, `combat-damage-types.md`, `effects.md`, `formations.md`, `no-spatial-fight.md`, `no-environment-conditions.md`, `talismans.md`, `spirit-beasts.md`, `thien-kiep.md`, `observer-god-mode.md` (`#50`), `design/ux/observer-and-chronicle.md`, `design/art/art-bible.md`, `design/accessibility-requirements.md`, `design/ux/interaction-patterns.md`, `design/ux/talisman-screen.md`, `design/ux/beasts-window.md`, `docs/architecture/ADR-0001`, `ADR-0005`, `ADR-0006`, `ADR-0010`, `ADR-0012`, `ADR-0013`, `ADR-0017`.
 > **Simulation Boundary**: Combat events come strictly from the deterministic combat engine (`native/fight_core/` + `src/gameplay/combat/fight/`, immutable `FighterProfile`, `FightLogRow` allocated only when `log_enabled == true`, `ADR-0001`). `FightScreen` and `FightPlayback` never compute combat or mutate game state.
 
 ---
@@ -34,6 +34,7 @@ The game sends the player here after **Fight Preparation** (`Foreseen`, `Ambush`
 - **Foreseen / Ambush / Tribulation**: World / event → Fight Preparation (`FightPrepOverlay`) → **Fight Screen** → Result screen / caller (event, map, sect, Tribulation wave view).
 - **Blind**: World / event → **Fight Screen** (skips Fight Preparation) → Result screen / caller.
 - **Practice / Spar**: Person window (`_open_practice_fight` / non-lethal spar) → **Fight Screen** → back to map/person on close (`closed` signal).
+- **Spectator Replay (Observer / Chronicle, `#50` Rule 6 & `ADR-0017`):** Coalesced Season Pause Banner, `CharacterWindow` Biography, or `WorldLegendsWindow` (`[Spectate]`) → allowlisted `## Job.` `GameSession.replay_spectator_fight(replay_id)` via `BackgroundCall` (zero simulation mutation, zero `session.rng` draws, pre-settlement builds) → **Fight Screen** (`situation.is_spectator == true`) → returns cleanly to `MapScreen` with Observer Clock still paused and the originating Pause Banner / Biography row intact (expanding spoiler-safe consequence rows when launched from a spoiler-safe headline).
 - Context-only: never opened from a standalone menu. Replays reopen the same screen starting paused at `0.0 s`.
 
 ---
@@ -47,6 +48,7 @@ The game sends the player here after **Fight Preparation** (`Foreseen`, `Ambush`
 | Direct encounter (`Blind`) | Event starts Blind fight (skips Prep) | Current saved loadout as it stands; both formations carried at `50%`; Prep OFF; *Phù Bảo* governed by persistent `blind_auto_arm`; header displays `<= 24`-char `BlindBadge` (`"Blind · Prep OFF"` / `"Bất Ngờ · Tắt Chuẩn Bị"`); Combat Log opening line prints the full Blind notice; foe nodes show `"?"` until fired |
 | Heavenly Tribulation (`#22`) | Wave trigger (`_on_tribulation_watch_fight`) | Multi-wave fight request carrying `tribulation_wave` / `tribulation_wave_count`, live `run_remaining[slot]` and `run_pb_charges` (`1`/wave max while `ARMED`), and `is_tribulation: true` (triggers the *Thiên Kiếp* storm Duel Scroll backdrop) |
 | Practice / Spar / Replay | Preview, Spar, or `"Watch again"` | Recorded `fight` dictionary (`rows`, `a`, `b`, `winner`, `ending`, `seconds`, `engine_rules`, optional backdrop context) |
+| **Spectator Replay (`#50` / `ADR-0017`)** | `[Spectate]` from Pause Banner, Biography, or World Legends (`## Job.` `replay_spectator_fight(replay_id)`) | Pre-settlement compiled fighter builds, `is_spectator: true`, `replay_id`, `replay_kind ∈ {"authoritative", "reenactment"}`, `pinned: bool`, `pinned_count: int`, `pinned_cap: 8`, historical date `(year, season)`, and recorded `winner_id` (guaranteed to match replay winner; zero `WorldDB` or `session.rng` mutation) |
 
 | Exit Destination | Trigger | Notes |
 |---|---|---|
@@ -265,9 +267,9 @@ Built in the **Rosewood Campaign Table** palette (`design/art/art-bible.md` §§
 
 Carved dark rosewood strip (`_strip_row`, `48–52 px` @1080p, `42 px` @720p) with continuous `#1A0F0A` `StripScrim` so bar text never competes with carved fretwork:
 
-- **Left cluster:** Situation title (`_situation`, `WoodHeading`), conditional `BlindBadge` (`<= 24` chars, `"Blind · Prep OFF"` / `"Bất Ngờ · Tắt Chuẩn Bị"`), conditional `TribulationWaveBadge` (`"Wave X/Y · PB C/M"`), conditional `InspectModeBadge` (`"Inspect (R3)"`), fight clock (`_clock`), pulse counter (`_pulse`), `PlaybackPill` (`Paused` / `Playing` / `Ended`), and `DiagramToggle` (`Diagram: On` / `Diagram: Off`).
+- **Left cluster:** Situation title (`_situation`, `WoodHeading`), conditional `BlindBadge` (`<= 24` chars, `"Blind · Prep OFF"` / `"Bất Ngờ · Tắt Chuẩn Bị"`), conditional `TribulationWaveBadge` (`"Wave X/Y · PB C/M"`), conditional **`SpectatorModeBadge`** (strictly when `is_spectator == true`: displays **`"Authoritative"`** for live forced-duel transcripts OR **`"Reenactment"`** for outcome-conditioned deterministic reconstructions of abstract seasonal world rolls, paired with `Y<year> <Season>`), conditional **`SpectatorReadOnlyPill`** (`"Spectator Replay · Read-Only"` — zero-mutation notice with tooltip confirming world history & RNG are untouched), conditional `InspectModeBadge` (`"Inspect (R3)"`), fight clock (`_clock`), pulse counter (`_pulse`), `PlaybackPill` (`Paused` / `Playing` / `Ended`), and `DiagramToggle` (`Diagram: On` / `Diagram: Off`).
 - **Center cluster:** Ending result (`_result`, e.g., `"Knockout: you won"`) appears only when `ended() == true`, costing zero extra vertical height.
-- **Right cluster:** `_foe_realm` remains hidden (`visible = false`; fighter realm lives inside each fighter's `FighterCardView` dossier tooltip to keep the single-row header uncluttered at `1280×720`).
+- **Right cluster:** `_foe_realm` remains hidden (`visible = false`; fighter realm lives inside each fighter's `FighterCardView` dossier tooltip to keep the single-row header uncluttered at `1280×720`). In Spectator Replay mode (`is_spectator == true`), mounts a compact wood-and-brass **`[★ Pin Replay (N/8)]`** toggle button (`PinReplayBtn`, `>= 32×32` layout px) preserving this fight outside the `32`-entry rolling replay buffer (cap `8` pinned replays; polite toast if full); **`[Skip to Result (S)]`** (`_skip_btn`) remains prominent in `PlaybackStrip` so viewers can jump straight to the outcome at any moment.
 
 ### 2. Duel Scroll (`DuelScrollPanel`, ~44–45% @1080p / ~41% @720p; expands in `Diagram: Off`)
 
@@ -513,6 +515,7 @@ Opened from either side's tall portrait (`PortraitWrap`) or fighter name (`Fight
 | **Ambush** | Prep ran beforehand; formations carried at `70%`; foe's diagram shape shows `"?"` nodes until each fires; province place-painting backdrop |
 | **Blind** | Skips Prep; formations carried at `50%`; header shows `<= 24`-char `BlindBadge`; log opens with full Blind notice; *Phù Bảo* governed by `blind_auto_arm`; foe nodes show `"?"` until fired |
 | **Heavenly Tribulation (`#22`)** | Duel Scroll backdrop switches to **Storm *Thiên Kiếp* shader**; `TribulationWaveBadge` shows `Wave X/Y · PB C/M`; live `run_remaining[slot]` and `run_pb_charges`; tribulation thunder strikes use Tier-3 choreography hooks + bespoke thunder hero SFX |
+| **Spectator Replay (`#50` / `ADR-0017`)** | Triggered via `## Job.` `replay_spectator_fight(replay_id)` with pre-settlement builds. Header renders **`SpectatorModeBadge`** (`"Authoritative"` vs `"Reenactment"` + historical date), **`SpectatorReadOnlyPill`** (zero-mutation banner), and **`[★ Pin Replay (N/8)]`** toggle (max `8` permanent pins outside the `32`-entry ring buffer). `PlaybackStrip` highlights **`[Skip to Result (S)]`** for instant resolution of spoiler-safe headlines. Closing returns cleanly to `MapScreen` paused on the originating Pause Banner / Biography row. |
 
 ---
 
@@ -609,6 +612,12 @@ Triggered whenever `DisplayServer.accessibility_should_reduce_animation() == 1` 
 | `ui.fight.ward_shattered` | `Ward Shattered!` | `Hộ Trận Vỡ Nát!` | `<= 24` chars callout |
 | `ui.fight.sidekick_emblems` | `Active Companions` | `Linh Thú & Trùng Đàn xuất chiến` | Tooltip / a11y |
 | `ui.fight.domain_takeover_a11y` | `{caster} unleashes {art}` | `{caster} thi triển tuyệt kỹ {art}` | Screen-reader / banner |
+| `ui.fight.spectator_authoritative` | `Authoritative · Y{year} {season}` | `Chính Sử · N{year} {season}` | `<= 28` chars (`HeaderStrip` badge) |
+| `ui.fight.spectator_reenactment` | `Reenactment · Y{year} {season}` | `Tái Hiện · N{year} {season}` | `<= 28` chars (`HeaderStrip` badge) |
+| `ui.fight.spectator_readonly` | `Spectator Replay · World unchanged` | `Quan Chiến · Lịch sử bất biến` | Zero-mutation header pill + tooltip |
+| `ui.fight.pin_replay` | `Pin Replay ({n}/8)` | `Ghim Trận ({n}/8)` | `<= 20` chars (`PinReplayBtn`, `>= 32 px` H) |
+| `ui.fight.unpin_replay` | `Pinned ({n}/8)` | `Đã Ghim ({n}/8)` | `<= 20` chars (`PinReplayBtn` active state) |
+| `ui.fight.pin_replay_full` | `Pinned replays full (8 max)` | `Đã đầy 8 trận chiến được ghim` | `LIVE_POLITE` toast |
 
 - **Expansion Budget (`+40%` `en_PSEUDO` & `vi`):** Existing budgets remain enforced (`Blind · Prep OFF` `<= 24` chars, formation title wraps max 2 lines, `[Beast]`/`[Swarm]` prefix `<= 14` chars, `pb_windup` `<= 20` chars, `"-N Blood-Essence"` `<= 26` chars, Post-Fight 8 non-fire reasons `<= 64` chars each); `LogDrawerBtn` sits cleanly in `PlaybackStrip` beside the time readout (`23.4 / 41.2 s`) and keeps single-line crispness at `1280×720` up to `150%` `UiScale`.
 
@@ -632,6 +641,7 @@ Reserved telemetry names remain unchanged: `fight_viewed`, `fight_skipped`, `bre
 8. `[Screenshot]` **Art Bible §4 & Principle 1 Compliance:** Across `1920×1080` and `1280×720` (`75%–150%` `UiScale`), zero clipping or overlapping text, zero brass `#C9A25A` on parchment, zero cinnabar `#84191B` on dark wood, `#0B0D10` chips behind §7.5 log icons, crisp top-cropped vertical portraits (`200×250` / `145×180`) with `PlaceholderArt` fallback when missing, and unobstructed HP/Qi/Ward/floating numbers over darkened place paintings and Domain washes.
 9. `[Screenshot + GdUnit]` **Bilingual VI / EN & Colourblind Parity:** All new (`ui.fight.open_log`, `ui.fight.close_log`, `ui.fight.open_log_tip`, plus Duel Scroll / Ward Mandala / Sidekick / Domain keys) and existing UI strings resolve via `loc.t()` in `en.po` and `vi.po` (zero `zh_CN/` edits), Vietnamese uppercase headers preserve `1.35 <= effective_line_height / px <= 1.55`, and greyscale/red-green colourblind mode distinguishes player/foe, buff/debuff, Ward Mandala, and damage types without relying on colour alone.
 10. `[GdUnit]` **Performance Budget:** Screen opens within `<= 100 ms` and maintains `<= 16.7 ms` main-thread frame time during playback and scrubbing.
+11. `[GdUnit + Screenshot]` **Spectator Replay Mode (`#50` / `ADR-0017`):** Launching via `## Job.` `replay_spectator_fight(replay_id)` renders `SpectatorModeBadge` (`"Authoritative"` vs `"Reenactment"`), `SpectatorReadOnlyPill` (zero-mutation banner), prominent `[Skip to Result (S)]`, and `[★ Pin Replay (N/8)]` (enforcing `8`-pin cap outside the `32`-entry rolling buffer), matches the recorded `winner_id` using pre-settlement fighter builds with zero `WorldDB` or `session.rng` mutation, and returns cleanly to `MapScreen` paused on close.
 
 ---
 
@@ -656,7 +666,7 @@ Before wiring Phase 2 `FightVfxLayer` & `CombatSfxMixer`, Phase 1 must pass ever
 
 ## Open Questions (Carried Forward)
 
-1. **Fight history retention:** Does a persistent fight history exist for replays, and how many past fights does it retain?
+1. **Fight history retention (Resolved 2026-12-14 via `ADR-0017` & `design/ux/observer-and-chronicle.md`):** Rolling `32`-entry spectator replay buffer (`replay_descriptors`) plus up to **`8` permanently pinned replays** (`PinReplayBtn`).
 2. **Ambush/Blind foe disclosure:** This spec retains `"?"` foe nodes on the diagram until each art fires (Combat Open Question 4).
 3. **Boss phases:** Not modelled by the combat engine yet; fights remain strictly 1v1 (`no-spatial-fight.md`).
 4. **Pattern library sync:** `Link line`, `Floating number`, and the new `Duel Scroll` / `Ward Mandala` VFX anchor pattern should be synced into `design/ux/interaction-patterns.md` once **D8** merges this branch into `main`.

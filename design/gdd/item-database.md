@@ -1023,6 +1023,8 @@ set's Modifiers and Effect both switch on.
 | NPC Builds (#24), World Generation (#27), Living World (#28) | Hard | Items for NPCs and history; World Generation places every unique named item at world start and NPC Builds equips it (rule 20d); World Generation places the signature items with their authored holders (rule 20f), and NPC Builds equips a held set piece at breakthrough uncapped to Rule 11 `EquipSlots` (`artifacts_max = 3` kept strictly as worldgen starting budget; `npc-builds.md` Rules 4d & 6b, rule 22e) | Designed (`npc-builds.md`, `world-generation.md`, `living-world-tick.md`); named items and sets not built |
 | Save/Load (#5) | Hard | Whole records; hybrid `SAVE_VERSION = 3` + fail-closed `w_meta` (ratified `save-load.md` OQ `#3` Option A; reconciled with `AC-ID-68` in Required ADR #1) | Approved (`save-load.md`) |
 | Guidance (#35), Debug Terminal (#36), Game UI (#37), Balance Harness (#33) | Soft | `describe`, previews, counts | Terminal and Guidance built |
+| Observer & God Mode (#50) | Soft | Allows God-Mode artifact grants/transfers and displays `w_world_ledgers.artifacts` (`artifact_provenance_max_entries = 32`) | Designed (`design/gdd/observer-god-mode.md`); lists Item DB |
+| All-Agent NPC Agency, Travel & Emergent Arcs (#51) | Soft | Tracks unique relic holders (`derived_floor = 1`) and records provenance transfers via `WorldLedgers` | Designed (`design/gdd/npc-agency-and-arcs.md`); lists Item DB |
 
 **Bidirectional check.** Character Stats, Realms, Cultivation Techniques, the Đạo Đồ, Combat, Combat Defence & Healing,
 Combat Damage Types, the Modifier and Effects Systems, Quests, Heavenly Tribulation and the Way (`dao.md`, soft row 13) list this system. The systems index

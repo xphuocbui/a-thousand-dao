@@ -581,6 +581,8 @@ and `land_element_means` at every Fated birth (rule 3a; its rule 2, Formulas A2 
 | Living World Tick (#28) | Soft | Population changes and struck states, for news |
 | Great Projects (#49, `design/gdd/great-projects.md`) | Soft | Dedicated 1-per-place monument slot (separate from F5), sparse S6 step 1 + `ProvinceBuildings` dirty-cache hooks, `cap_b` (F3), `out[gp, herb]` (F4), `infra[gp]` (F6), shock mitigation (`ho_thanh_dai_tran` multiplicative with `warding_wall`), `works_due` last priority (`ADR-0008` D7) |
 | Game UI (HUD, map) | Soft | Province panel, province map mode, borders |
+| Observer & God Mode (#50, `design/gdd/observer-god-mode.md`) | Soft | Reads/scales place `density` layer D4 via `qi_mult_divine` (`0.25×–5.0×`, `TalentPlace.invalidate_place_q`) and renders `Incoming Travelers (N)` in `ProvincePanel` |
+| All-Agent NPC Agency, Travel & Emergent Arcs (#51, `design/gdd/npc-agency-and-arcs.md`) | Soft | Routes autonomous NPCs across all `1,494` places |
 
 **Not a dependency:** Cave Abode (#47). Home works stay on the player's place (Travel & Map rule 32); they are not
 province buildings and use no slot.

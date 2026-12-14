@@ -1192,6 +1192,8 @@ late in life; that shifts how many reach Nascent Soul and Hóa Thần (about 27 
 | Balance Harness (#33) | Hard | Map targets on the one map; the Realms re-run with the uncapped match | Approved (`design/gdd/balance-harness.md`) |
 | Map build and map check (new tool) | Hard | Index images (fine map and tiles) to the stored map: tile mixes (rule 2) and Formulas C; map targets | Prototype generator: `tools/design/map/continent_gen.py` |
 | Great Projects (#49) | Soft | Place kinds, tiles, features, spirit veins, routes, Layer-2 `ΔD2u`/`ΔD2p`/`Δs_2` (B), `c_t`/coastal & river port speed & `η` (D), `h[d_t]` (E), `fit'` (G), non-`linh_thach` reserve drain cut (I), `ΔD_scar`, `settled_density_cap` & `max_grade` (M), near-map stage sprite swap & far-map inked emblem | Approved (`design/gdd/great-projects.md`); lists this system |
+| Observer & God Mode (#50) | Soft | Renders `MapView` Traveler Overlay & Follow Camera over places and active travel paths | Designed (`design/gdd/observer-god-mode.md`); lists this system |
+| All-Agent NPC Agency, Travel & Emergent Arcs (#51) | Soft | Consumes Formula D `v_road`/`v_wild`/`v_fly` speeds and `world_continent.json` route graph for NPC place-to-place travel (`~3.3 MiB` hybrid road-hub `PackedFloat32Array` + `PackedInt32Array` next-hop + O(1) flight) | Designed (`design/gdd/npc-agency-and-arcs.md`); lists this system |
 
 **Bidirectional check.** Realms, Character Stats, Quests, Heavenly Tribulation and the Đạo Đồ list this system.
 **Spiritual Roots, Combat and the Item Database do not**, so a back-reference row is added to each when this GDD is

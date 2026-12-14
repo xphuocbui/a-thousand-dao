@@ -596,6 +596,8 @@ then the hook event; the pulse event is dropped (rule 10).
 | Save/Load (#5) | Hard | Persists event flags, variables, scheduled follow-ups, active stories, cooldowns, and pending event state (`design/gdd/save-load.md:446`, `decision-log.md:213`, Approved) |
 | The Way (#39) | Soft | `ev_dao_glimpse_natural_pulse`, `ev_dao_glimpse_insight`, 10 Lineage Heritage Stories (`story_dao_lineage_<cat>`, 20 stage events), 93 `ev_dao_trial_<way_id>` hooks, and 69 Cast Awakening stories (`story_dao_awaken_<key>`) (`design/gdd/dao.md` § Player-Facing Dao World Content) |
 | Debug Terminal, Game UI | Hard | The pending event, options, chances, outcome summaries, warnings, news |
+| Observer & God Mode (#50) | Soft | Reads world/biography events for the Season Pause Banner, Watchlist triggers, and World Legends, and writes `"divine_intervention"` (`divine: true`, `cause_ref`) events (`design/gdd/observer-god-mode.md`) |
+| All-Agent NPC Agency, Travel & Emergent Arcs (#51) | Soft | Emits `type: "npc_agency"` (pruned via `npc_agency_keep_years = 10`) and arc climax events (`design/gdd/npc-agency-and-arcs.md`) |
 
 **Bidirectional check.** Character Stats, Realms (canh-gioi), Combat, Công Pháp, Đạo, Effects, Item Database, Đạo Đồ, Linh Căn, NPC Traits, Power Rankings, Quests, Regional Economy & Trade, Sects, Thiên Kiếp and Travel & Map
 already list the Event Engine in their Dependencies. World Generation & History lists it too (row added 2026-11-15,

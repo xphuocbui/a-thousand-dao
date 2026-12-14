@@ -4,9 +4,10 @@
 > **Status**: Designed (Hybrid Reverse-Doc + Targeted Redesign — Round-1 review blockers #1–#8, Author Rulings A2, & recommendations incorporated; fully supersedes `design/quick-specs/phu-luc-linh-thu-thanh-tuu.md`; ready for Round-2 `/design-review`)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED (Self-Check) 2026-11-29 — verified on disk across all 8 sections against `game-concept.md` Pillars 1–5 & Anti-Pillars: every Player Fantasy moment is backed by concrete rules (strictly badge-only zero-stat / zero-Karma reward model explicitly rejecting `missing-pieces.md:151` Legacy meta-power protects Pillar 3 and `#12` Rule 11; 40-badge 6-category roster celebrates diverse roots, crafts, Đạo Đồ, combat, world politics, and 5-life Deity Transformation root-tier mastery without class locks; Continue-heir baseline gates, Fated-only generation counting, OS-entropy `playthrough_id`, Tribulation OFF gating, and CLI `--set` cheat flagging keep every badge genuinely earned under visible deterministic rules; 11th *Thiên Thư* scroll, HUD toasts, and atomic `<dst>.swap` / `.corrupt.<ts>.bak` persistence honor Pillar 2 and Pillar 5)
 > **Author**: user + agents (game-designer, systems-designer, lead-programmer, qa-lead, creative-director)
-> **Last Updated**: 2026-11-29 (Round-1 → Round-2 revision: Blockers #1–#8, Author Rulings A2, & Recs #1–#5)
+> **Last Updated**: 2026-12-14 (amended `achievement_eligibility_gates` for `#50` Observer & God Mode `not sandbox_mode` / `not observer_mode` gates and isolated **Thiên Đạo Journal**; earlier 2026-11-29 Round-1 → Round-2 revision: Blockers #1–#8, Author Rulings A2, & Recs #1–#5)
 > **Last Verified**: 2026-11-29
 > **Implements Pillar**: Pillar 1 (Your Dao, Your Name), Pillar 2 (Every Number Is Bounded and Visible), Pillar 3 (Power Is Built, Not Given), Pillar 4 (Every Season Counts), Pillar 5 (A World That Remembers)
+> **Amended 2026-12-14** (`#50` `observer-god-mode.md` Rule 3): locks `achievement_eligibility_gates` (Rule 2 & Formula F1 `E_base(s)`) so `Achievements.check()` (`src/gameplay/meta/achievements.gd:90`) gates on `not s.cheated and not s.is_sandbox_mode() and not s.is_observer_mode()` alongside `s != null`, `s.player != null`, `store != null`, and `enabled_for(s.player)` (shipped `s.player.birth_mode == "thien_dinh"` — prose shorthand `s.ruleset == "fated"`, with no `ruleset` field on `GameSession`), blocking Fated achievement unlocks during `sandbox_mode` or Observer Mode while never revoking prior mortal achievements on post-death or mid-run Observer entry; and notes that optional **Thiên Đạo Journal** sandbox challenges live in an isolated file (`user://observer_journal.json`) with zero writes to `AchievementStore`.
 
 ## Summary
 
@@ -43,11 +44,12 @@ You sit at the end of a tense, ninety-year life — a sectless loose cultivator 
    - This GDD does **not** own: Codex knowledge books, Karma (*nghiệp duyên*) earning/spending, or succession heir/rebirth rules (`codex-karmic-carryover.md` `#12`); general save-slot format, `SaveStore`, or `w_meta` refusal gates (`save-load.md` `#5`); base cultivation/breakthrough/lifespan math (`canh-gioi.md` `#8`); Heavenly Tribulation combat wave execution (`thien-kiep.md` `#22`); visual layout pixel specs of `CodexWindow` or HUD toasts (`design/ux/hud.md`, queued `design/ux/codex-achievements-book.md`); or any gameplay stat/modifier/effect (`modifiers.md` `#40`, `effects.md` `#41`).
    - **Strictly Badge-Only Contract (Q1b):** Earning an achievement **NEVER** grants gameplay stats, cultivation speed, breakthrough odds, Karma (`#12` `counts_for_karma: false`), starting items, Đạo Đồ points, or unlocked mechanical perks. The Legacy (*Di Sản*) proposal in `design/builds/by-root/missing-pieces.md:151` ("next life starts with one Đạo glimpse already open via Meta Achievements") is **formally rejected** under Pillar 3 (*Power Is Built, Not Given*) and `#12` Rule 11.
 
-2. **Base Eligibility Gate & Cheat Disqualification (Q2c, Bundled `#5`, `#12` Rule 9 & Rule 11).**
-   - An active session may earn achievements **if and only if**:
-     1. `session != null` and `session.player != null`;
-     2. `session.player.birth_mode == "thien_dinh"` (Fated birth, rolled); Self-made (`"tu_dinh"`) lives earn **zero** achievements;
-     3. `session.cheated == false`.
+2. **Base Eligibility Gate & Cheat Disqualification (`achievement_eligibility_gates`; Q2c, Bundled `#5`, `#12` Rule 9 & Rule 11; Amended 2026-12-14 for `#50` Rule 3).**
+   - An active session may earn achievements **if and only if** `E_base(s)` holds:
+     1. `session != null` and `session.player != null` **AND `not session.is_observer_mode()`** *(explicitly blocking unlocks whenever Observer Mode is active)*;
+     2. `session.player.birth_mode == "thien_dinh"` *(prose shorthand: `ruleset == "fated"`, rolled Fated birth — `GameSession` has no `ruleset` field)*; Self-made (`"tu_dinh"`) lives earn **zero** achievements;
+     3. `not session.cheated` **AND `not session.is_sandbox_mode()`** *(enforced directly in `Achievements.check()` at `src/gameplay/meta/achievements.gd:90`: `not s.cheated and not s.is_sandbox_mode() and not s.is_observer_mode()`; Amended 2026-12-14 — `#50` `observer-god-mode.md` Rule 3: any God-Mode intervention or NPC Possession permanently latches `sandbox_mode = true` and `cheated = true` on that save, blocking all future Fated achievement unlocks; prior mortal achievements already earned in `user://achievements.json` are **never revoked** on post-death or mid-run Observer entry)*.
+   - **Thiên Đạo Journal Sandbox Isolation (`#50` Rule 3):** Optional sandbox-only challenges in the **Thiên Đạo Journal** persist exclusively in a separate isolated file (**`user://observer_journal.json`**) with **zero writes to `AchievementStore` (`user://achievements.json`)** and zero overlap with Fated achievements.
    - **What Sets `session.cheated = true`:**
      - Any validated mutating `debug` subcommand (`event`, `tuvi`, `lt`, `herb`, `material`, `tp`, `heal`, `item`) in Debug Terminal (`#36`). Bare `debug`, read-only `debug templates`, unknown `debug` subcommands, or failed `debug item named <bad>` validation **MUST NOT** set `cheated = true` (fixing `AC-B08`, aligned with `debug-terminal.md` `AC-DBG-T06`).
      - Any validated `buildgen <archetype> [realm]` invocation whose archetype exists in `world_generation.json`. Invalid/unknown `buildgen` archetypes print usage and **MUST NOT** set `cheated = true` (`AC-DBG-T06`).
@@ -287,7 +289,7 @@ All **`18` existing IDs** from `assets/data/meta_achievements.json` (`e05ec249`)
 | **One Life (Tribulation OFF)** | Same as above except `tribulation_enabled == false` | Eligible | **Blocked** | Lower `3` (`truc_co`, `ket_dan`, `nguyen_anh`) Eligible; `one_life_hoa_than` **Blocked** | → **Reload-Tainted**; → **Disqualified** |
 | **Reload-Tainted One Life** | `birth_mode == "thien_dinh"`, `!cheated`, `mode == "one_life"`, (`death_reloaded == true` OR `playthrough_id == ""`) | Eligible | Eligible iff `tribulation_enabled` | **Blocked** (permanent latch) | → **Disqualified** |
 | **Continue Mode (Fresh / Rebirth / Heir)** | `birth_mode == "thien_dinh"`, `!cheated`, `mode == "continue"` | Eligible *(Heir subject to Rule 5 `heir_baselines`)* | Eligible iff `tribulation_enabled` | **Blocked** | → **Disqualified** (persists across all subsequent lives of playthrough) |
-| **Disqualified** | `birth_mode == "tu_dinh"` OR `cheated == true` | **Blocked** | **Blocked** | **Blocked** | Terminal for this playthrough (`new_game` without `--set` starts fresh) |
+| **Disqualified** | `birth_mode == "tu_dinh"` OR `cheated == true` OR `sandbox_mode == true` OR `observer_mode == true` | **Blocked** | **Blocked** | **Blocked** | Terminal for `sandbox_mode`/`cheated`/`tu_dinh` in this playthrough (`new_game` without `--set` starts fresh); prior mortal achievements earned before post-death or mid-run Observer entry are never revoked |
 
 **Per-Badge Store State:**
 
@@ -300,10 +302,10 @@ All **`18` existing IDs** from `assets/data/meta_achievements.json` (`e05ec249`)
 
 *(Every formula below uses deterministic boolean, integer, or exact float arithmetic with zero `session.rng` draws (`ADR-0002`). System `#32` defines zero gameplay combat/economy balance curves; all numeric parameters below govern eligibility, milestone thresholds, store integrity, and profile completion display.)*
 
-### F1. Multi-Gate Achievement Eligibility Predicate (`E_ach`, Rules 2–4 & Q2a–c)
+### F1. Multi-Gate Achievement Eligibility Predicate (`E_ach`, `achievement_eligibility_gates`, Rules 2–4 & Q2a–c; Amended 2026-12-14)
 
 For any session `s` and achievement definition `a ∈ A`:
-- `E_base(s) = (s != null) ∧ (s.player != null) ∧ (s.player.birth_mode == "thien_dinh") ∧ (¬s.cheated)`
+- `E_base(s) = (s != null) ∧ (s.player != null) ∧ (¬s.cheated) ∧ (¬s.is_sandbox_mode()) ∧ (¬s.is_observer_mode()) ∧ (s.player.birth_mode == "thien_dinh")` *(enforced in `Achievements.check()` at `src/gameplay/meta/achievements.gd:90` via `not s.cheated and not s.is_sandbox_mode() and not s.is_observer_mode()` alongside `enabled_for(s.player)`; note that `s.ruleset == "fated"` used in cross-doc summaries is **prose shorthand only** for shipped `s.player.birth_mode == "thien_dinh"` — `GameSession` declares no `ruleset` field; 2026-12-14 `#50` Rule 3: prior mortal achievements are never revoked on post-death or mid-run Observer entry, and optional **Thiên Đạo Journal** sandbox challenges persist in isolated `user://observer_journal.json` with zero writes to `AchievementStore`)*
 - `E_one_life(s) = (s.playthrough_mode == "one_life") ∧ (¬s.death_reloaded) ∧ (s.playthrough_id != "")`
 - `E_trib(s, a) = (¬a.requires_tribulation) ∨ s.tribulation_enabled`
 - `E_ach(s, a) = E_base(s) ∧ ((¬a.one_life) ∨ E_one_life(s)) ∧ E_trib(s, a)`
@@ -315,7 +317,8 @@ For any session `s` and achievement definition `a ∈ A`:
 | Variable | Type | Range | Source | Description |
 |---|---|---|---|---|
 | `s.player.birth_mode` | String | `"thien_dinh"` \| `"tu_dinh"` | save (`Character`, `#6`/`#7`) | Birth mode; only `"thien_dinh"` earns achievements |
-| `s.cheated` | bool | `{false, true}` | save (`GameSession`, Rule 2) | Latched `true` by validated `debug`, `buildgen`, or CLI `--set`; persists across Continue lives |
+| `s.cheated` | bool | `{false, true}` | save (`GameSession`, Rule 2) | Latched `true` by validated `debug`, `buildgen`, CLI `--set`, or `#50` God Mode / Possession; persists across Continue lives |
+| `s.sandbox_mode`, `s.observer_mode` *(Amended 2026-12-14)* | bool | `{false, true}` | save (`world:w_observer_state`, `#50` Rule 3) | Observer / God Mode sandbox & detach flags; `sandbox_mode == true` or detached `observer_mode == true` blocks all Fated unlocks without revoking prior earned badges |
 | `s.playthrough_mode` | String | `"one_life"` \| `"continue"` | save (`GameSession`, `#12`) | Playthrough mode fixed at `new_game` |
 | `s.death_reloaded` | bool | `{false, true}` | save (`GameSession`, `#12` Rule 11) | Latched `true` by `L_reload` on loading a pre-death One Life save |
 | `s.playthrough_id` | String | `""` or OS-entropy `"pt_<ts>_<hex>"` | save (`GameSession`, Rule 3) | Unique per-playthrough identifier; `""` denies `one_life` prestige |
@@ -328,7 +331,7 @@ For any session `s` and achievement definition `a ∈ A`:
 - `s == null` or `s.player == null` → `E_base = false` → `E_ach = false` (safe, zero crash).
 - `playthrough_id == ""` in One Life with `death_reloaded == false` → `E_one_life = false` → normal badges (`a.one_life == false`) still eligible, `one_life` badges blocked (`AC-B02` closed).
 - `tribulation_enabled == false` in unbroken One Life → `E_ach(s, one_life_nguyen_anh) = true`, `E_ach(s, hoa_than) = true`, `E_ach(s, do_kiep_thanh_cong) = false`, `E_ach(s, one_life_hoa_than) = false` (Q2a exact).
-- `s.cheated == true` or `birth_mode == "tu_dinh"` → `E_ach = false` for all `40` badges unconditionally.
+- `s.cheated == true`, `s.sandbox_mode == true`, `s.observer_mode == true`, or `birth_mode == "tu_dinh"` → `E_ach = false` for all `40` Fated badges unconditionally (without revoking any badge earned before entering Observer or Sandbox mode; **Thiên Đạo Journal** writes only to isolated `user://observer_journal.json` and never touches `AchievementStore`).
 **Example:** An unbroken One Life Fated session (`playthrough_id = "pt_1795880000_a4f9c201e3b8d105"`, `cheated = false`, `death_reloaded = false`, `tribulation_enabled = false`) reaches Deity Transformation (`r = 4`). `E_ach` evaluates `true` for `hoa_than` and `one_life_nguyen_anh`, and `false` for `do_kiep_thanh_cong` and `one_life_hoa_than`.
 
 ---
@@ -539,6 +542,7 @@ Let `A` be the active catalogue from `meta_achievements.json` (`|A| = 40`) and `
 | **Market (`#20`), Combat (`#21`), Tribulation (`#22`), Sects (`#26`), Quests (`#31`), Rankings (`#44`), Ties (`#46`)** | Upstream | Soft | Auction win (`#20`), real cross-realm combat win (`#21`), `tribulation_enabled` & `player_tribulation_survived` (`#22`), `sect_id`/`sect_rank`/`ever_joined_sect`/sect founding (`#26`), Legendary Quest completion (`#31`), unified *Vấn Đỉnh Bảng* `RatingService.ranking(TOP_REALMS, c.id)` & `apply_batch()` `RATED` milestone (`#44`), `pin.dao_lu` / `pin.su_do == player.id` bond (`#46`) | Approved (`#20`, `#21`, `#22`, `#26`, `#31`, `#44`, `#46`) |
 | **Localization (`#34`)** | Downstream / Cross-Cutting | Soft | `ui.codex.book.achievements`, `ui.achievements.cat.*`, `toast.achievement.unlocked`, and `reason_key`/`params` routed 100% through `Loc.t()`; all `40` badge `name`/`desc` strings in P0 Tier-2 **`meta_achievements`** sidecar overlay (`assets/data/l10n/<locale>/meta_achievements.json`); dark-tile earned badge icon / covered glyph replaces literal `★` (`G_tofu == 0`, `L10N-B04`); queued toasts re-render on `Loc.locale_changed`; migrates `src/gameplay/meta/codex.gd:351` (`"%s (Year %d)"` + hardcoded `text_en`) onto `LocaleFormat` & `Loc` | Designed (`localization.md`) |
 | **Guidance Layer (`#35`), Debug Terminal (`#36`), Game UI (`#37`)** | Downstream | Hard | `GameQuery.achievements_view()` & `GameQuery.codex_view()` synthetic 11th book; `TerminalMain` `--achievements-file` / `--set` cheat tainting; `TerminalApp` start-menu `achievements`/`thanhtuu` & `AC-DBG-T06`; `MapScreen` `--achievements-file`, `--windowed-run` isolation, new bottom-centre HUD Toast stack widget (`hud.md:263, 731, 747`), Season Summary echo, startup quarantine banner (`AC-SL-25b`), `--codex-fixture` extension; `CodexWindow` synthetic 11th tab (`design/ux/codex-achievements-book.md`) | Designed (`guidance-layer.md`) / Approved (`#36`) / Built (`#37`) |
+| **Observer & God Mode (`#50`)** *(Added 2026-12-14)* | Upstream / Guarded | Hard | Locks `achievement_eligibility_gates` (`E_base(s)`) so `Achievements.check()` (`achievements.gd:90`) gates on `not s.cheated and not s.is_sandbox_mode() and not s.is_observer_mode()` alongside `enabled_for(s.player)` (`s.player.birth_mode == "thien_dinh"`, prose shorthand `s.ruleset == "fated"` — no `ruleset` field on `GameSession`), never revoking prior mortal achievements on post-death or mid-run Observer entry; keeps optional **Thiên Đạo Journal** sandbox challenges in isolated `user://observer_journal.json` with zero writes to `AchievementStore` (`#50` Rule 3) | Designed 2026-12-14 (`observer-god-mode.md`) |
 
 ### Closed Cross-System Open Questions
 

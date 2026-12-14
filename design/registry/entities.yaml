@@ -55,7 +55,7 @@
 #   in any other shape is reported as unsupported layout, with its number.
 
 version: 1
-last_updated: "2026-12-06"
+last_updated: "2026-12-14"
 
 # ─── ENTITIES ────────────────────────────────────────────────────────────────
 # Named game-world objects: enemies, NPCs, characters, factions, bosses.
@@ -117,6 +117,66 @@ entities:
     notes: "BuildGenerator telemetry counter incremented whenever allocate() trips tree_alloc_budget_ms or tree_alloc_max_pops (dao-do.md:781)."
     added: 2026-11-29
     revised: ""
+  - name: w_observer_state
+    status: active
+    source: design/gdd/observer-god-mode.md
+    referenced_by:
+      - design/gdd/observer-god-mode.md
+      - design/gdd/save-load.md
+      - design/gdd/world-database.md
+      - design/gdd/achievements.md
+      - design/gdd/codex-karmic-carryover.md
+      - design/ux/observer-and-chronicle.md
+    notes: "Persisted WorldDB singleton world:w_observer_state under SAVE_VERSION = 3 (zero version bump; zero new tables beyond the live 22 shipped WorldDB.TABLES at world_db.gd:12-35): {id, session_mode in {MORTAL_PLAY, POST_DEATH_OBSERVER, OBSERVER_READONLY, OBSERVER_GOD, POSSESSED_SANDBOX}, detached_origin in {'', 'start', 'detach', 'post_death'}, sandbox_latched: bool, watchlist_npcs (max 32, star_level 1|2), watchlist_sects (max 8), watchlist_arcs (max 16), memorials (max 64 FIFO), spotlight_npcs (max 4), replay_descriptors (max 32 pre-settlement FIFO), pinned_replays (max 8), intervention_count, intervention_log (max 128), divine_checkpoints (1..3), rating_cursor {observer_rating_anchor, planned_season, pending_season, applied_season} (observer_rating_anchor initialized once on initial Observer entry or when absent, persisted across save/load, and NEVER reset or re-based on load, resume, or subsequent Possess -> Detach / Possess -> Death transitions)}. Unified observer_watched lifecycle: observer_watched = true represents membership in watchlist_npcs OR memorials (retained automatically on death into memorials until explicit unpin or FIFO-64 eviction via WorldDB.set_person_flag_raw(evicted_pid, 'observer_watched', false)); WorldTicker.sim_projection_hash(db) excludes dead records and events retained solely for observer_watched (including memorials). Prior hosts reuse shipped w_meta.prior_player_ids, ticker.protected_person_ids, and top-level people[pid].prior_player."
+    added: 2026-12-14
+    revised: "2026-12-14"
+  - name: w_npc_arcs
+    status: active
+    source: design/gdd/npc-agency-and-arcs.md
+    referenced_by:
+      - design/gdd/npc-agency-and-arcs.md
+      - design/gdd/save-load.md
+      - design/gdd/world-database.md
+      - design/gdd/living-world-tick.md
+      - design/gdd/observer-god-mode.md
+    notes: "Persisted WorldDB singleton world:w_npc_arcs under SAVE_VERSION = 3: {id: 'w_npc_arcs', next_arc_seq: int, season_admitted: int, season_admitted_season: int, active: Array (60-80 band, hard max 80; {arc_id, family, variant_id, stage, state in {SEEDED, ABORTED, STAGE_ACTIVE, RESOLVED, FALLBACK_RESOLVED}, roles, place_id, seeded_season, stage_entered_season, next_eligible_season, cause_ref}), recent_closed_ids: Array[String] (cap 64), actor_claims: Dictionary {pid: {owner, ref_id, until_season}} (owner in {'cast_life', 'scripted', 'evergreen', 'arc'}) shared across CastLifeEngine, ScriptedWorldEvents, EvergreenWorldCycles, and NpcArcEngine}. Y1200 60-arc bootstrap runs at worldgen pre-first-tick without incrementing season_admitted; S11 type == 'npc_agency' pruning uses dedicated npc_agency_keep_years = 10 (40 seasons) regardless of cast_key / fixed (independent of news_keep_years = 50)."
+    added: 2026-12-14
+    revised: "2026-12-14"
+  - name: w_world_ledgers
+    status: active
+    source: design/gdd/npc-agency-and-arcs.md
+    referenced_by:
+      - design/gdd/npc-agency-and-arcs.md
+      - design/gdd/save-load.md
+      - design/gdd/world-database.md
+      - design/gdd/observer-god-mode.md
+      - design/gdd/sects.md
+      - design/gdd/item-database.md
+      - design/gdd/world-generation.md
+    notes: "Persisted WorldDB singleton world:w_world_ledgers under SAVE_VERSION = 3 maintained strictly by headless WorldLedgers service (src/gameplay/world/world_ledgers.gd; never hooked inside WorldDB.set_owner()): {id: 'w_world_ledgers', eras (pre-1200 era spans from data-driven era_boundaries in assets/data/observer_mode.json + Y0-1200 static world_history.json merged once by source_id, merged with live Y1200+ eras from WorldTicker._tick_living_era_chronicle() [world:w_living_eras] and ScriptedWorldEvents), wars (append-only historical archive seeded from w_wars on legacy v3 load, while SectPolitics world:w_wars remains operational active war state), dynasties (honest Y1200 founders/masters with unknown-gap markers), artifacts (capped at max_provenance_per_item = 32 per relic: origin + latest 31)}."
+    added: 2026-12-14
+    revised: "2026-12-14"
+  - name: observer_frontend_save_keys
+    status: active
+    source: design/gdd/save-load.md
+    referenced_by:
+      - design/gdd/save-load.md
+      - design/gdd/observer-god-mode.md
+      - design/ux/observer-and-chronicle.md
+    notes: "Canonical 4 optional Observer/Agency UI keys inside ADR-0007 save['frontend'] — extends the shipped 4-key save['frontend'] block to 8 keys (enforced consistently across both MapSaveCoordinator.parse_frontend_block() and shipped static GameSession.validate_frontend_block() / clear_frontend_life_block() at game_session.gd:718-766, preserving all 4 Observer keys across Continue-mode succession): (1) observer_last_run_speed in {'1x', '4x', '10x'} (default '1x'; saves always load paused, Space resumes at this speed), (2) observer_auto_pause (Dictionary allowlisting the canonical 13 boolean trigger keys PLUS 2 declared non-trigger UI preference sub-keys: 'preset' in {'quiet', 'story', 'everything', 'custom'} default 'story', and 'spoiler_safe_duels': bool default true = 15 validated sub-keys matching ADR-0007), (3) observer_drawer_open (bool, default false; restored only when sandbox_mode == true), (4) map_traveler_filter ({mortal, observer} in {'off', 'watched', 'arc_leads', 'elites'}; defaults mortal='off', observer='watched')."
+    added: 2026-12-14
+    revised: "2026-12-14"
+  - name: person_observer_agency_fields
+    status: active
+    source: design/gdd/npc-agency-and-arcs.md
+    referenced_by:
+      - design/gdd/npc-agency-and-arcs.md
+      - design/gdd/observer-god-mode.md
+      - design/gdd/save-load.md
+      - design/gdd/living-world-tick.md
+    notes: "Optional top-level booleans on people[pid] (NEVER nested inside agent; omitted when false): observer_watched (reporting/replay/auto-pause/S11 only; non-perturbing, excluded from canonical-age WorldTicker.sim_projection_hash(db) reading _s2_age[sl] when _s2_age_dirty[sl] == 1 without mutating live dicts; toggling writes via WorldDB.set_person_flag_raw(pid, 'observer_watched', val) mutating _tables['people'].get(pid) directly with zero age-flush or dirty marks), divine_touched (S11 retention while divine:true events exist), prior_player (shipped SessionSuccession flag reusing w_meta.prior_player_ids / ticker.protected_person_ids), has_ledger_or_biography_milestone (S11 retention). Compact optional people[pid].agent sub-dict (omitted for idle Tier-2): {state, tier, sticky_tier, ambitions, travel: {origin_id, dest_id, route_step_id, eta_seasons, total_seasons}, last_notable_season, arc_id, goal_cooldowns, promoted_season?}."
+    added: 2026-12-14
+    revised: "2026-12-14"
 
 # Example (remove when first real entry is added):
 #
@@ -3770,19 +3830,24 @@ formulas:
       - design/gdd/codex-karmic-carryover.md
       - design/gdd/save-load.md
       - design/gdd/debug-terminal.md
+      - design/gdd/observer-god-mode.md
     variables:
+      - ruleset
       - birth_mode
       - cheated
+      - sandbox_mode
+      - observer_mode
       - playthrough_mode
       - death_reloaded
       - playthrough_id
       - tribulation_enabled
       - requires_tribulation
     output_range: "{false, true}"
-    expression: "E_base = (birth_mode == 'thien_dinh') and not cheated; E_one_life = (playthrough_mode == 'one_life') and not death_reloaded and (playthrough_id != ''); E_trib = (not a.requires_tribulation) or tribulation_enabled; E_ach = E_base and ((not a.one_life) or E_one_life) and E_trib"
-    notes: "Achievements F1 (Q2a-c): multi-gate eligibility predicate; CLI --set taints cheated=true; tribulation_enabled=false blocks one_life_hoa_than and tribulation badges only; empty playthrough_id denies one_life prestige."
+    # was: E_base = (birth_mode == 'thien_dinh') and not cheated before 2026-12-14 (#50 observer-god-mode.md / achievements.md Rule 3)
+    expression: "E_base = (not s.cheated) and (not s.sandbox_mode) and (not s.observer_mode) and (s.player != null) and (s.player.birth_mode == 'thien_dinh'); E_one_life = (s.playthrough_mode == 'one_life') and (not s.death_reloaded) and (s.playthrough_id != ''); E_trib = (not a.requires_tribulation) or s.tribulation_enabled; E_ach = E_base and ((not a.one_life) or E_one_life) and E_trib"
+    notes: "Achievements F1 (Q2a-c; amended 2026-12-14 for #50 Rule 3): multi-gate eligibility predicate requiring an active session/player with birth_mode == 'thien_dinh' (enforced via enabled_for(s.player)); CLI --set taints cheated=true; sandbox_mode or observer_mode blocks unlocks without revoking prior mortal badges; Thiên Đạo Journal writes strictly to isolated user://observer_journal.json."
     added: 2026-11-29
-    revised: ""
+    revised: "2026-12-14"
   - name: achievement_heir_anti_exploit_gate
     status: active
     source: design/gdd/achievements.md
@@ -4137,6 +4202,247 @@ formulas:
     notes: "Great Projects F6: deterministic keyed war/beast-tide setback roll; R>0 drops 1 R; R==0 drops 1 stage on Upkept or sets standing_state='damaged' on Permanent (second setback on damaged drops stage permanently; repairable via Shared Construction Pool at repair_frac=0.5); concurrent work_phase in {funding, building} cancels if player_pledged_stage==0 or preserves/retargets pool_lt if player_pledged_stage>0."
     added: 2026-12-02
     revised: "2026-12-02"
+  - name: observer_wait_ms
+    status: active
+    source: design/gdd/observer-god-mode.md
+    referenced_by:
+      - design/gdd/observer-god-mode.md
+      - design/gdd/time-and-turn.md
+    variables:
+      - speed_id
+      - base_interval_ms
+      - tick_elapsed_ms
+      - min_ui_frame_gap_ms
+    output_range: [16, 1200]
+    expression: "max(min_ui_frame_gap_ms, base_interval_ms[speed_id] - tick_elapsed_ms)"
+    notes: "Observer Mode Formula A: auto-advance target season cadence (1x=1200ms, 4x=300ms, 10x=0ms; config 0-5000ms) with >=16ms UI frame yield (pause excluded; Step dispatches one 1x job)."
+    added: 2026-12-14
+    revised: "2026-12-14"
+  - name: divine_ledger_gap
+    status: active
+    source: design/gdd/observer-god-mode.md
+    referenced_by:
+      - design/gdd/observer-god-mode.md
+      - design/gdd/regional-economy-trade.md
+    variables:
+      - grant_lt
+      - drain_lt
+      - available_lt
+      - max_divine_stones_per_op
+      - M_start
+      - M_now
+      - M_before
+      - M_after
+      - minted
+      - burned
+      - burn_possess_rounding
+      - player_net
+    output_range: [-0.00001, 0.00001]
+    # was: (W_end - W_start) - (mine + auction_net - burn_upkeep - burn_craft - burn_dead + divine_faucet - divine_sink) with output_range [0.0, 0.00001] before 2026-12-14 alignment
+    expression: "gap = (M_now - M_start) - (sum(minted) - sum(burned) - player_net); gap_w = (M_after - M_before) - ((sum(minted_after) - sum(minted_before)) - (sum(burned_after) - sum(burned_before)) - (player_net_after - player_net_before)); minted['divine'] = divine_faucet = sum(clamp(grant_lt, 0, max_divine_stones_per_op)); burned['divine'] = divine_sink = sum(min(max(0.0, available_lt), clamp(drain_lt, 0, max_divine_stones_per_op))); burned['possess_rounding'] = burn_possess_rounding"
+    notes: "Observer & God Mode Formula B & Regional Economy Formula H (ephemeral MoneyLedger.new(s.db, s.player), NO s.money member): between-tick delta conservation window gap_w = dM - (dminted - dburned - dplayer_net) (|gap_w| < 1e-5, guarding db.count(WorldEconomy.TABLE) > 0) plus seasonal tick |gap| < 1e-5; minted['divine'] and burned['divine'] are 0.0 in all non-sandbox play; POSSESSED_SANDBOX player-targeted ops route via MoneyLedger.PLAYER ('player'); Possession uses marketless-safe SessionSuccession.hydrate_player_from_record(s, pid) (Character.from_dict, new_p.is_player = true, new_p.alive = true, plus exact session_succession.gd:759-785 Natal Treasure anchor -> counter conversion), binds s.player & s.ticker.player, and calls parameterized _promote_heir_purse(s, new_p, pid, 'possess', 'possess_rounding') (_promote_heir_purse keeps shipped defaults 'succession' / 'succession_rounding' for succession, while Possession explicitly passes 'possess' / 'possess_rounding'; when s.db.count(WorldEconomy.TABLE) > 0: zeroes new_p.linh_thach, transfers whole stones via MoneyLedger, and routes <1.0 dust via 'possess_rounding' / burn_possess_rounding; when <= 0: sets new_p.linh_thach = int(floor(maxf(0.0, float(rec.get('linh_thach', 0.0))))) and zeroes rec['linh_thach'] = 0.0) before flipping rec['is_player'] = true; Possessed-host death splits SessionSuccession.end_life() (One-Life settlement, life_over = true, _pending_sandbox_death = true) -> post-action GameSession.finalize_sandbox_death(); Detach runs reconcile_player_refunds() + auction_leave() -> MarketAuctions.cleanup_for_detach(db, player) (sharing MarketAuctionsClearing.on_person_death() for 'announced' + 'open' pending-lot cancel/refund and Claim Box sweep, since cancel_consignment() only supports 'announced') -> positional SessionSuccession._mark_prior_player(s, prev_id, false, true) (zero_purse = true MUST set old_rec['linh_thach'] = 0.0 and runs internal _record_prior_player(s, prev_id) at session_succession.gd:685) + Natal Treasure reverse re-anchoring (natal_base_seasons = maxi(0, player.natal_seasons), natal_anchor_season = -1 if player.natal_paused else s.season_index(), natal_seasons = 0 when natal_item_id != '') before MoneyLedger.transfer(MoneyLedger.PLAYER, 'npc:' + prev_id, float(player_lt), 'detach') and nulls s.player = null & s.ticker.player = null."
+    added: 2026-12-14
+    revised: "2026-12-14"
+  - name: run_ratings_this_season
+    status: active
+    source: design/gdd/observer-god-mode.md
+    referenced_by:
+      - design/gdd/observer-god-mode.md
+      - design/gdd/power-rankings.md
+      - design/gdd/time-and-turn.md
+    variables:
+      - ratings_enabled
+      - observer_mode
+      - observer_rating_stride
+      - observer_season_fight_budget
+      - season_fight_budget
+      - abs_season
+      - observer_rating_anchor
+      - fire_season
+    output_range: [0, 1]
+    # was: speed-dependent rating_stride[speed_id] (1x=1, 4x=4, 10x=12) before 2026-12-14 Option A lock
+    expression: "stride = max(1, observer_rating_stride) if observer_mode else 1; run_ratings_this_season = ratings_enabled AND ((abs_season - observer_rating_anchor) % stride == 0); run_auction_mirror_wave = ratings_enabled AND (exists 'announced' auction with fire_season == abs_season + 2); batch_fight_budget = observer_season_fight_budget if observer_mode else season_fight_budget"
+    notes: "Observer Mode Formula C (Option A speed- & pause-invariant determinism, matching power-rankings.md Formula J): 2-slot X -> X + 2 _roll_ratings() pipeline executing on EVERY season start inside _pass_season() / _pass_world_only_season(); in detached Observer states (player == null), live rating table mutations occur strictly via apply_batch inside _roll_ratings() and plan_season() refresh(season_key) runs strictly on stride ticks inside _pass_world_only_season() (never on non-stride ticks, Pause, or UI reads; MORTAL_PLAY / POSSESSED_SANDBOX preserve synchronous _sync_and_rate()); stride ticks (abs_season - observer_rating_anchor) % stride == 0 (stride 1 Mortal Play, 4 Observer Mode, independent of 1x/4x/10x) plan full batches using observer_season_fight_budget (10x-safe operating range 2,000-8,000, configurable up to 20,000 with graceful 10x throttling, default 6,000; ~250 ms on 8 workers, sustaining ~5.0-7.5 seasons/s ratings-on 10x) covering panels + pairs + T-2 mirrors; non-stride T-2 auction ticks (fire_season == abs_season + 2) invoke dedicated RatingService.plan_mirror_only_batch(game_seed, season_key) (or mirror_only early-exit before refresh(season_key) & _kd_slice()) with budget = 0, panels = [], pairs = [], else _rating_batch = null; RatingService.apply_batch(b) guards snapshot_prev() on (not b.panels.is_empty() or not b.pairs.is_empty()) so mirror-only batches update eval_cache without wiping leaderboard prev/prev_realm delta arrows; observer_rating_anchor sits inside w_observer_state.rating_cursor, initialized once on initial Observer entry (or when absent), persisted across save/load, and NEVER reset or re-based on load, resume, or subsequent Possess -> Detach / Possess -> Death transitions; enter_observer_mode('post_death') invokes s._start_ratings() once after clearing life_over = false and setting observer_rating_anchor = season_index() (matching new_game(start_mode = 'observer')); pause refresh is strictly display-only (never calls _finish_ratings(true))."
+    added: 2026-12-14
+    revised: "2026-12-14"
+  - name: banner_rows
+    status: active
+    source: design/gdd/observer-god-mode.md
+    referenced_by:
+      - design/gdd/observer-god-mode.md
+    variables:
+      - matched_triggers
+      - max_banner_rows
+    output_range: [0, 8]
+    expression: "min(matched_triggers.size(), max_banner_rows)"
+    notes: "Observer Mode Formula D1: coalesces all same-season triggers across the canonical 13-key Auto-Pause catalog into at most 1 pause/season showing up to 8 priority-sorted rows and retaining overflow event_ids/titles."
+    added: 2026-12-14
+    revised: "2026-12-14"
+  - name: clamped_qi_density
+    status: active
+    source: design/gdd/observer-god-mode.md
+    referenced_by:
+      - design/gdd/observer-god-mode.md
+      - design/gdd/provinces.md
+    variables:
+      - target_mult
+      - qi_mult_divine
+      - qi_mult_min
+      - qi_mult_max
+      - place_base_density
+    output_range: "[0.0, 5.0 * place_base_density]"
+    expression: "qi_mult_divine = clamp(target_mult, qi_mult_min, qi_mult_max); d4' = LandQi.effective_base_density(place, prefer_land_density = false) = (clamp(place['qi_mult_divine'], 0.25, 5.0) * resolved_base_density) if place.has('qi_mult_divine') else resolved_base_density"
+    notes: "Observer & God Mode Formula D2: persists absolute non-compounding qi_mult_divine in [0.25, 5.0] scaling LandQi layer D4 only via centralized LandQi.effective_base_density(place, prefer_land_density := false) (no artificial 0.1 floor on D4; places[].density natural base density — modified only by rare MapChange.scar() — composes multiplicatively with qi_mult_divine; [Reset to 1.0x] erases place['qi_mult_divine']); LandQi.stacked_density(..., qi_mult_divine: float = -1.0) (land_qi.gd:193-203, falling back to db.peek_record('places', place_id) only when qi_mult_divine < 0.0 and db != null and place_id != '', passed LandQi.divine_mult(place) from all 11 live call sites: talent_place.gd:89, world_ticker.gd:231, game_query.gd:864/944/4066, terminal_views.gd:1332, cultivation_rules.gd:37, game_session.gd:3757/7986/8010, great_projects_sim.gd:1000) raises cap = maxf(cap, d4_eff) when qi_mult_divine > 1.0 on settled places (451 settlements, settled_density_cap = 1.8), restoring exact 1.8 on [Reset to 1.0x]; CultivationRules.rate_per_season(..., place_id_override: String = '', qi_mult_divine: float = -1.0) (cultivation_rules.gd:37-47) forwards both into LandQi.stacked_density() and is passed target place id and LandQi.divine_mult(target_place) uniformly by remote-place (dest) caller game_session.gd:2420 and local (c.location_id) callers advisor.gd:2000 & game_query.gd:743-744 (alongside GameQuery.place_lines() at game_query.gd:832, 842, 864); TalentPlace keeps shipped max(q_i, 0.1) floor on stacked q_i; divine_bless_qi invalidates both TalentPlace.invalidate_place_q(db, place_id) and WorldSimBackend's baked native geo bundle cache; GameQuery projects density_base + pre-computed density + qi_mult_divine onto place DTOs (initializing density_breakdown unconditionally at game_query.gd:928 before if s.player != null: and forwarding density_base + qi_mult_divine in map_screen.gd:4502-4503) so UI consumers read dto['density'] directly."
+    added: 2026-12-14
+    revised: "2026-12-14"
+  - name: should_eval_agent
+    status: active
+    source: design/gdd/npc-agency-and-arcs.md
+    referenced_by:
+      - design/gdd/npc-agency-and-arcs.md
+      - design/gdd/living-world-tick.md
+    variables:
+      - tier
+      - tier_cadence
+      - pid
+      - agent_phase_id
+      - abs_season
+      - promoted_season
+    output_range: [0, 1]
+    expression: "cadence = clamp(tier_cadence[clamp(tier, 0, 2)], 1, 12); agent_phase_id(pid) = RngUtils.stable_hash('agency_phase:' + pid) & 0x7fffffff; ((abs_season + agent_phase_id(pid)) % cadence == 0) or (agent.get('promoted_season', -1) == abs_season)"
+    notes: "All-Agent NPC Agency Formula A: ((abs_season + agent_phase_id(pid)) % cadence == 0) or (agent.get('promoted_season', -1) == abs_season) where agent_phase_id(pid) = RngUtils.stable_hash('agency_phase:' + pid) & 0x7fffffff (immutable across from_dict(), remove(), S11 compaction, small worlds, and forced-GDScript; replaces WorldDB.person_slots_view()); deterministic staggered evaluation cadence across ~5,000+ living cultivators (Tier 0=1s, Tier 1=3s, Tier 2=10s; zero session.rng draws); idle Tier-2 agents omit agent (0 bytes)."
+    added: 2026-12-14
+    revised: "2026-12-14"
+  - name: goal_score
+    status: active
+    source: design/gdd/npc-agency-and-arcs.md
+    referenced_by:
+      - design/gdd/npc-agency-and-arcs.md
+      - design/gdd/npc-traits.md
+    variables:
+      - base_weight
+      - trait_bias
+      - tie_pressure
+      - world_pull
+      - tier_gate
+      - cooldown_gate
+    output_range: [0.0, 85.0]
+    expression: "base_weight[g] * max(0.0, 1.0 + clamp(trait_bias(p, g), -0.8, 2.0) + clamp(tie_pressure(p, g), 0.0, 3.0) + clamp(world_pull(p, g), 0.0, 2.5)) * tier_gate(tier, g) * cooldown_gate(p, g)"
+    notes: "All-Agent NPC Agency Formula B: weighted roulette draw without replacement over canonical sorted goals with goal_cooldowns / visited_cycle_ids, Y1200+ world_pull, mortal-play relocation protection, Tier-0 max 1 travel goal, and cultivate_diligently fallback."
+    added: 2026-12-14
+    revised: "2026-12-14"
+  - name: travel_seasons
+    status: active
+    source: design/gdd/npc-agency-and-arcs.md
+    referenced_by:
+      - design/gdd/npc-agency-and-arcs.md
+      - design/gdd/travel-map.md
+    variables:
+      - mode_band
+      - base_cost
+      - travel_mult
+      - max_npc_travel_seasons
+      - origin_id
+      - dest_id
+      - path
+      - total_seasons
+      - eta_seasons
+    output_range: [-1, 12]
+    # was: route_dist_km / realm_speed_km_per_season before 2026-12-14 alignment
+    expression: "base_cost = (-1.0 if unreachable else feeder_cost(origin_id) + hub_cost_matrix[hub(origin_id)][hub(dest_id)] + feeder_cost(dest_id)) if mode_band(r) == 0 else (tile_dist(origin_id, dest_id) / v_fly[r]); raw = ceil(base_cost / max(0.25, travel_mult)); travel_seasons = -1 if base_cost < 0.0 else (0 if (origin_id == dest_id or base_cost == 0.0) else (-1 if raw > max_npc_travel_seasons else max(1, raw))); route_step_id = path[min(len(path) - 1, floor(len(path) * (total_seasons - eta_seasons) / max(1, total_seasons)))]"
+    notes: "All-Agent NPC Agency Formula C: valid Godot 4.7 PackedInt32Array (1.63 MiB), total transient RAM ~3.3 MiB (1.63 MiB PackedFloat32Array + 1.63 MiB PackedInt32Array + < 32 KiB feeders; O(1) coordinate flight 0 B; per-backend build budgets: native < 30 ms, GDScript oracle measured & cached on world_continent.json.map_version + hash of travel_rules.json) with explicit season units (hub_cost_matrix = shortest-path sum of per-edge ContinentData.trip_seasons(route, travel) = route.cost / (v_sea if route.kind == 'lane' else v_road) with v_sea = 90 for the 36 'lane' sea routes and v_road = 54 for land routes, feeder_cost = wild_tile_cost / v_wild with v_wild = 18; flight 135/200/290/400 for r=1..4) across all 1,494 places; >12 seasons or unreachable returns -1 (no teleportation) and disqualifies goal."
+    added: 2026-12-14
+    revised: "2026-12-14"
+  - name: arc_slots_open
+    status: active
+    source: design/gdd/npc-agency-and-arcs.md
+    referenced_by:
+      - design/gdd/npc-agency-and-arcs.md
+    variables:
+      - arc_target
+      - arc_hard_max
+      - arc_band_min
+      - active_arcs
+      - max_new_arcs_per_season
+      - arc_warmup_cap
+      - season_admitted
+    output_range: [0, 10]
+    # was: clamp(arc_target_max - active_arcs.size(), 0, max_new_arcs_per_season) before 2026-12-14 alignment
+    expression: "effective_cap = arc_warmup_cap if (active_arcs.size() < arc_band_min - 5) else max_new_arcs_per_season; clamp(min(arc_target, arc_hard_max) - active_arcs.size(), 0, max(0, effective_cap - season_admitted))"
+    notes: "All-Agent NPC Agency Formula D: emergent arc concurrency band 60-80 (arc_target=70, arc_hard_max=80, normal cap 6/season, recovery warmup_cap=10 when active < 55, Y1200 60-arc bootstrap, legacy 10-season warmup, shared season_admitted counter)."
+    added: 2026-12-14
+    revised: "2026-12-14"
+  - name: p_arc_fatal
+    status: active
+    source: design/gdd/npc-agency-and-arcs.md
+    referenced_by:
+      - design/gdd/npc-agency-and-arcs.md
+    variables:
+      - base_fatal
+      - realm_escape
+      - talisman_bonus
+      - cautious_bonus
+      - cast_early_buffer
+      - escape_floor
+      - escape_cap
+      - fatal_floor
+      - fatal_cap
+      - is_nonlethal_spar
+    output_range: [0.0, 0.65]
+    # was: escape_mitigation lower clamp 0.0 before 2026-12-14 alignment
+    expression: "0.0 if is_nonlethal_spar else clamp(base_fatal[cause] * (1.0 - clamp(realm_escape[r] + talisman_bonus + cautious_bonus + cast_early_buffer(year, is_cast), escape_floor, escape_cap)), fatal_floor, fatal_cap)"
+    notes: "All-Agent NPC Agency Formula D: organic mortality with escape_floor=-0.30 (Reckless penalty reachable up to fatal_cap=0.65), escape_cap=0.85, fatal_floor=0.02 (0.0 on non-lethal spars), and soft pre-1230 cast_early_buffer clamped to [0.0, 0.30]."
+    added: 2026-12-14
+    revised: "2026-12-14"
+  - name: should_demote
+    status: active
+    source: design/gdd/npc-agency-and-arcs.md
+    referenced_by:
+      - design/gdd/npc-agency-and-arcs.md
+    variables:
+      - derived_floor
+      - sticky_tier
+      - SENIOR_AND_CORE_RANKS
+      - prior_player
+      - abs_season
+      - last_notable_season
+      - demote_idle_seasons
+    output_range: [0, 1]
+    # was: exempted observer_watched and only {truong_lao, tong_chu} before 2026-12-14 alignment
+    expression: "tier = min(derived_floor(p), sticky_tier); should_demote = (sticky_tier < 2) AND (sticky_tier < derived_floor(p)) AND ((abs_season - last_notable_season) >= demote_idle_seasons)"
+    notes: "All-Agent NPC Agency Formula E: non-perturbing Observer excludes observer_watched from derived_floor; Floor 0 covers featured_cast/arc_id/r>=3/tong_chu/prodigy/prior_player; Floor 1 covers cast/r>=2/SENIOR_AND_CORE_RANKS/top-50/unique-relic/strong-tie; demoting resets last_notable_season = abs_season."
+    added: 2026-12-14
+    revised: "2026-12-14"
+  - name: provenance_events_cap
+    status: active
+    source: design/gdd/npc-agency-and-arcs.md
+    referenced_by:
+      - design/gdd/npc-agency-and-arcs.md
+      - design/gdd/item-database.md
+    variables:
+      - raw_events
+      - max_provenance_per_item
+    output_range: [0, 32]
+    expression: "raw if len(raw) <= max_provenance_per_item else ([origin_of(raw)] + raw[-(max_provenance_per_item - 1):])"
+    notes: "All-Agent NPC Agency Formula E: WorldLedgers.record_artifact_event() caps legendary artifact provenance chains to origin + latest 31 transfers (<=32, ordered by immutable seq) protecting SAVE_VERSION=3 25 MiB cap."
+    added: 2026-12-14
+    revised: "2026-12-14"
+  - name: p_coloc_trigger
+    status: active
+    source: design/gdd/npc-agency-and-arcs.md
+    referenced_by:
+      - design/gdd/npc-agency-and-arcs.md
+      - design/gdd/living-world-tick.md
+    variables:
+      - compatible_pairs
+      - max_coloc_shortlist
+      - base_hook_prob
+      - max_coloc_encounters_per_place
+    output_range: [0.05, 0.85]
+    expression: "shortlist = top_k(compatible_pairs(arrivals, arrivals U residents), max_coloc_shortlist); crowd_dampener = min(1.0, 6.0 / max(1, shortlist.size())); clamp(base_hook_prob[hook_kind] * crowd_dampener, 0.05, 0.85)"
+    notes: "All-Agent NPC Agency Formula H: place/faction/hook-indexed arrival x (arrival U resident) shortlist capped at 16 evaluations and max_coloc_encounters_per_place = 3 disjoint commits per season; shortlist priority is purely world-derived (active_arc > tier_0_spotlight > blood_feud / war_enemy > canonical (pid_a, pid_b) -- NEVER watched); observer_watched is consulted strictly post-commit where O(1) world_fight captures #50 pre-settlement replay descriptors and auto-pause matches."
+    added: 2026-12-14
+    revised: "2026-12-14"
 constants:
   - name: root_count_weights
     status: active
@@ -9138,6 +9444,8 @@ constants:
       - design/gdd/spirit-herbs.md
       - design/gdd/npc-builds.md
       - design/gdd/balance-harness.md
+      - design/gdd/observer-god-mode.md
+      - design/gdd/npc-agency-and-arcs.md
     value: 4
     unit: seasons per calendar year
     notes: "cultivation_realms.json cultivation.seasons_per_year (Formulas A, B, H; clamped spy = max(1, cfg) in target guards)."
@@ -9283,6 +9591,8 @@ constants:
       - design/gdd/save-load.md
       - design/gdd/item-database.md
       - design/gdd/canh-gioi.md
+      - design/gdd/observer-god-mode.md
+      - design/gdd/npc-agency-and-arcs.md
     value: 3
     unit: schema version integer
     notes: "Ratified 2026-11-29 (OQ #3 Option A): hybrid SAVE_VERSION = 3 envelope paired with fail-closed w_meta stamps (map_version, provinces_version, world_data_version); reconciles AC-ID-68 in Required ADR #1."
@@ -9307,11 +9617,13 @@ constants:
       - design/gdd/codex-karmic-carryover.md
       - design/gdd/guidance-layer.md
       - design/gdd/debug-terminal.md
-    value: ["active", "succession", "ended"]
+      - design/gdd/observer-god-mode.md
+    # was: ["active", "succession", "ended"] before 2026-12-14 (#50 observer-god-mode.md)
+    value: ["active", "succession", "ended", "observer"]
     unit: canonical status enum
-    notes: "Canonical playthrough_status tuple values validated pre-mutation in load_dict() (retiring stale 'awaiting_succession' soft-lock alias)."
+    notes: "Canonical playthrough_status tuple values validated pre-mutation in load_dict() and mirrored to the 19-field W8 meta/<slot>.json sidecar schema (name, date, realm, year, season, realm_index, stage, time, unix, playthrough_mode, playthrough_status, version, map_version, provinces_version, world_data_version, save_mtime, save_size, seed, sandbox_mode; optional sandbox_mode: bool defaults to false on legacy sidecars and is read by MapSaveCoordinator.build_save_rows() [wrapped by MapScreen._save_rows()] so GameMenu renders Observer/Sandbox badges without main-thread save parsing; detached 'observer' sidecars write realm_index: -1, stage: -1 + localized Loc key ui.menu.observer_view fallback for realm, and GameMenu.format_save_row_realm() / _save_realm_index() guard playthrough_status == 'observer' or realm_index < 0 to prevent Qi Refining Layer 1 misrendering; OBSERVER_READONLY / OBSERVER_GOD / POST_DEATH_OBSERVER -> 'observer' with player_id == '' and life_over == false; POSSESSED_SANDBOX -> 'active' with sandbox_mode == true; retiring stale 'awaiting_succession' soft-lock alias)."
     added: 2026-11-29
-    revised: ""
+    revised: "2026-12-14"
   - name: save_size_limits
     status: active
     source: design/gdd/save-load.md
@@ -9330,6 +9642,7 @@ constants:
     referenced_by:
       - design/gdd/save-load.md
       - design/ux/outliner.md
+      - design/gdd/observer-god-mode.md
     value: 12
     unit: pinned entities
     notes: "ui_windows.json outliner_pins_max cap for ADR-0007 frontend block persistence."
@@ -9469,4 +9782,262 @@ constants:
     unit: house_category_weights percent (sum=100, artifact=34 preserved)
     notes: "Act X (2026-12-06): periodic auction house_category_weights adds treasure=4 (artifact=34, storage=21, diagram_manual=11, phu_bao=10, artifact_blueprint=7, insect_brood=5, talisman_pattern=5, treasure=4, beast_egg=3; sum=100) for R4-R6 heavenly treasures (excluding retired dao_an and dao_slip)."
     added: 2026-12-06
+    revised: ""
+  - name: observer_watchlist_npcs_max
+    status: active
+    source: design/gdd/observer-god-mode.md
+    referenced_by:
+      - design/gdd/observer-god-mode.md
+      - design/gdd/npc-agency-and-arcs.md
+    value: 32
+    unit: watched NPCs
+    notes: "observer_mode.json cap for Observer Mode living NPC Watchlist (separate from mortal outliner_pins_max = 12 and 64-entry fallen memorials)."
+    added: 2026-12-14
+    revised: "2026-12-14"
+  - name: observer_watchlist_sects_max
+    status: active
+    source: design/gdd/observer-god-mode.md
+    referenced_by:
+      - design/gdd/observer-god-mode.md
+    value: 8
+    unit: watched sects
+    notes: "observer_mode.json cap for Observer Mode Sect Watchlist."
+    added: 2026-12-14
+    revised: ""
+  - name: observer_watchlist_arcs_max
+    status: active
+    source: design/gdd/observer-god-mode.md
+    referenced_by:
+      - design/gdd/observer-god-mode.md
+      - design/gdd/npc-agency-and-arcs.md
+    value: 16
+    unit: watched emergent arcs
+    notes: "observer_mode.json cap for w_observer_state.watchlist_arcs (JSON key observer_watchlist_arcs_max)."
+    added: 2026-12-14
+    revised: ""
+  - name: observer_memorials_max
+    status: active
+    source: design/gdd/observer-god-mode.md
+    referenced_by:
+      - design/gdd/observer-god-mode.md
+      - design/gdd/save-load.md
+    value: 64
+    unit: fallen watched cultivators
+    notes: "observer_mode.json FIFO archive cap for w_observer_state.memorials (deceased watched NPCs move here so they never consume the 32 living Watchlist slots)."
+    added: 2026-12-14
+    revised: ""
+  - name: observer_spotlight_max
+    status: active
+    source: design/gdd/observer-god-mode.md
+    referenced_by:
+      - design/gdd/observer-god-mode.md
+      - design/ux/observer-and-chronicle.md
+    value: 4
+    unit: Z3 spotlight NPC medallions
+    notes: "observer_mode.json cap for w_observer_state.spotlight_npcs displayed in the collapsible Z3 Spotlight Strip."
+    added: 2026-12-14
+    revised: ""
+  - name: observer_replay_cap
+    status: active
+    source: design/gdd/observer-god-mode.md
+    referenced_by:
+      - design/gdd/observer-god-mode.md
+      - design/gdd/npc-agency-and-arcs.md
+      - design/gdd/save-load.md
+    value: 32
+    unit: fight replay descriptors
+    notes: "Maximum FIFO ring-buffer size for pre-settlement spectator FightScreen replay descriptors stored in world:w_observer_state.replay_descriptors (alongside 8 pinned_replays)."
+    added: 2026-12-14
+    revised: "2026-12-14"
+  - name: observer_pinned_replays_max
+    status: active
+    source: design/gdd/observer-god-mode.md
+    referenced_by:
+      - design/gdd/observer-god-mode.md
+      - design/gdd/save-load.md
+    value: 8
+    unit: user-pinned fight replays
+    notes: "observer_mode.json cap for w_observer_state.pinned_replays exempt from 32-entry ring eviction."
+    added: 2026-12-14
+    revised: ""
+  - name: observer_max_banner_rows
+    status: active
+    source: design/gdd/observer-god-mode.md
+    referenced_by:
+      - design/gdd/observer-god-mode.md
+      - design/ux/observer-and-chronicle.md
+    value: 8
+    unit: banner rows
+    notes: "observer_mode.json max_banner_rows cap rendered in one coalesced Season Pause Banner before '+N more' overflow retention."
+    added: 2026-12-14
+    revised: ""
+  - name: observer_rating_stride
+    status: active
+    source: design/gdd/observer-god-mode.md
+    referenced_by:
+      - design/gdd/observer-god-mode.md
+      - design/gdd/power-rankings.md
+      - design/gdd/time-and-turn.md
+    value: 4
+    unit: seasons
+    notes: "observer_mode.json fixed Option A speed-invariant rating batch cadence in Observer Mode (independent of 1x/4x/10x UI speed; T-2 auction mirrors always run)."
+    added: 2026-12-14
+    revised: ""
+  - name: observer_season_fight_budget
+    status: active
+    source: design/gdd/observer-god-mode.md
+    referenced_by:
+      - design/gdd/observer-god-mode.md
+      - design/gdd/power-rankings.md
+      - design/gdd/time-and-turn.md
+      - design/ux/observer-and-chronicle.md
+      - docs/architecture/adr-0011-save-format-and-worlddb-persistence.md
+      - docs/architecture/adr-0014-world-scale-and-simulation-budget.md
+      - docs/architecture/adr-0017-observer-mode-and-sandbox-interventions.md
+      - production/plans/living-world-observer-god-mode.md
+    value: 6000
+    unit: fights per stride-4 Observer rating batch
+    notes: "Fight budget per stride-4 Observer rating batch in assets/data/observer_mode.json (10x-safe operating range 2,000-8,000, configurable up to 20,000 with graceful 10x throttling, default 6,000; power-rankings.md Formula J; ~250 ms on 8 workers so 10x sustains ~5.0-7.5 seasons/s with ratings ON while staying 100% speed- and pause-invariant; AC-OG-25 ranking-quality benchmark >= 42/50 top-50 overlap over 40 Observer seasons)."
+    added: 2026-12-14
+    revised: "2026-12-14"
+  - name: observer_autosave_interval_sec
+    status: active
+    source: design/gdd/observer-god-mode.md
+    referenced_by:
+      - design/gdd/observer-god-mode.md
+      - design/gdd/save-load.md
+    value: 600
+    unit: real seconds
+    notes: "Wall-time rolling autosave cadence (10 real minutes, plus manual Pause after >=20 seasons) in Observer Mode so 4x/10x playback never stalls."
+    added: 2026-12-14
+    revised: ""
+  - name: run_until_max_seasons
+    status: active
+    source: design/gdd/observer-god-mode.md
+    referenced_by:
+      - design/gdd/observer-god-mode.md
+      - design/gdd/time-and-turn.md
+      - design/ux/observer-and-chronicle.md
+    value: 40
+    unit: seasons (10 years)
+    notes: "Safety season cap for Observer Clock 'Run Until...' smart fast-forward stop predicates."
+    added: 2026-12-14
+    revised: ""
+  - name: max_divine_stones_per_op
+    status: active
+    source: design/gdd/observer-god-mode.md
+    referenced_by:
+      - design/gdd/observer-god-mode.md
+      - design/gdd/regional-economy-trade.md
+    value: 1000000
+    unit: spirit stones (linh thạch)
+    notes: "Per-operation safety clamp on God-Mode spirit stone grants/drains preserving float64 MoneyLedger conservation."
+    added: 2026-12-14
+    revised: ""
+  - name: divine_qi_mult_bounds
+    status: active
+    source: design/gdd/observer-god-mode.md
+    referenced_by:
+      - design/gdd/observer-god-mode.md
+      - design/gdd/provinces.md
+    value: [0.25, 5.0]
+    unit: multiplier on base place Qi density
+    notes: "Safe lower/upper multiplier bounds for persistent non-compounding place.qi_mult_divine (JSON keys qi_mult_min / qi_mult_max)."
+    added: 2026-12-14
+    revised: "2026-12-14"
+  - name: npc_agent_tier_cadences
+    status: active
+    source: design/gdd/npc-agency-and-arcs.md
+    referenced_by:
+      - design/gdd/npc-agency-and-arcs.md
+      - design/gdd/living-world-tick.md
+    value: "{tier_0: 1, tier_1: 3, tier_2: 10}"
+    unit: seasons per agent evaluation
+    notes: "npc_agency.json staggered seasonal evaluation cadences (JSON key tier_cadence: Tier 0 Spotlight=1s, Tier 1 Notable=3s [range 2-4], Tier 2 Ordinary=10s [range 8-12])."
+    added: 2026-12-14
+    revised: "2026-12-14"
+  - name: npc_emergent_arc_target_max
+    status: active
+    source: design/gdd/npc-agency-and-arcs.md
+    referenced_by:
+      - design/gdd/npc-agency-and-arcs.md
+    value: 70
+    unit: concurrent active emergent arcs
+    notes: "npc_emergent_arcs.json steady-state target (JSON key arc_target = 70; operating band 60-80; hard ceiling arc_hard_max = 80; <=6 normal / <=10 warmup seeded per season; Y1200 60-arc bootstrap)."
+    added: 2026-12-14
+    revised: "2026-12-14"
+  - name: arc_hard_max
+    status: active
+    source: design/gdd/npc-agency-and-arcs.md
+    referenced_by:
+      - design/gdd/npc-agency-and-arcs.md
+    value: 80
+    unit: concurrent active emergent arcs
+    notes: "npc_emergent_arcs.json hard upper cap on w_npc_arcs.active (separate from arc_target = 70 within the 60-80 operating band)."
+    added: 2026-12-14
+    revised: ""
+  - name: escape_floor
+    status: active
+    source: design/gdd/npc-agency-and-arcs.md
+    referenced_by:
+      - design/gdd/npc-agency-and-arcs.md
+    value: -0.30
+    unit: escape_mitigation lower clamp
+    notes: "npc_emergent_arcs.json Formula D lower clamp on escape_mitigation so Reckless/wounded Luyen Khi fighters suffer heightened lethality and fatal_cap = 0.65 is reachable."
+    added: 2026-12-14
+    revised: ""
+  - name: npc_max_travel_seasons
+    status: active
+    source: design/gdd/npc-agency-and-arcs.md
+    referenced_by:
+      - design/gdd/npc-agency-and-arcs.md
+    value: 12
+    unit: seasons
+    notes: "npc_agency.json max_npc_travel_seasons cap on autonomous NPC place-to-place travel duration (Formula C; trips >12 disqualify rather than teleporting)."
+    added: 2026-12-14
+    revised: "2026-12-14"
+  - name: npc_demote_idle_seasons
+    status: active
+    source: design/gdd/npc-agency-and-arcs.md
+    referenced_by:
+      - design/gdd/npc-agency-and-arcs.md
+    value: 80
+    unit: seasons (20 years)
+    notes: "npc_agency.json demote_idle_seasons threshold before sticky_tier steps down by 1 (never overriding derived_floor; resets last_notable_season)."
+    added: 2026-12-14
+    revised: "2026-12-14"
+  - name: artifact_provenance_max_entries
+    status: active
+    source: design/gdd/npc-agency-and-arcs.md
+    referenced_by:
+      - design/gdd/npc-agency-and-arcs.md
+      - design/gdd/item-database.md
+    value: 32
+    unit: provenance entries per artifact
+    notes: "Maximum ownership-history entries retained per legendary artifact in world:w_world_ledgers (JSON key max_provenance_per_item = 32; origin + latest 31 transfers)."
+    added: 2026-12-14
+    revised: "2026-12-14"
+  - name: max_coloc_encounters_per_place
+    status: active
+    source: design/gdd/npc-agency-and-arcs.md
+    referenced_by:
+      - design/gdd/npc-agency-and-arcs.md
+    value: 3
+    unit: co-location encounters per place per season
+    notes: "Per-place seasonal cap on S8.3 co-location encounter commits (from max_coloc_shortlist = 16 indexed arrival x resident pairs) preventing crowd storms at Grand Auctions and Secret Realms."
+    added: 2026-12-14
+    revised: "2026-12-14"
+  - name: npc_agency_keep_years
+    status: active
+    source: design/gdd/npc-agency-and-arcs.md
+    referenced_by:
+      - design/gdd/npc-agency-and-arcs.md
+      - design/gdd/living-world-tick.md
+      - docs/architecture/adr-0014-world-scale-and-simulation-budget.md
+      - docs/architecture/adr-0017-observer-mode-and-sandbox-interventions.md
+      - production/plans/living-world-observer-god-mode.md
+    value: 10
+    unit: years (40 seasons)
+    notes: "Dedicated S11 pruning retention window (10 years = 40 seasons, independent of news_keep_years = 50) for routine non-news/non-chronicle/non-milestone type == 'npc_agency' events via a dedicated world_ticker_pruning.gd:317-335 exemption branch (exempting only tie causes, active w_npc_arcs, divine: true, and is_player / prior_player / observer_watched -- not protected_entities met_list/event_flags, met_player/attitude != 0, or cast_key/fixed)."
+    added: 2026-12-14
     revised: ""

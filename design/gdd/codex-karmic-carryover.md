@@ -2,10 +2,11 @@
 
 > **Status**: In Design
 > **Author**: user + Claude
-> **Last Updated**: 2026-11-21 (design review round 1 revisions)
+> **Last Updated**: 2026-12-14 (amended for `#50` Observer & God Mode `observer_mode`/`sandbox_mode` Codex & Karma isolation, `POST_DEATH_OBSERVER` *"Keep Watching World"* escrow settlement & `life_over = false`, and Possession `SessionSuccession.hydrate_player_from_record`; earlier 2026-11-21 design review round 1 revisions)
 > **Last Verified**: 2026-11-21
 > **Implements Pillar**: Pillar 5 "A World That Remembers"; Pillar 3 "Power Is Built, Not Given"
 > **Creative Director Review (CD-GDD-ALIGN)**: REVISED 2026-11-21 — the concern (Pillars 3 and 4: a groomed strong heir as a cheap spare life) answered by `heir_cost` (rule 4). Player Fantasy not authored at the standard tier, so not checked.
+> **Amended 2026-12-14** (`#50` `observer-god-mode.md` Rules 2, 3, 8; `ADR-0017`): blocks ALL profile-global `CodexStore` discovery & `Lives` writes AND Karmic Carryover earnings whenever `observer_mode == true OR sandbox_mode == true` (closing the omniscient Read-Only Observer Codex loophole); clarifies that post-death *"Keep Watching World"* (`POST_DEATH_OBSERVER`) finalizes eligible mortal awards & the mortal `Lives` Codex entry ONCE, settles any held Continue-mode estate/abode/companion escrow (`w_succession_escrow`) after explicit heir-forfeiture confirmation, and clears `life_over = false`; and specifies that God-Mode Possession (`#50` Rule 8) uses the extracted side-effect-free `SessionSuccession.hydrate_player_from_record(s, pid)` helper (zero karma/perk/generation/estate side effects) and reuses shipped `prior_player` / `prior_player_ids`.
 
 ## Summary
 
@@ -51,7 +52,7 @@ loss, and so the Achiever's urge to collect has a home.
 2. **Saves are ordinary in both modes** (user decision 2026-11-21: reload allowed). One Life only means there is no
    successor; a save made before the death can still be loaded. The Codex is not rolled back by loading (rule 7).
 3. **One Life's end.** On the death the game writes the epitaph and the chronicle (as built), adds the life to the
-   Codex (rule 9), marks the playthrough **ended**, and offers a new game. An ended playthrough can be read (its
+   Codex (rule 9), marks the playthrough **ended**, and offers a new game *(Amended 2026-12-14 — `#50` `observer-god-mode.md` Rule 2: the death / succession screen in both One Life and Continue modes also offers **"Keep Watching World"** [`POST_DEATH_OBSERVER`], which finalizes eligible mortal awards and the mortal `Lives` Codex entry ONCE before transition, settles any held Continue-mode estate/abode/companion escrow after explicit heir-forfeiture confirmation, and clears `life_over = false` so the detached world clock and ratings run cleanly without altering `sandbox_mode` or revoking prior achievements — while blocking all subsequent profile-global `CodexStore` discovery writes while `observer_mode == true` or `sandbox_mode == true`)*. An ended playthrough can be read (its
    chronicle and world) but not played on. Ended is a status of the save: an earlier save of the same playthrough is
    still Active (rule 2). Each playthrough has a `playthrough_id` stored in its saves (rule 11).
 
@@ -65,7 +66,7 @@ loss, and so the Achiever's urge to collect has a home.
    - **An heir:** any living child or disciple of the dead player (NPC Relationships kin as parent, or sư đồ as
      master). Play moves to that person (`heir_id`) as they are: their realm, build, items, ties, sect and place, plus
      their bounded Continue-mode estate share (rule 4a, Formulas D) and eligible held companions (rule 4b) both settled
-     to that same chosen `heir_id` inside `succeed_heir(heir_id, opts)`. **An heir costs karma by their realm**
+     to that same chosen `heir_id` inside `succeed_heir(heir_id, opts)`. *(Amended 2026-12-14 — `#50` `observer-god-mode.md` Rules 2 & 8; `ADR-0017`: the Continue succession screen also offers **"Keep Watching World"** (`POST_DEATH_OBSERVER`) alongside heirs, rebirth, and ending the playthrough — requiring an explicit heir-forfeiture confirmation modal, finalizing eligible mortal awards & the mortal `Lives` Codex entry ONCE, settling any held Continue-mode estate/abode/companion escrow (`w_succession_escrow` / `last_death.player_id`) via standard death settlement so nothing remains orphaned, and clearing `life_over = false`. Observer/God-Mode **Possession** (`Nhập Thể`, `#50` Rule 8) NEVER calls `succeed_heir()` directly; instead it uses the extracted side-effect-free **`SessionSuccession.hydrate_player_from_record(s, pid)`** helper [zero karma, destiny-perk, `continue_generation`/`fated_continue_generation`, or estate side effects] and reuses shipped **`prior_player` / `prior_player_ids`** while latching `sandbox_mode = true`.)* **An heir costs karma by their realm**
      (`heir_cost`, Formulas B; user decision 2026-11-21 & Locked Ruling A2): a Luyện Khí (`r_heir = 0`) heir remains
      free (`0` Karma) to keep Continue mode accessible, while a stronger heir must be paid for by what the lives before
      did, so a groomed disciple is not a free spare life. An heir the karma cannot pay for is shown greyed with the
@@ -84,9 +85,9 @@ loss, and so the Achiever's urge to collect has a home.
           chosen `heir_id`'s `r_heir`) and clauses 1–3 below to that **same chosen `heir_id`** (routing
           `purse_dead − heir_purse` via Living World Tick Formula F and moving excluded/over-cap unbound items to Lost
           at the place of death via `WorldDB.items_on_death`, alongside Rule 4b companion transfer). On
-          **`succeed_rebirth(opts)` or `end_playthrough()`**, settle the held material estate via standard Living World
+          **`succeed_rebirth(opts)`, `end_playthrough()`, or post-death *"Keep Watching World"* (`enter_observer_mode("post_death")`, after explicit heir-forfeiture confirmation)**, settle the held material estate (`w_succession_escrow` / `last_death.player_id`) via standard Living World
           Tick Rule 9 / Formula F (`Inheritance.heir_of` if any, else sect treasury / `W_dead`, plus
-          `WorldDB.items_on_death`) alongside Rule 4b companion wild release / colony clearing.
+          `WorldDB.items_on_death`) alongside Rule 4b companion wild release / colony clearing (and clear `life_over = false` when entering `POST_DEATH_OBSERVER`).
        1. **Breakthrough pills & aged breakthrough main herbs excluded:** Player-brewed breakthrough pills
           (`effect.type == "breakthrough"`) are bound to the brewer (`bound: true`) on creation, and any remaining
           un-brewed/gifted breakthrough pills as well as breakthrough main herbs (`breakthrough_main_herbs(gd)`) are
@@ -123,10 +124,10 @@ loss, and so the Achiever's urge to collect has a home.
           `is_natal = false`) and disband over-slot colonies. **Unified chosen-heir settlement:** both material estate
           and companion inheritance follow the player's chosen `heir_id` together (even when `Inheritance.heir_of`
           would have named a different default sibling/disciple).
-       3. On **both `succeed_rebirth(opts)` AND `end_playthrough()`**, settle the held material estate via standard
+       3. On **`succeed_rebirth(opts)`, `end_playthrough()`, AND post-death *"Keep Watching World"* (`enter_observer_mode("post_death")`, after explicit heir-forfeiture confirmation)**, settle the held material estate (`w_succession_escrow` / `last_death.player_id`) via standard
           Living World Tick Rule 9 / Formula F (`Inheritance.heir_of` if any, else sect treasury / `W_dead`, plus
           `items_on_death`) AND immediately release all held surviving beasts of `last_death.player_id` to the wilds
-          (`owner_id = ""`, `is_natal = false`) and clear `dead_player.insect_colonies` so no estate or companions remain
+          (`owner_id = ""`, `is_natal = false`) and clear `dead_player.insect_colonies` so no estate, abode escrow, or companions remain
           orphaned on a dead owner record.
      - **4c. Core Formation+ Heir Natal Treasure Tenure Handoff (`npc-builds.md` Rule 7 & `artifact-refining.md` Rule 9):**
        Core Formation+ NPCs store Natal Treasure tenure lazily in `(natal_base_seasons, natal_anchor_season)` while
@@ -167,7 +168,7 @@ loss, and so the Achiever's urge to collect has a home.
    heir estate rules hand an heir (Pillar 3 & Locked Ruling A2; the breakthrough targets 0.70 / 0.70 / 0.30 / 0.20 are
    measured per life with the edge).
 6. **Karma (nghiệp duyên) is per playthrough.** Each life that ends in Continue mode earns karma from what it did
-   (Formulas), subject to the rule 9 gate (a Self-made, `cheated`, `debug` or `buildgen` life earns 0). Karma is spent only at that playthrough's next succession, on starting options:
+   (Formulas), subject to the rule 9 gate (a Self-made, `cheated`, `observer_mode == true`, `sandbox_mode == true` *(Amended 2026-12-14, `#50` Rule 3)*, `debug` or `buildgen` life earns 0). Karma is spent only at that playthrough's next succession, on starting options:
    - an heir (`heir_cost` by the heir's realm, rule 4);
    - extra destiny perk options (`perk_extra`);
    - a **lineage rebirth**: a reborn may start as an outer disciple of the dead life's sect, or in its clan, if that
@@ -196,9 +197,8 @@ loss, and so the Achiever's urge to collect has a home.
    | Beasts and herbs | Met or found | Tamed or harvested | Their kinds, ages and uses |
    | Lives | — | A life ends | The epitaph, chronicle summary, realm, age and cause of death |
 
-9. **Who writes the Codex.** Only Fated-birth (Thiên Định) lives that are not marked `cheated` write entries, as for
-   achievements. Self-made birth and `debug` / `buildgen` lives read the Codex but add nothing. A life's Lives entry
-   is written at its death in either mode.
+9. **Who writes the Codex.** Only Fated-birth (Thiên Định) lives that are not marked `cheated` and have **`observer_mode == false` AND `sandbox_mode == false`** *(Amended 2026-12-14 — `#50` `observer-god-mode.md` Rule 3, `ADR-0011`, `ADR-0017`)* write entries, as for
+   achievements. Self-made birth, `debug` / `buildgen` lives, and **all saves where `observer_mode == true OR sandbox_mode == true`** read the Codex but add nothing — **blocking ALL profile-global `CodexStore` discovery writes AND Karmic Carryover earnings** (closing the omniscient Read-Only Observer Codex discovery loophole as well as sandbox mutation leaks so normal roguelite progression stays unpolluted). A non-sandbox mortal life's `Lives` entry is written ONCE at its death (in One Life or Continue mode, prior to any `POST_DEATH_OBSERVER` transition); while `observer_mode == true OR sandbox_mode == true` (including a `POSSESSED_SANDBOX` host's death), `CodexStore` rejects all writes including `Lives` entries, enforced defensively in both `Codex.record_life()` (`codex.gd:79-83`) and **`Codex.record_life_data(life_rec)` (`codex.gd:130-133`)** (returning `{}` without calling `store.add_life()` whenever `bool(life_rec.get("sandbox_mode", false)) or str(life_rec.get("mode", "")) == "observer" or str(life_rec.get("playthrough_status", "")) == "observer"`).
 10. **The Codex is read, not spent.** Reading it costs nothing and changes nothing in the world; it is the player's
     memory. The advisor, craft lists and map may show Codex knowledge (a known recipe in the craft list, a rumoured
     site on the map), marked as remembered.
@@ -219,7 +219,7 @@ loss, and so the Achiever's urge to collect has a home.
 | Playthrough | — | Active (life 1) | New game: mode, birth mode, origin chosen | 1 |
 | Playthrough | Active | Ended | Death in One Life | 3 |
 | Playthrough | Active | Succession | Death in Continue (after `MarketAuctions.on_person_death` & talisman `sealing_job` refund; post-refund `purse_dead`/items & surviving beasts/`insect_colonies` held intact on `last_death.player_id` with `is_natal = false`) | 4, 4a, 4b |
-| Playthrough | Succession | Ended | The player ends a Continue playthrough at succession (held estate settled via Living World Tick Rule 9 / Formula F + `items_on_death`; held beasts released to wilds, colonies cleared) | 4, 4a, 4b |
+| Playthrough | Succession | Ended / Observer (`POST_DEATH_OBSERVER`) | The player ends a Continue playthrough at succession, or confirms heir-forfeiture to enter *"Keep Watching World"* (`POST_DEATH_OBSERVER`, clearing `life_over = false` after finalizing eligible mortal awards & mortal `Lives` entry ONCE); held estate/abode/companion escrow (`w_succession_escrow`) settled via Living World Tick Rule 9 / Formula F + `items_on_death`, held beasts released to wilds, colonies cleared | 4, 4a, 4b |
 | Playthrough | Succession | Active (life n + 1) | An heir chosen (play moves at once; held estate settled to chosen `heir_id` via 4a Formula D, companions transferred/excess released to same `heir_id` per 4b, `heir.natal_seasons` materialized per 4c) or a rebirth chosen (held estate settled via Living World Tick Rule 9 / Formula F + `items_on_death`, held beasts released/colonies cleared per 4b; after `rebirth_years` of world ticks) | 4–4c |
 | Codex entry | none | Seen | A seeing event in a writing life | 7–9 |
 | Codex entry | Seen or none | Known | A knowing event in a writing life | 7–9 |
@@ -415,6 +415,7 @@ gates.
 | Debug Terminal (#36) | Soft | `Codex`, `CodexStore`, `KarmicRules`, `succeed_heir`, `succeed_rebirth`, `end_playthrough` (`decision-log.md:213`, `debug-terminal.md:428`) |
 | Game UI (#37) | Soft | The mode choice, the succession screen, the Codex screens |
 | NPC Relationships (#46) | Soft | Its Open Question 5 (successor play) is answered by rule 4 |
+| Observer & God Mode (#50) *(Added 2026-12-14)* | Soft | Blocks ALL profile-global `CodexStore` discovery/`Lives` writes & Karmic Carryover earnings whenever `observer_mode == true OR sandbox_mode == true` (`#50` Rule 3); adds *"Keep Watching World"* (`POST_DEATH_OBSERVER`, `#50` Rule 2) finalizing eligible mortal awards & mortal `Lives` ONCE, settling held Continue-mode `w_succession_escrow` after explicit heir-forfeiture confirmation, and clearing `life_over = false`; uses side-effect-free `SessionSuccession.hydrate_player_from_record(s, pid)` (zero karma/perk/generation/estate side effects) and shipped `prior_player` / `prior_player_ids` for Possession (`#50` Rule 8) (`design/gdd/observer-god-mode.md`) |
 
 **Back-links written 2026-11-21 (updated for Group-2 GDDs):** NPC Relationships Open Question 5 (answered by rule 4); Achievements (the shared
 gate, the `one_life` set, `death_reloaded`, Rule 5 Continue-heir anti-exploit mirroring Formula A `start_realm_this_life`, Ruling A2 `fated_continue_generation` (`ke_thua_tam_dai`), Rule 10 synthetic 11th *Thiên Thư* tab appended by `GameQuery.codex_view()` with `counts_for_karma: false` and not stored in `meta_codex.json` or `CodexStore`, and OS-entropy `playthrough_id` + empty-ID denial; `design/gdd/achievements.md`); Progression Edges
@@ -428,6 +429,8 @@ chronicle and annals until the player uncovers it "by event or Codex". A Codex e
 player uncovered in a past life uncovers it in the new game too (it then shows in the annals; World Generation Open
 Question 15). The Codex stores only the event's stable id, which is the same every game (World Generation rule 2).
 The entry kind that records an uncovered event is owed here.
+
+**Back-link written 2026-12-14** (Observer & God Mode `#50`, `design/gdd/observer-god-mode.md` Rules 2, 3, 8; `ADR-0017`): ALL profile-global `CodexStore` discovery/`Lives` writes and Karmic Carryover earnings are blocked whenever `observer_mode == true OR sandbox_mode == true` (closing the omniscient Read-Only Observer Codex loophole); the One Life / Continue death & succession screen offers *"Keep Watching World"* (`POST_DEATH_OBSERVER`), which finalizes eligible mortal awards & the mortal `Lives` Codex entry ONCE, settles any held Continue-mode estate/abode/companion escrow (`w_succession_escrow`) after explicit heir-forfeiture confirmation, and clears `life_over = false`; and God-Mode Possession (`#50` Rule 8) uses the extracted side-effect-free `SessionSuccession.hydrate_player_from_record(s, pid)` helper (zero karma/perk/generation/estate side effects) and reuses shipped `prior_player` / `prior_player_ids`.
 
 ## Visual/Audio Requirements
 
@@ -469,6 +472,7 @@ short chronicle of the years passing (the news of those years), so the gap reads
 | Dependencies | Debug Terminal (`#36`) & Guidance Layer (`#35`, `Designed`) | `debug-terminal.md:428`, `guidance-layer.md` | Terminal commands & Advisor Codex hints (`decision-log.md:213`) |
 | Rule 8 | Fixed world, candidate sites, origins | `world-generation.md` | What the Codex may store as true |
 | Rule 8 | Variant roots | `linh-can.md` | Seen and known variant roots |
+| Rules 3, 4, 6, 9; Dependencies *(Added 2026-12-14)* | `observer_mode == false && sandbox_mode == false` karma/Codex write gate, *"Keep Watching World"* (`POST_DEATH_OBSERVER`) one-time mortal award/`Lives` finalization + `w_succession_escrow` settlement + `life_over = false`, side-effect-free `SessionSuccession.hydrate_player_from_record(s, pid)` + shipped `prior_player` / `prior_player_ids` | `design/gdd/observer-god-mode.md` (`#50` Rules 2, 3, 8); `docs/architecture/adr-0017-observer-mode-and-sandbox-interventions.md` | Observer/sandbox Codex isolation, clean post-death continuation, and side-effect-free Possession hydration |
 
 ## Acceptance Criteria
 

@@ -40,7 +40,7 @@
 #   unsupported layout, with its number.
 
 version: 1
-last_updated: "2026-12-01"
+last_updated: "2026-12-14"
 
 # ─── STATE OWNERSHIP ─────────────────────────────────────────────────────────
 # Who is the authoritative owner of each piece of shared game state.
@@ -58,11 +58,13 @@ state_ownership:
     owner_system: game-session
     adr: docs/architecture/adr-0006-game-session-facade.md
     interface: "GameSession actions and jobs change it; frontends read it only through GameSession read methods, StateSnapshot, Advisor and GameQuery (copies)"
-    description: "The clock (year, season), the player, the pending event and the session random stream"
+    description: "The clock (year, season), the player (or detached null in Observer Mode), the pending event and the session random stream"
     referenced_by:
       - docs/architecture/adr-0006-game-session-facade.md
       - docs/architecture/adr-0002-random-streams.md
+      - docs/architecture/adr-0017-observer-mode-and-sandbox-interventions.md
     added: 2026-11-22
+    revised: 2026-12-14
   - state: config_data
     status: active
     owner_system: data-driven-config
@@ -86,9 +88,10 @@ state_ownership:
     status: active
     owner_system: save-load
     adr: docs/architecture/adr-0011-save-format-and-worlddb-persistence.md
-    interface: "SaveStore reads/writes user://saves/<slot>.json (SAVE_VERSION = 3 + w_meta refusal); CodexStore (user://codex.json) and AchievementStore (user://achievements.json) persist outside save slots; Game UI owns top-level \"frontend\" block and meta/<slot>.json sidecars"
+    # Revised 2026-12-14: 22 shipped WorldDB tables (incl. auctions + great_projects), 8-key UI frontend block, 19-field meta/<slot>.json sidecar, and isolated user://observer_journal.json (ADR-0017)
+    interface: "SaveStore reads/writes user://saves/<slot>.json (SAVE_VERSION = 3 + w_meta refusal); CodexStore (user://codex.json), AchievementStore (user://achievements.json), and observer_journal.json persist outside save slots; Game UI owns top-level 8-key \"frontend\" block and 19-field meta/<slot>.json sidecars"
     write_access: store-owners-only
-    description: "Per-playthrough 20/21-table WorldDB save snapshots, UI-only \"frontend\" convenience block, and non-rolled-back profile meta stores"
+    description: "Per-playthrough 22-table WorldDB save snapshots, UI-only 8-key \"frontend\" convenience block, and non-rolled-back profile meta stores"
     referenced_by:
       - docs/architecture/adr-0011-save-format-and-worlddb-persistence.md
       - docs/architecture/adr-0007-frontend-block-in-saves.md
@@ -97,8 +100,9 @@ state_ownership:
       - docs/architecture/adr-0008-provinces-as-world-records.md
       - docs/architecture/adr-0009-world-depth-export.md
       - docs/architecture/adr-0010-string-externalization.md
+      - docs/architecture/adr-0017-observer-mode-and-sandbox-interventions.md
     added: 2026-11-29
-    revised: ""
+    revised: 2026-12-14
   - state: provinces_table
     status: active
     owner_system: provinces
@@ -144,6 +148,21 @@ state_ownership:
       - docs/architecture/adr-0011-save-format-and-worlddb-persistence.md
       - docs/architecture/adr-0012-data-driven-config-and-registry.md
     added: 2026-11-29
+    revised: ""
+  - state: observer_and_agency_state
+    status: active
+    owner_system: observer-god-mode
+    adr: docs/architecture/adr-0017-observer-mode-and-sandbox-interventions.md
+    interface: "Persisted inside WorldDB \"world\" table under SAVE_VERSION = 3 as w_observer_state (5-state session_mode, sandbox_latched, watchlists/memorials, replays, rating_cursor), w_npc_arcs (active <= 80, actor_claims, season_admitted_season), and w_world_ledgers; mutated only by GameSession, GodModeOps, NpcAgencyEngine, and WorldLedgers"
+    write_access: observer-and-agency-only
+    description: "Single-source Observer/Sandbox mode state, emergent NPC arc reservations, and append-only world history ledgers"
+    referenced_by:
+      - docs/architecture/adr-0017-observer-mode-and-sandbox-interventions.md
+      - docs/architecture/adr-0006-game-session-facade.md
+      - docs/architecture/adr-0007-frontend-block-in-saves.md
+      - docs/architecture/adr-0011-save-format-and-worlddb-persistence.md
+      - docs/architecture/adr-0014-world-scale-and-simulation-budget.md
+    added: 2026-12-14
     revised: ""
 
 # Example:
@@ -241,11 +260,13 @@ interfaces:
       - game-ui
       - debug-terminal
     adr: docs/architecture/adr-0006-game-session-facade.md
-    signal_signature: "Actions (## Action.) -> {ok, lines, events, ...}; jobs (## Job.: new_game, load_dict, to_dict, shutdown); read methods (## Read-only.) never change to_dict() or the RNG state; one action or job at a time, off the main thread; nothing read while one runs"
+    # Revised 2026-12-14: extended with detached Observer/Sandbox allowlisted actions (enter_observer_mode, finalize_sandbox_death, enable_sandbox_mode, observer_step, god_mode_op, possess_npc, detach_to_observer, observer_set_watch, observer_pin_replay), replay_spectator_fight ## Job., and 8-key static frontend validators (ADR-0017)
+    signal_signature: "Actions (## Action.) -> {ok, lines, events, ...}; jobs (## Job.: new_game, load_dict, to_dict, shutdown, replay_spectator_fight); read methods (## Read-only.) never change to_dict() or the RNG state; one action or job at a time, off the main thread; nothing read while one runs"
     referenced_by:
       - docs/architecture/adr-0006-game-session-facade.md
+      - docs/architecture/adr-0017-observer-mode-and-sandbox-interventions.md
     added: 2026-11-22
-    revised: ""
+    revised: 2026-12-14
   - contract: game_query
     status: active
     pattern: direct_call
@@ -253,11 +274,13 @@ interfaces:
     consumers:
       - game-ui
     adr: docs/architecture/adr-0006-game-session-facade.md
-    signal_signature: "GameQuery static functions (clock, player, here, place, known_places, people_met_at, route_seasons, has_clues, pending_event, market_lines, breakdown, level_requirement, travel_factor, place_lines, sheet_lines) take the session and return deep copies; never a WorldDB record"
+    # Revised 2026-12-14: added paginated Observer/Biography/Ledger/Traveler/Arc/Odds DTOs and pre-projected place density/density_base/qi_mult_divine DTO boundary (ADR-0017)
+    signal_signature: "GameQuery static functions (clock, player, here, place, known_places, people_met_at, route_seasons, has_clues, pending_event, market_lines, breakdown, level_requirement, travel_factor, place_lines, sheet_lines, observer_state, observer_recap, biography, world_ledgers, active_travelers, incoming_travelers, active_arcs, fate_threads_suggestions, possession_compare, preview_duel_odds, preview_tribulation_odds) take the session and return deep copies; never a WorldDB record"
     referenced_by:
       - docs/architecture/adr-0006-game-session-facade.md
+      - docs/architecture/adr-0017-observer-mode-and-sandbox-interventions.md
     added: 2026-11-22
-    revised: ""
+    revised: 2026-12-14
   - contract: text_norm
     status: active
     pattern: direct_call
@@ -304,13 +327,15 @@ interfaces:
       - achievements
       - debug-terminal
     adr: docs/architecture/adr-0011-save-format-and-worlddb-persistence.md
-    signal_signature: "Windows-safe backup-swap (<dst>.tmp -> store_string==true/flush/get_error==OK/close -> dst to <dst>.swap -> tmp to dst -> rm .swap; never delete .tmp after dst->.swap; corrupt profile -> <dst>.corrupt.<ts>.bak); MapScreen snapshots \"frontend\" pre-job and runs JSON.stringify(d, \"\", false, true) + SaveStore.write() off-thread"
+    # Revised 2026-12-14: extended to 8-key frontend block, wall-time Observer autosave, divine_checkpoint_1..3, and isolated user://observer_journal.json (ADR-0007, ADR-0017)
+    signal_signature: "Windows-safe backup-swap (<dst>.tmp -> store_string==true/flush/get_error==OK/close -> dst to <dst>.swap -> tmp to dst -> rm .swap; never delete .tmp after dst->.swap; corrupt profile -> <dst>.corrupt.<ts>.bak); MapScreen snapshots 8-key \"frontend\" pre-job and runs JSON.stringify(d, \"\", false, true) + SaveStore.write() off-thread"
     referenced_by:
       - docs/architecture/adr-0011-save-format-and-worlddb-persistence.md
       - docs/architecture/adr-0007-frontend-block-in-saves.md
       - docs/architecture/adr-0006-game-session-facade.md
+      - docs/architecture/adr-0017-observer-mode-and-sandbox-interventions.md
     added: 2026-11-29
-    revised: ""
+    revised: 2026-12-14
   - contract: data_registry_snapshot
     status: active
     pattern: shared_resource
@@ -360,15 +385,94 @@ interfaces:
       - npc-builds
       - npc-relationships
       - rating-service
+      - npc-agency-and-arcs
     adr: docs/architecture/adr-0014-world-scale-and-simulation-budget.md
-    signal_signature: "Serial single-thread S0 (GameSession._pass_season Steps 1-12) -> WorldTicker.tick(rng, year, season) S1..S11 (S6 MapProduction/Provinces before S7 WorldEconomy/WorldMoney; S8 before S8b TieTick; S11 Spring compaction/prune_events) -> Steps 13b-17"
+    # Revised 2026-12-14: inserted S8.3 NpcAgencyEngine strictly after S8 and strictly before S8_natal_sync and S8b TieTick, plus detached _pass_world_only_season() path (ADR-0017)
+    signal_signature: "Serial single-thread S0 (GameSession._pass_season or detached _pass_world_only_season) -> WorldTicker.tick(rng, year, season) S1..S11 (S6 MapProduction/Provinces before S7 WorldEconomy/WorldMoney; S8 -> S8.3 NpcAgencyEngine -> S8_natal_sync -> S8b TieTick; S11 Spring compaction & 10y npc_agency prune_events) -> post-tick steps"
     referenced_by:
       - docs/architecture/adr-0014-world-scale-and-simulation-budget.md
       - docs/architecture/adr-0003-fight-based-power-ratings.md
       - docs/architecture/adr-0008-provinces-as-world-records.md
       - docs/architecture/adr-0011-save-format-and-worlddb-persistence.md
       - docs/architecture/adr-0013-stat-sheet-and-provider-interface.md
+      - docs/architecture/adr-0017-observer-mode-and-sandbox-interventions.md
     added: 2026-11-29
+    revised: 2026-12-14
+  - contract: observer_session_lifecycle
+    status: active
+    pattern: direct_call
+    producer: game-session
+    consumers:
+      - game-ui
+      - guidance
+      - save-load
+      - world-ticker
+      - rating-service
+    adr: docs/architecture/adr-0017-observer-mode-and-sandbox-interventions.md
+    signal_signature: "5-state session_mode in world:w_observer_state + 4-value playthrough_status; GameSession allowlisted actions (enter_observer_mode, finalize_sandbox_death, enable_sandbox_mode, observer_step -> ObserverFrameSnapshot, possess_npc, detach_to_observer, observer_set_watch, observer_pin_replay) & replay_spectator_fight ## Job.; detached _pass_world_only_season() with Option A 2-slot X->X+2 stride-4 / T-2 mirror-only ratings; CodexStore/AchievementStore/KarmicRules blocked in observer or sandbox"
+    referenced_by:
+      - docs/architecture/adr-0017-observer-mode-and-sandbox-interventions.md
+      - docs/architecture/adr-0006-game-session-facade.md
+      - docs/architecture/adr-0007-frontend-block-in-saves.md
+      - docs/architecture/adr-0011-save-format-and-worlddb-persistence.md
+      - docs/architecture/adr-0014-world-scale-and-simulation-budget.md
+    added: 2026-12-14
+    revised: ""
+  - contract: god_mode_interventions
+    status: active
+    pattern: direct_call
+    producer: observer-god-mode
+    consumers:
+      - game-session
+      - game-ui
+      - world-ticker
+      - sects
+      - combat-system
+    adr: docs/architecture/adr-0017-observer-mode-and-sandbox-interventions.md
+    signal_signature: "GodModeOps.apply(session, op, params) via GameSession.god_mode_op(); requires sandbox_latched (else needs_sandbox_consent); mandatory pre-write db.sync_purse(pid)/sync_age(pid) before put(\"people\", rec); ephemeral MoneyLedger.new(db, player) mint/burn(\"divine\") with delta conservation |gap_w| < 1e-5; public domain mutators (LandQi.effective_base_density/stacked_density, SectPolitics.set_relation/force_succession/force_rebellion/set_vassal_loyalty, EvergreenWorldCycles.force_cycle, TribulationRunner.npc_run); immediate TieTick.run() after between-tick NPC deaths"
+    referenced_by:
+      - docs/architecture/adr-0017-observer-mode-and-sandbox-interventions.md
+      - docs/architecture/adr-0001-combat-engine-in-godot.md
+      - docs/architecture/adr-0002-random-streams.md
+      - docs/architecture/adr-0006-game-session-facade.md
+      - docs/architecture/adr-0014-world-scale-and-simulation-budget.md
+    added: 2026-12-14
+    revised: ""
+  - contract: npc_agency_engine
+    status: active
+    pattern: direct_call
+    producer: npc-agency-and-arcs
+    consumers:
+      - world-ticker
+      - game-session
+      - guidance
+      - game-ui
+    adr: docs/architecture/adr-0017-observer-mode-and-sandbox-interventions.md
+    signal_signature: "NpcAgencyEngine.tick_season(db, gd, abs_season, game_seed, ctx) in S8.3 (after S8, before S8_natal_sync & S8b_ties); 3-tier 1/3/10s cadence via hash-based agent_phase_id(pid) with 0 session.rng draws; shared persisted w_npc_arcs.actor_claims; ~3.3 MiB hybrid travel routing (654x654 PackedFloat32Array + PackedInt32Array + O(1) flight); world-derived co-location shortlists (<= 16, max 3/place); WorldDB.set_person_flag_raw() zero-flush watch flag"
+    referenced_by:
+      - docs/architecture/adr-0017-observer-mode-and-sandbox-interventions.md
+      - docs/architecture/adr-0002-random-streams.md
+      - docs/architecture/adr-0011-save-format-and-worlddb-persistence.md
+      - docs/architecture/adr-0014-world-scale-and-simulation-budget.md
+    added: 2026-12-14
+    revised: ""
+  - contract: world_ledgers
+    status: active
+    pattern: direct_call
+    producer: npc-agency-and-arcs
+    consumers:
+      - world-ticker
+      - sects
+      - observer-god-mode
+      - guidance
+    adr: docs/architecture/adr-0017-observer-mode-and-sandbox-interventions.md
+    signal_signature: "WorldLedgers (src/gameplay/world/world_ledgers.gd) static record_era/record_war/record_succession/record_artifact_event (max_provenance_per_item = 32) persisting append-only world:w_world_ledgers while keeping SectPolitics world:w_wars as operational active war state and WorldDB free of upward gameplay imports"
+    referenced_by:
+      - docs/architecture/adr-0017-observer-mode-and-sandbox-interventions.md
+      - docs/architecture/adr-0006-game-session-facade.md
+      - docs/architecture/adr-0011-save-format-and-worlddb-persistence.md
+      - docs/architecture/adr-0014-world-scale-and-simulation-budget.md
+    added: 2026-12-14
     revised: ""
 
 # Example:
@@ -454,6 +558,16 @@ performance_budgets:
       - docs/architecture/adr-0006-game-session-facade.md
       - docs/architecture/adr-0007-frontend-block-in-saves.md
     added: 2026-11-29
+    revised: ""
+  - system: npc_agency_s8_3
+    status: active
+    budget_ms: 15.0
+    adr: docs/architecture/adr-0017-observer-mode-and-sandbox-interventions.md
+    notes: "Non-frame S8.3 NpcAgencyEngine incremental sub-budget inside WorldTicker.tick() (<= 15.0 ms mean across ~1,287 staggered evaluations/season; native world_core Tier 1/2 plan-of-record keeping total native tick <= 150 ms mean / <= 250 ms p99 and forced GDScript oracle <= 185 ms editor_debug; ~3.3 MiB transient hybrid routing)"
+    referenced_by:
+      - docs/architecture/adr-0017-observer-mode-and-sandbox-interventions.md
+      - docs/architecture/adr-0014-world-scale-and-simulation-budget.md
+    added: 2026-12-14
     revised: ""
 
 # Example:
@@ -729,6 +843,30 @@ forbidden_patterns:
     adr: docs/architecture/adr-0015-native-fight-core.md
     added: 2026-12-01
     revised: 2026-12-01
+  - pattern: speed_dependent_observer_ratings
+    status: active
+    description: "Observer Mode must never vary observer_rating_stride by UI clock speed (1x/4x/10x), skip T-2 auction mirror batches, or call _finish_ratings(true) on manual or auto-pause."
+    why: "Speed- or pause-dependent rating scheduling causes the same seed to diverge across playback speeds and starves MarketAuctions eval_cache (ADR-0002, ADR-0017)."
+    adr: docs/architecture/adr-0017-observer-mode-and-sandbox-interventions.md
+    added: 2026-12-14
+  - pattern: drawer_mouse_behavior_recursive_disabled
+    status: active
+    description: "The God-Mode Drawer root must never set Control.mouse_behavior_recursive = MOUSE_BEHAVIOR_DISABLED during in-flight ticks; lock mutating buttons individually via BaseButton.disabled = true + handler if _busy: return + static-tip TooltipLayer bypass."
+    why: "MOUSE_BEHAVIOR_DISABLED on a container root disables gui_get_hovered_control() and suppresses explanatory disabled-hover tooltips on child controls."
+    adr: docs/architecture/adr-0017-observer-mode-and-sandbox-interventions.md
+    added: 2026-12-14
+  - pattern: unflushed_god_mode_person_put
+    status: active
+    description: "GodModeOps mutators must never call WorldDB.put(\"people\", rec) without calling s.db.sync_purse(pid) (and s.db.sync_age(pid) for age reads/edits) strictly beforehand."
+    why: "WorldDB._note_person() unconditionally clears _purse_dirty[sl] = 0 without flushing _purse_buf[sl], silently discarding seasonal stone earnings and breaking MoneyLedger conservation."
+    adr: docs/architecture/adr-0017-observer-mode-and-sandbox-interventions.md
+    added: 2026-12-14
+  - pattern: observer_watched_sim_perturbation
+    status: active
+    description: "observer_watched, divine_touched, and outliner_pins must never feed S8.3 derived_floor(p) or co-location shortlist priority, and toggling observer_watched must use WorldDB.set_person_flag_raw() rather than get_record/peek_record/put."
+    why: "Watching an NPC in Read-Only Observer Mode must never perturb agency cadence, encounter pairing, deferred _s2_age flushing, or WorldTicker.sim_projection_hash(db)."
+    adr: docs/architecture/adr-0017-observer-mode-and-sandbox-interventions.md
+    added: 2026-12-14
 
 # Example:
 #

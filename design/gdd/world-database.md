@@ -381,6 +381,7 @@ Cross-checked against `design/gdd/` as of `2026-11-29`:
 | **NPC Relationships (`#46`)** | Owns `ties`, `world.w_clock`, `world.w_tie_queue`, `world.w_tie_rows`; uses `ties_of*`, `tie_between`, `hook_ties`, `mark_hook_dirty`/`take_hook_dirty`, `children_of`/`note_child` | GDD: `design/gdd/npc-relationships.md` |
 | **Cave Abode & Home Works (`#47`)** | Owns `world.w_abode_npcs` (`cave_abode.gd`) | GDD: `design/gdd/cave-abode.md` |
 | **Provinces (`#48`)** | Owns `provinces` table and `w_meta.provinces_version` (`provinces.gd`, ADR-0008) | GDD: `design/gdd/provinces.md` |
+| **Observer & God Mode (`#50`) & All-Agent NPC Agency (`#51`)** | Persist optional `SAVE_VERSION = 3` singletons (`w_observer_state`, `w_npc_arcs`, `w_world_ledgers`) and top-level `people` flags (`observer_watched` updated via zero-flush `peek_record`, `divine_touched`, `has_ledger_or_biography_milestone`) + compact optional `agent` sub-dict | GDDs: `design/gdd/observer-god-mode.md`, `design/gdd/npc-agency-and-arcs.md` |
 | **Application Facade (`GameSession` / `GameQuery`)** | Owns the live `WorldDB` instance, validates `w_meta` on load, enforces copy boundary (ADR-0006, `TR-session-001`) | Architecture: `docs/architecture/adr-0006-game-session-facade.md` |
 
 *(Note: `design/gdd/systems-index.md` currently lists a narrower subset of dependents under `World DB`; syncing the full verified dependent set in `systems-index.md` is tracked in `Flagged Follow-Up Work`.)*

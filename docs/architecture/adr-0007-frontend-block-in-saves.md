@@ -1,13 +1,13 @@
 # ADR-0007: The Frontend's Own Block in Save Files
 
 ## Status
-Accepted (the user's decision 2026-11-24: outliner pins "Save them"; amended 2026-11-29 for pre-job snapshot + off-main-thread write and expanded 4-key typed `"frontend"` schema aligned with `ADR-0011` Decision 5 & `save-load.md` Rules 11–12).
+Accepted (the user's decision 2026-11-24: outliner pins "Save them"; amended 2026-11-29 for pre-job snapshot + off-main-thread write and expanded 4-key typed `"frontend"` schema aligned with `ADR-0011` Decision 5 & `save-load.md` Rules 11–12; amended 2026-12-14 for the 8-key Observer/Map `"frontend"` schema aligned with `ADR-0017`, effective on `ADR-0017` acceptance).
 
 ## Date
 2026-11-24
 
 ## Last Verified
-2026-11-29 (Godot 4.7.1; verified against `tests/unit/ui/ui_outliner_test.gd`, `design/gdd/save-load.md` Rules 11–12, `design/gdd/guidance-layer.md:144` Ruling A3, and `docs/architecture/adr-0011-save-format-and-worlddb-persistence.md` Decisions 5 & 6.4)
+2026-12-14 (Godot 4.7.1; verified against `tests/unit/ui/ui_outliner_test.gd`, `design/gdd/save-load.md` Rules 11–12, `design/gdd/guidance-layer.md:144` Ruling A3, `docs/architecture/adr-0011-save-format-and-worlddb-persistence.md` Decisions 5 & 6.4 + 2026-12-14 Amendment, `docs/architecture/adr-0017-observer-mode-and-sandbox-interventions.md`, `src/ui/greybox/map_save_coordinator.gd`, and `src/gameplay/session/game_session.gd:718-766`)
 
 ## Decision Makers
 The user ("Save them", 2026-11-24, when asked whether outliner pins should survive a reload; 2026-11-29 ratifications of `save-load.md` Rules 11–12, `guidance-layer.md` Locked Ruling A3, and `ADR-0011` off-thread save & 4-key `"frontend"` schema), with the assistant drafting.
@@ -36,6 +36,8 @@ A save file is `GameSession.to_dict()` written by the map screen. The frontend's
 The outliner (`design/ux/outliner.md`) pins up to 12 people, and Phase C Guidance/HUD focus checks (`design/ux/hud.md:576–588`, `design/gdd/guidance-layer.md:144` Locked Ruling A3) track per-`(focus, params)` risk baselines and once-per-bottleneck / once-per-lifespan acknowledgment flags. Pins lived only in `user://outliner_pins.cfg`, keyed by world seed and player id, so they did not travel with a save: loading an older save showed the pins as they were last set, not as they were saved, and a copied save file had none. None of these UI convenience fields are simulation state (no simulation rule or RNG draw reads them), so putting them into `GameSession` would bloat the facade against ADR-0006's aim of a narrow boundary. In addition, the original 2026-11-24 Write path attached `"frontend"` and called `SaveStore.write()` inside `_on_save_done()` on the main thread, creating a multi-MB `JSON.stringify` + disk I/O hitch that violated ADR-0006 Decision 6; the 2026-11-29 amendment moves attachment and writing into the worker job.
 
 ## Decision
+*(See the `2026-12-14 Amendment` below for the extended 8-key `"frontend"` block adding four optional Observer/Map UI keys alongside the four mortal keys documented here.)*
+
 - **Write (Amended 2026-11-29 — Off-Main-Thread Save Pipeline, `ADR-0006` D6 & `ADR-0011` D6.4).** Before launching the
   `BackgroundCall` save job, `MapScreen` **must** snapshot a deep copy of the `"frontend"` block (and sidecar display
   metadata) on the **main thread** and pass it into the worker job. Inside the worker job, after `session.to_dict()`
@@ -101,9 +103,69 @@ The outliner (`design/ux/outliner.md`) pins up to 12 people, and Phase C Guidanc
     `focus_baselines: []`, `once_per_lifespan: "yes"`, or non-Dictionary `"frontend"`) never throw or deadlock
     `_menu.set_busy(false)`, and `GameSession` simulation/RNG state is unaffected.
 
+## 2026-12-14 Amendment (Systems #50 Observer & God Mode & #51 All-Agent NPC Agency — Extends Shipped 4-Key `save["frontend"]` Block to 8 Keys & `MapSaveCoordinator` Extension)
+
+Preserving all prior accepted decisions above verbatim, Systems `#50 Observer & God Mode` (`design/gdd/observer-god-mode.md`) and `#51 All-Agent NPC Agency, Travel & Emergent Arcs` (`design/gdd/npc-agency-and-arcs.md`) extend the shipped 4-key `save["frontend"]` block to 8 keys by adding four strictly UI-only optional Observer/Map keys (with **zero** `SAVE_VERSION` bump and **zero** `GameSession` / `WorldTicker` / `session.rng` coupling):
+
+1. **Canonical 4 Optional Observer/Map Keys (`save["frontend"]`, aligned across `ADR-0011`, `ADR-0017`, `save-load.md`, `observer-god-mode.md`, and `design/ux/observer-and-chronicle.md`):**
+   ```json
+   {
+     "outliner_pins": ["<person_id>"],
+     "focus_baselines": { "<focus_and_params_key>": "<risk_band>" },
+     "once_per_bottleneck": false,
+     "once_per_lifespan": false,
+     "observer_last_run_speed": "1x",
+     "observer_auto_pause": {
+       "preset": "story",
+       "spoiler_safe_duels": true,
+       "watched_npc_death": true,
+       "watched_npc_duel": true,
+       "world_realm_ascension_hoa_than_plus": true,
+       "watched_sect_war_or_treaty": true,
+       "watched_sect_succession_or_rebellion": true,
+       "world_catastrophe_or_cycle": true,
+       "watched_npc_arc_climax": true,
+       "watched_npc_realm_breakthrough": true,
+       "watched_npc_major_bond": true,
+       "watched_arc_stage_advance": false,
+       "world_artifact_forged_or_claimed": false,
+       "world_era_change": true,
+       "run_until_target_reached": true
+     },
+     "observer_drawer_open": false,
+     "map_traveler_filter": {
+       "mortal": "off",
+       "observer": "watched"
+     }
+   }
+   ```
+   - **`observer_last_run_speed`** (`String` in `{"1x", "4x", "10x"}`, default `"1x"`): stores the user's preferred running clock speed. Saves **always** load paused (`speed_id = "pause"`) for safety; clicking Resume restores `observer_last_run_speed`. Never persists `"pause"`.
+   - **`observer_auto_pause`** (`Dictionary`): strict 15-key allowlisted map containing:
+     - **13 canonical boolean trigger keys** (verbatim from `design/gdd/observer-god-mode.md` Rule 5, default `"story"` values shown above): `watched_npc_death` (`true`), `watched_npc_duel` (`true`), `world_realm_ascension_hoa_than_plus` (`true`), `watched_sect_war_or_treaty` (`true`), `watched_sect_succession_or_rebellion` (`true`), `world_catastrophe_or_cycle` (`true`), `watched_npc_arc_climax` (`true`), `watched_npc_realm_breakthrough` (`true`), `watched_npc_major_bond` (`true`), `watched_arc_stage_advance` (`false`), `world_artifact_forged_or_claimed` (`false`), `world_era_change` (`true`), `run_until_target_reached` (`true`).
+     - **2 declared non-trigger UI sub-keys**: `"preset"` (`String` in `{"quiet", "story", "everything", "custom"}`, default `"story"`) and `"spoiler_safe_duels"` (`bool`, default `true`).
+     - Missing keys default from `assets/data/observer_mode.json`.
+   - **`observer_drawer_open`** (`bool`, default `false`): remembers whether the God-Mode Drawer was open when saved; restored on load **only** when `session.is_sandbox_mode() == true` (forced `false` in non-sandbox modes).
+   - **`map_traveler_filter`** (`Dictionary` `{mortal: String, observer: String}` where each value is in `{"off", "watched", "arc_leads", "elites"}`, defaults `{"mortal": "off", "observer": "watched"}`): persists the MapView traveler overlay filter independently per play mode so mortal runs default to `"off"` while detached Observer runs default to `"watched"`.
+2. **`MapSaveCoordinator.parse_frontend_block()` & `GameSession` Static Validation Helpers (`src/ui/greybox/map_save_coordinator.gd:187-214`, `src/gameplay/session/game_session.gd:718-766`):**
+   - Unifies the extended 8-key schema (extending the shipped 4-key block to 8 keys) across **both** `src/ui/greybox/map_save_coordinator.gd` (`parse_frontend_block()`) and shipped `GameSession.validate_frontend_block()` / `GameSession.clear_frontend_life_block()` (`src/gameplay/session/game_session.gd:718-766`, pure stateless `## Read-only.` static helpers — or delegating cleanly to one shared 8-key validator; NEVER storing or reading `"frontend"` in `session_persistence.gd`) so every key validates independently with per-field typed load guards:
+     - `observer_last_run_speed`: checks `is String` and membership in `{"1x", "4x", "10x"}`; any other value (including `"pause"`, numbers, or `null`) degrades to `"1x"`.
+     - `observer_auto_pause`: checks `is Dictionary`; copies only the 13 allowlisted boolean trigger keys (`watched_npc_death` .. `run_until_target_reached`) whose values pass `is bool`, plus the 2 declared non-trigger UI sub-keys (`"preset"` validated as `String` in `{"quiet", "story", "everything", "custom"}`, default `"story"`; `"spoiler_safe_duels"` validated as `is bool`, default `true`), discarding unknown keys and filling absent keys from `assets/data/observer_mode.json` defaults.
+     - `observer_drawer_open`: checks `is bool`; defaults to `false`, and `_on_load_done` applies it only when `session.is_sandbox_mode() == true`.
+     - `map_traveler_filter`: checks `is Dictionary` and validates `"mortal"` and `"observer"` entries independently against `{"off", "watched", "arc_leads", "elites"}`; absent or mistyped entries default independently to `"off"` (mortal) and `"watched"` (observer).
+   - **Continue-mode succession preservation (`GameSession.clear_frontend_life_block()`):** On Continue-mode succession, `clear_frontend_life_block()` clears only the 3 life-scoped mortal keys (`focus_baselines`, `once_per_bottleneck`, `once_per_lifespan`) while preserving `outliner_pins` **and all 4 Observer/Map keys** (`observer_last_run_speed`, `observer_auto_pause`, `observer_drawer_open`, `map_traveler_filter`).
+   - Legacy saves lacking the 4 Observer keys preserve the 4 mortal keys verbatim and initialize the 4 Observer keys cleanly to defaults. Malformed Observer keys never abort mortal pin restoration, throw on the main thread, or deadlock `GameMenu` (`_menu.set_busy(false)`).
+3. **Strict UI-Only Isolation (Zero Simulation Read of `"frontend"`):**
+   - `GameSession` instances, `WorldTicker`, `NpcAgencyEngine` (`S8.3`), and `session.rng` **never** store, read, write, or hash `save["frontend"]` for simulation logic (including `outliner_pins`, which remain presentation-only and never feed `S8.3` agency tier derivation). Shipped `GameSession.validate_frontend_block()` and `clear_frontend_life_block()` are strictly pure stateless static presentation-validation helpers never invoked by simulation ticks or `to_dict()`/`load_dict()`. On each `observer_step()` call, the UI passes a lightweight read-only copy of `observer_auto_pause` into `GameSession.observer_step(speed_id, auto_pause_prefs, run_until)` solely for post-tick pause banner filtering without storing UI preferences inside `WorldDB`.
+   - Main-thread pre-job deep-copy snapshotting and off-main-thread attach + `SaveStore.write()` (`ADR-0006` D6 & `ADR-0011` D6.4) apply unchanged to all 8 keys, including Observer wall-time rolling autosaves and `divine_checkpoint_1..3` pre-intervention snapshots.
+4. **Amendment Validation Criteria:**
+   - Unit tests in `tests/unit/ui/` and `tests/unit/session/` verify both `MapSaveCoordinator.parse_frontend_block()` and `GameSession.validate_frontend_block()` / `clear_frontend_life_block()` across all 8 keys (including all 15 allowlisted `observer_auto_pause` sub-keys: 13 canonical boolean triggers + `"preset"` + `"spoiler_safe_duels"`): valid round-trip, legacy 4-key saves, Continue-mode succession preserving all 4 Observer keys alongside `outliner_pins`, malformed `observer_last_run_speed` (`"pause"`, `10`, `null`), unknown keys / non-bool trigger values / invalid `"preset"` / non-bool `"spoiler_safe_duels"` in `observer_auto_pause`, `observer_drawer_open: true` suppressed when `sandbox_mode == false`, partial/mistyped `map_traveler_filter`, zero impact on mortal `outliner_pins`, and zero `GameSession` / `session.rng` drift.
+
 ## Related
 - `docs/architecture/adr-0006-game-session-facade.md` (Decision 6: off-main-thread jobs; narrow facade)
-- `docs/architecture/adr-0011-save-format-and-worlddb-persistence.md` (Decisions 5 & 6.4: expanded 4-key `"frontend"` schema, typed load guards, and off-main-thread backup-swap save execution)
+- `docs/architecture/adr-0011-save-format-and-worlddb-persistence.md` (Decisions 5 & 6.4 + 2026-12-14 Amendment: expanded 8-key `"frontend"` schema, typed load guards, and off-main-thread backup-swap save execution)
+- `docs/architecture/adr-0017-observer-mode-and-sandbox-interventions.md` (Systems `#50` / `#51` Observer & God-Mode facade and canonical 13-key auto-pause trigger catalog)
 - `design/gdd/save-load.md` (Rules 11–12), `design/gdd/guidance-layer.md` (Rule 7 / Locked Ruling A3),
   `design/gdd/time-and-turn.md` (Rule 7), `design/gdd/debug-terminal.md` (OQ-5 Option A),
-  `design/ux/outliner.md`, `design/ux/hud.md`
+  `design/gdd/observer-god-mode.md` (`#50`), `design/gdd/npc-agency-and-arcs.md` (`#51`),
+  `design/ux/outliner.md`, `design/ux/hud.md`, `design/ux/observer-and-chronicle.md`
+- `src/ui/greybox/map_save_coordinator.gd` (`parse_frontend_block()`), `src/gameplay/session/game_session.gd` (`validate_frontend_block()`, `clear_frontend_life_block()`)
