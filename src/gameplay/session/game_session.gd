@@ -7200,8 +7200,11 @@ func breakthrough_preview() -> Dictionary:
 		and avail
 		and (true if _breakthrough_pha_canh_override == null else bool(_breakthrough_pha_canh_override))
 	)
+	var gp_bt: Dictionary = GreatProjects.breakthrough_pavilion_bonus(gd, db, player, player.location_id)
+	var gp_bt_fee: int = int(gp_bt.fee) if bool(gp_bt.active) else 0
+	var use_gp_bt: bool = bool(gp_bt.active) and (gp_bt_fee <= 0 or player.linh_thach >= gp_bt_fee)
 	var bd: Breakdown = CultivationRules.breakthrough_chance(
-		player, gd, sh, int(pill.quality) if is_pill else -1, use_pc, db, player.location_id
+		player, gd, sh, int(pill.quality) if is_pill else -1, use_pc, db if use_gp_bt else null, player.location_id
 	)
 	return (
 		out
@@ -7215,6 +7218,8 @@ func breakthrough_preview() -> Dictionary:
 				"talisman_default_on": is_pill and avail,
 				"use_pha_canh": use_pc,
 				"talisman_tau": CultivationRules.talisman_value(gd) if use_pc else 0.0,
+				"gp_pavilion_active": use_gp_bt,
+				"gp_fee": gp_bt_fee if use_gp_bt else 0,
 				"chance": bd.total,
 				"breakdown": bd.to_dict(),
 			},
@@ -7288,6 +7293,15 @@ func breakthrough(
 	var gp_bt: Dictionary = GreatProjects.breakthrough_pavilion_bonus(gd, db, player, player.location_id)
 	var gp_bt_fee: int = int(gp_bt.fee) if bool(gp_bt.active) else 0
 	var use_gp_bt: bool = bool(gp_bt.active) and (gp_bt_fee <= 0 or player.linh_thach >= gp_bt_fee)
+	var gp_fee_paid: int = 0
+	if use_gp_bt and gp_bt_fee > 0:
+		var gp_charge: Dictionary = GreatProjects.charge_per_use_perk_fee(
+			gd, db, player, player.location_id, "tinh_that", false
+		)
+		if bool(gp_charge.get("ok", false)):
+			gp_fee_paid = int(gp_charge.get("paid", 0))
+		else:
+			use_gp_bt = false
 	var bt_db: WorldDB = db if use_gp_bt else null
 	var chance: Breakdown = CultivationRules.breakthrough_chance(
 		player, gd, sh, rank, talisman, bt_db, player.location_id
@@ -7308,8 +7322,6 @@ func breakthrough(
 		player.cap_used["22"] = true
 		step_used = true
 		lines.append("  Hồi Quang Phản Chiếu lifts this attempt to %.1f%%." % (odds * 100.0))
-	if use_gp_bt and gp_bt_fee > 0:
-		GreatProjects.charge_per_use_perk_fee(gd, db, player, player.location_id, "tinh_that", false)
 	var tal_res: Dictionary = {}
 	if talisman:
 		tal_res = Talismans.consume_utility(player, gd, db, sh, rng, "pha_canh")
@@ -7427,6 +7439,8 @@ func breakthrough(
 		"talisman_applied": talisman,
 		"talisman_kept": bool(tal_res.get("kept", false)),
 		"talisman_deducted": int(tal_res.get("deducted", 0)),
+		"gp_pavilion_used": use_gp_bt,
+		"gp_fee_paid": gp_fee_paid,
 		"lines": lines,
 		"line_meta": line_meta,
 	}
@@ -7940,6 +7954,16 @@ func attempt_ascension(tk_prep: Dictionary = {}) -> Dictionary:
 	var merged_prep: Dictionary = tribulation_prep.duplicate(true).merged(tk_prep, true)
 	var sanc_quote: Dictionary = quote_ascension_sanctuary(self, tk_prep)
 	var sanctuary_mult: float = float(sanc_quote.get("mult", 1.0))
+	var sanc_fee_reserved: int = (
+		int(round(float(sanc_quote.get("fee_lt", 0.0))))
+		if (
+			bool(sanc_quote.get("eligible", false))
+			and bool(sanc_quote.get("affordable", false))
+			and float(sanc_quote.get("fee_lt", 0.0)) > 0.0
+			and str(sanc_quote.get("source", "")) == "tinh_that"
+		)
+		else 0
+	)
 	var fight_prep: Dictionary = {
 		"situation": "foreseen", "phu_bao_armed": bool(merged_prep.get("phu_bao_armed", false))
 	}
@@ -7977,9 +8001,13 @@ func attempt_ascension(tk_prep: Dictionary = {}) -> Dictionary:
 	var prof: FighterProfile = FighterCompiler.compile(player, gd, db, sh, [], [], fight_prep)
 	var fuel_due: Array = []
 	var diagram_apply_fn: Callable = func(wp: FighterProfile, wave_k: int) -> void:
+		var saved_lt: int = player.linh_thach
+		if sanc_fee_reserved > 0:
+			player.linh_thach = maxi(0, saved_lt - sanc_fee_reserved)
 		Diagrams.compile_for(
 			gd, db, player, wp, sh, FightRequest.Situation.FORESEEN, -1, fuel_due if wave_k == 1 else []
 		)
+		player.linh_thach = saved_lt
 	var stock_norm: Dictionary = {}
 	var stock: Dictionary = _tribulation_talisman_stock()
 	for sk in stock.keys():
@@ -8027,15 +8055,15 @@ func attempt_ascension(tk_prep: Dictionary = {}) -> Dictionary:
 	tribulation_prep = {}
 	clear_fight_prep()
 	last_tribulation = tk
+	var gp_fee_paid: int = 0
 	var bypassed: bool = bool(tk.get("ritual_bypassed", false))
 	if not bypassed:
-		if (
-			bool(sanc_quote.get("eligible", false))
-			and bool(sanc_quote.get("affordable", false))
-			and float(sanc_quote.get("fee_lt", 0.0)) > 0.0
-			and str(sanc_quote.get("source", "")) == "tinh_that"
-		):
-			GreatProjects.charge_per_use_perk_fee(gd, db, player, player.location_id, "tinh_that", false)
+		if sanc_fee_reserved > 0:
+			var gp_charge: Dictionary = GreatProjects.charge_per_use_perk_fee(
+				gd, db, player, player.location_id, "tinh_that", false
+			)
+			if bool(gp_charge.get("ok", false)):
+				gp_fee_paid = int(gp_charge.get("paid", 0))
 		var end_m: Dictionary = Dictionary(tk.get("end_meters", {}))
 		if not end_m.is_empty():
 			player.save_fight_meters(end_m)
@@ -8136,6 +8164,7 @@ func attempt_ascension(tk_prep: Dictionary = {}) -> Dictionary:
 		"ritual_bypassed": bypassed,
 		"sanctuary_prep_mult": sanctuary_mult,
 		"sanctuary_quote": sanc_quote,
+		"gp_fee_paid": gp_fee_paid,
 		"waves_cleared": int(tk.get("waves_cleared", 0)),
 		"wave_count": int(tk.get("wave_count", 0)),
 		"ascension_heirlooms_escrowed": escrowed_reward_ids,

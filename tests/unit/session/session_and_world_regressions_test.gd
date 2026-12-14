@@ -861,3 +861,261 @@ func test_pf1_s11_prunes_old_settled_auctions_respecting_claims() -> void:
 	assert_true(db.has_record("auctions", "c_recent_settled"), "recent settled auction within 8-season window kept")
 	assert_true(db.has_record("auctions", "c_old_claimed"), "old auction at venue with pending Claim Box item kept")
 	assert_true(db.has_record("auctions", "c_active_open"), "active open auction kept")
+
+
+func _setup_tinh_that_outsider_session(seed_v: int, realm_index: int, level_override: int = -1) -> GameSession:
+	var gd: GameData = game_data()
+	var db: WorldDB = _minimal_world_db(gd)
+	db.put(Provinces.TABLE, {
+		"id": "prov_0", "name": "Test Province", "kind": "settlement", "region_id": "reg_0",
+		"seat_place": "pl_0", "seat_kind": "town", "places": ["pl_0", "pl_1"],
+		"buildings": [], "modifiers": [], "own_value": {}, "production_value": {}, "production_class": {},
+		"population": 5.0, "infra_old": 0.0, "road_tiles": 1, "river_tiles": 0, "goods_fixed": false,
+	})
+	db.get_record("places", "pl_0")["province_id"] = "prov_0"
+	db.get_record("places", "pl_0")["market"] = false
+	db.get_record(WorldEconomy.TABLE, WorldEconomy.market_id("sec_0"))["classes"] = {}
+	var st_max: int = maxi(1, GreatProjects.stage_count(gd, "tinh_that"))
+	var gp_rec: Dictionary = GreatProjects.make_record(
+		"pl_0", 901, "prov_0", "tinh_that", st_max,
+		{"standing_state": GreatProjects.STANDING_INTACT, "refinement": 1}
+	)
+	db.put(GreatProjects.TABLE, gp_rec)
+	var s: GameSession = track_session(TestFixtures.minimal_session(seed_v, db, gd))
+	s.player.sect_id = ""
+	s.player.location_id = "pl_0"
+	s.player.home_id = "pl_0"
+	s.player.realm_index = realm_index
+	var r_def: Dictionary = gd.realm(realm_index)
+	s.player.stage = int(r_def.get("stages", 3)) - 1
+	s.player.level = level_override if level_override > 0 else int(Ladder.band(gd, realm_index)[1])
+	s.player.level_peak = s.player.level
+	s.player.tu_vi = CultivationRules.level_requirement(s.player, gd) + 10.0
+	s.player.vitality = 1.0
+	s.sync_player()
+	return s
+
+
+func _give_breakthrough_pill(s: GameSession, next_realm_idx: int) -> Dictionary:
+	var nxt: Dictionary = s.gd.realm(next_realm_idx)
+	var tag: String = str(nxt.entry_requirement.item_tag)
+	var rec: Dictionary = Advisor.recipe_for_tag(s.gd, tag)
+	var pill_id: String = s.db.add("items", {
+		"name": str(rec.get("name", "Test Breakthrough Pill")),
+		"kind": "pill",
+		"template": str(rec.get("id", "")),
+		"tags": [tag],
+		"quality": 2,
+		"qty": 1,
+		"owner_id": s.player.id,
+	})
+	return s.db.get_record("items", pill_id)
+
+
+func _make_ascension_mock_fight(standing_log: Array) -> Callable:
+	return func(req: FightRequest) -> FightResult:
+		standing_log.append(bool(req.a.formation_standing))
+		var fr := FightResult.new()
+		fr.winner = FightResult.Winner.A
+		fr.ending = FightResult.Ending.KNOCKOUT
+		fr.seconds = 5.0
+		fr.a_end = FighterEnd.new()
+		fr.a_end.health = 1000.0
+		fr.a_end.health_max = 1000.0
+		fr.a_end.linh_luc = 1000.0
+		fr.a_end.linh_luc_base = 1000.0
+		return fr
+
+
+func test_gp_tinh_that_breakthrough_fee_gating_and_ledger_conservation() -> void:
+	var gd: GameData = game_data()
+
+	# 1. Unaffordable purse (< outsider fee): preview & action both exclude tinh_that bonus, charge 0, conserve ledger.
+	var s_poor: GameSession = _setup_tinh_that_outsider_session(7312, 0)
+	s_poor.tribulation_enabled = false
+	var pill_poor: Dictionary = _give_breakthrough_pill(s_poor, 1)
+	var gp_info: Dictionary = GreatProjects.breakthrough_pavilion_bonus(gd, s_poor.db, s_poor.player, "pl_0")
+	assert_true(bool(gp_info.active), "tinh_that pavilion is active at sect-held pl_0")
+	var fee: int = int(gp_info.fee)
+	assert_true(fee > 0, "outsider incurs a positive tinh_that per-use fee")
+	var base_chance: float = CultivationRules.breakthrough_chance(
+		s_poor.player, gd, s_poor.sheet(), int(pill_poor.quality), false, null, "pl_0"
+	).total
+	var gp_chance: float = CultivationRules.breakthrough_chance(
+		s_poor.player, gd, s_poor.sheet(), int(pill_poor.quality), false, s_poor.db, "pl_0"
+	).total
+	assert_true(gp_chance > base_chance, "tinh_that lifts breakthrough chance when active")
+
+	s_poor.player.linh_thach = fee - 1
+	s_poor.sync_player()
+	var led_poor := MoneyLedger.new(s_poor.db, s_poor.player)
+	led_poor.open_season()
+	var prev_poor: Dictionary = s_poor.breakthrough_preview()
+	assert_false(bool(prev_poor.get("gp_pavilion_active", true)), "preview disables tinh_that when purse < fee")
+	assert_eq(int(prev_poor.get("gp_fee", -1)), 0, "preview reports gp_fee == 0 when unaffordable")
+	assert_near(float(prev_poor.get("chance", -1.0)), base_chance, 1e-6, "preview excludes tinh_that bonus when unaffordable")
+
+	var res_poor: Dictionary = s_poor.breakthrough(false, false, false)
+	assert_true(bool(res_poor.get("ok", false)), "unaffordable breakthrough still resolves without GP pavilion")
+	assert_false(bool(res_poor.get("gp_pavilion_used", true)), "action does not grant GP pavilion when purse < fee")
+	assert_eq(int(res_poor.get("gp_fee_paid", -1)), 0, "gp_fee_paid == 0 when unaffordable")
+	assert_near(float(res_poor.get("chance", -1.0)), base_chance, 1e-6, "zero free GP perk leakage when purse < fee")
+	assert_eq(s_poor.player.linh_thach, fee - 1, "unaffordable purse is untouched")
+	assert_near(float(led_poor.season_check().gap), 0.0, 1e-5, "MoneyLedger conservation gap == 0 (unaffordable breakthrough)")
+
+	# 2. Affordable purse (>= outsider fee): preview & action apply tinh_that bonus, deduct exact fee, credit sect treasury.
+	var s_aff: GameSession = _setup_tinh_that_outsider_session(7312, 0)
+	s_aff.tribulation_enabled = false
+	_give_breakthrough_pill(s_aff, 1)
+	var start_lt: int = fee + 250
+	s_aff.player.linh_thach = start_lt
+	s_aff.sync_player()
+	var led_aff := MoneyLedger.new(s_aff.db, s_aff.player)
+	led_aff.open_season()
+	var prev_aff: Dictionary = s_aff.breakthrough_preview()
+	assert_true(bool(prev_aff.get("gp_pavilion_active", false)), "preview enables tinh_that when purse >= fee")
+	assert_eq(int(prev_aff.get("gp_fee", -1)), fee, "preview reports exact outsider fee")
+	assert_near(float(prev_aff.get("chance", -1.0)), gp_chance, 1e-6, "preview includes tinh_that bonus when affordable")
+
+	var res_aff: Dictionary = s_aff.breakthrough(false, false, false)
+	assert_true(bool(res_aff.get("ok", false)), "affordable breakthrough succeeds")
+	assert_true(bool(res_aff.get("gp_pavilion_used", false)), "action applies GP pavilion when fee paid")
+	assert_eq(int(res_aff.get("gp_fee_paid", -1)), fee, "gp_fee_paid equals exact outsider fee")
+	assert_near(float(res_aff.get("chance", -1.0)), gp_chance, 1e-6, "action applies exact tinh_that breakthrough bonus")
+	assert_eq(start_lt - s_aff.player.linh_thach, fee, "exact purse delta == exact GP fee paid")
+	var treas_delta: float = (
+		float(s_aff.db.get_record("sects", "sec_0").treasury)
+		- float(s_poor.db.get_record("sects", "sec_0").treasury)
+	)
+	assert_near(treas_delta, float(fee), 1e-4, "sect treasury delta vs unaffordable twin equals exact GP fee")
+	assert_near(float(led_aff.season_check().gap), 0.0, 1e-5, "MoneyLedger conservation gap == 0 (affordable breakthrough)")
+
+	# 3. Failed payment guard (unresolvable holder slot): charge_per_use_perk_fee returns ok=false -> GP bonus revoked!
+	var s_bad: GameSession = _setup_tinh_that_outsider_session(7312, 0)
+	s_bad.tribulation_enabled = false
+	_give_breakthrough_pill(s_bad, 1)
+	s_bad.db.get_record("places", "pl_0")["holder"] = "sec_missing"
+	s_bad.db.get_record("places", "pl_0")["sect_id"] = "sec_missing"
+	s_bad.db.get_record("regions", "reg_0")["holder"] = "sec_missing"
+	s_bad.player.linh_thach = fee + 500
+	s_bad.sync_player()
+	var led_bad := MoneyLedger.new(s_bad.db, s_bad.player)
+	led_bad.open_season()
+	var res_bad: Dictionary = s_bad.breakthrough(false, false, false)
+	assert_true(bool(res_bad.get("ok", false)), "breakthrough resolves safely when GP fee transfer fails")
+	assert_false(bool(res_bad.get("gp_pavilion_used", true)), "failed GP charge revokes tinh_that bonus")
+	assert_eq(int(res_bad.get("gp_fee_paid", -1)), 0, "failed GP charge reports gp_fee_paid == 0")
+	assert_near(float(res_bad.get("chance", -1.0)), base_chance, 1e-6, "zero free GP perk when charge_per_use_perk_fee fails")
+	assert_eq(s_bad.player.linh_thach, fee + 500, "purse untouched when GP fee transfer fails")
+	assert_near(float(led_bad.season_check().gap), 0.0, 1e-5, "MoneyLedger conservation gap == 0 on failed GP transfer")
+
+
+func test_gp_tinh_that_ascension_fee_diagram_reservation_and_ledger_conservation() -> void:
+	var gd: GameData = game_data()
+	var top_realm: int = gd.realms().size() - 1
+	var cap_lv: int = int(gd.ladder().level_cap)
+	var diagram_rec: Dictionary = {
+		"id": "fx_asc_ring",
+		"grade": 2,
+		"nodes": [
+			{"polarity": "+", "rule": {"type": "mod", "key": "art_speed_pct", "value": 10.0}, "node_score": 1.0},
+			{"polarity": "+", "rule": {"type": "mod", "key": "art_speed_pct", "value": 10.0}, "node_score": 1.0},
+			{"polarity": "+", "rule": {"type": "mod", "key": "art_speed_pct", "value": 10.0}, "node_score": 1.0},
+		],
+		"links": [],
+		"reserve_share": 0.12,
+	}
+	var equip_diagram := func(s: GameSession) -> int:
+		var item_id: String = s.db.add("items", {
+			"name": "Ascension Ring",
+			"kind": "diagram",
+			"diagram_id": "fx_asc_ring",
+			"grade": 2,
+			"owner_id": s.player.id,
+		})
+		s.player.skills["tran_phap"] = {"level": 3, "xp": 0.0}
+		s.player.diagram = {
+			"id": "fx_asc_ring",
+			"item_id": item_id,
+			"record": diagram_rec.duplicate(true),
+			"level": 3,
+			"placement": [],
+			"lay": true,
+		}
+		s.player.diagram_preset_foreseen = s.player.diagram.duplicate(true)
+		s.sync_player()
+		return Diagrams.fuel(gd, Diagrams.open_count(diagram_rec, 3), 2, 3, top_realm)
+
+	# Probe live outsider fee & diagram lay fuel at Lv 110 pinnacle.
+	var s_probe: GameSession = _setup_tinh_that_outsider_session(8038, top_realm, cap_lv)
+	var gp_info: Dictionary = GreatProjects.breakthrough_pavilion_bonus(gd, s_probe.db, s_probe.player, "pl_0")
+	var fee: int = int(gp_info.fee)
+	var fuel: int = int(equip_diagram.call(s_probe))
+	assert_true(bool(gp_info.active) and fee > 0, "pinnacle outsider incurs positive tinh_that fee")
+	assert_true(fuel > 0, "laid ascension diagram incurs positive fuel cost")
+
+	# Subcase A: purse < fee and purse < fuel -> neither GP sanctuary nor laid diagram applies; delta == 0.
+	var s_poor: GameSession = _setup_tinh_that_outsider_session(8038, top_realm, cap_lv)
+	s_poor.tribulation_enabled = true
+	s_poor.playthrough_mode = KarmicRules.MODE_CONTINUE
+	equip_diagram.call(s_poor)
+	var poor_lt: int = mini(fee, fuel) - 1
+	s_poor.player.linh_thach = maxi(0, poor_lt)
+	s_poor.sync_player()
+	var led_poor := MoneyLedger.new(s_poor.db, s_poor.player)
+	led_poor.open_season()
+	var treas_poor_0: float = float(s_poor.db.get_record("sects", "sec_0").treasury)
+	var standing_poor: Array = []
+	s_poor.tribulation_fight_fn = _make_ascension_mock_fight(standing_poor)
+	var r_poor: Dictionary = s_poor.attempt_ascension()
+	assert_true(bool(r_poor.get("ok", false)), "unaffordable Ascension completes")
+	assert_near(float(r_poor.get("sanctuary_prep_mult", 0.0)), 1.0, 1e-6, "unaffordable purse gets zero GP sanctuary bonus")
+	assert_eq(int(r_poor.get("gp_fee_paid", -1)), 0, "unaffordable purse reports gp_fee_paid == 0")
+	assert_false(standing_poor.has(true), "unaffordable purse does not lay diagram for free")
+	assert_eq(s_poor.player.linh_thach, maxi(0, poor_lt), "unaffordable purse delta == 0")
+	assert_near(float(s_poor.db.get_record("sects", "sec_0").treasury), treas_poor_0, 1e-6, "sect treasury untouched when unaffordable")
+	assert_near(float(led_poor.season_check().gap), 0.0, 1e-5, "MoneyLedger gap == 0 (unaffordable Ascension)")
+
+	# Subcase B: fee <= purse < fee + fuel -> GP sanctuary applies & pays fee, diagram is NOT laid (no double-spend).
+	var s_split: GameSession = _setup_tinh_that_outsider_session(8038, top_realm, cap_lv)
+	s_split.tribulation_enabled = true
+	s_split.playthrough_mode = KarmicRules.MODE_CONTINUE
+	equip_diagram.call(s_split)
+	var split_lt: int = fee + fuel - 1
+	s_split.player.linh_thach = split_lt
+	s_split.sync_player()
+	var led_split := MoneyLedger.new(s_split.db, s_split.player)
+	led_split.open_season()
+	var treas_split_0: float = float(s_split.db.get_record("sects", "sec_0").treasury)
+	var standing_split: Array = []
+	s_split.tribulation_fight_fn = _make_ascension_mock_fight(standing_split)
+	var r_split: Dictionary = s_split.attempt_ascension()
+	assert_true(bool(r_split.get("ok", false)), "split-budget Ascension completes")
+	assert_true(float(r_split.get("sanctuary_prep_mult", 1.0)) > 1.0, "sanctuary perk applies when purse >= fee")
+	assert_eq(int(r_split.get("gp_fee_paid", -1)), fee, "gp_fee_paid == exact outsider fee")
+	assert_false(standing_split.has(true), "diagram falls back to carried instead of double-spending reserved sanctuary fee")
+	assert_eq(split_lt - s_split.player.linh_thach, fee, "exact purse delta == fee only (zero unpaid diagram fuel)")
+	assert_near(float(s_split.db.get_record("sects", "sec_0").treasury) - treas_split_0, float(fee), 1e-4, "sect treasury receives exact fee")
+	assert_near(float(led_split.season_check().gap), 0.0, 1e-5, "MoneyLedger gap == 0 (split-budget Ascension)")
+
+	# Subcase C: purse >= fee + fuel -> BOTH GP sanctuary AND laid diagram apply; exact delta == fee + fuel.
+	var s_full: GameSession = _setup_tinh_that_outsider_session(8038, top_realm, cap_lv)
+	s_full.tribulation_enabled = true
+	s_full.playthrough_mode = KarmicRules.MODE_CONTINUE
+	equip_diagram.call(s_full)
+	var full_lt: int = fee + fuel + 500
+	s_full.player.linh_thach = full_lt
+	s_full.sync_player()
+	var led_full := MoneyLedger.new(s_full.db, s_full.player)
+	led_full.open_season()
+	var treas_full_0: float = float(s_full.db.get_record("sects", "sec_0").treasury)
+	var standing_full: Array = []
+	s_full.tribulation_fight_fn = _make_ascension_mock_fight(standing_full)
+	var r_full: Dictionary = s_full.attempt_ascension()
+	assert_true(bool(r_full.get("ok", false)), "full-budget Ascension completes")
+	assert_true(float(r_full.get("sanctuary_prep_mult", 1.0)) > 1.0, "sanctuary perk applies when purse >= fee + fuel")
+	assert_eq(int(r_full.get("gp_fee_paid", -1)), fee, "gp_fee_paid == exact outsider fee")
+	assert_true(standing_full.size() > 0 and not standing_full.has(false), "diagram lays on every wave when purse >= fee + fuel")
+	assert_eq(full_lt - s_full.player.linh_thach, fee + fuel, "exact purse delta == fee + diagram fuel")
+	assert_near(float(s_full.db.get_record("sects", "sec_0").treasury) - treas_full_0, float(fee), 1e-4, "sect treasury receives exact fee")
+	assert_near(float(led_full.season_check().gap), 0.0, 1e-5, "MoneyLedger gap == 0 (full-budget Ascension)")

@@ -38,10 +38,21 @@ func after_test() -> void:
 
 func _make_map_screen() -> Control:
 	var ms: Control = auto_free(_MapScreenScript.new())
-	# Without _ready()/_install_session(), the legacy VBoxContainer _people_list defaults to visible=true.
-	ms._hide_legacy_people_list()
 	_map_screens.append(ms)
 	return ms
+
+
+func test_fresh_map_screen_people_list_starts_hidden() -> void:
+	var ms: Control = auto_free(_MapScreenScript.new())
+	_map_screens.append(ms)
+	assert_false(
+		ms._people_list.visible,
+		"freshly instantiated MapScreen starts with legacy _people_list hidden before _ready()/_install_session()"
+	)
+	assert_true(
+		ms._can_quick_save_load(true),
+		"freshly instantiated MapScreen allows quick save/load without calling _hide_legacy_people_list()"
+	)
 
 
 func test_a_pointer_locked_tooltip_over_a_focused_summary_closes_the_summary_first() -> void:

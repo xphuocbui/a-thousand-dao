@@ -601,6 +601,10 @@ var _preflight_guard_panel: PanelContainer = null
 var _preflight_bypass_once: bool = false
 
 
+func _init() -> void:
+	_people_list.visible = false
+
+
 func _ready() -> void:
 	if _args.is_empty():
 		_args = OS.get_cmdline_user_args()
