@@ -172968,22 +172968,27 @@
       "aux": [
         {
           "tech": "lone-branch-sword",
-          "layer": 9
+          "layer": 12
         },
         {
           "tech": "boundary-stele-array-canon",
-          "layer": 10
+          "layer": 12
         }
       ],
       "gear": [
         {
-          "named": "blade-sword-nest-flag"
+          "named": "blade-rain-calling-sword"
         },
         {
           "named": "blade-tortoise-edge-armour"
         },
         {
           "named": "s2a-a12-sun-stele-sanctuary-shield"
+        },
+        {
+          "base": "nhan",
+          "grade": 4,
+          "element": "kim"
         }
       ],
       "skills": {
@@ -173004,8 +173009,9 @@
           819,
           827,
           8994,
-          8995,
-          9017
+          3891,
+          6706,
+          723
         ]
       },
       "note": "Northern Star-Marrow vein commander: blends Pivot Metal sword-arrays with clear Light-root sight.",
